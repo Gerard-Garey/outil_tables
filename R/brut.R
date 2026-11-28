@@ -138,18 +138,25 @@ PORTEE_PROBABILITE <- c(
 # variance sous-évaluée, objet exigé (ex. « Var(X2) »), seule nature qui en
 # prend un ; valeur_h0 : espérance ou variance sous H0 (i) dont le sens de
 # l'écart n'est pas établi ; niveau : test dont le sens de l'erreur n'est pas
-# établi ; ecart_minimal : theta_80 de l'homogénéité ; brut_variance :
-# variance de Kaplan-Meier ; contraste_segments : z de l'homogénéité par
-# segment, sans objet, sens de l'erreur sur V_ss selon que les contrats d'une
-# même tête sont ou non dans un même segment (#359, décision du mainteneur du
-# 25/11/2026, avis d'actuary à l'étape (9)). Définie dans le module brut, premier de ses
+# établi ; ecart_minimal : theta_80 de l'homogénéité, sens de l'erreur selon
+# que les contrats d'une même tête sont ou non dans un même segment (#374,
+# M604, D6 (a)) ; brut_variance : variance de Kaplan-Meier ;
+# contraste_segments : z de l'homogénéité par segment, sans objet, sens de
+# l'erreur sur V_ss selon que les contrats d'une même tête sont ou non dans un
+# même segment (#359, décision du mainteneur du 25/11/2026, avis d'actuary à
+# l'étape (9) ; sens non établi en général pour des segments différents,
+# #374, M604, D7 (a)) ; tests_segments : p-valeurs et hypothèse nulle de
+# l'homogénéité, sens de l'erreur selon la même condition (#374, M604,
+# D6 (a) ; avis D4 d'actuary-approfondi, commentaire 7164404732 de #374) ;
+# tests reste celle de la validation contre une table, dont les statistiques
+# ne sont pas des contrastes entre segments. Définie dans le module brut, premier de ses
 # appelants (ORDRE_MODULES), appelée à l'installation par les tables de
 # statuts de brut, lissage, positionnement et validation ; chaîne non
 # marquée, comme les littéraux auxquels elle est collée (le texte_moteur() de
 # chaque table la marque).
 mention_independance <- function(nature, objet = NULL) {
   natures <- c("tests", "intervalle", "credibilite", "variance", "valeur_h0", "niveau", "ecart_minimal",
-               "brut_intervalle", "brut_variance", "contraste_segments")
+               "brut_intervalle", "brut_variance", "contraste_segments", "tests_segments")
   if (!is.character(nature) || length(nature) != 1L || !nature %in% natures)
     stop("mention_independance() : nature inconnue (erreur de programmation).", call. = FALSE)
   if (if (identical(nature, "variance")) !(is.character(objet) && length(objet) == 1L && !is.na(objet) && nzchar(objet))
@@ -167,14 +174,21 @@ mention_independance <- function(nature, objet = NULL) {
     variance = paste(objet, "est sous-estimée"),
     valeur_h0 = "la valeur sous H0 (i) diffère de celle de la loi réelle, dans un sens non établi en général",
     niveau = "le niveau n'est plus garanti",
-    ecart_minimal = "theta_80 est trop proche de 1 (écart minimal détectable sous-estimé)",
+    ecart_minimal = paste("theta_80 est trop proche de 1 (écart minimal détectable sous-estimé) si les contrats d'une",
+                          "même tête sont dans un même segment, l'erreur étant de sens non établi en général (theta_80",
+                          "trop éloigné de 1 dans certains cas) si des contrats d'une même tête sont dans des segments",
+                          "différents"),
     brut_intervalle = paste("l'intervalle trop étroit à grand nombre attendu d'événements (résultat asymptotique),",
                             "l'écart de couverture étant de sens non établi en général à petit nombre attendu"),
     brut_variance = "la variance trop faible",
     contraste_segments = paste("V_ss sous-estime la variance de O_s - A_s à attendus grands si les contrats d'une",
                                "même tête sont dans un même segment (résultat asymptotique), dans un sens non",
-                               "établi en général à petits attendus, et peut la surestimer si des contrats d'une",
-                               "même tête sont dans des segments différents"))
+                               "établi en général à petits attendus, et dans un sens non établi en général si des",
+                               "contrats d'une même tête sont dans des segments différents"),
+    tests_segments = paste("les tests sont anti-conservateurs à attendus grands si les contrats d'une même tête sont",
+                           "dans un même segment (résultat asymptotique), l'erreur de niveau étant de sens non établi en",
+                           "général à petits attendus, ou si des contrats d'une même tête sont dans des segments",
+                           "différents (tests alors conservateurs dans certains cas)"))
   prefixe <- "unités d'observation indépendantes ; sous l'unité contrat,"
   if (startsWith(nature, "brut_"))
     paste(prefixe, "les contrats d'une même tête sont supposés indépendants (une dépendance positive rend",

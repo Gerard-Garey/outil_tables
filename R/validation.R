@@ -1954,14 +1954,15 @@ ETATS_P_EXACTE_HOMOGENEITE <- c("produite", "plus_de_deux_groupes", "convolution
 # d'actuary-approfondi de #336, D8, et de #333, Q4, § 1) ; produite.
 ETATS_SEGMENTS_HOMOGENEITE <- c("produite", "segment_sans_exposition", "evenement_sans_exposition", "variance_nulle")
 # Hypothèse nulle (spécification de #168, § 1), dans les paramètres de l'étape ;
-# mention d'indépendance des unités (M278, #159) de nature tests, comme en fin
-# de chaque statut d'une loi de STATUTS_HOMOGENEITE (#359, F359).
+# mention d'indépendance des unités (M278, #159) de nature tests_segments
+# (#374, M604, D6 (a)), comme en fin des statuts des trois p-valeurs de
+# STATUTS_HOMOGENEITE (#359, F359).
 HYPOTHESE_HOMOGENEITE <- texte_moteur(paste(
   "H0 : D_sc ~ Poisson(E_sc mu_c) indépendants, mu_c commun à tous les segments s dans chaque cellule c de la",
   "plage (âge, et année civile si par_annee), force constante sur la cellule, exposition centrale E tenue pour",
   "fixe ; conditionnellement à D_.c, (D_1c, ..., D_Sc) suit la loi multinomiale (D_.c ; pi_c), pi_sc =",
   "E_sc / E_.c, libre de mu_c ; test par variable : mêmes lois, strates cellule x modalité de l'autre variable,",
-  "groupes modalités de la variable testée ;", mention_independance("tests")))
+  "groupes modalités de la variable testée ;", mention_independance("tests_segments")))
 # Référence de méthode (forme M209, E2.12) : source relue sur l'image le
 # 07/11/2026 (M290, M305) ; URL, SHA-256 des fichiers lus et pages
 # consignés, écarts de l'outil à la source nommés.
@@ -2067,9 +2068,10 @@ statut_ecart_minimal <- function(superieur) {
 
 # Statuts (E2.20) des grandeurs de l'étape, par table du résultat (tests,
 # segments, ecart_minimal) ; spécification de #168, § 4 ; deux lignes de
-# ecart_minimal en fin (#218, spécification, § 7).
+# ecart_minimal en fin (#218, spécification, § 7). Mention d'indépendance des
+# p-valeurs de nature tests_segments (#374, M604, D6 (a)).
 STATUTS_HOMOGENEITE <- local({
-  ind <- mention_independance("tests")
+  ind <- mention_independance("tests_segments")
   l <- list(
     c("tests", "strates_informatives",
       paste("décompte exact : strates (cellules ; cellule x modalité de l'autre variable pour un test par",
