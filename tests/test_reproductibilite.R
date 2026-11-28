@@ -521,59 +521,11 @@ TRANSITIONS_EN_COURS <- list()
 # régénération (R″) de B37 (exécution 45607820898, sur 8094e39) :
 # transition_359c() et la constante SUBST_359C retirées.
 
-# Transition #374 (B42, étape (3) ; voie (A), M604, D6 (a) et D7 (a) ; avis D4
-# d'actuary-approfondi, commentaire 7164404732 de #374) : mention
-# d'indépendance de l'homogénéité, R11 et R12. Changements (texte après tiré
-# du texte avant de la référence par une substitution exacte, SUBST_374, en
-# échappements \u, sans lire le package) : etapes/homogeneite/parametres/
-# hypothese_nulle (nature tests -> tests_segments) ; dans
-# etapes/homogeneite/parametres/statuts/statut, les trois p-valeurs (tests ->
-# tests_segments), les deux theta_80 (ecart_minimal réécrite) et segments / z
-# (contraste_segments harmonisée). Aucune autre chaîne ni valeur changée. À
-# clore par la régénération de B42, avec transition_374() et la constante
-# SUBST_374.
-SUBST_374 <- list(
-  tests = c(paste("les tests sont anti-conservateurs à attendus grands (résultat asymptotique), l'erreur de",
-                  "niveau étant de sens non établi en général à petits attendus"),
-            paste("les tests sont anti-conservateurs à attendus grands si les contrats d'une même tête sont",
-                  "dans un même segment (résultat asymptotique), l'erreur de niveau étant de sens non établi",
-                  "en général à petits attendus, ou si des contrats d'une même tête sont dans des segments",
-                  "différents (tests alors conservateurs dans certains cas)")),
-  ecart_minimal = c("theta_80 est trop proche de 1 (écart minimal détectable sous-estimé)",
-                    paste("theta_80 est trop proche de 1 (écart minimal détectable sous-estimé) si les contrats",
-                          "d'une même tête sont dans un même segment, l'erreur étant de sens non établi en",
-                          "général (theta_80 trop éloigné de 1 dans certains cas) si des contrats d'une même",
-                          "tête sont dans des segments différents")),
-  contraste_segments = c(paste("et peut la surestimer si des contrats d'une même tête sont dans des segments",
-                               "différents"),
-                         paste("et dans un sens non établi en général si des contrats d'une même tête sont",
-                               "dans des segments différents")))
-# Marquage UTF-8 explicite, octets inchangés (précédent de #218 et #359).
-SUBST_374 <- lapply(SUBST_374, function(s) { Encoding(s) <- "UTF-8"; s })
-transition_374 <- function(id) {
-  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  pa <- "etapes/homogeneite/parametres/"; st <- paste0(pa, "statuts/")
-  # Substitution exacte de la fin de chaîne `x` (une seule occurrence, en fin).
-  fin <- function(x, s) {
-    if (length(x) != 1L || !endsWith(x, s[1L]) || lengths(gregexpr(s[1L], x, fixed = TRUE)) != 1L)
-      stop("transition_374() : chaîne de la référence introuvable ou déjà modifiée (référence déjà régénérée ? retirer transition_374() et la constante SUBST_374)")
-    sub(s[1L], s[2L], x, fixed = TRUE)
-  }
-  tb <- ref[[paste0(st, "table")]]; gr <- ref[[paste0(st, "grandeur")]]; sv <- ref[[paste0(st, "statut")]]
-  lignes <- list(tests = which(tb == "tests" & gr %in% c("p_asymptotique", "p_exacte", "p_monte_carlo")),
-                 ecart_minimal = which(tb == "ecart_minimal" & gr %in% c("theta_80_superieur", "theta_80_inferieur")),
-                 contraste_segments = which(tb == "segments" & gr == "z"))
-  if (!identical(lengths(lignes), c(tests = 3L, ecart_minimal = 2L, contraste_segments = 1L)))
-    stop("transition_374() : lignes de statut de la référence introuvables")
-  k <- unlist(lignes, use.names = FALSE)
-  apres <- unlist(lapply(names(lignes), function(n) vapply(sv[lignes[[n]]], fin, "", SUBST_374[[n]], USE.NAMES = FALSE)))
-  list(issue = "#374", plans = id,
-       changements = list(
-         list(chemin = paste0(pa, "hypothese_nulle"), nature = "valeur de chaîne",
-              valeurs = fin(ref[[paste0(pa, "hypothese_nulle")]], SUBST_374$tests), positions = 1L),
-         list(chemin = paste0(st, "statut"), nature = "valeur de chaîne", valeurs = apres, positions = k)))
-}
-TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, lapply(c("R11", "R12"), transition_374))
+# Transition #374 (mention d'indépendance de l'homogénéité : nature
+# tests_segments, ecart_minimal réécrite, contraste_segments harmonisée ;
+# R11 et R12 ; B42, étape (3), voie (A) de M604) close par la régénération
+# de B42 (exécution 46199939965, sur 8808a26) : transition_374() et la
+# constante SUBST_374 retirées.
 
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
