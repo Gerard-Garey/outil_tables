@@ -69,11 +69,12 @@ unlink(c(dossier_octets_, lanceur_), recursive = TRUE)
 # --- une seule définition de la lecture (#228) ---------------------------------
 # Avant #228, analyser_fichier() et ses cinq auxiliaires étaient recopiés dans six
 # fichiers, sans contrôle d'identité. Ils sont dans lecture_utf8.R seul : aucun des
-# six fichiers ne les redéfinit, et chacun charge ce fichier par un appel
-# sys.source() qui le nomme. Contrôle sur l'arbre d'analyse : une indentation par
-# tabulation, une affectation par = ou un assign() ne lui échappent pas, un
-# commentaire ne compte pas. Les quatre contrôles portent en outre un chargeur
-# local({...}) recopié : leurs quatre blocs sont identiques.
+# fichiers qui lisent du R (les contrôles de tests/controles/ qui le nomment, liste
+# dérivée du dossier, #405, et les deux fichiers de tests) ne les redéfinit, et chacun
+# charge ce fichier par un appel sys.source() qui le nomme. Contrôle sur l'arbre
+# d'analyse : une indentation par tabulation, une affectation par = ou un assign()
+# ne lui échappent pas, un commentaire ne compte pas. Les contrôles portent en outre
+# un chargeur local({...}) recopié : leurs blocs sont identiques.
 NOMS_LECTURE_ <- c("session_utf8", "remplacer_non_ascii", "controler_non_ascii", "source_ascii",
                    "analyser_fichier", "MARQUEUR_NON_ASCII")
 # Noms de NOMS_LECTURE_ définis (<-, =, <<-, ->, assign()) dans des expressions analysées.
@@ -144,8 +145,16 @@ for (cas_ in list(
 verifier("lecture : divergents_() nomme le bloc qui diffère des autres",
          identical(divergents_(list(a = c("x", "y"), b = c("x", "y"), c = c("x", "z"), d = c("x", "y"))), "c") &&
            identical(divergents_(list(a = "x", b = "x")), character(0)))
-for (fichier_ in c("tests/controles/graphe_modules.R", "tests/controles/recettes_invariant.R",
-                   "tests/controles/messages_refus.R", "tests/controles/graines.R",
+# Contrôles de tests/controles/ qui lisent des fichiers R : ceux qui nomment lecture_utf8.R
+# (liste dérivée du dossier, non écrite : un contrôle nouveau n'échappe pas au contrôle d'identité).
+controles_lecture_ <- Filter(function(s) s != "lecture_utf8.R" &&
+  any(grepl("lecture_utf8.R", readLines(file.path(CONTROLES_, s), encoding = "UTF-8", warn = FALSE), fixed = TRUE)),
+  list.files(CONTROLES_, pattern = "\\.R$"))
+verifier("lecture : la liste dérivée des contrôles qui chargent lecture_utf8.R contient les cinq connus",
+         if (all(c("graphe_modules.R", "recettes_invariant.R", "messages_refus.R", "graines.R",
+                   "messages_non_ascii_comparaisons.R") %in% controles_lecture_)) TRUE
+         else paste("liste dérivée :", paste(controles_lecture_, collapse = ", ")))
+for (fichier_ in c(file.path("tests", "controles", controles_lecture_),
                    "tests/test_unitaires.R", "tests/unitaires/test_controles_portables.R")) {
   ex_ <- lecture_$analyser_fichier(file.path(RACINE, fichier_), keep.source = FALSE)
   redefinies_ <- definitions_lecture_(ex_)
@@ -153,24 +162,37 @@ for (fichier_ in c("tests/controles/graphe_modules.R", "tests/controles/recettes
            if (length(redefinies_)) paste("redéfinies :", paste(redefinies_, collapse = " | "))
            else if (!charge_lecture_(ex_)) "aucun appel sys.source() qui nomme lecture_utf8.R" else TRUE)
 }
-# Chargeur local({...}) des quatre contrôles : de la ligne « local({ » qui précède la mention de
-# lecture_utf8.R à la ligne « }) » suivante.
-chargeurs_ <- lapply(c(graphe_modules = "graphe_modules.R", recettes_invariant = "recettes_invariant.R",
-                       messages_refus = "messages_refus.R", graines = "graines.R"), function(s) {
-  l_ <- readLines(file.path(CONTROLES_, s), encoding = "UTF-8", warn = FALSE)
+# Chargeur local({...}) de chaque contrôle de controles_lecture_ : de la ligne « local({ » qui
+# précède la mention de lecture_utf8.R à la ligne « }) » suivante (NULL : introuvable ou multiple).
+chargeur_de_ <- function(dossier, s) {
+  l_ <- readLines(file.path(dossier, s), encoding = "UTF-8", warn = FALSE)
   debuts_ <- grep("^local\\(\\{$", l_)
   debuts_ <- debuts_[vapply(debuts_, function(i) any(grepl("lecture_utf8.R", l_[i:min(i + 12L, length(l_))], fixed = TRUE)), NA)]
   fins_ <- grep("^\\}\\)$", l_)
   if (length(debuts_) != 1L || !any(fins_ > debuts_)) return(NULL)
   l_[debuts_:min(fins_[fins_ > debuts_])]
-})
+}
+chargeurs_ <- stats::setNames(lapply(controles_lecture_, function(s) chargeur_de_(CONTROLES_, s)),
+                              sub("\\.R$", "", controles_lecture_))
 manquants_ <- names(chargeurs_)[vapply(chargeurs_, is.null, NA)]
-verifier("lecture : chacun des quatre contrôles porte un seul chargeur local({...}) de lecture_utf8.R",
+verifier(sprintf("lecture : chacun des %d contrôles porte un seul chargeur local({...}) de lecture_utf8.R", length(chargeurs_)),
          if (length(manquants_)) paste("chargeur introuvable ou multiple :", paste(manquants_, collapse = ", ")) else TRUE)
-verifier("lecture : les quatre chargeurs local({...}) des contrôles sont identiques",
+verifier(sprintf("lecture : les %d chargeurs local({...}) des contrôles sont identiques", length(chargeurs_)),
          if (length(manquants_)) "chargeur introuvable"
          else if (length(divergents_(chargeurs_))) paste("chargeur divergent :", paste(divergents_(chargeurs_), collapse = ", "))
          else TRUE)
+# Témoin : un chargeur recopié qui dérive d'une ligne (ici le chemin de repli) est nommé.
+temoin_chargeur_ <- tempfile("chargeurs_")
+dir.create(temoin_chargeur_)
+for (s_ in c("a.R", "b.R")) {
+  l_ <- c("# contrôle témoin", chargeur_de_(CONTROLES_, "graines.R"))
+  if (s_ == "b.R") l_ <- sub("file.path(\"tests\", \"controles\")", "file.path(\"tests\", \"autre\")", l_, fixed = TRUE)
+  writeLines(l_, file.path(temoin_chargeur_, s_), useBytes = TRUE)  # octets UTF-8 tels quels, en toute locale
+}
+verifier("lecture : un chargeur local({...}) qui diffère d'une ligne est nommé divergent, le chargeur identique ne l'est pas",
+         identical(divergents_(list(a = chargeur_de_(temoin_chargeur_, "a.R"), b = chargeur_de_(temoin_chargeur_, "b.R"),
+                                    c = chargeur_de_(CONTROLES_, "graines.R"))), "b"))
+unlink(temoin_chargeur_, recursive = TRUE)
 
 # --- avec_environnement ---------------------------------------------------------
 
