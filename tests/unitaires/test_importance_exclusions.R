@@ -248,13 +248,22 @@ verifier("evaluer_motifs, etat_de = \"contrat\" (transition du contrat ; valeur 
 verifier("evaluer_motifs, etat_de = \"contrat\" : les autres motifs de tête restent évalués (sexes H, F dans T3 : tete_sexe_incoherent, lignes 3 et 4)",
          identical(evaluer_motifs(within(B_S, sexe[4] <- "F"), R_S, P$debut, P$fin, P$borne, c("sexe", "segment"),
                                   "contrat")$motifs$tete_sexe_incoherent, 3:4))
-for (k in list(list("omis", quote(evaluer_motifs(B_S, R_S, P$debut, P$fin, P$borne, "segment"))),
+for (k in list(list("omis", quote(evaluer_motifs(B_S, R_S, P$debut, P$fin, P$borne, "segment")),
+                    "evaluer_motifs() : etat_de absent (erreur de programmation)."),
                list("NA", quote(mot_s(NA_character_))), list("valeur hors catalogue", quote(mot_s("personne"))),
-               list("longueur 2", quote(mot_s(c("tete", "contrat")))), list("facteur", quote(mot_s(factor("tete"))))))
+               list("longueur 2", quote(mot_s(c("tete", "contrat")))), list("facteur", quote(mot_s(factor("tete")))),
+               list("nommé", quote(mot_s(c(x = "tete")))),
+               list("à attribut (dim)", quote(mot_s(array("tete", 1L))))))
   verifier(sprintf("evaluer_motifs, etat_de %s : erreur, pas un refus", k[[1]]), {
     e <- tryCatch({ eval(k[[2]]); NULL }, error = function(e) e)
-    !is.null(e) && !inherits(e, "refus_tablexp") && grepl("etat_de", conditionMessage(e), fixed = TRUE)
+    !is.null(e) && !inherits(e, "refus_tablexp") && grepl("etat_de", conditionMessage(e), fixed = TRUE) &&
+      (length(k) < 3L || identical(conditionMessage(e), k[[3]]))
   })
+verifier("evaluer_motifs, etat_de nommé : erreur de programmation et non saut silencieux de tete_segment_incoherent (défaut et lignes_tete = 1:4)", {
+  e1 <- tryCatch(mot_s(c(x = "tete")), error = function(e) e)
+  e2 <- tryCatch(mot_s(c(x = "tete"), lignes_tete = 1:4), error = function(e) e)
+  inherits(e1, "error") && inherits(e2, "error") && identical(mot_s("tete")$tete_segment_incoherent, 3:4)
+})
 
 # =============================================================================
 #  Commit (4b) : étape importance_exclusions (spécification, § 1 à § 4 ;

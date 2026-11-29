@@ -1279,8 +1279,9 @@ deces_par_tete <- function(g, sor, cause) {
 #                 pour une transition du contrat ("contrat"), le segment est
 #                 traité comme un attribut du contrat (E2.4) et le motif
 #                 reste au catalogue, sans objet. Valeur hors de
-#                 TRANSITIONS$etat_de, ou argument omis : erreur de
-#                 programmation.
+#                 TRANSITIONS$etat_de, vecteur à attribut (nommé compris :
+#                 identical(etat_de, "tete") le sauterait en silence) ou
+#                 argument omis : erreur de programmation.
 #   lignes_tete : facultatif (#69) ; NULL (défaut) : motifs de tête évalués
 #                 sur les lignes exemptes de motif de ligne ; sinon, numéros
 #                 (integer sans attribut, sans NA ni doublon, dans
@@ -1292,8 +1293,12 @@ deces_par_tete <- function(g, sor, cause) {
 #                 date de sortie hors « en_cours » (motifs non mesurables,
 #                 #69, § 2) est une erreur de programmation.
 evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat_de, lignes_tete = NULL) {
-  if (!is.character(etat_de) || length(etat_de) != 1L || is.na(etat_de) || !(etat_de %in% TRANSITIONS$etat_de))
-    stop("evaluer_motifs() : etat_de hors de TRANSITIONS$etat_de (erreur de programmation).", call. = FALSE)
+  if (missing(etat_de))
+    stop("evaluer_motifs() : etat_de absent (erreur de programmation).", call. = FALSE)
+  if (!is.character(etat_de) || length(etat_de) != 1L || !is.null(attributes(etat_de)) || is.na(etat_de) ||
+      !(etat_de %in% TRANSITIONS$etat_de))
+    stop(paste("evaluer_motifs() : etat_de hors de la forme admise (character de longueur 1 sans attribut,",
+               "valeur de TRANSITIONS$etat_de) (erreur de programmation)."), call. = FALSE)
   n <- .row_names_info(donnees, 2L)
   if (!is.null(lignes_tete) && (!is.integer(lignes_tete) || !is.null(attributes(lignes_tete)) ||
                                 anyNA(lignes_tete) || anyDuplicated(lignes_tete) ||
