@@ -7770,6 +7770,21 @@ sous \code{lignes\_dates\_completes}, ils sont évalués par
     sans cause de sortie ou sans date de sortie hors \code{en\_cours}
     (motifs non mesurables), est une erreur de programmation, non un
     refus~;
+  \item \textbf{état de départ de la transition} (argument obligatoire
+    \code{etat\_de} d'\code{evaluer\_motifs()}, sans valeur par défaut~;
+    issue~\#380, option~(c1))~: \code{tete} pour une transition de la
+    personne, \code{contrat} pour une transition du contrat (colonne
+    \code{etat\_de} de la constante \code{TRANSITIONS}), lu par les deux
+    appelants sur la transition du plan, \code{preparer\_donnees()} et la
+    garde de réintégration de l'étape \code{importance\_exclusions}. Il ne
+    commande qu'un motif~: \code{tete\_segment\_incoherent} n'est évalué que
+    pour \code{tete}~; les trois autres motifs de tête le sont sous les deux
+    transitions (section~\ref{sec:unite-observation}, «~Segment d'une tête
+    selon la transition~»). Un argument omis, une valeur hors de
+    \code{TRANSITIONS\$etat\_de}, manquante, de longueur autre que~1, qui
+    n'est pas une chaîne de caractères (un facteur compris) ou qui porte un
+    attribut (des noms compris) est une erreur de programmation, non un
+    refus, levée en tête de fonction~;
   \item \textbf{décompte}~: une ligne peut porter plusieurs motifs~; le décompte
     par motif compte les lignes porteuses, et le nombre de lignes distinctes
     est donné à part.
@@ -7811,7 +7826,7 @@ admis comme règles d'exclusion sous cette recette.}
 \multicolumn{2}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs de tête (si \code{id\_tete} est déclaré)}}} \\
 \code{tete\_naissance\_incoherente} & au moins deux dates de naissance renseignées et différentes entre lignes d'une même tête \\
 \code{tete\_sexe\_incoherent} & au moins deux sexes valides (\code{H}, \code{F}) différents au sein d'une tête (\code{sexe} déclaré~; valeur manquante ou hors modalités ignorée) \\
-\code{tete\_segment\_incoherent} & au moins deux segments renseignés et différents au sein d'une tête, si la segmentation emploie \code{segment} \\
+\code{tete\_segment\_incoherent} & au moins deux segments renseignés et différents au sein d'une tête, si la segmentation emploie \code{segment} et si l'état de départ de la transition est un état de la personne (\code{etat\_de} vaut \code{tete})~; pour une transition du contrat, motif sans objet, jamais levé (E2.4~; section~\ref{sec:unite-observation}, «~Segment d'une tête selon la transition~») \\
 \code{tete\_observee\_apres\_deces} & le premier décès $s_d$ de la tête est antérieur à $B$ et une ligne de la tête a une fin d'observation postérieure à $s_d$ (lecture~B de E2.4, ci-dessous) \\
 \end{longtable}
 }
@@ -8664,7 +8679,9 @@ Un paramètre d'unité serait soit redondant avec les rôles, soit en
 contradiction avec eux~: une tête déclarée «~contrat~» alors que
 \code{id\_tete} est présent compterait plusieurs fois un même décès. Pour le
 rachat, l'unité est le contrat~; l'identifiant de tête sert alors aux contrôles
-de cohérence et au futur rééchantillonnage par têtes (E2.4, E2.14)~: il est
+de cohérence (naissance, sexe, observation après le décès~; non le segment,
+ci-dessous, «~Segment d'une tête selon la transition~») et au futur
+rééchantillonnage par têtes (E2.4, E2.14)~: il est
 gardé dans la table des observations. L'unité, les observations et la fusion
 décrite ci-dessous sont calculées par \code{construire\_observations()}, que
 \code{preparer\_donnees()} appelle sur les lignes conservées et que l'étape
@@ -8726,6 +8743,231 @@ l'est sur ses lignes conservées. Il est calculé dès que \code{id\_tete} est
 déclaré, \textbf{quelle que soit l'unité}, donc aussi en unité contrat pour le
 rachat (contrôle par identifiant de tête, E2.4, M46, M48)~; sans
 \code{id\_tete}, il n'est pas calculable et vaut \code{NA}.
+
+\subsubsection*{Segment d'une tête selon la transition}
+
+{\sloppy\hbadness=10000
+Le rôle \code{segment} est une variable libre dont l'outil ne connaît pas
+la nature~: attribut de la personne (catégorie socioprofessionnelle,
+réseau, région\ldots) ou attribut du contrat (le produit). E2.4, amendée
+par décision du mainteneur du 28/11/2026 (M616~; issue~\#380,
+option~(c1)), en tire deux règles, selon l'état de départ de la
+transition~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{transition de la personne} (vivant $\to$ décédé)~: des
+    segments renseignés et différents entre lignes d'une même tête, quand
+    la segmentation emploie \code{segment}, sont une incohérence de tête
+    (motif \code{tete\_segment\_incoherent},
+    tableau~\ref{tab:motifs})~; ses lignes sont refusées, sauf règle
+    d'exclusion déclarée (E2.7). Ce refus suppose que le segment est un
+    attribut de la personne~;
+  \item \textbf{transition du contrat} (en cours $\to$ racheté)~:
+    l'outil \emph{traite} le segment comme un attribut du contrat~: des
+    contrats d'une même tête dans des segments différents ne sont pas une
+    incohérence, et le motif n'est pas évalué. C'est une convention~:
+    l'outil ne vérifie pas cette lecture, qui revient à l'utilisateur.
+    Les trois autres motifs de tête (naissance, sexe, observation après
+    le décès) restent évalués~: ils portent sur des attributs de la
+    personne, dont deux valeurs différentes signalent une erreur sur au
+    moins un contrat, et un contrat ne peut être en cours après le décès
+    de sa tête.
+\end{itemize}
+La règle n'a qu'un lieu~: \code{evaluer\_motifs()} reçoit l'état de
+départ (argument obligatoire \code{etat\_de}, section~\ref{sec:controles-donnees},
+«~Motifs d'invalidité des lignes~») de ses deux appelants,
+\code{preparer\_donnees()} et la garde de réintégration de l'étape
+\code{importance\_exclusions}
+(section~\ref{sec:importance-exclusions}). Sous la recette
+\code{stocks\_successifs}, le motif d'unité
+\code{unite\_segment\_incoherent} (tableau~\ref{tab:motifs-stocks}) n'est
+pas concerné~: pour une transition du contrat, l'unité y est le contrat
+(un identifiant de tête seul y est refusé, \code{identifiant\_inadapte}),
+et un changement de segment au sein de cette unité reste une incohérence
+du contrat.\par}
+
+\medskip
+\noindent
+\textbf{Rachat avec identifiant de tête.} L'unité étant le contrat,
+l'identifiant de tête n'entre pas dans le calcul~: la table construite
+avec \code{id\_tete} et une segmentation par \code{segment} a une
+exposition et des taux bruts identiques (\code{identical()}) à ceux de la
+construction sans \code{id\_tete} (\emph{constat} des tests, sur un jeu de
+quatre contrats dont une tête dans deux segments~; refusé par
+\code{tete\_segment\_incoherent}, lignes~3 et~4, avant l'issue~\#380).
+Sous la même transition, une règle d'exclusion
+\code{tete\_segment\_incoherent} déclarée est \emph{sans objet}~: elle
+n'exclut aucune ligne et n'émet aucun avertissement qui la concerne, et le décompte du
+motif au diagnostic \code{diagnostics\$motifs} vaut~0, comme celui d'un
+motif évalué qui ne touche aucune ligne. Il en va de même, sous toute
+transition, sans \code{id\_tete} ou quand \code{segment} n'est pas dans
+la segmentation (avis d'\code{actuary} du 29/11/2026~; \emph{constat}
+d'exécution, ci-dessous). \textbf{Limite connue}~: rien ne signale à
+l'utilisateur qu'une règle déclarée est sans objet dans sa configuration
+(issue~\#404, avertissement proposé). \emph{Constat} d'exécution sur le
+jeu de quatre contrats, avec \code{id\_tete} et segmentation par
+\code{segment}~: sous le rachat, table construite, unité contrat, motif
+au catalogue de décompte~0, aucune ligne exclue, règle déclarée ou non~;
+sous le décès, refus \code{tete\_segment\_incoherent} (lignes~3 et~4)
+sans règle, et ces deux lignes exclues avec elle~; règle déclarée, aucune
+ligne exclue et décompte~0 sous le décès sans \code{id\_tete}, sous le
+décès avec \code{segment} hors de la segmentation et sous le rachat sans
+\code{id\_tete} (l'avertissement \code{role\_non\_employe} qui
+apparaît alors porte sur un rôle déclaré non employé, non sur la
+règle).
+
+\medskip
+\noindent
+{\sloppy\hbadness=10000
+\textbf{Biais de l'exclusion pour une transition de la personne}
+(issue~\#380, option~(a)~; E2.4). Quand le segment est en fait un
+attribut du contrat, une tête dont les contrats sont dans plusieurs
+segments n'est pas incohérente, et la seule issue offerte par l'outil,
+l'exclusion déclarée du motif, écarte toutes les lignes de ces têtes.
+Quatre points, chacun avec son statut~:\par}
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+  \item \textbf{l'exclusion introduit un biais de sélection.} Une tête ne
+    devient multi-segments qu'en souscrivant un contrat dans un autre
+    segment, ce qu'elle ne fait que vivante~: le critère d'exclusion
+    dépend d'un événement postérieur à l'entrée, lié à l'absence de
+    décès. Modèle~: une tête d'intensité de décès $\mu$, éventuellement
+    hétérogène entre têtes, de fonction de survie $S_\mu$, souscrit à la
+    durée $\tau$ un second contrat dans un autre segment avec la
+    probabilité $\pi(\mu)$, si elle est vivante~; soit $h(t) =
+    E[\mu\,S_\mu(t)] / E[S_\mu(t)]$ l'intensité du portefeuille entier.
+    \emph{Pour $t < \tau$}, tous les décès sont conservés (une tête
+    décédée avant $\tau$ ne devient jamais multi-segments), mais
+    l'exposition des têtes qui souscriront est retirée~: l'intensité de
+    la base conservée vaut
+    \[
+      \frac{h(t)}{1 - E[\pi(\mu)\,S_\mu(\tau)] / E[S_\mu(t)]} \;\ge\; h(t),
+    \]
+    quelle que soit $\pi(\mu)$~: la \emph{composante de survie} du biais
+    est toujours à la hausse (\emph{résultat exact}, rapport
+    d'espérances~; l'estimateur occurrences sur exposition converge vers
+    ce rapport quand l'exposition croît, \emph{résultat asymptotique}).
+    \emph{Pour $t \ge \tau$}, la base conservée est celle des têtes qui
+    n'ont pas souscrit~: s'y ajoute un \emph{biais de composition}, de
+    sens indéterminé, celui du lien entre la propension à détenir des
+    contrats dans plusieurs segments et la mortalité propre de la tête
+    (à la hausse si ces têtes meurent moins, par exemple sous un gradient
+    socio-économique~; à la baisse en cas d'antisélection), nul quand
+    cette propension ne dépend pas de $\mu$. Ampleur dans un plan de
+    mesure (\emph{constat de simulation}, tableau~\ref{tab:biais-segment})~:
+    SMR moyen de $1{,}1561$ sous l'exclusion contre $0{,}9995$ pour la
+    référence, soit environ $+15{,}6$~\%, le segment y étant tiré
+    indépendamment de tout le reste (composante de survie seule). Cette
+    ampleur dépend du plan (loi du nombre de contrats, étalement des
+    entrées, niveau des intensités) et ne vaut que pour lui~; le sens de
+    la composante de survie, lui, est établi par le résultat exact.
+    C'est le même mécanisme que l'exemple des Lignes directrices
+    mortalité (chap.~1, II.1, p.~5/40)~: une extraction qui ne conserve
+    «~que les contrats où il y a eu un sinistre ainsi que ceux qui sont
+    encore en vigueur à la fin de la période d'observation~» est
+    «~biaisée~», et «~ce biais conduit à surestimer le risque de
+    décès~»~: le critère de sélection dépend de l'histoire postérieure à
+    l'entrée et il est lié à l'absence d'événement (lecture retenue par
+    le mainteneur le 28/11/2026, M616, D6~(a), sans affirmer que ce
+    passage vise l'outil)~;
+  \item \textbf{l'étape \code{importance\_exclusions} ne le mesure pas.}
+    Les motifs de tête y sont non mesurables
+    (section~\ref{sec:importance-exclusions}, «~Classes des motifs~»)~:
+    les lignes exclues sous ce motif sont toutes comptées en lignes non
+    mesurables, et l'état vaut \code{aucune\_ligne\_mesurable} aux
+    niveaux~A et~B (\emph{constat} d'exécution sur la première
+    réplication du plan de mesure, graine~38001~: 6\,626 lignes exclues
+    sur 16\,169, toutes non mesurables). L'utilisateur n'a donc, dans
+    l'outil, aucun moyen de mesurer l'effet de cette exclusion~; la même
+    lacune, pour les autres motifs de tête dont l'exclusion peut dépendre
+    de l'issue, est l'objet de l'issue~\#400~;
+  \item \textbf{deux voies sont sans biais dans le plan de mesure}
+    (SMR moyen $0{,}9988$ pour chacune, \emph{constat de simulation},
+    tableau~\ref{tab:biais-segment})~: (i)~déclarer comme identifiant de
+    tête le couple (tête, segment), si bien qu'une tête est fusionnée
+    séparément dans chaque segment~; (ii)~ne pas déclarer
+    \code{id\_tete} (unité contrat, point~4). La voie~(i) a cinq
+    conséquences~: (a)~une tête est comptée une fois dans chaque segment
+    où elle est exposée, ce qui suit la lecture des Lignes directrices
+    rappelée au point~4~; (b)~les contrôles de cohérence entre segments
+    d'une même personne (naissance, sexe, observation après le décès)
+    sont perdus~; (c)~les cellules de segments différents sont
+    dépendantes~: c'est la situation de l'issue~\#374 pour le test
+    d'homogénéité entre segments (section~\ref{sec:homogeneite}), et la
+    somme des tables par segment n'est pas la table sans segmentation~;
+    (d)~le rééchantillonnage par têtes d'E2.14, pas encore implémenté,
+    devra tirer par la tête d'origine~; (e)~l'identifiant est construit
+    hors de l'outil, transformation des données qui relève du rapport sur
+    le nettoyage des données (Lignes directrices, chap.~1, IV, p.~6/40)
+    et de la provenance consignée dans la fiche. La déclaration de la
+    nature du segment, avec la fusion par couple (tête, segment) faite
+    par l'outil, est l'objet de l'issue~\#399~;
+  \item \textbf{l'unité contrat compte plusieurs fois une même tête.} Les
+    Lignes directrices (chap.~1, III, p.~6/40) écrivent que la
+    multi-comptabilisation d'un assuré «~ne devrait pas avoir une
+    influence trop importante sur l'estimation des niveaux de mortalité.
+    En revanche, elle conduirait à sous-estimer les intervalles de
+    confiance. Elle pourrait également biaiser les estimations si le
+    risque était segmenté en fonction du montant assuré~». Le premier
+    point est constaté dans le plan de mesure ($0{,}9988$, constat de simulation). Le deuxième
+    est déjà porté par l'outil~: avertissement \code{unite\_contrat},
+    mention d'indépendance de nature \code{brut\_intervalle} des statuts
+    de l'étape \code{brut} (section~\ref{sec:brut-statuts}) et mention
+    \code{validation\_unite\_contrat} du rapport figé
+    (section~\ref{sec:unite-observation}, ci-dessus). Le troisième ne
+    s'applique pas~: le rôle \code{montant} figure au catalogue des rôles
+    sans être employé par aucun calcul. Les raisons du passage portent sur
+    une estimation~; l'outil les lit comme portant sur chaque table
+    estimée, où une tête comptée une fois par segment n'est comptée
+    qu'une fois, le double compte entre segments ne pesant que sur les
+    grandeurs conjointes (test d'homogénéité entre segments, agrégation),
+    sous la réserve de l'issue~\#374 (lecture retenue par le mainteneur le
+    28/11/2026, M616, D7~(a)).
+\end{enumerate}
+{\sloppy\hbadness=10000
+\textbf{Extension à la recette \code{stocks\_successifs}.} Pour le décès
+avec \code{id\_tete}, l'exclusion de \code{unite\_segment\_incoherent}
+relève du même mécanisme~: une unité dont le segment change à un
+inventaire était vivante à cet inventaire. L'argument du point~1 vaut
+pour la composante de survie (à la hausse, résultat exact)~; l'ampleur
+n'est pas mesurée, et l'étape \code{importance\_exclusions} est refusée
+sous cette recette (issue~\#192).\par}
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{8.6cm}p{1.6cm}p{1.6cm}p{1.6cm}@{}}
+\caption{Biais de l'exclusion de \code{tete\_segment\_incoherent} sous le
+décès~: SMR $= \sum D / (\mu \sum E^c)$ dans le plan de mesure
+(\emph{constat de simulation}~; erreur Monte-Carlo $=$ écart-type$/\sqrt{200}$).
+Simulateur du package, mode \code{uniforme\_multi}~: 10\,000 têtes par
+réplication, âge à la première entrée uniforme sur $[30, 70)$, entrées
+depuis le 01/01/2005, nombre de contrats par tête 1, 2 ou 3 avec les
+probabilités $0{,}5$, $0{,}3$ et $0{,}2$, $q_x$ de décès constant
+$0{,}02$ ($\mu = -\ln 0{,}98$) et de rachat $0{,}05$, sans distinction de
+sexe~; segment \code{A} ou \code{B} ajouté au jeu simulé, hors du
+simulateur, tiré indépendamment pour chaque contrat (générateur Mersenne-Twister, Inversion, Rejection,
+graine de la réplication augmentée de $10^6$)~; période du 01/01/2015 au 31/12/2024, délai de déclaration nul,
+convention \code{plus\_fine}~; 200 réplications (graines 38001 à 38200).
+Têtes multi-segments~: $26{,}32$~\% (erreur Monte-Carlo $0{,}03$~\%).
+Rapport apparié exclusion~/ référence~: $1{,}1567$ (écart-type $0{,}0202$,
+erreur Monte-Carlo $0{,}0014$).}
+\label{tab:biais-segment}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Configuration}} &
+\textcolor{financeblue}{\textbf{SMR moyen}} &
+\textcolor{financeblue}{\textbf{Écart-type}} &
+\textcolor{financeblue}{\textbf{Erreur MC}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Configuration}} &
+\textcolor{financeblue}{\textbf{SMR moyen}} &
+\textcolor{financeblue}{\textbf{Écart-type}} &
+\textcolor{financeblue}{\textbf{Erreur MC}} \\
+\endhead
+référence~: \code{id\_tete}, sans segmentation & 0,9995 & 0,0309 & 0,0022 \\
+exclusion déclarée de \code{tete\_segment\_incoherent}, segmentation par \code{segment} & 1,1561 & 0,0412 & 0,0029 \\
+voie~(i)~: identifiant de tête (tête, segment), segmentation par \code{segment} & 0,9988 & 0,0315 & 0,0022 \\
+voie~(ii)~: unité contrat (sans \code{id\_tete}), segmentation par \code{segment} & 0,9988 & 0,0325 & 0,0023 \\
+\end{longtable}
+}
 
 \subsubsection*{Relevés et avertissements}
 
@@ -10919,7 +11161,11 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
 rôle et de paramètre, chaque motif et les règles d'évaluation, les exclusions
 (lignes conservées identiques à l'entrée), la lecture~B de E2.4 au jour près
 de la borne $B$ (délais 0 et 30~jours) et le relevé après décès hors période
-(lignes conservées, deux unités), la table de référence et ses refus,
+(lignes conservées, deux unités), le motif \code{tete\_segment\_incoherent}
+selon la transition (refus sous le décès~; sous le rachat, aucun refus,
+règle d'exclusion déclarée sans objet, observations et, par
+\code{construire\_table()}, exposition et taux bruts \code{identical()} à
+ceux de la construction sans \code{id\_tete}~; issue~\#380), la table de référence et ses refus,
 dont la table transcrite en $l_x$ (cas T1 à T11 de la spécification de
 l'issue~\#146)~: les $q_x$ convertis sont comparés au bit près à des
 littéraux hexadécimaux, arrondis corrects du rapport rationnel (confirmés
@@ -11066,7 +11312,7 @@ maximale du domaine, de part et d'autre du nombre de têtes limite.
 \catalogue{fonctions-donnees}{groupes\_heterogenes()} & interne & groupes, valeurs & groupes qui portent au moins deux valeurs valides distinctes, une valeur manquante étant ignorée (issue~\#69) \\
 \catalogue{fonctions-donnees}{extremes\_par\_groupe()} & interne & groupes, valeurs & minimum et maximum par groupe \\
 \catalogue{fonctions-donnees}{deces\_par\_tete()} & interne & têtes, sorties, causes & premier décès de chaque tête et observation au-delà \\
-\catalogue{fonctions-donnees}{evaluer\_motifs()} & interne & données, rôles, période, borne, segmentation, \code{lignes\_tete} (\code{NULL} par défaut) & numéros des lignes porteuses de chaque motif~; \code{lignes\_tete} désigne les lignes où les motifs de tête sont évalués (section~\ref{sec:controles-donnees}~; issue~\#69)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354) \\
+\catalogue{fonctions-donnees}{evaluer\_motifs()} & interne & données, rôles, période, borne, segmentation, \code{etat\_de} (obligatoire, sans défaut), \code{lignes\_tete} (\code{NULL} par défaut) & numéros des lignes porteuses de chaque motif~; \code{lignes\_tete} désigne les lignes où les motifs de tête sont évalués (section~\ref{sec:controles-donnees}~; issue~\#69)~; \code{tete\_segment\_incoherent} évalué seulement si \code{etat\_de} vaut \code{tete} (transition de la personne)~; \code{etat\_de} omis, hors de \code{TRANSITIONS\$etat\_de}, manquant, de longueur autre que~1, autre qu'une chaîne de caractères ou porteur d'un attribut~: erreur de programmation (issue~\#380)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354) \\
 \catalogue{fonctions-donnees}{lignes\_cle\_dupliquee()} & interne & liste de vecteurs de clé de même longueur, indicateur par ligne des lignes retenues pour la comparaison & vrai pour chaque ligne retenue dont la clé, comparée exactement (rang de chaque valeur parmi les valeurs distinctes de sa colonne), est portée par une autre ligne retenue~; toutes les lignes du groupe sont marquées~; règle commune des motifs \code{cellule\_dupliquee} et \code{inventaire\_duplique} (issue~\#196) \\
 \catalogue{fonctions-donnees}{sous\_indicer\_categorie()} & interne & colonne de catégorie (sexe, segment), indices & colonne sous-indicée, type d'origine conservé~; un facteur est reconstruit sous forme normalisée (section~\ref{sec:unite-observation})~; partagée par la construction des observations des trois recettes (issue~\#196) \\
 \catalogue{fonctions-donnees}{evaluer\_motifs\_agregats()} & interne & données, rôles, valeurs validées \code{p} & numéros des lignes porteuses de chaque motif de \code{MOTIFS\_LIGNES\_AGREGATS}, évaluation exhaustive sans court-circuit~; nombre de lignes des données lu sans dispatch (issue~\#354) \\
@@ -17174,7 +17420,10 @@ n'étant appariée (différence voulue avec l'étape \code{validation}).\par}
     $V_{ss}$ surestime sa variance et les tests sont conservateurs (calcul
     exact). Le cas~(iv) n'est décelé que si \code{id\_tete} est
     déclaré~: il lève alors le motif de tête
-    \code{tete\_segment\_incoherent} (segmentation par \code{segment}) ou
+    \code{tete\_segment\_incoherent} (segmentation par \code{segment},
+    transition de la personne seulement~: pour une transition du
+    contrat, le segment est traité comme un attribut du contrat et le
+    cas n'est pas contrôlé, E2.4, section~\ref{sec:unite-observation}) ou
     \code{tete\_sexe\_incoherent} (segmentation par \code{sexe}~;
     tableau~\ref{tab:motifs})~; sans
     \code{id\_tete}, il n'est pas contrôlé. La nature \code{tests} des
@@ -18781,7 +19030,11 @@ Les autres motifs de ligne (\code{naissance\_manquante},
 date ou une cause manquante ou contradictoire~: les mesurer obligerait à la
 deviner. \code{annee\_naissance\_incoherente} et \code{age\_aberrant} mettent
 en doute la date de naissance déclarée~; les mesurer sur cette date était
-l'option~(b) de la question Q5, écartée. En unité contrat, le contrefactuel
+l'option~(b) de la question Q5, écartée. Pour \code{tete\_segment\_incoherent},
+cette classe laisse sans mesure le biais de sélection de son exclusion sous
+une transition de la personne quand le segment est un attribut du contrat
+(section~\ref{sec:unite-observation}, «~Segment d'une tête selon la
+transition~», point~2~; issues~\#380 et~\#400). En unité contrat, le contrefactuel
 d'un contrat dupliqué réintégrerait toutes ses copies~: un contrat présent
 $k$ fois y compterait $k$ fois ses événements et son exposition, ce qui
 laisse le SMR ponctuel peu changé mais rend l'intervalle anti-conservateur~;
@@ -18862,8 +19115,10 @@ et son décès est celui de la tête, déjà compté. Le calcul est local~:
 apparaître sur une tête un motif de tête que les exclusions masquaient
 (par exemple une observation après décès). Les motifs de tête sont donc
 évalués sur $R_t \cup S$ (\code{evaluer\_motifs()} avec l'argument
-\code{lignes\_tete}, section~\ref{sec:controles-donnees}, segmentation de la
-construction)~; une tête qui en porte un est \emph{indéterminée} et sort
+\code{lignes\_tete}, section~\ref{sec:controles-donnees}, segmentation et
+état de départ de la transition de la construction, \code{etat\_de} lu sur
+la transition du plan comme par \code{preparer\_donnees()}~: la règle de
+\code{tete\_segment\_incoherent} n'a qu'un lieu, issue~\#380)~; une tête qui en porte un est \emph{indéterminée} et sort
 entièrement des deux passages. Une valeur manquante n'y rend pas une tête
 incohérente~: il faut deux valeurs valides distinctes, un sexe hors
 modalités comptant comme manquant (décision d'\code{actuary} du 06/11/2026).
@@ -18871,7 +19126,17 @@ Les nombres de têtes touchées, de têtes indéterminées et de lignes de $S$ d
 ces têtes sont restitués (\code{tetes\_touchees},
 \code{tetes\_indeterminees}, \code{lignes\_indeterminees}, \code{NA} en
 unité contrat)~; si toutes les têtes touchées sont indéterminées, l'ensemble
-est dans l'état \code{tete\_indeterminee\_apres\_reintegration}.
+est dans l'état \code{tete\_indeterminee\_apres\_reintegration}. La garde
+n'est pas atteinte sous une transition du contrat (rachat), dont l'unité
+est le contrat (section~\ref{sec:unite-observation})~: elle ne reçoit donc,
+par \code{construire\_table()}, que \code{etat\_de} égal à \code{tete}
+(\emph{lecture} du code~; \emph{constat} des tests, qui tracent les appels
+d'\code{evaluer\_motifs()}~: \code{tete} sous le décès, à l'étape
+\code{donnees} puis dans la garde, \code{contrat} sous le rachat, à l'étape
+\code{donnees} seulement). Sur un sous-tableau de la forme de la garde,
+l'appel direct avec \code{contrat} ne lève aucun motif de tête là où
+\code{tete} lève \code{tete\_segment\_incoherent}~: le motif ne dépend que
+de l'argument, non de l'appelant.
 \textbf{Invariants}, en erreur de programmation~: $D_{e,c} \ge 0$ et jours
 retirés $\ge 0$ dans chaque cellule~; $E^c_{e,c}$ est posée à $0$ dans une
 cellule sans jour retiré, et doit être $> 0$ dans une cellule qui en a~;
@@ -19209,7 +19474,11 @@ chaque test nommant la nature de son attendu)~:
   \item \textbf{valeurs calculées à la main}~: \code{construire\_observations()}
     (unités tête et contrat, relevés, numéros des lignes reçues)~;
     \code{evaluer\_motifs()} avec \code{lignes\_tete} (valeurs manquantes,
-    sexe hors modalités, forme admise)~; jeux T1 (unité tête) et T2 (même
+    sexe hors modalités, forme admise)~; \code{evaluer\_motifs()} selon
+    \code{etat\_de}, sur une tête dans deux segments, par défaut et sous
+    la forme de la garde de réintégration~: \code{tete\_segment\_incoherent}
+    levé pour \code{tete}, aucun motif de tête pour \code{contrat}, les
+    autres motifs de tête restant évalués (issue~\#380)~; jeux T1 (unité tête) et T2 (même
     jeu en unité contrat)~: volumes, événements déclarés, retraits, SMR,
     bornes exactes et asymptotiques, rapport de variance~; classement des
     motifs et des lignes~; T5, garde de réintégration~; T6, niveaux~A et~B
@@ -19257,7 +19526,13 @@ chaque test nommant la nature de son attendu)~:
     d'origine (issue~\#255)~; \code{cause\_sortie} facteur, mêmes états que
     la colonne en chaînes (issue~\#320)~;
   \item \textbf{constats d'exécution}~: les invariants et les contrôles
-    internes lèvent une erreur de programmation, non un refus.
+    internes lèvent une erreur de programmation, non un refus, dont
+    chaque forme non admise d'\code{etat\_de} (omis, avec son message
+    propre, manquant, hors catalogue, de longueur~2, facteur, nommé, à
+    attribut \code{dim})~; appels d'\code{evaluer\_motifs()} tracés~:
+    \code{etat\_de} vaut \code{tete} sous le décès (étape \code{donnees}
+    puis garde) et \code{contrat} sous le rachat, garde non atteinte
+    (issue~\#380).
 \end{itemize}
 
 \medskip
@@ -25940,7 +26215,7 @@ E1.5 & aucune donnée réelle~: jeux simulés sous une loi vraie et une graine &
 E2.1 & trois formes de données~: lignes individuelles, agrégats, stocks successifs, par le même mécanisme (catalogue des recettes) & \ref{sec:recettes}, \ref{sec:exposition-cellules}, \ref{sec:stocks-fenetres} \\
 E2.2 & catalogue fermé des rôles, lecture d'une colonne par son rôle & \ref{sec:catalogue-roles} \\
 E2.3 & recette la plus fine, nommée, refus si aucune~; convention d'âge, forçage plus grossier~; conventions de temps communes & \ref{sec:conventions-temps}, \ref{sec:recettes} \\
-E2.4 & unité d'observation, fusion par tête, incohérences entre contrats & \ref{sec:unite-observation} \\
+E2.4 & unité d'observation, fusion par tête, incohérences entre contrats, segment selon la transition et biais de l'exclusion des têtes multi-segments (issue~\#380) & \ref{sec:unite-observation} \\
 E2.5 & période déclarée, délai de déclaration & \ref{sec:conventions-temps}, \ref{sec:troncature-censure} \\
 E2.6 & troncature à gauche, censure à droite, censure non informative nommée & \ref{sec:troncature-censure} \\
 E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; importance des exclusions (grandeurs, sans verdict) & \ref{sec:controles-donnees}, \ref{sec:importance-exclusions} \\
