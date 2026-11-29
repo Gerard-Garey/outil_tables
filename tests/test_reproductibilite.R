@@ -527,34 +527,10 @@ TRANSITIONS_EN_COURS <- list()
 # de B42 (exécution 46199939965, sur 8808a26) : transition_374() et la
 # constante SUBST_374 retirées.
 
-# Transition #374, Q2 (B42 ; décision du mainteneur du 29/11/2026 sur avis
-# d'actuary) : contraste_segments réécrite sur le modèle de tests_segments,
-# R11 et R12. Changement (texte après tiré du texte avant de la référence par
-# une substitution exacte, SUBST_374Q2, sans lire le package) : dans
-# etapes/homogeneite/parametres/statuts/statut, la seule ligne segments / z.
-# Aucune autre chaîne ni valeur changée. À clore par la régénération de R11 et
-# R12, avec transition_374q2() et la constante SUBST_374Q2.
-SUBST_374Q2 <- c(paste("dans un sens non établi en général à petits attendus, et dans un sens non établi en",
-                       "général si des contrats d'une même tête sont dans des segments différents"),
-                 paste("l'erreur de V_ss étant de sens non établi en général à petits attendus, ou si des",
-                       "contrats d'une même tête sont dans des segments différents (V_ss la surestimant alors",
-                       "dans certains cas)"))
-# Marquage UTF-8 explicite, octets inchangés (précédent de #218 et #359).
-Encoding(SUBST_374Q2) <- "UTF-8"
-transition_374q2 <- function(id) {
-  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  st <- "etapes/homogeneite/parametres/statuts/"
-  tb <- ref[[paste0(st, "table")]]; gr <- ref[[paste0(st, "grandeur")]]; sv <- ref[[paste0(st, "statut")]]
-  k <- which(tb == "segments" & gr == "z")
-  if (length(k) != 1L || !endsWith(sv[k], SUBST_374Q2[1L]) ||
-      lengths(gregexpr(SUBST_374Q2[1L], sv[k], fixed = TRUE)) != 1L)
-    stop("transition_374q2() : chaîne de la référence introuvable ou déjà modifiée (référence déjà régénérée ? retirer transition_374q2() et la constante SUBST_374Q2)")
-  list(issue = "#374", plans = id,
-       changements = list(
-         list(chemin = paste0(st, "statut"), nature = "valeur de chaîne",
-              valeurs = sub(SUBST_374Q2[1L], SUBST_374Q2[2L], sv[k], fixed = TRUE), positions = k)))
-}
-TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, lapply(c("R11", "R12"), transition_374q2))
+# Transition #374, Q2 (contraste_segments réécrite sur le modèle de
+# tests_segments, R11 et R12 ; B42, décision du mainteneur du 29/11/2026)
+# close par la régénération de B42 (exécution 46250026655, sur 915071a) :
+# transition_374q2() et la constante SUBST_374Q2 retirées.
 
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
