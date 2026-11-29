@@ -18915,19 +18915,32 @@ script, dans le commentaire 7254753247. \textbf{Lecture du passage unique}~: L1,
 de (E2) confirmé) pour \code{E2\_deux} et \code{E2\_mel}~; L2,
 anti-conservateur (sens de (E1) confirmé) pour \code{E1\_deux}, et
 «~sens non confirmé~» pour \code{E3b}, dont le taux est au-dessous
-de~$\alpha$~; L3, \code{ref} compatible avec~$\alpha$. La lecture
-d'\code{E3b} ne contredit pas le statut~: dans cet exemple, le test n'est
-anti-conservateur que si la part d'exposition de \code{s3} dépasse
-environ $0{,}560$ (explication postérieure au passage, statuts
-ci-dessus)~; dans \code{E3b}, cette part est inférieure à~$1/2$ au
-total (valeur mesurée au commentaire 7254753247~; elle dépasse~$1/2$
-dans quelques cellules des premiers âges, peu exposées, \emph{constat}
-sur les vingt premiers jeux du scénario),
-l'exposition de \code{s3} suivant la même loi que celle de \code{s1}
-(contrats de rang~1 de têtes de même loi) et celle de \code{s2} n'étant
-pas nulle, et le recouvrement complet n'est réalisé
-qu'approximativement, le contrat de rang~2 n'étant exposé qu'à partir de
-son entrée, postérieure ou égale à celle du contrat de rang~1. Un constat complémentaire, qui chercherait un cas
+de~$\alpha$~; L3, \code{ref} compatible avec~$\alpha$. La lecture d'\code{E3b} ne contredit pas le statut (explication postérieure
+au passage, statuts ci-dessus)~: à recouvrement complet, $\lambda_1$ est la
+moyenne de $1 + \pi_{3,c}$ sur les cellules~$c$, pondérée par
+$\mu_c S_c \pi_{3,c}(1 - \pi_{3,c})$, où $\pi_{3,c}$ est la part d'exposition
+de \code{s3} dans la cellule et $S_c$ l'exposition totale de la cellule (le
+rapport de sommes des statuts, égal à $1 + \pi_3$ à parts égales~;
+\emph{résultat asymptotique}), et le test n'est anti-conservateur que si cette
+moyenne pondérée des parts dépasse environ $0{,}560$. Dans \code{E3b}, la part
+de \code{s3} est inférieure à~$1/2$ au total (valeur mesurée au commentaire
+7254753247), l'exposition de \code{s3} suivant la même loi que celle de
+\code{s1} (contrats de rang~1 de têtes de même loi) et celle de \code{s2}
+n'étant pas nulle~; elle dépasse~$1/2$ dans quelques cellules des premiers
+âges, peu exposées, où le contrat de rang~2 l'est encore peu (\emph{constat}
+sur les vingt premiers jeux du scénario). Le recouvrement complet n'y est
+réalisé qu'approximativement, le contrat de rang~2 n'étant exposé qu'à partir
+de son entrée, postérieure ou égale à celle du contrat de rang~1~: $U$ n'est
+alors plus porté par la seule direction $(1, 1, -2)$, et $T$ a pour loi limite
+$\lambda_1 \chi^2_1 + \lambda_2 \chi^2_1$ (deux lois indépendantes),
+$\lambda_1$ et $\lambda_2$ valeurs propres non nulles de
+$E[V]^{-}\operatorname{Var}(U)$, données par les deux premiers moments du
+modèle (\emph{résultat asymptotique}). Calculé sur les expositions par âge de
+chacun des vingt premiers jeux du scénario, avec la force de mortalité de la
+loi vraie, le niveau asymptotique qui en découle est inférieur au niveau
+nominal dans les vingt jeux (\emph{approximation numérique} de la loi limite
+sur des expositions simulées~; valeurs et méthode au commentaire
+7255391636 de la PR~\#401, avis d'\code{actuary} du 29/11/2026). Un constat complémentaire, qui chercherait un cas
 anti-conservateur sous des segments différents, est l'objet de
 l'issue~\#402. Le passage a été fait avec le script d'empreinte MD5
 \code{dfbe30ecaf3b028053a8f511b153139d}~; la garde du nombre de jeux
