@@ -356,10 +356,11 @@ verifier("garde #375 attendus_cellules() : E^c ou q~ NA, NaN, Inf, -Inf -> erreu
 
 verifier("garde #375 (Q7) attendus_cellules() : D NA, NaN, Inf, -1, 0,5 -> erreur de programmation (pas un refus), sous les deux \u00e9tapes, en premi\u00e8re ou seconde cellule ; D = 0 et entiers admis, en entier ou en double, r\u00e9sultat identique", {
   ac <- tablexp:::attendus_cellules
-  # Message comparé sur ses parties ASCII (même précaution que ci-dessus).
+  # Message comparé sur ses parties ASCII (même précaution que ci-dessus : hors
+  # UTF-8, stop() rend « é » en <U+00E9>, mesuré sous la locale C).
   g <- function(e) if (!is.null(e) && !inherits(e, "refus_tablexp") &&
                        startsWith(conditionMessage(e), "attendus_cellules() : nombre d'") &&
-                       endsWith(conditionMessage(e), "non fini, n\u00e9gatif ou non entier (erreur de programmation)."))
+                       endsWith(conditionMessage(e), "ou non entier (erreur de programmation)."))
                      TRUE else if (is.null(e)) "aucune erreur" else conditionMessage(e)
   resume <- function(l) { v <- unlist(l); if (all(v == "TRUE")) TRUE else paste(v[v != "TRUE"], collapse = " ; ") }
   fautifs <- c(`NA` = NA_real_, `NaN` = NaN, `Inf` = Inf, `-1` = -1, `0.5` = 0.5)
