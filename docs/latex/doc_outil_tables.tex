@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{28/11/2026}
+\newcommand{\datedoc}{29/11/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -15299,7 +15299,7 @@ de 5~\%, de $G^2$ au-dessous).
 \catalogue{fonctions-positionnement}{apparier\_table()} & interne & table d'exposition, segmentation, découpage, table, plage, clé, étape appelante & grille des cellules (\code{grille\_plage()}, module \code{exposition}) et $\tilde q$ apparié par clé exacte~; refus \code{cellule\_sans\_}\allowbreak\code{valeur\_table} sous le module de l'étape, ou $\tilde q$ \code{NA} sans refus pour le comparateur~2 de l'étape \code{importance\_exclusions}~; décomptes hors plage, appariement retenu \\
 \catalogue{fonctions-positionnement}{PLAGE\_ATTENDUS} & constante & --- & $[10^{-100}, 10^{100}]$, bornes incluses~: plage de calcul de l'attendu $A = E^c\,(-\ln(1-\tilde q))$ d'une cellule exposée à $\tilde q > 0$, hors de laquelle \code{attendus\_cellules()} refuse (\code{attendus\_hors\_plage}, issue~\#360)~; convention de plateforme sans source chiffrée \\
 \catalogue{fonctions-positionnement}{hors\_plage\_attendus()} & interne & $E^c$, $\tilde q$ & vecteur logique~: cellules exposées à $\tilde q > 0$ dont l'attendu sort de \code{PLAGE\_ATTENDUS}, même calcul au bit près qu'\code{attendus\_cellules()}, qui l'emploie~; employée aussi par \code{smr\_comparateur\_2()}, qui écarte ces cellules avant le calcul des attendus (issue~\#360) \\
-\catalogue{fonctions-positionnement}{attendus\_cellules()} & interne & $E^c$, $D$, $\tilde q$, clé, étape appelante & $\tilde\mu$, $A$ et état de chaque cellule~; refus \code{taux\_table\_egal\_un}, puis \code{attendus\_hors\_plage} (issue~\#360), sous le module de l'étape~; clé \code{NULL} (relation \code{lissee})~: message qui nomme la table construite \\
+\catalogue{fonctions-positionnement}{attendus\_cellules()} & interne & $E^c$, $D$, $\tilde q$, clé, étape appelante & $\tilde\mu$, $A$ et état de chaque cellule~; gardes, dans cet ordre, $E^c$ et $\tilde q$ finis, $E^c \ge 0$ et $\tilde q \in [0, 1]$, $D$ fini, positif ou nul et entier (erreurs de programmation, issue~\#375)~; refus \code{taux\_table\_egal\_un}, puis \code{attendus\_hors\_plage} (issue~\#360), sous le module de l'étape~; clé \code{NULL} (relation \code{lissee})~: message qui nomme la table construite \\
 \catalogue{fonctions-positionnement}{smr\_poisson()} & interne & $O$, $A$, niveau & SMR, bornes exactes, p-valeurs inférieure, supérieure et centrale, $z$ et p de la racine cubique, vectorisé \\
 \catalogue{fonctions-positionnement}{METHODES\_POSITIONNEMENT} & constante & --- & méthodes admises~: \code{smr} seule (décision M293) \\
 \catalogue{fonctions-positionnement}{PARAMETRES\_ESTIMES\_POSITIONNEMENT} & constante & --- & 1~: paramètre estimé par segment positionné, égal à la valeur de la relation \code{positionnee} de l'étape \code{validation} \\
@@ -15798,6 +15798,37 @@ multinomiaux de la relation \code{positionnee}, contre un attendu
 infini, nul ou dénormalisé, que rien ne refusait avant l'issue~\#360.
 Les essais de \code{tests/unitaires/test\_attendus\_hors\_plage.R}
 vérifient le refus au-delà de chaque borne et son absence en deçà.
+Avant ces refus, \code{attendus\_cellules()} contrôle ses entrées par
+trois gardes, dans cet ordre (issue~\#375~; la troisième sur décision du
+mainteneur du 29/11/2026)~: $E^c$ et $\tilde q$ finis~; $E^c \ge 0$ et
+$0 \le \tilde q \le 1$~; $D$ fini, positif ou nul et entier (un entier
+rangé en \code{double} est admis). Ce sont des \textbf{erreurs de
+programmation} (arrêt par \code{stop()}, message préfixé
+«~attendus\_cellules()~:~»), non des refus~: aucune entrée hors de ce
+domaine n'atteint la fonction depuis \code{construire\_table()}, par
+lecture des trois appelants (\code{calculer\_positionnement()},
+\code{calculer\_validation()}, \code{smr\_comparateur\_2()}). $E^c$ y
+arrive après les défauts d'exposition de la recette \code{agregats}
+(\code{exposition\_non\_finie}, \code{exposition\_negative},
+tableau~\ref{tab:motifs-agregats}), le refus \code{exposition\_hors\_plage}
+et les dates bornées des recettes en lignes, et, au comparateur~2, après la
+garde G2~; $\tilde q$ après les refus de \code{table\_reference()}
+(\code{table\_qx\_non\_fini}, \code{table\_lx\_non\_fini},
+\code{table\_qx\_hors\_bornes}), l'appariement et, sous \code{lissee}, le
+contrat de la table construite~; $D$ est un dénombrement
+(\code{tabulate()}), une conversion en \code{integer} après le défaut
+\code{evenements\_non\_entiers} de la recette \code{agregats}, ou, au
+comparateur~2, une différence d'entiers. Avant l'issue, un appel direct
+hors de ce domaine levait une erreur de R sans message de l'outil ou
+rendait sans erreur un résultat aberrant (mesuré sur le code d'avant
+l'issue, R~4.3.3~: $E^c = -1$ avec $D = 1$, attendu nul et état
+\code{evenement\_sans\_exposition}~; $\tilde q = -0{,}01$ avec $E^c = 1$,
+attendu $-0{,}00995$ et état \code{taux\_table\_nul}~; $E^c$ infini avec
+$\tilde q = 0$, attendu \code{NaN} et état \code{retenue}~; $D = -1$ ou
+$0{,}5$, état \code{retenue}). Les deux derniers essais du même fichier
+vérifient ces gardes sous les deux étapes, et que les valeurs limites
+admises ($E^c = 0$, $\tilde q = 0$ ou~$1$, $D$ entier rangé en
+\code{integer} ou en \code{double}) laissent le résultat inchangé.
 
 \medskip
 \textbf{Valeurs appariées} (\code{apparier\_table()},
