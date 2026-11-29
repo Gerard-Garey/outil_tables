@@ -3417,6 +3417,26 @@ R12 seulement, le 25/11/2026 (exécution 45607820898, calcul sur
 section~\ref{sec:homogeneite})~; les quinze autres références y restent
 identiques, en comparaison réussie. Visas
 d'\code{actuary}~; aucune table finale ni aucun verdict ne change.
+Deux régénérations de R11 et R12 seulement ont suivi sur la branche
+\code{claude/independance-homogeneite} (issue~\#374), pour les seuls
+changements de texte annoncés en transition, sans aucun écart numérique
+ni structurel~: le 28/11/2026 (exécution 46199939965, calcul sur
+\code{8808a26}, commit \code{c11f219}), pour la nature
+\code{tests\_segments} de l'hypothèse nulle
+(\code{etapes/}\allowbreak\code{homogeneite/}\allowbreak\code{parametres/}\allowbreak\code{hypothese\_nulle})
+et de trois p-valeurs, le texte réécrit de la nature
+\code{ecart\_minimal} (deux lignes) et un texte intermédiaire de la
+nature \code{contraste\_segments} (6~éléments sur~15 de
+\code{etapes/homogeneite/}\allowbreak\code{parametres/statuts/statut}),
+sous les visas accordés d'avance par le mainteneur le 28/11/2026, revus
+a posteriori~; puis le 29/11/2026 (exécution 46250026655, calcul sur
+\code{915071a}, commit \code{3f850bb}), pour le texte définitif de la
+nature \code{contraste\_segments} (élément~13 sur~15, \code{segments}/\allowbreak\code{z}~;
+décision et visa du mainteneur du 29/11/2026), le texte intermédiaire
+répétant «~dans un sens non établi en général~» de façon
+contradictoire (section~\ref{sec:homogeneite})~; les quinze autres
+références restent identiques, en comparaison réussie, aux deux
+exécutions.
 
 \begin{encadre}
 \small
@@ -13326,7 +13346,7 @@ trois estimateurs, des statuts de l'étape et de la fiche \code{identical()}
 
 \medskip
 \code{tests/unitaires/test\_independance\_unites.R} (issues~\#159, \#330,
-\#329 et~\#359, critères C1 à~C3~; vingt tests) vérifie la mention d'indépendance des unités, comptée par
+\#329, \#359 et~\#374, critères C1 à~C3~; vingt et un tests) vérifie la mention d'indépendance des unités, comptée par
 ligne sur les octets, donc sans dépendre de la locale~: exactement une fois
 sur les lignes~2, 3, 5, 6, 8, 9, 11 et~12 de \code{STATUTS\_BRUT} et sur
 aucune autre, à la fin du statut, avec le texte de la nature
@@ -13343,9 +13363,10 @@ une \code{variance}, 5~\code{valeur\_h0} et 3~\code{niveau} dans
 \code{intervalle}, \code{valeur\_h0} et \code{niveau} dans
 \code{STATUTS\_VALIDATION\_POSITIONNEE}~; 3~\code{intervalle} et une
 \code{variance} dans \code{STATUTS\_IMPORTANCE})~; les textes rendus par
-\code{mention\_independance()} pour chacune des dix natures, et ses refus
+\code{mention\_independance()} pour chacune des onze natures, et ses refus
 (nature inconnue, \code{variance} sans objet ou d'objet numérique, objet
-donné à une autre nature, chaîne vide, \code{NA} ou nombre)~; sur les
+donné à une autre nature, \code{tests\_segments} comprise, chaîne vide,
+\code{NA} ou nombre)~; sur les
 deux bornes de crédibilité de \code{STATUTS\_LISSAGE\_POISSON}, et sur
 aucune de ses onze autres lignes (clé \code{grandeur} seule), en fin de
 statut, texte égal à celui de \code{mention\_independance("credibilite")}~;
@@ -13362,17 +13383,21 @@ exclusions, les statuts de l'homogénéité et son hypothèse nulle), toute occu
 sortie exacte de \code{mention\_independance()}, avec les décomptes par
 nature (7~\code{brut\_intervalle} et une \code{brut\_variance}~; 2~\code{credibilite}~;
 8~\code{intervalle} au positionnement~; ceux de la validation et de
-l'importance ci-dessus~; à l'homogénéité, 3~\code{tests}, plus
-l'hypothèse nulle, une \code{contraste\_segments} et 2~\code{ecart\_minimal})~;
+l'importance ci-dessus~; à l'homogénéité, 3~\code{tests\_segments}, plus
+l'hypothèse nulle, de même nature, une \code{contraste\_segments} et
+2~\code{ecart\_minimal}~; issue~\#374)~;
 au plus une fois par ligne dans les huit tables de statuts (positionnement,
 homogénéité et lissage de Poisson compris)~; les mêmes décomptes dans un
-sous-processus sous \code{LC\_ALL=C}~; sept témoins d'altération, sur des copies des tables
+sous-processus sous \code{LC\_ALL=C}~; huit témoins d'altération, sur des copies des tables
 ou du dossier \code{R/},
 où le contrôle signale l'écart, dont ceux de C1-a (le préfixe ajouté
 dans trois autres fichiers, en littéral, coupé sur deux lignes ou écrit en
 échappements) et de C1-b (une borne du positionnement qui reprend
 l'ancien texte non qualifié, l'hypothèse de l'homogénéité qui reprend
-celui d'\code{INDEPENDANCE\_HOMOGENEITE}), celui d'une
+celui d'\code{INDEPENDANCE\_HOMOGENEITE}~; puis, issue~\#374,
+l'hypothèse de l'homogénéité, et dans une seconde copie
+\code{p\_asymptotique}, qui reprennent la mention de nature
+\code{tests}, comptée comme telle), celui d'une
 ligne \code{sous\_groupes}/\allowbreak\code{bornes\_exactes} de
 \code{STATUTS\_VALIDATION\_POSITIONNEE} qui reprendrait la conséquence des
 tests au lieu de celle d'un intervalle, défaut corrigé par l'issue~\#330,
@@ -13794,7 +13819,7 @@ $q$, spécification, A.4)~: sa garantie est le cas K
 \catalogue{fonctions-brut}{AJOUT\_BINOMIAL\_CELLULES} & constante & --- & phrase ajoutée à l'hypothèse du binomial sous la forme \code{cellules}~: $E^i$ reçue, déclarée de définition «~cellule~», non vérifiée par le moteur \\
 \catalogue{fonctions-brut}{hypothese\_brut()} & interne & estimateur, forme rendue au noyau & texte de l'hypothèse de l'estimateur~: celui de \code{HYPOTHESES\_BRUT} sous \code{fenetres}~; sous \code{cellules}, clause de troncature remplacée (Poisson) ou phrase ajoutée (binomial) \\
 \catalogue{fonctions-brut}{PORTEE\_PROBABILITE} & constante & --- & portée de la probabilité de Poisson selon la cellule (année d'âge, année civile, âge $\times$ année) \\
-\catalogue{fonctions-brut}{mention\_independance()} & interne & nature (\code{tests}, \code{intervalle}, \code{credibilite}, \code{variance}, \code{valeur\_h0}, \code{niveau}, \code{ecart\_minimal}, \code{brut\_intervalle}, \code{brut\_variance}, \code{contraste\_}\allowbreak\code{segments}), objet (chaîne non vide, pour \code{variance} seule) & mention d'indépendance des unités~: préfixe commun (marqueur et cause) suivi de la conséquence propre à la nature, l'objet en tête de celle de \code{variance} (section~\ref{sec:validation-statistiques}~; sous les natures \code{brut\_intervalle} et \code{brut\_variance}, cause et conséquence des contrats d'une même tête, section~\ref{sec:brut-statuts})~; source unique de la mention dans les statuts des étapes \code{brut}, \code{lissage}, \code{positionnement}, \code{validation}, \code{homogeneite} et \code{importance\_exclusions}~; nature hors des dix, \code{variance} sans objet, objet donné à une autre nature~: erreur de programmation (issues~\#330 et~\#359) \\
+\catalogue{fonctions-brut}{mention\_independance()} & interne & nature (\code{tests}, \code{intervalle}, \code{credibilite}, \code{variance}, \code{valeur\_h0}, \code{niveau}, \code{ecart\_minimal}, \code{brut\_intervalle}, \code{brut\_variance}, \code{contraste\_}\allowbreak\code{segments}, \code{tests\_}\allowbreak\code{segments}), objet (chaîne non vide, pour \code{variance} seule) & mention d'indépendance des unités~: préfixe commun (marqueur et cause) suivi de la conséquence propre à la nature, l'objet en tête de celle de \code{variance} (section~\ref{sec:validation-statistiques}~; sous les natures \code{brut\_intervalle} et \code{brut\_variance}, cause et conséquence des contrats d'une même tête, section~\ref{sec:brut-statuts})~; source unique de la mention dans les statuts des étapes \code{brut}, \code{lissage}, \code{positionnement}, \code{validation}, \code{homogeneite} et \code{importance\_exclusions}~; nature hors des onze, \code{variance} sans objet, objet donné à une autre nature~: erreur de programmation (issues~\#330, \#359 et~\#374) \\
 \catalogue{fonctions-brut}{STATUTS\_BRUT} & constante & --- & statut, loi supposée et calcul de chaque grandeur (tableau~\ref{tab:statuts-brut}) \\
 \catalogue{fonctions-brut}{controler\_parametres\_brut()} & interne & estimateurs, niveau, \code{par\_annee} & refus des valeurs (section~\ref{sec:brut-etape})~; appelée par \code{valider\_plan()} seule (issues~\#22 et~\#82) \\
 \catalogue{fonctions-brut}{taux\_poisson()} & interne & $D$, $E^c$, niveau & taux, bornes exactes et asymptotiques, état (section~\ref{sec:brut-poisson}) \\
@@ -16339,10 +16364,12 @@ multinomiale, calcul exact). Les textes de ces conséquences ont une
 source unique, la fonction interne \code{mention\_independance()}, écrite
 dans \code{R/brut.R}, premier module qui l'emploie dans l'ordre des
 modules (tableau~\ref{tab:fonctions-brut}~; issue~\#359). Elle connaît
-dix natures~: les cinq ci-dessus~; \code{ecart\_minimal}, pour
-$\theta_{80}$ de l'étape \code{homogeneite}, et
-\code{contraste\_segments}, pour son écart réduit $z_s$ par segment
-(section~\ref{sec:homogeneite})~; \code{credibilite}, pour les bornes de
+onze natures~: les cinq ci-dessus~; \code{tests\_segments}, pour les
+trois p-valeurs et l'hypothèse nulle de l'étape \code{homogeneite}
+(issue~\#374), \code{ecart\_minimal}, pour son $\theta_{80}$, et
+\code{contraste\_segments}, pour son écart réduit $z_s$ par segment,
+dont le sens de l'erreur dépend de la répartition des contrats d'une
+même tête entre segments (section~\ref{sec:homogeneite})~; \code{credibilite}, pour les bornes de
 crédibilité de \code{wh\_poisson} (section~\ref{sec:lissage-poisson})~;
 \code{brut\_intervalle} et \code{brut\_variance}, dont la cause est la
 dépendance des contrats d'une même tête (section~\ref{sec:brut-statuts}).
@@ -17380,16 +17407,21 @@ n'étant appariée (différence voulue avec l'étape \code{validation}).\par}
     (section~\ref{sec:validation-statistiques})~: pour
     \code{p\_asymptotique}, \code{p\_exacte}, \code{p\_monte\_carlo} et
     l'hypothèse nulle (\code{HYPOTHESE\_HOMOGENEITE}), nature
-    \code{tests}, «~unités d'observation indépendantes~; sous l'unité
-    contrat, les décès sont sur-dispersés et les tests sont
-    anti-conservateurs à attendus grands (résultat asymptotique), l'erreur
-    de niveau étant de sens non établi en général à petits attendus~»~;
+    \code{tests\_segments} (issue~\#374), «~unités d'observation
+    indépendantes~; sous l'unité contrat, les décès sont sur-dispersés et
+    les tests sont anti-conservateurs à attendus grands si les contrats
+    d'une même tête sont dans un même segment (résultat asymptotique),
+    l'erreur de niveau étant de sens non établi en général à petits
+    attendus, ou si des contrats d'une même tête sont dans des segments
+    différents (tests alors conservateurs dans certains cas)~»~;
     pour \code{z}, nature \code{contraste\_segments}, «~\ldots{}
     sur-dispersés et V\_ss sous-estime la variance de O\_s - A\_s à
     attendus grands si les contrats d'une même tête sont dans un même
-    segment (résultat asymptotique), dans un sens non établi en général à
-    petits attendus, et peut la surestimer si des contrats d'une même tête
-    sont dans des segments différents~»~: $z_s$ ne donne aucune p-valeur,
+    segment (résultat asymptotique), l'erreur de V\_ss étant de sens non
+    établi en général à petits attendus, ou si des contrats d'une même
+    tête sont dans des segments différents (V\_ss la surestimant alors
+    dans certains cas)~» (texte de la décision du mainteneur du
+    29/11/2026, issue~\#374)~: $z_s$ ne donne aucune p-valeur,
     et la conséquence d'un test ne le décrit pas~; ce que la
     sur-dispersion atteint est la variance $V_{ss}$, calculée sous $H_0$
     pour des unités indépendantes, qui sert à le réduire (avis
@@ -17426,15 +17458,88 @@ n'étant appariée (différence voulue avec l'étape \code{validation}).\par}
     cas n'est pas contrôlé, E2.4, section~\ref{sec:unite-observation}) ou
     \code{tete\_sexe\_incoherent} (segmentation par \code{sexe}~;
     tableau~\ref{tab:motifs})~; sans
-    \code{id\_tete}, il n'est pas contrôlé. La nature \code{tests} des
-    p-valeurs et de l'hypothèse nulle, atteinte par la même cause, ne porte
-    pas encore la réserve des segments différents (issue~\#374, décision du
-    mainteneur du 25/11/2026)~; pour $\theta_{80}$, nature
-    \code{ecart\_minimal} (ci-dessous). Jusqu'à l'issue~\#359, ces statuts, \code{z} compris,
+    \code{id\_tete}, il n'est pas contrôlé.
+    \textbf{Fondement de la nature \code{tests\_segments}} (avis D4
+    d'\code{actuary-}\allowbreak\code{approfondi}, commentaire 7164404732
+    de l'issue~\#374~; voie~(A), décision M604), qui généralise les
+    points~(i) et~(iv) au vecteur $U$ et à toute partition des contrats
+    d'une tête entre segments. Modèle du test~: une cellule, exposition
+    tenue pour fixe, décès comptés par tête~; pour chaque type de tête~$h$,
+    $m_h$ est le vecteur du nombre de ses contrats dans chaque segment et
+    $E_h$ l'exposition des têtes de ce type, leurs décès $N_h \sim
+    \mathcal{P}(\mu E_h)$ étant indépendants~; $D = \sum_h m_h N_h$, $U =
+    P D$ avec $P = I - \pi \mathbf{1}^{\top}$, $E = \sum_h m_h E_h$ le
+    vecteur des expositions par segment et $V$ la variance de $U$
+    calculée par l'outil pour des unités indépendantes. Alors
+    $\operatorname{Var}(U) = \mu P \bigl(\sum_h E_h m_h m_h^{\top}\bigr)
+    P^{\top}$, $E[V] = \mu P \operatorname{diag}(E) P^{\top}$ et
+    $\operatorname{Var}(U) - E[V] = \mu \sum_h E_h P \bigl(m_h
+    m_h^{\top} - \operatorname{diag}(m_h)\bigr) P^{\top}$, \emph{résultat
+    exact} (deux premiers moments), que les sommes sur les strates
+    héritent, les cellules étant indépendantes dans ce modèle. Trois cas
+    en découlent~: (E1)~si tous les contrats de chaque tête sont dans un
+    même segment, $m_h m_h^{\top} - \operatorname{diag}(m_h) = k(k-1)\,
+    e_s e_s^{\top}$ ($k$ contrats dans le segment~$s$) est semi-définie
+    positive, d'où $\operatorname{Var}(U) - E[V]$ semi-définie positive,
+    pour tout contraste et toute strate (tests global, par tranche, par
+    variable, somme des tranches), \emph{résultat exact}~; (E2)~à deux
+    segments, si aucune tête n'a deux contrats dans un même segment,
+    chaque type de tête répartie entre les deux apporte à
+    $\operatorname{Var}(U_1) - E[V_{11}]$, par unité de $\mu E_h$,
+    $(\pi_2 - \pi_1)^2 - \pi_2^2 - \pi_1^2 = -2\pi_1\pi_2 \le 0$, d'où
+    $\operatorname{Var}(U_1) \le E[V_{11}]$, strictement dès qu'une telle
+    tête existe, \emph{résultat exact}, dont le cas~(iv) est le cas
+    extrême~; (E3)~hors de (E1) et de (E2), c'est-à-dire dès que des
+    contrats d'une même tête sont dans des segments différents alors
+    qu'il y a plus de deux segments ou qu'une tête a deux contrats dans
+    un même segment, le sens n'est pas établi en général~: à trois
+    segments, avec des têtes à deux contrats répartis en $(1, 1, 0)$ et
+    des têtes à un contrat en $(0, 0, 1)$, la contribution des premières,
+    par unité de $\mu E_h$, à $\operatorname{Var}(U_3) - E[V_{33}]$ vaut
+    $2\pi_3^2 > 0$ et à
+    $\operatorname{Var}(U_1) - E[V_{11}]$, $-2\pi_1(1 - \pi_1) < 0$
+    (calcul exact)~: $V$ sous-estime la variance d'un contraste et
+    surestime celle d'un autre. Le sens de l'erreur de niveau qui découle
+    de (E1) (anti-conservateur) et de (E2) (conservateur) est
+    \emph{asymptotique}~; à petits attendus, il n'est pas établi
+    (point~(iii)). Dans ce dernier exemple, \emph{explication postérieure
+    au constat ci-dessous} (avis d'\code{actuary-}\allowbreak\code{approfondi}
+    du 29/11/2026), si les deux contrats de chaque tête répartie sont
+    exposés sur la même durée (recouvrement complet) et si les parts
+    d'exposition sont les mêmes dans toutes les cellules, $U$ est porté par
+    une seule direction et $T$ a pour loi limite $\lambda_1 \chi^2_1$,
+    $\lambda_1 = 1 + \pi_3$, $\pi_3$ part d'exposition du troisième
+    segment (\emph{résultat asymptotique})~; le test global à 2~ddl, qui
+    rejette au-delà de $\chi^2_{2,\,0{,}95}$, n'est donc
+    anti-conservateur que si $\pi_3 > \chi^2_{2,\,0{,}95} /
+    \chi^2_{1,\,0{,}95} - 1 \approx 0{,}560$, et, à expositions égales
+    ($\pi_3 = 1/3$), son niveau asymptotique vaut $P\bigl(\chi^2_1 >
+    \chi^2_{2,\,0{,}95}/(4/3)\bigr) \approx 3{,}40$~\%, sous le niveau
+    nominal (valeurs calculées par \code{qchisq()} et \code{pchisq()},
+    approximation numérique de ces formes closes). Sous des segments
+    différents, l'erreur de niveau est donc de sens non établi en
+    général, comme le dit le texte \code{tests\_segments}~: conservatrice
+    dans le cas~(E2), elle peut être de l'un ou l'autre sens dans le
+    cas~(E3) selon les parts d'exposition (résultat asymptotique)~;
+    aucun cas anti-conservateur n'a encore été constaté en simulation
+    sous des segments différents (issue~\#402). Le texte de la nature
+    \code{tests} reste celui de la validation contre une table, dont les
+    statistiques ne sont pas des contrastes entre segments. Pour
+    $\theta_{80}$, nature \code{ecart\_minimal} (ci-dessous), atteinte par
+    la même cause. \textbf{Limite connue}~: sous une transition du
+    contrat (rachat), le préfixe commun dit encore «~les décès sont
+    sur-dispersés~», alors que l'événement est propre au contrat
+    (issue~\#403). Jusqu'à l'issue~\#359, ces statuts, \code{z} compris,
     finissaient par la constante \code{INDEPENDANCE\_HOMOGENEITE}, «~\ldots{}
     sur-dispersés et le test est anti-conservateur (p-valeurs trop
     petites)~», énoncé sans la réserve des petits attendus~; la constante
-    est supprimée.
+    est supprimée. Jusqu'à l'issue~\#374, les p-valeurs et l'hypothèse
+    nulle portaient la nature \code{tests}, sans la condition des
+    segments, et \code{z} le texte «~\ldots{} dans un sens non établi en
+    général à petits attendus, et peut la surestimer si des contrats
+    d'une même tête sont dans des segments différents~» (décision M596),
+    que les cas~(E3) contredisent~: $V_{ss}$ peut aussi y sous-estimer la
+    variance.
 \end{itemize}\par}
 
 \medskip
@@ -18148,10 +18253,22 @@ p-valeur n'y est comparée à un niveau.
     l'issue~\#333, décision M570). La mention d'indépendance est propre à
     $\theta_{80}$~: «~unités d'observation indépendantes~; sous l'unité
     contrat, les décès sont sur-dispersés et theta\_80 est trop proche
-    de~1 (écart minimal détectable sous-estimé)~»~; sous une
+    de~1 (écart minimal détectable sous-estimé) si les contrats d'une même
+    tête sont dans un même segment, l'erreur étant de sens non établi en
+    général (theta\_80 trop éloigné de 1 dans certains cas) si des
+    contrats d'une même tête sont dans des segments différents~»
+    (texte de l'avis D4 d'\code{actuary-}\allowbreak\code{approfondi},
+    issue~\#374, décision M604)~; sous une
     sur-dispersion $\phi > 1$, un test de niveau réel de 5~\% demande la
     non-centralité $\phi\lambda_{80}$, si bien que les deux branches
-    réelles sont plus éloignées de~1 (spécification, Q3). La conséquence
+    réelles sont plus éloignées de~1 (spécification, Q3)~: c'est le
+    cas~(E1) des statuts de l'homogénéité (ci-dessus)~; dans le
+    cas~(E2), où le facteur $\phi$ est inférieur à~1, la non-centralité
+    $\phi\lambda_{80} < \lambda_{80}$ suffit, et la valeur calculée est
+    trop éloignée de~1~; dans le cas~(E3), le sens n'est pas établi
+    (avis D4). Jusqu'à l'issue~\#374, le texte s'arrêtait à «~(écart
+    minimal détectable sous-estimé)~», sans la condition des
+    segments. La conséquence
     de la nature \code{tests} (alors portée par la constante
     \code{INDEPENDANCE\_HOMOGENEITE}, supprimée par l'issue~\#359) n'est
     pas reprise, un test anti-conservateur ne décrivant pas
@@ -18527,7 +18644,21 @@ les deux ordres des segments~: branches produites, à $10^{-10}$ d'un
 recalcul indépendant à deux segments, et à $10^{-4}$ d'une valeur
 calculée en arithmétique décimale par \code{actuary}~; chaque état hérité~; la table
 à 0~ligne~; le signal de part et d'autre du seuil sur chaque branche, son
-nombre et son message~; les textes du rapport. \textbf{Contrôle exact sans
+nombre et son message~; les textes du rapport~; la mention
+d'indépendance sous des contrats d'une même tête dans des segments
+différents (issue~\#374)~: un jeu simulé de 1\,500~têtes à
+un ou deux contrats, segment donné par le rang du contrat dans sa tête
+(\code{s1}, \code{s2}), aucune tête à deux contrats dans un même segment
+(identité exacte)~; sous le rachat avec \code{id\_tete} (cas
+constructible depuis l'issue~\#380), étape produite sous l'unité
+contrat, hypothèse nulle égale à \code{HYPOTHESE\_HOMOGENEITE},
+mention \code{tests\_segments} en fin de l'hypothèse nulle et des trois
+p-valeurs, \code{contraste\_segments} en fin de \code{z},
+\code{ecart\_minimal} en fin des deux $\theta_{80}$, textes exacts, et
+absence des textes antérieurs (dont le texte intermédiaire de
+\code{contraste\_segments})~; l'étape \code{identical()} avec et sans
+\code{id\_tete}, les statuts étant constants~; sous le décès sans
+\code{id\_tete}, même jeu, les mêmes mentions. \textbf{Contrôle exact sans
 aléa} (critère~3)~: deux segments, strate unique, $O \sim
 \mathcal{B}\bigl(D, p(\theta)\bigr)$, rejet si $T \ge
 \chi^2_{1,\,0{,}95}$~; $\pi \in \{0{,}5~; 0{,}25~; 0{,}10~; 0{,}02\}$,
@@ -18686,6 +18817,98 @@ forme close du script~: remesurée par \code{docwriter} le 20/11/2026
 sur le code du commit \code{25f8d54}, qui inclut la correction du même
 jour (même script, copie de l'arbre), l'identité reste tenue, les huit
 cellules étant à l'état \code{produite}.\par}
+
+\medskip
+\noindent
+{\sloppy\textbf{Constat de simulation hors CI~: contrats d'une même tête
+dans un même segment ou dans des segments différents} (issue~\#374,
+critère~5 de l'avis D4 d'\code{actuary-}\allowbreak\code{approfondi},
+commentaire 7164404732 de l'issue~\#374~; script
+\code{tests/mesures/}\allowbreak\code{constat\_segments\_tete\_homogeneite.R},
+commit \code{8808a26}~; graines dans la plage $[22\,041\,200~;\
+22\,141\,199]$, déclarée dans
+\code{tests/controles/}\allowbreak\code{graines\_admises.csv}~: jeu~$r$
+du scénario~$k$ sous $22\,041\,200 + 20\,000\,(k - 1) + r$, graine du plan
+sous $22\,041\,200 + 20\,000\,(k - 1) + 10\,000 + r$, aucune autre source
+d'aléa). \emph{Question}~: le sens de l'erreur de niveau du test global
+annoncé par la nature \code{tests\_segments} (statuts, cas (E1) à (E3),
+ci-dessus) se constate-t-il sur le simulateur du package, sous l'unité
+contrat sans \code{id\_tete}~? \emph{Modèle}~: décès de Gompertz-Makeham
+($A = 2 \cdot 10^{-4}$, $B = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$), sexe sans
+effet, rachat nul~; portefeuille \code{uniforme\_multi} de 3\,000~têtes,
+entrée de 50 à 85~ans, origine le 01/01/2005, période 2015--2024~;
+colonne \code{segment} ajoutée après la simulation, fonction déterministe
+du rang du contrat dans sa tête ou de la tête~; plan du décès,
+segmentation \code{segment}, étape \code{homogeneite} sur les âges 50
+à~95, tranches de bornes 50, 70 et~85, $B = 99$~réplications~; rejet si
+$p \le \alpha = 0{,}05$. \emph{Scénarios}~: \code{E2\_deux}, deux
+contrats par tête, celui de rang~1 dans \code{s1}, celui de rang~2 dans
+\code{s2} (cas~(E2))~; \code{E2\_mel}, un ou deux contrats par tête
+(probabilités $0{,}5$ et~$0{,}5$), même règle (cas~(E2))~;
+\code{E1\_deux}, deux contrats par tête, tous deux dans le segment de la
+tête (cas~(E1))~; \code{ref}, un contrat par tête, référence~;
+\code{E3b}, deux contrats par tête, répartis en \code{s1} et \code{s2}
+pour les têtes d'identifiant impair, le seul contrat de rang~1 gardé, en
+\code{s3}, pour les autres (exemple à trois segments du cas~(E3))~;
+$R = 2\,000$~jeux par scénario, $5\,000$ pour \code{E3b}.
+\emph{Hypothèse nulle exacte}~: le rang suit la date d'entrée (lignes du
+simulateur ordonnées par tête puis par entrée, \code{R/simulation.R},
+fonction \code{simuler\_portefeuille()}), et un contrat n'est écrit que
+si son entrée précède le décès de sa tête~; sous la loi du constat,
+fonction de l'âge seul, l'absence d'un contrat de rang~2
+ne retire que de l'exposition future, sans sélection sur la mortalité,
+et le segment est indépendant de la mortalité. L'argument est propre au
+simulateur~: sur des données réelles, une hétérogénéité non observée
+sélectionnerait les survivants à la seconde souscription, et $H_0$ serait
+fausse. Un classement par le nombre de contrats écrits de la tête, qui
+sélectionne sur la mortalité (une tête morte avant sa seconde entrée n'a
+qu'un contrat écrit), a été écarté avant tout passage pour cette raison.
+\emph{Grandeurs}~: taux de rejet par \code{p\_asymptotique} et par
+\code{p\_monte\_carlo}, intervalle de Clopper-Pearson à 95~\%
+(\code{binom.test()}), variance empirique de $z_s$ par segment.
+\emph{Règle de lecture}, fixée avant tout passage, sur l'intervalle du
+taux de rejet par \code{p\_asymptotique} comparé à~$\alpha$~:
+(L1)~\code{E2\_deux} et \code{E2\_mel}, «~conservateur (sens de (E2)
+confirmé)~» si la borne supérieure est sous~$\alpha$, sinon «~sens non
+confirmé~»~; (L2)~\code{E1\_deux} et \code{E3b}, «~anti-conservateur
+(sens de (E1), de (E3)(b), confirmé)~» si la borne inférieure dépasse
+$\alpha$, sinon «~sens non confirmé~»~; (L3)~\code{ref}, «~compatible
+avec alpha~» si l'intervalle contient~$\alpha$, sinon «~écart de taille
+détecté~»~; le reste est descriptif, sans verdict, et jamais
+«~établi~». Deux réserves sur cette règle~: les cinq intervalles à
+95~\% sont lus sans correction de multiplicité, ce qui convient à un
+constat descriptif~; L1 et L2 comparent à $\alpha$, non au taux observé
+de \code{ref}, ce qui est ici sans effet, \code{ref} étant lu
+compatible avec~$\alpha$. \emph{Statut}~: \emph{constat de
+simulation}~; trois erreurs distinctes~: l'erreur de Monte-Carlo du
+constat, due à~$R$ (environ $0{,}0049$ et $0{,}0031$ sur un taux de
+5~\%), celle de chaque p-valeur de Monte-Carlo, due à~$B$, et l'erreur
+d'estimation de chaque jeu~; ni les petits attendus en général ni
+d'autres répartitions que les cinq scénarios ne sont couverts. Les
+valeurs ne sont pas reproduites ici (E3.4)~; elles sont rapportées dans
+le commentaire 7247283732 de la PR~\#401 (passage du 28/11/2026). \textbf{Lecture du passage unique}~: L1, conservateur (sens
+de (E2) confirmé) pour \code{E2\_deux} et \code{E2\_mel}~; L2,
+anti-conservateur (sens de (E1) confirmé) pour \code{E1\_deux}, et
+«~sens non confirmé~» pour \code{E3b}, dont le taux est au-dessous
+de~$\alpha$~; L3, \code{ref} compatible avec~$\alpha$. La lecture
+d'\code{E3b} ne contredit pas le statut~: dans cet exemple, le test n'est
+anti-conservateur que si la part d'exposition de \code{s3} dépasse
+environ $0{,}560$ (explication postérieure au passage, statuts
+ci-dessus)~; dans \code{E3b}, cette part est inférieure à~$1/2$,
+l'exposition de \code{s3} suivant la même loi que celle de \code{s1}
+(contrats de rang~1 de têtes de même loi) et celle de \code{s2} n'étant
+pas nulle, et le recouvrement complet n'est réalisé
+qu'approximativement, le contrat de rang~2 n'étant exposé qu'à partir de
+son entrée, postérieure ou égale à celle du contrat de rang~1. Un constat complémentaire, qui chercherait un cas
+anti-conservateur sous des segments différents, est l'objet de
+l'issue~\#402. Le passage a été fait avec le script d'empreinte MD5
+\code{dfbe30ecaf3b028053a8f511b153139d}~; la garde du nombre de jeux
+a été ensuite resserrée (au plus 3\,999 au lieu de 4\,000, pour que les
+graines restent dans la plage), d'où l'empreinte
+\code{023e1e96353e0ca423de9a9f6825a284}, sans effet sur le passage par
+défaut~: repassé par \code{docwriter} le 29/11/2026 avec ce script, sur
+une copie de l'arbre du commit \code{a7c1117}, le constat donne les
+mêmes taux, les mêmes intervalles et la même lecture.\par}
 
 \subsection{Étape \code{coherence\_regularite}~: cohérence des taux et régularité}
 \label{sec:coherence-regularite}
@@ -19901,7 +20124,7 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{ETATS\_TESTS\_HOMOGENEITE} & constante & --- & états d'un test d'homogénéité~: \code{produite}, \code{evenement\_sans\_}\allowbreak\code{exposition}, \code{moins\_de\_deux\_}\allowbreak\code{segments\_informatifs}, \code{precision\_}\allowbreak\code{insuffisante} (pivot de l'élimination non fini ou non strictement positif~; M570, P1~(a)~; issue~\#334) \\
 \catalogue{fonctions-validation}{ETATS\_P\_EXACTE\_HOMOGENEITE} & constante & --- & états de la p-valeur exacte~: ceux du test non produit, \code{produite}, \code{plus\_de\_deux\_groupes}, \code{convolution\_au\_dela\_}\allowbreak\code{n\_max}, \code{non\_produite\_par\_}\allowbreak\code{cette\_version}~; ceux du test non produit comprennent \code{precision\_}\allowbreak\code{insuffisante} (issue~\#334) \\
 \catalogue{fonctions-validation}{ETATS\_SEGMENTS\_HOMOGENEITE} & constante & --- & états d'une ligne par segment~: \code{produite}, \code{segment\_sans\_}\allowbreak\code{exposition}, \code{evenement\_sans\_}\allowbreak\code{exposition}, \code{variance\_nulle} ($V_{ss}$ nulle~: en arithmétique exacte, segment exposé dans aucune strate informative~; par arrondi seulement quand tous les produits $D_{\cdot c}\pi_{sc}\pi_{kc}$ sont arrondis à~0 (sous $2^{-1075} \approx 2{,}5 \cdot 10^{-324}$)~; $z_s$ et $\theta_{80}$ non définis, sans signal~; issues~\#336 et~\#333) \\
-\catalogue{fonctions-validation}{HYPOTHESE\_HOMOGENEITE} & constante & --- & texte de l'hypothèse nulle du test d'homogénéité et de sa loi conditionnelle \\
+\catalogue{fonctions-validation}{HYPOTHESE\_HOMOGENEITE} & constante & --- & texte de l'hypothèse nulle du test d'homogénéité et de sa loi conditionnelle, terminé par la mention d'indépendance de nature \code{tests\_}\allowbreak\code{segments} (issue~\#374) \\
 \catalogue{fonctions-validation}{REFERENCE\_METHODE\_HOMOGENEITE} & constante & --- & identité de la source (Breslow et Day, 1987, chap.~3 et~4~: URL, SHA-256, pages lues) et écarts de l'outil à la source (section~\ref{sec:homogeneite}) \\
 \catalogue{fonctions-validation}{NIVEAU\_ECART\_MINIMAL} & constante & --- & 0,05~: niveau du test global de l'écart minimal détectable (convention du package, restituée dans les paramètres de l'étape~; issue~\#218) \\
 \catalogue{fonctions-validation}{PUISSANCE\_ECART\_MINIMAL} & constante & --- & 0,80~: puissance visée de l'écart minimal détectable (convention, restituée) \\
