@@ -8769,7 +8769,10 @@ rachat (contrôle par identifiant de tête, E2.4, M46, M48)~; sans
 {\sloppy\hbadness=10000
 Le rôle \code{segment} est une variable libre dont l'outil ne connaît pas
 la nature~: attribut de la personne (catégorie socioprofessionnelle,
-réseau, région\ldots) ou attribut du contrat (le produit). E2.4, amendée
+région\ldots) ou attribut du contrat (le produit, le réseau de
+distribution~: les Lignes directrices mortalité, chap.~1, III, p.~6/40,
+évoquent «~un client qui achèterait de l'assurance dans des réseaux de
+distribution différents~»). E2.4, amendée
 par décision du mainteneur du 28/11/2026 (M616~; issue~\#380,
 option~(c1)), en tire deux règles, selon l'état de départ de la
 transition~:
@@ -8831,9 +8834,9 @@ sous le décès, refus \code{tete\_segment\_incoherent} (lignes~3 et~4)
 sans règle, et ces deux lignes exclues avec elle~; règle déclarée, aucune
 ligne exclue et décompte~0 sous le décès sans \code{id\_tete}, sous le
 décès avec \code{segment} hors de la segmentation et sous le rachat sans
-\code{id\_tete} (l'avertissement \code{role\_non\_employe} qui
-apparaît alors porte sur un rôle déclaré non employé, non sur la
-règle).
+\code{id\_tete} (un avertissement \code{role\_non\_employe}, selon
+la segmentation, porte sur un rôle déclaré que la segmentation n'emploie
+pas, non sur la règle).
 
 \medskip
 \noindent
@@ -8866,12 +8869,14 @@ Quatre points, chacun avec son statut~:\par}
     d'espérances~; l'estimateur occurrences sur exposition converge vers
     ce rapport quand l'exposition croît, \emph{résultat asymptotique}).
     \emph{Pour $t \ge \tau$}, la base conservée est celle des têtes qui
-    n'ont pas souscrit~: s'y ajoute un \emph{biais de composition}, de
-    sens indéterminé, celui du lien entre la propension à détenir des
+    n'ont pas souscrit~: l'écart y est un \emph{biais de composition},
+    sans composante de survie, de sens indéterminé, celui du lien entre la propension à détenir des
     contrats dans plusieurs segments et la mortalité propre de la tête
     (à la hausse si ces têtes meurent moins, par exemple sous un gradient
     socio-économique~; à la baisse en cas d'antisélection), nul quand
-    cette propension ne dépend pas de $\mu$. Ampleur dans un plan de
+    cette propension ne dépend pas de $\mu$. Sur un portefeuille où
+    $\tau$ varie d'une tête à l'autre, les deux composantes se cumulent.
+    Ampleur dans un plan de
     mesure (\emph{constat de simulation}, tableau~\ref{tab:biais-segment})~:
     SMR moyen de $1{,}1561$ sous l'exclusion contre $0{,}9995$ pour la
     référence, soit environ $+15{,}6$~\%, le segment y étant tiré
@@ -8880,11 +8885,12 @@ Quatre points, chacun avec son statut~:\par}
     entrées, niveau des intensités) et ne vaut que pour lui~; le sens de
     la composante de survie, lui, est établi par le résultat exact.
     C'est le même mécanisme que l'exemple des Lignes directrices
-    mortalité (chap.~1, II.1, p.~5/40)~: une extraction qui ne conserve
-    «~que les contrats où il y a eu un sinistre ainsi que ceux qui sont
-    encore en vigueur à la fin de la période d'observation~» est
-    «~biaisée~», et «~ce biais conduit à surestimer le risque de
-    décès~»~: le critère de sélection dépend de l'histoire postérieure à
+    mortalité de la Commission d'agrément de l'Institut des actuaires
+    (2006~; section~\ref{sec:references}), chap.~1, II.1, p.~5/40~: une
+    extraction où le constructeur de la table «~a conservé uniquement les
+    contrats où il y a eu un sinistre ainsi que ceux qui sont encore en
+    vigueur à la fin de la période d'observation~» est «~biaisée~», et
+    «~Ce biais conduit à surestimer le risque de décès~»~: le critère de sélection dépend de l'histoire postérieure à
     l'entrée et il est lié à l'absence d'événement (lecture retenue par
     le mainteneur le 28/11/2026, M616, D6~(a), sans affirmer que ce
     passage vise l'outil)~;
@@ -8894,8 +8900,9 @@ Quatre points, chacun avec son statut~:\par}
     les lignes exclues sous ce motif sont toutes comptées en lignes non
     mesurables, et l'état vaut \code{aucune\_ligne\_mesurable} aux
     niveaux~A et~B (\emph{constat} d'exécution sur la première
-    réplication du plan de mesure, graine~38001~: 6\,626 lignes exclues
-    sur 16\,169, toutes non mesurables). L'utilisateur n'a donc, dans
+    réplication du plan de mesure, graine~38001~: toutes les lignes
+    exclues sous ce motif sont non mesurables, décomptes au
+    commentaire 7237750968 de l'issue~\#380). L'utilisateur n'a donc, dans
     l'outil, aucun moyen de mesurer l'effet de cette exclusion~; la même
     lacune, pour les autres motifs de tête dont l'exclusion peut dépendre
     de l'issue, est l'objet de l'issue~\#400~;
@@ -8910,8 +8917,10 @@ Quatre points, chacun avec son statut~:\par}
     rappelée au point~4~; (b)~les contrôles de cohérence entre segments
     d'une même personne (naissance, sexe, observation après le décès)
     sont perdus~; (c)~les cellules de segments différents sont
-    dépendantes~: c'est la situation de l'issue~\#374 pour le test
-    d'homogénéité entre segments (section~\ref{sec:homogeneite}), et la
+    dépendantes, ce qu'exclut, pour le test d'homogénéité entre
+    segments, l'hypothèse «~unités d'observation indépendantes~» par
+    laquelle commence la mention de nature \code{tests\_segments} de ses
+    statuts (issue~\#374, section~\ref{sec:homogeneite}), et la
     somme des tables par segment n'est pas la table sans segmentation~;
     (d)~le rééchantillonnage par têtes d'E2.14, pas encore implémenté,
     devra tirer par la tête d'origine~; (e)~l'identifiant est construit
@@ -8938,8 +8947,10 @@ Quatre points, chacun avec son statut~:\par}
     une estimation~; l'outil les lit comme portant sur chaque table
     estimée, où une tête comptée une fois par segment n'est comptée
     qu'une fois, le double compte entre segments ne pesant que sur les
-    grandeurs conjointes (test d'homogénéité entre segments, agrégation),
-    sous la réserve de l'issue~\#374 (lecture retenue par le mainteneur le
+    grandeurs conjointes~: le test d'homogénéité entre segments, dont les
+    statuts portent la nature \code{tests\_segments} (issue~\#374,
+    section~\ref{sec:homogeneite}), et l'agrégation des tables par segment
+    (point~3, (c)) (lecture retenue par le mainteneur le
     28/11/2026, M616, D7~(a)).
 \end{enumerate}
 {\sloppy\hbadness=10000
@@ -8968,7 +8979,8 @@ graine de la réplication augmentée de $10^6$)~; période du 01/01/2015 au 31/1
 convention \code{plus\_fine}~; 200 réplications (graines 38001 à 38200).
 Têtes multi-segments~: $26{,}32$~\% (erreur Monte-Carlo $0{,}03$~\%).
 Rapport apparié exclusion~/ référence~: $1{,}1567$ (écart-type $0{,}0202$,
-erreur Monte-Carlo $0{,}0014$).}
+erreur Monte-Carlo $0{,}0014$). Tableau maintenu par exception à E3.4,
+au titre de M616 (décision du mainteneur du 29/11/2026).}
 \label{tab:biais-segment}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Configuration}} &
@@ -26508,7 +26520,10 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     extrait de ces pages relu le 12/11/2026)~; section~\ref{sec:lissage-quadratique}~;
     chap.~4, II (p.~36-38) et III.1 (p.~38), citations contrôlées par
     \code{regulatory} sur le rendu des p.~1 et 36 à~38 du même PDF
-    (issue~\#248)~; section~\ref{sec:coherence-regularite}.\par}
+    (issue~\#248)~; section~\ref{sec:coherence-regularite}~; chap.~1,
+    II.1 (p.~5/40), III et IV (p.~6/40), citations relues le 29/11/2026
+    sur le texte extrait du même PDF (SHA-256 remesuré)~;
+    section~\ref{sec:unite-observation}.\par}
   \item M.~Matsumoto, T.~Nishimura, \emph{Mersenne Twister: a
     623-dimensionally equidistributed uniform pseudo-random number generator},
     \emph{ACM Transactions on Modeling and Computer Simulation}, 8, 1998,
