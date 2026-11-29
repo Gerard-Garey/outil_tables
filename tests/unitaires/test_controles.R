@@ -1053,6 +1053,161 @@ verifier("messages de refus : passe sur un témoin conforme (citations, liste_gu
          passe(controle("messages_refus.R", shQuote(d), shQuote(e))))
 unlink(c(d, e, sans_exception), recursive = TRUE)
 
+# --- comparaisons exactes de messages non ASCII (#405 ; suite de #375, 8eb3257) ---
+# Hors UTF-8, stop() rend « é » en <U+00E9> : un test qui compare un fragment non
+# ASCII du message d'une erreur de programmation passe en UTF-8 et échoue sous la
+# locale C (CI, étape « Locale C : tests unitaires », 2d9fbde). Le script lit
+# tests/unitaires/*.R sans charger tablexp ; sur un témoin, le dossier lu est un
+# dossier de fichiers témoins et la liste d'exceptions un fichier CSV.
+# Inventaire de tests/unitaires à la création du contrôle (f48b973, mesuré par la
+# sortie du script) : 6 903 comparaisons exactes examinées, 474 portent un message
+# de condition (conditionMessage(), x$message ou porteur), 160 avec une constante
+# non ASCII, toutes sur des refus (refus_tablexp, message marqué UTF-8) : 0
+# signalée, aucune exception. Un critère de message d'erreur de programmation
+# (P1 à P3, en-tête du script) distingue ces refus ; ses limites y sont écrites.
+verifier("comparaisons de messages non ASCII : passe sur tests/unitaires du dépôt, 0 signalée",
+         { r <- controle("messages_non_ascii_comparaisons.R")
+           if (r$statut == 0L && any(grepl("0 signalée(s) ; 0 exception(s)", r$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+           else paste(r$sortie, collapse = " | ") })
+temoin_405 <- function(lignes) {
+  d <- tempfile("unitaires_non_ascii_")
+  dir.create(d)
+  writeLines(lignes, file.path(d, "test_temoin.R"), useBytes = TRUE)
+  d
+}
+exceptions_405 <- function(lignes = character(0)) {
+  f <- tempfile("exceptions_405_", fileext = ".csv")
+  writeLines(c("fichier,extrait,raison", lignes), f, useBytes = TRUE)
+  f
+}
+sans_exception_405 <- exceptions_405()
+# Forme du test de la garde D de attendus_cellules() avant 8eb3257 (915071a,
+# tests/unitaires/test_attendus_hors_plage.R) : la fin du message, avec « é »,
+# est comparée par endsWith() ; le début, ASCII, ne l'est pas (signalement unique,
+# à la ligne 3).
+forme_avant_8eb3257 <- c(
+  r"---(  g <- function(e) if (!is.null(e) && !inherits(e, "refus_tablexp") &&)---",
+  r"---(                       startsWith(conditionMessage(e), "attendus_cellules() : nombre d'") &&)---",
+  r"---(                       endsWith(conditionMessage(e), "non fini, n\u00e9gatif ou non entier (erreur de programmation).")))---",
+  r"---(                     TRUE else if (is.null(e)) "aucune erreur" else conditionMessage(e))---")
+d <- temoin_405(forme_avant_8eb3257)
+verifier("comparaisons de messages non ASCII : échoue sur la forme du test antérieure à 8eb3257 (endsWith d'une fin « négatif » d'une erreur de programmation), une seule comparaison, ligne 3",
+         echoue_tous(controle("messages_non_ascii_comparaisons.R", shQuote(d), shQuote(sans_exception_405)),
+                     c("test_temoin.R:3 :", "1 signalée(s)", "ECHEC")))
+r <- controle("messages_non_ascii_comparaisons.R", shQuote(d), shQuote(sans_exception_405))
+verifier("comparaisons de messages non ASCII : signalement -> code de sortie 1 (verdict, pas panne)", r$statut == 1L)
+unlink(d, recursive = TRUE)
+# Forme corrigée (8eb3257) : parties ASCII du message ; un refus avec une
+# constante non ASCII ; une constante non ASCII qui n'est pas comparée à un message.
+d <- temoin_405(c(
+  r"---(g <- function(e) if (!is.null(e) && !inherits(e, "refus_tablexp") &&)---",
+  r"---(                     startsWith(conditionMessage(e), "attendus_cellules() : nombre d'") &&)---",
+  r"---(                     endsWith(conditionMessage(e), "ou non entier (erreur de programmation).")))---",
+  r"---(  TRUE else conditionMessage(e))---",
+  r"---(h <- function(x) inherits(x, "refus_tablexp") && identical(conditionMessage(x), "Colonne absente : \u00ab sexe \u00bb."))---",
+  r"---(k <- function(x) if (!inherits(x, "refus_tablexp")) "pas un refus" else identical(conditionMessage(x), "Colonne absente : \u00ab sexe \u00bb."))---",
+  r"---(m <- function(x) if (inherits(x, "refus_tablexp")) grepl("\u00ab sexe \u00bb", conditionMessage(x), fixed = TRUE) else "pas un refus")---",
+  r"---(n <- function(x) identical(x, "n\u00e9gatif (erreur de programmation)."))---",
+  r"---(o <- function(x) !grepl("sans \u00e9", conditionMessage(x)))---",
+  r"---(p <- function(x) inherits(x, "refus_tablexp") && !identical(conditionMessage(x), "Colonne absente : \u00ab sexe \u00bb."))---",
+  r"---(q <- function(x) inherits(x, "refus_tablexp") && isTRUE(grepl("\u00ab sexe \u00bb", conditionMessage(x), fixed = TRUE)))---",
+  r"---(r <- function(message, x) identical(message, "n\u00e9gatif (erreur de programmation)."))---"))
+verifier("comparaisons de messages non ASCII : passe sur la forme corrigée (parties ASCII), sur une comparaison de refus (&&, enveloppes !, isTRUE(), branche else d'un if, branche then d'un if inherits) et sur une constante non ASCII qui ne vise pas un message (paramètre message, non x$message)",
+         passe(controle("messages_non_ascii_comparaisons.R", shQuote(d), shQuote(sans_exception_405))))
+unlink(d, recursive = TRUE)
+# Formes signalées : constante en caractère littéral ou en échappement, chaque
+# opérateur de comparaison exacte, chaque critère de message d'erreur de
+# programmation (P1 : « erreur de programmation » dans une constante ; P2 :
+# conjonction avec !inherits(., "refus_tablexp") ; P3 : branche d'un if), message
+# porté par une variable ou par une fonction locale.
+for (cas in list(
+  list(nom = "== d'un caractère littéral (P1)",
+       lignes = c("f <- function(e) conditionMessage(e) == \"négatif (erreur de programmation).\"")),
+  list(nom = "!= (P1)",
+       lignes = c("f <- function(e) conditionMessage(e) != \"négatif (erreur de programmation).\"")),
+  list(nom = "startsWith() d'un échappement \\U{...} (P1)",
+       lignes = c(r"---(f <- function(e) startsWith(conditionMessage(e), "Garde \U{e9} (erreur de programmation)"))---")),
+  list(nom = "grepl(fixed = TRUE) (P1)",
+       lignes = c(r"---(f <- function(e) grepl("(erreur de programmation) \u00e9", conditionMessage(e), fixed = TRUE))---")),
+  list(nom = "grepl(fixed = TRUE) en conjonction avec !inherits(refus_tablexp), sans « erreur de programmation » (P2)",
+       lignes = c(r"---(f <- function(e) inherits(e, "error") && (!inherits(e, "refus_tablexp")) && grepl("n\u00e9gatif", conditionMessage(e), fixed = TRUE))---")),
+  list(nom = "identical() dans la branche then d'un if !inherits(refus_tablexp) (P3)",
+       lignes = c(r"---(f <- function(e) if (!inherits(e, "refus_tablexp")) identical(conditionMessage(e), "n\u00e9gatif") else TRUE)---")),
+  list(nom = "identical() dans la branche else d'un if inherits(refus_tablexp) (P3)",
+       lignes = c(r"---(f <- function(e) if (inherits(e, "refus_tablexp")) TRUE else identical(conditionMessage(e), "n\u00e9gatif"))---")),
+  list(nom = "message porté par une variable (P1)",
+       lignes = c("f <- function(e) {", "  m <- conditionMessage(e)", "  endsWith(m, \"négatif (erreur de programmation).\")", "}")),
+  list(nom = "!identical() en conjonction avec !inherits(refus_tablexp) (P2 traverse !)",
+       lignes = c(r"---(f <- function(e) !inherits(e, "refus_tablexp") && !identical(conditionMessage(e), "n\u00e9gatif"))---")),
+  list(nom = "isTRUE(grepl(fixed = TRUE)) en conjonction avec !inherits(refus_tablexp) (P2 traverse isTRUE())",
+       lignes = c(r"---(f <- function(e) !inherits(e, "refus_tablexp") && isTRUE(grepl("n\u00e9gatif", conditionMessage(e), fixed = TRUE)))---")),
+  list(nom = "any(startsWith()) en conjonction avec !inherits(refus_tablexp) (P2 traverse any())",
+       lignes = c(r"---(f <- function(e) !inherits(e, "refus_tablexp") && any(startsWith(conditionMessage(e), "n\u00e9gatif")))---")),
+  list(nom = "all(grepl(fixed = TRUE)) en conjonction avec !inherits(refus_tablexp) (P2 traverse all())",
+       lignes = c(r"---(f <- function(e) !inherits(e, "refus_tablexp") && all(grepl("n\u00e9gatif", conditionMessage(e), fixed = TRUE)))---")),
+  list(nom = "!any() sous parenthèses en conjonction avec !inherits(refus_tablexp) (P2 traverse (, ! et any())",
+       lignes = c(r"---(f <- function(e) (!inherits(e, "refus_tablexp")) && (!any(grepl("n\u00e9gatif", conditionMessage(e), fixed = TRUE))))---")),
+  list(nom = "isTRUE() autour de !inherits(refus_tablexp) && identical() (P2, ! et enveloppe non traversés après &&)",
+       lignes = c(r"---(f <- function(e) isTRUE(!inherits(e, "refus_tablexp") && identical(conditionMessage(e), "n\u00e9gatif")))---")),
+  list(nom = "all() autour de !inherits(refus_tablexp) && grepl(fixed = TRUE) (P2, idem)",
+       lignes = c(r"---(f <- function(e) all(!inherits(e, "refus_tablexp") && grepl("n\u00e9gatif", conditionMessage(e), fixed = TRUE)))---")),
+  list(nom = "! autour de (!inherits(refus_tablexp) && identical()) (P2, idem)",
+       lignes = c(r"---(f <- function(e) !(!inherits(e, "refus_tablexp") && identical(conditionMessage(e), "n\u00e9gatif")))---")),
+  list(nom = "isTRUE(identical()) dans la branche then d'un if !inherits(refus_tablexp) (P3 sous enveloppe)",
+       lignes = c(r"---(f <- function(e) if (!inherits(e, "refus_tablexp")) isTRUE(identical(conditionMessage(e), "n\u00e9gatif")) else TRUE)---")),
+  list(nom = "champ e$message (P1)",
+       lignes = c(r"---(f <- function(e) endsWith(e$message, "n\u00e9gatif (erreur de programmation)."))---")),
+  list(nom = "champ e$message porté par une variable (P2)",
+       lignes = c(r"---(f <- function(e) { m <- e$message; !inherits(e, "refus_tablexp") && identical(m, "n\u00e9gatif") })---")),
+  list(nom = "message porté par une fonction locale (P1)",
+       lignes = c("msg <- function(expr) tryCatch(expr, error = function(e) conditionMessage(e))",
+                  "f <- function() identical(msg(stop(\"x\")), \"négatif (erreur de programmation).\")"))
+)) {
+  d <- temoin_405(cas$lignes)
+  verifier(sprintf("comparaisons de messages non ASCII : échoue sur le témoin « %s »", cas$nom),
+           echoue_tous(controle("messages_non_ascii_comparaisons.R", shQuote(d), shQuote(sans_exception_405)),
+                       c("test_temoin.R:", "1 signalée(s)")))
+  unlink(d, recursive = TRUE)
+}
+# Exceptions : liste fermée, chaque entrée sert au moins une fois.
+d <- temoin_405(forme_avant_8eb3257)
+e <- exceptions_405("test_temoin.R,ou non entier (erreur de programmation).,témoin : comparaison admise pour l'essai")
+verifier("comparaisons de messages non ASCII : une exception couvre la comparaison, qui n'est plus signalée",
+         passe(controle("messages_non_ascii_comparaisons.R", shQuote(d), shQuote(e))))
+unlink(e)
+e <- exceptions_405("test_temoin.R,ne figure pas dans le fichier,témoin")
+verifier("comparaisons de messages non ASCII : une exception qui ne couvre aucune comparaison est périmée (échec)",
+         echoue(controle("messages_non_ascii_comparaisons.R", shQuote(d), shQuote(e)),
+                "exception périmée (aucune comparaison) : test_temoin.R, ne figure pas dans le fichier"))
+unlink(e)
+e <- exceptions_405("autre.R,ou non entier (erreur de programmation).,témoin d'un autre fichier")
+verifier("comparaisons de messages non ASCII : une exception d'un autre fichier ne couvre pas la comparaison (signalée et exception périmée)",
+         echoue_tous(controle("messages_non_ascii_comparaisons.R", shQuote(d), shQuote(e)),
+                     c("test_temoin.R:3 :", "exception périmée (aucune comparaison) : autre.R")))
+unlink(e)
+for (cas in list(list(nom = "en double", lignes = rep("test_temoin.R,x,raison", 2L)),
+                 list(nom = "sans raison", lignes = "test_temoin.R,x,"))) {
+  e <- exceptions_405(cas$lignes)
+  verifier(sprintf("comparaisons de messages non ASCII : liste d'exceptions %s -> échec", cas$nom),
+           echoue(controle("messages_non_ascii_comparaisons.R", shQuote(d), shQuote(e)), "liste d'exceptions"))
+  unlink(e)
+}
+unlink(d, recursive = TRUE)
+# Sous la locale C : lecture en UTF-8 (caractère littéral non ASCII du témoin,
+# nom de test non ASCII), sans avertissement ; le dépôt passe, le témoin est signalé.
+r <- sous_C("messages_non_ascii_comparaisons.R")
+verifier("comparaisons de messages non ASCII : passe sur tests/unitaires du dépôt sous LC_ALL=C, sans avertissement",
+         if (r$statut == 0L && !any(grepl("Warning|Avertissement|unable to translate", r$sortie, useBytes = TRUE))) TRUE
+         else paste(r$sortie, collapse = " | "))
+d <- temoin_405(c("f <- function(e) endsWith(conditionMessage(e), \"négatif (erreur de programmation).\")",
+                  "g <- c(\"délais\" = \"été\")"))
+r <- sous_C("messages_non_ascii_comparaisons.R", shQuote(d), shQuote(sans_exception_405))
+verifier("comparaisons de messages non ASCII : sous LC_ALL=C, un caractère littéral non ASCII comparé est signalé, un nom non ASCII ne produit aucun avertissement",
+         if (r$statut == 1L && any(grepl("test_temoin.R:1 :", r$sortie, fixed = TRUE, useBytes = TRUE)) &&
+             !any(grepl("Warning|Avertissement|unable to translate", r$sortie, useBytes = TRUE))) TRUE
+         else paste(r$sortie, collapse = " | "))
+unlink(c(d, sans_exception_405), recursive = TRUE)
+
 # --- tablexp sous la locale C (issue #66) -------------------------------------
 # Le contrôle complet (deux installations, R1 à R12 sous C et sous UTF-8) dure
 # une trentaine de secondes : il est une étape de la CI, non rejouée ici. Seul
