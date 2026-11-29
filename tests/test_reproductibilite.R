@@ -532,6 +532,33 @@ TRANSITIONS_EN_COURS <- list()
 # close par la régénération de B42 (exécution 46250026655, sur 915071a) :
 # transition_374q2() et la constante SUBST_374Q2 retirées.
 
+# Transition #389 (B43, étape (1), constat M1 de l'audit léger : refus
+# lissage_maximum_non_representable énoncé dans l'hypothèse du lissage de
+# wh_poisson, R16 et R17) : une chaîne, etapes/lissage/parametres/hypothese ;
+# aucune valeur double (le critère ne se déclenche ni sur R16 ni sur R17). À
+# clore par la régénération unique (R) de B43, avec transition_389() et les
+# constantes *_389.
+SUBST_HYPOTHESE_389 <- c(
+  "refuse le segment. q = 1 - exp(-mu^), r\u00e8gle regle_force.",
+  paste("refuse le segment ; maximum non repr\u00e9sentable en double : refus lissage_maximum_non_representable si",
+        "m^ = E^c exp(theta^) ou le levier vaut 0 en double sur une cellule expos\u00e9e de l'ajustement retenu",
+        "(lambda d\u00e9clar\u00e9 ou retenu par la LAML ; \u00e9galit\u00e9 exacte, aucun seuil). q = 1 -",
+        "exp(-mu^), r\u00e8gle regle_force."))
+CHEMIN_HYPOTHESE_389 <- "etapes/lissage/parametres/hypothese"
+# Transition #389 du plan `id` : le fragment remplacé doit figurer une fois
+# exactement dans l'hypothèse de la référence.
+transition_389 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  h <- ref[[CHEMIN_HYPOTHESE_389]]
+  if (length(h) != 1L || lengths(regmatches(h, gregexpr(SUBST_HYPOTHESE_389[1L], h, fixed = TRUE))) != 1L)
+    stop(sprintf("transition_389(%s) : fragment de l'hypoth\u00e8se absent ou r\u00e9p\u00e9t\u00e9 (r\u00e9f\u00e9rence d\u00e9j\u00e0 r\u00e9g\u00e9n\u00e9r\u00e9e ?)", id))
+  h <- sub(SUBST_HYPOTHESE_389[1L], SUBST_HYPOTHESE_389[2L], h, fixed = TRUE)
+  Encoding(h) <- "UTF-8"
+  list(issue = "#389", plans = id, changements = list(
+    list(chemin = CHEMIN_HYPOTHESE_389, nature = "valeur de chaîne", valeurs = h)))
+}
+TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, list(transition_389("R16"), transition_389("R17")))
+
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
                           "valeur de chaîne" = c("valeurs", "positions"),
