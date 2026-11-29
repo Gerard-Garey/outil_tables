@@ -2523,7 +2523,11 @@ verifier("I #350 C4 homogénéité, une strate (âge 60), deux segments de E = 5
     # Colonnes lues par nom (R_MAX_VSIZE ajoute « limit (Mb) » et décale les
     # positions ; audit de l'étape (3)).
     g1 <- gc()
-    list(r = r, mb = g1[2L, match("max used", colnames(g1)) + 1L] - g0[2L, match("used", colnames(g0)) + 1L],
+    j1 <- match("max used", colnames(g1))
+    stopifnot('gc() : colonne "max used" absente' = !is.na(j1))
+    j0 <- match("used", colnames(g0))
+    stopifnot('gc() : colonne "used" absente' = !is.na(j0))
+    list(r = r, mb = g1[2L, j1 + 1L] - g0[2L, j0 + 1L],
          s = proc.time()[["elapsed"]] - t0)
   }
   a <- essai(1e9); b <- essai(1e9 + 50000)

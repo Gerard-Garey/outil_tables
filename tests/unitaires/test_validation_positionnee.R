@@ -1137,7 +1137,13 @@ ancienne_elaguee_350 <- function(n, p) {
 # Colonnes lues par nom : la colonne Mb qui suit « used », celle qui suit
 # « max used » (R_MAX_VSIZE ajoute la colonne « limit (Mb) » et décale les
 # positions ; audit de l'étape (3)).
-mb_gc_350 <- function(g, colonne) g[2L, match(colonne, colnames(g)) + 1L]
+mb_gc_350 <- function(g, colonne) {
+  j <- match(colonne, colnames(g))
+  # stopifnot() ne prend que des messages littéraux : le nom de la colonne
+  # demandée est donc inséré par stop().
+  if (is.na(j)) stop(sprintf('gc() : colonne "%s" absente', colonne), call. = FALSE)
+  g[2L, j + 1L]
+}
 memoire_mb_350 <- function(expr) {
   g0 <- gc(reset = TRUE)
   t0 <- proc.time()[["elapsed"]]
