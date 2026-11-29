@@ -521,6 +521,17 @@ TRANSITIONS_EN_COURS <- list()
 # régénération (R″) de B37 (exécution 45607820898, sur 8094e39) :
 # transition_359c() et la constante SUBST_359C retirées.
 
+# Transition #374 (mention d'indépendance de l'homogénéité : nature
+# tests_segments, ecart_minimal réécrite, contraste_segments harmonisée ;
+# R11 et R12 ; B42, étape (3), voie (A) de M604) close par la régénération
+# de B42 (exécution 46199939965, sur 8808a26) : transition_374() et la
+# constante SUBST_374 retirées.
+
+# Transition #374, Q2 (contraste_segments réécrite sur le modèle de
+# tests_segments, R11 et R12 ; B42, décision du mainteneur du 29/11/2026)
+# close par la régénération de B42 (exécution 46250026655, sur 915071a) :
+# transition_374q2() et la constante SUBST_374Q2 retirées.
+
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
                           "valeur de chaîne" = c("valeurs", "positions"),

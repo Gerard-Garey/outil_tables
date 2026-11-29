@@ -66,27 +66,35 @@ verifier("A états : tests, p exacte, segments (precision_insuffisante des tests
     identical(tablexp:::ETATS_SEGMENTS_HOMOGENEITE,
               c("produite", "segment_sans_exposition", "evenement_sans_exposition", "variance_nulle"))
 })
-# Mention d'indépendance de nature tests (littéral de la spécification de
-# #359, commentaire 7137095929 ; F359 : INDEPENDANCE_HOMOGENEITE supprimée,
-# mention_independance("tests") de R/brut.R) : en fin de chaque statut d'une
-# loi et de l'hypothèse nulle.
-INDEPENDANCE_TESTS_359 <- paste("unités d'observation indépendantes ; sous l'unité contrat, les décès sont",
-                                "sur-dispersés et les tests sont anti-conservateurs à attendus grands (résultat",
-                                "asymptotique), l'erreur de niveau étant de sens non établi en général à petits",
-                                "attendus")
+# Mention d'indépendance des p-valeurs et de l'hypothèse nulle (littéral de
+# la spécification de #359, commentaire 7137095929 ; F359 :
+# INDEPENDANCE_HOMOGENEITE supprimée, source mention_independance() de
+# R/brut.R), de nature tests_segments depuis #374 (voie (A), M604, D6 (a) ;
+# texte de l'avis D4 d'actuary-approfondi, commentaire 7164404732 de #374) :
+# en fin de chaque statut d'une p-valeur et de l'hypothèse nulle.
+INDEPENDANCE_TESTS_374 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les d\u00e9c\u00e8s",
+                                "sont sur-dispers\u00e9s et les tests sont anti-conservateurs \u00e0 attendus grands si les",
+                                "contrats d'une m\u00eame t\u00eate sont dans un m\u00eame segment (r\u00e9sultat",
+                                "asymptotique), l'erreur de niveau \u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0",
+                                "petits attendus, ou si des contrats d'une m\u00eame t\u00eate sont dans des segments",
+                                "diff\u00e9rents (tests alors conservateurs dans certains cas)")
 # segments/z : nature contraste_segments, sans objet (#359, décision du
 # mainteneur du 25/11/2026, avis d'actuary à l'étape (9) ; remplace la nature
-# variance d'objet V_ss de l'avis Q2).
+# variance d'objet V_ss de l'avis Q2) ; « peut la surestimer » remplacé par
+# « dans un sens non établi en général » (#374, M604, D7 (a)), puis texte
+# construit comme celui de tests_segments (#374, Q2, décision du mainteneur
+# du 29/11/2026).
 INDEPENDANCE_Z_359 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les d\u00e9c\u00e8s sont",
                             "sur-dispers\u00e9s et V_ss sous-estime la variance de O_s - A_s \u00e0 attendus grands si les",
-                            "contrats d'une m\u00eame t\u00eate sont dans un m\u00eame segment (r\u00e9sultat asymptotique), dans",
-                            "un sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0 petits attendus, et peut la surestimer si des",
-                            "contrats d'une m\u00eame t\u00eate sont dans des segments diff\u00e9rents")
+                            "contrats d'une m\u00eame t\u00eate sont dans un m\u00eame segment (r\u00e9sultat asymptotique),",
+                            "l'erreur de V_ss \u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0 petits attendus, ou si",
+                            "des contrats d'une m\u00eame t\u00eate sont dans des segments diff\u00e9rents (V_ss la surestimant",
+                            "alors dans certains cas)")
 verifier("A STATUTS_HOMOGENEITE : (table, grandeur) uniques ; mention d'indépendance sur chaque loi (M278) ; O/A non nommé SMR ; aucune attribution d'auteur (M200)", {
   s <- tablexp:::STATUTS_HOMOGENEITE
   loi <- paste(s$table, s$grandeur) %in% c("tests p_asymptotique", "tests p_exacte", "tests p_monte_carlo", "segments z")
   !anyDuplicated(paste(s$table, s$grandeur)) && all(nzchar(s$statut)) && sum(loi) == 4L &&
-    all(endsWith(s$statut[loi][1:3], INDEPENDANCE_TESTS_359)) &&
+    all(endsWith(s$statut[loi][1:3], INDEPENDANCE_TESTS_374)) &&
     endsWith(s$statut[loi][4L], INDEPENDANCE_Z_359) &&
     grepl("ce n'est pas un SMR", s$statut[s$grandeur == "rapport_observes_attendus"], fixed = TRUE) &&
     !any(grepl("Breslow|Day|Rao|Mantel|Haenszel|Cochran|Pearson", s$statut)) &&
@@ -98,7 +106,7 @@ verifier("A STATUTS_HOMOGENEITE : p exacte et p de Monte-Carlo asymptotiques sou
   pos <- function(motif, x) regexpr(motif, x, fixed = TRUE)
   f <- pos("E tenue pour fixe", st); a <- pos("asymptotique sous le modèle de survie", st)
   length(st) == 2L && all(f > 0L) && all(a > f) &&
-    all(endsWith(st, paste(";", INDEPENDANCE_TESTS_359)))
+    all(endsWith(st, paste(";", INDEPENDANCE_TESTS_374)))
 })
 # T185 (spécification (0') de #185, M362, option 1a) : régime asymptotique de
 # p_asymptotique et de z, information du test croissante (plus petite valeur
@@ -111,7 +119,7 @@ verifier("T185.1 STATUTS_HOMOGENEITE : p_asymptotique sous le régime de la plus
              "petite valeur propre de V réduite -> infini), à nombre de groupes fixé, le nombre de strates étant",
              "fixe ou croissant (D_. pouvant rester borné dans chaque strate quand le nombre de strates croît) ;",
              "sous H0 avec E tenue pour fixe ; asymptotique aussi sous le modèle de survie ; queue supérieure ;",
-             INDEPENDANCE_TESTS_359)
+             INDEPENDANCE_TESTS_374)
   identical(st("tests", "p_asymptotique"), p) &&
     grepl("de loi asymptotique N(0, 1) sous H0 (V_ss -> infini, même régime que p_asymptotique), E tenue pour fixe ;",
           st("segments", "z"), fixed = TRUE) &&
@@ -882,7 +890,9 @@ verifier("I paramètres de l'étape (F218) : niveau_ecart_minimal, puissance_eca
 # la reprise : prudente, optimiste ou de sens non établi ; branche -
 # inchangée), et ses quatre substitutions pour theta_80_inferieur. Cause
 # « part d'exposition arrondie à 0 » de precision_insuffisante nommée par #333
-# (spécification d'actuary-approfondi, Q4, § 3 ; M570).
+# (spécification d'actuary-approfondi, Q4, § 3 ; M570). Mention
+# d'indépendance de nature ecart_minimal réécrite sur place par #374 (M604,
+# D6 (a) ; texte de l'avis D4 d'actuary-approfondi).
 STATUT_SUP_218 <- paste(
   "approximation asymptotique : plus petit theta > 1 tel que lambda_s(theta) >= lambda_80, theta multipliant la force",
   "du seul segment s dans chaque cellule ; lambda_s(theta) = delta_s(theta)' V^- delta_s(theta), delta_s(theta) = somme",
@@ -908,7 +918,9 @@ STATUT_SUP_218 <- paste(
   "ou non positif, limite indéterminée (dont une part d'exposition arrondie à 0 dans une strate où le segment et un",
   "autre segment sont exposés), résolution non convergée, ou postcondition |lambda_s(theta_80) / lambda_80 - 1|",
   "<= 1e-8 non tenue) ; unités d'observation indépendantes ; sous l'unité contrat, les décès sont sur-dispersés et",
-  "theta_80 est trop proche de 1 (écart minimal détectable sous-estimé)")
+  "theta_80 est trop proche de 1 (écart minimal détectable sous-estimé) si les contrats d'une même tête sont dans un",
+  "même segment, l'erreur étant de sens non établi en général (theta_80 trop éloigné de 1 dans certains cas) si des",
+  "contrats d'une même tête sont dans des segments différents")
 verifier("I STATUTS_HOMOGENEITE (littéral de la spécification, § 7) : deux lignes ecart_minimal en fin (theta_80_superieur, theta_80_inferieur), textes exacts, inférieur par les quatre substitutions ; 15 lignes, UTF-8", {
   s <- tablexp:::STATUTS_HOMOGENEITE
   inf <- STATUT_SUP_218
@@ -2514,7 +2526,11 @@ verifier("I #350 C4 homogénéité, une strate (âge 60), deux segments de E = 5
     # Colonnes lues par nom (R_MAX_VSIZE ajoute « limit (Mb) » et décale les
     # positions ; audit de l'étape (3)).
     g1 <- gc()
-    list(r = r, mb = g1[2L, match("max used", colnames(g1)) + 1L] - g0[2L, match("used", colnames(g0)) + 1L],
+    j1 <- match("max used", colnames(g1))
+    stopifnot('gc() : colonne "max used" absente' = !is.na(j1))
+    j0 <- match("used", colnames(g0))
+    stopifnot('gc() : colonne "used" absente' = !is.na(j0))
+    list(r = r, mb = g1[2L, j1 + 1L] - g0[2L, j0 + 1L],
          s = proc.time()[["elapsed"]] - t0)
   }
   a <- essai(1e9); b <- essai(1e9 + 50000)
@@ -2632,4 +2648,90 @@ verifier("I #353 replications_multinomiales() : poids Inf, poids NaN -> message 
        nan = attendu(essai(c(NaN, 1)), invalides),
        somme = attendu(essai(c(1e308, 1e308)),
                        "replications_multinomiales() : somme des poids d'un groupe non finie (erreur de programmation)."))
+})
+
+# --- J. Mention d'indépendance de l'homogénéité, contrats d'une même tête dans des segments différents (#374) ---
+# Voie (A) de #374 (M604, D6 (a) et D7 (a) ; avis D4 d'actuary-approfondi,
+# commentaire 7164404732 de #374) : nature tests_segments pour les trois
+# p-valeurs et l'hypothèse nulle, ecart_minimal réécrite sur place,
+# contraste_segments harmonisée ; statuts constants (C1-b de
+# test_independance_unites.R), donc les mêmes quelle que soit la
+# configuration. Configuration visée par #374 et rendue constructible par
+# #380 (option (c1), point 10 du § 6 de l'examen d'actuary-approfondi,
+# commentaire 7237750968 de #380) : rachat (transition du contrat) avec
+# id_tete, segment fonction du rang du contrat dans sa tête (s1, s2), donc
+# les deux contrats d'une tête à deux contrats dans des segments différents ;
+# le même jeu sous le décès sans id_tete (unité contrat, cas non contrôlé
+# par tete_segment_incoherent). Natures des attendus : littéral de la
+# spécification (textes de l'avis D4) ; identité exacte (avec et sans
+# id_tete, hypothèse nulle égale à la constante).
+JEU_374 <- local({
+  ra <- tablexp:::table_constante(0.05, 0:120, "rachat constant 5 %")
+  loi <- list(deces = list(table = GM, facteurs = c(H = 1, F = 0.6)), rachat = list(table = ra, facteurs = c(H = 1, F = 1)))
+  pf <- list(mode = "uniforme_multi", n = 1500, proportion_hommes = 0.5, age_min = 20, age_max = 75,
+             origine = as.Date("2005-01-01"), loi_contrats = c(0.5, 0.5))
+  j <- simuler_portefeuille(loi, pf, PERIODE, 20261128L)
+  j$segment <- paste0("s", stats::ave(seq_len(nrow(j)), j$id_tete, FUN = seq_along))
+  j
+})
+ROLES_374 <- c(ROLES, segment = "segment")
+plan_374 <- function(transition) {
+  p <- plan_h(segmentation = "segment", graine = 20261129L); p$transition <- transition; p
+}
+# Texte de l'avis D4 pour ecart_minimal (littéral de la spécification),
+# préfixe commun compris ; ANCIENNES_374 : fragments des textes antérieurs à
+# #374 (tests de l'homogénéité ; ecart_minimal, en fin de statut ;
+# contraste_segments : « peut la surestimer » d'avant D7 (a), puis le texte
+# contradictoire de D7 (a) remplacé par Q2 du 29/11/2026).
+FIN_ECART_MINIMAL_374 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les d\u00e9c\u00e8s sont",
+                               "sur-dispers\u00e9s et theta_80 est trop proche de 1 (\u00e9cart minimal d\u00e9tectable",
+                               "sous-estim\u00e9) si les contrats d'une m\u00eame t\u00eate sont dans un m\u00eame segment, l'erreur",
+                               "\u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral (theta_80 trop \u00e9loign\u00e9 de 1 dans certains",
+                               "cas) si des contrats d'une m\u00eame t\u00eate sont dans des segments diff\u00e9rents")
+ANCIENNES_374 <- c(tests = paste("les tests sont anti-conservateurs \u00e0 attendus grands (r\u00e9sultat asymptotique),",
+                                 "l'erreur de niveau"),
+                   ecart_minimal = "(\u00e9cart minimal d\u00e9tectable sous-estim\u00e9)",
+                   contraste_segments = "peut la surestimer",
+                   contraste_segments_d7 = "et dans un sens non \u00e9tabli en g\u00e9n\u00e9ral si des contrats")
+# Contrôle des chaînes de statut de l'étape `h` : hypothèse nulle, trois
+# p-valeurs, z et deux theta_80 ; TRUE ou le texte du premier écart.
+mentions_374 <- function(h) {
+  st <- enc2utf8(h$parametres$statuts$statut); k <- paste(h$parametres$statuts$table, h$parametres$statuts$grandeur)
+  hn <- enc2utf8(h$parametres$hypothese_nulle)
+  p <- st[k %in% paste("tests", c("p_asymptotique", "p_exacte", "p_monte_carlo"))]
+  em <- st[k %in% paste("ecart_minimal", c("theta_80_superieur", "theta_80_inferieur"))]
+  tous(hypothese = if (identical(hn, enc2utf8(tablexp:::HYPOTHESE_HOMOGENEITE)) &&
+                       endsWith(hn, paste(";", INDEPENDANCE_TESTS_374))) TRUE else "hypoth\u00e8se nulle",
+       p_valeurs = if (length(p) == 3L && all(endsWith(p, paste(";", INDEPENDANCE_TESTS_374)))) TRUE else "p-valeurs",
+       z = if (endsWith(st[k == "segments z"], INDEPENDANCE_Z_359)) TRUE else "z",
+       ecart_minimal = if (length(em) == 2L && all(endsWith(em, paste(";", FIN_ECART_MINIMAL_374)))) TRUE
+                       else "theta_80",
+       anciennes = if (!any(grepl(ANCIENNES_374[["tests"]], c(hn, st), fixed = TRUE)) &&
+                       !any(endsWith(st, ANCIENNES_374[["ecart_minimal"]])) &&
+                       !any(grepl(ANCIENNES_374[["contraste_segments"]], st, fixed = TRUE)) &&
+                       !any(grepl(ANCIENNES_374[["contraste_segments_d7"]], st, fixed = TRUE))) TRUE
+                   else "ancien texte pr\u00e9sent")
+}
+X_374 <- construire_table(JEU_374, ROLES_374, plan_374(list(depart = "en_cours", arrivee = "rachat")))
+X0_374 <- construire_table(JEU_374, ROLES_374[names(ROLES_374) != "id_tete"],
+                           plan_374(list(depart = "en_cours", arrivee = "rachat")))
+verifier("J #374 jeu (identit\u00e9 exacte) : 1500 t\u00eates, des t\u00eates \u00e0 deux contrats dont les contrats sont dans les segments s1 et s2 (segments diff\u00e9rents), aucune t\u00eate \u00e0 deux contrats dans un m\u00eame segment", {
+  n <- table(JEU_374$id_tete); m <- JEU_374$id_tete %in% as.integer(names(n)[n == 2L])
+  tous(tetes = if (length(n) == 1500L && all(n %in% 1:2) && any(n == 2L)) TRUE else "t\u00eates",
+       segments = if (!anyDuplicated(paste(JEU_374$id_tete, JEU_374$segment)) &&
+                      setequal(JEU_374$segment[m], c("s1", "s2"))) TRUE else "segments")
+})
+verifier("J #374 rachat + id_tete + segmentation par segment (#380, (c1)) : \u00e9tape homogeneite produite, unit\u00e9 contrat ; mention tests_segments en fin de l'hypoth\u00e8se nulle (\u00e9gale \u00e0 HYPOTHESE_HOMOGENEITE) et des trois p-valeurs, contraste_segments harmonis\u00e9e en fin de z, ecart_minimal r\u00e9\u00e9crite en fin des deux theta_80 (textes de l'avis D4) ; anciens textes absents", {
+  h <- X_374$etapes$homogeneite
+  tous(unite = if (identical(X_374$etapes$donnees$resultat$unite_observation, "contrat")) TRUE else "unit\u00e9",
+       global = if (identical(h$resultat$tests$etat[h$resultat$tests$test == "global"], "produite")) TRUE else "test global",
+       mentions = mentions_374(h))
+})
+verifier("J #374 rachat : \u00e9tape homogeneite identical() avec et sans id_tete (statuts constants, ind\u00e9pendants de la d\u00e9claration de id_tete ; identit\u00e9 exacte)",
+         identical(X_374$etapes$homogeneite, X0_374$etapes$homogeneite))
+verifier("J #374 d\u00e9c\u00e8s sans id_tete, m\u00eame jeu (unit\u00e9 contrat, cas non contr\u00f4l\u00e9 par tete_segment_incoherent) : m\u00eames mentions (hypoth\u00e8se nulle, trois p-valeurs, z, deux theta_80)", {
+  x <- construire_table(JEU_374, ROLES_374[names(ROLES_374) != "id_tete"],
+                        plan_374(list(depart = "vivant", arrivee = "deces")))
+  tous(unite = if (identical(x$etapes$donnees$resultat$unite_observation, "contrat")) TRUE else "unit\u00e9",
+       mentions = mentions_374(x$etapes$homogeneite))
 })
