@@ -636,6 +636,32 @@ TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, list(
   transition_386("R15", SUBST_DIM_386_A), transition_386("R16", SUBST_DIM_386_B),
   transition_386("R17", SUBST_DIM_386_B)))
 
+# Transition #388 (B43, étape (3) ; texte de statut visé par actuary) : le
+# constat de mesure du statut de segments/parametre_lissage sous wh_poisson
+# (plancher de bruit de la LAML) cite le maximum remesuré sur le code du
+# commit (tests/mesures/permutation_parametre_lissage.R : 2,4636e-5 sur les
+# 23 permutations des lignes de l'entrée de R16, arrondi par excès à 2,5e-5) ;
+# une chaîne de R16 (etapes/lissage/parametres/statuts/statut), aucune valeur
+# double. Texte en échappements \u (UTF-8 en toute locale), position lue dans
+# la référence. À clore par la régénération unique (R) de B43, avec
+# transition_388() et les constantes *_388.
+SUBST_LAMBDA_388 <- c("jusqu'\u00e0 2,1e-5 sous permutation des lignes de l'entr\u00e9e)",
+                      "2,5e-5 au plus sur 23 permutations des lignes de l'entr\u00e9e de R16)")
+GRANDEUR_LAMBDA_388 <- "segments/parametre_lissage"
+CHEMIN_STATUTS_388 <- "etapes/lissage/parametres/statuts/"
+transition_388 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  k <- match(GRANDEUR_LAMBDA_388, ref[[paste0(CHEMIN_STATUTS_388, "grandeur")]])
+  s <- ref[[paste0(CHEMIN_STATUTS_388, "statut")]][k]
+  if (is.na(k) || lengths(regmatches(s, gregexpr(SUBST_LAMBDA_388[1L], s, fixed = TRUE))) != 1L)
+    stop(sprintf("transition_388(%s) : fragment du statut de %s absent ou r\u00e9p\u00e9t\u00e9 (r\u00e9f\u00e9rence d\u00e9j\u00e0 r\u00e9g\u00e9n\u00e9r\u00e9e ?)", id, GRANDEUR_LAMBDA_388))
+  s <- sub(SUBST_LAMBDA_388[1L], SUBST_LAMBDA_388[2L], s, fixed = TRUE)
+  Encoding(s) <- "UTF-8"
+  list(issue = "#388", plans = id, changements = list(
+    list(chemin = paste0(CHEMIN_STATUTS_388, "statut"), nature = "valeur de chaîne", positions = k, valeurs = s)))
+}
+TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, list(transition_388("R16")))
+
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
                           "valeur de chaîne" = c("valeurs", "positions"),
