@@ -167,7 +167,9 @@ STATUTS_LISSAGE <- local({
       paste("résultat exact : dimension du noyau de la pénalité S (polynômes de degré au plus z - 1 en l'âge,",
             "échelle q), égale à l'ordre des différences z ; entier, sans calcul flottant ; lue par la validation",
             "(relation lissee) pour reconnaître, par la structure, un segment où le lissage interpole (nombre de",
-            "cellules pondérées (levier > 0) égal à cette dimension)")),
+            "cellules pondérées (colonne ponderee de la table construite) égal à cette dimension d_s, avec d_s >=",
+            "1) ; règle exacte par l'unisolvence du noyau : la restriction des polynômes de degré au plus z - 1 à z",
+            "âges entiers distincts est bijective (matrice de Vandermonde inversible)")),
     c("segments/fidelite", descriptif),
     c("segments/regularite", descriptif),
     c("segments/critere", descriptif),
@@ -229,7 +231,10 @@ STATUTS_LISSAGE_POISSON <- local({
       paste("résultat exact : dimension du noyau de la pénalité S (polynômes de degré au plus z - 1 en l'âge,",
             "échelle ln mu), égale à l'ordre des différences z ; entier, sans calcul flottant ; lue par la",
             "validation (relation lissee) pour reconnaître, par la structure, un segment où le lissage interpole",
-            "(nombre de cellules exposées (levier > 0) égal à cette dimension)")),
+            "(nombre de cellules pondérées (exposées, E^c > 0 ; colonne ponderee de la table construite) égal à",
+            "cette dimension d_s, avec d_s >= 1) ; règle exacte par l'unisolvence du noyau : la restriction des",
+            "polynômes de degré au plus z - 1 à z âges entiers distincts est bijective (matrice de Vandermonde",
+            "inversible)")),
     c("segments/regularite", paste("descriptif, arithmétique flottante : somme des (Delta^z theta^)^2, échelle",
                                    "ln mu")),
     c("segments/laml",
@@ -843,6 +848,9 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
   table_lissee$qx <- qx
   table_lissee$etat <- ETATS_TABLE_LISSEE[ifelse(!pondere, 2L, ifelse(arrondi, 3L, 1L))]
   table_lissee$levier <- levier
+  # Cellule pondérée (ADR 0017, point 5.8 (i) et (ii)) : recopie de pondere
+  # (E^c > 0), sans recalcul.
+  table_lissee$ponderee <- pondere
   table_lissee$borne_inf_credibilite <- borne_inf
   table_lissee$borne_sup_credibilite <- borne_sup
 
@@ -1163,6 +1171,9 @@ calculer_lissage <- function(exposition, brut, segmentation, convention, methode
   table_lissee$etat <- etat
   table_lissee$levier <- numeric(nrow(cel))
   for (s in seq_len(n_seg)) table_lissee$levier[par_segment[[s]]] <- res[[s]]$levier
+  # Cellule pondérée (ADR 0017, point 5.8 (i) et (ii)) : recopie de pondere
+  # (w > 0), sans recalcul.
+  table_lissee$ponderee <- pondere
   table_lissee$poids <- w
 
   lire <- function(nom) vapply(res, function(r) r[[nom]], 0)

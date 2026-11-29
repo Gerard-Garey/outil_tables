@@ -119,9 +119,9 @@ verifier("A STATUTS_VALIDATION_LISSEE : mêmes (statistique, grandeur, sous_h0) 
             k("deviance", "p_asymptotique"), fixed = TRUE),
     sans_constat = !any(grepl("documenté", b$statut, fixed = TRUE)),
     ddl_interpolation = all(vapply(c("khi2_pearson", "deviance"), function(s) grepl(paste(
-      "contribution d'un segment qui compte exactement d_s cellules pondérées (levier > 0), d_s dimension de l'espace non",
-      "pénalisé du lissage (etapes/lissage/resultat/segments/dimension_non_penalisee, égale à l'ordre des différences z",
-      "sous Whittaker-Henderson, cas normal comme Poisson) ; le lissage y interpole, chaque levier",
+      "contribution d'un segment (qui compte exactement d_s cellules pondérées (colonne ponderee de la table",
+      "construite), d_s dimension de l'espace non pénalisé du lissage (etapes/lissage/resultat/segments/dimension_non_penalisee, égale à l'ordre des différences z",
+      "sous Whittaker-Henderson, cas normal comme Poisson), d_s >= 1 ; le lissage y interpole, chaque levier",
       "pondéré vaut 1 en arithmétique exacte) posée au nombre exact de ses cellules retenues de poids nul, 0 quand",
       "toutes sont pondérées ; ddl_effectifs_retenus = nombre de ses cellules retenues pondérées, interpolation_exacte",
       "vrai ;"), k(s, "ddl"), fixed = TRUE), NA)),
@@ -490,6 +490,48 @@ verifier("C calculer_validation() sous lissee : dimension_non_penalisee négativ
             n_s_admis = !erreur_programmation(cv_l(ddl = ddl_dim(c(21L, 3L)))),
             zero_admis = !erreur_programmation(cv_l(ddl = ddl_dim(c(0L, 3L))))))
 })
+verifier("C calculer_validation() sous lissee : table construite sans colonne ponderee, ponderee integer, avec NA (ADR 0017, point 5.8 (v), #386) -> erreur de programmation en appel direct", {
+  t1 <- L$resultat$table_lissee
+  sans_p <- t1[setdiff(names(t1), "ponderee")]
+  p_int <- t1; p_int$ponderee <- as.integer(p_int$ponderee)
+  p_na <- t1; p_na$ponderee[5L] <- NA
+  tous(list(sans_ponderee = erreur_programmation(cv_l(construite = sans_p)),
+            integer = erreur_programmation(cv_l(construite = p_int)),
+            na = erreur_programmation(cv_l(construite = p_na))))
+})
+# Interpolation lue sur la colonne ponderee (ADR 0017, point 5.8 (v), (vi) et
+# (ix), #386) : mélange de la ligne D (H observé aux seuls âges 40, 48 et 60,
+# z = 3, h = 1e6 : H interpole) ; appel direct de calculer_validation() sur sa
+# table construite, éventuellement forgée.
+local({
+  j <- JEU; g <- j$sexe == "F" | j$age %in% c(40, 48, 60)
+  j$evenements[!g] <- 0; j$exposition_initiale[!g] <- 0; j$exposition_centrale[!g] <- 0
+  xm <- construire_table(j, ROLES, plan_l(lissage = modifyList(LISSAGE, list(ordre_difference = 3,
+                                                                             parametre_lissage = 1e6))))
+  tm <- xm$etapes$lissage$resultat$table_lissee
+  dm <- tablexp:::table_construite(xm$etapes, "sexe", "lissage")$ddl_effectifs
+  cv_m <- function(construite = tm, ddl = dm)
+    tablexp:::calculer_validation(xm$etapes$exposition$resultat$exposition, "sexe", FALSE, "dernier_anniversaire",
+                                  NULL, NULL, "lissee", c(40, 60), c(40, 50), 0.95, 99,
+                                  xm$etapes$validation$resultat$monte_carlo$graine, NULL, construite, ddl)$parametres$ddl_effectifs
+  h <- which(tm$sexe == "H" & tm$ponderee)
+  verifier("C interpolation lue sur la colonne ponderee (#386) : une cellule pondérée de H (3 cellules pondérées = d_s) porte un levier nul en double dans la table construite forgée : interpolation_exacte (FALSE, TRUE) et ddl_effectifs_retenus de H = 3 exactement, comme sans forgeage (sous l'ancienne règle levier > 0, 2 cellules comptées : FALSE) (valeur calculée à la main)", {
+    t0 <- tm; t0$levier[h[2L]] <- 0
+    d0 <- cv_m(); d1 <- cv_m(construite = t0)
+    tous(list(temoin = identical(length(h), 3L) && identical(dm$dimension_non_penalisee[dm$sexe == "H"], 3L),
+              sans_forgeage = identical(d0$interpolation_exacte, d1$interpolation_exacte) &&
+                identical(d0$ddl_effectifs_retenus[d0$sexe == "H"], 3),
+              interpolation = identical(d1$interpolation_exacte[match(c("F", "H"), d1$sexe)], c(FALSE, TRUE)),
+              retenus = identical(d1$ddl_effectifs_retenus[d1$sexe == "H"], 3)))
+  })
+  verifier("C d_s = 0 (ADR 0017, point 5.8 (vi), #386) : segment H forgé sans aucune cellule pondérée (ponderee faux, levier 0) et dimension_non_penalisee 0 : interpolation_exacte faux, ddl_effectifs_retenus 0 (sous l'ancienne règle, 0 cellule = d_s = 0 : vrai) (valeur calculée à la main)", {
+    t0 <- tm; hh <- t0$sexe == "H"; t0$ponderee[hh] <- FALSE; t0$levier[hh] <- 0
+    d0 <- dm; d0$dimension_non_penalisee[d0$sexe == "H"] <- 0L
+    r <- cv_m(construite = t0, ddl = d0)
+    tous(list(interpolation = identical(r$interpolation_exacte[match(c("F", "H"), r$sexe)], c(FALSE, FALSE)),
+              retenus = identical(r$ddl_effectifs_retenus[r$sexe == "H"], 0)))
+  })
+})
 verifier("C relation independante : table construite et ddl effectifs passés ignorés (identical() à l'appel sans eux) (critère C2)", {
   gm <- tablexp:::table_gompertz_makeham(2e-4, 2.5e-5, 1.1, 0:120)
   t_ref <- table_reference(data.frame(age = gm$age, sexe = "ensemble", qx = gm$qx), "GM", "importee", "test")
@@ -508,8 +550,9 @@ verifier("D rapport figé : titre propre à la relation lissee, mentions validat
                   fixed = TRUE),
     relation = grepl(e(m[["validation_lissee"]]), h, fixed = TRUE),
     interpolation = endsWith(m[["validation_lissee"]], paste(
-      "Dans un segment qui compte exactement d_s cellules pondérées, d_s dimension de l'espace non pénalisé du lissage",
-      "(égale à l'ordre des différences z sous Whittaker-Henderson), le lissage interpole : la somme de ses leviers",
+      "Dans un segment qui compte exactement d_s cellules pondérées (colonne ponderee de la table lissée), d_s dimension",
+      "de l'espace non pénalisé du lissage (égale à l'ordre des différences z sous Whittaker-Henderson), d_s >= 1, le",
+      "lissage interpole : la somme de ses leviers",
       "retenus est posée au nombre de ses cellules retenues pondérées, et sa contribution au ddl est le nombre exact",
       "de ses cellules retenues non pondérées (0 si toutes sont pondérées) ; colonne interpolation_exacte. Si le ddl",
       "vaut 0, les p ne sont pas produites (contraint_par_lissage).")),
@@ -523,15 +566,15 @@ verifier("D rapport figé : titre propre à la relation lissee, mentions validat
       !grepl(e(m[["validation_hypotheses_tests"]]), h, fixed = TRUE),
     sans_table = !grepl(e(m[["validation_sans_verdict_table"]]), h, fixed = TRUE)))
 })
-verifier("D rapport figé : colonne levier de la table lissée rendue (table etapes/lissage/resultat/table_lissee, en-tête levier double, première valeur à 17 chiffres), colonnes ddl_effectifs_retenus et interpolation_exacte (logical, #239) de etapes/validation/parametres/ddl_effectifs, valeurs FALSE rendues pour X, (FALSE, TRUE) et ddl_effectifs_retenus 3 pour H dans le mélange (H dégénéré, z = 3, h = 1e6) (valeur calculée à la main)", {
+verifier("D rapport figé : colonne levier de la table lissée rendue (table etapes/lissage/resultat/table_lissee, en-tête levier double, puis ponderee logical (#386), première valeur à 17 chiffres), colonnes ddl_effectifs_retenus et interpolation_exacte (logical, #239) de etapes/validation/parametres/ddl_effectifs, valeurs FALSE rendues pour X, (FALSE, TRUE) et ddl_effectifs_retenus 3 pour H dans le mélange (H dégénéré, z = 3, h = 1e6) (valeur calculée à la main)", {
   h <- rawToChar(ecrire_rapport(X)); Encoding(h) <- "UTF-8"
   tl <- L$resultat$table_lissee
   de <- V$parametres$ddl_effectifs
   tous(list(
     levier = grepl(paste0("<caption><code>etapes/lissage/resultat/table_lissee</code> : data.frame ; lignes : 42 ;",
-                          " colonnes : 6</caption>\n<thead>\n<tr><th>sexe<br>character</th><th>age<br>integer</th>",
-                          "<th>qx<br>double</th><th>etat<br>character</th><th>levier<br>double</th><th>poids<br>double",
-                          "</th></tr>\n</thead>\n<tbody>\n<tr><td>&quot;", tl$sexe[1L], "&quot;</td><td>", tl$age[1L],
+                          " colonnes : 7</caption>\n<thead>\n<tr><th>sexe<br>character</th><th>age<br>integer</th>",
+                          "<th>qx<br>double</th><th>etat<br>character</th><th>levier<br>double</th><th>ponderee<br>",
+                          "logical</th><th>poids<br>double</th></tr>\n</thead>\n<tbody>\n<tr><td>&quot;", tl$sexe[1L], "&quot;</td><td>", tl$age[1L],
                           "</td><td>", sprintf("%.17g", tl$qx[1L]), "</td><td>&quot;observee&quot;</td><td>",
                           sprintf("%.17g", tl$levier[1L]), "</td>"), h, fixed = TRUE),
     retenus = grepl(paste0("<caption><code>etapes/validation/parametres/ddl_effectifs</code> : data.frame ; lignes : 2 ;",

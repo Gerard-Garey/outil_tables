@@ -559,6 +559,83 @@ transition_389 <- function(id) {
 }
 TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, list(transition_389("R16"), transition_389("R17")))
 
+# Transition #386 (B43, étape (2) ; ADR 0017, annotation du 29/11/2026, point
+# 5.8 ; avis d'actuary-approfondi, #386, commentaire 7257973271) : colonne
+# logical etapes/lissage/resultat/table_lissee/ponderee (R15 à R17, 142
+# cellules), insérée après levier dans @colonnes de table_lissee ; texte du
+# statut de segments/dimension_non_penalisee (lissage) et du statut du ddl de
+# la validation (relation lissee, deux lignes de
+# etapes/validation/resultat/statistiques) ; aucune valeur double, aucun
+# interpolation_exacte. Textes écrits en échappements \u (UTF-8 en toute
+# locale), sans lire le package ; vecteurs et positions tirés de la
+# référence. À clore par la régénération unique (R) de B43, avec
+# transition_386() et les constantes *_386.
+UNISOLVENCE_386 <- paste("; r\u00e8gle exacte par l'unisolvence du noyau : la restriction des polyn\u00f4mes de degr\u00e9 au",
+                         "plus z - 1 \u00e0 z \u00e2ges entiers distincts est bijective (matrice de Vandermonde inversible)")
+SUBST_DIM_386_A <- c("cellules pond\u00e9r\u00e9es (levier > 0) \u00e9gal \u00e0 cette dimension)",
+                     paste("cellules pond\u00e9r\u00e9es (colonne ponderee de la table construite) \u00e9gal \u00e0 cette",
+                           "dimension d_s, avec d_s >= 1)", UNISOLVENCE_386))
+SUBST_DIM_386_B <- c("cellules expos\u00e9es (levier > 0) \u00e9gal \u00e0 cette dimension)",
+                     paste("cellules pond\u00e9r\u00e9es (expos\u00e9es, E^c > 0 ; colonne ponderee de la table construite)",
+                           "\u00e9gal \u00e0 cette dimension d_s, avec d_s >= 1)", UNISOLVENCE_386))
+# Fragment du statut du ddl, de « contribution d'un segment qui compte » à
+# « Poisson) ; le lissage y » (visa d'actuary, R1 et R2).
+SUBST_DDL_386 <- c(
+  paste("contribution d'un segment qui compte exactement d_s cellules pond\u00e9r\u00e9es (levier > 0), d_s dimension de",
+        "l'espace non p\u00e9nalis\u00e9 du lissage (etapes/lissage/resultat/segments/dimension_non_penalisee, \u00e9gale \u00e0",
+        "l'ordre des diff\u00e9rences z sous Whittaker-Henderson, cas normal comme Poisson) ; le lissage y"),
+  paste("contribution d'un segment (qui compte exactement d_s cellules pond\u00e9r\u00e9es (colonne ponderee de la table",
+        "construite), d_s dimension de l'espace non p\u00e9nalis\u00e9 du lissage",
+        "(etapes/lissage/resultat/segments/dimension_non_penalisee, \u00e9gale \u00e0 l'ordre des diff\u00e9rences z sous",
+        "Whittaker-Henderson, cas normal comme Poisson), d_s >= 1 ; le lissage y"))
+TABLE_386 <- "etapes/lissage/resultat/table_lissee/"
+STATUTS_386 <- "etapes/lissage/parametres/statuts/"
+STAT_VALIDATION_386 <- "etapes/validation/resultat/statistiques/statut"
+# Plans dont la colonne ajoutée est vérifiée toute vraie (constat m1 de
+# l'audit : la transition ne contrôle que son type et sa longueur).
+PLANS_PONDEREE_386 <- c("R15", "R16", "R17")
+# Remplacement de sb[1] par sb[2] dans chaque chaîne de `v`, où il doit
+# figurer une fois exactement (`id`, `quoi` : plan et grandeur, pour le
+# message).
+substituer_386 <- function(v, sb, id, quoi) {
+  vapply(v, function(x) {
+    if (lengths(regmatches(x, gregexpr(sb[1L], x, fixed = TRUE))) != 1L)
+      stop(sprintf("transition_386(%s) : fragment de %s absent ou r\u00e9p\u00e9t\u00e9 (r\u00e9f\u00e9rence d\u00e9j\u00e0 r\u00e9g\u00e9n\u00e9r\u00e9e ?)", id, quoi))
+    x <- sub(sb[1L], sb[2L], x, fixed = TRUE)
+    Encoding(x) <- "UTF-8"
+    x
+  }, "", USE.NAMES = FALSE)
+}
+# Transition #386 du plan `id` (fragment du statut de
+# segments/dimension_non_penalisee : `sb_dim`) : ajout de la colonne, @colonnes
+# avec ponderee après levier, statut de segments/dimension_non_penalisee
+# (position lue dans la référence), deux statuts du ddl de la validation
+# (positions lues dans la référence, deux exactement).
+transition_386 <- function(id, sb_dim) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  col <- ref[[paste0(TABLE_386, "@colonnes")]]
+  k_lev <- match("levier", col)
+  k_dim <- match("segments/dimension_non_penalisee", ref[[paste0(STATUTS_386, "grandeur")]])
+  st <- ref[[STAT_VALIDATION_386]]
+  pos <- which(grepl(SUBST_DDL_386[1L], st, fixed = TRUE, useBytes = TRUE))
+  if (is.na(k_lev) || is.na(k_dim) || "ponderee" %in% col)
+    stop(sprintf("transition_386(%s) : levier ou segments/dimension_non_penalisee absent, ou ponderee d\u00e9j\u00e0 pr\u00e9sente", id))
+  if (length(pos) != 2L) stop(sprintf("transition_386(%s) : deux statuts du ddl attendus, %d trouv\u00e9(s)", id, length(pos)))
+  list(issue = "#386", plans = id, changements = list(
+    list(chemin = paste0(TABLE_386, "ponderee"), nature = "ajout", type = "logical",
+         longueur = ref[[paste0(TABLE_386, "@lignes")]]),
+    list(chemin = paste0(TABLE_386, "@colonnes"), nature = "valeur de chaîne",
+         valeurs = append(col, "ponderee", after = k_lev)),
+    list(chemin = paste0(STATUTS_386, "statut"), nature = "valeur de chaîne", positions = k_dim,
+         valeurs = substituer_386(ref[[paste0(STATUTS_386, "statut")]][k_dim], sb_dim, id,
+                                  "segments/dimension_non_penalisee")),
+    list(chemin = STAT_VALIDATION_386, nature = "valeur de chaîne", positions = pos,
+         valeurs = substituer_386(st[pos], SUBST_DDL_386, id, "statut du ddl"))))
+}
+TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, list(
+  transition_386("R15", SUBST_DIM_386_A), transition_386("R16", SUBST_DIM_386_B),
+  transition_386("R17", SUBST_DIM_386_B)))
+
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
                           "valeur de chaîne" = c("valeurs", "positions"),
@@ -1553,6 +1630,13 @@ for (p in plans_reference()) {
       if (length(ecarts)) ecarts else TRUE
     })
   }
+  # Transition #386 (constat m1) : colonne table_lissee/ponderee toute vraie
+  # (142 cellules pondérées sur 142 par plan) ; à retirer avec la transition.
+  if (id %in% PLANS_PONDEREE_386)
+    verifier(sprintf("%s : colonne etapes/lissage/resultat/table_lissee/ponderee logical, toute vraie (transition #386)", id), {
+      v <- g$valeurs[[paste0(TABLE_386, "ponderee")]]
+      is.logical(v) && length(v) > 0L && !anyNA(v) && all(v)
+    })
   f <- tempfile(fileext = ".tsv")
   ecrire_reference(g, f, c(identifiant = id))
   verifier(sprintf("%s : aller-retour lire(ecrire(aplatir(x))) identical() (types et valeurs)", id), {

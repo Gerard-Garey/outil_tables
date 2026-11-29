@@ -790,10 +790,11 @@ verifier("G noms de lignes automatiques (.row_names_info(x, type = 1L) < 0, cond
   mauvais <- unlist(lapply(names(r), function(k) { m <- names(r[[k]])[!r[[k]]]; if (length(m)) paste(k, m) }))
   if (length(mauvais)) sprintf("noms de lignes non automatiques : %s", paste(mauvais, collapse = " ; ")) else TRUE
 })
-verifier("G table_lissee : data.frame nu, colonnes sexe, age, qx, etat, levier, borne_inf_credibilite, borne_sup_credibilite ; bornes encadrant qx", {
+verifier("G table_lissee : data.frame nu, colonnes sexe, age, qx, etat, levier, ponderee (logical, ADR 0017, point 5.8 (ii), #386), borne_inf_credibilite, borne_sup_credibilite ; bornes encadrant qx", {
   t <- L1$resultat$table_lissee
   identical(class(t), "data.frame") &&
-    identical(names(t), c("sexe", "age", "qx", "etat", "levier", "borne_inf_credibilite", "borne_sup_credibilite")) &&
+    identical(names(t), c("sexe", "age", "qx", "etat", "levier", "ponderee", "borne_inf_credibilite",
+                          "borne_sup_credibilite")) && is.logical(t$ponderee) &&
     is.integer(t$age) && all(t$qx > 0 & t$qx < 1) && all(t$etat == "observee") &&
     all(t$borne_inf_credibilite < t$qx & t$qx < t$borne_sup_credibilite)
 })
@@ -837,6 +838,21 @@ verifier("G cellule intérieure sans ligne (H, âge 50) : état interpolee, levi
   identical(t$etat[i], "interpolee") && identical(t$levier[i], 0) && t$qx[i] > 0 && t$qx[i] < 1 &&
     t$borne_inf_credibilite[i] < t$qx[i] && identical(s$cellules_interpolees, c(0L, 1L)) &&
     identical(x$etapes$lissage$diagnostics$cellules_interpolees, 1L)
+})
+verifier("G colonne ponderee (ADR 0017, point 5.8 (i), (ii) et (ix), #386) : cellule pondérée si et seulement si E^c > 0 ; égale à etat != interpolee, fausse sur (H, 50) seule ; somme par segment égale à segments$cellules_ponderees ; contrat de table_construite() tenu (table rendue avec la colonne)", {
+  d <- jeu(); d <- d[!(d$sexe == "H" & d$age == 50), ]
+  x <- construire_table(d, ROLES, plan_l())
+  t <- x$etapes$lissage$resultat$table_lissee; s <- x$etapes$lissage$resultat$segments
+  ex <- x$etapes$exposition$resultat$exposition
+  ec <- ex$exposition_centrale[match(paste(t$sexe, t$age), paste(ex$sexe, ex$age))]
+  ec[is.na(ec)] <- 0
+  tous(list(type = is.logical(t$ponderee) && !anyNA(t$ponderee),
+            etat = identical(t$ponderee, t$etat != "interpolee"),
+            ec = identical(t$ponderee, ec > 0),
+            unique = identical(which(!t$ponderee), which(t$sexe == "H" & t$age == 50L)),
+            somme = identical(vapply(s$sexe, function(v) sum(t$ponderee[t$sexe == v]), 0L, USE.NAMES = FALSE),
+                              s$cellules_ponderees),
+            contrat = identical(tablexp:::table_construite(x$etapes, "sexe", "lissage")$table, t)))
 })
 verifier("G conservation sur l'objet : somme E^c (-ln(1 - qx)) = somme D par segment à 1e-10 près en relatif", {
   ex <- X1$etapes$exposition$resultat$exposition; t <- L1$resultat$table_lissee
