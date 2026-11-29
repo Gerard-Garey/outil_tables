@@ -17517,11 +17517,15 @@ n'étant appariée (différence voulue avec l'étape \code{validation}).\par}
     (point~(iii)). Dans ce dernier exemple, \emph{explication postérieure
     au constat ci-dessous} (avis d'\code{actuary-}\allowbreak\code{approfondi}
     du 29/11/2026), si les deux contrats de chaque tête répartie sont
-    exposés sur la même durée (recouvrement complet) et si les parts
-    d'exposition sont les mêmes dans toutes les cellules, $U$ est porté par
-    une seule direction et $T$ a pour loi limite $\lambda_1 \chi^2_1$,
+    exposés sur la même durée (recouvrement complet), $U$ est porté dans
+    chaque cellule, donc dans leur somme, par la seule direction
+    $(1, 1, -2)$~; si de plus les parts d'exposition sont les mêmes dans
+    toutes les cellules, $T$ a pour loi limite $\lambda_1 \chi^2_1$,
     $\lambda_1 = 1 + \pi_3$, $\pi_3$ part d'exposition du troisième
-    segment (\emph{résultat asymptotique})~; le test global à 2~ddl, qui
+    segment (\emph{résultat asymptotique})~; avec des parts différentes
+    d'une cellule à l'autre, $\lambda_1$ est un rapport de sommes sur les
+    cellules, en général différent de $1 + \pi_3$. À parts égales, le test
+    global à 2~ddl, qui
     rejette au-delà de $\chi^2_{2,\,0{,}95}$, n'est donc
     anti-conservateur que si $\pi_3 > \chi^2_{2,\,0{,}95} /
     \chi^2_{1,\,0{,}95} - 1 \approx 0{,}560$, et, à expositions égales
@@ -18277,7 +18281,10 @@ p-valeur n'y est comparée à un niveau.
     cas~(E1) des statuts de l'homogénéité (ci-dessus)~; dans le
     cas~(E2), où le facteur $\phi$ est inférieur à~1, la non-centralité
     $\phi\lambda_{80} < \lambda_{80}$ suffit, et la valeur calculée est
-    trop éloignée de~1~; dans le cas~(E3), le sens n'est pas établi
+    trop éloignée de~1 (\emph{résultat asymptotique}~; à deux segments,
+    $\phi$ est le scalaire $\operatorname{Var}(U_1)/E[V_{11}]$, et le test
+    au niveau nominal a alors, au $\theta_{80}$ calculé, une puissance
+    supérieure à 80~\%)~; dans le cas~(E3), le sens n'est pas établi
     (avis D4). Jusqu'à l'issue~\#374, le texte s'arrêtait à «~(écart
     minimal détectable sous-estimé)~», sans la condition des
     segments. La conséquence
@@ -18884,7 +18891,11 @@ taux de rejet par \code{p\_asymptotique} comparé à~$\alpha$~:
 confirmé)~» si la borne supérieure est sous~$\alpha$, sinon «~sens non
 confirmé~»~; (L2)~\code{E1\_deux} et \code{E3b}, «~anti-conservateur
 (sens de (E1), de (E3)(b), confirmé)~» si la borne inférieure dépasse
-$\alpha$, sinon «~sens non confirmé~»~; (L3)~\code{ref}, «~compatible
+$\alpha$, sinon «~sens non confirmé~» («~(E3)(b)~» désigne, dans l'avis
+D4, l'exemple à trois segments du cas~(E3), qui y était attendu
+anti-conservateur~; voir la lecture ci-dessous~; l'en-tête du script, qui
+reprend ce libellé, sera réécrit par l'issue~\#402, commentaire
+7255180078)~; (L3)~\code{ref}, «~compatible
 avec alpha~» si l'intervalle contient~$\alpha$, sinon «~écart de taille
 détecté~»~; le reste est descriptif, sans verdict, et jamais
 «~établi~». Deux réserves sur cette règle~: les cinq intervalles à
@@ -18898,7 +18909,9 @@ constat, due à~$R$ (environ $0{,}0049$ et $0{,}0031$ sur un taux de
 d'estimation de chaque jeu~; ni les petits attendus en général ni
 d'autres répartitions que les cinq scénarios ne sont couverts. Les
 valeurs ne sont pas reproduites ici (E3.4)~; elles sont rapportées dans
-le commentaire 7247283732 de la PR~\#401 (passage du 28/11/2026). \textbf{Lecture du passage unique}~: L1, conservateur (sens
+le commentaire 7247283732 de la PR~\#401 (passage du 28/11/2026), et la
+sortie complète du passage refait, avec la plateforme et l'empreinte du
+script, dans le commentaire 7254753247. \textbf{Lecture du passage unique}~: L1, conservateur (sens
 de (E2) confirmé) pour \code{E2\_deux} et \code{E2\_mel}~; L2,
 anti-conservateur (sens de (E1) confirmé) pour \code{E1\_deux}, et
 «~sens non confirmé~» pour \code{E3b}, dont le taux est au-dessous
@@ -18906,7 +18919,10 @@ de~$\alpha$~; L3, \code{ref} compatible avec~$\alpha$. La lecture
 d'\code{E3b} ne contredit pas le statut~: dans cet exemple, le test n'est
 anti-conservateur que si la part d'exposition de \code{s3} dépasse
 environ $0{,}560$ (explication postérieure au passage, statuts
-ci-dessus)~; dans \code{E3b}, cette part est inférieure à~$1/2$,
+ci-dessus)~; dans \code{E3b}, cette part est inférieure à~$1/2$ au
+total (valeur mesurée au commentaire 7254753247~; elle dépasse~$1/2$
+dans quelques cellules des premiers âges, peu exposées, \emph{constat}
+sur les vingt premiers jeux du scénario),
 l'exposition de \code{s3} suivant la même loi que celle de \code{s1}
 (contrats de rang~1 de têtes de même loi) et celle de \code{s2} n'étant
 pas nulle, et le recouvrement complet n'est réalisé
