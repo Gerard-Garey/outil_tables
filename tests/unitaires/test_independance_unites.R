@@ -58,7 +58,8 @@ M_PREFIXE_330 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'un
 # tests_segments (p-valeurs et hypothèse nulle de l'homogénéité) ajoutée,
 # ecart_minimal réécrite sur place et contraste_segments harmonisée par #374
 # (voie (A), M604, D6 (a) et D7 (a) ; avis D4 d'actuary-approfondi,
-# commentaire 7164404732 de #374).
+# commentaire 7164404732 de #374) ; contraste_segments réécrite sur le modèle
+# de tests_segments (#374, Q2, décision du mainteneur du 29/11/2026).
 CONSEQUENCES_330 <- c(
   tests = paste("les tests sont anti-conservateurs \u00e0 attendus grands (r\u00e9sultat asymptotique), l'erreur de",
                 "niveau \u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0 petits attendus"),
@@ -76,10 +77,10 @@ CONSEQUENCES_330 <- c(
                         "\u00e9tabli en g\u00e9n\u00e9ral (theta_80 trop \u00e9loign\u00e9 de 1 dans certains cas) si des",
                         "contrats d'une m\u00eame t\u00eate sont dans des segments diff\u00e9rents"),
   contraste_segments = paste("V_ss sous-estime la variance de O_s - A_s \u00e0 attendus grands si les contrats d'une",
-                             "m\u00eame t\u00eate sont dans un m\u00eame segment (r\u00e9sultat asymptotique), dans un sens",
-                             "non \u00e9tabli en g\u00e9n\u00e9ral \u00e0 petits attendus, et dans un sens non \u00e9tabli en",
-                             "g\u00e9n\u00e9ral si des contrats d'une m\u00eame t\u00eate sont dans des segments",
-                             "diff\u00e9rents"),
+                             "m\u00eame t\u00eate sont dans un m\u00eame segment (r\u00e9sultat asymptotique), l'erreur de",
+                             "V_ss \u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0 petits attendus, ou si des",
+                             "contrats d'une m\u00eame t\u00eate sont dans des segments diff\u00e9rents (V_ss la",
+                             "surestimant alors dans certains cas)"),
   tests_segments = paste("les tests sont anti-conservateurs \u00e0 attendus grands si les contrats d'une m\u00eame",
                          "t\u00eate sont dans un m\u00eame segment (r\u00e9sultat asymptotique), l'erreur de niveau",
                          "\u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0 petits attendus, ou si des",

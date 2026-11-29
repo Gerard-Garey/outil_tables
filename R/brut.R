@@ -144,10 +144,12 @@ PORTEE_PROBABILITE <- c(
 # contraste_segments : z de l'homogénéité par segment, sans objet, sens de
 # l'erreur sur V_ss selon que les contrats d'une même tête sont ou non dans un
 # même segment (#359, décision du mainteneur du 25/11/2026, avis d'actuary à
-# l'étape (9) ; sens non établi en général pour des segments différents,
-# #374, M604, D7 (a)) ; tests_segments : p-valeurs et hypothèse nulle de
-# l'homogénéité, sens de l'erreur selon la même condition (#374, M604,
-# D6 (a) ; avis D4 d'actuary-approfondi, commentaire 7164404732 de #374) ;
+# l'étape (9) ; #374, M604, D7 (a)), texte construit comme celui de
+# tests_segments, V_ss pouvant être surestimée pour des segments différents
+# (#374, Q2, décision du mainteneur du 29/11/2026) ; tests_segments :
+# p-valeurs et hypothèse nulle de l'homogénéité, sens de l'erreur selon la
+# même condition (#374, M604, D6 (a) ; avis D4 d'actuary-approfondi,
+# commentaire 7164404732 de #374) ;
 # tests reste celle de la validation contre une table, dont les statistiques
 # ne sont pas des contrastes entre segments. Définie dans le module brut, premier de ses
 # appelants (ORDRE_MODULES), appelée à l'installation par les tables de
@@ -182,9 +184,10 @@ mention_independance <- function(nature, objet = NULL) {
                             "l'écart de couverture étant de sens non établi en général à petit nombre attendu"),
     brut_variance = "la variance trop faible",
     contraste_segments = paste("V_ss sous-estime la variance de O_s - A_s à attendus grands si les contrats d'une",
-                               "même tête sont dans un même segment (résultat asymptotique), dans un sens non",
-                               "établi en général à petits attendus, et dans un sens non établi en général si des",
-                               "contrats d'une même tête sont dans des segments différents"),
+                               "même tête sont dans un même segment (résultat asymptotique), l'erreur de V_ss",
+                               "étant de sens non établi en général à petits attendus, ou si des contrats d'une",
+                               "même tête sont dans des segments différents (V_ss la surestimant alors dans",
+                               "certains cas)"),
     tests_segments = paste("les tests sont anti-conservateurs à attendus grands si les contrats d'une même tête sont",
                            "dans un même segment (résultat asymptotique), l'erreur de niveau étant de sens non établi en",
                            "général à petits attendus, ou si des contrats d'une même tête sont dans des segments",

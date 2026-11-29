@@ -81,12 +81,15 @@ INDEPENDANCE_TESTS_374 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; 
 # segments/z : nature contraste_segments, sans objet (#359, décision du
 # mainteneur du 25/11/2026, avis d'actuary à l'étape (9) ; remplace la nature
 # variance d'objet V_ss de l'avis Q2) ; « peut la surestimer » remplacé par
-# « dans un sens non établi en général » (#374, M604, D7 (a)).
+# « dans un sens non établi en général » (#374, M604, D7 (a)), puis texte
+# construit comme celui de tests_segments (#374, Q2, décision du mainteneur
+# du 29/11/2026).
 INDEPENDANCE_Z_359 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les d\u00e9c\u00e8s sont",
                             "sur-dispers\u00e9s et V_ss sous-estime la variance de O_s - A_s \u00e0 attendus grands si les",
-                            "contrats d'une m\u00eame t\u00eate sont dans un m\u00eame segment (r\u00e9sultat asymptotique), dans",
-                            "un sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0 petits attendus, et dans un sens non \u00e9tabli",
-                            "en g\u00e9n\u00e9ral si des contrats d'une m\u00eame t\u00eate sont dans des segments diff\u00e9rents")
+                            "contrats d'une m\u00eame t\u00eate sont dans un m\u00eame segment (r\u00e9sultat asymptotique),",
+                            "l'erreur de V_ss \u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0 petits attendus, ou si",
+                            "des contrats d'une m\u00eame t\u00eate sont dans des segments diff\u00e9rents (V_ss la surestimant",
+                            "alors dans certains cas)")
 verifier("A STATUTS_HOMOGENEITE : (table, grandeur) uniques ; mention d'indépendance sur chaque loi (M278) ; O/A non nommé SMR ; aucune attribution d'auteur (M200)", {
   s <- tablexp:::STATUTS_HOMOGENEITE
   loi <- paste(s$table, s$grandeur) %in% c("tests p_asymptotique", "tests p_exacte", "tests p_monte_carlo", "segments z")
@@ -2678,7 +2681,8 @@ plan_374 <- function(transition) {
 # Texte de l'avis D4 pour ecart_minimal (littéral de la spécification),
 # préfixe commun compris ; ANCIENNES_374 : fragments des textes antérieurs à
 # #374 (tests de l'homogénéité ; ecart_minimal, en fin de statut ;
-# contraste_segments).
+# contraste_segments : « peut la surestimer » d'avant D7 (a), puis le texte
+# contradictoire de D7 (a) remplacé par Q2 du 29/11/2026).
 FIN_ECART_MINIMAL_374 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les d\u00e9c\u00e8s sont",
                                "sur-dispers\u00e9s et theta_80 est trop proche de 1 (\u00e9cart minimal d\u00e9tectable",
                                "sous-estim\u00e9) si les contrats d'une m\u00eame t\u00eate sont dans un m\u00eame segment, l'erreur",
@@ -2687,7 +2691,8 @@ FIN_ECART_MINIMAL_374 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; s
 ANCIENNES_374 <- c(tests = paste("les tests sont anti-conservateurs \u00e0 attendus grands (r\u00e9sultat asymptotique),",
                                  "l'erreur de niveau"),
                    ecart_minimal = "(\u00e9cart minimal d\u00e9tectable sous-estim\u00e9)",
-                   contraste_segments = "peut la surestimer")
+                   contraste_segments = "peut la surestimer",
+                   contraste_segments_d7 = "et dans un sens non \u00e9tabli en g\u00e9n\u00e9ral si des contrats")
 # Contrôle des chaînes de statut de l'étape `h` : hypothèse nulle, trois
 # p-valeurs, z et deux theta_80 ; TRUE ou le texte du premier écart.
 mentions_374 <- function(h) {
@@ -2703,7 +2708,8 @@ mentions_374 <- function(h) {
                        else "theta_80",
        anciennes = if (!any(grepl(ANCIENNES_374[["tests"]], c(hn, st), fixed = TRUE)) &&
                        !any(endsWith(st, ANCIENNES_374[["ecart_minimal"]])) &&
-                       !any(grepl(ANCIENNES_374[["contraste_segments"]], st, fixed = TRUE))) TRUE
+                       !any(grepl(ANCIENNES_374[["contraste_segments"]], st, fixed = TRUE)) &&
+                       !any(grepl(ANCIENNES_374[["contraste_segments_d7"]], st, fixed = TRUE))) TRUE
                    else "ancien texte pr\u00e9sent")
 }
 X_374 <- construire_table(JEU_374, ROLES_374, plan_374(list(depart = "en_cours", arrivee = "rachat")))
