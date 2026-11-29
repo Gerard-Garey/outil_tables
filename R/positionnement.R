@@ -216,8 +216,10 @@ hors_plage_attendus <- function(Ec, qx) {
 # evenement_sous_taux_nul). Clé `cle` NULL (relation lissee : table
 # construite, aucune table lue) : le message nomme la table construite.
 # Gardes (#375), erreurs de programmation (stop(), jamais un refus) : E^c et
-# q~ finis ; E^c >= 0 et q~ dans [0, 1], dans cet ordre, deux messages. Aucun
-# des trois appelants ne reçoit de valeur hors de ce domaine. E^c : étape
+# q~ finis ; E^c >= 0 et q~ dans [0, 1], dans cet ordre, deux messages ; puis
+# D fini, positif ou nul et entier (en double admis), troisième message
+# (#375, Q7, décision du mainteneur du 29/11/2026). Aucun des trois
+# appelants ne reçoit de valeur hors de ce domaine. E^c : étape
 # exposition (motifs de valeur de la recette agregats, dont
 # exposition_negative, exposition_hors_plage, dates bornées sous les recettes
 # en lignes) et, au comparateur 2, garde G2 de retrait_contrefactuel(). q~ :
@@ -233,6 +235,8 @@ attendus_cellules <- function(Ec, D, qx, cle, etape) {
   if (any(Ec < 0) || any(qx < 0 | qx > 1))
     stop("attendus_cellules() : exposition centrale négative ou taux de la table hors de [0, 1] (erreur de programmation).",
          call. = FALSE)
+  if (!all(is.finite(D)) || any(D < 0) || any(D != round(D)))
+    stop("attendus_cellules() : nombre d'événements non fini, négatif ou non entier (erreur de programmation).", call. = FALSE)
   un <- qx == 1 & Ec > 0
   if (any(un))
     refuser(etape, "taux_table_egal_un",

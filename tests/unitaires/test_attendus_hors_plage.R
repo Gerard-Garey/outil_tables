@@ -19,7 +19,9 @@
 #    mainteneur D-a (a) du 25/11/2026) et précédence de ses états ;
 #    gardes G1 et G2 par appel direct ; gardes de #375 par appel direct (E^c
 #    ou q~ NA, NaN, Inf, -Inf ; E^c = -1, q~ = -0,01, 1,5, 1 + 1e-15 : erreur
-#    de R, ou valeur rendue sans erreur, selon la valeur, mesuré sur 5b06f86).
+#    de R, ou valeur rendue sans erreur, selon la valeur, mesuré sur 5b06f86) ;
+#    garde de D de #375, Q7 (D NA, NaN, Inf, -1, 0,5 refusés ; 0 et entiers
+#    admis, en entier comme en double).
 #  Constantes non ASCII des messages attendus écrites en \uXXXX. Graine du
 #  plan 360 (inférieure à 1000, exemptée, tests/controles/graines.R).
 # -----------------------------------------------------------------------------
@@ -350,4 +352,24 @@ verifier("garde #375 attendus_cellules() : E^c ou q~ NA, NaN, Inf, -Inf -> erreu
                     identical(bornes$attendus, c(0, 0, 0))) TRUE
                 else if (inherits(bornes, "condition")) conditionMessage(bornes) else paste(bornes$etat, collapse = ", "),
        egal_un = controle(un, "validation", "taux_table_egal_un"))
+})
+
+verifier("garde #375 (Q7) attendus_cellules() : D NA, NaN, Inf, -1, 0,5 -> erreur de programmation (pas un refus), sous les deux \u00e9tapes, en premi\u00e8re ou seconde cellule ; D = 0 et entiers admis, en entier ou en double, r\u00e9sultat identique", {
+  ac <- tablexp:::attendus_cellules
+  # Message comparé sur ses parties ASCII (même précaution que ci-dessus).
+  g <- function(e) if (!is.null(e) && !inherits(e, "refus_tablexp") &&
+                       startsWith(conditionMessage(e), "attendus_cellules() : nombre d'") &&
+                       endsWith(conditionMessage(e), "non fini, n\u00e9gatif ou non entier (erreur de programmation)."))
+                     TRUE else if (is.null(e)) "aucune erreur" else conditionMessage(e)
+  resume <- function(l) { v <- unlist(l); if (all(v == "TRUE")) TRUE else paste(v[v != "TRUE"], collapse = " ; ") }
+  fautifs <- c(`NA` = NA_real_, `NaN` = NaN, `Inf` = Inf, `-1` = -1, `0.5` = 0.5)
+  cas <- unlist(lapply(c("validation", "positionnement"), function(et) lapply(fautifs, function(v)
+    list(premiere = g(erreur_de(ac(c(1, 1), c(v, 1), c(0.01, 0.01), "t", et))),
+         seconde = g(erreur_de(ac(c(1, 1), c(1, v), c(0.01, 0.01), "t", et)))))), recursive = FALSE)
+  na_entier <- g(erreur_de(ac(c(1, 1), c(NA_integer_, 1L), c(0.01, 0.01), "t", "validation")))
+  ent <- ac(c(1, 0, 2), c(0L, 0L, 3L), c(0.01, 0.5, 0.02), "t", "validation")
+  dbl <- ac(c(1, 0, 2), c(0, 0, 3), c(0.01, 0.5, 0.02), "t", "validation")
+  tous(fautifs = resume(cas), na_entier = na_entier,
+       admis = if (identical(ent, dbl) && identical(ent$etat, c("retenue", "sans_exposition", "retenue"))) TRUE
+               else paste(ent$etat, collapse = ", "))
 })
