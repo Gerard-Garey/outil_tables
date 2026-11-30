@@ -5067,13 +5067,33 @@ avec les deux précédentes~: les trois colonnes \code{levier},
 toutes trois ou absentes toutes trois, et, si elles sont présentes,
 \code{dimension\_non\_penalisee} est \code{integer}, sans \code{NA}, et
 $0 \le d_s \le n_s$, $d_s$ sa valeur et $n_s$ le nombre de cellules du
-segment $s$ dans la grille (issue~\#242~; ADR 0017, point~5.7~(ii)~;
-la table positionnée, sans aucune des trois, reste admise). Les colonnes propres
+segment $s$ dans la grille (issue~\#242~; ADR 0017, point~5.7~(ii))~;
+une colonne facultative \code{ponderee} (cellule pondérée par le
+lisseur), présente si et seulement si \code{levier} l'est~: les quatre
+colonnes \code{levier}, \code{ponderee} (table construite),
+\code{ddl\_effectifs} et \code{dimension\_non\_penalisee} (table
+\code{segments}) sont présentes toutes quatre ou absentes toutes quatre,
+et, si elle est présente, \code{ponderee} est \code{logical} (forme
+exacte), sans \code{NA}, et le levier vaut exactement~0 sur toute
+cellule où elle est fausse (issue~\#386~; ADR 0017, point~5.8~(iii)~;
+la table positionnée, sans aucune des quatre, reste admise). Cette
+dernière condition est une \textbf{implication} (cellule non pondérée
+$\Rightarrow$ levier nul), non une équivalence~: le contrat n'exige pas
+un levier strictement positif sur une cellule pondérée, ce qui
+réintroduirait une hypothèse sur l'arithmétique flottante (un levier
+pondéré peut valoir~0 en double par sous-dépassement)~; le refus d'un
+ajustement dégénéré appartient au lisseur
+(\code{lissage\_maximum\_non\_representable} sous \code{wh\_poisson},
+section~\ref{sec:lissage-poisson}). La cohérence de \code{ponderee} avec
+\code{etat} et avec \code{segments\$cellules\_ponderees}, propres au
+producteur, relève des tests du lisseur, non du contrat. Toute violation
+de ces conditions est une erreur de programmation levée par
+\code{table\_construite()}. Les colonnes propres
 au producteur suivent les colonnes communes et ne sont lues par aucun
-lecteur au titre du contrat~; \code{levier}, colonne facultative du
-contrat, n'en fait pas partie~: la validation sous la relation
-\code{lissee} l'exige et en lit les valeurs (ADR 0017, point~5.5,
-décision M417~; section~\ref{sec:validation-etape}). La table construite
+lecteur au titre du contrat~; \code{levier} et \code{ponderee}, colonnes
+facultatives du contrat, n'en font pas partie~: la validation sous la
+relation \code{lissee} les exige et en lit les valeurs (ADR 0017,
+points~5.5 et~5.8, décision M417~; section~\ref{sec:validation-etape}). La table construite
 est passée aux lecteurs en valeur, avec la plage de l'étape et les degrés
 de liberté effectifs (table \code{segments} du résultat restreinte aux
 clés de segmentation, à \code{ddl\_effectifs} et à
@@ -7194,7 +7214,7 @@ locales.\par}
 \catalogue{fonctions-construire-table}{table\_citee()} & interne & tables reçues, clé & objet \code{table\_reference} de la clé, comparée en UTF-8 comme au contrôle des tables reçues~; erreur de programmation si la clé est absente (le contrôle des tables reçues l'a exclu)~; table citée par chaque étape qui lit une table, lue par \code{controler\_entrees()} \\
 \catalogue{fonctions-construire-table}{controler\_plan\_roles()} & interne & données, rôles, plan, provenance & première couche du contrôle des entrées, dans cet ordre~: \code{valider\_plan()} puis \code{canoniser\_plan()}, \code{controler\_roles()} sur la segmentation canonique, qui appelle \code{deduire\_recette()} et rend la recette, présence de la grille d'inventaires puis des paramètres conditionnels selon la recette (lignes ci-dessus), \code{resoudre\_convention()} si l'étape \code{exposition} est au plan, contrôle des étapes et des estimateurs admis sous la recette (module \code{donnees}, section~\ref{sec:recettes}), \code{controler\_provenance()}~; rend le plan canonique et les valeurs validées \code{p} (transition retenue, début, fin, borne $B$, période, délai et, si le plan la porte, grille d'inventaires, par la fonction sans contrôle du module \code{donnees}), \code{recette} et \code{conv} (\code{NULL} sans \code{exposition})~; appelée par \code{controler\_entrees()} et par \code{rejouer\_fiche()} (étape~6) (section~\ref{sec:execution}~; issue~\#82) \\
 \catalogue{fonctions-construire-table}{controler\_entrees()} & interne & données, rôles, plan, provenance, tables de référence & seconde couche~: \code{controler\_plan\_roles()}, puis le contrôle des tables reçues (section~\ref{sec:tables-reference-recues}), la convention retenue de l'étape \code{lissage} si elle est au plan (fonction de contrôle du module \code{lissage}) et, pour chaque étape du plan qui lit une table (\code{validation} seulement si elle en cite une, non sous \code{lissee}), la lecture de sa table (\code{table\_citee()}) et ses contrôles d'entrée (section~\ref{sec:validation-etape})~; rend les valeurs de la première couche, la valeur de \code{fiche\$tables\_reference} et la table citée par étape~; appelée une fois par \code{construire\_table()}, seule (section~\ref{sec:execution}~; issue~\#82) \\
-\catalogue{fonctions-construire-table}{table\_construite()} & interne & étapes exécutées, segmentation, nom de l'étape productrice & table construite, plage d'âges de l'étape et ddl effectifs par segment, avec la dimension de l'espace non pénalisé (\code{NULL} si la table \code{segments} du résultat n'en porte pas)~; contrat commun contrôlé, dont la présence conjointe des trois colonnes facultatives et $0 \le d_s \le n_s$ (issue~\#242), toute violation étant une erreur de programmation~; appelée par \code{construire\_table()} juste après l'étape productrice (section~\ref{sec:execution}) \\
+\catalogue{fonctions-construire-table}{table\_construite()} & interne & étapes exécutées, segmentation, nom de l'étape productrice & table construite, plage d'âges de l'étape et ddl effectifs par segment, avec la dimension de l'espace non pénalisé (\code{NULL} si la table \code{segments} du résultat n'en porte pas)~; contrat commun contrôlé, dont la présence conjointe des quatre colonnes facultatives (\code{levier} et \code{ponderee} de la table, \code{ddl\_effectifs} et \code{dimension\_non\_penalisee} de la table \code{segments}), $0 \le d_s \le n_s$ (issue~\#242) et le levier nul sur toute cellule où \code{ponderee} est faux (issue~\#386), toute violation étant une erreur de programmation~; appelée par \code{construire\_table()} juste après l'étape productrice (section~\ref{sec:execution}) \\
 \catalogue{fonctions-construire-table}{construire\_table()} & exportée & données, rôles, plan, provenance, tables de référence & objet \code{construction} (section~\ref{sec:objet-resultat})~; table construite contrôlée après l'étape productrice~; empreinte du résultat posée avant \code{execution} \\
 \catalogue{fonctions-construire-table}{texte\_lu()} & interne & valeur lue & «~absente~» (\code{NULL}), la chaîne (chaîne unique sans attribut, \code{NA} écrit «~NA~») ou «~illisible (type de longueur n)~», longueur lue sans la classe si celle-ci est d'encodage \code{bytes} (issue~\#128), pour un message ou le bilan du rejeu~; sortie brute, citée par \code{sans\_controle()} chez l'appelant dans un message ou une cellule du bilan, brute dans les \code{details} (issue~\#142) \\
 \catalogue{fonctions-construire-table}{sans\_controle()} & interne & texte & valeur citée selon la règle unique des refus (section~\ref{sec:refus}~: \code{<U+XXXX>}, \code{<xx>}, repère \code{bytes}, marque UTF-8~; issue~\#94)~; messages de refus du rejeu et cellules du bilan du rejeu (issue~\#142) \\
@@ -14217,8 +14237,12 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     plus $z - 1$ en l'âge, échelle $q$), égale à l'ordre des différences
     $z$~; entier, sans calcul flottant~; lue par la validation (relation
     \code{lissee}) pour reconnaître, par la structure, un segment où le
-    lissage interpole (nombre de cellules pondérées, de levier $> 0$, égal
-    à cette dimension~; issue~\#242)~; \code{fidelite}, \code{regularite}, \code{critere}~:
+    lissage interpole (nombre de cellules pondérées, colonne
+    \code{ponderee} de la table construite, égal à cette dimension $d_s$,
+    avec $d_s \ge 1$~; issues~\#242 et~\#386)~; règle exacte par
+    l'unisolvence du noyau~: la restriction des polynômes de degré au plus
+    $z - 1$ à $z$ âges entiers distincts est bijective (matrice de
+    Vandermonde inversible)~; \code{fidelite}, \code{regularite}, \code{critere}~:
     descriptifs~; résidus de conservation~: nuls en arithmétique exacte,
     valeur calculée~: approximation numérique, interprétés comme
     conservation des décès et de l'âge moyen au décès sous la pondération
@@ -14674,8 +14698,10 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     convergence, définition du cas normal transposée, approximation
     numérique~; \code{segments/dimension\_non\_penalisee}, résultat
     exact, même texte que sous~(a) avec l'échelle $\ln\mu$ et des
-    cellules exposées (de levier $> 0$) au lieu de pondérées (polynômes de
-    degré au plus $z - 1$ en l'âge, $d_s = z$~; issue~\#242)~; bornes de crédibilité~: ci-dessus, statut terminé, après
+    cellules pondérées précisées en exposées ($E^c > 0$~; colonne
+    \code{ponderee} de la table construite~; polynômes de degré au plus
+    $z - 1$ en l'âge, $d_s = z$, $d_s \ge 1$, règle exacte par
+    l'unisolvence du noyau~; issues~\#242 et~\#386)~; bornes de crédibilité~: ci-dessus, statut terminé, après
     «~(aucun constat de simulation versé)~», par la mention d'indépendance
     des unités de nature \code{credibilite} (section~\ref{sec:validation-statistiques}~;
     issues~\#329 et~\#359, décision du mainteneur D-b~(a) du 25/11/2026)~:
@@ -14770,7 +14796,11 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     colonnes, dans cet ordre~: clés de segmentation, \code{age}
     (\code{integer}), \code{qx} ($= g$), \code{etat} (\code{observee}
     si le poids est non nul, \code{interpolee} sinon), \code{levier},
-    \code{poids} ($w$)~; aucune colonne \code{mu}~;
+    \code{ponderee} (\code{logical}, cellule pondérée~: $w > 0$, recopie
+    du vecteur dont le lisseur tire \code{etat} et
+    \code{cellules\_ponderees}~; colonne facultative du contrat de la
+    table construite, issue~\#386), \code{poids} ($w$)~; aucune colonne
+    \code{mu}~;
   \item \code{resultat\$segments}~: une ligne par segment~: clés,
     \code{cellules}, \code{cellules\_ponderees}, \code{cellules\_interpolees},
     \code{evenements} (dénombrements en \code{integer}, ADR 0009,
@@ -14803,7 +14833,9 @@ Sous \code{wh\_poisson}~:
     étant déclaré)~;
   \item \code{resultat\$table\_lissee}~: clés, \code{age}, \code{qx},
     \code{etat} (\code{observee}, \code{interpolee} ou
-    \code{qx\_arrondi\_un}), \code{levier}, \code{borne\_inf\_credibilite},
+    \code{qx\_arrondi\_un}), \code{levier}, \code{ponderee}
+    (\code{logical}, cellule pondérée~: $E^c > 0$, et non $\hat m > 0$~;
+    issue~\#386), \code{borne\_inf\_credibilite},
     \code{borne\_sup\_credibilite}~; aucune colonne \code{poids}~;
   \item \code{resultat\$segments}~: clés, \code{cellules},
     \code{cellules\_ponderees} (exposées), \code{cellules\_interpolees},
@@ -14836,7 +14868,7 @@ hypothèses, la référence et les statuts sont restitués par le rapport figé
 décision M415). La table lissée est une table construite~: un changement
 de ses valeurs est soumis au visa du mainteneur comme celui d'une table
 finale (décisions M308 et M413). La validation sous la relation
-\code{lissee} la lit, colonne \code{levier} comprise
+\code{lissee} la lit, colonnes \code{levier} et \code{ponderee} comprises
 (section~\ref{sec:validation-etape}). Le rapport figé la restitue dans la
 section \code{etape\_lissage} (section~\ref{sec:rapport-fige}).
 
@@ -14867,6 +14899,10 @@ lissée recalculée par \code{lisser\_quadratique()} sur les entrées de
 l'étape, le passage de la table par \code{table\_construite()}, les
 leviers (nuls sur une cellule interpolée, somme par segment
 \code{identical()} aux degrés de liberté effectifs), la colonne
+\code{ponderee} (\code{logical}, après \code{levier}, égale à
+\code{etat != "interpolee"} et à \code{poids > 0}, fausse sur la seule
+cellule interpolée, de somme par segment égale à
+\code{segments\$cellules\_ponderees}~; issue~\#386), la colonne
 \code{dimension\_non\_penalisee} de la table \code{segments}
 (\code{integer}, après \code{ddl\_effectifs}, valant $z$ dans chaque
 segment) et sa présence dans les degrés de liberté effectifs rendus par
@@ -14885,7 +14921,14 @@ alors que \code{levier} et \code{ddl\_effectifs} sont présentes, présente
 sans elles, \code{double}, \code{NA}, négative, supérieure au nombre de
 cellules du segment~; 0 et ce nombre admis, et l'élément
 \code{ddl\_effectifs} rendu avec les clés, \code{ddl\_effectifs} et
-\code{dimension\_non\_penalisee}) et la liste blanche \code{ETAPES\_PLAGE\_AGES}.
+\code{dimension\_non\_penalisee}~; pour la colonne \code{ponderee},
+issue~\#386, chaque violation levée seule avec sa cause~: \code{levier}
+sans \code{ponderee}, \code{ponderee} sans \code{levier} (avec ou sans
+\code{ddl\_effectifs}), \code{ponderee} \code{integer}, \code{double},
+\code{character}, \code{logical} muni d'un attribut, avec \code{NA},
+levier non nul sur une cellule non pondérée~; une cellule pondérée à
+levier nul acceptée, témoin de l'implication, et la table positionnée,
+sans aucune des quatre colonnes, acceptée) et la liste blanche \code{ETAPES\_PLAGE\_AGES}.
 \code{tests/test\_reproductibilite.R} vérifie l'extraction de la grille
 (section~\ref{sec:exposition}) et le passage de la table positionnée des
 plans de référence par \code{table\_construite()}.\par}
@@ -15001,9 +15044,14 @@ les constantes~; chaque refus propre à la variante levé seul, avec son
 message, et leur ordre~; la structure de \code{etapes\$lissage} sous
 \code{declare} et \code{laml}, la table recalculée par
 \code{lisser\_poisson()}, la colonne \code{dimension\_non\_penalisee}
-(\code{integer}, après \code{ddl\_effectifs}, valant $z$), le contrat de
+(\code{integer}, après \code{ddl\_effectifs}, valant $z$), la colonne
+\code{ponderee} (\code{logical}, après \code{levier}, égale à
+\code{etat != "interpolee"} et à $E^c > 0$, fausse sur la seule cellule
+sans ligne, de somme par segment égale à
+\code{segments\$cellules\_ponderees}~; issue~\#386), le contrat de
 la table construite (degrés de liberté effectifs rendus avec cette
-colonne~; issue~\#242), la conservation sur l'objet, l'état \code{qx\_arrondi\_un}~; sous la relation
+colonne~; issue~\#242~; table rendue avec la colonne \code{ponderee},
+issue~\#386), la conservation sur l'objet, l'état \code{qx\_arrondi\_un}~; sous la relation
 \code{lissee}, un SMR égal à~1 à $10^{-10}$ près par segment et un ddl
 nul exactement sous interpolation~; la canonisation, l'aller-retour du
 plan, le rejeu de la fiche (objet identique hors \code{execution}) et la
@@ -16047,9 +16095,10 @@ paramètres estimés sur ces données~:
     \sum_s \nu_s$ serait alors faux, d'où la somme restreinte, qui ne
     recalcule pas la matrice de lissage mais additionne des valeurs
     stockées (ADR 0017, point~5.5~(iii)). \textbf{Interpolation exacte}
-    (issue~\#239~; ADR 0017, points~5.6 et~5.7~; décision M420, (3))~: un
+    (issue~\#239~; ADR 0017, points~5.6, 5.7 et~5.8~; décision M420, (3))~: un
     segment qui compte exactement $d_s$ cellules pondérées par le lissage
-    (levier $> 0$), retenues ou non, $d_s$ dimension de l'espace non
+    (colonne \code{ponderee} de la table construite~; issue~\#386),
+    retenues ou non, avec $d_s \ge 1$, $d_s$ dimension de l'espace non
     pénalisé du lissage dans le segment (dimension du noyau de la pénalité,
     espace des valeurs qu'elle ne contraint pas~; colonne
     \code{dimension\_non\_penalisee} de la table \code{segments} du
@@ -16061,14 +16110,59 @@ paramètres estimés sur ces données~:
     des leviers retenus est donc posée exactement au nombre de ses cellules
     retenues pondérées, et sa contribution au ddl vaut exactement le nombre
     de ses cellules retenues de poids nul (0 quand toutes sont pondérées).
-    La détection se fait par la structure (décompte des leviers non nuls
-    contre $d_s$), sans tolérance~; elle repose sur une hypothèse nommée~:
-    le levier est nul exactement sur une cellule de poids nul (par
-    construction) et strictement positif en flottant sur une cellule
-    pondérée (strictement positif en arithmétique exacte, il ne
-    s'annulerait que sous le plus petit \code{double} positif~; aucun
-    levier nul n'a été observé sur une cellule pondérée, constat rapporté
-    par l'ADR 0017, point~5.7~(viii)~; sous~(b), le levier $\hat m_x V_{xx}$ s'annule en flottant si $\hat m_x$ s'annule, ce qui se produit au maximum dégénéré décrit à la section~\ref{sec:lissage-poisson}, aujourd'hui refusé par le plafond d'itérations~; forme durable reportée, issue~\#386). Quand chaque segment interpole avec toutes
+    La détection se fait par la structure, sans tolérance, et la règle
+    n'est écrite qu'une fois (ADR 0017, point~5.8~(v))~: décompte, par
+    segment, des cellules où la colonne \code{ponderee} est vraie, contre
+    $d_s$. Une \emph{cellule pondérée} est une cellule dont l'observation
+    entre dans le terme d'attache aux données du critère optimisé avec un
+    poids structurel strictement positif, fixé par les données avant toute
+    itération~: $w > 0$ sous~(a), $E^c > 0$ sous~(b), et non $\hat m > 0$
+    (ADR 0017, point~5.8~(i)). La colonne est la recopie du vecteur dont le
+    lisseur tire déjà \code{etat} et \code{cellules\_ponderees}~; elle
+    remplace le décompte des leviers non nuls, qui reposait sur une
+    hypothèse flottante. Pour un lisseur à matrice de poids diagonale $W$
+    et pénalité semi-définie positive, $W$ plus la pénalité étant définie
+    positive, le levier d'une cellule est strictement positif si et
+    seulement si son poids l'est (résultat exact)~; en flottant,
+    «~non pondérée $\Rightarrow$ levier nul~» tient par construction, et le
+    contrat de la table construite le contrôle (section~\ref{sec:execution},
+    «~Table construite~»), mais la réciproque peut échouer par
+    sous-dépassement. Sous~(a), un levier $w_x V_{xx}$ vaut~0 en double sur
+    une cellule de poids sous-normal~: constat de mesure en appel direct de
+    \code{lisser\_quadratique()} (âges 20 à~90, $z = 3$, poids~1 sauf à
+    l'âge~36), poids $4{,}94 \times 10^{-324}$ et levier nul pour $h =
+    10^4$ et $h = 10^8$ (levier égal au poids pour $h = 1$), poids $9{,}88
+    \times 10^{-323}$ et levier strictement positif pour les trois valeurs
+    de $h$~; l'atteignabilité par \code{construire\_table()} n'est pas
+    établie (ADR 0017, point~5.8, constat~(c)). Sous~(b), depuis
+    l'issue~\#389, une cellule exposée où $\hat m$ ou le levier vaut~0 en
+    double fait refuser le segment (\code{lissage\_maximum\_non\_representable},
+    section~\ref{sec:lissage-poisson})~: toute table produite porte un
+    levier strictement positif sur chaque cellule pondérée, par
+    construction. Avant l'issue~\#386, la règle comptait les leviers
+    strictement positifs~; l'hypothèse «~levier $> 0$ en flottant sur une
+    cellule pondérée~» était fausse sur des entrées atteignables sous~(b)
+    avant l'issue~\#389 (tables dégénérées produites, refusées en aval par
+    \code{attendus\_hors\_plage}, sans erreur de classement observée~;
+    constat rapporté par l'ADR 0017, point~5.8, constat~(a)), et peut
+    encore l'être sous~(a) dans le cas sous-normal ci-dessus, où la
+    colonne rend le classement juste. Pour $d_s = 0$, l'interpolation
+    exacte n'est jamais reconnue~: une pénalité définie positive
+    n'interpole pas (valeurs propres de la matrice de lissage
+    strictement inférieures à~1, résultat exact), et «~0 cellule pondérée
+    $= d_s = 0$~» désignerait un segment sans donnée, que le lisseur
+    doit refuser en amont~; le cas est inatteignable aujourd'hui ($z \in \{1,
+    \dots, 4\}$, donc $d_s \ge 1$~; ADR 0017, point~5.8~(vi)). La règle
+    n'est exacte que si le noyau de la pénalité est \emph{unisolvent} sur
+    toute famille de $d_s$ cellules pondérées distinctes (restriction du
+    noyau à ces cellules bijective~: c'est l'existence du polynôme $v$ de
+    la preuve ci-dessus)~; sous Whittaker-Henderson~(a) et~(b), polynômes
+    de degré au plus $z - 1$ sur $z$ âges entiers distincts, la matrice de
+    Vandermonde est inversible (résultat exact). Tout lisseur futur
+    déclare et établit $d_s$ et cette unisolvence dans sa spécification et
+    dans sa ligne de statut de \code{segments/dimension\_non\_penalisee},
+    ou refuse au contrôle du plan les configurations où il ne peut la
+    garantir (ADR 0017, point~5.8~(vii)). Quand chaque segment interpole avec toutes
     ses cellules retenues pondérées, le ddl vaut exactement~0. La dimension
     $d_s$ est lue dans les degrés de liberté effectifs rendus par
     \code{table\_construite()} et passés en valeur~: la validation ne lit
@@ -16081,10 +16175,13 @@ paramètres estimés sur ces données~:
     à ce contrat admis pour une version (ADR 0017, point~5.6). Sous la
     relation \code{lissee}, \code{calculer\_validation()} exige la colonne
     \code{dimension\_non\_penalisee}, \code{integer} sans \code{NA}, et
-    contrôle $0 \le d_s \le n_s$, $n_s$ compté sur sa grille, toute
+    contrôle $0 \le d_s \le n_s$, $n_s$ compté sur sa grille, et exige la
+    colonne \code{ponderee}, \code{logical} sans \code{NA}
+    (issue~\#386), toute
     violation étant une erreur de programmation~: ce contrôle double celui
     du contrat de \code{table\_construite()} et garde un appel direct de
-    la fonction. La table étant ajustée sur ces
+    la fonction~; la cohérence entre \code{ponderee} et \code{levier}
+    n'y est pas répétée, elle relève du seul contrat. La table étant ajustée sur ces
     décès, \textbf{aucune loi exacte} n'est établie sous une hypothèse
     nulle~: seules sont produites les p-valeurs asymptotiques de $X^2$ et
     $G^2$ à ce ddl, et les p-valeurs des signes, des suites et de Wilcoxon
@@ -16307,8 +16404,10 @@ cellules retenues du segment, analogue par segment de
 \code{parametres\_estimes}~; posé exactement au nombre de ses cellules
 retenues pondérées sous interpolation exacte) et
 \code{interpolation\_exacte} (\code{logical}~: le segment compte exactement
-$d_s$ cellules pondérées, $d_s$ dimension de l'espace non pénalisé du
-lissage, égale à $z$ sous Whittaker-Henderson)~; les deux premières colonnes sont égales, en
+$d_s$ cellules pondérées, colonne \code{ponderee} de la table construite,
+$d_s$ dimension de l'espace non pénalisé du
+lissage, égale à $z$ sous Whittaker-Henderson, avec $d_s \ge 1$~;
+issue~\#386)~; les deux premières colonnes sont égales, en
 arithmétique exacte, quand toute cellule pondérée est retenue~; dans un
 segment qui interpole, \code{ddl\_effectifs} reste la trace calculée en
 flottant (ADR 0017, points~5.2, 5.5 et~5.6). Les degrés de
@@ -20122,7 +20221,16 @@ verdict~; titre et mentions du rapport figé sous les trois
     qui interpole avec une cellule retenue de poids nul (contribution
     exacte~1) ou une cellule pondérée non retenue~; la non-régression du jeu
     de base et du cas limite précédent, où aucun segment n'interpole
-    (\code{interpolation\_exacte} faux, somme des leviers inchangée)~; les p-valeurs asymptotiques par
+    (\code{interpolation\_exacte} faux, somme des leviers inchangée)~;
+    l'interpolation lue sur la colonne \code{ponderee} (issue~\#386)~: une
+    table construite forgée où une cellule pondérée d'un segment de
+    $d_s = 3$ cellules pondérées porte un levier nul garde
+    \code{interpolation\_exacte} vrai et \code{ddl\_effectifs\_retenus}
+    égal à~3 exactement, comme sans forgeage, et un segment forgé sans
+    aucune cellule pondérée avec $d_s = 0$ donne
+    \code{interpolation\_exacte} faux et \code{ddl\_effectifs\_retenus}
+    nul (valeurs calculées à la main~; l'une et l'autre fausses sous
+    l'ancien décompte des leviers non nuls)~; les p-valeurs asymptotiques par
     \code{pchisq()} bien que \code{parametres\_estimes} soit \code{NA}, et
     leur absence (\code{contraint\_par\_lissage}) quand le ddl est au plus
     nul~; les attendus recalculés sur la table lissée~; les états des
@@ -20134,7 +20242,9 @@ verdict~; titre et mentions du rapport figé sous les trois
     programmation (table, ddl effectifs ou colonne \code{levier} absents,
     grille différente, colonne \code{dimension\_non\_penalisee} absente,
     \code{double} ou \code{NA}, valeur négative ou supérieure au nombre
-    de cellules du segment, 0 et ce nombre étant admis~; issue~\#242)~; \code{taux\_table\_egal\_un} sur la table
+    de cellules du segment, 0 et ce nombre étant admis~; issue~\#242~;
+    colonne \code{ponderee} absente, \code{integer} ou avec \code{NA}~;
+    issue~\#386)~; \code{taux\_table\_egal\_un} sur la table
     construite~; sous \code{independante}, table construite et ddl passés
     ignorés~; titre et mentions du rapport figé, colonne \code{levier}
     rendue~; canonisation et aller-retour d'un plan sans
@@ -23073,8 +23183,9 @@ entiers, les p-valeurs asymptotiques de $X^2$ et $G^2$ sont calculées à $n$
 moins la somme des leviers des cellules retenues, au statut
 d'approximation non établie, et le SMR et les sous-groupes sont
 descriptifs~; elle ajoute que, dans un segment qui compte exactement $d_s$
-cellules pondérées, $d_s$ dimension de l'espace non pénalisé du lissage
-(égale à l'ordre des différences $z$ sous Whittaker-Henderson), le lissage
+cellules pondérées (colonne \code{ponderee} de la table lissée), $d_s$
+dimension de l'espace non pénalisé du lissage (égale à l'ordre des
+différences $z$ sous Whittaker-Henderson), $d_s \ge 1$, le lissage
 interpole, que la somme de ses leviers
 retenus est posée au nombre de ses cellules retenues pondérées et sa
 contribution au ddl au nombre exact de ses cellules retenues non
