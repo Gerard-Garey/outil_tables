@@ -1,4 +1,1 @@
 type,nom,issue,motif
-entree,fonctions-donnees:METADONNEES_TABLE,#393,"constante ajoutée au module donnees par #393 ; entrée de catalogue écrite par docwriter en fin de branche (règle 9)"
-entree,fonctions-donnees:ecarts_table_catalogue,#393,"fonction ajoutée au module donnees par #393 ; entrée de catalogue écrite par docwriter en fin de branche (règle 9)"
-entree,fonctions-donnees:metadonnees_table,#393,"fonction ajoutée au module donnees par #393 ; entrée de catalogue écrite par docwriter en fin de branche (règle 9)"

@@ -5527,24 +5527,47 @@ dans cet ordre, au premier défaut (tableau~\ref{tab:refus-tables-reference})~:
     affirmation que le moteur vérifie, non une étiquette libre. Le
     \code{nom} de la table doit être celui d'une table déclarée au
     catalogue, sinon refus \code{table\_embarquee\_absente}~; puis chaque
-    champ de son élément de fiche (\code{CHAMPS\_TABLE\_FICHE}~:
+    métadonnée de son élément de fiche (\code{METADONNEES\_TABLE}~:
     \code{nom}, \code{statut}, \code{source}, \code{forme\_origine},
-    \code{parametres}, \code{representation}, \code{empreinte}) doit être
-    celui de l'élément, formé par \code{element\_table\_fiche()}, de la
-    table du catalogue de même nom, sinon refus
+    \code{parametres}) doit être, par \code{identical()}, celle de la
+    table du catalogue de même nom, et les valeurs de l'objet reçu (colonnes
+    \code{age}, \code{sexe}, axe temporel s'il est présent, \code{qx}, dans
+    cet ordre et sous ces noms) doivent être, par \code{identical()},
+    colonne par colonne, celles de cette table, sinon refus
     \code{table\_embarquee\_discordante}, qui nomme chaque champ en écart
-    avec sa valeur reçue et celle du catalogue. La comparaison est faite par
+    avec sa valeur reçue et celle du catalogue, un écart de valeurs étant
+    désigné par le champ \code{empreinte} et cité par les deux empreintes
+    de table. Cette règle est écrite une fois, dans le module
+    \code{donnees} (\code{ecarts\_table\_catalogue()}, qui lit les
+    métadonnées par \code{metadonnees\_table()}), et lue aussi par la loi
+    effective du simulateur (section~\ref{sec:loi-vraie}, «~Table de
+    statut \code{embarquee}~»~; issue~\#393)~; la comparaison des valeurs
+    est la même relation que l'égalité des empreintes de table, qui
+    confond aussi $0$ et $-0$ (\emph{constat} de mesure du test de
+    l'issue). Le champ \code{representation} de l'élément de fiche n'est
+    pas comparé~: il vaut la constante \code{REPRESENTATION\_TABLE} des
+    deux côtés. La comparaison est faite par
     \code{ecarts\_catalogue()}, assistant commun avec l'étape~7~bis~(d) du
-    rejeu (section~\ref{sec:rejeu}~; issue~\#267)~: il rend les champs en
-    écart et leurs valeurs brutes, que chaque appelant cite par sa propre
-    règle~; le message et les \code{details} du refus sont ceux d'avant cet
+    rejeu (section~\ref{sec:rejeu}~; issue~\#267), qui délègue à
+    \code{ecarts\_table\_catalogue()} le choix des champs en écart, avec
+    l'objet reçu à la construction, sans lui au rejeu~: il rend les champs
+    en écart, dans l'ordre de \code{CHAMPS\_TABLE\_FICHE}, et leurs valeurs
+    brutes, celles de l'élément de fiche et celles de l'élément que forme
+    \code{element\_table\_fiche()} sur la table du catalogue, que chaque
+    appelant cite par sa propre règle~; le message et les \code{details} du refus étaient ceux d'avant cet
     assistant (\emph{constat de mesure} du 16/11/2026, refus
     \code{identical()} avant et après sur des altérations de la source, de
-    la forme d'origine et des deux, sous les locales C et C.UTF-8). Le nom et le statut sont
+    la forme d'origine et des deux, sous les locales C et C.UTF-8)~;
+    l'issue~\#393 a changé la phrase finale du message
+    (tableau~\ref{tab:refus-tables-reference}~: «~représentation~» retiré
+    de la liste des métadonnées, «~sous un autre nom~» ajouté), les
+    \code{details} restant inchangés. Le nom et le statut sont
     égaux par construction à ce stade (la table du catalogue est cherchée
     par le nom, et seules les tables de statut \code{embarquee} sont
-    contrôlées)~: la comparaison porte en pratique sur la source, la forme
-    d'origine, les paramètres, la représentation et l'empreinte de table.
+    contrôlées), et une table de statut \code{embarquee} ne porte pas de
+    paramètres (\code{table\_parametres\_inattendus},
+    section~\ref{sec:table-reference})~: la comparaison porte en pratique
+    sur la source, la forme d'origine et les valeurs.
     Raison~: l'empreinte de table ne porte que sur les valeurs (âge, sexe,
     année, $q_x$), non sur les métadonnées, alors que le statut
     \code{embarquee} affirme une provenance (texte, fac-similé lu, forme
@@ -5602,7 +5625,7 @@ table, de source ou de forme d'origine différentes.
 \code{table\_reference\_absente} & «~Le plan cite la table de clé «~[clé]~» (paramètre [chemin])~; «~tables\_reference~» [ne porte pas cette clé (clés reçues~: [clés]), ou ne porte aucune table (NULL)]. Passer la table, rendue par table\_reference(), sous cette clé~: le moteur ne lit aucun fichier et ne cherche aucune table par son nom.~» & \code{cle}, \code{parametre}, \code{lu}, \code{attendu} \\
 \code{table\_reference\_inattendue} & «~Table(s) de clé [clés] reçue(s) dans «~tables\_reference~» et citée(s) par aucun paramètre du plan (clés citées~: [clés, ou «~aucune~»])~: une table de référence n'entre dans la construction que si une étape la lit.~» & \code{cle}, \code{lu}, \code{attendu} \\
 \code{table\_embarquee\_absente} & «~Table de clé «~[clé]~», de statut «~embarquee~» et de nom «~[nom]~»~: ce package n'embarque aucune table de ce nom (tables embarquées~: [noms, ou «~aucune~»]). Le statut «~embarquee~» est vérifié contre le package~; une table importée se déclare de statut «~importee~».~» & \code{cle}, \code{nom}, \code{lu}, \code{attendu} \\
-\code{table\_embarquee\_discordante} & «~Table de clé «~[clé]~», de statut «~embarquee~» et de nom «~[nom]~»~: champ de la fiche différent de celui [plusieurs~: champs de la fiche différents de ceux] de la table de ce nom embarquée dans le package installé ([écarts, séparés par «~~;~», chacun «~«~[champ]~»~: «~[valeur reçue]~» reçu, «~[valeur du catalogue]~» au catalogue~»]). Une table de statut «~embarquee~» est celle du package, métadonnées comprises (source, forme d'origine, paramètres, représentation, empreinte de table). Obtenir la table par table\_embarquee(), ou la déclarer de statut «~importee~».~» & \code{cle}, \code{nom}, \code{champ}~: champs en écart, dans l'ordre de \code{CHAMPS\_TABLE\_}\allowbreak\code{FICHE}~; \code{lu}, \code{attendu}~: leurs valeurs reçue et du catalogue, vecteurs \code{character} parallèles à \code{champ} (valeur non textuelle rendue par \code{deparse()}~; avant l'issue~\#263, les deux empreintes de table) \\
+\code{table\_embarquee\_discordante} & «~Table de clé «~[clé]~», de statut «~embarquee~» et de nom «~[nom]~»~: champ de la fiche différent de celui [plusieurs~: champs de la fiche différents de ceux] de la table de ce nom embarquée dans le package installé ([écarts, séparés par «~~;~», chacun «~«~[champ]~»~: «~[valeur reçue]~» reçu, «~[valeur du catalogue]~» au catalogue~»]). Une table de statut «~embarquee~» est celle du package, métadonnées comprises (source, forme d'origine, paramètres, empreinte de table). Obtenir la table par table\_embarquee(), ou la déclarer de statut «~importee~» sous un autre nom.~» & \code{cle}, \code{nom}, \code{champ}~: champs en écart, dans l'ordre de \code{CHAMPS\_TABLE\_}\allowbreak\code{FICHE} (\code{representation} jamais, issue~\#393~; \code{empreinte} pour un écart de valeurs)~; \code{lu}, \code{attendu}~: leurs valeurs reçue et du catalogue, vecteurs \code{character} parallèles à \code{champ} (valeur non textuelle rendue par \code{deparse()}~; pour \code{empreinte}, et avant l'issue~\#263 seul cas, les deux empreintes de table) \\
 \end{longtable}
 }
 
@@ -5840,11 +5863,16 @@ qu'elle n'exécute aucune étape du plan (issue~\#82, décision M291)~:
     même clé, sinon \code{table\_reference\_absente}~; (c)~empreinte de table
     recalculée par \code{empreinte\_table()} et comparée à celle de la
     fiche, sinon \code{empreinte\_table\_discordante}~; (d)~après~(c), pour
-    une table de statut \code{embarquee}, chaque champ de
-    \code{CHAMPS\_TABLE\_FICHE} de l'élément de la fiche est comparé par
-    \code{identical()} à celui de l'élément de la table relue
+    une table de statut \code{embarquee}, chaque métadonnée
+    (\code{METADONNEES\_TABLE}~: \code{nom}, \code{statut}, \code{source},
+    \code{forme\_origine}, \code{parametres}) de l'élément de la fiche est
+    comparée par \code{identical()} à celle de la table relue
     (\code{ecarts\_catalogue()}, assistant commun avec le contrôle des tables
-    reçues de la construction), \textbf{sans refus}~: les écarts alimentent
+    reçues de la construction, sur la règle \code{ecarts\_table\_catalogue()}
+    du module \code{donnees}~; issue~\#393), \textbf{sans refus}~; les
+    valeurs n'y sont pas comparées, l'empreinte de table l'ayant été à
+    l'étape~(c), ni le champ \code{representation}, contrôlé à
+    l'étape~(a)~; les écarts alimentent
     le témoin «~catalogue~», quinzième ligne du bilan (ci-dessous~; issue~\#267,
     décisions M496 et M498~; ADR 0015, seconde annotation du 15/11/2026, (b)).
     \code{controler\_tables\_rejeu()} rend la liste assemblée (\code{NULL}
@@ -6462,11 +6490,15 @@ témoins \textbf{signalent et ne refusent jamais}~:
   \item \textbf{catalogue} (ligne~15, \code{temoin\_catalogue}~; issue~\#267~;
     décisions M496 et M498~; ADR 0015, seconde annotation du
     15/11/2026, (b) à~(e)~; ADR 0012, annotation du 15/11/2026, (b))~:
-    pour chaque table de statut \code{embarquee} de la fiche, chaque champ
-    de \code{CHAMPS\_TABLE\_FICHE} de son élément est comparé exactement,
-    par \code{identical()}, à celui de l'élément que forme
-    \code{element\_table\_fiche()} sur la table du catalogue du package
-    installé, relue à l'étape~7~bis (étape~(d), \code{ecarts\_catalogue()})~;
+    pour chaque table de statut \code{embarquee} de la fiche, chaque
+    métadonnée de son élément (\code{METADONNEES\_TABLE}~: \code{nom},
+    \code{statut}, \code{source}, \code{forme\_origine},
+    \code{parametres}) est comparée exactement, par \code{identical()}, à
+    celle de la table du catalogue du package installé, relue à
+    l'étape~7~bis (étape~(d), \code{ecarts\_catalogue()}, règle
+    \code{ecarts\_table\_catalogue()} du module \code{donnees}~;
+    issue~\#393)~; \code{representation} et \code{empreinte}, contrôlés
+    aux étapes~(a) et~(c), n'y sont pas comparés~;
     la mise en texte est faite par \code{temoin\_catalogue()}. Une table de
     statut \code{importee} ou \code{synthetique} n'a pas de catalogue à qui
     être opposée~: elle n'entre pas dans cette ligne, et un écart de ses
@@ -7416,7 +7448,7 @@ locales.\par}
 \catalogue{fonctions-construire-table}{ordres\_canoniques()} & interne & --- & vecteurs d'ordre des champs ensembles du plan, passés à \code{canoniser\_plan()}~: \code{etapes/}\allowbreak\code{coherence\_regularite/}\allowbreak\code{ordres} marqué \code{TRI\_NUMERIQUE} (tri croissant)~; \code{segmentation} (\code{ROLES\_SEGMENTATION}), \code{etapes/}\allowbreak\code{donnees/}\allowbreak\code{exclusions} (\code{c(MOTIFS\_LIGNES,} \code{MOTIFS\_TETE)}), \code{etapes/}\allowbreak\code{brut/}\allowbreak\code{estimateurs} (\code{ESTIMATEURS\_BRUT})~; fonction et non constante, construite à l'appel (section~\ref{sec:fiche}) \\
 \catalogue{fonctions-construire-table}{controler\_forme\_tables()} & interne & argument des tables de référence & \code{NULL} sans table (\code{NULL} ou liste vide), sinon les objets et leurs éléments de fiche, par clé triée par octets~; contrôle~1 de la section~\ref{sec:tables-reference-recues} (forme, classe, reconstruction, identité, écriture et relecture de l'élément~; classe, colonnes, cohérence de la liste des colonnes, reconstruction et identité jugées par l'assistant d'état du module \code{donnees}, issues~\#253 et~\#365), refus \code{tables\_reference\_}\allowbreak\code{mal\_formees}~; partagé par la construction et le rejeu \\
 \catalogue{fonctions-construire-table}{cles\_citees()} & interne & plan, chemins des paramètres qui citent une clé & \code{data.frame} (\code{cle}, \code{parametre}) des clés citées par les étapes présentes au plan, dans l'ordre des chemins, une ligne par élément d'un vecteur de clés (vide~: aucune)~; une clé citée deux fois y figure deux fois~; chemins parcourus par \code{lire\_chemin()} (issue~\#301) \\
-\catalogue{fonctions-construire-table}{ecarts\_catalogue()} & interne & élément de fiche d'une table de référence, table du catalogue de même nom & champs en écart, comparés par \code{identical()} à l'élément formé par \code{element\_table\_fiche()}, dans l'ordre de \code{CHAMPS\_TABLE\_FICHE} (vide sans écart), et leurs valeurs brutes de l'élément et du catalogue, sans citation~; assistant commun du refus \code{table\_embarquee\_}\allowbreak\code{discordante} et du témoin «~catalogue~» du rejeu (issue~\#267) \\
+\catalogue{fonctions-construire-table}{ecarts\_catalogue()} & interne & élément de fiche d'une table de référence, table du catalogue de même nom, objet reçu (facultatif) & champs en écart, choisis par \code{ecarts\_table\_catalogue()} (module \code{donnees}~: métadonnées \code{METADONNEES\_TABLE} et, avec l'objet reçu, valeurs, champ \code{empreinte}~; \code{representation} non comparé~; issue~\#393), dans l'ordre de \code{CHAMPS\_TABLE\_FICHE} (vide sans écart), et leurs valeurs brutes de l'élément et de l'élément formé par \code{element\_table\_fiche()} sur la table du catalogue, sans citation~; assistant commun du refus \code{table\_embarquee\_}\allowbreak\code{discordante}, avec l'objet reçu, et du témoin «~catalogue~» du rejeu, sans lui (issue~\#267) \\
 \catalogue{fonctions-construire-table}{controler\_tables\_reference()} & interne & tables reçues, plan~; chemins des paramètres et catalogue (par défaut, les deux constantes de ce rôle) & valeur de \code{fiche\$tables\_reference}~; les quatre contrôles des tables reçues, dans l'ordre (section~\ref{sec:tables-reference-recues}), appelé une fois par \code{construire\_table()} \\
 \catalogue{fonctions-construire-table}{controler\_tables\_rejeu()} & interne & champ de la fiche, tables reçues, empreinte du code de la fiche~; catalogue des tables embarquées & étape~7~bis du rejeu (section~\ref{sec:rejeu})~: liste assemblée (tables reçues et relues), empreintes recalculées par clé, écarts des métadonnées des tables embarquées au catalogue (\code{ecarts}, clés de statut \code{embarquee} comprises~; étape~(d), sans refus, issue~\#267), textes de la ligne \code{tables\_reference} du bilan, clés citées par \code{citer\_segment()} (issue~\#298)~; ne reçoit plus le plan, le contrôle des tables reçues étant fait par \code{construire\_table()} (issue~\#82) \\
 \catalogue{fonctions-construire-table}{table\_citee()} & interne & tables reçues, clé & objet \code{table\_reference} de la clé, comparée en UTF-8 comme au contrôle des tables reçues~; erreur de programmation si la clé est absente (le contrôle des tables reçues l'a exclu)~; table citée par chaque étape qui lit une table, lue par \code{controler\_entrees()} \\
@@ -9507,12 +9539,14 @@ la fiche entière~; une lecture des paramètres injectée dans chacune des quatr
 dans l'arbre syntaxique de \code{R/} relève les lectures de l'attribut, hors
 écritures (\code{attr()} au nom exact, partiel ou non littéral,
 \code{attributes()} suivi de \code{\$}, \code{[[ ]]} ou \code{[ ]})~: il n'y en a
-que deux, l'une à la reconstruction de l'état d'une table reçue
+que trois, chacune une seule fois, la première à la reconstruction de l'état d'une table reçue
 (\code{etat\_table\_reference()}, module \code{donnees}, que lisent le
 contrôle de forme des tables reçues, section~\ref{sec:tables-reference-recues},
 et la loi effective du simulateur~; issue~\#253),
-l'autre à la formation de l'élément de fiche (\code{element\_table\_fiche()}),
-aucune dans une étape. Une lecture indirecte (\code{do.call()},
+la deuxième à la formation de l'élément de fiche (\code{element\_table\_fiche()}),
+la troisième à la lecture des métadonnées comparées au catalogue pour une
+table de statut \code{embarquee} (\code{metadonnees\_table()}, module
+\code{donnees}, au nom non littéral~; issue~\#393), aucune dans une étape. Une lecture indirecte (\code{do.call()},
 \code{getElement()}, attributs rangés dans une variable) échappe à cette
 recherche~; la garde est l'invariance, constatée sur un jeu simulé et sur ces
 plans, qui ne voit une lecture que si elle change un résultat sur ce jeu et
@@ -9632,9 +9666,10 @@ version ne changent (ADR 0019, point~1.6).
     (\code{etat\_table\_reference()}, que lisent le contrôle de forme des
     tables reçues et la loi effective du simulateur~; issue~\#253), les
     contrôles d'entrée du positionnement, de la validation et de la
-    cohérence et régularité, et la loi effective du simulateur
+    cohérence et régularité, la loi effective du simulateur
     (\code{loi\_effective()}), qui refuse une table à axe avant d'en juger
-    l'état~; ajouter un axe touchera la constante et le
+    l'état, et la comparaison d'une table de statut \code{embarquee} au
+    catalogue (\code{ecarts\_table\_catalogue()}~; issue~\#393)~; ajouter un axe touchera la constante et le
     constructeur, admettre une table de génération dans une étape touchera
     cette étape seule (ADR 0019, point~2.4).
   \item \textbf{Aucune étape de cette version ne lit une table de
@@ -10314,7 +10349,10 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
     porte ce nom est admise par le constructeur~: c'est le contrôle des
     tables reçues qui la confronte au catalogue, empreinte de table et
     métadonnées comprises (\code{table\_embarquee\_discordante},
-    section~\ref{sec:tables-reference-recues}).
+    section~\ref{sec:tables-reference-recues}), et, pour une loi vraie, la
+    loi effective du simulateur, par la même règle (\code{loi\_invalide},
+    section~\ref{sec:loi-vraie}, «~Table de statut \code{embarquee}~»~;
+    issue~\#393).
   \item \textbf{Fichier de provenance et deux identités} (ADR 0018,
     point~3~; ADR 0006, annotation du 13/11/2026). À côté de chaque table,
     \code{inst/extdata/tables/<identifiant>.provenance.dcf}, installé avec
@@ -11598,11 +11636,14 @@ maximale du domaine, de part et d'autre du nombre de têtes limite.
 \catalogue{fonctions-donnees}{FORMES\_ORIGINE} & constante & --- & \code{qx}, \code{lx} \\
 \catalogue{fonctions-donnees}{controler\_nom\_reserve()} & interne & nom, statut, noms réservés (par défaut, les noms de la déclaration des tables embarquées) & refus \code{table\_nom\_reserve} (module \code{donnees}) d'une table de statut \code{importee} ou \code{synthetique} qui porte, à l'identique, le nom d'une table déclarée~; appelé par le constructeur après le contrôle du statut (section~\ref{sec:table-reference}, «~Nom réservé~»~; issue~\#263) \\
 \catalogue{fonctions-donnees}{AXES\_TEMPORELS\_TABLE} & constante & --- & \code{annee}, \code{generation}~: axes temporels d'une table de référence, au plus un par table (section~\ref{sec:table-reference}, «~Axe temporel~»~; ADR 0019, point~2.1) \\
-\catalogue{fonctions-donnees}{axe\_temporel\_table()} & interne & table & prédicat unique de l'axe d'une table d'après ses noms de colonnes (lus par \code{attr()})~: \code{annee}, \code{generation} ou \code{NA}~; un objet aux deux colonnes est rendu comme une table à \code{annee}~; lu par le constructeur, l'empreinte de table, l'état d'une table reçue (issue~\#253), les contrôles d'entrée des étapes qui lisent une table et la loi effective du simulateur (issue~\#272) \\
+\catalogue{fonctions-donnees}{axe\_temporel\_table()} & interne & table & prédicat unique de l'axe d'une table d'après ses noms de colonnes (lus par \code{attr()})~: \code{annee}, \code{generation} ou \code{NA}~; un objet aux deux colonnes est rendu comme une table à \code{annee}~; lu par le constructeur, l'empreinte de table, l'état d'une table reçue (issue~\#253), les contrôles d'entrée des étapes qui lisent une table, la loi effective du simulateur (issue~\#272) et la règle de comparaison au catalogue d'une table de statut \code{embarquee} (issue~\#393) \\
 \catalogue{fonctions-donnees}{groupes\_cites\_table()} & interne & sexes, axe, valeurs de l'axe & groupe cité dans les refus du constructeur~: «~H~», «~H, année 1950~» ou «~F, génération 1950~»~; aide de message, seule définition du format (issues~\#270 et~\#272) \\
 \catalogue{fonctions-donnees}{lignes\_citees\_table()} & interne & lignes reçues, sexes, axe, valeurs de l'axe, âges & lignes citées avec leur groupe et leur âge («~2 (H, année 1950, âge 1)~»), séparées par des virgules, au plus \code{NB\_LIGNES\_CITEES} choisies par l'appelant~; aide de message (issue~\#270) \\
 \catalogue{fonctions-donnees}{table\_reference()} & exportée & table, nom, statut, source, paramètres, forme d'origine & objet \code{table\_reference} contrôlé, lignes dans l'ordre canonique (sexe, axe temporel, âge), noms de lignes automatiques~; au plus un axe temporel, \code{annee} ou \code{generation}, refus \code{table\_annee\_et\_generation} des deux (issue~\#272)~; table transcrite en $l_x$ convertie en $q_x = (l_x - l_{x+1})/l_x$ par groupe (sexe, axe), dernier âge de chaque groupe sans ligne, premier $l_x$ nul qui clôt le groupe, refus des $l_x$ non décroissants par paires d'âges (issues~\#146 et~\#272)~; nom réservé aux tables embarquées pour les statuts \code{importee} et \code{synthetique} (issue~\#263)~; nom, source, paramètres (noms et valeurs caractère, à toute profondeur) et classe de la table sans encodage \code{bytes}, refusés sous \code{table\_nom\_manquant}, \code{table\_source\_manquante}, \code{table\_parametres\_}\allowbreak\code{manquants} et \code{table\_mal\_formee} (section~\ref{sec:table-reference}~; issues~\#158 et~\#256)~; longueur des paramètres lue sans dispatch (\code{longueur\_lue()}) et classe des paramètres sans élément d'encodage \code{bytes}, sinon \code{table\_parametres\_}\allowbreak\code{manquants}, \code{details\$classe} la classe reçue (issue~\#392)~; liste des colonnes de la longueur de ses noms, jugée avant toute lecture de colonne par \code{colonnes\_lues()}, sinon \code{table\_mal\_formee} (issue~\#355)~; nombre de lignes du refus \code{table\_vide} lu sans dispatch (\code{.row\_names\_info()}~; section~\ref{sec:rapport-fige}, «~Lecture sans dispatch~»~; issue~\#367)~; nombre de lignes de chaque colonne comparé à celui des noms de lignes (\code{decomptes\_colonnes()} sous \code{par\_methode = FALSE}, liste classée sans \code{dim} non comptée), sinon \code{table\_mal\_formee}, \code{details} à cinq clés, avant \code{table\_colonne\_manquante} et \code{table\_vide} (issue~\#368) \\
 \catalogue{fonctions-donnees}{etat\_table\_reference()} & interne & objet reçu comme table de référence & \code{NULL} si l'objet est celui que rendrait \code{table\_reference()} pour ses colonnes et ses métadonnées, sinon le premier écart, liste (\code{constat}, \code{lu}, \code{attendu}, \code{motif\_constructeur})~; ne refuse pas, l'appelant refuse~; dans l'ordre~: classe exacte lue par \code{attr()}, noms de colonnes, pour une liste cohérence des colonnes et de leurs noms (\code{colonnes\_lues()}, avant toute lecture de colonne), reconstruction par \code{table\_reference()} sous \code{tryCatch()} (refus du constructeur cité par son motif~; erreur R, par exemple sur une colonne de classe \code{bytes}~: objet non reconstructible), \code{identical()} à la reconstruction~; seule lecture de cette règle, appelée par le contrôle de forme des tables reçues (points~(a) à~(c) du contrôle~1, section~\ref{sec:tables-reference-recues}) et par la loi effective du simulateur (section~\ref{sec:loi-vraie}, «~Table reçue~»~; issues~\#253 et~\#365) \\
+\catalogue{fonctions-donnees}{METADONNEES\_TABLE} & constante & --- & \code{nom}, \code{statut}, \code{source}, \code{forme\_origine}, \code{parametres}~: métadonnées d'une table de référence comparées à celles de la table de même nom du catalogue, dans l'ordre de l'élément de fiche (issue~\#393) \\
+\catalogue{fonctions-donnees}{metadonnees\_table()} & interne & table de référence & métadonnées \code{METADONNEES\_TABLE} lues dans ses attributs (\code{attr()}, nom exact), liste nommée dans cet ordre, \code{NULL} pour un attribut absent~; seule lecture de l'attribut \code{parametres} pour la comparaison au catalogue, qui n'est pas une étape de la construction (section~\ref{sec:table-reference}, «~Statut des paramètres d'une table synthétique~»~; issue~\#393) \\
+\catalogue{fonctions-donnees}{ecarts\_table\_catalogue()} & interne & métadonnées (élément de fiche, ou celles de l'objet reçu, lues par la fonction précédente), table du catalogue de même nom, objet reçu (facultatif) & champs en écart (vide sans écart), dans l'ordre de \code{METADONNEES\_TABLE} puis \code{empreinte}~: métadonnées comparées par \code{identical()}~; avec l'objet reçu, ses colonnes \code{age}, \code{sexe}, axe temporel s'il est présent (\code{axe\_temporel\_table()}), \code{qx}, dans cet ordre et sous ces noms, comparées par \code{identical()} à celles de la table du catalogue, un écart étant désigné par le champ \code{empreinte} (même relation que l'égalité des empreintes de table)~; seule règle de la comparaison d'une table de statut \code{embarquee} au catalogue, lue par \code{ecarts\_catalogue()} (contrôle des tables reçues, avec l'objet~; étape~7~bis~(d) du rejeu, sans lui) et par la loi effective du simulateur, avec l'objet (sections~\ref{sec:tables-reference-recues} et~\ref{sec:loi-vraie}~; issue~\#393) \\
 \catalogue{fonctions-donnees}{DECLARATIONS\_TABLES\_EMBARQUEES} & constante & --- & déclaration fermée des tables embarquées, \code{data.frame} nu~: \code{nom}, \code{identifiant} (de fichier), \code{sexe} (modalité déclarée), \code{format} (entier, 1 ou 2, déclaré et non déduit~; issue~\#272), une ligne par table dans l'ordre du catalogue (section~\ref{sec:table-reference}, «~Tables embarquées~») \\
 \catalogue{fonctions-donnees}{DOSSIER\_TABLES\_EMBARQUEES} & constante & --- & \code{inst/extdata/tables}, dossier des tables embarquées relatif à la racine des sources \\
 \catalogue{fonctions-donnees}{fichier\_table\_embarquee()} & interne & identifiant & chemin \code{<dossier>/}\allowbreak\code{<identifiant>.csv} du fichier de table \\
@@ -24156,7 +24197,9 @@ table\_reference~», «~objet modifié après table\_reference()~» ou
 «~refusé par table\_reference() (motif [motif])~», et des \code{details}
 \code{cause}, \code{constat}, \code{lu}, \code{attendu} et
 \code{motif\_constructeur}. L'ordre des contrôles de la table est donc~:
-classe \code{bytes}, axe temporel, état de la table~; puis viennent les
+classe \code{bytes}, axe temporel, état de la table, puis, pour une table
+de statut \code{embarquee}, sa comparaison au catalogue (ci-dessous,
+«~Table de statut \code{embarquee}~»)~; puis viennent les
 facteurs. Sont ainsi refusés sans erreur R une colonne de classe
 \code{bytes} (une colonne \code{sexe} de classe \code{c(<bytes>,
 "factor")} faisait lever l'erreur R «~translating strings with "bytes"
@@ -24192,7 +24235,10 @@ l'issue~\#253, dont le seul contrôle de la table était sa classe
 acceptées, refusées sous un autre message, faisaient lever une erreur R
 ou arrêtaient R (liste plus courte que ses noms, ci-dessus)
 (contre-épreuve des tests de l'issue sur l'état antérieur). En revanche, une modification qui laisse
-l'objet identique à sa reconstruction passe~: un $q_x$ modifié dans
+l'objet identique à sa reconstruction passe ce contrôle, et le simulateur
+pour une table de statut \code{synthetique} ou \code{importee}
+(une table de statut \code{embarquee} est ensuite comparée au catalogue,
+ci-dessous)~: un $q_x$ modifié dans
 $[0, 1]$, un nom ou des paramètres changés vers une valeur que le
 constructeur admet~; c'est alors la table réellement reçue qui est
 simulée, et c'est elle que consigne l'attribut \code{simulation} (loi
@@ -24202,7 +24248,8 @@ paramètres, déclarés et non vérifiés (section~\ref{sec:table-reference},
 «~Statut des paramètres d'une table synthétique~»~; un $q_x$ modifié
 laisse des paramètres qui ne reproduisent plus la table). Le contrôle
 garantit la forme et les valeurs contrôlées par le constructeur, non la
-provenance de la table. Une table valide est lue
+provenance de la table~; celle d'une table de statut \code{embarquee}
+est vérifiée par le contrôle suivant. Une table valide est lue
 telle quelle, sans correction~; son état est jugé sur la table entière,
 quels que soient les sexes tirés.
 
@@ -24219,6 +24266,76 @@ une table retouchée n'entre pas sous l'identité d'une table contrôlée, et
 une colonne qui ferait lever une erreur R à la lecture est refusée, sous
 un motif nommé, avant toute lecture par le simulateur (la reconstruction,
 qui la lit sous \code{tryCatch()}, convertit l'erreur en refus).
+
+\medskip
+\noindent
+\textbf{Table de statut \code{embarquee}} (issue~\#393). Après l'état de
+la table et avant les facteurs, une table de statut \code{embarquee} est
+comparée à la table de même nom du catalogue des tables embarquées du
+package installé (\code{TABLES\_EMBARQUEES}, argument interne
+\code{embarquees} de \code{loi\_effective()}, injecté par les tests), par
+la règle du contrôle des tables reçues de \code{construire\_table()}
+(section~\ref{sec:tables-reference-recues}, contrôle~4), écrite
+une fois dans le module \code{donnees}, \code{ecarts\_table\_catalogue()}~:
+métadonnées \code{METADONNEES\_TABLE} (\code{nom}, \code{statut},
+\code{source}, \code{forme\_origine}, \code{parametres}), lues par
+\code{metadonnees\_table()} et comparées par \code{identical()}, puis
+valeurs (colonnes \code{age}, \code{sexe}, axe temporel s'il est présent,
+\code{qx}), comparées par \code{identical()}, colonne par colonne, un
+écart étant désigné par le champ \code{empreinte}. Deux refus
+\code{loi\_invalide}, dans cet ordre~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item nom absent du catalogue~: «~Loi «~[cause]~», table de statut
+    «~embarquee~» et de nom «~[nom]~»~: ce package n'embarque aucune table
+    de ce nom (tables embarquées~: [noms, ou «~aucune~»]). Le statut
+    «~embarquee~» est vérifié contre le package~; une table fournie par
+    l'appelant se déclare de statut «~importee~» (ou «~synthetique~» pour
+    une table calculée par une loi).~», \code{details} \code{cause},
+    \code{nom}, \code{lu} (le nom) et \code{attendu} (les noms du
+    catalogue). Le cas est atteignable~: le constructeur admet le statut
+    \code{embarquee} sous un nom libre, le refus \code{table\_nom\_reserve}
+    ne visant que les statuts \code{importee} et \code{synthetique}
+    (section~\ref{sec:table-reference})~;
+  \item table discordante~: «~Loi «~[cause]~», table de statut
+    «~embarquee~» et de nom «~[nom]~» différente de la table de ce nom
+    embarquée dans le package installé (champ [plusieurs~: champs] en
+    écart~: [champs, chacun entre «~~», séparés par des virgules]). Une
+    table de statut «~embarquee~» est celle du package, valeurs et
+    métadonnées comprises~: la loi vraie consignée en porterait une
+    provenance fausse. Obtenir la table par table\_embarquee(), ou la
+    déclarer de statut «~importee~» sous un autre nom.~», \code{details}
+    \code{cause}, \code{nom} et \code{champ} (champs en écart, dans
+    l'ordre de \code{METADONNEES\_TABLE} puis \code{empreinte}), sans les
+    valeurs.
+\end{itemize}
+La table du catalogue est construite par \code{table\_du\_catalogue()}~;
+un refus de cette construction (\code{table\_embarquee\_illisible}, ou
+refus du constructeur pour une table refusée par le moteur, tel
+\code{table\_lx\_non\_decroissants}) remonte tel quel, sous le module
+\code{donnees} (ADR 0018, point~1.4). Le contrôle porte sur la table
+entière, quels que soient les sexes tirés. Il ne s'applique pas aux
+statuts \code{synthetique} et \code{importee}, qui n'ont pas de catalogue
+à qui être opposés. \textbf{Le changement restreint les entrées
+admises}~: avant l'issue~\#393, une table de statut \code{embarquee} au
+nom absent du catalogue, ou à la source, à la forme d'origine ou aux
+$q_x$ différents de ceux de la table de même nom du package, était
+simulée, et l'attribut \code{simulation} du jeu consignait, dans la loi
+vraie, le nom et la provenance d'une table du package sans en avoir les
+valeurs ou les métadonnées (\emph{constat} de mesure des tests de
+l'issue sur le code qui la précède, \code{a6f0ac0}, et \code{7186f2d}
+pour le nom absent du catalogue installé). Une table intacte, obtenue par
+\code{table\_embarquee()}, est admise, et le jeu tiré est identique,
+colonne par colonne, à celui de la même table déclarée de statut
+\code{importee} sous un autre nom, à graine égale~: le contrôle ne
+touche pas au tirage (\emph{constat} de mesure, même test).
+
+\emph{Fondement.} Le statut \code{embarquee} affirme une provenance
+(section~\ref{sec:tables-reference-recues}, contrôle~4)~; le jeu simulé la
+consigne dans sa loi vraie, seule vérité disponible pour les tests. La
+comparaison est la règle de la construction, lue au même endroit, et
+non une seconde règle écrite dans le simulateur~: une table admise par
+l'un et refusée par l'autre ne peut pas naître d'un écart entre deux
+écritures (issue~\#393, option retenue par le mainteneur le 30/11/2026).
 
 \medskip
 Trois tables synthétiques, de statut \code{synthetique} et porteuses de leurs
@@ -25021,7 +25138,11 @@ plan de référence R14 (section~\ref{sec:non-regression}).\par}
 \medskip
 {\sloppy\hbadness=10000 Refus du simulateur~: \code{loi\_invalide}, \code{portefeuille\_invalide},
 \code{periode\_invalide}, \code{entree\_29\_fevrier}, \code{table\_trop\_courte}
-et \code{qx\_egal\_a\_un}~; et, par \code{sous\_graine()}, \code{graine\_invalide}.
+et \code{qx\_egal\_a\_un}~; et, par \code{sous\_graine()}, \code{graine\_invalide}~;
+pour une table de statut \code{embarquee}, un refus de la construction de
+la table du catalogue remonte sous le module \code{donnees}
+(section~\ref{sec:loi-vraie}, «~Table de statut \code{embarquee}~»~;
+issue~\#393).
 Les modes multi-contrats n'ajoutent aucun code~: \code{loi\_contrats} et la
 garde de débordement sont refusés sous \code{portefeuille\_invalide}. Les
 défauts paramétrés en ajoutent deux, \code{defauts\_invalides} et
@@ -26509,7 +26630,14 @@ section~\ref{sec:verifications-exposition})~; la cohérence exacte des lignes et
 l'entrée~; le passage du module \code{donnees} sans exclusion, pour les deux
 transitions~; l'identité des jeux à graine égale et la restauration de l'état
 du générateur de l'appelant~; chaque refus, dont \code{table\_trop\_courte}
-indépendant de la graine~; le constat ci-dessus. Pour les modes
+indépendant de la graine~; le constat ci-dessus~; pour une table de
+statut \code{embarquee} (issue~\#393), sur la TD~88-90 installée, les
+refus \code{loi\_invalide} d'une source, d'une forme d'origine ou de
+$q_x$ altérés, un $q_x$ altéré d'un ulp compris, et d'un nom absent du
+catalogue, injecté vide ou installé, messages et \code{details} exacts,
+l'admission de la table intacte, au jeu identique à celui de la même
+table importée sous un autre nom, et, sur un catalogue injecté, $0$
+et $-0$ confondus par la construction et par le simulateur. Pour les modes
 multi-contrats (issue~\#92), il vérifie en outre~: les champs, l'ordre des
 tirages et l'attribut des modes existants comparés à leurs littéraux~;
 \code{ORDRE\_TIRAGES\_MULTI} comparée à son littéral et les deux premiers
@@ -26812,7 +26940,7 @@ identique, attribut compris, dans un autre processus R.
 \catalogue{fonctions-simulation}{table\_gompertz\_makeham()} & interne & $A$, $B$, $c$, âges & table synthétique de Gompertz-Makeham, de nom constant «~Gompertz-Makeham synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus) \\
 \catalogue{fonctions-simulation}{table\_logistique()} & interne & $a$, $b$, $c$, âges & table synthétique logistique (Kannisto si $a = 0$), de nom constant «~Logistique synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus) \\
 \catalogue{fonctions-simulation}{table\_constante()} & interne & $q$, âges, nom & table synthétique à $q_x$ constant, de nom déclaré par l'appelant, source marquée UTF-8 (issue~\#156)~; refus \code{loi\_invalide} ($q$, puis âges par l'aide ci-dessus) \\
-\catalogue{fonctions-simulation}{loi\_effective()} & interne & loi d'une transition, cause, sexes & $q^{s}_x$ et $\mu_x$ par sexe~; refus \code{loi\_invalide}, dans l'ordre~: une loi qui n'est pas la liste (\code{table}, \code{facteurs}), une table de classe d'encodage \code{bytes} (issue~\#150), une table à axe temporel, \code{annee} ou \code{generation} (issue~\#272), une table qui n'est pas l'objet que rendrait le constructeur, jugée par l'assistant d'état du module \code{donnees} avant toute lecture de colonne, cohérence de la liste des colonnes et de leurs noms comprise (issues~\#253 et~\#365), puis la forme exacte des facteurs \\
+\catalogue{fonctions-simulation}{loi\_effective()} & interne & loi d'une transition, cause, sexes, catalogue des tables embarquées (par défaut celui du package, injecté par les tests) & $q^{s}_x$ et $\mu_x$ par sexe~; refus \code{loi\_invalide}, dans l'ordre~: une loi qui n'est pas la liste (\code{table}, \code{facteurs}), une table de classe d'encodage \code{bytes} (issue~\#150), une table à axe temporel, \code{annee} ou \code{generation} (issue~\#272), une table qui n'est pas l'objet que rendrait le constructeur, jugée par l'assistant d'état du module \code{donnees} avant toute lecture de colonne, cohérence de la liste des colonnes et de leurs noms comprise (issues~\#253 et~\#365), une table de statut \code{embarquee} au nom absent du catalogue («~absente~») ou différente de la table de même nom du catalogue, métadonnées ou valeurs, par la règle \code{ecarts\_table\_catalogue()} du module \code{donnees} («~discordante~»~; un refus de la construction de la table du catalogue remontant tel quel~; issue~\#393), puis la forme exacte des facteurs \\
 \catalogue{fonctions-simulation}{jours\_civils()} & interne & année, mois, jour & jours depuis 1970-01-01 (arithmétique entière) \\
 \catalogue{fonctions-simulation}{jour\_anniversaire()} & interne & composantes de naissance, âge & jour de l'anniversaire (29~février~: 1\textsuperscript{er}~mars des années non bissextiles) \\
 \catalogue{fonctions-simulation}{composantes\_distinctes()} & interne & jours & composantes de date, calculées sur les valeurs distinctes \\
