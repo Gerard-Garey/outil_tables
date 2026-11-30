@@ -14057,7 +14057,12 @@ $\lambda$~; issue~\#247)~;
 \code{lissage\_systeme\_rang\_deficient}~; \code{lissage\_non\_convergent}
 (maximum existant, $C \ge z$~; plafond d'itérations, recherche linéaire
 épuisée sans convergence numérique, ou rang perdu en cours d'itération),
-ces deux derniers cités au $\lambda$ de l'échec~; aucun refus de domaine
+ces deux refus cités au $\lambda$ de l'échec~;
+\code{lissage\_maximum\_non\_representable} (maximum existant, $C \ge z$,
+mais non représentable en double précision~: sur l'ajustement retenu du
+segment, une cellule exposée où $\hat m = E^c e^{\hat\theta}$ ou le levier
+vaut 0 en arithmétique flottante, égalité exacte, sans seuil~; cité au
+$\lambda$ retenu~; issue~\#389)~; aucun refus de domaine
 (section~\ref{sec:lissage-poisson}).
 Une table d'exposition dont les décomptes de la plage et hors de la plage
 ne redonnent pas le total des événements est une erreur de programmation.\par}
@@ -14422,8 +14427,46 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     comportement spécifié, non un défaut~: avec un plafond relevé,
     l'algorithme converge en 107 itérations vers un maximum dégénéré
     ($\min\hat\theta = -88\,606{,}67$, $\hat m$ nul en flottant sur 54 des
-    71 âges), qui produirait une table à taux nuls (mesure,
+    71 âges), qui aurait produit, avant l'issue~\#389, une table à taux
+    nuls, et qui est désormais refusé par
+    \code{lissage\_maximum\_non\_representable} (54 cellules citées)~: le
+    motif du refus de ce cas dépend du plafond d'itérations, aucun des deux
+    ne produit de table (mesure,
     section~\ref{sec:lissage-verifications}).
+
+    \emph{Existence et représentabilité.} La condition $C \ge z$
+    caractérise l'existence du maximum en arithmétique exacte, non sa
+    représentabilité en double précision~: près de la limite $C = z$, la
+    partie non pénalisée (polynôme de degré $z - 1$ en $\ln\mu$) peut
+    porter $\hat\theta$ si bas que $\hat m = E^c e^{\hat\theta}$
+    s'arrondit à~0, et avec lui le levier $\hat m_x V_{xx}$~; la table y
+    vaudrait $q = 0$, et les leviers, les variances et la LAML porteraient
+    sur un autre problème que celui posé. Le moteur refuse alors le segment
+    (\code{lissage\_maximum\_non\_representable}~; règle de l'outil, option~(a)
+    du mainteneur du 29/11/2026, issue~\#389)~: le critère est vérifié
+    après \code{lissage\_systeme\_rang\_deficient} et
+    \code{lissage\_non\_convergent}, sur l'ajustement retenu de chaque
+    segment ($\lambda$ déclaré, ou retenu par la grille et la méthode de
+    Brent sous \code{laml}), aux seules cellules exposées~; il est un test
+    d'égalité exacte à~0 de $\hat m$ ou du levier, sans tolérance ni
+    constante nouvelle, et ne dépend pas du plafond d'itérations
+    (\code{lisser\_poisson()} et son statut sont inchangés~: le critère
+    n'est pas un statut de l'algorithme). Augmenter $\lambda$ ne suffit pas
+    en général, la pénalité ne contraignant pas la partie non pénalisée.
+    \emph{Limites assumées.} (i)~Faute de seuil, un taux très petit mais
+    non nul en flottant n'est pas refusé~: un témoin ($C = z = 4$, décès
+    aux âges 55 et~58, $\lambda = 10^3$) produit une table de plus petit
+    $\hat q$ de l'ordre de $10^{-144}$ (constat de mesure, R~4.3.3,
+    section~\ref{sec:lissage-verifications}). (ii)~Sous \code{laml}, le
+    critère ne porte que sur l'ajustement retenu~: il n'est évalué ni en
+    chaque point de la grille ni en chaque point de Brent, dont les LAML
+    entrent dans la comparaison et dans le choix de l'encadrement de Brent
+    même si leur ajustement est dégénéré. Sur le jeu d'essai du refus sous
+    \code{laml} ($\lambda \in [10, 10^4]$), les 31 points de la grille ont
+    un ajustement dégénéré et une LAML finie (constat de mesure,
+    R~4.3.3)~; le segment est refusé au $\lambda$ retenu. L'effet de ces
+    points sur le $\hat\lambda$ d'un segment dont l'ajustement retenu
+    n'est pas dégénéré n'est pas mesuré.
 
     {\sloppy\emph{Textes du moteur} (\code{R/lissage.R}, recopiés tels
     quels). Phrase de \code{HYPOTHESE\_LISSAGE\_POISSON}~: «~Existence du
@@ -14448,7 +14491,32 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     segment cité), sans \code{parametre\_lissage}. Fin du message de
     \code{lissage\_non\_convergent}~: «~le maximum existe pour ces données
     (condition C >= z vérifiée avant les itérations) mais n'est pas
-    atteint numériquement~; aucune table lissée n'est produite.~»\par}
+    atteint numériquement~; aucune table lissée n'est produite.~»
+    Fin de \code{HYPOTHESE\_LISSAGE\_POISSON} (issue~\#389)~: «~maximum non
+    représentable en double~: refus lissage\_maximum\_non\_representable si
+    m\textasciicircum{} = E\textasciicircum{}c exp(theta\textasciicircum{})
+    ou le levier vaut 0 en double sur une cellule exposée de l'ajustement
+    retenu (lambda déclaré ou retenu par la LAML~; égalité exacte, aucun
+    seuil). q = 1 - exp(-mu\textasciicircum{}), règle regle\_force.~»
+    Message de \code{lissage\_maximum\_non\_representable}~: «~Lissage~: le
+    maximum de la vraisemblance de Poisson pénalisée existe (C >= z) mais
+    n'est pas représentable en double précision pour \%d segment(s)~: \%s.
+    Sur ces cellules exposées, m\textasciicircum{} = E\textasciicircum{}c
+    exp(theta\textasciicircum{}) ou le levier vaut 0 en arithmétique
+    flottante~: la table lissée y vaudrait q = 0 ou un taux à la limite de
+    la double précision, et les leviers, les variances et la LAML
+    porteraient sur un autre problème~; aucune table lissée n'est produite.
+    Le paramètre de lissage ne contraint pas la partie non pénalisée du
+    lissage (polynôme de degré z - 1 en ln mu)~: l'augmenter ne suffit pas
+    en général~; réduire l'ordre des différences, regrouper des segments ou
+    restreindre la plage d'âges.~», chaque segment cité sous la forme
+    «~[clé du segment], lambda = \%.17g, \%d cellule(s) exposée(s) (âge(s)
+    \ldots)~», les segments séparés par un point-virgule~; \code{details}~:
+    \code{plage\_ages}, \code{ordre\_difference}, \code{segments} (clés des
+    segments cités), \code{parametre\_lissage} ($\lambda$ retenu de chaque
+    segment cité), \code{cellules} (\code{integer}, nombre de cellules
+    exposées dégénérées par segment), \code{ages} (liste, un vecteur
+    \code{integer} des âges de ces cellules par segment).\par}
   \item \textbf{Calcul} (\code{lisser\_poisson()}~; Biessy, annexe~D,
     algorithme~1, p.~54~; ADR 0017, point~9.1)~: départ $\theta_0 =
     \ln(\max(D, \varepsilon)/E^c)$ aux cellules exposées, de
@@ -14523,7 +14591,9 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     \code{lissage\_non\_convergent} sinon~; rang numérique du système
     perdu à la première itération ou au maximum~: refus
     \code{lissage\_systeme\_rang\_deficient}, à une itération suivante~:
-    \code{lissage\_non\_convergent}.
+    \code{lissage\_non\_convergent}~; $\hat m$ ou levier nul en double sur
+    une cellule exposée de l'ajustement retenu~: refus
+    \code{lissage\_maximum\_non\_representable} (issue~\#389, ci-dessus).
   \item \textbf{Constantes} (\code{CONSTANTES\_LISSAGE\_POISSON}, recopiées
     dans les paramètres avec leur origine~; ADR 0017, point~9.3)~:
     \code{EPSILON\_DEPART\_LISSAGE} $= 10^{-8}$ (valeur de
@@ -14563,7 +14633,10 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     limite polynomiale quand $\lambda \to \infty$). Un échec de
     l'algorithme en un point évalué refuse le segment, cité au $\lambda$ de
     l'échec. $\hat\lambda$ est un maximiseur local~; l'unimodalité de la
-    LAML n'est pas établie.
+    LAML n'est pas établie. Le refus
+    \code{lissage\_maximum\_non\_representable} n'est évalué que sur
+    l'ajustement retenu, non en chaque point évalué (limite~(ii)
+    ci-dessus).
   \item \textbf{Intervalles de crédibilité} (décision D6)~: $\hat\theta_x
     \pm z_\alpha \sqrt{V_{xx}}$, $z_\alpha$ quantile d'ordre $(1 +
     \text{niveau})/2$ de la loi normale, image par $q = 1 - e^{-e^{\theta}}$
@@ -14904,7 +14977,24 @@ exact~; sous \code{laml}, sur $[1, 10^4]$, échec au $\lambda = 1$ de la
 grille~; constat de mesure sous R~4.3.3, et comportement spécifié, non
 défaut connu~: avec un plafond relevé, l'algorithme converge en 107
 itérations vers un maximum dégénéré, $\hat m$ nul en flottant sur 54 des
-71 âges~; le recoupement B1 ($\lambda =
+71 âges, refusé alors par \code{lissage\_maximum\_non\_representable}
+(remesure de \code{docwriter} du 30/11/2026, plafond relevé sur une
+installation temporaire, hors batterie)~; \code{lissage\_maximum\_}\allowbreak\code{non\_representable}
+(issue~\#389), message exact et \code{details}, constats de mesure sous
+R~4.3.3 sur le même jeu~: sous \code{declare}, $\lambda = 10^3$,
+\code{lisser\_poisson()} produite en 28 itérations, $\hat m$ nul aux 43
+âges 48 à~90, segment H refusé~; sous \code{laml}, sur $[10, 10^4]$,
+$\hat\lambda = 10$ (borne inférieure), 47 âges 44 à~90~; à $C = 6 > z$
+(décès aux âges 21, 24 et~27), $\lambda = 10^4$, 30 âges 61 à~90 (avant
+l'issue~\#389~: table produite, $q = 0$ et levier nul sur ces cellules
+exposées)~; deux segments refusés (F, 31 âges 60 à~90~; H, 43 âges 48
+à~90~; message au pluriel)~; ces quatre tests échouent sur l'état
+antérieur (mutation)~; un témoin non dégénéré à $C = z$ (décès aux âges
+20, 55 et~90, $\lambda = 10^6$~: table produite, 71 âges H
+\code{observee}, $q > 0$ et levier $> 0$) et le témoin de la limite~(i)
+(décès aux âges 55 et~58, $\lambda = 10^3$~: table produite, plus petit
+$\hat q$ inférieur à $10^{-140}$, borne supérieure de crédibilité
+arrondie à~1 sur 57 âges, état \code{qx\_arrondi\_un})~; le recoupement B1 ($\lambda =
 10^{12}$~: valeurs ajustées contre la régression de Poisson polynomiale
 de \code{stats::glm()}, à $10^{-6}$ près en relatif)~; les catalogues et
 les constantes~; chaque refus propre à la variante levé seul, avec son
@@ -15007,7 +15097,7 @@ ici (E3.4).
 \catalogue{fonctions-lissage}{REGLE\_FORCE\_LISSAGE} & constante & --- & texte de la règle de la force, $\mu = -\ln(1 - q)$, recopié dans les paramètres \\
 \catalogue{fonctions-lissage}{HYPOTHESE\_LISSAGE} & constante & --- & texte de l'hypothèse de \code{wh\_quadratique}, recopié dans les paramètres (section~\ref{sec:lissage-quadratique}) \\
 \catalogue{fonctions-lissage}{REFERENCE\_METHODE\_LISSAGE} & constante & --- & identité de la source de \code{wh\_quadratique}~: Lignes directrices mortalité de la Commission d'agrément, version approuvée, insérée en tant que recommandation dans les règles professionnelles de l'Institut des actuaires par le Conseil d'administration du 20 juin 2006 (issue~\#248), chap.~3, IV.2.a (p.~31-32) et IV.2.d (p.~33), SHA-256 du PDF~; écarts documentés \\
-\catalogue{fonctions-lissage}{HYPOTHESE\_LISSAGE\_POISSON} & constante & --- & texte de l'hypothèse de \code{wh\_poisson}~: condition d'existence du maximum, $C \ge z$ (issue~\#247), départ de l'algorithme de la source, règles non tirées de la source comprises (section~\ref{sec:lissage-poisson}) \\
+\catalogue{fonctions-lissage}{HYPOTHESE\_LISSAGE\_POISSON} & constante & --- & texte de l'hypothèse de \code{wh\_poisson}~: condition d'existence du maximum, $C \ge z$ (issue~\#247), départ de l'algorithme de la source, règles non tirées de la source comprises, dont le refus du maximum non représentable en double (issue~\#389~; section~\ref{sec:lissage-poisson}) \\
 \catalogue{fonctions-lissage}{REFERENCE\_METHODE\_LISSAGE\_POISSON} & constante & --- & identité de la source de \code{wh\_poisson}~: Biessy, arXiv:2306.06932 v5, SHA-256, sections lues \\
 \catalogue{fonctions-lissage}{STATUTS\_LISSAGE} & constante & --- & statut de chaque grandeur sous \code{wh\_quadratique} (\code{grandeur}, \code{statut}~; section~\ref{sec:lissage-quadratique}) \\
 \catalogue{fonctions-lissage}{STATUTS\_LISSAGE\_POISSON} & constante & --- & statut de chaque grandeur sous \code{wh\_poisson} (section~\ref{sec:lissage-poisson}), mention d'indépendance de nature \code{credibilite} comprise sur les deux bornes de crédibilité (issues~\#329 et~\#359) \\
@@ -15031,7 +15121,7 @@ ici (E3.4).
 \catalogue{fonctions-lissage}{arret\_pirls()} & interne & déviances pénalisées de l'itéré et du candidat, nombre de divisions du pas, décrément de Newton du pas complet, seuil & \code{TRUE} si et seulement si la déviance ne décroît plus de la tolérance relative de \code{wh\_poisson} et, après un pas raccourci, le décrément est fini et au plus le seuil (règle d'arrêt, section~\ref{sec:lissage-poisson}~; issue~\#249) \\
 \catalogue{fonctions-lissage}{lisser\_poisson()} & interne & $D$, $E^c$, $\lambda$, $z$, âges d'un segment & maximum de la vraisemblance de Poisson pénalisée à $\lambda$ fixé (départ, itérations, recherche linéaire, arrêt), puis $\hat\theta$, variances, leviers, $\nu$, LAML, déviance pénalisée, résidus~; ou l'échec (\code{non\_convergent}, \code{rang\_deficient}) (section~\ref{sec:lissage-poisson}) \\
 \catalogue{fonctions-lissage}{choisir\_lambda\_poisson()} & interne & $D$, $E^c$, $z$, âges, intervalle de $\lambda$ & $\hat\lambda$ par la LAML~: grille à froid, extrémités aux bornes déclarées, Brent si le meilleur point est intérieur, la borne sinon~; ajustement retenu et borne atteinte, ou l'échec et son $\lambda$ \\
-\catalogue{fonctions-lissage}{lisser\_segments\_poisson()} & interne & cellules, segments, décomptes, paramètres de l'étape & suite de \code{calculer\_lissage()} sous \code{wh\_poisson}~: refus, dans l'ordre, \code{lissage\_interpolation\_}\allowbreak\code{deces\_nul}, \code{lissage\_maximum\_}\allowbreak\code{inexistant} (avant toute itération~; issue~\#247), \code{lissage\_systeme\_}\allowbreak\code{rang\_deficient}, \code{lissage\_non\_}\allowbreak\code{convergent}, puis table lissée et bornes, segments, avertissements \\
+\catalogue{fonctions-lissage}{lisser\_segments\_poisson()} & interne & cellules, segments, décomptes, paramètres de l'étape & suite de \code{calculer\_lissage()} sous \code{wh\_poisson}~: refus, dans l'ordre, \code{lissage\_interpolation\_}\allowbreak\code{deces\_nul}, \code{lissage\_maximum\_}\allowbreak\code{inexistant} (avant toute itération~; issue~\#247), \code{lissage\_systeme\_}\allowbreak\code{rang\_deficient}, \code{lissage\_non\_}\allowbreak\code{convergent}, \code{lissage\_maximum\_}\allowbreak\code{non\_representable} (ajustement retenu~; issue~\#389), puis table lissée et bornes, segments, avertissements \\
 \catalogue{fonctions-lissage}{calculer\_lissage()} & interne & table d'exposition, résultat de l'étape \code{brut}, segmentation, convention retenue, paramètres de l'étape & fonction d'étape \code{lissage}~: paramètres, résultat (\code{table\_lissee}, \code{segments}, dont la dimension de l'espace non pénalisé de chaque segment, issue~\#242), diagnostics, avertissements~; refus en cours d'étape (section~\ref{sec:lissage-etape})~; ne refait aucun contrôle de \code{valider\_plan()} \\
 \end{longtable}
 }
