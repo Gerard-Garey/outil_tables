@@ -2486,11 +2486,12 @@ produite hors de la CI.
     nulles, de même signe, sont égales à la tolérance $\tau$ de la grandeur
     si $|a - b| \le \tau \max(|a|, |b|)$~; tout autre cas est un écart.
     Cette règle, symétrique et relative, est propre aux références~;
-    \code{proche()} reste celle des tests unitaires. Les éléments de six
-    chemins de différences, déclarés dans \code{ECHELLES\_ABSOLUES}, en
+    \code{proche()} reste celle des tests unitaires. Les éléments de dix
+    chemins de différences et de transformées de différences, déclarés
+    dans \code{ECHELLES\_ABSOLUES}, en
     sont exceptés~: ils relèvent d'une \emph{classe absolue à une échelle
     déclarée} («~Règle absolue à une échelle déclarée~», ci-dessous~; ADR
-    0009, annotation du 26/11/2026, (b)).
+    0009, annotation du 26/11/2026, (b), et annotation du 29/11/2026, (b)).
 \end{enumerate}
 
 \noindent
@@ -2659,7 +2660,7 @@ point~(a)~4).
 \code{tests/reference/outils\_reference.R}~; avis d'\code{actuary},
 ADR 0009, point 3.4, seconde annotation, complément du 18/10/2026,
 point~(f), seconde annotation du 19/10/2026, point~(a), annotation du
-07/11/2026, point~(a), et seconde annotation du 07/11/2026, points~(a) et~(b)~; classe $10^{-10}$~: décision du mainteneur du 08/11/2026, ADR 0009, seconde annotation du 08/11/2026, (a)~; clés de R13 et de R14~: avis d'\code{actuary}, ADR 0009, annotation du 09/11/2026~; clés de l'issue~\#178~: avis de forme d'\code{architect} accepté (décision M363), ADR 0009, annotation du 10/11/2026, (b)~; 27 clés exactes des dénombrements retirées par l'issue~\#199~: ADR 0009, seconde annotation du 10/11/2026, (e)~; classe \code{optimisation} et clés des étapes \code{lissage} et \code{coherence\_regularite}~: ADR 0009, annotation du 12/11/2026, et avis d'\code{actuary-approfondi} du 12/11/2026~; clés de l'écart minimal détectable (issue~\#218)~: avis d'\code{actuary} du 19/11/2026, ADR 0009, annotation du 19/11/2026, classe conservée après la correction du calcul de $\theta_{80}$ (troisième annotation du 19/11/2026, (d))~; trois clés de \code{coherence\_regularite} reclassées de $10^{-14}$ à $10^{-10}$ (issue~\#243)~: avis d'\code{actuary-approfondi} du 26/11/2026, ADR 0009, annotation du 26/11/2026, (d)~; 196 clés, dont 63 exactes, 39 à $10^{-14}$, 75 à $10^{-12}$, 8 à $10^{-10}$ et 11 \code{optimisation}, au lieu de 63, 42, 75, 5 et~11 avant l'issue~\#243, de 191 avant l'issue~\#218, dont 60, 42, 75, 3 et~11, et de 148 avant les étapes du lissage, dont 41, 33, 71 et~3~; les six chemins d'\code{ECHELLES\_ABSOLUES} gardent ici leur classe relative, qui ne sert qu'à la complétude et aux éléments non couverts, jamais de repli pour un élément couvert).
+07/11/2026, point~(a), et seconde annotation du 07/11/2026, points~(a) et~(b)~; classe $10^{-10}$~: décision du mainteneur du 08/11/2026, ADR 0009, seconde annotation du 08/11/2026, (a)~; clés de R13 et de R14~: avis d'\code{actuary}, ADR 0009, annotation du 09/11/2026~; clés de l'issue~\#178~: avis de forme d'\code{architect} accepté (décision M363), ADR 0009, annotation du 10/11/2026, (b)~; 27 clés exactes des dénombrements retirées par l'issue~\#199~: ADR 0009, seconde annotation du 10/11/2026, (e)~; classe \code{optimisation} et clés des étapes \code{lissage} et \code{coherence\_regularite}~: ADR 0009, annotation du 12/11/2026, et avis d'\code{actuary-approfondi} du 12/11/2026~; clés de l'écart minimal détectable (issue~\#218)~: avis d'\code{actuary} du 19/11/2026, ADR 0009, annotation du 19/11/2026, classe conservée après la correction du calcul de $\theta_{80}$ (troisième annotation du 19/11/2026, (d))~; trois clés de \code{coherence\_regularite} reclassées de $10^{-14}$ à $10^{-10}$ (issue~\#243)~: avis d'\code{actuary-approfondi} du 26/11/2026, ADR 0009, annotation du 26/11/2026, (d)~; 196 clés, dont 63 exactes, 39 à $10^{-14}$, 75 à $10^{-12}$, 8 à $10^{-10}$ et 11 \code{optimisation}, au lieu de 63, 42, 75, 5 et~11 avant l'issue~\#243, de 191 avant l'issue~\#218, dont 60, 42, 75, 3 et~11, et de 148 avant les étapes du lissage, dont 41, 33, 71 et~3~; les dix chemins d'\code{ECHELLES\_ABSOLUES} gardent ici leur classe relative, qui ne sert qu'à la complétude et aux éléments non couverts, jamais de repli pour un élément couvert).
 Chaque clé s'écrit \code{<étape>/<partie>}~; la colonne «~Grandeurs~» les
 groupe par étape, «~les quatre bornes~» désignant \code{borne\_inf\_exacte},
 \code{borne\_sup\_exacte}, \code{borne\_inf\_asymptotique} et
@@ -2679,7 +2680,7 @@ groupe par étape, «~les quatre bornes~» désignant \code{borne\_inf\_exacte},
 \endhead
 exacte & \code{donnees/}~: \code{diagnostics/releves/poids\_exclusions/evenements} (sommes d'entiers, R13~; seule exception à la règle des dénombrements, issue~\#199)~; \code{exposition/}~: \code{resultat/exposition/exposition\_jours}, \code{diagnostics/exposition\_jours}, \code{diagnostics/exposition\_imputee\_jours} (somme de différences de jours entiers, R14), \code{parametres/delai\_declaration}~; \code{brut/}~: \code{parametres/niveau}, \code{parametres/tolerance\_effectif}, \code{niveau}~; \code{positionnement/}~: \code{plage\_ages} et \code{niveau} (paramètres et écho du plan), \code{resultat/cellules/qx\_table} et \code{resultat/table\_positionnee/qx\_reference}~; \code{homogeneite/}~: \code{plage\_ages}, \code{tranches\_age} et \code{replications} (paramètres et écho du plan), \code{resultat/monte\_carlo/replications} et, recopies des constantes du package (issue~\#218), \code{parametres/} \code{niveau\_ecart\_minimal}, \code{puissance\_ecart\_minimal} et \code{seuil\_ecart\_minimal}~; \code{validation/}~: \code{plage\_ages}, \code{tranches\_age}, \code{niveau}, \code{replications} (paramètres et écho du plan), \code{parametres/n\_max\_wilcoxon\_exact}, \code{parametres/n\_max\_runs\_exact}, \code{resultat/cellules/qx\_table} et \code{resultat/monte\_carlo/replications}~; \code{importance\_exclusions/}~: \code{niveau} (paramètre et écho du plan), \code{resultat/retraits/exposition\_jours\_retiree}, \code{resultat/cellules\_niveau\_a} et \code{\_b/exposition\_jours\_retiree}~; \code{fiche/}~: \code{plan/delai\_declaration}, \code{hypotheses\_brut/niveau}, \code{hypotheses\_brut/tolerance\_effectif}~; \code{lissage/}~: \code{plage\_ages}, \code{ordre\_difference}, \code{niveau}, \code{parametre\_lissage} et \code{intervalle\_lissage} (paramètres et écho du plan), \code{parametres/constantes/valeur}~; \code{coherence\_regularite/}~: \code{plage\_ages} et \code{ordres} (paramètres et écho du plan), \code{resultat/regularite/ordre}, \code{resultat/ages/qx}, \code{resultat/ordre\_segments/g\_superieure} et \code{g\_inferieure} (recopies de \code{qx}) & doubles à valeur entière ou déclarée, ou recopiée sans opération d'une table reçue (\code{qx\_table}, \code{qx\_reference})~: aucun bruit possible \\
 $10^{-14}$ & \code{donnees/diagnostics/releves/poids\_exclusions/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (sommes de valeurs reçues, R13)~; \code{exposition/resultat/exposition/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (déclarée, sommée par cellule, R13), \code{complement\_initial\_cellule}, \code{complement\_initial\_fenetre}~; \code{brut/resultat/}~: \code{poisson/exposition\_centrale}, \code{poisson/taux}, \code{binomial/exposition\_initiale}, \code{binomial/taux}, \code{kaplan\_meier\_sauts/age\_exact}, \code{kaplan\_meier\_sauts/}\allowbreak\code{variance\_log\_survie\_cellule}~; \code{positionnement/}~: \code{resultat/cellules/exposition\_centrale}, \code{diagnostics/exposition\_hors\_plage}~; \code{homogeneite/}~: \code{resultat/segments/} \code{exposition\_centrale}, \code{attendus} et \code{rapport\_observes\_attendus}, \code{diagnostics/exposition\_hors\_plage}~; \code{validation/}~: \code{resultat/cellules/} \code{exposition\_centrale} et \code{taux\_brut}, \code{diagnostics/exposition\_hors\_plage}~; \code{importance\_exclusions/resultat/}~: \code{retraits/exposition\_centrale\_retiree}, \code{cellules\_niveau\_a} et \code{\_b/} \code{exposition\_centrale\_retiree}, \code{exposition\_centrale\_conservee}, \code{taux\_conserves} et \code{attendus\_comparateur\_1}, \code{smr\_comparateur\_1/} \code{rapport\_variance} et \code{exposition\_centrale\_sans\_exposition\_retenue}, \code{smr\_comparateur\_2/exposition\_centrale\_hors\_plage}~; \code{lissage/}~: \code{diagnostics/exposition\_centrale\_hors\_plage}, \code{diagnostics/exposition\_initiale\_hors\_plage}, \code{resultat/table\_lissee/poids}~; \code{coherence\_regularite/resultat/}~: \code{ages/delta1}, \code{ages/delta2} et \code{ordre\_segments/ecart} (classe de complétude~: leurs éléments sont jugés par la règle absolue, classe \code{abs\_1e-12}) & arithmétique IEEE de base, ordre des opérations fixé par le code \\
-$10^{-12}$ & \code{brut/resultat/}~: \code{poisson/} les quatre bornes, \code{probabilite} et ses quatre bornes (\code{probabilite\_borne\_\ldots}), \code{binomial/} les quatre bornes, \code{kaplan\_meier/} \code{taux}, \code{variance}, \code{borne\_inf\_asymptotique} et \code{borne\_sup\_asymptotique}, \code{kaplan\_meier\_sauts/survie\_cellule}~; \code{positionnement/resultat/}~: \code{smr/} \code{attendus}, \code{smr} et les quatre bornes, \code{cellules/} \code{taux\_table} et \code{attendus}, \code{table\_positionnee/} \code{qx} et les quatre bornes~; \code{homogeneite/resultat/tests/}~: \code{p\_exacte}, \code{p\_monte\_carlo} et \code{erreur\_monte\_carlo}~; \code{validation/resultat/}~: \code{cellules/} \code{taux\_table}, \code{smr\_positionnement} et \code{taux\_positionne} (présentes sous la seule relation \code{positionnee}), \code{attendus}, \code{probabilite\_brute}, \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance}, \code{fluctuation\_inf\_exacte}, \code{fluctuation\_sup\_exacte}, \code{fluctuation\_inf\_asymptotique} et \code{fluctuation\_sup\_asymptotique}, \code{statistiques/valeur}, \code{sous\_groupes/} \code{attendus}, \code{smr}, \code{borne\_inf\_exacte}, \code{borne\_sup\_exacte}, \code{p\_inferieure}, \code{p\_superieure}, \code{p\_centrale}, \code{p\_inferieure\_asymptotique}, \code{p\_superieure\_asymptotique} et \code{p\_centrale\_asymptotique} (approximation normale par \code{pnorm}, issue~\#178~; \code{NA} dans R8 à R10, donc exercées par les seuls tests unitaires), la ligne \code{smr}/\code{ecart} de \code{statistiques/valeur} étant seule jugée par la règle absolue (classe \code{abs\_1e-10})~; \code{importance\_exclusions/resultat/}~: \code{smr\_comparateur\_1/} et \code{smr\_comparateur\_2/} \code{attendus}, \code{smr} et les quatre bornes, \code{smr\_comparateur\_2/} \code{attendus\_conserves} et \code{smr\_conserves}~; \code{lissage/resultat/segments/}~: \code{fidelite} et \code{critere} (sous~(a) seule, jamais itérés)~; \code{validation/parametres/ddl\_effectifs/}~: \code{ddl\_effectifs} et \code{ddl\_effectifs\_retenus} (option~($\delta$), ci-dessous) & fonctions spéciales (\code{qgamma}, \code{qbeta}) et fonctions mathématiques de la bibliothèque du système (\code{exp}, \code{log}, \code{log1p}, \code{expm1}), dont la variante peut dépendre du processeur (sans écart mesuré sur trois modèles munis de FMA, non mesurée sans FMA~; ADR 0009, annotation du 19/10/2026, conséquence 3)~; pour \code{homogeneite/}\allowbreak\code{resultat/}\allowbreak\code{tests/}\allowbreak\code{p\_exacte}, conditionnement en $\pi = E_g / E_{\text{strate}}$~; la différence $O - A$ n'intervient que dans la frontière, tenue à \code{TOLERANCE\_}\allowbreak\code{RESIDU\_NUL}~$\times A_1$ près, et non dans la valeur, donc sans annulation (avis d'\code{actuary} du 08/11/2026)~; à réexaminer ($10^{-10}$) si un jeu de référence atteint environ $10^6$ décès par strate en queue lointaine \\
+$10^{-12}$ & \code{brut/resultat/}~: \code{poisson/} les quatre bornes, \code{probabilite} et ses quatre bornes (\code{probabilite\_borne\_\ldots}), \code{binomial/} les quatre bornes, \code{kaplan\_meier/} \code{taux}, \code{variance}, \code{borne\_inf\_asymptotique} et \code{borne\_sup\_asymptotique}, \code{kaplan\_meier\_sauts/survie\_cellule}~; \code{positionnement/resultat/}~: \code{smr/} \code{attendus}, \code{smr} et les quatre bornes, \code{cellules/} \code{taux\_table} et \code{attendus}, \code{table\_positionnee/} \code{qx} et les quatre bornes~; \code{homogeneite/resultat/tests/}~: \code{p\_exacte}, \code{p\_monte\_carlo} et \code{erreur\_monte\_carlo}~; \code{validation/resultat/}~: \code{cellules/} \code{taux\_table}, \code{smr\_positionnement} et \code{taux\_positionne} (présentes sous la seule relation \code{positionnee}), \code{attendus}, \code{probabilite\_brute}, \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance}, \code{fluctuation\_inf\_exacte}, \code{fluctuation\_sup\_exacte}, \code{fluctuation\_inf\_asymptotique} et \code{fluctuation\_sup\_asymptotique}, \code{statistiques/valeur}, \code{sous\_groupes/} \code{attendus}, \code{smr}, \code{borne\_inf\_exacte}, \code{borne\_sup\_exacte}, \code{p\_inferieure}, \code{p\_superieure}, \code{p\_centrale}, \code{p\_inferieure\_asymptotique}, \code{p\_superieure\_asymptotique} et \code{p\_centrale\_asymptotique} (approximation normale par \code{pnorm}, issue~\#178~; \code{NA} dans R8 à R10, donc exercées par les seuls tests unitaires), la ligne \code{smr}/\code{ecart} de \code{statistiques/valeur} étant seule de son vecteur jugée par la règle absolue (classe \code{abs\_1e-10}), comme tous les éléments de \code{cellules/} \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance} et \code{fluctuation\_inf\_asymptotique} (issue~\#385)~; \code{importance\_exclusions/resultat/}~: \code{smr\_comparateur\_1/} et \code{smr\_comparateur\_2/} \code{attendus}, \code{smr} et les quatre bornes, \code{smr\_comparateur\_2/} \code{attendus\_conserves} et \code{smr\_conserves}~; \code{lissage/resultat/segments/}~: \code{fidelite} et \code{critere} (sous~(a) seule, jamais itérés)~; \code{validation/parametres/ddl\_effectifs/}~: \code{ddl\_effectifs} et \code{ddl\_effectifs\_retenus} (option~($\delta$), ci-dessous) & fonctions spéciales (\code{qgamma}, \code{qbeta}) et fonctions mathématiques de la bibliothèque du système (\code{exp}, \code{log}, \code{log1p}, \code{expm1}), dont la variante peut dépendre du processeur (sans écart mesuré sur trois modèles munis de FMA, non mesurée sans FMA~; ADR 0009, annotation du 19/10/2026, conséquence 3)~; pour \code{homogeneite/}\allowbreak\code{resultat/}\allowbreak\code{tests/}\allowbreak\code{p\_exacte}, conditionnement en $\pi = E_g / E_{\text{strate}}$~; la différence $O - A$ n'intervient que dans la frontière, tenue à \code{TOLERANCE\_}\allowbreak\code{RESIDU\_NUL}~$\times A_1$ près, et non dans la valeur, donc sans annulation (avis d'\code{actuary} du 08/11/2026)~; à réexaminer ($10^{-10}$) si un jeu de référence atteint environ $10^6$ décès par strate en queue lointaine \\
 $10^{-10}$ & \code{homogeneite/resultat/}~: \code{tests/} \code{statistique} et \code{p\_asymptotique}, \code{segments/z}, \code{ecart\_minimal/} \code{theta\_80\_superieur} et \code{theta\_80\_inferieur} (issue~\#218)~; \code{coherence\_regularite/resultat/regularite/}~: \code{regularite}, \code{r\_estime} et \code{regularite\_r} (issue~\#243) & pour \code{coherence\_}\allowbreak\code{regularite}~: agrégats ($S_z$, somme des carrés des différences d'ordre~$z$~; $r$ et $S^r$), non des différences élément par élément, donc sous la règle relative~; écarts relatifs mesurés sous permutation des lignes de l'entrée de R15 jusqu'à $9{,}65 \cdot 10^{-13}$ (vingt-trois permutations, \emph{constat de simulation}), que $10^{-12}$ ne couvrirait que 1,04~fois~: la règle «~dix fois l'écart maximal~» donne $10^{-10}$ (ADR 0009, annotation du 26/11/2026, (d)~1, sur la remesure d'\code{actuary-}\allowbreak\code{approfondi}). Pour \code{homogeneite}~: annulation dans $U = O - A$, différence de deux grandeurs proches (écart relatif de $U$ de l'ordre de $\varepsilon A / |U|$), puis $T = U^{\top}V^{-}U$ par élimination sans soustraction de $V$ réduite (depuis l'issue~\#334, section~\ref{sec:homogeneite}~; jusque-là, résolution d'un système linéaire par \code{solve()}, LAPACK de référence de la plateforme), $z = U/\sqrt{v}$, $v$ formée par sommes hors diagonale, et \code{pchisq()} (décision du mainteneur du 08/11/2026, sur avis d'\code{actuary}~; ADR 0009, seconde annotation du 08/11/2026, (a))~; $\theta_{80}$, racine par \code{uniroot()} en $u = \log\theta$ de $\lambda_s = \lambda_{80}$, $\lambda_s$ étant la même quantité que cette statistique appliquée à $\delta_s(\theta)$, calculée sans soustraction depuis le 19/11/2026 (section~\ref{sec:homogeneite}), reste dans sa classe, avec deux termes d'erreur, tous deux relatifs sur $\theta_{80}$~: (1)~l'erreur de résolution, au plus $(4|\log\theta| + 1)\,\varepsilon$, $\varepsilon$ = \code{.Machine\$double.eps} étant la tolérance de \code{uniroot()} (critère d'arrêt de \code{zeroin}, demi-largeur de l'encadrement au plus $2\varepsilon|u| + \mathrm{tol}/2$, lu dans les sources de R~4.3.3, fichier \code{src/}\allowbreak\code{library/}\allowbreak\code{stats/}\allowbreak\code{src/}\allowbreak\code{zeroin.c}~; la borne suppose l'arrêt sur ce critère et non au nombre maximal d'itérations de \code{uniroot()}~; dans ce dernier cas, la branche est à l'état \code{precision\_}\allowbreak\code{insuffisante}, sans signal ni avertissement, issue~\#339), soit au plus $9{,}1 \cdot 10^{-13}$ sur tout le domaine de la recherche ($|u| \le 1024$)~; (2)~la transmission de l'erreur de $\lambda_s$~: une erreur relative $\varepsilon$ de $\lambda_s$ se transmet à $\theta_{80}$ en $\varepsilon\,|\theta - 1|\,\bigl(1 + \pi(\theta - 1)\bigr)/(2\theta)$ à deux segments en strate unique ($\pi$, part de l'exposition centrale du segment dans la strate~; $\varepsilon\,|\theta - 1|/2$ au premier ordre), la résolution amortissant l'erreur (facteur inférieur à~1 pour toute valeur de $\pi$ dans $[0~; 1]$) si et seulement si $\theta_{80} \in \left]1/3~; 3\right[$, le maximum en $\pi$ étant atteint en $\pi = 1$ sur la branche~$+$ ($(\theta - 1)/2$) et en $\pi = 0$ sur la branche~$-$ ($(1 - \theta)/(2\theta)$)~; hors de cette plage, le facteur croît comme $\pi\theta/2$ quand $\theta \to \infty$ et comme $(1 - \pi)/(2\theta)$ quand $\theta \to 0$~; le calcul sans soustraction réduit l'erreur de $\lambda_s$, non ce facteur~: écart relatif des huit $\theta_{80}$ de R11 et R12 à une référence calculée en précision étendue (80 chiffres), $1{,}0 \cdot 10^{-15}$ au plus avant la correction et $1{,}4 \cdot 10^{-16}$ au plus après (remesure d'\code{actuary} du 20/11/2026 sur les références régénérées, $\lambda_{80}$ prise à sa valeur en double précision~; script hors dépôt, rapporté)~; réexamen si un plan de référence donne $\theta_{80}$ hors de $\left]1/3~; 3\right[$, si la tolérance de \code{uniroot()}, la variable de résolution ou la postcondition (\code{TOLERANCE\_}\allowbreak\code{ECART\_}\allowbreak\code{MINIMAL}) change, ou si un plan de référence porte un segment à l'état \code{precision\_}\allowbreak\code{insuffisante} (avis d'\code{actuary} du 19/11/2026~; ADR 0009, annotation du 19/11/2026, seconde annotation du 19/11/2026, et troisième annotation du 19/11/2026, point~(f)) \\
 \code{optimi}\allowbreak\code{sation} ($10^{-3}$) & \code{lissage/resultat/table\_lissee/}~: \code{qx}, \code{borne\_inf\_credibilite}, \code{borne\_sup\_credibilite}, \code{levier}~; \code{lissage/resultat/segments/}~: \code{parametre\_lissage}, \code{ddl\_effectifs}, \code{regularite}, \code{laml}, \code{deviance\_penalisee}, \code{residu\_conservation\_0}, \code{residu\_conservation\_1} (ces deux résidus~: classe de complétude, leurs éléments étant jugés par la règle absolue, classe \code{abs\_1e-10}) & grandeurs issues d'un calcul itératif arrêté sur un critère ou d'une optimisation (Whittaker-Henderson~(b), $\hat\lambda$ argmax d'une LAML plate)~: une perturbation de l'ordre de l'arrondi déplace le point d'arrêt~; valeur fixée par mesure (ci-dessous~; ADR 0017, point~8~; ADR 0009, annotation du 12/11/2026) \\
 \end{longtable}
@@ -2736,7 +2737,8 @@ la cellule la plus exposée, un événement de plus~; ADR 0009, point 3.4). La c
 \noindent
 {\sloppy\textbf{Règle absolue à une échelle déclarée} (issue~\#243~;
 ADR 0009, annotation du 26/11/2026, (a) à (e)~; décisions M429 et M604,
-D11~(a)). \emph{Motif}~: la règle relative est le modèle d'erreur d'un
+D11~(a)~; résidus de la validation~: issue~\#385, annotation du
+29/11/2026). \emph{Motif}~: la règle relative est le modèle d'erreur d'un
 produit ou d'un quotient, non celui d'une différence. Pour une différence
 de termes voisins, l'erreur absolue est bornée par l'échelle des
 opérandes, non par la valeur du résultat~; une grandeur nulle par
@@ -2752,7 +2754,9 @@ $-2{,}48 \cdot 10^{-7}$ dans R16 et $-1{,}65 \cdot 10^{-9}$ dans R17).
 \emph{Déclaration}~: la table \code{ECHELLES\_ABSOLUES}
 (\code{tests/reference/outils\_reference.R}), de cinq colonnes
 (\code{cle}, \code{selection}, \code{echelle}, \code{facteur},
-\code{classe}) et six lignes (tableau~\ref{tab:echelles-absolues}), et les
+\code{classe}) et dix lignes (tableau~\ref{tab:echelles-absolues}~; six
+de l'annotation du 26/11/2026, quatre de l'annotation du 29/11/2026,
+issue~\#385), et les
 deux classes absolues de \code{CLASSES\_ABSOLUES}, \code{abs\_1e-10}
 ($\tau = 10^{-10}$) et \code{abs\_1e-12} ($\tau = 10^{-12}$), distinctes
 des classes relatives de même valeur, que le nom d'une classe relative,
@@ -2770,7 +2774,8 @@ vecteur. Ces textes sont découpés, jamais évalués.\par}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.3cm}p{1.4cm}p{1.8cm}@{}}
 \caption{Déclarations de la règle absolue (\code{ECHELLES\_ABSOLUES},
 \code{tests/reference/outils\_reference.R}~; ADR 0009, annotation du
-26/11/2026, (b)~2 et (c)~1). La clé est qualifiée par l'étape~; «~tous~»~:
+26/11/2026, (b)~2 et (c)~1, pour les six premières lignes, et annotation
+du 29/11/2026, (b) et (c), pour les quatre dernières). La clé est qualifiée par l'étape~; «~tous~»~:
 sélection vide, échelle lue dans la colonne sœur nommée, à la même
 ligne.}
 \label{tab:echelles-absolues}\\
@@ -2794,6 +2799,10 @@ ligne.}
 \code{coherence\_regularite/}\allowbreak\code{resultat/ages/delta1} & tous & \code{qx} ($g_x$) & 2 & \code{abs\_1e-12} \\
 \code{coherence\_regularite/}\allowbreak\code{resultat/ages/delta2} & tous & \code{qx} ($g_x$) & 4 & \code{abs\_1e-12} \\
 \code{coherence\_regularite/}\allowbreak\code{resultat/}\allowbreak\code{ordre\_segments/ecart} & tous & \code{g\_superieure} & 2 & \code{abs\_1e-12} \\
+\code{validation/resultat/}\allowbreak\code{cellules/}\allowbreak\code{residu\_reponse} & tous & \code{attendus} ($A$ de la cellule) & 1 & \code{abs\_1e-10} \\
+\code{validation/resultat/}\allowbreak\code{cellules/}\allowbreak\code{residu\_pearson} & tous & \code{attendus} & 6 & \code{abs\_1e-10} \\
+\code{validation/resultat/}\allowbreak\code{cellules/}\allowbreak\code{residu\_deviance} & tous & \code{attendus} & 6 & \code{abs\_1e-10} \\
+\code{validation/resultat/}\allowbreak\code{cellules/}\allowbreak\code{fluctuation\_}\allowbreak\code{inf\_asymptotique} & tous & \code{fluctuation\_}\allowbreak\code{sup\_asymptotique} ($u_a$ de la cellule) & 1 & \code{abs\_1e-10} \\
 \end{longtable}
 }
 
@@ -2818,7 +2827,7 @@ est une clé de \code{TOLERANCES}~; (ii)~toute classe est une classe de
 positif~; (iv)~aucun couple (clé, sélection) n'est répété, et sélection
 et échelle respectent la grammaire~; (v)~chaque ligne couvre au moins un
 chemin d'au moins un fichier de \code{tests/reference/} (aucune
-déclaration morte)~; (vi)~les six clés, leurs facteurs et leurs classes,
+déclaration morte)~; (vi)~les dix clés, leurs facteurs et leurs classes,
 et les deux classes absolues, sont fixés par un test. \emph{Invariants
 de l'échelle}, contrôlés à chaque comparaison, du côté de la référence
 (propriétés du fichier commité, donc les mêmes sur toute plateforme)~:
@@ -2828,8 +2837,21 @@ positive pour tout élément couvert de valeur de référence finie~;
 (ix)~une sélection désigne exactement un élément, et son échelle
 exactement un autre élément du même vecteur~; (x)~pour un plan qui porte
 \code{residu\_conservation\_1}, la borne supérieure de
-\code{etapes/lissage/parametres/plage\_ages} est au plus 120. Une
-violation de (vii) à (x) donne au vecteur le verdict «~déclaration
+\code{etapes/lissage/parametres/plage\_ages} est au plus 120~;
+(xi)~pour tout élément de valeur de référence finie de
+\code{residu\_pearson}, le facteur de cellule
+$F_P = (D + A) / (2 A^{3/2})$ est au plus le facteur de la ligne, et,
+pour tout élément de valeur de référence finie de
+\code{residu\_deviance}, $F_D = |A - D| / (A\,|r_D|)$, ou sa limite
+$1 / \sqrt{A}$ si $r_D = 0$, est au plus le facteur de la ligne diminué
+d'une unité, $A$ lu dans la colonne sœur \code{attendus}, $D$ dans la
+colonne sœur \code{evenements} et $r_D$ dans le vecteur lui-même~; les
+bornes sont lues sur la ligne d'\code{ECHELLES\_ABSOLUES}, non dans une
+constante, et une colonne \code{evenements} absente, d'un type autre que
+\code{integer} ou \code{double}, d'une autre longueur, ou non finie là
+où le résidu est fini, est une violation (ADR 0009, annotation du
+29/11/2026, (d)). Une
+violation de (vii) à (xi) donne au vecteur le verdict «~déclaration
 d'échelle invalide~», qui met le plan en échec avec la raison imprimée~:
 jamais de repli silencieux sur la règle relative, jamais un élément
 ignoré.\par}
@@ -2851,7 +2873,36 @@ pour \code{residu\_conservation\_0} ($\sum \hat m = \sum D$ à la
 convergence) et pour la ligne \code{smr}/\code{ecart} ($A = O /
 \mathrm{SMR}$, approximation absorbée par la marge)~; 120 pour le moment
 d'ordre~1, par $\sum x D \le 120 \sum D$ pour des âges au plus égaux à
-120 (invariant~(x)). \emph{Classes}~: la plus petite classe décimale au
+120 (invariant~(x)). Pour les résidus de la validation (issue~\#385~;
+ADR 0009, annotation du 29/11/2026, (a) et (b)~2), la seule entrée qui
+varie sous permutation est $A$, d'un écart relatif $\eta$ (au plus
+$4{,}2 \cdot 10^{-15}$ dans R8 à R10 et $1{,}7 \cdot 10^{-13}$ dans R15,
+où il vient du lissage~; \emph{rapporté} par l'annotation)~; la règle
+relative amplifie ces écarts d'un facteur $A / |D - A|$ près de $D = A$,
+jusqu'au changement de signe, alors qu'ils sont bornés en absolu par
+$\eta$ fois un multiple de~$A$~: le multiple est 1 pour
+\code{residu\_reponse} $= D - A$~; $F_P$ pour
+\code{residu\_pearson} $= (D - A) / \sqrt{A}$ et $F_D$ pour
+\code{residu\_deviance} (invariant~(xi)~; dérivées exactes, avec
+$r_D^2 = 2\,(D \log(D/A) - (D - A))$), dont les maxima sur les cellules
+des fichiers de référence valent $5{,}41$ (R16, $D = 1$,
+$A = 0{,}235$) et $4{,}36$ (R17, $D = 0$, $A = 0{,}026$), d'où le
+facteur~6, la déviance gardant une unité de réserve pour son bruit
+d'évaluation par annulation, majoré heuristiquement par
+$16\,\varepsilon \max(D, A) / (\tau A\,|r_D|)$, au plus $0{,}0111$ sous
+$\tau = 10^{-10}$ sur les cellules des fichiers de référence (atteint
+dans R17)~; pour
+\code{fluctuation\_inf\_asymptotique} $= A - z\sqrt{A(1-\pi)}$ (relation
+\code{positionnee}, $\pi$ part de la cellule dans les attendus de son
+segment, parmi les cellules retenues) ou $A - z\sqrt{A}$, l'écart est au plus $\eta\,u_a$, $u_a$
+étant \code{fluctuation\_sup\_asymptotique} de la même cellule, sous la
+condition $\pi \le 1/3$ énoncée par l'annotation ($\pi$ maximal~:
+$0{,}049$), d'où l'échelle $u_a$ et le facteur~1. Les facteurs 6 ne
+sont des bornes que sur la grille des références~: $F_P$ croît comme
+$D / A^{3/2}$ et $F_D$ comme $A^{-1/2}$ quand $A$ tend vers~0 ($F_P = 47$
+pour $D = 1$, $A = 0{,}05$)~; une base plus mince les rendrait faux sans
+bruit, d'où l'invariant~(xi), contrôlé côté référence, sur le précédent
+de l'invariant~(x). \emph{Classes}~: la plus petite classe décimale au
 moins égale à dix fois l'écart maximal mesuré rapporté à
 $\text{facteur} \cdot S$, une classe par famille, fixée par son cas le
 plus défavorable (\code{residu\_conservation\_0} pour
@@ -2870,7 +2921,30 @@ et de 104 au moins pour les trois clés reclassées à $10^{-10}$ (mesure
 hors CI, sur les références régénérées de R15 et R16, hors plateforme de
 référence~; les marges de la décision, 64, 124 et 132 pour les trois
 premières, avaient été mesurées avant la régénération~; les trois
-dernières sont inchangées). \emph{Condition de réexamen}~: une mesure qui
+dernières sont inchangées). Les quatre clés des résidus de la validation
+sont en \code{abs\_1e-10}, non en \code{abs\_1e-12}~: la règle des dix
+fois, appliquée à l'écart maximal rapporté à
+$\text{facteur} \cdot S$ ($1{,}7 \cdot 10^{-13}$, \code{residu\_reponse}
+de R15, \emph{rapporté}), demande au moins $10^{-11}$, et
+\code{abs\_1e-12} serait née sous la condition de réexamen (marge
+$5{,}9$)~; \code{residu\_reponse} est, cellule par cellule, la
+différence $O - A$ dont la ligne \code{smr}/\code{ecart} est l'agrégat,
+et les trois autres sont des transformées de la même paire $(D, A)$, en
+nombre d'événements~: elles rejoignent la famille \code{abs\_1e-10}
+(ADR 0009, annotation du 29/11/2026, (c)~1 et (c)~2). Leur marge
+$1 / \max\bigl(|a - b| / (\tau \cdot \text{facteur} \cdot S)\bigr)$ est
+de 588 sur les huit permutations des graines 22028701 à 22028708 (R8,
+R9, R10 et R15, mode \code{385} du même script) et de 466 sur les
+vingt-trois permutations de R15 du mode par défaut, atteinte dans les
+deux cas par \code{residu\_reponse} de R15~; la marge retenue est 466
+(\emph{constat de simulation}, hors plateforme de référence, non borne
+démontrée~; chiffres rapportés de la mesure de l'étape (4c) de
+l'issue~\#385, non remesurés ici). La ligne de
+\code{fluctuation\_inf\_asymptotique} n'est éprouvée que sur R8, R9 et
+R10~: dans R15, R16 et R17, \code{fluctuation\_inf\_asymptotique} et
+\code{fluctuation\_sup\_asymptotique} n'ont aucun élément fini (142
+\code{NA} chacune), la ligne y reste valide au sens de l'invariant~(viii)
+sans rien couvrir de fini. \emph{Condition de réexamen}~: une mesure qui
 porte un écart au-delà du dixième de $\tau \cdot \text{facteur} \cdot S$
 sur un élément déclaré (marge inférieure à~10) rouvre la classe par
 annotation de l'ADR 0009, jamais par un ajustement au commit.\par}
@@ -2999,14 +3073,35 @@ stricts.\par}
 \noindent
 {\sloppy\emph{Limites}. Les trois résidus de la validation
 (\code{residu\_reponse}, \code{residu\_pearson},
-\code{residu\_deviance}) dépassent leur classe $10^{-12}$ sous
-permutation dans R8, R9, R10 et R15 (\emph{constat de simulation} de la
-remesure d'\code{actuary-approfondi} du 26/11/2026, rapporté par
-l'annotation, (i)~1~; pour R15, la mesure ci-dessus le retrouve sur les
-vingt-trois permutations)~: ni la règle absolue ni le régime de constat
-ne les couvrent, et ces plans peuvent encore échouer sur ces chemins
-hors de la plateforme de référence~; leur échelle est l'objet de
-l'issue~\#385. Aucune plateforme réellement différente n'a exercé ces
+\code{residu\_deviance}) et \code{fluctuation\_inf\_asymptotique}
+dépassaient leur classe relative $10^{-12}$ sous permutation dans R8,
+R9, R10 et R15 (\emph{constat de simulation} de la remesure
+d'\code{actuary-approfondi} du 26/11/2026, rapporté par l'annotation,
+(i)~1), du bruit d'arrondi et non une sensibilité réelle (ADR 0009,
+annotation du 29/11/2026, (a))~; depuis l'issue~\#385, leurs éléments
+sont jugés par la règle absolue (quatre dernières lignes du
+tableau~\ref{tab:echelles-absolues}). La mesure hors CI du mode
+\code{385} (rapportée, non remesurée ici) ne relève plus d'écart sur
+R8, R9 et R10 dans aucun régime~; en régime strict, R15 n'est plus en
+écart que sur ses quatre recopies exactes de~$q$ et R16 que sur ses
+onze chemins, sans écart en régime de constat. Restent trois limites
+connues. L'invariant~(xi) ne contrôle pas le terme heuristique
+d'annulation de \code{residu\_deviance}~: il dépasserait l'unité de
+réserve si $|r_D|$ descendait sous
+$16\,\varepsilon \max(D, A) / (\tau A)$, soit environ
+$4 \cdot 10^{-5}$ sous $\tau = 10^{-10}$, y compris pour un $r_D = 0$
+obtenu par l'écrêtage \code{pmax(0, \ldots)} du calcul, où le bruit
+peut atteindre $\sqrt{2\,\varepsilon D}$, de l'ordre de $10^{-7}$~; le
+cas produirait un écart visible à la comparaison, jamais une erreur
+silencieuse (la règle serait trop stricte, non trop lâche), et le plus
+petit $|r_D|$ des fichiers de référence vaut $0{,}0032$ (R17), environ
+quatre-vingts fois au-dessus (ADR 0009, annotation du 29/11/2026,
+(d)~4). L'invariant~(xi) ne contrôle pas non plus la condition
+$\pi \le 1/3$ sous laquelle le facteur~1 de
+\code{fluctuation\_inf\_asymptotique} est établi pour la relation
+\code{positionnee}. Enfin, cette ligne n'est éprouvée que sur R8 à
+R10, seuls plans où \code{fluctuation\_inf\_asymptotique} a des
+éléments finis. Aucune plateforme réellement différente n'a exercé ces
 règles~: marges et inventaire viennent d'une perturbation de
 substitution, et la réserve sur la bibliothèque mathématique du système
 (ADR 0008) n'est pas levée. Hors de la plateforme de référence, la
@@ -3101,7 +3196,27 @@ fait échouer le plan, qu'en régime de constat elle devient un constat
 quand un \code{double} du lissage est altéré sous sa tolérance, mais
 reste un écart quand le lissage est identique au bit près, et qu'un
 chemin non déclaré, un écart structurel ou une entrée différente
-échouent toujours.
+échouent toujours. Pour les résidus de la validation (ADR 0009,
+annotation du 29/11/2026, (f)~2~; issue~\#385), des témoins sur une copie
+temporaire de R10, dont la borne est recalculée sans
+\code{echelle\_de}, vérifient pour chacune des quatre clés qu'un élément
+altéré de $0{,}9\,\tau \cdot \text{facteur} \cdot S$ passe et qu'il
+échoue à $1{,}1\,\tau \cdot \text{facteur} \cdot S$ (le facteur~6 est
+appliqué, l'échelle de \code{fluctuation\_inf\_asymptotique} est~$u_a$),
+qu'un changement de signe et un zéro contre une valeur non nulle sous la
+bande passent sur \code{residu\_reponse}, que
+\code{fluctuation\_sup\_asymptotique} et \code{attendus}, non couverts,
+restent sous la règle relative, que \code{attendus} nul, négatif ou
+manquant et \code{fluctuation\_sup\_asymptotique} non finie sont relevés
+(invariant~(viii)), et que des cellules de $F_P = 47$, de
+$F_D = 7{,}07$, de $r_D = 0$ avec $1 / \sqrt{A} = 10$, les frontières
+$F_D = 5{,}5$ et $F_P = 6{,}29$, et une colonne \code{evenements}
+manquante, retirée, de type chaîne ou tronquée rendent la déclaration
+invalide (invariant~(xi)), alors qu'un $r_D = 0$ avec
+$1 / \sqrt{A} \le 5$ reste valide et qu'un facteur porté plus haut sur
+la ligne d'\code{ECHELLES\_ABSOLUES} emporte la borne~; un témoin de
+l'invariant~(vi) retire l'une des quatre lignes, ou change un facteur~6
+en~1.
 
 \medskip
 \textbf{Production}, par le workflow \code{.github/workflows/references.yml},
