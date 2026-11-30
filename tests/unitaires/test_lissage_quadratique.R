@@ -394,9 +394,10 @@ verifier("G etapes$lissage : parametres (paramètres du plan dans l'ordre du cat
                                     "segments/regularite", "segments/critere", "segments/residu_conservation_0",
                                     "segments/residu_conservation_1"))
 })
-verifier("G table_lissee : data.frame nu, colonnes sexe, age (integer), qx, etat, levier (double), poids ; segments dans l'ordre de la table d'exposition, âges croissants", {
+verifier("G table_lissee : data.frame nu, colonnes sexe, age (integer), qx, etat, levier (double), ponderee (logical, ADR 0017, point 5.8 (ii), #386), poids ; segments dans l'ordre de la table d'exposition, âges croissants", {
   t <- L1$resultat$table_lissee
-  identical(class(t), "data.frame") && identical(names(t), c("sexe", "age", "qx", "etat", "levier", "poids")) &&
+  identical(class(t), "data.frame") &&
+    identical(names(t), c("sexe", "age", "qx", "etat", "levier", "ponderee", "poids")) && is.logical(t$ponderee) &&
     is.integer(t$age) && identical(t$age, rep(40:60, 2L)) && is.double(t$levier) &&
     identical(unique(t$sexe), unique(X1$etapes$exposition$resultat$exposition$sexe)) &&
     all(t$qx > 0 & t$qx < 1) && all(t$etat == "observee") && all(t$poids > 0)
@@ -450,6 +451,18 @@ verifier("G cellule intérieure sans ligne (H, âge 50) : état interpolee, poid
     identical(s$cellules_ponderees[s$sexe == "H"], 20L) &&
     identical(x$etapes$lissage$diagnostics$cellules_interpolees, 1L)
 })
+verifier("G colonne ponderee (ADR 0017, point 5.8 (i), (ii) et (ix), #386) : cellule pondérée si et seulement si w > 0 ; égale à etat != interpolee et à poids > 0, fausse sur (H, 50) seule ; somme par segment égale à segments$cellules_ponderees ; contrat de table_construite() tenu (table rendue avec la colonne)", {
+  d <- jeu(); d <- d[!(d$sexe == "H" & d$age == 50), ]
+  x <- construire_table(d, ROLES, plan_l(lissage = avec(ordre_difference = 3, parametre_lissage = 1e3)))
+  t <- x$etapes$lissage$resultat$table_lissee
+  s <- x$etapes$lissage$resultat$segments
+  tous(list(type = is.logical(t$ponderee) && !anyNA(t$ponderee),
+            etat = identical(t$ponderee, t$etat != "interpolee"), poids = identical(t$ponderee, t$poids > 0),
+            unique = identical(which(!t$ponderee), which(t$sexe == "H" & t$age == 50L)),
+            somme = identical(vapply(s$sexe, function(v) sum(t$ponderee[t$sexe == v]), 0L, USE.NAMES = FALSE),
+                              s$cellules_ponderees),
+            contrat = identical(tablexp:::table_construite(x$etapes, "sexe", "lissage")$table, t)))
+})
 verifier("G levier (ADR 0017, point 5.5) : 0 exactement sur la cellule interpolee (H, 50), > 0 ailleurs ; somme de levier par segment, dans l'ordre de la table, identical() à segments$ddl_effectifs", {
   d <- jeu(); d <- d[!(d$sexe == "H" & d$age == 50), ]
   x <- construire_table(d, ROLES, plan_l(lissage = avec(ordre_difference = 3, parametre_lissage = 1e3)))
@@ -493,7 +506,8 @@ verifier("G sans segmentation : un segment, table sans clé", {
   d <- jeu()[seq_along(AGES), ]; d$sexe <- NULL
   x <- construire_table(d, ROLES[-1L], plan_l(segmentation = character(0)))
   t <- x$etapes$lissage$resultat$table_lissee
-  identical(names(t), c("age", "qx", "etat", "levier", "poids")) && identical(nrow(x$etapes$lissage$resultat$segments), 1L)
+  identical(names(t), c("age", "qx", "etat", "levier", "ponderee", "poids")) &&
+    identical(nrow(x$etapes$lissage$resultat$segments), 1L)
 })
 verifier("G avertissements : aucun sous wh_quadratique (aucune ligne d'étape lissage)",
          !any(X1$avertissements$etape == "lissage"))

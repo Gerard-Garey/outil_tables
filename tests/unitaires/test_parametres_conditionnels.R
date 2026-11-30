@@ -221,8 +221,9 @@ local({
   }
   tc <- function(t, segmentation = "sexe", ...) tablexp:::table_construite(etapes_de(t, ...), segmentation, "positionnement")
   # Colonne facultative levier (ADR 0017, point 5.5) : valeurs exactes en
-  # double, sommes par segment 3.5 (H) et 4 (F).
-  tl <- tp; tl$levier <- c(1, 1.5, 1, 1, 1, 2)
+  # double, sommes par segment 3.5 (H) et 4 (F) ; colonne ponderee avec elle
+  # (point 5.8 (iii), #386), toutes les cellules pondérées.
+  tl <- tp; tl$levier <- c(1, 1.5, 1, 1, 1, 2); tl$ponderee <- TRUE
   verifier("D table_construite() : table fabriquée conforme rendue telle quelle, plage_ages de l'étape, ddl_effectifs NULL", {
     r <- tc(tp)
     identical(r, list(table = tp, plage_ages = c(50, 52), ddl_effectifs = NULL))
@@ -315,6 +316,36 @@ local({
               trop_grande = cause(tc(tl, segments = avec(c(2L, 4L))), bornes),
               bornes_acceptees = identical(zero_n$ddl_effectifs$dimension_non_penalisee, c(0L, 3L)) &&
                 identical(names(zero_n$ddl_effectifs), c("sexe", "ddl_effectifs", "dimension_non_penalisee"))))
+  })
+  verifier("D table_construite(), colonne ponderee (ADR 0017, point 5.8 (iii) et (ix), #386) : levier sans ponderee, ponderee sans levier (avec ou sans ddl_effectifs), ponderee integer, double, character, logical avec attribut, avec NA, levier non nul sur une cellule non pondérée -> erreur de programmation préfixée par table_construite(), cause nommée ; cellule pondérée à levier nul acceptée (implication, non équivalence), cellule non pondérée à levier nul acceptée, table rendue avec la colonne ; table_positionnee sans aucune des quatre colonnes acceptée", {
+    sg <- data.frame(sexe = c("H", "F"), ddl_effectifs = c(3.5, 4), dimension_non_penalisee = c(2L, 3L),
+                     stringsAsFactors = FALSE)
+    cause <- function(expr, texte) {
+      e <- tryCatch({ force(expr); NULL }, error = function(e) e)
+      !is.null(e) && prefixee(stop(e)) && grepl(texte, conditionMessage(e), fixed = TRUE)
+    }
+    forme <- "colonne ponderee logical sans NA attendue"
+    p_avec <- function(v) { x <- tl; x$ponderee <- v; x }
+    sans_p <- tl[setdiff(names(tl), "ponderee")]
+    p_seule <- tp; p_seule$ponderee <- TRUE
+    p_attr <- p_avec(TRUE); attr(p_attr$ponderee, "unite") <- "cellule"
+    # Levier non nul sur une cellule non pondérée : (H, 51), levier 1,5.
+    non_nul <- p_avec(c(TRUE, FALSE, TRUE, TRUE, TRUE, TRUE))
+    # Implication : (H, 51) pondérée à levier nul, (H, 52) à 2,5 (somme H
+    # inchangée, 3,5, exacte en double) ; même table avec (H, 51) non pondérée.
+    pond_nul <- tl; pond_nul$levier <- c(1, 0, 2.5, 1, 1, 2)
+    non_pond_nul <- pond_nul; non_pond_nul$ponderee <- c(TRUE, FALSE, TRUE, TRUE, TRUE, TRUE)
+    r1 <- tc(pond_nul, segments = sg); r2 <- tc(non_pond_nul, segments = sg)
+    tous(list(sans_ponderee = cause(tc(sans_p, segments = sg), "sans colonne ponderee"),
+              seule = cause(tc(p_seule), "colonne ponderee pr"),
+              seule_ddl = cause(tc(p_seule, segments = sg), "colonne ponderee pr"),
+              integer = cause(tc(p_avec(1L), segments = sg), forme), double = cause(tc(p_avec(1), segments = sg), forme),
+              character = cause(tc(p_avec("TRUE"), segments = sg), forme), attribut = cause(tc(p_attr, segments = sg), forme),
+              na = cause(tc(p_avec(c(TRUE, NA, TRUE, TRUE, TRUE, TRUE)), segments = sg), forme),
+              levier_non_nul = cause(tc(non_nul, segments = sg), "colonne levier non nulle sur une cellule o"),
+              implication = identical(r1$table, pond_nul) && identical(r1$ddl_effectifs$ddl_effectifs, c(3.5, 4)),
+              non_ponderee_nulle = identical(r2$table, non_pond_nul),
+              positionnee = identical(tc(tp)$table, tp) && is.null(tc(tp)$ddl_effectifs)))
   })
   verifier("D table_construite(), témoins de l'audit m1 (#224) : table d'exposition sans la colonne evenements, ou avec un age NA -> erreur de programmation préfixée par table_construite(), avant grille_plage()", {
     ex_na <- ex; ex_na$age[3L] <- NA

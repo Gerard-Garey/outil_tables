@@ -56,7 +56,10 @@
 #  l'en-tête commité) passé à la comparaison au fichier, régimes et verdicts
 #  imprimés par plan, verrou du régime strict (TABLEXP_IMAGE définie ou
 #  GITHUB_ACTIONS = true), témoins de la règle absolue et du régime sur des
-#  copies temporaires de R15 et de R16.
+#  copies temporaires de R15 et de R16. Échelle déclarée des résidus de la
+#  validation (#385 ; annotation du 29/11/2026) : invariant (vi) à dix
+#  lignes et son témoin, témoins de la règle, de (viii) et de l'invariant
+#  (xi) des facteurs de cellule sur une copie temporaire de R10.
 #
 #  Usage (depuis la racine du dépôt) :
 #      Rscript tests/test_reproductibilite.R
@@ -531,6 +534,16 @@ TRANSITIONS_EN_COURS <- list()
 # tests_segments, R11 et R12 ; B42, décision du mainteneur du 29/11/2026)
 # close par la régénération de B42 (exécution 46250026655, sur 915071a) :
 # transition_374q2() et la constante SUBST_374Q2 retirées.
+
+# Transitions #389 (refus lissage_maximum_non_representable dans l'hypothèse
+# du lissage de wh_poisson, R16 et R17), #386 (colonne
+# table_lissee/ponderee, statuts de segments/dimension_non_penalisee et du
+# ddl de la validation lissee, R15 à R17) et #388 (constat de mesure du
+# statut de segments/parametre_lissage, R16) de B43 closes par la
+# régénération unique (R) de B43 (exécution 46318342653, sur ad80134) :
+# transition_389(), transition_386(), substituer_386(), transition_388(),
+# l'assertion « ponderee toute vraie » et les constantes *_389, *_386 et
+# *_388 retirées.
 
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
@@ -1100,20 +1113,36 @@ defauts_echelles <- function(echelles = ECHELLES_ABSOLUES, tolerances = TOLERANC
 }
 CLES_ECHELLES_ATTENDUES <- c("lissage/resultat/segments/residu_conservation_0", "lissage/resultat/segments/residu_conservation_1",
                              "validation/resultat/statistiques/valeur", "coherence_regularite/resultat/ages/delta1",
-                             "coherence_regularite/resultat/ages/delta2", "coherence_regularite/resultat/ordre_segments/ecart")
+                             "coherence_regularite/resultat/ages/delta2", "coherence_regularite/resultat/ordre_segments/ecart",
+                             "validation/resultat/cellules/residu_reponse", "validation/resultat/cellules/residu_pearson",
+                             "validation/resultat/cellules/residu_deviance", "validation/resultat/cellules/fluctuation_inf_asymptotique")
+FACTEURS_ECHELLES_ATTENDUS <- c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1)
+CLASSES_ECHELLES_ATTENDUES <- c(rep("abs_1e-10", 3L), rep("abs_1e-12", 3L), rep("abs_1e-10", 4L))
 verifier("ECHELLES_ABSOLUES : invariants (i) à (v) de la déclaration (clés de TOLERANCES, classes de CLASSES_ABSOLUES, facteurs finis > 0, couples (cle, selection) uniques et grammaire, aucune déclaration morte) (ADR 0009, annotation du 26/11/2026, (b) 4)", {
   d <- defauts_echelles()
   if (length(d)) d else TRUE
 })
-verifier("ECHELLES_ABSOLUES : (vi) six lignes, clés fixées ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotation du 26/11/2026, (b) 1 et 4)", {
-  if (nrow(ECHELLES_ABSOLUES) != 6L || !identical(sort(ECHELLES_ABSOLUES$cle), sort(CLES_ECHELLES_ATTENDUES)))
-    sprintf("%d ligne(s), clés : %s", nrow(ECHELLES_ABSOLUES), paste(ECHELLES_ABSOLUES$cle, collapse = ", "))
-  else if (!identical(CLASSES_ABSOLUES, c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12))) "CLASSES_ABSOLUES différente de la déclaration"
-  else if (any(names(CLASSES_ABSOLUES) %in% names(CLASSES_TOLERANCE))) "nom de classe absolue commun avec CLASSES_TOLERANCE"
-  else if (!identical(ECHELLES_ABSOLUES$facteur[match(CLES_ECHELLES_ATTENDUES, ECHELLES_ABSOLUES$cle)], c(1, 120, 1, 2, 4, 2)) ||
-           !identical(ECHELLES_ABSOLUES$classe[match(CLES_ECHELLES_ATTENDUES, ECHELLES_ABSOLUES$cle)], rep(c("abs_1e-10", "abs_1e-12"), each = 3L)))
-    "facteurs ou classes différents de l'annotation du 26/11/2026, (b) 2"
+# Invariant (vi) (annotation du 26/11/2026, (b) 4 ; amendé par l'annotation
+# du 29/11/2026, (b) 5 : dix lignes) : TRUE ou la raison.
+defaut_vi <- function(echelles = ECHELLES_ABSOLUES, classes = CLASSES_ABSOLUES) {
+  if (nrow(echelles) != 10L || !identical(sort(echelles$cle), sort(CLES_ECHELLES_ATTENDUES)))
+    sprintf("%d ligne(s), clés : %s", nrow(echelles), paste(echelles$cle, collapse = ", "))
+  else if (!identical(classes, c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12))) "CLASSES_ABSOLUES différente de la déclaration"
+  else if (any(names(classes) %in% names(CLASSES_TOLERANCE))) "nom de classe absolue commun avec CLASSES_TOLERANCE"
+  else if (!identical(echelles$facteur[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], FACTEURS_ECHELLES_ATTENDUS) ||
+           !identical(echelles$classe[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], CLASSES_ECHELLES_ATTENDUES))
+    "facteurs ou classes différents des annotations du 26/11/2026, (b) 2, et du 29/11/2026, (b)"
   else TRUE
+}
+verifier("ECHELLES_ABSOLUES : (vi) dix lignes, clés, facteurs et classes fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, et du 29/11/2026, (b) 5)",
+         defaut_vi())
+verifier("témoin (vi) : ECHELLES_ABSOLUES amputée d'une des quatre lignes des résidus (annotation du 29/11/2026), ou facteur 6 de residu_pearson ou de residu_deviance changé en 1 -> le test de (vi) échoue", {
+  e <- ECHELLES_ABSOLUES
+  cles <- CLES_ECHELLES_ATTENDUES[7:10]
+  amputees <- vapply(cles, function(k) is.character(defaut_vi(e[e$cle != k, , drop = FALSE])), NA)
+  changes <- vapply(cles[2:3], function(k) { x <- e; x$facteur[x$cle == k] <- 1; is.character(defaut_vi(x)) }, NA)
+  if (all(amputees) && all(changes)) TRUE else
+    sprintf("défaut non relevé : %s", paste(c(names(amputees)[!amputees], paste(names(changes)[!changes], "(facteur 1)")), collapse = ", "))
 })
 verifier("ECHELLES_ABSOLUES : (b) 5, échelles valides du côté de la référence dans chaque fichier commité qui porte un chemin couvert (aucune déclaration d'échelle invalide)", {
   inv <- unlist(lapply(names(REFERENCES_LUES), function(id) {
@@ -2345,7 +2374,7 @@ verifier("témoin (invariants de la déclaration) : clé absente de TOLERANCES (
   d_v <- defauts_echelles(references = REFERENCES_LUES["R1"])
   any(grepl("(i)", d_i, fixed = TRUE)) && any(grepl("(ii)", d_ii, fixed = TRUE)) && any(grepl("(iii)", d_iii, fixed = TRUE)) &&
     any(grepl("répété", d_iv, fixed = TRUE, useBytes = TRUE)) && any(grepl("grammaire", d_g, fixed = TRUE)) &&
-    length(d_v) == 6L && all(grepl("(v)", d_v, fixed = TRUE)) && !length(defauts_echelles())
+    length(d_v) == 10L && all(grepl("(v)", d_v, fixed = TRUE)) && !length(defauts_echelles())
 })
 verifier("témoin (impression) : grandeur jugée par la règle absolue imprimée avec S, facteur et classe ; ligne de sa classe absolue non nulle", {
   cas <- CAS_ABSOLUS[[1L]]
@@ -2353,8 +2382,127 @@ verifier("témoin (impression) : grandeur jugée par la règle absolue imprimée
   l <- imprimer_comparaison(r)
   S <- echelle_de(cas$chemin, cas$ref)$S[cas$i]
   any(grepl(sprintf("règle absolue : |a - b| / (facteur x S) max 5e-11, S = %.17g, facteur = 1, classe abs_1e-10", S), l, fixed = TRUE, useBytes = TRUE)) &&
-    any(grepl("classe abs_1e-10 : 5e-11 (3 grandeur(s) double)", l, fixed = TRUE, useBytes = TRUE)) &&
+    any(grepl("classe abs_1e-10 : 5e-11 (7 grandeur(s) double)", l, fixed = TRUE, useBytes = TRUE)) &&
     any(grepl("classe abs_1e-12 : 0 (0 grandeur(s) double)", l, fixed = TRUE, useBytes = TRUE))
+})
+
+# Échelle déclarée des résidus de la validation (ADR 0009, annotation du
+# 29/11/2026, (b), (d) et (f) 2 ; #385), sur une copie temporaire de R10 :
+# borne tau x facteur x S calculée ici, sans echelle_de() (tau de la classe
+# abs_1e-10, facteur de l'annotation, S lue dans la colonne soeur de la
+# référence), pour que les témoins jugent la déclaration et non s'y
+# réfèrent. Chaînes comparées en échappements \u (locale C).
+REF10 <- copie_reference("R10")
+CH_CELL <- "etapes/validation/resultat/cellules"
+CH_RREP <- joindre(CH_CELL, "residu_reponse"); CH_RPEA <- joindre(CH_CELL, "residu_pearson")
+CH_RDEV <- joindre(CH_CELL, "residu_deviance"); CH_FINF <- joindre(CH_CELL, "fluctuation_inf_asymptotique")
+CH_FSUP <- joindre(CH_CELL, "fluctuation_sup_asymptotique"); CH_ATT <- joindre(CH_CELL, "attendus")
+CH_EVC <- joindre(CH_CELL, "evenements")
+V_ECART <- "\u00e9cart"; V_SOUS <- "sous tol\u00e9rance"
+CAS_RESIDUS <- list(
+  list(chemin = CH_RREP, facteur = 1, echelle = CH_ATT), list(chemin = CH_RPEA, facteur = 6, echelle = CH_ATT),
+  list(chemin = CH_RDEV, facteur = 6, echelle = CH_ATT), list(chemin = CH_FINF, facteur = 1, echelle = CH_FSUP))
+for (k in seq_along(CAS_RESIDUS)) CAS_RESIDUS[[k]]$i <- which(is.finite(REF10$valeurs[[CAS_RESIDUS[[k]]$chemin]]) &
+                                                               REF10$valeurs[[CAS_RESIDUS[[k]]$chemin]] != 0)[1L]
+borne_residu <- function(cas, ref = REF10) CLASSES_ABSOLUES[["abs_1e-10"]] * cas$facteur * ref$valeurs[[cas$echelle]][cas$i]
+for (cas in CAS_RESIDUS) for (q in c(0.9, 1.1)) {
+  v_att <- if (q < 1) V_SOUS else V_ECART
+  verifier(sprintf("témoin (résidus, #385) : %s de R10, élément %d, altéré de %.1f x 1e-10 x %g x %s -> « %s »", basename(cas$chemin), cas$i, q,
+                   cas$facteur, basename(cas$echelle), if (q < 1) "sous tolérance" else "écart"), {
+    a <- REF10$valeurs[[cas$chemin]][cas$i]
+    attendu(comparer_references(REF10, par_fichier(modifier(REF10, cas$chemin, cas$i, a + q * borne_residu(cas)))), q < 1, cas$chemin, v_att)
+  })
+}
+verifier("témoin (résidus, #385) : residu_reponse de R10, changement de signe sous la bande (0,3 contre -0,3 x 1e-10 x A) -> « sous tolérance »", {
+  cas <- CAS_RESIDUS[[1L]]; B <- borne_residu(cas)
+  ref <- par_fichier(modifier(REF10, cas$chemin, cas$i, 0.3 * B))
+  attendu(comparer_references(ref, par_fichier(modifier(REF10, cas$chemin, cas$i, -0.3 * B))), TRUE, cas$chemin, V_SOUS)
+})
+verifier("témoin (résidus, #385) : residu_reponse de R10, zéro contre non nul sous la bande (0 contre 0,5 x 1e-10 x A) -> « sous tolérance »", {
+  cas <- CAS_RESIDUS[[1L]]; B <- borne_residu(cas)
+  ref <- par_fichier(modifier(REF10, cas$chemin, cas$i, 0))
+  attendu(comparer_references(ref, par_fichier(modifier(REF10, cas$chemin, cas$i, 0.5 * B))), TRUE, cas$chemin, V_SOUS)
+})
+for (ch in c(CH_FSUP, CH_ATT)) {
+  verifier(sprintf("témoin (résidus, #385) : colonne non couverte %s de R10 altérée de 2e-12 en relatif -> « écart » (règle relative, classe 1e-12)", basename(ch)), {
+    i <- which(is.finite(REF10$valeurs[[ch]]) & REF10$valeurs[[ch]] != 0)[1L]
+    r <- comparer_references(REF10, par_fichier(modifier(REF10, ch, i, REF10$valeurs[[ch]][i] * (1 + 2e-12))))
+    isTRUE(attendu(r, FALSE, ch, V_ECART)) && is.na(r$grandeurs$classe_absolue[r$grandeurs$chemin == ch])
+  })
+}
+# (viii) et (xi) : déclaration d'échelle invalide côté référence, vecteur
+# identique, plan en échec, raison imprimée ; aucun autre chemin invalide.
+I_CELL <- CAS_RESIDUS[[1L]]$i
+avec_cellule <- function(D, A, rD = NULL, ref = REF10, i = I_CELL) {
+  ref <- modifier(modifier(ref, CH_EVC, i, D), CH_ATT, i, A)
+  if (!is.null(rD)) ref <- modifier(ref, CH_RDEV, i, rD)
+  ref
+}
+deviance_exacte <- function(D, A) sign(D - A) * sqrt(2 * ((if (D > 0) D * log(D / A) else 0) - (D - A)))
+sans_evenements <- function(ref = REF10) {
+  garde <- names(ref$types) != CH_EVC
+  ref$types <- ref$types[garde]; ref$valeurs <- ref$valeurs[garde]; ref
+}
+# Colonne evenements d'un autre type (character) ou d'une autre longueur
+# (dernier élément retiré) : branche de type et de longueur de (xi). Ces
+# deux copies sont comparées en mémoire, sans repasser par le fichier
+# (fichier = FALSE) : l'altération porte sur la structure de l'objet lu.
+evenements_character <- function(ref = REF10) {
+  ref$types[[CH_EVC]] <- "character"; ref$valeurs[[CH_EVC]] <- as.character(ref$valeurs[[CH_EVC]]); ref
+}
+evenements_tronques <- function(ref = REF10) { v <- ref$valeurs[[CH_EVC]]; ref$valeurs[[CH_EVC]] <- v[-length(v)]; ref }
+invalides_seuls <- function(r, chemins, motif = NULL) {
+  v <- vapply(chemins, function(ch) isTRUE(invalide_attendu(r, ch)), NA)
+  autres <- r$grandeurs$chemin[r$grandeurs$verdict == VERDICT_ECHELLE_INVALIDE & !r$grandeurs$chemin %in% chemins]
+  raisons <- r$echelles_invalides[startsWith(r$echelles_invalides, paste0(chemins[1L], " : "))]
+  m <- is.null(motif) || any(grepl(motif, raisons, fixed = TRUE))
+  if (all(v) && !length(autres) && m) TRUE else
+    sprintf("invalides : %s ; raisons : %s", paste(r$grandeurs$chemin[r$grandeurs$verdict == VERDICT_ECHELLE_INVALIDE], collapse = ", "),
+            paste(r$echelles_invalides, collapse = " | "))
+}
+for (cas in list(
+  list(nom = "attendus nul", ref = modifier(REF10, CH_ATT, I_CELL, 0), chemins = c(CH_RREP, CH_RPEA, CH_RDEV), motif = "(viii)"),
+  list(nom = "attendus négatif", ref = modifier(REF10, CH_ATT, I_CELL, -1), chemins = c(CH_RREP, CH_RPEA, CH_RDEV), motif = "(viii)"),
+  list(nom = "attendus manquant (NA, non fini)", ref = modifier(REF10, CH_ATT, I_CELL, NA_real_), chemins = c(CH_RREP, CH_RPEA, CH_RDEV), motif = "(viii)"),
+  list(nom = "fluctuation_sup_asymptotique non finie (Inf) où fluctuation_inf_asymptotique est finie",
+       ref = modifier(REF10, CH_FSUP, CAS_RESIDUS[[4L]]$i, Inf), chemins = CH_FINF, motif = "(viii)"),
+  list(nom = "F_P > 6 (D = 1, A = 0,05 : F_P = 47 ; r_D exact)", ref = avec_cellule(1L, 0.05, deviance_exacte(1, 0.05)),
+       chemins = c(CH_RPEA, CH_RDEV), motif = "F_P"),
+  list(nom = "F_D > 5 (D = 0, A = 0,01 : F_P = 5, F_D = 7,07 ; r_D exact)", ref = avec_cellule(0L, 0.01, deviance_exacte(0, 0.01)),
+       chemins = CH_RDEV, motif = "F_D"),
+  list(nom = "r_D = 0, limite 1 / sqrt(A) = 10 > 5 (D = 0, A = 0,01)", ref = avec_cellule(0L, 0.01, 0), chemins = CH_RDEV, motif = "F_D"),
+  list(nom = "evenements manquant (NA, non fini) où le résidu est fini", ref = modifier(REF10, CH_EVC, I_CELL, NA_integer_),
+       chemins = c(CH_RPEA, CH_RDEV), motif = "(xi)"),
+  list(nom = "colonne evenements retirée", ref = sans_evenements(), chemins = c(CH_RPEA, CH_RDEV), motif = "(xi)"),
+  list(nom = "colonne evenements de type character", ref = evenements_character(), chemins = c(CH_RPEA, CH_RDEV), motif = "(xi)", fichier = FALSE),
+  list(nom = "colonne evenements tronquée (un élément de moins)", ref = evenements_tronques(), chemins = c(CH_RPEA, CH_RDEV), motif = "(xi)", fichier = FALSE),
+  list(nom = "frontière de F_D : D = 0, A = 1 / 60,5, r_D exact (F_D = 5,5 > facteur - 1 = 5 ; F_P = 3,9 <= 6)",
+       ref = avec_cellule(0L, 1 / 60.5, deviance_exacte(0, 1 / 60.5)), chemins = CH_RDEV, motif = "F_D"),
+  list(nom = "frontière de F_P : D = 1, A = 0,21 (F_P = 6,29 > 6 ; F_D = 3,03 <= 5, r_D exact)",
+       ref = avec_cellule(1L, 0.21, deviance_exacte(1, 0.21)), chemins = CH_RPEA, motif = "F_P"))) {
+  verifier(sprintf("témoin (résidus, #385) : %s -> « déclaration d'échelle invalide » sur %s, raison %s, plan en échec (vecteur identique)", cas$nom,
+                   paste(basename(cas$chemins), collapse = ", "), cas$motif), {
+    ref <- if (isFALSE(cas$fichier)) cas$ref else par_fichier(cas$ref)
+    invalides_seuls(comparer_references(ref, ref), cas$chemins, cas$motif)
+  })
+}
+verifier("témoin (résidus, #385) : (xi) r_D = 0 sur une cellule où 1 / sqrt(A) <= 5 (A de R10 conservé) -> déclaration valide, plan réussi", {
+  A <- REF10$valeurs[[CH_ATT]][I_CELL]
+  ref <- par_fichier(modifier(REF10, CH_RDEV, I_CELL, 0))
+  r <- comparer_references(ref, ref)
+  1 / sqrt(A) <= 5 && isTRUE(r$ok) && !length(r$echelles_invalides) && meme(verdict(r, CH_RDEV), "identique")
+})
+verifier("témoin (résidus, #385) : (xi) bornes lues sur la ligne d'ECHELLES_ABSOLUES pour residu_deviance (facteur porté à 9 : la cellule D = 0, A = 0,01, F_D = 7,07 <= 8, devient valide)", {
+  e <- ECHELLES_ABSOLUES; e$facteur[e$cle == CLE_RESIDU_DEVIANCE] <- 9
+  ref <- par_fichier(avec_cellule(0L, 0.01, deviance_exacte(0, 0.01)))
+  r <- comparer_references(ref, ref, echelles = e)
+  isTRUE(r$ok) && !length(r$echelles_invalides) && meme(verdict(r, CH_RDEV), "identique")
+})
+verifier("témoin (résidus, #385) : (xi) bornes lues sur la ligne d'ECHELLES_ABSOLUES (facteur de residu_pearson porté à 50 : la cellule F_P = 47 devient valide pour Pearson)", {
+  e <- ECHELLES_ABSOLUES; e$facteur[e$cle == CLE_RESIDU_PEARSON] <- 50
+  ref <- par_fichier(avec_cellule(1L, 0.05, deviance_exacte(1, 0.05)))
+  r <- comparer_references(ref, ref, echelles = e)
+  meme(verdict(r, CH_RPEA), "identique") && isTRUE(invalides_seuls(r, CH_RDEV, "F_D"))
 })
 
 # Régime de comparaison ((f) 3) : table de vérité de regime_comparaison().

@@ -3,7 +3,8 @@
 #  comparaison absolue à une échelle déclarée et du régime de constat hors
 #  plateforme de référence, sous permutation des lignes de l'entrée (issue
 #  #243, étape (1) de B39 ; ADR 0009, annotation du 26/11/2026, (c) 2, (c) 4
-#  et (g) 4 ; décision du mainteneur M606)
+#  et (g) 4 ; décision du mainteneur M606) ; étendue par #385 (étape (4c) de
+#  B43 ; ADR 0009, annotation du 29/11/2026, (e) 3 et (f) 3)
 #
 #  Hors des batteries et hors CI (aucun seuil ; sortie citée au commit, puis
 #  rejouée après la régénération (R), annotation du 26/11/2026, (h) 5).
@@ -42,10 +43,28 @@
 #  132, 33, 598, 24 ; 104 pour les trois clés reclassées), et conformité aux
 #  attendus de (g) 4.
 #
+#  Extension #385 (annotation du 29/11/2026) : les quatre clés des résidus de
+#  la validation (residu_reponse, residu_pearson, residu_deviance,
+#  fluctuation_inf_asymptotique) sont des chemins de la règle absolue comme
+#  les six autres ; leur rapport |a - b| / (tau x facteur x S) est imprimé.
+#  Attendus lus selon (e) 3 de cette annotation, dans les deux modes : R15
+#  en écart, en régime strict, sur les quatre recopies de
+#  CONSTATS_HORS_PLATEFORME et elles seules, sans écart en régime de
+#  constat ; R16 en écart, en régime strict, sur ses onze chemins et eux
+#  seuls, sans écart en régime de constat ; R8, R9 et R10 sans écart dans
+#  les deux régimes. Les éléments couverts doivent rester sous leur borne,
+#  sauf ceux d'un chemin entièrement couvert et attendu en écart (résidus de
+#  R16 : bruit de lambda^ en amont, annotation du 29/11/2026, (e) 1).
+#  Mode `385` (mesure (f) 3) : huit permutations, graines 22028701 à
+#  22028708 (GRAINES_385 ; 22028704 à 22028708 : même réserve k = 7), plans
+#  R8, R9, R10, R15 et R16 ; rapport maximal attendu des quatre clés sur R8,
+#  R9, R10 et R15 de l'ordre de 0,0017 au plus (marge d'au moins 588).
+#
 #  Usage (depuis la racine du dépôt, locale UTF-8 recommandée) :
-#      LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R [n]
+#      LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R [n | 385]
 #  n (facultatif) : nombre de graines lues dans GRAINES_PERMUTATION, dans
-#  l'ordre (défaut : les vingt-trois).
+#  l'ordre (défaut : les vingt-trois), plans R15 et R16 ; `385` : mode de la
+#  mesure (f) 3 de l'annotation du 29/11/2026.
 # -----------------------------------------------------------------------------
 
 local({
@@ -64,10 +83,16 @@ GRAINES_PERMUTATION <- c(22028701L, 22028702L, 22028703L,
                          22028711L, 22028712L, 22028713L, 22028714L, 22028715L, 22028716L, 22028717L,
                          22028718L, 22028719L, 22028720L, 22028721L, 22028722L, 22028723L, 22028724L,
                          22028725L, 22028726L, 22028727L, 22028728L, 22028729L, 22028730L)
+GRAINES_385 <- 22028701L:22028708L
 args <- commandArgs(trailingOnly = TRUE)
-n_graines <- if (length(args)) as.integer(args[1L]) else length(GRAINES_PERMUTATION)
-stopifnot(!is.na(n_graines), n_graines >= 1L, n_graines <= length(GRAINES_PERMUTATION))
-graines <- GRAINES_PERMUTATION[seq_len(n_graines)]
+MODE_385 <- length(args) && identical(args[1L], "385")
+if (MODE_385) {
+  graines <- GRAINES_385
+} else {
+  n_graines <- if (length(args)) as.integer(args[1L]) else length(GRAINES_PERMUTATION)
+  stopifnot(!is.na(n_graines), n_graines >= 1L, n_graines <= length(GRAINES_PERMUTATION))
+  graines <- GRAINES_PERMUTATION[seq_len(n_graines)]
+}
 
 # --- plateforme et graines consignées ----------------------------------------------
 
@@ -78,13 +103,16 @@ cat("La_library() :", La_library(), "\n")
 cat("extSoftVersion()[\"BLAS\"] :", unname(extSoftVersion()["BLAS"]), "\n")
 cat("Plateforme (lignes contrôlées) :\n"); cat(paste0("  ", plateforme$controle), sep = "\n")
 cat("Écarts à la plateforme de référence :", if (length(plateforme$defauts)) paste(plateforme$defauts, collapse = " ; ") else "aucun", "\n")
+cat("Mode :", if (MODE_385) "385 (annotation du 29/11/2026, (f) 3)" else "(g) 4 de l'annotation du 26/11/2026", "\n")
 cat("Graines de permutation :", paste(graines, collapse = ", "), "\n")
 cat("Générateur des permutations : set.seed(graine, \"Mersenne-Twister\", \"Inversion\", \"Rejection\"), sample.int()\n\n")
 
 # --- entrée, plans et objets nominaux ----------------------------------------------
 
-ENTREE <- jeu_reference()
-PLANS <- plans_reference()[c("R15", "R16")]
+PLANS <- plans_reference()[if (MODE_385) c("R8", "R9", "R10", "R15", "R16") else c("R15", "R16")]
+# Entrée de chaque plan (R9 : reference_defauts, jeu_reference() altéré ; les
+# autres : reference, jeu_reference()), comme la batterie.
+ENTREES <- entrees_des_plans(PLANS)
 permuter <- function(entree, graine) {
   set.seed(graine, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
   entree$donnees <- entree$donnees[sample.int(nrow(entree$donnees)), , drop = FALSE]
@@ -96,7 +124,7 @@ aplatir_plan <- function(entree, p)
 NOMINAUX <- lapply(PLANS, function(p) lire_reference(file.path(RACINE, "tests", "reference", paste0(p$identifiant, ".tsv"))))
 for (id in names(PLANS)) {
   t0 <- proc.time()[["elapsed"]]
-  r <- comparer_references(NOMINAUX[[id]], aplatir_plan(ENTREE, PLANS[[id]]))
+  r <- comparer_references(NOMINAUX[[id]], aplatir_plan(ENTREES[[PLANS[[id]]$entree]], PLANS[[id]]))
   cat(sprintf("Contrôle d'entrée, %s : objet recalculé contre le fichier commité : %s (%d grandeurs, %d identiques ; %.1f s)\n", id,
               if (r$ok) "OK" else "ECHEC", nrow(r$grandeurs), sum(r$grandeurs$verdict == "identique"),
               proc.time()[["elapsed"]] - t0))
@@ -117,6 +145,16 @@ neutraliser <- function(g, nominal) {
 # Verdicts comparés sur leur motif ASCII ou aux constantes de l'outillage (un
 # littéral non ASCII de ce fichier n'est pas marqué en locale C).
 admis <- function(v) v == "identique" | grepl("^sous tol", v, useBytes = TRUE)
+CLES_RESIDUS <- paste0("etapes/validation/resultat/cellules/",
+                       c("residu_reponse", "residu_pearson", "residu_deviance", "fluctuation_inf_asymptotique"))
+# Attendus (annotation du 26/11/2026, (g) 4, lus selon l'annotation du
+# 29/11/2026, (e) 3) : chemins en écart en régime strict (S) et de constat (C).
+recopies_r15 <- CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R15"]
+ATTENDUS <- list(
+  R8 = list(S = character(0), C = character(0)), R9 = list(S = character(0), C = character(0)),
+  R10 = list(S = character(0), C = character(0)),
+  R15 = list(S = recopies_r15, C = character(0)),
+  R16 = list(S = CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R16"], C = character(0)))[names(PLANS)]
 CLES_RECLASSEES <- paste0("etapes/coherence_regularite/resultat/regularite/", c("regularite", "r_estime", "regularite_r"))
 chemins_absolus <- function(nominal) {
   d <- names(nominal$types)[nominal$types == "double"]
@@ -131,7 +169,7 @@ for (id in names(PLANS)) {
   abs_ch <- chemins_absolus(NOMINAUX[[id]])
   for (graine in graines) {
     t0 <- proc.time()[["elapsed"]]
-    g <- neutraliser(aplatir_plan(permuter(ENTREE, graine), PLANS[[id]]), NOMINAUX[[id]])
+    g <- neutraliser(aplatir_plan(permuter(ENTREES[[PLANS[[id]]$entree]], graine), PLANS[[id]]), NOMINAUX[[id]])
     rs <- comparer_references(NOMINAUX[[id]], g)
     rc <- comparer_references(NOMINAUX[[id]], g, constats = constats)
     gs <- rs$grandeurs; gc <- rc$grandeurs
@@ -154,15 +192,19 @@ for (id in names(PLANS)) {
       # statistiques/valeur de R16, chemin déclaré de (f) 2) ; pour une clé
       # reclassée, le vecteur.
       elements_ok <- if (absolu) gs$ecart_absolu_max[k] <= CLASSES_ABSOLUES[[gs$classe_absolue[k]]] else admis(gs$verdict[k])
+      # Exigé, sauf pour un chemin entièrement couvert et attendu en écart
+      # (résidus de R16, annotation du 29/11/2026, (e) 1).
+      exige <- !absolu || !(c_ %in% ATTENDUS[[id]]$S) || !all(echelle_de(c_, NOMINAUX[[id]])$couvert)
       lignes[[length(lignes) + 1L]] <- data.frame(plan = id, graine = graine, chemin = c_, verdict = gs$verdict[k],
-                                                  elements_ok = elements_ok,
+                                                  elements_ok = elements_ok, exige = exige,
+                                                  rapport = if (absolu) gs$ecart_absolu_max[k] / CLASSES_ABSOLUES[[gs$classe_absolue[k]]] else NA_real_,
                                                   regle = if (absolu) gs$classe_absolue[k] else "1e-10 (relative)",
                                                   mesure = if (absolu) gs$ecart_absolu_max[k] * ECHELLES_ABSOLUES$facteur[cle_couvre(ECHELLES_ABSOLUES$cle, c_)]
                                                            else gs$ecart_relatif_max[k],
                                                   stringsAsFactors = FALSE)
     }
     lignes[[length(lignes) + 1L]] <- data.frame(plan = id, graine = graine, chemin = "(écarts)", verdict = NA_character_,
-                                                elements_ok = NA,
+                                                elements_ok = NA, exige = NA, rapport = NA_real_,
                                                 regle = paste(c(paste("S:", paste(ecart_s, collapse = "|")),
                                                                 paste("C:", paste(ecart_c, collapse = "|"))), collapse = " ## "),
                                                 mesure = NA_real_, stringsAsFactors = FALSE)
@@ -184,7 +226,8 @@ for (c_ in unique(m$chemin)) for (id in unique(m$plan[m$chemin == c_])) {
                 l$classe, l$facteur, if (max(x$mesure) > 0) sprintf("%.0f", tau * l$facteur / max(x$mesure)) else "infinie (aucun écart)",
                 paste(names(table(x$verdict)), table(x$verdict), collapse = ", ")))
     if (!all(admis(x$verdict)))
-      cat("    (verdict du vecteur : il porte aussi des éléments non couverts, jugés par la règle relative ; éléments couverts sous leur borne :",
+      cat(if (all(x$exige)) "    (verdict du vecteur : il porte aussi des éléments non couverts, jugés par la règle relative ; éléments couverts sous leur borne :"
+          else "    (chemin entièrement couvert, attendu en écart : bruit en amont, borne non exigée ; éléments couverts sous leur borne :",
           if (all(x$elements_ok)) "oui)\n" else "NON)\n")
   } else {
     cat(sprintf("  %s, %s : écart relatif max = %.3g ; classe 1e-10 (relative) ; marge %s ; verdicts : %s\n", id, c_, max(x$mesure),
@@ -193,31 +236,40 @@ for (c_ in unique(m$chemin)) for (id in unique(m$plan[m$chemin == c_])) {
   }
 }
 cat("Marges de l'annotation du 26/11/2026, (c) 4 (vingt-trois permutations, rapportées) : residu_conservation_0 64, residu_conservation_1 124, smr/ecart 132, delta1 33, delta2 598, ordre_segments/ecart 24 ; clés reclassées 104\n")
+# Quatre clés des résidus (#385) : rapport |a - b| / (tau x facteur x S) sur
+# R8, R9, R10 et R15 (annotation du 29/11/2026, (f) 3).
+r4 <- m[m$chemin %in% CLES_RESIDUS & m$plan %in% c("R8", "R9", "R10", "R15"), ]
+if (nrow(r4)) {
+  cat(sprintf("Quatre clés des résidus (#385), plans %s : rapport max |a - b| / (tau x facteur x S) = %.3g ; marge %s (%s ; condition de réexamen, annotation du 26/11/2026, (c) 5 : marge inférieure à 10)\n",
+              paste(unique(r4$plan), collapse = ", "), max(r4$rapport),
+              if (max(r4$rapport) > 0) sprintf("%.0f", 1 / max(r4$rapport)) else "infinie (aucun écart)",
+              if (MODE_385) "attendu sur les huit permutations, annotation du 29/11/2026, (c) 3 et (f) 3 : rapport de l'ordre de 0,0017 au plus, marge d'au moins 588"
+              else "l'attendu de 588 de l'annotation du 29/11/2026, (c) 3, porte sur les huit permutations du mode 385"))
+  for (c_ in CLES_RESIDUS) for (id in unique(r4$plan)) {
+    x <- r4[r4$chemin == c_ & r4$plan == id, ]
+    if (nrow(x)) cat(sprintf("    %s, %s : rapport max %.3g\n", id, basename(c_), max(x$rapport)))
+  }
+}
 
-# Attendus de (g) 4 (hypothèse tirée de la remesure (0′)) : les six chemins
-# de (b) et les trois clés de (d) identiques ou sous tolérance ; strict : R16
-# en écart sur les onze chemins de (f) 1 et eux seuls, R15 sur les quatre
-# recopies et les trois résidus ; constat : R16 sans écart, R15 en écart sur
-# les trois résidus seuls.
+# Attendus : ATTENDUS (ci-dessus), lus selon l'annotation du 29/11/2026, (e) 3
+# (remplace l'attendu de (g) 4 de l'annotation du 26/11/2026 pour les trois
+# résidus de R15, désormais sous leur échelle déclarée).
 e <- tab[tab$chemin == "(écarts)", ]
 morceaux <- function(s, cle) {
   p <- sub(paste0("^", cle, ": "), "", strsplit(s, " ## ", fixed = TRUE)[[1L]][if (cle == "S") 1L else 2L])
   if (nzchar(p)) strsplit(p, "|", fixed = TRUE)[[1L]] else character(0)
 }
-residus <- paste0("etapes/validation/resultat/cellules/residu_", c("reponse", "pearson", "deviance"))
-attendus <- list(
-  R16 = list(S = CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R16"], C = character(0)),
-  R15 = list(S = c(CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R15"], residus), C = residus))
+attendus <- ATTENDUS
 # Deux lectures, imprimées l'une et l'autre (la décision revient à actuary,
 # (g) 4) : égalité exacte de l'ensemble des chemins en écart avec l'attendu
 # (lecture stricte, à chaque permutation) et inclusion (aucun chemin en écart
 # hors de l'attendu). Les graines de la remesure (0′), (c) 2, sont
 # distinguées des vingt de (c) 4.
 GRAINES_C2 <- GRAINES_PERMUTATION[1:3]
-cat("\nConformité aux attendus de (g) 4, par permutation (égalité exacte ; inclusion) :\n")
-ok_absolus <- all(m$elements_ok)
-cat(sprintf("  éléments couverts des six chemins de (b) sous leur borne, trois clés de (d) identiques ou sous tolérance : %s%s\n",
-            if (ok_absolus) "oui" else "NON", if (ok_absolus) "" else paste0(" (", paste(unique(m$chemin[!m$elements_ok]), collapse = ", "), ")")))
+cat("\nConformité aux attendus, par permutation (égalité exacte ; inclusion) :\n")
+ok_absolus <- all(m$elements_ok[m$exige])
+cat(sprintf("  éléments couverts des dix chemins d'ECHELLES_ABSOLUES sous leur borne (hors résidus de R16, attendus en écart), trois clés de (d) identiques ou sous tolérance : %s%s\n",
+            if (ok_absolus) "oui" else "NON", if (ok_absolus) "" else paste0(" (", paste(unique(m$chemin[m$exige & !m$elements_ok]), collapse = ", "), ")")))
 e$egal <- NA; e$inclus <- NA
 for (k in seq_len(nrow(e))) {
   a <- attendus[[e$plan[k]]]
@@ -232,7 +284,7 @@ for (k in seq_len(nrow(e))) {
 c2 <- e$graine %in% GRAINES_C2
 cat(sprintf("\nGraines de (c) 2 (%s) : égalité exacte %d / %d ; inclusion %d / %d\n", paste(GRAINES_C2, collapse = ", "),
             sum(e$egal[c2]), sum(c2), sum(e$inclus[c2]), sum(c2)))
-cat(sprintf("Vingt graines de (c) 4 : égalité exacte %d / %d ; inclusion %d / %d\n", sum(e$egal[!c2]), sum(!c2),
+cat(sprintf("Autres graines (%s) : égalité exacte %d / %d ; inclusion %d / %d\n", if (MODE_385) "22028704 à 22028708" else "vingt de (c) 4", sum(e$egal[!c2]), sum(!c2),
             sum(e$inclus[!c2]), sum(!c2)))
 # Verdict unique, lecture de (g) 4 visée par actuary le 26/11/2026 (trois
 # conditions) : égalité exacte sur les graines de (c) 2, inclusion sur toutes,
@@ -245,8 +297,8 @@ couv <- vapply(names(attendus), function(id) {
   setequal(s_tous, attendus[[id]]$S) && setequal(c_tous, attendus[[id]]$C)
 }, NA)
 conforme <- ok_absolus && all(e$egal[c2]) && all(e$inclus) && all(couv)
-cat(sprintf("Résultat (lecture de (g) 4 visée par actuary le 26/11/2026) : égalité sur les graines de (c) 2 %d / %d ; inclusion %d / %d ; chaque chemin attendu en écart au moins une fois : %s ; éléments couverts sous leur borne : %s => %s\n",
-            sum(e$egal[c2]), sum(c2), sum(e$inclus), nrow(e), if (all(couv)) "oui" else paste("NON (", paste(names(couv)[!couv], collapse = ", "), ")"),
+cat(sprintf("Résultat (lecture de l'attendu visée par actuary le 26/11/2026 ; attendus de l'annotation du 29/11/2026, (e) 3%s) : égalité sur les graines de (c) 2 %d / %d ; inclusion %d / %d ; chaque chemin attendu en écart au moins une fois : %s ; éléments couverts sous leur borne : %s => %s\n",
+            if (MODE_385) " et (f) 3" else "", sum(e$egal[c2]), sum(c2), sum(e$inclus), nrow(e), if (all(couv)) "oui" else paste("NON (", paste(names(couv)[!couv], collapse = ", "), ")"),
             if (ok_absolus) "oui" else "NON",
-            if (conforme) "conforme aux attendus de (g) 4" else "DIFFÉRENT des attendus de (g) 4 : à soumettre à actuary (annotation du 26/11/2026, (g) 4)"))
+            if (conforme) "conforme aux attendus" else "DIFFÉRENT des attendus : à soumettre à actuary (annotation du 29/11/2026, (f) 3)"))
 bilan(code_sortie = FALSE)

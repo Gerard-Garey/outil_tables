@@ -2486,11 +2486,12 @@ produite hors de la CI.
     nulles, de même signe, sont égales à la tolérance $\tau$ de la grandeur
     si $|a - b| \le \tau \max(|a|, |b|)$~; tout autre cas est un écart.
     Cette règle, symétrique et relative, est propre aux références~;
-    \code{proche()} reste celle des tests unitaires. Les éléments de six
-    chemins de différences, déclarés dans \code{ECHELLES\_ABSOLUES}, en
+    \code{proche()} reste celle des tests unitaires. Les éléments de dix
+    chemins de différences et de transformées de différences, déclarés
+    dans \code{ECHELLES\_ABSOLUES}, en
     sont exceptés~: ils relèvent d'une \emph{classe absolue à une échelle
     déclarée} («~Règle absolue à une échelle déclarée~», ci-dessous~; ADR
-    0009, annotation du 26/11/2026, (b)).
+    0009, annotation du 26/11/2026, (b), et annotation du 29/11/2026, (b)).
 \end{enumerate}
 
 \noindent
@@ -2659,7 +2660,7 @@ point~(a)~4).
 \code{tests/reference/outils\_reference.R}~; avis d'\code{actuary},
 ADR 0009, point 3.4, seconde annotation, complément du 18/10/2026,
 point~(f), seconde annotation du 19/10/2026, point~(a), annotation du
-07/11/2026, point~(a), et seconde annotation du 07/11/2026, points~(a) et~(b)~; classe $10^{-10}$~: décision du mainteneur du 08/11/2026, ADR 0009, seconde annotation du 08/11/2026, (a)~; clés de R13 et de R14~: avis d'\code{actuary}, ADR 0009, annotation du 09/11/2026~; clés de l'issue~\#178~: avis de forme d'\code{architect} accepté (décision M363), ADR 0009, annotation du 10/11/2026, (b)~; 27 clés exactes des dénombrements retirées par l'issue~\#199~: ADR 0009, seconde annotation du 10/11/2026, (e)~; classe \code{optimisation} et clés des étapes \code{lissage} et \code{coherence\_regularite}~: ADR 0009, annotation du 12/11/2026, et avis d'\code{actuary-approfondi} du 12/11/2026~; clés de l'écart minimal détectable (issue~\#218)~: avis d'\code{actuary} du 19/11/2026, ADR 0009, annotation du 19/11/2026, classe conservée après la correction du calcul de $\theta_{80}$ (troisième annotation du 19/11/2026, (d))~; trois clés de \code{coherence\_regularite} reclassées de $10^{-14}$ à $10^{-10}$ (issue~\#243)~: avis d'\code{actuary-approfondi} du 26/11/2026, ADR 0009, annotation du 26/11/2026, (d)~; 196 clés, dont 63 exactes, 39 à $10^{-14}$, 75 à $10^{-12}$, 8 à $10^{-10}$ et 11 \code{optimisation}, au lieu de 63, 42, 75, 5 et~11 avant l'issue~\#243, de 191 avant l'issue~\#218, dont 60, 42, 75, 3 et~11, et de 148 avant les étapes du lissage, dont 41, 33, 71 et~3~; les six chemins d'\code{ECHELLES\_ABSOLUES} gardent ici leur classe relative, qui ne sert qu'à la complétude et aux éléments non couverts, jamais de repli pour un élément couvert).
+07/11/2026, point~(a), et seconde annotation du 07/11/2026, points~(a) et~(b)~; classe $10^{-10}$~: décision du mainteneur du 08/11/2026, ADR 0009, seconde annotation du 08/11/2026, (a)~; clés de R13 et de R14~: avis d'\code{actuary}, ADR 0009, annotation du 09/11/2026~; clés de l'issue~\#178~: avis de forme d'\code{architect} accepté (décision M363), ADR 0009, annotation du 10/11/2026, (b)~; 27 clés exactes des dénombrements retirées par l'issue~\#199~: ADR 0009, seconde annotation du 10/11/2026, (e)~; classe \code{optimisation} et clés des étapes \code{lissage} et \code{coherence\_regularite}~: ADR 0009, annotation du 12/11/2026, et avis d'\code{actuary-approfondi} du 12/11/2026~; clés de l'écart minimal détectable (issue~\#218)~: avis d'\code{actuary} du 19/11/2026, ADR 0009, annotation du 19/11/2026, classe conservée après la correction du calcul de $\theta_{80}$ (troisième annotation du 19/11/2026, (d))~; trois clés de \code{coherence\_regularite} reclassées de $10^{-14}$ à $10^{-10}$ (issue~\#243)~: avis d'\code{actuary-approfondi} du 26/11/2026, ADR 0009, annotation du 26/11/2026, (d)~; 196 clés, dont 63 exactes, 39 à $10^{-14}$, 75 à $10^{-12}$, 8 à $10^{-10}$ et 11 \code{optimisation}, au lieu de 63, 42, 75, 5 et~11 avant l'issue~\#243, de 191 avant l'issue~\#218, dont 60, 42, 75, 3 et~11, et de 148 avant les étapes du lissage, dont 41, 33, 71 et~3~; les dix chemins d'\code{ECHELLES\_ABSOLUES} gardent ici leur classe relative, qui ne sert qu'à la complétude et aux éléments non couverts, jamais de repli pour un élément couvert).
 Chaque clé s'écrit \code{<étape>/<partie>}~; la colonne «~Grandeurs~» les
 groupe par étape, «~les quatre bornes~» désignant \code{borne\_inf\_exacte},
 \code{borne\_sup\_exacte}, \code{borne\_inf\_asymptotique} et
@@ -2679,7 +2680,7 @@ groupe par étape, «~les quatre bornes~» désignant \code{borne\_inf\_exacte},
 \endhead
 exacte & \code{donnees/}~: \code{diagnostics/releves/poids\_exclusions/evenements} (sommes d'entiers, R13~; seule exception à la règle des dénombrements, issue~\#199)~; \code{exposition/}~: \code{resultat/exposition/exposition\_jours}, \code{diagnostics/exposition\_jours}, \code{diagnostics/exposition\_imputee\_jours} (somme de différences de jours entiers, R14), \code{parametres/delai\_declaration}~; \code{brut/}~: \code{parametres/niveau}, \code{parametres/tolerance\_effectif}, \code{niveau}~; \code{positionnement/}~: \code{plage\_ages} et \code{niveau} (paramètres et écho du plan), \code{resultat/cellules/qx\_table} et \code{resultat/table\_positionnee/qx\_reference}~; \code{homogeneite/}~: \code{plage\_ages}, \code{tranches\_age} et \code{replications} (paramètres et écho du plan), \code{resultat/monte\_carlo/replications} et, recopies des constantes du package (issue~\#218), \code{parametres/} \code{niveau\_ecart\_minimal}, \code{puissance\_ecart\_minimal} et \code{seuil\_ecart\_minimal}~; \code{validation/}~: \code{plage\_ages}, \code{tranches\_age}, \code{niveau}, \code{replications} (paramètres et écho du plan), \code{parametres/n\_max\_wilcoxon\_exact}, \code{parametres/n\_max\_runs\_exact}, \code{resultat/cellules/qx\_table} et \code{resultat/monte\_carlo/replications}~; \code{importance\_exclusions/}~: \code{niveau} (paramètre et écho du plan), \code{resultat/retraits/exposition\_jours\_retiree}, \code{resultat/cellules\_niveau\_a} et \code{\_b/exposition\_jours\_retiree}~; \code{fiche/}~: \code{plan/delai\_declaration}, \code{hypotheses\_brut/niveau}, \code{hypotheses\_brut/tolerance\_effectif}~; \code{lissage/}~: \code{plage\_ages}, \code{ordre\_difference}, \code{niveau}, \code{parametre\_lissage} et \code{intervalle\_lissage} (paramètres et écho du plan), \code{parametres/constantes/valeur}~; \code{coherence\_regularite/}~: \code{plage\_ages} et \code{ordres} (paramètres et écho du plan), \code{resultat/regularite/ordre}, \code{resultat/ages/qx}, \code{resultat/ordre\_segments/g\_superieure} et \code{g\_inferieure} (recopies de \code{qx}) & doubles à valeur entière ou déclarée, ou recopiée sans opération d'une table reçue (\code{qx\_table}, \code{qx\_reference})~: aucun bruit possible \\
 $10^{-14}$ & \code{donnees/diagnostics/releves/poids\_exclusions/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (sommes de valeurs reçues, R13)~; \code{exposition/resultat/exposition/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (déclarée, sommée par cellule, R13), \code{complement\_initial\_cellule}, \code{complement\_initial\_fenetre}~; \code{brut/resultat/}~: \code{poisson/exposition\_centrale}, \code{poisson/taux}, \code{binomial/exposition\_initiale}, \code{binomial/taux}, \code{kaplan\_meier\_sauts/age\_exact}, \code{kaplan\_meier\_sauts/}\allowbreak\code{variance\_log\_survie\_cellule}~; \code{positionnement/}~: \code{resultat/cellules/exposition\_centrale}, \code{diagnostics/exposition\_hors\_plage}~; \code{homogeneite/}~: \code{resultat/segments/} \code{exposition\_centrale}, \code{attendus} et \code{rapport\_observes\_attendus}, \code{diagnostics/exposition\_hors\_plage}~; \code{validation/}~: \code{resultat/cellules/} \code{exposition\_centrale} et \code{taux\_brut}, \code{diagnostics/exposition\_hors\_plage}~; \code{importance\_exclusions/resultat/}~: \code{retraits/exposition\_centrale\_retiree}, \code{cellules\_niveau\_a} et \code{\_b/} \code{exposition\_centrale\_retiree}, \code{exposition\_centrale\_conservee}, \code{taux\_conserves} et \code{attendus\_comparateur\_1}, \code{smr\_comparateur\_1/} \code{rapport\_variance} et \code{exposition\_centrale\_sans\_exposition\_retenue}, \code{smr\_comparateur\_2/exposition\_centrale\_hors\_plage}~; \code{lissage/}~: \code{diagnostics/exposition\_centrale\_hors\_plage}, \code{diagnostics/exposition\_initiale\_hors\_plage}, \code{resultat/table\_lissee/poids}~; \code{coherence\_regularite/resultat/}~: \code{ages/delta1}, \code{ages/delta2} et \code{ordre\_segments/ecart} (classe de complétude~: leurs éléments sont jugés par la règle absolue, classe \code{abs\_1e-12}) & arithmétique IEEE de base, ordre des opérations fixé par le code \\
-$10^{-12}$ & \code{brut/resultat/}~: \code{poisson/} les quatre bornes, \code{probabilite} et ses quatre bornes (\code{probabilite\_borne\_\ldots}), \code{binomial/} les quatre bornes, \code{kaplan\_meier/} \code{taux}, \code{variance}, \code{borne\_inf\_asymptotique} et \code{borne\_sup\_asymptotique}, \code{kaplan\_meier\_sauts/survie\_cellule}~; \code{positionnement/resultat/}~: \code{smr/} \code{attendus}, \code{smr} et les quatre bornes, \code{cellules/} \code{taux\_table} et \code{attendus}, \code{table\_positionnee/} \code{qx} et les quatre bornes~; \code{homogeneite/resultat/tests/}~: \code{p\_exacte}, \code{p\_monte\_carlo} et \code{erreur\_monte\_carlo}~; \code{validation/resultat/}~: \code{cellules/} \code{taux\_table}, \code{smr\_positionnement} et \code{taux\_positionne} (présentes sous la seule relation \code{positionnee}), \code{attendus}, \code{probabilite\_brute}, \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance}, \code{fluctuation\_inf\_exacte}, \code{fluctuation\_sup\_exacte}, \code{fluctuation\_inf\_asymptotique} et \code{fluctuation\_sup\_asymptotique}, \code{statistiques/valeur}, \code{sous\_groupes/} \code{attendus}, \code{smr}, \code{borne\_inf\_exacte}, \code{borne\_sup\_exacte}, \code{p\_inferieure}, \code{p\_superieure}, \code{p\_centrale}, \code{p\_inferieure\_asymptotique}, \code{p\_superieure\_asymptotique} et \code{p\_centrale\_asymptotique} (approximation normale par \code{pnorm}, issue~\#178~; \code{NA} dans R8 à R10, donc exercées par les seuls tests unitaires), la ligne \code{smr}/\code{ecart} de \code{statistiques/valeur} étant seule jugée par la règle absolue (classe \code{abs\_1e-10})~; \code{importance\_exclusions/resultat/}~: \code{smr\_comparateur\_1/} et \code{smr\_comparateur\_2/} \code{attendus}, \code{smr} et les quatre bornes, \code{smr\_comparateur\_2/} \code{attendus\_conserves} et \code{smr\_conserves}~; \code{lissage/resultat/segments/}~: \code{fidelite} et \code{critere} (sous~(a) seule, jamais itérés)~; \code{validation/parametres/ddl\_effectifs/}~: \code{ddl\_effectifs} et \code{ddl\_effectifs\_retenus} (option~($\delta$), ci-dessous) & fonctions spéciales (\code{qgamma}, \code{qbeta}) et fonctions mathématiques de la bibliothèque du système (\code{exp}, \code{log}, \code{log1p}, \code{expm1}), dont la variante peut dépendre du processeur (sans écart mesuré sur trois modèles munis de FMA, non mesurée sans FMA~; ADR 0009, annotation du 19/10/2026, conséquence 3)~; pour \code{homogeneite/}\allowbreak\code{resultat/}\allowbreak\code{tests/}\allowbreak\code{p\_exacte}, conditionnement en $\pi = E_g / E_{\text{strate}}$~; la différence $O - A$ n'intervient que dans la frontière, tenue à \code{TOLERANCE\_}\allowbreak\code{RESIDU\_NUL}~$\times A_1$ près, et non dans la valeur, donc sans annulation (avis d'\code{actuary} du 08/11/2026)~; à réexaminer ($10^{-10}$) si un jeu de référence atteint environ $10^6$ décès par strate en queue lointaine \\
+$10^{-12}$ & \code{brut/resultat/}~: \code{poisson/} les quatre bornes, \code{probabilite} et ses quatre bornes (\code{probabilite\_borne\_\ldots}), \code{binomial/} les quatre bornes, \code{kaplan\_meier/} \code{taux}, \code{variance}, \code{borne\_inf\_asymptotique} et \code{borne\_sup\_asymptotique}, \code{kaplan\_meier\_sauts/survie\_cellule}~; \code{positionnement/resultat/}~: \code{smr/} \code{attendus}, \code{smr} et les quatre bornes, \code{cellules/} \code{taux\_table} et \code{attendus}, \code{table\_positionnee/} \code{qx} et les quatre bornes~; \code{homogeneite/resultat/tests/}~: \code{p\_exacte}, \code{p\_monte\_carlo} et \code{erreur\_monte\_carlo}~; \code{validation/resultat/}~: \code{cellules/} \code{taux\_table}, \code{smr\_positionnement} et \code{taux\_positionne} (présentes sous la seule relation \code{positionnee}), \code{attendus}, \code{probabilite\_brute}, \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance}, \code{fluctuation\_inf\_exacte}, \code{fluctuation\_sup\_exacte}, \code{fluctuation\_inf\_asymptotique} et \code{fluctuation\_sup\_asymptotique}, \code{statistiques/valeur}, \code{sous\_groupes/} \code{attendus}, \code{smr}, \code{borne\_inf\_exacte}, \code{borne\_sup\_exacte}, \code{p\_inferieure}, \code{p\_superieure}, \code{p\_centrale}, \code{p\_inferieure\_asymptotique}, \code{p\_superieure\_asymptotique} et \code{p\_centrale\_asymptotique} (approximation normale par \code{pnorm}, issue~\#178~; \code{NA} dans R8 à R10, donc exercées par les seuls tests unitaires), la ligne \code{smr}/\code{ecart} de \code{statistiques/valeur} étant seule de son vecteur jugée par la règle absolue (classe \code{abs\_1e-10}), comme tous les éléments de \code{cellules/} \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance} et \code{fluctuation\_inf\_asymptotique} (issue~\#385)~; \code{importance\_exclusions/resultat/}~: \code{smr\_comparateur\_1/} et \code{smr\_comparateur\_2/} \code{attendus}, \code{smr} et les quatre bornes, \code{smr\_comparateur\_2/} \code{attendus\_conserves} et \code{smr\_conserves}~; \code{lissage/resultat/segments/}~: \code{fidelite} et \code{critere} (sous~(a) seule, jamais itérés)~; \code{validation/parametres/ddl\_effectifs/}~: \code{ddl\_effectifs} et \code{ddl\_effectifs\_retenus} (option~($\delta$), ci-dessous) & fonctions spéciales (\code{qgamma}, \code{qbeta}) et fonctions mathématiques de la bibliothèque du système (\code{exp}, \code{log}, \code{log1p}, \code{expm1}), dont la variante peut dépendre du processeur (sans écart mesuré sur trois modèles munis de FMA, non mesurée sans FMA~; ADR 0009, annotation du 19/10/2026, conséquence 3)~; pour \code{homogeneite/}\allowbreak\code{resultat/}\allowbreak\code{tests/}\allowbreak\code{p\_exacte}, conditionnement en $\pi = E_g / E_{\text{strate}}$~; la différence $O - A$ n'intervient que dans la frontière, tenue à \code{TOLERANCE\_}\allowbreak\code{RESIDU\_NUL}~$\times A_1$ près, et non dans la valeur, donc sans annulation (avis d'\code{actuary} du 08/11/2026)~; à réexaminer ($10^{-10}$) si un jeu de référence atteint environ $10^6$ décès par strate en queue lointaine \\
 $10^{-10}$ & \code{homogeneite/resultat/}~: \code{tests/} \code{statistique} et \code{p\_asymptotique}, \code{segments/z}, \code{ecart\_minimal/} \code{theta\_80\_superieur} et \code{theta\_80\_inferieur} (issue~\#218)~; \code{coherence\_regularite/resultat/regularite/}~: \code{regularite}, \code{r\_estime} et \code{regularite\_r} (issue~\#243) & pour \code{coherence\_}\allowbreak\code{regularite}~: agrégats ($S_z$, somme des carrés des différences d'ordre~$z$~; $r$ et $S^r$), non des différences élément par élément, donc sous la règle relative~; écarts relatifs mesurés sous permutation des lignes de l'entrée de R15 jusqu'à $9{,}65 \cdot 10^{-13}$ (vingt-trois permutations, \emph{constat de simulation}), que $10^{-12}$ ne couvrirait que 1,04~fois~: la règle «~dix fois l'écart maximal~» donne $10^{-10}$ (ADR 0009, annotation du 26/11/2026, (d)~1, sur la remesure d'\code{actuary-}\allowbreak\code{approfondi}). Pour \code{homogeneite}~: annulation dans $U = O - A$, différence de deux grandeurs proches (écart relatif de $U$ de l'ordre de $\varepsilon A / |U|$), puis $T = U^{\top}V^{-}U$ par élimination sans soustraction de $V$ réduite (depuis l'issue~\#334, section~\ref{sec:homogeneite}~; jusque-là, résolution d'un système linéaire par \code{solve()}, LAPACK de référence de la plateforme), $z = U/\sqrt{v}$, $v$ formée par sommes hors diagonale, et \code{pchisq()} (décision du mainteneur du 08/11/2026, sur avis d'\code{actuary}~; ADR 0009, seconde annotation du 08/11/2026, (a))~; $\theta_{80}$, racine par \code{uniroot()} en $u = \log\theta$ de $\lambda_s = \lambda_{80}$, $\lambda_s$ étant la même quantité que cette statistique appliquée à $\delta_s(\theta)$, calculée sans soustraction depuis le 19/11/2026 (section~\ref{sec:homogeneite}), reste dans sa classe, avec deux termes d'erreur, tous deux relatifs sur $\theta_{80}$~: (1)~l'erreur de résolution, au plus $(4|\log\theta| + 1)\,\varepsilon$, $\varepsilon$ = \code{.Machine\$double.eps} étant la tolérance de \code{uniroot()} (critère d'arrêt de \code{zeroin}, demi-largeur de l'encadrement au plus $2\varepsilon|u| + \mathrm{tol}/2$, lu dans les sources de R~4.3.3, fichier \code{src/}\allowbreak\code{library/}\allowbreak\code{stats/}\allowbreak\code{src/}\allowbreak\code{zeroin.c}~; la borne suppose l'arrêt sur ce critère et non au nombre maximal d'itérations de \code{uniroot()}~; dans ce dernier cas, la branche est à l'état \code{precision\_}\allowbreak\code{insuffisante}, sans signal ni avertissement, issue~\#339), soit au plus $9{,}1 \cdot 10^{-13}$ sur tout le domaine de la recherche ($|u| \le 1024$)~; (2)~la transmission de l'erreur de $\lambda_s$~: une erreur relative $\varepsilon$ de $\lambda_s$ se transmet à $\theta_{80}$ en $\varepsilon\,|\theta - 1|\,\bigl(1 + \pi(\theta - 1)\bigr)/(2\theta)$ à deux segments en strate unique ($\pi$, part de l'exposition centrale du segment dans la strate~; $\varepsilon\,|\theta - 1|/2$ au premier ordre), la résolution amortissant l'erreur (facteur inférieur à~1 pour toute valeur de $\pi$ dans $[0~; 1]$) si et seulement si $\theta_{80} \in \left]1/3~; 3\right[$, le maximum en $\pi$ étant atteint en $\pi = 1$ sur la branche~$+$ ($(\theta - 1)/2$) et en $\pi = 0$ sur la branche~$-$ ($(1 - \theta)/(2\theta)$)~; hors de cette plage, le facteur croît comme $\pi\theta/2$ quand $\theta \to \infty$ et comme $(1 - \pi)/(2\theta)$ quand $\theta \to 0$~; le calcul sans soustraction réduit l'erreur de $\lambda_s$, non ce facteur~: écart relatif des huit $\theta_{80}$ de R11 et R12 à une référence calculée en précision étendue (80 chiffres), $1{,}0 \cdot 10^{-15}$ au plus avant la correction et $1{,}4 \cdot 10^{-16}$ au plus après (remesure d'\code{actuary} du 20/11/2026 sur les références régénérées, $\lambda_{80}$ prise à sa valeur en double précision~; script hors dépôt, rapporté)~; réexamen si un plan de référence donne $\theta_{80}$ hors de $\left]1/3~; 3\right[$, si la tolérance de \code{uniroot()}, la variable de résolution ou la postcondition (\code{TOLERANCE\_}\allowbreak\code{ECART\_}\allowbreak\code{MINIMAL}) change, ou si un plan de référence porte un segment à l'état \code{precision\_}\allowbreak\code{insuffisante} (avis d'\code{actuary} du 19/11/2026~; ADR 0009, annotation du 19/11/2026, seconde annotation du 19/11/2026, et troisième annotation du 19/11/2026, point~(f)) \\
 \code{optimi}\allowbreak\code{sation} ($10^{-3}$) & \code{lissage/resultat/table\_lissee/}~: \code{qx}, \code{borne\_inf\_credibilite}, \code{borne\_sup\_credibilite}, \code{levier}~; \code{lissage/resultat/segments/}~: \code{parametre\_lissage}, \code{ddl\_effectifs}, \code{regularite}, \code{laml}, \code{deviance\_penalisee}, \code{residu\_conservation\_0}, \code{residu\_conservation\_1} (ces deux résidus~: classe de complétude, leurs éléments étant jugés par la règle absolue, classe \code{abs\_1e-10}) & grandeurs issues d'un calcul itératif arrêté sur un critère ou d'une optimisation (Whittaker-Henderson~(b), $\hat\lambda$ argmax d'une LAML plate)~: une perturbation de l'ordre de l'arrondi déplace le point d'arrêt~; valeur fixée par mesure (ci-dessous~; ADR 0017, point~8~; ADR 0009, annotation du 12/11/2026) \\
 \end{longtable}
@@ -2736,7 +2737,8 @@ la cellule la plus exposée, un événement de plus~; ADR 0009, point 3.4). La c
 \noindent
 {\sloppy\textbf{Règle absolue à une échelle déclarée} (issue~\#243~;
 ADR 0009, annotation du 26/11/2026, (a) à (e)~; décisions M429 et M604,
-D11~(a)). \emph{Motif}~: la règle relative est le modèle d'erreur d'un
+D11~(a)~; résidus de la validation~: issue~\#385, annotation du
+29/11/2026). \emph{Motif}~: la règle relative est le modèle d'erreur d'un
 produit ou d'un quotient, non celui d'une différence. Pour une différence
 de termes voisins, l'erreur absolue est bornée par l'échelle des
 opérandes, non par la valeur du résultat~; une grandeur nulle par
@@ -2752,7 +2754,9 @@ $-2{,}48 \cdot 10^{-7}$ dans R16 et $-1{,}65 \cdot 10^{-9}$ dans R17).
 \emph{Déclaration}~: la table \code{ECHELLES\_ABSOLUES}
 (\code{tests/reference/outils\_reference.R}), de cinq colonnes
 (\code{cle}, \code{selection}, \code{echelle}, \code{facteur},
-\code{classe}) et six lignes (tableau~\ref{tab:echelles-absolues}), et les
+\code{classe}) et dix lignes (tableau~\ref{tab:echelles-absolues}~; six
+de l'annotation du 26/11/2026, quatre de l'annotation du 29/11/2026,
+issue~\#385), et les
 deux classes absolues de \code{CLASSES\_ABSOLUES}, \code{abs\_1e-10}
 ($\tau = 10^{-10}$) et \code{abs\_1e-12} ($\tau = 10^{-12}$), distinctes
 des classes relatives de même valeur, que le nom d'une classe relative,
@@ -2770,7 +2774,8 @@ vecteur. Ces textes sont découpés, jamais évalués.\par}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.3cm}p{1.4cm}p{1.8cm}@{}}
 \caption{Déclarations de la règle absolue (\code{ECHELLES\_ABSOLUES},
 \code{tests/reference/outils\_reference.R}~; ADR 0009, annotation du
-26/11/2026, (b)~2 et (c)~1). La clé est qualifiée par l'étape~; «~tous~»~:
+26/11/2026, (b)~2 et (c)~1, pour les six premières lignes, et annotation
+du 29/11/2026, (b) et (c), pour les quatre dernières). La clé est qualifiée par l'étape~; «~tous~»~:
 sélection vide, échelle lue dans la colonne sœur nommée, à la même
 ligne.}
 \label{tab:echelles-absolues}\\
@@ -2794,6 +2799,10 @@ ligne.}
 \code{coherence\_regularite/}\allowbreak\code{resultat/ages/delta1} & tous & \code{qx} ($g_x$) & 2 & \code{abs\_1e-12} \\
 \code{coherence\_regularite/}\allowbreak\code{resultat/ages/delta2} & tous & \code{qx} ($g_x$) & 4 & \code{abs\_1e-12} \\
 \code{coherence\_regularite/}\allowbreak\code{resultat/}\allowbreak\code{ordre\_segments/ecart} & tous & \code{g\_superieure} & 2 & \code{abs\_1e-12} \\
+\code{validation/resultat/}\allowbreak\code{cellules/}\allowbreak\code{residu\_reponse} & tous & \code{attendus} ($A$ de la cellule) & 1 & \code{abs\_1e-10} \\
+\code{validation/resultat/}\allowbreak\code{cellules/}\allowbreak\code{residu\_pearson} & tous & \code{attendus} & 6 & \code{abs\_1e-10} \\
+\code{validation/resultat/}\allowbreak\code{cellules/}\allowbreak\code{residu\_deviance} & tous & \code{attendus} & 6 & \code{abs\_1e-10} \\
+\code{validation/resultat/}\allowbreak\code{cellules/}\allowbreak\code{fluctuation\_}\allowbreak\code{inf\_asymptotique} & tous & \code{fluctuation\_}\allowbreak\code{sup\_asymptotique} ($u_a$ de la cellule) & 1 & \code{abs\_1e-10} \\
 \end{longtable}
 }
 
@@ -2818,7 +2827,7 @@ est une clé de \code{TOLERANCES}~; (ii)~toute classe est une classe de
 positif~; (iv)~aucun couple (clé, sélection) n'est répété, et sélection
 et échelle respectent la grammaire~; (v)~chaque ligne couvre au moins un
 chemin d'au moins un fichier de \code{tests/reference/} (aucune
-déclaration morte)~; (vi)~les six clés, leurs facteurs et leurs classes,
+déclaration morte)~; (vi)~les dix clés, leurs facteurs et leurs classes,
 et les deux classes absolues, sont fixés par un test. \emph{Invariants
 de l'échelle}, contrôlés à chaque comparaison, du côté de la référence
 (propriétés du fichier commité, donc les mêmes sur toute plateforme)~:
@@ -2828,8 +2837,21 @@ positive pour tout élément couvert de valeur de référence finie~;
 (ix)~une sélection désigne exactement un élément, et son échelle
 exactement un autre élément du même vecteur~; (x)~pour un plan qui porte
 \code{residu\_conservation\_1}, la borne supérieure de
-\code{etapes/lissage/parametres/plage\_ages} est au plus 120. Une
-violation de (vii) à (x) donne au vecteur le verdict «~déclaration
+\code{etapes/lissage/parametres/plage\_ages} est au plus 120~;
+(xi)~pour tout élément de valeur de référence finie de
+\code{residu\_pearson}, le facteur de cellule
+$F_P = (D + A) / (2 A^{3/2})$ est au plus le facteur de la ligne, et,
+pour tout élément de valeur de référence finie de
+\code{residu\_deviance}, $F_D = |A - D| / (A\,|r_D|)$, ou sa limite
+$1 / \sqrt{A}$ si $r_D = 0$, est au plus le facteur de la ligne diminué
+d'une unité, $A$ lu dans la colonne sœur \code{attendus}, $D$ dans la
+colonne sœur \code{evenements} et $r_D$ dans le vecteur lui-même~; les
+bornes sont lues sur la ligne d'\code{ECHELLES\_ABSOLUES}, non dans une
+constante, et une colonne \code{evenements} absente, d'un type autre que
+\code{integer} ou \code{double}, d'une autre longueur, ou non finie là
+où le résidu est fini, est une violation (ADR 0009, annotation du
+29/11/2026, (d)). Une
+violation de (vii) à (xi) donne au vecteur le verdict «~déclaration
 d'échelle invalide~», qui met le plan en échec avec la raison imprimée~:
 jamais de repli silencieux sur la règle relative, jamais un élément
 ignoré.\par}
@@ -2851,7 +2873,47 @@ pour \code{residu\_conservation\_0} ($\sum \hat m = \sum D$ à la
 convergence) et pour la ligne \code{smr}/\code{ecart} ($A = O /
 \mathrm{SMR}$, approximation absorbée par la marge)~; 120 pour le moment
 d'ordre~1, par $\sum x D \le 120 \sum D$ pour des âges au plus égaux à
-120 (invariant~(x)). \emph{Classes}~: la plus petite classe décimale au
+120 (invariant~(x)). Pour les résidus de la validation (issue~\#385~;
+ADR 0009, annotation du 29/11/2026, (a) et (b)~2), la seule entrée qui
+varie sous permutation est $A$, d'un écart relatif $\eta$ (au plus
+$4{,}2 \cdot 10^{-15}$ dans R8 à R10 et $1{,}7 \cdot 10^{-13}$ dans R15,
+où il vient du lissage~; \emph{rapporté} par l'annotation)~; la règle
+relative amplifie ces écarts d'un facteur $A / |D - A|$ près de $D = A$,
+jusqu'au changement de signe, alors qu'ils sont bornés en absolu par
+$\eta$ fois un multiple de~$A$~: le multiple est 1 pour
+\code{residu\_reponse} $= D - A$~; $F_P$ pour
+\code{residu\_pearson} $= (D - A) / \sqrt{A}$ et $F_D$ pour
+\code{residu\_deviance} (invariant~(xi)~; dérivées exactes, avec
+$r_D^2 = 2\,(D \log(D/A) - (D - A))$), dont les maxima sur les cellules
+des fichiers de référence valent $5{,}41$ (R16, $D = 1$,
+$A = 0{,}235$) et $4{,}36$ (R17, $D = 0$, $A = 0{,}026$), d'où le
+facteur~6, la déviance gardant une unité de réserve pour son bruit
+d'évaluation par annulation, majoré heuristiquement par
+$16\,\varepsilon \max(D, A) / (\tau A\,|r_D|)$, au plus $0{,}0111$ sous
+$\tau = 10^{-10}$ sur les cellules des fichiers de référence (atteint
+dans R17)~; pour
+\code{fluctuation\_inf\_asymptotique} $= A - z\sqrt{A(1-\pi)}$ (relation
+\code{positionnee}, $\pi$ part de la cellule dans les attendus de son
+segment, parmi les cellules retenues) ou $A - z\sqrt{A}$, l'écart est au plus $\eta\,u_a$ au premier
+ordre en $\eta$, $u_a$ étant \code{fluctuation\_sup\_asymptotique} de
+la même cellule, pour toute part $\pi \in [0~; 1]$~: $\pi = A/A_s$ se
+déplace avec les attendus du segment, et $g = A(1 - \pi) = A - A^2/A_s$
+varie de $\delta g = A(1 - \pi)\bigl[(1 - \pi)\eta_c +
+\pi\bar\eta\bigr]$, $\eta_c$ écart relatif de $A$, $\bar\eta$
+moyenne des écarts relatifs des autres cellules du segment pondérée par
+leurs attendus, d'où $|\delta g| \le \eta g$,
+$|\delta\sqrt g| \le \eta\sqrt g/2$ et
+$|\delta| \le \eta(A + z\sqrt g/2) \le \eta\,u_a$ (dérivée
+exacte~; $\pi = 0$ hors relation \code{positionnee}), d'où l'échelle
+$u_a$ et le facteur~1. L'annotation énonce la borne sous la condition
+$\pi \le 1/3$ ($\pi$ maximal des références~: $0{,}049$)~: condition
+suffisante d'une majoration qui traite séparément les écarts de $A$ et
+de $\pi$, non nécessaire (avis d'\code{actuary} du 30/11/2026). Les facteurs 6 ne
+sont des bornes que sur la grille des références~: $F_P$ croît comme
+$D / A^{3/2}$ et $F_D$ comme $A^{-1/2}$ quand $A$ tend vers~0 ($F_P = 47$
+pour $D = 1$, $A = 0{,}05$)~; une base plus mince les rendrait faux sans
+bruit, d'où l'invariant~(xi), contrôlé côté référence, sur le précédent
+de l'invariant~(x). \emph{Classes}~: la plus petite classe décimale au
 moins égale à dix fois l'écart maximal mesuré rapporté à
 $\text{facteur} \cdot S$, une classe par famille, fixée par son cas le
 plus défavorable (\code{residu\_conservation\_0} pour
@@ -2870,7 +2932,31 @@ et de 104 au moins pour les trois clés reclassées à $10^{-10}$ (mesure
 hors CI, sur les références régénérées de R15 et R16, hors plateforme de
 référence~; les marges de la décision, 64, 124 et 132 pour les trois
 premières, avaient été mesurées avant la régénération~; les trois
-dernières sont inchangées). \emph{Condition de réexamen}~: une mesure qui
+dernières sont inchangées). Les quatre clés des résidus de la validation
+sont en \code{abs\_1e-10}, non en \code{abs\_1e-12}~: la règle des dix
+fois, appliquée à l'écart maximal rapporté à
+$\text{facteur} \cdot S$ ($1{,}7 \cdot 10^{-13}$, \code{residu\_reponse}
+de R15, \emph{rapporté}), demande au moins $10^{-11}$, et
+\code{abs\_1e-12} serait née sous la condition de réexamen (marge
+$5{,}9$)~; \code{residu\_reponse} est, cellule par cellule, la
+différence $O - A$ dont la ligne \code{smr}/\code{ecart} est l'agrégat,
+et les trois autres sont des transformées de la même paire $(D, A)$, en
+nombre d'événements~: elles rejoignent la famille \code{abs\_1e-10}
+(ADR 0009, annotation du 29/11/2026, (c)~1 et (c)~2). Leur marge
+$1 / \max\bigl(|a - b| / (\tau \cdot \text{facteur} \cdot S)\bigr)$ est
+de 588 sur les huit permutations des graines 22028701 à 22028708 (R8,
+R9, R10 et R15, mode \code{385} du même script) et de 466 sur les
+vingt-trois permutations de R15 du mode par défaut, atteinte dans les
+deux cas par \code{residu\_reponse} de R15~; la marge retenue est 466
+(\emph{constat de simulation}, hors plateforme de référence, non borne
+démontrée~; mesure de l'étape (4c) de l'issue~\#385,
+retrouvée par \code{actuary} le 30/11/2026 sur le code de
+\code{499b9ef}, R~4.3.3, BLAS et LAPACK 3.12.0). La ligne de
+\code{fluctuation\_inf\_asymptotique} n'est éprouvée que sur R8, R9 et
+R10~: dans R15, R16 et R17, \code{fluctuation\_inf\_asymptotique} et
+\code{fluctuation\_sup\_asymptotique} n'ont aucun élément fini (142
+\code{NA} chacune), la ligne y reste valide au sens de l'invariant~(viii)
+sans rien couvrir de fini. \emph{Condition de réexamen}~: une mesure qui
 porte un écart au-delà du dixième de $\tau \cdot \text{facteur} \cdot S$
 sur un élément déclaré (marge inférieure à~10) rouvre la classe par
 annotation de l'ADR 0009, jamais par un ajustement au commit.\par}
@@ -2999,14 +3085,33 @@ stricts.\par}
 \noindent
 {\sloppy\emph{Limites}. Les trois résidus de la validation
 (\code{residu\_reponse}, \code{residu\_pearson},
-\code{residu\_deviance}) dépassent leur classe $10^{-12}$ sous
-permutation dans R8, R9, R10 et R15 (\emph{constat de simulation} de la
-remesure d'\code{actuary-approfondi} du 26/11/2026, rapporté par
-l'annotation, (i)~1~; pour R15, la mesure ci-dessus le retrouve sur les
-vingt-trois permutations)~: ni la règle absolue ni le régime de constat
-ne les couvrent, et ces plans peuvent encore échouer sur ces chemins
-hors de la plateforme de référence~; leur échelle est l'objet de
-l'issue~\#385. Aucune plateforme réellement différente n'a exercé ces
+\code{residu\_deviance}) et \code{fluctuation\_inf\_asymptotique}
+dépassaient leur classe relative $10^{-12}$ sous permutation dans R8,
+R9, R10 et R15 (\emph{constat de simulation} de la remesure
+d'\code{actuary-approfondi} du 26/11/2026, rapporté par l'annotation,
+(i)~1), du bruit d'arrondi et non une sensibilité réelle (ADR 0009,
+annotation du 29/11/2026, (a))~; depuis l'issue~\#385, leurs éléments
+sont jugés par la règle absolue (quatre dernières lignes du
+tableau~\ref{tab:echelles-absolues}). La mesure hors CI du mode
+\code{385} (rapportée, non remesurée ici) ne relève plus d'écart sur
+R8, R9 et R10 dans aucun régime~; en régime strict, R15 n'est plus en
+écart que sur ses quatre recopies exactes de~$q$ et R16 que sur
+onze chemins de l'étape \code{validation}, en aval des onze doubles du
+lissage qui diffèrent, sans écart en régime de constat. Restent deux
+limites connues. L'invariant~(xi) ne contrôle pas le terme heuristique
+d'annulation de \code{residu\_deviance}~: il dépasserait l'unité de
+réserve si $|r_D|$ descendait sous
+$16\,\varepsilon \max(D, A) / (\tau A)$, soit environ
+$4 \cdot 10^{-5}$ sous $\tau = 10^{-10}$, y compris pour un $r_D = 0$
+obtenu par l'écrêtage \code{pmax(0, \ldots)} du calcul, où le bruit
+peut atteindre $\sqrt{2\,\varepsilon D}$, de l'ordre de $10^{-7}$~; le
+cas produirait un écart visible à la comparaison, jamais une erreur
+silencieuse (la règle serait trop stricte, non trop lâche), et le plus
+petit $|r_D|$ des fichiers de référence vaut $0{,}0032$ (R17), environ
+quatre-vingts fois au-dessus (ADR 0009, annotation du 29/11/2026,
+(d)~4). Enfin, cette ligne n'est éprouvée que sur R8 à
+R10, seuls plans où \code{fluctuation\_inf\_asymptotique} a des
+éléments finis. Aucune plateforme réellement différente n'a exercé ces
 règles~: marges et inventaire viennent d'une perturbation de
 substitution, et la réserve sur la bibliothèque mathématique du système
 (ADR 0008) n'est pas levée. Hors de la plateforme de référence, la
@@ -3101,7 +3206,27 @@ fait échouer le plan, qu'en régime de constat elle devient un constat
 quand un \code{double} du lissage est altéré sous sa tolérance, mais
 reste un écart quand le lissage est identique au bit près, et qu'un
 chemin non déclaré, un écart structurel ou une entrée différente
-échouent toujours.
+échouent toujours. Pour les résidus de la validation (ADR 0009,
+annotation du 29/11/2026, (f)~2~; issue~\#385), des témoins sur une copie
+temporaire de R10, dont la borne est recalculée sans
+\code{echelle\_de}, vérifient pour chacune des quatre clés qu'un élément
+altéré de $0{,}9\,\tau \cdot \text{facteur} \cdot S$ passe et qu'il
+échoue à $1{,}1\,\tau \cdot \text{facteur} \cdot S$ (le facteur~6 est
+appliqué, l'échelle de \code{fluctuation\_inf\_asymptotique} est~$u_a$),
+qu'un changement de signe et un zéro contre une valeur non nulle sous la
+bande passent sur \code{residu\_reponse}, que
+\code{fluctuation\_sup\_asymptotique} et \code{attendus}, non couverts,
+restent sous la règle relative, que \code{attendus} nul, négatif ou
+manquant et \code{fluctuation\_sup\_asymptotique} non finie sont relevés
+(invariant~(viii)), et que des cellules de $F_P = 47$, de
+$F_D = 7{,}07$, de $r_D = 0$ avec $1 / \sqrt{A} = 10$, les frontières
+$F_D = 5{,}5$ et $F_P = 6{,}29$, et une colonne \code{evenements}
+manquante, retirée, de type chaîne ou tronquée rendent la déclaration
+invalide (invariant~(xi)), alors qu'un $r_D = 0$ avec
+$1 / \sqrt{A} \le 5$ reste valide et qu'un facteur porté plus haut sur
+la ligne d'\code{ECHELLES\_ABSOLUES} emporte la borne~; un témoin de
+l'invariant~(vi) retire l'une des quatre lignes, ou change un facteur~6
+en~1.
 
 \medskip
 \textbf{Production}, par le workflow \code{.github/workflows/references.yml},
@@ -3417,6 +3542,33 @@ R12 seulement, le 25/11/2026 (exécution 45607820898, calcul sur
 section~\ref{sec:homogeneite})~; les quinze autres références y restent
 identiques, en comparaison réussie. Visas
 d'\code{actuary}~; aucune table finale ni aucun verdict ne change.
+Les références R15 à R17 ont été régénérées le 26/11/2026, en mode
+\code{regeneration} sur tous les plans (exécution 45867016143 du
+workflow, calcul sur \code{972a0c5}, commit \code{c63e524}~;
+issues~\#242, \#247, \#248 et~\#249), régénération unique de la branche
+\code{claude/lissage-consolidation}, pour les seuls changements annoncés
+en transition par ces issues~: la colonne
+\code{dimension\_non\_penalisee} de
+\code{etapes/}\allowbreak\code{lissage/}\allowbreak\code{resultat/}\allowbreak\code{segments}
+(14~colonnes au lieu de 13 dans R15, 15 au lieu de 14 dans R16 et R17),
+sa ligne de statut (10, 13 et 12~lignes de
+\code{etapes/}\allowbreak\code{lissage/}\allowbreak\code{parametres/}\allowbreak\code{statuts}
+au lieu de 9, 12 et~11) et le statut des degrés de liberté de $X^2$ et
+$G^2$ de la validation (\#242)~; l'hypothèse du lissage de R16 et R17
+(condition $C \ge z$, attribution de $\theta_0$, arrêt après pas
+raccourci~; \#247, \#249)~; les statuts de \code{segments/laml} (forme
+close) et, dans R16, de \code{segments/parametre\_lissage} (plancher de
+bruit~; \#249)~; les références de méthode du lissage et de
+\code{coherence\_regularite} et les statuts de C2 et C3 dans R15 (\#248)~;
+seuls écarts numériques, les 22~grandeurs doubles du lissage et de la
+validation de R16, table lissée comprise, égales au bit au tableau avant /
+après visé de \code{66e4c66} (forme close de
+$\ln\lvert K^{\mathsf T}K\rvert_+$ et arrêt \code{arret\_pirls()}, \#249),
+et \code{segments/laml} de R17 (même cause). R1 à R14 restent identiques,
+en comparaison réussie, sur la plateforme de référence (processeur Intel
+Xeon 6975P-C, consigné sans contrôle). Visa du mainteneur (M607) sur la
+table lissée de R16 et visa d'\code{actuary} du 26/11/2026 sur la
+régénération~; aucun verdict ne change.
 Deux régénérations de R11 et R12 seulement ont suivi sur la branche
 \code{claude/independance-homogeneite} (issue~\#374), pour les seuls
 changements de texte annoncés en transition, sans aucun écart numérique
@@ -3436,7 +3588,28 @@ décision et visa du mainteneur du 29/11/2026), le texte intermédiaire
 répétant «~dans un sens non établi en général~» de façon
 contradictoire (section~\ref{sec:homogeneite})~; les quinze autres
 références restent identiques, en comparaison réussie, aux deux
-exécutions.
+exécutions. Les références R15 à R17 ont enfin été régénérées le
+29/11/2026, en mode \code{regeneration} sur tous les plans (exécution
+46318342653 du workflow, calcul sur \code{ad80134}, commit
+\code{4a552d2}~; issues~\#389, \#386 et~\#388), régénération unique de la
+branche \code{claude/lissage-consolidation-2}, pour les seuls changements
+de texte et de structure annoncés en transition par ces issues, sans
+aucun écart numérique~: la colonne logique \code{ponderee} de
+\code{etapes/}\allowbreak\code{lissage/}\allowbreak\code{resultat/}\allowbreak\code{table\_lissee},
+toute vraie (7~colonnes au lieu de 6 dans R15, 8 au lieu de 7 dans R16 et
+R17), le statut de \code{segments/dimension\_non\_penalisee} et celui des
+degrés de liberté de $X^2$ et $G^2$ de la validation (éléments 6 et~12
+sur~62 de
+\code{etapes/}\allowbreak\code{validation/}\allowbreak\code{resultat/}\allowbreak\code{statistiques/}\allowbreak\code{statut})
+(\#386)~; l'hypothèse du lissage de R16 et R17 (refus
+\code{lissage\_maximum\_non\_representable}~; \#389)~; dans R16, le
+statut de \code{segments/parametre\_lissage} (maximum sous permutation
+remesuré, section~\ref{sec:lissage-poisson}~; \#388). R1 à R14 restent
+identiques, en comparaison réussie (en-têtes de plateforme seuls
+différents, non recopiés), sur la plateforme de référence (processeur
+AMD EPYC 7763, consigné sans contrôle). Visa d'\code{actuary} accordé a
+priori par le mainteneur pour la session du 29/11/2026, à confirmer a
+posteriori~; aucune table finale, aucun verdict ne change.
 
 \begin{encadre}
 \small
@@ -5067,13 +5240,33 @@ avec les deux précédentes~: les trois colonnes \code{levier},
 toutes trois ou absentes toutes trois, et, si elles sont présentes,
 \code{dimension\_non\_penalisee} est \code{integer}, sans \code{NA}, et
 $0 \le d_s \le n_s$, $d_s$ sa valeur et $n_s$ le nombre de cellules du
-segment $s$ dans la grille (issue~\#242~; ADR 0017, point~5.7~(ii)~;
-la table positionnée, sans aucune des trois, reste admise). Les colonnes propres
+segment $s$ dans la grille (issue~\#242~; ADR 0017, point~5.7~(ii))~;
+une colonne facultative \code{ponderee} (cellule pondérée par le
+lisseur), présente si et seulement si \code{levier} l'est~: les quatre
+colonnes \code{levier}, \code{ponderee} (table construite),
+\code{ddl\_effectifs} et \code{dimension\_non\_penalisee} (table
+\code{segments}) sont présentes toutes quatre ou absentes toutes quatre,
+et, si elle est présente, \code{ponderee} est \code{logical} (forme
+exacte), sans \code{NA}, et le levier vaut exactement~0 sur toute
+cellule où elle est fausse (issue~\#386~; ADR 0017, point~5.8~(iii)~;
+la table positionnée, sans aucune des quatre, reste admise). Cette
+dernière condition est une \textbf{implication} (cellule non pondérée
+$\Rightarrow$ levier nul), non une équivalence~: le contrat n'exige pas
+un levier strictement positif sur une cellule pondérée, ce qui
+réintroduirait une hypothèse sur l'arithmétique flottante (un levier
+pondéré peut valoir~0 en double par sous-dépassement)~; le refus d'un
+ajustement dégénéré appartient au lisseur
+(\code{lissage\_maximum\_non\_representable} sous \code{wh\_poisson},
+section~\ref{sec:lissage-poisson}). La cohérence de \code{ponderee} avec
+\code{etat} et avec \code{segments\$cellules\_ponderees}, propres au
+producteur, relève des tests du lisseur, non du contrat. Toute violation
+de ces conditions est une erreur de programmation levée par
+\code{table\_construite()}. Les colonnes propres
 au producteur suivent les colonnes communes et ne sont lues par aucun
-lecteur au titre du contrat~; \code{levier}, colonne facultative du
-contrat, n'en fait pas partie~: la validation sous la relation
-\code{lissee} l'exige et en lit les valeurs (ADR 0017, point~5.5,
-décision M417~; section~\ref{sec:validation-etape}). La table construite
+lecteur au titre du contrat~; \code{levier} et \code{ponderee}, colonnes
+facultatives du contrat, n'en font pas partie~: la validation sous la
+relation \code{lissee} les exige et en lit les valeurs (ADR 0017,
+points~5.5 et~5.8, décision M417~; section~\ref{sec:validation-etape}). La table construite
 est passée aux lecteurs en valeur, avec la plage de l'étape et les degrés
 de liberté effectifs (table \code{segments} du résultat restreinte aux
 clés de segmentation, à \code{ddl\_effectifs} et à
@@ -7194,7 +7387,7 @@ locales.\par}
 \catalogue{fonctions-construire-table}{table\_citee()} & interne & tables reçues, clé & objet \code{table\_reference} de la clé, comparée en UTF-8 comme au contrôle des tables reçues~; erreur de programmation si la clé est absente (le contrôle des tables reçues l'a exclu)~; table citée par chaque étape qui lit une table, lue par \code{controler\_entrees()} \\
 \catalogue{fonctions-construire-table}{controler\_plan\_roles()} & interne & données, rôles, plan, provenance & première couche du contrôle des entrées, dans cet ordre~: \code{valider\_plan()} puis \code{canoniser\_plan()}, \code{controler\_roles()} sur la segmentation canonique, qui appelle \code{deduire\_recette()} et rend la recette, présence de la grille d'inventaires puis des paramètres conditionnels selon la recette (lignes ci-dessus), \code{resoudre\_convention()} si l'étape \code{exposition} est au plan, contrôle des étapes et des estimateurs admis sous la recette (module \code{donnees}, section~\ref{sec:recettes}), \code{controler\_provenance()}~; rend le plan canonique et les valeurs validées \code{p} (transition retenue, début, fin, borne $B$, période, délai et, si le plan la porte, grille d'inventaires, par la fonction sans contrôle du module \code{donnees}), \code{recette} et \code{conv} (\code{NULL} sans \code{exposition})~; appelée par \code{controler\_entrees()} et par \code{rejouer\_fiche()} (étape~6) (section~\ref{sec:execution}~; issue~\#82) \\
 \catalogue{fonctions-construire-table}{controler\_entrees()} & interne & données, rôles, plan, provenance, tables de référence & seconde couche~: \code{controler\_plan\_roles()}, puis le contrôle des tables reçues (section~\ref{sec:tables-reference-recues}), la convention retenue de l'étape \code{lissage} si elle est au plan (fonction de contrôle du module \code{lissage}) et, pour chaque étape du plan qui lit une table (\code{validation} seulement si elle en cite une, non sous \code{lissee}), la lecture de sa table (\code{table\_citee()}) et ses contrôles d'entrée (section~\ref{sec:validation-etape})~; rend les valeurs de la première couche, la valeur de \code{fiche\$tables\_reference} et la table citée par étape~; appelée une fois par \code{construire\_table()}, seule (section~\ref{sec:execution}~; issue~\#82) \\
-\catalogue{fonctions-construire-table}{table\_construite()} & interne & étapes exécutées, segmentation, nom de l'étape productrice & table construite, plage d'âges de l'étape et ddl effectifs par segment, avec la dimension de l'espace non pénalisé (\code{NULL} si la table \code{segments} du résultat n'en porte pas)~; contrat commun contrôlé, dont la présence conjointe des trois colonnes facultatives et $0 \le d_s \le n_s$ (issue~\#242), toute violation étant une erreur de programmation~; appelée par \code{construire\_table()} juste après l'étape productrice (section~\ref{sec:execution}) \\
+\catalogue{fonctions-construire-table}{table\_construite()} & interne & étapes exécutées, segmentation, nom de l'étape productrice & table construite, plage d'âges de l'étape et ddl effectifs par segment, avec la dimension de l'espace non pénalisé (\code{NULL} si la table \code{segments} du résultat n'en porte pas)~; contrat commun contrôlé, dont la présence conjointe des quatre colonnes facultatives (\code{levier} et \code{ponderee} de la table, \code{ddl\_effectifs} et \code{dimension\_non\_penalisee} de la table \code{segments}), $0 \le d_s \le n_s$ (issue~\#242) et le levier nul sur toute cellule où \code{ponderee} est faux (issue~\#386), toute violation étant une erreur de programmation~; appelée par \code{construire\_table()} juste après l'étape productrice (section~\ref{sec:execution}) \\
 \catalogue{fonctions-construire-table}{construire\_table()} & exportée & données, rôles, plan, provenance, tables de référence & objet \code{construction} (section~\ref{sec:objet-resultat})~; table construite contrôlée après l'étape productrice~; empreinte du résultat posée avant \code{execution} \\
 \catalogue{fonctions-construire-table}{texte\_lu()} & interne & valeur lue & «~absente~» (\code{NULL}), la chaîne (chaîne unique sans attribut, \code{NA} écrit «~NA~») ou «~illisible (type de longueur n)~», longueur lue sans la classe si celle-ci est d'encodage \code{bytes} (issue~\#128), pour un message ou le bilan du rejeu~; sortie brute, citée par \code{sans\_controle()} chez l'appelant dans un message ou une cellule du bilan, brute dans les \code{details} (issue~\#142) \\
 \catalogue{fonctions-construire-table}{sans\_controle()} & interne & texte & valeur citée selon la règle unique des refus (section~\ref{sec:refus}~: \code{<U+XXXX>}, \code{<xx>}, repère \code{bytes}, marque UTF-8~; issue~\#94)~; messages de refus du rejeu et cellules du bilan du rejeu (issue~\#142) \\
@@ -14057,7 +14250,12 @@ $\lambda$~; issue~\#247)~;
 \code{lissage\_systeme\_rang\_deficient}~; \code{lissage\_non\_convergent}
 (maximum existant, $C \ge z$~; plafond d'itérations, recherche linéaire
 épuisée sans convergence numérique, ou rang perdu en cours d'itération),
-ces deux derniers cités au $\lambda$ de l'échec~; aucun refus de domaine
+ces deux refus cités au $\lambda$ de l'échec~;
+\code{lissage\_maximum\_non\_representable} (maximum existant, $C \ge z$,
+mais non représentable en double précision~: sur l'ajustement retenu du
+segment, une cellule exposée où $\hat m = E^c e^{\hat\theta}$ ou le levier
+vaut 0 en arithmétique flottante, égalité exacte, sans seuil~; cité au
+$\lambda$ retenu~; issue~\#389)~; aucun refus de domaine
 (section~\ref{sec:lissage-poisson}).
 Une table d'exposition dont les décomptes de la plage et hors de la plage
 ne redonnent pas le total des événements est une erreur de programmation.\par}
@@ -14212,8 +14410,12 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     plus $z - 1$ en l'âge, échelle $q$), égale à l'ordre des différences
     $z$~; entier, sans calcul flottant~; lue par la validation (relation
     \code{lissee}) pour reconnaître, par la structure, un segment où le
-    lissage interpole (nombre de cellules pondérées, de levier $> 0$, égal
-    à cette dimension~; issue~\#242)~; \code{fidelite}, \code{regularite}, \code{critere}~:
+    lissage interpole (nombre de cellules pondérées, colonne
+    \code{ponderee} de la table construite, égal à cette dimension $d_s$,
+    avec $d_s \ge 1$~; issues~\#242 et~\#386)~; règle exacte par
+    l'unisolvence du noyau~: la restriction des polynômes de degré au plus
+    $z - 1$ à $z$ âges entiers distincts est bijective (matrice de
+    Vandermonde inversible)~; \code{fidelite}, \code{regularite}, \code{critere}~:
     descriptifs~; résidus de conservation~: nuls en arithmétique exacte,
     valeur calculée~: approximation numérique, interprétés comme
     conservation des décès et de l'âge moyen au décès sous la pondération
@@ -14422,8 +14624,50 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     comportement spécifié, non un défaut~: avec un plafond relevé,
     l'algorithme converge en 107 itérations vers un maximum dégénéré
     ($\min\hat\theta = -88\,606{,}67$, $\hat m$ nul en flottant sur 54 des
-    71 âges), qui produirait une table à taux nuls (mesure,
+    71 âges), qui aurait produit, avant l'issue~\#389, une table à taux
+    nuls, et qui est désormais refusé par
+    \code{lissage\_maximum\_non\_representable} (54 cellules citées)~: le
+    motif du refus de ce cas dépend du plafond d'itérations, aucun des deux
+    ne produit de table (mesure,
     section~\ref{sec:lissage-verifications}).
+
+    \emph{Existence et représentabilité.} La condition $C \ge z$
+    caractérise l'existence du maximum en arithmétique exacte, non sa
+    représentabilité en double précision~: près de la limite $C = z$, la
+    partie non pénalisée (polynôme de degré $z - 1$ en $\ln\mu$) peut
+    porter $\hat\theta$ si bas que $\hat m = E^c e^{\hat\theta}$
+    s'arrondit à~0, et avec lui le levier $\hat m_x V_{xx}$~; la table y
+    vaudrait $q = 0$, ou un taux à la limite de la double précision, et les leviers, les variances et la LAML porteraient
+    sur un autre problème que celui posé. Le moteur refuse alors le segment
+    (\code{lissage\_maximum\_non\_representable}~; règle de l'outil, option~(a)
+    du mainteneur du 29/11/2026, issue~\#389)~: le critère est vérifié
+    après \code{lissage\_systeme\_rang\_deficient} et
+    \code{lissage\_non\_convergent}, sur l'ajustement retenu de chaque
+    segment ($\lambda$ déclaré, ou retenu par la grille et la méthode de
+    Brent sous \code{laml}), aux seules cellules exposées~; il est un test
+    d'égalité exacte à~0 de $\hat m$ ou du levier, sans tolérance ni
+    constante nouvelle, et ne dépend pas du plafond d'itérations
+    (\code{lisser\_poisson()} et son statut sont inchangés~: le critère
+    n'est pas un statut de l'algorithme). Augmenter $\lambda$ ne suffit pas
+    en général, la pénalité ne contraignant pas la partie non pénalisée.
+    \emph{Limites assumées.} (i)~Faute de seuil, un taux très petit mais
+    non nul en flottant n'est pas refusé~: un témoin ($C = z = 4$, décès
+    aux âges 55 et~58, $\lambda = 10^3$) produit une table de plus petit
+    $\hat q$ de l'ordre de $10^{-144}$ (constat de mesure, R~4.3.3,
+    section~\ref{sec:lissage-verifications}). (ii)~Sous \code{laml}, le
+    critère ne porte que sur l'ajustement retenu~: il n'est évalué ni en
+    chaque point de la grille ni en chaque point de Brent, dont les LAML
+    entrent dans la comparaison et dans le choix de l'encadrement de Brent
+    même si leur ajustement est dégénéré. Sur le jeu d'essai du refus sous
+    \code{laml} ($\lambda \in [10, 10^4]$), les 31 points de la grille ont
+    un ajustement dégénéré et une LAML finie (constat de mesure,
+    R~4.3.3)~; le segment est refusé au $\lambda$ retenu. L'effet de ces
+    points sur le $\hat\lambda$ d'un segment dont l'ajustement retenu
+    n'est pas dégénéré n'est pas mesuré. À l'inverse, un point dégénéré de
+    LAML maximale est retenu et fait refuser le segment, même si un autre
+    $\lambda$ de l'intervalle donnerait un ajustement représentable~:
+    l'effet est alors un refus, jamais une table fausse (possibilité non
+    mesurée).
 
     {\sloppy\emph{Textes du moteur} (\code{R/lissage.R}, recopiés tels
     quels). Phrase de \code{HYPOTHESE\_LISSAGE\_POISSON}~: «~Existence du
@@ -14448,7 +14692,32 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     segment cité), sans \code{parametre\_lissage}. Fin du message de
     \code{lissage\_non\_convergent}~: «~le maximum existe pour ces données
     (condition C >= z vérifiée avant les itérations) mais n'est pas
-    atteint numériquement~; aucune table lissée n'est produite.~»\par}
+    atteint numériquement~; aucune table lissée n'est produite.~»
+    Fin de \code{HYPOTHESE\_LISSAGE\_POISSON} (issue~\#389)~: «~maximum non
+    représentable en double~: refus lissage\_maximum\_non\_representable si
+    m\textasciicircum{} = E\textasciicircum{}c exp(theta\textasciicircum{})
+    ou le levier vaut 0 en double sur une cellule exposée de l'ajustement
+    retenu (lambda déclaré ou retenu par la LAML~; égalité exacte, aucun
+    seuil). q = 1 - exp(-mu\textasciicircum{}), règle regle\_force.~»
+    Message de \code{lissage\_maximum\_non\_representable}~: «~Lissage~: le
+    maximum de la vraisemblance de Poisson pénalisée existe (C >= z) mais
+    n'est pas représentable en double précision pour \%d segment(s)~: \%s.
+    Sur ces cellules exposées, m\textasciicircum{} = E\textasciicircum{}c
+    exp(theta\textasciicircum{}) ou le levier vaut 0 en arithmétique
+    flottante~: la table lissée y vaudrait q = 0 ou un taux à la limite de
+    la double précision, et les leviers, les variances et la LAML
+    porteraient sur un autre problème~; aucune table lissée n'est produite.
+    Le paramètre de lissage ne contraint pas la partie non pénalisée du
+    lissage (polynôme de degré z - 1 en ln mu)~: l'augmenter ne suffit pas
+    en général~; réduire l'ordre des différences, regrouper des segments ou
+    restreindre la plage d'âges.~», chaque segment cité sous la forme
+    «~[clé du segment], lambda = \%.17g, \%d cellule(s) exposée(s) (âge(s)
+    \ldots)~», les segments séparés par un point-virgule~; \code{details}~:
+    \code{plage\_ages}, \code{ordre\_difference}, \code{segments} (clés des
+    segments cités), \code{parametre\_lissage} ($\lambda$ retenu de chaque
+    segment cité), \code{cellules} (\code{integer}, nombre de cellules
+    exposées dégénérées par segment), \code{ages} (liste, un vecteur
+    \code{integer} des âges de ces cellules par segment).\par}
   \item \textbf{Calcul} (\code{lisser\_poisson()}~; Biessy, annexe~D,
     algorithme~1, p.~54~; ADR 0017, point~9.1)~: départ $\theta_0 =
     \ln(\max(D, \varepsilon)/E^c)$ aux cellules exposées, de
@@ -14523,7 +14792,9 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     \code{lissage\_non\_convergent} sinon~; rang numérique du système
     perdu à la première itération ou au maximum~: refus
     \code{lissage\_systeme\_rang\_deficient}, à une itération suivante~:
-    \code{lissage\_non\_convergent}.
+    \code{lissage\_non\_convergent}~; $\hat m$ ou levier nul en double sur
+    une cellule exposée de l'ajustement retenu~: refus
+    \code{lissage\_maximum\_non\_representable} (issue~\#389, ci-dessus).
   \item \textbf{Constantes} (\code{CONSTANTES\_LISSAGE\_POISSON}, recopiées
     dans les paramètres avec leur origine~; ADR 0017, point~9.3)~:
     \code{EPSILON\_DEPART\_LISSAGE} $= 10^{-8}$ (valeur de
@@ -14563,7 +14834,10 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     limite polynomiale quand $\lambda \to \infty$). Un échec de
     l'algorithme en un point évalué refuse le segment, cité au $\lambda$ de
     l'échec. $\hat\lambda$ est un maximiseur local~; l'unimodalité de la
-    LAML n'est pas établie.
+    LAML n'est pas établie. Le refus
+    \code{lissage\_maximum\_non\_representable} n'est évalué que sur
+    l'ajustement retenu, non en chaque point évalué (limite~(ii)
+    ci-dessus).
   \item \textbf{Intervalles de crédibilité} (décision D6)~: $\hat\theta_x
     \pm z_\alpha \sqrt{V_{xx}}$, $z_\alpha$ quantile d'ordre $(1 +
     \text{niveau})/2$ de la loi normale, image par $q = 1 - e^{-e^{\theta}}$
@@ -14601,8 +14875,10 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     convergence, définition du cas normal transposée, approximation
     numérique~; \code{segments/dimension\_non\_penalisee}, résultat
     exact, même texte que sous~(a) avec l'échelle $\ln\mu$ et des
-    cellules exposées (de levier $> 0$) au lieu de pondérées (polynômes de
-    degré au plus $z - 1$ en l'âge, $d_s = z$~; issue~\#242)~; bornes de crédibilité~: ci-dessus, statut terminé, après
+    cellules pondérées précisées en exposées ($E^c > 0$~; colonne
+    \code{ponderee} de la table construite~; polynômes de degré au plus
+    $z - 1$ en l'âge, $d_s = z$, $d_s \ge 1$, règle exacte par
+    l'unisolvence du noyau~; issues~\#242 et~\#386)~; bornes de crédibilité~: ci-dessus, statut terminé, après
     «~(aucun constat de simulation versé)~», par la mention d'indépendance
     des unités de nature \code{credibilite} (section~\ref{sec:validation-statistiques}~;
     issues~\#329 et~\#359, décision du mainteneur D-b~(a) du 25/11/2026)~:
@@ -14657,8 +14933,39 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     du statut~: «~la LAML est plate au voisinage de son maximum et son bruit
     d'arrondi déplace lambda\^{} au-delà de la tolérance de Brent (1e-6 en ln
     lambda), de l'ordre de 1e-5 en relatif sur un jeu simulé de 71 âges par
-    segment (constat de mesure~: jusqu'à 2,1e-5 sous permutation des lignes
-    de l'entrée)~»~; ce maximum a été mesuré sur le code de \code{148893c} (remesure (0$'$)), avant la forme close et la règle d'arrêt de l'issue~\#249~; sur le code final de la branche (\code{c7e79b7}, R~4.3.3, hors plateforme de référence), les mêmes 23 permutations des lignes de l'entrée de R16 (graines 22028701 à 22028703 et 22028711 à 22028730) donnent au plus $2{,}46 \cdot 10^{-5}$ (constat de simulation)~: l'ordre de grandeur tient, le maximum cité est dépassé, et la correction du texte du moteur est l'objet de l'issue~\#388~; la classe \code{optimisation} ($10^{-3}$) garde une marge d'environ~40~; \code{segments/laml}~: approximation de Laplace, valeur
+    segment (constat de mesure~: 2,5e-5 au plus sur 23 permutations des
+    lignes de l'entrée de R16)~»~; ce maximum est celui du script
+    \code{tests/mesures/}\allowbreak\code{permutation\_parametre\_lissage.R}
+    (hors des batteries et hors CI, sans seuil~; issue~\#388)~: plan de R16
+    de \code{plans\_reference} sur l'entrée \code{jeu\_reference} (fonctions
+    des tests, \code{tests/reference/}\allowbreak\code{outils\_reference.R}),
+    23~permutations des lignes (graines 22028701 à 22028703 et 22028711 à
+    22028730, tirage par \code{sample.int()} sous
+    \code{set.seed(graine, "Mersenne-Twister", "Inversion", "Rejection")},
+    mêmes permutations que \code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R},
+    réemploi déclaré dans \code{tests/controles/}\allowbreak\code{graines\_admises.csv}),
+    écart relatif $\lvert a - b\rvert / \max(\lvert a\rvert, \lvert b\rvert)$
+    de $\hat\lambda$ par segment à l'objet nominal recalculé sur la même
+    machine, dont l'identité au fichier commité \code{R16.tsv} est
+    contrôlée~; maximum $2{,}4636 \cdot 10^{-5}$ (graine 22028715,
+    segment~1~; $1{,}2371 \cdot 10^{-5}$ au plus sur le segment~2), arrondi
+    par excès à deux chiffres significatifs dans le texte du statut~; mesure
+    sur le code de \code{ad80134}, R~4.3.3, hors plateforme de référence,
+    BLAS et LAPACK 3.12.0~; \emph{constat de simulation} sur un nombre fini
+    de permutations (le texte du moteur dit «~constat de mesure~», terme
+    que l'ADR 0009, annotation du 26/11/2026, (c)~3, emploie pour le même
+    type de maximum sous permutation~; même statut~: constat empirique),
+    non borne démontrée~: la permutation tient lieu de
+    changement de plateforme, elle n'en est pas un, et l'écart n'est ni une
+    erreur d'estimation ni une erreur Monte-Carlo (mêmes données, lignes
+    dans un autre ordre). Le texte antérieur («~jusqu'à 2,1e-5 sous
+    permutation des lignes de l'entrée~») avait été mesuré sur le code de
+    \code{148893c} (remesure (0$'$)), avant la forme close et la règle
+    d'arrêt de l'issue~\#249, et le code final de la branche
+    \code{claude/lissage-consolidation} (\code{c7e79b7}) le dépassait ($2{,}46 \cdot
+    10^{-5}$ sur les mêmes permutations)~; l'ordre de grandeur «~de l'ordre
+    de 1e-5~» tient~; la classe \code{optimisation} ($10^{-3}$) garde une
+    marge d'environ~40~; \code{segments/laml}~: approximation de Laplace, valeur
     au maximum approché, sans le terme $-\sum \ln D!$, constant en
     $\lambda$~; terme $\ln\lvert K^{\mathsf T}K\rvert_+$, constant en
     $\lambda$, par la forme close ci-dessus (résultat exact~; valeur
@@ -14697,7 +15004,11 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     colonnes, dans cet ordre~: clés de segmentation, \code{age}
     (\code{integer}), \code{qx} ($= g$), \code{etat} (\code{observee}
     si le poids est non nul, \code{interpolee} sinon), \code{levier},
-    \code{poids} ($w$)~; aucune colonne \code{mu}~;
+    \code{ponderee} (\code{logical}, cellule pondérée~: $w > 0$, recopie
+    du vecteur dont le lisseur tire \code{etat} et
+    \code{cellules\_ponderees}~; colonne facultative du contrat de la
+    table construite, issue~\#386), \code{poids} ($w$)~; aucune colonne
+    \code{mu}~;
   \item \code{resultat\$segments}~: une ligne par segment~: clés,
     \code{cellules}, \code{cellules\_ponderees}, \code{cellules\_interpolees},
     \code{evenements} (dénombrements en \code{integer}, ADR 0009,
@@ -14730,7 +15041,9 @@ Sous \code{wh\_poisson}~:
     étant déclaré)~;
   \item \code{resultat\$table\_lissee}~: clés, \code{age}, \code{qx},
     \code{etat} (\code{observee}, \code{interpolee} ou
-    \code{qx\_arrondi\_un}), \code{levier}, \code{borne\_inf\_credibilite},
+    \code{qx\_arrondi\_un}), \code{levier}, \code{ponderee}
+    (\code{logical}, cellule pondérée~: $E^c > 0$, et non $\hat m > 0$~;
+    issue~\#386), \code{borne\_inf\_credibilite},
     \code{borne\_sup\_credibilite}~; aucune colonne \code{poids}~;
   \item \code{resultat\$segments}~: clés, \code{cellules},
     \code{cellules\_ponderees} (exposées), \code{cellules\_interpolees},
@@ -14763,7 +15076,7 @@ hypothèses, la référence et les statuts sont restitués par le rapport figé
 décision M415). La table lissée est une table construite~: un changement
 de ses valeurs est soumis au visa du mainteneur comme celui d'une table
 finale (décisions M308 et M413). La validation sous la relation
-\code{lissee} la lit, colonne \code{levier} comprise
+\code{lissee} la lit, colonnes \code{levier} et \code{ponderee} comprises
 (section~\ref{sec:validation-etape}). Le rapport figé la restitue dans la
 section \code{etape\_lissage} (section~\ref{sec:rapport-fige}).
 
@@ -14794,6 +15107,10 @@ lissée recalculée par \code{lisser\_quadratique()} sur les entrées de
 l'étape, le passage de la table par \code{table\_construite()}, les
 leviers (nuls sur une cellule interpolée, somme par segment
 \code{identical()} aux degrés de liberté effectifs), la colonne
+\code{ponderee} (\code{logical}, après \code{levier}, égale à
+\code{etat != "interpolee"} et à \code{poids > 0}, fausse sur la seule
+cellule interpolée, de somme par segment égale à
+\code{segments\$cellules\_ponderees}~; issue~\#386), la colonne
 \code{dimension\_non\_penalisee} de la table \code{segments}
 (\code{integer}, après \code{ddl\_effectifs}, valant $z$ dans chaque
 segment) et sa présence dans les degrés de liberté effectifs rendus par
@@ -14812,7 +15129,14 @@ alors que \code{levier} et \code{ddl\_effectifs} sont présentes, présente
 sans elles, \code{double}, \code{NA}, négative, supérieure au nombre de
 cellules du segment~; 0 et ce nombre admis, et l'élément
 \code{ddl\_effectifs} rendu avec les clés, \code{ddl\_effectifs} et
-\code{dimension\_non\_penalisee}) et la liste blanche \code{ETAPES\_PLAGE\_AGES}.
+\code{dimension\_non\_penalisee}~; pour la colonne \code{ponderee},
+issue~\#386, chaque violation levée seule avec sa cause~: \code{levier}
+sans \code{ponderee}, \code{ponderee} sans \code{levier} (avec ou sans
+\code{ddl\_effectifs}), \code{ponderee} \code{integer}, \code{double},
+\code{character}, \code{logical} muni d'un attribut, avec \code{NA},
+levier non nul sur une cellule non pondérée~; une cellule pondérée à
+levier nul acceptée, témoin de l'implication, et la table positionnée,
+sans aucune des quatre colonnes, acceptée) et la liste blanche \code{ETAPES\_PLAGE\_AGES}.
 \code{tests/test\_reproductibilite.R} vérifie l'extraction de la grille
 (section~\ref{sec:exposition}) et le passage de la table positionnée des
 plans de référence par \code{table\_construite()}.\par}
@@ -14904,16 +15228,38 @@ exact~; sous \code{laml}, sur $[1, 10^4]$, échec au $\lambda = 1$ de la
 grille~; constat de mesure sous R~4.3.3, et comportement spécifié, non
 défaut connu~: avec un plafond relevé, l'algorithme converge en 107
 itérations vers un maximum dégénéré, $\hat m$ nul en flottant sur 54 des
-71 âges~; le recoupement B1 ($\lambda =
+71 âges, refusé alors par \code{lissage\_maximum\_non\_representable}
+(remesure de \code{docwriter} du 30/11/2026, plafond relevé sur une
+installation temporaire, hors batterie)~; \code{lissage\_maximum\_}\allowbreak\code{non\_representable}
+(issue~\#389), message exact et \code{details}, constats de mesure sous
+R~4.3.3 sur le même jeu~: sous \code{declare}, $\lambda = 10^3$,
+\code{lisser\_poisson()} produite en 28 itérations, $\hat m$ nul aux 43
+âges 48 à~90, segment H refusé~; sous \code{laml}, sur $[10, 10^4]$,
+$\hat\lambda = 10$ (borne inférieure), 47 âges 44 à~90~; à $C = 6 > z$
+(décès aux âges 21, 24 et~27), $\lambda = 10^4$, 30 âges 61 à~90 (avant
+l'issue~\#389~: table produite, $q = 0$ et levier nul sur ces cellules
+exposées)~; deux segments refusés (F, 31 âges 60 à~90~; H, 43 âges 48
+à~90~; message au pluriel)~; ces quatre tests échouent sur l'état
+antérieur (mutation)~; un témoin non dégénéré à $C = z$ (décès aux âges
+20, 55 et~90, $\lambda = 10^6$~: table produite, 71 âges H
+\code{observee}, $q > 0$ et levier $> 0$) et le témoin de la limite~(i)
+(décès aux âges 55 et~58, $\lambda = 10^3$~: table produite, plus petit
+$\hat q$ inférieur à $10^{-140}$, borne supérieure de crédibilité
+arrondie à~1 sur 57 âges, état \code{qx\_arrondi\_un})~; le recoupement B1 ($\lambda =
 10^{12}$~: valeurs ajustées contre la régression de Poisson polynomiale
 de \code{stats::glm()}, à $10^{-6}$ près en relatif)~; les catalogues et
 les constantes~; chaque refus propre à la variante levé seul, avec son
 message, et leur ordre~; la structure de \code{etapes\$lissage} sous
 \code{declare} et \code{laml}, la table recalculée par
 \code{lisser\_poisson()}, la colonne \code{dimension\_non\_penalisee}
-(\code{integer}, après \code{ddl\_effectifs}, valant $z$), le contrat de
+(\code{integer}, après \code{ddl\_effectifs}, valant $z$), la colonne
+\code{ponderee} (\code{logical}, après \code{levier}, égale à
+\code{etat != "interpolee"} et à $E^c > 0$, fausse sur la seule cellule
+sans ligne, de somme par segment égale à
+\code{segments\$cellules\_ponderees}~; issue~\#386), le contrat de
 la table construite (degrés de liberté effectifs rendus avec cette
-colonne~; issue~\#242), la conservation sur l'objet, l'état \code{qx\_arrondi\_un}~; sous la relation
+colonne~; issue~\#242~; table rendue avec la colonne \code{ponderee},
+issue~\#386), la conservation sur l'objet, l'état \code{qx\_arrondi\_un}~; sous la relation
 \code{lissee}, un SMR égal à~1 à $10^{-10}$ près par segment et un ddl
 nul exactement sous interpolation~; la canonisation, l'aller-retour du
 plan, le rejeu de la fiche (objet identique hors \code{execution}) et la
@@ -15007,7 +15353,7 @@ ici (E3.4).
 \catalogue{fonctions-lissage}{REGLE\_FORCE\_LISSAGE} & constante & --- & texte de la règle de la force, $\mu = -\ln(1 - q)$, recopié dans les paramètres \\
 \catalogue{fonctions-lissage}{HYPOTHESE\_LISSAGE} & constante & --- & texte de l'hypothèse de \code{wh\_quadratique}, recopié dans les paramètres (section~\ref{sec:lissage-quadratique}) \\
 \catalogue{fonctions-lissage}{REFERENCE\_METHODE\_LISSAGE} & constante & --- & identité de la source de \code{wh\_quadratique}~: Lignes directrices mortalité de la Commission d'agrément, version approuvée, insérée en tant que recommandation dans les règles professionnelles de l'Institut des actuaires par le Conseil d'administration du 20 juin 2006 (issue~\#248), chap.~3, IV.2.a (p.~31-32) et IV.2.d (p.~33), SHA-256 du PDF~; écarts documentés \\
-\catalogue{fonctions-lissage}{HYPOTHESE\_LISSAGE\_POISSON} & constante & --- & texte de l'hypothèse de \code{wh\_poisson}~: condition d'existence du maximum, $C \ge z$ (issue~\#247), départ de l'algorithme de la source, règles non tirées de la source comprises (section~\ref{sec:lissage-poisson}) \\
+\catalogue{fonctions-lissage}{HYPOTHESE\_LISSAGE\_POISSON} & constante & --- & texte de l'hypothèse de \code{wh\_poisson}~: condition d'existence du maximum, $C \ge z$ (issue~\#247), départ de l'algorithme de la source, règles non tirées de la source comprises, dont le refus du maximum non représentable en double (issue~\#389~; section~\ref{sec:lissage-poisson}) \\
 \catalogue{fonctions-lissage}{REFERENCE\_METHODE\_LISSAGE\_POISSON} & constante & --- & identité de la source de \code{wh\_poisson}~: Biessy, arXiv:2306.06932 v5, SHA-256, sections lues \\
 \catalogue{fonctions-lissage}{STATUTS\_LISSAGE} & constante & --- & statut de chaque grandeur sous \code{wh\_quadratique} (\code{grandeur}, \code{statut}~; section~\ref{sec:lissage-quadratique}) \\
 \catalogue{fonctions-lissage}{STATUTS\_LISSAGE\_POISSON} & constante & --- & statut de chaque grandeur sous \code{wh\_poisson} (section~\ref{sec:lissage-poisson}), mention d'indépendance de nature \code{credibilite} comprise sur les deux bornes de crédibilité (issues~\#329 et~\#359) \\
@@ -15031,7 +15377,7 @@ ici (E3.4).
 \catalogue{fonctions-lissage}{arret\_pirls()} & interne & déviances pénalisées de l'itéré et du candidat, nombre de divisions du pas, décrément de Newton du pas complet, seuil & \code{TRUE} si et seulement si la déviance ne décroît plus de la tolérance relative de \code{wh\_poisson} et, après un pas raccourci, le décrément est fini et au plus le seuil (règle d'arrêt, section~\ref{sec:lissage-poisson}~; issue~\#249) \\
 \catalogue{fonctions-lissage}{lisser\_poisson()} & interne & $D$, $E^c$, $\lambda$, $z$, âges d'un segment & maximum de la vraisemblance de Poisson pénalisée à $\lambda$ fixé (départ, itérations, recherche linéaire, arrêt), puis $\hat\theta$, variances, leviers, $\nu$, LAML, déviance pénalisée, résidus~; ou l'échec (\code{non\_convergent}, \code{rang\_deficient}) (section~\ref{sec:lissage-poisson}) \\
 \catalogue{fonctions-lissage}{choisir\_lambda\_poisson()} & interne & $D$, $E^c$, $z$, âges, intervalle de $\lambda$ & $\hat\lambda$ par la LAML~: grille à froid, extrémités aux bornes déclarées, Brent si le meilleur point est intérieur, la borne sinon~; ajustement retenu et borne atteinte, ou l'échec et son $\lambda$ \\
-\catalogue{fonctions-lissage}{lisser\_segments\_poisson()} & interne & cellules, segments, décomptes, paramètres de l'étape & suite de \code{calculer\_lissage()} sous \code{wh\_poisson}~: refus, dans l'ordre, \code{lissage\_interpolation\_}\allowbreak\code{deces\_nul}, \code{lissage\_maximum\_}\allowbreak\code{inexistant} (avant toute itération~; issue~\#247), \code{lissage\_systeme\_}\allowbreak\code{rang\_deficient}, \code{lissage\_non\_}\allowbreak\code{convergent}, puis table lissée et bornes, segments, avertissements \\
+\catalogue{fonctions-lissage}{lisser\_segments\_poisson()} & interne & cellules, segments, décomptes, paramètres de l'étape & suite de \code{calculer\_lissage()} sous \code{wh\_poisson}~: refus, dans l'ordre, \code{lissage\_interpolation\_}\allowbreak\code{deces\_nul}, \code{lissage\_maximum\_}\allowbreak\code{inexistant} (avant toute itération~; issue~\#247), \code{lissage\_systeme\_}\allowbreak\code{rang\_deficient}, \code{lissage\_non\_}\allowbreak\code{convergent}, \code{lissage\_maximum\_}\allowbreak\code{non\_representable} (ajustement retenu~; issue~\#389), puis table lissée et bornes, segments, avertissements \\
 \catalogue{fonctions-lissage}{calculer\_lissage()} & interne & table d'exposition, résultat de l'étape \code{brut}, segmentation, convention retenue, paramètres de l'étape & fonction d'étape \code{lissage}~: paramètres, résultat (\code{table\_lissee}, \code{segments}, dont la dimension de l'espace non pénalisé de chaque segment, issue~\#242), diagnostics, avertissements~; refus en cours d'étape (section~\ref{sec:lissage-etape})~; ne refait aucun contrôle de \code{valider\_plan()} \\
 \end{longtable}
 }
@@ -15957,9 +16303,10 @@ paramètres estimés sur ces données~:
     \sum_s \nu_s$ serait alors faux, d'où la somme restreinte, qui ne
     recalcule pas la matrice de lissage mais additionne des valeurs
     stockées (ADR 0017, point~5.5~(iii)). \textbf{Interpolation exacte}
-    (issue~\#239~; ADR 0017, points~5.6 et~5.7~; décision M420, (3))~: un
+    (issue~\#239~; ADR 0017, points~5.6, 5.7 et~5.8~; décision M420, (3))~: un
     segment qui compte exactement $d_s$ cellules pondérées par le lissage
-    (levier $> 0$), retenues ou non, $d_s$ dimension de l'espace non
+    (colonne \code{ponderee} de la table construite~; issue~\#386),
+    retenues ou non, avec $d_s \ge 1$, $d_s$ dimension de l'espace non
     pénalisé du lissage dans le segment (dimension du noyau de la pénalité,
     espace des valeurs qu'elle ne contraint pas~; colonne
     \code{dimension\_non\_penalisee} de la table \code{segments} du
@@ -15971,14 +16318,60 @@ paramètres estimés sur ces données~:
     des leviers retenus est donc posée exactement au nombre de ses cellules
     retenues pondérées, et sa contribution au ddl vaut exactement le nombre
     de ses cellules retenues de poids nul (0 quand toutes sont pondérées).
-    La détection se fait par la structure (décompte des leviers non nuls
-    contre $d_s$), sans tolérance~; elle repose sur une hypothèse nommée~:
-    le levier est nul exactement sur une cellule de poids nul (par
-    construction) et strictement positif en flottant sur une cellule
-    pondérée (strictement positif en arithmétique exacte, il ne
-    s'annulerait que sous le plus petit \code{double} positif~; aucun
-    levier nul n'a été observé sur une cellule pondérée, constat rapporté
-    par l'ADR 0017, point~5.7~(viii)~; sous~(b), le levier $\hat m_x V_{xx}$ s'annule en flottant si $\hat m_x$ s'annule, ce qui se produit au maximum dégénéré décrit à la section~\ref{sec:lissage-poisson}, aujourd'hui refusé par le plafond d'itérations~; forme durable reportée, issue~\#386). Quand chaque segment interpole avec toutes
+    La détection se fait par la structure, sans tolérance, et la règle
+    n'est écrite qu'une fois (ADR 0017, point~5.8~(v))~: décompte, par
+    segment, des cellules où la colonne \code{ponderee} est vraie, contre
+    $d_s$. Une \emph{cellule pondérée} est une cellule dont l'observation
+    entre dans le terme d'attache aux données du critère optimisé avec un
+    poids structurel strictement positif, fixé par les données avant toute
+    itération~: $w > 0$ sous~(a), $E^c > 0$ sous~(b), et non $\hat m > 0$
+    (ADR 0017, point~5.8~(i)). La colonne est la recopie du vecteur dont le
+    lisseur tire déjà \code{etat} et \code{cellules\_ponderees}~; elle
+    remplace le décompte des leviers non nuls, qui reposait sur une
+    hypothèse flottante. Pour un lisseur à matrice de poids diagonale $W$
+    et pénalité semi-définie positive, $W$ plus la pénalité étant définie
+    positive, le levier d'une cellule est strictement positif si et
+    seulement si son poids l'est (résultat exact)~; en flottant,
+    «~non pondérée $\Rightarrow$ levier nul~» tient par construction, et le
+    contrat de la table construite le contrôle (section~\ref{sec:execution},
+    «~Table construite~»), mais la réciproque peut échouer par
+    sous-dépassement. Sous~(a), un levier $w_x V_{xx}$ vaut~0 en double sur
+    une cellule de poids sous-normal~: constat de mesure (R~4.3.3, hors plateforme de
+    référence) en appel direct de
+    \code{lisser\_quadratique()} (âges 20 à~90, $z = 3$, poids~1 sauf à
+    l'âge~36), poids $4{,}94 \times 10^{-324}$ et levier nul pour $h =
+    10^4$ et $h = 10^8$ (levier égal au poids pour $h = 1$), poids $9{,}88
+    \times 10^{-323}$ et levier strictement positif pour les trois valeurs
+    de $h$~; l'atteignabilité par \code{construire\_table()} n'est pas
+    établie (ADR 0017, point~5.8, constat~(c)). Sous~(b), depuis
+    l'issue~\#389, une cellule exposée où $\hat m$ ou le levier vaut~0 en
+    double fait refuser le segment (\code{lissage\_maximum\_non\_representable},
+    section~\ref{sec:lissage-poisson})~: toute table produite porte un
+    levier strictement positif sur chaque cellule pondérée, par
+    construction. Avant l'issue~\#386, la règle comptait les leviers
+    strictement positifs~; l'hypothèse «~levier $> 0$ en flottant sur une
+    cellule pondérée~» était fausse sur des entrées atteignables sous~(b)
+    avant l'issue~\#389 (tables dégénérées produites, refusées en aval par
+    \code{attendus\_hors\_plage}, sans erreur de classement observée~;
+    constat rapporté par l'ADR 0017, point~5.8, constat~(a)), et peut
+    encore l'être sous~(a) dans le cas sous-normal ci-dessus, où la
+    colonne rend le classement juste. Pour $d_s = 0$, l'interpolation
+    exacte n'est jamais reconnue~: une pénalité définie positive
+    n'interpole pas (valeurs propres de la matrice de lissage
+    strictement inférieures à~1, résultat exact), et «~0 cellule pondérée
+    $= d_s = 0$~» désignerait un segment sans donnée, que le lisseur
+    doit refuser en amont~; le cas est inatteignable aujourd'hui ($z \in \{1,
+    \dots, 4\}$, donc $d_s \ge 1$~; ADR 0017, point~5.8~(vi)). La règle
+    n'est exacte que si le noyau de la pénalité est \emph{unisolvent} sur
+    toute famille de $d_s$ cellules pondérées distinctes (restriction du
+    noyau à ces cellules bijective~: c'est l'existence du polynôme $v$ de
+    la preuve ci-dessus)~; sous Whittaker-Henderson~(a) et~(b), polynômes
+    de degré au plus $z - 1$ sur $z$ âges entiers distincts, la matrice de
+    Vandermonde est inversible (résultat exact). Tout lisseur futur
+    déclare et établit $d_s$ et cette unisolvence dans sa spécification et
+    dans sa ligne de statut de \code{segments/dimension\_non\_penalisee},
+    ou refuse au contrôle du plan les configurations où il ne peut la
+    garantir (ADR 0017, point~5.8~(vii)). Quand chaque segment interpole avec toutes
     ses cellules retenues pondérées, le ddl vaut exactement~0. La dimension
     $d_s$ est lue dans les degrés de liberté effectifs rendus par
     \code{table\_construite()} et passés en valeur~: la validation ne lit
@@ -15991,10 +16384,13 @@ paramètres estimés sur ces données~:
     à ce contrat admis pour une version (ADR 0017, point~5.6). Sous la
     relation \code{lissee}, \code{calculer\_validation()} exige la colonne
     \code{dimension\_non\_penalisee}, \code{integer} sans \code{NA}, et
-    contrôle $0 \le d_s \le n_s$, $n_s$ compté sur sa grille, toute
+    contrôle $0 \le d_s \le n_s$, $n_s$ compté sur sa grille, et exige la
+    colonne \code{ponderee}, \code{logical} sans \code{NA}
+    (issue~\#386), toute
     violation étant une erreur de programmation~: ce contrôle double celui
     du contrat de \code{table\_construite()} et garde un appel direct de
-    la fonction. La table étant ajustée sur ces
+    la fonction~; la cohérence entre \code{ponderee} et \code{levier}
+    n'y est pas répétée, elle relève du seul contrat. La table étant ajustée sur ces
     décès, \textbf{aucune loi exacte} n'est établie sous une hypothèse
     nulle~: seules sont produites les p-valeurs asymptotiques de $X^2$ et
     $G^2$ à ce ddl, et les p-valeurs des signes, des suites et de Wilcoxon
@@ -16217,8 +16613,10 @@ cellules retenues du segment, analogue par segment de
 \code{parametres\_estimes}~; posé exactement au nombre de ses cellules
 retenues pondérées sous interpolation exacte) et
 \code{interpolation\_exacte} (\code{logical}~: le segment compte exactement
-$d_s$ cellules pondérées, $d_s$ dimension de l'espace non pénalisé du
-lissage, égale à $z$ sous Whittaker-Henderson)~; les deux premières colonnes sont égales, en
+$d_s$ cellules pondérées, colonne \code{ponderee} de la table construite,
+$d_s$ dimension de l'espace non pénalisé du
+lissage, égale à $z$ sous Whittaker-Henderson, avec $d_s \ge 1$~;
+issue~\#386)~; les deux premières colonnes sont égales, en
 arithmétique exacte, quand toute cellule pondérée est retenue~; dans un
 segment qui interpole, \code{ddl\_effectifs} reste la trace calculée en
 flottant (ADR 0017, points~5.2, 5.5 et~5.6). Les degrés de
@@ -20032,7 +20430,16 @@ verdict~; titre et mentions du rapport figé sous les trois
     qui interpole avec une cellule retenue de poids nul (contribution
     exacte~1) ou une cellule pondérée non retenue~; la non-régression du jeu
     de base et du cas limite précédent, où aucun segment n'interpole
-    (\code{interpolation\_exacte} faux, somme des leviers inchangée)~; les p-valeurs asymptotiques par
+    (\code{interpolation\_exacte} faux, somme des leviers inchangée)~;
+    l'interpolation lue sur la colonne \code{ponderee} (issue~\#386)~: une
+    table construite forgée où une cellule pondérée d'un segment de
+    $d_s = 3$ cellules pondérées porte un levier nul garde
+    \code{interpolation\_exacte} vrai et \code{ddl\_effectifs\_retenus}
+    égal à~3 exactement, comme sans forgeage, et un segment forgé sans
+    aucune cellule pondérée avec $d_s = 0$ donne
+    \code{interpolation\_exacte} faux et \code{ddl\_effectifs\_retenus}
+    nul (valeurs calculées à la main~; l'une et l'autre fausses sous
+    l'ancien décompte des leviers non nuls)~; les p-valeurs asymptotiques par
     \code{pchisq()} bien que \code{parametres\_estimes} soit \code{NA}, et
     leur absence (\code{contraint\_par\_lissage}) quand le ddl est au plus
     nul~; les attendus recalculés sur la table lissée~; les états des
@@ -20044,7 +20451,9 @@ verdict~; titre et mentions du rapport figé sous les trois
     programmation (table, ddl effectifs ou colonne \code{levier} absents,
     grille différente, colonne \code{dimension\_non\_penalisee} absente,
     \code{double} ou \code{NA}, valeur négative ou supérieure au nombre
-    de cellules du segment, 0 et ce nombre étant admis~; issue~\#242)~; \code{taux\_table\_egal\_un} sur la table
+    de cellules du segment, 0 et ce nombre étant admis~; issue~\#242~;
+    colonne \code{ponderee} absente, \code{integer} ou avec \code{NA}~;
+    issue~\#386)~; \code{taux\_table\_egal\_un} sur la table
     construite~; sous \code{independante}, table construite et ddl passés
     ignorés~; titre et mentions du rapport figé, colonne \code{levier}
     rendue~; canonisation et aller-retour d'un plan sans
@@ -22983,8 +23392,9 @@ entiers, les p-valeurs asymptotiques de $X^2$ et $G^2$ sont calculées à $n$
 moins la somme des leviers des cellules retenues, au statut
 d'approximation non établie, et le SMR et les sous-groupes sont
 descriptifs~; elle ajoute que, dans un segment qui compte exactement $d_s$
-cellules pondérées, $d_s$ dimension de l'espace non pénalisé du lissage
-(égale à l'ordre des différences $z$ sous Whittaker-Henderson), le lissage
+cellules pondérées (colonne \code{ponderee} de la table lissée), $d_s$
+dimension de l'espace non pénalisé du lissage (égale à l'ordre des
+différences $z$ sous Whittaker-Henderson), $d_s \ge 1$, le lissage
 interpole, que la somme de ses leviers
 retenus est posée au nombre de ses cellules retenues pondérées et sa
 contribution au ddl au nombre exact de ses cellules retenues non

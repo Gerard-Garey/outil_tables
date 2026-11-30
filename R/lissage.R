@@ -129,8 +129,10 @@ HYPOTHESE_LISSAGE_POISSON <- paste(
   "lissage_non_convergent à une itération suivante ; choix de lambda par la LAML : grille de ln lambda,",
   "extrémités évaluées aux bornes déclarées, puis, si le meilleur point de la grille est intérieur, méthode",
   "de Brent dans son encadrement ; à l'état lambda_a_la_borne, lambda retenu = la borne déclarée, sans",
-  "recherche de Brent ; tout échec de l'algorithme en un point évalué refuse le segment. q = 1 - exp(-mu^), règle",
-  "regle_force.")
+  "recherche de Brent ; tout échec de l'algorithme en un point évalué refuse le segment ; maximum non",
+  "représentable en double : refus lissage_maximum_non_representable si m^ = E^c exp(theta^) ou le levier vaut 0",
+  "en double sur une cellule exposée de l'ajustement retenu (lambda déclaré ou retenu par la LAML ; égalité exacte,",
+  "aucun seuil). q = 1 - exp(-mu^), règle regle_force.")
 REFERENCE_METHODE_LISSAGE_POISSON <- paste(
   "G. Biessy, « Whittaker-Henderson Smoothing Revisited », arXiv:2306.06932 v5, SHA-256",
   "1af94c962b3f6b9cc1bc571ccec0885630454cb52f14b6d43753b8b0ed0b1cdd : § 4.1, § 5.4 (p. 19), annexe D,",
@@ -165,7 +167,9 @@ STATUTS_LISSAGE <- local({
       paste("résultat exact : dimension du noyau de la pénalité S (polynômes de degré au plus z - 1 en l'âge,",
             "échelle q), égale à l'ordre des différences z ; entier, sans calcul flottant ; lue par la validation",
             "(relation lissee) pour reconnaître, par la structure, un segment où le lissage interpole (nombre de",
-            "cellules pondérées (levier > 0) égal à cette dimension)")),
+            "cellules pondérées (colonne ponderee de la table construite) égal à cette dimension d_s, avec d_s >=",
+            "1) ; règle exacte par l'unisolvence du noyau : la restriction des polynômes de degré au plus z - 1 à z",
+            "âges entiers distincts est bijective (matrice de Vandermonde inversible)")),
     c("segments/fidelite", descriptif),
     c("segments/regularite", descriptif),
     c("segments/critere", descriptif),
@@ -218,7 +222,7 @@ STATUTS_LISSAGE_POISSON <- local({
             "précision fixée par mesure (classe optimisation) ; plancher de bruit : la LAML est plate au voisinage",
             "de son maximum et son bruit d'arrondi déplace lambda^ au-delà de la tolérance de Brent (1e-6 en ln",
             "lambda), de l'ordre de 1e-5 en relatif sur un jeu simulé de 71 âges par segment (constat de mesure :",
-            "jusqu'à 2,1e-5 sous permutation des lignes de l'entrée) ; état lambda_a_la_borne si le meilleur point",
+            "2,5e-5 au plus sur 23 permutations des lignes de l'entrée de R16) ; état lambda_a_la_borne si le meilleur point",
             "de la grille est une borne")),
     c("segments/ddl_effectifs",
       paste("trace de (W + P)^-1 W, W à la convergence ; définition du cas normal transposée ; approximation",
@@ -227,7 +231,10 @@ STATUTS_LISSAGE_POISSON <- local({
       paste("résultat exact : dimension du noyau de la pénalité S (polynômes de degré au plus z - 1 en l'âge,",
             "échelle ln mu), égale à l'ordre des différences z ; entier, sans calcul flottant ; lue par la",
             "validation (relation lissee) pour reconnaître, par la structure, un segment où le lissage interpole",
-            "(nombre de cellules exposées (levier > 0) égal à cette dimension)")),
+            "(nombre de cellules pondérées (exposées, E^c > 0 ; colonne ponderee de la table construite) égal à",
+            "cette dimension d_s, avec d_s >= 1) ; règle exacte par l'unisolvence du noyau : la restriction des",
+            "polynômes de degré au plus z - 1 à z âges entiers distincts est bijective (matrice de Vandermonde",
+            "inversible)")),
     c("segments/regularite", paste("descriptif, arithmétique flottante : somme des (Delta^z theta^)^2, échelle",
                                    "ln mu")),
     c("segments/laml",
@@ -676,7 +683,10 @@ choisir_lambda_poisson <- function(D, Ec, z, x, intervalle, log_det_p) {
 # (rang numérique perdu à la première itération, depuis theta_0, ou au
 # maximum) ; lissage_non_convergent (maximum existant, C >= z ; plafond
 # d'itérations, recherche linéaire épuisée sans convergence numérique, ou rang
-# numérique perdu à une itération suivante). Bornes de crédibilité theta^ ± z_alpha
+# numérique perdu à une itération suivante) ; lissage_maximum_non_representable
+# (#389 : sur l'ajustement retenu, déclaré ou choisi par la LAML, une cellule
+# exposée où m^ = E^c exp(theta^) ou le levier vaut 0 en double ; non évalué
+# en chaque point de la grille ni de Brent). Bornes de crédibilité theta^ ± z_alpha
 # sqrt(V_ii), z_alpha = qnorm((1 - niveau) / 2, lower.tail = FALSE), image
 # par q = -expm1(-exp(.)). État de ligne : interpolee si E^c = 0
 # (prioritaire), sinon qx_arrondi_un si qx ou une borne vaut 1, sinon
@@ -784,6 +794,37 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
                      ITERATIONS_MAX_LISSAGE, DEMI_PAS_MAX_LISSAGE),
             list(plage_ages = plage_ages, ordre_difference = z, segments = segs[non_convergents, , drop = FALSE],
                  parametre_lissage = lambda_echec[non_convergents]))
+  # Maximum non représentable (#389, option (a) du mainteneur, 29/11/2026) :
+  # sur l'ajustement retenu, cellule exposée où m^ = E^c exp(theta^) ou le
+  # levier vaut 0 en double, égalité exacte, sans tolérance.
+  nulles <- lapply(seq_len(n_seg), function(s) {
+    i <- par_segment[[s]]
+    p <- pondere[i]
+    m <- numeric(length(i))
+    m[p] <- exp(res[[s]]$theta[p]) * Ec[i][p]
+    i[p & (m == 0 | res[[s]]$levier == 0)]
+  })
+  degeneres <- which(lengths(nulles) > 0L)
+  if (length(degeneres))
+    refuser("lissage", "lissage_maximum_non_representable",
+            formuler(paste("Lissage : le maximum de la vraisemblance de Poisson pénalisée existe (C >= z) mais n'est",
+                           "pas représentable en double précision pour %d segment(s) : %s. Sur ces cellules exposées,",
+                           "m^ = E^c exp(theta^) ou le levier vaut 0 en arithmétique flottante : la table lissée y",
+                           "vaudrait q = 0 ou un taux à la limite de la double précision, et les leviers, les variances",
+                           "et la LAML porteraient sur un autre problème ; aucune table lissée n'est produite. Le",
+                           "paramètre de lissage ne contraint pas la partie non pénalisée du lissage (polynôme de degré",
+                           "z - 1 en ln mu) : l'augmenter ne suffit pas en général ; réduire l'ordre des différences,",
+                           "regrouper des segments ou restreindre la plage d'âges."),
+                     length(degeneres),
+                     paste(vapply(degeneres, function(s)
+                       formuler("%s, lambda = %.17g, %d cellule(s) exposée(s) (âge(s) %s)", segments_cites(s),
+                                res[[s]]$lambda, length(nulles[[s]]),
+                                paste(vapply(nulles[[s]], function(j) formuler("%d", cel$age[j]), ""),
+                                      collapse = ", ")), ""), collapse = " ; ")),
+            list(plage_ages = plage_ages, ordre_difference = z, segments = segs[degeneres, , drop = FALSE],
+                 parametre_lissage = vapply(res[degeneres], function(r) r$lambda, 0),
+                 cellules = lengths(nulles[degeneres]),
+                 ages = lapply(nulles[degeneres], function(j) as.integer(cel$age[j]))))
 
   n <- nrow(cel)
   theta <- numeric(n)
@@ -807,6 +848,9 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
   table_lissee$qx <- qx
   table_lissee$etat <- ETATS_TABLE_LISSEE[ifelse(!pondere, 2L, ifelse(arrondi, 3L, 1L))]
   table_lissee$levier <- levier
+  # Cellule pondérée (ADR 0017, point 5.8 (i) et (ii)) : recopie de pondere
+  # (E^c > 0), sans recalcul.
+  table_lissee$ponderee <- pondere
   table_lissee$borne_inf_credibilite <- borne_inf
   table_lissee$borne_sup_credibilite <- borne_sup
 
@@ -915,7 +959,8 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
 # lissage_sans_deces ; sous wh_poisson, lissage_interpolation_deces_nul
 # (exactement z cellules pondérées dont une sans décès : aucun maximum fini,
 # avis d'actuary, Q4 de #239), lissage_maximum_inexistant (C < z, #247),
-# puis lissage_systeme_rang_deficient et lissage_non_convergent ; sous wh_quadratique, lissage_systeme_rang_deficient
+# puis lissage_systeme_rang_deficient, lissage_non_convergent et
+# lissage_maximum_non_representable (#389) ; sous wh_quadratique, lissage_systeme_rang_deficient
 # et lissage_taux_hors_domaine (D4, sans écrêtage). Rend list(parametres,
 # resultat (table_lissee, segments), diagnostics, avertissements (vide sous
 # wh_quadratique ; lambda_a_la_borne et qx_arrondi_un sous wh_poisson)).
@@ -1126,6 +1171,9 @@ calculer_lissage <- function(exposition, brut, segmentation, convention, methode
   table_lissee$etat <- etat
   table_lissee$levier <- numeric(nrow(cel))
   for (s in seq_len(n_seg)) table_lissee$levier[par_segment[[s]]] <- res[[s]]$levier
+  # Cellule pondérée (ADR 0017, point 5.8 (i) et (ii)) : recopie de pondere
+  # (w > 0), sans recalcul.
+  table_lissee$ponderee <- pondere
   table_lissee$poids <- w
 
   lire <- function(nom) vapply(res, function(r) r[[nom]], 0)

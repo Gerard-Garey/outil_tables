@@ -586,8 +586,11 @@ verifier("F ordre des refus (#247) : âges 40 et 60 seuls observés, z = 2, H sa
 # prescrit (#247). Mesure d'actuary (26/11/2026, R 4.3.3, plafond relevé hors
 # dépôt) : PIRLS converge sur ce jeu en 107 itérations, vers un optimum où
 # theta descend à -88 606,7 et où m s'annule en flottant sur 54 des 71 âges
-# (C = z, cas limite : maximum fini mais dégénéré). Relever le plafond
-# produirait une table à taux nuls ; ce n'est pas une correction.
+# (C = z, cas limite : maximum fini mais dégénéré). Relever le plafond ne
+# produirait pas de table : le refus deviendrait
+# lissage_maximum_non_representable (#389 ; motif dépendant du plafond,
+# sous-question acceptée par le mainteneur le 29/11/2026) ; témoin du refus de
+# principe : le même jeu à lambda = 1e3, plus bas.
 verifier("F lissage_non_convergent à maximum existant (#247 ; cas de la remesure (0'), § 4) : âges 20 à 90, H décès 10 aux âges 21 et 24 (C = 4), F décès à tous les âges, z = 4, lambda = 1 déclaré : segment H, plafond de 100 itérations (lisser_poisson() : 100 itérations) ; message exact (constat de mesure, R 4.3.3)", {
   a <- 20:90
   eh <- round(1000 * exp(-0.01 * (a - 20)), 3)
@@ -621,6 +624,119 @@ verifier("F lissage_non_convergent à maximum existant sous laml (#247 ; constat
   if (identical(r$details$segments$sexe, "H") && identical(r$details$parametre_lissage, 1)) TRUE
   else sprintf("segments %s, parametre_lissage %.17g", paste(r$details$segments$sexe, collapse = ", "),
                r$details$parametre_lissage)
+})
+# Maximum fini (C >= z) non représentable en double (#389 ; option (a) du
+# mainteneur, 29/11/2026 ; avis d'actuary-approfondi, commentaire 7257965273,
+# § 5) : sur l'ajustement retenu du segment, une cellule exposée où
+# m^ = E^c exp(theta^) ou le levier vaut 0 en double refuse le segment ;
+# lisser_poisson() reste produite (le critère n'en est pas un statut). Jeu du
+# cas lissage_non_convergent ci-dessus (âges 20 à 90, segment H), décès de 10
+# aux âges donnés ; F décès à tous les âges.
+A_389 <- 20:90
+EH_389 <- round(1000 * exp(-0.01 * (A_389 - 20)), 3)
+deces_389 <- function(ages) { d <- numeric(length(A_389)); d[A_389 %in% ages] <- 10; d }
+jeu_389 <- function(ages) jeu(ages = A_389, eh = EH_389, dh = deces_389(ages), df = rep(10, length(A_389)))
+lissage_389 <- function(...) avec(plage_ages = c(20, 90), ordre_difference = 4, ...)
+# Message attendu ; segments : sexe, lambda (texte %.17g) et âges des
+# cellules nulles, un élément par segment refusé, dans l'ordre.
+MESSAGE_389 <- function(sexe, lambda, nulles) {
+  if (!is.list(nulles)) nulles <- list(nulles)
+  cites <- vapply(seq_along(sexe), function(k)
+    paste0("sexe = « ", sexe[k], " », lambda = ", lambda[k], ", ", length(nulles[[k]]),
+           " cellule(s) exposée(s) (âge(s) ", paste(nulles[[k]], collapse = ", "), ")"), "")
+  paste0("Lissage : le maximum de la vraisemblance de Poisson pénalisée existe (C >= z) mais n'est pas ",
+         "représentable en double précision pour ", length(sexe), " segment(s) : ", paste(cites, collapse = " ; "),
+         ". Sur ces cellules exposées, m^ = E^c exp(theta^) ou le levier vaut 0 en arithmétique flottante : la ",
+         "table lissée y vaudrait q = 0 ou un taux à la limite de la double précision, et les leviers, les ",
+         "variances et la LAML porteraient sur un autre problème ; aucune table lissée n'est produite. Le ",
+         "paramètre de lissage ne contraint pas la partie non pénalisée du lissage (polynôme de degré z - 1 en ln ",
+         "mu) : l'augmenter ne suffit pas en général ; réduire l'ordre des différences, regrouper des segments ou ",
+         "restreindre la plage d'âges.")
+}
+# details du refus : plage, ordre, segment H, lambda retenu, nombre et âges
+# des cellules nulles.
+details_389 <- function(r, lambda, nulles) {
+  if (is.null(r)) return("aucun refus levé")
+  dt <- r$details
+  if (identical(names(dt), c("plage_ages", "ordre_difference", "segments", "parametre_lissage", "cellules", "ages")) &&
+      identical(dt$plage_ages, c(20, 90)) && identical(dt$ordre_difference, 4) &&
+      identical(dt$segments$sexe, "H") && identical(dt$parametre_lissage, lambda) &&
+      identical(dt$cellules, length(nulles)) && identical(dt$ages, list(nulles))) TRUE
+  else "details différents"
+}
+# Ajustement direct de lisser_poisson() sur le segment H : statut, itérations,
+# cellules exposées où m^ ou le levier vaut 0.
+direct_389 <- function(ages, lambda) {
+  r <- lp(deces_389(ages), EH_389, lambda, 4, A_389, ldp(length(A_389), 4))
+  m <- exp(r$theta) * EH_389
+  list(statut = r$statut, iterations = r$iterations, nulles = A_389[m == 0 | r$levier == 0])
+}
+verifier("F lissage_maximum_non_representable (#389, refus de principe ; cas lissage_non_convergent ci-dessus) : H décès aux âges 21 et 24 (C = 4 = z), z = 4, lambda = 1e3 déclaré : lisser_poisson() produite en 28 itérations, m^ = 0 aux 43 âges 48 à 90 ; construire_table() refuse le segment H ; message exact, details (constat de mesure, R 4.3.3)", {
+  r <- rc(jeu_389(c(21, 24)), lissage = lissage_389(parametre_lissage = 1e3))
+  dr <- direct_389(c(21, 24), 1e3)
+  tous(list(
+    controle(r, "lissage", "lissage_maximum_non_representable", MESSAGE_389("H", "1000", 48:90)),
+    details_389(r, 1e3, 48:90),
+    if (identical(tablexp:::decompte_maximum(EH_389 > 0, deces_389(c(21, 24)) > 0), 4L)) TRUE else "C différent de 4",
+    if (identical(dr$statut, "produite") && identical(dr$iterations, 28L) && identical(dr$nulles, 48:90)) TRUE
+    else sprintf("lisser_poisson() : %s, %d itération(s), %d cellule(s) nulle(s)", dr$statut, dr$iterations,
+                 length(dr$nulles))))
+})
+verifier("F lissage_maximum_non_representable (#389) sous laml : même jeu (C = 4, z = 4), intervalle_lissage = c(10, 1e4) : lambda retenu la borne inférieure 10, m^ = 0 aux 47 âges 44 à 90 ; message exact, details (constat de mesure, R 4.3.3)", {
+  r <- rc(jeu_389(c(21, 24)), lissage = avec(LAML, plage_ages = c(20, 90), ordre_difference = 4,
+                                             intervalle_lissage = c(10, 1e4)))
+  tous(list(controle(r, "lissage", "lissage_maximum_non_representable", MESSAGE_389("H", "10", 44:90)),
+            details_389(r, 10, 44:90)))
+})
+verifier("F lissage_maximum_non_representable (#389) à C > z, bout en bout : H décès aux âges 21, 24 et 27 (C = 6), z = 4, lambda = 1e4 déclaré : lisser_poisson() produite, m^ = 0 aux 30 âges 61 à 90 ; construire_table() refuse (avant #389 : table produite, qx = 0 et levier = 0 sur ces 30 cellules exposées, d'état qx_arrondi_un par la borne supérieure de crédibilité) ; message exact (constat de mesure, R 4.3.3)", {
+  r <- rc(jeu_389(c(21, 24, 27)), lissage = lissage_389(parametre_lissage = 1e4))
+  dr <- direct_389(c(21, 24, 27), 1e4)
+  tous(list(
+    controle(r, "lissage", "lissage_maximum_non_representable", MESSAGE_389("H", "10000", 61:90)),
+    if (identical(tablexp:::decompte_maximum(EH_389 > 0, deces_389(c(21, 24, 27)) > 0), 6L)) TRUE else "C différent de 6",
+    if (identical(dr$statut, "produite") && identical(dr$nulles, 61:90)) TRUE
+    else sprintf("lisser_poisson() : %s, %d cellule(s) nulle(s)", dr$statut, length(dr$nulles))))
+})
+# Table produite du segment H (lambda déclaré, z = 4) : table lissée et
+# motifs des avertissements de l'étape, ou le motif du refus.
+produite_389 <- function(ages, lambda) {
+  x <- tryCatch(construire_table(jeu_389(ages), ROLES, plan_l(lissage = lissage_389(parametre_lissage = lambda))),
+                refus_tablexp = function(r) r)
+  if (inherits(x, "refus_tablexp")) return(sprintf("refus %s", x$motif))
+  t <- x$etapes$lissage$resultat$table_lissee
+  list(h = t[t$sexe == "H", , drop = FALSE], avertissements = x$avertissements$code[x$avertissements$etape == "lissage"])
+}
+verifier("F témoin non dégénéré à C = z (#389) : H décès aux âges 20, 55 et 90 (C = 4 = z), z = 4, lambda = 1e6 déclaré : table produite, 71 âges H tous d'état observee, qx > 0 et levier > 0, aucun avertissement qx_arrondi_un (constat de mesure, R 4.3.3)", {
+  p <- produite_389(c(20, 55, 90), 1e6)
+  if (is.character(p)) return(p)
+  h <- p$h
+  tous(list(
+    if (identical(tablexp:::decompte_maximum(EH_389 > 0, deces_389(c(20, 55, 90)) > 0), 4L)) TRUE else "C différent de 4",
+    if (identical(nrow(h), 71L) && all(h$etat == "observee") && all(h$qx > 0) && all(h$levier > 0)) TRUE
+    else sprintf("%d ligne(s) H, non observee : %d, qx nul : %d, levier nul : %d", nrow(h), sum(h$etat != "observee"),
+                 sum(h$qx == 0), sum(h$levier == 0)),
+    if (!("qx_arrondi_un" %in% p$avertissements)) TRUE else "avertissement qx_arrondi_un"))
+})
+verifier("F limite assumée de l'option (a) (#389) : table produite malgré q^ ≈ 1e-144, critère exact sans seuil : H décès aux âges 55 et 58 (C = 4 = z), z = 4, lambda = 1e3 déclaré : qx > 0 et levier > 0 sur les 71 âges H, aucun d'état interpolee (borne supérieure de crédibilité arrondie à 1 sur 57 âges : état qx_arrondi_un) (constat de mesure, R 4.3.3)", {
+  p <- produite_389(c(55, 58), 1e3)
+  if (is.character(p)) return(p)
+  h <- p$h
+  tous(list(
+    if (identical(tablexp:::decompte_maximum(EH_389 > 0, deces_389(c(55, 58)) > 0), 4L)) TRUE else "C différent de 4",
+    if (identical(nrow(h), 71L) && all(h$qx > 0) && all(h$levier > 0) && !any(h$etat == "interpolee")) TRUE
+    else sprintf("%d ligne(s) H, qx nul : %d, levier nul : %d", nrow(h), sum(h$qx == 0), sum(h$levier == 0)),
+    if (min(h$qx) < 1e-140) TRUE else sprintf("q^ minimal %.3g", min(h$qx))))
+})
+verifier("F lissage_maximum_non_representable (#389) sur deux segments : F décès aux âges 21, 24 et 27, H aux âges 21 et 24, E^c égales, z = 4, lambda = 1e3 déclaré : segments F (31 cellules, âges 60 à 90) puis H (43 cellules, âges 48 à 90) ; message au pluriel exact, details (constat de mesure, R 4.3.3)", {
+  d <- jeu(A_389, EH_389, deces_389(c(21, 24)), ef = EH_389, df = deces_389(c(21, 24, 27)))
+  r <- rc(d, lissage = lissage_389(parametre_lissage = 1e3))
+  ok <- controle(r, "lissage", "lissage_maximum_non_representable",
+                 MESSAGE_389(c("F", "H"), c("1000", "1000"), list(60:90, 48:90)))
+  if (!isTRUE(ok)) return(ok)
+  dt <- r$details
+  if (identical(dt$segments$sexe, c("F", "H")) && identical(dt$cellules, c(31L, 43L)) &&
+      identical(dt$parametre_lissage, c(1000, 1000)) && identical(dt$ages, list(60:90, 48:90))) TRUE
+  else "details différents"
 })
 verifier("F lissage_systeme_rang_deficient sous wh_poisson : lambda = 1e20, z = 3 ; message de la variante (b), details", {
   r <- rc(lissage = avec(parametre_lissage = 1e20, ordre_difference = 3))
@@ -674,10 +790,11 @@ verifier("G noms de lignes automatiques (.row_names_info(x, type = 1L) < 0, cond
   mauvais <- unlist(lapply(names(r), function(k) { m <- names(r[[k]])[!r[[k]]]; if (length(m)) paste(k, m) }))
   if (length(mauvais)) sprintf("noms de lignes non automatiques : %s", paste(mauvais, collapse = " ; ")) else TRUE
 })
-verifier("G table_lissee : data.frame nu, colonnes sexe, age, qx, etat, levier, borne_inf_credibilite, borne_sup_credibilite ; bornes encadrant qx", {
+verifier("G table_lissee : data.frame nu, colonnes sexe, age, qx, etat, levier, ponderee (logical, ADR 0017, point 5.8 (ii), #386), borne_inf_credibilite, borne_sup_credibilite ; bornes encadrant qx", {
   t <- L1$resultat$table_lissee
   identical(class(t), "data.frame") &&
-    identical(names(t), c("sexe", "age", "qx", "etat", "levier", "borne_inf_credibilite", "borne_sup_credibilite")) &&
+    identical(names(t), c("sexe", "age", "qx", "etat", "levier", "ponderee", "borne_inf_credibilite",
+                          "borne_sup_credibilite")) && is.logical(t$ponderee) &&
     is.integer(t$age) && all(t$qx > 0 & t$qx < 1) && all(t$etat == "observee") &&
     all(t$borne_inf_credibilite < t$qx & t$qx < t$borne_sup_credibilite)
 })
@@ -721,6 +838,21 @@ verifier("G cellule intérieure sans ligne (H, âge 50) : état interpolee, levi
   identical(t$etat[i], "interpolee") && identical(t$levier[i], 0) && t$qx[i] > 0 && t$qx[i] < 1 &&
     t$borne_inf_credibilite[i] < t$qx[i] && identical(s$cellules_interpolees, c(0L, 1L)) &&
     identical(x$etapes$lissage$diagnostics$cellules_interpolees, 1L)
+})
+verifier("G colonne ponderee (ADR 0017, point 5.8 (i), (ii) et (ix), #386) : cellule pondérée si et seulement si E^c > 0 ; égale à etat != interpolee, fausse sur (H, 50) seule ; somme par segment égale à segments$cellules_ponderees ; contrat de table_construite() tenu (table rendue avec la colonne)", {
+  d <- jeu(); d <- d[!(d$sexe == "H" & d$age == 50), ]
+  x <- construire_table(d, ROLES, plan_l())
+  t <- x$etapes$lissage$resultat$table_lissee; s <- x$etapes$lissage$resultat$segments
+  ex <- x$etapes$exposition$resultat$exposition
+  ec <- ex$exposition_centrale[match(paste(t$sexe, t$age), paste(ex$sexe, ex$age))]
+  ec[is.na(ec)] <- 0
+  tous(list(type = is.logical(t$ponderee) && !anyNA(t$ponderee),
+            etat = identical(t$ponderee, t$etat != "interpolee"),
+            ec = identical(t$ponderee, ec > 0),
+            unique = identical(which(!t$ponderee), which(t$sexe == "H" & t$age == 50L)),
+            somme = identical(vapply(s$sexe, function(v) sum(t$ponderee[t$sexe == v]), 0L, USE.NAMES = FALSE),
+                              s$cellules_ponderees),
+            contrat = identical(tablexp:::table_construite(x$etapes, "sexe", "lissage")$table, t)))
 })
 verifier("G conservation sur l'objet : somme E^c (-ln(1 - qx)) = somme D par segment à 1e-10 près en relatif", {
   ex <- X1$etapes$exposition$resultat$exposition; t <- L1$resultat$table_lissee

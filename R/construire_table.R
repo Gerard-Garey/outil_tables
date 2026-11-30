@@ -1218,7 +1218,10 @@ controler_entrees <- function(donnees, roles, plan, provenance, tables_reference
 # (dans l'ordre de la table) identical() à ddl_effectifs ; colonne
 # dimension_non_penalisee de la table segments présente avec elles (les trois
 # ensemble ou aucune ; point 5.7 (ii), #242) : integer, sans NA, entre 0 et le
-# nombre de cellules du segment. Rend list(table, plage_ages (paramètre
+# nombre de cellules du segment ; colonne ponderee de la table présente si et
+# seulement si levier l'est (les quatre ensemble ou aucune ; point 5.8 (iii),
+# #386) : logical, sans NA, levier == 0 exactement là où elle est fausse
+# (implication). Rend list(table, plage_ages (paramètre
 # plage_ages de l'étape), ddl_effectifs (table segments du résultat restreinte
 # aux clés, à ddl_effectifs et à dimension_non_penalisee si elle porte ces
 # colonnes, sinon NULL ; propriété du résultat, aucun nom d'étape testé)).
@@ -1276,6 +1279,22 @@ table_construite <- function(etapes, segmentation, nom_etape) {
     lev <- tab[["levier"]]
     if (!forme_exacte(lev, "double") || anyNA(lev) || !all(is.finite(lev)) || !all(lev >= 0))
       hors_contrat("colonne levier double finie, sans NA, >= 0 attendue")
+  }
+  # Colonne facultative ponderee (cellule pondérée par le lisseur, ADR 0017,
+  # point 5.8 (ii) et (iii)) : présente si et seulement si levier l'est ;
+  # logical sans NA ; levier == 0 exactement sur toute cellule non pondérée
+  # (implication seule : levier > 0 n'est pas exigé sur une cellule
+  # pondérée, le refus d'un ajustement dégénéré appartient au lisseur).
+  avec_ponderee <- "ponderee" %in% names(tab)
+  if (avec_ponderee != avec_levier)
+    hors_contrat(if (avec_levier) "colonne levier présente sans colonne ponderee"
+                 else "colonne ponderee présente sans colonne levier")
+  if (avec_ponderee) {
+    pond <- tab[["ponderee"]]
+    if (!forme_exacte(pond, "logical") || anyNA(pond))
+      hors_contrat("colonne ponderee logical sans NA attendue")
+    if (any(!pond & lev != 0))
+      hors_contrat("colonne levier non nulle sur une cellule où ponderee est faux")
   }
   segs <- resultat[["segments"]]
   avec_ddl <- is.data.frame(segs) && "ddl_effectifs" %in% names(segs)

@@ -595,9 +595,10 @@ STATUTS_VALIDATION_LISSEE <- local({
                "trace calculée en flottant, ddl_effectifs_retenus est posé exactement) : n cellules retenues, nu_s degrés de liberté effectifs du lissage",
                "du segment s (trace de la matrice de lissage, recopiés dans etapes/validation/parametres/ddl_effectifs ;",
                "somme des leviers retenus du segment dans ddl_effectifs_retenus), réel, en général non entier ;",
-               "contribution d'un segment qui compte exactement d_s cellules pondérées (levier > 0), d_s dimension de",
+               "contribution d'un segment (qui compte exactement d_s cellules pondérées (colonne ponderee de la",
+               "table construite), d_s dimension de",
                "l'espace non pénalisé du lissage (etapes/lissage/resultat/segments/dimension_non_penalisee, égale à",
-               "l'ordre des différences z sous Whittaker-Henderson, cas normal comme Poisson) ; le lissage y",
+               "l'ordre des différences z sous Whittaker-Henderson, cas normal comme Poisson), d_s >= 1 ; le lissage y",
                "interpole, chaque",
                "levier pondéré vaut 1 en arithmétique exacte) posée au nombre exact de ses cellules retenues de poids",
                "nul, 0 quand toutes sont pondérées ; ddl_effectifs_retenus = nombre de ses cellules retenues pondérées,",
@@ -1720,11 +1721,12 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
     stop("calculer_validation() : étape positionnement requise sous la relation positionnee (erreur de programmation).",
          call. = FALSE)
   if (lissee && (is.null(construite) || is.null(ddl_effectifs) || !("levier" %in% names(construite)) ||
+                 !forme_exacte(construite[["ponderee"]], "logical") || anyNA(construite[["ponderee"]]) ||
                  !forme_exacte(ddl_effectifs[["dimension_non_penalisee"]], "integer") ||
                  anyNA(ddl_effectifs[["dimension_non_penalisee"]])))
-    stop(paste("calculer_validation() : table construite avec la colonne levier, ddl effectifs et dimension",
-               "de l'espace non pénalisé (integer, sans NA) requis sous la relation lissee (erreur de",
-               "programmation)."), call. = FALSE)
+    stop(paste("calculer_validation() : table construite avec les colonnes levier et ponderee (logical, sans NA),",
+               "ddl effectifs et dimension de l'espace non pénalisé (integer, sans NA) requis sous la relation",
+               "lissee (erreur de programmation)."), call. = FALSE)
   if (lissee) {
     # Grille unique (ADR 0017, point 10.2), q de la table construite apparié
     # par (segment, âge) : clés et âges identiques, dans le même ordre.
@@ -1763,10 +1765,14 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
   # lus cellule par cellule dans l'ordre de la grille, sommés par segment sur
   # les seules cellules retenues (C+) ; une cellule pondérée par le lissage
   # mais non retenue (E^c = 0 sous la recette agregats) en est exclue.
-  # Interpolation exacte (#239), détectée par la structure, sans tolérance :
-  # segment qui compte exactement d_s cellules de levier > 0 (pondérées ; d_s
-  # = colonne dimension_non_penalisee de ddl_effectifs, dimension du noyau de
-  # la pénalité du lisseur, #242), retenues ou non. Le lissage y interpole, chaque
+  # Interpolation exacte (#239), détectée par la structure, sans tolérance
+  # (règle écrite une seule fois, ADR 0017, point 5.8 (v)) : segment k tel que
+  # d_k >= 1 et qui compte exactement d_k cellules pondérées (colonne ponderee
+  # de la table construite, déclarée par le lisseur, #386 ; d_k = colonne
+  # dimension_non_penalisee de ddl_effectifs, dimension du noyau de la
+  # pénalité du lisseur, #242), retenues ou non ; jamais quand d_k = 0
+  # (pénalité définie positive : aucun levier ne vaut 1, point 5.8 (vi)). Exacte
+  # sous l'unisolvence du noyau (point 5.8 (vii)). Le lissage y interpole, chaque
   # levier pondéré vaut 1 en arithmétique exacte (complément de Schur, avis
   # d'actuary) et la somme des leviers retenus est posée au nombre de
   # cellules retenues pondérées du segment : sa contribution au ddl vaut le
@@ -1774,10 +1780,11 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
   # pondérées (en flottant, écart de ±1e-15 à ±1e-11 sans cette règle).
   if (lissee) {
     lev <- construite$levier
+    pond <- construite$ponderee
     interpolation <- vapply(seq_len(nrow(seg_cles)), function(k)
-      sum(lev[ap$segment == k] > 0) == ddl_effectifs$dimension_non_penalisee[k], NA)
+      d_s[k] >= 1L && sum(pond[ap$segment == k]) == d_s[k], NA)
     retenus <- vapply(seq_len(nrow(seg_cles)), function(k)
-      if (interpolation[k]) as.numeric(sum(ret & ap$segment == k & lev > 0)) else sum(lev[ret & ap$segment == k]), 0)
+      if (interpolation[k]) as.numeric(sum(ret & ap$segment == k & pond)) else sum(lev[ret & ap$segment == k]), 0)
   }
   # Table validée : la référence (p = 0, ajustee_hors_outil), la table
   # positionnée, sur l'échelle de la force (positionnee), ou la table lissée
