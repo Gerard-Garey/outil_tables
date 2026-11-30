@@ -1837,6 +1837,40 @@ latin-1 ni Windows.
 
 \medskip
 \noindent
+\textbf{Batterie de reproductibilité sous la locale C} (issue~\#409).
+\code{tests/controles/locale\_c.R} compare les textes écrits sous la
+locale C à ceux d'une session UTF-8, mais ne compare pas les résultats des
+plans de référence à leurs fichiers (section~\ref{sec:non-regression})~:
+sous la locale C, cette comparaison ne reposait que sur des exécutions
+locales. L'étape «~Locale~C~: reproductibilité~» du job «~Tests
+(R 4.3.3)~», placée après l'étape «~Locale~C~: tests unitaires~» et sous
+la même condition \code{\$\{\{ !cancelled() \}\}}, affiche d'abord la
+locale effective et l'indicateur UTF-8 de la session, puis relance
+\code{tests/test\_reproductibilite.R} sous \code{env -u LANG LC\_ALL=C}~;
+un échec de la batterie fait échouer l'étape. Comme pour l'étape
+précédente, \code{installer\_tablexp()} installe \code{tablexp} sous la
+première locale UTF-8 disponible (C.UTF-8 sur la plateforme de
+référence)~: seule l'\emph{exécution} passe sous la locale C. Un test est
+sauté hors UTF-8 (garde sur l'élément \code{UTF-8} de \code{l10n\_info()})~: «~T1~: même
+aller-retour, chaînes non marquées (session UTF-8)~»~; une chaîne non
+ASCII non marquée n'a pas de sens sous la locale C, et ce cas relève de
+T2, qui vérifie, dans un sous-processus lancé sous la locale C quelle que
+soit la locale de la batterie, qu'une telle chaîne est refusée. La
+batterie compte donc un test de moins sous la locale C que sous UTF-8,
+sur la CI comme sur un poste~; d'un environnement à l'autre, le décompte
+absolu diffère en outre du test du verrou du régime strict, compté sur la
+CI et sans objet sur un poste (section~\ref{sec:non-regression},
+«~Batterie, production et commit~»). Le job reste soumis à son plafond
+de durée (\code{timeout-minutes: 45}, \code{.github/workflows/ci.yml}).
+Son nom ne commence pas par «~Batterie~:~»~: l'étape reste hors de la
+liste des batteries de \code{CLAUDE.md} et du contrôle
+\code{tests/controles/identite\_batteries.R}.
+\textbf{Statut}~: un succès est un \emph{constat} sur la plateforme de
+référence, sous la locale C de son image~; il ne couvre ni une locale
+latin-1 ni Windows.
+
+\medskip
+\noindent
 Une \textbf{garde de sortie} (\code{.Last()}) fait sortir avec le code~1 tout
 processus qui a chargé le harnais et se termine avant la ligne de bilan, même
 par \code{quit(status = 0)}. Le harnais est lui-même testé
@@ -1994,8 +2028,9 @@ jour~; aucun fichier sensible versionné \\
 la BLAS et la LAPACK de référence~; script de plateforme en mode strict~; les
 trois batteries~; liste blanche de \code{DESCRIPTION}~; ordre des modules~;
 identité des batteries et de l'image~; contrôle sous la locale C
-(installation et exécution), puis batterie unitaire relancée sous la locale C
-stricte (section~\ref{sec:harnais})~; contrôle sous une locale latin-1
+(installation et exécution), puis batteries unitaire et de reproductibilité
+relancées sous la locale C stricte, installation restant sous C.UTF-8
+(section~\ref{sec:harnais})~; contrôle sous une locale latin-1
 (installation et exécution)~; écriture «~texte~» des doubles
 recoupée par les juges glibc et Python~; tables embarquées et leur
 provenance, puis le témoin d'échec de ce contrôle (tableau~\ref{tab:scripts-controle}), hors liste des batteries. Les étapes des batteries et des
