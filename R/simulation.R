@@ -352,7 +352,7 @@ defaut_ages_synthetiques <- function(ages) {
 # est calculé par exp(ln B + x ln c + ln((c - 1) / ln c)), exact en arithmétique
 # réelle : il vaut 0 pour B = 0 (l'expression directe donnerait 0 * Inf = NaN) et
 # ne donne plus q = 1 à tort pour B infime (#394) ; ailleurs l'expression directe
-# est conservée telle quelle (mêmes bits). Aucun refus de plus ; les conditions
+# est conservée telle quelle (mêmes bits). #394 n'ajoute aucun refus ; les conditions
 # sur A, B et c sont inchangées. Paramètres déclarés, sans valeur par défaut. Le `nom` est une
 # constante sans nombre et la `source` un texte du moteur, tous deux marqués
 # UTF-8 par texte_moteur() : les paramètres sont dans `parametres`, pas dans le

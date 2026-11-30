@@ -4,8 +4,9 @@
 #  B30 ; suite de #163, M279, option (a))
 #
 #  Affirmation gardée : la mention MENTIONS_RAPPORT$tables_reference_parametres
-#  du rapport figé dit qu'« aucune étape de la construction ne lit ces
-#  paramètres ». L'objet table_reference est transmis avec ses attributs aux
+#  du rapport figé dit qu'« aucune étape de la construction ne se sert de ces
+#  paramètres dans un calcul » (texte révisé par actuary le 30/11/2026 après
+#  #397). L'objet table_reference est transmis avec ses attributs aux
 #  étapes `positionnement`, `validation` et `coherence_regularite`
 #  (table_citee(), R/construire_table.R) ; une lecture par attributes() ou par
 #  attr() en correspondance partielle échappe à une recherche textuelle.

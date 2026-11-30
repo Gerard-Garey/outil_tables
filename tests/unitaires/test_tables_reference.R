@@ -419,7 +419,8 @@ verifier("D tables_reference_mal_formees : motif du constructeur et chemin dans 
   # reconstruction (b) en hérite ; avant #397, refus de l'écrivain, chemin a/parametres/f,
   # motif du constructeur NA ; la branche « refus de l'écrivain » de l'étape (d), qu'aucune
   # table ne provoque plus par parametres (hors chaîne non ASCII d'encodage indéterminé
-  # sous la locale C, #417), est éprouvée par injection, plus bas : le refus
+  # sous la locale C, #417, et hors chaîne marquée UTF-8 invalide, refus chaine_non_utf8
+  # de l'écrivain), est éprouvée par injection, plus bas : le refus
   # chaine_codage_indetermine ci-dessus porte sur la clé, branche située avant la boucle).
   r2 <- refus_de(controler_forme_tables(list(a = structure(table_reference(TR, "s", "synthetique", "x", parametres = list(p = 1)),
                                                            parametres = list(f = identity)))))
@@ -572,7 +573,9 @@ for (c_ in cas_chemin)
   })
 # Branche « refus de l'écrivain » de l'étape (d) (refus de texte_objet() à l'écriture de
 # l'élément de fiche) : depuis #397, aucune table construite par table_reference() ne la
-# provoque, hors chaîne non ASCII d'encodage indéterminé sous la locale C (#417) (le seul cas, une fonction dans parametres, est refusé plus tôt). Elle reste
+# provoque, hors chaîne non ASCII d'encodage indéterminé sous la locale C (#417) et hors
+# chaîne marquée UTF-8 invalide (refus chaine_non_utf8 de l'écrivain) (le seul autre cas,
+# une fonction dans parametres, est refusé plus tôt). Elle reste
 # gardée, et éprouvée par injection, sur le modèle de relecture_alteree() : texte_objet()
 # remplacé le temps de l'appel par une version qui lève le refus donné pour l'écriture de
 # l'élément de fiche, restauré (finally) ; le refus levé est celui de controler_forme_tables().

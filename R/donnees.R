@@ -2914,7 +2914,8 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
   # (G3) ; NA, NaN, Inf, -Inf et -0 sont admis (le sens des
   # valeurs est contrôlé par le constructeur de la loi). Tout objet admis s'écrit
   # dans la fiche et s'y relit à l'identique (étape (d) de controler_forme_tables()),
-  # hors chaîne non ASCII d'encodage indéterminé sous la locale C (#417),
+  # hors chaîne non ASCII d'encodage indéterminé sous la locale C (#417) et hors
+  # chaîne marquée UTF-8 invalide (refus chaine_non_utf8 de l'écrivain),
   # sans dépendre de la profondeur maximale de l'écrivain : quatre segments au plus,
   # tables_reference/<clé>/parametres/<nom>. Le premier constat est cité, par
   # position (« parametres/[i] », nom entre parenthèses : un nom peut contenir
@@ -3366,10 +3367,10 @@ METADONNEES_TABLE <- c("nom", "statut", "source", "forme_origine", "parametres")
 
 # Métadonnées METADONNEES_TABLE d'une table `t` rendue par table_reference(),
 # lues dans ses attributs (nom exact) : liste nommée dans cet ordre, NULL pour
-# un attribut absent. Seule lecture des attributs pour
-# ecarts_table_catalogue() et loi_effective() (module simulation) : un seul
-# site de lecture de l'attribut parametres pour cette comparaison, qui n'est
-# pas une étape de la construction
+# un attribut absent. Seule lecture de l'attribut parametres pour cette
+# comparaison (ecarts_table_catalogue(), que loi_effective(), module
+# simulation, appelle aussi ; elle lit elle-même statut et nom) : un seul site
+# de lecture, qui n'est pas une étape de la construction
 # (tests/unitaires/test_invariance_parametres_table.R).
 metadonnees_table <- function(t)
   stats::setNames(lapply(METADONNEES_TABLE, function(a) attr(t, a, exact = TRUE)), METADONNEES_TABLE)
