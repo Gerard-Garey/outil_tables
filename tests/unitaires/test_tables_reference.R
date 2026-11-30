@@ -327,9 +327,18 @@ CAS_MAL_FORMEES <- list(
   list("vecteur atomique classé table_reference aux noms age, sexe, qx",
        list(a = structure(c(1, 2, 3), names = c("age", "sexe", "qx"), class = c("table_reference", "data.frame"))),
        "table_nom_manquant", "aucun refus", "refusé par table_reference() (motif table_nom_manquant)"),
-  list("fonction dans parametres", list(a = table_reference(TR, "s", "synthetique", "x", parametres = list(f = identity))),
-       "serialisation_impossible", "écriture du texte de fiche sans refus",
-       "métadonnée sans écriture exacte dans la fiche (refus serialisation_impossible, a/parametres/f)"))
+  # Forme des paramètres (#397) : une fonction, une date ou un autre élément qui n'est pas
+  # un vecteur atomique nu est refusé par le constructeur, donc par la reconstruction du
+  # contrôle (b), avant l'écriture de la fiche (avant #397, la fonction était refusée à
+  # l'écriture, serialisation_impossible, a/parametres/f ; la date, relue différente) ;
+  # ici l'objet valide reçoit, après coup, des paramètres que le constructeur refuse.
+  list("fonction dans parametres",
+       list(a = structure(table_reference(TR, "s", "synthetique", "x", parametres = list(p = 1)), parametres = list(f = identity))),
+       "table_parametres_manquants", "aucun refus", "refusé par table_reference() (motif table_parametres_manquants)"),
+  list("date dans parametres",
+       list(a = structure(table_reference(TR, "s", "synthetique", "x", parametres = list(p = 1)),
+                          parametres = list(d = structure(1L, class = "Date")))),
+       "table_parametres_manquants", "aucun refus", "refusé par table_reference() (motif table_parametres_manquants)"))
 for (cas in CAS_MAL_FORMEES)
   verifier(sprintf("D tables_reference_mal_formees, %s : module construire_table, details$lu et $attendu, message", cas[[1L]]),
            controle_refus(refus_de(construire_table(BASE, ROLES, PLAN, tables_reference = cas[[2L]])),
@@ -406,13 +415,19 @@ verifier("D tables_reference_mal_formees sous LC_ALL=C, clé non ASCII d'encodag
 })
 verifier("D tables_reference_mal_formees : motif du constructeur et chemin dans les details", {
   r1 <- refus_de(controler_forme_tables(list(a = within(T1, qx[1L] <- 2))))
-  r2 <- refus_de(controler_forme_tables(list(a = table_reference(TR, "s", "synthetique", "x",
-                                                                 parametres = list(f = identity)))))
+  # r2 : fonction dans parametres, posée après coup (#397 : le constructeur la refuse, la
+  # reconstruction (b) en hérite ; avant #397, refus de l'écrivain, chemin a/parametres/f,
+  # motif du constructeur NA ; la branche « refus de l'écrivain » de l'étape (d), qu'aucune
+  # table ne provoque plus par parametres (hors chaîne non ASCII d'encodage indéterminé
+  # sous la locale C, #417), est éprouvée par injection, plus bas : le refus
+  # chaine_codage_indetermine ci-dessus porte sur la clé, branche située avant la boucle).
+  r2 <- refus_de(controler_forme_tables(list(a = structure(table_reference(TR, "s", "synthetique", "x", parametres = list(p = 1)),
+                                                           parametres = list(f = identity)))))
   r3 <- refus_de(controler_forme_tables(list(a = structure(T1, nom = nom_bytes))))
   r4 <- refus_de(controler_forme_tables(list(a = structure(table_reference(TR, "s", "synthetique", "x", parametres = list(p = 1)),
                                                            parametres = structure(list(1), names = nom_bytes)))))
   identical(r1$details$cle, "a") && identical(r1$details$motif_constructeur, "table_qx_hors_bornes") &&
-    identical(r2$details$chemin, "a/parametres/f") && identical(r2$details$motif_constructeur, NA_character_) &&
+    identical(r2$details$chemin, NA_character_) && identical(r2$details$motif_constructeur, "table_parametres_manquants") &&
     identical(r3$details$motif_constructeur, "table_nom_manquant") && identical(r3$details$chemin, NA_character_) &&
     identical(r4$details$motif_constructeur, "table_parametres_manquants") && identical(r4$details$chemin, NA_character_) &&
     identical(names(r1$details), c("cle", "lu", "attendu", "motif_constructeur", "chemin"))
@@ -555,13 +570,102 @@ for (c_ in cas_chemin)
                          sprintf("(refus %s, %s)", c_[[3L]], if (is.na(c_[[4L]])) "NA" else c_[[4L]]))
     if (!isTRUE(ok)) ok else identical(r$details$chemin, c_[[4L]])
   })
-verifier("D tables_reference_mal_formees, relecture sans refus mais différente (Date integer) : motif « relecture différente » inchangé, chemin NA", {
-  t_date <- table_reference(TR, "s", "synthetique", "x", parametres = list(d = structure(1L, class = "Date")))
-  r <- refus_de(controler_forme_tables(list(a = t_date)))
+# Branche « refus de l'écrivain » de l'étape (d) (refus de texte_objet() à l'écriture de
+# l'élément de fiche) : depuis #397, aucune table construite par table_reference() ne la
+# provoque, hors chaîne non ASCII d'encodage indéterminé sous la locale C (#417) (le seul cas, une fonction dans parametres, est refusé plus tôt). Elle reste
+# gardée, et éprouvée par injection, sur le modèle de relecture_alteree() : texte_objet()
+# remplacé le temps de l'appel par une version qui lève le refus donné pour l'écriture de
+# l'élément de fiche, restauré (finally) ; le refus levé est celui de controler_forme_tables().
+ecriture_refusee <- function(refus_injecte, expr) {
+  ancienne <- get("texte_objet", envir = ns)
+  unlockBinding("texte_objet", ns)
+  assign("texte_objet", function(x, premiere, entete, ...) {
+    if (identical(premiere, tablexp:::PREMIERE_LIGNE_FICHE) && !length(entete) && !length(list(...))) stop(refus_injecte)
+    ancienne(x, premiere, entete, ...)
+  }, envir = ns)
+  tryCatch(refus_de(expr), finally = { assign("texte_objet", ancienne, envir = ns); lockBinding("texte_objet", ns) })
+}
+CAS_ECRIVAIN <- list(
+  list("chemin dans details", list(chemin = "a/parametres/p"), "a/parametres/p"),
+  list("role dans details (pas de chemin)", list(role = "a/role"), "a/role"),
+  list("ni chemin ni role", list(), NA_character_),
+  list("chemin de longueur 2", list(chemin = c("a", "b")), NA_character_))
+for (c_ in CAS_ECRIVAIN)
+  verifier(sprintf("D tables_reference_mal_formees, refus de l'écrivain (injecté), %s : motif serialisation_impossible, details$lu, $attendu et $chemin, message (étape (d))", c_[[1L]]), {
+    r <- ecriture_refusee(tablexp:::refus_tablexp("rapport", "serialisation_impossible", "refus injecté", c_[[2L]]),
+                          controler_forme_tables(list(a = T_PARAM)))
+    ok <- controle_refus(r, "construire_table", "tables_reference_mal_formees", "serialisation_impossible",
+                         tablexp:::texte_moteur("écriture du texte de fiche sans refus"),
+                         sprintf("métadonnée sans écriture exacte dans la fiche (refus serialisation_impossible, %s)",
+                                 if (is.na(c_[[3L]])) "NA" else c_[[3L]]))
+    if (!isTRUE(ok)) ok else identical(r$details$chemin, c_[[3L]]) && identical(r$details$cle, "a")
+  })
+verifier("D tables_reference_mal_formees, refus de l'écrivain injecté : texte_objet() restauré, table acceptée ensuite", {
+  ecriture_refusee(tablexp:::refus_tablexp("rapport", "serialisation_impossible", "x", list()), controler_forme_tables(list(a = T_PARAM)))
+  f <- controler_forme_tables(list(a = T_PARAM))
+  identical(f$tables$a, T_PARAM) && bindingIsLocked("texte_objet", ns)
+})
+# Branche « relecture différente » de l'étape (d) : aucune forme de paramètres admise par
+# table_reference() n'y mène depuis #397 (avant, une date, stockée en entier, relue
+# différente) ; elle reste gardée, et éprouvée ici en altérant, dans les octets écrits, la
+# valeur « pv » du paramètre en « pw » (texte valide, relu sans refus, différent).
+verifier("D tables_reference_mal_formees, relecture sans refus mais différente (valeur de paramètre altérée dans les octets écrits) : motif « relecture différente » inchangé, chemin NA", {
+  r <- relecture_alteree(remplacer_texte('"pv"', '"pw"'), controler_forme_tables(list(a = T_PARAM)))
   ok <- controle_refus(r, "construire_table", "tables_reference_mal_formees", tablexp:::texte_moteur("élément relu différent"),
                        tablexp:::texte_moteur("élément relu identical() à l'élément écrit"),
                        "métadonnée sans écriture exacte dans la fiche (relecture différente)")
   if (!isTRUE(ok)) ok else identical(r$details$chemin, NA_character_)
+})
+# Propriété (#397) : chaque forme de paramètres admise par table_reference() (G1 à G3 :
+# valeurs licites comprises, et les trois lois du package) passe l'étape (d) de
+# controler_forme_tables() sans écart : l'élément de fiche s'écrit, se relit, et la relecture
+# est identical() à l'écriture. Chaînes non ASCII marquées par Encoding() (une chaîne non
+# marquée serait refusée sous la locale C, chaine_codage_indetermine : hors périmètre).
+local({
+  nom_u <- "d\xc3\xa9c"; Encoding(nom_u) <- "UTF-8"
+  nom_l <- "f\xe9"; Encoding(nom_l) <- "latin1"
+  formes <- list(
+    list("NA de chaque type", list(a = NA, b = NA_integer_, c = NA_real_, d = NA_character_)),
+    list("NaN, Inf, -Inf", list(a = NaN, b = Inf, c = -Inf)),
+    list("-0", list(a = -0)),
+    list("vecteur nommé", list(a = c(H = 1.1, F = 0.9), b = c(u = "x"))),
+    list("vecteur nommé à noms NA et vides", list(a = structure(c(1, 2), names = c("u", NA)), b = structure(c(1, 2), names = c("u", "")))),
+    list("vecteurs non nommés de longueur 0", list(a = integer(0), b = character(0), c = logical(0), d = double(0))),
+    list("quatre types, grands et petits", list(a = TRUE, b = .Machine$integer.max, c = c(1e308, 5e-324), d = c("a\nb", "q\"u\\o", ""))),
+    list("noms de paramètre : « / », espace, UTF-8, latin-1", stats::setNames(list(1, 2, 3, 4), c("a/b", "c d", nom_u, nom_l))),
+    list("chaînes UTF-8 et latin-1 mêlées", list(a = c(nom_u, nom_l))),
+    list("noms de vecteur non ASCII", list(a = stats::setNames(c(1, 2), c(nom_u, nom_l)))),
+    list("longs vecteurs", list(a = as.numeric(1:1000), b = rep(c(TRUE, NA), 500L))),
+    list("loi de Gompertz-Makeham du package", attr(tablexp:::table_gompertz_makeham(2e-4, 3e-5, 1.1, 0:120), "parametres")),
+    list("loi logistique du package", attr(tablexp:::table_logistique(1e-4, 1e-5, 0.1, 0:120), "parametres")),
+    list("loi constante du package (q entier)", attr(tablexp:::table_constante(1L, 0:120, "c"), "parametres")))
+  for (k in formes)
+    verifier(sprintf("D propriété #397 : paramètres, %s : admis par table_reference(), écrits puis relus sans écart par controler_forme_tables()", k[[1L]]), {
+      y <- tryCatch(table_reference(TR, "s", "synthetique", "x", parametres = k[[2L]]), error = function(e) e)
+      if (!inherits(y, "table_reference")) paste("refus de table_reference() :", conditionMessage(y))
+      else {
+        f <- tryCatch(controler_forme_tables(list(a = y)), error = function(e) e)
+        if (inherits(f, "error")) paste("étape (d) :", conditionMessage(f))
+        else identical(f$tables$a, y) && identical(f$champ$a$parametres, k[[2L]])
+      }
+    })
+  # Formes que l'étape (d) refuse ou relit autrement (pairlist, marque S4, fonction, date, liste
+  # imbriquée) : table_reference() ne les admet pas, aucune n'atteint donc l'étape (d).
+  refusees <- list(
+    list("pairlist (parametres)", as.pairlist(list(a = 1))),
+    list("pairlist (élément)", list(a = as.pairlist(list(1)))),
+    list("marque S4 (parametres)", asS4(list(a = 1))),
+    list("marque S4 (élément)", list(a = asS4(1))),
+    list("fonction", list(a = identity)),
+    list("date", list(a = structure(19000L, class = "Date"))),
+    list("liste imbriquée", list(a = list(1))))
+  for (k in refusees)
+    verifier(sprintf("D propriété #397 : paramètres, %s : refusés par table_reference() (motif table_parametres_manquants), jamais écrits dans la fiche", k[[1L]]),
+             identical(refus_de(table_reference(TR, "s", "synthetique", "x", parametres = k[[2L]]))$motif, "table_parametres_manquants"))
+  verifier("D propriété #397 : les trois lois du package construites avec leurs paramètres, objets passant l'étape (d)",
+           all(vapply(list(tablexp:::table_gompertz_makeham(2e-4, 3e-5, 1.1, 0:120), tablexp:::table_logistique(1e-4, 1e-5, 0.1, 0:120),
+                           tablexp:::table_constante(0.01, 0:120, "constante")),
+                      function(t) is.null(refus_de(controler_forme_tables(list(a = t)))), NA)))
 })
 verifier("D tables_reference_mal_formees : relecture non altérée, table acceptée (texte_objet() restauré)", {
   f <- controler_forme_tables(list(a = T_PARAM))

@@ -435,6 +435,52 @@ local({
                              "deces", "refusé par table_reference() (motif table_parametres_manquants)",
                              list(lu = "table_parametres_manquants", attendu = "aucun refus",
                                   motif_constructeur = "table_parametres_manquants")), TRUE))
+  # Forme des paramètres posée après coup (#397) : la table ne se construit plus
+  # (table_reference() refuse la forme, motif table_parametres_manquants) ; reçue par
+  # le simulateur, la reconstruction hérite du refus, motif cité, sans ligne de
+  # R/simulation.R pour la forme. Avant #397 (mesuré à 4e33004), chacun de ces objets
+  # était admis par le simulateur (simulation menée à son terme, loi vraie consignée
+  # avec les paramètres fautifs). Objets fabriqués par structure() sur une table valide.
+  profond397 <- local({ p <- list(1); for (i in seq_len(200L)) p <- list(a = p); p })
+  P_GM <- attr(GM, "parametres")
+  avec397 <- function(v) { p <- P_GM; p["X"] <- list(v); structure(GM, parametres = p) }
+  cl_octets <- "cl\xe9"; Encoding(cl_octets) <- "bytes"
+  CAS_397 <- list(
+    list("facteur imbriqué", avec397(factor("a"))),
+    list("classe bytes imbriquée", avec397(structure(list(1), class = cl_octets))),
+    list("classe ordinaire imbriquée", avec397(structure(1, class = "k397"))),
+    list("dim", avec397(matrix(1, 1L, 1L))),
+    list("attribut libre", avec397(structure(1, foo = "x"))),
+    list("fonction", avec397(identity)),
+    list("environnement", avec397(emptyenv())),
+    list("complexe", avec397(1i)),
+    list("raw", avec397(as.raw(1L))),
+    list("liste imbriquée de profondeur 200", avec397(profond397)),
+    list("élément NULL", avec397(NULL)),
+    list("Date", avec397(structure(19000, class = "Date"))),
+    list("data.frame imbriqué", avec397(data.frame(u = 1))),
+    list("classe ordinaire de parametres", structure(GM, parametres = structure(P_GM, class = "k397"))),
+    list("pairlist (parametres)", structure(GM, parametres = as.pairlist(P_GM))),
+    list("marque S4 sur parametres", structure(GM, parametres = asS4(P_GM))),
+    list("marque S4 sur un élément", avec397(asS4(1))),
+    list("pairlist imbriquée", avec397(as.pairlist(list(1)))),
+    list("nom en double (avant un élément fautif)", structure(GM, parametres = c(P_GM, list(A = NULL)))))
+  for (cas in CAS_397)
+    verifier(sprintf("#397 table reçue dont les paramètres portent %s (posé après coup) : refus loi_invalide, motif table_parametres_manquants cité, simulation non menée", cas[[1L]]),
+             identical(verdict(attrape(simuler(loi(deces = cas[[2L]]), PF, PER, GRAINE)),
+                               "deces", "refusé par table_reference() (motif table_parametres_manquants)",
+                               list(lu = "table_parametres_manquants", attendu = "aucun refus",
+                                    motif_constructeur = "table_parametres_manquants")), TRUE))
+  verifier("#397 idem sur la transition rachat : cause citée",
+           identical(verdict(attrape(simuler(loi(rachat = structure(RACHAT, parametres = c(attr(RACHAT, "parametres"), list(X = factor("a"))))), PF, PER, GRAINE)),
+                             "rachat", "refusé par table_reference() (motif table_parametres_manquants)",
+                             list(lu = "table_parametres_manquants", attendu = "aucun refus",
+                                  motif_constructeur = "table_parametres_manquants")), TRUE))
+  # Contre-épreuve : valeurs licites posées après coup (NA, NaN, Inf, -Inf, -0, vecteur nommé,
+  # vecteur non nommé de longueur 0), forme admise, aucun refus de la reconstruction.
+  verifier("#397 table reçue dont les paramètres portent NA, NaN, Inf, -Inf, -0, un vecteur nommé et des vecteurs de longueur 0 (posés après coup) : etat_table_reference() rend NULL",
+           is.null(tablexp:::etat_table_reference(
+             structure(GM, parametres = c(P_GM, list(n1 = NA, n2 = NaN, n3 = Inf, n4 = -Inf, n5 = -0, n6 = c(H = 1, F = 2), n7 = integer(0), n8 = character(0))))))) 
   # Vecteur atomique classé table_reference aux noms exacts : pas une liste, la garde de cohérence
   # des colonnes ne s'applique pas (colonnes_lues() : précondition liste) ; la reconstruction le
   # refuse, motif du constructeur cité, sans erreur R.

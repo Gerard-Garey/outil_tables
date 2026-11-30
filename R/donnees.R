@@ -2814,7 +2814,9 @@ lignes_citees_table <- function(k, sexes, axe, valeurs, ages) {
 #   parametres   : liste non vide des paramètres pour une table synthétique,
 #                  dont la classe ne porte aucune chaîne d'encodage « bytes »
 #                  (#392) et dont aucun nom ni aucune valeur chaîne, à toute
-#                  profondeur, n'est d'encodage « bytes » (#256) ; NULL sinon ;
+#                  profondeur, n'est d'encodage « bytes » (#256), puis de la
+#                  forme décrite plus bas (liste nue de vecteurs atomiques
+#                  nus, nommés de noms uniques, #397) ; NULL sinon ;
 #   forme_origine: qx ou lx (forme de la transcription) ; une colonne lx
 #                  exige « lx », une colonne qx est admise sous l'une ou
 #                  l'autre.
@@ -2863,7 +2865,7 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
   # l'argument, avant parametres_bytes() ; le message cite la classe par
   # citer(class(parametres)), chaque chaîne « bytes » sous le repère de
   # neutraliser_citation(), et details$classe porte la valeur reçue. Une classe qui
-  # n'est pas « bytes » reste admise (non lue, #256).
+  # n'est pas « bytes » est refusée plus bas, sans être citée (#397).
   if (classe_bytes(parametres))
     refuser("donnees", "table_parametres_manquants",
             formuler(paste("Table synthétique « %s » : ses paramètres portent une classe d'encodage « bytes » (classe %s), non",
@@ -2879,11 +2881,11 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
   # (noms_bytes()) et les valeurs des vecteurs caractère, rien d'autre : les
   # niveaux d'un facteur, les dimnames, la classe et les autres attributs ne sont
   # pas lus ici : la classe de `parametres` lui-même est refusée avant (#392) ; les
-  # classes à l'intérieur relèvent de l'écrivain de la fiche (étape (d), motif
-  # serialisation_impossible).
+  # classes à l'intérieur sont refusées après, avec toute autre forme que celle
+  # des vecteurs atomiques nus (#397, plus bas).
   # Parcours par niveaux, sans pile d'appels (une liste très profonde ne lève
-  # pas d'erreur R : sa profondeur est refusée plus tard, à l'écriture de la
-  # fiche) ni copie répétée d'une pile (coût linéaire), et sans dispatch :
+  # pas d'erreur R : elle est refusée après, comme toute liste imbriquée, #397)
+  # ni copie répétée d'une pile (coût linéaire), et sans dispatch :
   # noms_bytes() lit les noms par attr(), .subset2() les éléments,
   # longueur_lue() la longueur ; Encoding() ne traduit rien (R/outils.R).
   parametres_bytes <- function(p) {
@@ -2902,6 +2904,84 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
             formuler(paste("Table synthétique « %s » : ses paramètres portent un nom ou une valeur d'encodage « bytes » (à toute",
                            "profondeur), non convertible en UTF-8 sans deviner : ils ne sont pas lus. Passer des paramètres",
                            "(liste non vide) sans encodage bytes."), nom_cite))
+  # Forme des paramètres d'une table synthétique (#397 ; décision P1-d sur l'avis
+  # d'actuary, étape (0') de B44 : grammaire « plate », G1 à G3), après #392 et
+  # #256, dont les refus, de même motif, restent prioritaires : `parametres` est
+  # une liste (typeof() « list ») sans autre attribut que ses noms ni marque S4
+  # (G1), dont les noms sont non NA, non vides et uniques (G2) et dont chaque
+  # élément est un vecteur atomique logical, integer, double ou character sans
+  # autre attribut que ses noms ni marque S4, de longueur non nulle s'il est nommé
+  # (G3) ; NA, NaN, Inf, -Inf et -0 sont admis (le sens des
+  # valeurs est contrôlé par le constructeur de la loi). Tout objet admis s'écrit
+  # dans la fiche et s'y relit à l'identique (étape (d) de controler_forme_tables()),
+  # hors chaîne non ASCII d'encodage indéterminé sous la locale C (#417),
+  # sans dépendre de la profondeur maximale de l'écrivain : quatre segments au plus,
+  # tables_reference/<clé>/parametres/<nom>. Le premier constat est cité, par
+  # position (« parametres/[i] », nom entre parenthèses : un nom peut contenir
+  # « / »), jamais par la classe. Ordre : G1, type de `parametres` (une
+  # pairlist est refusée), puis attribut ou marque S4 ; G2, nom absent, vide ou NA,
+  # puis nom en double ; G3, élément par élément dans l'ordre, NULL, attribut autre
+  # que les noms ou marque S4 (facteur, date, data.frame, dimensions, classe),
+  # liste imbriquée, autre type, vecteur nommé de longueur 0 (aucun constat ne lit
+  # donc la classe). Lectures sans dispatch : attributes(), isS4(), .subset2(),
+  # typeof(), longueur_lue(). details : chemin (« parametres » ou
+  # « parametres/[i] ») et position (entier, NA pour `parametres` lui-même).
+  if (statut == "synthetique") local({
+    debut <- character(0)
+    chemin <- "parametres"
+    position <- NA_integer_
+    sans_autre_attribut <- function(v) !isS4(v) && !length(setdiff(names(attributes(v)), "names"))
+    n <- longueur_lue(parametres)
+    noms <- attr(parametres, "names", exact = TRUE)
+    # G1 : type de `parametres` (une pairlist passe is.list() et se relit autrement
+    # dans la fiche), puis attribut ou marque S4.
+    if (!identical(typeof(parametres), "list"))
+      debut <- formuler("les paramètres sont de type « %s » (liste nue attendue)", citer(typeof(parametres)))
+    else if (!sans_autre_attribut(parametres))
+      debut <- formuler("les paramètres portent un attribut autre que leurs noms ou la marque S4 (liste nue attendue)")
+    # G2 : noms, avant les éléments : un élément refusé est donc toujours nommé,
+    # d'un nom unique.
+    if (!length(debut)) {
+      sans_nom <- if (is.null(noms)) 1L else which(is.na(noms) | !nzchar(noms))
+      double <- which(duplicated(noms))
+      if (length(sans_nom)) {
+        debut <- formuler("les paramètres ne sont pas tous nommés : nom absent, vide ou NA en position %d (« parametres/[%d] »)",
+                          sans_nom[1L], sans_nom[1L])
+        position <- sans_nom[1L]
+      } else if (length(double)) {
+        debut <- formuler("les paramètres portent deux fois le nom « %s » (« parametres/[%d] » et « parametres/[%d] »)",
+                          citer(noms[double[1L]]), match(noms[double[1L]], noms), double[1L])
+        position <- double[1L]
+      }
+      if (length(debut)) chemin <- sprintf("parametres/[%d]", position)
+    }
+    # G3 : éléments dans l'ordre.
+    i <- 0L
+    while (!length(debut) && i < n) {
+      i <- i + 1L
+      v <- .subset2(parametres, i)
+      quoi <- if (is.null(v)) formuler("vaut NULL")
+              else if (!sans_autre_attribut(v)) formuler("porte un attribut autre que ses noms ou la marque S4")
+              else if (is.list(v)) formuler("est une liste (liste imbriquée)")
+              else if (!(typeof(v) %in% c("logical", "integer", "double", "character")))
+                formuler("est de type « %s »", citer(typeof(v)))
+              else if (!is.null(attr(v, "names", exact = TRUE)) && !longueur_lue(v)) formuler("est un vecteur nommé de longueur 0")
+              else character(0)
+      if (length(quoi)) {
+        debut <- formuler("le paramètre « parametres/[%d] » (nom « %s ») %s", i, citer(noms[i]), quoi)
+        chemin <- sprintf("parametres/[%d]", i)
+        position <- i
+      }
+    }
+    if (length(debut))
+      refuser("donnees", "table_parametres_manquants",
+              formuler(paste("Table synthétique « %s » : %s. Les paramètres d'une table synthétique sont une liste nommée (noms non",
+                             "vides, uniques) de vecteurs atomiques nus : logical, integer, double ou character, sans autre attribut",
+                             "que leurs noms, de longueur non nulle s'ils sont nommés. Une liste imbriquée, un élément NULL, une",
+                             "classe (facteur, date…) ou un autre attribut n'y sont pas admis : passer chaque paramètre sous cette",
+                             "forme (une date en chaîne AAAA-MM-JJ, un groupe de valeurs en vecteur nommé)."), nom_cite, debut),
+              list(chemin = chemin, position = position))
+  })
   if (!chaine_unique(forme_origine) || !(forme_origine %in% FORMES_ORIGINE))
     refuser("donnees", "table_forme_inconnue",
             formuler("Table « %s » : forme d'origine (chaîne sans attribut) à prendre dans %s.", nom_cite, liste_guillemets(FORMES_ORIGINE)))
