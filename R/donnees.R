@@ -3279,6 +3279,56 @@ etat_table_reference <- function(x) {
   NULL
 }
 
+# Métadonnées d'une table de référence comparées à celles de la table de même
+# nom du catalogue (ecarts_table_catalogue()), dans l'ordre de l'élément de
+# fiche (ADR 0015, point 3.1).
+METADONNEES_TABLE <- c("nom", "statut", "source", "forme_origine", "parametres")
+
+# Métadonnées METADONNEES_TABLE d'une table `t` rendue par table_reference(),
+# lues dans ses attributs (nom exact) : liste nommée dans cet ordre, NULL pour
+# un attribut absent. Seule lecture des attributs pour
+# ecarts_table_catalogue() et loi_effective() (module simulation) : un seul
+# site de lecture de l'attribut parametres pour cette comparaison, qui n'est
+# pas une étape de la construction
+# (tests/unitaires/test_invariance_parametres_table.R).
+metadonnees_table <- function(t)
+  stats::setNames(lapply(METADONNEES_TABLE, function(a) attr(t, a, exact = TRUE)), METADONNEES_TABLE)
+
+# Écarts d'une table de statut embarquee à la table de même nom du catalogue
+# (`table`, rendue par table_du_catalogue()) : seule règle de cette
+# comparaison (#393, option O3, décision P1-a du mainteneur, 30/11/2026),
+# lue par ecarts_catalogue() (module construire_table : contrôle 1.3 de la
+# construction, avec `x` ; témoin « catalogue » du rejeu, étape 7 bis (d),
+# sans `x`) et par loi_effective() (module simulation, avec `x`).
+# `meta` : liste portant les champs METADONNEES_TABLE (élément de fiche, ou
+# metadonnees_table() de l'objet reçu), comparés par identical() à ceux de
+# `table` (metadonnees_table()). `x` : objet reçu, de forme contrôlée par etat_table_reference()
+# (types des colonnes canoniques) ; s'il est donné, ses colonnes (age, sexe,
+# l'axe temporel lu par axe_temporel_table() s'il est présent, qx, dans cet
+# ordre et sous ces noms) sont comparées à celles de `table` par identical()
+# par défaut, colonne par colonne, sans les attributs du data.frame : même
+# relation que l'égalité des empreintes de table (empreinte_table(), module
+# rapport ; 0 et -0 confondus dans les deux, mesuré), un écart de valeurs
+# étant désigné par le champ « empreinte ». Sans `x`, les valeurs ne sont pas
+# comparées (au rejeu, l'empreinte l'est à l'étape (c)). Rend les champs en
+# écart (character(0) sans écart), dans l'ordre de METADONNEES_TABLE puis
+# « empreinte ».
+ecarts_table_catalogue <- function(meta, table, x = NULL) {
+  catalogue <- metadonnees_table(table)
+  champ <- METADONNEES_TABLE[!vapply(METADONNEES_TABLE, function(ch) identical(meta[[ch]], catalogue[[ch]]), NA)]
+  if (!is.null(x)) {
+    colonnes <- function(t) {
+      axe <- axe_temporel_table(t)
+      c("age", "sexe", if (!is.na(axe)) axe, "qx")
+    }
+    cx <- colonnes(x)
+    egales <- identical(cx, colonnes(table)) &&
+      all(vapply(cx, function(n) identical(.subset2(x, n), .subset2(table, n)), NA))
+    if (!egales) champ <- c(champ, "empreinte")
+  }
+  champ
+}
+
 # --- tables embarquées (ADR 0018 ; ADR 0015, point 6) -----------------------------
 
 # Déclaration des tables embarquées (ADR 0018, point 1.1) : une ligne par

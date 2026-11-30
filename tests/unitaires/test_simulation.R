@@ -467,6 +467,119 @@ local({
              all(vapply(c("TD 88-90", "TV 88-90", "TH 00-02", "TGF05", "Table unique 2024"),
                         function(n) is.null(tablexp:::etat_table_reference(table_embarquee(n))), NA)))
 })
+# Table de statut embarquee vérifiée contre le catalogue du package installé
+# (#393, option O3, décision P1-a du mainteneur, 30/11/2026 ; textes visés par
+# actuary) : même règle que la construction (ecarts_table_catalogue(), module
+# donnees), métadonnées et valeurs. Avant #393 (mesuré à a6f0ac0),
+# simuler_portefeuille() admettait les cinq cas refusés ci-dessous et
+# consignait la source fausse dans la loi vraie. Natures : valeurs calculées à
+# la main (messages et details), identité exacte (contre-épreuve).
+local({
+  attrape <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r, error = function(e) e)
+  ligne_utf8 <- function(m) !grepl("[\n\v\f]", m) && validUTF8(m) && identical(Encoding(m), "UTF-8")
+  discordante <- function(champs)
+    paste0("Loi « deces », table de statut « embarquee » et de nom « TD 88-90 » différente de la table de ce nom ",
+           "embarquée dans le package installé (", if (length(champs) == 1L) "champ" else "champs", " en écart : ",
+           paste0("« ", champs, " »", collapse = ", "), "). Une table de statut « embarquee » est celle du package, ",
+           "valeurs et métadonnées comprises : la loi vraie consignée en porterait une provenance fausse. Obtenir la ",
+           "table par table_embarquee(), ou la déclarer de statut « importee » sous un autre nom.")
+  verdict <- function(x, message, details) {
+    if (is.null(x)) return("aucun refus levé")
+    if (!inherits(x, "refus_tablexp")) return(sprintf("condition %s : %s", class(x)[1L], conditionMessage(x)))
+    if (!identical(x$module, "simulation") || !identical(x$motif, "loi_invalide")) return(sprintf("refus %s/%s", x$module, x$motif))
+    if (!identical(conditionMessage(x), message)) return(paste("message :", conditionMessage(x)))
+    if (!ligne_utf8(conditionMessage(x))) return("message sur plusieurs lignes ou non marqué UTF-8")
+    if (!identical(x$details, details)) return(paste("details :", paste(deparse(x$details), collapse = " ")))
+    TRUE
+  }
+  TD <- table_embarquee("TD 88-90")
+  SRC <- attr(TD, "source", exact = TRUE)
+  forge <- function(qx = TD$qx, source = SRC, forme = "lx", nom = "TD 88-90", statut = "embarquee")
+    table_reference(data.frame(age = TD$age, sexe = TD$sexe, qx = qx, stringsAsFactors = FALSE), nom, statut, source,
+                    forme_origine = forme)
+  # q_x à l'âge 60 (ligne 61) doublé ; altéré d'un ulp (ajout exact de 2^e eps,
+  # e exposant binaire de q_x).
+  Q2 <- TD$qx; Q2[61L] <- 2 * Q2[61L]
+  QU <- TD$qx; QU[61L] <- QU[61L] + 2^floor(log2(QU[61L])) * .Machine$double.eps
+  PF_TD <- PF; PF_TD$n <- 2000
+  sim_td <- function(t) attrape(simuler(loi(deces = t, f_deces = c(H = 1, F = 1)), PF_TD, PER, GRAINE))
+  cas <- list(list("q_x doublé, source fausse, forme qx", forge(Q2, "source fausse", "qx"),
+                   c("source", "forme_origine", "empreinte")),
+              list("source fausse seule", forge(source = "source fausse"), "source"),
+              list("forme d'origine qx seule", forge(forme = "qx"), "forme_origine"),
+              list("valeurs seules (q_x doublé)", forge(Q2), "empreinte"),
+              list("un q_x altéré d'un ulp", forge(QU), "empreinte"))
+  for (c_ in cas)
+    verifier(sprintf("#393 simuler_portefeuille(), TD 88-90 installée, %s : refus loi_invalide, champs en écart cités, message et details exacts", c_[[1L]]),
+             identical(verdict(sim_td(c_[[2L]]), discordante(c_[[3L]]),
+                               list(cause = "deces", nom = "TD 88-90", champ = c_[[3L]])), TRUE))
+  verifier("#393 contre-épreuve : un q_x altéré d'un ulp diffère bien de la TD (égalité exacte sinon), et la table forgée intacte lui est identical()",
+           identical(c(QU[61L] != TD$qx[61L], identical(QU[-61L], TD$qx[-61L]), identical(forge(), TD)), c(TRUE, TRUE, TRUE)))
+  verifier("#393 nom absent du catalogue (injecté vide) : refus loi_invalide, catalogue cité (« aucune »), details exacts", {
+    vide <- structure(list(), names = character(0))
+    identical(verdict(attrape(loi_effective(list(table = TD, facteurs = c(H = 1, F = 1)), "deces", c("H", "F"), vide)),
+                      paste0("Loi « deces », table de statut « embarquee » et de nom « TD 88-90 » : ce package n'embarque ",
+                             "aucune table de ce nom (tables embarquées : aucune). Le statut « embarquee » est vérifié ",
+                             "contre le package ; une table fournie par l'appelant se déclare de statut « importee » (ou ",
+                             "« synthetique » pour une table calculée par une loi)."),
+                      list(cause = "deces", nom = "TD 88-90", lu = "TD 88-90", attendu = character(0))), TRUE)
+  })
+  # Nom absent du catalogue installé (audit léger, C1) : table_reference()
+  # admet le statut embarquee sous un nom libre (table_nom_reserve ne vise que
+  # les autres statuts) ; avant #393 (mesuré à 7186f2d), simuler_portefeuille()
+  # l'admettait.
+  verifier("#393 simuler_portefeuille(), catalogue installé, valeurs de la TD 88-90 sous le nom « Ma table » de statut embarquee : refus loi_invalide, catalogue installé cité, message et details exacts", {
+    noms <- names(tablexp:::TABLES_EMBARQUEES)
+    identical(verdict(sim_td(forge(source = "s", forme = "qx", nom = "Ma table")),
+                      paste0("Loi « deces », table de statut « embarquee » et de nom « Ma table » : ce package n'embarque ",
+                             "aucune table de ce nom (tables embarquées : ", paste0("« ", noms, " »", collapse = ", "),
+                             "). Le statut « embarquee » est vérifié contre le package ; une table fournie par l'appelant ",
+                             "se déclare de statut « importee » (ou « synthetique » pour une table calculée par une loi)."),
+                      list(cause = "deces", nom = "Ma table", lu = "Ma table", attendu = noms)), TRUE) &&
+      length(noms) > 0L && identical(noms, tables_embarquees()$nom)
+  })
+  # Contre-épreuve : la TD intacte est admise et le jeu tiré est celui de la
+  # même table déclarée importee sous un autre nom (colonnes identical() ; seule
+  # la provenance consignée diffère) : le contrôle ne touche pas au tirage.
+  verifier("#393 contre-épreuve : TD 88-90 intacte admise ; jeu identique, colonne par colonne, à celui de la même table importée sous un autre nom (graine égale)", {
+    jeu <- function(t) simuler(loi(deces = t, f_deces = c(H = 1, F = 1)), PF_TD, PER, GRAINE)
+    a <- jeu(TD); b <- jeu(forge(source = "copie", nom = "copie de TD", statut = "importee", forme = "qx"))
+    identical(lapply(a, identity), lapply(b, identity)) &&
+      identical(attr(a, "simulation")$loi_vraie$tables$deces, TD)
+  })
+  # Catalogue injecté (forme de TABLES_EMBARQUEES, ADR 0018, point 1.4) : l_x
+  # constants de 60 à 61, d'où q_60 = 0 au catalogue ; la table reçue porte -0
+  # à la même place. 0 et -0 ont la même empreinte de table : ni la
+  # construction ni le simulateur ne voient d'écart (identical() par défaut).
+  CAT_Z <- list(TABLE_Z = list(identifiant = "table_z", sexe = "H", format = 1L,
+                               lignes = c("age,lx", paste0(60:63, ",", c(1000, 1000, 990, 979)))))
+  TZ <- tablexp:::table_du_catalogue("TABLE_Z", CAT_Z)
+  zero_neg <- function(q) { q[1L] <- -0; q }
+  TZN <- table_reference(data.frame(age = TZ$age, sexe = TZ$sexe, qx = zero_neg(TZ$qx), stringsAsFactors = FALSE),
+                         "TABLE_Z", "embarquee", attr(TZ, "source", exact = TRUE), forme_origine = "lx")
+  QZU <- TZ$qx; QZU[2L] <- QZU[2L] + 2^floor(log2(QZU[2L])) * .Machine$double.eps
+  TZU <- table_reference(data.frame(age = TZ$age, sexe = TZ$sexe, qx = QZU, stringsAsFactors = FALSE),
+                         "TABLE_Z", "embarquee", attr(TZ, "source", exact = TRUE), forme_origine = "lx")
+  plan <- list(etapes = list(essai = list(cle = "t1")))
+  construction <- function(t) {
+    r <- attrape(tablexp:::controler_tables_reference(list(t1 = t), plan, "etapes/essai/cle", embarquees = CAT_Z))
+    if (is.null(r)) "admise" else if (inherits(r, "refus_tablexp")) paste(r$motif, paste(r$details$champ, collapse = ","))
+    else conditionMessage(r)
+  }
+  simulateur <- function(t) {
+    r <- attrape(loi_effective(list(table = t, facteurs = c(H = 1, F = 1)), "deces", "H", embarquees = CAT_Z))
+    if (is.null(r)) "admise" else if (inherits(r, "refus_tablexp")) paste(r$motif, paste(r$details$champ, collapse = ","))
+    else conditionMessage(r)
+  }
+  verifier("#393 catalogue injecté : q = 0 au catalogue, -0 reçu (bit de signe posé, même empreinte de table) : admis par la construction et par le simulateur",
+           identical(c(signe = 1 / TZN$qx[1L] < 0, zero = identical(TZ$qx[1L], 0),
+                       empreinte = identical(tablexp:::empreinte_table(TZN), tablexp:::empreinte_table(TZ))),
+                     c(signe = TRUE, zero = TRUE, empreinte = TRUE)) &&
+             identical(c(construction(TZN), simulateur(TZN), construction(TZ), simulateur(TZ)), rep("admise", 4L)))
+  verifier("#393 catalogue injecté : un q_x altéré d'un ulp est détecté par la construction (table_embarquee_discordante) et par le simulateur (loi_invalide), champ « empreinte »",
+           identical(c(construction(TZU), simulateur(TZU)),
+                     c("table_embarquee_discordante empreinte", "loi_invalide empreinte")))
+})
 verifier("portefeuille : champ manquant (origine) refusé, sans défaut implicite",
          leve_refus(simuler(loi(), PF[setdiff(names(PF), "origine")], PER, GRAINE), "portefeuille_invalide"))
 verifier("portefeuille : champ inconnu refusé",

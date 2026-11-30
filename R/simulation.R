@@ -443,8 +443,10 @@ table_constante <- function(q, ages, nom) {
 # nulle), la table du sexe s'il y figure, sinon la table `ensemble` ;
 # q_x^s = min(f_s q_x, 1). Un sexe non tiré n'est ni construit ni contrôlé.
 # Rend un data.frame (cause, sexe, age, qx, mu) trié par sexe puis âge ;
-# mu = -ln(1 - q_x), Inf si q_x = 1.
-loi_effective <- function(loi_t, cause, sexes) {
+# mu = -ln(1 - q_x), Inf si q_x = 1. `embarquees` : contenus du catalogue des
+# tables embarquées (TABLES_EMBARQUEES par défaut, injecté par les tests,
+# M247), contre lequel une table de statut embarquee est vérifiée (#393).
+loi_effective <- function(loi_t, cause, sexes, embarquees = TABLES_EMBARQUEES) {
   if (!liste_aux_noms(loi_t, c("facteurs", "table")))
     refuser("simulation", "loi_invalide",
             formuler("Loi « %s » : liste (table, facteurs) attendue.", cause), list(cause = cause))
@@ -485,6 +487,39 @@ loi_effective <- function(loi_t, cause, sexes) {
             formuler(paste("Loi « %s » : la table n'est pas l'objet rendu par table_reference() (%s). Passer l'objet rendu par",
                            "table_reference(), sans modification (ADR 0015, point 1.3)."), cause, etat$constat),
             c(list(cause = cause), etat))
+  # Table de statut embarquee (#393, option O3) : vérifiée contre le
+  # catalogue du package installé par la règle de la construction
+  # (ecarts_table_catalogue(), module donnees ; ADR 0015, point 1.3) :
+  # métadonnées et valeurs (champ « empreinte »), après l'état de l'objet. Une
+  # table du catalogue dont la construction est refusée remonte ce refus tel
+  # quel (table_du_catalogue() ; ADR 0018, point 1.4). Sans ce contrôle, la
+  # loi vraie consignée porterait le nom et la provenance d'une table du
+  # package sans en avoir les valeurs ou les métadonnées.
+  if (identical(attr(tab, "statut", exact = TRUE), "embarquee")) {
+    nom <- attr(tab, "nom", exact = TRUE)
+    catalogue <- attr(embarquees, "names", exact = TRUE)
+    if (is.null(catalogue)) catalogue <- character(0)
+    if (!nom %in% catalogue)
+      refuser("simulation", "loi_invalide",
+              formuler(paste("Loi « %s », table de statut « embarquee » et de nom « %s » : ce package n'embarque aucune",
+                             "table de ce nom (tables embarquées : %s). Le statut « embarquee » est vérifié contre le",
+                             "package ; une table fournie par l'appelant se déclare de statut « importee » (ou",
+                             "« synthetique » pour une table calculée par une loi)."),
+                       cause, citer(nom), if (length(catalogue)) liste_guillemets(catalogue) else formuler("aucune")),
+              list(cause = cause, nom = nom, lu = nom, attendu = catalogue))
+    discordants <- ecarts_table_catalogue(metadonnees_table(tab), table_du_catalogue(nom, embarquees), tab)
+    if (length(discordants)) {
+      un <- length(discordants) == 1L
+      refuser("simulation", "loi_invalide",
+              formuler(paste("Loi « %s », table de statut « embarquee » et de nom « %s » différente de la table de ce nom",
+                             "embarquée dans le package installé (%s en écart : %s). Une table de statut « embarquee »",
+                             "est celle du package, valeurs et métadonnées comprises : la loi vraie consignée en",
+                             "porterait une provenance fausse. Obtenir la table par table_embarquee(), ou la déclarer",
+                             "de statut « importee » sous un autre nom."),
+                       cause, citer(nom), if (un) "champ" else "champs", liste_guillemets(discordants)),
+              list(cause = cause, nom = nom, champ = discordants))
+    }
+  }
   # Facteurs : forme exacte (#58, forme_exacte()) : double ou integer, seul
   # attribut names (ni classe, ni dim), de noms exactement H et F, sans tri :
   # setequal() ne dépend pas de la locale et ne lève pas pour un nom non ASCII

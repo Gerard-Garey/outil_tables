@@ -640,7 +640,7 @@ verifier("D injection : table embarquee forgée de même nom et de même emprein
                          c(sprintf("« %s » : « %s » reçu, « %s » au catalogue", c_[[2L]], c_[[3L]], c_[[4L]]),
                            "Obtenir la table par table_embarquee()",
                            "champ de la fiche différent de celui de la table de ce nom embarquée dans le package installé",
-                           "(source, forme d'origine, paramètres, représentation, empreinte de table)"))
+                           "(source, forme d'origine, paramètres, empreinte de table)", "sous un autre nom."))
     if (isTRUE(ok) && !(identical(r$details$champ, c_[[2L]]) && identical(r$details$cle, "t1"))) "details$champ ou $cle" else ok
   })
   if (all(vapply(res, isTRUE, NA))) TRUE else res[!vapply(res, isTRUE, NA)]
@@ -665,6 +665,26 @@ verifier("contre-test : les tables forgées ont l'empreinte de table de T_EMB (l
               d = identical(controler_tables_reference(list(t1 = T_EMB), PLAN_T1, CLE_ESSAI, CAT_E),
                             list(t1 = element_table_fiche(T_EMB)))),
             c(a = TRUE, b = TRUE, c = TRUE, d = TRUE))
+})
+# Axe temporel (#393, témoin de l'audit léger, C2) : catalogue injecté au
+# format 2 à une seule génération (comme TGF05), table reçue sans colonne
+# generation, de mêmes age, sexe, qx et métadonnées : les empreintes de table
+# diffèrent (l'axe y entre, ADR 0019, point 3), la comparaison des colonnes
+# d'ecarts_table_catalogue() rend donc l'écart « empreinte » (noms de colonnes
+# comparés avant les valeurs).
+verifier("D injection : catalogue au format 2 à une génération, table reçue sans colonne generation (mêmes age, sexe, qx, métadonnées) -> table_embarquee_discordante, details$champ = empreinte", {
+  cat_g <- list(TABLE_G = list(identifiant = "table_g", sexe = "F", format = 2L,
+                               lignes = c("age,1950", paste0(60:63, ",", c(1000, 990, 979, 967)))))
+  t_g <- tablexp:::table_du_catalogue("TABLE_G", cat_g)
+  recue <- table_reference(data.frame(age = t_g$age, sexe = t_g$sexe, qx = t_g$qx, stringsAsFactors = FALSE), "TABLE_G",
+                           "embarquee", attr(t_g, "source", exact = TRUE), forme_origine = "lx")
+  r <- refus_de(controler_tables_reference(list(t1 = recue), PLAN_T1, CLE_ESSAI, cat_g))
+  identical(c(axe_catalogue = "generation" %in% names(t_g), axe_recue = "generation" %in% names(recue),
+              memes_valeurs = identical(list(recue$age, recue$sexe, recue$qx), list(t_g$age, t_g$sexe, t_g$qx)),
+              empreintes_differentes = !identical(empreinte_table(recue), empreinte_table(t_g))),
+            c(axe_catalogue = TRUE, axe_recue = FALSE, memes_valeurs = TRUE, empreintes_differentes = TRUE)) &&
+    isTRUE(controle_refus(r, "construire_table", "table_embarquee_discordante", empreinte_table(recue), empreinte_table(t_g))) &&
+    identical(r$details$champ, "empreinte")
 })
 verifier("catalogue installé : TD 88-90 du package admise ; la même table de source « ma source » ou de forme qx est refusée table_embarquee_discordante", if (!"TD 88-90" %in% NOMS_EMBARQUEES) "TD 88-90 absente du catalogue installé" else {
   td <- table_embarquee("TD 88-90")

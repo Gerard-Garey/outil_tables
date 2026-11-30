@@ -845,19 +845,25 @@ cles_citees <- function(plan, parametres_cle) {
 
 # Écarts d'un élément de fiche$tables_reference (`element`, sept champs
 # CHAMPS_TABLE_FICHE) à la table de même nom du catalogue (`table`, rendue par
-# table_du_catalogue()), comparés par identical() à l'élément formé par
-# element_table_fiche() (ADR 0015, seconde annotation du 15/11/2026, (b) ;
-# DF3 de #267). Assistant commun du contrôle de construction
-# (table_embarquee_discordante, controler_tables_reference()) et du témoin
-# « catalogue » du rejeu (controler_tables_rejeu(), temoin_catalogue()).
+# table_du_catalogue()) : le choix des champs en écart est fait par
+# ecarts_table_catalogue() (module donnees, seule règle, lue aussi par le
+# simulateur ; #393, option O3) sur les métadonnées de l'élément et, si `x`
+# (objet reçu) est donné, sur ses valeurs (champ « empreinte ») ; le champ
+# representation, constante REPRESENTATION_TABLE des deux côtés, n'est pas
+# comparé. Assistant commun du contrôle de construction
+# (table_embarquee_discordante, controler_tables_reference(), avec `x`) et du
+# témoin « catalogue » du rejeu (controler_tables_rejeu(), temoin_catalogue(),
+# sans `x` : l'empreinte y est contrôlée à l'étape (c)) ; ADR 0015, seconde
+# annotation du 15/11/2026, (b) ; DF3 de #267.
 # Rend list(champ, lu, attendu) : champs en écart dans l'ordre de
 # CHAMPS_TABLE_FICHE (character(0) sans écart), valeurs brutes de l'élément
-# (lu) et du catalogue (attendu), une par champ, sans citation : chaque
-# appelant cite par sa propre règle.
-ecarts_catalogue <- function(element, table) {
+# (lu) et de l'élément formé par element_table_fiche() sur la table du
+# catalogue (attendu), une par champ, sans citation : chaque appelant cite par
+# sa propre règle.
+ecarts_catalogue <- function(element, table, x = NULL) {
+  champ <- ecarts_table_catalogue(element, table, x)
+  if (!length(champ)) return(list(champ = character(0), lu = list(), attendu = list()))
   catalogue <- element_table_fiche(table)
-  champ <- CHAMPS_TABLE_FICHE[!vapply(CHAMPS_TABLE_FICHE,
-                                      function(ch) identical(element[[ch]], catalogue[[ch]]), NA)]
   list(champ = champ, lu = lapply(champ, function(ch) element[[ch]]),
        attendu = lapply(champ, function(ch) catalogue[[ch]]))
 }
@@ -870,9 +876,12 @@ ecarts_catalogue <- function(element, table) {
 # `parametres_cle`) ; clé reçue citée par aucun paramètre
 # (table_reference_inattendue, toutes citées) ; table de statut embarquee
 # dont le nom est absent du catalogue `embarquees` (table_embarquee_absente),
-# puis dont un champ de l'élément de fiche (CHAMPS_TABLE_FICHE : source,
-# forme_origine, parametres, representation, empreinte de table) diffère de
-# celui de la table du catalogue (table_embarquee_discordante ; details$champ :
+# puis dont une métadonnée de l'élément de fiche (METADONNEES_TABLE : nom,
+# statut, source, forme_origine, parametres, dont source, forme_origine et
+# parametres, les seuls qui puissent différer ici) ou les valeurs (champ
+# « empreinte » de table) diffèrent de
+# celles de la table du catalogue (ecarts_catalogue(), règle
+# d'ecarts_table_catalogue(), module donnees ; table_embarquee_discordante ; details$champ :
 # champs en écart, details$lu et $attendu : leurs valeurs, dans le même
 # ordre), la table du catalogue étant construite par table_du_catalogue()
 # (ADR 0018, point 1.4 : un refus de sa construction, table_embarquee_illisible
@@ -923,15 +932,18 @@ controler_tables_reference <- function(tables_reference, plan, parametres_cle = 
                        citer(k), citer(nom), if (length(catalogue)) liste_guillemets(catalogue) else formuler("aucune")),
               list(cle = k, nom = nom, lu = nom, attendu = catalogue))
   }
-  # Toutes les métadonnées de l'élément de fiche (CHAMPS_TABLE_FICHE : source,
-  # forme_origine, parametres, representation, empreinte) sont comparées à
-  # celles de la table du catalogue : la fiche reprend celles de l'objet reçu, et le rejeu
+  # Les métadonnées de l'élément de fiche (METADONNEES_TABLE : nom, statut,
+  # source, forme_origine, parametres, dont source, forme_origine et
+  # parametres, les seuls qui puissent différer ici : nom et statut sont ceux
+  # de la table du catalogue lue) et les valeurs de l'objet reçu (champ
+  # « empreinte ») sont comparées à celles de la table du catalogue
+  # (ecarts_catalogue()) : la fiche reprend celles de l'objet reçu, et le rejeu
   # reconstruit la table depuis le catalogue (controler_tables_rejeu()) ; une
   # table embarquée reçue qui en diffère donnerait une fiche rejouée différente
   # de l'originale. Aucun remplacement par la table du catalogue : refus.
   for (k in embarquees_recues) {
     nom <- champ[[k]]$nom
-    ec <- ecarts_catalogue(champ[[k]], table_du_catalogue(nom, embarquees))
+    ec <- ecarts_catalogue(champ[[k]], table_du_catalogue(nom, embarquees), f$tables[[k]])
     discordants <- ec$champ
     if (length(discordants)) {
       texte_valeur <- function(v) if (is.character(v) && length(v) == 1L) v else paste(deparse(v), collapse = " ")
@@ -945,8 +957,8 @@ controler_tables_reference <- function(tables_reference, plan, parametres_cle = 
               formuler(paste("Table de clé « %s », de statut « embarquee » et de nom « %s » : %s de la fiche %s de %s",
                              "la table de ce nom embarquée dans le package installé (%s). Une table de statut",
                              "« embarquee » est celle du package, métadonnées comprises (source, forme d'origine,",
-                             "paramètres, représentation, empreinte de table). Obtenir la table par table_embarquee(),",
-                             "ou la déclarer de statut « importee »."),
+                             "paramètres, empreinte de table). Obtenir la table par table_embarquee(), ou la déclarer",
+                             "de statut « importee » sous un autre nom."),
                        citer(k), citer(nom), if (un) "champ" else "champs",
                        if (un) formuler("différent") else formuler("différents"),
                        if (un) "celui de" else "ceux de", paste(ecarts, collapse = " ; ")),
@@ -971,7 +983,8 @@ controler_tables_reference <- function(tables_reference, plan, parametres_cle = 
 # une fois, par construire_table(), que rejouer_fiche() appelle ensuite avec
 # cette liste (#82 ; #164, point 2). Après (c), pour une table de statut
 # embarquee : (d) écarts de ses métadonnées au catalogue du package installé
-# (ecarts_catalogue() ; témoin « catalogue », aucun refus ; #267).
+# (ecarts_catalogue(), sans comparaison des valeurs, couvertes par (c) ;
+# témoin « catalogue », aucun refus ; #267).
 # `fiche_tables` : champ fiche$tables_reference, de forme contrôlée
 # (contrôle 2) ; `code_fiche` : empreinte du code lue dans la fiche, citée.
 # Rend la liste assemblée (NULL sans table), les empreintes recalculées, les
