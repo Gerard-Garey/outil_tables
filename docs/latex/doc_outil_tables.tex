@@ -24538,7 +24538,23 @@ paramètres (attribut \code{parametres}), sont construites par le module~:
     \[
       q_x = 1 - \exp\Bigl(-A - B\,c^{x}\,\frac{c-1}{\ln c}\Bigr)~;
     \]
-    la table est sans distinction de sexe (\code{ensemble}). Les tests
+    elle est évaluée telle quelle, sauf aux âges où $c^{x}$ dépasse le
+    plus grand double et vaut \code{Inf} (environ $x \ln c > 709{,}78$),
+    où le terme $B\,c^{x}\,(c-1)/\ln c$ est calculé par
+    $\exp\bigl(\ln B + x \ln c + \ln\frac{c-1}{\ln c}\bigr)$
+    (issue~\#394). Cette forme lui est égale en arithmétique réelle et
+    vaut 0 pour $B = 0$~: l'expression directe y formait
+    $0 \times \infty$, de valeur \code{NaN}, et la table était refusée
+    (\code{table\_qx\_non\_fini}, module \code{donnees})~; pour un
+    $B > 0$ assez petit pour que $B\,c^{x}$ soit représentable alors que
+    $c^{x}$ ne l'est pas, elle donne la valeur de $q_x$, inférieure à~1,
+    là où l'expression directe donnait $q_x = 1$ à tort~; si le terme
+    dépasse lui-même le plus grand double, $q_x$ vaut 1, valeur juste en
+    double précision. Ailleurs, l'expression directe est inchangée
+    (identité au bit des $q_x$, constat de batterie). Statut~: formule
+    exacte, évaluation en double précision (approximation numérique)~;
+    l'issue n'ajoute aucun refus, et $c = 1$ reste refusé. La table est
+    sans distinction de sexe (\code{ensemble}). Les tests
     emploient $A = 2\cdot 10^{-4}$, $B = 2{,}5\cdot 10^{-5}$, $c = 1{,}1$, âges
     0 à 120 (\emph{choix de conception} de la spécification, sans prétention
     de réalisme), qui donnent $q_{60} = 0{,}008153179142$ et
@@ -26808,7 +26824,14 @@ reproduites ici (E3.4).
 
 \code{tests/unitaires/test\_simulation.R} vérifie~: les valeurs des tables
 synthétiques (valeurs de la spécification, et recoupement par
-\code{stats::integrate()}, que le simulateur n'emploie pas)~; les dates
+\code{stats::integrate()}, que le simulateur n'emploie pas)~; pour
+la table de Gompertz-Makeham aux âges où $c^{x}$ déborde (issue~\#394),
+l'absence de refus et $q_x = 1 - e^{-A}$ exactement pour $B = 0$, et
+$q_x = 0$ pour $A = B = 0$, jusqu'au plus grand âge admis, $q_x < 1$
+recoupé à $10^{-12}$ relatif près pour un $B$ infime, la continuité
+quand $B \to 0$ et quand $c \to 1^{+}$, l'identité au bit à
+l'expression directe aux âges où $c^{x}$ est fini, et le maintien des
+refus \code{loi\_invalide} ($c = 1$, $B < 0$, âge négatif)~; les dates
 d'anniversaire, 29~février compris (recoupement par \code{as.Date()}~;
 comparaison à \code{age\_revolu()} du module \code{donnees}, écrite
 indépendamment~; l'accord des jours civils et des anniversaires du
@@ -27126,7 +27149,7 @@ identique, attribut compris, dans un autre processus R.
 \catalogue{fonctions-simulation}{ORDRE\_TIRAGES\_DEFAUTS} & constante & --- & ordre des tirages des défauts, consigné dans l'attribut \code{defauts} \\
 \catalogue{fonctions-simulation}{DEFAUTS\_FORMES} & constante & --- & règles des défauts par forme, lues par le nom de forme (\code{lignes} pour \code{forme = NULL}, \code{agregats}, \code{stocks\_successifs})~: catalogue, combinaisons, domaine de \code{cible}, unités à cible requise, types exclusifs (stocks successifs~: \code{inventaire\_perdu}~; champ absent pour les autres formes), ordre des tirages et texte de validité consignés~; l'entrée \code{lignes} reprend à l'identique les trois constantes précédentes (tableaux~\ref{tab:catalogue-defauts}, \ref{tab:catalogue-defauts-agregats} et~\ref{tab:catalogue-defauts-stocks}) \\
 \catalogue{fonctions-simulation}{defaut\_ages\_synthetiques()} & interne & âges & \code{""} si les âges forment un vecteur numérique non vide d'entiers de 0 à \code{.Machine\$integer.max}, sinon le texte du défaut du premier âge fautif (manquant, non fini, non entier, négatif, supérieur au plus grand entier du moteur), valeur citée au format \code{\%.17g} et position, ou du vecteur vide ou non numérique~; règle unique des âges des trois tables synthétiques, aide de message (section~\ref{sec:loi-vraie}, «~Âges déclarés~»~; issue~\#234) \\
-\catalogue{fonctions-simulation}{table\_gompertz\_makeham()} & interne & $A$, $B$, $c$, âges & table synthétique de Gompertz-Makeham, de nom constant «~Gompertz-Makeham synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus)~; $A$, $B$ ou $c$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
+\catalogue{fonctions-simulation}{table\_gompertz\_makeham()} & interne & $A$, $B$, $c$, âges & table synthétique de Gompertz-Makeham, de nom constant «~Gompertz-Makeham synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; terme $B\,c^{x}(c-1)/\ln c$ calculé par $\exp(\ln B + x \ln c + \ln((c-1)/\ln c))$ aux seuls âges où $c^{x}$ déborde, d'où $q_x = 1 - e^{-A}$ pour $B = 0$ (issue~\#394)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus)~; $A$, $B$ ou $c$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
 \catalogue{fonctions-simulation}{table\_logistique()} & interne & $a$, $b$, $c$, âges & table synthétique logistique (Kannisto si $a = 0$), de nom constant «~Logistique synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus)~; $a$, $b$ ou $c$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
 \catalogue{fonctions-simulation}{table\_constante()} & interne & $q$, âges, nom & table synthétique à $q_x$ constant, de nom déclaré par l'appelant, source marquée UTF-8 (issue~\#156)~; refus \code{loi\_invalide} ($q$, puis âges par l'aide ci-dessus)~; $q$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
 \catalogue{fonctions-simulation}{loi\_effective()} & interne & loi d'une transition, cause, sexes, catalogue des tables embarquées (par défaut celui du package, injecté par les tests) & $q^{s}_x$ et $\mu_x$ par sexe~; refus \code{loi\_invalide}, dans l'ordre~: une loi qui n'est pas la liste (\code{table}, \code{facteurs}), une table de classe d'encodage \code{bytes} (issue~\#150), une table à axe temporel, \code{annee} ou \code{generation} (issue~\#272), une table qui n'est pas l'objet que rendrait le constructeur, jugée par l'assistant d'état du module \code{donnees} avant toute lecture de colonne, cohérence de la liste des colonnes et de leurs noms comprise (issues~\#253 et~\#365), une table de statut \code{embarquee} au nom absent du catalogue («~absente~») ou différente de la table de même nom du catalogue, métadonnées ou valeurs, par la règle \code{ecarts\_table\_catalogue()} du module \code{donnees} («~discordante~»~; un refus de la construction de la table du catalogue remontant tel quel~; issue~\#393), puis la forme exacte des facteurs \\
