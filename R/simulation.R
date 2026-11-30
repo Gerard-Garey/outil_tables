@@ -348,7 +348,12 @@ defaut_ages_synthetiques <- function(ages) {
 
 # Table de Gompertz-Makeham, mu(x) = A + B c^x, sans distinction de sexe :
 # q_x = 1 - exp(-A - B c^x (c - 1) / ln c), intégrale exacte de mu sur
-# [x, x+1) (A.2). Paramètres déclarés, sans valeur par défaut. Le `nom` est une
+# [x, x+1) (A.2). Aux âges où c^x déborde (Inf), le terme B c^x (c - 1) / ln c
+# est calculé par exp(ln B + x ln c + ln((c - 1) / ln c)), exact en arithmétique
+# réelle : il vaut 0 pour B = 0 (l'expression directe donnerait 0 * Inf = NaN) et
+# ne donne plus q = 1 à tort pour B infime (#394) ; ailleurs l'expression directe
+# est conservée telle quelle (mêmes bits). Aucun refus de plus ; les conditions
+# sur A, B et c sont inchangées. Paramètres déclarés, sans valeur par défaut. Le `nom` est une
 # constante sans nombre et la `source` un texte du moteur, tous deux marqués
 # UTF-8 par texte_moteur() : les paramètres sont dans `parametres`, pas dans le
 # nom, que format() aurait fait dépendre de OutDec et de digits (#156) ; non
@@ -366,7 +371,11 @@ table_gompertz_makeham <- function(A, B, c, ages) {
             formuler("Gompertz-Makeham : les âges sont des entiers de 0 à %d ; %s.", .Machine$integer.max, defaut),
             list(ages = ages))
   ages <- as.integer(ages)
-  qx <- 1 - exp(-A - B * c^ages * (c - 1) / log(c))
+  p <- c^ages
+  terme <- B * p * (c - 1) / log(c)
+  d <- !is.finite(p)
+  terme[d] <- exp(log(B) + ages[d] * log(c) + log((c - 1) / log(c)))
+  qx <- 1 - exp(-A - terme)
   table_reference(data.frame(age = ages, sexe = "ensemble", qx = qx, stringsAsFactors = FALSE),
                   nom = texte_moteur("Gompertz-Makeham synthétique"),
                   statut = "synthetique",

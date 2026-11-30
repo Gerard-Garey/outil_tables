@@ -110,6 +110,58 @@ verifier("table synthétique : âges valides inchangés (double entier = entier 
     identical(table_constante(0.05, c(0, 1, 2), "x")$age, 0:2)
 })
 
+# Gompertz-Makeham au débordement de c^x (#394) : avant, B = 0 donnait 0 * Inf = NaN (refus
+# table_qx_non_fini) et une loi à B infime donnait q = 1 sans avertissement. Le terme
+# B c^x (c - 1) / ln c est calculé par exp(ln B + x ln c + ln((c - 1) / ln c)) aux seuls âges où
+# c^x déborde ; ailleurs, l'expression directe est conservée au bit. Aucun refus de plus.
+# Attendus : valeur exacte 1 - exp(-A) (B = 0, terme nul), recoupement par -expm1 et
+# exp(ln B + ...) calculé dans le test (B infime), identité au bit (non-régression).
+verifier("Gompertz-Makeham, B = 0 au débordement de c^x : aucun refus, q = 1 - exp(-A) exactement (c = 1,1 ; 2 ; 1e300 ; plus grand âge admis)", {
+  cas <- list(list(1.1, 7440:7450), list(1.1, .Machine$integer.max), list(2, 1020:1030), list(1e300, 0:3))
+  all(vapply(cas, function(k) {
+    m <- avertissements_et_refus(t <- table_gm(2e-4, 0, k[[1L]], k[[2L]]))
+    m$avertissements == 0L && is.null(m$refus) && identical(t$qx, rep(1 - exp(-2e-4), length(k[[2L]])))
+  }, logical(1L)))
+})
+verifier("Gompertz-Makeham, A = B = 0 : q = 0 partout, y compris au débordement de c^x", {
+  m <- avertissements_et_refus(t <- table_gm(0, 0, 1.1, 7447:7449))
+  m2 <- avertissements_et_refus(t2 <- table_gm(0, 0, 1.1, .Machine$integer.max))
+  m3 <- avertissements_et_refus(t3 <- table_gm(0, 0, 1.1, (.Machine$integer.max - 1L):.Machine$integer.max))
+  m$avertissements == 0L && is.null(m$refus) && identical(t$qx, c(0, 0, 0)) &&
+    m2$avertissements == 0L && is.null(m2$refus) && identical(t2$qx, 0) &&
+    m3$avertissements == 0L && is.null(m3$refus) && identical(t3$qx, c(0, 0))
+})
+verifier("Gompertz-Makeham, B infime (2,2e-308 ; 1e-320) à l'âge 7448 (c = 1,1) : q < 1, recoupement par -expm1 et exp(ln B + x ln c) à 1e-12 relatif", {
+  all(vapply(c(2.2250738585072014e-308, 1e-320), function(B) {
+    q <- table_gm(2e-4, B, 1.1, 7448L)$qx
+    ref <- -expm1(-(2e-4 + exp(log(B) + 7448 * log(1.1)) * 0.1 / log(1.1)))
+    q < 1 && abs(q / ref - 1) <= 1e-12
+  }, logical(1L))) &&
+    # plus grands âges admis, B = 1e-320 : exp(ln B + x ln c + ln k) déborde, q = 1 (juste en double)
+    identical(table_gm(2e-4, 1e-320, 1.1, (.Machine$integer.max - 1L):.Machine$integer.max)$qx, c(1, 1))
+})
+verifier("Gompertz-Makeham, continuité B -> 0 (1e-20 ; 1e-300 ; 0), âges 0:120 : |q - (1 - exp(-A))| <= B 1,1^120 k + 2^-52 (2 ulp de exp(-A) au voisinage de 1)", {
+  k <- 0.1 / log(1.1)
+  all(vapply(c(1e-20, 1e-300, 0), function(B)
+    max(abs(table_gm(2e-4, B, 1.1, 0:120)$qx - (1 - exp(-2e-4)))) <= B * 1.1^120 * k + 2^-52, logical(1L)))
+})
+verifier("Gompertz-Makeham, continuité c -> 1+ (c - 1 = 1e-8 ; 1e-12 ; 2^-52) : 1e-14 relatif contre le développement de k = (c - 1) / ln c", {
+  all(vapply(c(1e-8, 1e-12, 2^-52), function(d) {
+    q <- table_gm(2e-4, 2.5e-5, 1 + d, 0:120)$qx
+    ref <- 1 - exp(-2e-4 - 2.5e-5 * (1 + d)^(0:120) * (1 + d / 2 - d^2 / 12))
+    max(abs(q / ref - 1)) <= 1e-14
+  }, logical(1L)))
+})
+verifier("Gompertz-Makeham, non-régression au bit : (A, B, c) = (2e-4, 2,5e-5, 1,1), âges 0:7447, expression d'origine", {
+  identical(table_gm(2e-4, 2.5e-5, 1.1, 0:7447)$qx,
+            1 - exp(-2e-4 - 2.5e-5 * 1.1^(0:7447) * (1.1 - 1) / log(1.1)))
+})
+verifier("Gompertz-Makeham : c = 1 toujours refusé (loi_invalide)", leve_refus(table_gm(2e-4, 2.5e-5, 1, 0:10), "loi_invalide"))
+verifier("Gompertz-Makeham : B < 0 toujours refusé (loi_invalide)", leve_refus(table_gm(2e-4, -1e-9, 1.1, 0:10), "loi_invalide"))
+verifier("Gompertz-Makeham : âge négatif toujours refusé (loi_invalide)", leve_refus(table_gm(2e-4, 2.5e-5, 1.1, -1L), "loi_invalide"))
+verifier("Gompertz-Makeham : aucun refus de plus (c = 1 + 2^-52 admis, 0:120)",
+         is.null(avertissements_et_refus(table_gm(2e-4, 2.5e-5, 1 + 2^-52, 0:120))$refus))
+
 # nom et source des tables synthétiques (#156 ; M500) : le `nom` est une constante
 # sans nombre (avant : formé par format() des paramètres, donc dépendant de
 # OutDec et de digits : « (A = 2e-04, B = 2,5e-05, c = 1,1) » sous OutDec = ","
