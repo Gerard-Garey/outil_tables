@@ -351,6 +351,37 @@ verifier("C3 refus par défaut : ligne_invalide, décompte et premières lignes 
     identical(x$etapes$donnees$resultat$exclusions, data.frame(motif = "age_negatif", nombre = 1L, stringsAsFactors = FALSE)) &&
     identical(x$fiche$nombre_lignes_exclues, 1L)
 })
+# #395 : refus aucune_ligne_conservee (preparer_donnees(), quelle que soit la recette) en forme
+# agrégats. Base de quatre cellules écrite à la main, toutes à âge négatif et toutes exclues ;
+# plan complet (brut, positionnement, homogeneite, validation) et plan réduit à l'étape donnees :
+# même refus, levé par le module donnees avant toute autre étape. Message comparé sur ses parties
+# ASCII (décompte, motif exclu) ; témoins : sans exclusion, refus ligne_invalide ; une cellule
+# restante, aucun refus.
+verifier("#395 agr\u00e9gats : toutes les cellules exclues -> refus donnees/aucune_ligne_conservee, plan complet et plan r\u00e9duit \u00e0 l'\u00e9tape donnees ; t\u00e9moins ligne_invalide sans exclusion et aucun refus si une cellule reste", {
+  # Poisson seul : le binomial est refusé avant les données sous le rôle annee (convention dernier_anniversaire).
+  etapes <- c(list(brut = list(estimateurs = "poisson", niveau = 0.95)), POS, HOM, VAL)
+  tout <- BV; tout$age <- rep(-1, 4L)
+  une_reste <- tout; une_reste$age[4L] <- 61
+  complet <- plan_ag(etapes, graine = 169L, exclusions = "age_negatif")
+  reduit <- complet; reduit$etapes <- reduit$etapes["donnees"]; reduit$graine <- NULL   # graine refusée sans étape aléatoire
+  sans_excl <- plan_ag(etapes, graine = 169L)
+  tr <- list(tv = T_HF)
+  rc <- rf(construire_table(tout, R_BV, complet, tables_reference = tr))
+  rr <- rf(construire_table(tout, R_BV, reduit))
+  rs <- rf(construire_table(tout, R_BV, sans_excl, tables_reference = tr))
+  xr <- construire_table(une_reste, R_BV, reduit)
+  motifs_tout <- tablexp:::evaluer_motifs_agregats(tout, R_BV, P_BV)$motifs
+  motifs_tout <- motifs_tout[lengths(motifs_tout) > 0L]
+  attendu <- function(r) isTRUE(controle(r, "donnees", "aucune_ligne_conservee")) &&
+    identical(r$details, list(lignes_exclues = 4L)) &&
+    grepl("Toutes les lignes (4)", msg(r), fixed = TRUE) && grepl("age_negatif", msg(r), fixed = TRUE)
+  ok <- c(base = identical(motifs_tout, list(age_negatif = 1:4)),
+          plans = identical(names(reduit$etapes), "donnees") && length(complet$etapes) == 6L,
+          complet = attendu(rc), reduit = attendu(rr),
+          temoin_sans_exclusion = isTRUE(controle(rs, "donnees", "ligne_invalide")),
+          temoin_une_reste = identical(xr$etapes$donnees$resultat$numeros_conserves, 4L))
+  if (all(ok)) TRUE else paste("ecart :", paste(names(ok)[!ok], collapse = ", "))
+})
 verifier("C3 diagnostic Q6 (calculé à la main) : par motif exclu, cellules exclues, puis cellules sans motif de valeur sur D et E, Σ D et Σ E de celles-ci", {
   d <- BV; d$age[1L] <- 140; d$d[2L] <- -1; d$age[2L] <- 140
   x <- construire_table(d, R_BV, plan_ag(segmentation = character(0), exclusions = c("age_aberrant", "evenements_negatifs")))
