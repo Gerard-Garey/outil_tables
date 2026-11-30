@@ -3417,6 +3417,33 @@ R12 seulement, le 25/11/2026 (exécution 45607820898, calcul sur
 section~\ref{sec:homogeneite})~; les quinze autres références y restent
 identiques, en comparaison réussie. Visas
 d'\code{actuary}~; aucune table finale ni aucun verdict ne change.
+Les références R15 à R17 ont été régénérées le 26/11/2026, en mode
+\code{regeneration} sur tous les plans (exécution 45867016143 du
+workflow, calcul sur \code{972a0c5}, commit \code{c63e524}~;
+issues~\#242, \#247, \#248 et~\#249), régénération unique de la branche
+\code{claude/lissage-consolidation}, pour les seuls changements annoncés
+en transition par ces issues~: la colonne
+\code{dimension\_non\_penalisee} de
+\code{etapes/}\allowbreak\code{lissage/}\allowbreak\code{resultat/}\allowbreak\code{segments}
+(14~colonnes au lieu de 13 dans R15, 15 au lieu de 14 dans R16 et R17),
+sa ligne de statut (10, 13 et 12~lignes de
+\code{etapes/}\allowbreak\code{lissage/}\allowbreak\code{parametres/}\allowbreak\code{statuts}
+au lieu de 9, 12 et~11) et le statut des degrés de liberté de $X^2$ et
+$G^2$ de la validation (\#242)~; l'hypothèse du lissage de R16 et R17
+(condition $C \ge z$, attribution de $\theta_0$, arrêt après pas
+raccourci~; \#247, \#249)~; les statuts de \code{segments/laml} (forme
+close) et, dans R16, de \code{segments/parametre\_lissage} (plancher de
+bruit~; \#249)~; les références de méthode du lissage et de
+\code{coherence\_regularite} et les statuts de C2 et C3 dans R15 (\#248)~;
+seuls écarts numériques, les 22~grandeurs doubles du lissage et de la
+validation de R16, table lissée comprise, égales au bit au tableau avant /
+après visé de \code{66e4c66} (forme close de
+$\ln\lvert K^{\mathsf T}K\rvert_+$ et arrêt \code{arret\_pirls()}, \#249),
+et \code{segments/laml} de R17 (même cause). R1 à R14 restent identiques,
+en comparaison réussie, sur la plateforme de référence (processeur Intel
+Xeon 6975P-C, consigné sans contrôle). Visa du mainteneur (M607) sur la
+table lissée de R16 et visa d'\code{actuary} du 26/11/2026 sur la
+régénération~; aucun verdict ne change.
 Deux régénérations de R11 et R12 seulement ont suivi sur la branche
 \code{claude/independance-homogeneite} (issue~\#374), pour les seuls
 changements de texte annoncés en transition, sans aucun écart numérique
@@ -3436,7 +3463,28 @@ décision et visa du mainteneur du 29/11/2026), le texte intermédiaire
 répétant «~dans un sens non établi en général~» de façon
 contradictoire (section~\ref{sec:homogeneite})~; les quinze autres
 références restent identiques, en comparaison réussie, aux deux
-exécutions.
+exécutions. Les références R15 à R17 ont enfin été régénérées le
+29/11/2026, en mode \code{regeneration} sur tous les plans (exécution
+46318342653 du workflow, calcul sur \code{ad80134}, commit
+\code{4a552d2}~; issues~\#389, \#386 et~\#388), régénération unique de la
+branche \code{claude/lissage-consolidation-2}, pour les seuls changements
+de texte et de structure annoncés en transition par ces issues, sans
+aucun écart numérique~: la colonne logique \code{ponderee} de
+\code{etapes/}\allowbreak\code{lissage/}\allowbreak\code{resultat/}\allowbreak\code{table\_lissee},
+toute vraie (7~colonnes au lieu de 6 dans R15, 8 au lieu de 7 dans R16 et
+R17), le statut de \code{segments/dimension\_non\_penalisee} et celui des
+degrés de liberté de $X^2$ et $G^2$ de la validation (éléments 6 et~12
+sur~62 de
+\code{etapes/}\allowbreak\code{validation/}\allowbreak\code{resultat/}\allowbreak\code{statistiques/}\allowbreak\code{statut})
+(\#386)~; l'hypothèse du lissage de R16 et R17 (refus
+\code{lissage\_maximum\_non\_representable}~; \#389)~; dans R16, le
+statut de \code{segments/parametre\_lissage} (maximum sous permutation
+remesuré, section~\ref{sec:lissage-poisson}~; \#388). R1 à R14 restent
+identiques, en comparaison réussie (en-têtes de plateforme seuls
+différents, non recopiés), sur la plateforme de référence (processeur
+AMD EPYC 7763, consigné sans contrôle). Visa d'\code{actuary} accordé a
+priori par le mainteneur pour la session du 29/11/2026, à confirmer a
+posteriori~; aucune table finale, aucun verdict ne change.
 
 \begin{encadre}
 \small
@@ -14756,8 +14804,36 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     du statut~: «~la LAML est plate au voisinage de son maximum et son bruit
     d'arrondi déplace lambda\^{} au-delà de la tolérance de Brent (1e-6 en ln
     lambda), de l'ordre de 1e-5 en relatif sur un jeu simulé de 71 âges par
-    segment (constat de mesure~: jusqu'à 2,1e-5 sous permutation des lignes
-    de l'entrée)~»~; ce maximum a été mesuré sur le code de \code{148893c} (remesure (0$'$)), avant la forme close et la règle d'arrêt de l'issue~\#249~; sur le code final de la branche (\code{c7e79b7}, R~4.3.3, hors plateforme de référence), les mêmes 23 permutations des lignes de l'entrée de R16 (graines 22028701 à 22028703 et 22028711 à 22028730) donnent au plus $2{,}46 \cdot 10^{-5}$ (constat de simulation)~: l'ordre de grandeur tient, le maximum cité est dépassé, et la correction du texte du moteur est l'objet de l'issue~\#388~; la classe \code{optimisation} ($10^{-3}$) garde une marge d'environ~40~; \code{segments/laml}~: approximation de Laplace, valeur
+    segment (constat de mesure~: 2,5e-5 au plus sur 23 permutations des
+    lignes de l'entrée de R16)~»~; ce maximum est celui du script
+    \code{tests/mesures/}\allowbreak\code{permutation\_parametre\_lissage.R}
+    (hors des batteries et hors CI, sans seuil~; issue~\#388)~: plan de R16
+    de \code{plans\_reference} sur l'entrée \code{jeu\_reference} (fonctions
+    des tests, \code{tests/reference/}\allowbreak\code{outils\_reference.R}),
+    23~permutations des lignes (graines 22028701 à 22028703 et 22028711 à
+    22028730, tirage par \code{sample.int()} sous
+    \code{set.seed(graine, "Mersenne-Twister", "Inversion", "Rejection")},
+    mêmes permutations que \code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R},
+    réemploi déclaré dans \code{tests/controles/}\allowbreak\code{graines\_admises.csv}),
+    écart relatif $\lvert a - b\rvert / \max(\lvert a\rvert, \lvert b\rvert)$
+    de $\hat\lambda$ par segment à l'objet nominal recalculé sur la même
+    machine, dont l'identité au fichier commité \code{R16.tsv} est
+    contrôlée~; maximum $2{,}4636 \cdot 10^{-5}$ (graine 22028715,
+    segment~1~; $1{,}2371 \cdot 10^{-5}$ au plus sur le segment~2), arrondi
+    par excès à deux chiffres significatifs dans le texte du statut~; mesure
+    sur le code de \code{ad80134}, R~4.3.3, hors plateforme de référence,
+    BLAS et LAPACK 3.12.0~; \emph{constat de simulation} sur un nombre fini
+    de permutations, non borne démontrée~: la permutation tient lieu de
+    changement de plateforme, elle n'en est pas un, et l'écart n'est ni une
+    erreur d'estimation ni une erreur Monte-Carlo (mêmes données, lignes
+    dans un autre ordre). Le texte antérieur («~jusqu'à 2,1e-5 sous
+    permutation des lignes de l'entrée~») avait été mesuré sur le code de
+    \code{148893c} (remesure (0$'$)), avant la forme close et la règle
+    d'arrêt de l'issue~\#249, et le code final de la branche
+    \code{claude/lissage-consolidation} (\code{c7e79b7}) le dépassait ($2{,}46 \cdot
+    10^{-5}$ sur les mêmes permutations)~; l'ordre de grandeur «~de l'ordre
+    de 1e-5~» tient~; la classe \code{optimisation} ($10^{-3}$) garde une
+    marge d'environ~40~; \code{segments/laml}~: approximation de Laplace, valeur
     au maximum approché, sans le terme $-\sum \ln D!$, constant en
     $\lambda$~; terme $\ln\lvert K^{\mathsf T}K\rvert_+$, constant en
     $\lambda$, par la forme close ci-dessus (résultat exact~; valeur
