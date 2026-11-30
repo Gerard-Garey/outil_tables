@@ -23215,11 +23215,14 @@ La section \emph{donnees\_recues}, quand au moins une table de
 \code{fiche/tables\_reference} est de statut \code{synthetique}, fait suivre son
 tableau de la mention \code{tables\_reference\_parametres}~: «~Tables de
 référence de statut synthetique~: leurs paramètres (champ parametres des
-éléments de fiche/tables\_reference) sont déclarés par l'appelant, non vérifiés
-par le moteur~; ni leur forme ni leur cohérence avec les q\_x de la table ne
-sont contrôlées. Une table de référence entre en valeurs~: son empreinte (champ
-empreinte) porte sur son contenu (âge, sexe, année si présente, q\_x), non sur
-ses métadonnées, et aucune étape de la construction ne lit ces paramètres.~»
+éléments de fiche/tables\_reference) sont déclarés par l'appelant. Le moteur
+n'en contrôle que la forme~: une liste dont chaque élément porte un nom non vide
+et unique et est un vecteur logical, integer, double ou character sans autre
+attribut que ses noms. Ni leurs valeurs ni leur cohérence avec les q\_x de la
+table ne sont contrôlées. Une table de référence entre en valeurs~: son
+empreinte (champ empreinte) porte sur son contenu (âge, sexe, année si
+présente, q\_x), non sur ses métadonnées, et aucune étape de la construction ne
+se sert de ces paramètres dans un calcul.~»
 (issue~\#163, M279)~; sans table synthétique, la section est inchangée.
 La section \emph{étape brut} s'ouvre sur la note «~La colonne taux porte une
 force de transition pour l'estimateur poisson (D / E\^{}c) et une probabilité
