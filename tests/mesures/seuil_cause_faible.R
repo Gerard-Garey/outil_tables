@@ -25,17 +25,17 @@
 #       « sorties 32 bits i.i.d. uniformes », nulle sous E_min, et écart à
 #       1 - exp(-s) (en unités de 2^-32). Bloc 3 : écart |P_gen(E <= s) -
 #       (1 - e^(-s))|, P_gen dénombrée exactement sous l'idéalisation de sorties
-#       32 bits iid, valable pour s < ln 2 (tirages à a = 0 seulement). Constat
-#       sur une grille, sans majorant démontré : maximum ~ 0,96 * 2^-32
-#       (s <= 1e-9), 1,00 * 2^-32 (s <= 1e-4), 1,35 * 2^-32 (s < ln 2).
-#       Minorant exact : 0,5 * 2^-32 (atomes de masse 2^-32). Grille : 2e5
-#       points log-uniformes sur [1e-11 ; 0,69] (graine 1) et les points
-#       k 2^-31 et k 2^-31 (1 - 1e-12), k = 1 à 20 000 ;
+#       32 bits iid, valable pour s < ln 2 (tirages à a = 0 seulement). Maxima
+#       affichés par le script (s <= 1e-9, s <= 1e-4, s < ln 2) ; constat sur une
+#       grille, sans majorant démontré. Minorant exact : 0,5 * 2^-32 (atomes de
+#       masse 2^-32). Grille : 2e5 points log-uniformes sur [1e-11 ; 0,69]
+#       (graine GRAINE_BASE + 1) et les points k 2^-31 et k 2^-31 (1 - 1e-12), k = 1 à 20 000 ;
 #   (4) frontière forcée dans temps_latent() : cible de risque cumulé S =
 #       E_min (1 +- 1e-12) sur 1 et 40 âges ; l'événement tombe-t-il dans la
 #       fenêtre ? (fonction interne, appelée par tablexp:::) ;
 #   (5) constat de simulation : P(cause vide) observée sur R portefeuilles
-#       contre E[exp(-mu tau*)] (q constant), graines 1 à R. tau* : exposition
+#       contre E[exp(-mu tau*)] (q constant), graines GRAINE_BASE + 100 + r,
+#       r = 1 à R. tau* : exposition
 #       en années jusqu'à la première des autres sorties ou à la censure, sorties
 #       de la cause étudiée (rachat) exclues ; obtenue en rejouant la même
 #       graine sous une loi de rachat nulle, table_constante(0, ...), à tirages
@@ -69,23 +69,34 @@
 #  (i2_32m1, fixup, MT_genrand), https://svn.r-project.org/R/tags/R-4-3-3/ ;
 #  Ahrens et Dieter (1972), Comm. ACM 15, 873-882.
 #
-#  Graines (littérales, sous le générateur du moteur, tablexp:::GENERATEUR) :
-#  bloc 2 : 20261130 (flux runif de 1e7 tirages) et 7 (identité de rexp) ;
-#  bloc 2 bis : 1 ; bloc 3 (grille) : 1 ; bloc 5 : graines 1 à R (la graine du
-#  portefeuille r est r ; simuler_portefeuille(..., graine = r)) ; les valeurs
-#  < 1000 sont de garde au sens de A5 (tests/controles/graines.R).
+#  Graines (sous le générateur du moteur, tablexp:::GENERATEUR) : plage dédiée
+#  de 10 000 valeurs, GRAINE_BASE = 22141200 à 22151199, déclarée dans
+#  tests/controles/graines_admises.csv (classe plage ; usage statistique, règle
+#  A5 de tests/controles/graines.R : aucune valeur de garde < 1000), en
+#  sous-plages par bloc :
+#    bloc 2 : GRAINE_BASE (flux runif de 1e7 tirages) et GRAINE_BASE + 2 (identité
+#      de rexp) ;
+#    bloc 3 : GRAINE_BASE + 1 (grille) ;
+#    bloc 5 : GRAINE_BASE + 100 + r, r = 1 à R (la graine du portefeuille r est
+#      GRAINE_BASE + 100 + r ; simuler_portefeuille(..., graine = ...)), d'où
+#      1 <= R <= 9000 (deux gardes, arrêt hors de cet intervalle ; défaut 4000,
+#      graines GRAINE_BASE + 101 à GRAINE_BASE + 4100, soit 22141301 à 22145300).
+#  Bloc 2 bis : graine 1, seule : graine de garde, sans usage statistique :
+#  vérification bit à bit au tirage n° 3 429 826 837 du flux de la graine 1.
 #
 #  Hors des batteries (aucun seuil, aucune assertion qui fasse sortir en échec,
-#  hors la garde de domaine du bloc 3, stopifnot(s < ln 2) : les identités
-#  exactes passent par verifier(), signalées au bilan, code de sortie inchangé).
+#  hors les gardes de domaine, stopifnot(s < ln 2) du bloc 3 et 1 <= R <= 9000 de
+#  la plage de graines du bloc 5 : les identités exactes passent par verifier(),
+#  signalées au bilan, code de sortie inchangé).
 #
 #  Usage (depuis la racine du dépôt, locale UTF-8 requise) :
-#      LC_ALL=C.UTF-8 Rscript tests/mesures/seuil_cause_faible.R [replications=1000] [--sans-fixup]
-#  replications : R du bloc 5 (défaut 1000). --sans-fixup : omet le bloc 2 bis.
-#  Durée (R 4.3.3, un cœur, aux défauts), mesurée : bloc 2 bis 77 à 84 s
-#  (3,45e9 tirages lus par lots de 5e7 ; pic de mémoire échantillonné 1,1 Go),
-#  bloc 5 18 à 20 s (R = 1000, deux simulations par graine), blocs 1 à 4 moins de
-#  10 s ensemble ; 106 s de mesures au dernier passage complet, 28 s avec
+#      LC_ALL=C.UTF-8 Rscript tests/mesures/seuil_cause_faible.R [R] [--sans-fixup]
+#  R : entier nu, nombre de réplications du bloc 5 (défaut 4000, de 1 à 9000 ;
+#  tout autre argument est ignoré). --sans-fixup : omet le bloc 2 bis.
+#  Durée (R 4.3.3, un cœur, aux défauts), mesurée au dernier passage complet :
+#  bloc 2 bis 69 s (3,45e9 tirages lus par lots de 5e7 ; pic de mémoire
+#  échantillonné 1,1 Go à un passage antérieur), bloc 5 63 s (R = 4000, deux
+#  simulations par graine), 137 s de mesures au total, 71 s avec
 #  --sans-fixup, installation du paquet en sus. Un R plus récent peut changer
 #  exp_rand() ou le générateur ; l'identité du bloc 2 le signalerait.
 # -----------------------------------------------------------------------------
@@ -112,7 +123,10 @@ T0 <- Sys.time()
 ARGS <- commandArgs(trailingOnly = TRUE)
 FIXUP <- !("--sans-fixup" %in% ARGS)
 num <- ARGS[grepl("^[0-9]+$", ARGS)]
-R_REPLICATIONS <- if (length(num)) as.integer(num[1L]) else 1000L
+R_REPLICATIONS <- if (length(num)) as.integer(num[1L]) else 4000L
+# Plage de graines dédiée (graines_admises.csv) : bloc 5 sous GRAINE_BASE + 100 + r.
+GRAINE_BASE <- 22141200L
+stopifnot(R_REPLICATIONS >= 1L, R_REPLICATIONS <= 9000L)
 cat(sprintf("R (réplications du bloc 5) = %d ; bloc 2 bis (fixup) : %s\n", R_REPLICATIONS,
             if (FIXUP) "oui" else "non (--sans-fixup)"))
 
@@ -160,17 +174,18 @@ exp_rand_R <- function(n) {
   out
 }
 N_FLUX <- 1e7; N_REXP <- 2e5
-u <- sous_graine(20261130L, runif(N_FLUX))
+u <- sous_graine(GRAINE_BASE, runif(N_FLUX))
 k <- u * 2^32
 cat(sprintf("runif(%.0e) : tous les u * 2^32 sont entiers : %s ; k min = %.0f, k max = %.0f ; u max = %.17g\n",
             N_FLUX, all(k == round(k)), min(k), max(k), max(u)))
 verifier("runif() : sorties multiples de 2^-32", all(k == round(k)))
-e1 <- sous_graine(7L, rexp(N_REXP))
-e2 <- sous_graine(7L, exp_rand_R(N_REXP))
-cat(sprintf("rexp == exp_rand réimplanté (%.0e tirages, graine 7) : %s\n", N_REXP, identical(e1, e2)))
+GRAINE_ID <- GRAINE_BASE + 2L
+e1 <- sous_graine(GRAINE_ID, rexp(N_REXP))
+e2 <- sous_graine(GRAINE_ID, exp_rand_R(N_REXP))
+cat(sprintf("rexp == exp_rand réimplanté (%.0e tirages, graine %d) : %s\n", N_REXP, GRAINE_ID, identical(e1, e2)))
 verifier("rexp(n) identique à la réimplantation de exp_rand()", identical(e1, e2))
-suite1 <- sous_graine(7L, { invisible(rexp(N_REXP)); runif(5) })
-suite2 <- sous_graine(7L, { invisible(exp_rand_R(N_REXP)); runif(5) })
+suite1 <- sous_graine(GRAINE_ID, { invisible(rexp(N_REXP)); runif(5) })
+suite2 <- sous_graine(GRAINE_ID, { invisible(exp_rand_R(N_REXP)); runif(5) })
 verifier("flux runif synchronisé après les deux (mêmes 5 tirages suivants)", identical(suite1, suite2))
 rm(u, k, e1, e2)
 
@@ -231,9 +246,9 @@ P_gen <- function(s) {
   c(P1 = P1, P2 = P2, total = P1 + P2)
 }
 cat(sprintf("E_min = %.17g\n", E_MIN))
-# Grille : 2e5 points log-uniformes sur [1e-11 ; 0,69] (graine 1, GENERATEUR),
+# Grille : 2e5 points log-uniformes sur [1e-11 ; 0,69] (graine GRAINE_BASE + 1, GENERATEUR),
 # plus k 2^-31 et k 2^-31 (1 - 1e-12), k = 1 à 20 000 (là où P1 saute).
-S_GRILLE <- sort(c(sous_graine(1L, exp(runif(2e5, log(1e-11), log(0.69)))),
+S_GRILLE <- sort(c(sous_graine(GRAINE_BASE + 1L, exp(runif(2e5, log(1e-11), log(0.69)))),
                    (1:20000) * 2^-31, (1:20000) * 2^-31 * (1 - 1e-12)))
 stopifnot(all(S_GRILLE < log(2)))
 cat(sprintf("domaine : s < ln 2 = %.17g (tirages à a = 0 seulement) ; %d points, s de %.3g à %.17g\n",
@@ -270,10 +285,10 @@ for (n in c(1L, 40L)) for (f in c(1 - 1e-12, 1 + 1e-12)) {
 # sexes) sont vérifiés par identité ; sur un portefeuille sans rachat, tau = tau*
 # (vérifié). La prédiction par l'exposition réalisée tau (écourtée par les
 # rachats observés) est imprimée aussi ; son écart relatif à la prédiction en
-# tau* est la mesure de l'erreur d'approximation de la prédiction (6,5e-4 au
-# passage de l'avis, R = 1000, soit environ 60 fois sous l'erreur MC relative).
-cat(sprintf("\n(5) P(vide) observée contre E[exp(-mu tau*)], R = %d (graines 1 à %d), cause rachat à q = 2.5e-4\n",
-            R_REPLICATIONS, R_REPLICATIONS))
+# tau* est la mesure de l'erreur d'approximation de la prédiction (6,56e-4 au
+# défaut R = 4000, soit environ 30 fois sous l'erreur MC relative de 2,1 %).
+cat(sprintf("\n(5) P(vide) observée contre E[exp(-mu tau*)], R = %d (graines %d + 100 + r, r = 1 à %d), cause rachat à q = 2.5e-4\n",
+            R_REPLICATIONS, GRAINE_BASE, R_REPLICATIONS))
 tc <- tablexp:::table_constante; tg <- tablexp:::table_gompertz_makeham
 QR <- 2.5e-4; MU <- -log1p(-QR)
 loi_avec <- function(q) list(deces = list(table = tg(2e-4, 2.5e-5, 1.1, 0:120), facteurs = c(H = 1, F = 0.6)),
@@ -287,8 +302,9 @@ exposition <- function(j)
   sum(ifelse(is.na(j$date_sortie), borne, as.numeric(j$date_sortie)) - as.numeric(j$date_entree)) / 365.25
 t5 <- Sys.time()
 res <- t(vapply(seq_len(R_REPLICATIONS), function(g) {
-  j <- simuler_portefeuille(loi, pf, per, g)
-  j0 <- simuler_portefeuille(loi_nulle, pf, per, g)
+  graine <- GRAINE_BASE + 100L + as.integer(g)
+  j <- simuler_portefeuille(loi, pf, per, graine)
+  j0 <- simuler_portefeuille(loi_nulle, pf, per, graine)
   vide <- !any(j$cause_sortie == "rachat")
   c(vide = vide, tau = exposition(j), tau_star = exposition(j0),
     communs = identical(j0$date_entree, j$date_entree) && identical(j0$sexe, j$sexe),
@@ -299,11 +315,22 @@ verifier("bloc 5 : tirages communs (dates d'entrée et sexes identiques) sous la
 verifier("bloc 5 : tau == tau* sur les portefeuilles sans rachat", all(res[, "egal_si_vide"] == 1, na.rm = TRUE))
 p_tau <- mean(exp(-MU * res[, "tau"])); p_star <- mean(exp(-MU * res[, "tau_star"]))
 pv <- mean(res[, "vide"]); se <- sqrt(pv * (1 - pv) / R_REPLICATIONS)
-cat(sprintf("R = %d réplications (graines 1..%d), q = %g : P(vide) observée = %.4f (erreur MC %.4f) ; exposition moyenne tau = %.1f, tau* = %.1f années\n",
-            R_REPLICATIONS, R_REPLICATIONS, QR, pv, se, mean(res[, "tau"]), mean(res[, "tau_star"])))
+cat(sprintf("R = %d réplications (graines %d + 100 + r), q = %g : P(vide) observée = %.4f (erreur MC %.4f) ; exposition moyenne tau = %.1f, tau* = %.1f années\n",
+            R_REPLICATIONS, GRAINE_BASE, QR, pv, se, mean(res[, "tau"]), mean(res[, "tau_star"])))
 cat(sprintf("E[exp(-mu tau)] = %.6f ; E[exp(-mu tau*)] = %.6f ; écart relatif tau / tau* = %.2e ; (observée - prédiction tau*) / erreur MC = %.2f ; durée %.0f s\n",
             p_tau, p_star, p_tau / p_star - 1, (pv - p_star) / se,
             as.numeric(difftime(Sys.time(), t5, units = "secs"))))
+cat(sprintf("z sur R = %d : %.2f (erreur MC sur p observé, sqrt(p (1 - p) / R)), %.2f (sur p prédit)\n",
+            R_REPLICATIONS, (pv - p_star) / se,
+            (pv - p_star) / sqrt(p_star * (1 - p_star) / R_REPLICATIONS)))
+# Blocs consécutifs de 1000 réplications, à titre d'information (aucun seuil).
+for (b in seq_len(R_REPLICATIONS %/% 1000L)) {
+  i <- ((b - 1L) * 1000L + 1L):(b * 1000L)
+  pb <- mean(res[i, "vide"]); ps <- mean(exp(-MU * res[i, "tau_star"]))
+  cat(sprintf("  réplications %d à %d : observée %.4f ; E[exp(-mu tau*)] = %.6f ; z = %.2f (p observé), %.2f (p prédit)\n",
+              i[1L], i[1000L], pb, ps, (pb - ps) / sqrt(pb * (1 - pb) / 1000),
+              (pb - ps) / sqrt(ps * (1 - ps) / 1000)))
+}
 
 cat(sprintf("\nDurée totale des mesures : %.0f s\n", as.numeric(difftime(Sys.time(), T0, units = "secs"))))
 bilan(code_sortie = FALSE)
