@@ -60,7 +60,10 @@
 #    CONSTATS_HORS_PLATEFORME, VALIDATION_HORS_TABLE_LISSEE,
 #    regime_comparaison(plateforme, entete), verrou_regimes(regimes) : règle
 #    absolue, déclarations, régime de comparaison et son verrou (même
-#    annotation, (b), (f) 2 et 3, (g) 3) ;
+#    annotation, (b), (f) 2 et 3, (g) 3) ; échelle déclarée des résidus de
+#    la validation et invariant (xi) des facteurs de cellule,
+#    violation_facteur_cellule() (annotation du 29/11/2026, (b) et (d) ;
+#    #385) ;
 #  - imprimer_comparaison(r) : impression du point 3.5 (régime, compteurs
 #    des constats et des déclarations d'échelle invalides, une ligne par
 #    classe absolue ; annotation du 26/11/2026, (g) 1) ;
@@ -210,6 +213,11 @@ TOLERANCES <- c(
   "validation/resultat/cellules/taux_positionne" = 1e-12,
   "validation/resultat/cellules/attendus" = 1e-12,
   "validation/resultat/cellules/probabilite_brute" = 1e-12,
+  # residu_reponse, residu_pearson, residu_deviance et
+  # fluctuation_inf_asymptotique : jugés par la règle absolue
+  # d'ECHELLES_ABSOLUES (ADR 0009, annotation du 29/11/2026, (b) ; #385) ;
+  # leur classe relative ne sert qu'à la complétude (point 3.4) et n'est
+  # jamais un repli pour un élément couvert.
   "validation/resultat/cellules/residu_reponse" = 1e-12,
   "validation/resultat/cellules/residu_pearson" = 1e-12,
   "validation/resultat/cellules/residu_deviance" = 1e-12,
@@ -441,19 +449,34 @@ CLASSES_ABSOLUES <- c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12)
 # smr/ecart, approximation absorbée par la marge, (c) 4). 120 pour le moment
 # d'ordre 1 (Sigma x D <= 120 Sigma D pour des âges au plus égaux à 120 :
 # invariant (x), AGE_MAXIMAL_MOMENT). Statut : majoration heuristique, non
-# borne démontrée ; tau est un constat de mesure ((c) 3). Toute modification
-# est annotée dans l'ADR 0009, datée, avec l'avis d'actuary (point 9.3).
+# borne démontrée ; tau est un constat de mesure ((c) 3). Résidus de la
+# validation (annotation du 29/11/2026, (b) et (c) ; #385), échelle A
+# (colonne soeur attendus), classe abs_1e-10 : residu_reponse = D - A,
+# facteur 1 ; residu_pearson = (D - A) / sqrt(A), facteur 6, borne du
+# facteur de cellule F_P = (D + A) / (2 A^(3/2)) ; residu_deviance, facteur
+# 6, borne de F_D = |A - D| / (A |r_D|) augmentée d'une unité, réserve du
+# bruit d'évaluation par annulation (heuristique) ; les deux bornes ne valent
+# que sous l'invariant (xi), contrôlé par echelle_de().
+# fluctuation_inf_asymptotique : échelle u_a (fluctuation_sup_asymptotique de
+# la cellule), facteur 1. Toute modification est annotée dans l'ADR 0009,
+# datée, avec l'avis d'actuary (point 9.3).
 ECHELLES_ABSOLUES <- data.frame(
   cle = c("lissage/resultat/segments/residu_conservation_0",
           "lissage/resultat/segments/residu_conservation_1",
           "validation/resultat/statistiques/valeur",
           "coherence_regularite/resultat/ages/delta1",
           "coherence_regularite/resultat/ages/delta2",
-          "coherence_regularite/resultat/ordre_segments/ecart"),
-  selection = c(NA, NA, "statistique=smr;grandeur=ecart", NA, NA, NA),
-  echelle = c("evenements", "evenements", "statistique=smr;grandeur=observes", "qx", "qx", "g_superieure"),
-  facteur = c(1, 120, 1, 2, 4, 2),
-  classe = c("abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12", "abs_1e-12", "abs_1e-12"),
+          "coherence_regularite/resultat/ordre_segments/ecart",
+          "validation/resultat/cellules/residu_reponse",
+          "validation/resultat/cellules/residu_pearson",
+          "validation/resultat/cellules/residu_deviance",
+          "validation/resultat/cellules/fluctuation_inf_asymptotique"),
+  selection = c(NA, NA, "statistique=smr;grandeur=ecart", NA, NA, NA, NA, NA, NA, NA),
+  echelle = c("evenements", "evenements", "statistique=smr;grandeur=observes", "qx", "qx", "g_superieure",
+              "attendus", "attendus", "attendus", "fluctuation_sup_asymptotique"),
+  facteur = c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1),
+  classe = c("abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12", "abs_1e-12", "abs_1e-12",
+             "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-10"),
   stringsAsFactors = FALSE)
 # Invariant (x) : le facteur 120 de la clé CLE_MOMENT_AGE n'est une borne que
 # si la plage d'âges du lissage (CHEMIN_PLAGE_LISSAGE, lue dans la référence)
@@ -461,6 +484,16 @@ ECHELLES_ABSOLUES <- data.frame(
 CLE_MOMENT_AGE <- "lissage/resultat/segments/residu_conservation_1"
 CHEMIN_PLAGE_LISSAGE <- "etapes/lissage/parametres/plage_ages"
 AGE_MAXIMAL_MOMENT <- 120
+# Invariant (xi) (annotation du 29/11/2026, (d)) : pour tout élément de valeur
+# de référence finie, F_P <= facteur de la ligne de CLE_RESIDU_PEARSON et
+# F_D <= facteur - 1 de la ligne de CLE_RESIDU_DEVIANCE (limite 1 / sqrt(A)
+# si r_D = 0) ; A lu dans la colonne soeur COLONNE_ATTENDUS_CELLULE, D dans
+# COLONNE_EVENEMENTS_CELLULE, r_D dans le vecteur, côté référence. Les
+# bornes se lisent sur la ligne d'ECHELLES_ABSOLUES, jamais en constante.
+CLE_RESIDU_PEARSON <- "validation/resultat/cellules/residu_pearson"
+CLE_RESIDU_DEVIANCE <- "validation/resultat/cellules/residu_deviance"
+COLONNE_ATTENDUS_CELLULE <- "attendus"
+COLONNE_EVENEMENTS_CELLULE <- "evenements"
 
 # Verdicts propres aux règles de l'annotation du 26/11/2026 ((b) 5, (f) 4).
 VERDICT_ECHELLE_INVALIDE <- "déclaration d'échelle invalide"
@@ -1293,10 +1326,47 @@ designer <- function(sel, chemin, reference, n) {
   list(indices = which(masque), raison = NA_character_)
 }
 
+# Invariant (xi) sur le vecteur `a` (valeurs de référence de `chemin`, n
+# éléments) : raison de la première violation, NA si aucune. `deviance` :
+# FALSE pour residu_pearson (borne `facteur`), TRUE pour residu_deviance
+# (borne `facteur` - 1). Colonnes soeurs attendus et evenements lues dans la
+# référence ; absentes, d'un autre type que double ou integer, d'une autre
+# longueur, ou non finies (attendus : non strictement positif) là où le
+# résidu est fini : violation.
+violation_facteur_cellule <- function(chemin, reference, a, n, facteur, deviance) {
+  soeur <- function(col) {
+    ch <- joindre(dirname_chemin(chemin), col)
+    if (!ch %in% names(reference$types)) return(sprintf("colonne soeur %s absente de la référence (xi)", ch))
+    if (!reference$types[[ch]] %in% c("double", "integer") || length(reference$valeurs[[ch]]) != n)
+      return(sprintf("colonne soeur %s : double ou integer de longueur %d exigé (xi)", ch, n))
+    as.double(reference$valeurs[[ch]])
+  }
+  A <- soeur(COLONNE_ATTENDUS_CELLULE); if (is.character(A)) return(A)
+  D <- soeur(COLONNE_EVENEMENTS_CELLULE); if (is.character(D)) return(D)
+  fin <- is.finite(a)
+  if (any(fin & !is.finite(D)))
+    return(sprintf("colonne soeur %s non finie pour un élément de résidu fini (xi)", COLONNE_EVENEMENTS_CELLULE))
+  if (any(fin & !(is.finite(A) & A > 0)))
+    return(sprintf("colonne soeur %s non finie ou non strictement positive pour un élément de résidu fini (xi)", COLONNE_ATTENDUS_CELLULE))
+  F_ <- rep(NA_real_, n); i <- which(fin)
+  if (deviance) {
+    F_[i] <- ifelse(a[i] != 0, abs(A[i] - D[i]) / (A[i] * abs(a[i])), 1 / sqrt(A[i]))
+    borne <- facteur - 1; nom <- "F_D"
+  } else {
+    F_[i] <- (D[i] + A[i]) / (2 * A[i]^1.5)
+    borne <- facteur; nom <- "F_P"
+  }
+  v <- i[!(F_[i] <= borne)]
+  if (!length(v)) return(NA_character_)
+  k <- v[which.max(F_[v])]
+  sprintf("facteur de cellule %s = %.6g au-delà de la borne %g (élément %d : D = %.17g, A = %.17g ; %d élément(s)) (xi)",
+          nom, F_[k], borne, k, D[k], A[k], length(v))
+}
+
 # Couverture de `chemin` (double, n éléments) par les déclarations, lue du
 # côté de la référence ((b) 3 et 5) : NULL si aucune ligne ne le couvre ;
 # sinon list(couvert, S, facteur, tau, classe) par élément (NA hors
-# couverture) et `invalide`, raisons des violations de (vii) à (x) (vide si
+# couverture) et `invalide`, raisons des violations de (vii) à (xi) (vide si
 # la déclaration est valide). Jamais de repli : une violation rend le vecteur
 # entier invalide.
 echelle_de <- function(chemin, reference, echelles = ECHELLES_ABSOLUES, classes = CLASSES_ABSOLUES) {
@@ -1350,6 +1420,13 @@ echelle_de <- function(chemin, reference, echelles = ECHELLES_ABSOLUES, classes 
         invalide(sprintf("%s : borne supérieure au plus %g exigée pour le facteur %g de %s (x)", CHEMIN_PLAGE_LISSAGE,
                          AGE_MAXIMAL_MOMENT, e$facteur, CLE_MOMENT_AGE)); next
       }
+    }
+    # Invariant (xi) (annotation du 29/11/2026, (d)) : facteurs de cellule des
+    # résidus de Pearson et de déviance, bornes lues sur la ligne.
+    pearson <- cle_couvre(CLE_RESIDU_PEARSON, chemin); deviance <- cle_couvre(CLE_RESIDU_DEVIANCE, chemin)
+    if (pearson || deviance) {
+      m <- violation_facteur_cellule(chemin, reference, a, n, e$facteur, deviance)
+      if (!is.na(m)) { invalide(m); next }
     }
     r$couvert[i] <- TRUE; r$S[i] <- Si; r$facteur[i] <- e$facteur
     r$tau[i] <- classes[[e$classe]]; r$classe[i] <- e$classe
@@ -1450,7 +1527,7 @@ comparer_references <- function(reference, obtenu, tolerances = TOLERANCES, eche
       cm$classe <- c(cm$classe, nom_classe(tol$tol)); cm$autres <- c(cm$autres, paste(tol$autres, collapse = ", "))
     }
     # Règle absolue ((b) 3 et 5) : couverture et échelle lues côté référence,
-    # invariants (vii) à (x) contrôlés à chaque comparaison, même si le
+    # invariants (vii) à (xi) contrôlés à chaque comparaison, même si le
     # vecteur est identique (propriétés du fichier commité).
     ech <- if (t_r == "double") echelle_de(c_, reference, echelles) else NULL
     invalide <- !is.null(ech) && length(ech$invalide)
