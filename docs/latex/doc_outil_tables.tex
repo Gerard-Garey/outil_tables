@@ -25596,17 +25596,115 @@ voies~:
         positif, ci-dessous)~: (i)~$q > 0$ aux seuls âges de l'intervalle
         jamais atteints (marge «~$+\,1$~» de la borne haute)~; (ii)~$q > 0$
         si petit que le générateur ne produit jamais l'événement (même
-        nature que la limite admise du cas~(1)~; seuil \emph{non
-        mesuré})~; (iii)~cause nulle pour un seul des sexes tirés, quand
+        nature que la limite admise du cas~(1)~; issue~\#383, qualifié
+        ci-après)~; (iii)~cause nulle pour un seul des sexes tirés, quand
         l'autre, qui porte la cause, a une proportion au plus égale au
         plus petit uniforme que rend \code{runif()} sous
-        \code{GENERATEUR}, soit $0{,}5/(2^{32}-1)$, valeur substituée à~0 par
-        la routine C \code{fixup} (avec
+        \code{GENERATEUR}, soit $0{,}5 \times 2{,}328306437080797 \cdot
+        10^{-10} = 1{,}1641532185403984 \cdot 10^{-10}$ en double
+        (constante \code{i2\_32m1} de \code{src/main/RNG.c}, écriture
+        décimale approchée de $1/(2^{32}-1)$~; $0{,}5/(2^{32}-1)$ calculé
+        en double vaut $1{,}1641532185403987 \cdot 10^{-10}$), valeur
+        substituée à~0 par la routine C \code{fixup} (avec
         \code{proportion\_hommes = 1e-11} et $f_F = 0$, aucune tête~H ni
         aucun décès n'est tiré, mais \code{H} reste un sexe tiré et la
         cause n'est pas nulle par la loi~; \emph{constat} sur une graine,
         figé par un test), comme un sexe de proportion non nulle reste un
         sexe tiré au cas~(1).
+
+        \emph{Seuil du résidu~(ii)} (issue~\#383~; avis
+        d'\code{actuary} du 30/11/2026, texte visé par le mainteneur le
+        30/11/2026). Le temps latent d'une sortie de cause~$c$ est un
+        tirage $E$ de \code{stats::rexp()} (\code{simuler\_portefeuille()}),
+        inversé par \code{temps\_latent()} sur le risque cumulé, linéaire
+        par morceaux en l'âge, de force $\mu^{s}_{c,x} = -\ln(1 -
+        q^{s}_{c,x})$ sur chaque année d'âge~: une sortie de cause~$c$
+        n'est tirée dans la fenêtre observée que si $E$ est inférieur au
+        risque cumulé de~$c$ sur cette fenêtre. Sous \code{GENERATEUR} et
+        R~4.3.3, \code{rexp()} applique l'algorithme d'Ahrens et Dieter
+        (1972, section~\ref{sec:references}~;
+        routine C \code{exp\_rand} de \code{src/nmath/sexp.c}, sur le
+        miroir des sources de R cité à la
+        section~\ref{sec:portefeuille-simule})~: sa première branche ne rend
+        aucune valeur inférieure à $2^{-31}$, et la plus petite valeur de
+        la seconde, minimum d'uniformes multiplié par $\ln 2$, s'obtient
+        quand ce minimum est la valeur que la routine \code{fixup}
+        substitue à~0 (résidu~(iii)), d'où $E_{\min} = \mathrm{fl}(\ln 2
+        \times 0{,}5 \times 2{,}328306437080797 \cdot 10^{-10}) =
+        8{,}0692952117106304 \cdot 10^{-11}$ en double (\emph{résultat
+        exact}, par lecture du code de R~4.3.3 et calcul en double). Il
+        en découle un \emph{seuil d'impossibilité}~: si
+        \[
+          S_c = \max_{s} \sum_{x = \lfloor \text{age\_bas} \rfloor}^{\lfloor
+          \text{age\_haut} \rfloor} -\ln\bigl(1 - q^{s}_{c,x}\bigr) <
+          E_{\min},
+        \]
+        maximum sur les sexes tirés, aucune sortie de cause~$c$ n'est
+        tirée, quelle que soit la graine (\emph{résultat exact}~;
+        condition suffisante, non nécessaire~; à $q$ constant sur $n$
+        âges, $q < 1 - e^{-E_{\min}/n} \approx E_{\min}/n$, soit environ
+        $2{,}0 \cdot 10^{-12}$ pour $n = 40$). Le déplacement de cette
+        frontière par l'arrondi en double de \code{temps\_latent()} est
+        une \emph{approximation numérique}. Ce seuil n'entre pas dans le
+        refus, pour la raison de l'option écartée au cas~(1) (M602)~: il
+        ferait dépendre une règle métier de la résolution interne du
+        générateur. Au-dessus du seuil, le vide dépend du tirage~: à $q$
+        constant, pour une exposition $\tau$ en années, mesurée jusqu'à
+        la première des autres sorties ou à la censure (sorties de la
+        cause~$c$ exclues), la probabilité qu'aucune sortie de cause~$c$
+        ne soit tirée vaut $\mathrm{E}[e^{-\mu \tau}] = \mathrm{E}[(1 -
+        q)^{\tau}]$, $\mu = -\ln(1 - q)$, exactement pour un temps latent
+        de loi exponentielle continue. L'écart entre la fonction de
+        répartition de $E$ sous le générateur et $1 - e^{-s}$ est de
+        l'ordre de $2^{-32}$ par tirage (\emph{approximation numérique}).
+        Évalué exactement, sous l'idéalisation de sorties 32~bits
+        indépendantes et uniformes (\emph{hypothèse}), il ne dépasse pas
+        en valeur absolue $0{,}96 \times 2^{-32}$ pour $s \le 10^{-9}$,
+        $1{,}00 \times 2^{-32}$ pour $s \le 10^{-4}$ et $1{,}34 \times
+        2^{-32}$ pour $s < \ln 2$ (\emph{constat sur une grille}, sans
+        majorant démontré~: 200\,000~points log-uniformes sur
+        $[10^{-11}~; 0{,}69]$, graine 22141201, et les points $k\,
+        2^{-31}$ et $k\, 2^{-31}(1 - 10^{-12})$, $k = 1$ à $20\,000$~;
+        les deux premiers maxima sont atteints en des points de la
+        seconde famille). Il vaut au moins $0{,}5 \times 2^{-32}$ en
+        distance de Kolmogorov, la loi tirée ayant des atomes de masse
+        $2^{-32}$ (\emph{résultat exact}). Ordres de grandeur~: la
+        probabilité de vide vaut encore $e^{-3} \approx 5$~\% pour
+        $\mu\tau = 3$ ($q \approx 3 \cdot 10^{-6}$ pour $10^{6}$~années
+        d'exposition)~; un taux sous le seuil (alors $\mu_x < E_{\min}$ à
+        chaque âge) donnerait moins d'une sortie attendue pour $1/E_{\min}
+        \approx 1{,}2 \cdot 10^{10}$~années d'exposition, si bien que le
+        seuil d'impossibilité ne concerne que des taux sans portée
+        pratique, le vide qui dépend du tirage intervenant bien avant.
+        Ainsi \code{table\_constante(1e-9)} n'est pas sous le seuil
+        ($\mu \approx 10^{-9} > E_{\min}$ dès un âge)~: la cause est
+        tirable, mais, pour $10^{6}$~années d'exposition, aucune sortie
+        n'est tirée avec probabilité $(1 - 10^{-9})^{10^{6}} \approx
+        0{,}999$. \emph{Constat de simulation} (erreur Monte-Carlo seule,
+        aucun taux n'étant estimé)~: sur $R = 4\,000$~portefeuilles simulés
+        (graines 22141301 à 22145300~; mode \code{uniforme}, 1\,000~têtes,
+        rachat de $q$ constant $2{,}5 \cdot 10^{-4}$, période du
+        01/01/2015 au 31/12/2017), la fréquence des portefeuilles sans
+        rachat est $0{,}3800$ (erreur Monte-Carlo $0{,}0077$, écart-type
+        binomial), contre la valeur attendue $0{,}370242$, moyenne de
+        $e^{-\mu\tau}$ sur les réplications, $\tau$ étant obtenu en
+        rejouant chaque graine sous une loi de rachat nulle, à tirages
+        communs~; $z = 1{,}28$ (écart rapporté à l'écart-type binomial de
+        la valeur attendue~; $1{,}27$ rapporté à l'erreur Monte-Carlo)~;
+        blocs successifs de 1\,000~réplications~: $z$ entre $-1{,}14$ et
+        $2{,}75$ (rapporté à l'erreur Monte-Carlo de chaque bloc). Ces
+        chiffres sont la sortie du script
+        \code{tests/mesures/}\allowbreak\code{seuil\_cause\_faible.R}
+        (hors des batteries et hors CI, sans seuil d'échec~; graines de
+        la plage 22141200 à 22151199 déclarée dans
+        \code{tests/controles/}\allowbreak\code{graines\_admises.csv}~;
+        R~4.3.3, commit \code{e6953ab}), qui contrôle aussi l'identité bit
+        à bit de \code{rexp()} et d'une réimplantation de
+        \code{exp\_rand}, et la frontière de \code{temps\_latent()} à
+        $E_{\min}(1 \pm 10^{-12})$ sur 1 et 40~âges~; l'atteinte de
+        $E_{\min}$ sous une graine donnée n'est pas vérifiée. Ils sont
+        maintenus par exception à E3.4 (décision du mainteneur du
+        30/11/2026).
     \end{enumerate}
 \end{itemize}
 Le message nomme le type et la raison, formée à partir des valeurs
@@ -27306,6 +27404,12 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
 \label{sec:references}
 
 \begin{itemize}[leftmargin=*, itemsep=3pt]
+  \item J.\,H.~Ahrens, U.~Dieter, \emph{Computer methods for sampling from
+    the exponential and normal distributions}, \emph{Communications of the
+    ACM}, 15, 1972, p.~873--882 (cité par l'en-tête de la routine C
+    \code{exp\_rand}, \code{src/nmath/sexp.c} des sources de R~4.3.3~;
+    non lu sur l'original)~; section~\ref{sec:defauts-parametres}, cible
+    structurellement vide, cas~(4), seuil du résidu~(ii).
   \item P.\,K.~Andersen, Ø.~Borgan, R.\,D.~Gill, N.~Keiding,
     \emph{Statistical Models Based on Counting Processes}, Springer, 1993
     (sections~II.5 et V.1~: intitulés lus dans la table des matières,
