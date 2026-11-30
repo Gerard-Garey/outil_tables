@@ -179,10 +179,13 @@ jobs:
       # l10n_info()[["UTF-8"]]) ; une chaîne non ASCII non marquée n'a pas de sens
       # sous C, ce cas relève de T2, qui refuse une telle chaîne (sous-processus
       # LC_ALL=C, exécuté dans les deux locales). Décompte attendu : un test de
-      # moins que sous UTF-8 (698 contre 699 mesurés en B43). Hors liste des
-      # batteries de CLAUDE.md : le nom ne commence pas par « Batterie : »
-      # (identite_batteries.R). Comme pour l'étape unitaire, l'installation
-      # (installer_tablexp()) reste sous C.UTF-8 : seule l'exécution est sous C.
+      # moins que sous UTF-8 (699 contre 700 sur la CI ; 698 contre 699 sur un
+      # poste, où le verrou du régime strict, sans objet hors CI, n'est pas un
+      # test : tests/test_reproductibilite.R, « Verrou en conditions réelles »).
+      # Hors liste des batteries de CLAUDE.md : le nom ne commence pas par
+      # « Batterie : » (identite_batteries.R). Comme pour l'étape unitaire,
+      # l'installation (installer_tablexp()) reste sous C.UTF-8 : seule
+      # l'exécution est sous C.
       - name: "Locale C : reproductibilité"
         if: ${{ !cancelled() }}
         run: |
