@@ -2992,8 +2992,9 @@ local({
       !grepl("(liste non vide) sont requis", conditionMessage(x), fixed = TRUE) && a$n == 0L
   })
 })
-# Forme des paramètres d'une table synthétique (#397 ; décision P1-d du mainteneur
-# sur l'avis d'actuary, étape (0') de B44 : grammaire « plate », G1 à G3) : refus
+# Forme des paramètres d'une table synthétique (#397 ; point P1-d, délégué par le
+# mainteneur à actuary, qui a retenu la grammaire « plate », G1 à G3, avis du
+# 30/11/2026, étape (0') de B44) : refus
 # table_parametres_manquants dès la construction, après #392 et #256, message qui
 # cite le chemin par position (« parametres/[i] », nom entre parenthèses s'il
 # existe) et jamais la classe ; textes et details écrits à la main. Avant #397
