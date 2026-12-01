@@ -114,13 +114,14 @@ verifier("table synthétique : âges valides inchangés (double entier = entier 
 # table_qx_non_fini) et une loi à B infime donnait q = 1 sans avertissement. Le terme
 # B c^x (c - 1) / ln c est calculé par exp(ln B + x ln c + ln((c - 1) / ln c)) aux seuls âges où
 # c^x déborde ; ailleurs, l'expression directe est conservée au bit. Aucun refus de plus.
-# Attendus : valeur exacte 1 - exp(-A) (B = 0, terme nul), recoupement par -expm1 et
-# exp(ln B + ...) calculé dans le test (B infime), identité au bit (non-régression).
-verifier("Gompertz-Makeham, B = 0 au débordement de c^x : aucun refus, q = 1 - exp(-A) exactement (c = 1,1 ; 2 ; 1e300 ; plus grand âge admis)", {
+# Attendus : valeur exacte -expm1(-A) (B = 0, terme nul ; #421 : -expm1 remplace 1 - exp),
+# recoupement par -expm1 et exp(ln B + ...) calculé dans le test (B infime), identité au bit
+# (non-régression).
+verifier("Gompertz-Makeham, B = 0 au débordement de c^x : aucun refus, q = -expm1(-A) exactement (c = 1,1 ; 2 ; 1e300 ; plus grand âge admis)", {
   cas <- list(list(1.1, 7440:7450), list(1.1, .Machine$integer.max), list(2, 1020:1030), list(1e300, 0:3))
   all(vapply(cas, function(k) {
     m <- avertissements_et_refus(t <- table_gm(2e-4, 0, k[[1L]], k[[2L]]))
-    m$avertissements == 0L && is.null(m$refus) && identical(t$qx, rep(1 - exp(-2e-4), length(k[[2L]])))
+    m$avertissements == 0L && is.null(m$refus) && identical(t$qx, rep(-expm1(-2e-4), length(k[[2L]])))
   }, logical(1L)))
 })
 verifier("Gompertz-Makeham, A = B = 0 : q = 0 partout, y compris au débordement de c^x", {
@@ -140,21 +141,31 @@ verifier("Gompertz-Makeham, B infime (2,2e-308 ; 1e-320) à l'âge 7448 (c = 1,1
     # plus grands âges admis, B = 1e-320 : exp(ln B + x ln c + ln k) déborde, q = 1 (juste en double)
     identical(table_gm(2e-4, 1e-320, 1.1, (.Machine$integer.max - 1L):.Machine$integer.max)$qx, c(1, 1))
 })
-verifier("Gompertz-Makeham, continuité B -> 0 (1e-20 ; 1e-300 ; 0), âges 0:120 : |q - (1 - exp(-A))| <= B 1,1^120 k + 2^-52 (2 ulp de exp(-A) au voisinage de 1)", {
-  k <- 0.1 / log(1.1)
+verifier("Gompertz-Makeham, continuité B -> 0 (1e-20 ; 1e-300 ; 0), âges 0:120 : |q - (-expm1(-A))| <= B 1,1^120 k + 2 eps (-expm1(-A)), k = (1,1 - 1) / ln 1,1 (#421)", {
+  k <- (1.1 - 1) / log(1.1)
+  q0 <- -expm1(-2e-4)
   all(vapply(c(1e-20, 1e-300, 0), function(B)
-    max(abs(table_gm(2e-4, B, 1.1, 0:120)$qx - (1 - exp(-2e-4)))) <= B * 1.1^120 * k + 2^-52, logical(1L)))
+    max(abs(table_gm(2e-4, B, 1.1, 0:120)$qx - q0)) <= B * 1.1^120 * k + 2 * .Machine$double.eps * q0, logical(1L)))
 })
 verifier("Gompertz-Makeham, continuité c -> 1+ (c - 1 = 1e-8 ; 1e-12 ; 2^-52) : 1e-14 relatif contre le développement de k = (c - 1) / ln c", {
   all(vapply(c(1e-8, 1e-12, 2^-52), function(d) {
     q <- table_gm(2e-4, 2.5e-5, 1 + d, 0:120)$qx
-    ref <- 1 - exp(-2e-4 - 2.5e-5 * (1 + d)^(0:120) * (1 + d / 2 - d^2 / 12))
+    ref <- -expm1(-2e-4 - 2.5e-5 * (1 + d)^(0:120) * (1 + d / 2 - d^2 / 12))  # #421 : 1 - exp(.) perdait ~1e-13 relatif
     max(abs(q / ref - 1)) <= 1e-14
   }, logical(1L)))
 })
-verifier("Gompertz-Makeham, non-régression au bit : (A, B, c) = (2e-4, 2,5e-5, 1,1), âges 0:7447, expression d'origine", {
+verifier("Gompertz-Makeham, non-régression au bit : (A, B, c) = (2e-4, 2,5e-5, 1,1), âges 0:7447, expression directe du terme (inchangée depuis #394), q = -expm1(-H) (#421)", {
   identical(table_gm(2e-4, 2.5e-5, 1.1, 0:7447)$qx,
-            1 - exp(-2e-4 - 2.5e-5 * 1.1^(0:7447) * (1.1 - 1) / log(1.1)))
+            -expm1(-2e-4 - 2.5e-5 * 1.1^(0:7447) * (1.1 - 1) / log(1.1)))
+})
+verifier("Gompertz-Makeham, q_x contre une référence indépendante (série de Taylor), #421 : H < 1e-3, 2 eps relatif ; 1 - exp(-H) la manque (> 1e-14)", {
+  x <- 0:120
+  H <- 2e-4 + 2.5e-5 * 1.1^x * (1.1 - 1) / log(1.1)   # H comme dans le code
+  pt <- H < 1e-3
+  ref <- H[pt] - Reduce(`+`, lapply(2:12, function(k) (-H[pt])^k / factorial(k)))
+  q <- table_gm(2e-4, 2.5e-5, 1.1, x)$qx[pt]
+  sum(pt) == 36L && max(abs(q / ref - 1)) <= 2 * .Machine$double.eps &&
+    max(abs((1 - exp(-H[pt])) / ref - 1)) > 1e-14
 })
 verifier("Gompertz-Makeham : c = 1 toujours refusé (loi_invalide)", leve_refus(table_gm(2e-4, 2.5e-5, 1, 0:10), "loi_invalide"))
 verifier("Gompertz-Makeham : B < 0 toujours refusé (loi_invalide)", leve_refus(table_gm(2e-4, -1e-9, 1.1, 0:10), "loi_invalide"))
@@ -170,7 +181,10 @@ verifier("Gompertz-Makeham : aucun refus de plus (c = 1 + 2^-52 admis, 0:120)",
 # locale C, contrôle tests/controles/locale_c.R). Les paramètres restent dans
 # `parametres` ; l'empreinte de la table (valeurs seules) est celle de l'état
 # antérieur, mesurée sur 20f62b4 (A = 2e-4, B = 2.5e-5, c = 1.1 ; a = 2e-4,
-# b = 2.5e-5, c = log(1.1) ; q = 0.01 ; âges 0:120).
+# b = 2.5e-5, c = log(1.1) ; q = 0.01 ; âges 0:120), sauf celle de gm : q_x = -expm1(-H)
+# depuis #421 change 100 q_x sur 121 (0 à 1 214 ulp), d'où une nouvelle empreinte
+# (cfb5c8c7398a795d21beb5dbf030d7fd -> 8112edf73b538f3318c62086997829d4, mesurée sur
+# l'arbre de #421).
 synthetiques <- function() list(
   gm = table_gm(GM_A, GM_B, GM_C, 0:120),
   logistique = table_logistique(2e-4, 2.5e-5, log(1.1), 0:120),
@@ -183,7 +197,7 @@ SYNTHETIQUES_OUTDEC <- local({
 })
 u8 <- function(debut, fin) c(charToRaw(debut), as.raw(c(0xc3, 0xa9)), charToRaw(fin))  # « é » en octets UTF-8
 NOMS_SYNTHETIQUES <- list(gm = u8("Gompertz-Makeham synth", "tique"), logistique = u8("Logistique synth", "tique"))
-EMPREINTES_SYNTHETIQUES <- c(gm = "cfb5c8c7398a795d21beb5dbf030d7fd", logistique = "ae1112824b47a1f35e0d925cdf6cedc4",
+EMPREINTES_SYNTHETIQUES <- c(gm = "8112edf73b538f3318c62086997829d4", logistique = "ae1112824b47a1f35e0d925cdf6cedc4",
                              constante = "417e18bf2dde5e771b1cc770a2b789ad")
 for (k in c("gm", "logistique"))
   verifier(sprintf("table synthétique %s (#156) : nom constant sans chiffre, octets UTF-8 attendus, marqué UTF-8, identique sous OutDec = \",\" et digits = 3", k),
@@ -193,7 +207,7 @@ for (k in c("gm", "logistique"))
              identical(Encoding(attr(SYNTHETIQUES_DEFAUT[[k]], "nom")), "UTF-8") &&
              identical(Encoding(attr(SYNTHETIQUES_OUTDEC[[k]], "nom")), "UTF-8"))
 for (k in names(SYNTHETIQUES_DEFAUT))
-  verifier(sprintf("table synthétique %s (#156) : source marquée UTF-8 ; source, parametres, valeurs et empreinte identiques sous OutDec = \",\" et digits = 3, empreinte de l'état antérieur", k),
+  verifier(sprintf("table synthétique %s (#156) : source marquée UTF-8 ; source, parametres, valeurs et empreinte identiques sous OutDec = \",\" et digits = 3, %s", k, if (k == "gm") "empreinte fixée par #421 (-expm1)" else "empreinte de l'état antérieur"),
            {
              d <- SYNTHETIQUES_DEFAUT[[k]]; o <- SYNTHETIQUES_OUTDEC[[k]]
              identical(Encoding(attr(d, "source")), "UTF-8") && validUTF8(attr(d, "source")) &&

@@ -347,9 +347,11 @@ defaut_ages_synthetiques <- function(ages) {
 }
 
 # Table de Gompertz-Makeham, mu(x) = A + B c^x, sans distinction de sexe :
-# q_x = 1 - exp(-A - B c^x (c - 1) / ln c), intégrale exacte de mu sur
-# [x, x+1) (A.2). Aux âges où c^x déborde (Inf), le terme B c^x (c - 1) / ln c
-# est calculé par exp(ln B + x ln c + ln((c - 1) / ln c)), exact en arithmétique
+# q_x = -expm1(-A - B c^x (c - 1) / ln c), intégrale exacte de mu sur
+# [x, x+1) (A.2) ; -expm1(-H) et non 1 - exp(-H), qui perd des chiffres par
+# annulation quand le taux cumulé H est petit (#421). Aux âges où c^x déborde
+# (Inf), le terme B c^x (c - 1) / ln c est calculé par
+# exp(ln B + x ln c + ln((c - 1) / ln c)), exact en arithmétique
 # réelle : il vaut 0 pour B = 0 (l'expression directe donnerait 0 * Inf = NaN) et
 # ne donne plus q = 1 à tort pour B infime (#394) ; ailleurs l'expression directe
 # est conservée telle quelle (mêmes bits). #394 n'ajoute aucun refus ; les conditions
@@ -375,12 +377,12 @@ table_gompertz_makeham <- function(A, B, c, ages) {
   terme <- B * p * (c - 1) / log(c)
   d <- !is.finite(p)
   terme[d] <- exp(log(B) + ages[d] * log(c) + log((c - 1) / log(c)))
-  qx <- 1 - exp(-A - terme)
+  qx <- -expm1(-A - terme)
   table_reference(data.frame(age = ages, sexe = "ensemble", qx = qx, stringsAsFactors = FALSE),
                   nom = texte_moteur("Gompertz-Makeham synthétique"),
                   statut = "synthetique",
                   source = texte_moteur(paste("Table synthétique : mu(x) = A + B c^x ;",
-                                              "q_x = 1 - exp(-A - B c^x (c - 1) / ln c) (spécification d'actuary, A.2, #10)")),
+                                              "q_x = -expm1(-A - B c^x (c - 1) / ln c) = 1 - exp(-A - B c^x (c - 1) / ln c) (spécification d'actuary, A.2, #10)")),
                   parametres = list(loi = "gompertz_makeham", A = A, B = B, c = c,
                                     ages = range(ages)))
 }
