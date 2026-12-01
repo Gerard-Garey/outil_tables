@@ -373,6 +373,32 @@ verifier("F lisser_quadratique() à rang perdu (h = 1e16) : rend le rang seul, s
   r <- lq(Q, WE, 1e16, 2, X)
   identical(names(r), "rang") && r$rang < N
 })
+# #411 : en interpolation (exactement z cellules pondérées), le levier de chaque cellule pondérée vaut 1
+# en arithmétique exacte (ADR 0017, point 5.8) ; la perte de rang numérique refuse avant toute dérive
+# notable (mesuré, z = 2, h = 100, cellules d'âges 42 et 54 : |levier - 1| <= 5,7e-9 sur un pas de 0,05 en
+# log10 du poids de 10^-9 à 10^-11,5, rang perdu dès 10^-11,65). calculer_lissage() lève lissage_systeme_rang_deficient sur
+# rang < nombre de cellules du segment. Constats de mesure (aucun aléa).
+verifier("F interpolation exacte (z = 2 cellules pondérées, h = 100) : poids 1 et 1 -> rang plein, leviers 1 ; poids 1 et 1e-20 -> rang perdu (rang < n : l'appelant refuse lissage_systeme_rang_deficient, #411) ; constat de mesure", {
+  xa <- 40:60; qa <- 0.002 * exp(0.09 * (xa - 40)); wa <- numeric(length(xa)); wa[c(3L, 15L)] <- 1
+  plein <- lq(qa, wa, 100, 2, xa)
+  wa[15L] <- 1e-20
+  perdu <- lq(qa, wa, 100, 2, xa)
+  tous(list(if (identical(plein$rang, length(xa))) TRUE else "rang non plein à poids 1 et 1",
+            if (isTRUE(all.equal(plein$levier[c(3L, 15L)], c(1, 1), tolerance = 1e-6))) TRUE else "leviers différents de 1",
+            if (identical(names(perdu), "rang")) TRUE else "lq() à rang perdu ne rend pas le rang seul",
+            if (perdu$rang < length(xa)) TRUE else "rang non perdu à poids 1 et 1e-20"))
+})
+# Bout en bout (#411), ponderation = "exposition" : w = Ei / mean(Ei) sur les cellules pondérées
+# (calculer_lissage(), poids sous ponderation = "exposition"). Cellules de bord d'âges 40 (Ei = 1e4,
+# D = 3) et 60 (Ei = 2e-9, juste au-dessus de TOLERANCE_EFFECTIF = 1e-9, D = 0) ; les 19 cellules
+# intérieures sans exposition, donc interpolées : w(60) = 4e-13. Mesuré : refus
+# lissage_systeme_rang_deficient ; à Ei = 1e3, rang plein et refus
+# lissage_taux_hors_domaine (autre motif).
+verifier("F interpolation exacte, bout en bout (exposition, cellules de bord Ei = 1e4 et 2e-9, h = 100, z = 2) : refus lissage / lissage_systeme_rang_deficient, aucune table (#411)", {
+  eb <- c(1e4, rep(0, 19), 2e-9); db <- c(3, rep(0, 20))
+  controle(rc(jeu(eh = eb, dh = db, ef = eb, df = db), lissage = avec(parametre_lissage = 100)),
+           "lissage", "lissage_systeme_rang_deficient")
+})
 
 # --- G. Résultat : structure, contrat, recalcul ------------------------------------
 

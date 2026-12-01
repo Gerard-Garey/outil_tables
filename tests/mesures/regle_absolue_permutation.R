@@ -12,7 +12,7 @@
 #  l'entrée `reference` permutées, comparées à l'objet nominal ; plans R15
 #  (Whittaker-Henderson (a), coherence_regularite, validation lissee) et R16
 #  (Whittaker-Henderson (b), lambda par la LAML, validation lissee) de
-#  plans_reference(). Constat de simulation : la permutation tient lieu de
+#  plans_reference(). Constat de mesure : la permutation tient lieu de
 #  changement de plateforme, elle n'en est pas un ; elle est sans effet sur
 #  R17 (entrée d'agrégats), qui n'est pas permuté.
 #

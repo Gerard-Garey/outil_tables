@@ -222,7 +222,8 @@ STATUTS_LISSAGE_POISSON <- local({
             "précision fixée par mesure (classe optimisation) ; plancher de bruit : la LAML est plate au voisinage",
             "de son maximum et son bruit d'arrondi déplace lambda^ au-delà de la tolérance de Brent (1e-6 en ln",
             "lambda), de l'ordre de 1e-5 en relatif sur un jeu simulé de 71 âges par segment (constat de mesure :",
-            "2,5e-5 au plus sur 23 permutations des lignes de l'entrée de R16) ; état lambda_a_la_borne si le meilleur point",
+            "2,5e-5 au plus sur 23 permutations des lignes de l'entrée de R16, sous R 4.3.3, BLAS et LAPACK",
+            "3.12.0, hors plateforme de référence) ; état lambda_a_la_borne si le meilleur point",
             "de la grille est une borne")),
     c("segments/ddl_effectifs",
       paste("trace de (W + P)^-1 W, W à la convergence ; définition du cas normal transposée ; approximation",
@@ -508,6 +509,25 @@ decompte_maximum <- function(expose, deces) {
   as.integer(sum(ifelse(bord, L, L + L %% 2L)))
 }
 
+# Suites de bord sans décès de wh_poisson (#408, avertissement
+# lissage_bord_sans_deces) : D décès et pondere (E^c > 0) des cellules d'un
+# segment dans l'ordre des âges, au moins un décès (refus lissage_sans_deces
+# en amont). Suite de bord inférieur : de la première cellule de la plage à
+# celle qui précède la première cellule avec D > 0 ; suite de bord supérieur :
+# de celle qui suit la dernière cellule avec D > 0 à la dernière cellule de la
+# plage ; les deux suites sont disjointes. Une suite n'est rendue que si elle
+# compte au moins une cellule pondérée (une cellule non pondérée intérieure à
+# la suite y reste) ; sans arithmétique flottante. Rend list(inferieur,
+# superieur), indices (integer) dans le segment, integer(0) si aucune suite.
+suites_bord_sans_deces <- function(D, pondere) {
+  n <- length(D)
+  k <- which(D > 0)
+  inf <- seq_len(k[1L] - 1L)
+  sup <- if (k[length(k)] < n) (k[length(k)] + 1L):n else integer(0)
+  list(inferieur = if (any(pondere[inf])) inf else integer(0),
+       superieur = if (any(pondere[sup])) sup else integer(0))
+}
+
 # Règle d'arrêt d'une itération de wh_poisson (#249, point 2 ; règle de
 # l'outil) : dev, dev_n déviances pénalisées de l'itéré et du candidat
 # accepté ; j nombre de divisions du pas faites ; decrement : décrément de
@@ -692,8 +712,11 @@ choisir_lambda_poisson <- function(D, Ec, z, x, intervalle, log_det_p) {
 # (prioritaire), sinon qx_arrondi_un si qx ou une borne vaut 1, sinon
 # observee. Avertissements : lambda_a_la_borne (un par segment dont le
 # meilleur point de la grille est une borne de l'intervalle déclaré) ;
-# qx_arrondi_un (toutes les lignes concernées, interpolées comprises). Rend
-# la valeur de calculer_lissage().
+# lissage_bord_sans_deces (z >= 2 seulement : un par segment dont une suite
+# de bord sans décès, suites_bord_sans_deces(), compte une cellule exposée ;
+# les deux bords réunis, nombre = cellules des suites, message sans flottant ;
+# #408) ; qx_arrondi_un (toutes les lignes concernées, interpolées comprises),
+# dans cet ordre. Rend la valeur de calculer_lissage().
 lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation, segments_cites, D, Ec, pondere,
                                     ponderees, deces, ev_plage, total, gr, convention, methode, plage_ages,
                                     ordre_difference, critere_lissage, niveau, parametre_lissage,
@@ -796,7 +819,12 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
                  parametre_lissage = lambda_echec[non_convergents]))
   # Maximum non représentable (#389, option (a) du mainteneur, 29/11/2026) :
   # sur l'ajustement retenu, cellule exposée où m^ = E^c exp(theta^) ou le
-  # levier vaut 0 en double, égalité exacte, sans tolérance.
+  # levier vaut 0 en double, égalité exacte, sans tolérance. La branche
+  # « levier == 0 » à m^ > 0 n'est atteinte par aucun ajustement connu (432
+  # ajustements balayés, chiffre rapporté par #412) ; elle est gardée par
+  # sûreté (le refus vise tout ajustement retenu qui l'atteindrait) et a un
+  # témoin par ajustement fabriqué (levier forcé à 0) dans
+  # tests/unitaires/test_lissage_poisson.R.
   nulles <- lapply(seq_len(n_seg), function(s) {
     i <- par_segment[[s]]
     p <- pondere[i]
@@ -887,6 +915,37 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
                                 formuler(paste("la LAML peut croître jusqu'à la limite polynomiale, polynôme de degré",
                                                "z - 1 en ln mu, quand lambda tend vers l'infini"))),
                      1L)
+  # Suites de bord sans décès (#408 ; z >= 2 seulement, Q1 (a) du mainteneur,
+  # 01/12/2026) : un avertissement par segment, dans l'ordre de segs, les deux
+  # bords réunis ; nombre = cellules des suites signalées ; aucun flottant
+  # dans le message (Q2 (a)).
+  if (z >= 2L)
+    for (s in seq_len(n_seg)) {
+      i <- par_segment[[s]]
+      suites <- suites_bord_sans_deces(D[i], pondere[i])
+      signales <- names(suites)[lengths(suites) > 0L]
+      if (!length(signales)) next
+      avert <- avertir(avert, "lissage", "lissage_bord_sans_deces",
+                       formuler(paste("Lissage, %s : aucun décès observé sur %s de la plage d'âges %d à %d (z = %d).",
+                                      "L'absence de décès y est compatible avec des taux arbitrairement petits : la",
+                                      "table lissée y suit approximativement le prolongement, ajusté sur les âges",
+                                      "voisins, de la partie non pénalisée du lissage (polynôme de degré z - 1 en ln",
+                                      "mu), et peut y être très inférieure à la mortalité réelle sans qu'aucun refus",
+                                      "ni la validation ne le signale (lire qx et borne_sup_credibilite de la table",
+                                      "lissée à ces âges). Remèdes : restreindre la plage d'âges aux âges où des",
+                                      "décès sont observés, réduire l'ordre des différences, ou raccorder ces âges à",
+                                      "une table de référence ou les fermer. Aucune valeur n'est modifiée."),
+                                segments_cites(s),
+                                paste(vapply(signales, function(b) {
+                                  j <- i[suites[[b]]]
+                                  formuler("%d cellule(s) consécutive(s) du bord %s (âge(s) %s)", length(j),
+                                           if (b == "inferieur") formuler("inférieur") else formuler("supérieur"),
+                                           paste(vapply(j, function(k) formuler("%d", cel$age[k]), ""),
+                                                 collapse = ", "))
+                                }, ""), collapse = " et "),
+                                p1, p2, as.integer(z)),
+                       sum(lengths(suites)))
+    }
   if (any(arrondi))
     avert <- avertir(avert, "lissage", "qx_arrondi_un",
                      formuler(paste("Lissage : %d ligne(s) de la table lissée où q ou une borne de crédibilité vaut 1",
@@ -963,7 +1022,8 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
 # lissage_maximum_non_representable (#389) ; sous wh_quadratique, lissage_systeme_rang_deficient
 # et lissage_taux_hors_domaine (D4, sans écrêtage). Rend list(parametres,
 # resultat (table_lissee, segments), diagnostics, avertissements (vide sous
-# wh_quadratique ; lambda_a_la_borne et qx_arrondi_un sous wh_poisson)).
+# wh_quadratique ; lambda_a_la_borne, lissage_bord_sans_deces (z >= 2, #408)
+# et qx_arrondi_un sous wh_poisson)).
 calculer_lissage <- function(exposition, brut, segmentation, convention, methode, plage_ages, ordre_difference,
                              critere_lissage, ponderation, niveau, parametre_lissage, intervalle_lissage) {
   if (!(methode %in% METHODES_LISSAGE))

@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{29/11/2026}
+\newcommand{\datedoc}{01/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -2719,7 +2719,7 @@ groupe par étape, «~les quatre bornes~» désignant \code{borne\_inf\_exacte},
 exacte & \code{donnees/}~: \code{diagnostics/releves/poids\_exclusions/evenements} (sommes d'entiers, R13~; seule exception à la règle des dénombrements, issue~\#199)~; \code{exposition/}~: \code{resultat/exposition/exposition\_jours}, \code{diagnostics/exposition\_jours}, \code{diagnostics/exposition\_imputee\_jours} (somme de différences de jours entiers, R14), \code{parametres/delai\_declaration}~; \code{brut/}~: \code{parametres/niveau}, \code{parametres/tolerance\_effectif}, \code{niveau}~; \code{positionnement/}~: \code{plage\_ages} et \code{niveau} (paramètres et écho du plan), \code{resultat/cellules/qx\_table} et \code{resultat/table\_positionnee/qx\_reference}~; \code{homogeneite/}~: \code{plage\_ages}, \code{tranches\_age} et \code{replications} (paramètres et écho du plan), \code{resultat/monte\_carlo/replications} et, recopies des constantes du package (issue~\#218), \code{parametres/} \code{niveau\_ecart\_minimal}, \code{puissance\_ecart\_minimal} et \code{seuil\_ecart\_minimal}~; \code{validation/}~: \code{plage\_ages}, \code{tranches\_age}, \code{niveau}, \code{replications} (paramètres et écho du plan), \code{parametres/n\_max\_wilcoxon\_exact}, \code{parametres/n\_max\_runs\_exact}, \code{resultat/cellules/qx\_table} et \code{resultat/monte\_carlo/replications}~; \code{importance\_exclusions/}~: \code{niveau} (paramètre et écho du plan), \code{resultat/retraits/exposition\_jours\_retiree}, \code{resultat/cellules\_niveau\_a} et \code{\_b/exposition\_jours\_retiree}~; \code{fiche/}~: \code{plan/delai\_declaration}, \code{hypotheses\_brut/niveau}, \code{hypotheses\_brut/tolerance\_effectif}~; \code{lissage/}~: \code{plage\_ages}, \code{ordre\_difference}, \code{niveau}, \code{parametre\_lissage} et \code{intervalle\_lissage} (paramètres et écho du plan), \code{parametres/constantes/valeur}~; \code{coherence\_regularite/}~: \code{plage\_ages} et \code{ordres} (paramètres et écho du plan), \code{resultat/regularite/ordre}, \code{resultat/ages/qx}, \code{resultat/ordre\_segments/g\_superieure} et \code{g\_inferieure} (recopies de \code{qx}) & doubles à valeur entière ou déclarée, ou recopiée sans opération d'une table reçue (\code{qx\_table}, \code{qx\_reference})~: aucun bruit possible \\
 $10^{-14}$ & \code{donnees/diagnostics/releves/poids\_exclusions/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (sommes de valeurs reçues, R13)~; \code{exposition/resultat/exposition/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (déclarée, sommée par cellule, R13), \code{complement\_initial\_cellule}, \code{complement\_initial\_fenetre}~; \code{brut/resultat/}~: \code{poisson/exposition\_centrale}, \code{poisson/taux}, \code{binomial/exposition\_initiale}, \code{binomial/taux}, \code{kaplan\_meier\_sauts/age\_exact}, \code{kaplan\_meier\_sauts/}\allowbreak\code{variance\_log\_survie\_cellule}~; \code{positionnement/}~: \code{resultat/cellules/exposition\_centrale}, \code{diagnostics/exposition\_hors\_plage}~; \code{homogeneite/}~: \code{resultat/segments/} \code{exposition\_centrale}, \code{attendus} et \code{rapport\_observes\_attendus}, \code{diagnostics/exposition\_hors\_plage}~; \code{validation/}~: \code{resultat/cellules/} \code{exposition\_centrale} et \code{taux\_brut}, \code{diagnostics/exposition\_hors\_plage}~; \code{importance\_exclusions/resultat/}~: \code{retraits/exposition\_centrale\_retiree}, \code{cellules\_niveau\_a} et \code{\_b/} \code{exposition\_centrale\_retiree}, \code{exposition\_centrale\_conservee}, \code{taux\_conserves} et \code{attendus\_comparateur\_1}, \code{smr\_comparateur\_1/} \code{rapport\_variance} et \code{exposition\_centrale\_sans\_exposition\_retenue}, \code{smr\_comparateur\_2/exposition\_centrale\_hors\_plage}~; \code{lissage/}~: \code{diagnostics/exposition\_centrale\_hors\_plage}, \code{diagnostics/exposition\_initiale\_hors\_plage}, \code{resultat/table\_lissee/poids}~; \code{coherence\_regularite/resultat/}~: \code{ages/delta1}, \code{ages/delta2} et \code{ordre\_segments/ecart} (classe de complétude~: leurs éléments sont jugés par la règle absolue, classe \code{abs\_1e-12}) & arithmétique IEEE de base, ordre des opérations fixé par le code \\
 $10^{-12}$ & \code{brut/resultat/}~: \code{poisson/} les quatre bornes, \code{probabilite} et ses quatre bornes (\code{probabilite\_borne\_\ldots}), \code{binomial/} les quatre bornes, \code{kaplan\_meier/} \code{taux}, \code{variance}, \code{borne\_inf\_asymptotique} et \code{borne\_sup\_asymptotique}, \code{kaplan\_meier\_sauts/survie\_cellule}~; \code{positionnement/resultat/}~: \code{smr/} \code{attendus}, \code{smr} et les quatre bornes, \code{cellules/} \code{taux\_table} et \code{attendus}, \code{table\_positionnee/} \code{qx} et les quatre bornes~; \code{homogeneite/resultat/tests/}~: \code{p\_exacte}, \code{p\_monte\_carlo} et \code{erreur\_monte\_carlo}~; \code{validation/resultat/}~: \code{cellules/} \code{taux\_table}, \code{smr\_positionnement} et \code{taux\_positionne} (présentes sous la seule relation \code{positionnee}), \code{attendus}, \code{probabilite\_brute}, \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance}, \code{fluctuation\_inf\_exacte}, \code{fluctuation\_sup\_exacte}, \code{fluctuation\_inf\_asymptotique} et \code{fluctuation\_sup\_asymptotique}, \code{statistiques/valeur}, \code{sous\_groupes/} \code{attendus}, \code{smr}, \code{borne\_inf\_exacte}, \code{borne\_sup\_exacte}, \code{p\_inferieure}, \code{p\_superieure}, \code{p\_centrale}, \code{p\_inferieure\_asymptotique}, \code{p\_superieure\_asymptotique} et \code{p\_centrale\_asymptotique} (approximation normale par \code{pnorm}, issue~\#178~; \code{NA} dans R8 à R10, donc exercées par les seuls tests unitaires), la ligne \code{smr}/\code{ecart} de \code{statistiques/valeur} étant seule de son vecteur jugée par la règle absolue (classe \code{abs\_1e-10}), comme tous les éléments de \code{cellules/} \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance} et \code{fluctuation\_inf\_asymptotique} (issue~\#385)~; \code{importance\_exclusions/resultat/}~: \code{smr\_comparateur\_1/} et \code{smr\_comparateur\_2/} \code{attendus}, \code{smr} et les quatre bornes, \code{smr\_comparateur\_2/} \code{attendus\_conserves} et \code{smr\_conserves}~; \code{lissage/resultat/segments/}~: \code{fidelite} et \code{critere} (sous~(a) seule, jamais itérés)~; \code{validation/parametres/ddl\_effectifs/}~: \code{ddl\_effectifs} et \code{ddl\_effectifs\_retenus} (option~($\delta$), ci-dessous) & fonctions spéciales (\code{qgamma}, \code{qbeta}) et fonctions mathématiques de la bibliothèque du système (\code{exp}, \code{log}, \code{log1p}, \code{expm1}), dont la variante peut dépendre du processeur (sans écart mesuré sur trois modèles munis de FMA, non mesurée sans FMA~; ADR 0009, annotation du 19/10/2026, conséquence 3)~; pour \code{homogeneite/}\allowbreak\code{resultat/}\allowbreak\code{tests/}\allowbreak\code{p\_exacte}, conditionnement en $\pi = E_g / E_{\text{strate}}$~; la différence $O - A$ n'intervient que dans la frontière, tenue à \code{TOLERANCE\_}\allowbreak\code{RESIDU\_NUL}~$\times A_1$ près, et non dans la valeur, donc sans annulation (avis d'\code{actuary} du 08/11/2026)~; à réexaminer ($10^{-10}$) si un jeu de référence atteint environ $10^6$ décès par strate en queue lointaine \\
-$10^{-10}$ & \code{homogeneite/resultat/}~: \code{tests/} \code{statistique} et \code{p\_asymptotique}, \code{segments/z}, \code{ecart\_minimal/} \code{theta\_80\_superieur} et \code{theta\_80\_inferieur} (issue~\#218)~; \code{coherence\_regularite/resultat/regularite/}~: \code{regularite}, \code{r\_estime} et \code{regularite\_r} (issue~\#243) & pour \code{coherence\_}\allowbreak\code{regularite}~: agrégats ($S_z$, somme des carrés des différences d'ordre~$z$~; $r$ et $S^r$), non des différences élément par élément, donc sous la règle relative~; écarts relatifs mesurés sous permutation des lignes de l'entrée de R15 jusqu'à $9{,}65 \cdot 10^{-13}$ (vingt-trois permutations, \emph{constat de simulation}), que $10^{-12}$ ne couvrirait que 1,04~fois~: la règle «~dix fois l'écart maximal~» donne $10^{-10}$ (ADR 0009, annotation du 26/11/2026, (d)~1, sur la remesure d'\code{actuary-}\allowbreak\code{approfondi}). Pour \code{homogeneite}~: annulation dans $U = O - A$, différence de deux grandeurs proches (écart relatif de $U$ de l'ordre de $\varepsilon A / |U|$), puis $T = U^{\top}V^{-}U$ par élimination sans soustraction de $V$ réduite (depuis l'issue~\#334, section~\ref{sec:homogeneite}~; jusque-là, résolution d'un système linéaire par \code{solve()}, LAPACK de référence de la plateforme), $z = U/\sqrt{v}$, $v$ formée par sommes hors diagonale, et \code{pchisq()} (décision du mainteneur du 08/11/2026, sur avis d'\code{actuary}~; ADR 0009, seconde annotation du 08/11/2026, (a))~; $\theta_{80}$, racine par \code{uniroot()} en $u = \log\theta$ de $\lambda_s = \lambda_{80}$, $\lambda_s$ étant la même quantité que cette statistique appliquée à $\delta_s(\theta)$, calculée sans soustraction depuis le 19/11/2026 (section~\ref{sec:homogeneite}), reste dans sa classe, avec deux termes d'erreur, tous deux relatifs sur $\theta_{80}$~: (1)~l'erreur de résolution, au plus $(4|\log\theta| + 1)\,\varepsilon$, $\varepsilon$ = \code{.Machine\$double.eps} étant la tolérance de \code{uniroot()} (critère d'arrêt de \code{zeroin}, demi-largeur de l'encadrement au plus $2\varepsilon|u| + \mathrm{tol}/2$, lu dans les sources de R~4.3.3, fichier \code{src/}\allowbreak\code{library/}\allowbreak\code{stats/}\allowbreak\code{src/}\allowbreak\code{zeroin.c}~; la borne suppose l'arrêt sur ce critère et non au nombre maximal d'itérations de \code{uniroot()}~; dans ce dernier cas, la branche est à l'état \code{precision\_}\allowbreak\code{insuffisante}, sans signal ni avertissement, issue~\#339), soit au plus $9{,}1 \cdot 10^{-13}$ sur tout le domaine de la recherche ($|u| \le 1024$)~; (2)~la transmission de l'erreur de $\lambda_s$~: une erreur relative $\varepsilon$ de $\lambda_s$ se transmet à $\theta_{80}$ en $\varepsilon\,|\theta - 1|\,\bigl(1 + \pi(\theta - 1)\bigr)/(2\theta)$ à deux segments en strate unique ($\pi$, part de l'exposition centrale du segment dans la strate~; $\varepsilon\,|\theta - 1|/2$ au premier ordre), la résolution amortissant l'erreur (facteur inférieur à~1 pour toute valeur de $\pi$ dans $[0~; 1]$) si et seulement si $\theta_{80} \in \left]1/3~; 3\right[$, le maximum en $\pi$ étant atteint en $\pi = 1$ sur la branche~$+$ ($(\theta - 1)/2$) et en $\pi = 0$ sur la branche~$-$ ($(1 - \theta)/(2\theta)$)~; hors de cette plage, le facteur croît comme $\pi\theta/2$ quand $\theta \to \infty$ et comme $(1 - \pi)/(2\theta)$ quand $\theta \to 0$~; le calcul sans soustraction réduit l'erreur de $\lambda_s$, non ce facteur~: écart relatif des huit $\theta_{80}$ de R11 et R12 à une référence calculée en précision étendue (80 chiffres), $1{,}0 \cdot 10^{-15}$ au plus avant la correction et $1{,}4 \cdot 10^{-16}$ au plus après (remesure d'\code{actuary} du 20/11/2026 sur les références régénérées, $\lambda_{80}$ prise à sa valeur en double précision~; script hors dépôt, rapporté)~; réexamen si un plan de référence donne $\theta_{80}$ hors de $\left]1/3~; 3\right[$, si la tolérance de \code{uniroot()}, la variable de résolution ou la postcondition (\code{TOLERANCE\_}\allowbreak\code{ECART\_}\allowbreak\code{MINIMAL}) change, ou si un plan de référence porte un segment à l'état \code{precision\_}\allowbreak\code{insuffisante} (avis d'\code{actuary} du 19/11/2026~; ADR 0009, annotation du 19/11/2026, seconde annotation du 19/11/2026, et troisième annotation du 19/11/2026, point~(f)) \\
+$10^{-10}$ & \code{homogeneite/resultat/}~: \code{tests/} \code{statistique} et \code{p\_asymptotique}, \code{segments/z}, \code{ecart\_minimal/} \code{theta\_80\_superieur} et \code{theta\_80\_inferieur} (issue~\#218)~; \code{coherence\_regularite/resultat/regularite/}~: \code{regularite}, \code{r\_estime} et \code{regularite\_r} (issue~\#243) & pour \code{coherence\_}\allowbreak\code{regularite}~: agrégats ($S_z$, somme des carrés des différences d'ordre~$z$~; $r$ et $S^r$), non des différences élément par élément, donc sous la règle relative~; écarts relatifs mesurés sous permutation des lignes de l'entrée de R15 jusqu'à $9{,}65 \cdot 10^{-13}$ (vingt-trois permutations, \emph{constat de mesure}), que $10^{-12}$ ne couvrirait que 1,04~fois~: la règle «~dix fois l'écart maximal~» donne $10^{-10}$ (ADR 0009, annotation du 26/11/2026, (d)~1, sur la remesure d'\code{actuary-}\allowbreak\code{approfondi}). Pour \code{homogeneite}~: annulation dans $U = O - A$, différence de deux grandeurs proches (écart relatif de $U$ de l'ordre de $\varepsilon A / |U|$), puis $T = U^{\top}V^{-}U$ par élimination sans soustraction de $V$ réduite (depuis l'issue~\#334, section~\ref{sec:homogeneite}~; jusque-là, résolution d'un système linéaire par \code{solve()}, LAPACK de référence de la plateforme), $z = U/\sqrt{v}$, $v$ formée par sommes hors diagonale, et \code{pchisq()} (décision du mainteneur du 08/11/2026, sur avis d'\code{actuary}~; ADR 0009, seconde annotation du 08/11/2026, (a))~; $\theta_{80}$, racine par \code{uniroot()} en $u = \log\theta$ de $\lambda_s = \lambda_{80}$, $\lambda_s$ étant la même quantité que cette statistique appliquée à $\delta_s(\theta)$, calculée sans soustraction depuis le 19/11/2026 (section~\ref{sec:homogeneite}), reste dans sa classe, avec deux termes d'erreur, tous deux relatifs sur $\theta_{80}$~: (1)~l'erreur de résolution, au plus $(4|\log\theta| + 1)\,\varepsilon$, $\varepsilon$ = \code{.Machine\$double.eps} étant la tolérance de \code{uniroot()} (critère d'arrêt de \code{zeroin}, demi-largeur de l'encadrement au plus $2\varepsilon|u| + \mathrm{tol}/2$, lu dans les sources de R~4.3.3, fichier \code{src/}\allowbreak\code{library/}\allowbreak\code{stats/}\allowbreak\code{src/}\allowbreak\code{zeroin.c}~; la borne suppose l'arrêt sur ce critère et non au nombre maximal d'itérations de \code{uniroot()}~; dans ce dernier cas, la branche est à l'état \code{precision\_}\allowbreak\code{insuffisante}, sans signal ni avertissement, issue~\#339), soit au plus $9{,}1 \cdot 10^{-13}$ sur tout le domaine de la recherche ($|u| \le 1024$)~; (2)~la transmission de l'erreur de $\lambda_s$~: une erreur relative $\varepsilon$ de $\lambda_s$ se transmet à $\theta_{80}$ en $\varepsilon\,|\theta - 1|\,\bigl(1 + \pi(\theta - 1)\bigr)/(2\theta)$ à deux segments en strate unique ($\pi$, part de l'exposition centrale du segment dans la strate~; $\varepsilon\,|\theta - 1|/2$ au premier ordre), la résolution amortissant l'erreur (facteur inférieur à~1 pour toute valeur de $\pi$ dans $[0~; 1]$) si et seulement si $\theta_{80} \in \left]1/3~; 3\right[$, le maximum en $\pi$ étant atteint en $\pi = 1$ sur la branche~$+$ ($(\theta - 1)/2$) et en $\pi = 0$ sur la branche~$-$ ($(1 - \theta)/(2\theta)$)~; hors de cette plage, le facteur croît comme $\pi\theta/2$ quand $\theta \to \infty$ et comme $(1 - \pi)/(2\theta)$ quand $\theta \to 0$~; le calcul sans soustraction réduit l'erreur de $\lambda_s$, non ce facteur~: écart relatif des huit $\theta_{80}$ de R11 et R12 à une référence calculée en précision étendue (80 chiffres), $1{,}0 \cdot 10^{-15}$ au plus avant la correction et $1{,}4 \cdot 10^{-16}$ au plus après (remesure d'\code{actuary} du 20/11/2026 sur les références régénérées, $\lambda_{80}$ prise à sa valeur en double précision~; script hors dépôt, rapporté)~; réexamen si un plan de référence donne $\theta_{80}$ hors de $\left]1/3~; 3\right[$, si la tolérance de \code{uniroot()}, la variable de résolution ou la postcondition (\code{TOLERANCE\_}\allowbreak\code{ECART\_}\allowbreak\code{MINIMAL}) change, ou si un plan de référence porte un segment à l'état \code{precision\_}\allowbreak\code{insuffisante} (avis d'\code{actuary} du 19/11/2026~; ADR 0009, annotation du 19/11/2026, seconde annotation du 19/11/2026, et troisième annotation du 19/11/2026, point~(f)) \\
 \code{optimi}\allowbreak\code{sation} ($10^{-3}$) & \code{lissage/resultat/table\_lissee/}~: \code{qx}, \code{borne\_inf\_credibilite}, \code{borne\_sup\_credibilite}, \code{levier}~; \code{lissage/resultat/segments/}~: \code{parametre\_lissage}, \code{ddl\_effectifs}, \code{regularite}, \code{laml}, \code{deviance\_penalisee}, \code{residu\_conservation\_0}, \code{residu\_conservation\_1} (ces deux résidus~: classe de complétude, leurs éléments étant jugés par la règle absolue, classe \code{abs\_1e-10}) & grandeurs issues d'un calcul itératif arrêté sur un critère ou d'une optimisation (Whittaker-Henderson~(b), $\hat\lambda$ argmax d'une LAML plate)~: une perturbation de l'ordre de l'arrondi déplace le point d'arrêt~; valeur fixée par mesure (ci-dessous~; ADR 0017, point~8~; ADR 0009, annotation du 12/11/2026) \\
 \end{longtable}
 }
@@ -2956,11 +2956,17 @@ moins égale à dix fois l'écart maximal mesuré rapporté à
 $\text{facteur} \cdot S$, une classe par famille, fixée par son cas le
 plus défavorable (\code{residu\_conservation\_0} pour
 \code{abs\_1e-10}, \code{ordre\_segments/ecart} pour
-\code{abs\_1e-12})~; statut~: \textbf{constat de simulation} sur
+\code{abs\_1e-12})~; statut~: \textbf{constat de mesure} sur
 vingt-trois permutations des lignes de l'entrée de R15 et de R16
 (graines 22028701 à 22028703 et 22028711 à 22028730), non borne
 démontrée~: la permutation tient lieu de changement de plateforme, elle
-n'en est pas un, et elle est sans effet sur R17 (entrée d'agrégats). Les
+n'en est pas un, et elle est sans effet sur R17 (entrée d'agrégats). Ce
+n'est pas un constat de simulation~: aucune loi n'est supposée sur les
+permutations ni inférée d'elles, et la cible, une autre plateforme, n'est
+pas une permutation aléatoire~; le maximum mesuré sur ces entrées fixées
+minore le maximum sur toutes les entrées possibles (avis
+d'\code{actuary-}\allowbreak\code{approfondi} sur l'issue~\#414,
+décision du mainteneur du 01/12/2026). Les
 marges $\tau \cdot \text{facteur} / \max(|a - b| / S)$, sur le pire des
 deux plans, sont de 93 (\code{residu\_conservation\_0}), 143
 (\code{residu\_conservation\_1}), 198 (ligne \code{smr}/\code{ecart}),
@@ -2986,7 +2992,7 @@ de 588 sur les huit permutations des graines 22028701 à 22028708 (R8,
 R9, R10 et R15, mode \code{385} du même script) et de 466 sur les
 vingt-trois permutations de R15 du mode par défaut, atteinte dans les
 deux cas par \code{residu\_reponse} de R15~; la marge retenue est 466
-(\emph{constat de simulation}, hors plateforme de référence, non borne
+(\emph{constat de mesure}, hors plateforme de référence, non borne
 démontrée~; mesure de l'étape (4c) de l'issue~\#385,
 retrouvée par \code{actuary} le 30/11/2026 sur le code de
 \code{499b9ef}, R~4.3.3, BLAS et LAPACK 3.12.0). La ligne de
@@ -3125,7 +3131,7 @@ stricts.\par}
 (\code{residu\_reponse}, \code{residu\_pearson},
 \code{residu\_deviance}) et \code{fluctuation\_inf\_asymptotique}
 dépassaient leur classe relative $10^{-12}$ sous permutation dans R8,
-R9, R10 et R15 (\emph{constat de simulation} de la remesure
+R9, R10 et R15 (\emph{constat de mesure} de la remesure
 d'\code{actuary-approfondi} du 26/11/2026, rapporté par l'annotation,
 (i)~1), du bruit d'arrondi et non une sensibilité réelle (ADR 0009,
 annotation du 29/11/2026, (a))~; depuis l'issue~\#385, leurs éléments
@@ -3626,7 +3632,7 @@ décision et visa du mainteneur du 29/11/2026), le texte intermédiaire
 répétant «~dans un sens non établi en général~» de façon
 contradictoire (section~\ref{sec:homogeneite})~; les quinze autres
 références restent identiques, en comparaison réussie, aux deux
-exécutions. Les références R15 à R17 ont enfin été régénérées le
+exécutions. Les références R15 à R17 ont ensuite été régénérées le
 29/11/2026, en mode \code{regeneration} sur tous les plans (exécution
 46318342653 du workflow, calcul sur \code{ad80134}, commit
 \code{4a552d2}~; issues~\#389, \#386 et~\#388), régénération unique de la
@@ -3648,6 +3654,26 @@ différents, non recopiés), sur la plateforme de référence (processeur
 AMD EPYC 7763, consigné sans contrôle). Visa d'\code{actuary} accordé a
 priori par le mainteneur pour la session du 29/11/2026, à confirmer a
 posteriori~; aucune table finale, aucun verdict ne change.
+Les références R16 et R17 ont enfin été régénérées le 01/12/2026, en
+mode \code{regeneration} sur ces deux plans seulement (exécution
+46665552893 du workflow, calcul sur \code{4dc4fde}, commit
+\code{9625ac1}~; issues~\#414 et~\#408), régénération unique de la
+branche \code{claude/lissage-degeneres}, pour les seuls changements de
+texte et de structure annoncés par les tableaux avant / après de ces
+issues, sans aucun écart numérique~: dans R16, l'élément~6 sur~13 de
+\code{etapes/}\allowbreak\code{lissage/}\allowbreak\code{parametres/}\allowbreak\code{statuts/}\allowbreak\code{statut}
+(statut de \code{segments/parametre\_lissage}, conditions de la mesure
+du plancher de bruit~; \#414)~; dans R16 et R17, deux lignes
+\code{lissage\_bord\_sans\_deces} ajoutées à la table des
+avertissements et à sa recopie dans la fiche (segment \code{F}, bord
+inférieur, âges 20 à~23, \code{nombre}~4~; segment \code{H}, âge~20,
+\code{nombre}~1), qui passent de 1 à~3 lignes dans R16 et de 2 à~4 dans
+R17 (\#408~; section~\ref{sec:lissage-poisson}). R1 à R15 restent
+identiques, en comparaison réussie (en-têtes de plateforme seuls
+différents, non recopiés), sur la plateforme de référence (processeur
+Intel Xeon Platinum 8573C, consigné sans contrôle). Visas
+d'\code{actuary-approfondi} (décision D2~(a), M639)~; aucune table
+finale, aucun verdict ne change.
 
 \begin{encadre}
 \small
@@ -3701,8 +3727,12 @@ posteriori~; aucune table finale, aucun verdict ne change.
     sous la seule pondération \code{exposition} (R15), (b) sous
     \code{laml} (R16) et sous \code{declare} sur la recette
     \code{agregats} (R17), une table de référence en comparaison et un
-    seul ordre entre segments (R15). La pondération \code{uniforme},
-    d'autres ordres, l'état \code{lambda\_a\_la\_borne}, les cellules
+    seul ordre entre segments (R15)~; R16 et R17 figent l'avertissement
+    \code{lissage\_bord\_sans\_deces} sur le seul bord inférieur (segment
+    \code{F}, âges 20 à~23, \code{nombre}~4~; segment \code{H}, âge~20,
+    \code{nombre}~1~; issue~\#408). La pondération \code{uniforme},
+    d'autres ordres, l'état \code{lambda\_a\_la\_borne}, le bord supérieur
+    et les deux bords d'un même segment de cet avertissement, les cellules
     interpolées, l'interpolation exacte de la validation, les refus et
     \code{coherence\_regularite} sous un positionnement ne sont couverts
     que par les tests unitaires (\code{tests/unitaires/test\_lissage\_quadratique.R},
@@ -14482,8 +14512,9 @@ en cause), dans cet ordre, sous \code{wh\_quadratique}~:
     \code{positionnement\_sans\_deces})~;
   \item \code{lissage\_systeme\_rang\_deficient}~: le système des moindres
     carrés augmentés d'un segment a perdu son rang numérique (paramètre de
-    lissage très grand, seuil qui dépend des données~; aucune borne fixe
-    sur $h$)~; levé après l'évaluation de tous les segments et avant le
+    lissage très grand, ou, à $h$ modéré, segment de $z$ cellules de poids
+    non nul à poids très inégaux, issue~\#411~; seuil qui dépend des
+    données~; aucune borne fixe sur $h$)~; levé après l'évaluation de tous les segments et avant le
     contrôle de domaine (amendement d'\code{actuary} du 11/11/2026,
     point~4)~;
   \item \code{lissage\_taux\_hors\_domaine}~: un taux lissé $g_x \le 0$ ou
@@ -14631,8 +14662,12 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     la conservation aux grands paramètres de lissage, ce que la
     décomposition QR évite. Si le rang numérique de la matrice augmentée
     est inférieur à $n$, rien n'est calculé et l'étape refuse
-    (\code{lissage\_systeme\_rang\_deficient})~: à un tel $h$, la table
-    lissée se confond numériquement avec le polynôme de degré $z - 1$. Sinon,
+    (\code{lissage\_systeme\_rang\_deficient})~: quand la perte tient à un
+    $h$ très grand, la table
+    lissée se confond numériquement avec le polynôme de degré $z - 1$~;
+    elle peut aussi tenir, à $h$ modéré, à des poids très inégaux dans un
+    segment qui interpole (ci-dessous, «~Interpolation et perte de
+    rang~»). Sinon,
     $V = (W + h K^{\mathsf T} K)^{-1}$ est obtenue par \code{chol2inv()} du
     facteur triangulaire, remise dans l'ordre de la permutation des
     colonnes~; le \emph{levier} de la cellule est $w_x V_{xx}$ (0 exactement
@@ -14643,6 +14678,65 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     (\code{somme\_differences\_carrees()}, seule fonction de $S$, sur
     \code{diff()} de R), $M = F + hS$ et les deux résidus de conservation
     sont calculés sur $g$.
+
+    \emph{Interpolation et perte de rang} (issue~\#411~; ADR 0017,
+    points~5.8 et~5.9, option écartée~(e)). Dans un segment qui compte
+    exactement $z$ cellules de poids non nul, le minimum est le polynôme de
+    degré au plus $z - 1$ qui passe par leurs $z$ taux bruts, et chaque
+    levier pondéré vaut~1 en arithmétique exacte (preuve écrite,
+    section~\ref{sec:validation-etape}, «~Interpolation exacte~»). Quand
+    les poids de ces cellules sont très inégaux, le système augmenté perd
+    son rang numérique avant que le levier calculé ne s'écarte notablement
+    de~1. Constat de mesure (R~4.3.3, hors plateforme de référence,
+    remesure de \code{docwriter} du 01/12/2026 sur \code{a5c2d23}, sans
+    aléa) en appel direct de \code{lisser\_quadratique()}~: âges 40
+    à~60, $\hat q_x = 0{,}002\, e^{0{,}09 (x - 40)}$, $z = 2$, $h = 100$,
+    poids~1 à l'âge~42, $10^{-k}$ à l'âge~54, nul ailleurs~; pour $k$
+    de~9 à~11,5 au pas de~0,05 (51 valeurs), rang plein et
+    $\lvert \mathrm{lev} - 1 \rvert \le 5{,}65 \cdot 10^{-9}$ sur les deux
+    cellules (écart maximal à l'âge~54, à $k = 11{,}35$, levier inférieur
+    à~1~; levier supérieur à~1 d'au plus $2{,}9 \cdot 10^{-9}$ sur cette
+    grille, soit plusieurs ordres de grandeur au-delà de l'epsilon machine $2{,}2 \cdot 10^{-16}$)~; rang perdu (20 sur~21, le rang seul est
+    rendu et l'appelant refuse) dès $k = 11{,}65$, seuil
+    $k \approx 11{,}648$ par bissection. Avec les deux poids aux âges 40
+    et~60, le seuil est $k = 12$ à la précision de la bissection, et
+    $\lvert \mathrm{lev} - 1 \rvert \le 8{,}9 \cdot 10^{-16}$ de $k = 9$
+    à~11,95~: le seuil dépend de la position des cellules, et de $h$
+    (rang perdu de $k \ge 6$ à $h = 10^8$ jusqu'à $k \ge 20$ à
+    $h = 10^{-4}$, $z = 2$ à~4, selon l'avis cité ci-dessous, chiffres
+    rapportés, non remesurés). Aucun état intermédiaire (levier pondéré
+    voisin de~0, que l'interpolation exacte de la validation compterait
+    pour~1) n'est observé sur ces mesures~: le refus intervient avant. \emph{Atteignabilité.} Le
+    refus est atteint de bout en bout par \code{construire\_table()} sous
+    la pondération \code{exposition} (constat de mesure, même remesure)~:
+    âges 40 à~60, segmentation \code{sexe}, $z = 2$, $h = 100$, chaque
+    segment exposé aux seuls âges de bord, $E^i = 10^4$ (3~décès) à 40~ans
+    et $E^i = 2 \cdot 10^{-9}$ (aucun décès) à 60~ans, les 19 âges
+    intérieurs sans exposition, d'où $w = E^i / \bar E^i = 4 \cdot
+    10^{-13}$ à 60~ans~: refus \code{lissage\_systeme\_rang\_deficient},
+    sans table. L'exposition de 60~ans est choisie juste au-dessus de
+    \code{TOLERANCE\_EFFECTIF} ($10^{-9}$, tolérance absolue sur
+    $\lvert E^i - D \rvert$, section~\ref{sec:brut-binomial})~: à
+    $E^i = 10^{-9}$ et $D = 0$, le calcul prend $E^i := 0$, la cellule est
+    \code{exposition\_nulle} et le segment est refusé par
+    \code{lissage\_plage\_bornee\_sans\_exposition}. Avec $E^i = 10^3$ à
+    40~ans ($w = 4 \cdot 10^{-12}$), le rang est plein et le refus devient
+    \code{lissage\_taux\_hors\_domaine}~; le seuil de perte de rang se situe
+    à $E^i = 4\,000$ à 40~ans (bissection), soit $w = 10^{-12}$~: le
+    témoin à $10^4$ en est à un facteur~2,5. La configuration est
+    construite pour atteindre le refus ($2 \cdot 10^{-9}$ année, environ
+    0,06~seconde d'exposition)~; elle est admise par le moteur. L'avis
+    hors code d'\code{actuary-approfondi} sur l'issue~\#411 (commentaire
+    7304047863 du 01/12/2026) mesurait ce refus en appel direct seulement
+    et n'examinait l'atteignabilité par \code{construire\_table()} que pour
+    un levier nul (poids sous-normal, de l'ordre de $10^{-323}$, que la pondération \code{exposition} n'atteint pas~: une cellule pondérée sans décès a $E^i > 10^{-9}$ (\code{TOLERANCE\_EFFECTIF}) et $\bar E^i$ est fini, d'où $w > 10^{-9} / \code{.Machine\$double.xmax} \approx 5{,}6 \cdot 10^{-318}$)~; l'atteignabilité du refus
+    en interpolation est établie depuis le 01/12/2026 (témoin de bout en
+    bout du commit \code{3e2d8d7}, section~\ref{sec:lissage-verifications}).
+    \emph{Statu quo} (avis cité~; ADR 0017, point~5.9, option
+    écartée~(e))~: aucun refus symétrique à celui de l'issue~\#389 n'est
+    ajouté sous \code{wh\_quadratique}, aucun levier pondéré nul n'étant
+    atteint~; la perte de rang en interpolation reste refusée par
+    \code{lissage\_systeme\_rang\_deficient}, sans table.
   \item \textbf{Règle de la force} (\code{REGLE\_FORCE\_LISSAGE})~: la
     table lissée ne stocke que $q$~; la force se lit par la règle unique du
     moteur, $\mu_x = -\ln(1 - q_x)$, force constante sur l'année d'âge
@@ -14906,7 +15000,13 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     d'égalité exacte à~0 de $\hat m$ ou du levier, sans tolérance ni
     constante nouvelle, et ne dépend pas du plafond d'itérations
     (\code{lisser\_poisson()} et son statut sont inchangés~: le critère
-    n'est pas un statut de l'algorithme). Augmenter $\lambda$ ne suffit pas
+    n'est pas un statut de l'algorithme). Des deux branches du critère, la
+    seconde, levier nul en double à $\hat m > 0$, n'est atteinte par aucun
+    ajustement connu (aucun cas sur 432 ajustements balayés~: chiffre
+    rapporté par l'issue~\#412, non remesuré)~; elle est gardée par sûreté,
+    le refus visant tout ajustement retenu qui l'atteindrait, et son témoin
+    porte sur un ajustement fabriqué, de levier forcé à~0
+    (section~\ref{sec:lissage-verifications}~; issue~\#412). Augmenter $\lambda$ ne suffit pas
     en général, la pénalité ne contraignant pas la partie non pénalisée.
     \emph{Limites assumées.} (i)~Faute de seuil, un taux très petit mais
     non nul en flottant n'est pas refusé~: un témoin ($C = z = 4$, décès
@@ -14916,12 +15016,59 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     critère ne porte que sur l'ajustement retenu~: il n'est évalué ni en
     chaque point de la grille ni en chaque point de Brent, dont les LAML
     entrent dans la comparaison et dans le choix de l'encadrement de Brent
-    même si leur ajustement est dégénéré. Sur le jeu d'essai du refus sous
-    \code{laml} ($\lambda \in [10, 10^4]$), les 31 points de la grille ont
-    un ajustement dégénéré et une LAML finie (constat de mesure,
-    R~4.3.3)~; le segment est refusé au $\lambda$ retenu. L'effet de ces
-    points sur le $\hat\lambda$ d'un segment dont l'ajustement retenu
-    n'est pas dégénéré n'est pas mesuré. À l'inverse, un point dégénéré de
+    même si leur ajustement est dégénéré (issue~\#410).
+    \emph{Canaux d'influence} (résultat exact, lecture de
+    \code{choisir\_lambda\_poisson()})~: un point de la grille n'intervient
+    que par sa LAML dans le choix du meilleur point $k^*$~; l'encadrement
+    de Brent est fixé par la position des deux voisins de $k^*$, non par
+    leur LAML~; $\hat\lambda$ est le point $k^*$ ou le point final de
+    Brent. Un point de grille dégénéré autre que $k^*$ est donc sans effet
+    sur $\hat\lambda$ (le retirer de la comparaison ne changerait pas
+    $k^*$), et un ajustement retenu dégénéré est refusé. Un ajustement
+    retenu non dégénéré ne peut dépendre d'un ajustement dégénéré que par
+    deux canaux~: une évaluation de Brent dégénérée à l'intérieur de
+    l'encadrement, qui oriente la recherche~; un $k^*$ dégénéré, intérieur,
+    dont l'encadrement mène Brent à un point non dégénéré de LAML
+    supérieure. \emph{Cas mesurés} (constat de mesure, R~4.3.3, remesure
+    de \code{docwriter} du 01/12/2026 sur \code{75da865}, évaluations
+    tracées sur une installation temporaire, hors batterie)~: sur le jeu
+    du refus (âges 20 à~90, segment H, $z = 4$), à $C = 4$ (décès aux âges
+    21 et~24) sur $[10, 10^4]$, les 31 points de la grille ont un
+    ajustement dégénéré et une LAML finie, $\hat\lambda = 10$ (borne
+    inférieure), segment refusé~; sur $[1, 10^4]$, la recherche s'arrête
+    au premier point, $\lambda = 1$ (\code{lissage\_non\_convergent}), et
+    les 30 autres points de la grille, ajustés un à un hors de la
+    recherche, sont produits et tous dégénérés~; à $C = 6$ (décès aux âges
+    21, 24 et~27), sur $[1, 10^4]$, 31 points dégénérés sur~31,
+    $\hat\lambda = 1$ (borne inférieure), ajustement retenu nul sur 51
+    cellules exposées, donc refusé~; sur $[1, 10^8]$, 27 points produits,
+    tous dégénérés, puis échec de rang au 28\textsuperscript{e}
+    ($\lambda \approx 1{,}58 \cdot 10^7$, \code{lissage\_systeme\_rang\_deficient})~;
+    sur le jeu \code{DS} des vérifications (8 cellules exposées sans
+    décès, $z = 4$, $[10^{-6}, 10^8]$), 6 points de grille sur 31 sont
+    dégénérés, tous à $\lambda \le 2{,}2 \cdot 10^{-4}$, $k^* = 26$ n'est
+    dégénéré ni lui ni ses voisins, aucun des 21 ajustements de la phase de Brent (20 évaluations de \code{stats::optimize()} et l'ajustement au point retenu) n'est dégénéré, et $\hat\lambda \approx 371\,297$, intérieur, n'a
+    aucune cellule nulle. \emph{Configurations réalistes} (constat de
+    simulation de l'avis P-1 d'\code{actuary-approfondi}, commentaire
+    7304047460 de l'issue~\#410, rapporté, non remesuré)~: sur 6\,000
+    recherches sous \code{laml} (les cinq scénarios de l'avis sur
+    l'issue~\#408 cités ci-dessous, $z = 2$ à~4, intervalles $[10^{-2},
+    10^8]$ et $[10^{-6}, 10^8]$), les points de grille dégénérés sont tous
+    à $\lambda \le 46$ (jusqu'à 11,4 par recherche en moyenne, selon
+    l'avis), et aucune
+    recherche n'a de $k^*$ dégénéré, de voisin de $k^*$ dégénéré,
+    d'évaluation de Brent dégénérée ni d'ajustement retenu dégénéré. La
+    borne supérieure de Clopper-Pearson pour 0 cas sur 6\,000, 0,06~\%
+    (niveau 95~\% bilatéral), n'est qu'indicative, les recherches n'étant
+    pas indépendantes (avis cité). Une configuration où un ajustement
+    dégénéré jouxterait l'optimum n'est pas exclue (non vérifié).
+    \emph{Statu quo} (choix de l'issue~\#389, maintenu par l'avis sur
+    l'issue~\#410)~: les points dégénérés ne sont pas exclus du choix de
+    $k^*$, ce qui serait un critère modifié, sans source et sans effet sur
+    le jeu \code{DS} ni sur les configurations réalistes ci-dessus (aucun
+    $k^*$ ni aucune évaluation de Brent dégénérés)~; dans les refus
+    mesurés, tous les points produits de la grille étant dégénérés, il ne
+    laisserait aucun point à comparer. À l'inverse, un point dégénéré de
     LAML maximale est retenu et fait refuser le segment, même si un autre
     $\lambda$ de l'intervalle donnerait un ajustement représentable~:
     l'effet est alors un refus, jamais une table fausse (possibilité non
@@ -15117,7 +15264,116 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     au-delà du rang numérique du système, refus
     \code{lissage\_systeme\_rang\_deficient}. Un segment de $z$ cellules
     exposées toutes à décès positifs est interpolé (leviers des cellules
-    exposées égaux à~1).
+    exposées égaux à~1). Aux bords de la plage, une suite de cellules sans
+    décès est l'objet de l'item suivant.
+  \item \textbf{Suites de bord sans décès} (issue~\#408~; ADR 0017,
+    point~5.9~; décisions Q1~(a), Q2~(a) et Q4~(a) du mainteneur du
+    01/12/2026, M640~; spécification d'\code{actuary-approfondi},
+    commentaire 7309097630 de l'issue~\#408). \emph{Définition}~: dans un
+    segment, les cellules de la plage étant lues dans l'ordre des âges, la
+    \emph{suite de bord inférieur} va de la première cellule de la plage
+    jusqu'à celle qui précède la première cellule à $D > 0$~; la
+    \emph{suite de bord supérieur} va de celle qui suit la dernière cellule
+    à $D > 0$ jusqu'à la dernière cellule de la plage~; une cellule sans
+    exposition intérieure à une suite en fait partie. Les refus
+    \code{lissage\_sans\_deces}, \code{lissage\_evenement\_sans\_exposition}
+    et \code{lissage\_plage\_bornee\_sans\_exposition}, évalués avant, la
+    rendent bien définie~: les deux suites d'un segment sont strictement
+    plus courtes que lui et disjointes. \emph{Mécanisme}~: la table produite
+    est l'optimum exact de la méthode déclarée, le maximum existant
+    ($C \ge z$) et étant représentable (sinon refus
+    \code{lissage\_maximum\_non\_representable}, qui ne s'est déclenché
+    sur aucun des 3\,000 ajustements simulés cités ci-dessous)~; l'absence de décès sur une exposition mince est compatible avec des
+    taux arbitrairement petits, et, à $z \ge 2$, $\hat\theta$ y suit
+    approximativement le prolongement, ajusté sur les âges voisins, de la
+    partie non pénalisée (polynôme de degré $z - 1$ en $\ln\mu$, que la
+    pénalité ne contraint pas)~: $\hat q$ peut y être très inférieur à la
+    mortalité réelle sans qu'aucun refus ni la validation \code{lissee} le
+    signalent. Dans un témoin de bout en bout à $\hat\lambda$ intérieur
+    ($z = 4$, profil d'exposition d'emprunteur), $\hat q = 2{,}1 \cdot
+    10^{-8}$ à 20~ans pour $q$ vrai $= 4{,}0 \cdot 10^{-4}$, sans avertissement du lissage avant l'issue~\#408 ni signal de la validation sur ces cellules (l'âge~20, exposé et sans décès, ouvre une suite de bord inférieur~: l'avertissement \code{lissage\_bord\_sans\_deces} s'y déclenche désormais)
+    (constat de mesure de l'avis P-1 d'\code{actuary-approfondi},
+    commentaire 7304047114 de l'issue~\#408, rapporté, non remesuré)~; sur
+    3\,000 ajustements simulés sous \code{laml} ($z = 2$ à~4~; cinq scénarios
+    de profil et de volume d'exposition, 200~répliques chacun, sous une loi de
+    Gompertz-Makeham), toutes les
+    cellules à $\hat q < q\text{ vrai}/100$ appartiennent à une suite de
+    bord sans décès (constat de simulation du même avis, rapporté~; aucune exception sur 3\,000 ajustements, borne supérieure de Clopper-Pearson 0,12~\% au niveau 95~\% bilatéral, indicative, les ajustements n'étant pas indépendants, les mêmes jeux étant lissés à $z = 2$, 3 et~4 selon l'avis). La
+    source ne traite pas ce cas~: Biessy (arXiv:2306.06932 v5, relu sur le
+    PDF de même SHA-256 que \code{REFERENCE\_METHODE\_LISSAGE\_POISSON})
+    énonce seulement que la limite $\lambda \to \infty$ est le polynôme de degré $q - 1$ (notre $z - 1$) qui maximise la vraisemblance (§~4.2, p.~14, résultat annoncé «~which we later show~», sans démonstration localisée dans le texte relu), que l'extrapolation hors des données suit ce polynôme (§~7.2,
+    p.~37~; annexe~G, p.~63) et que des pénalités d'ordre élevé
+    «~may induce unstable or erratic behaviour outside the data range~»
+    (§~8, p.~41)~; une suite de bord sans décès est \emph{dans} la plage,
+    ses cellules exposées gardant leur terme $-E^c e^{\theta}$ dans la
+    vraisemblance~: le rapprochement avec ce comportement hors des données
+    est un argument de l'outil, non un résultat de la source.
+    \emph{Pourquoi $z \ge 2$ seulement} (résultat exact, spécification,
+    §~1~; ADR 0017, point~5.9~(ii))~: à $z = 1$, sur une suite de bord
+    inférieur de $r$ cellules sans décès, l'équation du score sommée sur
+    les cellules $i \le j$ ($j \le r$) donne $\hat\theta_{j+1} -
+    \hat\theta_j = \bigl(\sum_{i \le j} \hat m_i\bigr)/\lambda$~; la
+    descente de $\hat\theta$ vers le bord est donc au plus $r \hat M_r /
+    \lambda$, $\hat M_r = \sum_{i \le r} \hat m_i$, et se borne d'elle-même,
+    l'espace non pénalisé se réduisant aux constantes (aucune pente libre).
+    \emph{Avertissement} \code{lissage\_bord\_sans\_deces} (étape
+    \code{lissage}~; ni refus, ni seuil, aucune valeur modifiée)~: sous
+    \code{wh\_poisson} seul et à $z \ge 2$ seulement, sous \code{declare}
+    comme sous \code{laml}~; une suite est \emph{signalée} si elle compte
+    au moins une cellule exposée ($E^c > 0$~; le filtre est sans effet tant
+    que le refus \code{lissage\_plage\_bornee\_sans\_exposition} garantit
+    les deux cellules extrêmes exposées, et reste juste s'il était
+    assoupli)~; un avertissement par segment qui a au moins une suite
+    signalée, les deux bords réunis dans un seul message, segments dans
+    l'ordre de la table d'exposition~; \code{nombre} est le nombre total de
+    cellules des suites signalées du segment, cellules sans exposition
+    intérieures comprises. Le déclenchement est exact~: il se lit sur les
+    indicateurs $D > 0$ et $E^c > 0$ (\code{suites\_bord\_sans\_deces()}),
+    sans arithmétique flottante ni constante, et ne dépend ni de $\lambda$,
+    ni du critère. Le message ne contient aucun nombre flottant (Q2~(a))~:
+    les chaînes des références sont comparées à l'identique, et un $\hat q$
+    cité y bougerait sous une simple permutation des lignes de l'entrée
+    (constat de mesure de la spécification, §~4~: $\hat q$ du segment
+    \code{F} à 20~ans de R16 change au septième chiffre significatif sous
+    la permutation de graine 22028715, rapporté).
+    Texte du moteur (\code{R/lissage.R}, recopié tel quel)~: «~Lissage,
+    \%s~: aucun décès observé sur \%s de la plage d'âges \%d à \%d (z =
+    \%d). L'absence de décès y est compatible avec des taux arbitrairement
+    petits~: la table lissée y suit approximativement le prolongement,
+    ajusté sur les âges voisins, de la partie non pénalisée du lissage
+    (polynôme de degré z - 1 en ln mu), et peut y être très inférieure à la
+    mortalité réelle sans qu'aucun refus ni la validation ne le signale
+    (lire qx et borne\_sup\_credibilite de la table lissée à ces âges).
+    Remèdes~: restreindre la plage d'âges aux âges où des décès sont
+    observés, réduire l'ordre des différences, ou raccorder ces âges à une
+    table de référence ou les fermer. Aucune valeur n'est modifiée.~», le
+    premier \code{\%s} étant le segment cité, le second, pour chaque bord
+    signalé, «~\%d cellule(s) consécutive(s) du bord inférieur (âge(s)
+    \ldots)~» ou «~\ldots{} du bord supérieur \ldots~», deux bords joints
+    par «~et~», les âges séparés par une virgule. Sous
+    \code{wh\_quadratique}, le défaut de bord est d'une autre nature, une
+    surestimation, et n'est pas signalé (issue~\#426). \emph{Limite~:
+    effondrement intérieur non signalé} (Q4~(a)). Un $\hat q$ très petit
+    entre deux âges qui portent des décès n'est pas une suite de bord~:
+    l'avertissement ne s'y déclenche pas. Cas d'origine de
+    l'issue~\#408~: âges 20 à~90, $E^c = $ \code{round(1000 * exp(-0.01 *
+    (age - 20)), 3)}, un décès à chacun des âges 20, 55 et~90 (3~décès sur
+    71~âges), $z = 4$ ($C = 4$), $\lambda = 100$ déclaré~:
+    \code{lisser\_poisson()} produit en 17~itérations un ajustement de plus
+    petit $\hat q$ égal à $7{,}8 \cdot 10^{-77}$, à 31~ans, avec 62~âges à
+    $\hat q < 10^{-6}$, et \code{suites\_bord\_sans\_deces()} ne rend
+    aucune suite (constat de mesure, R~4.3.3, remesure de
+    \code{docwriter} du 01/12/2026~; témoin T10,
+    section~\ref{sec:lissage-verifications}). La table y est produite~;
+    dans la construction de bout en bout de l'avis P-1 (§~1, rapporté),
+    seuls les tests des signes et de Wilcoxon de la validation
+    \code{lissee} rejettent, sans désigner la cause. La limite vise des
+    jeux dégénérés~; sur les 3\,000 ajustements simulés cités plus haut,
+    aucune cellule à $\hat q < q\text{ vrai}/100$ hors d'une suite de bord
+    (constat de simulation, rapporté~; hypothèse au-delà de la loi et des
+    profils simulés). Une table lissée se lit donc, aux bords comme à
+    l'intérieur, avec ses colonnes \code{qx} et
+    \code{borne\_sup\_credibilite}.
   \item \textbf{États et force}~: une ligne est \code{interpolee} si
     $E^c = 0$ (prioritaire), sinon \code{qx\_arrondi\_un} si \code{qx} ou
     une borne vaut~1 par arrondi ($\mu \ge 54 \ln 2$, $e^{-\mu} < 2^{-54}$~;
@@ -15192,7 +15448,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     d'arrondi déplace lambda\^{} au-delà de la tolérance de Brent (1e-6 en ln
     lambda), de l'ordre de 1e-5 en relatif sur un jeu simulé de 71 âges par
     segment (constat de mesure~: 2,5e-5 au plus sur 23 permutations des
-    lignes de l'entrée de R16)~»~; ce maximum est celui du script
+    lignes de l'entrée de R16, sous R 4.3.3, BLAS et LAPACK 3.12.0, hors
+    plateforme de référence)~»~; ce maximum est celui du script
     \code{tests/mesures/}\allowbreak\code{permutation\_parametre\_lissage.R}
     (hors des batteries et hors CI, sans seuil~; issue~\#388)~: plan de R16
     de \code{plans\_reference} sur l'entrée \code{jeu\_reference} (fonctions
@@ -15209,11 +15466,13 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     segment~1~; $1{,}2371 \cdot 10^{-5}$ au plus sur le segment~2), arrondi
     par excès à deux chiffres significatifs dans le texte du statut~; mesure
     sur le code de \code{ad80134}, R~4.3.3, hors plateforme de référence,
-    BLAS et LAPACK 3.12.0~; \emph{constat de simulation} sur un nombre fini
-    de permutations (le texte du moteur dit «~constat de mesure~», terme
-    que l'ADR 0009, annotation du 26/11/2026, (c)~3, emploie pour le même
-    type de maximum sous permutation~; même statut~: constat empirique),
-    non borne démontrée~: la permutation tient lieu de
+    BLAS et LAPACK 3.12.0, retrouvée sous les mêmes versions de R, BLAS et
+    LAPACK sur le code de \code{ff000e7} (même maximum, même graine, même
+    segment~; issue~\#414) et de \code{2b8a1fc} (mêmes maxima par
+    segment)~;
+    \emph{constat de mesure} sur un nombre fini de permutations~: le
+    maximum mesuré minore le maximum sur toutes les permutations, il n'en
+    est pas une borne démontrée~; la permutation tient lieu de
     changement de plateforme, elle n'en est pas un, et l'écart n'est ni une
     erreur d'estimation ni une erreur Monte-Carlo (mêmes données, lignes
     dans un autre ordre). Le texte antérieur («~jusqu'à 2,1e-5 sous
@@ -15232,7 +15491,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     ($S(\hat\theta)$, échelle $\ln\mu$)~: approximation numérique et
     descriptif~; résidus~: nuls à la convergence près.
   \item \textbf{Références}~: G.~Biessy, \emph{Whittaker-Henderson Smoothing
-    Revisited}, arXiv:2306.06932 v5, §~4.1 (vraisemblance pénalisée), §~4.2, p.~15 (conservation des décès, SMR de 100~\%), §~5.1, p.~15 (degrés de liberté effectifs, trace de la matrice chapeau), §~5.4, p.~19 (LAML),
+    Revisited}, arXiv:2306.06932 v5, §~4.1 (vraisemblance pénalisée), §~4.2, p.~14 (limite $\lambda \to \infty$, polynôme de degré $z - 1$ qui maximise la vraisemblance) et p.~15 (conservation des décès, SMR de 100~\%), §~5.1, p.~15 (degrés de liberté effectifs, trace de la matrice chapeau), §~5.4, p.~19 (LAML),
+    §~7.2, p.~37, §~8, p.~41, et annexe~G, p.~63 (comportement hors des données, cité pour les suites de bord sans décès, ci-dessus),
     annexe~D, algorithme~1, p.~54 (section~\ref{sec:references})~; identité
     recopiée dans les paramètres (\code{REFERENCE\_METHODE\_LISSAGE\_POISSON}).
     Le «~WH original~» de la source (lissage de $\ln(D/E^c)$ pondéré par
@@ -15316,9 +15576,13 @@ Sous \code{wh\_poisson}~:
   \item \code{diagnostics}~: les mêmes, \code{exposition\_centrale\_hors\_plage}
     (somme de $E^c$ hors de la plage) remplaçant
     \code{exposition\_initiale\_hors\_plage}~;
-  \item avertissements \code{lambda\_a\_la\_borne} (un par segment concerné)
-    et \code{qx\_arrondi\_un} (toutes les lignes concernées, interpolées
-    comprises), module \code{lissage}.
+  \item avertissements, module \code{lissage}, dans cet ordre~:
+    \code{lambda\_a\_la\_borne} (un par segment concerné, sous \code{laml}),
+    \code{lissage\_bord\_sans\_deces} (à $z \ge 2$ seulement, un par
+    segment dont une suite de bord sans décès compte une cellule exposée,
+    \code{nombre} égal au total des cellules de ses suites~; issue~\#408,
+    section~\ref{sec:lissage-poisson}) et \code{qx\_arrondi\_un} (toutes les
+    lignes concernées, interpolées comprises).
 \end{itemize}
 Les noms de lignes de chaque \code{data.frame} de l'étape sont
 automatiques, condition de l'écriture des références (issue~\#225,
@@ -15360,7 +15624,17 @@ sur 12 cellules) et B2 ($h = 10^{-10}$~: $g = \hat q$ à $10^{-8}$ près
 sur les cellules de poids non nul)~; les lignes de \code{ETAPES}, de
 \code{PARAMETRES\_ETAPES} et de \code{MATRICE\_RECETTES}~; chaque refus
 de la section~\ref{sec:lissage-etape} levé seul, avec module, motif et
-message, et leur ordre~; la structure de \code{etapes\$lissage}, la table
+message, et leur ordre~; les témoins de l'interpolation à poids très
+inégaux (issue~\#411~; section~\ref{sec:lissage-quadratique}, «~Interpolation
+et perte de rang~»), en appel direct de \code{lisser\_quadratique()}
+(âges 40 à~60, $z = 2$, $h = 100$, cellules pondérées aux âges 42 et~54~:
+poids 1 et~1, rang plein et leviers égaux à~1 à $10^{-6}$ près~; poids 1
+et $10^{-20}$, rang seul rendu, inférieur à~21) et de bout en bout
+($E^i = 10^4$ et $2 \cdot 10^{-9}$ aux âges de bord, refus
+\code{lissage\_systeme\_rang\_deficient})~; neutraliser la condition de
+refus de l'appelant fait échouer le témoin de bout en bout, la
+neutraliser avec le retour du rang seul fait échouer les deux (mutations
+rapportées par le commit \code{3e2d8d7})~; la structure de \code{etapes\$lissage}, la table
 lissée recalculée par \code{lisser\_quadratique()} sur les entrées de
 l'étape, le passage de la table par \code{table\_construite()}, les
 leviers (nuls sur une cellule interpolée, somme par segment
@@ -15498,12 +15772,40 @@ $\hat\lambda = 10$ (borne inférieure), 47 âges 44 à~90~; à $C = 6 > z$
 l'issue~\#389~: table produite, $q = 0$ et levier nul sur ces cellules
 exposées)~; deux segments refusés (F, 31 âges 60 à~90~; H, 43 âges 48
 à~90~; message au pluriel)~; ces quatre tests échouent sur l'état
-antérieur (mutation)~; un témoin non dégénéré à $C = z$ (décès aux âges
+antérieur (mutation)~; la branche «~levier nul~» du même critère, sur un
+ajustement fabriqué (\code{lisser\_poisson()} enrobée, levier forcé à~0
+à l'âge~50 des deux segments, $z = 2$, $\lambda = 100$~: refus, une
+cellule par segment~; sans l'enrobage, table produite~; issue~\#412)~; un témoin non dégénéré à $C = z$ (décès aux âges
 20, 55 et~90, $\lambda = 10^6$~: table produite, 71 âges H
 \code{observee}, $q > 0$ et levier $> 0$) et le témoin de la limite~(i)
 (décès aux âges 55 et~58, $\lambda = 10^3$~: table produite, plus petit
 $\hat q$ inférieur à $10^{-140}$, borne supérieure de crédibilité
-arrondie à~1 sur 57 âges, état \code{qx\_arrondi\_un})~; le recoupement B1 ($\lambda =
+arrondie à~1 sur 57 âges, état \code{qx\_arrondi\_un})~;
+l'avertissement \code{lissage\_bord\_sans\_deces} (issue~\#408, témoins
+T1 à~T10 de la spécification, sur le jeu des âges 40 à~60, $z = 2$,
+$\lambda = 100$ déclaré, sauf mention~; messages attendus écrits à la
+main)~: bord inférieur seul (T1), bord supérieur seul (T2), deux bords
+en une seule ligne, \code{nombre} égal à la somme (T3), aucune ligne sans
+suite de bord, ou avec des cellules sans décès seulement intérieures (T4),
+cellule sans exposition intérieure à une suite citée et comptée (T5),
+cellule de bord sans exposition refusée par
+\code{lissage\_plage\_bornee\_sans\_exposition} et, en appel direct de
+\code{suites\_bord\_sans\_deces()}, suite sans cellule exposée non rendue
+(T6), ordre des segments et ordre d'émission
+\code{lambda\_a\_la\_borne}, \code{lissage\_bord\_sans\_deces},
+\code{qx\_arrondi\_un} (T7), lignes \code{identical()} sous $\lambda =
+10^2$, $10^6$ et \code{laml} (T8), aucune ligne à $z = 1$ (T9), aucune
+ligne sur le cas d'origine de l'issue (T10, limite de la
+section~\ref{sec:lissage-poisson}, plus petit $\hat q$ inférieur à
+$10^{-60}$, seuil lâche~: le minimum mesuré, $7{,}8 \cdot 10^{-77}$ à
+31~ans sous R~4.3.3, BLAS et LAPACK 3.12.0, dépend de la plateforme, et
+le second plus petit, $1{,}26 \cdot 10^{-76}$ à 79~ans, en est trop
+proche pour exiger l'âge du minimum)~; les témoins positifs échouent sur l'état
+antérieur, et chacune des six mutations de la spécification (toute
+cellule sans décès signalée, suite allongée ou raccourcie d'une cellule,
+filtre des cellules exposées retiré, bords inversés, émission à $z = 1$,
+ordre d'émission changé) fait échouer au moins un témoin (mesures
+rapportées par le commit \code{4dc4fde})~; le recoupement B1 ($\lambda =
 10^{12}$~: valeurs ajustées contre la régression de Poisson polynomiale
 de \code{stats::glm()}, à $10^{-6}$ près en relatif)~; les catalogues et
 les constantes~; chaque refus propre à la variante levé seul, avec son
@@ -15632,10 +15934,11 @@ ici (E3.4).
 \catalogue{fonctions-lissage}{iteration\_pirls()} & interne & $\theta$, $D$, $E^c$, cellules exposées, bloc de pénalité & une itération de Newton de \code{wh\_poisson} (réponse de travail, QR des moindres carrés augmentés)~; signale un itéré non fini ou un rang perdu \\
 \catalogue{fonctions-lissage}{log\_det\_penalite()} & interne & $n$, $z$ & $\ln \lvert K^{\mathsf T} K \rvert_+$ par la forme close exacte, évaluée par \code{lgamma()} et \code{log()} en $O(z)$ (\code{wh\_poisson}~; issue~\#249) \\
 \catalogue{fonctions-lissage}{decompte\_maximum()} & interne & indicateurs des cellules exposées et des cellules avec décès d'un segment, dans l'ordre des âges & décompte $C$ (\code{integer}) des blocs de cellules exposées avec décès, entier, sans arithmétique flottante~; le maximum de \code{wh\_poisson} existe si et seulement si $C \ge z$ (résultat exact, section~\ref{sec:lissage-poisson}~; issue~\#247) \\
+\catalogue{fonctions-lissage}{suites\_bord\_sans\_deces()} & interne & décès $D$ et indicateurs des cellules exposées ($E^c > 0$) d'un segment, dans l'ordre des âges, avec au moins un décès & indices (\code{integer}) de la suite de bord inférieur et de la suite de bord supérieur sans décès, chacune vide si elle ne compte aucune cellule exposée, sans arithmétique flottante~; lue par l'avertissement \code{lissage\_bord\_sans\_deces} de \code{wh\_poisson} à $z \ge 2$ (section~\ref{sec:lissage-poisson}~; issue~\#408) \\
 \catalogue{fonctions-lissage}{arret\_pirls()} & interne & déviances pénalisées de l'itéré et du candidat, nombre de divisions du pas, décrément de Newton du pas complet, seuil & \code{TRUE} si et seulement si la déviance ne décroît plus de la tolérance relative de \code{wh\_poisson} et, après un pas raccourci, le décrément est fini et au plus le seuil (règle d'arrêt, section~\ref{sec:lissage-poisson}~; issue~\#249) \\
 \catalogue{fonctions-lissage}{lisser\_poisson()} & interne & $D$, $E^c$, $\lambda$, $z$, âges d'un segment & maximum de la vraisemblance de Poisson pénalisée à $\lambda$ fixé (départ, itérations, recherche linéaire, arrêt), puis $\hat\theta$, variances, leviers, $\nu$, LAML, déviance pénalisée, résidus~; ou l'échec (\code{non\_convergent}, \code{rang\_deficient}) (section~\ref{sec:lissage-poisson}) \\
 \catalogue{fonctions-lissage}{choisir\_lambda\_poisson()} & interne & $D$, $E^c$, $z$, âges, intervalle de $\lambda$ & $\hat\lambda$ par la LAML~: grille à froid, extrémités aux bornes déclarées, Brent si le meilleur point est intérieur, la borne sinon~; ajustement retenu et borne atteinte, ou l'échec et son $\lambda$ \\
-\catalogue{fonctions-lissage}{lisser\_segments\_poisson()} & interne & cellules, segments, décomptes, paramètres de l'étape & suite de \code{calculer\_lissage()} sous \code{wh\_poisson}~: refus, dans l'ordre, \code{lissage\_interpolation\_}\allowbreak\code{deces\_nul}, \code{lissage\_maximum\_}\allowbreak\code{inexistant} (avant toute itération~; issue~\#247), \code{lissage\_systeme\_}\allowbreak\code{rang\_deficient}, \code{lissage\_non\_}\allowbreak\code{convergent}, \code{lissage\_maximum\_}\allowbreak\code{non\_representable} (ajustement retenu~; issue~\#389), puis table lissée et bornes, segments, avertissements \\
+\catalogue{fonctions-lissage}{lisser\_segments\_poisson()} & interne & cellules, segments, décomptes, paramètres de l'étape & suite de \code{calculer\_lissage()} sous \code{wh\_poisson}~: refus, dans l'ordre, \code{lissage\_interpolation\_}\allowbreak\code{deces\_nul}, \code{lissage\_maximum\_}\allowbreak\code{inexistant} (avant toute itération~; issue~\#247), \code{lissage\_systeme\_}\allowbreak\code{rang\_deficient}, \code{lissage\_non\_}\allowbreak\code{convergent}, \code{lissage\_maximum\_}\allowbreak\code{non\_representable} (ajustement retenu~; issue~\#389), puis table lissée et bornes, segments, avertissements \code{lambda\_a\_la\_}\allowbreak\code{borne}, \code{lissage\_bord\_}\allowbreak\code{sans\_deces} ($z \ge 2$~; issue~\#408) et \code{qx\_arrondi\_un}, dans cet ordre \\
 \catalogue{fonctions-lissage}{calculer\_lissage()} & interne & table d'exposition, résultat de l'étape \code{brut}, segmentation, convention retenue, paramètres de l'étape & fonction d'étape \code{lissage}~: paramètres, résultat (\code{table\_lissee}, \code{segments}, dont la dimension de l'espace non pénalisé de chaque segment, issue~\#242), diagnostics, avertissements~; refus en cours d'étape (section~\ref{sec:lissage-etape})~; ne refait aucun contrôle de \code{valider\_plan()} \\
 \end{longtable}
 }
@@ -16571,7 +16874,10 @@ paramètres estimés sur ces données~:
     lissage, issue~\#242), égale à l'ordre des différences $z$ sous
     Whittaker-Henderson, cas normal comme Poisson, est interpolé~: sous~(a), le polynôme de degré au plus $z-1$ qui passe par ses $z$ taux bruts annule $F$ et $S$, donc $M$, et il est le minimum unique (section~\ref{sec:lissage-quadratique})~; sous~(b), celui qui passe par les $\ln(D/E^c)$ de ses $z$ cellules exposées, toutes à décès positifs (sinon refus \code{lissage\_interpolation\_deces\_nul}), annule la pénalité et maximise chaque terme de la vraisemblance (section~\ref{sec:lissage-poisson}). Sous l'une et l'autre, chaque levier pondéré vaut~1 en arithmétique exacte (preuve écrite)~: pour une cellule pondérée $x$, soit $v$ le vecteur des valeurs, aux âges de la plage, du polynôme de degré au plus $z-1$ qui vaut~1 en $x$ et~0 aux $z-1$ autres cellules pondérées~; $Kv = 0$ et $Wv = w_x e_x$ ($W = \operatorname{Diag}(w)$ sous~(a), $\operatorname{Diag}(\hat m)$ sous~(b)), donc $(W + hK^{\mathsf T}K)\,v = w_x e_x$ ($\lambda$ au lieu de $h$ sous~(b)), d'où $v = w_x V e_x$ et $w_x V_{xx} = v_x = 1$.
     Calculée en flottant, la somme de ses leviers retenus s'en écarte de
-    l'ordre de l'arrondi, ce qui publiait un ddl voisin de~0, parfois
+    l'ordre de l'arrondi, davantage à poids très inégaux (jusqu'à
+    $5{,}65 \cdot 10^{-9}$ sur le constat de mesure de l'issue~\#411,
+    section~\ref{sec:lissage-quadratique}, «~Interpolation et perte de
+    rang~»), ce qui publiait un ddl voisin de~0, parfois
     négatif. Dans un tel segment, la somme
     des leviers retenus est donc posée exactement au nombre de ses cellules
     retenues pondérées, et sa contribution au ddl vaut exactement le nombre
@@ -24545,7 +24851,13 @@ paramètres (attribut \code{parametres}), sont construites par le module~:
     \[
       q_x = 1 - \exp\Bigl(-A - B\,c^{x}\,\frac{c-1}{\ln c}\Bigr)~;
     \]
-    elle est évaluée telle quelle, sauf aux âges où $c^{x}$ dépasse le plus
+    elle est évaluée sous la forme $q_x = -\mathrm{expm1}(-H_x)$, où
+    $H_x = A + B\,c^{x}\,(c-1)/\ln c$ est le taux cumulé sur l'année, par
+    \code{expm1()} et non par $1 - e^{-H_x}$, qui perd des chiffres par
+    annulation quand $H_x$ est petit (issue~\#421~; même méthode que
+    pour la table logistique ci-dessous). Le terme
+    $B\,c^{x}\,(c-1)/\ln c$ est évalué par l'expression directe, sauf aux
+    âges où $c^{x}$ dépasse le plus
     grand double et vaut \code{Inf} ($x \ln c$ au-delà du logarithme du plus
     grand double, $\approx 709{,}78$, à l'arrondi de la puissance près), où le
     terme $B\,c^{x}\,(c-1)/\ln c$ est calculé par $\exp\bigl(\ln B + x \ln c +
@@ -24560,11 +24872,17 @@ paramètres (attribut \code{parametres}), sont construites par le module~:
     l'expression directe donnait $q_x = 1$ quel que soit le terme~; au-delà, et
     en particulier si le terme dépasse lui-même le plus grand double, $q_x$
     vaut~1, arrondi correct en double de $1 - e^{-A-\text{terme}}$, alors à
-    moins d'un demi-écart entre doubles de~1. Ailleurs, l'expression directe est
-    inchangée
-    (identité au bit des $q_x$, constat de batterie). Statut~: formule
+    moins d'un demi-écart entre doubles de~1. Ailleurs, l'expression directe
+    du terme est inchangée depuis l'issue~\#394 (les $q_x$ sont identiques
+    au bit à $-\mathrm{expm1}$ de $A$ plus l'expression directe, constat de
+    batterie). Sous la loi des tests ci-dessous, \code{expm1()} change 100
+    des 121~$q_x$, d'au plus 1\,214~unités au dernier rang (à l'âge~5~; écart relatif d'au plus $2{,}1 \cdot 10^{-13}$, à l'âge~9), et la nouvelle évaluation
+    coïncide avec une série de Taylor de $1 - e^{-H}$ aux 36~âges où
+    $H_x < 10^{-3}$, à 2~fois l'epsilon machine relatif près dans le test,
+    ce que $1 - e^{-H_x}$ manque (écart supérieur à $10^{-14}$ relatif~;
+    valeurs calculées, R~4.3.3). Statut~: formule
     exacte, évaluation en double précision (approximation numérique)~;
-    l'issue n'ajoute aucun refus, et $c = 1$ reste refusé. La table est
+    les issues~\#394 et~\#421 n'ajoutent aucun refus, et $c = 1$ reste refusé. La table est
     sans distinction de sexe (\code{ensemble}). Les tests
     emploient $A = 2\cdot 10^{-4}$, $B = 2{,}5\cdot 10^{-5}$, $c = 1{,}1$, âges
     0 à 120 (\emph{choix de conception} de la spécification, sans prétention
@@ -26940,11 +27258,16 @@ reproduites ici (E3.4).
 synthétiques (valeurs de la spécification, et recoupement par
 \code{stats::integrate()}, que le simulateur n'emploie pas)~; pour
 la table de Gompertz-Makeham aux âges où $c^{x}$ déborde (issue~\#394),
-l'absence de refus et $q_x = 1 - e^{-A}$ exactement pour $B = 0$, et
+l'absence de refus et $q_x$ égal au bit à \code{-expm1(-A)} évalué en
+double pour $B = 0$, et
 $q_x = 0$ pour $A = B = 0$, jusqu'au plus grand âge admis, $q_x < 1$
 recoupé à $10^{-12}$ relatif près pour un $B$ infime, la continuité
-quand $B \to 0$ et quand $c \to 1^{+}$, l'identité au bit à
-l'expression directe aux âges où $c^{x}$ est fini, et le maintien des
+quand $B \to 0$ et quand $c \to 1^{+}$, l'identité au bit des $q_x$ à
+$-\mathrm{expm1}$ de $A$ plus l'expression directe du terme aux âges où
+$c^{x}$ est fini, l'accord des $q_x$ à 2~fois l'epsilon machine relatif
+près avec une série de Taylor de $1 - e^{-H}$, calculée dans le test, aux
+36~âges où $H_x < 10^{-3}$, avec le contrôle que $1 - e^{-H_x}$ s'en
+écarte de plus de $10^{-14}$ relatif (issue~\#421), et le maintien des
 refus \code{loi\_invalide} ($c = 1$, $B < 0$, âge négatif)~; les dates
 d'anniversaire, 29~février compris (recoupement par \code{as.Date()}~;
 comparaison à \code{age\_revolu()} du module \code{donnees}, écrite
@@ -27263,7 +27586,7 @@ identique, attribut compris, dans un autre processus R.
 \catalogue{fonctions-simulation}{ORDRE\_TIRAGES\_DEFAUTS} & constante & --- & ordre des tirages des défauts, consigné dans l'attribut \code{defauts} \\
 \catalogue{fonctions-simulation}{DEFAUTS\_FORMES} & constante & --- & règles des défauts par forme, lues par le nom de forme (\code{lignes} pour \code{forme = NULL}, \code{agregats}, \code{stocks\_successifs})~: catalogue, combinaisons, domaine de \code{cible}, unités à cible requise, types exclusifs (stocks successifs~: \code{inventaire\_perdu}~; champ absent pour les autres formes), ordre des tirages et texte de validité consignés~; l'entrée \code{lignes} reprend à l'identique les trois constantes précédentes (tableaux~\ref{tab:catalogue-defauts}, \ref{tab:catalogue-defauts-agregats} et~\ref{tab:catalogue-defauts-stocks}) \\
 \catalogue{fonctions-simulation}{defaut\_ages\_synthetiques()} & interne & âges & \code{""} si les âges forment un vecteur numérique non vide d'entiers de 0 à \code{.Machine\$integer.max}, sinon le texte du défaut du premier âge fautif (manquant, non fini, non entier, négatif, supérieur au plus grand entier du moteur), valeur citée au format \code{\%.17g} et position, ou du vecteur vide ou non numérique~; règle unique des âges des trois tables synthétiques, aide de message (section~\ref{sec:loi-vraie}, «~Âges déclarés~»~; issue~\#234) \\
-\catalogue{fonctions-simulation}{table\_gompertz\_makeham()} & interne & $A$, $B$, $c$, âges & table synthétique de Gompertz-Makeham, de nom constant «~Gompertz-Makeham synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; terme $B\,c^{x}(c-1)/\ln c$ calculé par $\exp(\ln B + x \ln c + \ln((c-1)/\ln c))$ aux seuls âges où $c^{x}$ déborde, d'où $q_x = 1 - e^{-A}$ pour $B = 0$ (issue~\#394)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus)~; $A$, $B$ ou $c$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
+\catalogue{fonctions-simulation}{table\_gompertz\_makeham()} & interne & $A$, $B$, $c$, âges & table synthétique de Gompertz-Makeham, de nom constant «~Gompertz-Makeham synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; terme $B\,c^{x}(c-1)/\ln c$ calculé par $\exp(\ln B + x \ln c + \ln((c-1)/\ln c))$ aux seuls âges où $c^{x}$ déborde, d'où $q_x = 1 - e^{-A}$ pour $B = 0$ (issue~\#394)~; $q_x$ par \code{expm1()} (issue~\#421)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus)~; $A$, $B$ ou $c$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
 \catalogue{fonctions-simulation}{table\_logistique()} & interne & $a$, $b$, $c$, âges & table synthétique logistique (Kannisto si $a = 0$), de nom constant «~Logistique synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus)~; $a$, $b$ ou $c$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
 \catalogue{fonctions-simulation}{table\_constante()} & interne & $q$, âges, nom & table synthétique à $q_x$ constant, de nom déclaré par l'appelant, source marquée UTF-8 (issue~\#156)~; refus \code{loi\_invalide} ($q$, puis âges par l'aide ci-dessus)~; $q$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
 \catalogue{fonctions-simulation}{loi\_effective()} & interne & loi d'une transition, cause, sexes, catalogue des tables embarquées (par défaut celui du package, injecté par les tests) & $q^{s}_x$ et $\mu_x$ par sexe~; refus \code{loi\_invalide}, dans l'ordre~: une loi qui n'est pas la liste (\code{table}, \code{facteurs}), une table de classe d'encodage \code{bytes} (issue~\#150), une table à axe temporel, \code{annee} ou \code{generation} (issue~\#272), une table qui n'est pas l'objet que rendrait le constructeur, jugée par l'assistant d'état du module \code{donnees} avant toute lecture de colonne, cohérence de la liste des colonnes et de leurs noms comprise (issues~\#253 et~\#365), une table de statut \code{embarquee} au nom absent du catalogue («~absente~») ou différente de la table de même nom du catalogue, métadonnées ou valeurs, par la règle \code{ecarts\_table\_catalogue()} du module \code{donnees} («~discordante~»~; un refus de la construction de la table du catalogue remontant tel quel~; issue~\#393), puis la forme exacte des facteurs \\
@@ -27435,8 +27758,8 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     17/09/2025 (\url{https://arxiv.org/pdf/2306.06932v5}~; SHA-256
     \code{1af94c962b3f6b9cc1bc571ccec08856}\allowbreak\code{30454cb52f14b6d43753b8b0ed0b1cdd}~;
     lecture consignée dans \code{docs/recherche/}\allowbreak\code{2026-11-11-biessy-whittaker-henderson.md}),
-    §~4.1 (vraisemblance de Poisson pénalisée), §~4.2, p.~15 (conservation des décès, SMR de 100~\%), §~5.1, p.~15 (degrés de liberté effectifs, trace de la matrice chapeau), §~5.4, p.~19 (LAML), annexe~D, algorithme~1, p.~54 (pages 15,
-    19 et 54 relues le 12/11/2026 sur le texte extrait du même PDF)~;
+    §~4.1 (vraisemblance de Poisson pénalisée), §~4.2, p.~14 (limite $\lambda \to \infty$) et p.~15 (conservation des décès, SMR de 100~\%), §~5.1, p.~15 (degrés de liberté effectifs, trace de la matrice chapeau), §~5.4, p.~19 (LAML), §~7.2, p.~37, §~8, p.~41, et annexe~G, p.~63 (comportement hors des données), annexe~D, algorithme~1, p.~54 (pages 15,
+    19 et 54 relues le 12/11/2026 sur le texte extrait du même PDF~; pages 14, 37, 41 et~63 relues le 01/12/2026 sur le texte extrait du même PDF, la page~41 aussi sur son image, pour les suites de bord sans décès, issue~\#408)~;
     sections~\ref{sec:lissage-quadratique} et~\ref{sec:lissage-poisson}.\par}
   \item W.~Hoeffding, \emph{Probability inequalities for sums of bounded
     random variables}, \emph{Journal of the American Statistical

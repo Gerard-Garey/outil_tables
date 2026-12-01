@@ -412,7 +412,7 @@ TOLERANCES <- c(
   # r = somme ab / somme b^2 et S^r = somme (a - r b)^2, sous la règle
   # relative 3.3 (ADR 0009, annotation du 26/11/2026, (d) ; M429) : écarts
   # relatifs sous permutation des lignes de R15 jusqu'à 9,65e-13 (vingt-trois
-  # permutations, constat de simulation rapporté) ; 1e-12 n'en couvrirait que
+  # permutations, constat de mesure rapporté) ; 1e-12 n'en couvrirait que
   # 1,04 fois le plus grand. Reclassées de 1e-14.
   "coherence_regularite/resultat/regularite/regularite" = 1e-10,
   "coherence_regularite/resultat/regularite/r_estime" = 1e-10,
@@ -424,7 +424,7 @@ TOLERANCES <- c(
 # Classes absolues, distinctes de CLASSES_TOLERANCE : nom_classe() retrouve une
 # classe relative par sa valeur, et 1e-10 comme 1e-12 sont déjà des classes
 # relatives ((b) 1). Statut de tau : constat de mesure sur vingt-trois
-# permutations des lignes de l'entrée (constat de simulation), non borne
+# permutations des lignes de l'entrée, non borne
 # démontrée ((c) 3) ; condition de réexamen : (c) 5.
 CLASSES_ABSOLUES <- c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12)
 

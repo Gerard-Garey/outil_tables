@@ -928,6 +928,122 @@ verifier("G qx_arrondi_un : H, âge 60, E^c = 0,2 et D = 10 (mu^ voisin de 50 >=
     is.list(tablexp:::table_construite(x$etapes, "sexe", "lissage"))
 })
 
+# --- W. Avertissement lissage_bord_sans_deces (#408) ------------------------------
+# Spécification d'actuary-approfondi, commentaire 7309097630 de #408 (décisions
+# du mainteneur du 01/12/2026 : Q1 (a) wh_poisson seul, z >= 2 ; Q2 (a)
+# message sans flottant), témoins T1 à T10. Suite de bord : de la première
+# (dernière) cellule de la plage à celle qui précède (suit) la première
+# (dernière) cellule avec D > 0, signalée si elle compte une cellule exposée ;
+# un avertissement par segment, les deux bords réunis, nombre = cellules des
+# suites. Jeu jeu() (âges 40 à 60, décès F de DF, sans suite de bord), décès H
+# annulés aux âges indiqués ; lambda = 100 déclaré, z = 2, sauf mention.
+DF <- round(DH * 0.6)
+dh_408 <- function(ages_nuls) { d <- DH; d[AGES %in% ages_nuls] <- 0; d }
+jeu_408 <- function(ages_nuls) jeu(dh = dh_408(ages_nuls), df = DF)
+# Message attendu (valeur calculée à la main) : sexe, bords (liste nommée
+# inferieur / superieur des âges de chaque suite signalée), plage, z.
+MESSAGE_408 <- function(sexe, bords, p1 = 40L, p2 = 60L, z = 2L) {
+  libelle <- c(inferieur = "inférieur", superieur = "supérieur")
+  sur <- paste(vapply(names(bords), function(b)
+    paste0(length(bords[[b]]), " cellule(s) consécutive(s) du bord ", libelle[[b]], " (âge(s) ",
+           paste(bords[[b]], collapse = ", "), ")"), ""), collapse = " et ")
+  paste0("Lissage, sexe = « ", sexe, " » : aucun décès observé sur ", sur, " de la plage d'âges ", p1, " à ", p2,
+         " (z = ", z, "). L'absence de décès y est compatible avec des taux arbitrairement petits : la table lissée y ",
+         "suit approximativement le prolongement, ajusté sur les âges voisins, de la partie non pénalisée du lissage ",
+         "(polynôme de degré z - 1 en ln mu), et peut y être très inférieure à la mortalité réelle sans qu'aucun refus ",
+         "ni la validation ne le signale (lire qx et borne_sup_credibilite de la table lissée à ces âges). Remèdes : ",
+         "restreindre la plage d'âges aux âges où des décès sont observés, réduire l'ordre des différences, ou ",
+         "raccorder ces âges à une table de référence ou les fermer. Aucune valeur n'est modifiée.")
+}
+# Avertissements lissage_bord_sans_deces d'une construction (ou le motif du
+# refus) ; codes de l'étape lissage dans l'ordre d'émission.
+bord_408 <- function(d, lissage = LISSAGE) {
+  x <- tryCatch(construire_table(d, ROLES, plan_l(lissage = lissage)), refus_tablexp = function(r) r)
+  if (inherits(x, "refus_tablexp")) return(sprintf("refus %s", x$motif))
+  a <- x$avertissements
+  list(bord = a[a$code == "lissage_bord_sans_deces", , drop = FALSE], codes = a$code[a$etape == "lissage"], x = x)
+}
+# Une ligne attendue : étape lissage, message exact, nombre ; TRUE ou l'écart.
+une_ligne_408 <- function(b, sexe, bords, nombre) {
+  if (is.character(b)) return(b)
+  a <- b$bord
+  if (!identical(nrow(a), 1L)) return(sprintf("%d ligne(s) lissage_bord_sans_deces", nrow(a)))
+  tous(list(if (identical(a$etape, "lissage")) TRUE else sprintf("étape %s", a$etape),
+            if (identical(a$nombre, nombre)) TRUE else sprintf("nombre %d", a$nombre),
+            if (identical(a$message, MESSAGE_408(sexe, bords))) TRUE else sprintf("message « %s »", a$message)))
+}
+verifier("W T1 lissage_bord_sans_deces (#408), bord inférieur seul : H sans décès aux âges 40 à 42 : une ligne (étape lissage), segment H, âges 40, 41, 42, nombre 3, message exact (valeur calculée à la main)",
+         une_ligne_408(bord_408(jeu_408(40:42)), "H", list(inferieur = 40:42), 3L))
+verifier("W T2 lissage_bord_sans_deces (#408), bord supérieur seul : H sans décès aux âges 59 et 60 : une ligne, âges 59, 60, nombre 2, message exact (valeur calculée à la main)",
+         une_ligne_408(bord_408(jeu_408(59:60)), "H", list(superieur = 59:60), 2L))
+verifier("W T3 lissage_bord_sans_deces (#408), deux bords : H sans décès à 40 et de 58 à 60 : une seule ligne, les deux bords joints par « et », nombre 4 = 1 + 3, message exact (valeur calculée à la main)",
+         une_ligne_408(bord_408(jeu_408(c(40, 58:60))), "H", list(inferieur = 40L, superieur = 58:60), 4L))
+verifier("W T4 lissage_bord_sans_deces (#408), aucun bord : jeu() (décès aux âges 40 et 60 des deux segments) et H sans décès aux seuls âges intérieurs 45 à 50 : aucune ligne", {
+  b <- list(bord_408(jeu()), bord_408(jeu_408(45:50)))
+  tous(lapply(b, function(x) if (is.character(x)) x else if (!nrow(x$bord)) TRUE else "avertissement émis"))
+})
+verifier("W T5 lissage_bord_sans_deces (#408), cellule non exposée intérieure à une suite : H sans décès de 40 à 42, sans ligne à 41 (interpolee) : âges 40, 41, 42 cités, nombre 3 (valeur calculée à la main)", {
+  d <- jeu_408(40:42); d <- d[!(d$sexe == "H" & d$age == 41), ]
+  b <- bord_408(d)
+  if (is.character(b)) return(b)
+  t <- b$x$etapes$lissage$resultat$table_lissee
+  tous(list(une_ligne_408(b, "H", list(inferieur = 40:42), 3L),
+            if (identical(t$etat[t$sexe == "H" & t$age == 41L], "interpolee")) TRUE else "âge 41 non interpolé"))
+})
+verifier("W T6 lissage_bord_sans_deces (#408), cellule de bord non exposée : par construire_table(), H sans décès de 40 à 42, sans ligne à 40 : refus lissage_plage_bornee_sans_exposition ; par appel direct de suites_bord_sans_deces(), suites de cellules toutes non pondérées : aucune suite ; suites pondérées rendues (valeur calculée à la main)", {
+  d <- jeu_408(40:42); d <- d[!(d$sexe == "H" & d$age == 40), ]
+  sb <- function(...) tablexp:::suites_bord_sans_deces(...)
+  vide <- list(inferieur = integer(0), superieur = integer(0))
+  tous(list(
+    controle(rc(d), "lissage", "lissage_plage_bornee_sans_exposition"),
+    if (identical(sb(c(0, 0, 3, 1, 0), c(FALSE, FALSE, TRUE, TRUE, FALSE)), vide)) TRUE else "suite non pondérée rendue",
+    if (identical(sb(c(0, 0, 3, 1, 0, 0), c(TRUE, FALSE, TRUE, TRUE, FALSE, TRUE)),
+                  list(inferieur = 1:2, superieur = 5:6))) TRUE else "suites pondérées mal rendues",
+    if (identical(sb(c(2, 0, 1), c(TRUE, TRUE, TRUE)), vide)) TRUE else "suite rendue sans bord sans décès"))
+})
+verifier("W T7 lissage_bord_sans_deces (#408), ordre d'émission : deux segments (H sans décès à 40 et 41, F à 60) : F puis H, ordre de segs ; laml sur [1e-2, 1e-1], F sans décès à 40 et 41, H à l'âge 60 E^c = 0,2 et D = 10 : lambda_a_la_borne (F, H), lissage_bord_sans_deces (F), qx_arrondi_un, dans cet ordre", {
+  df <- DF; df[21L] <- 0
+  b <- bord_408(jeu(dh = dh_408(40:41), df = df))
+  eh <- EH; eh[21L] <- 0.2; dh <- DH; dh[21L] <- 10; df <- DF; df[1:2] <- 0
+  b2 <- bord_408(jeu(eh = eh, dh = dh, ef = EH * 1.1, df = df), avec(LAML, intervalle_lissage = c(1e-2, 1e-1)))
+  if (is.character(b)) return(b)
+  if (is.character(b2)) return(b2)
+  tous(list(
+    if (identical(b$bord$message, c(MESSAGE_408("F", list(superieur = 60L)), MESSAGE_408("H", list(inferieur = 40:41)))) &&
+        identical(b$bord$nombre, c(1L, 2L))) TRUE else "deux segments : lignes ou ordre différents",
+    if (identical(b2$codes, c("lambda_a_la_borne", "lambda_a_la_borne", "lissage_bord_sans_deces", "qx_arrondi_un")))
+      TRUE else sprintf("codes %s", paste(b2$codes, collapse = ", ")),
+    if (identical(b2$bord$message, MESSAGE_408("F", list(inferieur = 40:41)))) TRUE else "message F différent"))
+})
+verifier("W T8 lissage_bord_sans_deces (#408), indépendance de lambda et du critère : H sans décès de 40 à 42, lambda déclaré 1e2 et 1e6, critère laml [1e-2, 1e4] : lignes identical() (message, nombre)", {
+  b <- lapply(list(LISSAGE, avec(parametre_lissage = 1e6), LAML), function(l) bord_408(jeu_408(40:42), l))
+  k <- vapply(b, is.character, NA)
+  if (any(k)) return(paste(unlist(b[k]), collapse = " ; "))
+  a <- lapply(b, function(x) { r <- x$bord; rownames(r) <- NULL; r })
+  if (identical(a[[1L]], a[[2L]]) && identical(a[[1L]], a[[3L]]) && identical(nrow(a[[1L]]), 1L)) TRUE
+  else "lignes différentes selon lambda ou le critère"
+})
+verifier("W T9 lissage_bord_sans_deces (#408), z = 1 (Q1 (a)) : H sans décès de 40 à 42, z = 1 : table produite, aucune ligne", {
+  b <- bord_408(jeu_408(40:42), avec(ordre_difference = 1))
+  if (is.character(b)) b else if (!nrow(b$bord)) TRUE else "avertissement émis à z = 1"
+})
+# T10 : seuil numérique 1e-60, sans âge de l'argmin. Constat de mesure sur une
+# plateforme (R 4.3.3, BLAS et LAPACK 3.12.0) : minimum 7,804e-77 à 31 ans,
+# second 1,261e-76 à 79 ans (rapport 1,6) : trop serré pour exiger l'âge de
+# l'argmin ou un seuil à 1e-76 d'une autre BLAS (non mesuré ailleurs).
+# L'objet du témoin est la table produite, l'absence de ligne
+# lissage_bord_sans_deces et l'effondrement intérieur très profond.
+verifier("W T10 lissage_bord_sans_deces (#408), limite documentée (cas de P-1, § 1, commentaire 7304047114 ; Q4 (a)) : âges 20 à 90, E^c = round(1000 exp(-0,01 (a - 20)), 3), H 1 décès aux âges 20, 55 et 90, z = 4, lambda = 100 déclaré : table produite, q^ minimal < 1e-60, aucune ligne lissage_bord_sans_deces (constat de mesure, R 4.3.3)", {
+  dh <- numeric(length(A_389)); dh[A_389 %in% c(20, 55, 90)] <- 1
+  b <- bord_408(jeu(ages = A_389, eh = EH_389, dh = dh, df = rep(10, length(A_389))),
+                lissage_389(parametre_lissage = 100))
+  if (is.character(b)) return(b)
+  t <- b$x$etapes$lissage$resultat$table_lissee; h <- t[t$sexe == "H", , drop = FALSE]
+  tous(list(if (!nrow(b$bord)) TRUE else "avertissement émis",
+            if (min(h$qx) < 1e-60) TRUE
+            else sprintf("q^ minimal %.3g à %d ans", min(h$qx), h$age[which.min(h$qx)])))
+})
+
 # --- V. Validation lissee sous wh_poisson (#224 C1 ; Q4 de #239) ------------------
 
 verifier("V relation lissee sous wh_poisson : SMR = O / A = 1 à 1e-10 près par segment (conservation, #224, critère C1 sous (b))", {

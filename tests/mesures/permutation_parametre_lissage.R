@@ -7,7 +7,7 @@
 #  R/lissage.R ; plancher de bruit de la LAML, issue #249, point 3)
 #
 #  Hors des batteries et hors CI (aucun seuil ; sortie citée au commit).
-#  Constat de simulation, sur le code de l'arbre installé dans une
+#  Constat de mesure, sur le code de l'arbre installé dans une
 #  bibliothèque temporaire : la permutation tient lieu de changement de
 #  plateforme (sommes d'exposition dans un autre ordre), elle n'en est pas un.
 #  Ce n'est ni une erreur d'estimation ni une erreur Monte-Carlo : un même
