@@ -1749,3 +1749,26 @@ Rédigée par `architect` (fiche de routine), étape (8) de la branche `claude/l
 **Effet sur les résultats : aucun** (aucun code ni aucune référence modifiés par la présente annotation). Critère de non-régression inchangé depuis `61f1f4c` ; seule la marge documentée change (588 → 466). `CONTEXT.md` : aucun terme nouveau au titre de la présente annotation.
 
 Issues : #385 ; #243. Décisions du mainteneur M604 (D11), M610, M623 ; visas de la session accordés a priori par le mainteneur, à valider a posteriori à la session suivante (`docs/feuille-de-route.md`, § 4, note du 30/11/2026). Avis d'`actuary` du 30/11/2026 ((a), (c), (e)). Commits `4a552d2`, `61f1f4c`. Branche `claude/lissage-consolidation-2`, PR #406.
+
+## Annotation du 1er décembre 2026 — vocabulaire des statuts : « constat de mesure » et « constat de simulation » (#414, M640)
+
+Rédigée par `architect-approfondi`, étape (2b) de la branche `claude/lissage-degeneres` (B45, PR brouillon #424, plan `docs/feuille-de-route.md`, § 1.48), à HEAD `ff000e7`, avant le code de l'étape (3). *Sources* : avis d'`actuary-approfondi` sur #414 (https://github.com/Gerard-Garey/outil_tables/issues/414#issuecomment-7309098030, ci-après « l'avis ») ; décision Q3 (a) du mainteneur du 01/12/2026 (M640). Les deux termes sont définis dans `CONTEXT.md` à la même date. **Rien de ce qui précède n'est réécrit** : les lignes citées se lisent avec la présente annotation. Numéros de ligne *vérifiés* par `grep -n -i 'constat de mesure\|constats\? de simulation'` à `ff000e7` ; ils sont ceux de l'avis.
+
+**(a) Règle de lecture.** Un maximum, un minimum ou une liste d'écarts sur un ensemble fini d'entrées fixées (perturbations, permutations des lignes de l'entrée sous des graines consignées, plateformes) est un **constat de mesure** : déterministe, valable pour les conditions mesurées, sans erreur Monte-Carlo ni erreur d'estimation, borne inférieure du maximum sur toutes les entrées possibles et non borne démontrée. Le **constat de simulation** (E2.20) est réservé à l'estimation d'une propriété statistique par réplications sous une loi vraie, avec son erreur Monte-Carlo. Une permutation qui « tient lieu de changement de plateforme » n'est pas une simulation : aucune loi n'est supposée sur les entrées, rien n'est inféré sur une loi, et la cible n'est pas une permutation aléatoire (avis).
+
+**(b) Lignes qui se lisent « constat de mesure »** (là où elles écrivent « constat de simulation ») :
+1. ligne **1191** (annotation du 12/11/2026, (a) ; écart maximal 3,88e-5 sur un nombre fini de perturbations) : elle contredisait la ligne 1193 du même point, qui qualifie déjà la valeur de la classe de « constat de mesure », et le titre de l'annotation (ligne 1181) ; la contradiction est levée en faveur de la ligne 1193 ;
+2. lignes **1500** et **1512** (annotation du 26/11/2026, (c) 2 et (c) 4 ; maxima sur trois, puis vingt-trois permutations) ;
+3. ligne **1645** (annotation du 27/11/2026, (d) ; mesure hors CI rejouée sur vingt-trois graines) ;
+4. ligne **1664** (annotation du 29/11/2026, (a) 3) : les **écarts et les marges** se lisent « constat de mesure » ; les facteurs F_P et F_D, l'expérience ulp et π maximal restent **exacts**, le facteur 16 **heuristique** ;
+5. lignes **1730** et **1733** (annotation du 30/11/2026, (a) et (a) 3 ; marge 466) ; la phrase « l'erreur ne se lit pas comme une erreur d'estimation » reste vraie, et l'erreur n'est pas non plus une erreur Monte-Carlo.
+
+**(c) Lignes qui restent « constat de simulation »** : ligne **198** (#16, constats de simulation hors références) et ligne **821** (annotation du 08/11/2026, (d) ; `tests/mesures/constat_positionnement.R`).
+
+**(d) Ligne 341.** La remarque de vocabulaire renvoyait aux statuts de `CLAUDE.md`, « Rigueur », qui ne définit pas le terme ; elle renvoie désormais à `CONTEXT.md`, « Constat de mesure ». Sa seconde phrase (distinction d'avec le « Constat » d'un vérificateur) est inchangée et reprise par `CONTEXT.md`.
+
+**(e) Hors du présent ADR, pour mémoire** (avis, « Harmonisation ») : commentaires de tests `tests/mesures/permutation_parametre_lissage.R:10`, `tests/mesures/regle_absolue_permutation.R:15`, `tests/reference/outils_reference.R:415` et `:427` (domaine `tests:`, *vérifiés* par `grep -n` à `ff000e7`) ; texte de statut de `segments/parametre_lissage` (`R/lissage.R:224-226`, #415 fondue dans #414 ; plateforme citée « R 4.3.3, BLAS et LAPACK 3.12.0, hors plateforme de référence », Q3 (a)), étape (3) ; documentation LaTeX, étape (7). Le statut des lignes de l'ADR 0011 n'est pas reclassé (annotation du 01/12/2026 de l'ADR 0011).
+
+**Effet sur les résultats : aucun** (vocabulaire seul ; aucun critère, aucune tolérance, aucune marge, aucune référence modifiés). Le texte de statut de R16 change à l'étape (3), avec son propre tableau avant / après.
+
+Issues : #414 (#415 fondue). Décisions : M639 (D1 (a), D4 (a)), M640 (Q3 (a)). Branche `claude/lissage-degeneres`, PR #424.
