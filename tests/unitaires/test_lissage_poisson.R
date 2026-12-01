@@ -738,6 +738,38 @@ verifier("F lissage_maximum_non_representable (#389) sur deux segments : F déc�
       identical(dt$parametre_lissage, c(1000, 1000)) && identical(dt$ages, list(60:90, 48:90))) TRUE
   else "details différents"
 })
+# Branche « levier == 0 » du critère (m == 0 | levier == 0, R/lissage.R, #389),
+# témoin de #412 : aucun ajustement connu ne l'atteint à m^ > 0 (432 ajustements
+# balayés, chiffre rapporté par #412), la branche est donc exercée sur un ajustement fabriqué. lisser_poisson()
+# est remplacée dans l'espace de noms par un enrobage qui rend l'ajustement réel
+# avec le levier de la cellule d'âge 50 forcé à 0 (m^ > 0 : ajustement réel de
+# lambda = 100) ; le binding est restauré puis reverrouillé quoi qu'il arrive.
+avec_levier_nul <- function(expr, indice) {
+  ns <- asNamespace("tablexp")
+  orig <- get("lisser_poisson", envir = ns)
+  unlockBinding("lisser_poisson", ns)
+  on.exit({ assign("lisser_poisson", orig, envir = ns); lockBinding("lisser_poisson", ns) })
+  assign("lisser_poisson", function(D, Ec, lambda, z, x, log_det_p, ...) {
+    r <- orig(D, Ec, lambda, z, x, log_det_p, ...)
+    r$levier[indice] <- 0
+    r
+  }, envir = ns)
+  force(expr)
+}
+verifier("F lissage_maximum_non_representable (#412), branche levier == 0 à m^ > 0 : lisser_poisson() enrobée (levier forcé à 0 à l'âge 50, indice 11, aux deux segments), jeu(), z = 2, lambda = 100 déclaré : refus ; segments F, H, une cellule (âge 50) chacun, lambda 100 (ajustement fabriqué) ; sans l'enrobage, table produite ; binding restauré et verrouillé", {
+  temoin <- rc()
+  r <- refus_de(avec_levier_nul(construire_table(jeu(), ROLES, plan_l()), 11L))
+  ok <- controle(r, "lissage", "lissage_maximum_non_representable")
+  if (!isTRUE(ok)) return(ok)
+  dt <- r$details
+  tous(list(
+    if (is.null(temoin)) TRUE else "refus sans l'enrobage",
+    if (identical(dt$segments$sexe, c("F", "H")) && identical(dt$cellules, c(1L, 1L)) &&
+        identical(dt$parametre_lissage, c(100, 100)) && identical(dt$ages, list(50L, 50L))) TRUE else "details différents",
+    if (grepl("1 cellule(s) exposée(s) (âge(s) 50)", conditionMessage(r), fixed = TRUE)) TRUE else "message sans la cellule d'âge 50",
+    if (bindingIsLocked("lisser_poisson", asNamespace("tablexp"))) TRUE else "binding non reverrouillé",
+    if (is.null(rc())) TRUE else "enrobage non retiré"))
+})
 verifier("F lissage_systeme_rang_deficient sous wh_poisson : lambda = 1e20, z = 3 ; message de la variante (b), details", {
   r <- rc(lissage = avec(parametre_lissage = 1e20, ordre_difference = 3))
   ok <- controle(r, "lissage", "lissage_systeme_rang_deficient")
