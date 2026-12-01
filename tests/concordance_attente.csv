@@ -1,1 +1,2 @@
 type,nom,issue,motif
+entree,fonctions-lissage:suites_bord_sans_deces,#408,"définition ajoutée par #408 (avertissement lissage_bord_sans_deces), documentée par docwriter en fin de branche (règle 9)"
