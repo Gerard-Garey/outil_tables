@@ -15294,20 +15294,17 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     mortalité réelle sans qu'aucun refus ni la validation \code{lissee} le
     signalent. Dans un témoin de bout en bout à $\hat\lambda$ intérieur
     ($z = 4$, profil d'exposition d'emprunteur), $\hat q = 2{,}1 \cdot
-    10^{-8}$ à 20~ans pour $q$ vrai $= 4{,}0 \cdot 10^{-4}$, sans
-    avertissement du lissage ni signal de la validation sur ces cellules
+    10^{-8}$ à 20~ans pour $q$ vrai $= 4{,}0 \cdot 10^{-4}$, sans avertissement du lissage avant l'issue~\#408 ni signal de la validation sur ces cellules (l'âge~20, exposé et sans décès, ouvre une suite de bord inférieur~: l'avertissement \code{lissage\_bord\_sans\_deces} s'y déclenche désormais)
     (constat de mesure de l'avis P-1 d'\code{actuary-approfondi},
     commentaire 7304047114 de l'issue~\#408, rapporté, non remesuré)~; sur
     3\,000 ajustements simulés sous \code{laml} ($z = 2$ à~4~; cinq scénarios
     de profil et de volume d'exposition, 200~répliques chacun, sous une loi de
     Gompertz-Makeham), toutes les
     cellules à $\hat q < q\text{ vrai}/100$ appartiennent à une suite de
-    bord sans décès (constat de simulation du même avis, rapporté). La
+    bord sans décès (constat de simulation du même avis, rapporté~; aucune exception sur 3\,000 ajustements, borne supérieure de Clopper-Pearson 0,12~\% au niveau 95~\% bilatéral, indicative, les ajustements n'étant pas indépendants, les mêmes jeux étant lissés à $z = 2$, 3 et~4 selon l'avis). La
     source ne traite pas ce cas~: Biessy (arXiv:2306.06932 v5, relu sur le
     PDF de même SHA-256 que \code{REFERENCE\_METHODE\_LISSAGE\_POISSON})
-    établit seulement que la limite $\lambda \to \infty$ est le polynôme de
-    degré $q - 1$ (notre $z - 1$) qui maximise la vraisemblance (§~4.2,
-    p.~14), que l'extrapolation hors des données suit ce polynôme (§~7.2,
+    énonce seulement que la limite $\lambda \to \infty$ est le polynôme de degré $q - 1$ (notre $z - 1$) qui maximise la vraisemblance (§~4.2, p.~14, résultat annoncé «~which we later show~», sans démonstration localisée dans le texte relu), que l'extrapolation hors des données suit ce polynôme (§~7.2,
     p.~37~; annexe~G, p.~63) et que des pénalités d'ordre élevé
     «~may induce unstable or erratic behaviour outside the data range~»
     (§~8, p.~41)~; une suite de bord sans décès est \emph{dans} la plage,
