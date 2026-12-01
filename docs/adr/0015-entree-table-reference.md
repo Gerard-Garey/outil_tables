@@ -446,3 +446,5 @@ Rédigée par `architect-approfondi` à l'étape (0′) de `claude/fermeture` (B
 **Effet sur les résultats : aucun** par la présente annotation ; par B46, celui de l'ADR 0020, « Conséquences ».
 
 Issues : #430. Décisions M648. ADR 0020 ; ADR 0007 et 0017 (annotations du même jour). Branche `claude/fermeture`, PR #429.
+
+*Acceptation du 01/12/2026* (étape (0′) de B46, par `architect-approfondi`, tête `3763959`) : l'ADR 0020 est **accepté** par le mainteneur (M652) ; la présente annotation **prend effet** à cette date, sans changement. Décision M652.
