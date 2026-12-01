@@ -14696,8 +14696,7 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     $\lvert \mathrm{lev} - 1 \rvert \le 5{,}65 \cdot 10^{-9}$ sur les deux
     cellules (écart maximal à l'âge~54, à $k = 11{,}35$, levier inférieur
     à~1~; levier supérieur à~1 d'au plus $2{,}9 \cdot 10^{-9}$ sur cette
-    grille, soit plusieurs ordres de grandeur au-delà de l'unité d'arrondi
-    $2{,}2 \cdot 10^{-16}$)~; rang perdu (20 sur~21, le rang seul est
+    grille, soit plusieurs ordres de grandeur au-delà de l'epsilon machine $2{,}2 \cdot 10^{-16}$)~; rang perdu (20 sur~21, le rang seul est
     rendu et l'appelant refuse) dès $k = 11{,}65$, seuil
     $k \approx 11{,}648$ par bissection. Avec les deux poids aux âges 40
     et~60, le seuil est $k = 12$ à la précision de la bissection, et
@@ -14730,8 +14729,7 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     hors code d'\code{actuary-approfondi} sur l'issue~\#411 (commentaire
     7304047863 du 01/12/2026) mesurait ce refus en appel direct seulement
     et n'examinait l'atteignabilité par \code{construire\_table()} que pour
-    un levier nul (poids sous-normal, qui supposerait une moyenne
-    d'exposition d'environ $10^{320}$ années)~; l'atteignabilité du refus
+    un levier nul (poids sous-normal, de l'ordre de $10^{-323}$, que la pondération \code{exposition} n'atteint pas~: une cellule pondérée sans décès a $E^i > 10^{-9}$ (\code{TOLERANCE\_EFFECTIF}) et $\bar E^i$ est fini, d'où $w > 10^{-9} / \code{.Machine\$double.xmax} \approx 5{,}6 \cdot 10^{-318}$)~; l'atteignabilité du refus
     en interpolation est établie depuis le 01/12/2026 (témoin de bout en
     bout du commit \code{3e2d8d7}, section~\ref{sec:lissage-verifications}).
     \emph{Statu quo} (avis cité~; ADR 0017, point~5.9, option
