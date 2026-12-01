@@ -92,25 +92,46 @@ cat(sprintf("Écart relatif max, nominal recalculé contre fichier commité : %.
 verifier("nominal recalculé identique au fichier commité R16.tsv, à la tolérance de la classe optimisation (CLASSES_TOLERANCE)",
          length(nominal) == length(fichier) && ecart_nominal <= CLASSES_TOLERANCE[["optimisation"]])
 
-# --- permutations -------------------------------------------------------------------
+# --- synthèse ------------------------------------------------------------------------
 
-ecarts <- t(vapply(GRAINES_PERMUTATION, function(graine) {
-  p <- lambda_de(construire(permuter(ENTREE, graine)))
-  e <- abs(p - nominal) / pmax(abs(p), abs(nominal))
-  cat(sprintf("graine %d : écart relatif par segment : %s\n", graine, paste(sprintf("%.3e", e), collapse = ", ")))
-  e
-}, numeric(length(nominal))))
-
-m <- max(ecarts)
-pire <- which(ecarts == m, arr.ind = TRUE)[1L, ]
+# Matrice des écarts, dimensions explicites (permutations en lignes, segments en
+# colonnes), correcte à un seul segment (vapply() rend alors un vecteur, que t()
+# transposerait en 1 x n au lieu de n x 1 ; #413). `liste` : un vecteur d'écarts
+# par segment pour chaque permutation.
+assembler_ecarts <- function(liste, n_graines, n_segments) {
+  stopifnot(length(liste) == n_graines, all(lengths(liste) == n_segments))
+  matrix(unlist(liste, use.names = FALSE), nrow = n_graines, ncol = n_segments, byrow = TRUE)
+}
 par_exces <- function(x, chiffres = 2L) {
   e <- 10^(floor(log10(x)) - chiffres + 1L)
   ceiling(x / e * (1 - 1e-12)) * e
 }
-cat(sprintf("\nSynthèse sur %d permutation(s) des lignes de l'entrée de R16\n", nrow(ecarts)))
-cat(sprintf("Écart relatif maximal de lambda^ : %.4e (graine %d, segment %d)\n", m, GRAINES_PERMUTATION[pire[1L]], pire[2L]))
-cat(sprintf("Maximum par segment : %s\n", paste(sprintf("%.4e", apply(ecarts, 2L, max)), collapse = ", ")))
-cat(sprintf("Maximum arrondi par excès à deux chiffres significatifs : %.1e\n", par_exces(m)))
-cat(sprintf("Nombre de permutations : %d ; de lambda^ nominaux : %s ; plus petit maximum par permutation : %.3e\n",
-            nrow(ecarts), paste(format(nominal, digits = 6), collapse = ", "), min(apply(ecarts, 1L, max))))
+# Synthèse imprimée. Maximum nul (aucune permutation ne déplace lambda^) :
+# l'arrondi par excès n'existe pas (log10(0) = -Inf), message dédié.
+synthetiser <- function(ecarts, graines, nominal) {
+  m <- max(ecarts)
+  cat(sprintf("\nSynthèse sur %d permutation(s) des lignes de l'entrée de R16\n", nrow(ecarts)))
+  if (m == 0) {
+    cat("Écart relatif maximal de lambda^ : 0 ; aucune permutation ne déplace λ̂\n")
+  } else {
+    pire <- which(ecarts == m, arr.ind = TRUE)[1L, ]
+    cat(sprintf("Écart relatif maximal de lambda^ : %.4e (graine %d, segment %d)\n", m, graines[pire[1L]], pire[2L]))
+  }
+  cat(sprintf("Maximum par segment : %s\n", paste(sprintf("%.4e", apply(ecarts, 2L, max)), collapse = ", ")))
+  cat(sprintf("Maximum arrondi par excès à deux chiffres significatifs : %s\n",
+              if (m == 0) "sans objet (aucune permutation ne déplace λ̂)" else sprintf("%.1e", par_exces(m))))
+  cat(sprintf("Nombre de permutations : %d ; de lambda^ nominaux : %s ; plus petit maximum par permutation : %.3e\n",
+              nrow(ecarts), paste(format(nominal, digits = 6), collapse = ", "), min(apply(ecarts, 1L, max))))
+}
+
+# --- permutations -------------------------------------------------------------------
+
+ecarts <- assembler_ecarts(lapply(GRAINES_PERMUTATION, function(graine) {
+  p <- lambda_de(construire(permuter(ENTREE, graine)))
+  e <- abs(p - nominal) / pmax(abs(p), abs(nominal))
+  cat(sprintf("graine %d : écart relatif par segment : %s\n", graine, paste(sprintf("%.3e", e), collapse = ", ")))
+  e
+}), length(GRAINES_PERMUTATION), length(nominal))
+
+synthetiser(ecarts, GRAINES_PERMUTATION, nominal)
 bilan()
