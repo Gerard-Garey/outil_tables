@@ -14512,8 +14512,9 @@ en cause), dans cet ordre, sous \code{wh\_quadratique}~:
     \code{positionnement\_sans\_deces})~;
   \item \code{lissage\_systeme\_rang\_deficient}~: le système des moindres
     carrés augmentés d'un segment a perdu son rang numérique (paramètre de
-    lissage très grand, seuil qui dépend des données~; aucune borne fixe
-    sur $h$)~; levé après l'évaluation de tous les segments et avant le
+    lissage très grand, ou, à $h$ modéré, segment de $z$ cellules de poids
+    non nul à poids très inégaux, issue~\#411~; seuil qui dépend des
+    données~; aucune borne fixe sur $h$)~; levé après l'évaluation de tous les segments et avant le
     contrôle de domaine (amendement d'\code{actuary} du 11/11/2026,
     point~4)~;
   \item \code{lissage\_taux\_hors\_domaine}~: un taux lissé $g_x \le 0$ ou
@@ -14661,8 +14662,12 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     la conservation aux grands paramètres de lissage, ce que la
     décomposition QR évite. Si le rang numérique de la matrice augmentée
     est inférieur à $n$, rien n'est calculé et l'étape refuse
-    (\code{lissage\_systeme\_rang\_deficient})~: à un tel $h$, la table
-    lissée se confond numériquement avec le polynôme de degré $z - 1$. Sinon,
+    (\code{lissage\_systeme\_rang\_deficient})~: quand la perte tient à un
+    $h$ très grand, la table
+    lissée se confond numériquement avec le polynôme de degré $z - 1$~;
+    elle peut aussi tenir, à $h$ modéré, à des poids très inégaux dans un
+    segment qui interpole (ci-dessous, «~Interpolation et perte de
+    rang~»). Sinon,
     $V = (W + h K^{\mathsf T} K)^{-1}$ est obtenue par \code{chol2inv()} du
     facteur triangulaire, remise dans l'ordre de la permutation des
     colonnes~; le \emph{levier} de la cellule est $w_x V_{xx}$ (0 exactement
@@ -14673,6 +14678,67 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     (\code{somme\_differences\_carrees()}, seule fonction de $S$, sur
     \code{diff()} de R), $M = F + hS$ et les deux résidus de conservation
     sont calculés sur $g$.
+
+    \emph{Interpolation et perte de rang} (issue~\#411~; ADR 0017,
+    points~5.8 et~5.9, option écartée~(e)). Dans un segment qui compte
+    exactement $z$ cellules de poids non nul, le minimum est le polynôme de
+    degré au plus $z - 1$ qui passe par leurs $z$ taux bruts, et chaque
+    levier pondéré vaut~1 en arithmétique exacte (preuve écrite,
+    section~\ref{sec:validation-etape}, «~Interpolation exacte~»). Quand
+    les poids de ces cellules sont très inégaux, le système augmenté perd
+    son rang numérique avant que le levier calculé ne s'écarte notablement
+    de~1. Constat de mesure (R~4.3.3, hors plateforme de référence,
+    remesure de \code{docwriter} du 01/12/2026 sur \code{a5c2d23}, sans
+    aléa) en appel direct de \code{lisser\_quadratique()}~: âges 40
+    à~60, $\hat q_x = 0{,}002\, e^{0{,}09 (x - 40)}$, $z = 2$, $h = 100$,
+    poids~1 à l'âge~42, $10^{-k}$ à l'âge~54, nul ailleurs~; pour $k$
+    de~9 à~11,5 au pas de~0,05 (51 valeurs), rang plein et
+    $\lvert \mathrm{lev} - 1 \rvert \le 5{,}65 \cdot 10^{-9}$ sur les deux
+    cellules (écart maximal à l'âge~54, à $k = 11{,}35$, levier inférieur
+    à~1~; levier supérieur à~1 d'au plus $2{,}9 \cdot 10^{-9}$ sur cette
+    grille, soit plusieurs ordres de grandeur au-delà de l'unité d'arrondi
+    $2{,}2 \cdot 10^{-16}$)~; rang perdu (20 sur~21, le rang seul est
+    rendu et l'appelant refuse) dès $k = 11{,}65$, seuil
+    $k \approx 11{,}648$ par bissection. Avec les deux poids aux âges 40
+    et~60, le seuil est $k = 12$ à la précision de la bissection, et
+    $\lvert \mathrm{lev} - 1 \rvert \le 8{,}9 \cdot 10^{-16}$ de $k = 9$
+    à~11,95~: le seuil dépend de la position des cellules, et de $h$
+    (rang perdu de $k \ge 6$ à $h = 10^8$ jusqu'à $k \ge 20$ à
+    $h = 10^{-4}$, $z = 2$ à~4, selon l'avis cité ci-dessous, chiffres
+    rapportés, non remesurés). Aucun état intermédiaire (levier pondéré
+    voisin de~0, que l'interpolation exacte de la validation compterait
+    pour~1) n'est observé sur ces mesures~: le refus intervient avant. \emph{Atteignabilité.} Le
+    refus est atteint de bout en bout par \code{construire\_table()} sous
+    la pondération \code{exposition} (constat de mesure, même remesure)~:
+    âges 40 à~60, segmentation \code{sexe}, $z = 2$, $h = 100$, chaque
+    segment exposé aux seuls âges de bord, $E^i = 10^4$ (3~décès) à 40~ans
+    et $E^i = 2 \cdot 10^{-9}$ (aucun décès) à 60~ans, les 19 âges
+    intérieurs sans exposition, d'où $w = E^i / \bar E^i = 4 \cdot
+    10^{-13}$ à 60~ans~: refus \code{lissage\_systeme\_rang\_deficient},
+    sans table. L'exposition de 60~ans est choisie juste au-dessus de
+    \code{TOLERANCE\_EFFECTIF} ($10^{-9}$, tolérance absolue sur
+    $\lvert E^i - D \rvert$, section~\ref{sec:brut-binomial})~: à
+    $E^i = 10^{-9}$ et $D = 0$, le calcul prend $E^i := 0$, la cellule est
+    \code{exposition\_nulle} et le segment est refusé par
+    \code{lissage\_plage\_bornee\_sans\_exposition}. Avec $E^i = 10^3$ à
+    40~ans ($w = 4 \cdot 10^{-12}$), le rang est plein et le refus devient
+    \code{lissage\_taux\_hors\_domaine}~; le seuil de perte de rang se situe
+    à $E^i = 4\,000$ à 40~ans (bissection), soit $w = 10^{-12}$~: le
+    témoin à $10^4$ en est à un facteur~2,5. La configuration est
+    construite pour atteindre le refus ($2 \cdot 10^{-9}$ année, environ
+    0,06~seconde d'exposition)~; elle est admise par le moteur. L'avis
+    hors code d'\code{actuary-approfondi} sur l'issue~\#411 (commentaire
+    7304047863 du 01/12/2026) mesurait ce refus en appel direct seulement
+    et n'examinait l'atteignabilité par \code{construire\_table()} que pour
+    un levier nul (poids sous-normal, qui supposerait une moyenne
+    d'exposition d'environ $10^{320}$ années)~; l'atteignabilité du refus
+    en interpolation est établie depuis le 01/12/2026 (témoin de bout en
+    bout du commit \code{3e2d8d7}, section~\ref{sec:lissage-verifications}).
+    \emph{Statu quo} (avis cité~; ADR 0017, point~5.9, option
+    écartée~(e))~: aucun refus symétrique à celui de l'issue~\#389 n'est
+    ajouté sous \code{wh\_quadratique}, aucun levier pondéré nul n'étant
+    atteint~; la perte de rang en interpolation reste refusée par
+    \code{lissage\_systeme\_rang\_deficient}, sans table.
   \item \textbf{Règle de la force} (\code{REGLE\_FORCE\_LISSAGE})~: la
     table lissée ne stocke que $q$~; la force se lit par la règle unique du
     moteur, $\mu_x = -\ln(1 - q_x)$, force constante sur l'année d'âge
@@ -15564,7 +15630,17 @@ sur 12 cellules) et B2 ($h = 10^{-10}$~: $g = \hat q$ à $10^{-8}$ près
 sur les cellules de poids non nul)~; les lignes de \code{ETAPES}, de
 \code{PARAMETRES\_ETAPES} et de \code{MATRICE\_RECETTES}~; chaque refus
 de la section~\ref{sec:lissage-etape} levé seul, avec module, motif et
-message, et leur ordre~; la structure de \code{etapes\$lissage}, la table
+message, et leur ordre~; les témoins de l'interpolation à poids très
+inégaux (issue~\#411~; section~\ref{sec:lissage-quadratique}, «~Interpolation
+et perte de rang~»), en appel direct de \code{lisser\_quadratique()}
+(âges 40 à~60, $z = 2$, $h = 100$, cellules pondérées aux âges 42 et~54~:
+poids 1 et~1, rang plein et leviers égaux à~1 à $10^{-6}$ près~; poids 1
+et $10^{-20}$, rang seul rendu, inférieur à~21) et de bout en bout
+($E^i = 10^4$ et $2 \cdot 10^{-9}$ aux âges de bord, refus
+\code{lissage\_systeme\_rang\_deficient})~; neutraliser la condition de
+refus de l'appelant fait échouer le témoin de bout en bout, la
+neutraliser avec le retour du rang seul fait échouer les deux (mutations
+rapportées par le commit \code{3e2d8d7})~; la structure de \code{etapes\$lissage}, la table
 lissée recalculée par \code{lisser\_quadratique()} sur les entrées de
 l'étape, le passage de la table par \code{table\_construite()}, les
 leviers (nuls sur une cellule interpolée, somme par segment
@@ -16801,7 +16877,10 @@ paramètres estimés sur ces données~:
     lissage, issue~\#242), égale à l'ordre des différences $z$ sous
     Whittaker-Henderson, cas normal comme Poisson, est interpolé~: sous~(a), le polynôme de degré au plus $z-1$ qui passe par ses $z$ taux bruts annule $F$ et $S$, donc $M$, et il est le minimum unique (section~\ref{sec:lissage-quadratique})~; sous~(b), celui qui passe par les $\ln(D/E^c)$ de ses $z$ cellules exposées, toutes à décès positifs (sinon refus \code{lissage\_interpolation\_deces\_nul}), annule la pénalité et maximise chaque terme de la vraisemblance (section~\ref{sec:lissage-poisson}). Sous l'une et l'autre, chaque levier pondéré vaut~1 en arithmétique exacte (preuve écrite)~: pour une cellule pondérée $x$, soit $v$ le vecteur des valeurs, aux âges de la plage, du polynôme de degré au plus $z-1$ qui vaut~1 en $x$ et~0 aux $z-1$ autres cellules pondérées~; $Kv = 0$ et $Wv = w_x e_x$ ($W = \operatorname{Diag}(w)$ sous~(a), $\operatorname{Diag}(\hat m)$ sous~(b)), donc $(W + hK^{\mathsf T}K)\,v = w_x e_x$ ($\lambda$ au lieu de $h$ sous~(b)), d'où $v = w_x V e_x$ et $w_x V_{xx} = v_x = 1$.
     Calculée en flottant, la somme de ses leviers retenus s'en écarte de
-    l'ordre de l'arrondi, ce qui publiait un ddl voisin de~0, parfois
+    l'ordre de l'arrondi, davantage à poids très inégaux (jusqu'à
+    $5{,}65 \cdot 10^{-9}$ sur le constat de mesure de l'issue~\#411,
+    section~\ref{sec:lissage-quadratique}, «~Interpolation et perte de
+    rang~»), ce qui publiait un ddl voisin de~0, parfois
     négatif. Dans un tel segment, la somme
     des leviers retenus est donc posée exactement au nombre de ses cellules
     retenues pondérées, et sa contribution au ddl vaut exactement le nombre
