@@ -170,6 +170,28 @@ jobs:
           set -euo pipefail
           env -u LANG LC_ALL=C Rscript -e 'cat("Locale effective :", Sys.getlocale(), "\n"); cat("UTF-8 :", l10n_info()[["UTF-8"]], "\n")'
           env -u LANG LC_ALL=C Rscript tests/test_unitaires.R
+      # Issue #409 : la batterie de reproductibilité est lancée à son tour sous
+      # la locale C stricte (LANG retirée, LC_ALL=C), pour que la comparaison aux
+      # références R1 à R17 ne repose pas sur les seules exécutions locales
+      # (tests/controles/locale_c.R ne couvre pas cette comparaison). Un test est
+      # sauté hors UTF-8 : « T1 : même aller-retour, chaînes non marquées
+      # (session UTF-8) » (tests/test_reproductibilite.R, gardé par
+      # l10n_info()[["UTF-8"]]) ; une chaîne non ASCII non marquée n'a pas de sens
+      # sous C, ce cas relève de T2, qui refuse une telle chaîne (sous-processus
+      # LC_ALL=C, exécuté dans les deux locales). Décompte attendu : un test de
+      # moins que sous UTF-8 (699 contre 700 sur la CI ; 698 contre 699 sur un
+      # poste, où le verrou du régime strict, sans objet hors CI, n'est pas un
+      # test : tests/test_reproductibilite.R, « Verrou en conditions réelles »).
+      # Hors liste des batteries de CLAUDE.md : le nom ne commence pas par
+      # « Batterie : » (identite_batteries.R). Comme pour l'étape unitaire,
+      # l'installation (installer_tablexp()) reste sous C.UTF-8 : seule
+      # l'exécution est sous C.
+      - name: "Locale C : reproductibilité"
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          env -u LANG LC_ALL=C Rscript -e 'cat("Locale effective :", Sys.getlocale(), "\n"); cat("UTF-8 :", l10n_info()[["UTF-8"]], "\n")'
+          env -u LANG LC_ALL=C Rscript tests/test_reproductibilite.R
       # Issue #115 : la branche latin-1 d'octets_chaines() et de l'ordre des
       # segments (segments_observations()) ne s'exécute dans aucune batterie.
       # Ce contrôle génère la locale fr_FR.ISO-8859-1 par localedef (sans

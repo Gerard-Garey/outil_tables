@@ -977,7 +977,10 @@ section~\ref{sec:table-reference}~; issue~\#158)~;
 synthétique de classe \code{bytes}, \code{details\$classe} portant la
 classe reçue (\code{classe\_bytes()}, longueur lue par
 \code{longueur\_lue()}~; section~\ref{sec:table-reference}~;
-issue~\#392)~;
+issue~\#392), et, sous le même motif, sans citer la classe, pour une
+classe \code{bytes} portée par un paramètre, refusée comme attribut par le
+contrôle de forme (section~\ref{sec:table-reference}, «~Forme des
+paramètres d'une table synthétique~»~; issue~\#397)~;
 \code{empilement\_table\_invalide} pour une table de classe \code{bytes}
 reçue par \code{empiler\_stocks()}, \code{inventaires},
 \code{evenements} ou les deux, toutes les tables en défaut citées,
@@ -1837,6 +1840,40 @@ latin-1 ni Windows.
 
 \medskip
 \noindent
+\textbf{Batterie de reproductibilité sous la locale C} (issue~\#409).
+\code{tests/controles/locale\_c.R} compare les textes écrits sous la
+locale C à ceux d'une session UTF-8, mais ne compare pas les résultats des
+plans de référence à leurs fichiers (section~\ref{sec:non-regression})~:
+sous la locale C, cette comparaison ne reposait que sur des exécutions
+locales. L'étape «~Locale~C~: reproductibilité~» du job «~Tests
+(R 4.3.3)~», placée après l'étape «~Locale~C~: tests unitaires~» et sous
+la même condition \code{\$\{\{ !cancelled() \}\}}, affiche d'abord la
+locale effective et l'indicateur UTF-8 de la session, puis relance
+\code{tests/test\_reproductibilite.R} sous \code{env -u LANG LC\_ALL=C}~;
+un échec de la batterie fait échouer l'étape. Comme pour l'étape
+précédente, \code{installer\_tablexp()} installe \code{tablexp} sous la
+première locale UTF-8 disponible (C.UTF-8 sur la plateforme de
+référence)~: seule l'\emph{exécution} passe sous la locale C. Un test est
+sauté hors UTF-8 (garde sur l'élément \code{UTF-8} de \code{l10n\_info()})~: «~T1~: même
+aller-retour, chaînes non marquées (session UTF-8)~»~; une chaîne non
+ASCII non marquée n'a pas de sens sous la locale C, et ce cas relève de
+T2, qui vérifie, dans un sous-processus lancé sous la locale C quelle que
+soit la locale de la batterie, qu'une telle chaîne est refusée. La
+batterie compte donc un test de moins sous la locale C que sous UTF-8,
+sur la CI comme sur un poste~; d'un environnement à l'autre, le décompte
+absolu diffère en outre du test du verrou du régime strict, compté sur la
+CI et sans objet sur un poste (section~\ref{sec:non-regression},
+«~Batterie, production et commit~»). Le job reste soumis à son plafond
+de durée (\code{timeout-minutes: 45}, \code{.github/workflows/ci.yml}).
+Son nom ne commence pas par «~Batterie~:~»~: l'étape reste hors de la
+liste des batteries de \code{CLAUDE.md} et du contrôle
+\code{tests/controles/identite\_batteries.R}.
+\textbf{Statut}~: un succès est un \emph{constat} sur la plateforme de
+référence, sous la locale C de son image~; il ne couvre ni une locale
+latin-1 ni Windows.
+
+\medskip
+\noindent
 Une \textbf{garde de sortie} (\code{.Last()}) fait sortir avec le code~1 tout
 processus qui a chargé le harnais et se termine avant la ligne de bilan, même
 par \code{quit(status = 0)}. Le harnais est lui-même testé
@@ -1994,8 +2031,9 @@ jour~; aucun fichier sensible versionné \\
 la BLAS et la LAPACK de référence~; script de plateforme en mode strict~; les
 trois batteries~; liste blanche de \code{DESCRIPTION}~; ordre des modules~;
 identité des batteries et de l'image~; contrôle sous la locale C
-(installation et exécution), puis batterie unitaire relancée sous la locale C
-stricte (section~\ref{sec:harnais})~; contrôle sous une locale latin-1
+(installation et exécution), puis batteries unitaire et de reproductibilité
+relancées sous la locale C stricte, installation restant sous C.UTF-8
+(section~\ref{sec:harnais})~; contrôle sous une locale latin-1
 (installation et exécution)~; écriture «~texte~» des doubles
 recoupée par les juges glibc et Python~; tables embarquées et leur
 provenance, puis le témoin d'échec de ce contrôle (tableau~\ref{tab:scripts-controle}), hors liste des batteries. Les étapes des batteries et des
@@ -5418,12 +5456,27 @@ dans cet ordre, au premier défaut (tableau~\ref{tab:refus-tables-reference})~:
     «~data.frame nu non reconstructible~», \code{details\$motif\_constructeur}
     à \code{NA}, \emph{constat} de mesure de \code{etat\_table\_reference()}
     sur le code qui précède l'issue~\#392, \code{24bbd41}, R~4.3.3).
-    Un paramètre que le constructeur ne lit pas (fonction, niveau de
-    facteur, \code{dimnames}, classe ou autre attribut d'un paramètre,
-    d'encodage \code{bytes} ou non) est refusé à l'écriture
-    d'essai~(d)~: raison «~métadonnée sans écriture exacte dans la fiche
-    (refus serialisation\_impossible, [chemin])~», \code{details\$lu} le motif
-    de l'écrivain, \code{details\$chemin}
+    Depuis l'issue~\#397, des paramètres hors de la grammaire plate
+    (fonction, facteur, \code{dimnames}, classe ou autre attribut d'un
+    paramètre, d'encodage \code{bytes} ou non, liste imbriquée, élément
+    \code{NULL}, \code{Date}, \code{pairlist}\ldots), posés après le
+    constructeur, sont refusés de même à la reconstruction~(b),
+    \code{details\$motif\_constructeur} \code{table\_parametres\_manquants}
+    (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table
+    synthétique~»). Un refus de l'écrivain à l'écriture d'essai~(d) donne
+    la raison «~métadonnée sans écriture exacte dans la fiche (refus
+    [motif], [chemin])~», \code{details\$lu} le motif de l'écrivain,
+    \code{details\$chemin} le chemin que porte son refus
+    (\code{details\$chemin}, sinon \code{details\$role}, sinon
+    \code{NA})~; pour les paramètres d'une table que le constructeur admet,
+    il n'est connu que dans les deux exceptions de la même section
+    (\code{chaine\_codage\_indetermine} sous la locale C,
+    \code{chaine\_non\_utf8}~; chemin \code{[clé]/parametres/[nom]}), et
+    les tests l'éprouvent en outre en remplaçant, le temps de l'appel,
+    \code{texte\_objet()} par une version qui lève un refus. Avant
+    l'issue~\#397, une fonction, un facteur, des \code{dimnames}, une classe
+    ou un autre attribut d'un paramètre y étaient refusés sous
+    \code{serialisation\_impossible}, \code{details\$chemin}
     \code{[clé]/parametres/[nom]} (\code{a/parametres/f} pour une
     fonction rangée sous le nom \code{f} d'une table de clé \code{a}).
     Un refus du lecteur \code{lire\_texte()} à la relecture~(d) garde de
@@ -5476,7 +5529,11 @@ dans cet ordre, au premier défaut (tableau~\ref{tab:refus-tables-reference})~:
     \code{details\$attendu} «~élément relu identical() à l'élément
     écrit~», \code{details\$chemin} \code{NA} (\emph{constat de mesure} du
     16/11/2026~: paramètre de classe \code{Date} stocké en \code{integer},
-    relu en \code{double})~;
+    relu en \code{double}~; depuis l'issue~\#397, ce paramètre, comme une
+    \code{pairlist}, est refusé à la reconstruction~(b), et aucune des
+    formes de paramètres admises qu'énumèrent les tests de propriété ne
+    mène à cette raison, que les tests provoquent en altérant les octets
+    écrits)~;
   \item \textbf{clé citée et non reçue}, refus
     \code{table\_reference\_absente}~: une clé citée par un paramètre du
     plan (\code{cles\_citees()}, dans l'ordre de
@@ -5492,24 +5549,47 @@ dans cet ordre, au premier défaut (tableau~\ref{tab:refus-tables-reference})~:
     affirmation que le moteur vérifie, non une étiquette libre. Le
     \code{nom} de la table doit être celui d'une table déclarée au
     catalogue, sinon refus \code{table\_embarquee\_absente}~; puis chaque
-    champ de son élément de fiche (\code{CHAMPS\_TABLE\_FICHE}~:
+    métadonnée de son élément de fiche (\code{METADONNEES\_TABLE}~:
     \code{nom}, \code{statut}, \code{source}, \code{forme\_origine},
-    \code{parametres}, \code{representation}, \code{empreinte}) doit être
-    celui de l'élément, formé par \code{element\_table\_fiche()}, de la
-    table du catalogue de même nom, sinon refus
+    \code{parametres}) doit être, par \code{identical()}, celle de la
+    table du catalogue de même nom, et les valeurs de l'objet reçu (colonnes
+    \code{age}, \code{sexe}, axe temporel s'il est présent, \code{qx}, dans
+    cet ordre et sous ces noms) doivent être, par \code{identical()},
+    colonne par colonne, celles de cette table, sinon refus
     \code{table\_embarquee\_discordante}, qui nomme chaque champ en écart
-    avec sa valeur reçue et celle du catalogue. La comparaison est faite par
+    avec sa valeur reçue et celle du catalogue, un écart de valeurs étant
+    désigné par le champ \code{empreinte} et cité par les deux empreintes
+    de table. Cette règle est écrite une fois, dans le module
+    \code{donnees} (\code{ecarts\_table\_catalogue()}, qui lit les
+    métadonnées par \code{metadonnees\_table()}), et lue aussi par la loi
+    effective du simulateur (section~\ref{sec:loi-vraie}, «~Table de
+    statut \code{embarquee}~»~; issue~\#393)~; la comparaison des valeurs
+    est la même relation que l'égalité des empreintes de table, qui
+    confond aussi $0$ et $-0$ (\emph{constat} de mesure du test de
+    l'issue). Le champ \code{representation} de l'élément de fiche n'est
+    pas comparé~: il vaut la constante \code{REPRESENTATION\_TABLE} des
+    deux côtés. La comparaison est faite par
     \code{ecarts\_catalogue()}, assistant commun avec l'étape~7~bis~(d) du
-    rejeu (section~\ref{sec:rejeu}~; issue~\#267)~: il rend les champs en
-    écart et leurs valeurs brutes, que chaque appelant cite par sa propre
-    règle~; le message et les \code{details} du refus sont ceux d'avant cet
+    rejeu (section~\ref{sec:rejeu}~; issue~\#267), qui délègue à
+    \code{ecarts\_table\_catalogue()} le choix des champs en écart, avec
+    l'objet reçu à la construction, sans lui au rejeu~: il rend les champs
+    en écart, dans l'ordre de \code{CHAMPS\_TABLE\_FICHE}, et leurs valeurs
+    brutes, celles de l'élément de fiche et celles de l'élément que forme
+    \code{element\_table\_fiche()} sur la table du catalogue, que chaque
+    appelant cite par sa propre règle~; le message et les \code{details} du refus étaient ceux d'avant cet
     assistant (\emph{constat de mesure} du 16/11/2026, refus
     \code{identical()} avant et après sur des altérations de la source, de
-    la forme d'origine et des deux, sous les locales C et C.UTF-8). Le nom et le statut sont
+    la forme d'origine et des deux, sous les locales C et C.UTF-8)~;
+    l'issue~\#393 a changé la phrase finale du message
+    (tableau~\ref{tab:refus-tables-reference}~: «~représentation~» retiré
+    de la liste des métadonnées, «~sous un autre nom~» ajouté), les
+    \code{details} restant inchangés. Le nom et le statut sont
     égaux par construction à ce stade (la table du catalogue est cherchée
     par le nom, et seules les tables de statut \code{embarquee} sont
-    contrôlées)~: la comparaison porte en pratique sur la source, la forme
-    d'origine, les paramètres, la représentation et l'empreinte de table.
+    contrôlées), et une table de statut \code{embarquee} ne porte pas de
+    paramètres (\code{table\_parametres\_inattendus},
+    section~\ref{sec:table-reference})~: la comparaison porte en pratique
+    sur la source, la forme d'origine et les valeurs.
     Raison~: l'empreinte de table ne porte que sur les valeurs (âge, sexe,
     année, $q_x$), non sur les métadonnées, alors que le statut
     \code{embarquee} affirme une provenance (texte, fac-similé lu, forme
@@ -5567,7 +5647,7 @@ table, de source ou de forme d'origine différentes.
 \code{table\_reference\_absente} & «~Le plan cite la table de clé «~[clé]~» (paramètre [chemin])~; «~tables\_reference~» [ne porte pas cette clé (clés reçues~: [clés]), ou ne porte aucune table (NULL)]. Passer la table, rendue par table\_reference(), sous cette clé~: le moteur ne lit aucun fichier et ne cherche aucune table par son nom.~» & \code{cle}, \code{parametre}, \code{lu}, \code{attendu} \\
 \code{table\_reference\_inattendue} & «~Table(s) de clé [clés] reçue(s) dans «~tables\_reference~» et citée(s) par aucun paramètre du plan (clés citées~: [clés, ou «~aucune~»])~: une table de référence n'entre dans la construction que si une étape la lit.~» & \code{cle}, \code{lu}, \code{attendu} \\
 \code{table\_embarquee\_absente} & «~Table de clé «~[clé]~», de statut «~embarquee~» et de nom «~[nom]~»~: ce package n'embarque aucune table de ce nom (tables embarquées~: [noms, ou «~aucune~»]). Le statut «~embarquee~» est vérifié contre le package~; une table importée se déclare de statut «~importee~».~» & \code{cle}, \code{nom}, \code{lu}, \code{attendu} \\
-\code{table\_embarquee\_discordante} & «~Table de clé «~[clé]~», de statut «~embarquee~» et de nom «~[nom]~»~: champ de la fiche différent de celui [plusieurs~: champs de la fiche différents de ceux] de la table de ce nom embarquée dans le package installé ([écarts, séparés par «~~;~», chacun «~«~[champ]~»~: «~[valeur reçue]~» reçu, «~[valeur du catalogue]~» au catalogue~»]). Une table de statut «~embarquee~» est celle du package, métadonnées comprises (source, forme d'origine, paramètres, représentation, empreinte de table). Obtenir la table par table\_embarquee(), ou la déclarer de statut «~importee~».~» & \code{cle}, \code{nom}, \code{champ}~: champs en écart, dans l'ordre de \code{CHAMPS\_TABLE\_}\allowbreak\code{FICHE}~; \code{lu}, \code{attendu}~: leurs valeurs reçue et du catalogue, vecteurs \code{character} parallèles à \code{champ} (valeur non textuelle rendue par \code{deparse()}~; avant l'issue~\#263, les deux empreintes de table) \\
+\code{table\_embarquee\_discordante} & «~Table de clé «~[clé]~», de statut «~embarquee~» et de nom «~[nom]~»~: champ de la fiche différent de celui [plusieurs~: champs de la fiche différents de ceux] de la table de ce nom embarquée dans le package installé ([écarts, séparés par «~~;~», chacun «~«~[champ]~»~: «~[valeur reçue]~» reçu, «~[valeur du catalogue]~» au catalogue~»]). Une table de statut «~embarquee~» est celle du package, métadonnées comprises (source, forme d'origine, paramètres, empreinte de table). Obtenir la table par table\_embarquee(), ou la déclarer de statut «~importee~» sous un autre nom.~» & \code{cle}, \code{nom}, \code{champ}~: champs en écart, dans l'ordre de \code{CHAMPS\_TABLE\_}\allowbreak\code{FICHE} (\code{representation} jamais, issue~\#393~; \code{empreinte} pour un écart de valeurs)~; \code{lu}, \code{attendu}~: leurs valeurs reçue et du catalogue, vecteurs \code{character} parallèles à \code{champ} (valeur non textuelle rendue par \code{deparse()}~; pour \code{empreinte}, et avant l'issue~\#263 seul cas, les deux empreintes de table) \\
 \end{longtable}
 }
 
@@ -5805,11 +5885,16 @@ qu'elle n'exécute aucune étape du plan (issue~\#82, décision M291)~:
     même clé, sinon \code{table\_reference\_absente}~; (c)~empreinte de table
     recalculée par \code{empreinte\_table()} et comparée à celle de la
     fiche, sinon \code{empreinte\_table\_discordante}~; (d)~après~(c), pour
-    une table de statut \code{embarquee}, chaque champ de
-    \code{CHAMPS\_TABLE\_FICHE} de l'élément de la fiche est comparé par
-    \code{identical()} à celui de l'élément de la table relue
+    une table de statut \code{embarquee}, chaque métadonnée
+    (\code{METADONNEES\_TABLE}~: \code{nom}, \code{statut}, \code{source},
+    \code{forme\_origine}, \code{parametres}) de l'élément de la fiche est
+    comparée par \code{identical()} à celle de la table relue
     (\code{ecarts\_catalogue()}, assistant commun avec le contrôle des tables
-    reçues de la construction), \textbf{sans refus}~: les écarts alimentent
+    reçues de la construction, sur la règle \code{ecarts\_table\_catalogue()}
+    du module \code{donnees}~; issue~\#393), \textbf{sans refus}~; les
+    valeurs n'y sont pas comparées, l'empreinte de table l'ayant été à
+    l'étape~(c), ni le champ \code{representation}, contrôlé à
+    l'étape~(a)~; les écarts alimentent
     le témoin «~catalogue~», quinzième ligne du bilan (ci-dessous~; issue~\#267,
     décisions M496 et M498~; ADR 0015, seconde annotation du 15/11/2026, (b)).
     \code{controler\_tables\_rejeu()} rend la liste assemblée (\code{NULL}
@@ -6338,9 +6423,10 @@ peut en différer au dernier bit, par les fonctions de la \code{libm}, et son
 rejeu y être refusé (\emph{possibilité} déduite de l'écriture, non
 mesurée~; ADR 0015, point~2.3)~; ses paramètres, dans la fiche, permettent
 alors au tiers de la recalculer et de mesurer l'écart, pour autant qu'ils
-soient exacts~: déclarés par l'appelant, ils ne sont pas
-vérifiés par le moteur (section~\ref{sec:table-reference}, «~Statut des
-paramètres d'une table synthétique~»~; issue~\#163). Les
+soient exacts~: déclarés par l'appelant, ils ne sont contrôlés par le
+moteur que dans leur forme, non dans leurs valeurs
+(section~\ref{sec:table-reference}, «~Statut des
+paramètres d'une table synthétique~»~; issues~\#163 et~\#397). Les
 témoins \textbf{signalent et ne refusent jamais}~:
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \textbf{code}~: égalité exacte de l'empreinte du code de la fiche et
@@ -6427,11 +6513,15 @@ témoins \textbf{signalent et ne refusent jamais}~:
   \item \textbf{catalogue} (ligne~15, \code{temoin\_catalogue}~; issue~\#267~;
     décisions M496 et M498~; ADR 0015, seconde annotation du
     15/11/2026, (b) à~(e)~; ADR 0012, annotation du 15/11/2026, (b))~:
-    pour chaque table de statut \code{embarquee} de la fiche, chaque champ
-    de \code{CHAMPS\_TABLE\_FICHE} de son élément est comparé exactement,
-    par \code{identical()}, à celui de l'élément que forme
-    \code{element\_table\_fiche()} sur la table du catalogue du package
-    installé, relue à l'étape~7~bis (étape~(d), \code{ecarts\_catalogue()})~;
+    pour chaque table de statut \code{embarquee} de la fiche, chaque
+    métadonnée de son élément (\code{METADONNEES\_TABLE}~: \code{nom},
+    \code{statut}, \code{source}, \code{forme\_origine},
+    \code{parametres}) est comparée exactement, par \code{identical()}, à
+    celle de la table du catalogue du package installé, relue à
+    l'étape~7~bis (étape~(d), \code{ecarts\_catalogue()}, règle
+    \code{ecarts\_table\_catalogue()} du module \code{donnees}~;
+    issue~\#393)~; \code{representation} et \code{empreinte}, contrôlés
+    aux étapes~(a) et~(c), n'y sont pas comparés~;
     la mise en texte est faite par \code{temoin\_catalogue()}. Une table de
     statut \code{importee} ou \code{synthetique} n'a pas de catalogue à qui
     être opposée~: elle n'entre pas dans cette ligne, et un écart de ses
@@ -7204,8 +7294,10 @@ de régime selon le verdict de la ligne~9 (empreinte du code identique,
 différente, \code{NA}, absente), une table importée de source modifiée
 (ligne~12 «~différente~», ligne~15 «~identique~»), deux clés en écart et
 une clé intacte sur un catalogue injecté, les valeurs brutes rendues par
-\code{ecarts\_catalogue()}, les MD5 de \code{MENTIONS\_RAPPORT} et de
-\code{TEXTE\_REJEU\_FICHE} inchangés, et un balayage de 23~formes
+\code{ecarts\_catalogue()}, \code{MENTIONS\_RAPPORT} au MD5 épinglé dans
+le test (valeur reportée à chaque révision d'un texte fixe, en dernier par
+l'issue~\#397, mention \code{tables\_reference\_parametres}) et
+\code{TEXTE\_REJEU\_FICHE} au MD5 inchangé, et un balayage de 23~formes
 altérées de \code{source}, \code{forme\_origine} et \code{parametres}
 (chaîne quelconque ou vide, \code{NA}, \code{NULL}, vecteur vide ou de
 longueur~2, autre type ou autre classe, chaîne, classe ou nom de liste
@@ -7232,7 +7324,7 @@ ordinaires nus), chacun des neuf caractères réservés, injectivité
 (guillemets d'un segment cité, octets hors UTF-8 valide, latin-1,
 \code{NA}, écrit «~NA~» depuis l'issue~\#305, et nom \code{bytes}
 jamais entre «~…~»), MD5 de
-\code{MENTIONS\_RAPPORT} et de \code{TEXTE\_REJEU\_FICHE} inchangés, et
+\code{MENTIONS\_RAPPORT} (épinglé, ci-dessus) et de \code{TEXTE\_REJEU\_FICHE} (inchangé), et
 fiche intacte de version~6 à clé «~/~» rejouée sans refus, ses cellules
 \code{lu} et \code{attendu} hors lignes~8, 13 et~15 égales à celles d'une
 clé ordinaire. Pour l'issue~\#295, la forme MD5 des empreintes du code et
@@ -7257,7 +7349,7 @@ absent, longueur~2, valeur nommée, entier et classe \code{bytes}
 (\ldots)~»), et pour une MD5 bien formée mais fausse (32~zéros~:
 «~différente~», \code{lu} telle quelle)~; \code{forme\_md5()} et
 \code{verdict\_chaines()} appelées directement~; MD5 de
-\code{MENTIONS\_RAPPORT} et de \code{TEXTE\_REJEU\_FICHE} inchangés.
+\code{MENTIONS\_RAPPORT} (épinglé) et de \code{TEXTE\_REJEU\_FICHE} (inchangé).
 Pour l'issue~\#307, la forme F307 (tests~T15, valeurs calculées à la
 main, identité exacte de la construction rejouée~;
 section~\ref{sec:rejeu}, «~Citation d'une chaîne lue~: forme F307~»)~:
@@ -7381,7 +7473,7 @@ locales.\par}
 \catalogue{fonctions-construire-table}{ordres\_canoniques()} & interne & --- & vecteurs d'ordre des champs ensembles du plan, passés à \code{canoniser\_plan()}~: \code{etapes/}\allowbreak\code{coherence\_regularite/}\allowbreak\code{ordres} marqué \code{TRI\_NUMERIQUE} (tri croissant)~; \code{segmentation} (\code{ROLES\_SEGMENTATION}), \code{etapes/}\allowbreak\code{donnees/}\allowbreak\code{exclusions} (\code{c(MOTIFS\_LIGNES,} \code{MOTIFS\_TETE)}), \code{etapes/}\allowbreak\code{brut/}\allowbreak\code{estimateurs} (\code{ESTIMATEURS\_BRUT})~; fonction et non constante, construite à l'appel (section~\ref{sec:fiche}) \\
 \catalogue{fonctions-construire-table}{controler\_forme\_tables()} & interne & argument des tables de référence & \code{NULL} sans table (\code{NULL} ou liste vide), sinon les objets et leurs éléments de fiche, par clé triée par octets~; contrôle~1 de la section~\ref{sec:tables-reference-recues} (forme, classe, reconstruction, identité, écriture et relecture de l'élément~; classe, colonnes, cohérence de la liste des colonnes, reconstruction et identité jugées par l'assistant d'état du module \code{donnees}, issues~\#253 et~\#365), refus \code{tables\_reference\_}\allowbreak\code{mal\_formees}~; partagé par la construction et le rejeu \\
 \catalogue{fonctions-construire-table}{cles\_citees()} & interne & plan, chemins des paramètres qui citent une clé & \code{data.frame} (\code{cle}, \code{parametre}) des clés citées par les étapes présentes au plan, dans l'ordre des chemins, une ligne par élément d'un vecteur de clés (vide~: aucune)~; une clé citée deux fois y figure deux fois~; chemins parcourus par \code{lire\_chemin()} (issue~\#301) \\
-\catalogue{fonctions-construire-table}{ecarts\_catalogue()} & interne & élément de fiche d'une table de référence, table du catalogue de même nom & champs en écart, comparés par \code{identical()} à l'élément formé par \code{element\_table\_fiche()}, dans l'ordre de \code{CHAMPS\_TABLE\_FICHE} (vide sans écart), et leurs valeurs brutes de l'élément et du catalogue, sans citation~; assistant commun du refus \code{table\_embarquee\_}\allowbreak\code{discordante} et du témoin «~catalogue~» du rejeu (issue~\#267) \\
+\catalogue{fonctions-construire-table}{ecarts\_catalogue()} & interne & élément de fiche d'une table de référence, table du catalogue de même nom, objet reçu (facultatif) & champs en écart, choisis par \code{ecarts\_table\_catalogue()} (module \code{donnees}~: métadonnées \code{METADONNEES\_TABLE} et, avec l'objet reçu, valeurs, champ \code{empreinte}~; \code{representation} non comparé~; issue~\#393), dans l'ordre de \code{CHAMPS\_TABLE\_FICHE} (vide sans écart), et leurs valeurs brutes de l'élément et de l'élément formé par \code{element\_table\_fiche()} sur la table du catalogue, sans citation~; assistant commun du refus \code{table\_embarquee\_}\allowbreak\code{discordante}, avec l'objet reçu, et du témoin «~catalogue~» du rejeu, sans lui (issue~\#267) \\
 \catalogue{fonctions-construire-table}{controler\_tables\_reference()} & interne & tables reçues, plan~; chemins des paramètres et catalogue (par défaut, les deux constantes de ce rôle) & valeur de \code{fiche\$tables\_reference}~; les quatre contrôles des tables reçues, dans l'ordre (section~\ref{sec:tables-reference-recues}), appelé une fois par \code{construire\_table()} \\
 \catalogue{fonctions-construire-table}{controler\_tables\_rejeu()} & interne & champ de la fiche, tables reçues, empreinte du code de la fiche~; catalogue des tables embarquées & étape~7~bis du rejeu (section~\ref{sec:rejeu})~: liste assemblée (tables reçues et relues), empreintes recalculées par clé, écarts des métadonnées des tables embarquées au catalogue (\code{ecarts}, clés de statut \code{embarquee} comprises~; étape~(d), sans refus, issue~\#267), textes de la ligne \code{tables\_reference} du bilan, clés citées par \code{citer\_segment()} (issue~\#298)~; ne reçoit plus le plan, le contrôle des tables reçues étant fait par \code{construire\_table()} (issue~\#82) \\
 \catalogue{fonctions-construire-table}{table\_citee()} & interne & tables reçues, clé & objet \code{table\_reference} de la clé, comparée en UTF-8 comme au contrôle des tables reçues~; erreur de programmation si la clé est absente (le contrôle des tables reçues l'a exclu)~; table citée par chaque étape qui lit une table, lue par \code{controler\_entrees()} \\
@@ -9428,7 +9520,9 @@ forme\_origine)}, exportée pour l'import de tables par l'application~:
     motif du champ~; issue~\#48)~---, le nom et la source étant en outre
     d'un encodage autre que \code{bytes} (ci-dessous), et \code{parametres}~: une liste non vide, dont aucun
     nom ni aucune valeur caractère, à toute profondeur, n'est d'encodage
-    \code{bytes} (ci-dessous), est \textbf{requise}
+    \code{bytes} (ci-dessous), et de forme plate, liste nommée de vecteurs
+    atomiques nus (ci-dessous, «~Forme des paramètres d'une table
+    synthétique~»~; issue~\#397), est \textbf{requise}
     pour une table synthétique, qui n'a d'autre provenance que sa loi, et
     \textbf{interdite} pour une table embarquée ou importée, qu'elle ferait
     passer pour dérivée d'une loi.
@@ -9437,17 +9531,20 @@ forme\_origine)}, exportée pour l'import de tables par l'application~:
 \medskip
 \noindent
 \textbf{Statut des paramètres d'une table synthétique} (issue~\#163,
-option~(a), décision M279). Les \code{parametres} sont \textbf{déclarés par
-l'appelant, non vérifiés par le moteur}~: \code{table\_reference()} en exige
-une liste non vide sans en contrôler ni la forme (hormis l'encodage
-\code{bytes} de ses noms et de ses valeurs caractère, ci-dessous,
-«~Encodage \code{bytes} des métadonnées et de la table~»~; issue~\#256)
+option~(a), décision M279~; issue~\#397). Les \code{parametres} sont
+\textbf{déclarés par l'appelant}, et le moteur \textbf{n'en contrôle que la
+forme}~: \code{table\_reference()} en exige une liste non vide, sans
+encodage \code{bytes} dans ses noms ni dans ses valeurs caractère
+(ci-dessous, «~Encodage \code{bytes} des métadonnées et de la table~»~;
+issue~\#256), de forme plate (ci-dessous, «~Forme des paramètres d'une
+table synthétique~»~; issue~\#397), mais n'en contrôle ni les valeurs
 ni la cohérence avec les $q_x$ (une liste \code{loi = "gompertz\_makeham"} avec $c = 1$ est admise,
 alors que \code{table\_gompertz\_makeham()} refuse $c = 1$), et le contrôle de
 reconstruction de \code{construire\_table()}, comme celui du simulateur
 (section~\ref{sec:loi-vraie}, «~Table reçue~»~; issue~\#253), admet un attribut modifié après le
 constructeur, pourvu que celui-ci l'admette (un nom ou une valeur caractère
-d'encodage \code{bytes} y est refusé à la reconstruction). Il en va de même d'une table rendue par une loi du package
+d'encodage \code{bytes}, ou une forme hors de la grammaire plate, y est
+refusé à la reconstruction). Il en va de même d'une table rendue par une loi du package
 (\code{table\_gompertz\_makeham()}, \code{table\_logistique()},
 \code{table\_constante()}), que le moteur ne distingue pas d'une table
 déclarée par l'appelant. La table entre en valeurs~: l'empreinte de table
@@ -9472,12 +9569,14 @@ la fiche entière~; une lecture des paramètres injectée dans chacune des quatr
 dans l'arbre syntaxique de \code{R/} relève les lectures de l'attribut, hors
 écritures (\code{attr()} au nom exact, partiel ou non littéral,
 \code{attributes()} suivi de \code{\$}, \code{[[ ]]} ou \code{[ ]})~: il n'y en a
-que deux, l'une à la reconstruction de l'état d'une table reçue
+que trois, chacune une seule fois, la première à la reconstruction de l'état d'une table reçue
 (\code{etat\_table\_reference()}, module \code{donnees}, que lisent le
 contrôle de forme des tables reçues, section~\ref{sec:tables-reference-recues},
 et la loi effective du simulateur~; issue~\#253),
-l'autre à la formation de l'élément de fiche (\code{element\_table\_fiche()}),
-aucune dans une étape. Une lecture indirecte (\code{do.call()},
+la deuxième à la formation de l'élément de fiche (\code{element\_table\_fiche()}),
+la troisième à la lecture des métadonnées comparées au catalogue pour une
+table de statut \code{embarquee} (\code{metadonnees\_table()}, module
+\code{donnees}, au nom non littéral~; issue~\#393), aucune dans une étape. Une lecture indirecte (\code{do.call()},
 \code{getElement()}, attributs rangés dans une variable) échappe à cette
 recherche~; la garde est l'invariance, constatée sur un jeu simulé et sur ces
 plans, qui ne voit une lecture que si elle change un résultat sur ce jeu et
@@ -9597,9 +9696,10 @@ version ne changent (ADR 0019, point~1.6).
     (\code{etat\_table\_reference()}, que lisent le contrôle de forme des
     tables reçues et la loi effective du simulateur~; issue~\#253), les
     contrôles d'entrée du positionnement, de la validation et de la
-    cohérence et régularité, et la loi effective du simulateur
+    cohérence et régularité, la loi effective du simulateur
     (\code{loi\_effective()}), qui refuse une table à axe avant d'en juger
-    l'état~; ajouter un axe touchera la constante et le
+    l'état, et la comparaison d'une table de statut \code{embarquee} au
+    catalogue (\code{ecarts\_table\_catalogue()}~; issue~\#393)~; ajouter un axe touchera la constante et le
     constructeur, admettre une table de génération dans une étape touchera
     cette étape seule (ADR 0019, point~2.4).
   \item \textbf{Aucune étape de cette version ne lit une table de
@@ -9755,14 +9855,19 @@ classe (issue~\#392, ci-dessous). Il lit, à toute
 profondeur de la liste, les noms (\code{noms\_bytes()}) et les valeurs des
 vecteurs caractère, et rien d'autre~: les niveaux d'un facteur, les
 \code{dimnames}, la classe et les autres attributs d'un paramètre ne sont
-pas lus par le constructeur et relèvent de l'écrivain de la fiche, qui les
-refuse à l'écriture d'essai~(d) sous \code{serialisation\_impossible},
-qu'ils soient d'encodage \code{bytes} ou non. Le parcours se fait par
+pas lus par ce contrôle~; depuis l'issue~\#397, ils sont refusés par le
+contrôle de forme qui le suit, sans que leur valeur soit lue ni citée
+(ci-dessous, «~Forme des paramètres d'une table synthétique~»), qu'ils
+soient d'encodage \code{bytes} ou non (auparavant, l'écrivain de la fiche
+les refusait à l'écriture d'essai~(d), sous
+\code{serialisation\_impossible}). Le parcours se fait par
 niveaux de la liste, sans appel récursif ni dispatch sur la classe~: une
-liste de profondeur $10^5$ ne lève pas d'erreur R au constructeur
-(\emph{constat} de mesure, R~4.3.3), sa profondeur, au-delà de
-\code{PROFONDEUR\_MAX\_TEXTE}, étant refusée à l'écriture d'essai~(d), sous
-\code{serialisation\_impossible}. Depuis l'issue~\#392 (décision P1 sur
+liste de profondeur $10^5$ ne lève pas d'erreur R à ce contrôle
+(\emph{constat} de mesure, R~4.3.3)~; depuis l'issue~\#397, elle est
+refusée par le contrôle de forme dès son premier élément, comme toute
+liste imbriquée (\emph{constat} de mesure, R~4.3.3), et non plus à
+l'écriture d'essai~(d), sous \code{serialisation\_impossible}, au-delà de
+\code{PROFONDEUR\_MAX\_TEXTE}. Depuis l'issue~\#392 (décision P1 sur
 l'avis d'\code{actuary}~: refus dès la construction), le contrôle de
 présence lit la longueur des paramètres sans dispatch, par
 \code{longueur\_lue()}, et non plus par \code{length()}, puis, entre
@@ -9779,16 +9884,163 @@ règle unique des refus (section~\ref{sec:refus}), \code{details\$classe}
 la classe reçue. Une liste vide ou une valeur qui n'est pas une liste,
 même de classe \code{bytes}, reste refusée par le contrôle de présence
 («~ses paramètres (liste non vide) sont requis~»)~; une classe sans
-élément \code{bytes} reste admise, sans être lue~; une classe
-\code{bytes} à l'intérieur de la liste n'est pas lue par le constructeur
-et relève de l'écrivain de la fiche (ci-dessus). Auparavant,
+élément \code{bytes} n'est pas lue par ce contrôle et, depuis
+l'issue~\#397, est refusée par le contrôle de forme, sans être citée~; une
+classe \code{bytes} à l'intérieur de la liste n'est pas lue par ce
+contrôle et est refusée de même, comme attribut d'un paramètre
+(ci-dessus). Auparavant,
 \code{length()} levait sur une telle classe l'erreur R «~translating
 strings with "bytes" encoding is not allowed~», liste vide comprise, et
 une méthode \code{length()} de la classe des paramètres qui rendait~0
 faisait refuser une liste non vide comme vide, sous
-\code{table\_parametres\_manquants}~; depuis, cette liste est admise
-(\emph{constat} de mesure sur le code qui précède l'issue,
-\code{24bbd41}, et sur l'état de la branche, R~4.3.3).
+\code{table\_parametres\_manquants}~; depuis, cette liste n'est plus lue
+comme vide (\emph{constat} de mesure sur le code qui précède l'issue,
+\code{24bbd41}, et sur l'état de la branche, R~4.3.3)~; depuis
+l'issue~\#397, elle est refusée par le contrôle de forme pour sa classe,
+attribut autre que les noms (\emph{constat} de mesure, R~4.3.3).
+
+\medskip
+\noindent
+\textbf{Forme des paramètres d'une table synthétique} (issue~\#397~;
+grammaire «~plate~» spécifiée par \code{actuary}, avis du 30/11/2026).
+Pour le statut \code{synthetique}, à la fin de l'étape «~paramètres~» de
+l'ordre des contrôles d'entrée, après les contrôles de présence, de classe
+\code{bytes} (issue~\#392) et d'encodage \code{bytes} (issue~\#256), dont
+les refus, de même motif, restent prioritaires, et avant la forme
+d'origine, \code{table\_reference()} refuse sous
+\code{table\_parametres\_manquants} des paramètres qui ne suivent pas la
+grammaire suivante, jugée dans cet ordre~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{G1, la liste.} \code{parametres} est de type \code{list}
+    (\code{typeof()}~: une \code{pairlist}, que \code{is.list()} admet et
+    que la fiche relirait en liste, est refusée), sans autre attribut que
+    ses noms ni marque S4~: ni classe, même ordinaire (donc ni
+    \code{data.frame}), ni attribut libre~;
+  \item \textbf{G2, les noms.} Chaque élément porte un nom non \code{NA}
+    et non vide, et les noms sont uniques~; un nom absent, vide ou
+    \code{NA} est jugé avant un doublon, et cité à sa première position
+    fautive (la première si la liste n'a pas de noms), un doublon à sa
+    seconde occurrence~;
+  \item \textbf{G3, les éléments}, dans l'ordre. Chacun est un vecteur
+    atomique de type \code{logical}, \code{integer}, \code{double} ou
+    \code{character}, sans autre attribut que ses noms ni marque S4, de
+    longueur non nulle s'il est nommé~; pour un élément, les défauts sont
+    essayés dans l'ordre~: \code{NULL}, attribut autre que les noms ou
+    marque S4 (facteur, \code{Date}, \code{data.frame}, \code{dim},
+    classe, attribut libre), liste (liste imbriquée), autre type (fonction,
+    environnement, \code{complex}, \code{raw}\ldots), vecteur nommé de
+    longueur~0.
+\end{itemize}
+Restent admis~: \code{NA} de tout type, \code{NaN}, \code{Inf},
+\code{-Inf}, \code{-0} (relu \code{0}, ce qu'\code{identical()} ne
+distingue pas), les vecteurs non nommés de longueur~0, et des noms libres à
+l'intérieur d'un vecteur (hors encodage \code{bytes}, refusé par le
+contrôle de l'issue~\#256). Seul le premier défaut est cité, au
+message~: «~Table synthétique «~[nom]~»~: [constat]. Les paramètres d'une
+table synthétique sont une liste nommée (noms non vides, uniques) de
+vecteurs atomiques nus~: logical, integer, double ou character, sans
+autre attribut que leurs noms, de longueur non nulle s'ils sont nommés.
+Une liste imbriquée, un élément NULL, une classe (facteur, date…) ou un
+autre attribut n'y sont pas admis~: passer chaque paramètre sous cette
+forme (une date en chaîne AAAA-MM-JJ, un groupe de valeurs en vecteur
+nommé).~», où [constat] vaut, pour G1, «~les paramètres sont de type
+«~[type]~» (liste nue attendue)~» ou «~les paramètres portent un attribut
+autre que leurs noms ou la marque S4 (liste nue attendue)~»~; pour G2,
+«~les paramètres ne sont pas tous nommés~: nom absent, vide ou NA en
+position [i] («~parametres/[i]~»)~» ou «~les paramètres portent deux fois
+le nom «~[nom]~» («~parametres/[j]~» et «~parametres/[i]~»)~»~; pour G3,
+«~le paramètre «~parametres/[i]~» (nom «~[nom]~») [défaut]~», [défaut]
+valant «~vaut NULL~», «~porte un attribut autre que ses noms ou la marque
+S4~», «~est une liste (liste imbriquée)~», «~est de type «~[type]~»~» ou
+«~est un vecteur nommé de longueur 0~». Les \code{details} portent
+\code{chemin} («~parametres~» pour G1, «~parametres/[i]~» sinon) et
+\code{position} (l'entier $i$, \code{NA} pour G1). L'élément est cité par
+sa position, son nom entre parenthèses, et non par un segment de chemin
+formé du nom, qui peut contenir «~/~»~; G2 précédant G3, l'élément cité
+porte toujours un nom unique. La classe n'est jamais citée, seul
+\code{typeof()}, mot fixe de R, l'est~; les lectures se font sans dispatch
+(\code{attributes()}, \code{isS4()}, \code{.subset2()}, \code{typeof()},
+\code{longueur\_lue()}).
+
+\emph{Raisons} (avis d'\code{actuary} du 30/11/2026). Les paramètres
+portent la loi déclarée d'une table synthétique~: sa famille (une chaîne),
+des scalaires ou des vecteurs numériques, l'étendue des âges en entiers.
+C'est tout ce que rendent les trois lois du package (section~\ref{sec:loi-vraie}~:
+\code{loi}, chaîne, puis $A$, $B$, $c$ ou $a$, $b$, $c$, ou $q$, doubles, et
+\code{ages}, deux entiers, sans aucun attribut~; \emph{constat} de mesure,
+R~4.3.3)~; un regroupement (par sexe, ou par morceau d'une loi composée)
+s'écrit en vecteur nommé, sans liste imbriquée. Refuser un élément
+\code{NULL} attrape une faute courante et silencieuse~: un nom mal
+orthographié dans \code{list(A = loi\$A\_)} donne \code{NULL}, qui serait
+consigné comme paramètre dans la fiche et dans la loi vraie d'un jeu
+simulé. \code{NA} et \code{Inf} restent admis parce que
+\code{table\_reference()} ne connaît pas la loi~: le sens d'une valeur
+relève de la loi qui a produit la table (les trois lois du package refusent
+déjà leurs paramètres non finis), non de \code{table\_reference()}, qui n'en
+contrôle aucune valeur. Des noms requis et uniques
+servent le tiers qui recalcule la table (ADR 0015, point~2.3)~: un
+paramètre «~[2]~» ne se lit pas, et \code{p\$A} lit en silence le premier
+de deux noms en double. La grammaire est plate pour que tout objet admis
+s'écrive dans la fiche et s'y relise à l'identique sans dépendre de la
+profondeur maximale de l'écrivain~: un paramètre y tient en quatre
+segments au plus (\code{tables\_reference/}\textit{clé}\code{/parametres/}\textit{nom}),
+bien en deçà de \code{PROFONDEUR\_MAX\_TEXTE} (\code{R/rapport.R}), que le
+module \code{donnees} ne peut pas lire (graphe des appels des modules)~;
+une grammaire arborescente n'apporterait aucun cas présent dans le package
+et ferait dépendre cette inclusion de la profondeur. Enfin, assouplir plus
+tard (admettre une liste imbriquée quand une loi composée l'exigera)
+laissera valides les fiches déjà écrites, alors que resserrer plus tard en
+invaliderait~: d'où une grammaire stricte d'emblée.
+
+L'inclusion «~admis par \code{table\_reference()}, donc écrit et relu à
+l'identique à l'écriture d'essai~(d) du contrôle des tables reçues~»
+(section~\ref{sec:tables-reference-recues}) est un \emph{constat} des
+tests de propriété sur les formes admises qu'ils énumèrent
+(\code{tests/unitaires/test\_tables\_reference.R}), non une preuve. Deux exceptions
+sont connues, toutes deux refusées à l'écriture d'essai~(d) avec le motif
+de l'écrivain~: une chaîne non ASCII d'encodage indéterminé, refusée sous
+\code{chaine\_codage\_indetermine} sous la locale C seulement, admise
+sous une locale UTF-8 (issue~\#417, ouverte~; le même écart vaut pour le
+nom et la source), et une chaîne marquée UTF-8 dont les octets ne sont
+pas de l'UTF-8 valide, refusée sous \code{chaine\_non\_utf8} quelle que
+soit la locale (\emph{constat} de mesure, R~4.3.3, locales C et
+C.UTF-8).
+
+\emph{Conséquences.} Le contrat de \code{table\_reference()}, fonction
+exportée, se resserre. Avant l'issue~\#397, une liste imbriquée, un
+élément \code{NULL}, un élément sans nom ou une \code{Date} stockée en
+\code{double} étaient admis par le constructeur, écrits dans la fiche et
+relus sans écart~; une fonction, un facteur ou une classe des paramètres
+y étaient refusés à l'écriture d'essai~(d) sous
+\code{serialisation\_impossible}, une \code{Date} stockée en
+\code{integer} et une \code{pairlist} à la relecture~(d), «~relecture
+différente~» (\emph{constat} de mesure sur le code qui précède l'issue,
+\code{4e33004}, R~4.3.3)~; tous sont désormais refusés par le
+constructeur. Le simulateur hérite de ces refus par
+\code{etat\_table\_reference()}, sans ligne propre
+(section~\ref{sec:loi-vraie}, «~Table reçue~»). Une fiche produite avant
+l'issue~\#397 dont les paramètres sortent de la grammaire plate n'est pas
+convertie~: la table reçue au rejeu sous sa clé porte ces paramètres, et
+le contrôle de forme des tables reçues, point~(0) de l'étape~7~bis du
+rejeu (section~\ref{sec:rejeu}), la refuse sous
+\code{tables\_reference\_mal\_formees}, raison «~refusé par
+table\_reference() (motif table\_parametres\_manquants)~»
+(\emph{constat} de mesure, R~4.3.3). \code{VERSION\_FICHE} ne change pas~:
+les champs de la fiche et leur écriture sont inchangés, seul l'ensemble des
+paramètres admis à l'entrée se resserre (même raison qu'aux issues~\#256
+et~\#392). À la différence de ces deux issues, dont les entrées refusées ne
+pouvaient déjà pas donner de fiche (refus de l'écrivain à l'écriture
+d'essai~(d), ou erreur R), celle-ci rend non rejouables les fiches
+antérieures dont les paramètres, alors admis, sortent de la grammaire
+plate~; le refus est explicite, sans conversion (voie retenue par
+\code{actuary} le 30/11/2026 à la revue finale, question~Q1 de l'audit~;
+ADR~0015, annotation du 30/11/2026). Les trois lois du
+package, internes, ne contrôlent pas les attributs de leurs arguments~:
+un paramètre de la loi ($A$, $B$, $c$, $a$, $b$ ou $q$) porteur d'une
+classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel
+dans les paramètres, y est refusé par
+\code{table\_reference()}, sous le module \code{donnees} et le motif
+\code{table\_parametres\_manquants} (\emph{constat} de mesure, R~4.3.3).
 
 \medskip
 \noindent
@@ -10279,7 +10531,10 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
     porte ce nom est admise par le constructeur~: c'est le contrôle des
     tables reçues qui la confronte au catalogue, empreinte de table et
     métadonnées comprises (\code{table\_embarquee\_discordante},
-    section~\ref{sec:tables-reference-recues}).
+    section~\ref{sec:tables-reference-recues}), et, pour une loi vraie, la
+    loi effective du simulateur, par la même règle (\code{loi\_invalide},
+    section~\ref{sec:loi-vraie}, «~Table de statut \code{embarquee}~»~;
+    issue~\#393).
   \item \textbf{Fichier de provenance et deux identités} (ADR 0018,
     point~3~; ADR 0006, annotation du 13/11/2026). À côté de chaque table,
     \code{inst/extdata/tables/<identifiant>.provenance.dcf}, installé avec
@@ -11563,11 +11818,14 @@ maximale du domaine, de part et d'autre du nombre de têtes limite.
 \catalogue{fonctions-donnees}{FORMES\_ORIGINE} & constante & --- & \code{qx}, \code{lx} \\
 \catalogue{fonctions-donnees}{controler\_nom\_reserve()} & interne & nom, statut, noms réservés (par défaut, les noms de la déclaration des tables embarquées) & refus \code{table\_nom\_reserve} (module \code{donnees}) d'une table de statut \code{importee} ou \code{synthetique} qui porte, à l'identique, le nom d'une table déclarée~; appelé par le constructeur après le contrôle du statut (section~\ref{sec:table-reference}, «~Nom réservé~»~; issue~\#263) \\
 \catalogue{fonctions-donnees}{AXES\_TEMPORELS\_TABLE} & constante & --- & \code{annee}, \code{generation}~: axes temporels d'une table de référence, au plus un par table (section~\ref{sec:table-reference}, «~Axe temporel~»~; ADR 0019, point~2.1) \\
-\catalogue{fonctions-donnees}{axe\_temporel\_table()} & interne & table & prédicat unique de l'axe d'une table d'après ses noms de colonnes (lus par \code{attr()})~: \code{annee}, \code{generation} ou \code{NA}~; un objet aux deux colonnes est rendu comme une table à \code{annee}~; lu par le constructeur, l'empreinte de table, l'état d'une table reçue (issue~\#253), les contrôles d'entrée des étapes qui lisent une table et la loi effective du simulateur (issue~\#272) \\
+\catalogue{fonctions-donnees}{axe\_temporel\_table()} & interne & table & prédicat unique de l'axe d'une table d'après ses noms de colonnes (lus par \code{attr()})~: \code{annee}, \code{generation} ou \code{NA}~; un objet aux deux colonnes est rendu comme une table à \code{annee}~; lu par le constructeur, l'empreinte de table, l'état d'une table reçue (issue~\#253), les contrôles d'entrée des étapes qui lisent une table, la loi effective du simulateur (issue~\#272) et la règle de comparaison au catalogue d'une table de statut \code{embarquee} (issue~\#393) \\
 \catalogue{fonctions-donnees}{groupes\_cites\_table()} & interne & sexes, axe, valeurs de l'axe & groupe cité dans les refus du constructeur~: «~H~», «~H, année 1950~» ou «~F, génération 1950~»~; aide de message, seule définition du format (issues~\#270 et~\#272) \\
 \catalogue{fonctions-donnees}{lignes\_citees\_table()} & interne & lignes reçues, sexes, axe, valeurs de l'axe, âges & lignes citées avec leur groupe et leur âge («~2 (H, année 1950, âge 1)~»), séparées par des virgules, au plus \code{NB\_LIGNES\_CITEES} choisies par l'appelant~; aide de message (issue~\#270) \\
-\catalogue{fonctions-donnees}{table\_reference()} & exportée & table, nom, statut, source, paramètres, forme d'origine & objet \code{table\_reference} contrôlé, lignes dans l'ordre canonique (sexe, axe temporel, âge), noms de lignes automatiques~; au plus un axe temporel, \code{annee} ou \code{generation}, refus \code{table\_annee\_et\_generation} des deux (issue~\#272)~; table transcrite en $l_x$ convertie en $q_x = (l_x - l_{x+1})/l_x$ par groupe (sexe, axe), dernier âge de chaque groupe sans ligne, premier $l_x$ nul qui clôt le groupe, refus des $l_x$ non décroissants par paires d'âges (issues~\#146 et~\#272)~; nom réservé aux tables embarquées pour les statuts \code{importee} et \code{synthetique} (issue~\#263)~; nom, source, paramètres (noms et valeurs caractère, à toute profondeur) et classe de la table sans encodage \code{bytes}, refusés sous \code{table\_nom\_manquant}, \code{table\_source\_manquante}, \code{table\_parametres\_}\allowbreak\code{manquants} et \code{table\_mal\_formee} (section~\ref{sec:table-reference}~; issues~\#158 et~\#256)~; longueur des paramètres lue sans dispatch (\code{longueur\_lue()}) et classe des paramètres sans élément d'encodage \code{bytes}, sinon \code{table\_parametres\_}\allowbreak\code{manquants}, \code{details\$classe} la classe reçue (issue~\#392)~; liste des colonnes de la longueur de ses noms, jugée avant toute lecture de colonne par \code{colonnes\_lues()}, sinon \code{table\_mal\_formee} (issue~\#355)~; nombre de lignes du refus \code{table\_vide} lu sans dispatch (\code{.row\_names\_info()}~; section~\ref{sec:rapport-fige}, «~Lecture sans dispatch~»~; issue~\#367)~; nombre de lignes de chaque colonne comparé à celui des noms de lignes (\code{decomptes\_colonnes()} sous \code{par\_methode = FALSE}, liste classée sans \code{dim} non comptée), sinon \code{table\_mal\_formee}, \code{details} à cinq clés, avant \code{table\_colonne\_manquante} et \code{table\_vide} (issue~\#368) \\
+\catalogue{fonctions-donnees}{table\_reference()} & exportée & table, nom, statut, source, paramètres, forme d'origine & objet \code{table\_reference} contrôlé, lignes dans l'ordre canonique (sexe, axe temporel, âge), noms de lignes automatiques~; au plus un axe temporel, \code{annee} ou \code{generation}, refus \code{table\_annee\_et\_generation} des deux (issue~\#272)~; table transcrite en $l_x$ convertie en $q_x = (l_x - l_{x+1})/l_x$ par groupe (sexe, axe), dernier âge de chaque groupe sans ligne, premier $l_x$ nul qui clôt le groupe, refus des $l_x$ non décroissants par paires d'âges (issues~\#146 et~\#272)~; nom réservé aux tables embarquées pour les statuts \code{importee} et \code{synthetique} (issue~\#263)~; nom, source, paramètres (noms et valeurs caractère, à toute profondeur) et classe de la table sans encodage \code{bytes}, refusés sous \code{table\_nom\_manquant}, \code{table\_source\_manquante}, \code{table\_parametres\_}\allowbreak\code{manquants} et \code{table\_mal\_formee} (section~\ref{sec:table-reference}~; issues~\#158 et~\#256)~; longueur des paramètres lue sans dispatch (\code{longueur\_lue()}) et classe des paramètres sans élément d'encodage \code{bytes}, sinon \code{table\_parametres\_}\allowbreak\code{manquants}, \code{details\$classe} la classe reçue (issue~\#392)~; puis paramètres d'une table synthétique de forme plate~: liste nue (type \code{list}, sans autre attribut que ses noms ni marque S4), noms non \code{NA}, non vides et uniques, éléments vecteurs atomiques \code{logical}, \code{integer}, \code{double} ou \code{character} sans autre attribut que leurs noms ni marque S4, de longueur non nulle s'ils sont nommés, sinon \code{table\_parametres\_}\allowbreak\code{manquants}, \code{details\$chemin} et \code{\$position}, classe jamais citée (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397)~; liste des colonnes de la longueur de ses noms, jugée avant toute lecture de colonne par \code{colonnes\_lues()}, sinon \code{table\_mal\_formee} (issue~\#355)~; nombre de lignes du refus \code{table\_vide} lu sans dispatch (\code{.row\_names\_info()}~; section~\ref{sec:rapport-fige}, «~Lecture sans dispatch~»~; issue~\#367)~; nombre de lignes de chaque colonne comparé à celui des noms de lignes (\code{decomptes\_colonnes()} sous \code{par\_methode = FALSE}, liste classée sans \code{dim} non comptée), sinon \code{table\_mal\_formee}, \code{details} à cinq clés, avant \code{table\_colonne\_manquante} et \code{table\_vide} (issue~\#368) \\
 \catalogue{fonctions-donnees}{etat\_table\_reference()} & interne & objet reçu comme table de référence & \code{NULL} si l'objet est celui que rendrait \code{table\_reference()} pour ses colonnes et ses métadonnées, sinon le premier écart, liste (\code{constat}, \code{lu}, \code{attendu}, \code{motif\_constructeur})~; ne refuse pas, l'appelant refuse~; dans l'ordre~: classe exacte lue par \code{attr()}, noms de colonnes, pour une liste cohérence des colonnes et de leurs noms (\code{colonnes\_lues()}, avant toute lecture de colonne), reconstruction par \code{table\_reference()} sous \code{tryCatch()} (refus du constructeur cité par son motif~; erreur R, par exemple sur une colonne de classe \code{bytes}~: objet non reconstructible), \code{identical()} à la reconstruction~; seule lecture de cette règle, appelée par le contrôle de forme des tables reçues (points~(a) à~(c) du contrôle~1, section~\ref{sec:tables-reference-recues}) et par la loi effective du simulateur (section~\ref{sec:loi-vraie}, «~Table reçue~»~; issues~\#253 et~\#365) \\
+\catalogue{fonctions-donnees}{METADONNEES\_TABLE} & constante & --- & \code{nom}, \code{statut}, \code{source}, \code{forme\_origine}, \code{parametres}~: métadonnées d'une table de référence comparées à celles de la table de même nom du catalogue, dans l'ordre de l'élément de fiche (issue~\#393) \\
+\catalogue{fonctions-donnees}{metadonnees\_table()} & interne & table de référence & métadonnées \code{METADONNEES\_TABLE} lues dans ses attributs (\code{attr()}, nom exact), liste nommée dans cet ordre, \code{NULL} pour un attribut absent~; seule lecture de l'attribut \code{parametres} pour la comparaison au catalogue, qui n'est pas une étape de la construction (section~\ref{sec:table-reference}, «~Statut des paramètres d'une table synthétique~»~; issue~\#393) \\
+\catalogue{fonctions-donnees}{ecarts\_table\_catalogue()} & interne & métadonnées (élément de fiche, ou celles de l'objet reçu, lues par la fonction précédente), table du catalogue de même nom, objet reçu (facultatif) & champs en écart (vide sans écart), dans l'ordre de \code{METADONNEES\_TABLE} puis \code{empreinte}~: métadonnées comparées par \code{identical()}~; avec l'objet reçu, ses colonnes \code{age}, \code{sexe}, axe temporel s'il est présent (\code{axe\_temporel\_table()}), \code{qx}, dans cet ordre et sous ces noms, comparées par \code{identical()} à celles de la table du catalogue, un écart étant désigné par le champ \code{empreinte} (même relation que l'égalité des empreintes de table)~; seule règle de la comparaison d'une table de statut \code{embarquee} au catalogue, lue par \code{ecarts\_catalogue()} (contrôle des tables reçues, avec l'objet~; étape~7~bis~(d) du rejeu, sans lui) et par la loi effective du simulateur, avec l'objet (sections~\ref{sec:tables-reference-recues} et~\ref{sec:loi-vraie}~; issue~\#393) \\
 \catalogue{fonctions-donnees}{DECLARATIONS\_TABLES\_EMBARQUEES} & constante & --- & déclaration fermée des tables embarquées, \code{data.frame} nu~: \code{nom}, \code{identifiant} (de fichier), \code{sexe} (modalité déclarée), \code{format} (entier, 1 ou 2, déclaré et non déduit~; issue~\#272), une ligne par table dans l'ordre du catalogue (section~\ref{sec:table-reference}, «~Tables embarquées~») \\
 \catalogue{fonctions-donnees}{DOSSIER\_TABLES\_EMBARQUEES} & constante & --- & \code{inst/extdata/tables}, dossier des tables embarquées relatif à la racine des sources \\
 \catalogue{fonctions-donnees}{fichier\_table\_embarquee()} & interne & identifiant & chemin \code{<dossier>/}\allowbreak\code{<identifiant>.csv} du fichier de table \\
@@ -23215,12 +23473,21 @@ La section \emph{donnees\_recues}, quand au moins une table de
 \code{fiche/tables\_reference} est de statut \code{synthetique}, fait suivre son
 tableau de la mention \code{tables\_reference\_parametres}~: «~Tables de
 référence de statut synthetique~: leurs paramètres (champ parametres des
-éléments de fiche/tables\_reference) sont déclarés par l'appelant, non vérifiés
-par le moteur~; ni leur forme ni leur cohérence avec les q\_x de la table ne
-sont contrôlées. Une table de référence entre en valeurs~: son empreinte (champ
-empreinte) porte sur son contenu (âge, sexe, année si présente, q\_x), non sur
-ses métadonnées, et aucune étape de la construction ne lit ces paramètres.~»
-(issue~\#163, M279)~; sans table synthétique, la section est inchangée.
+éléments de fiche/tables\_reference) sont déclarés par l'appelant. Le moteur
+n'en contrôle que la forme~: une liste dont chaque élément porte un nom non vide
+et unique et est un vecteur logical, integer, double ou character sans autre
+attribut que ses noms. Ni leurs valeurs ni leur cohérence avec les q\_x de la
+table ne sont contrôlées. Une table de référence entre en valeurs~: son
+empreinte (champ empreinte) porte sur son contenu (âge, sexe, année si
+présente, q\_x), non sur ses métadonnées, et aucune étape de la construction ne
+se sert de ces paramètres dans un calcul.~»
+(issue~\#163, M279~; texte révisé par \code{actuary} le 30/11/2026 après
+l'issue~\#397, le contrôle de forme des paramètres ayant rendu fausse la
+version antérieure, «~[\ldots] non vérifiés par le moteur~; ni leur forme ni
+leur cohérence avec les q\_x de la table ne sont contrôlées~[\ldots]~»~;
+la mention résume la grammaire, détaillée en
+section~\ref{sec:table-reference}, «~Forme des paramètres d'une table
+synthétique~»)~; sans table synthétique, la section est inchangée.
 La section \emph{étape brut} s'ouvre sur la note «~La colonne taux porte une
 force de transition pour l'estimateur poisson (D / E\^{}c) et une probabilité
 pour binomial (D / E\^{}i) et kaplan\_meier~; un taux brut se désigne avec son
@@ -24118,7 +24385,9 @@ table\_reference~», «~objet modifié après table\_reference()~» ou
 «~refusé par table\_reference() (motif [motif])~», et des \code{details}
 \code{cause}, \code{constat}, \code{lu}, \code{attendu} et
 \code{motif\_constructeur}. L'ordre des contrôles de la table est donc~:
-classe \code{bytes}, axe temporel, état de la table~; puis viennent les
+classe \code{bytes}, axe temporel, état de la table, puis, pour une table
+de statut \code{embarquee}, sa comparaison au catalogue (ci-dessous,
+«~Table de statut \code{embarquee}~»)~; puis viennent les
 facteurs. Sont ainsi refusés sans erreur R une colonne de classe
 \code{bytes} (une colonne \code{sexe} de classe \code{c(<bytes>,
 "factor")} faisait lever l'erreur R «~translating strings with "bytes"
@@ -24144,9 +24413,16 @@ classe d'encodage \code{bytes} des paramètres eux-mêmes, motif
 \code{table\_parametres\_manquants} cité~; issues~\#256 et~\#392, la
 seconde ayant remplacé un refus sans motif du constructeur,
 \code{details\$motif\_constructeur} à \code{NA}, \emph{constat} de
-mesure sur \code{24bbd41}, R~4.3.3~; un niveau de
-facteur ou des \code{dimnames} d'un paramètre, que le constructeur ne lit
-pas, passent ce contrôle, le simulateur n'écrivant aucune fiche), un $q_x$ porté
+mesure sur \code{24bbd41}, R~4.3.3~; depuis l'issue~\#397, des
+paramètres hors de la grammaire plate, par exemple un facteur, une classe,
+un attribut \code{dim} ou libre, une fonction, un environnement, un
+\code{complex}, un \code{raw}, une liste imbriquée, un élément
+\code{NULL}, une \code{Date}, une \code{pairlist} ou une marque S4,
+également sous le motif \code{table\_parametres\_manquants} cité, sans ligne
+propre au simulateur, section~\ref{sec:table-reference}, «~Forme des
+paramètres d'une table synthétique~»~; auparavant, la loi effective du
+simulateur, qui n'écrit aucune fiche, les admettait, \emph{constat} de
+mesure de \code{loi\_effective()} sur \code{4e33004}, R~4.3.3), un $q_x$ porté
 hors de $[0, 1]$ (motif \code{table\_qx\_hors\_bornes} cité).
 \textbf{Le changement restreint les entrées admises}~: avant
 l'issue~\#253, dont le seul contrôle de la table était sa classe
@@ -24154,17 +24430,22 @@ l'issue~\#253, dont le seul contrôle de la table était sa classe
 acceptées, refusées sous un autre message, faisaient lever une erreur R
 ou arrêtaient R (liste plus courte que ses noms, ci-dessus)
 (contre-épreuve des tests de l'issue sur l'état antérieur). En revanche, une modification qui laisse
-l'objet identique à sa reconstruction passe~: un $q_x$ modifié dans
+l'objet identique à sa reconstruction passe ce contrôle, et le simulateur
+pour une table de statut \code{synthetique} ou \code{importee}
+(une table de statut \code{embarquee} est ensuite comparée au catalogue,
+ci-dessous)~: un $q_x$ modifié dans
 $[0, 1]$, un nom ou des paramètres changés vers une valeur que le
 constructeur admet~; c'est alors la table réellement reçue qui est
 simulée, et c'est elle que consigne l'attribut \code{simulation} (loi
 vraie, section~\ref{sec:portefeuille-simule})~: la loi vraie d'un jeu
 simulé est cette table, en valeurs, non la loi que décrivent ses
-paramètres, déclarés et non vérifiés (section~\ref{sec:table-reference},
+paramètres, déclarés, dont seule la forme est contrôlée
+(section~\ref{sec:table-reference},
 «~Statut des paramètres d'une table synthétique~»~; un $q_x$ modifié
 laisse des paramètres qui ne reproduisent plus la table). Le contrôle
 garantit la forme et les valeurs contrôlées par le constructeur, non la
-provenance de la table. Une table valide est lue
+provenance de la table~; celle d'une table de statut \code{embarquee}
+est vérifiée par le contrôle suivant. Une table valide est lue
 telle quelle, sans correction~; son état est jugé sur la table entière,
 quels que soient les sexes tirés.
 
@@ -24183,6 +24464,76 @@ un motif nommé, avant toute lecture par le simulateur (la reconstruction,
 qui la lit sous \code{tryCatch()}, convertit l'erreur en refus).
 
 \medskip
+\noindent
+\textbf{Table de statut \code{embarquee}} (issue~\#393). Après l'état de
+la table et avant les facteurs, une table de statut \code{embarquee} est
+comparée à la table de même nom du catalogue des tables embarquées du
+package installé (\code{TABLES\_EMBARQUEES}, argument interne
+\code{embarquees} de \code{loi\_effective()}, injecté par les tests), par
+la règle du contrôle des tables reçues de \code{construire\_table()}
+(section~\ref{sec:tables-reference-recues}, contrôle~4), écrite
+une fois dans le module \code{donnees}, \code{ecarts\_table\_catalogue()}~:
+métadonnées \code{METADONNEES\_TABLE} (\code{nom}, \code{statut},
+\code{source}, \code{forme\_origine}, \code{parametres}), lues par
+\code{metadonnees\_table()} et comparées par \code{identical()}, puis
+valeurs (colonnes \code{age}, \code{sexe}, axe temporel s'il est présent,
+\code{qx}), comparées par \code{identical()}, colonne par colonne, un
+écart étant désigné par le champ \code{empreinte}. Deux refus
+\code{loi\_invalide}, dans cet ordre~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item nom absent du catalogue~: «~Loi «~[cause]~», table de statut
+    «~embarquee~» et de nom «~[nom]~»~: ce package n'embarque aucune table
+    de ce nom (tables embarquées~: [noms, ou «~aucune~»]). Le statut
+    «~embarquee~» est vérifié contre le package~; une table fournie par
+    l'appelant se déclare de statut «~importee~» (ou «~synthetique~» pour
+    une table calculée par une loi).~», \code{details} \code{cause},
+    \code{nom}, \code{lu} (le nom) et \code{attendu} (les noms du
+    catalogue). Le cas est atteignable~: le constructeur admet le statut
+    \code{embarquee} sous un nom libre, le refus \code{table\_nom\_reserve}
+    ne visant que les statuts \code{importee} et \code{synthetique}
+    (section~\ref{sec:table-reference})~;
+  \item table discordante~: «~Loi «~[cause]~», table de statut
+    «~embarquee~» et de nom «~[nom]~» différente de la table de ce nom
+    embarquée dans le package installé (champ [plusieurs~: champs] en
+    écart~: [champs, chacun entre «~~», séparés par des virgules]). Une
+    table de statut «~embarquee~» est celle du package, valeurs et
+    métadonnées comprises~: la loi vraie consignée en porterait une
+    provenance fausse. Obtenir la table par table\_embarquee(), ou la
+    déclarer de statut «~importee~» sous un autre nom.~», \code{details}
+    \code{cause}, \code{nom} et \code{champ} (champs en écart, dans
+    l'ordre de \code{METADONNEES\_TABLE} puis \code{empreinte}), sans les
+    valeurs.
+\end{itemize}
+La table du catalogue est construite par \code{table\_du\_catalogue()}~;
+un refus de cette construction (\code{table\_embarquee\_illisible}, ou
+refus du constructeur pour une table refusée par le moteur, tel
+\code{table\_lx\_non\_decroissants}) remonte tel quel, sous le module
+\code{donnees} (ADR 0018, point~1.4). Le contrôle porte sur la table
+entière, quels que soient les sexes tirés. Il ne s'applique pas aux
+statuts \code{synthetique} et \code{importee}, qui n'ont pas de catalogue
+à qui être opposés. \textbf{Le changement restreint les entrées
+admises}~: avant l'issue~\#393, une table de statut \code{embarquee} au
+nom absent du catalogue, ou à la source, à la forme d'origine ou aux
+$q_x$ différents de ceux de la table de même nom du package, était
+simulée, et l'attribut \code{simulation} du jeu consignait, dans la loi
+vraie, le nom et la provenance d'une table du package sans en avoir les
+valeurs ou les métadonnées (\emph{constat} de mesure des tests de
+l'issue sur le code qui la précède, \code{a6f0ac0}, et \code{7186f2d}
+pour le nom absent du catalogue installé). Une table intacte, obtenue par
+\code{table\_embarquee()}, est admise, et le jeu tiré est identique,
+colonne par colonne, à celui de la même table déclarée de statut
+\code{importee} sous un autre nom, à graine égale~: le contrôle ne
+touche pas au tirage (\emph{constat} de mesure, même test).
+
+\emph{Fondement.} Le statut \code{embarquee} affirme une provenance
+(section~\ref{sec:tables-reference-recues}, contrôle~4)~; le jeu simulé la
+consigne dans sa loi vraie, seule vérité disponible pour les tests. La
+comparaison est la règle de la construction, lue au même endroit, et
+non une seconde règle écrite dans le simulateur~: une table admise par
+l'un et refusée par l'autre ne peut pas naître d'un écart entre deux
+écritures (issue~\#393, option retenue par le mainteneur le 30/11/2026).
+
+\medskip
 Trois tables synthétiques, de statut \code{synthetique} et porteuses de leurs
 paramètres (attribut \code{parametres}), sont construites par le module~:
 
@@ -24194,7 +24545,27 @@ paramètres (attribut \code{parametres}), sont construites par le module~:
     \[
       q_x = 1 - \exp\Bigl(-A - B\,c^{x}\,\frac{c-1}{\ln c}\Bigr)~;
     \]
-    la table est sans distinction de sexe (\code{ensemble}). Les tests
+    elle est évaluée telle quelle, sauf aux âges où $c^{x}$ dépasse le plus
+    grand double et vaut \code{Inf} ($x \ln c$ au-delà du logarithme du plus
+    grand double, $\approx 709{,}78$, à l'arrondi de la puissance près), où le
+    terme $B\,c^{x}\,(c-1)/\ln c$ est calculé par $\exp\bigl(\ln B + x \ln c +
+    \ln\frac{c-1}{\ln c}\bigr)$ (issue~\#394). Pour $B > 0$, cette forme est
+    égale au terme en arithmétique réelle~; pour $B = 0$, $\ln B$ vaut $-\infty$
+    en double (norme IEEE~754) et la forme vaut exactement~0, valeur du terme~:
+    l'expression directe y formait $0 \times \infty$, de valeur \code{NaN}, et
+    la table était refusée (\code{table\_qx\_non\_fini}, module \code{donnees}).
+    Pour un $B > 0$ assez petit pour que $B\,c^{x}$ soit représentable alors que
+    $c^{x}$ ne l'est pas, elle donne $q_x$ arrondi en double, inférieur à~1 tant
+    que $A$ plus le terme reste sous $54 \ln 2 \approx 37{,}4$, là où
+    l'expression directe donnait $q_x = 1$ quel que soit le terme~; au-delà, et
+    en particulier si le terme dépasse lui-même le plus grand double, $q_x$
+    vaut~1, arrondi correct en double de $1 - e^{-A-\text{terme}}$, alors à
+    moins d'un demi-écart entre doubles de~1. Ailleurs, l'expression directe est
+    inchangée
+    (identité au bit des $q_x$, constat de batterie). Statut~: formule
+    exacte, évaluation en double précision (approximation numérique)~;
+    l'issue n'ajoute aucun refus, et $c = 1$ reste refusé. La table est
+    sans distinction de sexe (\code{ensemble}). Les tests
     emploient $A = 2\cdot 10^{-4}$, $B = 2{,}5\cdot 10^{-5}$, $c = 1{,}1$, âges
     0 à 120 (\emph{choix de conception} de la spécification, sans prétention
     de réalisme), qui donnent $q_{60} = 0{,}008153179142$ et
@@ -24319,7 +24690,7 @@ renvoie, pour une table synthétique, à
 clé, que le message cite, ce renvoi désigne la loi déclarée (pour les
 trois tables du package, famille, paramètres et étendue des âges, qui
 suffisent à la recalculer~; pour une table synthétique déclarée par
-l'appelant, des paramètres déclarés et non vérifiés,
+l'appelant, des paramètres déclarés, dont seule la forme est contrôlée,
 section~\ref{sec:table-reference}, «~Statut des paramètres d'une table
 synthétique~»)~; seule l'empreinte de table identifie les valeurs.
 
@@ -24983,7 +25354,11 @@ plan de référence R14 (section~\ref{sec:non-regression}).\par}
 \medskip
 {\sloppy\hbadness=10000 Refus du simulateur~: \code{loi\_invalide}, \code{portefeuille\_invalide},
 \code{periode\_invalide}, \code{entree\_29\_fevrier}, \code{table\_trop\_courte}
-et \code{qx\_egal\_a\_un}~; et, par \code{sous\_graine()}, \code{graine\_invalide}.
+et \code{qx\_egal\_a\_un}~; et, par \code{sous\_graine()}, \code{graine\_invalide}~;
+pour une table de statut \code{embarquee}, un refus de la construction de
+la table du catalogue remonte sous le module \code{donnees}
+(section~\ref{sec:loi-vraie}, «~Table de statut \code{embarquee}~»~;
+issue~\#393).
 Les modes multi-contrats n'ajoutent aucun code~: \code{loi\_contrats} et la
 garde de débordement sont refusés sous \code{portefeuille\_invalide}. Les
 défauts paramétrés en ajoutent deux, \code{defauts\_invalides} et
@@ -25232,17 +25607,120 @@ voies~:
         positif, ci-dessous)~: (i)~$q > 0$ aux seuls âges de l'intervalle
         jamais atteints (marge «~$+\,1$~» de la borne haute)~; (ii)~$q > 0$
         si petit que le générateur ne produit jamais l'événement (même
-        nature que la limite admise du cas~(1)~; seuil \emph{non
-        mesuré})~; (iii)~cause nulle pour un seul des sexes tirés, quand
+        nature que la limite admise du cas~(1)~; issue~\#383, qualifié
+        ci-après)~; (iii)~cause nulle pour un seul des sexes tirés, quand
         l'autre, qui porte la cause, a une proportion au plus égale au
         plus petit uniforme que rend \code{runif()} sous
-        \code{GENERATEUR}, soit $0{,}5/(2^{32}-1)$, valeur substituée à~0 par
-        la routine C \code{fixup} (avec
+        \code{GENERATEUR}, soit $0{,}5 \times 2{,}328306437080797 \cdot
+        10^{-10} = 1{,}1641532185403984 \cdot 10^{-10}$ en double
+        (constante \code{i2\_32m1} de \code{src/main/RNG.c}, écriture
+        décimale approchée de $1/(2^{32}-1)$~; $0{,}5/(2^{32}-1)$ calculé
+        en double vaut $1{,}1641532185403987 \cdot 10^{-10}$), valeur
+        substituée à~0 par la routine C \code{fixup} (avec
         \code{proportion\_hommes = 1e-11} et $f_F = 0$, aucune tête~H ni
         aucun décès n'est tiré, mais \code{H} reste un sexe tiré et la
         cause n'est pas nulle par la loi~; \emph{constat} sur une graine,
         figé par un test), comme un sexe de proportion non nulle reste un
         sexe tiré au cas~(1).
+
+        \emph{Seuil du résidu~(ii)} (issue~\#383~; avis
+        d'\code{actuary} du 30/11/2026, texte visé par le mainteneur le
+        30/11/2026). Le temps latent d'une sortie de cause~$c$ est un
+        tirage $E$ de \code{stats::rexp()} (\code{simuler\_portefeuille()}),
+        inversé par \code{temps\_latent()} sur le risque cumulé, linéaire
+        par morceaux en l'âge, de force $\mu^{s}_{c,x} = -\ln(1 -
+        q^{s}_{c,x})$ sur chaque année d'âge~: une sortie de cause~$c$
+        n'est tirée dans la fenêtre observée que si $E$ est inférieur au
+        risque cumulé de~$c$ sur cette fenêtre. Sous \code{GENERATEUR} et
+        R~4.3.3, \code{rexp()} applique l'algorithme d'Ahrens et Dieter
+        (1972, section~\ref{sec:references}~;
+        routine C \code{exp\_rand} de \code{src/nmath/sexp.c}, sur le
+        miroir des sources de R cité à la
+        section~\ref{sec:portefeuille-simule})~: sa première branche ne rend
+        aucune valeur inférieure à $2^{-31}$, et la plus petite valeur de
+        la seconde, minimum d'uniformes multiplié par $\ln 2$, s'obtient
+        quand ce minimum est la valeur que la routine \code{fixup}
+        substitue à~0 (résidu~(iii)), d'où $E_{\min} = \mathrm{fl}(\ln 2
+        \times 0{,}5 \times 2{,}328306437080797 \cdot 10^{-10}) =
+        8{,}0692952117106304 \cdot 10^{-11}$ en double (\emph{résultat
+        exact}, par lecture du code de R~4.3.3 et calcul en double). Il
+        en découle un \emph{seuil d'impossibilité}~: si
+        \[
+          S_c = \max_{s} \sum_{x = \lfloor \text{age\_bas} \rfloor}^{\lfloor
+          \text{age\_haut} \rfloor} -\ln\bigl(1 - q^{s}_{c,x}\bigr) <
+          E_{\min},
+        \]
+        maximum sur les sexes tirés, aucune sortie de cause~$c$ n'est
+        tirée, quelle que soit la graine (\emph{résultat exact}~;
+        condition suffisante, non nécessaire (une tête ne parcourt pas tout
+        l'intervalle d'âges, et $E_{\min}$ n'est atteint que par un tirage
+        particulier)~; à $q$ constant sur $n$
+        âges, $q < 1 - e^{-E_{\min}/n} \approx E_{\min}/n$, soit environ
+        $2{,}0 \cdot 10^{-12}$ pour $n = 40$). Le déplacement de cette
+        frontière par l'arrondi en double de \code{temps\_latent()} est
+        une \emph{approximation numérique}. Ce seuil n'entre pas dans le
+        refus, pour la raison de l'option écartée au cas~(1) (M602)~: il
+        ferait dépendre une règle métier de la résolution interne du
+        générateur. Au-dessus du seuil, le vide dépend du tirage~: à $q$ constant,
+        pour une exposition totale $\tau$, comptée en années d'âge (d'anniversaire à
+        anniversaire) et mesurée jusqu'à la première des autres sorties ou à la
+        censure (sorties de la cause~$c$ exclues), la probabilité qu'aucune sortie
+        de cause~$c$ ne soit tirée vaut $\mathrm{E}[e^{-\mu \tau}] = \mathrm{E}[(1 -
+        q)^{\tau}]$, $\mu = -\ln(1 - q)$, exactement pour un temps latent de loi
+        exponentielle continue. L'écart entre la fonction de
+        répartition de $E$ sous le générateur et $1 - e^{-s}$ est de
+        l'ordre de $2^{-32}$ par tirage (\emph{approximation numérique}).
+        Évalué exactement en chaque point, sous l'idéalisation de sorties 32~bits
+        indépendantes et uniformes (\emph{hypothèse}), son maximum en valeur absolue
+        sur une grille vaut $0{,}96 \times 2^{-32}$ pour $s \le 10^{-9}$, $1{,}00
+        \times 2^{-32}$ pour $s \le 10^{-4}$ et $1{,}34 \times 2^{-32}$ pour $s <
+        \ln 2$ (\emph{approximation numérique}~: un maximum sur une grille finie
+        minore le maximum sur l'intervalle, et aucun majorant n'est démontré~;
+        grille de 200\,000~points log-uniformes sur $[10^{-11}~; 0{,}69]$, graine
+        22141201, et des points $k\,2^{-31}$ et $k\,2^{-31}(1 - 10^{-12})$, $k = 1$
+        à $20\,000$~; les deux premiers maxima sont atteints en des points
+        $k\,2^{-31}(1 - 10^{-12})$, juste sous un multiple de $2^{-31}$). Son
+        supremum sur $s$, distance de Kolmogorov entre les deux lois, vaut au moins
+        $0{,}5 \times 2^{-32}$, la loi tirée ayant des atomes de masse $2^{-32}$
+        (\emph{résultat exact}). Ordres de grandeur~: la
+        probabilité de vide vaut encore $e^{-3} \approx 5$~\% pour
+        $\mu\tau = 3$ ($q \approx 3 \cdot 10^{-6}$ pour $10^{6}$~années
+        d'exposition)~; un taux sous le seuil (alors $\mu_x < E_{\min}$ à
+        chaque âge) donnerait moins d'une sortie attendue pour $1/E_{\min}
+        \approx 1{,}2 \cdot 10^{10}$~années d'exposition, si bien que le
+        seuil d'impossibilité ne concerne que des taux sans portée
+        pratique, le vide qui dépend du tirage intervenant bien avant.
+        Ainsi \code{table\_constante(1e-9)} n'est pas sous le seuil
+        ($\mu \approx 10^{-9} > E_{\min}$ dès un âge)~: la cause est
+        tirable, mais, pour $10^{6}$~années d'exposition, aucune sortie
+        n'est tirée avec probabilité $(1 - 10^{-9})^{10^{6}} \approx
+        0{,}999$. \emph{Constat de simulation} (erreur Monte-Carlo seule,
+        aucun taux n'étant estimé)~: sur $R = 4\,000$~portefeuilles simulés
+        (graines 22141301 à 22145300~; mode \code{uniforme}, 1\,000~têtes,
+        rachat de $q$ constant $2{,}5 \cdot 10^{-4}$, période du
+        01/01/2015 au 31/12/2017), la fréquence des portefeuilles sans
+        rachat est $0{,}3800$ (erreur Monte-Carlo $0{,}0077$, écart-type
+        binomial), contre la prédiction $0{,}370242$, moyenne de $e^{-\mu\tau}$ sur
+        les réplications, $\tau$ étant obtenu en rejouant chaque graine sous une loi
+        de rachat nulle, à tirages communs, et compté en jours divisés par 365,25
+        (au lieu des années d'âge de 365 ou 366~jours de la formule~: écart relatif
+        au plus $2{,}1 \cdot 10^{-3}$ sur $\mu\tau$, environ dix fois sous l'erreur
+        Monte-Carlo relative)~; l'écart, rapporté à l'erreur Monte-Carlo, vaut $z =
+        1{,}27$, compatible avec elle~; sur les blocs successifs de
+        1\,000~réplications, $z$ va de $-1{,}14$ à $2{,}75$, rapporté de même à
+        l'erreur Monte-Carlo de chaque bloc. Ces
+        chiffres sont la sortie du script
+        \code{tests/mesures/}\allowbreak\code{seuil\_cause\_faible.R}
+        (hors des batteries et hors CI, sans seuil d'échec~; graines de
+        la plage 22141200 à 22151199 déclarée dans
+        \code{tests/controles/}\allowbreak\code{graines\_admises.csv}~;
+        R~4.3.3, commit \code{e6953ab}), qui contrôle aussi l'identité bit
+        à bit de \code{rexp()} et d'une réimplantation de
+        \code{exp\_rand}, et la frontière de \code{temps\_latent()} à
+        $E_{\min}(1 \pm 10^{-12})$ sur 1 et 40~âges~; l'atteinte de
+        $E_{\min}$ sous une graine donnée n'est pas vérifiée. Ils sont
+        maintenus par exception à E3.4 (décision du mainteneur du
+        30/11/2026).
     \end{enumerate}
 \end{itemize}
 Le message nomme le type et la raison, formée à partir des valeurs
@@ -26460,7 +26938,14 @@ reproduites ici (E3.4).
 
 \code{tests/unitaires/test\_simulation.R} vérifie~: les valeurs des tables
 synthétiques (valeurs de la spécification, et recoupement par
-\code{stats::integrate()}, que le simulateur n'emploie pas)~; les dates
+\code{stats::integrate()}, que le simulateur n'emploie pas)~; pour
+la table de Gompertz-Makeham aux âges où $c^{x}$ déborde (issue~\#394),
+l'absence de refus et $q_x = 1 - e^{-A}$ exactement pour $B = 0$, et
+$q_x = 0$ pour $A = B = 0$, jusqu'au plus grand âge admis, $q_x < 1$
+recoupé à $10^{-12}$ relatif près pour un $B$ infime, la continuité
+quand $B \to 0$ et quand $c \to 1^{+}$, l'identité au bit à
+l'expression directe aux âges où $c^{x}$ est fini, et le maintien des
+refus \code{loi\_invalide} ($c = 1$, $B < 0$, âge négatif)~; les dates
 d'anniversaire, 29~février compris (recoupement par \code{as.Date()}~;
 comparaison à \code{age\_revolu()} du module \code{donnees}, écrite
 indépendamment~; l'accord des jours civils et des anniversaires du
@@ -26471,7 +26956,14 @@ section~\ref{sec:verifications-exposition})~; la cohérence exacte des lignes et
 l'entrée~; le passage du module \code{donnees} sans exclusion, pour les deux
 transitions~; l'identité des jeux à graine égale et la restauration de l'état
 du générateur de l'appelant~; chaque refus, dont \code{table\_trop\_courte}
-indépendant de la graine~; le constat ci-dessus. Pour les modes
+indépendant de la graine~; le constat ci-dessus~; pour une table de
+statut \code{embarquee} (issue~\#393), sur la TD~88-90 installée, les
+refus \code{loi\_invalide} d'une source, d'une forme d'origine ou de
+$q_x$ altérés, un $q_x$ altéré d'un ulp compris, et d'un nom absent du
+catalogue, injecté vide ou installé, messages et \code{details} exacts,
+l'admission de la table intacte, au jeu identique à celui de la même
+table importée sous un autre nom, et, sur un catalogue injecté, $0$
+et $-0$ confondus par la construction et par le simulateur. Pour les modes
 multi-contrats (issue~\#92), il vérifie en outre~: les champs, l'ordre des
 tirages et l'attribut des modes existants comparés à leurs littéraux~;
 \code{ORDRE\_TIRAGES\_MULTI} comparée à son littéral et les deux premiers
@@ -26771,10 +27263,10 @@ identique, attribut compris, dans un autre processus R.
 \catalogue{fonctions-simulation}{ORDRE\_TIRAGES\_DEFAUTS} & constante & --- & ordre des tirages des défauts, consigné dans l'attribut \code{defauts} \\
 \catalogue{fonctions-simulation}{DEFAUTS\_FORMES} & constante & --- & règles des défauts par forme, lues par le nom de forme (\code{lignes} pour \code{forme = NULL}, \code{agregats}, \code{stocks\_successifs})~: catalogue, combinaisons, domaine de \code{cible}, unités à cible requise, types exclusifs (stocks successifs~: \code{inventaire\_perdu}~; champ absent pour les autres formes), ordre des tirages et texte de validité consignés~; l'entrée \code{lignes} reprend à l'identique les trois constantes précédentes (tableaux~\ref{tab:catalogue-defauts}, \ref{tab:catalogue-defauts-agregats} et~\ref{tab:catalogue-defauts-stocks}) \\
 \catalogue{fonctions-simulation}{defaut\_ages\_synthetiques()} & interne & âges & \code{""} si les âges forment un vecteur numérique non vide d'entiers de 0 à \code{.Machine\$integer.max}, sinon le texte du défaut du premier âge fautif (manquant, non fini, non entier, négatif, supérieur au plus grand entier du moteur), valeur citée au format \code{\%.17g} et position, ou du vecteur vide ou non numérique~; règle unique des âges des trois tables synthétiques, aide de message (section~\ref{sec:loi-vraie}, «~Âges déclarés~»~; issue~\#234) \\
-\catalogue{fonctions-simulation}{table\_gompertz\_makeham()} & interne & $A$, $B$, $c$, âges & table synthétique de Gompertz-Makeham, de nom constant «~Gompertz-Makeham synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus) \\
-\catalogue{fonctions-simulation}{table\_logistique()} & interne & $a$, $b$, $c$, âges & table synthétique logistique (Kannisto si $a = 0$), de nom constant «~Logistique synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus) \\
-\catalogue{fonctions-simulation}{table\_constante()} & interne & $q$, âges, nom & table synthétique à $q_x$ constant, de nom déclaré par l'appelant, source marquée UTF-8 (issue~\#156)~; refus \code{loi\_invalide} ($q$, puis âges par l'aide ci-dessus) \\
-\catalogue{fonctions-simulation}{loi\_effective()} & interne & loi d'une transition, cause, sexes & $q^{s}_x$ et $\mu_x$ par sexe~; refus \code{loi\_invalide}, dans l'ordre~: une loi qui n'est pas la liste (\code{table}, \code{facteurs}), une table de classe d'encodage \code{bytes} (issue~\#150), une table à axe temporel, \code{annee} ou \code{generation} (issue~\#272), une table qui n'est pas l'objet que rendrait le constructeur, jugée par l'assistant d'état du module \code{donnees} avant toute lecture de colonne, cohérence de la liste des colonnes et de leurs noms comprise (issues~\#253 et~\#365), puis la forme exacte des facteurs \\
+\catalogue{fonctions-simulation}{table\_gompertz\_makeham()} & interne & $A$, $B$, $c$, âges & table synthétique de Gompertz-Makeham, de nom constant «~Gompertz-Makeham synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; terme $B\,c^{x}(c-1)/\ln c$ calculé par $\exp(\ln B + x \ln c + \ln((c-1)/\ln c))$ aux seuls âges où $c^{x}$ déborde, d'où $q_x = 1 - e^{-A}$ pour $B = 0$ (issue~\#394)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus)~; $A$, $B$ ou $c$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
+\catalogue{fonctions-simulation}{table\_logistique()} & interne & $a$, $b$, $c$, âges & table synthétique logistique (Kannisto si $a = 0$), de nom constant «~Logistique synthétique~», paramètres dans l'attribut \code{parametres}, nom et source marqués UTF-8 (issue~\#156)~; refus \code{loi\_invalide} (paramètres, puis âges par l'aide ci-dessus)~; $a$, $b$ ou $c$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
+\catalogue{fonctions-simulation}{table\_constante()} & interne & $q$, âges, nom & table synthétique à $q_x$ constant, de nom déclaré par l'appelant, source marquée UTF-8 (issue~\#156)~; refus \code{loi\_invalide} ($q$, puis âges par l'aide ci-dessus)~; $q$ porteur d'une classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel dans les paramètres, y est refusé par \code{table\_reference()}, module \code{donnees}, motif \code{table\_parametres\_}\allowbreak\code{manquants} (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397) \\
+\catalogue{fonctions-simulation}{loi\_effective()} & interne & loi d'une transition, cause, sexes, catalogue des tables embarquées (par défaut celui du package, injecté par les tests) & $q^{s}_x$ et $\mu_x$ par sexe~; refus \code{loi\_invalide}, dans l'ordre~: une loi qui n'est pas la liste (\code{table}, \code{facteurs}), une table de classe d'encodage \code{bytes} (issue~\#150), une table à axe temporel, \code{annee} ou \code{generation} (issue~\#272), une table qui n'est pas l'objet que rendrait le constructeur, jugée par l'assistant d'état du module \code{donnees} avant toute lecture de colonne, cohérence de la liste des colonnes et de leurs noms comprise (issues~\#253 et~\#365), une table de statut \code{embarquee} au nom absent du catalogue («~absente~») ou différente de la table de même nom du catalogue, métadonnées ou valeurs, par la règle \code{ecarts\_table\_catalogue()} du module \code{donnees} («~discordante~»~; un refus de la construction de la table du catalogue remontant tel quel~; issue~\#393), puis la forme exacte des facteurs \\
 \catalogue{fonctions-simulation}{jours\_civils()} & interne & année, mois, jour & jours depuis 1970-01-01 (arithmétique entière) \\
 \catalogue{fonctions-simulation}{jour\_anniversaire()} & interne & composantes de naissance, âge & jour de l'anniversaire (29~février~: 1\textsuperscript{er}~mars des années non bissextiles) \\
 \catalogue{fonctions-simulation}{composantes\_distinctes()} & interne & jours & composantes de date, calculées sur les valeurs distinctes \\
@@ -26928,6 +27420,12 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
 \label{sec:references}
 
 \begin{itemize}[leftmargin=*, itemsep=3pt]
+  \item J.\,H.~Ahrens, U.~Dieter, \emph{Computer methods for sampling from
+    the exponential and normal distributions}, \emph{Communications of the
+    ACM}, 15, 1972, p.~873--882 (cité par l'en-tête de la routine C
+    \code{exp\_rand}, \code{src/nmath/sexp.c} des sources de R~4.3.3~;
+    non lu sur l'original)~; section~\ref{sec:defauts-parametres}, cible
+    structurellement vide, cas~(4), seuil du résidu~(ii).
   \item P.\,K.~Andersen, Ø.~Borgan, R.\,D.~Gill, N.~Keiding,
     \emph{Statistical Models Based on Counting Processes}, Springer, 1993
     (sections~II.5 et V.1~: intitulés lus dans la table des matières,

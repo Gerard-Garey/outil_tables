@@ -4,8 +4,9 @@
 #  B30 ; suite de #163, M279, option (a))
 #
 #  Affirmation gardée : la mention MENTIONS_RAPPORT$tables_reference_parametres
-#  du rapport figé dit qu'« aucune étape de la construction ne lit ces
-#  paramètres ». L'objet table_reference est transmis avec ses attributs aux
+#  du rapport figé dit qu'« aucune étape de la construction ne se sert de ces
+#  paramètres dans un calcul » (texte révisé par actuary le 30/11/2026 après
+#  #397). L'objet table_reference est transmis avec ses attributs aux
 #  étapes `positionnement`, `validation` et `coherence_regularite`
 #  (table_citee(), R/construire_table.R) ; une lecture par attributes() ou par
 #  attr() en correspondance partielle échappe à une recherche textuelle.
@@ -277,8 +278,13 @@ sites_parametres <- function(dossier) {
   }
   acc
 }
-SITES_ADMIS <- c("R/donnees.R::etat_table_reference", "R/rapport.R::element_table_fiche")
-verifier("C R/ : les lectures de l'attribut parametres sont exactement les deux sites admis, chacune une seule fois (fichier::fonction ; reconstruction de etat_table_reference() (module donnees, #253 ; lue par controler_forme_tables() et loi_effective()), element_table_fiche())", {
+# metadonnees_table() (module donnees, #393) : métadonnées comparées au
+# catalogue des tables embarquées, contrôle et non étape de la construction ;
+# ses deux seuls appelants sont ecarts_table_catalogue() (module donnees ; lue
+# par ecarts_catalogue() à la construction et au rejeu) et loi_effective()
+# (module simulation).
+SITES_ADMIS <- c("R/donnees.R::etat_table_reference", "R/donnees.R::metadonnees_table", "R/rapport.R::element_table_fiche")
+verifier("C R/ : les lectures de l'attribut parametres sont exactement les trois sites admis, chacune une seule fois (fichier::fonction ; reconstruction de etat_table_reference() (module donnees, #253 ; lue par controler_forme_tables() et loi_effective()), metadonnees_table() (module donnees, #393 ; comparaison au catalogue), element_table_fiche())", {
   s <- sites_parametres(file.path(RACINE, "R"))
   if (identical(sort(s), SITES_ADMIS)) TRUE else paste("sites relevés :", paste(s, collapse = " ; "))
 })
@@ -300,7 +306,7 @@ copie_temoin <- function(ajout = character(0), modifier = NULL) {
   if (length(ajout)) writeLines(ajout, file.path(d, "zz_temoin.R"))
   d
 }
-verifier("C témoin de la copie : sans ajout, la recherche relève les deux sites admis seulement (la copie reproduit R/)", {
+verifier("C témoin de la copie : sans ajout, la recherche relève les trois sites admis seulement (la copie reproduit R/)", {
   d <- copie_temoin(); on.exit(unlink(dirname(d), recursive = TRUE))
   identical(sort(sites_parametres(d)), SITES_ADMIS)
 })

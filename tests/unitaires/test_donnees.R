@@ -2896,16 +2896,18 @@ verifier("table_reference : paramètres bytes et statut importee -> table_parame
 verifier("table_reference : paramètres bytes et forme_origine inconnue -> les paramètres sont refusés d'abord",
          identical(refus(tr(forme_origine = "zz", parametres = list(p = OCTETS)))$motif, "table_parametres_manquants"))
 # Contre-épreuves : chaînes sans encodage bytes (ASCII, UTF-8 non ASCII, latin-1
-# déclaré), à toute profondeur ; l'objet porte les paramètres reçus, tels quels.
+# déclaré), parmi des paramètres de la forme admise (#397 : liste nue de vecteurs
+# atomiques nus, sans imbrication) ; l'objet porte les paramètres reçus, tels quels.
 PARAM_LATIN1 <- "d\xe9c"; Encoding(PARAM_LATIN1) <- "latin1"
-PARAM_VALIDES <- list(A = 2e-4, ages = c(0L, 120L), loi = list(nom = "Gompertz-Makeham", unite = c(un = "an")),
-                      accentues = stats::setNames(list(c("\u00e9t\u00e9", PARAM_LATIN1), list(1, "x")), c("d\u00e9c\u00e8s", "")))
-verifier("table_reference : paramètres sans encodage bytes (ASCII, UTF-8, latin-1 ; profondeur 3) admis, parametres identiques à l'entrée (contre-épreuve)", {
+PARAM_VALIDES <- c(list(A = 2e-4, ages = c(0L, 120L), loi = "Gompertz-Makeham", unite = c(un = "an")),
+                   stats::setNames(list(c("\u00e9t\u00e9", PARAM_LATIN1)), "d\u00e9c\u00e8s"))
+verifier("table_reference : paramètres sans encodage bytes (ASCII, UTF-8, latin-1 ; vecteurs atomiques nus) admis, parametres identiques à l'entrée (contre-épreuve)", {
   y <- tryCatch(tr(parametres = PARAM_VALIDES), error = function(e) e)
   if (inherits(y, "error")) conditionMessage(y) else inherits(y, "table_reference") && identical(attr(y, "parametres"), PARAM_VALIDES)
 })
-verifier("table_reference : paramètres sans repérage faux (NULL, fonction, entier, NA, vecteur nommé ordinaire, liste vide imbriquée) -> admis",
-         inherits(tr(parametres = list(a = 1, b = list(NULL, TRUE, identity, 1L, NA_character_, c(u = "x"), list()))), "table_reference"))
+verifier("table_reference : paramètres : NA de chaque type, NaN, Inf, -Inf, -0, vecteur nommé, vecteurs de longueur 0 -> admis (#397, valeurs licites)",
+         inherits(tr(parametres = list(a = 1, b = NA, c = NA_integer_, d = NA_real_, e = NA_character_, f = NaN, g = Inf, h = -Inf,
+                                       i = -0, j = c(u = "x", v = "y"), k = integer(0), l = character(0))), "table_reference"))
 verifier("table_reference : paramètres : data.frame à nom de colonne bytes -> refus table_parametres_manquants sans erreur R",
          identical(refus(tr(parametres = list(d = structure(data.frame(a = 1), names = OCTETS))))$motif, "table_parametres_manquants"))
 # Classe d'encodage bytes de `parametres` lui-même (#392 ; décision P1 sur l'avis
@@ -2944,11 +2946,12 @@ local({
       else if (a$n != 0L) sprintf("%d avertissement(s) R", a$n)
       else TRUE
     })
-  verifier("#392 témoin : paramètres list(A = 1) (et classe ASCII supplémentaire) admis, aucun refus ni avertissement R, parametres identiques à l'entrée", {
-    ascii <- structure(list(A = 1), class = "k392")
-    a <- appel(list(A = 1)); b <- appel(ascii)
-    inherits(a$r, "table_reference") && identical(attr(a$r, "parametres"), list(A = 1)) && a$n == 0L &&
-      inherits(b$r, "table_reference") && identical(attr(b$r, "parametres"), ascii) && b$n == 0L
+  # Une classe ASCII sur `parametres` n'est plus admise depuis #397 (G1 : aucun
+  # attribut autre que les noms) : le témoin ne garde que la liste nue ; le refus
+  # de la classe ordinaire est éprouvé par le bloc « #397 » plus bas.
+  verifier("#392 témoin : paramètres list(A = 1) admis, aucun refus ni avertissement R, parametres identiques à l'entrée", {
+    a <- appel(list(A = 1))
+    inherits(a$r, "table_reference") && identical(attr(a$r, "parametres"), list(A = 1)) && a$n == 0L
   })
   verifier("#392 liste vide de classe bytes : refus « liste non vide requis » du premier contrôle (longueur 0 lue sans dispatch), sans erreur R", {
     a <- appel(structure(list(), class = cl_b))
@@ -2962,24 +2965,192 @@ local({
     inherits(x, "refus_tablexp") && identical(x$motif, "table_parametres_manquants") &&
       identical(conditionMessage(x), "Table synthétique « essai » : ses paramètres (liste non vide) sont requis.") && a$n == 0L
   })
-  verifier("#392 classe bytes imbriquée (hors périmètre) : admise, comme avant, à l'écrivain de la fiche d'en décider (étape (d))", {
-    p <- list(A = structure(list(1), class = cl_b))
-    a <- appel(p)
-    inherits(a$r, "table_reference") && identical(attr(a$r, "parametres"), p) && a$n == 0L
+  # Classe bytes imbriquée : refusée depuis #397 (avant, admise, à l'écrivain de la
+  # fiche d'en décider, étape (d)) ; le refus ne cite pas la classe.
+  verifier("#392 classe bytes imbriquée : refusée par la forme des paramètres (#397), motif table_parametres_manquants, classe non citée, sans erreur R ni avertissement", {
+    a <- appel(list(A = structure(list(1), class = cl_b)))
+    x <- a$r
+    inherits(x, "refus_tablexp") && identical(x$motif, "table_parametres_manquants") && ligne_utf8(x) &&
+      identical(x$details, list(chemin = "parametres/[1]", position = 1L)) &&
+      !grepl("<chaîne d'encodage bytes>", conditionMessage(x), fixed = TRUE) && a$n == 0L
   })
   verifier("#392 paramètres de classe bytes et statut importee -> table_parametres_inattendus d'abord ; et forme_origine inconnue -> paramètres refusés d'abord",
            identical(appel(structure(list(A = 1), class = cl_b), statut = "importee")$r$motif, "table_parametres_inattendus") &&
              identical(appel(structure(list(A = 1), class = cl_b), forme_origine = "zz")$r$details, list(classe = cl_b)))
   # length() surchargé par une méthode de classe : la longueur est lue sans dispatch
   # (longueur_lue()). Avant #392, la méthode (qui rend 0) faisait refuser une liste
-  # non vide comme vide ; elle n'est plus appelée.
-  verifier("#392 parametres dont length() est surchargé (méthode de classe rendant 0) : longueur lue sans dispatch, liste non vide admise", {
+  # non vide comme vide ; elle n'est plus appelée. Depuis #397, la classe elle-même
+  # est refusée (G1), sous le refus de la forme et non sous « liste non vide requis ».
+  verifier("#392 parametres dont length() est surchargé (méthode de classe rendant 0) : longueur lue sans dispatch, refus de la classe (#397), pas « liste non vide requis »", {
     classe <- "classe_longueur_surchargee_392"
     assign(paste0("length.", classe), function(x) 0L, envir = globalenv())
     p <- structure(list(A = 1), class = classe)
     a <- tryCatch(c(appel(p), list(dispatch = length(p))), finally = rm(list = paste0("length.", classe), envir = globalenv()))
-    identical(a$dispatch, 0L) && inherits(a$r, "table_reference") && a$n == 0L
+    x <- a$r
+    identical(a$dispatch, 0L) && inherits(x, "refus_tablexp") && identical(x$motif, "table_parametres_manquants") &&
+      identical(x$details, list(chemin = "parametres", position = NA_integer_)) &&
+      !grepl("(liste non vide) sont requis", conditionMessage(x), fixed = TRUE) && a$n == 0L
   })
+})
+# Forme des paramètres d'une table synthétique (#397 ; point P1-d, délégué par le
+# mainteneur à actuary, qui a retenu la grammaire « plate », G1 à G3, avis du
+# 30/11/2026, étape (0') de B44) : refus
+# table_parametres_manquants dès la construction, après #392 et #256, message qui
+# cite le chemin par position (« parametres/[i] », nom entre parenthèses s'il
+# existe) et jamais la classe ; textes et details écrits à la main. Avant #397
+# (mesuré à 4e33004), tous les cas ci-dessous étaient admis par table_reference()
+# et par le simulateur, et refusés (ou, pour la liste vide imbriquée, la date, le
+# data.frame et le NULL, admis) à l'étape (d) de controler_forme_tables().
+local({
+  cl_b <- "cl\xe9"; Encoding(cl_b) <- "bytes"
+  appel <- function(p, ...) {
+    n <- 0L
+    r <- withCallingHandlers(tryCatch(tr(parametres = p, ...), refus_tablexp = function(c) c, error = function(c) c),
+                             warning = function(w) { n <<- n + 1L; invokeRestart("muffleWarning") })
+    list(r = r, n = n)
+  }
+  GRAMMAIRE <- paste("Les paramètres d'une table synthétique sont une liste nommée (noms non vides, uniques) de vecteurs atomiques",
+                     "nus : logical, integer, double ou character, sans autre attribut que leurs noms, de longueur non nulle",
+                     "s'ils sont nommés. Une liste imbriquée, un élément NULL, une classe (facteur, date…) ou un autre attribut",
+                     "n'y sont pas admis : passer chaque paramètre sous cette forme (une date en chaîne AAAA-MM-JJ, un groupe de",
+                     "valeurs en vecteur nommé).")
+  msg <- function(debut) paste0("Table synthétique « essai » : ", debut, ". ", GRAMMAIRE)
+  elt <- function(i, nom, quoi) paste0("le paramètre « parametres/[", i, "] » (nom « ", nom, " ») ", quoi)
+  ATTR <- "porte un attribut autre que ses noms ou la marque S4"
+  PARAMS_ATTR <- "les paramètres portent un attribut autre que leurs noms ou la marque S4 (liste nue attendue)"
+  SANS_NOM <- function(i) paste0("les paramètres ne sont pas tous nommés : nom absent, vide ou NA en position ", i, " (« parametres/[", i, "] »)")
+  profond <- local({ p <- list(1); for (i in seq_len(200L)) p <- list(a = p); p })
+  # Un élément « X » en position 2, après un paramètre valide.
+  deux <- function(v) { p <- list(A = 2e-4); p["X"] <- list(v); p }
+  cas <- list(
+    # Cas admis à tort avant #397 (M4 de l'avis de forme (0') ; table_reference() et simulateur).
+    list("facteur", deux(factor("a")), elt(2, "X", ATTR), "parametres/[2]", 2L),
+    list("classe bytes imbriquée", deux(structure(list(1), class = cl_b)), elt(2, "X", ATTR), "parametres/[2]", 2L),
+    list("classe ordinaire imbriquée", deux(structure(1, class = "k397")), elt(2, "X", ATTR), "parametres/[2]", 2L),
+    list("dim", deux(matrix(1, 1L, 1L)), elt(2, "X", ATTR), "parametres/[2]", 2L),
+    list("attribut libre", deux(structure(1, foo = "x")), elt(2, "X", ATTR), "parametres/[2]", 2L),
+    list("fonction", deux(identity), elt(2, "X", "est de type « closure »"), "parametres/[2]", 2L),
+    list("environnement", deux(emptyenv()), elt(2, "X", "est de type « environment »"), "parametres/[2]", 2L),
+    list("symbole", deux(quote(a)), elt(2, "X", "est de type « symbol »"), "parametres/[2]", 2L),
+    list("complexe", deux(1i), elt(2, "X", "est de type « complex »"), "parametres/[2]", 2L),
+    list("raw", deux(as.raw(1L)), elt(2, "X", "est de type « raw »"), "parametres/[2]", 2L),
+    list("liste imbriquée de profondeur 200", deux(profond), elt(2, "X", "est une liste (liste imbriquée)"), "parametres/[2]", 2L),
+    list("classe ordinaire de parametres", structure(list(A = 1), class = "k397"), PARAMS_ATTR, "parametres", NA_integer_),
+    # Pairlist (admise par table_reference() à 4e33004 puis refusée à l'étape (d) : relecture différente)
+    # et marque S4 sans attribut (admise aux deux endroits ; isS4() la lit, attributes() ne la rend pas).
+    list("pairlist (parametres)", as.pairlist(list(A = 1)), "les paramètres sont de type « pairlist » (liste nue attendue)",
+         "parametres", NA_integer_),
+    list("marque S4 sur parametres", asS4(list(A = 1)), PARAMS_ATTR, "parametres", NA_integer_),
+    list("marque S4 sur un élément", list(A = asS4(1)), elt(1, "A", ATTR), "parametres/[1]", 1L),
+    list("pairlist imbriquée", deux(as.pairlist(list(1))), elt(2, "X", "est une liste (liste imbriquée)"), "parametres/[2]", 2L),
+    # Admis aussi avant #397, refusés à l'étape (d) ou admis par elle.
+    list("Date", deux(structure(19000, class = "Date")), elt(2, "X", ATTR), "parametres/[2]", 2L),
+    list("data.frame imbriqué", deux(data.frame(u = 1)), elt(2, "X", ATTR), "parametres/[2]", 2L),
+    list("liste nue imbriquée", deux(list(1)), elt(2, "X", "est une liste (liste imbriquée)"), "parametres/[2]", 2L),
+    list("liste vide imbriquée", deux(list()), elt(2, "X", "est une liste (liste imbriquée)"), "parametres/[2]", 2L),
+    list("élément NULL", deux(NULL), elt(2, "X", "vaut NULL"), "parametres/[2]", 2L),
+    list("vecteur nommé de longueur 0", deux(c(u = 1)[0]), elt(2, "X", "est un vecteur nommé de longueur 0"), "parametres/[2]", 2L),
+    # Niveau de `parametres`.
+    list("data.frame", data.frame(A = 1), PARAMS_ATTR, "parametres", NA_integer_),
+    list("attribut libre de parametres", structure(list(A = 1), foo = 1), PARAMS_ATTR, "parametres", NA_integer_),
+    list("liste sans noms", list(1, 2),
+         "les paramètres ne sont pas tous nommés : nom absent, vide ou NA en position 1 (« parametres/[1] »)", "parametres/[1]", 1L),
+    list("nom vide en position 2", structure(list(1, 2), names = c("A", "")),
+         "les paramètres ne sont pas tous nommés : nom absent, vide ou NA en position 2 (« parametres/[2] »)", "parametres/[2]", 2L),
+    list("nom NA en position 2", structure(list(1, 2), names = c("A", NA)),
+         "les paramètres ne sont pas tous nommés : nom absent, vide ou NA en position 2 (« parametres/[2] »)", "parametres/[2]", 2L),
+    list("nom en double", list(A = 1, B = 2, A = 3),
+         "les paramètres portent deux fois le nom « A » (« parametres/[1] » et « parametres/[3] »)", "parametres/[3]", 3L),
+    # Ordre des constats (G1, G2, G3) : type de parametres avant attribut ; noms avant éléments (un
+    # élément refusé est toujours nommé, d'un nom unique) ; premier élément fautif ; attribut avant
+    # liste, avant vecteur nommé vide ; nom citable avec « / ».
+    list("deux éléments fautifs : le premier", list(A = 1, X = factor("a"), Y = NULL), elt(2, "X", ATTR), "parametres/[2]", 2L),
+    list("élément NULL sans nom : nom absent d'abord", list(NULL), SANS_NOM(1L), "parametres/[1]", 1L),
+    list("élément NULL à nom vide : nom absent d'abord", structure(list(NULL), names = ""), SANS_NOM(1L), "parametres/[1]", 1L),
+    list("nom absent en position 2 avant l'élément fautif en position 1", structure(list(NULL, 1), names = c("a", "")),
+         SANS_NOM(2L), "parametres/[2]", 2L),
+    list("nom en double avant l'élément fautif", list(a = 1, a = NULL),
+         "les paramètres portent deux fois le nom « a » (« parametres/[1] » et « parametres/[2] »)", "parametres/[2]", 2L),
+    list("nom en double avant l'élément fautif (fonction)", list(a = 1, a = identity),
+         "les paramètres portent deux fois le nom « a » (« parametres/[1] » et « parametres/[2] »)", "parametres/[2]", 2L),
+    list("élément fautif nommé, noms valides : G3", list(a = 1, b = identity), elt(2, "b", "est de type « closure »"), "parametres/[2]", 2L),
+    list("liste classée vide : attribut avant liste", deux(structure(list(), class = "k397")), elt(2, "X", ATTR), "parametres/[2]", 2L),
+    list("vecteur nommé vide classé : attribut avant longueur 0", deux(structure(c(u = 1)[0], class = "k397")), elt(2, "X", ATTR),
+         "parametres/[2]", 2L),
+    list("nom contenant « / »", structure(list(NULL), names = "a/b"), elt(1, "a/b", "vaut NULL"), "parametres/[1]", 1L),
+    list("pairlist avant attribut : type d'abord", structure(as.pairlist(list(A = 1)), class = "k397"),
+         "les paramètres sont de type « pairlist » (liste nue attendue)", "parametres", NA_integer_))
+  for (k in cas)
+    verifier(sprintf("#397 refus (texte et details écrits à la main) : paramètres, %s -> donnees/table_parametres_manquants, message exact, une ligne UTF-8, aucune erreur R, 0 avertissement R", k[[1L]]), {
+      a <- appel(k[[2L]])
+      x <- a$r
+      if (!inherits(x, "refus_tablexp")) { if (inherits(x, "error")) paste("erreur R :", conditionMessage(x)) else "aucun refus levé" }
+      else if (!identical(x$module, "donnees") || !identical(x$motif, "table_parametres_manquants")) sprintf("%s / %s", x$module, x$motif)
+      else if (!identical(conditionMessage(x), msg(k[[3L]]))) paste("message :", conditionMessage(x))
+      else if (!ligne_utf8(x)) "message sur plusieurs lignes ou non marqué UTF-8"
+      else if (!identical(x$details, list(chemin = k[[4L]], position = k[[5L]]))) paste("details :", paste(deparse(x$details), collapse = " "))
+      else if (grepl("k397", conditionMessage(x), fixed = TRUE) || grepl("<chaîne d'encodage bytes>", conditionMessage(x), fixed = TRUE)) "classe citée"
+      else if (a$n != 0L) sprintf("%d avertissement(s) R", a$n)
+      else TRUE
+    })
+  # Nom non ASCII (UTF-8 marqué) cité sous le repère de citer() ; posé par setNames() (#258).
+  nom_u <- "d\xc3\xa9c"; Encoding(nom_u) <- "UTF-8"
+  verifier("#397 refus : nom de paramètre non ASCII (UTF-8) cité en clair, élément NULL", {
+    x <- appel(stats::setNames(list(NULL), nom_u))$r
+    inherits(x, "refus_tablexp") && identical(x$motif, "table_parametres_manquants") &&
+      grepl(paste0("(nom « ", nom_u, " »)"), conditionMessage(x), fixed = TRUE) && ligne_utf8(x)
+  })
+  # Même nom écrit en UTF-8 et en latin-1 : deux fois le même nom (G2), cité une fois.
+  nom_l1 <- "d\xe9c"; Encoding(nom_l1) <- "latin1"
+  verifier("#397 refus : le même nom de paramètre en UTF-8 et en latin-1 est un nom en double (positions 1 et 2)", {
+    x <- appel(stats::setNames(list(1, 2), c(nom_u, nom_l1)))$r
+    inherits(x, "refus_tablexp") && identical(x$motif, "table_parametres_manquants") &&
+      identical(x$details, list(chemin = "parametres/[2]", position = 2L)) &&
+      grepl(paste0("portent deux fois le nom « ", nom_u, " » (« parametres/[1] » et « parametres/[2] »)"), conditionMessage(x), fixed = TRUE)
+  })
+  # Priorités : les refus de #392 et #256 (messages inchangés), du nom, de la source, du statut et des
+  # paramètres manquants précèdent la forme ; la forme précède le contrôle de forme_origine.
+  fautif <- list(A = 1, X = factor("a"))
+  verifier("#397 priorité : classe bytes de parametres (#392) et élément facteur -> message de #392 inchangé",
+           isTRUE(contient(appel(structure(fautif, class = cl_b))$r, "ses paramètres portent une classe d'encodage « bytes »")))
+  verifier("#397 priorité : valeur bytes (#256) et élément facteur -> message de #256 inchangé",
+           isTRUE(contient(appel(c(list(p = OCTETS), fautif))$r, "ses paramètres portent un nom ou une valeur d'encodage « bytes »")))
+  verifier("#397 priorité : nom bytes, source bytes, statut importee, statut inconnu -> refusés d'abord, paramètres fautifs",
+           identical(appel(fautif, nom = OCTETS)$r$motif, "table_nom_manquant") &&
+             identical(appel(fautif, source = OCTETS)$r$motif, "table_source_manquante") &&
+             identical(appel(fautif, statut = "importee")$r$motif, "table_parametres_inattendus") &&
+             identical(appel(fautif, statut = "zzz")$r$motif, "table_statut_inconnu"))
+  verifier("#397 priorité : paramètres vides ou non liste -> « liste non vide requis » inchangé, avant la forme",
+           identical(conditionMessage(appel(list())$r), "Table synthétique « essai » : ses paramètres (liste non vide) sont requis.") &&
+             identical(conditionMessage(appel(1)$r), "Table synthétique « essai » : ses paramètres (liste non vide) sont requis."))
+  verifier("#397 priorité : forme_origine inconnue et paramètres fautifs -> paramètres refusés d'abord",
+           identical(appel(fautif, forme_origine = "zz")$r$details, list(chemin = "parametres/[2]", position = 2L)))
+  verifier("#397 statut importee ou embarquee : aucune forme de paramètres lue (parametres NULL admis, comme avant)",
+           inherits(appel(NULL, statut = "importee")$r, "table_reference") &&
+             inherits(appel(NULL, statut = "embarquee")$r, "table_reference"))
+  # Valeurs licites : admises sans refus ni avertissement, parametres identiques à l'entrée.
+  licites <- list(
+    list("NA de chaque type", list(a = NA, b = NA_integer_, c = NA_real_, d = NA_character_)),
+    list("NaN, Inf, -Inf", list(a = NaN, b = Inf, c = -Inf)),
+    list("-0", list(a = -0)),
+    list("vecteur nommé", list(a = c(H = 1.1, F = 0.9))),
+    list("vecteur nommé à noms NA et vides", list(a = structure(c(1, 2), names = c("u", NA)), b = structure(c(1, 2), names = c("u", "")))),
+    list("vecteurs non nommés de longueur 0", list(a = integer(0), b = character(0), c = logical(0), d = double(0))),
+    list("les quatre types", list(a = TRUE, b = 1L, c = 2.5, d = "x")),
+    list("nom contenant « / » et espace", stats::setNames(list(1, 2), c("a/b", "c d"))))
+  for (k in licites)
+    verifier(sprintf("#397 valeur licite : paramètres, %s -> admis, aucun avertissement R, parametres identiques à l'entrée", k[[1L]]), {
+      a <- appel(k[[2L]])
+      inherits(a$r, "table_reference") && identical(attr(a$r, "parametres"), k[[2L]]) && a$n == 0L
+    })
+  verifier("#397 valeur licite : -0 conservé tel quel dans l'objet (1 / -0 vaut -Inf)",
+           identical(1 / attr(appel(list(a = -0))$r, "parametres")$a, -Inf))
+  # Constructeurs de lois du package : paramètres de la forme admise, toujours construits.
+  verifier("#397 les trois lois du package (Gompertz-Makeham, logistique, constante) sont toujours construites, avec des paramètres admis",
+           all(vapply(list(tablexp:::table_gompertz_makeham(2e-4, 3e-5, 1.1, 0:120), tablexp:::table_logistique(1e-4, 1e-5, 0.1, 0:120),
+                           tablexp:::table_constante(0.01, 0:120, "constante")),
+                      function(t) inherits(t, "table_reference") && is.list(attr(t, "parametres")) &&
+                        length(attr(t, "parametres")) > 0L && !is.null(attr(attr(t, "parametres"), "names", exact = TRUE)), NA)))
 })
 # Sous LC_ALL=C (sous-processus, bibliothèque des batteries) : un nom qui n'est pas bytes
 # est cité exactement comme le ferait sprintf() sur le nom reçu (oracle : la formule

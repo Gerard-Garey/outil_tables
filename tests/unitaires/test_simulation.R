@@ -110,6 +110,58 @@ verifier("table synthétique : âges valides inchangés (double entier = entier 
     identical(table_constante(0.05, c(0, 1, 2), "x")$age, 0:2)
 })
 
+# Gompertz-Makeham au débordement de c^x (#394) : avant, B = 0 donnait 0 * Inf = NaN (refus
+# table_qx_non_fini) et une loi à B infime donnait q = 1 sans avertissement. Le terme
+# B c^x (c - 1) / ln c est calculé par exp(ln B + x ln c + ln((c - 1) / ln c)) aux seuls âges où
+# c^x déborde ; ailleurs, l'expression directe est conservée au bit. Aucun refus de plus.
+# Attendus : valeur exacte 1 - exp(-A) (B = 0, terme nul), recoupement par -expm1 et
+# exp(ln B + ...) calculé dans le test (B infime), identité au bit (non-régression).
+verifier("Gompertz-Makeham, B = 0 au débordement de c^x : aucun refus, q = 1 - exp(-A) exactement (c = 1,1 ; 2 ; 1e300 ; plus grand âge admis)", {
+  cas <- list(list(1.1, 7440:7450), list(1.1, .Machine$integer.max), list(2, 1020:1030), list(1e300, 0:3))
+  all(vapply(cas, function(k) {
+    m <- avertissements_et_refus(t <- table_gm(2e-4, 0, k[[1L]], k[[2L]]))
+    m$avertissements == 0L && is.null(m$refus) && identical(t$qx, rep(1 - exp(-2e-4), length(k[[2L]])))
+  }, logical(1L)))
+})
+verifier("Gompertz-Makeham, A = B = 0 : q = 0 partout, y compris au débordement de c^x", {
+  m <- avertissements_et_refus(t <- table_gm(0, 0, 1.1, 7447:7449))
+  m2 <- avertissements_et_refus(t2 <- table_gm(0, 0, 1.1, .Machine$integer.max))
+  m3 <- avertissements_et_refus(t3 <- table_gm(0, 0, 1.1, (.Machine$integer.max - 1L):.Machine$integer.max))
+  m$avertissements == 0L && is.null(m$refus) && identical(t$qx, c(0, 0, 0)) &&
+    m2$avertissements == 0L && is.null(m2$refus) && identical(t2$qx, 0) &&
+    m3$avertissements == 0L && is.null(m3$refus) && identical(t3$qx, c(0, 0))
+})
+verifier("Gompertz-Makeham, B infime (2,2e-308 ; 1e-320) à l'âge 7448 (c = 1,1) : q < 1, recoupement par -expm1 et exp(ln B + x ln c) à 1e-12 relatif", {
+  all(vapply(c(2.2250738585072014e-308, 1e-320), function(B) {
+    q <- table_gm(2e-4, B, 1.1, 7448L)$qx
+    ref <- -expm1(-(2e-4 + exp(log(B) + 7448 * log(1.1)) * 0.1 / log(1.1)))
+    q < 1 && abs(q / ref - 1) <= 1e-12
+  }, logical(1L))) &&
+    # plus grands âges admis, B = 1e-320 : exp(ln B + x ln c + ln k) déborde, q = 1 (juste en double)
+    identical(table_gm(2e-4, 1e-320, 1.1, (.Machine$integer.max - 1L):.Machine$integer.max)$qx, c(1, 1))
+})
+verifier("Gompertz-Makeham, continuité B -> 0 (1e-20 ; 1e-300 ; 0), âges 0:120 : |q - (1 - exp(-A))| <= B 1,1^120 k + 2^-52 (2 ulp de exp(-A) au voisinage de 1)", {
+  k <- 0.1 / log(1.1)
+  all(vapply(c(1e-20, 1e-300, 0), function(B)
+    max(abs(table_gm(2e-4, B, 1.1, 0:120)$qx - (1 - exp(-2e-4)))) <= B * 1.1^120 * k + 2^-52, logical(1L)))
+})
+verifier("Gompertz-Makeham, continuité c -> 1+ (c - 1 = 1e-8 ; 1e-12 ; 2^-52) : 1e-14 relatif contre le développement de k = (c - 1) / ln c", {
+  all(vapply(c(1e-8, 1e-12, 2^-52), function(d) {
+    q <- table_gm(2e-4, 2.5e-5, 1 + d, 0:120)$qx
+    ref <- 1 - exp(-2e-4 - 2.5e-5 * (1 + d)^(0:120) * (1 + d / 2 - d^2 / 12))
+    max(abs(q / ref - 1)) <= 1e-14
+  }, logical(1L)))
+})
+verifier("Gompertz-Makeham, non-régression au bit : (A, B, c) = (2e-4, 2,5e-5, 1,1), âges 0:7447, expression d'origine", {
+  identical(table_gm(2e-4, 2.5e-5, 1.1, 0:7447)$qx,
+            1 - exp(-2e-4 - 2.5e-5 * 1.1^(0:7447) * (1.1 - 1) / log(1.1)))
+})
+verifier("Gompertz-Makeham : c = 1 toujours refusé (loi_invalide)", leve_refus(table_gm(2e-4, 2.5e-5, 1, 0:10), "loi_invalide"))
+verifier("Gompertz-Makeham : B < 0 toujours refusé (loi_invalide)", leve_refus(table_gm(2e-4, -1e-9, 1.1, 0:10), "loi_invalide"))
+verifier("Gompertz-Makeham : âge négatif toujours refusé (loi_invalide)", leve_refus(table_gm(2e-4, 2.5e-5, 1.1, -1L), "loi_invalide"))
+verifier("Gompertz-Makeham : aucun refus de plus (c = 1 + 2^-52 admis, 0:120)",
+         is.null(avertissements_et_refus(table_gm(2e-4, 2.5e-5, 1 + 2^-52, 0:120))$refus))
+
 # nom et source des tables synthétiques (#156 ; M500) : le `nom` est une constante
 # sans nombre (avant : formé par format() des paramètres, donc dépendant de
 # OutDec et de digits : « (A = 2e-04, B = 2,5e-05, c = 1,1) » sous OutDec = ","
@@ -435,6 +487,52 @@ local({
                              "deces", "refusé par table_reference() (motif table_parametres_manquants)",
                              list(lu = "table_parametres_manquants", attendu = "aucun refus",
                                   motif_constructeur = "table_parametres_manquants")), TRUE))
+  # Forme des paramètres posée après coup (#397) : la table ne se construit plus
+  # (table_reference() refuse la forme, motif table_parametres_manquants) ; reçue par
+  # le simulateur, la reconstruction hérite du refus, motif cité, sans ligne de
+  # R/simulation.R pour la forme. Avant #397 (mesuré à 4e33004), chacun de ces objets
+  # était admis par le simulateur (simulation menée à son terme, loi vraie consignée
+  # avec les paramètres fautifs). Objets fabriqués par structure() sur une table valide.
+  profond397 <- local({ p <- list(1); for (i in seq_len(200L)) p <- list(a = p); p })
+  P_GM <- attr(GM, "parametres")
+  avec397 <- function(v) { p <- P_GM; p["X"] <- list(v); structure(GM, parametres = p) }
+  cl_octets <- "cl\xe9"; Encoding(cl_octets) <- "bytes"
+  CAS_397 <- list(
+    list("facteur imbriqué", avec397(factor("a"))),
+    list("classe bytes imbriquée", avec397(structure(list(1), class = cl_octets))),
+    list("classe ordinaire imbriquée", avec397(structure(1, class = "k397"))),
+    list("dim", avec397(matrix(1, 1L, 1L))),
+    list("attribut libre", avec397(structure(1, foo = "x"))),
+    list("fonction", avec397(identity)),
+    list("environnement", avec397(emptyenv())),
+    list("complexe", avec397(1i)),
+    list("raw", avec397(as.raw(1L))),
+    list("liste imbriquée de profondeur 200", avec397(profond397)),
+    list("élément NULL", avec397(NULL)),
+    list("Date", avec397(structure(19000, class = "Date"))),
+    list("data.frame imbriqué", avec397(data.frame(u = 1))),
+    list("classe ordinaire de parametres", structure(GM, parametres = structure(P_GM, class = "k397"))),
+    list("pairlist (parametres)", structure(GM, parametres = as.pairlist(P_GM))),
+    list("marque S4 sur parametres", structure(GM, parametres = asS4(P_GM))),
+    list("marque S4 sur un élément", avec397(asS4(1))),
+    list("pairlist imbriquée", avec397(as.pairlist(list(1)))),
+    list("nom en double (avant un élément fautif)", structure(GM, parametres = c(P_GM, list(A = NULL)))))
+  for (cas in CAS_397)
+    verifier(sprintf("#397 table reçue dont les paramètres portent %s (posé après coup) : refus loi_invalide, motif table_parametres_manquants cité, simulation non menée", cas[[1L]]),
+             identical(verdict(attrape(simuler(loi(deces = cas[[2L]]), PF, PER, GRAINE)),
+                               "deces", "refusé par table_reference() (motif table_parametres_manquants)",
+                               list(lu = "table_parametres_manquants", attendu = "aucun refus",
+                                    motif_constructeur = "table_parametres_manquants")), TRUE))
+  verifier("#397 idem sur la transition rachat : cause citée",
+           identical(verdict(attrape(simuler(loi(rachat = structure(RACHAT, parametres = c(attr(RACHAT, "parametres"), list(X = factor("a"))))), PF, PER, GRAINE)),
+                             "rachat", "refusé par table_reference() (motif table_parametres_manquants)",
+                             list(lu = "table_parametres_manquants", attendu = "aucun refus",
+                                  motif_constructeur = "table_parametres_manquants")), TRUE))
+  # Contre-épreuve : valeurs licites posées après coup (NA, NaN, Inf, -Inf, -0, vecteur nommé,
+  # vecteur non nommé de longueur 0), forme admise, aucun refus de la reconstruction.
+  verifier("#397 table reçue dont les paramètres portent NA, NaN, Inf, -Inf, -0, un vecteur nommé et des vecteurs de longueur 0 (posés après coup) : etat_table_reference() rend NULL",
+           is.null(tablexp:::etat_table_reference(
+             structure(GM, parametres = c(P_GM, list(n1 = NA, n2 = NaN, n3 = Inf, n4 = -Inf, n5 = -0, n6 = c(H = 1, F = 2), n7 = integer(0), n8 = character(0))))))) 
   # Vecteur atomique classé table_reference aux noms exacts : pas une liste, la garde de cohérence
   # des colonnes ne s'applique pas (colonnes_lues() : précondition liste) ; la reconstruction le
   # refuse, motif du constructeur cité, sans erreur R.
@@ -466,6 +564,119 @@ local({
            is.null(tablexp:::etat_table_reference(GM)) && is.null(tablexp:::etat_table_reference(RACHAT)) &&
              all(vapply(c("TD 88-90", "TV 88-90", "TH 00-02", "TGF05", "Table unique 2024"),
                         function(n) is.null(tablexp:::etat_table_reference(table_embarquee(n))), NA)))
+})
+# Table de statut embarquee vérifiée contre le catalogue du package installé
+# (#393, option O3, décision P1-a du mainteneur, 30/11/2026 ; textes visés par
+# actuary) : même règle que la construction (ecarts_table_catalogue(), module
+# donnees), métadonnées et valeurs. Avant #393 (mesuré à a6f0ac0),
+# simuler_portefeuille() admettait les cinq cas refusés ci-dessous et
+# consignait la source fausse dans la loi vraie. Natures : valeurs calculées à
+# la main (messages et details), identité exacte (contre-épreuve).
+local({
+  attrape <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r, error = function(e) e)
+  ligne_utf8 <- function(m) !grepl("[\n\v\f]", m) && validUTF8(m) && identical(Encoding(m), "UTF-8")
+  discordante <- function(champs)
+    paste0("Loi « deces », table de statut « embarquee » et de nom « TD 88-90 » différente de la table de ce nom ",
+           "embarquée dans le package installé (", if (length(champs) == 1L) "champ" else "champs", " en écart : ",
+           paste0("« ", champs, " »", collapse = ", "), "). Une table de statut « embarquee » est celle du package, ",
+           "valeurs et métadonnées comprises : la loi vraie consignée en porterait une provenance fausse. Obtenir la ",
+           "table par table_embarquee(), ou la déclarer de statut « importee » sous un autre nom.")
+  verdict <- function(x, message, details) {
+    if (is.null(x)) return("aucun refus levé")
+    if (!inherits(x, "refus_tablexp")) return(sprintf("condition %s : %s", class(x)[1L], conditionMessage(x)))
+    if (!identical(x$module, "simulation") || !identical(x$motif, "loi_invalide")) return(sprintf("refus %s/%s", x$module, x$motif))
+    if (!identical(conditionMessage(x), message)) return(paste("message :", conditionMessage(x)))
+    if (!ligne_utf8(conditionMessage(x))) return("message sur plusieurs lignes ou non marqué UTF-8")
+    if (!identical(x$details, details)) return(paste("details :", paste(deparse(x$details), collapse = " ")))
+    TRUE
+  }
+  TD <- table_embarquee("TD 88-90")
+  SRC <- attr(TD, "source", exact = TRUE)
+  forge <- function(qx = TD$qx, source = SRC, forme = "lx", nom = "TD 88-90", statut = "embarquee")
+    table_reference(data.frame(age = TD$age, sexe = TD$sexe, qx = qx, stringsAsFactors = FALSE), nom, statut, source,
+                    forme_origine = forme)
+  # q_x à l'âge 60 (ligne 61) doublé ; altéré d'un ulp (ajout exact de 2^e eps,
+  # e exposant binaire de q_x).
+  Q2 <- TD$qx; Q2[61L] <- 2 * Q2[61L]
+  QU <- TD$qx; QU[61L] <- QU[61L] + 2^floor(log2(QU[61L])) * .Machine$double.eps
+  PF_TD <- PF; PF_TD$n <- 2000
+  sim_td <- function(t) attrape(simuler(loi(deces = t, f_deces = c(H = 1, F = 1)), PF_TD, PER, GRAINE))
+  cas <- list(list("q_x doublé, source fausse, forme qx", forge(Q2, "source fausse", "qx"),
+                   c("source", "forme_origine", "empreinte")),
+              list("source fausse seule", forge(source = "source fausse"), "source"),
+              list("forme d'origine qx seule", forge(forme = "qx"), "forme_origine"),
+              list("valeurs seules (q_x doublé)", forge(Q2), "empreinte"),
+              list("un q_x altéré d'un ulp", forge(QU), "empreinte"))
+  for (c_ in cas)
+    verifier(sprintf("#393 simuler_portefeuille(), TD 88-90 installée, %s : refus loi_invalide, champs en écart cités, message et details exacts", c_[[1L]]),
+             identical(verdict(sim_td(c_[[2L]]), discordante(c_[[3L]]),
+                               list(cause = "deces", nom = "TD 88-90", champ = c_[[3L]])), TRUE))
+  verifier("#393 contre-épreuve : un q_x altéré d'un ulp diffère bien de la TD (égalité exacte sinon), et la table forgée intacte lui est identical()",
+           identical(c(QU[61L] != TD$qx[61L], identical(QU[-61L], TD$qx[-61L]), identical(forge(), TD)), c(TRUE, TRUE, TRUE)))
+  verifier("#393 nom absent du catalogue (injecté vide) : refus loi_invalide, catalogue cité (« aucune »), details exacts", {
+    vide <- structure(list(), names = character(0))
+    identical(verdict(attrape(loi_effective(list(table = TD, facteurs = c(H = 1, F = 1)), "deces", c("H", "F"), vide)),
+                      paste0("Loi « deces », table de statut « embarquee » et de nom « TD 88-90 » : ce package n'embarque ",
+                             "aucune table de ce nom (tables embarquées : aucune). Le statut « embarquee » est vérifié ",
+                             "contre le package ; une table fournie par l'appelant se déclare de statut « importee » (ou ",
+                             "« synthetique » pour une table calculée par une loi)."),
+                      list(cause = "deces", nom = "TD 88-90", lu = "TD 88-90", attendu = character(0))), TRUE)
+  })
+  # Nom absent du catalogue installé (audit léger, C1) : table_reference()
+  # admet le statut embarquee sous un nom libre (table_nom_reserve ne vise que
+  # les autres statuts) ; avant #393 (mesuré à 7186f2d), simuler_portefeuille()
+  # l'admettait.
+  verifier("#393 simuler_portefeuille(), catalogue installé, valeurs de la TD 88-90 sous le nom « Ma table » de statut embarquee : refus loi_invalide, catalogue installé cité, message et details exacts", {
+    noms <- names(tablexp:::TABLES_EMBARQUEES)
+    identical(verdict(sim_td(forge(source = "s", forme = "qx", nom = "Ma table")),
+                      paste0("Loi « deces », table de statut « embarquee » et de nom « Ma table » : ce package n'embarque ",
+                             "aucune table de ce nom (tables embarquées : ", paste0("« ", noms, " »", collapse = ", "),
+                             "). Le statut « embarquee » est vérifié contre le package ; une table fournie par l'appelant ",
+                             "se déclare de statut « importee » (ou « synthetique » pour une table calculée par une loi)."),
+                      list(cause = "deces", nom = "Ma table", lu = "Ma table", attendu = noms)), TRUE) &&
+      length(noms) > 0L && identical(noms, tables_embarquees()$nom)
+  })
+  # Contre-épreuve : la TD intacte est admise et le jeu tiré est celui de la
+  # même table déclarée importee sous un autre nom (colonnes identical() ; seule
+  # la provenance consignée diffère) : le contrôle ne touche pas au tirage.
+  verifier("#393 contre-épreuve : TD 88-90 intacte admise ; jeu identique, colonne par colonne, à celui de la même table importée sous un autre nom (graine égale)", {
+    jeu <- function(t) simuler(loi(deces = t, f_deces = c(H = 1, F = 1)), PF_TD, PER, GRAINE)
+    a <- jeu(TD); b <- jeu(forge(source = "copie", nom = "copie de TD", statut = "importee", forme = "qx"))
+    identical(lapply(a, identity), lapply(b, identity)) &&
+      identical(attr(a, "simulation")$loi_vraie$tables$deces, TD)
+  })
+  # Catalogue injecté (forme de TABLES_EMBARQUEES, ADR 0018, point 1.4) : l_x
+  # constants de 60 à 61, d'où q_60 = 0 au catalogue ; la table reçue porte -0
+  # à la même place. 0 et -0 ont la même empreinte de table : ni la
+  # construction ni le simulateur ne voient d'écart (identical() par défaut).
+  CAT_Z <- list(TABLE_Z = list(identifiant = "table_z", sexe = "H", format = 1L,
+                               lignes = c("age,lx", paste0(60:63, ",", c(1000, 1000, 990, 979)))))
+  TZ <- tablexp:::table_du_catalogue("TABLE_Z", CAT_Z)
+  zero_neg <- function(q) { q[1L] <- -0; q }
+  TZN <- table_reference(data.frame(age = TZ$age, sexe = TZ$sexe, qx = zero_neg(TZ$qx), stringsAsFactors = FALSE),
+                         "TABLE_Z", "embarquee", attr(TZ, "source", exact = TRUE), forme_origine = "lx")
+  QZU <- TZ$qx; QZU[2L] <- QZU[2L] + 2^floor(log2(QZU[2L])) * .Machine$double.eps
+  TZU <- table_reference(data.frame(age = TZ$age, sexe = TZ$sexe, qx = QZU, stringsAsFactors = FALSE),
+                         "TABLE_Z", "embarquee", attr(TZ, "source", exact = TRUE), forme_origine = "lx")
+  plan <- list(etapes = list(essai = list(cle = "t1")))
+  construction <- function(t) {
+    r <- attrape(tablexp:::controler_tables_reference(list(t1 = t), plan, "etapes/essai/cle", embarquees = CAT_Z))
+    if (is.null(r)) "admise" else if (inherits(r, "refus_tablexp")) paste(r$motif, paste(r$details$champ, collapse = ","))
+    else conditionMessage(r)
+  }
+  simulateur <- function(t) {
+    r <- attrape(loi_effective(list(table = t, facteurs = c(H = 1, F = 1)), "deces", "H", embarquees = CAT_Z))
+    if (is.null(r)) "admise" else if (inherits(r, "refus_tablexp")) paste(r$motif, paste(r$details$champ, collapse = ","))
+    else conditionMessage(r)
+  }
+  verifier("#393 catalogue injecté : q = 0 au catalogue, -0 reçu (bit de signe posé, même empreinte de table) : admis par la construction et par le simulateur",
+           identical(c(signe = 1 / TZN$qx[1L] < 0, zero = identical(TZ$qx[1L], 0),
+                       empreinte = identical(tablexp:::empreinte_table(TZN), tablexp:::empreinte_table(TZ))),
+                     c(signe = TRUE, zero = TRUE, empreinte = TRUE)) &&
+             identical(c(construction(TZN), simulateur(TZN), construction(TZ), simulateur(TZ)), rep("admise", 4L)))
+  verifier("#393 catalogue injecté : un q_x altéré d'un ulp est détecté par la construction (table_embarquee_discordante) et par le simulateur (loi_invalide), champ « empreinte »",
+           identical(c(construction(TZU), simulateur(TZU)),
+                     c("table_embarquee_discordante empreinte", "loi_invalide empreinte")))
 })
 verifier("portefeuille : champ manquant (origine) refusé, sans défaut implicite",
          leve_refus(simuler(loi(), PF[setdiff(names(PF), "origine")], PER, GRAINE), "portefeuille_invalide"))

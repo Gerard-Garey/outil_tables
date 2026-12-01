@@ -1126,16 +1126,19 @@ verifier("U25 : la ligne « # rejeu : » de la fiche écrite égale TEXTE_REJEU_
 })
 
 # --- #163 (option (a), M279) : mention tables_reference_parametres (valeur calculée à la main) ---
-# Texte d'actuary du 12/11/2026 (issue #163), écrit en dur ; condition : au
-# moins une table de fiche/tables_reference de statut synthetique ; une seule
-# fois, après le tableau de la section donnees_recues.
+# Texte d'actuary du 12/11/2026 (issue #163), révisé le 30/11/2026 après #397,
+# écrit en dur ; condition : au moins une table de fiche/tables_reference de
+# statut synthetique ; une seule fois, après le tableau de la section
+# donnees_recues.
 
 MENTION_163 <- paste0("<p>", html(paste(
   "Tables de référence de statut synthetique : leurs paramètres (champ parametres des éléments de",
-  "fiche/tables_reference) sont déclarés par l'appelant, non vérifiés par le moteur ; ni leur forme ni leur",
-  "cohérence avec les q_x de la table ne sont contrôlées. Une table de référence entre en valeurs : son",
-  "empreinte (champ empreinte) porte sur son contenu (âge, sexe, année si présente, q_x), non sur ses",
-  "métadonnées, et aucune étape de la construction ne lit ces paramètres.")), "</p>")
+  "fiche/tables_reference) sont déclarés par l'appelant. Le moteur n'en contrôle que la forme : une liste",
+  "dont chaque élément porte un nom non vide et unique et est un vecteur logical, integer, double ou",
+  "character sans autre attribut que ses noms. Ni leurs valeurs ni leur cohérence avec les q_x de la table",
+  "ne sont contrôlées. Une table de référence entre en valeurs : son empreinte (champ empreinte) porte sur",
+  "son contenu (âge, sexe, année si présente, q_x), non sur ses métadonnées, et aucune étape de la",
+  "construction ne se sert de ces paramètres dans un calcul.")), "</p>")
 PLAN_163 <- plan_forme()
 PLAN_163$etapes$validation <- list(table_reference = "tv", relation_table = "independante", plage_ages = c(20, 90),
                                    tranches_age = c(20, 50, 70), niveau = 0.95, replications = 49)
