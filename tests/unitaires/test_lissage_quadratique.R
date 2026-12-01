@@ -377,8 +377,8 @@ verifier("F lisser_quadratique() à rang perdu (h = 1e16) : rend le rang seul, s
 # en arithmétique exacte (ADR 0017, point 5.8) ; la perte de rang numérique refuse avant toute dérive
 # notable (mesuré, z = 2, h = 100, cellules d'âges 42 et 54 : |levier - 1| <= 5,7e-9 sur un pas de 0,05 en
 # log10 du poids de 10^-9 à 10^-11,5, rang perdu dès 10^-11,65). calculer_lissage() lève lissage_systeme_rang_deficient sur
-# rang < nombre de cellules du segment. Constats numériques déterministes (aucun aléa).
-verifier("F interpolation exacte (z = 2 cellules pondérées, h = 100) : poids 1 et 1 -> rang plein, leviers 1 ; poids 1 et 1e-20 -> rang perdu (rang < n : l'appelant refuse lissage_systeme_rang_deficient, #411) ; constat numérique déterministe", {
+# rang < nombre de cellules du segment. Constats de mesure (aucun aléa).
+verifier("F interpolation exacte (z = 2 cellules pondérées, h = 100) : poids 1 et 1 -> rang plein, leviers 1 ; poids 1 et 1e-20 -> rang perdu (rang < n : l'appelant refuse lissage_systeme_rang_deficient, #411) ; constat de mesure", {
   xa <- 40:60; qa <- 0.002 * exp(0.09 * (xa - 40)); wa <- numeric(length(xa)); wa[c(3L, 15L)] <- 1
   plein <- lq(qa, wa, 100, 2, xa)
   wa[15L] <- 1e-20
