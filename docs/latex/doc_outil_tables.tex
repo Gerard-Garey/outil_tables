@@ -14952,12 +14952,60 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     critère ne porte que sur l'ajustement retenu~: il n'est évalué ni en
     chaque point de la grille ni en chaque point de Brent, dont les LAML
     entrent dans la comparaison et dans le choix de l'encadrement de Brent
-    même si leur ajustement est dégénéré. Sur le jeu d'essai du refus sous
-    \code{laml} ($\lambda \in [10, 10^4]$), les 31 points de la grille ont
-    un ajustement dégénéré et une LAML finie (constat de mesure,
-    R~4.3.3)~; le segment est refusé au $\lambda$ retenu. L'effet de ces
-    points sur le $\hat\lambda$ d'un segment dont l'ajustement retenu
-    n'est pas dégénéré n'est pas mesuré. À l'inverse, un point dégénéré de
+    même si leur ajustement est dégénéré (issue~\#410).
+    \emph{Canaux d'influence} (résultat exact, lecture de
+    \code{choisir\_lambda\_poisson()})~: un point de la grille n'intervient
+    que par sa LAML dans le choix du meilleur point $k^*$~; l'encadrement
+    de Brent est fixé par la position des deux voisins de $k^*$, non par
+    leur LAML~; $\hat\lambda$ est le point $k^*$ ou le point final de
+    Brent. Un point de grille dégénéré autre que $k^*$ est donc sans effet
+    sur $\hat\lambda$ (le retirer de la comparaison ne changerait pas
+    $k^*$), et un ajustement retenu dégénéré est refusé. Un ajustement
+    retenu non dégénéré ne peut dépendre d'un ajustement dégénéré que par
+    deux canaux~: une évaluation de Brent dégénérée à l'intérieur de
+    l'encadrement, qui oriente la recherche~; un $k^*$ dégénéré, intérieur,
+    dont l'encadrement mène Brent à un point non dégénéré de LAML
+    supérieure. \emph{Cas mesurés} (constat de mesure, R~4.3.3, remesure
+    de \code{docwriter} du 01/12/2026 sur \code{75da865}, évaluations
+    tracées sur une installation temporaire, hors batterie)~: sur le jeu
+    du refus (âges 20 à~90, segment H, $z = 4$), à $C = 4$ (décès aux âges
+    21 et~24) sur $[10, 10^4]$, les 31 points de la grille ont un
+    ajustement dégénéré et une LAML finie, $\hat\lambda = 10$ (borne
+    inférieure), segment refusé~; sur $[1, 10^4]$, la recherche s'arrête
+    au premier point, $\lambda = 1$ (\code{lissage\_non\_convergent}), et
+    les 30 autres points de la grille, ajustés un à un hors de la
+    recherche, sont produits et tous dégénérés~; à $C = 6$ (décès aux âges
+    21, 24 et~27), sur $[1, 10^4]$, 31 points dégénérés sur~31,
+    $\hat\lambda = 1$ (borne inférieure), ajustement retenu nul sur 51
+    cellules exposées, donc refusé~; sur $[1, 10^8]$, 27 points produits,
+    tous dégénérés, puis échec de rang au 28\textsuperscript{e}
+    ($\lambda \approx 1{,}58 \cdot 10^7$, \code{lissage\_systeme\_rang\_deficient})~;
+    sur le jeu \code{DS} des vérifications (8 cellules exposées sans
+    décès, $z = 4$, $[10^{-6}, 10^8]$), 6 points de grille sur 31 sont
+    dégénérés, tous à $\lambda \le 2{,}2 \cdot 10^{-4}$, $k^* = 26$ n'est
+    dégénéré ni lui ni ses voisins, aucune des 21 évaluations de Brent
+    n'est dégénérée, et $\hat\lambda \approx 371\,297$, intérieur, n'a
+    aucune cellule nulle. \emph{Configurations réalistes} (constat de
+    simulation de l'avis P-1 d'\code{actuary-approfondi}, commentaire
+    7304047460 de l'issue~\#410, rapporté, non remesuré)~: sur 6\,000
+    recherches sous \code{laml} (les cinq scénarios de l'avis sur
+    l'issue~\#408 cités ci-dessous, $z = 2$ à~4, intervalles $[10^{-2},
+    10^8]$ et $[10^{-6}, 10^8]$), les points de grille dégénérés sont tous
+    à $\lambda \le 46$ (jusqu'à 11,4 par recherche en moyenne, selon
+    l'avis), et aucune
+    recherche n'a de $k^*$ dégénéré, de voisin de $k^*$ dégénéré,
+    d'évaluation de Brent dégénérée ni d'ajustement retenu dégénéré. La
+    borne supérieure de Clopper-Pearson pour 0 cas sur 6\,000, 0,06~\%
+    (niveau 95~\% bilatéral), n'est qu'indicative, les recherches n'étant
+    pas indépendantes (avis cité). Une configuration où un ajustement
+    dégénéré jouxterait l'optimum n'est pas exclue (non vérifié).
+    \emph{Statu quo} (choix de l'issue~\#389, maintenu par l'avis sur
+    l'issue~\#410)~: les points dégénérés ne sont pas exclus du choix de
+    $k^*$, ce qui serait un critère modifié, sans source et sans effet sur
+    le jeu \code{DS} ni sur les configurations réalistes ci-dessus (aucun
+    $k^*$ ni aucune évaluation de Brent dégénérés)~; dans les refus
+    mesurés, tous les points produits de la grille étant dégénérés, il ne
+    laisserait aucun point à comparer. À l'inverse, un point dégénéré de
     LAML maximale est retenu et fait refuser le segment, même si un autre
     $\lambda$ de l'intervalle donnerait un ajustement représentable~:
     l'effet est alors un refus, jamais une table fausse (possibilité non
