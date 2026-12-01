@@ -3632,7 +3632,7 @@ décision et visa du mainteneur du 29/11/2026), le texte intermédiaire
 répétant «~dans un sens non établi en général~» de façon
 contradictoire (section~\ref{sec:homogeneite})~; les quinze autres
 références restent identiques, en comparaison réussie, aux deux
-exécutions. Les références R15 à R17 ont enfin été régénérées le
+exécutions. Les références R15 à R17 ont ensuite été régénérées le
 29/11/2026, en mode \code{regeneration} sur tous les plans (exécution
 46318342653 du workflow, calcul sur \code{ad80134}, commit
 \code{4a552d2}~; issues~\#389, \#386 et~\#388), régénération unique de la
@@ -3654,6 +3654,26 @@ différents, non recopiés), sur la plateforme de référence (processeur
 AMD EPYC 7763, consigné sans contrôle). Visa d'\code{actuary} accordé a
 priori par le mainteneur pour la session du 29/11/2026, à confirmer a
 posteriori~; aucune table finale, aucun verdict ne change.
+Les références R16 et R17 ont enfin été régénérées le 01/12/2026, en
+mode \code{regeneration} sur ces deux plans seulement (exécution
+46665552893 du workflow, calcul sur \code{4dc4fde}, commit
+\code{9625ac1}~; issues~\#414 et~\#408), régénération unique de la
+branche \code{claude/lissage-degeneres}, pour les seuls changements de
+texte et de structure annoncés par les tableaux avant / après de ces
+issues, sans aucun écart numérique~: dans R16, l'élément~6 sur~13 de
+\code{etapes/}\allowbreak\code{lissage/}\allowbreak\code{parametres/}\allowbreak\code{statuts/}\allowbreak\code{statut}
+(statut de \code{segments/parametre\_lissage}, conditions de la mesure
+du plancher de bruit~; \#414)~; dans R16 et R17, deux lignes
+\code{lissage\_bord\_sans\_deces} ajoutées à la table des
+avertissements et à sa recopie dans la fiche (segment \code{F}, bord
+inférieur, âges 20 à~23, \code{nombre}~4~; segment \code{H}, âge~20,
+\code{nombre}~1), qui passent de 1 à~3 lignes dans R16 et de 2 à~4 dans
+R17 (\#408~; section~\ref{sec:lissage-poisson}). R1 à R15 restent
+identiques, en comparaison réussie (en-têtes de plateforme seuls
+différents, non recopiés), sur la plateforme de référence (processeur
+Intel Xeon Platinum 8573C, consigné sans contrôle). Visas
+d'\code{actuary-approfondi} (décision D2~(a), M639)~; aucune table
+finale, aucun verdict ne change.
 
 \begin{encadre}
 \small
@@ -3707,8 +3727,12 @@ posteriori~; aucune table finale, aucun verdict ne change.
     sous la seule pondération \code{exposition} (R15), (b) sous
     \code{laml} (R16) et sous \code{declare} sur la recette
     \code{agregats} (R17), une table de référence en comparaison et un
-    seul ordre entre segments (R15). La pondération \code{uniforme},
-    d'autres ordres, l'état \code{lambda\_a\_la\_borne}, les cellules
+    seul ordre entre segments (R15)~; R16 et R17 figent l'avertissement
+    \code{lissage\_bord\_sans\_deces} sur le seul bord inférieur (segment
+    \code{F}, âges 20 à~23, \code{nombre}~4~; segment \code{H}, âge~20,
+    \code{nombre}~1~; issue~\#408). La pondération \code{uniforme},
+    d'autres ordres, l'état \code{lambda\_a\_la\_borne}, le bord supérieur
+    et les deux bords d'un même segment de cet avertissement, les cellules
     interpolées, l'interpolation exacte de la validation, les refus et
     \code{coherence\_regularite} sous un positionnement ne sont couverts
     que par les tests unitaires (\code{tests/unitaires/test\_lissage\_quadratique.R},
@@ -14912,7 +14936,13 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     d'égalité exacte à~0 de $\hat m$ ou du levier, sans tolérance ni
     constante nouvelle, et ne dépend pas du plafond d'itérations
     (\code{lisser\_poisson()} et son statut sont inchangés~: le critère
-    n'est pas un statut de l'algorithme). Augmenter $\lambda$ ne suffit pas
+    n'est pas un statut de l'algorithme). Des deux branches du critère, la
+    seconde, levier nul en double à $\hat m > 0$, n'est atteinte par aucun
+    ajustement connu (aucun cas sur 432 ajustements balayés~: chiffre
+    rapporté par l'issue~\#412, non remesuré)~; elle est gardée par sûreté,
+    le refus visant tout ajustement retenu qui l'atteindrait, et son témoin
+    porte sur un ajustement fabriqué, de levier forcé à~0
+    (section~\ref{sec:lissage-verifications}~; issue~\#412). Augmenter $\lambda$ ne suffit pas
     en général, la pénalité ne contraignant pas la partie non pénalisée.
     \emph{Limites assumées.} (i)~Faute de seuil, un taux très petit mais
     non nul en flottant n'est pas refusé~: un témoin ($C = z = 4$, décès
@@ -15123,7 +15153,119 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     au-delà du rang numérique du système, refus
     \code{lissage\_systeme\_rang\_deficient}. Un segment de $z$ cellules
     exposées toutes à décès positifs est interpolé (leviers des cellules
-    exposées égaux à~1).
+    exposées égaux à~1). Aux bords de la plage, une suite de cellules sans
+    décès est l'objet de l'item suivant.
+  \item \textbf{Suites de bord sans décès} (issue~\#408~; ADR 0017,
+    point~5.9~; décisions Q1~(a), Q2~(a) et Q4~(a) du mainteneur du
+    01/12/2026, M640~; spécification d'\code{actuary-approfondi},
+    commentaire 7309097630 de l'issue~\#408). \emph{Définition}~: dans un
+    segment, les cellules de la plage étant lues dans l'ordre des âges, la
+    \emph{suite de bord inférieur} va de la première cellule de la plage
+    jusqu'à celle qui précède la première cellule à $D > 0$~; la
+    \emph{suite de bord supérieur} va de celle qui suit la dernière cellule
+    à $D > 0$ jusqu'à la dernière cellule de la plage~; une cellule sans
+    exposition intérieure à une suite en fait partie. Les refus
+    \code{lissage\_sans\_deces}, \code{lissage\_evenement\_sans\_exposition}
+    et \code{lissage\_plage\_bornee\_sans\_exposition}, évalués avant, la
+    rendent bien définie~: les deux suites d'un segment sont strictement
+    plus courtes que lui et disjointes. \emph{Mécanisme}~: la table produite
+    est l'optimum exact de la méthode déclarée, le maximum existant
+    ($C \ge z$) et étant représentable (sinon refus
+    \code{lissage\_maximum\_non\_representable}, qui ne s'est déclenché
+    sur aucun des 3\,000 ajustements simulés cités ci-dessous)~; l'absence de décès sur une exposition mince est compatible avec des
+    taux arbitrairement petits, et, à $z \ge 2$, $\hat\theta$ y suit
+    approximativement le prolongement, ajusté sur les âges voisins, de la
+    partie non pénalisée (polynôme de degré $z - 1$ en $\ln\mu$, que la
+    pénalité ne contraint pas)~: $\hat q$ peut y être très inférieur à la
+    mortalité réelle sans qu'aucun refus ni la validation \code{lissee} le
+    signalent. Dans un témoin de bout en bout à $\hat\lambda$ intérieur
+    ($z = 4$, profil d'exposition d'emprunteur), $\hat q = 2{,}1 \cdot
+    10^{-8}$ à 20~ans pour $q$ vrai $= 4{,}0 \cdot 10^{-4}$, sans
+    avertissement du lissage ni signal de la validation sur ces cellules
+    (constat de mesure de l'avis P-1 d'\code{actuary-approfondi},
+    commentaire 7304047114 de l'issue~\#408, rapporté, non remesuré)~; sur
+    3\,000 ajustements simulés sous \code{laml} ($z = 2$ à~4~; cinq scénarios
+    de profil et de volume d'exposition, 200~répliques chacun, sous une loi de
+    Gompertz-Makeham), toutes les
+    cellules à $\hat q < q\text{ vrai}/100$ appartiennent à une suite de
+    bord sans décès (constat de simulation du même avis, rapporté). La
+    source ne traite pas ce cas~: Biessy (arXiv:2306.06932 v5, relu sur le
+    PDF de même SHA-256 que \code{REFERENCE\_METHODE\_LISSAGE\_POISSON})
+    établit seulement que la limite $\lambda \to \infty$ est le polynôme de
+    degré $q - 1$ (notre $z - 1$) qui maximise la vraisemblance (§~4.2,
+    p.~14), que l'extrapolation hors des données suit ce polynôme (§~7.2,
+    p.~37~; annexe~G, p.~63) et que des pénalités d'ordre élevé
+    «~may induce unstable or erratic behaviour outside the data range~»
+    (§~8, p.~41)~; une suite de bord sans décès est \emph{dans} la plage,
+    ses cellules exposées gardant leur terme $-E^c e^{\theta}$ dans la
+    vraisemblance~: le rapprochement avec ce comportement hors des données
+    est un argument de l'outil, non un résultat de la source.
+    \emph{Pourquoi $z \ge 2$ seulement} (résultat exact, spécification,
+    §~1~; ADR 0017, point~5.9~(ii))~: à $z = 1$, sur une suite de bord
+    inférieur de $r$ cellules sans décès, l'équation du score sommée sur
+    les cellules $i \le j$ ($j \le r$) donne $\hat\theta_{j+1} -
+    \hat\theta_j = \bigl(\sum_{i \le j} \hat m_i\bigr)/\lambda$~; la
+    descente de $\hat\theta$ vers le bord est donc au plus $r \hat M_r /
+    \lambda$, $\hat M_r = \sum_{i \le r} \hat m_i$, et se borne d'elle-même,
+    l'espace non pénalisé se réduisant aux constantes (aucune pente libre).
+    \emph{Avertissement} \code{lissage\_bord\_sans\_deces} (étape
+    \code{lissage}~; ni refus, ni seuil, aucune valeur modifiée)~: sous
+    \code{wh\_poisson} seul et à $z \ge 2$ seulement, sous \code{declare}
+    comme sous \code{laml}~; une suite est \emph{signalée} si elle compte
+    au moins une cellule exposée ($E^c > 0$~; le filtre est sans effet tant
+    que le refus \code{lissage\_plage\_bornee\_sans\_exposition} garantit
+    les deux cellules extrêmes exposées, et reste juste s'il était
+    assoupli)~; un avertissement par segment qui a au moins une suite
+    signalée, les deux bords réunis dans un seul message, segments dans
+    l'ordre de la table d'exposition~; \code{nombre} est le nombre total de
+    cellules des suites signalées du segment, cellules sans exposition
+    intérieures comprises. Le déclenchement est exact~: il se lit sur les
+    indicateurs $D > 0$ et $E^c > 0$ (\code{suites\_bord\_sans\_deces()}),
+    sans arithmétique flottante ni constante, et ne dépend ni de $\lambda$,
+    ni du critère. Le message ne contient aucun nombre flottant (Q2~(a))~:
+    les chaînes des références sont comparées à l'identique, et un $\hat q$
+    cité y bougerait sous une simple permutation des lignes de l'entrée
+    (constat de mesure de la spécification, §~4~: $\hat q$ du segment
+    \code{F} à 20~ans de R16 change au septième chiffre significatif sous
+    la permutation de graine 22028715, rapporté).
+    Texte du moteur (\code{R/lissage.R}, recopié tel quel)~: «~Lissage,
+    \%s~: aucun décès observé sur \%s de la plage d'âges \%d à \%d (z =
+    \%d). L'absence de décès y est compatible avec des taux arbitrairement
+    petits~: la table lissée y suit approximativement le prolongement,
+    ajusté sur les âges voisins, de la partie non pénalisée du lissage
+    (polynôme de degré z - 1 en ln mu), et peut y être très inférieure à la
+    mortalité réelle sans qu'aucun refus ni la validation ne le signale
+    (lire qx et borne\_sup\_credibilite de la table lissée à ces âges).
+    Remèdes~: restreindre la plage d'âges aux âges où des décès sont
+    observés, réduire l'ordre des différences, ou raccorder ces âges à une
+    table de référence ou les fermer. Aucune valeur n'est modifiée.~», le
+    premier \code{\%s} étant le segment cité, le second, pour chaque bord
+    signalé, «~\%d cellule(s) consécutive(s) du bord inférieur (âge(s)
+    \ldots)~» ou «~\ldots{} du bord supérieur \ldots~», deux bords joints
+    par «~et~», les âges séparés par une virgule. Sous
+    \code{wh\_quadratique}, le défaut de bord est d'une autre nature, une
+    surestimation, et n'est pas signalé (issue~\#426). \emph{Limite~:
+    effondrement intérieur non signalé} (Q4~(a)). Un $\hat q$ très petit
+    entre deux âges qui portent des décès n'est pas une suite de bord~:
+    l'avertissement ne s'y déclenche pas. Cas d'origine de
+    l'issue~\#408~: âges 20 à~90, $E^c = $ \code{round(1000 * exp(-0.01 *
+    (age - 20)), 3)}, un décès à chacun des âges 20, 55 et~90 (3~décès sur
+    71~âges), $z = 4$ ($C = 4$), $\lambda = 100$ déclaré~:
+    \code{lisser\_poisson()} produit en 17~itérations un ajustement de plus
+    petit $\hat q$ égal à $7{,}8 \cdot 10^{-77}$, à 31~ans, avec 62~âges à
+    $\hat q < 10^{-6}$, et \code{suites\_bord\_sans\_deces()} ne rend
+    aucune suite (constat de mesure, R~4.3.3, remesure de
+    \code{docwriter} du 01/12/2026~; témoin T10,
+    section~\ref{sec:lissage-verifications}). La table y est produite~;
+    dans la construction de bout en bout de l'avis P-1 (§~1, rapporté),
+    seuls les tests des signes et de Wilcoxon de la validation
+    \code{lissee} rejettent, sans désigner la cause. La limite vise des
+    jeux dégénérés~; sur les 3\,000 ajustements simulés cités plus haut,
+    aucune cellule à $\hat q < q\text{ vrai}/100$ hors d'une suite de bord
+    (constat de simulation, rapporté~; hypothèse au-delà de la loi et des
+    profils simulés). Une table lissée se lit donc, aux bords comme à
+    l'intérieur, avec ses colonnes \code{qx} et
+    \code{borne\_sup\_credibilite}.
   \item \textbf{États et force}~: une ligne est \code{interpolee} si
     $E^c = 0$ (prioritaire), sinon \code{qx\_arrondi\_un} si \code{qx} ou
     une borne vaut~1 par arrondi ($\mu \ge 54 \ln 2$, $e^{-\mu} < 2^{-54}$~;
@@ -15241,7 +15383,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     ($S(\hat\theta)$, échelle $\ln\mu$)~: approximation numérique et
     descriptif~; résidus~: nuls à la convergence près.
   \item \textbf{Références}~: G.~Biessy, \emph{Whittaker-Henderson Smoothing
-    Revisited}, arXiv:2306.06932 v5, §~4.1 (vraisemblance pénalisée), §~4.2, p.~15 (conservation des décès, SMR de 100~\%), §~5.1, p.~15 (degrés de liberté effectifs, trace de la matrice chapeau), §~5.4, p.~19 (LAML),
+    Revisited}, arXiv:2306.06932 v5, §~4.1 (vraisemblance pénalisée), §~4.2, p.~14 (limite $\lambda \to \infty$, polynôme de degré $z - 1$ qui maximise la vraisemblance) et p.~15 (conservation des décès, SMR de 100~\%), §~5.1, p.~15 (degrés de liberté effectifs, trace de la matrice chapeau), §~5.4, p.~19 (LAML),
+    §~7.2, p.~37, §~8, p.~41, et annexe~G, p.~63 (comportement hors des données, cité pour les suites de bord sans décès, ci-dessus),
     annexe~D, algorithme~1, p.~54 (section~\ref{sec:references})~; identité
     recopiée dans les paramètres (\code{REFERENCE\_METHODE\_LISSAGE\_POISSON}).
     Le «~WH original~» de la source (lissage de $\ln(D/E^c)$ pondéré par
@@ -15325,9 +15468,13 @@ Sous \code{wh\_poisson}~:
   \item \code{diagnostics}~: les mêmes, \code{exposition\_centrale\_hors\_plage}
     (somme de $E^c$ hors de la plage) remplaçant
     \code{exposition\_initiale\_hors\_plage}~;
-  \item avertissements \code{lambda\_a\_la\_borne} (un par segment concerné)
-    et \code{qx\_arrondi\_un} (toutes les lignes concernées, interpolées
-    comprises), module \code{lissage}.
+  \item avertissements, module \code{lissage}, dans cet ordre~:
+    \code{lambda\_a\_la\_borne} (un par segment concerné, sous \code{laml}),
+    \code{lissage\_bord\_sans\_deces} (à $z \ge 2$ seulement, un par
+    segment dont une suite de bord sans décès compte une cellule exposée,
+    \code{nombre} égal au total des cellules de ses suites~; issue~\#408,
+    section~\ref{sec:lissage-poisson}) et \code{qx\_arrondi\_un} (toutes les
+    lignes concernées, interpolées comprises).
 \end{itemize}
 Les noms de lignes de chaque \code{data.frame} de l'étape sont
 automatiques, condition de l'écriture des références (issue~\#225,
@@ -15507,12 +15654,37 @@ $\hat\lambda = 10$ (borne inférieure), 47 âges 44 à~90~; à $C = 6 > z$
 l'issue~\#389~: table produite, $q = 0$ et levier nul sur ces cellules
 exposées)~; deux segments refusés (F, 31 âges 60 à~90~; H, 43 âges 48
 à~90~; message au pluriel)~; ces quatre tests échouent sur l'état
-antérieur (mutation)~; un témoin non dégénéré à $C = z$ (décès aux âges
+antérieur (mutation)~; la branche «~levier nul~» du même critère, sur un
+ajustement fabriqué (\code{lisser\_poisson()} enrobée, levier forcé à~0
+à l'âge~50 des deux segments, $z = 2$, $\lambda = 100$~: refus, une
+cellule par segment~; sans l'enrobage, table produite~; issue~\#412)~; un témoin non dégénéré à $C = z$ (décès aux âges
 20, 55 et~90, $\lambda = 10^6$~: table produite, 71 âges H
 \code{observee}, $q > 0$ et levier $> 0$) et le témoin de la limite~(i)
 (décès aux âges 55 et~58, $\lambda = 10^3$~: table produite, plus petit
 $\hat q$ inférieur à $10^{-140}$, borne supérieure de crédibilité
-arrondie à~1 sur 57 âges, état \code{qx\_arrondi\_un})~; le recoupement B1 ($\lambda =
+arrondie à~1 sur 57 âges, état \code{qx\_arrondi\_un})~;
+l'avertissement \code{lissage\_bord\_sans\_deces} (issue~\#408, témoins
+T1 à~T10 de la spécification, sur le jeu des âges 40 à~60, $z = 2$,
+$\lambda = 100$ déclaré, sauf mention~; messages attendus écrits à la
+main)~: bord inférieur seul (T1), bord supérieur seul (T2), deux bords
+en une seule ligne, \code{nombre} égal à la somme (T3), aucune ligne sans
+suite de bord, ou avec des cellules sans décès seulement intérieures (T4),
+cellule sans exposition intérieure à une suite citée et comptée (T5),
+cellule de bord sans exposition refusée par
+\code{lissage\_plage\_bornee\_sans\_exposition} et, en appel direct de
+\code{suites\_bord\_sans\_deces()}, suite sans cellule exposée non rendue
+(T6), ordre des segments et ordre d'émission
+\code{lambda\_a\_la\_borne}, \code{lissage\_bord\_sans\_deces},
+\code{qx\_arrondi\_un} (T7), lignes \code{identical()} sous $\lambda =
+10^2$, $10^6$ et \code{laml} (T8), aucune ligne à $z = 1$ (T9), aucune
+ligne sur le cas d'origine de l'issue (T10, limite de la
+section~\ref{sec:lissage-poisson}, plus petit $\hat q$ inférieur à
+$10^{-76}$ à 31~ans)~; les témoins positifs échouent sur l'état
+antérieur, et chacune des six mutations de la spécification (toute
+cellule sans décès signalée, suite allongée ou raccourcie d'une cellule,
+filtre des cellules exposées retiré, bords inversés, émission à $z = 1$,
+ordre d'émission changé) fait échouer au moins un témoin (mesures
+rapportées par le commit \code{4dc4fde})~; le recoupement B1 ($\lambda =
 10^{12}$~: valeurs ajustées contre la régression de Poisson polynomiale
 de \code{stats::glm()}, à $10^{-6}$ près en relatif)~; les catalogues et
 les constantes~; chaque refus propre à la variante levé seul, avec son
@@ -15641,10 +15813,11 @@ ici (E3.4).
 \catalogue{fonctions-lissage}{iteration\_pirls()} & interne & $\theta$, $D$, $E^c$, cellules exposées, bloc de pénalité & une itération de Newton de \code{wh\_poisson} (réponse de travail, QR des moindres carrés augmentés)~; signale un itéré non fini ou un rang perdu \\
 \catalogue{fonctions-lissage}{log\_det\_penalite()} & interne & $n$, $z$ & $\ln \lvert K^{\mathsf T} K \rvert_+$ par la forme close exacte, évaluée par \code{lgamma()} et \code{log()} en $O(z)$ (\code{wh\_poisson}~; issue~\#249) \\
 \catalogue{fonctions-lissage}{decompte\_maximum()} & interne & indicateurs des cellules exposées et des cellules avec décès d'un segment, dans l'ordre des âges & décompte $C$ (\code{integer}) des blocs de cellules exposées avec décès, entier, sans arithmétique flottante~; le maximum de \code{wh\_poisson} existe si et seulement si $C \ge z$ (résultat exact, section~\ref{sec:lissage-poisson}~; issue~\#247) \\
+\catalogue{fonctions-lissage}{suites\_bord\_sans\_deces()} & interne & décès $D$ et indicateurs des cellules exposées ($E^c > 0$) d'un segment, dans l'ordre des âges, avec au moins un décès & indices (\code{integer}) de la suite de bord inférieur et de la suite de bord supérieur sans décès, chacune vide si elle ne compte aucune cellule exposée, sans arithmétique flottante~; lue par l'avertissement \code{lissage\_bord\_sans\_deces} de \code{wh\_poisson} à $z \ge 2$ (section~\ref{sec:lissage-poisson}~; issue~\#408) \\
 \catalogue{fonctions-lissage}{arret\_pirls()} & interne & déviances pénalisées de l'itéré et du candidat, nombre de divisions du pas, décrément de Newton du pas complet, seuil & \code{TRUE} si et seulement si la déviance ne décroît plus de la tolérance relative de \code{wh\_poisson} et, après un pas raccourci, le décrément est fini et au plus le seuil (règle d'arrêt, section~\ref{sec:lissage-poisson}~; issue~\#249) \\
 \catalogue{fonctions-lissage}{lisser\_poisson()} & interne & $D$, $E^c$, $\lambda$, $z$, âges d'un segment & maximum de la vraisemblance de Poisson pénalisée à $\lambda$ fixé (départ, itérations, recherche linéaire, arrêt), puis $\hat\theta$, variances, leviers, $\nu$, LAML, déviance pénalisée, résidus~; ou l'échec (\code{non\_convergent}, \code{rang\_deficient}) (section~\ref{sec:lissage-poisson}) \\
 \catalogue{fonctions-lissage}{choisir\_lambda\_poisson()} & interne & $D$, $E^c$, $z$, âges, intervalle de $\lambda$ & $\hat\lambda$ par la LAML~: grille à froid, extrémités aux bornes déclarées, Brent si le meilleur point est intérieur, la borne sinon~; ajustement retenu et borne atteinte, ou l'échec et son $\lambda$ \\
-\catalogue{fonctions-lissage}{lisser\_segments\_poisson()} & interne & cellules, segments, décomptes, paramètres de l'étape & suite de \code{calculer\_lissage()} sous \code{wh\_poisson}~: refus, dans l'ordre, \code{lissage\_interpolation\_}\allowbreak\code{deces\_nul}, \code{lissage\_maximum\_}\allowbreak\code{inexistant} (avant toute itération~; issue~\#247), \code{lissage\_systeme\_}\allowbreak\code{rang\_deficient}, \code{lissage\_non\_}\allowbreak\code{convergent}, \code{lissage\_maximum\_}\allowbreak\code{non\_representable} (ajustement retenu~; issue~\#389), puis table lissée et bornes, segments, avertissements \\
+\catalogue{fonctions-lissage}{lisser\_segments\_poisson()} & interne & cellules, segments, décomptes, paramètres de l'étape & suite de \code{calculer\_lissage()} sous \code{wh\_poisson}~: refus, dans l'ordre, \code{lissage\_interpolation\_}\allowbreak\code{deces\_nul}, \code{lissage\_maximum\_}\allowbreak\code{inexistant} (avant toute itération~; issue~\#247), \code{lissage\_systeme\_}\allowbreak\code{rang\_deficient}, \code{lissage\_non\_}\allowbreak\code{convergent}, \code{lissage\_maximum\_}\allowbreak\code{non\_representable} (ajustement retenu~; issue~\#389), puis table lissée et bornes, segments, avertissements \code{lambda\_a\_la\_}\allowbreak\code{borne}, \code{lissage\_bord\_}\allowbreak\code{sans\_deces} ($z \ge 2$~; issue~\#408) et \code{qx\_arrondi\_un}, dans cet ordre \\
 \catalogue{fonctions-lissage}{calculer\_lissage()} & interne & table d'exposition, résultat de l'étape \code{brut}, segmentation, convention retenue, paramètres de l'étape & fonction d'étape \code{lissage}~: paramètres, résultat (\code{table\_lissee}, \code{segments}, dont la dimension de l'espace non pénalisé de chaque segment, issue~\#242), diagnostics, avertissements~; refus en cours d'étape (section~\ref{sec:lissage-etape})~; ne refait aucun contrôle de \code{valider\_plan()} \\
 \end{longtable}
 }
@@ -27462,8 +27635,8 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     17/09/2025 (\url{https://arxiv.org/pdf/2306.06932v5}~; SHA-256
     \code{1af94c962b3f6b9cc1bc571ccec08856}\allowbreak\code{30454cb52f14b6d43753b8b0ed0b1cdd}~;
     lecture consignée dans \code{docs/recherche/}\allowbreak\code{2026-11-11-biessy-whittaker-henderson.md}),
-    §~4.1 (vraisemblance de Poisson pénalisée), §~4.2, p.~15 (conservation des décès, SMR de 100~\%), §~5.1, p.~15 (degrés de liberté effectifs, trace de la matrice chapeau), §~5.4, p.~19 (LAML), annexe~D, algorithme~1, p.~54 (pages 15,
-    19 et 54 relues le 12/11/2026 sur le texte extrait du même PDF)~;
+    §~4.1 (vraisemblance de Poisson pénalisée), §~4.2, p.~14 (limite $\lambda \to \infty$) et p.~15 (conservation des décès, SMR de 100~\%), §~5.1, p.~15 (degrés de liberté effectifs, trace de la matrice chapeau), §~5.4, p.~19 (LAML), §~7.2, p.~37, §~8, p.~41, et annexe~G, p.~63 (comportement hors des données), annexe~D, algorithme~1, p.~54 (pages 15,
+    19 et 54 relues le 12/11/2026 sur le texte extrait du même PDF~; pages 14, 37, 41 et~63 relues le 01/12/2026 sur le texte extrait du même PDF, la page~41 aussi sur son image, pour les suites de bord sans décès, issue~\#408)~;
     sections~\ref{sec:lissage-quadratique} et~\ref{sec:lissage-poisson}.\par}
   \item W.~Hoeffding, \emph{Probability inequalities for sums of bounded
     random variables}, \emph{Journal of the American Statistical
