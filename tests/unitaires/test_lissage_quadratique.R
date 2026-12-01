@@ -389,9 +389,10 @@ verifier("F interpolation exacte (z = 2 cellules pondérées, h = 100) : poids 1
             if (perdu$rang < length(xa)) TRUE else "rang non perdu à poids 1 et 1e-20"))
 })
 # Bout en bout (#411), ponderation = "exposition" : w = Ei / mean(Ei) sur les cellules pondérées
-# (R/lissage.R:1066). Cellules de bord d'âges 40 (Ei = 1e4, D = 3) et 60 (Ei = 2e-9, juste au-dessus de
-# TOLERANCE_EFFECTIF = 1e-9, D = 0) ; les 19 cellules intérieures sans exposition, donc interpolées :
-# w(60) = 4e-13. Mesuré : refus lissage_systeme_rang_deficient ; à Ei = 1e3, rang plein et refus
+# (calculer_lissage(), poids sous ponderation = "exposition"). Cellules de bord d'âges 40 (Ei = 1e4,
+# D = 3) et 60 (Ei = 2e-9, juste au-dessus de TOLERANCE_EFFECTIF = 1e-9, D = 0) ; les 19 cellules
+# intérieures sans exposition, donc interpolées : w(60) = 4e-13. Mesuré : refus
+# lissage_systeme_rang_deficient ; à Ei = 1e3, rang plein et refus
 # lissage_taux_hors_domaine (autre motif).
 verifier("F interpolation exacte, bout en bout (exposition, cellules de bord Ei = 1e4 et 2e-9, h = 100, z = 2) : refus lissage / lissage_systeme_rang_deficient, aucune table (#411)", {
   eb <- c(1e4, rep(0, 19), 2e-9); db <- c(3, rep(0, 20))

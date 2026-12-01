@@ -103,8 +103,8 @@ mu_de_q <- function(q) -log1p(-q)
 # identique à celle de la table sur 0:120 (identical(), mesuré : écart nul).
 # Les cibles sans décalage se lisent sur la table elle-même.
 q_gm_decale <- function(x, s) -expm1(-(GM_A + GM_B * GM_C^(x + s) * (GM_C - 1) / log(GM_C)))
-verifier("q de Gompertz-Makeham décalé (valeur calculée) : à s = 0, égal à la table sur 0:120, 1e-12 relatif",
-         proche(q_gm_decale(0:120, 0), GM$qx, rel = 1e-12, abs = 0))
+verifier("q de Gompertz-Makeham décalé (valeur calculée) : à s = 0, identique à la table sur 0:120 (identical())",
+         identical(q_gm_decale(0:120, 0), GM$qx))
 
 # Modèle discrétisé au jour (A.1) : cellule de L jours, forces mu_d, mu_r.
 modele_jour <- function(mu_d, mu_r, L) {

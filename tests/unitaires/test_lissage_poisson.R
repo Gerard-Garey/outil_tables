@@ -1027,14 +1027,20 @@ verifier("W T9 lissage_bord_sans_deces (#408), z = 1 (Q1 (a)) : H sans décès d
   b <- bord_408(jeu_408(40:42), avec(ordre_difference = 1))
   if (is.character(b)) b else if (!nrow(b$bord)) TRUE else "avertissement émis à z = 1"
 })
-verifier("W T10 lissage_bord_sans_deces (#408), limite documentée (cas de P-1, § 1, commentaire 7304047114 ; Q4 (a)) : âges 20 à 90, E^c = round(1000 exp(-0,01 (a - 20)), 3), H 1 décès aux âges 20, 55 et 90, z = 4, lambda = 100 déclaré : table produite, q^ minimal < 1e-76 à 31 ans, aucune ligne lissage_bord_sans_deces (constat de mesure, R 4.3.3)", {
+# T10 : seuil numérique 1e-60, sans âge de l'argmin. Constat de mesure sur une
+# plateforme (R 4.3.3, BLAS et LAPACK 3.12.0) : minimum 7,804e-77 à 31 ans,
+# second 1,261e-76 à 79 ans (rapport 1,6) : trop serré pour exiger l'âge de
+# l'argmin ou un seuil à 1e-76 d'une autre BLAS (non mesuré ailleurs).
+# L'objet du témoin est la table produite, l'absence de ligne
+# lissage_bord_sans_deces et l'effondrement intérieur très profond.
+verifier("W T10 lissage_bord_sans_deces (#408), limite documentée (cas de P-1, § 1, commentaire 7304047114 ; Q4 (a)) : âges 20 à 90, E^c = round(1000 exp(-0,01 (a - 20)), 3), H 1 décès aux âges 20, 55 et 90, z = 4, lambda = 100 déclaré : table produite, q^ minimal < 1e-60, aucune ligne lissage_bord_sans_deces (constat de mesure, R 4.3.3)", {
   dh <- numeric(length(A_389)); dh[A_389 %in% c(20, 55, 90)] <- 1
   b <- bord_408(jeu(ages = A_389, eh = EH_389, dh = dh, df = rep(10, length(A_389))),
                 lissage_389(parametre_lissage = 100))
   if (is.character(b)) return(b)
   t <- b$x$etapes$lissage$resultat$table_lissee; h <- t[t$sexe == "H", , drop = FALSE]
   tous(list(if (!nrow(b$bord)) TRUE else "avertissement émis",
-            if (min(h$qx) < 1e-76 && identical(h$age[which.min(h$qx)], 31L)) TRUE
+            if (min(h$qx) < 1e-60) TRUE
             else sprintf("q^ minimal %.3g à %d ans", min(h$qx), h$age[which.min(h$qx)])))
 })
 
