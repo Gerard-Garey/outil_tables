@@ -21,9 +21,8 @@
 #  stocks_reference() pour R14), aplatis, aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : R19 et R20 jusqu'à leur création à (R2) de B46, #431,
-#  #433), aucune
-#  référence orpheline ;
+#  SANS_REFERENCE, vide depuis la création de R19 et R20 à (R2) de B46,
+#  #431, #433), aucune référence orpheline ;
 #  R7 : aucun double sans classe de tolérance, Σd par cellule égale aux
 #  evenements de l'exposition (#32) ; R8 : validation et importance des
 #  exclusions, table importée passée par tables_reference (#166) ; R9 : le
@@ -370,12 +369,14 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # R19 (#431, B46, claude/fermeture ; spécification d'actuary-approfondi,
 # commentaire 7337279363, § 3 ; M659, P-E) : plan de R15 avec une fermeture
 # de Kannisto K2 ; création à la régénération de fin (R2) de B46, sur la CI,
-# après visa du mainteneur (table finale).
+# après visa du mainteneur (table finale) ; créé par le commit de référence
+# de (R2) (exécution 46941375623, sur 0a653d7).
 # R20 (#433, B46, claude/fermeture ; spécification d'actuary-approfondi,
 # commentaire 7348410036, § 9) : plan de R15 avec une fermeture par une
 # procédure de type Coale-Kisker ; création à la régénération de fin (R2) de
-# B46, sur la CI, après visa du mainteneur (table finale).
-SANS_REFERENCE <- c(R19 = "#431", R20 = "#433")
+# B46, sur la CI, après visa du mainteneur (table finale) ; créé par le
+# commit de référence de (R2) (même exécution).
+SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
@@ -1084,18 +1085,24 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # optimisation 29.
 # #431 (Kannisto K2 et K1 ; spécification d'actuary-approfondi, commentaire
 # 7337279363, § 3 ; R19) : 21 clés ajoutées (1 de table/, 20 de fermeture/) :
-# 2 à 1e-14, 2 à 1e-12, 17 en optimisation (provisoire) : 250 clés, exacte
-# 75, 1e-14 44, 1e-12 77, 1e-10 8, optimisation 46.
+# 2 à 1e-14, 2 à 1e-12, 17 en optimisation : 250 clés, exacte 75, 1e-14 44,
+# 1e-12 77, 1e-10 8, optimisation 46.
 # #433 (procédure de type Coale-Kisker ; spécification d'actuary-approfondi,
-# commentaire 7348410036, § 9 ; R20, classes provisoires, à déclarer par
-# annotation de l'ADR 0009 à (R2)) : 17 clés ajoutées (de fermeture/) : 10
+# commentaire 7348410036, § 9 ; R20) : 17 clés ajoutées (de fermeture/) : 10
 # exactes, 7 en optimisation : 291 clés, exacte 100, 1e-14 44, 1e-12 77,
 # 1e-10 8, optimisation 62.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 291 clés dont 100 exactes, 44 à 1e-14, 77 à 1e-12, 8 à 1e-10, 62 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation, provisoires)", {
+# Étape (R2) de B46 (avis d'actuary du 02/12/2026 ; visa du mainteneur du
+# 02/12/2026 ; annotation de l'ADR 0009 à venir) : classes de #431, #432 et
+# #433 définitives (protocole de tests/mesures/tolerance_optimisation.R,
+# caebf60) ; fermeture/resultat/ajustement_ages/exposition_centrale
+# reclassée de 1e-14 à 1e-12 (avis : marge 3,5 -> 346), aucune clé ajoutée ni
+# retirée : 291 clés, exacte 100, 1e-14 43, 1e-12 78, 1e-10 8,
+# optimisation 62.
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 291 clés dont 100 exactes, 43 à 1e-14, 78 à 1e-12, 8 à 1e-10, 62 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12)", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 100L, "1e-14" = 44L, "1e-12" = 77L, "1e-10" = 8L, optimisation = 62L)
+  attendu_ <- c(exacte = 100L, "1e-14" = 43L, "1e-12" = 78L, "1e-10" = 8L, optimisation = 62L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
   else if (length(TOLERANCES) != 291L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
@@ -1103,6 +1110,8 @@ verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 291 clés 
             paste(names(attendu_), attendu_, collapse = ", "))
   else if (!all(TOLERANCES[paste0("coherence_regularite/resultat/regularite/", c("regularite", "r_estime", "regularite_r"))] == 1e-10))
     "coherence_regularite/resultat/regularite/{regularite, r_estime, regularite_r} : classe 1e-10 attendue"
+  else if (!identical(unname(TOLERANCES["fermeture/resultat/ajustement_ages/exposition_centrale"]), 1e-12))
+    "fermeture/resultat/ajustement_ages/exposition_centrale : classe 1e-12 attendue ((R2) de B46)"
   else TRUE
 })
 # Règle absolue à une échelle déclarée (ADR 0009, annotation du 26/11/2026,
@@ -1158,26 +1167,30 @@ CLES_ECHELLES_ATTENDUES <- c("lissage/resultat/segments/residu_conservation_0", 
                              "validation/resultat/statistiques/valeur", "coherence_regularite/resultat/ages/delta1",
                              "coherence_regularite/resultat/ages/delta2", "coherence_regularite/resultat/ordre_segments/ecart",
                              "validation/resultat/cellules/residu_reponse", "validation/resultat/cellules/residu_pearson",
-                             "validation/resultat/cellules/residu_deviance", "validation/resultat/cellules/fluctuation_inf_asymptotique")
-FACTEURS_ECHELLES_ATTENDUS <- c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1)
-CLASSES_ECHELLES_ATTENDUES <- c(rep("abs_1e-10", 3L), rep("abs_1e-12", 3L), rep("abs_1e-10", 4L))
+                             "validation/resultat/cellules/residu_deviance", "validation/resultat/cellules/fluctuation_inf_asymptotique",
+                             "fermeture/resultat/sensibilite/ecart")
+FACTEURS_ECHELLES_ATTENDUS <- c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2)
+CLASSES_ECHELLES_ATTENDUES <- c(rep("abs_1e-10", 3L), rep("abs_1e-12", 3L), rep("abs_1e-10", 4L), "abs_1e-12")
 verifier("ECHELLES_ABSOLUES : invariants (i) à (v) de la déclaration (clés de TOLERANCES, classes de CLASSES_ABSOLUES, facteurs finis > 0, couples (cle, selection) uniques et grammaire, aucune déclaration morte) (ADR 0009, annotation du 26/11/2026, (b) 4)", {
   d <- defauts_echelles()
   if (length(d)) d else TRUE
 })
 # Invariant (vi) (annotation du 26/11/2026, (b) 4 ; amendé par l'annotation
-# du 29/11/2026, (b) 5 : dix lignes) : TRUE ou la raison.
+# du 29/11/2026, (b) 5 : dix lignes ; puis à l'étape (R2) de B46 : onze
+# lignes, fermeture/resultat/sensibilite/ecart, échelle valeur_table_finale,
+# facteur 2, abs_1e-12 ; avis d'actuary du 02/12/2026, visa du mainteneur du
+# 02/12/2026, annotation de l'ADR 0009 à venir) : TRUE ou la raison.
 defaut_vi <- function(echelles = ECHELLES_ABSOLUES, classes = CLASSES_ABSOLUES) {
-  if (nrow(echelles) != 10L || !identical(sort(echelles$cle), sort(CLES_ECHELLES_ATTENDUES)))
+  if (nrow(echelles) != 11L || !identical(sort(echelles$cle), sort(CLES_ECHELLES_ATTENDUES)))
     sprintf("%d ligne(s), clés : %s", nrow(echelles), paste(echelles$cle, collapse = ", "))
   else if (!identical(classes, c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12))) "CLASSES_ABSOLUES différente de la déclaration"
   else if (any(names(classes) %in% names(CLASSES_TOLERANCE))) "nom de classe absolue commun avec CLASSES_TOLERANCE"
   else if (!identical(echelles$facteur[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], FACTEURS_ECHELLES_ATTENDUS) ||
            !identical(echelles$classe[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], CLASSES_ECHELLES_ATTENDUES))
-    "facteurs ou classes différents des annotations du 26/11/2026, (b) 2, et du 29/11/2026, (b)"
+    "facteurs ou classes différents des annotations du 26/11/2026, (b) 2, et du 29/11/2026, (b), et de (R2) de B46"
   else TRUE
 }
-verifier("ECHELLES_ABSOLUES : (vi) dix lignes, clés, facteurs et classes fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, et du 29/11/2026, (b) 5)",
+verifier("ECHELLES_ABSOLUES : (vi) onze lignes, clés, facteurs et classes fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, et du 29/11/2026, (b) 5 ; (R2) de B46 : fermeture/resultat/sensibilite/ecart)",
          defaut_vi())
 verifier("témoin (vi) : ECHELLES_ABSOLUES amputée d'une des quatre lignes des résidus (annotation du 29/11/2026), ou facteur 6 de residu_pearson ou de residu_deviance changé en 1 -> le test de (vi) échoue", {
   e <- ECHELLES_ABSOLUES
@@ -1226,17 +1239,18 @@ verifier("CONSTATS_HORS_PLATEFORME : plans de plans_reference(), chemins double 
   d <- defauts_constats()
   if (length(d)) d else TRUE
 })
-verifier("CONSTATS_HORS_PLATEFORME : plans R15, R16, R17, R18, trente lignes (4, 11, 11, 4), chemins de R16 et R17 identiques, chemins de R15 et R18 identiques (#430) ; VALIDATION_HORS_TABLE_LISSEE : onze chemins, disjoints des déclarés (ADR 0009, annotation du 26/11/2026, (f) 2)", {
+verifier("CONSTATS_HORS_PLATEFORME : plans R15 à R20, trente-huit lignes (4, 11, 11, 4, 4, 4), chemins de R16 et R17 identiques, chemins de R15, R18, R19 et R20 identiques (#430, #431, #433) ; VALIDATION_HORS_TABLE_LISSEE : onze chemins, disjoints des déclarés (ADR 0009, annotation du 26/11/2026, (f) 2)", {
   n <- table(CONSTATS_HORS_PLATEFORME$plan)
-  if (nrow(CONSTATS_HORS_PLATEFORME) != 30L || !identical(names(n), c("R15", "R16", "R17", "R18")) ||
-      !identical(as.integer(n), c(4L, 11L, 11L, 4L)))
+  if (nrow(CONSTATS_HORS_PLATEFORME) != 38L || !identical(names(n), c("R15", "R16", "R17", "R18", "R19", "R20")) ||
+      !identical(as.integer(n), c(4L, 11L, 11L, 4L, 4L, 4L)))
     sprintf("%d ligne(s), plans %s", nrow(CONSTATS_HORS_PLATEFORME), paste(names(n), n, collapse = ", "))
   else if (!identical(CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R16"],
                       CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R17"]))
     "chemins de R16 et de R17 différents"
-  else if (!identical(CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R15"],
-                      CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R18"]))
-    "chemins de R15 et de R18 différents"
+  else if (!all(vapply(c("R18", "R19", "R20"), function(id)
+             identical(CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R15"],
+                       CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == id]), NA)))
+    "chemins de R15 et de R18, R19 ou R20 différents"
   else if (length(VALIDATION_HORS_TABLE_LISSEE) != 11L || anyDuplicated(VALIDATION_HORS_TABLE_LISSEE) ||
            length(intersect(VALIDATION_HORS_TABLE_LISSEE, CONSTATS_HORS_PLATEFORME$chemin)))
     "VALIDATION_HORS_TABLE_LISSEE : onze chemins distincts, disjoints des chemins déclarés, attendus"
@@ -2461,7 +2475,7 @@ verifier("témoin (invariants de la déclaration) : clé absente de TOLERANCES (
   d_v <- defauts_echelles(references = REFERENCES_LUES["R1"])
   any(grepl("(i)", d_i, fixed = TRUE)) && any(grepl("(ii)", d_ii, fixed = TRUE)) && any(grepl("(iii)", d_iii, fixed = TRUE)) &&
     any(grepl("répété", d_iv, fixed = TRUE, useBytes = TRUE)) && any(grepl("grammaire", d_g, fixed = TRUE)) &&
-    length(d_v) == 10L && all(grepl("(v)", d_v, fixed = TRUE)) && !length(defauts_echelles())
+    length(d_v) == 11L && all(grepl("(v)", d_v, fixed = TRUE)) && !length(defauts_echelles())
 })
 verifier("témoin (impression) : grandeur jugée par la règle absolue imprimée avec S, facteur et classe ; ligne de sa classe absolue non nulle", {
   cas <- CAS_ABSOLUS[[1L]]

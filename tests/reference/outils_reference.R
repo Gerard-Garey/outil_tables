@@ -427,8 +427,9 @@ TOLERANCES <- c(
   # (a1e3677 ; ADR 0009, annotation du 02/12/2026, (c)) ; pas de la sortie,
   # déclaré, exacte. Paramètres de la loi de Kannisto (#431 ; spécification
   # d'actuary-approfondi, commentaire 7337279363, § 3 ; R19) : valeur en
-  # optimisation, provisoire, jamais plus stricte que ln_b_estime et c_estime
-  # (age_min et age_max integer, sans clé).
+  # optimisation, jamais plus stricte que ln_b_estime et c_estime, classe
+  # définitive à l'étape (R2) de B46 (caebf60 ; avis d'actuary du
+  # 02/12/2026) (age_min et age_max integer, sans clé).
   "table/valeurs/qx" = 1e-3, "table/valeurs/intensite" = 1e-3,
   "table/zone_fermee/l_fin_sur_l_raccordement" = 1e-3,
   "table/sorties/pas" = 0,
@@ -453,9 +454,10 @@ TOLERANCES <- c(
   "fermeture/variante_age_min_ajustement" = 0, "fermeture/variante_age_max_ajustement" = 0,
   "fermeture/resultat/sensibilite/taux" = 0,
   # Procédure de type Coale-Kisker (#433 ; R20 ; spécification
-  # d'actuary-approfondi, commentaire 7348410036, § 9 ; classes à déclarer
-  # par annotation de l'ADR 0009 à (R2), après le protocole
-  # tests/mesures/tolerance_optimisation.R R20) : exacte, paramètres déclarés
+  # d'actuary-approfondi, commentaire 7348410036, § 9 ; classes définitives
+  # à l'étape (R2) de B46, après le protocole
+  # tests/mesures/tolerance_optimisation.R R20, caebf60 ; avis d'actuary du
+  # 02/12/2026 ; annotation de l'ADR 0009 à venir) : exacte, paramètres déclarés
   # et leurs échos dans la fiche, force terminale recopiée (valeur déclarée)
   # et centre de la fenêtre de pente ((l + u + 1) / 2, demi-entier exact).
   "fermeture/parametres/age_terminal" = 0, "fermeture/parametres/force_terminale" = 0,
@@ -471,7 +473,15 @@ TOLERANCES <- c(
   # Kannisto K2 (#431 ; R19) : exposition centrale sommée sur la plage
   # d'ajustement, comme ci-dessus.
   "fermeture/resultat/segments/exposition_ajustement" = 1e-14,
-  "fermeture/resultat/ajustement_ages/exposition_centrale" = 1e-14,
+  # 1e-12 (#431 ; R19) : exposition centrale par âge de la plage
+  # d'ajustement, reclassée de 1e-14 à l'étape (R2) de B46 : écart relatif
+  # sous permutation des lignes de l'entrée de R19 jusqu'à 2,89e-15 (avis
+  # d'actuary, marge 3,5 sous 1e-14, 346 sous 1e-12) ; 2,83e-15 sur les
+  # vingt-trois graines de tests/mesures/regle_absolue_permutation.R
+  # (comparer_references(), contre tests/reference/R19.tsv ; marge 3,5 et
+  # 353) ; avis d'actuary du 02/12/2026, visa du mainteneur du 02/12/2026,
+  # annotation de l'ADR 0009 à venir.
+  "fermeture/resultat/ajustement_ages/exposition_centrale" = 1e-12,
   # 1e-12 (#431 ; R19) : départ de K2, forme close sur des sommes
   # (moindres carrés de logit(D/E^c)).
   "fermeture/resultat/segments/depart_ln_b" = 1e-12, "fermeture/resultat/segments/depart_c" = 1e-12,
@@ -490,10 +500,11 @@ TOLERANCES <- c(
   "fermeture/resultat/observations_groupes/rapport_oa" = 1e-3,
   "fermeture/resultat/observations_groupes/borne_inf" = 1e-3,
   "fermeture/resultat/observations_groupes/borne_sup" = 1e-3,
-  # optimisation, à titre provisoire (#431 ; spécification, § 3 ; R19) :
-  # grandeurs issues du Newton-Raphson de K2 (c_estime, ci-dessus, porte
-  # aussi K2 et K1), mesurées par tests/mesures/tolerance_optimisation.R R19 ;
-  # resserrement éventuel décidé à (R2).
+  # optimisation (#431 ; spécification, § 3 ; R19) : grandeurs issues du
+  # Newton-Raphson de K2 (c_estime, ci-dessus, porte aussi K2 et K1),
+  # mesurées par tests/mesures/tolerance_optimisation.R R19 ; classe
+  # définitive à l'étape (R2) de B46 (caebf60 ; avis d'actuary du
+  # 02/12/2026).
   "fermeture/resultat/segments/ln_b_estime" = 1e-3,
   "fermeture/resultat/segments/erreur_type_ln_b" = 1e-3, "fermeture/resultat/segments/erreur_type_c" = 1e-3,
   "fermeture/resultat/segments/covariance_ln_b_c" = 1e-3,
@@ -507,22 +518,28 @@ TOLERANCES <- c(
   "fermeture/resultat/ajustement_ages/attendus" = 1e-3,
   "fermeture/resultat/ajustement_ages/residu_pearson" = 1e-3,
   "fermeture/resultat/ajustement_ages/residu_deviance" = 1e-3,
-  # optimisation, à titre provisoire (#432 ; R18, R19) : sensibilité calculée
-  # sur la table finale et ses variantes (q de la table construite, classe la
-  # plus large des producteurs ; paramètres des variantes réajustés sur elle),
-  # jamais plus stricte que table/valeurs/qx ; classe à confirmer à (R2) par
-  # le protocole de tests/mesures/tolerance_optimisation.R (écarts et écarts
-  # relatifs : différences entre deux tables, sensibles à l'annulation).
+  # optimisation (#432 ; R18, R19, R20) : sensibilité calculée sur la table
+  # finale et ses variantes (q de la table construite, classe la plus large
+  # des producteurs ; paramètres des variantes réajustés sur elle), jamais
+  # plus stricte que table/valeurs/qx ; classe définitive à l'étape (R2) de
+  # B46, confirmée par le protocole de tests/mesures/tolerance_optimisation.R
+  # (caebf60 ; avis d'actuary du 02/12/2026). Écarts et écarts relatifs :
+  # différences entre deux tables, sensibles à l'annulation ;
+  # sensibilite/ecart est jugée par la règle absolue d'ECHELLES_ABSOLUES
+  # (échelle valeur_table_finale, (R2) de B46) ; sa classe relative ne sert
+  # qu'à la complétude (point 3.4) et n'est jamais un repli pour un élément
+  # couvert.
   "fermeture/resultat/sensibilite_variantes/c_estime" = 1e-3,
   "fermeture/resultat/sensibilite_variantes/ln_b_estime" = 1e-3,
   "fermeture/resultat/sensibilite_variantes/l_fin_sur_l_raccordement" = 1e-3,
   "fermeture/resultat/sensibilite_variantes/majorant_reste_relatif" = 1e-3,
-  # optimisation, à titre provisoire (#433 ; R20 ; spécification, § 9) :
-  # forces lues sur la table construite (lissée), pente au pivot et courbure
-  # qui en dérivent, par segment et dans sensibilite_variantes ; réserve : la
-  # classe relative est fragile pour la courbure près de 0 (cas quasi
-  # gompertzien ; 1,8e-3 et 4,2e-3 sous R20), une échelle absolue est à
-  # considérer à (R2) si elle s'en approche.
+  # optimisation (#433 ; R20 ; spécification, § 9) : forces lues sur la
+  # table construite (lissée), pente au pivot et courbure qui en dérivent,
+  # par segment et dans sensibilite_variantes ; classe définitive à l'étape
+  # (R2) de B46 (caebf60 : écart relatif de la courbure 8,57e-14 ; avis
+  # d'actuary du 02/12/2026) ; réserve : la classe relative est fragile pour
+  # la courbure près de 0 (cas quasi gompertzien ; 1,8e-3 et 4,2e-3 sous
+  # R20).
   "fermeture/resultat/segments/force_ancrage" = 1e-3, "fermeture/resultat/segments/force_debut_fenetre_pente" = 1e-3,
   "fermeture/resultat/segments/force_fin_fenetre_pente" = 1e-3, "fermeture/resultat/segments/pente_pivot" = 1e-3,
   "fermeture/resultat/segments/courbure" = 1e-3,
@@ -572,8 +589,20 @@ CLASSES_ABSOLUES <- c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12)
 # bruit d'évaluation par annulation (heuristique) ; les deux bornes ne valent
 # que sous l'invariant (xi), contrôlé par echelle_de().
 # fluctuation_inf_asymptotique : échelle u_a (fluctuation_sup_asymptotique de
-# la cellule), facteur 1. Toute modification est annotée dans l'ADR 0009,
-# datée, avec l'avis d'actuary (point 9.3).
+# la cellule), facteur 1. Écart de sensibilité de la fermeture
+# (fermeture/resultat/sensibilite/ecart = valeur - valeur_table_finale ;
+# #432 ; étape (R2) de B46) : échelle valeur_table_finale (colonne soeur,
+# espérance de vie ou facteur de rente de la table finale, > 0), facteur 2
+# (différence de deux opérandes de l'ordre de S), classe abs_1e-12 ; la
+# classe relative ne suit pas l'annulation (écart relatif sous permutation
+# jusqu'à 1,38e-07 sous R19 selon l'avis d'actuary, écart absolu de l'ordre
+# d'un ulp de la valeur ; caebf60) ; max |a - b| / valeur_table_finale sur
+# vingt-trois permutations (tests/mesures/regle_absolue_permutation.R
+# modes 430, 431, 433, contre les fichiers commités) : 6,5e-14 (R18, marge
+# 31), 1,33e-15 (R19, marge 1499), 2,26e-14 (R20, marge 88) ; avis
+# d'actuary du 02/12/2026, visa du mainteneur du 02/12/2026, annotation de
+# l'ADR 0009 à venir. Toute modification est
+# annotée dans l'ADR 0009, datée, avec l'avis d'actuary (point 9.3).
 ECHELLES_ABSOLUES <- data.frame(
   cle = c("lissage/resultat/segments/residu_conservation_0",
           "lissage/resultat/segments/residu_conservation_1",
@@ -584,13 +613,14 @@ ECHELLES_ABSOLUES <- data.frame(
           "validation/resultat/cellules/residu_reponse",
           "validation/resultat/cellules/residu_pearson",
           "validation/resultat/cellules/residu_deviance",
-          "validation/resultat/cellules/fluctuation_inf_asymptotique"),
-  selection = c(NA, NA, "statistique=smr;grandeur=ecart", NA, NA, NA, NA, NA, NA, NA),
+          "validation/resultat/cellules/fluctuation_inf_asymptotique",
+          "fermeture/resultat/sensibilite/ecart"),
+  selection = c(NA, NA, "statistique=smr;grandeur=ecart", NA, NA, NA, NA, NA, NA, NA, NA),
   echelle = c("evenements", "evenements", "statistique=smr;grandeur=observes", "qx", "qx", "g_superieure",
-              "attendus", "attendus", "attendus", "fluctuation_sup_asymptotique"),
-  facteur = c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1),
+              "attendus", "attendus", "attendus", "fluctuation_sup_asymptotique", "valeur_table_finale"),
+  facteur = c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2),
   classe = c("abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12", "abs_1e-12", "abs_1e-12",
-             "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-10"),
+             "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12"),
   stringsAsFactors = FALSE)
 # Invariant (x) : le facteur 120 de la clé CLE_MOMENT_AGE n'est une borne que
 # si la plage d'âges du lissage (CHEMIN_PLAGE_LISSAGE, lue dans la référence)
@@ -620,10 +650,12 @@ VERDICT_CONSTAT <- "constat hors plateforme de référence"
 # valeurs finies devient « constat hors plateforme de référence » en régime
 # de constat (regime_comparaison()), sous la condition de cause de (f) 4.
 # Propriété du fichier de référence d'un plan, déclarée par plan ((f) 2) :
-# R15 et R18, les quatre recopies exactes de q (R18 : plan de R15 avec une
-# fermeture, mêmes chemins en écart sous vingt-trois permutations,
-# tests/mesures/regle_absolue_permutation.R mode 430 ; avis d'actuary du
-# 02/12/2026, étape (R1) de B46, #430) ; R16 et R17, les onze doubles de
+# R15, R18, R19 et R20, les quatre recopies exactes de q (R18, R19, R20 :
+# plan de R15 avec une fermeture, mêmes chemins en écart sous vingt-trois
+# permutations, tests/mesures/regle_absolue_permutation.R modes 430, 431 et
+# 433 ; R18 : avis d'actuary du 02/12/2026, étape (R1) de B46, #430 ; R19 et
+# R20 : caebf60, avis d'actuary du 02/12/2026, étape (R2) de B46, #431,
+# #433) ; R16 et R17, les onze doubles de
 # etapes/validation/ calculés à partir de la table lissée. Toute
 # modification est une modification du critère : annotation datée, avec
 # l'avis d'actuary (point 9.3). Les résidus de la validation de R15 n'y sont
@@ -638,8 +670,9 @@ CHEMINS_RECOPIES_Q <- c("etapes/coherence_regularite/resultat/ages/qx",
                         "etapes/coherence_regularite/resultat/ordre_segments/g_inferieure",
                         "etapes/validation/resultat/cellules/qx_table")
 CONSTATS_HORS_PLATEFORME <- data.frame(
-  plan = c(rep("R15", 4L), rep("R16", 11L), rep("R17", 11L), rep("R18", 4L)),
-  chemin = c(CHEMINS_RECOPIES_Q, CHEMINS_VALIDATION_LISSEE, CHEMINS_VALIDATION_LISSEE, CHEMINS_RECOPIES_Q),
+  plan = c(rep("R15", 4L), rep("R16", 11L), rep("R17", 11L), rep("R18", 4L), rep("R19", 4L), rep("R20", 4L)),
+  chemin = c(CHEMINS_RECOPIES_Q, CHEMINS_VALIDATION_LISSEE, CHEMINS_VALIDATION_LISSEE, CHEMINS_RECOPIES_Q,
+             CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q),
   stringsAsFactors = FALSE)
 # Invariant de complétude de (f) 2 : les onze doubles finis de
 # etapes/validation/ de R16 et R17 qui ne dépendent pas de la table lissée
@@ -1047,9 +1080,9 @@ plans_reference <- function() {
     # GRAINE_MONTE_CARLO_R15) : plan de R15, avec l'étape fermeture (Kannisto
     # K2) entre lissage et coherence_regularite ; valeurs illustratives, non
     # calibrées (forme mal spécifiée : Kannisto ajusté sur une loi de
-    # Gompertz-Makeham, constat relevant de #236). Proposée, créée sous visa
-    # du mainteneur à la régénération de fin (R2) de B46 (SANS_REFERENCE d'ici
-    # là).
+    # Gompertz-Makeham, constat relevant de #236). Créée sous visa du
+    # mainteneur à la régénération de fin (R2) de B46 (exécution 46941375623,
+    # sur 0a653d7).
     R19 = p("R19", "plan de R15 avec une fermeture de Kannisto K2 (x* 70 et 75, x_max 90, x_r 91 et 86, omega 130 et 120, niveau 0,95), table finale fermée, intensité analytique, sensibilité (âges 60 à 100, taux 0 et 2,5 %, échu ; omega' 105 et 110 ; sans variante de méthode ; non tronquée automatique) et nature finale de coherence_regularite",
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
                            validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r19),
@@ -1058,9 +1091,9 @@ plans_reference <- function() {
     # § 9 : même jeu et même graine que R15, réemploi de
     # GRAINE_MONTE_CARLO_R15) : plan de R15, avec l'étape fermeture
     # (procédure de type Coale-Kisker) entre lissage et coherence_regularite ;
-    # valeurs illustratives, non calibrées. Proposée, créée sous visa du
-    # mainteneur à la régénération de fin (R2) de B46 (SANS_REFERENCE d'ici
-    # là).
+    # valeurs illustratives, non calibrées. Créée sous visa du mainteneur à
+    # la régénération de fin (R2) de B46 (exécution 46941375623, sur
+    # 0a653d7).
     R20 = p("R20", "plan de R15 avec une fermeture par une procédure de type Coale-Kisker (x_r 86 et 91, fenêtres (-4, 3) et (-8, -1), x_T 110, m_{x_T} 0,9 et 0,7, omega 120 et 130, niveau 0,95), table finale fermée, sensibilité (âges 60 à 100, taux 0 et 2,5 %, à échoir ; omega' 115 et 125 ; variante Kannisto K2 aux mêmes x_r et omega, x* 75, x_max 90) et nature finale de coherence_regularite",
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
                            validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r20),

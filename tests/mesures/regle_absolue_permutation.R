@@ -65,11 +65,12 @@
 #  mode `430`, plan R18 (plan de R15 plus la fermeture de Denuit-Goderniaux ;
 #  coherence_regularite examine la table construite et la table finale,
 #  colonne `nature`), mêmes vingt-trois graines que GRAINES_PERMUTATION
-#  (même entrée `reference`, même fonction permuter()). R18 n'a pas encore de
-#  fichier de référence (SANS_REFERENCE) : l'objet nominal est l'objet
-#  recalculé et aplati, non un fichier commité. Aucun attendu n'est déclaré
-#  pour R18 (ni ATTENDUS, ni CONSTATS_HORS_PLATEFORME) : les chemins en écart
-#  sont imprimés, sans verdict de conformité. Mesure propre au mode : lignes
+#  (même entrée `reference`, même fonction permuter()). Jusqu'à (R2), l'objet
+#  nominal était l'objet recalculé et aplati (R18 sans fichier avant (R1),
+#  puis sous transition #432) ; depuis (R2), c'est le fichier commité quand
+#  il existe (voir le rejeu (h) 5 ci-dessous). Aucun
+#  attendu n'est déclaré pour les plans à fermeture dans ATTENDUS : les
+#  chemins en écart sont imprimés, sans verdict de conformité. Mesure propre au mode : lignes
 #  `finale` (nature = "finale") de delta1, delta2 (ages) et ecart
 #  (ordre_segments) : couverture par ECHELLES_ABSOLUES (echelle_de(), côté
 #  nominal : déclaration valide et chaque élément `finale` couvert), max
@@ -80,18 +81,27 @@
 #  Extension #431 et #433 (préalable à la régénération (R2) de B46 ; Q6 de
 #  #431 : R19 et R20 dans CONSTATS_HORS_PLATEFORME ?) : modes `431` (plan
 #  R19, Kannisto K2) et `433` (plan R20, procédure de type Coale-Kisker),
-#  même protocole que le mode `430` (mêmes vingt-trois graines, objet nominal
-#  recalculé, lignes `finale` de coherence_regularite) ; le mode `430` le
-#  rejoue sur R18 depuis #432 (sensibilité) : tests/reference/R18.tsv existe
-#  depuis (R1) mais est sous transition #432 jusqu'à (R2), l'objet nominal
-#  reste donc l'objet recalculé. Le régime de constat d'un plan
-#  sans ligne déclarée dans CONSTATS_HORS_PLATEFORME (R19, R20) est mesuré
-#  sous l'hypothèse des quatre recopies de q de R15 (CHEMINS_RECOPIES_Q),
-#  imprimée comme telle : aucune ligne n'est écrite ici (le commit de
-#  référence de (R2) les ajoute, après avis d'actuary). Imprimé en plus :
-#  proposition de lignes de CONSTATS_HORS_PLATEFORME (chemins en écart en
-#  régime strict sur au moins une permutation, tous doubles, et condition de
-#  cause de (f) 4 vérifiée à chaque permutation).
+#  même protocole que le mode `430` (mêmes vingt-trois graines, lignes
+#  `finale` de coherence_regularite) ; le mode `430` le rejoue sur R18 depuis
+#  #432 (sensibilité). Le régime de constat d'un plan sans ligne déclarée
+#  dans CONSTATS_HORS_PLATEFORME est mesuré sous l'hypothèse des quatre
+#  recopies de q de R15 (CHEMINS_RECOPIES_Q), imprimée comme telle ; aucune
+#  ligne n'est écrite ici. Imprimé en plus : proposition de lignes de
+#  CONSTATS_HORS_PLATEFORME (chemins en écart en régime strict sur au moins
+#  une permutation, tous doubles, et condition de cause de (f) 4 vérifiée à
+#  chaque permutation).
+#
+#  Rejeu (h) 5 après la régénération (R2) de B46 (R18 régénéré, R19 et R20
+#  créés, exécutions 46939815716 et 46941375623 ; transition #432 close ;
+#  lignes de R19 et R20 déclarées dans CONSTATS_HORS_PLATEFORME) : dans les
+#  modes 430, 431 et 433, l'objet nominal est le fichier commité
+#  tests/reference/<plan>.tsv quand il existe, contrôlé contre l'objet
+#  recalculé sur la même machine (contrôle d'entrée, comme les plans R15 et
+#  R16), sinon l'objet recalculé. Imprimé en plus : la ligne
+#  fermeture/resultat/sensibilite/ecart d'ECHELLES_ABSOLUES (échelle
+#  valeur_table_finale, facteur 2, abs_1e-12 ; avis d'actuary du 02/12/2026,
+#  visa du mainteneur du 02/12/2026) : couverture côté nominal, max |a - b| /
+#  S sur les permutations et marge tau x facteur / max.
 #
 #  Usage (depuis la racine du dépôt, locale UTF-8 recommandée) :
 #      LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R [n | 385 | 430 | 431 | 433]
@@ -120,8 +130,7 @@ GRAINES_PERMUTATION <- c(22028701L, 22028702L, 22028703L,
 GRAINES_385 <- 22028701L:22028708L
 args <- commandArgs(trailingOnly = TRUE)
 MODE_385 <- length(args) && identical(args[1L], "385")
-# Modes des plans à fermeture (SANS_REFERENCE ou sans fichier de référence
-# commité au moment de la mesure) : issue -> plan.
+# Modes des plans à fermeture : issue -> plan.
 MODES_FERMETURE <- c("430" = "R18", "431" = "R19", "433" = "R20")
 MODE_430 <- length(args) && args[1L] %in% names(MODES_FERMETURE)
 PLAN_F <- if (MODE_430) MODES_FERMETURE[[args[1L]]] else NA_character_
@@ -164,12 +173,13 @@ permuter <- function(entree, graine) {
 }
 aplatir_plan <- function(entree, p)
   aplatir_construction(construire_table(entree$donnees, entree$roles, p$plan, tables_reference = tables_du_plan(p)))
-if (MODE_430) {
-  # Plan à fermeture : objet nominal recalculé (voir l'en-tête).
+if (MODE_430 && !file.exists(file.path(RACINE, "tests", "reference", paste0(PLAN_F, ".tsv")))) {
+  # Plan à fermeture sans fichier commité : objet nominal recalculé (voir
+  # l'en-tête).
   NOMINAUX <- lapply(PLANS, function(p) aplatir_plan(ENTREES[[p$entree]], p))
-  cat(sprintf("Objet nominal de %s : objet recalculé et aplati (fichier tests/reference/%s.tsv %s)\n", PLAN_F, PLAN_F,
-              if (file.exists(file.path(RACINE, "tests", "reference", paste0(PLAN_F, ".tsv")))) "présent, non lu" else "absent"))
+  cat(sprintf("Objet nominal de %s : objet recalculé et aplati (fichier tests/reference/%s.tsv absent)\n", PLAN_F, PLAN_F))
 } else {
+if (MODE_430) cat(sprintf("Objet nominal de %s : fichier commité tests/reference/%s.tsv (rejeu (h) 5)\n", PLAN_F, PLAN_F))
 NOMINAUX <- lapply(PLANS, function(p) lire_reference(file.path(RACINE, "tests", "reference", paste0(p$identifiant, ".tsv"))))
 for (id in names(PLANS)) {
   t0 <- proc.time()[["elapsed"]]
@@ -215,6 +225,10 @@ chemins_absolus <- function(nominal) {
 
 lignes <- list()
 finale <- list()
+# Ligne fermeture/resultat/sensibilite/ecart d'ECHELLES_ABSOLUES ((R2) de
+# B46) : max |a - b| / S par permutation, sur les éléments couverts finis.
+CHEMIN_SENSIBILITE_ECART <- "etapes/fermeture/resultat/sensibilite/ecart"
+sensibilite <- numeric(0)
 CHEMINS_FINALE <- paste0("etapes/coherence_regularite/resultat/", c("ages/delta1", "ages/delta2", "ordre_segments/ecart"))
 # Nature de chaque élément (colonne soeur `nature`) et zone fermée de la table
 # finale : ligne `finale` dont un état (colonnes soeurs etat*, non NA) n'est
@@ -274,6 +288,12 @@ for (id in names(PLANS)) {
                                                   mesure = if (absolu) gs$ecart_absolu_max[k] * ECHELLES_ABSOLUES$facteur[cle_couvre(ECHELLES_ABSOLUES$cle, c_)]
                                                            else gs$ecart_relatif_max[k],
                                                   stringsAsFactors = FALSE)
+    }
+    if (MODE_430 && CHEMIN_SENSIBILITE_ECART %in% names(NOMINAUX[[id]]$types)) {
+      a <- NOMINAUX[[id]]$valeurs[[CHEMIN_SENSIBILITE_ECART]]; b <- g$valeurs[[CHEMIN_SENSIBILITE_ECART]]
+      ech <- echelle_de(CHEMIN_SENSIBILITE_ECART, NOMINAUX[[id]])
+      i <- which(!is.null(ech) & ech$couvert & is.finite(a) & is.finite(b))
+      sensibilite <- c(sensibilite, if (length(i)) max(abs(a[i] - b[i]) / ech$S[i]) else NA_real_)
     }
     if (MODE_430) for (c_ in CHEMINS_FINALE) {
       a <- NOMINAUX[[id]]$valeurs[[c_]]; b <- g$valeurs[[c_]]
@@ -370,6 +390,25 @@ if (MODE_430) {
   }
   cat(sprintf("Marge minimale des lignes finale sous la règle absolue : %s (%s)\n", if (is.finite(marge_min)) sprintf("%.0f", marge_min) else "infinie",
               if (marge_min < 10) "INFÉRIEURE À 10 : à signaler (annotation du 26/11/2026, (c) 5)" else "au moins 10"))
+  # Ligne fermeture/resultat/sensibilite/ecart ((R2) de B46).
+  l <- ECHELLES_ABSOLUES[cle_couvre(ECHELLES_ABSOLUES$cle, CHEMIN_SENSIBILITE_ECART), ]
+  if (!nrow(l) || !CHEMIN_SENSIBILITE_ECART %in% names(nom18$types)) {
+    cat(sprintf("\n%s, %s : %s\n", PLAN_F, CHEMIN_SENSIBILITE_ECART,
+                if (!nrow(l)) "aucune ligne d'ECHELLES_ABSOLUES" else "chemin absent du nominal"))
+  } else {
+    ech <- echelle_de(CHEMIN_SENSIBILITE_ECART, nom18)
+    a <- nom18$valeurs[[CHEMIN_SENSIBILITE_ECART]]
+    tau <- CLASSES_ABSOLUES[[l$classe]]
+    mx <- max(sensibilite, na.rm = TRUE)
+    mg <- if (mx > 0) tau * l$facteur / mx else Inf
+    cat(sprintf("\n%s, ligne %s d'ECHELLES_ABSOLUES (échelle %s, facteur %g, %s) : %d élément(s), %d fini(s), %d couvert(s) ; déclaration %s ; S dans [%.4g, %.4g]\n",
+                PLAN_F, l$cle, l$echelle, l$facteur, l$classe, length(a), sum(is.finite(a)), sum(ech$couvert),
+                if (length(ech$invalide)) paste("INVALIDE :", paste(ech$invalide, collapse = " ; ")) else "valide",
+                min(ech$S[ech$couvert]), max(ech$S[ech$couvert])))
+    cat(sprintf("  max |a - b| / S sur %d permutation(s) = %.3g (permutations à écart non nul : %d) ; marge %s%s\n", length(sensibilite), mx,
+                sum(sensibilite > 0, na.rm = TRUE), if (is.finite(mg)) sprintf("%.0f", mg) else "infinie (aucun écart)",
+                if (mg < 10) " ; MARGE INFÉRIEURE À 10 : à signaler (annotation du 26/11/2026, (c) 5)" else ""))
+  }
   e <- tab[tab$chemin == "(écarts)", ]
   morceaux430 <- function(s, cle) {
     p <- sub(paste0("^", cle, ": "), "", strsplit(s, " ## ", fixed = TRUE)[[1L]][if (cle == "S") 1L else 2L])
@@ -417,7 +456,7 @@ attendus <- ATTENDUS
 GRAINES_C2 <- GRAINES_PERMUTATION[1:3]
 cat("\nConformité aux attendus, par permutation (égalité exacte ; inclusion) :\n")
 ok_absolus <- all(m$elements_ok[m$exige])
-cat(sprintf("  éléments couverts des dix chemins d'ECHELLES_ABSOLUES sous leur borne (hors résidus de R16, attendus en écart), trois clés de (d) identiques ou sous tolérance : %s%s\n",
+cat(sprintf("  éléments couverts des chemins d'ECHELLES_ABSOLUES sous leur borne (hors résidus de R16, attendus en écart), trois clés de (d) identiques ou sous tolérance : %s%s\n",
             if (ok_absolus) "oui" else "NON", if (ok_absolus) "" else paste0(" (", paste(unique(m$chemin[m$exige & !m$elements_ok]), collapse = ", "), ")")))
 e$egal <- NA; e$inclus <- NA
 for (k in seq_len(nrow(e))) {
