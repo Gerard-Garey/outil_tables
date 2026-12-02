@@ -174,7 +174,7 @@ for (n in names(FERM)) {
     else TRUE
   })
 }
-verifier("T9 (N) PARAMETRES_ETAPES$fermeture : 9 paramètres dans l'ordre, types, 7 sans condition et 2 sous methode = denuit_goderniaux, recette NA partout (aucun défaut)", {
+verifier("T9 (N) PARAMETRES_ETAPES$fermeture : 9 paramètres dans l'ordre, types, 7 sans condition et 2 sous methode = denuit_goderniaux, kannisto_k2 ou kannisto_k1 (#431), recette NA partout (aucun défaut)", {
   p <- tablexp:::PARAMETRES_ETAPES$fermeture
   identical(p$parametre, c("methode", "niveau", "cle_sexe", "cle_segment", "age_raccordement", "age_fin_table",
                            "provenance_age_fin_table", "age_min_ajustement", "age_max_ajustement")) &&
@@ -182,7 +182,7 @@ verifier("T9 (N) PARAMETRES_ETAPES$fermeture : 9 paramètres dans l'ordre, types
                         "double")) &&
     all(is.na(p$recette)) && identical(which(is.na(p$selon)), 1:7) &&
     identical(p$selon[8:9], c("methode", "methode")) &&
-    identical(unclass(p$valeurs)[8:9], list("denuit_goderniaux", "denuit_goderniaux")) &&
+    identical(unclass(p$valeurs)[8:9], rep(list(c("denuit_goderniaux", "kannisto_k2", "kannisto_k1")), 2L)) &&
     all(lengths(unclass(p$valeurs)[1:7]) == 0L)
 })
 # Un cas par contrainte : libellé, fermeture, motif attendu, mutation qui
@@ -704,10 +704,10 @@ verifier("T40 constat de construction : un seul appel de table_finale() par cons
   invisible(construire(plan_f(fermeture = NULL, pos = NULL)))
   identical(c(n1, n2, n), c(1L, 1L, 0L))
 })
-verifier("T44 ETATS_PRODUCTEUR_EXCLUS_FERMETURE inclus dans ETATS_TABLE_LISSEE ; états et méthodes", {
+verifier("T44 ETATS_PRODUCTEUR_EXCLUS_FERMETURE inclus dans ETATS_TABLE_LISSEE ; états et méthodes (trois méthodes, #431)", {
   all(tablexp:::ETATS_PRODUCTEUR_EXCLUS_FERMETURE %in% tablexp:::ETATS_TABLE_LISSEE) &&
     identical(tablexp:::ETATS_TABLE_FINALE, c("estimee", "remplacee", "extrapolee", "fin_de_table")) &&
-    identical(tablexp:::METHODES_FERMETURE, "denuit_goderniaux") &&
+    identical(tablexp:::METHODES_FERMETURE, c("denuit_goderniaux", "kannisto_k2", "kannisto_k1")) &&
     identical(tablexp:::DESIGNATEURS_FERMETURE, c(sexe = "cle_sexe", segment = "cle_segment")) &&
     identical(unname(names(tablexp:::DESIGNATEURS_FERMETURE)), tablexp:::ROLES_SEGMENTATION)
 })
@@ -735,4 +735,405 @@ verifier("resultat$remplacement : âges x_r à max(plage), rapport q fermé / q 
   qc <- tc$qx[match(paste(r$sexe, r$age), paste(tc$sexe, tc$age))]
   identical(r$qx_construite, qc) && identical(r$rapport, r$qx_fermee / qc) && nrow(r) == 8L &&
     all(r$etat_rapport == "produite")
+})
+
+# --- Kannisto K2 et K1 (#431 ; spécification d'actuary-approfondi, commentaire
+# 7337279363 de #431, tests T45 à T71 ; ADR 0020, annotation du 02/12/2026)
+#
+# Natures des attendus : identité exacte (identical()) pour les sommes, la
+# table finale relue, le rejeu, les recalculs depuis intensite_analytique et
+# la vraisemblance sous par_annee (constat C4) ; approximation numérique à
+# tolérance déclarée pour la forme close (1e-12), les dérivées (1e-5), le
+# point estimé (en erreurs types), K1 (1e-10 à 1e-15) et A6 (1e-12) ;
+# inégalité exacte vérifiée sur grille pour la borne C1 (T46). Jeux : JEU
+# ci-dessus, et tables d'exposition écrites à la main (sans graine).
+
+FC <- tablexp:::force_cellule_kannisto
+DFC <- tablexp:::derivees_force_cellule_kannisto
+AJ2 <- tablexp:::ajuster_kannisto_k2
+DEP2 <- tablexp:::depart_kannisto_k2
+CRIT <- tablexp:::critere_kannisto_k2
+DCRIT <- tablexp:::derivees_critere_kannisto_k2
+FK2 <- fe(methode = "kannisto_k2")
+FK1 <- fe(methode = "kannisto_k1")
+XK2 <- construire(plan_f(pos = NULL, lissage = LIS, fermeture = FK2))
+XK1 <- construire(plan_f(fermeture = FK1))
+# Erreurs types de theta = (ln b, c) à partir de la variance des paramètres
+# centrés V (transformation T = [[1, -t0], [0, 1]]).
+se_theta <- function(V, t0) { Tm <- matrix(c(1, 0, -t0, 1), 2L); sqrt(diag(Tm %*% V %*% t(Tm))) }
+# Information de Fisher recalculée dans le test à partir des dérivées de la
+# force de cellule (validées par T48).
+fisher <- function(a, c_, s, E) {
+  g <- DFC(a, c_, s)
+  matrix(c(sum(E * g$da^2 / g$d), sum(E * g$da * g$dc / g$d), sum(E * g$da * g$dc / g$d), sum(E * g$dc^2 / g$d)), 2L)
+}
+# Loi exacte de T47 : âges 80 à 100, b = e^-10, c = 0,1, t0 = 90,5.
+X47 <- 80:100
+E47 <- c(rep(5000, 5L), rep(1000, 16L))
+T047 <- (80 + 100 + 1) / 2
+AV <- -10 + 0.1 * T047
+D47 <- E47 * FC(-10, 0.1, X47)
+K47 <- AJ2(X47, D47, E47, T047, DEP2(X47, D47, E47, T047))
+SE47 <- se_theta(solve(K47$I), T047)
+# Table construite et table d'exposition écrites à la main pour les appels
+# directs de calculer_fermeture() (âges 40 à 100, plage [40, 100]).
+TC100 <- data.frame(sexe = "H", age = 40:100, qx = q_ref(1)[41:101], etat = "produite", stringsAsFactors = FALSE)
+ex_de <- function(age, E, D, annee = NULL) {
+  d <- data.frame(sexe = "H", age = as.integer(age), stringsAsFactors = FALSE)
+  if (!is.null(annee)) d$annee <- as.integer(annee)
+  d$exposition_centrale <- E; d$evenements <- D
+  d
+}
+k2_direct <- function(ex, xs = 80, xm = 100, par_annee = FALSE, niveau = 0.95, methode = "kannisto_k2")
+  tablexp:::calculer_fermeture(TC100, c(40, 100), ex, par_annee, "sexe", methode, niveau, "H", character(0), 95, 110,
+                               "x", xs, xm)
+
+# --- A′. Forme de Kannisto
+
+verifier("T45 (P) forme close de la force de cellule contre stats::integrate() (rel.tol 1e-13), b = e^-10, c = 0,05, 0,1, 0,2, âges 0 à 129 : écart relatif <= 1e-12 (approximation numérique) ; q < 1 - e^-1 à u = +40 (mutation : mu(x + 1/2) au lieu de DeltaH_x)", {
+  e <- 0
+  for (c_ in c(0.05, 0.1, 0.2)) {
+    x <- 0:129
+    ex <- vapply(x, function(a) stats::integrate(function(t) stats::plogis(-10 + c_ * t), a, a + 1, rel.tol = 1e-13)$value, 0)
+    e <- max(e, abs(FC(-10, c_, x) / ex - 1))
+  }
+  q40 <- vapply(c(0.05, 0.1, 0.2), function(c_) -expm1(-FC(40, c_, 0)), 0)
+  e <= 1e-12 && all(q40 < 0.6321206)
+})
+verifier("T46 (N) borne C1 : |DeltaH_x / mu(x + 1/2) - 1| <= beta(c) = 2 sinh(c/2)/c - 1 (max r <= beta + 1e-13 en absolu : erreur d'arrondi de max r - beta mesurée au plus à 3,3e-15, atteinte à c = 0,1, sur les quatre c ; min r >= -(c²/24) e^(c/2) / 8) pour c = 0,01, 0,1, 0,2, 1 sur u dans [-40, 40] ; témoin : u = -35, c = 0,1, r > c²/24 (mutation : borne c²/24)", {
+  u <- seq(-40, 40, by = 0.001)
+  ok <- vapply(c(0.01, 0.1, 0.2, 1), function(c_) {
+    r <- FC(u, c_, 0) / stats::plogis(u + c_ / 2) - 1
+    b <- 2 * sinh(c_ / 2) / c_ - 1
+    max(r) <= b + 1e-13 && min(r) >= -(c_^2 / 24) * exp(c_ / 2) / 8
+  }, NA)
+  r35 <- FC(-35, 0.1, 0) / stats::plogis(-35 + 0.05) - 1
+  all(ok) && r35 > 0.1^2 / 24
+})
+
+# --- B′. K2
+
+verifier("T47 (P) K2 sur une loi exacte (D = E DeltaH réel, âges 80 à 100) : convergée, |theta^ - theta_v| <= 1e-8 se + 1e-12 |theta_v|, J et I égales à 1e-12 en relatif (biais de forme nul, approximation numérique ; mutation : mu(x + 1/2) dans le critère)", {
+  th <- c(K47$a - K47$c * T047, K47$c); tv <- c(-10, 0.1)
+  identical(K47$etat, "convergee") && all(abs(th - tv) <= 1e-8 * SE47 + 1e-12 * abs(tv)) &&
+    max(abs(K47$J - K47$I)) <= 1e-12 * max(abs(K47$I))
+})
+verifier("T48 (N) gradient et information observée analytiques contre différences centrées (h = 1e-6), en theta_v et theta_v + (0,3 ; 0,01) : écart <= 1e-5 x max(|g|, 1) sur le gradient (nul en theta_v), relatif <= 1e-5 sur J ; point estimé contre stats::optim(Nelder-Mead, reltol 1e-14) à 1e-4 erreur type (mesuré 8,3e-6 ; plancher dû à la tolérance de Nelder-Mead sur la fonction, reltol, non au point) (mutation : signe du terme -DeltaH/c de la dérivée en c)", {
+  s <- X47 - T047; h <- 1e-6
+  ok <- vapply(list(c(AV, 0.1), c(AV + 0.3, 0.11)), function(p) {
+    d <- DCRIT(p, s, D47, E47)
+    gn <- vapply(1:2, function(k) { e <- c(0, 0); e[k] <- h; (CRIT(p + e, s, D47, E47) - CRIT(p - e, s, D47, E47)) / (2 * h) }, 0)
+    Jn <- vapply(1:2, function(k) { e <- c(0, 0); e[k] <- h; -(DCRIT(p + e, s, D47, E47)$g - DCRIT(p - e, s, D47, E47)$g) / (2 * h) }, c(0, 0))
+    max(abs(gn - d$g)) <= 1e-5 * max(abs(d$g), 1) && max(abs(Jn - d$J)) <= 1e-5 * max(abs(d$J))
+  }, NA)
+  o <- stats::optim(c(AV + 0.3, 0.11), function(p) -CRIT(p, s, D47, E47), method = "Nelder-Mead",
+                    control = list(reltol = 1e-14, maxit = 5000))
+  so <- sqrt(diag(solve(K47$I)))
+  all(ok) && all(abs(o$par - c(K47$a, K47$c)) <= 1e-4 * so)
+})
+verifier("T49 (N) convergence sur la loi exacte de T47 : départ K1 brut contre départ constant, |delta theta_j| <= 2e-8 se_j ; itérations <= 10 (mutation : arrêt sur le code de nlminb)", {
+  k <- AJ2(X47, D47, E47, T047, list(a = stats::qlogis(min(sum(D47) / sum(E47), 0.5)), c = 0.1))
+  d <- abs(c(k$a - k$c * T047 - (K47$a - K47$c * T047), k$c - K47$c))
+  identical(k$etat, "convergee") && all(d <= 2e-8 * SE47) && K47$iterations <= 10L && k$iterations <= 10L
+})
+verifier("T50 (N) départ : JEU, segment H, plage [75, 90], départ K1 brut contre départ constant, |delta theta_j| <= 2e-8 se_j (constat) ; décès sur un seul âge -> origine constante", {
+  j <- JEU[JEU$sexe == "H" & JEU$age >= 75 & JEU$age <= 90, ]
+  t0 <- (75 + 90 + 1) / 2
+  d0 <- DEP2(j$age, j$evenements, j$exposition_centrale, t0)
+  a <- AJ2(j$age, j$evenements, j$exposition_centrale, t0, d0)
+  b <- AJ2(j$age, j$evenements, j$exposition_centrale, t0,
+           list(a = stats::qlogis(min(sum(j$evenements) / sum(j$exposition_centrale), 0.5)), c = 0.1))
+  se <- se_theta(solve(a$I), t0)
+  d <- abs(c(a$a - a$c * t0 - (b$a - b$c * t0), a$c - b$c))
+  un <- DEP2(80:90, c(rep(0, 5L), 3, rep(0, 5L)), rep(100, 11L), 85.5)
+  identical(d0$origine, "k1_taux_bruts") && identical(a$etat, "convergee") && identical(b$etat, "convergee") &&
+    all(d <= 2e-8 * se) && identical(un$origine, "constante") && identical(un$c, 0.1)
+})
+E51 <- c(40, 36, 32, 28, 30); D51 <- c(2, 3, 3, 4, 3)
+verifier("T51 (N) par_annee : à 90 ans E = 10 et 20, D = 1 et 2 (sommes 30 et 3), autres âges E/2 par année, D partagé floor/ceil : theta^ identical() à celui de la table agrégée (constat C4 ; mutation : grille_plage(…, FALSE, …), dernière année seule)", {
+  ag <- ex_de(86:90, E51, D51)
+  pa <- rbind(ex_de(86:90, c(E51[1:4] / 2, 10), c(floor(D51[1:4] / 2), 1), annee = 2015),
+              ex_de(86:90, c(E51[1:4] / 2, 20), c(ceiling(D51[1:4] / 2), 2), annee = 2016))
+  a <- k2_direct(ag, 86, 90)$resultat$segments
+  b <- k2_direct(pa, 86, 90, par_annee = TRUE)$resultat$segments
+  identical(a$ln_b_estime, b$ln_b_estime) && identical(a$c_estime, b$c_estime) &&
+    identical(b$exposition_ajustement, sum(E51)) && identical(b$evenements_ajustement, as.integer(sum(D51)))
+})
+verifier("T51 intégration : agrégats à deux années, positionnement, par_annee TRUE contre FALSE -> theta^ de K2 identical()", {
+  j <- rbind(transform(JEU, annee = 2016), transform(JEU, annee = 2017, exposition_centrale = exposition_centrale / 2,
+                                                       evenements = round(evenements / 2)))
+  j$exposition_initiale <- j$exposition_centrale + j$evenements / 2
+  x <- lapply(c(TRUE, FALSE), function(pa)
+    construire_table(j, c(ROLES, annee = "annee"), plan_f(fermeture = FK2, par_annee = pa), tables_reference = list(tv = T_HF)))
+  s <- lapply(x, function(y) y$etapes$fermeture$resultat$segments)
+  identical(s[[1L]]$ln_b_estime, s[[2L]]$ln_b_estime) && identical(s[[1L]]$c_estime, s[[2L]]$c_estime)
+})
+verifier("T52 (N) convention 0 ln 0 : un âge de P à E = 0 et D = 0 : aucun NaN, theta^ identical() à l'ajustement sans cet âge, ages_exposition_nulle = 1, ligne exposition_nulle à résidus NA (mutation : convention retirée)", {
+  ex <- ex_de(86:90, c(40, 36, 0, 28, 30), c(2, 3, 0, 4, 3))
+  r <- k2_direct(ex, 86, 90)$resultat
+  s <- r$segments; a <- r$ajustement_ages
+  k <- c(1L, 2L, 4L, 5L)
+  t0 <- (86 + 90 + 1) / 2
+  dk <- DEP2((86:90)[k], ex$evenements[k], ex$exposition_centrale[k], t0)
+  f <- AJ2((86:90)[k], ex$evenements[k], ex$exposition_centrale[k], t0, dk)
+  l <- a$age == 88L
+  identical(s$ln_b_estime, f$a - f$c * t0) && identical(s$c_estime, f$c) && identical(s$ages_exposition_nulle, 1L) &&
+    identical(s$ages_ajustement, 4L) && identical(a$etat[l], "exposition_nulle") && is.na(a$residu_pearson[l]) &&
+    is.na(a$residu_deviance[l]) && !anyNA(a$residu_pearson[!l]) && !any(is.nan(unlist(s[vapply(s, is.double, NA)])))
+})
+# Calculer_fermeture() dont l'ajustement de K2 est remplacé (injection dans
+# une copie de la fonction, sans crochet dans le code de production).
+avec_ajustement <- function(f_aj) {
+  f <- tablexp:::calculer_fermeture
+  environment(f) <- list2env(list(ajuster_kannisto_k2 = f_aj), parent = asNamespace("tablexp"))
+  f
+}
+verifier("T53 (N) refus de K2, un cas par motif, module fermeture, segment dans les details", {
+  j <- JEU[c("sexe", "age", "evenements", "exposition_initiale")]
+  ro <- ROLES[c("sexe", "age", "evenements", "exposition_initiale")]
+  p <- plan_f(pos = NULL, lissage = LIS, fermeture = FK2); p$etapes$brut$estimateurs <- "binomial"
+  E <- rep(100, 21L)
+  dern <- refus_de(k2_direct(ex_de(80:100, E, c(rep(0, 20L), 5))))
+  dec <- refus_de(k2_direct(ex_de(80:100, E47, round(E47 * rev(FC(-10, 0.1, X47))))))
+  inj <- avec_ajustement(function(...) list(etat = "information", a = 0, c = 0.1, iterations = 2L, J = NULL, I = NULL))
+  info <- refus_de(inj(TC100, c(40, 100), ex_de(80:100, E, rep(1, 21L)), FALSE, "sexe", "kannisto_k2", 0.95, "H",
+                       character(0), 95, 110, "x", 80, 100))
+  tous(list(
+    centrale = controle(refus_de(construire_table(j, ro, p)), "kannisto_k2_exposition_centrale_absente"),
+    sans_expo = controle(refus_de(k2_direct(ex_de(80:100, replace(E, 3L, 0), rep(1, 21L)))),
+                         "kannisto_k2_deces_sans_exposition", fragment = "sexe = « H », âge 82, 1 décès"),
+    un_age = controle(refus_de(k2_direct(ex_de(80:100, c(100, rep(0, 20L)), c(1, rep(0, 20L))))),
+                      "kannisto_k2_ages_insuffisants", fragment = "sexe = « H », 1"),
+    sans_deces = controle(refus_de(k2_direct(ex_de(80:100, E, rep(0, 21L)))), "kannisto_k2_sans_deces"),
+    dernier = controle(dern, "kannisto_k2_non_convergence", fragment = "« iterations »") &&
+      identical(dern$details$segment, c(sexe = "H")),
+    information = !tablexp:::information_definie_positive(matrix(1, 2L, 2L)) &&
+      tablexp:::information_definie_positive(diag(2)) &&
+      isTRUE(controle(info, "kannisto_k2_information_non_definie_positive", fragment = "observée")),
+    pente = controle(dec, "kannisto_k2_pente_non_positive") && dec$details$c < 0))
+})
+# Branche `information` d'ajuster_kannisto_k2() (constat M1 de l'audit de
+# #431) : dérivées injectées dans une copie de la fonction (fichier de test
+# seul), cas mesurés par actuary.
+avec_derivees <- function(g, J, I) {
+  f <- AJ2
+  environment(f) <- list2env(list(derivees_critere_kannisto_k2 = function(...) list(g = g, J = J, I = I)),
+                             parent = asNamespace("tablexp"))
+  f(X47, D47, E47, T047, list(a = AV, c = 0.1))
+}
+verifier("T53 (N) branche information de ajuster_kannisto_k2() (injection des dérivées) : g = 0, J = diag(1, -1), I = diag(2) -> information, 0 itération ; J = I = matrix(1, 2, 2) -> information, 0 itération ; témoin g = 0, J = I = diag(2) -> convergee, 0 itération (mutation : information remplacé par convergee au point stationnaire sous I)", {
+  a <- avec_derivees(c(0, 0), diag(c(1, -1)), diag(2))
+  b <- avec_derivees(c(0, 0), matrix(1, 2L, 2L), matrix(1, 2L, 2L))
+  t <- avec_derivees(c(0, 0), diag(2), diag(2))
+  identical(a$etat, "information") && identical(a$iterations, 0L) && identical(b$etat, "information") &&
+    identical(b$iterations, 0L) && identical(t$etat, "convergee") && identical(t$iterations, 0L)
+})
+verifier("M2 (audit de #431) survie de la loi ajustée non finie ou nulle (ln b = -10, c = 25, x_r = 86, omega = 120 : expm1(850) infini) -> kannisto_valeur_degeneree, aucune survie 0 restituée (mutation : contrôle retiré)", {
+  v <- tablexp:::survie_kannisto(-10, 25, 86, 120)
+  tous(list(brute = identical(v, 0),
+            valeurs = all(tablexp:::valeurs_kannisto(-10, 25, 86:119, methode = "kannisto_k1") < 1),
+            refus = controle(refus_de(tablexp:::survie_kannisto_controlee(-10, 25, 86, 120, c(sexe = "H"), "kannisto_k1")),
+                             "kannisto_valeur_degeneree", fragment = c("Fermeture (Kannisto K1), segment sexe = « H »", "S(ω)/S(x_r)")),
+            admise = identical(tablexp:::survie_kannisto_controlee(-10, 0.1, 86, 120, methode = "kannisto_k2"),
+                               tablexp:::survie_kannisto(-10, 0.1, 86, 120))))
+})
+verifier("T54 (N) restitutions sur P : lignes de ajustement_ages = âges de P ; D et E^c identical() aux sommes ; A, résidus et bornes delta égaux aux formules (1e-14) ; déviance = somme des carrés (1e-12) ; Wald = theta^ ± z se, se de solve(I) recalculée (1e-12) (mutation : lignes sur [x_r, omega))", {
+  F2 <- XK2$etapes$fermeture
+  a <- F2$resultat$ajustement_ages; s <- F2$resultat$segments
+  ex <- XK2$etapes$exposition$resultat$exposition
+  z <- stats::qnorm(0.975)
+  ok <- vapply(seq_len(nrow(s)), function(i) {
+    sx <- s$sexe[i]; P <- s$age_min_ajustement[i]:s$age_max_ajustement[i]; ai <- a[a$sexe == sx, ]
+    D <- vapply(P, function(x) sum(ex$evenements[ex$sexe == sx & ex$age == x]), 0)
+    E <- vapply(P, function(x) sum(ex$exposition_centrale[ex$sexe == sx & ex$age == x]), 0)
+    t0 <- (min(P) + max(P) + 1) / 2
+    lb <- s$ln_b_estime[i]; c_ <- s$c_estime[i]
+    V <- solve(fisher(lb + c_ * t0, c_, P - t0, E))
+    se <- se_theta(V, t0)
+    dh <- FC(lb, c_, P); A <- E * dh
+    g <- DFC(lb + c_ * t0, c_, P - t0)
+    sl <- sqrt(V[1, 1] * g$da^2 + 2 * V[1, 2] * g$da * g$dc + V[2, 2] * g$dc^2) / (dh * (1 - dh))
+    rd <- sign(D - A) * sqrt(pmax(0, 2 * (ifelse(D > 0, D * log(D / A), 0) - (D - A))))
+    pr <- function(u, v) all(abs(u - v) <= 1e-14 * pmax(abs(u), abs(v), 1e-300))
+    identical(ai$age, P) && identical(as.double(ai$evenements), D) && identical(ai$exposition_centrale, E) &&
+      pr(ai$force_cellule, dh) && pr(ai$attendus, A) && pr(ai$residu_pearson, (D - A) / sqrt(A)) &&
+      pr(ai$residu_deviance, rd) && all(abs(ai$borne_inf_force_cellule - stats::plogis(stats::qlogis(dh) - z * sl)) <= 1e-14) &&
+      all(abs(ai$borne_sup_force_cellule - stats::plogis(stats::qlogis(dh) + z * sl)) <= 1e-14) &&
+      abs(s$deviance[i] - sum(ai$residu_deviance^2)) <= 1e-12 * s$deviance[i] &&
+      all(abs(c(s$erreur_type_ln_b[i], s$erreur_type_c[i]) - se) <= 1e-12 * se) &&
+      abs(s$borne_inf_c[i] - (c_ - z * s$erreur_type_c[i])) <= 1e-15 && abs(s$borne_sup_ln_b[i] - (lb + z * s$erreur_type_ln_b[i])) <= 1e-14 &&
+      identical(s$degres_liberte[i], length(P) - 2L) && identical(s$ages_ajustement[i], length(P))
+  }, NA)
+  all(ok) && nrow(a) == sum(s$age_max_ajustement - s$age_min_ajustement + 1)
+})
+verifier("T54 témoin niveau (ADR 0020, annotation du 02/12/2026, (i) ; M657) : niveau = 0,9 sous K2 -> bornes de Wald et delta à z = qnorm(0,95), intervalle des observations à conf.level = 0,9 ; erreurs types et forces de cellule inchangées (mutation : z fixé à qnorm(0,975))", {
+  x9 <- construire(plan_f(pos = NULL, lissage = LIS, fermeture = fe(methode = "kannisto_k2", niveau = 0.9)))
+  s9 <- x9$etapes$fermeture$resultat$segments; s5 <- XK2$etapes$fermeture$resultat$segments
+  a9 <- x9$etapes$fermeture$resultat$ajustement_ages; a5 <- XK2$etapes$fermeture$resultat$ajustement_ages
+  g9 <- x9$etapes$fermeture$resultat$observations_groupes
+  z9 <- stats::qnorm(0.95); z5 <- stats::qnorm(0.975)
+  rap <- function(b, f) (stats::qlogis(b) - stats::qlogis(f))
+  ci <- vapply(which(g9$etat == "produite"), function(i)
+    identical(c(g9$borne_inf[i], g9$borne_sup[i]), as.vector(stats::poisson.test(g9$evenements[i], g9$attendus[i], conf.level = 0.9)$conf.int)), NA)
+  identical(s9$erreur_type_c, s5$erreur_type_c) && identical(a9$force_cellule, a5$force_cellule) &&
+    all(abs(s9$borne_sup_c - (s9$c_estime + z9 * s9$erreur_type_c)) <= 1e-15) &&
+    all(abs(s9$borne_inf_ln_b - (s9$ln_b_estime - z9 * s9$erreur_type_ln_b)) <= 1e-13) &&
+    all(abs(rap(a9$borne_sup_force_cellule, a9$force_cellule) / rap(a5$borne_sup_force_cellule, a5$force_cellule) - z9 / z5) <= 1e-10) &&
+    length(ci) >= 1L && all(ci)
+})
+
+# --- C′. K1
+
+verifier("T55 (P) K1 sur une loi exacte (âges 80 à 100, b = e^-10, c = 0,1) : identité c^ - c_v = somme (s - sbar) delta / somme (s - sbar)² (1e-15) ; c^ = 0,099983632898 et ln b^ = -9,998347147382 (1e-10) ; écart relatif sur DeltaH de 101 à 129 <= 5e-5 (biais de forme ; mutation : régression sur x)", {
+  q <- -expm1(-FC(-10, 0.1, X47))
+  a <- tablexp:::ajuster_kannisto_k1(X47, q, 80, 100)
+  s <- X47 + 0.5; y <- stats::qlogis(-log1p(-q)); dl <- y - (-10 + 0.1 * s)
+  idt <- sum((s - mean(s)) * dl) / sum((s - mean(s))^2)
+  x <- 101:129
+  abs((a$c - 0.1) - idt) <= 1e-15 && abs(a$c - 0.099983632898) <= 1e-10 && abs(a$ln_b - -9.998347147382) <= 1e-10 &&
+    max(abs(FC(a$ln_b, a$c, x) / FC(-10, 0.1, x) - 1)) <= 5e-5 && identical(a$ages, 21L)
+})
+verifier("T56 (N) K1 contre coef(lm(qlogis(m) ~ I(x + 0,5))) sur la table lissée du jeu unitaire (H, [80, 90]) : c à 1e-12 en relatif, ln b à 1e-12 en absolu (mutation : pondération)", {
+  a <- tablexp:::ajuster_kannisto_k1(TLH$age, TLH$qx, 80, 90)
+  m <- -log1p(-TLH$qx[P_]); x <- TLH$age[P_]
+  co <- unname(stats::coef(stats::lm(stats::qlogis(m) ~ I(x + 0.5))))
+  abs(a$c - co[2L]) <= 1e-12 * abs(co[2L]) && abs(a$ln_b - co[1L]) <= 1e-12
+})
+verifier("T57 (N) refus de K1 : q = 0,92 sur P (hors domaine m < 1), q = 0 (même motif), état interpolee (etat_producteur_exclu), table décroissante sur P (kannisto_k1_pente_non_positive)", {
+  t_haut <- reference(qh = replace(q_ref(1.2), 86L, 0.95))
+  t0 <- reference(qh = replace(q_ref(1.2), 88L, 0))
+  j0 <- JEU; j0$evenements[j0$sexe == "H" & j0$age == 87] <- 0
+  qd <- q_ref(1.2); qd[81:91] <- rev(qd[81:91])
+  tous(list(
+    haut = controle(refus_de(construire(plan_f(fermeture = FK1), donnees = sans_exposition(85), tables = list(tv = t_haut))),
+                    "kannisto_k1_taux_hors_domaine", fragment = c("sexe = « H », âge 85", "1 − e⁻¹")),
+    zero = controle(refus_de(construire(plan_f(fermeture = FK1), donnees = j0, tables = list(tv = t0))),
+                    "kannisto_k1_taux_hors_domaine", fragment = "âge 87, q = 0"),
+    interpolee = controle(refus_de(construire(plan_f(pos = NULL, lissage = LIS, fermeture = FK1), donnees = J_INT)),
+                          "etat_producteur_exclu", fragment = "âge 85, état « interpolee »"),
+    pente = controle(refus_de(construire(plan_f(fermeture = FK1), tables = list(tv = reference(qh = qd)))),
+                     "kannisto_k1_pente_non_positive", fragment = "sexe = « H », ĉ = -")))
+})
+verifier("T58 (N) K2 ne lit pas les états du producteur : âge interpolee dans P (E = 0, D = 0) -> aucun refus, compté dans ages_exposition_nulle (mutation : R9 appliqué à K2)", {
+  x <- construire(plan_f(pos = NULL, lissage = LIS, fermeture = FK2), donnees = J_INT)
+  s <- x$etapes$fermeture$resultat$segments
+  a <- x$etapes$fermeture$resultat$ajustement_ages
+  identical(s$ages_exposition_nulle[s$sexe == "H"], 1L) && identical(a$etat[a$sexe == "H" & a$age == 85L], "exposition_nulle")
+})
+verifier("T59 (N) valeurs dégénérées : valeurs_kannisto(-800, 0,1) (q = 0) et valeurs_kannisto(-10, 800) (expm1 infini) -> kannisto_valeur_degeneree (mutation : contrôle retiré)", tous(list(
+  zero = controle(refus_de(tablexp:::valeurs_kannisto(-800, 0.1, 90:95, methode = "kannisto_k2")), "kannisto_valeur_degeneree",
+                  fragment = "Fermeture (Kannisto K2), segment (non précisé) : la valeur fermée vaut 0 à l'âge 90"),
+  infini = controle(refus_de(tablexp:::valeurs_kannisto(-10, 800, 90:95, c(sexe = "F"), "kannisto_k1")),
+                    "kannisto_valeur_degeneree", fragment = c("Fermeture (Kannisto K1), segment sexe = « F »", "à l'âge 90")))))
+
+# --- D′. Plan, table finale, orchestration
+
+verifier("T60 (N) plan : kannisto_k2 et kannisto_k1 admis ; x* et x_max requis sous K2 et K1 (parametre_manquant) ; contraintes de plage et de raccordement sous K2 et K1, libellé de la méthode dans le message ; message de Denuit-Goderniaux identical() à celui de #430", {
+  manque <- function(f, n) { f[[n]] <- NULL; r <- refus_de(valider_plan(plan_f(fermeture = f))); !is.null(r) && identical(r$motif, "parametre_manquant") }
+  dg <- rv(fermeture = fe(age_min_ajustement = c(90, 82)))
+  tous(list(
+    admis = is.null(rv(fermeture = FK2)) && is.null(rv(fermeture = FK1)),
+    manquants = manque(FK2, "age_min_ajustement") && manque(FK2, "age_max_ajustement") && manque(FK1, "age_min_ajustement") &&
+      manque(FK1, "age_max_ajustement"),
+    plage_k2 = controle(rv(fermeture = fe(methode = "kannisto_k2", age_min_ajustement = c(90, 82))), "plage_ajustement_invalide",
+                        fragment = "Fermeture (Kannisto K2), segment sexe = « H » : la plage d'ajustement [90, 90]"),
+    plage_k1 = controle(rv(fermeture = fe(methode = "kannisto_k1", age_max_ajustement = c(91, 90))), "plage_ajustement_invalide",
+                        fragment = "Fermeture (Kannisto K1)"),
+    raccord_k2 = controle(rv(fermeture = fe(methode = "kannisto_k2", age_raccordement = c(79, 88))), "raccordement_avant_ajustement"),
+    dg = identical(conditionMessage(dg), paste("Fermeture (Denuit-Goderniaux), segment sexe = « H » : la plage d'ajustement [90, 90] doit vérifier",
+                                               "40 <= x* < x_max <= 90 (au moins deux âges, dans la plage de la table construite)."))))
+})
+verifier("T61 (P) intensite_analytique et sorties sous K2 et K1 : structure exacte, deux lignes par segment (ln_b, c), age_min et age_max = x_r et omega, valeurs relues de segments ; sorties à trois lignes, textes identical() aux constantes ; qx de [x_r, omega) identical() au recalcul ; sous Denuit-Goderniaux NULL et deux lignes", {
+  so3 <- tablexp:::texte_moteur(rbind(tablexp:::SORTIES_TABLE_FINALE, tablexp:::SORTIE_INTENSITE_ANALYTIQUE))
+  un <- function(x) {
+    t <- x$table; ia <- t$intensite_analytique; s <- x$etapes$fermeture$resultat$segments; v <- t$valeurs
+    ord <- unique(v$sexe); s <- s[match(ord, s$sexe), ]
+    rec <- vapply(seq_len(nrow(s)), function(i) {
+      l <- v$sexe == s$sexe[i] & v$age >= s$age_raccordement[i] & v$age < s$age_fin_table[i]
+      lb <- ia$valeur[ia$sexe == s$sexe[i] & ia$parametre == "ln_b"]; c_ <- ia$valeur[ia$sexe == s$sexe[i] & ia$parametre == "c"]
+      identical(v$qx[l], -expm1(-FC(lb, c_, as.double(v$age[l]))))
+    }, NA)
+    identical(names(ia), c("transition", "sexe", "forme", "age_min", "age_max", "parametre", "valeur")) &&
+      identical(ia$sexe, rep(ord, each = 2L)) && identical(ia$parametre, rep(c("ln_b", "c"), 2L)) &&
+      identical(ia$forme, rep("kannisto", 4L)) && identical(ia$age_min, as.integer(rep(s$age_raccordement, each = 2L))) &&
+      identical(ia$age_max, as.integer(rep(s$age_fin_table, each = 2L))) &&
+      identical(ia$valeur, as.vector(rbind(s$ln_b_estime, s$c_estime))) && identical(t$sorties, so3) &&
+      identical(t$sorties$pas[3L], NA_real_) && identical(t$sorties$nature[3L], "analytique") && all(rec)
+  }
+  tous(list(k2 = un(XK2), k1 = un(XK1), dg = is.null(X$table$intensite_analytique) && nrow(X$table$sorties) == 2L))
+})
+verifier("T62 (N) contrat (ix) et (x) : intensite_analytique présente sous Denuit-Goderniaux, ligne manquante, valeur de c modifiée d'un ulp, sorties à deux lignes sous Kannisto -> erreur « controler_table_finale() » (mutation : un contrôle retiré)", {
+  t <- XK2$table
+  m <- list(
+    ix_dg = list({ u <- X$table; u$intensite_analytique <- t$intensite_analytique; u }, X, "ix"),
+    ix_ligne = list({ u <- t; u$intensite_analytique <- u$intensite_analytique[-1L, ]; u }, XK2, "ix"),
+    x_ulp = list({ u <- t; u$intensite_analytique$valeur[2L] <- u$intensite_analytique$valeur[2L] * (1 + 2^-52); u }, XK2, "x"),
+    ix_sorties = list({ u <- t; u$sorties <- u$sorties[1:2, ]; u }, XK2, "ix"))
+  base <- is.null(erreur_de(CTF(t, x = XK2)))
+  res <- vapply(m, function(k) {
+    e <- erreur_de(CTF(k[[1L]], x = k[[2L]]))
+    !is.null(e) && !inherits(e, "refus_tablexp") && startsWith(conditionMessage(e), sprintf("controler_table_finale() : invariant (%s)", k[[3L]]))
+  }, NA)
+  if (!base) "table de référence rejetée" else if (all(res)) TRUE else paste("non relevés :", paste(names(m)[!res], collapse = ", "))
+})
+verifier("T63 (P) table finale sous K2 (lissage) et sous K1 (positionnement) : Inf à omega seulement, une ligne fin_de_table par table, x$table identical() à table_finale() relue ; R3 levé sous Kannisto", {
+  un <- function(x, prod) {
+    v <- x$table$valeurs
+    relue <- tablexp:::table_finale(x$etapes[[prod]]$resultat[[if (prod == "lissage") "table_lissee" else "table_positionnee"]],
+                                    x$etapes[[prod]]$parametres$plage_ages, x$etapes$fermeture$resultat,
+                                    x$etapes$donnees$parametres$transition, "sexe")
+    identical(which(is.infinite(v$intensite)), which(v$etat == "fin_de_table")) && sum(v$etat == "fin_de_table") == 2L &&
+      identical(x$table, relue)
+  }
+  r3 <- function(f) controle(refus_de(construire(plan_f(fermeture = modifier(f, age_raccordement = c(88, 88), age_min_ajustement = c(86, 82))),
+                                                 donnees = sans_exposition(85), tables = list(tv = T_UN))), "fermeture_apres_q_un")
+  tous(list(k2 = un(XK2, "lissage"), k1 = un(XK1, "positionnement"), r3_k2 = r3(FK2), r3_k1 = r3(FK1)))
+})
+verifier("T64 (N) A6 : survie_loi_fin_sur_raccordement contre l_fin_sur_l_raccordement à 1e-12 en relatif, sous K2 et K1, et omega = x_r + 1 (mutation : omega - x_r - 1 dans expm1)", {
+  pr <- function(x) {
+    s <- x$etapes$fermeture$resultat$segments; z <- x$table$zone_fermee
+    l <- z$l_fin_sur_l_raccordement[match(s$sexe, z$sexe)]
+    all(abs(s$survie_loi_fin_sur_raccordement / l - 1) <= 1e-12)
+  }
+  sv <- tablexp:::survie_kannisto(-10, 0.1, 100, 101)
+  pr(XK2) && pr(XK1) && abs(sv / exp(log1p(-(-expm1(-FC(-10, 0.1, 100))))) - 1) <= 1e-12
+})
+verifier("T65 fiche sous K2 : mêmes champs que sans fermeture (lissage), VERSION_FICHE = 6 ; rejouer_fiche() identical() hors execution", {
+  r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(XK2$fiche)))
+  identical(names(XK2$fiche), names(XL$fiche)) && identical(XK2$fiche$version_fiche, 6L) &&
+    identical(sans_execution(r$construction), sans_execution(XK2))
+})
+verifier("T66 (P) rapport sous K2 : FORME_KANNISTO mot pour mot, phrase H avec la méthode kannisto_k2, intensite_analytique rendue ; ni « art. 22 » ni « best estimate » ; octets identiques sur deux constructions", {
+  h <- rawToChar(ecrire_rapport(XK2)); Encoding(h) <- "UTF-8"
+  tous(list(
+    forme = grepl(tablexp:::echapper_html(tablexp:::FORME_KANNISTO), h, fixed = TRUE),
+    h = grepl("Segment sexe = &quot;H&quot; : Les valeurs de la zone fermée résultent d'une hypothèse de construction (méthode &quot;kannisto_k2&quot;, âge de fin de table 110 déclaré)", h, fixed = TRUE),
+    analytique = grepl("<code>table/intensite_analytique</code>", h, fixed = TRUE),
+    interdits = !grepl("art. 22|best estimate", h, ignore.case = TRUE),
+    octets = identical(ecrire_rapport(XK2), ecrire_rapport(construire(plan_f(pos = NULL, lissage = LIS, fermeture = FK2))))))
+})
+verifier("T67 graphe : fermeture n'appelle que outils et donnees (stats par ::)", {
+  sortie <- executer_rscript(file.path(RACINE, "tests", "controles", "graphe_modules.R"), file.path(RACINE, "R"))
+  cibles <- unique(sub("^ *fermeture -> ([a-z_]+).*$", "\\1", grep("^ *fermeture -> ", sortie$sortie, value = TRUE)))
+  identical(sortie$statut, 0L) && all(cibles %in% c("outils", "donnees"))
+})
+verifier("paramètres de l'étape sous K2 et K1 : échos, textes de forme, référence, écarts, statuts (toutes les lignes), algorithme sous K2 seulement ; ajustement_ages sous K2 seulement", {
+  p2 <- XK2$etapes$fermeture$parametres; p1 <- XK1$etapes$fermeture$parametres
+  base <- c(tablexp:::PARAMETRES_ETAPES$fermeture$parametre, "plage_table_construite", "forme", "reference_methode", "ecarts", "statuts")
+  tous(list(noms = identical(names(p2), c(base, "algorithme")) && identical(names(p1), base),
+            textes = identical(p2$forme, tablexp:::texte_moteur(tablexp:::FORME_KANNISTO)) &&
+              identical(p1$reference_methode, tablexp:::texte_moteur(tablexp:::REFERENCE_METHODE_KANNISTO)) &&
+              identical(p2$algorithme, tablexp:::texte_moteur(tablexp:::ALGORITHME_KANNISTO_K2)),
+            statuts = identical(p2$statuts, tablexp:::texte_moteur(tablexp:::STATUTS_KANNISTO_K2)) &&
+              identical(p1$statuts, tablexp:::texte_moteur(tablexp:::STATUTS_KANNISTO_K1)) &&
+              grepl("≤ 2 sinh(c/2)/c − 1 (≈ c²/24, pour 0 < c ≤ 4)", p1$statuts$statut[1L], fixed = TRUE) &&
+              identical(p1$statuts$statut[p1$statuts$grandeur == "intervalle"],
+                        F_$parametres$statuts$statut[F_$parametres$statuts$grandeur == "intervalle"]) &&
+              grepl("(directement : la vraisemblance de K2 porte sur ces décès et ces expositions)",
+                    p2$statuts$statut[p2$statuts$grandeur == "intervalle"], fixed = TRUE),
+            resultat = identical(names(XK2$etapes$fermeture$resultat), c("segments", "ajustement_ages", "ages_fermes", "remplacement",
+                                                                         "observations_ages", "observations_groupes")) &&
+              identical(names(XK1$etapes$fermeture$resultat), names(F_$resultat)),
+            colonnes_k1 = identical(setdiff(names(XK1$etapes$fermeture$resultat$segments), names(F_$resultat$segments)),
+                                    c("ln_b_estime", "survie_loi_fin_sur_raccordement"))))
 })

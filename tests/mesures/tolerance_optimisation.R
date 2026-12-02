@@ -57,9 +57,23 @@
 #  contrôle que la classe de `intensite` n'est pas plus stricte que celle de
 #  `qx` (déclarée et proposée).
 #
+#  Extension à R19 (#431 ; spécification d'actuary-approfondi, commentaire
+#  7337279363 de l'issue #431, § 3 « Tolérances proposées » ; préalable à la
+#  régénération (R2) de B46) : plan R19 de plans_reference() (plan de R15
+#  avec la fermeture de Kannisto K2), même protocole que R18 : (v) h déclaré
+#  × (1 ± 2^-52) ; (vi) niveau de la fermeture × (1 ± 2^-52) (sous K2, il
+#  règle aussi les intervalles de Wald et de la méthode delta, M657) ; (vii)
+#  lignes permutées, graine 22028710, réserve k = 7 de la plage de la
+#  porteuse B19 (tests/controles/graines_admises.csv ; valeur sans autre
+#  occurrence dans le dépôt, donc sans entrée A1). Mêmes grandeurs (`table/`
+#  et `etapes/fermeture/resultat/`) ; contrôle supplémentaire : la classe de
+#  table/intensite_analytique/valeur n'est pas plus stricte que celles de
+#  segments/ln_b_estime et segments/c_estime.
+#
 #  Usage (depuis la racine du dépôt, locale UTF-8 requise) :
-#      LC_ALL=C.UTF-8 Rscript tests/mesures/tolerance_optimisation.R [R18]
-#  Sans argument : R16, R17 puis R18 ; `R18` : R18 seul.
+#      LC_ALL=C.UTF-8 Rscript tests/mesures/tolerance_optimisation.R [R18 | R19]
+#  Sans argument : R16, R17, R18 puis R19 ; `R18` : R18 seul ; `R19` : R19
+#  seul.
 # -----------------------------------------------------------------------------
 
 local({
@@ -140,8 +154,9 @@ perturbe <- function(plan, nom, facteur, k = NULL) {
   plan
 }
 
-SEUL_R18 <- identical(commandArgs(trailingOnly = TRUE)[1L], "R18")
-if (!SEUL_R18) {
+ARG <- commandArgs(trailingOnly = TRUE)[1L]
+FERMETURES <- if (identical(ARG, "R18")) "R18" else if (identical(ARG, "R19")) "R19" else c("R18", "R19")
+if (is.na(ARG)) {
   N16 <- executer(ENTREE_R16, PLAN_R16)
   N17 <- executer(ENTREE_R17, PLAN_R17)
   cat(sprintf("Nominal : R16 %.2f s, R17 %.2f s\n", N16$duree, N17$duree))
@@ -207,66 +222,80 @@ if (!SEUL_R18) {
   cat(sprintf("Écart relatif maximal (validation/*) : %.3g\n", max(resultats$ecart[!lissage], na.rm = TRUE)))
 }
 
-# --- R18 : table finale et étape fermeture (#430) ----------------------------------
+# --- R18 (#430) et R19 (#431) : table finale et étape fermeture --------------------
 
-P18 <- plans_reference()[["R18"]]
-PLAN_R18 <- P18$plan
-ENTREE_R18 <- entrees_des_plans(list(R18 = P18))[[P18$entree]]
-executer18 <- function(entree, plan) {
-  t0 <- proc.time()[["elapsed"]]
-  x <- construire_table(entree$donnees, entree$roles, plan, tables_reference = tables_du_plan(P18))
-  list(objet = x, duree = proc.time()[["elapsed"]] - t0)
-}
-grandeurs18 <- function(objet) c(feuilles(objet$table, "table"),
-                                 feuilles(objet$etapes$fermeture$resultat, "fermeture/resultat"))
+GRAINES_PERMUTATION <- c(R18 = 22028709L, R19 = 22028710L)
+classe_txt <- function(v) ifelse(is.na(v), "SANS CLÉ", ifelse(v == CLASSES_TOLERANCE[["optimisation"]], "optimisation (1e-3)",
+                                                               ifelse(v == 0, "exacte", sprintf("%g", v))))
 perturbe_fermeture <- function(plan, nom, facteur) {
   plan$etapes$fermeture[[nom]] <- plan$etapes$fermeture[[nom]] * facteur
   plan
 }
-N18 <- executer18(ENTREE_R18, PLAN_R18)
-cat(sprintf("\nNominal : R18 %.2f s ; h déclaré %s ; niveau de la fermeture %.17g\n", N18$duree,
-            paste(sprintf("%.17g", N18$objet$etapes$lissage$resultat$segments$parametre_lissage), collapse = ", "),
-            PLAN_R18$etapes$fermeture$niveau))
-cas18 <- list(
-  list(nom = "(v) h x (1 + 2^-52), R18", entree = ENTREE_R18, plan = perturbe(PLAN_R18, "parametre_lissage", 1 + u)),
-  list(nom = "(v) h x (1 - 2^-52), R18", entree = ENTREE_R18, plan = perturbe(PLAN_R18, "parametre_lissage", 1 - u)),
-  list(nom = "(vi) niveau x (1 + 2^-52), R18", entree = ENTREE_R18, plan = perturbe_fermeture(PLAN_R18, "niveau", 1 + u)),
-  list(nom = "(vi) niveau x (1 - 2^-52), R18", entree = ENTREE_R18, plan = perturbe_fermeture(PLAN_R18, "niveau", 1 - u)),
-  list(nom = "(vii) lignes permutées, R18", entree = permuter(ENTREE_R18, 22028709L), plan = PLAN_R18))
-resultats18 <- NULL
-for (k in cas18) {
-  p <- executer18(k$entree, k$plan)
-  e <- ecarts(grandeurs18(N18$objet), grandeurs18(p$objet))
-  cat(sprintf("%s : %.2f s ; écart relatif maximal %.3g\n", k$nom, p$duree, max(e[, 1L], na.rm = TRUE)))
-  resultats18 <- rbind(resultats18, data.frame(cas = k$nom, chemin = rownames(e), ecart = e[, 1L], signes = e[, 2L],
-                                               stringsAsFactors = FALSE))
+grandeurs_fermeture <- function(objet) c(feuilles(objet$table, "table"),
+                                         feuilles(objet$etapes$fermeture$resultat, "fermeture/resultat"))
+mesurer_fermeture <- function(id) {
+  P <- plans_reference()[[id]]
+  plan <- P$plan
+  entree <- entrees_des_plans(stats::setNames(list(P), id))[[P$entree]]
+  exec <- function(entree, plan) {
+    t0 <- proc.time()[["elapsed"]]
+    x <- construire_table(entree$donnees, entree$roles, plan, tables_reference = tables_du_plan(P))
+    list(objet = x, duree = proc.time()[["elapsed"]] - t0)
+  }
+  N <- exec(entree, plan)
+  cat(sprintf("\nNominal : %s %.2f s ; h déclaré %s ; niveau de la fermeture %.17g ; méthode %s\n", id, N$duree,
+              paste(sprintf("%.17g", N$objet$etapes$lissage$resultat$segments$parametre_lissage), collapse = ", "),
+              plan$etapes$fermeture$niveau, plan$etapes$fermeture$methode))
+  cas <- list(
+    list(nom = sprintf("(v) h x (1 + 2^-52), %s", id), entree = entree, plan = perturbe(plan, "parametre_lissage", 1 + u)),
+    list(nom = sprintf("(v) h x (1 - 2^-52), %s", id), entree = entree, plan = perturbe(plan, "parametre_lissage", 1 - u)),
+    list(nom = sprintf("(vi) niveau x (1 + 2^-52), %s", id), entree = entree, plan = perturbe_fermeture(plan, "niveau", 1 + u)),
+    list(nom = sprintf("(vi) niveau x (1 - 2^-52), %s", id), entree = entree, plan = perturbe_fermeture(plan, "niveau", 1 - u)),
+    list(nom = sprintf("(vii) lignes permutées, %s", id), entree = permuter(entree, GRAINES_PERMUTATION[[id]]), plan = plan))
+  res <- NULL
+  for (k in cas) {
+    p <- exec(k$entree, k$plan)
+    e <- ecarts(grandeurs_fermeture(N$objet), grandeurs_fermeture(p$objet))
+    cat(sprintf("%s : %.2f s ; écart relatif maximal %.3g\n", k$nom, p$duree, max(e[, 1L], na.rm = TRUE)))
+    res <- rbind(res, data.frame(cas = k$nom, chemin = rownames(e), ecart = e[, 1L], signes = e[, 2L],
+                                 stringsAsFactors = FALSE))
+  }
+  a <- stats::aggregate(cbind(ecart, signes) ~ chemin, data = res, FUN = max, na.action = na.pass)
+  a <- a[match(unique(res$chemin), a$chemin), , drop = FALSE]
+  a$cle <- vapply(a$chemin, function(c_) tolerance_de(c_)$cle, "")
+  a$declaree <- vapply(a$chemin, function(c_) tolerance_de(c_)$tol, 0)
+  a$proposee <- ifelse(a$ecart > 0, 10^ceiling(log10(10 * a$ecart)), 0)
+  cat(sprintf("\n%s, écart relatif maximal par chemin sur les cinq perturbations ; classe proposée (plus petite classe décimale >= 10 x l'écart) ; classe déclarée (TOLERANCES) :\n", id))
+  for (i in seq_len(nrow(a)))
+    cat(sprintf("  %-62s %-9s proposée %-6s déclarée %s%s\n", a$chemin[i], sprintf("%.3g", a$ecart[i]),
+                sprintf("%g", a$proposee[i]), classe_txt(a$declaree[i]),
+                if (a$signes[i] > 0) sprintf(" (%d changement(s) de signe)", a$signes[i]) else ""))
+  cat(sprintf("\n%s, écart maximal par perturbation :\n", id))
+  m <- tapply(res$ecart, res$cas, max, na.rm = TRUE)
+  for (n in names(m)) cat(sprintf("  %-34s %.3g\n", n, m[[n]]))
+  opt <- !is.na(a$declaree) & a$declaree == CLASSES_TOLERANCE[["optimisation"]]
+  e_opt <- max(a$ecart[opt], na.rm = TRUE)
+  cat(sprintf("\n%s, clés de la classe optimisation (%d chemins) : écart relatif maximal %.3g ; classe proposée commune %g\n",
+              id, sum(opt), e_opt, if (e_opt > 0) 10^ceiling(log10(10 * e_opt)) else 0))
+  depasse <- a$chemin[opt & a$ecart > 1e-4]
+  cat("Seuil d'arrêt de la spécification (écart > 1e-4 : classe nouvelle) :",
+      if (length(depasse)) paste("DÉPASSÉ :", paste(depasse, collapse = ", ")) else "non atteint", "\n")
+  hors <- a$chemin[!opt & !is.na(a$declaree) & a$ecart > a$declaree]
+  cat("Chemins hors optimisation au-delà de leur classe déclarée :", if (length(hors)) paste(hors, collapse = ", ") else "aucun", "\n")
+  sans <- a$chemin[is.na(a$declaree)]
+  cat("Chemins sans clé :", if (length(sans)) paste(sans, collapse = ", ") else "aucun", "\n")
+  iq <- match(c("table/valeurs/qx", "table/valeurs/intensite"), a$chemin)
+  cat(sprintf("intensite pas plus stricte que qx : déclarée %s (qx %g, intensite %g) ; proposée %s (qx %g, intensite %g)\n",
+              if (a$declaree[iq[2L]] >= a$declaree[iq[1L]]) "oui" else "NON", a$declaree[iq[1L]], a$declaree[iq[2L]],
+              if (a$proposee[iq[2L]] >= a$proposee[iq[1L]]) "oui" else "NON", a$proposee[iq[1L]], a$proposee[iq[2L]]))
+  ia <- match(c("table/intensite_analytique/valeur", "fermeture/resultat/segments/ln_b_estime",
+                "fermeture/resultat/segments/c_estime"), a$chemin)
+  if (!is.na(ia[1L]))
+    cat(sprintf("intensite_analytique/valeur pas plus stricte que ln_b_estime et c_estime : déclarée %s ; proposée %s (%g contre %g et %g)\n",
+                if (a$declaree[ia[1L]] >= max(a$declaree[ia[-1L]])) "oui" else "NON",
+                if (a$proposee[ia[1L]] >= max(a$proposee[ia[-1L]])) "oui" else "NON",
+                a$proposee[ia[1L]], a$proposee[ia[2L]], a$proposee[ia[3L]]))
+  invisible(a)
 }
-a18 <- stats::aggregate(cbind(ecart, signes) ~ chemin, data = resultats18, FUN = max, na.action = na.pass)
-a18 <- a18[match(unique(resultats18$chemin), a18$chemin), , drop = FALSE]
-a18$cle <- vapply(a18$chemin, function(c_) tolerance_de(c_)$cle, "")
-a18$declaree <- vapply(a18$chemin, function(c_) tolerance_de(c_)$tol, 0)
-a18$proposee <- ifelse(a18$ecart > 0, 10^ceiling(log10(10 * a18$ecart)), 0)
-classe_txt <- function(v) ifelse(is.na(v), "SANS CLÉ", ifelse(v == CLASSES_TOLERANCE[["optimisation"]], "optimisation (1e-3)",
-                                                               ifelse(v == 0, "exacte", sprintf("%g", v))))
-cat("\nR18, écart relatif maximal par chemin sur les cinq perturbations ; classe proposée (plus petite classe décimale >= 10 x l'écart) ; classe déclarée (TOLERANCES) :\n")
-for (i in seq_len(nrow(a18)))
-  cat(sprintf("  %-62s %-9s proposée %-6s déclarée %s%s\n", a18$chemin[i], sprintf("%.3g", a18$ecart[i]),
-              sprintf("%g", a18$proposee[i]), classe_txt(a18$declaree[i]),
-              if (a18$signes[i] > 0) sprintf(" (%d changement(s) de signe)", a18$signes[i]) else ""))
-cat("\nR18, écart maximal par perturbation :\n")
-m18 <- tapply(resultats18$ecart, resultats18$cas, max, na.rm = TRUE)
-for (n in names(m18)) cat(sprintf("  %-34s %.3g\n", n, m18[[n]]))
-opt <- !is.na(a18$declaree) & a18$declaree == CLASSES_TOLERANCE[["optimisation"]]
-e_opt <- max(a18$ecart[opt], na.rm = TRUE)
-cat(sprintf("\nR18, clés de la classe optimisation (%d chemins) : écart relatif maximal %.3g ; classe proposée commune %g\n",
-            sum(opt), e_opt, if (e_opt > 0) 10^ceiling(log10(10 * e_opt)) else 0))
-depasse <- a18$chemin[opt & a18$ecart > 1e-4]
-cat("Seuil d'arrêt de la spécification (écart > 1e-4 : classe nouvelle) :",
-    if (length(depasse)) paste("DÉPASSÉ :", paste(depasse, collapse = ", ")) else "non atteint", "\n")
-hors <- a18$chemin[!opt & !is.na(a18$declaree) & a18$ecart > a18$declaree]
-cat("Chemins hors optimisation au-delà de leur classe déclarée :", if (length(hors)) paste(hors, collapse = ", ") else "aucun", "\n")
-iq <- match(c("table/valeurs/qx", "table/valeurs/intensite"), a18$chemin)
-cat(sprintf("intensite pas plus stricte que qx : déclarée %s (qx %g, intensite %g) ; proposée %s (qx %g, intensite %g)\n",
-            if (a18$declaree[iq[2L]] >= a18$declaree[iq[1L]]) "oui" else "NON", a18$declaree[iq[1L]], a18$declaree[iq[2L]],
-            if (a18$proposee[iq[2L]] >= a18$proposee[iq[1L]]) "oui" else "NON", a18$proposee[iq[1L]], a18$proposee[iq[2L]]))
+for (id in FERMETURES) mesurer_fermeture(id)
 bilan(code_sortie = FALSE)

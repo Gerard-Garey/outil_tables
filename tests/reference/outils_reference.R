@@ -422,12 +422,17 @@ TOLERANCES <- c(
   # d'actuary-approfondi, § 3) : toute clé commence par `table/` (invariant
   # (e) de test_reproductibilite.R). qx en optimisation (décidé, R5 :
   # recopie du q de la table construite, classe la plus large des
-  # producteurs) ; intensite et l_omega / l_x_r en optimisation, à titre
-  # provisoire (jamais plus stricte que qx), classe à confirmer par constat
-  # de mesure à l'étape (R1) ; pas de la sortie, déclaré, exacte.
+  # producteurs) ; intensite et l_omega / l_x_r en optimisation (jamais plus
+  # stricte que qx), classe confirmée par constat de mesure à l'étape (R1)
+  # (a1e3677 ; ADR 0009, annotation du 02/12/2026, (c)) ; pas de la sortie,
+  # déclaré, exacte. Paramètres de la loi de Kannisto (#431 ; spécification
+  # d'actuary-approfondi, commentaire 7337279363, § 3 ; R19) : valeur en
+  # optimisation, provisoire, jamais plus stricte que ln_b_estime et c_estime
+  # (age_min et age_max integer, sans clé).
   "table/valeurs/qx" = 1e-3, "table/valeurs/intensite" = 1e-3,
   "table/zone_fermee/l_fin_sur_l_raccordement" = 1e-3,
   "table/sorties/pas" = 0,
+  "table/intensite_analytique/valeur" = 1e-3,
   # Étape fermeture (#430 ; R18) : toute clé commence par `fermeture/`
   # (#175). exacte : paramètres déclarés et leurs échos dans la fiche,
   # plage recopiée (décès en integer, sans clé : ADR 0009, point 9.6).
@@ -441,9 +446,17 @@ TOLERANCES <- c(
   "fermeture/resultat/segments/exposition_au_dela_fin_table" = 1e-14,
   "fermeture/resultat/observations_ages/exposition_centrale" = 1e-14,
   "fermeture/resultat/observations_ages/exposition_initiale" = 1e-14,
-  # optimisation, à titre provisoire (spécification, § 3) : grandeurs
-  # calculées sur la table construite (lissée sous R18), à confirmer par le
-  # protocole de tests/mesures/tolerance_optimisation.R étendu à R18 à (R1).
+  # Kannisto K2 (#431 ; R19) : exposition centrale sommée sur la plage
+  # d'ajustement, comme ci-dessus.
+  "fermeture/resultat/segments/exposition_ajustement" = 1e-14,
+  "fermeture/resultat/ajustement_ages/exposition_centrale" = 1e-14,
+  # 1e-12 (#431 ; R19) : départ de K2, forme close sur des sommes
+  # (moindres carrés de logit(D/E^c)).
+  "fermeture/resultat/segments/depart_ln_b" = 1e-12, "fermeture/resultat/segments/depart_c" = 1e-12,
+  # optimisation : grandeurs calculées sur la table construite (lissée sous
+  # R18), classe confirmée par le protocole de
+  # tests/mesures/tolerance_optimisation.R étendu à R18 à l'étape (R1)
+  # (a1e3677 ; ADR 0009, annotation du 02/12/2026, (c)).
   "fermeture/resultat/segments/c_estime" = 1e-3, "fermeture/resultat/segments/r2_centre" = 1e-3,
   "fermeture/resultat/segments/q_raccordement" = 1e-3, "fermeture/resultat/segments/q_avant_raccordement" = 1e-3,
   "fermeture/resultat/segments/discontinuite" = 1e-3,
@@ -454,7 +467,24 @@ TOLERANCES <- c(
   "fermeture/resultat/observations_groupes/attendus" = 1e-3,
   "fermeture/resultat/observations_groupes/rapport_oa" = 1e-3,
   "fermeture/resultat/observations_groupes/borne_inf" = 1e-3,
-  "fermeture/resultat/observations_groupes/borne_sup" = 1e-3)
+  "fermeture/resultat/observations_groupes/borne_sup" = 1e-3,
+  # optimisation, à titre provisoire (#431 ; spécification, § 3 ; R19) :
+  # grandeurs issues du Newton-Raphson de K2 (c_estime, ci-dessus, porte
+  # aussi K2 et K1), mesurées par tests/mesures/tolerance_optimisation.R R19 ;
+  # resserrement éventuel décidé à (R2).
+  "fermeture/resultat/segments/ln_b_estime" = 1e-3,
+  "fermeture/resultat/segments/erreur_type_ln_b" = 1e-3, "fermeture/resultat/segments/erreur_type_c" = 1e-3,
+  "fermeture/resultat/segments/covariance_ln_b_c" = 1e-3,
+  "fermeture/resultat/segments/borne_inf_ln_b" = 1e-3, "fermeture/resultat/segments/borne_sup_ln_b" = 1e-3,
+  "fermeture/resultat/segments/borne_inf_c" = 1e-3, "fermeture/resultat/segments/borne_sup_c" = 1e-3,
+  "fermeture/resultat/segments/deviance" = 1e-3,
+  "fermeture/resultat/segments/survie_loi_fin_sur_raccordement" = 1e-3,
+  "fermeture/resultat/ajustement_ages/force_cellule" = 1e-3,
+  "fermeture/resultat/ajustement_ages/borne_inf_force_cellule" = 1e-3,
+  "fermeture/resultat/ajustement_ages/borne_sup_force_cellule" = 1e-3,
+  "fermeture/resultat/ajustement_ages/attendus" = 1e-3,
+  "fermeture/resultat/ajustement_ages/residu_pearson" = 1e-3,
+  "fermeture/resultat/ajustement_ages/residu_deviance" = 1e-3)
 
 # --- règle absolue à une échelle déclarée (ADR 0009, annotation du 26/11/2026,
 # (b) et (c) ; #243, M429, M604) -----------------------------------------------
@@ -836,6 +866,14 @@ plans_reference <- function() {
                         provenance_age_fin_table = c("valeur illustrative de la référence R18, jeu simulé, non calibrée",
                                                      "valeur de place (note II1291-11 v1.4, § 2.5), jeu simulé"),
                         age_min_ajustement = c(80, 82), age_max_ajustement = c(90, 90))
+  # R19 (#431) : Kannisto K2 ; désignateurs dans l'ordre F, H de la table
+  # construite (R18 couvre l'ordre inverse) ; F raccordé à max + 1 (aucun âge
+  # remplacé).
+  fermeture_r19 <- list(methode = "kannisto_k2", niveau = 0.95, cle_sexe = c("F", "H"),
+                        cle_segment = character(0), age_raccordement = c(91, 86), age_fin_table = c(130, 120),
+                        provenance_age_fin_table = c("valeur de place (note II1291-11 v1.4, § 2.5), jeu simulé",
+                                                     "valeur illustrative de la référence R19, jeu simulé, non calibrée"),
+                        age_min_ajustement = c(70, 75), age_max_ajustement = c(90, 90))
   lissage_r17 <- list(methode = "wh_poisson", plage_ages = c(20, 90), ordre_difference = 3,
                       critere_lissage = "declare", niveau = 0.95, parametre_lissage = 1e7)
   list(
@@ -918,11 +956,23 @@ plans_reference <- function() {
     # coherence_regularite ; désignateurs dans l'ordre H, F, inverse de celui
     # de la table construite (exprès : l'ordre reçu est conservé, les résultats
     # suivent celui de la table construite) ; valeurs illustratives, non
-    # calibrées (raccord médiocre, forme mal spécifiée). Proposée, créée sous
-    # visa du mainteneur à l'étape (R1) de B46 (SANS_REFERENCE d'ici là).
+    # calibrées (raccord médiocre, forme mal spécifiée). Créée sous visa du
+    # mainteneur à l'étape (R1) de B46 (d0b9d2a, M656).
     R18 = p("R18", "plan de R15 avec une fermeture de Denuit-Goderniaux (x* 80 et 82, x_max 90, x_r 86 et 88, omega 125 et 130, niveau 0,95), table finale fermée et nature finale de coherence_regularite",
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
                            validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r18),
+            tables_reference = tables_reference_r8),
+    # R19 (#431 ; spécification d'actuary-approfondi, commentaire 7337279363,
+    # § 3 ; M659, P-E : même jeu et même graine que R15, réemploi A1 de
+    # GRAINE_MONTE_CARLO_R15) : plan de R15, avec l'étape fermeture (Kannisto
+    # K2) entre lissage et coherence_regularite ; valeurs illustratives, non
+    # calibrées (forme mal spécifiée : Kannisto ajusté sur une loi de
+    # Gompertz-Makeham, constat relevant de #236). Proposée, créée sous visa
+    # du mainteneur à la régénération de fin (R2) de B46 (SANS_REFERENCE d'ici
+    # là).
+    R19 = p("R19", "plan de R15 avec une fermeture de Kannisto K2 (x* 70 et 75, x_max 90, x_r 91 et 86, omega 130 et 120, niveau 0,95), table finale fermée, intensité analytique et nature finale de coherence_regularite",
+            plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
+                           validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r19),
             tables_reference = tables_reference_r8))
 }
 

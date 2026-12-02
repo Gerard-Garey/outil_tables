@@ -219,16 +219,20 @@ PARAMETRES_ETAPES <- list(
   # M655) : tous sans défaut ; methode, gouvernant à chaîne unique ; niveau,
   # scalaire de l'étape (P1) ; désignateurs des segments et paramètres par
   # segment en vecteurs parallèles, ordre reçu conservé (aucune entrée dans
-  # ordres_canoniques()) ; plage d'ajustement sous denuit_goderniaux ; entiers
-  # en double (M246), un integer est refusé (M257).
+  # ordres_canoniques()) ; plage d'ajustement sous les trois méthodes (#431) ;
+  # niveau commun à tous les intervalles de l'étape (ADR 0020, annotation du
+  # 02/12/2026, (a), M657) ; entiers en double (M246), un integer est refusé
+  # (M257).
   fermeture = data.frame(
     parametre = c("methode", "niveau", "cle_sexe", "cle_segment", "age_raccordement", "age_fin_table",
                   "provenance_age_fin_table", "age_min_ajustement", "age_max_ajustement"),
     type = c("character", "double", "character", "character", "double", "double", "character", "double", "double"),
-    domaine = c(paste("denuit_goderniaux (seule valeur de cette version) ; cha\u00eene unique, m\u00e9thode de tous les",
+    domaine = c(paste("denuit_goderniaux, kannisto_k2 (maximum de vraisemblance de Poisson sur l'exposition centrale) ou",
+                      "kannisto_k1 (moindres carr\u00e9s sur logit m_x) ; cha\u00eene unique, m\u00e9thode de tous les",
                       "segments du plan"),
-                paste("nombre double unique, fini, 0 < niveau < 1 (intervalle exact de Poisson des observations en",
-                      "zone ferm\u00e9e)"),
+                paste("nombre double unique, fini, 0 < niveau < 1 ; niveau de tous les intervalles de l'\u00e9tape :",
+                      "intervalle exact de Poisson des observations en zone ferm\u00e9e et, sous kannisto_k2, intervalles",
+                      "de Wald des param\u00e8tres et de la m\u00e9thode delta des forces de cellule"),
                 paste("modalit\u00e9s de sexe des segments d\u00e9clar\u00e9s, une par segment, si sexe est dans la segmentation ;",
                       "character(0) explicite sinon"),
                 paste("modalit\u00e9s du r\u00f4le segment des segments d\u00e9clar\u00e9s, une par segment, si segment est dans la",
@@ -241,7 +245,8 @@ PARAMETRES_ETAPES <- list(
     recette = NA_character_,
     selon = c(NA, NA, NA, NA, NA, NA, NA, "methode", "methode"),
     valeurs = I(list(character(0), character(0), character(0), character(0), character(0), character(0),
-                     character(0), "denuit_goderniaux", "denuit_goderniaux")),
+                     character(0), c("denuit_goderniaux", "kannisto_k2", "kannisto_k1"),
+                     c("denuit_goderniaux", "kannisto_k2", "kannisto_k1"))),
     stringsAsFactors = FALSE),
   # Test d'homogénéité entre segments (#168 ; F10) : paramètres à valeur
   # entière en double (M246), un integer est refusé (M257) ; segmentation du
@@ -1423,10 +1428,15 @@ table_construite <- function(etapes, segmentation, nom_etape) {
 # lignes de la table construite d'âge inférieur au premier âge fermé (clés,
 # age, qx ; etat recopié dans etat_construite), etat_construite des autres
 # lignes égal à l'état du producteur dans la plage, NA au-delà ; (viii) mêmes
-# segments, dans le même ordre, que la table construite ; (ix) sorties à
-# deux lignes (qx, intensite), intensite_analytique NULL, zone_fermee NULL
-# sans fermeture, sinon une ligne par segment dans leur ordre. Rend TRUE,
-# invisible.
+# segments, dans le même ordre, que la table construite ; (ix) zone_fermee
+# NULL sans fermeture, sinon une ligne par segment dans leur ordre ;
+# intensite_analytique non NULL si et seulement si la fermeture est de
+# Kannisto (K2 ou K1 ; #431, ADR 0020, annotation du 02/12/2026, (f)) :
+# structure exacte (deux lignes par segment, ln_b puis c), forme, age_min et
+# age_max égaux à x_r et omega de zone_fermee, valeur finie, c > 0 ; sorties
+# à 2 + (intensite_analytique non NULL) lignes ; (x) sous Kannisto, qx de
+# [x_r, omega) identical() à valeurs_kannisto() (module fermeture) sur les
+# paramètres relus dans intensite_analytique. Rend TRUE, invisible.
 controler_table_finale <- function(finale, construite, segmentation, fermee) {
   hors <- function(i, quoi)
     stop(sprintf("controler_table_finale() : invariant (%s) : %s (erreur de programmation).", i, quoi), call. = FALSE)
@@ -1489,14 +1499,36 @@ controler_table_finale <- function(finale, construite, segmentation, fermee) {
     if (!identical(v$etat_construite[autres], attendu) || any(is.na(attendu) != (v$age[autres] > pmax_)))
       hors("vii", "etat_construite des lignes fermées")
   }
-  so <- finale[["sorties"]]
-  if (!is.data.frame(so) || nrow(so) != 2L || !identical(so$sortie, c("qx", "intensite")))
-    hors("ix", "sorties à deux lignes (qx, intensite)")
-  if (!is.null(finale[["intensite_analytique"]])) hors("ix", "intensite_analytique non NULL")
   z <- finale[["zone_fermee"]]
   if (!fermee && !is.null(z)) hors("ix", "zone_fermee non NULL sans fermeture")
   if (fermee && (!is.data.frame(z) || nrow(z) != length(segs) || !identical(cle_de(z), segs)))
     hors("ix", "zone_fermee : une ligne par segment, dans leur ordre")
+  kannisto <- fermee && length(z$methode) && all(z$methode %in% METHODES_KANNISTO)
+  ia <- finale[["intensite_analytique"]]
+  so <- finale[["sorties"]]
+  noms_sorties <- c("qx", "intensite", if (kannisto) "intensite_analytique")
+  if (!is.data.frame(so) || nrow(so) != length(noms_sorties) || !identical(so$sortie, noms_sorties))
+    hors("ix", sprintf("sorties à %d lignes (%s)", length(noms_sorties), paste(noms_sorties, collapse = ", ")))
+  if (!kannisto && !is.null(ia)) hors("ix", "intensite_analytique non NULL hors fermeture de Kannisto")
+  if (kannisto) {
+    n <- length(segs)
+    i2 <- rep(seq_len(n), each = 2L)
+    if (!identical(class(ia), "data.frame") || !all(names(attributes(ia)) %in% c("names", "row.names", "class")) ||
+        !identical(names(ia), c("transition", segmentation, "forme", "age_min", "age_max", "parametre", "valeur")) ||
+        nrow(ia) != 2L * n || !identical(cle_de(ia), segs[i2]) || !identical(ia$transition, v$transition[seq_len(2L * n)]) ||
+        !identical(ia$forme, rep("kannisto", 2L * n)) || !identical(ia$parametre, rep(c("ln_b", "c"), n)) ||
+        !identical(ia$age_min, as.integer(z$age_raccordement[i2])) || !identical(ia$age_max, as.integer(z$age_fin_table[i2])) ||
+        !forme_exacte(ia$valeur, "double") || !all(is.finite(ia$valeur)) || !all(ia$valeur[ia$parametre == "c"] > 0))
+      hors("ix", "intensite_analytique : structure, forme, bornes d'âge, valeurs finies, c > 0")
+    # (x) : q de [x_r, omega) recalculé depuis les paramètres relus.
+    for (i in seq_len(n)) {
+      l <- which(cle_v == segs[i] & v$age >= ia$age_min[2L * i] & v$age < ia$age_max[2L * i])
+      q <- tryCatch(valeurs_kannisto(ia$valeur[2L * i - 1L], ia$valeur[2L * i], v$age[l], methode = z$methode[i]),
+                    refus_tablexp = function(r) NULL)
+      if (!identical(v$qx[l], q) || length(l) != ia$age_max[2L * i] - ia$age_min[2L * i])
+        hors("x", "qx de la zone fermée différent du recalcul depuis intensite_analytique")
+    }
+  }
   invisible(TRUE)
 }
 
