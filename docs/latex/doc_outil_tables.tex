@@ -17236,11 +17236,13 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     loi est lue par la moyenne de $\mu$ sur la cellule, comme la table
     finale la relit. Face à une intensité de Kannisto continue, c'en est
     la lecture par force constante sur chaque cellule~: l'espérance des
-    décès d'une cellule, $\int \mu\, dE$, n'égale $E^c_x\, \Delta H_x$
-    que si l'exposition est répartie uniformément dans la cellule~; sous
+    décès d'une cellule, $\int \mu\, dE$, est égale à $E^c_x\, \Delta H_x$
+    si l'exposition est répartie uniformément dans la cellule, et en
+    diffère en général sinon~; sous
     le simulateur, qui applique une force constante par âge entier
     (section~\ref{sec:simulation}), elle est exacte, à l'arrondi au jour
-    de la date de l'événement près (section~\ref{sec:fermeture-verifications}).
+    de la date de l'événement près (conversion en jour,
+    section~\ref{sec:simulation}).
   \item \textbf{Estimateur}~: $\hat\theta$ maximise
     \[
       \ell^*(\theta) = \sum_{x \in P,\; E^c_x > 0}
@@ -17851,8 +17853,8 @@ point~3.6). Sous une variante de méthode de ce type, les quatre clés
     (section~\ref{sec:coherence-regularite}). Une pente négative contredit
     le premier critère des Lignes directrices mortalité (chap.~4, II.1,
     p.~37/40~: croissance des taux), sans l'exception des âges très
-    élevés, qui ne vise que les différences premières (lecture de
-    \code{regulatory} du 02/12/2026, non relue ici)~; l'outil la traite
+    élevés, qui ne vise que les différences premières (relue sur
+    l'image de la p.~37/40 par \code{regulatory} le 02/12/2026)~; l'outil la traite
     par l'avertissement, sans verdict.
   \item \textbf{Valeur dégénérée}~: une force non finie (débordement de
     \code{exp()}) ou une valeur fermée hors de $]0, 1[$ en double précision
@@ -18045,7 +18047,7 @@ dominante (même méthode, autre $m_{x_T}$, autre $x_T$ ou autre fenêtre),
 que la spécification recommande de déclarer~; un plan ne portant qu'une
 variante de méthode, cette variante et la variante de Kannisto conseillée
 sous cette méthode (conseil~I2, section~\ref{sec:fermeture-sensibilite})
-se déclarent dans deux plans distincts (option~(b), voie de recours),
+se déclarent dans deux plans distincts (option~(b), section~\ref{sec:fermeture-sensibilite}, voie de recours),
 sans que l'outil en avertisse ni refuse le plan qui s'en passe. Sur les lignes de ce type de
 \code{sensibilite\_variantes}, \code{c\_estime}, \code{ln\_b\_estime} et
 la plage d'ajustement valent \code{NA}~; les colonnes conditionnelles
@@ -18188,7 +18190,7 @@ finale, $m_x = -\ln(1 - q_x)$, tenue pour fixe~:\par}
 unilatéraux) sous $O \sim \text{Poisson}(\theta A)$, à table et
 exposition centrale fixées et décès indépendants~; il est trop étroit en
 cas de surdispersion (hétérogénéité, dépendance entre contrats d'une même
-tête), non quantifiée ici~: il porte sur $O/A$, non sur la loi de
+tête), non quantifiée ici. Il porte sur $O/A$, non sur la loi de
 fermeture. Le texte de statut \code{intervalle} restitué par le moteur ne
 porte pas encore la réserve de surdispersion (issue à venir). Il \textbf{n'est pas calibré} aux âges
 remplacés de la plage d'ajustement, où la loi a été ajustée sur ces mêmes
@@ -19302,14 +19304,14 @@ mal spécifiée n'est pas décelable à $n = 10^5$~; c'est une
 indiscernabilité à cette exposition, non une justesse. (iv)~\emph{K2 et
 K1 sous J3}~: le biais de forme domine (calcul déterministe, $\omega =
 130$~: $r_{96} \approx -3{,}6~\%$, $r_{110} \approx -37{,}6~\%$,
-$r_{129} \approx -84~\%$ sous~K2~; (partie déterministe du constat hors CI, commentaire 7345612608~; non remesurée par la batterie)), la couverture simultanée de~K2 est
+$r_{129} \approx -84~\%$ sous~K2~; partie déterministe du constat hors CI, commentaire 7345612608, non remesurée par la batterie), la couverture simultanée de~K2 est
 nulle,
 sur $Z$ comme sur $Z_d$, et son erreur Monte-Carlo, évaluée en $\hat p =
 0$, vaut~0 sans être nulle. (v)~\emph{Denuit-Goderniaux}~: sous J1, le
 biais de forme domine l'erreur d'estimation à tous les âges relevés
 ($r_{96} \approx +9{,}8~\%$, $r_{110} \approx +65~\%$,
 $r_{129} \approx +641~\%$, (I4) $\approx -12{,}8~\%$~; calcul
-déterministe~; (partie déterministe du constat hors CI, commentaire 7345612608~; non remesurée par la batterie)), de même sous J2~; sous J3, $r$ change de signe sur $Z$
+déterministe~; partie déterministe du constat hors CI, commentaire 7345612608, non remesurée par la batterie), de même sous J2~; sous J3, $r$ change de signe sur $Z$
 et reste faible vers 110~ans, mais (I4) $\approx -9{,}3~\%$ (partie déterministe du constat hors CI, commentaire 7345612608~; non remesurée par la batterie).
 (vi)~\emph{K1 sous J1}~: le biais de forme est négligeable
 ($\lvert B \rvert \le 5{,}3 \cdot 10^{-5}$, T74), mais le reste moyen
