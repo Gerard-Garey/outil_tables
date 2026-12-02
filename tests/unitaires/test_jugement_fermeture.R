@@ -1,0 +1,157 @@
+# -----------------------------------------------------------------------------
+#  tests/unitaires/test_jugement_fermeture.R : jugement d'une fermeture par
+#  ΔH_x contre la loi vraie d'un jeu simulé (issue #236 ; spécification de
+#  l'implémentation et des tests d'actuary-approfondi, commentaire 7340905597
+#  de #236, § 5, tests T72 à T77 ; ADR 0020, seconde annotation du
+#  02/12/2026, (c) ; E2.19, E2.20, E2.27 (4))
+#
+#  Aides : tests/mesures/outils_jugement_fermeture.R (ASCII seul), chargées
+#  par sys.source() ; aucune fonction du package (sur données réelles, aucune
+#  loi vraie n'existe).
+#
+#  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
+#  - identité exacte (identical()) : ΔH^f et la colonne intensite ; z et W
+#    nuls à θ^ = θ_v ;
+#  - approximation numérique à tolérance déclarée : identités (I2), (I2′),
+#    (I4) de l'aide (1e-12) ; erreur type de la bande contre différences
+#    centrées (1e-6) ;
+#  - résultat exact : biais de forme de K2 sous J1 (Fisher-cohérence, T73) ;
+#  - constat de calcul, déterministe : biais de forme de K1 sous J1 (T74) ;
+#  - constat de simulation (E2.19, E2.20) : T76 et T77, n, R, niveau,
+#    régions et fausse alarme écrits ; régions des couvertures exactes sous
+#    Bin(R ; 0,95), de Σ W asymptotiques sous χ²_{2R} ; erreur Monte-Carlo
+#    (R) distincte de l'erreur d'estimation (exposition, n).
+#  Jeux : simulés par l'aide, un seul sexe (H), facteurs 1, sans rachat,
+#  graines graine_jugement(k, r) de la plage [22151200 ; 22211199]
+#  (tests/controles/graines_admises.csv), fixées avant toute exécution ;
+#  changer de graine après un échec est interdit. Témoins de mutation :
+#  chaque test (N) nomme la mutation qui le fait échouer, chaque test (P)
+#  échoue sur l'état antérieur (règle des témoins, C7 du § 1.49).
+# -----------------------------------------------------------------------------
+
+sys.source(file.path(RACINE, "tests", "mesures", "outils_jugement_fermeture.R"), envir = environment())
+
+erreur_de <- function(expr) tryCatch({ force(expr); NULL }, error = function(e) e)
+tous <- function(l) { k <- vapply(l, isTRUE, NA); if (all(k)) TRUE else paste(names(l)[!k], unlist(l[!k]), collapse = " ; ") }
+
+J1 <- LOIS_JUGEMENT$J1
+J3 <- LOIS_JUGEMENT$J3
+OMEGA <- 130L
+Z <- 96:129
+P <- 80:95
+ETATS_Z <- c(ifelse(Z <= 100, "remplacee", "extrapolee"), "fin_de_table")
+DHV1 <- dh_vraie(J1$table, Z)
+juger_forme <- function(dh, table = J1$table) juger_delta_h(c(Z, OMEGA), c(dh, Inf), ETATS_Z, 96L, OMEGA, dh_vraie(table, Z))
+
+# Construction K2 de graine_jugement(0, 1) (première réplication de T76).
+X1 <- construire_table(simuler_jeu_jugement(J1$table, 3e4, graine_jugement(0, 1)), ROLES_JUGEMENT,
+                       plan_jugement("kannisto_k2"))
+V1 <- X1$table$valeurs
+ZF1 <- X1$table$zone_fermee
+S1 <- X1$etapes$fermeture$resultat$segments
+JG1 <- juger_delta_h(V1$age, V1$intensite, V1$etat, ZF1$age_raccordement, ZF1$age_fin_table, DHV1)
+
+verifier("T72 (N) identités de l'aide sur la construction K2 de graine_jugement(0, 1) : dh_fermee identical() à intensite ; p^f_omega / l_fin_sur_l_raccordement - 1, max |ecart_cumule - ln(p^v/p^f)| et |somme d - (e^f - e^v)| <= 1e-12 (approximation numérique) ; resumer_replications() et proportion_mc() (sqrt(0,95 x 0,05 / 60) = 0,0281365716935569 à 1e-14 en relatif) sur des valeurs écrites à la main ; stop() sur omega absent, état modifié, dh_vraie de longueur fausse (mutation : cumul décalé, somme sur j < x)", {
+  a <- JG1$ages; n <- nrow(a)
+  M <- rbind(c(1, 2, 3, 4), c(2, 2, 2, 2))
+  rs <- resumer_replications(M)
+  e_omega <- erreur_de(juger_delta_h(V1$age[V1$age != OMEGA], V1$intensite[V1$age != OMEGA], V1$etat[V1$age != OMEGA], 96L, OMEGA, DHV1))
+  etat_m <- V1$etat; etat_m[V1$age == 110] <- "estimee"
+  e_etat <- erreur_de(juger_delta_h(V1$age, V1$intensite, etat_m, 96L, OMEGA, DHV1))
+  e_long <- erreur_de(juger_delta_h(V1$age, V1$intensite, V1$etat, 96L, OMEGA, DHV1[-1L]))
+  tous(list(
+    intensite = identical(a$dh_fermee, V1$intensite[match(Z, V1$age)]),
+    l_fin = abs(a$survie_fermee[n] / ZF1$l_fin_sur_l_raccordement - 1) <= 1e-12,
+    cumule = max(abs(a$ecart_cumule - log(a$survie_vraie / a$survie_fermee))) <= 1e-12,
+    esperance = abs(sum(a$ecart_survie) - (JG1$resume[["esperance_fermee"]] - JG1$resume[["esperance_vraie"]])) <= 1e-12,
+    resume = isTRUE(all.equal(rs$moyenne, c(2.5, 2), tolerance = 0)) &&
+      abs(rs$erreur_mc[1L] - sqrt(5 / 3) / 2) <= 1e-15 && identical(rs$erreur_mc[2L], 0) &&
+      isTRUE(all.equal(rs$q50, c(2.5, 2), tolerance = 0)),
+    proportion = abs(proportion_mc(0.95, 60) / 0.0281365716935569 - 1) <= 1e-14,
+    stop_omega = !is.null(e_omega) && grepl("manque", conditionMessage(e_omega), fixed = TRUE),
+    stop_etat = !is.null(e_etat) && grepl("ni remplacee ni extrapolee", conditionMessage(e_etat), fixed = TRUE),
+    stop_longueur = !is.null(e_long) && grepl("longueur", conditionMessage(e_long), fixed = TRUE)))
+})
+
+verifier("T73 (N) biais de forme de K2 sous J1, résultat exact (Fisher-cohérence) : E_P = 10000 exp(-0,1 (x - 80)), x = 80 à 95, D = E_P ΔH^v ; état convergee, |ln b* + 10| <= 1e-10, |c* - 0,1| <= 1e-12, max_Z |r| <= 1e-10, |(I4)| <= 1e-10, (I5) <= 1e-12 ; e^v(omega) = 1,750720867259 et (I3) = 9,730839034543e-12 à 1e-9 en relatif (mutation : valeurs évaluées en mu(x + 1/2), max |r| = 5,2e-5)", {
+  f <- appliquer_loi_vraie("kannisto_k2", J1$table, P, Z, OMEGA, 10000 * exp(-0.1 * (P - 80)))
+  j <- juger_forme(f$dh)
+  tous(list(etat = identical(f$etat, "convergee"),
+            ln_b = abs(f$theta[["ln_b"]] + 10) <= 1e-10, c = abs(f$theta[["c"]] - 0.1) <= 1e-12,
+            r = max(abs(j$ages$ecart_relatif)) <= 1e-10,
+            i4 = abs(j$resume[["ecart_relatif_esperance"]]) <= 1e-10,
+            i5 = j$resume[["ecart_survie_max"]] <= 1e-12,
+            e_v = abs(j$resume[["esperance_vraie"]] / 1.750720867259 - 1) <= 1e-9,
+            i3 = abs(j$resume[["survie_vraie_omega"]] / 9.730839034543e-12 - 1) <= 1e-9))
+})
+
+verifier("T74 (N) biais de forme de K1 sous J1, constat de calcul déterministe : max_Z |r| <= 1e-4 ; r_96 = 5,288978e-5 et (I4) = -4,274067e-5 à 1e-3 en relatif ; theta = (-9,998486531866 ; 0,099985251129) à 1e-10 (mutation : régression sur x au lieu de x + 1/2 dans ajuster_kannisto_k1(), max |r| = 2,95e-2)", {
+  f <- appliquer_loi_vraie("kannisto_k1", J1$table, P, Z, OMEGA)
+  j <- juger_forme(f$dh)
+  r <- j$ages$ecart_relatif
+  tous(list(r = max(abs(r)) <= 1e-4,
+            r96 = abs(r[1L] / 5.288978e-5 - 1) <= 1e-3,
+            i4 = abs(j$resume[["ecart_relatif_esperance"]] / -4.274067e-5 - 1) <= 1e-3,
+            theta = abs(f$theta[["ln_b"]] + 9.998486531866) <= 1e-10 && abs(f$theta[["c"]] - 0.099985251129) <= 1e-10))
+})
+
+verifier("T75 (N) bande et W sur la construction de T72 : se_x contre le gradient numérique de logit ΔH (différences centrées, h = 1e-6) à 1e-6 en relatif ; dh_fermee contre force_cellule_kannisto(theta^) à 1e-14 en relatif ; avec theta^ := theta_v et ΔH^f = ΔH^v := force_cellule_kannisto(theta_v) : z identiquement nul et W = 0 exactement ; un âge à ΔH^v >= 1 rend couvert_simultane FALSE (mutation : facteur 1/(ΔH (1 - ΔH)) retiré)", {
+  th <- c(S1$ln_b_estime, S1$c_estime)
+  V <- matrix(c(S1$erreur_type_ln_b^2, S1$covariance_ln_b_c, S1$covariance_ln_b_c, S1$erreur_type_c^2), 2L)
+  b <- bande_kannisto(S1, JG1$ages$dh_fermee, DHV1, Z, 0.95, J1$theta_kannisto)
+  h <- 1e-6
+  lf <- function(t) stats::qlogis(tablexp:::force_cellule_kannisto(t[1L], t[2L], Z))
+  G <- cbind((lf(th + c(h, 0)) - lf(th - c(h, 0))) / (2 * h), (lf(th + c(0, h)) - lf(th - c(0, h))) / (2 * h))
+  se_num <- sqrt(rowSums((G %*% V) * G))
+  s0 <- S1; s0$ln_b_estime <- -10; s0$c_estime <- 0.1
+  fv <- tablexp:::force_cellule_kannisto(-10, 0.1, Z)
+  b0 <- bande_kannisto(s0, fv, fv, Z, 0.95, J1$theta_kannisto)
+  dv <- DHV1; dv[length(dv)] <- 1.2
+  tous(list(se = max(abs(b$se / se_num - 1)) <= 1e-6,
+            force = max(abs(JG1$ages$dh_fermee / tablexp:::force_cellule_kannisto(th[1L], th[2L], Z) - 1)) <= 1e-14,
+            zero = identical(b0$z, rep(0, length(Z))) && identical(b0$W, 0) && isTRUE(b0$couvert_simultane),
+            hors_domaine = identical(bande_kannisto(S1, JG1$ages$dh_fermee, dv, Z, 0.95)$couvert_simultane, FALSE)))
+})
+
+# Constat de simulation T76 : K2 sous J1, n = 3e4, R = 60, graine_jugement(0, r).
+R76 <- 60L
+REP76 <- lapply(seq_len(R76), function(r) une_replication(J1, 3e4, graine_jugement(0, r), "kannisto_k2")$kannisto_k2)
+verifier("T76 (P) constat de simulation, Kannisto K2 sous J1 (bien spécifiée), n = 3e4 têtes, R = 60 réplications sous graine_jugement(0, r), niveau 0,95 : (A) couverture simultanée de la bande sur Z dans au moins 52 réplications (région unilatérale ; fausse alarme P(Bin(60 ; 0,95) <= 51) = 0,00285, asymptotique et conservatrice) ; (B) Σ W dans [81,07 ; 168,08] (quantiles 0,0025 et 0,9975 du χ² à 120 degrés de liberté ; fausse alarme 0,005, asymptotique) ; fausse alarme totale <= 0,0079 ; un refus compte comme non couvert, est exclu de Σ W (région recalculée sur 2 x produits) et cité par son motif (mutations : erreurs types de K2 divisées par 2, multipliées par 2)", {
+  refus <- vapply(REP76, function(e) if (is.null(e$refus)) NA_character_ else e$refus, "")
+  ok <- REP76[is.na(refus)]
+  couverts <- sum(vapply(ok, function(e) isTRUE(e$bande$couvert_simultane), NA))
+  W <- vapply(ok, function(e) e$bande$W, 0)
+  region <- stats::qchisq(c(0.0025, 0.9975), 2 * length(ok))
+  cat(sprintf("  T76 mesuré : %d/%d réplications couvertes, Σ W = %.2f (région [%.2f ; %.2f]), %d refus%s\n", couverts, R76,
+              sum(W), region[1L], region[2L], sum(!is.na(refus)),
+              if (any(!is.na(refus))) paste0(" (", paste(refus[!is.na(refus)], collapse = ", "), ")") else ""))
+  tous(list(couverture = if (couverts >= 52L) TRUE else sprintf("%d réplications couvertes sur %d", couverts, R76),
+            somme_W = if (length(ok) > 0L && sum(W) >= region[1L] && sum(W) <= region[2L]) TRUE
+                      else sprintf("Σ W = %.2f hors de [%.2f ; %.2f]", sum(W), region[1L], region[2L])))
+})
+
+# Témoin négatif T77 : K2 sous J3 (Gompertz-Makeham, hors du modèle de
+# Kannisto), n = 3e4, R = 5, graine_jugement(4, r). La bande est jugée contre
+# ΔH^v de J3 sur Z_d = {x de Z : ΔH^v_x(J3) < 1} (hors de Z_d, la loi vraie
+# sort du domaine de Kannisto et compterait d'office comme non couverte) ;
+# aucune statistique W (non définie contre une loi vraie hors du modèle).
+verifier("T77 (N) témoin négatif du critère, Kannisto K2 sous J3 (Gompertz-Makeham, sans décélération), n = 3e4, R = 5 sous graine_jugement(4, r) : bande jugée sur Z_d = {x de Z : ΔH^v_x(J3) < 1} = 96 à 110 ; 5 constructions produites, couverture simultanée sur Z_d dans 0 réplication sur 5 : le critère n'est pas vide (mutation : test |z_x| <= k retiré de couvert_simultane)", {
+  dv3 <- dh_vraie(J3$table, Z)
+  Zd <- Z[dv3 < 1]
+  res <- lapply(1:5, function(r) {
+    x <- tryCatch(construire_table(simuler_jeu_jugement(J3$table, 3e4, graine_jugement(4, r)), ROLES_JUGEMENT,
+                                   plan_jugement("kannisto_k2")), refus_tablexp = function(e) e)
+    if (inherits(x, "refus_tablexp")) return(list(refus = x$motif))
+    v <- x$table$valeurs
+    bande_kannisto(x$etapes$fermeture$resultat$segments, v$intensite[match(Zd, v$age)], dv3[match(Zd, Z)], Zd, 0.95)
+  })
+  refus <- vapply(res, function(e) if (is.null(e$refus)) NA_character_ else e$refus, "")
+  ok <- res[is.na(refus)]
+  couverts <- sum(vapply(ok, function(e) isTRUE(e$couvert_simultane), NA))
+  cat(sprintf("  T77 mesuré : Z_d = %d à %d ; %d/5 réplications couvertes ; âges où |z| > k par réplication : %s (sur %d) ; max |z| : %s ; %d refus\n",
+              min(Zd), max(Zd), couverts, paste(vapply(ok, function(e) sum(abs(e$z) > e$k), 0L), collapse = ", "), length(Zd),
+              paste(sprintf("%.1f", vapply(ok, function(e) max(abs(e$z)), 0)), collapse = ", "), sum(!is.na(refus))))
+  tous(list(domaine = identical(Zd, 96:110),
+            produits = if (length(ok) == 5L) TRUE else paste("refus :", paste(refus[!is.na(refus)], collapse = ", ")),
+            couverture = if (couverts == 0L) TRUE else sprintf("%d réplications couvertes sur 5", couverts)))
+})
