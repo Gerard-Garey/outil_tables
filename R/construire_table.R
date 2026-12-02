@@ -1472,8 +1472,9 @@ table_construite <- function(etapes, segmentation, nom_etape) {
 # invariants : (i) liste nue, seul attribut names, six noms dans l'ordre ;
 # (ii) axes et cles ; (iii) valeurs : data.frame nu, colonnes et types, clés
 # de la classe et du type de la table construite, au moins une ligne, aucun
-# NA hors etat_construite ; (iv) âges croissants et contigus par table ; (v)
-# qx fini dans [0, 1], intensite identical() à -log1p(-qx) ; (vi) états de
+# NA hors etat_construite ; (iv) lignes de chaque table contiguës, âges
+# croissants et contigus par table ; (v) qx fini dans [0, 1], intensite
+# identical() à -log1p(-qx) ; (vi) états de
 # ETATS_TABLE_FINALE dans l'ordre des blocs ; avec fermeture, une seule
 # ligne fin_de_table par table, la dernière, qx == 1, Inf à cette seule
 # ligne ; sans fermeture, tout estimee ; (vii) lignes estimee identical() aux
@@ -1516,10 +1517,12 @@ controler_table_finale <- function(finale, construite, segmentation, fermee) {
   cle_v <- cle_de(v)
   cle_c <- cle_de(tc)
   segs <- unique(cle_v)
-  for (s in segs) {
-    a <- v$age[cle_v == s]
-    if (any(diff(a) != 1L) || is.unsorted(which(cle_v == s))) hors("iv", "âges non croissants ou non contigus, ou table non contiguë")
-  }
+  # Lignes de chaque table contiguës, tables dans l'ordre de première
+  # apparition (leur ordre est comparé à celui de la table construite en
+  # (viii)) : le rang de la table de chaque ligne ne décroît jamais.
+  if (is.unsorted(match(cle_v, segs))) hors("iv", "âges non croissants ou non contigus, ou table non contiguë")
+  for (s in segs)
+    if (any(diff(v$age[cle_v == s]) != 1L)) hors("iv", "âges non croissants ou non contigus, ou table non contiguë")
   if (!all(is.finite(v$qx)) || !all(v$qx >= 0 & v$qx <= 1)) hors("v", "qx fini dans [0, 1]")
   if (!identical(v$intensite, -log1p(-v$qx))) hors("v", "intensite différente de -log1p(-qx)")
   rang <- match(v$etat, ETATS_TABLE_FINALE)

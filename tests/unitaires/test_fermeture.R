@@ -429,6 +429,19 @@ verifier("T23 (N) contrat de controler_table_finale() : neuf invariants violés 
   }, NA)
   if (!base) "table de référence rejetée" else if (all(res)) TRUE else paste("invariants non relevés :", paste(names(m)[!res], collapse = ", "))
 })
+verifier("T23 (N) invariant (iv), contiguïté des tables (#430) : lignes des segments entrelacées (âges croissants et contigus dans chaque table) -> erreur « invariant (iv) » ; table rangée par segment admise (mutation : is.unsorted(which(cle_v == s)), toujours faux)", {
+  t <- X$table
+  v <- t$valeurs
+  # Une ligne de H, une de F, etc. : les âges de chaque table restent croissants et contigus.
+  u <- t
+  u$valeurs <- v[order(ave(seq_len(nrow(v)), v$sexe, FUN = seq_along), match(v$sexe, unique(v$sexe))), ]
+  rownames(u$valeurs) <- NULL
+  e <- erreur_de(CTF(u))
+  ages_ok <- all(vapply(split(u$valeurs$age, u$valeurs$sexe), function(a) all(diff(a) == 1L), NA))
+  tous(list(entrelacee = ages_ok && !identical(u$valeurs$sexe, v$sexe) && !is.null(e) && !inherits(e, "refus_tablexp") &&
+              startsWith(conditionMessage(e), "controler_table_finale() : invariant (iv)"),
+            rangee = is.null(erreur_de(CTF(t)))))
+})
 verifier("T23 sans fermeture : un état autre que estimee, ou une zone_fermee, -> erreur de programmation", {
   t <- X0$table
   u <- t; u$valeurs$etat[1L] <- "remplacee"
