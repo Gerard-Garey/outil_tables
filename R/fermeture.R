@@ -285,7 +285,10 @@ STATUTS_KANNISTO_K2 <- local({
                                                    "\u00e9gale \u00e0 l_\u03c9/l_{x_r} de la table finale en",
                                                    "arithm\u00e9tique exacte (somme t\u00e9lescopique), approximation",
                                                    "num\u00e9rique ; masse que q_\u03c9 = 1 fait mourir en \u03c9, que la",
-                                                   "loi r\u00e9partirait au-del\u00e0 de \u03c9")),
+                                                   "loi r\u00e9partirait au-del\u00e0 de \u03c9 ; si expm1(c (\u03c9 \u2212 x_r))",
+                                                   "d\u00e9borde en double pr\u00e9cision, H(\u03c9) \u2212 H(x_r) est \u00e9valu\u00e9e par",
+                                                   "ln(1 + e^u) = max(u, 0) + log1p(e^{\u2212|u|}), u = ln b + c t (identit\u00e9",
+                                                   "exacte) ; S(\u03c9)/S(x_r) \u2265 e^{\u2212(\u03c9 \u2212 x_r)} > 0")),
     c("qx_remplacee", paste("q_x = 1 \u2212 exp(\u2212\u0394H_x) de la loi de Kannisto ajust\u00e9e, aux \u00e2ges de",
                                 "la plage de la table construite \u00e0 partir de x_r ; statut des param\u00e8tres",
                                 "estim\u00e9s, sans intervalle sur q_x hors de la plage d'ajustement")),
@@ -324,8 +327,8 @@ STATUTS_KANNISTO_K1 <- local({
                                       "arithm\u00e9tique exacte, approximation num\u00e9rique en double pr\u00e9cision ;",
                                       "sans intervalle, aucune propri\u00e9t\u00e9 d'estimateur \u00e9tablie (E2.20) ;",
                                       "approxime logit \u03bc(x + \u00bd) par logit \u0394H_x,",
-                                      "|\u0394H_x/\u03bc(x+\u00bd) \u2212 1| \u2264 2 sinh(c/2)/c \u2212 1 (\u2248",
-                                      "c\u00b2/24, pour 0 < c \u2264 4) : sur une table exactement de Kannisto, \u0109",
+                                      "|\u0394H_x/\u03bc(x+\u00bd) \u2212 1| \u2264 2 sinh(c/2)/c \u2212 1 pour tout c > 0",
+                                      "(\u2248 c\u00b2/24 quand c est petit) : sur une table exactement de Kannisto, \u0109",
                                       "porte un biais de forme (constat de calcul : \u22121,6e-4 en relatif pour b =",
                                       "e\u207b\u00b9\u2070, c = 0,1, plage 80-100)")),
     c("survie_loi_fin_sur_raccordement", paste("S(\u03c9)/S(x_r) = exp(\u2212(H(\u03c9) \u2212 H(x_r))) sous la loi",
@@ -334,7 +337,10 @@ STATUTS_KANNISTO_K1 <- local({
                                                    "\u00e9gale \u00e0 l_\u03c9/l_{x_r} de la table finale en",
                                                    "arithm\u00e9tique exacte (somme t\u00e9lescopique), approximation",
                                                    "num\u00e9rique ; masse que q_\u03c9 = 1 fait mourir en \u03c9, que la",
-                                                   "loi r\u00e9partirait au-del\u00e0 de \u03c9")),
+                                                   "loi r\u00e9partirait au-del\u00e0 de \u03c9 ; si expm1(c (\u03c9 \u2212 x_r))",
+                                                   "d\u00e9borde en double pr\u00e9cision, H(\u03c9) \u2212 H(x_r) est \u00e9valu\u00e9e par",
+                                                   "ln(1 + e^u) = max(u, 0) + log1p(e^{\u2212|u|}), u = ln b + c t (identit\u00e9",
+                                                   "exacte) ; S(\u03c9)/S(x_r) \u2265 e^{\u2212(\u03c9 \u2212 x_r)} > 0")),
     c("qx_remplacee", paste("q_x = 1 \u2212 exp(\u2212\u0394H_x) de la loi de Kannisto ajust\u00e9e, aux \u00e2ges de",
                                 "la plage de la table construite \u00e0 partir de x_r ; calcul d\u00e9terministe, sans",
                                 "intervalle")),
@@ -652,15 +658,36 @@ valeurs_kannisto <- function(ln_b, c, ages, segment = NULL, methode) {
 
 # S(omega) / S(x_r) = exp(-(H(omega) - H(x_r))) sous la loi ajustée non
 # tronquée, en forme close (même identité que force_cellule_kannisto() sur
-# [x_r, omega) ; A6, § 1.8) ; réemployée par #432.
+# [x_r, omega) ; A6, § 1.8) ; réemployée par #432. Forme hybride (suites de
+# l'audit de #431, C2 ; spécification d'actuary-approfondi de #236, § 7) : la
+# forme close si expm1(c (omega - x_r)) est fini (bits inchangés) ; sinon,
+# forme log-stable H(omega) - H(x_r) = (sp(ln b + c omega) - sp(ln b + c
+# x_r)) / c, sp(u) = ln(1 + e^u) = max(u, 0) + log1p(e^-|u|) (identité
+# exacte). Comme mu < 1, S(omega)/S(x_r) >= e^-(omega - x_r) >= e^-130 > 0
+# (omega <= AGE_ABERRANT, contrôlé par le plan ; e^-130 représentable en
+# double) : la valeur n'est jamais nulle pour des entrées finies du plan.
+# Vectorisée élément par élément : arguments recyclés à la plus grande
+# longueur, choix de la forme par élément selon expm1(c (omega - x_r)) fini
+# (en scalaire, mêmes bits que la seule forme close) ; sp() par pmax().
 survie_kannisto <- function(ln_b, c, x_r, omega) {
-  exp(-log1p(stats::plogis(ln_b + c * x_r) * expm1(c * (as.double(omega) - as.double(x_r)))) / c)
+  n <- max(length(ln_b), length(c), length(x_r), length(omega))
+  ln_b <- rep_len(ln_b, n); c <- rep_len(c, n)
+  x_r <- rep_len(as.double(x_r), n); omega <- rep_len(as.double(omega), n)
+  e <- expm1(c * (omega - x_r))
+  v <- exp(-log1p(stats::plogis(ln_b + c * x_r) * e) / c)
+  k <- which(!is.finite(e))
+  if (length(k)) {
+    sp <- function(u) pmax(u, 0) + log1p(exp(-abs(u)))
+    v[k] <- exp(-(sp(ln_b[k] + c[k] * omega[k]) - sp(ln_b[k] + c[k] * x_r[k])) / c[k])
+  }
+  v
 }
 
 # survie_kannisto() contrôlée (restitution de l'étape) : une valeur non finie
-# ou nulle (dépassement de expm1(c (omega - x_r)) en double précision) lève
-# kannisto_valeur_degeneree, jamais un 0 ou un NaN restitué ; `segment` et
-# `methode` comme valeurs_kannisto().
+# ou nulle lève kannisto_valeur_degeneree, jamais un 0 ou un NaN restitué
+# (garde conservé : inatteignable pour des entrées finies du plan depuis la
+# forme log-stable, atteint par une entrée NaN) ; `segment` et `methode` comme
+# valeurs_kannisto().
 survie_kannisto_controlee <- function(ln_b, c, x_r, omega, segment = NULL, methode) {
   v <- survie_kannisto(ln_b, c, x_r, omega)
   if (!(is.finite(v) && v > 0))

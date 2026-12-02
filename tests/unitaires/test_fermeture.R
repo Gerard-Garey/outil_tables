@@ -800,15 +800,20 @@ verifier("T45 (P) forme close de la force de cellule contre stats::integrate() (
   q40 <- vapply(c(0.05, 0.1, 0.2), function(c_) -expm1(-FC(40, c_, 0)), 0)
   e <= 1e-12 && all(q40 < 0.6321206)
 })
-verifier("T46 (N) borne C1 : |DeltaH_x / mu(x + 1/2) - 1| <= beta(c) = 2 sinh(c/2)/c - 1 (max r <= beta + 1e-13 en absolu : erreur d'arrondi de max r - beta mesurée au plus à 3,3e-15, atteinte à c = 0,1, sur les quatre c ; min r >= -(c²/24) e^(c/2) / 8) pour c = 0,01, 0,1, 0,2, 1 sur u dans [-40, 40] ; témoin : u = -35, c = 0,1, r > c²/24 (mutation : borne c²/24)", {
+verifier("T46 (N) borne C1 : |DeltaH_x / mu(x + 1/2) - 1| <= beta(c) = 2 sinh(c/2)/c - 1 (max r <= beta + 1e-13 en absolu : erreur d'arrondi de max r - beta mesurée au plus à 3,3e-15, atteinte à c = 0,1, sur les quatre c ; min r >= -(c²/24) e^(c/2) / 8) pour c = 0,01, 0,1, 0,2, 1 sur u dans [-40, 40] ; borne pour tout c > 0 (spécification de #236, § 7, Q1) : pour c = 6, 10, 20, 50 sur u dans [-60, 60], max r <= beta (1 + 1e-12) (écart relatif mesuré au plus à 5,1e-16 ; l'absolu 1e-13 ne tient pas à c = 20 : 2,3e-13) et min r >= -1/2 ; témoin : u = -35, c = 0,1, r > c²/24 (mutation : borne c²/24)", {
   u <- seq(-40, 40, by = 0.001)
   ok <- vapply(c(0.01, 0.1, 0.2, 1), function(c_) {
     r <- FC(u, c_, 0) / stats::plogis(u + c_ / 2) - 1
     b <- 2 * sinh(c_ / 2) / c_ - 1
     max(r) <= b + 1e-13 && min(r) >= -(c_^2 / 24) * exp(c_ / 2) / 8
   }, NA)
+  u60 <- seq(-60, 60, by = 0.001)
+  grands <- vapply(c(6, 10, 20, 50), function(c_) {
+    r <- FC(u60, c_, 0) / stats::plogis(u60 + c_ / 2) - 1
+    max(r) <= (2 * sinh(c_ / 2) / c_ - 1) * (1 + 1e-12) && min(r) >= -0.5
+  }, NA)
   r35 <- FC(-35, 0.1, 0) / stats::plogis(-35 + 0.05) - 1
-  all(ok) && r35 > 0.1^2 / 24
+  all(ok) && all(grands) && r35 > 0.1^2 / 24
 })
 
 # --- B′. K2
@@ -928,14 +933,50 @@ verifier("T53 (N) branche information de ajuster_kannisto_k2() (injection des d�
   identical(a$etat, "information") && identical(a$iterations, 0L) && identical(b$etat, "information") &&
     identical(b$iterations, 0L) && identical(t$etat, "convergee") && identical(t$iterations, 0L)
 })
-verifier("M2 (audit de #431) survie de la loi ajustée non finie ou nulle (ln b = -10, c = 25, x_r = 86, omega = 120 : expm1(850) infini) -> kannisto_valeur_degeneree, aucune survie 0 restituée (mutation : contrôle retiré)", {
+verifier("M2 (P) (audit de #431, C2) survie de la loi ajustée sous débordement de expm1 (ln b = -10, c = 25, x_r = 86, omega = 120 : expm1(850) infini) : forme log-stable, 1,713908e-15 (1e-6 en relatif sur la valeur écrite) contre exp(-somme des forces de cellule) à 1e-13 en relatif, >= e^-(omega - x_r), admise par survie_kannisto_controlee() ; point non saturé (u_r = ln b + c x_r = -5, c = 25, x_r = 91, omega = 125 : 2,093935e-15, > e^-34) contre exp(-somme des forces de cellule) à 1e-13 en relatif ; vecteur (ln b = -2300, -2200 ; c = 25, x_r = 91, omega = 125) identical() aux appels scalaires (4,658886e-15 et 1,713908e-15) ; bits de la forme close inchangés là où expm1(c (omega - x_r)) est fini (identical(), grille) ; garde conservé : entrée NaN -> kannisto_valeur_degeneree (échoue à 470e178 : survie 0, refusée ; mutations : contrôle du garde retiré ; sp(u) = u ; max() au lieu de pmax() dans sp())", {
   v <- tablexp:::survie_kannisto(-10, 25, 86, 120)
-  tous(list(brute = identical(v, 0),
+  close_ <- function(ln_b, c_, xr, om) exp(-log1p(stats::plogis(ln_b + c_ * xr) * expm1(c_ * (om - xr))) / c_)
+  g <- expand.grid(ln_b = c(-30, -10, -3), c_ = c(0.05, 0.1, 1, 5, 20), xr = c(86, 100), om = c(101, 120, 130))
+  g <- g[is.finite(expm1(g$c_ * (g$om - g$xr))), ]
+  bits <- all(vapply(seq_len(nrow(g)), function(i)
+    identical(tablexp:::survie_kannisto(g$ln_b[i], g$c_[i], g$xr[i], g$om[i]), close_(g$ln_b[i], g$c_[i], g$xr[i], g$om[i])), NA))
+  # Le cas de l'audit est saturé (v = e^-34 exactement) ; le point u_r = -5 ne l'est pas.
+  ns <- tablexp:::survie_kannisto(-5 - 25 * 91, 25, 91, 125)
+  vv <- tablexp:::survie_kannisto(c(-2300, -2200), 25, 91, 125)
+  tous(list(valeur = abs(v / exp(-sum(FC(-10, 25, 86:119))) - 1) <= 1e-13 && abs(v / 1.713908e-15 - 1) <= 1e-6,
+            non_sature = !is.finite(expm1(25 * (125 - 91))) && abs(ns / exp(-sum(FC(-5 - 25 * 91, 25, 91:124))) - 1) <= 1e-13 &&
+              abs(ns / 2.093935e-15 - 1) <= 1e-6,
+            vecteur = identical(vv, c(tablexp:::survie_kannisto(-2300, 25, 91, 125), tablexp:::survie_kannisto(-2200, 25, 91, 125))) &&
+              abs(vv[1L] / 4.658886e-15 - 1) <= 1e-6 && abs(vv[2L] / 1.713908e-15 - 1) <= 1e-6,
+            borne = v >= exp(-(120 - 86)),
             valeurs = all(tablexp:::valeurs_kannisto(-10, 25, 86:119, methode = "kannisto_k1") < 1),
-            refus = controle(refus_de(tablexp:::survie_kannisto_controlee(-10, 25, 86, 120, c(sexe = "H"), "kannisto_k1")),
+            controlee = identical(tablexp:::survie_kannisto_controlee(-10, 25, 86, 120, c(sexe = "H"), "kannisto_k1"), v),
+            bits = nrow(g) > 0L && bits,
+            garde = controle(refus_de(tablexp:::survie_kannisto_controlee(NaN, 0.1, 86, 120, c(sexe = "H"), "kannisto_k1")),
                              "kannisto_valeur_degeneree", fragment = c("Fermeture (Kannisto K1), segment sexe = « H »", "S(ω)/S(x_r)")),
             admise = identical(tablexp:::survie_kannisto_controlee(-10, 0.1, 86, 120, methode = "kannisto_k2"),
                                tablexp:::survie_kannisto(-10, 0.1, 86, 120))))
+})
+# Témoin d'intégration C1 (audit de #431 ; spécification d'actuary-approfondi
+# de #236, § 7) : JEU, positionnement smr sur une référence écrite à la main
+# raide (q_89 = 1e-10, q_90 = 0,3 pour les deux sexes, le reste comme
+# reference()) ; K1 sur [89, 90], x_r = 91, omega = 125 : c estimé ~ 22,3,
+# expm1(c (omega - x_r)) infini. Refusé à 470e178 (kannisto_valeur_degeneree,
+# segment F) ; admis par la forme log-stable de survie_kannisto().
+T_RAIDE <- reference(qh = replace(q_ref(1.2), c(90L, 91L), c(1e-10, 0.3)),
+                     qf = replace(q_ref(0.7), c(90L, 91L), c(1e-10, 0.3)))  # indices 90 et 91 : âges 89 et 90
+verifier("C1 (P) (audit de #431) K1 raide (référence à q_89 = 1e-10, q_90 = 0,3 ; P = [89, 90], x_r = 91, omega = 125) : construction admise, c estimé dans [22,30 ; 22,35] pour H et F, expm1(c (omega - x_r)) infini, survie_loi_fin_sur_raccordement contre l_fin_sur_l_raccordement à 1e-12 en relatif (échoue à 470e178 : kannisto_valeur_degeneree, segment F)", {
+  f <- modifier(FK1, age_raccordement = c(91, 91), age_fin_table = c(125, 125), age_min_ajustement = c(89, 89),
+                age_max_ajustement = c(90, 90))
+  x <- tryCatch(construire(plan_f(fermeture = f), tables = list(tv = T_RAIDE)), refus_tablexp = function(r) r)
+  if (inherits(x, "refus_tablexp")) return(sprintf("refus %s : %s", x$motif, conditionMessage(x)))
+  s <- x$etapes$fermeture$resultat$segments; z <- x$table$zone_fermee
+  l <- z$l_fin_sur_l_raccordement[match(s$sexe, z$sexe)]
+  tous(list(segments = identical(sort(s$sexe), c("F", "H")),
+            pente = all(s$c_estime >= 22.30 & s$c_estime <= 22.35),
+            debordement = all(!is.finite(expm1(s$c_estime * (125 - 91)))),
+            survie = all(is.finite(s$survie_loi_fin_sur_raccordement) & s$survie_loi_fin_sur_raccordement > 0) &&
+              all(abs(s$survie_loi_fin_sur_raccordement / l - 1) <= 1e-12)))
 })
 verifier("T54 (N) restitutions sur P : lignes de ajustement_ages = âges de P ; D et E^c identical() aux sommes ; A, résidus et bornes delta égaux aux formules (1e-14) ; déviance = somme des carrés (1e-12) ; Wald = theta^ ± z se, se de solve(I) recalculée (1e-12) (mutation : lignes sur [x_r, omega))", {
   F2 <- XK2$etapes$fermeture
@@ -1117,6 +1158,10 @@ verifier("T67 graphe : fermeture n'appelle que outils et donnees (stats par ::)"
   cibles <- unique(sub("^ *fermeture -> ([a-z_]+).*$", "\\1", grep("^ *fermeture -> ", sortie$sortie, value = TRUE)))
   identical(sortie$statut, 0L) && all(cibles %in% c("outils", "donnees"))
 })
+# Phrase de C2 (suites de l'audit de #431 ; spécification de #236, § 7), mot
+# pour mot, à la fin de survie_loi_fin_sur_raccordement sous K2 et sous K1.
+C2_SURVIE <- paste("au-delà de ω ; si expm1(c (ω − x_r)) déborde en double précision, H(ω) − H(x_r) est évaluée par",
+                   "ln(1 + e^u) = max(u, 0) + log1p(e^{−|u|}), u = ln b + c t (identité exacte) ; S(ω)/S(x_r) ≥ e^{−(ω − x_r)} > 0")
 verifier("paramètres de l'étape sous K2 et K1 : échos, textes de forme, référence, écarts, statuts (toutes les lignes), algorithme sous K2 seulement ; ajustement_ages sous K2 seulement", {
   p2 <- XK2$etapes$fermeture$parametres; p1 <- XK1$etapes$fermeture$parametres
   base <- c(tablexp:::PARAMETRES_ETAPES$fermeture$parametre, "plage_table_construite", "forme", "reference_methode", "ecarts", "statuts")
@@ -1126,7 +1171,9 @@ verifier("paramètres de l'étape sous K2 et K1 : échos, textes de forme, réf�
               identical(p2$algorithme, tablexp:::texte_moteur(tablexp:::ALGORITHME_KANNISTO_K2)),
             statuts = identical(p2$statuts, tablexp:::texte_moteur(tablexp:::STATUTS_KANNISTO_K2)) &&
               identical(p1$statuts, tablexp:::texte_moteur(tablexp:::STATUTS_KANNISTO_K1)) &&
-              grepl("≤ 2 sinh(c/2)/c − 1 (≈ c²/24, pour 0 < c ≤ 4)", p1$statuts$statut[1L], fixed = TRUE) &&
+              grepl("≤ 2 sinh(c/2)/c − 1 pour tout c > 0 (≈ c²/24 quand c est petit)", p1$statuts$statut[1L], fixed = TRUE) &&
+              all(vapply(list(p2, p1), function(p) endsWith(p$statuts$statut[p$statuts$grandeur == "survie_loi_fin_sur_raccordement"],
+                                                            C2_SURVIE), NA)) &&
               identical(p1$statuts$statut[p1$statuts$grandeur == "intervalle"],
                         F_$parametres$statuts$statut[F_$parametres$statuts$grandeur == "intervalle"]) &&
               grepl("(directement : la vraisemblance de K2 porte sur ces décès et ces expositions)",
