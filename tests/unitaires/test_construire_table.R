@@ -320,6 +320,15 @@ VALEUR_TYPE <- list(donnees.exclusions = list(character(0), "exclusions_invalide
                     fermeture.provenance_age_fin_table = list("choix de l'entreprise", "provenance_age_fin_table_invalide"),
                     fermeture.age_min_ajustement = list(80, "plage_ajustement_invalide"),
                     fermeture.age_max_ajustement = list(90, "plage_ajustement_invalide"),
+                    fermeture.ages_sensibilite = list(60, "ages_sensibilite_invalides"),
+                    fermeture.taux_techniques = list(0.025, "taux_techniques_invalides"),
+                    fermeture.convention_paiement = list("a_echoir", "convention_paiement_invalide"),
+                    fermeture.variantes_age_fin_table = list(numeric(0), "variantes_age_fin_table_invalides"),
+                    fermeture.variante_methode = list("aucune", "variante_methode_invalide"),
+                    fermeture.variante_age_raccordement = list(86, "age_raccordement_invalide"),
+                    fermeture.variante_age_fin_table = list(110, "age_fin_table_invalide"),
+                    fermeture.variante_age_min_ajustement = list(80, "plage_ajustement_invalide"),
+                    fermeture.variante_age_max_ajustement = list(90, "plage_ajustement_invalide"),
                     homogeneite.plage_ages = list(c(20, 90), "plage_ages_invalide"),
                     homogeneite.tranches_age = list(c(20, 50), "tranches_age_invalides"),
                     homogeneite.replications = list(99, "replications_invalides"),
@@ -368,10 +377,22 @@ plan_coherence <- function() modifier(plan_lissage(), etapes = c(plan_lissage()$
 # productrice lissage est exigée ; un segment déclaré, k = 1, pour que les
 # témoins de type des paramètres par segment, de longueur 1, ne lèvent pas le
 # refus de longueur).
+# Sensibilité (#432) : un âge, un taux, sans variante (variante_methode =
+# aucune) ; plan_fermeture_variante() : variante de méthode
+# denuit_goderniaux, pour les témoins de type des paramètres variante_age_*,
+# interdits sous aucune.
 plan_fermeture <- function() modifier(plan_lissage(), etapes = c(plan_lissage()$etapes, list(
   fermeture = list(methode = "denuit_goderniaux", niveau = 0.95, cle_sexe = "H", cle_segment = character(0),
                    age_raccordement = 86, age_fin_table = 110, provenance_age_fin_table = "choix de l'entreprise",
-                   age_min_ajustement = 80, age_max_ajustement = 90))))
+                   age_min_ajustement = 80, age_max_ajustement = 90, ages_sensibilite = 60, taux_techniques = 0.025,
+                   convention_paiement = "a_echoir", variantes_age_fin_table = numeric(0), variante_methode = "aucune"))))
+plan_fermeture_variante <- function() {
+  p <- plan_fermeture()
+  p$etapes$fermeture <- c(modifier(p$etapes$fermeture, variante_methode = "denuit_goderniaux"),
+                          list(variante_age_raccordement = 86, variante_age_fin_table = 110,
+                               variante_age_min_ajustement = 80, variante_age_max_ajustement = 90))
+  p
+}
 # Plan complet muni de l'étape importance_exclusions (#69, non aléatoire).
 plan_importance <- function() modifier(plan_complet(), etapes = c(plan_complet()$etapes, list(
   importance_exclusions = list(niveau = 0.95))))
@@ -380,6 +401,7 @@ plan_de <- function(cle) {
   else if (startsWith(cle, "positionnement.")) plan_positionnement()
   else if (cle %in% c("lissage.niveau", "lissage.intervalle_lissage")) plan_lissage_poisson()
   else if (startsWith(cle, "lissage.")) plan_lissage()
+  else if (startsWith(cle, "fermeture.variante_age_")) plan_fermeture_variante()
   else if (startsWith(cle, "fermeture.")) plan_fermeture()
   else if (startsWith(cle, "homogeneite.")) plan_homogeneite()
   else if (startsWith(cle, "coherence_regularite.")) plan_coherence()

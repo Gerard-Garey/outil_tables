@@ -441,6 +441,17 @@ TOLERANCES <- c(
   "fermeture/parametres/age_max_ajustement" = 0, "fermeture/parametres/plage_table_construite" = 0,
   "fermeture/niveau" = 0, "fermeture/age_raccordement" = 0, "fermeture/age_fin_table" = 0,
   "fermeture/age_min_ajustement" = 0, "fermeture/age_max_ajustement" = 0,
+  # Sensibilité (#432 ; R18, R19) : exacte, paramètres déclarés (âges, taux,
+  # grille omega', âges de la variante de méthode) et leurs échos dans la
+  # fiche ; taux recopié dans resultat/sensibilite (NA pour les espérances).
+  "fermeture/parametres/ages_sensibilite" = 0, "fermeture/parametres/taux_techniques" = 0,
+  "fermeture/parametres/variantes_age_fin_table" = 0, "fermeture/parametres/variante_age_raccordement" = 0,
+  "fermeture/parametres/variante_age_fin_table" = 0, "fermeture/parametres/variante_age_min_ajustement" = 0,
+  "fermeture/parametres/variante_age_max_ajustement" = 0,
+  "fermeture/ages_sensibilite" = 0, "fermeture/taux_techniques" = 0, "fermeture/variantes_age_fin_table" = 0,
+  "fermeture/variante_age_raccordement" = 0, "fermeture/variante_age_fin_table" = 0,
+  "fermeture/variante_age_min_ajustement" = 0, "fermeture/variante_age_max_ajustement" = 0,
+  "fermeture/resultat/sensibilite/taux" = 0,
   # 1e-14 : expositions recopiées ou sommées, comme
   # exposition/resultat/exposition/exposition_centrale.
   "fermeture/resultat/segments/exposition_au_dela_fin_table" = 1e-14,
@@ -484,7 +495,20 @@ TOLERANCES <- c(
   "fermeture/resultat/ajustement_ages/borne_sup_force_cellule" = 1e-3,
   "fermeture/resultat/ajustement_ages/attendus" = 1e-3,
   "fermeture/resultat/ajustement_ages/residu_pearson" = 1e-3,
-  "fermeture/resultat/ajustement_ages/residu_deviance" = 1e-3)
+  "fermeture/resultat/ajustement_ages/residu_deviance" = 1e-3,
+  # optimisation, à titre provisoire (#432 ; R18, R19) : sensibilité calculée
+  # sur la table finale et ses variantes (q de la table construite, classe la
+  # plus large des producteurs ; paramètres des variantes réajustés sur elle),
+  # jamais plus stricte que table/valeurs/qx ; classe à confirmer à (R2) par
+  # le protocole de tests/mesures/tolerance_optimisation.R (écarts et écarts
+  # relatifs : différences entre deux tables, sensibles à l'annulation).
+  "fermeture/resultat/sensibilite_variantes/c_estime" = 1e-3,
+  "fermeture/resultat/sensibilite_variantes/ln_b_estime" = 1e-3,
+  "fermeture/resultat/sensibilite_variantes/l_fin_sur_l_raccordement" = 1e-3,
+  "fermeture/resultat/sensibilite_variantes/majorant_reste_relatif" = 1e-3,
+  "fermeture/resultat/sensibilite/valeur" = 1e-3, "fermeture/resultat/sensibilite/part_zone_fermee" = 1e-3,
+  "fermeture/resultat/sensibilite/valeur_table_finale" = 1e-3, "fermeture/resultat/sensibilite/ecart" = 1e-3,
+  "fermeture/resultat/sensibilite/ecart_relatif" = 1e-3)
 
 # --- règle absolue à une échelle déclarée (ADR 0009, annotation du 26/11/2026,
 # (b) et (c) ; #243, M429, M604) -----------------------------------------------
@@ -865,7 +889,17 @@ plans_reference <- function() {
                         cle_segment = character(0), age_raccordement = c(86, 88), age_fin_table = c(125, 130),
                         provenance_age_fin_table = c("valeur illustrative de la référence R18, jeu simulé, non calibrée",
                                                      "valeur de place (note II1291-11 v1.4, § 2.5), jeu simulé"),
-                        age_min_ajustement = c(80, 82), age_max_ajustement = c(90, 90))
+                        age_min_ajustement = c(80, 82), age_max_ajustement = c(90, 90),
+                        # Sensibilité (#432 ; spécification d'actuary-approfondi, commentaire
+                        # 7344943365, § 5 ; ADR 0020, troisième annotation du 02/12/2026, (h)) :
+                        # grille omega' 110 et 120, variante Kannisto K1 aux mêmes x*, x_max,
+                        # x_r et omega (conseillée par I2) ; valeurs illustratives, non
+                        # calibrées.
+                        ages_sensibilite = c(60, 65, 85, 95, 100), taux_techniques = c(0, 0.025),
+                        convention_paiement = "a_echoir", variantes_age_fin_table = c(110, 120),
+                        variante_methode = "kannisto_k1", variante_age_raccordement = c(86, 88),
+                        variante_age_fin_table = c(125, 130), variante_age_min_ajustement = c(80, 82),
+                        variante_age_max_ajustement = c(90, 90))
   # R19 (#431) : Kannisto K2 ; désignateurs dans l'ordre F, H de la table
   # construite (R18 couvre l'ordre inverse) ; F raccordé à max + 1 (aucun âge
   # remplacé).
@@ -873,7 +907,13 @@ plans_reference <- function() {
                         cle_segment = character(0), age_raccordement = c(91, 86), age_fin_table = c(130, 120),
                         provenance_age_fin_table = c("valeur de place (note II1291-11 v1.4, § 2.5), jeu simulé",
                                                      "valeur illustrative de la référence R19, jeu simulé, non calibrée"),
-                        age_min_ajustement = c(70, 75), age_max_ajustement = c(90, 90))
+                        age_min_ajustement = c(70, 75), age_max_ajustement = c(90, 90),
+                        # Sensibilité (#432 ; spécification, § 5) : grille omega' 105 et 110
+                        # (illustration de l'issue), sans variante de méthode, convention
+                        # échue ; variante non tronquée automatique sous Kannisto.
+                        ages_sensibilite = c(60, 65, 85, 95, 100), taux_techniques = c(0, 0.025),
+                        convention_paiement = "echu", variantes_age_fin_table = c(105, 110),
+                        variante_methode = "aucune")
   lissage_r17 <- list(methode = "wh_poisson", plage_ages = c(20, 90), ordre_difference = 3,
                       critere_lissage = "declare", niveau = 0.95, parametre_lissage = 1e7)
   list(
@@ -958,7 +998,7 @@ plans_reference <- function() {
     # suivent celui de la table construite) ; valeurs illustratives, non
     # calibrées (raccord médiocre, forme mal spécifiée). Créée sous visa du
     # mainteneur à l'étape (R1) de B46 (d0b9d2a, M656).
-    R18 = p("R18", "plan de R15 avec une fermeture de Denuit-Goderniaux (x* 80 et 82, x_max 90, x_r 86 et 88, omega 125 et 130, niveau 0,95), table finale fermée et nature finale de coherence_regularite",
+    R18 = p("R18", "plan de R15 avec une fermeture de Denuit-Goderniaux (x* 80 et 82, x_max 90, x_r 86 et 88, omega 125 et 130, niveau 0,95), table finale fermée, sensibilité (âges 60 à 100, taux 0 et 2,5 %, à échoir ; omega' 110 et 120 ; variante Kannisto K1 aux mêmes x*, x_max, x_r et omega) et nature finale de coherence_regularite",
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
                            validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r18),
             tables_reference = tables_reference_r8),
@@ -970,7 +1010,7 @@ plans_reference <- function() {
     # Gompertz-Makeham, constat relevant de #236). Proposée, créée sous visa
     # du mainteneur à la régénération de fin (R2) de B46 (SANS_REFERENCE d'ici
     # là).
-    R19 = p("R19", "plan de R15 avec une fermeture de Kannisto K2 (x* 70 et 75, x_max 90, x_r 91 et 86, omega 130 et 120, niveau 0,95), table finale fermée, intensité analytique et nature finale de coherence_regularite",
+    R19 = p("R19", "plan de R15 avec une fermeture de Kannisto K2 (x* 70 et 75, x_max 90, x_r 91 et 86, omega 130 et 120, niveau 0,95), table finale fermée, intensité analytique, sensibilité (âges 60 à 100, taux 0 et 2,5 %, échu ; omega' 105 et 110 ; sans variante de méthode ; non tronquée automatique) et nature finale de coherence_regularite",
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
                            validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r19),
             tables_reference = tables_reference_r8))

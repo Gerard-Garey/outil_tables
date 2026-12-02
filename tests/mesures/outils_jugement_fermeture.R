@@ -81,7 +81,10 @@ simuler_jeu_jugement <- function(table, n, graine) {
 }
 
 # Plan : lissage wh_poisson sur [70, 100], fermeture `methode` sur
-# P = [80, 95], x_r = 96, omega = 130.
+# P = [80, 95], x_r = 96, omega = 130 ; sensibilite minimale (#432, requise
+# des que l'etape est au plan, M663) : un age (96), un taux (0), aucune
+# variante declaree (la variante non tronquee est automatique sous Kannisto),
+# sans effet sur la table finale.
 plan_jugement <- function(methode) {
   list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE_JUGEMENT, delai_declaration = 0,
        segmentation = "sexe",
@@ -93,7 +96,9 @@ plan_jugement <- function(methode) {
                      fermeture = list(methode = methode, niveau = 0.95, cle_sexe = "H", cle_segment = character(0),
                                       age_raccordement = 96, age_fin_table = 130,
                                       provenance_age_fin_table = "valeur de place, jeu simule",
-                                      age_min_ajustement = 80, age_max_ajustement = 95)))
+                                      age_min_ajustement = 80, age_max_ajustement = 95,
+                                      ages_sensibilite = 96, taux_techniques = 0, convention_paiement = "a_echoir",
+                                      variantes_age_fin_table = numeric(0), variante_methode = "aucune")))
 }
 
 # Delta H^v = -log1p(-q^v) aux ages donnes ; stop() si un age manque ou si

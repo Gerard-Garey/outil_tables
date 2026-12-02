@@ -553,6 +553,118 @@ TRANSITIONS_EN_COURS <- list()
 # l'assertion « ponderee toute vraie » et les constantes *_389, *_386 et
 # *_388 retirées.
 
+# Transition #432 (B46, claude/fermeture, étape (4) ; spécification
+# d'actuary-approfondi, commentaire 7344943365 de #432, § 5 ; ADR 0020,
+# troisième annotation du 02/12/2026, (g) et (h), M667) : plan de R18 étendu
+# sous le même identifiant (paramètres de la sensibilité, requis dès que
+# l'étape fermeture est au plan, M663) ; restitutions nouvelles de l'étape
+# fermeture (sensibilite_variantes, sensibilite, deux décomptes des
+# diagnostics, échos des paramètres) ; six lignes de statut ajoutées après
+# les onze de Denuit-Goderniaux. Aucun chemin table/ ni d'une autre étape ne
+# change (relevé de l'étape (4) : 49 ajouts, 7 chemins de valeur changée, 38
+# chemins table/ identiques). Textes écrits en échappements \u (UTF-8 en
+# toute locale), sans lire le package ; noms et lignes tirés de la
+# référence ; valeurs des chemins ajoutés jugées par le tableau avant / après.
+# R19 reste dans SANS_REFERENCE (créée à (R2)). À clore par la régénération
+# (R2) de B46, avec transition_432() et les constantes *_432.
+PARAMETRES_432 <- c("ages_sensibilite", "taux_techniques", "convention_paiement", "variantes_age_fin_table",
+                    "variante_methode", "variante_age_raccordement", "variante_age_fin_table",
+                    "variante_age_min_ajustement", "variante_age_max_ajustement")
+# Type et longueur des paramètres du plan de R18 (outils_reference.R).
+TYPES_PARAMETRES_432 <- c("double", "double", "character", "double", "character", "double", "double", "double", "double")
+LONGUEURS_PARAMETRES_432 <- c(5, 2, 1, 2, 1, 2, 2, 2, 2)
+# Colonnes des deux tables de la sensibilité (spécification, § 3), types ;
+# R18 : 2 segments x 5 variantes = 10 lignes, et 10 x (2 + 2 taux) x 5 âges
+# = 200 lignes.
+COLONNES_VARIANTES_432 <- c(sexe = "character", variante = "character", methode = "character",
+                            age_raccordement = "integer", age_fin_table = "integer", age_min_ajustement = "integer",
+                            age_max_ajustement = "integer", c_estime = "double", ln_b_estime = "double",
+                            l_fin_sur_l_raccordement = "double", age_troncature_serie = "integer",
+                            majorant_reste_relatif = "double", etat = "character")
+COLONNES_SENSIBILITE_432 <- c(sexe = "character", variante = "character", age_fin_table = "integer",
+                              grandeur = "character", age = "integer", taux = "double", valeur = "double",
+                              part_zone_fermee = "double", valeur_table_finale = "double", ecart = "double",
+                              ecart_relatif = "double", etat = "character")
+GRANDEURS_432 <- c("esperance_vie_abregee", "esperance_vie_complete", "facteur_rente", "part_zone_fermee",
+                   "ecart_variante", "non_tronquee")
+# Textes des six statuts (STATUTS_SENSIBILITE_FERMETURE, R/fermeture.R),
+# recopiés pour que la transition ne lise pas le package.
+STATUTS_432 <- c(
+  esperance_vie_abregee = paste("e_x = \u03a3_{k=1}^{K} \u2096p_x, K = \u03c9 \u2212 x : esp\u00e9rance de vie abr\u00e9g\u00e9e (esp\u00e9rance du nombre d'ann\u00e9es",
+        "enti\u00e8res v\u00e9cues au-del\u00e0 de x), facteur de rente \u00e9chue au taux 0 calcul\u00e9 par la m\u00eame fonction ;",
+        "\u2096p_x = exp(\u2212\u03a3 m), m = \u2212ln(1 \u2212 q) ; somme jusqu'\u00e0 \u03c9, terme de \u03c9 compris (q_\u03c9 = 1 annule les",
+        "suivants) ; aucune hypoth\u00e8se de r\u00e9partition dans l'ann\u00e9e ; r\u00e9sultat exact en arithm\u00e9tique",
+        "exacte, approximation num\u00e9rique ; h\u00e9rite du statut des q_x \u00e2ge par \u00e2ge (table construite en",
+        "de\u00e7\u00e0 de x_r, forme suppos\u00e9e dans la zone ferm\u00e9e), sans intervalle"),
+  esperance_vie_complete = paste("e\u030a_x = \u03a3_{k=0}^{K\u22121} \u2096p_x g(m_{x+k}), K = \u03c9 \u2212 x, g(y) = (1 \u2212 e^{\u2212y})/y, g(0) = 1, g(+\u221e) = 0 :",
+        "int\u00e9grale de la survie sous la r\u00e8gle unique du moteur (force constante sur chaque ann\u00e9e d'\u00e2ge",
+        "[y, y + 1)), exacte sous cette r\u00e8gle, qui diff\u00e8re de e_x + \u00bd (r\u00e9partition uniforme, non",
+        "retenue) ; q_\u03c9 = 1 (force infinie) : d\u00e9c\u00e8s en \u03c9, aucune dur\u00e9e v\u00e9cue au-del\u00e0 ; r\u00e9sultat exact en",
+        "arithm\u00e9tique exacte, approximation num\u00e9rique ; h\u00e9rite du statut des q_x \u00e2ge par \u00e2ge (table",
+        "construite en de\u00e7\u00e0 de x_r, forme suppos\u00e9e dans la zone ferm\u00e9e), sans intervalle"),
+  facteur_rente = paste("\u00e4_x = \u03a3_{k=0}^{K} v\u1d4f \u2096p_x (\u00e0 \u00e9choir) ou a_x = \u03a3_{k=1}^{K} v\u1d4f \u2096p_x (\u00e9chu), K = \u03c9 \u2212 x, v = 1/(1 +",
+        "i), taux technique d\u00e9clar\u00e9, paiement annuel, facteur pur sans chargement ; \u2096p_x = exp(\u2212\u03a3 m), m",
+        "= \u2212ln(1 \u2212 q) ; somme jusqu'\u00e0 \u03c9, terme de \u03c9 compris (q_\u03c9 = 1 annule les suivants) ; r\u00e9sultat",
+        "exact en arithm\u00e9tique exacte, approximation num\u00e9rique ; h\u00e9rite du statut des q_x \u00e2ge par \u00e2ge",
+        "(table construite en de\u00e7\u00e0 de x_r, forme suppos\u00e9e dans la zone ferm\u00e9e), sans intervalle"),
+  part_zone_fermee = paste("1 \u2212 Q^{<x_r}/Q, part de la valeur Q de la ligne port\u00e9e par les termes qui d\u00e9pendent d'au moins",
+        "une valeur de la zone ferm\u00e9e de sa table (x_r de la table de la ligne, variante comprise) ;",
+        "Q^{<x_r} : m\u00eame grandeur sur la table construite restreinte aux \u00e2ges < x_r, somm\u00e9e jusqu'\u00e0 x_r,",
+        "terme de x_r compris (convention R1) ; 1 pour e et e\u030a aux \u00e2ges \u2265 x_r, 1 \u2212 1/\u00e4_x pour la rente \u00e0",
+        "\u00e9choir ; borne sup\u00e9rieure, non atteinte (elle supposerait q_{x_r} = 1), de la baisse relative",
+        "de Q que permettrait toute fermeture au m\u00eame x_r ; exacte, approximation num\u00e9rique"),
+  ecart_variante = paste("Q_variante \u2212 Q_table_finale, et rapport \u00e0 Q_table_finale, aux m\u00eames \u00e2ge, taux et convention ;",
+        "diff\u00e9rence d\u00e9terministe entre deux hypoth\u00e8ses de fermeture, sans intervalle ; ne mesure pas le",
+        "risque de mod\u00e8le ; variante d'\u00e2ge de fin de table : sous Kannisto, ln b et c sont gard\u00e9s,",
+        "l'\u00e9cart est un pur effet de troncature ; sous Denuit-Goderniaux, c est r\u00e9ajust\u00e9 pour chaque \u03c9\u2032",
+        ": l'\u00e9cart m\u00eale forme et troncature ; variante de m\u00e9thode : l'\u00e9cart m\u00eale m\u00e9thode, plage",
+        "d'ajustement, x_r et \u03c9 quand ils diff\u00e8rent"),
+  non_tronquee = paste("loi de Kannisto ajust\u00e9e prolong\u00e9e sans q_\u03c9 = 1 (q_t = 1 \u2212 exp(\u2212\u0394H_t), t \u2265 x_r), restitu\u00e9e pour",
+        "la m\u00e9thode retenue (non_tronquee) et pour la variante de m\u00e9thode (methode_non_tronquee) quand",
+        "elles sont de Kannisto (K2, K1), sans objet sinon ; seule diff\u00e9rence avec la table tronqu\u00e9e",
+        "correspondante : l'\u00e9cart de non_tronquee mesure l'effet de q_\u03c9 = 1 ; pour methode_non_tronquee,",
+        "cet effet est la diff\u00e9rence \u00e0 la ligne methode, son \u00e9cart \u00e0 la table finale m\u00ealant m\u00e9thode et",
+        "troncature ; s\u00e9rie somm\u00e9e jusqu'\u00e0 l'\u00e2ge T (convention R1), plus petit entier \u2265 \u03c9 o\u00f9 le reste,",
+        "major\u00e9 (\u03bc croissante) par v^{T\u2212x} _{T\u2212x}p_x / (e^{\u03b4+\u03bc(T)} \u2212 1) (rente, e) ou _{T\u2212x}p_x / \u03bc(T)",
+        "(e\u030a, au taux 0), ne d\u00e9passe pas \u03b5 fois la valeur tronqu\u00e9e, qui minore la valeur (\u03b5 = 2^\u221252) ;",
+        "approximation num\u00e9rique \u00e0 reste major\u00e9 ; si T atteint \u03c9 + 5 000 sans que le reste soit ainsi",
+        "major\u00e9, valeur NA sous l'\u00e9tat troncature_non_atteinte")
+)
+ETAPE_432 <- "etapes/fermeture/"
+transition_432 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  noms_p <- ref[[paste0(ETAPE_432, "parametres/@noms")]]
+  k <- match("age_max_ajustement", noms_p)
+  if (is.na(k) || any(PARAMETRES_432 %in% noms_p))
+    stop(sprintf("transition_432(%s) : age_max_ajustement absent ou paramètres de la sensibilité déjà présents", id))
+  ajout <- function(chemin, type, longueur) list(chemin = chemin, nature = "ajout", type = type, longueur = longueur)
+  table_ <- function(nom, colonnes, n)
+    c(list(ajout(paste0(ETAPE_432, "resultat/", nom, "/@colonnes"), "character", length(colonnes)),
+           ajout(paste0(ETAPE_432, "resultat/", nom, "/@lignes"), "integer", 1)),
+      lapply(names(colonnes), function(cl) ajout(paste0(ETAPE_432, "resultat/", nom, "/", cl), colonnes[[cl]], n)))
+  chaine <- function(chemin, valeurs) list(chemin = chemin, nature = "valeur de chaîne", valeurs = valeurs)
+  st <- paste0(ETAPE_432, "parametres/statuts/")
+  list(issue = "#432", plans = id, changements = c(
+    lapply(seq_along(PARAMETRES_432), function(i)
+      ajout(paste0(ETAPE_432, "parametres/", PARAMETRES_432[i]), TYPES_PARAMETRES_432[i], LONGUEURS_PARAMETRES_432[i])),
+    lapply(seq_along(PARAMETRES_432), function(i)
+      ajout(paste0("fiche/plan/", ETAPE_432, PARAMETRES_432[i]), TYPES_PARAMETRES_432[i], LONGUEURS_PARAMETRES_432[i])),
+    table_("sensibilite_variantes", COLONNES_VARIANTES_432, 10),
+    table_("sensibilite", COLONNES_SENSIBILITE_432, 200),
+    list(ajout(paste0(ETAPE_432, "diagnostics/variantes"), "integer", 1),
+         ajout(paste0(ETAPE_432, "diagnostics/lignes_sensibilite"), "integer", 1),
+         chaine(paste0(ETAPE_432, "parametres/@noms"), append(noms_p, PARAMETRES_432, after = k)),
+         chaine(paste0("fiche/plan/", ETAPE_432, "@noms"), c(ref[[paste0("fiche/plan/", ETAPE_432, "@noms")]], PARAMETRES_432)),
+         chaine(paste0(ETAPE_432, "resultat/@noms"), c(ref[[paste0(ETAPE_432, "resultat/@noms")]], "sensibilite_variantes",
+                                                         "sensibilite")),
+         chaine(paste0(ETAPE_432, "diagnostics/@noms"), c(ref[[paste0(ETAPE_432, "diagnostics/@noms")]], "variantes",
+                                                            "lignes_sensibilite")),
+         list(chemin = paste0(st, "@lignes"), nature = "valeur", valeurs = ref[[paste0(st, "@lignes")]] + 6),
+         chaine(paste0(st, "grandeur"), c(ref[[paste0(st, "grandeur")]], GRANDEURS_432)),
+         chaine(paste0(st, "statut"), c(ref[[paste0(st, "statut")]], unname(STATUTS_432))))))
+}
+TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, list(transition_432("R18")))
+
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
                           "valeur de chaîne" = c("valeurs", "positions"),
@@ -1075,15 +1187,15 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # 7337279363, § 3 ; R19) : 21 clés ajoutées (1 de table/, 20 de fermeture/) :
 # 2 à 1e-14, 2 à 1e-12, 17 en optimisation (provisoire) : 250 clés, exacte
 # 75, 1e-14 44, 1e-12 77, 1e-10 8, optimisation 46.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 250 clés dont 75 exactes, 44 à 1e-14, 77 à 1e-12, 8 à 1e-10, 46 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431)", {
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 274 clés dont 90 exactes, 44 à 1e-14, 77 à 1e-12, 8 à 1e-10, 55 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation)", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 75L, "1e-14" = 44L, "1e-12" = 77L, "1e-10" = 8L, optimisation = 46L)
+  attendu_ <- c(exacte = 90L, "1e-14" = 44L, "1e-12" = 77L, "1e-10" = 8L, optimisation = 55L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
-  else if (length(TOLERANCES) != 250L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
-    sprintf("%d clés (%s), au lieu de 250 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
+  else if (length(TOLERANCES) != 274L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
+    sprintf("%d clés (%s), au lieu de 274 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
             paste(names(attendu_), attendu_, collapse = ", "))
   else if (!all(TOLERANCES[paste0("coherence_regularite/resultat/regularite/", c("regularite", "r_estime", "regularite_r"))] == 1e-10))
     "coherence_regularite/resultat/regularite/{regularite, r_estime, regularite_r} : classe 1e-10 attendue"

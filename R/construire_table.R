@@ -23,6 +23,7 @@
 #    controler_parametres_exposition(), controler_parametres_brut(),
 #    controler_gouvernants_lissage(), controler_parametres_lissage(),
 #    controler_parametres_positionnement(), controler_methode_fermeture(),
+#    controler_variante_methode_fermeture() (#432),
 #    controler_parametres_fermeture(), controler_parametres_homogeneite(),
 #    controler_parametres_coherence_regularite(),
 #    controler_relation_table(), controler_parametres_validation(),
@@ -222,11 +223,21 @@ PARAMETRES_ETAPES <- list(
   # ordres_canoniques()) ; plage d'ajustement sous les trois méthodes (#431) ;
   # niveau commun à tous les intervalles de l'étape (ADR 0020, annotation du
   # 02/12/2026, (a), M657) ; entiers en double (M246), un integer est refusé
-  # (M257).
+  # (M257). Sensibilité (#432 ; ADR 0020, troisième annotation du 02/12/2026,
+  # (b) et (d), M662 à M665) : âges, taux et convention requis dès que
+  # l'étape est au plan, communs à toute la table (seconde exception au point
+  # 7.3) ; grille des âges de fin de table de variante, commune, vide
+  # explicite admis ; second gouvernant variante_methode (aucune ou une
+  # méthode), dont dépendent les quatre âges de la variante de méthode, par
+  # segment.
   fermeture = data.frame(
     parametre = c("methode", "niveau", "cle_sexe", "cle_segment", "age_raccordement", "age_fin_table",
-                  "provenance_age_fin_table", "age_min_ajustement", "age_max_ajustement"),
-    type = c("character", "double", "character", "character", "double", "double", "character", "double", "double"),
+                  "provenance_age_fin_table", "age_min_ajustement", "age_max_ajustement", "ages_sensibilite",
+                  "taux_techniques", "convention_paiement", "variantes_age_fin_table", "variante_methode",
+                  "variante_age_raccordement", "variante_age_fin_table", "variante_age_min_ajustement",
+                  "variante_age_max_ajustement"),
+    type = c("character", "double", "character", "character", "double", "double", "character", "double", "double",
+             "double", "double", "character", "double", "character", "double", "double", "double", "double"),
     domaine = c(paste("denuit_goderniaux, kannisto_k2 (maximum de vraisemblance de Poisson sur l'exposition centrale) ou",
                       "kannisto_k1 (moindres carr\u00e9s sur logit m_x) ; cha\u00eene unique, m\u00e9thode de tous les",
                       "segments du plan"),
@@ -241,12 +252,28 @@ PARAMETRES_ETAPES <- list(
                 "\u03c9, un entier par segment, au plus 130 (AGE_ABERRANT) ; q_\u03c9 = 1",
                 "texte libre obligatoire, un par segment (\u00ab choix de l'entreprise \u00bb admis)",
                 "x*, un entier par segment",
-                "x_max, un entier par segment"),
+                "x_max, un entier par segment",
+                paste("\u00e2ges entiers strictement croissants, au moins un, communs \u00e0 tous les segments ; au moins le",
+                      "premier \u00e2ge de la plage de la table construite, inf\u00e9rieurs \u00e0 chaque \u03c9 compar\u00e9"),
+                paste("taux techniques finis, positifs ou nuls, strictement croissants, au moins un, communs \u00e0 tous les",
+                      "segments"),
+                "a_echoir ou echu (paiement annuel) ; cha\u00eene unique",
+                paste("\u03c9\u2032 entiers strictement croissants, au plus 130, sup\u00e9rieurs au dernier \u00e2ge de la plage et \u00e0",
+                      "chaque x_r, communs \u00e0 tous les segments ; numeric(0) explicite admis"),
+                paste("aucune, denuit_goderniaux, kannisto_k2 ou kannisto_k1 ; cha\u00eene unique ; aucune : pas de variante",
+                      "de m\u00e9thode (valeur explicite, non un d\u00e9faut)"),
+                "x_r de la variante de m\u00e9thode, un entier par segment",
+                "\u03c9 de la variante de m\u00e9thode, un entier par segment, au plus 130",
+                "x* de la variante de m\u00e9thode, un entier par segment",
+                "x_max de la variante de m\u00e9thode, un entier par segment"),
     recette = NA_character_,
-    selon = c(NA, NA, NA, NA, NA, NA, NA, "methode", "methode"),
-    valeurs = I(list(character(0), character(0), character(0), character(0), character(0), character(0),
-                     character(0), c("denuit_goderniaux", "kannisto_k2", "kannisto_k1"),
-                     c("denuit_goderniaux", "kannisto_k2", "kannisto_k1"))),
+    selon = c(NA, NA, NA, NA, NA, NA, NA, "methode", "methode", NA, NA, NA, NA, NA, "variante_methode",
+              "variante_methode", "variante_methode", "variante_methode"),
+    valeurs = I(c(list(character(0), character(0), character(0), character(0), character(0), character(0),
+                       character(0), c("denuit_goderniaux", "kannisto_k2", "kannisto_k1"),
+                       c("denuit_goderniaux", "kannisto_k2", "kannisto_k1")),
+                  rep(list(character(0)), 5L),
+                  rep(list(c("denuit_goderniaux", "kannisto_k2", "kannisto_k1")), 4L))),
     stringsAsFactors = FALSE),
   # Test d'homogénéité entre segments (#168 ; F10) : paramètres à valeur
   # entière en double (M246), un integer est refusé (M257) ; segmentation du
@@ -672,7 +699,10 @@ valider_plan <- function(plan) {
     if (identical(nom, "lissage"))
       controler_gouvernants_lissage(etapes[["lissage"]][["methode"]], etapes[["lissage"]][["critere_lissage"]])
     if (identical(nom, "validation")) controler_relation_table(etapes[["validation"]][["relation_table"]])
-    if (identical(nom, "fermeture")) controler_methode_fermeture(etapes[["fermeture"]][["methode"]])
+    if (identical(nom, "fermeture")) {
+      controler_methode_fermeture(etapes[["fermeture"]][["methode"]])
+      controler_variante_methode_fermeture(etapes[["fermeture"]][["variante_methode"]])
+    }
     controler_parametres_condition(nom, etapes[[nom]], PARAMETRES_ETAPES[[nom]])
     switch(nom,
       donnees = {
@@ -1617,7 +1647,16 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
                                      age_fin_table = pe[["age_fin_table"]],
                                      provenance_age_fin_table = pe[["provenance_age_fin_table"]],
                                      age_min_ajustement = pe[["age_min_ajustement"]],
-                                     age_max_ajustement = pe[["age_max_ajustement"]]),
+                                     age_max_ajustement = pe[["age_max_ajustement"]],
+                                     ages_sensibilite = pe[["ages_sensibilite"]],
+                                     taux_techniques = pe[["taux_techniques"]],
+                                     convention_paiement = pe[["convention_paiement"]],
+                                     variantes_age_fin_table = pe[["variantes_age_fin_table"]],
+                                     variante_methode = pe[["variante_methode"]],
+                                     variante_age_raccordement = pe[["variante_age_raccordement"]],
+                                     variante_age_fin_table = pe[["variante_age_fin_table"]],
+                                     variante_age_min_ajustement = pe[["variante_age_min_ajustement"]],
+                                     variante_age_max_ajustement = pe[["variante_age_max_ajustement"]]),
       homogeneite = calculer_homogeneite(etapes[["exposition"]][["resultat"]][["exposition"]],
                                          segmentation = plan[["segmentation"]],
                                          par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],

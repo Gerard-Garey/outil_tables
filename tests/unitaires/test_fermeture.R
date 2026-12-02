@@ -63,7 +63,10 @@ LIS <- list(methode = "wh_quadratique", plage_ages = c(40, 90), ordre_difference
 FERM <- list(methode = "denuit_goderniaux", niveau = 0.95, cle_sexe = c("H", "F"), cle_segment = character(0),
              age_raccordement = c(86, 88), age_fin_table = c(110, 115),
              provenance_age_fin_table = c("choix de l'entreprise", "valeur de place, jeu écrit à la main"),
-             age_min_ajustement = c(80, 82), age_max_ajustement = c(90, 90))
+             age_min_ajustement = c(80, 82), age_max_ajustement = c(90, 90),
+             # Sensibilité (#432) : requise dès que l'étape est au plan (M663).
+             ages_sensibilite = c(60, 85), taux_techniques = c(0, 0.02), convention_paiement = "a_echoir",
+             variantes_age_fin_table = numeric(0), variante_methode = "aucune")
 fe <- function(...) modifier(FERM, ...)
 plan_f <- function(fermeture = FERM, pos = POS, lissage = NULL, segmentation = "sexe", par_annee = FALSE,
                    coherence = NULL) {
@@ -174,16 +177,20 @@ for (n in names(FERM)) {
     else TRUE
   })
 }
-verifier("T9 (N) PARAMETRES_ETAPES$fermeture : 9 paramètres dans l'ordre, types, 7 sans condition et 2 sous methode = denuit_goderniaux, kannisto_k2 ou kannisto_k1 (#431), recette NA partout (aucun défaut)", {
+verifier("T9 (N) PARAMETRES_ETAPES$fermeture : 18 paramètres dans l'ordre, types, 12 sans condition, 2 sous methode = denuit_goderniaux, kannisto_k2 ou kannisto_k1 (#431) et 4 sous variante_methode = l'une de ces méthodes (#432), recette NA partout (aucun défaut)", {
   p <- tablexp:::PARAMETRES_ETAPES$fermeture
   identical(p$parametre, c("methode", "niveau", "cle_sexe", "cle_segment", "age_raccordement", "age_fin_table",
-                           "provenance_age_fin_table", "age_min_ajustement", "age_max_ajustement")) &&
+                           "provenance_age_fin_table", "age_min_ajustement", "age_max_ajustement", "ages_sensibilite",
+                           "taux_techniques", "convention_paiement", "variantes_age_fin_table", "variante_methode",
+                           "variante_age_raccordement", "variante_age_fin_table", "variante_age_min_ajustement",
+                           "variante_age_max_ajustement")) &&
     identical(p$type, c("character", "double", "character", "character", "double", "double", "character", "double",
+                        "double", "double", "double", "character", "double", "character", "double", "double", "double",
                         "double")) &&
-    all(is.na(p$recette)) && identical(which(is.na(p$selon)), 1:7) &&
-    identical(p$selon[8:9], c("methode", "methode")) &&
-    identical(unclass(p$valeurs)[8:9], rep(list(c("denuit_goderniaux", "kannisto_k2", "kannisto_k1")), 2L)) &&
-    all(lengths(unclass(p$valeurs)[1:7]) == 0L)
+    all(is.na(p$recette)) && identical(which(is.na(p$selon)), c(1:7, 10:14)) &&
+    identical(p$selon[c(8:9, 15:18)], c("methode", "methode", rep("variante_methode", 4L))) &&
+    identical(unclass(p$valeurs)[c(8:9, 15:18)], rep(list(c("denuit_goderniaux", "kannisto_k2", "kannisto_k1")), 6L)) &&
+    all(lengths(unclass(p$valeurs)[c(1:7, 10:14)]) == 0L)
 })
 # Un cas par contrainte : libellé, fermeture, motif attendu, mutation qui
 # fait échouer le cas (règle des témoins), fragment du message (NULL : non
@@ -494,7 +501,7 @@ verifier("T28 (N) par_annee : à 90 ans, D et E^c sommés sur les années (30 et
                    exposition_centrale = c(5, 5, 10, 5, 5, 20), evenements = c(0L, 0L, 1L, 0L, 0L, 2L),
                    stringsAsFactors = FALSE)
   r <- tablexp:::calculer_fermeture(tc, c(40, 90), ex, TRUE, "sexe", "denuit_goderniaux", 0.95, "H", character(0), 86, 100,
-                                    "x", 80, 90)
+                                    "x", 80, 90, 60, 0, "a_echoir", numeric(0), "aucune", NULL, NULL, NULL, NULL)
   o <- r$resultat$observations_ages
   identical(o$exposition_centrale[o$age == 90L], 30) && identical(o$evenements[o$age == 90L], 3L)
 })
@@ -531,7 +538,7 @@ verifier("T30 (N) ensemble vide (ensemble_vide, ages 0, reste NA), A = 0 (attend
   ex <- data.frame(sexe = "H", age = c(88L, 95L, 101L), exposition_centrale = c(0, 3, 2), evenements = c(1L, 0L, 1L),
                    stringsAsFactors = FALSE)
   r <- tablexp:::calculer_fermeture(tc, c(40, 90), ex, FALSE, "sexe", "denuit_goderniaux", 0.95, "H", character(0), 86, 100,
-                                    "x", 80, 90)
+                                    "x", 80, 90, 60, 0, "a_echoir", numeric(0), "aucune", NULL, NULL, NULL, NULL)
   gr <- r$resultat$observations_groupes
   s <- r$resultat$segments
   tous(list(vide = identical(gv$ages, 0L) && identical(gv$etat, "ensemble_vide") && is.na(gv$evenements) && is.na(gv$age_min),
@@ -713,7 +720,7 @@ verifier("T44 ETATS_PRODUCTEUR_EXCLUS_FERMETURE inclus dans ETATS_TABLE_LISSEE ;
 })
 verifier("paramètres et diagnostics de l'étape : échos dans l'ordre du catalogue, plage de la table construite, textes A5, E1, statuts (toutes les lignes) ; diagnostics integer", {
   p <- F_$parametres; d <- F_$diagnostics
-  tous(list(noms = identical(names(p), c(tablexp:::PARAMETRES_ETAPES$fermeture$parametre, "plage_table_construite", "forme",
+  tous(list(noms = identical(names(p), c(tablexp:::PARAMETRES_ETAPES$fermeture$parametre[1:14], "plage_table_construite", "forme",
                                          "reference_methode", "ecarts", "statuts")),
             plage = identical(p$plage_table_construite, c(40, 90)),
             forme = startsWith(p$forme, "forme ln q = c(ω − x)², q_ω = 1, dérivée nulle en ω"),
@@ -725,9 +732,11 @@ verifier("paramètres et diagnostics de l'étape : échos dans l'ordre du catalo
             reference = identical(p$reference_methode, paste("note II1291-11 v1.4, « Construction et validation des références de mortalité de place », fichier", "II1291-11_v1.4.pdf (jeu ISFA), SHA-256 57d86b3286b75105fba2602b38b43cd07f0329d68b92f019f96afd4607d25e3e,", "§ 2.5, p. 9/37 (paragraphe « Fermeture des tables ») ; référence de place, écarts documentés ; fermeture", "décrite d'après cette note ; Denuit et Goderniaux (2005), « Closing and projecting life tables using", "log-linear models », Bulletin of the Swiss Association of Actuaries (1), 29-48 : non lu, aucune forme", "n'est attribuée à l'article")),
             statuts = identical(p$statuts$grandeur, c("c_estime", "r2_centre", "qx_remplacee", "qx_extrapolee", "fin_de_table",
                                                       "discontinuite", "remplacement", "attendus", "intervalle",
-                                                      "exposition_centrale_absente", "au_dela_fin_table")),
+                                                      "exposition_centrale_absente", "au_dela_fin_table",
+                                                      "esperance_vie_abregee", "esperance_vie_complete", "facteur_rente",
+                                                      "part_zone_fermee", "ecart_variante", "non_tronquee")),
             diagnostics = identical(d, list(segments_fermes = 2L, ages_remplaces = 8L, ages_extrapoles = 43L,
-                                            ages_ajustement = 20L))))
+                                            ages_ajustement = 20L, variantes = 2L, lignes_sensibilite = 16L))))
 })
 verifier("resultat$remplacement : âges x_r à max(plage), rapport q fermé / q construit", {
   r <- F_$resultat$remplacement
@@ -786,7 +795,7 @@ ex_de <- function(age, E, D, annee = NULL) {
 }
 k2_direct <- function(ex, xs = 80, xm = 100, par_annee = FALSE, niveau = 0.95, methode = "kannisto_k2")
   tablexp:::calculer_fermeture(TC100, c(40, 100), ex, par_annee, "sexe", methode, niveau, "H", character(0), 95, 110,
-                               "x", xs, xm)
+                               "x", xs, xm, 60, 0, "a_echoir", numeric(0), "aucune", NULL, NULL, NULL, NULL)
 
 # --- A′. Forme de Kannisto
 
@@ -887,10 +896,14 @@ verifier("T52 (N) convention 0 ln 0 : un âge de P à E = 0 et D = 0 : aucun NaN
     is.na(a$residu_deviance[l]) && !anyNA(a$residu_pearson[!l]) && !any(is.nan(unlist(s[vapply(s, is.double, NA)])))
 })
 # Calculer_fermeture() dont l'ajustement de K2 est remplacé (injection dans
-# une copie de la fonction, sans crochet dans le code de production).
+# une copie de la fonction, sans crochet dans le code de production) ;
+# depuis #432, l'ajustement est appelé par ajuster_methode_fermeture(),
+# copiée elle aussi.
 avec_ajustement <- function(f_aj) {
+  m <- tablexp:::ajuster_methode_fermeture
+  environment(m) <- list2env(list(ajuster_kannisto_k2 = f_aj), parent = asNamespace("tablexp"))
   f <- tablexp:::calculer_fermeture
-  environment(f) <- list2env(list(ajuster_kannisto_k2 = f_aj), parent = asNamespace("tablexp"))
+  environment(f) <- list2env(list(ajuster_methode_fermeture = m), parent = asNamespace("tablexp"))
   f
 }
 verifier("T53 (N) refus de K2, un cas par motif, module fermeture, segment dans les details", {
@@ -902,7 +915,8 @@ verifier("T53 (N) refus de K2, un cas par motif, module fermeture, segment dans 
   dec <- refus_de(k2_direct(ex_de(80:100, E47, round(E47 * rev(FC(-10, 0.1, X47))))))
   inj <- avec_ajustement(function(...) list(etat = "information", a = 0, c = 0.1, iterations = 2L, J = NULL, I = NULL))
   info <- refus_de(inj(TC100, c(40, 100), ex_de(80:100, E, rep(1, 21L)), FALSE, "sexe", "kannisto_k2", 0.95, "H",
-                       character(0), 95, 110, "x", 80, 100))
+                       character(0), 95, 110, "x", 80, 100, 60, 0, "a_echoir", numeric(0), "aucune", NULL, NULL, NULL,
+                       NULL))
   tous(list(
     centrale = controle(refus_de(construire_table(j, ro, p)), "kannisto_k2_exposition_centrale_absente"),
     sans_expo = controle(refus_de(k2_direct(ex_de(80:100, replace(E, 3L, 0), rep(1, 21L)))),
@@ -1164,13 +1178,16 @@ C2_SURVIE <- paste("au-delà de ω ; si expm1(c (ω − x_r)) déborde en double
                    "ln(1 + e^u) = max(u, 0) + log1p(e^{−|u|}), u = ln b + c t (identité exacte) ; S(ω)/S(x_r) ≥ e^{−(ω − x_r)} > 0")
 verifier("paramètres de l'étape sous K2 et K1 : échos, textes de forme, référence, écarts, statuts (toutes les lignes), algorithme sous K2 seulement ; ajustement_ages sous K2 seulement", {
   p2 <- XK2$etapes$fermeture$parametres; p1 <- XK1$etapes$fermeture$parametres
-  base <- c(tablexp:::PARAMETRES_ETAPES$fermeture$parametre, "plage_table_construite", "forme", "reference_methode", "ecarts", "statuts")
+  base <- c(tablexp:::PARAMETRES_ETAPES$fermeture$parametre[1:14], "plage_table_construite", "forme", "reference_methode", "ecarts",
+            "statuts")
   tous(list(noms = identical(names(p2), c(base, "algorithme")) && identical(names(p1), base),
             textes = identical(p2$forme, tablexp:::texte_moteur(tablexp:::FORME_KANNISTO)) &&
               identical(p1$reference_methode, tablexp:::texte_moteur(tablexp:::REFERENCE_METHODE_KANNISTO)) &&
               identical(p2$algorithme, tablexp:::texte_moteur(tablexp:::ALGORITHME_KANNISTO_K2)),
-            statuts = identical(p2$statuts, tablexp:::texte_moteur(tablexp:::STATUTS_KANNISTO_K2)) &&
-              identical(p1$statuts, tablexp:::texte_moteur(tablexp:::STATUTS_KANNISTO_K1)) &&
+            statuts = identical(p2$statuts, tablexp:::texte_moteur(rbind(tablexp:::STATUTS_KANNISTO_K2,
+                                                                          tablexp:::STATUTS_SENSIBILITE_FERMETURE))) &&
+              identical(p1$statuts, tablexp:::texte_moteur(rbind(tablexp:::STATUTS_KANNISTO_K1,
+                                                                 tablexp:::STATUTS_SENSIBILITE_FERMETURE))) &&
               grepl("≤ 2 sinh(c/2)/c − 1 pour tout c > 0 (≈ c²/24 quand c est petit)", p1$statuts$statut[1L], fixed = TRUE) &&
               all(vapply(list(p2, p1), function(p) endsWith(p$statuts$statut[p$statuts$grandeur == "survie_loi_fin_sur_raccordement"],
                                                             C2_SURVIE), NA)) &&
@@ -1179,7 +1196,8 @@ verifier("paramètres de l'étape sous K2 et K1 : échos, textes de forme, réf�
               grepl("(directement : la vraisemblance de K2 porte sur ces décès et ces expositions)",
                     p2$statuts$statut[p2$statuts$grandeur == "intervalle"], fixed = TRUE),
             resultat = identical(names(XK2$etapes$fermeture$resultat), c("segments", "ajustement_ages", "ages_fermes", "remplacement",
-                                                                         "observations_ages", "observations_groupes")) &&
+                                                                         "observations_ages", "observations_groupes",
+                                                                         "sensibilite_variantes", "sensibilite")) &&
               identical(names(XK1$etapes$fermeture$resultat), names(F_$resultat)),
             colonnes_k1 = identical(setdiff(names(XK1$etapes$fermeture$resultat$segments), names(F_$resultat$segments)),
                                     c("ln_b_estime", "survie_loi_fin_sur_raccordement"))))
