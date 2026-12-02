@@ -82,14 +82,17 @@ cpc <- function(pe, cat = CAT_F) tablexp:::controler_parametres_condition("lissa
 
 verifier("A PARAMETRES_ETAPES : colonnes parametre, type, domaine, recette, selon, valeurs ; invariants (i) à (iii) (ADR 0017, point 3.2 ; valeur calculée à la main)",
          invariants_catalogue(tablexp:::PARAMETRES_ETAPES))
-verifier("A PARAMETRES_ETAPES : paramètres conditionnels à la valeur d'un paramètre dans les étapes lissage (ponderation, parametre_lissage, #223 ; niveau, intervalle_lissage, #225), fermeture (age_min_ajustement, age_max_ajustement, #430 ; variante_age_raccordement, variante_age_fin_table, variante_age_min_ajustement, variante_age_max_ajustement sous le second gouvernant variante_methode, #432) et validation (table_reference, #224) seules ; selon NA et valeurs vides ailleurs",
+verifier("A PARAMETRES_ETAPES : paramètres conditionnels à la valeur d'un paramètre dans les étapes lissage (ponderation, parametre_lissage, #223 ; niveau, intervalle_lissage, #225), fermeture (age_min_ajustement, age_max_ajustement, #430 ; age_terminal, force_terminale, provenance_force_terminale, decalage_debut_fenetre_pente, decalage_fin_fenetre_pente, #433 ; variante_age_raccordement, variante_age_fin_table, variante_age_min_ajustement, variante_age_max_ajustement sous le second gouvernant variante_methode, #432, et variante_age_terminal, variante_force_terminale, variante_decalage_debut_fenetre_pente, variante_decalage_fin_fenetre_pente, #433) et validation (table_reference, #224) seules ; selon NA et valeurs vides ailleurs",
          all(vapply(tablexp:::PARAMETRES_ETAPES[!names(tablexp:::PARAMETRES_ETAPES) %in% c("lissage", "fermeture", "validation")],
                     function(t) all(is.na(t$selon)) && all(lengths(t$valeurs) == 0L), NA)) &&
            identical(tablexp:::PARAMETRES_ETAPES$lissage$parametre[!is.na(tablexp:::PARAMETRES_ETAPES$lissage$selon)],
                      c("ponderation", "niveau", "parametre_lissage", "intervalle_lissage")) &&
            identical(tablexp:::PARAMETRES_ETAPES$fermeture$parametre[!is.na(tablexp:::PARAMETRES_ETAPES$fermeture$selon)],
-                     c("age_min_ajustement", "age_max_ajustement", "variante_age_raccordement", "variante_age_fin_table",
-                       "variante_age_min_ajustement", "variante_age_max_ajustement")) &&
+                     c("age_min_ajustement", "age_max_ajustement", "age_terminal", "force_terminale",
+                       "provenance_force_terminale", "decalage_debut_fenetre_pente", "decalage_fin_fenetre_pente",
+                       "variante_age_raccordement", "variante_age_fin_table", "variante_age_min_ajustement",
+                       "variante_age_max_ajustement", "variante_age_terminal", "variante_force_terminale",
+                       "variante_decalage_debut_fenetre_pente", "variante_decalage_fin_fenetre_pente")) &&
            identical(unique(tablexp:::PARAMETRES_ETAPES$fermeture$selon[!is.na(tablexp:::PARAMETRES_ETAPES$fermeture$selon)]),
                      c("methode", "variante_methode")) &&
            identical(tablexp:::PARAMETRES_ETAPES$validation$parametre[!is.na(tablexp:::PARAMETRES_ETAPES$validation$selon)],

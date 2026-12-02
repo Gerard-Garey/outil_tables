@@ -452,6 +452,17 @@ TOLERANCES <- c(
   "fermeture/variante_age_raccordement" = 0, "fermeture/variante_age_fin_table" = 0,
   "fermeture/variante_age_min_ajustement" = 0, "fermeture/variante_age_max_ajustement" = 0,
   "fermeture/resultat/sensibilite/taux" = 0,
+  # Procédure de type Coale-Kisker (#433 ; R20 ; spécification
+  # d'actuary-approfondi, commentaire 7348410036, § 9 ; classes à déclarer
+  # par annotation de l'ADR 0009 à (R2), après le protocole
+  # tests/mesures/tolerance_optimisation.R R20) : exacte, paramètres déclarés
+  # et leurs échos dans la fiche, force terminale recopiée (valeur déclarée)
+  # et centre de la fenêtre de pente ((l + u + 1) / 2, demi-entier exact).
+  "fermeture/parametres/age_terminal" = 0, "fermeture/parametres/force_terminale" = 0,
+  "fermeture/parametres/decalage_debut_fenetre_pente" = 0, "fermeture/parametres/decalage_fin_fenetre_pente" = 0,
+  "fermeture/age_terminal" = 0, "fermeture/force_terminale" = 0, "fermeture/decalage_debut_fenetre_pente" = 0,
+  "fermeture/decalage_fin_fenetre_pente" = 0,
+  "fermeture/resultat/segments/force_terminale" = 0, "fermeture/resultat/segments/centre_fenetre_pente" = 0,
   # 1e-14 : expositions recopiées ou sommées, comme
   # exposition/resultat/exposition/exposition_centrale.
   "fermeture/resultat/segments/exposition_au_dela_fin_table" = 1e-14,
@@ -506,6 +517,17 @@ TOLERANCES <- c(
   "fermeture/resultat/sensibilite_variantes/ln_b_estime" = 1e-3,
   "fermeture/resultat/sensibilite_variantes/l_fin_sur_l_raccordement" = 1e-3,
   "fermeture/resultat/sensibilite_variantes/majorant_reste_relatif" = 1e-3,
+  # optimisation, à titre provisoire (#433 ; R20 ; spécification, § 9) :
+  # forces lues sur la table construite (lissée), pente au pivot et courbure
+  # qui en dérivent, par segment et dans sensibilite_variantes ; réserve : la
+  # classe relative est fragile pour la courbure près de 0 (cas quasi
+  # gompertzien ; 1,8e-3 et 4,2e-3 sous R20), une échelle absolue est à
+  # considérer à (R2) si elle s'en approche.
+  "fermeture/resultat/segments/force_ancrage" = 1e-3, "fermeture/resultat/segments/force_debut_fenetre_pente" = 1e-3,
+  "fermeture/resultat/segments/force_fin_fenetre_pente" = 1e-3, "fermeture/resultat/segments/pente_pivot" = 1e-3,
+  "fermeture/resultat/segments/courbure" = 1e-3,
+  "fermeture/resultat/sensibilite_variantes/pente_pivot" = 1e-3,
+  "fermeture/resultat/sensibilite_variantes/courbure" = 1e-3,
   "fermeture/resultat/sensibilite/valeur" = 1e-3, "fermeture/resultat/sensibilite/part_zone_fermee" = 1e-3,
   "fermeture/resultat/sensibilite/valeur_table_finale" = 1e-3, "fermeture/resultat/sensibilite/ecart" = 1e-3,
   "fermeture/resultat/sensibilite/ecart_relatif" = 1e-3)
@@ -914,6 +936,24 @@ plans_reference <- function() {
                         ages_sensibilite = c(60, 65, 85, 95, 100), taux_techniques = c(0, 0.025),
                         convention_paiement = "echu", variantes_age_fin_table = c(105, 110),
                         variante_methode = "aucune")
+  # R20 (#433) : procédure de type Coale-Kisker, généralisée (x_p tenu pour
+  # x_r, M669) ; désignateurs dans l'ordre H, F (comme R18) ; F à fenêtre
+  # décentrée (centre 87, à 4 ans du pivot 91) ; variante de méthode Kannisto
+  # K2 (conseillée par I2, absente de R18 et R19) ; valeurs illustratives, non
+  # calibrées (spécification d'actuary-approfondi, commentaire 7348410036 de
+  # #433, § 8, CK8, et § 9).
+  provenance_r20 <- "valeur illustrative de la référence R20, jeu simulé, non calibrée"
+  fermeture_r20 <- list(methode = "coale_kisker", niveau = 0.95, cle_sexe = c("H", "F"),
+                        cle_segment = character(0), age_raccordement = c(86, 91), age_fin_table = c(120, 130),
+                        provenance_age_fin_table = c(provenance_r20, provenance_r20),
+                        age_terminal = c(110, 110), force_terminale = c(0.9, 0.7),
+                        provenance_force_terminale = c(provenance_r20, provenance_r20),
+                        decalage_debut_fenetre_pente = c(-4, -8), decalage_fin_fenetre_pente = c(3, -1),
+                        ages_sensibilite = c(60, 65, 85, 95, 100), taux_techniques = c(0, 0.025),
+                        convention_paiement = "a_echoir", variantes_age_fin_table = c(115, 125),
+                        variante_methode = "kannisto_k2", variante_age_raccordement = c(86, 91),
+                        variante_age_fin_table = c(120, 130), variante_age_min_ajustement = c(75, 75),
+                        variante_age_max_ajustement = c(90, 90))
   lissage_r17 <- list(methode = "wh_poisson", plage_ages = c(20, 90), ordre_difference = 3,
                       critere_lissage = "declare", niveau = 0.95, parametre_lissage = 1e7)
   list(
@@ -1013,6 +1053,17 @@ plans_reference <- function() {
     R19 = p("R19", "plan de R15 avec une fermeture de Kannisto K2 (x* 70 et 75, x_max 90, x_r 91 et 86, omega 130 et 120, niveau 0,95), table finale fermée, intensité analytique, sensibilité (âges 60 à 100, taux 0 et 2,5 %, échu ; omega' 105 et 110 ; sans variante de méthode ; non tronquée automatique) et nature finale de coherence_regularite",
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
                            validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r19),
+            tables_reference = tables_reference_r8),
+    # R20 (#433 ; spécification d'actuary-approfondi, commentaire 7348410036,
+    # § 9 : même jeu et même graine que R15, réemploi de
+    # GRAINE_MONTE_CARLO_R15) : plan de R15, avec l'étape fermeture
+    # (procédure de type Coale-Kisker) entre lissage et coherence_regularite ;
+    # valeurs illustratives, non calibrées. Proposée, créée sous visa du
+    # mainteneur à la régénération de fin (R2) de B46 (SANS_REFERENCE d'ici
+    # là).
+    R20 = p("R20", "plan de R15 avec une fermeture par une procédure de type Coale-Kisker (x_r 86 et 91, fenêtres (-4, 3) et (-8, -1), x_T 110, m_{x_T} 0,9 et 0,7, omega 120 et 130, niveau 0,95), table finale fermée, sensibilité (âges 60 à 100, taux 0 et 2,5 %, à échoir ; omega' 115 et 125 ; variante Kannisto K2 aux mêmes x_r et omega, x* 75, x_max 90) et nature finale de coherence_regularite",
+            plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
+                           validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r20),
             tables_reference = tables_reference_r8))
 }
 

@@ -329,6 +329,18 @@ VALEUR_TYPE <- list(donnees.exclusions = list(character(0), "exclusions_invalide
                     fermeture.variante_age_fin_table = list(110, "age_fin_table_invalide"),
                     fermeture.variante_age_min_ajustement = list(80, "plage_ajustement_invalide"),
                     fermeture.variante_age_max_ajustement = list(90, "plage_ajustement_invalide"),
+                    # Procédure de type Coale-Kisker (#433) : témoins sur
+                    # plan_fermeture_ck() et plan_fermeture_variante_ck().
+                    fermeture.age_terminal = list(105, "coale_kisker_age_terminal_invalide"),
+                    fermeture.force_terminale = list(0.9, "coale_kisker_force_terminale_invalide"),
+                    fermeture.provenance_force_terminale = list("choix de l'entreprise",
+                                                                "coale_kisker_provenance_force_terminale_invalide"),
+                    fermeture.decalage_debut_fenetre_pente = list(-4, "coale_kisker_fenetre_pente_invalide"),
+                    fermeture.decalage_fin_fenetre_pente = list(3, "coale_kisker_fenetre_pente_invalide"),
+                    fermeture.variante_age_terminal = list(105, "coale_kisker_age_terminal_invalide"),
+                    fermeture.variante_force_terminale = list(0.9, "coale_kisker_force_terminale_invalide"),
+                    fermeture.variante_decalage_debut_fenetre_pente = list(-4, "coale_kisker_fenetre_pente_invalide"),
+                    fermeture.variante_decalage_fin_fenetre_pente = list(3, "coale_kisker_fenetre_pente_invalide"),
                     homogeneite.plage_ages = list(c(20, 90), "plage_ages_invalide"),
                     homogeneite.tranches_age = list(c(20, 50), "tranches_age_invalides"),
                     homogeneite.replications = list(99, "replications_invalides"),
@@ -393,6 +405,27 @@ plan_fermeture_variante <- function() {
                                variante_age_min_ajustement = 80, variante_age_max_ajustement = 90))
   p
 }
+# Procédure de type Coale-Kisker (#433) : plan_fermeture_ck(), méthode
+# principale coale_kisker (x_r 86, fenêtre (-4, 3), x_T 105, m 0,9) ;
+# plan_fermeture_variante_ck() : variante de méthode coale_kisker aux mêmes
+# valeurs, sous Denuit-Goderniaux.
+CK_TYPE <- list(age_terminal = 105, force_terminale = 0.9, provenance_force_terminale = "choix de l'entreprise",
+                decalage_debut_fenetre_pente = -4, decalage_fin_fenetre_pente = 3)
+plan_fermeture_ck <- function() {
+  p <- plan_fermeture()
+  f <- modifier(p$etapes$fermeture, methode = "coale_kisker")
+  f[c("age_min_ajustement", "age_max_ajustement")] <- NULL
+  p$etapes$fermeture <- c(f[1:7], CK_TYPE, f[8:length(f)])
+  p
+}
+plan_fermeture_variante_ck <- function() {
+  p <- plan_fermeture()
+  p$etapes$fermeture <- c(modifier(p$etapes$fermeture, variante_methode = "coale_kisker"),
+                          list(variante_age_raccordement = 86, variante_age_fin_table = 110, variante_age_terminal = 105,
+                               variante_force_terminale = 0.9, variante_decalage_debut_fenetre_pente = -4,
+                               variante_decalage_fin_fenetre_pente = 3))
+  p
+}
 # Plan complet muni de l'étape importance_exclusions (#69, non aléatoire).
 plan_importance <- function() modifier(plan_complet(), etapes = c(plan_complet()$etapes, list(
   importance_exclusions = list(niveau = 0.95))))
@@ -401,6 +434,9 @@ plan_de <- function(cle) {
   else if (startsWith(cle, "positionnement.")) plan_positionnement()
   else if (cle %in% c("lissage.niveau", "lissage.intervalle_lissage")) plan_lissage_poisson()
   else if (startsWith(cle, "lissage.")) plan_lissage()
+  else if (cle %in% paste0("fermeture.variante_", c("age_terminal", "force_terminale", "decalage_debut_fenetre_pente",
+                                                     "decalage_fin_fenetre_pente"))) plan_fermeture_variante_ck()
+  else if (cle %in% paste0("fermeture.", names(CK_TYPE))) plan_fermeture_ck()
   else if (startsWith(cle, "fermeture.variante_age_")) plan_fermeture_variante()
   else if (startsWith(cle, "fermeture.")) plan_fermeture()
   else if (startsWith(cle, "homogeneite.")) plan_homogeneite()

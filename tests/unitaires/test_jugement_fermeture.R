@@ -3,7 +3,9 @@
 #  ΔH_x contre la loi vraie d'un jeu simulé (issue #236 ; spécification de
 #  l'implémentation et des tests d'actuary-approfondi, commentaire 7340905597
 #  de #236, § 5, tests T72 à T77 ; ADR 0020, seconde annotation du
-#  02/12/2026, (c) ; E2.19, E2.20, E2.27 (4))
+#  02/12/2026, (c) ; E2.19, E2.20, E2.27 (4)) ; procédure de type
+#  Coale-Kisker (issue #433 ; spécification d'actuary-approfondi, commentaire
+#  7348410036 de #433, § 7 et 8, test T78 = CK13)
 #
 #  Aides : tests/mesures/outils_jugement_fermeture.R (ASCII seul), chargées
 #  par sys.source() ; aucune fonction du package (sur données réelles, aucune
@@ -16,7 +18,9 @@
 #    (I4) de l'aide (1e-12) ; erreur type de la bande contre différences
 #    centrées (1e-6) ;
 #  - résultat exact : biais de forme de K2 sous J1 (Fisher-cohérence, T73) ;
-#  - constat de calcul, déterministe : biais de forme de K1 sous J1 (T74) ;
+#  - constat de calcul, déterministe : biais de forme de K1 sous J1 (T74) et
+#    de la procédure de type Coale-Kisker sous J1 et J3 (T78, hors ses deux
+#    identités exactes) ;
 #  - constat de simulation (E2.19, E2.20) : T76 et T77, n, R, niveau,
 #    régions et fausse alarme écrits ; régions des couvertures exactes sous
 #    Bin(R ; 0,95), de Σ W asymptotiques sous χ²_{2R} ; erreur Monte-Carlo
@@ -154,4 +158,35 @@ verifier("T77 (N) témoin négatif du critère, Kannisto K2 sous J3 (Gompertz-Ma
   tous(list(domaine = identical(Zd, 96:110),
             produits = if (length(ok) == 5L) TRUE else paste("refus :", paste(refus[!is.na(refus)], collapse = ", ")),
             couverture = if (couverts == 0L) TRUE else sprintf("%d réplications couvertes sur 5", couverts)))
+})
+
+# T78 = CK13 (#433) : biais de forme de la procédure de type Coale-Kisker,
+# mal spécifiée sous J1 à J3 (aucune n'a ln m quadratique puis m constant) :
+# deux identités exactes, puis des constats de calcul déterministes relevés
+# sur le prototype de la spécification (m3.R), sans critère d'adéquation.
+verifier("T78 (N) = CK13, biais de forme de la procédure de type Coale-Kisker sous J1 et J3 (x_r = x_p = 96, fenêtre (-4, 3), x_T = 110, m_{x_T} = ΔH^v_110, omega = 130) : identités exactes |r_110| <= 1e-15 et, sur [110, 129], r_x = m_{x_T}/ΔH^v_x - 1 à 1e-15 ; constats de calcul à 1e-3 en relatif : J1, max |r| sur 96 à 109 = 1,617e-3 (âge 107), (I4) = 1,0728e-4, r sur [110, 129] de -0,2205 à 0 ; J3, max |r| = 3,745e-5 (âge 105), (I4) = 2,9167e-5, r de -0,8365 à 0 (mutation : queue à m_{x_T - 1} au lieu de m_{x_T})", {
+  attendu <- list(J1 = list(r = 1.617e-3, age = 107L, i4 = 1.0728e-4, queue = -0.2205),
+                  J3 = list(r = 3.745e-5, age = 105L, i4 = 2.9167e-5, queue = -0.8365))
+  ok <- character(0)
+  for (nl in c("J1", "J3")) {
+    loi <- LOIS_JUGEMENT[[nl]]
+    ck <- parametres_ck_jugement(loi)
+    f <- appliquer_loi_vraie("coale_kisker", loi$table, NULL, Z, OMEGA, ck = ck)
+    j <- juger_forme(f$dh, loi$table)
+    r <- j$ages$ecart_relatif
+    dv <- dh_vraie(loi$table, Z)
+    queue <- Z >= 110
+    av <- Z < 110
+    a <- attendu[[nl]]
+    cat(sprintf("  T78 mesuré %s : max |r| 96-109 = %.4e (âge %d) ; (I4) = %.5e ; r queue [%.4f ; %.3g] ; |r_110| = %.1e ; écart à m_T/ΔH^v - 1 = %.1e\n",
+                nl, max(abs(r[av])), Z[av][which.max(abs(r[av]))], j$resume[["ecart_relatif_esperance"]], min(r[queue]),
+                max(r[queue]), abs(r[Z == 110]), max(abs(r[queue] - (ck$m_T / dv[queue] - 1)))))
+    if (!(abs(r[Z == 110]) <= 1e-15)) ok <- c(ok, paste(nl, "r_110"))
+    if (!(max(abs(r[queue] - (ck$m_T / dv[queue] - 1))) <= 1e-15)) ok <- c(ok, paste(nl, "queue"))
+    if (!(abs(max(abs(r[av])) / a$r - 1) <= 1e-3 && identical(Z[av][which.max(abs(r[av]))], a$age)))
+      ok <- c(ok, paste(nl, "max |r|"))
+    if (!(abs(j$resume[["ecart_relatif_esperance"]] / a$i4 - 1) <= 1e-3)) ok <- c(ok, paste(nl, "(I4)"))
+    if (!(abs(min(r[queue]) / a$queue - 1) <= 1e-3 && max(r[queue]) <= 1e-15)) ok <- c(ok, paste(nl, "r queue"))
+  }
+  if (length(ok)) paste(ok, collapse = ", ") else TRUE
 })

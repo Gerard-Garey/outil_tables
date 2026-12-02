@@ -177,20 +177,27 @@ for (n in names(FERM)) {
     else TRUE
   })
 }
-verifier("T9 (N) PARAMETRES_ETAPES$fermeture : 18 paramètres dans l'ordre, types, 12 sans condition, 2 sous methode = denuit_goderniaux, kannisto_k2 ou kannisto_k1 (#431) et 4 sous variante_methode = l'une de ces méthodes (#432), recette NA partout (aucun défaut)", {
+verifier("T9 (N) PARAMETRES_ETAPES$fermeture : 27 paramètres dans l'ordre, types, 12 sans condition ; sous methode : 2 sous denuit_goderniaux, kannisto_k2 ou kannisto_k1 (#431) et 5 sous coale_kisker (#433) ; sous variante_methode : x_r et omega sous les quatre méthodes, x* et x_max sous les trois premières (#432), 4 sous coale_kisker (#433) ; recette NA partout (aucun défaut)", {
   p <- tablexp:::PARAMETRES_ETAPES$fermeture
+  trois <- c("denuit_goderniaux", "kannisto_k2", "kannisto_k1")
   identical(p$parametre, c("methode", "niveau", "cle_sexe", "cle_segment", "age_raccordement", "age_fin_table",
-                           "provenance_age_fin_table", "age_min_ajustement", "age_max_ajustement", "ages_sensibilite",
+                           "provenance_age_fin_table", "age_min_ajustement", "age_max_ajustement", "age_terminal",
+                           "force_terminale", "provenance_force_terminale", "decalage_debut_fenetre_pente",
+                           "decalage_fin_fenetre_pente", "ages_sensibilite",
                            "taux_techniques", "convention_paiement", "variantes_age_fin_table", "variante_methode",
                            "variante_age_raccordement", "variante_age_fin_table", "variante_age_min_ajustement",
-                           "variante_age_max_ajustement")) &&
+                           "variante_age_max_ajustement", "variante_age_terminal", "variante_force_terminale",
+                           "variante_decalage_debut_fenetre_pente", "variante_decalage_fin_fenetre_pente")) &&
     identical(p$type, c("character", "double", "character", "character", "double", "double", "character", "double",
-                        "double", "double", "double", "character", "double", "character", "double", "double", "double",
+                        "double", "double", "double", "character", "double", "double", "double", "double", "character",
+                        "double", "character", "double", "double", "double", "double", "double", "double", "double",
                         "double")) &&
-    all(is.na(p$recette)) && identical(which(is.na(p$selon)), c(1:7, 10:14)) &&
-    identical(p$selon[c(8:9, 15:18)], c("methode", "methode", rep("variante_methode", 4L))) &&
-    identical(unclass(p$valeurs)[c(8:9, 15:18)], rep(list(c("denuit_goderniaux", "kannisto_k2", "kannisto_k1")), 6L)) &&
-    all(lengths(unclass(p$valeurs)[c(1:7, 10:14)]) == 0L)
+    all(is.na(p$recette)) && identical(which(is.na(p$selon)), c(1:7, 15:19)) &&
+    identical(p$selon[c(8:14, 20:27)], c(rep("methode", 7L), rep("variante_methode", 8L))) &&
+    identical(unclass(p$valeurs)[c(8:9, 22:23)], rep(list(trois), 4L)) &&
+    identical(unclass(p$valeurs)[c(20:21)], rep(list(c(trois, "coale_kisker")), 2L)) &&
+    identical(unclass(p$valeurs)[c(10:14, 24:27)], rep(list("coale_kisker"), 9L)) &&
+    all(lengths(unclass(p$valeurs)[c(1:7, 15:19)]) == 0L)
 })
 # Un cas par contrainte : libellé, fermeture, motif attendu, mutation qui
 # fait échouer le cas (règle des témoins), fragment du message (NULL : non
@@ -711,17 +718,19 @@ verifier("T40 constat de construction : un seul appel de table_finale() par cons
   invisible(construire(plan_f(fermeture = NULL, pos = NULL)))
   identical(c(n1, n2, n), c(1L, 1L, 0L))
 })
-verifier("T44 ETATS_PRODUCTEUR_EXCLUS_FERMETURE inclus dans ETATS_TABLE_LISSEE ; états et méthodes (trois méthodes, #431)", {
+verifier("T44 ETATS_PRODUCTEUR_EXCLUS_FERMETURE inclus dans ETATS_TABLE_LISSEE ; états et méthodes (quatre méthodes, #431, #433 ; trois à plage d'ajustement)", {
   all(tablexp:::ETATS_PRODUCTEUR_EXCLUS_FERMETURE %in% tablexp:::ETATS_TABLE_LISSEE) &&
     identical(tablexp:::ETATS_TABLE_FINALE, c("estimee", "remplacee", "extrapolee", "fin_de_table")) &&
-    identical(tablexp:::METHODES_FERMETURE, c("denuit_goderniaux", "kannisto_k2", "kannisto_k1")) &&
+    identical(tablexp:::METHODES_FERMETURE, c("denuit_goderniaux", "kannisto_k2", "kannisto_k1", "coale_kisker")) &&
+    identical(tablexp:::METHODES_AVEC_PLAGE, c("denuit_goderniaux", "kannisto_k2", "kannisto_k1")) &&
+    identical(unname(tablexp:::LIBELLES_METHODE_FERMETURE[["coale_kisker"]]), "procédure de type Coale-Kisker") &&
     identical(tablexp:::DESIGNATEURS_FERMETURE, c(sexe = "cle_sexe", segment = "cle_segment")) &&
     identical(unname(names(tablexp:::DESIGNATEURS_FERMETURE)), tablexp:::ROLES_SEGMENTATION)
 })
 verifier("paramètres et diagnostics de l'étape : échos dans l'ordre du catalogue, plage de la table construite, textes A5, E1, statuts (toutes les lignes) ; diagnostics integer", {
   p <- F_$parametres; d <- F_$diagnostics
-  tous(list(noms = identical(names(p), c(tablexp:::PARAMETRES_ETAPES$fermeture$parametre[1:14], "plage_table_construite", "forme",
-                                         "reference_methode", "ecarts", "statuts")),
+  tous(list(noms = identical(names(p), c(intersect(tablexp:::PARAMETRES_ETAPES$fermeture$parametre, names(FERM)),
+                                         "plage_table_construite", "forme", "reference_methode", "ecarts", "statuts")),
             plage = identical(p$plage_table_construite, c(40, 90)),
             forme = startsWith(p$forme, "forme ln q = c(ω − x)², q_ω = 1, dérivée nulle en ω"),
             ecarts = grepl("quatre écarts d'ELT 1.7 non retenus", p$ecarts, fixed = TRUE),
@@ -1178,8 +1187,8 @@ C2_SURVIE <- paste("au-delà de ω ; si expm1(c (ω − x_r)) déborde en double
                    "ln(1 + e^u) = max(u, 0) + log1p(e^{−|u|}), u = ln b + c t (identité exacte) ; S(ω)/S(x_r) ≥ e^{−(ω − x_r)} > 0")
 verifier("paramètres de l'étape sous K2 et K1 : échos, textes de forme, référence, écarts, statuts (toutes les lignes), algorithme sous K2 seulement ; ajustement_ages sous K2 seulement", {
   p2 <- XK2$etapes$fermeture$parametres; p1 <- XK1$etapes$fermeture$parametres
-  base <- c(tablexp:::PARAMETRES_ETAPES$fermeture$parametre[1:14], "plage_table_construite", "forme", "reference_methode", "ecarts",
-            "statuts")
+  base <- c(intersect(tablexp:::PARAMETRES_ETAPES$fermeture$parametre, names(FERM)), "plage_table_construite", "forme",
+            "reference_methode", "ecarts", "statuts")
   tous(list(noms = identical(names(p2), c(base, "algorithme")) && identical(names(p1), base),
             textes = identical(p2$forme, tablexp:::texte_moteur(tablexp:::FORME_KANNISTO)) &&
               identical(p1$reference_methode, tablexp:::texte_moteur(tablexp:::REFERENCE_METHODE_KANNISTO)) &&
@@ -1201,4 +1210,466 @@ verifier("paramètres de l'étape sous K2 et K1 : échos, textes de forme, réf�
               identical(names(XK1$etapes$fermeture$resultat), names(F_$resultat)),
             colonnes_k1 = identical(setdiff(names(XK1$etapes$fermeture$resultat$segments), names(F_$resultat$segments)),
                                     c("ln_b_estime", "survie_loi_fin_sur_raccordement"))))
+})
+
+# --- D. Procédure de type Coale-Kisker, généralisée (#433) ------------------------
+#
+# Spécification d'actuary-approfondi, commentaire 7348410036 de #433, § 2 à 8,
+# tests CK1 à CK12 (CK13 : tests/unitaires/test_jugement_fermeture.R, T78) ;
+# M668, M669 (x_p tenu pour x_r) ; ADR 0020, quatrième annotation du
+# 02/12/2026. Natures : identités exactes (identical()) pour la queue, le
+# recalcul de la table et la non-ingérence ; approximation numérique à
+# tolérance déclarée pour (C8) et (C9) ; constat de calcul (1e-9 en relatif)
+# pour les valeurs de CK8, relevées sur le prototype de la spécification
+# (m5.R). Témoins de mutation nommés dans chaque test (N).
+
+CKP <- function(age, qx, xp, dl, du, xT, mT)
+  tablexp:::parametres_coale_kisker(age, qx, as.integer(xp), as.integer(dl), as.integer(du), as.integer(xT), mT)
+# Gompertz en force de cellule : m_x = B c^x (c - 1) / ln c (B = 3e-5, c = 1,1).
+B_CK <- 3e-5; C_CK <- 1.1
+m_gompertz <- function(x) B_CK * C_CK^x * (C_CK - 1) / log(C_CK)
+AGES_CK <- 20:100
+Q_GOMPERTZ <- -expm1(-m_gompertz(AGES_CK))
+# ln m quadratique : -9 + 0,09 (x - 60) + 4e-4 (x - 60)^2 (gamma = 4e-4).
+GAMMA_CK <- 4e-4
+lnm_quad <- function(x) -9 + 0.09 * (x - 60) + GAMMA_CK * (x - 60)^2
+Q_QUAD <- -expm1(-exp(lnm_quad(AGES_CK)))
+
+verifier("CK1 (N) Gompertz (force de cellule B c^x (c - 1)/ln c, B = 3e-5, c = 1,1, âges 20 à 100), x_p 85, x_T 110, m_{x_T} vraie, omega 120, fenêtres (-4, 3), (-10, -1), (-1, 5), (-30, 15) : |k - ln c| <= 1e-14, |s| <= 1e-15, max |m/m_v - 1| sur 85 à 109 <= 1e-13 (approximation numérique ; exact en arithmétique exacte) (mutation : n - 1 au lieu de n dans s)", {
+  ok <- character(0)
+  for (w in list(c(-4, 3), c(-10, -1), c(-1, 5), c(-30, 15))) {
+    a <- CKP(AGES_CK, Q_GOMPERTZ, 85, w[1L], w[2L], 110, m_gompertz(110))
+    m <- tablexp:::forces_coale_kisker(a, 120L)[1:25]
+    if (!(abs(a$pente - log(C_CK)) <= 1e-14)) ok <- c(ok, sprintf("(%g, %g) k : %.3g", w[1L], w[2L], a$pente - log(C_CK)))
+    if (!(abs(a$courbure) <= 1e-15)) ok <- c(ok, sprintf("(%g, %g) s : %.3g", w[1L], w[2L], a$courbure))
+    if (!(max(abs(m / m_gompertz(85:109) - 1)) <= 1e-13)) ok <- c(ok, sprintf("(%g, %g) m", w[1L], w[2L]))
+  }
+  if (length(ok)) paste(ok, collapse = " ; ") else TRUE
+})
+
+verifier("CK2 (N) ln m quadratique (-9 + 0,09 (x - 60) + 4e-4 (x - 60)²), x_p 85, x_T 110, m_{x_T} vraie : fenêtres centrées (-4, 3) et (-6, 5) : |s - 2 gamma| <= 1e-14 et max |ln m - ln m_v| sur 85 à 109 <= 1e-13 ; fenêtres décentrées (-3, 3), (-8, -1), (-1, 5) : (C8) à 1e-12 en absolu, s - 2 gamma = -2 dk/(n - 1) et écart de ln m = dk j(n - j)/(n - 1), dk = 2 gamma (c_w - x_p), c_w = (l + u + 1)/2 (mutation : diviseur u - l + 1)", {
+  ok <- character(0); n <- 26
+  for (w in list(c(-4, 3), c(-6, 5), c(-3, 3), c(-8, -1), c(-1, 5))) {
+    a <- CKP(AGES_CK, Q_QUAD, 85, w[1L], w[2L], 110, exp(lnm_quad(110)))
+    e <- log(tablexp:::forces_coale_kisker(a, 120L)[1:25]) - lnm_quad(85:109)
+    dk <- 2 * GAMMA_CK * ((85 + w[1L] + 85 + w[2L] + 1) / 2 - 85)
+    j <- 1:25
+    centree <- identical(dk, 0)
+    if (centree && !(abs(a$courbure - 2 * GAMMA_CK) <= 1e-14 && max(abs(e)) <= 1e-13))
+      ok <- c(ok, sprintf("(%g, %g) centrée", w[1L], w[2L]))
+    if (!centree && !(abs(a$courbure - 2 * GAMMA_CK + 2 * dk / (n - 1)) <= 1e-12 &&
+                      max(abs(e - dk * j * (n - j) / (n - 1))) <= 1e-12))
+      ok <- c(ok, sprintf("(%g, %g) décentrée", w[1L], w[2L]))
+    if (!centree && !(max(abs(e)) > 1e-3)) ok <- c(ok, sprintf("(%g, %g) écart de forme non visible", w[1L], w[2L]))
+  }
+  if (length(ok)) paste(ok, collapse = " ; ") else TRUE
+})
+
+verifier("CK3 (N) identités sur une table en forme close non gompertzienne (q = plogis(-9 + 0,1 x + 1e-4 (x - 60)²), sans tirage), x_p 85, fenêtre (-4, 3), x_T 110, m_{x_T} = 1 : (C9) k_85 = ln(m_88/m_81)/7 et s = -[ln(m_84/m_110) + 26 k_85]/325 à 1e-13 en relatif ; voie algébrique indépendante (ln m = a0 + a1 t + a2 t², t = x - 85, système 3 x 3 par solve() : ln m_84, ln m_110 = ln m_{x_T} et pente ln m_85 - ln m_84 = a1 - a2 = k) : ln m de 85 à 109 à 1e-13 en absolu (mutation : signe de s inversé, la coquille de la source)", {
+  q <- stats::plogis(-9 + 0.1 * AGES_CK + 1e-4 * (AGES_CK - 60)^2)
+  m <- function(x) -log1p(-q[match(x, AGES_CK)])
+  a <- CKP(AGES_CK, q, 85, -4, 3, 110, 1)
+  k85 <- log(m(88) / m(81)) / 7
+  s_src <- -(log(m(84) / 1) + 26 * k85) / 325
+  A <- rbind(c(1, -1, 1), c(1, 25, 625), c(0, 1, -1))
+  coef <- solve(A, c(log(m(84)), log(1), k85))
+  t <- 0:24
+  lnm_solve <- coef[1L] + coef[2L] * t + coef[3L] * t^2
+  tous(list(k = abs(a$pente / k85 - 1) <= 1e-13, s = abs(a$courbure / s_src - 1) <= 1e-13,
+            solve = max(abs(log(tablexp:::forces_coale_kisker(a, 111L)[1:25]) - lnm_solve)) <= 1e-13))
+})
+
+# Appel direct de calculer_fermeture() sur une table construite écrite à la
+# main, sans segmentation (plage = âges de la table) : exposition de 100 à
+# chaque âge, aucun décès ; sensibilité minimale.
+ck_direct <- function(age, qx, etat = rep("estimee", length(age)), xr = 85, om = 120, xT = 110, mT = 0.9, dl = -4,
+                      du = 3) {
+  age <- as.integer(age)
+  tablexp:::calculer_fermeture(
+    data.frame(age = age, qx = qx, etat = etat, stringsAsFactors = FALSE), as.double(range(age)),
+    data.frame(age = age, evenements = 0, exposition_centrale = 100, exposition_initiale = 100),
+    par_annee = FALSE, segmentation = character(0), methode = "coale_kisker", niveau = 0.95, cle_sexe = character(0),
+    cle_segment = character(0), age_raccordement = xr, age_fin_table = om, provenance_age_fin_table = "p",
+    age_min_ajustement = NULL, age_max_ajustement = NULL, ages_sensibilite = as.double(min(age)),
+    taux_techniques = 0, convention_paiement = "a_echoir", variantes_age_fin_table = numeric(0),
+    variante_methode = "aucune", variante_age_raccordement = NULL, variante_age_fin_table = NULL,
+    variante_age_min_ajustement = NULL, variante_age_max_ajustement = NULL, age_terminal = xT, force_terminale = mT,
+    provenance_force_terminale = "choix de l'entreprise", decalage_debut_fenetre_pente = dl,
+    decalage_fin_fenetre_pente = du)
+}
+
+verifier("CK4 (N) terminal et queue (Gompertz de CK1, fenêtre (-4, 3), m_{x_T} = 0,9, omega 120) : m sur [x_T, omega - 1] identical() à m_{x_T}, q sur ces âges identical() à -expm1(-m_{x_T}), q_omega = 1 (littéral) ; forme close à j = n égale à m_{x_T} à 1e-13 en relatif (m_{x_T} = 0,9 et vraie) ; forme close égale au cumul exp(ln m_{x_p-1} + Σ k_i) à 1e-13 en relatif ; omega = x_T + 1 : aucun âge à m constant, m_{x_T} seul ; x_T dans la plage (plage 20 à 100, x_r 85, x_T 95, m_{x_T} = 0,5, omega 110, calculer_fermeture() direct) : aux âges 95 à 100 de la plage, q identical() à -expm1(-m_{x_T}) et état remplacee ; de 85 à 94, q identical() à la forme close relue de segments ; de 101 à 109, q = -expm1(-m_{x_T}) et état extrapolee ; q_omega = 1 (mutation : queue à m_{x_T - 1})", {
+  a <- CKP(AGES_CK, Q_GOMPERTZ, 85, -4, 3, 110, 0.9)
+  m <- tablexp:::forces_coale_kisker(a, 120L)
+  q <- tablexp:::valeurs_zone_fermee("coale_kisker", a, 85:120, 120L, NULL)
+  n <- 26
+  close_n <- function(a) exp(log(a$force_ancrage) + n * a$pente + a$courbure * n * (n - 1) / 2)
+  av <- CKP(AGES_CK, Q_GOMPERTZ, 85, -4, 3, 110, m_gompertz(110))
+  cumul <- exp(log(a$force_ancrage) + cumsum(a$pente + a$courbure * (85:109 - 85)))
+  m1 <- tablexp:::forces_coale_kisker(a, 111L)
+  tous(list(queue_m = identical(m[26:35], rep(0.9, 10L)), queue_q = identical(q[26:35], rep(-expm1(-0.9), 10L)),
+            omega = identical(q[36L], 1) && length(q) == 36L,
+            close = abs(close_n(a) / 0.9 - 1) <= 1e-13 && abs(close_n(av) / m_gompertz(110) - 1) <= 1e-13,
+            cumul = max(abs(m[1:25] / cumul - 1)) <= 1e-13,
+            omega_xt1 = length(m1) == 26L && identical(m1[26L], 0.9) && identical(m1[1:25], m[1:25]),
+            xt_plage = {
+              r <- ck_direct(AGES_CK, Q_GOMPERTZ, xT = 95, om = 110, mT = 0.5)
+              af <- r$resultat$ages_fermes; sg <- r$resultat$segments; j <- 1:10
+              close <- -expm1(-exp(log(sg$force_ancrage) + j * sg$pente_pivot + sg$courbure * j * (j - 1) / 2))
+              identical(af$age, 85:110) && identical(af$etat, c(rep("remplacee", 16L), rep("extrapolee", 9L), "fin_de_table")) &&
+                identical(af$qx[11:25], rep(-expm1(-0.5), 15L)) && identical(af$qx[1:10], close) && identical(af$qx[26L], 1)
+            }))
+})
+
+verifier("CK5 (N) avertissement (Gompertz de CK1, x_p 85, fenêtre (-4, 3), x_T 110) : m_{x_T} = 0,1 m_v(110) -> s = ln(0,1)/325 à 1e-12 en relatif, k_x < 0 aux 12 âges 99 à 110, une ligne coale_kisker_pente_negative (étape fermeture, nombre 12, âges 99 et 110 cités, « aucun refus »), ages_pente_negative = 12 ; avec m_{x_T} vraie : aucune ligne, ages_pente_negative = 0 (mutation : test < 0 remplacé par < -1)", {
+  r <- ck_direct(AGES_CK, Q_GOMPERTZ, mT = 0.1 * m_gompertz(110))
+  r0 <- ck_direct(AGES_CK, Q_GOMPERTZ, mT = m_gompertz(110))
+  sg <- r$resultat$segments; av <- r$avertissements
+  tous(list(s = abs(sg$courbure / (log(0.1) / 325) - 1) <= 1e-12,
+            ages = identical(tablexp:::ages_pente_negative_coale_kisker(tablexp:::parametres_coale_kisker(
+              AGES_CK, Q_GOMPERTZ, 85L, -4L, 3L, 110L, 0.1 * m_gompertz(110))), 99:110),
+            ligne = nrow(av) == 1L && identical(av$etape, "fermeture") && identical(av$code, "coale_kisker_pente_negative") &&
+              identical(av$nombre, 12L) && grepl("de 99 à 110 ans", av$message, fixed = TRUE) &&
+              grepl("force décroissante avec l'âge dans la zone fermée ; aucun refus", av$message, fixed = TRUE),
+            colonne = identical(sg$ages_pente_negative, 12L),
+            vraie = nrow(r0$avertissements) == 0L && identical(r0$resultat$segments$ages_pente_negative, 0L)))
+})
+
+verifier("CK6 (N) refus à l'exécution (table de CK1, x_r 85, fenêtre (-4, 3) : âges lus 84 et 81 à 88) : état interpolee à l'ancre 84, à l = 81, à l'âge intérieur 83, à u = 88 -> quatre refus etat_producteur_exclu (âge cité) ; à l'ancre 84 hors de la fenêtre (0, 3) : même refus ; à 89, hors des âges lus : aucun refus ; q = 0 à 83 -> coale_kisker_taux_hors_domaine ; q = 1 à u = 88 >= x_r -> coale_kisker_taux_hors_domaine (et non R3) ; q = 1 à 84 < x_r -> fermeture_apres_q_un en premier ; s grand (fenêtre (-1, 0), k = 5, m_{x_T} = 0,5) -> coale_kisker_valeur_degeneree, premier âge où q fermé vaut 1 cité (mutation : R9 restreint à la fenêtre, ancre exclue)", {
+  et <- function(a) { e <- rep("estimee", length(AGES_CK)); e[AGES_CK == a] <- "interpolee"; e }
+  qa <- function(a, v) { q <- Q_GOMPERTZ; q[AGES_CK == a] <- v; q }
+  exclu <- function(a, dl = -4) {
+    r <- refus_de(ck_direct(AGES_CK, Q_GOMPERTZ, et(a), dl = dl))
+    tous(list(m = controle(r, "etat_producteur_exclu", fragment = c(sprintf("âge %d, état « interpolee »", a),
+                                                                       "x_r − 1 et fenêtre de pente")),
+              age = identical(r$details$age, as.integer(a))))
+  }
+  # Table à pente k = 5 entre 84 et 85 : la forme close dépasse 37,43 en
+  # force, q = 1 en double précision avant x_T.
+  qd <- Q_GOMPERTZ; qd[AGES_CK == 84] <- -expm1(-0.01); qd[AGES_CK == 85] <- -expm1(-0.01 * exp(5))
+  ad <- CKP(AGES_CK, qd, 85, -1, 0, 110, 0.5)
+  premier <- 84L + which(-expm1(-tablexp:::forces_coale_kisker(ad, 120L)) == 1)[1L]
+  rd <- refus_de(ck_direct(AGES_CK, qd, dl = -1, du = 0, mT = 0.5))
+  tous(list(ancre = exclu(84), ancre_hors_fenetre = exclu(84, dl = 0), debut = exclu(81), interieur = exclu(83), fin = exclu(88),
+            hors = is.null(refus_de(ck_direct(AGES_CK, Q_GOMPERTZ, et(89)))),
+            q0 = controle(refus_de(ck_direct(AGES_CK, qa(83, 0))), "coale_kisker_taux_hors_domaine",
+                          fragment = "âge 83, q = 0"),
+            q1_u = controle(refus_de(ck_direct(AGES_CK, qa(88, 1))), "coale_kisker_taux_hors_domaine",
+                            fragment = "âge 88, q = 1"),
+            q1_avant = controle(refus_de(ck_direct(AGES_CK, qa(84, 1))), "fermeture_apres_q_un"),
+            degeneree = controle(rd, "coale_kisker_valeur_degeneree", fragment = sprintf("vaut 1 à l'âge %d", premier)) &&
+              identical(rd$details$age, premier) && premier < 110L))
+})
+
+# Plan sous la procédure sur le jeu de ce fichier (positionnement, plage 40 à
+# 90), paramètres dans l'ordre du catalogue ; valeurs illustratives.
+FCK <- list(methode = "coale_kisker", niveau = 0.95, cle_sexe = c("H", "F"), cle_segment = character(0),
+            age_raccordement = c(86, 88), age_fin_table = c(110, 115),
+            provenance_age_fin_table = c("choix de l'entreprise", "valeur de place, jeu écrit à la main"),
+            age_terminal = c(105, 108), force_terminale = c(0.9, 0.7),
+            provenance_force_terminale = c("choix de l'entreprise", "valeur illustrative, jeu écrit à la main"),
+            decalage_debut_fenetre_pente = c(-4, -8), decalage_fin_fenetre_pente = c(3, -1),
+            ages_sensibilite = c(60, 85), taux_techniques = c(0, 0.02), convention_paiement = "a_echoir",
+            variantes_age_fin_table = numeric(0), variante_methode = "aucune")
+fck <- function(...) modifier(FCK, ...)
+# Variante de méthode sous la procédure, aux paramètres de la méthode
+# principale (écart nul attendu).
+VCK <- list(variante_age_raccordement = c(86, 88), variante_age_fin_table = c(110, 115), variante_age_terminal = c(105, 108),
+            variante_force_terminale = c(0.9, 0.7), variante_decalage_debut_fenetre_pente = c(-4, -8),
+            variante_decalage_fin_fenetre_pente = c(3, -1))
+avec_vck <- function(f, ...) modifier(c(modifier(f, variante_methode = "coale_kisker"), VCK), ...)
+
+# Un cas par motif du § 3 de la spécification, bords compris : libellé,
+# fermeture, motif attendu (NULL : admis), module, fragment du message.
+# Témoins : un cas refusé échoue si son contrôle est retiré (mesuré pour
+# coale_kisker_ancrage_hors_plage) ; un bord admis échoue si l'inégalité est
+# resserrée (mesuré pour u = dernier âge : u > max devenu u >= max).
+CAS_CK7 <- list(
+  list("x_T = x_r (86)", fck(age_terminal = c(86, 108)), "coale_kisker_age_terminal_non_superieur_raccordement",
+       "fermeture", c("segment sexe = « H »", "x_T (86)", "raccordement 86")),
+  list("x_T = x_r + 1 admis", fck(age_terminal = c(87, 108)), NULL),
+  list("omega = x_T (100)", fck(age_terminal = c(100, 108), age_fin_table = c(100, 115)),
+       "coale_kisker_age_fin_table_non_superieur_terminal", "fermeture", c("fin de table 100", "x_T (100)")),
+  list("omega = x_T + 1 admis", fck(age_terminal = c(100, 108), age_fin_table = c(101, 115)), NULL),
+  list("ancrage : x_r = premier âge (40)", fck(age_raccordement = c(40, 88), decalage_debut_fenetre_pente = c(0, -8)),
+       "coale_kisker_ancrage_hors_plage", "fermeture", c("x_r − 1 = 39", "premier âge 40")),
+  list("ancrage : x_r = premier âge + 1 admis", fck(age_raccordement = c(41, 88), decalage_debut_fenetre_pente = c(-1, -8)),
+       NULL),
+  list("fenêtre : l = premier âge - 1", fck(decalage_debut_fenetre_pente = c(-47, -8)),
+       "coale_kisker_fenetre_pente_hors_plage", "fermeture", c("[39, 89]", "[40, 90]")),
+  list("fenêtre : l = premier âge admis", fck(decalage_debut_fenetre_pente = c(-46, -8)), NULL),
+  list("fenêtre : u = dernier âge + 1", fck(decalage_fin_fenetre_pente = c(5, -1)),
+       "coale_kisker_fenetre_pente_hors_plage", "fermeture", "[82, 91]"),
+  list("fenêtre : u = dernier âge admis", fck(decalage_fin_fenetre_pente = c(4, -1)), NULL),
+  list("fenêtre : d_l = d_u", fck(decalage_debut_fenetre_pente = c(3, -8)), "coale_kisker_fenetre_pente_invalide",
+       "fermeture", "decalage_debut_fenetre_pente"),
+  list("fenêtre : d_l = d_u - 1 admis", fck(decalage_debut_fenetre_pente = c(2, -8)), NULL),
+  list("force terminale 37,5", fck(force_terminale = c(37.5, 0.7)), "coale_kisker_force_terminale_invalide",
+       "fermeture", "force_terminale"),
+  list("force terminale 37,4 admise", fck(force_terminale = c(37.4, 0.7)), NULL),
+  list("grille : omega' = x_T (105)", fck(age_terminal = c(105, 105), variantes_age_fin_table = 105),
+       "variante_age_fin_table_hors_domaine", "fermeture", c("variante 105", "x_T du segment (105)")),
+  list("grille : omega' = x_T + 1 admis", fck(age_terminal = c(105, 105), variantes_age_fin_table = 106), NULL),
+  list("x_T integer", fck(age_terminal = c(105L, 108L)), "coale_kisker_age_terminal_invalide", "fermeture", "age_terminal"),
+  list("x_T NA", fck(age_terminal = c(105, NA)), "coale_kisker_age_terminal_invalide"),
+  list("x_T NaN", fck(age_terminal = c(NaN, 108)), "coale_kisker_age_terminal_invalide"),
+  list("x_T Inf", fck(age_terminal = c(Inf, 108)), "coale_kisker_age_terminal_invalide"),
+  list("x_T = 110,5", fck(age_terminal = c(110.5, 108)), "coale_kisker_age_terminal_invalide"),
+  list("x_T négatif", fck(age_terminal = c(-1, 108)), "coale_kisker_age_terminal_invalide"),
+  list("force terminale 0", fck(force_terminale = c(0, 0.7)), "coale_kisker_force_terminale_invalide"),
+  list("force terminale -0,1", fck(force_terminale = c(-0.1, 0.7)), "coale_kisker_force_terminale_invalide"),
+  list("force terminale NA", fck(force_terminale = c(0.9, NA)), "coale_kisker_force_terminale_invalide"),
+  list("force terminale Inf", fck(force_terminale = c(Inf, 0.7)), "coale_kisker_force_terminale_invalide"),
+  list("force terminale integer", fck(force_terminale = c(1L, 1L)), "coale_kisker_force_terminale_invalide"),
+  list("d_l integer", fck(decalage_debut_fenetre_pente = c(-4L, -8L)), "coale_kisker_fenetre_pente_invalide"),
+  list("d_u NaN", fck(decalage_fin_fenetre_pente = c(3, NaN)), "coale_kisker_fenetre_pente_invalide"),
+  list("d_l = -4,5", fck(decalage_debut_fenetre_pente = c(-4.5, -8)), "coale_kisker_fenetre_pente_invalide"),
+  list("provenance de m_{x_T} NA", fck(provenance_force_terminale = c("x", NA)),
+       "coale_kisker_provenance_force_terminale_invalide", "fermeture", "segment(s) en défaut : sexe = « F »"),
+  list("provenance de m_{x_T} vide", fck(provenance_force_terminale = c("", "x")),
+       "coale_kisker_provenance_force_terminale_invalide", "fermeture", "segment(s) en défaut : sexe = « H »"),
+  list("provenance de m_{x_T} blanche", fck(provenance_force_terminale = c(" \t", "x")),
+       "coale_kisker_provenance_force_terminale_invalide"),
+  list("provenance « choix de l'entreprise » admise",
+       fck(provenance_force_terminale = c("choix de l'entreprise", "choix de l'entreprise")), NULL),
+  list("x_T de longueur 1 pour k = 2", fck(age_terminal = 105), "longueur_parametre_fermeture", "fermeture",
+       "« age_terminal »"),
+  list("provenance de m_{x_T} de longueur 1", fck(provenance_force_terminale = "x"), "longueur_parametre_fermeture"),
+  list("age_min_ajustement sous coale_kisker", fck(age_min_ajustement = c(80, 82)), "parametre_inattendu",
+       "construire_table", "« age_min_ajustement »"),
+  list("age_terminal sous denuit_goderniaux", fe(age_terminal = c(105, 108)), "parametre_inattendu", "construire_table",
+       "« age_terminal »"),
+  # Deux défauts : le premier dans l'ordre du § 3 l'emporte.
+  list("deux défauts : x_T non entier et provenance de omega vide (étapes 3 et 4)",
+       fck(age_terminal = c(105.5, 108), provenance_age_fin_table = c("", "x")), "coale_kisker_age_terminal_invalide"),
+  list("deux défauts : force terminale nulle et fenêtre d_l = d_u (étape 3, ordre interne)",
+       fck(force_terminale = c(0, 0.7), decalage_debut_fenetre_pente = c(3, -8)), "coale_kisker_force_terminale_invalide"),
+  list("deux défauts : provenance de m_{x_T} vide et x_T = x_r (étapes 4 et 5)",
+       fck(provenance_force_terminale = c("", "x"), age_terminal = c(86, 108)),
+       "coale_kisker_provenance_force_terminale_invalide"),
+  list("deux défauts : R2 (omega = 90) et fenêtre hors plage au même segment (étape 5, refus communs d'abord)",
+       fck(age_fin_table = c(90, 115), decalage_fin_fenetre_pente = c(5, -1)), "age_fin_table_dans_plage"),
+  list("deux défauts : x_T = x_r et omega = x_T (étape 5, ordre interne)",
+       fck(age_terminal = c(86, 108), age_fin_table = c(110, 108)), "coale_kisker_age_terminal_non_superieur_raccordement"),
+  # Variante de méthode sous la procédure.
+  list("variante coale_kisker aux paramètres de la méthode admise", avec_vck(FCK), NULL),
+  list("variante coale_kisker : x_T = x_r (motif repris, mention)", avec_vck(FCK, variante_age_terminal = c(86, 108)),
+       "coale_kisker_age_terminal_non_superieur_raccordement", "fermeture",
+       c("(procédure de type Coale-Kisker), variante de méthode, segment sexe = « H »")),
+  list("variante coale_kisker : force terminale 37,5 (mention, nom de la clé)",
+       avec_vck(FCK, variante_force_terminale = c(37.5, 0.7)), "coale_kisker_force_terminale_invalide", "fermeture",
+       c(", variante de méthode :", "variante_force_terminale")),
+  list("variante coale_kisker : fenêtre hors plage", avec_vck(FCK, variante_decalage_fin_fenetre_pente = c(5, -1)),
+       "coale_kisker_fenetre_pente_hors_plage", "fermeture", ", variante de méthode, segment sexe = « H »"),
+  list("variante coale_kisker : variante_age_min_ajustement", avec_vck(FCK, variante_age_min_ajustement = c(80, 82)),
+       "parametre_inattendu", "construire_table", "« variante_age_min_ajustement »"),
+  list("variante coale_kisker sous denuit_goderniaux admise", avec_vck(fe()), NULL))
+for (cas in CAS_CK7) {
+  attendu <- if (length(cas) >= 3L) cas[[3L]]
+  verifier(sprintf("CK7 (N) plan : %s -> %s", cas[[1L]], if (is.null(attendu)) "admis" else attendu), {
+    r <- rv(fermeture = cas[[2L]])
+    if (is.null(attendu)) { if (is.null(r)) TRUE else sprintf("refus %s : %s", r$motif, conditionMessage(r)) }
+    else controle(r, attendu, module = if (length(cas) >= 4L) cas[[4L]] else "fermeture",
+                  fragment = if (length(cas) >= 5L) cas[[5L]])
+  })
+}
+for (n in c("age_terminal", "force_terminale", "provenance_force_terminale", "decalage_debut_fenetre_pente",
+            "decalage_fin_fenetre_pente")) {
+  verifier(sprintf("CK7 (N) %s retiré sous coale_kisker -> parametre_manquant, details$parametre exact (aucun défaut ; mutation : condition methode retirée du catalogue)", n), {
+    f <- FCK; f[[n]] <- NULL
+    r <- rv(fermeture = f)
+    tous(list(motif = controle(r, "parametre_manquant", module = "construire_table"), detail = identical(r$details$parametre, n)))
+  })
+}
+for (n in names(VCK)) {
+  verifier(sprintf("CK7 (N) variante_methode = coale_kisker, %s retiré -> parametre_manquant (aucun défaut)", n), {
+    f <- avec_vck(FCK); f[[n]] <- NULL
+    r <- rv(fermeture = f)
+    tous(list(motif = controle(r, "parametre_manquant", module = "construire_table"), detail = identical(r$details$parametre, n)))
+  })
+}
+verifier("CK7 (N) message de methode_fermeture_invalide : les quatre méthodes citées", {
+  controle(rv(fermeture = fe(methode = "kannisto")), "methode_fermeture_invalide",
+           fragment = "« denuit_goderniaux », « kannisto_k2 », « kannisto_k1 », « coale_kisker »")
+})
+
+# CK8 : jeu et lissage de R15 (plan de R18 : tests/reference/outils_reference.R,
+# chargé en UTF-8 dans un environnement propre), plan de R20 sans variante de
+# méthode ni grille omega'.
+REF <- new.env()
+for (e_ in parse(file.path(RACINE, "tests", "reference", "outils_reference.R"), encoding = "UTF-8", keep.source = FALSE))
+  eval(e_, REF)
+rm(e_)
+P20 <- REF$plans_reference()$R20
+E20 <- REF$tirer_entree(P20$entree)
+plan_ck8 <- local({
+  p <- P20$plan; f <- p$etapes$fermeture
+  f$variantes_age_fin_table <- numeric(0); f$variante_methode <- "aucune"
+  f[grep("^variante_(age|force|decalage)", names(f))] <- NULL
+  p$etapes$fermeture <- f; p
+})
+X8 <- construire_table(E20$donnees, E20$roles, plan_ck8, tables_reference = REF$tables_du_plan(P20))
+X20 <- construire_table(E20$donnees, E20$roles, P20$plan, tables_reference = REF$tables_du_plan(P20))
+S8 <- X8$etapes$fermeture$resultat$segments
+
+verifier("CK8 (N) construction (jeu et lissage de R15 ; H : x_r 86, fenêtre (-4, 3), x_T 110, m 0,9, omega 120 ; F : x_r 91, fenêtre (-8, -1), x_T 110, m 0,7, omega 130) : états (F raccordé à max + 1 : aucun âge remplacé), zone_fermee (bornes d'ajustement NA), intensite_analytique NULL, sorties à deux lignes ; ages_fermes$qx identical() au recalcul (C4) et (C5) depuis force_ancrage, pente_pivot, courbure et force_terminale relus ; x$table identical() à table_finale() ; controler_table_finale() passe ; segments (colonnes, centre de F = 87), textes et statuts ; valeurs de contrôle du prototype (m5.R) à 1e-9 en relatif (constat de calcul) (mutation : forme close évaluée en j - 1)", {
+  v <- X8$table$valeurs; zf <- X8$table$zone_fermee; af <- X8$etapes$fermeture$resultat$ages_fermes
+  p <- X8$etapes$fermeture$parametres
+  recalc <- unlist(lapply(seq_len(nrow(S8)), function(i) {
+    sg <- S8[i, ]; j <- seq_len(sg$age_terminal - sg$age_raccordement)
+    m <- c(exp(log(sg$force_ancrage) + j * sg$pente_pivot + sg$courbure * j * (j - 1) / 2),
+           rep(sg$force_terminale, sg$age_fin_table - sg$age_terminal))
+    c(-expm1(-m), 1)
+  }))
+  tc <- tablexp:::table_construite(X8$etapes, "sexe", "lissage")
+  attendu <- list(F = c(0.0755925008259, 0.00421125347015, 0.0720616999645, 9.92311156724e-09),
+                  H = c(0.0756804453099, 0.00182912637705, 0.0810729780422, 8.8381402476e-08))
+  valeurs <- vapply(c("F", "H"), function(sx) {
+    i <- match(sx, S8$sexe)
+    abs(c(S8$pente_pivot[i], S8$courbure[i], v$qx[v$sexe == sx & v$age == S8$age_raccordement[i]],
+          zf$l_fin_sur_l_raccordement[zf$sexe == sx]) / attendu[[sx]] - 1) <= 1e-9
+  }, logical(4L))
+  cols <- c("sexe", "methode", "age_raccordement", "age_fin_table", "provenance_age_fin_table", "age_min_ajustement",
+            "age_max_ajustement", "age_terminal", "force_terminale", "provenance_force_terminale", "age_debut_fenetre_pente",
+            "age_fin_fenetre_pente", "centre_fenetre_pente", "force_ancrage", "force_debut_fenetre_pente",
+            "force_fin_fenetre_pente", "pente_pivot", "courbure", "ages_pente_negative", "q_raccordement",
+            "q_avant_raccordement", "discontinuite", "etat_discontinuite", "evenements_au_dela_fin_table",
+            "exposition_au_dela_fin_table")
+  tous(list(
+    etats = identical(unique(v$etat[v$sexe == "H"]), c("estimee", "remplacee", "extrapolee", "fin_de_table")) &&
+      identical(unique(v$etat[v$sexe == "F"]), c("estimee", "extrapolee", "fin_de_table")),
+    zone = identical(zf$age_min_ajustement, c(NA_integer_, NA_integer_)) && identical(zf$age_max_ajustement, zf$age_min_ajustement) &&
+      identical(zf$methode, c("coale_kisker", "coale_kisker")) && identical(zf$age_raccordement, c(91L, 86L)),
+    analytique = is.null(X8$table$intensite_analytique) && identical(X8$table$sorties$sortie, c("qx", "intensite")),
+    recalcul = identical(af$qx, recalc),
+    table_finale = identical(X8$table, tablexp:::table_finale(tc$table, tc$plage_ages, X8$etapes$fermeture$resultat,
+                                                              X8$etapes$donnees$parametres$transition, "sexe")),
+    controle = isTRUE(tablexp:::controler_table_finale(X8$table, tc, "sexe", TRUE)),
+    colonnes = identical(names(S8), cols) && identical(S8$centre_fenetre_pente, c(87, 86)) &&
+      identical(S8$age_debut_fenetre_pente, c(83L, 82L)) && identical(S8$age_fin_fenetre_pente, c(90L, 89L)) &&
+      identical(S8$force_terminale, c(0.7, 0.9)) && identical(S8$ages_pente_negative, c(0L, 0L)),
+    textes = identical(p$forme, tablexp:::texte_moteur(tablexp:::FORME_COALE_KISKER)) &&
+      identical(p$reference_methode, tablexp:::texte_moteur(tablexp:::REFERENCE_METHODE_COALE_KISKER)) &&
+      identical(p$ecarts, tablexp:::texte_moteur(tablexp:::ECARTS_COALE_KISKER)) &&
+      identical(p$statuts, tablexp:::texte_moteur(rbind(tablexp:::STATUTS_COALE_KISKER, tablexp:::STATUTS_SENSIBILITE_FERMETURE))),
+    diagnostics = identical(X8$etapes$fermeture$diagnostics$ages_ajustement, 0L) && nrow(X8$avertissements[X8$avertissements$etape == "fermeture", ]) == 0L,
+    valeurs = if (all(valeurs)) TRUE else paste(which(!valeurs), collapse = ",")))
+})
+
+verifier("CK8 (N) textes fixes et statuts (§ 5 de la spécification, visés au commit) : FORME_COALE_KISKER, REFERENCE_METHODE_COALE_KISKER, ECARTS_COALE_KISKER mot pour mot (débuts et fins, valeurs écrites à la main) ; STATUTS_COALE_KISKER : treize lignes dans l'ordre, textes communs identical() à ceux de STATUTS_FERMETURE, qx_extrapolee et intervalle propres ; qx_remplacee identical() au texte visé en reprise, écrit à la main", {
+  st <- tablexp:::STATUTS_COALE_KISKER; sf <- tablexp:::STATUTS_FERMETURE
+  g <- function(n, t = st) t$statut[t$grandeur == n]
+  tous(list(
+    forme = startsWith(tablexp:::FORME_COALE_KISKER, "forme : ln m_x quadratique en x de x_p − 1 à x_T (k_x = ln(m_x/m_{x−1}) affine en x,") &&
+      endsWith(tablexp:::FORME_COALE_KISKER, "q_ω = 1 (convention de l'outil) ; adéquation à la plage d'âges visée non documentée par une source lue"),
+    reference = startsWith(tablexp:::REFERENCE_METHODE_COALE_KISKER, "Coale et Kisker (1990), Asian and Pacific Population Forum 4(1), p. 17-18, http://hdl.handle.net/10125/3598, consulté le 25/10/2026 ; non relu sur l'image ; SHA-256 non mesuré ; MD5 déclaré par l'archive d4c43b24ed66cce463bdf779c22052b1, non mesuré") &&
+      grepl("(k_x = k₈₅ + s(x − 85), s = −[ln(m₈₄/m₁₁₀) + 26 k₈₅]/325, k₈₅ = ln(m₈₈/m₈₁)/7), dite « de type Coale-Kisker, généralisée »",
+            tablexp:::REFERENCE_METHODE_COALE_KISKER, fixed = TRUE),
+    ecarts = startsWith(tablexp:::ECARTS_COALE_KISKER, "généralisée : âge pivot (égal à l'âge de raccordement), x_T, m_{x_T}, fenêtre de pente et ω déclarés") &&
+      grepl("m = 1 donne q ≈ 0,632 contre 0,667 sous répartition uniforme", tablexp:::ECARTS_COALE_KISKER, fixed = TRUE),
+    grandeurs = identical(st$grandeur, c("parametres_calcules", "qx_remplacee", "qx_extrapolee", "force_terminale", "pente_negative",
+                                         "variante_age_fin_table", "fin_de_table", "discontinuite", "remplacement", "attendus",
+                                         "intervalle", "exposition_centrale_absente", "au_dela_fin_table")),
+    communs = all(vapply(c("fin_de_table", "discontinuite", "remplacement", "attendus", "exposition_centrale_absente",
+                           "au_dela_fin_table"), function(n) identical(g(n), g(n, sf)), NA)),
+    extrapolee = identical(g("qx_extrapolee"), paste(g("qx_extrapolee", sf), "; de x_T à ω − 1, m constant égal à m_{x_T} déclarée, règle non tirée de la source (M406, (4d))")),
+    intervalle = identical(g("intervalle"), paste0(sub("non calibré aux âges remplacés.*$", "", g("intervalle", sf)),
+                                                   "non calibré aux âges de la fenêtre de pente lus par la procédure (à travers la table construite) ; ailleurs, contrôle de faible puissance ; aucun verdict")),
+    pente = identical(g("pente_negative"), "nombre d'âges de [x_p, x_T] où k_x < 0 ; avertissement coale_kisker_pente_negative, sans refus ni verdict"),
+    remplacee = identical(g("qx_remplacee"), paste("q_x = 1 − exp(−m_x), ln m_x = ln m_{x_p−1} + j k_{x_p} + s j(j − 1)/2, j = x − x_p + 1,",
+                                                   "aux âges de la plage de la table construite de x_p à x_T − 1, et m_x = m_{x_T} déclarée",
+                                                   "aux âges de la plage à partir de x_T s'il y en a (règle non tirée de la source, M406, (4d)) ;",
+                                                   "calcul déterministe, sans intervalle ; valeur d'une forme supposée dès l'âge pivot, dont",
+                                                   "le risque de modèle n'est pas quantifié"))))
+})
+
+# Jeu de ce fichier, procédure avec grille omega' (109 ; 110 = omega de H ;
+# 115 = omega de F).
+XC <- construire(plan_f(fermeture = fck(variantes_age_fin_table = c(109, 110, 115))))
+SC <- XC$etapes$fermeture$resultat
+
+verifier("CK9 (N) sensibilité sous la procédure : omega' (109, 110, 115) : valeurs identical() à facteur_rente() sur la table finale tronquée en omega' (omega' <= omega) ou prolongée à m_{x_T} constant (omega' > omega), soit q identical() à la table principale sur [x_r, min(omega, omega') - 1] ; omega' = omega : écart exactement nul ; k et s recopiés sur les lignes omega' ; c_estime, ln_b_estime, x* et x_max NA ; aucune ligne non tronquée ; colonnes pente_pivot et courbure juste après ln_b_estime, absentes sous Denuit-Goderniaux (plan de R18 : variante K1) (mutation : colonnes pente_pivot et courbure ajoutées sous toute méthode)", {
+  v <- SC$sensibilite_variantes; s <- SC$sensibilite; ok <- character(0)
+  sg <- SC$segments
+  for (sx in c("H", "F")) for (w in c(109, 110, 115)) {
+    tv <- XC$table$valeurs; tv <- tv[tv$sexe == sx, ]
+    om <- max(tv$age); mt <- sg$force_terminale[sg$sexe == sx]
+    qw <- if (w <= om) c(tv$qx[tv$age < w], 1) else c(tv$qx[tv$age < om], rep(-expm1(-mt), w - om), 1)
+    l <- s$sexe == sx & s$variante == "age_fin_table" & s$age_fin_table == w & s$grandeur == "facteur_rente" & s$taux == 0.02
+    if (!identical(s$valeur[l], tablexp:::facteur_rente(qw, tv$age[1L], c(60, 85), 0.02, "a_echoir")$valeur[, 1L]))
+      ok <- c(ok, paste(sx, w))
+    if (w == om && !identical(s$ecart[s$sexe == sx & s$variante == "age_fin_table" & s$age_fin_table == w], rep(0, 8L)))
+      ok <- c(ok, paste(sx, w, "écart non nul"))
+  }
+  i_ln <- match("ln_b_estime", names(v))
+  tous(list(valeurs = if (length(ok)) paste(ok, collapse = ", ") else TRUE,
+            recopie = all(vapply(c("H", "F"), function(sx) length(unique(v$pente_pivot[v$sexe == sx])) == 1L &&
+                                   length(unique(v$courbure[v$sexe == sx])) == 1L, NA)) &&
+              identical(v$pente_pivot[v$variante == "table_finale"], sg$pente_pivot),
+            na = all(is.na(v$c_estime)) && all(is.na(v$ln_b_estime)) && all(is.na(v$age_min_ajustement)) &&
+              all(is.na(v$age_max_ajustement)),
+            non_tronquee = !any(v$variante %in% c("non_tronquee", "methode_non_tronquee")),
+            colonnes = identical(names(v)[i_ln + 1:2], c("pente_pivot", "courbure")) &&
+              !any(c("pente_pivot", "courbure") %in% names(F_$resultat$sensibilite_variantes))))
+})
+
+verifier("CK9 (N) variante de méthode coale_kisker aux paramètres de la méthode principale : écart exactement nul ; sous Denuit-Goderniaux avec variante coale_kisker, colonnes pente_pivot et courbure présentes, NA sur les lignes de Denuit-Goderniaux, égales à k et s de la variante (recalculés par parametres_coale_kisker()) sur la ligne methode ; omega' <= x_T de la méthode principale seul refusé (la variante de méthode n'entre pas dans la grille) (mutation : colonnes pente_pivot et courbure omises quand seule la variante de méthode est coale_kisker)", {
+  x1 <- construire(plan_f(fermeture = avec_vck(FCK)))
+  x2 <- construire(plan_f(fermeture = avec_vck(fe(variantes_age_fin_table = numeric(0)))))
+  s1 <- x1$etapes$fermeture$resultat$sensibilite
+  v2 <- x2$etapes$fermeture$resultat$sensibilite_variantes
+  tc <- tablexp:::table_construite(x2$etapes, "sexe", "positionnement")$table
+  th <- tc[tc$sexe == "H", ]
+  a <- tablexp:::parametres_coale_kisker(th$age, th$qx, 86L, -4L, 3L, 105L, 0.9)
+  tous(list(nul = identical(s1$ecart[s1$variante == "methode"], rep(0, 16L)),
+            colonnes = identical(v2$variante, rep(c("table_finale", "methode"), 2L)) &&
+              all(is.na(v2$pente_pivot[v2$variante == "table_finale"])) && all(is.na(v2$courbure[v2$variante == "table_finale"])) &&
+              identical(v2$pente_pivot[v2$sexe == "H" & v2$variante == "methode"], a$pente) &&
+              identical(v2$courbure[v2$sexe == "H" & v2$variante == "methode"], a$courbure) &&
+              identical(v2$c_estime[v2$variante == "methode"], c(NA_real_, NA_real_))))
+})
+
+verifier("CK10 (N) non-ingérence : deux plans sous la procédure qui ne diffèrent que par la variante de méthode et la sensibilité (âges, taux, convention, grille) rendent x$table identical() et les autres éléments de l'étape identical() (hors sensibilite_variantes, sensibilite et leurs deux décomptes) ; R20 et son plan sans variante ni grille (CK8) : x$table identical() (mutation : force terminale de la variante de méthode lue pour la fermeture principale)", {
+  x2 <- construire(plan_f(fermeture = avec_vck(fck(ages_sensibilite = 70, taux_techniques = 0.04, convention_paiement = "echu"),
+                                               variante_force_terminale = c(0.5, 0.4))))
+  r1 <- XC$etapes$fermeture; r2 <- x2$etapes$fermeture
+  hors <- function(l, n) l[setdiff(names(l), n)]
+  tous(list(table = identical(XC$table, x2$table),
+            resultat = identical(hors(r1$resultat, c("sensibilite_variantes", "sensibilite")),
+                                 hors(r2$resultat, c("sensibilite_variantes", "sensibilite"))),
+            diagnostics = identical(hors(r1$diagnostics, c("variantes", "lignes_sensibilite")),
+                                    hors(r2$diagnostics, c("variantes", "lignes_sensibilite"))),
+            avertissements = identical(XC$avertissements, x2$avertissements),
+            r20 = identical(X20$table, X8$table)))
+})
+
+verifier("CK11 (P) plan sous la procédure (provenance de m_{x_T} accentuée, marquée UTF-8) : valider_plan() passe, valider_plan(canoniser_plan(p)) passe, canoniser_plan() idempotente, aller-retour lire_plan(ecrire_plan(p)) identical() sous la locale de la session et sous LC_CTYPE = C ; rejouer_fiche() identical() hors execution ; rapport figé écrit (forme citée)", {
+  cn <- function(p) tablexp:::canoniser_plan(p, tablexp:::CHAMPS_PLAN, tablexp:::PARAMETRES_ETAPES,
+                                             tablexp:::ordres_canoniques())
+  p <- plan_f(fermeture = avec_vck(fck(variantes_age_fin_table = c(109, 115))))
+  c1 <- cn(p)
+  sous_c <- function(expr) {
+    ancienne <- Sys.getlocale("LC_CTYPE"); on.exit(Sys.setlocale("LC_CTYPE", ancienne)); Sys.setlocale("LC_CTYPE", "C")
+    force(expr)
+  }
+  x <- construire(p)
+  r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(x$fiche)), tables_reference = list(tv = T_HF))
+  h <- rawToChar(ecrire_rapport(x)); Encoding(h) <- "UTF-8"
+  tous(list(valide = is.null(refus_de(valider_plan(p))), canonique = is.null(refus_de(valider_plan(c1))),
+            utf8 = identical(Encoding(p$etapes$fermeture$provenance_force_terminale[2L]), "UTF-8"),
+            idempotente = identical(cn(c1), c1),
+            aller_retour = identical(lire_plan(ecrire_plan(c1)), c1),
+            aller_retour_c = sous_c(identical(lire_plan(ecrire_plan(c1)), c1)),
+            rejeu = identical(sans_execution(r$construction), sans_execution(x)),
+            rapport = grepl(tablexp:::echapper_html(tablexp:::FORME_COALE_KISKER), h, fixed = TRUE)))
+})
+
+verifier("CK12 (N) unicité, par parse() : parametres_coale_kisker, forces_coale_kisker, valeurs_coale_kisker, table_finale et facteur_rente définies une seule fois dans R/, dans R/fermeture.R (graphe des modules : T37 et T67) (mutation : seconde définition de valeurs_coale_kisker() dans R/construire_table.R)", {
+  defs <- character(0)
+  noms <- c("parametres_coale_kisker", "forces_coale_kisker", "valeurs_coale_kisker", "table_finale", "facteur_rente")
+  for (f in list.files(file.path(RACINE, "R"), pattern = "\\.R$", full.names = TRUE))
+    for (x in as.list(parse(f, keep.source = FALSE, encoding = "UTF-8")))
+      if (is.call(x) && identical(x[[1L]], as.name("<-")) && is.name(x[[2L]]) && as.character(x[[2L]]) %in% noms)
+        defs <- c(defs, paste(as.character(x[[2L]]), basename(f)))
+  identical(sort(defs), sort(paste(noms, "fermeture.R")))
 })

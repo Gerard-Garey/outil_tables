@@ -16,12 +16,13 @@
 #  (#15) : plan R6 (R1 avec kaplan_meier) identical() hors `execution`,
 #  rejeu de la fiche, même objet dans un autre processus R, invariance du
 #  plan sans kaplan_meier ; non-régression (#17, ADR 0009, points 3.6 à
-#  3.8) : plans R1 à R19 sur l'entrée de chaque plan (jeu_reference(),
+#  3.8) : plans R1 à R20 sur l'entrée de chaque plan (jeu_reference(),
 #  jeu_reference_defauts() pour R9, agregats_reference() pour R13 et R17,
 #  stocks_reference() pour R14), aplatis, aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : R19 jusqu'à sa création à (R2) de B46, #431), aucune
+#  SANS_REFERENCE : R19 et R20 jusqu'à leur création à (R2) de B46, #431,
+#  #433), aucune
 #  référence orpheline ;
 #  R7 : aucun double sans classe de tolérance, Σd par cellule égale aux
 #  evenements de l'exposition (#32) ; R8 : validation et importance des
@@ -370,7 +371,11 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # commentaire 7337279363, § 3 ; M659, P-E) : plan de R15 avec une fermeture
 # de Kannisto K2 ; création à la régénération de fin (R2) de B46, sur la CI,
 # après visa du mainteneur (table finale).
-SANS_REFERENCE <- c(R19 = "#431")
+# R20 (#433, B46, claude/fermeture ; spécification d'actuary-approfondi,
+# commentaire 7348410036, § 9) : plan de R15 avec une fermeture par une
+# procédure de type Coale-Kisker ; création à la régénération de fin (R2) de
+# B46, sur la CI, après visa du mainteneur (table finale).
+SANS_REFERENCE <- c(R19 = "#431", R20 = "#433")
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
@@ -1054,10 +1059,10 @@ controler_rapport_fige <- function(x, l, id) {
 # (permutation, R6) lisent.
 entrees_ref <- entrees_des_plans(plans_reference())
 jeu_ref <- entrees_ref[["reference"]]
-verifier("entrées des plans : R1 à R8, R10 à R12, R15, R16, R18, R19 sur `reference`, R9 sur `reference_defauts`, R13 et R17 sur `agregats_reference`, R14 sur `stocks_reference` ; une entrée tirée par nom distinct ; `reference` identical() à jeu_reference()", {
+verifier("entrées des plans : R1 à R8, R10 à R12, R15, R16, R18, R19, R20 sur `reference`, R9 sur `reference_defauts`, R13 et R17 sur `agregats_reference`, R14 sur `stocks_reference` ; une entrée tirée par nom distinct ; `reference` identical() à jeu_reference()", {
   e <- unname(vapply(plans_reference(), function(p) p$entree, ""))
   attendu <- c(rep("reference", 8L), "reference_defauts", rep("reference", 3L), "agregats_reference", "stocks_reference",
-               rep("reference", 2L), "agregats_reference", "reference", "reference")
+               rep("reference", 2L), "agregats_reference", "reference", "reference", "reference")
   if (!identical(e, attendu))
     paste0("entrées des plans obtenues (", paste(e, collapse = ", "), ") contre attendues (", paste(attendu, collapse = ", "), ")")
   else if (!identical(names(entrees_ref), c("reference", "reference_defauts", "agregats_reference", "stocks_reference")))
@@ -1187,15 +1192,20 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # 7337279363, § 3 ; R19) : 21 clés ajoutées (1 de table/, 20 de fermeture/) :
 # 2 à 1e-14, 2 à 1e-12, 17 en optimisation (provisoire) : 250 clés, exacte
 # 75, 1e-14 44, 1e-12 77, 1e-10 8, optimisation 46.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 274 clés dont 90 exactes, 44 à 1e-14, 77 à 1e-12, 8 à 1e-10, 55 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation)", {
+# #433 (procédure de type Coale-Kisker ; spécification d'actuary-approfondi,
+# commentaire 7348410036, § 9 ; R20, classes provisoires, à déclarer par
+# annotation de l'ADR 0009 à (R2)) : 17 clés ajoutées (de fermeture/) : 10
+# exactes, 7 en optimisation : 291 clés, exacte 100, 1e-14 44, 1e-12 77,
+# 1e-10 8, optimisation 62.
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 291 clés dont 100 exactes, 44 à 1e-14, 77 à 1e-12, 8 à 1e-10, 62 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation, provisoires)", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 90L, "1e-14" = 44L, "1e-12" = 77L, "1e-10" = 8L, optimisation = 55L)
+  attendu_ <- c(exacte = 100L, "1e-14" = 44L, "1e-12" = 77L, "1e-10" = 8L, optimisation = 62L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
-  else if (length(TOLERANCES) != 274L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
-    sprintf("%d clés (%s), au lieu de 274 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
+  else if (length(TOLERANCES) != 291L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
+    sprintf("%d clés (%s), au lieu de 291 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
             paste(names(attendu_), attendu_, collapse = ", "))
   else if (!all(TOLERANCES[paste0("coherence_regularite/resultat/regularite/", c("regularite", "r_estime", "regularite_r"))] == 1e-10))
     "coherence_regularite/resultat/regularite/{regularite, r_estime, regularite_r} : classe 1e-10 attendue"
@@ -3742,8 +3752,9 @@ local({
   # paramètre, rendu c(1, 2, 3).
   for (id in names(plans_reference())) {
     p <- plans_reference()[[id]]$plan
-    if (id %in% c("R15", "R18", "R19")) {
-      # R18 (#430) et R19 (#431) reprennent le plan de R15, ordres compris.
+    if (id %in% c("R15", "R18", "R19", "R20")) {
+      # R18 (#430), R19 (#431) et R20 (#433) reprennent le plan de R15, ordres
+      # compris.
       q <- p
       q$etapes$coherence_regularite$ordres <- c(1, 2, 3)
       verifier(sprintf("%s : plan de référence canonique hors ordres déclaré c(3, 2, 1), que canoniser_plan() trie en c(1, 2, 3) (TRI_NUMERIQUE, #144)", id),

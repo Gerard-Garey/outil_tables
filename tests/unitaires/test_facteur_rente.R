@@ -420,8 +420,8 @@ verifier("FR17 (P) aller-retour lire_plan(ecrire_plan(p)) identical() avec numer
 })
 verifier("paramètres de l'étape : paramètres déclarés en échos dans l'ordre du catalogue (variante comprise) ; six lignes de statut de la sensibilité après celles de la méthode, textes de STATUTS_SENSIBILITE_FERMETURE (visés le 02/12/2026) ; « sans objet sinon » et Denuit-Goderniaux réajusté cités (valeur écrite à la main)", {
   p <- XD$etapes$fermeture$parametres; st <- p$statuts
-  tous(list(noms = identical(names(p), c(tablexp:::PARAMETRES_ETAPES$fermeture$parametre, "plage_table_construite", "forme",
-                                         "reference_methode", "ecarts", "statuts")),
+  tous(list(noms = identical(names(p), c(intersect(tablexp:::PARAMETRES_ETAPES$fermeture$parametre, names(FERM)),
+                                         "plage_table_construite", "forme", "reference_methode", "ecarts", "statuts")),
             echos = identical(p[c("ages_sensibilite", "taux_techniques", "convention_paiement", "variantes_age_fin_table",
                                   "variante_methode", "variante_age_fin_table")],
                               FERM[c("ages_sensibilite", "taux_techniques", "convention_paiement", "variantes_age_fin_table",

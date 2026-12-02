@@ -3,24 +3,33 @@
 #  d'une fermeture par ΔH_x contre la loi vraie (issue #236 ; spécification
 #  de l'implémentation et des tests d'actuary-approfondi, commentaire
 #  7340905597 de #236, § 6 ; ADR 0020, seconde annotation du 02/12/2026, (c) ;
-#  E2.27 (4))
+#  E2.27 (4)) ; procédure de type Coale-Kisker ajoutée comme quatrième
+#  méthode (issue #433 ; spécification d'actuary-approfondi, commentaire
+#  7348410036 de #433, § 7 : mêmes jeux, comparaison appariée, aucune graine
+#  nouvelle, budget de M661 inchangé)
 #
 #  Règle fixée avant de lancer (spécification, § 6) :
 #  - biais de forme déterministes : lois J1, J2, J3 (aide, LOIS_JUGEMENT) ×
 #    Kannisto K2 (D = E_P ΔH^v, E_P = 10000 exp(-0,1 (x - 80)), x = 80 à 95,
-#    profil de T73), Kannisto K1, Denuit-Goderniaux, pour omega ∈ {120, 130} ;
+#    profil de T73), Kannisto K1, Denuit-Goderniaux et procédure de type
+#    Coale-Kisker (#433 : x_r = x_p = 96, fenêtre (-4, 3) soit [92, 99],
+#    x_T = 110, m_{x_T} = ΔH^v_110 de la loi), pour omega ∈ {120, 130} ;
 #    r aux âges 96, 100, 101, 105, 110, 115, 120, 125, 129 (< omega), puis
 #    (I3), (I4), (I5), C(omega) ;
 #  - réplications : J1, J2, J3 à n = 1e5 têtes (k = 1, 2, 3), J1m (J1 à
-#    n = 1e4, base modeste, k = 5) ; omega = 130 ; les trois méthodes sur le
+#    n = 1e4, base modeste, k = 5) ; omega = 130 ; les quatre méthodes sur le
 #    même jeu ; plan plan_jugement() de l'aide (lissage wh_poisson sur
-#    [70, 100], P = [80, 95], x_r = 96) ;
+#    [70, 100], P = [80, 95], x_r = 96 ; sous la procédure de type
+#    Coale-Kisker, paramètres ci-dessus, plan_jugement() recevant la loi) ;
 #  - par loi et méthode, aux mêmes âges : biais de forme B (sous K2,
 #    conditionnel à l'exposition de chaque réplication : moyenne, minimum,
-#    maximum ; sous K1 et Denuit-Goderniaux, déterministe), moyenne de r et
+#    maximum ; sous K1, Denuit-Goderniaux et la procédure de type
+#    Coale-Kisker, déterministe), moyenne de r et
 #    son erreur Monte-Carlo, écart type, quantiles 0,05, 0,5, 0,95, reste
 #    moyenne(r - B) ± erreur Monte-Carlo, rapport |B| / écart type ; résumés
 #    (I3), (I4), (I5), C(omega) ; refus par motif ;
+#    |B|/ecart_type : sans_objet si l'écart type est nul (r déterministe :
+#    procédure de type Coale-Kisker aux âges ≥ x_T) ;
 #  - sous K2, en plus : theta^ moyen, écart type empirique contre moyenne des
 #    erreurs types, itérations au plus ; couvertures de Wald marginales
 #    (ln b, c ; z = qnorm(0,975)), conjointe (W <= qchisq(0,95 ; 2)),
@@ -60,8 +69,10 @@
 #  Usage (depuis la racine du dépôt, locale UTF-8 requise) :
 #      LC_ALL=C.UTF-8 Rscript tests/mesures/constat_fermeture_delta_h.R [jeux=1000]
 #  Clé : jeux (R par loi, de 1 à 9999, défaut 1000). Durée : de l'ordre de
-#  0,63 s par réplication et par loi à n = 1e5 (trois méthodes), soit
-#  environ 37 min à R = 1000 ; durée extrapolée après le premier jeu, durée
+#  0,8 s par réplication et par loi à n = 1e5 (quatre méthodes ; 0,63 s à
+#  trois méthodes, avant #433), soit environ 47 min à R = 1000 (essai à
+#  R = 2 : premier jeu 0,8 s sous J1 et J2, 0,7 s sous J3, 0,4 s sous J1m) ;
+#  durée extrapolée après le premier jeu, durée
 #  réelle imprimée. Sortie postée par la session en commentaire de #236.
 # -----------------------------------------------------------------------------
 
@@ -84,7 +95,7 @@ lire_cle <- function(nom, defaut) {
 R_JEUX <- lire_cle("jeux", 1000L)
 if (is.na(R_JEUX) || R_JEUX < 1L || R_JEUX > 9999L) stop("jeux : entier de 1 à 9999 (plage de graines)")
 
-METHODES <- c("kannisto_k2", "kannisto_k1", "denuit_goderniaux")
+METHODES <- c("kannisto_k2", "kannisto_k1", "denuit_goderniaux", "coale_kisker")
 AGES_C <- c(96, 100, 101, 105, 110, 115, 120, 125, 129)
 P <- 80:95
 E_FORME <- 10000 * exp(-0.1 * (P - 80))
@@ -97,7 +108,8 @@ cat(sprintf("Réplications par loi : R = %d ; lois et graines : %s\n", R_JEUX,
             paste(sprintf("%s (n = %g, graine_jugement(%d, r) = %d + r)", names(REPLIQUES),
                           vapply(REPLIQUES, `[[`, 0, "n"), vapply(REPLIQUES, `[[`, 0L, "k"),
                           vapply(REPLIQUES, function(l) graine_jugement(l$k, 1L) - 1L, 0L)), collapse = " ; ")))
-cat("Plan : lissage wh_poisson [70, 100], ordre 2, laml ; fermeture P = [80, 95], x_r = 96, omega = 130, niveau 0,95 ;",
+cat("Plan : lissage wh_poisson [70, 100], ordre 2, laml ; fermeture P = [80, 95], x_r = 96, omega = 130, niveau 0,95",
+    "(procédure de type Coale-Kisker : fenêtre (-4, 3), x_T = 110, m_{x_T} = ΔH^v_110 de la loi) ;",
     "portefeuille uniforme, hommes seuls, âge à l'entrée 60 à 95, période 2015-2024, facteurs 1, sans rachat\n")
 
 # --- biais de forme déterministes ------------------------------------------------
@@ -109,14 +121,16 @@ for (om in c(120L, 130L)) for (nl in names(LOIS_JUGEMENT)) {
   dhv <- dh_vraie(loi$table, Zf)
   etats <- c(ifelse(Zf <= 100, "remplacee", "extrapolee"), "fin_de_table")
   for (m in METHODES) {
-    f <- tryCatch(appliquer_loi_vraie(m, loi$table, P, Zf, om, if (m == "kannisto_k2") E_FORME), refus_tablexp = function(e) e)
+    f <- tryCatch(appliquer_loi_vraie(m, loi$table, if (m != "coale_kisker") P, Zf, om, if (m == "kannisto_k2") E_FORME,
+                                      if (m == "coale_kisker") parametres_ck_jugement(loi)), refus_tablexp = function(e) e)
     if (inherits(f, "refus_tablexp")) { cat(sprintf("omega %d %s %s : refus %s\n", om, nl, m, f$motif)); next }
     j <- juger_delta_h(c(Zf, om), c(f$dh, Inf), etats, 96L, om, dhv)
     r <- j$ages$ecart_relatif[match(AGES_C, Zf)]
     cat(sprintf("omega %d %s %s : r(%s) = %s ; (I3) %s ; (I4) %s ; (I5) %s ; C(omega) %s%s\n", om, nl, m,
                 paste(AGES_C, collapse = ","), paste(f4(r), collapse = " "), f4(j$resume[["survie_vraie_omega"]]),
                 f4(j$resume[["ecart_relatif_esperance"]]), f4(j$resume[["ecart_survie_max"]]), f4(j$resume[["ecart_cumule_omega"]]),
-                if (m == "kannisto_k2") sprintf(" [état %s, ln b* %.6f, c* %.6f]", f$etat, f$theta[["ln_b"]], f$theta[["c"]]) else ""))
+                if (m == "kannisto_k2") sprintf(" [état %s, ln b* %.6f, c* %.6f]", f$etat, f$theta[["ln_b"]], f$theta[["c"]])
+                else if (m == "coale_kisker") sprintf(" [k %.6f, s %.4e]", f$theta[["pente"]], f$theta[["courbure"]]) else ""))
   }
 }
 
@@ -154,7 +168,7 @@ for (nr in names(REPLIQUES)) {
     for (i in seq_along(AGES_C))
       cat(sprintf("%d %s %s %s %s %s %s %s %s %s %s %s %s\n", AGES_C[i], f4(Bm[i]), f4(min(Mb[iZ[i], ])), f4(max(Mb[iZ[i], ])),
                   f4(rs$moyenne[i]), f4(rs$erreur_mc[i]), f4(rs$ecart_type[i]), f4(rs$q05[i]), f4(rs$q50[i]), f4(rs$q95[i]),
-                  f4(rr$moyenne[i]), f4(rr$erreur_mc[i]), f4(abs(Bm[i]) / rs$ecart_type[i])))
+                  f4(rr$moyenne[i]), f4(rr$erreur_mc[i]), if (isTRUE(rs$ecart_type[i] == 0)) "sans_objet" else f4(abs(Bm[i]) / rs$ecart_type[i])))
     for (g in c("survie_vraie_omega", "ecart_relatif_esperance", "ecart_survie_max", "ecart_cumule_omega")) {
       v <- vapply(ok, function(u) u$jugement$resume[[g]], 0)
       vf <- vapply(ok, function(u) u$forme$resume[[g]], 0)

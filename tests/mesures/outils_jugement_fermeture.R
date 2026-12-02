@@ -80,12 +80,31 @@ simuler_jeu_jugement <- function(table, n, graine) {
     PERIODE_JUGEMENT, graine, forme = FORME_JUGEMENT)
 }
 
+# Parametres de la procedure de type Coale-Kisker sous la loi `loi` (#433 ;
+# specification d'actuary-approfondi, commentaire 7348410036 de #433,
+# section 7) : x_p = x_r = 96, fenetre (-4, +3) soit [92, 99] dans [70, 100],
+# x_T = 110, m_{x_T} = Delta H^v_110 de la loi vraie.
+parametres_ck_jugement <- function(loi)
+  list(x_p = 96L, d_l = -4L, d_u = 3L, x_T = 110L, m_T = dh_vraie(loi$table, 110))
+
 # Plan : lissage wh_poisson sur [70, 100], fermeture `methode` sur
 # P = [80, 95], x_r = 96, omega = 130 ; sensibilite minimale (#432, requise
 # des que l'etape est au plan, M663) : un age (96), un taux (0), aucune
 # variante declaree (la variante non tronquee est automatique sous Kannisto),
-# sans effet sur la table finale.
-plan_jugement <- function(methode) {
+# sans effet sur la table finale. Sous coale_kisker (#433), sans plage
+# d'ajustement : parametres_ck_jugement(loi) (loi exigee).
+plan_jugement <- function(methode, loi = NULL) {
+  f <- list(methode = methode, niveau = 0.95, cle_sexe = "H", cle_segment = character(0),
+            age_raccordement = 96, age_fin_table = 130, provenance_age_fin_table = "valeur de place, jeu simule")
+  if (identical(methode, "coale_kisker")) {
+    if (is.null(loi)) stop("plan_jugement() : loi exigee sous coale_kisker.", call. = FALSE)
+    ck <- parametres_ck_jugement(loi)
+    f <- c(f, list(age_terminal = as.double(ck$x_T), force_terminale = ck$m_T,
+                   provenance_force_terminale = "Delta H vrai a 110 ans de la loi du jeu simule",
+                   decalage_debut_fenetre_pente = as.double(ck$d_l), decalage_fin_fenetre_pente = as.double(ck$d_u)))
+  } else f <- c(f, list(age_min_ajustement = 80, age_max_ajustement = 95))
+  f <- c(f, list(ages_sensibilite = 96, taux_techniques = 0, convention_paiement = "a_echoir",
+                 variantes_age_fin_table = numeric(0), variante_methode = "aucune"))
   list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE_JUGEMENT, delai_declaration = 0,
        segmentation = "sexe",
        etapes = list(donnees = list(exclusions = character(0)),
@@ -93,12 +112,7 @@ plan_jugement <- function(methode) {
                      brut = list(estimateurs = "poisson", niveau = 0.95),
                      lissage = list(methode = "wh_poisson", plage_ages = c(70, 100), ordre_difference = 2,
                                     critere_lissage = "laml", niveau = 0.95, intervalle_lissage = c(1, 1e12)),
-                     fermeture = list(methode = methode, niveau = 0.95, cle_sexe = "H", cle_segment = character(0),
-                                      age_raccordement = 96, age_fin_table = 130,
-                                      provenance_age_fin_table = "valeur de place, jeu simule",
-                                      age_min_ajustement = 80, age_max_ajustement = 95,
-                                      ages_sensibilite = 96, taux_techniques = 0, convention_paiement = "a_echoir",
-                                      variantes_age_fin_table = numeric(0), variante_methode = "aucune")))
+                     fermeture = f))
 }
 
 # Delta H^v = -log1p(-q^v) aux ages donnes ; stop() si un age manque ou si
@@ -139,14 +153,16 @@ juger_delta_h <- function(age, intensite, etat, x_r, omega, dh_vraie) {
 
 # Biais de forme : la fermeture appliquee a la loi vraie elle-meme, Delta H*
 # sur Z.
-#   methode : kannisto_k2, kannisto_k1 ou denuit_goderniaux ; table : table
-#   vraie ; ages_P : ages de la plage d'ajustement ; Z ; omega ; E_P (K2
-#   seulement) : exposition centrale sur ages_P, D = E_P Delta H^v (reels),
-#   t0 = (x* + x_max + 1) / 2 (comme calculer_fermeture()).
+#   methode : kannisto_k2, kannisto_k1, denuit_goderniaux ou coale_kisker ;
+#   table : table vraie ; ages_P : ages de la plage d'ajustement (NULL sous
+#   coale_kisker) ; Z ; omega ; E_P (K2 seulement) : exposition centrale sur
+#   ages_P, D = E_P Delta H^v (reels), t0 = (x* + x_max + 1) / 2 (comme
+#   calculer_fermeture()) ; ck (coale_kisker seulement) : list(x_p, d_l, d_u,
+#   x_T, m_T) (parametres_ck_jugement()), Z = x_p .. omega - 1.
 # Rend list(dh : Delta H* sur Z, theta : c(ln_b, c) sous Kannisto, c(c) sous
-# Denuit-Goderniaux, etat : etat de ajuster_kannisto_k2() sous K2, NA
-# sinon).
-appliquer_loi_vraie <- function(methode, table, ages_P, Z, omega, E_P = NULL) {
+# Denuit-Goderniaux, c(pente, courbure) sous coale_kisker, etat : etat de
+# ajuster_kannisto_k2() sous K2, NA sinon).
+appliquer_loi_vraie <- function(methode, table, ages_P, Z, omega, E_P = NULL, ck = NULL) {
   if (identical(methode, "kannisto_k2")) {
     if (is.null(E_P) || length(E_P) != length(ages_P)) stop("appliquer_loi_vraie() : E_P sur ages_P exige sous K2.", call. = FALSE)
     D <- E_P * dh_vraie(table, ages_P)
@@ -166,6 +182,14 @@ appliquer_loi_vraie <- function(methode, table, ages_P, Z, omega, E_P = NULL) {
     a <- tablexp:::ajuster_denuit_goderniaux(table$age, table$qx, min(ages_P), max(ages_P), omega)
     q <- tablexp:::valeurs_denuit_goderniaux(a$c, Z, omega)
     return(list(dh = -log1p(-q), theta = c(c = a$c), etat = NA_character_))
+  }
+  if (identical(methode, "coale_kisker")) {
+    if (is.null(ck) || !identical(as.integer(Z), seq(as.integer(ck$x_p), as.integer(omega) - 1L)))
+      stop("appliquer_loi_vraie() : ck et Z = x_p .. omega - 1 exiges sous coale_kisker.", call. = FALSE)
+    a <- tablexp:::parametres_coale_kisker(table$age, table$qx, as.integer(ck$x_p), as.integer(ck$d_l),
+                                           as.integer(ck$d_u), as.integer(ck$x_T), ck$m_T)
+    q <- tablexp:::valeurs_coale_kisker(a, as.integer(omega))
+    return(list(dh = -log1p(-q), theta = c(pente = a$pente, courbure = a$courbure), etat = NA_character_))
   }
   stop("appliquer_loi_vraie() : methode inconnue.", call. = FALSE)
 }
@@ -227,7 +251,7 @@ une_replication <- function(loi, n, graine, methodes) {
   d <- simuler_jeu_jugement(loi$table, n, graine)
   sortie <- list()
   for (m in methodes) {
-    x <- tryCatch(construire_table(d, ROLES_JUGEMENT, plan_jugement(m)), refus_tablexp = function(e) e)
+    x <- tryCatch(construire_table(d, ROLES_JUGEMENT, plan_jugement(m, loi)), refus_tablexp = function(e) e)
     if (inherits(x, "refus_tablexp")) { sortie[[m]] <- list(refus = x$motif); next }
     v <- x$table$valeurs
     zf <- x$table$zone_fermee
@@ -236,13 +260,14 @@ une_replication <- function(loi, n, graine, methodes) {
     dhv <- dh_vraie(loi$table, Z)
     j <- juger_delta_h(v$age, v$intensite, v$etat, xr, om, dhv)
     sg <- x$etapes$fermeture$resultat$segments
-    P <- seq(sg$age_min_ajustement[1L], sg$age_max_ajustement[1L])
+    ck <- if (identical(m, "coale_kisker")) parametres_ck_jugement(loi)
+    P <- if (is.null(ck)) seq(sg$age_min_ajustement[1L], sg$age_max_ajustement[1L])
     E_P <- NULL
     if (identical(m, "kannisto_k2")) {
       aj <- x$etapes$fermeture$resultat$ajustement_ages
       E_P <- aj$exposition_centrale[match(P, aj$age)]
     }
-    f <- appliquer_loi_vraie(m, loi$table, P, Z, om, E_P)
+    f <- appliquer_loi_vraie(m, loi$table, P, Z, om, E_P, ck)
     jf <- juger_delta_h(c(Z, om), c(f$dh, Inf), c(j$ages$etat, "fin_de_table"), xr, om, dhv)
     e <- list(jugement = j, forme = jf, biais = jf$ages$ecart_relatif)
     if (identical(m, "kannisto_k2")) {
