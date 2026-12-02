@@ -365,8 +365,8 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # R18 (#430, B46, claude/fermeture ; spécification d'actuary-approfondi,
 # commentaire 7324853735, § 3 ; M655, P3) : plan de R15 avec une fermeture de
 # Denuit-Goderniaux ; création à l'étape (R1) de B46, sur la CI, après visa
-# du mainteneur (table finale).
-SANS_REFERENCE <- c(R18 = "#430")
+# du mainteneur (table finale) ; créé par le commit de référence de (R1).
+SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
@@ -1202,13 +1202,17 @@ verifier("CONSTATS_HORS_PLATEFORME : plans de plans_reference(), chemins double 
   d <- defauts_constats()
   if (length(d)) d else TRUE
 })
-verifier("CONSTATS_HORS_PLATEFORME : plans R15, R16, R17, vingt-six lignes (4, 11, 11), chemins de R16 et R17 identiques ; VALIDATION_HORS_TABLE_LISSEE : onze chemins, disjoints des déclarés (ADR 0009, annotation du 26/11/2026, (f) 2)", {
+verifier("CONSTATS_HORS_PLATEFORME : plans R15, R16, R17, R18, trente lignes (4, 11, 11, 4), chemins de R16 et R17 identiques, chemins de R15 et R18 identiques (#430) ; VALIDATION_HORS_TABLE_LISSEE : onze chemins, disjoints des déclarés (ADR 0009, annotation du 26/11/2026, (f) 2)", {
   n <- table(CONSTATS_HORS_PLATEFORME$plan)
-  if (nrow(CONSTATS_HORS_PLATEFORME) != 26L || !identical(names(n), c("R15", "R16", "R17")) || !identical(as.integer(n), c(4L, 11L, 11L)))
+  if (nrow(CONSTATS_HORS_PLATEFORME) != 30L || !identical(names(n), c("R15", "R16", "R17", "R18")) ||
+      !identical(as.integer(n), c(4L, 11L, 11L, 4L)))
     sprintf("%d ligne(s), plans %s", nrow(CONSTATS_HORS_PLATEFORME), paste(names(n), n, collapse = ", "))
   else if (!identical(CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R16"],
                       CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R17"]))
     "chemins de R16 et de R17 différents"
+  else if (!identical(CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R15"],
+                      CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R18"]))
+    "chemins de R15 et de R18 différents"
   else if (length(VALIDATION_HORS_TABLE_LISSEE) != 11L || anyDuplicated(VALIDATION_HORS_TABLE_LISSEE) ||
            length(intersect(VALIDATION_HORS_TABLE_LISSEE, CONSTATS_HORS_PLATEFORME$chemin)))
     "VALIDATION_HORS_TABLE_LISSEE : onze chemins distincts, disjoints des chemins déclarés, attendus"

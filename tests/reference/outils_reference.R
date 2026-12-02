@@ -544,7 +544,10 @@ VERDICT_CONSTAT <- "constat hors plateforme de référence"
 # valeurs finies devient « constat hors plateforme de référence » en régime
 # de constat (regime_comparaison()), sous la condition de cause de (f) 4.
 # Propriété du fichier de référence d'un plan, déclarée par plan ((f) 2) :
-# R15, les quatre recopies exactes de q ; R16 et R17, les onze doubles de
+# R15 et R18, les quatre recopies exactes de q (R18 : plan de R15 avec une
+# fermeture, mêmes chemins en écart sous vingt-trois permutations,
+# tests/mesures/regle_absolue_permutation.R mode 430 ; avis d'actuary du
+# 02/12/2026, étape (R1) de B46, #430) ; R16 et R17, les onze doubles de
 # etapes/validation/ calculés à partir de la table lissée. Toute
 # modification est une modification du critère : annotation datée, avec
 # l'avis d'actuary (point 9.3). Les résidus de la validation de R15 n'y sont
@@ -554,13 +557,13 @@ CHEMINS_VALIDATION_LISSEE <- paste0("etapes/validation/", c(
   "resultat/cellules/qx_table", "resultat/cellules/taux_table", "resultat/cellules/attendus",
   "resultat/cellules/residu_reponse", "resultat/cellules/residu_pearson", "resultat/cellules/residu_deviance",
   "resultat/statistiques/valeur", "resultat/sous_groupes/attendus", "resultat/sous_groupes/smr"))
+CHEMINS_RECOPIES_Q <- c("etapes/coherence_regularite/resultat/ages/qx",
+                        "etapes/coherence_regularite/resultat/ordre_segments/g_superieure",
+                        "etapes/coherence_regularite/resultat/ordre_segments/g_inferieure",
+                        "etapes/validation/resultat/cellules/qx_table")
 CONSTATS_HORS_PLATEFORME <- data.frame(
-  plan = c(rep("R15", 4L), rep("R16", 11L), rep("R17", 11L)),
-  chemin = c("etapes/coherence_regularite/resultat/ages/qx",
-             "etapes/coherence_regularite/resultat/ordre_segments/g_superieure",
-             "etapes/coherence_regularite/resultat/ordre_segments/g_inferieure",
-             "etapes/validation/resultat/cellules/qx_table",
-             CHEMINS_VALIDATION_LISSEE, CHEMINS_VALIDATION_LISSEE),
+  plan = c(rep("R15", 4L), rep("R16", 11L), rep("R17", 11L), rep("R18", 4L)),
+  chemin = c(CHEMINS_RECOPIES_Q, CHEMINS_VALIDATION_LISSEE, CHEMINS_VALIDATION_LISSEE, CHEMINS_RECOPIES_Q),
   stringsAsFactors = FALSE)
 # Invariant de complétude de (f) 2 : les onze doubles finis de
 # etapes/validation/ de R16 et R17 qui ne dépendent pas de la table lissée
