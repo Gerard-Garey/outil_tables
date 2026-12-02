@@ -17319,8 +17319,11 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     table construite, dont le risque de modèle n'est pas quantifié~;
     $q_\omega = 1$, convention de l'outil. La validité de~K2 dans les
     conditions du projet (surdispersion, forme mal spécifiée, unicité du
-    maximum) n'est pas établie ici~: elle relève du jugement sur jeu
-    simulé (section~\ref{sec:fermeture-verifications}).
+    maximum) n'est pas établie ici. Le jugement sur jeu simulé
+    (section~\ref{sec:fermeture-verifications}) en décrit le
+    comportement sous une loi de Kannisto et sous deux formes mal
+    spécifiées (constats de simulation)~; il ne couvre ni la
+    surdispersion ni l'unicité du maximum, qui restent non établies.
 \end{itemize}
 \par}
 
@@ -17902,7 +17905,354 @@ vérifie que R19 et R15 ont les mêmes grandeurs hors des étapes
 
 \subsubsection*{Jugement d'une fermeture sur jeu simulé}
 
-\emph{À rédiger (issue~\#236).}
+{\sloppy\noindent
+\textbf{Objet et emplacement} (issue~\#236~; E2.27, (4)~; spécification
+d'\code{actuary-approfondi}, commentaire 7340905597 de l'issue~\#236~;
+ADR 0020, seconde annotation du 02/12/2026, (c)). Une fermeture
+paramétrique se juge sur un jeu simulé, contre la loi vraie dont il est
+tiré, par les risques cumulés par âge $\Delta H_x = -\ln(1 - q_x)$ sur
+$Z = \{x_r, \ldots, \omega - 1\}$, la zone fermée hors de~$\omega$ (où
+$q_\omega = 1$ est une convention, non une valeur estimée). Le jugement
+vit dans \code{tests/} seulement~: aides en R de base, écrites en ASCII
+seul pour être chargées par \code{sys.source()} sous les locales C et
+latin-1, dans \code{tests/mesures/}\allowbreak\code{outils\_jugement\_fermeture.R}~;
+tests T72 à T77 dans
+\code{tests/unitaires/}\allowbreak\code{test\_jugement\_fermeture.R}~;
+constat hors CI dans
+\code{tests/mesures/}\allowbreak\code{constat\_fermeture\_delta\_h.R}.
+Aucune fonction du package n'est ajoutée ni modifiée~: les aides
+appellent des fonctions internes par \code{tablexp:::}. \textbf{Motif}~:
+une loi vraie n'existe que sur un jeu simulé~; une fonction du moteur qui
+recevrait une «~loi vraie~» inviterait à confondre la comparaison à une
+table de référence avec un jugement de vérité. Sur données réelles, une
+fermeture se juge par les observations en zone fermée, restituées sans
+verdict (section~\ref{sec:fermeture-observations}). \textbf{Option
+écartée}~: une fonction de \code{validation} recevant la loi vraie comme
+objet \code{table\_reference}, que le graphe des modules admettrait
+(ADR 0007), écartée pour ce motif.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Lois vraies, jeux et plan} (aide, \code{LOIS\_JUGEMENT},
+\code{simuler\_jeu\_jugement} et \code{plan\_jugement}). Trois lois, âges
+0 à~130~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{J1}~: loi de Kannisto, $\mu(x) = b\,e^{cx}/(1 + b\,e^{cx})$,
+    $\ln b = -10$, $c = 0{,}1$ (\code{table\_logistique()}, $a = 0$)~;
+    Kannisto~K2 y est bien spécifié (ci-dessous)~;
+  \item \emph{J2}~: la même famille logistique avec une constante de
+    Makeham, $\mu(x) = a + b\,e^{cx}/(1 + b\,e^{cx})$, $a = 2 \cdot
+    10^{-4}$, $b = 2{,}5 \cdot 10^{-5}$, $c = \ln 1{,}1$~: forme
+    légèrement mal spécifiée pour Kannisto~;
+  \item \emph{J3}~: la loi de Gompertz-Makeham du jeu de référence ($A = 2
+    \cdot 10^{-4}$, $B = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$~;
+    \code{table\_gompertz\_makeham()}), sans décélération~: forme fortement
+    mal spécifiée. Sous J3, $\Delta H^v_x \ge 1$ aux âges 111 à~129
+    (valeur calculée sur la loi, déterministe), hors du domaine de
+    Kannisto, où $\Delta H_x < 1$ à tout âge
+    (section~\ref{sec:fermeture-kannisto}).
+\end{itemize}
+Chaque jeu est tiré par \code{simuler\_portefeuille()}~: $n$ têtes, une
+tête par contrat (mode \code{uniforme}, âges à l'entrée 60 à 95, dates
+d'entrée uniformes du 01/01/2005 à la fin de la période), un seul sexe (\code{H}), facteurs~1, sans rachat, période
+d'observation 2015--2024, recette \code{agregats}, convention
+\code{dernier\_anniversaire}, sans \code{par\_annee}. Plan~: estimateur
+brut de Poisson, lissage \code{wh\_poisson} sur $[70, 100]$ (ordre~2,
+paramètre choisi par la LAML sur $[1, 10^{12}]$), fermeture de plage
+d'ajustement $P = [80, 95]$, $x_r = 96$, $\omega = 130$, \code{niveau}
+0,95~: âges 96 à 100 remplacés, 101 à 129 extrapolés. Le plan porte aussi
+la sensibilité minimale que l'étape exige (un âge, un taux, aucune
+variante déclarée~; section~\ref{sec:fermeture-sensibilite}), sans effet
+sur la table finale.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{K2 exactement bien spécifié sous J1} (résultat exact). Le
+simulateur applique une force constante par âge entier,
+$\mu_x = -\ln(1 - q^v_x) = \Delta H^v_x$ (\code{HYPOTHESE\_REPARTITION}~;
+section~\ref{sec:simulation})~; sous J1, $q^v_x = 1 - e^{-\Delta
+H_x(\theta_v)}$, $\theta_v = (-10~;\ 0{,}1)$, avec la même force de
+cellule que celle de~K2 (identité exacte partagée par
+\code{table\_logistique()} et \code{force\_cellule\_kannisto()}, sous
+deux formes d'évaluation qui coïncident à l'arrondi près~; T73). Sous la
+convention \code{dernier\_anniversaire}, la vraisemblance de Poisson à
+force de cellule $\Delta H_x(\theta)$ est donc la vraisemblance exacte du
+jeu, à une constante près. \textbf{Piège évité}~: le simulateur multiplie
+$q$, non $\mu$ ($q^s_x = \min(f_s\, q_x, 1)$,
+section~\ref{sec:simulation})~; avec un facteur $f_s \ne 1$, la loi d'un
+segment n'est plus de Kannisto. D'où un seul sexe et des facteurs~1.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Grandeurs} (aide \code{juger\_delta\_h}), par segment, sur $Z$~;
+$\Delta H^f_x$ est la colonne \code{intensite} de
+\code{x\$table\$valeurs} ($-\operatorname{log1p}(-q^f_x)$,
+section~\ref{sec:table-finale}), $\Delta H^v_x = -\operatorname{log1p}(-q^v_x)$
+celle de la loi vraie (facteur~1)~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item (I1) écart relatif $r_x = \Delta H^f_x / \Delta H^v_x - 1$~: forme
+    âge par âge, sur une échelle multiplicative comparable d'un âge à
+    l'autre~;
+  \item (I2) écart cumulé, à la ligne $x$,
+    $\sum_{j = x_r}^{x} (\Delta H^f_j - \Delta H^v_j) = \ln(p^v_{x+1} /
+    p^f_{x+1})$, logarithme du rapport des survies conditionnelles à
+    $x_r$~; sa valeur à $\omega - 1$ est notée $C(\omega)$~;
+  \item (I2$'$) survies $p_{x+1} = \exp(-\sum_{j = x_r}^{x} \Delta H_j)$,
+    fermée et vraie, et écart de survie $d_{x+1} = p^f_{x+1} -
+    p^v_{x+1}$~;
+  \item (I3) $p^v_\omega = S^v(\omega) / S^v(x_r)$~: masse que la
+    convention $q_\omega = 1$ retire à la loi vraie (troncature, distincte
+    de l'erreur de fermeture)~;
+  \item (I4) écart relatif d'espérance abrégée,
+    $\sum_{x \in Z} p^f_{x+1} / \sum_{x \in Z} p^v_{x+1} - 1$, les deux
+    tronquées à $\omega$ (la troncature est mesurée par~(I3))~;
+  \item (I5) $\max_x \lvert d_{x+1} \rvert$~: résumé pondéré par la
+    survie, sans seuil d'âge arbitraire.
+\end{itemize}
+Un écart relatif âge par âge, pris seul, trompe~: sous J1, la méthode de
+Denuit-Goderniaux, qui impose $q \to 1$ en~$\omega$, donne un biais de
+forme $r_{129} \approx +6{,}41$ (valeur calculée, déterministe), à un âge
+où la survie vraie conditionnelle à $x_r$ est de l'ordre de $10^{-11}$
+((I3) $\approx 9{,}73 \cdot 10^{-12}$)~; le jugement combine donc (I1) et
+les résumés pondérés (I4) et~(I5). L'écart absolu $\Delta H^f - \Delta
+H^v$ n'est pas retenu comme critère (il se déduit de~(I1)), ni l'écart sur
+un facteur de rente, qui relève de la sensibilité
+(section~\ref{sec:fermeture-sensibilite}).\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Décomposition} (E2.27, (4)), réplication par réplication~:
+$r_x = B_x + (r_x - B_x)$. Le \emph{biais de forme} $B_x$ est la même
+grandeur calculée avec $\Delta H^*_x$, la fermeture appliquée à la loi
+vraie elle-même (aide \code{appliquer\_loi\_vraie})~: sous~K1 et
+Denuit-Goderniaux, sur $q^v$ aux âges de~$P$
+(\code{ajuster\_kannisto\_k1()}, \code{ajuster\_denuit\_goderniaux()})~;
+sous~K2, sur les décès attendus $D_x = E^c_x\, \Delta H^v_x$ (réels), avec
+l'exposition centrale $E^c_x$ de la réplication, lue dans
+\code{ajustement\_ages}, et le même départ et le même algorithme
+(\code{depart\_kannisto\_k2()}, \code{ajuster\_kannisto\_k2()}), si bien
+que $B$ est, sous~K2, conditionnel à l'exposition. Le reste $r_x - B_x$
+est l'\emph{erreur d'estimation}, fonction de l'exposition~; sous~K1 et
+Denuit-Goderniaux, qui lisent la table construite, il comprend l'erreur
+du producteur (lissage). Sous J1, $\theta_v$ annule exactement le score
+de~K2 sur ces décès attendus (Fisher-cohérence)~: $B = 0$ en arithmétique
+exacte, et l'algorithme atteint $\theta_v$ (T73).\par}
+
+\begin{encadre}
+\small
+\textbf{Statuts et sources d'erreur} (E2.20). Identités (I1) à~(I5) de
+l'aide~: exactes sur les valeurs calculées, évaluées par approximation
+numérique. Biais de forme de~K2 sous~J1~: résultat exact. Biais de forme
+de~K1 sous~J1, et de toute méthode sous une loi mal spécifiée~: calcul
+déterministe (approximation numérique), descriptif, sans tolérance~; sa
+valeur relevée est un constat de mesure. Distribution de $r - B$
+(moyenne, écart type, quantiles)~: constat de simulation de l'erreur
+d'estimation, fonction de~$n$. Couvertures et somme des~$W$~: constats de
+simulation d'une propriété asymptotique~; régions exactes sous la loi
+binomiale, asymptotiques sous la loi du khi-deux. \textbf{Erreur
+Monte-Carlo}, fonction du nombre $R$ de réplications et distincte de
+l'erreur d'estimation~: écart type$/\sqrt R$ pour une moyenne,
+$\sqrt{\hat p(1 - \hat p)/R}$ pour une proportion~; évaluée en la
+proportion observée $\hat p$, elle vaut~0 quand $\hat p$ vaut 0 ou~1, ce
+qui n'est pas une erreur nulle. La bande simultanée et~$W$ sont un outil
+de test, jamais restitués par l'outil (Q14 maintenue).
+\end{encadre}
+
+\medskip
+{\sloppy\noindent
+\textbf{Bande simultanée et statistique $W$} (K2 seulement~; aide
+\code{bande\_kannisto}). Ingrédients lus dans \code{segments}~:
+$\hat\theta = (\ln \hat b, \hat c)$ et $V_\theta$ (\code{erreur\_type\_ln\_b},
+\code{covariance\_ln\_b\_c}, \code{erreur\_type\_c})~; gradient
+$g_x = \nabla_\theta \Delta H_x$ par
+\code{derivees\_force\_cellule\_kannisto()}. Pour $x \in Z$,
+\[
+  z_x = \frac{\operatorname{logit} \Delta H^f_x - \operatorname{logit}
+  \Delta H^v_x}{\mathrm{se}_x}, \qquad
+  \mathrm{se}_x = \frac{(g_x^{\top} V_\theta\, g_x)^{1/2}}{\Delta H^f_x\,
+  (1 - \Delta H^f_x)},
+\]
+méthode delta sur $\operatorname{logit} \Delta H$, la forme des
+intervalles de~K2 sur~$P$ (section~\ref{sec:fermeture-kannisto}),
+prolongée ici hors de~$P$. \emph{Couverture simultanée}~: pour tout
+$x \in Z$, $0 < \Delta H^v_x < 1$ et $\lvert z_x \rvert \le k$,
+$k = (\chi^2_{2;\,\text{niveau}})^{1/2}$ ($\approx 2{,}448$ au niveau
+0,95)~; un âge où $\Delta H^v_x \ge 1$ (loi vraie hors du domaine de
+Kannisto) compte comme non couvert.
+$W = (\hat\theta - \theta_v)^{\top} V_\theta^{-1} (\hat\theta - \theta_v)$,
+défini seulement si la loi vraie est de Kannisto (J1). \textbf{Statut}~:
+asymptotique. Par l'inégalité de Cauchy-Schwarz,
+$\lvert g_x^{\top}(\hat\theta - \theta_v) \rvert \le (g_x^{\top} V_\theta
+g_x)^{1/2}\, W^{1/2}$ pour tout~$x$ (résultat exact)~: l'événement
+$\{W \le k^2\}$ est contenu dans la couverture simultanée de la statistique
+linéarisée, qui approche $z_x$ asymptotiquement, si bien que la bande
+couvre, asymptotiquement, avec une probabilité au moins égale au niveau
+(bande conservatrice).\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Tests CI} (\code{test\_jugement\_fermeture.R}~; nature de
+chaque attendu et mutation qui le fait échouer nommées dans le libellé,
+ADR 0007, point~11.4~; témoins (N) sur la mutation désignée, (P) sur
+l'état antérieur)~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{T72 (N)}, identités de l'aide sur une construction~K2
+    (identité exacte de $\Delta H^f$ et de la colonne \code{intensite}~;
+    $p^f_\omega$ contre \code{l\_fin\_sur\_l\_raccordement}, (I2), (I2$'$)
+    et (I4) à $10^{-12}$, approximation numérique~; erreurs Monte-Carlo
+    de l'aide sur des valeurs écrites à la main~; garde de chaque
+    \code{stop()})~;
+  \item \emph{T73 (N)}, biais de forme de~K2 sous J1, résultat exact
+    ($E_P = 10\,000\,e^{-0{,}1(x - 80)}$ sur $P$~: état
+    \code{convergee}, $\theta^*$ à $10^{-10}$, $\max_Z \lvert r \rvert$
+    et $\lvert$(I4)$\rvert$ au plus $10^{-10}$)~; mutation~: valeurs
+    évaluées en $\mu(x + \frac12)$~;
+  \item \emph{T74 (N)}, biais de forme de~K1 sous J1, calcul déterministe
+    ($\max_Z \lvert r \rvert \le 10^{-4}$, valeurs relevées à $10^{-3}$
+    en relatif, paramètres à $10^{-10}$)~; mutation~: régression sur $x$
+    au lieu de $x + \frac12$~;
+  \item \emph{T75 (N)}, bande et~$W$~: $\mathrm{se}_x$ contre le gradient
+    de $\operatorname{logit} \Delta H$ par différences centrées
+    ($10^{-6}$ en relatif)~; $z \equiv 0$ et $W = 0$ exactement en
+    $\hat\theta = \theta_v$~; un âge à $\Delta H^v \ge 1$ rend la
+    couverture fausse~; mutation~: facteur $1/(\Delta H(1 - \Delta H))$
+    retiré~;
+  \item \emph{T76 (P)}, constat de simulation, fiche ci-dessous~;
+  \item \emph{T77 (N)}, témoin négatif~: K2 sous J3, $n = 3 \cdot 10^4$,
+    $R = 5$ (\code{graine\_jugement}$(4, r)$), bande jugée sur
+    $Z_d = \{x \in Z : \Delta H^v_x < 1\}$, soit 96 à 110 (hors de $Z_d$,
+    la loi vraie compterait d'office comme non couverte), sans~$W$ (non
+    défini contre une loi hors du modèle)~; attendu~: cinq constructions
+    produites et aucune réplication couverte~; il montre que le critère
+    n'est pas vide~; mutation~: test $\lvert z_x \rvert \le k$ retiré.
+\end{itemize}
+Le test T78 du même fichier relève de la procédure de type Coale-Kisker
+(issue~\#433, section~\ref{sec:fermeture-coale-kisker}).\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Fiche de vérification de T76} (K2 sous J1, $n = 3 \cdot 10^4$
+têtes, $R = 60$ réplications sous \code{graine\_jugement}$(0, r)$,
+niveau 0,95).
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Hypothèse nulle}~: K2 est calibré sous sa loi exacte~: la
+    bande couvre avec une probabilité au moins égale au niveau et $W$
+    suit la loi $\chi^2_2$, asymptotiquement.
+  \item \emph{Statistiques et régions}~: (A) nombre de réplications
+    couvertes, au moins~52 (région unilatérale, la bande étant
+    conservatrice)~; (B) $\sum W$ dans $[81{,}07~;\ 168{,}08]$, quantiles
+    0,0025 et 0,9975 de $\chi^2_{120}$. Un refus compte comme non
+    couvert, est exclu de $\sum W$ (région recalculée sur deux fois le
+    nombre de constructions produites) et cité par son motif.
+  \item \emph{Fausse alarme}~: (A) $P(\mathrm{Bin}(60~;\ 0{,}95) \le 51)
+    \approx 0{,}00285$, exacte sous la loi binomiale, bornée
+    asymptotiquement puisque la couverture vaut au moins~0,95~; (B)
+    0,005, nominale asymptotique~; au total au plus 0,0079 (somme).
+  \item \emph{Conditions de validité}~: réplications indépendantes
+    (graines distinctes)~; approximation asymptotique de la loi de
+    $\hat\theta$ à cette exposition. Mutations éliminées~: erreurs types
+    de~K2 divisées ou multipliées par~2.
+\end{itemize}
+Les valeurs observées sous ces graines ne sont pas reproduites
+(E3.4)~; T76 et T77 les impriment dans la sortie de la batterie.
+Graines~: \code{graine\_jugement}$(k, r) = 22\,151\,200 + 10\,000\,k + r$,
+$1 \le r \le 9\,999$, plage $[22\,151\,200~;\ 22\,211\,199]$ réservée
+(\code{tests/controles/graines\_admises.csv}~; décision M660),
+\code{GRAINE\_JUGEMENT\_FERMETURE} étant le seul littéral de la plage~;
+$k = 0$ et~4 pour T76 et T77, $k = 1$, 2, 3 et~5 pour le constat hors
+CI~; graines fixées avant toute exécution, changement de graine après un
+échec interdit. Budget de durée du fichier accordé par le mainteneur
+(M661).\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Constat de simulation hors CI} (fiche de vérification~;
+spécification, §~6).
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Script et exécution}~:
+    \code{LC\_ALL=C.UTF-8 Rscript tests/mesures/constat\_fermeture\_delta\_h.R jeux=1000}
+    (clé \code{jeux}~: $R$ par loi, de 1 à 9\,999), hors des batteries.
+    Exécuté par la session principale le 02/12/2026 sur une copie isolée
+    du commit \code{14cdd8f}, R~4.3.3, hors de la plateforme de
+    référence, à $R = 1\,000$~; sortie complète consignée en commentaire
+    7345612608 de l'issue~\#236. À ce commit, le script comparait trois
+    méthodes (\code{kannisto\_k2}, \code{kannisto\_k1},
+    \code{denuit\_goderniaux})~; la quatrième, ajoutée par
+    l'issue~\#433, n'est pas dans cette sortie.
+  \item \emph{Règle fixée avant le lancement}~: biais de forme
+    déterministes, lois J1 à J3 $\times$ méthodes, $\omega \in \{120,
+    130\}$ (sous~K2, profil d'exposition de T73)~; réplications sous J1,
+    J2, J3 à $n = 10^5$ têtes ($k = 1$, 2, 3) et J1m, J1 à $n = 10^4$
+    (base modeste, $k = 5$), $\omega = 130$, les méthodes sur le même
+    jeu~; par loi, méthode et âge relevé, $B$, moyenne de $r$ et son
+    erreur Monte-Carlo, écart type, quantiles 0,05, 0,5 et 0,95, reste
+    moyen $r - B$ et son erreur Monte-Carlo, rapport
+    $\lvert B \rvert$/écart type~; résumés (I3), (I4), (I5),
+    $C(\omega)$~; refus par motif~; sous~K2, en plus, $\hat\theta$ moyen,
+    écart type empirique contre moyenne des erreurs types, couvertures de
+    Wald marginales, conjointe ($W \le \chi^2_{2;\,0{,}95}$), simultanée et
+    par âge, âges où $\Delta H^v \ge 1$ et couverture sur~$Z_d$.
+  \item \emph{Critères d'acceptation}, sous~K2, pour J1 et J1m seulement
+    (lois de Kannisto)~: (M1) couverture de Wald conjointe dans
+    $[929~;\ 969]$, fausse alarme exacte 0,0028 sous
+    $\mathrm{Bin}(1\,000~;\ 0{,}95)$, la probabilité 0,95 étant elle-même
+    asymptotique~; (M2) couverture simultanée au moins 930, fausse alarme
+    exacte 0,0023, bornée asymptotiquement~; (M3) $\sum W$ dans
+    $[1\,817{,}50~;\ 2\,192{,}91]$, quantiles 0,0015 et 0,9985 de
+    $\chi^2_{2\,000}$, fausse alarme 0,003, nominale asymptotique~; au
+    plus 0,0082 par loi (somme 0,00815). Pour un autre $R$, régions recalculées par la
+    même règle. Tout le reste est descriptif, sans tolérance~: sous J2 et
+    J3, un critère qui passe voudrait dire «~indiscernable à cette
+    exposition~», non «~juste~».
+\end{itemize}
+Les valeurs observées ne sont pas reproduites ici (E3.4)~; elles sont
+dans le commentaire cité. Conclusions, sous ce protocole~:
+(i)~\emph{K2 sous J1 et J1m}~: (M1), (M2) et (M3) sont acceptés pour les
+deux lois~; aucun refus n'est levé, pour aucune loi ni aucune méthode~;
+l'écart type empirique de $\hat\theta$ concorde avec la moyenne des
+erreurs types à $n = 10^5$ et la dépasse légèrement à $n = 10^4$.
+(ii)~\emph{Deux erreurs}~: l'écart type de~(I4) sous~K2 croît d'un
+facteur voisin de $\sqrt{10}$ quand $n$ passe de $10^5$ à $10^4$
+(erreur d'estimation, en $1/\sqrt{\text{exposition}}$), tandis que
+l'erreur Monte-Carlo de sa moyenne est cet écart type divisé par
+$\sqrt{1\,000}$. (iii)~\emph{K2 sous J2}~: le biais de forme est, à tous
+les âges relevés, inférieur d'au moins un ordre de grandeur à l'écart
+type d'estimation, et la bande simultanée couvre comme sous J1~: la forme
+mal spécifiée n'est pas décelable à $n = 10^5$~; c'est une
+indiscernabilité à cette exposition, non une justesse. (iv)~\emph{K2 et
+K1 sous J3}~: le biais de forme domine (calcul déterministe, $\omega =
+130$~: $r_{96} \approx -3{,}6~\%$, $r_{110} \approx -37{,}6~\%$,
+$r_{129} \approx -84~\%$ sous~K2), la couverture simultanée de~K2 est
+nulle,
+sur $Z$ comme sur $Z_d$, et son erreur Monte-Carlo, évaluée en $\hat p =
+0$, vaut~0 sans être nulle. (v)~\emph{Denuit-Goderniaux}~: sous J1, le
+biais de forme domine l'erreur d'estimation à tous les âges relevés
+($r_{96} \approx +9{,}8~\%$, $r_{110} \approx +65~\%$,
+$r_{129} \approx +641~\%$, (I4) $\approx -12{,}8~\%$~; calcul
+déterministe), de même sous J2~; sous J3, $r$ change de signe sur $Z$
+et reste faible vers 110~ans, mais (I4) $\approx -9{,}3~\%$.
+(vi)~\emph{K1 sous J1}~: le biais de forme est négligeable
+($\lvert B \rvert \le 5{,}3 \cdot 10^{-5}$, T74), mais le reste moyen
+$r - B$ s'écarte de~0 de plusieurs erreurs Monte-Carlo à $n = 10^5$~;
+l'attribution à l'erreur du producteur (lissage \code{wh\_poisson}) est
+une \emph{hypothèse}, non isolée.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Ce que le jugement n'établit pas.} Les constats valent pour les
+lois, l'exposition (un segment, facteurs~1, un profil de portefeuille),
+la plage d'ajustement, $x_r$ et $\omega$ simulés. Ils ne couvrent
+\textbf{ni la surdispersion ni la dépendance entre contrats d'une même
+tête}~: les jeux comptent une tête par contrat, et les décès y sont, par
+cellule, exactement de Poisson conditionnellement à l'exposition~; que
+les intervalles de~K2 soient trop étroits en cas de surdispersion
+(section~\ref{sec:fermeture-kannisto}) n'est ni quantifié ni démenti. Ils
+n'établissent pas \textbf{l'unicité du maximum} de~K2, qui reste non
+établie~: ils constatent seulement que l'algorithme converge (état
+\code{convergee}) dans chaque réplication. Les critères chiffrés (M1) à
+(M3) ne portent que sur~K2 sous une loi de Kannisto~; sous~K1,
+Denuit-Goderniaux et les lois mal spécifiées, le jugement décrit, sans
+critère ni verdict.\par}
 
 \subsection{Fonctions du module}
 \label{sec:fonctions-fermeture}
@@ -29312,7 +29662,7 @@ E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurr
 E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale} \\
 E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; textes cités non versés~: arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268) & \ref{sec:table-reference}, \ref{sec:scripts-controle} \\
 E2.26 & tables de référence embarquées, avec leur provenance (en partie~: catalogue déclaré, contenu lu à l'installation et table construite à l'appel~; fichier de provenance à deux identités, SHA-256 du fichier transcrit et empreinte de table, et contre-vérification rejouée par un contrôle de la CI~; table refusée par le moteur gardée au catalogue~; nom d'une table embarquée réservé~; TD~88-90 et TV~88-90 transcrites du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, de modalité \code{ensemble}, avec leur acte d'homologation, leurs porteurs par régime et leur statut, et leur contre-vérification~; TH~00-02 (\code{H}, lignes 111 et~112 imprimées sans valeur, non transcrites) et TF~00-02 (\code{F}) transcrites du fac-similé du JO n\textsuperscript{o}~301 du 29/12/2015 (annexe à l'article A132-18), avec leur acte d'homologation, leurs porteurs (et, pour les comptes sociaux, leur usage) par régime et leur statut, et leur contre-vérification, TF~00-02 telle qu'imprimée, ses trois valeurs fautives (âges 11, 23 et~62) signalées avec celles du BO Santé 2007-1, seconde source citée sans correction, et refusée par le moteur (état \code{refusee})~; décalages d'âge de TH et TF~00-02 embarqués en objet propre (\code{decalages\_age}, format~3, empreinte \code{tablexp decalages 1}, accesseur \code{decalages\_embarques()}), avec leur provenance et leur contre-vérification, leur application aux $q_x$ (A132-19) décidée mais non mise en œuvre~; TGF05 (\code{F}) et TGH05 (\code{H}), tables de génération au format~2, transcrites du même fac-similé, avec leur acte d'homologation (arrêté du 1\textsuperscript{er}~août 2006), leurs porteurs par régime et leur statut, leur comparaison à l'acte (JO de 2006) et leur seconde source (BO Santé 2007-1, annexe~II), les anomalies A1 et A2 de TGF05 traitées selon M466~; table unique 2024 (\code{ensemble}), table de génération au format~2, prescrite et non homologuée, transcrite du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024 (annexe à l'article A132-18-1) par deux transcriptions aveugles identiques, avec ses porteurs par régime et leur statut (lectures L1 et L2, M486), contrôlée par son identité avec TGH05 et TGF05 en lieu de seconde source (0~écart sur 12\,826 cellules, A2 confirmée) et par la couche texte~; entrée d'une table transcrite en $l_x$, convertie en $q_x$, et refus de toute table de référence aux $l_x$ non décroissants, en citant les paires d'âges consécutifs, sans correction~; $l_x$ nuls terminaux admis, le premier clôturant le groupe~; table de génération (colonne \code{generation}, exclusive d'\code{annee}), lue par aucune étape de cette version, et format~2 du fichier de table, grille âge $\times$ génération telle qu'imprimée, cellule sans valeur «~-~») & \ref{sec:table-reference}, \ref{sec:tables-reference-recues}, \ref{sec:scripts-controle} \\
-E2.27 & deux sorties (probabilités de transition discrètes, intensité constante par morceaux de pas annuel), table finale \code{x\$table} présente si et seulement si le plan contient une étape productrice, table finale non fermée, zone fermée marquée dans la table, la fiche (par son plan) et le rapport figé~; étape \code{fermeture} déclarée, refus, restitutions et observations en zone fermée~; cohérence des taux sur toute la table finale~; intensité analytique sous Kannisto (en partie~: méthodes de Denuit-Goderniaux et de Kannisto~; sensibilité et jugement d'une fermeture décrits avec leurs issues) & \ref{sec:fermeture}, \ref{sec:fermeture-etape}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
+E2.27 & deux sorties (probabilités de transition discrètes, intensité constante par morceaux de pas annuel), table finale \code{x\$table} présente si et seulement si le plan contient une étape productrice, table finale non fermée, zone fermée marquée dans la table, la fiche (par son plan) et le rapport figé~; étape \code{fermeture} déclarée, refus, restitutions et observations en zone fermée~; cohérence des taux sur toute la table finale~; intensité analytique sous Kannisto~; jugement d'une fermeture paramétrique sur jeu simulé contre la loi vraie, dans \code{tests/} seulement ((4)) (en partie~: méthodes de Denuit-Goderniaux et de Kannisto~; sensibilité décrite avec son issue) & \ref{sec:fermeture}, \ref{sec:fermeture-etape}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:fermeture-verifications}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
 E3.1 & document LaTeX unique, une partie par module, charte d'\code{outil\_USP}, tableaux de fonctions & ensemble du document \\
 E3.2 & fiche de chaque méthode~: objet, hypothèses, estimateur, fonction, statut, références~; fiche de chaque vérification & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:validation-verifications}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-verifications} \\
 E3.3 & test de concordance entre la documentation et le code & \ref{sec:trois-batteries} \\
