@@ -77,12 +77,28 @@
 #  lignes `construite` ; marge sous 10 signalée (condition de réexamen,
 #  annotation du 26/11/2026, (c) 5).
 #
+#  Extension #431 et #433 (préalable à la régénération (R2) de B46 ; Q6 de
+#  #431 : R19 et R20 dans CONSTATS_HORS_PLATEFORME ?) : modes `431` (plan
+#  R19, Kannisto K2) et `433` (plan R20, procédure de type Coale-Kisker),
+#  même protocole que le mode `430` (mêmes vingt-trois graines, objet nominal
+#  recalculé, lignes `finale` de coherence_regularite) ; le mode `430` le
+#  rejoue sur R18 depuis #432 (sensibilité) : tests/reference/R18.tsv existe
+#  depuis (R1) mais est sous transition #432 jusqu'à (R2), l'objet nominal
+#  reste donc l'objet recalculé. Le régime de constat d'un plan
+#  sans ligne déclarée dans CONSTATS_HORS_PLATEFORME (R19, R20) est mesuré
+#  sous l'hypothèse des quatre recopies de q de R15 (CHEMINS_RECOPIES_Q),
+#  imprimée comme telle : aucune ligne n'est écrite ici (le commit de
+#  référence de (R2) les ajoute, après avis d'actuary). Imprimé en plus :
+#  proposition de lignes de CONSTATS_HORS_PLATEFORME (chemins en écart en
+#  régime strict sur au moins une permutation, tous doubles, et condition de
+#  cause de (f) 4 vérifiée à chaque permutation).
+#
 #  Usage (depuis la racine du dépôt, locale UTF-8 recommandée) :
-#      LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R [n | 385 | 430]
+#      LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R [n | 385 | 430 | 431 | 433]
 #  n (facultatif) : nombre de graines lues dans GRAINES_PERMUTATION, dans
 #  l'ordre (défaut : les vingt-trois), plans R15 et R16 ; `385` : mode de la
-#  mesure (f) 3 de l'annotation du 29/11/2026 ; `430` : plan R18, vingt-trois
-#  graines (extension #430).
+#  mesure (f) 3 de l'annotation du 29/11/2026 ; `430`, `431`, `433` : plan
+#  R18, R19 ou R20, vingt-trois graines (extensions #430, #431, #433).
 # -----------------------------------------------------------------------------
 
 local({
@@ -104,7 +120,11 @@ GRAINES_PERMUTATION <- c(22028701L, 22028702L, 22028703L,
 GRAINES_385 <- 22028701L:22028708L
 args <- commandArgs(trailingOnly = TRUE)
 MODE_385 <- length(args) && identical(args[1L], "385")
-MODE_430 <- length(args) && identical(args[1L], "430")
+# Modes des plans à fermeture (SANS_REFERENCE ou sans fichier de référence
+# commité au moment de la mesure) : issue -> plan.
+MODES_FERMETURE <- c("430" = "R18", "431" = "R19", "433" = "R20")
+MODE_430 <- length(args) && args[1L] %in% names(MODES_FERMETURE)
+PLAN_F <- if (MODE_430) MODES_FERMETURE[[args[1L]]] else NA_character_
 if (MODE_385) {
   graines <- GRAINES_385
 } else if (MODE_430) {
@@ -124,14 +144,15 @@ cat("La_library() :", La_library(), "\n")
 cat("extSoftVersion()[\"BLAS\"] :", unname(extSoftVersion()["BLAS"]), "\n")
 cat("Plateforme (lignes contrôlées) :\n"); cat(paste0("  ", plateforme$controle), sep = "\n")
 cat("Écarts à la plateforme de référence :", if (length(plateforme$defauts)) paste(plateforme$defauts, collapse = " ; ") else "aucun", "\n")
-cat("Mode :", if (MODE_385) "385 (annotation du 29/11/2026, (f) 3)" else if (MODE_430) "430 (plan R18, lignes finale de coherence_regularite)"
+cat("Mode :", if (MODE_385) "385 (annotation du 29/11/2026, (f) 3)"
+    else if (MODE_430) sprintf("%s (plan %s, lignes finale de coherence_regularite)", args[1L], PLAN_F)
     else "(g) 4 de l'annotation du 26/11/2026", "\n")
 cat("Graines de permutation :", paste(graines, collapse = ", "), "\n")
 cat("Générateur des permutations : set.seed(graine, \"Mersenne-Twister\", \"Inversion\", \"Rejection\"), sample.int()\n\n")
 
 # --- entrée, plans et objets nominaux ----------------------------------------------
 
-PLANS <- plans_reference()[if (MODE_385) c("R8", "R9", "R10", "R15", "R16") else if (MODE_430) "R18" else c("R15", "R16")]
+PLANS <- plans_reference()[if (MODE_385) c("R8", "R9", "R10", "R15", "R16") else if (MODE_430) PLAN_F else c("R15", "R16")]
 # Entrée de chaque plan (R9 : reference_defauts, jeu_reference() altéré ; les
 # autres : reference, jeu_reference()), comme la batterie.
 ENTREES <- entrees_des_plans(PLANS)
@@ -144,9 +165,10 @@ permuter <- function(entree, graine) {
 aplatir_plan <- function(entree, p)
   aplatir_construction(construire_table(entree$donnees, entree$roles, p$plan, tables_reference = tables_du_plan(p)))
 if (MODE_430) {
-  # R18 sans fichier de référence : objet nominal recalculé (voir l'en-tête).
+  # Plan à fermeture : objet nominal recalculé (voir l'en-tête).
   NOMINAUX <- lapply(PLANS, function(p) aplatir_plan(ENTREES[[p$entree]], p))
-  cat("Objet nominal de R18 : objet recalculé et aplati (aucun fichier tests/reference/R18.tsv)\n")
+  cat(sprintf("Objet nominal de %s : objet recalculé et aplati (fichier tests/reference/%s.tsv %s)\n", PLAN_F, PLAN_F,
+              if (file.exists(file.path(RACINE, "tests", "reference", paste0(PLAN_F, ".tsv")))) "présent, non lu" else "absent"))
 } else {
 NOMINAUX <- lapply(PLANS, function(p) lire_reference(file.path(RACINE, "tests", "reference", paste0(p$identifiant, ".tsv"))))
 for (id in names(PLANS)) {
@@ -205,8 +227,16 @@ natures_finale <- function(c_, nominal) {
   autre <- Reduce(`|`, lapply(etats, function(e) { v <- nominal$valeurs[[e]]; !is.na(v) & v != "estimee" }), rep(FALSE, length(nature)))
   list(nature = nature, fermee = nature == "finale" & autre)
 }
+constats_hypothese <- FALSE
+causes <- integer(0)
 for (id in names(PLANS)) {
   constats <- CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == id]
+  if (MODE_430 && !length(constats)) {
+    # Aucune ligne déclarée (R19, R20) : hypothèse des recopies de q de R15.
+    constats <- CHEMINS_RECOPIES_Q
+    constats_hypothese <- TRUE
+    cat(sprintf("Régime de constat de %s : aucune ligne déclarée ; hypothèse des quatre recopies de q de R15 (CHEMINS_RECOPIES_Q)\n\n", id))
+  }
   abs_ch <- chemins_absolus(NOMINAUX[[id]])
   for (graine in graines) {
     t0 <- proc.time()[["elapsed"]]
@@ -217,6 +247,7 @@ for (id in names(PLANS)) {
     ecart_s <- gs$chemin[!admis(gs$verdict)]
     ecart_c <- gc$chemin[!(admis(gc$verdict) | gc$verdict == VERDICT_CONSTAT)]
     cause <- sum(gs$type == "double" & startsWith(gs$chemin, PREFIXE_CAUSE_CONSTAT) & gs$n_differents > 0L)
+    causes <- c(causes, cause)
     cat(sprintf("%s, graine %d (%.1f s) : neutralisés : %s ; structure : %d ; entrée différente : %s\n", id, graine,
                 proc.time()[["elapsed"]] - t0, paste(attr(g, "neutralises"), collapse = ", "), length(rs$structure),
                 rs$entree$differente))
@@ -303,11 +334,12 @@ if (nrow(r4)) {
   }
 }
 
-# Mode 430 : lignes `finale` de R18 (couverture, maxima, marges) et chemins en
-# écart, sans verdict de conformité (aucun attendu déclaré pour R18).
+# Modes 430, 431 et 433 : lignes `finale` du plan (couverture, maxima,
+# marges) et chemins en écart, sans verdict de conformité (aucun attendu
+# déclaré pour ces plans).
 if (MODE_430) {
-  nom18 <- NOMINAUX[["R18"]]
-  cat("\nR18, couverture des lignes `finale` par ECHELLES_ABSOLUES (echelle_de(), côté nominal) :\n")
+  nom18 <- NOMINAUX[[PLAN_F]]
+  cat(sprintf("\n%s, couverture des lignes `finale` par ECHELLES_ABSOLUES (echelle_de(), côté nominal) :\n", PLAN_F))
   couverture_ok <- TRUE
   for (c_ in CHEMINS_FINALE) {
     ech <- echelle_de(c_, nom18)
@@ -323,7 +355,7 @@ if (MODE_430) {
   }
   cat("Lignes finale couvertes par ECHELLES_ABSOLUES :", if (couverture_ok) "oui" else "NON", "\n")
   fin <- do.call(rbind, finale)
-  cat(sprintf("\nR18, max |a - b| / S sur %d permutation(s), par nature ; marge = tau x facteur / max :\n", length(graines)))
+  cat(sprintf("\n%s, max |a - b| / S sur %d permutation(s), par nature ; marge = tau x facteur / max :\n", PLAN_F, length(graines)))
   marge_min <- Inf
   for (c_ in CHEMINS_FINALE) for (n_ in NATURES_FINALE) {
     x <- fin[fin$chemin == c_ & fin$nature == n_, ]
@@ -344,10 +376,26 @@ if (MODE_430) {
     if (nzchar(p)) strsplit(p, "|", fixed = TRUE)[[1L]] else character(0)
   }
   s_tous <- unique(unlist(lapply(e$regle, morceaux430, "S")))
-  cat(sprintf("\nR18, chemins en écart en régime strict sur au moins une permutation (%d) : %s\n", length(s_tous), paste(s_tous, collapse = ", ")))
+  c_tous <- unique(unlist(lapply(e$regle, morceaux430, "C")))
+  s_par <- table(unlist(lapply(e$regle, morceaux430, "S")))
+  cat(sprintf("\n%s, chemins en écart en régime strict sur au moins une permutation (%d) : %s\n", PLAN_F, length(s_tous), paste(s_tous, collapse = ", ")))
+  if (length(s_par)) cat(sprintf("  %s : en écart sur %d permutation(s) sur %d\n", names(s_par), as.integer(s_par), length(graines)), sep = "")
   cat(sprintf("Comparaison aux recopies de R15 de CONSTATS_HORS_PLATEFORME (%s) : en plus : %s ; non en écart : %s\n",
               paste(recopies_r15, collapse = ", "), paste(setdiff(s_tous, recopies_r15), collapse = ", "),
               paste(setdiff(recopies_r15, s_tous), collapse = ", ")))
+  cat(sprintf("%s, régime de constat (%s) : chemins en écart sur au moins une permutation (%d) : %s\n", PLAN_F,
+              if (constats_hypothese) "hypothèse des quatre recopies de q de R15" else "lignes déclarées de CONSTATS_HORS_PLATEFORME",
+              length(c_tous), if (length(c_tous)) paste(c_tous, collapse = ", ") else "aucun"))
+  cat(sprintf("%s, condition de cause de (f) 4 (au moins un double de %s non identique) : %d permutation(s) sur %d (minimum %d double(s))\n",
+              PLAN_F, PREFIXE_CAUSE_CONSTAT, sum(causes > 0L), length(causes), min(causes)))
+  types_s <- vapply(s_tous, function(c_) nom18$types[[c_]], "")
+  cat(sprintf("%s pour %s : %s\n",
+              if (constats_hypothese) "Proposition de lignes de CONSTATS_HORS_PLATEFORME (à écrire au commit de référence de (R2), après avis d'actuary ; non écrites ici)"
+              else "Chemins en écart en régime strict, à confronter aux lignes déclarées de CONSTATS_HORS_PLATEFORME", PLAN_F, if (!length(s_tous)) "aucune (aucun chemin en écart en régime strict)"
+              else paste(sprintf("plan = \"%s\", chemin = \"%s\"%s", PLAN_F, s_tous, ifelse(types_s == "double", "", sprintf(" (type %s : NON RECEVABLE, (f) 4 porte sur des doubles)", types_s))),
+                         collapse = " ; ")))
+  cat(sprintf("  identiques aux recopies de q de R15 (CHEMINS_RECOPIES_Q) : %s\n",
+              if (setequal(s_tous, CHEMINS_RECOPIES_Q)) "oui (même ensemble)" else "NON"))
   bilan(code_sortie = FALSE)
   quit(save = "no", status = 0L)
 }
