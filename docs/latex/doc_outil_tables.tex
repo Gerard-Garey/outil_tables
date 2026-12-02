@@ -3117,8 +3117,10 @@ mixte~: le critère devient plus strict pour
 $|\text{écart}| > 2 \cdot 10^{-9} \cdot$ \code{valeur\_table\_finale},
 plus large en dessous, y compris pour les lignes \code{table\_finale},
 nulles par construction, jugées jusque-là au bit près. \emph{Conditions
-de réexamen}~: \code{ecart\_relatif} ou \code{part\_zone\_fermee} non
-nuls sous $10^{-11}$, ou une marge inférieure à~10 sous perturbation,
+de réexamen}~: un élément de \code{ecart\_relatif} ou de
+\code{part\_zone\_fermee} non nul et de valeur absolue inférieure à
+$10^{-11}$ dans un plan de référence (la règle relative ne suivrait plus
+l'arrondi de la différence), ou une marge inférieure à~10 sous perturbation,
 appellent une extension de la grammaire de la déclaration (échelle
 unité), par issue~; une \code{valeur\_table\_finale} nulle serait une
 déclaration d'échelle invalide (invariant~(viii)), échec explicite,
@@ -17012,8 +17014,8 @@ lire n'est jamais exclu en silence (ADR 0020, point~16.9).\par}
     dit que l'adéquation de cette forme aux âges visés \textbf{n'est
     documentée par aucune source lue}~: la note II1291-15 v1.5 rappelle
     que «~la partie complétée aux âges élevés est assez formelle et n'est
-    pas validée~» (§~6, p.~20/35, lue le 02/12/2026 sur le PDF du jeu de
-    l'ISFA, SHA-256
+    pas validée~» (§~6, p.~20/35, relue le 02/12/2026 sur le texte extrait
+    du PDF du jeu de l'ISFA, SHA-256
     \code{358ad1accf63e2fb}\allowbreak\code{714fc90e2a285657}\allowbreak\code{75ab093a53f49e33}\allowbreak\code{191be07e656a45af}).
   \item \textbf{Estimateur}~: avec $y_x = \ln q_x$ et
     $z_x = (\omega - x)^2$ sur $P$, moindres carrés sans constante
@@ -17110,8 +17112,8 @@ de vraisemblance de Poisson~; \textbf{Kannisto~K1}
 (\code{methode = "kannisto\_k1"}) l'ajuste sur la \emph{table construite}
 par moindres carrés ordinaires. L'estimateur retenu est nommé dans la
 fiche par le paramètre \code{methode} du plan. Un troisième estimateur,
-celui de la source (maximum de vraisemblance binomial sur 80 à 98~ans,
-dit K3), n'est pas retenu (écarts documentés, ci-dessous).\par}
+celui de Thatcher, Kannisto et Vaupel (1998) (maximum de vraisemblance
+binomial sur 80 à 98~ans, dit K3), n'est pas retenu (écarts documentés, ci-dessous).\par}
 
 \medskip
 {\sloppy\noindent
@@ -17141,8 +17143,8 @@ $(1 + e^{u + c}) / (1 + e^{u}) = 1 + \sigma(u)\,(e^{c} - 1)$, et que
 partage \code{table\_logistique()} du module \code{simulation}
 (section~\ref{sec:simulation}). Elle évite la différence de deux
 logarithmes voisins~; écart relatif à une intégration numérique de $\mu$
-de quelques unités de dernier rang (approximation numérique~; test
-ci-dessous). Comme $\mu < 1$, $\Delta H_x < 1$ et
+de quelques unités de dernier rang (approximation numérique~; constat
+de mesure sur la grille du test, que le test borne à $10^{-12}$). Comme $\mu < 1$, $\Delta H_x < 1$ et
 $q_x < 1 - e^{-1} \approx 0{,}632$ à tout âge~: c'est une
 \textbf{propriété de la loi}, non un plafonnement appliqué par le code.
 Cette force constante sur la cellule est exactement celle que la table
@@ -17182,7 +17184,8 @@ $c \ge c_0 \approx 3{,}2443$, racine de $2\sinh(c/2)/c = 3/2$~; (i)
 et~(ii) se recouvrent sur $[c_0, 2 \ln 8]$ et couvrent $]0, \infty[$.
 La borne $c^2/24$, terme principal du développement, \textbf{n'est pas
 une borne}~: à $c = 0{,}1$, $r_x$ atteint $4{,}16719 \cdot 10^{-4}$, au-dessus
-de $c^2/24 = 4{,}16667 \cdot 10^{-4}$ (constat de calcul, en
+de $c^2/24 = 4{,}16667 \cdot 10^{-4}$ (calcul déterministe,
+approximation numérique, valeur relevée par constat de mesure, en
 $u = -35$~; test ci-dessous). Ce résultat fonde le statut de~K1, qui
 approche $\operatorname{logit} \mu(x + \frac12)$ par
 $\operatorname{logit} \Delta H_x$.\par}
@@ -17231,7 +17234,13 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     indépendantes. Cette vraisemblance est, à une constante près, celle
     d'une force constante sur chaque cellule, égale à $\Delta H_x$~: la
     loi est lue par la moyenne de $\mu$ sur la cellule, comme la table
-    finale la relit.
+    finale la relit. Face à une intensité de Kannisto continue, c'en est
+    la lecture par force constante sur chaque cellule~: l'espérance des
+    décès d'une cellule, $\int \mu\, dE$, n'égale $E^c_x\, \Delta H_x$
+    que si l'exposition est répartie uniformément dans la cellule~; sous
+    le simulateur, qui applique une force constante par âge entier
+    (section~\ref{sec:simulation}), elle est exacte, à l'arrondi au jour
+    de la date de l'événement près (section~\ref{sec:fermeture-verifications}).
   \item \textbf{Estimateur}~: $\hat\theta$ maximise
     \[
       \ell^*(\theta) = \sum_{x \in P,\; E^c_x > 0}
@@ -17277,9 +17286,12 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     \code{convergee}~; avec $M = I$, point stationnaire qui n'est pas un
     maximum local strict, état \code{information}. Si $M = J$ et
     $\lambda^2 \le 10^{-6}$ (\code{KANNISTO\_K2\_SEUIL\_NEWTON\_PUR}),
-    phase quadratique~: pas entier sans test de la vraisemblance, car la
-    hausse prédite $\lambda^2/2$ y devient comparable à l'erreur d'arrondi
-    de $\ell^*$ et un test pourrait refuser à tort un pas juste. Sinon,
+    phase quadratique~: pas entier sans test de la vraisemblance~: la
+    convergence quadratique ramène, dès l'itération suivante, la hausse
+    prédite $\lambda^2/2$ à l'ordre de l'erreur d'arrondi de $\ell^*$ (de
+    l'ordre de $\varepsilon \sum$ des valeurs absolues de ses termes), et
+    un test pourrait alors refuser à tort un pas juste~; le seuil
+    $10^{-6}$ est un choix de conception, non une borne démontrée. Sinon,
     demi-pas $h = 1, \frac12, \ldots, 2^{-30}$
     (\code{KANNISTO\_K2\_DEMI\_PAS\_MAX}, trente demi-pas au plus) jusqu'à
     une vraisemblance finie et au moins égale, sinon état \code{pas}. Au
@@ -17304,7 +17316,8 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     loi exacte, un code de convergence relative rendu en un point qui
     n'atteint pas le critère retenu ici, et, sur la plage $[75, 90]$ d'un
     segment du plan de R15, un code de convergence singulière en un point
-    qui est un maximum (constats de calcul)~; remesuré pour la présente
+    qui est un maximum (constats de mesure rapportés par la
+    spécification)~; remesuré pour la présente
     documentation sur la loi exacte des tests (minimisation de
     $-\ell^*$ en paramètres centrés, sans gradient fourni, départ par les
     taux bruts), \code{stats::nlminb()} s'arrête sur un code de fausse
@@ -17446,7 +17459,8 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     \]
     puis $q_x = 1 - e^{-\Delta H_x}$ en $(\ln \hat b, \hat c)$, comme
     sous~K2.
-  \item \textbf{Biais de forme} (résultat exact et constat de calcul).
+  \item \textbf{Biais de forme} (résultat exact~; valeur relevée par
+    constat de mesure).
     K1 tient $m_x = \Delta H_x$ pour $\mu(x + \frac12)$~; sur une table
     exactement de Kannisto, $y_x - (\ln b + c\, s_x) = \operatorname{logit}
     \Delta H_x - \operatorname{logit} \mu(x + \frac12) \ne 0$, si bien que
@@ -17454,8 +17468,9 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     $\delta_x$ étant cet écart, que la borne $\beta(c)$ ci-dessus contrôle
     en relatif sur $\Delta H_x$. Pour $b = e^{-10}$, $c = 0{,}1$ et la
     plage 80--100, $\hat c = 0{,}0999836\ldots$, soit un biais relatif de
-    $-1{,}6 \cdot 10^{-4}$ (constat de calcul sur la loi exacte, sans
-    aléa~; test ci-dessous). K2 n'a pas ce biais, sa vraisemblance portant
+    $-1{,}6 \cdot 10^{-4}$ (calcul déterministe sur la loi exacte, sans
+    aléa, approximation numérique~; valeur relevée par constat de
+    mesure~; test ci-dessous). K2 n'a pas ce biais, sa vraisemblance portant
     sur $\Delta H_x$ elle-même.
   \item \textbf{Refus à l'exécution}, après
     \code{segments\_fermeture\_discordants}, \code{fermeture\_apres\_q\_un}
@@ -17560,9 +17575,11 @@ du PDF). Les Lignes directrices mortalité présentent le modèle de
 Kannisto comme la version épurée, sans constante, du modèle logistique
 (chap.~3, II.5, p.~25/40), et rapportent qu'une étude de Thatcher,
 Kannisto et Vaupel (1998) sur la mortalité aux âges de 80~ans et plus
-(données de population) le range parmi les modèles qui donnent les
+le range parmi les modèles qui donnent les
 meilleurs ajustements, utilisables «~pour prolonger les courbes de
-mortalité~» (même page). Limites, lues dans la même source~: divergence
+mortalité~» (même page)~; la précision «~(données de population)~»
+que porte encore le texte \code{FORME\_KANNISTO} restitué par le moteur
+est de l'outil, non de la source (issue à venir). Limites, lues dans la même source~: divergence
 des modèles aux âges très élevés, «~même avec un ajustement très
 similaire sur la plage 80-100 ans, on observe une divergence au-delà de
 100 ans~» (p.~24/40)~; modèles «~largement validés pour des données de
@@ -17576,7 +17593,8 @@ c'est une conséquence tirée par l'outil, que la source n'écrit pas
 \medskip
 {\sloppy\noindent
 \textbf{Écarts documentés} (décision M80~; \code{ECARTS\_KANNISTO})~:
-K3, le maximum de vraisemblance binomial de la source sur 80 à 98~ans,
+K3, le maximum de vraisemblance binomial de Thatcher, Kannisto et Vaupel
+(1998) sur 80 à 98~ans,
 n'est pas retenu (E2.12)~; K2 emploie la vraisemblance de Poisson sur
 l'exposition centrale avec la force de cellule $\Delta H_x$, non $\mu$ en
 un point~; K1, les moindres carrés ordinaires sur
@@ -17602,8 +17620,8 @@ sur l'image des pages~22, 24 et~25)~; A.\,R.~Thatcher, V.~Kannisto,
 J.\,W.~Vaupel, \emph{The Force of Mortality at Ages 80 to 120},
 Odense Monographs on Population Aging~5, 1998~: définition
 ($\operatorname{logit} \mu$ linéaire en l'âge) et ajustement de la source
-(maximum de vraisemblance binomial, 80--98~ans) vérifiés par extraits, la
-formule paramétrique restant au statut «~incertain~» (trois écritures
+(maximum de vraisemblance binomial, 80--98~ans) au statut «~vérifié~» de
+\code{docs/recherche}, la formule paramétrique restant au statut «~incertain~» (trois écritures
 discordantes~; statuts de
 \code{docs/recherche/}\allowbreak\code{2026-11-05-sources-v1.md}, lecture
 du 25/10/2026, empreinte non consignée~; non relue ici).\par}
@@ -17830,7 +17848,12 @@ point~3.6). Sous une variante de méthode de ce type, les quatre clés
     constant jusqu'à $\omega - 1$ (différences premières nulles), puis
     vaut~1 en $\omega$~; la cohérence des taux de la table finale le
     restitue âge par âge, sans verdict
-    (section~\ref{sec:coherence-regularite}).
+    (section~\ref{sec:coherence-regularite}). Une pente négative contredit
+    le premier critère des Lignes directrices mortalité (chap.~4, II.1,
+    p.~37/40~: croissance des taux), sans l'exception des âges très
+    élevés, qui ne vise que les différences premières (lecture de
+    \code{regulatory} du 02/12/2026, non relue ici)~; l'outil la traite
+    par l'avertissement, sans verdict.
   \item \textbf{Valeur dégénérée}~: une force non finie (débordement de
     \code{exp()}) ou une valeur fermée hors de $]0, 1[$ en double précision
     avant $\omega$ lève \code{coale\_kisker\_valeur\_degeneree} (premier
@@ -17897,7 +17920,8 @@ point~3.6). Sous une variante de méthode de ce type, les quatre clés
     mesuré, MD5 déclaré par l'archive
     \code{d4c43b24ed66cce463bdf779c22052b1}, non mesuré. La source est
     citée \textbf{sans SHA-256 complet par dérogation explicite du
-    mainteneur à E2.25}, pour cette source seulement (décision M649,
+    mainteneur à E2.25 et à la condition Q2 de l'issue~\#6}, pour cette
+    source seulement (décision M649,
     confirmée par M668 au point d'arrêt précédant le code, faute de quoi la
     procédure n'aurait pas été mise en œuvre). La procédure est décrite
     d'après le relevé du 25/10/2026 ($k_x = k_{85} + s\,(x - 85)$,
@@ -17905,7 +17929,8 @@ point~3.6). Sous une variante de méthode de ce type, les quatre clés
     \ln(m_{88}/m_{81})/7$~; statut «~vérifié~» de ce relevé, URL et
     empreinte non consignées, dans
     \code{docs/recherche/}\allowbreak\code{2026-11-05-sources-v1.md}, §~2.4),
-    non relu ici.
+    non relu ici~; valeurs de $m_{110}$ au commentaire 6395882078 de
+    l'issue~\#6 (relevé du 25/10/2026, p.~18).
 \end{itemize}
 \par}
 
@@ -18017,10 +18042,11 @@ source ne fournit pas. \emph{Variante de méthode}~: \code{variante\_methode
 = "coale\_kisker"} est admis, sous toute méthode retenue, y compris
 celle-ci~; c'est la sensibilité naturelle à $m_{x_T}$, l'hypothèse
 dominante (même méthode, autre $m_{x_T}$, autre $x_T$ ou autre fenêtre),
-que la spécification recommande de déclarer, en plus de la variante de
-Kannisto conseillée sous cette méthode (conseil~I2,
-section~\ref{sec:fermeture-sensibilite}), sans que l'outil en avertisse
-ni refuse le plan qui s'en passe. Sur les lignes de ce type de
+que la spécification recommande de déclarer~; un plan ne portant qu'une
+variante de méthode, cette variante et la variante de Kannisto conseillée
+sous cette méthode (conseil~I2, section~\ref{sec:fermeture-sensibilite})
+se déclarent dans deux plans distincts (option~(b), voie de recours),
+sans que l'outil en avertisse ni refuse le plan qui s'en passe. Sur les lignes de ce type de
 \code{sensibilite\_variantes}, \code{c\_estime}, \code{ln\_b\_estime} et
 la plage d'ajustement valent \code{NA}~; les colonnes conditionnelles
 \code{pente\_pivot} et \code{courbure}, placées après
@@ -18157,9 +18183,14 @@ finale, $m_x = -\ln(1 - q_x)$, tenue pour fixe~:\par}
 \end{itemize}
 
 \noindent
-{\sloppy\textbf{Statut} (E2.20). L'intervalle est \textbf{exact} sous
-$O \sim \text{Poisson}(\theta A)$ à table fixée~: il porte sur $O/A$,
-non sur la loi de fermeture. Il \textbf{n'est pas calibré} aux âges
+{\sloppy\textbf{Statut} (E2.20). L'intervalle est \textbf{exact}
+(couverture au moins égale au niveau, par inversion de deux tests exacts
+unilatéraux) sous $O \sim \text{Poisson}(\theta A)$, à table et
+exposition centrale fixées et décès indépendants~; il est trop étroit en
+cas de surdispersion (hétérogénéité, dépendance entre contrats d'une même
+tête), non quantifiée ici~: il porte sur $O/A$, non sur la loi de
+fermeture. Le texte de statut \code{intervalle} restitué par le moteur ne
+porte pas encore la réserve de surdispersion (issue à venir). Il \textbf{n'est pas calibré} aux âges
 remplacés de la plage d'ajustement, où la loi a été ajustée sur ces mêmes
 observations, à travers la table construite sous Denuit-Goderniaux et
 Kannisto~K1, directement sous Kannisto~K2, dont la vraisemblance porte
@@ -18485,11 +18516,15 @@ sections~\ref{sec:fermeture-denuit-goderniaux}
 et~\ref{sec:fermeture-coale-kisker}), alors que les Lignes directrices
 mortalité, d'après Thatcher, Kannisto et Vaupel (1998), citent la loi de
 Kannisto parmi les modèles qui donnent les meilleurs ajustements à la
-mortalité de population aux âges de 80~ans et plus, avec les limites que
+mortalité aux âges de 80~ans et plus, avec les limites que
 rappelle son texte de forme (section~\ref{sec:fermeture-kannisto})~; une
 variante de Kannisto compare donc la table à une loi sans âge limite,
 dont la variante non tronquée isole l'effet de $q_\omega = 1$. Le conseil
-est une lecture prudente de l'outil, non la prescription d'un
+ne fait pas de la loi de Kannisto une référence~: l'écart à cette variante
+est une sensibilité à la forme (F5), non une erreur de la fermeture
+retenue, les Lignes directrices relevant elles-mêmes la divergence des
+modèles au-delà de 100~ans et la réserve sur les données d'assurance. Le
+conseil est une lecture prudente de l'outil, non la prescription d'un
 texte.\par}
 
 \medskip
@@ -18868,7 +18903,7 @@ non tronquée contre une somme directe jusqu'à $x_r + 3\,000$ par
 valeurs strictement croissantes de $\omega'$ à la série non tronquée,
 plafond injecté (état \code{troncature\_non\_atteinte}, majorant recalculé
 dans le test) et illustration de l'issue~\#432 retrouvée sur la rente
-annuelle à échoir (constat de calcul) (FR9), $\hat c$ réajusté sous
+annuelle à échoir (constat de mesure) (FR9), $\hat c$ réajusté sous
 $\omega'$ (FR10), $q$ gardés sous Kannisto (FR11), écarts exactement nuls
 pour $\omega' = \omega$ et pour une variante identique à la méthode
 retenue (FR10, FR12), non-ingérence dans \code{x\$table} (FR13),
@@ -18956,7 +18991,8 @@ objet \code{table\_reference}, que le graphe des modules admettrait
     \cdot 10^{-4}$, $B = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$~;
     \code{table\_gompertz\_makeham()}), sans décélération~: forme fortement
     mal spécifiée. Sous J3, $\Delta H^v_x \ge 1$ aux âges 111 à~129
-    (valeur calculée sur la loi, déterministe), hors du domaine de
+    (valeur calculée sur la loi, déterministe~; d'où la zone $Z_d$ de T77,
+ci-dessous), hors du domaine de
     Kannisto, où $\Delta H_x < 1$ à tout âge
     (section~\ref{sec:fermeture-kannisto}).
 \end{itemize}
@@ -19019,7 +19055,9 @@ celle de la loi vraie (facteur~1)~:
 \end{itemize}
 Un écart relatif âge par âge, pris seul, trompe~: sous J1, la méthode de
 Denuit-Goderniaux, qui impose $q \to 1$ en~$\omega$, donne un biais de
-forme $r_{129} \approx +6{,}41$ (valeur calculée, déterministe), à un âge
+forme $r_{129} \approx +6{,}41$ (valeur calculée, déterministe~; partie
+déterministe du constat hors CI, commentaire 7345612608~; non remesurée
+par la batterie), à un âge
 où la survie vraie conditionnelle à $x_r$ est de l'ordre de $10^{-11}$
 ((I3) $\approx 9{,}73 \cdot 10^{-12}$)~; le jugement combine donc (I1) et
 les résumés pondérés (I4) et~(I5). L'écart absolu $\Delta H^f - \Delta
@@ -19145,12 +19183,16 @@ l'état antérieur)~:
     procédure de type Coale-Kisker sous J1 et J3, avec les paramètres
     ci-dessus et $\omega = 130$. Les deux lois y sont mal spécifiées
     (aucune n'a $\ln m$ quadratique puis $m$ constant)~: aucun critère
-    d'adéquation n'est posé. Identités exactes~: $r_{110} = 0$
+    d'adéquation n'est posé. Ce biais de forme est conditionnel à une
+    $m_{x_T}$ égale à la valeur vraie~: l'erreur sur $m_{x_T}$, hypothèse
+    dominante, n'est pas couverte~; elle relève d'une variante de méthode
+    de ce type (section~\ref{sec:fermeture-coale-kisker}). Identités exactes~: $r_{110} = 0$
     ($\Delta H^f_{110} = m_{x_T} = \Delta H^v_{110}$ par déclaration~;
     $\lvert r_{110} \rvert \le 10^{-15}$) et, sur $[110, 129]$, $r_x =
     m_{x_T} / \Delta H^v_x - 1$ à $10^{-15}$, négatif là où $\Delta H^v_x$
-    dépasse $\Delta H^v_{110}$. Constats de calcul déterministes, relevés
-    à $10^{-3}$ en relatif~: sous J1, $\max \lvert r \rvert$ sur 96
+    dépasse $\Delta H^v_{110}$. Calculs déterministes (approximation
+    numérique), valeurs relevées par constat de mesure et figées à
+    $10^{-3}$ en relatif~: sous J1, $\max \lvert r \rvert$ sur 96
     à 109 vaut $1{,}617 \cdot 10^{-3}$ (âge 107), (I4) $1{,}0728 \cdot
     10^{-4}$, et $r$ va de $-0{,}2205$ à~0 sur $[110, 129]$~; sous J3,
     $3{,}745 \cdot 10^{-5}$ (âge 105), $2{,}9167 \cdot 10^{-5}$ et de
@@ -19246,7 +19288,9 @@ dans le commentaire cité. Conclusions, sous ce protocole~:
 (i)~\emph{K2 sous J1 et J1m}~: (M1), (M2) et (M3) sont acceptés pour les
 deux lois~; aucun refus n'est levé, pour aucune loi ni aucune méthode~;
 l'écart type empirique de $\hat\theta$ concorde avec la moyenne des
-erreurs types à $n = 10^5$ et la dépasse légèrement à $n = 10^4$.
+erreurs types à $n = 10^5$ et la dépasse légèrement à $n = 10^4$, de
+moins de deux erreurs Monte-Carlo de l'écart type empirique (non
+concluant).
 (ii)~\emph{Deux erreurs}~: l'écart type de~(I4) sous~K2 croît d'un
 facteur voisin de $\sqrt{10}$ quand $n$ passe de $10^5$ à $10^4$
 (erreur d'estimation, en $1/\sqrt{\text{exposition}}$), tandis que
@@ -19258,15 +19302,15 @@ mal spécifiée n'est pas décelable à $n = 10^5$~; c'est une
 indiscernabilité à cette exposition, non une justesse. (iv)~\emph{K2 et
 K1 sous J3}~: le biais de forme domine (calcul déterministe, $\omega =
 130$~: $r_{96} \approx -3{,}6~\%$, $r_{110} \approx -37{,}6~\%$,
-$r_{129} \approx -84~\%$ sous~K2), la couverture simultanée de~K2 est
+$r_{129} \approx -84~\%$ sous~K2~; (partie déterministe du constat hors CI, commentaire 7345612608~; non remesurée par la batterie)), la couverture simultanée de~K2 est
 nulle,
 sur $Z$ comme sur $Z_d$, et son erreur Monte-Carlo, évaluée en $\hat p =
 0$, vaut~0 sans être nulle. (v)~\emph{Denuit-Goderniaux}~: sous J1, le
 biais de forme domine l'erreur d'estimation à tous les âges relevés
 ($r_{96} \approx +9{,}8~\%$, $r_{110} \approx +65~\%$,
 $r_{129} \approx +641~\%$, (I4) $\approx -12{,}8~\%$~; calcul
-déterministe), de même sous J2~; sous J3, $r$ change de signe sur $Z$
-et reste faible vers 110~ans, mais (I4) $\approx -9{,}3~\%$.
+déterministe~; (partie déterministe du constat hors CI, commentaire 7345612608~; non remesurée par la batterie)), de même sous J2~; sous J3, $r$ change de signe sur $Z$
+et reste faible vers 110~ans, mais (I4) $\approx -9{,}3~\%$ (partie déterministe du constat hors CI, commentaire 7345612608~; non remesurée par la batterie).
 (vi)~\emph{K1 sous J1}~: le biais de forme est négligeable
 ($\lvert B \rvert \le 5{,}3 \cdot 10^{-5}$, T74), mais le reste moyen
 $r - B$ s'écarte de~0 de plusieurs erreurs Monte-Carlo à $n = 10^5$~;
@@ -26996,7 +27040,9 @@ verdict~; enfin la phrase de \code{regulatory}~: les conditions
 d'application et de validité de la table, dont son domaine d'âges, sont
 définies par le certificateur, avec renvoi au rapport 2015 de la
 Commission d'agrément, p.~17, cité d'après \code{regulatory}, non relu
-par la présente documentation), puis la \emph{phrase neutre} fixe
+par la présente documentation~; «~dont son domaine d'âges~» est une
+lecture de l'outil, la source visant les «~éléments certifiés~», et la
+correction de ce texte du rapport est renvoyée à une issue), puis la \emph{phrase neutre} fixe
 d'E2.27, (2), précédée de «~Segment~» et du libellé du segment~: «~Les
 valeurs de la zone fermée résultent d'une hypothèse de construction
 (méthode $m$, âge de fin de table $\omega$ déclaré), non de
@@ -27024,11 +27070,16 @@ donc omise, et la phrase neutre ci-dessus, valable pour tout usage et
 sans citation de texte, en tient lieu~: aucun texte n'impose une telle
 mention dans un rapport de construction (le règlement délégué (UE)
 2015/35, art.~22, §~1, s'adresse à l'entreprise qui calcule la meilleure
-estimation~; A132-18 et le rapport 2015 de la Commission d'agrément
-demandent au certificateur de définir les conditions d'application et de
-validité), et citer l'art.~22 sans condition rattacherait au régime
+estimation~; A132-18, 2°, b), soumet la table d'expérience à la
+certification d'un actuaire indépendant agréé, et le rapport 2015 de la
+Commission d'agrément (p.~17) demande au certificateur de «~définir
+précisément les conditions d'application et de validité des éléments
+certifiés~»), et citer l'art.~22 sans condition rattacherait au régime
 prudentiel une table d'un autre usage (motifs de \code{regulatory},
-rapportés par l'ADR~0020, point~16.10, non relus ici sur les textes).
+rapportés par l'ADR~0020, point~16.10~; A132-18 relu sur le fac-similé
+du JO n°~301 du 29/12/2015, texte~35, p.~5, et rapport 2015 relu sur
+l'image de la p.~17 par \code{regulatory} le 02/12/2026~; art.~22 non
+relu).
 L'omission n'est un écart qu'à la lettre de la décision M647~; la mention
 conditionnelle, sur le modèle d'E2.16, est à rétablir avec E3.8. Le
 rapport ne contient ni «~art.~22~» ni «~best estimate~» (test).\par}
@@ -30800,7 +30851,8 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     Elle décrit la fermeture d'après M.~Denuit, A.\,C.~Goderniaux,
     \emph{Closing and projecting life tables using log-linear models},
     \emph{Bulletin of the Swiss Association of Actuaries}, (1), 2005,
-    p.~29--48 (cité par la note, p.~22/37), que le projet n'a pas lu~:
+    p.~29--48 (cité par la note, p.~9/37, et dans sa bibliographie,
+p.~23/37), que le projet n'a pas lu~:
     aucune forme n'est attribuée à l'article.\par}
   \item {\sloppy J.~Tomas, F.~Planchet, \emph{Critères de validation~: aspects
     méthodologiques}, note de travail II1291-14 v1.4, Institut des
