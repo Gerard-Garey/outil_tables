@@ -2921,6 +2921,34 @@ MENTION_CONVENTION_TABLE_REFERENCE <- texte_moteur(paste(
 # aucun nom d'étape productrice connu du lecteur).
 NOM_TABLE_CONSTRUITE <- texte_moteur("table construite (table de l'étape productrice du plan)")
 
+# Nom restitué de la table de nature finale (#430 ; ADR 0020, point 9.2) :
+# la table finale x$table, reçue en valeur, évaluée seulement si l'étape
+# fermeture est au plan.
+NOM_TABLE_FINALE <- texte_moteur("table finale (x$table), zone ferm\u00e9e comprise")
+
+# Statuts (E2.20) propres à la nature finale (#430 ; ADR 0020, points 9.3 et
+# 16.1 ; spécification d'actuary-approfondi, § 1.8), ajoutés à
+# STATUTS_COHERENCE_REGULARITE quand la nature finale est évaluée ; mêmes
+# colonnes.
+STATUTS_FINALE_COHERENCE <- local({
+  l <- list(
+    c("ages", "etat", "finale",
+      paste("\u00e9tat de l'\u00e2ge dans la table finale (estimee, remplacee, extrapolee, fin_de_table), recopi\u00e9 de x$table ;",
+            "NA sur les lignes des natures construite et reference")),
+    c("ages", "differences_croissantes", "finale",
+      paste("en zone ferm\u00e9e, des diff\u00e9rences premi\u00e8res non croissantes sont attendues par la forme aux tr\u00e8s grands",
+            "\u00e2ges (Lignes directrices, chap. 4, II.1, p. 37 : exception des \u00e2ges tr\u00e8s \u00e9lev\u00e9s) ; aucun verdict")),
+    c("ordre_segments", "inegalite_verifiee", "finale",
+      paste("ordre d\u00e9clar\u00e9 aux \u00e2ges communs aux deux segments, du premier \u00e2ge au plus petit \u03c9 ; l'\u00e2ge \u03c9 d'un segment",
+            "compar\u00e9 \u00e0 un \u00e2ge non final de l'autre figure avec ses deux \u00e9tats ; aucun verdict")),
+    c("regularite", "regularite", "finale",
+      paste("S_z non \u00e9valu\u00e9 sur la table de nature finale : le saut en \u03c9 y dominerait ; la discontinuit\u00e9 au",
+            "raccordement est restitu\u00e9e par l'\u00e9tape `fermeture`")))
+  texte_moteur(data.frame(table = vapply(l, `[`, "", 1L), grandeur = vapply(l, `[`, "", 2L),
+                          nature = vapply(l, `[`, "", 3L), statut = vapply(l, `[`, "", 4L),
+                          stringsAsFactors = FALSE))
+})
+
 # États d'une ligne de resultat$regularite (critère C5) : produite ;
 # differences_nulles (somme des b_x^2 nulle : r et S^r non définis, NA) ;
 # r_hors_domaine (r <= -1 : r restitué, S^r NA).
@@ -3113,7 +3141,20 @@ controler_entrees_coherence_regularite <- function(table, cle, plage_ages) {
 #                      contrôlées par controler_entrees_coherence_regularite() ;
 #   segmentation, plage_ages, ordres (canonisé, croissant), ordre_variable,
 #   ordre_superieur, ordre_inferieur : valeurs du plan, contrôlées ;
-#   convention       : convention retenue de l'étape exposition.
+#   convention       : convention retenue de l'étape exposition ;
+#   finale           : table finale (x$table, liste ; #430), NULL sans étape
+#                      fermeture au plan ; lue par nom de colonne dans
+#                      finale$valeurs, jamais dans etapes.
+# Sans `finale`, sortie identique à celle de la version sans l'argument,
+# structure comprise (ADR 0020, point 16.1). Avec `finale` : séries de nature
+# finale après la table construite (un segment par segment de la table
+# construite, du premier âge à omega inclus, étendue propre), C1 et C2 sur
+# cette étendue, colonne etat ajoutée à resultat$ages (NA hors nature
+# finale), C3 aux âges communs aux deux segments avec colonnes
+# etat_superieure et etat_inferieure, aucune ligne de régularité, ligne
+# finale dans parametres$tables après la table construite, statuts
+# STATUTS_FINALE_COHERENCE ; diagnostics existants calculés sur les natures
+# construite et reference seules, décomptes finale_* ajoutés.
 # Tables évaluées dans l'ordre : la table construite (segments dans l'ordre
 # de ses lignes), puis les tables de référence dans l'ordre reçu (segments :
 # sexes dans l'ordre de SEXES_TABLE). Sur la plage : C1 (delta1_x =
@@ -3132,7 +3173,7 @@ controler_entrees_coherence_regularite <- function(table, cle, plage_ages) {
 # ordre_segments, ordre_segments_synthese, regularite), diagnostics,
 # avertissements).
 calculer_coherence_regularite <- function(construite, tables, segmentation, plage_ages, ordres, ordre_variable,
-                                          ordre_superieur, ordre_inferieur, convention) {
+                                          ordre_superieur, ordre_inferieur, convention, finale = NULL) {
   if (!is.data.frame(construite) || !all(c(segmentation, "age", "qx") %in% names(construite)))
     stop("calculer_coherence_regularite() : table construite absente ou incomplète (erreur de programmation).",
          call. = FALSE)
@@ -3173,7 +3214,24 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
            call. = FALSE)
     valeurs <- vapply(segmentation, function(v) as.character(tc[[v]][l[1L]]), "")
     series[[length(series) + 1L]] <- list(nature = "construite", cle = NA_character_, valeurs = valeurs,
-                                          g = tc$qx[l[m]])
+                                          g = tc$qx[l[m]], ages = ages, etat = NULL)
+  }
+  # Nature finale (#430) : un segment par segment de la table construite,
+  # dans son ordre, étendue propre (premier âge à omega).
+  avec_finale <- !is.null(finale)
+  if (avec_finale) {
+    fv <- finale$valeurs
+    cle_f <- if (length(segmentation))
+      do.call(paste, c(unname(lapply(fv[segmentation], as.character)), list(sep = "\r"))) else rep("", nrow(fv))
+    for (u in unique(cle_seg)) {
+      l <- which(cle_f == u)
+      if (!length(l))
+        stop("calculer_coherence_regularite() : segment absent de la table finale (erreur de programmation).",
+             call. = FALSE)
+      valeurs <- vapply(segmentation, function(v) as.character(fv[[v]][l[1L]]), "")
+      series[[length(series) + 1L]] <- list(nature = "finale", cle = NA_character_, valeurs = valeurs, g = fv$qx[l],
+                                            ages = fv$age[l], etat = fv$etat[l])
+    }
   }
   for (k in names(tables)) {
     t <- tables[[k]]
@@ -3183,7 +3241,8 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
       if (anyNA(m))
         stop(paste("calculer_coherence_regularite() : âge de la plage absent d'une table de référence (erreur de",
                    "programmation)."), call. = FALSE)
-      series[[length(series) + 1L]] <- list(nature = "reference", cle = k, valeurs = c(sexe = s), g = t$qx[l[m]])
+      series[[length(series) + 1L]] <- list(nature = "reference", cle = k, valeurs = c(sexe = s), g = t$qx[l[m]],
+                                            ages = ages, etat = NULL)
     }
   }
   nature <- vapply(series, `[[`, "", "nature")
@@ -3194,16 +3253,20 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
   ages_l <- coherence_l <- regularite_l <- vector("list", length(series))
   for (j in seq_along(series)) {
     g <- series[[j]]$g
+    ages_j <- series[[j]]$ages
+    n_j <- length(ages_j)
     d1 <- diff(g)
     d2 <- diff(g, differences = 2L)
-    croissance <- g[-n_a] <= g[-1L]
+    croissance <- g[-n_j] <= g[-1L]
     diff_croissantes <- d2 >= 0
-    ages_l[[j]] <- data.frame(nature = rep(nature[j], n_a), cle = rep(cle[j], n_a), segment = rep(segment[j], n_a),
-                              age = ages, qx = g, delta1 = c(d1, NA_real_), delta2 = c(d2, NA_real_, NA_real_),
+    ages_l[[j]] <- data.frame(nature = rep(nature[j], n_j), cle = rep(cle[j], n_j), segment = rep(segment[j], n_j),
+                              age = ages_j, qx = g, delta1 = c(d1, NA_real_), delta2 = c(d2, NA_real_, NA_real_),
                               croissance = c(croissance, NA), differences_croissantes = c(diff_croissantes, NA, NA),
                               stringsAsFactors = FALSE)
-    a1 <- ages[which(!croissance)]
-    a2 <- ages[which(!diff_croissantes)]
+    if (avec_finale)
+      ages_l[[j]]$etat <- if (is.null(series[[j]]$etat)) rep(NA_character_, n_j) else series[[j]]$etat
+    a1 <- ages_j[which(!croissance)]
+    a2 <- ages_j[which(!diff_croissantes)]
     coherence_l[[j]] <- data.frame(nature = nature[j], cle = cle[j], segment = segment[j],
                                    croissance_examinees = length(croissance), croissance_en_defaut = length(a1),
                                    croissance_ages_en_defaut = paste(a1, collapse = ", "),
@@ -3211,7 +3274,9 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
                                    differences_en_defaut = length(a2),
                                    differences_ages_en_defaut = paste(a2, collapse = ", "),
                                    stringsAsFactors = FALSE)
-    # C4 et C5, par ordre (croissant).
+    # C4 et C5, par ordre (croissant) ; aucune ligne pour la nature finale
+    # (ADR 0020, point 16.1).
+    if (identical(nature[j], "finale")) next
     regularite_l[[j]] <- do.call(rbind, lapply(ordres, function(z) {
       mz <- n_a - as.integer(z)
       a <- diff(g, differences = z)
@@ -3239,15 +3304,28 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
                          superieure = character(0), inferieure = character(0), autres = character(0),
                          ages_examines = integer(0), ages_en_defaut = integer(0), liste_ages_en_defaut = character(0),
                          etat = character(0), stringsAsFactors = FALSE)
-  paire <- function(nat, k, v, a, b, autres, ga, gb) {
+  if (avec_finale) {
+    detail$etat_superieure <- character(0)
+    detail$etat_inferieure <- character(0)
+  }
+  # Paire de séries aux âges `ages_p` (vecteur propre à la paire sous la
+  # nature finale : âges communs ; plage sinon) ; états des deux séries
+  # (colonnes présentes seulement si la nature finale est évaluée).
+  paire <- function(nat, k, v, a, b, autres, ga, gb, ages_p = ages, ea = NULL, eb = NULL) {
+    n_p <- length(ages_p)
     ok <- ga >= gb
-    en_defaut <- ages[which(!ok)]
-    list(detail = data.frame(nature = rep(nat, n_a), cle = rep(k, n_a), variable = rep(v, n_a),
-                             superieure = rep(a, n_a), inferieure = rep(b, n_a), autres = rep(autres, n_a),
-                             age = ages, g_superieure = ga, g_inferieure = gb, ecart = ga - gb,
-                             inegalite_verifiee = ok, stringsAsFactors = FALSE),
+    en_defaut <- ages_p[which(!ok)]
+    d <- data.frame(nature = rep(nat, n_p), cle = rep(k, n_p), variable = rep(v, n_p),
+                    superieure = rep(a, n_p), inferieure = rep(b, n_p), autres = rep(autres, n_p),
+                    age = ages_p, g_superieure = ga, g_inferieure = gb, ecart = ga - gb,
+                    inegalite_verifiee = ok, stringsAsFactors = FALSE)
+    if (avec_finale) {
+      d$etat_superieure <- if (is.null(ea)) rep(NA_character_, n_p) else ea
+      d$etat_inferieure <- if (is.null(eb)) rep(NA_character_, n_p) else eb
+    }
+    list(detail = d,
          synthese = data.frame(nature = nat, cle = k, variable = v, superieure = a, inferieure = b, autres = autres,
-                               ages_examines = n_a, ages_en_defaut = length(en_defaut),
+                               ages_examines = n_p, ages_en_defaut = length(en_defaut),
                                liste_ages_en_defaut = paste(en_defaut, collapse = ", "), etat = "produite",
                                stringsAsFactors = FALSE))
   }
@@ -3255,21 +3333,29 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
     data.frame(nature = "reference", cle = k, variable = v, superieure = a, inferieure = b, autres = NA_character_,
                ages_examines = 0L, ages_en_defaut = NA_integer_, liste_ages_en_defaut = NA_character_,
                etat = "sans_objet", stringsAsFactors = FALSE)
-  construites <- which(nature == "construite")
-  for (i in seq_along(ordre_variable)) {
-    v <- ordre_variable[i]; a <- ordre_superieur[i]; b <- ordre_inferieur[i]
-    autres_var <- setdiff(segmentation, v)
-    cle_autres <- vapply(construites, function(j)
-      paste(series[[j]]$valeurs[autres_var], collapse = "\r"), "")
-    for (u in unique(cle_autres)) {
-      dans <- construites[cle_autres == u]
-      ja <- dans[vapply(dans, function(j) identical(unname(series[[j]]$valeurs[v]), a), NA)]
-      jb <- dans[vapply(dans, function(j) identical(unname(series[[j]]$valeurs[v]), b), NA)]
-      if (!length(ja) || !length(jb)) next
-      autres <- if (length(autres_var)) libelle(series[[ja[1L]]]$valeurs[autres_var]) else "sans autre variable"
-      p <- paire("construite", NA_character_, v, a, b, autres, series[[ja[1L]]]$g, series[[jb[1L]]]$g)
-      detail <- rbind(detail, p$detail)
-      synthese <- rbind(synthese, p$synthese)
+  for (nat_c in c("construite", if (avec_finale) "finale")) {
+    construites <- which(nature == nat_c)
+    for (i in seq_along(ordre_variable)) {
+      v <- ordre_variable[i]; a <- ordre_superieur[i]; b <- ordre_inferieur[i]
+      autres_var <- setdiff(segmentation, v)
+      cle_autres <- vapply(construites, function(j)
+        paste(series[[j]]$valeurs[autres_var], collapse = "\r"), "")
+      for (u in unique(cle_autres)) {
+        dans <- construites[cle_autres == u]
+        ja <- dans[vapply(dans, function(j) identical(unname(series[[j]]$valeurs[v]), a), NA)]
+        jb <- dans[vapply(dans, function(j) identical(unname(series[[j]]$valeurs[v]), b), NA)]
+        if (!length(ja) || !length(jb)) next
+        autres <- if (length(autres_var)) libelle(series[[ja[1L]]]$valeurs[autres_var]) else "sans autre variable"
+        sa <- series[[ja[1L]]]; sb <- series[[jb[1L]]]
+        p <- if (identical(nat_c, "construite")) paire("construite", NA_character_, v, a, b, autres, sa$g, sb$g)
+        else {
+          communs <- intersect(sa$ages, sb$ages)
+          ia <- match(communs, sa$ages); ib <- match(communs, sb$ages)
+          paire("finale", NA_character_, v, a, b, autres, sa$g[ia], sb$g[ib], communs, sa$etat[ia], sb$etat[ib])
+        }
+        detail <- rbind(detail, p$detail)
+        synthese <- rbind(synthese, p$synthese)
+      }
     }
   }
   for (k in names(tables)) {
@@ -3298,23 +3384,46 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
     sexes = c(NA_character_, vapply(tables, function(t) paste(SEXES_TABLE[SEXES_TABLE %in% t$sexe], collapse = ", "),
                                     "", USE.NAMES = FALSE)),
     stringsAsFactors = FALSE)
+  statuts <- STATUTS_COHERENCE_REGULARITE
+  if (avec_finale) {
+    ligne_f <- data.frame(nature = "finale", cle = NA_character_, nom = NOM_TABLE_FINALE, statut = NA_character_,
+                          source = NA_character_, convention_age = convention, sexes = NA_character_,
+                          stringsAsFactors = FALSE)
+    tables_df <- rbind(tables_df[1L, , drop = FALSE], ligne_f, tables_df[-1L, , drop = FALSE])
+    rownames(tables_df) <- NULL
+    statuts <- rbind(statuts, STATUTS_FINALE_COHERENCE)
+  }
+  # Diagnostics existants sur les natures construite et reference seules
+  # (valeurs inchangées par la nature finale).
+  hf_c <- coherence$nature != "finale"
+  hf_s <- synthese$nature != "finale"
+  hf_d <- detail$nature != "finale"
+  diagnostics <- list(tables_evaluees = 1L + length(tables), segments_evalues = sum(nature != "finale"),
+                      ages_plage = n_a,
+                      croissance_en_defaut = sum(coherence$croissance_en_defaut[hf_c]),
+                      differences_en_defaut = sum(coherence$differences_en_defaut[hf_c]),
+                      ordres_segments_declares = length(ordre_variable),
+                      ordre_segments_comparaisons = sum(synthese$etat[hf_s] == "produite"),
+                      ordre_segments_sans_objet = sum(synthese$etat[hf_s] == "sans_objet"),
+                      ordre_segments_en_defaut = sum(!detail$inegalite_verifiee[hf_d]),
+                      regularite_differences_nulles = sum(regularite$etat == "differences_nulles"),
+                      regularite_r_hors_domaine = sum(regularite$etat == "r_hors_domaine"))
+  if (avec_finale)
+    diagnostics <- c(diagnostics,
+                     list(finale_segments_evalues = sum(nature == "finale"),
+                          finale_ages_evalues = sum(ages_df$nature == "finale"),
+                          finale_croissance_en_defaut = sum(coherence$croissance_en_defaut[!hf_c]),
+                          finale_differences_en_defaut = sum(coherence$differences_en_defaut[!hf_c]),
+                          finale_ordre_segments_en_defaut = sum(!detail$inegalite_verifiee[!hf_d])))
 
   list(parametres = list(tables_reference = names(tables), plage_ages = plage_ages, ordres = ordres,
                          ordre_variable = ordre_variable, ordre_superieur = ordre_superieur,
                          ordre_inferieur = ordre_inferieur, tables = tables_df,
                          reference_methode = REFERENCE_METHODE_COHERENCE_REGULARITE,
-                         statuts = STATUTS_COHERENCE_REGULARITE),
+                         statuts = statuts),
        resultat = list(ages = ages_df, coherence = coherence, ordre_segments = detail,
                        ordre_segments_synthese = synthese, regularite = regularite),
-       diagnostics = list(tables_evaluees = nrow(tables_df), segments_evalues = length(series), ages_plage = n_a,
-                          croissance_en_defaut = sum(coherence$croissance_en_defaut),
-                          differences_en_defaut = sum(coherence$differences_en_defaut),
-                          ordres_segments_declares = length(ordre_variable),
-                          ordre_segments_comparaisons = sum(synthese$etat == "produite"),
-                          ordre_segments_sans_objet = sum(synthese$etat == "sans_objet"),
-                          ordre_segments_en_defaut = sum(!detail$inegalite_verifiee),
-                          regularite_differences_nulles = sum(regularite$etat == "differences_nulles"),
-                          regularite_r_hors_domaine = sum(regularite$etat == "r_hors_domaine")),
+       diagnostics = diagnostics,
        avertissements = avertissements_vides())
 }
 

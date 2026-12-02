@@ -117,8 +117,9 @@ CLASSES_TOLERANCE <- c(exacte = 0, "1e-14" = 1e-14, "1e-12" = 1e-12, "1e-10" = 1
 # retour à doubles_sans_tolerance().
 TOLERANCES <- c(
   # Aucune clé nue (#175) : toute clé commence par le nom de l'étape
-  # (`donnees`, `exposition`, `brut`, `lissage`, `positionnement`, `homogeneite`,
-  # `coherence_regularite`, `validation`, `importance_exclusions`) ou par
+  # (`donnees`, `exposition`, `brut`, `lissage`, `positionnement`, `fermeture`,
+  # `homogeneite`, `coherence_regularite`, `validation`,
+  # `importance_exclusions`), par `table/` (table finale, #430) ou par
   # `fiche/` (écho du plan et des hypothèses : fiche/plan/…,
   # fiche/hypotheses_<étape>/…). Une colonne de même nom d'une étape ultérieure
   # (#167, #168) ne reçoit ainsi aucune classe sans contrôle de complétude
@@ -416,7 +417,44 @@ TOLERANCES <- c(
   # 1,04 fois le plus grand. Reclassées de 1e-14.
   "coherence_regularite/resultat/regularite/regularite" = 1e-10,
   "coherence_regularite/resultat/regularite/r_estime" = 1e-10,
-  "coherence_regularite/resultat/regularite/regularite_r" = 1e-10)
+  "coherence_regularite/resultat/regularite/regularite_r" = 1e-10,
+  # Table finale (#430 ; ADR 0020, points 3 et 16.5 ; spécification
+  # d'actuary-approfondi, § 3) : toute clé commence par `table/` (invariant
+  # (e) de test_reproductibilite.R). qx en optimisation (décidé, R5 :
+  # recopie du q de la table construite, classe la plus large des
+  # producteurs) ; intensite et l_omega / l_x_r en optimisation, à titre
+  # provisoire (jamais plus stricte que qx), classe à confirmer par constat
+  # de mesure à l'étape (R1) ; pas de la sortie, déclaré, exacte.
+  "table/valeurs/qx" = 1e-3, "table/valeurs/intensite" = 1e-3,
+  "table/zone_fermee/l_fin_sur_l_raccordement" = 1e-3,
+  "table/sorties/pas" = 0,
+  # Étape fermeture (#430 ; R18) : toute clé commence par `fermeture/`
+  # (#175). exacte : paramètres déclarés et leurs échos dans la fiche,
+  # plage recopiée (décès en integer, sans clé : ADR 0009, point 9.6).
+  "fermeture/parametres/niveau" = 0, "fermeture/parametres/age_raccordement" = 0,
+  "fermeture/parametres/age_fin_table" = 0, "fermeture/parametres/age_min_ajustement" = 0,
+  "fermeture/parametres/age_max_ajustement" = 0, "fermeture/parametres/plage_table_construite" = 0,
+  "fermeture/niveau" = 0, "fermeture/age_raccordement" = 0, "fermeture/age_fin_table" = 0,
+  "fermeture/age_min_ajustement" = 0, "fermeture/age_max_ajustement" = 0,
+  # 1e-14 : expositions recopiées ou sommées, comme
+  # exposition/resultat/exposition/exposition_centrale.
+  "fermeture/resultat/segments/exposition_au_dela_fin_table" = 1e-14,
+  "fermeture/resultat/observations_ages/exposition_centrale" = 1e-14,
+  "fermeture/resultat/observations_ages/exposition_initiale" = 1e-14,
+  # optimisation, à titre provisoire (spécification, § 3) : grandeurs
+  # calculées sur la table construite (lissée sous R18), à confirmer par le
+  # protocole de tests/mesures/tolerance_optimisation.R étendu à R18 à (R1).
+  "fermeture/resultat/segments/c_estime" = 1e-3, "fermeture/resultat/segments/r2_centre" = 1e-3,
+  "fermeture/resultat/segments/q_raccordement" = 1e-3, "fermeture/resultat/segments/q_avant_raccordement" = 1e-3,
+  "fermeture/resultat/segments/discontinuite" = 1e-3,
+  "fermeture/resultat/ages_fermes/qx" = 1e-3,
+  "fermeture/resultat/remplacement/qx_construite" = 1e-3, "fermeture/resultat/remplacement/qx_fermee" = 1e-3,
+  "fermeture/resultat/remplacement/rapport" = 1e-3,
+  "fermeture/resultat/observations_ages/attendus" = 1e-3, "fermeture/resultat/observations_ages/rapport_oa" = 1e-3,
+  "fermeture/resultat/observations_groupes/attendus" = 1e-3,
+  "fermeture/resultat/observations_groupes/rapport_oa" = 1e-3,
+  "fermeture/resultat/observations_groupes/borne_inf" = 1e-3,
+  "fermeture/resultat/observations_groupes/borne_sup" = 1e-3)
 
 # --- règle absolue à une échelle déclarée (ADR 0009, annotation du 26/11/2026,
 # (b) et (c) ; #243, M429, M604) -----------------------------------------------
@@ -561,7 +599,9 @@ GRAINE_MONTE_CARLO_R12 <- 20261115L
 # R15 à R17 (B19, claude/lissage-whittaker ; M415) : Monte-Carlo de la
 # validation de la table lissée (relation lissee), une graine propre à chaque
 # plan, dans la plage de la porteuse [22011200 ; 22031199], k = 0
-# (tests/controles/graines_admises.csv) ; R16 et R17 sont lues aussi par
+# (tests/controles/graines_admises.csv) ; R18 (#430) réemploie celle de R15
+# (réemploi A1 consigné au CSV ; M655, P3 : même jeu, même plan hors l'étape
+# fermeture, comparaison T42) ; R16 et R17 sont lues aussi par
 # tests/mesures/tolerance_optimisation.R, qui a mesuré la classe
 # `optimisation` sur ces mêmes plans (#225 ; réemploi A1 consigné au CSV).
 GRAINE_MONTE_CARLO_R15 <- 22011201L
@@ -715,6 +755,9 @@ tables_reference_r8 <- function() {
 # `lissage` et `coherence` (R15 à R17 : #223, #225, #144) : NULL (étapes
 # absentes, plans R1 à R14 inchangés) ou les paramètres des étapes lissage et
 # coherence_regularite.
+# `fermeture` (R18, #430) : NULL (étape absente, plans R1 à R17 inchangés) ou
+# les paramètres de l'étape fermeture, écrite entre l'étape productrice et
+# coherence_regularite (ordre d'ETAPES).
 # `inventaires` et `entree_entre_inventaires` (R14, #180) : NULL (champ et
 # paramètre absents, plans R1 à R13 inchangés) ou la grille et l'hypothèse
 # d'entrée de la recette des stocks successifs.
@@ -724,13 +767,14 @@ plan_reference <- function(transition = c("vivant", "deces"), segmentation = "se
                            exclusions = character(0), positionnement = NULL, homogeneite = NULL,
                            validation = NULL, importance = NULL, graine = NULL,
                            inventaires = NULL, entree_entre_inventaires = NULL,
-                           lissage = NULL, coherence = NULL) {
+                           lissage = NULL, coherence = NULL, fermeture = NULL) {
   exposition <- list(convention = convention, par_annee = par_annee)
   if (!is.null(entree_entre_inventaires)) exposition$entree_entre_inventaires <- entree_entre_inventaires
   etapes <- list(donnees = list(exclusions = exclusions), exposition = exposition,
                  brut = list(estimateurs = estimateurs, niveau = niveau))
   if (!is.null(lissage)) etapes$lissage <- lissage
   if (!is.null(positionnement)) etapes$positionnement <- positionnement
+  if (!is.null(fermeture)) etapes$fermeture <- fermeture
   if (!is.null(homogeneite)) etapes$homogeneite <- homogeneite
   if (!is.null(coherence)) etapes$coherence_regularite <- coherence
   if (!is.null(validation)) etapes$validation <- validation
@@ -784,6 +828,11 @@ plans_reference <- function() {
                         ordre_variable = "sexe", ordre_superieur = "H", ordre_inferieur = "F")
   lissage_r16 <- list(methode = "wh_poisson", plage_ages = c(20, 90), ordre_difference = 3, critere_lissage = "laml",
                       niveau = 0.95, intervalle_lissage = c(1, 1e12))
+  fermeture_r18 <- list(methode = "denuit_goderniaux", niveau = 0.95, cle_sexe = c("H", "F"),
+                        cle_segment = character(0), age_raccordement = c(86, 88), age_fin_table = c(125, 130),
+                        provenance_age_fin_table = c("valeur illustrative de la référence R18, jeu simulé, non calibrée",
+                                                     "valeur de place (note II1291-11 v1.4, § 2.5), jeu simulé"),
+                        age_min_ajustement = c(80, 82), age_max_ajustement = c(90, 90))
   lissage_r17 <- list(methode = "wh_poisson", plage_ages = c(20, 90), ordre_difference = 3,
                       critere_lissage = "declare", niveau = 0.95, parametre_lissage = 1e7)
   list(
@@ -859,7 +908,19 @@ plans_reference <- function() {
     R17 = p("R17", "recette agrégats (entrée de R13), Whittaker-Henderson (b), Poisson pénalisée sur ln mu, lambda = 1e7 déclaré (z = 3, 20-90), et validation de la table lissée",
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r17, validation = validation_lissee,
                            graine = GRAINE_MONTE_CARLO_R17),
-            entree = "agregats_reference"))
+            entree = "agregats_reference"),
+    # R18 (#430 ; spécification d'actuary-approfondi, commentaire 7324853735,
+    # § 3 ; M655, P3 : même jeu et même graine que R15) : plan de R15, avec
+    # l'étape fermeture (Denuit-Goderniaux) entre lissage et
+    # coherence_regularite ; désignateurs dans l'ordre H, F, inverse de celui
+    # de la table construite (exprès : l'ordre reçu est conservé, les résultats
+    # suivent celui de la table construite) ; valeurs illustratives, non
+    # calibrées (raccord médiocre, forme mal spécifiée). Proposée, créée sous
+    # visa du mainteneur à l'étape (R1) de B46 (SANS_REFERENCE d'ici là).
+    R18 = p("R18", "plan de R15 avec une fermeture de Denuit-Goderniaux (x* 80 et 82, x_max 90, x_r 86 et 88, omega 125 et 130, niveau 0,95), table finale fermée et nature finale de coherence_regularite",
+            plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
+                           validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r18),
+            tables_reference = tables_reference_r8))
 }
 
 # --- aplatissement (points 1 et 2.3) ------------------------------------------

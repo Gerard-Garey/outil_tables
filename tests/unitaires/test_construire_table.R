@@ -90,7 +90,7 @@ cas_refus <- list(
   list("etapes non nommée", "etapes_mal_formees", modifier(plan_type(), etapes = list(list()))),
   list("aucune étape", "aucune_etape", modifier(plan_type(), etapes = list())),
   list("étape inconnue", "etape_inconnue",
-       modifier(plan_type(), etapes = c(plan_type()$etapes, list(fermeture = list())))),
+       modifier(plan_type(), etapes = c(plan_type()$etapes, list(table = list())))),
   list("étape en double", "etape_en_double",
        modifier(plan_type(), etapes = list(donnees = list(exclusions = character(0)),
                                            donnees = list(exclusions = character(0))))),
@@ -311,6 +311,15 @@ VALEUR_TYPE <- list(donnees.exclusions = list(character(0), "exclusions_invalide
                     positionnement.table_reference = list("t", "cle_table_invalide"),
                     positionnement.plage_ages = list(c(20, 90), "plage_ages_invalide"),
                     positionnement.niveau = list(0.95, "niveau_invalide"),
+                    fermeture.methode = list("denuit_goderniaux", "methode_fermeture_invalide"),
+                    fermeture.niveau = list(0.95, "niveau_fermeture_invalide"),
+                    fermeture.cle_sexe = list("H", "designateurs_fermeture_invalides"),
+                    fermeture.cle_segment = list(character(0), "designateurs_fermeture_invalides"),
+                    fermeture.age_raccordement = list(86, "age_raccordement_invalide"),
+                    fermeture.age_fin_table = list(110, "age_fin_table_invalide"),
+                    fermeture.provenance_age_fin_table = list("choix de l'entreprise", "provenance_age_fin_table_invalide"),
+                    fermeture.age_min_ajustement = list(80, "plage_ajustement_invalide"),
+                    fermeture.age_max_ajustement = list(90, "plage_ajustement_invalide"),
                     homogeneite.plage_ages = list(c(20, 90), "plage_ages_invalide"),
                     homogeneite.tranches_age = list(c(20, 50), "tranches_age_invalides"),
                     homogeneite.replications = list(99, "replications_invalides"),
@@ -355,6 +364,14 @@ plan_coherence <- function() modifier(plan_lissage(), etapes = c(plan_lissage()$
   coherence_regularite = list(tables_reference = character(0), plage_ages = c(20, 90), ordres = 2,
                               ordre_variable = character(0), ordre_superieur = character(0),
                               ordre_inferieur = character(0)))))
+# Plan muni des étapes lissage et fermeture (#430, non aléatoire ; l'étape
+# productrice lissage est exigée ; un segment déclaré, k = 1, pour que les
+# témoins de type des paramètres par segment, de longueur 1, ne lèvent pas le
+# refus de longueur).
+plan_fermeture <- function() modifier(plan_lissage(), etapes = c(plan_lissage()$etapes, list(
+  fermeture = list(methode = "denuit_goderniaux", niveau = 0.95, cle_sexe = "H", cle_segment = character(0),
+                   age_raccordement = 86, age_fin_table = 110, provenance_age_fin_table = "choix de l'entreprise",
+                   age_min_ajustement = 80, age_max_ajustement = 90))))
 # Plan complet muni de l'étape importance_exclusions (#69, non aléatoire).
 plan_importance <- function() modifier(plan_complet(), etapes = c(plan_complet()$etapes, list(
   importance_exclusions = list(niveau = 0.95))))
@@ -363,6 +380,7 @@ plan_de <- function(cle) {
   else if (startsWith(cle, "positionnement.")) plan_positionnement()
   else if (cle %in% c("lissage.niveau", "lissage.intervalle_lissage")) plan_lissage_poisson()
   else if (startsWith(cle, "lissage.")) plan_lissage()
+  else if (startsWith(cle, "fermeture.")) plan_fermeture()
   else if (startsWith(cle, "homogeneite.")) plan_homogeneite()
   else if (startsWith(cle, "coherence_regularite.")) plan_coherence()
   else if (startsWith(cle, "importance_exclusions.")) plan_importance() else plan_complet()

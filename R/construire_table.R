@@ -14,12 +14,16 @@
 #  - table_construite() : table construite de l'étape productrice exécutée,
 #    contrat commun contrôlé (ADR 0017, points 1.2 et 1.5), dont la grille
 #    segments x âges de grille_plage() (module exposition ; #224) ;
+#  - controler_table_finale() : contrat de la table finale x$table, assemblée
+#    une seule fois par table_finale() (module fermeture) dès qu'elle est
+#    déterminée (ADR 0020, points 2.2 et 2.3 ; #430) ;
 #  - valider_plan() : plan validé entièrement avant toute exécution (codes
 #    structurels du plan ; valeurs contrôlées par les modules qui les
 #    emploient, sans réimplémentation : controler_parametres_donnees(),
 #    controler_parametres_exposition(), controler_parametres_brut(),
 #    controler_gouvernants_lissage(), controler_parametres_lissage(),
-#    controler_parametres_positionnement(), controler_parametres_homogeneite(),
+#    controler_parametres_positionnement(), controler_methode_fermeture(),
+#    controler_parametres_fermeture(), controler_parametres_homogeneite(),
 #    controler_parametres_coherence_regularite(),
 #    controler_relation_table(), controler_parametres_validation(),
 #    controler_parametres_importance_exclusions()) ;
@@ -102,20 +106,26 @@ CHAMPS_PLAN_REQUIS <- c("transition", "periode", "delai_declaration", "segmentat
 # `validation` (ordre des Lignes directrices, chap. 4 : II et III.1, puis
 # III.2), préalables `donnees` et `exposition`, non aléatoire ; elle lit la
 # table construite, dont l'étape productrice est exigée au plan par le refus
-# coherence_sans_table_construite (valider_plan()).
+# coherence_sans_table_construite (valider_plan()). `fermeture` (#430 ; ADR
+# 0020, point 6.1) : module `fermeture`, après `positionnement` et avant
+# `homogeneite` (seul rang que permet l'ordre des modules), préalables
+# `donnees` et `exposition`, non aléatoire, table_construite NA (elle ne
+# produit pas de table construite, point 6.2) ; l'étape productrice est
+# exigée au plan par le refus fermeture_sans_table_construite
+# (valider_plan()).
 ETAPES <- data.frame(
-  etape = c("donnees", "exposition", "brut", "lissage", "positionnement", "homogeneite", "coherence_regularite",
-            "validation", "importance_exclusions"),
-  module = c("donnees", "exposition", "brut", "lissage", "positionnement", "validation", "validation", "validation",
-             "validation"),
+  etape = c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "homogeneite",
+            "coherence_regularite", "validation", "importance_exclusions"),
+  module = c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "validation", "validation",
+             "validation", "validation"),
   fonction = c("preparer_donnees", "calculer_exposition", "calculer_taux_bruts", "calculer_lissage",
-               "calculer_positionnement", "calculer_homogeneite", "calculer_coherence_regularite",
+               "calculer_positionnement", "calculer_fermeture", "calculer_homogeneite", "calculer_coherence_regularite",
                "calculer_validation", "calculer_importance_exclusions"),
   prealable = I(list(character(0), "donnees", c("donnees", "exposition"), c("donnees", "exposition", "brut"),
                      c("donnees", "exposition"), c("donnees", "exposition"), c("donnees", "exposition"),
-                     c("donnees", "exposition"), c("donnees", "exposition"))),
-  aleatoire = c(FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE),
-  table_construite = c(NA, NA, NA, "table_lissee", "table_positionnee", NA, NA, NA, NA),
+                     c("donnees", "exposition"), c("donnees", "exposition"), c("donnees", "exposition"))),
+  aleatoire = c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE),
+  table_construite = c(NA, NA, NA, "table_lissee", "table_positionnee", NA, NA, NA, NA, NA),
   stringsAsFactors = FALSE
 )
 
@@ -204,6 +214,34 @@ PARAMETRES_ETAPES <- list(
     recette = NA_character_,
     selon = NA_character_,
     valeurs = I(rep(list(character(0)), 4L)),
+    stringsAsFactors = FALSE),
+  # Fermeture (#430 ; ADR 0020, points 7.1 à 7.5, annotation du 01/12/2026,
+  # M655) : tous sans défaut ; methode, gouvernant à chaîne unique ; niveau,
+  # scalaire de l'étape (P1) ; désignateurs des segments et paramètres par
+  # segment en vecteurs parallèles, ordre reçu conservé (aucune entrée dans
+  # ordres_canoniques()) ; plage d'ajustement sous denuit_goderniaux ; entiers
+  # en double (M246), un integer est refusé (M257).
+  fermeture = data.frame(
+    parametre = c("methode", "niveau", "cle_sexe", "cle_segment", "age_raccordement", "age_fin_table",
+                  "provenance_age_fin_table", "age_min_ajustement", "age_max_ajustement"),
+    type = c("character", "double", "character", "character", "double", "double", "character", "double", "double"),
+    domaine = c(paste("denuit_goderniaux (seule valeur de cette version) ; cha\u00eene unique, m\u00e9thode de tous les",
+                      "segments du plan"),
+                paste("nombre double unique, fini, 0 < niveau < 1 (intervalle exact de Poisson des observations en",
+                      "zone ferm\u00e9e)"),
+                paste("modalit\u00e9s de sexe des segments d\u00e9clar\u00e9s, une par segment, si sexe est dans la segmentation ;",
+                      "character(0) explicite sinon"),
+                paste("modalit\u00e9s du r\u00f4le segment des segments d\u00e9clar\u00e9s, une par segment, si segment est dans la",
+                      "segmentation ; character(0) explicite sinon"),
+                "x_r, un entier par segment",
+                "\u03c9, un entier par segment, au plus 130 (AGE_ABERRANT) ; q_\u03c9 = 1",
+                "texte libre obligatoire, un par segment (\u00ab choix de l'entreprise \u00bb admis)",
+                "x*, un entier par segment",
+                "x_max, un entier par segment"),
+    recette = NA_character_,
+    selon = c(NA, NA, NA, NA, NA, NA, NA, "methode", "methode"),
+    valeurs = I(list(character(0), character(0), character(0), character(0), character(0), character(0),
+                     character(0), "denuit_goderniaux", "denuit_goderniaux")),
     stringsAsFactors = FALSE),
   # Test d'homogénéité entre segments (#168 ; F10) : paramètres à valeur
   # entière en double (M246), un integer est refusé (M257) ; segmentation du
@@ -585,6 +623,15 @@ valider_plan <- function(plan) {
                list(etape = noms[sans_prealable], prealable = manquants,
                     prealables_par_etape = absents[sans_prealable]))
   }
+  # `fermeture` prolonge la table construite (ADR 0020, point 6.1) : une
+  # étape productrice est exigée au plan (propriété table_construite
+  # d'ETAPES, aucun nom de producteur testé) ; l'ordre des étapes la place
+  # avant `fermeture`.
+  if ("fermeture" %in% noms && !length(productrices))
+    refus_plan("fermeture_sans_table_construite",
+               formuler(paste("L'étape fermeture prolonge la table construite de la construction : une étape qui la",
+                              "produit (lissage ou positionnement) doit figurer au plan, avant elle.")),
+               list(etape = "fermeture"))
   controler_graine_plan(plan, any(ETAPES$aleatoire[rang]))
   for (nom in noms) {
     pe <- etapes[[nom]]
@@ -620,6 +667,7 @@ valider_plan <- function(plan) {
     if (identical(nom, "lissage"))
       controler_gouvernants_lissage(etapes[["lissage"]][["methode"]], etapes[["lissage"]][["critere_lissage"]])
     if (identical(nom, "validation")) controler_relation_table(etapes[["validation"]][["relation_table"]])
+    if (identical(nom, "fermeture")) controler_methode_fermeture(etapes[["fermeture"]][["methode"]])
     controler_parametres_condition(nom, etapes[[nom]], PARAMETRES_ETAPES[[nom]])
     switch(nom,
       donnees = {
@@ -664,6 +712,18 @@ valider_plan <- function(plan) {
         pp <- etapes[["positionnement"]]
         controler_parametres_positionnement(pp[["methode"]], pp[["table_reference"]], pp[["plage_ages"]],
                                             pp[["niveau"]])
+      },
+      # `fermeture` (#430 ; ADR 0020, point 7.6) : paramètres présents passés
+      # par leur nom (absent = missing() dans controler_parametres_fermeture()),
+      # quote = TRUE comme pour `lissage` ; contexte : segmentation et plage
+      # d'âges de l'étape productrice (exigée au plan, contrôlée avant elle).
+      fermeture = {
+        pf <- etapes[["fermeture"]]
+        do.call(controler_parametres_fermeture,
+                c(pf[intersect(PARAMETRES_ETAPES[["fermeture"]]$parametre, names(pf))],
+                  list(segmentation = plan[["segmentation"]],
+                       plage_table_construite = etapes[[productrices]][["plage_ages"]])),
+                quote = TRUE)
       },
       homogeneite = {
         ph <- etapes[["homogeneite"]]
@@ -877,8 +937,9 @@ ecarts_catalogue <- function(element, table, x = NULL) {
 # (table_reference_inattendue, toutes citées) ; table de statut embarquee
 # dont le nom est absent du catalogue `embarquees` (table_embarquee_absente),
 # puis dont une métadonnée de l'élément de fiche (METADONNEES_TABLE : nom,
-# statut, source, forme_origine, parametres, dont source, forme_origine et
-# parametres, les seuls qui puissent différer ici) ou les valeurs (champ
+# statut, source, forme_origine, parametres, dont source et forme_origine,
+# les seuls qui puissent différer ici (parametres vaut NULL des deux côtés
+# pour une table embarquée)) ou les valeurs (champ
 # « empreinte » de table) diffèrent de
 # celles de la table du catalogue (ecarts_catalogue(), règle
 # d'ecarts_table_catalogue(), module donnees ; table_embarquee_discordante ; details$champ :
@@ -933,9 +994,10 @@ controler_tables_reference <- function(tables_reference, plan, parametres_cle = 
               list(cle = k, nom = nom, lu = nom, attendu = catalogue))
   }
   # Les métadonnées de l'élément de fiche (METADONNEES_TABLE : nom, statut,
-  # source, forme_origine, parametres, dont source, forme_origine et
-  # parametres, les seuls qui puissent différer ici : nom et statut sont ceux
-  # de la table du catalogue lue) et les valeurs de l'objet reçu (champ
+  # source, forme_origine, parametres, dont source et forme_origine, les
+  # seuls qui puissent différer ici (parametres vaut NULL des deux côtés pour
+  # une table embarquée) : nom et statut sont ceux de la table du catalogue
+  # lue) et les valeurs de l'objet reçu (champ
   # « empreinte ») sont comparées à celles de la table du catalogue
   # (ecarts_catalogue()) : la fiche reprend celles de l'objet reçu, et le rejeu
   # reconstruit la table depuis le catalogue (controler_tables_rejeu()) ; une
@@ -1344,6 +1406,100 @@ table_construite <- function(etapes, segmentation, nom_etape) {
   list(table = tab, plage_ages = plage_ages, ddl_effectifs = ddl)
 }
 
+# Contrat de la table finale (ADR 0020, point 2.3), contrôlé par
+# construire_table() juste après l'unique appel de table_finale() (module
+# fermeture), avant tout lecteur : `finale` : valeur rendue ; `construite` :
+# valeur de table_construite() (table, plage_ages) ; `segmentation` : champ
+# du plan ; `fermee` : étape fermeture au plan. Toute violation est une erreur
+# de programmation préfixée (stop(), jamais refuser()), dans l'ordre des
+# invariants : (i) liste nue, seul attribut names, six noms dans l'ordre ;
+# (ii) axes et cles ; (iii) valeurs : data.frame nu, colonnes et types, clés
+# de la classe et du type de la table construite, au moins une ligne, aucun
+# NA hors etat_construite ; (iv) âges croissants et contigus par table ; (v)
+# qx fini dans [0, 1], intensite identical() à -log1p(-qx) ; (vi) états de
+# ETATS_TABLE_FINALE dans l'ordre des blocs ; avec fermeture, une seule
+# ligne fin_de_table par table, la dernière, qx == 1, Inf à cette seule
+# ligne ; sans fermeture, tout estimee ; (vii) lignes estimee identical() aux
+# lignes de la table construite d'âge inférieur au premier âge fermé (clés,
+# age, qx ; etat recopié dans etat_construite), etat_construite des autres
+# lignes égal à l'état du producteur dans la plage, NA au-delà ; (viii) mêmes
+# segments, dans le même ordre, que la table construite ; (ix) sorties à
+# deux lignes (qx, intensite), intensite_analytique NULL, zone_fermee NULL
+# sans fermeture, sinon une ligne par segment dans leur ordre. Rend TRUE,
+# invisible.
+controler_table_finale <- function(finale, construite, segmentation, fermee) {
+  hors <- function(i, quoi)
+    stop(sprintf("controler_table_finale() : invariant (%s) : %s (erreur de programmation).", i, quoi), call. = FALSE)
+  noms <- c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee")
+  if (!forme_exacte(finale, "list", "names") || !identical(names(finale), noms))
+    hors("i", "liste nue aux six noms attendus")
+  if (!identical(finale[["axes"]], "age") || !identical(finale[["cles"]], c("transition", segmentation)))
+    hors("ii", "axes ou cles")
+  v <- finale[["valeurs"]]
+  tc <- construite$table
+  colonnes <- c("transition", segmentation, "age", "qx", "intensite", "etat", "etat_construite")
+  if (!identical(class(v), "data.frame") || !all(names(attributes(v)) %in% c("names", "row.names", "class")) ||
+      !identical(names(v), colonnes) || !nrow(v))
+    hors("iii", "data.frame nu, colonnes dans l'ordre, au moins une ligne")
+  for (k in segmentation)
+    if (!identical(class(v[[k]]), class(tc[[k]])) || !identical(typeof(v[[k]]), typeof(tc[[k]])))
+      hors("iii", sprintf("clé « %s » de classe ou de type différent de la table construite", k))
+  if (!forme_exacte(v$transition, "character") || !forme_exacte(v$age, "integer") ||
+      !forme_exacte(v$qx, "double") || !forme_exacte(v$intensite, "double") || !forme_exacte(v$etat, "character") ||
+      !forme_exacte(v$etat_construite, "character"))
+    hors("iii", "types des colonnes")
+  if (any(vapply(v[setdiff(colonnes, "etat_construite")], anyNA, NA))) hors("iii", "NA hors etat_construite")
+  cle_de <- function(d) if (length(segmentation))
+    do.call(paste, c(unname(lapply(d[segmentation], as.character)), list(sep = "\r"))) else rep("", nrow(d))
+  cle_v <- cle_de(v)
+  cle_c <- cle_de(tc)
+  segs <- unique(cle_v)
+  for (s in segs) {
+    a <- v$age[cle_v == s]
+    if (any(diff(a) != 1L) || is.unsorted(which(cle_v == s))) hors("iv", "âges non croissants ou non contigus, ou table non contiguë")
+  }
+  if (!all(is.finite(v$qx)) || !all(v$qx >= 0 & v$qx <= 1)) hors("v", "qx fini dans [0, 1]")
+  if (!identical(v$intensite, -log1p(-v$qx))) hors("v", "intensite différente de -log1p(-qx)")
+  rang <- match(v$etat, ETATS_TABLE_FINALE)
+  if (anyNA(rang)) hors("vi", "état hors de ETATS_TABLE_FINALE")
+  for (s in segs) {
+    l <- which(cle_v == s)
+    if (is.unsorted(rang[l])) hors("vi", "états hors de l'ordre des blocs")
+    fin <- l[v$etat[l] == "fin_de_table"]
+    if (fermee && (length(fin) != 1L || fin != l[length(l)] || v$qx[fin] != 1))
+      hors("vi", "une seule ligne fin_de_table, la dernière, à qx = 1, attendue par table")
+  }
+  if (fermee && !identical(which(is.infinite(v$intensite)), which(v$etat == "fin_de_table")))
+    hors("vi", "Inf hors des lignes fin_de_table")
+  if (!fermee && !all(v$etat == "estimee")) hors("vi", "état autre que estimee sans fermeture")
+  if (!identical(segs, unique(cle_c))) hors("viii", "segments différents de ceux de la table construite")
+  pmax_ <- construite$plage_ages[2L]
+  for (s in segs) {
+    l <- which(cle_v == s)
+    lc <- which(cle_c == s)
+    est <- l[v$etat[l] == "estimee"]
+    autres <- setdiff(l, est)
+    debut <- if (length(autres)) v$age[autres[1L]] else Inf
+    ec <- lc[tc$age[lc] < debut]
+    if (!identical(lapply(v[est, c(segmentation, "age", "qx"), drop = FALSE], identity),
+                   lapply(tc[ec, c(segmentation, "age", "qx"), drop = FALSE], identity)) ||
+        !identical(v$etat_construite[est], tc$etat[ec]))
+      hors("vii", "lignes estimee différentes de la table construite")
+    attendu <- tc$etat[lc][match(v$age[autres], tc$age[lc])]
+    if (!identical(v$etat_construite[autres], attendu) || any(is.na(attendu) != (v$age[autres] > pmax_)))
+      hors("vii", "etat_construite des lignes fermées")
+  }
+  so <- finale[["sorties"]]
+  if (!is.data.frame(so) || nrow(so) != 2L || !identical(so$sortie, c("qx", "intensite")))
+    hors("ix", "sorties à deux lignes (qx, intensite)")
+  if (!is.null(finale[["intensite_analytique"]])) hors("ix", "intensite_analytique non NULL")
+  z <- finale[["zone_fermee"]]
+  if (!fermee && !is.null(z)) hors("ix", "zone_fermee non NULL sans fermeture")
+  if (fermee && (!is.data.frame(z) || nrow(z) != length(segs) || !identical(cle_de(z), segs)))
+    hors("ix", "zone_fermee : une ligne par segment, dans leur ordre")
+  invisible(TRUE)
+}
+
 # Point d'entrée unique (ADR 0007, point 3.1).
 #   donnees    : data.frame (le moteur ne lit pas de fichier) ;
 #   roles      : vecteur de chaînes nommé rôle -> colonne ;
@@ -1380,6 +1536,14 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
   # `lissage` ou `positionnement`), contrat contrôlé ; lue par l'étape
   # validation sous la relation lissee (#224), en valeur.
   construite <- NULL
+  # Table finale (ADR 0020, points 1.2 et 2.2) : assemblée une seule fois par
+  # table_finale() (module fermeture) dès qu'elle est déterminée, juste après
+  # l'étape fermeture si elle est au plan, sinon juste après l'étape
+  # productrice ; NULL sans étape productrice ; contrat contrôlé
+  # (controler_table_finale()) ; passée en valeur à coherence_regularite sous
+  # une fermeture (nature finale, point 9).
+  fermee <- "fermeture" %in% names(etapes_plan)
+  finale <- NULL
   for (nom in names(etapes_plan)) {
     pe <- etapes_plan[[nom]]
     r <- switch(nom,
@@ -1412,6 +1576,16 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
                                                table = entrees$tables[["positionnement"]],
                                                table_reference = pe[["table_reference"]], methode = pe[["methode"]],
                                                plage_ages = pe[["plage_ages"]], niveau = pe[["niveau"]]),
+      fermeture = calculer_fermeture(construite$table, construite$plage_ages,
+                                     etapes[["exposition"]][["resultat"]][["exposition"]],
+                                     par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],
+                                     segmentation = plan[["segmentation"]], methode = pe[["methode"]],
+                                     niveau = pe[["niveau"]], cle_sexe = pe[["cle_sexe"]],
+                                     cle_segment = pe[["cle_segment"]], age_raccordement = pe[["age_raccordement"]],
+                                     age_fin_table = pe[["age_fin_table"]],
+                                     provenance_age_fin_table = pe[["provenance_age_fin_table"]],
+                                     age_min_ajustement = pe[["age_min_ajustement"]],
+                                     age_max_ajustement = pe[["age_max_ajustement"]]),
       homogeneite = calculer_homogeneite(etapes[["exposition"]][["resultat"]][["exposition"]],
                                          segmentation = plan[["segmentation"]],
                                          par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],
@@ -1425,7 +1599,8 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
                                                            ordre_variable = pe[["ordre_variable"]],
                                                            ordre_superieur = pe[["ordre_superieur"]],
                                                            ordre_inferieur = pe[["ordre_inferieur"]],
-                                                           convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]]),
+                                                           convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]],
+                                                           finale = if (fermee) finale),
       validation = calculer_validation(etapes[["exposition"]][["resultat"]][["exposition"]],
                                        segmentation = plan[["segmentation"]],
                                        par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],
@@ -1447,6 +1622,11 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
     etapes[[nom]] <- r[c("parametres", "resultat", "diagnostics")]
     if (!is.na(ETAPES$table_construite[match(nom, ETAPES$etape)]))
       construite <- table_construite(etapes, plan[["segmentation"]], nom)
+    if ((fermee && nom == "fermeture") || (!fermee && !is.na(ETAPES$table_construite[match(nom, ETAPES$etape)]))) {
+      finale <- table_finale(construite$table, construite$plage_ages, if (fermee) etapes[["fermeture"]][["resultat"]],
+                             etapes[["donnees"]][["parametres"]][["transition"]], plan[["segmentation"]])
+      controler_table_finale(finale, construite, plan[["segmentation"]], fermee)
+    }
     # Transmission entre étapes hors de l'objet (#38) : fenêtres des
     # observations rendues par `exposition` (préalable de `brut`, contrôlé
     # par valider_plan()), passées à `brut` (argument observations, évalué
@@ -1463,7 +1643,7 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
   rownames(avertissements) <- NULL
 
   x <- structure(
-    list(table = NULL, etapes = etapes, avertissements = avertissements,
+    list(table = finale, etapes = etapes, avertissements = avertissements,
          fiche = assembler_fiche(roles, plan, recette, etapes, avertissements, empreintes, provenance,
                                  entrees$tables_fiche)),
     class = "construction")

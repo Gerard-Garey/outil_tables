@@ -278,8 +278,10 @@ verifier("U8 : refus 3, empreinte consignée autre MD5 : objet_modifie, message 
                  c(x1$fiche$empreintes$resultat, "0123456789abcdef0123456789abcdef"))
 })
 
+# `table` n'est plus une racine de nature non_produite (#430 ; ADR 0020,
+# point 11.2) : un objet qui la porte n'est plus refusé à ce titre (cas
+# retiré).
 for (cas in list(list("etapes$inconnue <- list()", function(x) { x$etapes$inconnue <- list(); x }, "etapes/inconnue"),
-                 list("table <- data.frame(a = 1)", function(x) { x$table <- data.frame(a = 1); x }, "table"),
                  list("fiche$nouveau <- 1", function(x) { x$fiche$nouveau <- 1; x }, "fiche/nouveau"),
                  list("autre <- 1", function(x) { x$autre <- 1; x }, "autre")))
   verifier(sprintf("U10 : refus 4, %s (empreinte reconsignée) : rapport_objet_invalide, details$chemin « %s »",
@@ -919,7 +921,7 @@ verifier("U14 : <section id> de chaque section, une fois, dans l'ordre de SECTIO
 })
 verifier("U15 : sections etape = ETAPES$etape (même ordre) ; aucune racine non_produite sous etapes/<e> du catalogue ; identifiants uniques ^[a-z_]+$ ; nature dans la liste fermée", {
   et <- tablexp:::ETAPES$etape
-  np <- unlist(S$racines[S$nature == "non_produite"])
+  np <- as.character(unlist(S$racines[S$nature == "non_produite"]))
   identical(S$etape[S$nature == "etape"], et) &&
     !any(vapply(et, function(e) any(np == paste0("etapes/", e) | startsWith(np, paste0("etapes/", e, "/"))), NA)) &&
     !anyDuplicated(S$section) && all(grepl("^[a-z_]+$", S$section)) &&
@@ -1089,7 +1091,8 @@ verifier("U21 : phrase de plateforme une fois ; « pas de date » ; conventions 
                       MENTION_310, "</p>"), integ, fixed = TRUE))
       e <- c(e, paste(id, ": phrase du contrôle d'intégrité"))
     if (!"<p>Étape « validation » : non demandée par le plan (chemin etapes/validation absent de l'objet).</p>" %in% l ||
-        !"<p>Table finale et comparaisons : non produites par cette version (chemin table : NULL).</p>" %in% l)
+        !"<p>Table finale : non produite, le plan ne contient aucune étape productrice (lissage ou positionnement).</p>" %in% l ||
+        !"<p>Comparaisons (E2.17) : non produites par cette version.</p>" %in% l)
       e <- c(e, paste(id, ": sections 12 et 13"))
   }
   if (length(e)) e else TRUE

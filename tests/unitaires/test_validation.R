@@ -51,14 +51,14 @@ verifier("A constantes : RELATIONS_TABLE (positionnee = 1L, #167, F5 ; lissee = 
            identical(tablexp:::PARAMETRES_CLE_TABLE,
                      c("etapes/positionnement/table_reference", "etapes/coherence_regularite/tables_reference",
                        "etapes/validation/table_reference")))
-verifier("A ETAPES : validation après brut, lissage (#223), positionnement (#167), homogeneite (#168) et coherence_regularite (#144), module validation, préalables donnees et exposition, aléatoire comme homogeneite (importance_exclusions après elle, #69)", {
+verifier("A ETAPES : validation après brut, lissage (#223), positionnement (#167), fermeture (#430), homogeneite (#168) et coherence_regularite (#144), module validation, préalables donnees et exposition, aléatoire comme homogeneite (importance_exclusions après elle, #69)", {
   e <- tablexp:::ETAPES
   k <- match("validation", e$etape)
-  identical(e$etape, c("donnees", "exposition", "brut", "lissage", "positionnement", "homogeneite",
+  identical(e$etape, c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "homogeneite",
                        "coherence_regularite", "validation", "importance_exclusions")) &&
     identical(e$module[k], "validation") &&
     identical(e$fonction[k], "calculer_validation") && identical(e$prealable[[k]], c("donnees", "exposition")) &&
-    identical(e$aleatoire, c(FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE))
+    identical(e$aleatoire, c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE))
 })
 verifier("A PARAMETRES_ETAPES$validation : six paramètres dans l'ordre, types character et double", {
   p <- tablexp:::PARAMETRES_ETAPES$validation

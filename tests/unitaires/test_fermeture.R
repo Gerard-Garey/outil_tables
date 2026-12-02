@@ -1,0 +1,738 @@
+# -----------------------------------------------------------------------------
+#  tests/unitaires/test_fermeture.R : étape `fermeture` (méthode de
+#  Denuit-Goderniaux) et table finale `x$table` (issue #430 ; ADR 0020,
+#  points 2 à 16 et annotation du 01/12/2026, M655 ; spécification de
+#  l'implémentation et des tests d'actuary-approfondi, commentaire 7324853735
+#  de #430, tests T1 à T44 ; E2.12, E2.27)
+#
+#  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
+#  - valeur calculée à la main : constantes, catalogue, motifs, modules,
+#    ordre des refus, états, textes fixes ;
+#  - identité exacte (identical()) : lignes estimee de la table finale et
+#    table construite, intensité et -log1p(-qx), intervalle et
+#    stats::poisson.test(), x$table et table_finale() relue, rejeu ;
+#  - approximation numérique à tolérance déclarée : c estimé sur sa propre
+#    forme (1e-14 en relatif), c et lm() (1e-12), l_omega / l_x_r et produit
+#    des (1 - q) (1e-12) ;
+#  - résultat exact sur les valeurs enregistrées : T33 (âges en défaut de
+#    differences_croissantes).
+#  Jeux : agrégats écrits à la main, D = round(E^c mu_vrai) sous une loi de
+#  Gompertz-Makeham (2e-4 ; 2,5e-5 ; 1,1), facteurs H = 1 et F = 0,6, sans
+#  graine ; table de référence importée écrite à la main ; aucune étape
+#  aléatoire. Témoins de mutation : chaque test (N) nomme la mutation qui le
+#  fait échouer (règle des témoins, C7 du § 1.49).
+# -----------------------------------------------------------------------------
+
+D_ <- as.Date
+refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
+erreur_de <- function(expr) tryCatch({ force(expr); NULL }, error = function(e) e)
+controle <- function(r, motif, module = "fermeture", fragment = NULL) {
+  if (is.null(r)) return("aucun refus levé")
+  if (!identical(r$module, module)) return(sprintf("module « %s » (motif %s)", r$module, r$motif))
+  if (!identical(r$motif, motif)) return(sprintf("motif « %s » au lieu de « %s »", r$motif, motif))
+  if (!is.null(fragment) && !all(vapply(fragment, grepl, NA, conditionMessage(r), fixed = TRUE)))
+    return(sprintf("message « %s »", conditionMessage(r)))
+  TRUE
+}
+tous <- function(l) { k <- vapply(l, isTRUE, NA); if (all(k)) TRUE else paste(names(l)[!k], unlist(l[!k]), collapse = " ; ") }
+modifier <- function(l, ...) { v <- list(...); for (n in names(v)) l[n] <- list(v[[n]]); l }
+
+# --- jeu agrégats écrit à la main, table de référence, plans ---------------------
+
+AGES <- 40:95
+mu_vrai <- function(x, f) f * (2e-4 + 2.5e-5 * 1.1^x)
+EC <- round(2000 * exp(-0.03 * (AGES - 40)), 3)
+JEU <- local({
+  j <- data.frame(sexe = rep(c("H", "F"), each = length(AGES)), age = as.double(c(AGES, AGES)),
+                  exposition_centrale = c(EC, EC * 1.1), stringsAsFactors = FALSE)
+  j$evenements <- round(j$exposition_centrale * mu_vrai(j$age, ifelse(j$sexe == "H", 1, 0.6)))
+  j$exposition_initiale <- j$exposition_centrale + j$evenements / 2
+  j
+})
+ROLES <- c(sexe = "sexe", age = "age", evenements = "evenements", exposition_initiale = "exposition_initiale",
+           exposition_centrale = "exposition_centrale")
+q_ref <- function(f) -expm1(-mu_vrai(0:120, f))
+reference <- function(qh = q_ref(1.2), qf = q_ref(0.7))
+  table_reference(data.frame(age = rep(0:120, 2L), sexe = rep(c("H", "F"), each = 121L), qx = c(qh, qf),
+                             stringsAsFactors = FALSE),
+                  "Gompertz-Makeham écrite à la main", "importee", "valeurs écrites dans tests/unitaires/test_fermeture.R")
+T_HF <- reference()
+POS <- list(methode = "smr", table_reference = "tv", plage_ages = c(40, 90), niveau = 0.95)
+LIS <- list(methode = "wh_quadratique", plage_ages = c(40, 90), ordre_difference = 2, critere_lissage = "declare",
+            ponderation = "exposition", parametre_lissage = 100)
+FERM <- list(methode = "denuit_goderniaux", niveau = 0.95, cle_sexe = c("H", "F"), cle_segment = character(0),
+             age_raccordement = c(86, 88), age_fin_table = c(110, 115),
+             provenance_age_fin_table = c("choix de l'entreprise", "valeur de place, jeu écrit à la main"),
+             age_min_ajustement = c(80, 82), age_max_ajustement = c(90, 90))
+fe <- function(...) modifier(FERM, ...)
+plan_f <- function(fermeture = FERM, pos = POS, lissage = NULL, segmentation = "sexe", par_annee = FALSE,
+                   coherence = NULL) {
+  e <- list(donnees = list(exclusions = character(0)),
+            exposition = list(convention = "dernier_anniversaire", par_annee = par_annee))
+  if (!is.null(lissage)) e$brut <- list(estimateurs = c("poisson", "binomial"), niveau = 0.95)
+  if (!is.null(lissage)) e$lissage <- lissage
+  if (!is.null(pos)) e$positionnement <- pos
+  if (!is.null(fermeture)) e$fermeture <- fermeture
+  if (!is.null(coherence)) e$coherence_regularite <- coherence
+  list(transition = list(depart = "vivant", arrivee = "deces"),
+       periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0,
+       segmentation = segmentation, etapes = e)
+}
+construire <- function(p, donnees = JEU, tables = list(tv = T_HF))
+  construire_table(donnees, ROLES, p, tables_reference = if (!is.null(p$etapes$positionnement)) tables)
+rv <- function(...) refus_de(valider_plan(plan_f(...)))
+X <- construire(plan_f())
+X0 <- construire(plan_f(fermeture = NULL))
+XL <- construire(plan_f(pos = NULL, lissage = LIS))
+F_ <- X$etapes$fermeture
+V <- X$table$valeurs
+dg <- function(age, qx, a, b, w) tablexp:::ajuster_denuit_goderniaux(age, qx, a, b, w)
+
+# --- A. Méthode de Denuit-Goderniaux ------------------------------------------------
+
+verifier("T1 (P) forme propre : c estimé = c0 à 1e-14 en relatif, R² centré = 1 à 1e-12, q_omega littéral 1 (3 x 3 cas ; approximation numérique, exacte en arithmétique exacte)", {
+  ages <- 70:100
+  ok <- character(0)
+  for (c0 in c(-0.0025, -0.01, -1e-4)) for (w in c(110, 120, 130)) {
+    q <- exp(c0 * (w - ages)^2)
+    a <- dg(ages, q, 80, 95, w)
+    if (abs(a$c - c0) > 1e-14 * abs(c0) || abs(a$r2_centre - 1) > 1e-12 || !identical(a$etat_r2, "produite") ||
+        !identical(a$ages, 16L)) ok <- c(ok, sprintf("c0 = %g, omega = %g", c0, w))
+  }
+  if (length(ok)) paste(ok, collapse = " ; ") else TRUE
+})
+verifier("T1 (P) q_omega = 1 (littéral) dans la table finale, à chaque segment", {
+  fin <- V[V$etat == "fin_de_table", ]
+  identical(fin$qx, c(1, 1)) && identical(fin$age[fin$sexe == "H"], 110L) && identical(fin$age[fin$sexe == "F"], 115L)
+})
+# Table lissée du jeu unitaire, segment H, plage [80, 90], omega = 110.
+TLH <- XL$etapes$lissage$resultat$table_lissee
+TLH <- TLH[TLH$sexe == "H", ]
+P_ <- TLH$age >= 80 & TLH$age <= 90
+y_ <- log(TLH$qx[P_]); z_ <- (110 - TLH$age[P_])^2; x_ <- TLH$age[P_]
+A_ <- dg(TLH$age, TLH$qx, 80, 90, 110)
+verifier("T2 (N) c égal à coef(lm(y ~ z - 1)) à 1e-12 en relatif (mutation : ajustement avec constante)", {
+  cl <- unname(stats::coef(stats::lm(y_ ~ z_ - 1)))
+  abs(A_$c - cl) <= 1e-12 * abs(cl)
+})
+verifier("T3 (N) identité des deux temps (C2, exacte en arithmétique exacte) : c = somme z y^ / somme z², y^ ajusté de lm(y ~ x + x²), à 1e-12 en relatif (mutation : plage de la première étape décalée)", {
+  yh <- stats::fitted(stats::lm(y_ ~ x_ + I(x_^2)))
+  c2 <- sum(z_ * yh) / sum(z_^2)
+  abs(A_$c - c2) <= 1e-12 * abs(c2)
+})
+verifier("T4 (N) R² centré égal à 1 - SCR(lm(y ~ z - 1)) / somme (y - ybar)² à 1e-12 (mutation : R² non centré)", {
+  r2 <- 1 - sum(stats::resid(stats::lm(y_ ~ z_ - 1))^2) / sum((y_ - mean(y_))^2)
+  abs(A_$r2_centre - r2) <= 1e-12
+})
+verifier("T4 (N) q constant = 0,1 sur [80, 82] : r2_centre NA, état variance_nulle, c fini", {
+  a <- dg(78:84, rep(0.1, 7), 80, 82, 110)
+  is.na(a$r2_centre) && identical(a$etat_r2, "variance_nulle") && is.finite(a$c) && a$c < 0
+})
+verifier("T5 (N) c < 0, q strictement croissant sur [x_r, omega - 1], q_(omega-1) < 1 (jeu de T22 ; mutation : signe de c inversé)", {
+  s <- F_$resultat$segments
+  af <- F_$resultat$ages_fermes
+  all(s$c_estime < 0) && all(vapply(split(af, af$sexe), function(d) {
+    q <- d$qx[d$etat != "fin_de_table"]; all(diff(q) > 0) && q[length(q)] < 1 }, NA))
+})
+verifier("T6 (N) valeurs dégénérées : q = 1 (c = -1e-17, x = 119, omega = 120) et q = 0 (c = -1, x = 90, omega = 120) refusées denuit_goderniaux_valeur_degeneree (mutation : contrôle retiré)", tous(list(
+  un = controle(refus_de(tablexp:::valeurs_denuit_goderniaux(-1e-17, 119, 120)), "denuit_goderniaux_valeur_degeneree"),
+  zero = controle(refus_de(tablexp:::valeurs_denuit_goderniaux(-1, 90, 120)), "denuit_goderniaux_valeur_degeneree"),
+  segment = controle(refus_de(tablexp:::valeurs_denuit_goderniaux(-1, 90, 120, c(sexe = "H"))),
+                     "denuit_goderniaux_valeur_degeneree", fragment = "segment sexe = « H »"))))
+
+# --- B. Plan (valider_plan) -----------------------------------------------------------
+
+verifier("T7 (P) plan fermé valide (provenance accentuée) : valider_plan() passe, canoniser_plan() idempotente, aller-retour ecrire_plan() / lire_plan() identical(), sous la locale de la session et sous LC_CTYPE = C", {
+  cn <- function(p) tablexp:::canoniser_plan(p, tablexp:::CHAMPS_PLAN, tablexp:::PARAMETRES_ETAPES,
+                                             tablexp:::ordres_canoniques())
+  p <- plan_f()
+  c1 <- cn(p)
+  sous_c <- function(expr) {
+    ancienne <- Sys.getlocale("LC_CTYPE"); on.exit(Sys.setlocale("LC_CTYPE", ancienne)); Sys.setlocale("LC_CTYPE", "C")
+    force(expr)
+  }
+  tous(list(valide = isTRUE(is.null(refus_de(valider_plan(p)))),
+            utf8 = identical(Encoding(p$etapes$fermeture$provenance_age_fin_table[2L]), "UTF-8"),
+            idempotente = identical(cn(c1), c1),
+            ordre_recu = identical(c1$etapes$fermeture$cle_sexe, c("H", "F")),
+            aller_retour = identical(lire_plan(ecrire_plan(c1)), c1),
+            aller_retour_c = sous_c(identical(lire_plan(ecrire_plan(c1)), c1))))
+})
+verifier("T7 (P) sous LC_CTYPE = C, une provenance non ASCII sans codage déclaré est refusée (chaine_codage_indetermine, #417)", {
+  inconnue <- rawToChar(as.raw(c(0x61, 0xc3, 0xa9)))
+  ancienne <- Sys.getlocale("LC_CTYPE"); on.exit(Sys.setlocale("LC_CTYPE", ancienne)); Sys.setlocale("LC_CTYPE", "C")
+  p <- plan_f(fermeture = fe(provenance_age_fin_table = c(inconnue, "b")))
+  r <- refus_de(ecrire_plan(p))
+  !is.null(r) && identical(r$motif, "chaine_codage_indetermine")
+})
+for (n in names(FERM)) {
+  verifier(sprintf("T8 (N) paramètre %s retiré -> parametre_manquant, details$parametre exact (aucun défaut ; mutation : défaut donné à la provenance)", n), {
+    f <- FERM; f[[n]] <- NULL
+    r <- refus_de(valider_plan(plan_f(fermeture = f)))
+    if (is.null(r)) "aucun refus" else if (!identical(r$motif, "parametre_manquant")) sprintf("motif %s", r$motif)
+    else if (!identical(r$details$parametre, n)) sprintf("details$parametre %s", paste(r$details$parametre, collapse = ","))
+    else TRUE
+  })
+}
+verifier("T9 (N) PARAMETRES_ETAPES$fermeture : 9 paramètres dans l'ordre, types, 7 sans condition et 2 sous methode = denuit_goderniaux, recette NA partout (aucun défaut)", {
+  p <- tablexp:::PARAMETRES_ETAPES$fermeture
+  identical(p$parametre, c("methode", "niveau", "cle_sexe", "cle_segment", "age_raccordement", "age_fin_table",
+                           "provenance_age_fin_table", "age_min_ajustement", "age_max_ajustement")) &&
+    identical(p$type, c("character", "double", "character", "character", "double", "double", "character", "double",
+                        "double")) &&
+    all(is.na(p$recette)) && identical(which(is.na(p$selon)), 1:7) &&
+    identical(p$selon[8:9], c("methode", "methode")) &&
+    identical(unclass(p$valeurs)[8:9], list("denuit_goderniaux", "denuit_goderniaux")) &&
+    all(lengths(unclass(p$valeurs)[1:7]) == 0L)
+})
+# Un cas par contrainte : libellé, fermeture, motif attendu, mutation qui
+# fait échouer le cas (règle des témoins), fragment du message (NULL : non
+# cherché).
+CAS_T10 <- list(
+  list("methode = kannisto", fe(methode = "kannisto"), "methode_fermeture_invalide",
+       "controler_methode_fermeture() retiré de valider_plan()"),
+  list("niveau = 1", fe(niveau = 1), "niveau_fermeture_invalide", "borne niveau >= 1 relâchée en niveau > 1"),
+  list("cle_sexe = X", fe(cle_sexe = c("H", "X")), "designateurs_fermeture_invalides",
+       "contrôle des modalités de MODALITES_SEXE retiré"),
+  list("désignateur en double", fe(cle_sexe = c("H", "H")), "designateurs_fermeture_invalides",
+       "contrôle des segments déclarés deux fois retiré"),
+  list("cle_segment non vide sans le rôle", fe(cle_segment = c("a", "b")), "designateurs_fermeture_invalides",
+       "contrôle du désignateur non vide pour un rôle absent de la segmentation retiré"),
+  list("x_r de longueur 1 pour k = 2", fe(age_raccordement = 86), "longueur_parametre_fermeture",
+       "contrôle des longueurs retiré (recyclage admis)"),
+  list("x_r = 85,5", fe(age_raccordement = c(85.5, 88)), "age_raccordement_invalide",
+       "valeurs_entieres_double() retiré du contrôle de x_r"),
+  list("x_r integer", fe(age_raccordement = c(86L, 88L)), "age_raccordement_invalide",
+       "type integer admis pour x_r (forme double non exigée)"),
+  list("omega = 120,5", fe(age_fin_table = c(120.5, 115)), "age_fin_table_invalide",
+       "valeurs_entieres_double() retiré du contrôle de omega"),
+  list("omega = 131 (au-delà d'AGE_ABERRANT, M655)", fe(age_fin_table = c(131, 115)), "age_fin_table_invalide",
+       "borne AGE_ABERRANT retirée"),
+  list("provenance blanche", fe(provenance_age_fin_table = c(" ", "x")), "provenance_age_fin_table_invalide",
+       "test des chaînes faites de seuls blancs retiré"),
+  list("provenance NA", fe(provenance_age_fin_table = c("x", NA)), "provenance_age_fin_table_invalide",
+       "test de NA retiré", "segment(s) en défaut : sexe = « F »"),
+  list("omega = x_r", fe(age_raccordement = c(86, 88), age_fin_table = c(110, 88)), "age_fin_table_inferieur_raccordement",
+       "omega <= x_r remplacé par omega < x_r", "segment sexe = « F »"),
+  list("x_r = max + 2", fe(age_raccordement = c(92, 88)), "raccordement_hors_plage",
+       "borne max(plage) + 1 relâchée en max(plage) + 2"),
+  list("x_r = min - 1", fe(age_raccordement = c(39, 88), age_min_ajustement = c(40, 82)), "raccordement_hors_plage",
+       "borne x_r >= min(plage) retirée"),
+  list("omega = max(plage)", fe(age_fin_table = c(90, 115)), "age_fin_table_dans_plage",
+       "< mis à la place de <= dans le contrôle R2"),
+  list("x* = x_max", fe(age_min_ajustement = c(90, 82)), "plage_ajustement_invalide",
+       "x* < x_max relâché en x* <= x_max"),
+  list("x_max = max + 1", fe(age_max_ajustement = c(91, 90)), "plage_ajustement_invalide",
+       "borne x_max <= max(plage) retirée"),
+  list("x* non entier", fe(age_min_ajustement = c(80.5, 82)), "plage_ajustement_invalide",
+       "valeurs_entieres_double() retiré du contrôle de x*", "segment sexe = « H »"),
+  list("x* non entier au 2e segment (audit m1)", fe(age_min_ajustement = c(80, 82.5)), "plage_ajustement_invalide",
+       "contrôle d'entier fait sur le vecteur entier au lieu du segment (le segment 1 serait cité)",
+       c("segment sexe = « F »", "[82.5, 90]")),
+  list("x_r = x* - 1", fe(age_raccordement = c(79, 88)), "raccordement_avant_ajustement",
+       "contrôle x_r >= x* retiré"))
+for (cas in CAS_T10)
+  verifier(sprintf("T10 (N) %s -> %s (mutation : %s)", cas[[1L]], cas[[3L]], cas[[4L]]),
+           controle(rv(fermeture = cas[[2L]]), cas[[3L]], fragment = if (length(cas) >= 5L) cas[[5L]]))
+for (cas in list(list("absent", NULL), list("de longueur 2", c(0.9, 0.95)), list("NaN", NaN), list("Inf", Inf),
+                 list("égal à 0", 0), list("égal à 1", 1), list("NA", NA_real_), list("integer", 1L))) {
+  verifier(sprintf("M655 (P1) niveau %s refusé (double scalaire, 0 < niveau < 1, sans défaut)", cas[[1L]]), {
+    f <- FERM
+    if (is.null(cas[[2L]])) f$niveau <- NULL else f$niveau <- cas[[2L]]
+    controle(rv(fermeture = f), if (is.null(cas[[2L]])) "parametre_manquant" else "niveau_fermeture_invalide",
+             module = if (is.null(cas[[2L]])) "construire_table" else "fermeture")
+  })
+}
+verifier("M655 (P2) omega = 130 admis (bord exact d'AGE_ABERRANT), 131 refusé", tous(list(
+  admis = is.null(rv(fermeture = fe(age_fin_table = c(130, 130)))),
+  construit = identical(max(construire(plan_f(fermeture = fe(age_fin_table = c(130, 115))))$table$valeurs$age), 130L),
+  refuse = controle(rv(fermeture = fe(age_fin_table = c(131, 130))), "age_fin_table_invalide"))))
+verifier("T10 messages : segment cité « sexe = « H » », bornes de la plage", tous(list(
+  r2 = controle(rv(fermeture = fe(age_fin_table = c(90, 115))), "age_fin_table_dans_plage",
+                fragment = c("segment sexe = « H »", "l'âge de fin de table 90", "(90)")),
+  hp = controle(rv(fermeture = fe(age_raccordement = c(86, 92))), "raccordement_hors_plage",
+                fragment = c("segment sexe = « F »", "entre 40 et 91")))))
+verifier("T11 (N) fermeture sans étape productrice -> fermeture_sans_table_construite, module construire_table (mutation : contrôle retiré)",
+         controle(rv(pos = NULL), "fermeture_sans_table_construite", module = "construire_table"))
+verifier("T13 (N) paramètre propre à la méthode présent sous une autre valeur du gouvernant (catalogue injecté, M247) -> parametre_inattendu", {
+  cat_ <- tablexp:::PARAMETRES_ETAPES$fermeture
+  cat_$valeurs[8:9] <- list("autre_methode", "autre_methode")
+  r <- refus_de(tablexp:::controler_parametres_condition("fermeture", FERM, cat_))
+  controle(r, "parametre_inattendu", module = "construire_table")
+})
+verifier("T14 (N) tout plan à x_max = omega est refusé (R2 ou plage_ajustement_invalide) : aucune branche x_max < omega nécessaire", {
+  m <- vapply(91:95, function(w) {
+    r <- rv(fermeture = fe(age_max_ajustement = c(w, 90), age_fin_table = c(w, 115)))
+    if (is.null(r)) "aucun" else r$motif }, "")
+  m90 <- rv(fermeture = fe(age_fin_table = c(90, 115)))$motif
+  all(m %in% c("age_fin_table_dans_plage", "plage_ajustement_invalide")) && identical(m90, "age_fin_table_dans_plage")
+})
+verifier("valider_plan : fermeture avant l'étape productrice -> etapes_hors_ordre (ordre attendu positionnement, fermeture) ; message etape_inconnue qui liste ETAPES$etape, fermeture comprise", {
+  p <- plan_f(); p$etapes <- c(p$etapes[c("donnees", "exposition")], list(fermeture = FERM), p$etapes["positionnement"])
+  r <- refus_de(valider_plan(p))
+  p2 <- plan_f(); p2$etapes$inconnue <- list()
+  r2 <- refus_de(valider_plan(p2))
+  !is.null(r) && identical(r$motif, "etapes_hors_ordre") &&
+    grepl("ordre attendu « donnees », « exposition », « positionnement », « fermeture »", conditionMessage(r), fixed = TRUE) &&
+    !is.null(r2) && identical(r2$motif, "etape_inconnue") &&
+    grepl("« positionnement », « fermeture », « homogeneite »", conditionMessage(r2), fixed = TRUE)
+})
+
+# --- C. Refus à l'exécution ------------------------------------------------------------
+
+T_UN <- reference(qh = replace(q_ref(1.2), 86L, 1))  # q = 1 à 85 ans (indice 86 : âges 0 à 120)
+# Cellule non exposée là où la table vaut 1 (le positionnement refuse un
+# attendu infini sur une cellule exposée).
+sans_exposition <- function(age, sexe = "H") {
+  j <- JEU; l <- j$sexe == sexe & j$age == age
+  j$exposition_centrale[l] <- 0; j$exposition_initiale[l] <- 0; j$evenements[l] <- 0; j
+}
+verifier("T15 (N) R3 : positionnement sur une table à q = 1 à 85 ans, x_r = 88 -> fermeture_apres_q_un (segment, âge 85, état taux_table_egal_un ; mutation : contrôle restreint à [x*, x_max])", {
+  r <- refus_de(construire(plan_f(fermeture = fe(age_raccordement = c(88, 88), age_min_ajustement = c(86, 82))),
+                           donnees = sans_exposition(85), tables = list(tv = T_UN)))
+  tous(list(motif = controle(r, "fermeture_apres_q_un", fragment = c("sexe = « H », âge 85, état « taux_table_egal_un »")),
+            details = identical(r$details$age, 85L) && identical(r$details$etat, "taux_table_egal_un")))
+})
+verifier("T15 sans fermeture : construction acceptée, intensité Inf à 85 ans, état estimee, etat_construite taux_table_egal_un (ADR 0020, point 5.2)", {
+  x <- construire(plan_f(fermeture = NULL), donnees = sans_exposition(85), tables = list(tv = T_UN))
+  v <- x$table$valeurs
+  l <- v$sexe == "H" & v$age == 85L
+  identical(v$intensite[l], Inf) && identical(v$etat[l], "estimee") && identical(v$etat_construite[l], "taux_table_egal_un") &&
+    identical(which(is.infinite(v$intensite)), which(l))
+})
+J_INT <- local({ j <- JEU; l <- j$sexe == "H" & j$age == 85; j$exposition_initiale[l] <- 0; j$exposition_centrale[l] <- 0
+  j$evenements[l] <- 0; j })
+verifier("T16 (N) R9 : lissage à E^i = 0 à 85 ans (état interpolee) dans [x*, x_max] -> etat_producteur_exclu, âge et état cités (mutation : exclusion silencieuse)", {
+  r <- refus_de(construire(plan_f(pos = NULL, lissage = LIS), donnees = J_INT))
+  controle(r, "etat_producteur_exclu", fragment = "sexe = « H », âge 85, état « interpolee »")
+})
+verifier("T16 même état à un âge remplacé hors de [x*, x_max] : aucun refus", {
+  x <- construire(plan_f(pos = NULL, lissage = LIS, fermeture = fe(age_min_ajustement = c(86, 82), age_raccordement = c(86, 88))),
+                  donnees = J_INT)
+  identical(x$etapes$lissage$resultat$table_lissee$etat[x$etapes$lissage$resultat$table_lissee$sexe == "H" &
+                                                            x$etapes$lissage$resultat$table_lissee$age == 85L], "interpolee") &&
+    is.list(x$table)
+})
+verifier("T17 (N) q = 0 dans P (taux_table_nul) -> denuit_goderniaux_taux_hors_domaine", {
+  t0 <- reference(qh = replace(q_ref(1.2), 88L, 0))
+  j <- JEU; j$evenements[j$sexe == "H" & j$age == 87] <- 0
+  controle(refus_de(construire(plan_f(), donnees = j, tables = list(tv = t0))), "denuit_goderniaux_taux_hors_domaine",
+           fragment = "sexe = « H », âge 87, q = 0, état « taux_table_nul »")
+})
+verifier("T17 (N) q = 1 dans P à un âge >= x_r -> denuit_goderniaux_taux_hors_domaine, et non R3", {
+  t1 <- reference(qh = replace(q_ref(1.2), 90L, 1))  # 89 ans
+  controle(refus_de(construire(plan_f(), donnees = sans_exposition(89), tables = list(tv = t1))),
+           "denuit_goderniaux_taux_hors_domaine",
+           fragment = "âge 89, q = 1")
+})
+verifier("T18 (N) segments discordants : segment déclaré absent des données, puis segment des données non déclaré", {
+  jh <- JEU[JEU$sexe == "H", ]
+  r1 <- refus_de(construire(plan_f(), donnees = jh))
+  r2 <- refus_de(construire(plan_f(fermeture = fe(cle_sexe = "H", age_raccordement = 86, age_fin_table = 110,
+                                                   provenance_age_fin_table = "x", age_min_ajustement = 80,
+                                                   age_max_ajustement = 90))))
+  tous(list(absent = controle(r1, "segments_fermeture_discordants", fragment = "absent(s) des données : sexe = « F »"),
+            non_declare = controle(r2, "segments_fermeture_discordants", fragment = "non déclaré(s) : sexe = « F »")))
+})
+
+# --- D. Table finale ------------------------------------------------------------------
+
+verifier("T19 (N) plan sans étape productrice : x$table NULL (mutation : table toujours produite)",
+         is.null(construire(plan_f(fermeture = NULL, pos = NULL))$table))
+verifier("T20 (P) sans fermeture : six noms, tout estimee, zone_fermee et intensite_analytique NULL, sorties (2 lignes, textes du § 1.8), clés, âges, q et état identical() à la table construite, intensité identical() à -log1p(-qx)", {
+  t <- X0$table; v <- t$valeurs
+  tc <- X0$etapes$positionnement$resultat$table_positionnee
+  so <- tablexp:::SORTIES_TABLE_FINALE
+  tous(list(noms = identical(names(t), c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee")),
+            axes = identical(t$axes, "age") && identical(t$cles, c("transition", "sexe")),
+            estimee = all(v$etat == "estimee"),
+            nul = is.null(t$zone_fermee) && is.null(t$intensite_analytique),
+            sorties = identical(t$sorties, tablexp:::texte_moteur(so)) && identical(so$sortie, c("qx", "intensite")) &&
+              identical(so$pas, c(1, 1)) && identical(so$nature, c("probabilite_discrete", "constante_par_morceaux")),
+            regle = identical(so$regle[2L], "m_x = −ln(1 − q_x), calculée par log1p ; image de q_x, aucune estimation propre"),
+            valeurs = identical(lapply(v[c("sexe", "age", "qx")], identity), lapply(tc[c("sexe", "age", "qx")], identity)) &&
+              identical(v$etat_construite, tc$etat),
+            transition = all(v$transition == "vivant_decede"),
+            intensite = identical(v$intensite, -log1p(-v$qx))))
+})
+verifier("T21 (P) avec fermeture, deux segments d'omega différents : états contigus, une ligne fin_de_table par table (la dernière, qx 1, Inf), aucun autre Inf, lignes estimee identical() à la table construite, etat_construite NA au-delà de la plage, âges remplacés x_r:max ; x$table identical() à table_finale() relue (ADR 0020, point 8.1)", {
+  tc <- X$etapes$positionnement$resultat$table_positionnee
+  ok <- list()
+  for (s in c("F", "H")) {
+    v <- V[V$sexe == s, ]
+    xr <- if (s == "H") 86L else 88L; w <- if (s == "H") 110L else 115L
+    r <- match(v$etat, tablexp:::ETATS_TABLE_FINALE)
+    c_ <- tc[tc$sexe == s & tc$age < xr, ]
+    ok[[s]] <- !is.unsorted(r) && sum(v$etat == "fin_de_table") == 1L && v$etat[nrow(v)] == "fin_de_table" &&
+      identical(v$qx[nrow(v)], 1) && identical(v$intensite[nrow(v)], Inf) && identical(v$age[nrow(v)], w) &&
+      identical(lapply(v[v$etat == "estimee", c("sexe", "age", "qx")], identity), lapply(c_[c("sexe", "age", "qx")], identity)) &&
+      identical(v$etat_construite[v$etat == "estimee"], c_$etat) &&
+      identical(is.na(v$etat_construite), v$age > 90L) && identical(v$age[v$etat == "remplacee"], xr:90L)
+  }
+  relue <- tablexp:::table_finale(X$etapes$positionnement$resultat$table_positionnee,
+                                  X$etapes$positionnement$parametres$plage_ages, X$etapes$fermeture$resultat,
+                                  X$etapes$donnees$parametres$transition, X$fiche$plan$segmentation)
+  tous(c(ok, list(un_inf = sum(is.infinite(V$intensite)) == 2L, ordre_segments = identical(unique(V$sexe), unique(tc$sexe)),
+                  relue = identical(X$table, relue))))
+})
+verifier("T22 (N) blocs vides et bornes NA de zone_fermee : x_r = min(plage) (aucun estimee, discontinuite NA), x_r = max + 1 (aucun remplacee), omega = max + 1 (aucun extrapolee) (mutation : bornes d'un ensemble vide mises à x_r)", {
+  x1 <- construire(plan_f(fermeture = fe(age_raccordement = c(40, 88), age_min_ajustement = c(40, 82))))
+  x2 <- construire(plan_f(fermeture = fe(age_raccordement = c(91, 88))))
+  x3 <- construire(plan_f(fermeture = fe(age_fin_table = c(91, 115))))
+  z1 <- x1$table$zone_fermee[x1$table$zone_fermee$sexe == "H", ]
+  z2 <- x2$table$zone_fermee[x2$table$zone_fermee$sexe == "H", ]
+  z3 <- x3$table$zone_fermee[x3$table$zone_fermee$sexe == "H", ]
+  v1 <- x1$table$valeurs; v2 <- x2$table$valeurs; v3 <- x3$table$valeurs
+  s1 <- x1$etapes$fermeture$resultat$segments
+  tous(list(estimee = !any(v1$sexe == "H" & v1$etat == "estimee") && is.na(s1$discontinuite[s1$sexe == "H"]) &&
+              is.na(s1$q_avant_raccordement[s1$sexe == "H"]),
+            remplacee = !any(v2$sexe == "H" & v2$etat == "remplacee") && is.na(z2$age_min_remplacee) &&
+              is.na(z2$age_max_remplacee) && identical(z2$age_min_extrapolee, 91L),
+            extrapolee = !any(v3$sexe == "H" & v3$etat == "extrapolee") && is.na(z3$age_min_extrapolee) &&
+              is.na(z3$age_max_extrapolee) && identical(v3$age[v3$sexe == "H" & v3$etat == "fin_de_table"], 91L),
+            T12 = identical(v3$qx[v3$sexe == "H" & v3$age == 91L], 1),
+            groupes = identical(x3$etapes$fermeture$resultat$observations_groupes$etat[2L], "ensemble_vide") ||
+              identical(x3$etapes$fermeture$resultat$observations_groupes$etat[4L], "ensemble_vide"),
+            z1 = identical(z1$age_min_remplacee, 40L)))
+})
+CTF <- function(f, fermee = TRUE, x = X) tablexp:::controler_table_finale(f, tablexp:::table_construite(x$etapes, "sexe", names(x$etapes)[!is.na(tablexp:::ETAPES$table_construite[match(names(x$etapes), tablexp:::ETAPES$etape)])]), "sexe", fermee)
+verifier("T23 (N) contrat de controler_table_finale() : neuf invariants violés seuls -> erreur « controler_table_finale() », jamais refus_tablexp (mutation : un contrôle retiré)", {
+  t <- X$table
+  m <- list(
+    i = { u <- t; u$axes <- NULL; u },
+    ii = { u <- t; u$axes <- "duree"; u },
+    iii = { u <- t; u$valeurs$etat[3L] <- NA; u },
+    iv = { u <- t; u$valeurs$age[2L] <- 99L; u },
+    v = { u <- t; u$valeurs$intensite[1L] <- u$valeurs$intensite[1L] * (1 + 1e-15) + 1e-18; u },
+    vi = { u <- t; u$valeurs$etat[nrow(u$valeurs) - 1L] <- "fin_de_table"; u },
+    vii = { u <- t; u$valeurs$qx[1L] <- u$valeurs$qx[1L] / 2; u$valeurs$intensite[1L] <- -log1p(-u$valeurs$qx[1L]); u },
+    viii = { u <- t; v <- u$valeurs; h <- v$sexe == "H"; u$valeurs <- rbind(v[h, ], v[!h, ]); rownames(u$valeurs) <- NULL; u },
+    ix = { u <- t; u["zone_fermee"] <- list(NULL); u })
+  base <- is.null(erreur_de(CTF(t)))
+  res <- vapply(names(m), function(k) {
+    e <- erreur_de(CTF(m[[k]]))
+    !is.null(e) && !inherits(e, "refus_tablexp") && startsWith(conditionMessage(e), sprintf("controler_table_finale() : invariant (%s)", k))
+  }, NA)
+  if (!base) "table de référence rejetée" else if (all(res)) TRUE else paste("invariants non relevés :", paste(names(m)[!res], collapse = ", "))
+})
+verifier("T23 sans fermeture : un état autre que estimee, ou une zone_fermee, -> erreur de programmation", {
+  t <- X0$table
+  u <- t; u$valeurs$etat[1L] <- "remplacee"
+  w <- t; w$zone_fermee <- X$table$zone_fermee
+  is.null(erreur_de(CTF(t, FALSE, X0))) && !is.null(erreur_de(CTF(u, FALSE, X0))) && !is.null(erreur_de(CTF(w, FALSE, X0)))
+})
+verifier("T24 (N) unicité, par parse() : une seule définition de table_finale dans R/ (R/fermeture.R) et un seul appel, dans R/construire_table.R", {
+  racine <- RACINE
+  defs <- character(0); appels <- character(0)
+  for (f in list.files(file.path(racine, "R"), pattern = "\\.R$", full.names = TRUE)) {
+    e <- parse(f, keep.source = FALSE, encoding = "UTF-8")
+    for (x in as.list(e)) {
+      if (is.call(x) && identical(x[[1L]], as.name("<-")) && identical(x[[2L]], as.name("table_finale")))
+        defs <- c(defs, basename(f))
+      visiter <- function(y) {
+        if (is.call(y)) {
+          if (identical(y[[1L]], as.name("table_finale"))) appels <<- c(appels, basename(f))
+          for (k in as.list(y)[-1L]) if (!missing(k)) visiter(k)
+        }
+      }
+      visiter(if (is.call(x) && identical(x[[1L]], as.name("<-"))) x[[3L]] else x)
+    }
+  }
+  identical(defs, "fermeture.R") && identical(appels, "construire_table.R")
+})
+verifier("T25 (N) l_omega / l_x_r : identical() à exp(-somme des intensités de x_r à omega - 1), égal au produit des (1 - q) à 1e-12 en relatif (mutation : omega inclus dans la somme, valeur 0)", {
+  z <- X$table$zone_fermee
+  ok <- vapply(seq_len(nrow(z)), function(i) {
+    v <- V[V$sexe == z$sexe[i] & V$age >= z$age_raccordement[i] & V$age < z$age_fin_table[i], ]
+    a <- exp(-sum(v$intensite)); p <- prod(1 - v$qx)
+    identical(z$l_fin_sur_l_raccordement[i], a) && abs(a - p) <= 1e-12 * p && a > 0
+  }, NA)
+  all(ok)
+})
+
+# --- E. Observations en zone fermée -----------------------------------------------------
+
+OA <- F_$resultat$observations_ages
+verifier("T26 (P) par âge : D et E^c sommés de la table d'exposition, A = E^c x intensité (identical()), O/A, états ; omega limité à D et E^c", {
+  ex <- X$etapes$exposition$resultat$exposition
+  ok <- list()
+  for (i in seq_len(nrow(OA))) {
+    e <- ex[ex$sexe == OA$sexe[i] & ex$age == OA$age[i], ]
+    d <- sum(e$evenements); c_ <- sum(e$exposition_centrale); i_ <- sum(e$exposition_initiale)
+    m <- V$intensite[V$sexe == OA$sexe[i] & V$age == OA$age[i]]
+    fin <- OA$etat[i] == "fin_de_table"
+    a <- if (fin) NA_real_ else c_ * m
+    ok[[i]] <- identical(OA$evenements[i], d) && identical(OA$exposition_centrale[i], c_) &&
+      identical(OA$attendus[i], a) && identical(OA$exposition_initiale[i], i_) &&
+      identical(OA$rapport_oa[i], if (!fin && a > 0) d / a else NA_real_) &&
+      identical(OA$etat_observation[i], if (fin) "fin_de_table" else if (c_ == 0) "exposition_nulle" else "produite")
+  }
+  all(unlist(ok)) && any(OA$etat_observation == "exposition_nulle") && sum(OA$etat_observation == "fin_de_table") == 2L
+})
+verifier("T27 (N) groupes : O, A, O/A et bornes identical() à stats::poisson.test(O, A, conf.level = niveau)$conf.int, dont un groupe à O = 0 (borne inférieure 0 ; mutation : intervalle de Wald ou de Byar)", {
+  g <- F_$resultat$observations_groupes
+  ok <- vapply(which(g$etat == "produite"), function(i) {
+    ci <- as.vector(stats::poisson.test(g$evenements[i], g$attendus[i], conf.level = 0.95)$conf.int)
+    identical(c(g$borne_inf[i], g$borne_sup[i]), ci) && identical(g$rapport_oa[i], g$evenements[i] / g$attendus[i])
+  }, NA)
+  zero <- tablexp:::intervalle_garwood_fermeture(0, 2.5, 0.9)
+  all(ok) && length(ok) >= 2L &&
+    identical(zero, as.vector(stats::poisson.test(0, 2.5, conf.level = 0.9)$conf.int)) && identical(zero[1L], 0) &&
+    identical(tablexp:::intervalle_garwood_fermeture(11, 8.5, 0.99),
+              as.vector(stats::poisson.test(11, 8.5, conf.level = 0.99)$conf.int))
+})
+verifier("T27 groupe extrapolee : seuls les âges extrapolés à exposition positive", {
+  g <- F_$resultat$observations_groupes; o <- OA
+  ge <- g[g$groupe == "extrapolee" & g$sexe == "H", ]
+  a <- o$age[o$sexe == "H" & o$etat == "extrapolee" & o$exposition_centrale > 0]
+  identical(ge$ages, length(a)) && identical(ge$age_min, min(a)) && identical(ge$age_max, max(a)) &&
+    identical(ge$evenements, sum(o$evenements[o$sexe == "H" & o$age %in% a]))
+})
+verifier("T28 (N) par_annee : à 90 ans, D et E^c sommés sur les années (30 et 3), non ceux de la dernière année (20 et 2) (ADR 0020, point 16.4 ; mutation : grille_plage(…, FALSE, …))", {
+  tc <- data.frame(sexe = rep("H", 51L), age = 40:90, qx = q_ref(1)[41:91], etat = "produite", stringsAsFactors = FALSE)
+  ex <- data.frame(sexe = "H", age = c(88L, 89L, 90L, 88L, 89L, 90L), annee = rep(c(2015L, 2016L), each = 3L),
+                   exposition_centrale = c(5, 5, 10, 5, 5, 20), evenements = c(0L, 0L, 1L, 0L, 0L, 2L),
+                   stringsAsFactors = FALSE)
+  r <- tablexp:::calculer_fermeture(tc, c(40, 90), ex, TRUE, "sexe", "denuit_goderniaux", 0.95, "H", character(0), 86, 100,
+                                    "x", 80, 90)
+  o <- r$resultat$observations_ages
+  identical(o$exposition_centrale[o$age == 90L], 30) && identical(o$evenements[o$age == 90L], 3L)
+})
+verifier("T28 intégration : positionnement sous par_annee sur agrégats à deux années -> observations égales à la somme des années", {
+  j <- rbind(transform(JEU, annee = 2016), transform(JEU, annee = 2017, exposition_centrale = exposition_centrale / 2,
+                                                       evenements = round(evenements / 2)))
+  j$exposition_initiale <- j$exposition_centrale + j$evenements / 2
+  x <- construire_table(j, c(ROLES, annee = "annee"), plan_f(par_annee = TRUE), tables_reference = list(tv = T_HF))
+  o <- x$etapes$fermeture$resultat$observations_ages
+  l <- o$sexe == "H" & o$age == 90L
+  identical(o$exposition_centrale[l], sum(j$exposition_centrale[j$sexe == "H" & j$age == 90])) &&
+    identical(o$evenements[l], as.integer(sum(j$evenements[j$sexe == "H" & j$age == 90])))
+})
+verifier("T29 (N) agrégats sans E^c (lissage wh_quadratique sur E^i) : aucun refus, D et E^i restitués, A, O/A et bornes NA, état exposition_centrale_absente (mutation : A = E^i q)", {
+  j <- JEU[c("sexe", "age", "evenements", "exposition_initiale")]
+  ro <- ROLES[c("sexe", "age", "evenements", "exposition_initiale")]
+  p <- plan_f(pos = NULL, lissage = LIS); p$etapes$brut$estimateurs <- "binomial"
+  x <- construire_table(j, ro, p)
+  o <- x$etapes$fermeture$resultat$observations_ages
+  g <- x$etapes$fermeture$resultat$observations_groupes
+  ex <- x$etapes$exposition$resultat$exposition
+  tous(list(colonnes = identical(names(ex)[names(ex) %in% c("exposition_centrale", "exposition_initiale")], "exposition_initiale"),
+            etats = all(o$etat_observation[o$etat != "fin_de_table"] == "exposition_centrale_absente"),
+            na = all(is.na(o$attendus)) && all(is.na(o$rapport_oa)) && all(is.na(o$exposition_centrale)),
+            ei = identical(o$exposition_initiale[o$sexe == "H" & o$age == 90L], j$exposition_initiale[j$sexe == "H" & j$age == 90]),
+            groupes = all(g$etat[g$ages > 0L] == "exposition_centrale_absente") && all(is.na(g$borne_inf)) &&
+              all(!is.na(g$evenements[g$ages > 0L]))))
+})
+verifier("T30 (N) ensemble vide (ensemble_vide, ages 0, reste NA), A = 0 (attendus_nuls : A = 0 restitué, rapport et bornes NA), exposition au-delà de omega restituée dans segments", {
+  x2 <- construire(plan_f(fermeture = fe(age_raccordement = c(91, 88))))
+  g <- x2$etapes$fermeture$resultat$observations_groupes
+  gv <- g[g$sexe == "H" & g$groupe == "remplacee", ]
+  tc <- data.frame(sexe = "H", age = 40:90, qx = q_ref(1)[41:91], etat = "produite", stringsAsFactors = FALSE)
+  ex <- data.frame(sexe = "H", age = c(88L, 95L, 101L), exposition_centrale = c(0, 3, 2), evenements = c(1L, 0L, 1L),
+                   stringsAsFactors = FALSE)
+  r <- tablexp:::calculer_fermeture(tc, c(40, 90), ex, FALSE, "sexe", "denuit_goderniaux", 0.95, "H", character(0), 86, 100,
+                                    "x", 80, 90)
+  gr <- r$resultat$observations_groupes
+  s <- r$resultat$segments
+  tous(list(vide = identical(gv$ages, 0L) && identical(gv$etat, "ensemble_vide") && is.na(gv$evenements) && is.na(gv$age_min),
+            nuls = identical(gr$etat[gr$groupe == "remplacee"], "attendus_nuls") && identical(gr$evenements[1L], 1L) &&
+              identical(gr$attendus[1L], 0) && is.na(gr$rapport_oa[1L]) && is.na(gr$borne_inf[1L]) &&
+              is.na(gr$borne_sup[1L]),
+            au_dela = identical(s$evenements_au_dela_fin_table, 1L) && identical(s$exposition_au_dela_fin_table, 2)))
+})
+
+# --- E bis. Discontinuité et rapport de remplacement non définis (reprise de #430,
+# question de l'audit tranchée par actuary : NA sous un état nommé, jamais Inf)
+
+aucun_inf <- function(res) {
+  d <- unlist(lapply(res, function(t) unlist(t[vapply(t, is.double, NA)], use.names = FALSE)), use.names = FALSE)
+  !any(is.infinite(d))
+}
+J_Q0_85 <- local({ j <- JEU; j$evenements[j$sexe == "H" & j$age == 85] <- 0; j })
+J_Q0_89 <- local({ j <- JEU; j$evenements[j$sexe == "H" & j$age == 89] <- 0; j })
+X_Q0_85 <- construire(plan_f(fermeture = fe(age_raccordement = c(86, 88), age_min_ajustement = c(86, 82),
+                                            age_fin_table = c(100, 115))),
+                      donnees = J_Q0_85, tables = list(tv = reference(qh = replace(q_ref(1.2), 86L, 0))))
+X_Q0_89 <- construire(plan_f(fermeture = fe(age_raccordement = c(86, 88), age_max_ajustement = c(88, 90),
+                                            age_fin_table = c(100, 115))),
+                      donnees = J_Q0_89, tables = list(tv = reference(qh = replace(q_ref(1.2), 90L, 0))))
+verifier("Q-audit cas 1 : q = 0 à 85 ans (taux_table_nul), x* = x_r = 86 -> q_avant_raccordement identical(0), discontinuite NA, état q_avant_nul, aucun Inf (mutation : garde retirée, Inf)", {
+  s <- X_Q0_85$etapes$fermeture$resultat$segments
+  h <- s$sexe == "H"
+  identical(X_Q0_85$etapes$positionnement$resultat$table_positionnee$etat[
+    X_Q0_85$etapes$positionnement$resultat$table_positionnee$sexe == "H" &
+      X_Q0_85$etapes$positionnement$resultat$table_positionnee$age == 85L], "taux_table_nul") &&
+    identical(s$q_avant_raccordement[h], 0) && is.na(s$discontinuite[h]) && identical(s$etat_discontinuite[h], "q_avant_nul") &&
+    identical(s$etat_discontinuite[!h], "produite") && aucun_inf(X_Q0_85$etapes$fermeture$resultat)
+})
+verifier("Q-audit cas 2 : q = 0 à 89 ans, x_max = 88, x_r = 86 -> à 89 ans rapport NA, état qx_construite_nulle, qx_construite identical(0), qx_fermee > 0 ; autres âges produite ; aucun Inf", {
+  r <- X_Q0_89$etapes$fermeture$resultat$remplacement
+  l <- r$sexe == "H" & r$age == 89L
+  identical(names(r)[match("rapport", names(r)) + 1L], "etat_rapport") &&
+    is.na(r$rapport[l]) && identical(r$etat_rapport[l], "qx_construite_nulle") && identical(r$qx_construite[l], 0) &&
+    r$qx_fermee[l] > 0 && all(r$etat_rapport[!l] == "produite") && !anyNA(r$rapport[!l]) &&
+    aucun_inf(X_Q0_89$etapes$fermeture$resultat)
+})
+verifier("Q-audit témoins : premier_age_plage (x_r = min(plage) : q_avant et discontinuite NA) et produite ; colonne etat_discontinuite juste après discontinuite ; constantes d'états ; aucun Inf dans le résultat de l'étape du jeu principal", {
+  x1 <- construire(plan_f(fermeture = fe(age_raccordement = c(40, 88), age_min_ajustement = c(40, 82))))
+  s1 <- x1$etapes$fermeture$resultat$segments; s <- F_$resultat$segments
+  h <- s1$sexe == "H"
+  identical(names(s)[match("discontinuite", names(s)) + 1L], "etat_discontinuite") &&
+    identical(s1$etat_discontinuite[h], "premier_age_plage") && is.na(s1$q_avant_raccordement[h]) &&
+    is.na(s1$discontinuite[h]) && all(s$etat_discontinuite == "produite") &&
+    identical(s$discontinuite, s$q_raccordement / s$q_avant_raccordement) &&
+    identical(tablexp:::ETATS_DISCONTINUITE, c("produite", "premier_age_plage", "q_avant_nul")) &&
+    identical(tablexp:::ETATS_RAPPORT_REMPLACEMENT, c("produite", "qx_construite_nulle")) &&
+    aucun_inf(F_$resultat) && aucun_inf(x1$etapes$fermeture$resultat)
+})
+verifier("Q-audit : remplacement vide (x_r = max + 1) -> etat_rapport character(0)", {
+  r <- construire(plan_f(fermeture = fe(age_raccordement = c(91, 91))))$etapes$fermeture$resultat$remplacement
+  nrow(r) == 0L && identical(r$etat_rapport, character(0)) && identical(r$rapport, numeric(0))
+})
+
+# --- F. coherence_regularite (nature finale) ---------------------------------------------
+
+COH <- list(tables_reference = character(0), plage_ages = c(40, 90), ordres = c(1, 2), ordre_variable = "sexe",
+            ordre_superieur = "H", ordre_inferieur = "F")
+XC <- construire(plan_f(coherence = COH))
+XC0 <- construire(plan_f(coherence = COH, fermeture = NULL))
+verifier("T31 (N) finale = NULL : sortie identical() à l'appel sans l'argument ; 9 et 11 colonnes ; statuts inchangés (mutation : colonne etat toujours ajoutée)", {
+  tc <- XC0$etapes$positionnement$resultat$table_positionnee
+  vide <- stats::setNames(list(), character(0))
+  a <- tablexp:::calculer_coherence_regularite(tc, vide, "sexe", c(40, 90), c(1, 2), "sexe", "H", "F", "dernier_anniversaire")
+  b <- tablexp:::calculer_coherence_regularite(tc, vide, "sexe", c(40, 90), c(1, 2), "sexe", "H", "F", "dernier_anniversaire",
+                                               finale = NULL)
+  identical(a, b) && identical(a[c("parametres", "resultat", "diagnostics")], XC0$etapes$coherence_regularite) &&
+    ncol(a$resultat$ages) == 9L && ncol(a$resultat$ordre_segments) == 11L &&
+    identical(a$parametres$statuts, tablexp:::STATUTS_COHERENCE_REGULARITE)
+})
+verifier("T32 (P) avec fermeture : lignes finale du premier âge à omega par segment, colonne etat (NA ailleurs), etat_superieure et etat_inferieure, paires finale aux âges communs, aucune régularité finale, 4 statuts, ligne finale en 2e position de parametres$tables, diagnostics existants identical() à ceux sans finale", {
+  cr <- XC$etapes$coherence_regularite; cr0 <- XC0$etapes$coherence_regularite
+  a <- cr$resultat$ages
+  af <- a[a$nature == "finale", ]
+  os <- cr$resultat$ordre_segments
+  tous(list(
+    ages_f = identical(range(af$age[af$segment == "sexe = H"]), c(40L, 110L)) &&
+      identical(range(af$age[af$segment == "sexe = F"]), c(40L, 115L)),
+    etat = identical(names(a)[ncol(a)], "etat") && all(is.na(a$etat[a$nature != "finale"])) &&
+      identical(af$etat, V$etat[order(match(V$sexe, unique(V$sexe)))]),
+    colonnes_os = identical(names(os)[12:13], c("etat_superieure", "etat_inferieure")) &&
+      all(is.na(os$etat_superieure[os$nature != "finale"])),
+    communs = identical(os$age[os$nature == "finale"], 40:110) &&
+      identical(os$etat_superieure[os$nature == "finale" & os$age == 110L], "fin_de_table") &&
+      identical(os$etat_inferieure[os$nature == "finale" & os$age == 110L], "extrapolee"),
+    regularite = !any(cr$resultat$regularite$nature == "finale"),
+    statuts = identical(cr$parametres$statuts, rbind(tablexp:::STATUTS_COHERENCE_REGULARITE, tablexp:::STATUTS_FINALE_COHERENCE)) &&
+      nrow(tablexp:::STATUTS_FINALE_COHERENCE) == 4L,
+    tables = identical(cr$parametres$tables$nature, c("construite", "finale")) &&
+      identical(cr$parametres$tables$nom[2L], tablexp:::NOM_TABLE_FINALE),
+    synthese = identical(names(cr$resultat$ordre_segments_synthese), names(cr0$resultat$ordre_segments_synthese)) &&
+      identical(cr$resultat$ordre_segments_synthese$nature, c("construite", "finale")),
+    diagnostics = identical(cr$diagnostics[names(cr0$diagnostics)], cr0$diagnostics) &&
+      identical(setdiff(names(cr$diagnostics), names(cr0$diagnostics)),
+                c("finale_segments_evalues", "finale_ages_evalues", "finale_croissance_en_defaut",
+                  "finale_differences_en_defaut", "finale_ordre_segments_en_defaut"))))
+})
+verifier("T33 (N) forme attendue (I3) : table finale à la main, âges 60 à 120, DG à partir de 90 (c = ln(0,4)/400, omega = 120) : âges >= 90 en défaut de differences_croissantes exactement 105:118 (résultat exact sur les valeurs enregistrées)", {
+  ages <- 60:120
+  c0 <- log(0.4) / 400
+  q <- ifelse(ages < 90, 0.4 * exp(c0 * 900) * exp(0.09 * (ages - 90)), exp(c0 * (120 - ages)^2))
+  q[ages == 120] <- 1
+  et <- ifelse(ages < 90, "estimee", "extrapolee"); et[length(et)] <- "fin_de_table"
+  fin <- list(valeurs = data.frame(transition = "t", age = ages, qx = q, intensite = -log1p(-q), etat = et,
+                                   etat_construite = NA_character_, stringsAsFactors = FALSE))
+  tc <- data.frame(age = 60:90, qx = q[1:31], etat = "produite", stringsAsFactors = FALSE)
+  r <- tablexp:::calculer_coherence_regularite(tc, list(), character(0), c(60, 90), 1, character(0), character(0),
+                                               character(0), "dernier_anniversaire", finale = fin)
+  a <- r$resultat$ages
+  d <- a$age[a$nature == "finale" & a$age >= 90L & a$differences_croissantes %in% FALSE]
+  identical(d, 105:118)
+})
+
+# --- G. Orchestration, fiche, rejeu, rapport ------------------------------------------------
+
+verifier("T34 ETAPES : fermeture au rang 6, après positionnement et avant homogeneite, module fermeture, calculer_fermeture, préalables donnees et exposition, non aléatoire, table_construite NA ; MATRICE_RECETTES : 3 lignes oui", {
+  e <- tablexp:::ETAPES; k <- match("fermeture", e$etape)
+  m <- tablexp:::MATRICE_RECETTES[tablexp:::MATRICE_RECETTES$etape == "fermeture", ]
+  identical(k, 6L) && identical(e$etape[k + c(-1L, 1L)], c("positionnement", "homogeneite")) &&
+    identical(e$module[k], "fermeture") && identical(e$fonction[k], "calculer_fermeture") &&
+    identical(e$prealable[[k]], c("donnees", "exposition")) && identical(e$aleatoire[k], FALSE) &&
+    is.na(e$table_construite[k]) && nrow(e) == 10L &&
+    identical(m$recette, c("lignes_dates_completes", "agregats", "stocks_successifs")) && all(m$admis == "oui") &&
+    all(is.na(m$role_requis)) && all(is.na(m$motif)) && all(is.na(m$estimateur))
+})
+verifier("T35 fiche : mêmes champs avec et sans fermeture, VERSION_FICHE = 6 (ADR 0020, point 12.1)",
+         identical(names(X$fiche), names(X0$fiche)) && identical(tablexp:::VERSION_FICHE, 6L) &&
+           identical(X$fiche$version_fiche, 6L))
+verifier("T36 rejouer_fiche() sur une construction fermée : résultat identical() hors execution", {
+  r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(X$fiche)), tables_reference = list(tv = T_HF))
+  identical(sans_execution(r$construction), sans_execution(X))
+})
+verifier("T37 graphe : arête construire_table -> fermeture ; aucune arête de fermeture vers validation, rapport ou construire_table", {
+  sortie <- executer_rscript(file.path(RACINE, "tests", "controles", "graphe_modules.R"), file.path(RACINE, "R"))
+  s <- sortie$sortie
+  identical(sortie$statut, 0L) && any(grepl("construire_table -> fermeture", s, fixed = TRUE)) &&
+    !any(grepl("^ *fermeture -> (validation|rapport|construire_table)", s))
+})
+verifier("T39 (P) rapport, trois objets : sections etape concordantes avec ETAPES$etape ; mention de la table non fermée mot pour mot ; mention A9 et phrase H par segment avec m et omega ; ni « art. 22 » ni « best estimate » ; octets identiques sur deux constructions identiques", {
+  html <- function(x) { h <- rawToChar(ecrire_rapport(x)); Encoding(h) <- "UTF-8"; h }
+  s <- tablexp:::SECTIONS_RAPPORT
+  h0 <- html(construire(plan_f(fermeture = NULL, pos = NULL))); h1 <- html(X0); h2 <- html(X)
+  m <- tablexp:::MENTIONS_RAPPORT
+  esc <- function(t) gsub("'", "&#39;", gsub("\"", "&quot;", gsub(">", "&gt;", gsub("<", "&lt;", gsub("&", "&amp;", t, fixed = TRUE), fixed = TRUE), fixed = TRUE), fixed = TRUE), fixed = TRUE)
+  tous(list(
+    etapes = identical(s$etape[s$nature == "etape"], tablexp:::ETAPES$etape),
+    sans_table = grepl(m[["table_finale_absente"]], h0, fixed = TRUE),
+    non_fermee = grepl(m[["table_non_fermee"]], h1, fixed = TRUE) && !grepl(m[["table_non_fermee"]], h2, fixed = TRUE),
+    a9 = grepl("Zone fermée du segment sexe = &quot;H&quot; : âges 86 à 110 ; méthode &quot;denuit_goderniaux&quot; ; âges remplacés 86 à 90 (plage de la table construite) ; âges extrapolés 91 à 109", h2, fixed = TRUE) &&
+      grepl("Zone fermée du segment sexe = &quot;F&quot; : âges 88 à 115", h2, fixed = TRUE),
+    h = grepl("Segment sexe = &quot;H&quot; : Les valeurs de la zone fermée résultent d'une hypothèse de construction (méthode &quot;denuit_goderniaux&quot;, âge de fin de table 110 déclaré)", h2, fixed = TRUE),
+    comparaisons = all(vapply(list(h0, h1, h2), grepl, NA, pattern = m[["table_comparaisons"]], fixed = TRUE)),
+    portee = grepl(m[["fermeture_portee"]], h2, fixed = TRUE),
+    interdits = !any(grepl("art. 22|best estimate", c(h0, h1, h2), ignore.case = TRUE)),
+    octets = identical(ecrire_rapport(X), ecrire_rapport(construire(plan_f())))))
+})
+verifier("T40 constat de construction : un seul appel de table_finale() par construction (compteur sous trace())", {
+  ns <- asNamespace("tablexp")
+  n <- 0L
+  suppressMessages(trace("table_finale", function() n <<- n + 1L, where = ns, print = FALSE))
+  on.exit(suppressMessages(untrace("table_finale", where = ns)))
+  invisible(construire(plan_f()))
+  n1 <- n; n <- 0L
+  invisible(construire(plan_f(fermeture = NULL)))
+  n2 <- n; n <- 0L
+  invisible(construire(plan_f(fermeture = NULL, pos = NULL)))
+  identical(c(n1, n2, n), c(1L, 1L, 0L))
+})
+verifier("T44 ETATS_PRODUCTEUR_EXCLUS_FERMETURE inclus dans ETATS_TABLE_LISSEE ; états et méthodes", {
+  all(tablexp:::ETATS_PRODUCTEUR_EXCLUS_FERMETURE %in% tablexp:::ETATS_TABLE_LISSEE) &&
+    identical(tablexp:::ETATS_TABLE_FINALE, c("estimee", "remplacee", "extrapolee", "fin_de_table")) &&
+    identical(tablexp:::METHODES_FERMETURE, "denuit_goderniaux") &&
+    identical(tablexp:::DESIGNATEURS_FERMETURE, c(sexe = "cle_sexe", segment = "cle_segment")) &&
+    identical(unname(names(tablexp:::DESIGNATEURS_FERMETURE)), tablexp:::ROLES_SEGMENTATION)
+})
+verifier("paramètres et diagnostics de l'étape : échos dans l'ordre du catalogue, plage de la table construite, textes A5, E1, statuts (toutes les lignes) ; diagnostics integer", {
+  p <- F_$parametres; d <- F_$diagnostics
+  tous(list(noms = identical(names(p), c(tablexp:::PARAMETRES_ETAPES$fermeture$parametre, "plage_table_construite", "forme",
+                                         "reference_methode", "ecarts", "statuts")),
+            plage = identical(p$plage_table_construite, c(40, 90)),
+            forme = startsWith(p$forme, "forme ln q = c(ω − x)², q_ω = 1, dérivée nulle en ω"),
+            ecarts = grepl("quatre écarts d'ELT 1.7 non retenus", p$ecarts, fixed = TRUE),
+            statuts_textes = identical(p$statuts$statut[p$statuts$grandeur == "discontinuite"],
+                                       "q_{x_r} / q_{x_r − 1}, première valeur fermée sur dernière valeur estimée ; descriptif, aucun lissage du raccord ; NA si x_r est le premier âge de la plage (état premier_age_plage) ou si q_{x_r − 1} vaut 0 (état q_avant_nul : rapport non défini, q_{x_r − 1} restitué)") &&
+              identical(p$statuts$statut[p$statuts$grandeur == "remplacement"],
+                        "q fermé / q construit à chaque âge remplacé ; descriptif ; NA si q construit vaut 0 (état qx_construite_nulle : rapport non défini, les deux q restitués)"),
+            reference = identical(p$reference_methode, paste("note II1291-11 v1.4, « Construction et validation des références de mortalité de place », fichier", "II1291-11_v1.4.pdf (jeu ISFA), SHA-256 57d86b3286b75105fba2602b38b43cd07f0329d68b92f019f96afd4607d25e3e,", "§ 2.5, p. 9/37 (paragraphe « Fermeture des tables ») ; référence de place, écarts documentés ; fermeture", "décrite d'après cette note ; Denuit et Goderniaux (2005), « Closing and projecting life tables using", "log-linear models », Bulletin of the Swiss Association of Actuaries (1), 29-48 : non lu, aucune forme", "n'est attribuée à l'article")),
+            statuts = identical(p$statuts$grandeur, c("c_estime", "r2_centre", "qx_remplacee", "qx_extrapolee", "fin_de_table",
+                                                      "discontinuite", "remplacement", "attendus", "intervalle",
+                                                      "exposition_centrale_absente", "au_dela_fin_table")),
+            diagnostics = identical(d, list(segments_fermes = 2L, ages_remplaces = 8L, ages_extrapoles = 43L,
+                                            ages_ajustement = 20L))))
+})
+verifier("resultat$remplacement : âges x_r à max(plage), rapport q fermé / q construit", {
+  r <- F_$resultat$remplacement
+  tc <- X$etapes$positionnement$resultat$table_positionnee
+  qc <- tc$qx[match(paste(r$sexe, r$age), paste(tc$sexe, tc$age))]
+  identical(r$qx_construite, qc) && identical(r$rapport, r$qx_fermee / qc) && nrow(r) == 8L &&
+    all(r$etat_rapport == "produite")
+})

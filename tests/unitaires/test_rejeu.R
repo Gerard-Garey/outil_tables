@@ -61,9 +61,13 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #  - reporté à #386 (validation_lissee : cellules pondérées de la colonne
 #    ponderee, d_s >= 1) : 9de3e5a8ac52d2ceb677ff5ba5613628 ;
 #  - reporté à #397 (tables_reference_parametres : forme contrôlée, G1-G3 ; texte
-#    révisé par actuary le 30/11/2026) : f025a16ea996517612ea6fdbd647013b.
+#    révisé par actuary le 30/11/2026) : f025a16ea996517612ea6fdbd647013b ;
+#  - reporté à #430 (table_finale retirée ; table_finale_absente,
+#    table_non_fermee, table_comparaisons, zone_*, hypothese_*, segment_*,
+#    fermeture_portee ajoutées : section table_finale et étape fermeture) :
+#    c6e9b860df301ecc69e408ba0f8cf6f2.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "f025a16ea996517612ea6fdbd647013b"
+MD5_MENTIONS_RAPPORT <- "c6e9b860df301ecc69e408ba0f8cf6f2"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :
