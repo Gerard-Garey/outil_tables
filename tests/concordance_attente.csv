@@ -1,6 +1,1 @@
 type,nom,issue,motif
-catalogue,fonctions-fermeture,#430,module R/fermeture.R nouveau (étape fermeture et table finale) ; catalogue rédigé par docwriter en fin de branche (règle 9)
-entree,fonctions-construire-table:controler_table_finale,#430,contrat de la table finale (ADR 0020 point 2.3) ; documenté par docwriter en fin de branche
-entree,fonctions-rapport:corps_table_finale,#430,corps de la section table_finale du rapport figé ; documenté par docwriter en fin de branche
-entree,fonctions-validation:NOM_TABLE_FINALE,#430,nature finale de coherence_regularite ; documenté par docwriter en fin de branche
-entree,fonctions-validation:STATUTS_FINALE_COHERENCE,#430,statuts de la nature finale de coherence_regularite ; documenté par docwriter en fin de branche
