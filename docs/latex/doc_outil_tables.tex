@@ -2189,7 +2189,8 @@ portant deux motifs.
 \caption{Plans de référence (\code{plans\_reference} de
 \code{tests/reference/outils\_reference.R}~; tous sur la période de l'entrée~;
 exclusions déclarées et étapes postérieures à \code{brut} dites dans le
-texte qui suit~; un identifiant n'est jamais réemployé).}
+texte qui suit~; un identifiant n'est jamais réemployé, R18 seule ayant
+été étendue sous le sien, «~Plan R18~», ci-dessous).}
 \label{tab:plans-reference}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Id}} &
@@ -2451,8 +2452,10 @@ celui de la table construite), $x^*$ 80 et 82, $x_{\max}$ 90 et 90, $x_r$
 86 et 88, $\omega$ 125 et 130, provenances «~valeur illustrative de la
 référence R18, jeu simulé, non calibrée~» et «~valeur de place (note
 II1291-11 v1.4, §~2.5), jeu simulé~», puis les paramètres de la
-sensibilité, dont une variante Kannisto~K1 aux mêmes âges
-(section~\ref{sec:fermeture-sensibilite}~; issue~\#432). Les valeurs sont
+sensibilité (issue~\#432~; section~\ref{sec:fermeture-sensibilite})~:
+âges 60, 65, 85, 95 et~100, taux 0 et 0,025, convention \code{a\_echoir},
+grille $\omega'$ 110 et~120, variante de méthode Kannisto~K1 aux mêmes
+$x^*$, $x_{\max}$, $x_r$ et $\omega$. Les valeurs sont
 illustratives, non calibrées~: le raccord y est médiocre et la forme mal
 spécifiée par rapport à la loi vraie du jeu~; R18 n'est pas une calibration
 recommandée. La graine de R15 est réemployée
@@ -2460,7 +2463,28 @@ recommandée. La graine de R15 est réemployée
 \code{tests/controles/graines\_admises.csv})~: la validation y lit la même
 table construite. Les plans R19 et R20, autres méthodes de fermeture sur
 le même plan de R15, sont décrits avec leurs méthodes
-(sections~\ref{sec:fermeture-kannisto} et~\ref{sec:fermeture-coale-kisker}).\par}
+(sections~\ref{sec:fermeture-kannisto} et~\ref{sec:fermeture-coale-kisker}).
+\textbf{Extension sous le même identifiant} (issue~\#432~; décision
+M667~; ADR 0009, seconde annotation du 02/12/2026, point~4.3~; ADR 0020,
+troisième annotation du 02/12/2026, (g)). Les paramètres de la
+sensibilité étant devenus requis dès qu'une étape \code{fermeture} est
+au plan, le plan de R18 les a reçus sous son identifiant, seule exception
+à la règle «~un identifiant n'est jamais réemployé~». Elle est admise sous
+quatre conditions, toutes réunies ici~: l'extension est imposée par la
+grammaire du plan, sans retrait ni changement de valeur d'un paramètre
+existant~; les chemins \code{table/} et ceux des autres étapes restent
+identiques, seuls changeant \code{fiche/plan/} de l'étape, ses
+restitutions et les empreintes~; la transition est déclarée dans
+\code{TRANSITIONS\_EN\_COURS} et la régénération porte son tableau avant
+/ après et son visa~; le mainteneur l'a décidé. Motifs~: l'objet de la
+règle, qu'un identifiant ne change pas en silence ce qu'il couvre, est
+tenu (la couverture de R18 est inchangée et l'extension est détectée
+comme écart exact)~; un nouvel identifiant aurait laissé le plan étendu
+sans référence jusqu'à la régénération et fait de celle-ci une création
+sans «~avant~», au lieu d'une régénération dont le tableau avant / après
+montre, chemin par chemin, que la table finale est inchangée~; sinon,
+chaque paramètre devenu requis renommerait toutes les références qui
+portent l'étape.\par}
 
 \subsubsection*{Format des fichiers}
 
@@ -2555,12 +2579,13 @@ produite hors de la CI.
     nulles, de même signe, sont égales à la tolérance $\tau$ de la grandeur
     si $|a - b| \le \tau \max(|a|, |b|)$~; tout autre cas est un écart.
     Cette règle, symétrique et relative, est propre aux références~;
-    \code{proche()} reste celle des tests unitaires. Les éléments de dix
+    \code{proche()} reste celle des tests unitaires. Les éléments de onze
     chemins de différences et de transformées de différences, déclarés
     dans \code{ECHELLES\_ABSOLUES}, en
     sont exceptés~: ils relèvent d'une \emph{classe absolue à une échelle
     déclarée} («~Règle absolue à une échelle déclarée~», ci-dessous~; ADR
-    0009, annotation du 26/11/2026, (b), et annotation du 29/11/2026, (b)).
+    0009, annotation du 26/11/2026, (b), annotation du 29/11/2026, (b), et
+    troisième annotation du 02/12/2026, (c)).
 \end{enumerate}
 
 \noindent
@@ -2678,7 +2703,9 @@ dont 41 exactes au lieu de 68 (ADR 0009, seconde annotation du
 \code{coherence\_regularite} et de la validation \code{lissee}, déclarées
 avec R15 à R17, la portent à 191, et les cinq clés de l'écart minimal
 détectable (issue~\#218) à 196, et les 33 clés de la table finale et de
-l'étape \code{fermeture} (issue~\#430) à 229 (ci-dessous). Restent en \code{double}~: l'exposition, même en jours
+l'étape \code{fermeture} (issue~\#430) à 229, les 21 clés de Kannisto~K2
+(issue~\#431) à 250, les 24 de la sensibilité (issue~\#432) à 274 et les
+17 de la procédure de type Coale-Kisker (issue~\#433) à 291 (ci-dessous). Restent en \code{double}~: l'exposition, même en jours
 entiers~; les attendus et leurs bornes~; les bornes de fluctuation
 exactes, quantiles à valeurs entières~; la colonne hétérogène
 \code{validation/resultat/statistiques/valeur}~; les échos de paramètres,
@@ -2734,7 +2761,7 @@ témoin (issue~\#430).
 \code{tests/reference/outils\_reference.R}~; avis d'\code{actuary},
 ADR 0009, point 3.4, seconde annotation, complément du 18/10/2026,
 point~(f), seconde annotation du 19/10/2026, point~(a), annotation du
-07/11/2026, point~(a), et seconde annotation du 07/11/2026, points~(a) et~(b)~; classe $10^{-10}$~: décision du mainteneur du 08/11/2026, ADR 0009, seconde annotation du 08/11/2026, (a)~; clés de R13 et de R14~: avis d'\code{actuary}, ADR 0009, annotation du 09/11/2026~; clés de l'issue~\#178~: avis de forme d'\code{architect} accepté (décision M363), ADR 0009, annotation du 10/11/2026, (b)~; 27 clés exactes des dénombrements retirées par l'issue~\#199~: ADR 0009, seconde annotation du 10/11/2026, (e)~; classe \code{optimisation} et clés des étapes \code{lissage} et \code{coherence\_regularite}~: ADR 0009, annotation du 12/11/2026, et avis d'\code{actuary-approfondi} du 12/11/2026~; clés de l'écart minimal détectable (issue~\#218)~: avis d'\code{actuary} du 19/11/2026, ADR 0009, annotation du 19/11/2026, classe conservée après la correction du calcul de $\theta_{80}$ (troisième annotation du 19/11/2026, (d))~; trois clés de \code{coherence\_regularite} reclassées de $10^{-14}$ à $10^{-10}$ (issue~\#243)~: avis d'\code{actuary-approfondi} du 26/11/2026, ADR 0009, annotation du 26/11/2026, (d)~; clés de la table finale et de l'étape \code{fermeture} (issue~\#430)~: avis d'\code{actuary} du 02/12/2026, ADR 0009, annotation du 02/12/2026, \code{table/valeurs/qx} en classe \code{optimisation} par décision (M652, R5), \code{table/valeurs/intensite} jamais plus stricte, classe provisoire \code{optimisation} des grandeurs de la fermeture confirmée par constat de mesure~; 229 clés à l'issue~\#430, dont 75 exactes, 42 à $10^{-14}$, 75 à $10^{-12}$, 8 à $10^{-10}$ et 29 \code{optimisation}, au lieu de 196 avant elle, dont 63 exactes, 39 à $10^{-14}$, 75 à $10^{-12}$, 8 à $10^{-10}$ et 11 \code{optimisation}, et de 63, 42, 75, 5 et~11 avant l'issue~\#243, de 191 avant l'issue~\#218, dont 60, 42, 75, 3 et~11, et de 148 avant les étapes du lissage, dont 41, 33, 71 et~3~; les dix chemins d'\code{ECHELLES\_ABSOLUES} gardent ici leur classe relative, qui ne sert qu'à la complétude et aux éléments non couverts, jamais de repli pour un élément couvert).
+07/11/2026, point~(a), et seconde annotation du 07/11/2026, points~(a) et~(b)~; classe $10^{-10}$~: décision du mainteneur du 08/11/2026, ADR 0009, seconde annotation du 08/11/2026, (a)~; clés de R13 et de R14~: avis d'\code{actuary}, ADR 0009, annotation du 09/11/2026~; clés de l'issue~\#178~: avis de forme d'\code{architect} accepté (décision M363), ADR 0009, annotation du 10/11/2026, (b)~; 27 clés exactes des dénombrements retirées par l'issue~\#199~: ADR 0009, seconde annotation du 10/11/2026, (e)~; classe \code{optimisation} et clés des étapes \code{lissage} et \code{coherence\_regularite}~: ADR 0009, annotation du 12/11/2026, et avis d'\code{actuary-approfondi} du 12/11/2026~; clés de l'écart minimal détectable (issue~\#218)~: avis d'\code{actuary} du 19/11/2026, ADR 0009, annotation du 19/11/2026, classe conservée après la correction du calcul de $\theta_{80}$ (troisième annotation du 19/11/2026, (d))~; trois clés de \code{coherence\_regularite} reclassées de $10^{-14}$ à $10^{-10}$ (issue~\#243)~: avis d'\code{actuary-approfondi} du 26/11/2026, ADR 0009, annotation du 26/11/2026, (d)~; clés de la table finale et de l'étape \code{fermeture} (issue~\#430)~: avis d'\code{actuary} du 02/12/2026, ADR 0009, annotation du 02/12/2026, \code{table/valeurs/qx} en classe \code{optimisation} par décision (M652, R5), \code{table/valeurs/intensite} jamais plus stricte, classe provisoire \code{optimisation} des grandeurs de la fermeture confirmée par constat de mesure~; clés de Kannisto~K2 (issue~\#431), de la sensibilité (issue~\#432) et de la procédure de type Coale-Kisker (issue~\#433)~: classes rendues définitives par constat de mesure, \code{fermeture/resultat/ajustement\_ages/exposition\_centrale} reclassée de $10^{-14}$ à $10^{-12}$ (avis d'\code{actuary} du 02/12/2026, décision M671, ADR 0009, troisième annotation du 02/12/2026, (d) et~(f))~; 291 clés depuis ce reclassement, dont 100 exactes, 43 à $10^{-14}$, 78 à $10^{-12}$, 8 à $10^{-10}$ et 62 \code{optimisation}, au lieu de 291 avant lui (100, 44, 77, 8 et~62), dont 17 de la procédure de type Coale-Kisker (issue~\#433~; 10 exactes et 7 \code{optimisation}), de 274 avant l'issue~\#433 (90, 44, 77, 8 et~55), dont 24 de la sensibilité (issue~\#432~; 15 exactes et 9 \code{optimisation}), de 250 avant l'issue~\#432 (75, 44, 77, 8 et~46), dont 21 de Kannisto~K2 (issue~\#431~; 2 à $10^{-14}$, 2 à $10^{-12}$ et 17 \code{optimisation}), et de 229 à l'issue~\#430, dont 75 exactes, 42 à $10^{-14}$, 75 à $10^{-12}$, 8 à $10^{-10}$ et 29 \code{optimisation}, au lieu de 196 avant elle, dont 63 exactes, 39 à $10^{-14}$, 75 à $10^{-12}$, 8 à $10^{-10}$ et 11 \code{optimisation}, et de 63, 42, 75, 5 et~11 avant l'issue~\#243, de 191 avant l'issue~\#218, dont 60, 42, 75, 3 et~11, et de 148 avant les étapes du lissage, dont 41, 33, 71 et~3~; les onze chemins d'\code{ECHELLES\_ABSOLUES} gardent ici leur classe relative, qui ne sert qu'à la complétude et aux éléments non couverts, jamais de repli pour un élément couvert).
 Chaque clé s'écrit \code{<étape>/<partie>}~; la colonne «~Grandeurs~» les
 groupe par étape, «~les quatre bornes~» désignant \code{borne\_inf\_exacte},
 \code{borne\_sup\_exacte}, \code{borne\_inf\_asymptotique} et
@@ -2752,11 +2779,11 @@ groupe par étape, «~les quatre bornes~» désignant \code{borne\_inf\_exacte},
 \textcolor{financeblue}{\textbf{Grandeurs}} &
 \textcolor{financeblue}{\textbf{Justification}} \\
 \endhead
-exacte & \code{donnees/}~: \code{diagnostics/releves/poids\_exclusions/evenements} (sommes d'entiers, R13~; seule exception à la règle des dénombrements, issue~\#199)~; \code{exposition/}~: \code{resultat/exposition/exposition\_jours}, \code{diagnostics/exposition\_jours}, \code{diagnostics/exposition\_imputee\_jours} (somme de différences de jours entiers, R14), \code{parametres/delai\_declaration}~; \code{brut/}~: \code{parametres/niveau}, \code{parametres/tolerance\_effectif}, \code{niveau}~; \code{positionnement/}~: \code{plage\_ages} et \code{niveau} (paramètres et écho du plan), \code{resultat/cellules/qx\_table} et \code{resultat/table\_positionnee/qx\_reference}~; \code{homogeneite/}~: \code{plage\_ages}, \code{tranches\_age} et \code{replications} (paramètres et écho du plan), \code{resultat/monte\_carlo/replications} et, recopies des constantes du package (issue~\#218), \code{parametres/} \code{niveau\_ecart\_minimal}, \code{puissance\_ecart\_minimal} et \code{seuil\_ecart\_minimal}~; \code{validation/}~: \code{plage\_ages}, \code{tranches\_age}, \code{niveau}, \code{replications} (paramètres et écho du plan), \code{parametres/n\_max\_wilcoxon\_exact}, \code{parametres/n\_max\_runs\_exact}, \code{resultat/cellules/qx\_table} et \code{resultat/monte\_carlo/replications}~; \code{importance\_exclusions/}~: \code{niveau} (paramètre et écho du plan), \code{resultat/retraits/exposition\_jours\_retiree}, \code{resultat/cellules\_niveau\_a} et \code{\_b/exposition\_jours\_retiree}~; \code{fiche/}~: \code{plan/delai\_declaration}, \code{hypotheses\_brut/niveau}, \code{hypotheses\_brut/tolerance\_effectif}~; \code{lissage/}~: \code{plage\_ages}, \code{ordre\_difference}, \code{niveau}, \code{parametre\_lissage} et \code{intervalle\_lissage} (paramètres et écho du plan), \code{parametres/constantes/valeur}~; \code{coherence\_regularite/}~: \code{plage\_ages} et \code{ordres} (paramètres et écho du plan), \code{resultat/regularite/ordre}, \code{resultat/ages/qx}, \code{resultat/ordre\_segments/g\_superieure} et \code{g\_inferieure} (recopies de \code{qx}, lignes de nature \code{finale} comprises)~; \code{table/sorties/pas}~; \code{fermeture/}~: \code{niveau}, \code{age\_raccordement}, \code{age\_fin\_table}, \code{age\_min\_ajustement}, \code{age\_max\_ajustement} (paramètres et écho du plan), \code{parametres/plage\_table\_construite} (issue~\#430, R18) & doubles à valeur entière ou déclarée, ou recopiée sans opération d'une table reçue (\code{qx\_table}, \code{qx\_reference})~: aucun bruit possible \\
+exacte & \code{donnees/}~: \code{diagnostics/releves/poids\_exclusions/evenements} (sommes d'entiers, R13~; seule exception à la règle des dénombrements, issue~\#199)~; \code{exposition/}~: \code{resultat/exposition/exposition\_jours}, \code{diagnostics/exposition\_jours}, \code{diagnostics/exposition\_imputee\_jours} (somme de différences de jours entiers, R14), \code{parametres/delai\_declaration}~; \code{brut/}~: \code{parametres/niveau}, \code{parametres/tolerance\_effectif}, \code{niveau}~; \code{positionnement/}~: \code{plage\_ages} et \code{niveau} (paramètres et écho du plan), \code{resultat/cellules/qx\_table} et \code{resultat/table\_positionnee/qx\_reference}~; \code{homogeneite/}~: \code{plage\_ages}, \code{tranches\_age} et \code{replications} (paramètres et écho du plan), \code{resultat/monte\_carlo/replications} et, recopies des constantes du package (issue~\#218), \code{parametres/} \code{niveau\_ecart\_minimal}, \code{puissance\_ecart\_minimal} et \code{seuil\_ecart\_minimal}~; \code{validation/}~: \code{plage\_ages}, \code{tranches\_age}, \code{niveau}, \code{replications} (paramètres et écho du plan), \code{parametres/n\_max\_wilcoxon\_exact}, \code{parametres/n\_max\_runs\_exact}, \code{resultat/cellules/qx\_table} et \code{resultat/monte\_carlo/replications}~; \code{importance\_exclusions/}~: \code{niveau} (paramètre et écho du plan), \code{resultat/retraits/exposition\_jours\_retiree}, \code{resultat/cellules\_niveau\_a} et \code{\_b/exposition\_jours\_retiree}~; \code{fiche/}~: \code{plan/delai\_declaration}, \code{hypotheses\_brut/niveau}, \code{hypotheses\_brut/tolerance\_effectif}~; \code{lissage/}~: \code{plage\_ages}, \code{ordre\_difference}, \code{niveau}, \code{parametre\_lissage} et \code{intervalle\_lissage} (paramètres et écho du plan), \code{parametres/constantes/valeur}~; \code{coherence\_regularite/}~: \code{plage\_ages} et \code{ordres} (paramètres et écho du plan), \code{resultat/regularite/ordre}, \code{resultat/ages/qx}, \code{resultat/ordre\_segments/g\_superieure} et \code{g\_inferieure} (recopies de \code{qx}, lignes de nature \code{finale} comprises)~; \code{table/sorties/pas}~; \code{fermeture/}~: \code{niveau}, \code{age\_raccordement}, \code{age\_fin\_table}, \code{age\_min\_ajustement}, \code{age\_max\_ajustement} (paramètres et écho du plan), \code{parametres/plage\_table\_construite} (issue~\#430, R18), \code{ages\_sensibilite}, \code{taux\_techniques}, \code{variantes\_age\_fin\_table}, \code{variante\_age\_raccordement}, \code{variante\_age\_fin\_table}, \code{variante\_age\_min\_ajustement}, \code{variante\_age\_max\_ajustement} (paramètres et écho du plan), \code{resultat/sensibilite/taux} (recopie des taux déclarés~; issue~\#432, R18 et R19) & doubles à valeur entière ou déclarée, ou recopiée sans opération d'une table reçue (\code{qx\_table}, \code{qx\_reference})~: aucun bruit possible \\
 $10^{-14}$ & \code{donnees/diagnostics/releves/poids\_exclusions/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (sommes de valeurs reçues, R13)~; \code{exposition/resultat/exposition/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (déclarée, sommée par cellule, R13), \code{complement\_initial\_cellule}, \code{complement\_initial\_fenetre}~; \code{brut/resultat/}~: \code{poisson/exposition\_centrale}, \code{poisson/taux}, \code{binomial/exposition\_initiale}, \code{binomial/taux}, \code{kaplan\_meier\_sauts/age\_exact}, \code{kaplan\_meier\_sauts/}\allowbreak\code{variance\_log\_survie\_cellule}~; \code{positionnement/}~: \code{resultat/cellules/exposition\_centrale}, \code{diagnostics/exposition\_hors\_plage}~; \code{homogeneite/}~: \code{resultat/segments/} \code{exposition\_centrale}, \code{attendus} et \code{rapport\_observes\_attendus}, \code{diagnostics/exposition\_hors\_plage}~; \code{validation/}~: \code{resultat/cellules/} \code{exposition\_centrale} et \code{taux\_brut}, \code{diagnostics/exposition\_hors\_plage}~; \code{importance\_exclusions/resultat/}~: \code{retraits/exposition\_centrale\_retiree}, \code{cellules\_niveau\_a} et \code{\_b/} \code{exposition\_centrale\_retiree}, \code{exposition\_centrale\_conservee}, \code{taux\_conserves} et \code{attendus\_comparateur\_1}, \code{smr\_comparateur\_1/} \code{rapport\_variance} et \code{exposition\_centrale\_sans\_exposition\_retenue}, \code{smr\_comparateur\_2/exposition\_centrale\_hors\_plage}~; \code{lissage/}~: \code{diagnostics/exposition\_centrale\_hors\_plage}, \code{diagnostics/exposition\_initiale\_hors\_plage}, \code{resultat/table\_lissee/poids}~; \code{coherence\_regularite/resultat/}~: \code{ages/delta1}, \code{ages/delta2} et \code{ordre\_segments/ecart} (classe de complétude~: leurs éléments sont jugés par la règle absolue, classe \code{abs\_1e-12}~; lignes de nature \code{finale} comprises)~; \code{fermeture/resultat/}~: \code{segments/exposition\_au\_dela\_fin\_table}, \code{observations\_ages/exposition\_centrale} et \code{exposition\_initiale} (expositions sommées, issue~\#430), \code{segments/exposition\_ajustement} (exposition centrale sommée sur la plage d'ajustement de Kannisto~K2, issue~\#431, R19) & arithmétique IEEE de base, ordre des opérations fixé par le code \\
 $10^{-12}$ & \code{brut/resultat/}~: \code{poisson/} les quatre bornes, \code{probabilite} et ses quatre bornes (\code{probabilite\_borne\_\ldots}), \code{binomial/} les quatre bornes, \code{kaplan\_meier/} \code{taux}, \code{variance}, \code{borne\_inf\_asymptotique} et \code{borne\_sup\_asymptotique}, \code{kaplan\_meier\_sauts/survie\_cellule}~; \code{positionnement/resultat/}~: \code{smr/} \code{attendus}, \code{smr} et les quatre bornes, \code{cellules/} \code{taux\_table} et \code{attendus}, \code{table\_positionnee/} \code{qx} et les quatre bornes~; \code{homogeneite/resultat/tests/}~: \code{p\_exacte}, \code{p\_monte\_carlo} et \code{erreur\_monte\_carlo}~; \code{validation/resultat/}~: \code{cellules/} \code{taux\_table}, \code{smr\_positionnement} et \code{taux\_positionne} (présentes sous la seule relation \code{positionnee}), \code{attendus}, \code{probabilite\_brute}, \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance}, \code{fluctuation\_inf\_exacte}, \code{fluctuation\_sup\_exacte}, \code{fluctuation\_inf\_asymptotique} et \code{fluctuation\_sup\_asymptotique}, \code{statistiques/valeur}, \code{sous\_groupes/} \code{attendus}, \code{smr}, \code{borne\_inf\_exacte}, \code{borne\_sup\_exacte}, \code{p\_inferieure}, \code{p\_superieure}, \code{p\_centrale}, \code{p\_inferieure\_asymptotique}, \code{p\_superieure\_asymptotique} et \code{p\_centrale\_asymptotique} (approximation normale par \code{pnorm}, issue~\#178~; \code{NA} dans R8 à R10, donc exercées par les seuls tests unitaires), la ligne \code{smr}/\code{ecart} de \code{statistiques/valeur} étant seule de son vecteur jugée par la règle absolue (classe \code{abs\_1e-10}), comme tous les éléments de \code{cellules/} \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance} et \code{fluctuation\_inf\_asymptotique} (issue~\#385)~; \code{importance\_exclusions/resultat/}~: \code{smr\_comparateur\_1/} et \code{smr\_comparateur\_2/} \code{attendus}, \code{smr} et les quatre bornes, \code{smr\_comparateur\_2/} \code{attendus\_conserves} et \code{smr\_conserves}~; \code{lissage/resultat/segments/}~: \code{fidelite} et \code{critere} (sous~(a) seule, jamais itérés)~; \code{validation/parametres/ddl\_effectifs/}~: \code{ddl\_effectifs} et \code{ddl\_effectifs\_retenus} (option~($\delta$), ci-dessous)~; \code{fermeture/resultat/}~: \code{ajustement\_ages/exposition\_centrale} (exposition centrale sommée par âge de la plage d'ajustement, reclassée de $10^{-14}$ après mesure sous permutation des lignes de l'entrée de R19), \code{segments/depart\_ln\_b} et \code{depart\_c} (départ de Kannisto~K2, forme close sur des sommes~; issue~\#431, R19) & fonctions spéciales (\code{qgamma}, \code{qbeta}) et fonctions mathématiques de la bibliothèque du système (\code{exp}, \code{log}, \code{log1p}, \code{expm1}), dont la variante peut dépendre du processeur (sans écart mesuré sur trois modèles munis de FMA, non mesurée sans FMA~; ADR 0009, annotation du 19/10/2026, conséquence 3)~; pour \code{homogeneite/}\allowbreak\code{resultat/}\allowbreak\code{tests/}\allowbreak\code{p\_exacte}, conditionnement en $\pi = E_g / E_{\text{strate}}$~; la différence $O - A$ n'intervient que dans la frontière, tenue à \code{TOLERANCE\_}\allowbreak\code{RESIDU\_NUL}~$\times A_1$ près, et non dans la valeur, donc sans annulation (avis d'\code{actuary} du 08/11/2026)~; à réexaminer ($10^{-10}$) si un jeu de référence atteint environ $10^6$ décès par strate en queue lointaine \\
 $10^{-10}$ & \code{homogeneite/resultat/}~: \code{tests/} \code{statistique} et \code{p\_asymptotique}, \code{segments/z}, \code{ecart\_minimal/} \code{theta\_80\_superieur} et \code{theta\_80\_inferieur} (issue~\#218)~; \code{coherence\_regularite/resultat/regularite/}~: \code{regularite}, \code{r\_estime} et \code{regularite\_r} (issue~\#243) & pour \code{coherence\_}\allowbreak\code{regularite}~: agrégats ($S_z$, somme des carrés des différences d'ordre~$z$~; $r$ et $S^r$), non des différences élément par élément, donc sous la règle relative~; écarts relatifs mesurés sous permutation des lignes de l'entrée de R15 jusqu'à $9{,}65 \cdot 10^{-13}$ (vingt-trois permutations, \emph{constat de mesure}), que $10^{-12}$ ne couvrirait que 1,04~fois~: la règle «~dix fois l'écart maximal~» donne $10^{-10}$ (ADR 0009, annotation du 26/11/2026, (d)~1, sur la remesure d'\code{actuary-}\allowbreak\code{approfondi}). Pour \code{homogeneite}~: annulation dans $U = O - A$, différence de deux grandeurs proches (écart relatif de $U$ de l'ordre de $\varepsilon A / |U|$), puis $T = U^{\top}V^{-}U$ par élimination sans soustraction de $V$ réduite (depuis l'issue~\#334, section~\ref{sec:homogeneite}~; jusque-là, résolution d'un système linéaire par \code{solve()}, LAPACK de référence de la plateforme), $z = U/\sqrt{v}$, $v$ formée par sommes hors diagonale, et \code{pchisq()} (décision du mainteneur du 08/11/2026, sur avis d'\code{actuary}~; ADR 0009, seconde annotation du 08/11/2026, (a))~; $\theta_{80}$, racine par \code{uniroot()} en $u = \log\theta$ de $\lambda_s = \lambda_{80}$, $\lambda_s$ étant la même quantité que cette statistique appliquée à $\delta_s(\theta)$, calculée sans soustraction depuis le 19/11/2026 (section~\ref{sec:homogeneite}), reste dans sa classe, avec deux termes d'erreur, tous deux relatifs sur $\theta_{80}$~: (1)~l'erreur de résolution, au plus $(4|\log\theta| + 1)\,\varepsilon$, $\varepsilon$ = \code{.Machine\$double.eps} étant la tolérance de \code{uniroot()} (critère d'arrêt de \code{zeroin}, demi-largeur de l'encadrement au plus $2\varepsilon|u| + \mathrm{tol}/2$, lu dans les sources de R~4.3.3, fichier \code{src/}\allowbreak\code{library/}\allowbreak\code{stats/}\allowbreak\code{src/}\allowbreak\code{zeroin.c}~; la borne suppose l'arrêt sur ce critère et non au nombre maximal d'itérations de \code{uniroot()}~; dans ce dernier cas, la branche est à l'état \code{precision\_}\allowbreak\code{insuffisante}, sans signal ni avertissement, issue~\#339), soit au plus $9{,}1 \cdot 10^{-13}$ sur tout le domaine de la recherche ($|u| \le 1024$)~; (2)~la transmission de l'erreur de $\lambda_s$~: une erreur relative $\varepsilon$ de $\lambda_s$ se transmet à $\theta_{80}$ en $\varepsilon\,|\theta - 1|\,\bigl(1 + \pi(\theta - 1)\bigr)/(2\theta)$ à deux segments en strate unique ($\pi$, part de l'exposition centrale du segment dans la strate~; $\varepsilon\,|\theta - 1|/2$ au premier ordre), la résolution amortissant l'erreur (facteur inférieur à~1 pour toute valeur de $\pi$ dans $[0~; 1]$) si et seulement si $\theta_{80} \in \left]1/3~; 3\right[$, le maximum en $\pi$ étant atteint en $\pi = 1$ sur la branche~$+$ ($(\theta - 1)/2$) et en $\pi = 0$ sur la branche~$-$ ($(1 - \theta)/(2\theta)$)~; hors de cette plage, le facteur croît comme $\pi\theta/2$ quand $\theta \to \infty$ et comme $(1 - \pi)/(2\theta)$ quand $\theta \to 0$~; le calcul sans soustraction réduit l'erreur de $\lambda_s$, non ce facteur~: écart relatif des huit $\theta_{80}$ de R11 et R12 à une référence calculée en précision étendue (80 chiffres), $1{,}0 \cdot 10^{-15}$ au plus avant la correction et $1{,}4 \cdot 10^{-16}$ au plus après (remesure d'\code{actuary} du 20/11/2026 sur les références régénérées, $\lambda_{80}$ prise à sa valeur en double précision~; script hors dépôt, rapporté)~; réexamen si un plan de référence donne $\theta_{80}$ hors de $\left]1/3~; 3\right[$, si la tolérance de \code{uniroot()}, la variable de résolution ou la postcondition (\code{TOLERANCE\_}\allowbreak\code{ECART\_}\allowbreak\code{MINIMAL}) change, ou si un plan de référence porte un segment à l'état \code{precision\_}\allowbreak\code{insuffisante} (avis d'\code{actuary} du 19/11/2026~; ADR 0009, annotation du 19/11/2026, seconde annotation du 19/11/2026, et troisième annotation du 19/11/2026, point~(f)) \\
-\code{optimi}\allowbreak\code{sation} ($10^{-3}$) & \code{lissage/resultat/table\_lissee/}~: \code{qx}, \code{borne\_inf\_credibilite}, \code{borne\_sup\_credibilite}, \code{levier}~; \code{lissage/resultat/segments/}~: \code{parametre\_lissage}, \code{ddl\_effectifs}, \code{regularite}, \code{laml}, \code{deviance\_penalisee}, \code{residu\_conservation\_0}, \code{residu\_conservation\_1} (ces deux résidus~: classe de complétude, leurs éléments étant jugés par la règle absolue, classe \code{abs\_1e-10})~; \code{table/}~: \code{valeurs/qx} (classe la plus large des producteurs, par décision~: M652, R5), \code{valeurs/intensite} (jamais plus stricte que \code{qx}), \code{zone\_fermee/l\_fin\_sur\_l\_raccordement}~; \code{fermeture/resultat/}~: \code{segments/} \code{c\_estime}, \code{r2\_centre}, \code{q\_raccordement}, \code{q\_avant\_raccordement}, \code{discontinuite}, \code{ages\_fermes/qx}, \code{remplacement/} \code{qx\_construite}, \code{qx\_fermee}, \code{rapport}, \code{observations\_ages/} \code{attendus}, \code{rapport\_oa}, \code{observations\_groupes/} \code{attendus}, \code{rapport\_oa}, \code{borne\_inf}, \code{borne\_sup} (grandeurs calculées sur la table construite, lissée sous R18~; issue~\#430)~; Kannisto~K2 (issue~\#431, R19~; \code{c\_estime}, ci-dessus, porte aussi K2 et~K1)~: \code{table/intensite\_analytique/valeur} (jamais plus stricte que \code{ln\_b\_estime} et \code{c\_estime}), \code{fermeture/resultat/segments/} \code{ln\_b\_estime}, \code{erreur\_type\_ln\_b}, \code{erreur\_type\_c}, \code{covariance\_ln\_b\_c}, les quatre bornes de Wald, \code{deviance}, \code{survie\_loi\_fin\_sur\_raccordement}, \code{fermeture/resultat/ajustement\_ages/} \code{force\_cellule} et ses deux bornes, \code{attendus}, \code{residu\_pearson}, \code{residu\_deviance} (grandeurs issues du Newton-Raphson de~K2) & grandeurs issues d'un calcul itératif arrêté sur un critère ou d'une optimisation (Whittaker-Henderson~(b), $\hat\lambda$ argmax d'une LAML plate)~: une perturbation de l'ordre de l'arrondi déplace le point d'arrêt~; valeur fixée par mesure (ci-dessous~; ADR 0017, point~8~; ADR 0009, annotation du 12/11/2026) \\
+\code{optimi}\allowbreak\code{sation} ($10^{-3}$) & \code{lissage/resultat/table\_lissee/}~: \code{qx}, \code{borne\_inf\_credibilite}, \code{borne\_sup\_credibilite}, \code{levier}~; \code{lissage/resultat/segments/}~: \code{parametre\_lissage}, \code{ddl\_effectifs}, \code{regularite}, \code{laml}, \code{deviance\_penalisee}, \code{residu\_conservation\_0}, \code{residu\_conservation\_1} (ces deux résidus~: classe de complétude, leurs éléments étant jugés par la règle absolue, classe \code{abs\_1e-10})~; \code{table/}~: \code{valeurs/qx} (classe la plus large des producteurs, par décision~: M652, R5), \code{valeurs/intensite} (jamais plus stricte que \code{qx}), \code{zone\_fermee/l\_fin\_sur\_l\_raccordement}~; \code{fermeture/resultat/}~: \code{segments/} \code{c\_estime}, \code{r2\_centre}, \code{q\_raccordement}, \code{q\_avant\_raccordement}, \code{discontinuite}, \code{ages\_fermes/qx}, \code{remplacement/} \code{qx\_construite}, \code{qx\_fermee}, \code{rapport}, \code{observations\_ages/} \code{attendus}, \code{rapport\_oa}, \code{observations\_groupes/} \code{attendus}, \code{rapport\_oa}, \code{borne\_inf}, \code{borne\_sup} (grandeurs calculées sur la table construite, lissée sous R18~; issue~\#430)~; Kannisto~K2 (issue~\#431, R19~; \code{c\_estime}, ci-dessus, porte aussi K2 et~K1)~: \code{table/intensite\_analytique/valeur} (jamais plus stricte que \code{ln\_b\_estime} et \code{c\_estime}), \code{fermeture/resultat/segments/} \code{ln\_b\_estime}, \code{erreur\_type\_ln\_b}, \code{erreur\_type\_c}, \code{covariance\_ln\_b\_c}, les quatre bornes de Wald, \code{deviance}, \code{survie\_loi\_fin\_sur\_raccordement}, \code{fermeture/resultat/ajustement\_ages/} \code{force\_cellule} et ses deux bornes, \code{attendus}, \code{residu\_pearson}, \code{residu\_deviance} (grandeurs issues du Newton-Raphson de~K2)~; sensibilité (issue~\#432, R18 et R19)~: \code{fermeture/resultat/sensibilite\_variantes/} \code{c\_estime}, \code{ln\_b\_estime}, \code{l\_fin\_sur\_l\_raccordement}, \code{majorant\_reste\_relatif}, \code{fermeture/resultat/sensibilite/} \code{valeur}, \code{part\_zone\_fermee}, \code{valeur\_table\_finale}, \code{ecart\_relatif} et \code{ecart} (ce dernier~: classe de complétude, ses éléments étant jugés par la règle absolue, classe \code{abs\_1e-12}) (grandeurs calculées sur la table lissée et sur la fermeture ajustée) & grandeurs issues d'un calcul itératif arrêté sur un critère ou d'une optimisation (Whittaker-Henderson~(b), $\hat\lambda$ argmax d'une LAML plate)~: une perturbation de l'ordre de l'arrondi déplace le point d'arrêt~; valeur fixée par mesure (ci-dessous~; ADR 0017, point~8~; ADR 0009, annotation du 12/11/2026) \\
 \end{longtable}
 }
 
@@ -2848,9 +2875,10 @@ $-2{,}48 \cdot 10^{-7}$ dans R16 et $-1{,}65 \cdot 10^{-9}$ dans R17).
 \emph{Déclaration}~: la table \code{ECHELLES\_ABSOLUES}
 (\code{tests/reference/outils\_reference.R}), de cinq colonnes
 (\code{cle}, \code{selection}, \code{echelle}, \code{facteur},
-\code{classe}) et dix lignes (tableau~\ref{tab:echelles-absolues}~; six
+\code{classe}) et onze lignes (tableau~\ref{tab:echelles-absolues}~; six
 de l'annotation du 26/11/2026, quatre de l'annotation du 29/11/2026,
-issue~\#385), et les
+issue~\#385, une de la troisième annotation du 02/12/2026,
+issue~\#432), et les
 deux classes absolues de \code{CLASSES\_ABSOLUES}, \code{abs\_1e-10}
 ($\tau = 10^{-10}$) et \code{abs\_1e-12} ($\tau = 10^{-12}$), distinctes
 des classes relatives de même valeur, que le nom d'une classe relative,
@@ -2869,7 +2897,8 @@ vecteur. Ces textes sont découpés, jamais évalués.\par}
 \caption{Déclarations de la règle absolue (\code{ECHELLES\_ABSOLUES},
 \code{tests/reference/outils\_reference.R}~; ADR 0009, annotation du
 26/11/2026, (b)~2 et (c)~1, pour les six premières lignes, et annotation
-du 29/11/2026, (b) et (c), pour les quatre dernières). La clé est qualifiée par l'étape~; «~tous~»~:
+du 29/11/2026, (b) et (c), pour les quatre suivantes~; troisième
+annotation du 02/12/2026, (c), et décision M671, pour la dernière). La clé est qualifiée par l'étape~; «~tous~»~:
 sélection vide, échelle lue dans la colonne sœur nommée, à la même
 ligne.}
 \label{tab:echelles-absolues}\\
@@ -2897,6 +2926,7 @@ ligne.}
 \code{validation/resultat/}\allowbreak\code{cellules/}\allowbreak\code{residu\_pearson} & tous & \code{attendus} & 6 & \code{abs\_1e-10} \\
 \code{validation/resultat/}\allowbreak\code{cellules/}\allowbreak\code{residu\_deviance} & tous & \code{attendus} & 6 & \code{abs\_1e-10} \\
 \code{validation/resultat/}\allowbreak\code{cellules/}\allowbreak\code{fluctuation\_}\allowbreak\code{inf\_asymptotique} & tous & \code{fluctuation\_}\allowbreak\code{sup\_asymptotique} ($u_a$ de la cellule) & 1 & \code{abs\_1e-10} \\
+\code{fermeture/resultat/}\allowbreak\code{sensibilite/ecart} & tous & \code{valeur\_}\allowbreak\code{table\_finale} (grandeur de la table finale, même âge, taux et convention) & 2 & \code{abs\_1e-12} \\
 \end{longtable}
 }
 
@@ -2921,7 +2951,7 @@ est une clé de \code{TOLERANCES}~; (ii)~toute classe est une classe de
 positif~; (iv)~aucun couple (clé, sélection) n'est répété, et sélection
 et échelle respectent la grammaire~; (v)~chaque ligne couvre au moins un
 chemin d'au moins un fichier de \code{tests/reference/} (aucune
-déclaration morte)~; (vi)~les dix clés, leurs facteurs et leurs classes,
+déclaration morte)~; (vi)~les onze clés, leurs facteurs et leurs classes,
 et les deux classes absolues, sont fixés par un test. \emph{Invariants
 de l'échelle}, contrôlés à chaque comparaison, du côté de la référence
 (propriétés du fichier commité, donc les mêmes sur toute plateforme)~:
@@ -2956,8 +2986,10 @@ ignoré.\par}
 démontrée)~: la borne de l'erreur d'arrondi de la différence, exprimée
 en multiples de~$S$. Quand l'échelle est un opérande, la somme des
 valeurs absolues des coefficients~: 2 pour
-$\Delta^1_x = g_{x+1} - g_x$ et pour l'écart de deux taux
-(\code{ordre\_segments/ecart}), 4 pour
+$\Delta^1_x = g_{x+1} - g_x$, pour l'écart de deux taux
+(\code{ordre\_segments/ecart}) et pour l'écart d'une variante de
+fermeture à la table finale (\code{sensibilite/ecart}, de deux opérandes
+de l'ordre de \code{valeur\_table\_finale}), 4 pour
 $\Delta^2_x = g_{x+2} - 2 g_{x+1} + g_x$~; pour $\Delta^1$ et $\Delta^2$,
 l'échelle est $g_x$, le plus petit des opérandes quand la table croît, si
 bien que $\text{facteur} \cdot S$ sous-estime un peu la somme des
@@ -3060,6 +3092,37 @@ sans rien couvrir de fini. \emph{Condition de réexamen}~: une mesure qui
 porte un écart au-delà du dixième de $\tau \cdot \text{facteur} \cdot S$
 sur un élément déclaré (marge inférieure à~10) rouvre la classe par
 annotation de l'ADR 0009, jamais par un ajustement au commit.\par}
+
+\medskip
+\noindent
+{\sloppy\emph{Écart d'une variante de fermeture} (onzième ligne~; issue~\#432~;
+avis d'\code{actuary} du 02/12/2026~; décision M671~; ADR 0009,
+troisième annotation du 02/12/2026, (c) et~(e)).
+\code{fermeture/resultat/sensibilite/ecart} est la différence de deux
+grandeurs voisines, la valeur d'une variante et
+\code{valeur\_table\_finale} (section~\ref{sec:fermeture-sensibilite})~;
+la règle relative n'en suit pas l'annulation~: sous permutation des
+lignes de l'entrée, son écart relatif atteint $1{,}38 \cdot 10^{-7}$ sous
+R19 pour un écart absolu de l'ordre d'une unité du dernier rang de la
+valeur (\emph{rapporté} par l'annotation). Échelle
+\code{valeur\_table\_finale}, facteur~2, classe \code{abs\_1e-12}~: la
+règle des dix fois, appliquée au plus grand écart rapporté à
+$\text{facteur} \cdot S$ ($6{,}5 \cdot 10^{-14}$ sous R18), donne
+$3{,}3 \cdot 10^{-13}$, d'où $10^{-12}$~; marges, sur vingt-trois
+permutations et contre les fichiers commités, 31 (R18), 1\,499 (R19)
+et 88 (R20) (\emph{constat de mesure}, hors plateforme de référence,
+rapporté par l'annotation). La clé garde $10^{-3}$ dans
+\code{TOLERANCES} pour la complétude, jamais comme repli. L'effet est
+mixte~: le critère devient plus strict pour
+$|\text{écart}| > 2 \cdot 10^{-9} \cdot$ \code{valeur\_table\_finale},
+plus large en dessous, y compris pour les lignes \code{table\_finale},
+nulles par construction, jugées jusque-là au bit près. \emph{Conditions
+de réexamen}~: \code{ecart\_relatif} ou \code{part\_zone\_fermee} non
+nuls sous $10^{-11}$, ou une marge inférieure à~10 sous perturbation,
+appellent une extension de la grammaire de la déclaration (échelle
+unité), par issue~; une \code{valeur\_table\_finale} nulle serait une
+déclaration d'échelle invalide (invariant~(viii)), échec explicite,
+jamais un repli.\par}
 
 \medskip
 \noindent
@@ -3194,7 +3257,7 @@ R9, R10 et R15 (\emph{constat de mesure} de la remesure
 d'\code{actuary-approfondi} du 26/11/2026, rapporté par l'annotation,
 (i)~1), du bruit d'arrondi et non une sensibilité réelle (ADR 0009,
 annotation du 29/11/2026, (a))~; depuis l'issue~\#385, leurs éléments
-sont jugés par la règle absolue (quatre dernières lignes du
+sont jugés par la règle absolue (septième à dixième lignes du
 tableau~\ref{tab:echelles-absolues}). La mesure hors CI du mode
 \code{385} (rapportée, non remesurée ici) ne relève plus d'écart sur
 R8, R9 et R10 dans aucun régime~; en régime strict, R15 n'est plus en
@@ -3747,6 +3810,23 @@ sur \code{3ed6d6e}, commit \code{d0b9d2a}), le script n'admettant qu'un
 mode par exécution. Visa du mainteneur (M656), une table finale étant
 ajoutée~; aucune valeur de table construite ni aucun verdict ne change
 (ADR 0009, annotation du 02/12/2026, dont ces données sont rapportées).
+La référence R18 a été régénérée le 02/12/2026, plan étendu sous son
+identifiant (exécution 46939815716 du workflow, mode
+\code{regeneration}, calcul sur \code{caebf60}, commit \code{0a653d7}~;
+issue~\#432~; «~Plan R18~», ci-dessus), pour les seuls paramètres et
+restitutions de la sensibilité (section~\ref{sec:fermeture-sensibilite})~:
+55~écarts de structure (49~chemins ajoutés, 7~chemins de noms ou de
+statuts changés) et une grandeur en écart, le nombre de lignes des
+statuts de l'étape (11, puis~17)~; \code{table/} et toutes les autres
+grandeurs identiques au bit près~; R1 à R17 en comparaison réussie~; la
+transition \code{\#432} est close dans le même commit. R19 et R20 ont été
+créées ensuite (exécution 46941375623, mode \code{creation}, calcul sur
+\code{0a653d7}, commit \code{a65b850}~; issues~\#431, \#432 et~\#433~;
+sections~\ref{sec:fermeture-kannisto} et~\ref{sec:fermeture-coale-kisker}),
+R1 à R18 restant en comparaison réussie. Visa du mainteneur (M670),
+tables finales de R19 et R20 comprises~; aucune table finale existante ni
+aucun verdict ne change (ADR 0009, troisième annotation du 02/12/2026,
+dont ces données sont rapportées).
 
 \begin{encadre}
 \small
@@ -5102,7 +5182,11 @@ plans~; aucun défaut implicite n'est créé. Cas de cette version~: à l'étape
 \code{table\_reference} selon \code{relation\_table}, requis sous
 \code{independante}, \code{ajustee\_hors\_outil} et \code{positionnee},
 interdit sous \code{lissee}, où aucune table de référence n'est lue
-(section~\ref{sec:validation-etape}). La valeur du gouvernant ne dépend pas
+(section~\ref{sec:validation-etape})~; à l'étape \code{fermeture}, les
+paramètres propres de la méthode selon \code{methode}, et ceux de la
+variante de méthode de la sensibilité selon un second gouvernant,
+\code{variante\_methode}, requis sous une méthode et interdits sous
+\code{aucune} (section~\ref{sec:fermeture-etape}). La valeur du gouvernant ne dépend pas
 des rôles~: la présence de ces paramètres est contrôlée dès
 \code{valider\_plan()}, par \code{controler\_parametres\_condition()}
 (refus \code{parametre\_manquant} et \code{parametre\_inattendu}, module
@@ -5168,6 +5252,7 @@ Elle ne réimplémente pas les contrôles de valeur~: elle appelle ceux des modu
 (\code{controler\_parametres\_donnees()}, \code{controler\_parametres\_exposition()},
 \code{controler\_parametres\_brut()}, \code{controler\_parametres\_lissage()},
 \code{controler\_parametres\_positionnement()},
+\code{controler\_parametres\_fermeture()},
 \code{controler\_parametres\_homogeneite()}, \code{controler\_parametres\_validation()},
 \code{controler\_parametres\_importance\_exclusions()}), dont les codes et le module sont ainsi identiques, quelle que soit la
 fonction qui détecte la condition (ADR 0007, annotation du 17/10/2026,
@@ -5176,7 +5261,9 @@ et fait, pour chacune~: (1)~le contrôle de forme et de domaine de ses
 gouvernants, contrôle croisé entre gouvernants compris, par la fonction du
 module (\code{controler\_gouvernants\_lissage()} pour l'étape
 \code{lissage}, \code{controler\_relation\_table()} pour l'étape
-\code{validation})~; (2)~la présence des paramètres conditionnels à la valeur
+\code{validation}, \code{controler\_methode\_fermeture()} puis
+\code{controler\_variante\_methode\_fermeture()} pour l'étape
+\code{fermeture})~; (2)~la présence des paramètres conditionnels à la valeur
 d'un gouvernant (\code{controler\_parametres\_condition()})~; (3)~les
 valeurs, par la fonction de contrôle du module. Un gouvernant hors de son
 domaine, seul ou croisé avec un autre, est donc refusé sous son motif de
@@ -17528,8 +17615,10 @@ l'ordre inverse), $x^*$ 70 et 75, $x_{\max}$ 90 et 90, $x_r$ 91 et 86
 aucun âge remplacé, bloc vide couvert), $\omega$ 130 et 120, provenances
 «~valeur de place (note II1291-11 v1.4, §~2.5), jeu simulé~» et
 «~valeur illustrative de la référence R19, jeu simulé, non calibrée~»,
-puis les paramètres de la sensibilité, sans variante de méthode
-(section~\ref{sec:fermeture-sensibilite}). La graine de R15 est
+puis les paramètres de la sensibilité (âges 60, 65, 85, 95 et~100, taux
+0 et 0,025, convention \code{echu}, grille $\omega'$ 105 et~110,
+\code{variante\_methode} \code{aucune}~;
+section~\ref{sec:fermeture-sensibilite}). La graine de R15 est
 réemployée (\code{GRAINE\_MONTE\_CARLO\_R15}, déclaration~A1 de
 \code{tests/controles/graines\_admises.csv})~: les étapes autres que
 \code{fermeture} et \code{coherence\_regularite} sont identiques à celles
@@ -17845,7 +17934,413 @@ La table finale n'est pas dans \code{etapes\$fermeture}~: elle est dans
 \subsection{Sensibilité des espérances de vie et des facteurs de rente}
 \label{sec:fermeture-sensibilite}
 
-\emph{À rédiger (issue~\#432).}
+{\sloppy\noindent
+\textbf{Objet} (E2.27, (3)~(g)~; décision M406, (4e)~; ADR 0020, point~8.4
+et troisième annotation du 02/12/2026~; décisions M662 à M667~;
+spécification d'\code{actuary-approfondi} de l'issue~\#432, commentaire
+7344943365, formules F1 à F6, et sa correction du critère FR16,
+commentaire 7348225638). L'étape \code{fermeture} restitue, à côté de la
+table finale, ce que pèse la fermeture retenue dans les espérances de vie
+résiduelles et dans les facteurs de rente~: la \emph{part de la zone
+fermée} de chaque grandeur, et l'écart de chaque \emph{variante de
+fermeture} déclarée à la table finale. La sensibilité est calculée
+\textbf{en lecture seule}, après la fermeture principale
+(\code{sensibilite\_fermeture()}), sur la table construite et les valeurs
+fermées déjà calculées~; elle n'écrit rien dans \code{x\$table}, qui ne
+porte qu'une table (ADR 0020, point~8.4)~: deux plans qui ne diffèrent que
+par leurs paramètres de sensibilité rendent un \code{x\$table}
+\code{identical()}, ainsi que tous les autres éléments de l'étape (test
+FR13). Elle ne rend ni verdict, ni seuil, ni avertissement.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Déclaration~: option (c), hybride} (M662~; ADR 0020, troisième
+annotation du 02/12/2026, (a) à (d)). La sensibilité se déclare dans
+l'étape \code{fermeture} elle-même, par les seuls mécanismes existants
+du plan (vecteurs atomiques, vide explicite, gouvernant à chaîne unique~;
+tableau~\ref{tab:parametres-fermeture})~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item quatre paramètres \textbf{communs à toute la table}, requis dès
+    que l'étape est au plan (M662, M663)~: \code{ages\_sensibilite} (âges $x$,
+    entiers en \code{double}, strictement croissants),
+    \code{taux\_techniques} (taux $i$ finis, strictement croissants,
+    $i \ge 0$, M664), \code{convention\_paiement} (\code{a\_echoir} ou
+    \code{echu}, paiement annuel, \code{CONVENTIONS\_PAIEMENT\_FERMETURE}~;
+    M665, le fractionnement relevant de l'issue~\#132) et
+    \code{variantes\_age\_fin\_table} (grille des âges de fin de table de
+    variante $\omega'$, appliquée à la méthode retenue, \code{numeric(0)}
+    explicite pour n'en déclarer aucun)~;
+  \item \textbf{au plus une variante de méthode}, par le second
+    gouvernant de l'étape, \code{variante\_methode}, requis~: \code{aucune}
+    (\code{VARIANTE\_METHODE\_AUCUNE}, valeur explicite, non un défaut) ou
+    une valeur de \code{METHODES\_FERMETURE}, avec ses paramètres par
+    segment (\code{variante\_age\_raccordement},
+    \code{variante\_age\_fin\_table}, et ceux de la méthode de la
+    variante), requis sous une méthode et interdits sous \code{aucune}.
+    Une variante de même méthode, à plage d'ajustement ou à $x_r$
+    différents, est admise~: c'est une sensibilité à ces choix~;
+  \item sous Kannisto~K2 ou~K1, la \textbf{variante non tronquée}, pour
+    la méthode retenue comme pour une variante de méthode de Kannisto,
+    restituée automatiquement, sans déclaration.
+\end{itemize}
+Toute autre variante passe par un autre plan (\code{CONTEXT.md}, «~Plan de
+construction~»). Aucune provenance n'est déclarée pour un $\omega'$ ou
+pour l'$\omega$ de la variante de méthode~: la provenance exigée par la
+décision M647, A4, est celle de l'$\omega$ de la table finale, seul
+restitué comme hypothèse de la table~; les variantes sont des hypothèses
+de comparaison. \textbf{Motifs des choix}~: les paramètres sont
+obligatoires parce qu'E2.27, (3)~(g), range la sensibilité parmi ce que
+l'étape restitue, sans condition, et qu'un paramètre présent selon sa
+seule déclaration serait un paramètre facultatif, que le plan exclut
+(\code{CONTEXT.md}, «~Paramètre conditionnel~»)~; les âges et les taux
+sont communs aux segments (\textbf{seconde exception} à la règle «~tout
+paramètre autre que \code{methode} est par segment~» du point~7.3 de
+l'ADR~0020, après \code{niveau}) parce que ce sont des choix de
+présentation du calcul, sans contenu propre à un segment, et qu'une rente
+à des âges ou à des taux différents selon le sexe ne serait plus
+comparable d'un segment à l'autre~; la convention et la grille relèvent
+du même motif. \textbf{Options écartées}~: (a)~toutes les variantes en
+vecteurs parallèles, une ligne par couple (variante, segment)~: les
+paramètres propres d'une méthode dépendraient alors d'un vecteur de
+méthodes et demanderaient des \code{NA} «~sans objet~», règle de présence
+que l'ADR~0020 écarte (point~7.7, (f))~; (b)~une variante est toujours un
+autre plan~: contraire à la lettre d'E2.27, (3)~(g), qui place les
+variantes de fermeture et de $\omega$ déclarées dans les restitutions de
+l'étape, et l'écart entre deux plans ne serait dans aucune fiche ni aucun
+rapport figé, donc pas rejouable par \code{rejouer\_fiche()}~; chaque
+variante coûterait en outre une construction complète, contre un
+réajustement de la fermeture sur la table construite~; (b) reste la voie
+de recours pour toute variante au-delà de la grille et d'une variante de
+méthode~; (d)~une étape propre~: contraire au point~8.4 et à E2.27,
+(3)~(g), elle rendrait la sensibilité facultative.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Conseil} (E2.27, (3)~(g)~; décision M647, I2, lecture prudente).
+Quand la méthode retenue est Denuit-Goderniaux ou la procédure de type
+Coale-Kisker, la documentation \textbf{conseille} de déclarer une
+variante de méthode de Kannisto (\code{kannisto\_k2} ou
+\code{kannisto\_k1}), sans que l'outil en avertisse ni refuse le plan qui
+s'en passe. Motif~: sous ces deux méthodes, la forme aux âges
+extrapolés dépend de $\omega$ (Denuit-Goderniaux, dont $\hat c$ est
+ajusté pour un $\omega$ donné) ou d'une règle que la source ne fournit pas
+(force constante de $x_T$ à $\omega$ sous la procédure de type
+Coale-Kisker), et l'adéquation de ces formes aux âges visés n'est
+documentée par aucune source lue (textes de forme,
+sections~\ref{sec:fermeture-denuit-goderniaux}
+et~\ref{sec:fermeture-coale-kisker}), alors que les Lignes directrices
+mortalité, d'après Thatcher, Kannisto et Vaupel (1998), citent la loi de
+Kannisto parmi les modèles qui donnent les meilleurs ajustements à la
+mortalité de population aux âges de 80~ans et plus, avec les limites que
+rappelle son texte de forme (section~\ref{sec:fermeture-kannisto})~; une
+variante de Kannisto compare donc la table à une loi sans âge limite,
+dont la variante non tronquée isole l'effet de $q_\omega = 1$. Le conseil
+est une lecture prudente de l'outil, non la prescription d'un
+texte.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Notations.} Pour une table de valeurs $q_y$ aux âges contigus
+$a_0, \ldots, a_1$, $m_y = -\ln(1 - q_y)$, calculé par \code{log1p()}
+(règle unique du moteur, $+\infty$ si $q_y = 1$~;
+section~\ref{sec:table-finale}), ${}_kp_x = \exp\bigl(-\sum_{j=0}^{k-1}
+m_{x+j}\bigr)$, $v = 1/(1 + i)$ et $\delta = \ln(1 + i)$, calculé par
+\code{log1p()}. Le \emph{dernier âge à valeur} est $L = a_1 + 1$, âge qui
+suit le dernier $q$ connu et dont la survie est connue~; sur une table
+fermée, $a_1 = \omega$ et ${}_kp_x = 0$ pour $x + k > \omega$.\par}
+
+\medskip
+\noindent\textbf{Formules} (\code{facteur\_rente()}, fonction unique~;
+statuts~: \code{STATUTS\_SENSIBILITE\_FERMETURE}, six lignes ajoutées aux
+statuts de la méthode, visées par \code{actuary} le 02/12/2026)~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{(F1) Facteur de rente}, facteur pur sans chargement,
+    paiement annuel, au taux technique déclaré~:
+    \[
+      \ddot a_x = \sum_{k=0}^{L - x} v^k\, {}_kp_x \quad (\code{a\_echoir}),
+      \qquad
+      a_x = \sum_{k=1}^{L - x} v^k\, {}_kp_x \quad (\code{echu}),
+    \]
+    la rente échue étant sommée directement, sans former $\ddot a_x - 1$,
+    pour éviter une annulation aux grands âges. Sur une table fermée, le
+    terme en $\omega + 1$ est nul et la somme s'arrête à $\omega$, terme
+    compris~; sur une table sans $q = 1$, la même formule est la
+    \emph{convention R1} (\code{CONTEXT.md}, «~Rente tronquée au dernier
+    âge à valeur~»~; décision M647, I4)~: la somme va jusqu'à $L$, terme
+    compris, sans terme au-delà, et la survie ${}_{L-x}p_x$, restituée par
+    la fonction, mesure la troncature. C'est une seule formule, non deux
+    conventions~: $q_\omega = 1$ annule d'elle-même les termes au-delà
+    de~$\omega$.
+  \item \textbf{(F2) Espérance de vie abrégée}~: $e_x = \sum_{k \ge 1}
+    {}_kp_x$, espérance du nombre d'années entières vécues au-delà de
+    $x$, calculée comme le facteur de rente échue au taux~0, par la même
+    fonction.
+  \item \textbf{(F3) Espérance de vie complète}~:
+    \[
+      \mathring e_x = \sum_{k=0}^{L-x-1} {}_kp_x\, g(m_{x+k}), \qquad
+      g(y) = \frac{1 - e^{-y}}{y}, \quad g(0) = 1, \quad g(+\infty) = 0,
+    \]
+    intégrale de la survie sous la règle unique du moteur (force
+    constante sur chaque année d'âge $[y, y + 1)$), exacte sous cette
+    règle, \textbf{hypothèse nommée}, qui diffère de $e_x + \frac12$
+    (répartition uniforme des décès, non retenue~; M666). Elle est
+    calculée par la même fonction, sous une convention de paiement
+    \emph{interne}, \code{continu}, au taux~0
+    ($\sum {}_kp_x\, v^k g(m_{x+k} + \delta)$, $g(y) =
+    -\operatorname{expm1}(-y)/y$)~; \code{continu} n'est jamais une valeur
+    de \code{convention\_paiement}. Sous $q_\omega = 1$, $g(+\infty) = 0$~:
+    décès en $\omega$, aucune durée vécue au-delà.
+  \item \textbf{Statut} de (F1) à (F3)~: somme finie, résultat exact en
+    arithmétique exacte, approximation numérique en double précision~;
+    aucune hypothèse de répartition dans l'année pour (F1) et (F2)~;
+    chaque grandeur hérite, âge par âge, du statut des $q_x$ qu'elle somme
+    (table construite en deçà de $x_r$, forme supposée dans la zone
+    fermée), sans intervalle.
+  \item \textbf{(F4) Part de la zone fermée}, pour une grandeur $Q$ à
+    l'âge $x$~: $1 - Q^{<x_r}_x / Q_x$, où $Q^{<x_r}$ est la même grandeur
+    calculée sur la table construite restreinte aux âges inférieurs à
+    l'âge de raccordement $x_r$ de la table de la ligne (variante
+    comprise), en convention R1, donc sommée jusqu'à $x_r$, terme de $x_r$
+    compris~: c'est la part de $Q$ portée par les termes qui dépendent
+    d'au moins une valeur de la zone fermée. Aux âges $x \ge x_r$,
+    $Q^{<x_r}$ vaut 1 pour la rente à échoir (le premier paiement ne
+    dépend d'aucun taux) et 0 sinon~: la part vaut $1 - 1/\ddot a_x$ pour la
+    rente à échoir et 1 pour les autres grandeurs.
+    Aux âges $x < x_r$, avec $n = x_r - x$, elle s'écrit aussi
+    $v^n\,{}_np_x\, a_{x_r} / \ddot a_x$, ${}_np_x\, e_{x_r} / e_x$ et
+    ${}_np_x\, \mathring e_{x_r} / \mathring e_x$ (identités exactes, test
+    FR8). \textbf{Lecture}~: une fermeture qui ferait $q_{x_r} = 1$
+    donnerait exactement $Q = Q^{<x_r}$~; la part est donc une borne
+    supérieure, non atteinte (toute méthode refuse une valeur fermée égale
+    à~1 avant $\omega$), de la baisse relative de $Q$ que permettrait toute fermeture au
+    même $x_r$. Elle ne se confond pas avec $l_\omega / l_{x_r}$, masse
+    que $q_\omega = 1$ fait mourir en $\omega$
+    (section~\ref{sec:table-finale}).
+  \item \textbf{(F5) Écart d'une variante}~: $Q_{\text{variante}} -
+    Q_{\text{table finale}}$ et son rapport à $Q_{\text{table finale}}$,
+    aux mêmes âge, taux et convention~; $Q_{\text{table finale}} > 0$ pour
+    tout âge $x < \omega$, $q$ restant inférieur à~1 avant $\omega$ (refus
+    \code{fermeture\_apres\_q\_un} et domaine des méthodes). Statut~:
+    différence déterministe entre deux hypothèses de fermeture, sans
+    intervalle~; elle \textbf{ne mesure pas le risque de modèle}, les
+    variantes déclarées ne bornant pas l'ensemble des fermetures
+    plausibles. Ce que l'écart mêle dépend de la variante (ci-dessous).
+  \item \textbf{(F6) Variante non tronquée de Kannisto}~: la loi
+    ajustée, prolongée sans $q_\omega = 1$, $q_t = -\operatorname{expm1}
+    (-\Delta H_t)$ pour tout $t \ge x_r$ (\code{valeurs\_kannisto()},
+    même forme close que la fermeture,
+    section~\ref{sec:fermeture-kannisto}), la tête de la table (âges
+    inférieurs à $x_r$) étant celle de la table tronquée correspondante.
+    C'est la \textbf{seule} différence avec cette table~: l'écart de la
+    ligne \code{non\_tronquee} à la table finale mesure exactement l'effet
+    de $q_\omega = 1$~; pour la variante de méthode, cet effet est la
+    différence des lignes \code{methode\_non\_tronquee} et
+    \code{methode}, l'écart de \code{methode\_non\_tronquee} à la table
+    finale mêlant méthode et troncature. La série est sommée par
+    \code{facteur\_rente()}, en convention R1, jusqu'à l'âge $T$, plus
+    petit entier au moins égal à $\omega$ tel que, pour chaque âge, chaque
+    taux et chaque grandeur, le majorant $B$ du reste ne dépasse pas
+    $\varepsilon$ fois la valeur tronquée correspondante, avec
+    \[
+      B = \frac{v^{T-x}\, {}_{T-x}p_x}{e^{\delta + \mu(T)} - 1}
+      \ \ \text{(rente et } e_x\text{, au taux 0 pour } e_x\text{)},
+      \qquad
+      B = \frac{{}_{T-x}p_x}{\mu(T)} \ \ (\mathring e_x\text{, au taux 0}),
+    \]
+    $\mu$ étant la force de la loi ajustée et $\varepsilon = 2^{-52}$
+    (\code{SERIE\_KANNISTO\_EPSILON}, \code{.Machine\$double.eps}).
+    \textbf{Majorant} (résultat exact)~: $\mu$ est croissante ($c > 0$,
+    garanti par les refus de K1 et de K2), donc $\Delta H_t \ge \mu(T)$
+    pour $t \ge T$ et la survie d'une année au-delà de $T$ est au plus
+    $e^{-\mu(T)}$~; le reste de la rente est au plus la série géométrique
+    $v^{T-x}{}_{T-x}p_x \sum_{j \ge 1} (v\, e^{-\mu(T)})^j$, celui de
+    $\mathring e_x$ au plus ${}_{T-x}p_x \int_0^\infty e^{-\mu(T)u}\,du$.
+    La valeur tronquée minore la valeur non tronquée (mêmes $q$ avant
+    $\omega$, $q_\omega = 1$ au plus fort), si bien que l'erreur relative de
+    troncature de la série est au plus $\varepsilon$ en arithmétique
+    exacte. $B$ décroît en $T$~; $T$ est cherché par pas doublés depuis
+    $\omega$, puis par bissection. La minimalité de $T$ n'est pas testée
+    (issue~\#439). Garde-fou~: si $T$ atteint $\omega + 5\,000$
+    (\code{SERIE\_KANNISTO\_PLAFOND}) sans que le reste soit ainsi majoré,
+    les valeurs valent \code{NA} sous l'état
+    \code{troncature\_non\_atteinte} (\code{ETATS\_SENSIBILITE}), sans
+    refus~; sous $i \ge 0$ et $c > 0$, ce cas n'est pas atteint en
+    pratique. C'est l'un des motifs du domaine $i \ge 0$ (M664)~: comme
+    $\Delta H_t < 1$ à tout âge, la survie d'une année reste supérieure
+    à $e^{-1}$, et la série divergerait pour $i \le e^{-1} - 1$, ce qui
+    demanderait un état de plus. Statut~: série infinie, approximation
+    numérique à reste majoré~; $T$ et le majorant relatif atteint sont
+    restitués.
+\end{itemize}
+
+\noindent
+{\sloppy\textbf{Variantes et ce que leur écart mêle} (texte de statut
+\code{ecart\_variante}).
+\textbf{Âge de fin de table} $\omega'$ (grille, méthode retenue, chaque
+$\omega'$ appliqué à tous les segments, au même $x_r$)~: sous Kannisto,
+$\ln \hat b$ et $\hat c$ sont gardés~: la variante porte les valeurs de
+la même loi ajustée de $x_r$ à $\omega' - 1$, puis $q_{\omega'} = 1$ (test
+FR11), et l'écart est un pur effet de troncature~; sous Denuit-Goderniaux, $\hat c$ est
+\textbf{réajusté} pour chaque $\omega'$ sur la même plage d'ajustement
+(\code{ajuster\_denuit\_goderniaux()}, test FR10), la forme $c\,(\omega
+- x)^2$ dépendant de $\omega$~: l'écart mêle forme et troncature~; sous
+la procédure de type Coale-Kisker, voir la
+section~\ref{sec:fermeture-coale-kisker}. $\omega' = \omega$ donne un
+écart exactement nul (FR10). \textbf{Méthode} (variante de méthode)~:
+l'écart mêle la méthode et, quand ils diffèrent, la plage d'ajustement,
+$x_r$ et $\omega$~; une variante identique à la méthode retenue, mêmes
+paramètres, donne un écart exactement nul (FR12). \textbf{Non tronquée}~:
+(F6).\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Restitutions} (\code{etapes\$fermeture\$resultat}, après
+\code{observations\_groupes}~; \code{data.frame} nus, segments dans
+l'ordre de la table construite~; spécification, §~3).\par}
+{\sloppy
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \code{sensibilite\_variantes}, une ligne par (segment, variante),
+    variantes dans l'ordre de \code{VARIANTES\_SENSIBILITE}~:
+    \code{table\_finale}, \code{non\_tronquee} (sous Kannisto seulement),
+    \code{age\_fin\_table} (une ligne par $\omega'$, croissants),
+    \code{methode} et \code{methode\_non\_tronquee} (variante de méthode
+    de Kannisto seulement)~; colonnes~: clés de segmentation,
+    \code{variante}, \code{methode}, \code{age\_raccordement},
+    \code{age\_fin\_table} (\code{NA} sur une ligne non tronquée),
+    \code{age\_min\_ajustement}, \code{age\_max\_ajustement},
+    \code{c\_estime} et \code{ln\_b\_estime} (\code{ln\_b\_estime} à
+    \code{NA} hors Kannisto~; l'un et l'autre, comme la plage
+    d'ajustement, à \code{NA} sur une ligne de la procédure de type
+    Coale-Kisker),
+    puis, si et seulement si la procédure de type Coale-Kisker est la
+    méthode ou la variante de méthode, \code{pente\_pivot} et
+    \code{courbure} (section~\ref{sec:fermeture-coale-kisker}),
+    \code{l\_fin\_sur\_l\_raccordement} ($l_\omega / l_{x_r}$ de la table
+    de la ligne~; \code{NA} sur une ligne non tronquée~; sur la ligne
+    \code{table\_finale}, \code{identical()} à celle de
+    \code{x\$table\$zone\_fermee}, test FR7),
+    \code{age\_troncature\_serie} ($T$) et
+    \code{majorant\_reste\_relatif} (plus grand $B$ rapporté à la valeur
+    tronquée, à $T$), \code{NA} hors des lignes non tronquées, et
+    \code{etat} (\code{produite} ou \code{troncature\_non\_atteinte})~;
+  \item \code{sensibilite}, format long~: clés, \code{variante} et
+    \code{age\_fin\_table} (qui joignent la ligne à
+    \code{sensibilite\_variantes}), \code{grandeur}
+    (\code{GRANDEURS\_SENSIBILITE}~: \code{esperance\_vie\_abregee},
+    \code{esperance\_vie\_complete}, \code{facteur\_rente}), \code{age},
+    \code{taux} (\code{NA} pour les espérances, calculées au taux~0),
+    \code{valeur}, \code{part\_zone\_fermee},
+    \code{valeur\_table\_finale}, \code{ecart}, \code{ecart\_relatif} et
+    \code{etat}~; une ligne par segment, variante, grandeur (les deux
+    espérances, puis le facteur de rente à chaque taux) et âge, dans cet
+    ordre, soit, par segment, le nombre de variantes multiplié par
+    $(2 + \text{nombre de taux}) \times \text{nombre d'âges}$~; sur les
+    lignes \code{table\_finale}, \code{ecart} et \code{ecart\_relatif}
+    valent exactement~0. Le $q$ de la variante \code{table\_finale} est
+    assemblé dans \code{calculer\_fermeture()} (table construite en deçà
+    de $x_r$, puis valeurs fermées), \code{table\_finale()} n'étant appelée
+    qu'une fois~: il est \code{identical()} au \code{qx} de
+    \code{x\$table} (test FR7)~;
+  \item \code{parametres}~: échos des paramètres de la sensibilité, dans
+    l'ordre du catalogue~; les six lignes de
+    \code{STATUTS\_SENSIBILITE\_FERMETURE} (\code{esperance\_vie\_abregee},
+    \code{esperance\_vie\_complete}, \code{facteur\_rente},
+    \code{part\_zone\_fermee}, \code{ecart\_variante},
+    \code{non\_tronquee}, ce dernier texte disant la variante sans objet
+    hors Kannisto), toujours présentes, après celles de la méthode~;
+  \item \code{diagnostics}~: \code{variantes} et
+    \code{lignes\_sensibilite}, nombres de lignes des deux tables.\par
+\end{itemize}
+}
+
+\noindent
+{\sloppy\textbf{Refus avant exécution} (module \code{fermeture},
+\code{controler\_parametres\_fermeture()}, après les refus de la
+fermeture principale, dans cet ordre)~: \code{ages\_sensibilite\_invalides}
+(vecteur \code{double} non vide de valeurs entières finies, strictement
+croissantes, aucun tri n'étant fait)~; \code{taux\_techniques\_invalides}
+(\code{double} non vide, fini, $i \ge 0$, strictement croissant)~;
+\code{convention\_paiement\_invalide}~;
+\code{variantes\_age\_fin\_table\_invalides} (valeurs entières finies,
+positives ou nulles, au plus 130, strictement croissantes)~;
+\code{variante\_age\_fin\_table\_hors\_domaine}, segment par segment puis
+$\omega'$ par $\omega'$ ($\omega'$ doit dépasser le dernier âge de la
+plage de la table construite et $x_r$ du segment~; sous la procédure de
+type Coale-Kisker, aussi $x_T$)~; puis les paramètres de la variante de
+méthode, contrôlés par les fonctions de la fermeture principale
+(\code{controler\_ages\_parametres\_fermeture()},
+\code{controler\_segments\_fermeture()}), qui \textbf{réemploient les
+motifs principaux} (\code{longueur\_parametre\_fermeture},
+\code{age\_fin\_table\_dans\_plage}, \code{plage\_ajustement\_invalide},
+etc.), avec la mention de la variante dans le message
+(\code{mention\_variante\_fermeture()}) et le champ \code{objet} de
+\code{details} égal à \code{"variante"}~; enfin
+\code{age\_sensibilite\_hors\_table}~: premier âge inférieur au premier
+âge de la plage de la table construite, ou dernier âge au moins égal à
+l'$\omega$ du segment, à un $\omega'$ ou à l'$\omega$ de la variante de
+méthode (le message cite le segment et l'âge de fin de table en cause~;
+$x = \omega - 1$ est admis). La présence des paramètres de la variante
+suit la règle des gouvernants (refus \code{parametre\_manquant} et
+\code{parametre\_inattendu}, module \code{construire\_table}~;
+section~\ref{sec:fermeture-etape}).\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Refus à l'exécution}, levés après ceux de la fermeture principale
+(qui sont rendus seuls si elle échoue, test de l'ordre), dans cet
+ordre~: valeur dégénérée sous un $\omega'$ (segment par segment, puis
+$\omega'$ par $\omega'$~; \code{denuit\_goderniaux\_valeur\_degeneree}
+après réajustement de $\hat c$, ou \code{kannisto\_valeur\_degeneree}),
+le message portant «~variante d'âge de fin de table~» et la valeur de
+$\omega'$~; refus de la méthode de la variante
+(\code{ajuster\_methode\_fermeture()}, tous les cas fautifs cités, dont
+\code{kannisto\_k2\_exposition\_centrale\_absente} pour une variante~K2
+sous une recette sans exposition centrale), puis ses valeurs dégénérées,
+avec la mention «~variante de méthode~»~; le refus éventuel d'une valeur
+de la série non tronquée porte la mention «~variante non tronquée~» ou
+«~variante de méthode non tronquée~». Les messages de la fermeture
+principale sont inchangés (mention vide).\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Unicité} (ADR 0020, point~10.1, et troisième annotation du
+02/12/2026, (e)~; décision M648, D15~(a)). \code{facteur\_rente()} est la
+seule fonction du moteur qui calcule une espérance de vie ou un facteur de
+rente~: espérances de vie, facteurs de rente,
+part de la zone fermée et série non tronquée passent par elle, par
+\code{grandeurs\_sensibilite()}. Elle accepte une table fermée ou une
+table en convention R1, ce qui exerce la voie R1 en CI dès
+l'issue~\#432, avant son réemploi par l'issue~\#434~; à une dimension,
+elle reçoit la diagonale d'une table de génération~; une entrée invalide
+est une erreur de programmation (\code{stop()}), le plan étant validé
+avant. Le critère mécanique (test FR16) cherche dans \code{R/} les
+définitions de fonction dont le nom commence par \code{rente} ou
+\code{esperance}, ou les porte après un souligné, et n'en trouve qu'une,
+\code{facteur\_rente()}, dans \code{R/fermeture.R}. Le motif de la
+spécification, qui acceptait ces mots en tout point du nom, désignait
+aussi une fonction de contrôle des recettes du module \code{donnees},
+dont le nom contient «~rente~»~; il a été précisé (correction
+d'\code{actuary-approfondi} du 02/12/2026~; ADR 0020, quatrième annotation
+du 02/12/2026, (c)), sans changer l'intention du critère.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Plans de référence.} R18 (Denuit-Goderniaux) porte une grille
+$\omega'$ et une variante de méthode Kannisto~K1, R19 (Kannisto~K2) une
+grille, la variante non tronquée et la convention échue, sans variante
+de méthode (section~\ref{sec:non-regression}, «~Plan R18~», et
+section~\ref{sec:fermeture-kannisto}, «~Plan de référence R19~»)~; les tables
+finales n'en dépendent pas (FR13). Les comparaisons de \code{ecart} aux
+références relèvent de la règle absolue à une échelle déclarée
+(section~\ref{sec:non-regression}, tableau~\ref{tab:echelles-absolues}).
+Une contre-vérification hors CI de \code{facteur\_rente()} par le
+package \code{lifecontingencies} est préparée
+(\code{tests/contre\_verification/}\allowbreak\code{facteur\_rente\_lifecontingencies.R},
+jeu \code{jeu\_facteur\_rente.csv}, étalonnage obligatoire sur une table
+écrite à la main avant toute valeur)~; elle n'a pas été exécutée, le
+package n'étant pas installé sur le poste de développement, et aucune
+valeur n'en est versionnée~; sa lecture par les tests relève de
+l'issue~\#438.\par}
 
 \subsection{Vérifications}
 \label{sec:fermeture-verifications}
@@ -17896,10 +18391,35 @@ $l_\omega / l_{x_r}$ ($10^{-12}$ en relatif), sous débordement de
 \code{NaN}~; forme de \code{intensite\_analytique} et de \code{sorties},
 invariants~(ix) et~(x) violés un à un, table finale sous~K2 et~K1, fiche
 inchangée (\code{VERSION\_FICHE} 6) et rejeu, rapport figé sous~K2.
+Pour la sensibilité (issue~\#432~;
+\code{tests/unitaires/}\allowbreak\code{test\_facteur\_rente.R}, tests FR1
+à FR17 de la spécification, même règle de nommage)~: formes closes de
+\code{facteur\_rente()} à $q$ constant, sur table fermée et en convention
+R1 ($10^{-14}$ en relatif), table écrite à la main (valeurs calculées à la
+main), identités $\ddot a = 1 + a$, $\ddot a(0) = 1 + e$ et $\ddot a_x = 1 +
+v\,p_x\,\ddot a_{x+1}$ (quelques unités du dernier rang), $q$ nuls puis
+$q_\omega = 1$ ($\mathring e_x = \omega - x$ exactement), gardes
+\code{stop()}~; sur des constructions, survie de $x_r$ à $\omega$ et $q$ de
+la variante \code{table\_finale} \code{identical()} à la table finale
+(FR7), trois formes de la part de la zone fermée ($10^{-12}$, FR8), série
+non tronquée contre une somme directe jusqu'à $x_r + 3\,000$ par
+\code{survie\_kannisto()} ($10^{-13}$), majorant au plus $\varepsilon$,
+valeurs strictement croissantes de $\omega'$ à la série non tronquée,
+plafond injecté (état \code{troncature\_non\_atteinte}, majorant recalculé
+dans le test) et illustration de l'issue~\#432 retrouvée sur la rente
+annuelle à échoir (constat de calcul) (FR9), $\hat c$ réajusté sous
+$\omega'$ (FR10), $q$ gardés sous Kannisto (FR11), écarts exactement nuls
+pour $\omega' = \omega$ et pour une variante identique à la méthode
+retenue (FR10, FR12), non-ingérence dans \code{x\$table} (FR13),
+permutation des segments déclarés (FR14), forme et ordre des
+restitutions (FR15), unicité par \code{grep} (FR16), aller-retour du plan
+et rejeu (FR17)~; textes de statut~; chaque refus nouveau avec ses bords,
+les motifs réemployés sous variante et l'ordre des refus.
 Le plan de référence R18 (section~\ref{sec:non-regression}) fige une
 fermeture de Denuit-Goderniaux sur la table lissée de R15, et R19 une
 fermeture de Kannisto~K2 sur la même table
-(section~\ref{sec:fermeture-kannisto})~; la batterie de reproductibilité
+(section~\ref{sec:fermeture-kannisto}), l'un et l'autre avec la
+sensibilité (section~\ref{sec:fermeture-sensibilite})~; la batterie de reproductibilité
 vérifie que R19 et R15 ont les mêmes grandeurs hors des étapes
 \code{fermeture} et \code{coherence\_regularite}.\par}
 
@@ -29654,7 +30174,7 @@ E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, donn�
 E2.8 & pondération par les montants~: rôle refusé tant que ses intervalles ne sont pas spécifiés & \ref{sec:catalogue-roles} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
-E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, zone fermée et observations en zone fermée (en partie~: les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto} \\
+E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture (en partie~: les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-sensibilite} \\
 E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; la fonction de suivi sur de nouvelles observations viendra avec sa branche) & \ref{sec:validation-statistiques} \\
 E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut (le bootstrap par têtes viendra avec les tables lissées et positionnées) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; largeur des intervalles «~non produite par cette version~») & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:rapport-fige} \\
@@ -29662,7 +30182,7 @@ E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurr
 E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale} \\
 E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; textes cités non versés~: arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268) & \ref{sec:table-reference}, \ref{sec:scripts-controle} \\
 E2.26 & tables de référence embarquées, avec leur provenance (en partie~: catalogue déclaré, contenu lu à l'installation et table construite à l'appel~; fichier de provenance à deux identités, SHA-256 du fichier transcrit et empreinte de table, et contre-vérification rejouée par un contrôle de la CI~; table refusée par le moteur gardée au catalogue~; nom d'une table embarquée réservé~; TD~88-90 et TV~88-90 transcrites du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, de modalité \code{ensemble}, avec leur acte d'homologation, leurs porteurs par régime et leur statut, et leur contre-vérification~; TH~00-02 (\code{H}, lignes 111 et~112 imprimées sans valeur, non transcrites) et TF~00-02 (\code{F}) transcrites du fac-similé du JO n\textsuperscript{o}~301 du 29/12/2015 (annexe à l'article A132-18), avec leur acte d'homologation, leurs porteurs (et, pour les comptes sociaux, leur usage) par régime et leur statut, et leur contre-vérification, TF~00-02 telle qu'imprimée, ses trois valeurs fautives (âges 11, 23 et~62) signalées avec celles du BO Santé 2007-1, seconde source citée sans correction, et refusée par le moteur (état \code{refusee})~; décalages d'âge de TH et TF~00-02 embarqués en objet propre (\code{decalages\_age}, format~3, empreinte \code{tablexp decalages 1}, accesseur \code{decalages\_embarques()}), avec leur provenance et leur contre-vérification, leur application aux $q_x$ (A132-19) décidée mais non mise en œuvre~; TGF05 (\code{F}) et TGH05 (\code{H}), tables de génération au format~2, transcrites du même fac-similé, avec leur acte d'homologation (arrêté du 1\textsuperscript{er}~août 2006), leurs porteurs par régime et leur statut, leur comparaison à l'acte (JO de 2006) et leur seconde source (BO Santé 2007-1, annexe~II), les anomalies A1 et A2 de TGF05 traitées selon M466~; table unique 2024 (\code{ensemble}), table de génération au format~2, prescrite et non homologuée, transcrite du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024 (annexe à l'article A132-18-1) par deux transcriptions aveugles identiques, avec ses porteurs par régime et leur statut (lectures L1 et L2, M486), contrôlée par son identité avec TGH05 et TGF05 en lieu de seconde source (0~écart sur 12\,826 cellules, A2 confirmée) et par la couche texte~; entrée d'une table transcrite en $l_x$, convertie en $q_x$, et refus de toute table de référence aux $l_x$ non décroissants, en citant les paires d'âges consécutifs, sans correction~; $l_x$ nuls terminaux admis, le premier clôturant le groupe~; table de génération (colonne \code{generation}, exclusive d'\code{annee}), lue par aucune étape de cette version, et format~2 du fichier de table, grille âge $\times$ génération telle qu'imprimée, cellule sans valeur «~-~») & \ref{sec:table-reference}, \ref{sec:tables-reference-recues}, \ref{sec:scripts-controle} \\
-E2.27 & deux sorties (probabilités de transition discrètes, intensité constante par morceaux de pas annuel), table finale \code{x\$table} présente si et seulement si le plan contient une étape productrice, table finale non fermée, zone fermée marquée dans la table, la fiche (par son plan) et le rapport figé~; étape \code{fermeture} déclarée, refus, restitutions et observations en zone fermée~; cohérence des taux sur toute la table finale~; intensité analytique sous Kannisto~; jugement d'une fermeture paramétrique sur jeu simulé contre la loi vraie, dans \code{tests/} seulement ((4)) (en partie~: méthodes de Denuit-Goderniaux et de Kannisto~; sensibilité décrite avec son issue) & \ref{sec:fermeture}, \ref{sec:fermeture-etape}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:fermeture-verifications}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
+E2.27 & deux sorties (probabilités de transition discrètes, intensité constante par morceaux de pas annuel), table finale \code{x\$table} présente si et seulement si le plan contient une étape productrice, table finale non fermée, zone fermée marquée dans la table, la fiche (par son plan) et le rapport figé~; étape \code{fermeture} déclarée, refus, restitutions et observations en zone fermée~; cohérence des taux sur toute la table finale~; intensité analytique sous Kannisto~; sensibilité des espérances de vie et des facteurs de rente à la fermeture (part de la zone fermée, variantes d'âge de fin de table et de méthode, variante non tronquée sous Kannisto~; (3)~(g))~; jugement d'une fermeture paramétrique sur jeu simulé contre la loi vraie, dans \code{tests/} seulement ((4)) (en partie~: méthodes de Denuit-Goderniaux et de Kannisto) & \ref{sec:fermeture}, \ref{sec:fermeture-etape}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-observations}, \ref{sec:fermeture-sensibilite}, \ref{sec:table-finale}, \ref{sec:fermeture-verifications}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
 E3.1 & document LaTeX unique, une partie par module, charte d'\code{outil\_USP}, tableaux de fonctions & ensemble du document \\
 E3.2 & fiche de chaque méthode~: objet, hypothèses, estimateur, fonction, statut, références~; fiche de chaque vérification & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:validation-verifications}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-verifications} \\
 E3.3 & test de concordance entre la documentation et le code & \ref{sec:trois-batteries} \\
