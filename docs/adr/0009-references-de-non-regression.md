@@ -1805,3 +1805,24 @@ Rédigée par `architect` (fiche de routine), à la clôture de l'étape (R1) de
 **Effet sur les résultats** : celui des commits `3ed6d6e` (tables finales de R10, R13, R15 à R17 ajoutées, valeurs identiques) et `d0b9d2a` (R18 créée), visés par le mainteneur (M656) ; la présente annotation ne modifie ni code ni référence. **Contrat partagé touché** : critère de non-régression (`docs/agents/routage.md`, § 4.2), par les 33 clés de (b) et l'extension de (e). `CONTEXT.md` : aucun terme nouveau.
 
 Issues : #430 ; #243, #385. Décisions du mainteneur M652 (R5), M655 (P3, P4), M656. Avis d'`actuary` du 02/12/2026 (Q1 à Q4). Commits `dcbc41c`, `a1e3677`, `3ed6d6e`, `d0b9d2a`. Branche `claude/fermeture`, PR #429.
+
+## Annotation du 2 décembre 2026 (seconde) — point 4.3 : extension d'un plan de référence existant sous le même identifiant, imposée par la grammaire du plan (M667 ; #432)
+
+Rédigée par `architect` à l'étape (4) de la branche `claude/fermeture` (B46, PR brouillon #429, plan `docs/feuille-de-route.md`, § 1.49), à HEAD `14cdd8f`, sur la décision du mainteneur du 02/12/2026 (**M667**, réponse donnée en séance à la question Q6 de la spécification de #432 par `actuary-approfondi`, https://github.com/Gerard-Garey/outil_tables/issues/432#issuecomment-7344943365 ; *rapportée* par la session). **Rien de ce qui précède n'est réécrit.**
+
+**(a) Exception au point 4.3.** La phrase « Un identifiant n'est jamais réemployé : un plan modifié reçoit un nouvel identifiant et l'ancien fichier est retiré dans le même commit » admet une exception : un plan existant est **étendu sous son identifiant** quand les quatre conditions suivantes sont réunies :
+1. l'extension est imposée par un changement de la grammaire du plan (paramètre devenu requis pour une étape déjà présente), sans retrait ni changement de valeur d'un paramètre existant ;
+2. les chemins `table/` et ceux des autres étapes restent identiques ; les seuls changements portent sur `fiche/plan/` de l'étape concernée, sur les restitutions de cette étape et sur les empreintes ;
+3. la transition est déclarée dans `TRANSITIONS_EN_COURS` (point 9.5, troisième annotation du 19/10/2026), et la régénération porte son tableau avant / après et son visa ;
+4. le mainteneur l'a décidé : ici **M667**, par lequel il a choisi le 02/12/2026 la transition déclarée puis la régénération de R18 à (R2), c'est-à-dire R18 gardée sous son identifiant.
+
+Hors de ces conditions, le point 4.3 tient.
+
+**(b) Motifs.**
+- L'objet de la règle est tenu : un identifiant ne change pas en silence ce qu'il couvre (point 1.3 : un plan modifié est détecté comme écart exact). La couverture de R18 (jeu et graine de R15, lissage puis Denuit-Goderniaux, nature `finale` de `coherence_regularite`) est inchangée.
+- La continuité de la preuve est gardée : la protection « seul écart » de R18 joue entre le commit de #432 et la régénération, et le tableau avant / après compare R18 chemin par chemin. Un nouvel identifiant aurait laissé le plan étendu sans référence jusqu'à (R2), puis fait de (R2) une création sans « avant ».
+- Sinon, chaque paramètre devenu requis renommerait toutes les références qui portent l'étape, sans information de plus.
+
+**(c) Premier cas : R18, à #432** (ADR 0020, troisième annotation du 02/12/2026, (g) et (h)). Le plan de R18 reçoit les paramètres requis de la sensibilité (M663) et de la variante (M662) ; R18 est régénérée à (R2) de B46, avec la création de R19. C'est la première extension d'un plan de référence dans l'histoire visible du dépôt (*vérifié* dans la limite du clone superficiel, racine `940b041` : lignes `fiche/plan` des `.tsv` modifiées seulement à la création de R18, `d0b9d2a` ; *non vérifié* avant).
+
+**Effet sur les résultats** : aucun par la présente annotation. **Contrat partagé touché** : critère de non-régression (`docs/agents/routage.md`, § 4.2). `CONTEXT.md`, « Plan de référence », est précisé dans le même passage.
