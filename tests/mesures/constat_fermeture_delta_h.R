@@ -45,7 +45,7 @@
 #  Critères d'acceptation, sous J1 et J1m seulement (K2), sur R
 #  réplications (un refus compte comme non couvert ; exclu de Σ W, région
 #  recalculée sur 2 x produits) :
-#    (M1) couverture conjointe des intervalles normaux des paramètres dans
+#    (M1) couverture conjointe de la région elliptique W <= qchisq(0,95 ; 2) dans
 #         [qbinom(0,002 ; R ; 0,95) ; qbinom(0,998 ; R ; 0,95)]
 #         (R = 1000 : [929 ; 969], fausse alarme
 #         0,0028) ;
@@ -200,7 +200,7 @@ for (nr in names(REPLIQUES)) {
     cc <- sum(vapply(ok, function(u) abs(u$theta[["c"]] - tv[["c"]]) <= z95 * u$se[["c"]], NA))
     W <- vapply(ok, function(u) u$bande$W, 0)
     cj <- sum(W <= stats::qchisq(0.95, 2))
-    cat(sprintf("couvertures des intervalles des paramètres : ln b %d/%d = %.4f, c %d/%d = %.4f, conjointe %d/%d = %.4f (erreur MC %.4f à 0,95) ; Σ W = %.2f (moyenne %.4f)\n",
+    cat(sprintf("couvertures des intervalles des paramètres : ln b %d/%d = %.4f, c %d/%d = %.4f, région W %d/%d = %.4f (erreur MC %.4f à 0,95) ; Σ W = %.2f (moyenne %.4f)\n",
                 cl, R_JEUX, cl / R_JEUX, cc, R_JEUX, cc / R_JEUX, cj, R_JEUX, cj / R_JEUX, proportion_mc(0.95, R_JEUX), sum(W), mean(W)))
     m1 <- stats::qbinom(c(0.002, 0.998), R_JEUX, 0.95)
     fa1 <- stats::pbinom(m1[1L] - 1, R_JEUX, 0.95) + 1 - stats::pbinom(m1[2L], R_JEUX, 0.95)
@@ -209,7 +209,7 @@ for (nr in names(REPLIQUES)) {
     m3 <- stats::qchisq(c(0.0015, 0.9985), 2 * np)
     v1 <- cj >= m1[1L] && cj <= m1[2L]; v2 <- sum(simult) >= m2; v3 <- sum(W) >= m3[1L] && sum(W) <= m3[2L]
     # La borne de fausse alarme totale est arrondie vers le haut (%.4f arrondirait au plus proche : 0,00815 -> « 0,0081 », faux).
-    cat(sprintf("critères : (M1) conjointe %d dans [%d ; %d] (fausse alarme exacte %.4f) : %s ; (M2) simultanée %d >= %d (fausse alarme exacte %.4f) : %s ; (M3) Σ W %.2f dans [%.2f ; %.2f] (fausse alarme 0,003, asymptotique) : %s ; fausse alarme totale <= %.4f\n",
+    cat(sprintf("critères : (M1) région W %d dans [%d ; %d] (fausse alarme exacte %.4f) : %s ; (M2) simultanée %d >= %d (fausse alarme exacte %.4f) : %s ; (M3) Σ W %.2f dans [%.2f ; %.2f] (fausse alarme 0,003, asymptotique) : %s ; fausse alarme totale <= %.4f\n",
                 cj, m1[1L], m1[2L], fa1, if (v1) "accepté" else "REJETÉ", sum(simult), m2, fa2, if (v2) "accepté" else "REJETÉ",
                 sum(W), m3[1L], m3[2L], if (v3) "accepté" else "REJETÉ", ceiling((fa1 + fa2 + 0.003) * 1e4) / 1e4))
   }

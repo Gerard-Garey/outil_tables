@@ -935,13 +935,15 @@ verifier("T53 (N) refus de K2, un cas par motif, module fermeture, segment dans 
   E <- rep(100, 21L)
   dern <- refus_de(k2_direct(ex_de(80:100, E, c(rep(0, 20L), 5))))
   dec <- refus_de(k2_direct(ex_de(80:100, E47, round(E47 * rev(FC(-10, 0.1, X47))))))
-  # (b) J non définie positive, I définie positive (état information) ; (a) ni J ni I (#445).
+  # (b) J non définie positive, I définie positive (état information) ; (a) ni J ni I ; (c) état convergee,
+  # I non définie positive (#445).
   appel_inj <- function(f_aj) refus_de(avec_ajustement(f_aj)(TC100, c(40, 100), ex_de(80:100, E, rep(1, 21L)), "sexe",
                        "kannisto_k2", 0.95, "H", character(0), 95, 110, "x", 80, 100, 60, 0, "a_echoir", numeric(0),
                        "aucune", NULL, NULL, NULL, NULL))
   info <- appel_inj(function(...) list(etat = "information", a = 0, c = 0.1, iterations = 2L, J = matrix(1, 2L, 2L), I = diag(2)))
   info_a <- appel_inj(function(...) list(etat = "information", a = 0, c = 0.1, iterations = 2L, J = matrix(1, 2L, 2L),
                                          I = matrix(1, 2L, 2L)))
+  info_c <- appel_inj(function(...) list(etat = "convergee", a = 0, c = 0.1, iterations = 2L, J = diag(2), I = matrix(1, 2L, 2L)))
   info_r <- refus_de(k2_direct(ex_de(80:100, c(rep(100, 20L), 5), c(rep(0, 20L), 1))))
   tous(list(
     centrale = controle(refus_de(construire_table(j, ro, p)), "kannisto_k2_exposition_centrale_absente"),
@@ -958,6 +960,10 @@ verifier("T53 (N) refus de K2, un cas par motif, module fermeture, segment dans 
       !grepl("de Fisher", conditionMessage(info), fixed = TRUE),
     information_ni_j_ni_i = isTRUE(controle(info_a, "kannisto_k2_information_non_definie_positive",
                                             fragment = c("observée", "de Fisher", "après 2 itération(s)"))),
+    # (c) : message « de Fisher », sans le texte du cas (a) ; tue la mutation qui retire le test de l'état (#445)
+    information_convergee = isTRUE(controle(info_c, "kannisto_k2_information_non_definie_positive",
+                                            fragment = "de Fisher")) &&
+      !grepl("ni la matrice", conditionMessage(info_c), fixed = TRUE),
     # (a) par le chemin réel, sans injection (#445) ; ni itérations, ni ln b, ni c contrôlés (libm)
     information_ni_j_ni_i_reel = isTRUE(controle(info_r, "kannisto_k2_information_non_definie_positive",
                                                  fragment = "ni la matrice d'information observée")) &&
