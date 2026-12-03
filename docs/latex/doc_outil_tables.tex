@@ -17430,9 +17430,20 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     itérations et le dernier point, et rappelle que le maximum peut ne pas
     exister, par exemple pour des décès concentrés au dernier âge de la
     plage), \code{kannisto\_k2\_information\_non\_definie\_positive}
-    (état \code{information}, ou information de Fisher non définie
-    positive au point atteint, où les intervalles ne seraient pas
-    définis), \code{kannisto\_k2\_pente\_non\_positive} ($\hat c \le 0$~:
+    (trois cas, que le message distingue, sous le même identifiant et
+    les mêmes \code{details}~: (a)~état \code{information}, ni $J$ ni $I$
+    définie positive au dernier point évalué, où l'algorithme s'arrête
+    sans convergence, aucune des deux ne permettant d'y calculer un
+    pas~; le message nomme les deux matrices et donne le nombre
+    d'itérations~; constaté quand le maximum n'existe pas, sur le jeu
+    des tests à décès concentrés au dernier âge de la plage ($\hat c$
+    croissant au fil des itérations, $I$ devenant non finie, donc non
+    définie positive au sens de \code{information\_definie\_positive()})~;
+    (b)~état \code{information}, décrément sous le seuil avec $M = I$,
+    $J$ non définie positive~: le point stationnaire n'est pas un maximum
+    local strict~; (c)~état \code{convergee}, information de Fisher non
+    définie positive au point atteint, où les intervalles ne seraient
+    pas définis), \code{kannisto\_k2\_pente\_non\_positive} ($\hat c \le 0$~:
     taux décroissants avec l'âge, hors du domaine $c > 0$ de la loi)~;
     enfin \code{kannisto\_valeur\_degeneree} (ci-dessous).
   \item \textbf{Calcul}~: \code{depart\_kannisto\_k2()},
@@ -18961,7 +18972,9 @@ information observée contre des différences centrées, point estimé
 contre \code{stats::optim()} (Nelder-Mead) à $10^{-4}$ erreur type,
 indépendance du point atteint vis-à-vis du départ, identité~C4 sous
 une table d'exposition par année (\code{identical()}), convention $0 \ln 0 = 0$, un cas
-par refus, dont l'état \code{information} par injection des dérivées,
+par refus, dont l'état \code{information} par injection des dérivées
+et, sans injection, par un jeu déterministe où ni $J$ ni $I$ n'est
+définie positive (issue~\#445),
 restitutions de $P$ recalculées dans le test (intervalles normaux des
 paramètres, méthode delta,
 résidus, déviance), témoin \code{niveau} = 0,9~; K1 sur une loi exacte
