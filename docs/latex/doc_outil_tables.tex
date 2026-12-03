@@ -18746,15 +18746,17 @@ statuts de la méthode, visées par \code{actuary} le 02/12/2026)~:
     La valeur tronquée minore la valeur non tronquée (mêmes $q$ avant
     $\omega$, $q_\omega = 1$ au plus fort), si bien que l'erreur relative de
     troncature de la série est au plus $\varepsilon$ en arithmétique
-    exacte. $B$ décroît en $T$~; $T$ est cherché par pas doublés depuis
+    exacte. $B$ est strictement décroissant en $T$ (sous $c > 0$ et
+    $i \ge 0$)~; $T$ est cherché par pas doublés depuis
     $\omega$, puis par bissection. \textbf{Minimalité de $T$} (résultat
     exact par construction)~: la borne basse de la recherche est toujours
-    un âge où $B$ a été évalué au-dessus de $\varepsilon$, ou $\omega - 1$,
-    la borne haute un âge où $B \le \varepsilon$, et la recherche s'arrête
-    quand elles sont contiguës~; comme $B$ est strictement décroissant en
-    $T$ sous $c > 0$, $T$ est le plus petit âge au moins égal à $\omega$
-    tel que $B(T) \le \varepsilon$, soit $B(T - 1) > \varepsilon$ ou
-    $T = \omega$ (contrôlé par le test FR9, issue~\#439,
+    un âge où le majorant relatif $M$ (maximum, sur les âges, taux et
+    grandeurs, de $B$ rapporté à la valeur tronquée) a été évalué
+    au-dessus de $\varepsilon$, ou $\omega - 1$, la borne haute un âge où
+    $M \le \varepsilon$, et la recherche s'arrête quand elles sont
+    contiguës~; $M(T)$ étant strictement décroissant en $T$, $T$ est le
+    plus petit âge au moins égal à $\omega$ tel que $M(T) \le \varepsilon$, soit
+    $M(T - 1) > \varepsilon$ ou $T = \omega$ (contrôlé par le test FR9, issue~\#439,
     section~\ref{sec:fermeture-verifications}). Garde-fou~: si $T$ atteint
     $\omega + 5\,000$
     (\code{SERIE\_KANNISTO\_PLAFOND}) sans que le reste soit ainsi majoré,
@@ -19012,10 +19014,10 @@ la variante \code{table\_finale} \code{identical()} à la table finale
 non tronquée contre une somme directe jusqu'à $x_r + 3\,000$ par
 \code{survie\_kannisto()} ($10^{-13}$), majorant au plus $\varepsilon$,
 âge de troncature $T$ au moins égal à $\omega$ et minimal
-($B(T - 1) > \varepsilon$ ou $T = \omega$, issue~\#439~: sous~K1 et
+($M(T - 1) > \varepsilon$ ou $T = \omega$, issue~\#439~: sous~K1 et
 sous~K2, \code{serie\_kannisto\_non\_tronquee()} rappelée avec ses
 arguments reconstruits, $T$ rejoué \code{identical()} à
-\code{age\_troncature\_serie}, $B(T - 1)$ lu au majorant d'un appel au
+\code{age\_troncature\_serie}, $M(T - 1)$ lu au majorant d'un appel au
 plafond injecté à $T - 1$, état \code{troncature\_non\_atteinte}~; sur les
 jeux du test, $T = 146$ et~151 pour $\omega = 110$ et~115, la branche
 $T = \omega$ n'étant pas exercée~; témoin~: une bissection arrêtée un pas
