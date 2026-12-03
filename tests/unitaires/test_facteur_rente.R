@@ -239,7 +239,7 @@ direct_eo <- function(t, tf, x) {
   n <- length(m)
   sum(kp[1:n] * g_(m)) + kp[n + 1L] * queue(xr)
 }
-verifier("FR9 (N) Kannisto non tronquée (K1 et variante K2) : égale à la somme directe (tête de la table finale, puis survie_kannisto() jusqu'à x_r + 3 000) à 1e-13 en relatif (i = 0 et 2,5 %, âges 60, 87 et 95, ä, e = ä(0) - 1 et e̊, somme des kp g(DeltaH), audit C2) ; majorant restitué <= .Machine$double.eps ; âge de troncature >= omega ; Q(omega' = 100) < Q(105) < Q(omega) < Q(non tronquée) (mutation : q_omega = 1 gardé dans la série)", {
+verifier("FR9 (N) Kannisto non tronquée (K1 et variante K2) : égale à la somme directe (tête de la table finale, puis survie_kannisto() jusqu'à x_r + 3 000) à 1e-13 en relatif (i = 0 et 2,5 %, âges 60, 87 et 95, ä, e = ä(0) - 1 et e̊, somme des kp g(DeltaH), audit C2) ; majorant restitué <= .Machine$double.eps ; âge de troncature >= omega et minimal (B(T - 1) > epsilon ou T = omega : appel de serie_kannisto_non_tronquee() aux arguments reconstruits, pour K1 et K2 ; B(T - 1) lu au majorant d'un appel au plafond injecté à T - 1, état troncature_non_atteinte ; mutation : bissection qui rend T trop grand, #439) ; Q(omega' = 100) < Q(105) < Q(omega) < Q(non tronquée) (mutation : q_omega = 1 gardé dans la série)", {
   v <- SK$sensibilite_variantes; s <- SK$sensibilite; ok <- character(0)
   for (sx in c("H", "F")) {
     nt <- v[v$sexe == sx & v$variante == "non_tronquee", ]; tf <- v[v$sexe == sx & v$variante == "table_finale", ]
@@ -262,6 +262,34 @@ verifier("FR9 (N) Kannisto non tronquée (K1 et variante K2) : égale à la somm
     q <- function(var, w = NULL) lignes(s, sx, var, "facteur_rente", 0, w)$valeur
     if (!all(q("age_fin_table", 100) < q("age_fin_table", 105) & q("age_fin_table", 105) < q("table_finale") &
              q("table_finale") < q("non_tronquee"))) ok <- c(ok, paste(sx, "ordre"))
+  }
+  # Minimalité de l'âge de troncature T (#439) : B(T - 1) > epsilon ou T = omega.
+  # Arguments de la série reconstruits comme sensibilite_fermeture() : tête de
+  # la table finale (q aux âges < x_r), loi ajustée (ln b, c) de la ligne, table
+  # tronquée en omega (zone fermée valeurs_kannisto() puis q_omega = 1) pour les
+  # minorants. B(T - 1) est le majorant restitué par un appel dont le plafond est
+  # injecté à T - 1 : la série n'y atteint pas l'ordre epsilon (état
+  # troncature_non_atteinte, âge T - 1) si et seulement si B(T - 1) > epsilon.
+  ages_s <- c(40, 60, 87, 95); taux_s <- c(0, 0.025); f <- tablexp:::serie_kannisto_non_tronquee
+  for (sx in c("H", "F")) for (cas in list(c("non_tronquee", "table_finale", "kannisto_k1"),
+                                           c("methode_non_tronquee", "methode", "kannisto_k2"))) {
+    nt <- v[v$sexe == sx & v$variante == cas[1L], ]; tr <- v[v$sexe == sx & v$variante == cas[2L], ]
+    t <- q_seg(XK, sx); xr <- nt$age_raccordement; om <- tr$age_fin_table
+    q_tr <- c(t$q[t$age < xr], tablexp:::valeurs_kannisto(nt$ln_b_estime, nt$c_estime, xr:(om - 1L), methode = cas[3L]), 1)
+    g <- tablexp:::grandeurs_sensibilite(q_tr, t$a0, ages_s, taux_s, "a_echoir")
+    appel <- function(plafond = NULL) {
+      h <- f
+      if (!is.null(plafond))
+        environment(h) <- list2env(list(SERIE_KANNISTO_PLAFOND = plafond), parent = asNamespace("tablexp"))
+      h(t$q[t$age < xr], t$a0, nt$ln_b_estime, nt$c_estime, xr, om, ages_s, taux_s, "a_echoir", g, NULL, cas[3L], cas[1L])
+    }
+    T <- appel()$age_troncature
+    if (!identical(T, nt$age_troncature_serie)) { ok <- c(ok, sprintf("%s %s T rejoué", sx, cas[1L])); next }
+    if (T > om) {
+      m <- appel(T - 1L - as.integer(om))
+      if (!identical(m$etat, "troncature_non_atteinte") || !identical(m$age_troncature, T - 1L) ||
+          !(m$majorant > .Machine$double.eps)) ok <- c(ok, sprintf("%s %s T = %d non minimal", sx, cas[1L], T))
+    }
   }
   mt <- v[v$variante == "methode_non_tronquee", ]
   if (nrow(mt) != 2L || any(mt$majorant_reste_relatif > .Machine$double.eps) || !all(mt$methode == "kannisto_k2"))
