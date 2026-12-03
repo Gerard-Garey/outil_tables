@@ -54,7 +54,7 @@
 LOCALES_UTF8 <- c("C.UTF-8", "C.utf8", "en_US.UTF-8")  # comme tests/harnais.R
 LOCALE_INVENTEE <- "xx_XX.UTF-8"  # comme tests/harnais.R (critère de #109)
 LOCALE_LATIN1 <- "fr_FR.ISO-8859-1"
-IDENTIFIANTS <- paste0("R", 1:17)  # R13 : #169, recette agrégats ; R14 : #180, recette stocks successifs ; R15 à R17 : #223, #225, #144, lissage
+IDENTIFIANTS <- paste0("R", 1:20)  # R13 : #169, recette agrégats ; R14 : #180, recette stocks successifs ; R15 à R17 : #223, #225, #144, lissage ; R18 : #430, fermeture ; R19 : #431, fermeture de Kannisto ; R20 : #433, procédure de type Coale-Kisker
 JEUX_NON_ASCII <- c("natif", "latin1", "utf8", "mixte")
 
 # Orchestration commune (installer, executer, avec_environnement, duree,

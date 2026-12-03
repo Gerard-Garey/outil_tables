@@ -1,0 +1,2451 @@
+# -----------------------------------------------------------------------------
+#  R/fermeture.R : module `fermeture`, étape `fermeture` (méthodes de
+#  Denuit-Goderniaux, issue #430, et de Kannisto K2 et K1, issue #431),
+#  sensibilité des espérances de vie et des facteurs de rente (issue #432) et
+#  assemblage de la table finale `x$table` (ADR 0020, points 2 à 10 et 16,
+#  annotations du 01/12/2026 (M655) et du 02/12/2026 (M657 à M659, M662 à
+#  M667) ; spécifications de l'implémentation et des tests
+#  d'actuary-approfondi, commentaires 7324853735 de #430, 7337279363 de #431
+#  et 7344943365 de #432 ; E2.12, E2.27)
+#
+#  - METHODES_FERMETURE, ETATS_TABLE_FINALE, ETATS_OBSERVATION_FERMEE,
+#    ETATS_GROUPE_FERMEE, ETATS_PRODUCTEUR_EXCLUS_FERMETURE, textes fixes
+#    (sorties de la table finale, forme, référence de méthode, écarts,
+#    statuts de l'étape) ;
+#  - controler_methode_fermeture(), controler_variante_methode_fermeture(),
+#    controler_parametres_fermeture() (et ses aides
+#    controler_ages_parametres_fermeture(), controler_segments_fermeture()) :
+#    contrôles du plan, appelés par valider_plan() seule (ADR 0020,
+#    point 7.6) ;
+#  - ajuster_denuit_goderniaux(), valeurs_denuit_goderniaux() : méthode de
+#    Denuit-Goderniaux, ln q_x = c (omega - x)^2, c par moindres carrés sans
+#    constante sur la plage d'ajustement [x*, x_max] ;
+#  - force_cellule_kannisto(), derivees_force_cellule_kannisto(),
+#    valeurs_kannisto(), survie_kannisto() : loi de Kannisto, logit mu(x) =
+#    ln b + c x, force de cellule en forme close ; ajuster_kannisto_k1()
+#    (moindres carrés sur logit m_x) ; depart_kannisto_k2(),
+#    ajuster_kannisto_k2() (maximum de vraisemblance de Poisson sur
+#    l'exposition centrale, Newton-Raphson amorti écrit en R base, ADR 0020,
+#    annotation du 02/12/2026, (c)) et leurs auxiliaires ;
+#  - observations_zone_fermee() : décès, expositions, attendus et O/A en
+#    zone fermée, sommés sur les années sous par_annee (ADR 0020, point
+#    16.4 ; jamais grille_plage(), qui garde la dernière année) ;
+#  - calculer_fermeture() : fonction d'étape ; elle lit la table construite
+#    et la table d'exposition, en valeur, jamais etapes$lissage ni
+#    etapes$positionnement (ADR 0020, point 6.3) ;
+#  - table_finale() : producteur unique de x$table (ADR 0020, point 2),
+#    fonction pure, appelée une seule fois par construire_table() ; sous
+#    Kannisto, intensite_analytique (paramètres ln b et c par segment) et
+#    troisième ligne de `sorties` ;
+#  - facteur_rente() : fonction unique du facteur de rente, de e_x et de e̊_x,
+#    table fermée ou convention R1 (#432 ; ADR 0020, point 10 et troisième
+#    annotation du 02/12/2026, (e)) ; ajuster_methode_fermeture() :
+#    ajustement par méthode, factorisé pour la fermeture principale et la
+#    variante de méthode ; sensibilite_fermeture(),
+#    serie_kannisto_non_tronquee() : restitutions sensibilite_variantes et
+#    sensibilite de l'étape (point 8.4 ; rien dans x$table).
+#
+#  Ce module n'appelle que `outils` (refuser(), formuler(), forme_exacte(),
+#  valeurs_entieres_double(), avertissements_vides(), texte_moteur(),
+#  denombrement_entier() : décès en integer, ADR 0009, point 9.6) et
+#  `donnees` (citer(), liste_guillemets(), MODALITES_SEXE, AGE_ABERRANT)
+#  (ADR 0007, point 2.1 ; ADR 0020, point 13). Aucun aléa, aucun verdict.
+# -----------------------------------------------------------------------------
+
+# Méthodes de fermeture (#430 ; #431 : kannisto_k2 et kannisto_k1 ; #433 :
+# coale_kisker) : valeurs du paramètre gouvernant `methode`.
+METHODES_FERMETURE <- c("denuit_goderniaux", "kannisto_k2", "kannisto_k1", "coale_kisker")
+
+# Libellés des méthodes dans les messages (spécification de #431, § 1.1 ;
+# spécification de #433, § 3).
+LIBELLES_METHODE_FERMETURE <- c(denuit_goderniaux = "Denuit-Goderniaux", kannisto_k2 = "Kannisto K2",
+                                kannisto_k1 = "Kannisto K1",
+                                coale_kisker = "proc\u00e9dure de type Coale-Kisker")
+METHODES_KANNISTO <- c("kannisto_k2", "kannisto_k1")
+# Méthodes à plage d'ajustement [x*, x_max] (refus plage_ajustement_invalide
+# et raccordement_avant_ajustement) ; la procédure de type Coale-Kisker n'en a
+# pas (spécification de #433, § 3).
+METHODES_AVEC_PLAGE <- c("denuit_goderniaux", "kannisto_k2", "kannisto_k1")
+
+# Constantes du Newton-Raphson amorti de Kannisto K2 (spécification de #431,
+# § 1.4 ; ADR 0020, annotation du 02/12/2026, (c)) : seuil de convergence sur
+# le décrément de Newton lambda² = g' J^-1 g (lambda : pas restant en unités
+# d'erreur type, critère invariant d'échelle) ; seuil sous lequel le pas de
+# Newton entier est pris sans test de la vraisemblance (variation prédite
+# lambda²/2 sous l'arrondi) ; itérations et demi-pas au plus ; pente de
+# départ fixe (ordre de grandeur des pentes de Kannisto aux grands âges, sans
+# effet mesuré sur le point atteint, T50).
+KANNISTO_K2_SEUIL_DECREMENT <- 1e-16
+KANNISTO_K2_SEUIL_NEWTON_PUR <- 1e-6
+KANNISTO_K2_ITERATIONS_MAX <- 100L
+KANNISTO_K2_DEMI_PAS_MAX <- 30L
+KANNISTO_K2_PENTE_DEPART <- 0.1
+
+# États d'un âge de la table finale (ADR 0020, point 4.1), dans l'ordre des
+# blocs de chaque table.
+ETATS_TABLE_FINALE <- c("estimee", "remplacee", "extrapolee", "fin_de_table")
+
+# États d'un âge de resultat$observations_ages et d'un groupe de
+# resultat$observations_groupes (spécification, § 1.6).
+ETATS_OBSERVATION_FERMEE <- c("produite", "exposition_nulle", "fin_de_table", "exposition_centrale_absente")
+ETATS_GROUPE_FERMEE <- c("produite", "ensemble_vide", "attendus_nuls", "exposition_centrale_absente")
+
+# États de la discontinuité au raccordement (resultat$segments) et du rapport
+# d'un âge remplacé (resultat$remplacement) : un rapport non défini (premier
+# âge de la plage, dénominateur nul) vaut NA sous un état nommé, jamais Inf
+# (reprise de #430).
+ETATS_DISCONTINUITE <- c("produite", "premier_age_plage", "q_avant_nul")
+ETATS_RAPPORT_REMPLACEMENT <- c("produite", "qx_construite_nulle")
+
+# États du producteur qu'une méthode qui lit la table construite sur la plage
+# d'ajustement ne peut lire (ADR 0020, point 16.9) : refus
+# etat_producteur_exclu, jamais une exclusion silencieuse. Littéral :
+# R/fermeture.R est évalué avant R/lissage.R (ordre alphabétique), où
+# ETATS_TABLE_LISSEE est défini ; l'inclusion est un test.
+ETATS_PRODUCTEUR_EXCLUS_FERMETURE <- "interpolee"
+
+# Désignateurs des segments déclarés, un par rôle de ROLES_SEGMENTATION
+# (module donnees), dans le même ordre (ADR 0020, point 7.3).
+DESIGNATEURS_FERMETURE <- c(sexe = "cle_sexe", segment = "cle_segment")
+
+# Sorties de la table finale (ADR 0020, points 3.4 et 16.13 ; spécification,
+# § 1.8), textes repris mot pour mot, visés au rendu. Les textes fixes de ce
+# module sont des littéraux, marqués UTF-8 par texte_moteur() à l'exécution :
+# R/fermeture.R est évalué avant R/outils.R (ordre alphabétique).
+SORTIES_TABLE_FINALE <- data.frame(
+  sortie = c("qx", "intensite"),
+  nature = c("probabilite_discrete", "constante_par_morceaux"),
+  pas = c(1, 1),
+  domaine = c(paste("\u00e2ges entiers de la table finale, du premier \u00e2ge \u00e0 \u03c9, ou au dernier \u00e2ge de la plage de la table",
+                    "construite sans fermeture"),
+              paste("\u00e2ges entiers de la table finale, du premier \u00e2ge \u00e0 \u03c9, ou au dernier \u00e2ge de la plage de la table",
+                    "construite sans fermeture ; force constante sur chaque \u00e2ge [x, x + 1)")),
+  regle = c("q_x = 1 \u2212 exp(\u2212m_x) : force constante sur l'\u00e2ge entier [x, x + 1) (r\u00e8gle unique du moteur)",
+            "m_x = \u2212ln(1 \u2212 q_x), calcul\u00e9e par log1p ; image de q_x, aucune estimation propre"),
+  statut = c(paste("\u00e2ge `estimee` : statut de la table construite (`etapes/<productrice>/parametres`) ; \u00e2ges",
+                   "`remplacee` et `extrapolee` : statut de la m\u00e9thode de fermeture (`etapes/fermeture/parametres`),",
+                   "et au-del\u00e0 de la plage de la table construite, extrapolation sous une forme suppos\u00e9e dont le",
+                   "risque de mod\u00e8le n'est pas quantifi\u00e9 ; `fin_de_table` : q_\u03c9 = 1, convention d\u00e9clar\u00e9e de l'outil",
+                   "qu'aucun texte ne prescrit (M406, (4e)), sans statut statistique"),
+             paste("h\u00e9rite du statut de q_x \u00e2ge par \u00e2ge (approximation num\u00e9rique de quelques unit\u00e9s de dernier rang) ;",
+                   "r\u00e8gle de lecture qui peut diff\u00e9rer de l'hypoth\u00e8se de r\u00e9partition de l'estimateur d'entr\u00e9e du",
+                   "producteur (voir l'hypoth\u00e8se de l'\u00e9tape productrice) ; +\u221e l\u00e0 o\u00f9 q_x vaut 1 : \u00e0 \u03c9 par convention ;",
+                   "\u00e0 un \u00e2ge \u00e0 l'\u00e9tat `taux_table_egal_un`, image exacte d'un taux de r\u00e9f\u00e9rence \u00e9gal \u00e0 1 ; \u00e0 un \u00e2ge \u00e0",
+                   "l'\u00e9tat `qx_arrondi_un`, par arrondi en double pr\u00e9cision, l'intensit\u00e9 exacte du producteur \u00e9tant",
+                   "finie (au moins 54 ln 2)")),
+  stringsAsFactors = FALSE)
+
+# Texte fixe de forme et d'adéquation de Denuit-Goderniaux (A5, M647 ;
+# spécification, § 1.8).
+FORME_DENUIT_GODERNIAUX <- paste(
+  "forme ln q = c(\u03c9 \u2212 x)\u00b2, q_\u03c9 = 1, d\u00e9riv\u00e9e nulle en \u03c9 ; ad\u00e9quation non document\u00e9e par une source lue (II1291-15,",
+  "\u00a7 6 : partie compl\u00e9t\u00e9e \u00ab pas valid\u00e9e \u00bb)")
+
+# Référence de méthode (statuts de docs/recherche/2026-11-05-sources-v1.md :
+# II1291-11 v1.4, § 2.5, vérifié ; article de 2005 non lu). Texte visé par
+# actuary (reprise de #430).
+REFERENCE_METHODE_DENUIT_GODERNIAUX <- paste(
+  "note II1291-11 v1.4, \u00ab Construction et validation des r\u00e9f\u00e9rences de mortalit\u00e9 de place \u00bb, fichier",
+  "II1291-11_v1.4.pdf (jeu ISFA), SHA-256 57d86b3286b75105fba2602b38b43cd07f0329d68b92f019f96afd4607d25e3e,",
+  "\u00a7 2.5, p. 9/37 (paragraphe \u00ab Fermeture des tables \u00bb) ; r\u00e9f\u00e9rence de place, \u00e9carts document\u00e9s ; fermeture",
+  "d\u00e9crite d'apr\u00e8s cette note ; Denuit et Goderniaux (2005), \u00ab Closing and projecting life tables using",
+  "log-linear models \u00bb, Bulletin of the Swiss Association of Actuaries (1), 29-48 : non lu, aucune forme",
+  "n'est attribu\u00e9e \u00e0 l'article")
+
+# Écarts documentés (E1 ; spécification, § 1.8 et constat C2).
+ECARTS_DENUIT_GODERNIAUX <- paste(
+  "\u03c9 et x* d\u00e9clar\u00e9s, ni fix\u00e9s ni choisis par l'outil ; quatre \u00e9carts d'ELT 1.7 non retenus, qui changent la",
+  "valeur : plage born\u00e9e \u00e0 100 ans, x* choisi par le R\u00b2 ajust\u00e9 d'une quadratique non contrainte, \u03c9 = 130 \u00e9crit en",
+  "dur, moyenne g\u00e9om\u00e9trique sur \u00b1 5 \u00e2ges au raccord ; l'estimation de c en deux temps par ELT donne la m\u00eame valeur",
+  "(z = (\u03c9 \u2212 x)\u00b2 est dans l'espace des quadratiques) ; coquille de la note 2 de II1291-11 v1.4, p. 9/37",
+  "(q = 1 \u2212 exp(1 \u2212 \u03c6)), non reprise.")
+
+# Statuts (E2.20) des grandeurs de l'étape (spécification, § 1.8) : grandeur,
+# statut ; toujours toutes les lignes.
+STATUTS_FERMETURE <- local({
+  l <- list(
+    c("c_estime", paste("calcul d\u00e9terministe \u00e0 partir de la table construite : c = \u03a3 z y / \u03a3 z\u00b2, z = (\u03c9 \u2212 x)\u00b2, y = ln q_x",
+                        "sur [x*, x_max] (moindres carr\u00e9s sans constante) ; r\u00e9sultat exact en arithm\u00e9tique exacte,",
+                        "approximation num\u00e9rique en double pr\u00e9cision ; sans intervalle, aucune propri\u00e9t\u00e9 d'estimateur",
+                        "\u00e9tablie (E2.20)")),
+    c("r2_centre", paste("descriptif : 1 \u2212 \u03a3 (y \u2212 c z)\u00b2 / \u03a3 (y \u2212 \u0233)\u00b2, R\u00b2 centr\u00e9 du mod\u00e8le contraint sans constante ;",
+                         "peut \u00eatre n\u00e9gatif ; NA si les y sont \u00e9gaux (\u00e9tat variance_nulle) ; aucun seuil")),
+    c("qx_remplacee", paste("q_x = exp(c (\u03c9 \u2212 x)\u00b2) aux \u00e2ges de la plage de la table construite \u00e0 partir de x_r ; calcul",
+                            "d\u00e9terministe, sans intervalle")),
+    c("qx_extrapolee", paste("valeur d'une forme suppos\u00e9e au-del\u00e0 de la plage de la table construite, dont le risque de",
+                             "mod\u00e8le n'est pas quantifi\u00e9")),
+    c("fin_de_table", "q_\u03c9 = 1, convention d\u00e9clar\u00e9e de l'outil qu'aucun texte ne prescrit (M406, (4e)), sans statut statistique"),
+    c("discontinuite", paste("q_{x_r} / q_{x_r \u2212 1}, premi\u00e8re valeur ferm\u00e9e sur derni\u00e8re valeur estim\u00e9e ; descriptif,",
+                             "aucun lissage du raccord ; NA si x_r est le premier \u00e2ge de la plage (\u00e9tat premier_age_plage)",
+                             "ou si q_{x_r \u2212 1} vaut 0 (\u00e9tat q_avant_nul : rapport non d\u00e9fini, q_{x_r \u2212 1} restitu\u00e9)")),
+    c("remplacement", paste("q ferm\u00e9 / q construit \u00e0 chaque \u00e2ge remplac\u00e9 ; descriptif ; NA si q construit vaut 0 (\u00e9tat",
+                            "qx_construite_nulle : rapport non d\u00e9fini, les deux q restitu\u00e9s)")),
+    c("attendus", paste("A_x = E^c_x m_x, m_x = \u2212ln(1 \u2212 q_x) de la table finale, tenue pour fixe ; d\u00e9c\u00e8s et exposition",
+                        "somm\u00e9s sur les ann\u00e9es sous une table par ann\u00e9e")),
+    c("intervalle", paste("intervalle exact de Poisson (Garwood) sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1 \u2212 niveau)/2, O),",
+                          "qgamma((1 + niveau)/2, O + 1)] / A, borne inf\u00e9rieure 0 si O = 0 ; exact sous O ~ Poisson(\u03b8 A)",
+                          "\u00e0 table fix\u00e9e ; il porte sur O/A, non sur la loi de fermeture ; non calibr\u00e9 aux \u00e2ges remplac\u00e9s",
+                          "de la plage d'ajustement, o\u00f9 la loi a \u00e9t\u00e9 ajust\u00e9e sur ces m\u00eames observations (\u00e0 travers la",
+                          "table construite) ; aux \u00e2ges extrapol\u00e9s, contr\u00f4le hors \u00e9chantillon, de faible puissance ;",
+                          "aucun verdict")),
+    c("exposition_centrale_absente", paste("sans exposition centrale (recette agr\u00e9gats \u00e0 exposition initiale seule) :",
+                                           "d\u00e9c\u00e8s et exposition initiale restitu\u00e9s ; attendus, rapports et intervalles",
+                                           "non calcul\u00e9s ; aucun attendu binomial substitu\u00e9 (convention unique des",
+                                           "attendus sur E^c)")),
+    c("au_dela_fin_table", paste("d\u00e9c\u00e8s et exposition aux \u00e2ges sup\u00e9rieurs \u00e0 \u03c9, restitu\u00e9s sans verdict : une exposition",
+                                 "positive au-del\u00e0 de \u03c9 contredit q_\u03c9 = 1")))
+  data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
+})
+
+# --- loi de Kannisto (#431 ; spécification d'actuary-approfondi, commentaire
+# 7337279363 de #431, § 1.7 ; ADR 0020, point 16.13 et annotation du
+# 02/12/2026, (d) et (e)) : textes repris mot pour mot, visés au rendu.
+
+# Troisième ligne de `sorties` sous une fermeture de Kannisto (K2 ou K1).
+SORTIE_INTENSITE_ANALYTIQUE <- data.frame(
+  sortie = "intensite_analytique", nature = "analytique", pas = NA_real_,
+  domaine = "[x_r, \u03c9), \u00e2ges r\u00e9els, par segment",
+  regle = paste("q_x = 1 \u2212 exp(\u2212(H(x + 1) \u2212 H(x))), H(t) = ln(1 + b e^{ct})/c, b = exp(ln_b), ln_b et c",
+                "lus dans intensite_analytique ; forme d'\u00e9valuation : H(x + 1) \u2212 H(x) = log1p(plogis(ln_b + c",
+                "x) expm1(c))/c"),
+  statut = paste("loi de Kannisto ajust\u00e9e (K2 : estimation asymptotique, valeur obtenue par approximation",
+                 "num\u00e9rique ; K1 : calcul d\u00e9terministe, sans intervalle) ; au-del\u00e0 de la plage de la table",
+                 "construite, extrapolation sous une forme suppos\u00e9e ; non valable en \u03c9, o\u00f9 q_\u03c9 = 1",
+                 "par convention"),
+  stringsAsFactors = FALSE)
+
+# Forme et adéquation (A5), référence de méthode (E2.25), écarts (E1),
+# algorithme de K2 (§ 1.4).
+FORME_KANNISTO <- paste("forme : logit \u03bc(x) = ln b + c x, lin\u00e9aire en l'\u00e2ge, \u03bc(x) = b e^{cx}/(1 + b e^{cx}) \u2192 1",
+      "quand x \u2192 \u221e, d'o\u00f9 \u0394H_x < 1 et q_x < 1 \u2212 e\u207b\u00b9 \u00e0 tout \u00e2ge ;",
+      "ad\u00e9quation : Lignes directrices mortalit\u00e9 (Institut des actuaires, 2006), chap. 3, II.5, p. 25/40 \u2014",
+      "d'apr\u00e8s Thatcher, Kannisto et Vaupel (1998), sur la mortalit\u00e9 aux \u00e2ges de 80 ans et plus",
+      "(donn\u00e9es de population), mod\u00e8le parmi ceux qui donnent les meilleurs ajustements, utilisable \u00ab pour",
+      "prolonger les courbes de mortalit\u00e9 \u00bb ; Thatcher et al. (1998) : d\u00e9finition (logit \u03bc",
+      "lin\u00e9aire en l'\u00e2ge) v\u00e9rifi\u00e9e, \u00e9criture param\u00e9trique au statut \u00ab incertain \u00bb",
+      "; limites : p. 24/40, divergence des mod\u00e8les aux \u00e2ges tr\u00e8s \u00e9lev\u00e9s (\u00ab m\u00eame avec",
+      "un ajustement tr\u00e8s similaire sur la plage 80-100 ans, on observe une divergence au-del\u00e0 de 100 ans",
+      "\u00bb) ; p. 22/40, mod\u00e8les \u00ab largement valid\u00e9s pour des donn\u00e9es de population",
+      "g\u00e9n\u00e9rale \u00bb, l'homog\u00e9n\u00e9it\u00e9 de la population \u00e9tudi\u00e9e \u00e9tant \u00e0",
+      "v\u00e9rifier pour des donn\u00e9es d'assurance ; le mod\u00e8le n'a pas d'\u00e2ge limite (p. 24/40 : \u00ab il",
+      "n'existe pas de limite maximale \u00e0 la dur\u00e9e de vie humaine \u00bb) : q_\u03c9 = 1 tronque le mod\u00e8le",
+      "(convention de l'outil)")
+
+REFERENCE_METHODE_KANNISTO <- paste("Institut des actuaires, Lignes directrices mortalit\u00e9 (recommandation du 20 juin 2006), chap. 3, II.5, p. 24",
+      "et 25/40, https://www.institutdesactuaires.com/global/gene/link.php?doc_id=173&fg=1, consult\u00e9 le 02/12/2026,",
+      "SHA-256 70ba7463b840bb4fd378dd05c7dad66213239d0bb033ea126b7b0b4669d26835 ; Thatcher A. R., Kannisto V., Vaupel J.",
+      "W. (1998), The Force of Mortality at Ages 80 to 120, Odense Monographs on Population Aging 5 : ajustement par",
+      "maximum de vraisemblance binomial sur 80-98 ans (K3), non retenu")
+
+ECARTS_KANNISTO <- paste("K3 (maximum de vraisemblance binomial de la source, 80-98 ans) non retenu (E2.12, M80) ; K2 : vraisemblance de",
+      "Poisson sur l'exposition centrale avec la force de cellule \u0394H_x = \u222b_x^{x+1} \u03bc en forme close, non",
+      "\u03bc en un point ; K1 : moindres carr\u00e9s ordinaires sur logit m_x, m_x = \u2212ln(1 \u2212 q_x) de la table",
+      "construite, plac\u00e9 en x + \u00bd ; plage d'ajustement, \u00e2ge de raccordement et \u03c9 d\u00e9clar\u00e9s",
+      "sans valeur par d\u00e9faut, aucun choisi par l'outil ; aucun lissage du raccord")
+
+ALGORITHME_KANNISTO_K2 <- paste("Newton-Raphson amorti sur les param\u00e8tres centr\u00e9s (a = ln b + c t\u2080, t\u2080 milieu de la plage",
+      "d'ajustement), information observ\u00e9e si elle est d\u00e9finie positive, information de Fisher sinon, demi-pas",
+      "jusqu'\u00e0 hausse de la vraisemblance (30 au plus), pas entier d\u00e8s que le d\u00e9cr\u00e9ment de Newton",
+      "\u03bb\u00b2 \u2264 1e-6 ; convergence : information observ\u00e9e d\u00e9finie positive et \u03bb\u00b2 \u2264",
+      "1e-16 (\u00e9cart r\u00e9siduel de l'ordre de 1e-8 erreur type), 100 it\u00e9rations au plus ; d\u00e9part :",
+      "moindres carr\u00e9s de logit(D/E^c) sur les \u00e2ges \u00e0 d\u00e9c\u00e8s, sinon (logit de",
+      "min(\u03a3D/\u03a3E^c, \u00bd) ; c = 0,1) ; unicit\u00e9 du maximum non \u00e9tablie")
+
+# Statuts (E2.20) des grandeurs de l'étape sous K2 et sous K1 (spécification
+# de #431, § 1.2 et § 1.7) : grandeur, statut ; toujours toutes les lignes ;
+# textes communs repris de STATUTS_FERMETURE (`intervalle` sous K1 identique),
+# sauf `intervalle` sous K2 (lieu de l'ajustement) et `qx_remplacee` (loi de
+# Kannisto ajustée).
+STATUTS_KANNISTO_K2 <- local({
+  l <- list(
+    c("parametres_estimes", paste("\u03b8\u0302 = (ln b\u0302, \u0109) maximise \u2113*(\u03b8) = \u03a3 [D_x ln",
+                                      "\u0394H_x \u2212 E^c_x \u0394H_x] sur les \u00e2ges de [x*, x_max] d'exposition",
+                                      "centrale positive (vraisemblance de Poisson \u00e0 exposition centrale fix\u00e9e,",
+                                      "moins la constante \u03a3 D_x ln E^c_x ; convention 0 \u00b7 ln 0 = 0, les",
+                                      "\u00e2ges d'exposition centrale nulle et sans d\u00e9c\u00e8s compt\u00e9s \u00e0",
+                                      "part) ; d\u00e9c\u00e8s et exposition centrale somm\u00e9s par \u00e2ge sur les",
+                                      "ann\u00e9es sous une table par ann\u00e9e (la vraisemblance par ann\u00e9e n'en",
+                                      "diff\u00e8re que d'une constante) ; estimation de statut asymptotique (loi de",
+                                      "Kannisto suppos\u00e9e exacte sur la plage d'ajustement, unit\u00e9s",
+                                      "ind\u00e9pendantes), valeur obtenue par approximation num\u00e9rique (\u00e9cart",
+                                      "r\u00e9siduel de l'ordre de 1e-8 erreur type)")),
+    c("intervalles_parametres", paste("intervalles de Wald \u03b8\u0302_j \u00b1 z se_j, z = qnorm((1 + niveau)/2),",
+                                          "erreurs types tir\u00e9es de l'inverse de l'information de Fisher attendue au",
+                                          "point estim\u00e9, calcul\u00e9e sur la plage d'ajustement ; asymptotiques et",
+                                          "conditionnels \u00e0 la forme de Kannisto (l'erreur de mod\u00e8le n'est pas",
+                                          "couverte) ; trop \u00e9troits en cas de surdispersion",
+                                          "(h\u00e9t\u00e9rog\u00e9n\u00e9it\u00e9, d\u00e9pendance entre contrats d'une",
+                                          "m\u00eame t\u00eate)")),
+    c("force_cellule", paste("\u0394H_x = H(x + 1) \u2212 H(x) = log1p(plogis(ln b + c x) expm1(c))/c, identit\u00e9",
+                                 "exacte (forme close) \u00e9valu\u00e9e par approximation num\u00e9rique (quelques",
+                                 "unit\u00e9s de dernier rang) ; q_x = 1 \u2212 exp(\u2212\u0394H_x)")),
+    c("intervalle_force_cellule", paste("m\u00e9thode delta sur logit \u0394H_x : bornes plogis(logit \u0394H_x",
+                                            "\u00b1 z se), dans ]0, 1[, z = qnorm((1 + niveau)/2) ; asymptotique,",
+                                            "conditionnel \u00e0 la forme de Kannisto, m\u00eame r\u00e9serve de",
+                                            "surdispersion ; aux \u00e2ges de la plage d'ajustement seulement")),
+    c("residus", paste("r\u00e9sidus de Pearson (D \u2212 A)/\u221aA et de d\u00e9viance signe(D \u2212 A) \u221a(2",
+                           "[D ln(D/A) \u2212 (D \u2212 A)]), A = E^c_x \u0394\u0124_x (colonne attendus de",
+                           "ajustement_ages, sous la loi ajust\u00e9e ; distincts des attendus de la zone ferm\u00e9e),",
+                           "convention 0 \u00b7 ln 0 = 0, sur les cellules somm\u00e9es par \u00e2ge ; descriptifs, sans",
+                           "seuil, sans verdict ; NA aux \u00e2ges d'exposition centrale nulle (\u00e9tat",
+                           "exposition_nulle)")),
+    c("deviance", paste("somme des carr\u00e9s des r\u00e9sidus de d\u00e9viance sur les \u00e2ges d'exposition",
+                            "centrale positive, avec ses degr\u00e9s de libert\u00e9 (nombre de ces \u00e2ges moins 2),",
+                            "sur les cellules somm\u00e9es par \u00e2ge ; descriptive, aucune p-valeur, aucun verdict")),
+    c("convergence", paste("algorithme d\u00e9crit par le texte `algorithme` des param\u00e8tres ; convergence",
+                               "consign\u00e9e par le nombre d'it\u00e9rations ; le d\u00e9cr\u00e9ment de Newton final",
+                               "n'est pas restitu\u00e9 (valeur de l'ordre de l'arrondi) ; unicit\u00e9 du maximum non",
+                               "\u00e9tablie")),
+    c("survie_loi_fin_sur_raccordement", paste("S(\u03c9)/S(x_r) = exp(\u2212(H(\u03c9) \u2212 H(x_r))) sous la loi",
+                                                   "ajust\u00e9e non tronqu\u00e9e, H(\u03c9) \u2212 H(x_r) =",
+                                                   "log1p(plogis(ln b + c x_r) expm1(c (\u03c9 \u2212 x_r)))/c ;",
+                                                   "\u00e9gale \u00e0 l_\u03c9/l_{x_r} de la table finale en",
+                                                   "arithm\u00e9tique exacte (somme t\u00e9lescopique), approximation",
+                                                   "num\u00e9rique ; masse que q_\u03c9 = 1 fait mourir en \u03c9, que la",
+                                                   "loi r\u00e9partirait au-del\u00e0 de \u03c9 ; si expm1(c (\u03c9 \u2212 x_r))",
+                                                   "d\u00e9borde en double pr\u00e9cision, H(\u03c9) \u2212 H(x_r) est \u00e9valu\u00e9e par",
+                                                   "ln(1 + e^u) = max(u, 0) + log1p(e^{\u2212|u|}), u = ln b + c t (identit\u00e9",
+                                                   "exacte) ; S(\u03c9)/S(x_r) \u2265 e^{\u2212(\u03c9 \u2212 x_r)} > 0")),
+    c("qx_remplacee", paste("q_x = 1 \u2212 exp(\u2212\u0394H_x) de la loi de Kannisto ajust\u00e9e, aux \u00e2ges de",
+                                "la plage de la table construite \u00e0 partir de x_r ; statut des param\u00e8tres",
+                                "estim\u00e9s, sans intervalle sur q_x hors de la plage d'ajustement")),
+    c("qx_extrapolee", paste("valeur d'une forme suppos\u00e9e au-del\u00e0 de la plage de la table construite, dont",
+                                 "le risque de mod\u00e8le n'est pas quantifi\u00e9")),
+    c("fin_de_table", paste("q_\u03c9 = 1, convention d\u00e9clar\u00e9e de l'outil qu'aucun texte ne prescrit (M406,",
+                                "(4e)), sans statut statistique")),
+    c("discontinuite", paste("q_{x_r} / q_{x_r \u2212 1}, premi\u00e8re valeur ferm\u00e9e sur derni\u00e8re valeur",
+                                 "estim\u00e9e ; descriptif, aucun lissage du raccord ; NA si x_r est le premier \u00e2ge",
+                                 "de la plage (\u00e9tat premier_age_plage) ou si q_{x_r \u2212 1} vaut 0 (\u00e9tat",
+                                 "q_avant_nul : rapport non d\u00e9fini, q_{x_r \u2212 1} restitu\u00e9)")),
+    c("remplacement", paste("q ferm\u00e9 / q construit \u00e0 chaque \u00e2ge remplac\u00e9 ; descriptif ; NA si q",
+                                "construit vaut 0 (\u00e9tat qx_construite_nulle : rapport non d\u00e9fini, les deux q",
+                                "restitu\u00e9s)")),
+    c("attendus", paste("A_x = E^c_x m_x, m_x = \u2212ln(1 \u2212 q_x) de la table finale, tenue pour fixe ;",
+                            "d\u00e9c\u00e8s et exposition somm\u00e9s sur les ann\u00e9es sous une table par ann\u00e9e")),
+    c("intervalle", paste("intervalle exact de Poisson (Garwood) sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1",
+                              "\u2212 niveau)/2, O), qgamma((1 + niveau)/2, O + 1)] / A, borne inf\u00e9rieure 0 si O = 0",
+                              "; exact sous O ~ Poisson(\u03b8 A) \u00e0 table fix\u00e9e ; il porte sur O/A, non sur la",
+                              "loi de fermeture ; non calibr\u00e9 aux \u00e2ges remplac\u00e9s de la plage d'ajustement,",
+                              "o\u00f9 la loi a \u00e9t\u00e9 ajust\u00e9e sur ces m\u00eames observations (directement :",
+                              "la vraisemblance de K2 porte sur ces d\u00e9c\u00e8s et ces expositions) ; aux \u00e2ges",
+                              "extrapol\u00e9s, contr\u00f4le hors \u00e9chantillon, de faible puissance ; aucun verdict")),
+    c("au_dela_fin_table", paste("d\u00e9c\u00e8s et exposition aux \u00e2ges sup\u00e9rieurs \u00e0 \u03c9,",
+                                     "restitu\u00e9s sans verdict : une exposition positive au-del\u00e0 de \u03c9",
+                                     "contredit q_\u03c9 = 1")))
+  data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
+})
+
+STATUTS_KANNISTO_K1 <- local({
+  l <- list(
+    c("parametres_estimes", paste("calcul d\u00e9terministe \u00e0 partir de la table construite : \u0109 = \u03a3 (s",
+                                      "\u2212 s\u0304)(y \u2212 \u0233) / \u03a3 (s \u2212 s\u0304)\u00b2, ln b\u0302 =",
+                                      "\u0233 \u2212 \u0109 s\u0304, y = logit m_x, m_x = \u2212ln(1 \u2212 q_x), s = x +",
+                                      "\u00bd, sur [x*, x_max] (moindres carr\u00e9s ordinaires) ; r\u00e9sultat exact en",
+                                      "arithm\u00e9tique exacte, approximation num\u00e9rique en double pr\u00e9cision ;",
+                                      "sans intervalle, aucune propri\u00e9t\u00e9 d'estimateur \u00e9tablie (E2.20) ;",
+                                      "approxime logit \u03bc(x + \u00bd) par logit \u0394H_x,",
+                                      "|\u0394H_x/\u03bc(x+\u00bd) \u2212 1| \u2264 2 sinh(c/2)/c \u2212 1 pour tout c > 0",
+                                      "(\u2248 c\u00b2/24 quand c est petit) : sur une table exactement de Kannisto, \u0109",
+                                      "porte un biais de forme (constat de calcul : \u22121,6e-4 en relatif pour b =",
+                                      "e\u207b\u00b9\u2070, c = 0,1, plage 80-100)")),
+    c("survie_loi_fin_sur_raccordement", paste("S(\u03c9)/S(x_r) = exp(\u2212(H(\u03c9) \u2212 H(x_r))) sous la loi",
+                                                   "ajust\u00e9e non tronqu\u00e9e, H(\u03c9) \u2212 H(x_r) =",
+                                                   "log1p(plogis(ln b + c x_r) expm1(c (\u03c9 \u2212 x_r)))/c ;",
+                                                   "\u00e9gale \u00e0 l_\u03c9/l_{x_r} de la table finale en",
+                                                   "arithm\u00e9tique exacte (somme t\u00e9lescopique), approximation",
+                                                   "num\u00e9rique ; masse que q_\u03c9 = 1 fait mourir en \u03c9, que la",
+                                                   "loi r\u00e9partirait au-del\u00e0 de \u03c9 ; si expm1(c (\u03c9 \u2212 x_r))",
+                                                   "d\u00e9borde en double pr\u00e9cision, H(\u03c9) \u2212 H(x_r) est \u00e9valu\u00e9e par",
+                                                   "ln(1 + e^u) = max(u, 0) + log1p(e^{\u2212|u|}), u = ln b + c t (identit\u00e9",
+                                                   "exacte) ; S(\u03c9)/S(x_r) \u2265 e^{\u2212(\u03c9 \u2212 x_r)} > 0")),
+    c("qx_remplacee", paste("q_x = 1 \u2212 exp(\u2212\u0394H_x) de la loi de Kannisto ajust\u00e9e, aux \u00e2ges de",
+                                "la plage de la table construite \u00e0 partir de x_r ; calcul d\u00e9terministe, sans",
+                                "intervalle")),
+    c("qx_extrapolee", paste("valeur d'une forme suppos\u00e9e au-del\u00e0 de la plage de la table construite, dont",
+                                 "le risque de mod\u00e8le n'est pas quantifi\u00e9")),
+    c("fin_de_table", paste("q_\u03c9 = 1, convention d\u00e9clar\u00e9e de l'outil qu'aucun texte ne prescrit (M406,",
+                                "(4e)), sans statut statistique")),
+    c("discontinuite", paste("q_{x_r} / q_{x_r \u2212 1}, premi\u00e8re valeur ferm\u00e9e sur derni\u00e8re valeur",
+                                 "estim\u00e9e ; descriptif, aucun lissage du raccord ; NA si x_r est le premier \u00e2ge",
+                                 "de la plage (\u00e9tat premier_age_plage) ou si q_{x_r \u2212 1} vaut 0 (\u00e9tat",
+                                 "q_avant_nul : rapport non d\u00e9fini, q_{x_r \u2212 1} restitu\u00e9)")),
+    c("remplacement", paste("q ferm\u00e9 / q construit \u00e0 chaque \u00e2ge remplac\u00e9 ; descriptif ; NA si q",
+                                "construit vaut 0 (\u00e9tat qx_construite_nulle : rapport non d\u00e9fini, les deux q",
+                                "restitu\u00e9s)")),
+    c("attendus", paste("A_x = E^c_x m_x, m_x = \u2212ln(1 \u2212 q_x) de la table finale, tenue pour fixe ;",
+                            "d\u00e9c\u00e8s et exposition somm\u00e9s sur les ann\u00e9es sous une table par ann\u00e9e")),
+    c("intervalle", paste("intervalle exact de Poisson (Garwood) sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1",
+                              "\u2212 niveau)/2, O), qgamma((1 + niveau)/2, O + 1)] / A, borne inf\u00e9rieure 0 si O = 0",
+                              "; exact sous O ~ Poisson(\u03b8 A) \u00e0 table fix\u00e9e ; il porte sur O/A, non sur la",
+                              "loi de fermeture ; non calibr\u00e9 aux \u00e2ges remplac\u00e9s de la plage d'ajustement,",
+                              "o\u00f9 la loi a \u00e9t\u00e9 ajust\u00e9e sur ces m\u00eames observations (\u00e0",
+                              "travers la table construite) ; aux \u00e2ges extrapol\u00e9s, contr\u00f4le hors",
+                              "\u00e9chantillon, de faible puissance ; aucun verdict")),
+    c("exposition_centrale_absente", paste("sans exposition centrale (recette agr\u00e9gats \u00e0 exposition",
+                                               "initiale seule) : d\u00e9c\u00e8s et exposition initiale restitu\u00e9s ;",
+                                               "attendus, rapports et intervalles non calcul\u00e9s ; aucun attendu",
+                                               "binomial substitu\u00e9 (convention unique des attendus sur E^c)")),
+    c("au_dela_fin_table", paste("d\u00e9c\u00e8s et exposition aux \u00e2ges sup\u00e9rieurs \u00e0 \u03c9,",
+                                     "restitu\u00e9s sans verdict : une exposition positive au-del\u00e0 de \u03c9",
+                                     "contredit q_\u03c9 = 1")))
+  data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
+})
+
+# --- procédure de type Coale-Kisker, généralisée (#433 ; spécification
+# d'actuary-approfondi, commentaire 7348410036 de #433, § 2 à 5 ; M668, M669 ;
+# ADR 0020, quatrième annotation du 02/12/2026) : textes repris mot pour mot,
+# visés au commit.
+
+# Forme et adéquation (A5), référence de méthode (citation sous M649,
+# confirmée par M668), écarts (E1).
+FORME_COALE_KISKER <- paste(
+  "forme : ln m_x quadratique en x de x_p \u2212 1 \u00e0 x_T (k_x = ln(m_x/m_{x\u22121}) affine",
+  "en x, k_x = k_{x_p} + s(x \u2212 x_p)), m_x = \u2212ln(1 \u2212 q_x) force constante de",
+  "cellule, passant par m_{x_p\u22121} de la table construite et par m_{x_T} d\u00e9clar\u00e9e ;",
+  "k_{x_p} pente moyenne de ln m sur la fen\u00eatre de pente d\u00e9clar\u00e9e ; l'\u00e2ge",
+  "pivot x_p est l'\u00e2ge de raccordement ; m constant de x_T \u00e0 \u03c9 \u2212 1, r\u00e8gle",
+  "non tir\u00e9e de la source (M406, (4d)) ; q_\u03c9 = 1 (convention de l'outil) ;",
+  "ad\u00e9quation \u00e0 la plage d'\u00e2ges vis\u00e9e non document\u00e9e par une source lue")
+
+REFERENCE_METHODE_COALE_KISKER <- paste(
+  "Coale et Kisker (1990), Asian and Pacific Population Forum 4(1), p. 17-18,",
+  "http://hdl.handle.net/10125/3598, consult\u00e9 le 25/10/2026 ; non relu sur l'image ; SHA-256",
+  "non mesur\u00e9 ; MD5 d\u00e9clar\u00e9 par l'archive d4c43b24ed66cce463bdf779c22052b1, non",
+  "mesur\u00e9 ; cit\u00e9e sans SHA-256 complet par d\u00e9rogation du mainteneur \u00e0 E2.25,",
+  "pour cette source seulement (M649, confirm\u00e9e par M668) ; proc\u00e9dure d\u00e9crite",
+  "d'apr\u00e8s le relev\u00e9 du 25/10/2026 (k_x = k\u2088\u2085 + s(x \u2212 85), s =",
+  "\u2212[ln(m\u2088\u2084/m\u2081\u2081\u2080) + 26 k\u2088\u2085]/325, k\u2088\u2085 =",
+  "ln(m\u2088\u2088/m\u2088\u2081)/7), dite \u00ab de type Coale-Kisker,",
+  "g\u00e9n\u00e9ralis\u00e9e \u00bb")
+
+ECARTS_COALE_KISKER <- paste(
+  "g\u00e9n\u00e9ralis\u00e9e : \u00e2ge pivot (\u00e9gal \u00e0 l'\u00e2ge de raccordement), x_T,",
+  "m_{x_T}, fen\u00eatre de pente et \u03c9 d\u00e9clar\u00e9s sans valeur par d\u00e9faut, aucune",
+  "valeur de la source employ\u00e9e comme d\u00e9faut (d'apr\u00e8s le relev\u00e9, la source",
+  "fixe x_p = 85, x_T = 110, m\u2081\u2081\u2080 = 1,0 pour les hommes et 0,8 pour les femmes,",
+  "fen\u00eatre 81-88) ; m_{x_p\u22121} non liss\u00e9 (la source lisse m\u2088\u2084 sur 82-86,",
+  "forme du lissage non relev\u00e9e) ; m lu comme force constante de cellule (la source raisonne",
+  "sur un taux central : m = 1 donne q \u2248 0,632 contre 0,667 sous r\u00e9partition uniforme) ;",
+  "s \u00e9crit sous sa forme alg\u00e9brique, le signe moins omis dans la formule imprim\u00e9e",
+  "pour les hommes n'\u00e9tant pas repris ; m_{x_T} \u00e9gal \u00e0 la valeur d\u00e9clar\u00e9e",
+  "par construction ; m constant au-del\u00e0 de x_T puis q_\u03c9 = 1, r\u00e8gle non tir\u00e9e",
+  "de la source (M406, (4d))")
+
+# Statuts (E2.20) des grandeurs de l'étape sous la procédure (spécification de
+# #433, § 5) : grandeur, statut ; toujours toutes les lignes, suivies de
+# STATUTS_SENSIBILITE_FERMETURE (inchangé) ; textes communs repris de
+# STATUTS_FERMETURE (mêmes octets) ; qx_extrapolee : texte commun, puis « ; »
+# et la phrase propre ; intervalle : début du texte commun (jusqu'à « non sur
+# la loi de fermeture ; », recopié), puis la phrase propre, qui remplace la
+# fin (lieu de l'ajustement, âges extrapolés). Ces
+# phrases vivent ici, non dans les statuts communs de la sensibilité, pour ne
+# pas changer les textes de R18.
+STATUTS_COALE_KISKER <- local({
+  commun <- function(g) STATUTS_FERMETURE$statut[match(g, STATUTS_FERMETURE$grandeur)]
+  l <- list(
+    c("parametres_calcules", paste("k_{x_p} = ln(m_u/m_l)/(u \u2212 l), [l, u] fen\u00eatre de pente, et s =",
+                                   "[ln(m_{x_T}/m_{x_p\u22121}) \u2212 n k_{x_p}]/(n(n \u2212 1)/2), n = x_T \u2212 x_p +",
+                                   "1, m = \u2212ln(1 \u2212 q) de la table construite \u00e0 x_p \u2212 1 et sur la",
+                                   "fen\u00eatre ; calcul d\u00e9terministe, r\u00e9sultat exact en arithm\u00e9tique",
+                                   "exacte, approximation num\u00e9rique en double pr\u00e9cision ; sans intervalle,",
+                                   "aucune propri\u00e9t\u00e9 d'estimateur \u00e9tablie (E2.20) ; reproduit exactement",
+                                   "une table dont ln m est quadratique sur les \u00e2ges lus et jusqu'\u00e0 x_T si la",
+                                   "fen\u00eatre est centr\u00e9e sur x_p ((l + u + 1)/2 = x_p) et si m_{x_T} est sa",
+                                   "valeur, en particulier une loi de Gompertz pour toute fen\u00eatre ; centre de la",
+                                   "fen\u00eatre restitu\u00e9")),
+    c("qx_remplacee", paste("q_x = 1 \u2212 exp(\u2212m_x), ln m_x = ln m_{x_p\u22121} + j k_{x_p} + s j(j \u2212",
+                            "1)/2, j = x \u2212 x_p + 1, aux \u00e2ges de la plage de la table construite de",
+                            "x_p \u00e0 x_T \u2212 1, et m_x = m_{x_T} d\u00e9clar\u00e9e aux \u00e2ges de la plage \u00e0",
+                            "partir de x_T s'il y en a (r\u00e8gle non tir\u00e9e de la source, M406, (4d)) ;",
+                            "calcul d\u00e9terministe, sans intervalle ; valeur d'une forme suppos\u00e9e d\u00e8s",
+                            "l'\u00e2ge pivot, dont le risque de mod\u00e8le n'est pas quantifi\u00e9")),
+    c("qx_extrapolee", paste(commun("qx_extrapolee"), "; de x_T \u00e0 \u03c9 \u2212 1, m constant \u00e9gal \u00e0",
+                             "m_{x_T} d\u00e9clar\u00e9e, r\u00e8gle non tir\u00e9e de la source (M406, (4d))")),
+    c("force_terminale", paste("m_{x_T} d\u00e9clar\u00e9e, hypoth\u00e8se de construction non estim\u00e9e, avec sa",
+                               "provenance en texte libre (M647, A4), restitu\u00e9e telle quelle ; aucune valeur de",
+                               "la source employ\u00e9e comme d\u00e9faut")),
+    c("pente_negative", paste("nombre d'\u00e2ges de [x_p, x_T] o\u00f9 k_x < 0 ; avertissement",
+                              "coale_kisker_pente_negative, sans refus ni verdict")),
+    c("variante_age_fin_table", paste("k_{x_p} et s ne d\u00e9pendent pas de \u03c9 : une variante \u03c9\u2032 ne change",
+                                      "que la queue \u00e0 m constant (x_T \u00e0 \u03c9\u2032 \u2212 1) et l'\u00e2ge",
+                                      "o\u00f9 q = 1")),
+    c("fin_de_table", commun("fin_de_table")),
+    c("discontinuite", commun("discontinuite")),
+    c("remplacement", commun("remplacement")),
+    c("attendus", commun("attendus")),
+    c("intervalle", paste("intervalle exact de Poisson (Garwood) sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1 \u2212 niveau)/2, O),",
+                          "qgamma((1 + niveau)/2, O + 1)] / A, borne inf\u00e9rieure 0 si O = 0 ; exact sous O ~ Poisson(\u03b8 A)",
+                          "\u00e0 table fix\u00e9e ; il porte sur O/A, non sur la loi de fermeture ; non calibr\u00e9 aux \u00e2ges de la",
+                          "fen\u00eatre de pente lus par la proc\u00e9dure (\u00e0 travers la table construite) ; ailleurs, contr\u00f4le",
+                          "de faible puissance ; aucun verdict")),
+    c("exposition_centrale_absente", commun("exposition_centrale_absente")),
+    c("au_dela_fin_table", commun("au_dela_fin_table")))
+  data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
+})
+
+# --- sensibilité des espérances de vie et des facteurs de rente (#432 ;
+# spécification d'actuary-approfondi, commentaire 7344943365 de #432, § 1 à
+# 3 ; ADR 0020, point 8.4 et troisième annotation du 02/12/2026, M662 à M667)
+
+# Conventions de paiement du facteur de rente (M665 : paiement annuel ; le
+# fractionnement relève de #132) ; `continu` est une convention interne de
+# facteur_rente() (e̊ au taux 0), jamais une valeur du plan.
+CONVENTIONS_PAIEMENT_FERMETURE <- c("a_echoir", "echu")
+# Valeur explicite du gouvernant variante_methode sans variante de méthode
+# (M662 : valeur, non défaut).
+VARIANTE_METHODE_AUCUNE <- "aucune"
+# Variantes restituées, dans l'ordre des lignes de
+# resultat$sensibilite_variantes (par segment) ; grandeurs de
+# resultat$sensibilite ; états d'une ligne.
+VARIANTES_SENSIBILITE <- c("table_finale", "non_tronquee", "age_fin_table", "methode", "methode_non_tronquee")
+GRANDEURS_SENSIBILITE <- c("esperance_vie_abregee", "esperance_vie_complete", "facteur_rente")
+ETATS_SENSIBILITE <- c("produite", "troncature_non_atteinte")
+# Série non tronquée de Kannisto (F6) : reste majoré relatif au plus
+# SERIE_KANNISTO_EPSILON ; âge de troncature cherché au plus
+# SERIE_KANNISTO_PLAFOND ans au-delà de ω (garde-fou : sous i >= 0 et c > 0,
+# jamais atteint en pratique ; atteint, la valeur vaut NA sous l'état
+# troncature_non_atteinte, sans refus).
+SERIE_KANNISTO_EPSILON <- .Machine$double.eps
+SERIE_KANNISTO_PLAFOND <- 5000L
+
+# Statuts (E2.20) des grandeurs de la sensibilité, communs aux trois méthodes
+# et ajoutés aux statuts de l'étape (spécification de #432, § 3) : textes
+# visés par actuary le 02/12/2026 (reprise de #432) ; toujours les six lignes.
+STATUTS_SENSIBILITE_FERMETURE <- local({
+  l <- list(
+    c("esperance_vie_abregee", paste("e_x = \u03a3_{k=1}^{K} \u2096p_x, K = \u03c9 \u2212 x : esp\u00e9rance de vie abr\u00e9g\u00e9e (esp\u00e9rance du nombre",
+                                     "d'ann\u00e9es enti\u00e8res v\u00e9cues au-del\u00e0 de x), facteur de rente \u00e9chue au taux 0 calcul\u00e9 par",
+                                     "la m\u00eame fonction ; \u2096p_x = exp(\u2212\u03a3 m), m = \u2212ln(1 \u2212 q) ; somme jusqu'\u00e0 \u03c9, terme de \u03c9",
+                                     "compris (q_\u03c9 = 1 annule les suivants) ; aucune hypoth\u00e8se de r\u00e9partition dans l'ann\u00e9e ;",
+                                     "r\u00e9sultat exact en arithm\u00e9tique exacte, approximation num\u00e9rique ; h\u00e9rite du statut des",
+                                     "q_x \u00e2ge par \u00e2ge (table construite en de\u00e7\u00e0 de x_r, forme suppos\u00e9e dans la zone ferm\u00e9e),",
+                                     "sans intervalle")),
+    c("esperance_vie_complete", paste("e\u030a_x = \u03a3_{k=0}^{K\u22121} \u2096p_x g(m_{x+k}), K = \u03c9 \u2212 x, g(y) = (1 \u2212 e^{\u2212y})/y, g(0) = 1, g(+\u221e) =",
+                                      "0 : int\u00e9grale de la survie sous la r\u00e8gle unique du moteur (force constante sur chaque",
+                                      "ann\u00e9e d'\u00e2ge [y, y + 1)), exacte sous cette r\u00e8gle, qui diff\u00e8re de e_x + \u00bd (r\u00e9partition",
+                                      "uniforme, non retenue) ; q_\u03c9 = 1 (force infinie) : d\u00e9c\u00e8s en \u03c9, aucune dur\u00e9e v\u00e9cue",
+                                      "au-del\u00e0 ; r\u00e9sultat exact en arithm\u00e9tique exacte, approximation num\u00e9rique ; h\u00e9rite du",
+                                      "statut des q_x \u00e2ge par \u00e2ge (table construite en de\u00e7\u00e0 de x_r, forme suppos\u00e9e dans la",
+                                      "zone ferm\u00e9e), sans intervalle")),
+    c("facteur_rente", paste("\u00e4_x = \u03a3_{k=0}^{K} v\u1d4f \u2096p_x (\u00e0 \u00e9choir) ou a_x = \u03a3_{k=1}^{K} v\u1d4f \u2096p_x (\u00e9chu), K = \u03c9 \u2212 x, v = 1/(1",
+                             "+ i), taux technique d\u00e9clar\u00e9, paiement annuel, facteur pur sans chargement ; \u2096p_x = exp(\u2212\u03a3",
+                             "m), m = \u2212ln(1 \u2212 q) ; somme jusqu'\u00e0 \u03c9, terme de \u03c9 compris (q_\u03c9 = 1 annule les suivants) ;",
+                             "r\u00e9sultat exact en arithm\u00e9tique exacte, approximation num\u00e9rique ; h\u00e9rite du statut des q_x",
+                             "\u00e2ge par \u00e2ge (table construite en de\u00e7\u00e0 de x_r, forme suppos\u00e9e dans la zone ferm\u00e9e), sans",
+                             "intervalle")),
+    c("part_zone_fermee", paste("1 \u2212 Q^{<x_r}/Q, part de la valeur Q de la ligne port\u00e9e par les termes qui d\u00e9pendent d'au",
+                                "moins une valeur de la zone ferm\u00e9e de sa table (x_r de la table de la ligne, variante",
+                                "comprise) ; Q^{<x_r} : m\u00eame grandeur sur la table construite restreinte aux \u00e2ges < x_r,",
+                                "somm\u00e9e jusqu'\u00e0 x_r, terme de x_r compris (convention R1) ; 1 pour e et e\u030a aux \u00e2ges \u2265 x_r,",
+                                "1 \u2212 1/\u00e4_x pour la rente \u00e0 \u00e9choir ; borne sup\u00e9rieure, non atteinte (elle supposerait",
+                                "q_{x_r} = 1), de la baisse relative de Q que permettrait toute fermeture au m\u00eame x_r ;",
+                                "exacte, approximation num\u00e9rique")),
+    c("ecart_variante", paste("Q_variante \u2212 Q_table_finale, et rapport \u00e0 Q_table_finale, aux m\u00eames \u00e2ge, taux et",
+                              "convention ; diff\u00e9rence d\u00e9terministe entre deux hypoth\u00e8ses de fermeture, sans intervalle ;",
+                              "ne mesure pas le risque de mod\u00e8le ; variante d'\u00e2ge de fin de table : sous Kannisto, ln b et",
+                              "c sont gard\u00e9s, l'\u00e9cart est un pur effet de troncature ; sous Denuit-Goderniaux, c est",
+                              "r\u00e9ajust\u00e9 pour chaque \u03c9\u2032 : l'\u00e9cart m\u00eale forme et troncature ; variante de m\u00e9thode : l'\u00e9cart",
+                              "m\u00eale m\u00e9thode, plage d'ajustement, x_r et \u03c9 quand ils diff\u00e8rent")),
+    c("non_tronquee", paste("loi de Kannisto ajust\u00e9e prolong\u00e9e sans q_\u03c9 = 1 (q_t = 1 \u2212 exp(\u2212\u0394H_t), t \u2265 x_r), restitu\u00e9e",
+                            "pour la m\u00e9thode retenue (non_tronquee) et pour la variante de m\u00e9thode (methode_non_tronquee)",
+                            "quand elles sont de Kannisto (K2, K1), sans objet sinon ; seule diff\u00e9rence avec la table",
+                            "tronqu\u00e9e correspondante : l'\u00e9cart de non_tronquee mesure l'effet de q_\u03c9 = 1 ; pour",
+                            "methode_non_tronquee, cet effet est la diff\u00e9rence \u00e0 la ligne methode, son \u00e9cart \u00e0 la table",
+                            "finale m\u00ealant m\u00e9thode et troncature ; s\u00e9rie somm\u00e9e jusqu'\u00e0 l'\u00e2ge T (convention R1), plus",
+                            "petit entier \u2265 \u03c9 o\u00f9 le reste, major\u00e9 (\u03bc croissante) par v^{T\u2212x} _{T\u2212x}p_x / (e^{\u03b4+\u03bc(T)} \u2212",
+                            "1) (rente, e) ou _{T\u2212x}p_x / \u03bc(T) (e\u030a, au taux 0), ne d\u00e9passe pas \u03b5 fois la valeur",
+                            "tronqu\u00e9e, qui minore la valeur (\u03b5 = 2^\u221252) ; approximation num\u00e9rique \u00e0 reste major\u00e9 ; si T",
+                            "atteint \u03c9 + 5 000 sans que le reste soit ainsi major\u00e9, valeur NA sous l'\u00e9tat",
+                            "troncature_non_atteinte")))
+  data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
+})
+
+# Mention d'une variante de la sensibilité dans un message de refus, insérée
+# après « Fermeture » ou « Fermeture (<libellé>) » : texte vide pour la
+# fermeture principale (`variante` NULL : messages inchangés) ; sinon
+# « , variante de méthode », « , variante non tronquée », « , variante de
+# méthode non tronquée » ou « , variante d'âge de fin de table <ω′> »
+# (`variante` : methode, non_tronquee, methode_non_tronquee ou ω′).
+mention_variante_fermeture <- function(variante = NULL) {
+  if (is.null(variante)) ""
+  else if (identical(variante, "methode")) formuler(", variante de m\u00e9thode")
+  else if (identical(variante, "non_tronquee")) formuler(", variante non tronqu\u00e9e")
+  else if (identical(variante, "methode_non_tronquee")) formuler(", variante de m\u00e9thode non tronqu\u00e9e")
+  else formuler(", variante d'\u00e2ge de fin de table %d", as.integer(variante))
+}
+
+# --- contrôles du plan (ADR 0020, point 7.6) --------------------------------------
+
+# Méthode de fermeture : chaîne unique de METHODES_FERMETURE (gouvernant des
+# paramètres propres à la méthode ; contrôlée avant
+# controler_parametres_condition()). Rend TRUE, invisible.
+controler_methode_fermeture <- function(methode) {
+  if (!forme_exacte(methode, "character") || length(methode) != 1L || is.na(methode) ||
+      !(methode %in% METHODES_FERMETURE))
+    refuser("fermeture", "methode_fermeture_invalide",
+            formuler(paste("La m\u00e9thode de fermeture (methode) doit \u00eatre une cha\u00eene unique, sans attribut, prise dans %s,",
+                           "sans d\u00e9faut ; elle s'applique \u00e0 tous les segments du plan."),
+                     liste_guillemets(METHODES_FERMETURE)),
+            list(methode = methode))
+  invisible(TRUE)
+}
+
+# Variante de méthode de la sensibilité (#432, M662) : chaîne unique de
+# VARIANTE_METHODE_AUCUNE et METHODES_FERMETURE, second gouvernant de
+# l'étape (paramètres variante_age_*), contrôlé, comme `methode`, avant
+# controler_parametres_condition(). Rend TRUE, invisible.
+controler_variante_methode_fermeture <- function(variante_methode) {
+  if (!forme_exacte(variante_methode, "character") || length(variante_methode) != 1L || is.na(variante_methode) ||
+      !(variante_methode %in% c(VARIANTE_METHODE_AUCUNE, METHODES_FERMETURE)))
+    refuser("fermeture", "variante_methode_invalide",
+            formuler(paste("La variante de m\u00e9thode de la sensibilit\u00e9 (variante_methode) doit \u00eatre une cha\u00eene unique, sans",
+                           "attribut, prise dans %s, sans d\u00e9faut (\u00ab aucune \u00bb : pas de variante de m\u00e9thode, valeur",
+                           "explicite) ; elle s'applique \u00e0 tous les segments du plan."),
+                     liste_guillemets(c(VARIANTE_METHODE_AUCUNE, METHODES_FERMETURE))),
+            list(variante_methode = variante_methode))
+  invisible(TRUE)
+}
+
+# Libellé d'un segment cité dans un message : « sexe = « H », segment = « a » »
+# (valeurs citées par citer()), « unique (sans segmentation) » sans
+# segmentation. `valeurs` : character nommé par rôle.
+libelle_segment_fermeture <- function(valeurs) {
+  if (!length(valeurs)) return(formuler("unique (sans segmentation)"))
+  paste(formuler("%s = \u00ab %s \u00bb", citer(names(valeurs)), citer(unname(valeurs))), collapse = ", ")
+}
+
+# Âge du plan écrit dans un message : %g d'un double unique, sinon une mention
+# (texte formé, inséré par %s).
+texte_age_fermeture <- function(v) {
+  if (is.double(v) && length(v) == 1L) formuler("%g", v) else formuler("(valeur non double)")
+}
+
+# Âges des tables d'une fermeture, segment par segment dans l'ordre déclaré,
+# premier défaut (spécification de #430, § 1.3 ; partagé par la fermeture
+# principale et la variante de méthode de #432) :
+# age_fin_table_inferieur_raccordement, raccordement_hors_plage,
+# age_fin_table_dans_plage (R2) ; sous une méthode de METHODES_AVEC_PLAGE :
+# plage_ajustement_invalide (préfixe « Fermeture (<libellé>) »),
+# raccordement_avant_ajustement ; sous la procédure de type Coale-Kisker
+# (#433 ; spécification, § 3, refus 5), préfixe « Fermeture (procédure de
+# type Coale-Kisker) » : coale_kisker_age_terminal_non_superieur_raccordement
+# (x_T <= x_r), coale_kisker_age_fin_table_non_superieur_terminal (omega <=
+# x_T, Q3), coale_kisker_ancrage_hors_plage (x_r - 1 < premier âge de la
+# plage), coale_kisker_fenetre_pente_hors_plage (l < premier âge ou u >
+# dernier âge, l = x_r + d_l, u = x_r + d_u ; x_p tenu pour x_r, M669).
+#   methode ; segs_decl : valeurs des segments déclarés (libellés) ; xr, om :
+#   x_r et omega en integer, contrôlés avant ; age_min_ajustement,
+#   age_max_ajustement : valeurs du plan (NULL sans plage) ;
+#   plage_table_construite ; variante : NULL (fermeture principale, messages
+#   et détails inchangés) ou "methode" (mention « , variante de méthode »
+#   après « Fermeture », détail objet = "variante") ; ck : NULL hors de la
+#   procédure, sinon list(age_terminal, decalage_debut, decalage_fin), valeurs
+#   du plan (double), de forme contrôlée avant.
+# Rend TRUE, invisible.
+controler_segments_fermeture <- function(methode, segs_decl, xr, om, age_min_ajustement, age_max_ajustement,
+                                         plage_table_construite, variante = NULL, ck = NULL) {
+  mention <- mention_variante_fermeture(variante)
+  objet <- if (!is.null(variante)) list(objet = "variante")
+  pmin_ <- as.integer(plage_table_construite[1L])
+  pmax_ <- as.integer(plage_table_construite[2L])
+  avec_plage <- methode %in% METHODES_AVEC_PLAGE
+  for (i in seq_along(xr)) {
+    if (om[i] <= xr[i])
+      refuser("fermeture", "age_fin_table_inferieur_raccordement",
+              formuler(paste("Fermeture%s, segment %s : l'\u00e2ge de fin de table (%d) doit \u00eatre strictement sup\u00e9rieur \u00e0 l'\u00e2ge",
+                             "de raccordement (%d)."), mention, libelle_segment_fermeture(segs_decl[[i]]), om[i], xr[i]),
+              c(list(segment = i, age_fin_table = om[i], age_raccordement = xr[i]), objet))
+    if (xr[i] < pmin_ || xr[i] > pmax_ + 1L)
+      refuser("fermeture", "raccordement_hors_plage",
+              formuler(paste("Fermeture%s, segment %s : l'\u00e2ge de raccordement %d doit \u00eatre compris entre %d et %d (premier",
+                             "\u00e2ge de la plage de la table construite, et dernier \u00e2ge plus un) : au-del\u00e0, la table finale",
+                             "aurait un trou."), mention, libelle_segment_fermeture(segs_decl[[i]]), xr[i], pmin_, pmax_ + 1L),
+              c(list(segment = i, age_raccordement = xr[i], plage_table_construite = plage_table_construite), objet))
+    if (om[i] <= pmax_)
+      refuser("fermeture", "age_fin_table_dans_plage",
+              formuler(paste("Fermeture%s, segment %s : l'\u00e2ge de fin de table %d n'est pas sup\u00e9rieur au dernier \u00e2ge de la",
+                             "plage de la table construite (%d) : des valeurs estim\u00e9es dispara\u00eetraient et q = 1 serait",
+                             "impos\u00e9 \u00e0 un \u00e2ge estim\u00e9 ; \u03c9 \u00e9gal \u00e0 ce dernier \u00e2ge plus un est admis."),
+                       mention, libelle_segment_fermeture(segs_decl[[i]]), om[i], pmax_),
+              c(list(segment = i, age_fin_table = om[i], plage_table_construite = plage_table_construite), objet))
+    if (avec_plage) {
+      xs <- age_min_ajustement[i]; xm <- age_max_ajustement[i]
+      if (!valeurs_entieres_double(xs) || !valeurs_entieres_double(xm) ||
+          !(pmin_ <= xs && xs < xm && xm <= pmax_))
+        refuser("fermeture", "plage_ajustement_invalide",
+                formuler(paste("Fermeture (%s)%s, segment %s : la plage d'ajustement [%s, %s] doit v\u00e9rifier",
+                               "%d <= x* < x_max <= %d (au moins deux \u00e2ges, dans la plage de la table construite)."),
+                         texte_moteur(LIBELLES_METHODE_FERMETURE[[methode]]), mention, libelle_segment_fermeture(segs_decl[[i]]), texte_age_fermeture(xs), texte_age_fermeture(xm), pmin_, pmax_),
+                c(list(segment = i, age_min_ajustement = xs, age_max_ajustement = xm,
+                       plage_table_construite = plage_table_construite), objet))
+      if (xr[i] < xs)
+        refuser("fermeture", "raccordement_avant_ajustement",
+                formuler("Fermeture%s, segment %s : l'\u00e2ge de raccordement %d pr\u00e9c\u00e8de la plage d'ajustement (premier \u00e2ge %d).",
+                         mention, libelle_segment_fermeture(segs_decl[[i]]), xr[i], as.integer(xs)),
+                c(list(segment = i, age_raccordement = xr[i], age_min_ajustement = xs), objet))
+    }
+    if (identical(methode, "coale_kisker")) {
+      xt <- ck$age_terminal[i]
+      l_ <- xr[i] + ck$decalage_debut[i]
+      u_ <- xr[i] + ck$decalage_fin[i]
+      seg <- libelle_segment_fermeture(segs_decl[[i]])
+      if (xt <= xr[i])
+        refuser("fermeture", "coale_kisker_age_terminal_non_superieur_raccordement",
+                formuler(paste("Fermeture (proc\u00e9dure de type Coale-Kisker)%s, segment %s : l'\u00e2ge terminal x_T (%s) doit \u00eatre",
+                               "strictement sup\u00e9rieur \u00e0 l'\u00e2ge de raccordement %d, qui tient lieu d'\u00e2ge pivot (au moins",
+                               "deux \u00e2ges de x_p \u00e0 x_T)."), mention, seg, texte_age_fermeture(xt), xr[i]),
+                c(list(segment = i, age_terminal = xt, age_raccordement = xr[i]), objet))
+      if (om[i] <= xt)
+        refuser("fermeture", "coale_kisker_age_fin_table_non_superieur_terminal",
+                formuler(paste("Fermeture (proc\u00e9dure de type Coale-Kisker)%s, segment %s : l'\u00e2ge de fin de table %d doit",
+                               "\u00eatre strictement sup\u00e9rieur \u00e0 l'\u00e2ge terminal x_T (%s) ; \u03c9 = x_T + 1 est admis (m_{x_T} au",
+                               "seul \u00e2ge x_T, aucun \u00e2ge au-del\u00e0)."), mention, seg, om[i], texte_age_fermeture(xt)),
+                c(list(segment = i, age_fin_table = om[i], age_terminal = xt), objet))
+      if (xr[i] - 1L < pmin_)
+        refuser("fermeture", "coale_kisker_ancrage_hors_plage",
+                formuler(paste("Fermeture (proc\u00e9dure de type Coale-Kisker)%s, segment %s : l'\u00e2ge d'ancrage x_r \u2212 1 = %d",
+                               "est hors de la plage de la table construite (premier \u00e2ge %d) ; la proc\u00e9dure part de",
+                               "m_{x_r \u2212 1} : placer l'\u00e2ge de raccordement au moins \u00e0 %d."),
+                         mention, seg, xr[i] - 1L, pmin_, pmin_ + 1L),
+                c(list(segment = i, age_raccordement = xr[i], plage_table_construite = plage_table_construite), objet))
+      if (l_ < pmin_ || u_ > pmax_)
+        refuser("fermeture", "coale_kisker_fenetre_pente_hors_plage",
+                formuler(paste("Fermeture (proc\u00e9dure de type Coale-Kisker)%s, segment %s : la fen\u00eatre de pente [%s, %s]",
+                               "(x_r = %d, d\u00e9calages %s et %s) doit \u00eatre comprise dans la plage de la table construite",
+                               "[%d, %d]."),
+                         mention, seg, texte_age_fermeture(l_), texte_age_fermeture(u_), xr[i],
+                         texte_age_fermeture(ck$decalage_debut[i]), texte_age_fermeture(ck$decalage_fin[i]), pmin_, pmax_),
+                c(list(segment = i, age_debut_fenetre_pente = l_, age_fin_fenetre_pente = u_,
+                       plage_table_construite = plage_table_construite), objet))
+    }
+  }
+  invisible(TRUE)
+}
+
+# Longueurs, x_r et omega des paramètres par segment d'une fermeture (même
+# règle pour la fermeture principale et pour la variante de méthode de #432) :
+# longueur_parametre_fermeture (tous les paramètres en défaut cités ; aucun
+# recyclage) ; age_raccordement_invalide ; age_fin_table_invalide (dont
+# omega > AGE_ABERRANT, M655, P2).
+#   par_segment : liste nommée des paramètres par segment (noms du plan) ; k :
+#   nombre de segments déclarés ; variante : NULL (fermeture principale,
+#   messages et détails inchangés) ou "methode" (mention et noms
+#   variante_age_*, détail objet = "variante").
+# Rend TRUE, invisible.
+controler_ages_parametres_fermeture <- function(par_segment, k, variante = NULL) {
+  mention <- mention_variante_fermeture(variante)
+  objet <- if (!is.null(variante)) list(objet = "variante")
+  nom_xr <- if (is.null(variante)) "age_raccordement" else "variante_age_raccordement"
+  nom_om <- if (is.null(variante)) "age_fin_table" else "variante_age_fin_table"
+  age_raccordement <- par_segment[[nom_xr]]
+  age_fin_table <- par_segment[[nom_om]]
+  longueurs <- names(par_segment)[lengths(par_segment) != k]
+  if (length(longueurs))
+    refuser("fermeture", "longueur_parametre_fermeture",
+            formuler(paste("Fermeture%s : le(s) param\u00e8tre(s) %s doit(vent) porter une valeur par segment d\u00e9clar\u00e9 (%d) ;",
+                           "aucune valeur n'est \u00e9tendue d'un segment \u00e0 l'autre."),
+                     mention, liste_guillemets(longueurs), k),
+            c(list(parametre = longueurs, segments = k), objet))
+  if (!valeurs_entieres_double(age_raccordement) || any(age_raccordement < 0) ||
+      any(age_raccordement > .Machine$integer.max))
+    refuser("fermeture", "age_raccordement_invalide",
+            formuler(paste("Fermeture%s : l'\u00e2ge de raccordement (%s) doit \u00eatre un vecteur double de valeurs",
+                           "enti\u00e8res finies, positives ou nulles (un integer est refus\u00e9)."), mention, nom_xr),
+            c(stats::setNames(list(age_raccordement), nom_xr), objet))
+  if (!valeurs_entieres_double(age_fin_table) || any(age_fin_table < 0) || any(age_fin_table > AGE_ABERRANT))
+    refuser("fermeture", "age_fin_table_invalide",
+            formuler(paste("Fermeture%s : l'\u00e2ge de fin de table (%s) doit \u00eatre un vecteur double de valeurs",
+                           "enti\u00e8res finies, au plus %d (q_\u03c9 = 1)."), mention, nom_om, AGE_ABERRANT),
+            c(stats::setNames(list(age_fin_table, AGE_ABERRANT), c(nom_om, "age_maximal")), objet))
+  invisible(TRUE)
+}
+
+# Forme des paramètres propres à la procédure de type Coale-Kisker (#433 ;
+# spécification, § 3, refus 3), après controler_ages_parametres_fermeture()
+# (longueurs contrôlées) : coale_kisker_age_terminal_invalide (x_T : double de
+# valeurs entières finies, positives ou nulles ; un integer est refusé) ;
+# coale_kisker_force_terminale_invalide (m_{x_T} : double fini, > 0, avec
+# -expm1(-m) < 1 en double précision, soit m < 37,43 environ) ;
+# coale_kisker_fenetre_pente_invalide (d_l, d_u : double de valeurs entières
+# finies, de signe quelconque, d_l < d_u par segment).
+#   par_segment : liste nommée des paramètres par segment (noms du plan) ;
+#   variante : NULL (fermeture principale) ou "methode" (noms variante_*,
+#   mention « , variante de méthode », détail objet = "variante").
+# Rend TRUE, invisible.
+controler_parametres_coale_kisker <- function(par_segment, variante = NULL) {
+  mention <- mention_variante_fermeture(variante)
+  objet <- if (!is.null(variante)) list(objet = "variante")
+  pre <- if (is.null(variante)) "" else "variante_"
+  nom_xt <- paste0(pre, "age_terminal")
+  nom_mt <- paste0(pre, "force_terminale")
+  nom_dl <- paste0(pre, "decalage_debut_fenetre_pente")
+  nom_du <- paste0(pre, "decalage_fin_fenetre_pente")
+  xt <- par_segment[[nom_xt]]
+  mt <- par_segment[[nom_mt]]
+  dl <- par_segment[[nom_dl]]
+  du <- par_segment[[nom_du]]
+  if (!valeurs_entieres_double(xt) || any(xt < 0))
+    refuser("fermeture", "coale_kisker_age_terminal_invalide",
+            formuler(paste("Fermeture (proc\u00e9dure de type Coale-Kisker)%s : l'\u00e2ge terminal x_T (%s) doit \u00eatre un vecteur",
+                           "double de valeurs enti\u00e8res finies, positives ou nulles (un integer est refus\u00e9), sans",
+                           "d\u00e9faut."), mention, nom_xt),
+            c(stats::setNames(list(xt), nom_xt), objet))
+  if (!forme_exacte(mt, "double") || anyNA(mt) || !all(is.finite(mt)) || any(mt <= 0) || any(-expm1(-mt) >= 1))
+    refuser("fermeture", "coale_kisker_force_terminale_invalide",
+            formuler(paste("Fermeture (proc\u00e9dure de type Coale-Kisker)%s : la force terminale m_{x_T} (%s) doit \u00eatre un",
+                           "vecteur double de valeurs finies, strictement positives, telles que q = 1 \u2212 exp(\u2212m) < 1 en",
+                           "double pr\u00e9cision (m inf\u00e9rieure \u00e0 37,43 environ), sans d\u00e9faut."), mention, nom_mt),
+            c(stats::setNames(list(mt), nom_mt), objet))
+  if (!valeurs_entieres_double(dl) || !valeurs_entieres_double(du) || any(dl >= du))
+    refuser("fermeture", "coale_kisker_fenetre_pente_invalide",
+            formuler(paste("Fermeture (proc\u00e9dure de type Coale-Kisker)%s : les d\u00e9calages de la fen\u00eatre de pente (%s et",
+                           "%s), relatifs \u00e0 l'\u00e2ge de raccordement, doivent \u00eatre des vecteurs double de valeurs",
+                           "enti\u00e8res finies, de signe quelconque, le d\u00e9but strictement inf\u00e9rieur \u00e0 la fin pour",
+                           "chaque segment (un integer est refus\u00e9), sans d\u00e9faut."), mention, nom_dl, nom_du),
+            c(stats::setNames(list(dl, du), c(nom_dl, nom_du)), objet))
+  invisible(TRUE)
+}
+
+# Contrôle les valeurs des paramètres de l'étape `fermeture` (les noms et la
+# présence sont contrôlés par valider_plan() ; la méthode et la variante de
+# méthode, par controler_methode_fermeture() et
+# controler_variante_methode_fermeture()), dans l'ordre de la spécification
+# de #430, § 1.3 : niveau_fermeture_invalide ; designateurs_fermeture_invalides
+# (tous les défauts cités) ; controler_ages_parametres_fermeture() ; sous la
+# procédure de type Coale-Kisker (#433 ; spécification, § 3),
+# controler_parametres_coale_kisker() ; provenance_age_fin_table_invalide ;
+# sous la procédure, coale_kisker_provenance_force_terminale_invalide
+# (segments en défaut cités) ; controler_segments_fermeture() ; puis
+# la sensibilité (#432 ; ADR 0020, troisième annotation du 02/12/2026, (b)) :
+# ages_sensibilite_invalides ; taux_techniques_invalides ;
+# convention_paiement_invalide ; variantes_age_fin_table_invalides ;
+# variante_age_fin_table_hors_domaine (segment par segment, puis omega' dans
+# l'ordre ; sous la procédure, omega' <= x_T aussi refusé) ; sous une
+# variante de méthode, controler_ages_parametres_fermeture(),
+# controler_parametres_coale_kisker() sous une variante de la procédure, et
+# controler_segments_fermeture() sur les paramètres variante_*
+# (motifs réemployés, mention « , variante de méthode », détail objet =
+# "variante") ; age_sensibilite_hors_table (âge inférieur au premier âge de la
+# plage, puis, segment par segment, plus grand âge non inférieur à omega,
+# à un omega', ou à l'omega de la variante de méthode).
+# x_max < omega découle de R2 et de x_max <= max(plage) : aucune branche
+# propre. Paramètres absents : missing() (seuls ceux de la méthode et de la
+# variante de méthode peuvent l'être, leur présence étant contrôlée avant).
+# `segmentation` : champ du plan ; `plage_table_construite` : plage_ages de
+# l'étape productrice, contrôlée avant elle. Module fermeture. Rend TRUE,
+# invisible.
+controler_parametres_fermeture <- function(methode, niveau, cle_sexe, cle_segment, age_raccordement, age_fin_table,
+                                           provenance_age_fin_table, age_min_ajustement, age_max_ajustement,
+                                           age_terminal, force_terminale, provenance_force_terminale,
+                                           decalage_debut_fenetre_pente, decalage_fin_fenetre_pente,
+                                           ages_sensibilite, taux_techniques, convention_paiement,
+                                           variantes_age_fin_table, variante_methode, variante_age_raccordement,
+                                           variante_age_fin_table, variante_age_min_ajustement,
+                                           variante_age_max_ajustement, variante_age_terminal,
+                                           variante_force_terminale, variante_decalage_debut_fenetre_pente,
+                                           variante_decalage_fin_fenetre_pente, segmentation, plage_table_construite) {
+  if (!forme_exacte(niveau, "double") || length(niveau) != 1L || !is.finite(niveau) || niveau <= 0 || niveau >= 1)
+    refuser("fermeture", "niveau_fermeture_invalide",
+            formuler(paste("Fermeture : le niveau de l'intervalle exact de Poisson des observations en zone ferm\u00e9e",
+                           "(niveau) doit \u00eatre un nombre double unique, fini, 0 < niveau < 1.")),
+            list(niveau = niveau))
+  # Désignateurs.
+  roles <- names(DESIGNATEURS_FERMETURE)
+  des <- list(cle_sexe, cle_segment)
+  defauts <- character(0)
+  formes <- vapply(des, function(v) forme_exacte(v, "character") && !anyNA(v) && all(nzchar(v)), NA)
+  presents <- logical(length(roles))
+  if (!all(formes)) {
+    defauts <- formuler("vecteur character sans attribut, sans NA, d'\u00e9l\u00e9ments non vides attendu pour %s",
+                        liste_guillemets(DESIGNATEURS_FERMETURE[!formes]))
+  } else {
+    dans <- roles %in% segmentation
+    n_des <- lengths(des)
+    trop <- !dans & n_des > 0L
+    if (any(trop))
+      defauts <- c(defauts, formuler("d\u00e9signateur(s) %s non vide(s) pour un r\u00f4le absent de la segmentation du plan",
+                                     liste_guillemets(DESIGNATEURS_FERMETURE[trop])))
+    vides <- dans & n_des == 0L
+    if (any(vides))
+      defauts <- c(defauts, formuler("d\u00e9signateur(s) %s vide(s) pour un r\u00f4le de la segmentation du plan",
+                                     liste_guillemets(DESIGNATEURS_FERMETURE[vides])))
+    presents <- dans & n_des > 0L
+    if (length(unique(n_des[presents])) > 1L) {
+      defauts <- c(defauts, formuler("longueurs diff\u00e9rentes (%s)",
+                                     paste(formuler("\u00ab %s \u00bb : %d", citer(unname(DESIGNATEURS_FERMETURE[presents])), n_des[presents]),
+                                           collapse = ", ")))
+    } else if (any(presents)) {
+      tuples <- do.call(paste, c(unname(des[presents]), list(sep = "\r")))
+      doubles <- which(duplicated(tuples))
+      if (length(doubles))
+        defauts <- c(defauts, formuler("segment(s) d\u00e9clar\u00e9(s) plusieurs fois (position(s) %s)",
+                                       paste(formuler("%d", doubles), collapse = ", ")))
+    }
+    if (presents[1L]) {
+      hors <- unique(cle_sexe[!(cle_sexe %in% MODALITES_SEXE)])
+      if (length(hors))
+        defauts <- c(defauts, formuler("modalit\u00e9(s) de sexe %s hors de %s", liste_guillemets(hors),
+                                       liste_guillemets(MODALITES_SEXE)))
+    }
+  }
+  if (length(defauts))
+    refuser("fermeture", "designateurs_fermeture_invalides",
+            formuler(paste("Fermeture : segments d\u00e9clar\u00e9s (cle_sexe, cle_segment) invalides : %s. Un d\u00e9signateur par r\u00f4le",
+                           "de segmentation : un \u00e9l\u00e9ment par segment d\u00e9clar\u00e9 si le r\u00f4le est dans la segmentation du",
+                           "plan, character(0) sinon ; chaque segment une seule fois."),
+                     paste(defauts, collapse = " ; ")),
+            list(cle_sexe = cle_sexe, cle_segment = cle_segment, segmentation = segmentation))
+  k <- if (any(presents)) length(des[presents][[1L]]) else 1L
+  # Valeurs des segments déclarés (character nommé par rôle), dans l'ordre
+  # déclaré, citées par libelle_segment_fermeture().
+  segs_decl <- lapply(seq_len(k), function(i) {
+    v <- vapply(des[presents], function(d) d[i], "")
+    names(v) <- roles[presents]
+    v
+  })
+  # Paramètres par segment présents (ceux de la méthode le sont sous elle).
+  par_segment <- list(age_raccordement = age_raccordement, age_fin_table = age_fin_table,
+                      provenance_age_fin_table = provenance_age_fin_table)
+  avec_plage <- methode %in% METHODES_AVEC_PLAGE
+  ck <- identical(methode, "coale_kisker")
+  if (avec_plage) {
+    par_segment$age_min_ajustement <- if (!missing(age_min_ajustement)) age_min_ajustement
+    par_segment$age_max_ajustement <- if (!missing(age_max_ajustement)) age_max_ajustement
+  }
+  # Sous la procédure (#433), ses cinq paramètres par segment : longueurs
+  # contrôlées avec les autres (aucun recyclage).
+  if (ck) {
+    par_segment$age_terminal <- if (!missing(age_terminal)) age_terminal
+    par_segment$force_terminale <- if (!missing(force_terminale)) force_terminale
+    par_segment$provenance_force_terminale <- if (!missing(provenance_force_terminale)) provenance_force_terminale
+    par_segment$decalage_debut_fenetre_pente <- if (!missing(decalage_debut_fenetre_pente)) decalage_debut_fenetre_pente
+    par_segment$decalage_fin_fenetre_pente <- if (!missing(decalage_fin_fenetre_pente)) decalage_fin_fenetre_pente
+  }
+  controler_ages_parametres_fermeture(par_segment, k)
+  if (ck) controler_parametres_coale_kisker(par_segment)
+  prov_ok <- forme_exacte(provenance_age_fin_table, "character")
+  en_defaut <- if (!prov_ok) seq_len(k) else
+    which(is.na(provenance_age_fin_table) | grepl("^[ \t\r\n]*$", provenance_age_fin_table, useBytes = TRUE))
+  if (length(en_defaut))
+    refuser("fermeture", "provenance_age_fin_table_invalide",
+            formuler(paste("Fermeture : la provenance de l'\u00e2ge de fin de table (provenance_age_fin_table) est",
+                           "obligatoire pour chaque segment, en texte libre (\u00ab choix de l'entreprise \u00bb est une valeur",
+                           "admise) ; segment(s) en d\u00e9faut : %s."),
+                     paste(vapply(segs_decl[en_defaut], libelle_segment_fermeture, ""), collapse = " ; ")),
+            list(segment = en_defaut))
+  # Provenance de m_{x_T} (#433, A4) : même règle que celle de omega.
+  if (ck) {
+    pft <- par_segment$provenance_force_terminale
+    en_defaut <- if (!forme_exacte(pft, "character")) seq_len(k) else
+      which(is.na(pft) | grepl("^[ \t\r\n]*$", pft, useBytes = TRUE))
+    if (length(en_defaut))
+      refuser("fermeture", "coale_kisker_provenance_force_terminale_invalide",
+              formuler(paste("Fermeture (proc\u00e9dure de type Coale-Kisker) : la provenance de la force terminale",
+                             "m_{x_T} (provenance_force_terminale) est obligatoire pour chaque segment, en texte libre",
+                             "(\u00ab choix de l'entreprise \u00bb est une valeur admise) ; segment(s) en d\u00e9faut : %s."),
+                       paste(vapply(segs_decl[en_defaut], libelle_segment_fermeture, ""), collapse = " ; ")),
+              list(segment = en_defaut))
+  }
+  xr <- as.integer(age_raccordement)
+  om <- as.integer(age_fin_table)
+  pmin_ <- as.integer(plage_table_construite[1L])
+  pmax_ <- as.integer(plage_table_construite[2L])
+  ck_seg <- if (ck) list(age_terminal = par_segment$age_terminal, decalage_debut = par_segment$decalage_debut_fenetre_pente,
+                         decalage_fin = par_segment$decalage_fin_fenetre_pente)
+  controler_segments_fermeture(methode, segs_decl, xr, om, if (avec_plage) age_min_ajustement,
+                               if (avec_plage) age_max_ajustement, plage_table_construite, ck = ck_seg)
+  # Sensibilité (#432) : paramètres communs à toute la table (seconde
+  # exception au point 7.3, M663), puis grille omega' et variante de méthode.
+  if (!valeurs_entieres_double(ages_sensibilite) || !length(ages_sensibilite) || any(diff(ages_sensibilite) <= 0))
+    refuser("fermeture", "ages_sensibilite_invalides",
+            formuler(paste("Fermeture : les \u00e2ges de la sensibilit\u00e9 (ages_sensibilite) doivent former un vecteur double non",
+                           "vide de valeurs enti\u00e8res finies, strictement croissantes (un integer est refus\u00e9 ; aucun tri",
+                           "n'est fait), communs \u00e0 tous les segments.")),
+            list(ages_sensibilite = ages_sensibilite))
+  if (!forme_exacte(taux_techniques, "double") || !length(taux_techniques) || anyNA(taux_techniques) ||
+      !all(is.finite(taux_techniques)) || any(taux_techniques < 0) || any(diff(taux_techniques) <= 0))
+    refuser("fermeture", "taux_techniques_invalides",
+            formuler(paste("Fermeture : les taux techniques de la sensibilit\u00e9 (taux_techniques) doivent former un vecteur",
+                           "double non vide de valeurs finies, positives ou nulles (i >= 0), strictement croissantes",
+                           "(aucun tri n'est fait), communs \u00e0 tous les segments.")),
+            list(taux_techniques = taux_techniques))
+  if (!forme_exacte(convention_paiement, "character") || length(convention_paiement) != 1L ||
+      is.na(convention_paiement) || !(convention_paiement %in% CONVENTIONS_PAIEMENT_FERMETURE))
+    refuser("fermeture", "convention_paiement_invalide",
+            formuler(paste("Fermeture : la convention de paiement du facteur de rente (convention_paiement) doit \u00eatre une",
+                           "cha\u00eene unique, sans attribut, prise dans %s (paiement annuel), sans d\u00e9faut."),
+                     liste_guillemets(CONVENTIONS_PAIEMENT_FERMETURE)),
+            list(convention_paiement = convention_paiement))
+  w <- variantes_age_fin_table
+  if (!valeurs_entieres_double(w) || any(w < 0) || any(w > AGE_ABERRANT) || any(diff(w) <= 0))
+    refuser("fermeture", "variantes_age_fin_table_invalides",
+            formuler(paste("Fermeture : la grille des \u00e2ges de fin de table des variantes (variantes_age_fin_table) doit",
+                           "\u00eatre un vecteur double de valeurs enti\u00e8res finies, positives ou nulles, au plus %d,",
+                           "strictement croissantes (aucun tri n'est fait), communes \u00e0 tous les segments ; numeric(0)",
+                           "explicite : aucune variante d'\u00e2ge de fin de table."), AGE_ABERRANT),
+            list(variantes_age_fin_table = w, age_maximal = AGE_ABERRANT))
+  w <- as.integer(w)
+  for (i in seq_len(k)) for (wj in w) {
+    if (wj <= pmax_ || wj <= xr[i])
+      refuser("fermeture", "variante_age_fin_table_hors_domaine",
+              formuler(paste("Fermeture, segment %s : l'\u00e2ge de fin de table de variante %d (variantes_age_fin_table) doit",
+                             "\u00eatre strictement sup\u00e9rieur au dernier \u00e2ge de la plage de la table construite (%d) et \u00e0",
+                             "l'\u00e2ge de raccordement du segment (%d) ; il remplace l'\u00e2ge de fin de table de la m\u00e9thode",
+                             "retenue."), libelle_segment_fermeture(segs_decl[[i]]), wj, pmax_, xr[i]),
+              list(segment = i, variantes_age_fin_table = wj, plage_table_construite = plage_table_construite,
+                   age_raccordement = xr[i]))
+    # Sous la procédure (#433 ; spécification, § 3, refus 6) : omega' <= x_T.
+    if (ck && wj <= ck_seg$age_terminal[i])
+      refuser("fermeture", "variante_age_fin_table_hors_domaine",
+              formuler(paste("Fermeture (proc\u00e9dure de type Coale-Kisker), segment %s : l'\u00e2ge de fin de table de variante",
+                             "%d (variantes_age_fin_table) doit \u00eatre strictement sup\u00e9rieur \u00e0 l'\u00e2ge terminal x_T du",
+                             "segment (%s) ; il remplace l'\u00e2ge de fin de table de la m\u00e9thode retenue."),
+                       libelle_segment_fermeture(segs_decl[[i]]), wj, texte_age_fermeture(ck_seg$age_terminal[i])),
+              list(segment = i, variantes_age_fin_table = wj, age_terminal = ck_seg$age_terminal[i]))
+  }
+  avec_variante <- !identical(variante_methode, VARIANTE_METHODE_AUCUNE)
+  vom <- integer(0)
+  if (avec_variante) {
+    pv <- list(variante_age_raccordement = if (!missing(variante_age_raccordement)) variante_age_raccordement,
+               variante_age_fin_table = if (!missing(variante_age_fin_table)) variante_age_fin_table)
+    vck <- identical(variante_methode, "coale_kisker")
+    if (vck) {
+      pv$variante_age_terminal <- if (!missing(variante_age_terminal)) variante_age_terminal
+      pv$variante_force_terminale <- if (!missing(variante_force_terminale)) variante_force_terminale
+      pv$variante_decalage_debut_fenetre_pente <- if (!missing(variante_decalage_debut_fenetre_pente))
+        variante_decalage_debut_fenetre_pente
+      pv$variante_decalage_fin_fenetre_pente <- if (!missing(variante_decalage_fin_fenetre_pente))
+        variante_decalage_fin_fenetre_pente
+    } else {
+      pv$variante_age_min_ajustement <- if (!missing(variante_age_min_ajustement)) variante_age_min_ajustement
+      pv$variante_age_max_ajustement <- if (!missing(variante_age_max_ajustement)) variante_age_max_ajustement
+    }
+    controler_ages_parametres_fermeture(pv, k, "methode")
+    if (vck) controler_parametres_coale_kisker(pv, "methode")
+    vom <- as.integer(pv$variante_age_fin_table)
+    controler_segments_fermeture(variante_methode, segs_decl, as.integer(pv$variante_age_raccordement), vom,
+                                 pv$variante_age_min_ajustement, pv$variante_age_max_ajustement,
+                                 plage_table_construite, "methode",
+                                 if (vck) list(age_terminal = pv$variante_age_terminal,
+                                               decalage_debut = pv$variante_decalage_debut_fenetre_pente,
+                                               decalage_fin = pv$variante_decalage_fin_fenetre_pente))
+  }
+  x0 <- ages_sensibilite[1L]
+  if (x0 < pmin_)
+    refuser("fermeture", "age_sensibilite_hors_table",
+            formuler(paste("Fermeture : l'\u00e2ge de la sensibilit\u00e9 %s est inf\u00e9rieur au premier \u00e2ge de la plage de la table",
+                           "construite (%d) ; les esp\u00e9rances et les facteurs de rente sont calcul\u00e9s aux \u00e2ges de la",
+                           "table."), texte_age_fermeture(x0), pmin_),
+            list(age = x0, plage_table_construite = plage_table_construite))
+  x1 <- ages_sensibilite[length(ages_sensibilite)]
+  for (i in seq_len(k)) {
+    bornes <- c(om[i], w, vom[i][avec_variante])
+    objets <- c("table", rep("variantes_age_fin_table", length(w)), if (avec_variante) "variante")
+    j <- which(x1 >= bornes)
+    if (length(j)) {
+      j <- j[1L]
+      refuser("fermeture", "age_sensibilite_hors_table",
+              formuler(paste("Fermeture, segment %s : l'\u00e2ge de la sensibilit\u00e9 %s n'est pas inf\u00e9rieur \u00e0 %s (%d) ; les",
+                             "esp\u00e9rances et les facteurs de rente sont calcul\u00e9s aux \u00e2ges x < \u03c9 de chaque table",
+                             "compar\u00e9e."),
+                       libelle_segment_fermeture(segs_decl[[i]]), texte_age_fermeture(x1),
+                       if (objets[j] == "table") formuler("l'\u00e2ge de fin de table")
+                       else if (objets[j] == "variante") formuler("l'\u00e2ge de fin de table de la variante de m\u00e9thode")
+                       else formuler("un \u00e2ge de fin de table de variante"), bornes[j]),
+              list(segment = i, age = x1, age_fin_table = bornes[j], objet = objets[j]))
+    }
+  }
+  invisible(TRUE)
+}
+
+# --- méthode de Denuit-Goderniaux (P-2, § 1.3 ; spécification, § 1.4) -------------
+
+# Ajustement sur la plage P = {âges de `age` dans [age_min, age_max]}, en
+# ordre croissant : y = ln q_x, z = (omega - x)^2 ; c = somme z y / somme z^2
+# (moindres carrés sans constante) ; R² centré du modèle contraint, NA sous
+# l'état variance_nulle (y constants). Rend list(c, r2_centre, etat_r2,
+# ages : nombre d'âges de P).
+ajuster_denuit_goderniaux <- function(age, qx, age_min, age_max, omega) {
+  o <- order(age)
+  age <- age[o]; qx <- qx[o]
+  p <- which(age >= age_min & age <= age_max)
+  y <- log(qx[p])
+  z <- (as.double(omega) - as.double(age[p]))^2
+  c_ <- sum(z * y) / sum(z * z)
+  sst <- sum((y - mean(y))^2)
+  if (sst == 0) {
+    r2 <- NA_real_; etat <- "variance_nulle"
+  } else {
+    r2 <- 1 - sum((y - c_ * z)^2) / sst; etat <- "produite"
+  }
+  list(c = c_, r2_centre = r2, etat_r2 = etat, ages = length(p))
+}
+
+# Valeurs fermées exp(c (omega - x)^2) aux âges `ages` (< omega) ; q_omega
+# est le littéral 1, jamais calculé ici. Une valeur à 0 ou à 1 en double
+# précision lève denuit_goderniaux_valeur_degeneree (premier âge en défaut) ;
+# `segment` : valeurs du segment (character nommé par rôle), cité par
+# libelle_segment_fermeture() (NULL : non précisé, appel direct) ;
+# `variante` : NULL (fermeture principale) ou variante de la sensibilité
+# (#432), citée par mention_variante_fermeture(), détail objet = "variante".
+valeurs_denuit_goderniaux <- function(c, ages, omega, segment = NULL, variante = NULL) {
+  v <- exp(c * (as.double(omega) - as.double(ages))^2)
+  degeneres <- which(v == 0 | v == 1)
+  if (length(degeneres)) {
+    i <- degeneres[1L]
+    mention <- mention_variante_fermeture(variante)
+    refuser("fermeture", "denuit_goderniaux_valeur_degeneree",
+            formuler(paste("Fermeture (Denuit-Goderniaux)%s, segment %s : la valeur ferm\u00e9e vaut %s \u00e0 l'\u00e2ge %d (< \u03c9), par",
+                           "d\u00e9passement de la double pr\u00e9cision (c = %s) ; changer la plage d'ajustement ou \u03c9."),
+                     mention, if (is.null(segment)) formuler("(non pr\u00e9cis\u00e9)") else libelle_segment_fermeture(segment),
+                     formuler("%.17g", v[i]),
+                     as.integer(ages[i]), formuler("%.17g", c)),
+            c(list(segment = segment, age = as.integer(ages[i]), valeur = v[i], c = c),
+              if (!is.null(variante)) list(objet = "variante")))
+  }
+  v
+}
+
+# --- loi de Kannisto (#431 ; spécification de #431, § 1.2 à 1.4 et 1.8) -----------
+
+# Force de cellule DeltaH_x = H(x + 1) - H(x) de la loi de Kannisto, mu(t) =
+# b e^(ct) / (1 + b e^(ct)), H(t) = ln(1 + b e^(ct)) / c, en forme close
+# stable (constat C2) : log1p(plogis(ln b + c x) expm1(c)) / c, par
+# l'identité exacte (1 + e^(u + c)) / (1 + e^u) = 1 + plogis(u) (e^c - 1).
+# c fini, non nul, expm1(c) fini : contrôlés par l'appelant.
+force_cellule_kannisto <- function(ln_b, c, ages) log1p(stats::plogis(ln_b + c * ages) * expm1(c)) / c
+
+# Force de cellule et ses dérivées premières et secondes en paramètres
+# centrés phi = (a, c), u_t = a + c t, s = x - t0 (formes closes de la
+# spécification, § 1.3 ; vérifiées par différences centrées, T48). Rend
+# list(d, da, dc, daa, dac, dcc), vecteurs parallèles à s.
+derivees_force_cellule_kannisto <- function(a, c, s) {
+  s0 <- stats::plogis(a + c * s)
+  s1 <- stats::plogis(a + c * (s + 1))
+  p0 <- s0 * (1 - s0)
+  p1 <- s1 * (1 - s1)
+  d <- log1p(s0 * expm1(c)) / c
+  da <- (s1 - s0) / c
+  dc <- ((s + 1) * s1 - s * s0) / c - d / c
+  daa <- (p1 - p0) / c
+  dac <- ((s + 1) * p1 - s * p0) / c - da / c
+  dcc <- ((s + 1)^2 * p1 - s^2 * p0) / c - 2 * dc / c
+  list(d = d, da = da, dc = dc, daa = daa, dac = dac, dcc = dcc)
+}
+
+# Valeurs fermées q_x = 1 - exp(-DeltaH_x) aux âges `ages` (< omega) ; q_omega
+# est le littéral 1, jamais calculé ici. expm1(c) non fini, ou une valeur
+# hors de ]0, 1[ en double précision (0 compris), lève
+# kannisto_valeur_degeneree (premier âge en défaut) ; `segment` : valeurs du
+# segment (character nommé par rôle), NULL en appel direct ; `methode` :
+# kannisto_k2 ou kannisto_k1 (libellé du message) ; `variante` : comme
+# valeurs_denuit_goderniaux() (#432). « (< ω) » du message, inexact sous la
+# variante non tronquée (âges au-delà de ω), est laissé : le refus y est
+# inatteignable, q de Kannisto étant croissant et au plus 1 − e⁻¹ (visa
+# d'actuary du 02/12/2026).
+valeurs_kannisto <- function(ln_b, c, ages, segment = NULL, methode, variante = NULL) {
+  v <- if (is.finite(expm1(c))) -expm1(-force_cellule_kannisto(ln_b, c, as.double(ages))) else rep(NaN, length(ages))
+  degeneres <- which(is.na(v) | !(v > 0 & v < 1))
+  if (length(degeneres)) {
+    i <- degeneres[1L]
+    mention <- mention_variante_fermeture(variante)
+    refuser("fermeture", "kannisto_valeur_degeneree",
+            formuler(paste("Fermeture (%s)%s, segment %s : la valeur ferm\u00e9e vaut %s \u00e0 l'\u00e2ge %d (< \u03c9), hors de ]0, 1[",
+                           "en double pr\u00e9cision (ln b = %s, c = %s) ; changer la plage d'ajustement."),
+                     texte_moteur(LIBELLES_METHODE_FERMETURE[[methode]]), mention,
+                     if (is.null(segment)) formuler("(non pr\u00e9cis\u00e9)") else libelle_segment_fermeture(segment),
+                     formuler("%.17g", v[i]), as.integer(ages[i]), formuler("%.17g", ln_b), formuler("%.17g", c)),
+            c(list(segment = segment, age = as.integer(ages[i]), valeur = v[i], ln_b = ln_b, c = c),
+              if (!is.null(variante)) list(objet = "variante")))
+  }
+  v
+}
+
+# S(omega) / S(x_r) = exp(-(H(omega) - H(x_r))) sous la loi ajustée non
+# tronquée, en forme close (même identité que force_cellule_kannisto() sur
+# [x_r, omega) ; A6, § 1.8) ; réemployée par #432. Forme hybride (suites de
+# l'audit de #431, C2 ; spécification d'actuary-approfondi de #236, § 7) : la
+# forme close si expm1(c (omega - x_r)) est fini (bits inchangés) ; sinon,
+# forme log-stable H(omega) - H(x_r) = (sp(ln b + c omega) - sp(ln b + c
+# x_r)) / c, sp(u) = ln(1 + e^u) = max(u, 0) + log1p(e^-|u|) (identité
+# exacte). Comme mu < 1, S(omega)/S(x_r) >= e^-(omega - x_r) >= e^-130 > 0
+# (omega <= AGE_ABERRANT, contrôlé par le plan ; e^-130 représentable en
+# double) : la valeur n'est jamais nulle pour des entrées finies du plan.
+# Vectorisée élément par élément : arguments recyclés à la plus grande
+# longueur, choix de la forme par élément selon expm1(c (omega - x_r)) fini
+# (en scalaire, mêmes bits que la seule forme close) ; sp() par pmax().
+survie_kannisto <- function(ln_b, c, x_r, omega) {
+  n <- max(length(ln_b), length(c), length(x_r), length(omega))
+  ln_b <- rep_len(ln_b, n); c <- rep_len(c, n)
+  x_r <- rep_len(as.double(x_r), n); omega <- rep_len(as.double(omega), n)
+  e <- expm1(c * (omega - x_r))
+  v <- exp(-log1p(stats::plogis(ln_b + c * x_r) * e) / c)
+  k <- which(!is.finite(e))
+  if (length(k)) {
+    sp <- function(u) pmax(u, 0) + log1p(exp(-abs(u)))
+    v[k] <- exp(-(sp(ln_b[k] + c[k] * omega[k]) - sp(ln_b[k] + c[k] * x_r[k])) / c[k])
+  }
+  v
+}
+
+# survie_kannisto() contrôlée (restitution de l'étape) : une valeur non finie
+# ou nulle lève kannisto_valeur_degeneree, jamais un 0 ou un NaN restitué
+# (garde conservé : inatteignable pour des entrées finies du plan depuis la
+# forme log-stable, atteint par une entrée NaN) ; `segment` et `methode` comme
+# valeurs_kannisto().
+survie_kannisto_controlee <- function(ln_b, c, x_r, omega, segment = NULL, methode) {
+  v <- survie_kannisto(ln_b, c, x_r, omega)
+  if (!(is.finite(v) && v > 0))
+    refuser("fermeture", "kannisto_valeur_degeneree",
+            formuler(paste("Fermeture (%s), segment %s : S(\u03c9)/S(x_r) de la loi ajust\u00e9e vaut %s, non fini ou nul en",
+                           "double pr\u00e9cision (ln b = %s, c = %s, x_r = %d, \u03c9 = %d) ; changer la plage d'ajustement",
+                           "ou \u03c9."),
+                     texte_moteur(LIBELLES_METHODE_FERMETURE[[methode]]),
+                     if (is.null(segment)) formuler("(non pr\u00e9cis\u00e9)") else libelle_segment_fermeture(segment),
+                     formuler("%.17g", v), formuler("%.17g", ln_b), formuler("%.17g", c), as.integer(x_r),
+                     as.integer(omega)),
+            list(segment = segment, survie = v, ln_b = ln_b, c = c, age_raccordement = as.integer(x_r),
+                 age_fin_table = as.integer(omega)))
+  v
+}
+
+# Kannisto K1 : moindres carrés ordinaires de y = logit m_x, m_x = -ln(1 -
+# q_x), sur s = x + 1/2, âges de la plage P = [age_min, age_max] (domaine
+# 0 < m < 1 contrôlé par l'appelant). Rend list(ln_b, c, ages : nombre
+# d'âges de P).
+ajuster_kannisto_k1 <- function(age, qx, age_min, age_max) {
+  o <- order(age)
+  age <- age[o]; qx <- qx[o]
+  p <- which(age >= age_min & age <= age_max)
+  y <- stats::qlogis(-log1p(-qx[p]))
+  s <- as.double(age[p]) + 0.5
+  sc <- s - mean(s)
+  c_ <- sum(sc * (y - mean(y))) / sum(sc * sc)
+  list(ln_b = mean(y) - c_ * mean(s), c = c_, ages = length(p))
+}
+
+# Départ de K2 (§ 1.3) : moindres carrés de logit(D/E) sur s = x + 1/2 - t0
+# aux âges où D > 0, E > 0 et D/E < 1 ; s'il y en a au moins deux et que la
+# pente est positive, origine k1_taux_bruts, sinon (logit de min(somme D /
+# somme E, 1/2), KANNISTO_K2_PENTE_DEPART), origine constante.
+#   age, D, E : âges de la plage et sommes par âge ; centre : t0.
+# Rend list(a, c, origine), a en paramètre centré.
+depart_kannisto_k2 <- function(age, D, E, centre) {
+  k <- which(D > 0 & E > 0)
+  k <- k[D[k] / E[k] < 1]
+  if (length(k) >= 2L) {
+    y <- stats::qlogis(D[k] / E[k])
+    s <- as.double(age[k]) + 0.5 - centre
+    sc <- s - mean(s)
+    c_ <- sum(sc * (y - mean(y))) / sum(sc * sc)
+    if (c_ > 0) return(list(a = mean(y) - c_ * mean(s), c = c_, origine = "k1_taux_bruts"))
+  }
+  list(a = stats::qlogis(min(sum(D) / sum(E), 0.5)), c = KANNISTO_K2_PENTE_DEPART, origine = "constante")
+}
+
+# Information définie positive : finie et factorisation de Cholesky réussie.
+information_definie_positive <- function(M) {
+  all(is.finite(M)) && !inherits(tryCatch(chol(M), error = function(e) e), "error")
+}
+
+# Résolution de M x = g et inverse de M par la factorisation de Cholesky
+# (M définie positive, contrôlée avant) : sans le refus de solve() sur un
+# conditionnement faible, qui interromprait l'algorithme hors de tout état.
+resoudre_cholesky <- function(M, g) { R <- chol(M); backsolve(R, backsolve(R, g, transpose = TRUE)) }
+inverse_cholesky <- function(M) chol2inv(chol(M))
+
+# Critère de K2 (§ 1.4) : l*(phi) = somme sur E > 0 de D ln DeltaH - E DeltaH,
+# convention 0 ln 0 = 0 (M652, R4) ; -Inf si une force de cellule n'est pas
+# finie ou est négative ou nulle là où D > 0.
+critere_kannisto_k2 <- function(phi, s, D, E) {
+  d <- log1p(stats::plogis(phi[1L] + phi[2L] * s) * expm1(phi[2L])) / phi[2L]
+  if (anyNA(d) || any(!is.finite(d)) || any(d[D > 0] <= 0)) return(-Inf)
+  l <- sum(D[D > 0] * log(d[D > 0])) - sum(E * d)
+  if (is.finite(l)) l else -Inf
+}
+
+# Gradient, information observée J = -hessien de l* et information de Fisher
+# I = somme E grad(DeltaH) grad(DeltaH)' / DeltaH, en phi (§ 1.4).
+derivees_critere_kannisto_k2 <- function(phi, s, D, E) {
+  g <- derivees_force_cellule_kannisto(phi[1L], phi[2L], s)
+  pos <- D > 0
+  r <- numeric(length(D)); r[pos] <- D[pos] / g$d[pos]
+  v <- numeric(length(D)); v[pos] <- D[pos] / g$d[pos]^2
+  w <- r - E
+  j_ac <- sum(-w * g$dac + v * g$da * g$dc)
+  i_ac <- sum(E * g$da * g$dc / g$d)
+  list(g = c(sum(w * g$da), sum(w * g$dc)),
+       J = matrix(c(sum(-w * g$daa + v * g$da^2), j_ac, j_ac, sum(-w * g$dcc + v * g$dc^2)), 2L),
+       I = matrix(c(sum(E * g$da^2 / g$d), i_ac, i_ac, sum(E * g$dc^2 / g$d)), 2L))
+}
+
+# Kannisto K2 : maximum de vraisemblance de Poisson par Newton-Raphson
+# amorti (§ 1.4), sur les âges d'exposition centrale positive.
+#   age, D, E : âges de la plage et sommes par âge ; centre : t0 ; depart :
+#   list(a, c) en paramètres centrés.
+# Rend list(etat, a, c, iterations, J, I) : etat convergee, iterations, pas,
+# valeur_non_finie ou information (aucun refus : l'appelant refuse en citant
+# le segment) ; J et I au dernier point évalué (NULL si aucun).
+ajuster_kannisto_k2 <- function(age, D, E, centre, depart) {
+  k <- E > 0
+  s <- as.double(age[k]) - centre; D <- as.double(D[k]); E <- as.double(E[k])
+  phi <- c(depart$a, depart$c)
+  fin <- function(etat, it, dv = NULL) list(etat = etat, a = phi[1L], c = phi[2L], iterations = as.integer(it),
+                                           J = dv$J, I = dv$I)
+  l <- critere_kannisto_k2(phi, s, D, E)
+  if (!is.finite(l)) return(fin("valeur_non_finie", 0L))
+  dv <- NULL
+  for (it in seq_len(KANNISTO_K2_ITERATIONS_MAX)) {
+    dv <- derivees_critere_kannisto_k2(phi, s, D, E)
+    observee <- information_definie_positive(dv$J)
+    if (!observee && !information_definie_positive(dv$I)) return(fin("information", it - 1L, dv))
+    delta <- resoudre_cholesky(if (observee) dv$J else dv$I, dv$g)
+    lambda2 <- sum(dv$g * delta)
+    if (!is.finite(lambda2)) return(fin("valeur_non_finie", it - 1L, dv))
+    if (lambda2 <= KANNISTO_K2_SEUIL_DECREMENT)
+      return(fin(if (observee) "convergee" else "information", it - 1L, dv))
+    if (observee && lambda2 <= KANNISTO_K2_SEUIL_NEWTON_PUR) {
+      phi <- phi + delta
+      l <- critere_kannisto_k2(phi, s, D, E)
+      if (!is.finite(l)) return(fin("valeur_non_finie", it, dv))
+      next
+    }
+    h <- 1
+    accepte <- FALSE
+    for (j in 0:KANNISTO_K2_DEMI_PAS_MAX) {
+      essai <- phi + h * delta
+      le <- critere_kannisto_k2(essai, s, D, E)
+      if (is.finite(le) && le >= l) { accepte <- TRUE; break }
+      h <- h / 2
+    }
+    if (!accepte) return(fin("pas", it, dv))
+    phi <- essai; l <- le
+  }
+  fin("iterations", KANNISTO_K2_ITERATIONS_MAX, dv)
+}
+
+# --- procédure de type Coale-Kisker, généralisée (#433 ; spécification, § 2
+# et 4) ------------------------------------------------------------------------
+
+# Paramètres de la procédure sur la table construite d'un segment (C1 à C3) :
+# m_a = -log1p(-q_a) aux âges lus A = {x_p - 1} U [l, u], l = x_p + d_l, u =
+# x_p + d_u (domaine 0 < q < 1 sur A contrôlé par l'appelant) ; k_{x_p} =
+# (ln m_u - ln m_l) / (u - l) (pente moyenne, identité télescopique) ; n =
+# x_T - x_p + 1 ; s = (ln m_{x_T} - ln m_{x_p - 1} - n k_{x_p}) / (n (n - 1) /
+# 2), unique s qui fait passer la courbe par m_{x_T}. x_p est l'âge de
+# raccordement (M669).
+#   age, qx : table construite du segment ; xp, dl, du, xT : entiers ; mT :
+#   force terminale déclarée.
+# Rend list(age_pivot, age_terminal, force_terminale, age_debut, age_fin,
+# centre ((l + u + 1) / 2), force_ancrage, force_debut, force_fin, pente
+# (k_{x_p}), courbure (s)).
+parametres_coale_kisker <- function(age, qx, xp, dl, du, xT, mT) {
+  m <- function(a) -log1p(-qx[match(a, age)])
+  l <- xp + dl
+  u <- xp + du
+  ma <- m(xp - 1L)
+  ml <- m(l)
+  mu <- m(u)
+  k <- (log(mu) - log(ml)) / (u - l)
+  n <- xT - xp + 1
+  s <- (log(mT) - log(ma) - n * k) / (n * (n - 1) / 2)
+  list(age_pivot = xp, age_terminal = xT, force_terminale = mT, age_debut = l, age_fin = u, centre = (l + u + 1) / 2,
+       force_ancrage = ma, force_debut = ml, force_fin = mu, pente = k, courbure = s)
+}
+
+# Forces constantes de cellule de la zone fermée, x_p à omega - 1 (C4, C5) :
+# de x_p à x_T - 1, forme close ln m_x = ln m_{x_p - 1} + j k + s j (j - 1) /
+# 2, j = x - x_p + 1, évaluée une fois par âge (sans accumulation) ; de x_T à
+# omega - 1, m_{x_T} littéral déclaré (règle non tirée de la source, M406,
+# (4d)). `a` : parametres_coale_kisker() ; omega > x_T (contrôlé par le plan).
+forces_coale_kisker <- function(a, omega) {
+  j <- seq_len(a$age_terminal - a$age_pivot)
+  c(exp(log(a$force_ancrage) + j * a$pente + a$courbure * j * (j - 1) / 2), rep(a$force_terminale, omega - a$age_terminal))
+}
+
+# Valeurs fermées q_x = -expm1(-m_x) de x_p à omega - 1 (forces_coale_kisker()),
+# q_omega étant le littéral 1, jamais calculé ici. Une force non finie ou un q
+# hors de ]0, 1[ en double précision lève coale_kisker_valeur_degeneree
+# (premier âge en défaut) ; `segment` et `variante` : comme
+# valeurs_denuit_goderniaux().
+valeurs_coale_kisker <- function(a, omega, segment = NULL, variante = NULL) {
+  m <- forces_coale_kisker(a, omega)
+  v <- -expm1(-m)
+  degeneres <- which(is.na(m) | !is.finite(m) | is.na(v) | !(v > 0 & v < 1))
+  if (length(degeneres)) {
+    i <- degeneres[1L]
+    mention <- mention_variante_fermeture(variante)
+    age <- as.integer(a$age_pivot) + i - 1L
+    refuser("fermeture", "coale_kisker_valeur_degeneree",
+            formuler(paste("Fermeture (proc\u00e9dure de type Coale-Kisker)%s, segment %s : la valeur ferm\u00e9e vaut %s \u00e0 l'\u00e2ge %d",
+                           "(< \u03c9), hors de ]0, 1[ en double pr\u00e9cision (m = %s, k_{x_p} = %s, s = %s) ; changer la fen\u00eatre",
+                           "de pente, x_T ou m_{x_T}."),
+                     mention, if (is.null(segment)) formuler("(non pr\u00e9cis\u00e9)") else libelle_segment_fermeture(segment),
+                     formuler("%.17g", v[i]), age, formuler("%.17g", m[i]), formuler("%.17g", a$pente),
+                     formuler("%.17g", a$courbure)),
+            c(list(segment = segment, age = age, valeur = v[i], force = m[i], pente = a$pente, courbure = a$courbure),
+              if (!is.null(variante)) list(objet = "variante")))
+  }
+  v
+}
+
+# Âges de [x_p, x_T] où k_x = k_{x_p} + s (x - x_p) < 0 (C7).
+ages_pente_negative_coale_kisker <- function(a) {
+  x <- seq(a$age_pivot, a$age_terminal)
+  x[a$pente + a$courbure * (x - a$age_pivot) < 0]
+}
+
+# --- observations en zone fermée (A3 ; ADR 0020, point 16.4 ; spécification, § 1.6)
+
+# Intervalle exact de Poisson (Garwood) de O/A au niveau `niveau` : même
+# arithmétique que stats::poisson.test(O, A, conf.level = niveau)$conf.int.
+intervalle_garwood_fermeture <- function(o, a, niveau) {
+  alpha <- (1 - niveau) / 2
+  c(if (o == 0) 0 else stats::qgamma(alpha, o), stats::qgamma(1 - alpha, o + 1)) / a
+}
+
+# Décès et expositions de la table d'exposition par (segment, âge), sommés sur
+# toutes ses lignes dans leur ordre (années comprises sous par_annee ; jamais
+# grille_plage(), qui garde la dernière année : R/exposition.R).
+#   exposition : table de l'étape exposition ; cle_expo : clé de segment de
+#   chaque ligne ; cle : clé du segment ; ages : âges voulus.
+# Rend list(evenements, exposition_centrale (NA sans colonne),
+# exposition_initiale (NA sans colonne)), vecteurs parallèles à `ages` ; un
+# âge sans ligne vaut 0.
+sommes_zone_fermee <- function(exposition, cle_expo, cle, ages) {
+  lignes <- which(cle_expo == cle)
+  a <- exposition$age[lignes]
+  somme <- function(col) {
+    if (!(col %in% names(exposition))) return(rep(NA_real_, length(ages)))
+    v <- as.numeric(exposition[[col]][lignes])
+    vapply(ages, function(x) sum(v[a == x]), 0)
+  }
+  list(evenements = somme("evenements"), exposition_centrale = somme("exposition_centrale"),
+       exposition_initiale = somme("exposition_initiale"))
+}
+
+# Observations de la zone fermée d'un segment (spécification, § 1.6).
+#   cles : clés du segment (data.frame d'une ligne) ; ages_fermes : âges x_r à
+#   omega du segment, qx et etat (états de la table finale) ; sommes :
+#   sommes_zone_fermee() sur ces âges ; niveau.
+# Rend list(ages, groupes) : data.frame des âges (omega compris) et des deux
+# groupes (remplacee, extrapolee à exposition positive).
+observations_zone_fermee <- function(cles, ages_fermes, sommes, niveau) {
+  n <- nrow(ages_fermes)
+  avec_centrale <- !anyNA(sommes$exposition_centrale)
+  ec <- sommes$exposition_centrale
+  ei <- sommes$exposition_initiale
+  d <- sommes$evenements
+  fin <- ages_fermes$etat == "fin_de_table"
+  m <- -log1p(-ages_fermes$qx)
+  attendus <- if (avec_centrale) ec * m else rep(NA_real_, n)
+  attendus[fin] <- NA_real_
+  rapport <- ifelse(!is.na(attendus) & attendus > 0, d / attendus, NA_real_)
+  etat <- if (!avec_centrale) rep("exposition_centrale_absente", n) else ifelse(ec == 0, "exposition_nulle", "produite")
+  etat[fin] <- "fin_de_table"
+  ages_df <- cles[rep(1L, n), , drop = FALSE]
+  rownames(ages_df) <- NULL
+  ages_df$age <- ages_fermes$age
+  ages_df$etat <- ages_fermes$etat
+  ages_df$evenements <- denombrement_entier(d, "fermeture", "evenements")
+  ages_df$exposition_centrale <- ec
+  ages_df$exposition_initiale <- ei
+  ages_df$attendus <- attendus
+  ages_df$rapport_oa <- rapport
+  ages_df$etat_observation <- etat
+  groupe <- function(nom, dans) {
+    if (!any(dans))
+      return(list(ages = 0L, age_min = NA_integer_, age_max = NA_integer_, evenements = NA_real_, attendus = NA_real_,
+                  rapport_oa = NA_real_, borne_inf = NA_real_, borne_sup = NA_real_, etat = "ensemble_vide"))
+    a <- ages_fermes$age[dans]
+    base <- list(ages = length(a), age_min = min(a), age_max = max(a), evenements = sum(d[dans]))
+    na <- list(attendus = NA_real_, rapport_oa = NA_real_, borne_inf = NA_real_, borne_sup = NA_real_)
+    if (!avec_centrale) return(c(base, na, list(etat = "exposition_centrale_absente")))
+    A <- sum(attendus[dans])
+    if (!(A > 0)) return(c(base, list(attendus = A, rapport_oa = NA_real_, borne_inf = NA_real_, borne_sup = NA_real_),
+                           list(etat = "attendus_nuls")))
+    b <- intervalle_garwood_fermeture(base$evenements, A, niveau)
+    c(base, list(attendus = A, rapport_oa = base$evenements / A, borne_inf = b[1L], borne_sup = b[2L],
+                 etat = "produite"))
+  }
+  expose <- if (avec_centrale) !is.na(ec) & ec > 0 else !is.na(ei) & ei > 0
+  g <- list(groupe("remplacee", ages_fermes$etat == "remplacee"),
+            groupe("extrapolee", ages_fermes$etat == "extrapolee" & expose))
+  groupes_df <- cles[rep(1L, 2L), , drop = FALSE]
+  rownames(groupes_df) <- NULL
+  groupes_df$groupe <- c("remplacee", "extrapolee")
+  for (col in c("ages", "age_min", "age_max", "evenements", "attendus", "rapport_oa", "borne_inf", "borne_sup", "etat"))
+    groupes_df[[col]] <- unlist(lapply(g, `[[`, col), use.names = FALSE)
+  groupes_df$evenements <- denombrement_entier(groupes_df$evenements, "fermeture", "evenements")
+  list(ages = ages_df, groupes = groupes_df)
+}
+
+# --- facteur de rente et espérances de vie (#432 ; ADR 0020, point 10 et
+# troisième annotation du 02/12/2026, (e) ; spécification de #432, § 2) ------
+
+# Fonction unique du facteur de rente (D15 (a), M648) : seule somme de survie
+# du package ; #434 la réemploie en convention R1, sans la copier.
+#   qx       : double fini dans [0, 1], longueur n >= 1, q aux âges age_min ..
+#              age_min + n - 1 (q = 1 au dernier âge : table fermée ; sinon
+#              convention R1, la somme s'arrêtant au dernier âge à valeur
+#              age_min + n, terme compris, sans terme au-delà) ;
+#   age_min  : entier ; ages : entiers de [age_min, age_min + n - 1] ;
+#   taux     : double fini >= 0 (M664), au moins un ;
+#   paiement : "a_echoir" (ä_x = somme_{k=0}^{K} v^k kp_x), "echu" (a_x =
+#              somme_{k=1}^{K} v^k kp_x, sommé directement, sans ä - 1) ou
+#              "continu" (convention interne : somme_{k=0}^{K-1} kp_x v^k
+#              g(m_{x+k} + delta), g(y) = -expm1(-y)/y, g(0) = 1, g(+Inf) = 0 ;
+#              e̊ au taux 0, force constante sur chaque âge) ;
+#   K = age_min + n - x ; kp_x = exp(-H_k), H_k = somme des m de x à x + k - 1,
+#   m = -log1p(-q) (règle unique du moteur, +Inf si q = 1) ; v^k kp_x calculé
+#   en un seul exp(-(k delta + H_k)), delta = log1p(i) ; cumsum() repart de x
+#   pour chaque âge (aucune différence de cumuls globaux) ; sum() dans l'ordre
+#   croissant des âges. e_x est le facteur échu au taux 0.
+# Une entrée invalide est une erreur de programmation (stop()) : le plan est
+# validé avant. Fonction à une dimension (table de génération : l'appelant
+# passe la diagonale).
+# Rend list(valeur = matrice length(ages) x length(taux), survie_derniere =
+# l_{age_min + n} / l_x par âge : 0 pour une table fermée, mesure de la
+# troncature sous R1).
+facteur_rente <- function(qx, age_min, ages, taux, paiement) {
+  entiers <- function(v) is.numeric(v) && !is.object(v) && length(v) >= 1L && !anyNA(v) && all(is.finite(v)) &&
+    all(v == trunc(v))
+  n <- length(qx)
+  if (!(is.double(qx) && n >= 1L && !anyNA(qx) && all(qx >= 0 & qx <= 1)))
+    stop("facteur_rente() : qx doit \u00eatre un double fini dans [0, 1], de longueur au moins 1 (erreur de programmation).",
+         call. = FALSE)
+  if (!(entiers(age_min) && length(age_min) == 1L))
+    stop("facteur_rente() : age_min doit \u00eatre un entier unique fini (erreur de programmation).", call. = FALSE)
+  if (!(entiers(ages) && all(ages >= age_min & ages <= age_min + n - 1)))
+    stop("facteur_rente() : ages doit \u00eatre fait d'entiers de [age_min, age_min + n - 1] (erreur de programmation).",
+         call. = FALSE)
+  if (!(is.double(taux) && length(taux) >= 1L && !anyNA(taux) && all(is.finite(taux)) && all(taux >= 0)))
+    stop("facteur_rente() : taux doit \u00eatre un double fini, positif ou nul (erreur de programmation).", call. = FALSE)
+  if (!(is.character(paiement) && length(paiement) == 1L && !is.na(paiement) &&
+        paiement %in% c("a_echoir", "echu", "continu")))
+    stop("facteur_rente() : paiement doit \u00eatre a_echoir, echu ou continu (erreur de programmation).", call. = FALSE)
+  m <- -log1p(-qx)
+  delta <- log1p(taux)
+  valeur <- matrix(NA_real_, length(ages), length(taux))
+  survie <- numeric(length(ages))
+  for (a in seq_along(ages)) {
+    j <- ages[a] - age_min + 1
+    mm <- m[j:n]
+    K <- length(mm)
+    H <- c(0, cumsum(mm))
+    survie[a] <- exp(-H[K + 1L])
+    k <- 0:K
+    for (r in seq_along(taux)) {
+      e <- exp(-(k * delta[r] + H))
+      valeur[a, r] <- switch(paiement,
+        a_echoir = sum(e),
+        echu = sum(e[-1L]),
+        continu = {
+          y <- mm + delta[r]
+          g <- -expm1(-y) / y
+          g[y == 0] <- 1
+          g[y == Inf] <- 0
+          sum(e[-(K + 1L)] * g)
+        })
+    }
+  }
+  list(valeur = valeur, survie_derniere = survie)
+}
+
+# Grandeurs de la sensibilité d'une table (q aux âges a0 .. a0 + n - 1) aux
+# âges `ages` : e_x (facteur échu au taux 0), e̊_x (convention continu au taux
+# 0), facteur de rente sous `convention` à chaque taux ; survie l_{a0 + n} /
+# l_x. Rend list(e, eo (vecteurs), rente (matrice âges x taux), survie).
+grandeurs_sensibilite <- function(q, a0, ages, taux, convention) {
+  fe <- facteur_rente(q, a0, ages, 0, "echu")
+  list(e = fe$valeur[, 1L], eo = facteur_rente(q, a0, ages, 0, "continu")$valeur[, 1L],
+       rente = facteur_rente(q, a0, ages, taux, convention)$valeur, survie = fe$survie_derniere)
+}
+
+# --- ajustement par méthode (factorisé pour la fermeture principale et la
+# variante de méthode de #432 ; bits de la fermeture principale inchangés) ---
+
+# Refus et ajustements d'une méthode de fermeture, sur la table construite,
+# tous les cas fautifs cités dans l'ordre des segments de la table
+# construite : fermeture_apres_q_un (R3 : q = 1 à un âge < x_r), toutes
+# méthodes ; puis
+#   - Denuit-Goderniaux : etat_producteur_exclu (R9 : âge de [x*, x_max] à un
+#     état de ETATS_PRODUCTEUR_EXCLUS_FERMETURE) ;
+#     denuit_goderniaux_taux_hors_domaine (q hors de ]0, 1[ sur [x*, x_max]) ;
+#   - Kannisto K1 : etat_producteur_exclu ; kannisto_k1_taux_hors_domaine
+#     (m hors de ]0, 1[) ; kannisto_k1_pente_non_positive ;
+#   - Kannisto K2 (états du producteur non lus, ADR 0020, point 16.9) :
+#     kannisto_k2_exposition_centrale_absente ;
+#     kannisto_k2_deces_sans_exposition ; kannisto_k2_ages_insuffisants ;
+#     kannisto_k2_sans_deces ; puis, segment par segment, premier en défaut :
+#     kannisto_k2_non_convergence, kannisto_k2_information_non_definie_positive,
+#     kannisto_k2_pente_non_positive ;
+#   - procédure de type Coale-Kisker (#433 ; spécification, § 4) :
+#     etat_producteur_exclu (R9 : âge lu, x_r - 1 ou fenêtre de pente, à un
+#     état de ETATS_PRODUCTEUR_EXCLUS_FERMETURE) ; coale_kisker_taux_hors_domaine
+#     (q hors de ]0, 1[ à un âge lu ; un q = 1 de la fenêtre à un âge >= x_r
+#     tombe ici, R3 ne couvrant que les âges < x_r). R9 et le domaine portent
+#     sur toute la fenêtre plus l'ancre (C2 : la moyenne des pentes exige des
+#     m finis), bien que les âges intérieurs ne changent pas la valeur.
+# Sous K2, décès et exposition centrale de la plage sont sommés par
+# sommes_zone_fermee() (années comprises sous par_annee, constat C4).
+#   construite, lignes_seg, valeurs_seg, segs : table construite, lignes, valeurs
+#   et clés des segments ; methode ; xr, om, xs, xm : x_r, omega, x* et x_max
+#   par segment (integer, ordre des segments de la table construite ; x* et
+#   x_max NA sous la procédure) ; exposition, cle_expo : table d'exposition
+#   et clé de segment de ses lignes ; variante : NULL (fermeture principale :
+#   messages et détails inchangés) ou "methode" (mention « , variante de
+#   méthode » après « Fermeture » ou « Fermeture (<libellé>) », détail objet =
+#   "variante") ; ck : NULL hors de la procédure, sinon list(age_terminal,
+#   force_terminale, decalage_debut, decalage_fin) par segment (même ordre ;
+#   âges et décalages en integer).
+# Rend la liste des ajustements par segment : sous Denuit-Goderniaux,
+# ajuster_denuit_goderniaux() (c, r2_centre, etat_r2, ages) ; sous K1,
+# ajuster_kannisto_k1() (ln_b, c, ages) ; sous K2, list(ln_b, c, a, centre,
+# depart, ajustement, sp) ; sous la procédure, parametres_coale_kisker().
+ajuster_methode_fermeture <- function(construite, lignes_seg, valeurs_seg, segs, methode, xr, om, xs, xm, exposition,
+                                      cle_expo, variante = NULL, ck = NULL) {
+  mention <- mention_variante_fermeture(variante)
+  objet <- if (!is.null(variante)) list(objet = "variante")
+  # R3, R9 et domaine : tous les cas fautifs, dans l'ordre des segments ;
+  # rend les lignes fautives de la table construite et l'indice de leur
+  # segment.
+  cas <- function(test) {
+    f <- integer(0); sf <- integer(0)
+    for (s in seq_along(segs)) {
+      l <- lignes_seg[[s]]
+      t <- l[test(s, l)]
+      f <- c(f, t); sf <- c(sf, rep(s, length(t)))
+    }
+    list(f = f, s = sf)
+  }
+  q_un <- cas(function(s, l) construite$age[l] < xr[s] & construite$qx[l] == 1)
+  if (length(q_un$f))
+    refuser("fermeture", "fermeture_apres_q_un",
+            formuler(paste("Fermeture%s : q = 1 \u00e0 un \u00e2ge estim\u00e9, en de\u00e7\u00e0 de l'\u00e2ge de raccordement (%s : segment, \u00e2ge, \u00e9tat",
+                           "du producteur) ; la table aurait l_x nul puis des \u00e2ges \u00e0 q < 1. Placer l'\u00e2ge de raccordement",
+                           "au plus \u00e0 cet \u00e2ge."),
+                     mention,
+                     paste(formuler("%s, \u00e2ge %d, \u00e9tat \u00ab %s \u00bb", vapply(valeurs_seg[q_un$s], libelle_segment_fermeture, ""),
+                                    construite$age[q_un$f], citer(construite$etat[q_un$f])), collapse = " ; ")),
+            c(list(segment = valeurs_seg[q_un$s], age = construite$age[q_un$f], etat = construite$etat[q_un$f]), objet))
+  ck_m <- identical(methode, "coale_kisker")
+  # Âges lus : plage d'ajustement [x*, x_max] ; sous la procédure, x_r - 1
+  # et la fenêtre de pente [x_r + d_l, x_r + d_u].
+  dans_p <- if (ck_m)
+    function(s, l) construite$age[l] == xr[s] - 1L |
+      (construite$age[l] >= xr[s] + ck$decalage_debut[s] & construite$age[l] <= xr[s] + ck$decalage_fin[s])
+  else function(s, l) construite$age[l] >= xs[s] & construite$age[l] <= xm[s]
+  if (methode != "kannisto_k2") {
+    exclus <- cas(function(s, l) dans_p(s, l) & construite$etat[l] %in% ETATS_PRODUCTEUR_EXCLUS_FERMETURE)
+    if (length(exclus$f)) {
+      liste_exclus <- paste(formuler("%s, \u00e2ge %d, \u00e9tat \u00ab %s \u00bb", vapply(valeurs_seg[exclus$s], libelle_segment_fermeture, ""),
+                                     construite$age[exclus$f], citer(construite$etat[exclus$f])), collapse = " ; ")
+      refuser("fermeture", "etat_producteur_exclu",
+              if (ck_m)
+                formuler(paste("Fermeture (proc\u00e9dure de type Coale-Kisker)%s : \u00e2ge(s) lu(s) par la proc\u00e9dure (x_r \u2212 1 et",
+                               "fen\u00eatre de pente) \u00e0 un \u00e9tat qu'elle ne peut lire (%s : segment, \u00e2ge, \u00e9tat) ; l'\u00e2ge",
+                               "n'est pas exclu en silence : d\u00e9placer l'\u00e2ge de raccordement ou la fen\u00eatre de pente."),
+                         mention, liste_exclus)
+              else
+                formuler(paste("Fermeture%s : \u00e2ge(s) de la plage d'ajustement \u00e0 un \u00e9tat que la m\u00e9thode ne peut lire (%s :",
+                               "segment, \u00e2ge, \u00e9tat) ; l'\u00e2ge n'est pas exclu en silence : d\u00e9placer x* ou x_max."),
+                         mention, liste_exclus),
+              c(list(segment = valeurs_seg[exclus$s], age = construite$age[exclus$f], etat = construite$etat[exclus$f]),
+                objet))
+    }
+  }
+  ajust <- vector("list", length(segs))
+  if (ck_m) {
+    hors <- cas(function(s, l) dans_p(s, l) & !(construite$qx[l] > 0 & construite$qx[l] < 1))
+    if (length(hors$f))
+      refuser("fermeture", "coale_kisker_taux_hors_domaine",
+              formuler(paste("Fermeture (proc\u00e9dure de type Coale-Kisker)%s : ln m n'est d\u00e9fini que pour 0 < q < 1 aux \u00e2ges",
+                             "lus par la proc\u00e9dure (x_r \u2212 1 et fen\u00eatre de pente) ; hors domaine : %s (segment, \u00e2ge, q,",
+                             "\u00e9tat)."),
+                       mention,
+                       paste(formuler("%s, \u00e2ge %d, q = %s, \u00e9tat \u00ab %s \u00bb",
+                                      vapply(valeurs_seg[hors$s], libelle_segment_fermeture, ""), construite$age[hors$f],
+                                      formuler("%.17g", construite$qx[hors$f]), citer(construite$etat[hors$f])),
+                             collapse = " ; ")),
+              c(list(segment = valeurs_seg[hors$s], age = construite$age[hors$f], qx = construite$qx[hors$f],
+                     etat = construite$etat[hors$f]), objet))
+    for (s in seq_along(segs)) {
+      l <- lignes_seg[[s]]
+      ajust[[s]] <- parametres_coale_kisker(construite$age[l], construite$qx[l], xr[s], ck$decalage_debut[s],
+                                            ck$decalage_fin[s], ck$age_terminal[s], ck$force_terminale[s])
+    }
+  }
+  if (methode == "denuit_goderniaux") {
+    hors <- cas(function(s, l) dans_p(s, l) & !(construite$qx[l] > 0 & construite$qx[l] < 1))
+    if (length(hors$f))
+      refuser("fermeture", "denuit_goderniaux_taux_hors_domaine",
+              formuler(paste("Fermeture (Denuit-Goderniaux)%s : ln q n'est d\u00e9fini que pour 0 < q < 1 sur la plage",
+                             "d'ajustement ; hors domaine : %s (segment, \u00e2ge, q, \u00e9tat)."),
+                       mention,
+                       paste(formuler("%s, \u00e2ge %d, q = %s, \u00e9tat \u00ab %s \u00bb",
+                                      vapply(valeurs_seg[hors$s], libelle_segment_fermeture, ""), construite$age[hors$f],
+                                      formuler("%.17g", construite$qx[hors$f]), citer(construite$etat[hors$f])),
+                             collapse = " ; ")),
+              c(list(segment = valeurs_seg[hors$s], age = construite$age[hors$f], qx = construite$qx[hors$f],
+                     etat = construite$etat[hors$f]), objet))
+    for (s in seq_along(segs)) {
+      l <- lignes_seg[[s]]
+      a <- ajuster_denuit_goderniaux(construite$age[l], construite$qx[l], xs[s], xm[s], om[s])
+      if (!is.finite(a$c) || a$c >= 0)
+        stop("ajuster_methode_fermeture() : c non fini ou positif ou nul (erreur de programmation).", call. = FALSE)
+      ajust[[s]] <- a
+    }
+  }
+  avec_centrale <- "exposition_centrale" %in% names(exposition)
+  if (methode == "kannisto_k1") {
+    hors <- cas(function(s, l) dans_p(s, l) & !(-log1p(-construite$qx[l]) > 0 & -log1p(-construite$qx[l]) < 1))
+    if (length(hors$f))
+      refuser("fermeture", "kannisto_k1_taux_hors_domaine",
+              formuler(paste("Fermeture (Kannisto K1)%s : logit m_x n'est d\u00e9fini que pour 0 < m_x < 1, soit 0 < q_x < 1 \u2212 e\u207b\u00b9",
+                             "(\u2248 0,632), sur la plage d'ajustement ; hors domaine : %s (segment, \u00e2ge, q, \u00e9tat)."),
+                       mention,
+                       paste(formuler("%s, \u00e2ge %d, q = %s, \u00e9tat \u00ab %s \u00bb",
+                                      vapply(valeurs_seg[hors$s], libelle_segment_fermeture, ""), construite$age[hors$f],
+                                      formuler("%.17g", construite$qx[hors$f]), citer(construite$etat[hors$f])),
+                             collapse = " ; ")),
+              c(list(segment = valeurs_seg[hors$s], age = construite$age[hors$f], qx = construite$qx[hors$f],
+                     etat = construite$etat[hors$f]), objet))
+    for (s in seq_along(segs)) {
+      l <- lignes_seg[[s]]
+      ajust[[s]] <- ajuster_kannisto_k1(construite$age[l], construite$qx[l], xs[s], xm[s])
+    }
+    c_k1 <- vapply(ajust, `[[`, 0, "c")
+    neg <- which(!(c_k1 > 0))
+    if (length(neg))
+      refuser("fermeture", "kannisto_k1_pente_non_positive",
+              formuler(paste("Fermeture (Kannisto K1)%s : la pente \u0109 doit \u00eatre strictement positive (taux croissants avec",
+                             "l'\u00e2ge) ; en d\u00e9faut : %s (segment, \u0109)."),
+                       mention,
+                       paste(formuler("%s, \u0109 = %s", vapply(valeurs_seg[neg], libelle_segment_fermeture, ""), formuler("%.17g", c_k1[neg])), collapse = " ; ")),
+              c(list(segment = valeurs_seg[neg], c = c_k1[neg]), objet))
+  }
+  if (methode == "kannisto_k2") {
+    if (!avec_centrale)
+      refuser("fermeture", "kannisto_k2_exposition_centrale_absente",
+              formuler(paste("Fermeture (Kannisto K2)%s : le maximum de vraisemblance de Poisson exige l'exposition centrale,",
+                             "absente de la table d'exposition (recette agr\u00e9gats \u00e0 exposition initiale seule) ; d\u00e9clarer le",
+                             "r\u00f4le exposition_centrale ou retenir Kannisto K1."), mention),
+              c(list(colonnes = names(exposition)), objet))
+    sp <- lapply(seq_along(segs), function(s) {
+      a <- seq(xs[s], xm[s])
+      sm <- sommes_zone_fermee(exposition, cle_expo, segs[s], a)
+      list(ages = a, D = sm$evenements, E = sm$exposition_centrale)
+    })
+    sd <- integer(0); ad <- integer(0); dd <- numeric(0)
+    for (s in seq_along(segs)) {
+      f <- which(sp[[s]]$D > 0 & sp[[s]]$E == 0)
+      sd <- c(sd, rep(s, length(f))); ad <- c(ad, sp[[s]]$ages[f]); dd <- c(dd, sp[[s]]$D[f])
+    }
+    if (length(sd))
+      refuser("fermeture", "kannisto_k2_deces_sans_exposition",
+              formuler(paste("Fermeture (Kannisto K2)%s : d\u00e9c\u00e8s \u00e0 un \u00e2ge de la plage d'ajustement d'exposition centrale",
+                             "nulle (%s : segment, \u00e2ge, d\u00e9c\u00e8s) ; la vraisemblance y est nulle pour tout param\u00e8tre ;",
+                             "l'\u00e2ge n'est pas exclu en silence : d\u00e9placer x* ou x_max."),
+                       mention,
+                       paste(formuler("%s, \u00e2ge %d, %s d\u00e9c\u00e8s", vapply(valeurs_seg[sd], libelle_segment_fermeture, ""), ad, formuler("%.17g", dd)),
+                             collapse = " ; ")),
+              c(list(segment = valeurs_seg[sd], age = ad, evenements = dd), objet))
+    n_pos <- vapply(sp, function(e) sum(e$E > 0), 0L)
+    peu <- which(n_pos < 2L)
+    if (length(peu))
+      refuser("fermeture", "kannisto_k2_ages_insuffisants",
+              formuler(paste("Fermeture (Kannisto K2)%s : moins de deux \u00e2ges d'exposition centrale positive sur la plage",
+                             "d'ajustement (%s : segment, nombre d'\u00e2ges) ; deux param\u00e8tres ne sont pas identifiables."),
+                       mention,
+                       paste(formuler("%s, %d", vapply(valeurs_seg[peu], libelle_segment_fermeture, ""), n_pos[peu]), collapse = " ; ")),
+              c(list(segment = valeurs_seg[peu], ages = n_pos[peu]), objet))
+    sans <- which(vapply(sp, function(e) sum(e$D), 0) == 0)
+    if (length(sans))
+      refuser("fermeture", "kannisto_k2_sans_deces",
+              formuler(paste("Fermeture (Kannisto K2)%s : aucun d\u00e9c\u00e8s sur la plage d'ajustement (segment(s) %s) ; le",
+                             "maximum de vraisemblance n'existe pas (b \u2192 0)."),
+                       mention,
+                       paste(vapply(valeurs_seg[sans], libelle_segment_fermeture, ""), collapse = " ; ")),
+              c(list(segment = valeurs_seg[sans]), objet))
+    for (s in seq_along(segs)) {
+      e <- sp[[s]]
+      t0 <- (xs[s] + xm[s] + 1) / 2
+      dep <- depart_kannisto_k2(e$ages, e$D, e$E, t0)
+      r <- ajuster_kannisto_k2(e$ages, e$D, e$E, t0, dep)
+      if (r$etat %in% c("iterations", "pas", "valeur_non_finie"))
+        refuser("fermeture", "kannisto_k2_non_convergence",
+                formuler(paste("Fermeture (Kannisto K2)%s, segment %s : le maximum de vraisemblance n'est pas atteint (\u00e9tat",
+                               "\u00ab %s \u00bb apr\u00e8s %d it\u00e9ration(s), dernier point ln b = %s, c = %s) ; le maximum peut ne",
+                               "pas exister (par exemple, d\u00e9c\u00e8s concentr\u00e9s au dernier \u00e2ge de la plage d'ajustement) :",
+                               "d\u00e9placer x* ou x_max, ou retenir Kannisto K1."),
+                         mention, libelle_segment_fermeture(valeurs_seg[[s]]), citer(r$etat), r$iterations,
+                         formuler("%.17g", r$a - r$c * t0), formuler("%.17g", r$c)),
+                c(list(segment = valeurs_seg[[s]], etat = r$etat, iterations = r$iterations, ln_b = r$a - r$c * t0,
+                       c = r$c), objet))
+      fisher_ok <- identical(r$etat, "convergee") && information_definie_positive(r$I)
+      if (!fisher_ok)
+        refuser("fermeture", "kannisto_k2_information_non_definie_positive",
+                formuler(paste("Fermeture (Kannisto K2)%s, segment %s : la matrice d'information %s n'est pas d\u00e9finie",
+                               "positive au point atteint (ln b = %s, c = %s) : le point n'est pas un maximum local strict ou",
+                               "les intervalles ne sont pas d\u00e9finis ; d\u00e9placer x* ou x_max, ou retenir Kannisto K1."),
+                         mention, libelle_segment_fermeture(valeurs_seg[[s]]), if (identical(r$etat, "information")) formuler("observ\u00e9e")
+                         else formuler("de Fisher"),
+                         formuler("%.17g", r$a - r$c * t0), formuler("%.17g", r$c)),
+                c(list(segment = valeurs_seg[[s]], etat = r$etat, ln_b = r$a - r$c * t0, c = r$c), objet))
+      if (!(r$c > 0))
+        refuser("fermeture", "kannisto_k2_pente_non_positive",
+                formuler(paste("Fermeture (Kannisto K2)%s, segment %s : la pente estim\u00e9e \u0109 = %s n'est pas strictement",
+                               "positive (taux d\u00e9croissants avec l'\u00e2ge sur la plage d'ajustement) ; la loi de Kannisto",
+                               "exige c > 0."), mention, libelle_segment_fermeture(valeurs_seg[[s]]), formuler("%.17g", r$c)),
+                c(list(segment = valeurs_seg[[s]], c = r$c), objet))
+      ajust[[s]] <- list(ln_b = r$a - r$c * t0, c = r$c, a = r$a, centre = t0, depart = dep, ajustement = r, sp = e)
+    }
+  }
+  ajust
+}
+
+# Valeurs de la zone fermée d'un segment, x_r à omega (`ages_z`), q_omega
+# littéral 1 : valeurs_denuit_goderniaux(), valeurs_kannisto() ou
+# valeurs_coale_kisker() (#433 ; x_p = x_r, M669) sur [x_r, omega - 1] de
+# l'ajustement `a` ; `segment` et `variante` : comme ces fonctions.
+valeurs_zone_fermee <- function(methode, a, ages_z, omega, segment, variante = NULL) {
+  ouverts <- ages_z[-length(ages_z)]
+  if (methode == "denuit_goderniaux") c(valeurs_denuit_goderniaux(a$c, ouverts, omega, segment, variante), 1)
+  else if (methode == "coale_kisker") c(valeurs_coale_kisker(a, omega, segment, variante), 1)
+  else c(valeurs_kannisto(a$ln_b, a$c, ouverts, segment, methode, variante), 1)
+}
+
+# --- sensibilité (#432 ; spécification, § 2 et 3) ------------------------------
+
+# Variante non tronquée de Kannisto (F6) : q_t = 1 - exp(-DeltaH_t) pour t >=
+# x_r (valeurs_kannisto()), sans q_omega = 1, sommée par facteur_rente() en
+# convention R1 jusqu'à l'âge T, plus petit entier >= omega tel que, pour
+# chaque âge, taux et grandeur, le majorant du reste B ne dépasse pas
+# SERIE_KANNISTO_EPSILON fois la valeur tronquée `minorants` (qui minore la
+# valeur non tronquée) : B = v^(T - x) l_T/l_x / expm1(delta + mu(T)) (rente,
+# échue comme à échoir ; e au taux 0), B = v^(T - x) l_T/l_x / (mu(T) + delta)
+# pour e̊ (au taux 0), mu croissante et DeltaH_t >= mu(T) pour t >= T. T est
+# trouvé par pas doublés depuis omega puis par bissection (B décroît en T).
+#   q_avant, a0 : q construits aux âges < x_r et premier âge ; ln_b, c_ :
+#   loi ajustée ; x_r, omega ; ages, taux, convention ; minorants :
+#   grandeurs_sensibilite() de la table tronquée ; segment, methode,
+#   variante : comme valeurs_kannisto().
+# Rend list(g (grandeurs, NA si le plafond est atteint), age_troncature,
+# majorant (max de B / valeur tronquée à T), etat).
+serie_kannisto_non_tronquee <- function(q_avant, a0, ln_b, c_, x_r, omega, ages, taux, convention, minorants,
+                                        segment, methode, variante) {
+  delta <- log1p(taux)
+  essai <- function(T) {
+    q <- c(q_avant, valeurs_kannisto(ln_b, c_, seq(x_r, T - 1L), segment, methode, variante))
+    g <- grandeurs_sensibilite(q, a0, ages, taux, convention)
+    mu <- stats::plogis(ln_b + c_ * T)
+    s <- g$survie
+    b_r <- outer(s, rep(1, length(taux))) * exp(-outer(T - ages, delta)) /
+      matrix(expm1(delta + mu), length(ages), length(taux), byrow = TRUE)
+    rel <- c(s / expm1(mu) / minorants$e, s / mu / minorants$eo, b_r / minorants$rente)
+    maj <- max(rel)
+    list(g = g, majorant = maj, ok = isTRUE(maj <= SERIE_KANNISTO_EPSILON))
+  }
+  plafond <- as.integer(omega) + SERIE_KANNISTO_PLAFOND
+  bas <- as.integer(omega) - 1L
+  T <- as.integer(omega)
+  pas <- 1L
+  repeat {
+    r <- essai(T)
+    if (r$ok) break
+    if (T >= plafond) {
+      na <- function(v) v * NA_real_
+      return(list(g = list(e = na(minorants$e), eo = na(minorants$eo), rente = na(minorants$rente)),
+                  age_troncature = T, majorant = r$majorant, etat = ETATS_SENSIBILITE[2L]))
+    }
+    bas <- T
+    T <- min(T + pas, plafond)
+    pas <- 2L * pas
+  }
+  while (T - bas > 1L) {
+    milieu <- (bas + T) %/% 2L
+    rm <- essai(milieu)
+    if (rm$ok) { T <- milieu; r <- rm } else bas <- milieu
+  }
+  list(g = r$g, age_troncature = T, majorant = r$majorant, etat = ETATS_SENSIBILITE[1L])
+}
+
+# Restitutions de la sensibilité (#432 ; spécification, § 3), calculées en
+# lecture seule après la fermeture principale (rien dans x$table) ; refus des
+# variantes levés après ceux de la fermeture principale, dans l'ordre : âges
+# de fin de table de variante (segment par segment, puis omega'), variante de
+# méthode (refus de ajuster_methode_fermeture(), puis valeurs par segment).
+#   construite, lignes_seg, valeurs_seg, segs, cles : table construite et
+#   segments (cles : data.frame d'une ligne par segment) ; methode, ajust, xr,
+#   om, xs, xm : fermeture principale ; q_fermees : q de la zone fermée
+#   principale par segment (x_r à omega) ; ages, taux, convention, omegas :
+#   paramètres de la sensibilité ; vmethode, vxr, vom, vxs, vxm : variante de
+#   méthode (vmethode = VARIANTE_METHODE_AUCUNE : sans) ; exposition,
+#   cle_expo : pour K2 ; vck : paramètres de la variante de méthode sous la
+#   procédure de type Coale-Kisker (#433 ; argument ck de
+#   ajuster_methode_fermeture()), NULL sinon.
+# Sous la procédure (#433 ; spécification, § 6) : c_estime et ln_b_estime NA,
+# x* et x_max NA ; variante omega' : k_{x_p} et s recopiés, seule la queue à
+# m constant change ; aucune variante non tronquée ; colonnes pente_pivot et
+# courbure (après ln_b_estime, NA sur les autres lignes) présentes si et
+# seulement si la procédure est la méthode ou la variante de méthode.
+# Rend list(variantes, sensibilite) (data.frame, spécification, § 3).
+sensibilite_fermeture <- function(construite, lignes_seg, valeurs_seg, segs, cles, methode, ajust, xr, om, xs, xm,
+                                  q_fermees, ages, taux, convention, omegas, vmethode, vxr, vom, vxs, vxm, exposition,
+                                  cle_expo, vck = NULL) {
+  kannisto <- methode %in% METHODES_KANNISTO
+  ck_m <- identical(methode, "coale_kisker")
+  avec_ck <- ck_m || identical(vmethode, "coale_kisker")
+  avec_variante <- !identical(vmethode, VARIANTE_METHODE_AUCUNE)
+  omegas <- as.integer(omegas)
+  # Tête d'une table : q construits aux âges < x_r et premier âge.
+  tete <- function(s, x_r) {
+    l <- lignes_seg[[s]]
+    e <- l[construite$age[l] < x_r]
+    list(q = construite$qx[e], a0 = if (length(e)) construite$age[e][1L] else as.integer(x_r))
+  }
+  # Variantes tronquées : list(variante, methode, xr, om, xs, xm, c, ln_b, k,
+  # s, q, a0, ajustement), par segment ; k et s : pente au pivot et courbure
+  # sous la procédure, NA sinon ; c NA sous la procédure.
+  tables <- lapply(seq_along(segs), function(s) {
+    t <- tete(s, xr[s])
+    a <- ajust[[s]]
+    list(list(variante = "table_finale", methode = methode, xr = xr[s], om = om[s], xs = xs[s], xm = xm[s],
+              c = if (ck_m) NA_real_ else a$c, ln_b = if (kannisto) a$ln_b else NA_real_,
+              k = if (ck_m) a$pente else NA_real_, s = if (ck_m) a$courbure else NA_real_,
+              q = c(t$q, q_fermees[[s]]), a0 = t$a0, a = a))
+  })
+  for (s in seq_along(segs)) for (w in omegas) {
+    l <- lignes_seg[[s]]
+    a <- if (methode == "denuit_goderniaux") {
+      aw <- ajuster_denuit_goderniaux(construite$age[l], construite$qx[l], xs[s], xm[s], w)
+      if (!is.finite(aw$c) || aw$c >= 0)
+        stop("sensibilite_fermeture() : c non fini ou positif ou nul (erreur de programmation).", call. = FALSE)
+      aw
+    } else ajust[[s]]
+    t <- tete(s, xr[s])
+    q_z <- valeurs_zone_fermee(methode, a, seq(xr[s], w), w, valeurs_seg[[s]], w)
+    tables[[s]] <- c(tables[[s]], list(list(variante = "age_fin_table", methode = methode, xr = xr[s], om = w,
+                                            xs = xs[s], xm = xm[s], c = if (ck_m) NA_real_ else a$c,
+                                            ln_b = if (kannisto) a$ln_b else NA_real_,
+                                            k = if (ck_m) a$pente else NA_real_, s = if (ck_m) a$courbure else NA_real_,
+                                            q = c(t$q, q_z), a0 = t$a0, a = a)))
+  }
+  if (avec_variante) {
+    vkannisto <- vmethode %in% METHODES_KANNISTO
+    vck_m <- identical(vmethode, "coale_kisker")
+    ajust_v <- ajuster_methode_fermeture(construite, lignes_seg, valeurs_seg, segs, vmethode, vxr, vom, vxs, vxm,
+                                         exposition, cle_expo, variante = "methode", ck = vck)
+    for (s in seq_along(segs)) {
+      a <- ajust_v[[s]]
+      t <- tete(s, vxr[s])
+      q_z <- valeurs_zone_fermee(vmethode, a, seq(vxr[s], vom[s]), vom[s], valeurs_seg[[s]], "methode")
+      tables[[s]] <- c(tables[[s]], list(list(variante = "methode", methode = vmethode, xr = vxr[s], om = vom[s],
+                                              xs = vxs[s], xm = vxm[s], c = if (vck_m) NA_real_ else a$c,
+                                              ln_b = if (vkannisto) a$ln_b else NA_real_,
+                                              k = if (vck_m) a$pente else NA_real_,
+                                              s = if (vck_m) a$courbure else NA_real_, q = c(t$q, q_z), a0 = t$a0,
+                                              a = a)))
+    }
+  }
+  # Grandeurs, part de la zone fermée, variantes non tronquées et lignes.
+  var_l <- sens_l <- vector("list", length(segs))
+  for (s in seq_along(segs)) {
+    ts <- tables[[s]]
+    for (i in seq_along(ts)) {
+      ts[[i]]$g <- grandeurs_sensibilite(ts[[i]]$q, ts[[i]]$a0, ages, taux, convention)
+      d <- ts[[i]]$xr - ts[[i]]$a0 + 1L
+      ts[[i]]$l_fin <- facteur_rente(ts[[i]]$q[d:(ts[[i]]$om - ts[[i]]$a0)], ts[[i]]$xr, ts[[i]]$xr, 0,
+                                     "echu")$survie_derniere
+      ts[[i]]$age_troncature <- NA_integer_
+      ts[[i]]$majorant <- NA_real_
+      ts[[i]]$etat <- ETATS_SENSIBILITE[1L]
+    }
+    # Non tronquées : après la table finale et après la variante de méthode.
+    nt <- function(tr, nom) {
+      t <- tete(s, tr$xr)
+      r <- serie_kannisto_non_tronquee(t$q, t$a0, tr$ln_b, tr$c, tr$xr, tr$om, ages, taux, convention, tr$g,
+                                       valeurs_seg[[s]], tr$methode, nom)
+      c(tr[c("methode", "xr", "xs", "xm", "c", "ln_b", "k", "s")],
+        list(variante = nom, om = NA_integer_, g = r$g, l_fin = NA_real_, age_troncature = as.integer(r$age_troncature),
+             majorant = r$majorant, etat = r$etat))
+    }
+    ordre <- list(ts[[1L]])
+    if (kannisto) ordre <- c(ordre, list(nt(ts[[1L]], "non_tronquee")))
+    ordre <- c(ordre, ts[vapply(ts, `[[`, "", "variante") == "age_fin_table"])
+    if (avec_variante) {
+      tv <- ts[[length(ts)]]
+      ordre <- c(ordre, list(tv))
+      if (vmethode %in% METHODES_KANNISTO) ordre <- c(ordre, list(nt(tv, "methode_non_tronquee")))
+    }
+    # Q^{<x_r} (convention R1 sur la tête) : âges >= x_r, 1 pour la rente à
+    # échoir, 0 sinon.
+    avant <- function(x_r) {
+      t <- tete(s, x_r)
+      inf <- ages < x_r
+      r <- list(e = numeric(length(ages)), eo = numeric(length(ages)),
+                rente = matrix(if (convention == "a_echoir") 1 else 0, length(ages), length(taux)))
+      if (any(inf)) {
+        g <- grandeurs_sensibilite(t$q, t$a0, ages[inf], taux, convention)
+        r$e[inf] <- g$e; r$eo[inf] <- g$eo; r$rente[inf, ] <- g$rente
+      }
+      r
+    }
+    gtf <- ordre[[1L]]$g
+    nv <- length(ordre)
+    cs <- cles[rep(s, nv), , drop = FALSE]
+    rownames(cs) <- NULL
+    vd <- cs
+    vd$variante <- vapply(ordre, `[[`, "", "variante")
+    vd$methode <- vapply(ordre, `[[`, "", "methode")
+    vd$age_raccordement <- as.integer(vapply(ordre, `[[`, 0, "xr"))
+    vd$age_fin_table <- as.integer(vapply(ordre, function(v) as.double(v$om), 0))
+    vd$age_min_ajustement <- as.integer(vapply(ordre, `[[`, 0, "xs"))
+    vd$age_max_ajustement <- as.integer(vapply(ordre, `[[`, 0, "xm"))
+    vd$c_estime <- vapply(ordre, `[[`, 0, "c")
+    vd$ln_b_estime <- vapply(ordre, `[[`, 0, "ln_b")
+    if (avec_ck) {
+      vd$pente_pivot <- vapply(ordre, `[[`, 0, "k")
+      vd$courbure <- vapply(ordre, `[[`, 0, "s")
+    }
+    vd$l_fin_sur_l_raccordement <- vapply(ordre, `[[`, 0, "l_fin")
+    vd$age_troncature_serie <- as.integer(vapply(ordre, function(v) as.double(v$age_troncature), 0))
+    vd$majorant_reste_relatif <- vapply(ordre, `[[`, 0, "majorant")
+    vd$etat <- vapply(ordre, `[[`, "", "etat")
+    var_l[[s]] <- vd
+    lignes <- lapply(ordre, function(v) {
+      av <- avant(v$xr)
+      blocs <- c(list(list(grandeur = GRANDEURS_SENSIBILITE[1L], taux = NA_real_, valeur = v$g$e, tf = gtf$e, qr = av$e),
+                      list(grandeur = GRANDEURS_SENSIBILITE[2L], taux = NA_real_, valeur = v$g$eo, tf = gtf$eo, qr = av$eo)),
+                 lapply(seq_along(taux), function(r)
+                   list(grandeur = GRANDEURS_SENSIBILITE[3L], taux = taux[r], valeur = v$g$rente[, r], tf = gtf$rente[, r],
+                        qr = av$rente[, r])))
+      n_a <- length(ages)
+      d <- data.frame(variante = rep(v$variante, n_a * length(blocs)),
+                      age_fin_table = rep(as.integer(as.double(v$om)), n_a * length(blocs)),
+                      grandeur = rep(vapply(blocs, `[[`, "", "grandeur"), each = n_a),
+                      age = rep(as.integer(ages), length(blocs)),
+                      taux = rep(vapply(blocs, `[[`, 0, "taux"), each = n_a),
+                      stringsAsFactors = FALSE)
+      valeur <- unlist(lapply(blocs, `[[`, "valeur"), use.names = FALSE)
+      tf <- unlist(lapply(blocs, `[[`, "tf"), use.names = FALSE)
+      qr <- unlist(lapply(blocs, `[[`, "qr"), use.names = FALSE)
+      d$valeur <- valeur
+      d$part_zone_fermee <- 1 - qr / valeur
+      d$valeur_table_finale <- tf
+      d$ecart <- valeur - tf
+      d$ecart_relatif <- (valeur - tf) / tf
+      d$etat <- rep(v$etat, nrow(d))
+      d
+    })
+    sd <- do.call(rbind, lignes)
+    ck <- cles[rep(s, nrow(sd)), , drop = FALSE]
+    rownames(ck) <- NULL
+    sens_l[[s]] <- cbind(ck, sd)
+  }
+  empiler <- function(l) { d <- do.call(rbind, l); rownames(d) <- NULL; d }
+  list(variantes = empiler(var_l), sensibilite = empiler(sens_l))
+}
+
+# --- fonction d'étape ----------------------------------------------------------------
+
+# Restitutions propres à Kannisto K2 d'un segment (§ 1.4 et 1.6), à partir du
+# point estimé : erreurs types et covariance de theta = (ln b, c) par
+# l'inverse de l'information de Fisher attendue I(phi^) (transformée par T =
+# [[1, -t0], [0, 1]]), intervalles de Wald, et par âge de la plage : force de
+# cellule (forme close sur (ln b, c)), bornes de la méthode delta sur logit,
+# attendus, résidus de Pearson et de déviance (0 ln 0 = 0), état.
+#   ages, D, E : âges de la plage et sommes ; centre : t0 ; a, c_ : point
+#   centré ; ln_b : a - c_ t0 ; V : inverse de I(phi^) ; z : quantile.
+# Rend list(theta : list des colonnes de segments, ages : data.frame sans
+# clés).
+restitutions_kannisto_k2 <- function(ages, D, E, centre, a, c_, ln_b, V, z) {
+  Tm <- matrix(c(1, 0, -centre, 1), 2L)
+  Vt <- Tm %*% V %*% t(Tm)
+  se <- sqrt(diag(Vt))
+  dh <- force_cellule_kannisto(ln_b, c_, as.double(ages))
+  g <- derivees_force_cellule_kannisto(a, c_, as.double(ages) - centre)
+  se_l <- sqrt(V[1L, 1L] * g$da^2 + 2 * V[1L, 2L] * g$da * g$dc + V[2L, 2L] * g$dc^2) / (dh * (1 - dh))
+  lg <- stats::qlogis(dh)
+  pos <- E > 0
+  A <- E * dh
+  rr <- D - A
+  dev <- D * log(D / A); dev[D == 0] <- 0
+  dev <- dev - rr
+  pearson <- rr / sqrt(A); pearson[!pos] <- NA_real_
+  rdev <- sign(rr) * sqrt(pmax(0, 2 * dev)); rdev[!pos] <- NA_real_
+  list(theta = list(erreur_type_ln_b = se[1L], erreur_type_c = se[2L], covariance_ln_b_c = Vt[1L, 2L],
+                    borne_inf_ln_b = ln_b - z * se[1L], borne_sup_ln_b = ln_b + z * se[1L],
+                    borne_inf_c = c_ - z * se[2L], borne_sup_c = c_ + z * se[2L], deviance = sum(rdev[pos]^2)),
+       ages = data.frame(age = as.integer(ages), evenements = denombrement_entier(D, "fermeture", "evenements"),
+                         exposition_centrale = E, force_cellule = dh, borne_inf_force_cellule = stats::plogis(lg - z * se_l),
+                         borne_sup_force_cellule = stats::plogis(lg + z * se_l), attendus = A, residu_pearson = pearson,
+                         residu_deviance = rdev, etat = ifelse(pos, "produite", "exposition_nulle"),
+                         stringsAsFactors = FALSE))
+}
+
+# Fonction d'étape `fermeture` (#430, #431, #432, #433 ; spécifications de
+# #430, § 1.3 à 1.6, de #431, § 1.4 à 1.6, de #432, § 2 et 3, et de #433,
+# § 4 et 6).
+#   construite   : table construite de l'étape productrice (contrat contrôlé
+#                  par construire_table()), en valeur ; plage_ages : sa plage ;
+#   exposition   : table de l'étape exposition ; par_annee, segmentation ;
+#   methode, niveau, cle_sexe, cle_segment, age_raccordement, age_fin_table,
+#   provenance_age_fin_table, age_min_ajustement, age_max_ajustement (NULL
+#   sous la procédure de type Coale-Kisker), age_terminal, force_terminale,
+#   provenance_force_terminale, decalage_debut_fenetre_pente,
+#   decalage_fin_fenetre_pente (NULL hors de la procédure),
+#   ages_sensibilite, taux_techniques, convention_paiement,
+#   variantes_age_fin_table, variante_methode, variante_age_raccordement,
+#   variante_age_fin_table, variante_age_min_ajustement,
+#   variante_age_max_ajustement, variante_age_terminal,
+#   variante_force_terminale, variante_decalage_debut_fenetre_pente,
+#   variante_decalage_fin_fenetre_pente (NULL sans variante de méthode, ou
+#   hors de sa méthode) : valeurs du plan, contrôlées par valider_plan().
+# Refus, dans l'ordre, tous les cas fautifs cités dans l'ordre des segments de
+# la table construite : segments_fermeture_discordants ; ceux de
+# ajuster_methode_fermeture() ; puis, segment par segment,
+# denuit_goderniaux_valeur_degeneree (valeurs_denuit_goderniaux()),
+# kannisto_valeur_degeneree (valeurs_kannisto(), puis
+# survie_kannisto_controlee()) ou coale_kisker_valeur_degeneree
+# (valeurs_coale_kisker()) ; enfin ceux des variantes de la sensibilité
+# (sensibilite_fermeture()), mention de la variante dans le message.
+# Avertissement (sous la procédure, fermeture principale seulement) :
+# coale_kisker_pente_negative, une ligne par segment où k_x < 0 à au moins
+# un âge de [x_p, x_T], nombre = nombre de ces âges.
+# Rend list(parametres, resultat (segments, ajustement_ages sous K2
+# seulement, ages_fermes, remplacement, observations_ages,
+# observations_groupes, sensibilite_variantes, sensibilite), diagnostics,
+# avertissements).
+calculer_fermeture <- function(construite, plage_ages, exposition, par_annee, segmentation, methode, niveau, cle_sexe,
+                               cle_segment, age_raccordement, age_fin_table, provenance_age_fin_table,
+                               age_min_ajustement, age_max_ajustement, ages_sensibilite, taux_techniques,
+                               convention_paiement, variantes_age_fin_table, variante_methode,
+                               variante_age_raccordement, variante_age_fin_table, variante_age_min_ajustement,
+                               variante_age_max_ajustement, age_terminal = NULL, force_terminale = NULL,
+                               provenance_force_terminale = NULL, decalage_debut_fenetre_pente = NULL,
+                               decalage_fin_fenetre_pente = NULL, variante_age_terminal = NULL,
+                               variante_force_terminale = NULL, variante_decalage_debut_fenetre_pente = NULL,
+                               variante_decalage_fin_fenetre_pente = NULL) {
+  if (!(length(methode) == 1L && methode %in% METHODES_FERMETURE))
+    stop("calculer_fermeture() : m\u00e9thode de fermeture non mise en \u0153uvre (erreur de programmation).", call. = FALSE)
+  if (!(length(variante_methode) == 1L && variante_methode %in% c(VARIANTE_METHODE_AUCUNE, METHODES_FERMETURE)))
+    stop("calculer_fermeture() : variante de m\u00e9thode non mise en \u0153uvre (erreur de programmation).", call. = FALSE)
+  cle_de <- function(d) if (length(segmentation))
+    do.call(paste, c(unname(lapply(d[segmentation], as.character)), list(sep = "\r"))) else rep("", nrow(d))
+  cle_tc <- cle_de(construite)
+  segs <- unique(cle_tc)
+  premieres <- match(segs, cle_tc)
+  valeurs_seg <- lapply(premieres, function(l)
+    stats::setNames(vapply(segmentation, function(v) as.character(construite[[v]][l]), ""), segmentation))
+  # Segments déclarés, dans l'ordre de la segmentation du plan.
+  des <- list(sexe = cle_sexe, segment = cle_segment)
+  k <- length(age_raccordement)
+  cle_decl <- if (length(segmentation))
+    do.call(paste, c(unname(des[segmentation]), list(sep = "\r"))) else ""
+  non_declares <- which(!(segs %in% cle_decl))
+  absents <- which(!(cle_decl %in% segs))
+  if (length(non_declares) || length(absents)) {
+    segs_decl <- lapply(seq_len(k), function(i)
+      stats::setNames(vapply(segmentation, function(v) des[[v]][i], ""), segmentation))
+    aucun <- formuler("aucun")
+    refuser("fermeture", "segments_fermeture_discordants",
+            formuler(paste("Fermeture : les segments d\u00e9clar\u00e9s doivent \u00eatre exactement ceux de la table construite ; non",
+                           "d\u00e9clar\u00e9(s) : %s ; d\u00e9clar\u00e9(s) absent(s) des donn\u00e9es : %s."),
+                     if (length(non_declares))
+                       paste(vapply(valeurs_seg[non_declares], libelle_segment_fermeture, ""), collapse = " ; ")
+                     else aucun,
+                     if (length(absents)) paste(vapply(segs_decl[absents], libelle_segment_fermeture, ""), collapse = " ; ")
+                     else aucun),
+            list(non_declares = valeurs_seg[non_declares], absents = segs_decl[absents]))
+  }
+  j <- match(segs, cle_decl)
+  ck_m <- identical(methode, "coale_kisker")
+  xr <- as.integer(age_raccordement[j]); om <- as.integer(age_fin_table[j])
+  if (ck_m) {
+    xs <- xm <- rep(NA_integer_, length(segs))
+    ck <- list(age_terminal = as.integer(age_terminal[j]), force_terminale = force_terminale[j],
+               decalage_debut = as.integer(decalage_debut_fenetre_pente[j]),
+               decalage_fin = as.integer(decalage_fin_fenetre_pente[j]))
+  } else {
+    xs <- as.integer(age_min_ajustement[j]); xm <- as.integer(age_max_ajustement[j])
+    ck <- NULL
+  }
+  prov <- provenance_age_fin_table[j]
+  pmax_ <- as.integer(plage_ages[2L]); pmin_ <- as.integer(plage_ages[1L])
+  lignes_seg <- lapply(segs, function(s) which(cle_tc == s))
+  cle_expo <- cle_de(exposition)
+  avec_centrale <- "exposition_centrale" %in% names(exposition)
+  # Refus et ajustements de la méthode, par segment.
+  ajust <- ajuster_methode_fermeture(construite, lignes_seg, valeurs_seg, segs, methode, xr, om, xs, xm, exposition,
+                                     cle_expo, ck = ck)
+  # Valeurs fermées et restitutions, par segment.
+  seg_l <- fer_l <- rem_l <- obs_a_l <- obs_g_l <- aj_l <- vector("list", length(segs))
+  avert <- avertissements_vides()
+  z <- stats::qnorm((1 + niveau) / 2)
+  for (s in seq_along(segs)) {
+    l <- lignes_seg[[s]]
+    cles <- construite[premieres[s], segmentation, drop = FALSE]
+    rownames(cles) <- NULL
+    ages_z <- seq(xr[s], om[s])
+    a <- ajust[[s]]
+    q_z <- valeurs_zone_fermee(methode, a, ages_z, om[s], valeurs_seg[[s]])
+    etat_z <- ifelse(ages_z <= pmax_, "remplacee", "extrapolee")
+    etat_z[length(ages_z)] <- "fin_de_table"
+    af <- cles[rep(1L, length(ages_z)), , drop = FALSE]
+    rownames(af) <- NULL
+    af$age <- ages_z; af$qx <- q_z; af$etat <- etat_z
+    fer_l[[s]] <- af
+    # Remplacement : âges x_r à max(plage).
+    r <- which(etat_z == "remplacee")
+    qc <- construite$qx[l][match(ages_z[r], construite$age[l])]
+    rp <- cles[rep(1L, length(r)), , drop = FALSE]
+    rownames(rp) <- NULL
+    rp$age <- ages_z[r]; rp$qx_construite <- qc; rp$qx_fermee <- q_z[r]
+    nul <- qc == 0
+    rapport <- q_z[r] / qc
+    rapport[nul] <- NA_real_
+    etat_r <- rep("produite", length(r))
+    etat_r[nul] <- "qx_construite_nulle"
+    rp$rapport <- rapport
+    rp$etat_rapport <- etat_r
+    rem_l[[s]] <- rp
+    # Discontinuité.
+    q_avant <- if (xr[s] == pmin_) NA_real_ else construite$qx[l][match(xr[s] - 1L, construite$age[l])]
+    etat_disc <- if (xr[s] == pmin_) "premier_age_plage" else if (q_avant == 0) "q_avant_nul" else "produite"
+    # Observations.
+    sm <- sommes_zone_fermee(exposition, cle_expo, segs[s], ages_z)
+    o <- observations_zone_fermee(cles, af[c("age", "qx", "etat")], sm, niveau)
+    obs_a_l[[s]] <- o$ages
+    obs_g_l[[s]] <- o$groupes
+    # Au-delà de omega.
+    au_dela <- which(cle_expo == segs[s] & exposition$age > om[s])
+    expo_col <- if (avec_centrale) "exposition_centrale" else if ("exposition_initiale" %in% names(exposition))
+      "exposition_initiale"
+    sg <- cles
+    sg$methode <- methode
+    sg$age_raccordement <- xr[s]; sg$age_fin_table <- om[s]; sg$provenance_age_fin_table <- prov[s]
+    sg$age_min_ajustement <- xs[s]; sg$age_max_ajustement <- xm[s]
+    if (methode == "denuit_goderniaux") {
+      sg$ages_ajustement <- as.integer(a$ages)
+      sg$c_estime <- a$c; sg$r2_centre <- a$r2_centre; sg$etat_r2 <- a$etat_r2
+    } else if (methode == "kannisto_k1") {
+      sg$ages_ajustement <- as.integer(a$ages)
+      sg$ln_b_estime <- a$ln_b; sg$c_estime <- a$c
+      sg$survie_loi_fin_sur_raccordement <- survie_kannisto_controlee(a$ln_b, a$c, xr[s], om[s], valeurs_seg[[s]], methode)
+    } else if (ck_m) {
+      # Procédure de type Coale-Kisker (#433 ; spécification, § 4).
+      neg <- ages_pente_negative_coale_kisker(a)
+      sg$age_terminal <- as.integer(a$age_terminal); sg$force_terminale <- a$force_terminale
+      sg$provenance_force_terminale <- provenance_force_terminale[j][s]
+      sg$age_debut_fenetre_pente <- as.integer(a$age_debut); sg$age_fin_fenetre_pente <- as.integer(a$age_fin)
+      sg$centre_fenetre_pente <- a$centre
+      sg$force_ancrage <- a$force_ancrage
+      sg$force_debut_fenetre_pente <- a$force_debut; sg$force_fin_fenetre_pente <- a$force_fin
+      sg$pente_pivot <- a$pente; sg$courbure <- a$courbure
+      sg$ages_pente_negative <- length(neg)
+      if (length(neg))
+        avert <- avertir(avert, "fermeture", "coale_kisker_pente_negative",
+                         formuler(paste("Fermeture (proc\u00e9dure de type Coale-Kisker), segment %s : k_x < 0 \u00e0 %d \u00e2ge(s)",
+                                        "de [x_p, x_T], de %d \u00e0 %d ans ; force d\u00e9croissante avec l'\u00e2ge dans la zone",
+                                        "ferm\u00e9e ; aucun refus."),
+                                  libelle_segment_fermeture(valeurs_seg[[s]]), length(neg), min(neg), max(neg)),
+                         length(neg))
+    } else {
+      e <- a$sp
+      rk <- restitutions_kannisto_k2(e$ages, e$D, e$E, a$centre, a$a, a$c, a$ln_b, inverse_cholesky(a$ajustement$I), z)
+      aj <- cles[rep(1L, length(e$ages)), , drop = FALSE]
+      rownames(aj) <- NULL
+      aj_l[[s]] <- cbind(aj, rk$ages)
+      pos <- e$E > 0
+      sg$ages_ajustement <- as.integer(sum(pos)); sg$ages_exposition_nulle <- as.integer(sum(!pos))
+      sg$evenements_ajustement <- denombrement_entier(sum(e$D), "fermeture", "evenements_ajustement")
+      sg$exposition_ajustement <- sum(e$E)
+      sg$ln_b_estime <- a$ln_b; sg$c_estime <- a$c
+      for (n in names(rk$theta)) sg[[n]] <- rk$theta[[n]]
+      sg$degres_liberte <- as.integer(sum(pos)) - 2L
+      sg$iterations <- a$ajustement$iterations
+      sg$origine_depart <- a$depart$origine
+      sg$depart_ln_b <- a$depart$a - a$depart$c * a$centre; sg$depart_c <- a$depart$c
+      sg$survie_loi_fin_sur_raccordement <- survie_kannisto_controlee(a$ln_b, a$c, xr[s], om[s], valeurs_seg[[s]], methode)
+    }
+    sg$q_raccordement <- q_z[1L]; sg$q_avant_raccordement <- q_avant; sg$discontinuite <- if (identical(etat_disc, "produite")) q_z[1L] / q_avant else NA_real_
+    sg$etat_discontinuite <- etat_disc
+    sg$evenements_au_dela_fin_table <- denombrement_entier(sum(as.numeric(exposition$evenements[au_dela])), "fermeture",
+                                                           "evenements_au_dela_fin_table")
+    sg$exposition_au_dela_fin_table <- if (is.null(expo_col)) NA_real_ else sum(exposition[[expo_col]][au_dela])
+    seg_l[[s]] <- sg
+  }
+  empiler <- function(l) { d <- do.call(rbind, l); rownames(d) <- NULL; d }
+  segments_df <- empiler(seg_l)
+  ages_fermes <- empiler(fer_l)
+  remplacement <- empiler(rem_l)
+  # Sensibilité (#432), en lecture seule après la fermeture principale.
+  avec_variante <- !identical(variante_methode, VARIANTE_METHODE_AUCUNE)
+  cles_seg <- construite[premieres, segmentation, drop = FALSE]
+  rownames(cles_seg) <- NULL
+  vck_m <- identical(variante_methode, "coale_kisker")
+  vck <- if (vck_m) list(age_terminal = as.integer(variante_age_terminal[j]), force_terminale = variante_force_terminale[j],
+                         decalage_debut = as.integer(variante_decalage_debut_fenetre_pente[j]),
+                         decalage_fin = as.integer(variante_decalage_fin_fenetre_pente[j]))
+  sens <- sensibilite_fermeture(construite, lignes_seg, valeurs_seg, segs, cles_seg, methode, ajust, xr, om, xs, xm,
+                                lapply(fer_l, `[[`, "qx"), ages_sensibilite, taux_techniques, convention_paiement,
+                                variantes_age_fin_table, variante_methode,
+                                if (avec_variante) as.integer(variante_age_raccordement[j]),
+                                if (avec_variante) as.integer(variante_age_fin_table[j]),
+                                if (avec_variante) { if (vck_m) rep(NA_integer_, length(segs))
+                                                     else as.integer(variante_age_min_ajustement[j]) },
+                                if (avec_variante) { if (vck_m) rep(NA_integer_, length(segs))
+                                                     else as.integer(variante_age_max_ajustement[j]) },
+                                exposition, cle_expo, vck)
+  kannisto <- methode %in% METHODES_KANNISTO
+  # Échos des paramètres déclarés, dans l'ordre du catalogue (paramètres
+  # propres à la méthode, puis à la variante de méthode, selon leur méthode).
+  parametres <- list(methode = methode, niveau = niveau, cle_sexe = cle_sexe, cle_segment = cle_segment,
+                     age_raccordement = age_raccordement, age_fin_table = age_fin_table,
+                     provenance_age_fin_table = provenance_age_fin_table)
+  parametres <- c(parametres,
+                  if (ck_m) list(age_terminal = age_terminal, force_terminale = force_terminale,
+                                 provenance_force_terminale = provenance_force_terminale,
+                                 decalage_debut_fenetre_pente = decalage_debut_fenetre_pente,
+                                 decalage_fin_fenetre_pente = decalage_fin_fenetre_pente)
+                  else list(age_min_ajustement = age_min_ajustement, age_max_ajustement = age_max_ajustement),
+                  list(ages_sensibilite = ages_sensibilite, taux_techniques = taux_techniques,
+                       convention_paiement = convention_paiement, variantes_age_fin_table = variantes_age_fin_table,
+                       variante_methode = variante_methode))
+  if (avec_variante)
+    parametres <- c(parametres, list(variante_age_raccordement = variante_age_raccordement,
+                                     variante_age_fin_table = variante_age_fin_table),
+                    if (vck_m) list(variante_age_terminal = variante_age_terminal,
+                                    variante_force_terminale = variante_force_terminale,
+                                    variante_decalage_debut_fenetre_pente = variante_decalage_debut_fenetre_pente,
+                                    variante_decalage_fin_fenetre_pente = variante_decalage_fin_fenetre_pente)
+                    else list(variante_age_min_ajustement = variante_age_min_ajustement,
+                              variante_age_max_ajustement = variante_age_max_ajustement))
+  parametres <- c(parametres, list(
+    plage_table_construite = plage_ages,
+    forme = texte_moteur(if (kannisto) FORME_KANNISTO else if (ck_m) FORME_COALE_KISKER else FORME_DENUIT_GODERNIAUX),
+    reference_methode = texte_moteur(if (kannisto) REFERENCE_METHODE_KANNISTO
+                                     else if (ck_m) REFERENCE_METHODE_COALE_KISKER
+                                     else REFERENCE_METHODE_DENUIT_GODERNIAUX),
+    ecarts = texte_moteur(if (kannisto) ECARTS_KANNISTO else if (ck_m) ECARTS_COALE_KISKER else ECARTS_DENUIT_GODERNIAUX),
+    statuts = texte_moteur(rbind(switch(methode, denuit_goderniaux = STATUTS_FERMETURE,
+                                        kannisto_k2 = STATUTS_KANNISTO_K2, kannisto_k1 = STATUTS_KANNISTO_K1,
+                                        coale_kisker = STATUTS_COALE_KISKER),
+                                 STATUTS_SENSIBILITE_FERMETURE))))
+  if (methode == "kannisto_k2") parametres$algorithme <- texte_moteur(ALGORITHME_KANNISTO_K2)
+  resultat <- list(segments = segments_df)
+  if (methode == "kannisto_k2") resultat$ajustement_ages <- empiler(aj_l)
+  resultat <- c(resultat, list(ages_fermes = ages_fermes, remplacement = remplacement,
+                               observations_ages = empiler(obs_a_l), observations_groupes = empiler(obs_g_l),
+                               sensibilite_variantes = sens$variantes, sensibilite = sens$sensibilite))
+  list(parametres = parametres, resultat = resultat,
+       diagnostics = list(segments_fermes = length(segs), ages_remplaces = sum(ages_fermes$etat == "remplacee"),
+                          ages_extrapoles = sum(ages_fermes$etat == "extrapolee"),
+                          ages_ajustement = if (ck_m) 0L else sum(segments_df$ages_ajustement),
+                          variantes = nrow(sens$variantes), lignes_sensibilite = nrow(sens$sensibilite)),
+       avertissements = avert)
+}
+
+# --- table finale (ADR 0020, points 1 à 5) ---------------------------------------------
+
+# Producteur unique de x$table (ADR 0020, point 2.1), fonction pure, appelée
+# une fois par construire_table() dès que la table est déterminée.
+#   construite : table construite (data.frame) ; plage_ages : sa plage ;
+#   fermeture  : resultat de l'étape fermeture, ou NULL sans fermeture ;
+#   transition : code de transition (etapes$donnees$parametres$transition) ;
+#   segmentation : champ du plan.
+# Rend list(axes, cles, valeurs, sorties, intensite_analytique (NULL sans
+# fermeture de Kannisto), zone_fermee (NULL sans fermeture)) ; intensite = -log1p(-qx), Inf là où
+# qx vaut 1 ; l_fin_sur_l_raccordement = exp(-somme des intensités de x_r à
+# omega - 1, dans l'ordre des âges).
+table_finale <- function(construite, plage_ages, fermeture, transition, segmentation) {
+  cle_de <- function(d) if (length(segmentation))
+    do.call(paste, c(unname(lapply(d[segmentation], as.character)), list(sep = "\r"))) else rep("", nrow(d))
+  pmax_ <- as.integer(plage_ages[2L]); pmin_ <- as.integer(plage_ages[1L])
+  colonnes <- c(segmentation, "age", "qx")
+  if (is.null(fermeture)) {
+    v <- construite[colonnes]
+    etat_c <- construite$etat
+    etat <- rep("estimee", nrow(v))
+  } else {
+    cle_tc <- cle_de(construite)
+    af <- fermeture$ages_fermes
+    cle_af <- cle_de(af)
+    sg <- fermeture$segments
+    cle_sg <- cle_de(sg)
+    morceaux <- list(); etat_c <- character(0); etat <- character(0)
+    for (s in unique(cle_tc)) {
+      l <- which(cle_tc == s)
+      xr <- sg$age_raccordement[match(s, cle_sg)]
+      e <- l[construite$age[l] < xr]
+      f <- which(cle_af == s)
+      morceaux <- c(morceaux, list(construite[e, colonnes, drop = FALSE], af[f, colonnes, drop = FALSE]))
+      etat_c <- c(etat_c, construite$etat[e],
+                  construite$etat[l][match(af$age[f], construite$age[l])])
+      etat <- c(etat, rep("estimee", length(e)), af$etat[f])
+    }
+    v <- do.call(rbind, morceaux)
+  }
+  rownames(v) <- NULL
+  valeurs <- data.frame(transition = rep(transition, nrow(v)), stringsAsFactors = FALSE)
+  for (k in segmentation) valeurs[[k]] <- v[[k]]
+  valeurs$age <- v$age
+  valeurs$qx <- v$qx
+  valeurs$intensite <- -log1p(-v$qx)
+  valeurs$etat <- etat
+  valeurs$etat_construite <- etat_c
+  zone <- NULL
+  if (!is.null(fermeture)) {
+    sg <- fermeture$segments
+    cle_v <- cle_de(valeurs)
+    cle_sg <- cle_de(sg)
+    ordre <- match(unique(cle_de(construite)), cle_sg)
+    sg <- sg[ordre, , drop = FALSE]
+    cle_sg <- cle_sg[ordre]
+    zone <- data.frame(transition = rep(transition, nrow(sg)), stringsAsFactors = FALSE)
+    for (k in segmentation) zone[[k]] <- sg[[k]]
+    borne <- function(s, et, f) {
+      a <- valeurs$age[cle_v == cle_sg[s] & valeurs$etat == et]
+      if (length(a)) f(a) else NA_integer_
+    }
+    n <- nrow(sg)
+    zone$methode <- sg$methode
+    zone$age_raccordement <- sg$age_raccordement
+    zone$age_fin_table <- sg$age_fin_table
+    zone$provenance_age_fin_table <- sg$provenance_age_fin_table
+    zone$age_min_construite <- rep(pmin_, n)
+    zone$age_max_construite <- rep(pmax_, n)
+    zone$age_min_ajustement <- sg$age_min_ajustement
+    zone$age_max_ajustement <- sg$age_max_ajustement
+    zone$age_min_remplacee <- vapply(seq_len(n), borne, 0L, "remplacee", min)
+    zone$age_max_remplacee <- vapply(seq_len(n), borne, 0L, "remplacee", max)
+    zone$age_min_extrapolee <- vapply(seq_len(n), borne, 0L, "extrapolee", min)
+    zone$age_max_extrapolee <- vapply(seq_len(n), borne, 0L, "extrapolee", max)
+    zone$l_fin_sur_l_raccordement <- vapply(seq_len(n), function(s) {
+      d <- cle_v == cle_sg[s] & valeurs$age >= sg$age_raccordement[s] & valeurs$age < sg$age_fin_table[s]
+      exp(-sum(valeurs$intensite[d]))
+    }, 0)
+  }
+  # Sous Kannisto (K2 ou K1 ; ADR 0020, points 3.4, 3.5 et annotation du
+  # 02/12/2026, (d)) : deux lignes par segment (ln_b, c), dans l'ordre des
+  # segments de la table construite, valeurs recopiées de `segments` ;
+  # troisième ligne de `sorties`.
+  analytique <- NULL
+  sorties <- SORTIES_TABLE_FINALE
+  if (!is.null(fermeture) && all(fermeture$segments$methode %in% METHODES_KANNISTO)) {
+    n <- nrow(sg)
+    i2 <- rep(seq_len(n), each = 2L)
+    analytique <- data.frame(transition = rep(transition, 2L * n), stringsAsFactors = FALSE)
+    for (k in segmentation) analytique[[k]] <- sg[[k]][i2]
+    analytique$forme <- rep("kannisto", 2L * n)
+    analytique$age_min <- as.integer(sg$age_raccordement[i2])
+    analytique$age_max <- as.integer(sg$age_fin_table[i2])
+    analytique$parametre <- rep(c("ln_b", "c"), n)
+    analytique$valeur <- as.vector(rbind(sg$ln_b_estime, sg$c_estime))
+    sorties <- rbind(sorties, SORTIE_INTENSITE_ANALYTIQUE)
+  }
+  list(axes = "age", cles = c("transition", segmentation), valeurs = valeurs, sorties = texte_moteur(sorties),
+       intensite_analytique = analytique, zone_fermee = zone)
+}

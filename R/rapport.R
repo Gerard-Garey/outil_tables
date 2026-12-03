@@ -1998,7 +1998,7 @@ lire_fiche <- function(octets) {
 SECTIONS_RAPPORT <- data.frame(
   section = c("lecture", "identification", "alea", "donnees_recues", "plan", "fiche_hypotheses",
               "etape_donnees", "etape_exposition", "etape_brut", "suffisance", "avertissements", "etape_lissage",
-              "etape_positionnement", "etape_homogeneite", "etape_coherence_regularite", "etape_validation",
+              "etape_positionnement", "etape_fermeture", "etape_homogeneite", "etape_coherence_regularite", "etape_validation",
               "etape_importance_exclusions", "table_finale", "rejeu"),
   titre = texte_moteur(c(
     "Lecture du rapport",
@@ -2014,6 +2014,8 @@ SECTIONS_RAPPORT <- data.frame(
     "Avertissements",
     "Étape lissage : lissage de Whittaker-Henderson et table lissée",
     "Étape positionnement : positionnement par SMR sur une table de référence et table positionnée",
+    paste("Étape fermeture : âge de raccordement, âge de fin de table, zone fermée, observations en zone fermée et",
+          "sensibilité des espérances de vie et des facteurs de rente (variantes de fermeture)"),
     "Étape homogeneite : test d'homogénéité entre segments (tests du score conditionnels aux décès de chaque strate)",
     paste("Étape coherence_regularite : cohérence des taux et régularité de la table construite (Lignes directrices,",
           "chap. 4, II et III.1)"),
@@ -2022,9 +2024,9 @@ SECTIONS_RAPPORT <- data.frame(
     "Table finale et comparaisons",
     "Rejeu")),
   nature = c("texte", "objet", "objet", "objet", "objet", "objet", "etape", "etape", "etape", "renvoi",
-             "objet", "etape", "etape", "etape", "etape", "etape", "etape", "non_produite", "texte"),
+             "objet", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "objet", "texte"),
   etape = c(NA, NA, NA, NA, NA, NA, "donnees", "exposition", "brut", NA, NA, "lissage", "positionnement",
-            "homogeneite", "coherence_regularite", "validation", "importance_exclusions", NA, NA),
+            "fermeture", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", NA, NA),
   racines = I(list(
     character(0),
     c("fiche/version_fiche", "fiche/empreintes", "fiche/versions", "fiche/plateforme"),
@@ -2042,6 +2044,7 @@ SECTIONS_RAPPORT <- data.frame(
     "avertissements",
     "etapes/lissage",
     "etapes/positionnement",
+    "etapes/fermeture",
     "etapes/homogeneite",
     "etapes/coherence_regularite",
     "etapes/validation",
@@ -2052,7 +2055,7 @@ SECTIONS_RAPPORT <- data.frame(
     character(0), character(0), character(0), character(0), character(0), character(0), character(0),
     character(0), character(0), c("etapes/exposition/resultat/exposition", "etapes/brut/resultat"),
     character(0), character(0), character(0), character(0), character(0), character(0), character(0),
-    character(0), character(0))),
+    character(0), character(0), character(0))),
   stringsAsFactors = FALSE)
 
 # Tables dont le volume croît avec la base : chemin, type et dimension (lus
@@ -2395,7 +2398,51 @@ MENTIONS_RAPPORT <- texte_moteur(c(
     "ne sont contrôlées. Une table de référence entre en valeurs : son empreinte (champ empreinte) porte sur",
     "son contenu (âge, sexe, année si présente, q_x), non sur ses métadonnées, et aucune étape de la",
     "construction ne se sert de ces paramètres dans un calcul."),
-  table_finale = "Table finale et comparaisons : non produites par cette version (chemin table : NULL).",
+  # Section table_finale (#430 ; ADR 0020, points 11.2, 11.3, 16.10, 16.12 et
+  # 16.13 ; spécification d'actuary-approfondi, § 1.8 et § 1.9) : textes
+  # repris mot pour mot, visés au rendu ; m, omega et les bornes de la zone
+  # fermée lus dans table/zone_fermee, écrits par l'écrivain, sans calcul.
+  table_finale_absente = paste(
+    "Table finale : non produite, le plan ne contient aucune \u00e9tape productrice (lissage ou positionnement)."),
+  table_non_fermee = paste(
+    "Table finale non ferm\u00e9e : elle s'arr\u00eate au dernier \u00e2ge de la plage de la table construite (param\u00e8tre",
+    "`plage_ages` de l'\u00e9tape productrice) ; aucun \u00e2ge de fin de table n'est d\u00e9clar\u00e9 et aucun q = 1 n'est ajout\u00e9 ;",
+    "un q = 1 \u00e9ventuel vient de la table construite (\u00e9tat du producteur), non d'une fermeture. Sans convention",
+    "suppl\u00e9mentaire, elle ne permet pas de calculer une esp\u00e9rance de vie r\u00e9siduelle ni un facteur de rente",
+    "au-del\u00e0 de cet \u00e2ge ; une fermeture est une \u00e9tape d\u00e9clar\u00e9e du plan (E2.12)."),
+  table_comparaisons = "Comparaisons (E2.17) : non produites par cette version.",
+  zone_1 = "Zone ferm\u00e9e du segment ",
+  zone_2 = " : \u00e2ges ",
+  zone_a = " \u00e0 ",
+  zone_3 = " ; m\u00e9thode ",
+  zone_4 = " ; ",
+  zone_remplaces_1 = "\u00e2ges remplac\u00e9s ",
+  zone_remplaces_2 = " (plage de la table construite)",
+  zone_remplaces_vide = paste(
+    "aucun \u00e2ge remplac\u00e9 (\u00e2ge de raccordement \u00e9gal au dernier \u00e2ge de la plage de la table construite plus un)"),
+  zone_extrapoles_1 = "\u00e2ges extrapol\u00e9s ",
+  zone_extrapoles_2 = " (au-del\u00e0 de la plage de la table construite)",
+  zone_extrapoles_vide = "aucun \u00e2ge extrapol\u00e9 (\u03c9 \u00e9gal au dernier \u00e2ge de la plage de la table construite plus un)",
+  zone_fin_1 = "\u00e2ge de fin de table ",
+  zone_fin_2 = paste(
+    " (q_\u03c9 = 1, convention d\u00e9clar\u00e9e) ; valeurs issues de la loi de fermeture ; les tests de fid\u00e9lit\u00e9 aux",
+    "observations de l'\u00e9tape validation ne couvrent pas ces \u00e2ges, dont l'\u00e9tape fermeture restitue les",
+    "observations, sans verdict. Les conditions d'application et de validit\u00e9 de la table, dont son domaine",
+    "d'\u00e2ges, sont d\u00e9finies par le certificateur (rapport 2015 de la Commission d'agr\u00e9ment, p. 17)."),
+  hypothese_1 = "Segment ",
+  hypothese_2 = paste(
+    " : Les valeurs de la zone ferm\u00e9e r\u00e9sultent d'une hypoth\u00e8se de construction (m\u00e9thode"),
+  hypothese_3 = ", \u00e2ge de fin de table ",
+  hypothese_4 = paste(
+    " d\u00e9clar\u00e9), non de l'observation ; leur justification, pour l'usage auquel la table est destin\u00e9e, incombe \u00e0",
+    "l'utilisateur de la table et, pour une table certifi\u00e9e, au certificateur."),
+  segment_unique = "unique (sans segmentation)",
+  segment_egal = " = ",
+  segment_separateur = ", ",
+  fermeture_portee = paste(
+    "Les tests de fid\u00e9lit\u00e9 aux observations de l'\u00e9tape validation ne couvrent pas la zone ferm\u00e9e ; l'\u00e9tape",
+    "fermeture en restitue les observations, sans verdict ; la table construite, que lit la validation, n'est",
+    "pas modifi\u00e9e."),
   largeur = "Largeur des intervalles : non produite par cette version.",
   racine_absente = "absent de l'objet",
   structure_seule = "non reproduites (volume croissant avec la base)",
@@ -2801,6 +2848,7 @@ corps_section <- function(x, k) {
       any(vapply(tr, function(e) is.list(e) && identical(lire_champ(e, "statut"), "synthetique"), NA))
     return(c(lignes_racines(x, racines), if (synthetique) paragraphe(m[["tables_reference_parametres"]])))
   }
+  if (identical(id, "table_finale")) return(corps_table_finale(x, racines))
   if (identical(nature, "objet")) return(lignes_racines(x, racines))
   if (identical(nature, "etape")) {
     e <- .subset2(SECTIONS_RAPPORT, "etape")[k]
@@ -2871,6 +2919,11 @@ corps_section <- function(x, k) {
                mention_unite(x),
                lignes_racines(x, racines)))
     }
+    if (identical(e, "fermeture")) {
+      # Étape fermeture : paragraphe fixe de portée (#430 ; ADR 0020, point
+      # 16.12, R10), sans mention d'unité.
+      return(c(paragraphe(m[["fermeture_portee"]]), lignes_racines(x, racines)))
+    }
     if (identical(e, "homogeneite")) {
       # Étape homogeneite : mention fixe (#168, spécification, § 6), puis
       # mention d'unité contrat sous la même condition que l'étape validation.
@@ -2908,10 +2961,50 @@ corps_section <- function(x, k) {
              element_liste(m[[if ("homogeneite" %in% etapes) "suffisance_homogeneite"
                               else "suffisance_homogeneite_absente"]]),
              element_liste(m[["largeur"]]), "</ul>"))
-  if (identical(id, "table_finale")) return(paragraphe(m[["table_finale"]]))
   if (identical(id, "rejeu"))
     return(c(paragraphe(m[["rejeu_1"]], TEXTE_REJEU_FICHE), paragraphe(m[["rejeu_2"]]), paragraphe(m[["rejeu_3"]])))
   stop(paste0("corps_section() : section ", id, " sans rendu (erreur de programmation)."), call. = FALSE)
+}
+
+# Corps de la section table_finale (#430 ; ADR 0020, points 11.2 et 11.3) :
+# table NULL : mention table_finale_absente ; sans zone fermée : mention de la
+# table non fermée ; avec zone fermée : par segment (ligne de
+# table/zone_fermee), mention de zone fermée (A9, ensembles vides compris)
+# puis phrase neutre (H) ; puis les racines ; toujours la mention des
+# comparaisons. Valeurs lues dans table/zone_fermee, écrites par l'écrivain
+# (texte_valeurs()), échappées par paragraphe() ; aucun calcul.
+corps_table_finale <- function(x, racines) {
+  m <- MENTIONS_RAPPORT
+  tb <- lire_champ(x, "table")
+  if (is.null(tb)) return(c(paragraphe(m[["table_finale_absente"]]), paragraphe(m[["table_comparaisons"]])))
+  z <- lire_champ(tb, "zone_fermee")
+  mentions <- if (is.null(z)) paragraphe(m[["table_non_fermee"]]) else {
+    cles <- lire_champ(tb, "cles")
+    segs <- cles[-1L]
+    n <- .row_names_info(z, 2L)
+    ch <- "table/zone_fermee"
+    ecrit <- function(col, i) texte_valeurs(.subset2(z, col)[i], joindre_chemin(ch, col))$texte
+    na <- function(col, i) is.na(.subset2(z, col)[i])
+    unlist(lapply(seq_len(n), function(i) {
+      libelle <- if (length(segs))
+        paste(vapply(segs, function(k) paste0(enc2utf8(k), m[["segment_egal"]], ecrit(k, i)), ""),
+              collapse = m[["segment_separateur"]])
+      else m[["segment_unique"]]
+      remplaces <- if (na("age_min_remplacee", i)) m[["zone_remplaces_vide"]]
+        else paste0(m[["zone_remplaces_1"]], ecrit("age_min_remplacee", i), m[["zone_a"]],
+                    ecrit("age_max_remplacee", i), m[["zone_remplaces_2"]])
+      extrapoles <- if (na("age_min_extrapolee", i)) m[["zone_extrapoles_vide"]]
+        else paste0(m[["zone_extrapoles_1"]], ecrit("age_min_extrapolee", i), m[["zone_a"]],
+                    ecrit("age_max_extrapolee", i), m[["zone_extrapoles_2"]])
+      c(paragraphe(m[["zone_1"]], libelle, m[["zone_2"]], ecrit("age_raccordement", i), m[["zone_a"]],
+                   ecrit("age_fin_table", i), m[["zone_3"]], ecrit("methode", i), m[["zone_4"]], remplaces,
+                   m[["zone_4"]], extrapoles, m[["zone_4"]], m[["zone_fin_1"]], ecrit("age_fin_table", i),
+                   m[["zone_fin_2"]]),
+        paragraphe(m[["hypothese_1"]], libelle, m[["hypothese_2"]], " ", ecrit("methode", i), m[["hypothese_3"]],
+                   ecrit("age_fin_table", i), m[["hypothese_4"]]))
+    }), use.names = FALSE)
+  }
+  c(mentions, lignes_racines(x, racines), paragraphe(m[["table_comparaisons"]]))
 }
 
 # Relation de l'étape validation lue dans l'objet : la chaîne si elle est

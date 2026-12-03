@@ -432,3 +432,19 @@ Rédigée par `architect` à l'étape (9) de la branche `claude/simulateur-suite
 **Effet sur les résultats : aucun** par la présente annotation, qui ne modifie aucun code. Pour B44 : R1 à R17 identiques au bit (5 637 grandeurs comparées à `e813da7` par `audit`, *rapporté*) ; aucune table finale, aucun verdict, aucune valeur homologuée ; `VERSION_FICHE` 6, `NAMESPACE` et `DESCRIPTION` inchangés (*vérifié*, `git diff --quiet origin/main...HEAD -- NAMESPACE DESCRIPTION tests/reference`) ; `EMPREINTE_CODE` `0a8178885fe95a59a5f1f7e6accce1de` à `ff1bcf4` (*vérifié*, `LC_ALL=C md5sum -t R/*.R | md5sum`). Comportements changés hors références : table `embarquee` absente ou discordante refusée par le simulateur ; `parametres` hors grammaire plate refusés par `table_reference()` et le simulateur ; mention `tables_reference_parametres` du rapport figé.
 
 Issues : #393, #397 ; #417 ; #256, #392 (précédents) ; #265 (sans doublon, avis (0′)). Décisions M631 (P1-a, P1-c, P1-d, P1-e), M613, M615, M616, M628 ; M279. ADR 0012, point 3.5 ; ADR 0018, points 1.4 et 7.4 ; ADR 0007, point 2.1 (graphe inchangé). Branche `claude/simulateur-suites`, PR #416.
+
+## Annotation du 1er décembre 2026 — point 5.1 et annotation du 07/11/2026, (c) : `x$table` remplie dès qu'une étape productrice est au plan, étape `table` non créée (ADR 0020, M648 ; #430)
+
+Rédigée par `architect-approfondi` à l'étape (0′) de `claude/fermeture` (B46, PR #429), tête `8d43be6`, sur Fable (consultation 1/3 de la branche ; `docs/agents/routage.md`, § 4.1), dans le même passage que l'ADR 0020, **proposé** le 01/12/2026 : **elle prend effet à l'acceptation de l'ADR 0020 par le mainteneur**. Le texte ci-dessus, annotations comprises, n'est pas réécrit ; noms indicatifs, le nom de l'objet fait foi (M77, (b)). Aucun code n'est écrit par la présente annotation : mise en œuvre par #430 et les issues suivantes de B46. Cette annotation n'était pas au plan de l'étape (0′) (feuille de route, § 1.49) : le point 5.1 porte la formule que D4 (a) rouvre, et la taire aurait laissé deux ADR acceptés se contredire.
+
+**(a) Point 5.1.** « `x$table` […] reste `NULL` tant que le plan ne va pas jusqu'à l'étape `table` » se lit désormais : `x$table` est la table finale, `NULL` si et seulement si le plan ne contient aucune étape productrice (M648, D4 (a) ; ADR 0020, point 1.2) ; l'étape `table` n'est pas créée. **Ce qui tient** : une table de référence n'est jamais rangée dans `table`, et l'objet n'en porte aucune copie. Sous `positionnement`, la table finale recopie le `qx` de la table positionnée, qui est un résultat de la construction ; `qx_reference` et les bornes restent dans `etapes$positionnement$resultat$table_positionnee`, et l'identité de la table de référence dans la fiche.
+
+**(b) Annotation du 07/11/2026, (c).** « Le passage aux colonnes de 2.2 appartient à la future étape `table`. `x$table` reste `NULL` (point 5.1) » : sans objet. La table finale garde les clés de segmentation de la construction — un segment n'est pas un sexe, constat de cette annotation, qui tient — et n'est pas un objet `table_reference`. La conversion d'une table finale en table de référence (réemploi, suivi d'expérience) n'est pas décidée : elle appartient à la branche qui la consommera (ADR 0020, point 3.7 (d) et « Conséquences »).
+
+**(c) Point 5.2 : tenu.** Les tables de `x$table` (`valeurs`, `sorties`, `intensite_analytique`, `zone_fermee`) sont des `data.frame` nus, sans attribut de métadonnées.
+
+**Effet sur les résultats : aucun** par la présente annotation ; par B46, celui de l'ADR 0020, « Conséquences ».
+
+Issues : #430. Décisions M648. ADR 0020 ; ADR 0007 et 0017 (annotations du même jour). Branche `claude/fermeture`, PR #429.
+
+*Acceptation du 01/12/2026* (étape (0′) de B46, par `architect-approfondi`, tête `3763959`) : l'ADR 0020 est **accepté** par le mainteneur (M652) ; la présente annotation **prend effet** à cette date, sans changement. Décision M652.
