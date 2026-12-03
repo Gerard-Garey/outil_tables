@@ -2017,7 +2017,8 @@ SECTIONS_RAPPORT <- data.frame(
     paste("Étape fermeture : âge de raccordement, âge de fin de table, zone fermée, observations en zone fermée et",
           "sensibilité des espérances de vie et des facteurs de rente (variantes de fermeture)"),
     "Étape homogeneite : test d'homogénéité entre segments (tests du score conditionnels aux décès de chaque strate)",
-    paste("Étape coherence_regularite : cohérence des taux et régularité de la table construite (Lignes directrices,",
+    paste("Étape coherence_regularite : cohérence des taux et régularité de la table construite et des tables de",
+          "référence déclarées, cohérence des taux de la table finale sous une fermeture (Lignes directrices,",
           "chap. 4, II et III.1)"),
     "Étape validation : statistiques de validation de la table de référence prise telle quelle",
     "Étape importance_exclusions : importance des exclusions (volumes, événements, exposition et SMR des lignes exclues)",
@@ -2427,8 +2428,10 @@ MENTIONS_RAPPORT <- texte_moteur(c(
   zone_fin_2 = paste(
     " (q_\u03c9 = 1, convention d\u00e9clar\u00e9e) ; valeurs issues de la loi de fermeture ; les tests de fid\u00e9lit\u00e9 aux",
     "observations de l'\u00e9tape validation ne couvrent pas ces \u00e2ges, dont l'\u00e9tape fermeture restitue les",
-    "observations, sans verdict. Les conditions d'application et de validit\u00e9 de la table, dont son domaine",
-    "d'\u00e2ges, sont d\u00e9finies par le certificateur (rapport 2015 de la Commission d'agr\u00e9ment, p. 17)."),
+    "observations, sans verdict. Pour une table certifi\u00e9e, le certificateur doit, dans son rapport final de",
+    "certification, \u00ab d\u00e9finir pr\u00e9cis\u00e9ment les conditions d'application et de validit\u00e9 des \u00e9l\u00e9ments",
+    "certifi\u00e9s \u00bb (rapport 2015 de la Commission d'agr\u00e9ment, partie 2, e, p. 17) ; que ces conditions portent",
+    "aussi sur le domaine d'\u00e2ges de la table, zone ferm\u00e9e comprise, est une lecture de l'outil."),
   hypothese_1 = "Segment ",
   hypothese_2 = paste(
     " : Les valeurs de la zone ferm\u00e9e r\u00e9sultent d'une hypoth\u00e8se de construction (m\u00e9thode"),

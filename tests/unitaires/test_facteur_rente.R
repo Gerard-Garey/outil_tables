@@ -15,8 +15,8 @@
 #  - identités en arithmétique exacte, approximation numérique à tolérance
 #    déclarée : FR4 (quelques ulps : 8 .Machine$double.eps en relatif), FR8
 #    (1e-12), FR9 (somme directe à 1e-13) ;
-#  - constat de calcul, déterministe : illustration de #432 (FR9, quatre
-#    décimales du pourcentage).
+#  - constat de mesure : illustration de #432 (FR9, quatre décimales du
+#    pourcentage).
 #  Jeux : agrégats écrits à la main (loi de Gompertz-Makeham, comme
 #  test_fermeture.R), table de référence importée écrite à la main ; aucune
 #  étape aléatoire, aucune graine. Témoins de mutation : chaque test (N)
@@ -268,7 +268,7 @@ verifier("FR9 (N) Kannisto non tronquée (K1 et variante K2) : égale à la somm
     ok <- c(ok, "methode_non_tronquee")
   if (length(ok)) paste(ok, collapse = " ; ") else TRUE
 })
-verifier("FR9 (P) illustration de #432 (c = 0,09, mu(110) = 0,35, x_r = 95, i = 0, ä_95 à échoir) : écart de la table tronquée à la non tronquée -7,2409 %, -1,1852 %, -0,0071 % pour omega = 105, 110, 120 (constat de calcul, quatre décimales du pourcentage)", {
+verifier("FR9 (P) illustration de #432 (c = 0,09, mu(110) = 0,35, x_r = 95, i = 0, ä_95 à échoir) : écart de la table tronquée à la non tronquée -7,2409 %, -1,1852 %, -0,0071 % pour omega = 105, 110, 120 (constat de mesure, quatre décimales du pourcentage)", {
   c_ <- 0.09; ln_b <- stats::qlogis(0.35) - c_ * 110
   ec <- vapply(c(105, 110, 120), function(w) {
     q_tr <- c(tablexp:::valeurs_kannisto(ln_b, c_, 95:(w - 1), methode = "kannisto_k2"), 1)

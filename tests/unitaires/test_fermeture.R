@@ -751,7 +751,7 @@ verifier("paramètres et diagnostics de l'étape : échos dans l'ordre du catalo
                                        "q_{x_r} / q_{x_r − 1}, première valeur fermée sur dernière valeur estimée ; descriptif, aucun lissage du raccord ; NA si x_r est le premier âge de la plage (état premier_age_plage) ou si q_{x_r − 1} vaut 0 (état q_avant_nul : rapport non défini, q_{x_r − 1} restitué)") &&
               identical(p$statuts$statut[p$statuts$grandeur == "remplacement"],
                         "q fermé / q construit à chaque âge remplacé ; descriptif ; NA si q construit vaut 0 (état qx_construite_nulle : rapport non défini, les deux q restitués)"),
-            reference = identical(p$reference_methode, paste("note II1291-11 v1.4, « Construction et validation des références de mortalité de place », fichier", "II1291-11_v1.4.pdf (jeu ISFA), SHA-256 57d86b3286b75105fba2602b38b43cd07f0329d68b92f019f96afd4607d25e3e,", "§ 2.5, p. 9/37 (paragraphe « Fermeture des tables ») ; référence de place, écarts documentés ; fermeture", "décrite d'après cette note ; Denuit et Goderniaux (2005), « Closing and projecting life tables using", "log-linear models », Bulletin of the Swiss Association of Actuaries (1), 29-48 : non lu, aucune forme", "n'est attribuée à l'article")),
+            reference = identical(p$reference_methode, paste("note II1291-11 v1.4, « Construction et validation des références de mortalité de place », fichier", "II1291-11_v1.4.pdf (jeu ISFA),", "https://www.ressources-actuarielles.net/EXT/ISFA/fp-isfa.nsf/0/7ad72b268cdaa41dc1257b720042873e/$FILE/II1291-11_v1.4.pdf,", "consulté le 03/12/2026, SHA-256 57d86b3286b75105fba2602b38b43cd07f0329d68b92f019f96afd4607d25e3e,", "§ 2.5, p. 9/37 (paragraphe « Fermeture des tables ») ; référence de place, écarts documentés ; fermeture", "décrite d'après cette note ; note II1291-15 v1.5, « Construction d'une table de mortalité par positionnement :", "mode d'emploi », fichier II1291-15_v1.5.pdf (jeu ISFA),", "https://www.ressources-actuarielles.net/EXT/ISFA/fp-isfa.nsf/0/7ad72b268cdaa41dc1257b720042873e/$FILE/II1291-15_v1.5.pdf,", "consulté le 03/12/2026, SHA-256 358ad1accf63e2fb714fc90e2a28565775ab093a53f49e33191be07e656a45af, § 6, p. 20/35", "(« Fermeture des tables »), référence de place, citée pour l'adéquation ; Denuit et Goderniaux (2005), « Closing", "and projecting life tables using log-linear models », Bulletin of the Swiss Association of Actuaries (1), 29-48 :", "non lu, aucune forme n'est attribuée à l'article")),
             statuts = identical(p$statuts$grandeur, c("c_estime", "r2_centre", "qx_remplacee", "qx_extrapolee", "fin_de_table",
                                                       "discontinuite", "remplacement", "attendus", "intervalle",
                                                       "exposition_centrale_absente", "au_dela_fin_table",
@@ -1189,10 +1189,13 @@ verifier("T66 (P) rapport sous K2 : FORME_KANNISTO mot pour mot, phrase H avec l
     interdits = !grepl("art. 22|best estimate", h, ignore.case = TRUE),
     octets = identical(ecrire_rapport(XK2), ecrire_rapport(construire(plan_f(pos = NULL, lissage = LIS, fermeture = FK2))))))
 })
-verifier("T67 graphe : fermeture n'appelle que outils et donnees (stats par ::)", {
+verifier("T67 graphe : fermeture n'appelle que outils et donnees, et brut pour mention_independance() seule (#443 : statut intervalle) (stats par ::)", {
   sortie <- executer_rscript(file.path(RACINE, "tests", "controles", "graphe_modules.R"), file.path(RACINE, "R"))
-  cibles <- unique(sub("^ *fermeture -> ([a-z_]+).*$", "\\1", grep("^ *fermeture -> ", sortie$sortie, value = TRUE)))
-  identical(sortie$statut, 0L) && all(cibles %in% c("outils", "donnees"))
+  l <- grep("^ *fermeture -> ", sortie$sortie, value = TRUE)
+  cibles <- unique(sub("^ *fermeture -> ([a-z_]+).*$", "\\1", l))
+  brut <- grep("^ *fermeture -> brut ", l, value = TRUE)
+  identical(sortie$statut, 0L) && all(cibles %in% c("outils", "donnees", "brut")) && length(brut) > 0L &&
+    all(grepl("-> mention_independance)$", brut))
 })
 # Phrase de C2 (suites de l'audit de #431 ; spécification de #236, § 7), mot
 # pour mot, à la fin de survie_loi_fin_sur_raccordement sous K2 et sous K1.
@@ -1232,7 +1235,7 @@ verifier("paramètres de l'étape sous K2 et K1 : échos, textes de forme, réf�
 # M668, M669 (x_p tenu pour x_r) ; ADR 0020, quatrième annotation du
 # 02/12/2026. Natures : identités exactes (identical()) pour la queue, le
 # recalcul de la table et la non-ingérence ; approximation numérique à
-# tolérance déclarée pour (C8) et (C9) ; constat de calcul (1e-9 en relatif)
+# tolérance déclarée pour (C8) et (C9) ; constat de mesure (1e-9 en relatif)
 # pour les valeurs de CK8, relevées sur le prototype de la spécification
 # (m5.R). Témoins de mutation nommés dans chaque test (N).
 
@@ -1525,7 +1528,7 @@ X8 <- construire_table(E20$donnees, E20$roles, plan_ck8, tables_reference = REF$
 X20 <- construire_table(E20$donnees, E20$roles, P20$plan, tables_reference = REF$tables_du_plan(P20))
 S8 <- X8$etapes$fermeture$resultat$segments
 
-verifier("CK8 (N) construction (jeu et lissage de R15 ; H : x_r 86, fenêtre (-4, 3), x_T 110, m 0,9, omega 120 ; F : x_r 91, fenêtre (-8, -1), x_T 110, m 0,7, omega 130) : états (F raccordé à max + 1 : aucun âge remplacé), zone_fermee (bornes d'ajustement NA), intensite_analytique NULL, sorties à deux lignes ; ages_fermes$qx identical() au recalcul (C4) et (C5) depuis force_ancrage, pente_pivot, courbure et force_terminale relus ; x$table identical() à table_finale() ; controler_table_finale() passe ; segments (colonnes, centre de F = 87), textes et statuts ; valeurs de contrôle du prototype (m5.R) à 1e-9 en relatif (constat de calcul) (mutation : forme close évaluée en j - 1)", {
+verifier("CK8 (N) construction (jeu et lissage de R15 ; H : x_r 86, fenêtre (-4, 3), x_T 110, m 0,9, omega 120 ; F : x_r 91, fenêtre (-8, -1), x_T 110, m 0,7, omega 130) : états (F raccordé à max + 1 : aucun âge remplacé), zone_fermee (bornes d'ajustement NA), intensite_analytique NULL, sorties à deux lignes ; ages_fermes$qx identical() au recalcul (C4) et (C5) depuis force_ancrage, pente_pivot, courbure et force_terminale relus ; x$table identical() à table_finale() ; controler_table_finale() passe ; segments (colonnes, centre de F = 87), textes et statuts ; valeurs de contrôle du prototype (m5.R) à 1e-9 en relatif (constat de mesure) (mutation : forme close évaluée en j - 1)", {
   v <- X8$table$valeurs; zf <- X8$table$zone_fermee; af <- X8$etapes$fermeture$resultat$ages_fermes
   p <- X8$etapes$fermeture$parametres
   recalc <- unlist(lapply(seq_len(nrow(S8)), function(i) {
@@ -1685,4 +1688,100 @@ verifier("CK12 (N) unicité, par parse() : parametres_coale_kisker, forces_coale
       if (is.call(x) && identical(x[[1L]], as.name("<-")) && is.name(x[[2L]]) && as.character(x[[2L]]) %in% noms)
         defs <- c(defs, paste(as.character(x[[2L]]), basename(f)))
   identical(sort(defs), sort(paste(noms, "fermeture.R")))
+})
+
+# --- #443 : textes restitués de l'étape fixés mot pour mot (textes
+# d'actuary-approfondi, (0′) de B47, § 2.1, 2.3 à 2.7 ; lecture de
+# regulatory-approfondi) : littéraux de la spécification (valeur calculée à la
+# main). PREFIXE_443 s'arrête avant la mention d'indépendance, appelée par
+# mention_independance("intervalle") (source unique, R/brut.R).
+PREFIXE_443 <- paste(
+  "intervalle exact de Poisson sur O/A, au niveau déclaré : [qgamma((1 − niveau)/2, O), qgamma((1 +",
+  "niveau)/2, O + 1)] / A, borne inférieure 0 si O = 0 ; exact sous O ~ Poisson(θ A) à table fixée et",
+  "E^c donnée, couverture ≥ niveau (intervalle exact conservatif), asymptotique sous le modèle de",
+  "survie ; qgamma, approximation numérique ;")
+INTERVALLE_443 <- paste(
+  "intervalle exact de Poisson sur O/A, au niveau déclaré : [qgamma((1 − niveau)/2, O), qgamma((1 +",
+  "niveau)/2, O + 1)] / A, borne inférieure 0 si O = 0 ; exact sous O ~ Poisson(θ A) à table fixée et",
+  "E^c donnée, couverture ≥ niveau (intervalle exact conservatif), asymptotique sous le modèle de",
+  "survie ; qgamma, approximation numérique ; unités d'observation indépendantes ; sous l'unité",
+  "contrat, les décès sont sur-dispersés et l'intervalle est trop étroit à attendus grands (résultat",
+  "asymptotique), l'écart de couverture étant de sens non établi en général à petits attendus ; il",
+  "porte sur O/A, non sur la loi de fermeture ; non calibré aux âges remplacés de la plage",
+  "d'ajustement, où la loi a été ajustée sur ces mêmes observations (à travers la table construite) ;",
+  "aux âges extrapolés, contrôle hors échantillon, de faible puissance ; aucun verdict")
+FORME_KANNISTO_443 <- paste(
+  "forme : logit μ(x) = ln b + c x, linéaire en l'âge, μ(x) = b e^{cx}/(1 + b e^{cx}) → 1 quand x → ∞,",
+  "d'où ΔH_x < 1 et q_x < 1 − e⁻¹ à tout âge ; adéquation : Lignes directrices, chap. 3, II.5, p. 25/40",
+  "— d'après Thatcher, Kannisto et Vaupel (1998), sur la mortalité aux âges de 80 ans et plus, modèle",
+  "parmi ceux qui donnent les meilleurs ajustements, utilisable « pour prolonger les courbes de",
+  "mortalité » ; Thatcher et al. (1998), chap. 2 : définition (logit μ linéaire en l'âge) vérifiée,",
+  "écriture paramétrique au statut « incertain » ; limites : p. 24/40, divergence des modèles aux âges",
+  "très élevés (« même avec un ajustement très similaire sur la plage 80-100 ans, on observe une",
+  "divergence au-delà de 100 ans ») ; p. 22/40, modèles « largement validés pour des données de",
+  "population générale », l'homogénéité de la population étudiée étant à vérifier pour des données",
+  "d'assurance ; le modèle n'a pas d'âge limite (p. 24/40 : « il n'existe pas de limite maximale à la",
+  "durée de vie humaine ») : q_ω = 1 tronque le modèle (convention de l'outil)")
+REFERENCE_KANNISTO_443 <- paste(
+  "Lignes directrices mortalité de la Commission d'agrément, version approuvée, insérée en tant que",
+  "recommandation dans les règles professionnelles de l'Institut des actuaires par le Conseil",
+  "d'administration du 20 juin 2006, chap. 3, II (p. 22) et II.5 (p. 24-25),",
+  "https://www.institutdesactuaires.com/global/gene/link.php?doc_id=173&fg=1, consulté le 03/12/2026,",
+  "SHA-256 70ba7463b840bb4fd378dd05c7dad66213239d0bb033ea126b7b0b4669d26835 ; Thatcher A. R., Kannisto",
+  "V., Vaupel J. W. (1998), The Force of Mortality at Ages 80 to 120, Monographs on Population Aging 5,",
+  "Odense University Press (année d'après les Lignes directrices, p. 25, non imprimée sur les pages",
+  "lues), édition électronique sans pagination, https://www.demogr.mpg.de/Papers/Books/Monograph5/,",
+  "consultée le 03/12/2026 (collection et éditeur : mainfraim.htm, SHA-256",
+  "0711ac79b75bc4822271dca836a5a7a99af72d755ba080359ec380c8e2ab64e8) : chap. 2, « Choice of models to",
+  "be compared », section « The Kannisto model » (choice.htm, SHA-256",
+  "3783e8ffe6a5ae85550d06a82d57a95b262e3eed93787919e694bd49b2581655 ; formules choic1image15.gif,",
+  "SHA-256 b05ab64dbdc1a8b9906b7893f4c06e8c9258d70c09f0c7b0ebf11c314865f72f, et choic1image16.gif,",
+  "SHA-256 836ab8285978ecc6b0a5fb608d32f46079f6ee52fb23f6e6fdc53c53137da882 ; éq. (4),",
+  "choic1image17.gif, SHA-256 0edd6cb73a7081bd3e3050ab646a7799a381e3bd88eff2bd6bf6a8e8d886b3be ; éq.",
+  "(5), choic1image18.gif, SHA-256 6b286b1351012e0ac8bb362e5208dd9fb3be91ac9c8f4e665699b594d03aaff2),",
+  "définition ; chap. 6, « Comparisons using pooled data », section « Methodology and data », (a) à (c)",
+  "(cdata.htm, SHA-256 9df6fc6ed26f2d973551cac80b9189d8d4129aa2b5ac54686f4b7586c30a8843) : ajustement",
+  "par maximum de vraisemblance binomial sur 80-98 ans (K3), non retenu")
+FORME_DG_443 <- paste(
+  "forme ln q = c(ω − x)², q_ω = 1, dérivée nulle en ω ; adéquation non documentée par une source lue",
+  "(note II1291-15 v1.5, référence de place, § 6, p. 20/35 : « la partie complétée aux âges élevés est",
+  "assez formelle et n'est pas validée »)")
+REFERENCE_DG_443 <- paste(
+  "note II1291-11 v1.4, « Construction et validation des références de mortalité de place », fichier",
+  "II1291-11_v1.4.pdf (jeu ISFA),",
+  "https://www.ressources-actuarielles.net/EXT/ISFA/fp-isfa.nsf/0/7ad72b268cdaa41dc1257b720042873e/$FILE/II1291-11_v1.4.pdf,",
+  "consulté le 03/12/2026, SHA-256 57d86b3286b75105fba2602b38b43cd07f0329d68b92f019f96afd4607d25e3e, §",
+  "2.5, p. 9/37 (paragraphe « Fermeture des tables ») ; référence de place, écarts documentés ;",
+  "fermeture décrite d'après cette note ; note II1291-15 v1.5, « Construction d'une table de mortalité",
+  "par positionnement : mode d'emploi », fichier II1291-15_v1.5.pdf (jeu ISFA),",
+  "https://www.ressources-actuarielles.net/EXT/ISFA/fp-isfa.nsf/0/7ad72b268cdaa41dc1257b720042873e/$FILE/II1291-15_v1.5.pdf,",
+  "consulté le 03/12/2026, SHA-256 358ad1accf63e2fb714fc90e2a28565775ab093a53f49e33191be07e656a45af, §",
+  "6, p. 20/35 (« Fermeture des tables »), référence de place, citée pour l'adéquation ; Denuit et",
+  "Goderniaux (2005), « Closing and projecting life tables using log-linear models », Bulletin of the",
+  "Swiss Association of Actuaries (1), 29-48 : non lu, aucune forme n'est attribuée à l'article")
+verifier("#443 (N) textes fixés : statut intervalle de STATUTS_FERMETURE et de K1 mot pour mot (identiques), préfixe commun aux quatre tables jusqu'à « non sur la loi de fermeture ; » avec la mention d'indépendance (nature intervalle), marqué UTF-8, sans octet traduit ; biais de K1 « calcul déterministe (approximation numérique) ; valeur relevée par constat de mesure » ; FORME_KANNISTO, REFERENCE_METHODE_KANNISTO, FORME_DENUIT_GODERNIAUX et REFERENCE_METHODE_DENUIT_GODERNIAUX mot pour mot ; début d'ECARTS_KANNISTO ; ni « constat de calcul » ni « (données de population), » (mutation : « (données de population), » rétabli dans FORME_KANNISTO ; la mutation « mention collée sans marquage UTF-8 » survit sous le harnais, qui installe sous UTF-8 : son témoin est tests/controles/locale_c.R, rapport figé de R18 à R20 sous C contre sous C.UTF-8)", {
+  g <- function(t, n) t$statut[t$grandeur == n]
+  tabs <- list(sf = tablexp:::STATUTS_FERMETURE, k2 = tablexp:::STATUTS_KANNISTO_K2,
+               k1 = tablexp:::STATUTS_KANNISTO_K1, ck = tablexp:::STATUTS_COALE_KISKER)
+  mi <- tablexp:::mention_independance("intervalle")
+  Encoding(mi) <- "UTF-8"  # chaîne non marquée (octets UTF-8 du source), comme dans le module
+  pre <- paste(PREFIXE_443, mi, "; il porte sur O/A, non sur la loi de fermeture ;")
+  iv <- vapply(tabs, g, "", "intervalle")
+  tous(list(
+    intervalle = identical(iv[["sf"]], INTERVALLE_443) && identical(iv[["k1"]], INTERVALLE_443),
+    prefixes = all(startsWith(iv, pre)),
+    utf8 = all(Encoding(iv) == "UTF-8") && all(validUTF8(iv)) && !any(grepl("<c3>", iv, fixed = TRUE)),
+    k1_biais = grepl(paste("(calcul déterministe (approximation numérique) ; valeur relevée par constat de mesure :",
+                           "−1,6e-4 en relatif pour b = e⁻¹⁰, c = 0,1, plage 80-100)"),
+                     g(tabs$k1, "parametres_estimes"), fixed = TRUE),
+    forme_kannisto = identical(tablexp:::FORME_KANNISTO, FORME_KANNISTO_443) &&
+      !grepl("(données de population),", tablexp:::FORME_KANNISTO, fixed = TRUE) &&
+      grepl("« largement validés pour des données de population générale »", tablexp:::FORME_KANNISTO, fixed = TRUE),
+    reference_kannisto = identical(tablexp:::REFERENCE_METHODE_KANNISTO, REFERENCE_KANNISTO_443),
+    ecarts_kannisto = startsWith(tablexp:::ECARTS_KANNISTO, paste(
+      "K3 (maximum de vraisemblance binomial de Thatcher, Kannisto et Vaupel (1998), 80-98 ans) non retenu (E2.12,",
+      "M80) ; K2 : vraisemblance de Poisson sur l'exposition centrale")),
+    forme_dg = identical(tablexp:::FORME_DENUIT_GODERNIAUX, FORME_DG_443),
+    reference_dg = identical(tablexp:::REFERENCE_METHODE_DENUIT_GODERNIAUX, REFERENCE_DG_443),
+    constat = !any(grepl("constat de calcul", unlist(lapply(tabs, `[[`, "statut")), fixed = TRUE))))
 })

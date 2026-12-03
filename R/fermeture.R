@@ -139,17 +139,26 @@ SORTIES_TABLE_FINALE <- data.frame(
 # Texte fixe de forme et d'adéquation de Denuit-Goderniaux (A5, M647 ;
 # spécification, § 1.8).
 FORME_DENUIT_GODERNIAUX <- paste(
-  "forme ln q = c(\u03c9 \u2212 x)\u00b2, q_\u03c9 = 1, d\u00e9riv\u00e9e nulle en \u03c9 ; ad\u00e9quation non document\u00e9e par une source lue (II1291-15,",
-  "\u00a7 6 : partie compl\u00e9t\u00e9e \u00ab pas valid\u00e9e \u00bb)")
+  "forme ln q = c(\u03c9 \u2212 x)\u00b2, q_\u03c9 = 1, d\u00e9riv\u00e9e nulle en \u03c9 ; ad\u00e9quation non document\u00e9e par une source lue (note",
+  "II1291-15 v1.5, r\u00e9f\u00e9rence de place, \u00a7 6, p. 20/35 : \u00ab la partie compl\u00e9t\u00e9e aux \u00e2ges \u00e9lev\u00e9s est assez",
+  "formelle et n'est pas valid\u00e9e \u00bb)")
 
 # Référence de méthode (statuts de docs/recherche/2026-11-05-sources-v1.md :
 # II1291-11 v1.4, § 2.5, vérifié ; article de 2005 non lu). Texte visé par
-# actuary (reprise de #430).
+# actuary (reprise de #430) ; adresses, dates de consultation et note
+# II1291-15 v1.5, § 6, citée par FORME_DENUIT_GODERNIAUX, ajoutées par #443.
 REFERENCE_METHODE_DENUIT_GODERNIAUX <- paste(
   "note II1291-11 v1.4, \u00ab Construction et validation des r\u00e9f\u00e9rences de mortalit\u00e9 de place \u00bb, fichier",
-  "II1291-11_v1.4.pdf (jeu ISFA), SHA-256 57d86b3286b75105fba2602b38b43cd07f0329d68b92f019f96afd4607d25e3e,",
+  "II1291-11_v1.4.pdf (jeu ISFA),",
+  "https://www.ressources-actuarielles.net/EXT/ISFA/fp-isfa.nsf/0/7ad72b268cdaa41dc1257b720042873e/$FILE/II1291-11_v1.4.pdf,",
+  "consult\u00e9 le 03/12/2026, SHA-256 57d86b3286b75105fba2602b38b43cd07f0329d68b92f019f96afd4607d25e3e,",
   "\u00a7 2.5, p. 9/37 (paragraphe \u00ab Fermeture des tables \u00bb) ; r\u00e9f\u00e9rence de place, \u00e9carts document\u00e9s ; fermeture",
-  "d\u00e9crite d'apr\u00e8s cette note ; Denuit et Goderniaux (2005), \u00ab Closing and projecting life tables using",
+  "d\u00e9crite d'apr\u00e8s cette note ; note II1291-15 v1.5, \u00ab Construction d'une table de mortalit\u00e9 par",
+  "positionnement : mode d'emploi \u00bb, fichier II1291-15_v1.5.pdf (jeu ISFA),",
+  "https://www.ressources-actuarielles.net/EXT/ISFA/fp-isfa.nsf/0/7ad72b268cdaa41dc1257b720042873e/$FILE/II1291-15_v1.5.pdf,",
+  "consult\u00e9 le 03/12/2026, SHA-256 358ad1accf63e2fb714fc90e2a28565775ab093a53f49e33191be07e656a45af, \u00a7 6,",
+  "p. 20/35 (\u00ab Fermeture des tables \u00bb), r\u00e9f\u00e9rence de place, cit\u00e9e pour l'ad\u00e9quation ; Denuit et",
+  "Goderniaux (2005), \u00ab Closing and projecting life tables using",
   "log-linear models \u00bb, Bulletin of the Swiss Association of Actuaries (1), 29-48 : non lu, aucune forme",
   "n'est attribu\u00e9e \u00e0 l'article")
 
@@ -160,6 +169,20 @@ ECARTS_DENUIT_GODERNIAUX <- paste(
   "dur, moyenne g\u00e9om\u00e9trique sur \u00b1 5 \u00e2ges au raccord ; l'estimation de c en deux temps par ELT donne la m\u00eame valeur",
   "(z = (\u03c9 \u2212 x)\u00b2 est dans l'espace des quadratiques) ; coquille de la note 2 de II1291-11 v1.4, p. 9/37",
   "(q = 1 \u2212 exp(1 \u2212 \u03c6)), non reprise.")
+
+# Mention d'indépendance des unités du statut `intervalle` des quatre tables
+# de statuts de l'étape (#443 ; texte d'actuary-approfondi, (0′) de B47,
+# § 2.1 ; M278) : source unique mention_independance() de R/brut.R, nature
+# intervalle, comme la validation et le positionnement pour le même
+# intervalle sur O/A. Chaîne non marquée, collée ici à des littéraux \u
+# marqués UTF-8 : marquée d'abord, selon la règle de texte_moteur() (R/outils.R,
+# évalué après ce module), faute de quoi paste() en traduirait les octets sous
+# une locale C (« unit<c3><a9>s »).
+MENTION_INTERVALLE_FERMETURE <- local({
+  m <- mention_independance("intervalle")
+  if (Encoding(m) == "unknown" && validUTF8(m)) Encoding(m) <- "UTF-8"
+  m
+})
 
 # Statuts (E2.20) des grandeurs de l'étape (spécification, § 1.8) : grandeur,
 # statut ; toujours toutes les lignes.
@@ -185,7 +208,10 @@ STATUTS_FERMETURE <- local({
                         "somm\u00e9s sur les ann\u00e9es sous une table par ann\u00e9e")),
     c("intervalle", paste("intervalle exact de Poisson sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1 \u2212 niveau)/2, O),",
                           "qgamma((1 + niveau)/2, O + 1)] / A, borne inf\u00e9rieure 0 si O = 0 ; exact sous O ~ Poisson(\u03b8 A)",
-                          "\u00e0 table fix\u00e9e ; il porte sur O/A, non sur la loi de fermeture ; non calibr\u00e9 aux \u00e2ges remplac\u00e9s",
+                          "\u00e0 table fix\u00e9e et E^c donn\u00e9e, couverture \u2265 niveau (intervalle exact conservatif),",
+                          "asymptotique sous le mod\u00e8le de survie ; qgamma, approximation num\u00e9rique ;",
+                          MENTION_INTERVALLE_FERMETURE,
+                          "; il porte sur O/A, non sur la loi de fermeture ; non calibr\u00e9 aux \u00e2ges remplac\u00e9s",
                           "de la plage d'ajustement, o\u00f9 la loi a \u00e9t\u00e9 ajust\u00e9e sur ces m\u00eames observations (\u00e0 travers la",
                           "table construite) ; aux \u00e2ges extrapol\u00e9s, contr\u00f4le hors \u00e9chantillon, de faible puissance ;",
                           "aucun verdict")),
@@ -219,10 +245,10 @@ SORTIE_INTENSITE_ANALYTIQUE <- data.frame(
 # algorithme de K2 (§ 1.4).
 FORME_KANNISTO <- paste("forme : logit \u03bc(x) = ln b + c x, lin\u00e9aire en l'\u00e2ge, \u03bc(x) = b e^{cx}/(1 + b e^{cx}) \u2192 1",
       "quand x \u2192 \u221e, d'o\u00f9 \u0394H_x < 1 et q_x < 1 \u2212 e\u207b\u00b9 \u00e0 tout \u00e2ge ;",
-      "ad\u00e9quation : Lignes directrices mortalit\u00e9 (Institut des actuaires, 2006), chap. 3, II.5, p. 25/40 \u2014",
-      "d'apr\u00e8s Thatcher, Kannisto et Vaupel (1998), sur la mortalit\u00e9 aux \u00e2ges de 80 ans et plus",
-      "(donn\u00e9es de population), mod\u00e8le parmi ceux qui donnent les meilleurs ajustements, utilisable \u00ab pour",
-      "prolonger les courbes de mortalit\u00e9 \u00bb ; Thatcher et al. (1998) : d\u00e9finition (logit \u03bc",
+      "ad\u00e9quation : Lignes directrices, chap. 3, II.5, p. 25/40 \u2014",
+      "d'apr\u00e8s Thatcher, Kannisto et Vaupel (1998), sur la mortalit\u00e9 aux \u00e2ges de 80 ans et plus,",
+      "mod\u00e8le parmi ceux qui donnent les meilleurs ajustements, utilisable \u00ab pour",
+      "prolonger les courbes de mortalit\u00e9 \u00bb ; Thatcher et al. (1998), chap. 2 : d\u00e9finition (logit \u03bc",
       "lin\u00e9aire en l'\u00e2ge) v\u00e9rifi\u00e9e, \u00e9criture param\u00e9trique au statut \u00ab incertain \u00bb",
       "; limites : p. 24/40, divergence des mod\u00e8les aux \u00e2ges tr\u00e8s \u00e9lev\u00e9s (\u00ab m\u00eame avec",
       "un ajustement tr\u00e8s similaire sur la plage 80-100 ans, on observe une divergence au-del\u00e0 de 100 ans",
@@ -232,13 +258,28 @@ FORME_KANNISTO <- paste("forme : logit \u03bc(x) = ln b + c x, lin\u00e9aire en 
       "n'existe pas de limite maximale \u00e0 la dur\u00e9e de vie humaine \u00bb) : q_\u03c9 = 1 tronque le mod\u00e8le",
       "(convention de l'outil)")
 
-REFERENCE_METHODE_KANNISTO <- paste("Institut des actuaires, Lignes directrices mortalit\u00e9 (recommandation du 20 juin 2006), chap. 3, II.5, p. 24",
-      "et 25/40, https://www.institutdesactuaires.com/global/gene/link.php?doc_id=173&fg=1, consult\u00e9 le 02/12/2026,",
-      "SHA-256 70ba7463b840bb4fd378dd05c7dad66213239d0bb033ea126b7b0b4669d26835 ; Thatcher A. R., Kannisto V., Vaupel J.",
-      "W. (1998), The Force of Mortality at Ages 80 to 120, Odense Monographs on Population Aging 5 : ajustement par",
-      "maximum de vraisemblance binomial sur 80-98 ans (K3), non retenu")
+REFERENCE_METHODE_KANNISTO <- paste("Lignes directrices mortalit\u00e9 de la Commission d'agr\u00e9ment, version approuv\u00e9e,",
+      "ins\u00e9r\u00e9e en tant que recommandation dans les r\u00e8gles professionnelles de l'Institut des actuaires par le",
+      "Conseil d'administration du 20 juin 2006, chap. 3, II (p. 22) et II.5 (p. 24-25),",
+      "https://www.institutdesactuaires.com/global/gene/link.php?doc_id=173&fg=1, consult\u00e9 le 03/12/2026, SHA-256",
+      "70ba7463b840bb4fd378dd05c7dad66213239d0bb033ea126b7b0b4669d26835 ; Thatcher A. R., Kannisto V., Vaupel J. W.",
+      "(1998), The Force of Mortality at Ages 80 to 120, Monographs on Population Aging 5, Odense University Press",
+      "(ann\u00e9e d'apr\u00e8s les Lignes directrices, p. 25, non imprim\u00e9e sur les pages lues), \u00e9dition",
+      "\u00e9lectronique sans pagination, https://www.demogr.mpg.de/Papers/Books/Monograph5/, consult\u00e9e le",
+      "03/12/2026 (collection et \u00e9diteur : mainfraim.htm, SHA-256",
+      "0711ac79b75bc4822271dca836a5a7a99af72d755ba080359ec380c8e2ab64e8) : chap. 2, \u00ab Choice of models to be",
+      "compared \u00bb, section \u00ab The Kannisto model \u00bb (choice.htm, SHA-256",
+      "3783e8ffe6a5ae85550d06a82d57a95b262e3eed93787919e694bd49b2581655 ; formules choic1image15.gif, SHA-256",
+      "b05ab64dbdc1a8b9906b7893f4c06e8c9258d70c09f0c7b0ebf11c314865f72f, et choic1image16.gif, SHA-256",
+      "836ab8285978ecc6b0a5fb608d32f46079f6ee52fb23f6e6fdc53c53137da882 ; \u00e9q. (4), choic1image17.gif, SHA-256",
+      "0edd6cb73a7081bd3e3050ab646a7799a381e3bd88eff2bd6bf6a8e8d886b3be ; \u00e9q. (5), choic1image18.gif, SHA-256",
+      "6b286b1351012e0ac8bb362e5208dd9fb3be91ac9c8f4e665699b594d03aaff2), d\u00e9finition ; chap. 6, \u00ab Comparisons",
+      "using pooled data \u00bb, section \u00ab Methodology and data \u00bb, (a) \u00e0 (c) (cdata.htm, SHA-256",
+      "9df6fc6ed26f2d973551cac80b9189d8d4129aa2b5ac54686f4b7586c30a8843) : ajustement par maximum de vraisemblance",
+      "binomial sur 80-98 ans (K3), non retenu")
 
-ECARTS_KANNISTO <- paste("K3 (maximum de vraisemblance binomial de la source, 80-98 ans) non retenu (E2.12, M80) ; K2 : vraisemblance de",
+ECARTS_KANNISTO <- paste("K3 (maximum de vraisemblance binomial de Thatcher, Kannisto et Vaupel (1998), 80-98 ans) non retenu",
+      "(E2.12, M80) ; K2 : vraisemblance de",
       "Poisson sur l'exposition centrale avec la force de cellule \u0394H_x = \u222b_x^{x+1} \u03bc en forme close, non",
       "\u03bc en un point ; K1 : moindres carr\u00e9s ordinaires sur logit m_x, m_x = \u2212ln(1 \u2212 q_x) de la table",
       "construite, plac\u00e9 en x + \u00bd ; plage d'ajustement, \u00e2ge de raccordement et \u03c9 d\u00e9clar\u00e9s",
@@ -326,7 +367,10 @@ STATUTS_KANNISTO_K2 <- local({
                             "d\u00e9c\u00e8s et exposition somm\u00e9s sur les ann\u00e9es sous une table par ann\u00e9e")),
     c("intervalle", paste("intervalle exact de Poisson sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1",
                               "\u2212 niveau)/2, O), qgamma((1 + niveau)/2, O + 1)] / A, borne inf\u00e9rieure 0 si O = 0",
-                              "; exact sous O ~ Poisson(\u03b8 A) \u00e0 table fix\u00e9e ; il porte sur O/A, non sur la",
+                              "; exact sous O ~ Poisson(\u03b8 A) \u00e0 table fix\u00e9e et E^c donn\u00e9e, couverture",
+                              "\u2265 niveau (intervalle exact conservatif), asymptotique sous le mod\u00e8le de survie ;",
+                              "qgamma, approximation num\u00e9rique ;", MENTION_INTERVALLE_FERMETURE,
+                              "; il porte sur O/A, non sur la",
                               "loi de fermeture ; non calibr\u00e9 aux \u00e2ges remplac\u00e9s de la plage d'ajustement,",
                               "o\u00f9 la loi a \u00e9t\u00e9 ajust\u00e9e sur ces m\u00eames observations (directement :",
                               "la vraisemblance de K2 porte sur ces d\u00e9c\u00e8s et ces expositions) ; aux \u00e2ges",
@@ -348,7 +392,8 @@ STATUTS_KANNISTO_K1 <- local({
                                       "approxime logit \u03bc(x + \u00bd) par logit \u0394H_x,",
                                       "|\u0394H_x/\u03bc(x+\u00bd) \u2212 1| \u2264 2 sinh(c/2)/c \u2212 1 pour tout c > 0",
                                       "(\u2248 c\u00b2/24 quand c est petit) : sur une table exactement de Kannisto, \u0109",
-                                      "porte un biais de forme (constat de calcul : \u22121,6e-4 en relatif pour b =",
+                                      "porte un biais de forme (calcul d\u00e9terministe (approximation num\u00e9rique) ; valeur relev\u00e9e par",
+                                      "constat de mesure : \u22121,6e-4 en relatif pour b =",
                                       "e\u207b\u00b9\u2070, c = 0,1, plage 80-100)")),
     c("survie_loi_fin_sur_raccordement", paste("S(\u03c9)/S(x_r) = exp(\u2212(H(\u03c9) \u2212 H(x_r))) sous la loi",
                                                    "ajust\u00e9e non tronqu\u00e9e, H(\u03c9) \u2212 H(x_r) =",
@@ -378,7 +423,10 @@ STATUTS_KANNISTO_K1 <- local({
                             "d\u00e9c\u00e8s et exposition somm\u00e9s sur les ann\u00e9es sous une table par ann\u00e9e")),
     c("intervalle", paste("intervalle exact de Poisson sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1",
                               "\u2212 niveau)/2, O), qgamma((1 + niveau)/2, O + 1)] / A, borne inf\u00e9rieure 0 si O = 0",
-                              "; exact sous O ~ Poisson(\u03b8 A) \u00e0 table fix\u00e9e ; il porte sur O/A, non sur la",
+                              "; exact sous O ~ Poisson(\u03b8 A) \u00e0 table fix\u00e9e et E^c donn\u00e9e, couverture",
+                              "\u2265 niveau (intervalle exact conservatif), asymptotique sous le mod\u00e8le de survie ;",
+                              "qgamma, approximation num\u00e9rique ;", MENTION_INTERVALLE_FERMETURE,
+                              "; il porte sur O/A, non sur la",
                               "loi de fermeture ; non calibr\u00e9 aux \u00e2ges remplac\u00e9s de la plage d'ajustement,",
                               "o\u00f9 la loi a \u00e9t\u00e9 ajust\u00e9e sur ces m\u00eames observations (\u00e0",
                               "travers la table construite) ; aux \u00e2ges extrapol\u00e9s, contr\u00f4le hors",
@@ -477,7 +525,10 @@ STATUTS_COALE_KISKER <- local({
     c("attendus", commun("attendus")),
     c("intervalle", paste("intervalle exact de Poisson sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1 \u2212 niveau)/2, O),",
                           "qgamma((1 + niveau)/2, O + 1)] / A, borne inf\u00e9rieure 0 si O = 0 ; exact sous O ~ Poisson(\u03b8 A)",
-                          "\u00e0 table fix\u00e9e ; il porte sur O/A, non sur la loi de fermeture ; non calibr\u00e9 aux \u00e2ges de la",
+                          "\u00e0 table fix\u00e9e et E^c donn\u00e9e, couverture \u2265 niveau (intervalle exact conservatif),",
+                          "asymptotique sous le mod\u00e8le de survie ; qgamma, approximation num\u00e9rique ;",
+                          MENTION_INTERVALLE_FERMETURE,
+                          "; il porte sur O/A, non sur la loi de fermeture ; non calibr\u00e9 aux \u00e2ges de la",
                           "fen\u00eatre de pente lus par la proc\u00e9dure (\u00e0 travers la table construite) ; ailleurs, contr\u00f4le",
                           "de faible puissance ; aucun verdict")),
     c("exposition_centrale_absente", commun("exposition_centrale_absente")),
@@ -2097,9 +2148,10 @@ restitutions_kannisto_k2 <- function(ages, D, E, centre, a, c_, ln_b, V, z) {
 # § 4 et 6).
 #   construite   : table construite de l'étape productrice (contrat contrôlé
 #                  par construire_table()), en valeur ; plage_ages : sa plage ;
-#   exposition   : table de l'étape exposition (sommée sur toutes ses lignes
-#                  par sommes_zone_fermee(), années comprises sous
-#                  par_annee : aucun argument par_annee) ; segmentation ;
+#   exposition   : table de l'étape exposition, sommée sur toutes ses
+#                  lignes (sommes_zone_fermee() et sommes au-delà de ω ;
+#                  années comprises sous par_annee : aucun argument
+#                  par_annee) ; segmentation ;
 #   methode, niveau, cle_sexe, cle_segment, age_raccordement, age_fin_table,
 #   provenance_age_fin_table, age_min_ajustement, age_max_ajustement (NULL
 #   sous la procédure de type Coale-Kisker), age_terminal, force_terminale,
