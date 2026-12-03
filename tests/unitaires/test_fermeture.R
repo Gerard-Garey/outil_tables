@@ -496,16 +496,16 @@ verifier("T26 (P) par âge : D et E^c sommés de la table d'exposition, A = E^c 
   }
   all(unlist(ok)) && any(OA$etat_observation == "exposition_nulle") && sum(OA$etat_observation == "fin_de_table") == 2L
 })
-verifier("T27 (N) groupes : O, A, O/A et bornes identical() à stats::poisson.test(O, A, conf.level = niveau)$conf.int, dont un groupe à O = 0 (borne inférieure 0 ; mutation : intervalle de Wald ou de Byar)", {
+verifier("T27 (N) groupes : O, A, O/A et bornes identical() à stats::poisson.test(O, A, conf.level = niveau)$conf.int, dont un groupe à O = 0 (borne inférieure 0 ; mutation : intervalle asymptotique normal ou par racine cubique)", {
   g <- F_$resultat$observations_groupes
   ok <- vapply(which(g$etat == "produite"), function(i) {
     ci <- as.vector(stats::poisson.test(g$evenements[i], g$attendus[i], conf.level = 0.95)$conf.int)
     identical(c(g$borne_inf[i], g$borne_sup[i]), ci) && identical(g$rapport_oa[i], g$evenements[i] / g$attendus[i])
   }, NA)
-  zero <- tablexp:::intervalle_garwood_fermeture(0, 2.5, 0.9)
+  zero <- tablexp:::intervalle_poisson_exact_fermeture(0, 2.5, 0.9)
   all(ok) && length(ok) >= 2L &&
     identical(zero, as.vector(stats::poisson.test(0, 2.5, conf.level = 0.9)$conf.int)) && identical(zero[1L], 0) &&
-    identical(tablexp:::intervalle_garwood_fermeture(11, 8.5, 0.99),
+    identical(tablexp:::intervalle_poisson_exact_fermeture(11, 8.5, 0.99),
               as.vector(stats::poisson.test(11, 8.5, conf.level = 0.99)$conf.int))
 })
 verifier("T27 groupe extrapolee : seuls les âges extrapolés à exposition positive", {
@@ -520,7 +520,7 @@ verifier("T28 (N) par_annee : à 90 ans, D et E^c sommés sur les années (30 et
   ex <- data.frame(sexe = "H", age = c(88L, 89L, 90L, 88L, 89L, 90L), annee = rep(c(2015L, 2016L), each = 3L),
                    exposition_centrale = c(5, 5, 10, 5, 5, 20), evenements = c(0L, 0L, 1L, 0L, 0L, 2L),
                    stringsAsFactors = FALSE)
-  r <- tablexp:::calculer_fermeture(tc, c(40, 90), ex, TRUE, "sexe", "denuit_goderniaux", 0.95, "H", character(0), 86, 100,
+  r <- tablexp:::calculer_fermeture(tc, c(40, 90), ex, "sexe", "denuit_goderniaux", 0.95, "H", character(0), 86, 100,
                                     "x", 80, 90, 60, 0, "a_echoir", numeric(0), "aucune", NULL, NULL, NULL, NULL)
   o <- r$resultat$observations_ages
   identical(o$exposition_centrale[o$age == 90L], 30) && identical(o$evenements[o$age == 90L], 3L)
@@ -557,7 +557,7 @@ verifier("T30 (N) ensemble vide (ensemble_vide, ages 0, reste NA), A = 0 (attend
   tc <- data.frame(sexe = "H", age = 40:90, qx = q_ref(1)[41:91], etat = "produite", stringsAsFactors = FALSE)
   ex <- data.frame(sexe = "H", age = c(88L, 95L, 101L), exposition_centrale = c(0, 3, 2), evenements = c(1L, 0L, 1L),
                    stringsAsFactors = FALSE)
-  r <- tablexp:::calculer_fermeture(tc, c(40, 90), ex, FALSE, "sexe", "denuit_goderniaux", 0.95, "H", character(0), 86, 100,
+  r <- tablexp:::calculer_fermeture(tc, c(40, 90), ex, "sexe", "denuit_goderniaux", 0.95, "H", character(0), 86, 100,
                                     "x", 80, 90, 60, 0, "a_echoir", numeric(0), "aucune", NULL, NULL, NULL, NULL)
   gr <- r$resultat$observations_groupes
   s <- r$resultat$segments
@@ -815,8 +815,8 @@ ex_de <- function(age, E, D, annee = NULL) {
   d$exposition_centrale <- E; d$evenements <- D
   d
 }
-k2_direct <- function(ex, xs = 80, xm = 100, par_annee = FALSE, niveau = 0.95, methode = "kannisto_k2")
-  tablexp:::calculer_fermeture(TC100, c(40, 100), ex, par_annee, "sexe", methode, niveau, "H", character(0), 95, 110,
+k2_direct <- function(ex, xs = 80, xm = 100, niveau = 0.95, methode = "kannisto_k2")
+  tablexp:::calculer_fermeture(TC100, c(40, 100), ex, "sexe", methode, niveau, "H", character(0), 95, 110,
                                "x", xs, xm, 60, 0, "a_echoir", numeric(0), "aucune", NULL, NULL, NULL, NULL)
 
 # --- A′. Forme de Kannisto
@@ -891,7 +891,7 @@ verifier("T51 (N) par_annee : à 90 ans E = 10 et 20, D = 1 et 2 (sommes 30 et 3
   pa <- rbind(ex_de(86:90, c(E51[1:4] / 2, 10), c(floor(D51[1:4] / 2), 1), annee = 2015),
               ex_de(86:90, c(E51[1:4] / 2, 20), c(ceiling(D51[1:4] / 2), 2), annee = 2016))
   a <- k2_direct(ag, 86, 90)$resultat$segments
-  b <- k2_direct(pa, 86, 90, par_annee = TRUE)$resultat$segments
+  b <- k2_direct(pa, 86, 90)$resultat$segments
   identical(a$ln_b_estime, b$ln_b_estime) && identical(a$c_estime, b$c_estime) &&
     identical(b$exposition_ajustement, sum(E51)) && identical(b$evenements_ajustement, as.integer(sum(D51)))
 })
@@ -936,7 +936,7 @@ verifier("T53 (N) refus de K2, un cas par motif, module fermeture, segment dans 
   dern <- refus_de(k2_direct(ex_de(80:100, E, c(rep(0, 20L), 5))))
   dec <- refus_de(k2_direct(ex_de(80:100, E47, round(E47 * rev(FC(-10, 0.1, X47))))))
   inj <- avec_ajustement(function(...) list(etat = "information", a = 0, c = 0.1, iterations = 2L, J = NULL, I = NULL))
-  info <- refus_de(inj(TC100, c(40, 100), ex_de(80:100, E, rep(1, 21L)), FALSE, "sexe", "kannisto_k2", 0.95, "H",
+  info <- refus_de(inj(TC100, c(40, 100), ex_de(80:100, E, rep(1, 21L)), "sexe", "kannisto_k2", 0.95, "H",
                        character(0), 95, 110, "x", 80, 100, 60, 0, "a_echoir", numeric(0), "aucune", NULL, NULL, NULL,
                        NULL))
   tous(list(
@@ -1014,7 +1014,7 @@ verifier("C1 (P) (audit de #431) K1 raide (référence à q_89 = 1e-10, q_90 = 0
             survie = all(is.finite(s$survie_loi_fin_sur_raccordement) & s$survie_loi_fin_sur_raccordement > 0) &&
               all(abs(s$survie_loi_fin_sur_raccordement / l - 1) <= 1e-12)))
 })
-verifier("T54 (N) restitutions sur P : lignes de ajustement_ages = âges de P ; D et E^c identical() aux sommes ; A, résidus et bornes delta égaux aux formules (1e-14) ; déviance = somme des carrés (1e-12) ; Wald = theta^ ± z se, se de solve(I) recalculée (1e-12) (mutation : lignes sur [x_r, omega))", {
+verifier("T54 (N) restitutions sur P : lignes de ajustement_ages = âges de P ; D et E^c identical() aux sommes ; A, résidus et bornes delta égaux aux formules (1e-14) ; déviance = somme des carrés (1e-12) ; intervalles des paramètres = theta^ ± z se, se de solve(I) recalculée (1e-12) (mutation : lignes sur [x_r, omega))", {
   F2 <- XK2$etapes$fermeture
   a <- F2$resultat$ajustement_ages; s <- F2$resultat$segments
   ex <- XK2$etapes$exposition$resultat$exposition
@@ -1043,7 +1043,7 @@ verifier("T54 (N) restitutions sur P : lignes de ajustement_ages = âges de P ; 
   }, NA)
   all(ok) && nrow(a) == sum(s$age_max_ajustement - s$age_min_ajustement + 1)
 })
-verifier("T54 témoin niveau (ADR 0020, annotation du 02/12/2026, (i) ; M657) : niveau = 0,9 sous K2 -> bornes de Wald et delta à z = qnorm(0,95), intervalle des observations à conf.level = 0,9 ; erreurs types et forces de cellule inchangées (mutation : z fixé à qnorm(0,975))", {
+verifier("T54 témoin niveau (ADR 0020, annotation du 02/12/2026, (i) ; M657) : niveau = 0,9 sous K2 -> bornes normales des paramètres et bornes delta à z = qnorm(0,95), intervalle des observations à conf.level = 0,9 ; erreurs types et forces de cellule inchangées (mutation : z fixé à qnorm(0,975))", {
   x9 <- construire(plan_f(pos = NULL, lissage = LIS, fermeture = fe(methode = "kannisto_k2", niveau = 0.9)))
   s9 <- x9$etapes$fermeture$resultat$segments; s5 <- XK2$etapes$fermeture$resultat$segments
   a9 <- x9$etapes$fermeture$resultat$ajustement_ages; a5 <- XK2$etapes$fermeture$resultat$ajustement_ages
@@ -1301,7 +1301,7 @@ ck_direct <- function(age, qx, etat = rep("estimee", length(age)), xr = 85, om =
   tablexp:::calculer_fermeture(
     data.frame(age = age, qx = qx, etat = etat, stringsAsFactors = FALSE), as.double(range(age)),
     data.frame(age = age, evenements = 0, exposition_centrale = 100, exposition_initiale = 100),
-    par_annee = FALSE, segmentation = character(0), methode = "coale_kisker", niveau = 0.95, cle_sexe = character(0),
+    segmentation = character(0), methode = "coale_kisker", niveau = 0.95, cle_sexe = character(0),
     cle_segment = character(0), age_raccordement = xr, age_fin_table = om, provenance_age_fin_table = "p",
     age_min_ajustement = NULL, age_max_ajustement = NULL, ages_sensibilite = as.double(min(age)),
     taux_techniques = 0, convention_paiement = "a_echoir", variantes_age_fin_table = numeric(0),

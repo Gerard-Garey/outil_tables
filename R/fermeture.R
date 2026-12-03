@@ -45,9 +45,10 @@
 #    serie_kannisto_non_tronquee() : restitutions sensibilite_variantes et
 #    sensibilite de l'étape (point 8.4 ; rien dans x$table).
 #
-#  Ce module n'appelle que `outils` (refuser(), formuler(), forme_exacte(),
-#  valeurs_entieres_double(), avertissements_vides(), texte_moteur(),
-#  denombrement_entier() : décès en integer, ADR 0009, point 9.6) et
+#  Ce module n'appelle que `outils` (refuser(), avertir(), formuler(),
+#  forme_exacte(), valeurs_entieres_double(), avertissements_vides(),
+#  texte_moteur(), denombrement_entier() : décès en integer, ADR 0009,
+#  point 9.6) et
 #  `donnees` (citer(), liste_guillemets(), MODALITES_SEXE, AGE_ABERRANT)
 #  (ADR 0007, point 2.1 ; ADR 0020, point 13). Aucun aléa, aucun verdict.
 # -----------------------------------------------------------------------------
@@ -182,7 +183,7 @@ STATUTS_FERMETURE <- local({
                             "qx_construite_nulle : rapport non d\u00e9fini, les deux q restitu\u00e9s)")),
     c("attendus", paste("A_x = E^c_x m_x, m_x = \u2212ln(1 \u2212 q_x) de la table finale, tenue pour fixe ; d\u00e9c\u00e8s et exposition",
                         "somm\u00e9s sur les ann\u00e9es sous une table par ann\u00e9e")),
-    c("intervalle", paste("intervalle exact de Poisson (Garwood) sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1 \u2212 niveau)/2, O),",
+    c("intervalle", paste("intervalle exact de Poisson sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1 \u2212 niveau)/2, O),",
                           "qgamma((1 + niveau)/2, O + 1)] / A, borne inf\u00e9rieure 0 si O = 0 ; exact sous O ~ Poisson(\u03b8 A)",
                           "\u00e0 table fix\u00e9e ; il porte sur O/A, non sur la loi de fermeture ; non calibr\u00e9 aux \u00e2ges remplac\u00e9s",
                           "de la plage d'ajustement, o\u00f9 la loi a \u00e9t\u00e9 ajust\u00e9e sur ces m\u00eames observations (\u00e0 travers la",
@@ -269,7 +270,8 @@ STATUTS_KANNISTO_K2 <- local({
                                       "Kannisto suppos\u00e9e exacte sur la plage d'ajustement, unit\u00e9s",
                                       "ind\u00e9pendantes), valeur obtenue par approximation num\u00e9rique (\u00e9cart",
                                       "r\u00e9siduel de l'ordre de 1e-8 erreur type)")),
-    c("intervalles_parametres", paste("intervalles de Wald \u03b8\u0302_j \u00b1 z se_j, z = qnorm((1 + niveau)/2),",
+    c("intervalles_parametres", paste("intervalles normaux sur l'\u00e9chelle de \u03b8 = (ln b, c) :",
+                                          "\u03b8\u0302_j \u00b1 z se_j, z = qnorm((1 + niveau)/2),",
                                           "erreurs types tir\u00e9es de l'inverse de l'information de Fisher attendue au",
                                           "point estim\u00e9, calcul\u00e9e sur la plage d'ajustement ; asymptotiques et",
                                           "conditionnels \u00e0 la forme de Kannisto (l'erreur de mod\u00e8le n'est pas",
@@ -322,7 +324,7 @@ STATUTS_KANNISTO_K2 <- local({
                                 "restitu\u00e9s)")),
     c("attendus", paste("A_x = E^c_x m_x, m_x = \u2212ln(1 \u2212 q_x) de la table finale, tenue pour fixe ;",
                             "d\u00e9c\u00e8s et exposition somm\u00e9s sur les ann\u00e9es sous une table par ann\u00e9e")),
-    c("intervalle", paste("intervalle exact de Poisson (Garwood) sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1",
+    c("intervalle", paste("intervalle exact de Poisson sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1",
                               "\u2212 niveau)/2, O), qgamma((1 + niveau)/2, O + 1)] / A, borne inf\u00e9rieure 0 si O = 0",
                               "; exact sous O ~ Poisson(\u03b8 A) \u00e0 table fix\u00e9e ; il porte sur O/A, non sur la",
                               "loi de fermeture ; non calibr\u00e9 aux \u00e2ges remplac\u00e9s de la plage d'ajustement,",
@@ -374,7 +376,7 @@ STATUTS_KANNISTO_K1 <- local({
                                 "restitu\u00e9s)")),
     c("attendus", paste("A_x = E^c_x m_x, m_x = \u2212ln(1 \u2212 q_x) de la table finale, tenue pour fixe ;",
                             "d\u00e9c\u00e8s et exposition somm\u00e9s sur les ann\u00e9es sous une table par ann\u00e9e")),
-    c("intervalle", paste("intervalle exact de Poisson (Garwood) sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1",
+    c("intervalle", paste("intervalle exact de Poisson sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1",
                               "\u2212 niveau)/2, O), qgamma((1 + niveau)/2, O + 1)] / A, borne inf\u00e9rieure 0 si O = 0",
                               "; exact sous O ~ Poisson(\u03b8 A) \u00e0 table fix\u00e9e ; il porte sur O/A, non sur la",
                               "loi de fermeture ; non calibr\u00e9 aux \u00e2ges remplac\u00e9s de la plage d'ajustement,",
@@ -473,7 +475,7 @@ STATUTS_COALE_KISKER <- local({
     c("discontinuite", commun("discontinuite")),
     c("remplacement", commun("remplacement")),
     c("attendus", commun("attendus")),
-    c("intervalle", paste("intervalle exact de Poisson (Garwood) sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1 \u2212 niveau)/2, O),",
+    c("intervalle", paste("intervalle exact de Poisson sur O/A, au niveau d\u00e9clar\u00e9 : [qgamma((1 \u2212 niveau)/2, O),",
                           "qgamma((1 + niveau)/2, O + 1)] / A, borne inf\u00e9rieure 0 si O = 0 ; exact sous O ~ Poisson(\u03b8 A)",
                           "\u00e0 table fix\u00e9e ; il porte sur O/A, non sur la loi de fermeture ; non calibr\u00e9 aux \u00e2ges de la",
                           "fen\u00eatre de pente lus par la proc\u00e9dure (\u00e0 travers la table construite) ; ailleurs, contr\u00f4le",
@@ -1163,8 +1165,12 @@ valeurs_kannisto <- function(ln_b, c, ages, segment = NULL, methode, variante = 
 
 # S(omega) / S(x_r) = exp(-(H(omega) - H(x_r))) sous la loi ajustée non
 # tronquée, en forme close (même identité que force_cellule_kannisto() sur
-# [x_r, omega) ; A6, § 1.8) ; réemployée par #432. Forme hybride (suites de
-# l'audit de #431, C2 ; spécification d'actuary-approfondi de #236, § 7) : la
+# [x_r, omega) ; A6, § 1.8) ; appelée dans le module par
+# survie_kannisto_controlee() seulement (restitution
+# survie_loi_fin_sur_raccordement de K1 et K2) ; le code de #432 ne l'appelle
+# pas, ses tests (test_facteur_rente.R) la prennent pour référence de la
+# somme directe. Forme hybride (suites de l'audit de #431, C2 ;
+# spécification d'actuary-approfondi de #236, § 7) : la
 # forme close si expm1(c (omega - x_r)) est fini (bits inchangés) ; sinon,
 # forme log-stable H(omega) - H(x_r) = (sp(ln b + c omega) - sp(ln b + c
 # x_r)) / c, sp(u) = ln(1 + e^u) = max(u, 0) + log1p(e^-|u|) (identité
@@ -1397,9 +1403,9 @@ ages_pente_negative_coale_kisker <- function(a) {
 
 # --- observations en zone fermée (A3 ; ADR 0020, point 16.4 ; spécification, § 1.6)
 
-# Intervalle exact de Poisson (Garwood) de O/A au niveau `niveau` : même
-# arithmétique que stats::poisson.test(O, A, conf.level = niveau)$conf.int.
-intervalle_garwood_fermeture <- function(o, a, niveau) {
+# Intervalle exact de Poisson de O/A au niveau `niveau` : même arithmétique
+# que stats::poisson.test(O, A, conf.level = niveau)$conf.int.
+intervalle_poisson_exact_fermeture <- function(o, a, niveau) {
   alpha <- (1 - niveau) / 2
   c(if (o == 0) 0 else stats::qgamma(alpha, o), stats::qgamma(1 - alpha, o + 1)) / a
 }
@@ -1464,7 +1470,7 @@ observations_zone_fermee <- function(cles, ages_fermes, sommes, niveau) {
     A <- sum(attendus[dans])
     if (!(A > 0)) return(c(base, list(attendus = A, rapport_oa = NA_real_, borne_inf = NA_real_, borne_sup = NA_real_),
                            list(etat = "attendus_nuls")))
-    b <- intervalle_garwood_fermeture(base$evenements, A, niveau)
+    b <- intervalle_poisson_exact_fermeture(base$evenements, A, niveau)
     c(base, list(attendus = A, rapport_oa = base$evenements / A, borne_inf = b[1L], borne_sup = b[2L],
                  etat = "produite"))
   }
@@ -2053,9 +2059,10 @@ sensibilite_fermeture <- function(construite, lignes_seg, valeurs_seg, segs, cle
 # Restitutions propres à Kannisto K2 d'un segment (§ 1.4 et 1.6), à partir du
 # point estimé : erreurs types et covariance de theta = (ln b, c) par
 # l'inverse de l'information de Fisher attendue I(phi^) (transformée par T =
-# [[1, -t0], [0, 1]]), intervalles de Wald, et par âge de la plage : force de
-# cellule (forme close sur (ln b, c)), bornes de la méthode delta sur logit,
-# attendus, résidus de Pearson et de déviance (0 ln 0 = 0), état.
+# [[1, -t0], [0, 1]]), intervalles normaux sur l'échelle de theta, et par âge
+# de la plage : force de cellule (forme close sur (ln b, c)), bornes de la
+# méthode delta sur logit, attendus, résidus de Pearson et de déviance
+# (0 ln 0 = 0), état.
 #   ages, D, E : âges de la plage et sommes ; centre : t0 ; a, c_ : point
 #   centré ; ln_b : a - c_ t0 ; V : inverse de I(phi^) ; z : quantile.
 # Rend list(theta : list des colonnes de segments, ages : data.frame sans
@@ -2090,7 +2097,9 @@ restitutions_kannisto_k2 <- function(ages, D, E, centre, a, c_, ln_b, V, z) {
 # § 4 et 6).
 #   construite   : table construite de l'étape productrice (contrat contrôlé
 #                  par construire_table()), en valeur ; plage_ages : sa plage ;
-#   exposition   : table de l'étape exposition ; par_annee, segmentation ;
+#   exposition   : table de l'étape exposition (sommée sur toutes ses lignes
+#                  par sommes_zone_fermee(), années comprises sous
+#                  par_annee : aucun argument par_annee) ; segmentation ;
 #   methode, niveau, cle_sexe, cle_segment, age_raccordement, age_fin_table,
 #   provenance_age_fin_table, age_min_ajustement, age_max_ajustement (NULL
 #   sous la procédure de type Coale-Kisker), age_terminal, force_terminale,
@@ -2118,7 +2127,7 @@ restitutions_kannisto_k2 <- function(ages, D, E, centre, a, c_, ln_b, V, z) {
 # seulement, ages_fermes, remplacement, observations_ages,
 # observations_groupes, sensibilite_variantes, sensibilite), diagnostics,
 # avertissements).
-calculer_fermeture <- function(construite, plage_ages, exposition, par_annee, segmentation, methode, niveau, cle_sexe,
+calculer_fermeture <- function(construite, plage_ages, exposition, segmentation, methode, niveau, cle_sexe,
                                cle_segment, age_raccordement, age_fin_table, provenance_age_fin_table,
                                age_min_ajustement, age_max_ajustement, ages_sensibilite, taux_techniques,
                                convention_paiement, variantes_age_fin_table, variante_methode,

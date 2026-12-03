@@ -565,6 +565,40 @@ TRANSITIONS_EN_COURS <- list()
 # (exécution 46939815716, sur caebf60) : transition_432() et les constantes
 # *_432 retirées.
 
+# Transition #440 (B47, claude/fermeture-textes, étape (1) ; lecture de
+# regulatory-approfondi et textes d'actuary-approfondi, (0′) de B47, § 1 ;
+# M200, M267 ; précédent de déclaration : #432, M667) : appellations
+# d'auteur retirées des statuts de l'étape fermeture, textes seuls.
+# « (Garwood) » retiré de la ligne « intervalle » (R18, R19, R20) ;
+# « intervalles de Wald » remplacé par « intervalles normaux sur l'échelle de
+# θ = (ln b, c) : » dans la ligne « intervalles_parametres » (Kannisto K2 :
+# R19 seule). Aucun autre chemin ne change. Valeurs nouvelles dérivées de la
+# référence par remplacement littéral (fixed = TRUE), une occurrence exigée
+# par ligne, sans lire le package. À clore par la régénération unique (R) de
+# B47, avec transition_440() et les constantes *_440.
+STATUTS_440 <- "etapes/fermeture/parametres/statuts/"
+REMPLACEMENTS_440 <- list(
+  intervalle = c(" (Garwood)", ""),
+  intervalles_parametres = c("intervalles de Wald \u03b8\u0302_j \u00b1 z se_j,",
+                             "intervalles normaux sur l'\u00e9chelle de \u03b8 = (ln b, c) : \u03b8\u0302_j \u00b1 z se_j,"))
+transition_440 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  grandeurs <- ref[[paste0(STATUTS_440, "grandeur")]]
+  statuts <- ref[[paste0(STATUTS_440, "statut")]]
+  k <- which(grandeurs %in% names(REMPLACEMENTS_440))
+  if (!length(k)) stop(sprintf("transition_440(%s) : aucune ligne intervalle ni intervalles_parametres", id))
+  nouveaux <- vapply(k, function(i) {
+    r <- REMPLACEMENTS_440[[grandeurs[i]]]
+    n <- lengths(regmatches(statuts[i], gregexpr(r[1L], statuts[i], fixed = TRUE)))
+    if (n != 1L) stop(sprintf("transition_440(%s) : ligne %s, %d occurrence(s) de « %s » au lieu d'une", id,
+                              grandeurs[i], n, r[1L]))
+    sub(r[1L], r[2L], statuts[i], fixed = TRUE)
+  }, "")
+  list(issue = "#440", plans = id, changements = list(
+    list(chemin = paste0(STATUTS_440, "statut"), nature = "valeur de chaîne", valeurs = nouveaux, positions = k)))
+}
+TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, lapply(c("R18", "R19", "R20"), transition_440))
+
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
                           "valeur de chaîne" = c("valeurs", "positions"),
