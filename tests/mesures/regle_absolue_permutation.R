@@ -28,7 +28,9 @@
 #
 #  Comparaison : objet nominal = fichier commité tests/reference/<plan>.tsv
 #  (contrôlé identique à l'objet recalculé sur la même machine : premier
-#  bloc de la sortie) ; objet permuté aplati par aplatir_construction(). Les
+#  bloc de la sortie ; un contrôle d'entrée en échec arrête le script avec le
+#  code 1 avant toute permutation, #444) ; objet permuté aplati par
+#  aplatir_construction(). Les
 #  empreintes qui dépendent de l'ordre des lignes (fiche/empreintes/donnees
 #  et lignes @empreinte de etapes/donnees/resultat/) sont recopiées du
 #  nominal dans l'objet permuté, et elles seules, pour que la comparaison
@@ -181,12 +183,20 @@ if (MODE_430 && !file.exists(file.path(RACINE, "tests", "reference", paste0(PLAN
 } else {
 if (MODE_430) cat(sprintf("Objet nominal de %s : fichier commité tests/reference/%s.tsv (rejeu (h) 5)\n", PLAN_F, PLAN_F))
 NOMINAUX <- lapply(PLANS, function(p) lire_reference(file.path(RACINE, "tests", "reference", paste0(p$identifiant, ".tsv"))))
+ECHECS_ENTREE <- character(0)
 for (id in names(PLANS)) {
   t0 <- proc.time()[["elapsed"]]
   r <- comparer_references(NOMINAUX[[id]], aplatir_plan(ENTREES[[PLANS[[id]]$entree]], PLANS[[id]]))
   cat(sprintf("Contrôle d'entrée, %s : objet recalculé contre le fichier commité : %s (%d grandeurs, %d identiques ; %.1f s)\n", id,
               if (r$ok) "OK" else "ECHEC", nrow(r$grandeurs), sum(r$grandeurs$verdict == "identique"),
               proc.time()[["elapsed"]] - t0))
+  if (!r$ok) ECHECS_ENTREE <- c(ECHECS_ENTREE, id)
+}
+if (length(ECHECS_ENTREE)) {
+  # Un nominal en écart au fichier commité fausserait toutes les comparaisons : arrêt avant toute permutation.
+  cat(sprintf("\nECHEC : contrôle d'entrée en écart pour %s ; arrêt avant toute permutation (le nominal n'est pas le fichier commité : comparaisons sans objet)\n",
+              paste(ECHECS_ENTREE, collapse = ", ")))
+  quit(save = "no", status = 1L, runLast = FALSE)  # sortie délibérée : sans la garde .Last (voir tests/harnais.R)
 }
 }
 cat("\n")
