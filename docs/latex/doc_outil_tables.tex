@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{02/12/2026}
+\newcommand{\datedoc}{03/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -18944,9 +18944,14 @@ fermeture de Kannisto~K2 sur la même table
 (section~\ref{sec:fermeture-kannisto}) et R20 une fermeture par la
 procédure de type Coale-Kisker (section~\ref{sec:fermeture-coale-kisker}),
 chacun avec la sensibilité (section~\ref{sec:fermeture-sensibilite})~; la
-batterie de reproductibilité vérifie que R19 et R15 ont les mêmes grandeurs
-hors des étapes \code{fermeture} et \code{coherence\_regularite} (test
-T70~; aucun test semblable n'est écrit pour R20).\par}
+batterie de reproductibilité vérifie que R18, R19 et R20 ont chacun, avec
+R15 (même jeu et même graine, plan de R15 auquel s'ajoute l'étape
+\code{fermeture}, sensibilité comprise, d'où la nature \code{finale} de
+\code{coherence\_regularite}), des grandeurs de \code{etapes/}
+identiques, sans tolérance, hors des étapes \code{fermeture} et
+\code{coherence\_regularite} et hors des attributs de \code{etapes/},
+dont \code{etapes/@noms} (tests T42, T70 et~T79, dans
+\code{tests/}\allowbreak\code{test\_reproductibilite.R}).\par}
 
 \subsubsection*{Jugement d'une fermeture sur jeu simulé}
 
@@ -27041,8 +27046,9 @@ ne couvrent pas et dont l'étape fermeture restitue les observations, sans
 verdict~; enfin la phrase de \code{regulatory}~: les conditions
 d'application et de validité de la table, dont son domaine d'âges, sont
 définies par le certificateur, avec renvoi au rapport 2015 de la
-Commission d'agrément, p.~17, cité d'après \code{regulatory}, non relu
-par la présente documentation~; «~dont son domaine d'âges~» est une
+Commission d'agrément, p.~17 (section~\ref{sec:references}~; page relue
+sur son image par \code{regulatory} le 02/12/2026 et, pour la présente
+documentation, sur le texte extrait du même PDF le 03/12/2026)~; «~dont son domaine d'âges~» est une
 lecture de l'outil, la source visant les «~éléments certifiés~», et la
 correction de ce texte du rapport est renvoyée à une issue), puis la \emph{phrase neutre} fixe
 d'E2.27, (2), précédée de «~Segment~» et du libellé du segment~: «~Les
@@ -27074,7 +27080,7 @@ mention dans un rapport de construction (le règlement délégué (UE)
 2015/35, art.~22, §~1, s'adresse à l'entreprise qui calcule la meilleure
 estimation~; A132-18, 2\textsuperscript{o}, b), soumet la table d'expérience à la
 certification d'un actuaire indépendant agréé, et le rapport 2015 de la
-Commission d'agrément (p.~17) demande au certificateur de «~définir
+Commission d'agrément (p.~17~; section~\ref{sec:references}) demande au certificateur de «~définir
 précisément les conditions d'application et de validité des éléments
 certifiés~»), et citer l'art.~22 sans condition rattacherait au régime
 prudentiel une table d'un autre usage (motifs de \code{regulatory},
@@ -30818,7 +30824,28 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     (issue~\#248)~; section~\ref{sec:coherence-regularite}~; chap.~1,
     II.1 (p.~5/40), III et IV (p.~6/40), citations relues le 29/11/2026
     sur le texte extrait du même PDF (SHA-256 remesuré)~;
-    section~\ref{sec:unite-observation}.\par}
+    section~\ref{sec:unite-observation}~; chap.~3, II (p.~22/40) et
+    II.5 (p.~24 et 25/40), citations relues le 02/12/2026 sur l'image des
+    p.~22, 24 et~25~; sections~\ref{sec:fermeture-kannisto}
+    et~\ref{sec:fermeture-sensibilite}, et, pour II.5 (p.~24 et 25/40),
+    section~\ref{sec:loi-vraie}~; chap.~4, II.1 (p.~37/40),
+    citation relue sur l'image de la p.~37 par \code{regulatory} le
+    02/12/2026~; section~\ref{sec:fermeture-coale-kisker}~; texte extrait
+    des p.~22, 24, 25 et~37 relu le 03/12/2026 (SHA-256 remesuré le
+    même jour).\par}
+  \item {\sloppy Institut des actuaires, Commission d'agrément,
+    \emph{Rapport de la Commission d'agrément 2015}
+    (\url{https://www.institutdesactuaires.com/global/gene/link.php?doc_id=8243&fg=1},
+    consulté les 14/10, 25/10 et 05/11/2026 d'après
+    \code{docs/recherche/}\allowbreak\code{2026-11-05-sources-v1.md},
+    §~2.3, puis le 03/12/2026~; SHA-256
+    \code{8e663a9968a64d68c22d74d135ece9fc}\allowbreak\code{06ac94155f9fc2cd6c1e648e310dc395}
+    remesuré le 03/12/2026, égal à celui que consigne ce rapport de
+    recherche), p.~17 (le
+    certificateur doit «~définir précisément les conditions d'application
+    et de validité des éléments certifiés~»~; page relue sur son image
+    par \code{regulatory} le 02/12/2026, texte extrait du même PDF relu le
+    03/12/2026)~; section~\ref{sec:rapport-fige}.\par}
   \item M.~Matsumoto, T.~Nishimura, \emph{Mersenne Twister: a
     623-dimensionally equidistributed uniform pseudo-random number generator},
     \emph{ACM Transactions on Modeling and Computer Simulation}, 8, 1998,
