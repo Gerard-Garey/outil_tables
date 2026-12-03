@@ -6,7 +6,8 @@ Passation rédigée en fin de branche, à l'étape (9), sur la demande du mainte
 
 - **Branche de travail** : `claude/fermeture-textes` (B47), PR **#442**. La tête est le commit qui porte ce fichier.
 - **Plan** (D8 (a), M683 ; `docs/feuille-de-route.md`, § 1.50) : #440, #443, #445, #439, #447. **Tout est fait**, de (0) à (9).
-- **Sortie du brouillon** : à faire une fois « Tests (R 4.3.3) » vert sur la tête (voir « CI » ci-dessous). Ensuite, la fusion revient au mainteneur, par commit de fusion.
+- **Sortie du brouillon** : faite le 03/12/2026. La PR #442 est ouverte, hors brouillon, après une CI verte sur `9d74592` (quatre jobs `success`). Le corps de la PR est à jour : avancement, résultats, escalades, bilan du journal, cases de contrôle cochées.
+- **Prochaine étape** : fusion par le mainteneur, par commit de fusion (ni squash ni rebase). Après la fusion, vérifier que #440, #443, #445, #439 et #447 sont fermées. Une fois `main` fusionnée, ce handoff devient celui de `main`.
 - **Prochain numéro de décision libre** : **M686**. La session n'a ouvert aucun numéro.
 - **Consignation de fin** : `9a29cb0`, rédigée par `architect` (§ 1.50, § 2, § 3, § 5 ; ADR 0020 annoté le 03/12/2026). Elle cite `20185d8` comme tête ; le PDF de la CI a été commité ensuite, en `dfdc1b0`.
 
@@ -33,8 +34,9 @@ Passation rédigée en fin de branche, à l'étape (9), sur la demande du mainte
 - **`EMPREINTE_CODE`** à la tête : `4be386ed5fd87ec769ad1c5109af6537`. Elle change depuis `1f81585` par les seuls commentaires de `6725a7d`. L'ancienne valeur `3f9066ec…` reste dans la ligne d'en-tête `# fiche$empreintes/code` de R18 à R20, qui n'est pas comparée.
 - **CI** :
   - `5303b0d` : quatre jobs `success` ;
-  - `20185d8` : « Documentation », « Contrôles du dépôt » et « Absence de Java » `success`, « Tests » annulé par la poussée suivante.
-  - **À vérifier sur la tête avant la sortie du brouillon.**
+  - `20185d8` : « Documentation », « Contrôles du dépôt » et « Absence de Java » `success`, « Tests » annulé par la poussée suivante ;
+  - `9d74592` : quatre jobs `success`, dont « Tests (R 4.3.3) ».
+  - La CI du commit qui porte ce fichier est à constater avant la fusion : il ne change que `docs/handoff.md`.
 
 ## Revues
 
@@ -51,7 +53,7 @@ Passation rédigée en fin de branche, à l'étape (9), sur la demande du mainte
 
 ## Points ouverts pour le mainteneur
 
-1. **Sortie du brouillon et fusion de la PR #442**, une fois la CI verte.
+1. **Fusion de la PR #442** (hors brouillon, CI verte).
 2. **Issues proposées, non créées** : texte complet au § 3 de la feuille de route et dans les comptes rendus de la session.
    - **A** (`actuary`) : réserve de surdispersion des intervalles de K2 (`STATUTS_KANNISTO_K2`), à aligner sur la mention d'indépendance (unité contrat). L'hétérogénéité seule ne sur-disperse pas le comptage. À la même occasion, revoir « exactement de Poisson » dans « Ce que le jugement n'établit pas ».
    - **B** (`actuary`, nits de `/code-review`) : refus K2.
