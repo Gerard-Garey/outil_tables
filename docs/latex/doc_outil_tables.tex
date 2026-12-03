@@ -18745,8 +18745,16 @@ statuts de la méthode, visées par \code{actuary} le 02/12/2026)~:
     $\omega$, $q_\omega = 1$ au plus fort), si bien que l'erreur relative de
     troncature de la série est au plus $\varepsilon$ en arithmétique
     exacte. $B$ décroît en $T$~; $T$ est cherché par pas doublés depuis
-    $\omega$, puis par bissection. La minimalité de $T$ n'est pas testée
-    (issue~\#439). Garde-fou~: si $T$ atteint $\omega + 5\,000$
+    $\omega$, puis par bissection. \textbf{Minimalité de $T$} (résultat
+    exact par construction)~: la borne basse de la recherche est toujours
+    un âge où $B$ a été évalué au-dessus de $\varepsilon$, ou $\omega - 1$,
+    la borne haute un âge où $B \le \varepsilon$, et la recherche s'arrête
+    quand elles sont contiguës~; comme $B$ est strictement décroissant en
+    $T$ sous $c > 0$, $T$ est le plus petit âge au moins égal à $\omega$
+    tel que $B(T) \le \varepsilon$, soit $B(T - 1) > \varepsilon$ ou
+    $T = \omega$ (contrôlé par le test FR9, issue~\#439,
+    section~\ref{sec:fermeture-verifications}). Garde-fou~: si $T$ atteint
+    $\omega + 5\,000$
     (\code{SERIE\_KANNISTO\_PLAFOND}) sans que le reste soit ainsi majoré,
     les valeurs valent \code{NA} sous l'état
     \code{troncature\_non\_atteinte} (\code{ETATS\_SENSIBILITE}), sans
@@ -19001,6 +19009,15 @@ la variante \code{table\_finale} \code{identical()} à la table finale
 (FR7), trois formes de la part de la zone fermée ($10^{-12}$, FR8), série
 non tronquée contre une somme directe jusqu'à $x_r + 3\,000$ par
 \code{survie\_kannisto()} ($10^{-13}$), majorant au plus $\varepsilon$,
+âge de troncature $T$ au moins égal à $\omega$ et minimal
+($B(T - 1) > \varepsilon$ ou $T = \omega$, issue~\#439~: sous~K1 et
+sous~K2, \code{serie\_kannisto\_non\_tronquee()} rappelée avec ses
+arguments reconstruits, $T$ rejoué \code{identical()} à
+\code{age\_troncature\_serie}, $B(T - 1)$ lu au majorant d'un appel au
+plafond injecté à $T - 1$, état \code{troncature\_non\_atteinte}~; sur les
+jeux du test, $T = 146$ et~151 pour $\omega = 110$ et~115, la branche
+$T = \omega$ n'étant pas exercée~; témoin~: une bissection arrêtée un pas
+trop tôt rend $T$ trop grand d'une année et fait échouer le test),
 valeurs strictement croissantes de $\omega'$ à la série non tronquée,
 plafond injecté (état \code{troncature\_non\_atteinte}, majorant recalculé
 dans le test) et illustration de l'issue~\#432 retrouvée sur la rente
