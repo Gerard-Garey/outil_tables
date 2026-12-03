@@ -206,9 +206,10 @@ for (nr in names(REPLIQUES)) {
     fa2 <- stats::pbinom(m2 - 1, R_JEUX, 0.95)
     m3 <- stats::qchisq(c(0.0015, 0.9985), 2 * np)
     v1 <- cj >= m1[1L] && cj <= m1[2L]; v2 <- sum(simult) >= m2; v3 <- sum(W) >= m3[1L] && sum(W) <= m3[2L]
+    # La borne de fausse alarme totale est arrondie vers le haut (%.4f arrondirait au plus proche : 0,00815 -> « 0,0081 », faux).
     cat(sprintf("critères : (M1) conjointe %d dans [%d ; %d] (fausse alarme exacte %.4f) : %s ; (M2) simultanée %d >= %d (fausse alarme exacte %.4f) : %s ; (M3) Σ W %.2f dans [%.2f ; %.2f] (fausse alarme 0,003, asymptotique) : %s ; fausse alarme totale <= %.4f\n",
                 cj, m1[1L], m1[2L], fa1, if (v1) "accepté" else "REJETÉ", sum(simult), m2, fa2, if (v2) "accepté" else "REJETÉ",
-                sum(W), m3[1L], m3[2L], if (v3) "accepté" else "REJETÉ", fa1 + fa2 + 0.003))
+                sum(W), m3[1L], m3[2L], if (v3) "accepté" else "REJETÉ", ceiling((fa1 + fa2 + 0.003) * 1e4) / 1e4))
   }
 }
 bilan(code_sortie = FALSE)
