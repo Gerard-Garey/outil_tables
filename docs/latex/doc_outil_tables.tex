@@ -17435,10 +17435,12 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     définie positive au dernier point évalué, où l'algorithme s'arrête
     sans convergence, aucune des deux ne permettant d'y calculer un
     pas~; le message nomme les deux matrices et donne le nombre
-    d'itérations~; constaté quand le maximum n'existe pas, sur le jeu
-    des tests à décès concentrés au dernier âge de la plage ($\hat c$
-    croissant au fil des itérations, $I$ devenant non finie, donc non
-    définie positive au sens de \code{information\_definie\_positive()})~;
+    d'itérations~; constaté sur le jeu des tests à décès concentrés
+    au dernier âge de la plage, où le maximum n'existe pas (résultat
+    exact~: la vraisemblance n'approche son supremum que quand
+    $c \to \infty$)~; $\hat c$ y croît en tendance, sans être monotone,
+    et $I$ devient non finie, donc non définie positive au sens de
+    \code{information\_definie\_positive()}~;
     (b)~état \code{information}, décrément sous le seuil avec $M = I$,
     $J$ non définie positive~: le point stationnaire n'est pas un maximum
     local strict~; (c)~état \code{convergee}, information de Fisher non
