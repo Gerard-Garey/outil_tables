@@ -48,9 +48,11 @@
 #  Ce module n'appelle que `outils` (refuser(), avertir(), formuler(),
 #  forme_exacte(), valeurs_entieres_double(), avertissements_vides(),
 #  texte_moteur(), denombrement_entier() : décès en integer, ADR 0009,
-#  point 9.6) et
-#  `donnees` (citer(), liste_guillemets(), MODALITES_SEXE, AGE_ABERRANT)
-#  (ADR 0007, point 2.1 ; ADR 0020, point 13). Aucun aléa, aucun verdict.
+#  point 9.6),
+#  `donnees` (citer(), liste_guillemets(), MODALITES_SEXE, AGE_ABERRANT) et
+#  `brut` pour mention_independance() seule, par la constante
+#  MENTION_INTERVALLE_FERMETURE (#443) (ADR 0007, point 2.1 ; ADR 0020,
+#  point 13). Aucun aléa, aucun verdict.
 # -----------------------------------------------------------------------------
 
 # Méthodes de fermeture (#430 ; #431 : kannisto_k2 et kannisto_k1 ; #433 :
@@ -1895,7 +1897,8 @@ valeurs_zone_fermee <- function(methode, a, ages_z, omega, segment, variante = N
 # valeur non tronquée) : B = v^(T - x) l_T/l_x / expm1(delta + mu(T)) (rente,
 # échue comme à échoir ; e au taux 0), B = v^(T - x) l_T/l_x / (mu(T) + delta)
 # pour e̊ (au taux 0), mu croissante et DeltaH_t >= mu(T) pour t >= T. T est
-# trouvé par pas doublés depuis omega puis par bissection (B décroît en T).
+# trouvé par pas doublés depuis omega puis par bissection (le majorant relatif max(B / valeur tronquée),
+# comparé à SERIE_KANNISTO_EPSILON, décroît en T).
 #   q_avant, a0 : q construits aux âges < x_r et premier âge ; ln_b, c_ :
 #   loi ajustée ; x_r, omega ; ages, taux, convention ; minorants :
 #   grandeurs_sensibilite() de la table tronquée ; segment, methode,

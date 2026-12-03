@@ -153,9 +153,10 @@ PORTEE_PROBABILITE <- c(
 # tests reste celle de la validation contre une table, dont les statistiques
 # ne sont pas des contrastes entre segments. Définie dans le module brut, premier de ses
 # appelants (ORDRE_MODULES), appelée à l'installation par les tables de
-# statuts de brut, lissage, positionnement et validation ; chaîne non
-# marquée, comme les littéraux auxquels elle est collée (le texte_moteur() de
-# chaque table la marque).
+# statuts de brut, lissage, positionnement, validation et fermeture (une fois,
+# par MENTION_INTERVALLE_FERMETURE, qui marque la chaîne UTF-8 avant paste() :
+# R/fermeture.R, #443) ; chaîne non marquée, comme les littéraux auxquels elle
+# est collée (le texte_moteur() de chaque table la marque).
 mention_independance <- function(nature, objet = NULL) {
   natures <- c("tests", "intervalle", "credibilite", "variance", "valeur_h0", "niveau", "ecart_minimal",
                "brut_intervalle", "brut_variance", "contraste_segments", "tests_segments")
