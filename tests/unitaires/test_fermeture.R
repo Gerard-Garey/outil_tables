@@ -935,10 +935,14 @@ verifier("T53 (N) refus de K2, un cas par motif, module fermeture, segment dans 
   E <- rep(100, 21L)
   dern <- refus_de(k2_direct(ex_de(80:100, E, c(rep(0, 20L), 5))))
   dec <- refus_de(k2_direct(ex_de(80:100, E47, round(E47 * rev(FC(-10, 0.1, X47))))))
-  inj <- avec_ajustement(function(...) list(etat = "information", a = 0, c = 0.1, iterations = 2L, J = NULL, I = NULL))
-  info <- refus_de(inj(TC100, c(40, 100), ex_de(80:100, E, rep(1, 21L)), "sexe", "kannisto_k2", 0.95, "H",
-                       character(0), 95, 110, "x", 80, 100, 60, 0, "a_echoir", numeric(0), "aucune", NULL, NULL, NULL,
-                       NULL))
+  # (b) J non définie positive, I définie positive (état information) ; (a) ni J ni I (#445).
+  appel_inj <- function(f_aj) refus_de(avec_ajustement(f_aj)(TC100, c(40, 100), ex_de(80:100, E, rep(1, 21L)), "sexe",
+                       "kannisto_k2", 0.95, "H", character(0), 95, 110, "x", 80, 100, 60, 0, "a_echoir", numeric(0),
+                       "aucune", NULL, NULL, NULL, NULL))
+  info <- appel_inj(function(...) list(etat = "information", a = 0, c = 0.1, iterations = 2L, J = matrix(1, 2L, 2L), I = diag(2)))
+  info_a <- appel_inj(function(...) list(etat = "information", a = 0, c = 0.1, iterations = 2L, J = matrix(1, 2L, 2L),
+                                         I = matrix(1, 2L, 2L)))
+  info_r <- refus_de(k2_direct(ex_de(80:100, c(rep(100, 20L), 5), c(rep(0, 20L), 1))))
   tous(list(
     centrale = controle(refus_de(construire_table(j, ro, p)), "kannisto_k2_exposition_centrale_absente"),
     sans_expo = controle(refus_de(k2_direct(ex_de(80:100, replace(E, 3L, 0), rep(1, 21L)))),
@@ -950,7 +954,14 @@ verifier("T53 (N) refus de K2, un cas par motif, module fermeture, segment dans 
       identical(dern$details$segment, c(sexe = "H")),
     information = !tablexp:::information_definie_positive(matrix(1, 2L, 2L)) &&
       tablexp:::information_definie_positive(diag(2)) &&
-      isTRUE(controle(info, "kannisto_k2_information_non_definie_positive", fragment = "observée")),
+      isTRUE(controle(info, "kannisto_k2_information_non_definie_positive", fragment = "observée")) &&
+      !grepl("de Fisher", conditionMessage(info), fixed = TRUE),
+    information_ni_j_ni_i = isTRUE(controle(info_a, "kannisto_k2_information_non_definie_positive",
+                                            fragment = c("observée", "de Fisher", "après 2 itération(s)"))),
+    # (a) par le chemin réel, sans injection (#445) ; ni itérations, ni ln b, ni c contrôlés (libm)
+    information_ni_j_ni_i_reel = isTRUE(controle(info_r, "kannisto_k2_information_non_definie_positive",
+                                                 fragment = "ni la matrice d'information observée")) &&
+      identical(info_r$details$etat, "information"),
     pente = controle(dec, "kannisto_k2_pente_non_positive") && dec$details$c < 0))
 })
 # Branche `information` d'ajuster_kannisto_k2() (constat M1 de l'audit de

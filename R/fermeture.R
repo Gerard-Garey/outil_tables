@@ -1841,15 +1841,27 @@ ajuster_methode_fermeture <- function(construite, lignes_seg, valeurs_seg, segs,
                 c(list(segment = valeurs_seg[[s]], etat = r$etat, iterations = r$iterations, ln_b = r$a - r$c * t0,
                        c = r$c), objet))
       fisher_ok <- identical(r$etat, "convergee") && information_definie_positive(r$I)
-      if (!fisher_ok)
+      if (!fisher_ok) {
+        # Trois cas (#445) : (a) ni J ni I (l'algorithme s'arr\u00eate au dernier point \u00e9valu\u00e9 ; I rendue par
+        # ajuster_kannisto_k2()) ; (b) I d\u00e9finie positive, J non (convergence) ; (c) \u00e9tat convergee, I non.
+        ni_j_ni_i <- identical(r$etat, "information") && !information_definie_positive(r$I)
         refuser("fermeture", "kannisto_k2_information_non_definie_positive",
-                formuler(paste("Fermeture (Kannisto K2)%s, segment %s : la matrice d'information %s n'est pas d\u00e9finie",
-                               "positive au point atteint (ln b = %s, c = %s) : le point n'est pas un maximum local strict ou",
-                               "les intervalles ne sont pas d\u00e9finis ; d\u00e9placer x* ou x_max, ou retenir Kannisto K1."),
-                         mention, libelle_segment_fermeture(valeurs_seg[[s]]), if (identical(r$etat, "information")) formuler("observ\u00e9e")
-                         else formuler("de Fisher"),
-                         formuler("%.17g", r$a - r$c * t0), formuler("%.17g", r$c)),
+                if (ni_j_ni_i)
+                  formuler(paste("Fermeture (Kannisto K2)%s, segment %s : ni la matrice d'information observ\u00e9e ni la matrice",
+                                 "d'information de Fisher n'est d\u00e9finie positive au dernier point \u00e9valu\u00e9 (ln b = %s, c = %s,",
+                                 "apr\u00e8s %d it\u00e9ration(s)) : l'algorithme s'y arr\u00eate sans convergence, aucune des deux ne",
+                                 "permettant d'y calculer un pas ; d\u00e9placer x* ou x_max, ou retenir Kannisto K1."),
+                           mention, libelle_segment_fermeture(valeurs_seg[[s]]),
+                           formuler("%.17g", r$a - r$c * t0), formuler("%.17g", r$c), r$iterations)
+                else
+                  formuler(paste("Fermeture (Kannisto K2)%s, segment %s : la matrice d'information %s n'est pas d\u00e9finie",
+                                 "positive au point atteint (ln b = %s, c = %s) : le point n'est pas un maximum local strict ou",
+                                 "les intervalles ne sont pas d\u00e9finis ; d\u00e9placer x* ou x_max, ou retenir Kannisto K1."),
+                           mention, libelle_segment_fermeture(valeurs_seg[[s]]), if (identical(r$etat, "information")) formuler("observ\u00e9e")
+                           else formuler("de Fisher"),
+                           formuler("%.17g", r$a - r$c * t0), formuler("%.17g", r$c)),
                 c(list(segment = valeurs_seg[[s]], etat = r$etat, ln_b = r$a - r$c * t0, c = r$c), objet))
+      }
       if (!(r$c > 0))
         refuser("fermeture", "kannisto_k2_pente_non_positive",
                 formuler(paste("Fermeture (Kannisto K2)%s, segment %s : la pente estim\u00e9e \u0109 = %s n'est pas strictement",
