@@ -711,11 +711,13 @@ GRAINE_MONTE_CARLO_R12 <- 20261115L
 # R15 à R17 (B19, claude/lissage-whittaker ; M415) : Monte-Carlo de la
 # validation de la table lissée (relation lissee), une graine propre à chaque
 # plan, dans la plage de la porteuse [22011200 ; 22031199], k = 0
-# (tests/controles/graines_admises.csv) ; R18 (#430) réemploie celle de R15
-# (réemploi A1 consigné au CSV ; M655, P3 : même jeu, même plan hors l'étape
-# fermeture, comparaison T42) ; R16 et R17 sont lues aussi par
-# tests/mesures/tolerance_optimisation.R, qui a mesuré la classe
-# `optimisation` sur ces mêmes plans (#225 ; réemploi A1 consigné au CSV).
+# (tests/controles/graines_admises.csv) ; R18 (#430), R19 (#431) et R20 (#433)
+# réemploient celle de R15 (réemploi A1 consigné au CSV ; M655, P3 ; M659, P-E ;
+# R20 : admission a posteriori d'actuary du 03/12/2026, #447 : même jeu, même
+# plan hors l'étape fermeture, comparaisons T42, T70 et T79) ; R16 et R17
+# sont lues aussi par tests/mesures/tolerance_optimisation.R, qui a mesuré la
+# classe `optimisation` sur ces mêmes plans (#225 ; réemploi A1 consigné au
+# CSV).
 GRAINE_MONTE_CARLO_R15 <- 22011201L
 GRAINE_MONTE_CARLO_R16 <- 22011202L
 GRAINE_MONTE_CARLO_R17 <- 22011203L
