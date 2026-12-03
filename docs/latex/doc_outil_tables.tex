@@ -18165,7 +18165,7 @@ finale, $m_x = -\ln(1 - q_x)$, tenue pour fixe~:\par}
     \]
     $G^{-1}_{k}$ étant le quantile de la loi gamma de forme $k$ et
     d'échelle~1 (\code{qgamma()}), borne inférieure~0 si $O = 0$
-    (\code{intervalle\_garwood\_fermeture()})~; états
+    (\code{intervalle\_poisson\_exact\_fermeture()})~; états
     (\code{ETATS\_GROUPE\_FERMEE})~: \code{produite},
     \code{ensemble\_vide} (aucun âge), \code{attendus\_nuls} ($A = 0$~:
     $O$ restitué, le reste \code{NA}),
@@ -19431,7 +19431,7 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{forces\_coale\_kisker()} & interne & paramètres, $\omega$ & forces constantes de cellule de la zone fermée sous la procédure \\
 \catalogue{fonctions-fermeture}{valeurs\_coale\_kisker()} & interne & paramètres, $\omega$, segment, variante & valeurs fermées sous la procédure~; refus \code{coale\_kisker\_valeur\_}\allowbreak\code{degeneree} \\
 \catalogue{fonctions-fermeture}{ages\_pente\_negative\_coale\_kisker()} & interne & paramètres & âges où la pente de la procédure est négative \\
-\catalogue{fonctions-fermeture}{intervalle\_garwood\_fermeture()} & interne & $O$, $A$, niveau & bornes de l'intervalle exact de Poisson de $O/A$ (\code{qgamma()}~; section~\ref{sec:fermeture-observations}) \\
+\catalogue{fonctions-fermeture}{intervalle\_poisson\_exact\_fermeture()} & interne & $O$, $A$, niveau & bornes de l'intervalle exact de Poisson de $O/A$ (\code{qgamma()}~; section~\ref{sec:fermeture-observations}) \\
 \catalogue{fonctions-fermeture}{sommes\_zone\_fermee()} & interne & table d'exposition, clés des lignes, segment, âges & décès et expositions par âge, sommés sur toutes les lignes du segment, années comprises~; 0 pour un âge sans ligne \\
 \catalogue{fonctions-fermeture}{observations\_zone\_fermee()} & interne & clés, âges fermés, sommes, niveau & observations par âge et par groupe d'un segment, avec leurs états \\
 \catalogue{fonctions-fermeture}{facteur\_rente()} & interne & $q$, premier âge, âges, taux, paiement & fonction unique du facteur de rente et des espérances de vie (section~\ref{sec:fermeture-sensibilite})~; entrée invalide~: erreur de programmation \\
