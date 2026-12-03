@@ -16764,9 +16764,14 @@ sans fermeture (section~\ref{sec:table-finale}), et le facteur de rente de
 la sensibilité. La fermeture est une \textbf{étape déclarée du plan}~:
 aucune fermeture n'est implicite, et une table finale sans étape
 \code{fermeture} s'arrête au dernier âge de la plage de la table
-construite (\emph{table finale non fermée}). Le module n'appelle que
-\code{outils} et \code{donnees} (ADR 0007, point~2.1~; ADR 0020,
-point~13)~; il ne tire aucun aléa et ne rend aucun verdict.\par}
+construite (\emph{table finale non fermée}). Le module appelle
+\code{outils} et \code{donnees}, et \code{brut} pour la seule mention
+d'indépendance des unités du statut \code{intervalle}
+(\code{mention\_independance()}, appelée une fois par la constante
+\code{MENTION\_INTERVALLE\_FERMETURE}, issue~\#443~;
+section~\ref{sec:fermeture-observations}), arête conforme à l'ordre des
+modules (ADR 0007, point~2.1~; ADR 0020, point~13, qui la prévoit)~; il
+ne tire aucun aléa et ne rend aucun verdict.\par}
 
 \medskip
 {\sloppy\noindent
@@ -17022,11 +17027,18 @@ lire n'est jamais exclu en silence (ADR 0020, point~16.9).\par}
     probabiliste~: ni vraisemblance, ni intervalle. Le texte fixe de forme
     et d'adéquation (\code{FORME\_DENUIT\_GODERNIAUX}, décision M647, A5)
     dit que l'adéquation de cette forme aux âges visés \textbf{n'est
-    documentée par aucune source lue}~: la note II1291-15 v1.5 rappelle
-    que «~la partie complétée aux âges élevés est assez formelle et n'est
-    pas validée~» (§~6, p.~20/35, relue le 02/12/2026 sur le texte extrait
-    du PDF du jeu de l'ISFA, SHA-256
-    \code{358ad1accf63e2fb}\allowbreak\code{714fc90e2a285657}\allowbreak\code{75ab093a53f49e33}\allowbreak\code{191be07e656a45af}).
+    documentée par aucune source lue}~: la note II1291-15 v1.5, référence
+    de place (décision M80), rappelle que «~la partie complétée aux âges
+    élevés est assez formelle et n'est pas validée~» (§~6, «~Fermeture des
+    tables~», p.~20/35, soit la p.~22 du fichier, qui compte 37~pages, la
+    couverture et le sommaire précédant la pagination interne «~Page
+    $n$/35~»~; passage relu sur l'image de la page par
+    \code{regulatory-approfondi} le 03/12/2026, après une lecture du
+    texte extrait le 02/12/2026~; PDF du jeu de l'ISFA, SHA-256
+    \code{358ad1accf63e2fb}\allowbreak\code{714fc90e2a285657}\allowbreak\code{75ab093a53f49e33}\allowbreak\code{191be07e656a45af}~;
+    \code{docs/sources/README.md}, «~Pièces citées par lien~»). Le texte
+    restitué cite la note par sa version, son paragraphe et sa page
+    (issue~\#443).
   \item \textbf{Estimateur}~: avec $y_x = \ln q_x$ et
     $z_x = (\omega - x)^2$ sur $P$, moindres carrés sans constante
     \[
@@ -17093,12 +17105,22 @@ lire n'est jamais exclu en silence (ADR 0020, point~16.9).\par}
     contre-vérification hors CI contre \code{ELT}, prévue par cette
     spécification (§~4), n'est pas produite à ce jour.
   \item \textbf{Références}~: note II1291-11 v1.4, «~Construction et
-    validation des références de mortalité de place~», fichier du jeu de
-    l'ISFA, SHA-256
+    validation des références de mortalité de place~», fichier
+    \code{II1291-11\_v1.4.pdf} du jeu de l'ISFA
+    (\url{https://www.ressources-actuarielles.net/EXT/ISFA/fp-isfa.nsf/0/7ad72b268cdaa41dc1257b720042873e/$FILE/II1291-11_v1.4.pdf},
+    consulté le 03/12/2026), SHA-256
     \code{57d86b3286b75105}\allowbreak\code{fba2602b38b43cd0}\allowbreak\code{7f0329d68b92f019}\allowbreak\code{f96afd4607d25e3e},
-    §~2.5, p.~9/37, référence de place, écarts documentés (passage relu
-    le 02/12/2026 sur le texte extrait du même PDF)~; note II1291-15 v1.5,
-    §~6, p.~20/35 (ci-dessus). L'article de Denuit et Goderniaux (2005),
+    §~2.5, p.~9/37 (paragraphe «~Fermeture des tables~»), référence de
+    place, écarts documentés (passage relu le 02/12/2026 sur le texte
+    extrait du même PDF)~; note II1291-15 v1.5, «~Construction d'une
+    table de mortalité par positionnement~: mode d'emploi~», fichier
+    \code{II1291-15\_v1.5.pdf} du même jeu
+    (\url{https://www.ressources-actuarielles.net/EXT/ISFA/fp-isfa.nsf/0/7ad72b268cdaa41dc1257b720042873e/$FILE/II1291-15_v1.5.pdf},
+    consulté le 03/12/2026), SHA-256 ci-dessus, §~6, p.~20/35, référence
+    de place, citée pour l'adéquation (ci-dessus). Les deux fichiers,
+    retéléchargés le 03/12/2026, ont la même empreinte que celle que
+    consigne \code{docs/recherche/}\allowbreak\code{2026-11-05-sources-v1.md}
+    (\code{docs/sources/README.md}). L'article de Denuit et Goderniaux (2005),
     «~Closing and projecting life tables using log-linear models~»,
     \emph{Bulletin of the Swiss Association of Actuaries} (1), 29--48,
     n'est \textbf{pas lu}~: la méthode est décrite d'après la note
@@ -17589,9 +17611,14 @@ Kannisto comme la version épurée, sans constante, du modèle logistique
 Kannisto et Vaupel (1998) sur la mortalité aux âges de 80~ans et plus
 le range parmi les modèles qui donnent les
 meilleurs ajustements, utilisables «~pour prolonger les courbes de
-mortalité~» (même page)~; la précision «~(données de population)~»
-que porte encore le texte \code{FORME\_KANNISTO} restitué par le moteur
-est de l'outil, non de la source (issue à venir). Limites, lues dans la même source~: divergence
+mortalité~» (même page)~; le texte restitué n'ajoute rien à la source
+sur la nature des données de cette étude (issue~\#443), la seule mention
+des données de population étant la citation de la p.~22/40 ci-dessous.
+Il cite aussi la lecture directe de Thatcher, Kannisto et
+Vaupel (1998), chap.~2~: la définition ($\operatorname{logit} \mu$
+linéaire en l'âge) y est vérifiée, l'écriture paramétrique restant au
+statut «~incertain~» (références, ci-dessous). Limites, lues dans les
+Lignes directrices~: divergence
 des modèles aux âges très élevés, «~même avec un ajustement très
 similaire sur la plage 80-100 ans, on observe une divergence au-delà de
 100 ans~» (p.~24/40)~; modèles «~largement validés pour des données de
@@ -17624,19 +17651,50 @@ recoupement de~K1 par \code{stats::lm()} est un test de la batterie.\par}
 {\sloppy\noindent
 \textbf{Références} (\code{REFERENCE\_METHODE\_KANNISTO}, E2.25)~:
 \emph{Lignes directrices mortalité} de la Commission d'agrément, version
-approuvée, recommandation de l'Institut des actuaires du 20 juin 2006, chap.~3, II.5, p.~24 et 25/40, et
-chap.~3, II, p.~22/40, PDF de SHA-256
+approuvée, insérée en tant que recommandation dans les règles
+professionnelles de l'Institut des actuaires par le Conseil
+d'administration du 20 juin 2006, chap.~3, II (p.~22/40) et II.5
+(p.~24 et 25/40), consultées le 03/12/2026, PDF de SHA-256
 \code{70ba7463b840bb4fd378dd05c7dad662}\allowbreak\code{13239d0bb033ea126b7b0b4669d26835}
-(empreinte et pages relues pour la présente documentation le 02/12/2026,
-sur l'image des pages~22, 24 et~25)~; A.\,R.~Thatcher, V.~Kannisto,
+(pages relues sur leur image le 02/12/2026~; PDF retéléchargé le
+03/12/2026, empreinte identique)~; A.\,R.~Thatcher, V.~Kannisto,
 J.\,W.~Vaupel, \emph{The Force of Mortality at Ages 80 to 120},
-Odense Monographs on Population Aging~5, 1998~: définition
-($\operatorname{logit} \mu$ linéaire en l'âge) et ajustement de la source
-(maximum de vraisemblance binomial, 80--98~ans) au statut «~vérifié~» de
-\code{docs/recherche}, la formule paramétrique restant au statut «~incertain~» (trois écritures
-discordantes~; statuts de
-\code{docs/recherche/}\allowbreak\code{2026-11-05-sources-v1.md}, lecture
-du 25/10/2026, empreinte non consignée~; non relue ici).\par}
+Monographs on Population Aging~5, Odense University Press (collection et
+éditeur lus sur \code{mainfraim.htm}~; année 1998 d'après les Lignes
+directrices, p.~25, non imprimée sur les pages lues), édition
+électronique HTML \textbf{sans pagination}
+(\url{https://www.demogr.mpg.de/Papers/Books/Monograph5/}, consultée le
+03/12/2026 par \code{regulatory-approfondi}), citée, faute de pages, par
+chapitre et section, avec le fichier lu et un SHA-256 par fichier
+(décision du mainteneur du 03/12/2026, E2.25)~:
+\begin{itemize}[leftmargin=*, itemsep=1pt]
+  \item collection et éditeur~: \code{mainfraim.htm}, SHA-256
+    \code{0711ac79b75bc482}\allowbreak\code{2271dca836a5a7a9}\allowbreak\code{9af72d755ba08035}\allowbreak\code{9ec380c8e2ab64e8}~;
+  \item définition, chap.~2, «~Choice of models to be compared~»,
+    section «~The Kannisto model~»~: \code{choice.htm}, SHA-256
+    \code{3783e8ffe6a5ae85}\allowbreak\code{550d06a82d57a95b}\allowbreak\code{262e3eed93787919}\allowbreak\code{e694bd49b2581655}~;
+    formules en image \code{choic1image15.gif}, SHA-256
+    \code{b05ab64dbdc1a8b9}\allowbreak\code{906b7893f4c06e8c}\allowbreak\code{9258d70c09f0c7b0}\allowbreak\code{ebf11c314865f72f},
+    et \code{choic1image16.gif}, SHA-256
+    \code{836ab8285978ecc6}\allowbreak\code{b0a5fb608d32f460}\allowbreak\code{79f6ee52fb23f6e6}\allowbreak\code{fdc53c53137da882}~;
+    éq.~(4), \code{choic1image17.gif}, SHA-256
+    \code{0edd6cb73a7081bd}\allowbreak\code{3e3050ab646a7799}\allowbreak\code{a381e3bd88eff2bd}\allowbreak\code{6bf6a8e8d886b3be}~;
+    éq.~(5), \code{choic1image18.gif}, SHA-256
+    \code{6b286b1351012e0a}\allowbreak\code{c8bb362e5208dd9f}\allowbreak\code{b3be91ac9c8f4e66}\allowbreak\code{5699b594d03aaff2}~;
+  \item ajustement de la source par maximum de vraisemblance binomial sur
+    80--98~ans (K3, non retenu), chap.~6, «~Comparisons using pooled
+    data~», section «~Methodology and data~», points~(a) à~(c)~:
+    \code{cdata.htm}, SHA-256
+    \code{9df6fc6ed26f2d97}\allowbreak\code{3551cac80b9189d8}\allowbreak\code{d4129aa2b5ac5468}\allowbreak\code{6f4b7586c30a8843}.
+\end{itemize}
+\noindent Statuts (\code{docs/recherche/}\allowbreak\code{2026-11-05-sources-v1.md},
+annotation du 03/12/2026)~: définition et ajustement \textbf{vérifiés}~;
+écriture paramétrique \textbf{incertaine}, confirmée par la relecture
+(l'éq.~(4) porte une constante, l'éq.~(5) est écrite en
+$\operatorname{logit} q_x$ alors que le texte parle de
+$\operatorname{logit} \mu_x$)~; l'outil n'en reprend que la définition.
+Empreintes et adresses~: \code{docs/sources/README.md}, «~Pièces citées
+par lien~».\par}
 
 \subsubsection*{Plan de référence R19}
 
@@ -17901,7 +17959,10 @@ point~3.6). Sous une variante de méthode de ce type, les quatre clés
     ni verdict~; \code{variante\_age\_fin\_table} (section
     \ref{sec:fermeture-sensibilite} et ci-dessous)~; l'intervalle des
     observations en zone fermée (\code{intervalle}), exact sous
-    l'hypothèse de Poisson à table fixée, \textbf{n'est pas calibré} aux
+    l'hypothèse de Poisson à table fixée et exposition centrale donnée,
+    asymptotique sous le modèle de survie, avec la mention d'indépendance
+    des unités commune aux quatre méthodes
+    (section~\ref{sec:fermeture-observations}), \textbf{n'est pas calibré} aux
     âges de la fenêtre de pente lus par la procédure (à travers la table
     construite), et n'est ailleurs qu'un contrôle de faible puissance~; les
     autres lignes (\code{fin\_de\_table}, \code{discontinuite},
@@ -18190,19 +18251,32 @@ finale, $m_x = -\ln(1 - q_x)$, tenue pour fixe~:\par}
     (décision M217)~;
   \item \textbf{au-delà de $\omega$} (colonnes de \code{resultat\$segments})~:
     décès et exposition (centrale, sinon initiale) des âges supérieurs à
-    $\omega$, restitués sans verdict~: une exposition positive au-delà de
+    $\omega$, sommés sur toutes les lignes du segment, années comprises,
+    restitués sans verdict~: une exposition positive au-delà de
     $\omega$ contredit $q_\omega = 1$.
 \end{itemize}
 
 \noindent
-{\sloppy\textbf{Statut} (E2.20). L'intervalle est \textbf{exact}
-(couverture au moins égale au niveau, par inversion de deux tests exacts
-unilatéraux) sous $O \sim \text{Poisson}(\theta A)$, à table et
-exposition centrale fixées et décès indépendants~; il est trop étroit en
-cas de surdispersion (hétérogénéité, dépendance entre contrats d'une même
-tête), non quantifiée ici. Il porte sur $O/A$, non sur la loi de
-fermeture. Le texte de statut \code{intervalle} restitué par le moteur ne
-porte pas encore la réserve de surdispersion (issue à venir). Il \textbf{n'est pas calibré} aux âges
+{\sloppy\textbf{Statut} (E2.20). L'intervalle est \textbf{exact} sous
+$O \sim \text{Poisson}(\theta A)$, à table fixée et exposition centrale
+$E^c$ donnée~: sa couverture est au moins égale au niveau (intervalle
+exact conservatif, par inversion de deux tests exacts unilatéraux). Sous
+le modèle de survie, où $E^c$ est aléatoire, il n'est
+qu'\textbf{asymptotique}~; les quantiles \code{qgamma()} sont une
+approximation numérique. Il suppose des unités d'observation
+indépendantes~: sous l'unité contrat, les décès sont sur-dispersés
+(contrats d'une même tête) et l'intervalle est trop étroit à attendus
+grands (résultat asymptotique), l'écart de couverture étant de sens non
+établi en général à petits attendus~; cet écart n'est pas quantifié ici.
+Il porte sur $O/A$, non sur la loi de fermeture. Ces réserves sont
+celles du texte de statut \code{intervalle} des quatre tables de statuts
+(\code{STATUTS\_FERMETURE}, \code{STATUTS\_KANNISTO\_K2},
+\code{STATUTS\_KANNISTO\_K1}, \code{STATUTS\_COALE\_KISKER}~; issue~\#443),
+dont la mention d'indépendance est la constante
+\code{MENTION\_INTERVALLE\_FERMETURE}, écrite par
+\code{mention\_independance()} pour la nature \code{intervalle}, comme
+pour le même intervalle sur $O/A$ des étapes \code{positionnement} et
+\code{validation} (section~\ref{sec:brut-statuts}). Il \textbf{n'est pas calibré} aux âges
 remplacés de la plage d'ajustement, où la loi a été ajustée sur ces mêmes
 observations, à travers la table construite sous Denuit-Goderniaux et
 Kannisto~K1, directement sous Kannisto~K2, dont la vraisemblance porte
@@ -18950,6 +19024,24 @@ statuts (CK8)~; sensibilité~: $k_{x_p}$ et $s$ recopiés sous $\omega'$,
 identique, colonnes conditionnelles (CK9)~; non-ingérence (CK10)~;
 aller-retour du plan et rejeu (CK11)~; unicité des fonctions de la
 procédure, par \code{parse()} (CK12).
+Pour les textes restitués (issue~\#443~; littéraux de la spécification,
+comparés par \code{identical()})~: texte de statut \code{intervalle} de
+\code{STATUTS\_FERMETURE} et de~K1, identiques, et début commun aux
+quatre tables jusqu'à «~non sur la loi de fermeture~;~», mention
+d'indépendance comprise, marquée UTF-8 et sans octet traduit~; texte du
+biais de forme de~K1~; \code{FORME\_KANNISTO},
+\code{REFERENCE\_METHODE\_KANNISTO}, \code{FORME\_DENUIT\_GODERNIAUX},
+\code{REFERENCE\_METHODE\_}\allowbreak\code{DENUIT\_GODERNIAUX} et le début
+d'\code{ECARTS\_KANNISTO}~; absence de «~(données de population),~»
+(témoin de mutation)~; la phrase du certificateur et le titre de la
+section de cohérence du rapport figé le sont dans
+\code{tests/unitaires/test\_rapport.R}. Le témoin d'une mention collée
+sans marquage UTF-8 n'est pas dans la batterie unitaire, qui installe le
+package sous une locale UTF-8, où la mutation survit~: c'est
+\code{tests/controles/locale\_c.R}, qui compare les rapports figés des
+plans de référence sous C et sous C.UTF-8. Le contrôle du graphe des
+modules (test T67) admet l'arête de \code{fermeture} vers \code{brut}
+pour \code{mention\_independance()} seule.
 Le plan de référence R18 (section~\ref{sec:non-regression}) fige une
 fermeture de Denuit-Goderniaux sur la table lissée de R15, R19 une
 fermeture de Kannisto~K2 sur la même table
@@ -19394,8 +19486,9 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{DESIGNATEURS\_FERMETURE} & constante & --- & désignateurs des segments, un par rôle de \code{ROLES\_SEGMENTATION}~: \code{cle\_sexe}, \code{cle\_segment} \\
 \catalogue{fonctions-fermeture}{SORTIES\_TABLE\_FINALE} & constante & --- & \code{data.frame} des deux sorties \code{qx} et \code{intensite} de la table finale~: nature, pas, domaine, règle, statut (textes visés, marqués UTF-8 à l'exécution) \\
 \catalogue{fonctions-fermeture}{FORME\_DENUIT\_GODERNIAUX} & constante & --- & texte fixe de forme et d'adéquation de Denuit-Goderniaux (A5~; section~\ref{sec:fermeture-denuit-goderniaux}) \\
-\catalogue{fonctions-fermeture}{REFERENCE\_METHODE\_DENUIT\_GODERNIAUX} & constante & --- & référence de méthode de Denuit-Goderniaux (note II1291-11 v1.4, §~2.5~; article de 2005 non lu) \\
+\catalogue{fonctions-fermeture}{REFERENCE\_METHODE\_DENUIT\_GODERNIAUX} & constante & --- & référence de méthode de Denuit-Goderniaux (note II1291-11 v1.4, §~2.5~; note II1291-15 v1.5, §~6, pour l'adéquation~; adresses, dates et SHA-256~; article de 2005 non lu) \\
 \catalogue{fonctions-fermeture}{ECARTS\_DENUIT\_GODERNIAUX} & constante & --- & écarts documentés de Denuit-Goderniaux (décision M80) \\
+\catalogue{fonctions-fermeture}{MENTION\_INTERVALLE\_FERMETURE} & constante & --- & mention d'indépendance des unités du statut \code{intervalle} des quatre tables de statuts de l'étape, écrite une fois par la fonction de \code{R/brut.R} pour la nature \code{intervalle} et marquée UTF-8 (règle de \code{texte\_moteur()}), faute de quoi \code{paste()} en traduirait les octets sous la locale C (issue~\#443~; section~\ref{sec:fermeture-observations}) \\
 \catalogue{fonctions-fermeture}{STATUTS\_FERMETURE} & constante & --- & \code{data.frame} (\code{grandeur}, \code{statut})~: statuts des grandeurs de l'étape sous Denuit-Goderniaux (E2.20), toujours toutes les lignes~; textes communs repris par les autres méthodes \\
 \catalogue{fonctions-fermeture}{SORTIE\_INTENSITE\_ANALYTIQUE} & constante & --- & troisième ligne de \code{sorties} sous Kannisto (section~\ref{sec:fermeture-kannisto}) \\
 \catalogue{fonctions-fermeture}{FORME\_KANNISTO} & constante & --- & texte fixe de forme et d'adéquation de Kannisto \\
@@ -26604,7 +26697,7 @@ restituée en entier, y compris ce qu'elle recopie d'une étape.
 \code{etape\_}\allowbreak\code{positionnement} & Étape positionnement~: positionnement par SMR sur une table de référence et table positionnée & etape & étape \code{positionnement}~: \code{etapes/}\allowbreak\code{positionnement}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:positionnement-etape}) \\
 \code{etape\_fermeture} & Étape fermeture~: âge de raccordement, âge de fin de table, zone fermée, observations en zone fermée et sensibilité des espérances de vie et des facteurs de rente (variantes de fermeture) & etape & étape \code{fermeture}~: \code{etapes/fermeture}, précédée d'un paragraphe fixe de portée (ci-dessous~; section~\ref{sec:fermeture}) \\
 \code{etape\_}\allowbreak\code{homogeneite} & Étape homogeneite~: test d'homogénéité entre segments (tests du score conditionnels aux décès de chaque strate) & etape & étape \code{homogeneite}~: \code{etapes/homogeneite}, précédée d'une mention fixe (ci-dessous~; section~\ref{sec:homogeneite}) \\
-\code{etape\_coherence\_}\allowbreak\code{regularite} & Étape coherence\_regularite~: cohérence des taux et régularité de la table construite (Lignes directrices, chap.~4, II et III.1) & etape & étape \code{coherence\_regularite}~: \code{etapes/}\allowbreak\code{coherence\_regularite}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:coherence-regularite}) \\
+\code{etape\_coherence\_}\allowbreak\code{regularite} & Étape coherence\_regularite~: cohérence des taux et régularité de la table construite et des tables de référence déclarées, cohérence des taux de la table finale sous une fermeture (Lignes directrices, chap.~4, II et III.1) & etape & étape \code{coherence\_regularite}~: \code{etapes/}\allowbreak\code{coherence\_regularite}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:coherence-regularite}) \\
 \code{etape\_validation} & Étape validation~: statistiques de validation de la table de référence prise telle quelle (titre propre à la relation sous \code{ajustee\_hors\_outil}, \code{positionnee} et \code{lissee}, ci-dessous) & etape & étape \code{validation}~: \code{etapes/validation}, précédée de mentions fixes (ci-dessous) \\
 \code{etape\_importance\_}\allowbreak\code{exclusions} & Étape importance\_exclusions~: importance des exclusions (volumes, événements, exposition et SMR des lignes exclues) & etape & étape \code{importance\_exclusions}~: \code{etapes/}\allowbreak\code{importance\_exclusions}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:importance-exclusions}) \\
 \code{table\_finale} & Table finale et comparaisons & objet & \code{table}~: mention de la table absente, ou de la table non fermée, ou, par segment fermé, mention de la zone fermée et phrase neutre~; puis la table finale en entier (ci-dessous~; section~\ref{sec:table-finale})~; toujours la mention des comparaisons, «~non produites par cette version~» \\
@@ -27059,14 +27152,20 @@ table construite)~», ou la mention de l'ensemble vide correspondant~; âge
 de fin de table, $q_\omega = 1$ «~convention déclarée~»~; valeurs issues
 de la loi de fermeture, que les tests de fidélité de l'étape validation
 ne couvrent pas et dont l'étape fermeture restitue les observations, sans
-verdict~; enfin la phrase de \code{regulatory}~: les conditions
-d'application et de validité de la table, dont son domaine d'âges, sont
-définies par le certificateur, avec renvoi au rapport 2015 de la
-Commission d'agrément, p.~17 (section~\ref{sec:references}~; page relue
-sur son image par \code{regulatory} le 02/12/2026 et, pour la présente
-documentation, sur le texte extrait du même PDF le 03/12/2026)~; «~dont son domaine d'âges~» est une
-lecture de l'outil, la source visant les «~éléments certifiés~», et la
-correction de ce texte du rapport est renvoyée à une issue), puis la \emph{phrase neutre} fixe
+verdict~; enfin la phrase du certificateur~: pour une table certifiée,
+le certificateur doit, dans son rapport final de certification,
+«~définir précisément les conditions d'application et de validité des
+éléments certifiés~» (rapport 2015 de la Commission d'agrément,
+partie~2, e, «~Rapport de certification~», p.~17~;
+section~\ref{sec:references}~; page relue sur son image par
+\code{regulatory} le 02/12/2026 et, pour la présente documentation, sur
+le texte extrait du même PDF le 03/12/2026)~; que ces conditions portent
+aussi sur le domaine d'âges de la table, zone fermée comprise, est une
+lecture de l'outil, que la phrase restituée donne comme telle (texte
+d'\code{actuary-approfondi} sur la lecture de la p.~17 par
+\code{regulatory-approfondi}, visé par \code{actuary}, issue~\#443~;
+la phrase précédente attribuait à la source la mention du domaine
+d'âges)), puis la \emph{phrase neutre} fixe
 d'E2.27, (2), précédée de «~Segment~» et du libellé du segment~: «~Les
 valeurs de la zone fermée résultent d'une hypothèse de construction
 (méthode $m$, âge de fin de table $\omega$ déclaré), non de
@@ -30773,7 +30872,7 @@ E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut (le
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; largeur des intervalles «~non produite par cette version~») & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:rapport-fige} \\
 E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts et par le positionnement (constat hors CI) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications} \\
 E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale} \\
-E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; textes cités non versés~: arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:fermeture-coale-kisker} \\
+E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; textes cités non versés~: arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4 et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker} \\
 E2.26 & tables de référence embarquées, avec leur provenance (en partie~: catalogue déclaré, contenu lu à l'installation et table construite à l'appel~; fichier de provenance à deux identités, SHA-256 du fichier transcrit et empreinte de table, et contre-vérification rejouée par un contrôle de la CI~; table refusée par le moteur gardée au catalogue~; nom d'une table embarquée réservé~; TD~88-90 et TV~88-90 transcrites du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, de modalité \code{ensemble}, avec leur acte d'homologation, leurs porteurs par régime et leur statut, et leur contre-vérification~; TH~00-02 (\code{H}, lignes 111 et~112 imprimées sans valeur, non transcrites) et TF~00-02 (\code{F}) transcrites du fac-similé du JO n\textsuperscript{o}~301 du 29/12/2015 (annexe à l'article A132-18), avec leur acte d'homologation, leurs porteurs (et, pour les comptes sociaux, leur usage) par régime et leur statut, et leur contre-vérification, TF~00-02 telle qu'imprimée, ses trois valeurs fautives (âges 11, 23 et~62) signalées avec celles du BO Santé 2007-1, seconde source citée sans correction, et refusée par le moteur (état \code{refusee})~; décalages d'âge de TH et TF~00-02 embarqués en objet propre (\code{decalages\_age}, format~3, empreinte \code{tablexp decalages 1}, accesseur \code{decalages\_embarques()}), avec leur provenance et leur contre-vérification, leur application aux $q_x$ (A132-19) décidée mais non mise en œuvre~; TGF05 (\code{F}) et TGH05 (\code{H}), tables de génération au format~2, transcrites du même fac-similé, avec leur acte d'homologation (arrêté du 1\textsuperscript{er}~août 2006), leurs porteurs par régime et leur statut, leur comparaison à l'acte (JO de 2006) et leur seconde source (BO Santé 2007-1, annexe~II), les anomalies A1 et A2 de TGF05 traitées selon M466~; table unique 2024 (\code{ensemble}), table de génération au format~2, prescrite et non homologuée, transcrite du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024 (annexe à l'article A132-18-1) par deux transcriptions aveugles identiques, avec ses porteurs par régime et leur statut (lectures L1 et L2, M486), contrôlée par son identité avec TGH05 et TGF05 en lieu de seconde source (0~écart sur 12\,826 cellules, A2 confirmée) et par la couche texte~; entrée d'une table transcrite en $l_x$, convertie en $q_x$, et refus de toute table de référence aux $l_x$ non décroissants, en citant les paires d'âges consécutifs, sans correction~; $l_x$ nuls terminaux admis, le premier clôturant le groupe~; table de génération (colonne \code{generation}, exclusive d'\code{annee}), lue par aucune étape de cette version, et format~2 du fichier de table, grille âge $\times$ génération telle qu'imprimée, cellule sans valeur «~-~») & \ref{sec:table-reference}, \ref{sec:tables-reference-recues}, \ref{sec:scripts-controle} \\
 E2.27 & deux sorties (probabilités de transition discrètes, intensité constante par morceaux de pas annuel), table finale \code{x\$table} présente si et seulement si le plan contient une étape productrice, table finale non fermée, zone fermée marquée dans la table, la fiche (par son plan) et le rapport figé~; étape \code{fermeture} déclarée, refus, restitutions et observations en zone fermée~; cohérence des taux sur toute la table finale~; intensité analytique sous Kannisto~; sensibilité des espérances de vie et des facteurs de rente à la fermeture (part de la zone fermée, variantes d'âge de fin de table et de méthode, variante non tronquée sous Kannisto~; (3)~(g))~; jugement d'une fermeture paramétrique sur jeu simulé contre la loi vraie, dans \code{tests/} seulement ((4)) (en partie~: sous la procédure de type Coale-Kisker, biais de forme établi par le test T78, mais aucune sortie consignée du constat hors CI de l'erreur d'estimation) & \ref{sec:fermeture}, \ref{sec:fermeture-etape}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-observations}, \ref{sec:fermeture-sensibilite}, \ref{sec:table-finale}, \ref{sec:fermeture-verifications}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
 E3.1 & document LaTeX unique, une partie par module, charte d'\code{outil\_USP}, tableaux de fonctions & ensemble du document \\
@@ -30857,8 +30956,8 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     §~2.3, puis le 03/12/2026~; SHA-256
     \code{8e663a9968a64d68c22d74d135ece9fc}\allowbreak\code{06ac94155f9fc2cd6c1e648e310dc395}
     remesuré le 03/12/2026, égal à celui que consigne ce rapport de
-    recherche), p.~17 (le
-    certificateur doit «~définir précisément les conditions d'application
+    recherche), partie~2, e, «~Rapport de certification~», p.~17 (le
+    certificateur doit, dans son rapport final de certification, «~définir précisément les conditions d'application
     et de validité des éléments certifiés~»~; page relue sur son image
     par \code{regulatory} le 02/12/2026, texte extrait du même PDF relu le
     03/12/2026)~; section~\ref{sec:rapport-fige}.\par}
@@ -30875,20 +30974,26 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     mortalité par positionnement~: mode d'emploi}, note de travail II1291-15
     v1.5, Institut des actuaires, fichier de la page du groupe de travail
     mortalité de l'ISFA (\url{https://www.ressources-actuarielles.net/gtmortalite},
-    consulté le 02/12/2026~; SHA-256
+    consulté le 02/12/2026~; fichier
+    \url{https://www.ressources-actuarielles.net/EXT/ISFA/fp-isfa.nsf/0/7ad72b268cdaa41dc1257b720042873e/$FILE/II1291-15_v1.5.pdf},
+    consulté le 03/12/2026~; SHA-256
     \code{358ad1accf63e2fb714fc90e2a285657}\allowbreak\code{75ab093a53f49e33191be07e656a45af},
-    remesuré le 02/12/2026, égal à celui de
-    \code{docs/recherche/}\allowbreak\code{2026-11-05-sources-v1.md}),
-    §~6, p.~20/35 (passage relu le 02/12/2026 sur le texte extrait du même
-    PDF)~; référence de place (décision M80)~;
+    remesuré le 02/12/2026 et le 03/12/2026, égal à celui de
+    \code{docs/recherche/}\allowbreak\code{2026-11-05-sources-v1.md}~;
+    37~pages, pagination interne «~Page $n$/35~»),
+    §~6, «~Fermeture des tables~», p.~20/35 (passage relu le 02/12/2026
+    sur le texte extrait du même PDF, puis sur l'image de la page par
+    \code{regulatory-approfondi} le 03/12/2026)~; référence de place (décision M80)~;
     section~\ref{sec:fermeture-denuit-goderniaux}.\par}
   \item {\sloppy J.~Tomas, F.~Planchet, \emph{Construction et validation
     des références de mortalité de place}, note de travail II1291-11 v1.4,
     Institut des actuaires, fichier de la page du groupe de travail
     mortalité de l'ISFA (\url{https://www.ressources-actuarielles.net/gtmortalite},
-    consulté le 02/12/2026~; SHA-256
+    consulté le 02/12/2026~; fichier
+    \url{https://www.ressources-actuarielles.net/EXT/ISFA/fp-isfa.nsf/0/7ad72b268cdaa41dc1257b720042873e/$FILE/II1291-11_v1.4.pdf},
+    consulté le 03/12/2026~; SHA-256
     \code{57d86b3286b75105fba2602b38b43cd0}\allowbreak\code{7f0329d68b92f019f96afd4607d25e3e},
-    remesuré le 02/12/2026, égal à celui de
+    remesuré le 02/12/2026 et le 03/12/2026, égal à celui de
     \code{docs/recherche/}\allowbreak\code{2026-11-05-sources-v1.md}),
     §~2.5, p.~9/37, et note~2 de la même page (passages relus le
     02/12/2026 sur le texte extrait du même PDF)~; référence de place
