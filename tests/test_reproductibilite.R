@@ -341,7 +341,7 @@ unlink(c(script, sortie))
 # Non-régression (#17 ; ADR 0009, points 3.6 à 3.8) : chaque plan de
 # référence sur son entrée (champ `entree`, point 4.1), aplati et comparé à son fichier ;
 # témoins sur des copies temporaires.
-fichier_courant("références de non-régression (ADR 0009) : plans R1 à R17, aller-retour, comparaison aux fichiers")
+fichier_courant("références de non-régression (ADR 0009) : plans R1 à R20, aller-retour, comparaison aux fichiers")
 
 # Chargement par parse(encoding = "UTF-8") : littéraux marqués UTF-8 en
 # toute locale (charger_utf8() d'outils_reference.R, recopié ici).
@@ -2227,6 +2227,20 @@ verifier("T70 : R19 et R15, grandeurs de etapes/ hors fermeture, coherence_regul
   else if (!identical(a$types[ca], b$types[cb]) || !identical(a$valeurs[ca], b$valeurs[cb])) "valeurs ou types différents"
   else TRUE
 })
+# T79 (#433 ; spécification d'actuary-approfondi, commentaire 7348410036,
+# § 9 : R20 reprend le jeu, le plan et la graine de R15, comme R18 et R19) :
+# toutes les grandeurs de etapes/ hors fermeture et coherence_regularite (et
+# hors etapes/@noms) sont identiques entre R20 et R15.
+verifier("T79 : R20 et R15, grandeurs de etapes/ hors fermeture, coherence_regularite et etapes/@noms identiques (même jeu, même plan, même graine ; #433)", {
+  a <- aplatis[["R15"]]; b <- aplatis[["R20"]]
+  if (is.null(a) || is.null(b)) return("R15 ou R20 non aplati")
+  garde <- function(ch) ch[startsWith(ch, "etapes/") & !startsWith(ch, "etapes/@") &
+                           !grepl("^etapes/(fermeture|coherence_regularite)(/|$)", ch)]
+  ca <- garde(names(a$types)); cb <- garde(names(b$types))
+  if (!identical(ca, cb)) "chemins différents"
+  else if (!identical(a$types[ca], b$types[cb]) || !identical(a$valeurs[ca], b$valeurs[cb])) "valeurs ou types différents"
+  else TRUE
+})
 verifier("témoins des clés nues retirées : 36 chemins (un par clé qualifiée) de R6, 23 anciennes clés", {
   length(ANCIENNES_CLES_NUES) == 36L && length(unique(ANCIENNES_CLES_NUES)) == 23L && !anyDuplicated(names(ANCIENNES_CLES_NUES)) &&
     !any(ANCIENNES_CLES_NUES %in% names(TOLERANCES)[!grepl("/", names(TOLERANCES), fixed = TRUE)])
@@ -3680,13 +3694,13 @@ local({
 })
 
 
-# --- sérialisation (#50 ; ADR 0011, points 6.4 et 12) : plans et fiches de R1 à R17 ---
+# --- sérialisation (#50 ; ADR 0011, points 6.4 et 12) : plans et fiches de R1 à R20 ---
 
 # Aller-retour texte <-> objet identical() du plan et de la fiche ; rejeu
 # construire_table() sur le plan relu de la fiche écrite, identical() hors
 # execution à l'objet comparé aux références ci-dessus (même entrée, même
 # plan) ; le plan relu passe par valider_plan() (ADR 0011, point 9.2).
-fichier_courant("sérialisation (#50) : plans et fiches de R1 à R17, aller-retour identical(), rejeu depuis le texte")
+fichier_courant("sérialisation (#50) : plans et fiches de R1 à R20, aller-retour identical(), rejeu depuis le texte")
 local({
   for (p in plans_reference()) {
     id <- p$identifiant
