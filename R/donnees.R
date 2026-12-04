@@ -18,6 +18,9 @@
 #  - evaluer_motifs() : motifs de ligne et motifs de tête (liste fermée
 #    MOTIFS_LIGNES, MOTIFS_TETE), évaluation exhaustive, sans court-circuit ;
 #    lignes d'évaluation des motifs de tête désignables (#69) ;
+#  - CONDITIONS_EVALUATION_MOTIFS et motifs_non_evalues() : règle
+#    d'évaluabilité des motifs, écrite une fois, lue par les trois
+#    évaluateurs et par l'avertissement exclusion_motif_non_evalue (#404) ;
 #  - construire_observations() : unité d'observation, observations et
 #    fusion par tête sur des lignes retenues (#69) ;
 #  - evaluer_motifs_agregats(), observations_agregats() : motifs de ligne
@@ -368,6 +371,77 @@ recettes_du_role <- function(r, catalogue) {
 motifs_recettes <- function()
   unique(unlist(lapply(seq_len(nrow(CATALOGUE_RECETTES)), function(k)
     c(CATALOGUE_RECETTES$motifs_ligne[[k]], CATALOGUE_RECETTES$motifs_unite[[k]])), use.names = FALSE))
+
+# Conditions d'évaluation des motifs (#404 ; spécification
+# d'actuary-approfondi, commentaire 7406006123, § 2 ; périmètre (A), M698) :
+# règle d'évaluabilité écrite une seule fois, indexée par code (un code a un
+# seul sens dans toutes les recettes, LIBELLES_MOTIFS) ; un motif absent de
+# la table est toujours évalué. Lue par les trois évaluateurs
+# (evaluer_motifs(), evaluer_motifs_agregats(), evaluer_motifs_stocks()) au
+# lieu de gardes propres, et par l'avertissement exclusion_motif_non_evalue
+# de preparer_donnees() (motifs_non_evalues()).
+#   roles        : rôles requis, tous déclarés ;
+#   segmentation : variable que la segmentation du plan doit employer (NA :
+#                  aucune condition) ;
+#   etat_de      : porteur de la transition requis (TRANSITIONS$etat_de ;
+#                  NA : aucune condition) ; tete_segment_incoherent n'est
+#                  évalué que sous une transition de la personne (E2.4 ;
+#                  #380, option (c1)) ; unite_segment_incoherent n'a pas de
+#                  condition d'etat_de (hors de (c1), avis 7237750968,
+#                  § 1 (ii)).
+CONDITIONS_EVALUATION_MOTIFS <- data.frame(
+  motif = c("id_contrat_manquant", "contrat_duplique", "id_tete_manquant", "sexe_manquant", "sexe_hors_modalites",
+            "segment_manquant", "annee_naissance_incoherente", "annee_manquante", "annee_non_entiere",
+            "annee_hors_periode", "tete_naissance_incoherente", "tete_observee_apres_deces", "tete_sexe_incoherent",
+            "tete_segment_incoherent", "unite_sexe_incoherent", "unite_segment_incoherent"),
+  roles = I(list("id_contrat", "id_contrat", "id_tete", "sexe", "sexe", "segment", "annee_naissance", "annee",
+                 "annee", "annee", "id_tete", "id_tete", c("id_tete", "sexe"), c("id_tete", "segment"), "sexe",
+                 "segment")),
+  segmentation = c(rep(NA_character_, 13L), "segment", NA_character_, "segment"),
+  etat_de = c(rep(NA_character_, 13L), "tete", NA_character_, NA_character_),
+  stringsAsFactors = FALSE
+)
+
+# Motifs de `motifs` que la configuration n'évalue pas (#404), d'après
+# CONDITIONS_EVALUATION_MOTIFS : vecteur nommé de causes (character), un nom
+# par motif non évalué, dans l'ordre de `motifs` (character(0) nommé si
+# tous sont évalués). Cause d'un motif : ses causes élémentaires jointes par
+# « ; », toutes, dans cet ordre (spécification, § 3) : (1) « rôle « r » non
+# déclaré », pour chaque rôle requis absent, dans l'ordre de la table ;
+# (2) « « v » non employé par la segmentation du plan », seulement si le
+# rôle v est déclaré ; (3) porteur de la transition autre que celui requis.
+#   motifs       : codes de motif (character) ;
+#   roles        : vecteur nommé rôle -> colonne (seuls les noms sont lus) ;
+#   segmentation : sous-ensemble de c("sexe", "segment"), ou NULL ;
+#   etat_de      : valeur de TRANSITIONS$etat_de, ou NULL.
+# NULL : argument sans objet pour l'appelant (evaluer_motifs_agregats(),
+# qui ne reçoit pas la segmentation ; evaluer_motifs_agregats() et
+# evaluer_motifs_stocks(), dont aucun motif ne dépend de la transition) ; un
+# motif de `motifs` dont la condition lit un argument NULL est une erreur de
+# programmation, jamais une évaluation présumée.
+motifs_non_evalues <- function(motifs, roles, segmentation, etat_de) {
+  ce <- CONDITIONS_EVALUATION_MOTIFS
+  causes <- vapply(motifs, function(x) {
+    k <- match(x, ce$motif)
+    if (is.na(k)) return(NA_character_)
+    if ((!is.na(ce$segmentation[k]) && is.null(segmentation)) || (!is.na(ce$etat_de[k]) && is.null(etat_de)))
+      stop(sprintf("motifs_non_evalues() : condition du motif « %s » non lisible, argument absent (erreur de programmation).",
+                   x), call. = FALSE)
+    absents <- setdiff(ce$roles[[k]], names(roles))
+    c_x <- c(if (length(absents)) formuler("rôle « %s » non déclaré", citer(absents)),
+             if (!is.na(ce$segmentation[k]) && ce$segmentation[k] %in% names(roles) &&
+                 !(ce$segmentation[k] %in% segmentation))
+               formuler("« %s » non employé par la segmentation du plan", citer(ce$segmentation[k])),
+             if (!is.na(ce$etat_de[k]) && !identical(etat_de, ce$etat_de[k]))
+               switch(ce$etat_de[k],
+                 tete = formuler(paste("transition du contrat, le segment y étant traité comme un attribut du",
+                                       "contrat (E2.4)")),
+                 stop(sprintf("motifs_non_evalues() : porteur requis « %s » sans cause (erreur de programmation).",
+                              ce$etat_de[k]), call. = FALSE)))
+    if (length(c_x)) paste(c_x, collapse = " ; ") else NA_character_
+  }, character(1L), USE.NAMES = FALSE)
+  stats::setNames(causes[!is.na(causes)], motifs[!is.na(causes)])
+}
 
 # Catalogue des rôles restitué (exporté) : role, famille, type_admis et
 # recettes (recettes qui emploient le rôle, requis, un parmi ou facultatif,
@@ -1314,39 +1388,41 @@ evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat
   cause <- as.character(col("cause_sortie"))
   m <- stats::setNames(rep(list(logical(n)), length(MOTIFS_LIGNES)), MOTIFS_LIGNES)
   vrai <- function(x) !is.na(x) & x
+  # Évaluabilité (#404) : CONDITIONS_EVALUATION_MOTIFS, seule règle.
+  non_evalues <- names(motifs_non_evalues(c(MOTIFS_LIGNES, MOTIFS_TETE), roles, segmentation, etat_de))
+  evalue <- function(code) !(code %in% non_evalues)
 
   id_c <- col("id_contrat")
-  if (!is.null(id_c)) {
-    m$id_contrat_manquant <- is.na(id_c)
+  if (evalue("id_contrat_manquant")) m$id_contrat_manquant <- is.na(id_c)
+  if (evalue("contrat_duplique"))
     m$contrat_duplique <- !is.na(id_c) &
       (duplicated(id_c, incomparables = NA) | duplicated(id_c, fromLast = TRUE, incomparables = NA))
-  }
   id_t <- col("id_tete")
-  if (!is.null(id_t)) m$id_tete_manquant <- is.na(id_t)
+  if (evalue("id_tete_manquant")) m$id_tete_manquant <- is.na(id_t)
   m$naissance_manquante <- is.na(nai)
   m$entree_manquante <- is.na(ent)
   m$cause_manquante <- is.na(cause)
   m$cause_hors_modalites <- !is.na(cause) & !(cause %in% MODALITES_CAUSE)
   m$sortie_manquante <- is.na(sor) & !is.na(cause) & cause != "en_cours"
   sexe <- col("sexe")
-  if (!is.null(sexe)) {
-    sexe <- as.character(sexe)
-    m$sexe_manquant <- is.na(sexe)
-    m$sexe_hors_modalites <- !is.na(sexe) & !(sexe %in% MODALITES_SEXE)
-  }
+  if (!is.null(sexe)) sexe <- as.character(sexe)
+  if (evalue("sexe_manquant")) m$sexe_manquant <- is.na(sexe)
+  if (evalue("sexe_hors_modalites")) m$sexe_hors_modalites <- !is.na(sexe) & !(sexe %in% MODALITES_SEXE)
   segment <- col("segment")
-  if (!is.null(segment)) m$segment_manquant <- is.na(segment)
+  if (evalue("segment_manquant")) m$segment_manquant <- is.na(segment)
   m$naissance_apres_entree <- vrai(nai > ent)
   m$sortie_avant_entree <- vrai(sor < ent)
   m$en_cours_avant_fin <- vrai(cause == "en_cours" & sor < fin)
   an_nai <- col("annee_naissance")
-  if (!is.null(an_nai))
+  if (evalue("annee_naissance_incoherente"))
     m$annee_naissance_incoherente <- vrai(an_nai != composantes_date(nai)$an)
   t_age <- ifelse(is.na(sor), fin, pmin(sor, fin))
   m$age_aberrant <- vrai(age_revolu(nai, t_age) >= AGE_ABERRANT)
 
   t <- stats::setNames(rep(list(logical(n)), length(MOTIFS_TETE)), MOTIFS_TETE)
-  if (!is.null(id_t)) {
+  # Tout motif de tête requiert id_tete (CONDITIONS_EVALUATION_MOTIFS) : le
+  # bloc ne s'exécute que si l'un d'eux est évalué.
+  if (any(vapply(MOTIFS_TETE, evalue, logical(1L)))) {
     if (!is.null(lignes_tete) &&
         any(m$id_tete_manquant[lignes_tete] | m$cause_manquante[lignes_tete] | m$sortie_manquante[lignes_tete]))
       stop(paste("evaluer_motifs() : lignes_tete désigne une ligne sans identifiant de tête, sans cause de sortie",
@@ -1358,21 +1434,25 @@ evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat
       x[propres[g %in% groupes]] <- TRUE
       x
     }
-    t$tete_naissance_incoherente <- marquer(groupes_heterogenes(g, nai[propres]))
-    if (!is.null(sexe)) {
+    if (evalue("tete_naissance_incoherente"))
+      t$tete_naissance_incoherente <- marquer(groupes_heterogenes(g, nai[propres]))
+    if (evalue("tete_sexe_incoherent")) {
       sexe_t <- sexe[propres]; sexe_t[!(sexe_t %in% MODALITES_SEXE)] <- NA
       t$tete_sexe_incoherent <- marquer(groupes_heterogenes(g, sexe_t))
     }
-    # Transition de la personne seulement (E2.4 ; #380, option (c1)).
-    if (identical(etat_de, "tete") && !is.null(segment) && "segment" %in% segmentation)
+    # Transition de la personne seulement (E2.4 ; #380, option (c1)), segment
+    # employé par la segmentation (CONDITIONS_EVALUATION_MOTIFS).
+    if (evalue("tete_segment_incoherent"))
       t$tete_segment_incoherent <- marquer(groupes_heterogenes(g, as.character(segment[propres])))
     # Lecture B d'E2.4 (décision du mainteneur du 16/10/2026) : motif si le
     # premier décès s_d de la tête précède `borne` (= fin - délai + 1) et
     # qu'une fin d'observation le dépasse ; si s_d >= borne, le décès est
     # hors de la période effective : aucune ligne refusée, relevé non
     # bloquant compté par preparer_donnees() sur les lignes conservées.
-    dt <- deces_par_tete(g, sor[propres], cause[propres])
-    t$tete_observee_apres_deces <- marquer(dt$groupe[dt$apres & dt$premier_deces < borne])
+    if (evalue("tete_observee_apres_deces")) {
+      dt <- deces_par_tete(g, sor[propres], cause[propres])
+      t$tete_observee_apres_deces <- marquer(dt$groupe[dt$apres & dt$premier_deces < borne])
+    }
   }
   list(motifs = lapply(c(m, t), which))
 }
@@ -1431,26 +1511,26 @@ evaluer_motifs_agregats <- function(donnees, roles, p) {
   vrai <- function(x) !is.na(x) & x
   non_entier <- function(x) !is.na(x) & (!is.finite(x) | x != trunc(x))
   m <- stats::setNames(rep(list(logical(n)), length(MOTIFS_LIGNES_AGREGATS)), MOTIFS_LIGNES_AGREGATS)
+  # Évaluabilité (#404) : CONDITIONS_EVALUATION_MOTIFS, seule règle ; aucun
+  # motif de la recette ne dépend de la segmentation ni de la transition
+  # (arguments NULL, motifs_non_evalues()).
+  non_evalues <- names(motifs_non_evalues(MOTIFS_LIGNES_AGREGATS, roles, NULL, NULL))
+  evalue <- function(code) !(code %in% non_evalues)
   age <- as.numeric(col("age"))
   m$age_manquant <- is.na(age)
   m$age_non_entier <- non_entier(age)
   m$age_negatif <- vrai(age < 0)
   m$age_aberrant <- vrai(age >= AGE_ABERRANT)
-  annee <- col("annee")
-  if (!is.null(annee)) {
-    annee <- as.numeric(annee)
-    m$annee_manquante <- is.na(annee)
-    m$annee_non_entiere <- non_entier(annee)
+  annee <- as.numeric(col("annee"))
+  if (evalue("annee_manquante")) m$annee_manquante <- is.na(annee)
+  if (evalue("annee_non_entiere")) m$annee_non_entiere <- non_entier(annee)
+  if (evalue("annee_hors_periode"))
     m$annee_hors_periode <- vrai(annee < composantes_date(p$debut)$an | annee > composantes_date(p$borne - 1)$an)
-  }
-  sexe <- col("sexe")
-  if (!is.null(sexe)) {
-    sexe <- as.character(sexe)
-    m$sexe_manquant <- is.na(sexe)
-    m$sexe_hors_modalites <- !is.na(sexe) & !(sexe %in% MODALITES_SEXE)
-  }
+  sexe <- as.character(col("sexe"))
+  if (evalue("sexe_manquant")) m$sexe_manquant <- is.na(sexe)
+  if (evalue("sexe_hors_modalites")) m$sexe_hors_modalites <- !is.na(sexe) & !(sexe %in% MODALITES_SEXE)
   segment <- col("segment")
-  if (!is.null(segment)) m$segment_manquant <- is.na(segment)
+  if (evalue("segment_manquant")) m$segment_manquant <- is.na(segment)
   expositions <- lapply(intersect(c("exposition_centrale", "exposition_initiale"), names(roles)),
                         function(r) as.numeric(col(r)))
   m$exposition_manquante <- Reduce(`|`, lapply(expositions, is.na))
@@ -1667,20 +1747,26 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation) {
   nai <- jours("date_naissance"); dinv <- jours("date_inventaire"); sor <- jours("date_sortie")
   cause <- as.character(col("cause_sortie"))
   m <- stats::setNames(rep(list(logical(n)), length(MOTIFS_LIGNES_STOCKS)), MOTIFS_LIGNES_STOCKS)
+  # Évaluabilité (#404) : CONDITIONS_EVALUATION_MOTIFS, seule règle ; aucun
+  # motif de la recette ne dépend de la transition (argument NULL,
+  # motifs_non_evalues()). Un seul identifiant déclaré (identifiant_stocks()) :
+  # seul son motif <identifiant>_manquant est évalué.
+  non_evalues <- names(motifs_non_evalues(c(MOTIFS_LIGNES_STOCKS, MOTIFS_UNITE_STOCKS), roles, segmentation, NULL))
+  evalue <- function(code) !(code %in% non_evalues)
   m$type_ligne_manquant <- is.na(tl)
   m$type_ligne_hors_modalites <- !is.na(tl) & !(tl %in% MODALITES_TYPE_LIGNE)
-  m[[paste0(role_id, "_manquant")]] <- is.na(id)
-  m$naissance_manquante <- is.na(nai)
-  sexe <- col("sexe")
-  if (!is.null(sexe)) {
-    sexe <- as.character(sexe)
-    m$sexe_manquant <- is.na(sexe)
-    m$sexe_hors_modalites <- !is.na(sexe) & !(sexe %in% MODALITES_SEXE)
+  for (r in c("id_contrat", "id_tete")) {
+    x <- paste0(r, "_manquant")
+    if (evalue(x)) m[[x]] <- is.na(id)
   }
+  m$naissance_manquante <- is.na(nai)
+  sexe <- as.character(col("sexe"))
+  if (evalue("sexe_manquant")) m$sexe_manquant <- is.na(sexe)
+  if (evalue("sexe_hors_modalites")) m$sexe_hors_modalites <- !is.na(sexe) & !(sexe %in% MODALITES_SEXE)
   segment <- col("segment")
-  if (!is.null(segment)) m$segment_manquant <- is.na(segment)
+  if (evalue("segment_manquant")) m$segment_manquant <- is.na(segment)
   an_nai <- col("annee_naissance")
-  if (!is.null(an_nai))
+  if (evalue("annee_naissance_incoherente"))
     m$annee_naissance_incoherente <- vrai(an_nai != composantes_date(nai)$an)
   d_ligne <- rep(NA_real_, n); d_ligne[inv] <- dinv[inv]; d_ligne[evt] <- sor[evt]
   m$age_aberrant <- vrai(age_revolu(nai, d_ligne) >= AGE_ABERRANT)
@@ -1717,12 +1803,12 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation) {
     x
   }
   u$unite_naissance_incoherente <- marquer(groupes_heterogenes(g, nai[propres]))
-  if (!is.null(sexe)) {
+  if (evalue("unite_sexe_incoherent")) {
     # Lignes propres : sexe dans MODALITES_SEXE (sexe_manquant et
     # sexe_hors_modalites sont des motifs de ligne).
     u$unite_sexe_incoherent <- marquer(groupes_heterogenes(g, sexe[propres]))
   }
-  if (!is.null(segment) && "segment" %in% segmentation)
+  if (evalue("unite_segment_incoherent"))
     u$unite_segment_incoherent <- marquer(groupes_heterogenes(g, as.character(segment[propres])))
   fu <- faits_unites_stocks(g, inv[propres], evt[propres], match(dinv[propres], grille), sor[propres],
                             cause[propres], G)
@@ -2507,6 +2593,18 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
                                                 "contrôlé (motifs, clé des cellules), puis cellules de même clé",
                                                 "sommées sur ses modalités à l'étape exposition."), s),
                        sprintf("Rôle « %s » déclaré, non employé par la segmentation du plan (contrôlé seulement).", s)),
+                     1)
+  # Règle d'exclusion sans objet (#404 ; spécification d'actuary-approfondi,
+  # commentaire 7406006123, § 3) : une par règle déclarée dont le motif n'est
+  # pas évalué dans la configuration (CONDITIONS_EVALUATION_MOTIFS), dans
+  # l'ordre des exclusions ; le plan reste valide (aucun refus), l'absence
+  # d'effet est rendue visible.
+  sans_objet <- motifs_non_evalues(exclusions, roles, segmentation, p$transition$etat_de)
+  for (x in names(sans_objet))
+    avert <- avertir(avert, "donnees", "exclusion_motif_non_evalue",
+                     formuler(paste("Règle d'exclusion « %s » sans objet dans cette configuration, la règle",
+                                    "n'écarte aucune ligne : motif non évalué, %s."),
+                              citer(x), sans_objet[[x]]),
                      1)
   for (x in exclusions[lengths(motifs[exclusions]) > 0L])
     avert <- avertir(avert, "donnees", "exclusion",
