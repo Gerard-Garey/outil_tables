@@ -14054,7 +14054,7 @@ trois estimateurs, des statuts de l'étape et de la fiche \code{identical()}
 
 \medskip
 \code{tests/unitaires/test\_independance\_unites.R} (issues~\#159, \#330,
-\#329, \#359, \#374 et~\#403, critères C1 à~C3~; quarante-trois tests) vérifie la mention d'indépendance des unités, comptée par
+\#329, \#359, \#374, \#403 et~\#452, critères C1 à~C3~; quarante-quatre tests) vérifie la mention d'indépendance des unités, comptée par
 ligne sur les octets, donc sans dépendre de la locale, chaque contrôle
 d'une table de statuts ou d'une hypothèse nulle qui est un jeu portant
 sur ses deux éléments, \code{tete} et \code{contrat} (issue~\#403)~: exactement une fois
@@ -14118,6 +14118,14 @@ nature (7~\code{brut\_intervalle} et une \code{brut\_variance}~; 2~\code{credibi
 l'importance ci-dessus~; à l'homogénéité, 3~\code{tests\_segments}, plus
 l'hypothèse nulle, de même nature, une \code{contraste\_segments} et
 2~\code{ecart\_minimal}~; issue~\#374)~;
+C1-b étendue par l'issue~\#452 aux quatre tables de statuts de la
+fermeture (\code{STATUTS\_FERMETURE}, \code{STATUTS\_KANNISTO\_K1},
+\code{STATUTS\_KANNISTO\_K2}, \code{STATUTS\_COALE\_KISKER}), tables
+simples et non des jeux, sous \code{etat\_de = "tete"} seulement (cause
+du décès seule, décision M697)~: toute occurrence du préfixe y est une
+sortie exacte de \code{mention\_independance()}, avec les décomptes de
+nature \code{intervalle} 1, 1, 3 et~1 (lignes \code{intervalles\_}\allowbreak\code{parametres},
+\code{intervalle\_}\allowbreak\code{force\_cellule} et \code{intervalle} de~K2)~;
 au plus une fois par ligne dans les huit tables de statuts (positionnement,
 homogénéité et lissage de Poisson compris), sous les deux jeux~; les mêmes décomptes dans un
 sous-processus sous \code{LC\_ALL=C}~; aucune cause du décès dans les
@@ -14149,7 +14157,7 @@ contrat, textes marqués UTF-8, sans le préfixe de C1)~;
 \code{STATUTS\_VALIDATION\_LISSEE}, table simple, égale à sa dérivation
 depuis l'élément \code{contrat}, et rendue par
 \code{statuts\_validation("lissee", etat\_de)} sous les deux valeurs~;
-neuf témoins d'altération, sur des copies des tables
+dix témoins d'altération, sur des copies des tables
 ou du dossier \code{R/},
 où le contrôle signale l'écart, dont ceux de C1-a (le préfixe ajouté
 dans trois autres fichiers, en littéral, coupé sur deux lignes ou écrit en
@@ -14161,7 +14169,12 @@ l'hypothèse de l'homogénéité, et dans une seconde copie
 \code{tests}, comptée comme telle~; puis, issue~\#403, une borne du
 positionnement et, dans une seconde copie, \code{p\_asymptotique} de
 l'homogénéité, qui reprennent la mention du décès dans les tables du jeu
-\code{contrat}, test T3), celui d'une
+\code{contrat}, test T3~; puis, issue~\#452, une copie de
+\code{STATUTS\_KANNISTO\_K2} dont \code{intervalle\_force\_cellule}
+reprend la mention du contrat (décomptes~: 2~\code{intervalle} et une
+occurrence non conforme), et une seconde dont
+\code{intervalles\_parametres} perd sa mention (2~\code{intervalle} au
+lieu de~3)), celui d'une
 ligne \code{sous\_groupes}/\allowbreak\code{bornes\_exactes} de
 \code{STATUTS\_VALIDATION\_POSITIONNEE} qui reprendrait la conséquence des
 tests au lieu de celle d'un intervalle, défaut corrigé par l'issue~\#330,
@@ -17532,15 +17545,42 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     approximation numérique (écart résiduel de l'ordre de $10^{-8}$ erreur
     type)~; intervalles normaux des paramètres et intervalles de la méthode delta,
     \textbf{asymptotiques}, conditionnels à la forme de Kannisto (l'erreur
-    de modèle n'est pas couverte), \textbf{trop étroits en cas de
-    surdispersion} (hétérogénéité, dépendance entre contrats d'une même
-    tête)~; force de cellule, identité exacte évaluée par approximation
+    de modèle n'est pas couverte), avec la mention d'indépendance des
+    unités de nature \code{intervalle} (\textbf{trop étroits à attendus
+    grands} sous une dépendance positive entre contrats d'une même tête,
+    résultat asymptotique~; sens non établi à petits attendus~;
+    \code{MENTION\_INTERVALLE\_FERMETURE}, écrite en entier sur chacune des
+    lignes \code{intervalles\_parametres} et
+    \code{intervalle\_force\_cellule}, comme sur la ligne
+    \code{intervalle}~; issue~\#452)~; force de cellule, identité exacte évaluée par approximation
     numérique~; résidus et déviance, descriptifs, sans seuil, sans
     $p$-valeur, sans verdict~; $q_x$ des âges remplacés, statut des
     paramètres estimés, sans intervalle sur $q_x$ hors de $P$~; $q_x$ des
     âges extrapolés, valeur d'une forme supposée au-delà de la plage de la
     table construite, dont le risque de modèle n'est pas quantifié~;
-    $q_\omega = 1$, convention de l'outil. La validité de~K2 dans les
+    $q_\omega = 1$, convention de l'outil. Sous~K2, «~attendus grands~» et
+    «~petits attendus~» s'entendent au sens de l'information de Fisher
+    cumulée sur la plage d'ajustement~: l'erreur type de $\hat\theta$, et
+    par la méthode delta celle de $\Delta \hat H_x$, vient de $I$, somme
+    sur tous les âges de $P$, non des seuls attendus de la cellule. La
+    réserve est un résultat asymptotique~: avec
+    $a_x = (E^c_x / \Delta H_x)^{1/2}\, \nabla \Delta H_x$, d'où
+    $I = \sum_x a_x a_x^{\top}$, si la variance de $D_x$ vaut $\phi_x \ge 1$
+    fois celle du modèle et que les âges restent non corrélés, la
+    variance du score est $K = \sum_x \phi_x a_x a_x^{\top}$ et
+    $I^{-1} K I^{-1} - I^{-1} = I^{-1} (K - I) I^{-1}$, avec
+    $K - I = \sum_x (\phi_x - 1) a_x a_x^{\top}$, est semi-définie positive
+    (inégalité matricielle exacte)~; sous la normalité asymptotique, les
+    erreurs types tirées de $I^{-1}$ sont trop petites, et les intervalles
+    normaux des paramètres et ceux de la méthode delta trop étroits~; à
+    information petite,
+    le sens de l'écart de couverture n'est pas établi. L'hétérogénéité de
+    têtes indépendantes n'est pas une cause de sur-dispersion~: pour des
+    têtes indépendantes présentes au début d'une cellule, $D = \sum_i
+    D_i$, $D_i$ de Bernoulli de paramètre $p_i$, et
+    $\operatorname{Var} D = \sum_i p_i (1 - p_i) \le \mathrm{E}\, D$
+    (résultat exact)~; elle agit sur la forme de la force agrégée
+    (sélection), que couvre la réserve d'erreur de modèle. La validité de~K2 dans les
     conditions du projet (surdispersion, forme mal spécifiée, unicité du
     maximum) n'est pas établie ici. Le jugement sur jeu simulé
     (section~\ref{sec:fermeture-verifications}) en décrit le
@@ -19143,7 +19183,17 @@ biais de forme de~K1~; \code{FORME\_KANNISTO},
 d'\code{ECARTS\_KANNISTO}~; absence de «~(données de population),~»
 (témoin de mutation)~; la phrase du certificateur et le titre de la
 section de cohérence du rapport figé le sont dans
-\code{tests/unitaires/test\_rapport.R}. Le témoin d'une mention collée
+\code{tests/unitaires/test\_rapport.R}. Pour la réserve des intervalles
+de~K2 (issue~\#452, test «~\#452 (N)~»)~:
+\code{MENTION\_INTERVALLE\_FERMETURE} exactement une fois sur
+\code{intervalles\_parametres}, en fin de statut, et sur
+\code{intervalle\_force\_cellule}, avant «~; aux âges de la plage
+d'ajustement seulement~»~; ni «~hétérogénéité~» ni «~surdispersion~»
+dans \code{STATUTS\_KANNISTO\_K2}~; «~unités d'observation
+indépendantes~» sur les lignes \code{intervalles\_parametres},
+\code{intervalle\_force\_cellule} et \code{intervalle}, et sur aucune
+autre~; aucune mention sur \code{parametres\_estimes} (estimation
+ponctuelle, issue~\#159). Le témoin d'une mention collée
 sans marquage UTF-8 n'est pas dans la batterie unitaire, qui installe le
 package sous une locale UTF-8, où la mutation survit~: c'est
 \code{tests/controles/locale\_c.R}, qui compare les rapports figés des
@@ -19550,11 +19600,14 @@ une \emph{hypothèse}, non isolée.\par}
 \textbf{Ce que le jugement n'établit pas.} Les constats valent pour les
 lois, l'exposition (un segment, facteurs~1, un profil de portefeuille),
 la plage d'ajustement, $x_r$ et $\omega$ simulés. Ils ne couvrent
-\textbf{ni la surdispersion ni la dépendance entre contrats d'une même
-tête}~: les jeux comptent une tête par contrat, et les décès y sont, par
-cellule, exactement de Poisson conditionnellement à l'exposition~; que
-les intervalles de~K2 soient trop étroits en cas de surdispersion
-(section~\ref{sec:fermeture-kannisto}) n'est ni quantifié ni démenti. Ils
+\textbf{ni la dépendance entre contrats d'une même tête ni la
+surdispersion qu'elle entraîne}~: les jeux comptent une tête par contrat (unités d'observation
+indépendantes), et les décès y suivent le modèle de survie, dont la
+vraisemblance a la forme de Poisson sans que la loi du nombre de décès
+par cellule soit exactement de Poisson~; que les intervalles de~K2
+soient trop étroits sous une dépendance positive entre contrats d'une
+même tête (section~\ref{sec:fermeture-kannisto}, résultat
+asymptotique) n'est ni quantifié ni démenti. Ils
 n'établissent pas \textbf{l'unicité du maximum} de~K2, qui reste non
 établie~: ils constatent seulement que l'algorithme converge (état
 \code{convergee}) dans chaque réplication. Les critères chiffrés (M1) à
@@ -19604,7 +19657,7 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{FORME\_DENUIT\_GODERNIAUX} & constante & --- & texte fixe de forme et d'adéquation de Denuit-Goderniaux (A5~; section~\ref{sec:fermeture-denuit-goderniaux}) \\
 \catalogue{fonctions-fermeture}{REFERENCE\_METHODE\_DENUIT\_GODERNIAUX} & constante & --- & référence de méthode de Denuit-Goderniaux (note II1291-11 v1.4, §~2.5~; note II1291-15 v1.5, §~6, pour l'adéquation~; adresses, dates et SHA-256~; article de 2005 non lu) \\
 \catalogue{fonctions-fermeture}{ECARTS\_DENUIT\_GODERNIAUX} & constante & --- & écarts documentés de Denuit-Goderniaux (décision M80) \\
-\catalogue{fonctions-fermeture}{MENTION\_INTERVALLE\_FERMETURE} & constante & --- & mention d'indépendance des unités du statut \code{intervalle} des quatre tables de statuts de l'étape, écrite une fois par la fonction de \code{R/brut.R} pour la nature \code{intervalle} et marquée UTF-8 (règle de \code{texte\_moteur()}), faute de quoi \code{paste()} en traduirait les octets sous la locale C (issue~\#443~; section~\ref{sec:fermeture-observations}) \\
+\catalogue{fonctions-fermeture}{MENTION\_INTERVALLE\_FERMETURE} & constante & --- & mention d'indépendance des unités du statut \code{intervalle} des quatre tables de statuts de l'étape et des lignes \code{intervalles\_}\allowbreak\code{parametres} et \code{intervalle\_}\allowbreak\code{force\_cellule} de \code{STATUTS\_KANNISTO\_K2} (trois lignes de~K2, issue~\#452), écrite une fois par la fonction de \code{R/brut.R} pour la nature \code{intervalle} et marquée UTF-8 (règle de \code{texte\_moteur()}), faute de quoi \code{paste()} en traduirait les octets sous la locale C (issue~\#443~; section~\ref{sec:fermeture-observations}) \\
 \catalogue{fonctions-fermeture}{STATUTS\_FERMETURE} & constante & --- & \code{data.frame} (\code{grandeur}, \code{statut})~: statuts des grandeurs de l'étape sous Denuit-Goderniaux (E2.20), toujours toutes les lignes~; textes communs repris par les autres méthodes \\
 \catalogue{fonctions-fermeture}{SORTIE\_INTENSITE\_ANALYTIQUE} & constante & --- & troisième ligne de \code{sorties} sous Kannisto (section~\ref{sec:fermeture-kannisto}) \\
 \catalogue{fonctions-fermeture}{FORME\_KANNISTO} & constante & --- & texte fixe de forme et d'adéquation de Kannisto \\
