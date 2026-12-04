@@ -8850,6 +8850,158 @@ de \code{TRANSITIONS\$etat\_de} pour la transition du plan.}
 }
 
 \medskip
+\noindent
+{\sloppy\hbadness=10000
+\textbf{Exclusion d'un motif de tête ou d'unité~: sélection sur l'issue}
+(issue~\#400~; spécification d'\code{actuary-approfondi}, commentaire
+7406006735 de l'issue~\#400). L'exclusion déclarée d'un motif de tête
+écarte toutes les lignes propres de la tête, celle d'un motif d'unité
+(recette \code{stocks\_successifs}) toutes les lignes de l'unité, sur
+toute la période. Quand la probabilité de porter le motif dépend de
+l'histoire de la tête ou de l'unité après son entrée, et que cette
+histoire est liée à l'issue, l'exclusion est une sélection sur
+l'issue~: c'est le mécanisme décrit pour
+\code{tete\_segment\_incoherent} (section~\ref{sec:unite-observation},
+«~Segment d'une tête selon la transition~», point~1), dont on reprend le
+modèle et les notations (intensité $\mu$ d'une tête, éventuellement
+hétérogène entre têtes, fonction de survie $S_\mu$, intensité $h(t) =
+E[\mu\,S_\mu(t)] / E[S_\mu(t)]$ du portefeuille entier). Sous la
+transition du décès, deux familles~:\par}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{(F$\uparrow$) le motif exige la survie à une date
+    postérieure à l'entrée.} Une incohérence entre contrats suppose au
+    moins deux contrats, et un contrat n'est souscrit que par une tête
+    vivante~; de même, une unité n'est présente à un inventaire que
+    vivante. Dans le modèle du point~1 cité, où une tête vivante souscrit
+    à la durée $\tau$ un second contrat avec la probabilité $\pi(\mu)$,
+    elle devient porteuse du motif avec la probabilité
+    $\varepsilon\,\pi(\mu)$, où $\varepsilon$ est la probabilité qu'un
+    enregistrement de plus soit discordant, indépendante de $\mu$ et de
+    l'issue (erreurs \emph{non informatives}). Pour $t < \tau$,
+    l'intensité de la base conservée
+    vaut
+    \[
+      \frac{h(t)}{1 - \varepsilon\,E[\pi(\mu)\,S_\mu(\tau)] / E[S_\mu(t)]}
+      \;\ge\; h(t)~:
+    \]
+    la composante de survie du biais est à la hausse (\emph{résultat
+    exact}, rapport d'espérances~; l'estimateur occurrences sur
+    exposition converge vers ce rapport quand l'exposition croît,
+    \emph{résultat asymptotique}), et son ampleur croît avec la part des
+    têtes exclues. Pour $t \ge \tau$, l'écart est un biais de
+    composition, de sens indéterminé, nul si $\varepsilon\,\pi(\mu)$ ne
+    dépend pas de $\mu$. C'est le même mécanisme que l'exemple des Lignes
+    directrices mortalité, chap.~1, II.1, p.~5/40, cité au point~1, et
+    de même sens (lecture retenue par le mainteneur le 28/11/2026, M616,
+    D6~(a), sans affirmer que ce passage vise l'outil)~;
+  \item \textbf{(F$\downarrow$) le motif exige l'événement étudié.} Si
+    le motif frappe une fraction $\eta$ des têtes décédées avant la
+    borne $B$, avec $\eta$ constante (indépendante de $\mu$, de l'âge et
+    de la date du décès), et si $F(t) < 1$ est la probabilité, pour une
+    tête vivante en $t$, de décéder avant $B$, l'exclusion retire une
+    fraction $\eta$ des décès en $t$ mais seulement une fraction
+    $\eta\,F(t)$ de l'exposition en $t$~; l'intensité de la base
+    conservée vaut
+    \[
+      h(t)\,\frac{1 - \eta}{1 - \eta\,F(t)} \;<\; h(t)
+    \]
+    à tout âge, hétérogénéité entre têtes comprise (\emph{résultat
+    exact}, rapport d'espérances~; même convergence de l'estimateur,
+    \emph{résultat asymptotique}). C'est le même mécanisme que l'exemple
+    des Lignes directrices, de sens opposé~: l'exemple écarte des
+    contrats sortis sans sinistre, l'exclusion écarte ici des têtes
+    décédées.
+\end{itemize}
+{\sloppy\hbadness=10000
+Les motifs de tête sont évalués sur toutes les lignes propres de la
+tête, y compris celles dont l'intervalle d'observation ne rencontre pas
+la période~: un contrat
+souscrit après la fin de la période, donc par une tête vivante à cette
+date, rend la tête porteuse d'un motif de tête s'il est discordant, et
+l'exclusion du motif écarte alors la tête pour toute la période, ce qui
+sélectionne sur une survie au-delà de la période (\emph{constat}
+d'exécution sur un jeu construit, R~4.3.3~: tête de deux contrats, le
+second entré après la fin de la période avec une date de naissance
+différente d'un jour~; refus \code{tete\_naissance\_incoherente} sur
+les deux lignes sans règle, et ces deux lignes exclues avec elle). Le
+tableau~\ref{tab:selection-issue} classe chaque motif de tête et chaque
+motif d'unité. Un constat de simulation hors dépôt (spécification citée,
+§~1~: 200~réplications du simulateur du package, mode
+\code{uniforme\_multi}, des têtes altérées par les défauts paramétrés,
+section~\ref{sec:defauts-parametres}) donne le sens attendu pour les
+deux familles~; ses valeurs ne sont pas reproduites (E3.4), et
+l'éligibilité des défauts de tête du simulateur (tête d'au moins deux
+contrats, dont un décès pour l'observation après le décès) code
+elle-même le mécanisme~: il illustre une ampleur dans ce plan, rien
+au-delà, et n'établit aucun sens que l'argument exact n'établit
+pas.\par}
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{4.6cm}p{4.5cm}p{5.5cm}@{}}
+\caption{Exclusion d'un motif de tête ou d'unité sous la transition du
+décès~: dépendance à l'issue, sens du biais et statut de l'argument
+(issue~\#400~; familles (F$\uparrow$) et (F$\downarrow$) ci-dessus).
+L'étape \code{importance\_exclusions} n'en mesure aucun~: les motifs de
+tête y sont non mesurables, et l'étape est refusée sous la recette
+\code{stocks\_successifs}
+(section~\ref{sec:importance-exclusions}).}
+\label{tab:selection-issue}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif}} &
+\textcolor{financeblue}{\textbf{Lien avec l'issue}} &
+\textcolor{financeblue}{\textbf{Sens et statut}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif}} &
+\textcolor{financeblue}{\textbf{Lien avec l'issue}} &
+\textcolor{financeblue}{\textbf{Sens et statut}} \\
+\endhead
+\multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs de tête (recette \code{lignes\_dates\_completes})}}} \\
+\code{tete\_naissance\_}\allowbreak\code{incoherente} & au moins deux contrats, le second souscrit par une tête vivante, y compris après la fin de la période (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous erreurs non informatives~; composition de sens indéterminé \\
+\code{tete\_sexe\_incoherent} & idem (F$\uparrow$) & idem \\
+\code{tete\_segment\_incoherent} & idem, quand le segment est un attribut du contrat (F$\uparrow$) & établi à la section~\ref{sec:unite-observation} (point~1~; ampleur dans un plan de mesure, tableau~\ref{tab:biais-segment})~; sans objet sous une transition du contrat \\
+\code{tete\_observee\_}\allowbreak\code{apres\_deces} & un décès enregistré avant $B$ (F$\downarrow$)~; jamais levé pour une tête d'un seul contrat, dont la seule ligne s'arrête au décès (\emph{constat} d'exécution) & (M-a)~décès vrai, $\eta$ constante~: à la baisse, \emph{résultat exact}~; $\eta$ croissant avec le nombre de contrats ou avec la durée (une tête d'un seul contrat a $\eta = 0$, si bien que $\eta$ constante est une idéalisation)~: sens à chaque âge \emph{non établi}~; (M-b)~décès enregistré à tort~: \emph{non établi}~; l'outil ne distingue pas (M-a) de (M-b) \\
+\multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs d'unité (recette \code{stocks\_successifs})}}} \\
+\code{unite\_naissance\_}\allowbreak\code{incoherente}, \code{unite\_sexe\_incoherent} & probabilité croissante avec le nombre de lignes de l'unité, donc avec sa présence aux inventaires (F$\uparrow$) & à la hausse, \emph{résultat exact} sous erreurs par ligne indépendantes de l'issue \\
+\code{unite\_segment\_incoherent} & idem (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact}~; composition de sens indéterminé si le changement de segment est réel (section~\ref{sec:unite-observation}, «~Extension à la recette \code{stocks\_successifs}~») \\
+\code{presence\_interrompue} & une présence après l'absence, donc la survie jusque-là (F$\uparrow$) & à la hausse, \emph{résultat exact} sous omissions d'inventaire indépendantes de l'issue \\
+\code{evenements\_multiples} & au moins deux lignes d'événement & doublon de la ligne de décès~: à la baisse~; second événement d'une sortie concurrente~: à la hausse~; en général, \emph{non établi} \\
+\code{presence\_apres\_}\allowbreak\code{evenement} & une sortie datée & sortie par décès~: à la baisse, \emph{résultat exact} si $\eta$ est constante (F$\downarrow$)~; sortie concurrente~: à la hausse~; en général, \emph{non établi} \\
+\code{sortie\_non\_renseignee} & une disparition de l'unité avant le dernier inventaire & décès non déclaré~: à la baisse~; sortie concurrente non déclarée ou omission d'inventaire~: à la hausse~; \emph{non établi} \\
+\code{evenement\_apres\_absence} & une sortie datée après une absence & \emph{non établi} \\
+\end{longtable}
+}
+
+{\sloppy\hbadness=10000\noindent
+\textbf{Sous le rachat}, les Lignes directrices, qui traitent de la
+mortalité, ne sont pas invoquées~; l'argument est actuariel seulement.
+Pour les motifs de tête, évalués sous les deux transitions sauf
+\code{tete\_segment\_incoherent}, la sélection porte sur la survie de
+la tête, non sur le rachat du contrat~: la composante de survie est
+nulle si rachat et décès sont indépendants, et la composition peut
+biaiser dans un sens non établi (par exemple si les têtes qui détiennent
+plusieurs contrats rachètent moins). Sous la recette
+\code{stocks\_successifs}, l'unité d'une transition du contrat est le
+contrat, dont la présence à un inventaire suppose qu'il est en
+vigueur~; le sens du biais sous le rachat n'y est pas établi ici. Les
+motifs de ligne dont l'exclusion dépend de l'issue (dont ceux des
+lignes d'événement sous \code{stocks\_successifs}, ci-dessus,
+«~Limites, non corrigées~») ne sont pas classés ici (issue~\#459).
+
+\medskip
+Le moteur ne corrige jamais une incohérence (E2.4, E2.7)~: la
+correction des données à la source, hors de l'outil, est la voie sans
+biais, et l'exclusion n'est qu'un moyen de poursuivre la construction,
+dont le biais est décrit ci-dessus. L'outil restitue le nombre de
+lignes exclues par motif (\code{resultat\$exclusions}), qui alimente le
+rapport sur le nettoyage des données~; les Lignes directrices (chap.~1,
+IV, p.~6/40) écrivent que ce rapport «~indique la proportion de polices
+éliminées et précise pour quelles raisons elles n'ont pas été
+conservées~». Le biais décrit ici n'y est pas mesuré~: son appréciation
+revient à l'utilisateur et au certificateur.\par}
+
+\medskip
 \textbf{Les lignes conservées sont celles de l'entrée}~: \code{donnees}
 lui-même s'il n'y a aucune exclusion, sinon le sous-ensemble de ses lignes
 que rend la méthode \code{[} de sa classe, sans qu'aucune valeur soit
@@ -9535,8 +9687,10 @@ Quatre points, chacun avec son statut~:\par}
     exclues sous ce motif sont non mesurables, décomptes au
     commentaire 7237750968 de l'issue~\#380). L'utilisateur n'a donc, dans
     l'outil, aucun moyen de mesurer l'effet de cette exclusion~; la même
-    lacune, pour les autres motifs de tête dont l'exclusion peut dépendre
-    de l'issue, est l'objet de l'issue~\#400~;
+    lacune vaut pour les autres motifs de tête et pour les motifs d'unité
+    dont l'exclusion peut dépendre de l'issue
+    (section~\ref{sec:controles-donnees}, «~Exclusion d'un motif de tête
+    ou d'unité~: sélection sur l'issue~»~; issue~\#400)~;
   \item \textbf{deux voies sont sans biais dans le plan de mesure}
     (SMR moyen $0{,}9988$ pour chacune, \emph{constat de simulation},
     tableau~\ref{tab:biais-segment})~: (i)~déclarer comme identifiant de
@@ -9591,7 +9745,9 @@ relève du même mécanisme~: une unité dont le segment change à un
 inventaire était vivante à cet inventaire. L'argument du point~1 vaut
 pour la composante de survie (à la hausse, résultat exact)~; l'ampleur
 n'est pas mesurée, et l'étape \code{importance\_exclusions} est refusée
-sous cette recette (issue~\#192).\par}
+sous cette recette (issue~\#192). Les autres motifs d'unité sont classés
+à la section~\ref{sec:controles-donnees}, «~Exclusion d'un motif de tête
+ou d'unité~: sélection sur l'issue~» (tableau~\ref{tab:selection-issue}).\par}
 
 {\small
 \rowcolors{2}{tablerow}{white}
@@ -23772,7 +23928,10 @@ l'option~(b) de la question Q5, écartée. Pour \code{tete\_segment\_incoherent}
 cette classe laisse sans mesure le biais de sélection de son exclusion sous
 une transition de la personne quand le segment est un attribut du contrat
 (section~\ref{sec:unite-observation}, «~Segment d'une tête selon la
-transition~», point~2~; issues~\#380 et~\#400). En unité contrat, le contrefactuel
+transition~», point~2~; issue~\#380)~; il en va de même des trois autres
+motifs de tête, dont l'exclusion peut dépendre de l'issue
+(section~\ref{sec:controles-donnees}, «~Exclusion d'un motif de tête ou
+d'unité~: sélection sur l'issue~»~; issue~\#400). En unité contrat, le contrefactuel
 d'un contrat dupliqué réintégrerait toutes ses copies~: un contrat présent
 $k$ fois y compterait $k$ fois ses événements et son exposition, ce qui
 laisse le SMR ponctuel peu changé mais rend l'intervalle anti-conservateur~;
@@ -31334,7 +31493,7 @@ E2.3 & recette la plus fine, nommée, refus si aucune~; convention d'âge, forç
 E2.4 & unité d'observation, fusion par tête, incohérences entre contrats, segment selon la transition et biais de l'exclusion des têtes multi-segments (issue~\#380) & \ref{sec:unite-observation} \\
 E2.5 & période déclarée, délai de déclaration & \ref{sec:conventions-temps}, \ref{sec:troncature-censure} \\
 E2.6 & troncature à gauche, censure à droite, censure non informative nommée & \ref{sec:troncature-censure} \\
-E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; importance des exclusions (grandeurs, sans verdict) & \ref{sec:controles-donnees}, \ref{sec:importance-exclusions} \\
+E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400)~; importance des exclusions (grandeurs, sans verdict) & \ref{sec:controles-donnees}, \ref{sec:importance-exclusions} \\
 E2.8 & pondération par les montants~: rôle refusé tant que ses intervalles ne sont pas spécifiés & \ref{sec:catalogue-roles} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
@@ -31411,7 +31570,10 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     (issue~\#248)~; section~\ref{sec:coherence-regularite}~; chap.~1,
     II.1 (p.~5/40), III et IV (p.~6/40), citations relues le 29/11/2026
     sur le texte extrait du même PDF (SHA-256 remesuré)~;
-    section~\ref{sec:unite-observation}~; chap.~3, II (p.~22/40) et
+    section~\ref{sec:unite-observation}~; chap.~1, II.1 (p.~5/40) et IV
+    (p.~6/40), citations relues le 04/12/2026 sur l'image des p.~5 et~6
+    du même PDF (SHA-256 remesuré le même jour)~;
+    section~\ref{sec:controles-donnees}~; chap.~3, II (p.~22/40) et
     II.5 (p.~24 et 25/40), citations relues le 02/12/2026 sur l'image des
     p.~22, 24 et~25~; sections~\ref{sec:fermeture-kannisto}
     et~\ref{sec:fermeture-sensibilite}, et, pour II.5 (p.~24 et 25/40),
