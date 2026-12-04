@@ -1,3 +1,1 @@
 type,nom,issue,motif
-entree,fonctions-donnees:CONDITIONS_EVALUATION_MOTIFS,#404,"conditions d'évaluation des motifs, règle d'évaluabilité unique ; règle 9, docwriter en fin de branche"
-entree,fonctions-donnees:motifs_non_evalues,#404,"motifs non évalués dans la configuration et leurs causes (avertissement exclusion_motif_non_evalue) ; règle 9, docwriter en fin de branche"
