@@ -2235,8 +2235,10 @@ verifier("T70 : R19 et R15, grandeurs de etapes/ hors fermeture, coherence_regul
   else if (!identical(a$types[ca], b$types[cb]) || !identical(a$valeurs[ca], b$valeurs[cb])) "valeurs ou types différents"
   else TRUE
 })
-# T79 (#433 ; spécification d'actuary-approfondi, commentaire 7348410036,
-# § 9 : R20 reprend le jeu, le plan et la graine de R15, comme R18 et R19) :
+# T79 (#433 ; spécification d'actuary-approfondi, commentaire 7348410036 :
+# R20 reprend le jeu (§ 8, CK8) et le plan hors fermeture (§ 9) de R15, comme
+# R18 et R19 ; réemploi de la graine de R15 confirmé par le mainteneur (M686),
+# après l'admission a posteriori par actuary, #447) :
 # toutes les grandeurs de etapes/ hors fermeture et coherence_regularite (et
 # hors etapes/@noms) sont identiques entre R20 et R15.
 verifier("T79 : R20 et R15, grandeurs de etapes/ hors fermeture, coherence_regularite et etapes/@noms identiques (même jeu, même plan, même graine ; #433)", {

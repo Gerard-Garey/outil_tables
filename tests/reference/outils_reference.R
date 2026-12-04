@@ -1089,10 +1089,12 @@ plans_reference <- function() {
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
                            validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r19),
             tables_reference = tables_reference_r8),
-    # R20 (#433 ; spécification d'actuary-approfondi, commentaire 7348410036,
-    # § 9 : même jeu et même graine que R15, réemploi de
-    # GRAINE_MONTE_CARLO_R15) : plan de R15, avec l'étape fermeture
-    # (procédure de type Coale-Kisker) entre lissage et coherence_regularite ;
+    # R20 (#433 ; spécification d'actuary-approfondi, commentaire 7348410036 :
+    # même jeu (§ 8, CK8) et même plan hors fermeture (§ 9) que R15 ; réemploi
+    # de GRAINE_MONTE_CARLO_R15 confirmé par le mainteneur (M686), après
+    # l'admission a posteriori par actuary, #447) : plan de R15, avec l'étape
+    # fermeture (procédure de type Coale-Kisker) entre lissage et
+    # coherence_regularite ;
     # valeurs illustratives, non calibrées. Créée sous visa du mainteneur à
     # la régénération de fin (R2) de B46 (exécution 46941375623, sur
     # 0a653d7).
