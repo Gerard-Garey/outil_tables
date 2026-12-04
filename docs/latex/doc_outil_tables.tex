@@ -8946,7 +8946,7 @@ pas.\par}
 \rowcolors{2}{tablerow}{white}
 \begin{longtable}{@{}p{4.6cm}p{4.5cm}p{5.5cm}@{}}
 \caption{Exclusion d'un motif de tête ou d'unité sous la transition du
-décès~: dépendance à l'issue, sens du biais et statut de l'argument
+décès (sous le rachat, texte qui suit le tableau)~: dépendance à l'issue, sens du biais et statut de l'argument
 (issue~\#400~; familles (F$\uparrow$) et (F$\downarrow$) ci-dessus).
 L'étape \code{importance\_exclusions} n'en mesure aucun~: les motifs de
 tête y sont non mesurables, et l'étape est refusée sous la recette
@@ -8969,9 +8969,9 @@ tête y sont non mesurables, et l'étape est refusée sous la recette
 \code{tete\_segment\_incoherent} & idem, quand le segment est un attribut du contrat (F$\uparrow$) & établi à la section~\ref{sec:unite-observation} (point~1~; ampleur dans un plan de mesure, tableau~\ref{tab:biais-segment})~; sans objet sous une transition du contrat \\
 \code{tete\_observee\_}\allowbreak\code{apres\_deces} & un décès enregistré avant $B$ (F$\downarrow$)~; jamais levé pour une tête d'un seul contrat, dont la seule ligne s'arrête au décès (\emph{constat} d'exécution) & (M-a)~décès vrai, $\eta$ constante~: à la baisse, \emph{résultat exact}~; $\eta$ croissant avec le nombre de contrats ou avec la durée (une tête d'un seul contrat a $\eta = 0$, si bien que $\eta$ constante est une idéalisation)~: sens à chaque âge \emph{non établi}~; (M-b)~décès enregistré à tort~: \emph{non établi}~; l'outil ne distingue pas (M-a) de (M-b) \\
 \multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs d'unité (recette \code{stocks\_successifs})}}} \\
-\code{unite\_naissance\_}\allowbreak\code{incoherente}, \code{unite\_sexe\_incoherent} & probabilité croissante avec le nombre de lignes de l'unité, donc avec sa présence aux inventaires (F$\uparrow$) & à la hausse, \emph{résultat exact} sous erreurs par ligne indépendantes de l'issue \\
+\code{unite\_naissance\_}\allowbreak\code{incoherente}, \code{unite\_sexe\_incoherent} & probabilité croissante avec le nombre de lignes de l'unité, donc avec sa présence aux inventaires (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous erreurs par ligne indépendantes de l'issue~; composition de sens indéterminé (la probabilité du motif croît aussi avec l'ancienneté, par exemple sous un effet de sélection à la souscription) \\
 \code{unite\_segment\_incoherent} & idem (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact}~; composition de sens indéterminé si le changement de segment est réel (section~\ref{sec:unite-observation}, «~Extension à la recette \code{stocks\_successifs}~») \\
-\code{presence\_interrompue} & une présence après l'absence, donc la survie jusque-là (F$\uparrow$) & à la hausse, \emph{résultat exact} sous omissions d'inventaire indépendantes de l'issue \\
+\code{presence\_interrompue} & une présence après l'absence, donc la survie jusque-là (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous omissions d'inventaire indépendantes de l'issue~; composition de sens indéterminé (même raison) \\
 \code{evenements\_multiples} & au moins deux lignes d'événement & doublon de la ligne de décès~: à la baisse~; second événement d'une sortie concurrente~: à la hausse~; en général, \emph{non établi} \\
 \code{presence\_apres\_}\allowbreak\code{evenement} & une sortie datée & sortie par décès~: à la baisse, \emph{résultat exact} si $\eta$ est constante (F$\downarrow$)~; sortie concurrente~: à la hausse~; en général, \emph{non établi} \\
 \code{sortie\_non\_renseignee} & une disparition de l'unité avant le dernier inventaire & décès non déclaré~: à la baisse~; sortie concurrente non déclarée ou omission d'inventaire~: à la hausse~; \emph{non établi} \\
@@ -8999,7 +8999,9 @@ pour \code{presence\_interrompue}, \code{unite\_naissance\_incoherente},
 \code{unite\_sexe\_incoherent} et \code{unite\_segment\_incoherent}
 (\emph{résultat exact} sous omissions d'inventaire ou erreurs par ligne
 indépendantes de l'issue~; composition de sens indéterminé)~; pour les
-motifs des lignes d'événement, une sortie par rachat relève de
+motifs d'unité liés aux sorties (\code{evenements\_multiples},
+\code{presence\_apres\_evenement}, \code{sortie\_non\_renseignee},
+\code{evenement\_apres\_absence}), une sortie par rachat relève de
 (F$\downarrow$) et une sortie par décès joue le rôle de la sortie
 concurrente, le sens restant \emph{non établi} en général. Les
 motifs de ligne dont l'exclusion dépend de l'issue (dont ceux des
