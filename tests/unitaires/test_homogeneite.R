@@ -90,7 +90,7 @@ INDEPENDANCE_Z_359 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; sous
                             "l'erreur de V_ss \u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0 petits attendus, ou si",
                             "des contrats d'une m\u00eame t\u00eate sont dans des segments diff\u00e9rents (V_ss la surestimant",
                             "alors dans certains cas)")
-verifier("A STATUTS_HOMOGENEITE : (table, grandeur) uniques ; mention d'indépendance sur chaque loi (M278) ; O/A non nommé SMR ; aucune attribution d'auteur (M200)", {
+verifier("A élément tete de STATUTS_HOMOGENEITE_PAR_ETAT_DE : (table, grandeur) uniques ; mention d'indépendance sur chaque loi (M278) ; O/A non nommé SMR ; aucune attribution d'auteur (M200)", {
   s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   loi <- paste(s$table, s$grandeur) %in% c("tests p_asymptotique", "tests p_exacte", "tests p_monte_carlo", "segments z")
   !anyDuplicated(paste(s$table, s$grandeur)) && all(nzchar(s$statut)) && sum(loi) == 4L &&
@@ -100,7 +100,7 @@ verifier("A STATUTS_HOMOGENEITE : (table, grandeur) uniques ; mention d'indépen
     !any(grepl("Breslow|Day|Rao|Mantel|Haenszel|Cochran|Pearson", s$statut)) &&
     identical(Encoding(s$statut[1L]), "UTF-8")
 })
-verifier("A STATUTS_HOMOGENEITE : p exacte et p de Monte-Carlo asymptotiques sous le modèle de survie (Breslow et Day, § 4.2), après « E tenue pour fixe » ; statut terminé par la mention d'indépendance", {
+verifier("A élément tete de STATUTS_HOMOGENEITE_PAR_ETAT_DE : p exacte et p de Monte-Carlo asymptotiques sous le modèle de survie (Breslow et Day, § 4.2), après « E tenue pour fixe » ; statut terminé par la mention d'indépendance", {
   s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   st <- s$statut[s$table == "tests" & s$grandeur %in% c("p_exacte", "p_monte_carlo")]
   pos <- function(motif, x) regexpr(motif, x, fixed = TRUE)
@@ -111,7 +111,7 @@ verifier("A STATUTS_HOMOGENEITE : p exacte et p de Monte-Carlo asymptotiques sou
 # T185 (spécification (0') de #185, M362, option 1a) : régime asymptotique de
 # p_asymptotique et de z, information du test croissante (plus petite valeur
 # propre de V réduite -> infini), et non plus D_. -> infini dans chaque strate.
-verifier("T185.1 STATUTS_HOMOGENEITE : p_asymptotique sous le régime de la plus petite valeur propre de V (texte de la spécification) ; z au même régime ; plus aucun « (D_. -> infini) »", {
+verifier("T185.1 élément tete de STATUTS_HOMOGENEITE_PAR_ETAT_DE : p_asymptotique sous le régime de la plus petite valeur propre de V (texte de la spécification) ; z au même régime ; plus aucun « (D_. -> infini) »", {
   s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   st <- function(t, g) s$statut[s$table == t & s$grandeur == g]
   # Texte de #202 (texte (B) de la relecture (0')(c) d'actuary, commentaire 6775943400)
@@ -133,7 +133,7 @@ verifier("T185.1 STATUTS_HOMOGENEITE : p_asymptotique sous le régime de la plus
 # nombre de groupes est dit fixé ; aucun numéro de théorème ni source citée (M388).
 # Texte de z complété par #334 (spécification d'actuary-approfondi, Q3, § 4) :
 # V_ss par sommes hors diagonale, U du groupe de référence.
-verifier("T202 STATUTS_HOMOGENEITE : p_asymptotique sans condition sur les parts des strates, à nombre de groupes fixé, D_. borné seulement quand le nombre de strates croît ; z au texte de #334 ; aucune source citée", {
+verifier("T202 élément tete de STATUTS_HOMOGENEITE_PAR_ETAT_DE : p_asymptotique sans condition sur les parts des strates, à nombre de groupes fixé, D_. borné seulement quand le nombre de strates croît ; z au texte de #334 ; aucune source citée", {
   s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   pa <- s$statut[s$table == "tests" & s$grandeur == "p_asymptotique"]
   z <- s$statut[s$table == "segments" & s$grandeur == "z"]
@@ -152,7 +152,7 @@ verifier("T202 STATUTS_HOMOGENEITE : p_asymptotique sans condition sur les parts
 })
 # Texte de statistique (#334 ; spécification d'actuary-approfondi, Q3, § 4,
 # complété de l'état precision_insuffisante du test, M570, P1 (a)) : littéral.
-verifier("I #334 STATUTS_HOMOGENEITE : statut de statistique au texte de la spécification (référence d'attendu A le plus grand, élimination sans soustraction, T = +Inf, état precision_insuffisante) ; plus de « système linéaire » ; statut de p_exacte : groupe 1 = groupe retenu", {
+verifier("I #334 élément tete de STATUTS_HOMOGENEITE_PAR_ETAT_DE : statut de statistique au texte de la spécification (référence d'attendu A le plus grand, élimination sans soustraction, T = +Inf, état precision_insuffisante) ; plus de « système linéaire » ; statut de p_exacte : groupe 1 = groupe retenu", {
   s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   st <- s$statut[s$table == "tests" & s$grandeur == "statistique"]
   att <- paste("T = U' V^- U, U = O - A, V = somme sur les strates informatives de D_. (diag pi - pi pi') ; somme des T",
@@ -921,7 +921,7 @@ STATUT_SUP_218 <- paste(
   "theta_80 est trop proche de 1 (écart minimal détectable sous-estimé) si les contrats d'une même tête sont dans un",
   "même segment, l'erreur étant de sens non établi en général (theta_80 trop éloigné de 1 dans certains cas) si des",
   "contrats d'une même tête sont dans des segments différents")
-verifier("I STATUTS_HOMOGENEITE (littéral de la spécification, § 7) : deux lignes ecart_minimal en fin (theta_80_superieur, theta_80_inferieur), textes exacts, inférieur par les quatre substitutions ; 15 lignes, UTF-8", {
+verifier("I élément tete de STATUTS_HOMOGENEITE_PAR_ETAT_DE (littéral de la spécification, § 7) : deux lignes ecart_minimal en fin (theta_80_superieur, theta_80_inferieur), textes exacts, inférieur par les quatre substitutions ; 15 lignes, UTF-8", {
   s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   inf <- STATUT_SUP_218
   for (r in list(c("plus petit theta > 1", "plus grand theta < 1"),

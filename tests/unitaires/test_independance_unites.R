@@ -338,7 +338,7 @@ verifier("#403 F403 (d) garde sur le code : dans R/*.R, chaque symbole de jeu (s
     else if (length(defs) != 9L) sprintf("%d définitions au lieu de 9", length(defs))
     else TRUE
   })
-verifier("#403 F403 (d) garde sur le code, témoin (valeur calculée à la main) : copie de R/ où positionnement.R lit un jeu par [[ et validation.R le passe en second argument du sélecteur -> deux occurrences signalées", {
+verifier("#403 F403 (d) garde sur le code, témoin (valeur calculée à la main) : copie de R/ où positionnement.R lit un jeu par [[ et validation.R le passe en second argument du sélecteur, où lissage.R le lit par [[ comme premier argument du sélecteur (la virgule suivante manque) et brut.R définit un jeu en retrait dans une fonction (hors premier niveau) -> quatre occurrences signalées, une par fichier", {
   d <- tempfile("r_403_"); dir.create(d); on.exit(unlink(d, recursive = TRUE))
   file.copy(list.files(file.path(RACINE, "R"), pattern = "\\.[Rr]$", full.names = TRUE), d)
   ajouter <- function(f, l) {
@@ -347,8 +347,11 @@ verifier("#403 F403 (d) garde sur le code, témoin (valeur calculée à la main)
   }
   ajouter("positionnement.R", "x_403 <- STATUTS_POSITIONNEMENT_PAR_ETAT_DE[[\"tete\"]]")
   ajouter("validation.R", "y_403 <- selon_etat_de(\"tete\", STATUTS_VALIDATION_PAR_ETAT_DE)")
+  ajouter("lissage.R", "z_403 <- selon_etat_de(STATUTS_POSITIONNEMENT_PAR_ETAT_DE[[\"tete\"]], \"tete\")")
+  ajouter("brut.R", "f_403 <- function() {\n  W_403_PAR_ETAT_DE <- jeux_par_etat_de(NULL)\n}")
   o <- occurrences_jeux_403(d)
-  if (length(o) == 2L && any(startsWith(o, "positionnement.R:")) && any(startsWith(o, "validation.R:"))) TRUE
+  if (length(o) == 4L && all(vapply(c("positionnement.R:", "validation.R:", "lissage.R:", "brut.R:"),
+                                    function(p) sum(startsWith(o, p)) == 1L, NA))) TRUE
   else paste("obtenu :", paste(o, collapse = ", "))
 })
 # Recensement (F403 (c)) : objets de l'espace de noms installé (hors
@@ -383,7 +386,7 @@ PARENTHESE_403 <- c(
   contrat = paste("(sous l'unité contrat, les contrats d'une même tête sont supposés indépendants : sens",
                   "de l'erreur en cas de dépendance propre à chaque grandeur, colonne statut de",
                   "etapes/validation/resultat/statistiques)"))
-verifier("#403 F403 (e) hypothèses nulles de la validation (littéral de la spécification, § 2) : HYPOTHESE_VALIDATION et HYPOTHESE_VALIDATION_POSITIONNEE portent la parenthèse de leur etat_de, une fois ; l'élément contrat est l'élément tete où la parenthèse du décès est remplacée par celle du contrat ; marquées UTF-8 ; sans le préfixe de C1", {
+verifier("#403 F403 (e) hypothèses nulles de la validation (littéral de la spécification, § 2) : HYPOTHESE_VALIDATION_PAR_ETAT_DE et HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE portent la parenthèse de leur etat_de, une fois ; l'élément contrat est l'élément tete où la parenthèse du décès est remplacée par celle du contrat ; marquées UTF-8 ; sans le préfixe de C1", {
   r <- unlist(lapply(c("HYPOTHESE_VALIDATION", "HYPOTHESE_VALIDATION_POSITIONNEE"), function(n) {
     h <- vapply(ETATS_403, function(e) enc2utf8(table_403(n, e)), "")
     c(une_fois = all(vapply(ETATS_403, function(e)
@@ -401,7 +404,7 @@ verifier("#403 F403 (e) hypothèses nulles de la validation (littéral de la sp�
 # la cause de etat_de.
 for (e in ETATS_403) local({
   e <- e
-  verifier(sprintf("#159 #330 #403 C3 STATUTS_VALIDATION (littéral de la spécification) : marqueur une fois sur les 22 lignes de loi, jamais ailleurs ; conséquence de la nature de chaque ligne (10 tests, 3 intervalles, 1 variance Var(X2), 5 valeurs sous H0 (i), 3 niveaux) ; mention en fin de statut, avant la relation ajustee_hors_outil pour les deux lignes sous_groupes ; etat_de = \"%s\"", e),
+  verifier(sprintf("#159 #330 #403 C3 STATUTS_VALIDATION_PAR_ETAT_DE (littéral de la spécification) : marqueur une fois sur les 22 lignes de loi, jamais ailleurs ; conséquence de la nature de chaque ligne (10 tests, 3 intervalles, 1 variance Var(X2), 5 valeurs sous H0 (i), 3 niveaux) ; mention en fin de statut, avant la relation ajustee_hors_outil pour les deux lignes sous_groupes ; etat_de = \"%s\"", e),
     {
       s <- table_403("STATUTS_VALIDATION", e); k <- cle_159(s); st <- enc2utf8(s$statut)
       ec <- ecart_159(s, LOI_V_330)
@@ -417,7 +420,7 @@ for (e in ETATS_403) local({
         "sous_groupes : mention avant la relation ajustee_hors_outil"
       else TRUE
     })
-  verifier(sprintf("#159 #330 #403 C3 STATUTS_VALIDATION_POSITIONNEE (littéral de la spécification) : marqueur une fois sur les 16 lignes (22 lignes de loi moins les 7 lignes smr non produites, plus sous_groupes/p_valeurs_asymptotiques), jamais ailleurs (aucun doublon) ; conséquence de la nature de chaque ligne (6 tests, 1 intervalle, 6 valeurs sous H0 (i) dont khi2_pearson/variance_h0, 3 niveaux) ; etat_de = \"%s\"", e), {
+  verifier(sprintf("#159 #330 #403 C3 STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE (littéral de la spécification) : marqueur une fois sur les 16 lignes (22 lignes de loi moins les 7 lignes smr non produites, plus sous_groupes/p_valeurs_asymptotiques), jamais ailleurs (aucun doublon) ; conséquence de la nature de chaque ligne (6 tests, 1 intervalle, 6 valeurs sous H0 (i) dont khi2_pearson/variance_h0, 3 niveaux) ; etat_de = \"%s\"", e), {
     s <- table_403("STATUTS_VALIDATION_POSITIONNEE", e)
     ec <- ecart_159(s, unlist(NATURES_P_330, use.names = FALSE))
     if (!isTRUE(ec)) ec
@@ -444,7 +447,7 @@ verifier("#403 F403 (c) STATUTS_VALIDATION_LISSEE (identité exacte) : table sim
 BORNES_329 <- c("table_lissee/borne_inf_credibilite", "table_lissee/borne_sup_credibilite")
 for (e in ETATS_403) local({
   e <- e
-  verifier(sprintf("#329 #403 C3 STATUTS_LISSAGE_POISSON (littéral de la spécification) : 13 lignes ; marqueur une fois sur les deux bornes de crédibilité, jamais ailleurs (parametre_lissage et laml comprises) ; mention de la nature credibilite (#359, D-b (a)) en fin de statut, texte exact et identique à l'octet à mention_independance(\"credibilite\", etat_de = \"%s\")", e), {
+  verifier(sprintf("#329 #403 C3 STATUTS_LISSAGE_POISSON_PAR_ETAT_DE (littéral de la spécification) : 13 lignes ; marqueur une fois sur les deux bornes de crédibilité, jamais ailleurs (parametre_lissage et laml comprises) ; mention de la nature credibilite (#359, D-b (a)) en fin de statut, texte exact et identique à l'octet à mention_independance(\"credibilite\", etat_de = \"%s\")", e), {
     s <- table_403("STATUTS_LISSAGE_POISSON", e); st <- enc2utf8(s$statut[match(BORNES_329, s$grandeur)])
     ec <- ecart_159(s, BORNES_329, s$grandeur)
     m <- enc2utf8(tablexp:::mention_independance("credibilite", etat_de = e))
@@ -455,7 +458,7 @@ for (e in ETATS_403) local({
     else if (!all(endsWith(st, paste(";", m)))) "fragment différent de mention_independance(\"credibilite\")"
     else TRUE
   })
-  verifier(sprintf("#159 #330 #403 C3 STATUTS_IMPORTANCE (littéral de la spécification) : marqueur une fois sur les 4 lignes de loi (bornes du comparateur 1, rapport_variance, bornes du comparateur 2), jamais ailleurs ; conséquence de la nature (3 intervalles, 1 variance Var(A^)) ; mention en fin de statut, avant la relation ajustee_hors_outil pour smr_comparateur_2/bornes ; etat_de = \"%s\"", e), {
+  verifier(sprintf("#159 #330 #403 C3 STATUTS_IMPORTANCE_PAR_ETAT_DE (littéral de la spécification) : marqueur une fois sur les 4 lignes de loi (bornes du comparateur 1, rapport_variance, bornes du comparateur 2), jamais ailleurs ; conséquence de la nature (3 intervalles, 1 variance Var(A^)) ; mention en fin de statut, avant la relation ajustee_hors_outil pour smr_comparateur_2/bornes ; etat_de = \"%s\"", e), {
     s <- table_403("STATUTS_IMPORTANCE", e); k <- cle_159(s); st <- enc2utf8(s$statut)
     ec <- ecart_159(s, unlist(NATURES_I_330, use.names = FALSE))
     if (!isTRUE(ec)) ec
@@ -711,7 +714,7 @@ verifier("#159 C3 témoin (valeur calculée à la main) : copie de STATUTS_BRUT 
   e <- ecart_brut_159(d)
   if (is.character(e) && startsWith(e, "décomptes : 1 1 1")) TRUE else paste("écart non signalé :", format(e))
 })
-verifier("#159 C3 témoin (valeur calculée à la main) : copie de STATUTS_VALIDATION dont smr/p_centrale perd sa mention, puis copie dont deviance/ddl la reçoit -> écart signalé sur la ligne", {
+verifier("#159 C3 témoin (valeur calculée à la main) : copie de l'élément tete de STATUTS_VALIDATION_PAR_ETAT_DE dont smr/p_centrale perd sa mention, puis copie dont deviance/ddl la reçoit -> écart signalé sur la ligne", {
   d <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"); k <- cle_159(d)
   retrait <- d; i <- which(k == "smr/p_centrale")
   retrait$statut[i] <- sub(paste(" ;", M_TESTS_159), "", enc2utf8(retrait$statut[i]), fixed = TRUE)
@@ -721,19 +724,19 @@ verifier("#159 C3 témoin (valeur calculée à la main) : copie de STATUTS_VALID
   if (identical(e1, "smr/p_centrale : 0 au lieu de 1") && identical(e2, "deviance/ddl : 1 au lieu de 0")) TRUE
   else paste("obtenu :", format(e1), "|", format(e2))
 })
-verifier("#159 C3 témoin (valeur calculée à la main) : copie de STATUTS_VALIDATION_POSITIONNEE dont une ligne porte la mention deux fois -> décompte par ligne (compter_159) de 2, que la garde générale (au plus 1) refuserait", {
+verifier("#159 C3 témoin (valeur calculée à la main) : copie de l'élément tete de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE dont une ligne porte la mention deux fois -> décompte par ligne (compter_159) de 2, que la garde générale (au plus 1) refuserait", {
   d <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete"); i <- which(cle_159(d) == "deviance/p_monte_carlo")
   d$statut[i] <- paste(d$statut[i], ";", M_TESTS_159)
   if (identical(max(compter_159(d$statut)), 2L)) TRUE else "doublon non compté"
 })
-verifier("#330 C3 t\u00e9moin (valeur calcul\u00e9e \u00e0 la main) : copie de STATUTS_VALIDATION_POSITIONNEE dont sous_groupes/bornes_exactes reprend la cons\u00e9quence des tests (d\u00e9faut de #330) -> ligne signal\u00e9e par sans_mention_330(), d\u00e9compte du marqueur inchang\u00e9", {
+verifier("#330 C3 t\u00e9moin (valeur calcul\u00e9e \u00e0 la main) : copie de l'\u00e9l\u00e9ment tete de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE dont sous_groupes/bornes_exactes reprend la cons\u00e9quence des tests (d\u00e9faut de #330) -> ligne signal\u00e9e par sans_mention_330(), d\u00e9compte du marqueur inchang\u00e9", {
   d <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete"); i <- which(cle_159(d) == "sous_groupes/bornes_exactes")
   d$statut[i] <- sub(mention_330("intervalle"), mention_330("tests"), enc2utf8(d$statut[i]), fixed = TRUE)
   m <- sans_mention_330(d, NATURES_P_330)
   if (identical(m, "sous_groupes/bornes_exactes") && isTRUE(ecart_159(d, unlist(NATURES_P_330, use.names = FALSE)))) TRUE
   else paste("obtenu :", paste(m, collapse = ", "))
 })
-verifier("#329 C3 t\u00e9moin (valeur calcul\u00e9e \u00e0 la main) : copie de STATUTS_LISSAGE_POISSON dont borne_inf_credibilite perd sa mention, puis copie dont segments/parametre_lissage la re\u00e7oit -> \u00e9cart signal\u00e9 sur la ligne (cl\u00e9 grandeur)", {
+verifier("#329 C3 t\u00e9moin (valeur calcul\u00e9e \u00e0 la main) : copie de l'\u00e9l\u00e9ment tete de STATUTS_LISSAGE_POISSON_PAR_ETAT_DE dont borne_inf_credibilite perd sa mention, puis copie dont segments/parametre_lissage la re\u00e7oit -> \u00e9cart signal\u00e9 sur la ligne (cl\u00e9 grandeur)", {
   d <- tablexp:::selon_etat_de(tablexp:::STATUTS_LISSAGE_POISSON_PAR_ETAT_DE, "tete")
   retrait <- d; i <- which(d$grandeur == BORNES_329[1L])
   retrait$statut[i] <- sub(paste(" ;", mention_330("credibilite")), "", enc2utf8(retrait$statut[i]), fixed = TRUE)

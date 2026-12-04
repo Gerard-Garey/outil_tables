@@ -69,7 +69,7 @@ verifier("A PARAMETRES_ETAPES$validation : six paramètres dans l'ordre, types c
 })
 verifier("A correspondance MODALITES_SEXE -> SEXES_TABLE : identité (M253)",
          identical(tablexp:::SEXES_TABLE[match(tablexp:::MODALITES_SEXE, tablexp:::SEXES_TABLE)], tablexp:::MODALITES_SEXE))
-verifier("A STATUTS_VALIDATION : (statistique, grandeur) uniques ; sous_h0 logique ; statuts non vides", {
+verifier("A élément tete de STATUTS_VALIDATION_PAR_ETAT_DE : (statistique, grandeur) uniques ; sous_h0 logique ; statuts non vides", {
   s <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete")
   !anyDuplicated(paste(s$statistique, s$grandeur)) && is.logical(s$sous_h0) && !anyNA(s$sous_h0) && all(nzchar(s$statut))
 })
@@ -131,7 +131,7 @@ verifier("J1 : fluctuation 95 % L = (0, 0, 1, 0), U = (2, 5, 8, 8) ; espérance 
   e = proche(valeur(s1, "fluctuation/esperance_hors_intervalle_exact"), 0.0805040178804083, 1e-12, 0),
   hors = proche(valeur(s1, "fluctuation/hors_intervalle_exact"), 0, 0, 0),
   r2 = proche(valeur(s1, "residus/esperance_au_dela_2"), 0.190959384354065, 1e-12, 0)))
-verifier("J1 : toutes les grandeurs de STATUTS_VALIDATION (hors sous_groupes) présentes, dans l'ordre ; états dans ETATS_GRANDEUR_VALIDATION", {
+verifier("J1 : toutes les grandeurs de l'élément tete de STATUTS_VALIDATION_PAR_ETAT_DE (hors sous_groupes) présentes, dans l'ordre ; états dans ETATS_GRANDEUR_VALIDATION", {
   sv_ <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete")
   sv_ <- sv_[sv_$statistique != "sous_groupes", ]
   identical(s1$statistique, sv_$statistique) && identical(s1$grandeur, sv_$grandeur) &&
@@ -705,7 +705,7 @@ verifier("rapport : plan sans validation -> « Étape « validation » : non dem
   h <- rawToChar(ecrire_rapport(x)); Encoding(h) <- "UTF-8"
   grepl("<p>Étape « validation » : non demandée par le plan (chemin etapes/validation absent de l'objet).</p>", h, fixed = TRUE)
 })
-verifier("rapport : unité contrat (sans id_tete) -> mention validation_unite_contrat (sens de l'erreur propre à chaque grandeur, #361), en entier ; hypothèse nulle de l'objet égale à HYPOTHESE_VALIDATION", {
+verifier("rapport : unité contrat (sans id_tete) -> mention validation_unite_contrat (sens de l'erreur propre à chaque grandeur, #361), en entier ; hypothèse nulle de l'objet égale à l'élément tete de HYPOTHESE_VALIDATION_PAR_ETAT_DE", {
   x <- construire_table(JEU, ROLES[names(ROLES) != "id_tete"], plan_v(brut = FALSE), tables_reference = list(tv = T_HF))
   h <- rawToChar(ecrire_rapport(x)); Encoding(h) <- "UTF-8"
   m <- tablexp:::echapper_html(tablexp:::MENTIONS_RAPPORT[["validation_unite_contrat"]])
@@ -714,7 +714,7 @@ verifier("rapport : unité contrat (sans id_tete) -> mention validation_unite_co
 })
 # Textes de #361 (spécification d'actuary-approfondi, commentaire 7137100694 ;
 # Q-A (a) : qualification asymptotique), mot pour mot.
-verifier("#361 HYPOTHESE_VALIDATION (littéral de la spécification) : mention d'unité renvoyant au sens de l'erreur propre à chaque grandeur, sans « anti-conservateurs » ni le préfixe de C1 (#359) ; marquée UTF-8",
+verifier("#361 élément tete de HYPOTHESE_VALIDATION_PAR_ETAT_DE (littéral de la spécification) : mention d'unité renvoyant au sens de l'erreur propre à chaque grandeur, sans « anti-conservateurs » ni le préfixe de C1 (#359) ; marquée UTF-8",
          identical(tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_PAR_ETAT_DE, "tete"), paste(
            "H0 (i) : D_c ~ Poisson(A_c) indépendants, A_c = E^c_c mu~_c, mu~_c = -ln(1 - q~_c) ; exacte avec E^c tenue",
            "pour fixe, asymptotique sous le modèle de survie (E^c aléatoire) ; unités d'observation indépendantes",

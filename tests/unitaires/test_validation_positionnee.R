@@ -57,7 +57,7 @@ verifier("A RELATIONS_TABLE : positionnee = 1L (un paramètre par segment positi
     "convolution_au_dela_n_max" %in% tablexp:::ETATS_SOUS_GROUPES_VALIDATION &&
     "contraint_par_positionnement" %in% tablexp:::ETATS_GRANDEUR_VALIDATION
 })
-verifier("A STATUTS_VALIDATION_POSITIONNEE : mêmes (statistique, grandeur, sous_h0) que STATUTS_VALIDATION ; ddl n - S ; khi-deux à n - S ; Monte-Carlo multinomial ; aucune attribution d'auteur (M200)", {
+verifier("A élément tete de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE : mêmes (statistique, grandeur, sous_h0) que l'élément tete de STATUTS_VALIDATION_PAR_ETAT_DE ; ddl n - S ; khi-deux à n - S ; Monte-Carlo multinomial ; aucune attribution d'auteur (M200)", {
   a <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"); b <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete")
   k <- function(s, g) b$statut[b$statistique == s & b$grandeur == g]
   identical(a[c("statistique", "grandeur", "sous_h0")], b[c("statistique", "grandeur", "sous_h0")]) &&
@@ -82,13 +82,13 @@ verifier("A STATUTS_VALIDATION_POSITIONNEE : mêmes (statistique, grandeur, sous
     grepl("couverture >= niveau (intervalle exact conservatif)", k("sous_groupes", "bornes_exactes"), fixed = TRUE) &&
     grepl("si n - S = 0 (une cellule retenue par segment)", k("khi2_pearson", "ddl"), fixed = TRUE)
 })
-verifier("A STATUTS_VALIDATION et STATUTS_VALIDATION_POSITIONNEE (#168, m8) : tout statut non ASCII marqué UTF-8 (texte_moteur()), quelle que soit la locale d'installation", {
+verifier("A élément tete de STATUTS_VALIDATION_PAR_ETAT_DE et élément tete de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE (#168, m8) : tout statut non ASCII marqué UTF-8 (texte_moteur()), quelle que soit la locale d'installation", {
   nm <- function(d) { s <- d$statut[grepl("[^\001-\177]", d$statut, useBytes = TRUE)]
                       length(s) > 0L && all(Encoding(s) == "UTF-8") && all(validUTF8(s)) }
   tous(v = if (nm(tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"))) TRUE else "STATUTS_VALIDATION",
        p = if (nm(tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete"))) TRUE else "STATUTS_VALIDATION_POSITIONNEE")
 })
-verifier("A STATUTS_VALIDATION_POSITIONNEE (M309) : Wilcoxon, R2 et distance nomment la table positionnée (mu_pos, q_pos), jamais mu^ - mu~ ni q~ ; ddl conditionnel (si n - S = 0) ; espace avant chaque point-virgule ; STATUTS_VALIDATION inchangé octet pour octet (empreinte MD5 figée)", {
+verifier("A élément tete de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE (M309) : Wilcoxon, R2 et distance nomment la table positionnée (mu_pos, q_pos), jamais mu^ - mu~ ni q~ ; ddl conditionnel (si n - S = 0) ; espace avant chaque point-virgule ; l'élément tete de STATUTS_VALIDATION_PAR_ETAT_DE inchangé octet pour octet (empreinte MD5 figée)", {
   a <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"); b <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete")
   k <- function(s, g) b$statut[b$statistique == s & b$grandeur == g]
   pos <- c(k("wilcoxon", "effectif"), k("wilcoxon", "groupes_ex_aequo"), k("wilcoxon", "w_plus"), k("r2", "valeur"))
@@ -199,7 +199,7 @@ verifier("J1 positionné : fluctuation asymptotique A -+ z sqrt(A (1 - pi)) ; es
        e2 = proche(valeur(sp, "residus/esperance_au_dela_2"), hors(AP - 2 * sqrt(AP), AP + 2 * sqrt(AP)), 1e-12, 0),
        sp = proche(valeur(sp, "signes/esperance_positifs_h0"), pos, 1e-12, 0))
 })
-verifier("J1 positionné : statuts de la colonne statut = STATUTS_VALIDATION_POSITIONNEE ; états dans ETATS_GRANDEUR_VALIDATION ; B tirages", {
+verifier("J1 positionné : statuts de la colonne statut = élément tete de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE ; états dans ETATS_GRANDEUR_VALIDATION ; B tirages", {
   b <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete")
   b <- b[b$statistique != "sous_groupes", ]
   identical(sp$statut, b$statut) && all(sp$etat %in% tablexp:::ETATS_GRANDEUR_VALIDATION) &&
@@ -386,7 +386,7 @@ verifier("étape : paramètres (relation positionnee, p = 1 par segment, hypoth�
     identical(p$statuts_sous_groupes$statut, s$statut[s$statistique == "sous_groupes"]) &&
     identical(ST$statut, s$statut[s$statistique != "sous_groupes"])
 })
-verifier("#361 HYPOTHESE_VALIDATION_POSITIONNEE (littéral de la spécification) : même mention d'unité que HYPOTHESE_VALIDATION, sans « anti-conservateurs » ni le préfixe de C1 (#359) ; marquée UTF-8",
+verifier("#361 élément tete de HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE (littéral de la spécification) : même mention d'unité que l'élément tete de HYPOTHESE_VALIDATION_PAR_ETAT_DE, sans « anti-conservateurs » ni le préfixe de C1 (#359) ; marquée UTF-8",
          identical(tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete"), paste(
            "H0 (i) : D_c ~ Poisson(theta_s A~_c) indépendants, A~_c = E^c_c mu~_c, mu~_c = -ln(1 - q~_c), theta_s inconnu,",
            "un par segment, estimé par theta^_s = O_s / A~_s (étape positionnement) ; attendus de la table positionnée",
@@ -956,7 +956,7 @@ verifier("T200.1 statuts : sous_groupes/bornes_exactes et p_valeurs, texte propr
     positionnee = if (!any(grepl("relation ajustee_hors_outil", c(k(b, "bornes_exactes"), k(b, "p_valeurs")), fixed = TRUE))) TRUE
                   else "positionnee modifiée")
 })
-verifier("T200.2 de bout en bout (construire_table sous ajustee_hors_outil et independante) : statuts_sous_groupes de l'étape = lignes de STATUTS_VALIDATION, texte ajustee_hors_outil présent ; sous ajustee_hors_outil, état ddl_non_etabli et colonnes bornes et p-valeurs NA, SMR produit", {
+verifier("T200.2 de bout en bout (construire_table sous ajustee_hors_outil et independante) : statuts_sous_groupes de l'étape = lignes de l'élément tete de STATUTS_VALIDATION_PAR_ETAT_DE, texte ajustee_hors_outil présent ; sous ajustee_hors_outil, état ddl_non_etabli et colonnes bornes et p-valeurs NA, SMR produit", {
   e <- character(0)
   for (rel in c("independante", "ajustee_hors_outil")) {
     x <- construire_table(JEU, ROLES, plan_vp(pos = NULL, val = modifyList(VAL, list(relation_table = rel))),

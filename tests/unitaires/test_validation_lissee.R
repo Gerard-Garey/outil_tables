@@ -93,7 +93,7 @@ verifier("A états nouveaux à la fin : contraint_par_lissage puis non_etabli_so
   identical(utils::tail(g, 3L), c("contraint_par_positionnement", "contraint_par_lissage", "non_etabli_sous_lissage")) &&
     identical(utils::tail(s, 3L), c("convolution_au_dela_n_max", "contraint_par_lissage", "non_etabli_sous_lissage"))
 })
-verifier("A STATUTS_VALIDATION_LISSEE : mêmes (statistique, grandeur, sous_h0) que STATUTS_VALIDATION ; textes de la spécification (ddl n - somme des leviers retenus, M417 ; p asymptotiques, Monte-Carlo, SMR, complément des tests, sous-groupes S5) ; statuts_validation(\"lissee\")", {
+verifier("A STATUTS_VALIDATION_LISSEE : mêmes (statistique, grandeur, sous_h0) que l'élément tete de STATUTS_VALIDATION_PAR_ETAT_DE ; textes de la spécification (ddl n - somme des leviers retenus, M417 ; p asymptotiques, Monte-Carlo, SMR, complément des tests, sous-groupes S5) ; statuts_validation(\"lissee\")", {
   a <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"); b <- tablexp:::STATUTS_VALIDATION_LISSEE
   k <- function(s, g) b$statut[b$statistique == s & b$grandeur == g]
   cpl <- paste(" ; table lissée sur ces données : résidus contraints par le lissage (somme pondérée des résidus voisine",

@@ -60,7 +60,7 @@ verifier("A REFERENCE_METHODE_POSITIONNEMENT : note II1291-12 v1.7, SHA-256 de l
     grepl("93537ddb13bf3c989f186b3d7676976e8759d5b6ca106910c8ab66cd0e4e6dce", r, fixed = TRUE) &&
     grepl("référence de place", r, fixed = TRUE) && identical(Encoding(r), "UTF-8")
 })
-verifier("A STATUTS_POSITIONNEMENT : (table, grandeur) uniques ; mention d'indépendance sur chaque borne (M278) ; aucune attribution d'auteur (M200)", {
+verifier("A élément tete de STATUTS_POSITIONNEMENT_PAR_ETAT_DE : (table, grandeur) uniques ; mention d'indépendance sur chaque borne (M278) ; aucune attribution d'auteur (M200)", {
   s <- tablexp:::selon_etat_de(tablexp:::STATUTS_POSITIONNEMENT_PAR_ETAT_DE, "tete")
   b <- grepl("^borne_", s$grandeur)
   !anyDuplicated(paste(s$table, s$grandeur)) && all(nzchar(s$statut)) && sum(b) == 8L &&
@@ -74,7 +74,7 @@ verifier("A STATUTS_POSITIONNEMENT : (table, grandeur) uniques ; mention d'indé
 # la convention du module brut (résultat exact par invariance du maximum de
 # vraisemblance), « estimation » n'étant pas l'un des quatre statuts (E2.20) ;
 # theta^ en forme close, son erreur d'estimation portée par les bornes.
-verifier("T185.2 STATUTS_POSITIONNEMENT : qx « résultat exact » par invariance (texte de la spécification) ; theta^ en forme close, erreur d'estimation décrite par les bornes", {
+verifier("T185.2 élément tete de STATUTS_POSITIONNEMENT_PAR_ETAT_DE : qx « résultat exact » par invariance (texte de la spécification) ; theta^ en forme close, erreur d'estimation décrite par les bornes", {
   s <- tablexp:::selon_etat_de(tablexp:::STATUTS_POSITIONNEMENT_PAR_ETAT_DE, "tete")
   st <- function(t, g) s$statut[s$table == t & s$grandeur == g]
   q <- paste("résultat exact : image de theta^ par q = 1 - (1 - q~)^theta, fonction croissante de theta",
