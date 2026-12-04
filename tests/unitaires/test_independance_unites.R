@@ -618,11 +618,11 @@ DECOMPTES_359 <- list(
   STATUTS_IMPORTANCE = c(intervalle = 3L, variance = 1L),
   STATUTS_HOMOGENEITE = c(contraste_segments = 1L, ecart_minimal = 2L, tests_segments = 3L),
   HYPOTHESE_HOMOGENEITE = c(tests_segments = 1L))
-ecart_natures_359 <- function(tables, etat_de = "tete") {
+ecart_natures_359 <- function(tables, etat_de = "tete", decomptes = DECOMPTES_359) {
   n <- natures_359(tables, etat_de)
   e <- unlist(lapply(names(n), function(t) {
     obt <- table(n[[t]]); obt <- stats::setNames(as.integer(obt), names(obt))
-    if (identical(obt, DECOMPTES_359[[t]])) NULL
+    if (identical(obt, decomptes[[t]])) NULL
     else sprintf("%s : %s", t, paste(names(obt), obt, sep = " ", collapse = ", "))
   }))
   if (length(e)) paste(e, collapse = " ; ") else TRUE
@@ -631,6 +631,31 @@ for (e in ETATS_403) local({
   e <- e
   verifier(sprintf("#359 #403 C1-b contr\u00f4le \u00e0 l'ex\u00e9cution (litt\u00e9ral de la sp\u00e9cification pour les d\u00e9comptes) : dans les huit tables (STATUTS_BRUT, STATUTS_LISSAGE_POISSON, STATUTS_POSITIONNEMENT, STATUTS_VALIDATION, STATUTS_VALIDATION_POSITIONNEE, STATUTS_IMPORTANCE, STATUTS_HOMOGENEITE, HYPOTHESE_HOMOGENEITE), toute occurrence du pr\u00e9fixe est une sortie exacte de mention_independance() ; d\u00e9comptes par nature (validation tests 10, intervalle 3 ; positionn\u00e9e tests 6, intervalle 1 ; importance intervalle 3 ; lissage credibilite 2 (#359, D-b (a)) ; positionnement 8 ; brut 7 + 1, Kaplan-Meier compris ; homog\u00e9n\u00e9it\u00e9 tests_segments 3 + l'hypoth\u00e8se (#374, M604, D6 (a)), contraste_segments 1 (segments/z ; d\u00e9cision du mainteneur du 25/11/2026), 2 ecart_minimal ; avis d'actuary sur #359, Q1 et Q2) ; #403 (T2) : m\u00eames d\u00e9comptes sous chacun des deux jeux, etat_de = \"%s\"", e),
            ecart_natures_359(statuts_359(e), e))
+})
+# C1-b étendue aux quatre tables de statuts de la fermeture (#452, avis de
+# forme F452, requis ; spécification d'actuary-approfondi, commentaire
+# 7405983167) : tables simples, non des jeux, sous le décès seul (F403 (f),
+# M697 ; #461) ; contrôle sous etat_de = "tete" uniquement. Décomptes :
+# nature intervalle 1, 1, 3 (intervalles_parametres, intervalle_force_cellule,
+# intervalle) et 1.
+TABLES_452 <- c("STATUTS_FERMETURE", "STATUTS_KANNISTO_K1", "STATUTS_KANNISTO_K2", "STATUTS_COALE_KISKER")
+statuts_452 <- function() lapply(stats::setNames(nm = TABLES_452), function(n)
+  enc2utf8(get(n, envir = asNamespace("tablexp"))$statut))
+DECOMPTES_452 <- list(STATUTS_FERMETURE = c(intervalle = 1L), STATUTS_KANNISTO_K1 = c(intervalle = 1L),
+                      STATUTS_KANNISTO_K2 = c(intervalle = 3L), STATUTS_COALE_KISKER = c(intervalle = 1L))
+verifier("#452 C1-b contr\u00f4le \u00e0 l'ex\u00e9cution (litt\u00e9ral de la sp\u00e9cification pour les d\u00e9comptes) : dans les quatre tables de la fermeture (STATUTS_FERMETURE, STATUTS_KANNISTO_K1, STATUTS_KANNISTO_K2, STATUTS_COALE_KISKER), toute occurrence du pr\u00e9fixe est une sortie exacte de mention_independance(), etat_de = \"tete\" ; d\u00e9comptes par nature : intervalle 1, 1, 3, 1 (avis de forme F452)",
+         ecart_natures_359(statuts_452(), "tete", DECOMPTES_452))
+verifier("#452 C1-b t\u00e9moin (valeur calcul\u00e9e \u00e0 la main) : copie de STATUTS_KANNISTO_K2 dont intervalle_force_cellule reprend la mention du contrat (nature intervalle), puis copie dont intervalles_parametres perd sa mention -> \u00e9cart signal\u00e9 sur la table", {
+  f <- function(e) enc2utf8(tablexp:::mention_independance("intervalle", etat_de = e))
+  k2 <- tablexp:::STATUTS_KANNISTO_K2
+  t1 <- statuts_452(); i <- which(k2$grandeur == "intervalle_force_cellule")
+  t1$STATUTS_KANNISTO_K2[i] <- sub(f("tete"), f("contrat"), t1$STATUTS_KANNISTO_K2[i], fixed = TRUE)
+  t2 <- statuts_452(); j <- which(k2$grandeur == "intervalles_parametres")
+  t2$STATUTS_KANNISTO_K2[j] <- sub(paste0(" ", f("tete")), "", t2$STATUTS_KANNISTO_K2[j], fixed = TRUE)
+  e1 <- ecart_natures_359(t1, "tete", DECOMPTES_452); e2 <- ecart_natures_359(t2, "tete", DECOMPTES_452)
+  if (identical(e1, "STATUTS_KANNISTO_K2 : intervalle 2, non_conforme 1") &&
+      identical(e2, "STATUTS_KANNISTO_K2 : intervalle 2")) TRUE
+  else paste("obtenu :", format(e1), "|", format(e2))
 })
 verifier("#403 T2 (identit\u00e9 exacte) : aucune cause du d\u00e9c\u00e8s (\u00ab les d\u00e9c\u00e8s sont sur-dispers\u00e9s \u00bb) dans les tables du jeu contrat, aucune cause du contrat (\u00ab (relev\u00e9 tetes_multi_contrats de l'\u00e9tape donnees) ; s'ils sont \u00bb) dans celles du jeu tete", {
   n <- function(tables, motif) sum(vapply(tables, function(st) sum(grepl(motif, st, fixed = TRUE)), 0L))

@@ -615,6 +615,49 @@ transition_403 <- function(id) {
 }
 TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, list(transition_403("R12")))
 
+# Transition #452 (B48, claude/tete-segment-suites, étape (2) ; spécification
+# d'actuary-approfondi, commentaire 7405983167 ; avis de forme F452 ; M697),
+# textes seuls. Sous K2 (R19), la réserve de surdispersion des lignes
+# intervalles_parametres (position 2) et intervalle_force_cellule (position
+# 4) de etapes/fermeture/parametres/statuts/statut devient la mention
+# d'indépendance des unités, nature intervalle, sous le décès (M_452,
+# littéral de la spécification) : remplacement littéral (fixed = TRUE) de
+# SUBST_452[[k]][1] par SUBST_452[[k]][2], une occurrence exigée ; deux
+# chaînes, aucune valeur numérique ; R18, R20 et les autres plans
+# identiques. Positions relues sur la référence (seules à porter
+# « surdispersion »), sans lire le package ; M_452 doit figurer une fois dans
+# la référence (ligne intervalle, inchangée). À clore par la régénération de
+# R19 après visa, avec transition_452(), M_452 et SUBST_452.
+M_452 <- paste0("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les d\u00e9c\u00e8s sont ",
+                "sur-dispers\u00e9s et l'intervalle est trop \u00e9troit \u00e0 attendus grands (r\u00e9sultat ",
+                "asymptotique), l'\u00e9cart de couverture \u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral ",
+                "\u00e0 petits attendus")
+SUBST_452 <- list(
+  c(paste0("(l'erreur de mod\u00e8le n'est pas couverte) ; trop \u00e9troits en cas de surdispersion ",
+           "(h\u00e9t\u00e9rog\u00e9n\u00e9it\u00e9, d\u00e9pendance entre contrats d'une m\u00eame t\u00eate)"),
+    paste0("(l'erreur de mod\u00e8le n'est pas couverte) ; ", M_452)),
+  c("conditionnel \u00e0 la forme de Kannisto, m\u00eame r\u00e9serve de surdispersion ; aux \u00e2ges",
+    paste0("conditionnel \u00e0 la forme de Kannisto ; ", M_452, " ; aux \u00e2ges")))
+transition_452 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  st <- "etapes/fermeture/parametres/statuts/statut"
+  k <- which(grepl("surdispersion", ref[[st]], fixed = TRUE))
+  if (!identical(k, c(2L, 4L))) stop(sprintf("transition_452(%s) : positions %s au lieu de 2, 4", id, paste(k, collapse = ", ")))
+  n_m <- sum(lengths(regmatches(ref[[st]], gregexpr(M_452, ref[[st]], fixed = TRUE))))
+  if (n_m != 1L) stop(sprintf("transition_452(%s) : %d occurrence(s) de la mention dans la référence au lieu d'une", id, n_m))
+  remplacer <- function(x, s, e) {
+    n <- lengths(regmatches(x, gregexpr(s[1L], x, fixed = TRUE)))
+    if (n != 1L) stop(sprintf("transition_452(%s), %s : %d occurrence(s) du texte remplacé au lieu d'une", id, e, n))
+    x <- sub(s[1L], s[2L], x, fixed = TRUE)
+    Encoding(x) <- "UTF-8"
+    x
+  }
+  list(issue = "#452", plans = id, changements = list(
+    list(chemin = st, nature = "valeur de chaîne", positions = k,
+         valeurs = vapply(1:2, function(j) remplacer(ref[[st]][k[j]], SUBST_452[[j]], sprintf("statut [%d]", k[j])), ""))))
+}
+TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, list(transition_452("R19")))
+
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
                           "valeur de chaîne" = c("valeurs", "positions"),
