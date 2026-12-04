@@ -22094,9 +22094,16 @@ n'étant appariée (différence voulue avec l'étape \code{validation}).\par}
     différents, l'erreur de niveau est donc de sens non établi en
     général, comme le dit le texte \code{tests\_segments}~: conservatrice
     dans le cas~(E2), elle peut être de l'un ou l'autre sens dans le
-    cas~(E3) selon les parts d'exposition (résultat asymptotique)~;
-    aucun cas anti-conservateur n'a encore été constaté en simulation
-    sous des segments différents (issue~\#402). Le texte de la nature
+    cas~(E3) selon les parts d'exposition (résultat asymptotique). Deux
+    cas anti-conservateurs sont constatés en simulation sous des
+    segments différents, là où la loi limite prévoit un niveau
+    supérieur au niveau nominal~: à deux segments, des têtes à deux
+    contrats dans un même segment et un dans l'autre, et l'exemple
+    à trois segments ci-dessus, construit à exposition du troisième
+    segment dominante (\emph{constat de simulation} hors CI, sens prévu
+    par la loi limite, \emph{résultat asymptotique}~; issue~\#402,
+    ci-dessous)~; un constat mesure un cas, il ne démontre pas le sens
+    de l'erreur. Le texte de la nature
     \code{tests} reste celui de la validation contre une table, dont les
     statistiques ne sont pas des contrastes entre segments. Pour
     $\theta_{80}$, nature \code{ecart\_minimal} (ci-dessous), atteinte par
@@ -23473,9 +23480,12 @@ confirmé~»~; (L2)~\code{E1\_deux} et \code{E3b}, «~anti-conservateur
 (sens de (E1), de (E3)(b), confirmé)~» si la borne inférieure dépasse
 $\alpha$, sinon «~sens non confirmé~» («~(E3)(b)~» désigne, dans l'avis
 D4, l'exemple à trois segments du cas~(E3), qui y était attendu
-anti-conservateur~; voir la lecture ci-dessous~; l'en-tête du script, qui
-reprend ce libellé, sera réécrit par l'issue~\#402, commentaire
-7255180078)~; (L3)~\code{ref}, «~compatible
+anti-conservateur~; voir la lecture ci-dessous~; l'en-tête du script
+cite ce libellé tel quel, comme règle propre au passage du 28/11/2026,
+et précise, depuis l'issue~\#402 (critère du commentaire 7255180078,
+commit \code{d43e8ea}), que cet exemple n'est anti-conservateur en
+niveau que si $\pi_3 > 0{,}560$, résultat asymptotique à recouvrement
+complet)~; (L3)~\code{ref}, «~compatible
 avec alpha~» si l'intervalle contient~$\alpha$, sinon «~écart de taille
 détecté~»~; le reste est descriptif, sans verdict, et jamais
 «~établi~». Deux réserves sur cette règle~: les cinq intervalles à
@@ -23520,16 +23530,142 @@ chacun des vingt premiers jeux du scénario, avec la force de mortalité de la
 loi vraie, le niveau asymptotique qui en découle est inférieur au niveau
 nominal dans les vingt jeux (\emph{approximation numérique} de la loi limite
 sur des expositions simulées~; valeurs et méthode au commentaire
-7255391636 de la PR~\#401, avis d'\code{actuary} du 29/11/2026). Un constat complémentaire, qui chercherait un cas
-anti-conservateur sous des segments différents, est l'objet de
-l'issue~\#402. Le passage a été fait avec le script d'empreinte MD5
+7255391636 de la PR~\#401, avis d'\code{actuary} du 29/11/2026). Le constat complémentaire, qui
+cherche un cas anti-conservateur sous des segments différents là où la loi
+limite le prévoit, est décrit ci-après (issue~\#402). Le passage a été fait avec le script d'empreinte MD5
 \code{dfbe30ecaf3b028053a8f511b153139d}~; la garde du nombre de jeux
 a été ensuite resserrée (au plus 3\,999 au lieu de 4\,000, pour que les
 graines restent dans la plage), d'où l'empreinte
 \code{023e1e96353e0ca423de9a9f6825a284}, sans effet sur le passage par
 défaut~: repassé par \code{docwriter} le 29/11/2026 avec ce script, sur
 une copie de l'arbre du commit \code{a7c1117}, le constat donne les
-mêmes taux, les mêmes intervalles et la même lecture.\par}
+mêmes taux, les mêmes intervalles et la même lecture. L'en-tête du script
+a été réécrit ensuite, commentaires seuls (issue~\#402, commit
+\code{d43e8ea}~; aucune ligne de code exécutée changée), d'où l'empreinte
+\code{4bb197235fa5d83bf19e2a3c090f875d}.\par}
+
+\medskip
+\noindent
+{\sloppy\textbf{Constat de simulation hors CI~: contrats d'une même tête
+dans des segments différents, à niveau asymptotique prévu} (issue~\#402,
+spécification d'\code{actuary-}\allowbreak\code{approfondi},
+commentaire 7406006429 de l'issue~\#402~; script
+\code{tests/mesures/}\allowbreak\code{constat\_segments\_tete\_homogeneite\_e3.R}~;
+aides en R de base, écrites en ASCII seul pour être chargées par
+\code{sys.source()} sous les locales C et latin-1, dans
+\code{tests/mesures/}\allowbreak\code{outils\_niveau\_homogeneite.R}~;
+tests NH1 à NH10 dans
+\code{tests/unitaires/}\allowbreak\code{test\_niveau\_homogeneite.R}~;
+commit \code{3862ea1}~; graines dans la plage $[22\,211\,200~;\
+22\,271\,199]$, déclarée dans
+\code{tests/controles/}\allowbreak\code{graines\_admises.csv}~: jeu~$r$
+du scénario~$k$ sous $22\,211\,200 + 20\,000\,(k - 1) + r$, graine du plan
+sous $22\,211\,200 + 20\,000\,(k - 1) + 10\,000 + r$, constante
+\code{GRAINE\_SEGMENTS\_E3} des aides, aucune autre source d'aléa).
+\emph{Question}~: là où la loi limite du test global prévoit un niveau
+supérieur au niveau nominal sous des segments différents (cas~(E3)), le
+taux de rejet le constate-t-il sur le simulateur du package, et
+s'accorde-t-il avec le niveau prévu~? \emph{Modèle}~: celui du constat
+précédent (loi, portefeuille \code{uniforme\_multi}, période, plan,
+étape \code{homogeneite}, $B = 99$, rejet si $p \le \alpha = 0{,}05$,
+unité contrat sans \code{id\_tete}), à 6\,000~têtes~; rang d'un contrat
+dans sa tête selon \code{order(id\_tete, date\_entree, id\_contrat)},
+dont l'égalité à l'ordre des lignes est contrôlée sur chaque jeu.
+\emph{Scénarios}~: \code{E3a}, un contrat par tête avec probabilité
+$0{,}9$, trois avec probabilité $0{,}1$, celui de rang~1 dans \code{s2},
+ceux de rangs 2 et~3 dans \code{s1} (deux segments, têtes réparties en
+$(2, 1)$ et $(0, 1)$ quand tous leurs contrats sont écrits~: une tête a
+deux contrats dans un même segment, hors de (E2))~; \code{E3b\_dom}, deux contrats par tête, répartis en
+\code{s1} et \code{s2} pour les têtes d'identifiant multiple de~10, le
+seul contrat de rang~1 gardé, en \code{s3}, pour les autres (exemple à
+trois segments du cas~(E3), à exposition de \code{s3} dominante)~;
+\code{temoin}, le seul contrat de rang~1 de chaque tête, dans \code{s1}
+si l'identifiant de la tête vaut 0 modulo~10, dans \code{s2} s'il vaut~5,
+dans \code{s3} sinon (une tête, un contrat~: $\lambda \equiv 1$, niveau
+prévu égal à~$\alpha$)~; $R = 5\,000$, $10\,000$ et $5\,000$~jeux.
+L'hypothèse nulle est exacte pour la raison donnée au constat précédent
+(segment fonction du rang ou de l'identifiant de la tête, contrat de
+rang~2 ou~3 écrit seulement si la tête vit à son entrée~: troncature à
+gauche, sans sélection sur la mortalité). \emph{Sens prévu}~: dans
+\code{E3a}, à recouvrement complet, une tête $(2, 1)$ d'exposition~$a$
+et une tête $(0, 1)$ d'exposition~$b$ donnent, au test à 1~ddl,
+$\lambda = 2b/(3a + b)$ (calcul exact des moments, test NH3), supérieur
+à~1, donc anti-conservateur, dès que $b > 3a$~; dans \code{E3b\_dom},
+au-delà du seuil de $0{,}560$ de la part de \code{s3} donné par les
+statuts à recouvrement complet et à parts égales (\emph{résultats
+asymptotiques}). \emph{Niveau prévu} de chaque jeu~: $\lambda$, valeurs
+propres de $E[V]_g^{-1}\operatorname{Var}(U)_g$, sont calculées sur les
+expositions du jeu, sans lire ses décès, avec la force de mortalité de la
+loi vraie, constante par âge entier dans le simulateur~;
+$\operatorname{Var}(U) = \sum_c \mu_c P_c G_c P_c^{\top}$, $P_c = I -
+\pi_c \mathbf{1}^{\top}$, $G_c$ égale à $\operatorname{diag}(E_c)$ plus,
+pour chaque paire de contrats d'une même tête, l'exposition de leur
+recouvrement dans la cellule~$c$ portée aux deux places hors diagonale de
+leurs segments (deux fois sur la diagonale pour une paire d'un même
+segment), et $E[V] = \sum_c \mu_c S_c (\operatorname{diag}\pi_c - \pi_c
+\pi_c^{\top})$~; le recouvrement est obtenu en passant par
+\code{construire\_table()} (étapes \code{donnees} et \code{exposition},
+même plan) des lignes synthétiques des paires~; $T$ a pour loi limite
+$\sum_i \lambda_i \chi^2_1$, lois indépendantes (\emph{résultat
+asymptotique}, têtes en nombre infini, cellules fixées, sous~$H_0$), et
+le niveau prévu $P\bigl(\sum_i \lambda_i \chi^2_1 > \chi^2_{G-1,\,0{,}95}
+\bigr)$ s'évalue en forme close à un terme, par convolution
+(\code{integrate()}) à deux termes, par la méthode d'Imhof (1961)
+au-delà, celle-ci rendue aussi en recoupement (\emph{approximation
+numérique})~; les aides refusent une matrice $E[V]_g$ singulière, un jeu
+sans $\lambda$ positif et une exposition à plusieurs lignes par segment
+et âge. Les tests NH1 à NH7 éprouvent ces formules sur des cas en forme
+close (dont $\lambda \equiv 1$ sans recouvrement, $\lambda_1 = 1 +
+\pi_3$ à recouvrement complet et parts égales, l'invariance au segment
+de référence et le recoupement des approximations), NH8 et NH9 les
+matrices sur des jeux écrits à la main, NH10 les refus. La moyenne
+$\bar n$ et l'écart-type $s_n$ des niveaux prévus des jeux 1 à~100 de
+chaque scénario (mode \code{prevision}) sont écrits en dur dans le
+script, commités avant le passage, et recalculés au passage sur les
+mêmes jeux, à la tolérance \code{TOLERANCE\_PREVISION} du script.
+\emph{Grandeurs}~: taux de rejet par \code{p\_asymptotique}, intervalle
+de Clopper-Pearson à 95~\% (\code{binom.test()}), taux par
+\code{p\_monte\_carlo}, descriptif. \emph{Règle de lecture}, fixée et
+commitée avant tout passage (commit \code{3862ea1}, identique à la
+spécification)~: (L4)~\code{E3a} et \code{E3b\_dom}, «~anti-conservateur
+constaté (sens prévu par la loi limite)~» si la borne inférieure dépasse
+$\alpha$, «~conservateur constaté (contraire au sens prévu)~» si la borne
+supérieure est sous~$\alpha$, sinon «~sens non confirmé~»~;
+(L5)~\code{temoin}, «~compatible avec alpha~» si l'intervalle
+contient~$\alpha$, sinon «~écart de taille détecté~»~; (L6)~les trois,
+«~compatible avec le niveau prévu~» si $\bar n$ est dans l'intervalle
+élargi de $1{,}96\,s_n/10$ de part et d'autre, sinon «~écart au niveau
+prévu~», remonté à \code{actuary}~; (L6) n'est pas lue si le recontrôle
+de la prévision échoue~; un jeu à \code{p\_asymptotique} manquant est
+exclu du dénominateur, compté et remonté~; aucune correction de
+multiplicité, jamais «~établi~». \emph{Essai déclaré}~: deux essais
+courts du 04/12/2026 (jeux 1 à~3, puis 1 à~10 de chaque scénario) ont
+affiché des taux de rejet avant le commit de la règle, sans lecture~; la
+règle, publiée avant ces essais, est restée inchangée, leurs jeux restent
+dans le passage, et l'avis d'\code{actuary-}\allowbreak\code{approfondi}
+juge la préregistration non compromise~; le mode \code{essai} n'affiche
+plus les taux. \emph{Statut}~: le taux observé est un \emph{constat de
+simulation}, d'erreur de Monte-Carlo $\sqrt{p(1 - p)/R}$ due à~$R$~; le
+niveau prévu est un \emph{résultat asymptotique} évalué par
+\emph{approximation numérique} sur des expositions simulées, et $\bar n$
+porte sa propre erreur de Monte-Carlo, $s_n/10$~; l'erreur de chaque
+p-valeur de Monte-Carlo, due à~$B$, et l'erreur d'estimation de chaque
+jeu en sont distinctes~; l'écart à distance finie entre loi limite et
+taux observé n'est quantifié que par le témoin. Les valeurs ne sont pas
+reproduites ici (E3.4)~; elles sont, avec la plateforme, dans le
+commentaire 7419876482 de la PR~\#456 (passage du 04/12/2026, sur
+l'arbre propre du commit \code{d43e8ea}, script d'empreinte MD5
+\code{ed4e239be6eecfc45a80a986d13b6f17}, aides
+\code{cac39c58ddf995755727d6ca03417178}). \textbf{Lecture du passage
+unique}~: (L4), anti-conservateur constaté (sens prévu par la loi limite)
+pour \code{E3a} et pour \code{E3b\_dom}~; (L5), \code{temoin} compatible
+avec~$\alpha$~; (L6), compatible avec le niveau prévu pour les trois
+scénarios, ce qui, pour le témoin, où $\lambda \equiv 1$ fixe le niveau
+prévu à~$\alpha$, ne fait que redire (L5)~; recontrôle de la prévision
+tenu~; aucun jeu à \code{p\_asymptotique} manquant, rien n'est remonté à
+\code{actuary}. Ni d'autres répartitions que ces trois scénarios, ni des
+données réelles, où une hétérogénéité non observée ferait tomber
+l'hypothèse nulle exacte, ne sont couvertes.\par}
 
 \subsection{Étape \code{coherence\_regularite}~: cohérence des taux et régularité}
 \label{sec:coherence-regularite}
@@ -31553,6 +31689,13 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     Association}, 58, 1963, p.~13--30 (numéro du théorème non vérifié sur
     l'original)~; section~\ref{sec:constats-simulation}, défauts
     paramétrés.
+  \item J.\,P.~Imhof, \emph{Computing the distribution of quadratic forms
+    in normal variables}, \emph{Biometrika}, 48(3-4), 1961, p.~419--426
+    (notice bibliographique vérifiée le 04/12/2026, DOI
+    \code{10.1093/biomet/48.3-4.419}~; contenu non lu sur l'original~;
+    méthode citée par \code{tests/mesures/}\allowbreak\code{outils\_niveau\_homogeneite.R}
+    et recoupée par le test NH7 avec la convolution et la forme close)~;
+    section~\ref{sec:homogeneite}, constat de l'issue~\#402.
   \item {\sloppy Institut des actuaires, Commission d'agrément, \emph{Lignes
     directrices mortalité}, version approuvée, insérée en tant que
     recommandation dans les règles professionnelles de l'Institut des
