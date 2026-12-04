@@ -581,39 +581,11 @@ TRANSITIONS_EN_COURS <- list()
 # (exécution 47351747147, sur 5c6ad1c) : transition_403(), transition_452()
 # et les constantes SUBST_403, M_452 et SUBST_452 retirées.
 
-# Transition #428 (B49, claude/lissage-quadratique-statuts, étape (1) ;
-# spécification d'actuary-approfondi, commentaire 7424983788 ; plan du § 1.52),
-# texte seul. Sous le lissage quadratique (R15, R18, R19 et R20), le texte de
-# statut de table_lissee/levier, position 2 de
-# etapes/lissage/parametres/statuts/statut, devient celui de la spécification :
-# le passage SUBST_428[1] est remplacé par SUBST_428[2] (dépassement de 1 qui
-# croît avec le conditionnement, constat de mesure) ; le reste du statut est
-# inchangé. Une chaîne par plan, aucune valeur numérique ; R16, R17 et les
-# autres plans identiques. Remplacement littéral (fixed = TRUE), une occurrence
-# exigée, position relue sur la référence (seule à porter le passage), sans
-# lire le package. À clore par la régénération de R15, R18, R19 et R20 après
-# visa, avec transition_428() et SUBST_428.
-SUBST_428 <- c(
-  "qui peut d\u00e9passer 1 de l'ordre de l'erreur d'arrondi",
-  paste0("qui peut d\u00e9passer 1 d'un \u00e9cart d'arrondi qui cro\u00eet avec le conditionnement du syst\u00e8me ",
-         "des moindres carr\u00e9s augment\u00e9s : de l'ordre de l'erreur d'arrondi dans un syst\u00e8me bien ",
-         "conditionn\u00e9, de plusieurs ordres de grandeur au-del\u00e0 pr\u00e8s de son seuil de perte de rang ",
-         "(refus lissage_systeme_rang_deficient), dans un segment qui interpole \u00e0 poids tr\u00e8s in\u00e9gaux ou ",
-         "sous h tr\u00e8s grand devant les poids (constat de mesure, R 4.3.3, BLAS et LAPACK 3.12.0, hors plateforme ",
-         "de r\u00e9f\u00e9rence)"))
-transition_428 <- function(id) {
-  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  st <- "etapes/lissage/parametres/statuts/statut"
-  k <- which(grepl(SUBST_428[1L], ref[[st]], fixed = TRUE))
-  if (!identical(k, 2L)) stop(sprintf("transition_428(%s) : positions %s au lieu de 2", id, paste(k, collapse = ", ")))
-  n <- lengths(regmatches(ref[[st]][k], gregexpr(SUBST_428[1L], ref[[st]][k], fixed = TRUE)))
-  if (n != 1L) stop(sprintf("transition_428(%s) : %d occurrence(s) du texte remplacé au lieu d'une", id, n))
-  x <- sub(SUBST_428[1L], SUBST_428[2L], ref[[st]][k], fixed = TRUE)
-  Encoding(x) <- "UTF-8"
-  list(issue = "#428", plans = id, changements = list(
-    list(chemin = st, nature = "valeur de chaîne", positions = k, valeurs = x)))
-}
-TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, lapply(c("R15", "R18", "R19", "R20"), transition_428))
+# Transition #428 (texte de statut de table_lissee/levier sous le lissage
+# quadratique, position 2 de etapes/lissage/parametres/statuts/statut, R15,
+# R18, R19 et R20) de B49 close par la régénération unique (R) de B49
+# (exécution 47447552132, sur e77bc22) : transition_428() et la constante
+# SUBST_428 retirées.
 
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
