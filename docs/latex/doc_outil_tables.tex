@@ -8266,9 +8266,16 @@ sous \code{lignes\_dates\_completes}, ils sont évalués par
 (tableau~\ref{tab:motifs-stocks}, ci-dessous).\par}
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
-  \item \textbf{Exhaustivité}~: tous les motifs de ligne sont évalués sur toutes
+  \item \textbf{Exhaustivité}~: tous les motifs de ligne que la
+    configuration évalue sont évalués sur toutes
     les lignes, sans court-circuit~; un motif de comparaison n'est pas levé si
     l'une de ses dates est manquante (le motif de la valeur manquante l'est)~;
+  \item \textbf{conditions d'évaluation}~: seize motifs, de ligne, de tête
+    ou d'unité, ne sont évalués que si la configuration s'y prête (rôles
+    requis déclarés, variable employée par la segmentation, état de départ
+    de la transition~; tableau~\ref{tab:conditions-motifs}, et
+    ci-dessous, «~Règle d'exclusion sans objet~»)~; les autres le sont
+    toujours. Un motif non évalué n'est porté par aucune ligne~;
   \item \textbf{motifs de tête}~: évalués, quand \code{id\_tete} est déclaré,
     sur les lignes exemptes de motif de ligne (lignes \emph{propres}), ils
     marquent les lignes propres de la tête, et elles seules~: une ligne déjà
@@ -8309,7 +8316,9 @@ sous \code{lignes\_dates\_completes}, ils sont évalués par
     appelants sur la transition du plan, \code{preparer\_donnees()} et la
     garde de réintégration de l'étape \code{importance\_exclusions}. Il ne
     commande qu'un motif~: \code{tete\_segment\_incoherent} n'est évalué que
-    pour \code{tete}~; les trois autres motifs de tête le sont sous les deux
+    pour \code{tete} (condition lue, comme les autres conditions
+    d'évaluation, dans \code{CONDITIONS\_EVALUATION\_MOTIFS}~;
+    issue~\#404)~; les trois autres motifs de tête le sont sous les deux
     transitions (section~\ref{sec:unite-observation}, «~Segment d'une tête
     selon la transition~»). Un argument omis, une valeur hors de
     \code{TRANSITIONS\$etat\_de}, manquante, de longueur autre que~1, qui
@@ -8357,7 +8366,7 @@ admis comme règles d'exclusion sous cette recette.}
 \multicolumn{2}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs de tête (si \code{id\_tete} est déclaré)}}} \\
 \code{tete\_naissance\_incoherente} & au moins deux dates de naissance renseignées et différentes entre lignes d'une même tête \\
 \code{tete\_sexe\_incoherent} & au moins deux sexes valides (\code{H}, \code{F}) différents au sein d'une tête (\code{sexe} déclaré~; valeur manquante ou hors modalités ignorée) \\
-\code{tete\_segment\_incoherent} & au moins deux segments renseignés et différents au sein d'une tête, si la segmentation emploie \code{segment} et si l'état de départ de la transition est un état de la personne (\code{etat\_de} vaut \code{tete})~; pour une transition du contrat, motif sans objet, jamais levé (E2.4~; section~\ref{sec:unite-observation}, «~Segment d'une tête selon la transition~») \\
+\code{tete\_segment\_incoherent} & au moins deux segments renseignés et différents au sein d'une tête, si la segmentation emploie \code{segment} et si l'état de départ de la transition est un état de la personne (\code{etat\_de} vaut \code{tete})~; pour une transition du contrat, motif sans objet, jamais levé (E2.4~; section~\ref{sec:unite-observation}, «~Segment d'une tête selon la transition~»)~; une règle d'exclusion qui le déclare sans qu'il soit évalué reçoit l'avertissement \code{exclusion\_motif\_non\_evalue} (tableau~\ref{tab:conditions-motifs}) \\
 \code{tete\_observee\_apres\_deces} & le premier décès $s_d$ de la tête est antérieur à $B$ et une ligne de la tête a une fin d'observation postérieure à $s_d$ (lecture~B de E2.4, ci-dessous) \\
 \end{longtable}
 }
@@ -8736,6 +8745,109 @@ exclues, la construction est refusée (\code{aucune\_ligne\_conservee})~; une
 base sans ligne l'est aussi (\code{base\_vide}). Le diagnostic
 \code{diagnostics\$motifs} restitue, pour chaque motif, sa nature (ligne ou
 tête), son décompte et s'il est exclu.
+
+\medskip
+\noindent
+{\sloppy\hbadness=10000
+\textbf{Règle d'exclusion sans objet} (issue~\#404~; spécification
+d'\code{actuary-approfondi}, commentaire 7406006123, § 2 et~§ 3~;
+périmètre~(A), décision M698). Seize motifs ne sont évalués que dans
+certaines configurations (tableau~\ref{tab:conditions-motifs})~: tous
+leurs rôles requis déclarés et, le cas échéant, la variable employée par
+la segmentation du plan et l'état de départ de la transition porté par la
+personne. Hors de ces conditions, le motif n'est pas évalué~: aucune ligne
+ne le porte, son décompte au diagnostic \code{diagnostics\$motifs} vaut~0,
+comme celui d'un motif évalué qui ne touche aucune ligne, et une règle
+d'exclusion qui le déclare n'écarte aucune ligne (le motif y reste marqué
+exclu). La règle d'évaluabilité est écrite une seule fois, dans la
+constante \code{CONDITIONS\_EVALUATION\_MOTIFS}, indexée par code (un code
+a un seul sens dans toutes les recettes, comme son libellé, \code{LIBELLES\_MOTIFS})~;
+un motif qui n'y figure pas est toujours évalué. Elle est lue par
+\code{motifs\_non\_evalues()}, qu'appellent les trois évaluateurs
+(\code{evaluer\_motifs()}, \code{evaluer\_motifs\_agregats()},
+\code{evaluer\_motifs\_stocks()}), au lieu de gardes propres à chacun,
+et \code{preparer\_donnees()}. Un évaluateur qui ne reçoit pas un
+argument sans objet pour sa recette le passe à \code{NULL}~: la
+segmentation et l'état de départ sous \code{agregats}, l'état de départ
+sous \code{stocks\_successifs}, aucun motif de ces recettes n'en
+dépendant~; une condition qui lirait un argument \code{NULL} est une
+erreur de programmation, jamais une évaluation présumée.
+
+\medskip
+Une règle déclarée dont le motif n'est pas évalué \textbf{n'est pas
+refusée}~: \code{preparer\_donnees()} émet pour elle un avertissement
+\code{exclusion\_motif\_non\_evalue} (étape \code{donnees}, nombre~1), un
+par règle, dans l'ordre canonique des exclusions, après les
+avertissements \code{role\_non\_employe} et avant les avertissements
+\code{exclusion}, dont aucun ne la concerne. Son texte est~:
+«~Règle d'exclusion «~[motif]~» sans objet dans cette configuration, la
+règle n'écarte aucune ligne~: motif non évalué, [causes].~», où [causes]
+réunit, séparées par «~;~», toutes les causes, dans cet ordre~:
+«~rôle «~[rôle]~» non déclaré~», pour chaque rôle requis absent, dans
+l'ordre du tableau~; «~«~segment~» non employé par la segmentation du
+plan~», si le rôle \code{segment} est déclaré mais que la segmentation ne
+l'emploie pas~; «~transition du contrat, le segment y étant traité comme
+un attribut du contrat (E2.4)~», pour \code{tete\_segment\_incoherent}
+sous une transition dont l'état de départ est porté par le contrat
+(section~\ref{sec:unite-observation}, «~Segment d'une tête selon la
+transition~»). Par exemple, sous le rachat sans \code{id\_tete}, la règle
+\code{tete\_segment\_incoherent} reçoit~: «~Règle d'exclusion
+«~tete\_segment\_incoherent~» sans objet dans cette configuration, la
+règle n'écarte aucune ligne~: motif non évalué, rôle «~id\_tete~» non
+déclaré~; transition du contrat, le segment y étant traité comme un
+attribut du contrat (E2.4).~» (\emph{constat} d'exécution, R~4.3.3).
+Pourquoi un avertissement et non un refus~: E2.7 arrête la construction
+sur une ligne invalide, et une règle sans objet ne désigne aucune ligne~;
+elle ne laisse passer aucune ligne porteuse d'un motif évalué, et le plan
+s'exécute tel qu'il est écrit. Ce qui manquait est l'information~:
+auparavant, rien ne signalait qu'une règle déclarée restait sans effet
+dans la configuration, et l'utilisateur pouvait croire qu'elle
+agissait. E2.7 n'est pas amendée (spécification
+citée, § 5). Un décompte \code{NA} au diagnostic pour le motif non
+évalué, autre forme envisagée, a été écarté par la spécification~: il
+changerait la structure des diagnostics, donc toutes les références de
+non-régression.\par}
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{5.4cm}p{3.6cm}p{2.6cm}p{3cm}@{}}
+\caption{Conditions d'évaluation des motifs, dans l'ordre de la constante
+\code{CONDITIONS\_EVALUATION\_MOTIFS} (issue~\#404). Un motif est évalué
+si toutes les conditions de sa ligne sont remplies~; un motif absent du
+tableau est toujours évalué. «~Segmentation~»~: variable que la
+segmentation du plan doit employer~; «~État de départ~»~: valeur requise
+de \code{TRANSITIONS\$etat\_de} pour la transition du plan.}
+\label{tab:conditions-motifs}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif}} &
+\textcolor{financeblue}{\textbf{Rôles requis}} &
+\textcolor{financeblue}{\textbf{Segmentation}} &
+\textcolor{financeblue}{\textbf{État de départ}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif}} &
+\textcolor{financeblue}{\textbf{Rôles requis}} &
+\textcolor{financeblue}{\textbf{Segmentation}} &
+\textcolor{financeblue}{\textbf{État de départ}} \\
+\endhead
+\code{id\_contrat\_manquant} & \code{id\_contrat} & --- & --- \\
+\code{contrat\_duplique} & \code{id\_contrat} & --- & --- \\
+\code{id\_tete\_manquant} & \code{id\_tete} & --- & --- \\
+\code{sexe\_manquant} & \code{sexe} & --- & --- \\
+\code{sexe\_hors\_modalites} & \code{sexe} & --- & --- \\
+\code{segment\_manquant} & \code{segment} & --- & --- \\
+\code{annee\_naissance\_incoherente} & \code{annee\_naissance} & --- & --- \\
+\code{annee\_manquante} & \code{annee} & --- & --- \\
+\code{annee\_non\_entiere} & \code{annee} & --- & --- \\
+\code{annee\_hors\_periode} & \code{annee} & --- & --- \\
+\code{tete\_naissance\_incoherente} & \code{id\_tete} & --- & --- \\
+\code{tete\_observee\_apres\_deces} & \code{id\_tete} & --- & --- \\
+\code{tete\_sexe\_incoherent} & \code{id\_tete}, \code{sexe} & --- & --- \\
+\code{tete\_segment\_incoherent} & \code{id\_tete}, \code{segment} & \code{segment} & \code{tete} (E2.4~; issue~\#380, option~(c1)) \\
+\code{unite\_sexe\_incoherent} & \code{sexe} & --- & --- \\
+\code{unite\_segment\_incoherent} & \code{segment} & \code{segment} & --- (section~\ref{sec:unite-observation}, «~Segment d'une tête selon la transition~») \\
+\end{longtable}
+}
 
 \medskip
 \textbf{Les lignes conservées sont celles de l'entrée}~: \code{donnees}
@@ -9330,24 +9442,32 @@ quatre contrats dont une tête dans deux segments~; refusé par
 \code{tete\_segment\_incoherent}, lignes~3 et~4, avant l'issue~\#380).
 Sous la même transition, une règle d'exclusion
 \code{tete\_segment\_incoherent} déclarée est \emph{sans objet}~: elle
-n'exclut aucune ligne et n'émet aucun avertissement qui la concerne, et le décompte du
+n'exclut aucune ligne, aucun avertissement \code{exclusion} ne la concerne, et le décompte du
 motif au diagnostic \code{diagnostics\$motifs} vaut~0, comme celui d'un
-motif évalué qui ne touche aucune ligne. Il en va de même, sous toute
+motif évalué qui ne touche aucune ligne~; depuis l'issue~\#404, elle
+reçoit l'avertissement \code{exclusion\_motif\_non\_evalue}
+(section~\ref{sec:controles-donnees}, «~Règle d'exclusion sans
+objet~»). Il en va de même, sous toute
 transition, sans \code{id\_tete} ou quand \code{segment} n'est pas dans
 la segmentation (avis d'\code{actuary} du 29/11/2026~; \emph{constat}
-d'exécution, ci-dessous). \textbf{Limite connue}~: rien ne signale à
-l'utilisateur qu'une règle déclarée est sans objet dans sa configuration
-(issue~\#404, avertissement proposé). \emph{Constat} d'exécution sur le
+d'exécution, ci-dessous). Avant l'issue~\#404, rien ne signalait à
+l'utilisateur qu'une règle déclarée était sans objet dans sa
+configuration~; cette limite est levée. \emph{Constat} d'exécution sur le
 jeu de quatre contrats, avec \code{id\_tete} et segmentation par
 \code{segment}~: sous le rachat, table construite, unité contrat, motif
-au catalogue de décompte~0, aucune ligne exclue, règle déclarée ou non~;
+au catalogue de décompte~0, aucune ligne exclue, règle déclarée ou non,
+et, règle déclarée, un avertissement \code{exclusion\_motif\_non\_evalue}
+de cause «~transition du contrat~»~;
 sous le décès, refus \code{tete\_segment\_incoherent} (lignes~3 et~4)
 sans règle, et ces deux lignes exclues avec elle~; règle déclarée, aucune
-ligne exclue et décompte~0 sous le décès sans \code{id\_tete}, sous le
-décès avec \code{segment} hors de la segmentation et sous le rachat sans
-\code{id\_tete} (un avertissement \code{role\_non\_employe}, selon
+ligne exclue, décompte~0 et un avertissement
+\code{exclusion\_motif\_non\_evalue} sous le décès sans \code{id\_tete}
+(cause~: rôle \code{id\_tete} non déclaré), sous le
+décès avec \code{segment} hors de la segmentation (cause~:
+\code{segment} non employé par la segmentation) et sous le rachat sans
+\code{id\_tete} (les deux causes, rôle puis transition)~; un avertissement \code{role\_non\_employe}, selon
 la segmentation, porte sur un rôle déclaré que la segmentation n'emploie
-pas, non sur la règle).
+pas, non sur la règle.
 
 \medskip
 \noindent
@@ -9520,6 +9640,8 @@ d'intervalles disjoints, d'écarts d'un jour, de fenêtres vides (observations
 sans intersection avec la période), d'observations, et le relevé après décès
 hors période. Les relevés de fusion valent \code{NA} sans \code{id\_tete}. Ses
 avertissements sont~: \code{unite\_contrat}~; \code{role\_non\_employe}~;
+\code{exclusion\_motif\_non\_evalue} (règle d'exclusion sans objet,
+section~\ref{sec:controles-donnees}~; issue~\#404)~;
 \code{exclusion}~; \code{chevauchements}, \code{disjoints} et
 \code{ecarts\_un\_jour}, en unité tête seulement~; \code{fenetres\_vides} et
 \code{observations\_apres\_deces\_hors\_periode}, dans toutes les unités. Les
@@ -9611,7 +9733,7 @@ l'étape sous cette recette sont \code{unite\_agregat}~;
 \code{role\_non\_employe}, dont le texte dit que le rôle déclaré mais non
 employé par la segmentation est contrôlé (motifs, clé des cellules), puis
 que les cellules de même clé sont sommées sur ses modalités à l'étape
-\code{exposition}~; \code{exclusion}~; et les deux relevés de cohérence
+\code{exposition}~; \code{exclusion\_motif\_non\_evalue}~; \code{exclusion}~; et les deux relevés de cohérence
 ci-dessus.\par}
 
 \medskip
@@ -9637,8 +9759,8 @@ fixé par l'hypothèse d'entrée de l'étape \code{exposition}) et
 des unités ES, dont le traitement dépend de l'hypothèse d'entrée, est averti
 par l'étape \code{exposition} (\code{entres\_sortis\_entre\_inventaires},
 section~\ref{sec:stocks-fenetres}), choix visé par \code{actuary}.
-S'y ajoutent \code{unite\_contrat}, \code{role\_non\_employe} et
-\code{exclusion}, comme sous les lignes. \textbf{Refus}
+S'y ajoutent \code{unite\_contrat}, \code{role\_non\_employe},
+\code{exclusion\_motif\_non\_evalue} et \code{exclusion}, comme sous les lignes. \textbf{Refus}
 \code{inventaire\_sans\_ligne} (module \code{donnees}, non excluable)~:
 une date de la grille à laquelle aucune unité n'est présente sur les lignes
 conservées~; le message distingue la date sans aucune ligne reçue (lignes
@@ -11944,6 +12066,36 @@ le test. Le domaine des dates est vérifié à ses bornes~: 0001-01-01 et
 bornes de la période~; la garde \code{dates\_hors\_plage} l'est à l'étendue
 maximale du domaine, de part et d'autre du nombre de têtes limite.
 
+\medskip
+{\sloppy\hbadness=10000
+\code{tests/unitaires/test\_motifs\_non\_evalues.R} (issue~\#404~;
+vingt-trois tests, chacun nommant la nature de son attendu) vérifie la
+règle d'exclusion sans objet (section~\ref{sec:controles-donnees})~:
+\code{CONDITIONS\_EVALUATION\_MOTIFS}, comparée par \code{identical()} à
+la table de la spécification recopiée à la main dans le test, non
+dérivée du code, et ses domaines (codes sans doublon, tous motifs d'au
+moins une recette, rôles du catalogue)~; \code{motifs\_non\_evalues()}
+(motif absent de la table toujours évalué, erreur de programmation sur
+une condition qui lit un argument \code{NULL})~; les quatre
+configurations de l'issue (rachat avec et sans \code{id\_tete}, décès sans
+\code{id\_tete}, décès avec \code{segment} hors de la segmentation)~: un
+avertissement \code{exclusion\_motif\_non\_evalue}, texte exact écrit à
+la main, nombre~1, décompte~0, aucun avertissement \code{exclusion},
+aucune ligne écartée~; un motif évalué qui ne touche aucune ligne, sans
+avertissement nouveau~; les causes multiples dans l'ordre fixé~; la place
+des avertissements, après \code{role\_non\_employe} et avant
+\code{exclusion}~; sous \code{agregats} et \code{stocks\_successifs}, les
+cas de la spécification (\code{annee\_manquante} sans \code{annee},
+\code{unite\_segment\_incoherent} hors de la segmentation,
+\code{unite\_sexe\_incoherent} sans \code{sexe}, \code{id\_contrat\_manquant}
+sous l'identifiant \code{id\_tete})~; enfin, par concordance, pour
+chacune des trois recettes, sur la grille de ses sous-ensembles de rôles
+facultatifs, des segmentations admises et des transitions admises, et sur
+un jeu écrit à la main qui lève chaque motif conditionné quand il est
+évalué, que le décompte d'un motif conditionné est positif si et
+seulement s'il est absent de \code{motifs\_non\_evalues()}, avec un
+avertissement par règle non évaluée, de texte formé de ses causes.\par}
+
 \subsection{Fonctions du module}
 \label{sec:fonctions-donnees}
 
@@ -11985,6 +12137,8 @@ maximale du domaine, de part et d'autre du nombre de têtes limite.
 \catalogue{fonctions-donnees}{roles\_recette()} & interne & catalogue, rang & rôles employés par la recette~: requis, d'un groupe, facultatifs, sans doublon \\
 \catalogue{fonctions-donnees}{recettes\_du\_role()} & interne & rôles, catalogue & pour chaque rôle, recettes qui l'emploient, dans l'ordre du catalogue \\
 \catalogue{fonctions-donnees}{motifs\_recettes()} & interne & --- & union des motifs de toutes les recettes, ligne puis unité~: référence du refus \code{exclusion\_inconnue} et ordre canonique des exclusions \\
+\catalogue{fonctions-donnees}{CONDITIONS\_EVALUATION\_MOTIFS} & constante & --- & conditions d'évaluation des seize motifs conditionnés, indexées par code~: rôles requis, variable que la segmentation doit employer, état de départ requis (tableau~\ref{tab:conditions-motifs})~; règle écrite une seule fois~; un motif absent est toujours évalué (issue~\#404) \\
+\catalogue{fonctions-donnees}{motifs\_non\_evalues()} & interne & motifs, rôles (noms seuls lus), segmentation, \code{etat\_de}~; \code{NULL} pour un argument sans objet chez l'appelant & causes des motifs non évalués dans la configuration, d'après la constante précédente~: vecteur nommé, un nom par motif non évalué, dans l'ordre reçu (vide et nommé si tous sont évalués), causes élémentaires jointes par «~;~»~; lue par les trois évaluateurs et par l'avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} de la fonction d'étape~; condition qui lit un argument \code{NULL}~: erreur de programmation (section~\ref{sec:controles-donnees}~; issue~\#404) \\
 \catalogue{fonctions-donnees}{catalogue\_roles()} & exportée & --- & catalogue des rôles (tableau~\ref{tab:catalogue-roles}) \\
 \catalogue{fonctions-donnees}{composantes\_date()} & interne & jours depuis 1970-01-01 & année, mois, jour~; champs du \code{POSIXlt} lus par \code{.subset2()}, sans dispatch (issue~\#313) \\
 \catalogue{fonctions-donnees}{age\_revolu()} & interne & naissance, date & âge au dernier anniversaire (section~\ref{sec:conventions-temps}) \\
@@ -12020,22 +12174,22 @@ maximale du domaine, de part et d'autre du nombre de têtes limite.
 \catalogue{fonctions-donnees}{groupes\_heterogenes()} & interne & groupes, valeurs & groupes qui portent au moins deux valeurs valides distinctes, une valeur manquante étant ignorée (issue~\#69) \\
 \catalogue{fonctions-donnees}{extremes\_par\_groupe()} & interne & groupes, valeurs & minimum et maximum par groupe \\
 \catalogue{fonctions-donnees}{deces\_par\_tete()} & interne & têtes, sorties, causes & premier décès de chaque tête et observation au-delà \\
-\catalogue{fonctions-donnees}{evaluer\_motifs()} & interne & données, rôles, période, borne, segmentation, \code{etat\_de} (obligatoire, sans défaut), \code{lignes\_tete} (\code{NULL} par défaut) & numéros des lignes porteuses de chaque motif~; \code{lignes\_tete} désigne les lignes où les motifs de tête sont évalués (section~\ref{sec:controles-donnees}~; issue~\#69)~; \code{tete\_segment\_incoherent} évalué seulement si \code{etat\_de} vaut \code{tete} (transition de la personne)~; \code{etat\_de} omis, hors de \code{TRANSITIONS\$etat\_de}, manquant, de longueur autre que~1, autre qu'une chaîne de caractères ou porteur d'un attribut~: erreur de programmation (issue~\#380)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354) \\
+\catalogue{fonctions-donnees}{evaluer\_motifs()} & interne & données, rôles, période, borne, segmentation, \code{etat\_de} (obligatoire, sans défaut), \code{lignes\_tete} (\code{NULL} par défaut) & numéros des lignes porteuses de chaque motif~; \code{lignes\_tete} désigne les lignes où les motifs de tête sont évalués (section~\ref{sec:controles-donnees}~; issue~\#69)~; évaluabilité de chaque motif lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}), au lieu de gardes propres (issue~\#404)~; \code{tete\_segment\_incoherent} évalué seulement si \code{etat\_de} vaut \code{tete} (transition de la personne)~; \code{etat\_de} omis, hors de \code{TRANSITIONS\$etat\_de}, manquant, de longueur autre que~1, autre qu'une chaîne de caractères ou porteur d'un attribut~: erreur de programmation (issue~\#380)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354) \\
 \catalogue{fonctions-donnees}{lignes\_cle\_dupliquee()} & interne & liste de vecteurs de clé de même longueur, indicateur par ligne des lignes retenues pour la comparaison & vrai pour chaque ligne retenue dont la clé, comparée exactement (rang de chaque valeur parmi les valeurs distinctes de sa colonne), est portée par une autre ligne retenue~; toutes les lignes du groupe sont marquées~; règle commune des motifs \code{cellule\_dupliquee} et \code{inventaire\_duplique} (issue~\#196) \\
 \catalogue{fonctions-donnees}{sous\_indicer\_categorie()} & interne & colonne de catégorie (sexe, segment), indices & colonne sous-indicée, type d'origine conservé~; un facteur est reconstruit sous forme normalisée (section~\ref{sec:unite-observation})~; partagée par la construction des observations des trois recettes (issue~\#196) \\
-\catalogue{fonctions-donnees}{evaluer\_motifs\_agregats()} & interne & données, rôles, valeurs validées \code{p} & numéros des lignes porteuses de chaque motif de \code{MOTIFS\_LIGNES\_AGREGATS}, évaluation exhaustive sans court-circuit~; nombre de lignes des données lu sans dispatch (issue~\#354) \\
+\catalogue{fonctions-donnees}{evaluer\_motifs\_agregats()} & interne & données, rôles, valeurs validées \code{p} & numéros des lignes porteuses de chaque motif de \code{MOTIFS\_LIGNES\_AGREGATS}, évaluation exhaustive sans court-circuit~; évaluabilité lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}), segmentation et état de départ passés à \code{NULL}, aucun motif de la recette n'en dépendant (issue~\#404)~; nombre de lignes des données lu sans dispatch (issue~\#354) \\
 \catalogue{fonctions-donnees}{TOLERANCE\_RELEVES\_AGREGATS} & constante & --- & $10^{-10}$~: tolérance relative $\rho$ des deux relevés de cohérence des expositions de la recette \code{agregats}, appliquée à la plus grande des deux expositions déclarées de la cellule, sans plancher (approximation numérique~; section~\ref{sec:unite-observation}, «~Relevés et avertissements~», issue~\#195)~; hors \code{TOLERANCES} (ADR 0009), ni restituée dans les relevés ni inscrite dans la fiche \\
 \catalogue{fonctions-donnees}{observations\_agregats()} & interne & lignes retenues, leurs numéros, rôles, segmentation, motifs, exclusions, nombre de lignes reçues, données & une observation par cellule conservée, sans complétion, unité d'observation \code{non\_determinee}~; relevés (cellules conservées, cohérence des deux expositions déclarées ensemble, comptée au-delà de la tolérance \code{TOLERANCE\_}\allowbreak\code{RELEVES\_AGREGATS}, poids des cellules exclues par motif déclaré) \\
 \catalogue{fonctions-donnees}{identifiant\_stocks()} & interne & rôles & identifiant d'unité déclaré, \code{id\_tete} ou \code{id\_contrat}~; erreur de programmation s'il n'y en a pas exactement un \\
 \catalogue{fonctions-donnees}{faits\_unites\_stocks()} & interne & unité de chaque ligne, lignes d'inventaire et d'événement, indice dans la grille, date et cause de sortie, nombre d'unités & par unité~: indices $f$ et $l$ du premier et du dernier inventaire, nombres de lignes d'inventaire et d'événement, plus petite et plus grande date de sortie, cause du premier événement \\
-\catalogue{fonctions-donnees}{evaluer\_motifs\_stocks()} & interne & données, rôles, valeurs validées \code{p} (dont la grille), segmentation & numéros des lignes porteuses de chaque motif (ligne, puis unité sur les unités exemptes de motif de ligne), lignes de propagation et nombre d'unités concernées (section~\ref{sec:controles-donnees})~; nombre de lignes des données lu sans dispatch (issue~\#354) \\
+\catalogue{fonctions-donnees}{evaluer\_motifs\_stocks()} & interne & données, rôles, valeurs validées \code{p} (dont la grille), segmentation & numéros des lignes porteuses de chaque motif (ligne, puis unité sur les unités exemptes de motif de ligne), lignes de propagation et nombre d'unités concernées (section~\ref{sec:controles-donnees})~; évaluabilité lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}), état de départ passé à \code{NULL}, aucun motif de la recette n'en dépendant (issue~\#404)~; nombre de lignes des données lu sans dispatch (issue~\#354) \\
 \catalogue{fonctions-donnees}{observations\_stocks()} & interne & lignes retenues, leurs numéros, rôles, segmentation, valeurs validées \code{p}, données reçues & une observation par unité, rangée par identifiant, unité \code{tete} ou \code{contrat}, classes P0, E, ES, HF et fins S, C~; relevés par classe, par inventaire et par intervalle~; refus \code{inventaire\_sans\_ligne}~; erreur de programmation sur une unité incohérente (motifs non appliqués) \\
 \catalogue{fonctions-donnees}{empiler\_stocks()} & exportée & table des inventaires, table des événements, nom de la colonne du type de ligne & table empilée~: lignes d'inventaire puis d'événement dans l'ordre reçu, colonne du type déclarée par la table d'origine, colonnes absentes complétées par des valeurs manquantes, sans conversion~; six refus \code{empilement\_*}, dont \code{empilement\_}\allowbreak\code{table\_invalide}, en premier, d'une table dont la classe porte un élément d'encodage \code{bytes}, jugé par \code{classe\_bytes()} avant \code{is.data.frame()}, toutes les tables en défaut citées (issue~\#366), puis d'une table dont la liste des colonnes n'a pas la longueur de ses noms, jugée par \code{colonnes\_lues()} avant toute lecture de colonne (section~\ref{sec:controles-donnees}~; issue~\#355)~; nombres de lignes des deux tables lus sans dispatch (\code{.row\_names\_info()}~; section~\ref{sec:rapport-fige}, «~Lecture sans dispatch~»~; issue~\#367)~; puis, pour chaque table, nombre de lignes de chaque colonne comparé à celui des noms de lignes (\code{decomptes\_colonnes()} sous \code{par\_methode = FALSE}, liste classée sans \code{dim} non comptée), sinon \code{empilement\_}\allowbreak\code{table\_invalide}, \code{details} à six clés, avant \code{colonne\_type} (issue~\#368) \\
 \catalogue{fonctions-donnees}{fusionner\_intervalles()} & interne & têtes, entrées, fins & composantes fusionnées et relevés~; refus \code{dates\_hors\_plage} \\
 \catalogue{fonctions-donnees}{libelles\_facteur()} & interne & facteur, positions & libellés des éléments désignés, lus sans dispatch~: codes par \code{.subset()}, niveaux par l'attribut \code{levels}, noms des niveaux retirés~; égaux, pour un facteur sans classe propre, à sa conversion en chaînes, \code{NA} et niveaux inutilisés ou nommés compris~; contrôle~(3~b) d'une extraction de lignes, après le contrôle~(3~a) de bonne forme, un code hors des niveaux y étant lu \code{NA} (section~\ref{sec:controles-donnees}~; issues~\#322 et~\#357~; décision M558) \\
 \catalogue{fonctions-donnees}{SUJETS\_LIGNES\_EXTRAITES} & constante & --- & sujet du message de refus de la fonction suivante, une entrée par étape appelante (clé~: nom de l'étape, module du refus), deux clés~: \code{donnees} («~Les lignes conservées~», issue~\#322) et \code{importance\_exclusions} (lignes relues par cette étape, issue~\#320~; section~\ref{sec:importance-exclusions})~; texte du moteur \\
 \catalogue{fonctions-donnees}{controler\_lignes\_extraites()} & interne & données, lignes extraites par l'appelant, numéros des lignes demandées, rôles, étape (\code{donnees} par défaut) & postcondition d'une extraction de lignes par la méthode \code{[} de la classe des données~: contrôles~(0) à~(3), sans dispatch, rien du résultat n'étant lu avant le contrôle~(0), le nombre de colonnes du contrôle~(1~bis) lu sur la liste (\code{length(unclass())}, par \code{colonnes\_lues()}~; issue~\#344) et comparé au nombre des noms et à celui de l'entrée avant toute lecture des colonnes, une liste incohérente recevant le seul constat de \code{constat\_colonnes\_lues()} (issue~\#345), le contrôle~(3) en deux temps, bonne forme de chaque facteur extrait par \code{facteur\_bien\_forme()}, toutes les colonnes en défaut citées, puis, à défaut d'écart, identité des colonnes de rôle (issue~\#357), refus \code{donnees\_mal\_formees} du module de l'étape, message citant la classe des colonnes en cause sous une entrée de classe exactement \code{data.frame}, \code{details} à neuf champs, dont \code{cause} en premier, le contrôle en défaut (\code{"0"} à \code{"3 b"}~; issue~\#369)~; étape hors des clés de la constante précédente~: erreur de programmation (\code{stop()}), avant tout contrôle~; numéros non contrôlés~; rend \code{TRUE}, invisible~; appelée sous les étapes \code{donnees} et \code{importance\_exclusions} (section~\ref{sec:controles-donnees}, «~Extraction des lignes conservées et son contrôle~»~; issues~\#319, \#322, \#320, \#345, \#357 et~\#369) \\
-\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée & fonction d'étape \code{donnees}~: paramètres effectifs, résultat, diagnostics, avertissements~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs, observations et relevés selon la recette (\code{evaluer\_motifs()} et \code{construire\_observations()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} et \code{observations\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} et \code{observations\_stocks()} sous \code{stocks\_successifs}), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par la fonction précédente (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
+\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée & fonction d'étape \code{donnees}~: paramètres effectifs, résultat, diagnostics, avertissements, dont un avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} par règle d'exclusion déclarée dont le motif n'est pas évalué, aucun refus (\code{motifs\_non\_evalues()}~; issue~\#404)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs, observations et relevés selon la recette (\code{evaluer\_motifs()} et \code{construire\_observations()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} et \code{observations\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} et \code{observations\_stocks()} sous \code{stocks\_successifs}), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par la fonction précédente (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
 \catalogue{fonctions-donnees}{UNITE\_AGREGAT} & constante & --- & textes de l'avertissement \code{unite\_agregat} (recette \code{agregats}, unité non déterminée), par porteur de la transition (tête, contrat)~; fin révisée par l'issue~\#361 (erreur de sens propre à chaque grandeur, réserve asymptotique~; section~\ref{sec:unite-observation}) \\
 \catalogue{fonctions-donnees}{avertir\_releves\_agregats()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{agregats}, quand les deux expositions sont déclarées~: $E^i < E^c$ (\code{exposition\_initiale\_}\allowbreak\code{inferieure\_centrale}), $E^i - E^c > D$ (\code{complement\_superieur\_}\allowbreak\code{aux\_evenements}), au-delà de la tolérance relative \code{TOLERANCE\_}\allowbreak\code{RELEVES\_AGREGATS}, que le texte de l'avertissement mentionne~; jamais un refus \\
 \catalogue{fonctions-donnees}{avertir\_releves\_stocks()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{stocks\_successifs}~: \code{entrees\_entre\_inventaires} (unités E), \code{evenements\_hors\_fenetre} (unités HF)~; le relevé des unités ES est averti par l'étape \code{exposition}~; jamais un refus \\
