@@ -573,90 +573,13 @@ TRANSITIONS_EN_COURS <- list()
 # transition_440(), transition_443(), remplacer_440_443(), chaine_440_443()
 # et les constantes *_440 et *_443 retirées.
 
-# Transition #403 (B48, claude/tete-segment-suites, étape (1) ; spécification
-# d'actuary-approfondi, commentaire 7405982842, critère (iv) ; avis de forme
-# F403 ; M696 ; précédents de déclaration : #432, M667 ; #440 et #443),
-# textes seuls. Sous la transition en_cours -> rachat (R12), la cause de la
-# mention d'indépendance des unités devient celle du contrat : préfixe du
-# décès SUBST_403[1] remplacé par celui du contrat SUBST_403[2] dans
-# etapes/homogeneite/parametres/hypothese_nulle et aux positions 5, 6, 7
-# (p-valeurs, tests_segments), 13 (z, contraste_segments), 14 et 15
-# (theta_80, ecart_minimal) de etapes/homogeneite/parametres/statuts/statut ;
-# sept chaînes, aucune valeur numérique ; R5 et les autres plans identiques.
-# Valeurs dérivées de la référence par remplacement littéral (fixed = TRUE),
-# une occurrence exigée par chaîne, positions relues sur la référence et
-# comparées à celles de la spécification, sans lire le package. À clore par
-# la régénération de R12 après visa, avec transition_403() et SUBST_403.
-SUBST_403 <- c(
-  paste0("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les d\u00e9c\u00e8s sont ",
-         "sur-dispers\u00e9s et "),
-  paste0("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les contrats d'une m\u00eame ",
-         "t\u00eate sont suppos\u00e9s ind\u00e9pendants (relev\u00e9 tetes_multi_contrats de l'\u00e9tape donnees) ; ",
-         "s'ils sont positivement d\u00e9pendants, les \u00e9v\u00e9nements de la transition sont sur-dispers\u00e9s ",
-         "et "))
-transition_403 <- function(id) {
-  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  remplacer <- function(x, e) {
-    n <- lengths(regmatches(x, gregexpr(SUBST_403[1L], x, fixed = TRUE)))
-    if (n != 1L) stop(sprintf("transition_403(%s), %s : %d occurrence(s) du préfixe du décès au lieu d'une", id, e, n))
-    x <- sub(SUBST_403[1L], SUBST_403[2L], x, fixed = TRUE)
-    Encoding(x) <- "UTF-8"
-    x
-  }
-  hn <- "etapes/homogeneite/parametres/hypothese_nulle"
-  st <- "etapes/homogeneite/parametres/statuts/statut"
-  k <- which(grepl(SUBST_403[1L], ref[[st]], fixed = TRUE))
-  if (!identical(k, c(5L, 6L, 7L, 13L, 14L, 15L)))
-    stop(sprintf("transition_403(%s) : positions %s au lieu de 5, 6, 7, 13, 14, 15", id, paste(k, collapse = ", ")))
-  list(issue = "#403", plans = id, changements = list(
-    list(chemin = hn, nature = "valeur de chaîne", valeurs = remplacer(ref[[hn]], "hypothese_nulle"), positions = 1L),
-    list(chemin = st, nature = "valeur de chaîne",
-         valeurs = vapply(k, function(i) remplacer(ref[[st]][i], sprintf("statut [%d]", i)), ""), positions = k)))
-}
-TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, list(transition_403("R12")))
-
-# Transition #452 (B48, claude/tete-segment-suites, étape (2) ; spécification
-# d'actuary-approfondi, commentaire 7405983167 ; avis de forme F452 ; M697),
-# textes seuls. Sous K2 (R19), la réserve de surdispersion des lignes
-# intervalles_parametres (position 2) et intervalle_force_cellule (position
-# 4) de etapes/fermeture/parametres/statuts/statut devient la mention
-# d'indépendance des unités, nature intervalle, sous le décès (M_452,
-# littéral de la spécification) : remplacement littéral (fixed = TRUE) de
-# SUBST_452[[k]][1] par SUBST_452[[k]][2], une occurrence exigée ; deux
-# chaînes, aucune valeur numérique ; R18, R20 et les autres plans
-# identiques. Positions relues sur la référence (seules à porter
-# « surdispersion »), sans lire le package ; M_452 doit figurer une fois dans
-# la référence (ligne intervalle, inchangée). À clore par la régénération de
-# R19 après visa, avec transition_452(), M_452 et SUBST_452.
-M_452 <- paste0("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les d\u00e9c\u00e8s sont ",
-                "sur-dispers\u00e9s et l'intervalle est trop \u00e9troit \u00e0 attendus grands (r\u00e9sultat ",
-                "asymptotique), l'\u00e9cart de couverture \u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral ",
-                "\u00e0 petits attendus")
-SUBST_452 <- list(
-  c(paste0("(l'erreur de mod\u00e8le n'est pas couverte) ; trop \u00e9troits en cas de surdispersion ",
-           "(h\u00e9t\u00e9rog\u00e9n\u00e9it\u00e9, d\u00e9pendance entre contrats d'une m\u00eame t\u00eate)"),
-    paste0("(l'erreur de mod\u00e8le n'est pas couverte) ; ", M_452)),
-  c("conditionnel \u00e0 la forme de Kannisto, m\u00eame r\u00e9serve de surdispersion ; aux \u00e2ges",
-    paste0("conditionnel \u00e0 la forme de Kannisto ; ", M_452, " ; aux \u00e2ges")))
-transition_452 <- function(id) {
-  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  st <- "etapes/fermeture/parametres/statuts/statut"
-  k <- which(grepl("surdispersion", ref[[st]], fixed = TRUE))
-  if (!identical(k, c(2L, 4L))) stop(sprintf("transition_452(%s) : positions %s au lieu de 2, 4", id, paste(k, collapse = ", ")))
-  n_m <- sum(lengths(regmatches(ref[[st]], gregexpr(M_452, ref[[st]], fixed = TRUE))))
-  if (n_m != 1L) stop(sprintf("transition_452(%s) : %d occurrence(s) de la mention dans la référence au lieu d'une", id, n_m))
-  remplacer <- function(x, s, e) {
-    n <- lengths(regmatches(x, gregexpr(s[1L], x, fixed = TRUE)))
-    if (n != 1L) stop(sprintf("transition_452(%s), %s : %d occurrence(s) du texte remplacé au lieu d'une", id, e, n))
-    x <- sub(s[1L], s[2L], x, fixed = TRUE)
-    Encoding(x) <- "UTF-8"
-    x
-  }
-  list(issue = "#452", plans = id, changements = list(
-    list(chemin = st, nature = "valeur de chaîne", positions = k,
-         valeurs = vapply(1:2, function(j) remplacer(ref[[st]][k[j]], SUBST_452[[j]], sprintf("statut [%d]", k[j])), ""))))
-}
-TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, list(transition_452("R19")))
+# Transitions #403 (cause de la mention d'indépendance des unités selon le
+# porteur de l'état de départ : hypothese_nulle et six statuts de
+# l'homogénéité sous rachat, R12) et #452 (réserve des intervalles de
+# Kannisto K2 alignée sur MENTION_INTERVALLE_FERMETURE, deux statuts de la
+# fermeture, R19) de B48 closes par la régénération unique (R) de B48
+# (exécution 47351747147, sur 5c6ad1c) : transition_403(), transition_452()
+# et les constantes SUBST_403, M_452 et SUBST_452 retirées.
 
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
