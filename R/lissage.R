@@ -179,8 +179,10 @@ STATUTS_LISSAGE <- local({
 })
 # Statuts sous wh_poisson (#225 ; spécification de forme, § 3) ; la ligne
 # segments/parametre_lissage n'est rendue que sous critere_lissage = laml
-# (lambda déclaré sinon).
-STATUTS_LISSAGE_POISSON <- local({
+# (lambda déclaré sinon). Un jeu par porteur de l'état de départ
+# (jeux_par_etat_de(), R/brut.R ; #403, F403 (c)), lu par selon_etat_de()
+# dans lisser_segments_poisson().
+STATUTS_LISSAGE_POISSON_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   descriptif <- "descriptif, arithmétique flottante"
   residu <- paste("nuls à la convergence près : somme de (m^ - D) par l'équation du score (P 1 = 0) ; somme de",
                   "x (m^ - D) pour z >= 2")
@@ -196,7 +198,7 @@ STATUTS_LISSAGE_POISSON <- local({
   # couverture fréquentiste non établie ; à ajustement donné, la sur-dispersion
   # phi en réduit la demi-largeur d'un facteur racine de phi (résultat exact
   # dans le modèle de quasi-Poisson).
-  bornes <- paste(bornes, ";", mention_independance("credibilite"))
+  bornes <- paste(bornes, ";", mention_independance("credibilite", etat_de = etat_de))
   l <- list(
     c("table_lissee/qx",
       paste("-expm1(-exp(theta^)), theta^ maximum de la vraisemblance de Poisson pénalisée (mode a posteriori),",
@@ -716,11 +718,12 @@ choisir_lambda_poisson <- function(D, Ec, z, x, intervalle, log_det_p) {
 # de bord sans décès, suites_bord_sans_deces(), compte une cellule exposée ;
 # les deux bords réunis, nombre = cellules des suites, message sans flottant ;
 # #408) ; qx_arrondi_un (toutes les lignes concernées, interpolées comprises),
-# dans cet ordre. Rend la valeur de calculer_lissage().
+# dans cet ordre. etat_de : porteur de l'état de départ (calculer_lissage() ;
+# #403), qui choisit le jeu de statuts. Rend la valeur de calculer_lissage().
 lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation, segments_cites, D, Ec, pondere,
                                     ponderees, deces, ev_plage, total, gr, convention, methode, plage_ages,
                                     ordre_difference, critere_lissage, niveau, parametre_lissage,
-                                    intervalle_lissage) {
+                                    intervalle_lissage, etat_de) {
   z <- ordre_difference
   n_seg <- length(par_segment)
   p1 <- as.integer(plage_ages[1L]); p2 <- as.integer(plage_ages[2L])
@@ -964,7 +967,7 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
                                     collapse = " ; ")),
                      sum(arrondi))
 
-  statuts <- STATUTS_LISSAGE_POISSON
+  statuts <- selon_etat_de(STATUTS_LISSAGE_POISSON_PAR_ETAT_DE, etat_de)
   if (!laml) statuts <- statuts[statuts$grandeur != "segments/parametre_lissage", , drop = FALSE]
   rownames(statuts) <- NULL
   constantes <- CONSTANTES_LISSAGE_POISSON[seq_len(if (laml) 6L else 4L), , drop = FALSE]
@@ -1001,7 +1004,11 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
 #   segmentation : champ du plan ; convention : convention retenue ;
 #   methode, plage_ages, ordre_difference, critere_lissage, ponderation,
 #   niveau, parametre_lissage, intervalle_lissage : paramètres de l'étape
-#                  (NULL pour un paramètre conditionnel absent).
+#                  (NULL pour un paramètre conditionnel absent) ;
+#   etat_de      : obligatoire, sans défaut, contrôlé à l'entrée : porteur de l'état de départ de
+#                  la transition (p$transition$etat_de, passé par
+#                  construire_table() ; #403, F403 (d)), qui choisit le jeu de
+#                  statuts sous wh_poisson (selon_etat_de(), R/brut.R).
 # Aucun contrôle de paramètre (#82) : valider_plan() et controler_entrees()
 # les ont faits. Grille : grille_plage() (module exposition), sans année.
 # wh_quadratique : poids : cellule binomiale `defini` : w = 1 (uniforme) ou
@@ -1025,7 +1032,12 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
 # wh_quadratique ; lambda_a_la_borne, lissage_bord_sans_deces (z >= 2, #408)
 # et qx_arrondi_un sous wh_poisson)).
 calculer_lissage <- function(exposition, brut, segmentation, convention, methode, plage_ages, ordre_difference,
-                             critere_lissage, ponderation, niveau, parametre_lissage, intervalle_lissage) {
+                             critere_lissage, ponderation, niveau, parametre_lissage, intervalle_lissage, etat_de) {
+  if (missing(etat_de))
+    stop("calculer_lissage() : etat_de absent (erreur de programmation).", call. = FALSE)
+  if (!etat_de_mention_admis(etat_de))
+    stop(paste("calculer_lissage() : etat_de hors de la forme admise (character de longueur 1 sans attribut,",
+               "valeur de ETATS_DE_MENTION) (erreur de programmation)."), call. = FALSE)
   if (!(methode %in% METHODES_LISSAGE))
     stop("calculer_lissage() : méthode non mise en oeuvre (erreur de programmation).", call. = FALSE)
   poisson <- identical(methode, "wh_poisson")
@@ -1182,7 +1194,8 @@ calculer_lissage <- function(exposition, brut, segmentation, convention, methode
   if (poisson)
     return(lisser_segments_poisson(cel, g_seg, segs, par_segment, segmentation, segments_cites, D, Ec, pondere,
                                    ponderees, deces, ev_plage, total, gr, convention, methode, plage_ages,
-                                   ordre_difference, critere_lissage, niveau, parametre_lissage, intervalle_lissage))
+                                   ordre_difference, critere_lissage, niveau, parametre_lissage, intervalle_lissage,
+                                   etat_de))
 
   # Lissage, segment par segment.
   g <- numeric(nrow(cel))

@@ -94,7 +94,7 @@ verifier("A états nouveaux à la fin : contraint_par_lissage puis non_etabli_so
     identical(utils::tail(s, 3L), c("convolution_au_dela_n_max", "contraint_par_lissage", "non_etabli_sous_lissage"))
 })
 verifier("A STATUTS_VALIDATION_LISSEE : mêmes (statistique, grandeur, sous_h0) que STATUTS_VALIDATION ; textes de la spécification (ddl n - somme des leviers retenus, M417 ; p asymptotiques, Monte-Carlo, SMR, complément des tests, sous-groupes S5) ; statuts_validation(\"lissee\")", {
-  a <- tablexp:::STATUTS_VALIDATION; b <- tablexp:::STATUTS_VALIDATION_LISSEE
+  a <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"); b <- tablexp:::STATUTS_VALIDATION_LISSEE
   k <- function(s, g) b$statut[b$statistique == s & b$grandeur == g]
   cpl <- paste(" ; table lissée sur ces données : résidus contraints par le lissage (somme pondérée des résidus voisine",
                "de 0, corrélation locale négative), niveau non établi")
@@ -102,7 +102,7 @@ verifier("A STATUTS_VALIDATION_LISSEE : mêmes (statistique, grandeur, sous_h0) 
               "n'est établie ; état non_etabli_sous_lissage")
   tous(list(
     lignes = identical(a[c("statistique", "grandeur", "sous_h0")], b[c("statistique", "grandeur", "sous_h0")]),
-    statuts = identical(tablexp:::statuts_validation("lissee"), b),
+    statuts = identical(tablexp:::statuts_validation("lissee", etat_de = "tete"), b),
     ddl = all(vapply(c("khi2_pearson", "deviance"), function(s) startsWith(k(s, "ddl"), paste(
       "n - somme sur les cellules retenues des éléments diagonaux de la matrice de lissage (leviers, colonne levier de",
       "la table lissée ; = n - somme des nu_s quand toute cellule pondérée par le lissage est retenue, en arithmétique",
@@ -434,7 +434,7 @@ verifier("C1 SMR sous pondération exposition (type B) : O - A égal à l'écart
 verifier("C n - somme des nu_s <= 0 : p asymptotiques de X2 et G2 NA, état contraint_par_lissage (statistiques_validation(), cellules fabriquées)", {
   s <- tablexp:::statistiques_validation(c(3, 5, 2), c(100, 100, 100), rep(0.03, 3), rep(-log1p(-0.03), 3),
                                          100 * rep(-log1p(-0.03), 3), rep("retenue", 3), rep(1L, 3), 40:42, 0.95,
-                                         "lissee", 9, 1L, NULL, 3)$statistiques
+                                         "lissee", 9, 1L, NULL, 3, etat_de = "tete")$statistiques
   identical(valeur(s, "khi2_pearson/ddl"), 0) &&
     identical(etat_de(s, c("khi2_pearson/p_asymptotique", "deviance/p_asymptotique")),
               c("contraint_par_lissage", "contraint_par_lissage")) &&
@@ -443,7 +443,7 @@ verifier("C n - somme des nu_s <= 0 : p asymptotiques de X2 et G2 NA, état cont
 verifier("C statistiques_validation() : somme_ddl requise sous la seule relation lissee (erreur de programmation)", {
   sv <- function(rel, somme) tablexp:::statistiques_validation(c(3, 5), c(100, 100), rep(0.03, 2), rep(-log1p(-0.03), 2),
                                                                100 * rep(-log1p(-0.03), 2), rep("retenue", 2), rep(1L, 2),
-                                                               40:41, 0.95, rel, 9, 1L, NULL, somme)
+                                                               40:41, 0.95, rel, 9, 1L, NULL, somme, etat_de = "tete")
   erreur_programmation(sv("lissee", NULL)) && erreur_programmation(sv("independante", 1))
 })
 
@@ -457,7 +457,7 @@ cv_l <- function(construite = L$resultat$table_lissee, ddl = DDL_C, relation = "
                  table = NULL, cle = NULL)
   tablexp:::calculer_validation(X$etapes$exposition$resultat$exposition, "sexe", FALSE, "dernier_anniversaire", table, cle,
                                 relation, c(40, 60), c(40, 50), 0.95, 99, V$resultat$monte_carlo$graine, NULL,
-                                construite, ddl)
+                                construite, ddl, etat_de = "tete")
 verifier("C calculer_validation() appelé directement sur la table construite de X : identical() à l'étape de X (identité exacte)",
          identical(cv_l()[c("parametres", "resultat", "diagnostics")], V[c("parametres", "resultat", "diagnostics")]))
 verifier("C taux_table_egal_un (module validation) : q = 1 dans une cellule exposée de la table construite, message propre, details", {
@@ -513,7 +513,7 @@ local({
   cv_m <- function(construite = tm, ddl = dm)
     tablexp:::calculer_validation(xm$etapes$exposition$resultat$exposition, "sexe", FALSE, "dernier_anniversaire",
                                   NULL, NULL, "lissee", c(40, 60), c(40, 50), 0.95, 99,
-                                  xm$etapes$validation$resultat$monte_carlo$graine, NULL, construite, ddl)$parametres$ddl_effectifs
+                                  xm$etapes$validation$resultat$monte_carlo$graine, NULL, construite, ddl, etat_de = "tete")$parametres$ddl_effectifs
   h <- which(tm$sexe == "H" & tm$ponderee)
   verifier("C interpolation lue sur la colonne ponderee (#386) : une cellule pondérée de H (3 cellules pondérées = d_s) porte un levier nul en double dans la table construite forgée : interpolation_exacte (FALSE, TRUE) et ddl_effectifs_retenus de H = 3 exactement, comme sans forgeage (sous l'ancienne règle levier > 0, 2 cellules comptées : FALSE) (valeur calculée à la main)", {
     t0 <- tm; t0$levier[h[2L]] <- 0

@@ -1780,7 +1780,7 @@ verifier("#443 (N) textes fixés : statut intervalle de STATUTS_FERMETURE et de 
   g <- function(t, n) t$statut[t$grandeur == n]
   tabs <- list(sf = tablexp:::STATUTS_FERMETURE, k2 = tablexp:::STATUTS_KANNISTO_K2,
                k1 = tablexp:::STATUTS_KANNISTO_K1, ck = tablexp:::STATUTS_COALE_KISKER)
-  mi <- tablexp:::mention_independance("intervalle")
+  mi <- tablexp:::mention_independance("intervalle", etat_de = "tete")
   Encoding(mi) <- "UTF-8"  # chaîne non marquée (octets UTF-8 du source), comme dans le module
   pre <- paste(PREFIXE_443, mi, "; il porte sur O/A, non sur la loi de fermeture ;")
   iv <- vapply(tabs, g, "", "intervalle")
@@ -1801,4 +1801,16 @@ verifier("#443 (N) textes fixés : statut intervalle de STATUTS_FERMETURE et de 
     forme_dg = identical(tablexp:::FORME_DENUIT_GODERNIAUX, FORME_DG_443),
     reference_dg = identical(tablexp:::REFERENCE_METHODE_DENUIT_GODERNIAUX, REFERENCE_DG_443),
     constat = !any(grepl("constat de calcul", unlist(lapply(tabs, `[[`, "statut")), fixed = TRUE))))
+})
+
+# Fermeture sous une transition du contrat (#403, avis de forme F403 (f) ;
+# décision du mainteneur M697, D-B (a)) : aucune table de fermeture n'est un
+# jeu par porteur de l'état de départ, et MENTION_INTERVALLE_FERMETURE porte
+# la cause du décès ; la fermeture sous en_cours -> rachat reste atteignable
+# jusqu'à #461, qui la refusera. Défaut connu codé en échec attendu ; il
+# deviendra un test ordinaire avec #461 (motif du refus à fixer alors).
+echec_attendu("#403 F403 (f) fermeture sous une transition du contrat (en_cours -> rachat ; jeu agrégats, positionnement et fermeture de Denuit-Goderniaux) : construction refusée (défaut connu : acceptée, statut intervalle de la fermeture sous la cause du décès)",
+              "#461", {
+  p <- plan_f(); p$transition <- list(depart = "en_cours", arrivee = "rachat")
+  if (!is.null(refus_de(construire(p)))) TRUE else "construction acceptée sous en_cours -> rachat avec l'étape fermeture"
 })

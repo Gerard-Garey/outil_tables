@@ -23,7 +23,9 @@
 
 D <- as.Date
 refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
-sv <- tablexp:::statistiques_validation
+# Porteur de l'état de départ "tete" (sous le décès ; #403) : jeu de statuts
+# du décès, textes antérieurs à #403.
+sv <- function(...) tablexp:::statistiques_validation(..., etat_de = "tete")
 valeur <- function(s, cle) s$valeur[match(cle, paste(s$statistique, s$grandeur, sep = "/"))]
 etat_de <- function(s, cle) s$etat[match(cle, paste(s$statistique, s$grandeur, sep = "/"))]
 # Refus attendu : module, motif ; TRUE ou le texte de l'écart.
@@ -68,7 +70,7 @@ verifier("A PARAMETRES_ETAPES$validation : six paramètres dans l'ordre, types c
 verifier("A correspondance MODALITES_SEXE -> SEXES_TABLE : identité (M253)",
          identical(tablexp:::SEXES_TABLE[match(tablexp:::MODALITES_SEXE, tablexp:::SEXES_TABLE)], tablexp:::MODALITES_SEXE))
 verifier("A STATUTS_VALIDATION : (statistique, grandeur) uniques ; sous_h0 logique ; statuts non vides", {
-  s <- tablexp:::STATUTS_VALIDATION
+  s <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete")
   !anyDuplicated(paste(s$statistique, s$grandeur)) && is.logical(s$sous_h0) && !anyNA(s$sous_h0) && all(nzchar(s$statut))
 })
 verifier("A erreur de Monte-Carlo (M253) : B = 999, K = 49 -> p = 0,05, e = 0,00688857750192302 ; sens", {
@@ -130,7 +132,7 @@ verifier("J1 : fluctuation 95 % L = (0, 0, 1, 0), U = (2, 5, 8, 8) ; espérance 
   hors = proche(valeur(s1, "fluctuation/hors_intervalle_exact"), 0, 0, 0),
   r2 = proche(valeur(s1, "residus/esperance_au_dela_2"), 0.190959384354065, 1e-12, 0)))
 verifier("J1 : toutes les grandeurs de STATUTS_VALIDATION (hors sous_groupes) présentes, dans l'ordre ; états dans ETATS_GRANDEUR_VALIDATION", {
-  sv_ <- tablexp:::STATUTS_VALIDATION
+  sv_ <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete")
   sv_ <- sv_[sv_$statistique != "sous_groupes", ]
   identical(s1$statistique, sv_$statistique) && identical(s1$grandeur, sv_$grandeur) &&
     all(s1$etat %in% tablexp:::ETATS_GRANDEUR_VALIDATION) && identical(names(s1), c("statistique", "grandeur", "valeur", "etat", "statut"))
@@ -160,7 +162,7 @@ verifier("J3 (d), D = 0 partout, somme A = 2 : SMR 0, IC [0 ; 1,84443972705697],
 verifier("J1 sous ajustee_hors_outil : grandeurs sous H0 NA (ddl_non_etabli), descriptives produites, aucun tirage", {
   S <- stat_j(J1$E, J1$mu, J1$D, pe = "ajustee_hors_outil")
   s <- S$statistiques
-  h0 <- tablexp:::STATUTS_VALIDATION$sous_h0[tablexp:::STATUTS_VALIDATION$statistique != "sous_groupes"]
+  h0 <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete")$sous_h0[tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete")$statistique != "sous_groupes"]
   if (!all(s$etat[h0] == "ddl_non_etabli") || !all(is.na(s$valeur[h0]))) "grandeurs sous H0"
   else if (!all(s$etat[!h0] == "produite") || !identical(s$valeur[!h0], s1$valeur[!h0])) "grandeurs descriptives"
   else if (!identical(S$tirages_effectues, 0L) || !all(is.na(S$cellules$fluctuation_inf_exacte))) "tirages ou intervalles"
@@ -439,7 +441,8 @@ T_ET <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = ifelse(4
 validation_directe <- function(expo = EXPO, table = T_ET, plage = c(50, 57), segmentation = character(0), ...) {
   a <- list(exposition = expo, segmentation = segmentation, par_annee = FALSE, convention = "dernier_anniversaire",
             table = table, table_reference = "t", relation_table = "independante", plage_ages = plage,
-            tranches_age = plage[1L], niveau = 0.95, replications = 19, graine = 5L, positionnement = NULL)
+            tranches_age = plage[1L], niveau = 0.95, replications = 19, graine = 5L, positionnement = NULL,
+            etat_de = "tete")
   m <- list(...)
   a[names(m)] <- m
   do.call(tablexp:::calculer_validation, a)
@@ -707,20 +710,20 @@ verifier("rapport : unité contrat (sans id_tete) -> mention validation_unite_co
   h <- rawToChar(ecrire_rapport(x)); Encoding(h) <- "UTF-8"
   m <- tablexp:::echapper_html(tablexp:::MENTIONS_RAPPORT[["validation_unite_contrat"]])
   grepl(paste0("<p>", m, "</p>"), h, fixed = TRUE) &&
-    identical(x$etapes$validation$parametres$hypothese_nulle, tablexp:::HYPOTHESE_VALIDATION)
+    identical(x$etapes$validation$parametres$hypothese_nulle, tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_PAR_ETAT_DE, "tete"))
 })
 # Textes de #361 (spécification d'actuary-approfondi, commentaire 7137100694 ;
 # Q-A (a) : qualification asymptotique), mot pour mot.
 verifier("#361 HYPOTHESE_VALIDATION (littéral de la spécification) : mention d'unité renvoyant au sens de l'erreur propre à chaque grandeur, sans « anti-conservateurs » ni le préfixe de C1 (#359) ; marquée UTF-8",
-         identical(tablexp:::HYPOTHESE_VALIDATION, paste(
+         identical(tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_PAR_ETAT_DE, "tete"), paste(
            "H0 (i) : D_c ~ Poisson(A_c) indépendants, A_c = E^c_c mu~_c, mu~_c = -ln(1 - q~_c) ; exacte avec E^c tenue",
            "pour fixe, asymptotique sous le modèle de survie (E^c aléatoire) ; unités d'observation indépendantes",
            "(sous l'unité contrat, les décès sont sur-dispersés : sens de l'erreur propre à chaque grandeur, colonne",
            "statut de etapes/validation/resultat/statistiques) ; cellule [x, x+1) de la convention",
            "dernier_anniversaire.")) &&
-           !grepl("anti-conservat", tablexp:::HYPOTHESE_VALIDATION, fixed = TRUE) &&
-           !grepl("indépendantes ; sous l'unité contrat", tablexp:::HYPOTHESE_VALIDATION, fixed = TRUE) &&
-           identical(Encoding(tablexp:::HYPOTHESE_VALIDATION), "UTF-8"))
+           !grepl("anti-conservat", tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_PAR_ETAT_DE, "tete"), fixed = TRUE) &&
+           !grepl("indépendantes ; sous l'unité contrat", tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_PAR_ETAT_DE, "tete"), fixed = TRUE) &&
+           identical(Encoding(tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_PAR_ETAT_DE, "tete")), "UTF-8"))
 verifier("#361 validation_unite_contrat (littéral de la spécification) : sur-dispersion phi, grandeurs faussées dès phi > 1, anti-conservatisme à attendus grands seulement (résultat asymptotique), sens non établi à petits attendus et pour les signes, les suites et Wilcoxon",
          identical(unname(tablexp:::MENTIONS_RAPPORT[["validation_unite_contrat"]]), paste(
            "Unité d'observation contrat, sans identifiant de tête (fiche/avertissement_unite) : la variance des décès",
@@ -815,7 +818,7 @@ verifier("CA7 (#210) : calculer_validation() en appel direct sur une exposition 
                      exposition_centrale = numeric(0), evenements = integer(0), sorties_concurrentes = integer(0))
   tb <- table_reference(data.frame(age = 40:70, sexe = "H", qx = 0.01), "t", "importee", "test")
   r <- tryCatch(tablexp:::calculer_validation(expo, "sexe", TRUE, "dernier_anniversaire", tb, "t", "independante", c(50, 57), 50,
-                                              0.95, 19, 5L, NULL), error = function(c) c)
+                                              0.95, 19, 5L, NULL, etat_de = "tete"), error = function(c) c)
   if (inherits(r, "error")) conditionMessage(r) else
     if (is.integer(r$resultat$sous_groupes$annee) && !any(r$resultat$sous_groupes$regroupement %in% c("segment", "annee"))) TRUE else
       "types ou regroupements"

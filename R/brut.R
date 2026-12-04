@@ -129,7 +129,8 @@ PORTEE_PROBABILITE <- c(
 # commentaire 7137095929 de #359) : préfixe commun (marqueur et cause), puis
 # la conséquence de la nature. Natures brut_* (STATUTS_BRUT) : contrats d'une
 # même tête supposés indépendants, relevé tetes_multi_contrats ; autres
-# natures : décès sur-dispersés. tests : p-valeur ou statistique de test ;
+# natures : décès sur-dispersés sous etat_de = "tete", cause propre à
+# etat_de = "contrat" (#403, ci-dessous). tests : p-valeur ou statistique de test ;
 # intervalle ; tests, intervalle et brut_intervalle : sens de l'erreur établi
 # à attendus grands seulement (résultat asymptotique, Q-A (a)) ; credibilite :
 # intervalle bayésien de Laplace (bornes de wh_poisson), plus étroit à
@@ -157,7 +158,22 @@ PORTEE_PROBABILITE <- c(
 # par MENTION_INTERVALLE_FERMETURE, qui marque la chaîne UTF-8 avant paste() :
 # R/fermeture.R, #443) ; chaîne non marquée, comme les littéraux auxquels elle
 # est collée (le texte_moteur() de chaque table la marque).
-mention_independance <- function(nature, objet = NULL) {
+# Cause selon le porteur de l'état de départ de la transition (#403 ;
+# spécification d'actuary-approfondi, commentaire 7405982842 de #403 ; avis
+# de forme F403, M696) : etat_de exigé, sans défaut, passé par son nom, pour
+# les neuf natures hors brut_* ; interdit pour brut_* (textes valant sous les
+# deux valeurs). Sous "tete", textes inchangés (décès partagé par les contrats
+# d'une tête) ; sous "contrat" (transition du contrat, rachat), contrats
+# d'une même tête supposés indépendants, conséquence de la nature sous une
+# dépendance positive (tests, intervalle, credibilite, variance,
+# ecart_minimal, contraste_segments, tests_segments), ou sous une dépendance
+# de signe quelconque (valeur_h0, niveau). Domaine : ETATS_DE_MENTION, écrit
+# ici sans lire TRANSITIONS (R/donnees.R) : sans champ Collate, les fichiers
+# de R/ s'évaluent dans l'ordre alphabétique, brut.R avant donnees.R, et une
+# lecture de TRANSITIONS lierait la validité de la fonction à la position du
+# fichier appelant (couplage d'ordre caché, écarté par F403 (b)) ; la
+# concordance avec TRANSITIONS$etat_de est un test unitaire.
+mention_independance <- function(nature, objet = NULL, etat_de) {
   natures <- c("tests", "intervalle", "credibilite", "variance", "valeur_h0", "niveau", "ecart_minimal",
                "brut_intervalle", "brut_variance", "contraste_segments", "tests_segments")
   if (!is.character(nature) || length(nature) != 1L || !nature %in% natures)
@@ -166,6 +182,14 @@ mention_independance <- function(nature, objet = NULL) {
       else !is.null(objet))
     stop("mention_independance() : objet exigé pour la nature variance, et pour elle seule (erreur de programmation).",
          call. = FALSE)
+  brut <- startsWith(nature, "brut_")
+  if (brut && !missing(etat_de))
+    stop("mention_independance() : etat_de interdit pour les natures brut_* (erreur de programmation).", call. = FALSE)
+  if (!brut && missing(etat_de))
+    stop("mention_independance() : etat_de absent (erreur de programmation).", call. = FALSE)
+  if (!brut && !etat_de_mention_admis(etat_de))
+    stop(paste("mention_independance() : etat_de hors de la forme admise (character de longueur 1 sans attribut,",
+               "valeur de ETATS_DE_MENTION) (erreur de programmation)."), call. = FALSE)
   consequence <- switch(nature,
     tests = paste("les tests sont anti-conservateurs à attendus grands (résultat asymptotique), l'erreur de niveau",
                   "étant de sens non établi en général à petits attendus"),
@@ -194,10 +218,44 @@ mention_independance <- function(nature, objet = NULL) {
                            "général à petits attendus, ou si des contrats d'une même tête sont dans des segments",
                            "différents (tests alors conservateurs dans certains cas)"))
   prefixe <- "unités d'observation indépendantes ; sous l'unité contrat,"
-  if (startsWith(nature, "brut_"))
+  if (brut)
     paste(prefixe, "les contrats d'une même tête sont supposés indépendants (une dépendance positive rend",
           consequence, "; relevé tetes_multi_contrats de l'étape donnees)")
-  else paste(prefixe, "les décès sont sur-dispersés et", consequence)
+  else if (identical(etat_de, "tete")) paste(prefixe, "les décès sont sur-dispersés et", consequence)
+  else if (nature %in% c("valeur_h0", "niveau"))
+    paste(prefixe, "les contrats d'une même tête sont supposés indépendants (relevé tetes_multi_contrats de l'étape",
+          "donnees) ; s'ils sont dépendants, quel que soit le signe de la dépendance,", consequence)
+  else paste(prefixe, "les contrats d'une même tête sont supposés indépendants (relevé tetes_multi_contrats de l'étape",
+             "donnees) ; s'ils sont positivement dépendants, les événements de la transition sont sur-dispersés et",
+             consequence)
+}
+
+# Jeux de textes par porteur de l'état de départ (#403, F403 (b) à (d)) :
+# domaine ETATS_DE_MENTION (valeurs de TRANSITIONS$etat_de, concordance
+# contrôlée par test) ; etat_de_mention_admis() : forme d'etat_de (character
+# de longueur 1, sans attribut, non NA, valeur du domaine ; garde de
+# evaluer_motifs(), R/donnees.R, hors l'appartenance à TRANSITIONS) ;
+# jeux_par_etat_de() : constructeur unique d'un jeu (liste nommée par le
+# domaine), qui appelle construire(etat_de) une fois par valeur, à
+# l'installation ; selon_etat_de() : sélecteur unique, seule fonction du
+# package qui indexe un jeu (un [[ sur une valeur fautive rendrait NULL en
+# silence), même garde plus l'appartenance aux noms du jeu. etat_de entre une
+# fois par étape, depuis p$transition$etat_de (construire_table()).
+ETATS_DE_MENTION <- c("tete", "contrat")
+etat_de_mention_admis <- function(etat_de)
+  is.character(etat_de) && length(etat_de) == 1L && is.null(attributes(etat_de)) && !is.na(etat_de) &&
+    etat_de %in% ETATS_DE_MENTION
+jeux_par_etat_de <- function(construire)
+  stats::setNames(lapply(ETATS_DE_MENTION, construire), ETATS_DE_MENTION)
+selon_etat_de <- function(jeu, etat_de) {
+  if (missing(etat_de))
+    stop("selon_etat_de() : etat_de absent (erreur de programmation).", call. = FALSE)
+  if (!etat_de_mention_admis(etat_de))
+    stop(paste("selon_etat_de() : etat_de hors de la forme admise (character de longueur 1 sans attribut,",
+               "valeur de ETATS_DE_MENTION) (erreur de programmation)."), call. = FALSE)
+  if (!is.list(jeu) || !identical(names(jeu), ETATS_DE_MENTION))
+    stop("selon_etat_de() : jeu non construit par jeux_par_etat_de() (erreur de programmation).", call. = FALSE)
+  jeu[[etat_de]]
 }
 
 # Statut de chaque grandeur restituée (A.1, A.3 ; E2.14, E2.20), une ligne par

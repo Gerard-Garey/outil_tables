@@ -1,1 +1,7 @@
 type,nom,issue,motif
+entree,fonctions-brut:ETATS_DE_MENTION,#403,"domaine d'etat_de des jeux de textes par porteur de l'état de départ ; règle 9, docwriter en fin de branche"
+entree,fonctions-brut:etat_de_mention_admis,#403,"forme d'etat_de (mention_independance(), selon_etat_de()) ; règle 9, docwriter en fin de branche"
+entree,fonctions-brut:jeux_par_etat_de,#403,"constructeur unique des jeux de textes par etat_de ; règle 9, docwriter en fin de branche"
+entree,fonctions-brut:selon_etat_de,#403,"sélecteur unique d'un jeu de textes par etat_de ; règle 9, docwriter en fin de branche"
+entree,fonctions-validation:parenthese_unite_validation,#403,"parenthèse d'unité des hypothèses nulles de la validation par etat_de ; règle 9, docwriter en fin de branche"
+entree,fonctions-validation:statuts_validation_lissee_depuis,#403,"dérivation de STATUTS_VALIDATION_LISSEE depuis un élément de STATUTS_VALIDATION_PAR_ETAT_DE ; règle 9, docwriter en fin de branche"

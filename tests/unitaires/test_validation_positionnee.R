@@ -23,7 +23,9 @@
 D <- as.Date
 refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
 erreur_de <- function(expr) tryCatch({ force(expr); NULL }, error = function(e) e)
-sv <- tablexp:::statistiques_validation
+# Porteur de l'état de départ "tete" (sous le décès ; #403) : jeu de statuts
+# du décès, textes antérieurs à #403.
+sv <- function(...) tablexp:::statistiques_validation(..., etat_de = "tete")
 valeur <- function(s, cle) s$valeur[match(cle, paste(s$statistique, s$grandeur, sep = "/"))]
 etat_de <- function(s, cle) s$etat[match(cle, paste(s$statistique, s$grandeur, sep = "/"))]
 controle <- function(r, module, motif) {
@@ -56,7 +58,7 @@ verifier("A RELATIONS_TABLE : positionnee = 1L (un paramètre par segment positi
     "contraint_par_positionnement" %in% tablexp:::ETATS_GRANDEUR_VALIDATION
 })
 verifier("A STATUTS_VALIDATION_POSITIONNEE : mêmes (statistique, grandeur, sous_h0) que STATUTS_VALIDATION ; ddl n - S ; khi-deux à n - S ; Monte-Carlo multinomial ; aucune attribution d'auteur (M200)", {
-  a <- tablexp:::STATUTS_VALIDATION; b <- tablexp:::STATUTS_VALIDATION_POSITIONNEE
+  a <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"); b <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete")
   k <- function(s, g) b$statut[b$statistique == s & b$grandeur == g]
   identical(a[c("statistique", "grandeur", "sous_h0")], b[c("statistique", "grandeur", "sous_h0")]) &&
     all(nzchar(b$statut)) && startsWith(k("khi2_pearson", "ddl"), "n - S") &&
@@ -83,11 +85,11 @@ verifier("A STATUTS_VALIDATION_POSITIONNEE : mêmes (statistique, grandeur, sous
 verifier("A STATUTS_VALIDATION et STATUTS_VALIDATION_POSITIONNEE (#168, m8) : tout statut non ASCII marqué UTF-8 (texte_moteur()), quelle que soit la locale d'installation", {
   nm <- function(d) { s <- d$statut[grepl("[^\001-\177]", d$statut, useBytes = TRUE)]
                       length(s) > 0L && all(Encoding(s) == "UTF-8") && all(validUTF8(s)) }
-  tous(v = if (nm(tablexp:::STATUTS_VALIDATION)) TRUE else "STATUTS_VALIDATION",
-       p = if (nm(tablexp:::STATUTS_VALIDATION_POSITIONNEE)) TRUE else "STATUTS_VALIDATION_POSITIONNEE")
+  tous(v = if (nm(tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"))) TRUE else "STATUTS_VALIDATION",
+       p = if (nm(tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete"))) TRUE else "STATUTS_VALIDATION_POSITIONNEE")
 })
 verifier("A STATUTS_VALIDATION_POSITIONNEE (M309) : Wilcoxon, R2 et distance nomment la table positionnée (mu_pos, q_pos), jamais mu^ - mu~ ni q~ ; ddl conditionnel (si n - S = 0) ; espace avant chaque point-virgule ; STATUTS_VALIDATION inchangé octet pour octet (empreinte MD5 figée)", {
-  a <- tablexp:::STATUTS_VALIDATION; b <- tablexp:::STATUTS_VALIDATION_POSITIONNEE
+  a <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"); b <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete")
   k <- function(s, g) b$statut[b$statistique == s & b$grandeur == g]
   pos <- c(k("wilcoxon", "effectif"), k("wilcoxon", "groupes_ex_aequo"), k("wilcoxon", "w_plus"), k("r2", "valeur"))
   # Empreinte des statuts de la relation independante (et ajustee_hors_outil)
@@ -138,11 +140,11 @@ verifier("A STATUTS_VALIDATION_POSITIONNEE (M309) : Wilcoxon, R2 et distance nom
                    else "STATUTS_VALIDATION modifié")
 })
 verifier("A statuts_validation() : switch à trois valeurs, erreur de programmation par défaut", tous(
-  i = if (identical(tablexp:::statuts_validation("independante"), tablexp:::STATUTS_VALIDATION)) TRUE else "independante",
-  a = if (identical(tablexp:::statuts_validation("ajustee_hors_outil"), tablexp:::STATUTS_VALIDATION)) TRUE else "ajustee",
-  p = if (identical(tablexp:::statuts_validation("positionnee"), tablexp:::STATUTS_VALIDATION_POSITIONNEE)) TRUE
+  i = if (identical(tablexp:::statuts_validation("independante", etat_de = "tete"), tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"))) TRUE else "independante",
+  a = if (identical(tablexp:::statuts_validation("ajustee_hors_outil", etat_de = "tete"), tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"))) TRUE else "ajustee",
+  p = if (identical(tablexp:::statuts_validation("positionnee", etat_de = "tete"), tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete"))) TRUE
       else "positionnee",
-  d = programmation(erreur_de(tablexp:::statuts_validation("autre")))))
+  d = programmation(erreur_de(tablexp:::statuts_validation("autre", etat_de = "tete")))))
 
 # --- B. J1 positionné (valeur calculée à la main) ------------------------------------
 # J1 (test_validation.R) : E^c = (128, 256, 512, 64), mu~ = (1/256, 1/128,
@@ -198,7 +200,7 @@ verifier("J1 positionné : fluctuation asymptotique A -+ z sqrt(A (1 - pi)) ; es
        sp = proche(valeur(sp, "signes/esperance_positifs_h0"), pos, 1e-12, 0))
 })
 verifier("J1 positionné : statuts de la colonne statut = STATUTS_VALIDATION_POSITIONNEE ; états dans ETATS_GRANDEUR_VALIDATION ; B tirages", {
-  b <- tablexp:::STATUTS_VALIDATION_POSITIONNEE
+  b <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete")
   b <- b[b$statistique != "sous_groupes", ]
   identical(sp$statut, b$statut) && all(sp$etat %in% tablexp:::ETATS_GRANDEUR_VALIDATION) &&
     identical(SP$tirages_effectues, 99L)
@@ -378,14 +380,14 @@ verifier("étape : SMR global = 1 (1e-12), bornes et p-valeurs NA (contraint_par
            identical(V$resultat$monte_carlo$graine, 20261116L)) TRUE else "Monte-Carlo"))
 verifier("étape : paramètres (relation positionnee, p = 1 par segment, hypothèse nulle et statuts de la relation) ; statut des statistiques", {
   p <- V$parametres
-  s <- tablexp:::STATUTS_VALIDATION_POSITIONNEE
+  s <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete")
   identical(p$relation_table, "positionnee") && identical(p$parametres_estimes, 1L) &&
-    identical(p$hypothese_nulle, tablexp:::HYPOTHESE_VALIDATION_POSITIONNEE) &&
+    identical(p$hypothese_nulle, tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete")) &&
     identical(p$statuts_sous_groupes$statut, s$statut[s$statistique == "sous_groupes"]) &&
     identical(ST$statut, s$statut[s$statistique != "sous_groupes"])
 })
 verifier("#361 HYPOTHESE_VALIDATION_POSITIONNEE (littéral de la spécification) : même mention d'unité que HYPOTHESE_VALIDATION, sans « anti-conservateurs » ni le préfixe de C1 (#359) ; marquée UTF-8",
-         identical(tablexp:::HYPOTHESE_VALIDATION_POSITIONNEE, paste(
+         identical(tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete"), paste(
            "H0 (i) : D_c ~ Poisson(theta_s A~_c) indépendants, A~_c = E^c_c mu~_c, mu~_c = -ln(1 - q~_c), theta_s inconnu,",
            "un par segment, estimé par theta^_s = O_s / A~_s (étape positionnement) ; attendus de la table positionnée",
            "A_c = theta^_s A~_c ; conditionnellement à O_s, statistique exhaustive de theta_s, (D_c) suit la loi",
@@ -393,9 +395,9 @@ verifier("#361 HYPOTHESE_VALIDATION_POSITIONNEE (littéral de la spécification)
            "asymptotique sous le modèle de survie (E^c aléatoire) ; unités d'observation indépendantes (sous l'unité",
            "contrat, les décès sont sur-dispersés : sens de l'erreur propre à chaque grandeur, colonne statut de",
            "etapes/validation/resultat/statistiques) ; cellule [x, x+1) de la convention dernier_anniversaire.")) &&
-           !grepl("anti-conservat", tablexp:::HYPOTHESE_VALIDATION_POSITIONNEE, fixed = TRUE) &&
-           !grepl("indépendantes ; sous l'unité contrat", tablexp:::HYPOTHESE_VALIDATION_POSITIONNEE, fixed = TRUE) &&
-           identical(Encoding(tablexp:::HYPOTHESE_VALIDATION_POSITIONNEE), "UTF-8"))
+           !grepl("anti-conservat", tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete"), fixed = TRUE) &&
+           !grepl("indépendantes ; sous l'unité contrat", tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete"), fixed = TRUE) &&
+           identical(Encoding(tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete")), "UTF-8"))
 local({
   sg <- V$resultat$sous_groupes
   O_s <- tapply(as.numeric(CV$evenements[RV]), CV$sexe[RV], sum)
@@ -440,7 +442,7 @@ verifier("critère d'actuary : les attendus positionnés ne lisent pas table_pos
   e <- X$etapes
   appel <- function(pos) tablexp:::calculer_validation(e$exposition$resultat$exposition, "sexe", FALSE,
                                                        "dernier_anniversaire", T_HF, "tv", "positionnee", c(20, 90),
-                                                       c(20, 50, 70), 0.95, 99, e$validation$resultat$monte_carlo$graine, pos)
+                                                       c(20, 50, 70), 0.95, 99, e$validation$resultat$monte_carlo$graine, pos, etat_de = "tete")
   p2 <- e$positionnement
   p2$resultat$table_positionnee$qx[] <- NA_real_
   p2$resultat$table_positionnee$borne_sup_exacte[] <- NA_real_
@@ -487,9 +489,9 @@ local({
                    sorties_concurrentes = 0L)
   t1 <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = replace(rep(0.01, 31L), 11:13, c(0.001, 0.001, 0.99))),
                         "T1", "importee", "test")
-  pos <- tablexp:::calculer_positionnement(ex, character(0), FALSE, "dernier_anniversaire", t1, "t", "smr", c(50, 52), 0.95)
+  pos <- tablexp:::calculer_positionnement(ex, character(0), FALSE, "dernier_anniversaire", t1, "t", "smr", c(50, 52), 0.95, etat_de = "tete")
   v <- tablexp:::calculer_validation(ex, character(0), FALSE, "dernier_anniversaire", t1, "t", "positionnee", c(50, 52),
-                                     50, 0.95, 19, 5L, pos[c("parametres", "resultat", "diagnostics")])
+                                     50, 0.95, 19, 5L, pos[c("parametres", "resultat", "diagnostics")], etat_de = "tete")
   cl <- v$resultat$cellules
   th <- pos$resultat$smr$smr
   verifier("qx_arrondi_un : table positionnée égale à 1 à l'âge 52 ; attendus finis A = theta^ E^c mu~ (identité exacte), somme A = O = 1 ; ddl = 2", tous(
@@ -571,10 +573,10 @@ verifier("calculer_validation() : positionnee sans étape positionnement, ou rel
   e <- X$etapes
   appel <- function(rel, pos) erreur_de(tablexp:::calculer_validation(
     e$exposition$resultat$exposition, "sexe", FALSE, "dernier_anniversaire", T_HF, "tv", rel, c(20, 90), c(20, 50, 70),
-    0.95, 9, 1L, pos))
+    0.95, 9, 1L, pos, etat_de = "tete"))
   ind <- function(pos) tablexp:::calculer_validation(
     e$exposition$resultat$exposition, "sexe", FALSE, "dernier_anniversaire", T_HF, "tv", "independante", c(20, 90),
-    c(20, 50, 70), 0.95, 9, 1L, pos)
+    c(20, 50, 70), 0.95, 9, 1L, pos, etat_de = "tete")
   tous(a = programmation(appel("positionnee", NULL)), c = programmation(appel("autre", NULL)),
        b = if (identical(ind(e$positionnement), ind(NULL))) TRUE else "independante")
 })
@@ -677,7 +679,7 @@ verifier("rapport : relation sans mentions (objet altéré, appel direct) -> err
 # multinomiales), indépendante de la formule du moteur.
 
 verifier("T179.1 statuts : p asymptotique de X2 avec 2 + 1/A_c (independante) et (n_s^2 + 2 n_s - 2) / O_s (positionnee) ; p asymptotique de G2 « selon la répartition des A_c », sans « conservat » ; variance_h0 sous H0 entre ddl et p_asymptotique", {
-  a <- tablexp:::STATUTS_VALIDATION; b <- tablexp:::STATUTS_VALIDATION_POSITIONNEE
+  a <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"); b <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete")
   k <- function(s, st, g) s$statut[s$statistique == st & s$grandeur == g]
   g2 <- c(k(a, "deviance", "p_asymptotique"), k(b, "deviance", "p_asymptotique"))
   ordre <- function(s) s$grandeur[s$statistique == "khi2_pearson"]
@@ -888,7 +890,7 @@ verifier("T178.3 : colonnes p_*_asymptotique entre p_centrale et etat sous les t
   TRUE
 })
 verifier("T178.3 statuts : ligne sous_groupes/p_valeurs_asymptotiques (sous_h0) après p_valeurs, textes de la spécification (puis #215, tournure S5) ; p_valeurs (positionnee) complété ; statuts_sous_groupes de l'étape à 4 lignes", {
-  a <- tablexp:::STATUTS_VALIDATION; b <- tablexp:::STATUTS_VALIDATION_POSITIONNEE
+  a <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"); b <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete")
   k <- function(s, g) s$statut[s$statistique == "sous_groupes" & s$grandeur == g]
   indep <- paste("; unités d'observation indépendantes ; sous l'unité contrat, les décès sont sur-dispersés et les",
                  "tests sont anti-conservateurs à attendus grands (résultat asymptotique), l'erreur de niveau étant",
@@ -918,7 +920,7 @@ verifier("T178.3 statuts : ligne sous_groupes/p_valeurs_asymptotiques (sous_h0) 
     etape = if (identical(nrow(V$parametres$statuts_sous_groupes), 4L)) TRUE else "statuts_sous_groupes")
 })
 verifier("T200.1 statuts : sous_groupes/bornes_exactes et p_valeurs, texte propre à chaque relation (independante, ajustee_hors_outil), mot pour mot selon l'avis d'actuary (#200), puis #215 (tournure S5) ; fragment ajustee_hors_outil des p-valeurs commun à p_valeurs et p_valeurs_asymptotiques ; positionnee inchangée", {
-  a <- tablexp:::STATUTS_VALIDATION; b <- tablexp:::STATUTS_VALIDATION_POSITIONNEE
+  a <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"); b <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete")
   k <- function(s, g) s$statut[s$statistique == "sous_groupes" & s$grandeur == g]
   ajustee_p <- paste("relation ajustee_hors_outil : non produites, nombre p de paramètres estimés non établi,",
                      "aucune p-valeur du sous-groupe (ddl_non_etabli) ; colonnes NA")
@@ -961,7 +963,7 @@ verifier("T200.2 de bout en bout (construire_table sous ajustee_hors_outil et in
                           tables_reference = list(tv = T_HF))
     v <- x$etapes$validation
     st <- v$parametres$statuts_sous_groupes
-    ref <- tablexp:::STATUTS_VALIDATION
+    ref <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete")
     ref <- ref[ref$statistique == "sous_groupes" & ref$grandeur %in% c("bornes_exactes", "p_valeurs"), ]
     t_ <- function(g) st$statut[st$grandeur == g]
     if (!identical(t_("bornes_exactes"), ref$statut[ref$grandeur == "bornes_exactes"]) ||
@@ -1071,12 +1073,12 @@ local({
   ex <- data.frame(age = 50:52, exposition_jours = 0, exposition_centrale = c(2e11, 2e11, 1e11),
                    evenements = c(1500000000L, 1000000000L, 10L), sorties_concurrentes = 0L)
   exs <- ex; exs$evenements <- c(15L, 10L, 1L)
-  pos <- tablexp:::calculer_positionnement(exs, character(0), FALSE, "dernier_anniversaire", t1, "t", "smr", c(50, 52), 0.95)
+  pos <- tablexp:::calculer_positionnement(exs, character(0), FALSE, "dernier_anniversaire", t1, "t", "smr", c(50, 52), 0.95, etat_de = "tete")
   appel <- function(e, p) {
     av <- character(0)
     r <- tryCatch(withCallingHandlers(tablexp:::calculer_validation(e, character(0), FALSE, "dernier_anniversaire", t1, "t",
                                                                      "positionnee", c(50, 52), 50, 0.95, 19, 5L,
-                                                                     p[c("parametres", "resultat", "diagnostics")]),
+                                                                     p[c("parametres", "resultat", "diagnostics")], etat_de = "tete"),
                                       warning = function(w) { av <<- c(av, conditionMessage(w)); invokeRestart("muffleWarning") }),
                   refus_tablexp = function(x) x, error = function(x) x)
     list(r = r, av = av)
@@ -1109,7 +1111,7 @@ local({
   ex <- data.frame(age = c(50:52, 60:61), exposition_jours = 0, exposition_centrale = c(0, 0, 1e5, 1e5, 1e5),
                    evenements = c(2000000000L, 2000000000L, 10L, 2000000000L, 2000000000L), sorties_concurrentes = 0L)
   r <- refus_de(tablexp:::calculer_validation(ex, character(0), FALSE, "dernier_anniversaire", t1, "t", "independante",
-                                              c(50, 52), 50, 0.95, 19, 5L, NULL))
+                                              c(50, 52), 50, 0.95, 19, 5L, NULL, etat_de = "tete"))
   verifier("#348 validation, ordre des gardes : événements sans attendu (4e9) et hors plage (4e9) au-delà de l'entier maximal -> refus evenements_sans_attendu, la première dans l'ordre", tous(
     motif = controle(r, "validation", "denombrement_hors_plage"),
     grandeur = if (identical(r$details$grandeur, "evenements_sans_attendu") && identical(r$details$valeur, 4e9)) TRUE

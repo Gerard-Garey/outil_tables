@@ -179,9 +179,12 @@ ECARTS_DENUIT_GODERNIAUX <- paste(
 # intervalle sur O/A. Chaîne non marquée, collée ici à des littéraux \u
 # marqués UTF-8 : marquée d'abord, selon la règle de texte_moteur() (R/outils.R,
 # évalué après ce module), faute de quoi paste() en traduirait les octets sous
-# une locale C (« unit<c3><a9>s »).
+# une locale C (« unit<c3><a9>s »). Cause sous le décès (etat_de = "tete")
+# seule : aucune table de fermeture n'est un jeu par porteur de l'état de
+# départ (#403, F403 (f) ; M697) ; la fermeture sous une transition du
+# contrat, encore atteignable, sera refusée par #461.
 MENTION_INTERVALLE_FERMETURE <- local({
-  m <- mention_independance("intervalle")
+  m <- mention_independance("intervalle", etat_de = "tete")
   if (Encoding(m) == "unknown" && validUTF8(m)) Encoding(m) <- "UTF-8"
   m
 })

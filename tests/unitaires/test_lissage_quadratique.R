@@ -307,7 +307,7 @@ verifier("F lissage_sans_segment (appel direct, table d'exposition vide) : messa
                                   exposition_initiale = numeric(0), taux = numeric(0), etat = character(0),
                                   stringsAsFactors = FALSE))
   controle(refus_de(tablexp:::calculer_lissage(ex, b, "sexe", "dernier_anniversaire", "wh_quadratique", c(40, 60), 2,
-                                               "declare", "exposition", NULL, 100, NULL)),
+                                               "declare", "exposition", NULL, 100, NULL, etat_de = "tete")),
            "lissage", "lissage_sans_segment",
            paste("Lissage : la table d'exposition ne compte aucune cellule (aucune exposition sur la période",
                  "d'observation) : aucun segment à lisser sur la plage d'âges 40 à 60."),

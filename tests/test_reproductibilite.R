@@ -573,6 +573,48 @@ TRANSITIONS_EN_COURS <- list()
 # transition_440(), transition_443(), remplacer_440_443(), chaine_440_443()
 # et les constantes *_440 et *_443 retirées.
 
+# Transition #403 (B48, claude/tete-segment-suites, étape (1) ; spécification
+# d'actuary-approfondi, commentaire 7405982842, critère (iv) ; avis de forme
+# F403 ; M696 ; précédents de déclaration : #432, M667 ; #440 et #443),
+# textes seuls. Sous la transition en_cours -> rachat (R12), la cause de la
+# mention d'indépendance des unités devient celle du contrat : préfixe du
+# décès SUBST_403[1] remplacé par celui du contrat SUBST_403[2] dans
+# etapes/homogeneite/parametres/hypothese_nulle et aux positions 5, 6, 7
+# (p-valeurs, tests_segments), 13 (z, contraste_segments), 14 et 15
+# (theta_80, ecart_minimal) de etapes/homogeneite/parametres/statuts/statut ;
+# sept chaînes, aucune valeur numérique ; R5 et les autres plans identiques.
+# Valeurs dérivées de la référence par remplacement littéral (fixed = TRUE),
+# une occurrence exigée par chaîne, positions relues sur la référence et
+# comparées à celles de la spécification, sans lire le package. À clore par
+# la régénération de R12 après visa, avec transition_403() et SUBST_403.
+SUBST_403 <- c(
+  paste0("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les d\u00e9c\u00e8s sont ",
+         "sur-dispers\u00e9s et "),
+  paste0("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les contrats d'une m\u00eame ",
+         "t\u00eate sont suppos\u00e9s ind\u00e9pendants (relev\u00e9 tetes_multi_contrats de l'\u00e9tape donnees) ; ",
+         "s'ils sont positivement d\u00e9pendants, les \u00e9v\u00e9nements de la transition sont sur-dispers\u00e9s ",
+         "et "))
+transition_403 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  remplacer <- function(x, e) {
+    n <- lengths(regmatches(x, gregexpr(SUBST_403[1L], x, fixed = TRUE)))
+    if (n != 1L) stop(sprintf("transition_403(%s), %s : %d occurrence(s) du préfixe du décès au lieu d'une", id, e, n))
+    x <- sub(SUBST_403[1L], SUBST_403[2L], x, fixed = TRUE)
+    Encoding(x) <- "UTF-8"
+    x
+  }
+  hn <- "etapes/homogeneite/parametres/hypothese_nulle"
+  st <- "etapes/homogeneite/parametres/statuts/statut"
+  k <- which(grepl(SUBST_403[1L], ref[[st]], fixed = TRUE))
+  if (!identical(k, c(5L, 6L, 7L, 13L, 14L, 15L)))
+    stop(sprintf("transition_403(%s) : positions %s au lieu de 5, 6, 7, 13, 14, 15", id, paste(k, collapse = ", ")))
+  list(issue = "#403", plans = id, changements = list(
+    list(chemin = hn, nature = "valeur de chaîne", valeurs = remplacer(ref[[hn]], "hypothese_nulle"), positions = 1L),
+    list(chemin = st, nature = "valeur de chaîne",
+         valeurs = vapply(k, function(i) remplacer(ref[[st]][i], sprintf("statut [%d]", i)), ""), positions = k)))
+}
+TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, list(transition_403("R12")))
+
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
                           "valeur de chaîne" = c("valeurs", "positions"),

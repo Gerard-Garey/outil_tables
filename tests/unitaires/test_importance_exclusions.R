@@ -472,7 +472,7 @@ verifier("T5 (valeur calculée à la main) : toutes les têtes touchées indéte
     identical(r$tetes_indeterminees, 2L) && identical(s$etat, "tete_indeterminee_apres_reintegration") && is.na(s$smr)
 })
 verifier("condition 4 (valeur calculée à la main) : le statut de la garde dit qu'une valeur manquante ne rend pas une tête indéterminée", {
-  s <- tablexp:::STATUTS_IMPORTANCE
+  s <- tablexp:::selon_etat_de(tablexp:::STATUTS_IMPORTANCE_PAR_ETAT_DE, "tete")
   grepl("une valeur manquante (naissance, sexe, sexe hors modalités, segment) ne rend pas une tête indéterminée",
         s$statut[s$table == "retraits" & s$grandeur == "tetes_indeterminees"], fixed = TRUE)
 })
@@ -540,7 +540,7 @@ verifier("T6, par_annee (valeur calculée à la main) : cellules du niveau A par
   ca <- i$cellules_niveau_a[i$cellules_niveau_a$ensemble == "total", ]
   identical(names(ca)[2:3], c("age", "annee")) && identical(ca$annee, 2015L) &&
     identical(de(i$retraits, "total", "A")$exposition_jours_retiree, 578) &&
-    any(grepl("et l'année si par_annee", tablexp:::STATUTS_IMPORTANCE$statut, fixed = TRUE))
+    any(grepl("et l'année si par_annee", tablexp:::selon_etat_de(tablexp:::STATUTS_IMPORTANCE_PAR_ETAT_DE, "tete")$statut, fixed = TRUE))
 })
 
 # --- T7 : états du SMR (valeur calculée à la main) --------------------------------
