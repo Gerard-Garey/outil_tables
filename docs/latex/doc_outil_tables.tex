@@ -8797,16 +8797,22 @@ règle n'écarte aucune ligne~: motif non évalué, rôle «~id\_tete~» non
 déclaré~; transition du contrat, le segment y étant traité comme un
 attribut du contrat (E2.4).~» (\emph{constat} d'exécution, R~4.3.3).
 Pourquoi un avertissement et non un refus~: E2.7 arrête la construction
-sur une ligne invalide, et une règle sans objet ne désigne aucune ligne~;
-elle ne laisse passer aucune ligne porteuse d'un motif évalué, et le plan
-s'exécute tel qu'il est écrit. Ce qui manquait est l'information~:
+sur une ligne invalide, et une règle sans objet ne désigne aucune ligne~:
+les lignes conservées sont celles qu'on obtiendrait sans elle, aucune
+ligne porteuse d'un motif évalué n'est admise par son effet, et le plan
+s'exécute tel qu'il est écrit~; les défauts que le motif décrirait ne
+sont pas contrôlés dans cette configuration, ce que dit l'avertissement
+(«~motif non évalué~»). Ce qui manquait est l'information~:
 auparavant, rien ne signalait qu'une règle déclarée restait sans effet
 dans la configuration, et l'utilisateur pouvait croire qu'elle
 agissait. E2.7 n'est pas amendée (spécification
-citée, § 5). Un décompte \code{NA} au diagnostic pour le motif non
+citée, § 5, qui en laissait la confirmation à \code{architect}~; jugement
+d'\code{architect}, \code{docs/feuille-de-route.md}, § 1.51). Un décompte \code{NA} au diagnostic pour le motif non
 évalué, autre forme envisagée, a été écarté par la spécification~: il
-changerait la structure des diagnostics, donc toutes les références de
-non-régression.\par}
+changerait des valeurs du diagnostic (0 devenant \code{NA}) dans toutes
+les références de non-régression, chacune laissant au moins un motif
+conditionné non évalué (rôle \code{segment} ou \code{annee} non
+déclaré).\par}
 
 {\small
 \rowcolors{2}{tablerow}{white}
