@@ -65,9 +65,11 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #  - reporté à #430 (table_finale retirée ; table_finale_absente,
 #    table_non_fermee, table_comparaisons, zone_*, hypothese_*, segment_*,
 #    fermeture_portee ajoutées : section table_finale et étape fermeture) :
-#    c6e9b860df301ecc69e408ba0f8cf6f2.
+#    c6e9b860df301ecc69e408ba0f8cf6f2 ;
+#  - reporté à #443 (zone_fin_2 : phrase du certificateur, rapport 2015 de la
+#    Commission d'agrément, p. 17) : b3e45b44b63e2aec83de55e6fcf00f03.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "c6e9b860df301ecc69e408ba0f8cf6f2"
+MD5_MENTIONS_RAPPORT <- "b3e45b44b63e2aec83de55e6fcf00f03"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

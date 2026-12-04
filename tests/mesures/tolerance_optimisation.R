@@ -62,8 +62,9 @@
 #  régénération (R2) de B46) : plan R19 de plans_reference() (plan de R15
 #  avec la fermeture de Kannisto K2), même protocole que R18 : (v) h déclaré
 #  × (1 ± 2^-52) ; (vi) niveau de la fermeture × (1 ± 2^-52) (sous K2, il
-#  règle aussi les intervalles de Wald et de la méthode delta, M657) ; (vii)
-#  lignes permutées, graine 22028710, réserve k = 7 de la plage de la
+#  règle aussi les intervalles normaux des paramètres et de la méthode
+#  delta, M657) ; (vii) lignes permutées, graine 22028710, réserve k = 7
+#  de la plage de la
 #  porteuse B19 (tests/controles/graines_admises.csv ; valeur sans autre
 #  occurrence dans le dépôt, donc sans entrée A1). Mêmes grandeurs (`table/`
 #  et `etapes/fermeture/resultat/`) ; contrôle supplémentaire : la classe de

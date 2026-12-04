@@ -31,8 +31,9 @@
 #    |B|/ecart_type : sans_objet si l'écart type est nul (r déterministe :
 #    procédure de type Coale-Kisker aux âges ≥ x_T) ;
 #  - sous K2, en plus : theta^ moyen, écart type empirique contre moyenne des
-#    erreurs types, itérations au plus ; couvertures de Wald marginales
-#    (ln b, c ; z = qnorm(0,975)), conjointe (W <= qchisq(0,95 ; 2)),
+#    erreurs types, itérations au plus ; couvertures marginales des
+#    intervalles normaux des paramètres (ln b, c ; z = qnorm(0,975)),
+#    conjointe (W <= qchisq(0,95 ; 2)),
 #    simultanée (bande de l'aide) et par âge (|z_x| <= qnorm(0,975)), avec
 #    leur erreur Monte-Carlo ; âges de Z où ΔH^v >= 1 (loi vraie hors du
 #    domaine de Kannisto, comptés non couverts par la bande sur Z) et
@@ -44,8 +45,9 @@
 #  Critères d'acceptation, sous J1 et J1m seulement (K2), sur R
 #  réplications (un refus compte comme non couvert ; exclu de Σ W, région
 #  recalculée sur 2 x produits) :
-#    (M1) couverture de Wald conjointe dans [qbinom(0,002 ; R ; 0,95) ;
-#         qbinom(0,998 ; R ; 0,95)] (R = 1000 : [929 ; 969], fausse alarme
+#    (M1) couverture conjointe de la région elliptique W <= qchisq(0,95 ; 2) dans
+#         [qbinom(0,002 ; R ; 0,95) ; qbinom(0,998 ; R ; 0,95)]
+#         (R = 1000 : [929 ; 969], fausse alarme
 #         0,0028) ;
 #    (M2) couverture simultanée >= qbinom(0,003 ; R ; 0,95) (R = 1000 : 930,
 #         fausse alarme 0,0023) ;
@@ -193,12 +195,12 @@ for (nr in names(REPLIQUES)) {
                 if (any(dans)) sprintf("%d à %d", min(Z[dans]), max(Z[dans])) else "vide", sum(simult_d), R_JEUX, sum(simult_d) / R_JEUX,
                 proportion_mc(sum(simult_d) / R_JEUX, R_JEUX)))
     tv <- loi$theta_kannisto
-    if (is.null(tv)) { cat("W, couvertures de Wald et critères : sans objet (loi vraie hors du modèle de Kannisto)\n"); next }
+    if (is.null(tv)) { cat("W, couvertures des intervalles des paramètres et critères : sans objet (loi vraie hors du modèle de Kannisto)\n"); next }
     cl <- sum(vapply(ok, function(u) abs(u$theta[["ln_b"]] - tv[["ln_b"]]) <= z95 * u$se[["ln_b"]], NA))
     cc <- sum(vapply(ok, function(u) abs(u$theta[["c"]] - tv[["c"]]) <= z95 * u$se[["c"]], NA))
     W <- vapply(ok, function(u) u$bande$W, 0)
     cj <- sum(W <= stats::qchisq(0.95, 2))
-    cat(sprintf("couvertures de Wald : ln b %d/%d = %.4f, c %d/%d = %.4f, conjointe %d/%d = %.4f (erreur MC %.4f à 0,95) ; Σ W = %.2f (moyenne %.4f)\n",
+    cat(sprintf("couvertures des intervalles des paramètres : ln b %d/%d = %.4f, c %d/%d = %.4f, région W %d/%d = %.4f (erreur MC %.4f à 0,95) ; Σ W = %.2f (moyenne %.4f)\n",
                 cl, R_JEUX, cl / R_JEUX, cc, R_JEUX, cc / R_JEUX, cj, R_JEUX, cj / R_JEUX, proportion_mc(0.95, R_JEUX), sum(W), mean(W)))
     m1 <- stats::qbinom(c(0.002, 0.998), R_JEUX, 0.95)
     fa1 <- stats::pbinom(m1[1L] - 1, R_JEUX, 0.95) + 1 - stats::pbinom(m1[2L], R_JEUX, 0.95)
@@ -207,7 +209,7 @@ for (nr in names(REPLIQUES)) {
     m3 <- stats::qchisq(c(0.0015, 0.9985), 2 * np)
     v1 <- cj >= m1[1L] && cj <= m1[2L]; v2 <- sum(simult) >= m2; v3 <- sum(W) >= m3[1L] && sum(W) <= m3[2L]
     # La borne de fausse alarme totale est arrondie vers le haut (%.4f arrondirait au plus proche : 0,00815 -> « 0,0081 », faux).
-    cat(sprintf("critères : (M1) conjointe %d dans [%d ; %d] (fausse alarme exacte %.4f) : %s ; (M2) simultanée %d >= %d (fausse alarme exacte %.4f) : %s ; (M3) Σ W %.2f dans [%.2f ; %.2f] (fausse alarme 0,003, asymptotique) : %s ; fausse alarme totale <= %.4f\n",
+    cat(sprintf("critères : (M1) région W %d dans [%d ; %d] (fausse alarme exacte %.4f) : %s ; (M2) simultanée %d >= %d (fausse alarme exacte %.4f) : %s ; (M3) Σ W %.2f dans [%.2f ; %.2f] (fausse alarme 0,003, asymptotique) : %s ; fausse alarme totale <= %.4f\n",
                 cj, m1[1L], m1[2L], fa1, if (v1) "accepté" else "REJETÉ", sum(simult), m2, fa2, if (v2) "accepté" else "REJETÉ",
                 sum(W), m3[1L], m3[2L], if (v3) "accepté" else "REJETÉ", ceiling((fa1 + fa2 + 0.003) * 1e4) / 1e4))
   }

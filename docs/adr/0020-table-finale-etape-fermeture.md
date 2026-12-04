@@ -505,3 +505,15 @@ Issues : #433 ; #432 (critère FR16, motif précisé ; restitutions de la sensib
 (c) **Effet sur les résultats** : aucun par la présente annotation. **Contrat partagé** : contrat de la table finale, précisé sans changement de forme (b). Texte ou règle de certification : attribution d'une obligation corrigée (a), sans changement de décision. `CONTEXT.md` : aucun terme nouveau.
 
 Issues : #430 (contrôle (iv)), #431 ; #432 (mention A9 dans le rapport). Décisions : M652 (H), M675. Commit `68e0fdd`. Branche `claude/fermeture`, PR #429.
+
+## Annotation du 3 décembre 2026 — renvois de deux annotations du 2 décembre 2026 : « intervalles de Wald » (annotation du 02/12/2026, (a)) ; FR9 sans minimalité (troisième annotation du 02/12/2026, (i)) (#440, #439)
+
+*Rédigée par `architect` (fiche de base) le 03/12/2026, à l'étape (9) de `claude/fermeture-textes` (B47, PR #442, tête `20185d8`), sur signalement de la session (point E du compte rendu de fin de branche). Les annotations du 02/12/2026 ne sont pas réécrites : la présente annotation en fixe la lecture. Aucune décision nouvelle.*
+
+(a) **« Intervalles de Wald »** (annotation du 02/12/2026, (a), à propos de `niveau` sous `kannisto_k2`). Depuis `31314c3` (#440, décision (3) du 05/11/2026 : aucune appellation d'auteur pour une source non lue), le moteur et la documentation nomment ces intervalles **intervalles normaux** des paramètres θ = (ln b, c) (z = qnorm((1 + niveau)/2), inchangé) ; depuis `cc93831` (réserve R1 d'`actuary` à l'étape (7) de B47), la couverture conjointe des paramètres sous K2 se décrit comme celle de la **région elliptique W ≤ χ²(2 ; 0,95)**, non comme celle des intervalles normaux pris ensemble. Lire « intervalles normaux » là où l'annotation du 02/12/2026 écrit « intervalles de Wald » ; la règle (un seul `niveau` pour tous les intervalles de l'étape) est inchangée.
+
+(b) **FR9** (troisième annotation du 02/12/2026, (i)) énumère FR9 sans le contrôle de minimalité de l'âge de troncature de la série de Kannisto non tronquée. Depuis `5303b0d` (#439), FR9 contrôle aussi B(T − 1) > ε ou T = ω (minimalité énoncée sur le majorant relatif par `58cc8e0`) ; la liste des tests qui protègent la décision se lit avec ce contrôle.
+
+(c) **Effet sur les résultats** : aucun par la présente annotation (les chaînes de R18 à R20 changées par #440 et #443 sont régénérées par `0e92d65`, visa d'`actuary`). Contrat partagé : aucun changement de forme. `CONTEXT.md` : aucun terme nouveau.
+
+Issues : #440, #439. Commits `31314c3`, `cc93831`, `5303b0d`, `58cc8e0`. Branche `claude/fermeture-textes`, PR #442.

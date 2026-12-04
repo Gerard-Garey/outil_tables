@@ -565,6 +565,14 @@ TRANSITIONS_EN_COURS <- list()
 # (exécution 46939815716, sur caebf60) : transition_432() et les constantes
 # *_432 retirées.
 
+# Transitions #440 (appellations d'auteur retirées de la fermeture,
+# intervalle_poisson_exact_fermeture() ; R18 à R20) et #443 (textes restitués
+# de la fermeture : statut et réserve de l'intervalle, formes et références
+# de Kannisto et de Denuit-Goderniaux ; R18 à R20) de B47 closes par la
+# régénération unique (R) de B47 (exécution 47143128291, sur 1f81585) :
+# transition_440(), transition_443(), remplacer_440_443(), chaine_440_443()
+# et les constantes *_440 et *_443 retirées.
+
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
                           "valeur de chaîne" = c("valeurs", "positions"),

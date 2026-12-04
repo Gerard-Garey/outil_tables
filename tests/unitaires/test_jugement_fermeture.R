@@ -18,9 +18,9 @@
 #    (I4) de l'aide (1e-12) ; erreur type de la bande contre différences
 #    centrées (1e-6) ;
 #  - résultat exact : biais de forme de K2 sous J1 (Fisher-cohérence, T73) ;
-#  - constat de calcul, déterministe : biais de forme de K1 sous J1 (T74) et
-#    de la procédure de type Coale-Kisker sous J1 et J3 (T78, hors ses deux
-#    identités exactes) ;
+#  - calcul déterministe, valeurs relevées par constat de mesure : biais de
+#    forme de K1 sous J1 (T74) et de la procédure de type Coale-Kisker sous
+#    J1 et J3 (T78, hors ses deux identités exactes) ;
 #  - constat de simulation (E2.19, E2.20) : T76 et T77, n, R, niveau,
 #    régions et fausse alarme écrits ; régions des couvertures exactes sous
 #    Bin(R ; 0,95), de Σ W asymptotiques sous χ²_{2R} ; erreur Monte-Carlo
@@ -89,7 +89,7 @@ verifier("T73 (N) biais de forme de K2 sous J1, résultat exact (Fisher-cohéren
             i3 = abs(j$resume[["survie_vraie_omega"]] / 9.730839034543e-12 - 1) <= 1e-9))
 })
 
-verifier("T74 (N) biais de forme de K1 sous J1, constat de calcul déterministe : max_Z |r| <= 1e-4 ; r_96 = 5,288978e-5 et (I4) = -4,274067e-5 à 1e-3 en relatif ; theta = (-9,998486531866 ; 0,099985251129) à 1e-10 (mutation : régression sur x au lieu de x + 1/2 dans ajuster_kannisto_k1(), max |r| = 2,95e-2)", {
+verifier("T74 (N) biais de forme de K1 sous J1, calcul déterministe, valeurs relevées par constat de mesure : max_Z |r| <= 1e-4 ; r_96 = 5,288978e-5 et (I4) = -4,274067e-5 à 1e-3 en relatif ; theta = (-9,998486531866 ; 0,099985251129) à 1e-10 (mutation : régression sur x au lieu de x + 1/2 dans ajuster_kannisto_k1(), max |r| = 2,95e-2)", {
   f <- appliquer_loi_vraie("kannisto_k1", J1$table, P, Z, OMEGA)
   j <- juger_forme(f$dh)
   r <- j$ages$ecart_relatif

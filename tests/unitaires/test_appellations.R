@@ -108,6 +108,24 @@ for (nom in c("STATUTS_BRUT", "HYPOTHESES_BRUT", "STATUTS_IMPORTANCE", "STATUTS_
            if (length(t) && !any(grepl("wald", t, ignore.case = TRUE))) TRUE else
              paste(grep("wald", t, ignore.case = TRUE, value = TRUE), collapse = " | "))
 }
+# Étape fermeture (#440 ; M200, M267 ; texte d'actuary-approfondi, (0′) de
+# B47, § 1.5) : statuts, textes fixes restitués de l'étape et catalogue du
+# plan (toutes colonnes), motif « wald|garwood », casse ignorée.
+TEXTES_FERMETURE <- c("STATUTS_FERMETURE", "STATUTS_KANNISTO_K2", "STATUTS_KANNISTO_K1", "STATUTS_COALE_KISKER",
+                      "STATUTS_SENSIBILITE_FERMETURE", "FORME_DENUIT_GODERNIAUX", "FORME_KANNISTO",
+                      "FORME_COALE_KISKER", "REFERENCE_METHODE_DENUIT_GODERNIAUX", "REFERENCE_METHODE_KANNISTO",
+                      "REFERENCE_METHODE_COALE_KISKER", "ECARTS_DENUIT_GODERNIAUX", "ECARTS_KANNISTO",
+                      "ECARTS_COALE_KISKER", "ALGORITHME_KANNISTO_K2", "SORTIE_INTENSITE_ANALYTIQUE",
+                      "SORTIES_TABLE_FINALE")
+objets_fermeture <- c(lapply(setNames(TEXTES_FERMETURE, TEXTES_FERMETURE), get, envir = asNamespace("tablexp")),
+                      list("PARAMETRES_ETAPES$fermeture" = tablexp:::PARAMETRES_ETAPES$fermeture))
+for (nom in names(objets_fermeture)) {
+  t <- textes(objets_fermeture[[nom]])
+  verifier(sprintf("%s (littéral de la spécification) : aucun texte ne contient « Wald » ni « Garwood », casse ignorée (%d textes)",
+                   nom, length(t)),
+           if (length(t) && !any(grepl("wald|garwood", t, ignore.case = TRUE))) TRUE else
+             paste(grep("wald|garwood", t, ignore.case = TRUE, value = TRUE), collapse = " | "))
+}
 
 # --- 4. de bout en bout : statuts de l'étape et de la fiche ---------------------
 

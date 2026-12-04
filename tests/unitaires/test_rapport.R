@@ -1249,6 +1249,29 @@ verifier("#310 : MENTIONS_RAPPORT$integrite_hors_2 égale mot pour mot le texte 
     !grepl("sans vérification.</p>", h, fixed = TRUE)
 })
 
+# --- #443 : phrase du certificateur et titre de la section de cohérence ---
+# Textes d'actuary-approfondi ((0′) de B47, § 2.2 et § 2.8 ; lecture de
+# regulatory-approfondi, rapport 2015 de la Commission d'agrément, p. 17),
+# littéraux de la spécification (valeur calculée à la main).
+MENTION_443_ZONE_FIN_2 <- paste(
+  " (q_ω = 1, convention déclarée) ; valeurs issues de la loi de fermeture ; les tests de fidélité aux",
+  "observations de l'étape validation ne couvrent pas ces âges, dont l'étape fermeture restitue les",
+  "observations, sans verdict. Pour une table certifiée, le certificateur doit, dans son rapport final de",
+  "certification, « définir précisément les conditions d'application et de validité des éléments certifiés »",
+  "(rapport 2015 de la Commission d'agrément, partie 2, e, p. 17) ; que ces conditions portent aussi sur le",
+  "domaine d'âges de la table, zone fermée comprise, est une lecture de l'outil.")
+TITRE_443 <- paste("Étape coherence_regularite : cohérence des taux et régularité de la table construite et des tables de",
+                   "référence déclarées, cohérence des taux de la table finale sous une fermeture (Lignes directrices,",
+                   "chap. 4, II et III.1)")
+verifier("#443 (N) : MENTIONS_RAPPORT$zone_fin_2 et le titre de la section etape_coherence_regularite égalent mot pour mot les textes arrêtés (marqués UTF-8) ; « dont son domaine » absent (mutation : ancienne phrase « Les conditions d'application et de validité de la table, dont son domaine d'âges, sont définies par le certificateur »)", {
+  m <- unname(tablexp:::MENTIONS_RAPPORT[["zone_fin_2"]])
+  s <- tablexp:::SECTIONS_RAPPORT
+  t <- s$titre[s$section == "etape_coherence_regularite"]
+  identical(m, MENTION_443_ZONE_FIN_2) && identical(Encoding(m), "UTF-8") &&
+    identical(t, TITRE_443) && identical(Encoding(t), "UTF-8") &&
+    !grepl("dont son domaine", m, fixed = TRUE)
+})
+
 # --- #313 : lecture sans dispatch de l'écrivain, des contrôles et du rendu (identité exacte) ---
 # Une méthode S3 de la session, posée dans globalenv() (trouvée par le
 # dispatch, base ne définissant ni names() ni length() pour data.frame et
