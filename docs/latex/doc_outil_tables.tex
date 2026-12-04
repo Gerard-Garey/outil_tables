@@ -23620,8 +23620,12 @@ gauche, sans sélection sur la mortalité). \emph{Sens prévu}~: dans
 et une tête $(0, 1)$ d'exposition~$b$ donnent, au test à 1~ddl,
 $\lambda = 2b/(3a + b)$ (calcul exact des moments, test NH3), supérieur
 à~1, donc anti-conservateur, dès que $b > 3a$~; dans \code{E3b\_dom},
-au-delà du seuil de $0{,}560$ de la part de \code{s3} donné par les
-statuts à recouvrement complet et à parts égales (\emph{résultats
+si la part de \code{s3} dépasse le seuil d'environ $0{,}560$, établi plus
+haut (point «~Statut~» de la section) à recouvrement complet et à parts
+égales, conditions qu'\code{E3b\_dom} ne réalise qu'approximativement
+(contrat de rang~2 exposé à partir de son entrée, parts variables d'une
+cellule à l'autre)~: le seuil indique le sens, et le niveau prévu de
+chaque jeu, ci-dessous, en tient compte (\emph{résultats
 asymptotiques}). \emph{Niveau prévu} de chaque jeu~: $\lambda$, valeurs
 propres de $E[V]_g^{-1}\operatorname{Var}(U)_g$, sont calculées sur les
 expositions du jeu, sans lire ses décès, avec la force de mortalité de la
