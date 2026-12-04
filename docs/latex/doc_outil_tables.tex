@@ -8990,7 +8990,18 @@ biaiser dans un sens non établi (par exemple si les têtes qui détiennent
 plusieurs contrats rachètent moins). Sous la recette
 \code{stocks\_successifs}, l'unité d'une transition du contrat est le
 contrat, dont la présence à un inventaire suppose qu'il est en
-vigueur~; le sens du biais sous le rachat n'y est pas établi ici. Les
+vigueur, c'est-à-dire ni racheté ni sorti par le décès de la tête~:
+l'argument (F$\uparrow$) s'y transpose en remplaçant la survie de la
+tête par le maintien en vigueur du contrat (survie dans l'état de
+départ, toutes sorties confondues) et l'intensité du décès par celle du
+rachat, si bien que la composante de maintien du biais est à la hausse
+pour \code{presence\_interrompue}, \code{unite\_naissance\_incoherente},
+\code{unite\_sexe\_incoherent} et \code{unite\_segment\_incoherent}
+(\emph{résultat exact} sous omissions d'inventaire ou erreurs par ligne
+indépendantes de l'issue~; composition de sens indéterminé)~; pour les
+motifs des lignes d'événement, une sortie par rachat relève de
+(F$\downarrow$) et une sortie par décès joue le rôle de la sortie
+concurrente, le sens restant \emph{non établi} en général. Les
 motifs de ligne dont l'exclusion dépend de l'issue (dont ceux des
 lignes d'événement sous \code{stocks\_successifs}, ci-dessus,
 «~Limites, non corrigées~») ne sont pas classés ici (issue~\#459).
