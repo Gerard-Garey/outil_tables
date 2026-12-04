@@ -17875,8 +17875,10 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     sur tous les âges de $P$, non des seuls attendus de la cellule. La
     réserve est un résultat asymptotique~: avec
     $a_x = (E^c_x / \Delta H_x)^{1/2}\, \nabla \Delta H_x$, d'où
-    $I = \sum_x a_x a_x^{\top}$, si la variance de $D_x$ vaut $\phi_x \ge 1$
-    fois celle du modèle et que les âges restent non corrélés, la
+    $I = \sum_x a_x a_x^{\top}$, si la variance du résidu de l'âge~$x$
+    (décès moins décès attendus du modèle) vaut $\phi_x \ge 1$
+    fois celle du modèle et que les résidus de deux âges distincts restent
+    non corrélés, la
     variance du score est $K = \sum_x \phi_x a_x a_x^{\top}$ et
     $I^{-1} K I^{-1} - I^{-1} = I^{-1} (K - I) I^{-1}$, avec
     $K - I = \sum_x (\phi_x - 1) a_x a_x^{\top}$, est semi-définie positive
@@ -17884,7 +17886,16 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     erreurs types tirées de $I^{-1}$ sont trop petites, et les intervalles
     normaux des paramètres et ceux de la méthode delta trop étroits~; à
     information petite,
-    le sens de l'écart de couverture n'est pas établi. L'hétérogénéité de
+    le sens de l'écart de couverture n'est pas établi. La non-corrélation
+    entre âges tient sous le modèle, contrats d'une même tête compris~: le
+    résidu d'une tête (ses décès comptés par contrat, moins leur
+    compensateur) est une martingale, dont les accroissements sur les
+    intervalles de temps disjoints que la tête passe à deux âges distincts
+    sont non corrélés (\emph{résultat exact})~; la dépendance des contrats
+    d'une même tête n'agit que sur $\phi_x$. Elle tomberait sous un choc
+    commun entre têtes, non couvert
+    (section~\ref{sec:validation-statistiques}, «~Cause selon le porteur
+    de l'état de départ~»). L'hétérogénéité de
     têtes indépendantes n'est pas une cause de sur-dispersion~: pour des
     têtes indépendantes présentes au début d'une cellule, $D = \sum_i
     D_i$, $D_i$ de Bernoulli de paramètre $p_i$, et
