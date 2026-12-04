@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{03/12/2026}
+\newcommand{\datedoc}{04/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -386,7 +386,7 @@ d'observation, table de référence (section~\ref{sec:donnees}) & présent \\
 \code{R/exposition.R} & recettes d'exposition, conventions d'âge, troncature
 et censure~; plage d'âges et grille des cellules de la plage, partagées par
 les étapes qui lisent une plage (section~\ref{sec:exposition}) & présent \\
-\code{R/brut.R} & taux bruts, intervalles et statuts (section~\ref{sec:brut})~; mention d'indépendance des unités, source unique pour les statuts des modules suivants (\code{mention\_independance()}, section~\ref{sec:brut-statuts}) & présent \\
+\code{R/brut.R} & taux bruts, intervalles et statuts (section~\ref{sec:brut})~; mention d'indépendance des unités, source unique pour les statuts des modules suivants (\code{mention\_independance()}, section~\ref{sec:brut-statuts}), et jeux de textes par porteur de l'état de départ (\code{jeux\_par\_etat\_de()}, \code{selon\_etat\_de()}, section~\ref{sec:validation-statistiques}) & présent \\
 \code{R/lissage.R} & lissage de Whittaker-Henderson~: étape \code{lissage}
 et table lissée (section~\ref{sec:lissage}) & présent \\
 \code{R/positionnement.R} & positionnement sur une table de référence~:
@@ -8266,9 +8266,16 @@ sous \code{lignes\_dates\_completes}, ils sont évalués par
 (tableau~\ref{tab:motifs-stocks}, ci-dessous).\par}
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
-  \item \textbf{Exhaustivité}~: tous les motifs de ligne sont évalués sur toutes
+  \item \textbf{Exhaustivité}~: tous les motifs de ligne que la
+    configuration évalue sont évalués sur toutes
     les lignes, sans court-circuit~; un motif de comparaison n'est pas levé si
     l'une de ses dates est manquante (le motif de la valeur manquante l'est)~;
+  \item \textbf{conditions d'évaluation}~: seize motifs, de ligne, de tête
+    ou d'unité, ne sont évalués que si la configuration s'y prête (rôles
+    requis déclarés, variable employée par la segmentation, état de départ
+    de la transition~; tableau~\ref{tab:conditions-motifs}, et
+    ci-dessous, «~Règle d'exclusion sans objet~»)~; les autres le sont
+    toujours. Un motif non évalué n'est porté par aucune ligne~;
   \item \textbf{motifs de tête}~: évalués, quand \code{id\_tete} est déclaré,
     sur les lignes exemptes de motif de ligne (lignes \emph{propres}), ils
     marquent les lignes propres de la tête, et elles seules~: une ligne déjà
@@ -8309,7 +8316,9 @@ sous \code{lignes\_dates\_completes}, ils sont évalués par
     appelants sur la transition du plan, \code{preparer\_donnees()} et la
     garde de réintégration de l'étape \code{importance\_exclusions}. Il ne
     commande qu'un motif~: \code{tete\_segment\_incoherent} n'est évalué que
-    pour \code{tete}~; les trois autres motifs de tête le sont sous les deux
+    pour \code{tete} (condition lue, comme les autres conditions
+    d'évaluation, dans \code{CONDITIONS\_EVALUATION\_MOTIFS}~;
+    issue~\#404)~; les trois autres motifs de tête le sont sous les deux
     transitions (section~\ref{sec:unite-observation}, «~Segment d'une tête
     selon la transition~»). Un argument omis, une valeur hors de
     \code{TRANSITIONS\$etat\_de}, manquante, de longueur autre que~1, qui
@@ -8357,7 +8366,7 @@ admis comme règles d'exclusion sous cette recette.}
 \multicolumn{2}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs de tête (si \code{id\_tete} est déclaré)}}} \\
 \code{tete\_naissance\_incoherente} & au moins deux dates de naissance renseignées et différentes entre lignes d'une même tête \\
 \code{tete\_sexe\_incoherent} & au moins deux sexes valides (\code{H}, \code{F}) différents au sein d'une tête (\code{sexe} déclaré~; valeur manquante ou hors modalités ignorée) \\
-\code{tete\_segment\_incoherent} & au moins deux segments renseignés et différents au sein d'une tête, si la segmentation emploie \code{segment} et si l'état de départ de la transition est un état de la personne (\code{etat\_de} vaut \code{tete})~; pour une transition du contrat, motif sans objet, jamais levé (E2.4~; section~\ref{sec:unite-observation}, «~Segment d'une tête selon la transition~») \\
+\code{tete\_segment\_incoherent} & au moins deux segments renseignés et différents au sein d'une tête, si la segmentation emploie \code{segment} et si l'état de départ de la transition est un état de la personne (\code{etat\_de} vaut \code{tete})~; pour une transition du contrat, motif sans objet, jamais levé (E2.4~; section~\ref{sec:unite-observation}, «~Segment d'une tête selon la transition~»)~; une règle d'exclusion qui le déclare sans qu'il soit évalué reçoit l'avertissement \code{exclusion\_motif\_non\_evalue} (tableau~\ref{tab:conditions-motifs}) \\
 \code{tete\_observee\_apres\_deces} & le premier décès $s_d$ de la tête est antérieur à $B$ et une ligne de la tête a une fin d'observation postérieure à $s_d$ (lecture~B de E2.4, ci-dessous) \\
 \end{longtable}
 }
@@ -8736,6 +8745,280 @@ exclues, la construction est refusée (\code{aucune\_ligne\_conservee})~; une
 base sans ligne l'est aussi (\code{base\_vide}). Le diagnostic
 \code{diagnostics\$motifs} restitue, pour chaque motif, sa nature (ligne ou
 tête), son décompte et s'il est exclu.
+
+\medskip
+\noindent
+{\sloppy\hbadness=10000
+\textbf{Règle d'exclusion sans objet} (issue~\#404~; spécification
+d'\code{actuary-approfondi}, commentaire 7406006123, § 2 et~§ 3~;
+périmètre~(A), décision M698). Seize motifs ne sont évalués que dans
+certaines configurations (tableau~\ref{tab:conditions-motifs})~: tous
+leurs rôles requis déclarés et, le cas échéant, la variable employée par
+la segmentation du plan et l'état de départ de la transition porté par la
+personne. Hors de ces conditions, le motif n'est pas évalué~: aucune ligne
+ne le porte, son décompte au diagnostic \code{diagnostics\$motifs} vaut~0,
+comme celui d'un motif évalué qui ne touche aucune ligne, et une règle
+d'exclusion qui le déclare n'écarte aucune ligne (le motif y reste marqué
+exclu). La règle d'évaluabilité est écrite une seule fois, dans la
+constante \code{CONDITIONS\_EVALUATION\_MOTIFS}, indexée par code (un code
+a un seul sens dans toutes les recettes, comme son libellé, \code{LIBELLES\_MOTIFS})~;
+un motif qui n'y figure pas est toujours évalué. Elle est lue par
+\code{motifs\_non\_evalues()}, qu'appellent les trois évaluateurs
+(\code{evaluer\_motifs()}, \code{evaluer\_motifs\_agregats()},
+\code{evaluer\_motifs\_stocks()}), au lieu de gardes propres à chacun,
+et \code{preparer\_donnees()}. Un évaluateur qui ne reçoit pas un
+argument sans objet pour sa recette le passe à \code{NULL}~: la
+segmentation et l'état de départ sous \code{agregats}, l'état de départ
+sous \code{stocks\_successifs}, aucun motif de ces recettes n'en
+dépendant~; une condition qui lirait un argument \code{NULL} est une
+erreur de programmation, jamais une évaluation présumée.
+
+\medskip
+Une règle déclarée dont le motif n'est pas évalué \textbf{n'est pas
+refusée}~: \code{preparer\_donnees()} émet pour elle un avertissement
+\code{exclusion\_motif\_non\_evalue} (étape \code{donnees}, nombre~1), un
+par règle, dans l'ordre canonique des exclusions, après les
+avertissements \code{role\_non\_employe} et avant les avertissements
+\code{exclusion}, dont aucun ne la concerne. Son texte est~:
+«~Règle d'exclusion «~[motif]~» sans objet dans cette configuration, la
+règle n'écarte aucune ligne~: motif non évalué, [causes].~», où [causes]
+réunit, séparées par «~;~», toutes les causes, dans cet ordre~:
+«~rôle «~[rôle]~» non déclaré~», pour chaque rôle requis absent, dans
+l'ordre du tableau~; «~«~segment~» non employé par la segmentation du
+plan~», si le rôle \code{segment} est déclaré mais que la segmentation ne
+l'emploie pas~; «~transition du contrat, le segment y étant traité comme
+un attribut du contrat (E2.4)~», pour \code{tete\_segment\_incoherent}
+sous une transition dont l'état de départ est porté par le contrat
+(section~\ref{sec:unite-observation}, «~Segment d'une tête selon la
+transition~»). Par exemple, sous le rachat sans \code{id\_tete}, la règle
+\code{tete\_segment\_incoherent} reçoit~: «~Règle d'exclusion
+«~tete\_segment\_incoherent~» sans objet dans cette configuration, la
+règle n'écarte aucune ligne~: motif non évalué, rôle «~id\_tete~» non
+déclaré~; transition du contrat, le segment y étant traité comme un
+attribut du contrat (E2.4).~» (\emph{constat} d'exécution, R~4.3.3).
+Pourquoi un avertissement et non un refus~: E2.7 arrête la construction
+sur une ligne invalide, et une règle sans objet ne désigne aucune ligne~:
+les lignes conservées sont celles qu'on obtiendrait sans elle, aucune
+ligne porteuse d'un motif évalué n'est admise par son effet, et le plan
+s'exécute tel qu'il est écrit~; les défauts que le motif décrirait ne
+sont pas contrôlés dans cette configuration, ce que dit l'avertissement
+(«~motif non évalué~»). Ce qui manquait est l'information~:
+auparavant, rien ne signalait qu'une règle déclarée restait sans effet
+dans la configuration, et l'utilisateur pouvait croire qu'elle
+agissait. E2.7 n'est pas amendée (spécification
+citée, § 5, qui en laissait la confirmation à \code{architect}~; jugement
+d'\code{architect}, \code{docs/feuille-de-route.md}, § 1.51). Un décompte \code{NA} au diagnostic pour le motif non
+évalué, autre forme envisagée, a été écarté par la spécification~: il
+changerait des valeurs du diagnostic (0 devenant \code{NA}) dans toutes
+les références de non-régression, chacune laissant au moins un motif
+conditionné non évalué (rôle \code{segment} ou \code{annee} non
+déclaré).\par}
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{5.4cm}p{3.6cm}p{2.6cm}p{3cm}@{}}
+\caption{Conditions d'évaluation des motifs, dans l'ordre de la constante
+\code{CONDITIONS\_EVALUATION\_MOTIFS} (issue~\#404). Un motif est évalué
+si toutes les conditions de sa ligne sont remplies~; un motif absent du
+tableau est toujours évalué. «~Segmentation~»~: variable que la
+segmentation du plan doit employer~; «~État de départ~»~: valeur requise
+de \code{TRANSITIONS\$etat\_de} pour la transition du plan.}
+\label{tab:conditions-motifs}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif}} &
+\textcolor{financeblue}{\textbf{Rôles requis}} &
+\textcolor{financeblue}{\textbf{Segmentation}} &
+\textcolor{financeblue}{\textbf{État de départ}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif}} &
+\textcolor{financeblue}{\textbf{Rôles requis}} &
+\textcolor{financeblue}{\textbf{Segmentation}} &
+\textcolor{financeblue}{\textbf{État de départ}} \\
+\endhead
+\code{id\_contrat\_manquant} & \code{id\_contrat} & --- & --- \\
+\code{contrat\_duplique} & \code{id\_contrat} & --- & --- \\
+\code{id\_tete\_manquant} & \code{id\_tete} & --- & --- \\
+\code{sexe\_manquant} & \code{sexe} & --- & --- \\
+\code{sexe\_hors\_modalites} & \code{sexe} & --- & --- \\
+\code{segment\_manquant} & \code{segment} & --- & --- \\
+\code{annee\_naissance\_incoherente} & \code{annee\_naissance} & --- & --- \\
+\code{annee\_manquante} & \code{annee} & --- & --- \\
+\code{annee\_non\_entiere} & \code{annee} & --- & --- \\
+\code{annee\_hors\_periode} & \code{annee} & --- & --- \\
+\code{tete\_naissance\_incoherente} & \code{id\_tete} & --- & --- \\
+\code{tete\_observee\_apres\_deces} & \code{id\_tete} & --- & --- \\
+\code{tete\_sexe\_incoherent} & \code{id\_tete}, \code{sexe} & --- & --- \\
+\code{tete\_segment\_incoherent} & \code{id\_tete}, \code{segment} & \code{segment} & \code{tete} (E2.4~; issue~\#380, option~(c1)) \\
+\code{unite\_sexe\_incoherent} & \code{sexe} & --- & --- \\
+\code{unite\_segment\_incoherent} & \code{segment} & \code{segment} & --- (section~\ref{sec:unite-observation}, «~Segment d'une tête selon la transition~») \\
+\end{longtable}
+}
+
+\medskip
+\noindent
+{\sloppy\hbadness=10000
+\textbf{Exclusion d'un motif de tête ou d'unité~: sélection sur l'issue}
+(issue~\#400~; spécification d'\code{actuary-approfondi}, commentaire
+7406006735 de l'issue~\#400). L'exclusion déclarée d'un motif de tête
+écarte toutes les lignes propres de la tête, celle d'un motif d'unité
+(recette \code{stocks\_successifs}) toutes les lignes de l'unité, sur
+toute la période. Quand la probabilité de porter le motif dépend de
+l'histoire de la tête ou de l'unité après son entrée, et que cette
+histoire est liée à l'issue, l'exclusion est une sélection sur
+l'issue~: c'est le mécanisme décrit pour
+\code{tete\_segment\_incoherent} (section~\ref{sec:unite-observation},
+«~Segment d'une tête selon la transition~», point~1), dont on reprend le
+modèle et les notations (intensité $\mu$ d'une tête, éventuellement
+hétérogène entre têtes, fonction de survie $S_\mu$, intensité $h(t) =
+E[\mu\,S_\mu(t)] / E[S_\mu(t)]$ du portefeuille entier). Sous la
+transition du décès, deux familles~:\par}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{(F$\uparrow$) le motif exige la survie à une date
+    postérieure à l'entrée.} Une incohérence entre contrats suppose au
+    moins deux contrats, et un contrat n'est souscrit que par une tête
+    vivante~; de même, une unité n'est présente à un inventaire que
+    vivante. Dans le modèle du point~1 cité, où une tête vivante souscrit
+    à la durée $\tau$ un second contrat avec la probabilité $\pi(\mu)$,
+    elle devient porteuse du motif avec la probabilité
+    $\varepsilon\,\pi(\mu)$, où $\varepsilon$ est la probabilité qu'un
+    enregistrement de plus soit discordant, indépendante de $\mu$ et de
+    l'issue (erreurs \emph{non informatives}). Pour $t < \tau$,
+    l'intensité de la base conservée
+    vaut
+    \[
+      \frac{h(t)}{1 - \varepsilon\,E[\pi(\mu)\,S_\mu(\tau)] / E[S_\mu(t)]}
+      \;\ge\; h(t)~:
+    \]
+    la composante de survie du biais est à la hausse (\emph{résultat
+    exact}, rapport d'espérances~; l'estimateur occurrences sur
+    exposition converge vers ce rapport quand l'exposition croît,
+    \emph{résultat asymptotique}), et son ampleur croît avec la part des
+    têtes exclues. Pour $t \ge \tau$, l'écart est un biais de
+    composition, de sens indéterminé, nul si $\varepsilon\,\pi(\mu)$ ne
+    dépend pas de $\mu$. C'est le même mécanisme que l'exemple des Lignes
+    directrices mortalité, chap.~1, II.1, p.~5/40, cité au point~1, et
+    de même sens (lecture retenue par le mainteneur le 28/11/2026, M616,
+    D6~(a), sans affirmer que ce passage vise l'outil)~;
+  \item \textbf{(F$\downarrow$) le motif exige l'événement étudié.} Si
+    le motif frappe une fraction $\eta$ des têtes décédées avant la
+    borne $B$, avec $\eta$ constante (indépendante de $\mu$, de l'âge et
+    de la date du décès), et si $F(t) < 1$ est la probabilité, pour une
+    tête vivante en $t$, de décéder avant $B$, l'exclusion retire une
+    fraction $\eta$ des décès en $t$ mais seulement une fraction
+    $\eta\,F(t)$ de l'exposition en $t$~; l'intensité de la base
+    conservée vaut
+    \[
+      h(t)\,\frac{1 - \eta}{1 - \eta\,F(t)} \;<\; h(t)
+    \]
+    à tout âge, hétérogénéité entre têtes comprise (\emph{résultat
+    exact}, rapport d'espérances~; même convergence de l'estimateur,
+    \emph{résultat asymptotique}). C'est le même mécanisme que l'exemple
+    des Lignes directrices, de sens opposé~: l'exemple écarte des
+    contrats sortis sans sinistre, l'exclusion écarte ici des têtes
+    décédées.
+\end{itemize}
+{\sloppy\hbadness=10000
+Les motifs de tête sont évalués sur toutes les lignes propres de la
+tête, y compris celles dont l'intervalle d'observation ne rencontre pas
+la période~: un contrat
+souscrit après la fin de la période, donc par une tête vivante à cette
+date, rend la tête porteuse d'un motif de tête s'il est discordant, et
+l'exclusion du motif écarte alors la tête pour toute la période, ce qui
+sélectionne sur une survie au-delà de la période (\emph{constat}
+d'exécution sur un jeu construit, R~4.3.3~: tête de deux contrats, le
+second entré après la fin de la période avec une date de naissance
+différente d'un jour~; refus \code{tete\_naissance\_incoherente} sur
+les deux lignes sans règle, et ces deux lignes exclues avec elle). Le
+tableau~\ref{tab:selection-issue} classe chaque motif de tête et chaque
+motif d'unité. Un constat de simulation hors dépôt (spécification citée,
+§~1~: 200~réplications du simulateur du package, mode
+\code{uniforme\_multi}, des têtes altérées par les défauts paramétrés,
+section~\ref{sec:defauts-parametres}) donne le sens attendu pour les
+deux familles~; ses valeurs ne sont pas reproduites (E3.4), et
+l'éligibilité des défauts de tête du simulateur (tête d'au moins deux
+contrats, dont un décès pour l'observation après le décès) code
+elle-même le mécanisme~: il illustre une ampleur dans ce plan, rien
+au-delà, et n'établit aucun sens que l'argument exact n'établit
+pas.\par}
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{4.6cm}p{4.5cm}p{5.5cm}@{}}
+\caption{Exclusion d'un motif de tête ou d'unité sous la transition du
+décès (sous le rachat, texte qui suit le tableau)~: dépendance à l'issue, sens du biais et statut de l'argument
+(issue~\#400~; familles (F$\uparrow$) et (F$\downarrow$) ci-dessus).
+L'étape \code{importance\_exclusions} n'en mesure aucun~: les motifs de
+tête y sont non mesurables, et l'étape est refusée sous la recette
+\code{stocks\_successifs}
+(section~\ref{sec:importance-exclusions}).}
+\label{tab:selection-issue}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif}} &
+\textcolor{financeblue}{\textbf{Lien avec l'issue}} &
+\textcolor{financeblue}{\textbf{Sens et statut}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif}} &
+\textcolor{financeblue}{\textbf{Lien avec l'issue}} &
+\textcolor{financeblue}{\textbf{Sens et statut}} \\
+\endhead
+\multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs de tête (recette \code{lignes\_dates\_completes})}}} \\
+\code{tete\_naissance\_}\allowbreak\code{incoherente} & au moins deux contrats, le second souscrit par une tête vivante, y compris après la fin de la période (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous erreurs non informatives~; composition de sens indéterminé \\
+\code{tete\_sexe\_incoherent} & idem (F$\uparrow$) & idem \\
+\code{tete\_segment\_incoherent} & idem, quand le segment est un attribut du contrat (F$\uparrow$) & établi à la section~\ref{sec:unite-observation} (point~1~; ampleur dans un plan de mesure, tableau~\ref{tab:biais-segment})~; sans objet sous une transition du contrat \\
+\code{tete\_observee\_}\allowbreak\code{apres\_deces} & un décès enregistré avant $B$ (F$\downarrow$)~; jamais levé pour une tête d'un seul contrat, dont la seule ligne s'arrête au décès (\emph{constat} d'exécution) & (M-a)~décès vrai, $\eta$ constante~: à la baisse, \emph{résultat exact}~; $\eta$ croissant avec le nombre de contrats ou avec la durée (une tête d'un seul contrat a $\eta = 0$, si bien que $\eta$ constante est une idéalisation)~: sens à chaque âge \emph{non établi}~; (M-b)~décès enregistré à tort~: \emph{non établi}~; l'outil ne distingue pas (M-a) de (M-b) \\
+\multicolumn{3}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs d'unité (recette \code{stocks\_successifs})}}} \\
+\code{unite\_naissance\_}\allowbreak\code{incoherente}, \code{unite\_sexe\_incoherent} & probabilité croissante avec le nombre de lignes de l'unité, donc avec sa présence aux inventaires (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous erreurs par ligne indépendantes de l'issue~; composition de sens indéterminé (la probabilité du motif croît aussi avec l'ancienneté, par exemple sous un effet de sélection à la souscription) \\
+\code{unite\_segment\_incoherent} & idem (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact}~; composition de sens indéterminé si le changement de segment est réel (section~\ref{sec:unite-observation}, «~Extension à la recette \code{stocks\_successifs}~») \\
+\code{presence\_interrompue} & une présence après l'absence, donc la survie jusque-là (F$\uparrow$) & composante de survie à la hausse, \emph{résultat exact} sous omissions d'inventaire indépendantes de l'issue~; composition de sens indéterminé (même raison) \\
+\code{evenements\_multiples} & au moins deux lignes d'événement & doublon de la ligne de décès~: à la baisse~; second événement d'une sortie concurrente~: à la hausse~; en général, \emph{non établi} \\
+\code{presence\_apres\_}\allowbreak\code{evenement} & une sortie datée & sortie par décès~: à la baisse, \emph{résultat exact} si $\eta$ est constante (F$\downarrow$)~; sortie concurrente~: à la hausse~; en général, \emph{non établi} \\
+\code{sortie\_non\_renseignee} & une disparition de l'unité avant le dernier inventaire & décès non déclaré~: à la baisse~; sortie concurrente non déclarée ou omission d'inventaire~: à la hausse~; \emph{non établi} \\
+\code{evenement\_apres\_absence} & une sortie datée après une absence & \emph{non établi} \\
+\end{longtable}
+}
+
+{\sloppy\hbadness=10000\noindent
+\textbf{Sous le rachat}, les Lignes directrices, qui traitent de la
+mortalité, ne sont pas invoquées~; l'argument est actuariel seulement.
+Pour les motifs de tête, évalués sous les deux transitions sauf
+\code{tete\_segment\_incoherent}, la sélection porte sur la survie de
+la tête, non sur le rachat du contrat~: la composante de survie est
+nulle si rachat et décès sont indépendants, et la composition peut
+biaiser dans un sens non établi (par exemple si les têtes qui détiennent
+plusieurs contrats rachètent moins). Sous la recette
+\code{stocks\_successifs}, l'unité d'une transition du contrat est le
+contrat, dont la présence à un inventaire suppose qu'il est en
+vigueur, c'est-à-dire ni racheté ni sorti par le décès de la tête~:
+l'argument (F$\uparrow$) s'y transpose en remplaçant la survie de la
+tête par le maintien en vigueur du contrat (survie dans l'état de
+départ, toutes sorties confondues) et l'intensité du décès par celle du
+rachat, si bien que la composante de maintien du biais est à la hausse
+pour \code{presence\_interrompue}, \code{unite\_naissance\_incoherente},
+\code{unite\_sexe\_incoherent} et \code{unite\_segment\_incoherent}
+(\emph{résultat exact} sous omissions d'inventaire ou erreurs par ligne
+indépendantes de l'issue~; composition de sens indéterminé)~; pour les
+motifs d'unité liés aux sorties (\code{evenements\_multiples},
+\code{presence\_apres\_evenement}, \code{sortie\_non\_renseignee},
+\code{evenement\_apres\_absence}), une sortie par rachat relève de
+(F$\downarrow$) et une sortie par décès joue le rôle de la sortie
+concurrente, le sens restant \emph{non établi} en général. Les
+motifs de ligne dont l'exclusion dépend de l'issue (dont ceux des
+lignes d'événement sous \code{stocks\_successifs}, ci-dessus,
+«~Limites, non corrigées~») ne sont pas classés ici (issue~\#459).
+
+\medskip
+Le moteur ne corrige jamais une incohérence (E2.4, E2.7)~: la
+correction des données à la source, hors de l'outil, est la voie sans
+biais, et l'exclusion n'est qu'un moyen de poursuivre la construction,
+dont le biais est décrit ci-dessus. L'outil restitue le nombre de
+lignes exclues par motif (\code{resultat\$exclusions}), qui alimente le
+rapport sur le nettoyage des données~; les Lignes directrices (chap.~1,
+IV, p.~6/40) écrivent que ce rapport «~indique la proportion de polices
+éliminées et précise pour quelles raisons elles n'ont pas été
+conservées~». Le biais décrit ici n'y est pas mesuré~: son appréciation
+revient à l'utilisateur et au certificateur.\par}
 
 \medskip
 \textbf{Les lignes conservées sont celles de l'entrée}~: \code{donnees}
@@ -9330,24 +9613,32 @@ quatre contrats dont une tête dans deux segments~; refusé par
 \code{tete\_segment\_incoherent}, lignes~3 et~4, avant l'issue~\#380).
 Sous la même transition, une règle d'exclusion
 \code{tete\_segment\_incoherent} déclarée est \emph{sans objet}~: elle
-n'exclut aucune ligne et n'émet aucun avertissement qui la concerne, et le décompte du
+n'exclut aucune ligne, aucun avertissement \code{exclusion} ne la concerne, et le décompte du
 motif au diagnostic \code{diagnostics\$motifs} vaut~0, comme celui d'un
-motif évalué qui ne touche aucune ligne. Il en va de même, sous toute
+motif évalué qui ne touche aucune ligne~; depuis l'issue~\#404, elle
+reçoit l'avertissement \code{exclusion\_motif\_non\_evalue}
+(section~\ref{sec:controles-donnees}, «~Règle d'exclusion sans
+objet~»). Il en va de même, sous toute
 transition, sans \code{id\_tete} ou quand \code{segment} n'est pas dans
 la segmentation (avis d'\code{actuary} du 29/11/2026~; \emph{constat}
-d'exécution, ci-dessous). \textbf{Limite connue}~: rien ne signale à
-l'utilisateur qu'une règle déclarée est sans objet dans sa configuration
-(issue~\#404, avertissement proposé). \emph{Constat} d'exécution sur le
+d'exécution, ci-dessous). Avant l'issue~\#404, rien ne signalait à
+l'utilisateur qu'une règle déclarée était sans objet dans sa
+configuration~; cette limite est levée. \emph{Constat} d'exécution sur le
 jeu de quatre contrats, avec \code{id\_tete} et segmentation par
 \code{segment}~: sous le rachat, table construite, unité contrat, motif
-au catalogue de décompte~0, aucune ligne exclue, règle déclarée ou non~;
+au catalogue de décompte~0, aucune ligne exclue, règle déclarée ou non,
+et, règle déclarée, un avertissement \code{exclusion\_motif\_non\_evalue}
+de cause «~transition du contrat~»~;
 sous le décès, refus \code{tete\_segment\_incoherent} (lignes~3 et~4)
 sans règle, et ces deux lignes exclues avec elle~; règle déclarée, aucune
-ligne exclue et décompte~0 sous le décès sans \code{id\_tete}, sous le
-décès avec \code{segment} hors de la segmentation et sous le rachat sans
-\code{id\_tete} (un avertissement \code{role\_non\_employe}, selon
+ligne exclue, décompte~0 et un avertissement
+\code{exclusion\_motif\_non\_evalue} sous le décès sans \code{id\_tete}
+(cause~: rôle \code{id\_tete} non déclaré), sous le
+décès avec \code{segment} hors de la segmentation (cause~:
+\code{segment} non employé par la segmentation) et sous le rachat sans
+\code{id\_tete} (les deux causes, rôle puis transition)~; un avertissement \code{role\_non\_employe}, selon
 la segmentation, porte sur un rôle déclaré que la segmentation n'emploie
-pas, non sur la règle).
+pas, non sur la règle.
 
 \medskip
 \noindent
@@ -9415,8 +9706,10 @@ Quatre points, chacun avec son statut~:\par}
     exclues sous ce motif sont non mesurables, décomptes au
     commentaire 7237750968 de l'issue~\#380). L'utilisateur n'a donc, dans
     l'outil, aucun moyen de mesurer l'effet de cette exclusion~; la même
-    lacune, pour les autres motifs de tête dont l'exclusion peut dépendre
-    de l'issue, est l'objet de l'issue~\#400~;
+    lacune vaut pour les autres motifs de tête et pour les motifs d'unité
+    dont l'exclusion peut dépendre de l'issue
+    (section~\ref{sec:controles-donnees}, «~Exclusion d'un motif de tête
+    ou d'unité~: sélection sur l'issue~»~; issue~\#400)~;
   \item \textbf{deux voies sont sans biais dans le plan de mesure}
     (SMR moyen $0{,}9988$ pour chacune, \emph{constat de simulation},
     tableau~\ref{tab:biais-segment})~: (i)~déclarer comme identifiant de
@@ -9471,7 +9764,9 @@ relève du même mécanisme~: une unité dont le segment change à un
 inventaire était vivante à cet inventaire. L'argument du point~1 vaut
 pour la composante de survie (à la hausse, résultat exact)~; l'ampleur
 n'est pas mesurée, et l'étape \code{importance\_exclusions} est refusée
-sous cette recette (issue~\#192).\par}
+sous cette recette (issue~\#192). Les autres motifs d'unité sont classés
+à la section~\ref{sec:controles-donnees}, «~Exclusion d'un motif de tête
+ou d'unité~: sélection sur l'issue~» (tableau~\ref{tab:selection-issue}).\par}
 
 {\small
 \rowcolors{2}{tablerow}{white}
@@ -9520,6 +9815,8 @@ d'intervalles disjoints, d'écarts d'un jour, de fenêtres vides (observations
 sans intersection avec la période), d'observations, et le relevé après décès
 hors période. Les relevés de fusion valent \code{NA} sans \code{id\_tete}. Ses
 avertissements sont~: \code{unite\_contrat}~; \code{role\_non\_employe}~;
+\code{exclusion\_motif\_non\_evalue} (règle d'exclusion sans objet,
+section~\ref{sec:controles-donnees}~; issue~\#404)~;
 \code{exclusion}~; \code{chevauchements}, \code{disjoints} et
 \code{ecarts\_un\_jour}, en unité tête seulement~; \code{fenetres\_vides} et
 \code{observations\_apres\_deces\_hors\_periode}, dans toutes les unités. Les
@@ -9611,7 +9908,7 @@ l'étape sous cette recette sont \code{unite\_agregat}~;
 \code{role\_non\_employe}, dont le texte dit que le rôle déclaré mais non
 employé par la segmentation est contrôlé (motifs, clé des cellules), puis
 que les cellules de même clé sont sommées sur ses modalités à l'étape
-\code{exposition}~; \code{exclusion}~; et les deux relevés de cohérence
+\code{exposition}~; \code{exclusion\_motif\_non\_evalue}~; \code{exclusion}~; et les deux relevés de cohérence
 ci-dessus.\par}
 
 \medskip
@@ -9637,8 +9934,8 @@ fixé par l'hypothèse d'entrée de l'étape \code{exposition}) et
 des unités ES, dont le traitement dépend de l'hypothèse d'entrée, est averti
 par l'étape \code{exposition} (\code{entres\_sortis\_entre\_inventaires},
 section~\ref{sec:stocks-fenetres}), choix visé par \code{actuary}.
-S'y ajoutent \code{unite\_contrat}, \code{role\_non\_employe} et
-\code{exclusion}, comme sous les lignes. \textbf{Refus}
+S'y ajoutent \code{unite\_contrat}, \code{role\_non\_employe},
+\code{exclusion\_motif\_non\_evalue} et \code{exclusion}, comme sous les lignes. \textbf{Refus}
 \code{inventaire\_sans\_ligne} (module \code{donnees}, non excluable)~:
 une date de la grille à laquelle aucune unité n'est présente sur les lignes
 conservées~; le message distingue la date sans aucune ligne reçue (lignes
@@ -11944,6 +12241,36 @@ le test. Le domaine des dates est vérifié à ses bornes~: 0001-01-01 et
 bornes de la période~; la garde \code{dates\_hors\_plage} l'est à l'étendue
 maximale du domaine, de part et d'autre du nombre de têtes limite.
 
+\medskip
+{\sloppy\hbadness=10000
+\code{tests/unitaires/test\_motifs\_non\_evalues.R} (issue~\#404~;
+vingt-trois tests, chacun nommant la nature de son attendu) vérifie la
+règle d'exclusion sans objet (section~\ref{sec:controles-donnees})~:
+\code{CONDITIONS\_EVALUATION\_MOTIFS}, comparée par \code{identical()} à
+la table de la spécification recopiée à la main dans le test, non
+dérivée du code, et ses domaines (codes sans doublon, tous motifs d'au
+moins une recette, rôles du catalogue)~; \code{motifs\_non\_evalues()}
+(motif absent de la table toujours évalué, erreur de programmation sur
+une condition qui lit un argument \code{NULL})~; les quatre
+configurations de l'issue (rachat avec et sans \code{id\_tete}, décès sans
+\code{id\_tete}, décès avec \code{segment} hors de la segmentation)~: un
+avertissement \code{exclusion\_motif\_non\_evalue}, texte exact écrit à
+la main, nombre~1, décompte~0, aucun avertissement \code{exclusion},
+aucune ligne écartée~; un motif évalué qui ne touche aucune ligne, sans
+avertissement nouveau~; les causes multiples dans l'ordre fixé~; la place
+des avertissements, après \code{role\_non\_employe} et avant
+\code{exclusion}~; sous \code{agregats} et \code{stocks\_successifs}, les
+cas de la spécification (\code{annee\_manquante} sans \code{annee},
+\code{unite\_segment\_incoherent} hors de la segmentation,
+\code{unite\_sexe\_incoherent} sans \code{sexe}, \code{id\_contrat\_manquant}
+sous l'identifiant \code{id\_tete})~; enfin, par concordance, pour
+chacune des trois recettes, sur la grille de ses sous-ensembles de rôles
+facultatifs, des segmentations admises et des transitions admises, et sur
+un jeu écrit à la main qui lève chaque motif conditionné quand il est
+évalué, que le décompte d'un motif conditionné est positif si et
+seulement s'il est absent de \code{motifs\_non\_evalues()}, avec un
+avertissement par règle non évaluée, de texte formé de ses causes.\par}
+
 \subsection{Fonctions du module}
 \label{sec:fonctions-donnees}
 
@@ -11985,6 +12312,8 @@ maximale du domaine, de part et d'autre du nombre de têtes limite.
 \catalogue{fonctions-donnees}{roles\_recette()} & interne & catalogue, rang & rôles employés par la recette~: requis, d'un groupe, facultatifs, sans doublon \\
 \catalogue{fonctions-donnees}{recettes\_du\_role()} & interne & rôles, catalogue & pour chaque rôle, recettes qui l'emploient, dans l'ordre du catalogue \\
 \catalogue{fonctions-donnees}{motifs\_recettes()} & interne & --- & union des motifs de toutes les recettes, ligne puis unité~: référence du refus \code{exclusion\_inconnue} et ordre canonique des exclusions \\
+\catalogue{fonctions-donnees}{CONDITIONS\_EVALUATION\_MOTIFS} & constante & --- & conditions d'évaluation des seize motifs conditionnés, indexées par code~: rôles requis, variable que la segmentation doit employer, état de départ requis (tableau~\ref{tab:conditions-motifs})~; règle écrite une seule fois~; un motif absent est toujours évalué (issue~\#404) \\
+\catalogue{fonctions-donnees}{motifs\_non\_evalues()} & interne & motifs, rôles (noms seuls lus), segmentation, \code{etat\_de}~; \code{NULL} pour un argument sans objet chez l'appelant & causes des motifs non évalués dans la configuration, d'après la constante précédente~: vecteur nommé, un nom par motif non évalué, dans l'ordre reçu (vide et nommé si tous sont évalués), causes élémentaires jointes par «~;~»~; lue par les trois évaluateurs et par l'avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} de la fonction d'étape~; condition qui lit un argument \code{NULL}~: erreur de programmation (section~\ref{sec:controles-donnees}~; issue~\#404) \\
 \catalogue{fonctions-donnees}{catalogue\_roles()} & exportée & --- & catalogue des rôles (tableau~\ref{tab:catalogue-roles}) \\
 \catalogue{fonctions-donnees}{composantes\_date()} & interne & jours depuis 1970-01-01 & année, mois, jour~; champs du \code{POSIXlt} lus par \code{.subset2()}, sans dispatch (issue~\#313) \\
 \catalogue{fonctions-donnees}{age\_revolu()} & interne & naissance, date & âge au dernier anniversaire (section~\ref{sec:conventions-temps}) \\
@@ -12020,22 +12349,22 @@ maximale du domaine, de part et d'autre du nombre de têtes limite.
 \catalogue{fonctions-donnees}{groupes\_heterogenes()} & interne & groupes, valeurs & groupes qui portent au moins deux valeurs valides distinctes, une valeur manquante étant ignorée (issue~\#69) \\
 \catalogue{fonctions-donnees}{extremes\_par\_groupe()} & interne & groupes, valeurs & minimum et maximum par groupe \\
 \catalogue{fonctions-donnees}{deces\_par\_tete()} & interne & têtes, sorties, causes & premier décès de chaque tête et observation au-delà \\
-\catalogue{fonctions-donnees}{evaluer\_motifs()} & interne & données, rôles, période, borne, segmentation, \code{etat\_de} (obligatoire, sans défaut), \code{lignes\_tete} (\code{NULL} par défaut) & numéros des lignes porteuses de chaque motif~; \code{lignes\_tete} désigne les lignes où les motifs de tête sont évalués (section~\ref{sec:controles-donnees}~; issue~\#69)~; \code{tete\_segment\_incoherent} évalué seulement si \code{etat\_de} vaut \code{tete} (transition de la personne)~; \code{etat\_de} omis, hors de \code{TRANSITIONS\$etat\_de}, manquant, de longueur autre que~1, autre qu'une chaîne de caractères ou porteur d'un attribut~: erreur de programmation (issue~\#380)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354) \\
+\catalogue{fonctions-donnees}{evaluer\_motifs()} & interne & données, rôles, période, borne, segmentation, \code{etat\_de} (obligatoire, sans défaut), \code{lignes\_tete} (\code{NULL} par défaut) & numéros des lignes porteuses de chaque motif~; \code{lignes\_tete} désigne les lignes où les motifs de tête sont évalués (section~\ref{sec:controles-donnees}~; issue~\#69)~; évaluabilité de chaque motif lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}), au lieu de gardes propres (issue~\#404)~; \code{tete\_segment\_incoherent} évalué seulement si \code{etat\_de} vaut \code{tete} (transition de la personne)~; \code{etat\_de} omis, hors de \code{TRANSITIONS\$etat\_de}, manquant, de longueur autre que~1, autre qu'une chaîne de caractères ou porteur d'un attribut~: erreur de programmation (issue~\#380)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354) \\
 \catalogue{fonctions-donnees}{lignes\_cle\_dupliquee()} & interne & liste de vecteurs de clé de même longueur, indicateur par ligne des lignes retenues pour la comparaison & vrai pour chaque ligne retenue dont la clé, comparée exactement (rang de chaque valeur parmi les valeurs distinctes de sa colonne), est portée par une autre ligne retenue~; toutes les lignes du groupe sont marquées~; règle commune des motifs \code{cellule\_dupliquee} et \code{inventaire\_duplique} (issue~\#196) \\
 \catalogue{fonctions-donnees}{sous\_indicer\_categorie()} & interne & colonne de catégorie (sexe, segment), indices & colonne sous-indicée, type d'origine conservé~; un facteur est reconstruit sous forme normalisée (section~\ref{sec:unite-observation})~; partagée par la construction des observations des trois recettes (issue~\#196) \\
-\catalogue{fonctions-donnees}{evaluer\_motifs\_agregats()} & interne & données, rôles, valeurs validées \code{p} & numéros des lignes porteuses de chaque motif de \code{MOTIFS\_LIGNES\_AGREGATS}, évaluation exhaustive sans court-circuit~; nombre de lignes des données lu sans dispatch (issue~\#354) \\
+\catalogue{fonctions-donnees}{evaluer\_motifs\_agregats()} & interne & données, rôles, valeurs validées \code{p} & numéros des lignes porteuses de chaque motif de \code{MOTIFS\_LIGNES\_AGREGATS}, évaluation exhaustive sans court-circuit~; évaluabilité lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}), segmentation et état de départ passés à \code{NULL}, aucun motif de la recette n'en dépendant (issue~\#404)~; nombre de lignes des données lu sans dispatch (issue~\#354) \\
 \catalogue{fonctions-donnees}{TOLERANCE\_RELEVES\_AGREGATS} & constante & --- & $10^{-10}$~: tolérance relative $\rho$ des deux relevés de cohérence des expositions de la recette \code{agregats}, appliquée à la plus grande des deux expositions déclarées de la cellule, sans plancher (approximation numérique~; section~\ref{sec:unite-observation}, «~Relevés et avertissements~», issue~\#195)~; hors \code{TOLERANCES} (ADR 0009), ni restituée dans les relevés ni inscrite dans la fiche \\
 \catalogue{fonctions-donnees}{observations\_agregats()} & interne & lignes retenues, leurs numéros, rôles, segmentation, motifs, exclusions, nombre de lignes reçues, données & une observation par cellule conservée, sans complétion, unité d'observation \code{non\_determinee}~; relevés (cellules conservées, cohérence des deux expositions déclarées ensemble, comptée au-delà de la tolérance \code{TOLERANCE\_}\allowbreak\code{RELEVES\_AGREGATS}, poids des cellules exclues par motif déclaré) \\
 \catalogue{fonctions-donnees}{identifiant\_stocks()} & interne & rôles & identifiant d'unité déclaré, \code{id\_tete} ou \code{id\_contrat}~; erreur de programmation s'il n'y en a pas exactement un \\
 \catalogue{fonctions-donnees}{faits\_unites\_stocks()} & interne & unité de chaque ligne, lignes d'inventaire et d'événement, indice dans la grille, date et cause de sortie, nombre d'unités & par unité~: indices $f$ et $l$ du premier et du dernier inventaire, nombres de lignes d'inventaire et d'événement, plus petite et plus grande date de sortie, cause du premier événement \\
-\catalogue{fonctions-donnees}{evaluer\_motifs\_stocks()} & interne & données, rôles, valeurs validées \code{p} (dont la grille), segmentation & numéros des lignes porteuses de chaque motif (ligne, puis unité sur les unités exemptes de motif de ligne), lignes de propagation et nombre d'unités concernées (section~\ref{sec:controles-donnees})~; nombre de lignes des données lu sans dispatch (issue~\#354) \\
+\catalogue{fonctions-donnees}{evaluer\_motifs\_stocks()} & interne & données, rôles, valeurs validées \code{p} (dont la grille), segmentation & numéros des lignes porteuses de chaque motif (ligne, puis unité sur les unités exemptes de motif de ligne), lignes de propagation et nombre d'unités concernées (section~\ref{sec:controles-donnees})~; évaluabilité lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}), état de départ passé à \code{NULL}, aucun motif de la recette n'en dépendant (issue~\#404)~; nombre de lignes des données lu sans dispatch (issue~\#354) \\
 \catalogue{fonctions-donnees}{observations\_stocks()} & interne & lignes retenues, leurs numéros, rôles, segmentation, valeurs validées \code{p}, données reçues & une observation par unité, rangée par identifiant, unité \code{tete} ou \code{contrat}, classes P0, E, ES, HF et fins S, C~; relevés par classe, par inventaire et par intervalle~; refus \code{inventaire\_sans\_ligne}~; erreur de programmation sur une unité incohérente (motifs non appliqués) \\
 \catalogue{fonctions-donnees}{empiler\_stocks()} & exportée & table des inventaires, table des événements, nom de la colonne du type de ligne & table empilée~: lignes d'inventaire puis d'événement dans l'ordre reçu, colonne du type déclarée par la table d'origine, colonnes absentes complétées par des valeurs manquantes, sans conversion~; six refus \code{empilement\_*}, dont \code{empilement\_}\allowbreak\code{table\_invalide}, en premier, d'une table dont la classe porte un élément d'encodage \code{bytes}, jugé par \code{classe\_bytes()} avant \code{is.data.frame()}, toutes les tables en défaut citées (issue~\#366), puis d'une table dont la liste des colonnes n'a pas la longueur de ses noms, jugée par \code{colonnes\_lues()} avant toute lecture de colonne (section~\ref{sec:controles-donnees}~; issue~\#355)~; nombres de lignes des deux tables lus sans dispatch (\code{.row\_names\_info()}~; section~\ref{sec:rapport-fige}, «~Lecture sans dispatch~»~; issue~\#367)~; puis, pour chaque table, nombre de lignes de chaque colonne comparé à celui des noms de lignes (\code{decomptes\_colonnes()} sous \code{par\_methode = FALSE}, liste classée sans \code{dim} non comptée), sinon \code{empilement\_}\allowbreak\code{table\_invalide}, \code{details} à six clés, avant \code{colonne\_type} (issue~\#368) \\
 \catalogue{fonctions-donnees}{fusionner\_intervalles()} & interne & têtes, entrées, fins & composantes fusionnées et relevés~; refus \code{dates\_hors\_plage} \\
 \catalogue{fonctions-donnees}{libelles\_facteur()} & interne & facteur, positions & libellés des éléments désignés, lus sans dispatch~: codes par \code{.subset()}, niveaux par l'attribut \code{levels}, noms des niveaux retirés~; égaux, pour un facteur sans classe propre, à sa conversion en chaînes, \code{NA} et niveaux inutilisés ou nommés compris~; contrôle~(3~b) d'une extraction de lignes, après le contrôle~(3~a) de bonne forme, un code hors des niveaux y étant lu \code{NA} (section~\ref{sec:controles-donnees}~; issues~\#322 et~\#357~; décision M558) \\
 \catalogue{fonctions-donnees}{SUJETS\_LIGNES\_EXTRAITES} & constante & --- & sujet du message de refus de la fonction suivante, une entrée par étape appelante (clé~: nom de l'étape, module du refus), deux clés~: \code{donnees} («~Les lignes conservées~», issue~\#322) et \code{importance\_exclusions} (lignes relues par cette étape, issue~\#320~; section~\ref{sec:importance-exclusions})~; texte du moteur \\
 \catalogue{fonctions-donnees}{controler\_lignes\_extraites()} & interne & données, lignes extraites par l'appelant, numéros des lignes demandées, rôles, étape (\code{donnees} par défaut) & postcondition d'une extraction de lignes par la méthode \code{[} de la classe des données~: contrôles~(0) à~(3), sans dispatch, rien du résultat n'étant lu avant le contrôle~(0), le nombre de colonnes du contrôle~(1~bis) lu sur la liste (\code{length(unclass())}, par \code{colonnes\_lues()}~; issue~\#344) et comparé au nombre des noms et à celui de l'entrée avant toute lecture des colonnes, une liste incohérente recevant le seul constat de \code{constat\_colonnes\_lues()} (issue~\#345), le contrôle~(3) en deux temps, bonne forme de chaque facteur extrait par \code{facteur\_bien\_forme()}, toutes les colonnes en défaut citées, puis, à défaut d'écart, identité des colonnes de rôle (issue~\#357), refus \code{donnees\_mal\_formees} du module de l'étape, message citant la classe des colonnes en cause sous une entrée de classe exactement \code{data.frame}, \code{details} à neuf champs, dont \code{cause} en premier, le contrôle en défaut (\code{"0"} à \code{"3 b"}~; issue~\#369)~; étape hors des clés de la constante précédente~: erreur de programmation (\code{stop()}), avant tout contrôle~; numéros non contrôlés~; rend \code{TRUE}, invisible~; appelée sous les étapes \code{donnees} et \code{importance\_exclusions} (section~\ref{sec:controles-donnees}, «~Extraction des lignes conservées et son contrôle~»~; issues~\#319, \#322, \#320, \#345, \#357 et~\#369) \\
-\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée & fonction d'étape \code{donnees}~: paramètres effectifs, résultat, diagnostics, avertissements~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs, observations et relevés selon la recette (\code{evaluer\_motifs()} et \code{construire\_observations()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} et \code{observations\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} et \code{observations\_stocks()} sous \code{stocks\_successifs}), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par la fonction précédente (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
+\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée & fonction d'étape \code{donnees}~: paramètres effectifs, résultat, diagnostics, avertissements, dont un avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} par règle d'exclusion déclarée dont le motif n'est pas évalué, aucun refus (\code{motifs\_non\_evalues()}~; issue~\#404)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs, observations et relevés selon la recette (\code{evaluer\_motifs()} et \code{construire\_observations()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} et \code{observations\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} et \code{observations\_stocks()} sous \code{stocks\_successifs}), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par la fonction précédente (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
 \catalogue{fonctions-donnees}{UNITE\_AGREGAT} & constante & --- & textes de l'avertissement \code{unite\_agregat} (recette \code{agregats}, unité non déterminée), par porteur de la transition (tête, contrat)~; fin révisée par l'issue~\#361 (erreur de sens propre à chaque grandeur, réserve asymptotique~; section~\ref{sec:unite-observation}) \\
 \catalogue{fonctions-donnees}{avertir\_releves\_agregats()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{agregats}, quand les deux expositions sont déclarées~: $E^i < E^c$ (\code{exposition\_initiale\_}\allowbreak\code{inferieure\_centrale}), $E^i - E^c > D$ (\code{complement\_superieur\_}\allowbreak\code{aux\_evenements}), au-delà de la tolérance relative \code{TOLERANCE\_}\allowbreak\code{RELEVES\_AGREGATS}, que le texte de l'avertissement mentionne~; jamais un refus \\
 \catalogue{fonctions-donnees}{avertir\_releves\_stocks()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{stocks\_successifs}~: \code{entrees\_entre\_inventaires} (unités E), \code{evenements\_hors\_fenetre} (unités HF)~; le relevé des unités ES est averti par l'étape \code{exposition}~; jamais un refus \\
@@ -13819,7 +14148,10 @@ général à petit nombre attendu~; relevé \code{tetes\_multi\_contrats}
 de l'étape \code{donnees})~» (nature \code{brut\_intervalle} de
 \code{mention\_independance()}), et la variance de Kaplan-Meier, sous la même
 forme où «~la variance trop faible~» remplace la conséquence de
-l'intervalle (nature \code{brut\_variance}). La conséquence de
+l'intervalle (nature \code{brut\_variance})~; ces deux textes valent
+sous toute transition, décès ou rachat, l'argument \code{etat\_de} de
+\code{mention\_independance()} étant interdit pour les natures
+\code{brut\_*} (issue~\#403, section~\ref{sec:validation-statistiques}). La conséquence de
 l'intervalle est qualifiée depuis l'issue~\#359 (décision du mainteneur
 Q-A~(a) du 24/11/2026)~: «~trop étroit~» n'est vrai qu'asymptotiquement,
 quand le nombre attendu d'événements de la cellule croît à dépendance
@@ -14051,8 +14383,10 @@ trois estimateurs, des statuts de l'étape et de la fiche \code{identical()}
 
 \medskip
 \code{tests/unitaires/test\_independance\_unites.R} (issues~\#159, \#330,
-\#329, \#359 et~\#374, critères C1 à~C3~; vingt et un tests) vérifie la mention d'indépendance des unités, comptée par
-ligne sur les octets, donc sans dépendre de la locale~: exactement une fois
+\#329, \#359, \#374, \#403 et~\#452, critères C1 à~C3~; quarante-quatre tests) vérifie la mention d'indépendance des unités, comptée par
+ligne sur les octets, donc sans dépendre de la locale, chaque contrôle
+d'une table de statuts ou d'une hypothèse nulle qui est un jeu portant
+sur ses deux éléments, \code{tete} et \code{contrat} (issue~\#403)~: exactement une fois
 sur les lignes~2, 3, 5, 6, 8, 9, 11 et~12 de \code{STATUTS\_BRUT} et sur
 aucune autre, à la fin du statut, avec le texte de la nature
 \code{brut\_intervalle} (lignes~2, 3, 5, 6, 8, 9 et~12, l'ancienne forme
@@ -14067,33 +14401,92 @@ une \code{variance}, 5~\code{valeur\_h0} et 3~\code{niveau} dans
 \code{STATUTS\_VALIDATION}~; 6, une, 6 et~3 de \code{tests},
 \code{intervalle}, \code{valeur\_h0} et \code{niveau} dans
 \code{STATUTS\_VALIDATION\_POSITIONNEE}~; 3~\code{intervalle} et une
-\code{variance} dans \code{STATUTS\_IMPORTANCE})~; les textes rendus par
-\code{mention\_independance()} pour chacune des onze natures, et ses refus
+\code{variance} dans \code{STATUTS\_IMPORTANCE}, sous la cause de
+l'élément)~; les textes rendus par
+\code{mention\_independance()} pour chacune des onze natures, sous
+chacune des deux valeurs d'\code{etat\_de} (natures \code{brut\_*} sans
+\code{etat\_de}), dont l'exemple de la spécification de l'issue~\#403
+(nature \code{tests} sous \code{contrat}) en entier, et ses refus
 (nature inconnue, \code{variance} sans objet ou d'objet numérique, objet
 donné à une autre nature, \code{tests\_segments} comprise, chaîne vide,
-\code{NA} ou nombre)~; sur les
+\code{NA} ou nombre~; \code{etat\_de} absent pour chacune des neuf
+natures hors \code{brut\_*}, hors de la forme admise --- majuscule,
+valeur inconnue, \code{NA}, longueur~2 ou~0, facteur, vecteur nommé,
+classe, nombre, logique, \code{NULL} ---, ou donné pour \code{brut\_*},
+test T6)~; les mêmes refus d'\code{etat\_de} à l'entrée de
+\code{calculer\_lissage()}, \code{calculer\_positionnement()},
+\code{calculer\_validation()}, \code{calculer\_homogeneite()} et
+\code{statuts\_validation()}, message préfixé du nom de la fonction (T6
+étendu aux entrées)~; sur les
 deux bornes de crédibilité de \code{STATUTS\_LISSAGE\_POISSON}, et sur
 aucune de ses onze autres lignes (clé \code{grandeur} seule), en fin de
-statut, texte égal à celui de \code{mention\_independance("credibilite")}~;
+statut, texte égal à celui de
+\code{mention\_independance("credibilite", etat\_de = etat\_de)} sous
+l'\code{etat\_de} de l'élément~;
 la source unique (C1-a)~: la chaîne fixe «~unités d'observation
 indépendantes~; sous l'unité contrat~» figure une seule fois dans les
 fichiers \code{R/*.R}, dans \code{R/brut.R}, coupures de ligne,
 jonctions de chaînes et échappements \code{\textbackslash u} compris, et
-\code{INDEPENDANCE\_HOMOGENEITE} n'existe plus~; à l'exécution (C1-b),
+\code{INDEPENDANCE\_HOMOGENEITE} n'existe plus~; C1-a étendue par
+l'issue~\#403~: le littéral «~les décès sont sur-dispersés~» figure
+exactement deux fois dans \code{R/*.R}, dans les branches \code{tete} de
+\code{mention\_independance()} (\code{R/brut.R}) et de
+\code{parenthese\_unite\_validation()} (\code{R/validation.R}), sous les
+mêmes règles de recherche, avec un témoin (le littéral coupé sur deux
+lignes dans une copie de \code{lissage.R})~; à l'exécution (C1-b),
 dans les huit tables de statuts (celles du brut, du lissage de Poisson,
 du positionnement, les deux de la validation (relations
 \code{independante} et \code{ajustee\_hors\_outil}, puis
 \code{positionnee}), celle de l'importance des
-exclusions, les statuts de l'homogénéité et son hypothèse nulle), toute occurrence du préfixe est une
-sortie exacte de \code{mention\_independance()}, avec les décomptes par
+exclusions, les statuts de l'homogénéité et son hypothèse nulle), sous
+chacun des deux jeux, toute occurrence du préfixe est une
+sortie exacte de \code{mention\_independance()} sous le même
+\code{etat\_de}, avec, sous chacun, les mêmes décomptes par
 nature (7~\code{brut\_intervalle} et une \code{brut\_variance}~; 2~\code{credibilite}~;
 8~\code{intervalle} au positionnement~; ceux de la validation et de
 l'importance ci-dessus~; à l'homogénéité, 3~\code{tests\_segments}, plus
 l'hypothèse nulle, de même nature, une \code{contraste\_segments} et
 2~\code{ecart\_minimal}~; issue~\#374)~;
+C1-b étendue par l'issue~\#452 aux quatre tables de statuts de la
+fermeture (\code{STATUTS\_FERMETURE}, \code{STATUTS\_KANNISTO\_K1},
+\code{STATUTS\_KANNISTO\_K2}, \code{STATUTS\_COALE\_KISKER}), tables
+simples et non des jeux, sous \code{etat\_de = "tete"} seulement (cause
+du décès seule, décision M697)~: toute occurrence du préfixe y est une
+sortie exacte de \code{mention\_independance()}, avec les décomptes de
+nature \code{intervalle} 1, 1, 3 et~1 (lignes \code{intervalles\_}\allowbreak\code{parametres},
+\code{intervalle\_}\allowbreak\code{force\_cellule} et \code{intervalle} de~K2)~;
 au plus une fois par ligne dans les huit tables de statuts (positionnement,
-homogénéité et lissage de Poisson compris)~; les mêmes décomptes dans un
-sous-processus sous \code{LC\_ALL=C}~; huit témoins d'altération, sur des copies des tables
+homogénéité et lissage de Poisson compris), sous les deux jeux~; les mêmes décomptes dans un
+sous-processus sous \code{LC\_ALL=C}~; aucune cause du décès dans les
+tables du jeu \code{contrat}, aucune cause du contrat dans celles du jeu
+\code{tete} (T2)~; le domaine (\code{ETATS\_DE\_MENTION} sans doublon,
+d'ensemble égal à celui de \code{TRANSITIONS\$etat\_de}~; chacun des neuf
+jeux, liste de noms \code{ETATS\_DE\_MENTION} dans cet ordre~; anciens
+noms des neuf constantes absents de l'espace de noms)~;
+\code{selon\_etat\_de()} (élément de même nom de chacun des neuf jeux~;
+\code{etat\_de} absent ou hors de la forme admise, jeu non construit par
+\code{jeux\_par\_etat\_de()}~: erreur de programmation)~; la garde sur
+le code des jeux, qui lit chaque fichier de \code{R/} par
+\code{parse()} et \code{utils::getParseData()}~: tout symbole de suffixe
+\code{\_PAR\_ETAT\_DE} est sa définition de premier niveau par
+\code{jeux\_par\_etat\_de()} ou le premier argument d'un appel de
+\code{selon\_etat\_de()}, neuf définitions, avec un témoin (copie de
+\code{R/} où un jeu est lu par \code{[[} dans \code{positionnement.R}
+et passé en second argument du sélecteur dans \code{validation.R}~:
+deux occurrences signalées)~; le recensement de l'espace de noms
+installé~: la cause du décès n'est portée que par l'élément \code{tete}
+des neuf jeux et par cinq constantes de la fermeture
+(\code{MENTION\_INTERVALLE\_FERMETURE}, \code{STATUTS\_FERMETURE},
+\code{STATUTS\_KANNISTO\_K1}, \code{STATUTS\_KANNISTO\_K2},
+\code{STATUTS\_COALE\_KISKER}), jamais par un élément \code{contrat}~;
+les deux hypothèses nulles de la validation (parenthèse de leur
+\code{etat\_de} une fois, élément \code{contrat} égal à l'élément
+\code{tete} où la parenthèse du décès est remplacée par celle du
+contrat, textes marqués UTF-8, sans le préfixe de C1)~;
+\code{STATUTS\_VALIDATION\_LISSEE}, table simple, égale à sa dérivation
+depuis l'élément \code{contrat}, et rendue par
+\code{statuts\_validation("lissee", etat\_de)} sous les deux valeurs~;
+dix témoins d'altération, sur des copies des tables
 ou du dossier \code{R/},
 où le contrôle signale l'écart, dont ceux de C1-a (le préfixe ajouté
 dans trois autres fichiers, en littéral, coupé sur deux lignes ou écrit en
@@ -14102,7 +14495,15 @@ l'ancien texte non qualifié, l'hypothèse de l'homogénéité qui reprend
 celui d'\code{INDEPENDANCE\_HOMOGENEITE}~; puis, issue~\#374,
 l'hypothèse de l'homogénéité, et dans une seconde copie
 \code{p\_asymptotique}, qui reprennent la mention de nature
-\code{tests}, comptée comme telle), celui d'une
+\code{tests}, comptée comme telle~; puis, issue~\#403, une borne du
+positionnement et, dans une seconde copie, \code{p\_asymptotique} de
+l'homogénéité, qui reprennent la mention du décès dans les tables du jeu
+\code{contrat}, test T3~; puis, issue~\#452, une copie de
+\code{STATUTS\_KANNISTO\_K2} dont \code{intervalle\_force\_cellule}
+reprend la mention du contrat (décomptes~: 2~\code{intervalle} et une
+occurrence non conforme), et une seconde dont
+\code{intervalles\_parametres} perd sa mention (2~\code{intervalle} au
+lieu de~3)), celui d'une
 ligne \code{sous\_groupes}/\allowbreak\code{bornes\_exactes} de
 \code{STATUTS\_VALIDATION\_POSITIONNEE} qui reprendrait la conséquence des
 tests au lieu de celle d'un intervalle, défaut corrigé par l'issue~\#330,
@@ -14524,7 +14925,11 @@ $q$, spécification, A.4)~: sa garantie est le cas K
 \catalogue{fonctions-brut}{AJOUT\_BINOMIAL\_CELLULES} & constante & --- & phrase ajoutée à l'hypothèse du binomial sous la forme \code{cellules}~: $E^i$ reçue, déclarée de définition «~cellule~», non vérifiée par le moteur \\
 \catalogue{fonctions-brut}{hypothese\_brut()} & interne & estimateur, forme rendue au noyau & texte de l'hypothèse de l'estimateur~: celui de \code{HYPOTHESES\_BRUT} sous \code{fenetres}~; sous \code{cellules}, clause de troncature remplacée (Poisson) ou phrase ajoutée (binomial) \\
 \catalogue{fonctions-brut}{PORTEE\_PROBABILITE} & constante & --- & portée de la probabilité de Poisson selon la cellule (année d'âge, année civile, âge $\times$ année) \\
-\catalogue{fonctions-brut}{mention\_independance()} & interne & nature (\code{tests}, \code{intervalle}, \code{credibilite}, \code{variance}, \code{valeur\_h0}, \code{niveau}, \code{ecart\_minimal}, \code{brut\_intervalle}, \code{brut\_variance}, \code{contraste\_}\allowbreak\code{segments}, \code{tests\_}\allowbreak\code{segments}), objet (chaîne non vide, pour \code{variance} seule) & mention d'indépendance des unités~: préfixe commun (marqueur et cause) suivi de la conséquence propre à la nature, l'objet en tête de celle de \code{variance} (section~\ref{sec:validation-statistiques}~; sous les natures \code{brut\_intervalle} et \code{brut\_variance}, cause et conséquence des contrats d'une même tête, section~\ref{sec:brut-statuts})~; source unique de la mention dans les statuts des étapes \code{brut}, \code{lissage}, \code{positionnement}, \code{validation}, \code{homogeneite} et \code{importance\_exclusions}~; nature hors des onze, \code{variance} sans objet, objet donné à une autre nature~: erreur de programmation (issues~\#330, \#359 et~\#374) \\
+\catalogue{fonctions-brut}{mention\_independance()} & interne & nature (\code{tests}, \code{intervalle}, \code{credibilite}, \code{variance}, \code{valeur\_h0}, \code{niveau}, \code{ecart\_minimal}, \code{brut\_intervalle}, \code{brut\_variance}, \code{contraste\_}\allowbreak\code{segments}, \code{tests\_}\allowbreak\code{segments}), objet (chaîne non vide, pour \code{variance} seule), \code{etat\_de} (porteur de l'état de départ, \code{tete} ou \code{contrat}, passé par son nom~; exigé, sans défaut, hors \code{brut\_*}, interdit pour \code{brut\_*}) & mention d'indépendance des unités~: préfixe commun (marqueur et cause) suivi de la conséquence propre à la nature, l'objet en tête de celle de \code{variance} (section~\ref{sec:validation-statistiques}~; sous les natures \code{brut\_intervalle} et \code{brut\_variance}, cause et conséquence des contrats d'une même tête, section~\ref{sec:brut-statuts})~; hors \code{brut\_*}, cause selon \code{etat\_de} (décès sur-dispersés sous \code{tete}, contrats d'une même tête supposés indépendants sous \code{contrat}~; issue~\#403)~; source unique de la mention dans les statuts des étapes \code{brut}, \code{lissage}, \code{positionnement}, \code{validation}, \code{homogeneite}, \code{importance\_exclusions} et \code{fermeture}~; nature hors des onze, \code{variance} sans objet, objet donné à une autre nature, \code{etat\_de} absent ou hors de la forme admise hors \code{brut\_*}, \code{etat\_de} donné pour \code{brut\_*}~: erreur de programmation (issues~\#330, \#359, \#374 et~\#403) \\
+\catalogue{fonctions-brut}{ETATS\_DE\_MENTION} & constante & --- & \code{c("tete", "contrat")}~: domaine d'\code{etat\_de}, écrit sans lire \code{TRANSITIONS}, son égalité d'ensemble avec \code{TRANSITIONS\$etat\_de} étant un test unitaire (issue~\#403) \\
+\catalogue{fonctions-brut}{etat\_de\_mention\_admis()} & interne & \code{etat\_de} & \code{TRUE} si et seulement si \code{etat\_de} est un \code{character} de longueur~1, sans attribut, non \code{NA}, valeur de \code{ETATS\_DE\_MENTION}~; forme contrôlée par les fonctions qui reçoivent \code{etat\_de} (issue~\#403) \\
+\catalogue{fonctions-brut}{jeux\_par\_etat\_de()} & interne & fonction de construction d'un texte ou d'une table sous un \code{etat\_de} & jeu par porteur de l'état de départ~: liste nommée par \code{ETATS\_DE\_MENTION}, la fonction étant appelée une fois par valeur, à l'installation~; constructeur unique des neuf jeux (issue~\#403) \\
+\catalogue{fonctions-brut}{selon\_etat\_de()} & interne & jeu, \code{etat\_de} & élément du jeu sous \code{etat\_de}~; seule fonction qui indexe un jeu~; \code{etat\_de} absent ou hors de la forme admise, jeu qui n'est pas une liste de noms \code{ETATS\_DE\_MENTION} dans cet ordre~: erreur de programmation (issue~\#403) \\
 \catalogue{fonctions-brut}{STATUTS\_BRUT} & constante & --- & statut, loi supposée et calcul de chaque grandeur (tableau~\ref{tab:statuts-brut}) \\
 \catalogue{fonctions-brut}{controler\_parametres\_brut()} & interne & estimateurs, niveau, \code{par\_annee} & refus des valeurs (section~\ref{sec:brut-etape})~; appelée par \code{valider\_plan()} seule (issues~\#22 et~\#82) \\
 \catalogue{fonctions-brut}{taux\_poisson()} & interne & $D$, $E^c$, niveau & taux, bornes exactes et asymptotiques, état (section~\ref{sec:brut-poisson}) \\
@@ -15612,7 +16017,7 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     sont sur-dispersés et l'intervalle, à ajustement donné, est plus étroit
     que sous un modèle de quasi-Poisson (demi-largeur sur l'échelle de theta
     divisée par la racine du facteur de sur-dispersion), sans conséquence
-    établie sur la couverture~». La nature \code{intervalle}, que ces bornes
+    établie sur la couverture~» (texte sous le décès~; sous une transition du contrat, cause du contrat, section~\ref{sec:validation-statistiques}, issue~\#403). La nature \code{intervalle}, que ces bornes
     portaient avant l'issue~\#359, est conçue pour des intervalles
     fréquentistes~: «~trop étroit~» y compare une couverture au niveau, ce
     qui n'a pas de sens pour des intervalles bayésiens dont la couverture
@@ -15639,7 +16044,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     le statut. Ni l'une ni l'autre ne dit rien de la couverture
     fréquentiste, non établie~: aucune des deux ne permet d'écrire que les
     bornes sont «~trop étroites~». Le fragment est la sortie de
-    \code{mention\_independance("credibilite")}, source unique écrite dans
+    \code{mention\_independance("credibilite", etat\_de = etat\_de)}, sous
+    l'\code{etat\_de} de la construction, source unique écrite dans
     \code{R/brut.R} (module qui précède \code{lissage} dans l'ordre des
     modules), égal à l'octet au texte de cette nature (contrôle~C3).
     \code{segments/parametre\_lissage} et \code{segments/laml} ne portent
@@ -16128,7 +16534,7 @@ ici (E3.4).
 \catalogue{fonctions-lissage}{HYPOTHESE\_LISSAGE\_POISSON} & constante & --- & texte de l'hypothèse de \code{wh\_poisson}~: condition d'existence du maximum, $C \ge z$ (issue~\#247), départ de l'algorithme de la source, règles non tirées de la source comprises, dont le refus du maximum non représentable en double (issue~\#389~; section~\ref{sec:lissage-poisson}) \\
 \catalogue{fonctions-lissage}{REFERENCE\_METHODE\_LISSAGE\_POISSON} & constante & --- & identité de la source de \code{wh\_poisson}~: Biessy, arXiv:2306.06932 v5, SHA-256, sections lues \\
 \catalogue{fonctions-lissage}{STATUTS\_LISSAGE} & constante & --- & statut de chaque grandeur sous \code{wh\_quadratique} (\code{grandeur}, \code{statut}~; section~\ref{sec:lissage-quadratique}) \\
-\catalogue{fonctions-lissage}{STATUTS\_LISSAGE\_POISSON} & constante & --- & statut de chaque grandeur sous \code{wh\_poisson} (section~\ref{sec:lissage-poisson}), mention d'indépendance de nature \code{credibilite} comprise sur les deux bornes de crédibilité (issues~\#329 et~\#359) \\
+\catalogue{fonctions-lissage}{STATUTS\_LISSAGE\_POISSON\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément~: statut de chaque grandeur sous \code{wh\_poisson} (section~\ref{sec:lissage-poisson}), mention d'indépendance de nature \code{credibilite} comprise sur les deux bornes de crédibilité, sous la cause de son \code{etat\_de} (issues~\#329 et~\#359) \\
 \catalogue{fonctions-lissage}{CONSTANTES\_LISSAGE} & constante & --- & \code{data.frame} (\code{constante}, \code{valeur}, \code{origine}) à zéro ligne~: aucune constante numérique sous \code{wh\_quadratique} \\
 \catalogue{fonctions-lissage}{EPSILON\_DEPART\_LISSAGE} & constante & --- & $10^{-8}$~: valeur de $\varepsilon$, plancher des décès au départ $\theta_0 = \ln(\max(D, \varepsilon)/E^c)$ de l'algorithme de la source, qui ne la fixe pas (règle de \code{WH} 2.0.0~; \code{wh\_poisson}) \\
 \catalogue{fonctions-lissage}{EPSILON\_DEVIANCE\_LISSAGE} & constante & --- & $10^{-8}$~: seuil relatif d'arrêt sur la déviance pénalisée (\code{wh\_poisson}) \\
@@ -16150,8 +16556,8 @@ ici (E3.4).
 \catalogue{fonctions-lissage}{arret\_pirls()} & interne & déviances pénalisées de l'itéré et du candidat, nombre de divisions du pas, décrément de Newton du pas complet, seuil & \code{TRUE} si et seulement si la déviance ne décroît plus de la tolérance relative de \code{wh\_poisson} et, après un pas raccourci, le décrément est fini et au plus le seuil (règle d'arrêt, section~\ref{sec:lissage-poisson}~; issue~\#249) \\
 \catalogue{fonctions-lissage}{lisser\_poisson()} & interne & $D$, $E^c$, $\lambda$, $z$, âges d'un segment & maximum de la vraisemblance de Poisson pénalisée à $\lambda$ fixé (départ, itérations, recherche linéaire, arrêt), puis $\hat\theta$, variances, leviers, $\nu$, LAML, déviance pénalisée, résidus~; ou l'échec (\code{non\_convergent}, \code{rang\_deficient}) (section~\ref{sec:lissage-poisson}) \\
 \catalogue{fonctions-lissage}{choisir\_lambda\_poisson()} & interne & $D$, $E^c$, $z$, âges, intervalle de $\lambda$ & $\hat\lambda$ par la LAML~: grille à froid, extrémités aux bornes déclarées, Brent si le meilleur point est intérieur, la borne sinon~; ajustement retenu et borne atteinte, ou l'échec et son $\lambda$ \\
-\catalogue{fonctions-lissage}{lisser\_segments\_poisson()} & interne & cellules, segments, décomptes, paramètres de l'étape & suite de \code{calculer\_lissage()} sous \code{wh\_poisson}~: refus, dans l'ordre, \code{lissage\_interpolation\_}\allowbreak\code{deces\_nul}, \code{lissage\_maximum\_}\allowbreak\code{inexistant} (avant toute itération~; issue~\#247), \code{lissage\_systeme\_}\allowbreak\code{rang\_deficient}, \code{lissage\_non\_}\allowbreak\code{convergent}, \code{lissage\_maximum\_}\allowbreak\code{non\_representable} (ajustement retenu~; issue~\#389), puis table lissée et bornes, segments, avertissements \code{lambda\_a\_la\_}\allowbreak\code{borne}, \code{lissage\_bord\_}\allowbreak\code{sans\_deces} ($z \ge 2$~; issue~\#408) et \code{qx\_arrondi\_un}, dans cet ordre \\
-\catalogue{fonctions-lissage}{calculer\_lissage()} & interne & table d'exposition, résultat de l'étape \code{brut}, segmentation, convention retenue, paramètres de l'étape & fonction d'étape \code{lissage}~: paramètres, résultat (\code{table\_lissee}, \code{segments}, dont la dimension de l'espace non pénalisé de chaque segment, issue~\#242), diagnostics, avertissements~; refus en cours d'étape (section~\ref{sec:lissage-etape})~; ne refait aucun contrôle de \code{valider\_plan()} \\
+\catalogue{fonctions-lissage}{lisser\_segments\_poisson()} & interne & cellules, segments, décomptes, paramètres de l'étape, \code{etat\_de} & suite de \code{calculer\_lissage()} sous \code{wh\_poisson}~: refus, dans l'ordre, \code{lissage\_interpolation\_}\allowbreak\code{deces\_nul}, \code{lissage\_maximum\_}\allowbreak\code{inexistant} (avant toute itération~; issue~\#247), \code{lissage\_systeme\_}\allowbreak\code{rang\_deficient}, \code{lissage\_non\_}\allowbreak\code{convergent}, \code{lissage\_maximum\_}\allowbreak\code{non\_representable} (ajustement retenu~; issue~\#389), puis table lissée et bornes, segments, avertissements \code{lambda\_a\_la\_}\allowbreak\code{borne}, \code{lissage\_bord\_}\allowbreak\code{sans\_deces} ($z \ge 2$~; issue~\#408) et \code{qx\_arrondi\_un}, dans cet ordre \\
+\catalogue{fonctions-lissage}{calculer\_lissage()} & interne & table d'exposition, résultat de l'étape \code{brut}, segmentation, convention retenue, paramètres de l'étape, \code{etat\_de} & fonction d'étape \code{lissage}~: paramètres, résultat (\code{table\_lissee}, \code{segments}, dont la dimension de l'espace non pénalisé de chaque segment, issue~\#242), diagnostics, avertissements~; refus en cours d'étape (section~\ref{sec:lissage-etape})~; ne refait aucun contrôle de \code{valider\_plan()}~; \code{etat\_de} contrôlé à l'entrée sous les deux méthodes (absent ou hors de la forme admise~: erreur de programmation), qui choisit les statuts sous \code{wh\_poisson} (issue~\#403) \\
 \end{longtable}
 }
 
@@ -16352,8 +16758,11 @@ passent les premières.
     \code{apparier\_table()}, \code{attendus\_cellules()} et
     \code{smr\_poisson()}~; \code{qgamma()}, \code{qnorm()}, \code{exp()},
     \code{log1p()}, \code{expm1()}.
-  \item \textbf{Statut} (E2.20~; constante \code{STATUTS\_POSITIONNEMENT},
-    rendue dans \code{etapes\$positionnement\$parametres\$statuts}, une
+  \item \textbf{Statut} (E2.20~; \code{STATUTS\_POSITIONNEMENT}, élément
+    sous l'\code{etat\_de} de la construction du jeu
+    \code{STATUTS\_POSITIONNEMENT\_PAR\_ETAT\_DE} (issue~\#403,
+    section~\ref{sec:validation-statistiques}),
+    rendu dans \code{etapes\$positionnement\$parametres\$statuts}, une
     ligne par grandeur statistique de \code{resultat\$smr} et de
     \code{resultat\$table\_positionnee}, hors clés de segment, âge, état
     et nombre de cellules retenues, qui fait foi)~: $O_s$, somme des
@@ -16392,7 +16801,7 @@ passent les premières.
     indépendantes~; sous l'unité contrat, les décès sont sur-dispersés et
     l'intervalle est trop étroit à attendus grands (résultat asymptotique),
     l'écart de couverture étant de sens non établi en général à petits
-    attendus~». Aucune p-valeur n'est produite~: le
+    attendus~» (texte sous le décès~; sous une transition du contrat, cause du contrat, section~\ref{sec:validation-statistiques}, issue~\#403). Aucune p-valeur n'est produite~: le
     test de $\theta = 1$ est celui de l'étape \code{validation} sous la
     relation \code{independante} (S4, section~\ref{sec:validation-statistiques}).
     \textbf{Aucun verdict, aucun seuil.} Les formules sont données sans
@@ -16712,9 +17121,9 @@ de 5~\%, de $G^2$ au-dessous).
 \catalogue{fonctions-positionnement}{ETATS\_TABLE\_POSITIONNEE} & constante & --- & états d'une ligne de la table positionnée~: \code{produite}, \code{taux\_table\_nul}, \code{taux\_table\_egal\_un}, \code{qx\_arrondi\_un} (section~\ref{sec:positionnement-etape}) \\
 \catalogue{fonctions-positionnement}{ETATS\_CELLULE\_POSITIONNEMENT} & constante & --- & états d'une cellule, mêmes valeurs dans le même ordre que ceux de l'étape \code{validation} \\
 \catalogue{fonctions-positionnement}{REFERENCE\_METHODE\_POSITIONNEMENT} & constante & --- & identité de la note II1291-12 v1.7 (titre, fichier, SHA-256 complet, §~3.1, statut de référence de place) \\
-\catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur statistique de \code{smr} et de \code{table\_positionnee} (E2.20), $O_s$ (\code{observes}, en \code{integer}, issue~\#199) compris, mention d'indépendance comprise \\
+\catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur statistique de \code{smr} et de \code{table\_positionnee} (E2.20), $O_s$ (\code{observes}, en \code{integer}, issue~\#199) compris, mention d'indépendance comprise \\
 \catalogue{fonctions-positionnement}{controler\_parametres\_positionnement()} & interne & méthode, clé, plage, niveau & \code{TRUE} invisible, ou le premier refus dans l'ordre du catalogue (module \code{positionnement})~; appelée par \code{valider\_plan()} seule \\
-\catalogue{fonctions-positionnement}{calculer\_positionnement()} & interne & table d'exposition, segmentation, découpage, convention, table, clé, méthode, plage, niveau & fonction d'étape \code{positionnement}~: paramètres, résultat (\code{cellules}, \code{smr}, \code{table\_positionnee}), diagnostics, avertissements~; ne contrôle aucun paramètre (issue~\#82) \\
+\catalogue{fonctions-positionnement}{calculer\_positionnement()} & interne & table d'exposition, segmentation, découpage, convention, table, clé, méthode, plage, niveau, \code{etat\_de} & fonction d'étape \code{positionnement}~: paramètres, résultat (\code{cellules}, \code{smr}, \code{table\_positionnee}), diagnostics, avertissements~; ne contrôle aucun paramètre (issue~\#82), hormis \code{etat\_de}, contrôlé à l'entrée (absent ou hors de la forme admise~: erreur de programmation), qui choisit les statuts (issue~\#403) \\
 \end{longtable}
 }
 
@@ -16767,8 +17176,9 @@ aucune fermeture n'est implicite, et une table finale sans étape
 construite (\emph{table finale non fermée}). Le module appelle
 \code{outils} et \code{donnees}, et \code{brut} pour la seule mention
 d'indépendance des unités du statut \code{intervalle}
-(\code{mention\_independance()}, appelée une fois par la constante
-\code{MENTION\_INTERVALLE\_FERMETURE}, issue~\#443~;
+(\code{mention\_independance()}, appelée une fois, sous la cause du
+décès, par la constante
+\code{MENTION\_INTERVALLE\_FERMETURE}, issues~\#443 et~\#403~;
 section~\ref{sec:fermeture-observations}), arête conforme à l'ordre des
 modules (ADR 0007, point~2.1~; ADR 0020, point~13, qui la prévoit)~; il
 ne tire aucun aléa et ne rend aucun verdict.\par}
@@ -17464,15 +17874,53 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     approximation numérique (écart résiduel de l'ordre de $10^{-8}$ erreur
     type)~; intervalles normaux des paramètres et intervalles de la méthode delta,
     \textbf{asymptotiques}, conditionnels à la forme de Kannisto (l'erreur
-    de modèle n'est pas couverte), \textbf{trop étroits en cas de
-    surdispersion} (hétérogénéité, dépendance entre contrats d'une même
-    tête)~; force de cellule, identité exacte évaluée par approximation
+    de modèle n'est pas couverte), avec la mention d'indépendance des
+    unités de nature \code{intervalle} (\textbf{trop étroits à attendus
+    grands} sous une dépendance positive entre contrats d'une même tête,
+    résultat asymptotique~; sens non établi à petits attendus~;
+    \code{MENTION\_INTERVALLE\_FERMETURE}, écrite en entier sur chacune des
+    lignes \code{intervalles\_parametres} et
+    \code{intervalle\_force\_cellule}, comme sur la ligne
+    \code{intervalle}~; issue~\#452)~; force de cellule, identité exacte évaluée par approximation
     numérique~; résidus et déviance, descriptifs, sans seuil, sans
     $p$-valeur, sans verdict~; $q_x$ des âges remplacés, statut des
     paramètres estimés, sans intervalle sur $q_x$ hors de $P$~; $q_x$ des
     âges extrapolés, valeur d'une forme supposée au-delà de la plage de la
     table construite, dont le risque de modèle n'est pas quantifié~;
-    $q_\omega = 1$, convention de l'outil. La validité de~K2 dans les
+    $q_\omega = 1$, convention de l'outil. Sous~K2, «~attendus grands~» et
+    «~petits attendus~» s'entendent au sens de l'information de Fisher
+    cumulée sur la plage d'ajustement~: l'erreur type de $\hat\theta$, et
+    par la méthode delta celle de $\Delta \hat H_x$, vient de $I$, somme
+    sur tous les âges de $P$, non des seuls attendus de la cellule. La
+    réserve est un résultat asymptotique~: avec
+    $a_x = (E^c_x / \Delta H_x)^{1/2}\, \nabla \Delta H_x$, d'où
+    $I = \sum_x a_x a_x^{\top}$, si la variance du résidu de l'âge~$x$
+    (décès moins décès attendus du modèle) vaut $\phi_x \ge 1$
+    fois celle du modèle et que les résidus de deux âges distincts restent
+    non corrélés, la
+    variance du score est $K = \sum_x \phi_x a_x a_x^{\top}$ et
+    $I^{-1} K I^{-1} - I^{-1} = I^{-1} (K - I) I^{-1}$, avec
+    $K - I = \sum_x (\phi_x - 1) a_x a_x^{\top}$, est semi-définie positive
+    (inégalité matricielle exacte)~; sous la normalité asymptotique, les
+    erreurs types tirées de $I^{-1}$ sont trop petites, et les intervalles
+    normaux des paramètres et ceux de la méthode delta trop étroits~; à
+    information petite,
+    le sens de l'écart de couverture n'est pas établi. La non-corrélation
+    entre âges tient sous le modèle, contrats d'une même tête compris~: le
+    résidu d'une tête (ses décès comptés par contrat, moins leur
+    compensateur) est une martingale, dont les accroissements sur les
+    intervalles de temps disjoints que la tête passe à deux âges distincts
+    sont non corrélés (\emph{résultat exact})~; la dépendance des contrats
+    d'une même tête n'agit que sur $\phi_x$. Elle tomberait sous un choc
+    commun entre têtes, non couvert
+    (section~\ref{sec:validation-statistiques}, «~Cause selon le porteur
+    de l'état de départ~»). L'hétérogénéité de
+    têtes indépendantes n'est pas une cause de sur-dispersion~: pour des
+    têtes indépendantes présentes au début d'une cellule, $D = \sum_i
+    D_i$, $D_i$ de Bernoulli de paramètre $p_i$, et
+    $\operatorname{Var} D = \sum_i p_i (1 - p_i) \le \mathrm{E}\, D$
+    (résultat exact)~; elle agit sur la forme de la force agrégée
+    (sélection), que couvre la réserve d'erreur de modèle. La validité de~K2 dans les
     conditions du projet (surdispersion, forme mal spécifiée, unicité du
     maximum) n'est pas établie ici. Le jugement sur jeu simulé
     (section~\ref{sec:fermeture-verifications}) en décrit le
@@ -18289,7 +18737,13 @@ dont la mention d'indépendance est la constante
 \code{MENTION\_INTERVALLE\_FERMETURE}, écrite par
 \code{mention\_independance()} pour la nature \code{intervalle}, comme
 pour le même intervalle sur $O/A$ des étapes \code{positionnement} et
-\code{validation} (section~\ref{sec:brut-statuts}). Il \textbf{n'est pas calibré} aux âges
+\code{validation} (section~\ref{sec:brut-statuts}), sous la cause du
+décès seule (\code{etat\_de = "tete"}~; aucune table de la fermeture
+n'est un jeu par porteur de l'état de départ, issue~\#403, décision
+M697)~: la fermeture sous une transition du contrat (rachat), encore
+acceptée, recevrait ce texte~; elle sera refusée par l'issue~\#461
+(\textbf{limite connue}, codée en échec attendu,
+section~\ref{sec:fermeture-verifications}). Il \textbf{n'est pas calibré} aux âges
 remplacés de la plage d'ajustement, où la loi a été ajustée sur ces mêmes
 observations, à travers la table construite sous Denuit-Goderniaux et
 Kannisto~K1, directement sous Kannisto~K2, dont la vraisemblance porte
@@ -19069,13 +19523,29 @@ biais de forme de~K1~; \code{FORME\_KANNISTO},
 d'\code{ECARTS\_KANNISTO}~; absence de «~(données de population),~»
 (témoin de mutation)~; la phrase du certificateur et le titre de la
 section de cohérence du rapport figé le sont dans
-\code{tests/unitaires/test\_rapport.R}. Le témoin d'une mention collée
+\code{tests/unitaires/test\_rapport.R}. Pour la réserve des intervalles
+de~K2 (issue~\#452, test «~\#452 (N)~»)~:
+\code{MENTION\_INTERVALLE\_FERMETURE} exactement une fois sur
+\code{intervalles\_parametres}, en fin de statut, et sur
+\code{intervalle\_force\_cellule}, avant «~; aux âges de la plage
+d'ajustement seulement~»~; ni «~hétérogénéité~» ni «~surdispersion~»
+dans \code{STATUTS\_KANNISTO\_K2}~; «~unités d'observation
+indépendantes~» sur les lignes \code{intervalles\_parametres},
+\code{intervalle\_force\_cellule} et \code{intervalle}, et sur aucune
+autre~; aucune mention sur \code{parametres\_estimes} (estimation
+ponctuelle, issue~\#159). Le témoin d'une mention collée
 sans marquage UTF-8 n'est pas dans la batterie unitaire, qui installe le
 package sous une locale UTF-8, où la mutation survit~: c'est
 \code{tests/controles/locale\_c.R}, qui compare les rapports figés des
 plans de référence sous C et sous C.UTF-8. Le contrôle du graphe des
 modules (test T67) admet l'arête de \code{fermeture} vers \code{brut}
-pour \code{mention\_independance()} seule.
+pour \code{mention\_independance()} seule. Un échec attendu (issue~\#403,
+renvoi à l'issue~\#461) code le défaut connu de la fermeture sous une
+transition du contrat~: un plan de fermeture de Denuit-Goderniaux sur un
+jeu d'agrégats, avec positionnement, sous \code{en\_cours} $\to$
+\code{rachat}, devrait être refusé et est accepté, le statut
+\code{intervalle} portant la cause du décès~; il deviendra un test
+ordinaire avec l'issue~\#461, qui fixera le motif du refus.
 Le plan de référence R18 (section~\ref{sec:non-regression}) fige une
 fermeture de Denuit-Goderniaux sur la table lissée de R15, R19 une
 fermeture de Kannisto~K2 sur la même table
@@ -19470,11 +19940,14 @@ une \emph{hypothèse}, non isolée.\par}
 \textbf{Ce que le jugement n'établit pas.} Les constats valent pour les
 lois, l'exposition (un segment, facteurs~1, un profil de portefeuille),
 la plage d'ajustement, $x_r$ et $\omega$ simulés. Ils ne couvrent
-\textbf{ni la surdispersion ni la dépendance entre contrats d'une même
-tête}~: les jeux comptent une tête par contrat, et les décès y sont, par
-cellule, exactement de Poisson conditionnellement à l'exposition~; que
-les intervalles de~K2 soient trop étroits en cas de surdispersion
-(section~\ref{sec:fermeture-kannisto}) n'est ni quantifié ni démenti. Ils
+\textbf{ni la dépendance entre contrats d'une même tête ni la
+surdispersion qu'elle entraîne}~: les jeux comptent une tête par contrat (unités d'observation
+indépendantes), et les décès y suivent le modèle de survie, dont la
+vraisemblance a la forme de Poisson sans que la loi du nombre de décès
+par cellule soit exactement de Poisson~; que les intervalles de~K2
+soient trop étroits sous une dépendance positive entre contrats d'une
+même tête (section~\ref{sec:fermeture-kannisto}, résultat
+asymptotique) n'est ni quantifié ni démenti. Ils
 n'établissent pas \textbf{l'unicité du maximum} de~K2, qui reste non
 établie~: ils constatent seulement que l'algorithme converge (état
 \code{convergee}) dans chaque réplication. Les critères chiffrés (M1) à
@@ -19524,7 +19997,7 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{FORME\_DENUIT\_GODERNIAUX} & constante & --- & texte fixe de forme et d'adéquation de Denuit-Goderniaux (A5~; section~\ref{sec:fermeture-denuit-goderniaux}) \\
 \catalogue{fonctions-fermeture}{REFERENCE\_METHODE\_DENUIT\_GODERNIAUX} & constante & --- & référence de méthode de Denuit-Goderniaux (note II1291-11 v1.4, §~2.5~; note II1291-15 v1.5, §~6, pour l'adéquation~; adresses, dates et SHA-256~; article de 2005 non lu) \\
 \catalogue{fonctions-fermeture}{ECARTS\_DENUIT\_GODERNIAUX} & constante & --- & écarts documentés de Denuit-Goderniaux (décision M80) \\
-\catalogue{fonctions-fermeture}{MENTION\_INTERVALLE\_FERMETURE} & constante & --- & mention d'indépendance des unités du statut \code{intervalle} des quatre tables de statuts de l'étape, écrite une fois par la fonction de \code{R/brut.R} pour la nature \code{intervalle} et marquée UTF-8 (règle de \code{texte\_moteur()}), faute de quoi \code{paste()} en traduirait les octets sous la locale C (issue~\#443~; section~\ref{sec:fermeture-observations}) \\
+\catalogue{fonctions-fermeture}{MENTION\_INTERVALLE\_FERMETURE} & constante & --- & mention d'indépendance des unités du statut \code{intervalle} des quatre tables de statuts de l'étape et des lignes \code{intervalles\_}\allowbreak\code{parametres} et \code{intervalle\_}\allowbreak\code{force\_cellule} de \code{STATUTS\_KANNISTO\_K2} (trois lignes de~K2, issue~\#452), écrite une fois par la fonction de \code{R/brut.R} pour la nature \code{intervalle} et marquée UTF-8 (règle de \code{texte\_moteur()}), faute de quoi \code{paste()} en traduirait les octets sous la locale C (issue~\#443~; section~\ref{sec:fermeture-observations}) \\
 \catalogue{fonctions-fermeture}{STATUTS\_FERMETURE} & constante & --- & \code{data.frame} (\code{grandeur}, \code{statut})~: statuts des grandeurs de l'étape sous Denuit-Goderniaux (E2.20), toujours toutes les lignes~; textes communs repris par les autres méthodes \\
 \catalogue{fonctions-fermeture}{SORTIE\_INTENSITE\_ANALYTIQUE} & constante & --- & troisième ligne de \code{sorties} sous Kannisto (section~\ref{sec:fermeture-kannisto}) \\
 \catalogue{fonctions-fermeture}{FORME\_KANNISTO} & constante & --- & texte fixe de forme et d'adéquation de Kannisto \\
@@ -20271,7 +20744,15 @@ l'hypothèse nulle restitué dans les paramètres
 renvoie à ces statuts sans conclure au sens~: «~unités d'observation
 indépendantes (sous l'unité contrat, les décès sont sur-dispersés~: sens
 de l'erreur propre à chaque grandeur, colonne statut de
-etapes/validation/resultat/statistiques)~»~; jusqu'à l'issue~\#361, il
+etapes/validation/resultat/statistiques)~» sous une transition dont l'état
+de départ est porté par la tête (décès), et, depuis l'issue~\#403, sous
+une transition du contrat (rachat), «~unités d'observation indépendantes
+(sous l'unité contrat, les contrats d'une même tête sont supposés
+indépendants~: sens de l'erreur en cas de dépendance propre à chaque
+grandeur, colonne statut de etapes/validation/resultat/statistiques)~»
+(parenthèse écrite une fois, par porteur de l'état de départ, par
+\code{parenthese\_unite\_validation()}, non dérivée de
+\code{mention\_independance()}~; ci-dessous)~; jusqu'à l'issue~\#361, il
 disait «~(l'unité contrat rend les tests anti-conservateurs)~», ce qui
 est faux à petits attendus et pour les tests de nature \code{niveau}
 (ci-dessous). Ce sens de
@@ -20377,13 +20858,121 @@ même tête entre segments (section~\ref{sec:homogeneite})~; \code{credibilite},
 crédibilité de \code{wh\_poisson} (section~\ref{sec:lissage-poisson})~;
 \code{brut\_intervalle} et \code{brut\_variance}, dont la cause est la
 dépendance des contrats d'une même tête (section~\ref{sec:brut-statuts}).
-L'appellent \code{STATUTS\_BRUT}, \code{STATUTS\_LISSAGE\_POISSON},
-\code{STATUTS\_POSITIONNEMENT}, \code{STATUTS\_VALIDATION},
-\code{STATUTS\_VALIDATION\_POSITIONNEE}, \code{STATUTS\_IMPORTANCE}
-(section~\ref{sec:importance-exclusions}), \code{STATUTS\_HOMOGENEITE}
-et \code{HYPOTHESE\_HOMOGENEITE}~; le contrôle C1 de
+L'appellent, à l'installation, \code{STATUTS\_BRUT}, sept jeux de
+textes par porteur de l'état de départ (ci-dessous~: statuts du lissage
+de Poisson, du positionnement, de la validation sous \code{independante}
+et \code{ajustee\_hors\_outil} puis sous \code{positionnee}, de
+l'importance des exclusions, section~\ref{sec:importance-exclusions},
+de l'homogénéité, et son hypothèse nulle), et la constante
+\code{MENTION\_INTERVALLE\_FERMETURE}
+(section~\ref{sec:fermeture-observations})~; le contrôle C1 de
 \code{tests/unitaires/test\_independance\_unites.R} vérifie qu'aucune
 autre source n'écrit la mention (section~\ref{sec:verifications-brut}).
+
+{\sloppy\textbf{Cause selon le porteur de l'état de départ} (issue~\#403~;
+spécification d'\code{actuary-approfondi}, commentaire 7405982842 de
+l'issue, §~2~; décision du mainteneur M696 du 04/12/2026, qui limite
+l'issue à la cause). La cause «~les décès sont sur-dispersés~» décrit la
+transition du décès, dont l'état de départ est porté par la tête~: un
+décès est partagé par tous les contrats de la tête, ce qui est le cas
+limite d'une dépendance positive parfaite entre ces contrats. Sous une
+transition dont l'état de départ est porté par le contrat (rachat),
+l'événement est propre au contrat, et la dépendance entre contrats d'une
+même tête y est comportementale, de signe non établi~: la cause du décès
+y serait fausse. Pour les neuf natures autres que \code{brut\_*}, la
+cause dépend donc de l'argument \code{etat\_de} de
+\code{mention\_independance()}, champ \code{etat\_de} de la transition
+du plan (constante \code{TRANSITIONS}, section~\ref{sec:controles-donnees})~:
+sous \code{tete}, les textes ci-dessus, inchangés~; sous \code{contrat},
+après le préfixe commun, «~les contrats d'une même tête sont supposés
+indépendants (relevé tetes\_multi\_contrats de l'étape donnees)~; s'ils
+sont positivement dépendants, les événements de la transition sont
+sur-dispersés et~» puis la conséquence, pour les sept natures dont la
+conséquence a un sens établi sous une dépendance positive (\code{tests},
+\code{intervalle}, \code{credibilite}, \code{variance},
+\code{ecart\_minimal}, \code{contraste\_segments},
+\code{tests\_segments}), et «~les contrats d'une même tête sont supposés
+indépendants (relevé tetes\_multi\_contrats de l'étape donnees)~; s'ils
+sont dépendants, quel que soit le signe de la dépendance,~» puis la
+conséquence, pour \code{valeur\_h0} et \code{niveau}. La conséquence
+propre à la nature est la même sous les deux valeurs. Ces choix
+reposent sur des raisonnements, non sur des constats de simulation
+(spécification, §~2)~: une covariance $c > 0$ entre les décomptes de
+deux contrats d'une même tête ajoute $2c$ à la variance de leur somme,
+qui dépasse alors celle de l'indépendance ($\varphi > 1$), d'où les
+mêmes conséquences, asymptotiques là où elles le sont sous le décès,
+pour les tests, les intervalles, la variance et les bornes de
+crédibilité~; l'énoncé «~même segment, $V_{ss}$ sous-estimée~» des
+natures de segments vaut pour toute dépendance positive, le décès
+partagé en étant le cas limite~; une dépendance négative inverserait les
+sens au premier ordre, ce que le texte ne dit pas, comme pour
+\code{brut\_*}~; pour \code{valeur\_h0} et \code{niveau}, l'écart existe
+quel que soit le signe. Un choc commun entre têtes n'est pas ajouté à la
+cause (spécification, §~2, point~4), limite qui vaut aussi sous le
+décès. Les natures \code{brut\_intervalle} et \code{brut\_variance}
+gardent leur texte sous les deux valeurs, leur cause nommant déjà les
+contrats d'une même tête~: \code{etat\_de} est \textbf{exigé, sans
+défaut}, pour les neuf autres natures, et \textbf{interdit} pour
+\code{brut\_*}~; il se passe par son nom et doit être un \code{character}
+de longueur~1, sans attribut, non \code{NA}, valeur de
+\code{ETATS\_DE\_MENTION} (\code{c("tete", "contrat")}), sinon erreur de
+programmation (\code{etat\_de\_mention\_admis()}). Ce domaine est écrit
+dans \code{R/brut.R} sans lire \code{TRANSITIONS}, définie dans
+\code{R/donnees.R}~: sans champ \code{Collate} dans \code{DESCRIPTION},
+les fichiers de \code{R/} s'évaluent à l'installation dans l'ordre
+alphabétique, \code{brut.R} avant \code{donnees.R}, et une lecture de
+\code{TRANSITIONS} lierait la validité de la fonction à la place du
+fichier appelant~; l'égalité des deux ensembles est un test unitaire.
+Les neuf constantes de textes qui en dépendent sont des \textbf{jeux
+par porteur de l'état de départ}, de suffixe \code{\_PAR\_ETAT\_DE}~:
+les sept qui portent la mention
+(\code{STATUTS\_LISSAGE\_POISSON\_}\allowbreak\code{PAR\_ETAT\_DE},
+\code{STATUTS\_POSITIONNEMENT\_}\allowbreak\code{PAR\_ETAT\_DE},
+\code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE},
+\code{STATUTS\_VALIDATION\_POSITIONNEE\_}\allowbreak\code{PAR\_ETAT\_DE},
+\code{STATUTS\_IMPORTANCE\_}\allowbreak\code{PAR\_ETAT\_DE},
+\code{STATUTS\_HOMOGENEITE\_}\allowbreak\code{PAR\_ETAT\_DE} et
+\code{HYPOTHESE\_HOMOGENEITE\_}\allowbreak\code{PAR\_ETAT\_DE}) et
+les deux hypothèses nulles de la validation,
+\code{HYPOTHESE\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE} et
+\code{HYPOTHESE\_VALIDATION\_POSITIONNEE\_}\allowbreak\code{PAR\_ETAT\_DE}, dont la
+parenthèse d'unité ne porte pas la mention. Chacun est une liste nommée
+\code{tete}, \code{contrat}, construite à l'installation par
+\code{jeux\_par\_etat\_de()} (un appel de la fonction de construction
+par valeur) et lue par \code{selon\_etat\_de()} seule, qui contrôle
+\code{etat\_de} et la forme du jeu~; une garde sur le code vérifie que
+tout symbole de suffixe \code{\_PAR\_ETAT\_DE} de \code{R/*.R} est sa
+définition par \code{jeux\_par\_etat\_de()} ou le premier argument de
+\code{selon\_etat\_de()}. \code{construire\_table()} passe
+\code{p\$transition\$etat\_de} une fois par étape à
+\code{calculer\_lissage()}, \code{calculer\_positionnement()},
+\code{calculer\_validation()} et \code{calculer\_homogeneite()}, qui le
+contrôlent à l'entrée (absent, puis hors de la forme admise~: erreur de
+programmation nommant la fonction), même là où aucun jeu n'est lu
+(\code{wh\_quadratique}, relation \code{lissee})~;
+\code{statuts\_validation()} fait le même contrôle sous toute relation,
+et \code{calculer\_importance\_exclusions()} lit \code{etat\_de} sur les
+valeurs validées \code{p}. \code{STATUTS\_VALIDATION\_LISSEE} reste une
+table simple, dérivée de l'élément \code{tete} de
+\code{STATUTS\_VALIDATION\_PAR\_ETAT\_DE}
+(\code{statuts\_validation\_lissee\_depuis()}), aucune de ses lignes ne
+portant la mention~; la dérivation depuis l'élément \code{contrat} donne
+la même table (test). Dans le présent document, le nom d'une table de
+statuts ou d'une hypothèse nulle sans suffixe (\code{STATUTS\_VALIDATION},
+\code{HYPOTHESE\_HOMOGENEITE}\ldots) désigne l'élément du jeu sous
+l'\code{etat\_de} de la construction~; les textes cités avec la cause
+«~les décès sont sur-dispersés~» sont ceux de l'élément \code{tete}, et
+l'élément \code{contrat} n'en diffère que par la cause et, dans la
+parenthèse d'unité des deux hypothèses nulles de la validation, par
+«~en cas de dépendance~» (ci-dessus). La fermeture
+reste sous la cause du décès seule (\code{MENTION\_INTERVALLE\_FERMETURE},
+aucune de ses tables n'étant un jeu~; décision M697)~:
+\textbf{limite connue}, la fermeture sous une transition du contrat,
+encore acceptée, sera refusée par l'issue~\#461 (défaut connu codé en
+échec attendu, section~\ref{sec:fermeture-verifications}). Autre
+\textbf{limite connue}~: sous une transition du contrat, des textes de statut et
+d'hypothèse, hors de la mention d'indépendance et de la parenthèse
+d'unité, parlent encore de décès (issue~\#460).\par}
 Sous \code{lissee}, aucune ligne ne porte la mention (issue~\#329)~: les
 seules lignes de loi produites, \code{khi2\_pearson}/\allowbreak\code{p\_asymptotique}
 et \code{deviance}/\allowbreak\code{p\_asymptotique}, disent déjà
@@ -20812,7 +21401,10 @@ relation \code{independante}, sur un autre plan (avis de forme, F6).
 \textbf{Sous la relation \code{lissee}} (issue~\#224, option L-b~;
 décision D7, M413~; constantes \code{HYPOTHESE\_VALIDATION\_LISSEE} et
 \code{STATUTS\_VALIDATION\_LISSEE}, cette dernière dérivée de
-\code{STATUTS\_VALIDATION} par remplacement, aux mêmes lignes). Les
+l'élément \code{tete} de \code{STATUTS\_VALIDATION\_PAR\_ETAT\_DE} par
+remplacement, aux mêmes lignes, par
+\code{statuts\_validation\_lissee\_depuis()}~; table simple, la même sous
+les deux valeurs d'\code{etat\_de}, issue~\#403). Les
 attendus sont ceux de la table lissée, $A_c = E^c_c \mu_c$, $\mu_c =
 -\ln(1 - g_c)$. La table est ajustée sur ces décès~: $A_c$ dépend des
 $D_c$ par le lissage, et \textbf{aucune loi de $D_c$ sous une hypothèse
@@ -21349,8 +21941,11 @@ n'étant appariée (différence voulue avec l'étape \code{validation}).\par}
     \code{eliminer\_sans\_soustraction()} (depuis l'issue~\#334, à la place
     de \code{solve()}), \code{pchisq()}, \code{dbinom()},
     \code{rmultinom()}.
-  \item \textbf{Statut} (E2.20~; constante \code{STATUTS\_HOMOGENEITE},
-    rendue dans \code{etapes\$homogeneite\$parametres\$statuts}, qui fait
+  \item \textbf{Statut} (E2.20~; \code{STATUTS\_HOMOGENEITE}, élément
+    sous l'\code{etat\_de} de la construction du jeu
+    \code{STATUTS\_HOMOGENEITE\_PAR\_ETAT\_DE} (issue~\#403,
+    section~\ref{sec:validation-statistiques}),
+    rendu dans \code{etapes\$homogeneite\$parametres\$statuts}, qui fait
     foi)~: décomptes de strates et de groupes et ddl, exacts~; $T$ et
     $z_s$, approximation numérique (depuis l'issue~\#334, le statut de
     \code{statistique} nomme la référence d'attendu $A$ le plus grand,
@@ -21425,7 +22020,10 @@ n'étant appariée (différence voulue avec l'étape \code{validation}).\par}
     établi en général à petits attendus, ou si des contrats d'une même
     tête sont dans des segments différents (V\_ss la surestimant alors
     dans certains cas)~» (texte de la décision du mainteneur du
-    29/11/2026, issue~\#374)~: $z_s$ ne donne aucune p-valeur,
+    29/11/2026, issue~\#374)~; ces deux textes sont ceux du décès, et,
+    sous une transition du contrat, la cause du contrat (dépendance
+    positive) remplace «~les décès sont sur-dispersés~»
+    (section~\ref{sec:validation-statistiques}, issue~\#403)~: $z_s$ ne donne aucune p-valeur,
     et la conséquence d'un test ne le décrit pas~; ce que la
     sur-dispersion atteint est la variance $V_{ss}$, calculée sous $H_0$
     pour des unités indépendantes, qui sert à le réduire (avis
@@ -21528,16 +22126,24 @@ n'étant appariée (différence voulue avec l'étape \code{validation}).\par}
     différents, l'erreur de niveau est donc de sens non établi en
     général, comme le dit le texte \code{tests\_segments}~: conservatrice
     dans le cas~(E2), elle peut être de l'un ou l'autre sens dans le
-    cas~(E3) selon les parts d'exposition (résultat asymptotique)~;
-    aucun cas anti-conservateur n'a encore été constaté en simulation
-    sous des segments différents (issue~\#402). Le texte de la nature
+    cas~(E3) selon les parts d'exposition (résultat asymptotique). Deux
+    cas anti-conservateurs sont constatés en simulation sous des
+    segments différents, là où la loi limite prévoit un niveau
+    supérieur au niveau nominal~: à deux segments, des têtes à deux
+    contrats dans un même segment et un dans l'autre, et l'exemple
+    à trois segments ci-dessus, construit à exposition du troisième
+    segment dominante (\emph{constat de simulation} hors CI, sens prévu
+    par la loi limite, \emph{résultat asymptotique}~; issue~\#402,
+    ci-dessous)~; un constat mesure un cas, il ne démontre pas le sens
+    de l'erreur. Le texte de la nature
     \code{tests} reste celui de la validation contre une table, dont les
     statistiques ne sont pas des contrastes entre segments. Pour
     $\theta_{80}$, nature \code{ecart\_minimal} (ci-dessous), atteinte par
-    la même cause. \textbf{Limite connue}~: sous une transition du
-    contrat (rachat), le préfixe commun dit encore «~les décès sont
-    sur-dispersés~», alors que l'événement est propre au contrat
-    (issue~\#403). Jusqu'à l'issue~\#359, ces statuts, \code{z} compris,
+    la même cause. Jusqu'à l'issue~\#403, sous une transition du
+    contrat (rachat), la cause disait aussi «~les décès sont
+    sur-dispersés~», alors que l'événement est propre au contrat~;
+    elle est depuis celle du contrat (dépendance positive pour ces
+    trois natures, section~\ref{sec:validation-statistiques}), d'autres textes des statuts parlant encore de décès (issue~\#460). Jusqu'à l'issue~\#359, ces statuts, \code{z} compris,
     finissaient par la constante \code{INDEPENDANCE\_HOMOGENEITE}, «~\ldots{}
     sur-dispersés et le test est anti-conservateur (p-valeurs trop
     petites)~», énoncé sans la réserve des petits attendus~; la constante
@@ -22266,7 +22872,9 @@ p-valeur n'y est comparée à un niveau.
     général (theta\_80 trop éloigné de 1 dans certains cas) si des
     contrats d'une même tête sont dans des segments différents~»
     (texte de l'avis D4 d'\code{actuary-}\allowbreak\code{approfondi},
-    issue~\#374, décision M604)~; sous une
+    issue~\#374, décision M604~; texte sous le décès, la cause du contrat
+    le remplaçant sous une transition du contrat,
+    section~\ref{sec:validation-statistiques}, issue~\#403)~; sous une
     sur-dispersion $\phi > 1$, un test de niveau réel de 5~\% demande la
     non-centralité $\phi\lambda_{80}$, si bien que les deux branches
     réelles sont plus éloignées de~1 (spécification, Q3)~: c'est le
@@ -22665,14 +23273,29 @@ un ou deux contrats, segment donné par le rang du contrat dans sa tête
 (\code{s1}, \code{s2}), aucune tête à deux contrats dans un même segment
 (identité exacte)~; sous le rachat avec \code{id\_tete} (cas
 constructible depuis l'issue~\#380), étape produite sous l'unité
-contrat, hypothèse nulle égale à \code{HYPOTHESE\_HOMOGENEITE},
+contrat, hypothèse nulle égale à l'élément \code{contrat} de
+\code{HYPOTHESE\_HOMOGENEITE\_PAR\_ETAT\_DE},
 mention \code{tests\_segments} en fin de l'hypothèse nulle et des trois
 p-valeurs, \code{contraste\_segments} en fin de \code{z},
-\code{ecart\_minimal} en fin des deux $\theta_{80}$, textes exacts, et
+\code{ecart\_minimal} en fin des deux $\theta_{80}$, sous la cause du
+contrat (issue~\#403, test T4), textes exacts, et
 absence des textes antérieurs (dont le texte intermédiaire de
-\code{contraste\_segments})~; l'étape \code{identical()} avec et sans
-\code{id\_tete}, les statuts étant constants~; sous le décès sans
-\code{id\_tete}, même jeu, les mêmes mentions. \textbf{Contrôle exact sans
+\code{contraste\_segments}), aucune chaîne de l'objet résultat ne portant
+«~les décès sont sur-dispersés~»~; l'étape \code{identical()} avec et sans
+\code{id\_tete}, les statuts étant constants par porteur de l'état de
+départ~; sous le décès sans \code{id\_tete}, même jeu, les mêmes
+mentions sous la cause du décès, textes antérieurs à l'issue~\#403
+(test T5)~; deux autres constructions sous le rachat du même jeu, avec
+une table de référence de rachat constante (T4, seconde partie)~: (a)
+positionnement par SMR, validation de la table positionnée et
+\code{importance\_exclusions}, (b) lissage \code{wh\_poisson} à
+$\lambda$ déclaré et validation sous \code{independante}~; statuts de
+chaque étape et hypothèse nulle de la validation égaux aux éléments
+\code{contrat} des jeux (identité exacte~; sous (b), ligne
+\code{segments/}\allowbreak\code{parametre\_lissage} retirée des statuts
+du lissage, $\lambda$ étant déclaré), décomptes des deux causes du
+contrat (dépendance positive, signe quelconque) égaux aux attendus
+calculés à la main, et aucune cause du décès. \textbf{Contrôle exact sans
 aléa} (critère~3)~: deux segments, strate unique, $O \sim
 \mathcal{B}\bigl(D, p(\theta)\bigr)$, rejet si $T \ge
 \chi^2_{1,\,0{,}95}$~; $\pi \in \{0{,}5~; 0{,}25~; 0{,}10~; 0{,}02\}$,
@@ -22888,9 +23511,12 @@ confirmé~»~; (L2)~\code{E1\_deux} et \code{E3b}, «~anti-conservateur
 (sens de (E1), de (E3)(b), confirmé)~» si la borne inférieure dépasse
 $\alpha$, sinon «~sens non confirmé~» («~(E3)(b)~» désigne, dans l'avis
 D4, l'exemple à trois segments du cas~(E3), qui y était attendu
-anti-conservateur~; voir la lecture ci-dessous~; l'en-tête du script, qui
-reprend ce libellé, sera réécrit par l'issue~\#402, commentaire
-7255180078)~; (L3)~\code{ref}, «~compatible
+anti-conservateur~; voir la lecture ci-dessous~; l'en-tête du script
+cite ce libellé tel quel, comme règle propre au passage du 28/11/2026,
+et précise, depuis l'issue~\#402 (critère du commentaire 7255180078,
+commit \code{d43e8ea}), que cet exemple n'est anti-conservateur en
+niveau que si $\pi_3 > 0{,}560$, résultat asymptotique à recouvrement
+complet)~; (L3)~\code{ref}, «~compatible
 avec alpha~» si l'intervalle contient~$\alpha$, sinon «~écart de taille
 détecté~»~; le reste est descriptif, sans verdict, et jamais
 «~établi~». Deux réserves sur cette règle~: les cinq intervalles à
@@ -22935,16 +23561,146 @@ chacun des vingt premiers jeux du scénario, avec la force de mortalité de la
 loi vraie, le niveau asymptotique qui en découle est inférieur au niveau
 nominal dans les vingt jeux (\emph{approximation numérique} de la loi limite
 sur des expositions simulées~; valeurs et méthode au commentaire
-7255391636 de la PR~\#401, avis d'\code{actuary} du 29/11/2026). Un constat complémentaire, qui chercherait un cas
-anti-conservateur sous des segments différents, est l'objet de
-l'issue~\#402. Le passage a été fait avec le script d'empreinte MD5
+7255391636 de la PR~\#401, avis d'\code{actuary} du 29/11/2026). Le constat complémentaire, qui
+cherche un cas anti-conservateur sous des segments différents là où la loi
+limite le prévoit, est décrit ci-après (issue~\#402). Le passage a été fait avec le script d'empreinte MD5
 \code{dfbe30ecaf3b028053a8f511b153139d}~; la garde du nombre de jeux
 a été ensuite resserrée (au plus 3\,999 au lieu de 4\,000, pour que les
 graines restent dans la plage), d'où l'empreinte
 \code{023e1e96353e0ca423de9a9f6825a284}, sans effet sur le passage par
 défaut~: repassé par \code{docwriter} le 29/11/2026 avec ce script, sur
 une copie de l'arbre du commit \code{a7c1117}, le constat donne les
-mêmes taux, les mêmes intervalles et la même lecture.\par}
+mêmes taux, les mêmes intervalles et la même lecture. L'en-tête du script
+a été réécrit ensuite, commentaires seuls (issue~\#402, commit
+\code{d43e8ea}~; aucune ligne de code exécutée changée), d'où l'empreinte
+\code{4bb197235fa5d83bf19e2a3c090f875d}.\par}
+
+\medskip
+\noindent
+{\sloppy\textbf{Constat de simulation hors CI~: contrats d'une même tête
+dans des segments différents, à niveau asymptotique prévu} (issue~\#402,
+spécification d'\code{actuary-}\allowbreak\code{approfondi},
+commentaire 7406006429 de l'issue~\#402~; script
+\code{tests/mesures/}\allowbreak\code{constat\_segments\_tete\_homogeneite\_e3.R}~;
+aides en R de base, écrites en ASCII seul pour être chargées par
+\code{sys.source()} sous les locales C et latin-1, dans
+\code{tests/mesures/}\allowbreak\code{outils\_niveau\_homogeneite.R}~;
+tests NH1 à NH10 dans
+\code{tests/unitaires/}\allowbreak\code{test\_niveau\_homogeneite.R}~;
+commit \code{3862ea1}~; graines dans la plage $[22\,211\,200~;\
+22\,271\,199]$, déclarée dans
+\code{tests/controles/}\allowbreak\code{graines\_admises.csv}~: jeu~$r$
+du scénario~$k$ sous $22\,211\,200 + 20\,000\,(k - 1) + r$, graine du plan
+sous $22\,211\,200 + 20\,000\,(k - 1) + 10\,000 + r$, constante
+\code{GRAINE\_SEGMENTS\_E3} des aides, aucune autre source d'aléa).
+\emph{Question}~: là où la loi limite du test global prévoit un niveau
+supérieur au niveau nominal sous des segments différents (cas~(E3)), le
+taux de rejet le constate-t-il sur le simulateur du package, et
+s'accorde-t-il avec le niveau prévu~? \emph{Modèle}~: celui du constat
+précédent (loi, portefeuille \code{uniforme\_multi}, période, plan,
+étape \code{homogeneite}, $B = 99$, rejet si $p \le \alpha = 0{,}05$,
+unité contrat sans \code{id\_tete}), à 6\,000~têtes~; rang d'un contrat
+dans sa tête selon \code{order(id\_tete, date\_entree, id\_contrat)},
+dont l'égalité à l'ordre des lignes est contrôlée sur chaque jeu.
+\emph{Scénarios}~: \code{E3a}, un contrat par tête avec probabilité
+$0{,}9$, trois avec probabilité $0{,}1$, celui de rang~1 dans \code{s2},
+ceux de rangs 2 et~3 dans \code{s1} (deux segments, têtes réparties en
+$(2, 1)$ et $(0, 1)$ quand tous leurs contrats sont écrits~: une tête a
+deux contrats dans un même segment, hors de (E2))~; \code{E3b\_dom}, deux contrats par tête, répartis en
+\code{s1} et \code{s2} pour les têtes d'identifiant multiple de~10, le
+seul contrat de rang~1 gardé, en \code{s3}, pour les autres (exemple à
+trois segments du cas~(E3), à exposition de \code{s3} dominante)~;
+\code{temoin}, le seul contrat de rang~1 de chaque tête, dans \code{s1}
+si l'identifiant de la tête vaut 0 modulo~10, dans \code{s2} s'il vaut~5,
+dans \code{s3} sinon (une tête, un contrat~: $\lambda \equiv 1$, niveau
+prévu égal à~$\alpha$)~; $R = 5\,000$, $10\,000$ et $5\,000$~jeux.
+L'hypothèse nulle est exacte pour la raison donnée au constat précédent
+(segment fonction du rang ou de l'identifiant de la tête, contrat de
+rang~2 ou~3 écrit seulement si la tête vit à son entrée~: troncature à
+gauche, sans sélection sur la mortalité). \emph{Sens prévu}~: dans
+\code{E3a}, à recouvrement complet, une tête $(2, 1)$ d'exposition~$a$
+et une tête $(0, 1)$ d'exposition~$b$ donnent, au test à 1~ddl,
+$\lambda = 2b/(3a + b)$ (calcul exact des moments, test NH3), supérieur
+à~1, donc anti-conservateur, dès que $b > 3a$~; dans \code{E3b\_dom},
+si la part de \code{s3} dépasse le seuil d'environ $0{,}560$, établi plus
+haut (point «~Statut~» de la section) à recouvrement complet et à parts
+égales, conditions qu'\code{E3b\_dom} ne réalise qu'approximativement
+(contrat de rang~2 exposé à partir de son entrée, parts variables d'une
+cellule à l'autre)~: le seuil indique le sens, et le niveau prévu de
+chaque jeu, ci-dessous, en tient compte (\emph{résultats
+asymptotiques}). \emph{Niveau prévu} de chaque jeu~: $\lambda$, valeurs
+propres de $E[V]_g^{-1}\operatorname{Var}(U)_g$, sont calculées sur les
+expositions du jeu, sans lire ses décès, avec la force de mortalité de la
+loi vraie, constante par âge entier dans le simulateur~;
+$\operatorname{Var}(U) = \sum_c \mu_c P_c G_c P_c^{\top}$, $P_c = I -
+\pi_c \mathbf{1}^{\top}$, $G_c$ égale à $\operatorname{diag}(E_c)$ plus,
+pour chaque paire de contrats d'une même tête, l'exposition de leur
+recouvrement dans la cellule~$c$ portée aux deux places hors diagonale de
+leurs segments (deux fois sur la diagonale pour une paire d'un même
+segment), et $E[V] = \sum_c \mu_c S_c (\operatorname{diag}\pi_c - \pi_c
+\pi_c^{\top})$~; le recouvrement est obtenu en passant par
+\code{construire\_table()} (étapes \code{donnees} et \code{exposition},
+même plan) des lignes synthétiques des paires~; $T$ a pour loi limite
+$\sum_i \lambda_i \chi^2_1$, lois indépendantes (\emph{résultat
+asymptotique}, têtes en nombre infini, cellules fixées, sous~$H_0$), et
+le niveau prévu $P\bigl(\sum_i \lambda_i \chi^2_1 > \chi^2_{G-1,\,0{,}95}
+\bigr)$ s'évalue en forme close à un terme, par convolution
+(\code{integrate()}) à deux termes, par la méthode d'Imhof (1961)
+au-delà, celle-ci rendue aussi en recoupement (\emph{approximation
+numérique})~; les aides refusent une matrice $E[V]_g$ singulière, un jeu
+sans $\lambda$ positif et une exposition à plusieurs lignes par segment
+et âge. Les tests NH1 à NH7 éprouvent ces formules sur des cas en forme
+close (dont $\lambda \equiv 1$ sans recouvrement, $\lambda_1 = 1 +
+\pi_3$ à recouvrement complet et parts égales, l'invariance au segment
+de référence et le recoupement des approximations), NH8 et NH9 les
+matrices sur des jeux écrits à la main, NH10 les refus. La moyenne
+$\bar n$ et l'écart-type $s_n$ des niveaux prévus des jeux 1 à~100 de
+chaque scénario (mode \code{prevision}) sont écrits en dur dans le
+script, commités avant le passage, et recalculés au passage sur les
+mêmes jeux, à la tolérance \code{TOLERANCE\_PREVISION} du script.
+\emph{Grandeurs}~: taux de rejet par \code{p\_asymptotique}, intervalle
+de Clopper-Pearson à 95~\% (\code{binom.test()}), taux par
+\code{p\_monte\_carlo}, descriptif. \emph{Règle de lecture}, fixée et
+commitée avant tout passage (commit \code{3862ea1}, identique à la
+spécification)~: (L4)~\code{E3a} et \code{E3b\_dom}, «~anti-conservateur
+constaté (sens prévu par la loi limite)~» si la borne inférieure dépasse
+$\alpha$, «~conservateur constaté (contraire au sens prévu)~» si la borne
+supérieure est sous~$\alpha$, sinon «~sens non confirmé~»~;
+(L5)~\code{temoin}, «~compatible avec alpha~» si l'intervalle
+contient~$\alpha$, sinon «~écart de taille détecté~»~; (L6)~les trois,
+«~compatible avec le niveau prévu~» si $\bar n$ est dans l'intervalle
+élargi de $1{,}96\,s_n/10$ de part et d'autre, sinon «~écart au niveau
+prévu~», remonté à \code{actuary}~; (L6) n'est pas lue si le recontrôle
+de la prévision échoue~; un jeu à \code{p\_asymptotique} manquant est
+exclu du dénominateur, compté et remonté~; aucune correction de
+multiplicité, jamais «~établi~». \emph{Essai déclaré}~: deux essais
+courts du 04/12/2026 (jeux 1 à~3, puis 1 à~10 de chaque scénario) ont
+affiché des taux de rejet avant le commit de la règle, sans lecture~; la
+règle, publiée avant ces essais, est restée inchangée, leurs jeux restent
+dans le passage, et l'avis d'\code{actuary-}\allowbreak\code{approfondi}
+juge la préregistration non compromise~; le mode \code{essai} n'affiche
+plus les taux. \emph{Statut}~: le taux observé est un \emph{constat de
+simulation}, d'erreur de Monte-Carlo $\sqrt{p(1 - p)/R}$ due à~$R$~; le
+niveau prévu est un \emph{résultat asymptotique} évalué par
+\emph{approximation numérique} sur des expositions simulées, et $\bar n$
+porte sa propre erreur de Monte-Carlo, $s_n/10$~; l'erreur de chaque
+p-valeur de Monte-Carlo, due à~$B$, et l'erreur d'estimation de chaque
+jeu en sont distinctes~; l'écart à distance finie entre loi limite et
+taux observé n'est quantifié que par le témoin. Les valeurs ne sont pas
+reproduites ici (E3.4)~; elles sont, avec la plateforme, dans le
+commentaire 7419876482 de la PR~\#456 (passage du 04/12/2026, sur
+l'arbre propre du commit \code{d43e8ea}, script d'empreinte MD5
+\code{ed4e239be6eecfc45a80a986d13b6f17}, aides
+\code{cac39c58ddf995755727d6ca03417178}). \textbf{Lecture du passage
+unique}~: (L4), anti-conservateur constaté (sens prévu par la loi limite)
+pour \code{E3a} et pour \code{E3b\_dom}~; (L5), \code{temoin} compatible
+avec~$\alpha$~; (L6), compatible avec le niveau prévu pour les trois
+scénarios, ce qui, pour le témoin, où $\lambda \equiv 1$ fixe le niveau
+prévu à~$\alpha$, ne fait que redire (L5)~; recontrôle de la prévision
+tenu~; aucun jeu à \code{p\_asymptotique} manquant, rien n'est remonté à
+\code{actuary}. Ni d'autres répartitions que ces trois scénarios, ni des
+données réelles, où une hétérogénéité non observée ferait tomber
+l'hypothèse nulle exacte, ne sont couvertes.\par}
 
 \subsection{Étape \code{coherence\_regularite}~: cohérence des taux et régularité}
 \label{sec:coherence-regularite}
@@ -23343,7 +24099,10 @@ l'option~(b) de la question Q5, écartée. Pour \code{tete\_segment\_incoherent}
 cette classe laisse sans mesure le biais de sélection de son exclusion sous
 une transition de la personne quand le segment est un attribut du contrat
 (section~\ref{sec:unite-observation}, «~Segment d'une tête selon la
-transition~», point~2~; issues~\#380 et~\#400). En unité contrat, le contrefactuel
+transition~», point~2~; issue~\#380)~; il en va de même des trois autres
+motifs de tête, dont l'exclusion peut dépendre de l'issue
+(section~\ref{sec:controles-donnees}, «~Exclusion d'un motif de tête ou
+d'unité~: sélection sur l'issue~»~; issue~\#400). En unité contrat, le contrefactuel
 d'un contrat dupliqué réintégrerait toutes ses copies~: un contrat présent
 $k$ fois y compterait $k$ fois ses événements et son exposition, ce qui
 laisse le SMR ponctuel peu changé mais rend l'intervalle anti-conservateur~;
@@ -23701,7 +24460,9 @@ cellule retirée n'a d'exposition retenue), \code{cellule\_sans\_valeur\_table},
 produite reste une ligne de sa table, de valeur \code{NA}, avec son état.
 
 \medskip
-\textbf{Statuts} (E2.20~; constante \code{STATUTS\_IMPORTANCE}, rangée dans
+\textbf{Statuts} (E2.20~; \code{STATUTS\_IMPORTANCE}, élément sous
+l'\code{etat\_de} de la construction du jeu
+\code{STATUTS\_IMPORTANCE\_PAR\_ETAT\_DE}, issue~\#403, rangé dans
 \code{parametres\$statuts}, une ligne par table et grandeur)~: volumes,
 lignes par motif et événements déclarés~: \textbf{décomptes exacts}~;
 événements et jours retirés~: décomptes exacts, exposition centrale
@@ -23727,7 +24488,9 @@ comparateur~2) se terminent par l'hypothèse d'indépendance des unités
 contrat, les décès sont sur-dispersés et l'intervalle est trop étroit à
 attendus grands (résultat asymptotique), l'écart de couverture étant de
 sens non établi en général à petits attendus~» (texte qualifié par
-l'issue~\#359),
+l'issue~\#359~; texte sous le décès, la cause du contrat le remplaçant
+sous une transition du contrat, section~\ref{sec:validation-statistiques},
+issue~\#403),
 ou, pour le rapport de variance, «~\ldots{} et $\operatorname{Var}(\hat A)$
 est sous-estimée~» (résultat exact~: $\hat A = \sum_c
 (E^c_{e,c}/E^c_{r,c}) D_{r,c}$ est une combinaison à coefficients
@@ -24184,17 +24947,19 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{ELEMENTS\_BLOC\_REPLICATIONS} & constante & --- & $2^{22}$~: éléments au plus d'un bloc de réplications \\
 \catalogue{fonctions-validation}{N\_MAX\_PRODUITS\_CONVOLUTION} & constante & --- & $10^8$~: nombre maximal de produits de la convolution d'une somme de binomiales (sous-groupes de plusieurs segments sous \code{positionnee}~; au-delà, état \code{convolution\_au\_dela\_}\allowbreak\code{n\_max}~: p-valeurs exactes \code{NA}, p-valeurs asymptotiques produites à leur place, issue~\#178) \\
 \catalogue{fonctions-validation}{REFERENCE\_METHODE\_VALIDATION} & constante & --- & identité de la note II1291-14 v1.4 (titre, fichier, SHA-256 complet, statut de référence de place~; décision M244) \\
-\catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION} & constante & --- & texte de l'hypothèse nulle $H_0$~(i) et de ses conditions \\
-\catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_POSITIONNEE} & constante & --- & texte de l'hypothèse nulle sous \code{positionnee}~: $\theta_s$ inconnu par segment, loi multinomiale conditionnelle aux $O_s$ \\
+\catalogue{fonctions-validation}{parenthese\_unite\_validation()} & interne & \code{etat\_de} & parenthèse d'unité des deux hypothèses nulles $H_0$~(i) (relations \code{independante}, \code{ajustee\_hors\_outil} et \code{positionnee}), écrite une fois par porteur de l'état de départ, non dérivée de \code{mention\_independance()}~: renvoi au sens de l'erreur propre à chaque grandeur, colonne \code{statut} (section~\ref{sec:validation-statistiques}~; issues~\#361 et~\#403)~; valeur inconnue~: erreur de programmation \\
+\catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, texte de l'hypothèse nulle $H_0$~(i) et de ses conditions, parenthèse d'unité de son \code{etat\_de} comprise \\
+\catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_POSITIONNEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, texte de l'hypothèse nulle sous \code{positionnee}~: $\theta_s$ inconnu par segment, loi multinomiale conditionnelle aux $O_s$ \\
 \catalogue{fonctions-validation}{HYPOTHESE\_VALIDATION\_LISSEE} & constante & --- & texte de l'hypothèse sous \code{lissee}~: aucune loi exacte, attendus de la table lissée, ddl $n$ moins la somme des leviers retenus, approximation non établie (copie dans les mentions du rapport) \\
 \catalogue{fonctions-validation}{ETATS\_CELLULE\_VALIDATION} & constante & --- & les cinq états d'une cellule (section~\ref{sec:validation-etape}) \\
 \catalogue{fonctions-validation}{ETATS\_GRANDEUR\_VALIDATION} & constante & --- & les états d'une grandeur, dont \code{contraint\_par\_}\allowbreak\code{positionnement}, \code{contraint\_par\_}\allowbreak\code{lissage} et \code{non\_etabli\_}\allowbreak\code{sous\_lissage} (section~\ref{sec:validation-statistiques}) \\
 \catalogue{fonctions-validation}{ETATS\_SOUS\_GROUPES\_VALIDATION} & constante & --- & les états d'une ligne des sous-groupes~: \code{produite}, \code{ddl\_non\_etabli}, \code{aucune\_cellule\_}\allowbreak\code{retenue}, et, sous \code{positionnee}, \code{contraint\_par\_}\allowbreak\code{positionnement}, \code{bornes\_non\_}\allowbreak\code{definies}, \code{convolution\_au\_dela\_}\allowbreak\code{n\_max}, et, sous \code{lissee}, \code{contraint\_par\_}\allowbreak\code{lissage}, \code{non\_etabli\_}\allowbreak\code{sous\_lissage} \\
 \catalogue{fonctions-validation}{PHRASES\_ATTENDUS\_FAIBLES} & constante & --- & liste de trois phrases écrites une seule fois et lues par \code{STATUTS\_VALIDATION} et \code{STATUTS\_VALIDATION\_}\allowbreak\code{POSITIONNEE}~: \code{petits} (approximation non garantie aux attendus $A_c$ petits, statuts de \code{khi2\_pearson}/\allowbreak\code{p\_asymptotique} et de \code{deviance}/\allowbreak\code{p\_asymptotique}), \code{fin\_x2} (niveau réel de la p asymptotique de $X^2$ non établi, au-dessus du niveau nominal dans les constats de simulation) et \code{g2} (espérance de la contribution d'une cellule à $G^2$)~; section~\ref{sec:validation-statistiques}, issues~\#179 et~\#200 \\
-\catalogue{fonctions-validation}{STATUTS\_VALIDATION} & constante & --- & \code{data.frame} (\code{statistique}, \code{grandeur}, \code{sous\_h0}, \code{statut})~: une ligne par grandeur, dans l'ordre du résultat~; \code{sous\_h0} désigne les grandeurs non produites sous \code{ajustee\_hors\_outil} (tableau~\ref{tab:statistiques-validation}) \\
-\catalogue{fonctions-validation}{STATUTS\_VALIDATION\_POSITIONNEE} & constante & --- & mêmes lignes que \code{STATUTS\_VALIDATION}, statuts remplacés sous \code{positionnee} (lois conditionnelles, ddl $n - S$, table positionnée~; décision M309) \\
-\catalogue{fonctions-validation}{STATUTS\_VALIDATION\_LISSEE} & constante & --- & mêmes lignes que \code{STATUTS\_VALIDATION}, statuts remplacés sous \code{lissee} (grandeurs sous $H_0$ non établies, ddl effectifs, approximation non établie, table lissée) \\
-\catalogue{fonctions-validation}{statuts\_validation()} & interne & relation & statuts de la relation (\code{switch} à quatre valeurs, erreur de programmation par défaut) \\
+\catalogue{fonctions-validation}{STATUTS\_VALIDATION\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, \code{data.frame} (\code{statistique}, \code{grandeur}, \code{sous\_h0}, \code{statut})~: une ligne par grandeur, dans l'ordre du résultat~; \code{sous\_h0} désigne les grandeurs non produites sous \code{ajustee\_hors\_outil} (tableau~\ref{tab:statistiques-validation}) \\
+\catalogue{fonctions-validation}{STATUTS\_VALIDATION\_POSITIONNEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, mêmes lignes que l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE}, statuts remplacés sous \code{positionnee} (lois conditionnelles, ddl $n - S$, table positionnée~; décision M309) \\
+\catalogue{fonctions-validation}{statuts\_validation\_lissee\_depuis()} & interne & une table de statuts de la validation (forme d'un élément du jeu de la relation \code{independante}) & la même table, statuts remplacés sous \code{lissee} sur une copie (le jeu reste inchangé), marquée UTF-8~; un test vérifie que la dérivation depuis l'élément \code{contrat} donne la même table que depuis l'élément \code{tete} (issue~\#403) \\
+\catalogue{fonctions-validation}{STATUTS\_VALIDATION\_LISSEE} & constante & --- & table simple, non un jeu~: mêmes lignes que l'élément \code{tete} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE}, dont elle est dérivée par la fonction de la ligne précédente, statuts remplacés sous \code{lissee} (grandeurs sous $H_0$ non établies, ddl effectifs, approximation non établie, table lissée)~; aucune ligne ne porte la mention d'indépendance \\
+\catalogue{fonctions-validation}{statuts\_validation()} & interne & relation, \code{etat\_de} & statuts de la relation (\code{switch} à quatre valeurs, erreur de programmation par défaut), puis élément du jeu sous \code{etat\_de} (sans effet sous \code{lissee}, table simple)~; \code{etat\_de} absent ou hors de la forme admise~: erreur de programmation, contrôlée à l'entrée sous toute relation (issue~\#403) \\
 \catalogue{fonctions-validation}{ETAPES\_TRANCHES\_REPLICATIONS} & constante & --- & étapes admises par les briques de forme des tranches d'âge et des réplications~: \code{validation}, \code{homogeneite} \\
 \catalogue{fonctions-validation}{controler\_tranches\_age()} & interne & tranches, plage, étape appelante & \code{TRUE} invisible, ou refus \code{tranches\_age\_invalides} sous le module de l'étape \\
 \catalogue{fonctions-validation}{controler\_replications()} & interne & $B$, étape appelante & \code{TRUE} invisible, ou refus \code{replications\_invalides} sous le module de l'étape \\
@@ -24214,24 +24979,24 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{loi\_somme\_binomiales()} & interne & effectifs, probabilités & loi d'une somme de binomiales indépendantes, par convolution directe, rendue sur son support (zéros exacts hors de lui)~; attributs \code{debut} et \code{produits}, l'appelant indexant par $k = \code{debut} + i - 1$ (issue~\#350)~; brique partagée avec l'étape \code{homogeneite} \\
 \catalogue{fonctions-validation}{p\_somme\_binomiales\_normale()} & interne & effectifs, probabilités, valeur observée $o$ & p-valeurs inférieure, supérieure et centrale de l'approximation normale d'une somme de binomiales indépendantes, avec correction de continuité (\code{pnorm()})~; erreur de programmation si la variance est nulle (issue~\#178) \\
 \catalogue{fonctions-validation}{pvaleur\_monte\_carlo()} & interne & observé, répliques, sens & $p_{MC}$ et erreur de Monte-Carlo \\
-\catalogue{fonctions-validation}{statistiques\_validation()} & interne & cellules ($D$, $E^c$, $\tilde q$, $\tilde\mu$, $A$, état, séquence, âge), niveau, relation, $B$, graine, segment (sous \code{positionnee} seulement), somme des leviers retenus (sous \code{lissee} seulement) & S1 à S4 et S6 à S12 au format long, colonnes par cellule, suites par séquence, nombre de tirages~; cœur partagé (ADR 0015, point~7.5) \\
+\catalogue{fonctions-validation}{statistiques\_validation()} & interne & cellules ($D$, $E^c$, $\tilde q$, $\tilde\mu$, $A$, état, séquence, âge), niveau, relation, $B$, graine, segment (sous \code{positionnee} seulement), somme des leviers retenus (sous \code{lissee} seulement), \code{etat\_de} (transmis à la fonction des statuts de la relation, qui le contrôle) & S1 à S4 et S6 à S12 au format long, colonnes par cellule, suites par séquence, nombre de tirages~; cœur partagé (ADR 0015, point~7.5) \\
 \catalogue{fonctions-validation}{annees\_groupe()} & interne & années, nombre de groupes $n_g$ & colonne \code{annee} d'un regroupement de S5~: \code{integer(0)} si $n_g = 0$, les années en \code{integer} si leur longueur vaut $n_g$, erreur de programmation sinon, sans recyclage (issue~\#217) \\
 \catalogue{fonctions-validation}{sous\_groupes\_validation()} & interne & cellules, regroupements, niveau, relation & S5~: table des sous-groupes~; sous \code{positionnee}, par la fonction de la ligne suivante~; sous \code{lissee}, SMR descriptif et états \\
 \catalogue{fonctions-validation}{sous\_groupes\_positionnee()} & interne & regroupement, cellules, segments, $D$, $A$, $O$, niveau, plafond de convolution (\code{n\_max}, par défaut \code{N\_MAX\_}\allowbreak\code{PRODUITS\_}\allowbreak\code{CONVOLUTION}~; autre valeur pour les seuls tests) & S5 sous \code{positionnee}~: p-valeurs binomiales ou de somme de binomiales, exactes ou, au-delà du plafond, asymptotiques, bornes d'un segment, états \\
 \catalogue{fonctions-validation}{segments\_complets()} & interne & cellules du sous-groupe, segment, cellules retenues & segments touchés et, pour chacun, si le sous-groupe contient toutes ses cellules retenues (décompte, jamais un test flottant)~; partagée par les relations \code{positionnee} et \code{lissee} \\
-\catalogue{fonctions-validation}{calculer\_validation()} & interne & table d'exposition, segmentation, découpage, convention, table (\code{NULL} sous \code{lissee}), paramètres, graine, étape \code{positionnement}, table construite et ddl effectifs avec la dimension de l'espace non pénalisé (lus sous \code{lissee}~; aucun paramètre du lisseur, issue~\#242) & fonction d'étape \code{validation}~: paramètres, résultat, diagnostics, avertissements~; décomptes d'événements rangés en \code{integer} avant tout tirage (refus \code{denombrement\_hors\_plage}, issue~\#348)~; ne contrôle rien d'autre (issue~\#82) \\
+\catalogue{fonctions-validation}{calculer\_validation()} & interne & table d'exposition, segmentation, découpage, convention, table (\code{NULL} sous \code{lissee}), paramètres, graine, étape \code{positionnement}, table construite et ddl effectifs avec la dimension de l'espace non pénalisé (lus sous \code{lissee}~; aucun paramètre du lisseur, issue~\#242), \code{etat\_de} & fonction d'étape \code{validation}~: paramètres, résultat, diagnostics, avertissements~; \code{etat\_de} contrôlé à l'entrée (absent ou hors de la forme admise~: erreur de programmation~; issue~\#403), puis statuts et hypothèse nulle choisis par lui~; décomptes d'événements rangés en \code{integer} avant tout tirage (refus \code{denombrement\_hors\_plage}, issue~\#348)~; ne contrôle rien d'autre (issue~\#82) \\
 \catalogue{fonctions-validation}{ETATS\_TESTS\_HOMOGENEITE} & constante & --- & états d'un test d'homogénéité~: \code{produite}, \code{evenement\_sans\_}\allowbreak\code{exposition}, \code{moins\_de\_deux\_}\allowbreak\code{segments\_informatifs}, \code{precision\_}\allowbreak\code{insuffisante} (pivot de l'élimination non fini ou non strictement positif~; M570, P1~(a)~; issue~\#334) \\
 \catalogue{fonctions-validation}{ETATS\_P\_EXACTE\_HOMOGENEITE} & constante & --- & états de la p-valeur exacte~: ceux du test non produit, \code{produite}, \code{plus\_de\_deux\_groupes}, \code{convolution\_au\_dela\_}\allowbreak\code{n\_max}, \code{non\_produite\_par\_}\allowbreak\code{cette\_version}~; ceux du test non produit comprennent \code{precision\_}\allowbreak\code{insuffisante} (issue~\#334) \\
 \catalogue{fonctions-validation}{ETATS\_SEGMENTS\_HOMOGENEITE} & constante & --- & états d'une ligne par segment~: \code{produite}, \code{segment\_sans\_}\allowbreak\code{exposition}, \code{evenement\_sans\_}\allowbreak\code{exposition}, \code{variance\_nulle} ($V_{ss}$ nulle~: en arithmétique exacte, segment exposé dans aucune strate informative~; par arrondi seulement quand tous les produits $D_{\cdot c}\pi_{sc}\pi_{kc}$ sont arrondis à~0 (sous $2^{-1075} \approx 2{,}5 \cdot 10^{-324}$)~; $z_s$ et $\theta_{80}$ non définis, sans signal~; issues~\#336 et~\#333) \\
-\catalogue{fonctions-validation}{HYPOTHESE\_HOMOGENEITE} & constante & --- & texte de l'hypothèse nulle du test d'homogénéité et de sa loi conditionnelle, terminé par la mention d'indépendance de nature \code{tests\_}\allowbreak\code{segments} (issue~\#374) \\
+\catalogue{fonctions-validation}{HYPOTHESE\_HOMOGENEITE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, texte de l'hypothèse nulle du test d'homogénéité et de sa loi conditionnelle, terminé par la mention d'indépendance de nature \code{tests\_}\allowbreak\code{segments} (issue~\#374) \\
 \catalogue{fonctions-validation}{REFERENCE\_METHODE\_HOMOGENEITE} & constante & --- & identité de la source (Breslow et Day, 1987, chap.~3 et~4~: URL, SHA-256, pages lues) et écarts de l'outil à la source (section~\ref{sec:homogeneite}) \\
 \catalogue{fonctions-validation}{NIVEAU\_ECART\_MINIMAL} & constante & --- & 0,05~: niveau du test global de l'écart minimal détectable (convention du package, restituée dans les paramètres de l'étape~; issue~\#218) \\
 \catalogue{fonctions-validation}{PUISSANCE\_ECART\_MINIMAL} & constante & --- & 0,80~: puissance visée de l'écart minimal détectable (convention, restituée) \\
 \catalogue{fonctions-validation}{SEUIL\_ECART\_MINIMAL} & constante & --- & 1,25~: seuil du signal \code{ecart\_minimal\_}\allowbreak\code{detectable} ($\theta_{80}^{+} > 1{,}25$ ou $\theta_{80}^{-} < 1/1{,}25$~; convention du mainteneur, décision M407, restituée) \\
 \catalogue{fonctions-validation}{ETATS\_ECART\_MINIMAL\_HOMOGENEITE} & constante & --- & états d'une branche de \code{ecart\_minimal}~: \code{produite}, \code{non\_atteint}, \code{precision\_}\allowbreak\code{insuffisante} (sans signal), \code{evenement\_sans\_}\allowbreak\code{exposition}, \code{moins\_de\_deux\_}\allowbreak\code{segments\_informatifs}, \code{segment\_sans\_}\allowbreak\code{exposition}, \code{variance\_nulle} (priorité~: section~\ref{sec:homogeneite}) \\
 \catalogue{fonctions-validation}{TOLERANCE\_ECART\_MINIMAL} & constante & --- & $10^{-8}$~: tolérance relative de la postcondition $|\lambda_s(\theta_{80})/\lambda_{80} - 1|$, sinon état \code{precision\_}\allowbreak\code{insuffisante}, et du seuil inclusif de l'état \code{non\_atteint}, $\lambda_{80}(1 + 10^{-8})$ \\
-\catalogue{fonctions-validation}{statut\_ecart\_minimal()} & interne & branche (supérieure ou non) & texte du statut d'une branche de $\theta_{80}$~: un gabarit, quatre substitutions d'une branche à l'autre \\
-\catalogue{fonctions-validation}{STATUTS\_HOMOGENEITE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur de \code{tests}, de \code{segments} et, en deux dernières lignes, de \code{ecart\_minimal} (E2.20) \\
+\catalogue{fonctions-validation}{statut\_ecart\_minimal()} & interne & branche (supérieure ou non), \code{etat\_de} & texte du statut d'une branche de $\theta_{80}$~: un gabarit, quatre substitutions d'une branche à l'autre, terminé par la mention d'indépendance de nature \code{ecart\_minimal} sous la cause d'\code{etat\_de} (issue~\#403) \\
+\catalogue{fonctions-validation}{STATUTS\_HOMOGENEITE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur de \code{tests}, de \code{segments} et, en deux dernières lignes, de \code{ecart\_minimal} (E2.20) \\
 \catalogue{fonctions-validation}{controler\_parametres\_homogeneite()} & interne & plage, tranches, $B$, segmentation du plan & \code{TRUE} invisible, ou le premier refus dans l'ordre du catalogue, puis \code{homogeneite\_sans\_}\allowbreak\code{segmentation} (module \code{homogeneite})~; appelée par \code{valider\_plan()} seule \\
 \catalogue{fonctions-validation}{somme\_par()} & interne & valeurs, indices, nombre d'indices & somme par indice, dans l'ordre des lignes~; 0 pour un indice sans ligne \\
 \catalogue{fonctions-validation}{eliminer\_sans\_soustraction()} & interne & poids hors diagonale $w_{jk}$ des groupes retenus, poids $r_j$ vers la référence & élimination sans soustraction (de type GTH) de $V$ réduite~: pivots $d$, multiplicateurs, indicateur des pivots (tous finis et strictement positifs) et fonction d'évaluation de $b^{\top} V_g^{-1} b$ par colonne (substitution avant, puis $\sum_i b_i^2/d_i$)~; additions, multiplications et divisions de positifs seulement~; seule élimination de l'étape, appelée par la fonction du score ($T$) et par celle de l'écart minimal détectable ($\lambda_s$) (forme F334, issue~\#334) \\
@@ -24240,7 +25005,7 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{non\_centralite\_ecart\_minimal()} & interne & ddl, niveau, puissance (par défaut, les deux constantes) & $\lambda_{80}$~: racine par \code{uniroot()} de la puissance du khi-deux non central (\code{pchisq()}) égale à la puissance visée \\
 \catalogue{fonctions-validation}{resoudre\_branche\_ecart\_minimal()} & interne & $\lambda_s$ du segment, signe de la branche, $\lambda_{80}$, seuil, indicateur des pivots, nombre maximal d'itérations (1\,000 par défaut) & $\theta_{80}$ d'une branche et son état (\code{produite}, \code{non\_atteint}, \code{precision\_}\allowbreak\code{insuffisante})~: contrôles dans l'ordre~: pivots (avant toute évaluation de $\lambda_s$), limite \code{NA}, \code{NaN} ou $-\infty$, \code{non\_atteint}, puis, limite $+\infty$ comprise, encadrement par doublement jusqu'à $|u| = 1024$ au plus et \code{uniroot()} sur $\lambda_s$ tronquée au plus grand double, sous \code{check.conv = TRUE}~; pivots, limite indéterminée, $\lambda_s(\pm 1024)$ au plus $\lambda_{80}$ (garde défensive inaccessible), non-convergence ou postcondition non tenue~: \code{precision\_}\allowbreak\code{insuffisante}, sans signal~; toute autre erreur relancée (forme F339, section~\ref{sec:homogeneite}) \\
 \catalogue{fonctions-validation}{ecart\_minimal\_homogeneite()} & interne & objet du score du test global, état du test, états des lignes globales des segments, $S$ & $\theta_{80}^{+}$, $\theta_{80}^{-}$ et leurs états par segment, $\lambda_{80}$~; chaque segment référence de sa composante connexe, $\lambda_s$ calculée sans soustraction par l'élimination partagée avec le test, sur la matrice $W$ du test global (issue~\#334), état du test global transmis aux deux branches s'il n'est pas \code{produite}, branche \code{precision\_}\allowbreak\code{insuffisante} quand une part d'exposition s'arrondit à~0 dans une strate où le segment et un autre segment sont exposés (issue~\#333), résolution en $\log\theta$, chaque branche par la fonction de la ligne précédente~; \code{precision\_}\allowbreak\code{insuffisante} est un état, jamais un arrêt (section~\ref{sec:homogeneite}) \\
-\catalogue{fonctions-validation}{calculer\_homogeneite()} & interne & table d'exposition, segmentation, découpage, convention, plage, tranches, $B$, graine & fonction d'étape \code{homogeneite}~: paramètres, résultat (\code{tests}, \code{segments}, \code{ecart\_minimal}, \code{monte\_carlo}), diagnostics, avertissements (dont \code{ecart\_minimal\_}\allowbreak\code{detectable})~; lignes saines agrégées par (segment, cellule), à la première occurrence du couple, avant tout score (issue~\#335)~; décomptes d'événements rangés en \code{integer} avant tout tirage (refus \code{denombrement\_hors\_plage}, issue~\#348)~; exposition agrégée non finie ou de somme au-delà de \code{LIMITE\_SOMMES\_}\allowbreak\code{DOUBLE}, ou variance du score non définie~: erreur de programmation, inatteignable sous \code{construire\_table()} (issue~\#353)~; ne contrôle aucun paramètre \\
+\catalogue{fonctions-validation}{calculer\_homogeneite()} & interne & table d'exposition, segmentation, découpage, convention, plage, tranches, $B$, graine, \code{etat\_de} & fonction d'étape \code{homogeneite}~: paramètres, résultat (\code{tests}, \code{segments}, \code{ecart\_minimal}, \code{monte\_carlo}), diagnostics, avertissements (dont \code{ecart\_minimal\_}\allowbreak\code{detectable})~; lignes saines agrégées par (segment, cellule), à la première occurrence du couple, avant tout score (issue~\#335)~; décomptes d'événements rangés en \code{integer} avant tout tirage (refus \code{denombrement\_hors\_plage}, issue~\#348)~; exposition agrégée non finie ou de somme au-delà de \code{LIMITE\_SOMMES\_}\allowbreak\code{DOUBLE}, ou variance du score non définie~: erreur de programmation, inatteignable sous \code{construire\_table()} (issue~\#353)~; ne contrôle aucun paramètre, hormis \code{etat\_de}, contrôlé à l'entrée (absent ou hors de la forme admise~: erreur de programmation), qui choisit statuts et hypothèse nulle (issue~\#403) \\
 \catalogue{fonctions-validation}{REFERENCE\_METHODE\_COHERENCE\_REGULARITE} & constante & --- & identité de la source de l'étape \code{coherence\_regularite}~: Lignes directrices mortalité de la Commission d'agrément, version approuvée, insérée en tant que recommandation dans les règles professionnelles de l'Institut des actuaires par le Conseil d'administration du 20 juin 2006 (issue~\#248), chap.~4, II (p.~36-38) et III.1 (p.~38), SHA-256 du PDF \\
 \catalogue{fonctions-validation}{MENTION\_CONVENTION\_TABLE\_REFERENCE} & constante & --- & convention d'âge restituée pour une table de référence évaluée~: «~non portée par la table de référence~» \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_CONSTRUITE} & constante & --- & nom restitué de la table construite, sans nom d'étape productrice \\
@@ -24256,7 +25021,7 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{CLES\_MOTIFS\_IMPORTANCE} & constante & --- & motif $\to$ clé de cellule qu'il rend manquante~: \code{sexe} pour \code{sexe\_manquant} et \code{sexe\_hors\_modalites}, \code{segment} pour \code{segment\_manquant} \\
 \catalogue{fonctions-validation}{ETATS\_EVENEMENTS\_EXCLUS} & constante & --- & les cinq états des déclarations d'une ligne exclue \\
 \catalogue{fonctions-validation}{ETATS\_IMPORTANCE} & constante & --- & \code{data.frame} (\code{etat}, \code{libelle})~: états des grandeurs de l'étape et leur libellé \\
-\catalogue{fonctions-validation}{STATUTS\_IMPORTANCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur de l'étape (E2.20) \\
+\catalogue{fonctions-validation}{STATUTS\_IMPORTANCE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur de l'étape (E2.20) \\
 \catalogue{fonctions-validation}{controler\_parametres\_importance\_exclusions()} & interne & niveau & \code{TRUE} invisible, ou refus \code{niveau\_invalide} (module \code{importance\_exclusions})~; appelée par \code{valider\_plan()} seule (issue~\#82) \\
 \catalogue{fonctions-validation}{classe\_motifs()} & interne & motifs, unité, clés & classe de chaque motif~: mesurable, non calculable faute de clé, non mesurable \\
 \catalogue{fonctions-validation}{classer\_lignes\_exclues()} & interne & lignes exclues par motif, unité, clés & lignes distinctes et leur classe~; seule source des ensembles $S$ \\
@@ -24268,7 +25033,7 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{smr\_comparateur\_2()} & interne & cellules retirées, clés, découpage, table, plage, clé, relation, niveau & $O$, $A$, SMR, bornes et décomptes sous la table de l'étape \code{validation}~; tout ou rien (états \code{cellule\_sans\_}\allowbreak\code{valeur\_table}, \code{taux\_table\_egal\_un}, \code{attendus\_hors\_plage}, dans cet ordre~; issue~\#360) \\
 \catalogue{fonctions-validation}{etats\_evenements\_exclus()} & interne & données, rôles, lignes, fenêtre, état d'arrivée & état des déclarations de chaque ligne~; \code{cause\_sortie} et \code{date\_sortie} lues sans dispatch par \code{lire\_champ()} (issues~\#255 et~\#320) \\
 \catalogue{fonctions-validation}{ligne\_resultat()} & interne & ensemble, niveau, valeurs & \code{data.frame} d'une ligne d'une table du résultat \\
-\catalogue{fonctions-validation}{calculer\_importance\_exclusions()} & interne & données, rôles, étapes préalables et \code{validation}, table, valeurs validées \code{p} (dont la période et le délai, issue~\#182), recette et convention validées, segmentation, niveau & fonction d'étape \code{importance\_exclusions}~: paramètres, résultat, diagnostics, avertissements (aucun)~; table \code{NULL} si et seulement si \code{validation} est absente ou sous \code{lissee} (erreur de programmation sinon)~; ne contrôle rien (issue~\#82), hormis une erreur de programmation si la ligne de matrice de la recette n'admet pas l'étape sans condition ou si la forme rendue au noyau n'est pas \code{fenetres}, ou si les lignes reçues, lues sans dispatch par \code{.row\_names\_info(, 2L)} (issue~\#343), ne sont pas les conservées plus les exclues (section~\ref{sec:importance-exclusions}, «~Volumes et événements déclarés~») (le refus utilisateur, \code{importance\_exclusions\_}\allowbreak\code{agregats}, est levé en amont, au contrôle des entrées, section~\ref{sec:recettes})~; refus de capacité \code{evenements\_retires\_}\allowbreak\code{hors\_plage}, levé par la fonction de la ligne suivante (issue~\#174), et refus \code{donnees\_mal\_formees} d'une extraction de lignes fausse, levé par l'outil de contrôle des extractions du module \code{donnees} (issue~\#320)~; \code{id\_tete} lu par \code{lire\_champ()} (issue~\#255) \\
+\catalogue{fonctions-validation}{calculer\_importance\_exclusions()} & interne & données, rôles, étapes préalables et \code{validation}, table, valeurs validées \code{p} (dont la période et le délai, issue~\#182), recette et convention validées, segmentation, niveau & fonction d'étape \code{importance\_exclusions}~: paramètres, résultat, diagnostics, avertissements (aucun)~; statuts, élément du jeu \code{STATUTS\_IMPORTANCE\_}\allowbreak\code{PAR\_ETAT\_DE} sous \code{p\$transition\$}\allowbreak\code{etat\_de} (issue~\#403)~; table \code{NULL} si et seulement si \code{validation} est absente ou sous \code{lissee} (erreur de programmation sinon)~; ne contrôle rien (issue~\#82), hormis une erreur de programmation si la ligne de matrice de la recette n'admet pas l'étape sans condition ou si la forme rendue au noyau n'est pas \code{fenetres}, ou si les lignes reçues, lues sans dispatch par \code{.row\_names\_info(, 2L)} (issue~\#343), ne sont pas les conservées plus les exclues (section~\ref{sec:importance-exclusions}, «~Volumes et événements déclarés~») (le refus utilisateur, \code{importance\_exclusions\_}\allowbreak\code{agregats}, est levé en amont, au contrôle des entrées, section~\ref{sec:recettes})~; refus de capacité \code{evenements\_retires\_}\allowbreak\code{hors\_plage}, levé par la fonction de la ligne suivante (issue~\#174), et refus \code{donnees\_mal\_formees} d'une extraction de lignes fausse, levé par l'outil de contrôle des extractions du module \code{donnees} (issue~\#320)~; \code{id\_tete} lu par \code{lire\_champ()} (issue~\#255) \\
 \catalogue{fonctions-validation}{total\_evenements\_retires()} & interne & événements retirés des cellules, ensemble, niveau & total en \code{integer}, formé en \code{double}~; refus \code{evenements\_retires\_}\allowbreak\code{hors\_plage} (module \code{importance\_exclusions}) au-delà de \code{.Machine\$integer.max}, le message citant le total, l'ensemble et le niveau (issue~\#174) \\
 \catalogue{fonctions-validation}{retrait\_vide()} & interne & contexte, clés & cellules retirées vides (gabarit des colonnes) \\
 \end{longtable}
@@ -30899,7 +31664,7 @@ E2.3 & recette la plus fine, nommée, refus si aucune~; convention d'âge, forç
 E2.4 & unité d'observation, fusion par tête, incohérences entre contrats, segment selon la transition et biais de l'exclusion des têtes multi-segments (issue~\#380) & \ref{sec:unite-observation} \\
 E2.5 & période déclarée, délai de déclaration & \ref{sec:conventions-temps}, \ref{sec:troncature-censure} \\
 E2.6 & troncature à gauche, censure à droite, censure non informative nommée & \ref{sec:troncature-censure} \\
-E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; importance des exclusions (grandeurs, sans verdict) & \ref{sec:controles-donnees}, \ref{sec:importance-exclusions} \\
+E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400)~; importance des exclusions (grandeurs, sans verdict) & \ref{sec:controles-donnees}, \ref{sec:importance-exclusions} \\
 E2.8 & pondération par les montants~: rôle refusé tant que ses intervalles ne sont pas spécifiés & \ref{sec:catalogue-roles} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
@@ -30959,6 +31724,13 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     Association}, 58, 1963, p.~13--30 (numéro du théorème non vérifié sur
     l'original)~; section~\ref{sec:constats-simulation}, défauts
     paramétrés.
+  \item J.\,P.~Imhof, \emph{Computing the distribution of quadratic forms
+    in normal variables}, \emph{Biometrika}, 48(3-4), 1961, p.~419--426
+    (notice bibliographique vérifiée le 04/12/2026, DOI
+    \code{10.1093/biomet/48.3-4.419}~; contenu non lu sur l'original~;
+    méthode citée par \code{tests/mesures/}\allowbreak\code{outils\_niveau\_homogeneite.R}
+    et recoupée par le test NH7 avec la convolution et la forme close)~;
+    section~\ref{sec:homogeneite}, constat de l'issue~\#402.
   \item {\sloppy Institut des actuaires, Commission d'agrément, \emph{Lignes
     directrices mortalité}, version approuvée, insérée en tant que
     recommandation dans les règles professionnelles de l'Institut des
@@ -30976,7 +31748,10 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     (issue~\#248)~; section~\ref{sec:coherence-regularite}~; chap.~1,
     II.1 (p.~5/40), III et IV (p.~6/40), citations relues le 29/11/2026
     sur le texte extrait du même PDF (SHA-256 remesuré)~;
-    section~\ref{sec:unite-observation}~; chap.~3, II (p.~22/40) et
+    section~\ref{sec:unite-observation}~; chap.~1, II.1 (p.~5/40) et IV
+    (p.~6/40), citations relues le 04/12/2026 sur l'image des p.~5 et~6
+    du même PDF (SHA-256 remesuré le même jour)~;
+    section~\ref{sec:controles-donnees}~; chap.~3, II (p.~22/40) et
     II.5 (p.~24 et 25/40), citations relues le 02/12/2026 sur l'image des
     p.~22, 24 et~25~; sections~\ref{sec:fermeture-kannisto}
     et~\ref{sec:fermeture-sensibilite}, et, pour II.5 (p.~24 et 25/40),

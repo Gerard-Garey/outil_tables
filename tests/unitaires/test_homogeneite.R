@@ -37,7 +37,7 @@ tous <- function(...) {
 }
 # Appel direct de la fonction d'étape (graine 1L par défaut du test).
 homog <- function(expo, segmentation, plage, tranches, B = 99, graine = 1L, par_annee = FALSE)
-  tablexp:::calculer_homogeneite(expo, segmentation, par_annee, "dernier_anniversaire", plage, tranches, B, graine)
+  tablexp:::calculer_homogeneite(expo, segmentation, par_annee, "dernier_anniversaire", plage, tranches, B, graine, etat_de = "tete")
 ligne_test <- function(r, test, variable = NA_character_, debut = NA_integer_) {
   t <- r$resultat$tests
   k <- which(t$test == test & (is.na(variable) | t$variable %in% variable) & (is.na(debut) | t$tranche_debut %in% debut))
@@ -90,8 +90,8 @@ INDEPENDANCE_Z_359 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; sous
                             "l'erreur de V_ss \u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0 petits attendus, ou si",
                             "des contrats d'une m\u00eame t\u00eate sont dans des segments diff\u00e9rents (V_ss la surestimant",
                             "alors dans certains cas)")
-verifier("A STATUTS_HOMOGENEITE : (table, grandeur) uniques ; mention d'indépendance sur chaque loi (M278) ; O/A non nommé SMR ; aucune attribution d'auteur (M200)", {
-  s <- tablexp:::STATUTS_HOMOGENEITE
+verifier("A élément tete de STATUTS_HOMOGENEITE_PAR_ETAT_DE : (table, grandeur) uniques ; mention d'indépendance sur chaque loi (M278) ; O/A non nommé SMR ; aucune attribution d'auteur (M200)", {
+  s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   loi <- paste(s$table, s$grandeur) %in% c("tests p_asymptotique", "tests p_exacte", "tests p_monte_carlo", "segments z")
   !anyDuplicated(paste(s$table, s$grandeur)) && all(nzchar(s$statut)) && sum(loi) == 4L &&
     all(endsWith(s$statut[loi][1:3], INDEPENDANCE_TESTS_374)) &&
@@ -100,8 +100,8 @@ verifier("A STATUTS_HOMOGENEITE : (table, grandeur) uniques ; mention d'indépen
     !any(grepl("Breslow|Day|Rao|Mantel|Haenszel|Cochran|Pearson", s$statut)) &&
     identical(Encoding(s$statut[1L]), "UTF-8")
 })
-verifier("A STATUTS_HOMOGENEITE : p exacte et p de Monte-Carlo asymptotiques sous le modèle de survie (Breslow et Day, § 4.2), après « E tenue pour fixe » ; statut terminé par la mention d'indépendance", {
-  s <- tablexp:::STATUTS_HOMOGENEITE
+verifier("A élément tete de STATUTS_HOMOGENEITE_PAR_ETAT_DE : p exacte et p de Monte-Carlo asymptotiques sous le modèle de survie (Breslow et Day, § 4.2), après « E tenue pour fixe » ; statut terminé par la mention d'indépendance", {
+  s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   st <- s$statut[s$table == "tests" & s$grandeur %in% c("p_exacte", "p_monte_carlo")]
   pos <- function(motif, x) regexpr(motif, x, fixed = TRUE)
   f <- pos("E tenue pour fixe", st); a <- pos("asymptotique sous le modèle de survie", st)
@@ -111,8 +111,8 @@ verifier("A STATUTS_HOMOGENEITE : p exacte et p de Monte-Carlo asymptotiques sou
 # T185 (spécification (0') de #185, M362, option 1a) : régime asymptotique de
 # p_asymptotique et de z, information du test croissante (plus petite valeur
 # propre de V réduite -> infini), et non plus D_. -> infini dans chaque strate.
-verifier("T185.1 STATUTS_HOMOGENEITE : p_asymptotique sous le régime de la plus petite valeur propre de V (texte de la spécification) ; z au même régime ; plus aucun « (D_. -> infini) »", {
-  s <- tablexp:::STATUTS_HOMOGENEITE
+verifier("T185.1 élément tete de STATUTS_HOMOGENEITE_PAR_ETAT_DE : p_asymptotique sous le régime de la plus petite valeur propre de V (texte de la spécification) ; z au même régime ; plus aucun « (D_. -> infini) »", {
+  s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   st <- function(t, g) s$statut[s$table == t & s$grandeur == g]
   # Texte de #202 (texte (B) de la relecture (0')(c) d'actuary, commentaire 6775943400)
   p <- paste("asymptotique : loi du khi-deux à ddl degrés de liberté quand l'information du test croît (plus",
@@ -133,8 +133,8 @@ verifier("T185.1 STATUTS_HOMOGENEITE : p_asymptotique sous le régime de la plus
 # nombre de groupes est dit fixé ; aucun numéro de théorème ni source citée (M388).
 # Texte de z complété par #334 (spécification d'actuary-approfondi, Q3, § 4) :
 # V_ss par sommes hors diagonale, U du groupe de référence.
-verifier("T202 STATUTS_HOMOGENEITE : p_asymptotique sans condition sur les parts des strates, à nombre de groupes fixé, D_. borné seulement quand le nombre de strates croît ; z au texte de #334 ; aucune source citée", {
-  s <- tablexp:::STATUTS_HOMOGENEITE
+verifier("T202 élément tete de STATUTS_HOMOGENEITE_PAR_ETAT_DE : p_asymptotique sans condition sur les parts des strates, à nombre de groupes fixé, D_. borné seulement quand le nombre de strates croît ; z au texte de #334 ; aucune source citée", {
+  s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   pa <- s$statut[s$table == "tests" & s$grandeur == "p_asymptotique"]
   z <- s$statut[s$table == "segments" & s$grandeur == "z"]
   length(pa) == 1L && length(z) == 1L &&
@@ -152,8 +152,8 @@ verifier("T202 STATUTS_HOMOGENEITE : p_asymptotique sans condition sur les parts
 })
 # Texte de statistique (#334 ; spécification d'actuary-approfondi, Q3, § 4,
 # complété de l'état precision_insuffisante du test, M570, P1 (a)) : littéral.
-verifier("I #334 STATUTS_HOMOGENEITE : statut de statistique au texte de la spécification (référence d'attendu A le plus grand, élimination sans soustraction, T = +Inf, état precision_insuffisante) ; plus de « système linéaire » ; statut de p_exacte : groupe 1 = groupe retenu", {
-  s <- tablexp:::STATUTS_HOMOGENEITE
+verifier("I #334 élément tete de STATUTS_HOMOGENEITE_PAR_ETAT_DE : statut de statistique au texte de la spécification (référence d'attendu A le plus grand, élimination sans soustraction, T = +Inf, état precision_insuffisante) ; plus de « système linéaire » ; statut de p_exacte : groupe 1 = groupe retenu", {
+  s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   st <- s$statut[s$table == "tests" & s$grandeur == "statistique"]
   att <- paste("T = U' V^- U, U = O - A, V = somme sur les strates informatives de D_. (diag pi - pi pi') ; somme des T",
                "des tranches (ddl > 0) pour somme_tranches ; arithmétique flottante : par composante connexe du graphe",
@@ -751,7 +751,7 @@ verifier("G localité (F11) : étape homogeneite = appel direct de calculer_homo
   pe <- X_HV$etapes$exposition$parametres
   r <- tablexp:::calculer_homogeneite(X_HV$etapes$exposition$resultat$exposition, "sexe", pe$par_annee,
                                       pe$convention$retenue, HOM$plage_ages, HOM$tranches_age, HOM$replications,
-                                      20261106L)
+                                      20261106L, etat_de = "tete")
   identical(r[c("parametres", "resultat", "diagnostics")], X_HV$etapes$homogeneite)
 })
 verifier("G étape aléatoire : état du générateur de l'appelant inchangé par construire_table()", {
@@ -921,8 +921,8 @@ STATUT_SUP_218 <- paste(
   "theta_80 est trop proche de 1 (écart minimal détectable sous-estimé) si les contrats d'une même tête sont dans un",
   "même segment, l'erreur étant de sens non établi en général (theta_80 trop éloigné de 1 dans certains cas) si des",
   "contrats d'une même tête sont dans des segments différents")
-verifier("I STATUTS_HOMOGENEITE (littéral de la spécification, § 7) : deux lignes ecart_minimal en fin (theta_80_superieur, theta_80_inferieur), textes exacts, inférieur par les quatre substitutions ; 15 lignes, UTF-8", {
-  s <- tablexp:::STATUTS_HOMOGENEITE
+verifier("I élément tete de STATUTS_HOMOGENEITE_PAR_ETAT_DE (littéral de la spécification, § 7) : deux lignes ecart_minimal en fin (theta_80_superieur, theta_80_inferieur), textes exacts, inférieur par les quatre substitutions ; 15 lignes, UTF-8", {
+  s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   inf <- STATUT_SUP_218
   for (r in list(c("plus petit theta > 1", "plus grand theta < 1"),
                  c("quand theta_80 est au plus seuil_ecart_minimal", "quand theta_80 est au moins 1/seuil_ecart_minimal"),
@@ -958,7 +958,7 @@ verifier("I STATUTS_HOMOGENEITE (littéral de la spécification, § 7) : deux li
 # autre occurrence de « (1 + » compte.
 verifier("I statuts ecart_minimal (m3 de #218) : hors liste blanche exacte, chaque statut cite « (1 + x) » une seule fois, x relu du texte identique à TOLERANCE_ECART_MINIMAL ; littéral 1e-8 ; témoin : une autre valeur est détectée", {
   tol <- tablexp:::TOLERANCE_ECART_MINIMAL
-  s <- tablexp:::STATUTS_HOMOGENEITE
+  s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   blanche <- c("(1 + sqrt(theta_80))", "(1 + pi (theta_80 - 1))")
   citee <- function(txt) {
     for (b in blanche) txt <- gsub(b, "", txt, fixed = TRUE)
@@ -1005,7 +1005,7 @@ verifier("I statut theta_80_superieur (#331) : chiffres cités (0,472 ; 51,38 ; 
     if (all(n == 1L)) TRUE else paste("fragment(s) absent(s) ou répété(s) :", paste(fragments[n != 1L], collapse = " | "))
   }
   # Statut choisi par (table, grandeur), non par position (D4 (a), M569).
-  s <- tablexp:::STATUTS_HOMOGENEITE
+  s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   sup <- s$statut[s$table == "ecart_minimal" & s$grandeur == "theta_80_superieur"]
   tous(chiffres = if (identical(c(seuil_pi, rho2, pi_c), c("0,472", "51,38", "0,0049"))) TRUE
                   else paste("recalculés :", seuil_pi, rho2, pi_c),
@@ -2598,14 +2598,14 @@ erreur_e_a_353 <- function(e)
 verifier("I #353 appel direct, E = (Inf, 1000, 900, 1100) : erreur de programmation de calculer_homogeneite() (exposition agrégée non finie), au lieu de z et attendus NaN à l'état produite", {
   ex <- data.frame(sexe = c("F", "H", "F", "H"), age = c(60L, 60L, 61L, 61L), evenements = c(3L, 5L, 4L, 6L),
                    exposition_centrale = c(Inf, 1000, 900, 1100))
-  x <- refus_ou_erreur_348(tablexp:::calculer_homogeneite(ex, "sexe", FALSE, "annee_civile", c(60L, 61L), 60L, 99L, 1L))
+  x <- refus_ou_erreur_348(tablexp:::calculer_homogeneite(ex, "sexe", FALSE, "annee_civile", c(60L, 61L), 60L, 99L, 1L, etat_de = "tete"))
   if (inherits(x$r, "error") && !inherits(x$r, "refus_tablexp") && erreur_e_a_353(x$r) && !length(x$av)) TRUE
   else if (inherits(x$r, "error")) conditionMessage(x$r) else "aucune erreur (résultat produit)"
 })
 verifier("I #353 appel direct, expositions finies de somme au-delà de .Machine$double.xmax / 2 (cellule 60 : 1e308 + 1e308 entre segments, E_s infini) : même erreur de programmation, avant tout tirage", {
   ex <- data.frame(sexe = c("F", "H", "F", "H"), age = c(60L, 60L, 61L, 61L), evenements = c(3L, 5L, 4L, 6L),
                    exposition_centrale = c(1e308, 1e308, 900, 1100))
-  x <- refus_ou_erreur_348(tablexp:::calculer_homogeneite(ex, "sexe", FALSE, "annee_civile", c(60L, 61L), 60L, 99L, 1L))
+  x <- refus_ou_erreur_348(tablexp:::calculer_homogeneite(ex, "sexe", FALSE, "annee_civile", c(60L, 61L), 60L, 99L, 1L, etat_de = "tete"))
   if (inherits(x$r, "error") && !inherits(x$r, "refus_tablexp") && erreur_e_a_353(x$r) && !length(x$av)) TRUE
   else if (inherits(x$r, "error")) conditionMessage(x$r) else "aucune erreur (résultat produit)"
 })
@@ -2654,9 +2654,12 @@ verifier("I #353 replications_multinomiales() : poids Inf, poids NaN -> message 
 # Voie (A) de #374 (M604, D6 (a) et D7 (a) ; avis D4 d'actuary-approfondi,
 # commentaire 7164404732 de #374) : nature tests_segments pour les trois
 # p-valeurs et l'hypothèse nulle, ecart_minimal réécrite sur place,
-# contraste_segments harmonisée ; statuts constants (C1-b de
-# test_independance_unites.R), donc les mêmes quelle que soit la
-# configuration. Configuration visée par #374 et rendue constructible par
+# contraste_segments harmonisée ; statuts constants par porteur de l'état
+# de départ (C1-b de test_independance_unites.R ; jeux par etat_de depuis
+# #403), donc les mêmes quelle que soit la configuration sous une même
+# transition : cause du décès sous vivant -> deces, cause du contrat sous
+# en_cours -> rachat (#403, spécification d'actuary-approfondi, commentaire
+# 7405982842). Configuration visée par #374 et rendue constructible par
 # #380 (option (c1), point 10 du § 6 de l'examen d'actuary-approfondi,
 # commentaire 7237750968 de #380) : rachat (transition du contrat) avec
 # id_tete, segment fonction du rang du contrat dans sa tête (s1, s2), donc
@@ -2693,24 +2696,56 @@ ANCIENNES_374 <- c(tests = paste("les tests sont anti-conservateurs \u00e0 atten
                    ecart_minimal = "(\u00e9cart minimal d\u00e9tectable sous-estim\u00e9)",
                    contraste_segments = "peut la surestimer",
                    contraste_segments_d7 = "et dans un sens non \u00e9tabli en g\u00e9n\u00e9ral si des contrats")
-# Contrôle des chaînes de statut de l'étape `h` : hypothèse nulle, trois
-# p-valeurs, z et deux theta_80 ; TRUE ou le texte du premier écart.
-mentions_374 <- function(h) {
+# Cause sous une transition du contrat (#403 ; spécification
+# d'actuary-approfondi, commentaire 7405982842, § 2 ; littéral) : le préfixe
+# du décès PREFIXE_DECES_374 des trois mentions ci-dessus est remplacé par
+# PREFIXE_CONTRAT_403 (dépendance positive : natures tests_segments,
+# contraste_segments, ecart_minimal), conséquence inchangée.
+PREFIXE_DECES_374 <- paste0("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les d\u00e9c\u00e8s sont ",
+                            "sur-dispers\u00e9s et ")
+PREFIXE_CONTRAT_403 <- paste0("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les contrats d'une ",
+                              "m\u00eame t\u00eate sont suppos\u00e9s ind\u00e9pendants (relev\u00e9 tetes_multi_contrats de ",
+                              "l'\u00e9tape donnees) ; s'ils sont positivement d\u00e9pendants, les \u00e9v\u00e9nements de la ",
+                              "transition sont sur-dispers\u00e9s et ")
+CAUSE_DECES_403 <- "les d\u00e9c\u00e8s sont sur-dispers\u00e9s"
+mention_selon_403 <- function(x, etat_de) {
+  if (!startsWith(x, PREFIXE_DECES_374)) stop("mention_selon_403() : préfixe du décès absent")
+  if (identical(etat_de, "tete")) x else paste0(PREFIXE_CONTRAT_403, substring(x, nchar(PREFIXE_DECES_374) + 1L))
+}
+# Contrôle des chaînes de statut de l'étape `h` sous `etat_de` (#403, T5) :
+# hypothèse nulle (égale à l'élément etat_de du jeu), trois p-valeurs, z et
+# deux theta_80, chacune terminée par le littéral de sa nature sous etat_de
+# et par la sortie de mention_independance() ; sous "contrat", aucune
+# chaîne ne porte la cause du décès. TRUE ou le texte du premier écart.
+mentions_374 <- function(h, etat_de = "tete") {
   st <- enc2utf8(h$parametres$statuts$statut); k <- paste(h$parametres$statuts$table, h$parametres$statuts$grandeur)
   hn <- enc2utf8(h$parametres$hypothese_nulle)
   p <- st[k %in% paste("tests", c("p_asymptotique", "p_exacte", "p_monte_carlo"))]
   em <- st[k %in% paste("ecart_minimal", c("theta_80_superieur", "theta_80_inferieur"))]
-  tous(hypothese = if (identical(hn, enc2utf8(tablexp:::HYPOTHESE_HOMOGENEITE)) &&
-                       endsWith(hn, paste(";", INDEPENDANCE_TESTS_374))) TRUE else "hypoth\u00e8se nulle",
-       p_valeurs = if (length(p) == 3L && all(endsWith(p, paste(";", INDEPENDANCE_TESTS_374)))) TRUE else "p-valeurs",
-       z = if (endsWith(st[k == "segments z"], INDEPENDANCE_Z_359)) TRUE else "z",
-       ecart_minimal = if (length(em) == 2L && all(endsWith(em, paste(";", FIN_ECART_MINIMAL_374)))) TRUE
+  m <- function(n) paste(";", enc2utf8(tablexp:::mention_independance(n, etat_de = etat_de)))
+  f_tests <- paste(";", mention_selon_403(INDEPENDANCE_TESTS_374, etat_de))
+  f_z <- mention_selon_403(INDEPENDANCE_Z_359, etat_de)
+  f_em <- paste(";", mention_selon_403(FIN_ECART_MINIMAL_374, etat_de))
+  tous(hypothese = if (identical(hn, enc2utf8(tablexp:::selon_etat_de(tablexp:::HYPOTHESE_HOMOGENEITE_PAR_ETAT_DE, etat_de))) &&
+                       endsWith(hn, f_tests) && endsWith(hn, m("tests_segments"))) TRUE else "hypoth\u00e8se nulle",
+       p_valeurs = if (length(p) == 3L && all(endsWith(p, f_tests)) && all(endsWith(p, m("tests_segments")))) TRUE
+                   else "p-valeurs",
+       z = if (endsWith(st[k == "segments z"], f_z) && endsWith(st[k == "segments z"], m("contraste_segments"))) TRUE
+           else "z",
+       ecart_minimal = if (length(em) == 2L && all(endsWith(em, f_em)) && all(endsWith(em, m("ecart_minimal")))) TRUE
                        else "theta_80",
        anciennes = if (!any(grepl(ANCIENNES_374[["tests"]], c(hn, st), fixed = TRUE)) &&
                        !any(endsWith(st, ANCIENNES_374[["ecart_minimal"]])) &&
                        !any(grepl(ANCIENNES_374[["contraste_segments"]], st, fixed = TRUE)) &&
                        !any(grepl(ANCIENNES_374[["contraste_segments_d7"]], st, fixed = TRUE))) TRUE
-                   else "ancien texte pr\u00e9sent")
+                   else "ancien texte pr\u00e9sent",
+       cause = if (identical(etat_de, "tete") || !any(grepl(CAUSE_DECES_403, c(hn, st), fixed = TRUE))) TRUE
+               else "cause du d\u00e9c\u00e8s sous une transition du contrat")
+}
+# Chaînes de caractères de toutes les feuilles d'une liste (data.frames
+# compris), en UTF-8.
+feuilles_403 <- function(x) {
+  if (is.list(x)) unlist(lapply(x, feuilles_403), use.names = FALSE) else if (is.character(x)) enc2utf8(x) else character(0)
 }
 X_374 <- construire_table(JEU_374, ROLES_374, plan_374(list(depart = "en_cours", arrivee = "rachat")))
 X0_374 <- construire_table(JEU_374, ROLES_374[names(ROLES_374) != "id_tete"],
@@ -2721,17 +2756,86 @@ verifier("J #374 jeu (identit\u00e9 exacte) : 1500 t\u00eates, des t\u00eates \u
        segments = if (!anyDuplicated(paste(JEU_374$id_tete, JEU_374$segment)) &&
                       setequal(JEU_374$segment[m], c("s1", "s2"))) TRUE else "segments")
 })
-verifier("J #374 rachat + id_tete + segmentation par segment (#380, (c1)) : \u00e9tape homogeneite produite, unit\u00e9 contrat ; mention tests_segments en fin de l'hypoth\u00e8se nulle (\u00e9gale \u00e0 HYPOTHESE_HOMOGENEITE) et des trois p-valeurs, contraste_segments harmonis\u00e9e en fin de z, ecart_minimal r\u00e9\u00e9crite en fin des deux theta_80 (textes de l'avis D4) ; anciens textes absents", {
+verifier("J #374 #403 T4 rachat + id_tete + segmentation par segment (#380, (c1)) : \u00e9tape homogeneite produite, unit\u00e9 contrat ; cause du contrat (#403) : mention tests_segments en fin de l'hypoth\u00e8se nulle (\u00e9gale \u00e0 l'\u00e9l\u00e9ment contrat de HYPOTHESE_HOMOGENEITE_PAR_ETAT_DE) et des trois p-valeurs, contraste_segments en fin de z, ecart_minimal en fin des deux theta_80 (litt\u00e9raux de la sp\u00e9cification, sorties de mention_independance(etat_de = \"contrat\")) ; anciens textes absents ; aucune cha\u00eene de X_374$etapes ne porte \u00ab les d\u00e9c\u00e8s sont sur-dispers\u00e9s \u00bb", {
   h <- X_374$etapes$homogeneite
   tous(unite = if (identical(X_374$etapes$donnees$resultat$unite_observation, "contrat")) TRUE else "unit\u00e9",
        global = if (identical(h$resultat$tests$etat[h$resultat$tests$test == "global"], "produite")) TRUE else "test global",
-       mentions = mentions_374(h))
+       mentions = mentions_374(h, "contrat"),
+       etapes = if (!any(grepl(CAUSE_DECES_403, feuilles_403(X_374$etapes), fixed = TRUE))) TRUE
+                else "cause du d\u00e9c\u00e8s dans X_374$etapes")
 })
 verifier("J #374 rachat : \u00e9tape homogeneite identical() avec et sans id_tete (statuts constants, ind\u00e9pendants de la d\u00e9claration de id_tete ; identit\u00e9 exacte)",
          identical(X_374$etapes$homogeneite, X0_374$etapes$homogeneite))
-verifier("J #374 d\u00e9c\u00e8s sans id_tete, m\u00eame jeu (unit\u00e9 contrat, cas non contr\u00f4l\u00e9 par tete_segment_incoherent) : m\u00eames mentions (hypoth\u00e8se nulle, trois p-valeurs, z, deux theta_80)", {
+verifier("J #374 #403 T5 d\u00e9c\u00e8s sans id_tete, m\u00eame jeu (unit\u00e9 contrat, cas non contr\u00f4l\u00e9 par tete_segment_incoherent) : mentions du d\u00e9c\u00e8s (hypoth\u00e8se nulle, trois p-valeurs, z, deux theta_80 ; textes ant\u00e9rieurs \u00e0 #403)", {
   x <- construire_table(JEU_374, ROLES_374[names(ROLES_374) != "id_tete"],
                         plan_374(list(depart = "vivant", arrivee = "deces")))
   tous(unite = if (identical(x$etapes$donnees$resultat$unite_observation, "contrat")) TRUE else "unit\u00e9",
-       mentions = mentions_374(x$etapes$homogeneite))
+       mentions = mentions_374(x$etapes$homogeneite, "tete"))
+})
+# T4, seconde partie (#403 ; spécification, § 4) : constructions sous rachat
+# du même jeu, (a) positionnement par SMR, validation de la table positionnée
+# et importance_exclusions, (b) lissage wh_poisson (lambda déclaré) et
+# validation contre la table (relation independante) ; table de référence de
+# rachat q = 0,05 à tout âge. Statuts et hypothèses nulles : éléments
+# contrat des jeux (identité exacte) ; décomptes des causes du contrat
+# (valeur calculée à la main : (a) 8 bornes du positionnement, 7 lignes de
+# loi de la validation positionnée sous dépendance positive (tests 6,
+# intervalle 1) et 9 de signe quelconque (valeur_h0 6, niveau 3), 4 lignes
+# de l'importance ; (b) 2 bornes de crédibilité, 14 lignes de la validation
+# sous dépendance positive (tests 10, intervalle 3, variance 1) et 8 de signe
+# quelconque (valeur_h0 5, niveau 3)) ; aucune cause du décès.
+TR_403 <- table_reference(data.frame(age = 0:120, sexe = "ensemble", qx = 0.05), "rachat constant 5 %", "importee", "test")
+plan_403 <- function(etapes, graine = 20261191L)
+  list(transition = list(depart = "en_cours", arrivee = "rachat"), periode = PERIODE, delai_declaration = 0,
+       segmentation = "segment", graine = graine,
+       etapes = c(list(donnees = list(exclusions = character(0)),
+                       exposition = list(convention = "plus_fine", par_annee = FALSE)), etapes))
+XA_403 <- construire_table(JEU_374, ROLES_374, plan_403(list(
+  positionnement = list(methode = "smr", table_reference = "ra", plage_ages = c(20, 80), niveau = 0.95),
+  validation = list(table_reference = "ra", relation_table = "positionnee", plage_ages = c(20, 80), tranches_age = c(20, 50),
+                    niveau = 0.95, replications = 19),
+  importance_exclusions = list(niveau = 0.95))), tables_reference = list(ra = TR_403))
+XB_403 <- construire_table(JEU_374, ROLES_374, plan_403(list(
+  brut = list(estimateurs = "poisson", niveau = 0.95),
+  lissage = list(methode = "wh_poisson", plage_ages = c(30, 70), ordre_difference = 2, critere_lissage = "declare",
+                 niveau = 0.95, parametre_lissage = 100),
+  validation = list(table_reference = "ra", relation_table = "independante", plage_ages = c(30, 70), tranches_age = c(30, 50),
+                    niveau = 0.95, replications = 19))), tables_reference = list(ra = TR_403))
+# Comptes de la cause du contrat (dépendance positive, signe quelconque) et
+# de la cause du décès dans les feuilles de x$etapes.
+causes_403 <- function(x) {
+  f <- feuilles_403(x$etapes)
+  c(positive = sum(grepl("s'ils sont positivement d\u00e9pendants", f, fixed = TRUE)),
+    signe = sum(grepl("quel que soit le signe de la d\u00e9pendance", f, fixed = TRUE)),
+    deces = sum(grepl(CAUSE_DECES_403, f, fixed = TRUE)))
+}
+jeu_contrat_403 <- function(n) tablexp:::selon_etat_de(get(paste0(n, "_PAR_ETAT_DE"), envir = asNamespace("tablexp")), "contrat")
+verifier("J #403 T4 rachat (a) positionnement, validation positionnee, importance_exclusions (identit\u00e9 exacte et valeur calcul\u00e9e \u00e0 la main) : statuts du positionnement, de la validation (colonne statut, statuts_sous_groupes), de l'importance et hypoth\u00e8se nulle de la validation \u00e9gaux aux \u00e9l\u00e9ments contrat des jeux ; causes du contrat 19 (d\u00e9pendance positive) et 9 (signe quelconque), cause du d\u00e9c\u00e8s 0", {
+  e <- XA_403$etapes
+  sv <- jeu_contrat_403("STATUTS_VALIDATION_POSITIONNEE")
+  sg <- sv[sv$statistique == "sous_groupes", c("grandeur", "statut")]; rownames(sg) <- NULL
+  tous(positionnement = if (identical(e$positionnement$parametres$statuts, jeu_contrat_403("STATUTS_POSITIONNEMENT"))) TRUE
+                        else "statuts du positionnement",
+       hypothese = if (identical(e$validation$parametres$hypothese_nulle, jeu_contrat_403("HYPOTHESE_VALIDATION_POSITIONNEE")))
+                     TRUE else "hypoth\u00e8se nulle de la validation",
+       statistiques = if (identical(e$validation$resultat$statistiques$statut, sv$statut[sv$statistique != "sous_groupes"]))
+                        TRUE else "statuts des statistiques",
+       sous_groupes = if (identical(e$validation$parametres$statuts_sous_groupes, sg)) TRUE else "statuts_sous_groupes",
+       importance = if (identical(e$importance_exclusions$parametres$statuts, jeu_contrat_403("STATUTS_IMPORTANCE"))) TRUE
+                    else "statuts de l'importance",
+       causes = if (identical(causes_403(XA_403), c(positive = 19L, signe = 9L, deces = 0L))) TRUE
+                else paste(names(causes_403(XA_403)), causes_403(XA_403), collapse = ", "))
+})
+verifier("J #403 T4 rachat (b) lissage wh_poisson, validation independante (identit\u00e9 exacte et valeur calcul\u00e9e \u00e0 la main) : statuts du lissage (\u00e9l\u00e9ment contrat, ligne parametre_lissage retir\u00e9e sous lambda d\u00e9clar\u00e9), colonne statut de la validation et hypoth\u00e8se nulle \u00e9gales aux \u00e9l\u00e9ments contrat des jeux ; causes du contrat 16 et 8, cause du d\u00e9c\u00e8s 0", {
+  e <- XB_403$etapes
+  sl <- jeu_contrat_403("STATUTS_LISSAGE_POISSON")
+  sl <- sl[sl$grandeur != "segments/parametre_lissage", , drop = FALSE]; rownames(sl) <- NULL
+  sv <- jeu_contrat_403("STATUTS_VALIDATION")
+  tous(lissage = if (identical(e$lissage$parametres$statuts, sl)) TRUE else "statuts du lissage",
+       hypothese = if (identical(e$validation$parametres$hypothese_nulle, jeu_contrat_403("HYPOTHESE_VALIDATION"))) TRUE
+                   else "hypoth\u00e8se nulle de la validation",
+       statistiques = if (identical(e$validation$resultat$statistiques$statut, sv$statut[sv$statistique != "sous_groupes"]))
+                        TRUE else "statuts des statistiques",
+       causes = if (identical(causes_403(XB_403), c(positive = 16L, signe = 8L, deces = 0L))) TRUE
+                else paste(names(causes_403(XB_403)), causes_403(XB_403), collapse = ", "))
 })

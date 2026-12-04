@@ -60,8 +60,8 @@ verifier("A REFERENCE_METHODE_POSITIONNEMENT : note II1291-12 v1.7, SHA-256 de l
     grepl("93537ddb13bf3c989f186b3d7676976e8759d5b6ca106910c8ab66cd0e4e6dce", r, fixed = TRUE) &&
     grepl("référence de place", r, fixed = TRUE) && identical(Encoding(r), "UTF-8")
 })
-verifier("A STATUTS_POSITIONNEMENT : (table, grandeur) uniques ; mention d'indépendance sur chaque borne (M278) ; aucune attribution d'auteur (M200)", {
-  s <- tablexp:::STATUTS_POSITIONNEMENT
+verifier("A élément tete de STATUTS_POSITIONNEMENT_PAR_ETAT_DE : (table, grandeur) uniques ; mention d'indépendance sur chaque borne (M278) ; aucune attribution d'auteur (M200)", {
+  s <- tablexp:::selon_etat_de(tablexp:::STATUTS_POSITIONNEMENT_PAR_ETAT_DE, "tete")
   b <- grepl("^borne_", s$grandeur)
   !anyDuplicated(paste(s$table, s$grandeur)) && all(nzchar(s$statut)) && sum(b) == 8L &&
     all(endsWith(s$statut[b], paste("unités d'observation indépendantes ; sous l'unité contrat, les décès sont",
@@ -74,8 +74,8 @@ verifier("A STATUTS_POSITIONNEMENT : (table, grandeur) uniques ; mention d'indé
 # la convention du module brut (résultat exact par invariance du maximum de
 # vraisemblance), « estimation » n'étant pas l'un des quatre statuts (E2.20) ;
 # theta^ en forme close, son erreur d'estimation portée par les bornes.
-verifier("T185.2 STATUTS_POSITIONNEMENT : qx « résultat exact » par invariance (texte de la spécification) ; theta^ en forme close, erreur d'estimation décrite par les bornes", {
-  s <- tablexp:::STATUTS_POSITIONNEMENT
+verifier("T185.2 élément tete de STATUTS_POSITIONNEMENT_PAR_ETAT_DE : qx « résultat exact » par invariance (texte de la spécification) ; theta^ en forme close, erreur d'estimation décrite par les bornes", {
+  s <- tablexp:::selon_etat_de(tablexp:::STATUTS_POSITIONNEMENT_PAR_ETAT_DE, "tete")
   st <- function(t, g) s$statut[s$table == t & s$grandeur == g]
   q <- paste("résultat exact : image de theta^ par q = 1 - (1 - q~)^theta, fonction croissante de theta",
              "(invariance du maximum de vraisemblance : maximum de vraisemblance de q dans le modèle de forme",
@@ -103,7 +103,8 @@ T_B <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = replace(r
                        "B", "importee", "test")
 positionnement_direct <- function(expo = EXPO_B, table = T_B, plage = c(50, 52), segmentation = character(0), ...) {
   a <- list(exposition = expo, segmentation = segmentation, par_annee = FALSE, convention = "dernier_anniversaire",
-            table = table, table_reference = "t", methode = "smr", plage_ages = plage, niveau = 0.95)
+            table = table, table_reference = "t", methode = "smr", plage_ages = plage, niveau = 0.95,
+            etat_de = "tete")
   m <- list(...)
   a[names(m)] <- m
   do.call(tablexp:::calculer_positionnement, a)
@@ -142,13 +143,13 @@ verifier("B : paramètres de l'étape (méthode, clé, plage, niveau, convention
   identical(names(p), c("methode", "table_reference", "table_nom", "plage_ages", "niveau", "convention",
                         "appariement_sexe", "parametres_estimes", "statuts", "reference_methode")) &&
     identical(p$methode, "smr") && identical(p$table_nom, "B") && identical(p$parametres_estimes, 1L) &&
-    identical(p$appariement_sexe, "sans_sexe") && identical(p$statuts, tablexp:::STATUTS_POSITIONNEMENT) &&
+    identical(p$appariement_sexe, "sans_sexe") && identical(p$statuts, tablexp:::selon_etat_de(tablexp:::STATUTS_POSITIONNEMENT_PAR_ETAT_DE, "tete")) &&
     identical(names(RB$resultat), c("cellules", "smr", "table_positionnee"))
 })
 # observes, dénombrement rangé en integer depuis #199 (ADR 0009, point 9.6),
 # garde sa ligne de statut (descriptif).
 verifier("B : statuts : une ligne par colonne double de resultat$smr et de resultat$table_positionnee, et pour observes (integer, #199), dans l'ordre", {
-  s <- tablexp:::STATUTS_POSITIONNEMENT
+  s <- tablexp:::selon_etat_de(tablexp:::STATUTS_POSITIONNEMENT_PAR_ETAT_DE, "tete")
   doubles <- function(t) names(t)[vapply(t, is.double, NA) | names(t) == "observes"]
   identical(s$grandeur[s$table == "smr"], doubles(RB$resultat$smr)) &&
     identical(s$grandeur[s$table == "table_positionnee"], doubles(RB$resultat$table_positionnee))

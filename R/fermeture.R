@@ -179,9 +179,12 @@ ECARTS_DENUIT_GODERNIAUX <- paste(
 # intervalle sur O/A. Chaîne non marquée, collée ici à des littéraux \u
 # marqués UTF-8 : marquée d'abord, selon la règle de texte_moteur() (R/outils.R,
 # évalué après ce module), faute de quoi paste() en traduirait les octets sous
-# une locale C (« unit<c3><a9>s »).
+# une locale C (« unit<c3><a9>s »). Cause sous le décès (etat_de = "tete")
+# seule : aucune table de fermeture n'est un jeu par porteur de l'état de
+# départ (#403, F403 (f) ; M697) ; la fermeture sous une transition du
+# contrat, encore atteignable, sera refusée par #461.
 MENTION_INTERVALLE_FERMETURE <- local({
-  m <- mention_independance("intervalle")
+  m <- mention_independance("intervalle", etat_de = "tete")
   if (Encoding(m) == "unknown" && validUTF8(m)) Encoding(m) <- "UTF-8"
   m
 })
@@ -299,7 +302,11 @@ ALGORITHME_KANNISTO_K2 <- paste("Newton-Raphson amorti sur les param\u00e8tres c
 # de #431, § 1.2 et § 1.7) : grandeur, statut ; toujours toutes les lignes ;
 # textes communs repris de STATUTS_FERMETURE (`intervalle` sous K1 identique),
 # sauf `intervalle` sous K2 (lieu de l'ajustement) et `qx_remplacee` (loi de
-# Kannisto ajustée).
+# Kannisto ajustée). Réserve d'indépendance de `intervalles_parametres` et
+# `intervalle_force_cellule` : MENTION_INTERVALLE_FERMETURE, écrite en entier
+# sur chacune des deux lignes (#452 ; spécification d'actuary-approfondi,
+# commentaire 7405983167 ; avis de forme F452) ; `parametres_estimes`,
+# estimation ponctuelle, n'en porte pas (#159).
 STATUTS_KANNISTO_K2 <- local({
   l <- list(
     c("parametres_estimes", paste("\u03b8\u0302 = (ln b\u0302, \u0109) maximise \u2113*(\u03b8) = \u03a3 [D_x ln",
@@ -318,16 +325,14 @@ STATUTS_KANNISTO_K2 <- local({
                                           "erreurs types tir\u00e9es de l'inverse de l'information de Fisher attendue au",
                                           "point estim\u00e9, calcul\u00e9e sur la plage d'ajustement ; asymptotiques et",
                                           "conditionnels \u00e0 la forme de Kannisto (l'erreur de mod\u00e8le n'est pas",
-                                          "couverte) ; trop \u00e9troits en cas de surdispersion",
-                                          "(h\u00e9t\u00e9rog\u00e9n\u00e9it\u00e9, d\u00e9pendance entre contrats d'une",
-                                          "m\u00eame t\u00eate)")),
+                                          "couverte) ;", MENTION_INTERVALLE_FERMETURE)),
     c("force_cellule", paste("\u0394H_x = H(x + 1) \u2212 H(x) = log1p(plogis(ln b + c x) expm1(c))/c, identit\u00e9",
                                  "exacte (forme close) \u00e9valu\u00e9e par approximation num\u00e9rique (quelques",
                                  "unit\u00e9s de dernier rang) ; q_x = 1 \u2212 exp(\u2212\u0394H_x)")),
     c("intervalle_force_cellule", paste("m\u00e9thode delta sur logit \u0394H_x : bornes plogis(logit \u0394H_x",
                                             "\u00b1 z se), dans ]0, 1[, z = qnorm((1 + niveau)/2) ; asymptotique,",
-                                            "conditionnel \u00e0 la forme de Kannisto, m\u00eame r\u00e9serve de",
-                                            "surdispersion ; aux \u00e2ges de la plage d'ajustement seulement")),
+                                            "conditionnel \u00e0 la forme de Kannisto ;", MENTION_INTERVALLE_FERMETURE,
+                                            "; aux \u00e2ges de la plage d'ajustement seulement")),
     c("residus", paste("r\u00e9sidus de Pearson (D \u2212 A)/\u221aA et de d\u00e9viance signe(D \u2212 A) \u221a(2",
                            "[D ln(D/A) \u2212 (D \u2212 A)]), A = E^c_x \u0394\u0124_x (colonne attendus de",
                            "ajustement_ages, sous la loi ajust\u00e9e ; distincts des attendus de la zone ferm\u00e9e),",

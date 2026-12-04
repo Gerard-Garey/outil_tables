@@ -165,6 +165,8 @@ EXCEPTIONS <- exception_lignes(
   c("donnees.R", "controler_transition_periode", "paste(TRANSITIONS$depart, \"->\", TRANSITIONS$arrivee, collapse = \", \")", "catalogue des transitions"),
   c("donnees.R", "controler_transition_periode", "paste(names(hors_p)[hors_p], collapse = \" et \")", "noms des bornes (debut, fin), texte du moteur"),
   c("donnees.R", "preparer_donnees", "non_declares", "codes de motif du moteur (MOTIFS_LIGNES, MOTIFS_TETE)"),
+  c("donnees.R", "preparer_donnees", "sans_objet[[x]]",
+    "causes d'un motif non évalué, formées par formuler() dans motifs_non_evalues() (rôles et variable de segmentation de CONDITIONS_EVALUATION_MOTIFS cités par citer(), texte de la transition en gabarit), jointes par « ; » (#404)"),
   c("donnees.R", "preparer_donnees", "vapply(premieres, paste, character(1L), collapse = \", \")", "numéros de ligne (which())"),
   c("donnees.R", "table_reference", "paste(utils::head(hors, NB_LIGNES_CITEES), collapse = \", \")", "numéros de ligne (which())"),
   c("donnees.R", "table_reference", "paste(utils::head(melange, NB_LIGNES_CITEES), collapse = \", \")", "années ou générations (as.integer())"),

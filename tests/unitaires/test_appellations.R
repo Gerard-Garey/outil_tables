@@ -16,8 +16,8 @@
 D <- as.Date
 STATUTS_BRUT <- tablexp:::STATUTS_BRUT
 HYPOTHESES_BRUT <- tablexp:::HYPOTHESES_BRUT
-STATUTS_IMPORTANCE <- tablexp:::STATUTS_IMPORTANCE
-STATUTS_VALIDATION <- tablexp:::STATUTS_VALIDATION
+STATUTS_IMPORTANCE <- tablexp:::selon_etat_de(tablexp:::STATUTS_IMPORTANCE_PAR_ETAT_DE, "tete")
+STATUTS_VALIDATION <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete")
 MENTIONS_RAPPORT <- tablexp:::MENTIONS_RAPPORT
 
 ligne_brut <- function(estimateur, grandeur, intervalle) {

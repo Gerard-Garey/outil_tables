@@ -573,6 +573,14 @@ TRANSITIONS_EN_COURS <- list()
 # transition_440(), transition_443(), remplacer_440_443(), chaine_440_443()
 # et les constantes *_440 et *_443 retirées.
 
+# Transitions #403 (cause de la mention d'indépendance des unités selon le
+# porteur de l'état de départ : hypothese_nulle et six statuts de
+# l'homogénéité sous rachat, R12) et #452 (réserve des intervalles de
+# Kannisto K2 alignée sur MENTION_INTERVALLE_FERMETURE, deux statuts de la
+# fermeture, R19) de B48 closes par la régénération unique (R) de B48
+# (exécution 47351747147, sur 5c6ad1c) : transition_403(), transition_452()
+# et les constantes SUBST_403, M_452 et SUBST_452 retirées.
+
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
                           "valeur de chaîne" = c("valeurs", "positions"),

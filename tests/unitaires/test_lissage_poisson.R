@@ -444,7 +444,7 @@ verifier("F lissage_evenement_sans_exposition (appel direct : la recette agréga
   i <- which(ex$sexe == "H" & ex$age == 50L)
   ex$exposition_centrale[i] <- 0; ex$evenements[i] <- 4L
   controle(refus_de(tablexp:::calculer_lissage(ex, NULL, "sexe", "dernier_anniversaire", "wh_poisson", c(40, 60), 2,
-                                               "declare", NULL, 0.95, 100, NULL)),
+                                               "declare", NULL, 0.95, 100, NULL, etat_de = "tete")),
            "lissage", "lissage_evenement_sans_exposition",
            paste("Lissage : 1 cellule(s) de la plage d'âges 40 à 60 sans exposition centrale (E^c = 0) qui comptent des",
                  "décès : sexe = « H » (âge 50 : D = 4). La vraisemblance de Poisson y est nulle quel que soit mu",

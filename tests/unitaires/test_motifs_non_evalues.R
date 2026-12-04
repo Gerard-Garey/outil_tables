@@ -1,0 +1,301 @@
+# -----------------------------------------------------------------------------
+#  tests/unitaires/test_motifs_non_evalues.R : règle d'exclusion d'un motif
+#  non évalué dans la configuration (issue #404 ; spécification
+#  d'actuary-approfondi, commentaire 7406006123 ; périmètre (A), M698)
+#
+#  Objets éprouvés : CONDITIONS_EVALUATION_MOTIFS, motifs_non_evalues()
+#  (R/donnees.R), gardes des trois évaluateurs (evaluer_motifs(),
+#  evaluer_motifs_agregats(), evaluer_motifs_stocks()) et avertissement
+#  exclusion_motif_non_evalue de preparer_donnees().
+#  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
+#  - valeur écrite à la main : textes des avertissements (spécification,
+#    § 3), décomptes des petits jeux écrits ici ;
+#  - concordance : décompte > 0 si et seulement si le motif est absent de
+#    motifs_non_evalues(), sur la grille des rôles facultatifs, des
+#    segmentations et des transitions admises de chaque recette (§ 4, 3).
+# -----------------------------------------------------------------------------
+
+D <- as.Date
+mne <- tablexp:::motifs_non_evalues
+preparer <- tablexp:::preparer_donnees
+valeurs <- tablexp:::valeurs_parametres_donnees
+recette_de <- tablexp:::deduire_recette
+CEM <- tablexp:::CONDITIONS_EVALUATION_MOTIFS
+VD <- list(depart = "vivant", arrivee = "deces")
+RA <- list(depart = "en_cours", arrivee = "rachat")
+PER <- list(debut = D("2015-01-01"), fin = D("2024-12-31"))
+TRANS <- list(deces = VD, rachat = RA)
+# Parties d'un ensemble (liste de vecteurs, vide compris).
+parties <- function(x) unlist(lapply(0:length(x), function(k) combn(x, k, simplify = FALSE)), recursive = FALSE)
+avert_de <- function(r, code) r$avertissements[r$avertissements$code == code, , drop = FALSE]
+CAUSE_CONTRAT <- "transition du contrat, le segment y étant traité comme un attribut du contrat (E2.4)"
+texte_avert <- function(motif, cause)
+  sprintf(paste("Règle d'exclusion « %s » sans objet dans cette configuration, la règle n'écarte aucune ligne :",
+                "motif non évalué, %s."), motif, cause)
+
+# --- table des conditions --------------------------------------------------------
+
+verifier("CONDITIONS_EVALUATION_MOTIFS (valeur écrite à la main) : codes sans doublon, tous motifs d'au moins une recette ; rôles requis du catalogue ; segmentation et etat_de dans leurs domaines", {
+  roles_cat <- tablexp:::CATALOGUE_ROLES$role
+  !anyDuplicated(CEM$motif) && all(CEM$motif %in% tablexp:::motifs_recettes()) &&
+    all(unlist(CEM$roles) %in% roles_cat) &&
+    all(is.na(CEM$segmentation) | CEM$segmentation %in% c("sexe", "segment")) &&
+    all(is.na(CEM$etat_de) | CEM$etat_de %in% tablexp:::TRANSITIONS$etat_de)
+})
+# Contenu de la table, recopié à la main de la spécification
+# (commentaire 7406006123, § 2), non dérivé du code : 16 motifs, rôles
+# requis, variable de segmentation exigée, porteur de la transition requis.
+CEM_SPECIFICATION <- data.frame(
+  motif = c("id_contrat_manquant", "contrat_duplique", "id_tete_manquant", "sexe_manquant", "sexe_hors_modalites",
+            "segment_manquant", "annee_naissance_incoherente", "annee_manquante", "annee_non_entiere",
+            "annee_hors_periode", "tete_naissance_incoherente", "tete_observee_apres_deces", "tete_sexe_incoherent",
+            "tete_segment_incoherent", "unite_sexe_incoherent", "unite_segment_incoherent"),
+  roles = I(list("id_contrat", "id_contrat", "id_tete", "sexe", "sexe", "segment", "annee_naissance", "annee",
+                 "annee", "annee", "id_tete", "id_tete", c("id_tete", "sexe"), c("id_tete", "segment"), "sexe",
+                 "segment")),
+  segmentation = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, "segment", NA, "segment"),
+  etat_de = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, "tete", NA, NA),
+  stringsAsFactors = FALSE)
+verifier("CONDITIONS_EVALUATION_MOTIFS = table de la spécification, § 2 (valeur écrite à la main, identical()) : motifs, rôles, segmentation, etat_de",
+         identical(CEM, CEM_SPECIFICATION))
+verifier("motifs_non_evalues (valeur écrite à la main) : motif absent de la table toujours évalué ; tous évalués : character(0) nommé", {
+  r <- mne(c("entree_manquante", "age_manquant"), c(date_entree = "e"), character(0), "tete")
+  identical(r, stats::setNames(character(0), character(0)))
+})
+verifier("motifs_non_evalues : condition qui lit un argument NULL (segmentation ou etat_de) : erreur de programmation, pas un refus ni une évaluation présumée", {
+  e1 <- tryCatch({ mne("tete_segment_incoherent", c(id_tete = "t", segment = "g"), NULL, "tete"); NULL },
+                 error = function(e) e)
+  e2 <- tryCatch({ mne("tete_segment_incoherent", c(id_tete = "t", segment = "g"), "segment", NULL); NULL },
+                 error = function(e) e)
+  ok <- mne("sexe_manquant", c(sexe = "s"), NULL, NULL)
+  !is.null(e1) && !is.null(e2) && !inherits(e1, "refus_tablexp") && !inherits(e2, "refus_tablexp") &&
+    grepl("erreur de programmation", conditionMessage(e1), fixed = TRUE) &&
+    grepl("erreur de programmation", conditionMessage(e2), fixed = TRUE) && !length(ok)
+})
+
+# --- jeu de lignes : une défaillance par motif conditionné ----------------------
+#
+# Lignes 1 et 18 propres ; 2 à 9 : un motif de ligne chacune (contrats et
+# têtes distincts) ; 10 à 17 : quatre têtes de deux contrats, un motif de
+# tête chacune (naissance, sexe, segment, observation après décès), sans
+# motif de ligne. Sexe H, segment a, naissance 1950-03-15 et année 1950 sauf
+# défaut.
+JL <- data.frame(
+  ctr = c("C1", NA, "C3", "C3", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C15", "C16",
+          "C17", "C18"),
+  tete = c("T1", "T2", "T3", "T4", NA, "T6", "T7", "T8", "T9", "T10", "T10", "T12", "T12", "T14", "T14", "T16",
+           "T16", "T18"),
+  sx = c("H", "H", "H", "H", "H", NA, "X", "H", "H", "H", "H", "H", "F", "H", "H", "H", "H", "F"),
+  seg = c("a", "a", "a", "a", "a", "a", "a", NA, "a", "a", "a", "a", "a", "a", "b", "a", "a", "b"),
+  an = c(rep(1950L, 8), 1951L, rep(1950L, 9)),
+  nai = D(c(rep("1950-03-15", 10), "1950-03-16", rep("1950-03-15", 7))),
+  ent = D(rep("2016-01-01", 18)),
+  sor = D(c(rep("2019-06-30", 15), "2018-01-01", "2020-01-01", "2019-06-30")),
+  cause = c(rep("rachat", 15), "deces", "rachat", "rachat"),
+  stringsAsFactors = FALSE)
+RL_FAC <- c(id_contrat = "ctr", id_tete = "tete", sexe = "sx", annee_naissance = "an", segment = "seg")
+RL_REQ <- c(date_naissance = "nai", date_entree = "ent", date_sortie = "sor", cause_sortie = "cause")
+MOTIFS_L <- c(tablexp:::MOTIFS_LIGNES, tablexp:::MOTIFS_TETE)
+LIGNES_ATTENDUES <- list(id_contrat_manquant = 2L, contrat_duplique = 3:4, id_tete_manquant = 5L,
+                         sexe_manquant = 6L, sexe_hors_modalites = 7L, segment_manquant = 8L,
+                         annee_naissance_incoherente = 9L, tete_naissance_incoherente = 10:11,
+                         tete_sexe_incoherent = 12:13, tete_segment_incoherent = 14:15,
+                         tete_observee_apres_deces = 16:17)
+roles_l <- function(fac) c(RL_FAC[fac], RL_REQ)
+
+verifier("jeu de lignes (valeur écrite à la main) : tous rôles, décès, segmentation (sexe, segment), toutes exclusions : chaque motif conditionné sur ses lignes, aucun autre motif", {
+  r <- preparer(JL, roles_l(names(RL_FAC)), valeurs(VD, PER, 0), c("sexe", "segment"), MOTIFS_L,
+                recette_de(roles_l(names(RL_FAC))))
+  m <- r$resultat$lignes_exclues
+  identical(m[names(LIGNES_ATTENDUES)], LIGNES_ATTENDUES) &&
+    all(lengths(m[setdiff(MOTIFS_L, names(LIGNES_ATTENDUES))]) == 0L) &&
+    !nrow(avert_de(r, "exclusion_motif_non_evalue"))
+})
+
+# Concordance (§ 4, 3), recette des lignes : 32 sous-ensembles de rôles
+# facultatifs x segmentations admises (parties des rôles de segmentation
+# déclarés) x deux transitions ; toutes les exclusions déclarées.
+concordance <- function(r, motifs, non_ev, exclus) {
+  dec <- stats::setNames(r$diagnostics$motifs$nombre, r$diagnostics$motifs$motif)
+  conditionnes <- intersect(motifs, CEM$motif)
+  a <- avert_de(r, "exclusion_motif_non_evalue")
+  identical(dec[conditionnes] > 0L, stats::setNames(!(conditionnes %in% names(non_ev)), conditionnes)) &&
+    identical(a$message, texte_avert(names(non_ev), unname(non_ev))) && all(a$nombre == 1L) &&
+    identical(names(non_ev), intersect(exclus, names(non_ev))) &&
+    !any(names(non_ev) %in% avert_de(r, "exclusion")$message)
+}
+nb_l <- 0L; ecarts_l <- character(0)
+for (fac in parties(names(RL_FAC))) for (seg in parties(intersect(c("sexe", "segment"), fac)))
+  for (tr in names(TRANS)) {
+    ro <- roles_l(fac); p <- valeurs(TRANS[[tr]], PER, 0)
+    r <- preparer(JL, ro, p, seg, MOTIFS_L, recette_de(ro))
+    non_ev <- mne(MOTIFS_L, ro, seg, p$transition$etat_de)
+    nb_l <- nb_l + 1L
+    if (!concordance(r, MOTIFS_L, non_ev, MOTIFS_L))
+      ecarts_l <- c(ecarts_l, sprintf("{%s} / {%s} / %s", paste(fac, collapse = ","), paste(seg, collapse = ","), tr))
+  }
+verifier(sprintf("concordance table <-> evaluer_motifs() et avertissements, recette des lignes (%d configurations) : décompte > 0 si et seulement si motif évalué ; un avertissement par motif non évalué, texte de motifs_non_evalues(), nombre 1", nb_l),
+         if (!length(ecarts_l) && nb_l == 2L * sum(vapply(parties(names(RL_FAC)), function(f)
+           2^length(intersect(c("sexe", "segment"), f)), numeric(1L)))) TRUE
+         else paste("écarts :", paste(ecarts_l, collapse = " ; ")))
+
+# --- critère 1 : les quatre configurations de l'issue ------------------------------
+
+# Jeu sans défaut (lignes propres 1 et 18, plus la tête T14 multi-segments) :
+# la règle tete_segment_incoherent est déclarée seule.
+JL4 <- JL[c(1L, 14L, 15L, 18L), ]
+cas_issue <- list(
+  list("rachat avec id_tete", RA, c("id_contrat", "id_tete", "sexe", "segment"), "segment", CAUSE_CONTRAT),
+  list("rachat sans id_tete", RA, c("id_contrat", "sexe", "segment"), "segment",
+       paste("rôle « id_tete » non déclaré ;", CAUSE_CONTRAT)),
+  list("décès sans id_tete", VD, c("id_contrat", "sexe", "segment"), "segment", "rôle « id_tete » non déclaré"),
+  list("décès avec id_tete, segment hors segmentation", VD, c("id_contrat", "id_tete", "sexe", "segment"), "sexe",
+       "« segment » non employé par la segmentation du plan"))
+for (k in cas_issue)
+  verifier(sprintf("critère 1, %s (valeur écrite à la main) : un avertissement exclusion_motif_non_evalue, texte exact, nombre 1 ; décompte 0 ; aucun avertissement exclusion ; aucune ligne écartée", k[[1]]), {
+    ro <- roles_l(k[[3]])
+    r <- preparer(JL4, ro, valeurs(k[[2]], PER, 0), k[[4]], "tete_segment_incoherent", recette_de(ro))
+    a <- avert_de(r, "exclusion_motif_non_evalue")
+    nrow(a) == 1L && identical(a$etape, "donnees") && identical(a$nombre, 1L) &&
+      identical(a$message, texte_avert("tete_segment_incoherent", k[[5]])) &&
+      identical(r$resultat$exclusions$nombre, 0L) && !nrow(avert_de(r, "exclusion")) &&
+      identical(r$resultat$nombre_lignes_exclues, 0L)
+  })
+verifier("critère 1, exemple de la spécification (valeur écrite à la main, texte intégral) : rachat sans id_tete", {
+  ro <- roles_l(c("id_contrat", "sexe", "segment"))
+  r <- preparer(JL4, ro, valeurs(RA, PER, 0), "segment", "tete_segment_incoherent", recette_de(ro))
+  identical(avert_de(r, "exclusion_motif_non_evalue")$message,
+            paste("Règle d'exclusion « tete_segment_incoherent » sans objet dans cette configuration, la règle",
+                  "n'écarte aucune ligne : motif non évalué, rôle « id_tete » non déclaré ; transition du contrat,",
+                  "le segment y étant traité comme un attribut du contrat (E2.4)."))
+})
+
+# --- critère 2 : motif évalué sans ligne touchée ------------------------------------
+
+verifier("critère 2 (valeur écrite à la main) : décès, id_tete, segmentation segment, tete_segment_incoherent évalué sans ligne touchée : aucun avertissement exclusion_motif_non_evalue ni exclusion ; décompte 0", {
+  ro <- roles_l(c("id_contrat", "id_tete", "sexe", "segment"))
+  r <- preparer(JL[c(1L, 18L), ], ro, valeurs(VD, PER, 0), "segment", "tete_segment_incoherent", recette_de(ro))
+  !nrow(avert_de(r, "exclusion_motif_non_evalue")) && !nrow(avert_de(r, "exclusion")) &&
+    identical(r$resultat$exclusions$nombre, 0L)
+})
+
+# --- critère 4 : causes multiples, ordre fixé ---------------------------------------
+
+verifier("critère 4 (valeur écrite à la main) : tete_segment_incoherent sous le rachat sans id_tete ni segment : trois causes, rôles dans l'ordre de la table, puis transition", {
+  ro <- roles_l(c("id_contrat", "sexe"))
+  r <- preparer(JL4, ro, valeurs(RA, PER, 0), "sexe", "tete_segment_incoherent", recette_de(ro))
+  identical(avert_de(r, "exclusion_motif_non_evalue")$message,
+            texte_avert("tete_segment_incoherent",
+                        paste("rôle « id_tete » non déclaré ; rôle « segment » non déclaré ;", CAUSE_CONTRAT)))
+})
+verifier("critère 4 (valeur écrite à la main) : tete_segment_incoherent sous le rachat, id_tete et segment déclarés, segment hors segmentation : segmentation, puis transition", {
+  ro <- roles_l(c("id_contrat", "id_tete", "sexe", "segment"))
+  r <- preparer(JL4, ro, valeurs(RA, PER, 0), "sexe", "tete_segment_incoherent", recette_de(ro))
+  identical(avert_de(r, "exclusion_motif_non_evalue")$message,
+            texte_avert("tete_segment_incoherent",
+                        paste("« segment » non employé par la segmentation du plan ;", CAUSE_CONTRAT)))
+})
+verifier("ordre des avertissements (valeur écrite à la main) : un par règle non évaluée, dans l'ordre des exclusions, après role_non_employe et avant exclusion", {
+  ro <- roles_l(c("sexe", "segment"))
+  r <- preparer(JL[c(1L, 6L, 18L), ], ro, valeurs(VD, PER, 0), "sexe",
+                c("id_contrat_manquant", "sexe_manquant", "tete_naissance_incoherente"), recette_de(ro))
+  a <- r$avertissements$code
+  i <- which(a == "exclusion_motif_non_evalue")
+  identical(avert_de(r, "exclusion_motif_non_evalue")$message,
+            c(texte_avert("id_contrat_manquant", "rôle « id_contrat » non déclaré"),
+              texte_avert("tete_naissance_incoherente", "rôle « id_tete » non déclaré"))) &&
+    all(i > max(which(a == "role_non_employe"))) && all(i < min(which(a == "exclusion")))
+})
+
+# --- recette agrégats -----------------------------------------------------------------
+
+# Cellules 1 et 8 propres ; 2 à 7 : un défaut de rôle facultatif chacune.
+JA <- data.frame(sexe = c("H", "H", "H", "H", NA, "X", "H", "F"),
+                 seg = c("a", "a", "a", "a", "a", "a", NA, "b"),
+                 age = c(60, 61, 62, 63, 64, 65, 66, 60),
+                 annee = c(2016, NA, 2016.5, 2030, 2016, 2016, 2016, 2016),
+                 ec = rep(10, 8), d = rep(1, 8), stringsAsFactors = FALSE)
+RA_FAC <- c(annee = "annee", sexe = "sexe", segment = "seg")
+RA_REQ <- c(age = "age", exposition_centrale = "ec", evenements = "d")
+MOTIFS_A <- tablexp:::MOTIFS_LIGNES_AGREGATS
+nb_a <- 0L; ecarts_a <- character(0)
+for (fac in parties(names(RA_FAC))) for (seg in parties(intersect(c("sexe", "segment"), fac)))
+  for (tr in names(TRANS)) {
+    ro <- c(RA_FAC[fac], RA_REQ); p <- valeurs(TRANS[[tr]], PER, 0)
+    r <- preparer(JA, ro, p, seg, MOTIFS_A, recette_de(ro))
+    non_ev <- mne(MOTIFS_A, ro, seg, p$transition$etat_de)
+    nb_a <- nb_a + 1L
+    if (!concordance(r, MOTIFS_A, non_ev, MOTIFS_A))
+      ecarts_a <- c(ecarts_a, sprintf("{%s} / {%s} / %s", paste(fac, collapse = ","), paste(seg, collapse = ","), tr))
+  }
+verifier(sprintf("concordance table <-> evaluer_motifs_agregats() et avertissements, recette agrégats (%d configurations) : décompte > 0 si et seulement si motif évalué", nb_a),
+         if (!length(ecarts_a) && nb_a == 2L * sum(vapply(parties(names(RA_FAC)), function(f)
+           2^length(intersect(c("sexe", "segment"), f)), numeric(1L)))) TRUE
+         else paste("écarts :", paste(ecarts_a, collapse = " ; ")))
+verifier("critère 5, agrégats (valeur écrite à la main) : annee_manquante sans le rôle annee : avertissement, cause « rôle « annee » non déclaré »", {
+  ro <- c(RA_FAC[c("sexe", "segment")], RA_REQ)
+  r <- preparer(JA[c(1L, 8L), ], ro, valeurs(VD, PER, 0), character(0), "annee_manquante", recette_de(ro))
+  a <- avert_de(r, "exclusion_motif_non_evalue")
+  identical(a$message, texte_avert("annee_manquante", "rôle « annee » non déclaré")) && identical(a$nombre, 1L)
+})
+
+# --- recette stocks successifs --------------------------------------------------------
+
+# Période 2015-2016, délai 0, grille 2014-12-31, 2015-12-31, 2016-12-31.
+# Unité A : présente aux trois inventaires, propre ; B à F : une ligne à t_3
+# (vue pour la première fois au dernier inventaire : aucun motif d'unité),
+# un défaut de ligne chacune (sexe manquant, hors modalités, segment
+# manquant, année de naissance, identifiant manquant) ; U et V : deux
+# inventaires (t_2, t_3), sexes puis segments différents.
+PER_S <- list(debut = D("2015-01-01"), fin = D("2016-12-31"))
+G3 <- D(c("2014-12-31", "2015-12-31", "2016-12-31"))
+JS <- data.frame(id = c("A", "A", "A", "B", "C", "D", "E", NA, "U", "U", "V", "V"),
+                 t = rep("inventaire", 12),
+                 di = G3[c(1, 2, 3, 3, 3, 3, 3, 3, 2, 3, 2, 3)],
+                 sx = c("H", "H", "H", NA, "X", "H", "H", "H", "H", "F", "H", "H"),
+                 seg = c("a", "a", "a", "a", "a", NA, "a", "a", "a", "a", "a", "b"),
+                 n = D(rep("1950-03-01", 12)), an = c(rep(1950L, 6), 1951L, rep(1950L, 5)),
+                 s = D(rep(NA, 12)), c = rep(NA_character_, 12), stringsAsFactors = FALSE)
+RS_FAC <- c(annee_naissance = "an", sexe = "sx", segment = "seg")
+RS_REQ <- c(type_ligne = "t", date_inventaire = "di", date_naissance = "n", date_sortie = "s", cause_sortie = "c")
+MOTIFS_S <- c(tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS)
+# Transitions admises : id_tete seul sous le décès (identifiant_inadapte).
+ADMIS_S <- list(list("id_tete", "deces"), list("id_contrat", "deces"), list("id_contrat", "rachat"))
+nb_s <- 0L; ecarts_s <- character(0)
+for (ad in ADMIS_S) for (fac in parties(names(RS_FAC))) for (seg in parties(intersect(c("sexe", "segment"), fac))) {
+  ro <- c(stats::setNames("id", ad[[1]]), RS_FAC[fac], RS_REQ); p <- valeurs(TRANS[[ad[[2]]]], PER_S, 0, G3)
+  r <- preparer(JS, ro, p, seg, MOTIFS_S, recette_de(ro))
+  non_ev <- mne(MOTIFS_S, ro, seg, p$transition$etat_de)
+  nb_s <- nb_s + 1L
+  if (!concordance(r, MOTIFS_S, non_ev, MOTIFS_S))
+    ecarts_s <- c(ecarts_s, sprintf("%s / {%s} / {%s} / %s", ad[[1]], paste(fac, collapse = ","),
+                                    paste(seg, collapse = ","), ad[[2]]))
+}
+verifier(sprintf("concordance table <-> evaluer_motifs_stocks() et avertissements, recette stocks successifs (%d configurations) : décompte > 0 si et seulement si motif évalué", nb_s),
+         if (!length(ecarts_s) && nb_s == 3L * sum(vapply(parties(names(RS_FAC)), function(f)
+           2^length(intersect(c("sexe", "segment"), f)), numeric(1L)))) TRUE
+         else paste("écarts :", paste(ecarts_s, collapse = " ; ")))
+verifier("jeu des stocks (valeur écrite à la main) : tous rôles, id_tete, segmentation (sexe, segment) : chaque motif conditionné sur ses lignes", {
+  ro <- c(id_tete = "id", RS_FAC, RS_REQ)
+  r <- preparer(JS, ro, valeurs(VD, PER_S, 0, G3), c("sexe", "segment"), MOTIFS_S, recette_de(ro))
+  m <- r$resultat$lignes_exclues
+  identical(m[c("id_tete_manquant", "sexe_manquant", "sexe_hors_modalites", "segment_manquant",
+                "annee_naissance_incoherente", "unite_sexe_incoherent", "unite_segment_incoherent")],
+            list(id_tete_manquant = 8L, sexe_manquant = 4L, sexe_hors_modalites = 5L, segment_manquant = 6L,
+                 annee_naissance_incoherente = 7L, unite_sexe_incoherent = 9:10, unite_segment_incoherent = 11:12))
+})
+cas_stocks <- list(
+  list("unite_segment_incoherent, segment hors segmentation", c("sexe", "segment"), "sexe",
+       "unite_segment_incoherent", "« segment » non employé par la segmentation du plan"),
+  list("unite_sexe_incoherent sans le rôle sexe", "segment", "segment", "unite_sexe_incoherent",
+       "rôle « sexe » non déclaré"),
+  list("id_contrat_manquant, identifiant id_tete", c("sexe", "segment"), "sexe", "id_contrat_manquant",
+       "rôle « id_contrat » non déclaré"))
+for (k in cas_stocks)
+  verifier(sprintf("critère 5, stocks, %s (valeur écrite à la main) : avertissement, texte exact, nombre 1 ; décompte 0", k[[1]]), {
+    ro <- c(id_tete = "id", RS_FAC[k[[2]]], RS_REQ)
+    r <- preparer(JS[1:3, ], ro, valeurs(VD, PER_S, 0, G3), k[[3]], k[[4]], recette_de(ro))
+    a <- avert_de(r, "exclusion_motif_non_evalue")
+    identical(a$message, texte_avert(k[[4]], k[[5]])) && identical(a$nombre, 1L) &&
+      identical(r$resultat$exclusions$nombre, 0L)
+  })

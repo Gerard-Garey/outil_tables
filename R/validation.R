@@ -26,8 +26,8 @@
 #  - loi_runs(), wilcoxon_rangs(), probabilite_hors(),
 #    probabilite_hors_binomiale() : briques exactes et asymptotiques ;
 #  - statuts_validation() : statuts des grandeurs selon la relation
-#    (STATUTS_VALIDATION, STATUTS_VALIDATION_POSITIONNEE,
-#    STATUTS_VALIDATION_LISSEE) ;
+#    (STATUTS_VALIDATION_PAR_ETAT_DE, STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE,
+#    STATUTS_VALIDATION_LISSEE), puis selon etat_de (#403) ;
 #  - replications_poisson() et replications_multinomiales() (sous
 #    sous_graine()), pvaleur_monte_carlo() ;
 #  - support_binomiale(), binomiale_elaguee(), cout_convolution_binomiales(),
@@ -159,22 +159,36 @@ REFERENCE_METHODE_VALIDATION <- texte_moteur(paste(
   "(jeu ISFA), SHA-256 1c653faf3f13e0d626cb7e7929eb46974cf773ccf65a12c7630b6bf51baba301 ;",
   "référence de place, statistiques sous leur forme usuelle, écarts",
   "documentés"))
-# Hypothèse nulle (M217, § 1), dans les paramètres de l'étape.
-HYPOTHESE_VALIDATION <- texte_moteur(paste(
+# Parenthèse d'unité des hypothèses nulles de la validation (#361 ; #403,
+# spécification d'actuary-approfondi, commentaire 7405982842, § 2, et avis
+# de forme F403 (e)), écrite une fois, par porteur de l'état de départ :
+# "tete" (texte de #361) ou "contrat" (contrats d'une même tête supposés
+# indépendants). Renvoi à la colonne statut, sans la mention de
+# mention_independance() (R/brut.R) : non dérivée d'elle.
+parenthese_unite_validation <- function(etat_de)
+  switch(etat_de,
+         tete = paste("(sous l'unité contrat, les décès sont sur-dispersés : sens de l'erreur propre à chaque",
+                      "grandeur, colonne statut de etapes/validation/resultat/statistiques)"),
+         contrat = paste("(sous l'unité contrat, les contrats d'une même tête sont supposés indépendants : sens de",
+                         "l'erreur en cas de dépendance propre à chaque grandeur, colonne statut de",
+                         "etapes/validation/resultat/statistiques)"),
+         stop("parenthese_unite_validation() : etat_de inconnu (erreur de programmation).", call. = FALSE))
+# Hypothèse nulle (M217, § 1), dans les paramètres de l'étape ; un jeu par
+# porteur de l'état de départ (jeux_par_etat_de(), R/brut.R ; #403, F403
+# (c)), choisi dans calculer_validation().
+HYPOTHESE_VALIDATION_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) texte_moteur(paste(
   "H0 (i) : D_c ~ Poisson(A_c) indépendants, A_c = E^c_c mu~_c, mu~_c = -ln(1 - q~_c) ; exacte avec E^c tenue",
   "pour fixe, asymptotique sous le modèle de survie (E^c aléatoire) ; unités d'observation indépendantes",
-  "(sous l'unité contrat, les décès sont sur-dispersés : sens de l'erreur propre à chaque grandeur, colonne",
-  "statut de etapes/validation/resultat/statistiques) ; cellule [x, x+1) de la convention",
-  "dernier_anniversaire."))
-# Hypothèse nulle sous la relation positionnee (spécification de #167, § 8).
-HYPOTHESE_VALIDATION_POSITIONNEE <- texte_moteur(paste(
+  parenthese_unite_validation(etat_de), "; cellule [x, x+1) de la convention dernier_anniversaire.")))
+# Hypothèse nulle sous la relation positionnee (spécification de #167, § 8) ;
+# même règle.
+HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) texte_moteur(paste(
   "H0 (i) : D_c ~ Poisson(theta_s A~_c) indépendants, A~_c = E^c_c mu~_c, mu~_c = -ln(1 - q~_c), theta_s inconnu,",
   "un par segment, estimé par theta^_s = O_s / A~_s (étape positionnement) ; attendus de la table positionnée",
   "A_c = theta^_s A~_c ; conditionnellement à O_s, statistique exhaustive de theta_s, (D_c) suit la loi",
   "multinomiale (O_s ; pi_c), pi_c = A~_c / A~_s (= A_c / A_s), libre de theta_s ; exacte avec E^c tenue pour fixe,",
-  "asymptotique sous le modèle de survie (E^c aléatoire) ; unités d'observation indépendantes (sous l'unité contrat,",
-  "les décès sont sur-dispersés : sens de l'erreur propre à chaque grandeur, colonne statut de",
-  "etapes/validation/resultat/statistiques) ; cellule [x, x+1) de la convention dernier_anniversaire."))
+  "asymptotique sous le modèle de survie (E^c aléatoire) ; unités d'observation indépendantes",
+  parenthese_unite_validation(etat_de), "; cellule [x, x+1) de la convention dernier_anniversaire.")))
 # Hypothèse nulle sous la relation lissee (#224, spécification de forme,
 # § 2) : aucune loi exacte.
 HYPOTHESE_VALIDATION_LISSEE <- texte_moteur(paste(
@@ -227,7 +241,8 @@ ETATS_SOUS_GROUPES_VALIDATION <- c("produite", "ddl_non_etabli", "aucune_cellule
                                    "contraint_par_lissage", "non_etabli_sous_lissage")
 
 # Phrases des statuts des p asymptotiques sur attendus faibles (#179, #200),
-# posées une fois pour STATUTS_VALIDATION et STATUTS_VALIDATION_POSITIONNEE :
+# posées une fois pour STATUTS_VALIDATION_PAR_ETAT_DE et
+# STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE :
 # petits (réserve sur les attendus A_c petits), fin_x2 (niveau réel de la p
 # de X2), g2 (espérance de la contribution d'une cellule à G2). Chaînes non
 # marquées, comme leurs copies d'origine : le texte_moteur() de chaque table
@@ -246,20 +261,21 @@ PHRASES_ATTENDUS_FAIBLES <- list(
 # définie par H0 (p-valeur, intervalle, espérance ou variance sous H0,
 # statistique standardisée, ddl), non produite sous `ajustee_hors_outil`
 # (M254) ; les lignes `sous_groupes` décrivent resultat$sous_groupes.
-# Textes marqués UTF-8 (texte_moteur(), comme STATUTS_POSITIONNEMENT).
+# Textes marqués UTF-8 (texte_moteur(), comme STATUTS_POSITIONNEMENT_PAR_ETAT_DE).
 # Mention d'indépendance des unités (#159), règle anti-doublon : la mention
 # (mention_independance(), nature déclarée à chaque ligne, #330) s'ajoute
 # ligne par ligne ci-dessous, en fin de statut des seules lignes qui
 # affirment une loi (intervalle, p-valeur, loi de référence, espérance ou
 # variance sous H0, niveau de Monte-Carlo ; sous_groupes : avant la relation
 # ajustee_hors_outil), jamais dans les fragments exact_h0, mc ou chi2 ; les fragments collés par completer() (nc
-# de STATUTS_VALIDATION_POSITIONNEE, cpl de STATUTS_VALIDATION_LISSEE) ne
+# de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, cpl de STATUTS_VALIDATION_LISSEE) ne
 # contiennent jamais le marqueur « unités d'observation indépendantes » ;
 # une table dérivée qui remplace une ligne de loi écrit sa propre mention.
 # Pas de mention sur les estimations ponctuelles, décomptes, descriptifs,
 # ddl, erreurs de Monte-Carlo ni sur les tests sous leurs hypothèses propres
-# (signes, suites, Wilcoxon).
-STATUTS_VALIDATION <- local({
+# (signes, suites, Wilcoxon). Un jeu par porteur de l'état de départ
+# (jeux_par_etat_de(), R/brut.R ; #403, F403 (c)), lu par selon_etat_de().
+STATUTS_VALIDATION_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   desc <- "descriptif : calcul direct sur les cellules retenues (C+), valeur en arithmétique flottante"
   exact_h0 <- paste("exact sous H0 (i), E^c tenue pour fixe ; asymptotique sous le modèle de survie ;",
                     "fonctions de répartition de Poisson (ppois), approximation numérique")
@@ -288,30 +304,32 @@ STATUTS_VALIDATION <- local({
   l <- list(
     c("residus", "au_dela_2", "FALSE", "descriptif : nombre de cellules retenues où |D - A| / sqrt(A) > 2"),
     c("residus", "esperance_au_dela_2", "TRUE", paste(exact_h0, "; somme sur C+ de P(|D_c - A_c| > 2 sqrt(A_c)) ;",
-                                                           mention_independance("valeur_h0"))),
+                                                           mention_independance("valeur_h0", etat_de = etat_de))),
     c("residus", "au_dela_3", "FALSE", "descriptif : nombre de cellules retenues où |D - A| / sqrt(A) > 3"),
     c("residus", "esperance_au_dela_3", "TRUE", paste(exact_h0, "; somme sur C+ de P(|D_c - A_c| > 3 sqrt(A_c)) ;",
-                                                           mention_independance("valeur_h0"))),
+                                                           mention_independance("valeur_h0", etat_de = etat_de))),
     c("khi2_pearson", "statistique", "FALSE", "descriptif : X2 = somme sur C+ de (D - A)^2 / A"),
     c("khi2_pearson", "ddl", "TRUE", "n - p : n cellules retenues, p paramètres estimés sur ces données (0)"),
     c("khi2_pearson", "variance_h0", "TRUE",
       paste("exact sous H0 (i), E^c tenue pour fixe ; asymptotique sous le modèle de survie : Var(X2) = somme sur C+",
             "de (2 + 1/A_c) (moments de Poisson d'ordre 4), à comparer à 2 (n - p), variance de la loi de référence",
             "de khi2_pearson/p_asymptotique (les espérances sont égales) ; arithmétique flottante ;",
-            mention_independance("variance", "Var(X2)"))),
+            mention_independance("variance", "Var(X2)", etat_de = etat_de))),
     c("khi2_pearson", "p_asymptotique", "TRUE",
       paste(chi2, "; queue supérieure ;", petits, ": sous H0 (i), E^c tenue pour fixe, E[X2] = n - p exactement mais",
             "Var(X2) = somme sur C+ de (2 + 1/A_c) > 2 (n - p) (moments de Poisson, résultat exact ;",
-            "khi2_pearson/variance_h0) ;", fin_x2, ";", mention_independance("tests"))),
-    c("khi2_pearson", "p_monte_carlo", "TRUE", paste(mc, "; queue supérieure ;", mention_independance("tests"))),
+            "khi2_pearson/variance_h0) ;", fin_x2, ";", mention_independance("tests", etat_de = etat_de))),
+    c("khi2_pearson", "p_monte_carlo", "TRUE",
+      paste(mc, "; queue supérieure ;", mention_independance("tests", etat_de = etat_de))),
     c("khi2_pearson", "erreur_monte_carlo", "TRUE", e_mc),
     c("deviance", "statistique", "FALSE",
       "descriptif : G2 = 2 somme sur C+ de [D ln(D / A) - (D - A)] (0 ln 0 = 0), rapport de vraisemblance"),
     c("deviance", "ddl", "TRUE", "n - p : n cellules retenues, p paramètres estimés sur ces données (0)"),
     c("deviance", "p_asymptotique", "TRUE",
       paste(chi2, "; queue supérieure ;", petits, ": sous H0 (i), E^c tenue pour fixe,", g2, ";",
-            mention_independance("tests"))),
-    c("deviance", "p_monte_carlo", "TRUE", paste(mc, "; queue supérieure ;", mention_independance("tests"))),
+            mention_independance("tests", etat_de = etat_de))),
+    c("deviance", "p_monte_carlo", "TRUE",
+      paste(mc, "; queue supérieure ;", mention_independance("tests", etat_de = etat_de))),
     c("deviance", "erreur_monte_carlo", "TRUE", e_mc),
     c("smr", "observes", "FALSE", "descriptif : O = somme de D sur C+"),
     c("smr", "attendus", "FALSE", "descriptif : A = somme de A_c sur C+"),
@@ -321,22 +339,24 @@ STATUTS_VALIDATION <- local({
     c("smr", "borne_inf_exacte", "TRUE",
       paste("exact sous la loi supposée (O ~ Poisson, A fixe) : G_O^-1(alpha/2) / A, G_k loi gamma de forme k",
             "(0 si O = 0) ; couverture >= niveau (intervalle exact conservatif) ; qgamma, approximation numérique ;",
-            mention_independance("intervalle"))),
+            mention_independance("intervalle", etat_de = etat_de))),
     c("smr", "borne_sup_exacte", "TRUE",
       paste("exact sous la loi supposée (O ~ Poisson, A fixe) : G_(O+1)^-1(1 - alpha/2) / A ; couverture >= niveau",
             "(intervalle exact conservatif) ; qgamma, approximation numérique ;",
-            mention_independance("intervalle"))),
-    c("smr", "p_inferieure", "TRUE", paste(exact_h0, ": P(X <= O), X ~ Poisson(A) ;", mention_independance("tests"))),
-    c("smr", "p_superieure", "TRUE", paste(exact_h0, ": P(X >= O), X ~ Poisson(A) ;", mention_independance("tests"))),
+            mention_independance("intervalle", etat_de = etat_de))),
+    c("smr", "p_inferieure", "TRUE",
+      paste(exact_h0, ": P(X <= O), X ~ Poisson(A) ;", mention_independance("tests", etat_de = etat_de))),
+    c("smr", "p_superieure", "TRUE",
+      paste(exact_h0, ": P(X >= O), X ~ Poisson(A) ;", mention_independance("tests", etat_de = etat_de))),
     c("smr", "p_centrale", "TRUE", paste(exact_h0, ": min(1, 2 min(P(X <= O), P(X >= O))) ;",
-                                               mention_independance("tests"))),
+                                               mention_independance("tests", etat_de = etat_de))),
     c("smr", "z_racine_cubique", "TRUE",
       paste("asymptotique : racine cubique corrigée, O >= A : z = 3 sqrt(O) (1 - 1/(9 O) - (A/O)^(1/3)) ;",
             "O < A : O* = O + 1, z = 3 sqrt(O*) ((A/O*)^(1/3) + 1/(9 O*) - 1) ;",
-            mention_independance("tests"))),
+            mention_independance("tests", etat_de = etat_de))),
     c("smr", "p_racine_cubique", "TRUE",
       paste("asymptotique : 1 - Phi(z), approximation de la p-valeur unilatérale exacte dans le sens de l'écart",
-            "observé (P(X >= O) si O >= A, P(X <= O) sinon) ;", mention_independance("tests"))),
+            "observé (P(X >= O) si O >= A, P(X <= O) sinon) ;", mention_independance("tests", etat_de = etat_de))),
     c("signes", "positifs", "FALSE", paste("descriptif : n+ = nombre de cellules retenues où D - A > 0", zero)),
     c("signes", "negatifs", "FALSE", paste("descriptif : n- = nombre de cellules retenues où D - A < 0", zero)),
     c("signes", "nuls", "FALSE",
@@ -348,10 +368,10 @@ STATUTS_VALIDATION <- local({
     c("signes", "p_exacte", "TRUE", paste("exacte sous", signes_h, ": loi binomiale (n, 1/2), p centrale ; pbinom")),
     c("signes", "esperance_positifs_h0", "TRUE",
       paste(exact_h0, ": somme sur C+ de P(D_c - A_c > 1e-10 A_c), diagnostic de l'écart entre H0 (i) et", signes_h,
-            ";", mention_independance("valeur_h0"))),
+            ";", mention_independance("valeur_h0", etat_de = etat_de))),
     c("signes", "p_monte_carlo", "TRUE",
       paste(mc, "; p centrale sur (n+ - n-) / sqrt(n), valeur 0 si n = 0 pour une réplique ; NA si n = 0 pour l'observé",
-            ";", mention_independance("niveau"))),
+            ";", mention_independance("niveau", etat_de = etat_de))),
     c("signes", "erreur_monte_carlo", "TRUE", e_mc),
     c("runs", "sequences", "FALSE",
       paste("descriptif : nombre de séquences (segment x année), âges croissants, résidus nuls retirés", zero)),
@@ -368,7 +388,7 @@ STATUTS_VALIDATION <- local({
             "produite si la somme des n est au plus N_MAX_RUNS_EXACT")),
     c("runs", "p_monte_carlo", "TRUE",
       paste(mc, "; queue inférieure sur R ; statistique R non conditionnelle à (n+, n-) : sensible au déséquilibre",
-            "des signes comme au regroupement ;", mention_independance("niveau"))),
+            "des signes comme au regroupement ;", mention_independance("niveau", etat_de = etat_de))),
     c("runs", "erreur_monte_carlo", "TRUE", e_mc),
     c("wilcoxon", "effectif", "FALSE",
       paste("descriptif : n = nombre de cellules retenues où la différence d = D / E^c - mu~ (= mu^ - mu~) est",
@@ -389,7 +409,7 @@ STATUTS_VALIDATION <- local({
             "<= 1e-13) ; sans ex aequo et n <= N_MAX_WILCOXON_EXACT ; p centrale")),
     c("wilcoxon", "p_monte_carlo", "TRUE",
       paste(mc, "; p centrale sur z, z = 0 si n = 0 pour une réplique ; NA si n = 0 pour l'observé ;",
-            mention_independance("niveau"))),
+            mention_independance("niveau", etat_de = etat_de))),
     c("wilcoxon", "erreur_monte_carlo", "TRUE", e_mc),
     c("mape", "valeur", "FALSE", "descriptif, fragile : 100 / m+ somme sur C+, D > 0, de |D - A| / D (m+ cellules)"),
     c("r2", "valeur", "FALSE",
@@ -399,25 +419,25 @@ STATUTS_VALIDATION <- local({
       "descriptif : somme sur C+ de |q^ - q~|, q^ = 1 - exp(-mu^) (échelle des probabilités)"),
     c("fluctuation", "hors_intervalle_exact", "TRUE",
       "nombre de cellules retenues où D est hors de [qpois(alpha/2, A), qpois(1 - alpha/2, A)]"),
-    c("fluctuation", "esperance_hors_intervalle_exact", "TRUE", paste(exact_h0, ": somme sur C+ de P(D_c hors intervalle) ;",
-                                                                                  mention_independance("valeur_h0"))),
+    c("fluctuation", "esperance_hors_intervalle_exact", "TRUE",
+      paste(exact_h0, ": somme sur C+ de P(D_c hors intervalle) ;", mention_independance("valeur_h0", etat_de = etat_de))),
     c("fluctuation", "hors_intervalle_asymptotique", "TRUE",
       "nombre de cellules retenues où D est hors de A +- z sqrt(A), z = qnorm(alpha/2, lower.tail = FALSE)"),
     c("fluctuation", "esperance_hors_intervalle_asymptotique", "TRUE",
       paste(exact_h0, ": somme sur C+ de P(D_c hors de A +- z sqrt(A)) ;",
-            mention_independance("valeur_h0"))),
+            mention_independance("valeur_h0", etat_de = etat_de))),
     c("sous_groupes", "smr", "FALSE", "résultat exact : O / A du sous-groupe (cellules retenues)"),
     c("sous_groupes", "bornes_exactes", "TRUE",
       paste("relation independante, table prise telle quelle (nombre p de paramètres estimés sur ces données nul) :",
             "exactes sous la loi supposée, O ~ Poisson(A) avec A fixe : [G_O^-1(alpha/2), G_(O+1)^-1(1 - alpha/2)] / A,",
             "G_k loi gamma de forme k (0 si O = 0) ; couverture >= niveau (intervalle exact conservatif) ; qgamma,",
-            "approximation numérique ;", mention_independance("intervalle"),
+            "approximation numérique ;", mention_independance("intervalle", etat_de = etat_de),
             "; relation ajustee_hors_outil : non produites, nombre p de paramètres estimés non établi, aucun",
             "intervalle du sous-groupe (ddl_non_etabli) ; colonnes NA")),
     c("sous_groupes", "p_valeurs", "TRUE",
       paste("relation independante, table prise telle quelle (nombre p de paramètres estimés sur ces données nul) :",
             exact_h0, "; loi de référence du sous-groupe X ~ Poisson(A) ; aucune correction de multiplicité ;",
-            mention_independance("tests"), ";", ajustee_p)),
+            mention_independance("tests", etat_de = etat_de), ";", ajustee_p)),
     c("sous_groupes", "p_valeurs_asymptotiques", "TRUE",
       paste("relation independante : non produites, la loi de Poisson exacte du sous-groupe étant toujours calculée",
             "(table prise telle quelle, nombre p de paramètres estimés sur ces données nul) ;", ajustee_p)))
@@ -428,15 +448,16 @@ STATUTS_VALIDATION <- local({
 
 # Statuts sous la relation positionnee (#167, spécification, § 8 ; F5 : les
 # statuts « (0) » dépendent de la relation) : mêmes lignes (statistique,
-# grandeur, sous_h0) que STATUTS_VALIDATION, statut remplacé là où la loi,
+# grandeur, sous_h0) que STATUTS_VALIDATION_PAR_ETAT_DE, statut remplacé là où la loi,
 # les degrés de liberté ou la production changent ; A_c désigne les attendus
 # de la table positionnée, A_c = theta^_s E^c mu~_c. Textes marqués UTF-8
-# (texte_moteur()).
-STATUTS_VALIDATION_POSITIONNEE <- local({
-  s <- STATUTS_VALIDATION
+# (texte_moteur()). Un jeu par porteur de l'état de départ, dérivé de
+# l'élément de même nom de STATUTS_VALIDATION_PAR_ETAT_DE (#403, F403 (c)).
+STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
+  s <- selon_etat_de(STATUTS_VALIDATION_PAR_ETAT_DE, etat_de)
   # Mention d'indépendance précédée de « ; », nature déclarée à chaque
   # appel (#330).
-  indep <- function(nature) paste(";", mention_independance(nature))
+  indep <- function(nature) paste(";", mention_independance(nature, etat_de = etat_de))
   cond <- paste("exact sous H0 (i) conditionnellement aux décès observés O_s de chaque segment, E^c tenue pour fixe,",
                 "quel que soit theta : D_c | O_s ~ Bin(O_s, pi_c), pi_c = A_c / A_s ; asymptotique sous le modèle de",
                 "survie ; fonctions de répartition binomiales (pbinom), approximation numérique", indep("valeur_h0"))
@@ -464,13 +485,14 @@ STATUTS_VALIDATION_POSITIONNEE <- local({
                "état contraint_par_positionnement)")
   non <- paste("non produit : le SMR de la table positionnée vaut 1 par construction (theta estimé sur ces",
                "cellules) ; état contraint_par_positionnement")
-  # nc est collé à un statut de STATUTS_VALIDATION, marqué UTF-8 : marqué
+  # nc est collé à un statut de STATUTS_VALIDATION_PAR_ETAT_DE, marqué UTF-8 : marqué
   # aussi, sinon paste0() le traduirait depuis le codage natif (installation
   # sous la locale C).
   nc <- texte_moteur(" ; table positionnée sur ces données : loi non corrigée de l'estimation de theta")
   remplacer <- function(stat, gr, texte) {
     k <- which(s$statistique == stat & s$grandeur == gr)
-    if (length(k) != 1L) stop("STATUTS_VALIDATION_POSITIONNEE : ligne inconnue (erreur de programmation).", call. = FALSE)
+    if (length(k) != 1L)
+      stop("STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE : ligne inconnue (erreur de programmation).", call. = FALSE)
     s$statut[k] <<- texte
   }
   completer <- function(stat, gr) remplacer(stat, gr, paste0(s$statut[s$statistique == stat & s$grandeur == gr], nc))
@@ -574,17 +596,22 @@ STATUTS_VALIDATION_POSITIONNEE <- local({
 })
 
 # Statuts sous la relation lissee (#224, spécification de forme, § 3) :
-# mêmes lignes (statistique, grandeur, sous_h0) que STATUTS_VALIDATION,
-# dérivée par remplacement (STATUTS_VALIDATION reste inchangée) ; A_c désigne
+# mêmes lignes (statistique, grandeur, sous_h0) que l'élément tete de
+# STATUTS_VALIDATION_PAR_ETAT_DE, dérivée par remplacement sur une copie de
+# cet élément (le jeu reste inchangé) ; A_c désigne
 # les attendus de la table lissée de la construction, A_c = E^c mu_c, mu_c =
-# -ln(1 - g_c). Textes marqués UTF-8 (texte_moteur()).
-STATUTS_VALIDATION_LISSEE <- local({
-  s <- STATUTS_VALIDATION
+# -ln(1 - g_c). Textes marqués UTF-8 (texte_moteur()). Table simple, sans
+# jeu (#403, F403 (c)) : aucune ligne ne garde la mention ; dérivée de
+# l'élément "tete" de STATUTS_VALIDATION_PAR_ETAT_DE par
+# statuts_validation_lissee_depuis(), un test vérifiant que la dérivation
+# depuis l'élément "contrat" donne la même table.
+statuts_validation_lissee_depuis <- function(s) {
   lis <- "A_c attendus de la table lissée, A_c = E^c mu_c, mu_c = -ln(1 - g_c)"
   ne <- paste("non produit : A_c dépend des décès observés par le lissage, aucune loi de D_c sous une hypothèse nulle",
               "n'est établie ; état non_etabli_sous_lissage")
-  # cpl est collé à un statut de STATUTS_VALIDATION, marqué UTF-8 : marqué
-  # aussi (même raison que nc de STATUTS_VALIDATION_POSITIONNEE).
+  # cpl est collé à un statut de STATUTS_VALIDATION_PAR_ETAT_DE, marqué UTF-8 :
+  # marqué aussi (même raison que nc de
+  # STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE).
   cpl <- texte_moteur(paste(" ; table lissée sur ces données : résidus contraints par le lissage (somme pondérée des",
                             "résidus voisine de 0, corrélation locale négative), niveau non établi"))
   mc <- paste("non produite : aucune réplication sous la relation lissee (la table devrait être réajustée sur chaque",
@@ -620,7 +647,7 @@ STATUTS_VALIDATION_LISSEE <- local({
   zero <- "; zéro : |D - A| <= 1e-10 A"
   remplacer <- function(stat, gr, texte) {
     k <- which(s$statistique == stat & s$grandeur == gr)
-    if (length(k) != 1L) stop("STATUTS_VALIDATION_LISSEE : ligne inconnue (erreur de programmation).", call. = FALSE)
+    if (length(k) != 1L) stop("statuts_validation_lissee_depuis() : ligne inconnue (erreur de programmation).", call. = FALSE)
     s$statut[k] <<- texte
   }
   completer <- function(stat, gr) remplacer(stat, gr, paste0(s$statut[s$statistique == stat & s$grandeur == gr], cpl))
@@ -671,13 +698,25 @@ STATUTS_VALIDATION_LISSEE <- local({
               "(états contraint_par_lissage ou non_etabli_sous_lissage) ; colonnes NA")
   for (g in c("bornes_exactes", "p_valeurs", "p_valeurs_asymptotiques")) remplacer("sous_groupes", g, sg)
   texte_moteur(s)
-})
+}
+STATUTS_VALIDATION_LISSEE <- statuts_validation_lissee_depuis(selon_etat_de(STATUTS_VALIDATION_PAR_ETAT_DE, "tete"))
 
-# Statuts des grandeurs selon la relation (switch explicite, F5).
-statuts_validation <- function(relation_table)
-  switch(relation_table, independante = , ajustee_hors_outil = STATUTS_VALIDATION,
-         positionnee = STATUTS_VALIDATION_POSITIONNEE, lissee = STATUTS_VALIDATION_LISSEE,
+# Statuts des grandeurs selon la relation (switch explicite, F5), puis selon
+# le porteur de l'état de départ etat_de (#403, F403 (d) ; sans effet sous
+# lissee, table simple, mais contrôlé à l'entrée sous toute relation, comme
+# dans les fonctions d'étape).
+statuts_validation <- function(relation_table, etat_de) {
+  if (missing(etat_de))
+    stop("statuts_validation() : etat_de absent (erreur de programmation).", call. = FALSE)
+  if (!etat_de_mention_admis(etat_de))
+    stop(paste("statuts_validation() : etat_de hors de la forme admise (character de longueur 1 sans attribut,",
+               "valeur de ETATS_DE_MENTION) (erreur de programmation)."), call. = FALSE)
+  switch(relation_table,
+         independante = , ajustee_hors_outil = selon_etat_de(STATUTS_VALIDATION_PAR_ETAT_DE, etat_de),
+         positionnee = selon_etat_de(STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, etat_de),
+         lissee = STATUTS_VALIDATION_LISSEE,
          stop("statuts_validation() : relation inconnue (erreur de programmation).", call. = FALSE))
+}
 
 # Forme des tranches d'âge (tranches_age_invalides) et du nombre de
 # réplications (replications_invalides), sous le module de l'étape `etape`
@@ -1149,18 +1188,21 @@ pvaleur_monte_carlo <- function(t, t_rep, sens) {
 #   retenue ; nombre de cellules retenues pondérées, exact, pour un segment
 #   où le lissage interpole, #239 ; relation lissee seule, ddl = n - somme_ddl en double ; NULL
 #   sinon). Sous
-#   lissee, qx, mu et A sont ceux de la table lissée (#224).
+#   lissee, qx, mu et A sont ceux de la table lissée (#224) ;
+#   etat_de : obligatoire, sans défaut, contrôlé par statuts_validation() : porteur de l'état de départ
+#   (calculer_validation() ; #403), qui choisit le jeu de statuts
+#   (statuts_validation()).
 # Rend list(statistiques (format long, une ligne par ligne des statuts de la
 # relation hors sous_groupes : statistique, grandeur, valeur, etat, statut),
 # cellules (colonnes calculées par cellule), sequences (n+, n-, R par
 # séquence, dans l'ordre des séquences), tirages_effectues).
 statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, niveau, relation_table,
-                                    replications, graine, segment = NULL, somme_ddl = NULL) {
+                                    replications, graine, segment = NULL, somme_ddl = NULL, etat_de) {
   alpha <- 1 - niveau
   zq <- stats::qnorm(alpha / 2, lower.tail = FALSE)
   nc <- length(D)
   ret <- etat == "retenue"
-  statuts <- statuts_validation(relation_table)
+  statuts <- statuts_validation(relation_table, etat_de)
   ajustee <- switch(relation_table, independante = FALSE, ajustee_hors_outil = TRUE, positionnee = FALSE, lissee = FALSE,
                     stop("statistiques_validation() : relation inconnue (erreur de programmation).", call. = FALSE))
   positionnee <- identical(relation_table, "positionnee")
@@ -1447,7 +1489,8 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
                                    USE.NAMES = FALSE),
                      statut = sv$statut, stringsAsFactors = FALSE)
   if (!all(names(val) %in% cles))
-    stop("statistiques_validation() : grandeur hors de STATUTS_VALIDATION (erreur de programmation).", call. = FALSE)
+    stop("statistiques_validation() : grandeur hors de STATUTS_VALIDATION_PAR_ETAT_DE (erreur de programmation).",
+         call. = FALSE)
   list(statistiques = stat, cellules = cl, sequences = seqs, tirages_effectues = tirages)
 }
 
@@ -1681,7 +1724,13 @@ segments_complets <- function(dans, segment, ret) {
 #                      `construite`, non `table_construite` : graphe_modules.R
 #                      lirait ce nom comme un appel de la fonction homonyme du
 #                      module construire_table, interdit (ADR 0007, point
-#                      2.1).
+#                      2.1) ;
+#   etat_de          : obligatoire, sans défaut, contrôlé à l'entrée : porteur de l'état de départ
+#                      de la transition (p$transition$etat_de, passé par
+#                      construire_table() ; #403, F403 (d)), qui choisit les
+#                      statuts et l'hypothèse nulle (selon_etat_de(),
+#                      R/brut.R) ; aucune fonction appelée ne lit
+#                      p$transition.
 # Relation positionnee : la grille (clés, âges, E^c, D, q~) est celle du
 # positionnement (même exposition, même table, même plage : contrôlé,
 # erreur de programmation sinon) ; attendus A_c = theta^_s A~_c, force
@@ -1707,7 +1756,12 @@ segments_complets <- function(dans, segment, ret) {
 # la table (ADR 0015, point 5).
 calculer_validation <- function(exposition, segmentation, par_annee, convention, table, table_reference,
                                 relation_table, plage_ages, tranches_age, niveau, replications, graine,
-                                positionnement, construite, ddl_effectifs) {
+                                positionnement, construite, ddl_effectifs, etat_de) {
+  if (missing(etat_de))
+    stop("calculer_validation() : etat_de absent (erreur de programmation).", call. = FALSE)
+  if (!etat_de_mention_admis(etat_de))
+    stop(paste("calculer_validation() : etat_de hors de la forme admise (character de longueur 1 sans attribut,",
+               "valeur de ETATS_DE_MENTION) (erreur de programmation)."), call. = FALSE)
   manquantes <- setdiff(c(segmentation, "age", if (isTRUE(par_annee)) "annee", "evenements", "exposition_centrale"),
                         names(exposition))
   if (length(manquantes))
@@ -1827,7 +1881,7 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
               else ap$segment
   s <- statistiques_validation(cel$evenements, cel$exposition_centrale, qx_v, mu_v, A_v,
                                at$etat, sequence, cel$age, niveau, relation_table, replications, graine,
-                               if (positionnee) ap$segment, if (lissee) sum(retenus))
+                               if (positionnee) ap$segment, if (lissee) sum(retenus), etat_de = etat_de)
   tranche <- findInterval(cel$age, tranches_age)
   cel$taux_table <- at$taux_table
   if (positionnee) {
@@ -1887,14 +1941,18 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
                        tranches_age = tranches_age, niveau = niveau, replications = replications,
                        convention = convention, appariement_sexe = ap$appariement_sexe,
                        n_max_wilcoxon_exact = N_MAX_WILCOXON_EXACT, n_max_runs_exact = N_MAX_RUNS_EXACT,
-                       hypothese_nulle = switch(relation_table, independante = , ajustee_hors_outil = HYPOTHESE_VALIDATION,
-                                                positionnee = HYPOTHESE_VALIDATION_POSITIONNEE,
+                       hypothese_nulle = switch(relation_table,
+                                                independante = , ajustee_hors_outil =
+                                                  selon_etat_de(HYPOTHESE_VALIDATION_PAR_ETAT_DE, etat_de),
+                                                positionnee =
+                                                  selon_etat_de(HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE, etat_de),
                                                 lissee = HYPOTHESE_VALIDATION_LISSEE,
                                                 stop("calculer_validation() : relation inconnue (erreur de programmation).",
                                                      call. = FALSE)),
                        reference_methode = REFERENCE_METHODE_VALIDATION,
-                       statuts_sous_groupes = texte_moteur(statuts_validation(relation_table)[
-                         statuts_validation(relation_table)$statistique == "sous_groupes", c("grandeur", "statut")])))
+                       statuts_sous_groupes = texte_moteur(statuts_validation(relation_table, etat_de)[
+                         statuts_validation(relation_table, etat_de)$statistique == "sous_groupes",
+                         c("grandeur", "statut")])))
   rownames(parametres$statuts_sous_groupes) <- NULL
   list(parametres = parametres,
        resultat = list(cellules = cel, statistiques = texte_moteur(s$statistiques), sous_groupes = sg,
@@ -1963,13 +2021,15 @@ ETATS_SEGMENTS_HOMOGENEITE <- c("produite", "segment_sans_exposition", "evenemen
 # Hypothèse nulle (spécification de #168, § 1), dans les paramètres de l'étape ;
 # mention d'indépendance des unités (M278, #159) de nature tests_segments
 # (#374, M604, D6 (a)), comme en fin des statuts des trois p-valeurs de
-# STATUTS_HOMOGENEITE (#359, F359).
-HYPOTHESE_HOMOGENEITE <- texte_moteur(paste(
+# STATUTS_HOMOGENEITE_PAR_ETAT_DE (#359, F359) ; un jeu par porteur de l'état
+# de départ (jeux_par_etat_de(), R/brut.R ; #403, F403 (c)), choisi dans
+# calculer_homogeneite().
+HYPOTHESE_HOMOGENEITE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) texte_moteur(paste(
   "H0 : D_sc ~ Poisson(E_sc mu_c) indépendants, mu_c commun à tous les segments s dans chaque cellule c de la",
   "plage (âge, et année civile si par_annee), force constante sur la cellule, exposition centrale E tenue pour",
   "fixe ; conditionnellement à D_.c, (D_1c, ..., D_Sc) suit la loi multinomiale (D_.c ; pi_c), pi_sc =",
   "E_sc / E_.c, libre de mu_c ; test par variable : mêmes lois, strates cellule x modalité de l'autre variable,",
-  "groupes modalités de la variable testée ;", mention_independance("tests_segments")))
+  "groupes modalités de la variable testée ;", mention_independance("tests_segments", etat_de = etat_de))))
 # Référence de méthode (forme M209, E2.12) : source relue sur l'image le
 # 07/11/2026 (M290, M305) ; URL, SHA-256 des fichiers lus et pages
 # consignés, écarts de l'outil à la source nommés.
@@ -2037,8 +2097,9 @@ TOLERANCE_ECART_MINIMAL <- 1e-8
 # (puissance non monotone en theta). 51,38 (rho*^2 arrondi par défaut) et 0,0049
 # (pi_c = 0,004889, racine de 1 / (4 pi (1 - pi)) = rho*^2, arrondi par excès)
 # sont choisis pour que les conditions citées restent suffisantes. Branche -
-# inchangée (rho < 1 pour pi < 0,5).
-statut_ecart_minimal <- function(superieur) {
+# inchangée (rho < 1 pour pi < 0,5). etat_de : porteur de l'état de départ,
+# qui choisit la cause de la mention d'indépendance (#403, F403 (c)).
+statut_ecart_minimal <- function(superieur, etat_de) {
   paste("approximation asymptotique :", if (superieur) "plus petit theta > 1" else "plus grand theta < 1",
         "tel que lambda_s(theta) >= lambda_80, theta multipliant la force du seul segment s dans chaque cellule ;",
         "lambda_s(theta) = delta_s(theta)' V^- delta_s(theta), delta_s(theta) = somme sur les strates informatives",
@@ -2070,15 +2131,17 @@ statut_ecart_minimal <- function(superieur) {
         "précision à cette tolérance, qu'elle soit ou non représentable (pivot de l'élimination non fini ou non",
         "positif, limite indéterminée (dont une part d'exposition arrondie à 0 dans une strate où le segment et un",
         "autre segment sont exposés), résolution non convergée, ou postcondition |lambda_s(theta_80) / lambda_80 -",
-        "1| <= 1e-8 non tenue) ;", mention_independance("ecart_minimal"))
+        "1| <= 1e-8 non tenue) ;", mention_independance("ecart_minimal", etat_de = etat_de))
 }
 
 # Statuts (E2.20) des grandeurs de l'étape, par table du résultat (tests,
 # segments, ecart_minimal) ; spécification de #168, § 4 ; deux lignes de
 # ecart_minimal en fin (#218, spécification, § 7). Mention d'indépendance des
-# p-valeurs de nature tests_segments (#374, M604, D6 (a)).
-STATUTS_HOMOGENEITE <- local({
-  ind <- mention_independance("tests_segments")
+# p-valeurs de nature tests_segments (#374, M604, D6 (a)). Un jeu par porteur
+# de l'état de départ (jeux_par_etat_de(), R/brut.R ; #403, F403 (c)), lu par
+# selon_etat_de() dans calculer_homogeneite().
+STATUTS_HOMOGENEITE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
+  ind <- mention_independance("tests_segments", etat_de = etat_de)
   l <- list(
     c("tests", "strates_informatives",
       paste("décompte exact : strates (cellules ; cellule x modalité de l'autre variable pour un test par",
@@ -2139,9 +2202,9 @@ STATUTS_HOMOGENEITE <- local({
             "différent de s), sans soustraction ; U du groupe de référence de sa composante pris égal à moins la",
             "somme des U des autres groupes (identité exacte) ; aucune p-valeur produite ; calcul en arithmétique",
             "flottante, approximation numérique ; aucune correction de multiplicité ;",
-            mention_independance("contraste_segments"))),
-    c("ecart_minimal", "theta_80_superieur", statut_ecart_minimal(TRUE)),
-    c("ecart_minimal", "theta_80_inferieur", statut_ecart_minimal(FALSE)))
+            mention_independance("contraste_segments", etat_de = etat_de))),
+    c("ecart_minimal", "theta_80_superieur", statut_ecart_minimal(TRUE, etat_de)),
+    c("ecart_minimal", "theta_80_inferieur", statut_ecart_minimal(FALSE, etat_de)))
   texte_moteur(data.frame(table = vapply(l, `[`, "", 1L), grandeur = vapply(l, `[`, "", 2L),
                           statut = vapply(l, `[`, "", 3L), stringsAsFactors = FALSE))
 })
@@ -2562,6 +2625,10 @@ ecart_minimal_homogeneite <- function(sc, etat_test, etats_segments, S) {
 #   plage_ages, tranches_age, replications : paramètres de l'étape ;
 #   graine        : graine du plan (étape aléatoire ; F11 : chaque jeu de
 #                   réplications sous sous_graine(graine), flux propre).
+#   etat_de       : obligatoire, sans défaut, contrôlé à l'entrée : porteur de l'état de départ de
+#                   la transition (p$transition$etat_de, passé par
+#                   construire_table() ; #403, F403 (d)), qui choisit les
+#                   statuts et l'hypothèse nulle (selon_etat_de(), R/brut.R).
 # Segments : combinaisons des clés présentes dans la table d'exposition, dans
 # son ordre ; cellules : (âge[, année]) de la plage présentes dans la table,
 # par âge puis année. Tests (une ligne chacun, resultat$tests) : global ;
@@ -2575,7 +2642,12 @@ ecart_minimal_homogeneite <- function(sc, etat_test, etats_segments, S) {
 # list(parametres, resultat (tests, segments, ecart_minimal, monte_carlo),
 # diagnostics, avertissements).
 calculer_homogeneite <- function(exposition, segmentation, par_annee, convention, plage_ages, tranches_age,
-                                 replications, graine) {
+                                 replications, graine, etat_de) {
+  if (missing(etat_de))
+    stop("calculer_homogeneite() : etat_de absent (erreur de programmation).", call. = FALSE)
+  if (!etat_de_mention_admis(etat_de))
+    stop(paste("calculer_homogeneite() : etat_de hors de la forme admise (character de longueur 1 sans attribut,",
+               "valeur de ETATS_DE_MENTION) (erreur de programmation)."), call. = FALSE)
   manquantes <- setdiff(c(segmentation, "age", if (isTRUE(par_annee)) "annee", "evenements", "exposition_centrale"),
                         names(exposition))
   if (length(manquantes))
@@ -2715,17 +2787,17 @@ calculer_homogeneite <- function(exposition, segmentation, par_annee, convention
   }
   non_produit <- function(etat) list(p = NA_real_, etat = etat)
   mc_na <- c(p = NA_real_, e = NA_real_)
-  etat_de <- function(faute, ddl, pivots) if (faute) "evenement_sans_exposition"
+  etat_test <- function(faute, ddl, pivots) if (faute) "evenement_sans_exposition"
                                            else if (ddl == 0L) "moins_de_deux_segments_informatifs"
                                            else if (!pivots) "precision_insuffisante" else "produite"
   tests <- list()
-  e_g <- etat_de(toute_faute, sc_g$ddl, sc_g$pivots)
+  e_g <- etat_test(toute_faute, sc_g$ddl, sc_g$pivots)
   tests[[1L]] <- ligne("global", NA_character_, NA_character_, na_i, na_i, sc_g,
                        if (prod_g) t_obs$global else NA_real_, if (toute_faute) na_i else sc_g$ddl, e_g,
                        if (prod_g) p_exacte_homogeneite(sc_g) else non_produit(e_g),
                        if (prod_g) pvaleur_monte_carlo(t_obs$global, t_rep$global, "superieure") else mc_na)
   for (b in seq_len(nb)) {
-    e_b <- etat_de(tranche_fautive[b], ddl_b[b], pivots_b[b])
+    e_b <- etat_test(tranche_fautive[b], ddl_b[b], pivots_b[b])
     tests[[length(tests) + 1L]] <-
       ligne("tranche", NA_character_, NA_character_, tranches_age[b], fin_tranche[b], sc_b[[b]],
             if (prod_b[b]) t_obs[[paste0("tranche_", b)]] else NA_real_, if (tranche_fautive[b]) na_i else ddl_b[b],
@@ -2733,7 +2805,7 @@ calculer_homogeneite <- function(exposition, segmentation, par_annee, convention
             if (prod_b[b]) pvaleur_monte_carlo(t_obs[[paste0("tranche_", b)]], t_rep[[paste0("tranche_", b)]],
                                                "superieure") else mc_na)
   }
-  e_s <- etat_de(toute_faute, sum(ddl_b), pivots_somme)
+  e_s <- etat_test(toute_faute, sum(ddl_b), pivots_somme)
   t_somme <- if (prod_somme) t_obs$somme_tranches else NA_real_
   # Somme des tranches : strates informatives des tranches à ddl > 0 ; groupes
   # NA (un décompte par tranche, non sommable ; reprise de l'audit, m2).
@@ -2763,7 +2835,7 @@ calculer_homogeneite <- function(exposition, segmentation, par_annee, convention
       mc <- pvaleur_monte_carlo(sc_v$t, r$t, "superieure")
       jeux[[nom_jeu]] <- replications
     } else jeux[[nom_jeu]] <- 0
-    e_v <- etat_de(toute_faute, sc_v$ddl, sc_v$pivots)
+    e_v <- etat_test(toute_faute, sc_v$ddl, sc_v$pivots)
     tests[[length(tests) + 1L]] <-
       ligne("variable", v, w, na_i, na_i, sc_v, if (prod_v) sc_v$t else NA_real_,
             if (toute_faute) na_i else sc_v$ddl, e_v,
@@ -2863,8 +2935,10 @@ calculer_homogeneite <- function(exposition, segmentation, par_annee, convention
   list(parametres = list(plage_ages = plage_ages, tranches_age = tranches_age, replications = replications,
                          convention = convention, niveau_ecart_minimal = NIVEAU_ECART_MINIMAL,
                          puissance_ecart_minimal = PUISSANCE_ECART_MINIMAL,
-                         seuil_ecart_minimal = SEUIL_ECART_MINIMAL, hypothese_nulle = HYPOTHESE_HOMOGENEITE,
-                         statuts = STATUTS_HOMOGENEITE, reference_methode = REFERENCE_METHODE_HOMOGENEITE),
+                         seuil_ecart_minimal = SEUIL_ECART_MINIMAL,
+                         hypothese_nulle = selon_etat_de(HYPOTHESE_HOMOGENEITE_PAR_ETAT_DE, etat_de),
+                         statuts = selon_etat_de(STATUTS_HOMOGENEITE_PAR_ETAT_DE, etat_de),
+                         reference_methode = REFERENCE_METHODE_HOMOGENEITE),
        # Tirages effectués par jeu en integer (#199), bornés par replications
        # (au plus .Machine$integer.max, contrôlé par controler_replications()).
        resultat = list(tests = tests, segments = seg, ecart_minimal = em,
@@ -3469,9 +3543,11 @@ ETATS_IMPORTANCE <- texte_moteur(data.frame(
   stringsAsFactors = FALSE))
 # Statuts (E2.20) des grandeurs de l'étape, par table du résultat.
 # Mention d'indépendance des unités (#159) sur les seules lignes de loi
-# (bornes, rapport_variance), même règle que STATUTS_VALIDATION, par
-# mention_independance() (#330).
-STATUTS_IMPORTANCE <- local({
+# (bornes, rapport_variance), même règle que STATUTS_VALIDATION_PAR_ETAT_DE, par
+# mention_independance() (#330). Un jeu par porteur de l'état de départ
+# (jeux_par_etat_de(), R/brut.R ; #403, F403 (c)), lu par selon_etat_de()
+# dans calculer_importance_exclusions(), sur p$transition$etat_de.
+STATUTS_IMPORTANCE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   l <- list(
     c("volumes", "lignes", paste("décompte exact ; identité lignes_recues = lignes_conservees + lignes_exclues",
                                  "vérifiée")),
@@ -3507,13 +3583,13 @@ STATUTS_IMPORTANCE <- local({
     c("smr_comparateur_1", "bornes_exactes",
       paste("exact sous D_e ~ Poisson(theta A), A tenu pour fixe ; le comparateur est estimé : la couverture n'est",
             "pas garantie ; qgamma, approximation numérique ;",
-            mention_independance("intervalle"))),
+            mention_independance("intervalle", etat_de = etat_de))),
     c("smr_comparateur_1", "bornes_asymptotiques",
       paste("asymptotique : normal sur l'échelle de log(SMR), variance 1 / D_e ; non défini à D_e = 0 ;",
-            mention_independance("intervalle"))),
+            mention_independance("intervalle", etat_de = etat_de))),
     c("smr_comparateur_1", "rapport_variance",
       paste("somme E^c_e^2 mu^_r / E^c_r / A : estimation par substitution de Var(A^) / E(D_e) ; Var(A^) exacte sous",
-            "Poisson à mu connu, E^c fixe ;", mention_independance("variance", "Var(A^)"))),
+            "Poisson à mu connu, E^c fixe ;", mention_independance("variance", "Var(A^)", etat_de = etat_de))),
     c("smr_comparateur_1", "sans_exposition_retenue",
       "cellules retirées sans exposition retenue (E^c_r = 0) : D_e et E^c_e restitués à part, hors du SMR"),
     c("smr_comparateur_2", "smr",
@@ -3529,7 +3605,8 @@ STATUTS_IMPORTANCE <- local({
     c("smr_comparateur_2", "bornes",
       paste("relation independante : bornes exactes, exact sous D_e ~ Poisson(theta A), A connu (table, E^c",
             "tenue pour fixe), qgamma, approximation numérique ; bornes asymptotiques, asymptotique (normal sur",
-            "l'échelle de log(SMR), variance 1 / D_e ; non défini à D_e = 0) ;", mention_independance("intervalle"),
+            "l'échelle de log(SMR), variance 1 / D_e ; non défini à D_e = 0) ;",
+            mention_independance("intervalle", etat_de = etat_de),
             "; relation ajustee_hors_outil : valeurs ponctuelles seules, bornes non produites (ddl_non_etabli)")),
     c("smr_comparateur_2", "conserves",
       paste("SMR des lignes conservées de l'étape validation (etapes/validation/resultat/statistiques, smr),",
@@ -3890,7 +3967,9 @@ ligne_resultat <- function(ensemble, niveau, v)
 #                        table de référence) ;
 #   p                  : valeurs validées de la transition, de la période et
 #                        du délai (valeurs_parametres_donnees()), dont
-#                        p$periode et p$delai_declaration (#182) ;
+#                        p$periode et p$delai_declaration (#182), et
+#                        p$transition$etat_de, qui choisit le jeu de statuts
+#                        (#403, F403 (d)) ;
 #   segmentation       : champ du plan ;
 #   recette, conv      : recette et convention validées (deduire_recette(),
 #                        resoudre_convention()), celles de l'étape exposition
@@ -4127,7 +4206,8 @@ calculer_importance_exclusions <- function(donnees, roles, etape_donnees, etape_
                                stringsAsFactors = FALSE)
   list(parametres = list(niveau = niveau, unite_observation = unite, segmentation = segmentation,
                          par_annee = par_annee, classes_motifs = classes_motifs, comparateurs = comparateurs,
-                         etats = ETATS_IMPORTANCE, statuts = STATUTS_IMPORTANCE),
+                         etats = ETATS_IMPORTANCE,
+                         statuts = selon_etat_de(STATUTS_IMPORTANCE_PAR_ETAT_DE, p$transition$etat_de)),
        resultat = list(volumes = volumes, motifs = motifs, evenements_declares = evenements, retraits = retraits,
                        cellules_niveau_a = cellules$A, cellules_niveau_b = cellules$B, smr_comparateur_1 = smr1,
                        smr_comparateur_2 = smr2),

@@ -341,8 +341,10 @@ REFERENCE_METHODE_POSITIONNEMENT <- texte_moteur(paste(
 # (spécification, § 5), une ligne par (table, grandeur), dans l'ordre des
 # colonnes ; chaque statut qui porte sur une loi se termine par la mention
 # d'indépendance des unités (M278, #159). Formules sans attribution (M200).
-STATUTS_POSITIONNEMENT <- local({
-  indep <- mention_independance("intervalle")
+# Un jeu par porteur de l'état de départ (jeux_par_etat_de(), R/brut.R ;
+# #403, F403 (c)), lu par selon_etat_de() dans calculer_positionnement().
+STATUTS_POSITIONNEMENT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
+  indep <- mention_independance("intervalle", etat_de = etat_de)
   exact <- paste("exact sous la loi supposée (O ~ Poisson(theta A), A fixe), couverture >= niveau (intervalle exact",
                  "conservatif) ; asymptotique sous le modèle de survie ; qgamma, approximation numérique ;")
   asym <- paste("asymptotique (O -> infini) : ln theta^ de loi normale, de variance 1/O (inverse de l'information de",
@@ -411,7 +413,10 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
 #                      convention retenue de l'étape `exposition` ;
 #   table            : objet table_reference de la clé citée (argument
 #                      tables_reference de construire_table()) ;
-#   methode, table_reference, plage_ages, niveau : paramètres de l'étape.
+#   methode, table_reference, plage_ages, niveau : paramètres de l'étape ;
+#   etat_de          : obligatoire, sans défaut, contrôlé à l'entrée : porteur de l'état de départ
+#                      (p$transition$etat_de, passé par construire_table() ;
+#                      #403, F403 (d)), qui choisit le jeu de statuts.
 # Aucun contrôle de paramètre (#82) : construire_table() a validé le plan
 # (valider_plan()), la table (contrôle 1.3) et les entrées
 # (controler_entrees_validation(), étape positionnement) une fois, dans
@@ -426,7 +431,12 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
 # (ADR 0015, point 5.2 ; F7), une ligne par segment x âge de la plage, même
 # sous par_annee (theta mu~ ne dépend pas de l'année).
 calculer_positionnement <- function(exposition, segmentation, par_annee, convention, table, table_reference, methode,
-                                    plage_ages, niveau) {
+                                    plage_ages, niveau, etat_de) {
+  if (missing(etat_de))
+    stop("calculer_positionnement() : etat_de absent (erreur de programmation).", call. = FALSE)
+  if (!etat_de_mention_admis(etat_de))
+    stop(paste("calculer_positionnement() : etat_de hors de la forme admise (character de longueur 1 sans attribut,",
+               "valeur de ETATS_DE_MENTION) (erreur de programmation)."), call. = FALSE)
   manquantes <- setdiff(c(segmentation, "age", if (isTRUE(par_annee)) "annee", "evenements", "exposition_centrale"),
                         names(exposition))
   if (length(manquantes))
@@ -574,7 +584,8 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
   parametres <- list(methode = methode, table_reference = table_reference,
                      table_nom = attr(table, "nom", exact = TRUE), plage_ages = plage_ages, niveau = niveau,
                      convention = convention, appariement_sexe = ap$appariement_sexe,
-                     parametres_estimes = PARAMETRES_ESTIMES_POSITIONNEMENT, statuts = STATUTS_POSITIONNEMENT,
+                     parametres_estimes = PARAMETRES_ESTIMES_POSITIONNEMENT,
+                     statuts = selon_etat_de(STATUTS_POSITIONNEMENT_PAR_ETAT_DE, etat_de),
                      reference_methode = REFERENCE_METHODE_POSITIONNEMENT)
   list(parametres = parametres,
        resultat = list(cellules = cel, smr = smr, table_positionnee = tp),

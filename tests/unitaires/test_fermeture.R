@@ -1780,7 +1780,7 @@ verifier("#443 (N) textes fixés : statut intervalle de STATUTS_FERMETURE et de 
   g <- function(t, n) t$statut[t$grandeur == n]
   tabs <- list(sf = tablexp:::STATUTS_FERMETURE, k2 = tablexp:::STATUTS_KANNISTO_K2,
                k1 = tablexp:::STATUTS_KANNISTO_K1, ck = tablexp:::STATUTS_COALE_KISKER)
-  mi <- tablexp:::mention_independance("intervalle")
+  mi <- tablexp:::mention_independance("intervalle", etat_de = "tete")
   Encoding(mi) <- "UTF-8"  # chaîne non marquée (octets UTF-8 du source), comme dans le module
   pre <- paste(PREFIXE_443, mi, "; il porte sur O/A, non sur la loi de fermeture ;")
   iv <- vapply(tabs, g, "", "intervalle")
@@ -1801,4 +1801,38 @@ verifier("#443 (N) textes fixés : statut intervalle de STATUTS_FERMETURE et de 
     forme_dg = identical(tablexp:::FORME_DENUIT_GODERNIAUX, FORME_DG_443),
     reference_dg = identical(tablexp:::REFERENCE_METHODE_DENUIT_GODERNIAUX, REFERENCE_DG_443),
     constat = !any(grepl("constat de calcul", unlist(lapply(tabs, `[[`, "statut")), fixed = TRUE))))
+})
+
+# Réserve d'indépendance des intervalles de K2 (#452 ; spécification
+# d'actuary-approfondi, commentaire 7405983167, « Tests » ; avis de forme
+# F452) : MENTION_INTERVALLE_FERMETURE écrite en entier sur les deux lignes,
+# plus de réserve de surdispersion par l'hétérogénéité.
+verifier("#452 (N) statuts de K2 : intervalles_parametres et intervalle_force_cellule portent MENTION_INTERVALLE_FERMETURE exactement une fois, aux places de la spécification (fin de statut ; avant « ; aux âges de la plage d'ajustement seulement ») ; STATUTS_KANNISTO_K2 ne contient plus ni « hétérogénéité » ni « surdispersion » ; « unités d'observation indépendantes » sur trois lignes de K2 exactement (intervalles_parametres, intervalle_force_cellule, intervalle) ; parametres_estimes sans mention", {
+  k2 <- tablexp:::STATUTS_KANNISTO_K2; st <- enc2utf8(k2$statut)
+  g <- function(n) st[k2$grandeur == n]
+  m <- enc2utf8(tablexp:::MENTION_INTERVALLE_FERMETURE)
+  n_m <- function(x) lengths(regmatches(x, gregexpr(m, x, fixed = TRUE)))
+  ip <- g("intervalles_parametres"); ifc <- g("intervalle_force_cellule")
+  tous(list(
+    une_fois = identical(n_m(ip), 1L) && identical(n_m(ifc), 1L),
+    places = endsWith(ip, paste("(l'erreur de mod\u00e8le n'est pas couverte) ;", m)) &&
+      endsWith(ifc, paste("conditionnel \u00e0 la forme de Kannisto ;", m,
+                          "; aux \u00e2ges de la plage d'ajustement seulement")),
+    sans_heterogeneite = !any(grepl("h\u00e9t\u00e9rog\u00e9n\u00e9it\u00e9", st, fixed = TRUE)) &&
+      !any(grepl("surdispersion", st, fixed = TRUE)),
+    trois_lignes = identical(k2$grandeur[grepl("unit\u00e9s d'observation ind\u00e9pendantes", st, fixed = TRUE)],
+                             c("intervalles_parametres", "intervalle_force_cellule", "intervalle")),
+    parametres_estimes = identical(n_m(g("parametres_estimes")), 0L)))
+})
+
+# Fermeture sous une transition du contrat (#403, avis de forme F403 (f) ;
+# décision du mainteneur M697, D-B (a)) : aucune table de fermeture n'est un
+# jeu par porteur de l'état de départ, et MENTION_INTERVALLE_FERMETURE porte
+# la cause du décès ; la fermeture sous en_cours -> rachat reste atteignable
+# jusqu'à #461, qui la refusera. Défaut connu codé en échec attendu ; il
+# deviendra un test ordinaire avec #461 (motif du refus à fixer alors).
+echec_attendu("#403 F403 (f) fermeture sous une transition du contrat (en_cours -> rachat ; jeu agrégats, positionnement et fermeture de Denuit-Goderniaux) : construction refusée (défaut connu : acceptée, statut intervalle de la fermeture sous la cause du décès)",
+              "#461", {
+  p <- plan_f(); p$transition <- list(depart = "en_cours", arrivee = "rachat")
+  if (!is.null(refus_de(construire(p)))) TRUE else "construction acceptée sous en_cours -> rachat avec l'étape fermeture"
 })
