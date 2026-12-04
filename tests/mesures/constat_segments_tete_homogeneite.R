@@ -15,7 +15,9 @@
 #  (résultat exact, Poisson par tête à exposition fixée) : (E1) même segment
 #  -> Var(U) >= E[V] ; (E2) deux segments, aucune tête à deux contrats dans
 #  un même segment -> Var(U_1) <= E[V_11] ; (E3) hors de (E1) et (E2), sens
-#  non établi, contre-exemple (b) à trois segments anti-conservateur. Le
+#  non établi, contre-exemple (b) à trois segments, anti-conservateur en
+#  niveau seulement si pi_3 > 0,560 (résultat asymptotique, recouvrement
+#  complet ; avis d'actuary du 29/11/2026, #402). Le
 #  sens de l'erreur de niveau qui en découle est asymptotique ; le constat
 #  le mesure sur le simulateur du package.
 #
@@ -40,7 +42,9 @@
 #              rang 2 en s2 (têtes réparties (1, 1, 0)) ; têtes d'id_tete
 #              pair : contrat de rang 1 seul, en s3, la ligne de rang 2
 #              retirée (têtes seules (0, 0, 1)) : contre-exemple (E3)(b),
-#              trois segments.
+#              trois segments ; au plan de ce constat, niveau prévu par la
+#              loi limite d'environ 3,6 % (approximation numérique ; avis
+#              d'actuary du 29/11/2026, #402).
 #  Rang : ordre d'entrée des contrats dans la tête (ordre des lignes du
 #  simulateur) ; le contrat de rang 1 est toujours écrit, celui de rang 2
 #  seulement si la tête vit à son entrée (contrat non souscrit sinon,
@@ -74,7 +78,12 @@
 #        sinon « écart de taille détecté ».
 #  Le taux par p_monte_carlo et les variances de z sont descriptifs, sans
 #  verdict. Jamais « établi » : un constat ne démontre pas le sens de
-#  l'erreur, il en mesure un cas.
+#  l'erreur, il en mesure un cas. Le libellé de (L2) pour E3b est cité tel
+#  quel : c'est la règle propre au passage du 28/11/2026, fixée avant l'avis
+#  du 29/11/2026 (#402), selon lequel la loi limite ne prévoit pas ce sens au
+#  plan de ce constat (ligne E3b ci-dessus). Suite : contre-exemples (E3)(a)
+#  et (E3)(b) à exposition de s3 dominante dans
+#  tests/mesures/constat_segments_tete_homogeneite_e3.R (#402).
 #
 #  Statut : constat de simulation sur le simulateur du package (un décès par
 #  tête, partagé par ses contrats) ; il ne couvre ni les petits attendus en
