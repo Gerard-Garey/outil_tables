@@ -15388,7 +15388,15 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     $\lvert \mathrm{lev} - 1 \rvert \le 5{,}65 \cdot 10^{-9}$ sur les deux
     cellules (écart maximal à l'âge~54, à $k = 11{,}35$, levier inférieur
     à~1~; levier supérieur à~1 d'au plus $2{,}9 \cdot 10^{-9}$ sur cette
-    grille, soit plusieurs ordres de grandeur au-delà de l'epsilon machine $2{,}2 \cdot 10^{-16}$)~; rang perdu (20 sur~21, le rang seul est
+    grille, soit plusieurs ordres de grandeur au-delà de l'epsilon machine $2{,}2 \cdot 10^{-16}$~;
+    sur une grille plus fine, $k$ de~11,15 à~11,648 au pas de~0,001, rang
+    plein sur 498 des 499 valeurs, le dépassement atteint $9{,}56 \cdot
+    10^{-9}$ à $k = 11{,}367$~: mesure de la spécification de
+    l'issue~\#428 (commentaire 7424983788), remesurée par \code{docwriter}
+    le 05/12/2026 sur \code{a9302da}, R~4.3.3, BLAS et LAPACK 3.12.0, hors
+    plateforme de référence~; le maximum dépend de la grille et ne fait
+    que minorer le dépassement sur toutes les entrées possibles, constat
+    de mesure au sens de la section~\ref{sec:statuts})~; rang perdu (20 sur~21, le rang seul est
     rendu et l'appelant refuse) dès $k = 11{,}65$, seuil
     $k \approx 11{,}648$ par bissection. Avec les deux poids aux âges 40
     et~60, le seuil est $k = 12$ à la précision de la bissection, et
@@ -15441,10 +15449,23 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     estimateur lissé, sans propriété de maximum de vraisemblance ni
     d'absence de biais~; aucun intervalle restitué (le bootstrap par têtes
     d'E2.14 est hors périmètre)~; \code{table\_lissee/levier},
-    approximation numérique, dans $[0, 1]$ en arithmétique exacte, égal
-    à~1 seulement dans un segment qui compte exactement $z$ cellules de poids
-    non nul, la valeur calculée, positive ou nulle, pouvant dépasser~1 de
-    l'ordre de l'erreur d'arrondi~; \code{regle\_force}, transformation
+    texte du statut~: «~approximation numérique~: élément diagonal de la
+    matrice de lissage de la cellule, w\_i V\_ii (résolution QR, R base)~;
+    dans [0, 1] en arithmétique exacte, égal à 1 seulement dans un segment
+    qui compte exactement z cellules de poids non nul~; valeur calculée
+    >= 0, qui peut dépasser 1 d'un écart d'arrondi qui croît avec le
+    conditionnement du système des moindres carrés augmentés~: de l'ordre
+    de l'erreur d'arrondi dans un système bien conditionné, de plusieurs
+    ordres de grandeur au-delà près de son seuil de perte de rang (refus
+    lissage\_systeme\_rang\_deficient), dans un segment qui interpole à
+    poids très inégaux ou sous h très grand devant les poids (constat de
+    mesure, R 4.3.3, BLAS et LAPACK 3.12.0, hors plateforme de
+    référence)~; 0 exactement sur une cellule de poids nul~; somme sur le
+    segment = ddl\_effectifs~» (issue~\#428~; constat de mesure au sens de
+    la section~\ref{sec:statuts}, établi au paragraphe «~Interpolation et
+    perte de rang~» ci-dessus~; le texte ne porte aucune valeur mesurée, le
+    maximum mesuré dépendant de la grille des entrées)~;
+    \code{regle\_force}, transformation
     exacte sous la force constante par âge entier~;
     \code{segments/ddl\_effectifs}, trace de
     $(W + h K^{\mathsf T} K)^{-1} W$, définition des degrés de liberté
