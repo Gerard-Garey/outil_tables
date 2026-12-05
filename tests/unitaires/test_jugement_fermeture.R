@@ -5,7 +5,10 @@
 #  de #236, § 5, tests T72 à T77 ; ADR 0020, seconde annotation du
 #  02/12/2026, (c) ; E2.19, E2.20, E2.27 (4)) ; procédure de type
 #  Coale-Kisker (issue #433 ; spécification d'actuary-approfondi, commentaire
-#  7348410036 de #433, § 7 et 8, test T78 = CK13)
+#  7348410036 de #433, § 7 et 8, test T78 = CK13) ; biais de forme
+#  déterministes cités par la section du jugement (issue #448 ;
+#  spécification d'actuary-approfondi, commentaire 7439072602 de #448 ;
+#  tests T80 à T82, M742)
 #
 #  Aides : tests/mesures/outils_jugement_fermeture.R (ASCII seul), chargées
 #  par sys.source() ; aucune fonction du package (sur données réelles, aucune
@@ -19,8 +22,12 @@
 #    centrées (1e-6) ;
 #  - résultat exact : biais de forme de K2 sous J1 (Fisher-cohérence, T73) ;
 #  - calcul déterministe, valeurs relevées par constat de mesure : biais de
-#    forme de K1 sous J1 (T74) et de la procédure de type Coale-Kisker sous
-#    J1 et J3 (T78, hors ses deux identités exactes) ;
+#    forme de K1 sous J1 (T74), de la procédure de type Coale-Kisker sous
+#    J1 et J3 (T78, hors ses deux identités exactes), de Denuit-Goderniaux
+#    sous J1 (T80) et J3 (T82) et de K2 sous J3 (T81) ; T80 et T82 ont en
+#    outre un attendu « valeur calculée à la main » (la formule fermée de
+#    Denuit-Goderniaux, réécrite dans le test), T81 un recoupement de θ*
+#    par stats::optim (Nelder-Mead), fonction que le moteur n'emploie pas ;
 #  - constat de simulation (E2.19, E2.20) : T76 et T77, n, R, niveau,
 #    régions et fausse alarme écrits ; régions des couvertures exactes sous
 #    Bin(R ; 0,95), de Σ W asymptotiques sous χ²_{2R} ; erreur Monte-Carlo
@@ -189,4 +196,59 @@ verifier("T78 (N) = CK13, biais de forme de la procédure de type Coale-Kisker s
     if (!(abs(min(r[queue]) / a$queue - 1) <= 1e-3 && max(r[queue]) <= 1e-15)) ok <- c(ok, paste(nl, "r queue"))
   }
   if (length(ok)) paste(ok, collapse = ", ") else TRUE
+})
+
+# T80 à T82 (#448) : biais de forme déterministes cités par la section du
+# jugement (partie déterministe du constat hors CI, commentaire 7345612608 de
+# #236), recalculés sans simulation (spécification d'actuary-approfondi,
+# commentaire 7439072602 de #448 ; trois tests, une assertion nommée par
+# valeur, M742).
+verifier("T80 (N) biais de forme de Denuit-Goderniaux sous J1 (P = [80, 95], omega = 130), calcul fermé (approximation numérique) : c* = somme z ln q^v / somme z^2, z = (omega - x)^2, recalculé à la main dans le test, et r_x contre la formule fermée à 1e-12 en relatif sur Z ; valeurs relevées par constat de mesure à 1e-9 en relatif : c* = -8,720511685307e-4, r_96 = 0,09820109603321, r_110 = 0,6504433853027, r_129 = 6,413975199352, (I4) = -0,1283335958443 (commentaire 7345612608 : 0,0982 ; 0,6504 ; 6,414 ; -0,1283) (mutation : plage P lue sur x > age_min, r_96 = 0,0953)", {
+  f <- appliquer_loi_vraie("denuit_goderniaux", J1$table, P, Z, OMEGA)
+  j <- juger_forme(f$dh)
+  r <- j$ages$ecart_relatif
+  qv <- J1$table$qx[match(P, J1$table$age)]
+  c_main <- sum((OMEGA - P)^2 * log(qv)) / sum((OMEGA - P)^4)
+  r_main <- -log1p(-exp(c_main * (OMEGA - Z)^2)) / DHV1 - 1
+  tous(list(c_main = abs(f$theta[["c"]] / c_main - 1) <= 1e-12,
+            r_main = max(abs((1 + r) / (1 + r_main) - 1)) <= 1e-12,
+            c = abs(f$theta[["c"]] / -8.720511685307e-4 - 1) <= 1e-9,
+            r96 = abs(r[Z == 96] / 0.09820109603321 - 1) <= 1e-9,
+            r110 = abs(r[Z == 110] / 0.6504433853027 - 1) <= 1e-9,
+            r129 = abs(r[Z == 129] / 6.413975199352 - 1) <= 1e-9,
+            i4 = abs(j$resume[["ecart_relatif_esperance"]] / -0.1283335958443 - 1) <= 1e-9))
+})
+
+verifier("T81 (N) biais de forme de Kannisto K2 sous J3 (Gompertz-Makeham, hors du modèle), E_P = 10000 exp(-0,1 (x - 80)) sur P = [80, 95], D = E_P ΔH^v, omega = 130 : pseudo-valeur du critère de Poisson pondéré par E_P, conditionnelle à ce profil, résolue par Newton (approximation numérique) ; état convergee ; recoupement de theta* par stats::optim (Nelder-Mead) sur le critère écrit à la main, à 1e-6 en relatif ; valeurs relevées par constat de mesure : theta* = (-11,54008102287 ; 0,1075335264578) à 1e-8 et 1e-10 en absolu, r_96 = -0,03616597774358, r_110 = -0,3764383393142, r_129 = -0,8403114582448, (I4) = 0,08001505249781 à 1e-8 en absolu (bornes du critère d'arrêt lambda^2 <= 1e-16) (commentaire 7345612608 : -0,03617 ; -0,3764 ; -0,8403 ; 0,08002) (mutation : Newton désactivé, départ K1 rendu, r_96 = -0,0333)", {
+  E <- 10000 * exp(-0.1 * (P - 80))
+  dv3 <- dh_vraie(J3$table, Z)
+  f <- appliquer_loi_vraie("kannisto_k2", J3$table, P, Z, OMEGA, E)
+  j <- juger_delta_h(c(Z, OMEGA), c(f$dh, Inf), ETATS_Z, 96L, OMEGA, dv3)
+  r <- j$ages$ecart_relatif
+  D <- E * dh_vraie(J3$table, P)
+  dh_main <- function(t) (log1p(exp(t[1L] + t[2L] * (P + 1))) - log1p(exp(t[1L] + t[2L] * P))) / t[2L]
+  o <- stats::optim(c(-11, 0.1), function(t) sum(E * dh_main(t)) - sum(D * log(dh_main(t))), method = "Nelder-Mead",
+                    control = list(reltol = 1e-16, maxit = 5000L))
+  tous(list(etat = identical(f$etat, "convergee"),
+            optim = o$convergence == 0L && max(abs(o$par / unname(f$theta) - 1)) <= 1e-6,
+            ln_b = abs(f$theta[["ln_b"]] + 11.54008102287) <= 1e-8,
+            c = abs(f$theta[["c"]] - 0.1075335264578) <= 1e-10,
+            r96 = abs(r[Z == 96] + 0.03616597774358) <= 1e-8,
+            r110 = abs(r[Z == 110] + 0.3764383393142) <= 1e-8,
+            r129 = abs(r[Z == 129] + 0.8403114582448) <= 1e-8,
+            i4 = abs(j$resume[["ecart_relatif_esperance"]] - 0.08001505249781) <= 1e-8))
+})
+
+verifier("T82 (N) biais de forme de Denuit-Goderniaux sous J3 (P = [80, 95], omega = 130), calcul fermé (approximation numérique) : r_x contre la formule fermée à 1e-12 en relatif ; (I4) = -0,09348116824401 à 1e-9 en relatif, relevé par constat de mesure (commentaire 7345612608 : -0,09348) ; r change de signe sur Z (r_96 > 0, min r < 0 à l'âge 122, r_129 > 0) et |r_110| = 0,006546 < 0,01 (mutation : (I4) sur p_x au lieu de p_{x+1}, -0,0684)", {
+  dv3 <- dh_vraie(J3$table, Z)
+  f <- appliquer_loi_vraie("denuit_goderniaux", J3$table, P, Z, OMEGA)
+  j <- juger_delta_h(c(Z, OMEGA), c(f$dh, Inf), ETATS_Z, 96L, OMEGA, dv3)
+  r <- j$ages$ecart_relatif
+  qv <- J3$table$qx[match(P, J3$table$age)]
+  c_main <- sum((OMEGA - P)^2 * log(qv)) / sum((OMEGA - P)^4)
+  r_main <- -log1p(-exp(c_main * (OMEGA - Z)^2)) / dv3 - 1
+  tous(list(r_main = max(abs((1 + r) / (1 + r_main) - 1)) <= 1e-12,
+            i4 = abs(j$resume[["ecart_relatif_esperance"]] / -0.09348116824401 - 1) <= 1e-9,
+            signe = r[Z == 96] > 0 && min(r) < 0 && identical(Z[which.min(r)], 122L) && r[Z == 129] > 0,
+            r110 = abs(r[Z == 110]) < 0.01))
 })
