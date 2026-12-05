@@ -226,7 +226,10 @@ Le document ne porte aucun chiffre issu d'une exécution (E3.4)~: les
 résultats d'une construction sont dans son rapport figé et sa fiche de
 construction, et les bilans des vérifications dans la sortie des batteries.
 Ses conventions de rédaction sont fixées par \code{docs/latex/CONVENTIONS.md}~;
-le vocabulaire est celui du glossaire du projet (\code{CONTEXT.md}).
+le vocabulaire est celui du glossaire du projet (\code{CONTEXT.md}). Les
+statuts des affirmations (résultat exact, résultat asymptotique,
+approximation numérique, constat de simulation, constat de mesure,
+hypothèse) sont définis à la section~\ref{sec:statuts}.
 
 \vspace{6mm}
 \noindent
@@ -1320,7 +1323,8 @@ sont décrits avec la fiche (section~\ref{sec:fiche}).
 \begin{encadre}
 \small
 \textbf{Statut.} L'identité au bit près est un \emph{constat} des batteries
-(section~\ref{sec:verifications-alea}), établi sur la machine qui les exécute~;
+(section~\ref{sec:verifications-alea}), établi sur la machine qui les exécute
+(constat de batterie, section~\ref{sec:statuts})~;
 ce n'est pas une propriété démontrée. L'identité entre deux machines n'est
 \textbf{pas garantie}~: deux processeurs différents pourraient différer au
 dernier bit, même dans le même conteneur, si la bibliothèque mathématique
@@ -1445,6 +1449,74 @@ Deux fichiers de tests portent ces propriétés (section~\ref{sec:batteries})~:
 \noindent
 Ces vérifications sont des constats sur la machine qui exécute la batterie~;
 sur la CI, c'est la plateforme de référence (section~\ref{sec:plateforme}).
+
+\subsection{Statuts des affirmations}
+\label{sec:statuts}
+
+Toute affirmation du document sur un résultat du moteur, une propriété
+d'une méthode ou le comportement du code porte un statut nommé. Les
+définitions qui font foi sont celles du glossaire (\code{CONTEXT.md},
+entrées «~Constat de simulation~» et «~Constat de mesure~»)~; le présent
+paragraphe les rassemble et dit comment le document les emploie.
+
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Les quatre statuts d'E2.20}, qui ne se confondent
+    jamais~: \emph{résultat exact} (établi par une démonstration ou une
+    formule fermée, sous les hypothèses qu'il nomme, par exemple la loi
+    supposée du décompte pour un intervalle «~exact~», E2.14)~;
+    \emph{résultat asymptotique} (vrai à la limite que le texte nomme,
+    sans précision à distance finie établie par lui)~; \emph{approximation
+    numérique} (valeur rendue par un calcul en virgule flottante ou par un
+    algorithme itératif, qui diffère de la valeur mathématique visée par
+    une erreur numérique)~; \emph{constat de simulation} (estimation d'une
+    propriété statistique d'une méthode par réplications de jeux tirés sous
+    une loi vraie connue et des graines consignées~; il porte une erreur
+    Monte-Carlo, fonction du nombre de réplications, à restituer, et vaut
+    pour la loi, les profils et les paramètres simulés).
+  \item \textbf{Le constat de mesure}, qui complète ces quatre statuts sans
+    en remplacer aucun~: affirmation sur le comportement effectif d'un
+    calcul, établie en l'exécutant pour une commande, des entrées, une
+    version du code et une plateforme données, avec la sortie citée. Il est
+    déterministe (rejoué, il redonne la même sortie), vaut pour les
+    conditions mesurées, sans généralisation démontrée, et ne porte ni
+    erreur Monte-Carlo ni erreur d'estimation. Un maximum, un minimum ou
+    une liste d'écarts sur un ensemble fini d'entrées fixées (perturbations,
+    permutations des lignes tirées sous des graines consignées, locales,
+    plateformes) en est un~: le maximum mesuré minore le maximum sur toutes
+    les entrées possibles, il n'en est pas une borne démontrée. Il qualifie
+    une affirmation empirique sur l'\emph{implémentation} (par exemple
+    «~approximation numérique, de précision fixée par constat de
+    mesure~»)~; le texte de statut qui le cite nomme la plateforme de la
+    mesure.
+  \item \textbf{Ligne de partage appliquée par le document.} Elle tient à
+    l'objet de l'affirmation, non à l'origine des entrées. Des jeux tirés
+    par le simulateur sous des graines fixées sont, une fois tirés, des
+    entrées fixées~: un décompte, un maximum ou l'absence d'un événement
+    numérique (non-convergence, écart entre deux calculs) relevés sur ces
+    jeux sont des constats de mesure, car rien n'y est inféré sur une
+    loi. Une affirmation sur une propriété statistique de la méthode sous
+    la loi vraie (biais, couverture, taille, puissance, fréquence d'un
+    comportement de l'estimateur rapportée à cette loi) est un constat de
+    simulation, et restitue son erreur Monte-Carlo (\code{CONTEXT.md}, «~Constat
+    de simulation~»~; ADR 0009, annotation du 01/12/2026, (a)).
+  \item \textbf{Le constat de batterie}~: l'identité au bit près constatée
+    par une batterie sur la machine qui l'exécute (sur la CI, la plateforme
+    de référence), cas particulier du constat de mesure~; ce n'est pas une
+    propriété démontrée (section~\ref{sec:reproductibilite-exigence}).
+  \item \textbf{L'hypothèse}~: ce qui n'est ni démontré ni mesuré est écrit
+    comme tel et nommé (par exemple l'indépendance des unités
+    d'observation, ou l'indépendance des tirages du générateur).
+\end{itemize}
+
+\noindent
+Deux sources d'erreur sont toujours distinguées (E2.20)~: l'erreur
+Monte-Carlo, fonction du nombre de réplications, et l'erreur d'estimation,
+fonction de l'exposition. Un constat cité d'une source (avis,
+spécification) sans être rejoué par le dépôt est dit «~rapporté~». Le
+\emph{constat} d'un vérificateur (défaut du code) et le verdict
+«~constat hors plateforme de référence~» d'une comparaison aux références
+(section~\ref{sec:non-regression}) sont d'autres notions, que le contexte
+désigne toujours.
 
 % =============================================================================
 \section{Batteries de vérification et plateforme de CI}
@@ -3161,7 +3233,7 @@ non sur ceux de la validation, restés à $10^{-12}$ ou exacts
 l'entrée, après la règle absolue et le reclassement des trois clés,
 R16 reste en écart sur onze chemins de \code{etapes/validation/}, et
 R15 sur les quatre recopies exactes de~$q$ (\emph{constat de
-simulation}, même mesure). La comparaison a donc deux régimes. Le
+mesure}, même mesure). La comparaison a donc deux régimes. Le
 \textbf{régime strict} est celui par défaut~; le \textbf{régime de
 constat} s'applique à un plan, par la fonction pure
 \code{regime\_comparaison} (\code{tests/reference/outils\_reference.R}),
@@ -10755,10 +10827,11 @@ même forme qu'une table reçue en $q_x$ (colonnes \code{age}, \code{sexe},
     \code{0x1.f75104d551dp-9} au lieu de \code{0x1.f75104d551d69p-9},
     l'arrondi correct, valeurs écrites en dur dans la batterie unitaire). Pour des
     $l_x$ non entiers, $d_x$ peut être arrondi (seulement si
-    $l_{x+1} < l_x/2$, \emph{constat de simulation} du 13/11/2026, $10^6$ paires)~: au plus
+    $l_{x+1} < l_x/2$, \emph{constat de mesure} du 13/11/2026, $10^6$ paires)~: au plus
     deux arrondis, par deux opérations de base de la norme, donc identique
     au bit près sur toute plateforme conforme, d'écart relatif au rapport
-    rationnel d'environ $2^{-52}$ au plus (\emph{constat de simulation})~:
+    rationnel d'environ $2^{-52}$ au plus (\emph{constat de mesure}, même
+    mesure~: maximum sur ces paires, non borne démontrée)~:
     \emph{approximation numérique}. L'empreinte de
     table porte sur les $q_x$ dérivés (section~\ref{sec:empreinte-resultat},
     «~Empreinte d'une table de référence~»).
@@ -13033,8 +13106,9 @@ mantisse et 15~bits d'exposant~; mesuré~: \code{sum(c(xmax, xmax,
 alors que \code{rowsum()} (sommes par strate, segment ou groupe de
 tirage) et l'accumulation séquentielle se font en double~; sur 39\,533 tirages
 adverses à total fini, 398 donnent une somme par groupe infinie
-(\emph{constat de simulation} d'\code{actuary}, spécification de
-l'issue~\#353, §~3), si bien qu'une garde sur le seul total non fini ne
+(\emph{constat de mesure} d'\code{actuary}, rapporté, script hors dépôt~;
+spécification de l'issue~\#353, §~3~: décompte sur des entrées fixées,
+qui établit l'existence de contre-exemples), si bien qu'une garde sur le seul total non fini ne
 protège pas les sommes en aval. Avec la marge, le résultat est
 \emph{exact}, par l'analyse d'erreur de la sommation récursive de
 termes positifs~: pour $k$ termes positifs de total exact $T$ et de total
@@ -13047,8 +13121,9 @@ $\hat P \le \bigl(e^{1/4}/(3/4)\bigr)\,\hat T < 1{,}72\,\hat T$, au plus
 borne~: toute somme partielle reste finie, en double comme en
 \code{long double}, et la borne reste exacte si \code{long double} se
 réduit au double (même inégalité, $u = 2^{-53}$). La condition $k <
-2^{51}$ est toujours tenue~: $2^{51}$ doubles occupent 16~Pio~; constat de simulation concordant (32\,889~cas à total au plus la
-borne, aucune somme partielle non finie, même spécification). La garde
+2^{51}$ est toujours tenue~: $2^{51}$ doubles occupent 16~Pio~; constat de mesure concordant (32\,889~cas à total au plus la
+borne, aucune somme partielle non finie, même spécification, rapporté),
+qui illustre la borne sans la démontrer. La garde
 couvre ainsi toutes les sommes d'expositions des étapes qui travaillent
 sur les cellules de la construction (pour \code{homogeneite}~:
 expositions agrégées, de strate, de segment et poids d'un groupe de
@@ -22657,8 +22732,10 @@ p-valeur n'y est comparée à un niveau.
     ci-dessous).
     (iii)~La non-convergence de \code{uniroot()} en 1\,000 itérations
     (issue~\#339), qui n'est atteinte par aucun plan de référence et n'a
-    été observée sur aucun jeu simulé (constat de simulation
-    d'\code{actuary} rapporté dans l'issue~\#339, non reproduit ici)~; un
+    été observée sur aucune des résolutions mesurées (plans R11 et R12,
+    balayages et tirages extrêmes~; constat de mesure d'\code{actuary}
+    rapporté dans l'issue~\#339, non reproduit ici, qui ne démontre pas
+    l'inaccessibilité)~; un
     test l'exerce par un nombre maximal d'itérations réduit.
     (iv)~La postcondition non tenue~: $\theta_{80}$ non fini, nul ou égal
     à~1, ou résidu $|\lambda_s(\theta_{80})/\lambda_{80} - 1|$ au-delà
@@ -22744,8 +22821,8 @@ p-valeur n'y est comparée à un niveau.
     exact~: $\lambda_s(\pm 1024)$ est calculée par les mêmes opérations
     sur les mêmes doubles que la limite, $e^{-1024}$ valant~0 et
     $\mathrm{expm1}(-1024)$ valant $-1$ en double précision~; aucun écart
-    sur 16\,780 branches simulées, constat de simulation d'\code{actuary}
-    du 21/11/2026)~; un test l'exerce par appel direct avec une fonction
+    sur 16\,780 branches simulées, constat de mesure d'\code{actuary}
+    du 21/11/2026, rapporté, concordant)~; un test l'exerce par appel direct avec une fonction
     $\lambda_s$ factice. Le texte du statut énonce ce motif et les voies
     (i) à (iv)~; la voie~(v), qu'aucune donnée ne peut atteindre, n'y
     figure pas, alors que la voie~(ii), dont l'exclusion ne repose que sur
@@ -31310,8 +31387,8 @@ taux $0{,}5$ et en nombre~0 et~1, sous une graine du jeu manquante et
 sous une graine valide~: refus \code{defauts\_invalides} avant tout
 tirage, ses \code{details}, le message exact et l'aléa de l'appelant
 inchangé~; des témoins admis, aux mêmes nombres d'éligibles qu'avant
-l'issue (constat de simulation, $n = 2\,000$, graine du jeu~11, graine
-des défauts~12~: \code{tete\_sexe\_incoherent} sous un décès nul, 1\,009~;
+l'issue (constat de mesure, décomptes sur un jeu fixé~: $n = 2\,000$,
+graine du jeu~11, graine des défauts~12~: \code{tete\_sexe\_incoherent} sous un décès nul, 1\,009~;
 \code{sortie\_manquante} de cible «~deces~» sous un rachat nul, 16~;
 \code{cause\_manquante} de cible «~rachat~», «~en\_cours~» sous un rachat
 nul, 1\,984~; \code{evenements\_sans\_exposition} des agrégats sous la
@@ -31673,7 +31750,7 @@ E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-gr
 E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut (le bootstrap par têtes viendra avec les tables lissées et positionnées) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; largeur des intervalles «~non produite par cette version~») & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:rapport-fige} \\
 E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts et par le positionnement (constat hors CI) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications} \\
-E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale} \\
+E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale} \\
 E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; textes cités non versés~: arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4 et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker} \\
 E2.26 & tables de référence embarquées, avec leur provenance (en partie~: catalogue déclaré, contenu lu à l'installation et table construite à l'appel~; fichier de provenance à deux identités, SHA-256 du fichier transcrit et empreinte de table, et contre-vérification rejouée par un contrôle de la CI~; table refusée par le moteur gardée au catalogue~; nom d'une table embarquée réservé~; TD~88-90 et TV~88-90 transcrites du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, de modalité \code{ensemble}, avec leur acte d'homologation, leurs porteurs par régime et leur statut, et leur contre-vérification~; TH~00-02 (\code{H}, lignes 111 et~112 imprimées sans valeur, non transcrites) et TF~00-02 (\code{F}) transcrites du fac-similé du JO n\textsuperscript{o}~301 du 29/12/2015 (annexe à l'article A132-18), avec leur acte d'homologation, leurs porteurs (et, pour les comptes sociaux, leur usage) par régime et leur statut, et leur contre-vérification, TF~00-02 telle qu'imprimée, ses trois valeurs fautives (âges 11, 23 et~62) signalées avec celles du BO Santé 2007-1, seconde source citée sans correction, et refusée par le moteur (état \code{refusee})~; décalages d'âge de TH et TF~00-02 embarqués en objet propre (\code{decalages\_age}, format~3, empreinte \code{tablexp decalages 1}, accesseur \code{decalages\_embarques()}), avec leur provenance et leur contre-vérification, leur application aux $q_x$ (A132-19) décidée mais non mise en œuvre~; TGF05 (\code{F}) et TGH05 (\code{H}), tables de génération au format~2, transcrites du même fac-similé, avec leur acte d'homologation (arrêté du 1\textsuperscript{er}~août 2006), leurs porteurs par régime et leur statut, leur comparaison à l'acte (JO de 2006) et leur seconde source (BO Santé 2007-1, annexe~II), les anomalies A1 et A2 de TGF05 traitées selon M466~; table unique 2024 (\code{ensemble}), table de génération au format~2, prescrite et non homologuée, transcrite du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024 (annexe à l'article A132-18-1) par deux transcriptions aveugles identiques, avec ses porteurs par régime et leur statut (lectures L1 et L2, M486), contrôlée par son identité avec TGH05 et TGF05 en lieu de seconde source (0~écart sur 12\,826 cellules, A2 confirmée) et par la couche texte~; entrée d'une table transcrite en $l_x$, convertie en $q_x$, et refus de toute table de référence aux $l_x$ non décroissants, en citant les paires d'âges consécutifs, sans correction~; $l_x$ nuls terminaux admis, le premier clôturant le groupe~; table de génération (colonne \code{generation}, exclusive d'\code{annee}), lue par aucune étape de cette version, et format~2 du fichier de table, grille âge $\times$ génération telle qu'imprimée, cellule sans valeur «~-~») & \ref{sec:table-reference}, \ref{sec:tables-reference-recues}, \ref{sec:scripts-controle} \\
 E2.27 & deux sorties (probabilités de transition discrètes, intensité constante par morceaux de pas annuel), table finale \code{x\$table} présente si et seulement si le plan contient une étape productrice, table finale non fermée, zone fermée marquée dans la table, la fiche (par son plan) et le rapport figé~; étape \code{fermeture} déclarée, refus, restitutions et observations en zone fermée~; cohérence des taux sur toute la table finale~; intensité analytique sous Kannisto~; sensibilité des espérances de vie et des facteurs de rente à la fermeture (part de la zone fermée, variantes d'âge de fin de table et de méthode, variante non tronquée sous Kannisto~; (3)~(g))~; jugement d'une fermeture paramétrique sur jeu simulé contre la loi vraie, dans \code{tests/} seulement ((4)) (en partie~: sous la procédure de type Coale-Kisker, biais de forme établi par le test T78, mais aucune sortie consignée du constat hors CI de l'erreur d'estimation) & \ref{sec:fermeture}, \ref{sec:fermeture-etape}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-observations}, \ref{sec:fermeture-sensibilite}, \ref{sec:table-finale}, \ref{sec:fermeture-verifications}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
