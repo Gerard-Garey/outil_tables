@@ -1461,14 +1461,20 @@ paragraphe les rassemble et dit comment le document les emploie.
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \textbf{Les quatre statuts d'E2.20}, qui ne se confondent
-    jamais~: \emph{résultat exact} (établi par une démonstration ou une
-    formule fermée, sous les hypothèses qu'il nomme, par exemple la loi
-    supposée du décompte pour un intervalle «~exact~», E2.14)~;
+    jamais~: \emph{résultat exact} (vrai sans approximation sous les
+    hypothèses qu'il nomme, établi par une démonstration ou une formule
+    fermée, par exemple la couverture au moins nominale d'un intervalle
+    «~exact~» sous la loi supposée du décompte, E2.14~; sa valeur calculée
+    en virgule flottante en est une approximation numérique)~;
     \emph{résultat asymptotique} (vrai à la limite que le texte nomme,
-    sans précision à distance finie établie par lui)~; \emph{approximation
-    numérique} (valeur rendue par un calcul en virgule flottante ou par un
-    algorithme itératif, qui diffère de la valeur mathématique visée par
-    une erreur numérique)~; \emph{constat de simulation} (estimation d'une
+    exposition ou nombre de têtes tendant vers l'infini, sans garantie à
+    distance finie~; l'écart à distance finie ne se juge que par une borne
+    démontrée ou un constat de simulation)~; \emph{approximation
+    numérique} (valeur rendue par un calcul en virgule flottante, une
+    quadrature ou un algorithme itératif arrêté sur un critère, qui
+    diffère de la valeur mathématique visée par une erreur d'arrondi, de
+    troncature ou d'arrêt, bornée par une analyse d'erreur quand le texte
+    le dit, sinon de précision fixée par constat de mesure)~; \emph{constat de simulation} (estimation d'une
     propriété statistique d'une méthode par réplications de jeux tirés sous
     une loi vraie connue et des graines consignées~; il porte une erreur
     Monte-Carlo, fonction du nombre de réplications, à restituer, et vaut
@@ -1498,7 +1504,13 @@ paragraphe les rassemble et dit comment le document les emploie.
     la loi vraie (biais, couverture, taille, puissance, fréquence d'un
     comportement de l'estimateur rapportée à cette loi) est un constat de
     simulation, et restitue son erreur Monte-Carlo (\code{CONTEXT.md}, «~Constat
-    de simulation~»~; ADR 0009, annotation du 01/12/2026, (a)).
+    de simulation~»~; ADR 0009, annotation du 01/12/2026, (a)). Le même
+    décompte change donc de statut avec ce qu'on en affirme~: les refus de
+    \code{wh\_quadratique} relevés sur les jeux d'un constat
+    (section~\ref{sec:lissage-quadratique}) sont un constat de simulation,
+    parce qu'ils estiment une fréquence sous la loi~; l'absence de
+    non-convergence sur des résolutions relevées est un constat de mesure,
+    qui ne borne aucune fréquence et ne démontre pas l'inaccessibilité.
   \item \textbf{Le constat de batterie}~: l'identité au bit près constatée
     par une batterie sur la machine qui l'exécute (sur la CI, la plateforme
     de référence), cas particulier du constat de mesure~; ce n'est pas une
@@ -2506,7 +2518,7 @@ de R16 sont celles de R1, celles de R15 aussi hors de l'écho de la
 convention demandée, celles de R17 celles de R13 (\emph{constat} de la
 création, consigné dans son message). R15 fige une table lissée qui
 décroît aux premiers âges de la plage, ce que l'étape
-\code{coherence\_regularite} relève (C1)~: c'est l'effet du plan de lissage fixé, non un défaut du code~: la pénalité d'ordre~3 sur l'échelle de $q$ a pour noyau les polynômes de degré au plus~2~; au bord gauche, où les poids, proportionnels à l'exposition, sont faibles, la table lissée prolonge par une parabole la courbure des âges voisins, qui remonte vers les premiers âges. Le même lissage de la loi vraie, sans fluctuation, avec les mêmes poids, décroît déjà aux tout premiers âges (constat d'\code{actuary} du 12/11/2026)~; la décroissance de R15, plus longue, y ajoute la fluctuation des cellules jeunes, peu exposées. La loi vraie étant croissante, c'est un biais de bord que R15 fige comme valeur de non-régression, non un calibrage recommandé (avis d'\code{actuary-approfondi} consigné au commit de création). Le test de permutation des lignes (issue~\#39)
+\code{coherence\_regularite} relève (C1)~: c'est l'effet du plan de lissage fixé, non un défaut du code~: la pénalité d'ordre~3 sur l'échelle de $q$ a pour noyau les polynômes de degré au plus~2~; au bord gauche, où les poids, proportionnels à l'exposition, sont faibles, la table lissée prolonge par une parabole la courbure des âges voisins, qui remonte vers les premiers âges. Le même lissage de la loi vraie, sans fluctuation, avec les mêmes poids, décroît déjà aux tout premiers âges (constat d'\code{actuary} du 12/11/2026)~; la décroissance de R15, plus longue, y ajoute la fluctuation des cellules jeunes, peu exposées. La loi vraie étant croissante, c'est un biais de bord que R15 fige comme valeur de non-régression, non un calibrage recommandé (avis d'\code{actuary-approfondi} consigné au commit de création~; biais de lissage, section~\ref{sec:lissage-quadratique}, «~Biais de lissage aux bords~»). Le test de permutation des lignes (issue~\#39)
 n'est pas étendu à R15, R16 ni R17 (ADR 0009, annotation du 12/11/2026,
 (d)~3).\par}
 
@@ -10825,14 +10837,21 @@ même forme qu'une table reçue en $q_x$ (colonnes \code{age}, \code{sexe},
     $41\,647$ d'entre elles (\emph{constat de mesure} du 13/11/2026,
     R~4.3.3~; ainsi, pour $(100\,000,\ 99\,616)$,
     \code{0x1.f75104d551dp-9} au lieu de \code{0x1.f75104d551d69p-9},
-    l'arrondi correct, valeurs écrites en dur dans la batterie unitaire). Pour des
-    $l_x$ non entiers, $d_x$ peut être arrondi (seulement si
-    $l_{x+1} < l_x/2$, \emph{constat de mesure} du 13/11/2026, $10^6$ paires)~: au plus
-    deux arrondis, par deux opérations de base de la norme, donc identique
-    au bit près sur toute plateforme conforme, d'écart relatif au rapport
-    rationnel d'environ $2^{-52}$ au plus (\emph{constat de mesure}, même
-    mesure~: maximum sur ces paires, non borne démontrée)~:
-    \emph{approximation numérique}. L'empreinte de
+    l'arrondi correct, valeurs écrites en dur dans la batterie unitaire). Pour des $l_x$ non entiers, $d_x$ n'est arrondi que si
+    $l_{x+1} < l_x/2$~: si $l_x/2 \le l_{x+1} \le l_x$, la soustraction est
+    exacte (lemme de Sterbenz~: pour $2^e \le l_{x+1} < 2^{e+1}$, $l_x$ et
+    $l_{x+1}$, au moins égaux à $2^e$, sont des multiples entiers de
+    $2^{e-52}$, et $0 \le d_x \le l_{x+1} < 2^{e+1}$, donc $d_x$ est un
+    multiple entier de $2^{e-52}$ inférieur à $2^{53}$ fois ce pas,
+    représentable~; \emph{résultat exact} pour des $l_x$ normaux), ce que
+    confirme le \emph{constat de mesure} du 13/11/2026 ($10^6$ paires). Le
+    calcul fait au plus deux arrondis, par deux opérations de base de la
+    norme, donc identique au bit près sur toute plateforme conforme, et son
+    écart relatif au rapport rationnel est au plus $(1+u)^2 - 1 = 2u + u^2$,
+    $u = 2^{-53}$, soit environ $2^{-52}$, et au plus $u$ quand la
+    soustraction est exacte (\emph{résultat exact}~: modèle standard de
+    l'arithmétique de la norme, arrondi au plus près, hors quotient
+    sous-normal)~: \emph{approximation numérique}. L'empreinte de
     table porte sur les $q_x$ dérivés (section~\ref{sec:empreinte-resultat},
     «~Empreinte d'une table de référence~»).
 \end{itemize}
@@ -15480,7 +15499,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     «~surestimation de bord~» n'est donc pas une propriété de
     \code{wh\_quadratique}.
 
-    \emph{Mesure sur R15} (constat de mesure au sens de la
+    \emph{Mesure sur R15} (chiffres maintenus par exception à E3.4,
+    décision M723 du mainteneur~; constat de mesure au sens de la
     section~\ref{sec:statuts}~: $(Hq)/q$ calculé par
     \code{lisser\_quadratique()} sur la loi vraie du jeu de l'entrée de
     référence, Gompertz-Makeham, facteurs~1 pour \code{H} et~0,6 pour
@@ -15520,7 +15540,7 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     $3{,}94 \cdot 10^{-4}$. Au bord supérieur, le biais attendu est
     négatif, environ $-9$~\% à 90~ans, alors que tous les âges y portent
     des décès~; de 70 à 90~ans, $(Hq)/q$ passe de 0,99 à un maximum de
-    1,02 (78--79~ans), puis décroît jusqu'à 0,91. \emph{Le signe change
+    1,02 (78~ans, les deux sexes), puis décroît jusqu'à 0,91. \emph{Le signe change
     avec $z$ et $h$}, même loi, mêmes poids (constat de mesure, même
     remesure~; valeurs \code{F}~/ \code{H})~:
 
@@ -15552,9 +15572,11 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     lisseur linéaire de $\hat q$, et $(H - I)q$ ne s'y définit pas. Sa
     pénalité porte sur $\ln\mu$ (section~\ref{sec:lissage-poisson})~; sous
     une loi de Gompertz pure, $\ln\mu$ est affine en l'âge, donc dans le
-    noyau de la pénalité dès $z \ge 2$, et la pénalité n'écarte pas
-    l'ajustement de cette forme (résultat exact, pour la seule composante
-    de Gompertz)~; la constante de Makeham s'en écarte, faiblement aux
+    noyau de la pénalité dès $z \ge 2$, et la pénalité est nulle sur
+    cette forme~: la loi vraie maximise alors le critère pénalisé écrit
+    avec la log-vraisemblance attendue (résultat exact, pour la seule
+    composante de Gompertz)~; l'estimateur, non linéaire, garde à
+    exposition finie un biais que ce résultat ne borne pas~; la constante de Makeham s'en écarte, faiblement aux
     grands âges. Au bord inférieur sans décès, R16 est au contraire
     au-dessous de la loi vraie (0,602 en \code{F} à 20~ans), aux âges que
     couvre son avertissement \code{lissage\_bord\_sans\_deces}
@@ -15581,7 +15603,7 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     \emph{Conséquence pour les fermetures de R18 à R20.} Elles portent sur
     la table lissée de R15. Denuit-Goderniaux (R18, $x^*$ 80 et 82,
     $x_{\max}$ 90) et la procédure de type Coale-Kisker (R20, fenêtres de
-    pente comprises entre 82 et 90~ans) lisent la table lissée à des âges
+    pente et âge d'ancrage $x_p - 1$ compris entre 82 et 90~ans) lisent la table lissée à des âges
     où $(Hq)/q$ passe d'environ 1,02 (80~ans) à 0,91 (90~ans)~: le biais
     de lissage entre dans l'erreur du producteur que la fermeture hérite
     (section~\ref{sec:fermeture-verifications})~; Kannisto~K2 (R19)
@@ -15589,7 +15611,9 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
 
     \emph{Remèdes}, laissés à l'utilisateur, qui connaît la forme attendue
     de la loi~: \code{wh\_poisson}, dont la pénalité ne biaise pas une loi
-    de Gompertz (ci-dessus), pour une loi qui en est proche~; un ordre $z$
+    de Gompertz (ci-dessus), pour une loi qui en est proche, au prix de son
+    propre écart aux suites de bord sans décès, que signale l'avertissement
+    \code{lissage\_bord\_sans\_deces} (ci-dessus)~; un ordre $z$
     ou un paramètre $h$ adaptés à cette forme (sous la loi de R15, $z = 4$
     réduit le biais aux deux bords, tableau ci-dessus~; ce n'est pas une
     règle)~; une plage restreinte~; ou une fonction de référence
@@ -15651,24 +15675,28 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     sélection par le refus, tables acceptées contre refusées~(L4)~;
     effondrement, $g < q/100$ en un âge de la plage, parmi les tables
     acceptées~(L5)~; L2 et L3 aux âges 20 et 90, par intervalles
-    asymptotiques à niveau simultané de 95~\% (Bonferroni sur
-    32~intervalles), L4 par intervalles de Welch. \emph{Erreurs}~:
+    à niveau simultané d'au moins 95~\% (Bonferroni sur
+    32~intervalles asymptotiques), L4 par intervalles de Welch. \emph{Erreurs}~:
     l'écart-type de $g/q$ entre répliques est l'erreur d'estimation d'une
     table à cette exposition~; son quotient par la racine du nombre de
     répliques est l'erreur Monte-Carlo de la moyenne, seule à décider
     L2 et~L3. \emph{Prévision} (commitée avant le passage, constante
-    \code{PREVISION} du script~: moyenne de $(H_r q)/q$ sur les jeux 1
-    à~100 de chaque loi, constat de simulation où l'aléa ne tient qu'aux
-    poids~; remesurée par \code{docwriter} le 05/12/2026, mode
-    \code{prevision}, sur \code{5594308}, identique aux 17~chiffres)~:
-    S1, 1,272 (\code{F}) et 1,268 (\code{H}) à 20~ans, 0,914 et 0,904 à
-    90~ans~; S2, 0,977 et 0,977 à 20~ans, 0,992 et 0,991 à 90~ans~; S6,
-    1,027 et 1,029 à 90~ans. L'écart-type asymptotique de $g/q$ que la
-    même constante consigne (approximation asymptotique~: variance
-    binomiale, poids fixés) est, sous S1, de 1,16 (\code{F}) et 0,90
-    (\code{H}) à 20~ans, 0,069 et 0,056 à 90~ans~: au bord inférieur, le
-    biais de lissage est petit devant l'erreur d'estimation d'une table~;
-    à 90~ans, il la dépasse.
+    \code{PREVISION} du script~: moyenne de $(H_r q)/q$ sur les jeux 1 à~100
+    de chaque loi, constat de simulation où l'aléa ne tient qu'aux poids, et
+    écart-type de $g/q$ calculé sous le modèle binomial à exposition
+    initiale donnée, poids traités comme fixés, exact sous ces
+    hypothèses~; remesurée par \code{docwriter} le 05/12/2026, mode
+    \code{prevision}, sur \code{5594308}, identique aux 17~chiffres~;
+    valeurs non reproduites ici, E3.4)~: sous S1 et S2, elle redonne au
+    centième près le biais attendu calculé sur les poids de R15 (tableaux
+    ci-dessus)~; sous S6, le biais attendu est positif à 90~ans. Sous S1,
+    au bord inférieur, le biais de lissage est petit devant l'écart-type
+    de l'erreur aléatoire d'une table à cette exposition~; à 90~ans, il le
+    dépasse, pour les deux sexes. Sous la pondération \code{exposition},
+    $H$ ne change pas quand toutes les expositions sont multipliées par
+    une même constante (les poids $E^i/\bar E^i$ n'en dépendent pas~;
+    résultat exact)~: à $h$ et $z$ fixés, le biais de lissage ne décroît
+    pas avec l'exposition, alors que l'erreur aléatoire décroît.
 
     {\sloppy\emph{Passage} (commentaire 7429981025 de la PR~\#463, rapporté~: le
     passage complet n'est pas rejoué par \code{docwriter})~: le
@@ -15680,34 +15708,17 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     empreintes MD5 du script \code{70352cfb814a07b000c9c7a4c9b5ee65} et de
     l'aide \code{933f4634257bed1c60a372418e1d5919}~; contrôles T0 à~T4
     réussis, 5\,000 jeux à grille complète, aucune discordance entre les
-    deux chemins, aucune lecture suspendue. Refus (L1) et effondrement
-    (L5), intervalles de Clopper-Pearson à 95~\%~:\par}
-
-    \begin{center}
-    \small
-    \rowcolors{2}{tablerow}{white}
-    \begin{tabular}{@{}p{1.4cm}p{1.2cm}p{4.2cm}p{1.6cm}p{4.0cm}@{}}
-    \rowcolor{tableheader}
-    \textcolor{financeblue}{\textbf{Scénario}} &
-    \textcolor{financeblue}{\textbf{Jeux}} &
-    \textcolor{financeblue}{\textbf{Refus (IC à 95~\%)}} &
-    \textcolor{financeblue}{\textbf{Acceptées}} &
-    \textcolor{financeblue}{\textbf{Effondrement (IC à 95~\%)}} \\
-    S1 & 2\,000 & 378 [0,1721~; 0,2069] & 1\,622 & 6 [0,0014~; 0,0080] \\
-    S2 & 2\,000 & 1\,093 [0,5244~; 0,5685] & 907 & 11 [0,0061~; 0,0216] \\
-    S3 & 2\,000 & 567 [0,2638~; 0,3038] & 1\,433 & 71 [0,0389~; 0,0621] \\
-    S4 & 2\,000 & 2\,000 [0,9982~; 1] & 0 & sans objet \\
-    S5 & 2\,000 & 646 [0,3025~; 0,3440] & 1\,354 & 16 [0,0068~; 0,0191] \\
-    S6 & 2\,000 & 394 [0,1798~; 0,2151] & 1\,606 & 11 [0,0034~; 0,0122] \\
-    S7 & 1\,000 & 468 [0,4367~; 0,4995] & 532 & 3 [0,0012~; 0,0164] \\
-    S8 & 1\,000 & 497 [0,4656~; 0,5285] & 503 & 7 [0,0056~; 0,0285] \\
-    \end{tabular}
-    \end{center}
+    deux chemins, aucune lecture suspendue. Les valeurs (décomptes de
+    refus et d'effondrement, intervalles de Clopper-Pearson, moyennes et
+    erreurs Monte-Carlo) ne sont pas reproduites ici (E3.4)~; elles sont
+    dans le commentaire cité.\par}
 
     \noindent
     Tous les refus sont des refus \code{lissage\_taux\_hors\_domaine}~;
     aucun rang déficient. L1~: refus minoritaire en S1, S3, S5, S6 et S7,
-    majoritaire en S2 et S4, non situé par rapport à~1/2 en S8. L2~:
+    majoritaire en S2 et S4, non situé par rapport à~1/2 en S8. Sous les
+    témoins S7 et S8, où $(H - I)q = 0$, tout refus tient à l'erreur
+    aléatoire $H(\hat q - q)$. L2~:
     32~lignes sur~32 «~compatible avec le biais de lissage attendu~»~: les
     deux hypothèses ne sont pas contredites sur ces scénarios. L3~:
     surestimation moyenne constatée à 20~ans en S1, S3 et S6 (deux sexes)
@@ -15719,12 +15730,14 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     résolu aux huit lignes des témoins S7 et S8, dont le biais attendu est
     nul~; \textbf{aucun signe contraire au biais attendu}. En S2, la
     simulation ne résout pas un biais attendu d'environ $-2$~\% à 20~ans
-    et $-1$~\% à 90~ans, que le calcul exact donne sans réplication. L4~: effet de sélection constaté à
-    20~ans en S1, S2 et S5 à S8 (moyenne des tables acceptées supérieure à
+    et $-1$~\% à 90~ans, que le calcul déterministe donne sans réplication.
+    L4~: effet de sélection constaté à 20~ans en S1, S2 et S5 à S8 (moyenne des tables acceptées supérieure à
     celle des refusées) et aux quatre lignes de S3 (inférieure)~; non
-    constaté à 90~ans hors de S3~; non mesurable en S4~: une statistique
-    calculée sur les seules tables acceptées ne mesure pas le biais de la
-    méthode. L5~: effondrement constaté dans les sept scénarios qui ont
+    constaté à 90~ans hors de S3~; non mesurable en S4 (aucune table
+    acceptée). Là où l'effet de sélection est constaté, une statistique
+    calculée sur les seules tables acceptées estime l'erreur moyenne des
+    tables produites, conditionnelle à l'acceptation, non le biais de
+    lissage $(H - I)q$, défini sur toutes les répliques. L5~: effondrement constaté dans les sept scénarios qui ont
     des tables acceptées, témoins compris~; sous S7 et S8, où
     $(H - I)q = 0$, l'identité $g - q = H(\hat q - q)$ le rapporte tout
     entier à l'erreur aléatoire. Aucune conclusion «~établie~».
@@ -23149,8 +23162,9 @@ p-valeur n'y est comparée à un niveau.
     exact~: $\lambda_s(\pm 1024)$ est calculée par les mêmes opérations
     sur les mêmes doubles que la limite, $e^{-1024}$ valant~0 et
     $\mathrm{expm1}(-1024)$ valant $-1$ en double précision~; aucun écart
-    sur 16\,780 branches simulées, constat de mesure d'\code{actuary}
-    du 21/11/2026, rapporté, concordant)~; un test l'exerce par appel direct avec une fonction
+    sur 16\,780 branches mesurées, constat de mesure d'\code{actuary}
+    du 21/11/2026, rapporté (commentaire 7064642428 de la PR~\#347),
+    concordant)~; un test l'exerce par appel direct avec une fonction
     $\lambda_s$ factice. Le texte du statut énonce ce motif et les voies
     (i) à (iv)~; la voie~(v), qu'aucune donnée ne peut atteindre, n'y
     figure pas, alors que la voie~(ii), dont l'exclusion ne repose que sur
