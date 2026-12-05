@@ -1,6 +1,6 @@
 # Handoff
 
-Le handoff est la passation d'une session à la suivante : le fichier unique `docs/handoff.md` de la branche de travail. Il est réécrit en entier à chaque passation, les précédents se lisant dans l'historique git (`git log -p -- docs/handoff.md`) ; il n'est jamais supprimé et arrive dans `main` à la fusion. La règle est dans `CLAUDE.md`, « Git et GitHub » ; la décision, dans l'ADR 0021 (décision du mainteneur du 03/12/2026, alignée le 05/12/2026 sur l'ADR 0004 du dépôt `Gerard-Garey/Modele_vibe_code`, M726). Ce document donne les étapes et la trame.
+Le handoff est la passation d'une session à la suivante : le fichier unique `docs/handoff.md` de la branche de travail. Il est réécrit en entier à chaque passation, les précédents se lisant dans l'historique git (`git log -p -- docs/handoff.md`) ; il n'est jamais supprimé et arrive dans `main` à la fusion. La règle est dans `CLAUDE.md`, « Git et GitHub » ; la décision, dans l'ADR 0021 (décision du mainteneur du 03/12/2026, M677, alignée le 05/12/2026 sur l'ADR 0004 du dépôt `Gerard-Garey/Modele_vibe_code`, M726). Ce document donne les étapes et la trame.
 
 ## Quand
 
@@ -21,7 +21,7 @@ Si la fusion de `main` dans une branche (après un correctif rapide, ou en vague
 
 1. **Terminer les tâches autorisées.** Si l'une bute sur un point de décision (visa, question de fond, batterie en échec que la session ne sait pas corriger), s'arrêter là : le handoff dira ce qui reste et pourquoi.
 2. **Commiter et pousser ce qui peut l'être.** Le handoff décrit des commits faits ; un travail qui ne peut pas être commité (en attente de visa) est décrit en rubrique 2, avec ce qu'il faut pour le refaire : en session cloud, il disparaît avec le conteneur.
-3. **Mesurer l'état** : la tête (`git rev-parse --short HEAD`, le dernier commit avant celui du handoff), les batteries de `CLAUDE.md`, « Commandes », sur cette tête (ou celles de la revue finale, si aucun fichier qu'elles lisent n'a changé depuis : le dire), et la CI de cette tête (`gh api repos/Gerard-Garey/outil_tables/commits/<SHA>/check-runs`).
+3. **Mesurer l'état** : la tête (`git rev-parse --short HEAD`, le dernier commit avant celui du handoff), les batteries de `CLAUDE.md`, « Commandes », sur cette tête, et la CI de cette tête (`gh api repos/Gerard-Garey/outil_tables/commits/<SHA>/check-runs`) ; souvent encore en cours : la poussée du handoff l'annule (`concurrency`, `cancel-in-progress` de `.github/workflows/ci.yml`), l'écrire tel quel, la CI qui fait foi étant celle du commit du handoff (« Sortir du brouillon », étape 4).
 4. **Réécrire `docs/handoff.md` en entier**, selon la trame et les règles de rédaction.
 5. **Commiter ce fichier seul**, domaine `docs:`, et pousser. C'est le dernier commit de la session.
 6. **Donner dans la réponse** le chemin du fichier et le SHA de son commit.
@@ -34,7 +34,7 @@ En fin de branche de travail, dans cet ordre :
 2. handoff de fin de branche (« Écrire ») ;
 3. `git fetch origin <branche>`, puis `bash .claude/outils/controle_handoff.sh origin/<branche>` au statut 0 : le dernier commit poussé, tête de la PR, ne modifie que `docs/handoff.md`. Cocher la case « Handoff à jour » de la PR et y citer la sortie du script ;
 4. CI verte sur ce commit (les quatre jobs de `.github/workflows/ci.yml`) ;
-5. sortie du brouillon par la session (`gh api -X POST repos/Gerard-Garey/outil_tables/pulls/<n>/ccr/ready_for_review` en session cloud), qui rend la main au mainteneur pour la fusion.
+5. sortie du brouillon par la session (en session cloud, où seul `gh api` en REST est servi : `gh api -X POST repos/Gerard-Garey/outil_tables/pulls/<n>/ccr/ready_for_review` ; sur le poste local : `gh pr ready <n>` ; commande employée citée au corps de la PR), qui rend la main au mainteneur pour la fusion.
 
 Tout commit postérieur au handoff le périme, avant la sortie du brouillon comme après : une correction est d'abord revue sur son diff (règle 10), puis les étapes 2 à 4 sont reprises ; une fusion de `main` après un correctif rapide reprend directement aux étapes 2 à 4. La session ne rend la main au mainteneur qu'une fois le handoff redevenu le dernier commit.
 
