@@ -954,7 +954,7 @@ verifier("T53 (N) refus de K2, un cas par motif, module fermeture, segment dans 
     sans_deces = controle(refus_de(k2_direct(ex_de(80:100, E, rep(0, 21L)))), "kannisto_k2_sans_deces"),
     dernier = controle(dern, "kannisto_k2_non_convergence", fragment = "« iterations »") &&
       identical(dern$details$segment, c(sexe = "H")),
-    # (b) : texte de l'issue #453 ; « maximum local strict » absent (J non définie positive n'exclut pas un maximum local strict)
+    # (b) : texte final de #453 (commentaire 7439484180 d'actuary) ; « maximum local strict » absent (J non définie positive n'exclut pas un maximum local strict)
     information = !tablexp:::information_definie_positive(matrix(1, 2L, 2L)) &&
       tablexp:::information_definie_positive(diag(2)) &&
       isTRUE(controle(info, "kannisto_k2_information_non_definie_positive",
@@ -1907,13 +1907,83 @@ verifier("T85 (N) contre-vérification par ELT 1.7 (idem T83), étalonnage sur l
          controle_dg_elt("etalonnage"))
 
 # Fermeture sous une transition du contrat (#403, avis de forme F403 (f) ;
-# décision du mainteneur M697, D-B (a)) : aucune table de fermeture n'est un
-# jeu par porteur de l'état de départ, et MENTION_INTERVALLE_FERMETURE porte
-# la cause du décès ; la fermeture sous en_cours -> rachat reste atteignable
-# jusqu'à #461, qui la refusera. Défaut connu codé en échec attendu ; il
-# deviendra un test ordinaire avec #461 (motif du refus à fixer alors).
-echec_attendu("#403 F403 (f) fermeture sous une transition du contrat (en_cours -> rachat ; jeu agrégats, positionnement et fermeture de Denuit-Goderniaux) : construction refusée (défaut connu : acceptée, statut intervalle de la fermeture sous la cause du décès)",
-              "#461", {
-  p <- plan_f(); p$transition <- list(depart = "en_cours", arrivee = "rachat")
-  if (!is.null(refus_de(construire(p)))) TRUE else "construction acceptée sous en_cours -> rachat avec l'étape fermeture"
+# décision du mainteneur M697, D-B (a)) : refus de plan
+# fermeture_transition_contrat (#461 ; spécification d'actuary-approfondi,
+# commentaire 7438993795 de #461, § 6, tests T1 à T6 ; avis de forme F461 ;
+# ADR 0020, annotation du 05/12/2026 ; E2.27, (3)). L'échec attendu {#461}
+# posé par #403 devient le test ordinaire T1 (sous Denuit-Goderniaux, avec
+# les trois autres méthodes).
+RACHAT <- list(depart = "en_cours", arrivee = "rachat")
+sous <- function(p, transition) { p$transition <- transition; p }
+PLANS_461 <- list(denuit_goderniaux = FERM, kannisto_k2 = FK2, kannisto_k1 = FK1, coale_kisker = FCK)
+# Texte final visé par actuary-approfondi (reprise de #461), mot pour mot.
+MESSAGE_461 <- paste("Fermeture sous la transition « en_cours » -> « rachat », dont l'état de départ est porté par",
+                     "« contrat » : refusée. Les méthodes de fermeture sont des lois de mortalité aux grands âges, et",
+                     "q_ω = 1 ferait sortir à ω, par cette transition, toutes les unités encore dans l'état",
+                     "« en_cours » ; l'étape fermeture n'est admise que sous une transition dont l'état de départ est",
+                     "porté par la tête (E2.27, (3)).")
+refus_461 <- function(r) {
+  k <- controle(r, "fermeture_transition_contrat", module = "construire_table")
+  if (!isTRUE(k)) return(k)
+  if (!identical(conditionMessage(r), MESSAGE_461)) return(sprintf("message « %s »", conditionMessage(r)))
+  if (!identical(r$details, list(etape = "fermeture", transition = RACHAT, etat_de = "contrat")))
+    return(sprintf("details : %s", paste(deparse(r$details), collapse = " ")))
+  TRUE
+}
+verifier("#461 T1 (N) fermeture sous en_cours -> rachat (#403 F403 (f), ancien échec attendu {#461}), sous chacune des quatre méthodes (FERM, FK2, FK1, FCK) : valider_plan() et construire_table() refusent, module construire_table, motif fermeture_transition_contrat, details list(etape = « fermeture », transition, etat_de = « contrat »), message identique au texte final visé par actuary-approfondi (MESSAGE_461 ; valeurs calculées à la main ; mutation : refus supprimé)", {
+  tous(unlist(lapply(names(PLANS_461), function(m) {
+    p <- sous(plan_f(fermeture = PLANS_461[[m]]), RACHAT)
+    setNames(list(refus_461(refus_de(valider_plan(p))), refus_461(refus_de(construire(p)))),
+             paste0(m, c("_valider", "_construire")))
+  }), recursive = FALSE))
+})
+verifier("#461 T2 (N) les mêmes quatre plans sous vivant -> deces : valider_plan() ne refuse pas ; construction acceptée (Denuit-Goderniaux et K1 : constructions X et XK1 du fichier, aux mêmes plans, réutilisées ; K2 et Coale-Kisker : construites ici) (mutations : condition inversée, refus inconditionnel)", {
+  faites <- list(denuit_goderniaux = X, kannisto_k1 = XK1)
+  tous(unlist(lapply(names(PLANS_461), function(m) {
+    p <- plan_f(fermeture = PLANS_461[[m]])
+    rv_ <- refus_de(valider_plan(p))
+    rc <- if (m %in% names(faites)) {
+      if (identical(ecrire_plan(faites[[m]]$fiche$plan), ecrire_plan(p)) && !is.null(faites[[m]]$etapes$fermeture)) NULL else
+        list(motif = "construction du fichier différente du plan ou sans étape fermeture")
+    } else refus_de(construire(p))
+    setNames(list(if (is.null(rv_)) TRUE else sprintf("valider_plan : motif %s", rv_$motif),
+                  if (is.null(rc)) TRUE else sprintf("construire : motif %s", rc$motif)),
+             paste0(m, c("_valider", "_construire")))
+  }), recursive = FALSE))
+})
+verifier("#461 T3 (N) place après le contrôle de la transition : transition hors catalogue (valide -> invalide) ou mal formée (depart = 1) avec l'étape fermeture -> donnees/transition_inconnue, non fermeture_transition_contrat (mutation : refus placé avant le contrôle de la transition)", {
+  ti <- function(tr) { r <- refus_de(valider_plan(sous(plan_f(), tr))); controle(r, "transition_inconnue", module = "donnees") }
+  tous(list(hors_catalogue = ti(list(depart = "valide", arrivee = "invalide")),
+            mal_formee = ti(list(depart = 1, arrivee = "deces"))))
+})
+verifier("#461 T4 (N) ordre des refus : sous en_cours -> rachat avec fe(niveau = 2) -> fermeture_transition_contrat (pas niveau_fermeture_invalide) ; sous en_cours -> rachat sans étape productrice -> fermeture_sans_table_construite (mutation : refus après les paramètres de l'étape)", {
+  tous(list(avant_parametres = refus_461(refus_de(valider_plan(sous(plan_f(fermeture = fe(niveau = 2)), RACHAT)))),
+            apres_structure = controle(refus_de(valider_plan(sous(plan_f(pos = NULL), RACHAT))),
+                                       "fermeture_sans_table_construite", module = "construire_table")))
+})
+verifier("#461 T5 (N) localité et forme positive : critère lu dans TRANSITIONS$etat_de (liaison remplacée dans l'espace de noms le temps de trois appels, puis restaurée) ; etat_de de vivant -> deces passé à « contrat » : plan décès refusé (etat_de « contrat » dans details) ; etat_de de en_cours -> rachat passé à « tete » : plan rachat admis ; etat_de de vivant -> deces passé à un porteur futur « porteur_futur » : plan décès refusé, porteur dans details et cité dans le message ; catalogue d'origine rendu à l'identique (mutations : critère écrit sur un nom de transition ou d'état ; forme négative identical(porteur, « contrat »))", {
+  ns <- asNamespace("tablexp"); nom <- "TRANSITIONS"
+  ancienne <- get(nom, envir = ns)
+  avec <- function(etat_de, expr) {
+    t_ <- ancienne; t_$etat_de <- etat_de
+    unlockBinding(nom, ns); assign(nom, t_, envir = ns)
+    tryCatch(expr, finally = { assign(nom, ancienne, envir = ns); lockBinding(nom, ns) })
+  }
+  rd <- avec(c("contrat", "contrat"), refus_de(valider_plan(plan_f())))
+  rr <- avec(c("tete", "tete"), refus_de(valider_plan(sous(plan_f(), RACHAT))))
+  rf <- avec(c("porteur_futur", "contrat"), refus_de(valider_plan(plan_f())))
+  tous(list(restaure = identical(get(nom, envir = ns), ancienne) && bindingIsLocked(nom, ns) &&
+              identical(ancienne$etat_de, c("tete", "contrat")),
+            deces_refuse = isTRUE(controle(rd, "fermeture_transition_contrat", module = "construire_table",
+                                           fragment = c("« vivant »", "« deces »", "porté par « contrat »"))) &&
+              identical(rd$details$etat_de, "contrat"),
+            rachat_admis = if (is.null(rr)) TRUE else sprintf("motif %s", rr$motif),
+            porteur_futur = isTRUE(controle(rf, "fermeture_transition_contrat", module = "construire_table",
+                                            fragment = c("porté par « porteur_futur »", "dans l'état « vivant »"))) &&
+              identical(rf$details$etat_de, "porteur_futur")))
+})
+verifier("#461 T6 (N) sentinelle du catalogue : toute transition dont l'état de départ est porté par la tête arrive au décès (réserve du § 8 de la spécification ; valeur calculée à la main ; mutation : transition de la tête autre que le décès ajoutée à TRANSITIONS)", {
+  tr <- tablexp:::TRANSITIONS
+  if (any(tr$etat_de == "tete") && all(tr$arrivee[tr$etat_de == "tete"] == "deces")) TRUE else
+    "une transition de la tête autre que le décès rouvre le domaine de la fermeture (E2.27, (3))"
 })

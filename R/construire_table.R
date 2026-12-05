@@ -112,8 +112,9 @@ CHAMPS_PLAN_REQUIS <- c("transition", "periode", "delai_declaration", "segmentat
 # `homogeneite` (seul rang que permet l'ordre des modules), préalables
 # `donnees` et `exposition`, non aléatoire, table_construite NA (elle ne
 # produit pas de table construite, point 6.2) ; l'étape productrice est
-# exigée au plan par le refus fermeture_sans_table_construite
-# (valider_plan()).
+# exigée au plan par le refus fermeture_sans_table_construite et son domaine
+# (transition dont l'état de départ est porté par la tête) par le refus
+# fermeture_transition_contrat (valider_plan() ; #461).
 ETAPES <- data.frame(
   etape = c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "homogeneite",
             "coherence_regularite", "validation", "importance_exclusions"),
@@ -723,6 +724,29 @@ valider_plan <- function(plan) {
       controler_gouvernants_lissage(etapes[["lissage"]][["methode"]], etapes[["lissage"]][["critere_lissage"]])
     if (identical(nom, "validation")) controler_relation_table(etapes[["validation"]][["relation_table"]])
     if (identical(nom, "fermeture")) {
+      # Domaine de l'étape (#461 ; ADR 0020, annotation du 05/12/2026, avis
+      # F461 ; E2.27, (3)) : les méthodes sont des lois de mortalité aux grands
+      # âges (q_ω = 1) ; admise si et seulement si l'état de départ de la
+      # transition est porté par la tête, lu dans TRANSITIONS$etat_de (aucun
+      # nom de transition testé ; un porteur futur est refusé, non deviné).
+      # Sûr à ce point : `donnees`, préalable de `fermeture` et antérieure dans
+      # ETAPES, a refusé toute transition hors catalogue
+      # (controler_transition_periode()) ; ligne_transition() rend une ligne.
+      # Avant les paramètres de l'étape : en corriger un ne rendrait pas le
+      # plan admissible.
+      porteur <- ligne_transition(plan[["transition"]])$etat_de
+      if (!identical(porteur, "tete"))
+        refus_plan("fermeture_transition_contrat",
+                   formuler(paste("Fermeture sous la transition \u00ab %s \u00bb -> \u00ab %s \u00bb, dont",
+                                  "l'\u00e9tat de d\u00e9part est port\u00e9 par \u00ab %s \u00bb : refus\u00e9e.",
+                                  "Les m\u00e9thodes de fermeture sont des lois de mortalit\u00e9 aux grands",
+                                  "\u00e2ges, et q_\u03c9 = 1 ferait sortir \u00e0 \u03c9, par cette transition,",
+                                  "toutes les unit\u00e9s encore dans l'\u00e9tat \u00ab %s \u00bb ; l'\u00e9tape",
+                                  "fermeture n'est admise que sous une transition dont l'\u00e9tat de d\u00e9part",
+                                  "est port\u00e9 par la t\u00eate (E2.27, (3))."),
+                            citer(plan[["transition"]][["depart"]]), citer(plan[["transition"]][["arrivee"]]),
+                            citer(porteur), citer(plan[["transition"]][["depart"]])),
+                   list(etape = "fermeture", transition = plan[["transition"]], etat_de = porteur))
       controler_methode_fermeture(etapes[["fermeture"]][["methode"]])
       controler_variante_methode_fermeture(etapes[["fermeture"]][["variante_methode"]])
     }

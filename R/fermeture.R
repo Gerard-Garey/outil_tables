@@ -182,7 +182,8 @@ ECARTS_DENUIT_GODERNIAUX <- paste(
 # une locale C (« unit<c3><a9>s »). Cause sous le décès (etat_de = "tete")
 # seule : aucune table de fermeture n'est un jeu par porteur de l'état de
 # départ (#403, F403 (f) ; M697) ; la fermeture sous une transition du
-# contrat, encore atteignable, sera refusée par #461.
+# contrat est refusée au plan (fermeture_transition_contrat, valider_plan() ;
+# #461).
 MENTION_INTERVALLE_FERMETURE <- local({
   m <- mention_independance("intervalle", etat_de = "tete")
   if (Encoding(m) == "unknown" && validUTF8(m)) Encoding(m) <- "UTF-8"
@@ -1851,7 +1852,8 @@ ajuster_methode_fermeture <- function(construite, lignes_seg, valeurs_seg, segs,
       if (!fisher_ok) {
         # Trois cas (#445, #453) : (a) ni J ni I (l'algorithme s'arr\u00eate au dernier point \u00e9valu\u00e9 ; I rendue par
         # ajuster_kannisto_k2()) ; (b) I d\u00e9finie positive, J non (convergence par le score de Fisher, \u00e9tat information) ;
-        # (c) \u00e9tat convergee, I non (J d\u00e9finie positive : maximum local strict, intervalles seuls non d\u00e9finis).
+        # (c) \u00e9tat convergee, I non (J d\u00e9finie positive : maximum local strict au seuil de convergence,
+        # intervalles seuls non d\u00e9finis).
         ni_j_ni_i <- identical(r$etat, "information") && !information_definie_positive(r$I)
         refuser("fermeture", "kannisto_k2_information_non_definie_positive",
                 if (ni_j_ni_i)
