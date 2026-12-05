@@ -1839,6 +1839,73 @@ verifier("#452 (N) statuts de K2 : intervalles_parametres et intervalle_force_ce
     parametres_estimes = identical(n_m(g("parametres_estimes")), 0L)))
 })
 
+# Contre-vérification de la fermeture de Denuit-Goderniaux par une implémentation
+# tierce indépendante (#5, part de l'issue parapluie ; spécification d'actuary-approfondi
+# de #430, commentaire 7324853735, § 4 ; avis préalable à (E1) de B50,
+# commentaire 7439215498, § 4 et 5 ; M731). Source : ELT 1.7, fonction
+# .CompletionDG2005 de ELT/R/S07.R (source hors dépôt, sans Java), exécutée hors
+# CI par tests/contre_verification/denuit_goderniaux_elt.R (ADR 0002, troisième
+# annotation du 16/10/2026) sur le jeu jeu_denuit_goderniaux.csv ; relevé
+# valeurs_denuit_goderniaux_elt.csv, lu ici à l'exécution (précédent de
+# test_lissage_quadratique.R, section I, et de test_brut_kaplan_meier.R). Statut :
+# contre-vérification (ELT recalcule c en deux temps, quadratique avec constante puis
+# régression sans constante ; égalité exacte en arithmétique exacte à au moins
+# trois âges dans la plage, avis § 4) ; tolérance de MESURE, non borne garantie :
+# écart relatif <= 1e-12, contre des écarts mesurés au relevé <= 5,6e-16 sur c et
+# <= 9,9e-16 sur les valeurs (marge d'environ 10^3 ; le conditionnement du design
+# d'ELT, jusqu'à 3,3e6, est la cause attendue d'un dépassement). Exact :
+# OptAge = x* et q(omega) = 1. Non comparés : QxtFinal, R² (écarts 8 et 9 de l'avis).
+# Un écart > 1e-12 n'est pas à absorber en élargissant la tolérance (question à actuary).
+
+DOSSIER_CV <- file.path(RACINE, "tests", "contre_verification")
+FICHIER_DG_ELT <- file.path(DOSSIER_CV, "valeurs_denuit_goderniaux_elt.csv")
+# Paramètres de l'en-tête du relevé (x*, x_max, x_r) ; omega = 130 (imposé par ELT).
+SHA_ELT_DG <- "# SHA-256 de l'archive ELT_1.7.tar.gz : 0c3127a9cac3c4ee6b79a52ec726db5b6667c8ffd734471fdf3af5f96d66f7d9"
+PARAM_DG_ELT <- list(A_R15_F = c(xs = 82L, xmax = 90L, xr = 88L, omega = 130L),
+                     B_R16_H = c(xs = 70L, xmax = 90L, xr = 91L, omega = 130L),
+                     etalonnage = c(xs = 70L, xmax = 90L, xr = 80L, omega = 130L))
+controle_dg_elt <- function(j) {
+  if (!file.exists(FICHIER_DG_ELT)) return("relevé absent (à produire par denuit_goderniaux_elt.R)")
+  p <- PARAM_DG_ELT[[j]]
+  l <- readLines(FICHIER_DG_ELT, warn = FALSE, encoding = "UTF-8")
+  val <- utils::read.csv(text = l[!startsWith(l, "#")], colClasses = "character", stringsAsFactors = FALSE)
+  jeu <- utils::read.csv(file.path(DOSSIER_CV, "jeu_denuit_goderniaux.csv"), comment.char = "#",
+                         colClasses = c("character", "integer", "character"))
+  jeu <- jeu[jeu$jeu == j, , drop = FALSE]; v <- val[val$jeu == j, , drop = FALSE]
+  g <- function(n) v[v$grandeur == n, , drop = FALSE]
+  qf <- g("q_ferme"); age_f <- as.integer(qf$age); val_f <- as.numeric(qf$valeur)
+  rel <- function(a, b) abs(a - b) / abs(b)
+  # L'objet dg() du fichier est écrasé par T60 (`dg <- rv(...)`, mesuré) : appel direct.
+  m <- tablexp:::ajuster_denuit_goderniaux(jeu$age, as.numeric(jeu$qx), p[["xs"]], p[["xmax"]], p[["omega"]])
+  ages <- p[["xr"]]:(p[["omega"]] - 1L)
+  fermees <- tablexp:::valeurs_denuit_goderniaux(m$c, ages, p[["omega"]])
+  entete <- sprintf("# parametres %s : x* = %d, x_max = %d, x_r = %d, omega = %d", j,
+                    p[["xs"]], p[["xmax"]], p[["xr"]], p[["omega"]])
+  ok <- function(cond, msg) if (isTRUE(cond)) TRUE else msg
+  tous(list(
+    provenance = ok(SHA_ELT_DG %in% l && any(startsWith(l, "# R : R version ")),
+                    "en-tête du relevé : SHA-256 de l'archive ELT_1.7.tar.gz ou version de R absents"),
+    entete = ok(entete %in% l, "paramètres de l'en-tête du relevé différents de ceux du test"),
+    jeu = ok(identical(jeu$age, 20:90), "jeu : âges 20 à 90 contigus attendus"),
+    ages_releve = ok(identical(age_f, p[["xr"]]:p[["omega"]]), "relevé : q_ferme de x_r à omega attendu"),
+    opt_age = ok(identical(as.numeric(g("opt_age")$valeur), as.numeric(p[["xs"]])), "OptAge différent de x*"),
+    c = {
+      e <- rel(m$c, as.numeric(g("opt_ct")$valeur))
+      ok(length(e) == 1L && e <= 1e-12, sprintf("écart relatif %.6g", e))
+    },
+    valeurs = {
+      e <- max(rel(fermees, val_f[age_f < p[["omega"]]]))
+      ok(length(fermees) == sum(age_f < p[["omega"]]) && e <= 1e-12, sprintf("écart relatif max %.6g", e))
+    },
+    q_omega = ok(identical(val_f[age_f == p[["omega"]]], 1), "q(omega) d'ELT différent de 1")))
+}
+verifier("T83 (N) contre-vérification par ELT 1.7 (implémentation indépendante, source hors dépôt, sans Java ; relevé hors CI ; #5, commentaire 7439215498), table lissée F de R15 (x* 82, x_max 90, x_r 88, omega 130) : c contre OptCt et valeurs fermées de x_r à 129 contre CompletionMat à 1e-12 en relatif (tolérance de mesure, non borne garantie ; écarts mesurés < 1e-15), OptAge = x*, q(130) = 1 exactement (mutation : plage d'ajustement décalée d'un âge, age >= age_min + 1)",
+         controle_dg_elt("A_R15_F"))
+verifier("T84 (N) contre-vérification par ELT 1.7 (idem T83), table lissée H de R16 (Whittaker-Henderson Poisson ; x* 70, x_max 90, x_r 91 = x_max + 1, aucun âge estimé remplacé, omega 130) : mêmes comparaisons et mêmes tolérances que T83 (mutation : plage d'ajustement décalée d'un âge, age >= age_min + 1)",
+         controle_dg_elt("B_R16_H"))
+verifier("T85 (N) contre-vérification par ELT 1.7 (idem T83), étalonnage sur loi connue q_x = exp(-1e-3 (130 - x)^2) (x* 70, x_max 90, x_r 80, omega 130) : mêmes comparaisons et mêmes tolérances que T83 (mutation : constante ajoutée à ln q dans l'ajustement, log(qx[p]) + 1e-9 ; la mutation de plage est sans effet sur une loi exacte)",
+         controle_dg_elt("etalonnage"))
+
 # Fermeture sous une transition du contrat (#403, avis de forme F403 (f) ;
 # décision du mainteneur M697, D-B (a)) : aucune table de fermeture n'est un
 # jeu par porteur de l'état de départ, et MENTION_INTERVALLE_FERMETURE porte
