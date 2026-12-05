@@ -984,6 +984,14 @@ verifier("comparateur 1 (identité exacte) : taux_conserves = taux de Poisson de
 
 # --- plan, refus, rapport, reproductibilité --------------------------------------
 
+verifier("plan : #449 niveau = 1 - 2^-53 -> niveau_invalide (module importance_exclusions, details$niveau identique) ; 1 - 2^-52, 0,95 et 0,99 admis (mutation : garde niveau >= 1 restaurée ; seuil inventé, niveau >= 1 - 2^-52 ou > 0,9999)", {
+  avec_niveau <- function(v) refus_de(valider_plan(local({ q <- plan_ie(); q$etapes$importance_exclusions$niveau <- v; q })))
+  r <- avec_niveau(1 - 2^-53)
+  !is.null(r) && identical(c(r$module, r$motif), c("importance_exclusions", "niveau_invalide")) &&
+    identical(r$details, list(niveau = 1 - 2^-53)) &&
+    grepl("entre cette valeur et 1", conditionMessage(r), fixed = TRUE) &&
+    all(vapply(c(1 - 2^-52, 0.95, 0.99), function(v) is.null(avec_niveau(v)), NA))
+})
 verifier("plan (valeur calculée à la main) : niveau invalide -> refus niveau_invalide (module importance_exclusions) ; sans exposition -> etape_prealable_manquante ; graine sans étape aléatoire -> graine_inattendue", {
   p <- plan_ie()
   a <- refus_de(valider_plan(local({ q <- plan_ie(); q$etapes$importance_exclusions$niveau <- 1L; q })))

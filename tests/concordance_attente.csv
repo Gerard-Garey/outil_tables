@@ -1,1 +1,2 @@
 type,nom,issue,motif
+entree,fonctions-outils:niveau_admis,#449,"prédicat nouveau du domaine du niveau de confiance (avis de forme F449, M739, #449) ; entrée du catalogue écrite par docwriter au commit docs: de #449 (règle 9)"

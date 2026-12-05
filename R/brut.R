@@ -352,11 +352,12 @@ controler_parametres_brut <- function(estimateurs, niveau, par_annee) {
                      liste_guillemets(inconnus), liste_guillemets(ESTIMATEURS_BRUT)),
             list(estimateur = inconnus))
   # Double nu, sans attribut (ni dim, ni names, ni classe).
-  if (!forme_exacte(niveau, "double") || length(niveau) != 1L || !is.finite(niveau) ||
-      niveau <= 0 || niveau >= 1)
+  if (!niveau_admis(niveau))
     refuser("brut", "niveau_invalide",
-            formuler(paste("Le niveau de confiance doit être un nombre (double) unique, sans attribut, fini,",
-                           "strictement compris entre 0 et 1.")),
+            formuler(paste("Le niveau de confiance doit \u00eatre un nombre (double) unique, sans attribut, fini,",
+                           "strictement sup\u00e9rieur \u00e0 0 et au plus \u00e9gal \u00e0 1 \u2212 2\u207b\u2075\u00b2",
+                           "(0,9999999999999998) : entre cette valeur et 1, (1 + niveau)/2 s'arrondit \u00e0 1 en double pr\u00e9cision",
+                           "et, dans certaines \u00e9tapes, une borne d'intervalle ne serait plus celle du niveau d\u00e9clar\u00e9.")),
             list(niveau = niveau))
   if ("binomial" %in% estimateurs && isTRUE(par_annee))
     refuser("brut", "binomial_par_annee",

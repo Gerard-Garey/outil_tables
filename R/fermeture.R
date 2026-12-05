@@ -905,10 +905,11 @@ controler_parametres_fermeture <- function(methode, niveau, cle_sexe, cle_segmen
                                            variante_age_max_ajustement, variante_age_terminal,
                                            variante_force_terminale, variante_decalage_debut_fenetre_pente,
                                            variante_decalage_fin_fenetre_pente, segmentation, plage_table_construite) {
-  if (!forme_exacte(niveau, "double") || length(niveau) != 1L || !is.finite(niveau) || niveau <= 0 || niveau >= 1)
+  if (!niveau_admis(niveau))
     refuser("fermeture", "niveau_fermeture_invalide",
             formuler(paste("Fermeture : le niveau de l'intervalle exact de Poisson des observations en zone ferm\u00e9e",
-                           "(niveau) doit \u00eatre un nombre double unique, fini, 0 < niveau < 1.")),
+                           "(niveau) doit \u00eatre un nombre double unique, fini, 0 < niveau \u2264 1 \u2212 2\u207b\u2075\u00b2",
+                           "(0,9999999999999998 ; entre cette valeur et 1, (1 + niveau)/2 s'arrondit \u00e0 1 en double pr\u00e9cision).")),
             list(niveau = niveau))
   # Désignateurs.
   roles <- names(DESIGNATEURS_FERMETURE)

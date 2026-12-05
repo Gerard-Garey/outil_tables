@@ -872,6 +872,17 @@ verifier("T178.2 : n = (2000, 3000, 1000), pi = (0,2 ; 0,7 ; 0,4), o = 2830, 297
     relatif = if (all(abs(pa - pe) / pe <= 3e-3)) TRUE else sprintf("écart relatif max %.3g", max(abs(pa - pe) / pe)),
     exclusives = if (all(vapply(c(ex, as), exclusives, NA))) TRUE else "p exacte et p asymptotique sur une même ligne")
 })
+verifier("#449 suffisance du critère : sous_groupes_positionnee(), sous-groupe à deux segments (cle 1, 2, 2 ; segments H, H, F ; Dr = 3, 4, 6 ; Ar = 5, 4, 5 ; O = 3, 10 ; At = 5, 9), niveau = 1 - 2^-52 : borne_sup_exacte du sous-groupe 1 (segment H seul : n = 7, o = 3, pi_b = 5/9) finie, égale à qbeta(alpha / 2, 4, 4, lower.tail = FALSE) / pi_b et strictement inférieure à 1 / pi_b = 1,8 ; témoin de nécessité du critère : à 1 - 2^-53 (hors domaine) la forme 1 - alpha / 2 s'arrondit à 1 et la borne est fausse (plus grande)", {
+  n <- 1 - 2^-52
+  b <- tablexp:::sous_groupes_positionnee("tranche", c(1L, 2L, 2L), 2L, c("H", "H", "F"), rep(TRUE, 3L),
+                                          c(3, 4, 6), c(5, 4, 5), c(3, 10), c(5, 9), n)$borne_sup_exacte[1L]
+  b53 <- tablexp:::sous_groupes_positionnee("tranche", c(1L, 2L, 2L), 2L, c("H", "H", "F"), rep(TRUE, 3L),
+                                            c(3, 4, 6), c(5, 4, 5), c(3, 10), c(5, 9), 1 - 2^-53)$borne_sup_exacte[1L]
+  tous(necessite = if (b53 > b) TRUE else sprintf("borne au niveau 1 - 2^-53 : %.17g", b53),
+       fini = if (is.finite(b)) TRUE else "borne non finie",
+       dessous = if (b < 1.8) TRUE else sprintf("borne %.17g", b),
+       queue = proche(b, stats::qbeta(2^-52 / 2, 4, 4, lower.tail = FALSE) / (5 / 9), 1e-15, 0))
+})
 verifier("T178.3 : colonnes p_*_asymptotique entre p_centrale et etat sous les trois relations, entièrement NA sous independante et ajustee_hors_outil et sur la construction positionnee (aucun sous-groupe au-delà du plafond) ; aucune ligne avec une p exacte et une p asymptotique", {
   ordre <- c("smr", "borne_inf_exacte", "borne_sup_exacte", P_EXACTES, P_ASYMPTOTIQUES, "etat")
   sg_rel <- function(relation) {

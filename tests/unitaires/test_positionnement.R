@@ -449,6 +449,13 @@ for (cas in list(list("methode", "SMR", "methode_invalide"), list("methode", c("
                    paste(deparse(cas[[2L]]), collapse = ""), cas[[3L]]),
            controle(refus_de(valider_plan({ p <- plan_p(); p$etapes$positionnement[cas[[1L]]] <- list(cas[[2L]]); p })),
                     "positionnement", cas[[3L]]))
+verifier("refus valider_plan : #449 niveau = 1 - 2^-53 -> niveau_invalide (module positionnement, details$niveau identique) ; 1 - 2^-52, 0,95 et 0,99 admis (mutation : garde niveau >= 1 restaurée ; seuil inventé, niveau >= 1 - 2^-52 ou > 0,9999)", {
+  avec_niveau <- function(v) refus_de(valider_plan({ p <- plan_p(); p$etapes$positionnement$niveau <- v; p }))
+  r <- avec_niveau(1 - 2^-53)
+  tous(refus = controle(r, "positionnement", "niveau_invalide"), details = identical(r$details, list(niveau = 1 - 2^-53)),
+       texte = !is.null(r) && grepl("entre cette valeur et 1", conditionMessage(r), fixed = TRUE),
+       admis = all(vapply(c(1 - 2^-52, 0.95, 0.99), function(v) is.null(avec_niveau(v)), NA)))
+})
 verifier("refus valider_plan : paramètre methode absent -> parametre_manquant (aucun défaut, M293)",
          controle(refus_de(valider_plan({ p <- plan_p(); p$etapes$positionnement$methode <- NULL; p })),
                   "construire_table", "parametre_manquant"))

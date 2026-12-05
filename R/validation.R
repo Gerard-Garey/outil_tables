@@ -782,10 +782,12 @@ controler_parametres_validation <- function(table_reference, relation_table, pla
   controler_relation_table(relation_table)
   controler_plage_ages(plage_ages, "validation")
   controler_tranches_age(tranches_age, plage_ages, "validation")
-  if (!forme_exacte(niveau, "double") || length(niveau) != 1L || !is.finite(niveau) || niveau <= 0 || niveau >= 1)
+  if (!niveau_admis(niveau))
     refuser("validation", "niveau_invalide",
-            formuler(paste("Le niveau de confiance doit être un nombre (double) unique, sans attribut, fini,",
-                           "strictement compris entre 0 et 1.")),
+            formuler(paste("Le niveau de confiance doit \u00eatre un nombre (double) unique, sans attribut, fini,",
+                           "strictement sup\u00e9rieur \u00e0 0 et au plus \u00e9gal \u00e0 1 \u2212 2\u207b\u2075\u00b2",
+                           "(0,9999999999999998) : entre cette valeur et 1, (1 + niveau)/2 s'arrondit \u00e0 1 en double pr\u00e9cision",
+                           "et, dans certaines \u00e9tapes, une borne d'intervalle ne serait plus celle du niveau d\u00e9clar\u00e9.")),
             list(niveau = niveau))
   controler_replications(replications, "validation")
   if (identical(relation_table, "positionnee")) {
@@ -3616,12 +3618,14 @@ STATUTS_IMPORTANCE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
 })
 
 # Contrôle le paramètre de l'étape (valeur ; le nom est contrôlé par
-# valider_plan()) : niveau, double nu, 0 < niveau < 1, même code que `brut`.
+# valider_plan()) : niveau, double nu, 0 < niveau <= 1 - 2^-52 (niveau_admis()), même code que `brut`.
 controler_parametres_importance_exclusions <- function(niveau) {
-  if (!forme_exacte(niveau, "double") || length(niveau) != 1L || !is.finite(niveau) || niveau <= 0 || niveau >= 1)
+  if (!niveau_admis(niveau))
     refuser("importance_exclusions", "niveau_invalide",
-            formuler(paste("Le niveau de confiance doit être un nombre (double) unique, sans attribut, fini,",
-                           "strictement compris entre 0 et 1.")),
+            formuler(paste("Le niveau de confiance doit \u00eatre un nombre (double) unique, sans attribut, fini,",
+                           "strictement sup\u00e9rieur \u00e0 0 et au plus \u00e9gal \u00e0 1 \u2212 2\u207b\u2075\u00b2",
+                           "(0,9999999999999998) : entre cette valeur et 1, (1 + niveau)/2 s'arrondit \u00e0 1 en double pr\u00e9cision",
+                           "et, dans certaines \u00e9tapes, une borne d'intervalle ne serait plus celle du niveau d\u00e9clar\u00e9.")),
             list(niveau = niveau))
   invisible(TRUE)
 }

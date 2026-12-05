@@ -423,8 +423,15 @@ verifier("refus de valeur portés par le module brut (codes identiques depuis va
     identical(c(r1$motif, r2$motif, r3$motif), c("niveau_invalide", "niveau_invalide", "estimateur_inconnu")) &&
     identical(r3$details$estimateur, "estimateur_fictif")
 })
-verifier("niveau 1 - 2^-53 admis : bornes exactes et asymptotiques finies dans les cellules définies (cas C)", {
-  x <- construire_table(DC, ROLES_C, plan_brut(niveau = 1 - 2^-53))
+verifier("#449 niveau : 1 - 2^-53 refusé (module brut, niveau_invalide, details$niveau identique à la valeur reçue) ; 1 - 2^-52, 0,95 et 0,99 admis (mutation : garde niveau >= 1 restaurée ; seuil inventé, niveau >= 1 - 2^-52 ou > 0,9999)", {
+  refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
+  r <- refus_de(valider_plan(plan_brut(niveau = 1 - 2^-53)))
+  adm <- vapply(c(1 - 2^-52, 0.95, 0.99), function(v) is.null(refus_de(valider_plan(plan_brut(niveau = v)))), NA)
+  !is.null(r) && identical(c(r$module, r$motif), c("brut", "niveau_invalide")) && identical(r$details, list(niveau = 1 - 2^-53)) &&
+    grepl("entre cette valeur et 1", conditionMessage(r), fixed = TRUE) && all(adm)
+})
+verifier("niveau 1 - 2^-52 admis : bornes exactes et asymptotiques finies dans les cellules définies (cas C ; #449 : plus grand niveau admis)", {
+  x <- construire_table(DC, ROLES_C, plan_brut(niveau = 1 - 2^-52))
   p <- x$etapes$brut$resultat$poisson; b <- x$etapes$brut$resultat$binomial
   vp <- unlist(p[p$etat == "defini", BORNES[1:2]]); vb <- unlist(b[b$etat == "defini", BORNES[1:2]])
   ap <- unlist(p[p$etat == "defini" & p$evenements > 0L, BORNES[3:4]])

@@ -250,13 +250,33 @@ for (cas in CAS_T10)
            controle(rv(fermeture = cas[[2L]]), cas[[3L]], fragment = if (length(cas) >= 5L) cas[[5L]]))
 for (cas in list(list("absent", NULL), list("de longueur 2", c(0.9, 0.95)), list("NaN", NaN), list("Inf", Inf),
                  list("égal à 0", 0), list("égal à 1", 1), list("NA", NA_real_), list("integer", 1L))) {
-  verifier(sprintf("M655 (P1) niveau %s refusé (double scalaire, 0 < niveau < 1, sans défaut)", cas[[1L]]), {
+  verifier(sprintf("M655 (P1) niveau %s refusé (double scalaire, 0 < niveau <= 1 - 2^-52, sans défaut)", cas[[1L]]), {
     f <- FERM
     if (is.null(cas[[2L]])) f$niveau <- NULL else f$niveau <- cas[[2L]]
     controle(rv(fermeture = f), if (is.null(cas[[2L]])) "parametre_manquant" else "niveau_fermeture_invalide",
              module = if (is.null(cas[[2L]])) "construire_table" else "fermeture")
   })
 }
+verifier("#449 niveau : 1 - 2^-53 refusé (module fermeture, niveau_fermeture_invalide, details$niveau identique, message citant 1 - 2^-52) ; 1 - 2^-52, 0,95 et 0,99 admis (mutation : garde niveau >= 1 restaurée ; seuil inventé, niveau >= 1 - 2^-52 ou > 0,9999)", {
+  r <- rv(fermeture = fe(niveau = 1 - 2^-53))
+  tous(list(refus = controle(r, "niveau_fermeture_invalide", fragment = c("0,9999999999999998", "entre cette valeur et 1")),
+            details = identical(r$details, list(niveau = 1 - 2^-53)),
+            admis = all(vapply(c(1 - 2^-52, 0.95, 0.99), function(v) is.null(rv(fermeture = fe(niveau = v))), NA))))
+})
+verifier("#449 suffisance du critère : à niveau = 1 - 2^-52, l'intervalle exact de Poisson de la fermeture (O = 5, A = 4) est fini et identical() à stats::poisson.test() ; sous Denuit-Goderniaux les bornes des groupes sont finies ; sous K2 les bornes des paramètres sont finies ; témoin de nécessité du critère : à 1 - 2^-53 (hors domaine) la borne supérieure vaut Inf", {
+  n <- 1 - 2^-52
+  ci <- tablexp:::intervalle_poisson_exact_fermeture(5, 4, n)
+  xg <- construire(plan_f(fermeture = fe(niveau = n)))
+  g <- xg$etapes$fermeture$resultat$observations_groupes
+  s <- construire(plan_f(pos = NULL, lissage = LIS, fermeture = fe(methode = "kannisto_k2", niveau = n)))$etapes$fermeture$resultat$segments
+  b2 <- c("borne_inf_ln_b", "borne_sup_ln_b", "borne_inf_c", "borne_sup_c")
+  tous(list(necessite = identical(tablexp:::intervalle_poisson_exact_fermeture(5, 4, 1 - 2^-53)[2L], Inf),
+            poisson = all(is.finite(ci)) && identical(ci, as.vector(stats::poisson.test(5, 4, conf.level = n)$conf.int)),
+            temoin = identical(tablexp:::intervalle_poisson_exact_fermeture(5, 4, 0.95),
+                               as.vector(stats::poisson.test(5, 4, conf.level = 0.95)$conf.int)),
+            groupes = any(g$etat == "produite") && all(is.finite(g$borne_sup[g$etat == "produite"])),
+            k2 = all(b2 %in% names(s)) && all(is.finite(unlist(s[b2])))))
+})
 verifier("M655 (P2) omega = 130 admis (bord exact d'AGE_ABERRANT), 131 refusé", tous(list(
   admis = is.null(rv(fermeture = fe(age_fin_table = c(130, 130)))),
   construit = identical(max(construire(plan_f(fermeture = fe(age_fin_table = c(130, 115))))$table$valeurs$age), 130L),
