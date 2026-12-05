@@ -420,6 +420,32 @@ verifier("G etapes$lissage : parametres (paramètres du plan dans l'ordre du cat
                                     "segments/regularite", "segments/critere", "segments/residu_conservation_0",
                                     "segments/residu_conservation_1"))
 })
+# Texte de statut de table_lissee/levier (#428 ; spécification d'actuary-approfondi,
+# commentaire 7424983788) : littéral de la spécification, sans valeur mesurée.
+LEVIER_428 <- paste(
+  "approximation numérique : élément diagonal de la matrice de lissage de la cellule, w_i V_ii",
+  "(résolution QR, R base) ; dans [0, 1] en arithmétique exacte, égal à 1 seulement dans un segment qui",
+  "compte exactement z cellules de poids non nul ; valeur calculée >= 0, qui peut dépasser 1 d'un écart",
+  "d'arrondi qui croît avec le conditionnement du système des moindres carrés augmentés : de l'ordre de",
+  "l'erreur d'arrondi dans un système bien conditionné, de plusieurs ordres de grandeur au-delà près de",
+  "son seuil de perte de rang (refus lissage_systeme_rang_deficient), dans un segment qui interpole à",
+  "poids très inégaux ou sous h très grand devant les poids (constat de mesure, R 4.3.3, BLAS et LAPACK",
+  "3.12.0, hors plateforme de référence) ; 0 exactement sur une cellule de poids nul ; somme sur le",
+  "segment = ddl_effectifs")
+verifier("G #428 (N) statut de table_lissee/levier : texte de la spécification octet pour octet, dans STATUTS_LISSAGE et dans etapes$lissage$parametres$statuts ; valeur de l'étape marquée UTF-8, sans valeur mesurée ni renvoi à une issue ; les neuf autres lignes inchangées en nombre et en ordre", {
+  g <- function(t) t$statut[t$grandeur == "table_lissee/levier"]
+  octets <- function(x) charToRaw(enc2utf8(x))
+  s <- tablexp:::STATUTS_LISSAGE
+  n <- g(s); r <- g(L1$parametres$statuts)
+  tous(list(
+    constante = length(n) == 1L && identical(octets(n), octets(LEVIER_428)),
+    resultat = length(r) == 1L && identical(octets(r), octets(LEVIER_428)),
+    utf8 = identical(Encoding(r), "UTF-8") && validUTF8(n) && validUTF8(r) && !grepl("<c3>", r, fixed = TRUE),
+    constat = grepl("(constat de mesure, R 4.3.3, BLAS et LAPACK 3.12.0, hors plateforme de référence)", n, fixed = TRUE),
+    sans_issue = !grepl("#[0-9]", n),
+    anciennete = !grepl("de l'ordre de l'erreur d'arrondi ; 0 exactement", n, fixed = TRUE),
+    lignes = nrow(s) == 10L && identical(s$grandeur[2L], "table_lissee/levier")))
+})
 verifier("G table_lissee : data.frame nu, colonnes sexe, age (integer), qx, etat, levier (double), ponderee (logical, ADR 0017, point 5.8 (ii), #386), poids ; segments dans l'ordre de la table d'exposition, âges croissants", {
   t <- L1$resultat$table_lissee
   identical(class(t), "data.frame") &&

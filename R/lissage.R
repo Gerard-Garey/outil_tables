@@ -153,10 +153,14 @@ STATUTS_LISSAGE <- local({
             "restitué")),
     c("table_lissee/levier",
       paste("approximation numérique : élément diagonal de la matrice de lissage de la cellule, w_i V_ii",
-            "(résolution QR, R base) ; dans [0, 1] en arithmétique exacte, égal à 1 seulement dans un segment",
-            "qui compte exactement z cellules de poids non nul ; valeur calculée >= 0, qui peut dépasser 1 de",
-            "l'ordre de l'erreur d'arrondi ; 0 exactement sur une cellule de poids nul ; somme sur le segment =",
-            "ddl_effectifs")),
+            "(résolution QR, R base) ; dans [0, 1] en arithmétique exacte, égal à 1 seulement dans un segment qui",
+            "compte exactement z cellules de poids non nul ; valeur calculée >= 0, qui peut dépasser 1 d'un écart",
+            "d'arrondi qui croît avec le conditionnement du système des moindres carrés augmentés : de l'ordre de",
+            "l'erreur d'arrondi dans un système bien conditionné, de plusieurs ordres de grandeur au-delà près de",
+            "son seuil de perte de rang (refus lissage_systeme_rang_deficient), dans un segment qui interpole à",
+            "poids très inégaux ou sous h très grand devant les poids (constat de mesure, R 4.3.3, BLAS et LAPACK",
+            "3.12.0, hors plateforme de référence) ; 0 exactement sur une cellule de poids nul ; somme sur le",
+            "segment = ddl_effectifs")),
     c("regle_force",
       paste("transformation exacte sous la force constante par âge entier ; diffère de l'hypothèse de répartition",
             "_(1-t)q_(x+t) = (1 - t) q_x du binomial d'entrée (écart entre les taux centraux de l'ordre de q^3/12)")),
@@ -521,7 +525,22 @@ decompte_maximum <- function(expose, deces) {
 # compte au moins une cellule pondérée (une cellule non pondérée intérieure à
 # la suite y reste) ; sans arithmétique flottante. Rend list(inferieur,
 # superieur), indices (integer) dans le segment, integer(0) si aucune suite.
+# Garde de précondition (#436) : D numérique sans NA, pondere logique sans NA,
+# longueurs égales, au moins un D > 0 ; erreur de programmation (stop()), non
+# un refus : aucun chemin de construire_table() n'y conduit.
 suites_bord_sans_deces <- function(D, pondere) {
+  if (!is.numeric(D) || anyNA(D)) {
+    stop("suites_bord_sans_deces() : D non numérique ou avec NA (erreur de programmation).", call. = FALSE)
+  }
+  if (!is.logical(pondere) || anyNA(pondere)) {
+    stop("suites_bord_sans_deces() : pondere non logique ou avec NA (erreur de programmation).", call. = FALSE)
+  }
+  if (length(D) != length(pondere)) {
+    stop("suites_bord_sans_deces() : D et pondere de longueurs différentes (erreur de programmation).", call. = FALSE)
+  }
+  if (!any(D > 0)) {
+    stop("suites_bord_sans_deces() : aucun décès dans le segment (erreur de programmation).", call. = FALSE)
+  }
   n <- length(D)
   k <- which(D > 0)
   inf <- seq_len(k[1L] - 1L)

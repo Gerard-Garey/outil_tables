@@ -1001,6 +1001,33 @@ verifier("W T6 lissage_bord_sans_deces (#408), cellule de bord non exposée : pa
                   list(inferieur = 1:2, superieur = 5:6))) TRUE else "suites pondérées mal rendues",
     if (identical(sb(c(2, 0, 1), c(TRUE, TRUE, TRUE)), vide)) TRUE else "suite rendue sans bord sans décès"))
 })
+verifier("W T6 bis suites_bord_sans_deces() (#436), garde de précondition par appel direct : sans aucun D > 0, longueurs différentes, pondere non logique ou avec NA, D non numérique ou avec NA -> erreur de programmation (stop(), pas un refus), message attendu ; entrées valides inchangées (valeur calculée à la main)", {
+  sb <- function(...) tablexp:::suites_bord_sans_deces(...)
+  # Messages comparés sur leurs parties ASCII (stop() rend, hors UTF-8, le
+  # caractère accentué du moteur en <U+00E9> ; même précaution que G2).
+  g <- function(e, milieu) {
+    if (is.null(e)) return("aucune erreur")
+    if (inherits(e, "refus_tablexp") || !inherits(e, "error")) return("condition de type inattendu")
+    m <- conditionMessage(e)
+    if (startsWith(m, "suites_bord_sans_deces() : ") && grepl(milieu, m, fixed = TRUE) &&
+        endsWith(m, "(erreur de programmation).")) TRUE else m
+  }
+  err <- function(expr) tryCatch({ expr; NULL }, error = function(e) e)
+  tous(list(
+    g(err(sb(c(0, 0, 0), c(TRUE, TRUE, TRUE))), "aucun d"),
+    g(err(sb(c(0, 0), c(TRUE, TRUE))), "aucun d"),
+    g(err(sb(numeric(0), logical(0))), "aucun d"),
+    g(err(sb(c(0, 1, 0), c(TRUE, TRUE))), "de longueurs "),
+    g(err(sb(c(0, 1), c(TRUE, TRUE, TRUE))), "de longueurs "),
+    g(err(sb(c(0, 1, 0), c(TRUE, NA, TRUE))), "pondere non logique ou avec NA"),
+    g(err(sb(c(0, 1, 0), c(1, 1, 1))), "pondere non logique ou avec NA"),
+    g(err(sb(c(0, NA, 1), c(TRUE, TRUE, TRUE))), "D non num"),
+    g(err(sb(c("0", "1", "0"), c(TRUE, TRUE, TRUE))), "D non num"),
+    if (identical(sb(c(0, 1, 0), c(TRUE, TRUE, TRUE)), list(inferieur = 1L, superieur = 3L))) TRUE
+    else "entr\u00e9e valide : suites diff\u00e9rentes",
+    if (identical(sb(c(0L, 0L, 2L), c(TRUE, FALSE, TRUE)), list(inferieur = 1:2, superieur = integer(0)))) TRUE
+    else "entr\u00e9e valide en integer : suites diff\u00e9rentes"))
+})
 verifier("W T7 lissage_bord_sans_deces (#408), ordre d'émission : deux segments (H sans décès à 40 et 41, F à 60) : F puis H, ordre de segs ; laml sur [1e-2, 1e-1], F sans décès à 40 et 41, H à l'âge 60 E^c = 0,2 et D = 10 : lambda_a_la_borne (F, H), lissage_bord_sans_deces (F), qx_arrondi_un, dans cet ordre", {
   df <- DF; df[21L] <- 0
   b <- bord_408(jeu(dh = dh_408(40:41), df = df))

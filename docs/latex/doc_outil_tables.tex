@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{04/12/2026}
+\newcommand{\datedoc}{05/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -226,7 +226,10 @@ Le document ne porte aucun chiffre issu d'une exécution (E3.4)~: les
 résultats d'une construction sont dans son rapport figé et sa fiche de
 construction, et les bilans des vérifications dans la sortie des batteries.
 Ses conventions de rédaction sont fixées par \code{docs/latex/CONVENTIONS.md}~;
-le vocabulaire est celui du glossaire du projet (\code{CONTEXT.md}).
+le vocabulaire est celui du glossaire du projet (\code{CONTEXT.md}). Les
+statuts des affirmations (résultat exact, résultat asymptotique,
+approximation numérique, constat de simulation, constat de mesure,
+hypothèse) sont définis à la section~\ref{sec:statuts}.
 
 \vspace{6mm}
 \noindent
@@ -1320,7 +1323,8 @@ sont décrits avec la fiche (section~\ref{sec:fiche}).
 \begin{encadre}
 \small
 \textbf{Statut.} L'identité au bit près est un \emph{constat} des batteries
-(section~\ref{sec:verifications-alea}), établi sur la machine qui les exécute~;
+(section~\ref{sec:verifications-alea}), établi sur la machine qui les exécute
+(constat de batterie, section~\ref{sec:statuts})~;
 ce n'est pas une propriété démontrée. L'identité entre deux machines n'est
 \textbf{pas garantie}~: deux processeurs différents pourraient différer au
 dernier bit, même dans le même conteneur, si la bibliothèque mathématique
@@ -1445,6 +1449,86 @@ Deux fichiers de tests portent ces propriétés (section~\ref{sec:batteries})~:
 \noindent
 Ces vérifications sont des constats sur la machine qui exécute la batterie~;
 sur la CI, c'est la plateforme de référence (section~\ref{sec:plateforme}).
+
+\subsection{Statuts des affirmations}
+\label{sec:statuts}
+
+Toute affirmation du document sur un résultat du moteur, une propriété
+d'une méthode ou le comportement du code porte un statut nommé. Les
+définitions qui font foi sont celles du glossaire (\code{CONTEXT.md},
+entrées «~Constat de simulation~» et «~Constat de mesure~»)~; le présent
+paragraphe les rassemble et dit comment le document les emploie.
+
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Les quatre statuts d'E2.20}, qui ne se confondent
+    jamais~: \emph{résultat exact} (vrai sans approximation sous les
+    hypothèses qu'il nomme, établi par une démonstration ou une formule
+    fermée, par exemple la couverture au moins nominale d'un intervalle
+    «~exact~» sous la loi supposée du décompte, E2.14~; sa valeur calculée
+    en virgule flottante en est une approximation numérique)~;
+    \emph{résultat asymptotique} (vrai à la limite que le texte nomme,
+    exposition ou nombre de têtes tendant vers l'infini, sans garantie à
+    distance finie~; l'écart à distance finie ne se juge que par une borne
+    démontrée ou un constat de simulation)~; \emph{approximation
+    numérique} (valeur rendue par un calcul en virgule flottante, une
+    quadrature ou un algorithme itératif arrêté sur un critère, qui
+    diffère de la valeur mathématique visée par une erreur d'arrondi, de
+    troncature ou d'arrêt, bornée par une analyse d'erreur quand le texte
+    le dit, sinon de précision fixée par constat de mesure)~; \emph{constat de simulation} (estimation d'une
+    propriété statistique d'une méthode par réplications de jeux tirés sous
+    une loi vraie connue et des graines consignées~; il porte une erreur
+    Monte-Carlo, fonction du nombre de réplications, à restituer, et vaut
+    pour la loi, les profils et les paramètres simulés).
+  \item \textbf{Le constat de mesure}, qui complète ces quatre statuts sans
+    en remplacer aucun~: affirmation sur le comportement effectif d'un
+    calcul, établie en l'exécutant pour une commande, des entrées, une
+    version du code et une plateforme données, avec la sortie citée. Il est
+    déterministe (rejoué, il redonne la même sortie), vaut pour les
+    conditions mesurées, sans généralisation démontrée, et ne porte ni
+    erreur Monte-Carlo ni erreur d'estimation. Un maximum, un minimum ou
+    une liste d'écarts sur un ensemble fini d'entrées fixées (perturbations,
+    permutations des lignes tirées sous des graines consignées, locales,
+    plateformes) en est un~: le maximum mesuré minore le maximum sur toutes
+    les entrées possibles, il n'en est pas une borne démontrée. Il qualifie
+    une affirmation empirique sur l'\emph{implémentation} (par exemple
+    «~approximation numérique, de précision fixée par constat de
+    mesure~»)~; le texte de statut qui le cite nomme la plateforme de la
+    mesure.
+  \item \textbf{Ligne de partage appliquée par le document.} Elle tient à
+    l'objet de l'affirmation, non à l'origine des entrées. Des jeux tirés
+    par le simulateur sous des graines fixées sont, une fois tirés, des
+    entrées fixées~: un décompte, un maximum ou l'absence d'un événement
+    numérique (non-convergence, écart entre deux calculs) relevés sur ces
+    jeux sont des constats de mesure, car rien n'y est inféré sur une
+    loi. Une affirmation sur une propriété statistique de la méthode sous
+    la loi vraie (biais, couverture, taille, puissance, fréquence d'un
+    comportement de l'estimateur rapportée à cette loi) est un constat de
+    simulation, et restitue son erreur Monte-Carlo (\code{CONTEXT.md}, «~Constat
+    de simulation~»~; ADR 0009, annotation du 01/12/2026, (a)). Le même
+    décompte change donc de statut avec ce qu'on en affirme~: les refus de
+    \code{wh\_quadratique} relevés sur les jeux d'un constat
+    (section~\ref{sec:lissage-quadratique}) sont un constat de simulation,
+    parce qu'ils estiment une fréquence sous la loi~; l'absence de
+    non-convergence sur des résolutions relevées est un constat de mesure,
+    qui ne borne aucune fréquence et ne démontre pas l'inaccessibilité.
+  \item \textbf{Le constat de batterie}~: l'identité au bit près constatée
+    par une batterie sur la machine qui l'exécute (sur la CI, la plateforme
+    de référence), cas particulier du constat de mesure~; ce n'est pas une
+    propriété démontrée (section~\ref{sec:reproductibilite-exigence}).
+  \item \textbf{L'hypothèse}~: ce qui n'est ni démontré ni mesuré est écrit
+    comme tel et nommé (par exemple l'indépendance des unités
+    d'observation, ou l'indépendance des tirages du générateur).
+\end{itemize}
+
+\noindent
+Deux sources d'erreur sont toujours distinguées (E2.20)~: l'erreur
+Monte-Carlo, fonction du nombre de réplications, et l'erreur d'estimation,
+fonction de l'exposition. Un constat cité d'une source (avis,
+spécification) sans être rejoué par le dépôt est dit «~rapporté~». Le
+\emph{constat} d'un vérificateur (défaut du code) et le verdict
+«~constat hors plateforme de référence~» d'une comparaison aux références
+(section~\ref{sec:non-regression}) sont d'autres notions, que le contexte
+désigne toujours.
 
 % =============================================================================
 \section{Batteries de vérification et plateforme de CI}
@@ -2434,7 +2518,7 @@ de R16 sont celles de R1, celles de R15 aussi hors de l'écho de la
 convention demandée, celles de R17 celles de R13 (\emph{constat} de la
 création, consigné dans son message). R15 fige une table lissée qui
 décroît aux premiers âges de la plage, ce que l'étape
-\code{coherence\_regularite} relève (C1)~: c'est l'effet du plan de lissage fixé, non un défaut du code~: la pénalité d'ordre~3 sur l'échelle de $q$ a pour noyau les polynômes de degré au plus~2~; au bord gauche, où les poids, proportionnels à l'exposition, sont faibles, la table lissée prolonge par une parabole la courbure des âges voisins, qui remonte vers les premiers âges. Le même lissage de la loi vraie, sans fluctuation, avec les mêmes poids, décroît déjà aux tout premiers âges (constat d'\code{actuary} du 12/11/2026)~; la décroissance de R15, plus longue, y ajoute la fluctuation des cellules jeunes, peu exposées. La loi vraie étant croissante, c'est un biais de bord que R15 fige comme valeur de non-régression, non un calibrage recommandé (avis d'\code{actuary-approfondi} consigné au commit de création). Le test de permutation des lignes (issue~\#39)
+\code{coherence\_regularite} relève (C1)~: c'est l'effet du plan de lissage fixé, non un défaut du code~: la pénalité d'ordre~3 sur l'échelle de $q$ a pour noyau les polynômes de degré au plus~2~; au bord gauche, où les poids, proportionnels à l'exposition, sont faibles, la table lissée prolonge par une parabole la courbure des âges voisins, qui remonte vers les premiers âges. Le même lissage de la loi vraie, sans fluctuation, avec les mêmes poids, décroît déjà aux tout premiers âges (constat d'\code{actuary} du 12/11/2026)~; la décroissance de R15, plus longue, y ajoute la fluctuation des cellules jeunes, peu exposées. La loi vraie étant croissante, c'est un biais de bord que R15 fige comme valeur de non-régression, non un calibrage recommandé (avis d'\code{actuary-approfondi} consigné au commit de création~; biais de lissage, section~\ref{sec:lissage-quadratique}, «~Biais de lissage aux bords~»). Le test de permutation des lignes (issue~\#39)
 n'est pas étendu à R15, R16 ni R17 (ADR 0009, annotation du 12/11/2026,
 (d)~3).\par}
 
@@ -3161,7 +3245,7 @@ non sur ceux de la validation, restés à $10^{-12}$ ou exacts
 l'entrée, après la règle absolue et le reclassement des trois clés,
 R16 reste en écart sur onze chemins de \code{etapes/validation/}, et
 R15 sur les quatre recopies exactes de~$q$ (\emph{constat de
-simulation}, même mesure). La comparaison a donc deux régimes. Le
+mesure}, même mesure). La comparaison a donc deux régimes. Le
 \textbf{régime strict} est celui par défaut~; le \textbf{régime de
 constat} s'applique à un plan, par la fonction pure
 \code{regime\_comparaison} (\code{tests/reference/outils\_reference.R}),
@@ -10753,13 +10837,21 @@ même forme qu'une table reçue en $q_x$ (colonnes \code{age}, \code{sexe},
     $41\,647$ d'entre elles (\emph{constat de mesure} du 13/11/2026,
     R~4.3.3~; ainsi, pour $(100\,000,\ 99\,616)$,
     \code{0x1.f75104d551dp-9} au lieu de \code{0x1.f75104d551d69p-9},
-    l'arrondi correct, valeurs écrites en dur dans la batterie unitaire). Pour des
-    $l_x$ non entiers, $d_x$ peut être arrondi (seulement si
-    $l_{x+1} < l_x/2$, \emph{constat de simulation} du 13/11/2026, $10^6$ paires)~: au plus
-    deux arrondis, par deux opérations de base de la norme, donc identique
-    au bit près sur toute plateforme conforme, d'écart relatif au rapport
-    rationnel d'environ $2^{-52}$ au plus (\emph{constat de simulation})~:
-    \emph{approximation numérique}. L'empreinte de
+    l'arrondi correct, valeurs écrites en dur dans la batterie unitaire). Pour des $l_x$ non entiers, $d_x$ n'est arrondi que si
+    $l_{x+1} < l_x/2$~: si $l_x/2 \le l_{x+1} \le l_x$, la soustraction est
+    exacte (lemme de Sterbenz~: pour $2^e \le l_{x+1} < 2^{e+1}$, $l_x$ et
+    $l_{x+1}$, au moins égaux à $2^e$, sont des multiples entiers de
+    $2^{e-52}$, et $0 \le d_x \le l_{x+1} < 2^{e+1}$, donc $d_x$ est un
+    multiple entier de $2^{e-52}$ inférieur à $2^{53}$ fois ce pas,
+    représentable~; \emph{résultat exact} pour des $l_x$ normaux), ce que
+    confirme le \emph{constat de mesure} du 13/11/2026 ($10^6$ paires). Le
+    calcul fait au plus deux arrondis, par deux opérations de base de la
+    norme, donc identique au bit près sur toute plateforme conforme, et son
+    écart relatif au rapport rationnel est au plus $(1+u)^2 - 1 = 2u + u^2$,
+    $u = 2^{-53}$, soit environ $2^{-52}$, et au plus $u$ quand la
+    soustraction est exacte (\emph{résultat exact}~: modèle standard de
+    l'arithmétique de la norme, arrondi au plus près, hors quotient
+    sous-normal)~: \emph{approximation numérique}. L'empreinte de
     table porte sur les $q_x$ dérivés (section~\ref{sec:empreinte-resultat},
     «~Empreinte d'une table de référence~»).
 \end{itemize}
@@ -13033,8 +13125,9 @@ mantisse et 15~bits d'exposant~; mesuré~: \code{sum(c(xmax, xmax,
 alors que \code{rowsum()} (sommes par strate, segment ou groupe de
 tirage) et l'accumulation séquentielle se font en double~; sur 39\,533 tirages
 adverses à total fini, 398 donnent une somme par groupe infinie
-(\emph{constat de simulation} d'\code{actuary}, spécification de
-l'issue~\#353, §~3), si bien qu'une garde sur le seul total non fini ne
+(\emph{constat de mesure} d'\code{actuary}, rapporté, script hors dépôt~;
+spécification de l'issue~\#353, §~3~: décompte sur des entrées fixées,
+qui établit l'existence de contre-exemples), si bien qu'une garde sur le seul total non fini ne
 protège pas les sommes en aval. Avec la marge, le résultat est
 \emph{exact}, par l'analyse d'erreur de la sommation récursive de
 termes positifs~: pour $k$ termes positifs de total exact $T$ et de total
@@ -13047,8 +13140,9 @@ $\hat P \le \bigl(e^{1/4}/(3/4)\bigr)\,\hat T < 1{,}72\,\hat T$, au plus
 borne~: toute somme partielle reste finie, en double comme en
 \code{long double}, et la borne reste exacte si \code{long double} se
 réduit au double (même inégalité, $u = 2^{-53}$). La condition $k <
-2^{51}$ est toujours tenue~: $2^{51}$ doubles occupent 16~Pio~; constat de simulation concordant (32\,889~cas à total au plus la
-borne, aucune somme partielle non finie, même spécification). La garde
+2^{51}$ est toujours tenue~: $2^{51}$ doubles occupent 16~Pio~; constat de mesure concordant (32\,889~cas à total au plus la
+borne, aucune somme partielle non finie, même spécification, rapporté),
+qui illustre la borne sans la démontrer. La garde
 couvre ainsi toutes les sommes d'expositions des étapes qui travaillent
 sur les cellules de la construction (pour \code{homogeneite}~:
 expositions agrégées, de strate, de segment et poids d'un groupe de
@@ -15313,7 +15407,15 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     $\lvert \mathrm{lev} - 1 \rvert \le 5{,}65 \cdot 10^{-9}$ sur les deux
     cellules (écart maximal à l'âge~54, à $k = 11{,}35$, levier inférieur
     à~1~; levier supérieur à~1 d'au plus $2{,}9 \cdot 10^{-9}$ sur cette
-    grille, soit plusieurs ordres de grandeur au-delà de l'epsilon machine $2{,}2 \cdot 10^{-16}$)~; rang perdu (20 sur~21, le rang seul est
+    grille, soit plusieurs ordres de grandeur au-delà de l'epsilon machine $2{,}2 \cdot 10^{-16}$~;
+    sur une grille plus fine, $k$ de~11,15 à~11,648 au pas de~0,001, rang
+    plein sur 498 des 499 valeurs, le dépassement atteint $9{,}56 \cdot
+    10^{-9}$ à $k = 11{,}367$~: mesure de la spécification de
+    l'issue~\#428 (commentaire 7424983788), remesurée par \code{docwriter}
+    le 05/12/2026 sur \code{a9302da}, R~4.3.3, BLAS et LAPACK 3.12.0, hors
+    plateforme de référence~; le maximum dépend de la grille et ne fait
+    que minorer le dépassement sur toutes les entrées possibles, constat
+    de mesure au sens de la section~\ref{sec:statuts})~; rang perdu (20 sur~21, le rang seul est
     rendu et l'appelant refuse) dès $k = 11{,}65$, seuil
     $k \approx 11{,}648$ par bissection. Avec les deux poids aux âges 40
     et~60, le seuil est $k = 12$ à la précision de la bissection, et
@@ -15354,6 +15456,291 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     ajouté sous \code{wh\_quadratique}, aucun levier pondéré nul n'étant
     atteint~; la perte de rang en interpolation reste refusée par
     \code{lissage\_systeme\_rang\_deficient}, sans table.
+  \item \textbf{Biais de lissage aux bords} (issue~\#426~; ADR 0017,
+    point~5.9, option écartée~(f), motif annoté le 04/12/2026, décisions
+    M709 à M711~; \code{CONTEXT.md}, «~Biais de lissage~»~; spécification
+    d'\code{actuary-approfondi} de l'étape (0$'$)(b), commentaire
+    7424997175 de l'issue~\#426). \emph{Forme exacte.} À poids fixés, les
+    équations normales donnent $g = H \hat q$, avec
+    $H = (W + h K^{\mathsf T} K)^{-1} W = V W$, la \emph{matrice de
+    lissage}, dont les éléments diagonaux sont les leviers (ci-dessus)~;
+    $H$ ne dépend que des poids, de $h$ et de $z$, donc, sous la
+    pondération \code{exposition} ($w = E^i / \bar E^i$), des seules
+    expositions. $H$ reproduit tout polynôme $p$ en $x$ de degré au plus
+    $z - 1$~: $K p = 0$, donc $g = p$ annule $F$ et $S$~; c'est le
+    minimum, unique dès qu'au moins $z$ cellules ont un poids non nul
+    («~Existence et unicité~», ci-dessus), d'où $H p = p$ (résultat
+    exact). C'est l'«~hypothèse implicite~» que les Lignes directrices
+    prêtent à la méthode~: «~la forme de la courbe de mortalité est proche
+    de celle d'un polynôme de degré z-1 au plus~» (chap.~3, IV.2.a,
+    p.~31/40). Évaluation numérique de l'identité (constat de mesure, même
+    remesure que ci-dessous)~: pour $q_x = 3 \cdot 10^{-4} + 1{,}6 \cdot
+    10^{-5} (x - 20)^2$ aux poids de R15, $z = 3$, $h = 10^4$,
+    $\max_x \lvert (Hq)_x / q_x - 1 \rvert$ vaut $3{,}9 \cdot 10^{-13}$
+    (\code{F}) et $5{,}8 \cdot 10^{-13}$ (\code{H}), erreur d'arrondi de la
+    résolution QR.
+
+    \emph{Biais attendu, sous deux hypothèses.} Si $\hat q$ est sans biais
+    ($\mathrm{E}[\hat q_x] = q_x$~: hypothèse du modèle binomial) et si
+    les poids sont traités comme fixés (hypothèse~: sous la pondération
+    \code{exposition}, ils dépendent de $E^i$, qui est aléatoire),
+    l'erreur attendue de la table lissée est
+    \[
+      \mathrm{E}[g] - q = (H - I)\, q,
+    \]
+    le \emph{biais de lissage}~; l'erreur aléatoire $H(\hat q - q)$,
+    d'espérance nulle sous ces hypothèses, relève de l'erreur
+    d'estimation, et $g - q = (H - I)q + H(\hat q - q)$ est une identité
+    exacte. Le biais de lissage est nul si $q$ est un polynôme de degré au
+    plus $z - 1$ sur la plage (résultat exact)~; sinon, \textbf{son signe
+    et son ampleur ne sont pas fixés par la méthode}~: ils dépendent de la
+    loi, de $z$, de $h$ et des poids. Il est déterministe~: sur une loi
+    vraie connue, $(Hq)/q$ se calcule sans réplication. Une
+    «~surestimation de bord~» n'est donc pas une propriété de
+    \code{wh\_quadratique}.
+
+    \emph{Mesure sur R15} (chiffres maintenus par exception à E3.4,
+    décision M723 du mainteneur~; constat de mesure au sens de la
+    section~\ref{sec:statuts}~: $(Hq)/q$ calculé par
+    \code{lisser\_quadratique()} sur la loi vraie du jeu de l'entrée de
+    référence, Gompertz-Makeham, facteurs~1 pour \code{H} et~0,6 pour
+    \code{F}, avec les poids de R15, colonne \code{poids} de
+    \code{table\_lissee}, $z = 3$, $h = 10^4$~; contrôle~: le lissage par
+    la même fonction des taux bruts \code{binomial} redonne la table
+    lissée de R15, \code{identical()} vrai pour les deux sexes~; remesure
+    de \code{docwriter} du 05/12/2026 sur \code{5594308}, R~4.3.3, BLAS et
+    LAPACK 3.12.0, hors plateforme de référence~; elle reproduit les
+    valeurs de la spécification, §~1 et~2)~:
+
+    \begin{center}
+    \small
+    \rowcolors{2}{tablerow}{white}
+    \begin{tabular}{@{}p{2.0cm}p{1.2cm}p{3.6cm}p{2.4cm}p{2.4cm}@{}}
+    \rowcolor{tableheader}
+    \textcolor{financeblue}{\textbf{Sexe, âge}} &
+    \textcolor{financeblue}{\textbf{$D$}} &
+    \textcolor{financeblue}{\textbf{$(Hq)/q$ (biais attendu)}} &
+    \textcolor{financeblue}{\textbf{$g/q$, R15}} &
+    \textcolor{financeblue}{\textbf{$g/q$, R16}} \\
+    \code{F}, 20 & 0 & 1,273 & 1,210 & 0,602 \\
+    \code{F}, 80 & 72 & 1,018 & 0,983 & 0,952 \\
+    \code{F}, 90 & 5 & 0,913 & 0,857 & 0,945 \\
+    \code{H}, 20 & 0 & 1,263 & 2,262 & 0,856 \\
+    \code{H}, 80 & 85 & 1,018 & 0,967 & 0,954 \\
+    \code{H}, 90 & 8 & 0,907 & 0,816 & 0,904 \\
+    \end{tabular}
+    \end{center}
+
+    \noindent
+    Au bord inférieur, le biais attendu est d'environ $+27$~\% pour les
+    deux sexes. Le rapport 2,262 du segment \code{H} à 20~ans tient
+    surtout à l'erreur aléatoire~: $H(\hat q - q)/q$ y vaut $+1{,}0$~; un
+    décès sur 687~années d'exposition initiale à 21~ans donne
+    $\hat q = 1{,}46 \cdot 10^{-3}$, pour une loi vraie de
+    $3{,}94 \cdot 10^{-4}$. Au bord supérieur, le biais attendu est
+    négatif, environ $-9$~\% à 90~ans, alors que tous les âges y portent
+    des décès~; de 70 à 90~ans, $(Hq)/q$ passe de 0,99 à un maximum de
+    1,02 (78~ans, les deux sexes), puis décroît jusqu'à 0,91. \emph{Le signe change
+    avec $z$ et $h$}, même loi, mêmes poids (constat de mesure, même
+    remesure~; valeurs \code{F}~/ \code{H})~:
+
+    \begin{center}
+    \small
+    \rowcolors{2}{tablerow}{white}
+    \begin{tabular}{@{}p{1.2cm}p{1.6cm}p{4.0cm}p{4.0cm}@{}}
+    \rowcolor{tableheader}
+    \textcolor{financeblue}{\textbf{$z$}} &
+    \textcolor{financeblue}{\textbf{$h$}} &
+    \textcolor{financeblue}{\textbf{$(Hq)/q$ à 20~ans}} &
+    \textcolor{financeblue}{\textbf{$(Hq)/q$ à 90~ans}} \\
+    2 & $10^4$ & $-2{,}92$~/ $-2{,}93$ & 0,525~/ 0,511 \\
+    3 & $10^4$ & 1,273~/ 1,263 & 0,913~/ 0,907 \\
+    3 & $10^6$ & 12,98~/ 12,62 & 0,703~/ 0,690 \\
+    4 & $10^4$ & 0,977~/ 0,978 & 0,992~/ 0,991 \\
+    4 & $10^6$ & 1,028~/ 1,029 & 0,953~/ 0,949 \\
+    \end{tabular}
+    \end{center}
+
+    \noindent
+    À $z = 2$, $h = 10^4$, l'ajustement attendu est négatif au bord
+    inférieur, donc hors de $]0, 1[$ (scénario S4 du constat ci-dessous,
+    où toutes les tables sont refusées par
+    \code{lissage\_taux\_hors\_domaine}). \emph{Comparaison avec
+    \code{wh\_poisson}} (R16, mêmes données)~: $g/q$ y reste entre 0,904
+    et 0,969 de 75 à 90~ans, les deux sexes (même remesure). Ces rapports
+    ne sont pas un biais attendu calculé~: \code{wh\_poisson} n'est pas un
+    lisseur linéaire de $\hat q$, et $(H - I)q$ ne s'y définit pas. Sa
+    pénalité porte sur $\ln\mu$ (section~\ref{sec:lissage-poisson})~; sous
+    une loi de Gompertz pure, $\ln\mu$ est affine en l'âge, donc dans le
+    noyau de la pénalité dès $z \ge 2$, et la pénalité est nulle sur
+    cette forme~: la loi vraie maximise alors le critère pénalisé écrit
+    avec la log-vraisemblance attendue (résultat exact, pour la seule
+    composante de Gompertz)~; l'estimateur, non linéaire, garde à
+    exposition finie un biais que ce résultat ne borne pas~; la constante de Makeham écarte la loi de cette forme, faiblement aux
+    grands âges. Au bord inférieur sans décès, R16 est au contraire
+    au-dessous de la loi vraie (0,602 en \code{F} à 20~ans), aux âges que
+    couvre son avertissement \code{lissage\_bord\_sans\_deces}
+    (section~\ref{sec:lissage-poisson}, «~Suites de bord sans décès~»).
+
+    \emph{Aucun signal.} Aucun refus ni avertissement n'est émis sous
+    \code{wh\_quadratique} pour ce biais (décision M709~; ADR 0017,
+    point~5.9, option écartée~(f)). Motif~: il dépend de la loi, inconnue,
+    et aucun déclencheur exact ne le repère. Le seul indicateur exact
+    disponible, la suite de bord sans décès
+    (\code{suites\_bord\_sans\_deces()}), ne le repère pas~: au bord
+    supérieur de R15, aucune suite (des décès à tous les âges), alors que
+    le biais attendu y vaut environ $-9$~\% à 90~ans~; en \code{H}, la
+    suite de bord inférieur ne compte qu'une cellule (20~ans), alors que
+    $g/q$ vaut encore 2,029 à 21~ans et 1,273 à 26~ans~; en \code{F},
+    dans la suite de 20 à 23~ans, $g/q$ passe de 1,210 à 0,987 (même
+    remesure). Une mesure tirée des données (différences d'ordre $z$ des
+    taux bruts près des bords, par exemple) exigerait un seuil, ce
+    qu'exclut la décision «~ni refus, ni seuil, ni constante~» (D6~(a),
+    M639)~; un message émis sous tout plan \code{wh\_quadratique} serait de
+    la documentation, non un signal. Le statut de \code{table\_lissee/qx}
+    dit déjà «~sans propriété \ldots{} d'absence de biais~» (ci-dessous).
+
+    \emph{Conséquence pour les fermetures de R18 à R20.} Elles portent sur
+    la table lissée de R15. Denuit-Goderniaux (R18, $x^*$ 80 et 82,
+    $x_{\max}$ 90) et la procédure de type Coale-Kisker (R20, fenêtres de
+    pente et âge d'ancrage $x_p - 1$ compris entre 82 et 90~ans) lisent la table lissée à des âges
+    où $(Hq)/q$ passe d'environ 1,02 (80~ans) à 0,91 (90~ans)~: le biais
+    de lissage entre dans l'erreur du producteur que la fermeture hérite
+    (section~\ref{sec:fermeture-verifications})~; Kannisto~K2 (R19)
+    s'ajuste directement sur les décès et les expositions.
+
+    \emph{Remèdes}, laissés à l'utilisateur, qui connaît la forme attendue
+    de la loi~: \code{wh\_poisson}, dont la pénalité ne biaise pas une loi
+    de Gompertz (ci-dessus), pour une loi qui en est proche, au prix de son
+    propre écart aux suites de bord sans décès, que signale l'avertissement
+    \code{lissage\_bord\_sans\_deces} (ci-dessus)~; un ordre $z$
+    ou un paramètre $h$ adaptés à cette forme (sous la loi de R15, $z = 4$
+    réduit le biais aux deux bords, tableau ci-dessus~; ce n'est pas une
+    règle)~; une plage restreinte~; ou une fonction de référence
+    exponentielle, que Lowrie substitue au polynôme («~somme d'une
+    exponentielle et d'un polynôme de degré z-2 au plus~», Lignes
+    directrices, chap.~3, IV.2.c, p.~33/40), \textbf{non mise en œuvre}
+    par l'outil.
+
+    \emph{Constat de simulation} (étape (3$'$) de la feuille de route,
+    §~1.52~; décision M710~; spécification d'\code{actuary-approfondi},
+    commentaire 7425776614 de l'issue~\#426~; script
+    \code{tests/mesures/}\allowbreak\code{constat\_biais\_lissage\_quadratique.R}
+    et aide
+    \code{tests/mesures/}\allowbreak\code{outils\_biais\_lissage.R}, hors CI,
+    versés avec la règle de lecture et la prévision par le commit
+    \code{3d3e1d5}, avant tout passage~; test
+    \code{tests/unitaires/}\allowbreak\code{test\_biais\_lissage\_quadratique.R}
+    de la batterie unitaire)~: \textbf{constat de simulation}
+    (section~\ref{sec:statuts}), non résultat établi, qui vaut pour les
+    huit scénarios simulés, sans généralisation. \emph{Plan}~: portefeuille
+    et construction de R15 (portefeuille uniforme de $10^5$ têtes, proportion
+    d'hommes 0,5, entrée de 20 à 75~ans, période 2015--2024, facteurs~1
+    pour \code{H} et~0,6 pour \code{F}, rachat constant de 5~\%), sous trois
+    lois vraies~: \code{GM}, la loi de R15~; \code{PERKS}, de force
+    $\mu(x) = A + B c^x / (1 + B c^x / \psi)$, $A = 2 \cdot 10^{-4}$,
+    $B = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$, $\psi = 0{,}1$, intégrée
+    exactement sur l'année d'âge, à décélération marquée, \textbf{loi
+    stylisée, non calibrée}, choisie pour que le biais attendu soit
+    positif au bord supérieur (sous les autres lois essayées pour la
+    spécification, Gompertz-Makeham, logistique voisine, Gompertz-Makeham
+    avec une bosse des accidents, il y restait négatif à $z = 3$,
+    $h = 10^4$~; rapporté, spécification, §~1.2)~; \code{QUAD},
+    $q_x = 3 \cdot 10^{-4} + 1{,}6 \cdot 10^{-5} (x - 20)^2$, témoin dont
+    le biais attendu est nul (résultat exact). Huit scénarios, tous sous
+    \code{wh\_quadratique}, plage 20 à 90~ans, $h$ déclaré~: S1
+    (\code{GM}, $z = 3$, $h = 10^4$, pondération \code{exposition}~: plan
+    de R15), S2 ($z = 4$), S3 ($h = 10^6$), S4 ($z = 2$), S5 (pondération
+    \code{uniforme}), sur les jeux \code{GM}~; S6 (\code{PERKS}, comme
+    S1)~; S7 et S8 (\code{QUAD}, comme S1 et S5). 2\,000 jeux \code{GM},
+    2\,000 \code{PERKS} et 1\,000 \code{QUAD}, soit 5\,000~; un même jeu
+    sert à tous les scénarios de sa loi (nombres aléatoires communs),
+    chaque scénario étant estimé marginalement. Graines~: jeu $r$ de la
+    loi $k$ ($k = 1$ \code{GM}, 2 \code{PERKS}, 3 \code{QUAD}) sous
+    $22\,271\,200 + 10\,000 (k - 1) + (r - 1)$, plage
+    $[22\,271\,200~; 22\,301\,199]$ déclarée dans
+    \code{tests/controles/graines\_admises.csv}~; générateur du simulateur
+    (Mersenne-Twister, Inversion, Rejection)~; aucune graine de plan.
+    Chaque jeu passe par \code{construire\_table()} sans lissage, puis,
+    pour chaque scénario, par \code{calculer\_lissage()} avec les
+    arguments que lui passe \code{construire\_table()} (table ou refus et
+    son motif), et par \code{lisser\_quadratique()} segment par segment,
+    qui donne l'ajustement d'une table refusée comme d'une acceptée et
+    $(H_r q)/q$ sur la loi vraie~; la concordance des deux chemins est
+    contrôlée sur tous les jeux. \emph{Règle de lecture} (L0 à~L5),
+    fixée et commitée avant tout passage~: refus de la table, avec
+    intervalle de Clopper-Pearson à 95~\%~(L1)~; hypothèses du biais de
+    lissage, sur la moyenne de $H_r(\hat q_r - q)/q$~(L2)~; signe de
+    l'erreur moyenne de $g/q$ sur toutes les répliques~(L3)~; effet de
+    sélection par le refus, tables acceptées contre refusées~(L4)~;
+    effondrement, $g < q/100$ en un âge de la plage, parmi les tables
+    acceptées~(L5)~; L2 et L3 aux âges 20 et 90, par intervalles
+    à niveau simultané asymptotique d'au moins 95~\% (Bonferroni sur
+    32~intervalles asymptotiques), L4 par intervalles de Welch. \emph{Erreurs}~:
+    l'écart-type de $g/q$ entre répliques est l'erreur d'estimation d'une
+    table à cette exposition~; son quotient par la racine du nombre de
+    répliques est l'erreur Monte-Carlo de la moyenne, seule à décider
+    L2 et~L3. \emph{Prévision} (commitée avant le passage, constante
+    \code{PREVISION} du script~: moyenne de $(H_r q)/q$ sur les jeux 1 à~100
+    de chaque loi, constat de simulation où l'aléa ne tient qu'aux poids, et
+    écart-type de $g/q$ calculé sous le modèle binomial à exposition
+    initiale donnée, poids traités comme fixés, exact sous ces
+    hypothèses~; remesurée par \code{docwriter} le 05/12/2026, mode
+    \code{prevision}, sur \code{5594308}, identique aux 17~chiffres~;
+    valeurs non reproduites ici, E3.4)~: sous S1 et S2, elle redonne au
+    centième près le biais attendu calculé sur les poids de R15 (tableaux
+    ci-dessus)~; sous S6, le biais attendu est positif à 90~ans. Sous S1,
+    au bord inférieur, le biais de lissage est petit devant l'écart-type
+    de l'erreur aléatoire d'une table à cette exposition~; à 90~ans, il le
+    dépasse, pour les deux sexes. Sous la pondération \code{exposition},
+    $H$ ne change pas quand toutes les expositions sont multipliées par
+    une même constante (les poids $E^i/\bar E^i$ n'en dépendent pas~;
+    résultat exact)~: à $h$ et $z$ fixés, le biais de lissage ne décroît
+    pas avec l'exposition, alors que l'erreur aléatoire décroît.
+
+    {\sloppy\emph{Passage} (commentaire 7429981025 de la PR~\#463, rapporté~: le
+    passage complet n'est pas rejoué par \code{docwriter})~: le
+    05/12/2026, arbre \code{3d3e1d5} sans modification, R~4.3.3,
+    x86\_64-pc-linux-gnu, BLAS et LAPACK de référence 3.12.0, calcul
+    séquentiel, hors plateforme de référence~; commande
+    \code{LC\_ALL=C.UTF-8 Rscript
+    tests/mesures/constat\_biais\_lissage\_quadratique.R passage}~;
+    empreintes MD5 du script \code{70352cfb814a07b000c9c7a4c9b5ee65} et de
+    l'aide \code{933f4634257bed1c60a372418e1d5919}~; contrôles T0 à~T4
+    réussis, 5\,000 jeux à grille complète, aucune discordance entre les
+    deux chemins, aucune lecture suspendue. Les valeurs (décomptes de
+    refus et d'effondrement, intervalles de Clopper-Pearson, moyennes et
+    erreurs Monte-Carlo) ne sont pas reproduites ici (E3.4)~; elles sont
+    dans le commentaire cité.\par}
+
+    \noindent
+    Tous les refus sont des refus \code{lissage\_taux\_hors\_domaine}~;
+    aucun rang déficient. L1~: refus minoritaire en S1, S3, S5, S6 et S7,
+    majoritaire en S2 et S4, non situé par rapport à~1/2 en S8. Sous les
+    témoins S7 et S8, où $(H - I)q = 0$, tout refus tient à l'erreur
+    aléatoire $H(\hat q - q)$. L2~:
+    32~lignes sur~32 «~compatible avec le biais de lissage attendu~»~: les
+    deux hypothèses ne sont pas contredites sur ces scénarios. L3~:
+    surestimation moyenne constatée à 20~ans en S1, S3 et S6 (deux sexes)
+    et en S5 (\code{H})~; sous-estimation moyenne constatée à 90~ans en
+    S1, S3 et S5, et aux deux âges en S4~; surestimation moyenne constatée
+    à 90~ans en S6, sous la loi \code{PERKS}~; signe non résolu par la
+    simulation (erreur Monte-Carlo) aux quatre lignes de S2, comme la règle
+    le prédisait avant le passage, et en S5 (\code{F}, 20~ans)~; signe non
+    résolu aux huit lignes des témoins S7 et S8, dont le biais attendu est
+    nul~; \textbf{aucun signe contraire au biais attendu}. En S2, la
+    simulation ne résout pas un biais attendu d'environ $-2$~\% à 20~ans
+    et $-1$~\% à 90~ans, que le calcul déterministe sur les poids de R15 donne sans réplication ($z = 4$, $h = 10^4$, tableau ci-dessus).
+    L4~: effet de sélection constaté à 20~ans en S1, S2 et S5 à S8 (moyenne des tables acceptées supérieure à
+    celle des refusées) et aux quatre lignes de S3 (inférieure)~; non
+    constaté à 90~ans hors de S3~; non mesurable en S4 (aucune table
+    acceptée). Là où l'effet de sélection est constaté, une statistique
+    calculée sur les seules tables acceptées estime l'erreur moyenne des
+    tables produites, conditionnelle à l'acceptation, non le biais de
+    lissage $(H - I)q$, défini sur toutes les répliques. L5~: effondrement constaté dans les sept scénarios qui ont
+    des tables acceptées, témoins compris~; sous S7 et S8, où
+    $(H - I)q = 0$, l'identité $g - q = H(\hat q - q)$ le rapporte tout
+    entier à l'erreur aléatoire. Aucune conclusion «~établie~».
   \item \textbf{Règle de la force} (\code{REGLE\_FORCE\_LISSAGE})~: la
     table lissée ne stocke que $q$~; la force se lit par la règle unique du
     moteur, $\mu_x = -\ln(1 - q_x)$, force constante sur l'année d'âge
@@ -15364,12 +15751,26 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     problème quadratique (minimum unique dès qu'au moins $z$ cellules ont un
     poids non nul), valeur calculée par QR, approximation numérique~;
     estimateur lissé, sans propriété de maximum de vraisemblance ni
-    d'absence de biais~; aucun intervalle restitué (le bootstrap par têtes
+    d'absence de biais (biais de lissage, «~Biais de lissage aux bords~»,
+    ci-dessus)~; aucun intervalle restitué (le bootstrap par têtes
     d'E2.14 est hors périmètre)~; \code{table\_lissee/levier},
-    approximation numérique, dans $[0, 1]$ en arithmétique exacte, égal
-    à~1 seulement dans un segment qui compte exactement $z$ cellules de poids
-    non nul, la valeur calculée, positive ou nulle, pouvant dépasser~1 de
-    l'ordre de l'erreur d'arrondi~; \code{regle\_force}, transformation
+    texte du statut~: «~approximation numérique~: élément diagonal de la
+    matrice de lissage de la cellule, w\_i V\_ii (résolution QR, R base)~;
+    dans [0, 1] en arithmétique exacte, égal à 1 seulement dans un segment
+    qui compte exactement z cellules de poids non nul~; valeur calculée
+    >= 0, qui peut dépasser 1 d'un écart d'arrondi qui croît avec le
+    conditionnement du système des moindres carrés augmentés~: de l'ordre
+    de l'erreur d'arrondi dans un système bien conditionné, de plusieurs
+    ordres de grandeur au-delà près de son seuil de perte de rang (refus
+    lissage\_systeme\_rang\_deficient), dans un segment qui interpole à
+    poids très inégaux ou sous h très grand devant les poids (constat de
+    mesure, R 4.3.3, BLAS et LAPACK 3.12.0, hors plateforme de
+    référence)~; 0 exactement sur une cellule de poids nul~; somme sur le
+    segment = ddl\_effectifs~» (issue~\#428~; constat de mesure au sens de
+    la section~\ref{sec:statuts}, établi au paragraphe «~Interpolation et
+    perte de rang~» ci-dessus~; le texte ne porte aucune valeur mesurée, le
+    maximum mesuré dépendant de la grille des entrées)~;
+    \code{regle\_force}, transformation
     exacte sous la force constante par âge entier~;
     \code{segments/ddl\_effectifs}, trace de
     $(W + h K^{\mathsf T} K)^{-1} W$, définition des degrés de liberté
@@ -15968,8 +16369,11 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     signalé, «~\%d cellule(s) consécutive(s) du bord inférieur (âge(s)
     \ldots)~» ou «~\ldots{} du bord supérieur \ldots~», deux bords joints
     par «~et~», les âges séparés par une virgule. Sous
-    \code{wh\_quadratique}, le défaut de bord est d'une autre nature, une
-    surestimation, et n'est pas signalé (issue~\#426). \emph{Limite~:
+    \code{wh\_quadratique}, l'écart de bord est d'une autre nature~: un
+    biais de lissage, de signe non fixé par la méthode, que les suites de
+    bord sans décès ne repèrent pas~; il n'est pas signalé
+    (section~\ref{sec:lissage-quadratique}, «~Biais de lissage aux
+    bords~»~; issue~\#426). \emph{Limite~:
     effondrement intérieur non signalé} (Q4~(a)). Un $\hat q$ très petit
     entre deux âges qui portent des décès n'est pas une suite de bord~:
     l'avertissement ne s'y déclenche pas. Cas d'origine de
@@ -16423,7 +16827,7 @@ antérieur, et chacune des six mutations de la spécification (toute
 cellule sans décès signalée, suite allongée ou raccourcie d'une cellule,
 filtre des cellules exposées retiré, bords inversés, émission à $z = 1$,
 ordre d'émission changé) fait échouer au moins un témoin (mesures
-rapportées par le commit \code{4dc4fde})~; le recoupement B1 ($\lambda =
+rapportées par le commit \code{4dc4fde})~; la garde de précondition de \code{suites\_bord\_sans\_deces()}, en appel direct (T6~bis, issue~\#436~: chacune des quatre conditions lève l'erreur de programmation attendue, deux entrées valides rendent les suites calculées à la main)~; le recoupement B1 ($\lambda =
 10^{12}$~: valeurs ajustées contre la régression de Poisson polynomiale
 de \code{stats::glm()}, à $10^{-6}$ près en relatif)~; les catalogues et
 les constantes~; chaque refus propre à la variante levé seul, avec son
@@ -16493,6 +16897,18 @@ versé)~» (issue~\#246).\par}
 
 \medskip
 \noindent
+{\sloppy\textbf{Constat du biais de lissage de \code{wh\_quadratique} aux
+bords} (\code{tests/mesures/}\allowbreak\code{constat\_biais\_lissage\_quadratique.R},
+hors CI~; issue~\#426)~: \textbf{constat de simulation}, huit scénarios,
+règle de lecture et prévision commitées avant le passage~; plan, graines,
+résultats et statuts à la section~\ref{sec:lissage-quadratique},
+«~Biais de lissage aux bords~». \code{tests/unitaires/}\allowbreak\code{test\_biais\_lissage\_quadratique.R}
+en vérifie les outils (graines, lois, reproductibilité d'une réplique,
+règle de lecture sur des résumés écrits à la main), sans afficher aucun
+taux.\par}
+
+\medskip
+\noindent
 La durée de l'étape est mesurée par
 \code{tests/mesures/}\allowbreak\code{duree\_lissage.R} (hors CI~; ADR 0017,
 point~9.2)~; ses valeurs, propres au poste, ne sont pas reproduites
@@ -16552,7 +16968,7 @@ ici (E3.4).
 \catalogue{fonctions-lissage}{iteration\_pirls()} & interne & $\theta$, $D$, $E^c$, cellules exposées, bloc de pénalité & une itération de Newton de \code{wh\_poisson} (réponse de travail, QR des moindres carrés augmentés)~; signale un itéré non fini ou un rang perdu \\
 \catalogue{fonctions-lissage}{log\_det\_penalite()} & interne & $n$, $z$ & $\ln \lvert K^{\mathsf T} K \rvert_+$ par la forme close exacte, évaluée par \code{lgamma()} et \code{log()} en $O(z)$ (\code{wh\_poisson}~; issue~\#249) \\
 \catalogue{fonctions-lissage}{decompte\_maximum()} & interne & indicateurs des cellules exposées et des cellules avec décès d'un segment, dans l'ordre des âges & décompte $C$ (\code{integer}) des blocs de cellules exposées avec décès, entier, sans arithmétique flottante~; le maximum de \code{wh\_poisson} existe si et seulement si $C \ge z$ (résultat exact, section~\ref{sec:lissage-poisson}~; issue~\#247) \\
-\catalogue{fonctions-lissage}{suites\_bord\_sans\_deces()} & interne & décès $D$ et indicateurs des cellules exposées ($E^c > 0$) d'un segment, dans l'ordre des âges, avec au moins un décès & indices (\code{integer}) de la suite de bord inférieur et de la suite de bord supérieur sans décès, chacune vide si elle ne compte aucune cellule exposée, sans arithmétique flottante~; lue par l'avertissement \code{lissage\_bord\_sans\_deces} de \code{wh\_poisson} à $z \ge 2$ (section~\ref{sec:lissage-poisson}~; issue~\#408) \\
+\catalogue{fonctions-lissage}{suites\_bord\_sans\_deces()} & interne & décès $D$ et indicateurs des cellules exposées ($E^c > 0$) d'un segment, dans l'ordre des âges, avec au moins un décès & indices (\code{integer}) de la suite de bord inférieur et de la suite de bord supérieur sans décès, chacune vide si elle ne compte aucune cellule exposée, sans arithmétique flottante~; lue par l'avertissement \code{lissage\_bord\_sans\_deces} de \code{wh\_poisson} à $z \ge 2$ (section~\ref{sec:lissage-poisson}~; issue~\#408)~; décès non numériques ou avec \code{NA}, indicateurs non logiques ou avec \code{NA}, longueurs différentes ou aucun décès~: erreur de programmation (\code{stop()}), jamais un refus, inatteignable par une construction (le refus \code{lissage\_sans\_deces} précède l'appel~; issue~\#436) \\
 \catalogue{fonctions-lissage}{arret\_pirls()} & interne & déviances pénalisées de l'itéré et du candidat, nombre de divisions du pas, décrément de Newton du pas complet, seuil & \code{TRUE} si et seulement si la déviance ne décroît plus de la tolérance relative de \code{wh\_poisson} et, après un pas raccourci, le décrément est fini et au plus le seuil (règle d'arrêt, section~\ref{sec:lissage-poisson}~; issue~\#249) \\
 \catalogue{fonctions-lissage}{lisser\_poisson()} & interne & $D$, $E^c$, $\lambda$, $z$, âges d'un segment & maximum de la vraisemblance de Poisson pénalisée à $\lambda$ fixé (départ, itérations, recherche linéaire, arrêt), puis $\hat\theta$, variances, leviers, $\nu$, LAML, déviance pénalisée, résidus~; ou l'échec (\code{non\_convergent}, \code{rang\_deficient}) (section~\ref{sec:lissage-poisson}) \\
 \catalogue{fonctions-lissage}{choisir\_lambda\_poisson()} & interne & $D$, $E^c$, $z$, âges, intervalle de $\lambda$ & $\hat\lambda$ par la LAML~: grille à froid, extrémités aux bornes déclarées, Brent si le meilleur point est intérieur, la borne sinon~; ajustement retenu et borne atteinte, ou l'échec et son $\lambda$ \\
@@ -22657,8 +23073,10 @@ p-valeur n'y est comparée à un niveau.
     ci-dessous).
     (iii)~La non-convergence de \code{uniroot()} en 1\,000 itérations
     (issue~\#339), qui n'est atteinte par aucun plan de référence et n'a
-    été observée sur aucun jeu simulé (constat de simulation
-    d'\code{actuary} rapporté dans l'issue~\#339, non reproduit ici)~; un
+    été observée sur aucune des résolutions mesurées (plans R11 et R12,
+    balayages et tirages extrêmes~; constat de mesure d'\code{actuary}
+    rapporté dans l'issue~\#339, non reproduit ici, qui ne démontre pas
+    l'inaccessibilité)~; un
     test l'exerce par un nombre maximal d'itérations réduit.
     (iv)~La postcondition non tenue~: $\theta_{80}$ non fini, nul ou égal
     à~1, ou résidu $|\lambda_s(\theta_{80})/\lambda_{80} - 1|$ au-delà
@@ -22744,8 +23162,9 @@ p-valeur n'y est comparée à un niveau.
     exact~: $\lambda_s(\pm 1024)$ est calculée par les mêmes opérations
     sur les mêmes doubles que la limite, $e^{-1024}$ valant~0 et
     $\mathrm{expm1}(-1024)$ valant $-1$ en double précision~; aucun écart
-    sur 16\,780 branches simulées, constat de simulation d'\code{actuary}
-    du 21/11/2026)~; un test l'exerce par appel direct avec une fonction
+    sur 16\,780 branches mesurées, constat de mesure d'\code{actuary}
+    du 21/11/2026, rapporté (commentaire 7064642428 de la PR~\#347),
+    concordant)~; un test l'exerce par appel direct avec une fonction
     $\lambda_s$ factice. Le texte du statut énonce ce motif et les voies
     (i) à (iv)~; la voie~(v), qu'aucune donnée ne peut atteindre, n'y
     figure pas, alors que la voie~(ii), dont l'exclusion ne repose que sur
@@ -31310,8 +31729,8 @@ taux $0{,}5$ et en nombre~0 et~1, sous une graine du jeu manquante et
 sous une graine valide~: refus \code{defauts\_invalides} avant tout
 tirage, ses \code{details}, le message exact et l'aléa de l'appelant
 inchangé~; des témoins admis, aux mêmes nombres d'éligibles qu'avant
-l'issue (constat de simulation, $n = 2\,000$, graine du jeu~11, graine
-des défauts~12~: \code{tete\_sexe\_incoherent} sous un décès nul, 1\,009~;
+l'issue (constat de mesure, décomptes sur un jeu fixé~: $n = 2\,000$,
+graine du jeu~11, graine des défauts~12~: \code{tete\_sexe\_incoherent} sous un décès nul, 1\,009~;
 \code{sortie\_manquante} de cible «~deces~» sous un rachat nul, 16~;
 \code{cause\_manquante} de cible «~rachat~», «~en\_cours~» sous un rachat
 nul, 1\,984~; \code{evenements\_sans\_exposition} des agrégats sous la
@@ -31673,7 +32092,7 @@ E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-gr
 E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut (le bootstrap par têtes viendra avec les tables lissées et positionnées) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; largeur des intervalles «~non produite par cette version~») & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:rapport-fige} \\
 E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts et par le positionnement (constat hors CI) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications} \\
-E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale} \\
+E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale} \\
 E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; textes cités non versés~: arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4 et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker} \\
 E2.26 & tables de référence embarquées, avec leur provenance (en partie~: catalogue déclaré, contenu lu à l'installation et table construite à l'appel~; fichier de provenance à deux identités, SHA-256 du fichier transcrit et empreinte de table, et contre-vérification rejouée par un contrôle de la CI~; table refusée par le moteur gardée au catalogue~; nom d'une table embarquée réservé~; TD~88-90 et TV~88-90 transcrites du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, de modalité \code{ensemble}, avec leur acte d'homologation, leurs porteurs par régime et leur statut, et leur contre-vérification~; TH~00-02 (\code{H}, lignes 111 et~112 imprimées sans valeur, non transcrites) et TF~00-02 (\code{F}) transcrites du fac-similé du JO n\textsuperscript{o}~301 du 29/12/2015 (annexe à l'article A132-18), avec leur acte d'homologation, leurs porteurs (et, pour les comptes sociaux, leur usage) par régime et leur statut, et leur contre-vérification, TF~00-02 telle qu'imprimée, ses trois valeurs fautives (âges 11, 23 et~62) signalées avec celles du BO Santé 2007-1, seconde source citée sans correction, et refusée par le moteur (état \code{refusee})~; décalages d'âge de TH et TF~00-02 embarqués en objet propre (\code{decalages\_age}, format~3, empreinte \code{tablexp decalages 1}, accesseur \code{decalages\_embarques()}), avec leur provenance et leur contre-vérification, leur application aux $q_x$ (A132-19) décidée mais non mise en œuvre~; TGF05 (\code{F}) et TGH05 (\code{H}), tables de génération au format~2, transcrites du même fac-similé, avec leur acte d'homologation (arrêté du 1\textsuperscript{er}~août 2006), leurs porteurs par régime et leur statut, leur comparaison à l'acte (JO de 2006) et leur seconde source (BO Santé 2007-1, annexe~II), les anomalies A1 et A2 de TGF05 traitées selon M466~; table unique 2024 (\code{ensemble}), table de génération au format~2, prescrite et non homologuée, transcrite du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024 (annexe à l'article A132-18-1) par deux transcriptions aveugles identiques, avec ses porteurs par régime et leur statut (lectures L1 et L2, M486), contrôlée par son identité avec TGH05 et TGF05 en lieu de seconde source (0~écart sur 12\,826 cellules, A2 confirmée) et par la couche texte~; entrée d'une table transcrite en $l_x$, convertie en $q_x$, et refus de toute table de référence aux $l_x$ non décroissants, en citant les paires d'âges consécutifs, sans correction~; $l_x$ nuls terminaux admis, le premier clôturant le groupe~; table de génération (colonne \code{generation}, exclusive d'\code{annee}), lue par aucune étape de cette version, et format~2 du fichier de table, grille âge $\times$ génération telle qu'imprimée, cellule sans valeur «~-~») & \ref{sec:table-reference}, \ref{sec:tables-reference-recues}, \ref{sec:scripts-controle} \\
 E2.27 & deux sorties (probabilités de transition discrètes, intensité constante par morceaux de pas annuel), table finale \code{x\$table} présente si et seulement si le plan contient une étape productrice, table finale non fermée, zone fermée marquée dans la table, la fiche (par son plan) et le rapport figé~; étape \code{fermeture} déclarée, refus, restitutions et observations en zone fermée~; cohérence des taux sur toute la table finale~; intensité analytique sous Kannisto~; sensibilité des espérances de vie et des facteurs de rente à la fermeture (part de la zone fermée, variantes d'âge de fin de table et de méthode, variante non tronquée sous Kannisto~; (3)~(g))~; jugement d'une fermeture paramétrique sur jeu simulé contre la loi vraie, dans \code{tests/} seulement ((4)) (en partie~: sous la procédure de type Coale-Kisker, biais de forme établi par le test T78, mais aucune sortie consignée du constat hors CI de l'erreur d'estimation) & \ref{sec:fermeture}, \ref{sec:fermeture-etape}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-observations}, \ref{sec:fermeture-sensibilite}, \ref{sec:table-finale}, \ref{sec:fermeture-verifications}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
@@ -31743,6 +32162,11 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     S11~; chap.~3, IV.2.a (p.~31 et 32/40) et IV.2.d (p.~33/40), lus sur
     le même PDF (corps de l'issue~\#223, lecture sur l'image~; texte
     extrait de ces pages relu le 12/11/2026)~; section~\ref{sec:lissage-quadratique}~;
+    chap.~3, IV.2.a (p.~31/40, «~hypothèse implicite~») et IV.2.c (p.~33/40, fonction de référence de Lowrie),
+    citations relues le 05/12/2026 sur le texte extrait du même PDF,
+    retéléchargé à l'adresse ci-dessus (SHA-256 remesuré,
+    identique)~; section~\ref{sec:lissage-quadratique}, «~Biais de
+    lissage aux bords~» (issue~\#426)~;
     chap.~4, II (p.~36-38) et III.1 (p.~38), citations contrôlées par
     \code{regulatory} sur le rendu des p.~1 et 36 à~38 du même PDF
     (issue~\#248)~; section~\ref{sec:coherence-regularite}~; chap.~1,

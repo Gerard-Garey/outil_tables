@@ -581,6 +581,12 @@ TRANSITIONS_EN_COURS <- list()
 # (exécution 47351747147, sur 5c6ad1c) : transition_403(), transition_452()
 # et les constantes SUBST_403, M_452 et SUBST_452 retirées.
 
+# Transition #428 (texte de statut de table_lissee/levier sous le lissage
+# quadratique, position 2 de etapes/lissage/parametres/statuts/statut, R15,
+# R18, R19 et R20) de B49 close par la régénération unique (R) de B49
+# (exécution 47447552132, sur e77bc22) : transition_428() et la constante
+# SUBST_428 retirées.
+
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
                           "valeur de chaîne" = c("valeurs", "positions"),

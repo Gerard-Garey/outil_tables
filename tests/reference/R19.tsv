@@ -11,29 +11,29 @@
 # plateforme : OPENBLAS_NUM_THREADS      : 1
 # plateforme : OMP_NUM_THREADS           : 1
 # plateforme consignée : Système                      : Ubuntu 22.04.5 LTS
-# plateforme consignée : Processeur                    : AMD EPYC 7763 64-Core Processor
-# plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : non
+# plateforme consignée : Processeur                    : Intel(R) Xeon(R) 6975P-C
+# plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : oui
 # plateforme consignée : glibc (libm)                  : glibc 2.35
 # plateforme consignée : ImageOS / ImageVersion (hôte): (non définie) / (non définie)
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : 5c6ad1c8c5708d86cbf7afcd32025bf11de384fc
+# plateforme consignée : GITHUB_SHA                    : e77bc22f66061d1a874551e12698ecbee72b58e5
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
-# fiche$plateforme/release : 7.0.0-1020-azure
+# fiche$plateforme/release : 7.0.0-1018-aws
 # fiche$plateforme/machine : x86_64
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : cdda83d43ca4aea95aff43ed1d7a4ae5
-# fiche$empreintes/code : f4d2ce36cae92eaa87dfb5a257d11f94
-# commit : 5c6ad1c8c5708d86cbf7afcd32025bf11de384fc
-# execution : 47351747147
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/47351747147
+# fiche$empreintes/resultat : 9646a8432bd3b4039f58b607875b3ff9
+# fiche$empreintes/code : 591a339fca7f5ff324a8b4b5b837e9c0
+# commit : e77bc22f66061d1a874551e12698ecbee72b58e5
+# execution : 47447552132
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/47447552132
 # mode : regeneration
-# date : 2026-12-04 14:14:34 UTC
+# date : 2026-12-04 23:33:00 UTC
 # empreinte des données : 35ca55371e72f0f0103993d70e3a64d3
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
@@ -245,7 +245,7 @@ etapes/lissage/parametres/constantes/origine	character	0
 etapes/lissage/parametres/statuts/@colonnes	character	2	"grandeur"	"statut"
 etapes/lissage/parametres/statuts/@lignes	integer	1	10
 etapes/lissage/parametres/statuts/grandeur	character	10	"table_lissee/qx"	"table_lissee/levier"	"regle_force"	"segments/ddl_effectifs"	"segments/dimension_non_penalisee"	"segments/fidelite"	"segments/regularite"	"segments/critere"	"segments/residu_conservation_0"	"segments/residu_conservation_1"
-etapes/lissage/parametres/statuts/statut	character	10	"résultat exact du problème quadratique min F + h S (minimum unique dès qu'au moins z cellules ont un poids non nul) ; valeur calculée par QR des moindres carrés augmentés, approximation numérique ; estimateur lissé, sans propriété de maximum de vraisemblance ni d'absence de biais ; aucun intervalle restitué"	"approximation numérique : élément diagonal de la matrice de lissage de la cellule, w_i V_ii (résolution QR, R base) ; dans [0, 1] en arithmétique exacte, égal à 1 seulement dans un segment qui compte exactement z cellules de poids non nul ; valeur calculée >= 0, qui peut dépasser 1 de l'ordre de l'erreur d'arrondi ; 0 exactement sur une cellule de poids nul ; somme sur le segment = ddl_effectifs"	"transformation exacte sous la force constante par âge entier ; diffère de l'hypothèse de répartition _(1-t)q_(x+t) = (1 - t) q_x du binomial d'entrée (écart entre les taux centraux de l'ordre de q^3/12)"	"trace de (W + h K'K)^-1 W, définition des degrés de liberté effectifs du cas normal ; approximation numérique (QR)"	"résultat exact : dimension du noyau de la pénalité S (polynômes de degré au plus z - 1 en l'âge, échelle q), égale à l'ordre des différences z ; entier, sans calcul flottant ; lue par la validation (relation lissee) pour reconnaître, par la structure, un segment où le lissage interpole (nombre de cellules pondérées (colonne ponderee de la table construite) égal à cette dimension d_s, avec d_s >= 1) ; règle exacte par l'unisolvence du noyau : la restriction des polynômes de degré au plus z - 1 à z âges entiers distincts est bijective (matrice de Vandermonde inversible)"	"descriptif, arithmétique flottante"	"descriptif, arithmétique flottante"	"descriptif, arithmétique flottante"	"nuls en arithmétique exacte quelle que soit la pondération (somme des w g = somme des w q^ ; somme des x w g = somme des x w q^ pour z >= 2) ; interprétés comme conservation des décès et de l'âge moyen au décès sous la pondération exposition seulement ; valeur calculée : approximation numérique"	"nuls en arithmétique exacte quelle que soit la pondération (somme des w g = somme des w q^ ; somme des x w g = somme des x w q^ pour z >= 2) ; interprétés comme conservation des décès et de l'âge moyen au décès sous la pondération exposition seulement ; valeur calculée : approximation numérique"
+etapes/lissage/parametres/statuts/statut	character	10	"résultat exact du problème quadratique min F + h S (minimum unique dès qu'au moins z cellules ont un poids non nul) ; valeur calculée par QR des moindres carrés augmentés, approximation numérique ; estimateur lissé, sans propriété de maximum de vraisemblance ni d'absence de biais ; aucun intervalle restitué"	"approximation numérique : élément diagonal de la matrice de lissage de la cellule, w_i V_ii (résolution QR, R base) ; dans [0, 1] en arithmétique exacte, égal à 1 seulement dans un segment qui compte exactement z cellules de poids non nul ; valeur calculée >= 0, qui peut dépasser 1 d'un écart d'arrondi qui croît avec le conditionnement du système des moindres carrés augmentés : de l'ordre de l'erreur d'arrondi dans un système bien conditionné, de plusieurs ordres de grandeur au-delà près de son seuil de perte de rang (refus lissage_systeme_rang_deficient), dans un segment qui interpole à poids très inégaux ou sous h très grand devant les poids (constat de mesure, R 4.3.3, BLAS et LAPACK 3.12.0, hors plateforme de référence) ; 0 exactement sur une cellule de poids nul ; somme sur le segment = ddl_effectifs"	"transformation exacte sous la force constante par âge entier ; diffère de l'hypothèse de répartition _(1-t)q_(x+t) = (1 - t) q_x du binomial d'entrée (écart entre les taux centraux de l'ordre de q^3/12)"	"trace de (W + h K'K)^-1 W, définition des degrés de liberté effectifs du cas normal ; approximation numérique (QR)"	"résultat exact : dimension du noyau de la pénalité S (polynômes de degré au plus z - 1 en l'âge, échelle q), égale à l'ordre des différences z ; entier, sans calcul flottant ; lue par la validation (relation lissee) pour reconnaître, par la structure, un segment où le lissage interpole (nombre de cellules pondérées (colonne ponderee de la table construite) égal à cette dimension d_s, avec d_s >= 1) ; règle exacte par l'unisolvence du noyau : la restriction des polynômes de degré au plus z - 1 à z âges entiers distincts est bijective (matrice de Vandermonde inversible)"	"descriptif, arithmétique flottante"	"descriptif, arithmétique flottante"	"descriptif, arithmétique flottante"	"nuls en arithmétique exacte quelle que soit la pondération (somme des w g = somme des w q^ ; somme des x w g = somme des x w q^ pour z >= 2) ; interprétés comme conservation des décès et de l'âge moyen au décès sous la pondération exposition seulement ; valeur calculée : approximation numérique"	"nuls en arithmétique exacte quelle que soit la pondération (somme des w g = somme des w q^ ; somme des x w g = somme des x w q^ pour z >= 2) ; interprétés comme conservation des décès et de l'âge moyen au décès sous la pondération exposition seulement ; valeur calculée : approximation numérique"
 etapes/lissage/resultat/@noms	character	2	"table_lissee"	"segments"
 etapes/lissage/resultat/table_lissee/@colonnes	character	7	"sexe"	"age"	"qx"	"etat"	"levier"	"ponderee"	"poids"
 etapes/lissage/resultat/table_lissee/@lignes	integer	1	142
