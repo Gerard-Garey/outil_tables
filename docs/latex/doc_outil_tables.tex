@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{04/12/2026}
+\newcommand{\datedoc}{05/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -15437,6 +15437,297 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     ajouté sous \code{wh\_quadratique}, aucun levier pondéré nul n'étant
     atteint~; la perte de rang en interpolation reste refusée par
     \code{lissage\_systeme\_rang\_deficient}, sans table.
+  \item \textbf{Biais de lissage aux bords} (issue~\#426~; ADR 0017,
+    point~5.9, option écartée~(f), motif annoté le 04/12/2026, décisions
+    M709 à M711~; \code{CONTEXT.md}, «~Biais de lissage~»~; spécification
+    d'\code{actuary-approfondi} de l'étape (0$'$)(b), commentaire
+    7424997175 de l'issue~\#426). \emph{Forme exacte.} À poids fixés, les
+    équations normales donnent $g = H \hat q$, avec
+    $H = (W + h K^{\mathsf T} K)^{-1} W = V W$, la \emph{matrice de
+    lissage}, dont les éléments diagonaux sont les leviers (ci-dessus)~;
+    $H$ ne dépend que des poids, de $h$ et de $z$, donc, sous la
+    pondération \code{exposition} ($w = E^i / \bar E^i$), des seules
+    expositions. $H$ reproduit tout polynôme $p$ en $x$ de degré au plus
+    $z - 1$~: $K p = 0$, donc $g = p$ annule $F$ et $S$~; c'est le
+    minimum, unique dès qu'au moins $z$ cellules ont un poids non nul
+    («~Existence et unicité~», ci-dessus), d'où $H p = p$ (résultat
+    exact). C'est l'«~hypothèse implicite~» que les Lignes directrices
+    prêtent à la méthode~: «~la forme de la courbe de mortalité est proche
+    de celle d'un polynôme de degré z-1 au plus~» (chap.~3, IV.2.a,
+    p.~31/40). Évaluation numérique de l'identité (constat de mesure, même
+    remesure que ci-dessous)~: pour $q_x = 3 \cdot 10^{-4} + 1{,}6 \cdot
+    10^{-5} (x - 20)^2$ aux poids de R15, $z = 3$, $h = 10^4$,
+    $\max_x \lvert (Hq)_x / q_x - 1 \rvert$ vaut $3{,}9 \cdot 10^{-13}$
+    (\code{F}) et $5{,}8 \cdot 10^{-13}$ (\code{H}), erreur d'arrondi de la
+    résolution QR.
+
+    \emph{Biais attendu, sous deux hypothèses.} Si $\hat q$ est sans biais
+    ($\mathrm{E}[\hat q_x] = q_x$~: hypothèse du modèle binomial) et si
+    les poids sont traités comme fixés (hypothèse~: sous la pondération
+    \code{exposition}, ils dépendent de $E^i$, qui est aléatoire),
+    l'erreur attendue de la table lissée est
+    \[
+      \mathrm{E}[g] - q = (H - I)\, q,
+    \]
+    le \emph{biais de lissage}~; l'erreur aléatoire $H(\hat q - q)$,
+    d'espérance nulle sous ces hypothèses, relève de l'erreur
+    d'estimation, et $g - q = (H - I)q + H(\hat q - q)$ est une identité
+    exacte. Le biais de lissage est nul si $q$ est un polynôme de degré au
+    plus $z - 1$ sur la plage (résultat exact)~; sinon, \textbf{son signe
+    et son ampleur ne sont pas fixés par la méthode}~: ils dépendent de la
+    loi, de $z$, de $h$ et des poids. Il est déterministe~: sur une loi
+    vraie connue, $(Hq)/q$ se calcule sans réplication. Une
+    «~surestimation de bord~» n'est donc pas une propriété de
+    \code{wh\_quadratique}.
+
+    \emph{Mesure sur R15} (constat de mesure au sens de la
+    section~\ref{sec:statuts}~: $(Hq)/q$ calculé par
+    \code{lisser\_quadratique()} sur la loi vraie du jeu de l'entrée de
+    référence, Gompertz-Makeham, facteurs~1 pour \code{H} et~0,6 pour
+    \code{F}, avec les poids de R15, colonne \code{poids} de
+    \code{table\_lissee}, $z = 3$, $h = 10^4$~; contrôle~: le lissage par
+    la même fonction des taux bruts \code{binomial} redonne la table
+    lissée de R15, \code{identical()} vrai pour les deux sexes~; remesure
+    de \code{docwriter} du 05/12/2026 sur \code{5594308}, R~4.3.3, BLAS et
+    LAPACK 3.12.0, hors plateforme de référence~; elle reproduit les
+    valeurs de la spécification, §~1 et~2)~:
+
+    \begin{center}
+    \small
+    \rowcolors{2}{tablerow}{white}
+    \begin{tabular}{@{}p{2.0cm}p{1.2cm}p{3.6cm}p{2.4cm}p{2.4cm}@{}}
+    \rowcolor{tableheader}
+    \textcolor{financeblue}{\textbf{Sexe, âge}} &
+    \textcolor{financeblue}{\textbf{$D$}} &
+    \textcolor{financeblue}{\textbf{$(Hq)/q$ (biais attendu)}} &
+    \textcolor{financeblue}{\textbf{$g/q$, R15}} &
+    \textcolor{financeblue}{\textbf{$g/q$, R16}} \\
+    \code{F}, 20 & 0 & 1,273 & 1,210 & 0,602 \\
+    \code{F}, 80 & 72 & 1,018 & 0,983 & 0,952 \\
+    \code{F}, 90 & 5 & 0,913 & 0,857 & 0,945 \\
+    \code{H}, 20 & 0 & 1,263 & 2,262 & 0,856 \\
+    \code{H}, 80 & 85 & 1,018 & 0,967 & 0,954 \\
+    \code{H}, 90 & 8 & 0,907 & 0,816 & 0,904 \\
+    \end{tabular}
+    \end{center}
+
+    \noindent
+    Au bord inférieur, le biais attendu est d'environ $+27$~\% pour les
+    deux sexes. Le rapport 2,262 du segment \code{H} à 20~ans tient
+    surtout à l'erreur aléatoire~: $H(\hat q - q)/q$ y vaut $+1{,}0$~; un
+    décès sur 687~années d'exposition initiale à 21~ans donne
+    $\hat q = 1{,}46 \cdot 10^{-3}$, pour une loi vraie de
+    $3{,}94 \cdot 10^{-4}$. Au bord supérieur, le biais attendu est
+    négatif, environ $-9$~\% à 90~ans, alors que tous les âges y portent
+    des décès~; de 70 à 90~ans, $(Hq)/q$ passe de 0,99 à un maximum de
+    1,02 (78--79~ans), puis décroît jusqu'à 0,91. \emph{Le signe change
+    avec $z$ et $h$}, même loi, mêmes poids (constat de mesure, même
+    remesure~; valeurs \code{F}~/ \code{H})~:
+
+    \begin{center}
+    \small
+    \rowcolors{2}{tablerow}{white}
+    \begin{tabular}{@{}p{1.2cm}p{1.6cm}p{4.0cm}p{4.0cm}@{}}
+    \rowcolor{tableheader}
+    \textcolor{financeblue}{\textbf{$z$}} &
+    \textcolor{financeblue}{\textbf{$h$}} &
+    \textcolor{financeblue}{\textbf{$(Hq)/q$ à 20~ans}} &
+    \textcolor{financeblue}{\textbf{$(Hq)/q$ à 90~ans}} \\
+    2 & $10^4$ & $-2{,}92$~/ $-2{,}93$ & 0,525~/ 0,511 \\
+    3 & $10^4$ & 1,273~/ 1,263 & 0,913~/ 0,907 \\
+    3 & $10^6$ & 12,98~/ 12,62 & 0,703~/ 0,690 \\
+    4 & $10^4$ & 0,977~/ 0,978 & 0,992~/ 0,991 \\
+    4 & $10^6$ & 1,028~/ 1,029 & 0,953~/ 0,949 \\
+    \end{tabular}
+    \end{center}
+
+    \noindent
+    À $z = 2$, $h = 10^4$, l'ajustement attendu est négatif au bord
+    inférieur, donc hors de $]0, 1[$ (scénario S4 du constat ci-dessous,
+    où toutes les tables sont refusées par
+    \code{lissage\_taux\_hors\_domaine}). \emph{Comparaison avec
+    \code{wh\_poisson}} (R16, mêmes données)~: $g/q$ y reste entre 0,904
+    et 0,969 de 75 à 90~ans, les deux sexes (même remesure). Ces rapports
+    ne sont pas un biais attendu calculé~: \code{wh\_poisson} n'est pas un
+    lisseur linéaire de $\hat q$, et $(H - I)q$ ne s'y définit pas. Sa
+    pénalité porte sur $\ln\mu$ (section~\ref{sec:lissage-poisson})~; sous
+    une loi de Gompertz pure, $\ln\mu$ est affine en l'âge, donc dans le
+    noyau de la pénalité dès $z \ge 2$, et la pénalité n'écarte pas
+    l'ajustement de cette forme (résultat exact, pour la seule composante
+    de Gompertz)~; la constante de Makeham s'en écarte, faiblement aux
+    grands âges. Au bord inférieur sans décès, R16 est au contraire
+    au-dessous de la loi vraie (0,602 en \code{F} à 20~ans), aux âges que
+    couvre son avertissement \code{lissage\_bord\_sans\_deces}
+    (section~\ref{sec:lissage-poisson}, «~Suites de bord sans décès~»).
+
+    \emph{Aucun signal.} Aucun refus ni avertissement n'est émis sous
+    \code{wh\_quadratique} pour ce biais (décision M709~; ADR 0017,
+    point~5.9, option écartée~(f)). Motif~: il dépend de la loi, inconnue,
+    et aucun déclencheur exact ne le repère. Le seul indicateur exact
+    disponible, la suite de bord sans décès
+    (\code{suites\_bord\_sans\_deces()}), ne le repère pas~: au bord
+    supérieur de R15, aucune suite (des décès à tous les âges), alors que
+    le biais attendu y vaut environ $-9$~\% à 90~ans~; en \code{H}, la
+    suite de bord inférieur ne compte qu'une cellule (20~ans), alors que
+    $g/q$ vaut encore 2,029 à 21~ans et 1,273 à 26~ans~; en \code{F},
+    dans la suite de 20 à 23~ans, $g/q$ passe de 1,210 à 0,987 (même
+    remesure). Une mesure tirée des données (différences d'ordre $z$ des
+    taux bruts près des bords, par exemple) exigerait un seuil, ce
+    qu'exclut la décision «~ni refus, ni seuil, ni constante~» (D6~(a),
+    M639)~; un message émis sous tout plan \code{wh\_quadratique} serait de
+    la documentation, non un signal. Le statut de \code{table\_lissee/qx}
+    dit déjà «~sans propriété \ldots{} d'absence de biais~» (ci-dessous).
+
+    \emph{Conséquence pour les fermetures de R18 à R20.} Elles portent sur
+    la table lissée de R15. Denuit-Goderniaux (R18, $x^*$ 80 et 82,
+    $x_{\max}$ 90) et la procédure de type Coale-Kisker (R20, fenêtres de
+    pente comprises entre 82 et 90~ans) lisent la table lissée à des âges
+    où $(Hq)/q$ passe d'environ 1,02 (80~ans) à 0,91 (90~ans)~: le biais
+    de lissage entre dans l'erreur du producteur que la fermeture hérite
+    (section~\ref{sec:fermeture-verifications})~; Kannisto~K2 (R19)
+    s'ajuste directement sur les décès et les expositions.
+
+    \emph{Remèdes}, laissés à l'utilisateur, qui connaît la forme attendue
+    de la loi~: \code{wh\_poisson}, dont la pénalité ne biaise pas une loi
+    de Gompertz (ci-dessus), pour une loi qui en est proche~; un ordre $z$
+    ou un paramètre $h$ adaptés à cette forme (sous la loi de R15, $z = 4$
+    réduit le biais aux deux bords, tableau ci-dessus~; ce n'est pas une
+    règle)~; une plage restreinte~; ou une fonction de référence
+    exponentielle, que Lowrie substitue au polynôme («~somme d'une
+    exponentielle et d'un polynôme de degré z-2 au plus~», Lignes
+    directrices, chap.~3, IV.2.c, p.~33/40), \textbf{non mise en œuvre}
+    par l'outil.
+
+    \emph{Constat de simulation} (étape (3$'$) de la feuille de route,
+    §~1.52~; décision M710~; spécification d'\code{actuary-approfondi},
+    commentaire 7425776614 de l'issue~\#426~; script
+    \code{tests/mesures/}\allowbreak\code{constat\_biais\_lissage\_quadratique.R}
+    et aide
+    \code{tests/mesures/}\allowbreak\code{outils\_biais\_lissage.R}, hors CI,
+    versés avec la règle de lecture et la prévision par le commit
+    \code{3d3e1d5}, avant tout passage~; test
+    \code{tests/unitaires/}\allowbreak\code{test\_biais\_lissage\_quadratique.R}
+    de la batterie unitaire)~: \textbf{constat de simulation}
+    (section~\ref{sec:statuts}), non résultat établi, qui vaut pour les
+    huit scénarios simulés, sans généralisation. \emph{Plan}~: portefeuille
+    et construction de R15 (portefeuille uniforme de $10^5$ têtes, proportion
+    d'hommes 0,5, entrée de 20 à 75~ans, période 2015--2024, facteurs~1
+    pour \code{H} et~0,6 pour \code{F}, rachat constant de 5~\%), sous trois
+    lois vraies~: \code{GM}, la loi de R15~; \code{PERKS}, de force
+    $\mu(x) = A + B c^x / (1 + B c^x / \psi)$, $A = 2 \cdot 10^{-4}$,
+    $B = 2{,}5 \cdot 10^{-5}$, $c = 1{,}1$, $\psi = 0{,}1$, intégrée
+    exactement sur l'année d'âge, à décélération marquée, \textbf{loi
+    stylisée, non calibrée}, choisie pour que le biais attendu soit
+    positif au bord supérieur (sous les autres lois essayées pour la
+    spécification, Gompertz-Makeham, logistique voisine, Gompertz-Makeham
+    avec une bosse des accidents, il y restait négatif à $z = 3$,
+    $h = 10^4$~; rapporté, spécification, §~1.2)~; \code{QUAD},
+    $q_x = 3 \cdot 10^{-4} + 1{,}6 \cdot 10^{-5} (x - 20)^2$, témoin dont
+    le biais attendu est nul (résultat exact). Huit scénarios, tous sous
+    \code{wh\_quadratique}, plage 20 à 90~ans, $h$ déclaré~: S1
+    (\code{GM}, $z = 3$, $h = 10^4$, pondération \code{exposition}~: plan
+    de R15), S2 ($z = 4$), S3 ($h = 10^6$), S4 ($z = 2$), S5 (pondération
+    \code{uniforme}), sur les jeux \code{GM}~; S6 (\code{PERKS}, comme
+    S1)~; S7 et S8 (\code{QUAD}, comme S1 et S5). 2\,000 jeux \code{GM},
+    2\,000 \code{PERKS} et 1\,000 \code{QUAD}, soit 5\,000~; un même jeu
+    sert à tous les scénarios de sa loi (nombres aléatoires communs),
+    chaque scénario étant estimé marginalement. Graines~: jeu $r$ de la
+    loi $k$ ($k = 1$ \code{GM}, 2 \code{PERKS}, 3 \code{QUAD}) sous
+    $22\,271\,200 + 10\,000 (k - 1) + (r - 1)$, plage
+    $[22\,271\,200~; 22\,301\,199]$ déclarée dans
+    \code{tests/controles/graines\_admises.csv}~; générateur du simulateur
+    (Mersenne-Twister, Inversion, Rejection)~; aucune graine de plan.
+    Chaque jeu passe par \code{construire\_table()} sans lissage, puis,
+    pour chaque scénario, par \code{calculer\_lissage()} avec les
+    arguments que lui passe \code{construire\_table()} (table ou refus et
+    son motif), et par \code{lisser\_quadratique()} segment par segment,
+    qui donne l'ajustement d'une table refusée comme d'une acceptée et
+    $(H_r q)/q$ sur la loi vraie~; la concordance des deux chemins est
+    contrôlée sur tous les jeux. \emph{Règle de lecture} (L0 à~L5),
+    fixée et commitée avant tout passage~: refus de la table, avec
+    intervalle de Clopper-Pearson à 95~\%~(L1)~; hypothèses du biais de
+    lissage, sur la moyenne de $H_r(\hat q_r - q)/q$~(L2)~; signe de
+    l'erreur moyenne de $g/q$ sur toutes les répliques~(L3)~; effet de
+    sélection par le refus, tables acceptées contre refusées~(L4)~;
+    effondrement, $g < q/100$ en un âge de la plage, parmi les tables
+    acceptées~(L5)~; L2 et L3 aux âges 20 et 90, par intervalles
+    asymptotiques à niveau simultané de 95~\% (Bonferroni sur
+    32~intervalles), L4 par intervalles de Welch. \emph{Erreurs}~:
+    l'écart-type de $g/q$ entre répliques est l'erreur d'estimation d'une
+    table à cette exposition~; son quotient par la racine du nombre de
+    répliques est l'erreur Monte-Carlo de la moyenne, seule à décider
+    L2 et~L3. \emph{Prévision} (commitée avant le passage, constante
+    \code{PREVISION} du script~: moyenne de $(H_r q)/q$ sur les jeux 1
+    à~100 de chaque loi, constat de simulation où l'aléa ne tient qu'aux
+    poids~; remesurée par \code{docwriter} le 05/12/2026, mode
+    \code{prevision}, sur \code{5594308}, identique aux 17~chiffres)~:
+    S1, 1,272 (\code{F}) et 1,268 (\code{H}) à 20~ans, 0,914 et 0,904 à
+    90~ans~; S2, 0,977 et 0,977 à 20~ans, 0,992 et 0,991 à 90~ans~; S6,
+    1,027 et 1,029 à 90~ans. L'écart-type asymptotique de $g/q$ que la
+    même constante consigne (approximation asymptotique~: variance
+    binomiale, poids fixés) est, sous S1, de 1,16 (\code{F}) et 0,90
+    (\code{H}) à 20~ans, 0,069 et 0,056 à 90~ans~: au bord inférieur, le
+    biais de lissage est petit devant l'erreur d'estimation d'une table~;
+    à 90~ans, il la dépasse.
+
+    {\sloppy\emph{Passage} (commentaire 7429981025 de la PR~\#463, rapporté~: le
+    passage complet n'est pas rejoué par \code{docwriter})~: le
+    05/12/2026, arbre \code{3d3e1d5} sans modification, R~4.3.3,
+    x86\_64-pc-linux-gnu, BLAS et LAPACK de référence 3.12.0, calcul
+    séquentiel, hors plateforme de référence~; commande
+    \code{LC\_ALL=C.UTF-8 Rscript
+    tests/mesures/constat\_biais\_lissage\_quadratique.R passage}~;
+    empreintes MD5 du script \code{70352cfb814a07b000c9c7a4c9b5ee65} et de
+    l'aide \code{933f4634257bed1c60a372418e1d5919}~; contrôles T0 à~T4
+    réussis, 5\,000 jeux à grille complète, aucune discordance entre les
+    deux chemins, aucune lecture suspendue. Refus (L1) et effondrement
+    (L5), intervalles de Clopper-Pearson à 95~\%~:\par}
+
+    \begin{center}
+    \small
+    \rowcolors{2}{tablerow}{white}
+    \begin{tabular}{@{}p{1.4cm}p{1.2cm}p{4.2cm}p{1.6cm}p{4.0cm}@{}}
+    \rowcolor{tableheader}
+    \textcolor{financeblue}{\textbf{Scénario}} &
+    \textcolor{financeblue}{\textbf{Jeux}} &
+    \textcolor{financeblue}{\textbf{Refus (IC à 95~\%)}} &
+    \textcolor{financeblue}{\textbf{Acceptées}} &
+    \textcolor{financeblue}{\textbf{Effondrement (IC à 95~\%)}} \\
+    S1 & 2\,000 & 378 [0,1721~; 0,2069] & 1\,622 & 6 [0,0014~; 0,0080] \\
+    S2 & 2\,000 & 1\,093 [0,5244~; 0,5685] & 907 & 11 [0,0061~; 0,0216] \\
+    S3 & 2\,000 & 567 [0,2638~; 0,3038] & 1\,433 & 71 [0,0389~; 0,0621] \\
+    S4 & 2\,000 & 2\,000 [0,9982~; 1] & 0 & sans objet \\
+    S5 & 2\,000 & 646 [0,3025~; 0,3440] & 1\,354 & 16 [0,0068~; 0,0191] \\
+    S6 & 2\,000 & 394 [0,1798~; 0,2151] & 1\,606 & 11 [0,0034~; 0,0122] \\
+    S7 & 1\,000 & 468 [0,4367~; 0,4995] & 532 & 3 [0,0012~; 0,0164] \\
+    S8 & 1\,000 & 497 [0,4656~; 0,5285] & 503 & 7 [0,0056~; 0,0285] \\
+    \end{tabular}
+    \end{center}
+
+    \noindent
+    Tous les refus sont des refus \code{lissage\_taux\_hors\_domaine}~;
+    aucun rang déficient. L1~: refus minoritaire en S1, S3, S5, S6 et S7,
+    majoritaire en S2 et S4, non situé par rapport à~1/2 en S8. L2~:
+    32~lignes sur~32 «~compatible avec le biais de lissage attendu~»~: les
+    deux hypothèses ne sont pas contredites sur ces scénarios. L3~:
+    surestimation moyenne constatée à 20~ans en S1, S3 et S6 (deux sexes)
+    et en S5 (\code{H})~; sous-estimation moyenne constatée à 90~ans en
+    S1, S3 et S5, et aux deux âges en S4~; surestimation moyenne constatée
+    à 90~ans en S6, sous la loi \code{PERKS}~; signe non résolu par la
+    simulation (erreur Monte-Carlo) aux quatre lignes de S2, comme la règle
+    le prédisait avant le passage, et en S5 (\code{F}, 20~ans)~; signe non
+    résolu aux huit lignes des témoins S7 et S8, dont le biais attendu est
+    nul~; \textbf{aucun signe contraire au biais attendu}. En S2, la
+    simulation ne résout pas un biais attendu d'environ $-2$~\% à 20~ans
+    et $-1$~\% à 90~ans, que le calcul exact donne sans réplication. L4~: effet de sélection constaté à
+    20~ans en S1, S2 et S5 à S8 (moyenne des tables acceptées supérieure à
+    celle des refusées) et aux quatre lignes de S3 (inférieure)~; non
+    constaté à 90~ans hors de S3~; non mesurable en S4~: une statistique
+    calculée sur les seules tables acceptées ne mesure pas le biais de la
+    méthode. L5~: effondrement constaté dans les sept scénarios qui ont
+    des tables acceptées, témoins compris~; sous S7 et S8, où
+    $(H - I)q = 0$, l'identité $g - q = H(\hat q - q)$ le rapporte tout
+    entier à l'erreur aléatoire. Aucune conclusion «~établie~».
   \item \textbf{Règle de la force} (\code{REGLE\_FORCE\_LISSAGE})~: la
     table lissée ne stocke que $q$~; la force se lit par la règle unique du
     moteur, $\mu_x = -\ln(1 - q_x)$, force constante sur l'année d'âge
@@ -15447,7 +15738,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     problème quadratique (minimum unique dès qu'au moins $z$ cellules ont un
     poids non nul), valeur calculée par QR, approximation numérique~;
     estimateur lissé, sans propriété de maximum de vraisemblance ni
-    d'absence de biais~; aucun intervalle restitué (le bootstrap par têtes
+    d'absence de biais (biais de lissage, «~Biais de lissage aux bords~»,
+    ci-dessus)~; aucun intervalle restitué (le bootstrap par têtes
     d'E2.14 est hors périmètre)~; \code{table\_lissee/levier},
     texte du statut~: «~approximation numérique~: élément diagonal de la
     matrice de lissage de la cellule, w\_i V\_ii (résolution QR, R base)~;
@@ -16064,8 +16356,11 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     signalé, «~\%d cellule(s) consécutive(s) du bord inférieur (âge(s)
     \ldots)~» ou «~\ldots{} du bord supérieur \ldots~», deux bords joints
     par «~et~», les âges séparés par une virgule. Sous
-    \code{wh\_quadratique}, le défaut de bord est d'une autre nature, une
-    surestimation, et n'est pas signalé (issue~\#426). \emph{Limite~:
+    \code{wh\_quadratique}, l'écart de bord est d'une autre nature~: un
+    biais de lissage, de signe non fixé par la méthode, que les suites de
+    bord sans décès ne repèrent pas~; il n'est pas signalé
+    (section~\ref{sec:lissage-quadratique}, «~Biais de lissage aux
+    bords~»~; issue~\#426). \emph{Limite~:
     effondrement intérieur non signalé} (Q4~(a)). Un $\hat q$ très petit
     entre deux âges qui portent des décès n'est pas une suite de bord~:
     l'avertissement ne s'y déclenche pas. Cas d'origine de
@@ -16586,6 +16881,18 @@ dans la plage de la branche (\code{tests/controles/graines\_admises.csv}).
 du document~; le statut des bornes (\code{STATUTS\_LISSAGE\_POISSON}) le
 dit~: «~couverture fréquentiste non établie (aucun constat de simulation
 versé)~» (issue~\#246).\par}
+
+\medskip
+\noindent
+{\sloppy\textbf{Constat du biais de lissage de \code{wh\_quadratique} aux
+bords} (\code{tests/mesures/}\allowbreak\code{constat\_biais\_lissage\_quadratique.R},
+hors CI~; issue~\#426)~: \textbf{constat de simulation}, huit scénarios,
+règle de lecture et prévision commitées avant le passage~; plan, graines,
+résultats et statuts à la section~\ref{sec:lissage-quadratique},
+«~Biais de lissage aux bords~». \code{tests/unitaires/}\allowbreak\code{test\_biais\_lissage\_quadratique.R}
+en vérifie les outils (graines, lois, reproductibilité d'une réplique,
+règle de lecture sur des résumés écrits à la main), sans afficher aucun
+taux.\par}
 
 \medskip
 \noindent
@@ -31841,6 +32148,11 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     S11~; chap.~3, IV.2.a (p.~31 et 32/40) et IV.2.d (p.~33/40), lus sur
     le même PDF (corps de l'issue~\#223, lecture sur l'image~; texte
     extrait de ces pages relu le 12/11/2026)~; section~\ref{sec:lissage-quadratique}~;
+    chap.~3, IV.2.a (p.~31/40, «~hypothèse implicite~») et IV.2.c (p.~33/40, fonction de référence de Lowrie),
+    citations relues le 05/12/2026 sur le texte extrait du même PDF,
+    retéléchargé à l'adresse ci-dessus (SHA-256 remesuré,
+    identique)~; section~\ref{sec:lissage-quadratique}, «~Biais de
+    lissage aux bords~» (issue~\#426)~;
     chap.~4, II (p.~36-38) et III.1 (p.~38), citations contrôlées par
     \code{regulatory} sur le rendu des p.~1 et 36 à~38 du même PDF
     (issue~\#248)~; section~\ref{sec:coherence-regularite}~; chap.~1,
