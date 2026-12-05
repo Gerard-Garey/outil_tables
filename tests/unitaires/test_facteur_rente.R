@@ -572,3 +572,111 @@ verifier("refus (N) ordre : la fermeture principale K2 refusée l'est avant sa v
 verifier("refus (N) valeur dégénérée sous omega' (Denuit-Goderniaux, c réajusté) : mention « variante d'âge de fin de table 120 » dans le message (valeurs_denuit_goderniaux(), appel direct ; mutation : mention absente)",
          controle(refus_de(tablexp:::valeurs_denuit_goderniaux(-1, 90, 120, c(sexe = "H"), 120)), "denuit_goderniaux_valeur_degeneree",
                   fragment = "Fermeture (Denuit-Goderniaux), variante d'âge de fin de table 120, segment sexe = « H »"))
+
+# --- E. Contre-vérification par lifecontingencies (#438) -----------------------------
+#
+# facteur_rente() contre les valeurs axn_advance (ä, à échoir), axn_arrears (a,
+# échu) et exn_curtate (e, au taux 0) du package lifecontingencies, sur les jeux
+# J1 à J4 de tests/contre_verification/jeu_facteur_rente.csv (J1 : Gompertz-
+# Makeham fermée en 110 ; J2 : la même sans q = 1, convention R1 ; J3 :
+# Gompertz-Makeham puis Kannisto, fermée en 120 ; J4 : q = 0 puis q = 1 - 1e-12,
+# convention R1). Relevé valeurs_facteur_rente_lifecontingencies.csv, produit
+# hors CI par tests/contre_verification/facteur_rente_lifecontingencies.R
+# (commit 11a280a, R 4.3.3, lifecontingencies 1.6.0, étalonnage E1 à E3
+# conforme ; ADR 0002, troisième annotation du 16/10/2026 ; M682 (i)), lu ici à
+# l'exécution : décision du mainteneur du 05/12/2026, précédents
+# test_lissage_quadratique.R, section I, et test_fermeture.R (relevé ELT). Le
+# test contrôle l'en-tête du relevé (version de R, version de
+# lifecontingencies, étalonnage) et sa couverture (jeu, âge, grandeur, taux de
+# la grille du script) : un relevé tronqué ou régénéré sous une autre version
+# fait échouer le test, il ne passe pas en silence.
+# Statut : contre-vérification, tolérance de MESURE et non borne garantie :
+# écart relatif <= 1e-12, contre des écarts maximaux mesurés de 2,33e-15 sur ä
+# (J3), 2,11e-15 sur a (J3) et 4,44e-16 sur e (J1 à J3) ; marge d'environ 4e2.
+# Un dépassement n'est pas à absorber en élargissant la tolérance : question à
+# actuary. Écart de convention (spécification de #432, § 4) : aucun mesuré ; la
+# convention R1 (J2, J4 : somme jusqu'au dernier âge à valeur, terme compris)
+# est celle d'axn() et d'exn() quand n est passé (étalonnage E3 conforme, relevé).
+# Non couvert, par construction du script : le nombre de termes `n` par défaut
+# d'axn() et d'exn() (toujours passé explicitement au relevé), e̊ (exn(type =
+# "complete"), contre-vérifié par FR1 et FR5), les taux hors de 0 à 5 %.
+
+FICHIER_FR_LC <- file.path(RACINE, "tests", "contre_verification", "valeurs_facteur_rente_lifecontingencies.csv")
+FICHIER_JEU_FR <- file.path(RACINE, "tests", "contre_verification", "jeu_facteur_rente.csv")
+VERSION_LC <- "# lifecontingencies : 1.6.0"
+TOL_LC <- 1e-12
+AGES_LC <- c(0L, 20L, 50L, 65L, 85L, 100L, 105L)
+TAUX_LC <- c(0, 0.01, 0.025, 0.05)
+PAIEMENT_LC <- c(axn_advance = "a_echoir", axn_arrears = "echu", exn_curtate = "echu")
+CONVENTION_LC <- c(J1 = "fermee", J2 = "R1", J3 = "fermee", J4 = "R1")
+# Relevé et jeux lus une fois ; NULL si l'un des fichiers manque.
+LC <- local({
+  if (!file.exists(FICHIER_FR_LC) || !file.exists(FICHIER_JEU_FR)) return(NULL)
+  l <- readLines(FICHIER_FR_LC, warn = FALSE, encoding = "UTF-8")
+  v <- utils::read.csv(text = l[!startsWith(l, "#")], colClasses = "character", stringsAsFactors = FALSE)
+  v$age <- as.integer(v$age); v$taux <- as.numeric(v$taux); v$valeur <- as.numeric(v$valeur)
+  j <- utils::read.csv(FICHIER_JEU_FR, comment.char = "#", stringsAsFactors = FALSE,
+                       colClasses = c("character", "integer", "character", "character"))
+  j$qx <- as.numeric(j$qx)
+  list(entete = l[startsWith(l, "#")], releve = v, jeu = j)
+})
+absent_lc <- "relevé ou jeu absent (à produire par facteur_rente_lifecontingencies.R)"
+# q d'un jeu, par âge croissant (âges 0 à n - 1).
+q_lc <- function(j) { t <- LC$jeu[LC$jeu$jeu == j, , drop = FALSE]; t$qx[order(t$age)] }
+# Dernier âge à valeur : dernier âge du jeu (fermée) ou âge qui le suit (R1).
+dernier_lc <- function(j) length(q_lc(j)) - 1L + if (identical(unname(CONVENTION_LC[j]), "R1")) 1L else 0L
+# Écarts relatifs de facteur_rente(q, ...) au relevé, pour la grandeur g du jeu j ;
+# f remplace la fonction éprouvée et taux_f le taux passé (témoins).
+ecarts_lc <- function(j, g, q = q_lc(j), paiement = PAIEMENT_LC[[g]], f = FR, taux_f = identity) {
+  w <- LC$releve[LC$releve$jeu == j & LC$releve$grandeur == g, , drop = FALSE]
+  m <- vapply(seq_len(nrow(w)), function(k) f(q, 0, w$age[k], taux_f(w$taux[k]), paiement)$valeur[1L, 1L], 0)
+  abs(m / w$valeur - 1)
+}
+verifier("CV-LC1 (N) en-tête du relevé de facteur_rente() par lifecontingencies : version de R, version de lifecontingencies (1.6.0), date, étalonnage E1 (écarts <= 1e-12), E2 (getOmega() = 2) et E3 (R1) conforme (mutation : relevé régénéré sous une autre version ou étalonnage en échec)",
+         if (is.null(LC)) absent_lc else {
+           h <- LC$entete
+           e1 <- grep("^# etalonnage E1 : ecarts relatifs ", h, value = TRUE)
+           ec <- if (length(e1) == 1L) as.numeric(strsplit(sub(" \\(<= 1e-12\\)$", "", sub("^# etalonnage E1 : ecarts relatifs ", "", e1)), ", ")[[1L]]) else NA_real_
+           ok <- function(cond, msg) if (isTRUE(cond)) TRUE else msg
+           tous(list(
+             r = ok(sum(grepl("^# R : R version [0-9]+\\.[0-9]+\\.[0-9]+ ", h)) == 1L, "en-tête : version de R absente"),
+             lc = ok(VERSION_LC %in% h, sprintf("en-tête : « %s » absent", VERSION_LC)),
+             date = ok(sum(grepl("^# date : [0-9]{4}-[0-9]{2}-[0-9]{2} ", h)) == 1L, "en-tête : date absente"),
+             e1 = ok(length(ec) == 3L && !anyNA(ec) && all(ec <= 1e-12), "étalonnage E1 absent ou en échec"),
+             e2 = ok("# etalonnage E2 : getOmega() = 2" %in% h, "étalonnage E2 absent ou en échec"),
+             e3 = ok(sum(grepl("^# etalonnage E3 \\(R1\\) : .*: conforme$", h)) == 1L, "étalonnage E3 (R1) absent ou non conforme")))
+         })
+verifier("CV-LC2 (N) jeu fixé et couverture du relevé : J1 à J4 (âges 0 à n - 1 contigus ; q = 1 au dernier âge des jeux fermés J1 et J3, q < 1 partout sous R1 pour J2 et J4) ; le relevé porte, par jeu, exactement les âges de la grille (0, 20, 50, 65, 85, 100, 105) inférieurs au dernier âge à valeur, aux taux 0, 1 %, 2,5 % et 5 % pour ä et a, au taux 0 pour e, sans doublon ni valeur manquante (mutation : ligne du relevé supprimée ou dupliquée)",
+         if (is.null(LC)) absent_lc else {
+           ok <- function(cond, msg) if (isTRUE(cond)) TRUE else msg
+           cle <- function(a, g, i) sprintf("%d|%s|%.17g", a, g, i)
+           tous(setNames(lapply(names(CONVENTION_LC), function(j) {
+             t <- LC$jeu[LC$jeu$jeu == j, , drop = FALSE]; q <- q_lc(j); d <- dernier_lc(j); ages <- AGES_LC[AGES_LC < d]
+             attendu <- c(as.vector(outer(ages, TAUX_LC, function(a, i) cle(a, "axn_advance", i))),
+                          as.vector(outer(ages, TAUX_LC, function(a, i) cle(a, "axn_arrears", i))), cle(ages, "exn_curtate", 0))
+             w <- LC$releve[LC$releve$jeu == j, , drop = FALSE]
+             ok(identical(sort(t$age), 0:(length(q) - 1L)) && identical(unique(t$convention), unname(CONVENTION_LC[j])) &&
+                  !anyNA(q) && all(q >= 0 & q <= 1) &&
+                  (if (identical(unname(CONVENTION_LC[j]), "R1")) all(q < 1) else q[length(q)] == 1 && all(q[-length(q)] < 1)) &&
+                  identical(sort(cle(w$age, w$grandeur, w$taux)), sort(attendu)) && !anyNA(w$valeur) && all(w$valeur > 0),
+                sprintf("jeu %s : jeu fixé ou couverture du relevé différents de l'attendu (%d lignes au relevé, %d attendues)",
+                        j, nrow(w), length(attendu)))
+           }), names(CONVENTION_LC)))
+         })
+for (jj in names(CONVENTION_LC))
+  verifier(sprintf("CV-LC3 (N) %s (%s) : ä (axn_advance, a_echoir), a (axn_arrears, echu) et e (exn_curtate, echu au taux 0) de facteur_rente() égaux à ceux de lifecontingencies à 1e-12 en relatif, à tous les âges et taux du relevé (écarts maximaux mesurés <= 2,33e-15 ; mutation : sum(e[-1L]) -> sum(e) dans la branche échue, terme du dernier âge à valeur omis sous R1, taux ou q altéré)",
+                   jj, CONVENTION_LC[[jj]]),
+           if (is.null(LC)) absent_lc else {
+             tous(setNames(lapply(names(PAIEMENT_LC), function(g) {
+               e <- ecarts_lc(jj, g); n <- sum(LC$releve$jeu == jj & LC$releve$grandeur == g)
+               if (length(e) == n && n > 0L && !anyNA(e) && max(e) <= TOL_LC) TRUE
+               else sprintf("%d écart(s) comparé(s) sur %d, écart relatif maximal %.3g", length(e), n, suppressWarnings(max(e)))
+             }), names(PAIEMENT_LC)))
+           })
+verifier("CV-LC4 (N) témoin de sensibilité de la comparaison : un taux altéré de 1e-9 en relatif, ou le terme du dernier âge à valeur omis sous R1 (J2, q du dernier âge retiré), ou le paiement échu confronté à ä, donnent un écart relatif > 1e-12 au relevé (la tolérance de CV-LC3 ne rend pas la comparaison vide ; mutations mesurées : 8,6e-10, 7,5e-3 et 0,55 sur J1 et J2)",
+         if (is.null(LC)) absent_lc else {
+           tous(list(
+             taux = all(vapply(names(CONVENTION_LC), function(j) max(ecarts_lc(j, "axn_advance", taux_f = function(i) i * (1 + 1e-9))) > TOL_LC, NA)),
+             dernier_age = { q <- q_lc("J2"); max(ecarts_lc("J2", "axn_advance", q = q[-length(q)])) > TOL_LC },
+             paiement = all(vapply(c("J1", "J2"), function(j) max(ecarts_lc(j, "axn_advance", paiement = "echu")) > TOL_LC, NA))))
+         })
