@@ -954,20 +954,34 @@ verifier("T53 (N) refus de K2, un cas par motif, module fermeture, segment dans 
     sans_deces = controle(refus_de(k2_direct(ex_de(80:100, E, rep(0, 21L)))), "kannisto_k2_sans_deces"),
     dernier = controle(dern, "kannisto_k2_non_convergence", fragment = "« iterations »") &&
       identical(dern$details$segment, c(sexe = "H")),
+    # (b) : texte de l'issue #453 ; « maximum local strict » absent (J non définie positive n'exclut pas un maximum local strict)
     information = !tablexp:::information_definie_positive(matrix(1, 2L, 2L)) &&
       tablexp:::information_definie_positive(diag(2)) &&
-      isTRUE(controle(info, "kannisto_k2_information_non_definie_positive", fragment = "observée")) &&
-      !grepl("de Fisher", conditionMessage(info), fixed = TRUE),
+      isTRUE(controle(info, "kannisto_k2_information_non_definie_positive",
+                      fragment = c("au point atteint (ln b = ", "après 2 itération(s)",
+                                   "la condition suffisante du second ordre n'est pas vérifiée (matrice d'information observée J non définie positive)",
+                                   "le point stationnaire n'est pas établi comme maximum local"))) &&
+      !grepl("de Fisher", conditionMessage(info), fixed = TRUE) &&
+      !grepl("maximum local strict", conditionMessage(info), fixed = TRUE) &&
+      identical(info$details$iterations, 2L) && identical(info$details$etat, "information"),
     information_ni_j_ni_i = isTRUE(controle(info_a, "kannisto_k2_information_non_definie_positive",
-                                            fragment = c("observée", "de Fisher", "après 2 itération(s)"))),
-    # (c) : message « de Fisher », sans le texte du cas (a) ; tue la mutation qui retire le test de l'état (#445)
+                                            fragment = c("observée", "de Fisher", "après 2 itération(s)", "le maximum peut ne pas exister"))) &&
+      identical(info_a$details$iterations, 2L) && identical(info_a$details$etat, "information"),
+    # (c) : message « de Fisher », sans le texte du cas (a) ; tue la mutation qui retire le test de l'état (#445) ;
+    # J définie positive : « maximum local strict atteint au seuil de convergence », seuls les intervalles sont non définis (#453)
     information_convergee = isTRUE(controle(info_c, "kannisto_k2_information_non_definie_positive",
-                                            fragment = "de Fisher")) &&
-      !grepl("ni la matrice", conditionMessage(info_c), fixed = TRUE),
-    # (a) par le chemin réel, sans injection (#445) ; ni itérations, ni ln b, ni c contrôlés (libm)
+                                            fragment = c("maximum local strict atteint au seuil de convergence",
+                                                         "après 2 itération(s) ; matrice d'information observée J définie positive",
+                                                         "mais l'information de Fisher n'est pas définie positive : les intervalles ne sont pas définis",
+                                                         "de Fisher"))) &&
+      !grepl("ni la matrice", conditionMessage(info_c), fixed = TRUE) &&
+      !grepl("condition suffisante", conditionMessage(info_c), fixed = TRUE) &&
+      identical(info_c$details$iterations, 2L) && identical(info_c$details$etat, "convergee"),
+    # (a) par le chemin réel, sans injection (#445) ; ni itérations, ni ln b, ni c contrôlés en valeur (libm) ;
+    # `details$iterations` présent, entier de longueur 1 (#453)
     information_ni_j_ni_i_reel = isTRUE(controle(info_r, "kannisto_k2_information_non_definie_positive",
-                                                 fragment = "ni la matrice d'information observée")) &&
-      identical(info_r$details$etat, "information"),
+                                                 fragment = c("ni la matrice d'information observée", "le maximum peut ne pas exister"))) &&
+      identical(info_r$details$etat, "information") && is.integer(info_r$details$iterations) && length(info_r$details$iterations) == 1L,
     pente = controle(dec, "kannisto_k2_pente_non_positive") && dec$details$c < 0))
 })
 # Branche `information` d'ajuster_kannisto_k2() (constat M1 de l'audit de
