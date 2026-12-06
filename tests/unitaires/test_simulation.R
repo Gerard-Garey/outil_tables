@@ -2420,8 +2420,9 @@ for (k in CAS_149) for (va in list(list(taux = 0.5), list(nombre = 0), list(nomb
 # Témoins admis (annotation, (b), avant-dernière ligne ; critère (ii) de la
 # spécification) : même déclaration sur une cause non nulle, ou cible qui
 # contient « en_cours » admise par le type, ou type de tête sans décès
-# requis. Constat de simulation (n = 2 000, graine du jeu 11, graine des
-# défauts 12) : éligibles 1 009, 16 et 1 984, mesurés identiques avant #149
+# requis. Constat de mesure (CONTEXT.md, « Constat de mesure ») sur un jeu
+# tiré une fois (n = 2 000, graine du jeu 11, graine des défauts 12), rapporté
+# à aucune loi : éligibles 1 009, 16 et 1 984, mesurés identiques avant #149
 # (5c31c3a) ; recoupés par une identité exacte sur le jeu propre.
 verifier("défauts (#149) : témoins admis, mêmes nombres d'éligibles qu'avant #149 (décès nul, uniforme_multi, tete_sexe_incoherent : 1 009 ; rachat nul, sortie_manquante, cible deces : 16 ; rachat nul, cause_manquante, cible rachat et en_cours : 1 984), égaux au décompte du jeu propre", {
   pu <- modifyList(PU_CV, list(n = 2000)); pum <- modifyList(PUM_149, list(n = 2000))
