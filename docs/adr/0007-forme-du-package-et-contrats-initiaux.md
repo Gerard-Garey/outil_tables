@@ -1158,3 +1158,26 @@ Rédigée par `architect-approfondi` à l'étape (0′) de `claude/fermeture` (B
 Issues : #430, #431, #432, #433. Décisions M630, M647, M648, M651. ADR 0020 ; ADR 0012, 0015 et 0017 (annotations du même jour). Branche `claude/fermeture`, PR #429.
 
 *Acceptation du 01/12/2026* (étape (0′) de B46, par `architect-approfondi`, tête `3763959`) : l'ADR 0020 est **accepté** par le mainteneur (M652) ; la présente annotation **prend effet** à cette date. Deux précisions de l'acceptation touchent le contrat « format du plan » sans changer sa grammaire : (i) `methode` reste une chaîne unique par plan (point E ; ADR 0020, point 16.8) ; (ii) la fonction de contrôle de l'étape `fermeture` reçoit la `plage_ages` de l'étape productrice et refuse, dans `valider_plan()`, un ω inférieur ou égal à son dernier âge, ω = dernier âge + 1 restant admis (R2 ; ADR 0020, point 16.2). Le reste de l'annotation est inchangé. Décisions M652, M653.
+
+## Annotation du 6 décembre 2026 (proposée) — point 11.1 : fichiers de la batterie unitaire exécutés en sous-processus parallèles, sortie et bilan identiques au mode séquentiel (#478, option F478 (ii))
+
+Rédigée par `architect-approfondi` à l'étape (0″) de B52 (`claude/ci-mesures-rapport`, PR #482), arbre à `8fa0d83`. Le texte ci-dessus, annotations comprises, n'est pas réécrit. **Statut : proposée** ; elle ne prend effet que si le mainteneur retient la parallélisation (D10 (a) ou (c) du § 1.55 de `docs/feuille-de-route.md`), à la date de sa décision, notée ici. Contexte et chronométrages : ADR 0008, annotation proposée du même jour, (a) et (c).
+
+**(a) Ce qui change.** Le point 11.1 dit que `tests/test_unitaires.R` « lance chaque `tests/unitaires/test_*.R` dans son environnement ». La phrase reste vraie ; s'y ajoute un mode d'exécution :
+
+1. **Commandes inchangées** : les trois batteries de `CLAUDE.md` (« Commandes ») gardent leur commande, leur ordre et leur contrat (installation dans une bibliothèque temporaire, `R.version.string`, ligne de bilan, code de sortie non nul en cas d'échec) ; `Rscript tests/controles/identite_batteries.R` n'est pas touché.
+2. **Exécution parallèle par fichier** : sous un système POSIX, les fichiers sont exécutés dans des processus fils (`parallel::mclapply`, priorité `base` ; un fils par fichier, sans préaffectation, dans un ordre fixé (par exemple les plus gros fichiers d'abord)), l'installation restant faite une fois, avant, par le processus parent. Chaque fils exécute son fichier comme le mode séquentiel (environnement neuf, `quit`, `q` et `bilan` neutralisés, lecture par `analyser_fichier()`), capte sa sortie en octets et rend ses lignes d'assertion au parent.
+3. **Sortie et bilan identiques** : le parent affiche les sorties dans l'ordre alphabétique des fichiers, octet pour octet comme le mode séquentiel, puis un seul `bilan()`. La liste des triplets (fichier, nom du test, statut) est identique dans les deux modes ; seule la ligne « Durée » diffère.
+4. **Défaillances** : un fils qui meurt, sort par `quit()` ou ne rend pas ses lignes compte comme un échec nommé du fichier (« chargement complet du fichier »), jamais comme un fichier sans test ; un succès inattendu fait échouer la batterie comme en mode séquentiel.
+5. **Mode séquentiel** : hors POSIX (le poste Windows : `mclapply` n'y fork pas), et sur demande par une variable d'environnement documentée dans `README.md` (nom indicatif `TABLEXP_FILS=1`) ; nombre de fils par défaut : celui des processeurs, borné.
+6. **Indépendance des fichiers** : aucun fichier ne dépend de l'état laissé par un autre (options, variables d'environnement, graine globale, répertoire courant, fichiers temporaires). Le mode séquentiel ne le garantissait pas ; le mode parallèle le rend observable. Une dépendance révélée se corrige dans le fichier de test, sans changer d'attendu.
+
+**(b) Tests.** `tests/unitaires/test_harnais.R` (témoins du lanceur, `--dossier`) couvre le mode parallèle : assertion fausse → code non nul ; échec attendu qui réussit → échec ; fils qui meurt → échec nommé ; sorties dans l'ordre alphabétique quel que soit l'ordre de fin des fils. Critère de mise en œuvre : liste des triplets et décompte identiques entre les deux modes, sous `C.UTF-8` et sous la locale C, sur le dépôt entier (sortie citée dans le commit).
+
+**(c) Scission de `tests/unitaires/test_controles.R`.** Le fichier, plus long que le quart de la batterie (ADR 0008, annotation proposée, (a)), est scindé par sections en fichiers `test_controles_*.R` dont aucun ne dépasse sensiblement le quart de la durée de la batterie ; les fonctions communes (`controle()`, `echoue()`, `passe()`…) vont dans un fichier d'aide de `tests/unitaires/` dont le nom ne commence pas par `test_`, chargé par chaque fichier ; assertions, noms et décompte inchangés.
+
+**(d) Ce que l'annotation ne règle pas** : la reproductibilité d'un calcul du moteur sous `parallel` (bootstrap, Q31 ; ADR 0008, « Ce que l'ADR ne règle pas ») ; la parallélisation de la batterie de reproductibilité (non proposée : 198 s en médiane, ADR 0008, annotation proposée, (a)).
+
+**Effet sur les résultats** : aucun ; aucun code du package, aucune référence touchés.
+
+Issues : #478 ; #170 (affichage des lignes « [sauté] » sous la locale C, si D12 (a)). Décisions M765 ; D10 à D12 (proposées). ADR 0008 (annotation proposée du même jour).

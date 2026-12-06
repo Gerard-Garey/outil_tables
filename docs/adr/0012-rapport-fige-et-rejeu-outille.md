@@ -578,3 +578,18 @@ Rédigée par `architect-approfondi` à l'étape (0′) de `claude/fermeture` (B
 Issues : #430, #431, #432, #433. Décisions M647, M648. ADR 0020 ; ADR 0007 et 0017 (annotations du même jour). Branche `claude/fermeture`, PR #429.
 
 *Acceptation du 01/12/2026* (étape (0′) de B46, par `architect-approfondi`, tête `3763959`) : l'ADR 0020 est **accepté** par le mainteneur (M652) ; la présente annotation **prend effet** à cette date, avec deux précisions de (c). (i) **Point H tranché : option (a)**. La mention best estimate n'est pas écrite ; à sa place, par segment fermé, un texte fixe sans citation de texte, valable pour tout usage : « Les valeurs de la zone fermée résultent d'une hypothèse de construction (méthode m, âge de fin de table ω déclaré), non de l'observation ; leur justification, pour l'usage auquel la table est destinée, incombe à l'utilisateur de la table et, pour une table certifiée, au certificateur. » (phrase de `regulatory`) ; m et ω sont lus dans `x$table$zone_fermee`, sans calcul ; l'art. 22 du règlement délégué (UE) 2015/35 n'est cité nulle part dans le rapport ; l'écart à la lettre de M647 (A9) est documenté, et la mention conditionnelle est à rétablir avec E3.8 (ADR 0020, points 11.3 et 16.10). (ii) Texte de la mention de table non fermée : celui de l'ADR 0020, point 16.13, visé au rendu ; il lit `plage_ages` dans le plan. Décision M652.
+
+## Annotation du 6 décembre 2026 — point 2.9 : la durée du rendu est un chronométrage, non un constat de mesure (#478 ; précision de vocabulaire d'`actuary`)
+
+Rédigée par `architect-approfondi` à l'étape (0″) de B52 (`claude/ci-mesures-rapport`, PR #482, tête `8fa0d83`), sur la précision de vocabulaire proposée par `actuary` à l'étape (0′)(a) (message du commit `8fa0d83`). Le texte ci-dessus, annotations comprises, n'est pas réécrit.
+
+Le point 2.9 range sous « constat de mesure » deux grandeurs de nature différente : « Taille du document et durée du rendu sur R1 à R6 : constat de mesure consigné dans le commit, sans seuil ». Il est antérieur à l'entrée « Constat de mesure » de `CONTEXT.md` (ajoutée le 01/12/2026, M640), qui exige qu'un constat de mesure soit déterministe : rejoué, il redonne la même sortie.
+
+- La **taille du document** (nombre d'octets du rapport figé rendu sur R1 à R6) est un **constat de mesure** : à code, plan et plateforme identiques, le rendu redonne les mêmes octets (point 2.9 : « le rendu lit l'objet sans le modifier »).
+- La **durée du rendu** est un **chronométrage** (`CONTEXT.md`, entrée ajoutée le même jour) : deux passages diffèrent selon la charge de la machine ; elle vaut pour la machine et le moment du relevé, ne fonde aucun verdict et n'est pas un constat de mesure.
+
+La clause « sans seuil » du point 2.9 est inchangée et s'applique aux deux grandeurs. Les durées citées par le commit visé au point 2.9 restent lisibles comme des chronométrages.
+
+**Effet sur les résultats** : aucun. Vocabulaire seul ; aucun code, aucun test, aucune référence touchés.
+
+Issues : #478 ; #87 (critère 7). ADR 0008 (annotation du même jour).
