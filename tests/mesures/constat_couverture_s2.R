@@ -143,6 +143,7 @@ if (!isTRUE(l10n_info()[["UTF-8"]])) {
   bilan()
 }
 installer_tablexp(RACINE)
+sys.source(file.path(RACINE, "tests", "mesures", "outils_etat_arbre.R"), envir = globalenv())
 
 # --- paramètres ----------------------------------------------------------------
 ARGS <- commandArgs(trailingOnly = TRUE)
@@ -318,15 +319,17 @@ imprimer <- function(df) { o <- options(width = 250); on.exit(options(o)); print
 # --- exécution -----------------------------------------------------------------------
 proc <- if (file.exists("/proc/cpuinfo")) sub("^.*:\\s*", "", grep("^model name", readLines("/proc/cpuinfo"), value = TRUE)[1L]) else NA
 nproc <- suppressWarnings(tryCatch(system2("nproc", stdout = TRUE), error = function(e) NA_character_))
-arbre <- suppressWarnings(tryCatch(system2("git", c("-C", RACINE, "rev-parse", "HEAD"), stdout = TRUE, stderr = FALSE),
-                                   error = function(e) NA_character_))
-modifs <- suppressWarnings(tryCatch(system2("git", c("-C", RACINE, "status", "--porcelain"), stdout = TRUE, stderr = FALSE),
-                                    error = function(e) NA_character_))
+# État de l'arbre : etat_arbre() (tests/mesures/outils_etat_arbre.R) lit les codes de sortie de git et
+# contrôle que la racine est celle du dépôt (#481 ; suite de #468) ; affichage seul (M760, M770).
+etat <- etat_arbre(RACINE)
 cat(sprintf("Plateforme : %s ; %s ; processeur %s ; cœurs disponibles (nproc) %s, détectés (detectCores) %d ; BLAS %s ; LAPACK %s ; calcul séquentiel\n",
             R.version.string, R.version$platform, proc, nproc[1L], parallel::detectCores(), extSoftVersion()[["BLAS"]],
             La_library()))
-cat(sprintf("Arbre : %s ; fichiers modifiés ou non suivis (git status --porcelain) : %d\n",
-            if (length(arbre)) arbre[1L] else NA, length(modifs)))
+if (etat$consigne) {
+  cat(sprintf("Arbre : %s ; fichiers modifiés ou non suivis (git status --porcelain) : %d\n", etat$tete, length(etat$modifies)))
+} else {
+  cat(sprintf("Arbre : %s ; état de l'arbre non consigné\n", etat$motif))
+}
 cat(sprintf("Paramètres : R = %d jeux ; n = %.0f têtes ; grille %s ; niveau %.2f ; âges %d à %d ; tests à %.2f\n",
             R_JEUX, N_TETES, paste(G_DEUX, collapse = ", "), NIVEAU, min(AGES), max(AGES), ALPHA_TEST))
 cat(sprintf("Graines : jeu r sous %d + r, de %d à %d (jeux 1 à 1000 : ceux du passage consigné de #188)\n",

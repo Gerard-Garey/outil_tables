@@ -189,6 +189,10 @@
 #  SHA du commit de la règle) ; essai : R jeux par loi (défaut 20, au plus
 #  20), ESSAI SANS LECTURE : n'en sortent que les durées et les booléens des
 #  contrôles (aucun décompte de refus, aucun g/q, aucune fréquence).
+#  T0 (état de l'arbre consigné : racine du dépôt, tête et état lus ; M760,
+#  M770, décision du 06/12/2026) : en mode passage, s'il échoue, le script
+#  s'arrête aussitôt (bilan(), code de sortie non nul), sans lancer le
+#  calcul ; en essai et en prevision, il s'affiche seulement.
 # -----------------------------------------------------------------------------
 
 local({
@@ -206,6 +210,7 @@ if (!isTRUE(l10n_info()[["UTF-8"]])) {
 }
 installer_tablexp(RACINE)
 sys.source(file.path(RACINE, "tests", "mesures", "outils_biais_lissage.R"), envir = globalenv())
+sys.source(file.path(RACINE, "tests", "mesures", "outils_etat_arbre.R"), envir = globalenv())
 
 # --- paramètres (spécification, § 2 et 5) -----------------------------------------
 ARGS <- commandArgs(trailingOnly = TRUE)
@@ -272,40 +277,33 @@ PREVISION <- data.frame(
 
 # --- T0 : consignation -------------------------------------------------------------
 proc <- if (file.exists("/proc/cpuinfo")) sub("^.*:\\s*", "", grep("^model name", readLines("/proc/cpuinfo"), value = TRUE)[1L]) else NA
-# Lecture git : statut = NA si `git` est absent (system2 échoue), code de sortie sinon
-# (0 = réussite ; 128 hors dépôt git) ; la sortie standard seule ne le distingue pas.
-lire_git <- function(...) {
-  sortie <- suppressWarnings(tryCatch(system2("git", c("-C", RACINE, ...), stdout = TRUE, stderr = FALSE),
-                                      error = function(e) NULL))
-  if (is.null(sortie)) return(list(statut = NA_integer_, sortie = character(0)))
-  statut <- attr(sortie, "status")
-  list(statut = if (is.null(statut)) 0L else as.integer(statut), sortie = as.character(sortie))
-}
-git_tete <- lire_git("rev-parse", "HEAD")
-git_etat <- lire_git("status", "--porcelain")
-arbre_consigne <- identical(git_tete$statut, 0L) && identical(git_etat$statut, 0L) && length(git_tete$sortie) > 0L
-arbre <- if (arbre_consigne) git_tete$sortie[1L] else NA_character_
-modifs <- if (arbre_consigne) git_etat$sortie else character(0)
+# État de l'arbre : etat_arbre() (tests/mesures/outils_etat_arbre.R) lit les codes de sortie de git et
+# contrôle que la racine est celle du dépôt (#481 ; suite de #468).
+etat <- etat_arbre(RACINE)
+arbre_consigne <- etat$consigne
+arbre <- etat$tete
+modifs <- etat$modifies
 cat(sprintf("\n=== T0 : consignation (mode %s%s) ===\n", MODE, if (identical(MODE, "essai")) ", ESSAI SANS LECTURE" else ""))
 cat(sprintf("Plateforme : %s ; %s ; processeur %s ; BLAS %s ; LAPACK %s ; calcul séquentiel\n",
             R.version.string, R.version$platform, proc, extSoftVersion()[["BLAS"]], La_library()))
 if (arbre_consigne) {
   cat(sprintf("Arbre : %s ; fichiers modifiés ou non suivis (git status --porcelain) : %d\n", arbre, length(modifs)))
-} else if (is.na(git_tete$statut) || is.na(git_etat$statut)) {
-  cat("Arbre : git indisponible ; état de l'arbre non consigné\n")
 } else {
-  cat(sprintf("Arbre : hors dépôt git (git rev-parse HEAD, code %s ; git status --porcelain, code %s) ; état de l'arbre non consigné\n",
-              git_tete$statut, git_etat$statut))
+  cat(sprintf("Arbre : %s ; état de l'arbre non consigné\n", etat$motif))
 }
 if (length(modifs)) cat(paste0("  ", modifs, collapse = "\n"), "\n")
-# Passage seul (#468, décision du mainteneur du 06/12/2026) : l'état de l'arbre doit être consigné ;
-# en essai et en prevision, affichage seul.
-if (identical(MODE, "passage"))
-  verifier("T0 état de l'arbre consigné (git rev-parse HEAD et git status --porcelain réussis ; #468, décision du mainteneur du 06/12/2026)",
+# Passage seul (M760, M770, décision du 06/12/2026) : l'état de l'arbre doit être consigné, sinon le
+# script s'arrête aussitôt (bilan(), code de sortie non nul), sans lancer le calcul ; en essai et en
+# prevision, affichage seul.
+if (identical(MODE, "passage")) {
+  verifier("T0 état de l'arbre consigné (racine du dépôt, git rev-parse HEAD et git status --porcelain réussis ; M760, M770)",
            arbre_consigne)
-cat(sprintf("Empreintes MD5 : script %s ; aide outils_biais_lissage.R %s ; tablexp %s\n",
+  if (!arbre_consigne) bilan()
+}
+cat(sprintf("Empreintes MD5 : script %s ; aide outils_biais_lissage.R %s ; aide outils_etat_arbre.R %s ; tablexp %s\n",
             unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "constat_biais_lissage_quadratique.R"))),
             unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "outils_biais_lissage.R"))),
+            unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "outils_etat_arbre.R"))),
             as.character(utils::packageVersion("tablexp"))))
 cat(sprintf("Paramètres : jeux par loi %s ; prévision sur les jeux %d à %d ; z_B = %.4f\n",
             paste(names(R_PAR_LOI), R_PAR_LOI, sep = " ", collapse = ", "), min(JEUX_PREVISION), max(JEUX_PREVISION),

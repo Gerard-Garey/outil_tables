@@ -80,16 +80,12 @@ local({
   ETAPES_RETENUES <- "^Batterie : |^Locale "
 
   # --- consignation (tête git ; hors dépôt dit comme tel) -----------------------------
-  lire_git <- function(args) {
-    out <- suppressWarnings(tryCatch(system2("git", c("-C", shQuote(RACINE), args), stdout = TRUE, stderr = FALSE),
-                                     error = function(e) NULL))
-    st <- attr(out, "status")
-    if (is.null(out) || (!is.null(st) && st != 0L)) NULL else out
-  }
-  haut <- lire_git(c("rev-parse", "--show-toplevel"))
-  dans_depot <- length(haut) == 1L && identical(normalizePath(haut), normalizePath(RACINE))
-  tete <- if (dans_depot) lire_git(c("rev-parse", "HEAD")) else NULL
-  modifs <- if (dans_depot) lire_git(c("status", "--porcelain")) else NULL
+  # etat_arbre() (tests/mesures/outils_etat_arbre.R, #481) lit les codes de sortie de git et contrôle que
+  # la racine est celle du dépôt ; chargée dans l'environnement du local() : rien dans globalenv().
+  sys.source(file.path(RACINE, "tests", "mesures", "outils_etat_arbre.R"), envir = environment())
+  etat <- etat_arbre(RACINE)
+  tete <- if (etat$consigne) etat$tete else NULL
+  modifs <- if (etat$consigne) etat$modifies else NULL
   proc <- if (file.exists("/proc/cpuinfo"))
     sub("^.*:\\s*", "", grep("^model name", readLines("/proc/cpuinfo"), value = TRUE)[1L]) else NA
   cat(sprintf("\n=== Consignation (machine locale) ===\n"))

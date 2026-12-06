@@ -116,6 +116,7 @@ if (!isTRUE(l10n_info()[["UTF-8"]])) {
   bilan()
 }
 installer_tablexp(RACINE)
+sys.source(file.path(RACINE, "tests", "mesures", "outils_etat_arbre.R"), envir = globalenv())
 
 # --- paramètres (critère 5 de l'avis D4) -------------------------------------
 ARGS <- commandArgs(trailingOnly = TRUE)
@@ -155,15 +156,17 @@ plan <- function(graine) list(transition = list(depart = "vivant", arrivee = "de
 
 # --- T0 : consignation ---------------------------------------------------------
 proc <- if (file.exists("/proc/cpuinfo")) sub("^.*:\\s*", "", grep("^model name", readLines("/proc/cpuinfo"), value = TRUE)[1L]) else NA
-arbre <- suppressWarnings(tryCatch(system2("git", c("-C", RACINE, "rev-parse", "HEAD"), stdout = TRUE, stderr = FALSE),
-                                   error = function(e) NA_character_))
-modifs <- suppressWarnings(tryCatch(system2("git", c("-C", RACINE, "status", "--porcelain"), stdout = TRUE, stderr = FALSE),
-                                    error = function(e) NA_character_))
+# État de l'arbre : etat_arbre() (tests/mesures/outils_etat_arbre.R) lit les codes de sortie de git et
+# contrôle que la racine est celle du dépôt (#481 ; suite de #468) ; affichage seul (M760, M770).
+etat <- etat_arbre(RACINE)
 cat("\n=== T0 : consignation ===\n")
 cat(sprintf("Plateforme : %s ; %s ; processeur %s ; BLAS %s ; LAPACK %s ; calcul séquentiel\n",
             R.version.string, R.version$platform, proc, extSoftVersion()[["BLAS"]], La_library()))
-cat(sprintf("Arbre : %s ; fichiers modifiés ou non suivis (git status --porcelain) : %d\n",
-            if (length(arbre)) arbre[1L] else NA, length(modifs)))
+if (etat$consigne) {
+  cat(sprintf("Arbre : %s ; fichiers modifiés ou non suivis (git status --porcelain) : %d\n", etat$tete, length(etat$modifies)))
+} else {
+  cat(sprintf("Arbre : %s ; état de l'arbre non consigné\n", etat$motif))
+}
 cat(sprintf("Empreinte MD5 du script : %s ; tablexp %s\n",
             unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "constat_segments_tete_homogeneite.R"))),
             as.character(utils::packageVersion("tablexp"))))
