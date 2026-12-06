@@ -374,9 +374,10 @@ controler_parametres_brut <- function(estimateurs, niveau, par_annee) {
 }
 
 # Estimateur de Poisson (A.1, A.3) : D entiers, E expositions centrales,
-# niveau dans ]0, 1[. Rend une liste de vecteurs de même longueur : taux,
-# quatre bornes, etat. Exposition nulle : NA, état exposition_nulle (D = 0)
-# ou evenement_sans_exposition (D > 0, maximum de vraisemblance infini).
+# 0 < niveau <= 1 - 2^-52 (niveau_admis()). Rend une liste de vecteurs de
+# même longueur : taux, quatre bornes, etat. Exposition nulle : NA, état
+# exposition_nulle (D = 0) ou evenement_sans_exposition (D > 0, maximum de
+# vraisemblance infini).
 taux_poisson <- function(D, E, niveau) {
   n <- length(D)
   alpha <- 1 - niveau
@@ -399,10 +400,10 @@ taux_poisson <- function(D, E, niveau) {
 }
 
 # Estimateur binomial (A.1, A.3) : D entiers, Ei expositions initiales,
-# niveau dans ]0, 1[, tolerance (|Ei - D| <= tolerance : le calcul prend
-# Ei := D). Rend la même liste que taux_poisson(), plus effectif_egal :
-# cellules définies où D = E^i > 0 (q = 1), celles-là mêmes où les bornes
-# asymptotiques sont NA faute de D < E^i. Ei = 0 (D = 0) : état
+# 0 < niveau <= 1 - 2^-52 (niveau_admis()), tolerance (|Ei - D| <= tolerance :
+# le calcul prend Ei := D). Rend la même liste que taux_poisson(), plus
+# effectif_egal : cellules définies où D = E^i > 0 (q = 1), celles-là mêmes
+# où les bornes asymptotiques sont NA faute de D < E^i. Ei = 0 (D = 0) : état
 # exposition_nulle ; Ei < D : état effectif_inferieur_aux_evenements (le
 # modèle binomial ne s'applique pas). Les deux intervalles supposent D ~
 # Bin(E^i, q), ce qui ne vaut que pour une cellule observée entière (sans
