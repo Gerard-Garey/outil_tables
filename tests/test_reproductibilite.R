@@ -587,118 +587,15 @@ TRANSITIONS_EN_COURS <- list()
 # (exécution 47447552132, sur e77bc22) : transition_428() et la constante
 # SUBST_428 retirées.
 
-# Transition #462 (B51, étape (2) ; textes visés par le mainteneur le
-# 06/12/2026, option (a), M748) : sous des segments différents, la
-# parenthèse des natures tests_segments, contraste_segments et ecart_minimal
-# de la mention d'indépendance nomme les deux sens d'erreur, R11 et R12.
-# Changement (texte après tiré du texte avant de la référence par trois
-# insertions exactes, SUBST_462, sans lire le package) : la chaîne
-# etapes/homogeneite/parametres/hypothese_nulle et, dans
-# etapes/homogeneite/parametres/statuts/statut, les positions 5 à 7 (tests
-# p_asymptotique, p_exacte, p_monte_carlo), 13 (segments z), 14 et 15
-# (ecart_minimal theta_80_superieur, theta_80_inferieur) ; positions repérées
-# par (table, grandeur), chaque chaîne portant exactement un fragment avant
-# et aucun autre. Aucune autre chaîne ni valeur changée. Composition avec une
-# autre transition du même vecteur (#460, positions 10, 11 et 14 de
-# statuts/statut de R12) : aligner_reference() n'admet deux déclarations à
-# une même position que si leurs valeurs sont identiques ; la position
-# commune est donc cédée par transition_462(id, cedees = 14L) à l'autre
-# transition, qui y déclare la valeur composée, substituer_462() appliquée à
-# sa propre valeur (fragments disjoints). À clore par la
-# régénération unique de R11 et R12 (M750), avec transition_462(),
-# substituer_462() et la constante SUBST_462.
-SUBST_462 <- rbind(
-  c("(tests alors conservateurs dans certains cas)",
-    "(tests alors conservateurs dans certains cas, anti-conservateurs dans d'autres)"),
-  c("(V_ss la surestimant alors dans certains cas)",
-    "(V_ss la surestimant alors dans certains cas, la sous-estimant dans d'autres)"),
-  c("(theta_80 trop éloigné de 1 dans certains cas)",
-    "(theta_80 trop éloigné de 1 dans certains cas, trop proche de 1 dans d'autres)"))
-# Marquage UTF-8 explicite, octets inchangés (précédent de SUBST_374Q2) : sans
-# lui, sous LC_ALL=C, les littéraux non ASCII ne sont pas marqués.
-Encoding(SUBST_462) <- "UTF-8"
-# Chaînes `x` après les insertions de #462 : chaque chaîne doit porter
-# exactement un fragment avant, une seule fois (sinon erreur : référence déjà
-# régénérée, ou chaîne inattendue).
-substituer_462 <- function(x) {
-  x <- enc2utf8(x)
-  vapply(x, function(s) {
-    n <- vapply(SUBST_462[, 1L], function(f) sum(gregexpr(f, s, fixed = TRUE)[[1L]] > 0L), 1L)
-    if (sum(n) != 1L)
-      stop("substituer_462() : fragment avant introuvable, multiple ou déjà modifié (référence déjà régénérée ? retirer transition_462(), substituer_462() et la constante SUBST_462)")
-    sub(SUBST_462[n == 1L, 1L], SUBST_462[n == 1L, 2L], s, fixed = TRUE)
-  }, "", USE.NAMES = FALSE)
-}
-transition_462 <- function(id, cedees = integer(0)) {
-  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  p <- "etapes/homogeneite/parametres/"; st <- paste0(p, "statuts/")
-  k <- paste(ref[[paste0(st, "table")]], ref[[paste0(st, "grandeur")]])
-  cles <- c(paste("tests", c("p_asymptotique", "p_exacte", "p_monte_carlo")), "segments z",
-            paste("ecart_minimal", c("theta_80_superieur", "theta_80_inferieur")))
-  pos <- match(cles, k)
-  if (any(vapply(cles, function(c_) sum(k == c_), 1L) != 1L) || length(ref[[paste0(p, "hypothese_nulle")]]) != 1L)
-    stop("transition_462() : lignes de statut ou hypothèse nulle de l'homogénéité introuvables")
-  if (!all(cedees %in% pos)) stop("transition_462() : position cédée hors des six lignes de #462")
-  pos <- setdiff(pos, cedees)
-  list(issue = "#462", plans = id,
-       changements = list(
-         list(chemin = paste0(p, "hypothese_nulle"), nature = "valeur de chaîne",
-              valeurs = substituer_462(ref[[paste0(p, "hypothese_nulle")]])),
-         list(chemin = paste0(st, "statut"), nature = "valeur de chaîne",
-              valeurs = substituer_462(ref[[paste0(st, "statut")]][pos]), positions = pos)))
-}
-
-# Transition #460 (B51, étape (3) ; spécification d'actuary-approfondi du
-# 06/12/2026, visa d'actuary, M749) : sous une transition du contrat
-# (rachat, R12), les textes de statut nomment les événements de la
-# transition au lieu des décès. Changement (texte après tiré du texte avant
-# de la référence par trois substitutions exactes, SUBST_460, sans lire le
-# package) : dans etapes/homogeneite/parametres/statuts/statut de R12, les
-# positions 10 (segments observes), 11 (segments attendus) et 14
-# (ecart_minimal theta_80_superieur) ; positions repérées par (table,
-# grandeur), chaque chaîne portant exactement un fragment avant et aucun
-# autre. La position 14 porte aussi l'insertion de #462 (fragments
-# disjoints) : transition_462("R12", cedees = 14L) la cède, et
-# transition_460() y déclare la valeur composée, substituer_462() appliquée
-# à substituer_460(). Aucune autre chaîne ni valeur changée ; R11 (décès)
-# inchangée par #460. À clore par la régénération unique de R11 et R12
-# (M750), avec transition_460(), substituer_460() et la constante SUBST_460.
-SUBST_460 <- rbind(
-  c("descriptif : O_s, somme des décès du segment sur les mêmes cellules",
-    "descriptif : O_s, somme des événements de la transition du segment sur les mêmes cellules"),
-  c("D_.c pi_sc, décès attendus si les taux étaient",
-    "D_.c pi_sc, événements de la transition attendus si les taux étaient"),
-  c("(moins de 0,2 décès attendu dans le segment en theta_80)",
-    "(moins de 0,2 événement de la transition attendu dans le segment en theta_80)"))
-# Marquage UTF-8 explicite, octets inchangés (précédent de SUBST_462).
-Encoding(SUBST_460) <- "UTF-8"
-substituer_460 <- function(x) {
-  x <- enc2utf8(x)
-  vapply(x, function(s) {
-    n <- vapply(SUBST_460[, 1L], function(f) sum(gregexpr(f, s, fixed = TRUE)[[1L]] > 0L), 1L)
-    if (sum(n) != 1L)
-      stop("substituer_460() : fragment avant introuvable, multiple ou déjà modifié (référence déjà régénérée ? retirer transition_460(), substituer_460() et la constante SUBST_460)")
-    sub(SUBST_460[n == 1L, 1L], SUBST_460[n == 1L, 2L], s, fixed = TRUE)
-  }, "", USE.NAMES = FALSE)
-}
-transition_460 <- function(id) {
-  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  st <- "etapes/homogeneite/parametres/statuts/"
-  k <- paste(ref[[paste0(st, "table")]], ref[[paste0(st, "grandeur")]])
-  cles <- c("segments observes", "segments attendus", "ecart_minimal theta_80_superieur")
-  if (any(vapply(cles, function(c_) sum(k == c_), 1L) != 1L))
-    stop("transition_460() : lignes de statut de l'homogénéité introuvables")
-  pos <- match(cles, k)
-  v <- substituer_460(ref[[paste0(st, "statut")]][pos])
-  # Position 14 (theta_80_superieur) cédée par transition_462() : valeur
-  # composée des deux changements.
-  v[3L] <- substituer_462(v[3L])
-  list(issue = "#460", plans = id,
-       changements = list(list(chemin = paste0(st, "statut"), nature = "valeur de chaîne", valeurs = v,
-                               positions = pos)))
-}
-TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS,
-                          list(transition_462("R11"), transition_462("R12", cedees = 14L), transition_460("R12")))
+# Transitions #462 (sous des segments différents, parenthèse des natures
+# tests_segments, contraste_segments et ecart_minimal de la mention
+# d'indépendance nommant les deux sens d'erreur ; R11 et R12 ; B51, étape (2),
+# option (a), M748) et #460 (sous une transition du contrat, textes de statut
+# de l'homogénéité de R12 nommant les événements de la transition au lieu des
+# décès ; B51, étape (3), M749) closes par la régénération unique (R) de B51
+# (M750 ; exécution 47657614345) : transition_462(), substituer_462(),
+# transition_460(), substituer_460() et les constantes SUBST_462 et SUBST_460
+# retirées.
 
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
