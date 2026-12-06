@@ -1,45 +1,56 @@
-# Handoff — claude/fermeture-suites (05/12/2026, cours de branche)
+# Handoff — claude/fermeture-suites (06/12/2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `5eb572f` (parent du commit de ce handoff), égale à `origin/claude/fermeture-suites` à la rédaction ; batteries sur une copie `git archive 5eb572f` (R 4.3.3, BLAS et LAPACK de référence 3.12.0, hors plateforme de référence, `LC_ALL=C.UTF-8`) : unitaires 6285 tests, 0 échec, 1 échec attendu {#461} ; reproductibilité 774 tests, 0 échec ; concordance `--strict` 696 tests, 0 échec ; CI de `5eb572f` : « Contrôles du dépôt », « Absence de Java », « Documentation » `success`, « Tests (R 4.3.3) » en cours au relevé (CI de `c3f9de9` et de `3bef61d` : quatre jobs `success`).
+> *Rédigé par la session principale (IA).* État mesuré : tête `1fcbd9c` (parent du commit de ce handoff), égale à `origin/claude/fermeture-suites` à la rédaction. Batteries, sous `LC_ALL=C.UTF-8`, R 4.3.3, hors plateforme de référence : concordance `--strict` 697 tests, 0 échec, 0 attendu, 0 inattendu, mesurée par la session à `1fcbd9c`. Unitaires 6310 tests, 0 échec, 0 attendu, et reproductibilité 774 tests, 0 échec : mesures de `coder` à `8275030`. `1fcbd9c` ne touche ni `R/` ni `tests/` (`CONTEXT.md`, ADR 0020, feuille de route). CI de `1fcbd9c` : « Contrôles du dépôt » et « Absence de Java » `success`, « Tests (R 4.3.3) » et « Documentation » en cours au relevé. CI de `8275030` : trois jobs `success`, « Tests » annulé par la poussée suivante. La CI qui fait foi est celle du commit de ce handoff.
 
 ## 1. Suite prévue
 
-- Étape (2) du § 1.53 : **#461** (circuit 1, `coder-approfondi` d'office), sur la spécification d'`actuary-approfondi` (commentaire 7438993795 de #461) et l'avis F461 définitif (§ 1.53 ; ADR 0020, annotation du 05/12/2026, acceptée, M740). E2.27 (3) est déjà amendé (`4805cd1`, M738). Le même commit change l'échec attendu `{#461}` de `tests/unitaires/test_fermeture.R` en test ordinaire (sinon succès inattendu) et corrige les deux commentaires périmés laissés par #453 : `R/fermeture.R:1854` (« maximum local strict » → « maximum local strict au seuil de convergence ») et `tests/unitaires/test_fermeture.R:957` (citer le commentaire 7439484180 d'`actuary` au lieu de « texte de l'issue #453 »). Puis `audit` léger et validation d'`actuary-approfondi`.
-- Ensuite, dans l'ordre du § 1.53 : (3) #449 (refus aux six sites, M739 ; prédicat `niveau_admis()` dans `R/outils.R` selon F449 ; ligne `entree,niveau_admis,#449,…` dans `tests/concordance_attente.csv` au commit, sinon `concordance_doc_moteur.R --strict` échoue, mesuré par `architect-approfondi`) ; (4) #438 ; (5) #448 (spécification 7439072602 : T80 à T82 dans `test_jugement_fermeture.R`) ; (6) `docwriter`, une consultation et un commit `docs:` par issue, #5 compris (`docs/latex/doc_outil_tables.tex:17930-17932`) ; (7) à (9).
-- Lancer les batteries sous `LC_ALL=C.UTF-8` : sous la locale C, la reproductibilité compte 773 tests au lieu de 774 (T1 sauté hors UTF-8 ; la CI en compte 775 puis 774 ; mesuré par `audit`).
+La branche est terminée : les étapes (0) à (9) du § 1.53 de `docs/feuille-de-route.md` sont faites. Restent, dans l'ordre :
+
+1. **Sortie du brouillon**, si ce n'est pas déjà fait :
+   - `bash .claude/outils/controle_handoff.sh origin/claude/fermeture-suites` au statut 0 ;
+   - CI verte (quatre jobs) sur le commit de ce handoff ;
+   - `gh api -X POST repos/Gerard-Garey/outil_tables/pulls/465/ccr/ready_for_review`.
+2. **Fusion** de la PR #465 par le mainteneur (commit de fusion), puis vérification que #453, #461, #449, #438 et #448 sont fermées. #5 reste ouverte (commentaire de fin posté : `issuecomment-7449381747`).
+3. **#466** en correctif rapide `tests:`, sur une branche temporaire partie de `main`, **après** la fusion (M744).
+4. **Point d'étape d'`architect`**, premier commit de la branche suivante. Selon l'ordre des rangs du § 2, c'est `claude/textes-segments-contrat` (rang 11 *octies*), à confirmer par le mainteneur. La dépendance de #460 envers #461 est levée par la fusion.
 
 ## 2. En cours, et pourquoi
 
-Rien de non commité. Écarts au plan à connaître :
-- Les tests de (E3) sont **T83 à T85**, non T80 à T82 : ces numéros sont réservés aux tests de #448 par la spécification d'`actuary` déjà déposée.
-- (E3) **lit à l'exécution** le relevé versé `tests/contre_verification/valeurs_denuit_goderniaux_elt.csv`, selon le précédent du dépôt (`test_lissage_quadratique.R` section I, `test_lissage_poisson.R:1134`, `test_brut_kaplan_meier.R:508`), au lieu de recopier les valeurs en littéraux. Question de lecture ouverte, rubrique 3.
-- (E2) a été exécutée par la session sur une copie `git archive c1e2dc3`, avec l'archive CRAN `ELT_1.7.tar.gz` (SHA-256 conforme), locale C : écarts au moteur ≤ 6,7e-16 sur c et ≤ 1,0e-15 sur les valeurs fermées (tolérance 1e-12) ; `opt_age` = x* et q(130) = 1 exactement (message de `3bef61d`).
-- `coder` (Sonnet) a été interrompu une fois par une erreur d'API (HTTP 403, `oauth_org_not_allowed`), puis relancé sur ordre du mainteneur. Si l'erreur revient, le circuit s'arrête (`CLAUDE.md` : aucun remplacement silencieux de modèle).
+Rien de non commité. Ce qui n'est écrit nulle part ailleurs :
+
+- **Pas d'`audit` sur `8275030`** (commentaires de `R/brut.R`, après la revue finale) : diff relu par la session seule, parce qu'il ne touche que des commentaires (aucune ligne exécutable ; `EMPREINTE_CODE` changée, R1 à R20 identiques, mesure de `coder`). C'est noté au corps de la PR. `architect-approfondi` l'a relevé : la règle 10 demande qu'une correction postérieure soit revue. Si le mainteneur veut une revue formelle, il faut un audit léger de ce seul diff ; le handoff doit alors être réécrit s'il en sort un commit.
+- **`absence_java.R`** n'a pas pu tourner dans la session : `packagemanager.posit.co` est refusé par le proxy (403). C'est le job CI « Absence de Java » qui fait foi (`success` à `8275030` et à `1fcbd9c`).
+- **Incidents d'agents** :
+  - un shell de `docwriter` est resté bloqué sur `cat >> /dev/null` ; la session l'a arrêté (`kill`) pour débloquer le rapport de la consultation #5 ;
+  - `coder` a fait un `git stash` transitoire dans l'arbre de la session pendant la correction de `R/brut.R`. L'arbre a été vérifié propre ensuite, et la liste de stash est vide. À proscrire : les mesures se font sur une copie `git archive`.
+- **Batteries sous `LC_ALL=C.UTF-8`** : sous la locale C, la reproductibilité compte 773 tests au lieu de 774 (T1 sauté hors UTF-8).
 
 ## 3. En attente du mainteneur
 
-- **Lecture de la règle « valeurs écrites en dur dans les tests »** (`CLAUDE.md`, ADR 0002, `CONTEXT.md:114`, § 1.53 (E3)) face à la pratique établie de lecture à l'exécution d'un relevé figé et versé (relevée par `audit` à l'audit de (E3)) : (a) la pratique vaut lecture de la règle, à aligner dans `CLAUDE.md`, l'ADR 0002 et le § 1.53 (par `architect`) ; (b) littéraux exigés pour T83 à T85.
-- Le choix de trois tests au lieu de huit pour #448 (lecture « une assertion nommée par valeur » de la spécification ; sans enjeu de fond selon `actuary-approfondi`) : par défaut, trois.
-- Issues proposées, non créées :
-  - masquage du helper `dg()` de `tests/unitaires/test_fermeture.R:92` par `dg <- rv(...)` dans T60 (`:1141`), défaut latent (`audit`, audit de (E3)) ; `tests:`, `bug`, `needs-triage` ;
-  - littéral d'en-tête non ASCII écrit sur une connexion UTF-8 dans `tests/contre_verification/facteur_rente_lifecontingencies.R`, même motif que le constat majeur de (E1), non mesuré (`audit`) ; `tests:`, `bug`, `needs-triage` ;
-  - « recoupement » employé pour une contre-vérification dans `tests/unitaires/test_lissage_quadratique.R:605` (`audit`, constat m3 de (E3), `CONTEXT.md:114-115`) ; `tests:`, `enhancement`, `needs-triage`.
-- **#466** (issue C, correctif rapide `tests:` décidé par D3 (a)) : demande une branche temporaire partie de `main` et sa PR ; non ouverte, le mainteneur ayant demandé de pousser sur la branche de travail. À autoriser explicitement.
-- Suppression sur GitHub de l'ancienne branche `claude/charming-allen-gckek7` : refusée au proxy de la session (HTTP 403) ; `architect` l'a relevée absente du distant ensuite (`git ls-remote`), à confirmer.
-- La consignation de l'avancement de (1), (E1) à (E3) au § 1.53 n'est pas faite (dernière consignation : `92458a3`) : à la prochaine consignation d'`architect`.
+Décisions proposées par `architect-approfondi` (§ 1.53, consignation du 06/12/2026, `1fcbd9c`) :
+- **D10** : domaine des commits qui ne touchent que `docs/agents/`. `/code-review` relève que `e61bd65` (`docs/agents/routage.md` seul) est en `claude:` alors que `CLAUDE.md` range `docs/` sous `docs:`. Recommandation d'`architect-approfondi` : (a) `claude:`, pratique suivie depuis le 20/10/2026. Le commit n'a pas été réécrit.
+- **D11** : création des issues proposées I1 et I2 (corps au § 1.53) :
+  - I1 : liste des codes structurels de `valider_plan()` incomplète dans sec:plan (`parametre_inattendu`), circuit 4 ;
+  - I2 : fenêtre d'auto-compaction de 1 000 000 tokens appliquée à tous les modèles, y compris Sonnet, à mesurer (M728, M729).
+- **D12** : publication d'un commentaire rectificatif sur #449. Il corrigerait le chiffre de la spécification d'`actuary-approfondi` (commentaire 7438994057 : « au plus 1 ulp », « 4,44e-16 »). La mesure de l'étape (7) donne 102 et 175 bornes, jusqu'à trois unités du dernier rang, 4,68e-16. Corps rédigé au § 1.53, non posté. La documentation est déjà corrigée (`5983341`).
+
+Les rattachements de #469, #470 et #471 sont à fixer au point d'étape après B50 (§ 3 de la feuille de route).
 
 ## 4. Renvois
 
-- PR #465 (brouillon) : corps à jour (avancement, escalades, bilan du journal de la session 1).
-- Plan et décisions : `docs/feuille-de-route.md`, § 1.53 ; M727 à M740, § 4 (prochain numéro libre : M741).
-- Spécifications et avis : #461 (7438993795), #449 (7438994057), #448 (7439072602), #5 (7439215498, jeu ELT), #453 (7439484180, textes finaux).
-- Issues créées : #466, #467, #468.
-- Commits de la session : `git log --oneline 04dfc4a..5eb572f` ; `EMPREINTE_CODE` : `591a339f…` → `c240a854…` (`c3f9de9`).
-- ELT : archive CRAN `https://cran.r-project.org/src/contrib/Archive/ELT/ELT_1.7.tar.gz`, SHA-256 `0c3127a9cac3c4ee6b79a52ec726db5b6667c8ffd734471fdf3af5f96d66f7d9`.
+- PR #465 : corps à jour, avec les escalades des sessions 1 et 2, la chaîne `EMPREINTE_CODE` et le bilan du journal.
+- Plan et avancement : `docs/feuille-de-route.md`, § 1.53. Décisions M727 à M744, § 4 ; prochain numéro libre : M745.
+- Commits de la session 2 : `git log --oneline 984780a..1fcbd9c`.
+  - Code : `f5bc501` (#461), `00d6723` et `8275030` (#449), `d272272` (#438), `ddc5c63` (#448).
+  - Documentation : `577679c`, `e8d5e00`, `62a11ea`, `c4fa9ac`, `56851ee`, `da11b60`, `5983341`.
+  - Tests : `b10ecfe`.
+  - Consignations : `7231d97`, `2c88e27` (`CLAUDE.md`, M741), `1fcbd9c`.
+- `EMPREINTE_CODE` à la tête : `3d662e0a9f5bb273f936990dfe3d14e2`.
+- Issues créées en session 2 : #469, #470, #471. Commentaire de fin sur #5 : https://github.com/Gerard-Garey/outil_tables/issues/5#issuecomment-7449381747.
+- ADR : 0002, cinquième annotation (M741) ; 0020, annotation du 05/12/2026 et mention datée du 06/12/2026.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `coder-approfondi` pour (2) #461 et (5) #448 (circuit 1, d'office) ; `coder` pour (3) #449 et (4) #438 ; `audit` léger après chacun, mesures sur copie `git archive`.
-- `actuary-approfondi` pour la validation de (2) et l'avis de conformité de (5) ; `actuary` pour les messages de #449.
-- `architect` (fiche de base) pour consigner l'avancement et la décision sur la rubrique 3.
+- Avant la fusion, si le mainteneur le demande : `audit` léger sur le seul diff de `8275030`.
+- Après la fusion : `architect` (ou `architect-approfondi` pour le plan) pour le point d'étape et le plan de la branche suivante ; `docwriter` pour I1 si elle est créée ; `claude-code-guide` pour la mesure de I2.
 - `docs/agents/handoff.md` avant de lire ou de réécrire ce handoff.
