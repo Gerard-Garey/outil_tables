@@ -1991,7 +1991,11 @@ avancé et écrite en dur avec sa version et sa date, ce qui couvre la
 lecture à l'exécution, par un test, d'un relevé figé et versé sous
 \code{tests/contre\_verification/}, dont l'en-tête consigne la version
 de R, celle du package et la date (décision M741~; ADR 0002, cinquième
-annotation)~; \emph{constat de
+annotation)~; la source d'\code{ELT}, qui n'est pas un package employé
+par le projet, s'exécute seulement hors du dépôt, sans Java, en appoint,
+sans qu'aucun code en soit copié, et son relevé consigne, au lieu de la
+version d'un package installé, la version et le SHA-256 de l'archive
+dont la source est lue (ADR 0002, troisième annotation)~; \emph{constat de
 simulation}, qui écrit le nombre de têtes, le niveau, la région d'acceptation
 et la probabilité de fausse alarme (\code{CONTEXT.md}~; E2.19).
 
@@ -4913,7 +4917,10 @@ trois ensembles de packages~:
     section~\ref{sec:verifications-brut}), \code{WH} (version 2.0.0, sous
     R~4.3.3, section~\ref{sec:lissage-verifications}) et
     \code{lifecontingencies} (version 1.6.0, sous R~4.3.3,
-    section~\ref{sec:fermeture-sensibilite}).
+    section~\ref{sec:fermeture-sensibilite})~; s'y ajoute un relevé tiré
+    de la source d'\code{ELT}~1.7, exécutée hors du dépôt, sans Java et
+    sans que le package soit installé
+    (section~\ref{sec:fermeture-denuit-goderniaux}).
 \end{itemize}
 
 \noindent
@@ -18065,9 +18072,50 @@ lire n'est jamais exclu en silence (ADR 0020, point~16.9).\par}
     p.~9/37 ($q = 1 - \exp(1 - \varphi)$), n'est pas reprise. Ces écarts
     sont relevés par la spécification d'\code{actuary-approfondi} de
     l'issue~\#430 (constats C2 et C3, sur la source d'\code{ELT}
-    exécutée hors du dépôt, sans Java, rien n'en étant copié)~; une
-    contre-vérification hors CI contre \code{ELT}, prévue par cette
-    spécification (§~4), n'est pas produite à ce jour.
+    exécutée hors du dépôt, sans Java, rien n'en étant copié).
+  \item \textbf{Contre-vérification par la source d'\code{ELT}}
+    (issue~\#5, pour la seule fermeture de Denuit-Goderniaux~; décision
+    M731~; spécification de l'issue~\#430, §~4). Le script
+    \code{tests/contre\_verification/}\allowbreak\code{denuit\_goderniaux\_elt.R},
+    exécuté hors CI sous R~4.3.3, lit l'archive CRAN
+    \code{ELT\_1.7.tar.gz} hors du dépôt, contrôlée par son SHA-256
+    (\code{0c3127a9cac3c4ee}\allowbreak\code{6b79a52ec726db5b}\allowbreak\code{6667c8ffd734471f}\allowbreak\code{df3af5f96d66f7d9}),
+    et n'en charge que la source \code{ELT/R/S07.R} par
+    \code{sys.source()}~: le package n'est ni installé ni chargé, Java
+    n'intervient pas, et aucun code n'en est copié dans le dépôt
+    (section~\ref{sec:absence-java}). Sur le jeu
+    \code{jeu\_denuit\_goderniaux.csv} (table lissée F de R15, $x^* = 82$,
+    $x_{\max} = 90$, $x_r = 88$~; table lissée H de R16, $x^* = 70$,
+    $x_{\max} = 90$, $x_r = 91$~; étalonnage sur la loi
+    $q_x = \exp(-10^{-3}(130 - x)^2)$, $x^* = 70$, $x_{\max} = 90$,
+    $x_r = 80$~; $\omega = 130$, valeur qu'impose \code{ELT}), il relève
+    l'âge de début d'ajustement, $c$ et les valeurs fermées de $x_r$ à
+    $\omega$, dans \code{valeurs\_denuit\_goderniaux\_elt.csv}, dont
+    l'en-tête consigne la version de R, la date, les SHA-256 de l'archive
+    et de \code{S07.R} et l'étalonnage, conforme. Les quatre écarts de
+    valeur ci-dessus ne sont pas exercés~: les jeux s'arrêtent à 90~ans,
+    sous la borne de 100~ans~; l'âge de début d'ajustement est imposé à
+    $x^*$, si bien que le choix par le $R^2$ ajusté n'intervient pas~;
+    $\omega = 130$~; la table d'\code{ELT} lissée au raccord n'est pas
+    relevée. La comparaison porte donc sur la formule commune. Les tests T83 à T85 de
+    \code{tests/unitaires/}\allowbreak\code{test\_fermeture.R} lisent ce
+    relevé à l'exécution, ce qui vaut valeurs écrites en dur dans les
+    tests (décision M741~; ADR 0002, cinquième annotation), en contrôlent
+    la provenance (SHA-256 de l'archive, version de R) et les paramètres,
+    et comparent $\hat c$ de \code{ajuster\_denuit\_goderniaux()} et les
+    valeurs fermées de \code{valeurs\_denuit\_goderniaux()} au relevé à
+    $10^{-12}$ en relatif (tolérance de mesure, non borne garantie)~;
+    l'âge de début d'ajustement d'\code{ELT} est égal à $x^*$ et
+    $q_\omega = 1$, exactement. \emph{Constat de mesure}~: écarts
+    relatifs au plus $5{,}6 \cdot 10^{-16}$ sur $c$ et
+    $9{,}9 \cdot 10^{-16}$ sur les valeurs fermées, nuls sur
+    l'étalonnage. Le statut est celui d'une contre-vérification par une
+    implémentation tierce~: \code{ELT} estime $c$ en deux temps
+    (quadratique avec constante, puis régression sans constante), égal à
+    l'estimateur de l'outil en arithmétique exacte. Ne sont pas comparés
+    la table d'\code{ELT} lissée au raccord ni son $R^2$ ajusté, sans
+    pendant dans l'outil. Les autres parts de
+    l'issue~\#5 ne sont pas faites.
   \item \textbf{Références}~: note II1291-11 v1.4, «~Construction et
     validation des références de mortalité de place~», fichier
     \code{II1291-11\_v1.4.pdf} du jeu de l'ISFA
@@ -20026,7 +20074,12 @@ table \code{NULL} sans étape productrice, \code{x\$table}
 une table d'exposition par année (option \code{par\_annee} de l'étape
 \code{exposition}~; sommes sur les années), sans exposition centrale, et
 intervalle \code{identical()} à \code{stats::poisson.test()}~; nature
-\code{finale} de \code{coherence\_regularite}~; rejeu et rapport figé.
+\code{finale} de \code{coherence\_regularite}~; rejeu et rapport figé~;
+contre-vérification par la source d'\code{ELT}~1.7, tests T83 à T85
+(issue~\#5~; section~\ref{sec:fermeture-denuit-goderniaux},
+«~Contre-vérification par la source d'\code{ELT}~»), chacun avec sa
+mutation (plage d'ajustement décalée d'un âge pour T83 et T84, constante
+ajoutée à $\ln q$ pour l'étalonnage, T85).
 Pour Kannisto (issue~\#431)~: force de cellule en forme close contre
 \code{stats::integrate()} ($10^{-12}$ en relatif, approximation
 numérique) et $q_x < 1 - e^{-1}$~; borne $\beta(c)$ sur une grille de
