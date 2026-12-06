@@ -15881,8 +15881,11 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     du script à \code{b0c2cb0}, R~4.3.3, x86\_64-pc-linux-gnu~: copie
     \code{git archive} en mode \code{passage}, échec~; clone muni d'un
     fichier modifié, réussite). L'absence de modification de l'arbre
-    se lit donc sur la liste affichée par T0, non sur le bilan du
-    script. Le script et l'aide ont été modifiés après ce passage.
+    se lit donc sur le décompte et la liste des fichiers modifiés ou non
+    suivis qu'affiche T0 (fichiers ignorés par \code{.gitignore} exclus),
+    non sur le bilan du script~; l'échec de T0 n'interrompt pas le
+    passage, et le code de sortie est non nul. Le script et l'aide ont
+    été modifiés après ce passage.
     L'issue~\#468 (commit \code{e9bf168}) a changé des lignes exécutées
     du contrôle~T0, décrit ci-dessus, sans changer aucune grandeur de
     T1 à~T6, ni la constante \code{PREVISION}, ni la règle de
