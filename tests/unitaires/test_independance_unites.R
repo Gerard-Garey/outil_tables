@@ -65,7 +65,10 @@ M_PREFIXE_330 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'un
 # ecart_minimal réécrite sur place et contraste_segments harmonisée par #374
 # (voie (A), M604, D6 (a) et D7 (a) ; avis D4 d'actuary-approfondi,
 # commentaire 7164404732 de #374) ; contraste_segments réécrite sur le modèle
-# de tests_segments (#374, Q2, décision du mainteneur du 29/11/2026).
+# de tests_segments (#374, Q2, décision du mainteneur du 29/11/2026) ; sous
+# des segments différents, ecart_minimal, contraste_segments et
+# tests_segments nomment les deux sens d'erreur (#462, textes visés par le
+# mainteneur le 06/12/2026, option (a), M748).
 CONSEQUENCES_330 <- c(
   tests = paste("les tests sont anti-conservateurs \u00e0 attendus grands (r\u00e9sultat asymptotique), l'erreur de",
                 "niveau \u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0 petits attendus"),
@@ -80,18 +83,19 @@ CONSEQUENCES_330 <- c(
   niveau = "le niveau n'est plus garanti",
   ecart_minimal = paste("theta_80 est trop proche de 1 (\u00e9cart minimal d\u00e9tectable sous-estim\u00e9) si les",
                         "contrats d'une m\u00eame t\u00eate sont dans un m\u00eame segment, l'erreur \u00e9tant de sens non",
-                        "\u00e9tabli en g\u00e9n\u00e9ral (theta_80 trop \u00e9loign\u00e9 de 1 dans certains cas) si des",
-                        "contrats d'une m\u00eame t\u00eate sont dans des segments diff\u00e9rents"),
+                        "\u00e9tabli en g\u00e9n\u00e9ral (theta_80 trop \u00e9loign\u00e9 de 1 dans certains cas, trop",
+                        "proche de 1 dans d'autres) si des contrats d'une m\u00eame t\u00eate sont dans des segments",
+                        "diff\u00e9rents"),
   contraste_segments = paste("V_ss sous-estime la variance de O_s - A_s \u00e0 attendus grands si les contrats d'une",
                              "m\u00eame t\u00eate sont dans un m\u00eame segment (r\u00e9sultat asymptotique), l'erreur de",
                              "V_ss \u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0 petits attendus, ou si des",
                              "contrats d'une m\u00eame t\u00eate sont dans des segments diff\u00e9rents (V_ss la",
-                             "surestimant alors dans certains cas)"),
+                             "surestimant alors dans certains cas, la sous-estimant dans d'autres)"),
   tests_segments = paste("les tests sont anti-conservateurs \u00e0 attendus grands si les contrats d'une m\u00eame",
                          "t\u00eate sont dans un m\u00eame segment (r\u00e9sultat asymptotique), l'erreur de niveau",
                          "\u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0 petits attendus, ou si des",
                          "contrats d'une m\u00eame t\u00eate sont dans des segments diff\u00e9rents (tests alors",
-                         "conservateurs dans certains cas)"))
+                         "conservateurs dans certains cas, anti-conservateurs dans d'autres)"))
 # Cause sous etat_de = "contrat" (#403, spécification, § 2) : préfixe commun,
 # contrats d'une même tête supposés indépendants, puis dépendance positive
 # (sept natures) ou de signe quelconque (valeur_h0, niveau).
@@ -200,6 +204,43 @@ for (e in ETATS_403) local({
                     mention_330, "", etat_de = e), M_BRUT_359, mention_330("contraste_segments", e),
              mention_330("tests_segments", e))
     if (identical(obt, unname(att))) TRUE else paste("obtenu :", paste(obt, collapse = " | "))
+  })
+})
+# #462 (critère 2 de la spécification d'actuary-approfondi ; textes visés par
+# le mainteneur le 06/12/2026, option (a), M748) : textes d'avant #462 des
+# trois natures (littéraux de #374, M604, D6 (a), et Q2 du 29/11/2026) et
+# insertion de chacune dans sa parenthèse.
+AVANT_462 <- c(
+  ecart_minimal = paste("theta_80 est trop proche de 1 (écart minimal détectable sous-estimé) si les",
+                        "contrats d'une même tête sont dans un même segment, l'erreur étant de sens non",
+                        "établi en général (theta_80 trop éloigné de 1 dans certains cas) si des",
+                        "contrats d'une même tête sont dans des segments différents"),
+  contraste_segments = paste("V_ss sous-estime la variance de O_s - A_s à attendus grands si les contrats d'une",
+                             "même tête sont dans un même segment (résultat asymptotique), l'erreur de",
+                             "V_ss étant de sens non établi en général à petits attendus, ou si des",
+                             "contrats d'une même tête sont dans des segments différents (V_ss la",
+                             "surestimant alors dans certains cas)"),
+  tests_segments = paste("les tests sont anti-conservateurs à attendus grands si les contrats d'une même",
+                         "tête sont dans un même segment (résultat asymptotique), l'erreur de niveau",
+                         "étant de sens non établi en général à petits attendus, ou si des",
+                         "contrats d'une même tête sont dans des segments différents (tests alors",
+                         "conservateurs dans certains cas)"))
+INSERTION_462 <- c(ecart_minimal = ", trop proche de 1 dans d'autres",
+                   contraste_segments = ", la sous-estimant dans d'autres",
+                   tests_segments = ", anti-conservateurs dans d'autres")
+for (e in ETATS_403) local({
+  e <- e
+  verifier(sprintf("#462 C2 mention_independance() (identité exacte) : ecart_minimal, contraste_segments et tests_segments portent leur insertion une fois, suivie de la parenthèse fermante ; la retirer redonne le texte d'avant #462 (préfixe et cause compris) ; etat_de = \"%s\"", e), {
+    pre <- if (identical(e, "tete")) M_PREFIXE_330 else M_CONTRAT_403[["positive"]]
+    ko <- character(0)
+    for (n in names(AVANT_462)) {
+      x <- enc2utf8(tablexp:::mention_independance(n, etat_de = e)); ins <- INSERTION_462[[n]]
+      ok <- lengths(regmatches(x, gregexpr(ins, x, fixed = TRUE))) == 1L &&
+        grepl(paste0(ins, ")"), x, fixed = TRUE) &&
+        identical(sub(ins, "", x, fixed = TRUE), paste0(pre, AVANT_462[[n]]))
+      if (!ok) ko <- c(ko, n)
+    }
+    if (!length(ko)) TRUE else paste("nature(s) en écart :", paste(ko, collapse = ", "))
   })
 })
 verifier("#403 C2 T1 exemple de la sp\u00e9cification (litt\u00e9ral, § 2) : mention de nature tests sous etat_de = \"contrat\" en entier ; sous \"tete\", aucune des onze sorties ne change (identique au texte d'avant #403, M_PREFIXE_330)",

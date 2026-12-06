@@ -587,6 +587,68 @@ TRANSITIONS_EN_COURS <- list()
 # (exécution 47447552132, sur e77bc22) : transition_428() et la constante
 # SUBST_428 retirées.
 
+# Transition #462 (B51, étape (2) ; textes visés par le mainteneur le
+# 06/12/2026, option (a), M748) : sous des segments différents, la
+# parenthèse des natures tests_segments, contraste_segments et ecart_minimal
+# de la mention d'indépendance nomme les deux sens d'erreur, R11 et R12.
+# Changement (texte après tiré du texte avant de la référence par trois
+# insertions exactes, SUBST_462, sans lire le package) : la chaîne
+# etapes/homogeneite/parametres/hypothese_nulle et, dans
+# etapes/homogeneite/parametres/statuts/statut, les positions 5 à 7 (tests
+# p_asymptotique, p_exacte, p_monte_carlo), 13 (segments z), 14 et 15
+# (ecart_minimal theta_80_superieur, theta_80_inferieur) ; positions repérées
+# par (table, grandeur), chaque chaîne portant exactement un fragment avant
+# et aucun autre. Aucune autre chaîne ni valeur changée. Composition avec une
+# autre transition du même vecteur (#460, positions 10, 11 et 14 de
+# statuts/statut de R12) : aligner_reference() n'admet deux déclarations à
+# une même position que si leurs valeurs sont identiques ; la position
+# commune est donc cédée par transition_462(id, cedees = 14L) à l'autre
+# transition, qui y déclare la valeur composée, substituer_462() appliquée à
+# sa propre valeur (fragments disjoints). À clore par la
+# régénération unique de R11 et R12 (M750), avec transition_462(),
+# substituer_462() et la constante SUBST_462.
+SUBST_462 <- rbind(
+  c("(tests alors conservateurs dans certains cas)",
+    "(tests alors conservateurs dans certains cas, anti-conservateurs dans d'autres)"),
+  c("(V_ss la surestimant alors dans certains cas)",
+    "(V_ss la surestimant alors dans certains cas, la sous-estimant dans d'autres)"),
+  c("(theta_80 trop éloigné de 1 dans certains cas)",
+    "(theta_80 trop éloigné de 1 dans certains cas, trop proche de 1 dans d'autres)"))
+# Marquage UTF-8 explicite, octets inchangés (précédent de SUBST_374Q2) : sans
+# lui, sous LC_ALL=C, les littéraux non ASCII ne sont pas marqués.
+Encoding(SUBST_462) <- "UTF-8"
+# Chaînes `x` après les insertions de #462 : chaque chaîne doit porter
+# exactement un fragment avant, une seule fois (sinon erreur : référence déjà
+# régénérée, ou chaîne inattendue).
+substituer_462 <- function(x) {
+  x <- enc2utf8(x)
+  vapply(x, function(s) {
+    n <- vapply(SUBST_462[, 1L], function(f) sum(gregexpr(f, s, fixed = TRUE)[[1L]] > 0L), 1L)
+    if (sum(n) != 1L)
+      stop("substituer_462() : fragment avant introuvable, multiple ou déjà modifié (référence déjà régénérée ? retirer transition_462(), substituer_462() et la constante SUBST_462)")
+    sub(SUBST_462[n == 1L, 1L], SUBST_462[n == 1L, 2L], s, fixed = TRUE)
+  }, "", USE.NAMES = FALSE)
+}
+transition_462 <- function(id, cedees = integer(0)) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  p <- "etapes/homogeneite/parametres/"; st <- paste0(p, "statuts/")
+  k <- paste(ref[[paste0(st, "table")]], ref[[paste0(st, "grandeur")]])
+  cles <- c(paste("tests", c("p_asymptotique", "p_exacte", "p_monte_carlo")), "segments z",
+            paste("ecart_minimal", c("theta_80_superieur", "theta_80_inferieur")))
+  pos <- match(cles, k)
+  if (any(vapply(cles, function(c_) sum(k == c_), 1L) != 1L) || length(ref[[paste0(p, "hypothese_nulle")]]) != 1L)
+    stop("transition_462() : lignes de statut ou hypothèse nulle de l'homogénéité introuvables")
+  if (!all(cedees %in% pos)) stop("transition_462() : position cédée hors des six lignes de #462")
+  pos <- setdiff(pos, cedees)
+  list(issue = "#462", plans = id,
+       changements = list(
+         list(chemin = paste0(p, "hypothese_nulle"), nature = "valeur de chaîne",
+              valeurs = substituer_462(ref[[paste0(p, "hypothese_nulle")]])),
+         list(chemin = paste0(st, "statut"), nature = "valeur de chaîne",
+              valeurs = substituer_462(ref[[paste0(st, "statut")]][pos]), positions = pos)))
+}
+TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, lapply(c("R11", "R12"), transition_462))
+
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
                           "valeur de chaîne" = c("valeurs", "positions"),

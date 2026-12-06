@@ -77,19 +77,21 @@ INDEPENDANCE_TESTS_374 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; 
                                 "contrats d'une m\u00eame t\u00eate sont dans un m\u00eame segment (r\u00e9sultat",
                                 "asymptotique), l'erreur de niveau \u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0",
                                 "petits attendus, ou si des contrats d'une m\u00eame t\u00eate sont dans des segments",
-                                "diff\u00e9rents (tests alors conservateurs dans certains cas)")
+                                "diff\u00e9rents (tests alors conservateurs dans certains cas, anti-conservateurs dans",
+                                "d'autres)")
 # segments/z : nature contraste_segments, sans objet (#359, décision du
 # mainteneur du 25/11/2026, avis d'actuary à l'étape (9) ; remplace la nature
 # variance d'objet V_ss de l'avis Q2) ; « peut la surestimer » remplacé par
 # « dans un sens non établi en général » (#374, M604, D7 (a)), puis texte
 # construit comme celui de tests_segments (#374, Q2, décision du mainteneur
-# du 29/11/2026).
+# du 29/11/2026) ; parenthèse à deux sens d'erreur sous des segments
+# différents, ici et dans INDEPENDANCE_TESTS_374 (#462, M748).
 INDEPENDANCE_Z_359 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les d\u00e9c\u00e8s sont",
                             "sur-dispers\u00e9s et V_ss sous-estime la variance de O_s - A_s \u00e0 attendus grands si les",
                             "contrats d'une m\u00eame t\u00eate sont dans un m\u00eame segment (r\u00e9sultat asymptotique),",
                             "l'erreur de V_ss \u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral \u00e0 petits attendus, ou si",
                             "des contrats d'une m\u00eame t\u00eate sont dans des segments diff\u00e9rents (V_ss la surestimant",
-                            "alors dans certains cas)")
+                            "alors dans certains cas, la sous-estimant dans d'autres)")
 verifier("A élément tete de STATUTS_HOMOGENEITE_PAR_ETAT_DE : (table, grandeur) uniques ; mention d'indépendance sur chaque loi (M278) ; O/A non nommé SMR ; aucune attribution d'auteur (M200)", {
   s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   loi <- paste(s$table, s$grandeur) %in% c("tests p_asymptotique", "tests p_exacte", "tests p_monte_carlo", "segments z")
@@ -919,8 +921,8 @@ STATUT_SUP_218 <- paste(
   "autre segment sont exposés), résolution non convergée, ou postcondition |lambda_s(theta_80) / lambda_80 - 1|",
   "<= 1e-8 non tenue) ; unités d'observation indépendantes ; sous l'unité contrat, les décès sont sur-dispersés et",
   "theta_80 est trop proche de 1 (écart minimal détectable sous-estimé) si les contrats d'une même tête sont dans un",
-  "même segment, l'erreur étant de sens non établi en général (theta_80 trop éloigné de 1 dans certains cas) si des",
-  "contrats d'une même tête sont dans des segments différents")
+  "même segment, l'erreur étant de sens non établi en général (theta_80 trop éloigné de 1 dans certains cas, trop",
+  "proche de 1 dans d'autres) si des contrats d'une même tête sont dans des segments différents")
 verifier("I élément tete de STATUTS_HOMOGENEITE_PAR_ETAT_DE (littéral de la spécification, § 7) : deux lignes ecart_minimal en fin (theta_80_superieur, theta_80_inferieur), textes exacts, inférieur par les quatre substitutions ; 15 lignes, UTF-8", {
   s <- tablexp:::selon_etat_de(tablexp:::STATUTS_HOMOGENEITE_PAR_ETAT_DE, "tete")
   inf <- STATUT_SUP_218
@@ -2685,17 +2687,23 @@ plan_374 <- function(transition) {
 # préfixe commun compris ; ANCIENNES_374 : fragments des textes antérieurs à
 # #374 (tests de l'homogénéité ; ecart_minimal, en fin de statut ;
 # contraste_segments : « peut la surestimer » d'avant D7 (a), puis le texte
-# contradictoire de D7 (a) remplacé par Q2 du 29/11/2026).
+# contradictoire de D7 (a) remplacé par Q2 du 29/11/2026 ; parenthèses à un
+# seul sens d'erreur des trois natures, parenthèse fermante comprise,
+# remplacées par #462, textes visés par le mainteneur le 06/12/2026, M748).
 FIN_ECART_MINIMAL_374 <- paste("unit\u00e9s d'observation ind\u00e9pendantes ; sous l'unit\u00e9 contrat, les d\u00e9c\u00e8s sont",
                                "sur-dispers\u00e9s et theta_80 est trop proche de 1 (\u00e9cart minimal d\u00e9tectable",
                                "sous-estim\u00e9) si les contrats d'une m\u00eame t\u00eate sont dans un m\u00eame segment, l'erreur",
                                "\u00e9tant de sens non \u00e9tabli en g\u00e9n\u00e9ral (theta_80 trop \u00e9loign\u00e9 de 1 dans certains",
-                               "cas) si des contrats d'une m\u00eame t\u00eate sont dans des segments diff\u00e9rents")
+                               "cas, trop proche de 1 dans d'autres) si des contrats d'une m\u00eame t\u00eate sont dans des",
+                               "segments diff\u00e9rents")
 ANCIENNES_374 <- c(tests = paste("les tests sont anti-conservateurs \u00e0 attendus grands (r\u00e9sultat asymptotique),",
                                  "l'erreur de niveau"),
                    ecart_minimal = "(\u00e9cart minimal d\u00e9tectable sous-estim\u00e9)",
                    contraste_segments = "peut la surestimer",
-                   contraste_segments_d7 = "et dans un sens non \u00e9tabli en g\u00e9n\u00e9ral si des contrats")
+                   contraste_segments_d7 = "et dans un sens non \u00e9tabli en g\u00e9n\u00e9ral si des contrats",
+                   tests_segments_462 = "(tests alors conservateurs dans certains cas)",
+                   contraste_segments_462 = "(V_ss la surestimant alors dans certains cas)",
+                   ecart_minimal_462 = "(theta_80 trop \u00e9loign\u00e9 de 1 dans certains cas)")
 # Cause sous une transition du contrat (#403 ; spécification
 # d'actuary-approfondi, commentaire 7405982842, § 2 ; littéral) : le préfixe
 # du décès PREFIXE_DECES_374 des trois mentions ci-dessus est remplacé par
@@ -2737,7 +2745,9 @@ mentions_374 <- function(h, etat_de = "tete") {
        anciennes = if (!any(grepl(ANCIENNES_374[["tests"]], c(hn, st), fixed = TRUE)) &&
                        !any(endsWith(st, ANCIENNES_374[["ecart_minimal"]])) &&
                        !any(grepl(ANCIENNES_374[["contraste_segments"]], st, fixed = TRUE)) &&
-                       !any(grepl(ANCIENNES_374[["contraste_segments_d7"]], st, fixed = TRUE))) TRUE
+                       !any(grepl(ANCIENNES_374[["contraste_segments_d7"]], st, fixed = TRUE)) &&
+                       !any(vapply(ANCIENNES_374[c("tests_segments_462", "contraste_segments_462", "ecart_minimal_462")],
+                                   function(f) any(grepl(f, c(hn, st), fixed = TRUE)), NA))) TRUE
                    else "ancien texte pr\u00e9sent",
        cause = if (identical(etat_de, "tete") || !any(grepl(CAUSE_DECES_403, c(hn, st), fixed = TRUE))) TRUE
                else "cause du d\u00e9c\u00e8s sous une transition du contrat")
