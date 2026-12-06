@@ -8,8 +8,8 @@
 #  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
 #  - identité mathématique : critères A1 à A5 du corps de #225 sur vecteurs
 #    fixés (sans aléa), tolérances de la spécification ;
-#  - recoupement : B1 (stats::glm, lambda = 1e12) ; C1 et C2 (WH 2.0.0, hors
-#    CI, valeurs écrites en dur) ;
+#  - recoupement : B1 (stats::glm, lambda = 1e12) ;
+#  - contre-vérification : C1 et C2 (WH 2.0.0, hors CI, valeurs écrites en dur) ;
 #  - valeur calculée à la main : catalogue, motifs, modules, messages et
 #    details des refus, structure de etapes$lissage ;
 #  - identité exacte : table lissée recalculée par lisser_poisson() sur les
@@ -1135,7 +1135,7 @@ verifier("H rapport figé : section etape_lissage sous wh_poisson (mentions liss
 # sur theta^ contre y_hat, <= 1e-6 sur ddl_effectifs contre la somme de edf,
 # <= 1e-8 sur LAML - l_sat contre -REML. C2 (lambda choisi, intervalle
 # [1e-6, 1e12]) : |ln lambda^ - ln lambda_WH| <= 1e-3, LAML(lambda^) >=
-# LAML(lambda_WH) - 1e-6 (corps de #225, C1 et C2 ; recoupement).
+# LAML(lambda_WH) - 1e-6 (corps de #225, C1 et C2 ; contre-vérification).
 
 DOSSIER_CV <- file.path(RACINE, "tests", "contre_verification")
 FICHIER_WH <- file.path(DOSSIER_CV, "valeurs_wh_lissage_poisson.csv")
