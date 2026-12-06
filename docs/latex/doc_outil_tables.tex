@@ -1191,6 +1191,15 @@ exacte (classe \code{Date} seule, stockage \code{double} ou
 règle partagée par les bornes de la période d'observation (modules
 \code{donnees} et \code{simulation}) et par les dates du portefeuille
 simulé (issues~\#58 et~\#113) \\
+\catalogue{fonctions-outils}{niveau\_admis()} & interne & niveau &
+\code{TRUE} pour un \code{double} sans attribut, de longueur~1, fini,
+$0 < \text{niveau} \le 1 - 2^{-52}$ (\code{1 - .Machine\$double.eps}),
+\code{FALSE} sinon, jamais \code{NA}~; ne refuse pas~; seul porteur du
+domaine du niveau de confiance aux six sites qui le contrôlent (étapes
+\code{brut}, \code{lissage}, \code{positionnement}, \code{validation},
+\code{importance\_exclusions} et \code{fermeture}), chacun gardant son
+module, son motif et ses \code{details}~; borne justifiée à la
+section~\ref{sec:brut-etape} (décision M739~; issue~\#449) \\
 \catalogue{fonctions-outils}{valeurs\_entieres\_double()} & interne & valeur & \code{TRUE} pour un \code{double} sans attribut, sans \code{NA}, fini, à valeurs entières \\
 \catalogue{fonctions-outils}{vers\_utf8\_locale()} & interne & \code{x}
 (\code{character}) & chaînes converties en UTF-8 selon la locale de la
@@ -5098,7 +5107,7 @@ vecteur de codes de motif sans doublon, vide explicite admis
 ordre~; \code{binomial} et \code{kaplan\_meier} refusés sous
 \code{par\_annee = TRUE}~; \code{niveau}~:
 niveau de confiance, nombre \code{double} unique, fini,
-$0 < \text{niveau} < 1$ (section~\ref{sec:brut-etape}) \\
+$0 < \text{niveau} \le 1 - 2^{-52}$ (section~\ref{sec:brut-etape}) \\
 \code{lissage} & \code{calculer\_lissage()} & \code{donnees},
 \code{exposition}, \code{brut} &
 \code{methode}, \code{plage\_ages}, \code{ordre\_difference},
@@ -13754,8 +13763,44 @@ issue~\#23)~: \code{estimateurs}, vecteur \code{character},
 sous-ensemble non vide, sans doublon ni \code{NA}, de
 \code{ESTIMATEURS\_BRUT}~; les résultats sont toujours rendus dans l'ordre
 de cette constante, quel que soit l'ordre déclaré~; \code{niveau}, nombre
-\code{double} unique, fini, strictement compris entre 0 et 1, partagé par
-tous les estimateurs.
+\code{double} unique, fini, $0 < \text{niveau} \le 1 - 2^{-52}$, partagé
+par tous les estimateurs. \textbf{Borne supérieure} (décision M739~;
+spécification d'\code{actuary-approfondi} de l'issue~\#449~;
+\code{niveau\_admis()}, section~\ref{sec:fonctions-outils})~: le
+domaine est le même aux six sites qui contrôlent un niveau de confiance
+(\code{brut}, \code{lissage}, \code{positionnement}, \code{validation},
+\code{importance\_exclusions}, \code{fermeture}), le niveau étant une
+seule notion dans tout le plan. Les doubles de $[\frac12, 1[$ étant
+espacés de $2^{-53}$, $1 - 2^{-53}$ est le seul double strictement
+compris entre $1 - 2^{-52}$ et~1~; pour lui, $(1 + \text{niveau})/2$ et
+$1 - \alpha/2$ s'arrondissent à~1 en double, si bien qu'un quantile
+calculé sous cette forme est infini (\code{qnorm()}, \code{qgamma()} de
+l'étape \code{fermeture}) ou, pour un \code{qbeta()} de l'étape
+\code{validation}, fini et faux, sans signal~: la borne ne serait plus
+celle du niveau déclaré. Pour $\text{niveau} \le 1 - 2^{-52}$, $1 -
+\text{niveau} \ge 2^{-52}$ est calculé exactement (lemme de Sterbenz),
+donc $1 - \alpha/2 \le 1 - 2^{-53} < 1$ et $(1 + \text{niveau})/2 < 1$~:
+le critère est \emph{exact} en arithmétique binary64 (constante de
+plateforme \code{.Machine\$double.eps}~$= 2^{-52}$), aucun seuil n'est
+choisi, et seul $1 - 2^{-53}$ change de traitement~; à l'autre
+extrémité, aucun refus n'est nécessaire (au plus petit double positif,
+l'intervalle est celui du niveau~0, limite exacte). Deux options sont écartées~:
+une simple mention documentaire (le moteur rendrait une borne qui n'est
+pas celle du niveau déclaré, contre «~refuser au lieu de deviner~»), et
+la réécriture des formes fragiles par la queue supérieure, qui ne
+gagnerait que ce seul double et changerait d'au plus une unité du
+dernier rang une partie des bornes de Poisson de la fermeture, donc les
+plans de référence R18 à R20 (constat de mesure de la spécification,
+rapporté). Les textes de statut
+($z = \Phi^{-1}((1 + \text{niveau})/2)$) sont inchangés. Le prédicat est
+vérifié par \code{tests/unitaires/test\_outils.R}~: vrai sur $2^{-1074}$,
+0,5, 0,95, 0,99 et $1 - 2^{-52}$, faux sur $1 - 2^{-53}$, 1 et
+$1 + 2^{-52}$, avec \code{.Machine\$double.eps} égal à $2^{-52}$,
+$(1 + (1 - 2^{-53}))/2$ égal à~1 et $(1 + (1 - 2^{-52}))/2 < 1$~; faux,
+jamais \code{NA}, sur 0, un négatif, \code{NA\_real\_}, \code{NaN},
+\code{Inf}, \code{NA}, \code{1L}, un double nommé, une matrice, un
+attribut, une longueur~2 ou~0 et une chaîne. Chaque site a son test~:
+voir les sections de vérification des modules.
 L'étape a pour préalables les étapes \code{donnees} et \code{exposition}
 (constante \code{ETAPES}~; refus \code{etape\_prealable\_manquante} de
 \code{valider\_plan()} sinon)~: l'estimateur \code{kaplan\_meier} lit les
@@ -13774,7 +13819,7 @@ vide, \code{NA} ou doublon)~; \code{estimateur\_inconnu}, contrôlé
 après la forme~: un vecteur nommé de noms inconnus relève du motif
 précédent~; \code{niveau\_invalide} (autre type que
 \code{double}, attribut, longueur différente de 1, valeur non finie, $\le 0$
-ou $\ge 1$)~; \code{binomial\_par\_annee}~: sous \code{par\_annee = TRUE},
+ou $> 1 - 2^{-52}$, par \code{niveau\_admis()}~; issue~\#449)~; \code{binomial\_par\_annee}~: sous \code{par\_annee = TRUE},
 l'exposition initiale n'est pas produite (section~\ref{sec:decoupage-annee}),
 et une cellule âge $\times$ année ne couvre pas une année d'âge entière, si
 bien que $q_x$ n'y est pas défini~; \code{kaplan\_meier\_par\_annee}, pour la
@@ -13807,11 +13852,16 @@ direct, et que \code{valider\_plan()} garde dans toute construction.
 \textbf{Quantiles supérieurs.} Ils sont calculés par la queue supérieure
 (\code{qgamma(alpha / 2, D + 1, lower.tail = FALSE)}, de même pour
 \code{qbeta()} et \code{qnorm()}) plutôt que par le quantile $1 - \alpha/2$~:
-pour un niveau très proche de 1 (par exemple $1 - 2^{-53}$), $1 - \alpha/2$
-vaut exactement 1 en \code{double} et le quantile serait infini, alors que la
-queue supérieure garde une borne finie (spécification, A.3~; cas couvert par
-les tests). Aux niveaux usuels, les deux écritures ne diffèrent que par
-l'arrondi (approximation numérique).
+pour le niveau $1 - 2^{-53}$, $1 - \alpha/2$ vaut exactement 1 en
+\code{double} et le quantile serait infini, alors que la queue supérieure
+garde une borne finie (spécification, A.3). Ce niveau est désormais refusé
+aux six sites (issue~\#449, ci-dessus)~: l'écriture par la queue
+supérieure est conservée. Au plus grand niveau admis, $1 - 2^{-52}$, les
+deux écritures donnent des quantiles finis, qui ne diffèrent que par
+l'arrondi (\emph{constat de mesure} pour \code{qgamma()} à
+$D = 0, \ldots, 2\,000$~: tous finis, écart relatif au plus
+$1{,}2 \cdot 10^{-15}$). Aux niveaux usuels, les deux
+écritures ne diffèrent que par l'arrondi (approximation numérique).
 
 \subsection{Estimateur de Poisson}
 \label{sec:brut-poisson}
@@ -14445,8 +14495,12 @@ en dur~:
     \code{controler\_parametres\_brut()}, avec le même code (la fonction
     d'étape ne contrôle plus rien, issue~\#82)~; la forme et le catalogue de
     la segmentation, refusés par \code{valider\_plan()} sous le module
-    \code{donnees}, y compris sur le chemin Kaplan-Meier~; le niveau $1 - 2^{-53}$, admis, à bornes
-    finies~;
+    \code{donnees}, y compris sur le chemin Kaplan-Meier~; le niveau $1 - 2^{-53}$ refusé
+    (module \code{brut}, \code{niveau\_invalide}, \code{details} égal à
+    la valeur reçue, message contenant «~entre cette valeur et 1~») et
+    $1 - 2^{-52}$, 0,95 et 0,99 admis, le plus grand niveau admis,
+    $1 - 2^{-52}$, donnant des bornes exactes et asymptotiques finies
+    (issue~\#449)~;
   \item des identités exactes~: \code{evenements} et
     \code{exposition\_centrale} \code{identical()} aux colonnes de
     l'exposition, clés et ordre compris~; $\hat\mu E^c = D$ à $10^{-14}$ près~;
@@ -16863,7 +16917,10 @@ issue~\#386), la conservation sur l'objet, l'état \code{qx\_arrondi\_un}~; sous
 \code{lissee}, un SMR égal à~1 à $10^{-10}$ près par segment et un ddl
 nul exactement sous interpolation~; la canonisation, l'aller-retour du
 plan, le rejeu de la fiche (objet identique hors \code{execution}) et la
-section du rapport figé.\par}
+section du rapport figé~; le niveau $1 - 2^{-53}$ refusé (module
+\code{lissage}, \code{niveau\_invalide}, \code{details} égal à la valeur
+reçue, message non contrôlé par fragment), $1 - 2^{-52}$, 0,95 et 0,99
+admis (issue~\#449).\par}
 
 \medskip
 \noindent
@@ -17068,7 +17125,8 @@ de la décision M293 (paramètre \code{methode}). L'ADR 0015 (annotation du
     M257)~; le SMR est estimé sur ces âges, et la table positionnée n'est
     produite que sur eux (décision M289, Q3)~;
   \item \code{niveau}~: niveau de confiance des intervalles, nombre
-    \code{double} unique, fini, $0 < \text{niveau} < 1$.
+    \code{double} unique, fini, $0 < \text{niveau} \le 1 - 2^{-52}$
+    (borne justifiée à la section~\ref{sec:brut-etape}~; issue~\#449).
 \end{itemize}\par}
 Refus du module \code{positionnement}, levés par
 \code{controler\_parametres\_positionnement()}, que seule
@@ -17396,7 +17454,11 @@ l'issue~\#5~: $\hat\theta_s$ et les bornes asymptotiques par un
 \code{poisson.test()}, dont la portée est limitée (même \code{qgamma()}~:
 le test vérifie la formule et son branchement), et $q_{\mathrm{pos}}$ par
 la puissance $1 - (1 - \tilde q)^{\hat\theta}$ à $10^{-12}$ près.
-\code{tests/controles/locale\_c.R} couvre un refus du module. La
+\code{tests/controles/locale\_c.R} couvre un refus du module. Le
+niveau $1 - 2^{-53}$ est refusé (module \code{positionnement},
+\code{niveau\_invalide}, \code{details} égal à la valeur reçue, message
+contenant «~entre cette valeur et 1~»), $1 - 2^{-52}$, 0,95 et 0,99
+admis (issue~\#449). La
 couverture des intervalles de $\theta$ fait l'objet d'un constat de
 simulation hors CI (ci-dessous). Le plan de référence R10 fige l'étape sur
 l'entrée de référence (section~\ref{sec:non-regression}, «~Plan R10~»).\par}
@@ -17798,7 +17860,7 @@ $k$~: nombre de segments déclarés.}
 \textcolor{financeblue}{\textbf{Domaine}} \\
 \endhead
 \code{methode} & \code{character} & toujours & \code{denuit\_}\allowbreak\code{goderniaux}, \code{kannisto\_k2}, \code{kannisto\_k1} ou \code{coale\_kisker}~; chaîne unique, méthode de tous les segments du plan (M652, (e)) \\
-\code{niveau} & \code{double} & toujours & scalaire fini, $0 < \text{niveau} < 1$~; niveau de tous les intervalles de l'étape~: intervalle exact de Poisson des observations en zone fermée et, sous \code{kannisto\_k2}, intervalles des paramètres et des forces de cellule (M655, P1~; M657) \\
+\code{niveau} & \code{double} & toujours & scalaire fini, $0 < \text{niveau} \le 1 - 2^{-52}$ (section~\ref{sec:brut-etape}~; \#449)~; niveau de tous les intervalles de l'étape~: intervalle exact de Poisson des observations en zone fermée et, sous \code{kannisto\_k2}, intervalles des paramètres et des forces de cellule (M655, P1~; M657) \\
 \code{cle\_sexe}, \code{cle\_segment} & \code{character} & toujours & désignateurs des segments déclarés (ci-dessus) \\
 \code{age\_raccordement} & \code{double} & toujours & $x_r$, un entier par segment \\
 \code{age\_fin\_table} & \code{double} & toujours & $\omega$, un entier par segment, au plus 130 (\code{AGE\_ABERRANT}~; M655, P2) \\
@@ -20072,6 +20134,16 @@ du décès passé à \code{contrat}, plan refusé~; porteur du rachat passé à
 cité dans le message et dans \code{details} (T5)~; sentinelle du
 catalogue, toute transition dont l'état de départ est porté par la tête
 arrivant au décès (T6, réserve de la section~\ref{sec:fermeture-etape}).
+Pour le domaine du niveau (issue~\#449)~: $1 - 2^{-53}$ refusé (module
+\code{fermeture}, \code{niveau\_fermeture\_invalide}, \code{details}
+égal à la valeur reçue, message contenant «~0,9999999999999998~» et
+«~entre cette valeur et 1~»), $1 - 2^{-52}$, 0,95 et 0,99 admis~;
+suffisance du critère à $1 - 2^{-52}$~: intervalle exact de Poisson de la
+fermeture ($O = 5$, $A = 4$) fini et \code{identical()} à
+\code{stats::poisson.test()}, comme au témoin 0,95, bornes des groupes
+finies sous Denuit-Goderniaux et bornes des paramètres finies sous
+Kannisto~K2~; témoin de nécessité~: à $1 - 2^{-53}$, hors domaine, la
+borne supérieure de l'intervalle vaut \code{Inf}.
 Le plan de référence R18 (section~\ref{sec:non-regression}) fige une
 fermeture de Denuit-Goderniaux sur la table lissée de R15, R19 une
 fermeture de Kannisto~K2 sur la même table
@@ -20763,7 +20835,8 @@ paramètre conditionnel~:
     maximum~: les tranches forment une partition de la plage, la dernière se
     terminant au maximum~;
   \item \code{niveau}~: niveau de confiance, nombre \code{double} unique,
-    fini, $0 < \text{niveau} < 1$~;
+    fini, $0 < \text{niveau} \le 1 - 2^{-52}$ (borne justifiée à la
+    section~\ref{sec:brut-etape}~; issue~\#449)~;
   \item \code{replications}~: $B$, entier au moins égal à~1 et au plus
     $2\,147\,483\,647$.
 \end{itemize}\par}
@@ -24520,7 +24593,8 @@ l'ordre des étapes, après \code{validation}, dont elle lit le résultat
 quand cette étape est au plan (comparateur~2, ci-dessous). Son seul
 paramètre, requis, sans défaut, est \code{niveau}~: niveau de confiance des
 intervalles, nombre \code{double} unique, sans attribut, fini, $0 <
-\text{niveau} < 1$, refusé sinon sous \code{niveau\_invalide} (même motif
+\text{niveau} \le 1 - 2^{-52}$ (section~\ref{sec:brut-etape}~;
+issue~\#449), refusé sinon sous \code{niveau\_invalide} (même motif
 que dans les modules \code{brut} et \code{validation}), levé sous le module
 \code{importance\_exclusions} par
 \code{controler\_parametres\_importance\_exclusions()}, que
@@ -25135,7 +25209,12 @@ chaque test nommant la nature de son attendu)~:
     attribut \code{dim})~; appels d'\code{evaluer\_motifs()} tracés~:
     \code{etat\_de} vaut \code{tete} sous le décès (étape \code{donnees}
     puis garde) et \code{contrat} sous le rachat, garde non atteinte
-    (issue~\#380).
+    (issue~\#380)~;
+  \item \textbf{domaine du niveau} (issue~\#449)~: $1 - 2^{-53}$ refusé
+    par \code{valider\_plan()} (module \code{importance\_exclusions},
+    \code{niveau\_invalide}, \code{details} égal à la valeur reçue,
+    message contenant «~entre cette valeur et 1~»), $1 - 2^{-52}$, 0,95 et
+    0,99 admis.
 \end{itemize}
 
 \medskip
@@ -25203,7 +25282,10 @@ chaque test nommant la nature de son attendu (ADR 0007, point~11.4)~:
     cellules et les décomptes en appel direct~; constantes, motifs et ordre
     des refus, dont le refus d'un \code{integer} pour les trois paramètres
     entiers et l'absence d'appel de \code{preparer\_donnees()} sur un refus
-    avant exécution~;
+    avant exécution~; le niveau $1 - 2^{-53}$ refusé (module
+    \code{validation}, \code{niveau\_invalide}, \code{details} égal à la
+    valeur reçue, message contenant «~entre cette valeur et 1~»),
+    $1 - 2^{-52}$, 0,95 et 0,99 admis (issue~\#449)~;
   \item \textbf{recoupements} par des fonctions de \code{stats}~:
     \code{glm()} de Poisson avec \code{offset(log(A))} (déviance $= G^2$,
     somme des carrés des résidus de Pearson $= X^2$, SMR par le
@@ -25342,7 +25424,15 @@ verdict~; titre et mentions du rapport figé sous les trois
     relations. Recoupements~: $G^2$ par \code{deviance()}, $X^2$ par les
     résidus de Pearson et ddl par \code{df.residual} d'un \code{glm()} de
     Poisson à un niveau par segment et offset~; p-valeurs et bornes des
-    sous-groupes d'un segment par \code{binom.test()}.
+    sous-groupes d'un segment par \code{binom.test()}. Suffisance du
+    critère du niveau (issue~\#449)~: à $1 - 2^{-52}$, sur un sous-groupe
+    d'un segment ($n = 7$, $o = 3$, $\pi_b = 5/9$), la borne exacte
+    supérieure de \code{sous\_groupes\_positionnee()} est finie,
+    strictement inférieure à $1/\pi_b = 1{,}8$ et égale à $10^{-15}$ près
+    en relatif à la forme par la queue supérieure,
+    \code{qbeta(alpha / 2, 4, 4, lower.tail = FALSE)}$/\pi_b$~; témoin de
+    nécessité~: à $1 - 2^{-53}$, hors domaine, la borne rendue est plus
+    grande (borne fausse sans signal, section~\ref{sec:brut-etape}).
   \item \textbf{relation \code{lissee}}
     (\code{tests/unitaires/test\_validation\_lissee.R}, issue~\#224), sur
     des agrégats écrits à la main, sans graine, et un jeu en lignes simulé
