@@ -97,7 +97,7 @@ local({
   r1_ok <- rel(g1[["axn_advance"]], attendu_r1) <= 1e-12
   etalonnage <- c(sprintf("# etalonnage E1 : ecarts relatifs %s (<= 1e-12)", paste(sprintf("%.3g", e1), collapse = ", ")),
                   sprintf("# etalonnage E2 : getOmega() = %s", format(omega3)),
-                  sprintf("# etalonnage E3 (R1) : ä_0 = %.17g, attendu %.17g : %s", g1[["axn_advance"]], attendu_r1,
+                  sprintf("# etalonnage E3 (R1) : axn_advance(0) = %.17g, attendu %.17g : %s", g1[["axn_advance"]], attendu_r1,
                           if (r1_ok) "conforme" else "ECART DOCUMENTE, jeux R1 non compares"))
   ages <- c(0L, 20L, 50L, 65L, 85L, 100L, 105L)
   taux <- c(0, 0.01, 0.025, 0.05)
