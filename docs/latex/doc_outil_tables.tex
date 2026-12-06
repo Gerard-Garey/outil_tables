@@ -20208,7 +20208,7 @@ $q_\omega = 1$ est une convention, non une valeur estimée). Le jugement
 vit dans \code{tests/} seulement~: aides en R de base, écrites en ASCII
 seul pour être chargées par \code{sys.source()} sous les locales C et
 latin-1, dans \code{tests/mesures/}\allowbreak\code{outils\_jugement\_fermeture.R}~;
-tests T72 à T78 dans
+tests T72 à T78 et T80 à T82 dans
 \code{tests/unitaires/}\allowbreak\code{test\_jugement\_fermeture.R}~;
 constat hors CI dans
 \code{tests/mesures/}\allowbreak\code{constat\_fermeture\_delta\_h.R}.
@@ -20304,11 +20304,11 @@ celle de la loi vraie (facteur~1)~:
 \end{itemize}
 Un écart relatif âge par âge, pris seul, trompe~: sous J1, la méthode de
 Denuit-Goderniaux, qui impose $q \to 1$ en~$\omega$, donne un biais de
-forme $r_{129} \approx +6{,}41$ (valeur calculée, déterministe~; partie
-déterministe du constat hors CI, commentaire 7345612608~; non remesurée
-par la batterie), à un âge
+forme $r_{129} \approx +6{,}41$ (calcul fermé, approximation
+numérique~; T80), à un âge
 où la survie vraie conditionnelle à $x_r$ est de l'ordre de $10^{-11}$
-((I3) $\approx 9{,}73 \cdot 10^{-12}$)~; le jugement combine donc (I1) et
+((I3) $\approx 9{,}73 \cdot 10^{-12}$~; forme close de la survie de
+Kannisto~; T73)~; le jugement combine donc (I1) et
 les résumés pondérés (I4) et~(I5). L'écart absolu $\Delta H^f - \Delta
 H^v$ n'est pas retenu comme critère (il se déduit de~(I1)), ni l'écart sur
 un facteur de rente, qui relève de la sensibilité
@@ -20447,7 +20447,40 @@ l'état antérieur)~:
     $3{,}745 \cdot 10^{-5}$ (âge 105), $2{,}9167 \cdot 10^{-5}$ et de
     $-0{,}8365$ à~0~: la forme quadratique suit la loi vraie jusqu'à $x_T$
     à mieux que $2 \cdot 10^{-3}$ près, et l'écart vient de la queue à
-    $m$ constant~; mutation~: queue à $m_{x_T - 1}$ au lieu de $m_{x_T}$.
+    $m$ constant~; mutation~: queue à $m_{x_T - 1}$ au lieu de $m_{x_T}$~;
+  \item \emph{T80 (N)} (issue~\#448), biais de forme de
+    Denuit-Goderniaux sous J1 ($P = [80, 95]$, $\omega = 130$), calcul
+    fermé (approximation numérique)~: $c^* = \sum z \ln q^v / \sum z^2$,
+    $z = (\omega - x)^2$, réécrit à la main dans le test, et $r_x$ contre
+    la formule fermée sur $Z$, à $10^{-12}$ en relatif (attendu calculé à
+    la main)~; valeurs relevées par constat de mesure, à $10^{-9}$ en
+    relatif~: $c^* = -8{,}720511685307 \cdot 10^{-4}$, $r_{96} =
+    0{,}09820109603321$, $r_{110} = 0{,}6504433853027$, $r_{129} =
+    6{,}413975199352$, (I4) $= -0{,}1283335958443$~; mutation~: plage
+    d'ajustement lue sur $x > x^*$~;
+  \item \emph{T81 (N)} (issue~\#448), biais de forme de~K2 sous J3
+    (loi hors du modèle de Kannisto), sous le profil d'exposition $E_P =
+    10\,000\,e^{-0{,}1(x - 80)}$ de~T73, $D = E_P \Delta H^v$, $\omega =
+    130$~: $\theta^*$ est une \emph{pseudo-valeur} du critère de Poisson
+    pondéré par $E_P$, conditionnelle à ce profil, obtenue par Newton
+    (approximation numérique, état \code{convergee})~; recoupement de
+    $\theta^*$ par \code{stats::optim()} (Nelder-Mead), sur le critère
+    écrit à la main, à $10^{-6}$ en relatif, fonction que le moteur
+    n'emploie pas~; valeurs relevées par constat de mesure~: $\ln b^* =
+    -11{,}54008102287$ (à $10^{-8}$ en absolu) et $c^* = 0{,}1075335264578$
+    (à $10^{-10}$), $r_{96} = -0{,}03616597774358$, $r_{110} =
+    -0{,}3764383393142$, $r_{129} = -0{,}8403114582448$, (I4) $=
+    0{,}08001505249781$, à $10^{-8}$ en absolu, tolérances qui majorent
+    l'effet du critère d'arrêt $\lambda^2 \le 10^{-16}$~; mutation~:
+    Newton désactivé, départ rendu~;
+  \item \emph{T82 (N)} (issue~\#448), biais de forme de
+    Denuit-Goderniaux sous J3, calcul fermé (approximation numérique)~:
+    $r_x$ contre la formule fermée à $10^{-12}$ en relatif~; (I4) $=
+    -0{,}09348116824401$ à $10^{-9}$ en relatif, relevé par constat de
+    mesure~; $r$ change de signe sur $Z$ ($r_{96} > 0$, minimum négatif à
+    122~ans, $r_{129} > 0$) et $\lvert r_{110} \rvert < 0{,}01$~;
+    mutation~: (I4) calculé sur $p_x$ au lieu de $p_{x+1}$, qui fait aussi
+    échouer l'assertion de (I4) de T80 et de T81.
 \end{itemize}\par}
 
 \medskip
@@ -20554,15 +20587,19 @@ mal spécifiée n'est pas décelable à $n = 10^5$~; c'est une
 indiscernabilité à cette exposition, non une justesse. (iv)~\emph{K2 et
 K1 sous J3}~: le biais de forme domine (calcul déterministe, $\omega =
 130$~: $r_{96} \approx -3{,}6~\%$, $r_{110} \approx -37{,}6~\%$,
-$r_{129} \approx -84~\%$ sous~K2~; partie déterministe du constat hors CI, commentaire 7345612608, non remesurée par la batterie), la couverture simultanée de~K2 est
+$r_{129} \approx -84~\%$ sous~K2, calcul déterministe sous le profil
+$E_P$ de~T73~; T81~; ce biais de forme dépend du profil d'exposition~:
+$r_{96}$ vaut $-2{,}9~\%$ sous un profil uniforme et $-4{,}4~\%$ sous
+$e^{-0{,}2(x - 80)}$, constat de mesure que ne fige aucun test), la couverture simultanée de~K2 est
 nulle,
 sur $Z$ comme sur $Z_d$, et son erreur Monte-Carlo, évaluée en $\hat p =
 0$, vaut~0 sans être nulle. (v)~\emph{Denuit-Goderniaux}~: sous J1, le
 biais de forme domine l'erreur d'estimation à tous les âges relevés
 ($r_{96} \approx +9{,}8~\%$, $r_{110} \approx +65~\%$,
 $r_{129} \approx +641~\%$, (I4) $\approx -12{,}8~\%$~; calcul
-déterministe~; partie déterministe du constat hors CI, commentaire 7345612608, non remesurée par la batterie), de même sous J2~; sous J3, $r$ change de signe sur $Z$
-et reste faible vers 110~ans, mais (I4) $\approx -9{,}3~\%$ (partie déterministe du constat hors CI, commentaire 7345612608~; non remesurée par la batterie).
+fermé, approximation numérique~; T80), de même sous J2~; sous J3, $r$ change de signe sur $Z$
+et reste faible vers 110~ans, mais (I4) $\approx -9{,}3~\%$ (calcul
+fermé, approximation numérique~; T82).
 (vi)~\emph{K1 sous J1}~: le biais de forme est négligeable
 ($\lvert B \rvert \le 5{,}3 \cdot 10^{-5}$, T74), mais le reste moyen
 $r - B$ s'écarte de~0 de plusieurs erreurs Monte-Carlo à $n = 10^5$~;
