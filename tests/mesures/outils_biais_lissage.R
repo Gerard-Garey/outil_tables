@@ -43,8 +43,10 @@
 #
 #  Statuts (section 6) : (H_r q)/q par replique, identite exacte evaluee par
 #  approximation numerique (QR dqrdc2) ; (H - I) q = 0 sous S7 et S8,
-#  resultat exact ; sd_asym, approximation asymptotique (variance binomiale,
-#  poids fixes) ; frequences, moyennes, medianes : constats de simulation.
+#  resultat exact ; sd_asym, calcul exact sous le modele binomial a exposition
+#  initiale donnee et a poids traites comme fixes (l'approximation tient a ces
+#  hypotheses : E^i non entieres, poids dependant de E^i ; sd_all la mesure) ;
+#  frequences, moyennes, medianes : constats de simulation.
 # -----------------------------------------------------------------------------
 
 # Seul litteral de la plage dans le depot (specification, section 2.3).
@@ -166,7 +168,7 @@ calculer_lissage_biais <- function(x0, s) {
     refus_tablexp = function(e) e)
 }
 
-# (H q) et ecart-type asymptotique de g sous la loi vraie (section 2.1) :
+# (H q) et ecart-type de g sous la loi vraie, modele binomial, poids fixes (section 2.1) :
 # hq = lisser_quadratique(q, w, h, z, x)$g ; sd_asym = sqrt(diag(H V H')),
 # V = diag(q (1 - q) / E^i), H = (W + h K'K)^-1 W obtenue par qr.coef() sur
 # le meme systeme augmente que lisser_quadratique(). Rang < n : hq et
@@ -194,7 +196,7 @@ attendu_biais_lissage <- function(q, w, Ei, h, z, x) {
 #              deux sexes), booleens de concordance c_identique, c_rang,
 #              c_hors, c_acceptee (T4 ; specification, section 5) ;
 #   cellules : une ligne par scenario, sexe et age restitue : gq (g/q), hq
-#              ((H_r q)/q), sd_asym (ecart-type asymptotique / q).
+#              ((H_r q)/q), sd_asym (ecart-type binomial a poids fixes / q).
 replique_biais_lissage <- function(k, r, lire_taux = TRUE) {
   graine <- graine_biais_lissage(k, r)
   jeu <- tablexp::simuler_portefeuille(loi_biais_lissage(k), PF_BIAIS_LISSAGE, PERIODE_BIAIS_LISSAGE, graine)
@@ -331,8 +333,8 @@ ecart_type_na <- function(x) if (length(x) >= 2L) stats::sd(x) else NA_real_
 
 # Prevision (mode prevision, et T3 en passage) : par scenario, sexe et age
 # lu (20, 90), sur les jeux `jeux` : n, hq_moyen et hq_sd (moyenne et
-# ecart-type de (H_r q)/q), sd_asym (moyenne de l'ecart-type asymptotique /
-# q). cellules : colonnes scenario, r, sexe, age, hq, sd_asym.
+# ecart-type de (H_r q)/q), sd_asym (moyenne de l'ecart-type binomial a poids
+# fixes / q). cellules : colonnes scenario, r, sexe, age, hq, sd_asym.
 resumer_prevision_biais_lissage <- function(cellules, jeux = 1:100) {
   c0 <- cellules[cellules$r %in% jeux & cellules$age %in% AGES_LUS_BIAIS_LISSAGE, , drop = FALSE]
   cles <- unique(c0[c("scenario", "sexe", "age")])

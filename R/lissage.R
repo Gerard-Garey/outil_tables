@@ -102,16 +102,21 @@ REFERENCE_METHODE_LISSAGE <- paste(
   "chap. 3, IV.2.a (p. 31-32) et IV.2.d (p. 33), SHA-256",
   "70ba7463b840bb4fd378dd05c7dad66213239d0bb033ea126b7b0b4669d26835 ; écarts documentés")
 # Variante (b) (#225 ; spécification de forme, §§ 2 et 3) : hypothèse, règles
-# non tirées de la source comprises (D12), et référence.
-HYPOTHESE_LISSAGE_POISSON <- paste(
-  "D et E^c : décès et exposition centrale de chaque cellule (segment x âge) de la plage, statistiques de",
+# non tirées de la source comprises (D12), et référence. Hypothèse : un jeu
+# par porteur de l'état de départ (jeux_par_etat_de(), R/brut.R), qui ne
+# diffère que par le vocabulaire des événements (vocabulaire_transition(),
+# R/brut.R ; #460), lu par selon_etat_de() dans lisser_segments_poisson().
+HYPOTHESE_LISSAGE_POISSON_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) paste(
+  "D et E^c :", vocabulaire_transition("pluriel", etat_de = etat_de), "et exposition centrale de chaque cellule",
+  "(segment x âge) de la plage, statistiques de",
   "l'estimateur poisson de l'étape brut (force constante par âge entier) ; vraisemblance de Poisson exacte",
   "sur theta = ln mu, sans surdispersion (sigma^2 = 1), pénalisée par lambda S(theta) / 2, S = somme des",
   "(Delta^z theta)^2 ; theta^ : maximum de la vraisemblance pénalisée (mode a posteriori) ; cellules sans",
   "exposition (E^c = 0, D = 0) de poids nul, valeur interpolée, aucune extrapolation hors de la plage ;",
   "aucun refus D > E^i. Existence du maximum (résultat exact, contrôlée avant les itérations) : theta^ existe,",
   "unique, si et seulement si C >= z, C somme sur les blocs (suites maximales de cellules exposées consécutives",
-  "qui comptent toutes des décès) d'un coût L s'il contient la première ou la dernière cellule exposée, L + 1 si",
+  "qui comptent toutes des", paste0(vocabulaire_transition("pluriel", etat_de = etat_de), ")"),
+  "d'un coût L s'il contient la première ou la dernière cellule exposée, L + 1 si",
   "L est impair et L s'il est pair sinon ; refus lissage_maximum_inexistant si C < z. Algorithme de la source",
   "(annexe D, algorithme 1) : départ theta_0 = ln(max(D, epsilon) / E^c) où E^c > 0 ; itérations de Newton",
   "poursuivies tant que la déviance pénalisée décroît d'au moins EPSILON_DEVIANCE_LISSAGE en relatif (« < » au",
@@ -119,7 +124,8 @@ HYPOTHESE_LISSAGE_POISSON <- paste(
   "2.0.0 : valeur epsilon = EPSILON_DEPART_LISSAGE et theta_0 = 0 aux cellules sans exposition ; réponse de",
   "travail z = theta aux cellules sans exposition ; divisions du pas par deux tant que la",
   "déviance pénalisée croît ou n'est pas finie. Règles de l'outil, non tirées de la source : réponse de",
-  "travail theta - 1 aux cellules exposées sans décès (D / m pris nul, valeur exacte pour m > 0, conservée",
+  "travail theta - 1 aux cellules exposées sans", vocabulaire_transition("singulier", etat_de = etat_de),
+  "(D / m pris nul, valeur exacte pour m > 0, conservée",
   "quand m est arrondi à 0) ; arrêt après un pas raccourci seulement si le décrément de Newton du pas complet",
   "d'(W + P)d est au plus EPSILON_DEVIANCE_LISSAGE |dev_P| + epsilon machine x somme des D, poursuite sinon ;",
   "à l'épuisement des divisions du pas, arrêt au dernier itéré si la diminution",
@@ -132,19 +138,23 @@ HYPOTHESE_LISSAGE_POISSON <- paste(
   "recherche de Brent ; tout échec de l'algorithme en un point évalué refuse le segment ; maximum non",
   "représentable en double : refus lissage_maximum_non_representable si m^ = E^c exp(theta^) ou le levier vaut 0",
   "en double sur une cellule exposée de l'ajustement retenu (lambda déclaré ou retenu par la LAML ; égalité exacte,",
-  "aucun seuil). q = 1 - exp(-mu^), règle regle_force.")
+  "aucun seuil). q = 1 - exp(-mu^), règle regle_force."))
 REFERENCE_METHODE_LISSAGE_POISSON <- paste(
   "G. Biessy, « Whittaker-Henderson Smoothing Revisited », arXiv:2306.06932 v5, SHA-256",
   "1af94c962b3f6b9cc1bc571ccec0885630454cb52f14b6d43753b8b0ed0b1cdd : § 4.1, § 5.4 (p. 19), annexe D,",
   "algorithme 1 (p. 54) ; critère LAML (« REML » réservé au cas normal, D5) ; points non tirés de la source",
   "documentés")
-# Statuts (E2.20) des grandeurs de l'étape (spécification de forme, § 6).
-STATUTS_LISSAGE <- local({
+# Statuts (E2.20) des grandeurs de l'étape (spécification de forme, § 6). Un
+# jeu par porteur de l'état de départ (jeux_par_etat_de(), R/brut.R), qui ne
+# diffère que par le vocabulaire des événements (vocabulaire_transition(),
+# R/brut.R ; #460), lu par selon_etat_de() dans calculer_lissage().
+STATUTS_LISSAGE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   descriptif <- "descriptif, arithmétique flottante"
   residu <- paste("nuls en arithmétique exacte quelle que soit la pondération (somme des w g = somme des w q^ ;",
-                  "somme des x w g = somme des x w q^ pour z >= 2) ; interprétés comme conservation des décès et de",
-                  "l'âge moyen au décès sous la pondération exposition seulement ; valeur calculée : approximation",
-                  "numérique")
+                  "somme des x w g = somme des x w q^ pour z >= 2) ; interprétés comme conservation des",
+                  vocabulaire_transition("pluriel", etat_de = etat_de), "et de",
+                  vocabulaire_transition("age_moyen", etat_de = etat_de), "sous la pondération exposition seulement ;",
+                  "valeur calculée : approximation numérique")
   l <- list(
     c("table_lissee/qx",
       paste("résultat exact du problème quadratique min F + h S (minimum unique dès qu'au moins z cellules ont un",
@@ -526,12 +536,14 @@ decompte_maximum <- function(expose, deces) {
 # compte au moins une cellule pondérée (une cellule non pondérée intérieure à
 # la suite y reste) ; sans arithmétique flottante. Rend list(inferieur,
 # superieur), indices (integer) dans le segment, integer(0) si aucune suite.
-# Garde de précondition (#436) : D numérique sans NA, pondere logique sans NA,
-# longueurs égales, au moins un D > 0 ; erreur de programmation (stop()), non
-# un refus : aucun chemin de construire_table() n'y conduit.
+# Garde de précondition (#436, #467) : D numérique sans NA et sans valeur
+# négative, pondere logique sans NA, longueurs égales, au moins un D > 0 ;
+# erreur de programmation (stop()), non un refus : aucun chemin de
+# construire_table() n'y conduit. La garde sur D précède « aucun décès » : un D
+# négatif n'est jamais rangé dans une suite, ni pris pour une absence de décès.
 suites_bord_sans_deces <- function(D, pondere) {
-  if (!is.numeric(D) || anyNA(D)) {
-    stop("suites_bord_sans_deces() : D non numérique ou avec NA (erreur de programmation).", call. = FALSE)
+  if (!is.numeric(D) || anyNA(D) || any(D < 0)) {
+    stop("suites_bord_sans_deces() : D non numérique, avec NA ou négatif (erreur de programmation).", call. = FALSE)
   }
   if (!is.logical(pondere) || anyNA(pondere)) {
     stop("suites_bord_sans_deces() : pondere non logique ou avec NA (erreur de programmation).", call. = FALSE)
@@ -1000,7 +1012,7 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
                   list(convention = convention, estimateur_brut = ESTIMATEUR_LISSAGE[[methode]],
                        echelle_penalite = ECHELLE_PENALITE[[methode]],
                        regle_force = texte_moteur(REGLE_FORCE_LISSAGE),
-                       hypothese = texte_moteur(HYPOTHESE_LISSAGE_POISSON),
+                       hypothese = texte_moteur(selon_etat_de(HYPOTHESE_LISSAGE_POISSON_PAR_ETAT_DE, etat_de)),
                        reference_methode = texte_moteur(REFERENCE_METHODE_LISSAGE_POISSON),
                        constantes = texte_moteur(constantes), statuts = texte_moteur(statuts)))
   list(parametres = parametres,
@@ -1028,7 +1040,9 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
 #   etat_de      : obligatoire, sans défaut, contrôlé à l'entrée : porteur de l'état de départ de
 #                  la transition (p$transition$etat_de, passé par
 #                  construire_table() ; #403, F403 (d)), qui choisit le jeu de
-#                  statuts sous wh_poisson (selon_etat_de(), R/brut.R).
+#                  statuts sous wh_poisson (selon_etat_de(), R/brut.R), et
+#                  le vocabulaire des événements des statuts sous
+#                  wh_quadratique et de l'hypothèse sous wh_poisson (#460).
 # Aucun contrôle de paramètre (#82) : valider_plan() et controler_entrees()
 # les ont faits. Grille : grille_plage() (module exposition), sans année.
 # wh_quadratique : poids : cellule binomiale `defini` : w = 1 (uniforme) ou
@@ -1296,7 +1310,8 @@ calculer_lissage <- function(exposition, brut, segmentation, convention, methode
                        echelle_penalite = ECHELLE_PENALITE[[methode]],
                        regle_force = texte_moteur(REGLE_FORCE_LISSAGE), hypothese = texte_moteur(HYPOTHESE_LISSAGE),
                        reference_methode = texte_moteur(REFERENCE_METHODE_LISSAGE),
-                       constantes = CONSTANTES_LISSAGE, statuts = texte_moteur(STATUTS_LISSAGE)))
+                       constantes = CONSTANTES_LISSAGE,
+                       statuts = texte_moteur(selon_etat_de(STATUTS_LISSAGE_PAR_ETAT_DE, etat_de))))
   list(parametres = parametres,
        resultat = list(table_lissee = table_lissee, segments = segments),
        diagnostics = list(cellules = nrow(table_lissee), cellules_interpolees = sum(!(w > 0)),

@@ -147,10 +147,27 @@ PORTEE_PROBABILITE <- c(
 # même segment (#359, décision du mainteneur du 25/11/2026, avis d'actuary à
 # l'étape (9) ; #374, M604, D7 (a)), texte construit comme celui de
 # tests_segments, V_ss pouvant être surestimée pour des segments différents
-# (#374, Q2, décision du mainteneur du 29/11/2026) ; tests_segments :
-# p-valeurs et hypothèse nulle de l'homogénéité, sens de l'erreur selon la
-# même condition (#374, M604, D6 (a) ; avis D4 d'actuary-approfondi,
-# commentaire 7164404732 de #374) ;
+# (#374, Q2, décision du mainteneur du 29/11/2026) ou sous-estimée (#462) ;
+# tests_segments : p-valeurs et hypothèse nulle de l'homogénéité, sens de
+# l'erreur selon la même condition (#374, M604, D6 (a) ; avis D4
+# d'actuary-approfondi, commentaire 7164404732 de #374).
+# Sous des segments différents, les trois textes ecart_minimal,
+# contraste_segments et tests_segments nomment les deux sens d'erreur (#462,
+# option (a), textes visés par le mainteneur le 06/12/2026, M748).
+# Fondements, par nature : tests_segments, niveau conservateur ou
+# anti-conservateur (résultat asymptotique), tiré de l'identité exacte de
+# l'avis D4 (deux premiers moments, Poisson par tête à exposition fixée,
+# cas (E2) et (E3)) ; sens anti-conservateur constaté en simulation par #402
+# (tests/mesures/constat_segments_tete_homogeneite_e3.R, test global
+# seulement) ; contraste_segments, V_ss surestimant ou sous-estimant la
+# variance de O_s - A_s : résultat exact (mêmes moments, avis D4, (E2) et
+# (E3)), sans constat de simulation ; ecart_minimal, theta_80 trop éloigné ou
+# trop proche de 1 : résultat asymptotique (loi limite de T sous des
+# alternatives locales ; spécification d'actuary-approfondi du 06/12/2026,
+# étape (0′) de B51), avec un constat de simulation propre à cette
+# spécification, hors #402 ; sous etat_de = "contrat", même structure de
+# signes, en supposant des covariances positives ou nulles entre contrats
+# d'une même tête et des marges de Poisson par contrat (même spécification) ;
 # tests reste celle de la validation contre une table, dont les statistiques
 # ne sont pas des contrastes entre segments. Définie dans le module brut, premier de ses
 # appelants (ORDRE_MODULES), appelée à l'installation par les tables de
@@ -203,8 +220,8 @@ mention_independance <- function(nature, objet = NULL, etat_de) {
     niveau = "le niveau n'est plus garanti",
     ecart_minimal = paste("theta_80 est trop proche de 1 (écart minimal détectable sous-estimé) si les contrats d'une",
                           "même tête sont dans un même segment, l'erreur étant de sens non établi en général (theta_80",
-                          "trop éloigné de 1 dans certains cas) si des contrats d'une même tête sont dans des segments",
-                          "différents"),
+                          "trop éloigné de 1 dans certains cas, trop proche de 1 dans d'autres) si des contrats d'une",
+                          "même tête sont dans des segments différents"),
     brut_intervalle = paste("l'intervalle trop étroit à grand nombre attendu d'événements (résultat asymptotique),",
                             "l'écart de couverture étant de sens non établi en général à petit nombre attendu"),
     brut_variance = "la variance trop faible",
@@ -212,11 +229,12 @@ mention_independance <- function(nature, objet = NULL, etat_de) {
                                "même tête sont dans un même segment (résultat asymptotique), l'erreur de V_ss",
                                "étant de sens non établi en général à petits attendus, ou si des contrats d'une",
                                "même tête sont dans des segments différents (V_ss la surestimant alors dans",
-                               "certains cas)"),
+                               "certains cas, la sous-estimant dans d'autres)"),
     tests_segments = paste("les tests sont anti-conservateurs à attendus grands si les contrats d'une même tête sont",
                            "dans un même segment (résultat asymptotique), l'erreur de niveau étant de sens non établi en",
                            "général à petits attendus, ou si des contrats d'une même tête sont dans des segments",
-                           "différents (tests alors conservateurs dans certains cas)"))
+                           "différents (tests alors conservateurs dans certains cas, anti-conservateurs dans",
+                           "d'autres)"))
   prefixe <- "unités d'observation indépendantes ; sous l'unité contrat,"
   if (brut)
     paste(prefixe, "les contrats d'une même tête sont supposés indépendants (une dépendance positive rend",
@@ -256,6 +274,35 @@ selon_etat_de <- function(jeu, etat_de) {
   if (!is.list(jeu) || !identical(names(jeu), ETATS_DE_MENTION))
     stop("selon_etat_de() : jeu non construit par jeux_par_etat_de() (erreur de programmation).", call. = FALSE)
   jeu[[etat_de]]
+}
+
+# Vocabulaire des événements de la transition dans les textes de statut et
+# les hypothèses (#460 ; spécification d'actuary-approfondi du 06/12/2026,
+# visa d'actuary, M749) : source unique, indexée par le porteur de l'état de
+# départ, lue à l'installation par les jeux (jeux_par_etat_de()) de
+# l'homogénéité, de la validation (positionnee, lissee) et du lissage
+# (wh_quadratique, wh_poisson). forme : pluriel (« des décès »), singulier
+# (« un décès », « sans décès », « 0,2 décès attendu ») ou age_moyen. Sous
+# "tete", mots inchangés (textes du décès identiques au bit) ; sous
+# "contrat", événements de la transition. Même garde d'etat_de que
+# selon_etat_de() (domaine ETATS_DE_MENTION, concordance avec
+# TRANSITIONS$etat_de contrôlée par test). Chaîne non marquée, comme les
+# littéraux auxquels elle est collée (le texte_moteur() de chaque table ou de
+# chaque lecture la marque).
+vocabulaire_transition <- function(forme, etat_de) {
+  if (!is.character(forme) || length(forme) != 1L || is.na(forme) ||
+      !forme %in% c("pluriel", "singulier", "age_moyen"))
+    stop("vocabulaire_transition() : forme inconnue (erreur de programmation).", call. = FALSE)
+  if (missing(etat_de))
+    stop("vocabulaire_transition() : etat_de absent (erreur de programmation).", call. = FALSE)
+  if (!etat_de_mention_admis(etat_de))
+    stop(paste("vocabulaire_transition() : etat_de hors de la forme admise (character de longueur 1 sans attribut,",
+               "valeur de ETATS_DE_MENTION) (erreur de programmation)."), call. = FALSE)
+  switch(etat_de,
+         tete = switch(forme, pluriel = "décès", singulier = "décès", age_moyen = "l'âge moyen au décès"),
+         contrat = switch(forme, pluriel = "événements de la transition", singulier = "événement de la transition",
+                          age_moyen = "l'âge moyen à l'événement"),
+         stop("vocabulaire_transition() : etat_de sans vocabulaire (erreur de programmation).", call. = FALSE))
 }
 
 # Statut de chaque grandeur restituée (A.1, A.3 ; E2.14, E2.20), une ligne par

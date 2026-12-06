@@ -432,13 +432,14 @@ LEVIER_428 <- paste(
   "poids très inégaux ou sous h très grand devant les poids (constat de mesure, R 4.3.3, BLAS et LAPACK",
   "3.12.0, hors plateforme de référence) ; 0 exactement sur une cellule de poids nul ; somme sur le",
   "segment = ddl_effectifs")
-verifier("G #428 (N) statut de table_lissee/levier : texte de la spécification octet pour octet, dans STATUTS_LISSAGE et dans etapes$lissage$parametres$statuts ; valeur de l'étape marquée UTF-8, sans valeur mesurée ni renvoi à une issue ; les neuf autres lignes inchangées en nombre et en ordre", {
+verifier("G #428 (N) statut de table_lissee/levier : texte de la spécification octet pour octet, dans les deux éléments de STATUTS_LISSAGE_PAR_ETAT_DE (#460 : jeu par porteur de l'état de départ, ligne levier commune) et dans etapes$lissage$parametres$statuts ; valeur de l'étape marquée UTF-8, sans valeur mesurée ni renvoi à une issue ; les neuf autres lignes inchangées en nombre et en ordre", {
   g <- function(t) t$statut[t$grandeur == "table_lissee/levier"]
   octets <- function(x) charToRaw(enc2utf8(x))
-  s <- tablexp:::STATUTS_LISSAGE
+  j <- tablexp:::STATUTS_LISSAGE_PAR_ETAT_DE; s <- tablexp:::selon_etat_de(j, "tete")
   n <- g(s); r <- g(L1$parametres$statuts)
   tous(list(
-    constante = length(n) == 1L && identical(octets(n), octets(LEVIER_428)),
+    constante = length(n) == 1L && identical(octets(n), octets(LEVIER_428)) &&
+      identical(octets(g(tablexp:::selon_etat_de(j, "contrat"))), octets(LEVIER_428)),
     resultat = length(r) == 1L && identical(octets(r), octets(LEVIER_428)),
     utf8 = identical(Encoding(r), "UTF-8") && validUTF8(n) && validUTF8(r) && !grepl("<c3>", r, fixed = TRUE),
     constat = grepl("(constat de mesure, R 4.3.3, BLAS et LAPACK 3.12.0, hors plateforme de référence)", n, fixed = TRUE),
