@@ -15881,7 +15881,24 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     \code{git archive} en mode \code{passage}, échec~; clone muni d'un
     fichier modifié, réussite). L'absence de modification de l'arbre
     se lit donc sur la liste affichée par T0, non sur le bilan du
-    script.\par}
+    script. Le script et l'aide ont été modifiés après ce passage.
+    L'issue~\#468 (commit \code{e9bf168}) a changé des lignes exécutées
+    du contrôle~T0, décrit ci-dessus, sans changer aucune grandeur de
+    T1 à~T6, ni la constante \code{PREVISION}, ni la règle de
+    lecture~L0. L'issue~\#464 (commit \code{6502ac1}) a corrigé la
+    qualification du statut de l'écart-type de $g/q$ calculé sous le
+    modèle binomial (colonne \code{sd\_asym}), donné pour une
+    «~approximation asymptotique~» alors qu'il est exact sous ses
+    hypothèses (ci-dessus, \emph{Prévision}), dans les commentaires du
+    script et de l'aide et dans trois libellés affichés (titre et légende
+    de~T3, légende de~T5b), sans changer aucune valeur calculée~; d'où,
+    au commit \code{6502ac1}, les empreintes MD5 du script
+    \code{02fa121fcacf322f111082a8d53d628b} et de l'aide
+    \code{3a2a6d6fc07c96b0cf689171667a8dc5}. Le passage n'a pas été
+    rejoué avec ces versions~; sa sortie, que le commentaire cité résume
+    sans reproduire T3 ni~T5b, porte l'ancien libellé
+    «~approximation asymptotique~» de \code{sd\_asym}, corrigé par
+    l'issue~\#464.\par}
 
     \noindent
     Tous les refus sont des refus \code{lissage\_taux\_hors\_domaine}~;
