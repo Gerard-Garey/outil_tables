@@ -1,47 +1,52 @@
-# Handoff — claude/textes-segments-contrat (06/12/2026, fin de branche)
+# Handoff — claude/ci-mesures-rapport (06/12/2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `22d1ab6` (parent du commit de ce handoff), égale à `origin/claude/textes-segments-contrat`, arbre propre.
-> - Batteries mesurées par la revue finale d'`audit`, sur copie `git archive` à `b667c00`, locale C, R 4.3.3, hors plateforme de référence : unitaires 6327 tests, 0 échec ; reproductibilité 773 tests, 0 échec (774 sous `LC_ALL=C.UTF-8`) ; concordance `--strict` 698 tests, 0 échec, 0 attendu.
-> - Entre `b667c00` et `22d1ab6`, aucun changement de `R/` ni de `tests/` (`git diff --stat b667c00 22d1ab6 -- R tests` est vide). Concordance remesurée par la session à `22d1ab6` : 698 tests, 0 échec.
-> - CI à `22d1ab6` au relevé : « Contrôles du dépôt » et « Absence de Java » `success` ; « Documentation » et « Tests (R 4.3.3) » en cours. La poussée de ce handoff les annule : la CI qui fait foi est celle du commit de ce handoff.
+> *Rédigé par la session principale (IA).* État mesuré : tête `5018492` (parent du commit de ce handoff), égale à `origin/claude/ci-mesures-rapport` ; PR brouillon #482.
+> - Batteries mesurées par `audit` sur une copie `git archive` de `7d0158e` avec le diff de #481 appliqué, contenu identique à celui de `5018492` : unitaires 6327 tests, 0 échec ; reproductibilité 774 tests, 0 échec (sous `LC_ALL=C.UTF-8`) ; concordance `--strict` 698 tests, 0 échec. Concordance remesurée par la session à `5018492` : 698 tests, 0 échec.
+> - CI : `7d0158e`, quatre jobs `success`. `5018492` au relevé : « Contrôles du dépôt » `success`, les trois autres en cours ; la poussée de ce handoff les annule, la CI qui fait foi est celle du commit de ce handoff.
+> - `tests/controles/absence_java.R` échoue dans le conteneur (proxy : `packagemanager.posit.co` refusé), avant comme après #481 ; il passe en CI (`7d0158e`).
 
 ## 1. Suite prévue
 
-B51 est terminée : étapes (0) à (9) du § 1.54 de `docs/feuille-de-route.md` faites, plus le versement des scripts θ_80 (M761). La PR #473 sort du brouillon une fois la CI verte sur le commit de ce handoff. Il reste au mainteneur la **fusion** (commit de fusion).
+Consigner d'abord, par `architect` (fiche de base, commit `docs:`), les décisions du mainteneur prises depuis `7d0158e`, qui ne sont écrites qu'ici et dans les commentaires d'issues (rubrique 3). Prochain numéro libre : **M775**.
 
-Après la fusion, la prochaine session :
-1. vérifie que #467, #462, #460, #468 et #464 sont fermées ;
-2. lance le **point d'étape après B51** par `architect`, comme premier commit de la branche suivante (M688). Ce point d'étape rattache #475, #476, #478, #479 et #481 et l'issue proposée de `docwriter` (rubrique 3). #478 (durée de la CI) peut commencer à partir de cette branche suivante (M757).
+Ensuite, étape (2) de #478, forme D10 (a), dans cet ordre (§ 1.55 et ADR 0008, annotation proposée du 06/12/2026, à passer en décidée) :
+- (2a) `repo:` scission du job « Tests (R 4.3.3) » en trois jobs, avec un agrégateur qui garde ce nom (D11 (a), ruleset inchangé) ; `coder` ;
+- (2b) `tests:` extension de `tests/controles/identite_batteries.R` (agrégateur, `if: ${{ always() }}`, `needs` complet, BLAS et plateforme par job), puis chronométrage par `tests/mesures/duree_batteries.R` ;
+- (2c) `tests:` lanceur parallèle de la batterie unitaire (`parallel`), triplets (fichier, test, statut) identiques au séquentiel ; **`coder-approfondi`** (accord du mainteneur) ; #170 avec lui (D12 (a)) ;
+- (2d) `tests:` scission de `test_controles.R` (545 s sur 1075 s), puis chronométrage.
+
+Repli : si (2c) ne rend pas des triplets identiques après une reprise, (2c) et (2d) partent en issue nouvelle, et (2a) et (2b) ferment #478. Puis (3) #479 (`coder-approfondi` d'office, circuit 1, spécification au commentaire 7462753414), (4) `docwriter`, (5) `actuary-approfondi`, (6) revue finale, (7) handoff de fin.
 
 ## 2. En cours, et pourquoi
 
 Rien de non commité. Ce qui n'est écrit nulle part ailleurs :
 
-- **PDF de la documentation** : `pdflatex` n'est pas installé par défaut dans le conteneur cloud. La session a installé les paquets TeX du job « Documentation » (`apt-get install texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended texlive-fonts-extra texlive-lang-french texlive-pictures texlive-plain-generic`, liste de `.github/workflows/ci.yml`, quelques minutes). Elle a ensuite recompilé le PDF versionné à chaque commit `docs:`, sur une copie de `docs/latex/`. Chaîne obtenue : pdfTeX-1.40.25, TeX Live 2023/Debian. Le PDF de `b18ed49` (#467) n'a pas été recompilé ; celui de `20cd35c` l'inclut.
-- **Corrections de formulation faites par la session** (une reprise `coder` déjà consommée, constats mineurs d'en-tête ou de libellé) : r1 à r3 dans les en-têtes des scripts θ_80 (`0b35791`) ; libellé de la l. 432 de `tests/mesures/constat_biais_lissage_quadratique.R` (« moyenne de », « exact par jeu », `6502ac1`). Les deux sont notées dans le message de leur commit.
-- **Racine de C3** : le 7,003453 transmis par `actuary-approfondi` venait de la tolérance par défaut d'`uniroot()`. La documentation écrit 7,00348, remesuré par `docwriter` et confirmé par `actuary-approfondi`.
-- **La spécification d'`actuary-approfondi` du 06/12/2026** (étape (0′), source des lectures (L1) à (L3) de #462) n'est versée nulle part. Son raisonnement figure désormais dans `docs/latex/doc_outil_tables.tex` (statut de θ_80).
+- **Statut « chronométrage »** : une durée mesurée n'est pas un « constat de mesure » (non reproductible), avis d'`actuary`. L'entrée de `CONTEXT.md` (`7d0158e`) a été précisée par `architect` : un chronométrage peut fonder une décision d'organisation (comme `8b844fe`, délai de la CI), jamais un seuil ni un verdict.
+- **Chronométrage par section de `test_controles.R`** : partiel (deux dernières sections non relues), sortie éphémère du conteneur. Les chiffres partiels sont dans le § 1.55 et l'annotation de l'ADR 0008. À remesurer en (2d).
+- **Corrections de la session sur `duree_batteries.R`** (`8fa0d83`) : titre de la consignation sans « chronométrage », largeur de l'événement portée à 17 (reste mineur de m2). Notées dans le commit.
+- **Choix tranchés par la session sur avis d'`audit`, pour #481** : nouveau libellé T0 (y compris dans le script du biais), MD5 de l'aide ajouté aux lignes d'empreintes. L'arrêt en `passage` n'imprime pas la ligne MD5 (avis d'`audit` : acceptable, aucun calcul n'est lancé).
+- **Relecture des textes de #450** : faite par une session fille à accès réseau complet (environnement « Accès_complet »), archivée à sa fin. Livrable : commentaire 7464999344 de #450. Elle suggère de verser sous `docs/sources/` les Lignes directrices 2006 et les extraits DILA (non décidé).
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #473.**
-- **Écart de #464 à la lettre de son « Attendu »** : trois libellés affichés corrigés en plus des commentaires, sur avis d'`actuary` (corps de la PR, « Résultats modifiés »). Si le mainteneur préfère la lettre de l'issue, une issue séparée est possible.
-- **Question facultative d'`audit`** (reprise par `/code-review`) : faut-il ajouter T0 à `controles` pour que L0 suspende les lectures quand T0 échoue en mode `passage` ? Avis d'`audit` : non nécessaire. Le choix passerait par `actuary`, puis par le mainteneur.
-- **Issue proposée, non créée** (`docwriter`) : « Documentation : historique des régénérations des références incomplet depuis le 02/12/2026 ». Texte au § 3 de `docs/feuille-de-route.md`.
-- **Rattachements au point d'étape après B51** : #475, #476, #478, #479, #481.
+Décisions déjà prises le 06/12/2026, **à consigner** (aucun numéro M encore) :
+- D10 (a) forme de #478 : (i) + (ii) + scission de `test_controles.R` ; D11 (a) agrégateur ; D12 (a) #170 dans B52 (`Closes #170` ajouté à la PR #482) ; D13 (a) #483 hors plan jusqu'au point d'étape après B52 ; D14 : session à accès complet (faite) ; `coder-approfondi` accordé pour (2c).
+- #450 : QM1 (a) en bloc, QM2 (b), QM3 (a), QM4 (a) ; détail au commentaire 7465111142 de #450. Issues créées : #484 (Q2 (c)), #485 (effet de structure).
+- #481 : **arrêt du script dès l'échec de T0 en mode `passage`** (modifie M760 et M770 ; appliqué en `5018492`). Issue créée : #486 (contrôle mécanique de `system2("git", …)`).
+- Aucune décision : versement des Lignes directrices et des extraits DILA sous `docs/sources/` ; report du cas de la table unique dans #434 (QM4) ; variante de libellé de la voie B à viser par `regulatory`.
 
 ## 4. Renvois
 
-- PR #473 : son corps donne l'avancement, les résultats modifiés (dont la note m3 sur les empreintes de résultat de R12), les escalades et le bilan du journal.
-- Plan et consignations : § 1.54 de `docs/feuille-de-route.md` ; décisions M745 à M762 au § 4, prochain numéro libre M763.
-- Commits de la branche : `git log --oneline --first-parent 0148148..22d1ab6`.
-- Scripts θ_80 : `tests/mesures/constat_theta80_ecart_minimal.R` et `tests/mesures/constat_theta80_contrat.R` (`0b35791`). Ils remplacent l'annexe du handoff `213cad0`.
-- Régénération : `f004d99`, exécution 47657614345.
-- Revue finale : constats m1 à m3 d'`audit` ; m1 corrigé en `22d1ab6`, m2 renvoyé à #481.
-- `EMPREINTE_CODE` à la tête : `f9ca5de59c40a36d48f768e4a3a22800` (mesuré par `audit`, égal aux en-têtes de R11 et R12).
+- PR #482 (avancement, escalades). Plan : § 1.55 de `docs/feuille-de-route.md` ; M763 à M774 au § 4.
+- Commits : `git log --oneline 4192ff0..5018492` (cinq commits).
+- Commentaires : #337 (7462533565), #450 (7462636722, 7464999344, 7465111142), #479 (7462753414).
+- Issues créées : #483, #484, #485, #486.
+- ADR 0008 et 0007 : annotations proposées du 06/12/2026 ; ADR 0012, point 2.9 annoté.
+- `EMPREINTE_CODE` inchangée : `f9ca5de59c40a36d48f768e4a3a22800` (mesurée par `audit` sur la copie de #481).
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect` pour le point d'étape après B51 (fiche de base, ou `-approfondi` selon la matrice de `docs/agents/routage.md`, § 3).
-- `docwriter` pour l'issue proposée sur l'historique des régénérations, si le mainteneur l'accepte (circuit 4).
+- `architect` (fiche de base) pour la consignation de la rubrique 3.
+- `coder` puis `audit` pour (2a), (2b), (2d) ; `coder-approfondi` pour (2c) ; workflow `circuit-technique` seulement sur ordre du mainteneur.
+- `coder-approfondi` d'office pour #479, visa d'`actuary` (D4 (a)).
 - `docs/agents/handoff.md` avant de relire ou de réécrire ce handoff.
