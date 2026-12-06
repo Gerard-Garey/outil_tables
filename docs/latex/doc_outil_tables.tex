@@ -21757,9 +21757,15 @@ dépendance, l'exposition étant tenue pour fixe, redonne la structure de
 signes des cas~(E1) à~(E3) du décès (section~\ref{sec:homogeneite}),
 les covariances entre contrats d'une même tête y tenant la place des
 termes $\mu E_h$ du décès partagé, si ces covariances sont positives ou
-nulles et si chaque contrat a la dispersion de Poisson du modèle de
-l'outil (hypothèses~; sous le rachat, la variance d'un contrat est
-$p(1 - p)$, sous-dispersion d'ordre $p^2$)~: les deux sens d'erreur que
+nulles (hypothèse)~; la dispersion de Poisson de chaque contrat est
+celle du modèle de l'outil, à exposition centrale et force constante
+dans la cellule, sous une censure non informative, où le résidu $D -
+\mu E^c$ d'un contrat seul a pour variance $E[D]$ (\emph{résultat
+exact}~: $\mu E^c$ en est le compensateur~; à $\mu = 0{,}05$ sur un an,
+$\operatorname{Var}(D - \mu E^c) = E[D] \approx 0{,}04877$, valeur
+calculée par intégration numérique)~; l'indicateur de rachat de l'année
+à exposition initiale fixée, de variance $p(1 - p)$ ($\approx 0{,}04639$
+au même~$\mu$), n'est pas la quantité testée~: les deux sens d'erreur que
 nomment sous des segments différents les natures \code{tests\_segments},
 \code{contraste\_segments} et \code{ecart\_minimal} valent donc aussi
 sous \code{contrat} (spécification
@@ -23844,7 +23850,9 @@ p-valeur n'y est comparée à un niveau.
     0,80, lecture de la mention et de l'avis D4~; (R1)~celle en laquelle
     le test \emph{au seuil nominal}, tel que l'outil l'exécute, l'atteint,
     lecture du sens de l'erreur de la branche~$+$ écrit plus haut dans le
-    même statut (issue~\#331). Sous une
+    même statut (issue~\#331)~; les deux lectures coïncident sous des
+    unités indépendantes, où le niveau réel est le niveau nominal,
+    hypothèse du sens de la branche~$+$ (issue~\#331). Sous une
     sur-dispersion $\phi > 1$, un test de niveau réel de 5~\% demande la
     non-centralité $\phi\lambda_{80}$, si bien que les deux branches
     réelles sont plus éloignées de~1 au sens~(R2) (spécification, Q3)~: c'est le
@@ -23853,7 +23861,14 @@ p-valeur n'y est comparée à un niveau.
     $\theta_{80}$ calculé vaut $P(\sqrt{\lambda_{80}}, \sqrt{\phi})$
     (point~(3) du sens de l'erreur, ci-dessus), inférieure à 0,80 pour $1 < \phi < \rho^{*2}
     \approx 51{,}39$ seulement, seul domaine où la valeur y est trop
-    proche de~1 (\emph{résultat asymptotique})~; dans le
+    proche de~1 (\emph{résultat asymptotique}~; à deux~ddl, avec une
+    sur-dispersion scalaire, $T$ de loi limite $\phi\,\chi^2_2(\lambda_{80}(2)/\phi)$
+    au $\theta_{80}$ calculé, ce domaine devient $1 < \phi < 7{,}00$
+    environ, racine $\phi \approx 7{,}00348$ de la puissance 0,80 au seuil
+    nominal, \emph{approximation numérique} par \code{uniroot()} et
+    \code{pchisq()}, la puissance restant au moins à 0,80 au-delà sur une
+    grille de~$\phi$ jusqu'à~200~; $\lambda_{80}(k)$ est défini
+    ci-dessous)~; dans le
     cas~(E2), où le facteur $\phi$ est inférieur à~1, la non-centralité
     $\phi\lambda_{80} < \lambda_{80}$ suffit, et la valeur calculée est
     trop éloignée de~1 (\emph{résultat asymptotique}~; à deux segments,
@@ -23876,9 +23891,18 @@ p-valeur n'y est comparée à un niveau.
     $\theta_{80}$ de~$s_3$ est, au sens~(R2), trop proche de~1 si $\pi_3 >
     \lambda_{80}(2)/\lambda_{80}(1) - 1 \approx 0{,}2275$, y compris
     entre ce seuil et $0{,}560$, où le test est conservateur, et trop
-    éloigné de~1 en deçà. Les deux lectures divergent~: à $\pi_3 = 1/6$,
-    (R2) donne «~trop éloigné~» et (R1) «~trop proche~» (constat de
-    simulation ci-dessous)~; le texte reste vrai sous chacune, chacun des
+    éloigné de~1 en deçà. Au sens~(R1), il est «~trop proche~» pour
+    tout~$\pi_3$ (\emph{résultat asymptotique})~: la puissance limite au
+    seuil nominal vaut $P\bigl(\sqrt{\lambda_{80}(2)}, \sqrt{1 +
+    \pi_3}\bigr)$, avec $z = \sqrt{\chi^2_{2,\,0{,}95}}$ dans la formule
+    de~$P$ du point~(2) (forme exacte pour la loi limite, $\chi^2_1(\nu)$
+    étant la loi de $(Z + \sqrt{\nu})^2$), décroissante en~$\rho$ sur
+    $[1~; \sqrt{2}]$ par la forme établie au point~(3), ici avec $1/t_0
+    \approx 2{,}668 > \sqrt{2}$, donc au plus $P\bigl(\sqrt{\lambda_{80}(2)},
+    1\bigr) \approx 0{,}744 < 0{,}80$ (valeur calculée). Les deux lectures
+    divergent donc~: à $\pi_3 = 1/6$, (R2) donne «~trop éloigné~» et (R1)
+    «~trop proche~» (le constat de simulation ci-dessous
+    l'illustre)~; le texte reste vrai sous chacune, chacun des
     deux sens y étant atteint («~trop éloigné~»~: (E2) sous les deux
     lectures, (E3)(b) à $\pi_3 = 1/6$ sous~(R2)~; «~trop proche~»~:
     (E3)(b) à $\pi_3 = 1/3$ et $2/3$ sous les deux). Sous
@@ -23889,10 +23913,18 @@ p-valeur n'y est comparée à un niveau.
     alors une alternative formelle, au niveau du contrat (lecture~(L3) de
     la même spécification)~; le sens «~trop proche~» repose sur~$s_3$, qui
     ne compte que des têtes à un contrat et dont l'alternative est
-    réalisable. Sous une transition du contrat, la même structure de
+    réalisable. Dans (E3)(a), à deux segments, le facteur est le scalaire
+    $\phi = 2x/(3 + x) < 2$ (calcul exact, ci-dessus)~: la valeur
+    calculée y est trop proche de~1 pour $x > 3$ et trop éloignée pour $x
+    < 3$, sous les deux lectures, $\phi$ restant sous $\rho^{*2}$
+    (\emph{résultat asymptotique}, par l'argument scalaire
+    ci-dessus)~; l'alternative y est formelle sous \code{etat\_de}
+    \code{"tete"} (lecture~(L3)), chaque segment comptant des têtes qui
+    ont des contrats dans l'autre. Sous une transition du contrat, la même structure de
     signes tient en supposant des covariances positives ou nulles entre
-    contrats d'une même tête et des marges de Poisson par contrat
-    (hypothèses, section~\ref{sec:validation-statistiques}). Jusqu'à l'issue~\#374, le texte s'arrêtait à «~(écart
+    contrats d'une même tête (hypothèse), les marges de Poisson par
+    contrat étant celles du modèle de l'outil
+    (section~\ref{sec:validation-statistiques}). Jusqu'à l'issue~\#374, le texte s'arrêtait à «~(écart
     minimal détectable sous-estimé)~», sans la condition des
     segments. La conséquence
     de la nature \code{tests} (alors portée par la constante
@@ -24760,9 +24792,11 @@ mêmes tirages~; aucune erreur d'estimation, les espérances étant fixées.
 \emph{Lecture}~: au sens~(R2), puissance au-dessus de 0,80 à $\pi_3 =
 1/6$ et au-dessous à $\pi_3 = 1/3$ et $2/3$, sur les deux branches,
 comme le prévoit le seuil asymptotique $0{,}2275$~; au sens~(R1),
-au-dessous de 0,80 aux trois valeurs~; sous le choc commun de part $\rho
-= 0{,}5$, au seuil de niveau réel, au-dessus de 0,80 à $\pi_3 = 1/6$ et
-au-dessous à $\pi_3 = 0{,}9$. Les valeurs ne sont pas reproduites ici
+au-dessous de 0,80 aux trois valeurs, comme le prévoit la puissance
+limite (statut de $\theta_{80}$, ci-dessus)~; sous le choc commun de part
+$\rho = 0{,}5$, au seuil de niveau réel, au-dessus de 0,80 à $\pi_3 = 1/6$ et
+au-dessous à $\pi_3 = 0{,}9$~; chaque écart à 0,80 est grand devant
+l'erreur de Monte-Carlo. Les valeurs ne sont pas reproduites ici
 (E3.4)~; elles sont dans l'en-tête de chaque script (sortie de référence
 remesurée le 06/12/2026 sur l'arbre du commit \code{213cad0}, R~4.3.3)~;
 repassés par \code{docwriter} le 06/12/2026 sur une copie de l'arbre du
@@ -24770,7 +24804,7 @@ commit \code{b18ed49} (R~4.3.3, \code{x86\_64-pc-linux-gnu}, BLAS et
 LAPACK de référence), les deux scripts rendent ces sorties à l'identique.
 Un constat mesure des cas~: il illustre les deux sens, il ne les démontre
 pas. Ne sont couverts ni $\theta_{80}$ dans (E3)(a), traité par
-l'argument scalaire seul, ni une construction par
+l'argument scalaire seul (statut de $\theta_{80}$, ci-dessus), ni une construction par
 \code{construire\_table()} sur un jeu de rachat.\par}
 
 \subsection{Étape \code{coherence\_regularite}~: cohérence des taux et régularité}
