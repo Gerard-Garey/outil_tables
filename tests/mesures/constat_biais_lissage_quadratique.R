@@ -54,8 +54,10 @@
 #     dqrdc2) ; (H - I) q = 0 sous S7 et S8 : résultat exact ;
 #   - hq_prevision, hq_moyen : constat de simulation (aléa des poids seul),
 #     erreur de Monte-Carlo hq_sd / sqrt(n) ;
-#   - sd_asym : approximation asymptotique (variance binomiale, poids
-#     fixés) ;
+#   - sd_asym : calcul exact sous le modèle binomial à exposition initiale
+#     donnée et à poids traités comme fixés ; l'approximation tient à ces
+#     hypothèses (E^i non entières, poids dépendant de E^i), et sd_all la
+#     mesure ;
 #   - fréquences de refus et d'effondrement : constats de simulation,
 #     intervalle de Clopper-Pearson à 95 % (couverture >= 95 %) ;
 #   - m_all, m_acc, m_ref, residu : constats de simulation, intervalle
@@ -142,7 +144,7 @@
 #     identités identical() de calculer_lissage() et du chemin direct,
 #     coûts, essais de structure des lois) ; jeu de référence de R15 (graine
 #     20261016, hors plage ; prévisions déterministes (Hq)/q de la
-#     spécification, § 1.3, et écarts-types asymptotiques du § 2.1) ;
+#     spécification, § 1.3, et écarts-types binomiaux à poids fixés du § 2.1) ;
 #   - essais de coder-approfondi (04/12/2026, arbres e77bc22 puis 0cf3a13
 #     (le second ne change que tests/reference/ et
 #     tests/test_reproductibilite.R), plus les
@@ -222,13 +224,15 @@ LECTURE <- identical(MODE, "passage")
 
 # Prévision commitée avant tout passage : par scénario, sexe et âge lu,
 # nombre de jeux, moyenne et écart-type de (H_r q)/q et moyenne de
-# l'écart-type asymptotique de g/q sur les jeux 1 à 100 de la loi, relevés
+# l'écart-type binomial à poids fixés de g/q sur les jeux 1 à 100 de la loi, relevés
 # par le mode prevision du 04/12/2026 (arbre 0cf3a13 plus les fichiers du
 # présent constat, MD5 du script 9ce5a86e34466a1d641c6d25106c934f avant ce
 # report, de l'aide de4f67f60266cee9e9646650af1df865 ; R 4.3.3,
 # x86_64-pc-linux-gnu, BLAS et LAPACK de référence 3.12.0 ; 300 jeux à
 # grille complète sur 300). Constat de simulation (aléa des poids seul) ; sd_asym :
-# approximation asymptotique. Pour S7 et S8, (H q)/q = 1 est un résultat
+# calcul exact sous le modèle binomial à exposition initiale donnée et à poids
+# traités comme fixés (l'approximation tient à ces hypothèses : E^i non
+# entières, poids dépendant de E^i ; sd_all la mesure). Pour S7 et S8, (H q)/q = 1 est un résultat
 # exact ; les valeurs reportées en sont l'évaluation numérique (|écart| <=
 # 3,2e-13), sans lecture (L3, branche temoin).
 PREVISION <- data.frame(
@@ -370,11 +374,11 @@ if (identical(MODE, "essai")) {
 
 # --- T3 : prévision ------------------------------------------------------------------------
 if (!identical(MODE, "essai")) {
-  cat("\n=== T3 : prévision, jeux 1 à 100 de chaque loi (constat de simulation ; sd_asym : approximation asymptotique) ===\n")
+  cat("\n=== T3 : prévision, jeux 1 à 100 de chaque loi (constat de simulation ; sd_asym : exact par jeu sous le modèle binomial à poids fixés) ===\n")
   prev <- resumer_prevision_biais_lissage(pile$cellules, JEUX_PREVISION)
   o <- options(width = 200); print(format(prev, digits = 6), row.names = FALSE); options(o)
   cat("Colonnes : n (ajustements de rang plein), hq_moyen et hq_sd (moyenne et écart-type de (H_r q)/q ; erreur de Monte-Carlo",
-      "hq_sd / sqrt(n)), sd_asym (moyenne de l'écart-type asymptotique de g/q, variance binomiale, poids fixés).\n")
+      "hq_sd / sqrt(n)), sd_asym (moyenne de l'écart-type de g/q, exact par jeu sous le modèle binomial à exposition initiale donnée et à poids traités comme fixés).\n")
   cat("Prévision à reporter dans PREVISION (17 chiffres) :\n")
   vec <- function(v, fmt) paste(vapply(split(sprintf(fmt, v), ceiling(seq_along(v) / 4L)), paste, "", collapse = ", "),
                                collapse = ",\n    ")
@@ -425,7 +429,7 @@ if (LECTURE) {
   print(format(res$t5b, digits = 4), row.names = FALSE)
   options(o)
   cat("Colonnes : sd_all, erreur d'estimation d'une table à cette exposition ; emc_all = sd_all / sqrt(n), erreur de",
-      "Monte-Carlo de m_all (nombre de jeux) ; sd_asym, approximation asymptotique (sans verdict) ; residu = moyenne de",
+      "Monte-Carlo de m_all (nombre de jeux) ; sd_asym, moyenne de l'écart-type binomial à poids fixés, exact par jeu sous ces hypothèses, que sd_all mesure (sans verdict) ; residu = moyenne de",
       "(g_r - H_r q)/q ; hq_prevision : PREVISION (âges 20 et 90).\n")
   cat("\n=== T6 : lecture (règle fixée et commitée avant tout passage) ===\n")
   lec <- lire_biais_lissage(res$t5a, res$t5b, PREVISION, controles)
