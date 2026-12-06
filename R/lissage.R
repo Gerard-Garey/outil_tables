@@ -526,12 +526,14 @@ decompte_maximum <- function(expose, deces) {
 # compte au moins une cellule pondérée (une cellule non pondérée intérieure à
 # la suite y reste) ; sans arithmétique flottante. Rend list(inferieur,
 # superieur), indices (integer) dans le segment, integer(0) si aucune suite.
-# Garde de précondition (#436) : D numérique sans NA, pondere logique sans NA,
-# longueurs égales, au moins un D > 0 ; erreur de programmation (stop()), non
-# un refus : aucun chemin de construire_table() n'y conduit.
+# Garde de précondition (#436, #467) : D numérique sans NA et sans valeur
+# négative, pondere logique sans NA, longueurs égales, au moins un D > 0 ;
+# erreur de programmation (stop()), non un refus : aucun chemin de
+# construire_table() n'y conduit. La garde sur D précède « aucun décès » : un D
+# négatif n'est jamais rangé dans une suite, ni pris pour une absence de décès.
 suites_bord_sans_deces <- function(D, pondere) {
-  if (!is.numeric(D) || anyNA(D)) {
-    stop("suites_bord_sans_deces() : D non numérique ou avec NA (erreur de programmation).", call. = FALSE)
+  if (!is.numeric(D) || anyNA(D) || any(D < 0)) {
+    stop("suites_bord_sans_deces() : D non numérique, avec NA ou négatif (erreur de programmation).", call. = FALSE)
   }
   if (!is.logical(pondere) || anyNA(pondere)) {
     stop("suites_bord_sans_deces() : pondere non logique ou avec NA (erreur de programmation).", call. = FALSE)
