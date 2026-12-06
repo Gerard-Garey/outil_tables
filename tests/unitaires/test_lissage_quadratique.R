@@ -603,7 +603,7 @@ verifier("H rapport figé : section etape_lissage (titre, trois mentions, racine
 # fixé jeu_wh_lissage_quadratique.csv (trois jeux : sans segmentation ; par
 # sexe ; par sexe avec une cellule intérieure sans exposition, absente des
 # données du moteur). Écart relatif <= 1e-10 sur qx contre y_hat et sur
-# ddl_effectifs contre la somme de edf (corps de #223, C1 ; recoupement).
+# ddl_effectifs contre la somme de edf (corps de #223, C1 ; contre-vérification).
 
 DOSSIER_CV <- file.path(RACINE, "tests", "contre_verification")
 FICHIER_WH <- file.path(DOSSIER_CV, "valeurs_wh_lissage_quadratique.csv")
