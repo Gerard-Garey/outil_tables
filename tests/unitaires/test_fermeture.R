@@ -1158,7 +1158,7 @@ verifier("T59 (N) valeurs dégénérées : valeurs_kannisto(-800, 0,1) (q = 0) e
 
 verifier("T60 (N) plan : kannisto_k2 et kannisto_k1 admis ; x* et x_max requis sous K2 et K1 (parametre_manquant) ; contraintes de plage et de raccordement sous K2 et K1, libellé de la méthode dans le message ; message de Denuit-Goderniaux identical() à celui de #430", {
   manque <- function(f, n) { f[[n]] <- NULL; r <- refus_de(valider_plan(plan_f(fermeture = f))); !is.null(r) && identical(r$motif, "parametre_manquant") }
-  dg <- rv(fermeture = fe(age_min_ajustement = c(90, 82)))
+  refus_dg <- rv(fermeture = fe(age_min_ajustement = c(90, 82)))
   tous(list(
     admis = is.null(rv(fermeture = FK2)) && is.null(rv(fermeture = FK1)),
     manquants = manque(FK2, "age_min_ajustement") && manque(FK2, "age_max_ajustement") && manque(FK1, "age_min_ajustement") &&
@@ -1168,7 +1168,7 @@ verifier("T60 (N) plan : kannisto_k2 et kannisto_k1 admis ; x* et x_max requis s
     plage_k1 = controle(rv(fermeture = fe(methode = "kannisto_k1", age_max_ajustement = c(91, 90))), "plage_ajustement_invalide",
                         fragment = "Fermeture (Kannisto K1)"),
     raccord_k2 = controle(rv(fermeture = fe(methode = "kannisto_k2", age_raccordement = c(79, 88))), "raccordement_avant_ajustement"),
-    dg = identical(conditionMessage(dg), paste("Fermeture (Denuit-Goderniaux), segment sexe = « H » : la plage d'ajustement [90, 90] doit vérifier",
+    dg = identical(conditionMessage(refus_dg), paste("Fermeture (Denuit-Goderniaux), segment sexe = « H » : la plage d'ajustement [90, 90] doit vérifier",
                                                "40 <= x* < x_max <= 90 (au moins deux âges, dans la plage de la table construite)."))))
 })
 verifier("T61 (P) intensite_analytique et sorties sous K2 et K1 : structure exacte, deux lignes par segment (ln_b, c), age_min et age_max = x_r et omega, valeurs relues de segments ; sorties à trois lignes, textes identical() aux constantes ; qx de [x_r, omega) identical() au recalcul ; sous Denuit-Goderniaux NULL et deux lignes", {
@@ -1895,8 +1895,7 @@ controle_dg_elt <- function(j) {
   g <- function(n) v[v$grandeur == n, , drop = FALSE]
   qf <- g("q_ferme"); age_f <- as.integer(qf$age); val_f <- as.numeric(qf$valeur)
   rel <- function(a, b) abs(a - b) / abs(b)
-  # L'objet dg() du fichier est écrasé par T60 (`dg <- rv(...)`, mesuré) : appel direct.
-  m <- tablexp:::ajuster_denuit_goderniaux(jeu$age, as.numeric(jeu$qx), p[["xs"]], p[["xmax"]], p[["omega"]])
+  m <- dg(jeu$age, as.numeric(jeu$qx), p[["xs"]], p[["xmax"]], p[["omega"]])
   ages <- p[["xr"]]:(p[["omega"]] - 1L)
   fermees <- tablexp:::valeurs_denuit_goderniaux(m$c, ages, p[["omega"]])
   entete <- sprintf("# parametres %s : x* = %d, x_max = %d, x_r = %d, omega = %d", j,
