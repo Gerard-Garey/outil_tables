@@ -1987,7 +1987,11 @@ direct d'une fonction d'un package de priorité \code{base}, dont la portée est
 limitée quand le moteur repose sur la même fonction~: le test dit alors ce
 qu'il vérifie (la formule et son branchement, non la fonction de base)~;
 \emph{contre-vérification}, valeur de référence produite hors CI par un package
-avancé et écrite en dur avec sa version et sa date~; \emph{constat de
+avancé et écrite en dur avec sa version et sa date, ce qui couvre la
+lecture à l'exécution, par un test, d'un relevé figé et versé sous
+\code{tests/contre\_verification/}, dont l'en-tête consigne la version
+de R, celle du package et la date (décision M741~; ADR 0002, cinquième
+annotation)~; \emph{constat de
 simulation}, qui écrit le nombre de têtes, le niveau, la région d'acceptation
 et la probabilité de fausse alarme (\code{CONTEXT.md}~; E2.19).
 
@@ -4904,10 +4908,12 @@ trois ensembles de packages~:
   \item la \emph{contre-vérification}~: les packages \code{survival},
     \code{mgcv}, \code{WH}, \code{StMoMo}, \code{demography}, \code{MortalityLaws},
     \code{lifecontingencies}, \code{survPen}, \code{MortCast}, \code{locfit}, et
-    \code{flexsurv} à titre facultatif~; deux ont, à cette date, produit
+    \code{flexsurv} à titre facultatif~; trois ont, à cette date, produit
     des valeurs versionnées~: \code{survival} (version 3.5.8, sous R~4.3.3,
-    section~\ref{sec:verifications-brut}) et \code{WH} (version 2.0.0, sous
-    R~4.3.3, section~\ref{sec:lissage-verifications}).
+    section~\ref{sec:verifications-brut}), \code{WH} (version 2.0.0, sous
+    R~4.3.3, section~\ref{sec:lissage-verifications}) et
+    \code{lifecontingencies} (version 1.6.0, sous R~4.3.3,
+    section~\ref{sec:fermeture-sensibilite}).
 \end{itemize}
 
 \noindent
@@ -19958,14 +19964,41 @@ section~\ref{sec:fermeture-coale-kisker}, «~Plan de référence R20~»)~; les t
 finales n'en dépendent pas (FR13, CK10). Les comparaisons de \code{ecart} aux
 références relèvent de la règle absolue à une échelle déclarée
 (section~\ref{sec:non-regression}, tableau~\ref{tab:echelles-absolues}).
-Une contre-vérification hors CI de \code{facteur\_rente()} par le
-package \code{lifecontingencies} est préparée
-(\code{tests/contre\_verification/}\allowbreak\code{facteur\_rente\_lifecontingencies.R},
-jeu \code{jeu\_facteur\_rente.csv}, étalonnage obligatoire sur une table
-écrite à la main avant toute valeur)~; elle n'a pas été exécutée, le
-package n'étant pas installé sur le poste de développement, et aucune
-valeur n'en est versionnée~; sa lecture par les tests relève de
-l'issue~\#438.\par}
+\textbf{Contre-vérification par \code{lifecontingencies}} (issue~\#438).
+Le relevé
+\code{tests/contre\_verification/}\allowbreak\code{valeurs\_facteur\_rente\_lifecontingencies.csv}
+(216~valeurs) a été produit hors CI par le script
+\code{tests/contre\_verification/}\allowbreak\code{facteur\_rente\_lifecontingencies.R},
+sous R~4.3.3 et \code{lifecontingencies} 1.6.0, après un étalonnage
+obligatoire sur une table écrite à la main (E1~: écarts relatifs nuls~;
+E2~: âge limite lu par le package~; E3~: convention R1 conforme), les
+trois résultats et la date étant consignés dans son en-tête. Il porte,
+sur les quatre jeux de \code{jeu\_facteur\_rente.csv} (J1~:
+Gompertz-Makeham fermée en~110~; J2~: la même sans $q = 1$, convention
+R1~; J3~: Gompertz-Makeham puis Kannisto, fermée en~120~; J4~: $q = 0$
+puis $q = 1 - 10^{-12}$, convention R1), aux âges 0, 20, 50, 65, 85, 100
+et 105 inférieurs au dernier âge à valeur, $\ddot a$ (à échoir) et $a$
+(échu) aux taux 0, 1~\%, 2,5~\% et 5~\%, et $e$ au taux~0. La section~E
+de \code{tests/unitaires/}\allowbreak\code{test\_facteur\_rente.R} le
+lit à l'exécution, ce qui vaut valeurs écrites en dur dans les tests
+(décision M741~; ADR 0002, cinquième annotation)~: CV-LC1 contrôle
+l'en-tête (versions de R et de \code{lifecontingencies}, date,
+étalonnage)~; CV-LC2 le jeu et la couverture du relevé, si bien qu'un
+relevé tronqué ou régénéré sous une autre version fait échouer le test~;
+CV-LC3, un test par jeu, compare $\ddot a$, $a$ et $e$ de
+\code{facteur\_rente()} au relevé à $10^{-12}$ en relatif, tolérance de
+mesure et non borne garantie~; CV-LC4 est un témoin de sensibilité~: un
+taux altéré de $10^{-9}$ en relatif, le terme du dernier âge à valeur
+omis sous R1 ou le paiement échu confronté à $\ddot a$ donnent un écart
+supérieur à la tolérance. \emph{Constat de mesure}~: écarts relatifs
+maximaux $2{,}33 \cdot 10^{-15}$ sur $\ddot a$, $2{,}11 \cdot 10^{-15}$
+sur $a$ et $4{,}44 \cdot 10^{-16}$ sur $e$~; aucun écart de convention,
+la convention R1 étant celle du package quand le nombre de termes lui est
+passé. Non couverts~: le nombre de termes par défaut du package (le
+script le passe toujours), $\mathring e$ (contre-vérifié par FR1 et FR5)
+et les taux hors de 0 à 5~\%. Le relevé ne change que par régénération
+sur ordre du mainteneur, avec tableau avant / après (ADR 0002,
+point~4).\par}
 
 \subsection{Vérifications}
 \label{sec:fermeture-verifications}
@@ -20056,7 +20089,10 @@ retenue (FR10, FR12), non-ingérence dans \code{x\$table} (FR13),
 permutation des segments déclarés (FR14), forme et ordre des
 restitutions (FR15), unicité par \code{grep} (FR16), aller-retour du plan
 et rejeu (FR17)~; textes de statut~; chaque refus nouveau avec ses bords,
-les motifs réemployés sous variante et l'ordre des refus.
+les motifs réemployés sous variante et l'ordre des refus~; contre-vérification
+par \code{lifecontingencies}, tests CV-LC1 à CV-LC4
+(section~\ref{sec:fermeture-sensibilite}, «~Contre-vérification par
+\code{lifecontingencies}~»).
 Pour la procédure de type Coale-Kisker (issue~\#433~; tests CK1 à CK12
 de la spécification, \code{test\_fermeture.R}, CK13 étant le test T78
 du jugement, ci-dessous)~: propriétés exactes~(C8) sous une loi de
