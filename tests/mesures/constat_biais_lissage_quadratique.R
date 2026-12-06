@@ -268,16 +268,37 @@ PREVISION <- data.frame(
 
 # --- T0 : consignation -------------------------------------------------------------
 proc <- if (file.exists("/proc/cpuinfo")) sub("^.*:\\s*", "", grep("^model name", readLines("/proc/cpuinfo"), value = TRUE)[1L]) else NA
-arbre <- suppressWarnings(tryCatch(system2("git", c("-C", RACINE, "rev-parse", "HEAD"), stdout = TRUE, stderr = FALSE),
-                                   error = function(e) NA_character_))
-modifs <- suppressWarnings(tryCatch(system2("git", c("-C", RACINE, "status", "--porcelain"), stdout = TRUE, stderr = FALSE),
-                                    error = function(e) NA_character_))
+# Lecture git : statut = NA si `git` est absent (system2 échoue), code de sortie sinon
+# (0 = réussite ; 128 hors dépôt git) ; la sortie standard seule ne le distingue pas.
+lire_git <- function(...) {
+  sortie <- suppressWarnings(tryCatch(system2("git", c("-C", RACINE, ...), stdout = TRUE, stderr = FALSE),
+                                      error = function(e) NULL))
+  if (is.null(sortie)) return(list(statut = NA_integer_, sortie = character(0)))
+  statut <- attr(sortie, "status")
+  list(statut = if (is.null(statut)) 0L else as.integer(statut), sortie = as.character(sortie))
+}
+git_tete <- lire_git("rev-parse", "HEAD")
+git_etat <- lire_git("status", "--porcelain")
+arbre_consigne <- identical(git_tete$statut, 0L) && identical(git_etat$statut, 0L) && length(git_tete$sortie) > 0L
+arbre <- if (arbre_consigne) git_tete$sortie[1L] else NA_character_
+modifs <- if (arbre_consigne) git_etat$sortie else character(0)
 cat(sprintf("\n=== T0 : consignation (mode %s%s) ===\n", MODE, if (identical(MODE, "essai")) ", ESSAI SANS LECTURE" else ""))
 cat(sprintf("Plateforme : %s ; %s ; processeur %s ; BLAS %s ; LAPACK %s ; calcul séquentiel\n",
             R.version.string, R.version$platform, proc, extSoftVersion()[["BLAS"]], La_library()))
-cat(sprintf("Arbre : %s ; fichiers modifiés ou non suivis (git status --porcelain) : %d\n",
-            if (length(arbre)) arbre[1L] else NA, length(modifs)))
+if (arbre_consigne) {
+  cat(sprintf("Arbre : %s ; fichiers modifiés ou non suivis (git status --porcelain) : %d\n", arbre, length(modifs)))
+} else if (is.na(git_tete$statut) || is.na(git_etat$statut)) {
+  cat("Arbre : git indisponible ; état de l'arbre non consigné\n")
+} else {
+  cat(sprintf("Arbre : hors dépôt git (git rev-parse HEAD, code %s ; git status --porcelain, code %s) ; état de l'arbre non consigné\n",
+              git_tete$statut, git_etat$statut))
+}
 if (length(modifs)) cat(paste0("  ", modifs, collapse = "\n"), "\n")
+# Passage seul (#468, décision du mainteneur du 06/12/2026) : l'état de l'arbre doit être consigné ;
+# en essai et en prevision, affichage seul.
+if (identical(MODE, "passage"))
+  verifier("T0 état de l'arbre consigné (git rev-parse HEAD et git status --porcelain réussis ; #468, décision du mainteneur du 06/12/2026)",
+           arbre_consigne)
 cat(sprintf("Empreintes MD5 : script %s ; aide outils_biais_lissage.R %s ; tablexp %s\n",
             unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "constat_biais_lissage_quadratique.R"))),
             unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "outils_biais_lissage.R"))),
