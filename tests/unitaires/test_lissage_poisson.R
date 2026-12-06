@@ -1008,7 +1008,7 @@ verifier("W T6 lissage_bord_sans_deces (#408), cellule de bord non exposée : pa
                   list(inferieur = 1:2, superieur = 5:6))) TRUE else "suites pondérées mal rendues",
     if (identical(sb(c(2, 0, 1), c(TRUE, TRUE, TRUE)), vide)) TRUE else "suite rendue sans bord sans décès"))
 })
-verifier("W T6 bis suites_bord_sans_deces() (#436), garde de précondition par appel direct : sans aucun D > 0, longueurs différentes, pondere non logique ou avec NA, D non numérique ou avec NA -> erreur de programmation (stop(), pas un refus), message attendu ; entrées valides inchangées (valeur calculée à la main)", {
+verifier("W T6 bis suites_bord_sans_deces() (#436), garde de précondition par appel direct : sans aucun D > 0, longueurs différentes, pondere non logique ou avec NA, D non numérique, avec NA ou négatif (#467) -> erreur de programmation (stop(), pas un refus), message attendu ; entrées valides inchangées (valeur calculée à la main)", {
   sb <- function(...) tablexp:::suites_bord_sans_deces(...)
   # Messages comparés sur leurs parties ASCII (stop() rend, hors UTF-8, le
   # caractère accentué du moteur en <U+00E9> ; même précaution que G2).
@@ -1030,6 +1030,12 @@ verifier("W T6 bis suites_bord_sans_deces() (#436), garde de précondition par a
     g(err(sb(c(0, 1, 0), c(1, 1, 1))), "pondere non logique ou avec NA"),
     g(err(sb(c(0, NA, 1), c(TRUE, TRUE, TRUE))), "D non num"),
     g(err(sb(c("0", "1", "0"), c(TRUE, TRUE, TRUE))), "D non num"),
+    g(err(sb(c(-1, 0, 2, 0), c(TRUE, TRUE, TRUE, TRUE))), "D non num"),
+    g(err(sb(c(-1, 0, 2, 0), c(TRUE, TRUE, TRUE, TRUE))), "avec NA ou n"),
+    g(err(sb(c(-1, 0, 2, 0), c(TRUE, TRUE, TRUE, TRUE))), "gatif (erreur"),
+    g(err(sb(c(0, -3, 0), c(TRUE, TRUE, TRUE))), "D non num"),
+    g(err(sb(c(0, -3, 0), c(TRUE, TRUE, TRUE))), "avec NA ou n"),
+    g(err(sb(c(0, -3, 0), c(TRUE, TRUE, TRUE))), "gatif (erreur"),
     if (identical(sb(c(0, 1, 0), c(TRUE, TRUE, TRUE)), list(inferieur = 1L, superieur = 3L))) TRUE
     else "entr\u00e9e valide : suites diff\u00e9rentes",
     if (identical(sb(c(0L, 0L, 2L), c(TRUE, FALSE, TRUE)), list(inferieur = 1:2, superieur = integer(0)))) TRUE

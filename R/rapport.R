@@ -2291,9 +2291,10 @@ MENTIONS_RAPPORT <- texte_moteur(c(
     "des cellules retenues du segment suivent la loi multinomiale (O_s ; pi_c), pi_c = A_c / A_s, libre de",
     "theta_s : exacte avec l'exposition centrale E^c tenue pour fixe, asymptotique sous le modèle de survie (E^c",
     "aléatoire)."),
-  # Hypothèse nulle sous la relation lissee : texte de
-  # HYPOTHESE_VALIDATION_LISSEE (module validation ; #224, spécification de
-  # forme, § 4), recopié ici (R/rapport.R est évalué avant R/validation.R à
+  # Hypothèse nulle sous la relation lissee : texte de l'élément tete de
+  # HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE (module validation ; #224,
+  # spécification de forme, § 4 ; élément contrat hors du rapport, #479),
+  # recopié ici (R/rapport.R est évalué avant R/validation.R à
   # l'installation) ; égalité gardée par tests/unitaires/test_validation_lissee.R.
   validation_h0_lissee = paste(
     "Aucune loi exacte sous hypothèse nulle : A_c = E^c_c mu_c, mu_c = -ln(1 - g_c), g_c taux de la table lissée de",

@@ -27,7 +27,7 @@
 #    probabilite_hors_binomiale() : briques exactes et asymptotiques ;
 #  - statuts_validation() : statuts des grandeurs selon la relation
 #    (STATUTS_VALIDATION_PAR_ETAT_DE, STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE,
-#    STATUTS_VALIDATION_LISSEE), puis selon etat_de (#403) ;
+#    STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE), puis selon etat_de (#403) ;
 #  - replications_poisson() et replications_multinomiales() (sous
 #    sous_graine()), pvaleur_monte_carlo() ;
 #  - support_binomiale(), binomiale_elaguee(), cout_convolution_binomiales(),
@@ -190,14 +190,17 @@ HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_d
   "asymptotique sous le modèle de survie (E^c aléatoire) ; unités d'observation indépendantes",
   parenthese_unite_validation(etat_de), "; cellule [x, x+1) de la convention dernier_anniversaire.")))
 # Hypothèse nulle sous la relation lissee (#224, spécification de forme,
-# § 2) : aucune loi exacte.
-HYPOTHESE_VALIDATION_LISSEE <- texte_moteur(paste(
+# § 2) : aucune loi exacte. Un jeu par porteur de l'état de départ
+# (jeux_par_etat_de(), R/brut.R), qui ne diffère que par le vocabulaire des
+# événements (vocabulaire_transition(), R/brut.R ; #460).
+HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) texte_moteur(paste(
   "Aucune loi exacte sous hypothèse nulle : A_c = E^c_c mu_c, mu_c = -ln(1 - g_c), g_c taux de la table lissée de",
-  "cette construction, ajustée sur ces décès (nu_s degrés de liberté effectifs par segment) ; seules sont produites",
+  "cette construction, ajustée sur ces", vocabulaire_transition("pluriel", etat_de = etat_de),
+  "(nu_s degrés de liberté effectifs par segment) ; seules sont produites",
   "les p asymptotiques de X2 et G2 à n - somme des leviers des cellules retenues degrés de liberté (= n - somme des",
   "nu_s en arithmétique exacte, quand toute cellule pondérée par le lissage est retenue) et les p des signes, des suites et de Wilcoxon",
   "sous leurs hypothèses propres, au statut d'approximation non établie ; unités d'observation",
-  "indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire."))
+  "indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire.")))
 
 # États d'une cellule (M253, point 1) : retenue (A > 0, dans C+) ;
 # sans_exposition (E^c = 0, D = 0) ; taux_table_nul (A = 0 avec E^c > 0, D =
@@ -268,7 +271,7 @@ PHRASES_ATTENDUS_FAIBLES <- list(
 # affirment une loi (intervalle, p-valeur, loi de référence, espérance ou
 # variance sous H0, niveau de Monte-Carlo ; sous_groupes : avant la relation
 # ajustee_hors_outil), jamais dans les fragments exact_h0, mc ou chi2 ; les fragments collés par completer() (nc
-# de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, cpl de STATUTS_VALIDATION_LISSEE) ne
+# de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, cpl de STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE) ne
 # contiennent jamais le marqueur « unités d'observation indépendantes » ;
 # une table dérivée qui remplace une ligne de loi écrit sa propre mention.
 # Pas de mention sur les estimations ponctuelles, décomptes, descriptifs,
@@ -458,9 +461,10 @@ STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de)
   # Mention d'indépendance précédée de « ; », nature déclarée à chaque
   # appel (#330).
   indep <- function(nature) paste(";", mention_independance(nature, etat_de = etat_de))
-  cond <- paste("exact sous H0 (i) conditionnellement aux décès observés O_s de chaque segment, E^c tenue pour fixe,",
-                "quel que soit theta : D_c | O_s ~ Bin(O_s, pi_c), pi_c = A_c / A_s ; asymptotique sous le modèle de",
-                "survie ; fonctions de répartition binomiales (pbinom), approximation numérique", indep("valeur_h0"))
+  cond <- paste("exact sous H0 (i) conditionnellement aux", vocabulaire_transition("pluriel", etat_de = etat_de),
+                "observés O_s de chaque segment, E^c tenue pour fixe, quel que soit theta : D_c | O_s ~ Bin(O_s,",
+                "pi_c), pi_c = A_c / A_s ; asymptotique sous le modèle de survie ; fonctions de répartition",
+                "binomiales (pbinom), approximation numérique", indep("valeur_h0"))
   # Corps de la loi de référence (#179, spécification (0') et visa
   # d'actuary) : X2 et G2 ont le même corps, « (A_c -> infini dans chaque
   # cellule retenue) » ; seul G2 précise que ses seuils sont calculés sous
@@ -570,9 +574,10 @@ STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de)
                   "regroupement segment : 1 par construction (état contraint_par_positionnement)"))
   remplacer("sous_groupes", "bornes_exactes",
             paste("sous-groupe d'un seul segment : exactes conditionnellement à O_s, couverture >= niveau (intervalle",
-                  "exact conservatif) de la probabilité conditionnelle qu'un décès du segment tombe dans le",
-                  "sous-groupe, divisée par pi_b = A_b / A_s : intervalle exact binomial (qbeta) divisé par pi_b ;",
-                  "qbeta, approximation numérique ; non produites pour un sous-groupe de plusieurs segments (état",
+                  "exact conservatif) de la probabilité conditionnelle qu'un",
+                  vocabulaire_transition("singulier", etat_de = etat_de), "du segment tombe dans le sous-groupe,",
+                  "divisée par pi_b = A_b / A_s : intervalle exact binomial (qbeta) divisé par pi_b ; qbeta,",
+                  "approximation numérique ; non produites pour un sous-groupe de plusieurs segments (état",
                   "bornes_non_definies) ;", deg, indep("intervalle")))
   remplacer("sous_groupes", "p_valeurs",
             paste("exactes conditionnellement aux O_s : O_b | O_s ~ Bin(O_s, pi_b) pour un sous-groupe d'un seul",
@@ -596,19 +601,21 @@ STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de)
 })
 
 # Statuts sous la relation lissee (#224, spécification de forme, § 3) :
-# mêmes lignes (statistique, grandeur, sous_h0) que l'élément tete de
-# STATUTS_VALIDATION_PAR_ETAT_DE, dérivée par remplacement sur une copie de
-# cet élément (le jeu reste inchangé) ; A_c désigne
+# mêmes lignes (statistique, grandeur, sous_h0) que l'élément de
+# STATUTS_VALIDATION_PAR_ETAT_DE de même etat_de, dérivée par remplacement
+# sur une copie de cet élément (le jeu reste inchangé) ; A_c désigne
 # les attendus de la table lissée de la construction, A_c = E^c mu_c, mu_c =
-# -ln(1 - g_c). Textes marqués UTF-8 (texte_moteur()). Table simple, sans
-# jeu (#403, F403 (c)) : aucune ligne ne garde la mention ; dérivée de
-# l'élément "tete" de STATUTS_VALIDATION_PAR_ETAT_DE par
-# statuts_validation_lissee_depuis(), un test vérifiant que la dérivation
-# depuis l'élément "contrat" donne la même table.
-statuts_validation_lissee_depuis <- function(s) {
+# -ln(1 - g_c). Textes marqués UTF-8 (texte_moteur()). Aucune ligne ne garde
+# la mention d'indépendance (#403, F403 (c) ; un test vérifiant que la
+# dérivation depuis l'autre élément donne la même table) ; un jeu par porteur
+# de l'état de départ (#460), qui ne diffère que par le vocabulaire des
+# événements (vocabulaire_transition(), R/brut.R) ; etat_de choisit ce
+# vocabulaire.
+statuts_validation_lissee_depuis <- function(s, etat_de) {
+  ev <- vocabulaire_transition("pluriel", etat_de = etat_de)
   lis <- "A_c attendus de la table lissée, A_c = E^c mu_c, mu_c = -ln(1 - g_c)"
-  ne <- paste("non produit : A_c dépend des décès observés par le lissage, aucune loi de D_c sous une hypothèse nulle",
-              "n'est établie ; état non_etabli_sous_lissage")
+  ne <- paste("non produit : A_c dépend des", ev, "observés par le lissage, aucune loi de D_c sous une hypothèse",
+              "nulle n'est établie ; état non_etabli_sous_lissage")
   # cpl est collé à un statut de STATUTS_VALIDATION_PAR_ETAT_DE, marqué UTF-8 :
   # marqué aussi (même raison que nc de
   # STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE).
@@ -634,7 +641,7 @@ statuts_validation_lissee_depuis <- function(s) {
   p_asym <- paste("approximation non établie : loi du khi-deux à n - somme des leviers des cellules retenues degrés de",
                   "liberté (ligne ddl ; = n - somme des nu_s en arithmétique exacte, quand toute cellule pondérée par le",
                   "lissage est retenue ;",
-                  "pchisq, ddl non entier), queue supérieure ; la table est ajustée sur ces décès : le niveau réel du",
+                  "pchisq, ddl non entier), queue supérieure ; la table est ajustée sur ces", ev, ": le niveau réel du",
                   "test fondé sur cette p n'est pas établi (aucun constat de simulation versé) ; approximation",
                   "non garantie quand des attendus A_c sont petits ; si ce ddl <= 0 : non produite (état",
                   "contraint_par_lissage), en particulier quand chaque segment interpole avec toutes ses cellules",
@@ -643,7 +650,7 @@ statuts_validation_lissee_depuis <- function(s) {
                         "de 1 sous wh_quadratique pondération exposition quand E^c est voisine de E^i - D/2 (somme des",
                         "E^i g = somme des D exactement ; l'écart vient de E^c (-ln(1 - g)) différent de E^i g) ; aucune",
                         "conservation sous pondération uniforme")
-  non <- "non produit : table lissée ajustée sur ces décès ; état contraint_par_lissage"
+  non <- paste("non produit : table lissée ajustée sur ces", ev, "; état contraint_par_lissage")
   zero <- "; zéro : |D - A| <= 1e-10 A"
   remplacer <- function(stat, gr, texte) {
     k <- which(s$statistique == stat & s$grandeur == gr)
@@ -694,17 +701,18 @@ statuts_validation_lissee_depuis <- function(s) {
             paste("descriptif : O / A du sous-groupe (cellules retenues), A attendus de la table lissée ; regroupement",
                   "segment et tout sous-groupe qui contient toutes les cellules retenues de chaque segment qu'il",
                   "touche : état contraint_par_lissage"))
-  sg <- paste("relation lissee : non produites, table lissée ajustée sur ces décès, aucune loi du sous-groupe établie",
-              "(états contraint_par_lissage ou non_etabli_sous_lissage) ; colonnes NA")
+  sg <- paste0("relation lissee : non produites, table lissée ajustée sur ces ", ev, ", aucune loi du sous-groupe ",
+               "établie (états contraint_par_lissage ou non_etabli_sous_lissage) ; colonnes NA")
   for (g in c("bornes_exactes", "p_valeurs", "p_valeurs_asymptotiques")) remplacer("sous_groupes", g, sg)
   texte_moteur(s)
 }
-STATUTS_VALIDATION_LISSEE <- statuts_validation_lissee_depuis(selon_etat_de(STATUTS_VALIDATION_PAR_ETAT_DE, "tete"))
+STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de)
+  statuts_validation_lissee_depuis(selon_etat_de(STATUTS_VALIDATION_PAR_ETAT_DE, etat_de), etat_de))
 
 # Statuts des grandeurs selon la relation (switch explicite, F5), puis selon
-# le porteur de l'état de départ etat_de (#403, F403 (d) ; sans effet sous
-# lissee, table simple, mais contrôlé à l'entrée sous toute relation, comme
-# dans les fonctions d'étape).
+# le porteur de l'état de départ etat_de (#403, F403 (d) ; sous lissee,
+# vocabulaire des événements seul, #460 ; contrôlé à l'entrée sous toute
+# relation, comme dans les fonctions d'étape).
 statuts_validation <- function(relation_table, etat_de) {
   if (missing(etat_de))
     stop("statuts_validation() : etat_de absent (erreur de programmation).", call. = FALSE)
@@ -714,7 +722,7 @@ statuts_validation <- function(relation_table, etat_de) {
   switch(relation_table,
          independante = , ajustee_hors_outil = selon_etat_de(STATUTS_VALIDATION_PAR_ETAT_DE, etat_de),
          positionnee = selon_etat_de(STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, etat_de),
-         lissee = STATUTS_VALIDATION_LISSEE,
+         lissee = selon_etat_de(STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE, etat_de),
          stop("statuts_validation() : relation inconnue (erreur de programmation).", call. = FALSE))
 }
 
@@ -1948,7 +1956,8 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
                                                   selon_etat_de(HYPOTHESE_VALIDATION_PAR_ETAT_DE, etat_de),
                                                 positionnee =
                                                   selon_etat_de(HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE, etat_de),
-                                                lissee = HYPOTHESE_VALIDATION_LISSEE,
+                                                lissee =
+                                                  selon_etat_de(HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE, etat_de),
                                                 stop("calculer_validation() : relation inconnue (erreur de programmation).",
                                                      call. = FALSE)),
                        reference_methode = REFERENCE_METHODE_VALIDATION,
@@ -2100,7 +2109,8 @@ TOLERANCE_ECART_MINIMAL <- 1e-8
 # (pi_c = 0,004889, racine de 1 / (4 pi (1 - pi)) = rho*^2, arrondi par excès)
 # sont choisis pour que les conditions citées restent suffisantes. Branche -
 # inchangée (rho < 1 pour pi < 0,5). etat_de : porteur de l'état de départ,
-# qui choisit la cause de la mention d'indépendance (#403, F403 (c)).
+# qui choisit la cause de la mention d'indépendance (#403, F403 (c)) et le
+# vocabulaire des événements (vocabulaire_transition(), R/brut.R ; #460).
 statut_ecart_minimal <- function(superieur, etat_de) {
   paste("approximation asymptotique :", if (superieur) "plus petit theta > 1" else "plus grand theta < 1",
         "tel que lambda_s(theta) >= lambda_80, theta multipliant la force du seul segment s dans chaque cellule ;",
@@ -2121,8 +2131,8 @@ statut_ecart_minimal <- function(superieur, etat_de) {
                 "sqrt(theta_80)), pi part d'exposition du segment (environ 0,472 quand theta_80 vaut",
                 "seuil_ecart_minimal), et, en deçà, où rho^2 = theta_80 / (1 + pi (theta_80 - 1))^2, rapport exact",
                 "des variances de U sous l'alternative et sous H0, dépasse 1, optimiste (theta_80 réel plus éloigné",
-                "de 1) si theta_80 <= 51,38 ou pi >= 0,0049, de sens non établi sinon (moins de 0,2 décès attendu dans",
-                "le segment en theta_80) ;")
+                "de 1) si theta_80 <= 51,38 ou pi >= 0,0049, de sens non établi sinon (moins de 0,2",
+                vocabulaire_transition("singulier", etat_de = etat_de), "attendu dans le segment en theta_80) ;")
         else "la valeur est prudente pour un segment minoritaire (theta_80 réel plus proche de 1) ;",
         "au-delà de deux segments ou à parts différentes entre strates, aucune borne établie ; lambda_80 (pchisq",
         "non centrale) et theta_80 (uniroot en log theta, lambda_s calculée sans soustraction) par résolution",
@@ -2141,9 +2151,11 @@ statut_ecart_minimal <- function(superieur, etat_de) {
 # ecart_minimal en fin (#218, spécification, § 7). Mention d'indépendance des
 # p-valeurs de nature tests_segments (#374, M604, D6 (a)). Un jeu par porteur
 # de l'état de départ (jeux_par_etat_de(), R/brut.R ; #403, F403 (c)), lu par
-# selon_etat_de() dans calculer_homogeneite().
+# selon_etat_de() dans calculer_homogeneite() ; événements nommés par
+# vocabulaire_transition() (R/brut.R ; #460).
 STATUTS_HOMOGENEITE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   ind <- mention_independance("tests_segments", etat_de = etat_de)
+  ev <- vocabulaire_transition("pluriel", etat_de = etat_de)
   l <- list(
     c("tests", "strates_informatives",
       paste("décompte exact : strates (cellules ; cellule x modalité de l'autre variable pour un test par",
@@ -2191,9 +2203,9 @@ STATUTS_HOMOGENEITE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     c("segments", "exposition_centrale",
       paste("descriptif : somme de E^c du segment sur les cellules de la portée (plage, ou tranche), hors cellules",
             "qui portent un événement sans exposition (restituées aux diagnostics)")),
-    c("segments", "observes", "descriptif : O_s, somme des décès du segment sur les mêmes cellules"),
+    c("segments", "observes", paste("descriptif : O_s, somme des", ev, "du segment sur les mêmes cellules")),
     c("segments", "attendus",
-      paste("descriptif : A_s = somme sur les mêmes cellules de D_.c pi_sc, décès attendus si les taux étaient",
+      paste("descriptif : A_s = somme sur les mêmes cellules de D_.c pi_sc,", ev, "attendus si les taux étaient",
             "communs aux segments de chaque cellule (standardisation interne)")),
     c("segments", "rapport_observes_attendus",
       paste("descriptif : O_s / A_s, rapport interne au regroupé (standardisation interne) ; ce n'est pas un SMR",

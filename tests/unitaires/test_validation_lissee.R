@@ -93,8 +93,13 @@ verifier("A états nouveaux à la fin : contraint_par_lissage puis non_etabli_so
   identical(utils::tail(g, 3L), c("contraint_par_positionnement", "contraint_par_lissage", "non_etabli_sous_lissage")) &&
     identical(utils::tail(s, 3L), c("convolution_au_dela_n_max", "contraint_par_lissage", "non_etabli_sous_lissage"))
 })
-verifier("A STATUTS_VALIDATION_LISSEE : mêmes (statistique, grandeur, sous_h0) que l'élément tete de STATUTS_VALIDATION_PAR_ETAT_DE ; textes de la spécification (ddl n - somme des leviers retenus, M417 ; p asymptotiques, Monte-Carlo, SMR, complément des tests, sous-groupes S5) ; statuts_validation(\"lissee\")", {
-  a <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"); b <- tablexp:::STATUTS_VALIDATION_LISSEE
+# Éléments tete des jeux de la relation lissee (#460 : un jeu par porteur de
+# l'état de départ, élément tete inchangé ; élément contrat contrôlé dans
+# tests/unitaires/test_vocabulaire_transition.R).
+SVL_TETE <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE, "tete")
+HVL_TETE <- tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE, "tete")
+verifier("A élément tete de STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE : mêmes (statistique, grandeur, sous_h0) que l'élément tete de STATUTS_VALIDATION_PAR_ETAT_DE ; textes de la spécification (ddl n - somme des leviers retenus, M417 ; p asymptotiques, Monte-Carlo, SMR, complément des tests, sous-groupes S5) ; statuts_validation(\"lissee\")", {
+  a <- tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"); b <- SVL_TETE
   k <- function(s, g) b$statut[b$statistique == s & b$grandeur == g]
   cpl <- paste(" ; table lissée sur ces données : résidus contraints par le lissage (somme pondérée des résidus voisine",
                "de 0, corrélation locale négative), niveau non établi")
@@ -142,13 +147,14 @@ verifier("A STATUTS_VALIDATION_LISSEE : mêmes (statistique, grandeur, sous_h0) 
       NA)),
     attribution = !any(grepl("Liddell|Garwood|Byar|Wilson|Hilferty|Clopper|Biessy", b$statut))))
 })
-verifier("A STATUTS_VALIDATION_LISSEE et HYPOTHESE_VALIDATION_LISSEE : tout texte non ASCII marqué UTF-8 (texte_moteur()), quelle que soit la locale d'installation", {
-  s <- tablexp:::STATUTS_VALIDATION_LISSEE$statut
-  s <- c(s[grepl("[^\001-\177]", s, useBytes = TRUE)], tablexp:::HYPOTHESE_VALIDATION_LISSEE)
+verifier("A STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE et HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE (deux éléments, #460) : tout texte non ASCII marqué UTF-8 (texte_moteur()), quelle que soit la locale d'installation", {
+  s <- unlist(lapply(tablexp:::STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE, `[[`, "statut"), use.names = FALSE)
+  s <- c(s[grepl("[^\001-\177]", s, useBytes = TRUE)], unlist(tablexp:::HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE,
+                                                             use.names = FALSE))
   length(s) > 1L && all(Encoding(s) == "UTF-8") && all(validUTF8(s))
 })
-verifier("A HYPOTHESE_VALIDATION_LISSEE égale à la mention validation_h0_lissee du rapport (copie de R/rapport.R)",
-         identical(tablexp:::HYPOTHESE_VALIDATION_LISSEE, unname(tablexp:::MENTIONS_RAPPORT[["validation_h0_lissee"]])))
+verifier("A élément tete de HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE égal à la mention validation_h0_lissee du rapport (copie de R/rapport.R ; élément contrat hors du rapport, #479)",
+         identical(HVL_TETE, unname(tablexp:::MENTIONS_RAPPORT[["validation_h0_lissee"]])))
 verifier("A PARAMETRES_ETAPES$validation : table_reference conditionnel à relation_table (independante, ajustee_hors_outil, positionnee) ; autres paramètres sans condition ; domaine de relation_table cite lissee (ADR 0017, point 3.4)", {
   t <- tablexp:::PARAMETRES_ETAPES$validation
   identical(t$selon, c("relation_table", NA, NA, NA, NA, NA)) &&
@@ -236,9 +242,9 @@ verifier("C parametres : table_reference et table_nom absents ; parametres_estim
                                                 interpolation_exacte = c(FALSE, FALSE), stringsAsFactors = FALSE)) &&
       is.double(p$ddl_effectifs$ddl_effectifs) && all(CV$etat == "retenue"),
     sexe = identical(p$appariement_sexe, "par_segment"),
-    h0 = identical(p$hypothese_nulle, tablexp:::HYPOTHESE_VALIDATION_LISSEE),
+    h0 = identical(p$hypothese_nulle, HVL_TETE),
     sg = identical(p$statuts_sous_groupes$statut,
-                   tablexp:::STATUTS_VALIDATION_LISSEE$statut[tablexp:::STATUTS_VALIDATION_LISSEE$statistique == "sous_groupes"])))
+                   SVL_TETE$statut[SVL_TETE$statistique == "sous_groupes"])))
 })
 verifier("C1 ddl = n - somme des nu_s, à 1e-12 près en relatif, en double, contre la somme des ddl effectifs du résultat de lissage, toute cellule pondérée étant retenue (identité mathématique) ; ddl_effectifs_retenus == ddl_effectifs", {
   n <- sum(CV$etat == "retenue")
@@ -402,8 +408,8 @@ verifier("C états : bornes, p et racine cubique du SMR contraint_par_lissage ; 
     fluctuation = all(vapply(CV[grep("^fluctuation_", names(CV))], function(v) all(is.na(v)), NA)) &&
       length(grep("^fluctuation_", names(CV))) == 4L,
     tirages = identical(V$resultat$monte_carlo$tirages_effectues, 0L),
-    statuts = identical(ST$statut, tablexp:::STATUTS_VALIDATION_LISSEE$statut[
-      tablexp:::STATUTS_VALIDATION_LISSEE$statistique != "sous_groupes"])))
+    statuts = identical(ST$statut, SVL_TETE$statut[
+      SVL_TETE$statistique != "sous_groupes"])))
 })
 verifier("C sous-groupes : SMR descriptif O / A ; bornes et p-valeurs NA ; segment contraint_par_lissage ; segment x tranche et tranche (deux tranches) non_etabli_sous_lissage ; une seule tranche : tranche contraint_par_lissage (valeur calculée à la main)", {
   sg <- V$resultat$sous_groupes

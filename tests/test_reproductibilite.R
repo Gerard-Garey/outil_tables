@@ -587,6 +587,16 @@ TRANSITIONS_EN_COURS <- list()
 # (exécution 47447552132, sur e77bc22) : transition_428() et la constante
 # SUBST_428 retirées.
 
+# Transitions #462 (sous des segments différents, parenthèse des natures
+# tests_segments, contraste_segments et ecart_minimal de la mention
+# d'indépendance nommant les deux sens d'erreur ; R11 et R12 ; B51, étape (2),
+# option (a), M748) et #460 (sous une transition du contrat, textes de statut
+# de l'homogénéité de R12 nommant les événements de la transition au lieu des
+# décès ; B51, étape (3), M749) closes par la régénération unique (R) de B51
+# (M750 ; exécution 47657614345) : transition_462(), substituer_462(),
+# transition_460(), substituer_460() et les constantes SUBST_462 et SUBST_460
+# retirées.
+
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),
                           "valeur de chaîne" = c("valeurs", "positions"),
