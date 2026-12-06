@@ -15853,18 +15853,35 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
 
     {\sloppy\emph{Passage} (commentaire 7429981025 de la PR~\#463, rapporté~: le
     passage complet n'est pas rejoué par \code{docwriter})~: le
-    05/12/2026, arbre \code{3d3e1d5} sans modification, R~4.3.3,
+    05/12/2026, arbre \code{3d3e1d5} sans modification (consignation~T0~:
+    tête lue par \code{git rev-parse HEAD}, aucun fichier modifié ou non
+    suivi selon \code{git status --porcelain}), R~4.3.3,
     x86\_64-pc-linux-gnu, BLAS et LAPACK de référence 3.12.0, calcul
     séquentiel, hors plateforme de référence~; commande
     \code{LC\_ALL=C.UTF-8 Rscript
     tests/mesures/constat\_biais\_lissage\_quadratique.R passage}~;
     empreintes MD5 du script \code{70352cfb814a07b000c9c7a4c9b5ee65} et de
-    l'aide \code{933f4634257bed1c60a372418e1d5919}~; contrôles T0 à~T4
+    l'aide \code{933f4634257bed1c60a372418e1d5919}~; consignation~T0
+    affichée, contrôles T1 à~T4
     réussis, 5\,000 jeux à grille complète, aucune discordance entre les
     deux chemins, aucune lecture suspendue. Les valeurs (décomptes de
     refus et d'effondrement, intervalles de Clopper-Pearson, moyennes et
     erreurs Monte-Carlo) ne sont pas reproduites ici (E3.4)~; elles sont
-    dans le commentaire cité.\par}
+    dans le commentaire cité. Lors de ce passage, T0 n'était qu'un
+    affichage. Depuis l'issue~\#468 (décision du mainteneur du
+    06/12/2026), T0 est un contrôle en mode \code{passage}~: il échoue si
+    l'état de l'arbre n'est pas consigné, c'est-à-dire si
+    \code{git rev-parse HEAD} ou \code{git status --porcelain} ne réussit
+    pas (copie hors dépôt git, exécutable \code{git} absent)~; en modes
+    \code{essai} et \code{prevision}, il reste un affichage. T0 exige un
+    arbre consigné, non un arbre sans modification~: le nombre de fichiers
+    modifiés ou non suivis est affiché, non contrôlé, et un passage sur un
+    arbre modifié réussit T0 (constat de mesure du 06/12/2026, bloc T0
+    du script à \code{b0c2cb0}, R~4.3.3, x86\_64-pc-linux-gnu~: copie
+    \code{git archive} en mode \code{passage}, échec~; clone muni d'un
+    fichier modifié, réussite). L'absence de modification de l'arbre
+    se lit donc sur la liste affichée par T0, non sur le bilan du
+    script.\par}
 
     \noindent
     Tous les refus sont des refus \code{lissage\_taux\_hors\_domaine}~;
