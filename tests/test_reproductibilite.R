@@ -647,7 +647,58 @@ transition_462 <- function(id, cedees = integer(0)) {
          list(chemin = paste0(st, "statut"), nature = "valeur de chaîne",
               valeurs = substituer_462(ref[[paste0(st, "statut")]][pos]), positions = pos)))
 }
-TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS, lapply(c("R11", "R12"), transition_462))
+
+# Transition #460 (B51, étape (3) ; spécification d'actuary-approfondi du
+# 06/12/2026, visa d'actuary, M749) : sous une transition du contrat
+# (rachat, R12), les textes de statut nomment les événements de la
+# transition au lieu des décès. Changement (texte après tiré du texte avant
+# de la référence par trois substitutions exactes, SUBST_460, sans lire le
+# package) : dans etapes/homogeneite/parametres/statuts/statut de R12, les
+# positions 10 (segments observes), 11 (segments attendus) et 14
+# (ecart_minimal theta_80_superieur) ; positions repérées par (table,
+# grandeur), chaque chaîne portant exactement un fragment avant et aucun
+# autre. La position 14 porte aussi l'insertion de #462 (fragments
+# disjoints) : transition_462("R12", cedees = 14L) la cède, et
+# transition_460() y déclare la valeur composée, substituer_462() appliquée
+# à substituer_460(). Aucune autre chaîne ni valeur changée ; R11 (décès)
+# inchangée par #460. À clore par la régénération unique de R11 et R12
+# (M750), avec transition_460(), substituer_460() et la constante SUBST_460.
+SUBST_460 <- rbind(
+  c("descriptif : O_s, somme des décès du segment sur les mêmes cellules",
+    "descriptif : O_s, somme des événements de la transition du segment sur les mêmes cellules"),
+  c("D_.c pi_sc, décès attendus si les taux étaient",
+    "D_.c pi_sc, événements de la transition attendus si les taux étaient"),
+  c("(moins de 0,2 décès attendu dans le segment en theta_80)",
+    "(moins de 0,2 événement de la transition attendu dans le segment en theta_80)"))
+# Marquage UTF-8 explicite, octets inchangés (précédent de SUBST_462).
+Encoding(SUBST_460) <- "UTF-8"
+substituer_460 <- function(x) {
+  x <- enc2utf8(x)
+  vapply(x, function(s) {
+    n <- vapply(SUBST_460[, 1L], function(f) sum(gregexpr(f, s, fixed = TRUE)[[1L]] > 0L), 1L)
+    if (sum(n) != 1L)
+      stop("substituer_460() : fragment avant introuvable, multiple ou déjà modifié (référence déjà régénérée ? retirer transition_460(), substituer_460() et la constante SUBST_460)")
+    sub(SUBST_460[n == 1L, 1L], SUBST_460[n == 1L, 2L], s, fixed = TRUE)
+  }, "", USE.NAMES = FALSE)
+}
+transition_460 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  st <- "etapes/homogeneite/parametres/statuts/"
+  k <- paste(ref[[paste0(st, "table")]], ref[[paste0(st, "grandeur")]])
+  cles <- c("segments observes", "segments attendus", "ecart_minimal theta_80_superieur")
+  if (any(vapply(cles, function(c_) sum(k == c_), 1L) != 1L))
+    stop("transition_460() : lignes de statut de l'homogénéité introuvables")
+  pos <- match(cles, k)
+  v <- substituer_460(ref[[paste0(st, "statut")]][pos])
+  # Position 14 (theta_80_superieur) cédée par transition_462() : valeur
+  # composée des deux changements.
+  v[3L] <- substituer_462(v[3L])
+  list(issue = "#460", plans = id,
+       changements = list(list(chemin = paste0(st, "statut"), nature = "valeur de chaîne", valeurs = v,
+                               positions = pos)))
+}
+TRANSITIONS_EN_COURS <- c(TRANSITIONS_EN_COURS,
+                          list(transition_462("R11"), transition_462("R12", cedees = 14L), transition_460("R12")))
 
 NATURES_TRANSITION <- c("type", "valeur", "valeur de chaîne", "ajout", "retrait")
 CHAMPS_CHANGEMENT <- list(type = c("de", "vers"), valeur = c("valeurs", "positions"),

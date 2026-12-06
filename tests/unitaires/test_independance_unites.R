@@ -351,7 +351,7 @@ verifier("#403 F403 (d) selon_etat_de() (identité exacte) : rend l'élément de
 # toute occurrence d'un symbole de jeu (suffixe _PAR_ETAT_DE) est sa
 # définition de premier niveau (NOM <- jeux_par_etat_de(...)) ou le premier
 # argument d'un appel de selon_etat_de() (dérivation de
-# STATUTS_VALIDATION_LISSEE comprise). Rend les occurrences fautives
+# STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE comprise). Rend les occurrences fautives
 # (« fichier:ligne:symbole »), character(0) sinon.
 occurrences_jeux_403 <- function(dossier) {
   fautes <- character(0)
@@ -370,13 +370,13 @@ occurrences_jeux_403 <- function(dossier) {
   }
   fautes
 }
-verifier("#403 F403 (d) garde sur le code : dans R/*.R, chaque symbole de jeu (suffixe _PAR_ETAT_DE) est sa définition de premier niveau par jeux_par_etat_de() ou le premier argument de selon_etat_de() ; neuf définitions",
+verifier("#403 F403 (d) garde sur le code : dans R/*.R, chaque symbole de jeu (suffixe _PAR_ETAT_DE) est sa définition de premier niveau par jeux_par_etat_de() ou le premier argument de selon_etat_de() ; treize définitions (neuf de #403, quatre de #460 : STATUTS_VALIDATION_LISSEE, HYPOTHESE_VALIDATION_LISSEE, STATUTS_LISSAGE, HYPOTHESE_LISSAGE_POISSON)",
   {
     o <- occurrences_jeux_403(file.path(RACINE, "R"))
     defs <- unlist(lapply(list.files(file.path(RACINE, "R"), pattern = "\\.[Rr]$", full.names = TRUE), function(f)
       grep("^[A-Z_]+_PAR_ETAT_DE <- jeux_par_etat_de\\(", readLines(f, encoding = "UTF-8", warn = FALSE), value = TRUE)))
     if (length(o)) paste("occurrences hors règle :", paste(o, collapse = ", "))
-    else if (length(defs) != 9L) sprintf("%d définitions au lieu de 9", length(defs))
+    else if (length(defs) != 13L) sprintf("%d définitions au lieu de 13", length(defs))
     else TRUE
   })
 verifier("#403 F403 (d) garde sur le code, témoin (valeur calculée à la main) : copie de R/ où positionnement.R lit un jeu par [[ et validation.R le passe en second argument du sélecteur, où lissage.R le lit par [[ comme premier argument du sélecteur (la virgule suivante manque) et brut.R définit un jeu en retrait dans une fonction (hors premier niveau) -> quatre occurrences signalées, une par fichier", {
@@ -469,16 +469,19 @@ for (e in ETATS_403) local({
     else TRUE
   })
 })
-verifier("#159 #329 C3 STATUTS_VALIDATION_LISSEE (littéral de la spécification) : marqueur sur aucune ligne (relation lissee non retenue, #329, § 3)",
-         ecart_159(tablexp:::STATUTS_VALIDATION_LISSEE, character(0)))
-verifier("#403 F403 (c) STATUTS_VALIDATION_LISSEE (identité exacte) : table simple, dérivée de l'élément tete de STATUTS_VALIDATION_PAR_ETAT_DE ; la dérivation depuis l'élément contrat (statuts_validation_lissee_depuis()) donne la même table ; statuts_validation(\"lissee\", etat_de) la rend sous les deux valeurs", {
-  ns <- asNamespace("tablexp"); b <- tablexp:::STATUTS_VALIDATION_LISSEE
+for (e in ETATS_403) local({
+  e <- e
+  verifier(sprintf("#159 #329 #460 C3 STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE (littéral de la spécification) : marqueur sur aucune ligne (relation lissee non retenue, #329, § 3) ; etat_de = \"%s\"", e),
+           ecart_159(table_403("STATUTS_VALIDATION_LISSEE", e), character(0)))
+})
+verifier("#403 #460 F403 (c) STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE (identité exacte) : chaque élément est dérivé de l'élément de même etat_de de STATUTS_VALIDATION_PAR_ETAT_DE ; la dérivation depuis l'autre élément (statuts_validation_lissee_depuis(), même etat_de de vocabulaire) donne la même table (aucune mention gardée) ; statuts_validation(\"lissee\", etat_de) rend l'élément de son etat_de", {
+  ns <- asNamespace("tablexp"); jl <- get("STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE", envir = ns)
   j <- get("STATUTS_VALIDATION_PAR_ETAT_DE", envir = ns)
-  d <- vapply(ETATS_403, function(e)
-    identical(tablexp:::statuts_validation_lissee_depuis(tablexp:::selon_etat_de(j, e)), b), NA)
-  r <- vapply(ETATS_403, function(e) identical(tablexp:::statuts_validation("lissee", e), b), NA)
-  if (is.data.frame(b) && all(d) && all(r)) TRUE else paste("dérivation :", paste(d, collapse = " "), "; sélection :",
-                                                            paste(r, collapse = " "))
+  d <- unlist(lapply(ETATS_403, function(e) vapply(ETATS_403, function(source)
+    identical(tablexp:::statuts_validation_lissee_depuis(tablexp:::selon_etat_de(j, source), e), jl[[e]]), NA)))
+  r <- vapply(ETATS_403, function(e) identical(tablexp:::statuts_validation("lissee", e), jl[[e]]), NA)
+  if (all(vapply(jl, is.data.frame, NA)) && all(d) && all(r)) TRUE
+  else paste("dérivation :", paste(d, collapse = " "), "; sélection :", paste(r, collapse = " "))
 })
 # STATUTS_LISSAGE_POISSON (#329 ; spécification d'actuary-approfondi, #329,
 # commentaire 7102999392, § 1, § 2 et § 4) : 2 lignes de loi sur 13 (12 avant la
@@ -512,11 +515,12 @@ for (e in ETATS_403) local({
     else TRUE
   })
 })
-# Huit tables de statuts ; « NOM/etat_de » désigne l'élément d'un jeu (#403) :
-# quatorze tables lues.
-TABLES_159 <- c("STATUTS_BRUT", "STATUTS_VALIDATION_LISSEE",
+# Huit tables de statuts ; « NOM/etat_de » désigne l'élément d'un jeu (#403 ;
+# STATUTS_VALIDATION_LISSEE devenue jeu par #460) : quinze tables lues.
+TABLES_159 <- c("STATUTS_BRUT",
                 as.vector(outer(c("STATUTS_VALIDATION", "STATUTS_VALIDATION_POSITIONNEE", "STATUTS_IMPORTANCE",
-                                  "STATUTS_POSITIONNEMENT", "STATUTS_HOMOGENEITE", "STATUTS_LISSAGE_POISSON"),
+                                  "STATUTS_POSITIONNEMENT", "STATUTS_HOMOGENEITE", "STATUTS_LISSAGE_POISSON",
+                                  "STATUTS_VALIDATION_LISSEE"),
                                 ETATS_403, paste, sep = "/")))
 statut_159 <- function(t) { p <- strsplit(t, "/", fixed = TRUE)[[1L]]; table_403(p[1L], if (length(p) == 2L) p[2L])$statut }
 verifier("#159 #403 C3 garde générale (littéral de la spécification) : marqueur au plus une fois sur toute ligne des huit tables de statuts, θ_80 de l'homogénéité compris, sous les deux jeux", {

@@ -276,6 +276,35 @@ selon_etat_de <- function(jeu, etat_de) {
   jeu[[etat_de]]
 }
 
+# Vocabulaire des événements de la transition dans les textes de statut et
+# les hypothèses (#460 ; spécification d'actuary-approfondi du 06/12/2026,
+# visa d'actuary, M749) : source unique, indexée par le porteur de l'état de
+# départ, lue à l'installation par les jeux (jeux_par_etat_de()) de
+# l'homogénéité, de la validation (positionnee, lissee) et du lissage
+# (wh_quadratique, wh_poisson). forme : pluriel (« des décès »), singulier
+# (« un décès », « sans décès », « 0,2 décès attendu ») ou age_moyen. Sous
+# "tete", mots inchangés (textes du décès identiques au bit) ; sous
+# "contrat", événements de la transition. Même garde d'etat_de que
+# selon_etat_de() (domaine ETATS_DE_MENTION, concordance avec
+# TRANSITIONS$etat_de contrôlée par test). Chaîne non marquée, comme les
+# littéraux auxquels elle est collée (le texte_moteur() de chaque table ou de
+# chaque lecture la marque).
+vocabulaire_transition <- function(forme, etat_de) {
+  if (!is.character(forme) || length(forme) != 1L || is.na(forme) ||
+      !forme %in% c("pluriel", "singulier", "age_moyen"))
+    stop("vocabulaire_transition() : forme inconnue (erreur de programmation).", call. = FALSE)
+  if (missing(etat_de))
+    stop("vocabulaire_transition() : etat_de absent (erreur de programmation).", call. = FALSE)
+  if (!etat_de_mention_admis(etat_de))
+    stop(paste("vocabulaire_transition() : etat_de hors de la forme admise (character de longueur 1 sans attribut,",
+               "valeur de ETATS_DE_MENTION) (erreur de programmation)."), call. = FALSE)
+  switch(etat_de,
+         tete = switch(forme, pluriel = "décès", singulier = "décès", age_moyen = "l'âge moyen au décès"),
+         contrat = switch(forme, pluriel = "événements de la transition", singulier = "événement de la transition",
+                          age_moyen = "l'âge moyen à l'événement"),
+         stop("vocabulaire_transition() : etat_de sans vocabulaire (erreur de programmation).", call. = FALSE))
+}
+
 # Statut de chaque grandeur restituée (A.1, A.3 ; E2.14, E2.20), une ligne par
 # (estimateur, grandeur, intervalle) ; « E^c fixe » et « E^i fixe » réservés
 # aux intervalles exacts (avis d'actuary sur la reprise de #14). Mention
