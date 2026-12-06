@@ -535,6 +535,12 @@ for (cas in list(list("table_reference", 1, "cle_table_invalide"), list("table_r
   verifier(sprintf("refus valider_plan : %s = %s -> %s (module validation)", cas[[1L]], paste(deparse(cas[[2L]]), collapse = ""),
                    cas[[3L]]),
            controle(refus_de(valider_plan(avec_val(cas[[1L]], cas[[2L]]))), "validation", cas[[3L]]))
+verifier("refus valider_plan : #449 niveau = 1 - 2^-53 -> niveau_invalide (module validation, details$niveau identique) ; 1 - 2^-52, 0,95 et 0,99 admis (mutation : garde niveau >= 1 restaurée ; seuil inventé, niveau >= 1 - 2^-52 ou > 0,9999)", {
+  r <- refus_de(valider_plan(avec_val("niveau", 1 - 2^-53)))
+  tous(refus = controle(r, "validation", "niveau_invalide"), details = identical(r$details, list(niveau = 1 - 2^-53)),
+       texte = !is.null(r) && grepl("entre cette valeur et 1", conditionMessage(r), fixed = TRUE),
+       admis = all(vapply(c(1 - 2^-52, 0.95, 0.99), function(v) is.null(refus_de(valider_plan(avec_val("niveau", v)))), NA)))
+})
 verifier("refus : validation au plan sans graine -> graine_manquante (étape aléatoire, #61)",
          controle(refus_de(valider_plan(plan_v(graine = NULL))), "construire_table", "graine_manquante"))
 verifier("refus : validation sans exposition -> etape_prealable_manquante",

@@ -112,8 +112,9 @@ CHAMPS_PLAN_REQUIS <- c("transition", "periode", "delai_declaration", "segmentat
 # `homogeneite` (seul rang que permet l'ordre des modules), préalables
 # `donnees` et `exposition`, non aléatoire, table_construite NA (elle ne
 # produit pas de table construite, point 6.2) ; l'étape productrice est
-# exigée au plan par le refus fermeture_sans_table_construite
-# (valider_plan()).
+# exigée au plan par le refus fermeture_sans_table_construite et son domaine
+# (transition dont l'état de départ est porté par la tête) par le refus
+# fermeture_transition_contrat (valider_plan() ; #461).
 ETAPES <- data.frame(
   etape = c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "homogeneite",
             "coherence_regularite", "validation", "importance_exclusions"),
@@ -174,7 +175,7 @@ PARAMETRES_ETAPES <- list(
     domaine = c(paste("sous-ensemble non vide, sans doublon ni NA, de poisson, binomial et kaplan_meier ;",
                       "binomial et kaplan_meier refusés sous par_annee = TRUE ; résultats dans l'ordre",
                       "canonique"),
-                "nombre double unique, fini, 0 < niveau < 1"),
+                "nombre double unique, fini, 0 < niveau \u2264 1 \u2212 2\u207b\u2075\u00b2"),
     recette = NA_character_,
     selon = NA_character_,
     valeurs = I(rep(list(character(0)), 2L)),
@@ -195,7 +196,7 @@ PARAMETRES_ETAPES <- list(
                 "nombre entier unique dans {1, 2, 3, 4}, au plus max(plage_ages) - min(plage_ages)",
                 "declare ou laml ; laml refusé sous wh_quadratique",
                 "uniforme ou exposition",
-                "nombre double unique, fini, 0 < niveau < 1 (intervalles de crédibilité)",
+                "nombre double unique, fini, 0 < niveau \u2264 1 \u2212 2\u207b\u2075\u00b2 (intervalles de cr\u00e9dibilit\u00e9)",
                 "nombre double unique, fini, strictement positif (h sous wh_quadratique, lambda sous wh_poisson)",
                 "deux valeurs doubles finies 0 < a < b (bornes de lambda)"),
     recette = NA_character_,
@@ -211,7 +212,7 @@ PARAMETRES_ETAPES <- list(
     domaine = c("smr (méthode 1, seule mise en oeuvre)",
                 "clé de la table dans l'argument tables_reference, chaîne unique non vide",
                 "deux valeurs entières, 0 <= min <= max, couvertes par la table",
-                "nombre double unique, fini, 0 < niveau < 1"),
+                "nombre double unique, fini, 0 < niveau \u2264 1 \u2212 2\u207b\u2075\u00b2"),
     recette = NA_character_,
     selon = NA_character_,
     valeurs = I(rep(list(character(0)), 4L)),
@@ -250,7 +251,7 @@ PARAMETRES_ETAPES <- list(
     domaine = c(paste("denuit_goderniaux, kannisto_k2 (maximum de vraisemblance de Poisson sur l'exposition centrale),",
                       "kannisto_k1 (moindres carr\u00e9s sur logit m_x) ou coale_kisker (proc\u00e9dure de type",
                       "Coale-Kisker, g\u00e9n\u00e9ralis\u00e9e) ; cha\u00eene unique, m\u00e9thode de tous les segments du plan"),
-                paste("nombre double unique, fini, 0 < niveau < 1 ; niveau de tous les intervalles de l'\u00e9tape :",
+                paste("nombre double unique, fini, 0 < niveau \u2264 1 \u2212 2\u207b\u2075\u00b2 ; niveau de tous les intervalles de l'\u00e9tape :",
                       "intervalle exact de Poisson des observations en zone ferm\u00e9e et, sous kannisto_k2, intervalles",
                       "des param\u00e8tres (normaux sur l'\u00e9chelle de (ln b, c)) et des forces de cellule",
                       "(m\u00e9thode delta)"),
@@ -344,7 +345,7 @@ PARAMETRES_ETAPES <- list(
                       "plage) ou lissee (étape lissage au plan, même plage, sans table_reference)"),
                 "deux valeurs entières, 0 <= min <= max, couvertes par la table",
                 "bornes inférieures entières strictement croissantes, la première égale au minimum de plage_ages",
-                "nombre double unique, fini, 0 < niveau < 1",
+                "nombre double unique, fini, 0 < niveau \u2264 1 \u2212 2\u207b\u2075\u00b2",
                 "nombre entier unique, au moins 1 (réplications de Monte-Carlo)"),
     recette = NA_character_,
     selon = c("relation_table", NA, NA, NA, NA, NA),
@@ -354,7 +355,7 @@ PARAMETRES_ETAPES <- list(
   importance_exclusions = data.frame(
     parametre = "niveau",
     type = "double",
-    domaine = "nombre double unique, fini, 0 < niveau < 1",
+    domaine = "nombre double unique, fini, 0 < niveau \u2264 1 \u2212 2\u207b\u2075\u00b2",
     recette = NA_character_,
     selon = NA_character_,
     valeurs = I(rep(list(character(0)), 1L)),
@@ -723,6 +724,29 @@ valider_plan <- function(plan) {
       controler_gouvernants_lissage(etapes[["lissage"]][["methode"]], etapes[["lissage"]][["critere_lissage"]])
     if (identical(nom, "validation")) controler_relation_table(etapes[["validation"]][["relation_table"]])
     if (identical(nom, "fermeture")) {
+      # Domaine de l'étape (#461 ; ADR 0020, annotation du 05/12/2026, avis
+      # F461 ; E2.27, (3)) : les méthodes sont des lois de mortalité aux grands
+      # âges (q_ω = 1) ; admise si et seulement si l'état de départ de la
+      # transition est porté par la tête, lu dans TRANSITIONS$etat_de (aucun
+      # nom de transition testé ; un porteur futur est refusé, non deviné).
+      # Sûr à ce point : `donnees`, préalable de `fermeture` et antérieure dans
+      # ETAPES, a refusé toute transition hors catalogue
+      # (controler_transition_periode()) ; ligne_transition() rend une ligne.
+      # Avant les paramètres de l'étape : en corriger un ne rendrait pas le
+      # plan admissible.
+      porteur <- ligne_transition(plan[["transition"]])$etat_de
+      if (!identical(porteur, "tete"))
+        refus_plan("fermeture_transition_contrat",
+                   formuler(paste("Fermeture sous la transition \u00ab %s \u00bb -> \u00ab %s \u00bb, dont",
+                                  "l'\u00e9tat de d\u00e9part est port\u00e9 par \u00ab %s \u00bb : refus\u00e9e.",
+                                  "Les m\u00e9thodes de fermeture sont des lois de mortalit\u00e9 aux grands",
+                                  "\u00e2ges, et q_\u03c9 = 1 ferait sortir \u00e0 \u03c9, par cette transition,",
+                                  "toutes les unit\u00e9s encore dans l'\u00e9tat \u00ab %s \u00bb ; l'\u00e9tape",
+                                  "fermeture n'est admise que sous une transition dont l'\u00e9tat de d\u00e9part",
+                                  "est port\u00e9 par la t\u00eate (E2.27, (3))."),
+                            citer(plan[["transition"]][["depart"]]), citer(plan[["transition"]][["arrivee"]]),
+                            citer(porteur), citer(plan[["transition"]][["depart"]])),
+                   list(etape = "fermeture", transition = plan[["transition"]], etat_de = porteur))
       controler_methode_fermeture(etapes[["fermeture"]][["methode"]])
       controler_variante_methode_fermeture(etapes[["fermeture"]][["variante_methode"]])
     }

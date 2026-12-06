@@ -33,6 +33,9 @@
 #    de contrôle et séparateurs de ligne, encodage ; #94) ;
 #  - forme_graine() et date_unique() : prédicats de forme d'une graine et
 #    d'une date unique, écrits une seule fois (#113) ;
+#  - niveau_admis() : prédicat du domaine du niveau de confiance (0 < niveau
+#    <= 1 - .Machine$double.eps), écrit une seule fois pour les six sites de
+#    cinq modules (#449, M739) ;
 #  - valeurs_entieres_double() : forme des paramètres à valeur entière en
 #    double (déplacée depuis le module positionnement, ADR 0017, point 10.1 ;
 #    corps inchangé) ;
@@ -148,6 +151,16 @@ forme_graine <- function(g) forme_exacte(g, c("double", "integer")) && length(g)
 date_unique <- function(x) forme_exacte(x, c("double", "integer"), "class") &&
   identical(class(x), "Date") && length(x) == 1L && !is.na(x) &&
   is.finite(unclass(x)) && unclass(x) == trunc(unclass(x))
+
+# Domaine du niveau de confiance (#449, M739 ; avis de forme F449) : double nu
+# (forme_exacte()), longueur 1, fini, 0 < niveau <= 1 - .Machine$double.eps
+# (1 - 2^-52). Au-delà (le seul double nouvellement refusé est 1 - 2^-53),
+# (1 + niveau) / 2 et 1 - alpha / 2 s'arrondissent à 1 en double : une borne
+# calculée par qnorm(), qgamma() ou qbeta() ne serait plus celle du niveau
+# déclaré (Inf, ou une valeur finie fausse). Critère exact sur binary64 ;
+# constante de plateforme, sans contenu métier. Rend TRUE ou FALSE, jamais NA.
+niveau_admis <- function(niveau) forme_exacte(niveau, "double") && length(niveau) == 1L &&
+  is.finite(niveau) && niveau > 0 && niveau <= 1 - .Machine$double.eps
 
 # Entier unique de type double, fini, à valeur entière (paramètres à valeur
 # entière, M246, M257 : un integer est refusé sous le motif du paramètre).

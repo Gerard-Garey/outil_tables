@@ -746,7 +746,10 @@ un \emph{constat} de \code{tests/controles/locale\_c.R}
 (section~\ref{sec:harnais}) sur un refus par module, trois refus de
 lecture du texte du plan et deux refus \code{type\_incompatible} sur un
 rôle date (colonne \code{character}, et classe formée d'une chaîne
-d'encodage \code{bytes} et de \code{Date}), non une propriété
+d'encodage \code{bytes} et de \code{Date}), et sur le refus
+\code{fermeture\_transition\_contrat}, dont le gabarit, non ASCII, cite
+des états du catalogue, tous ASCII (octets UTF-8 de «~âges~» et de
+«~q\_$\omega$~» exigés~; issue~\#461), non une propriété
 démontrée. \textbf{La garantie
 ne couvre pas une installation exécutée sous une locale latin-1}~: paquet
 installé et exécuté sous \code{fr\_FR.ISO-8859-1} (locale générée par
@@ -1188,6 +1191,15 @@ exacte (classe \code{Date} seule, stockage \code{double} ou
 règle partagée par les bornes de la période d'observation (modules
 \code{donnees} et \code{simulation}) et par les dates du portefeuille
 simulé (issues~\#58 et~\#113) \\
+\catalogue{fonctions-outils}{niveau\_admis()} & interne & niveau &
+\code{TRUE} pour un \code{double} sans attribut, de longueur~1, fini,
+$0 < \text{niveau} \le 1 - 2^{-52}$ (\code{1 - .Machine\$double.eps}),
+\code{FALSE} sinon, jamais \code{NA}~; ne refuse pas~; seul porteur du
+domaine du niveau de confiance aux six sites qui le contrôlent (étapes
+\code{brut}, \code{lissage}, \code{positionnement}, \code{validation},
+\code{importance\_exclusions} et \code{fermeture}), chacun gardant son
+module, son motif et ses \code{details}~; borne justifiée à la
+section~\ref{sec:brut-etape} (décision M739~; issue~\#449) \\
 \catalogue{fonctions-outils}{valeurs\_entieres\_double()} & interne & valeur & \code{TRUE} pour un \code{double} sans attribut, sans \code{NA}, fini, à valeurs entières \\
 \catalogue{fonctions-outils}{vers\_utf8\_locale()} & interne & \code{x}
 (\code{character}) & chaînes converties en UTF-8 selon la locale de la
@@ -1975,7 +1987,16 @@ direct d'une fonction d'un package de priorité \code{base}, dont la portée est
 limitée quand le moteur repose sur la même fonction~: le test dit alors ce
 qu'il vérifie (la formule et son branchement, non la fonction de base)~;
 \emph{contre-vérification}, valeur de référence produite hors CI par un package
-avancé et écrite en dur avec sa version et sa date~; \emph{constat de
+avancé et écrite en dur avec sa version et sa date, ce qui couvre la
+lecture à l'exécution, par un test, d'un relevé figé et versé sous
+\code{tests/contre\_verification/}, dont l'en-tête consigne la version
+de R, celle du package et la date (décision M741~; ADR 0002, cinquième
+annotation)~; la source d'\code{ELT}, qui n'est pas un package employé
+par le projet, s'exécute seulement hors du dépôt, sans Java, en appoint,
+sans qu'aucun code en soit copié, et son relevé consigne, au lieu de la
+version d'un package installé, la version et le SHA-256 de l'archive
+dont la source est lue (ADR 0002, troisième annotation, A11, et
+cinquième annotation, A16)~; \emph{constat de
 simulation}, qui écrit le nombre de têtes, le niveau, la région d'acceptation
 et la probabilité de fausse alarme (\code{CONTEXT.md}~; E2.19).
 
@@ -4764,17 +4785,19 @@ marqué UTF-8 et sans chiffre pour les deux premières (issue~\#156)~; messages 
 \code{positionnement}, \code{validation} et \code{homogeneite}, chacun
 contrôlé sur son module et son motif attendus),
 de la lecture du texte du
-plan et de deux refus \code{type\_incompatible} sur un rôle date
+plan, de deux refus \code{type\_incompatible} sur un rôle date et du
+refus \code{fermeture\_transition\_contrat} (gabarit non ASCII~;
+issue~\#461), 33~messages en tout
 (marqués UTF-8, sur une ligne, sans octet écrit
 «~<xx>~»~; issue~\#127)~; marque UTF-8 de \code{details\$type\_attendu}
 de ces deux refus et des chaînes non ASCII de \code{TYPES\_ADMIS}, de
 \code{LIBELLES\_MOTIFS} et de \code{catalogue\_roles()\$type\_admis},
 avec témoin (issue~\#151)~; puis ces textes (trois par plan et par construction synthétique, le bilan, les messages
-de R1 et les messages par module, soit $3 \times (17 + 3) + 3 = 63$, nombre exigé par le script et écrit par sa sortie), comparés
+de R1 et les messages par module, soit $3 \times (20 + 3) + 3 = 72$, nombre exigé par le script et écrit par sa sortie), comparés
 octet à octet entre C et UTF-8, sans écart admis (section~\ref{sec:harnais})~; étape bloquante «~Locale C
 (installation et exécution)~» du job «~Tests (R 4.3.3)~», hors liste des
 batteries & ADR 0007, point 11 et annotation du 05/11/2026, (f)~; M54~;
-issues~\#66, \#127, \#142, \#151, \#156, \#295, \#296, \#298 et~\#307 \\
+issues~\#66, \#127, \#142, \#151, \#156, \#295, \#296, \#298, \#307 et~\#461 \\
 \code{messages\_refus.R} & règle de rédaction des messages de refus
 (section~\ref{sec:refus})~: fichiers de \code{R/} lus par \code{parse()},
 sans charger \code{tablexp}~; gabarit de \code{formuler()} constant, aux
@@ -4890,10 +4913,15 @@ trois ensembles de packages~:
   \item la \emph{contre-vérification}~: les packages \code{survival},
     \code{mgcv}, \code{WH}, \code{StMoMo}, \code{demography}, \code{MortalityLaws},
     \code{lifecontingencies}, \code{survPen}, \code{MortCast}, \code{locfit}, et
-    \code{flexsurv} à titre facultatif~; deux ont, à cette date, produit
+    \code{flexsurv} à titre facultatif~; trois ont, à cette date, produit
     des valeurs versionnées~: \code{survival} (version 3.5.8, sous R~4.3.3,
-    section~\ref{sec:verifications-brut}) et \code{WH} (version 2.0.0, sous
-    R~4.3.3, section~\ref{sec:lissage-verifications}).
+    section~\ref{sec:verifications-brut}), \code{WH} (version 2.0.0, sous
+    R~4.3.3, section~\ref{sec:lissage-verifications}) et
+    \code{lifecontingencies} (version 1.6.0, sous R~4.3.3,
+    section~\ref{sec:fermeture-sensibilite})~; s'y ajoute un relevé tiré
+    de la source d'\code{ELT}~1.7, exécutée hors du dépôt, sans Java et
+    sans que le package soit installé
+    (section~\ref{sec:fermeture-denuit-goderniaux}).
 \end{itemize}
 
 \noindent
@@ -5093,7 +5121,7 @@ vecteur de codes de motif sans doublon, vide explicite admis
 ordre~; \code{binomial} et \code{kaplan\_meier} refusés sous
 \code{par\_annee = TRUE}~; \code{niveau}~:
 niveau de confiance, nombre \code{double} unique, fini,
-$0 < \text{niveau} < 1$ (section~\ref{sec:brut-etape}) \\
+$0 < \text{niveau} \le 1 - 2^{-52}$ (section~\ref{sec:brut-etape}) \\
 \code{lissage} & \code{calculer\_lissage()} & \code{donnees},
 \code{exposition}, \code{brut} &
 \code{methode}, \code{plage\_ages}, \code{ordre\_difference},
@@ -5157,7 +5185,9 @@ positionnée), désignée par la colonne \code{table\_construite} de
 n'est pas productrice, prolonge la table construite jusqu'à un âge de fin
 de table déclaré et exige une étape productrice au plan (ci-dessous,
 \code{fermeture\_sans\_table\_construite}~;
-section~\ref{sec:fermeture-etape})~; avec ou sans elle, une étape
+section~\ref{sec:fermeture-etape})~; elle n'est admise que sous une
+transition dont l'état de départ est porté par la tête (ci-dessous,
+\code{fermeture\_transition\_contrat}~; E2.27, (3)~; issue~\#461)~; avec ou sans elle, une étape
 productrice au plan donne une \emph{table finale}, \code{x\$table}
 (section~\ref{sec:table-finale}). La recette d'exposition et l'unité
 d'observation ne sont pas des paramètres~: le moteur les déduit des rôles
@@ -5229,10 +5259,14 @@ les codes \emph{structurels} du plan, module \code{construire\_table}~:
 \code{etapes\_mal\_formees}, \code{aucune\_etape}, \code{etape\_en\_double},
 \code{etape\_inconnue}, \code{etapes\_hors\_ordre},
 \code{tables\_construites\_multiples},
-\code{etape\_prealable\_manquante}, \code{graine\_invalide},
+\code{etape\_prealable\_manquante},
+\code{fermeture\_sans\_table\_construite}, \code{graine\_invalide},
 \code{graine\_inattendue}, \code{graine\_manquante},
 \code{parametres\_mal\_formes},
-\code{parametre\_inconnu} et \code{parametre\_manquant}, plus les deux
+\code{parametre\_inconnu} et \code{parametre\_manquant}, et le refus de
+domaine de l'étape \code{fermeture},
+\code{fermeture\_transition\_contrat}, levé dans la phase des valeurs
+(ci-dessous~; issue~\#461), plus les deux
 refus de forme et d'alignement de la grille d'inventaires
 (\code{inventaires\_invalides}, \code{inventaires\_periode}, ci-dessus).
 \textbf{Paramètre conditionnel à la recette} (ADR 0016, points~7.2 et~7.3~;
@@ -5349,7 +5383,14 @@ module (\code{controler\_gouvernants\_lissage()} pour l'étape
 \code{lissage}, \code{controler\_relation\_table()} pour l'étape
 \code{validation}, \code{controler\_methode\_fermeture()} puis
 \code{controler\_variante\_methode\_fermeture()} pour l'étape
-\code{fermeture})~; (2)~la présence des paramètres conditionnels à la valeur
+\code{fermeture}, précédées, pour cette seule étape, du contrôle de son
+domaine~: refus \code{fermeture\_transition\_contrat}, module
+\code{construire\_table}, si l'état de départ de la transition du plan
+n'est pas porté par la tête, porteur lu dans la colonne \code{etat\_de}
+de \code{TRANSITIONS} par \code{ligne\_transition()}~; à ce point, l'étape
+\code{donnees}, préalable de \code{fermeture} et antérieure dans l'ordre
+des étapes, a déjà refusé toute transition mal formée ou hors catalogue~;
+section~\ref{sec:fermeture-etape}~; issue~\#461)~; (2)~la présence des paramètres conditionnels à la valeur
 d'un gouvernant (\code{controler\_parametres\_condition()})~; (3)~les
 valeurs, par la fonction de contrôle du module. Un gouvernant hors de son
 domaine, seul ou croisé avec un autre, est donc refusé sous son motif de
@@ -13736,8 +13777,51 @@ issue~\#23)~: \code{estimateurs}, vecteur \code{character},
 sous-ensemble non vide, sans doublon ni \code{NA}, de
 \code{ESTIMATEURS\_BRUT}~; les résultats sont toujours rendus dans l'ordre
 de cette constante, quel que soit l'ordre déclaré~; \code{niveau}, nombre
-\code{double} unique, fini, strictement compris entre 0 et 1, partagé par
-tous les estimateurs.
+\code{double} unique, fini, $0 < \text{niveau} \le 1 - 2^{-52}$, partagé
+par tous les estimateurs. \textbf{Borne supérieure} (décision M739~;
+spécification d'\code{actuary-approfondi} de l'issue~\#449~;
+\code{niveau\_admis()}, section~\ref{sec:fonctions-outils})~: le
+domaine est le même aux six sites qui contrôlent un niveau de confiance
+(\code{brut}, \code{lissage}, \code{positionnement}, \code{validation},
+\code{importance\_exclusions}, \code{fermeture}), le niveau étant une
+seule notion dans tout le plan. Les doubles de $[\frac12, 1[$ étant
+espacés de $2^{-53}$, $1 - 2^{-53}$ est le seul double strictement
+compris entre $1 - 2^{-52}$ et~1~; pour lui, $(1 + \text{niveau})/2$ et
+$1 - \alpha/2$ s'arrondissent à~1 en double, si bien qu'un quantile
+calculé sous cette forme est infini (\code{qnorm()}, \code{qgamma()} de
+l'étape \code{fermeture}) ou, pour un \code{qbeta()} de l'étape
+\code{validation}, fini et faux, sans signal~: la borne ne serait plus
+celle du niveau déclaré. Pour $\frac12 \le \text{niveau} \le 1 - 2^{-52}$, $\alpha = 1 -
+\text{niveau} \ge 2^{-52}$ est calculé exactement (lemme de Sterbenz),
+et l'arrondi, monotone, donne $1 - \alpha/2 \le 1 - 2^{-53} < 1$~; $1 +
+\text{niveau} \le 2 - 2^{-52}$, double représentable, donne de même $(1
++ \text{niveau})/2 \le 1 - 2^{-53}$~; pour $0 < \text{niveau} <
+\frac12$, $1 - \text{niveau}$ est arrondi (il vaut~1 en double dès que
+$\text{niveau} \le 2^{-54}$), mais $\alpha \ge \frac12$ et les deux
+formes valent au plus $\frac34$~:
+le critère est \emph{exact} en arithmétique binary64 (constante de
+plateforme \code{.Machine\$double.eps}~$= 2^{-52}$), aucun seuil n'est
+choisi, et seul $1 - 2^{-53}$ change de traitement~; à l'autre
+extrémité, aucun refus n'est nécessaire (au plus petit double positif, $\alpha$ s'arrondit à~1 et l'intervalle
+calculé est celui du niveau~0, dont celui du niveau déclaré ne diffère
+que d'une quantité très inférieure à l'arrondi). Deux options sont écartées~:
+une simple mention documentaire (le moteur rendrait une borne qui n'est
+pas celle du niveau déclaré, contre «~refuser au lieu de deviner~»), et
+la réécriture des formes fragiles par la queue supérieure, qui ne
+gagnerait que ce seul double et changerait de quelques unités du dernier rang une partie des bornes de
+Poisson de la fermeture (pour $O = 0, \ldots, 5\,000$~: 102~bornes à
+0,95 et 175 à 0,99, au plus trois unités, écart relatif au plus $4{,}7
+\cdot 10^{-16}$~; constat de mesure, R~4.3.3), donc, selon la
+spécification (rapporté), les plans de référence R18 à R20. Les textes de statut
+($z = \Phi^{-1}((1 + \text{niveau})/2)$) sont inchangés. Le prédicat est
+vérifié par \code{tests/unitaires/test\_outils.R}~: vrai sur $2^{-1074}$,
+0,5, 0,95, 0,99 et $1 - 2^{-52}$, faux sur $1 - 2^{-53}$, 1 et
+$1 + 2^{-52}$, avec \code{.Machine\$double.eps} égal à $2^{-52}$,
+$(1 + (1 - 2^{-53}))/2$ égal à~1 et $(1 + (1 - 2^{-52}))/2 < 1$~; faux,
+jamais \code{NA}, sur 0, un négatif, \code{NA\_real\_}, \code{NaN},
+\code{Inf}, \code{NA}, \code{1L}, un double nommé, une matrice, un
+attribut, une longueur~2 ou~0 et une chaîne. Chaque site a son test~:
+voir les sections de vérification des modules.
 L'étape a pour préalables les étapes \code{donnees} et \code{exposition}
 (constante \code{ETAPES}~; refus \code{etape\_prealable\_manquante} de
 \code{valider\_plan()} sinon)~: l'estimateur \code{kaplan\_meier} lit les
@@ -13756,7 +13840,7 @@ vide, \code{NA} ou doublon)~; \code{estimateur\_inconnu}, contrôlé
 après la forme~: un vecteur nommé de noms inconnus relève du motif
 précédent~; \code{niveau\_invalide} (autre type que
 \code{double}, attribut, longueur différente de 1, valeur non finie, $\le 0$
-ou $\ge 1$)~; \code{binomial\_par\_annee}~: sous \code{par\_annee = TRUE},
+ou $> 1 - 2^{-52}$, par \code{niveau\_admis()}~; issue~\#449)~; \code{binomial\_par\_annee}~: sous \code{par\_annee = TRUE},
 l'exposition initiale n'est pas produite (section~\ref{sec:decoupage-annee}),
 et une cellule âge $\times$ année ne couvre pas une année d'âge entière, si
 bien que $q_x$ n'y est pas défini~; \code{kaplan\_meier\_par\_annee}, pour la
@@ -13789,11 +13873,17 @@ direct, et que \code{valider\_plan()} garde dans toute construction.
 \textbf{Quantiles supérieurs.} Ils sont calculés par la queue supérieure
 (\code{qgamma(alpha / 2, D + 1, lower.tail = FALSE)}, de même pour
 \code{qbeta()} et \code{qnorm()}) plutôt que par le quantile $1 - \alpha/2$~:
-pour un niveau très proche de 1 (par exemple $1 - 2^{-53}$), $1 - \alpha/2$
-vaut exactement 1 en \code{double} et le quantile serait infini, alors que la
-queue supérieure garde une borne finie (spécification, A.3~; cas couvert par
-les tests). Aux niveaux usuels, les deux écritures ne diffèrent que par
-l'arrondi (approximation numérique).
+pour le niveau $1 - 2^{-53}$, $1 - \alpha/2$ vaut exactement 1 en
+\code{double} et le quantile serait infini, alors que la queue supérieure
+garde une borne finie (spécification, A.3). Ce niveau est désormais refusé
+aux six sites (issue~\#449, ci-dessus)~: l'écriture par la queue
+supérieure est conservée. Au plus grand niveau admis, $1 - 2^{-52}$, les
+deux écritures donnent des quantiles finis, qui ne diffèrent que par l'erreur numérique de leur évaluation
+(\emph{constat de mesure} pour \code{qgamma()} à $D = 0, \ldots,
+2\,000$, R~4.3.3~: tous finis, 962~bornes sur 2\,001 différentes, au
+plus 8~unités du dernier rang, écart relatif au plus $1{,}22 \cdot
+10^{-15}$). Aux niveaux usuels, les deux
+écritures ne diffèrent que par l'arrondi (approximation numérique).
 
 \subsection{Estimateur de Poisson}
 \label{sec:brut-poisson}
@@ -14427,8 +14517,12 @@ en dur~:
     \code{controler\_parametres\_brut()}, avec le même code (la fonction
     d'étape ne contrôle plus rien, issue~\#82)~; la forme et le catalogue de
     la segmentation, refusés par \code{valider\_plan()} sous le module
-    \code{donnees}, y compris sur le chemin Kaplan-Meier~; le niveau $1 - 2^{-53}$, admis, à bornes
-    finies~;
+    \code{donnees}, y compris sur le chemin Kaplan-Meier~; le niveau $1 - 2^{-53}$ refusé
+    (module \code{brut}, \code{niveau\_invalide}, \code{details} égal à
+    la valeur reçue, message contenant «~entre cette valeur et 1~») et
+    $1 - 2^{-52}$, 0,95 et 0,99 admis, le plus grand niveau admis,
+    $1 - 2^{-52}$, donnant des bornes exactes et asymptotiques finies
+    (issue~\#449)~;
   \item des identités exactes~: \code{evenements} et
     \code{exposition\_centrale} \code{identical()} aux colonnes de
     l'exposition, clés et ordre compris~; $\hat\mu E^c = D$ à $10^{-14}$ près~;
@@ -16845,7 +16939,10 @@ issue~\#386), la conservation sur l'objet, l'état \code{qx\_arrondi\_un}~; sous
 \code{lissee}, un SMR égal à~1 à $10^{-10}$ près par segment et un ddl
 nul exactement sous interpolation~; la canonisation, l'aller-retour du
 plan, le rejeu de la fiche (objet identique hors \code{execution}) et la
-section du rapport figé.\par}
+section du rapport figé~; le niveau $1 - 2^{-53}$ refusé (module
+\code{lissage}, \code{niveau\_invalide}, \code{details} égal à la valeur
+reçue, message non contrôlé par fragment), $1 - 2^{-52}$, 0,95 et 0,99
+admis (issue~\#449).\par}
 
 \medskip
 \noindent
@@ -17050,7 +17147,8 @@ de la décision M293 (paramètre \code{methode}). L'ADR 0015 (annotation du
     M257)~; le SMR est estimé sur ces âges, et la table positionnée n'est
     produite que sur eux (décision M289, Q3)~;
   \item \code{niveau}~: niveau de confiance des intervalles, nombre
-    \code{double} unique, fini, $0 < \text{niveau} < 1$.
+    \code{double} unique, fini, $0 < \text{niveau} \le 1 - 2^{-52}$
+    (borne justifiée à la section~\ref{sec:brut-etape}~; issue~\#449).
 \end{itemize}\par}
 Refus du module \code{positionnement}, levés par
 \code{controler\_parametres\_positionnement()}, que seule
@@ -17378,7 +17476,11 @@ l'issue~\#5~: $\hat\theta_s$ et les bornes asymptotiques par un
 \code{poisson.test()}, dont la portée est limitée (même \code{qgamma()}~:
 le test vérifie la formule et son branchement), et $q_{\mathrm{pos}}$ par
 la puissance $1 - (1 - \tilde q)^{\hat\theta}$ à $10^{-12}$ près.
-\code{tests/controles/locale\_c.R} couvre un refus du module. La
+\code{tests/controles/locale\_c.R} couvre un refus du module. Le
+niveau $1 - 2^{-53}$ est refusé (module \code{positionnement},
+\code{niveau\_invalide}, \code{details} égal à la valeur reçue, message
+contenant «~entre cette valeur et 1~»), $1 - 2^{-52}$, 0,95 et 0,99
+admis (issue~\#449). La
 couverture des intervalles de $\theta$ fait l'objet d'un constat de
 simulation hors CI (ci-dessous). Le plan de référence R10 fige l'étape sur
 l'entrée de référence (section~\ref{sec:non-regression}, «~Plan R10~»).\par}
@@ -17683,6 +17785,58 @@ matrice.\par}
 
 \medskip
 {\sloppy\noindent
+\textbf{Domaine de l'étape} (issue~\#461~; E2.27, (3), amendé le
+05/12/2026, décision M738, sur la décision M697 du 04/12/2026~; ADR 0020,
+annotation du 05/12/2026, point~15, acceptée le même jour, décision
+M740). L'étape \code{fermeture} n'est admise que sous une transition dont
+l'état de départ est porté par la tête~; sinon refus
+\code{fermeture\_transition\_contrat}, module \code{construire\_table},
+levé par \code{valider\_plan()}. Raison de fond~: les quatre méthodes sont
+des lois de mortalité aux grands âges, terminées par $q_\omega = 1$~; sous
+une transition du contrat, $q_\omega = 1$ ferait sortir à $\omega$, par
+cette transition, toutes les unités encore dans l'état de départ, ce qui
+n'a pas de sens pour une sortie du contrat, et ni la sensibilité
+(section~\ref{sec:fermeture-sensibilite}) ni les textes de statut de
+l'étape, écrits sous la cause du décès
+(section~\ref{sec:fermeture-observations}), n'y auraient de sens. Le
+domaine se sait au plan~: le refus y est porté, avant toute estimation.
+\textbf{Règle} (forme positive)~: l'étape est admise si et seulement si
+la colonne \code{etat\_de} de \code{TRANSITIONS} vaut \code{tete} pour la
+transition du plan (lue par \code{ligne\_transition()})~; aucun nom de
+transition ni d'état n'est testé, si bien qu'une transition du contrat
+ajoutée au catalogue serait refusée sans toucher au contrôle, et un
+porteur futur autre que \code{tete} et \code{contrat} refusé au lieu
+d'être deviné. En v1, le catalogue a deux transitions~: \code{vivant}
+$\to$ \code{deces} (porteur \code{tete}), admise, et \code{en\_cours}
+$\to$ \code{rachat} (porteur \code{contrat}), refusée. \textbf{Place}~:
+dans la phase des valeurs de \code{valider\_plan()}
+(section~\ref{sec:plan}), au rang de l'étape \code{fermeture}, avant
+\code{controler\_methode\_fermeture()}~: après tous les refus de
+structure du plan, dont \code{fermeture\_sans\_table\_construite}, et
+après les paramètres des étapes antérieures, dont la transition, contrôlée
+par l'étape \code{donnees}~; avant la méthode, la variante et les autres
+paramètres de la fermeture, dont la correction ne rendrait pas le plan
+admissible. Le champ \code{details} vaut \code{list(etape = "fermeture",
+transition, etat\_de)}, la transition étant celle du plan et
+\code{etat\_de} le porteur lu. Le message, sous \code{en\_cours} $\to$
+\code{rachat} (états et porteur cités depuis le plan et le catalogue),
+est, tel que le code le rend~:
+«~Fermeture sous la transition «~en\_cours~» -> «~rachat~», dont l'état
+de départ est porté par «~contrat~»~: refusée. Les méthodes de fermeture
+sont des lois de mortalité aux grands âges, et q\_$\omega$ = 1 ferait sortir à $\omega$,
+par cette transition, toutes les unités encore dans l'état
+«~en\_cours~»~; l'étape fermeture n'est admise que sous une transition
+dont l'état de départ est porté par la tête (E2.27, (3)).~»
+\textbf{Réserve} (spécification de l'issue~\#461)~: «~porteur égal à la
+tête~» n'est pas exactement «~arrivée au décès~»~; les deux coïncident
+dans le catalogue de la v1, et un test sentinelle (\#461~T6,
+section~\ref{sec:fermeture-verifications}) échoue dès qu'une transition
+de la tête n'arrivant pas au décès (incapacité, dépendance) y entre, ce
+qui rouvre le domaine de l'étape au lieu de laisser passer une fermeture
+sous une telle transition.\par}
+
+\medskip
+{\sloppy\noindent
 \textbf{Paramètres} (\code{PARAMETRES\_ETAPES}, tous sans défaut~; ADR
 0020, points~7.1 à~7.5, et annotations du 01/12/2026 et du 02/12/2026).
 Trois espèces~: (i)~\code{methode}, chaîne unique, \emph{gouvernant} des
@@ -17728,7 +17882,7 @@ $k$~: nombre de segments déclarés.}
 \textcolor{financeblue}{\textbf{Domaine}} \\
 \endhead
 \code{methode} & \code{character} & toujours & \code{denuit\_}\allowbreak\code{goderniaux}, \code{kannisto\_k2}, \code{kannisto\_k1} ou \code{coale\_kisker}~; chaîne unique, méthode de tous les segments du plan (M652, (e)) \\
-\code{niveau} & \code{double} & toujours & scalaire fini, $0 < \text{niveau} < 1$~; niveau de tous les intervalles de l'étape~: intervalle exact de Poisson des observations en zone fermée et, sous \code{kannisto\_k2}, intervalles des paramètres et des forces de cellule (M655, P1~; M657) \\
+\code{niveau} & \code{double} & toujours & scalaire fini, $0 < \text{niveau} \le 1 - 2^{-52}$ (section~\ref{sec:brut-etape}~; \#449)~; niveau de tous les intervalles de l'étape~: intervalle exact de Poisson des observations en zone fermée et, sous \code{kannisto\_k2}, intervalles des paramètres et des forces de cellule (M655, P1~; M657) \\
 \code{cle\_sexe}, \code{cle\_segment} & \code{character} & toujours & désignateurs des segments déclarés (ci-dessus) \\
 \code{age\_raccordement} & \code{double} & toujours & $x_r$, un entier par segment \\
 \code{age\_fin\_table} & \code{double} & toujours & $\omega$, un entier par segment, au plus 130 (\code{AGE\_ABERRANT}~; M655, P2) \\
@@ -17927,9 +18081,53 @@ lire n'est jamais exclu en silence (ADR 0020, point~16.9).\par}
     p.~9/37 ($q = 1 - \exp(1 - \varphi)$), n'est pas reprise. Ces écarts
     sont relevés par la spécification d'\code{actuary-approfondi} de
     l'issue~\#430 (constats C2 et C3, sur la source d'\code{ELT}
-    exécutée hors du dépôt, sans Java, rien n'en étant copié)~; une
-    contre-vérification hors CI contre \code{ELT}, prévue par cette
-    spécification (§~4), n'est pas produite à ce jour.
+    exécutée hors du dépôt, sans Java, rien n'en étant copié).
+  \item \textbf{Contre-vérification par la source d'\code{ELT}}
+    (issue~\#5, pour la seule fermeture de Denuit-Goderniaux~; décision
+    M731~; spécification de l'issue~\#430, §~4). Le script
+    \code{tests/contre\_verification/}\allowbreak\code{denuit\_goderniaux\_elt.R},
+    exécuté hors CI sous R~4.3.3, lit l'archive CRAN
+    \code{ELT\_1.7.tar.gz} hors du dépôt, contrôlée par son SHA-256
+    (\code{0c3127a9cac3c4ee}\allowbreak\code{6b79a52ec726db5b}\allowbreak\code{6667c8ffd734471f}\allowbreak\code{df3af5f96d66f7d9}),
+    et n'en charge que la source \code{ELT/R/S07.R} par
+    \code{sys.source()}~: le package n'est ni installé ni chargé, Java
+    n'intervient pas, et aucun code n'en est copié dans le dépôt
+    (section~\ref{sec:absence-java}). Sur le jeu
+    \code{jeu\_denuit\_goderniaux.csv} (table lissée F de R15, $x^* = 82$,
+    $x_{\max} = 90$, $x_r = 88$~; table lissée H de R16, $x^* = 70$,
+    $x_{\max} = 90$, $x_r = 91$~; étalonnage sur la loi
+    $q_x = \exp(-10^{-3}(130 - x)^2)$, $x^* = 70$, $x_{\max} = 90$,
+    $x_r = 80$~; $\omega = 130$, valeur qu'impose \code{ELT}), il relève
+    l'âge de début d'ajustement, $c$ et les valeurs fermées de $x_r$ à
+    $\omega$, dans \code{valeurs\_denuit\_goderniaux\_elt.csv}, dont
+    l'en-tête consigne la version de R, la date, les SHA-256 de l'archive
+    et de \code{S07.R} et l'étalonnage, conforme. Les quatre écarts de
+    valeur ci-dessus ne sont pas exercés~: les jeux s'arrêtent à 90~ans,
+    sous la borne de 100~ans~; l'âge de début d'ajustement est imposé à
+    $x^*$, si bien que le choix par le $R^2$ ajusté n'intervient pas~;
+    $\omega = 130$~; la table d'\code{ELT} lissée au raccord n'est pas
+    relevée. La comparaison porte donc sur la formule commune. Les tests T83 à T85 de
+    \code{tests/unitaires/}\allowbreak\code{test\_fermeture.R} lisent ce
+    relevé à l'exécution, ce qui vaut valeurs écrites en dur dans les
+    tests (décision M741~; ADR 0002, cinquième annotation), en contrôlent
+    la provenance (SHA-256 de l'archive, version de R) et les paramètres,
+    et comparent $\hat c$ de \code{ajuster\_denuit\_goderniaux()} et les
+    valeurs fermées de \code{valeurs\_denuit\_goderniaux()} au relevé à
+    $10^{-12}$ en relatif (tolérance de mesure, non borne garantie)~;
+    l'âge de début d'ajustement d'\code{ELT} est égal à $x^*$ et
+    $q_\omega = 1$, exactement. \emph{Constat de mesure}~: écarts
+    relatifs au plus $5{,}6 \cdot 10^{-16}$ sur $c$ et
+    $9{,}9 \cdot 10^{-16}$ sur les valeurs fermées, nuls sur
+    l'étalonnage. Le statut est celui d'une contre-vérification par une implémentation
+    tierce~: \code{ELT} estime $c$ en deux temps (quadratique avec
+    constante, puis régression sans constante de ses valeurs ajustées
+    sur $(\omega - x)^2$), calcul distinct de celui de l'outil mais qui
+    donne le même $\hat c$ en arithmétique exacte (résultat exact,
+    «~Lien avec la forme de la source~» ci-dessus)~; les écarts mesurés
+    sont d'arrondi. Ne sont pas comparés
+    la table d'\code{ELT} lissée au raccord ni son $R^2$ ajusté, sans
+    pendant dans l'outil. Les autres parts de
+    l'issue~\#5 ne sont pas faites.
   \item \textbf{Références}~: note II1291-11 v1.4, «~Construction et
     validation des références de mortalité de place~», fichier
     \code{II1291-11\_v1.4.pdf} du jeu de l'ISFA
@@ -18143,8 +18341,12 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     sur un conditionnement faible interromprait l'algorithme hors de tout
     état). Arrêt~: $\lambda^2 \le 10^{-16}$
     (\code{KANNISTO\_K2\_SEUIL\_DECREMENT}) avec $M = J$, état
-    \code{convergee}~; avec $M = I$, point stationnaire qui n'est pas un
-    maximum local strict, état \code{information}. Si $M = J$ et
+    \code{convergee} ($J$ définie positive au point atteint~: maximum
+    local strict au seuil de convergence, les deux conditions étant
+    numériques, approximation numérique au sens d'E2.20)~; avec $M = I$,
+    $J$ n'étant pas définie positive, la condition suffisante du second
+    ordre n'est pas vérifiée et le point stationnaire n'est pas établi
+    comme maximum local, état \code{information} (issue~\#453). Si $M = J$ et
     $\lambda^2 \le 10^{-6}$ (\code{KANNISTO\_K2\_SEUIL\_NEWTON\_PUR}),
     phase quadratique~: pas entier sans test de la vraisemblance~: la
     convergence quadratique ramène, dès l'itération suivante, la hausse
@@ -18257,21 +18459,34 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     exister, par exemple pour des décès concentrés au dernier âge de la
     plage), \code{kannisto\_k2\_information\_non\_definie\_positive}
     (trois cas, que le message distingue, sous le même identifiant et
-    les mêmes \code{details}~: (a)~état \code{information}, ni $J$ ni $I$
+    les mêmes \code{details}~: \code{segment}, \code{etat},
+    \code{iterations}, \code{ln\_b} et \code{c} du point atteint, plus
+    \code{objet} sous une variante de la sensibilité~; chaque message
+    cite $\ln b$, $c$ et le nombre d'itérations et propose de déplacer
+    $x^*$ ou $x_{\max}$, ou de retenir Kannisto~K1~; issue~\#453)~:
+    (a)~état \code{information}, ni $J$ ni $I$
     définie positive au dernier point évalué, où l'algorithme s'arrête
     sans convergence, aucune des deux ne permettant d'y calculer un
-    pas~; le message nomme les deux matrices et donne le nombre
-    d'itérations~; constaté sur le jeu des tests à décès concentrés
+    pas~; le message nomme les deux matrices et rappelle que le maximum
+    peut ne pas exister~; constaté sur le jeu des tests à décès concentrés
     au dernier âge de la plage, où le maximum n'existe pas (résultat
     exact~: la vraisemblance n'approche son supremum que quand
     $c \to \infty$)~; $\hat c$ y croît en tendance, sans être monotone,
     et $I$ devient non finie, donc non définie positive au sens de
     \code{information\_definie\_positive()}~;
     (b)~état \code{information}, décrément sous le seuil avec $M = I$,
-    $J$ non définie positive~: le point stationnaire n'est pas un maximum
-    local strict~; (c)~état \code{convergee}, information de Fisher non
-    définie positive au point atteint, où les intervalles ne seraient
-    pas définis), \code{kannisto\_k2\_pente\_non\_positive} ($\hat c \le 0$~:
+    $J$ non définie positive~: la condition suffisante du second ordre
+    n'est pas vérifiée, et le point stationnaire n'est pas établi comme
+    maximum local (si $J$ est semi-définie positive et singulière, le
+    second ordre ne tranche pas, un maximum local, strict ou non, restant
+    possible~; le test de définie positivité,
+    \code{information\_definie\_positive()}, ne distingue pas ce cas
+    d'une $J$ indéfinie, et le message ne conclut donc pas)~; (c)~état
+    \code{convergee}, $J$ définie positive (maximum local strict atteint
+    au seuil de convergence), mais information de Fisher non définie
+    positive au point atteint~: seuls les intervalles ne sont pas
+    définis~; le texte des trois messages est celui fixé par
+    \code{actuary} sur l'issue~\#453), \code{kannisto\_k2\_pente\_non\_positive} ($\hat c \le 0$~:
     taux décroissants avec l'âge, hors du domaine $c > 0$ de la loi)~;
     enfin \code{kannisto\_valeur\_degeneree} (ci-dessous).
   \item \textbf{Calcul}~: \code{depart\_kannisto\_k2()},
@@ -19156,10 +19371,11 @@ pour le même intervalle sur $O/A$ des étapes \code{positionnement} et
 \code{validation} (section~\ref{sec:brut-statuts}), sous la cause du
 décès seule (\code{etat\_de = "tete"}~; aucune table de la fermeture
 n'est un jeu par porteur de l'état de départ, issue~\#403, décision
-M697)~: la fermeture sous une transition du contrat (rachat), encore
-acceptée, recevrait ce texte~; elle sera refusée par l'issue~\#461
-(\textbf{limite connue}, codée en échec attendu,
-section~\ref{sec:fermeture-verifications}). Il \textbf{n'est pas calibré} aux âges
+M697)~: la fermeture sous une transition du contrat (rachat) étant
+refusée au plan (refus \code{fermeture\_transition\_contrat},
+issue~\#461~; section~\ref{sec:fermeture-etape}), ce texte n'est
+restitué que sous une transition dont l'état de départ est porté par la
+tête. Il \textbf{n'est pas calibré} aux âges
 remplacés de la plage d'ajustement, où la loi a été ajustée sur ces mêmes
 observations, à travers la table construite sous Denuit-Goderniaux et
 Kannisto~K1, directement sous Kannisto~K2, dont la vraisemblance porte
@@ -19808,14 +20024,42 @@ section~\ref{sec:fermeture-coale-kisker}, «~Plan de référence R20~»)~; les t
 finales n'en dépendent pas (FR13, CK10). Les comparaisons de \code{ecart} aux
 références relèvent de la règle absolue à une échelle déclarée
 (section~\ref{sec:non-regression}, tableau~\ref{tab:echelles-absolues}).
-Une contre-vérification hors CI de \code{facteur\_rente()} par le
-package \code{lifecontingencies} est préparée
-(\code{tests/contre\_verification/}\allowbreak\code{facteur\_rente\_lifecontingencies.R},
-jeu \code{jeu\_facteur\_rente.csv}, étalonnage obligatoire sur une table
-écrite à la main avant toute valeur)~; elle n'a pas été exécutée, le
-package n'étant pas installé sur le poste de développement, et aucune
-valeur n'en est versionnée~; sa lecture par les tests relève de
-l'issue~\#438.\par}
+\textbf{Contre-vérification par \code{lifecontingencies}} (issue~\#438).
+Le relevé
+\code{tests/contre\_verification/}\allowbreak\code{valeurs\_facteur\_rente\_lifecontingencies.csv}
+(216~valeurs) a été produit hors CI par le script
+\code{tests/contre\_verification/}\allowbreak\code{facteur\_rente\_lifecontingencies.R},
+sous R~4.3.3 et \code{lifecontingencies} 1.6.0, après un étalonnage
+obligatoire sur une table écrite à la main (E1~: écarts relatifs nuls~;
+E2~: âge limite lu par le package~; E3~: convention R1 conforme), les
+trois résultats et la date étant consignés dans son en-tête. Il porte,
+sur les quatre jeux de \code{jeu\_facteur\_rente.csv} (J1~:
+Gompertz-Makeham fermée en~110~; J2~: la même sans $q = 1$, convention
+R1~; J3~: Gompertz-Makeham puis Kannisto, fermée en~120~; J4~: $q = 0$
+puis $q = 1 - 10^{-12}$, convention R1), aux âges 0, 20, 50, 65, 85, 100
+et 105 inférieurs au dernier âge à valeur, $\ddot a$ (à échoir) et $a$
+(échu) aux taux 0, 1~\%, 2,5~\% et 5~\%, et $e$ au taux~0. La section~E
+de \code{tests/unitaires/}\allowbreak\code{test\_facteur\_rente.R} le
+lit à l'exécution, ce qui vaut valeurs écrites en dur dans les tests
+(décision M741~; ADR 0002, cinquième annotation)~: CV-LC1 contrôle
+l'en-tête (versions de R et de \code{lifecontingencies}, date,
+étalonnage)~; CV-LC2 le jeu et la couverture du relevé~; un relevé régénéré sous une
+autre version de \code{lifecontingencies} fait échouer CV-LC1, un relevé
+tronqué CV-LC2~;
+CV-LC3, un test par jeu, compare $\ddot a$, $a$ et $e$ de
+\code{facteur\_rente()} au relevé à $10^{-12}$ en relatif, tolérance de
+mesure et non borne garantie~; CV-LC4 est un témoin de sensibilité~: un
+taux altéré de $10^{-9}$ en relatif, le terme du dernier âge à valeur
+omis sous R1 ou le paiement échu confronté à $\ddot a$ donnent un écart
+supérieur à la tolérance. \emph{Constat de mesure}~: écarts relatifs
+maximaux $2{,}33 \cdot 10^{-15}$ sur $\ddot a$, $2{,}11 \cdot 10^{-15}$
+sur $a$ et $4{,}44 \cdot 10^{-16}$ sur $e$~; aucun écart de convention,
+la convention R1 étant celle du package quand le nombre de termes lui est
+passé. Non couverts~: le nombre de termes par défaut du package (le
+script le passe toujours), $\mathring e$ (contre-vérifié par FR1 et FR5)
+et les taux hors de 0 à 5~\%. Le relevé ne change que par régénération
+sur ordre du mainteneur, avec tableau avant / après (ADR 0002,
+point~4).\par}
 
 \subsection{Vérifications}
 \label{sec:fermeture-verifications}
@@ -19843,7 +20087,12 @@ table \code{NULL} sans étape productrice, \code{x\$table}
 une table d'exposition par année (option \code{par\_annee} de l'étape
 \code{exposition}~; sommes sur les années), sans exposition centrale, et
 intervalle \code{identical()} à \code{stats::poisson.test()}~; nature
-\code{finale} de \code{coherence\_regularite}~; rejeu et rapport figé.
+\code{finale} de \code{coherence\_regularite}~; rejeu et rapport figé~;
+contre-vérification par la source d'\code{ELT}~1.7, tests T83 à T85
+(issue~\#5~; section~\ref{sec:fermeture-denuit-goderniaux},
+«~Contre-vérification par la source d'\code{ELT}~»), chacun avec sa
+mutation (plage d'ajustement décalée d'un âge pour T83 et T84, constante
+ajoutée à $\ln q$ pour l'étalonnage, T85).
 Pour Kannisto (issue~\#431)~: force de cellule en forme close contre
 \code{stats::integrate()} ($10^{-12}$ en relatif, approximation
 numérique) et $q_x < 1 - e^{-1}$~; borne $\beta(c)$ sur une grille de
@@ -19856,7 +20105,11 @@ indépendance du point atteint vis-à-vis du départ, identité~C4 sous
 une table d'exposition par année (\code{identical()}), convention $0 \ln 0 = 0$, un cas
 par refus, dont l'état \code{information} par injection des dérivées
 et, sans injection, par un jeu déterministe où ni $J$ ni $I$ n'est
-définie positive (issue~\#445),
+définie positive (issue~\#445), les trois cas du refus
+\code{kannisto\_k2\_information\_non\_definie\_positive} contrôlés sur
+des fragments du texte fixé, sur \code{details\$iterations} et
+\code{details\$etat}, et, au cas~(b), sur l'absence de «~maximum local
+strict~» et de «~de Fisher~» (test T53~; issue~\#453),
 restitutions de $P$ recalculées dans le test (intervalles normaux des
 paramètres, méthode delta,
 résidus, déviance), témoin \code{niveau} = 0,9~; K1 sur une loi exacte
@@ -19902,7 +20155,10 @@ retenue (FR10, FR12), non-ingérence dans \code{x\$table} (FR13),
 permutation des segments déclarés (FR14), forme et ordre des
 restitutions (FR15), unicité par \code{grep} (FR16), aller-retour du plan
 et rejeu (FR17)~; textes de statut~; chaque refus nouveau avec ses bords,
-les motifs réemployés sous variante et l'ordre des refus.
+les motifs réemployés sous variante et l'ordre des refus~; contre-vérification
+par \code{lifecontingencies}, tests CV-LC1 à CV-LC4
+(section~\ref{sec:fermeture-sensibilite}, «~Contre-vérification par
+\code{lifecontingencies}~»).
 Pour la procédure de type Coale-Kisker (issue~\#433~; tests CK1 à CK12
 de la spécification, \code{test\_fermeture.R}, CK13 étant le test T78
 du jugement, ci-dessous)~: propriétés exactes~(C8) sous une loi de
@@ -19955,13 +20211,41 @@ package sous une locale UTF-8, où la mutation survit~: c'est
 \code{tests/controles/locale\_c.R}, qui compare les rapports figés des
 plans de référence sous C et sous C.UTF-8. Le contrôle du graphe des
 modules (test T67) admet l'arête de \code{fermeture} vers \code{brut}
-pour \code{mention\_independance()} seule. Un échec attendu (issue~\#403,
-renvoi à l'issue~\#461) code le défaut connu de la fermeture sous une
-transition du contrat~: un plan de fermeture de Denuit-Goderniaux sur un
-jeu d'agrégats, avec positionnement, sous \code{en\_cours} $\to$
-\code{rachat}, devrait être refusé et est accepté, le statut
-\code{intervalle} portant la cause du décès~; il deviendra un test
-ordinaire avec l'issue~\#461, qui fixera le motif du refus.
+pour \code{mention\_independance()} seule. Pour le domaine de l'étape
+(issue~\#461, tests «~\#461~T1~» à «~\#461~T6~» de la spécification
+d'\code{actuary-approfondi}, chacun avec la mutation qui le fait échouer~;
+section~\ref{sec:fermeture-etape})~: sous \code{en\_cours} $\to$
+\code{rachat}, pour chacune des quatre méthodes, \code{valider\_plan()}
+et \code{construire\_table()} refusent sous
+\code{fermeture\_transition\_contrat}, module \code{construire\_table},
+\code{details} et message comparés par \code{identical()} au texte final
+visé par \code{actuary} (T1, ancien échec attendu de l'issue~\#403, qui
+codait ce défaut connu et est devenu ce test ordinaire)~; les mêmes plans
+sous \code{vivant} $\to$ \code{deces} sont admis et construits (T2)~; une
+transition hors catalogue ou mal formée, avec l'étape \code{fermeture},
+est refusée par l'étape \code{donnees} (\code{transition\_inconnue}), non
+par le refus de domaine (T3)~; ordre des refus sous le rachat~: avec un
+\code{niveau} hors domaine, le refus est
+\code{fermeture\_transition\_contrat}, non
+\code{niveau\_fermeture\_invalide}~; sans étape productrice, il est
+\code{fermeture\_sans\_table\_construite} (T4)~; localité et forme
+positive, la constante \code{TRANSITIONS} étant remplacée dans l'espace
+de noms le temps de trois appels, puis restaurée à l'identique~: porteur
+du décès passé à \code{contrat}, plan refusé~; porteur du rachat passé à
+\code{tete}, plan admis~; porteur futur, plan refusé, le porteur étant
+cité dans le message et dans \code{details} (T5)~; sentinelle du
+catalogue, toute transition dont l'état de départ est porté par la tête
+arrivant au décès (T6, réserve de la section~\ref{sec:fermeture-etape}).
+Pour le domaine du niveau (issue~\#449)~: $1 - 2^{-53}$ refusé (module
+\code{fermeture}, \code{niveau\_fermeture\_invalide}, \code{details}
+égal à la valeur reçue, message contenant «~0,9999999999999998~» et
+«~entre cette valeur et 1~»), $1 - 2^{-52}$, 0,95 et 0,99 admis~;
+suffisance du critère à $1 - 2^{-52}$~: intervalle exact de Poisson de la
+fermeture ($O = 5$, $A = 4$) fini et \code{identical()} à
+\code{stats::poisson.test()}, comme au témoin 0,95, bornes des groupes
+finies sous Denuit-Goderniaux et bornes des paramètres finies sous
+Kannisto~K2~; témoin de nécessité~: à $1 - 2^{-53}$, hors domaine, la
+borne supérieure de l'intervalle vaut \code{Inf}.
 Le plan de référence R18 (section~\ref{sec:non-regression}) fige une
 fermeture de Denuit-Goderniaux sur la table lissée de R15, R19 une
 fermeture de Kannisto~K2 sur la même table
@@ -19990,7 +20274,7 @@ $q_\omega = 1$ est une convention, non une valeur estimée). Le jugement
 vit dans \code{tests/} seulement~: aides en R de base, écrites en ASCII
 seul pour être chargées par \code{sys.source()} sous les locales C et
 latin-1, dans \code{tests/mesures/}\allowbreak\code{outils\_jugement\_fermeture.R}~;
-tests T72 à T78 dans
+tests T72 à T78 et T80 à T82 dans
 \code{tests/unitaires/}\allowbreak\code{test\_jugement\_fermeture.R}~;
 constat hors CI dans
 \code{tests/mesures/}\allowbreak\code{constat\_fermeture\_delta\_h.R}.
@@ -20086,11 +20370,11 @@ celle de la loi vraie (facteur~1)~:
 \end{itemize}
 Un écart relatif âge par âge, pris seul, trompe~: sous J1, la méthode de
 Denuit-Goderniaux, qui impose $q \to 1$ en~$\omega$, donne un biais de
-forme $r_{129} \approx +6{,}41$ (valeur calculée, déterministe~; partie
-déterministe du constat hors CI, commentaire 7345612608~; non remesurée
-par la batterie), à un âge
+forme $r_{129} \approx +6{,}41$ (calcul fermé, approximation
+numérique~; T80), à un âge
 où la survie vraie conditionnelle à $x_r$ est de l'ordre de $10^{-11}$
-((I3) $\approx 9{,}73 \cdot 10^{-12}$)~; le jugement combine donc (I1) et
+((I3) $\approx 9{,}73 \cdot 10^{-12}$~; forme close de la survie de
+Kannisto~; T73)~; le jugement combine donc (I1) et
 les résumés pondérés (I4) et~(I5). L'écart absolu $\Delta H^f - \Delta
 H^v$ n'est pas retenu comme critère (il se déduit de~(I1)), ni l'écart sur
 un facteur de rente, qui relève de la sensibilité
@@ -20229,7 +20513,43 @@ l'état antérieur)~:
     $3{,}745 \cdot 10^{-5}$ (âge 105), $2{,}9167 \cdot 10^{-5}$ et de
     $-0{,}8365$ à~0~: la forme quadratique suit la loi vraie jusqu'à $x_T$
     à mieux que $2 \cdot 10^{-3}$ près, et l'écart vient de la queue à
-    $m$ constant~; mutation~: queue à $m_{x_T - 1}$ au lieu de $m_{x_T}$.
+    $m$ constant~; mutation~: queue à $m_{x_T - 1}$ au lieu de $m_{x_T}$~;
+  \item \emph{T80 (N)} (issue~\#448), biais de forme de
+    Denuit-Goderniaux sous J1 ($P = [80, 95]$, $\omega = 130$), calcul
+    fermé (approximation numérique)~: $c^* = \sum z \ln q^v / \sum z^2$,
+    $z = (\omega - x)^2$, réécrit à la main dans le test, et $r_x$ contre
+    la formule fermée sur $Z$, à $10^{-12}$ en relatif (attendu calculé à
+    la main)~; valeurs relevées par constat de mesure, à $10^{-9}$ en
+    relatif~: $c^* = -8{,}720511685307 \cdot 10^{-4}$, $r_{96} =
+    0{,}09820109603321$, $r_{110} = 0{,}6504433853027$, $r_{129} =
+    6{,}413975199352$, (I4) $= -0{,}1283335958443$~; mutation~: plage
+    d'ajustement lue sur $x > x^*$~;
+  \item \emph{T81 (N)} (issue~\#448), biais de forme de~K2 sous J3
+    (loi hors du modèle de Kannisto), sous le profil d'exposition $E_P =
+    10\,000\,e^{-0{,}1(x - 80)}$ de~T73, $D = E_P \Delta H^v$, $\omega =
+    130$~: $\theta^*$ est la \emph{valeur pseudo-vraie} de~K2, maximum du
+    critère de Poisson
+    pondéré par $E_P$, conditionnelle à ce profil, obtenue par Newton
+    (approximation numérique, état \code{convergee})~; recoupement de
+    $\theta^*$ par \code{stats::optim()} (Nelder-Mead), sur le critère
+    écrit à la main, à $10^{-6}$ en relatif, fonction que le moteur
+    n'emploie pas~; valeurs relevées par constat de mesure~: $\ln b^* =
+    -11{,}54008102287$ (à $10^{-8}$ en absolu) et $c^* = 0{,}1075335264578$
+    (à $10^{-10}$), $r_{96} = -0{,}03616597774358$, $r_{110} =
+    -0{,}3764383393142$, $r_{129} = -0{,}8403114582448$, (I4) $=
+    0{,}08001505249781$, à $10^{-8}$ en absolu, tolérances qui majorent, au premier ordre, l'effet du critère
+    d'arrêt $\lambda^2 \le 10^{-16}$ (pas de Newton restant au plus
+    $\lambda\sqrt{(J^{-1})_{ii}}$, soit environ $2{,}4 \cdot 10^{-9}$
+    sur $\ln b$ et $2{,}8 \cdot 10^{-11}$ sur $c$~; constat de mesure)~; mutation~:
+    Newton désactivé, départ rendu~;
+  \item \emph{T82 (N)} (issue~\#448), biais de forme de
+    Denuit-Goderniaux sous J3, calcul fermé (approximation numérique)~:
+    $r_x$ contre la formule fermée à $10^{-12}$ en relatif~; (I4) $=
+    -0{,}09348116824401$ à $10^{-9}$ en relatif, relevé par constat de
+    mesure~; $r$ change de signe sur $Z$ ($r_{96} > 0$, minimum négatif à
+    122~ans, $r_{129} > 0$) et $\lvert r_{110} \rvert < 0{,}01$~;
+    mutation~: (I4) calculé sur $p_x$ au lieu de $p_{x+1}$, qui fait aussi
+    échouer l'assertion de (I4) de T80 et de T81.
 \end{itemize}\par}
 
 \medskip
@@ -20336,15 +20656,19 @@ mal spécifiée n'est pas décelable à $n = 10^5$~; c'est une
 indiscernabilité à cette exposition, non une justesse. (iv)~\emph{K2 et
 K1 sous J3}~: le biais de forme domine (calcul déterministe, $\omega =
 130$~: $r_{96} \approx -3{,}6~\%$, $r_{110} \approx -37{,}6~\%$,
-$r_{129} \approx -84~\%$ sous~K2~; partie déterministe du constat hors CI, commentaire 7345612608, non remesurée par la batterie), la couverture simultanée de~K2 est
+$r_{129} \approx -84~\%$ sous~K2, calcul déterministe sous le profil
+$E_P$ de~T73~; T81~; ce biais de forme dépend du profil d'exposition~:
+$r_{96}$ vaut $-2{,}9~\%$ sous un profil uniforme et $-4{,}4~\%$ sous
+$e^{-0{,}2(x - 80)}$, constat de mesure que ne fige aucun test), la couverture simultanée de~K2 est
 nulle,
 sur $Z$ comme sur $Z_d$, et son erreur Monte-Carlo, évaluée en $\hat p =
 0$, vaut~0 sans être nulle. (v)~\emph{Denuit-Goderniaux}~: sous J1, le
 biais de forme domine l'erreur d'estimation à tous les âges relevés
 ($r_{96} \approx +9{,}8~\%$, $r_{110} \approx +65~\%$,
 $r_{129} \approx +641~\%$, (I4) $\approx -12{,}8~\%$~; calcul
-déterministe~; partie déterministe du constat hors CI, commentaire 7345612608, non remesurée par la batterie), de même sous J2~; sous J3, $r$ change de signe sur $Z$
-et reste faible vers 110~ans, mais (I4) $\approx -9{,}3~\%$ (partie déterministe du constat hors CI, commentaire 7345612608~; non remesurée par la batterie).
+fermé, approximation numérique~; T80), de même sous J2~; sous J3, $r$ change de signe sur $Z$
+et reste faible vers 110~ans, mais (I4) $\approx -9{,}3~\%$ (calcul
+fermé, approximation numérique~; T82).
 (vi)~\emph{K1 sous J1}~: le biais de forme est négligeable
 ($\lvert B \rvert \le 5{,}3 \cdot 10^{-5}$, T74), mais le reste moyen
 $r - B$ s'écarte de~0 de plusieurs erreurs Monte-Carlo à $n = 10^5$~;
@@ -20653,7 +20977,8 @@ paramètre conditionnel~:
     maximum~: les tranches forment une partition de la plage, la dernière se
     terminant au maximum~;
   \item \code{niveau}~: niveau de confiance, nombre \code{double} unique,
-    fini, $0 < \text{niveau} < 1$~;
+    fini, $0 < \text{niveau} \le 1 - 2^{-52}$ (borne justifiée à la
+    section~\ref{sec:brut-etape}~; issue~\#449)~;
   \item \code{replications}~: $B$, entier au moins égal à~1 et au plus
     $2\,147\,483\,647$.
 \end{itemize}\par}
@@ -21382,11 +21707,11 @@ l'élément \code{contrat} n'en diffère que par la cause et, dans la
 parenthèse d'unité des deux hypothèses nulles de la validation, par
 «~en cas de dépendance~» (ci-dessus). La fermeture
 reste sous la cause du décès seule (\code{MENTION\_INTERVALLE\_FERMETURE},
-aucune de ses tables n'étant un jeu~; décision M697)~:
-\textbf{limite connue}, la fermeture sous une transition du contrat,
-encore acceptée, sera refusée par l'issue~\#461 (défaut connu codé en
-échec attendu, section~\ref{sec:fermeture-verifications}). Autre
-\textbf{limite connue}~: sous une transition du contrat, des textes de statut et
+aucune de ses tables n'étant un jeu~; décision M697), son étape étant
+refusée au plan sous une transition du contrat (refus
+\code{fermeture\_transition\_contrat}, issue~\#461~;
+section~\ref{sec:fermeture-etape}).
+\textbf{Limite connue}~: sous une transition du contrat, des textes de statut et
 d'hypothèse, hors de la mention d'indépendance et de la parenthèse
 d'unité, parlent encore de décès (issue~\#460).\par}
 Sous \code{lissee}, aucune ligne ne porte la mention (issue~\#329)~: les
@@ -24410,7 +24735,8 @@ l'ordre des étapes, après \code{validation}, dont elle lit le résultat
 quand cette étape est au plan (comparateur~2, ci-dessous). Son seul
 paramètre, requis, sans défaut, est \code{niveau}~: niveau de confiance des
 intervalles, nombre \code{double} unique, sans attribut, fini, $0 <
-\text{niveau} < 1$, refusé sinon sous \code{niveau\_invalide} (même motif
+\text{niveau} \le 1 - 2^{-52}$ (section~\ref{sec:brut-etape}~;
+issue~\#449), refusé sinon sous \code{niveau\_invalide} (même motif
 que dans les modules \code{brut} et \code{validation}), levé sous le module
 \code{importance\_exclusions} par
 \code{controler\_parametres\_importance\_exclusions()}, que
@@ -25025,7 +25351,12 @@ chaque test nommant la nature de son attendu)~:
     attribut \code{dim})~; appels d'\code{evaluer\_motifs()} tracés~:
     \code{etat\_de} vaut \code{tete} sous le décès (étape \code{donnees}
     puis garde) et \code{contrat} sous le rachat, garde non atteinte
-    (issue~\#380).
+    (issue~\#380)~;
+  \item \textbf{domaine du niveau} (issue~\#449)~: $1 - 2^{-53}$ refusé
+    par \code{valider\_plan()} (module \code{importance\_exclusions},
+    \code{niveau\_invalide}, \code{details} égal à la valeur reçue,
+    message contenant «~entre cette valeur et 1~»), $1 - 2^{-52}$, 0,95 et
+    0,99 admis.
 \end{itemize}
 
 \medskip
@@ -25093,7 +25424,10 @@ chaque test nommant la nature de son attendu (ADR 0007, point~11.4)~:
     cellules et les décomptes en appel direct~; constantes, motifs et ordre
     des refus, dont le refus d'un \code{integer} pour les trois paramètres
     entiers et l'absence d'appel de \code{preparer\_donnees()} sur un refus
-    avant exécution~;
+    avant exécution~; le niveau $1 - 2^{-53}$ refusé (module
+    \code{validation}, \code{niveau\_invalide}, \code{details} égal à la
+    valeur reçue, message contenant «~entre cette valeur et 1~»),
+    $1 - 2^{-52}$, 0,95 et 0,99 admis (issue~\#449)~;
   \item \textbf{recoupements} par des fonctions de \code{stats}~:
     \code{glm()} de Poisson avec \code{offset(log(A))} (déviance $= G^2$,
     somme des carrés des résidus de Pearson $= X^2$, SMR par le
@@ -25232,7 +25566,15 @@ verdict~; titre et mentions du rapport figé sous les trois
     relations. Recoupements~: $G^2$ par \code{deviance()}, $X^2$ par les
     résidus de Pearson et ddl par \code{df.residual} d'un \code{glm()} de
     Poisson à un niveau par segment et offset~; p-valeurs et bornes des
-    sous-groupes d'un segment par \code{binom.test()}.
+    sous-groupes d'un segment par \code{binom.test()}. Suffisance du
+    critère du niveau (issue~\#449)~: à $1 - 2^{-52}$, sur un sous-groupe
+    d'un segment ($n = 7$, $o = 3$, $\pi_b = 5/9$), la borne exacte
+    supérieure de \code{sous\_groupes\_positionnee()} est finie,
+    strictement inférieure à $1/\pi_b = 1{,}8$ et égale à $10^{-15}$ près
+    en relatif à la forme par la queue supérieure,
+    \code{qbeta(alpha / 2, 4, 4, lower.tail = FALSE)}$/\pi_b$~; témoin de
+    nécessité~: à $1 - 2^{-53}$, hors domaine, la borne rendue est plus
+    grande (borne fausse sans signal, section~\ref{sec:brut-etape}).
   \item \textbf{relation \code{lissee}}
     (\code{tests/unitaires/test\_validation\_lissee.R}, issue~\#224), sur
     des agrégats écrits à la main, sans graine, et un jeu en lignes simulé

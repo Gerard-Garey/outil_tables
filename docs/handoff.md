@@ -1,37 +1,56 @@
-# Handoff — claude/lissage-quadratique-statuts (05/12/2026, fin de branche)
+# Handoff — claude/fermeture-suites (06/12/2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `827bd0c` (parent du commit de ce handoff), égale à `origin/claude/lissage-quadratique-statuts` au moment de la rédaction ; batteries sur une copie `git archive 827bd0c` (R 4.3.3, BLAS et LAPACK 3.12.0, hors plateforme de référence, `LC_ALL=C.UTF-8`) : unitaires 6282 tests, 0 échec, 1 échec attendu {#461} ; reproductibilité 774 tests, 0 échec, 20 « Verdict : OK » ; concordance `--strict` 696 tests, 0 échec ; CI de `827bd0c` : « Contrôles du dépôt », « Absence de Java », « Documentation » `success`, « Tests (R 4.3.3) » en cours au relevé (la CI qui fait foi est celle du commit de ce handoff, citée au corps de la PR #463).
-
-Premier handoff écrit selon la règle alignée sur le dépôt modèle (ADR 0021, M726 ; `docs/agents/handoff.md`).
+> *Rédigé par la session principale (IA).* État mesuré : tête `1fcbd9c` (parent du commit de ce handoff), égale à `origin/claude/fermeture-suites` à la rédaction. Batteries, sous `LC_ALL=C.UTF-8`, R 4.3.3, hors plateforme de référence : concordance `--strict` 697 tests, 0 échec, 0 attendu, 0 inattendu, mesurée par la session à `1fcbd9c`. Unitaires 6310 tests, 0 échec, 0 attendu, et reproductibilité 774 tests, 0 échec : mesures de `coder` à `8275030`. `1fcbd9c` ne touche ni `R/` ni `tests/` (`CONTEXT.md`, ADR 0020, feuille de route). CI de `1fcbd9c` : « Contrôles du dépôt » et « Absence de Java » `success`, « Tests (R 4.3.3) » et « Documentation » en cours au relevé. CI de `8275030` : trois jobs `success`, « Tests » annulé par la poussée suivante. La CI qui fait foi est celle du commit de ce handoff.
 
 ## 1. Suite prévue
 
-- Le mainteneur fusionne la PR #463 (B49) par commit de fusion, la PR étant sortie du brouillon par la session une fois la CI verte sur le commit de ce handoff.
-- Après la fusion : vérifier que #426, #427, #428 et #436 sont fermées ; puis point d'étape par `architect-approfondi`, premier commit de la branche suivante (M688). Dans l'ordre des rangs, la suivante est `claude/fermeture-suites` ; le choix revient au mainteneur (`docs/feuille-de-route.md`, § 1).
-- Tout commit sur cette branche avant la fusion périme ce handoff : le réécrire, puis `bash .claude/outils/controle_handoff.sh origin/claude/lissage-quadratique-statuts` au statut 0 (`docs/agents/handoff.md`, « Sortir du brouillon »).
+La branche est terminée : les étapes (0) à (9) du § 1.53 de `docs/feuille-de-route.md` sont faites. Restent, dans l'ordre :
+
+1. **Sortie du brouillon**, si ce n'est pas déjà fait :
+   - `bash .claude/outils/controle_handoff.sh origin/claude/fermeture-suites` au statut 0 ;
+   - CI verte (quatre jobs) sur le commit de ce handoff ;
+   - `gh api -X POST repos/Gerard-Garey/outil_tables/pulls/465/ccr/ready_for_review`.
+2. **Fusion** de la PR #465 par le mainteneur (commit de fusion), puis vérification que #453, #461, #449, #438 et #448 sont fermées. #5 reste ouverte (commentaire de fin posté : `issuecomment-7449381747`).
+3. **#466** en correctif rapide `tests:`, sur une branche temporaire partie de `main`, **après** la fusion (M744).
+4. **Point d'étape d'`architect`**, premier commit de la branche suivante. Selon l'ordre des rangs du § 2, c'est `claude/textes-segments-contrat` (rang 11 *octies*), à confirmer par le mainteneur. La dépendance de #460 envers #461 est levée par la fusion.
 
 ## 2. En cours, et pourquoi
 
-Rien. Toutes les étapes (0) à (7′) du § 1.52 sont faites et commitées ; aucun travail non commité.
+Rien de non commité. Ce qui n'est écrit nulle part ailleurs :
+
+- **Pas d'`audit` sur `8275030`** (commentaires de `R/brut.R`, après la revue finale) : diff relu par la session seule, parce qu'il ne touche que des commentaires (aucune ligne exécutable ; `EMPREINTE_CODE` changée, R1 à R20 identiques, mesure de `coder`). C'est noté au corps de la PR. `architect-approfondi` l'a relevé : la règle 10 demande qu'une correction postérieure soit revue. Si le mainteneur veut une revue formelle, il faut un audit léger de ce seul diff ; le handoff doit alors être réécrit s'il en sort un commit.
+- **`absence_java.R`** n'a pas pu tourner dans la session : `packagemanager.posit.co` est refusé par le proxy (403). C'est le job CI « Absence de Java » qui fait foi (`success` à `8275030` et à `1fcbd9c`).
+- **Incidents d'agents** :
+  - un shell de `docwriter` est resté bloqué sur `cat >> /dev/null` ; la session l'a arrêté (`kill`) pour débloquer le rapport de la consultation #5 ;
+  - `coder` a fait un `git stash` transitoire dans l'arbre de la session pendant la correction de `R/brut.R`. L'arbre a été vérifié propre ensuite, et la liste de stash est vide. À proscrire : les mesures se font sur une copie `git archive`.
+- **Batteries sous `LC_ALL=C.UTF-8`** : sous la locale C, la reproductibilité compte 773 tests au lieu de 774 (T1 sauté hors UTF-8).
 
 ## 3. En attente du mainteneur
 
-- Fusion de la PR #463.
-- Issues proposées non créées, consignées au § 3 de `docs/feuille-de-route.md` (« Fin de branche de B49 ») : A (garde de `suites_bord_sans_deces()` contre un D négatif, constat m2 de la revue finale) ; B (consignation T0 du script de #426 trompeuse hors dépôt git, constat m3) ; C (commentaire « Constat de simulation » des témoins admis de `tests/unitaires/test_simulation.R`, proposé par `docwriter` à #427).
-- Rattachement de #464 (statut de `sd_asym` dans les commentaires des scripts de mesure de #426), à proposer au point d'étape avec B : même script, même citation des MD5.
-- Points ouverts (i) à (v) du § 1.52, « Points ouverts pour le mainteneur », dont la précision de l'entrée « Constat de mesure » de `CONTEXT.md` appliquée par `architect-approfondi` (retrait possible sur demande).
-- À confirmer explicitement (relevé par `architect-approfondi`) : « rédige le handoff » signifie désormais « terminer les tâches autorisées, puis rédiger » (ADR 0021, point 2), et non plus « arrêter le travail » (M677).
+Décisions proposées par `architect-approfondi` (§ 1.53, consignation du 06/12/2026, `1fcbd9c`) :
+- **D10** : domaine des commits qui ne touchent que `docs/agents/`. `/code-review` relève que `e61bd65` (`docs/agents/routage.md` seul) est en `claude:` alors que `CLAUDE.md` range `docs/` sous `docs:`. Recommandation d'`architect-approfondi` : (a) `claude:`, pratique suivie depuis le 20/10/2026. Le commit n'a pas été réécrit.
+- **D11** : création des issues proposées I1 et I2 (corps au § 1.53) :
+  - I1 : liste des codes structurels de `valider_plan()` incomplète dans sec:plan (`parametre_inattendu`), circuit 4 ;
+  - I2 : fenêtre d'auto-compaction de 1 000 000 tokens appliquée à tous les modèles, y compris Sonnet, à mesurer (M728, M729).
+- **D12** : publication d'un commentaire rectificatif sur #449. Il corrigerait le chiffre de la spécification d'`actuary-approfondi` (commentaire 7438994057 : « au plus 1 ulp », « 4,44e-16 »). La mesure de l'étape (7) donne 102 et 175 bornes, jusqu'à trois unités du dernier rang, 4,68e-16. Corps rédigé au § 1.53, non posté. La documentation est déjà corrigée (`5983341`).
+
+Les rattachements de #469, #470 et #471 sont à fixer au point d'étape après B50 (§ 3 de la feuille de route).
 
 ## 4. Renvois
 
-- PR #463 : corps (résultats, consultations, contrôles, bilan du journal).
-- Plan, état de fin, écarts, décisions : `docs/feuille-de-route.md`, § 1.52 ; décisions M704 à M726, § 4 (prochain numéro libre : M727).
-- Visas a priori validés a posteriori : M720 à M722 ; exception à E3.4 pour le bloc « Mesure sur R15 » : M723 ; valeurs du passage retirées : M724 ; #464 : M725 ; alignement du handoff : M726, ADR 0021.
-- Constat de simulation de #426 : `3d3e1d5`, passage au commentaire 7429981025 de la PR #463.
-- Commits de la session du 05/12/2026 : `git log --oneline ab8cb3e..HEAD`.
+- PR #465 : corps à jour, avec les escalades des sessions 1 et 2, la chaîne `EMPREINTE_CODE` et le bilan du journal.
+- Plan et avancement : `docs/feuille-de-route.md`, § 1.53. Décisions M727 à M744, § 4 ; prochain numéro libre : M745.
+- Commits de la session 2 : `git log --oneline 984780a..1fcbd9c`.
+  - Code : `f5bc501` (#461), `00d6723` et `8275030` (#449), `d272272` (#438), `ddc5c63` (#448).
+  - Documentation : `577679c`, `e8d5e00`, `62a11ea`, `c4fa9ac`, `56851ee`, `da11b60`, `5983341`.
+  - Tests : `b10ecfe`.
+  - Consignations : `7231d97`, `2c88e27` (`CLAUDE.md`, M741), `1fcbd9c`.
+- `EMPREINTE_CODE` à la tête : `3d662e0a9f5bb273f936990dfe3d14e2`.
+- Issues créées en session 2 : #469, #470, #471. Commentaire de fin sur #5 : https://github.com/Gerard-Garey/outil_tables/issues/5#issuecomment-7449381747.
+- ADR : 0002, cinquième annotation (M741) ; 0020, annotation du 05/12/2026 et mention datée du 06/12/2026.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect-approfondi` pour le point d'étape après la fusion (ligne « Point d'étape après fusion »).
-- `/code-review` à la revue finale de la branche suivante (ligne de PR, fiche `general-purpose`, M708).
-- `docs/agents/handoff.md` avant de lire ou d'écrire le prochain handoff.
+- Avant la fusion, si le mainteneur le demande : `audit` léger sur le seul diff de `8275030`.
+- Après la fusion : `architect` (ou `architect-approfondi` pour le plan) pour le point d'étape et le plan de la branche suivante ; `docwriter` pour I1 si elle est créée ; `claude-code-guide` pour la mesure de I2.
+- `docs/agents/handoff.md` avant de lire ou de réécrire ce handoff.

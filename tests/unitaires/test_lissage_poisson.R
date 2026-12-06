@@ -405,9 +405,16 @@ verifier("D parametre_lissage sous laml, intervalle_lissage sous declare : param
                 valeur = "declare")))))
 verifier("D niveau_invalide (module lissage) : 0, 1, NA_real_, 1L, c(0.9, 0.95), nommé, message des intervalles de crédibilité", {
   m <- paste("Le niveau des intervalles de crédibilité (niveau) doit être un nombre (double) unique, sans attribut, fini,",
-             "strictement compris entre 0 et 1.")
+             "strictement sup\u00e9rieur \u00e0 0 et au plus \u00e9gal \u00e0 1 \u2212 2\u207b\u2075\u00b2 (0,9999999999999998) : entre cette valeur et 1,",
+             "(1 + niveau)/2 s'arrondit \u00e0 1 en double pr\u00e9cision et, dans certaines \u00e9tapes, une borne d'intervalle ne serait plus celle du niveau d\u00e9clar\u00e9.")
   tous(lapply(list(0, 1, NA_real_, 1L, c(0.9, 0.95), c(n = 0.95)), function(v)
     controle(rv(lissage = avec(niveau = v)), "lissage", "niveau_invalide", m, list(niveau = v))))
+})
+verifier("#449 niveau : 1 - 2^-53 refusé (module lissage, niveau_invalide, details$niveau identique à la valeur reçue) ; 1 - 2^-52, 0,95 et 0,99 admis (mutation : garde niveau >= 1 restaurée ; seuil inventé, niveau >= 1 - 2^-52 ou > 0,9999)", {
+  r <- rv(lissage = avec(niveau = 1 - 2^-53))
+  tous(list(refus = controle(r, "lissage", "niveau_invalide", NULL, list(niveau = 1 - 2^-53)),
+            identique = identical(r$details$niveau, 1 - 2^-53),
+            admis = all(vapply(c(1 - 2^-52, 0.95, 0.99), function(v) is.null(rv(lissage = avec(niveau = v))), NA))))
 })
 verifier("D intervalle_lissage_invalide : c(0, 1), c(10, 1), c(1, 1), c(1, Inf), 1, c(1L, 10L), nommé ; message exact, details", {
   m <- paste("L'intervalle du paramètre de lissage (intervalle_lissage) doit être un vecteur double sans attribut de",

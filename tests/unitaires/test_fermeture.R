@@ -250,13 +250,33 @@ for (cas in CAS_T10)
            controle(rv(fermeture = cas[[2L]]), cas[[3L]], fragment = if (length(cas) >= 5L) cas[[5L]]))
 for (cas in list(list("absent", NULL), list("de longueur 2", c(0.9, 0.95)), list("NaN", NaN), list("Inf", Inf),
                  list("égal à 0", 0), list("égal à 1", 1), list("NA", NA_real_), list("integer", 1L))) {
-  verifier(sprintf("M655 (P1) niveau %s refusé (double scalaire, 0 < niveau < 1, sans défaut)", cas[[1L]]), {
+  verifier(sprintf("M655 (P1) niveau %s refusé (double scalaire, 0 < niveau <= 1 - 2^-52, sans défaut)", cas[[1L]]), {
     f <- FERM
     if (is.null(cas[[2L]])) f$niveau <- NULL else f$niveau <- cas[[2L]]
     controle(rv(fermeture = f), if (is.null(cas[[2L]])) "parametre_manquant" else "niveau_fermeture_invalide",
              module = if (is.null(cas[[2L]])) "construire_table" else "fermeture")
   })
 }
+verifier("#449 niveau : 1 - 2^-53 refusé (module fermeture, niveau_fermeture_invalide, details$niveau identique, message citant 1 - 2^-52) ; 1 - 2^-52, 0,95 et 0,99 admis (mutation : garde niveau >= 1 restaurée ; seuil inventé, niveau >= 1 - 2^-52 ou > 0,9999)", {
+  r <- rv(fermeture = fe(niveau = 1 - 2^-53))
+  tous(list(refus = controle(r, "niveau_fermeture_invalide", fragment = c("0,9999999999999998", "entre cette valeur et 1")),
+            details = identical(r$details, list(niveau = 1 - 2^-53)),
+            admis = all(vapply(c(1 - 2^-52, 0.95, 0.99), function(v) is.null(rv(fermeture = fe(niveau = v))), NA))))
+})
+verifier("#449 suffisance du critère : à niveau = 1 - 2^-52, l'intervalle exact de Poisson de la fermeture (O = 5, A = 4) est fini et identical() à stats::poisson.test() ; sous Denuit-Goderniaux les bornes des groupes sont finies ; sous K2 les bornes des paramètres sont finies ; témoin de nécessité du critère : à 1 - 2^-53 (hors domaine) la borne supérieure vaut Inf", {
+  n <- 1 - 2^-52
+  ci <- tablexp:::intervalle_poisson_exact_fermeture(5, 4, n)
+  xg <- construire(plan_f(fermeture = fe(niveau = n)))
+  g <- xg$etapes$fermeture$resultat$observations_groupes
+  s <- construire(plan_f(pos = NULL, lissage = LIS, fermeture = fe(methode = "kannisto_k2", niveau = n)))$etapes$fermeture$resultat$segments
+  b2 <- c("borne_inf_ln_b", "borne_sup_ln_b", "borne_inf_c", "borne_sup_c")
+  tous(list(necessite = identical(tablexp:::intervalle_poisson_exact_fermeture(5, 4, 1 - 2^-53)[2L], Inf),
+            poisson = all(is.finite(ci)) && identical(ci, as.vector(stats::poisson.test(5, 4, conf.level = n)$conf.int)),
+            temoin = identical(tablexp:::intervalle_poisson_exact_fermeture(5, 4, 0.95),
+                               as.vector(stats::poisson.test(5, 4, conf.level = 0.95)$conf.int)),
+            groupes = any(g$etat == "produite") && all(is.finite(g$borne_sup[g$etat == "produite"])),
+            k2 = all(b2 %in% names(s)) && all(is.finite(unlist(s[b2])))))
+})
 verifier("M655 (P2) omega = 130 admis (bord exact d'AGE_ABERRANT), 131 refusé", tous(list(
   admis = is.null(rv(fermeture = fe(age_fin_table = c(130, 130)))),
   construit = identical(max(construire(plan_f(fermeture = fe(age_fin_table = c(130, 115))))$table$valeurs$age), 130L),
@@ -954,20 +974,34 @@ verifier("T53 (N) refus de K2, un cas par motif, module fermeture, segment dans 
     sans_deces = controle(refus_de(k2_direct(ex_de(80:100, E, rep(0, 21L)))), "kannisto_k2_sans_deces"),
     dernier = controle(dern, "kannisto_k2_non_convergence", fragment = "« iterations »") &&
       identical(dern$details$segment, c(sexe = "H")),
+    # (b) : texte final de #453 (commentaire 7439484180 d'actuary) ; « maximum local strict » absent (J non définie positive n'exclut pas un maximum local strict)
     information = !tablexp:::information_definie_positive(matrix(1, 2L, 2L)) &&
       tablexp:::information_definie_positive(diag(2)) &&
-      isTRUE(controle(info, "kannisto_k2_information_non_definie_positive", fragment = "observée")) &&
-      !grepl("de Fisher", conditionMessage(info), fixed = TRUE),
+      isTRUE(controle(info, "kannisto_k2_information_non_definie_positive",
+                      fragment = c("au point atteint (ln b = ", "après 2 itération(s)",
+                                   "la condition suffisante du second ordre n'est pas vérifiée (matrice d'information observée J non définie positive)",
+                                   "le point stationnaire n'est pas établi comme maximum local"))) &&
+      !grepl("de Fisher", conditionMessage(info), fixed = TRUE) &&
+      !grepl("maximum local strict", conditionMessage(info), fixed = TRUE) &&
+      identical(info$details$iterations, 2L) && identical(info$details$etat, "information"),
     information_ni_j_ni_i = isTRUE(controle(info_a, "kannisto_k2_information_non_definie_positive",
-                                            fragment = c("observée", "de Fisher", "après 2 itération(s)"))),
-    # (c) : message « de Fisher », sans le texte du cas (a) ; tue la mutation qui retire le test de l'état (#445)
+                                            fragment = c("observée", "de Fisher", "après 2 itération(s)", "le maximum peut ne pas exister"))) &&
+      identical(info_a$details$iterations, 2L) && identical(info_a$details$etat, "information"),
+    # (c) : message « de Fisher », sans le texte du cas (a) ; tue la mutation qui retire le test de l'état (#445) ;
+    # J définie positive : « maximum local strict atteint au seuil de convergence », seuls les intervalles sont non définis (#453)
     information_convergee = isTRUE(controle(info_c, "kannisto_k2_information_non_definie_positive",
-                                            fragment = "de Fisher")) &&
-      !grepl("ni la matrice", conditionMessage(info_c), fixed = TRUE),
-    # (a) par le chemin réel, sans injection (#445) ; ni itérations, ni ln b, ni c contrôlés (libm)
+                                            fragment = c("maximum local strict atteint au seuil de convergence",
+                                                         "après 2 itération(s) ; matrice d'information observée J définie positive",
+                                                         "mais l'information de Fisher n'est pas définie positive : les intervalles ne sont pas définis",
+                                                         "de Fisher"))) &&
+      !grepl("ni la matrice", conditionMessage(info_c), fixed = TRUE) &&
+      !grepl("condition suffisante", conditionMessage(info_c), fixed = TRUE) &&
+      identical(info_c$details$iterations, 2L) && identical(info_c$details$etat, "convergee"),
+    # (a) par le chemin réel, sans injection (#445) ; ni itérations, ni ln b, ni c contrôlés en valeur (libm) ;
+    # `details$iterations` présent, entier de longueur 1 (#453)
     information_ni_j_ni_i_reel = isTRUE(controle(info_r, "kannisto_k2_information_non_definie_positive",
-                                                 fragment = "ni la matrice d'information observée")) &&
-      identical(info_r$details$etat, "information"),
+                                                 fragment = c("ni la matrice d'information observée", "le maximum peut ne pas exister"))) &&
+      identical(info_r$details$etat, "information") && is.integer(info_r$details$iterations) && length(info_r$details$iterations) == 1L,
     pente = controle(dec, "kannisto_k2_pente_non_positive") && dec$details$c < 0))
 })
 # Branche `information` d'ajuster_kannisto_k2() (constat M1 de l'audit de
@@ -1825,14 +1859,151 @@ verifier("#452 (N) statuts de K2 : intervalles_parametres et intervalle_force_ce
     parametres_estimes = identical(n_m(g("parametres_estimes")), 0L)))
 })
 
+# Contre-vérification de la fermeture de Denuit-Goderniaux par une implémentation
+# tierce indépendante (#5, part de l'issue parapluie ; spécification d'actuary-approfondi
+# de #430, commentaire 7324853735, § 4 ; avis préalable à (E1) de B50,
+# commentaire 7439215498, § 4 et 5 ; M731). Source : ELT 1.7, fonction
+# .CompletionDG2005 de ELT/R/S07.R (source hors dépôt, sans Java), exécutée hors
+# CI par tests/contre_verification/denuit_goderniaux_elt.R (ADR 0002, troisième
+# annotation du 16/10/2026) sur le jeu jeu_denuit_goderniaux.csv ; relevé
+# valeurs_denuit_goderniaux_elt.csv, lu ici à l'exécution (précédent de
+# test_lissage_quadratique.R, section I, et de test_brut_kaplan_meier.R). Statut :
+# contre-vérification (ELT recalcule c en deux temps, quadratique avec constante puis
+# régression sans constante ; égalité exacte en arithmétique exacte à au moins
+# trois âges dans la plage, avis § 4) ; tolérance de MESURE, non borne garantie :
+# écart relatif <= 1e-12, contre des écarts mesurés au relevé <= 5,6e-16 sur c et
+# <= 9,9e-16 sur les valeurs (marge d'environ 10^3 ; le conditionnement du design
+# d'ELT, jusqu'à 3,3e6, est la cause attendue d'un dépassement). Exact :
+# OptAge = x* et q(omega) = 1. Non comparés : QxtFinal, R² (écarts 8 et 9 de l'avis).
+# Un écart > 1e-12 n'est pas à absorber en élargissant la tolérance (question à actuary).
+
+DOSSIER_CV <- file.path(RACINE, "tests", "contre_verification")
+FICHIER_DG_ELT <- file.path(DOSSIER_CV, "valeurs_denuit_goderniaux_elt.csv")
+# Paramètres de l'en-tête du relevé (x*, x_max, x_r) ; omega = 130 (imposé par ELT).
+SHA_ELT_DG <- "# SHA-256 de l'archive ELT_1.7.tar.gz : 0c3127a9cac3c4ee6b79a52ec726db5b6667c8ffd734471fdf3af5f96d66f7d9"
+PARAM_DG_ELT <- list(A_R15_F = c(xs = 82L, xmax = 90L, xr = 88L, omega = 130L),
+                     B_R16_H = c(xs = 70L, xmax = 90L, xr = 91L, omega = 130L),
+                     etalonnage = c(xs = 70L, xmax = 90L, xr = 80L, omega = 130L))
+controle_dg_elt <- function(j) {
+  if (!file.exists(FICHIER_DG_ELT)) return("relevé absent (à produire par denuit_goderniaux_elt.R)")
+  p <- PARAM_DG_ELT[[j]]
+  l <- readLines(FICHIER_DG_ELT, warn = FALSE, encoding = "UTF-8")
+  val <- utils::read.csv(text = l[!startsWith(l, "#")], colClasses = "character", stringsAsFactors = FALSE)
+  jeu <- utils::read.csv(file.path(DOSSIER_CV, "jeu_denuit_goderniaux.csv"), comment.char = "#",
+                         colClasses = c("character", "integer", "character"))
+  jeu <- jeu[jeu$jeu == j, , drop = FALSE]; v <- val[val$jeu == j, , drop = FALSE]
+  g <- function(n) v[v$grandeur == n, , drop = FALSE]
+  qf <- g("q_ferme"); age_f <- as.integer(qf$age); val_f <- as.numeric(qf$valeur)
+  rel <- function(a, b) abs(a - b) / abs(b)
+  # L'objet dg() du fichier est écrasé par T60 (`dg <- rv(...)`, mesuré) : appel direct.
+  m <- tablexp:::ajuster_denuit_goderniaux(jeu$age, as.numeric(jeu$qx), p[["xs"]], p[["xmax"]], p[["omega"]])
+  ages <- p[["xr"]]:(p[["omega"]] - 1L)
+  fermees <- tablexp:::valeurs_denuit_goderniaux(m$c, ages, p[["omega"]])
+  entete <- sprintf("# parametres %s : x* = %d, x_max = %d, x_r = %d, omega = %d", j,
+                    p[["xs"]], p[["xmax"]], p[["xr"]], p[["omega"]])
+  ok <- function(cond, msg) if (isTRUE(cond)) TRUE else msg
+  tous(list(
+    provenance = ok(SHA_ELT_DG %in% l && any(startsWith(l, "# R : R version ")),
+                    "en-tête du relevé : SHA-256 de l'archive ELT_1.7.tar.gz ou version de R absents"),
+    entete = ok(entete %in% l, "paramètres de l'en-tête du relevé différents de ceux du test"),
+    jeu = ok(identical(jeu$age, 20:90), "jeu : âges 20 à 90 contigus attendus"),
+    ages_releve = ok(identical(age_f, p[["xr"]]:p[["omega"]]), "relevé : q_ferme de x_r à omega attendu"),
+    opt_age = ok(identical(as.numeric(g("opt_age")$valeur), as.numeric(p[["xs"]])), "OptAge différent de x*"),
+    c = {
+      e <- rel(m$c, as.numeric(g("opt_ct")$valeur))
+      ok(length(e) == 1L && e <= 1e-12, sprintf("écart relatif %.6g", e))
+    },
+    valeurs = {
+      e <- max(rel(fermees, val_f[age_f < p[["omega"]]]))
+      ok(length(fermees) == sum(age_f < p[["omega"]]) && e <= 1e-12, sprintf("écart relatif max %.6g", e))
+    },
+    q_omega = ok(identical(val_f[age_f == p[["omega"]]], 1), "q(omega) d'ELT différent de 1")))
+}
+verifier("T83 (N) contre-vérification par ELT 1.7 (implémentation indépendante, source hors dépôt, sans Java ; relevé hors CI ; #5, commentaire 7439215498), table lissée F de R15 (x* 82, x_max 90, x_r 88, omega 130) : c contre OptCt et valeurs fermées de x_r à 129 contre CompletionMat à 1e-12 en relatif (tolérance de mesure, non borne garantie ; écarts mesurés < 1e-15), OptAge = x*, q(130) = 1 exactement (mutation : plage d'ajustement décalée d'un âge, age >= age_min + 1)",
+         controle_dg_elt("A_R15_F"))
+verifier("T84 (N) contre-vérification par ELT 1.7 (idem T83), table lissée H de R16 (Whittaker-Henderson Poisson ; x* 70, x_max 90, x_r 91 = x_max + 1, aucun âge estimé remplacé, omega 130) : mêmes comparaisons et mêmes tolérances que T83 (mutation : plage d'ajustement décalée d'un âge, age >= age_min + 1)",
+         controle_dg_elt("B_R16_H"))
+verifier("T85 (N) contre-vérification par ELT 1.7 (idem T83), étalonnage sur loi connue q_x = exp(-1e-3 (130 - x)^2) (x* 70, x_max 90, x_r 80, omega 130) : mêmes comparaisons et mêmes tolérances que T83 (mutation : constante ajoutée à ln q dans l'ajustement, log(qx[p]) + 1e-9 ; la mutation de plage est sans effet sur une loi exacte)",
+         controle_dg_elt("etalonnage"))
+
 # Fermeture sous une transition du contrat (#403, avis de forme F403 (f) ;
-# décision du mainteneur M697, D-B (a)) : aucune table de fermeture n'est un
-# jeu par porteur de l'état de départ, et MENTION_INTERVALLE_FERMETURE porte
-# la cause du décès ; la fermeture sous en_cours -> rachat reste atteignable
-# jusqu'à #461, qui la refusera. Défaut connu codé en échec attendu ; il
-# deviendra un test ordinaire avec #461 (motif du refus à fixer alors).
-echec_attendu("#403 F403 (f) fermeture sous une transition du contrat (en_cours -> rachat ; jeu agrégats, positionnement et fermeture de Denuit-Goderniaux) : construction refusée (défaut connu : acceptée, statut intervalle de la fermeture sous la cause du décès)",
-              "#461", {
-  p <- plan_f(); p$transition <- list(depart = "en_cours", arrivee = "rachat")
-  if (!is.null(refus_de(construire(p)))) TRUE else "construction acceptée sous en_cours -> rachat avec l'étape fermeture"
+# décision du mainteneur M697, D-B (a)) : refus de plan
+# fermeture_transition_contrat (#461 ; spécification d'actuary-approfondi,
+# commentaire 7438993795 de #461, § 6, tests T1 à T6 ; avis de forme F461 ;
+# ADR 0020, annotation du 05/12/2026 ; E2.27, (3)). L'échec attendu {#461}
+# posé par #403 devient le test ordinaire T1 (sous Denuit-Goderniaux, avec
+# les trois autres méthodes).
+RACHAT <- list(depart = "en_cours", arrivee = "rachat")
+sous <- function(p, transition) { p$transition <- transition; p }
+PLANS_461 <- list(denuit_goderniaux = FERM, kannisto_k2 = FK2, kannisto_k1 = FK1, coale_kisker = FCK)
+# Texte final visé par actuary-approfondi (reprise de #461), mot pour mot.
+MESSAGE_461 <- paste("Fermeture sous la transition « en_cours » -> « rachat », dont l'état de départ est porté par",
+                     "« contrat » : refusée. Les méthodes de fermeture sont des lois de mortalité aux grands âges, et",
+                     "q_ω = 1 ferait sortir à ω, par cette transition, toutes les unités encore dans l'état",
+                     "« en_cours » ; l'étape fermeture n'est admise que sous une transition dont l'état de départ est",
+                     "porté par la tête (E2.27, (3)).")
+refus_461 <- function(r) {
+  k <- controle(r, "fermeture_transition_contrat", module = "construire_table")
+  if (!isTRUE(k)) return(k)
+  if (!identical(conditionMessage(r), MESSAGE_461)) return(sprintf("message « %s »", conditionMessage(r)))
+  if (!identical(r$details, list(etape = "fermeture", transition = RACHAT, etat_de = "contrat")))
+    return(sprintf("details : %s", paste(deparse(r$details), collapse = " ")))
+  TRUE
+}
+verifier("#461 T1 (N) fermeture sous en_cours -> rachat (#403 F403 (f), ancien échec attendu {#461}), sous chacune des quatre méthodes (FERM, FK2, FK1, FCK) : valider_plan() et construire_table() refusent, module construire_table, motif fermeture_transition_contrat, details list(etape = « fermeture », transition, etat_de = « contrat »), message identique au texte final visé par actuary-approfondi (MESSAGE_461 ; valeurs calculées à la main ; mutation : refus supprimé)", {
+  tous(unlist(lapply(names(PLANS_461), function(m) {
+    p <- sous(plan_f(fermeture = PLANS_461[[m]]), RACHAT)
+    setNames(list(refus_461(refus_de(valider_plan(p))), refus_461(refus_de(construire(p)))),
+             paste0(m, c("_valider", "_construire")))
+  }), recursive = FALSE))
+})
+verifier("#461 T2 (N) les mêmes quatre plans sous vivant -> deces : valider_plan() ne refuse pas ; construction acceptée (Denuit-Goderniaux et K1 : constructions X et XK1 du fichier, aux mêmes plans, réutilisées ; K2 et Coale-Kisker : construites ici) (mutations : condition inversée, refus inconditionnel)", {
+  faites <- list(denuit_goderniaux = X, kannisto_k1 = XK1)
+  tous(unlist(lapply(names(PLANS_461), function(m) {
+    p <- plan_f(fermeture = PLANS_461[[m]])
+    rv_ <- refus_de(valider_plan(p))
+    rc <- if (m %in% names(faites)) {
+      if (identical(ecrire_plan(faites[[m]]$fiche$plan), ecrire_plan(p)) && !is.null(faites[[m]]$etapes$fermeture)) NULL else
+        list(motif = "construction du fichier différente du plan ou sans étape fermeture")
+    } else refus_de(construire(p))
+    setNames(list(if (is.null(rv_)) TRUE else sprintf("valider_plan : motif %s", rv_$motif),
+                  if (is.null(rc)) TRUE else sprintf("construire : motif %s", rc$motif)),
+             paste0(m, c("_valider", "_construire")))
+  }), recursive = FALSE))
+})
+verifier("#461 T3 (N) place après le contrôle de la transition : transition hors catalogue (valide -> invalide) ou mal formée (depart = 1) avec l'étape fermeture -> donnees/transition_inconnue, non fermeture_transition_contrat (mutation : refus placé avant le contrôle de la transition)", {
+  ti <- function(tr) { r <- refus_de(valider_plan(sous(plan_f(), tr))); controle(r, "transition_inconnue", module = "donnees") }
+  tous(list(hors_catalogue = ti(list(depart = "valide", arrivee = "invalide")),
+            mal_formee = ti(list(depart = 1, arrivee = "deces"))))
+})
+verifier("#461 T4 (N) ordre des refus : sous en_cours -> rachat avec fe(niveau = 2) -> fermeture_transition_contrat (pas niveau_fermeture_invalide) ; sous en_cours -> rachat sans étape productrice -> fermeture_sans_table_construite (mutation : refus après les paramètres de l'étape)", {
+  tous(list(avant_parametres = refus_461(refus_de(valider_plan(sous(plan_f(fermeture = fe(niveau = 2)), RACHAT)))),
+            apres_structure = controle(refus_de(valider_plan(sous(plan_f(pos = NULL), RACHAT))),
+                                       "fermeture_sans_table_construite", module = "construire_table")))
+})
+verifier("#461 T5 (N) localité et forme positive : critère lu dans TRANSITIONS$etat_de (liaison remplacée dans l'espace de noms le temps de trois appels, puis restaurée) ; etat_de de vivant -> deces passé à « contrat » : plan décès refusé (etat_de « contrat » dans details) ; etat_de de en_cours -> rachat passé à « tete » : plan rachat admis ; etat_de de vivant -> deces passé à un porteur futur « porteur_futur » : plan décès refusé, porteur dans details et cité dans le message ; catalogue d'origine rendu à l'identique (mutations : critère écrit sur un nom de transition ou d'état ; forme négative identical(porteur, « contrat »))", {
+  ns <- asNamespace("tablexp"); nom <- "TRANSITIONS"
+  ancienne <- get(nom, envir = ns)
+  avec <- function(etat_de, expr) {
+    t_ <- ancienne; t_$etat_de <- etat_de
+    unlockBinding(nom, ns); assign(nom, t_, envir = ns)
+    tryCatch(expr, finally = { assign(nom, ancienne, envir = ns); lockBinding(nom, ns) })
+  }
+  rd <- avec(c("contrat", "contrat"), refus_de(valider_plan(plan_f())))
+  rr <- avec(c("tete", "tete"), refus_de(valider_plan(sous(plan_f(), RACHAT))))
+  rf <- avec(c("porteur_futur", "contrat"), refus_de(valider_plan(plan_f())))
+  tous(list(restaure = identical(get(nom, envir = ns), ancienne) && bindingIsLocked(nom, ns) &&
+              identical(ancienne$etat_de, c("tete", "contrat")),
+            deces_refuse = isTRUE(controle(rd, "fermeture_transition_contrat", module = "construire_table",
+                                           fragment = c("« vivant »", "« deces »", "porté par « contrat »"))) &&
+              identical(rd$details$etat_de, "contrat"),
+            rachat_admis = if (is.null(rr)) TRUE else sprintf("motif %s", rr$motif),
+            porteur_futur = isTRUE(controle(rf, "fermeture_transition_contrat", module = "construire_table",
+                                            fragment = c("porté par « porteur_futur »", "dans l'état « vivant »"))) &&
+              identical(rf$details$etat_de, "porteur_futur")))
+})
+verifier("#461 T6 (N) sentinelle du catalogue : toute transition dont l'état de départ est porté par la tête arrive au décès (réserve du § 8 de la spécification ; valeur calculée à la main ; mutation : transition de la tête autre que le décès ajoutée à TRANSITIONS)", {
+  tr <- tablexp:::TRANSITIONS
+  if (any(tr$etat_de == "tete") && all(tr$arrivee[tr$etat_de == "tete"] == "deces")) TRUE else
+    "une transition de la tête autre que le décès rouvre le domaine de la fermeture (E2.27, (3))"
 })

@@ -4,6 +4,7 @@ description: Variante Opus de `coder` (mêmes consignes, effort medium), pour un
 tools: Read, Edit, Write, Grep, Glob, Bash, mcp__github__issue_read, mcp__github__list_issues
 model: opus
 effort: medium
+autoCompactWindow: 1000000
 ---
 <!-- Fiche générée par .claude/outils/fiches_jumelles.sh depuis coder.md : ne pas modifier à la main. -->
 

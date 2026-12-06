@@ -182,7 +182,8 @@ ECARTS_DENUIT_GODERNIAUX <- paste(
 # une locale C (« unit<c3><a9>s »). Cause sous le décès (etat_de = "tete")
 # seule : aucune table de fermeture n'est un jeu par porteur de l'état de
 # départ (#403, F403 (f) ; M697) ; la fermeture sous une transition du
-# contrat, encore atteignable, sera refusée par #461.
+# contrat est refusée au plan (fermeture_transition_contrat, valider_plan() ;
+# #461).
 MENTION_INTERVALLE_FERMETURE <- local({
   m <- mention_independance("intervalle", etat_de = "tete")
   if (Encoding(m) == "unknown" && validUTF8(m)) Encoding(m) <- "UTF-8"
@@ -904,10 +905,11 @@ controler_parametres_fermeture <- function(methode, niveau, cle_sexe, cle_segmen
                                            variante_age_max_ajustement, variante_age_terminal,
                                            variante_force_terminale, variante_decalage_debut_fenetre_pente,
                                            variante_decalage_fin_fenetre_pente, segmentation, plage_table_construite) {
-  if (!forme_exacte(niveau, "double") || length(niveau) != 1L || !is.finite(niveau) || niveau <= 0 || niveau >= 1)
+  if (!niveau_admis(niveau))
     refuser("fermeture", "niveau_fermeture_invalide",
             formuler(paste("Fermeture : le niveau de l'intervalle exact de Poisson des observations en zone ferm\u00e9e",
-                           "(niveau) doit \u00eatre un nombre double unique, fini, 0 < niveau < 1.")),
+                           "(niveau) doit \u00eatre un nombre double unique, fini, 0 < niveau \u2264 1 \u2212 2\u207b\u2075\u00b2",
+                           "(0,9999999999999998 ; entre cette valeur et 1, (1 + niveau)/2 s'arrondit \u00e0 1 en double pr\u00e9cision).")),
             list(niveau = niveau))
   # Désignateurs.
   roles <- names(DESIGNATEURS_FERMETURE)
@@ -1849,25 +1851,36 @@ ajuster_methode_fermeture <- function(construite, lignes_seg, valeurs_seg, segs,
                        c = r$c), objet))
       fisher_ok <- identical(r$etat, "convergee") && information_definie_positive(r$I)
       if (!fisher_ok) {
-        # Trois cas (#445) : (a) ni J ni I (l'algorithme s'arr\u00eate au dernier point \u00e9valu\u00e9 ; I rendue par
-        # ajuster_kannisto_k2()) ; (b) I d\u00e9finie positive, J non (convergence) ; (c) \u00e9tat convergee, I non.
+        # Trois cas (#445, #453) : (a) ni J ni I (l'algorithme s'arr\u00eate au dernier point \u00e9valu\u00e9 ; I rendue par
+        # ajuster_kannisto_k2()) ; (b) I d\u00e9finie positive, J non (convergence par le score de Fisher, \u00e9tat information) ;
+        # (c) \u00e9tat convergee, I non (J d\u00e9finie positive : maximum local strict au seuil de convergence,
+        # intervalles seuls non d\u00e9finis).
         ni_j_ni_i <- identical(r$etat, "information") && !information_definie_positive(r$I)
         refuser("fermeture", "kannisto_k2_information_non_definie_positive",
                 if (ni_j_ni_i)
                   formuler(paste("Fermeture (Kannisto K2)%s, segment %s : ni la matrice d'information observ\u00e9e ni la matrice",
                                  "d'information de Fisher n'est d\u00e9finie positive au dernier point \u00e9valu\u00e9 (ln b = %s, c = %s,",
                                  "apr\u00e8s %d it\u00e9ration(s)) : l'algorithme s'y arr\u00eate sans convergence, aucune des deux ne",
-                                 "permettant d'y calculer un pas ; d\u00e9placer x* ou x_max, ou retenir Kannisto K1."),
+                                 "permettant d'y calculer un pas ; le maximum peut ne pas exister ; d\u00e9placer x* ou x_max, ou retenir",
+                                 "Kannisto K1."),
+                           mention, libelle_segment_fermeture(valeurs_seg[[s]]),
+                           formuler("%.17g", r$a - r$c * t0), formuler("%.17g", r$c), r$iterations)
+                else if (identical(r$etat, "information"))
+                  formuler(paste("Fermeture (Kannisto K2)%s, segment %s : au point atteint (ln b = %s, c = %s, apr\u00e8s %d it\u00e9ration(s)),",
+                                 "la condition suffisante du second ordre n'est pas v\u00e9rifi\u00e9e (matrice d'information observ\u00e9e J non",
+                                 "d\u00e9finie positive) : le point stationnaire n'est pas \u00e9tabli comme maximum local ; d\u00e9placer x* ou",
+                                 "x_max, ou retenir Kannisto K1."),
                            mention, libelle_segment_fermeture(valeurs_seg[[s]]),
                            formuler("%.17g", r$a - r$c * t0), formuler("%.17g", r$c), r$iterations)
                 else
-                  formuler(paste("Fermeture (Kannisto K2)%s, segment %s : la matrice d'information %s n'est pas d\u00e9finie",
-                                 "positive au point atteint (ln b = %s, c = %s) : le point n'est pas un maximum local strict ou",
-                                 "les intervalles ne sont pas d\u00e9finis ; d\u00e9placer x* ou x_max, ou retenir Kannisto K1."),
-                           mention, libelle_segment_fermeture(valeurs_seg[[s]]), if (identical(r$etat, "information")) formuler("observ\u00e9e")
-                           else formuler("de Fisher"),
-                           formuler("%.17g", r$a - r$c * t0), formuler("%.17g", r$c)),
-                c(list(segment = valeurs_seg[[s]], etat = r$etat, ln_b = r$a - r$c * t0, c = r$c), objet))
+                  formuler(paste("Fermeture (Kannisto K2)%s, segment %s : maximum local strict atteint au seuil de convergence",
+                                 "(ln b = %s, c = %s, apr\u00e8s %d it\u00e9ration(s) ; matrice d'information observ\u00e9e J d\u00e9finie positive),",
+                                 "mais l'information de Fisher n'est pas d\u00e9finie positive : les intervalles ne sont pas d\u00e9finis ;",
+                                 "d\u00e9placer x* ou x_max, ou retenir Kannisto K1."),
+                           mention, libelle_segment_fermeture(valeurs_seg[[s]]),
+                           formuler("%.17g", r$a - r$c * t0), formuler("%.17g", r$c), r$iterations),
+                c(list(segment = valeurs_seg[[s]], etat = r$etat, iterations = r$iterations, ln_b = r$a - r$c * t0,
+                       c = r$c), objet))
       }
       if (!(r$c > 0))
         refuser("fermeture", "kannisto_k2_pente_non_positive",

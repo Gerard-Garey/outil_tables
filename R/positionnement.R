@@ -399,10 +399,12 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
             list(methode = methode))
   controler_cle_table(table_reference, "positionnement")
   controler_plage_ages(plage_ages, "positionnement")
-  if (!forme_exacte(niveau, "double") || length(niveau) != 1L || !is.finite(niveau) || niveau <= 0 || niveau >= 1)
+  if (!niveau_admis(niveau))
     refuser("positionnement", "niveau_invalide",
-            formuler(paste("Le niveau de confiance doit être un nombre (double) unique, sans attribut, fini,",
-                           "strictement compris entre 0 et 1.")),
+            formuler(paste("Le niveau de confiance doit \u00eatre un nombre (double) unique, sans attribut, fini,",
+                           "strictement sup\u00e9rieur \u00e0 0 et au plus \u00e9gal \u00e0 1 \u2212 2\u207b\u2075\u00b2",
+                           "(0,9999999999999998) : entre cette valeur et 1, (1 + niveau)/2 s'arrondit \u00e0 1 en double pr\u00e9cision",
+                           "et, dans certaines \u00e9tapes, une borne d'intervalle ne serait plus celle du niveau d\u00e9clar\u00e9.")),
             list(niveau = niveau))
   invisible(TRUE)
 }

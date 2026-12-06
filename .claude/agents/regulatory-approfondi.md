@@ -5,6 +5,7 @@ tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__github__issue_read, mcp
 model: opus
 effort: high
 maxTurns: 80
+autoCompactWindow: 1000000
 ---
 <!-- Fiche générée par .claude/outils/fiches_jumelles.sh depuis regulatory.md : ne pas modifier à la main. -->
 

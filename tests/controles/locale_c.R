@@ -38,7 +38,8 @@
 #       latin-1) marqués UTF-8 et sur une ligne (#94) ; puis un refus par
 #       module citant une valeur non ASCII native, latin-1 et UTF-8, et
 #       trois refus de lire_texte() et deux type_incompatible sur un rôle
-#       date (libellé « entières » de TYPES_ADMIS) : marqués UTF-8, sans
+#       date (libellé « entières » de TYPES_ADMIS), et le refus
+#       fermeture_transition_contrat (gabarit non ASCII, #461) : marqués UTF-8, sans
 #       octet « <xx> » (#127) ; TYPES_ADMIS, LIBELLES_MOTIFS,
 #       catalogue_roles()$type_admis et details$type_attendu marqués UTF-8
 #       (#151) ; puis, sur l'entrée de R1, une construction (positionnement par
@@ -556,6 +557,36 @@ travailleur <- function(args) {
       if (!grepl(rawToChar(as.raw(c(0x65, 0x6e, 0x74, 0x69, 0xc3, 0xa8, 0x72, 0x65, 0x73))), octets_bruts(m),
                  fixed = TRUE, useBytes = TRUE))
         d(sprintf("%s : libellé « entières » absent ou altéré : %s", nom, m))
+      msgs <- c(msgs, m); noms <- c(noms, nom)
+    }
+    # fermeture_transition_contrat (#461, reprise : octets du gabarit selon la
+    # locale d'installation) : plan fermé sous en_cours -> rachat ; gabarit
+    # non ASCII (« âges », « ω ») dont les octets UTF-8 sont exigés, sans
+    # citation non ASCII (états du catalogue) ; octets comparés ensuite entre
+    # les deux installations avec les autres messages.
+    fermeture_461 <- list(methode = "denuit_goderniaux", niveau = 0.95, cle_sexe = c("H", "F"),
+                          cle_segment = character(0), age_raccordement = c(86, 88), age_fin_table = c(110, 115),
+                          provenance_age_fin_table = c("a", "b"), age_min_ajustement = c(80, 82),
+                          age_max_ajustement = c(90, 90), ages_sensibilite = c(60, 85), taux_techniques = c(0, 0.02),
+                          convention_paiement = "a_echoir", variantes_age_fin_table = numeric(0),
+                          variante_methode = "aucune")
+    plan_461 <- list(transition = list(depart = "en_cours", arrivee = "rachat"),
+                     periode = list(debut = as.Date("2015-01-01"), fin = as.Date("2024-12-31")), delai_declaration = 0,
+                     segmentation = "sexe",
+                     etapes = list(donnees = list(exclusions = character(0)),
+                                   exposition = list(convention = "dernier_anniversaire", par_annee = FALSE),
+                                   positionnement = list(methode = "smr", table_reference = "tv", plage_ages = c(40, 90),
+                                                         niveau = 0.95),
+                                   fermeture = fermeture_461))
+    nom <- "fermeture_transition_contrat (#461)"
+    cond <- tryCatch({ force(valider_plan(plan_461)); NULL }, refus_tablexp = function(r) r)
+    if (is.null(cond)) d(sprintf("%s : refus attendu non levé", nom)) else {
+      m <- conditionMessage(cond)
+      if (!identical(cond$motif, "fermeture_transition_contrat"))
+        d(sprintf("%s : refus de motif « %s »", nom, cond$motif))
+      for (o in list(c(0x67, 0x72, 0x61, 0x6e, 0x64, 0x73, 0x20, 0xc3, 0xa2, 0x67, 0x65, 0x73), c(0x71, 0x5f, 0xcf, 0x89)))
+        if (!grepl(rawToChar(as.raw(o)), octets_bruts(m), fixed = TRUE, useBytes = TRUE))
+          d(sprintf("%s : gabarit altéré : %s", nom, m))
       msgs <- c(msgs, m); noms <- c(noms, nom)
     }
     # Constantes non ASCII du module donnees (#151, M355 (a)) : toute chaîne non

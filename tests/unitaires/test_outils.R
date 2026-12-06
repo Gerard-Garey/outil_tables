@@ -509,3 +509,20 @@ verifier("lire_chemin : présence et valeur par lire_champ() ; absent si segment
     identical(lire_chemin(list(d = data.frame(x = 1:2, y = 3:4)), c("d", "y")), vu(3:4)),
   finally = rm("[[.kk_test", envir = globalenv()))
 })
+
+# --- niveau_admis() (#449, M739 ; avis de forme F449) -------------------------
+
+verifier("niveau_admis() (#449) : vrai sur 2^-1074, 0,5, 0,95, 0,99 et 1 - 2^-52 ; faux sur 1 - 2^-53, 1 et 1 + 2^-52 (borne exacte 1 - .Machine$double.eps ; mutation : garde niveau >= 1, ou seuil inventé)", {
+  niveau_admis <- tablexp:::niveau_admis
+  vrai <- c(2^-1074, 0.5, 0.95, 0.99, 1 - 2^-52); faux <- c(1 - 2^-53, 1, 1 + 2^-52)
+  identical(.Machine$double.eps, 2^-52) &&
+    all(vapply(vrai, function(v) identical(niveau_admis(v), TRUE), NA)) &&
+    all(vapply(faux, function(v) identical(niveau_admis(v), FALSE), NA)) &&
+    identical((1 + (1 - 2^-53)) / 2, 1) && (1 + (1 - 2^-52)) / 2 < 1
+})
+verifier("niveau_admis() (#449) : faux, jamais NA, hors du domaine ou de la forme (0, négatif, NA_real_, NaN, Inf, NA, 1L, double nommé, matrice, attribut, longueur 2, longueur 0, chaîne)", {
+  niveau_admis <- tablexp:::niveau_admis
+  hors <- list(0, -0.1, NA_real_, NaN, Inf, -Inf, NA, 1L, c(a = 0.95), matrix(0.95), structure(0.95, foo = "x"),
+               c(0.9, 0.95), numeric(0), "0.95", NULL, TRUE)
+  all(vapply(hors, function(v) identical(niveau_admis(v), FALSE), NA))
+})
