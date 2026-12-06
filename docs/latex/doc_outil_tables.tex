@@ -1963,7 +1963,8 @@ sur la CI comme sur un poste~; d'un environnement à l'autre, le décompte
 absolu diffère en outre du test du verrou du régime strict, compté sur la
 CI et sans objet sur un poste (section~\ref{sec:non-regression},
 «~Batterie, production et commit~»). Le job reste soumis à son plafond
-de durée (\code{timeout-minutes: 45}, \code{.github/workflows/ci.yml}).
+de durée (clé \code{timeout-minutes} du job «~Tests (R~4.3.3)~» de
+\code{.github/workflows/ci.yml}, seul lieu de sa valeur).
 Son nom ne commence pas par «~Batterie~:~»~: l'étape reste hors de la
 liste des batteries de \code{CLAUDE.md} et du contrôle
 \code{tests/controles/identite\_batteries.R}.
