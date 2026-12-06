@@ -18213,8 +18213,12 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     sur un conditionnement faible interromprait l'algorithme hors de tout
     état). Arrêt~: $\lambda^2 \le 10^{-16}$
     (\code{KANNISTO\_K2\_SEUIL\_DECREMENT}) avec $M = J$, état
-    \code{convergee}~; avec $M = I$, point stationnaire qui n'est pas un
-    maximum local strict, état \code{information}. Si $M = J$ et
+    \code{convergee} ($J$ définie positive au point atteint~: maximum
+    local strict au seuil de convergence, les deux conditions étant
+    numériques, approximation numérique au sens d'E2.20)~; avec $M = I$,
+    $J$ n'étant pas définie positive, la condition suffisante du second
+    ordre n'est pas vérifiée et le point stationnaire n'est pas établi
+    comme maximum local, état \code{information} (issue~\#453). Si $M = J$ et
     $\lambda^2 \le 10^{-6}$ (\code{KANNISTO\_K2\_SEUIL\_NEWTON\_PUR}),
     phase quadratique~: pas entier sans test de la vraisemblance~: la
     convergence quadratique ramène, dès l'itération suivante, la hausse
@@ -18327,21 +18331,34 @@ constat~C5), aucun refus propre n'est donc nécessaire.\par}
     exister, par exemple pour des décès concentrés au dernier âge de la
     plage), \code{kannisto\_k2\_information\_non\_definie\_positive}
     (trois cas, que le message distingue, sous le même identifiant et
-    les mêmes \code{details}~: (a)~état \code{information}, ni $J$ ni $I$
+    les mêmes \code{details}~: \code{segment}, \code{etat},
+    \code{iterations}, \code{ln\_b} et \code{c} du point atteint, plus
+    \code{objet} sous une variante de la sensibilité~; chaque message
+    cite $\ln b$, $c$ et le nombre d'itérations et propose de déplacer
+    $x^*$ ou $x_{\max}$, ou de retenir Kannisto~K1~; issue~\#453)~:
+    (a)~état \code{information}, ni $J$ ni $I$
     définie positive au dernier point évalué, où l'algorithme s'arrête
     sans convergence, aucune des deux ne permettant d'y calculer un
-    pas~; le message nomme les deux matrices et donne le nombre
-    d'itérations~; constaté sur le jeu des tests à décès concentrés
+    pas~; le message nomme les deux matrices et rappelle que le maximum
+    peut ne pas exister~; constaté sur le jeu des tests à décès concentrés
     au dernier âge de la plage, où le maximum n'existe pas (résultat
     exact~: la vraisemblance n'approche son supremum que quand
     $c \to \infty$)~; $\hat c$ y croît en tendance, sans être monotone,
     et $I$ devient non finie, donc non définie positive au sens de
     \code{information\_definie\_positive()}~;
     (b)~état \code{information}, décrément sous le seuil avec $M = I$,
-    $J$ non définie positive~: le point stationnaire n'est pas un maximum
-    local strict~; (c)~état \code{convergee}, information de Fisher non
-    définie positive au point atteint, où les intervalles ne seraient
-    pas définis), \code{kannisto\_k2\_pente\_non\_positive} ($\hat c \le 0$~:
+    $J$ non définie positive~: la condition suffisante du second ordre
+    n'est pas vérifiée, et le point stationnaire n'est pas établi comme
+    maximum local (si $J$ est semi-définie positive et singulière, le
+    second ordre ne tranche pas, un maximum local, strict ou non, restant
+    possible~; le test de définie positivité,
+    \code{information\_definie\_positive()}, ne distingue pas ce cas
+    d'une $J$ indéfinie, et le message ne conclut donc pas)~; (c)~état
+    \code{convergee}, $J$ définie positive (maximum local strict atteint
+    au seuil de convergence), mais information de Fisher non définie
+    positive au point atteint~: seuls les intervalles ne sont pas
+    définis~; le texte des trois messages est celui fixé par
+    \code{actuary} sur l'issue~\#453), \code{kannisto\_k2\_pente\_non\_positive} ($\hat c \le 0$~:
     taux décroissants avec l'âge, hors du domaine $c > 0$ de la loi)~;
     enfin \code{kannisto\_valeur\_degeneree} (ci-dessous).
   \item \textbf{Calcul}~: \code{depart\_kannisto\_k2()},
@@ -19927,7 +19944,11 @@ indépendance du point atteint vis-à-vis du départ, identité~C4 sous
 une table d'exposition par année (\code{identical()}), convention $0 \ln 0 = 0$, un cas
 par refus, dont l'état \code{information} par injection des dérivées
 et, sans injection, par un jeu déterministe où ni $J$ ni $I$ n'est
-définie positive (issue~\#445),
+définie positive (issue~\#445), les trois cas du refus
+\code{kannisto\_k2\_information\_non\_definie\_positive} contrôlés sur
+des fragments du texte fixé, sur \code{details\$iterations} et
+\code{details\$etat}, et, au cas~(b), sur l'absence de «~maximum local
+strict~» et de «~de Fisher~» (test T53~; issue~\#453),
 restitutions de $P$ recalculées dans le test (intervalles normaux des
 paramètres, méthode delta,
 résidus, déviance), témoin \code{niveau} = 0,9~; K1 sur une loi exacte
