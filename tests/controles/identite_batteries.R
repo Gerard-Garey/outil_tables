@@ -18,7 +18,8 @@
 #         `${{ !cancelled() }}` (écrit tel quel, sans guillemets : toute
 #         autre condition, dont `false`, pourrait sauter la batterie sans
 #         faire échouer le job) ;
-#       aucune des trois listes n'est vide ;
+#       aucune des trois listes n'est vide ; aucune étape « Batterie : » dans
+#       un autre job de ci.yml ;
 #    2. la marque « À ADAPTER » est absente de ces trois fichiers ;
 #    3. dans .github/workflows/*.yml, toutes les valeurs `image:` et
 #       `TABLEXP_IMAGE:` sont une même chaîne, et il y a autant de
@@ -40,7 +41,27 @@
 #       épinglé par SHA, au SHA unique de la même action dans ci.yml ;
 #       `persist-credentials: false` est présent ; aucun `run:` n'interpole
 #       `${{ inputs.` ni `${{ github.event.` (injection : les entrées passent
-#       par `env:`).
+#       par `env:`) ;
+#    5. jobs de ci.yml (ADR 0008, point 6, annotation du 06/12/2026 ; issue
+#       #478) : les « jobs R » sont ceux qui exécutent la bascule BLAS et
+#       LAPACK (hors JOBS_R_SANS_BASCULE : `absence_java`, point 7, qui n'est
+#       pas sur la plateforme de référence ; tout autre job qui lance
+#       `Rscript` sans bascule est un écart). Chaque job R : `container:`,
+#       `timeout-minutes:`, une `image:` et une TABLEXP_IMAGE,
+#       OPENBLAS_NUM_THREADS et OMP_NUM_THREADS à "1", aucun `if:` au niveau
+#       du job, aucun `continue-on-error`, bloc `run:` de la bascule identique
+#       à celui du job `tests:`, puis plateforme en mode strict (consignation
+#       de la plateforme), les deux sans `if:`. Un seul job porte le nom
+#       « Tests (R 4.3.3) » (contrôle requis du ruleset) : l'agrégateur, qui
+#       n'est pas un job R, sous `if: ${{ always() }}` (écrit tel quel : un
+#       job sauté compterait comme réussi), dont `needs:` est exactement
+#       l'ensemble des jobs R, dont l'unique étape a le bloc `run:` exact de
+#       RUN_AGREGATEUR (résultat de chaque job passé par `env:` sous une
+#       variable RESULTAT_<JOB> exacte, comparé à `success`) sous `shell: bash`,
+#       et qui ne porte aucun `continue-on-error` ; les étapes de chaque job R
+#       (noms et ordre) sont celles de la liste figée ETAPES_ATTENDUES ; seules
+#       les lignes sous `steps:` sont des étapes (une liste de bloc de `needs:`
+#       n'en est pas une).
 #
 #  Limites : lecture ligne à ligne, sans analyseur YAML ni JavaScript (R de
 #  base) ; un bloc `run: |` est lu par run_etape() (lignes plus indentées
@@ -56,7 +77,57 @@
 # -----------------------------------------------------------------------------
 
 MARQUE_A_ADAPTER <- "\u00c0 ADAPTER"
-JOB_TESTS <- "tests"  # clé du job « Tests (R 4.3.3) » dans ci.yml
+JOB_TESTS <- "tests"  # clé du job des batteries (C.UTF-8) dans ci.yml ; référence de la bascule
+NOM_AGREGATEUR <- "Tests (R 4.3.3)"  # nom du contrôle requis (ruleset de main), porté par l'agrégateur
+CONDITION_AGREGATEUR <- "${{ always() }}"
+JOBS_R_SANS_BASCULE <- "absence_java"  # ADR 0008, point 7 : hors plateforme de référence
+# Étapes attendues de chaque job R, dans l'ordre (nom de l'étape ; `uses:action` sans version
+# pour une étape sans nom) : liste figée, constat m3 de l'audit de #478 : retirer, ajouter,
+# renommer ou déplacer une étape (une locale, un contrôle) change cette liste, donc ce
+# fichier, sous revue ; un job R absent de la liste est un écart.
+ETAPES_ATTENDUES <- list(
+  tests = c(
+    "uses:actions/checkout",
+    "BLAS et LAPACK de r\u00e9f\u00e9rence",
+    "Plateforme (mode strict)",
+    "Batterie : tests unitaires",
+    "Batterie : reproductibilit\u00e9",
+    "Batterie : concordance documentation et moteur",
+    "Liste blanche de DESCRIPTION",
+    "Ordre des modules",
+    "Invariant des recettes (ADR 0016, point 4.4)",
+    "Unicit\u00e9 des graines",
+    "Identit\u00e9 des batteries et de l'image"
+  ),
+  tests_locale_c = c(
+    "uses:actions/checkout",
+    "BLAS et LAPACK de r\u00e9f\u00e9rence",
+    "Plateforme (mode strict)",
+    "Locale C : tests unitaires",
+    "Locale C : reproductibilit\u00e9"
+  ),
+  tests_locales = c(
+    "uses:actions/checkout",
+    "BLAS et LAPACK de r\u00e9f\u00e9rence",
+    "Plateforme (mode strict)",
+    "Locale C (installation et ex\u00e9cution)",
+    "Locale latin-1 (installation et ex\u00e9cution)",
+    "\u00c9criture %.17g des doubles (juges glibc et Python)",
+    "Tables embarqu\u00e9es (ADR 0018)",
+    "Tables embarqu\u00e9es : t\u00e9moin d'\u00e9chec"
+  )
+)
+# Bloc `run:` exact de l'étape unique de l'agrégateur (constat m1 : le contrôle n'est pas
+# seulement syntaxique) ; %s : noms des variables de résultat, dans l'ordre des jobs R.
+RUN_AGREGATEUR <- c(
+  "set -uo pipefail",
+  "statut=0",
+  "for nom in %s; do",
+  "  var=\"RESULTAT_$nom\"",
+  "  echo \"$nom : ${!var}\"",
+  "  [ \"${!var}\" = success ] || { echo \"::error title=Tests (R 4.3.3)::job $nom : ${!var} au lieu de success\"; statut=1; }",
+  "done",
+  "exit $statut")
 
 # Lignes lues en octets (sans conversion d'encodage) : les comparaisons
 # portent sur des motifs ASCII, et la marque est cherchée octet par octet
@@ -103,6 +174,13 @@ lignes_job <- function(l, job = JOB_TESTS) {
 # Étapes du job de tests : list(nom, lignes) pour chaque `- ` de premier
 # niveau sous `steps:`.
 etapes_job <- function(lj) {
+  # Seules les lignes sous `steps:` (indentation 4) comptent : une liste en bloc
+  # d'un `needs:` (`      - tests`) n'est pas une étape (constat m2 de l'audit de #478).
+  s <- grep("^    steps:[[:space:]]*$", lj)
+  if (length(s) != 1L) return(list())
+  lj <- lj[seq.int(s + 1L, length.out = length(lj) - s)]
+  autre <- which(grepl("^    [A-Za-z0-9_-]+:", lj))
+  if (length(autre)) lj <- lj[seq_len(autre[1L] - 1L)]
   debuts <- grep("^      - ", lj)
   lapply(seq_along(debuts), function(k) {
     fin <- if (k < length(debuts)) debuts[k + 1L] - 1L else length(lj)
@@ -123,21 +201,27 @@ batteries_ci <- function(chemin) {
 # Condition admise sur une étape « Batterie : » (absente, ou celle-ci).
 CONDITION_BATTERIE <- "${{ !cancelled() }}"
 
-# Écarts propres au job de tests : job absent, sans `container:`,
-# `if:` au niveau du job, continue-on-error n'importe où dans le job, étape
-# de batterie dont le
-# `if:` n'est ni absent ni CONDITION_BATTERIE.
+# Écarts propres à un job R `job` (lignes `lj`) : sans `container:`, `if:` au
+# niveau du job, continue-on-error n'importe où dans le job.
+defauts_job_r <- function(lj, job) {
+  d <- character(0)
+  if (!any(grepl("^    container:", lj)))
+    d <- c(d, sprintf("ci.yml : job `%s:` sans `container:` (ADR 0008, point 1)", job))
+  # Une condition au niveau du job peut le sauter entièrement (constat m4).
+  for (l in grep("^    if[[:space:]]*:", lj, value = TRUE))
+    d <- c(d, sprintf("ci.yml : condition interdite au niveau du job `%s:` (%s)", job, trimws(l)))
+  for (l in grep("^[[:space:]]*(- )?continue-on-error[[:space:]]*:", lj, value = TRUE))
+    d <- c(d, sprintf("ci.yml : continue-on-error interdit dans le job `%s:` (%s)", job, trimws(l)))
+  d
+}
+
+# Écarts propres au job des batteries (`tests:`) : job absent, écarts de
+# defauts_job_r(), étape de batterie dont le `if:` n'est ni absent ni
+# CONDITION_BATTERIE.
 defauts_job_tests <- function(chemin) {
   lj <- lignes_job(lire_lignes(chemin))
   if (!length(lj)) return(sprintf("ci.yml : job `%s:` absent", JOB_TESTS))
-  d <- character(0)
-  if (!any(grepl("^    container:", lj)))
-    d <- c(d, sprintf("ci.yml : job `%s:` sans `container:` (ADR 0008, point 1)", JOB_TESTS))
-  # Une condition au niveau du job peut le sauter entièrement (constat m4).
-  for (l in grep("^    if[[:space:]]*:", lj, value = TRUE))
-    d <- c(d, sprintf("ci.yml : condition interdite au niveau du job `%s:` (%s)", JOB_TESTS, trimws(l)))
-  for (l in grep("^[[:space:]]*(- )?continue-on-error[[:space:]]*:", lj, value = TRUE))
-    d <- c(d, sprintf("ci.yml : continue-on-error interdit dans le job `%s:` (%s)", JOB_TESTS, trimws(l)))
+  d <- defauts_job_r(lj, JOB_TESTS)
   for (e in etapes_job(lj)) {
     if (!grepl("Batterie :", e[1L], fixed = TRUE)) next
     conditions <- trimws(sub("^[[:space:]]*(- )?if[[:space:]]*:", "",
@@ -287,6 +371,144 @@ defauts_references <- function(racine) {
   d
 }
 
+# --- contrôle 5 : jobs de ci.yml et agrégateur (ADR 0008, point 6 ; #478) ---
+
+# Nom du job (clé `name:` au niveau du job), sans guillemets ; NA si absent.
+nom_job <- function(lj) {
+  n <- grep("^    name:", lj, value = TRUE)
+  if (length(n) != 1L) return(NA_character_)
+  gsub("^[\"']|[\"']$", "", trimws(sub("#.*$", "", sub("^    name:", "", n))))
+}
+
+# Jobs listés par `needs:` (forme de flux `[a, b]`, scalaire ou liste en bloc) ;
+# NULL si la clé est absente ou répétée.
+needs_job <- function(lj) {
+  i <- grep("^    needs:", lj)
+  if (length(i) != 1L) return(NULL)
+  v <- trimws(sub("#.*$", "", sub("^    needs:", "", lj[i])))
+  if (nzchar(v)) return(trimws(strsplit(gsub("^\\[|\\]$", "", v), ",")[[1L]]))
+  suite <- lj[seq.int(i + 1L, length.out = length(lj) - i)]
+  elements <- grep("^ {4,6}- ", suite)
+  k <- if (length(elements)) which(elements != seq_along(elements))[1L] else NA_integer_
+  if (!length(elements)) return(character(0))
+  if (!is.na(k)) elements <- elements[seq_len(k - 1L)]
+  trimws(sub("#.*$", "", sub("^ *- ", "", suite[elements])))
+}
+
+# Signature d'une étape : son nom, ou `uses:<action>` (sans version) pour une étape sans nom.
+signature_etape <- function(e) {
+  n <- nom_etape(e)
+  if (!is.na(n)) return(n)
+  u <- grep("^[[:space:]]*(- )?uses:", e, value = TRUE)
+  if (length(u)) paste0("uses:", sub("@.*$", "", trimws(sub("#.*$", "", sub("^[[:space:]]*(- )?uses:", "", u[1L]))))) else NA_character_
+}
+
+# Étape de bascule BLAS et LAPACK d'un job (liste des étapes du job).
+indices_bascule <- function(etapes) which(vapply(etapes, function(e) egal_octets(nom_etape(e), ETAPE_BASCULE), NA))
+
+defauts_jobs_ci <- function(chemin) {
+  l <- lire_lignes(chemin)
+  d <- character(0); ecart <- function(m) d <<- c(d, sprintf("ci.yml : %s", m))
+  jobs <- sous_cles(l, "jobs")
+  if (!length(jobs)) { ecart("aucun job sous `jobs:`"); return(d) }
+  lj <- stats::setNames(lapply(jobs, function(j) lignes_job(l, j)), jobs)
+  et <- lapply(lj, etapes_job)
+  est_r <- vapply(et, function(e) length(indices_bascule(e)) > 0L, NA)
+  jr <- jobs[est_r]
+  # Aucune « Batterie : » hors du job des batteries ; aucun Rscript hors des
+  # jobs R (sauf JOBS_R_SANS_BASCULE).
+  for (j in setdiff(jobs, JOB_TESTS))
+    for (e in et[[j]]) if (grepl("Batterie :", e[1L], fixed = TRUE))
+      ecart(sprintf("étape « Batterie : » hors du job `%s:` (job `%s:`) : les batteries restent dans le seul job `%s:`",
+                    JOB_TESTS, j, JOB_TESTS))
+  for (j in setdiff(jobs, c(jr, JOBS_R_SANS_BASCULE)))
+    if (any(grepl("Rscript", lj[[j]], fixed = TRUE)) && !egal_octets(nom_job(lj[[j]]), NOM_AGREGATEUR))
+      ecart(sprintf("job `%s:` lance Rscript sans l'étape « %s » (jobs R : bascule, plateforme ; ADR 0008, point 3)",
+                    j, ETAPE_BASCULE))
+  # Jobs R : plateforme de référence (ADR 0008, points 3 et 4).
+  ref <- if (JOB_TESTS %in% jr) JOB_TESTS else jr[1L]
+  bloc_ref <- if (length(ref) && !is.na(ref)) run_etape(et[[ref]][[indices_bascule(et[[ref]])[1L]]]) else NULL
+  for (j in jr) {
+    e <- et[[j]]
+    if (j != JOB_TESTS) d <- c(d, defauts_job_r(lj[[j]], j))
+    if (!any(grepl("^    timeout-minutes:", lj[[j]]))) ecart(sprintf("job `%s:` sans `timeout-minutes:`", j))
+    if (length(valeurs_cle(lj[[j]], "image")) != 1L || length(valeurs_cle(lj[[j]], "TABLEXP_IMAGE")) != 1L)
+      ecart(sprintf("job `%s:` : une `image:` et une TABLEXP_IMAGE attendues", j))
+    for (v in c("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS"))
+      if (!identical(valeurs_cle(lj[[j]], v), "1"))
+        ecart(sprintf("job `%s:` : %s : %s au lieu de \"1\"", j, v, paste(valeurs_cle(lj[[j]], v), collapse = ", ")))
+    lues <- vapply(e, signature_etape, "")
+    if (is.null(ETAPES_ATTENDUES[[j]]))
+      ecart(sprintf("job R `%s:` absent de la liste figée ETAPES_ATTENDUES (à compléter avec le job)", j))
+    else if (length(lues) != length(ETAPES_ATTENDUES[[j]]) ||
+             !all(mapply(egal_octets, lues, ETAPES_ATTENDUES[[j]])))
+      ecart(sprintf("job `%s:` : étapes différentes de la liste figée ETAPES_ATTENDUES (lues : %s ; attendues : %s)", j,
+                    paste(lues, collapse = " | "), paste(ETAPES_ATTENDUES[[j]], collapse = " | ")))
+    ib <- indices_bascule(e)
+    runs <- lapply(e, run_etape)
+    ip <- which(vapply(runs, function(r) any(startsWith(trimws(r), COMMANDE_PLATEFORME)), NA))
+    if (length(ib) != 1L) ecart(sprintf("job `%s:` : étape « %s » absente ou en double", j, ETAPE_BASCULE))
+    else if (!identical(run_etape(e[[ib]]), bloc_ref))
+      ecart(sprintf("job `%s:` : bloc run: de l'étape « %s » différent de celui du job `%s:`", j, ETAPE_BASCULE, ref))
+    if (length(ip) != 1L) ecart(sprintf("job `%s:` : étape de plateforme (`%s`) absente ou en double", j, COMMANDE_PLATEFORME))
+    if (length(ib) == 1L && length(ip) == 1L) {
+      if (!(ib < ip)) ecart(sprintf("job `%s:` : la bascule doit précéder la plateforme en mode strict", j))
+      for (i in c(ib, ip))
+        if (a_condition(e[[i]])) ecart(sprintf("job `%s:` : condition `if:` interdite sur l'étape « %s »", j, nom_etape(e[[i]])))
+    }
+  }
+  for (j in setdiff(names(ETAPES_ATTENDUES), jr))
+    ecart(sprintf("job `%s:` de la liste figée ETAPES_ATTENDUES absent des jobs R de ci.yml (bascule absente ou job retiré)", j))
+  # Agrégateur : seul porteur du nom du contrôle requis.
+  porteurs <- jobs[vapply(lj, function(x) egal_octets(nom_job(x), NOM_AGREGATEUR), NA)]
+  if (length(porteurs) != 1L) {
+    ecart(sprintf("agrégateur : %d job(s) nommé(s) « %s » au lieu d'un", length(porteurs), NOM_AGREGATEUR))
+    return(d)
+  }
+  ag <- porteurs; la <- lj[[ag]]
+  la <- la[!grepl("^[[:space:]]*#", la)]  # les commentaires ne comptent pas
+  if (ag %in% jr) ecart(sprintf("agrégateur `%s:` (« %s ») lance la bascule : ce doit être un job sans étape R", ag, NOM_AGREGATEUR))
+  conditions <- trimws(sub("^    if[[:space:]]*:", "", grep("^    if[[:space:]]*:", la, value = TRUE)))
+  if (!identical(conditions, CONDITION_AGREGATEUR))
+    ecart(sprintf("agrégateur `%s:` : condition de job `if: %s` au lieu de `if: %s` (un job sauté compte comme réussi)",
+                  ag, if (length(conditions)) paste(conditions, collapse = " / ") else "(absente)", CONDITION_AGREGATEUR))
+  besoins <- needs_job(la)
+  if (is.null(besoins)) ecart(sprintf("agrégateur `%s:` : `needs:` absent ou répété", ag))
+  else {
+    for (j in setdiff(jr, besoins)) ecart(sprintf("agrégateur `%s:` : `needs:` n'inclut pas le job R `%s:`", ag, j))
+    for (j in setdiff(besoins, jr)) ecart(sprintf("agrégateur `%s:` : `needs:` inclut `%s`, qui n'est pas un job R", ag, j))
+  }
+  # Résultat de chaque job R : variable d'environnement exacte, puis bloc run: exact.
+  attendu_env <- vapply(jr, function(x) sprintf("RESULTAT_%s: ${{ needs.%s.result }}", toupper(x), x), "")
+  lus_env <- trimws(grep("^      RESULTAT_", la, value = TRUE))
+  for (k in seq_along(jr))
+    if (!attendu_env[k] %in% lus_env)
+      ecart(sprintf("agrégateur `%s:` : le résultat du job R `%s:` n'est pas passé par `%s` (`needs.%s.result`)",
+                    ag, jr[k], attendu_env[k], jr[k]))
+  for (x in setdiff(lus_env, attendu_env))
+    ecart(sprintf("agrégateur `%s:` : variable de résultat inattendue `%s`", ag, x))
+  ea <- et[[ag]]
+  if (length(ea) != 1L) ecart(sprintf("agrégateur `%s:` : une seule étape attendue (%d lue(s))", ag, length(ea)))
+  else {
+    if (!any(grepl("^        shell:[[:space:]]*bash[[:space:]]*$", ea[[1L]])))
+      ecart(sprintf("agrégateur `%s:` : `shell: bash` attendu sur l'étape (expansion indirecte ${!var})", ag))
+    attendu <- sprintf(RUN_AGREGATEUR, paste(toupper(jr), collapse = " "))
+    lu <- run_etape(ea[[1L]])
+    if (!identical(lu, attendu)) {
+      n <- max(length(lu), length(attendu))
+      a <- c(lu, rep(NA_character_, n - length(lu))); b <- c(attendu, rep(NA_character_, n - length(attendu)))
+      k <- which(is.na(a) != is.na(b) | (!is.na(a) & !is.na(b) & a != b))[1L]
+      ecart(sprintf("agrégateur `%s:` : bloc run: différent du bloc attendu (RUN_AGREGATEUR), ligne %s : « %s » au lieu de « %s »",
+                    ag, k, a[k], b[k]))
+    }
+  }
+  for (x in grep("^[[:space:]]*(- )?continue-on-error[[:space:]]*:", la, value = TRUE))
+    ecart(sprintf("continue-on-error interdit dans l'agrégateur `%s:` (%s)", ag, trimws(x)))
+  for (e in et[[ag]]) if (a_condition(e))
+    ecart(sprintf("agrégateur `%s:` : condition `if:` interdite sur une étape (%s)", ag, trimws(e[1L])))
+  d
+}
+
 defauts_identite <- function(racine) {
   chemins <- c(claude = file.path(racine, "CLAUDE.md"),
                js = file.path(racine, ".claude", "workflows", "circuit-technique.js"),
@@ -306,7 +528,7 @@ defauts_identite <- function(racine) {
                                  paste(sprintf("      %s : %s", names(listes),
                                                vapply(listes, paste, character(1L), collapse = " | ")),
                                        collapse = "\n")))
-  defauts <- c(defauts, defauts_job_tests(chemins[["ci"]]))
+  defauts <- c(defauts, defauts_job_tests(chemins[["ci"]]), defauts_jobs_ci(chemins[["ci"]]))
   for (k in names(chemins))
     if (any(grepl(MARQUE_A_ADAPTER, lire_lignes(chemins[[k]]), fixed = TRUE, useBytes = TRUE)))
       defauts <- c(defauts, sprintf("%s : marque « %s » présente", basename(chemins[[k]]), MARQUE_A_ADAPTER))
@@ -340,7 +562,7 @@ principal <- function(args = commandArgs(trailingOnly = TRUE)) {
       cat("::error title=Identité des batteries::", paste(gsub("\n", " ", d), collapse = " ; "), "\n", sep = "")
     quit(save = "no", status = 1L)
   }
-  cat("  OK : CLAUDE.md, BATTERIES et ci.yml identiques ; chaîne d'image unique ; references.yml conforme.\n")
+  cat("  OK : CLAUDE.md, BATTERIES et ci.yml identiques ; chaîne d'image unique ; jobs R et agrégateur conformes ; references.yml conforme.\n")
   invisible(TRUE)
 }
 

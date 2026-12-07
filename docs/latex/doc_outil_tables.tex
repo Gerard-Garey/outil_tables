@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{05/12/2026}
+\newcommand{\datedoc}{07/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -528,7 +528,8 @@ constante \code{APPELS\_AUTORISES} de \code{tests/controles/graphe\_modules.R}).
 
 Le graphe est vérifié par \code{tests/controles/graphe\_modules.R}, en R de
 base (\code{codetools}, de priorité \code{recommended}, est exclu par
-l'ADR 0002), dans le job «~Tests (R 4.3.3)~» de la CI (ADR 0007, point 2.2)~:
+l'ADR 0002), dans le job «~Batteries (R 4.3.3, C.UTF-8)~» de la CI
+(section~\ref{sec:jobs-ci}~; ADR 0007, point 2.2)~:
 
 \begin{enumerate}[leftmargin=*, itemsep=2pt]
   \item chaque fichier \code{R/<module>.R} est lu par \code{parse()}~; un fichier
@@ -552,7 +553,7 @@ symbole d'un autre module compte comme une arête (faux positif possible,
 jamais d'arête manquée par homonymie)~; un code de premier niveau qui n'est
 pas une affectation est un écart~; les appels vers les packages de base ne
 sont pas contrôlés ici, mais par la liste blanche de \code{DESCRIPTION}. Le
-script est lui-même testé sur des témoins (\code{tests/unitaires/test\_controles.R})~:
+script est lui-même testé sur des témoins (\code{tests/unitaires/}\allowbreak\code{test\_controles\_depot\_code.R})~:
 il échoue, entre autres, quand \code{exposition} appelle \code{brut}, quand
 \code{donnees} appelle \code{simulation}, quand \code{lissage} appelle
 \code{positionnement} et quand \code{construire\_table} appelle
@@ -1564,7 +1565,9 @@ la racine du dépôt (ADR 0007, point 11.1)~:
 \noindent
 La même liste, dans le même ordre, figure dans \code{CLAUDE.md}
 («~Commandes~»), dans le workflow \code{.claude/workflows/circuit-technique.js}
-et dans le job «~Tests (R 4.3.3)~» de la CI~; un script le contrôle
+et dans le job «~Batteries (R 4.3.3, C.UTF-8)~» de la CI
+(section~\ref{sec:jobs-ci}), seul job à porter des étapes «~Batterie~:~»~;
+un script le contrôle
 (section~\ref{sec:controles-depot}). Chaque batterie~:
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
@@ -1601,7 +1604,55 @@ propre environnement, où il est lu par \code{parse(encoding = "UTF-8")} puis
 la locale de la session (décision M54)~; \code{quit()}, \code{q()} et
 \code{bilan()} y sont
 neutralisés, une erreur au chargement d'un fichier est un échec, et un fichier
-sans aucune assertion aussi. \textbf{\code{tests/test\_reproductibilite.R}}
+sans aucune assertion aussi. \emph{Exécution parallèle} (ADR 0007,
+annotation du 06/12/2026~; M775~; issue~\#478)~: sous un système POSIX,
+chaque fichier est exécuté de la même façon dans un processus fils
+(\code{parallel::mclapply()}, un fils par fichier, sans préaffectation,
+les plus gros fichiers d'abord, \code{mc.set.seed = FALSE}~: aucun flux
+aléatoire propre aux fils, chacun partant de l'état du générateur du
+processus parent, ou, si ce générateur n'a pas encore servi, d'une graine
+tirée de l'heure et de son numéro de processus à son premier tirage,
+selon l'aide de \code{parallel::mcparallel()}~; le lanceur ne fixe aucune
+graine, ni en séquentiel ni en parallèle, et un fichier de test qui
+tire de l'aléa fixe la sienne), après une installation unique par le processus parent~;
+chaque fils capte sa sortie et rend ses lignes d'assertion, et le parent
+écrit les sorties dans l'ordre alphabétique des fichiers, en octets,
+signale de nouveau, à la fin, les avertissements des fils, puis rend un
+seul bilan. Le nombre de fils est fixé par la variable d'environnement
+\code{TABLEXP\_FILS} (entier de 1 à 9\,999, toute autre valeur étant un
+échec), \code{TABLEXP\_FILS=1} forçant le mode séquentiel, celui
+d'avant l'issue~\#478~; absente ou vide, il vaut le nombre de
+processeurs (\code{parallel::detectCores()}) borné à~8~; il est borné en
+outre au nombre de fichiers, et vaut~1 hors POSIX (Windows, où
+\code{mclapply()} ne crée pas de processus fils). La sortie l'écrit sur
+une ligne «~Exécution~: séquentielle~» ou «~Exécution~: parallèle,
+$n$~fils (parallel::mclapply)~». Un fils qui meurt ou ne rend pas ses
+lignes compte comme un échec du fichier, sous le nom «~chargement complet
+du fichier~». Dans un fils, \code{base::quit()} et \code{base::q()} sont
+remplacés~: \code{quit()} y effacerait le dossier temporaire de la
+session, commun au parent (constat de mesure rapporté par le commit
+\code{6d49505}, R~4.3.3)~; le
+fils écrit le motif de la garde de sortie et s'arrête sans nettoyage,
+compté comme un fils mort. \textbf{Limite}~: seule la sortie de R est
+captée~; ce qu'un sous-processus écrit directement sur la console sort
+aussitôt, hors de l'ordre des fichiers, sans effet sur les assertions
+ni sur le bilan. Les deux modes rendent la même liste de triplets
+(fichier, test, statut) et le même décompte, les lignes «~Exécution~»
+et «~Durée~» et les durées écrites dans certains noms de test mises à
+part (\emph{constat de mesure} rapporté par le commit \code{6d49505},
+R~4.3.3, sous \code{LC\_ALL=C} en séquentiel et à deux fils~; remesuré
+par \code{docwriter} le 07/12/2026 sur l'arbre de \code{ffdbf3e},
+R~4.3.3, x86\_64-pc-linux-gnu, sous \code{C.UTF-8}, avec
+\code{TABLEXP\_FILS=1} puis~2~: 51~fichiers, même bilan, sans échec,
+sorties détaillées identiques ligne à ligne hors ces lignes, ces durées
+et les chemins temporaires)~; les témoins du lanceur sont dans
+\code{tests/unitaires/test\_harnais.R} (fichier en échec, fils qui meurt,
+\code{base::quit()} dans un fichier, ordre des sorties, espace de noms
+hors base chargé dans un fils). Hors UTF-8, la sortie d'un fichier de
+test garde ses octets~: le marquage UTF-8 des chaînes écrites sur la
+console est retiré avant l'écriture, si bien qu'une ligne «~[sauté]~»
+ne s'écrit plus «~[saut<U+00E9>]~» sous la locale~C (issue~\#170).
+\textbf{\code{tests/test\_reproductibilite.R}}
 vérifie les identités de la section~\ref{sec:verifications-alea}, puis celles du
 simulateur et de la construction, compare les plans de référence à leurs
 références de non-régression (section~\ref{sec:non-regression}) et contrôle
@@ -1848,7 +1899,8 @@ ASCII~; issue~\#151), puis
 compare octet à octet les textes
 obtenus sous les deux locales (tableau~\ref{tab:scripts-controle})~; le
 moindre écart le fait sortir avec un code non nul. Il est une étape bloquante
-du job «~Tests (R 4.3.3)~», distincte des trois batteries. \textbf{Statut}~:
+du job «~Locales et écritures (R 4.3.3)~» (section~\ref{sec:jobs-ci}),
+distincte des trois batteries. \textbf{Statut}~:
 l'identité des textes est un \emph{constat} sur la machine qui exécute le
 contrôle (la plateforme de référence en CI), sur ces vingt plans et ces
 trois constructions, non une
@@ -1890,8 +1942,8 @@ Les textes (trois par plan de référence, quatre par jeu, un pour les
 décalages~; leur nombre est écrit par la sortie du contrôle) sont comparés octet à octet entre les deux sessions, sans écart admis~; dans
 chaque session, l'ordre des segments est en outre comparé à un ordre de
 référence par octets UTF-8, calculé par le script hors du code testé. Il est
-l'étape «~Locale latin-1 (installation et exécution)~» du job «~Tests
-(R 4.3.3)~», qui installe le paquet Debian \code{locales} si les sources de
+l'étape «~Locale latin-1 (installation et exécution)~» du job «~Locales
+et écritures (R 4.3.3)~», qui installe le paquet Debian \code{locales} si les sources de
 locales manquent à l'image, hors de la liste des batteries.
 \textbf{Sensibilité}, \emph{constat de mesure} (26/10/2026, sur deux
 copies de l'arbre de travail à \code{3df1b38}, chacune portant une seule
@@ -1920,8 +1972,8 @@ unitaire exécutée sous une locale latin-1.
 précédent ne rejoue que les plans de référence~: un défaut propre à un
 test unitaire sous la locale C (chaînes marquées UTF-8 mêlées à des chaînes
 non marquées, par exemple) lui échappe. L'étape «~Locale~C~: tests
-unitaires~» du job «~Tests (R 4.3.3)~», placée après l'étape «~Locale~C
-(installation et exécution)~» et sous la même condition
+unitaires~» du job «~Batteries (R 4.3.3, locale~C)~», placée après
+l'étape «~Plateforme (mode strict)~» de ce job et sous la condition
 \code{\$\{\{ !cancelled() \}\}}, affiche d'abord la locale effective et
 l'indicateur UTF-8 de la session, puis relance
 \code{tests/test\_unitaires.R} sous \code{env -u LANG LC\_ALL=C}~; un échec
@@ -1944,8 +1996,8 @@ latin-1 ni Windows.
 locale C à ceux d'une session UTF-8, mais ne compare pas les résultats des
 plans de référence à leurs fichiers (section~\ref{sec:non-regression})~:
 sous la locale C, cette comparaison ne reposait que sur des exécutions
-locales. L'étape «~Locale~C~: reproductibilité~» du job «~Tests
-(R 4.3.3)~», placée après l'étape «~Locale~C~: tests unitaires~» et sous
+locales. L'étape «~Locale~C~: reproductibilité~» du même job
+«~Batteries (R 4.3.3, locale~C)~», placée après l'étape «~Locale~C~: tests unitaires~» et sous
 la même condition \code{\$\{\{ !cancelled() \}\}}, affiche d'abord la
 locale effective et l'indicateur UTF-8 de la session, puis relance
 \code{tests/test\_reproductibilite.R} sous \code{env -u LANG LC\_ALL=C}~;
@@ -1963,8 +2015,8 @@ sur la CI comme sur un poste~; d'un environnement à l'autre, le décompte
 absolu diffère en outre du test du verrou du régime strict, compté sur la
 CI et sans objet sur un poste (section~\ref{sec:non-regression},
 «~Batterie, production et commit~»). Le job reste soumis à son plafond
-de durée (clé \code{timeout-minutes} du job «~Tests (R~4.3.3)~» de
-\code{.github/workflows/ci.yml}, seul lieu de sa valeur).
+de durée (clé \code{timeout-minutes} du job «~Batteries (R~4.3.3,
+locale~C)~» de \code{.github/workflows/ci.yml}, seul lieu de sa valeur).
 Son nom ne commence pas par «~Batterie~:~»~: l'étape reste hors de la
 liste des batteries de \code{CLAUDE.md} et du contrôle
 \code{tests/controles/identite\_batteries.R}.
@@ -2136,20 +2188,28 @@ package du CRAN ni ne configure de dépôt CRAN pour une installation~:
 «~Contrôles du dépôt~» & hôte \code{ubuntu-24.04}, sans R & réglages de Claude
 Code valides (JSON)~; fiches d'agents complètes~; fiches \code{-approfondi} à
 jour~; aucun fichier sensible versionné \\
-«~Tests (R 4.3.3)~» & conteneur de la plateforme de référence & bascule vers
-la BLAS et la LAPACK de référence~; script de plateforme en mode strict~; les
-trois batteries~; liste blanche de \code{DESCRIPTION}~; ordre des modules~;
-identité des batteries et de l'image~; contrôle sous la locale C
-(installation et exécution), puis batteries unitaire et de reproductibilité
-relancées sous la locale C stricte, installation restant sous C.UTF-8
-(section~\ref{sec:harnais})~; contrôle sous une locale latin-1
-(installation et exécution)~; écriture «~texte~» des doubles
-recoupée par les juges glibc et Python~; tables embarquées et leur
-provenance, puis le témoin d'échec de ce contrôle (tableau~\ref{tab:scripts-controle}), hors liste des batteries. Les étapes des batteries et des
-contrôles, sous la condition \code{\$\{\{ !cancelled() \}\}}, s'exécutent
-même si une étape antérieure échoue, pour que tous les écarts soient
-visibles~; le job reste en échec. L'étape du script de plateforme, sans
-condition, est sautée si la bascule vers la BLAS de référence échoue \\
+«~Batteries (R 4.3.3, C.UTF-8)~» (\code{tests}) & conteneur de la
+plateforme de référence & bascule vers la BLAS et la LAPACK de
+référence~; script de plateforme en mode strict~; les trois batteries
+(étapes «~Batterie~:~», seules de la CI)~; liste blanche de
+\code{DESCRIPTION}~; ordre des modules~; invariant des recettes~;
+unicité des graines~; identité des batteries et de l'image \\
+«~Batteries (R 4.3.3, locale~C)~» (\code{tests\_locale\_c}) & même
+conteneur & même bascule et même script de plateforme~; batteries
+unitaire et de reproductibilité relancées sous la locale C stricte,
+installation restant sous C.UTF-8 (section~\ref{sec:harnais}) \\
+«~Locales et écritures (R 4.3.3)~» (\code{tests\_locales}) & même
+conteneur & même bascule et même script de plateforme~; contrôle sous la
+locale C (installation et exécution)~; contrôle sous une locale latin-1
+(installation et exécution)~; écriture «~texte~» des doubles recoupée
+par les juges glibc et Python~; tables embarquées et leur provenance,
+puis le témoin d'échec de ce contrôle
+(tableau~\ref{tab:scripts-controle}), hors liste des batteries \\
+«~Tests (R 4.3.3)~» (\code{tests\_requis}) & hôte \code{ubuntu-24.04},
+sans R & agrégateur des trois jobs précédents, qu'il attend
+(\code{needs})~: exécuté dans tous les cas
+(\code{if: \$\{\{ always() \}\}}), il échoue si l'un d'eux n'a pas
+réussi (échec, annulation ou saut) \\
 «~Absence de Java~» & même conteneur, réseau requis & contrôle de l'absence de
 Java (section~\ref{sec:absence-java}) et son cas témoin \\
 «~Documentation~» & hôte \code{ubuntu-24.04}, sans R & installation des paquets TeX
@@ -2161,10 +2221,29 @@ publiés en artefact \\
 \end{center}
 
 \noindent
-Ces quatre jobs sont les contrôles requis que liste le ruleset de \code{main}
-(\code{.github/ruleset-main.json}, appliqué au dépôt par le mainteneur~;
-ADR 0008, point 6)~: une pull request ne peut alors être fusionnée que s'ils
-sont verts. Le job «~Documentation~» ne produit aucun résultat~; le PDF
+Dans chacun des trois jobs R, les étapes des batteries et des contrôles,
+sous la condition \code{\$\{\{ !cancelled() \}\}}, s'exécutent même si
+une étape antérieure échoue, pour que tous les écarts soient visibles~;
+le job reste en échec. L'étape du script de plateforme, sans condition,
+est sautée si la bascule vers la BLAS de référence échoue. Chaque job a
+son plafond de durée (clé \code{timeout-minutes} de
+\code{.github/workflows/ci.yml}, seul lieu de sa valeur). Les trois jobs
+R s'exécutent en parallèle~; ils répartissent les étapes de l'ancien job
+unique «~Tests (R 4.3.3)~», sans en retirer ni en conditionner aucune
+(issue~\#478~; décisions du mainteneur du 06/12/2026, M775 et M776~;
+ADR 0008, annotation du 06/12/2026)~; le nom «~Tests (R 4.3.3)~», que
+cite le ruleset, est désormais celui de l'agrégateur. Les quatre jobs
+«~Contrôles du dépôt~», «~Tests (R 4.3.3)~», «~Absence de Java~» et
+«~Documentation~» sont les contrôles requis que liste le ruleset de
+\code{main} (\code{.github/ruleset-main.json}, appliqué au dépôt par le
+mainteneur~; ADR 0008, point 6)~: une pull request ne peut alors être
+fusionnée que s'ils sont verts~; par l'agrégateur, les trois jobs R le
+sont aussi. La durée des fichiers de la batterie unitaire, et celle des
+étapes et des jobs R des dernières exécutions de la CI, se relèvent par
+\code{tests/mesures/}\allowbreak\code{duree\_batteries.R}, hors CI et
+hors batteries, sans seuil ni verdict~; ses valeurs sont des
+\emph{chronométrages}, et non des constats de mesure (rejouées, elles ne
+redonnent pas la même sortie), et ne sont pas reproduites ici (E3.4). Le job «~Documentation~» ne produit aucun résultat~; le PDF
 versionné reste celui que commite la session principale, et la version des
 paquets TeX suit l'image de l'exécuteur. Les batteries et les
 scripts des jobs conteneurisés ne dépendent pas de git, absent de l'image~;
@@ -3274,7 +3353,7 @@ constat} s'applique à un plan, par la fonction pure
 si et seulement si (i)~la plateforme d'exécution n'est pas la
 plateforme de référence (défauts non vides au relevé de
 \code{tests/controles/plateforme.R}, le prédicat même de l'étape
-«~Plateforme (mode strict)~» du job «~Tests (R 4.3.3)~»), (ii)~l'en-tête
+«~Plateforme (mode strict)~» des jobs R de la CI, section~\ref{sec:jobs-ci}), (ii)~l'en-tête
 du fichier commité porte au moins une ligne \code{plateforme~:} et
 (iii)~ces lignes diffèrent du relevé de l'exécution. Toute
 indétermination vaut régime strict~: la relaxation demande deux preuves
@@ -3414,8 +3493,9 @@ fichiers.
 
 \subsubsection*{Batterie, production et commit}
 
-\textbf{Dans la batterie} (\code{tests/test\_reproductibilite.R}, job «~Tests
-(R 4.3.3)~», donc sur la plateforme de référence)~: chaque entrée distincte
+\textbf{Dans la batterie} (\code{tests/test\_reproductibilite.R}, job
+«~Batteries (R 4.3.3, C.UTF-8)~», et sous la locale C dans le job
+«~Batteries (R 4.3.3, locale~C)~», donc sur la plateforme de référence)~: chaque entrée distincte
 est tirée une fois (\code{entrees\_des\_plans}, qui refuse un plan dont le
 champ \code{entree} est absent ou n'est pas une chaîne), chaque plan de
 référence est exécuté sur son entrée, avec les tables de référence que lit
@@ -3506,8 +3586,8 @@ en~1.
 \textbf{Production}, par le workflow \code{.github/workflows/references.yml},
 distinct de \code{ci.yml}~: déclenché à la main seulement
 (\code{workflow\_dispatch}), sur ordre du mainteneur, droits en lecture
-seule, sans secret, dans le même conteneur épinglé que le job «~Tests
-(R 4.3.3)~», avec la même étape de bascule vers la BLAS et la LAPACK de
+seule, sans secret, dans le même conteneur épinglé que les jobs R de
+\code{ci.yml} (section~\ref{sec:jobs-ci}), avec la même étape de bascule vers la BLAS et la LAPACK de
 référence et le script de plateforme en mode strict avant toute production
 (invariants contrôlés par \code{tests/controles/identite\_batteries.R},
 contrôle~4). Le script \code{produire\_references.R} produit et compare
@@ -4217,7 +4297,15 @@ sur \code{tests/reference/}.
 Tout contrôle mécanique est un script, jamais une relecture (\code{CLAUDE.md},
 «~Workflows~», principe~7). Les scripts sont en R de base, sous
 \code{tests/controles/}, et sortent avec un code non nul en cas d'écart. Chacun
-est testé sur des témoins dans \code{tests/unitaires/test\_controles.R}, ou,
+est testé sur des témoins dans l'un des trois fichiers
+\code{tests/unitaires/}\allowbreak\code{test\_controles\_depot\_code.R},
+\code{test\_controles\_depot\_ci.R} et
+\code{test\_controles\_concordance.R}, qui partagent l'aide
+\code{tests/unitaires/}\allowbreak\code{aide\_controles.R}, dont le nom,
+hors du motif \code{test\_*.R}, n'est pas lu comme un fichier de test
+(issus en issue~\#478 de l'ancien \code{test\_controles.R}, scindé
+par sections reprises à l'identique pour que la batterie parallèle ne
+soit plus bornée par un seul fichier~; M775), ou,
 pour les deux contrôles à juge Python, dans
 \code{tests/unitaires/test\_controles\_portables.R} (ci-dessous)~: il
 doit échouer sur un cas fautif et passer sur le dépôt. Pour
@@ -4603,7 +4691,7 @@ contrôle si l'utilitaire y manque. Les fonctions de l'utilitaire, leur
 chargement par les deux contrôles (dont le texte ne doit redéfinir aucune
 d'elles) et le refus de l'homonyme sont testés dans
 \code{tests/unitaires/test\_controles\_portables.R}, et non dans
-\code{test\_controles.R}~: les tests nouveaux d'une branche ouverte en
+l'ancien \code{test\_controles.R}~: les tests nouveaux d'une branche ouverte en
 parallèle d'une autre vont dans un fichier propre (ADR 0013, point~3).
 
 \textbf{Interpréteur Python des juges} (issue~\#123). Le même utilitaire,
@@ -4746,23 +4834,43 @@ syntaxique, et une indirection par variable, le pipe natif, un opérateur
 écrit en appel, un argument nommé dans \code{[[} et les fonctions hors de
 la liste de R3 (\code{grepl()}, \code{startsWith()}, \code{all.equal()}…)
 lui échappent~; l'audit reste en appui. Témoins dans
-\code{test\_controles.R}~; étape «~Invariant des recettes (ADR 0016,
-point 4.4)~» du job «~Tests (R 4.3.3)~», hors liste des batteries &
+\code{test\_controles\_depot\_ci.R} et, pour la lecture hors UTF-8,
+dans \code{test\_controles\_depot\_code.R}~; étape «~Invariant des recettes (ADR 0016,
+point 4.4)~» du job «~Batteries (R 4.3.3, C.UTF-8)~», hors liste des batteries &
 ADR 0016, point 4.4 et annotation du 10/11/2026~; M380~; issue~\#194 \\
 \code{graines.R} & aucune graine littérale d'au moins $1\,000$ réemployée
 hors de la liste blanche \code{graines\_admises.csv} et de l'héritage figé
 \code{HERITAGE\_176}, ensembles de fichiers exacts~; aucune constante
 \code{GRAINE*} inférieure à $1\,000$~; plages réservées à leurs fichiers
-(ci-dessus)~; étape «~Unicité des graines~» du job «~Tests (R 4.3.3)~», hors
-liste des batteries & E2.19~; M327 (Q7), M336 à M338~; issue~\#176 \\
+(ci-dessus)~; étape «~Unicité des graines~» du job «~Batteries (R 4.3.3,
+C.UTF-8)~», hors liste des batteries & E2.19~; M327 (Q7), M336 à M338~; issue~\#176 \\
 \code{identite\_batteries.R} & mêmes batteries, dans le même ordre, dans
 \code{CLAUDE.md}, dans \code{circuit-technique.js} et dans les étapes
-«~Batterie~:~» du job «~Tests (R 4.3.3)~»~; ce job ne porte ni
+«~Batterie~:~» du job \code{tests} («~Batteries (R 4.3.3, C.UTF-8)~»),
+aucune étape «~Batterie~:~» dans un autre job~; ce job ne porte ni
 \code{continue-on-error}, ni condition \code{if:} de job, et une étape de
 batterie n'a pas d'autre condition que \code{\$\{\{ !cancelled() \}\}}~; une
 seule chaîne d'image dans tous les workflows~; invariants du workflow
-\code{references.yml} (contrôle~4, section~\ref{sec:non-regression}) &
-\code{CLAUDE.md}~; ADR 0008, points 1 et 8~; ADR 0009, point 6 \\
+\code{references.yml} (contrôle~4, section~\ref{sec:non-regression})~;
+jobs de \code{ci.yml} (contrôle~5, issue~\#478)~: un job R est un job qui
+exécute la bascule vers la BLAS et la LAPACK de référence (\code{absence\_java}
+excepté, hors plateforme de référence~; tout autre job qui lance
+\code{Rscript} sans bascule est un écart)~; chaque job R a un conteneur,
+un plafond de durée, une image, \code{OPENBLAS\_NUM\_THREADS} et
+\code{OMP\_NUM\_THREADS} à «~1~», ni \code{if:} de job ni
+\code{continue-on-error}, le bloc de bascule du job \code{tests}, puis le
+script de plateforme en mode strict, sans condition, et des étapes dont
+les noms et l'ordre sont ceux de la liste figée
+\code{ETAPES\_ATTENDUES} du script~; un seul job porte le nom
+«~Tests (R 4.3.3)~», l'agrégateur, qui n'est pas un job R, sous
+\code{if: \$\{\{ always() \}\}} écrit tel quel (un job sauté compterait
+comme réussi), dont \code{needs} est exactement l'ensemble des jobs R et
+dont l'unique étape, sous \code{shell: bash}, a le bloc exact
+\code{RUN\_AGREGATEUR} du script. Témoins dans
+\code{test\_controles\_depot\_ci.R} (dont l'agrégateur privé de sa condition de job ou à
+\code{needs} incomplet, et une étape retirée d'un job R) &
+\code{CLAUDE.md}~; ADR 0008, points 1, 6 (annotation du 06/12/2026) et
+8~; ADR 0009, point 6~; M775, M776 \\
 \code{plateforme.R} & plateforme de référence (section~\ref{sec:plateforme}) &
 ADR 0008, points 3 à 5 \\
 \code{absence\_java.R} & aucune dépendance à Java
@@ -4796,7 +4904,7 @@ de ces deux refus et des chaînes non ASCII de \code{TYPES\_ADMIS}, de
 avec témoin (issue~\#151)~; puis ces textes (trois par plan et par construction synthétique, le bilan, les messages
 de R1 et les messages par module, soit $3 \times (20 + 3) + 3 = 72$, nombre exigé par le script et écrit par sa sortie), comparés
 octet à octet entre C et UTF-8, sans écart admis (section~\ref{sec:harnais})~; étape bloquante «~Locale C
-(installation et exécution)~» du job «~Tests (R 4.3.3)~», hors liste des
+(installation et exécution)~» du job «~Locales et écritures (R 4.3.3)~», hors liste des
 batteries & ADR 0007, point 11 et annotation du 05/11/2026, (f)~; M54~;
 issues~\#66, \#127, \#142, \#151, \#156, \#295, \#296, \#298, \#307 et~\#461 \\
 \code{messages\_refus.R} & règle de rédaction des messages de refus
@@ -4809,7 +4917,7 @@ sur une constante du moteur non ASCII non marquée (relevé par
 \code{constantes\_moteur}, fonction du script)~; message de chaque refus
 formé par \code{formuler()} ou une aide de message~; exceptions en liste
 fermée, motivées, toutes employées~; décompte imprimé. Appelé par la
-batterie unitaire (\code{test\_controles.R}), avec un témoin d'échec par
+batterie unitaire (\code{test\_controles\_depot\_code.R}), avec un témoin d'échec par
 règle~; pas d'étape propre de la CI & ADR 0007, point 6.4 et annotation
 du 05/11/2026, (c) et~(f)~; M182~; issue~\#127 \\
 \code{locale\_latin1.R} & \code{tablexp} installé dans deux bibliothèques
@@ -4823,7 +4931,7 @@ de \code{decalages\_embarques()} vérifiés marqués UTF-8 aux octets
 attendus, bandes et empreintes écrites (issue~\#273)~; puis
 textes (trois par plan, quatre par jeu, un pour les décalages) comparés octet à octet entre latin-1 et UTF-8, sans écart admis
 (section~\ref{sec:harnais})~; étape «~Locale latin-1 (installation et
-exécution)~» du job «~Tests (R 4.3.3)~», hors liste des batteries &
+exécution)~» du job «~Locales et écritures (R 4.3.3)~», hors liste des batteries &
 ADR 0007, point 9.3~; issues~\#106 et~\#115 \\
 \code{orchestration\_}\newline\code{locale.R} & aucune règle~:
 utilitaire commun, chargé par \code{locale\_c.R} et
@@ -4855,7 +4963,7 @@ interpréteur Python~3.8 ou plus n'est trouvé (\code{python3},
 \code{python}, \code{py -3})~; sortie du juge lue en UTF-8.
 Exécution complète \textbf{hors batterie}, témoins d'échec (juge absent,
 vrai défaut) dans la batterie unitaire~; étape «~Écriture \%.17g des doubles (juges glibc
-et Python)~» du job «~Tests (R 4.3.3)~», hors liste des batteries
+et Python)~» du job «~Locales et écritures (R 4.3.3)~», hors liste des batteries
 (section~\ref{sec:empreinte}) & ADR 0011, annotation du 26/10/2026~; M161~;
 issues~\#104, \#119 et~\#123 \\
 \code{commits\_empreinte\_}\newline\code{code.R} & commits dont les
@@ -4875,8 +4983,8 @@ refus attendu, relevés rejoués, catalogue, installation depuis
 \code{R CMD build} sous deux locales et accès sans \code{extdata},
 identité de la table unique 2024 avec TGH05 et TGF05 (h)
 (ci-dessus)~; étapes «~Tables embarquées (ADR 0018)~» et «~Tables
-embarquées~: témoin d'échec~» (\code{-{}-temoin}) du job «~Tests
-(R 4.3.3)~», hors liste des batteries & ADR 0018, points~5, 6.1 à 6.3~;
+embarquées~: témoin d'échec~» (\code{-{}-temoin}) du job «~Locales et
+écritures (R 4.3.3)~», hors liste des batteries & ADR 0018, points~5, 6.1 à 6.3~;
 ADR 0011, annotation du 05/11/2026, (d)~; M447~; issue~\#263~; ADR 0019,
 points~6, 7.1, 7.2, 7.4 et~7.5~; M486~; issues~\#272, \#273, \#275,
 \#283 et~\#284 \\
@@ -4967,7 +5075,7 @@ Linux.
 \code{-{}-ajouter ELT}~: il doit rendre le code~1 (un verdict, et non le code~2
 d'une panne) et afficher la chaîne de \code{ELT} à \code{xlsx}. Les tests du
 script s'exécutent sans réseau, sur des dépôts locaux témoins
-(\code{tests/unitaires/test\_controles.R}).
+(\code{tests/unitaires/}\allowbreak\code{test\_controles\_depot\_code.R}).
 
 \begin{encadre}
 \small
@@ -6520,9 +6628,9 @@ symbolique, sous-module, dossier)~: ces commits sont nommés. En mode
   \item sur un \textbf{clone superficiel}, une liste trouvée est valable
     mais peut être incomplète, et une absence n'est jamais concluante (le
     script le dit)~; le contrôle de l'historique se lance donc à la main,
-    sur un clone complet (\code{git fetch -{}-unshallow} au besoin)~: le
-    job «~Tests (R~4.3.3)~» tourne sans git, et les autres jobs de la CI
-    reçoivent un historique de profondeur~1 (\emph{hypothèse}, d'après le
+    sur un clone complet (\code{git fetch -{}-unshallow} au besoin)~: les
+    jobs R de la CI, conteneurisés, tournent sans git, et les autres jobs
+    de la CI reçoivent un historique de profondeur~1 (\emph{hypothèse}, d'après le
     défaut d'\code{actions/checkout}, non relu~; ADR 0011, annotation du
     27/10/2026, (e)~4)~; \code{.github/workflows/ci.yml} n'est pas modifié
     (M166)~;
@@ -6536,7 +6644,7 @@ symbolique, sous-module, dossier)~: ces commits sont nommés. En mode
     fins de ligne aurait une autre empreinte (limite déjà connue de la
     commande des tiers).
 \end{itemize}
-\code{tests/unitaires/test\_controles.R} vérifie en batterie le mode
+\code{tests/unitaires/}\allowbreak\code{test\_controles\_depot\_ci.R} vérifie en batterie le mode
 \code{arbre} (égalité à \code{EMPREINTE\_CODE}, fichiers \code{.r} et
 cachés ignorés, sources introuvables refusées) et les refus sans git~; le
 parcours de l'historique, sur des dépôts synthétiques créés sous
@@ -6544,7 +6652,8 @@ parcours de l'historique, sur des dépôts synthétiques créés sous
 profondeur~1, blob partagé avec \code{DESCRIPTION}, lien symbolique, code
 remisé, noms que git cite entre guillemets, mode \code{references}), n'est
 exécuté que si git est présent~: il est sauté, avec un saut
-\textbf{annoncé} («~[sauté]~»), dans le job «~Tests (R~4.3.3)~».
+\textbf{annoncé} («~[sauté]~»), dans les jobs «~Batteries (R~4.3.3,
+C.UTF-8)~» et «~Batteries (R~4.3.3, locale~C)~».
 
 \medskip
 \noindent
@@ -14664,8 +14773,9 @@ le code des jeux, qui lit chaque fichier de \code{R/} par
 \code{parse()} et \code{utils::getParseData()}~: tout symbole de suffixe
 \code{\_PAR\_ETAT\_DE} est sa définition de premier niveau par
 \code{jeux\_par\_etat\_de()} ou le premier argument d'un appel de
-\code{selon\_etat\_de()}, treize définitions (neuf de l'issue~\#403,
-quatre de l'issue~\#460), avec un témoin (copie de
+\code{selon\_etat\_de()}, quatorze définitions (neuf de l'issue~\#403,
+quatre de l'issue~\#460, une de l'issue~\#479,
+\code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE}), avec un témoin (copie de
 \code{R/} où un jeu est lu par \code{[[} dans \code{positionnement.R},
 passé en second argument du sélecteur dans \code{validation.R}, lu par
 \code{[[} comme premier argument du sélecteur dans \code{lissage.R} et
@@ -15175,9 +15285,12 @@ $q$, spécification, A.4)~: sa garantie est le cas K
 \catalogue{fonctions-brut}{mention\_independance()} & interne & nature (\code{tests}, \code{intervalle}, \code{credibilite}, \code{variance}, \code{valeur\_h0}, \code{niveau}, \code{ecart\_minimal}, \code{brut\_intervalle}, \code{brut\_variance}, \code{contraste\_}\allowbreak\code{segments}, \code{tests\_}\allowbreak\code{segments}), objet (chaîne non vide, pour \code{variance} seule), \code{etat\_de} (porteur de l'état de départ, \code{tete} ou \code{contrat}, passé par son nom~; exigé, sans défaut, hors \code{brut\_*}, interdit pour \code{brut\_*}) & mention d'indépendance des unités~: préfixe commun (marqueur et cause) suivi de la conséquence propre à la nature, l'objet en tête de celle de \code{variance} (section~\ref{sec:validation-statistiques}~; sous les natures \code{brut\_intervalle} et \code{brut\_variance}, cause et conséquence des contrats d'une même tête, section~\ref{sec:brut-statuts})~; hors \code{brut\_*}, cause selon \code{etat\_de} (décès sur-dispersés sous \code{tete}, contrats d'une même tête supposés indépendants sous \code{contrat}~; issue~\#403)~; source unique de la mention dans les statuts des étapes \code{brut}, \code{lissage}, \code{positionnement}, \code{validation}, \code{homogeneite}, \code{importance\_exclusions} et \code{fermeture}~; nature hors des onze, \code{variance} sans objet, objet donné à une autre nature, \code{etat\_de} absent ou hors de la forme admise hors \code{brut\_*}, \code{etat\_de} donné pour \code{brut\_*}~: erreur de programmation (issues~\#330, \#359, \#374 et~\#403) \\
 \catalogue{fonctions-brut}{ETATS\_DE\_MENTION} & constante & --- & \code{c("tete", "contrat")}~: domaine d'\code{etat\_de}, écrit sans lire \code{TRANSITIONS}, son égalité d'ensemble avec \code{TRANSITIONS\$etat\_de} étant un test unitaire (issue~\#403) \\
 \catalogue{fonctions-brut}{etat\_de\_mention\_admis()} & interne & \code{etat\_de} & \code{TRUE} si et seulement si \code{etat\_de} est un \code{character} de longueur~1, sans attribut, non \code{NA}, valeur de \code{ETATS\_DE\_MENTION}~; forme contrôlée par les fonctions qui reçoivent \code{etat\_de} (issue~\#403) \\
-\catalogue{fonctions-brut}{jeux\_par\_etat\_de()} & interne & fonction de construction d'un texte ou d'une table sous un \code{etat\_de} & jeu par porteur de l'état de départ~: liste nommée par \code{ETATS\_DE\_MENTION}, la fonction étant appelée une fois par valeur, à l'installation~; constructeur unique des treize jeux, neuf de l'issue~\#403 et quatre de l'issue~\#460 (section~\ref{sec:validation-statistiques}) \\
+\catalogue{fonctions-brut}{jeux\_par\_etat\_de()} & interne & fonction de construction d'un texte ou d'une table sous un \code{etat\_de} & jeu par porteur de l'état de départ~: liste nommée par \code{ETATS\_DE\_MENTION}, la fonction étant appelée une fois par valeur, à l'installation~; constructeur unique des quatorze jeux, neuf de l'issue~\#403, quatre de l'issue~\#460 et un de l'issue~\#479, \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE} (section~\ref{sec:validation-statistiques}) \\
 \catalogue{fonctions-brut}{selon\_etat\_de()} & interne & jeu, \code{etat\_de} & élément du jeu sous \code{etat\_de}~; seule fonction qui indexe un jeu~; \code{etat\_de} absent ou hors de la forme admise, jeu qui n'est pas une liste de noms \code{ETATS\_DE\_MENTION} dans cet ordre~: erreur de programmation (issue~\#403) \\
-\catalogue{fonctions-brut}{vocabulaire\_transition()} & interne & forme (\code{pluriel}, \code{singulier}, \code{age\_moyen}), \code{etat\_de} (exigé, sans défaut, passé par son nom) & mot des événements de la transition dans les textes de statut et les hypothèses~: sous \code{tete}, «~décès~» (pluriel et singulier) et «~l'âge moyen au décès~», textes du décès identiques au bit~; sous \code{contrat}, «~événements de la transition~», «~événement de la transition~» et «~l'âge moyen à l'événement~»~; source unique, lue à l'installation par six jeux (statuts de l'homogénéité~; statuts de la validation sous \code{positionnee}~; statuts et hypothèse nulle sous \code{lissee}~; statuts de \code{wh\_quadratique}~; hypothèse de \code{wh\_poisson}), hors mention d'indépendance~; chaîne non marquée~; forme inconnue, \code{etat\_de} absent ou hors de la forme admise~: erreur de programmation (issue~\#460) \\
+\catalogue{fonctions-brut}{VOCABULAIRE\_TRANSITION} & constante & --- & mots des événements de la transition, liste nommée \code{tete}, \code{contrat}, chaque élément un vecteur nommé de dix formes~: \code{pluriel}, \code{singulier}, \code{age\_moyen}, \code{de\_pluriel}, \code{de\_singulier}, \code{force}, \code{mortalite}, \code{probabilites}, \code{mortalite\_nulle}, \code{a\_mortalite\_reelle}~; sous \code{tete}, mots du décès et de la mortalité («~décès~», «~de décès~», «~la force de mortalité~», «~la mortalité~», «~probabilités de décès~», «~mortalité nulle~», «~à la mortalité réelle~»…), textes du décès identiques au bit~; sous \code{contrat}, mots des événements de la transition et de l'intensité de transition («~événements de la transition~», «~d'événements de la transition~», «~l'intensité de transition~», sous \code{force} comme sous \code{mortalite}, «~probabilités de transition~», «~probabilité de transition nulle~», «~au taux réel de la transition~»…), jamais «~force de mortalité~»~; élision et article compris dans la forme (issues~\#460 et~\#479) \\
+\catalogue{fonctions-brut}{garder\_vocabulaire()} & interne & forme, \code{etat\_de}, nom de la fonction appelante & gardes communes de \code{vocabulaire\_transition()} et de \code{mot\_transition()}, dans cet ordre~: forme hors des noms de \code{VOCABULAIRE\_}\allowbreak\code{TRANSITION}, \code{etat\_de} absent, \code{etat\_de} hors de la forme admise, \code{etat\_de} sans vocabulaire~: erreur de programmation préfixée du nom de l'appelante~; rend \code{TRUE}, invisible (issue~\#479) \\
+\catalogue{fonctions-brut}{vocabulaire\_transition()} & interne & forme (l'une des dix de \code{VOCABULAIRE\_}\allowbreak\code{TRANSITION}), \code{etat\_de} (exigé, sans défaut, passé par son nom) & mot de la forme sous \code{etat\_de}, lu dans \code{VOCABULAIRE\_}\allowbreak\code{TRANSITION}, pour les textes construits à l'installation~; source unique, lue par sept jeux (statuts de l'homogénéité~; statuts de la validation sous \code{positionnee}~; statuts et hypothèse nulle sous \code{lissee}~; statuts de \code{wh\_quadratique}~; hypothèse de \code{wh\_poisson}~; mentions du rapport figé, \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}), hors mention d'indépendance~; chaîne non marquée~; gardes de \code{garder\_vocabulaire()} (issues~\#460 et~\#479) \\
+\catalogue{fonctions-brut}{mot\_transition()} & interne & forme, \code{etat\_de} & même mot que \code{vocabulaire\_transition()}, marqué UTF-8 (\code{texte\_moteur()}), pour les messages de refus et d'avertissement~: aide de message insérée par \code{\%s} dans un gabarit constant de \code{formuler()}, lue à l'exécution par sept messages du lissage et du positionnement (section~\ref{sec:validation-statistiques})~; gardes de \code{garder\_vocabulaire()} (issue~\#479) \\
 \catalogue{fonctions-brut}{STATUTS\_BRUT} & constante & --- & statut, loi supposée et calcul de chaque grandeur (tableau~\ref{tab:statuts-brut}) \\
 \catalogue{fonctions-brut}{controler\_parametres\_brut()} & interne & estimateurs, niveau, \code{par\_annee} & refus des valeurs (section~\ref{sec:brut-etape})~; appelée par \code{valider\_plan()} seule (issues~\#22 et~\#82) \\
 \catalogue{fonctions-brut}{taux\_poisson()} & interne & $D$, $E^c$, niveau & taux, bornes exactes et asymptotiques, état (section~\ref{sec:brut-poisson}) \\
@@ -15870,22 +15983,47 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     erreurs Monte-Carlo) ne sont pas reproduites ici (E3.4)~; elles sont
     dans le commentaire cité. Lors de ce passage, T0 n'était qu'un
     affichage. Depuis l'issue~\#468 (décision du mainteneur du
-    06/12/2026), T0 est un contrôle en mode \code{passage}~: il échoue si
-    l'état de l'arbre n'est pas consigné, c'est-à-dire si
-    \code{git rev-parse HEAD} ou \code{git status --porcelain} ne réussit
-    pas (copie hors dépôt git, exécutable \code{git} absent)~; en modes
-    \code{essai} et \code{prevision}, il reste un affichage. T0 exige un
+    06/12/2026, M760), T0 est un contrôle en mode \code{passage}~: il
+    échoue si l'état de l'arbre n'est pas consigné~; en modes
+    \code{essai} et \code{prevision}, il reste un affichage. Depuis
+    l'issue~\#481 (commit \code{5018492}~; décisions du mainteneur du
+    06/12/2026, M770 et M785), l'état de l'arbre est lu par la fonction
+    \code{etat\_arbre} de l'aide
+    \code{tests/mesures/}\allowbreak\code{outils\_etat\_arbre.R}, commune
+    aux scripts de \code{tests/mesures/} qui consignent l'état de
+    l'arbre~: il est consigné si
+    \code{git rev-parse -{}-show-toplevel}, \code{git rev-parse HEAD} et
+    \code{git status -{}-porcelain} réussissent et si la racine du dépôt
+    git ainsi lue est, chemins normalisés, la racine de l'arbre mesuré
+    (dossier dont le fichier \code{DESCRIPTION} déclare le package
+    \code{tablexp}, trouvé en remontant depuis le script)~; il ne l'est
+    pas sur une copie hors dépôt git, sans exécutable \code{git}, ni sur
+    une copie placée dans un répertoire d'un autre dépôt git, dont la
+    tête et l'état seraient sinon consignés à la place de ceux de l'arbre
+    mesuré~; les variables d'environnement \code{GIT\_DIR},
+    \code{GIT\_WORK\_TREE} et \code{GIT\_INDEX\_FILE} sont retirées le
+    temps de chaque appel à \code{git}, puis restaurées. En mode
+    \code{passage}, l'échec de T0 \textbf{arrête} aussitôt le script,
+    avant tout calcul, sur un bilan à code de sortie non nul (M785, qui
+    modifie M760 et M770). T0 exige un
     arbre consigné, non un arbre sans modification~: le nombre de fichiers
     modifiés ou non suivis est affiché, non contrôlé, et un passage sur un
     arbre modifié réussit T0 (constat de mesure du 06/12/2026, bloc T0
     du script à \code{b0c2cb0}, R~4.3.3, x86\_64-pc-linux-gnu~: copie
     \code{git archive} en mode \code{passage}, échec~; clone muni d'un
-    fichier modifié, réussite). L'absence de modification de l'arbre
+    fichier modifié, réussite~; remesuré par \code{docwriter} le
+    07/12/2026 sur la fonction \code{etat\_arbre} à \code{2cfddc9}~: clone muni
+    d'un fichier non suivi, état consigné avec ce fichier listé). L'absence de modification de l'arbre
     se lit donc sur le décompte et la liste des fichiers modifiés ou non
     suivis qu'affiche T0 (fichiers ignorés par \code{.gitignore} exclus),
-    non sur le bilan du script~; l'échec de T0 n'interrompt pas le
-    passage, et le code de sortie est non nul. Le script et l'aide ont
-    été modifiés après ce passage.
+    non sur le bilan du script~; un passage dont T0 échoue s'arrête sans
+    aucun résultat (constat de mesure de \code{docwriter} du 07/12/2026,
+    script à \code{2cfddc9}, R~4.3.3, x86\_64-pc-linux-gnu, mode
+    \code{passage}~: sur une copie \code{git archive} hors dépôt git
+    comme sur une copie placée dans un sous-répertoire d'un autre dépôt
+    git, T0 en échec, bilan de deux tests dont un échec, code de
+    sortie~1, aucune ligne de calcul affichée). Le script et l'aide
+    \code{outils\_biais\_lissage.R} ont été modifiés après ce passage.
     L'issue~\#468 (commit \code{e9bf168}) a changé des lignes exécutées
     du contrôle~T0, décrit ci-dessus, sans changer aucune grandeur de
     T1 à~T6, ni la constante \code{PREVISION}, ni la règle de
@@ -15898,6 +16036,18 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     de~T3, légende de~T5b), sans changer aucune valeur calculée~; d'où,
     au commit \code{6502ac1}, les empreintes MD5 du script
     \code{02fa121fcacf322f111082a8d53d628b} et de l'aide
+    \code{3a2a6d6fc07c96b0cf689171667a8dc5}. L'issue~\#481 (commit
+    \code{5018492}) a remplacé la lecture de l'état de l'arbre par
+    la fonction \code{etat\_arbre} et ajouté l'arrêt décrits ci-dessus, et la ligne
+    «~Empreintes MD5~» affichée par T0 cite en outre l'aide
+    \code{outils\_etat\_arbre.R}, sans changer aucune grandeur de T1
+    à~T6, ni la constante \code{PREVISION}, ni la règle de lecture~L0,
+    ni l'aide \code{outils\_biais\_lissage.R}~; d'où, au commit
+    \code{5018492}, l'empreinte MD5 du script
+    \code{f49911511ca4c1727777316234447833}, celle de l'aide
+    \code{outils\_etat\_arbre.R}
+    \code{908f8e8dcc9f91430a0efed1663127a4}, celle de l'aide
+    \code{outils\_biais\_lissage.R} restant
     \code{3a2a6d6fc07c96b0cf689171667a8dc5}. Le passage n'a pas été
     rejoué avec ces versions~; sa sortie, que le commentaire cité résume
     sans reproduire T3 ni~T5b, porte, d'après le script au commit
@@ -16312,7 +16462,10 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     condition ne dépend ni de lambda ni des effectifs. Élargir la plage
     d'âges, regrouper des segments ou prendre ordre\_difference au plus
     égal au plus petit C cité.~», chaque segment cité étant suivi de
-    «~(âge(s) avec décès~: \ldots, C = \%d)~»~; \code{details}~:
+    «~(âge(s) avec décès~: \ldots, C = \%d)~» (message sous une transition
+    de la tête~; sous une transition du contrat, «~avec décès~» y devient,
+    aux deux endroits, «~avec événement de la transition~», par
+    \code{mot\_transition()}~; issue~\#479)~; \code{details}~:
     \code{plage\_ages}, \code{ordre\_difference}, \code{segments} (clés des
     segments cités), \code{decompte} (\code{integer}, $C$ de chaque
     segment cité), sans \code{parametre\_lissage}. Fin du message de
@@ -16557,7 +16710,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     (constat de mesure de la spécification, §~4~: $\hat q$ du segment
     \code{F} à 20~ans de R16 change au septième chiffre significatif sous
     la permutation de graine 22028715, rapporté).
-    Texte du moteur (\code{R/lissage.R}, recopié tel quel)~: «~Lissage,
+    Texte du moteur sous une transition de la tête (\code{R/lissage.R},
+    recopié tel quel)~: «~Lissage,
     \%s~: aucun décès observé sur \%s de la plage d'âges \%d à \%d (z =
     \%d). L'absence de décès y est compatible avec des taux arbitrairement
     petits~: la table lissée y suit approximativement le prolongement,
@@ -16571,7 +16725,14 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     premier \code{\%s} étant le segment cité, le second, pour chaque bord
     signalé, «~\%d cellule(s) consécutive(s) du bord inférieur (âge(s)
     \ldots)~» ou «~\ldots{} du bord supérieur \ldots~», deux bords joints
-    par «~et~», les âges séparés par une virgule. Sous
+    par «~et~», les âges séparés par une virgule. Sous une transition du
+    contrat (issue~\#479~; décision Q2~(a), M773), «~aucun décès~»,
+    «~L'absence de décès~», «~à la mortalité réelle~» et «~des décès sont
+    observés~» deviennent «~aucun événement de la transition~»,
+    «~L'absence d'événement de la transition~», «~au taux réel de la
+    transition~» et «~des événements de la transition sont observés~», et
+    le remède «~ou les fermer~» est retiré, la fermeture étant refusée au
+    plan sous une telle transition (issue~\#461). Sous
     \code{wh\_quadratique}, l'écart de bord est d'une autre nature~: un
     biais de lissage, de signe non fixé par la méthode, que les suites de
     bord sans décès ne repèrent pas~; il n'est pas signalé
@@ -21794,7 +21955,7 @@ les fichiers de \code{R/} s'évaluent à l'installation dans l'ordre
 alphabétique, \code{brut.R} avant \code{donnees.R}, et une lecture de
 \code{TRANSITIONS} lierait la validité de la fonction à la place du
 fichier appelant~; l'égalité des deux ensembles est un test unitaire.
-Les treize constantes de textes qui en dépendent sont des \textbf{jeux
+Les quatorze constantes de textes qui en dépendent sont des \textbf{jeux
 par porteur de l'état de départ}, de suffixe \code{\_PAR\_ETAT\_DE}~:
 neuf depuis l'issue~\#403, les sept qui portent la mention
 (\code{STATUTS\_LISSAGE\_POISSON\_}\allowbreak\code{PAR\_ETAT\_DE},
@@ -21813,7 +21974,10 @@ par le vocabulaire des événements
 (\code{STATUTS\_VALIDATION\_LISSEE\_}\allowbreak\code{PAR\_ETAT\_DE},
 \code{HYPOTHESE\_VALIDATION\_LISSEE\_}\allowbreak\code{PAR\_ETAT\_DE},
 \code{STATUTS\_LISSAGE\_}\allowbreak\code{PAR\_ETAT\_DE} et
-\code{HYPOTHESE\_LISSAGE\_POISSON\_}\allowbreak\code{PAR\_ETAT\_DE}).
+\code{HYPOTHESE\_LISSAGE\_POISSON\_}\allowbreak\code{PAR\_ETAT\_DE})~;
+un depuis l'issue~\#479, les mentions du rapport figé,
+\code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}
+(section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»).
 Chacun est une liste nommée
 \code{tete}, \code{contrat}, construite à l'installation par
 \code{jeux\_par\_etat\_de()} (un appel de la fonction de construction
@@ -21841,8 +22005,9 @@ dérivé de l'élément de même \code{etat\_de} de
 portant la mention~; la dérivation depuis l'autre élément, au même
 \code{etat\_de} de vocabulaire, donne la même table (test). Les mots des
 événements viennent d'une source unique,
-\code{vocabulaire\_transition()} (\code{R/brut.R}), lue à
-l'installation par six jeux~: les quatre ci-dessus,
+\code{vocabulaire\_transition()} (\code{R/brut.R}), qui lit
+\code{VOCABULAIRE\_TRANSITION}, lue à
+l'installation par six jeux depuis l'issue~\#460~: les quatre ci-dessus,
 \code{STATUTS\_HOMOGENEITE\_}\allowbreak\code{PAR\_ETAT\_DE} et
 \code{STATUTS\_VALIDATION\_POSITIONNEE\_}\allowbreak\code{PAR\_ETAT\_DE}~;
 sous \code{tete}, elle rend «~décès~» et «~l'âge moyen au décès~», et
@@ -21855,7 +22020,9 @@ la validation sous \code{positionnee}, 20 et~1 dans les statuts et
 l'hypothèse nulle sous \code{lissee}, 2 dans les statuts de
 \code{wh\_quadratique} et~1 dans l'hypothèse de \code{wh\_poisson},
 chaque chaîne comptée une fois quel que soit le nombre de ses mots
-remplacés (visa d'\code{actuary}, décision M749). Dans le présent document, le nom d'une table de
+remplacés (visa d'\code{actuary}, décision M749)~; depuis l'issue~\#479, elle
+compte dix formes (ci-dessous) et un septième jeu la lit, celui des mentions du
+rapport figé. Dans le présent document, le nom d'une table de
 statuts ou d'une hypothèse nulle sans suffixe (\code{STATUTS\_VALIDATION},
 \code{HYPOTHESE\_HOMOGENEITE}\ldots) désigne l'élément du jeu sous
 l'\code{etat\_de} de la construction (de même pour une hypothèse de
@@ -21884,10 +22051,59 @@ méthode et statuts de \code{coherence\_regularite} exclus du contrôle,
 parce qu'ils citent leurs sources). Le texte de la mention de rapport
 \code{validation\_unite\_contrat}, jamais émise sous une transition du
 contrat, reste inchangé, gardé par un test (décision D-460-1, M758).
-\textbf{Limite connue}~: le rapport figé (mentions et un titre de
-section) et des messages de refus ou d'avertissement parlent encore de
-décès et de mortalité sous une transition du contrat (issue~\#479~;
-décision D-460-2, M759).\par}
+\textbf{Rapport figé et messages} (issue~\#479~; décision D-460-2,
+M759~; spécification d'\code{actuary-approfondi}, commentaire
+7462753414 de l'issue~; visa d'\code{actuary}, M766). Jusqu'à
+l'issue~\#479, le rapport figé (onze mentions et un titre de
+section) et sept messages de refus ou d'avertissement parlaient encore
+de décès et de mortalité sous une transition du contrat~; depuis, ils
+emploient le vocabulaire des événements de la transition et
+l'intensité de transition, jamais «~force de mortalité~», et sous une
+transition de la tête leurs textes sont identiques au bit à ceux
+d'avant l'issue (\emph{constat} des tests,
+\code{tests/unitaires/}\allowbreak\code{test\_vocabulaire\_rapport.R}).
+La source des mots est \code{VOCABULAIRE\_TRANSITION}, dix formes par
+\code{etat\_de}~: \code{pluriel}, \code{singulier} et
+\code{age\_moyen} (issue~\#460), puis \code{de\_pluriel}
+(«~de décès~», «~d'événements de la transition~»),
+\code{de\_singulier} («~de décès~», «~d'événement de la
+transition~»), \code{force} («~la force de mortalité~», «~l'intensité
+de transition~»), \code{mortalite} («~la mortalité~», «~l'intensité de
+transition~»), \code{probabilites} («~probabilités de décès~»,
+«~probabilités de transition~»), \code{mortalite\_nulle}
+(«~mortalité nulle~», «~probabilité de transition nulle~») et
+\code{a\_mortalite\_reelle} («~à la mortalité réelle~», «~au taux réel
+de la transition~»), l'élision et l'article étant dans la forme. Les
+mentions du rapport la lisent à l'installation, par
+\code{vocabulaire\_transition()}~; les sept messages à l'exécution, par
+\code{mot\_transition()}, aide de message qui rend le même mot marqué
+UTF-8, inséré par \code{\%s} dans un gabarit constant de
+\code{formuler()}~: les refus \code{lissage\_interpolation\_deces\_nul},
+\code{lissage\_maximum\_inexistant},
+\code{lissage\_evenement\_sans\_exposition},
+\code{lissage\_effectif\_inferieur\_aux\_evenements},
+\code{lissage\_sans\_deces} et \code{positionnement\_sans\_deces},
+et l'avertissement \code{lissage\_bord\_sans\_deces}
+(section~\ref{sec:lissage-etape}),
+qui prennent l'\code{etat\_de} de la construction. Sous une transition du
+contrat, «~sans décès~» y devient «~sans événement de la transition~»,
+«~(âge(s) avec décès~: \ldots)~» «~(âge(s) avec événement de la
+transition~: \ldots)~», «~une table à mortalité nulle~» «~une table à
+probabilité de transition nulle~», et ainsi de suite selon la forme~; le
+remède «~ou les fermer~» de \code{lissage\_bord\_sans\_deces} n'y est
+pas cité, la fermeture étant refusée au plan sous une transition du
+contrat (décision Q2~(a), M773~; issue~\#461). Dans la mention
+d'unité non déterminée du rapport
+(\code{validation\_unite\_non\_determinee}), l'exemple «~comme un décès
+compté sur chacun de ses contrats~» n'est pas repris sous le contrat~:
+le phi est «~atteint quand les événements de la transition des contrats
+d'une même tête sont simultanés~» (décision Q1~(a), M772). Les citations
+d'une référence de place, comme le titre des Lignes directrices
+mortalité cité par \code{reference\_methode}, restent telles quelles
+(issue~\#483, M774). Les références de non-régression R1 à R20
+sont inchangées~: elles ne portent pas le rapport figé, et les deux
+plans sous une transition du contrat (R5 et R12) n'ont ni lissage ni
+positionnement.\par}
 Sous \code{lissee}, aucune ligne ne porte la mention (issue~\#329)~: les
 seules lignes de loi produites, \code{khi2\_pearson}/\allowbreak\code{p\_asymptotique}
 et \code{deviance}/\allowbreak\code{p\_asymptotique}, disent déjà
@@ -24620,7 +24836,16 @@ une copie de l'arbre du commit \code{a7c1117}, le constat donne les
 mêmes taux, les mêmes intervalles et la même lecture. L'en-tête du script
 a été réécrit ensuite, commentaires seuls (issue~\#402, commit
 \code{d43e8ea}~; aucune ligne de code exécutée changée), d'où l'empreinte
-\code{4bb197235fa5d83bf19e2a3c090f875d}.\par}
+\code{4bb197235fa5d83bf19e2a3c090f875d}. La lecture de l'état de
+l'arbre, affichée en tête de sortie (T0), a ensuite été confiée à
+la fonction \code{etat\_arbre} de l'aide
+\code{tests/mesures/}\allowbreak\code{outils\_etat\_arbre.R}, avec
+contrôle de la racine du dépôt (issue~\#481, commit \code{5018492}~;
+règle décrite au constat du biais de lissage,
+section~\ref{sec:lissage-quadratique}~; affichage seul, ce script
+n'ayant pas de mode \code{passage}), sans changer aucune ligne du
+calcul, d'où l'empreinte
+\code{a6ab49ae698265d29dbbab892cee30d5}.\par}
 
 \medskip
 \noindent
@@ -24738,7 +24963,22 @@ reproduites ici (E3.4)~; elles sont, avec la plateforme, dans le
 commentaire 7419876482 de la PR~\#456 (passage du 04/12/2026, sur
 l'arbre propre du commit \code{d43e8ea}, script d'empreinte MD5
 \code{ed4e239be6eecfc45a80a986d13b6f17}, aides
-\code{cac39c58ddf995755727d6ca03417178}). \textbf{Lecture du passage
+\code{cac39c58ddf995755727d6ca03417178}). Le script a été modifié
+après ce passage (issue~\#481, commit \code{5018492}~; décision du
+mainteneur du 06/12/2026, M785)~: l'état de l'arbre est lu par
+la fonction \code{etat\_arbre} de l'aide
+\code{tests/mesures/}\allowbreak\code{outils\_etat\_arbre.R}~; en mode
+\code{passage}, T0 devient un contrôle qui, s'il échoue, arrête le
+script avant tout calcul (règle décrite au constat du biais de
+lissage, section~\ref{sec:lissage-quadratique}~; constat de mesure de
+\code{docwriter} du 07/12/2026, à \code{2cfddc9}, copie \code{git
+archive} hors dépôt git~: bilan de deux tests dont un échec, code de
+sortie~1)~; la ligne des empreintes MD5 cite en outre cette aide. Ni
+les lignes du calcul, ni la prévision, ni la règle de lecture, ni
+l'aide \code{outils\_niveau\_homogeneite.R} ne changent~; d'où, au
+commit \code{5018492}, l'empreinte du script
+\code{b8af84787203407f548e85fd22258f10} et celle de l'aide
+\code{outils\_etat\_arbre.R} \code{908f8e8dcc9f91430a0efed1663127a4}. \textbf{Lecture du passage
 unique}~: (L4), anti-conservateur constaté (sens prévu par la loi limite)
 pour \code{E3a} et pour \code{E3b\_dom}~; (L5), \code{temoin} compatible
 avec~$\alpha$~; (L6), compatible avec le niveau prévu pour les trois
@@ -27984,6 +28224,45 @@ locale UTF-8), non une propriété démontrée.
 
 \medskip
 \noindent
+\textbf{Mentions selon l'état de départ} (issue~\#479~; spécification
+d'\code{actuary-approfondi}, commentaire 7462753414 de l'issue, forme
+F479~; décisions M772 à M774~; visa d'\code{actuary}, M766). Les textes
+fixes du rapport forment un jeu par porteur de l'état de départ,
+\code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE}
+(section~\ref{sec:validation-statistiques}), de 100~entrées par élément,
+aux mêmes noms dans le même ordre. Sous \code{tete}, elles sont
+identiques au bit aux 99~mentions d'avant l'issue, plus
+\code{titre\_homogeneite}, titre de la section \code{etape\_homogeneite},
+égal à celui de \code{SECTIONS\_RAPPORT}~; \code{MENTIONS\_RAPPORT}
+est cet élément \code{tete}, que lisent le présent document et les tests,
+et qu'aucun rendu ne lit. Sous \code{contrat}, douze entrées diffèrent,
+qui parlaient du décès ou de la mortalité~: \code{lissage\_conservation},
+\code{positionnement\_methode}, \code{positionnement\_forme},
+\code{positionnement\_ecart\_note}, \code{homogeneite\_portee},
+\code{validation\_positionnee}, \code{validation\_h0\_positionnee},
+\code{validation\_h0\_lissee}, \code{validation\_hypotheses\_tests\_lissee},
+\code{validation\_monte\_carlo\_positionnee},
+\code{validation\_unite\_non\_determinee} et \code{titre\_homogeneite}~;
+leurs mots viennent de \code{vocabulaire\_transition()} («~événements de
+la transition~», «~l'intensité de transition~», «~probabilités de
+transition~»), et la mention d'unité non déterminée n'y reprend pas
+l'exemple du décès compté sur chacun des contrats (décision M772). Le
+rendu n'est pas recalculé~: \code{ecrire\_rapport()} lit l'état de départ
+de la transition de l'objet par \code{etat\_de\_rapport()}~:
+\code{fiche/transition\_code}, dans le périmètre de l'empreinte du
+résultat, cherché dans \code{TRANSITIONS}, dont la colonne
+\code{etat\_de} donne l'élément (contrôle~7 ci-dessous)~; l'élément est
+choisi une fois et passé, par l'argument \code{m}, à chaque fonction du
+rendu (\code{titre\_section()}, \code{corps\_section()},
+\code{corps\_table\_finale()}, \code{mention\_unite()},
+\code{lignes\_racines()}). Aucune quantité n'est ajoutée à l'objet
+(ADR 0012). Sous une transition de la tête, le rapport est identique
+octet à octet à celui d'avant l'issue, hors les deux lignes de l'empreinte du code
+(\emph{constat} de l'audit de l'issue sur six plans)~; les citations des
+mentions dans la présente section sont celles de l'élément \code{tete}.
+
+\medskip
+\noindent
 \textbf{Contrôles avant l'écriture} (\code{controler\_rapport()}~; ADR 0012,
 point~2.5, seconde annotation du 24/10/2026, (b)~3 et~4, et seconde
 annotation du 16/11/2026, (a) et~(b)). Dans cet ordre, le premier
@@ -28295,6 +28574,20 @@ module \code{rapport} (tableau~\ref{tab:refus-rapport})~:
     ici (\code{dim()} d'une ligne de moins), ou la construction s'arrêtait
     sur une erreur R (\code{dim()} d'une ligne de plus) (\emph{constat} de
     mesure sur le code qui précède l'issue~\#312).
+  \item \textbf{état de départ} (issue~\#479~; forme F479, contrôle
+    accepté par \code{actuary} à ce rang, après les six autres)~:
+    \code{etat\_de\_rapport()} exige que \code{fiche/transition\_code},
+    lu par \code{lire\_chemin()}, soit une chaîne unique non manquante
+    présente une seule fois dans la colonne \code{code} de
+    \code{TRANSITIONS}, et rend l'\code{etat\_de} de cette ligne, qui
+    choisit les mentions du rapport~; sinon refus
+    \code{rapport\_objet\_invalide} (champ absent, \code{NA}, inconnu,
+    de longueur 0 ou~2, numérique, fiche sans ce champ~; \emph{constat}
+    des tests). Le champ étant dans le périmètre de l'empreinte du
+    résultat, son altération sur un objet construit est refusée avant, au
+    contrôle~3~; le contrôle~7 ne lit qu'une clé de la fiche dans un
+    catalogue du moteur, sans calcul, colonnes de \code{TRANSITIONS} lues
+    par \code{.subset2()}.
 \end{enumerate}
 
 \medskip
@@ -28497,6 +28790,7 @@ rend \code{construire\_table()}, ne déclenche aucun dispatch~;
 \code{objet\_modifie}, contrôle~6 (nombre de lignes) & «~Rapport figé~: objet modifié après sa construction~: etapes/donnees/resultat/lignes\_conservees (copie de l'entrée, hors de l'empreinte du résultat) compte [nombre lu, ou NA] ligne(s) au lieu de [longueur], longueur de etapes/donnees/resultat/numeros\_conserves. Le rapport ne restitue un objet que tel que construire\_table() l'a rendu.~» & \code{chemin}, \code{lu}, \code{attendu} (entiers) \\
 \code{objet\_modifie}, contrôle~6 (colonne de rôle manquante) & «~Rapport figé~: objet modifié après sa construction~: etapes/donnees/resultat/lignes\_conservees (copie de l'entrée, hors de l'empreinte du résultat) ne porte pas la ou les colonne(s) [colonnes, entre guillemets], déclarée(s) par fiche/roles. Le rapport ne restitue un objet que tel que construire\_table() l'a rendu.~» & \code{chemin}, \code{colonnes} \\
 \code{objet\_modifie}, contrôle~6 (absence) & «~Rapport figé~: objet modifié après sa construction~: etapes/donnees/resultat/lignes\_conservees (copie de l'entrée, hors de l'empreinte du résultat) est absente, alors que etapes/donnees/resultat/numeros\_conserves établit [longueur] ligne(s) conservée(s). Le rapport ne restitue un objet que tel que construire\_table() l'a rendu.~» & \code{chemin}, \code{lu} «~absente~», \code{attendu} «~data.frame~» \\
+\code{rapport\_objet\_invalide}, contrôle~7 (état de départ) & «~Rapport figé~: fiche/\allowbreak{}transition\_code vaut [valeur décrite, ou «~absente~»] au lieu d'un code de transition du catalogue ([codes de \code{TRANSITIONS}, entre guillemets])~: l'état de départ, qui choisit les mentions du rapport, n'est pas déterminé.~» & \code{chemin} «~fiche/\allowbreak{}transition\_code~», \code{lu}, \code{attendu} (codes) \\
 \end{longtable}
 }
 
@@ -28628,7 +28922,7 @@ restituée en entier, y compris ce qu'elle recopie d'une étape.
 \code{etape\_lissage} & Étape lissage~: lissage de Whittaker-Henderson et table lissée & etape & étape \code{lissage}~: \code{etapes/lissage}, précédée de mentions fixes selon la méthode (ci-dessous~; section~\ref{sec:lissage}) \\
 \code{etape\_}\allowbreak\code{positionnement} & Étape positionnement~: positionnement par SMR sur une table de référence et table positionnée & etape & étape \code{positionnement}~: \code{etapes/}\allowbreak\code{positionnement}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:positionnement-etape}) \\
 \code{etape\_fermeture} & Étape fermeture~: âge de raccordement, âge de fin de table, zone fermée, observations en zone fermée et sensibilité des espérances de vie et des facteurs de rente (variantes de fermeture) & etape & étape \code{fermeture}~: \code{etapes/fermeture}, précédée d'un paragraphe fixe de portée (ci-dessous~; section~\ref{sec:fermeture}) \\
-\code{etape\_}\allowbreak\code{homogeneite} & Étape homogeneite~: test d'homogénéité entre segments (tests du score conditionnels aux décès de chaque strate) & etape & étape \code{homogeneite}~: \code{etapes/homogeneite}, précédée d'une mention fixe (ci-dessous~; section~\ref{sec:homogeneite}) \\
+\code{etape\_}\allowbreak\code{homogeneite} & Étape homogeneite~: test d'homogénéité entre segments (tests du score conditionnels aux décès de chaque strate)~; sous une transition du contrat, «~aux événements de la transition de chaque strate~» (mention \code{titre\_homogeneite}, issue~\#479) & etape & étape \code{homogeneite}~: \code{etapes/homogeneite}, précédée d'une mention fixe (ci-dessous~; section~\ref{sec:homogeneite}) \\
 \code{etape\_coherence\_}\allowbreak\code{regularite} & Étape coherence\_regularite~: cohérence des taux et régularité de la table construite et des tables de référence déclarées, cohérence des taux de la table finale sous une fermeture (Lignes directrices, chap.~4, II et III.1) & etape & étape \code{coherence\_regularite}~: \code{etapes/}\allowbreak\code{coherence\_regularite}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:coherence-regularite}) \\
 \code{etape\_validation} & Étape validation~: statistiques de validation de la table de référence prise telle quelle (titre propre à la relation sous \code{ajustee\_hors\_outil}, \code{positionnee} et \code{lissee}, ci-dessous) & etape & étape \code{validation}~: \code{etapes/validation}, précédée de mentions fixes (ci-dessous) \\
 \code{etape\_importance\_}\allowbreak\code{exclusions} & Étape importance\_exclusions~: importance des exclusions (volumes, événements, exposition et SMR des lignes exclues) & etape & étape \code{importance\_exclusions}~: \code{etapes/}\allowbreak\code{importance\_exclusions}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:importance-exclusions}) \\
@@ -28977,12 +29271,13 @@ pas produites si le ddl vaut~0 (\code{contraint\_par\_lissage})~; l'hypothèse n
 tenue pour fixe, asymptotique sous le modèle de survie, et, sous
 \code{positionnee}, sa forme à $\theta_s$ inconnu, conditionnelle aux décès
 de chaque segment (mention \code{validation\_h0\_positionnee}), ou, sous
-\code{lissee}, le texte de l'élément \code{tete} de
+\code{lissee}, le texte de l'élément de même \code{etat\_de} de
 \code{HYPOTHESE\_VALIDATION\_LISSEE\_}\allowbreak\code{PAR\_ETAT\_DE} (mention
-\code{validation\_h0\_lissee}, copie gardée égale par un test, le module
+\code{validation\_h0\_lissee}, copie gardée égale par un test pour chacun
+des deux éléments, le module
 \code{rapport} étant évalué avant le module \code{validation} à
-l'installation~; le rapport figé garde ce texte sous une transition du
-contrat, son élément \code{contrat} n'y étant pas repris, issue~\#479)~; sous
+l'installation~; avant l'issue~\#479, le rapport figé gardait le texte de
+l'élément \code{tete} sous une transition du contrat)~; sous
 \code{independante} et \code{positionnee}, «~Les p-valeurs asymptotiques et exactes
 des signes, des suites et de Wilcoxon reposent sur une hypothèse qui n'est
 pas H0 (i) (colonne statut)~; seules les p-valeurs de Monte-Carlo ont un
@@ -29461,7 +29756,7 @@ des octets pour deux écritures du même objet, pour deux constructions
 identiques hors \code{execution}, sous d'autres valeurs de \code{OutDec},
 \code{scipen} et \code{digits}, sous la locale C en cours de session et
 après \code{saveRDS()} puis \code{readRDS()}~; l'objet inchangé par
-l'écriture~; chaque refus des six contrôles, avec son motif, son module
+l'écriture~; chaque refus des six premiers contrôles, avec son motif, son module
 et ses \code{details}, dont un double altéré d'un ulp, un attribut ajouté et
 une valeur de version ou d'empreinte à décrire~; la citation, selon la
 règle unique des refus, de classes, de valeurs de version (VT, FF, NEL,
@@ -29551,7 +29846,27 @@ validation et \code{retraits} de l'importance des exclusions), et vérifie que l
 refait les mêmes contrôles du document sur le plan de R10 lu sur TV~88-90
 embarquée (issue~\#303~; section~\ref{sec:verifications-construction}).
 \code{tests/controles/locale\_c.R} compare les octets du rapport de chacun des plans de référence sous
-les deux locales.\par}
+les deux locales. \code{tests/unitaires/}\allowbreak\code{test\_vocabulaire\_rapport.R}
+(issue~\#479) vérifie les deux éléments de
+\code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE}~: élément \code{tete} identique
+au bit aux 99~mentions d'avant l'issue (MD5 calculé sur la version
+\code{0bfd986}) et titre égal à celui de \code{SECTIONS\_RAPPORT}~;
+élément \code{contrat} aux mêmes clés, ses douze entrées visées égales à
+l'élément \code{tete} substitué selon la spécification, les autres
+identiques~; puis, sur six objets construits sous une transition du
+contrat et leurs pendants sous la tête, qu'aucun rapport sous le contrat
+ne contient «~décès~» ni «~mortalit~» hors la citation des Lignes
+directrices mortalité (issue~\#483), et que chaque rapport porte les
+mentions et le titre de son élément et aucune de l'autre~; le
+contrôle~7 (\code{etat\_de\_rapport()}~: chaque code de
+\code{TRANSITIONS}, et le refus \code{rapport\_objet\_invalide} d'un
+code absent, \code{NA}, inconnu, de longueur 0 ou~2, numérique, ou d'une
+fiche absente)~; les dix formes de \code{VOCABULAIRE\_TRANSITION} et les
+gardes de \code{mot\_transition()}~; enfin les sept messages, déclenchés
+de bout en bout par \code{construire\_table()} sous chaque transition~:
+identiques au bit sous la tête à ceux de \code{0bfd986}, substitués sous
+le contrat, sans «~décès~» ni «~mortalit~», le remède «~ou les fermer~»
+présent sous la tête seulement.\par}
 
 \subsection{Fonctions du module}
 \label{sec:fonctions-rapport}
@@ -29647,24 +29962,26 @@ les deux locales.\par}
 \catalogue{fonctions-rapport}{lire\_fiche()} & exportée & octets & fiche relue, dont le rejeu est \code{construire\_table(donnees, f\$roles, f\$plan, f\$provenance, tables\_reference)}, outillé par \code{rejouer\_fiche()}~; ne contrôle pas \code{version\_fiche} \\
 \catalogue{fonctions-rapport}{SECTIONS\_RAPPORT} & constante & --- & les sections du rapport figé, dans l'ordre~: identifiant, titre, nature, étape, racines, renvois (tableau~\ref{tab:sections-rapport}) \\
 \catalogue{fonctions-rapport}{CHEMINS\_STRUCTURE\_SEULE} & constante & --- & tables dont le volume croît avec la base, citées par chemin, type et dimension, sans leurs valeurs \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & textes fixes du rapport figé, aux noms ASCII, marqués UTF-8 (section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 100~entrées par élément, aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, douze entrées au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite}~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 100~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{STYLE\_RAPPORT} & constante & --- & feuille de style en ligne de l'en-tête du document \\
 \catalogue{fonctions-rapport}{echapper\_html()} & interne & textes & \code{\&}, puis \code{<}, \code{>}, \code{"} remplacés par leurs entités~; marque UTF-8 conservée \\
 \catalogue{fonctions-rapport}{texte\_valeurs()} & interne & valeurs, chemin & type et texte de l'écrivain unique en forme \code{"texte"}, une valeur par ligne, marqué UTF-8 \\
 \catalogue{fonctions-rapport}{texte\_entier()} & interne & entier, chemin & dimension (\code{.row\_names\_info()}, \code{longueur\_lue()}) écrite par l'écrivain \\
 \catalogue{fonctions-rapport}{decrire\_valeur()} & interne & valeur & valeur décrite pour un refus~: écriture et type d'un atomique de longueur~1 sans attribut, sinon type et classes~; \code{NULL} pour \code{NULL} \\
 \catalogue{fonctions-rapport}{valeur\_message()} & interne & valeur & la chaîne elle-même si elle est unique et sans caractère de contrôle, «~absente~» si \code{NULL}, sinon \code{decrire\_valeur()}~: message sur une ligne \\
-\catalogue{fonctions-rapport}{controler\_rapport()} & interne & objet & les six contrôles avant l'écriture et leurs refus nommés (tableau~\ref{tab:refus-rapport}), le cinquième par \code{controler\_forme\_hors\_resultat()} (issue~\#141), le sixième, sur les lignes conservées, par la fonction de ce tableau qui leur est consacrée (issue~\#294)~; champs de la fiche lus par \code{lire\_champ()} (contrôles~2 et~3), si bien qu'une classe ou un nom d'encodage \code{bytes} dans le périmètre de l'empreinte du résultat donne \code{objet\_modifie} au lieu d'une erreur R (issue~\#128)~; racines «~non produites~» du contrôle~4 lues par \code{lire\_chemin()} (issue~\#301)~; lecture sans dispatch dans les six contrôles (issue~\#313, section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{controler\_rapport()} & interne & objet & les sept contrôles avant l'écriture et leurs refus nommés (tableau~\ref{tab:refus-rapport}), le cinquième par \code{controler\_forme\_hors\_resultat()} (issue~\#141), le sixième, sur les lignes conservées, par la fonction de ce tableau qui leur est consacrée (issue~\#294), le septième, sur l'état de départ, par \code{etat\_de\_rapport()} (issue~\#479)~; champs de la fiche lus par \code{lire\_champ()} (contrôles~2 et~3), si bien qu'une classe ou un nom d'encodage \code{bytes} dans le périmètre de l'empreinte du résultat donne \code{objet\_modifie} au lieu d'une erreur R (issue~\#128)~; racines «~non produites~» du contrôle~4 lues par \code{lire\_chemin()} (issue~\#301)~; lecture sans dispatch dans les sept contrôles (issue~\#313, section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{etat\_de\_rapport()} & interne & objet & contrôle~7 de \code{controler\_rapport()}~: \code{fiche/transition\_code}, lu par \code{lire\_chemin()}, chaîne unique non \code{NA} présente une seule fois dans \code{TRANSITIONS\$code}~; rend l'\code{etat\_de} de sa ligne (\code{"tete"} ou \code{"contrat"}), qui choisit l'élément de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~; sinon refus \code{rapport\_objet\_invalide}, \code{details} \code{chemin}, \code{lu}, \code{attendu} (codes)~; colonnes de \code{TRANSITIONS} lues par \code{.subset2()}~; aucun calcul (issue~\#479, section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{table\_colonnes()} & interne & \code{data.frame}, chemin & table de colonnes HTML~: légende, en-tête (nom, type), une ligne par ligne de l'objet~; nombre de lignes, noms et colonnes lus sans dispatch (issue~\#313) \\
-\catalogue{fonctions-rapport}{lignes\_racines()} & interne & objet, racines, insertions & tables de lignes et de colonnes des racines, dans l'ordre de l'objet~; structure seule pour \code{CHEMINS\_STRUCTURE\_SEULE}, nombre de lignes et noms d'un \code{data.frame} lus sans dispatch (issue~\#294), comme tout l'objet depuis l'issue~\#313~; «~absent de l'objet~»~; valeur de classe d'encodage \code{bytes} passée à l'écrivain, qui la refuse (\code{type\_non\_canonique}~; issue~\#128) \\
-\catalogue{fonctions-rapport}{mention\_unite()} & interne & objet & mention d'unité des sections des étapes \code{positionnement}, \code{homogeneite}, \code{validation} et \code{importance\_exclusions}, si \code{fiche/avertissement\_unite} est une chaîne unique non manquante~: \code{validation\_unite\_contrat} sous l'unité d'observation \code{contrat}, \code{validation\_unite\_}\allowbreak\code{non\_determinee} sous \code{non\_determinee}~; rien sinon \\
+\catalogue{fonctions-rapport}{lignes\_racines()} & interne & objet, racines, mentions \code{m}, insertions & tables de lignes et de colonnes des racines, dans l'ordre de l'objet~; structure seule pour \code{CHEMINS\_STRUCTURE\_SEULE}, nombre de lignes et noms d'un \code{data.frame} lus sans dispatch (issue~\#294), comme tout l'objet depuis l'issue~\#313~; «~absent de l'objet~»~; valeur de classe d'encodage \code{bytes} passée à l'écrivain, qui la refuse (\code{type\_non\_canonique}~; issue~\#128) \\
+\catalogue{fonctions-rapport}{mention\_unite()} & interne & objet, mentions \code{m} & mention d'unité des sections des étapes \code{positionnement}, \code{homogeneite}, \code{validation} et \code{importance\_exclusions}, si \code{fiche/avertissement\_unite} est une chaîne unique non manquante~: \code{validation\_unite\_contrat} sous l'unité d'observation \code{contrat}, \code{validation\_unite\_}\allowbreak\code{non\_determinee} sous \code{non\_determinee}~; rien sinon \\
 \catalogue{fonctions-rapport}{paragraphe()} & interne & textes & paragraphe HTML, texte échappé \\
 \catalogue{fonctions-rapport}{element\_liste()} & interne & textes & élément de liste HTML, texte échappé \\
-\catalogue{fonctions-rapport}{corps\_section()} & interne & objet, rang de la section & corps HTML d'une section de \code{SECTIONS\_RAPPORT}, la section \code{table\_finale} étant rendue par la fonction suivante~; erreur de programmation pour une section sans rendu, une relation de l'étape \code{validation} ou une méthode de positionnement sans mentions \\
-\catalogue{fonctions-rapport}{corps\_table\_finale()} & interne & objet, racines de la section & corps HTML de la section \code{table\_finale}~: mention de la table absente, de la table non fermée, ou, par ligne de \code{table/zone\_fermee}, mention de la zone fermée puis phrase neutre, valeurs écrites par l'écrivain, sans calcul~; puis les racines~; toujours la mention des comparaisons (section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{corps\_section()} & interne & objet, rang de la section, mentions \code{m} & corps HTML d'une section de \code{SECTIONS\_RAPPORT}, la section \code{table\_finale} étant rendue par la fonction suivante~; erreur de programmation pour une section sans rendu, une relation de l'étape \code{validation} ou une méthode de positionnement sans mentions \\
+\catalogue{fonctions-rapport}{corps\_table\_finale()} & interne & objet, racines de la section, mentions \code{m} & corps HTML de la section \code{table\_finale}~: mention de la table absente, de la table non fermée, ou, par ligne de \code{table/zone\_fermee}, mention de la zone fermée puis phrase neutre, valeurs écrites par l'écrivain, sans calcul~; puis les racines~; toujours la mention des comparaisons (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{relation\_lue()} & interne & valeur lue & la relation de l'étape \code{validation} si c'est une chaîne unique non manquante, \code{""} sinon (valeur sans mentions, erreur de programmation des \code{switch} qui la lisent) \\
-\catalogue{fonctions-rapport}{titre\_section()} & interne & objet, rang de la section & titre de la section~: celui de \code{SECTIONS\_RAPPORT}, sauf \code{etape\_validation} d'un objet qui porte l'étape, dont le titre suit la relation (quatre valeurs, erreur de programmation par défaut~; issues~\#167 et~\#224) \\
-\catalogue{fonctions-rapport}{ecrire\_rapport()} & exportée & objet \code{construction} & octets UTF-8 du rapport figé HTML, après \code{controler\_rapport()}~; aucun calcul, aucune date~; objet lu sans dispatch, par elle et par les fonctions du rendu (issue~\#313~; section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{titre\_section()} & interne & objet, rang de la section, mentions \code{m} & titre de la section~: celui de \code{SECTIONS\_RAPPORT}, sauf \code{etape\_homogeneite}, dont le titre est la mention \code{titre\_homogeneite} de \code{m} (issue~\#479), et \code{etape\_validation} d'un objet qui porte l'étape, dont le titre suit la relation (quatre valeurs, erreur de programmation par défaut~; issues~\#167 et~\#224) \\
+\catalogue{fonctions-rapport}{ecrire\_rapport()} & exportée & objet \code{construction} & octets UTF-8 du rapport figé HTML, après \code{controler\_rapport()}~; mentions de l'élément de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE} choisi une fois par \code{etat\_de\_rapport()} et passé à chaque rendu (issue~\#479)~; aucun calcul, aucune date~; objet lu sans dispatch, par elle et par les fonctions du rendu (issue~\#313~; section~\ref{sec:rapport-fige}) \\
 \end{longtable}
 }
 

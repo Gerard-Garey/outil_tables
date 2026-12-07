@@ -2587,7 +2587,14 @@ refus_353 <- function(x, valeur) {
     if (!isTRUE(ok)) return(ok)
     if (!identical(r$details, list(role = "exposition_centrale", valeur = valeur, limite = .Machine$double.xmax / 2)))
       return(paste("détails :", paste(unlist(r$details), collapse = ", ")))
-    if (length(x$av)) return(paste("avertissements de R :", paste(x$av, collapse = " / ")))
+    # L'avertissement de traduction « strings not representable in native
+    # encoding », levé hors UTF-8 au premier usage de textes du moteur dans la
+    # session, n'est pas un avertissement de calcul : écarté du relevé, comme
+    # dans test_attendus_hors_plage.R. Le fichier exécuté seul sous la locale C
+    # (ou en processus fils, #478) le voyait ici ; en séquentiel, un fichier
+    # antérieur l'avait déjà levé (mesuré).
+    av <- x$av[!grepl("not representable in native encoding", x$av, fixed = TRUE)]
+    if (length(av)) return(paste("avertissements de R :", paste(av, collapse = " / ")))
     TRUE
   } else if (inherits(r, "error")) paste("erreur de R :", conditionMessage(r)) else "aucun refus levé"
 }

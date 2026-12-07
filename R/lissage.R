@@ -765,17 +765,17 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
   if (length(interpolation_nulle))
     refuser("lissage", "lissage_interpolation_deces_nul",
             formuler(paste("Lissage : %d segment(s) comptent exactement z = %d cellule(s) exposée(s) (E^c > 0), dont au",
-                           "moins une sans décès, sur la plage d'âges %d à %d : %s. La vraisemblance de Poisson",
-                           "pénalisée y interpole les taux bruts et ln mu tend vers -infini aux cellules sans décès :",
+                           "moins une sans %s, sur la plage d'âges %d à %d : %s. La vraisemblance de Poisson",
+                           "pénalisée y interpole les taux bruts et ln mu tend vers -infini aux cellules sans %s :",
                            "aucun maximum fini, aucune table lissée n'est produite (élargir la plage d'âges ou réduire",
                            "l'ordre des différences)."),
-                     length(interpolation_nulle), as.integer(z), p1, p2,
+                     length(interpolation_nulle), as.integer(z), mot_transition("singulier", etat_de), p1, p2,
                      paste(paste0(segments_cites(interpolation_nulle), vapply(interpolation_nulle, function(s) {
                        i <- par_segment[[s]]
-                       formuler(" (âge(s) sans décès : %s)",
+                       formuler(" (âge(s) sans %s : %s)", mot_transition("singulier", etat_de),
                                 paste(vapply(i[pondere[i] & D[i] == 0], function(j) formuler("%d", cel$age[j]), ""),
                                       collapse = ", "))
-                     }, "")), collapse = " ; ")),
+                     }, "")), collapse = " ; "), mot_transition("singulier", etat_de)),
             list(plage_ages = plage_ages, ordre_difference = z, segments = segs[interpolation_nulle, , drop = FALSE]))
   # C < z : aucun maximum fini, quels que soient lambda et les effectifs (#247).
   decompte <- vapply(par_segment, function(i) decompte_maximum(pondere[i], D[i] > 0), 0L, USE.NAMES = FALSE)
@@ -784,17 +784,17 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
     refuser("lissage", "lissage_maximum_inexistant",
             formuler(paste("Lissage : %d segment(s) sans maximum fini de la vraisemblance de Poisson pénalisée sur la",
                            "plage d'âges %d à %d (z = %d) : %s. Le maximum existe si et seulement si C >= z, C décompte",
-                           "des blocs de cellules exposées consécutives avec décès (un bloc de L cellules compte L s'il",
+                           "des blocs de cellules exposées consécutives avec %s (un bloc de L cellules compte L s'il",
                            "contient la première ou la dernière cellule exposée, sinon L arrondi au pair supérieur) ; la",
                            "condition ne dépend ni de lambda ni des effectifs. Élargir la plage d'âges, regrouper des",
                            "segments ou prendre ordre_difference au plus égal au plus petit C cité."),
                      length(sans_maximum), p1, p2, as.integer(z),
                      paste(paste0(segments_cites(sans_maximum), vapply(sans_maximum, function(s) {
                        i <- par_segment[[s]]
-                       formuler(" (âge(s) avec décès : %s, C = %d)",
+                       formuler(" (âge(s) avec %s : %s, C = %d)", mot_transition("singulier", etat_de),
                                 paste(vapply(i[pondere[i] & D[i] > 0], function(j) formuler("%d", cel$age[j]), ""),
                                       collapse = ", "), decompte[s])
-                     }, "")), collapse = " ; ")),
+                     }, "")), collapse = " ; "), mot_transition("singulier", etat_de)),
             list(plage_ages = plage_ages, ordre_difference = z, segments = segs[sans_maximum, , drop = FALSE],
                  decompte = decompte[sans_maximum]))
 
@@ -961,16 +961,16 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
       signales <- names(suites)[lengths(suites) > 0L]
       if (!length(signales)) next
       avert <- avertir(avert, "lissage", "lissage_bord_sans_deces",
-                       formuler(paste("Lissage, %s : aucun décès observé sur %s de la plage d'âges %d à %d (z = %d).",
-                                      "L'absence de décès y est compatible avec des taux arbitrairement petits : la",
+                       formuler(paste("Lissage, %s : aucun %s observé sur %s de la plage d'âges %d à %d (z = %d).",
+                                      "L'absence %s y est compatible avec des taux arbitrairement petits : la",
                                       "table lissée y suit approximativement le prolongement, ajusté sur les âges",
                                       "voisins, de la partie non pénalisée du lissage (polynôme de degré z - 1 en ln",
-                                      "mu), et peut y être très inférieure à la mortalité réelle sans qu'aucun refus",
+                                      "mu), et peut y être très inférieure %s sans qu'aucun refus",
                                       "ni la validation ne le signale (lire qx et borne_sup_credibilite de la table",
                                       "lissée à ces âges). Remèdes : restreindre la plage d'âges aux âges où des",
-                                      "décès sont observés, réduire l'ordre des différences, ou raccorder ces âges à",
-                                      "une table de référence ou les fermer. Aucune valeur n'est modifiée."),
-                                segments_cites(s),
+                                      "%s sont observés, réduire l'ordre des différences, ou raccorder ces âges à",
+                                      "une table de référence%s. Aucune valeur n'est modifiée."),
+                                segments_cites(s), mot_transition("singulier", etat_de),
                                 paste(vapply(signales, function(b) {
                                   j <- i[suites[[b]]]
                                   formuler("%d cellule(s) consécutive(s) du bord %s (âge(s) %s)", length(j),
@@ -978,7 +978,12 @@ lisser_segments_poisson <- function(cel, g_seg, segs, par_segment, segmentation,
                                            paste(vapply(j, function(k) formuler("%d", cel$age[k]), ""),
                                                  collapse = ", "))
                                 }, ""), collapse = " et "),
-                                p1, p2, as.integer(z)),
+                                p1, p2, as.integer(z), mot_transition("de_singulier", etat_de),
+                                mot_transition("a_mortalite_reelle", etat_de), mot_transition("pluriel", etat_de),
+                                # Fermeture refusée sous une transition du
+                                # contrat (construire_table(), #461) : remède
+                                # cité sous la tête seulement (#479, Q2, M773).
+                                if (identical(etat_de, "tete")) formuler(" ou les fermer") else formuler("")),
                        sum(lengths(suites)))
     }
   if (any(arrondi))
@@ -1118,14 +1123,14 @@ calculer_lissage <- function(exposition, brut, segmentation, convention, methode
       seg_se <- unique(g_seg[sans_expo])
       refuser("lissage", "lissage_evenement_sans_exposition",
               formuler(paste("Lissage : %d cellule(s) de la plage d'âges %d à %d sans exposition centrale (E^c = 0) qui",
-                             "comptent des décès : %s. La vraisemblance de Poisson y est nulle quel que soit mu (attendu",
-                             "E^c mu nul, décès observés) : le lissage est refusé."),
-                       length(sans_expo), p1, p2,
+                             "comptent des %s : %s. La vraisemblance de Poisson y est nulle quel que soit mu (attendu",
+                             "E^c mu nul, %s observés) : le lissage est refusé."),
+                       length(sans_expo), p1, p2, mot_transition("pluriel", etat_de),
                        paste(paste0(segments_cites(seg_se), vapply(seg_se, function(s) {
                          i <- sans_expo[g_seg[sans_expo] == s]
                          formuler(" (%s)", paste(vapply(i, function(j) formuler("âge %d : D = %d", cel$age[j], D[j]), ""),
                                                  collapse = ", "))
-                       }, "")), collapse = " ; ")),
+                       }, "")), collapse = " ; "), mot_transition("pluriel", etat_de)),
               list(plage_ages = plage_ages, segments = segs[seg_se, , drop = FALSE], age = cel$age[sans_expo],
                    evenements = D[sans_expo]))
     }
@@ -1147,9 +1152,9 @@ calculer_lissage <- function(exposition, brut, segmentation, convention, methode
       seg_inf <- unique(g_seg[inferieur])
       refuser("lissage", "lissage_effectif_inferieur_aux_evenements",
               formuler(paste("Lissage : %d cellule(s) de la plage d'âges %d à %d dont l'exposition initiale est",
-                             "inférieure au nombre de décès (état effectif_inferieur_aux_evenements de l'estimateur",
+                             "inférieure au nombre %s (état effectif_inferieur_aux_evenements de l'estimateur",
                              "binomial : q^ = D / E^i n'est pas défini) : %s. Le lissage quadratique est refusé."),
-                       length(inferieur), p1, p2,
+                       length(inferieur), p1, p2, mot_transition("de_pluriel", etat_de),
                        paste(paste0(segments_cites(seg_inf), vapply(seg_inf, function(s) {
                          i <- inferieur[g_seg[inferieur] == s]
                          formuler(" (%s)", paste(vapply(i, function(j)
@@ -1214,9 +1219,10 @@ calculer_lissage <- function(exposition, brut, segmentation, convention, methode
   sans_deces <- which(deces == 0)
   if (length(sans_deces))
     refuser("lissage", "lissage_sans_deces",
-            formuler(paste("Lissage : %d segment(s) sans décès observé sur la plage d'âges %d à %d : %s. La table",
-                           "lissée serait à mortalité nulle : le lissage est refusé."),
-                     length(sans_deces), p1, p2, paste(segments_cites(sans_deces), collapse = " ; ")),
+            formuler(paste("Lissage : %d segment(s) sans %s observé sur la plage d'âges %d à %d : %s. La table",
+                           "lissée serait à %s : le lissage est refusé."),
+                     length(sans_deces), mot_transition("singulier", etat_de), p1, p2,
+                     paste(segments_cites(sans_deces), collapse = " ; "), mot_transition("mortalite_nulle", etat_de)),
             list(plage_ages = plage_ages, segments = segs[sans_deces, , drop = FALSE]))
 
   x <- cel$age

@@ -370,13 +370,13 @@ occurrences_jeux_403 <- function(dossier) {
   }
   fautes
 }
-verifier("#403 F403 (d) garde sur le code : dans R/*.R, chaque symbole de jeu (suffixe _PAR_ETAT_DE) est sa définition de premier niveau par jeux_par_etat_de() ou le premier argument de selon_etat_de() ; treize définitions (neuf de #403, quatre de #460 : STATUTS_VALIDATION_LISSEE, HYPOTHESE_VALIDATION_LISSEE, STATUTS_LISSAGE, HYPOTHESE_LISSAGE_POISSON)",
+verifier("#403 F403 (d) garde sur le code : dans R/*.R, chaque symbole de jeu (suffixe _PAR_ETAT_DE) est sa définition de premier niveau par jeux_par_etat_de() ou le premier argument de selon_etat_de() ; quatorze définitions (neuf de #403, quatre de #460 : STATUTS_VALIDATION_LISSEE, HYPOTHESE_VALIDATION_LISSEE, STATUTS_LISSAGE, HYPOTHESE_LISSAGE_POISSON ; une de #479 : MENTIONS_RAPPORT)",
   {
     o <- occurrences_jeux_403(file.path(RACINE, "R"))
     defs <- unlist(lapply(list.files(file.path(RACINE, "R"), pattern = "\\.[Rr]$", full.names = TRUE), function(f)
       grep("^[A-Z_]+_PAR_ETAT_DE <- jeux_par_etat_de\\(", readLines(f, encoding = "UTF-8", warn = FALSE), value = TRUE)))
     if (length(o)) paste("occurrences hors règle :", paste(o, collapse = ", "))
-    else if (length(defs) != 13L) sprintf("%d définitions au lieu de 13", length(defs))
+    else if (length(defs) != 14L) sprintf("%d définitions au lieu de 14", length(defs))
     else TRUE
   })
 verifier("#403 F403 (d) garde sur le code, témoin (valeur calculée à la main) : copie de R/ où positionnement.R lit un jeu par [[ et validation.R le passe en second argument du sélecteur, où lissage.R le lit par [[ comme premier argument du sélecteur (la virgule suivante manque) et brut.R définit un jeu en retrait dans une fonction (hors premier niveau) -> quatre occurrences signalées, une par fichier", {

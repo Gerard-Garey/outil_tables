@@ -248,7 +248,7 @@ verifier("installer : racine sans package -> ok = FALSE, sortie et durée rendue
 unlink(c(sans_package_, lib_), recursive = TRUE)
 
 # --- sourçage par les deux contrôles de locale -----------------------------------
-# Les contrôles, lus comme le fait tests/unitaires/test_controles.R (parse en
+# Les contrôles, lus comme le fait tests/unitaires/test_controles_depot_ci.R (parse en
 # UTF-8, eval() dans un environnement), retrouvent l'utilitaire (mêmes
 # fonctions, signatures à env = vecteur d'environnement complet). La
 # comparaison de corps ne voit pas une recopie mot pour mot : le texte des
@@ -499,7 +499,7 @@ for (script_ in c("ecriture_doubles.R", "ecriture_doubles_texte.R")) {
 }
 
 # --- témoins d'échec des contrôles à juge Python (issue #119) -----------------------
-# La règle de tests/unitaires/test_controles.R (un cas fautif par script) vaut
+# La règle des fichiers tests/unitaires/test_controles_*.R (un cas fautif par script) vaut
 # aussi pour ecriture_doubles_texte.R et ecriture_doubles.R, dont l'exécution
 # complète (10^6 doubles et plus, 15 à 25 s) reste hors batterie. Les témoins
 # bon marché ci-dessous exécutent le script du dépôt (ou une copie mutée, dans
@@ -531,7 +531,7 @@ copie_controle_ <- function(script, l, avant = character(0)) {
   racine_ <- tempfile("controle_copie_")
   for (d in c("R", file.path("tests", "controles"), file.path("tests", "unitaires")))
     dir.create(file.path(racine_, d), recursive = TRUE)
-  file.copy(file.path(RACINE, "R", c("outils.R", "rapport.R")), file.path(racine_, "R"))
+  file.copy(file.path(RACINE, "R", c("outils.R", "brut.R", "rapport.R")), file.path(racine_, "R"))
   file.copy(file.path(CONTROLES_, "orchestration_locale.R"), file.path(racine_, "tests", "controles"))
   file.copy(file.path(RACINE, "tests", "unitaires", "test_construire_table.R"), file.path(racine_, "tests", "unitaires"))
   f <- file.path(racine_, "tests", "controles", script)

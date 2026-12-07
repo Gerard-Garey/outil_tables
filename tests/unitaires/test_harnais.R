@@ -74,7 +74,8 @@ r <- temoin(c(sprintf('loadNamespace("temoinhorsbase", lib.loc = %s)', deparse(l
               'verifier("vrai", TRUE)', "bilan()"))
 verifier("témoin : espace de noms hors base chargé en fin de batterie -> code non nul",
          r$statut != 0L && any(grepl("temoinhorsbase", r$sortie, fixed = TRUE, useBytes = TRUE)))
-unlink(c(lib_temoin, dirname(src_temoin)), recursive = TRUE)
+# lib_temoin est retirée après le témoin du mode parallèle (fils qui charge un
+# espace de noms hors base), plus bas.
 
 verifier("espaces_hors_base() : base et tablexp exclus, le reste relevé",
          identical(espaces_hors_base(c("base", "stats", "tablexp", "survival", "Matrix")),
@@ -162,6 +163,115 @@ d <- dossier_temoin(list(
 r <- executer_rscript(LANCEUR, c("--dossier", shQuote(d)))
 verifier("lanceur : aucune variable du lanceur dans globalenv() pour les fichiers de test",
          if (r$statut == 0L) TRUE else paste(r$sortie, collapse = " | "))
+unlink(d, recursive = TRUE)
+
+# --- mode parallèle du lanceur (#478 ; ADR 0007, annotation du 06/12/2026) ---
+
+# Témoins lancés avec TABLEXP_FILS=2 (mode parallèle forcé, quel que soit le
+# nombre de processeurs) ; TABLEXP_FILS=1 : mode séquentiel forcé. Hors POSIX
+# le lanceur reste séquentiel : les témoins propres au parallèle y sont sautés.
+POSIX <- .Platform$OS.type == "unix"
+lanceur <- function(d, fils, env = character(0))
+  executer_rscript(LANCEUR, c("--dossier", shQuote(d)), env = c(paste0("TABLEXP_FILS=", fils), env))
+contient <- function(r, motif) any(grepl(motif, r$sortie, fixed = TRUE, useBytes = TRUE))
+decrire <- function(r) paste("code", r$statut, ":", paste(r$sortie, collapse = " | "))
+if (POSIX) {
+  d <- dossier_temoin(list(test_a.R = 'verifier("vrai", TRUE)', test_b.R = 'verifier("faux", FALSE)'))
+  r <- lanceur(d, 2)
+  verifier("lanceur parallèle : fichier en échec -> code non nul, 1 échec au bilan, sous son fichier",
+           if (r$statut != 0L && contient(r, "Exécution : parallèle, 2 fils") &&
+               grepl("; 3 tests ; 1 échec(s) ;", ligne_bilan(r), fixed = TRUE, useBytes = TRUE) &&
+               which(r$sortie == "== test_b.R") < which(grepl("[ECHEC] faux", r$sortie, fixed = TRUE, useBytes = TRUE)))
+             TRUE else decrire(r))
+  unlink(d, recursive = TRUE)
+
+  # Fils tué (SIGKILL) : ses lignes sont perdues, un échec nommé est compté
+  # sous son fichier, le fichier suivant est compté normalement.
+  d <- dossier_temoin(list(test_a.R = c('verifier("vrai", TRUE)', "tools::pskill(Sys.getpid(), tools::SIGKILL)"),
+                           test_b.R = 'verifier("vrai", TRUE)'))
+  r <- lanceur(d, 2)
+  i_a <- which(r$sortie == "== test_a.R"); i_b <- which(r$sortie == "== test_b.R")
+  i_m <- which(grepl("[ECHEC] chargement complet du fichier", r$sortie, fixed = TRUE, useBytes = TRUE))
+  verifier("lanceur parallèle : fils qui meurt -> code non nul, échec « chargement complet du fichier » sous son fichier",
+           if (r$statut != 0L && length(i_a) == 1L && length(i_b) == 1L && length(i_m) == 1L &&
+               i_a < i_m && i_m < i_b && contient(r, "processus fils mort") &&
+               grepl("; 3 tests ; 1 échec(s) ;", ligne_bilan(r), fixed = TRUE, useBytes = TRUE))
+             TRUE else decrire(r))
+  unlink(d, recursive = TRUE)
+
+  # base::quit() dans un fils : motif de la garde, fils compté en échec ; le
+  # parent garde son tempdir() (quit() dans un fils l'effacerait) et rend le bilan.
+  d <- dossier_temoin(list(test_a.R = c('verifier("vrai", TRUE)', "base::quit(status = 0)"),
+                           test_b.R = c('writeLines("x", f <- tempfile()); verifier("tempdir() intact", file.exists(f))')))
+  r <- lanceur(d, 2)
+  verifier("lanceur parallèle : base::quit() dans un fichier -> code non nul, motif signalé, bilan rendu",
+           if (r$statut != 0L && contient(r, "avant la ligne de bilan") &&
+               contient(r, "[ECHEC] chargement complet du fichier") &&
+               grepl("; 3 tests ; 1 échec(s) ;", ligne_bilan(r), fixed = TRUE, useBytes = TRUE))
+             TRUE else decrire(r))
+  unlink(d, recursive = TRUE)
+
+  # Ordre de sortie : test_a.R finit après test_b.R ; la sortie, du premier
+  # « == » à « Durée », est octet pour octet celle du mode séquentiel.
+  d <- dossier_temoin(list(test_a.R = c("Sys.sleep(2)", 'cat("sortie de a\n")', 'message("message de a")', 'verifier("a", TRUE)'),
+                           test_b.R = c('cat("sortie de b\n")', 'message("message de b")', 'verifier("b", FALSE)')))
+  troncon <- function(r) {
+    s <- r$sortie; i <- which(startsWith(s, "== "))[1L]; j <- which(grepl("^Durée : ", s, useBytes = TRUE))[1L]
+    if (is.na(i) || is.na(j)) return(NULL)
+    lapply(s[i:(j - 1L)], charToRaw)
+  }
+  r1 <- lanceur(d, 1); r2 <- lanceur(d, 2)
+  verifier("lanceur parallèle : sorties dans l'ordre alphabétique, octet pour octet comme en séquentiel, même bilan",
+           if (contient(r1, "Exécution : séquentielle") && contient(r2, "Exécution : parallèle, 2 fils") &&
+               !is.null(troncon(r1)) && identical(troncon(r1), troncon(r2)) &&
+               identical(ligne_bilan(r1), ligne_bilan(r2)) && r1$statut != 0L && r2$statut != 0L)
+             TRUE else paste(decrire(r1), "||", decrire(r2)))
+  unlink(d, recursive = TRUE)
+
+  for (cas in list(
+    list(nom = "échec attendu qui réussit", f = 'echec_attendu("corrigé", "#8", TRUE)', motif = "; 1 succès inattendu(s)"),
+    list(nom = "fichier sans assertion", f = "x <- 1", motif = "sans aucune assertion"),
+    list(nom = "bilan() dans un fichier", f = c('verifier("vrai", TRUE)', "bilan()"), motif = "bilan() interdit"))) {
+    d <- dossier_temoin(list(test_a.R = 'verifier("vrai", TRUE)', test_b.R = cas$f))
+    r <- lanceur(d, 2)
+    verifier(sprintf("lanceur parallèle : %s -> code non nul, motif signalé", cas$nom),
+             if (r$statut != 0L && contient(r, cas$motif)) TRUE else decrire(r))
+    unlink(d, recursive = TRUE)
+  }
+
+  d <- dossier_temoin(list(test_a.R = 'verifier("vrai", TRUE)',
+                           test_b.R = c(sprintf('loadNamespace("temoinhorsbase", lib.loc = %s)', deparse(lib_temoin)),
+                                        'verifier("vrai", TRUE)')))
+  r <- lanceur(d, 2)
+  verifier("lanceur parallèle : espace de noms hors base chargé dans un fils -> code non nul au bilan",
+           if (r$statut != 0L && contient(r, "chargés : temoinhorsbase")) TRUE else decrire(r))
+  unlink(d, recursive = TRUE)
+} else cat("  [sauté] lanceur parallèle : plateforme non POSIX, mode séquentiel seul\n")
+unlink(c(lib_temoin, dirname(src_temoin)), recursive = TRUE)
+
+d <- dossier_temoin(list(test_a.R = 'verifier("vrai", TRUE)'))
+for (v in c("0", "deux", "-1")) {
+  r <- lanceur(d, v)
+  verifier(sprintf("lanceur : TABLEXP_FILS=%s -> code non nul, valeur refusée", v),
+           if (r$statut != 0L && contient(r, "TABLEXP_FILS")) TRUE else decrire(r))
+}
+unlink(d, recursive = TRUE)
+
+# #170 : sous la locale C, ligne « [sauté] » d'un fichier de test (cat()) et
+# ligne d'un échec attendu à nom accentué écrites en octets UTF-8, sans
+# « <U+00E9> », dans les deux modes.
+e_aigu <- rawToChar(as.raw(c(0xc3, 0xa9)))
+d <- dossier_octets(list(test_a.R = c(
+  charToRaw('cat("  [sauté] d'), as.raw(c(0xc3, 0xa9)), charToRaw('tail\\n")\n'),
+  charToRaw('echec_attendu("d'), as.raw(c(0xc3, 0xa9)), charToRaw('faut connu", "#170", FALSE)\n'))))
+for (fils in if (POSIX) c(1, 2) else 1) {
+  r <- lanceur(d, fils, env = "LC_ALL=C")
+  verifier(sprintf("lanceur, LC_ALL=C, %s : lignes « [sauté] » et d'échec attendu en octets UTF-8, sans <U+00E9> (#170)",
+                   if (fils == 1) "séquentiel" else "parallèle"),
+           if (r$statut == 0L && contient(r, paste0("  [saut", e_aigu, "] d", e_aigu, "tail")) &&
+               contient(r, paste0("[attendu] d", e_aigu, "faut connu {#170}")) && !contient(r, "<U+00E9>"))
+             TRUE else decrire(r))
+}
 unlink(d, recursive = TRUE)
 
 # --- natures d'un échec attendu (audit de #8, m3) ----------------------------

@@ -300,3 +300,5 @@ Rédigée par `architect` à l'étape (2) de la branche `claude/controles-entree
 **Effet sur les résultats : aucun** par la présente annotation. Par `fc77ca8` : objets `identical()` sur R1 à R17 hors `execution` et `fiche$empreintes$code` (empreinte du code source, qui change à toute modification de `R/`) ; refus `identical()` sur 19 plans témoins (message de `fc77ca8`, *rapporté* ; audit léger conforme).
 
 Issues : #186. ADR 0007 (annotation du même jour). Branche `claude/controles-entree`, PR #300.
+
+*Mention datée du 7 décembre 2026 (fin de B52, `architect`).* `tests/unitaires/test_controles.R`, cité au point 3.4 et en (e) de l'annotation du 10/11/2026, a été scindé le 07/12/2026 (`0bfd986`, #478) ; les citations décrivent l'état de leur date. Les tests de `recettes_invariant.R` sur un arbre fabriqué sont aujourd'hui dans `tests/unitaires/test_controles_depot_ci.R` (*vérifié*, `grep`).

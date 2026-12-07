@@ -67,9 +67,12 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    fermeture_portee ajoutées : section table_finale et étape fermeture) :
 #    c6e9b860df301ecc69e408ba0f8cf6f2 ;
 #  - reporté à #443 (zone_fin_2 : phrase du certificateur, rapport 2015 de la
-#    Commission d'agrément, p. 17) : b3e45b44b63e2aec83de55e6fcf00f03.
+#    Commission d'agrément, p. 17) : b3e45b44b63e2aec83de55e6fcf00f03 ;
+#  - reporté à #479 (titre_homogeneite ajoutée, égale au titre de la section
+#    etape_homogeneite de SECTIONS_RAPPORT ; les 99 autres entrées
+#    inchangées) : 3082d97e8eb527a614da76e06bfd0c25.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "b3e45b44b63e2aec83de55e6fcf00f03"
+MD5_MENTIONS_RAPPORT <- "3082d97e8eb527a614da76e06bfd0c25"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

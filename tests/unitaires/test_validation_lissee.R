@@ -153,8 +153,11 @@ verifier("A STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE et HYPOTHESE_VALIDATION_LISSEE
                                                              use.names = FALSE))
   length(s) > 1L && all(Encoding(s) == "UTF-8") && all(validUTF8(s))
 })
-verifier("A élément tete de HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE égal à la mention validation_h0_lissee du rapport (copie de R/rapport.R ; élément contrat hors du rapport, #479)",
-         identical(HVL_TETE, unname(tablexp:::MENTIONS_RAPPORT[["validation_h0_lissee"]])))
+verifier("A chaque élément de HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE égal à la mention validation_h0_lissee de l'élément de même etat_de de MENTIONS_RAPPORT_PAR_ETAT_DE (copie de R/rapport.R ; élément contrat, #479) ; élément tete égal à MENTIONS_RAPPORT",
+         identical(HVL_TETE, unname(tablexp:::MENTIONS_RAPPORT[["validation_h0_lissee"]])) &&
+           all(vapply(tablexp:::ETATS_DE_MENTION, function(e)
+             identical(tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE, e),
+                       unname(tablexp:::selon_etat_de(tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE, e)[["validation_h0_lissee"]])), NA)))
 verifier("A PARAMETRES_ETAPES$validation : table_reference conditionnel à relation_table (independante, ajustee_hors_outil, positionnee) ; autres paramètres sans condition ; domaine de relation_table cite lissee (ADR 0017, point 3.4)", {
   t <- tablexp:::PARAMETRES_ETAPES$validation
   identical(t$selon, c("relation_table", NA, NA, NA, NA, NA)) &&

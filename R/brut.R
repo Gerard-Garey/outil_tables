@@ -278,31 +278,64 @@ selon_etat_de <- function(jeu, etat_de) {
 
 # Vocabulaire des événements de la transition dans les textes de statut et
 # les hypothèses (#460 ; spécification d'actuary-approfondi du 06/12/2026,
-# visa d'actuary, M749) : source unique, indexée par le porteur de l'état de
-# départ, lue à l'installation par les jeux (jeux_par_etat_de()) de
-# l'homogénéité, de la validation (positionnee, lissee) et du lissage
-# (wh_quadratique, wh_poisson). forme : pluriel (« des décès »), singulier
-# (« un décès », « sans décès », « 0,2 décès attendu ») ou age_moyen. Sous
-# "tete", mots inchangés (textes du décès identiques au bit) ; sous
-# "contrat", événements de la transition. Même garde d'etat_de que
-# selon_etat_de() (domaine ETATS_DE_MENTION, concordance avec
-# TRANSITIONS$etat_de contrôlée par test). Chaîne non marquée, comme les
-# littéraux auxquels elle est collée (le texte_moteur() de chaque table ou de
-# chaque lecture la marque).
-vocabulaire_transition <- function(forme, etat_de) {
+# visa d'actuary, M749), étendu au rapport figé et aux messages (#479 ;
+# spécification d'actuary-approfondi, commentaire 7462753414 de l'issue) :
+# source unique, indexée par le porteur de l'état de départ, lue à
+# l'installation par les jeux (jeux_par_etat_de()) de l'homogénéité, de la
+# validation (positionnee, lissee), du lissage (wh_quadratique, wh_poisson)
+# et des mentions du rapport figé (MENTIONS_RAPPORT_PAR_ETAT_DE), et à
+# l'exécution par les messages du lissage et du positionnement
+# (mot_transition()). Formes : pluriel (« des décès »), singulier (« un
+# décès », « sans décès », « 0,2 décès attendu »), age_moyen, de_pluriel
+# (« le nombre de décès »), de_singulier (« l'absence de décès »), force
+# (« la force de mortalité »), mortalite (« la mortalité du segment »),
+# probabilites (« les probabilités de décès »), mortalite_nulle (« une table à
+# mortalité nulle ») et a_mortalite_reelle (« inférieure à la mortalité
+# réelle ») ; l'élision (« d'événements ») et l'article (« l'intensité de
+# transition ») sont dans la forme. Sous "tete", mots inchangés (textes du
+# décès identiques au bit) ; sous "contrat", événements de la transition et
+# intensité de transition (CONTEXT.md), jamais « force de mortalité ».
+VOCABULAIRE_TRANSITION <- list(
+  tete = c(pluriel = "décès", singulier = "décès", age_moyen = "l'âge moyen au décès", de_pluriel = "de décès",
+           de_singulier = "de décès", force = "la force de mortalité", mortalite = "la mortalité",
+           probabilites = "probabilités de décès", mortalite_nulle = "mortalité nulle",
+           a_mortalite_reelle = "à la mortalité réelle"),
+  contrat = c(pluriel = "événements de la transition", singulier = "événement de la transition",
+              age_moyen = "l'âge moyen à l'événement", de_pluriel = "d'événements de la transition",
+              de_singulier = "d'événement de la transition", force = "l'intensité de transition",
+              mortalite = "l'intensité de transition", probabilites = "probabilités de transition",
+              mortalite_nulle = "probabilité de transition nulle", a_mortalite_reelle = "au taux réel de la transition"))
+# Gardes communes de vocabulaire_transition() et mot_transition(), dans cet
+# ordre : forme (nom de VOCABULAIRE_TRANSITION), etat_de présent, etat_de de
+# forme admise (même garde que selon_etat_de(), domaine ETATS_DE_MENTION,
+# concordance avec TRANSITIONS$etat_de contrôlée par test) ; `fonction`
+# préfixe l'erreur de programmation.
+garder_vocabulaire <- function(forme, etat_de, fonction) {
   if (!is.character(forme) || length(forme) != 1L || is.na(forme) ||
-      !forme %in% c("pluriel", "singulier", "age_moyen"))
-    stop("vocabulaire_transition() : forme inconnue (erreur de programmation).", call. = FALSE)
+      !forme %in% names(VOCABULAIRE_TRANSITION[["tete"]]))
+    stop(paste0(fonction, "() : forme inconnue (erreur de programmation)."), call. = FALSE)
   if (missing(etat_de))
-    stop("vocabulaire_transition() : etat_de absent (erreur de programmation).", call. = FALSE)
+    stop(paste0(fonction, "() : etat_de absent (erreur de programmation)."), call. = FALSE)
   if (!etat_de_mention_admis(etat_de))
-    stop(paste("vocabulaire_transition() : etat_de hors de la forme admise (character de longueur 1 sans attribut,",
-               "valeur de ETATS_DE_MENTION) (erreur de programmation)."), call. = FALSE)
-  switch(etat_de,
-         tete = switch(forme, pluriel = "décès", singulier = "décès", age_moyen = "l'âge moyen au décès"),
-         contrat = switch(forme, pluriel = "événements de la transition", singulier = "événement de la transition",
-                          age_moyen = "l'âge moyen à l'événement"),
-         stop("vocabulaire_transition() : etat_de sans vocabulaire (erreur de programmation).", call. = FALSE))
+    stop(paste0(fonction, "() : etat_de hors de la forme admise (character de longueur 1 sans attribut, valeur de ",
+                "ETATS_DE_MENTION) (erreur de programmation)."), call. = FALSE)
+  if (!etat_de %in% names(VOCABULAIRE_TRANSITION))
+    stop(paste0(fonction, "() : etat_de sans vocabulaire (erreur de programmation)."), call. = FALSE)
+  invisible(TRUE)
+}
+# Mot de la forme `forme` sous etat_de, pour les textes construits à
+# l'installation. Chaîne non marquée, comme les littéraux auxquels elle est
+# collée (le texte_moteur() de chaque table ou de chaque lecture la marque).
+vocabulaire_transition <- function(forme, etat_de) {
+  garder_vocabulaire(forme, etat_de, "vocabulaire_transition")
+  VOCABULAIRE_TRANSITION[[etat_de]][[forme]]
+}
+# Même mot, marqué UTF-8, pour les messages de refus et d'avertissement :
+# aide de message (tests/controles/messages_refus.R, AIDES), insérée par %s
+# dans un gabarit constant de formuler() (#479, spécification, § 3, point 4).
+mot_transition <- function(forme, etat_de) {
+  garder_vocabulaire(forme, etat_de, "mot_transition")
+  texte_moteur(VOCABULAIRE_TRANSITION[[etat_de]][[forme]])
 }
 
 # Statut de chaque grandeur restituée (A.1, A.3 ; E2.14, E2.20), une ligne par

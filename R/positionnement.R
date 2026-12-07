@@ -493,12 +493,12 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                  attendus = A[sans_a]))
   if (length(sans_o))
     refuser("positionnement", "positionnement_sans_deces",
-            formuler(paste("Positionnement : %d segment(s) sans décès observé sur les cellules retenues de la plage",
-                           "d'âges %d à %d : %s. theta = O / A = 0 donnerait une table à mortalité nulle : le",
+            formuler(paste("Positionnement : %d segment(s) sans %s observé sur les cellules retenues de la plage",
+                           "d'âges %d à %d : %s. theta = O / A = 0 donnerait une table à %s : le",
                            "positionnement est refusé. L'étape validation (relation independante) donne, sur ces",
                            "données, le SMR et sa borne supérieure exacte -ln(alpha/2) / A."),
-                     length(sans_o), as.integer(plage_ages[1L]), as.integer(plage_ages[2L]),
-                     segments_cites(sans_o)),
+                     length(sans_o), mot_transition("singulier", etat_de), as.integer(plage_ages[1L]),
+                     as.integer(plage_ages[2L]), segments_cites(sans_o), mot_transition("mortalite_nulle", etat_de)),
             list(cle = table_reference, plage_ages = plage_ages, segments = segs[sans_o, , drop = FALSE],
                  attendus = A[sans_o]))
 

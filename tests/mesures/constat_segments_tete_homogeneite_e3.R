@@ -113,6 +113,10 @@
 #  consigné en commentaire de la PR (plateforme, MD5 du script) ; essai :
 #  R jeux par scénario (défaut 20, au plus 100), ESSAI SANS LECTURE, taux
 #  de rejet masqués (mesure de durée et contrôle de bout en bout seulement).
+#  T0 (état de l'arbre consigné : racine du dépôt, tête et état lus ; M760,
+#  M770, décision du 06/12/2026) : en mode passage, s'il échoue, le script
+#  s'arrête aussitôt (bilan(), code de sortie non nul), sans lancer le
+#  calcul ; en essai et en prevision, il s'affiche seulement.
 # -----------------------------------------------------------------------------
 
 local({
@@ -130,6 +134,7 @@ if (!isTRUE(l10n_info()[["UTF-8"]])) {
 }
 installer_tablexp(RACINE)
 sys.source(file.path(RACINE, "tests", "mesures", "outils_niveau_homogeneite.R"), envir = globalenv())
+sys.source(file.path(RACINE, "tests", "mesures", "outils_etat_arbre.R"), envir = globalenv())
 
 # --- paramètres (spécification, § 2 et 3) ---------------------------------------
 ARGS <- commandArgs(trailingOnly = TRUE)
@@ -193,18 +198,29 @@ PREVISION <- list(
 
 # --- T0 : consignation -----------------------------------------------------------
 proc <- if (file.exists("/proc/cpuinfo")) sub("^.*:\\s*", "", grep("^model name", readLines("/proc/cpuinfo"), value = TRUE)[1L]) else NA
-arbre <- suppressWarnings(tryCatch(system2("git", c("-C", RACINE, "rev-parse", "HEAD"), stdout = TRUE, stderr = FALSE),
-                                   error = function(e) NA_character_))
-modifs <- suppressWarnings(tryCatch(system2("git", c("-C", RACINE, "status", "--porcelain"), stdout = TRUE, stderr = FALSE),
-                                    error = function(e) NA_character_))
+# État de l'arbre : etat_arbre() (tests/mesures/outils_etat_arbre.R) lit les codes de sortie de git et
+# contrôle que la racine est celle du dépôt (#481 ; suite de #468).
+etat <- etat_arbre(RACINE)
 cat(sprintf("\n=== T0 : consignation (mode %s%s) ===\n", MODE, if (identical(MODE, "essai")) ", ESSAI SANS LECTURE" else ""))
 cat(sprintf("Plateforme : %s ; %s ; processeur %s ; BLAS %s ; LAPACK %s ; calcul séquentiel\n",
             R.version.string, R.version$platform, proc, extSoftVersion()[["BLAS"]], La_library()))
-cat(sprintf("Arbre : %s ; fichiers modifiés ou non suivis (git status --porcelain) : %d\n",
-            if (length(arbre)) arbre[1L] else NA, length(modifs)))
-cat(sprintf("Empreintes MD5 : script %s ; aide outils_niveau_homogeneite.R %s ; tablexp %s\n",
+if (etat$consigne) {
+  cat(sprintf("Arbre : %s ; fichiers modifiés ou non suivis (git status --porcelain) : %d\n", etat$tete, length(etat$modifies)))
+} else {
+  cat(sprintf("Arbre : %s ; état de l'arbre non consigné\n", etat$motif))
+}
+# Passage seul (M760, M770, décision du 06/12/2026) : l'état de l'arbre doit être consigné, sinon le
+# script s'arrête aussitôt (bilan(), code de sortie non nul), sans lancer le calcul ; en essai et en
+# prevision, affichage seul.
+if (identical(MODE, "passage")) {
+  verifier("T0 état de l'arbre consigné (racine du dépôt, git rev-parse HEAD et git status --porcelain réussis ; M760, M770)",
+           etat$consigne)
+  if (!etat$consigne) bilan()
+}
+cat(sprintf("Empreintes MD5 : script %s ; aide outils_niveau_homogeneite.R %s ; aide outils_etat_arbre.R %s ; tablexp %s\n",
             unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "constat_segments_tete_homogeneite_e3.R"))),
             unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "outils_niveau_homogeneite.R"))),
+            unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "outils_etat_arbre.R"))),
             as.character(utils::packageVersion("tablexp"))))
 cat(sprintf("Paramètres : R = %s jeux ; prévision sur les jeux %d à %d ; B = %d ; alpha = %.2f ; n = %d têtes\n",
             paste(names(R_PAR_SCENARIO), R_PAR_SCENARIO, sep = " ", collapse = ", "), min(JEUX_PREVISION),

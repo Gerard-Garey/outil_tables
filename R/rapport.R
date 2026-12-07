@@ -2069,8 +2069,19 @@ CHEMINS_STRUCTURE_SEULE <- c("etapes/donnees/resultat/lignes_conservees", "etape
 
 # Textes fixes du rapport (spécification d'actuary, § 2), marqués UTF-8 ; noms
 # ASCII. Les morceaux qui encadrent une valeur se terminent ou commencent par
-# l'espace qui les en sépare.
-MENTIONS_RAPPORT <- texte_moteur(c(
+# l'espace qui les en sépare. Un jeu par porteur de l'état de départ
+# (jeux_par_etat_de(), R/brut.R ; #479, spécification d'actuary-approfondi,
+# commentaire 7462753414, forme F479) : sous "tete", textes du décès
+# (identiques au bit à ceux d'avant #479) ; sous "contrat", vocabulaire des
+# événements de la transition (vocabulaire_transition(), R/brut.R). Seuls les
+# textes qui parlent du décès ou de la mortalité diffèrent d'un élément à
+# l'autre ; ecrire_rapport() choisit l'élément par l'état de départ de la
+# transition de l'objet (etat_de_rapport()), sans rien calculer (ADR 0012).
+# titre_homogeneite : titre de la section etape_homogeneite, égal sous
+# "tete" au titre de SECTIONS_RAPPORT (égalité gardée par test).
+MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
+  vt <- function(forme) vocabulaire_transition(forme, etat_de = etat_de)
+  texte_moteur(c(
   titre_document = "Rapport figé de construction (tablexp)",
   lecture_1 = paste(
     "Ce document est le rapport figé d'une construction de tablexp : il restitue, sans recalcul, l'objet rendu",
@@ -2146,7 +2157,7 @@ MENTIONS_RAPPORT <- texte_moteur(c(
     "Sous la pondération exposition, somme des E^i g = somme des D exactement, et somme des x E^i g = somme des",
     "x D pour z >= 2 seulement (la seconde identité, énoncée sans condition par les Lignes directrices, p. 32-33,",
     "est fausse pour z = 1) ; résidus dans etapes/lissage/resultat/segments. Sous la pondération uniforme, aucune",
-    "conservation des décès."),
+    paste0("conservation des ", vt("pluriel"), ".")),
   # Méthode wh_poisson (#225 ; spécification de forme (0')(b), § 3) : mêmes
   # éléments, règle « lambda » (mention lissage_echelle reprise).
   lissage_poisson = paste(
@@ -2175,20 +2186,20 @@ MENTIONS_RAPPORT <- texte_moteur(c(
   # section validation : theta, q~, somme) ; la mention
   # validation_unite_contrat y est reprise sous la même condition.
   positionnement_methode = paste(
-    "Positionnement par SMR (etapes/positionnement/parametres/methode) : pour chaque segment, theta = O / A, où O est le nombre de décès observés et",
-    "A = somme des E^c_x (-ln(1 - q~_x)) le nombre de décès attendus sous la table de référence, sur l'exposition",
+    "Positionnement par SMR (etapes/positionnement/parametres/methode) : pour chaque segment, theta = O / A, où O est le nombre", vt("de_pluriel"), "observés et",
+    "A = somme des E^c_x (-ln(1 - q~_x)) le nombre", vt("de_pluriel"), "attendus sous la table de référence, sur l'exposition",
     "centrale des cellules de la plage d'âges déclarée (etapes/positionnement/parametres/plage_ages). La table",
-    "positionnée vaut q_x = 1 - (1 - q~_x)^theta aux seuls âges de cette plage : elle multiplie par theta la force",
-    "de mortalité de la référence, supposée constante sur chaque année d'âge. Hors de la plage, rien n'est",
+    "positionnée vaut q_x = 1 - (1 - q~_x)^theta aux seuls âges de cette plage : elle multiplie par theta", vt("force"),
+    "de la référence, supposée constante sur chaque année d'âge. Hors de la plage, rien n'est",
     "produit."),
   positionnement_forme = paste(
-    "La méthode suppose que la mortalité du segment a, sur la plage, la forme de la table de référence à un",
+    "La méthode suppose que", vt("mortalite"), "du segment a, sur la plage, la forme de la table de référence à un",
     "facteur près. Les intervalles de theta et de la table positionnée ne couvrent que l'incertitude sur ce",
     "facteur, non l'écart de forme, que mesure l'étape validation. Aucun verdict ni seuil."),
   positionnement_ecart_note = paste(
     "Écart à la note de méthode (etapes/positionnement/parametres/reference_methode, référence de place) : la",
-    "note multiplie les probabilités de décès (q_x = SMR q~_x) et prend pour attendus la somme des E q~ ;",
-    "l'outil multiplie la force de mortalité et prend les attendus sur l'exposition centrale, comme l'étape",
+    "note multiplie les", vt("probabilites"), "(q_x = SMR q~_x) et prend pour attendus la somme des E q~ ;",
+    "l'outil multiplie", vt("force"), "et prend les attendus sur l'exposition centrale, comme l'étape",
     "validation. Les deux tables diffèrent d'autant plus que q~_x est grand."),
   # Section etape_homogeneite (#168 ; spécification d'actuary-approfondi, § 6,
   # texte proposé) ; la mention validation_unite_contrat y est reprise sous
@@ -2198,13 +2209,13 @@ MENTIONS_RAPPORT <- texte_moteur(c(
   homogeneite_portee = paste(
     "Test d'homogénéité entre segments : hypothèse nulle, dans chaque cellule de la plage (âge, et année civile si",
     "par_annee), un taux commun à tous les segments, sur l'exposition centrale ; tests du score conditionnels aux",
-    "décès de chaque strate : la cellule (global, par tranche d'âge déclarée) ou la cellule croisée avec la modalité",
+    vt("pluriel"), "de chaque strate : la cellule (global, par tranche d'âge déclarée) ou la cellule croisée avec la modalité",
     "de l'autre variable (par variable de segmentation conditionnellement à l'autre). Diagnostic sans verdict ni seuil : un test non significatif n'établit pas l'homogénéité, surtout",
     "sur une base modeste ; la décision de regrouper reste à l'utilisateur et se déclare par la segmentation du",
     "plan. Aucune correction de multiplicité. Écart minimal détectable (etapes/homogeneite/resultat/ecart_minimal) :",
     "pour chaque segment, le facteur theta appliqué à sa seule force dans toutes les cellules que le test global",
     "détecterait avec la puissance puissance_ecart_minimal au niveau niveau_ecart_minimal (conventions,",
-    "etapes/homogeneite/parametres), en deux branches (theta > 1, theta < 1), conditionnellement aux décès de",
+    "etapes/homogeneite/parametres), en deux branches (theta > 1, theta < 1), conditionnellement aux", vt("pluriel"), "de",
     "chaque strate ; approximation asymptotique ; il mesure ce que les données portent, sans rien dire de",
     "l'homogénéité réelle. Le signal ecart_minimal_detectable (seuil conventionnel seuil_ecart_minimal) est un",
     "avertissement, pas un verdict : aucune p-valeur n'est comparée à un niveau."),
@@ -2262,7 +2273,7 @@ MENTIONS_RAPPORT <- texte_moteur(c(
     "Relation « positionnee » : la table validée est la table positionnée de cette construction",
     "(etapes/positionnement), dont le facteur theta a été estimé sur ces mêmes cellules (un paramètre par",
     "segment, ddl = n - S). Le SMR de la table positionnée vaut 1 par construction : ni intervalle ni p-valeur ne",
-    "sont produits pour lui. Les lois sous H0 sont prises conditionnellement aux décès observés de chaque segment",
+    "sont produits pour lui. Les lois sous H0 sont prises conditionnellement aux", vt("pluriel"), "observés de chaque segment",
     "(binomiale par cellule ou sous-groupe, multinomiale pour les réplications de Monte-Carlo), qui ne dépendent",
     "pas de theta."),
   # Relation lissee (#224, spécification de forme, § 4).
@@ -2287,18 +2298,18 @@ MENTIONS_RAPPORT <- texte_moteur(c(
   validation_h0_positionnee = paste(
     "Hypothèse nulle : D_c ~ Poisson(theta_s A~_c) indépendants, A~_c = E^c_c mu~_c, mu~_c = -ln(1 - q~_c), theta_s",
     "inconnu, un par segment ; attendus de la table positionnée A_c = theta^_s A~_c",
-    "(etapes/positionnement/resultat/smr). Conditionnellement aux décès observés O_s de chaque segment, les décès",
+    "(etapes/positionnement/resultat/smr). Conditionnellement aux", vt("pluriel"), "observés O_s de chaque segment, les", vt("pluriel"),
     "des cellules retenues du segment suivent la loi multinomiale (O_s ; pi_c), pi_c = A_c / A_s, libre de",
     "theta_s : exacte avec l'exposition centrale E^c tenue pour fixe, asymptotique sous le modèle de survie (E^c",
     "aléatoire)."),
-  # Hypothèse nulle sous la relation lissee : texte de l'élément tete de
-  # HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE (module validation ; #224,
-  # spécification de forme, § 4 ; élément contrat hors du rapport, #479),
-  # recopié ici (R/rapport.R est évalué avant R/validation.R à
-  # l'installation) ; égalité gardée par tests/unitaires/test_validation_lissee.R.
+  # Hypothèse nulle sous la relation lissee : texte de l'élément de même
+  # etat_de de HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE (module validation ;
+  # #224, spécification de forme, § 4 ; élément contrat, #479), recopié ici
+  # (R/rapport.R est évalué avant R/validation.R à l'installation) ; égalité
+  # gardée par tests/unitaires/test_validation_lissee.R.
   validation_h0_lissee = paste(
     "Aucune loi exacte sous hypothèse nulle : A_c = E^c_c mu_c, mu_c = -ln(1 - g_c), g_c taux de la table lissée de",
-    "cette construction, ajustée sur ces décès (nu_s degrés de liberté effectifs par segment) ; seules sont produites",
+    "cette construction, ajustée sur ces", vt("pluriel"), "(nu_s degrés de liberté effectifs par segment) ; seules sont produites",
     "les p asymptotiques de X2 et G2 à n - somme des leviers des cellules retenues degrés de liberté (= n - somme des",
     "nu_s en arithmétique exacte, quand toute cellule pondérée par le lissage est retenue) et les p des signes, des suites et de Wilcoxon",
     "sous leurs hypothèses propres, au statut d'approximation non établie ; unités d'observation",
@@ -2310,7 +2321,7 @@ MENTIONS_RAPPORT <- texte_moteur(c(
   # Hypothèses des tests sous la relation lissee, à la place de
   # validation_hypotheses_tests (#245, b ; avis d'actuary du 12/11/2026).
   validation_hypotheses_tests_lissee = paste(
-    "Sous la relation « lissee », aucune p-valeur n'a de niveau établi, la table étant ajustée sur ces mêmes décès :",
+    "Sous la relation « lissee », aucune p-valeur n'a de niveau établi, la table étant ajustée sur ces mêmes", vt("pluriel"), ":",
     "ni les p-valeurs asymptotiques de X² et G², ni les p-valeurs asymptotiques et exactes des signes, des suites",
     "et de Wilcoxon, calculées sous leurs hypothèses propres (colonne statut) ; aucune p-valeur de Monte-Carlo",
     "n'est produite."),
@@ -2331,9 +2342,9 @@ MENTIONS_RAPPORT <- texte_moteur(c(
     "p-valeurs de Monte-Carlo : p_MC = (1 + K) / (B + 1), K nombre de réplications dont la statistique est au",
     "moins aussi extrême que l'observée (queue supérieure pour X² et G², inférieure pour les suites ; pour les",
     "signes et Wilcoxon, p = min(1, 2 min(p_inf, p_sup)), chaque queue de la forme (1 + K) / (B + 1)),",
-    "B = etapes/validation/parametres/replications ; chaque réplication tire, pour chaque segment s, les décès",
+    "B = etapes/validation/parametres/replications ; chaque réplication tire, pour chaque segment s, les", vt("pluriel"),
     "D*_c des cellules retenues selon la loi multinomiale (O_s ; pi_c), pi_c = A_c / A_s, conditionnellement aux",
-    "décès observés O_s du segment ; nombre de tirages effectués :",
+    vt("pluriel"), "observés O_s du segment ; nombre de tirages effectués :",
     "etapes/validation/resultat/monte_carlo/tirages_effectues. Niveau exact conditionnellement aux O_s, quel que",
     "soit theta : P_H0(p_MC <= alpha) <= alpha. Erreur de Monte-Carlo e = sqrt(B p_MC (1 - p_MC)) / (B + 1),",
     "due au nombre fini de réplications, distincte de l'erreur d'estimation."),
@@ -2361,7 +2372,11 @@ MENTIONS_RAPPORT <- texte_moteur(c(
     "Unité d'observation non déterminée (agrégats ; fiche/avertissement_unite) : si les effectifs comptent des",
     "contrats, les événements des contrats d'une même tête ne sont pas indépendants ; la variance des événements",
     "est sur-dispersée d'un facteur au plus phi = somme k^2 E / somme k E >= 1 (k nombre de contrats d'une tête),",
-    "atteint quand les événements d'une tête sont simultanés, comme un décès compté sur chacun de ses contrats ;",
+    # Q1 de la spécification de #479 (M772) : sous une transition du contrat,
+    # sans l'exemple du décès.
+    if (identical(etat_de, "tete"))
+      "atteint quand les événements d'une tête sont simultanés, comme un décès compté sur chacun de ses contrats ;"
+    else "atteint quand les événements de la transition des contrats d'une même tête sont simultanés ;",
     "dès que la variance est sur-dispersée, les p-valeurs, intervalles et variances calculés sous l'hypothèse",
     "d'unités d'observation indépendantes sont faussés. Le sens de l'erreur est propre à chaque grandeur (colonne",
     "statut du résultat de l'étape) : à attendus grands (résultat asymptotique), les tests fondés sur la loi de",
@@ -2380,6 +2395,11 @@ MENTIONS_RAPPORT <- texte_moteur(c(
     "Étape validation : statistiques de validation de la table positionnée de cette construction"),
   titre_validation_lissee = paste(
     "Étape validation : statistiques de validation de la table lissée de cette construction"),
+  # Titre de la section etape_homogeneite (#479, spécification, § 2.1) : sous
+  # "tete", celui de SECTIONS_RAPPORT ; lu par titre_section().
+  titre_homogeneite = paste(
+    "Étape homogeneite : test d'homogénéité entre segments (tests du score conditionnels aux", vt("pluriel"),
+    "de chaque strate)"),
   # Section etape_importance_exclusions (#69) : texte arrêté par le mainteneur
   # le 06/11/2026 (M259), sans citation de texte réglementaire ; la mention
   # validation_unite_contrat y est reprise sous la même condition (décision
@@ -2496,6 +2516,11 @@ MENTIONS_RAPPORT <- texte_moteur(c(
     "rejeu. Le rapport de la construction rejouée s'écrit par ecrire_rapport() appliquée à l'élément",
     "construction de ce résultat."),
   rejeu_3 = "Le bilan d'un rejeu n'entre pas dans l'objet : ce rapport ne le porte pas."))
+})
+# Élément "tete" du jeu, lu par la documentation (contrôle 7 de
+# tests/concordance_doc_moteur.R) et les tests ; aucun rendu ne le lit
+# (ecrire_rapport() passe l'élément choisi en argument).
+MENTIONS_RAPPORT <- selon_etat_de(MENTIONS_RAPPORT_PAR_ETAT_DE, "tete")
 
 # En-tête du document (forme fixe, spécification d'actuary, § 4) ; le titre
 # est inséré par ecrire_rapport().
@@ -2680,7 +2705,32 @@ controler_rapport <- function(x) {
   #    canonique) rapprochées de numeros_conserves et des colonnes de rôle, qui
   #    sont dans le périmètre de l'empreinte (#294) : objet_modifie.
   controler_lignes_conservees(x)
+  # 7. État de départ de la transition (#479, F479) : fiche/transition_code,
+  #    dans le périmètre de l'empreinte du résultat, est un code du catalogue
+  #    des transitions ; son etat_de choisit les mentions du rapport.
+  etat_de_rapport(x)
   invisible(TRUE)
+}
+
+# Porteur de l'état de départ de la transition de l'objet x (#479 ;
+# spécification d'actuary-approfondi, commentaire 7462753414, § 3, point 1) :
+# fiche/transition_code, chaîne unique non NA présente une seule fois dans
+# TRANSITIONS$code, donne son etat_de ; sinon refus rapport_objet_invalide.
+# Lecture d'une clé de la fiche dans un catalogue du moteur, sans calcul
+# (ADR 0012) ; aucune quantité nouvelle dans l'objet. Colonnes de TRANSITIONS
+# lues par .subset2() : une méthode $ de la session sur data.frame ne change
+# pas la lecture (#313).
+etat_de_rapport <- function(x) {
+  tc <- lire_chemin(x, c("fiche", "transition_code"))$valeur
+  codes <- .subset2(TRANSITIONS, "code")
+  i <- if (is.character(tc) && length(tc) == 1L && !is.na(tc)) which(codes == tc) else integer(0)
+  if (length(i) != 1L)
+    refuser("rapport", "rapport_objet_invalide",
+            formuler(paste("Rapport figé : fiche/transition_code vaut %s au lieu d'un code de transition du catalogue",
+                           "(%s) : l'état de départ, qui choisit les mentions du rapport, n'est pas déterminé."),
+                     valeur_message(tc), liste_guillemets(codes)),
+            list(chemin = "fiche/transition_code", lu = tc, attendu = codes))
+  .subset2(TRANSITIONS, "etat_de")[i]
 }
 
 # Table de colonnes d'un data.frame v de chemin `chemin` : légende (chemin,
@@ -2715,10 +2765,11 @@ table_colonnes <- function(v, chemin) {
 # joindre_chemin()) : table de lignes chemin | type | longueur | valeurs (les
 # lignes du texte de la grammaire 1, texte_objet()), interrompue par une table
 # de colonnes à chaque data.frame ; structure seule pour CHEMINS_STRUCTURE_SEULE ;
-# racine absente : « absent de l'objet ». `apres` : lignes HTML insérées après
-# la table de colonnes du chemin qui les nomme. Lecture sans dispatch, la même
-# que celle de texte_objet() (#313).
-lignes_racines <- function(x, racines, apres = list()) {
+# racine absente : « absent de l'objet ». `m` : mentions choisies par
+# ecrire_rapport() (élément de MENTIONS_RAPPORT_PAR_ETAT_DE). `apres` : lignes
+# HTML insérées après la table de colonnes du chemin qui les nomme. Lecture
+# sans dispatch, la même que celle de texte_objet() (#313).
+lignes_racines <- function(x, racines, m, apres = list()) {
   sortie <- character(0)
   en_cours <- character(0)
   fermer <- function() {
@@ -2742,7 +2793,7 @@ lignes_racines <- function(x, racines, apres = list()) {
     else vecteur(n, joindre_chemin(chemin, "@noms"))
   }
   structure_seule <- function(v, chemin) {
-    mention <- echapper_html(MENTIONS_RAPPORT[["structure_seule"]])
+    mention <- echapper_html(m[["structure_seule"]])
     if (is.data.frame(v)) {
       # Lecture sans dispatch (.row_names_info(), attr()), la même que celle du
       # contrôle 6 : une classe de l'entrée définissant dim() ou names() ne
@@ -2751,11 +2802,11 @@ lignes_racines <- function(x, racines, apres = list()) {
                        echapper_html(texte_valeurs(attr(v, "names", exact = TRUE), joindre_chemin(chemin, "@colonnes"))$texte),
                        fixed = TRUE)
       ligne(chemin, "data.frame", texte_entier(.row_names_info(v, 2L), chemin),
-            paste0(mention, echapper_html(MENTIONS_RAPPORT[["structure_colonnes"]]), colonnes))
+            paste0(mention, echapper_html(m[["structure_colonnes"]]), colonnes))
     } else {
       ligne(chemin, typeof(v), texte_entier(longueur_lue(v), chemin),
             paste0(mention, if (identical(chemin, "etapes/donnees/resultat/lignes_exclues"))
-                              echapper_html(MENTIONS_RAPPORT[["structure_exclues"]])))
+                              echapper_html(m[["structure_exclues"]])))
     }
   }
   noeud <- function(v, chemin) {
@@ -2784,7 +2835,7 @@ lignes_racines <- function(x, racines, apres = list()) {
   for (r in racines) {
     l <- lire_chemin(x, strsplit(r, "/", fixed = TRUE)[[1L]])
     if (l$present) noeud(l$valeur, r)
-    else ligne(r, "", "", echapper_html(MENTIONS_RAPPORT[["racine_absente"]]))
+    else ligne(r, "", "", echapper_html(m[["racine_absente"]]))
   }
   fermer()
   sortie
@@ -2796,12 +2847,12 @@ lignes_racines <- function(x, racines, apres = list()) {
 # validation_unite_non_determinee sous l'unité non_determinee (agrégats) ;
 # rien sinon (avis d'actuary du 08/11/2026 sur #169, point 3 : la mention
 # d'unité contrat serait fausse sous les agrégats).
-mention_unite <- function(x) {
+mention_unite <- function(x, m) {
   au <- lire_chemin(x, c("fiche", "avertissement_unite"))$valeur
   if (!(is.character(au) && length(au) == 1L && !is.na(au))) return(NULL)
   unite <- lire_chemin(x, c("fiche", "unite_observation"))$valeur
-  if (identical(unite, "contrat")) return(paragraphe(MENTIONS_RAPPORT[["validation_unite_contrat"]]))
-  if (identical(unite, "non_determinee")) return(paragraphe(MENTIONS_RAPPORT[["validation_unite_non_determinee"]]))
+  if (identical(unite, "contrat")) return(paragraphe(m[["validation_unite_contrat"]]))
+  if (identical(unite, "non_determinee")) return(paragraphe(m[["validation_unite_non_determinee"]]))
   NULL
 }
 
@@ -2812,9 +2863,9 @@ element_liste <- function(...) paste0("<li>", echapper_html(paste0(...)), "</li>
 # Corps HTML de la section k de SECTIONS_RAPPORT pour l'objet x (contrôlé).
 # Champs de l'objet et colonnes de SECTIONS_RAPPORT lus sans dispatch
 # (lire_champ(), lire_chemin(), attr(), .subset2() ; #313), comme dans
-# titre_section(), mention_unite() et ecrire_rapport().
-corps_section <- function(x, k) {
-  m <- MENTIONS_RAPPORT
+# titre_section(), mention_unite() et ecrire_rapport(). `m` : mentions
+# choisies par ecrire_rapport() selon l'état de départ (etat_de_rapport()).
+corps_section <- function(x, k, m) {
   id <- .subset2(SECTIONS_RAPPORT, "section")[k]
   nature <- .subset2(SECTIONS_RAPPORT, "nature")[k]
   racines <- .subset2(.subset2(SECTIONS_RAPPORT, "racines"), k)
@@ -2829,7 +2880,7 @@ corps_section <- function(x, k) {
                         m[["lecture_7_fin"]])))
   }
   if (identical(id, "identification"))
-    return(c(lignes_racines(x, racines),
+    return(c(lignes_racines(x, racines, m),
              "<ul>", element_liste(m[["empreinte_algorithme"]]), element_liste(m[["empreinte_donnees"]]),
              element_liste(m[["empreinte_fichier"]]), element_liste(m[["empreinte_resultat_code"]]), "</ul>",
              paragraphe(m[["plateforme"]]),
@@ -2850,10 +2901,10 @@ corps_section <- function(x, k) {
     tr <- lire_chemin(x, c("fiche", "tables_reference"))$valeur
     synthetique <- is.list(tr) &&
       any(vapply(tr, function(e) is.list(e) && identical(lire_champ(e, "statut"), "synthetique"), NA))
-    return(c(lignes_racines(x, racines), if (synthetique) paragraphe(m[["tables_reference_parametres"]])))
+    return(c(lignes_racines(x, racines, m), if (synthetique) paragraphe(m[["tables_reference_parametres"]])))
   }
-  if (identical(id, "table_finale")) return(corps_table_finale(x, racines))
-  if (identical(nature, "objet")) return(lignes_racines(x, racines))
+  if (identical(id, "table_finale")) return(corps_table_finale(x, racines, m))
+  if (identical(nature, "objet")) return(lignes_racines(x, racines, m))
   if (identical(nature, "etape")) {
     e <- .subset2(SECTIONS_RAPPORT, "etape")[k]
     if (!(e %in% etapes))
@@ -2888,11 +2939,11 @@ corps_section <- function(x, k) {
                paragraphe(m[[r$relation]]),
                paragraphe(m[[r$h0]]),
                if (r$tests) paragraphe(m[[r$hyp]]),
-               mention_unite(x),
+               mention_unite(x, m),
                if (identical(lire_champ(pv, "appariement_sexe"), "ensemble_par_sexe")) paragraphe(m[["validation_ensemble"]]),
                if (r$tests) c(paragraphe(m[["validation_multiplicite"]]), paragraphe(m[[r$mc]])),
                paragraphe(m[["validation_reference"]]),
-               lignes_racines(x, racines)))
+               lignes_racines(x, racines, m)))
     }
     if (identical(e, "lissage")) {
       # Étape lissage : mentions de la méthode (#223, spécification de forme,
@@ -2907,7 +2958,7 @@ corps_section <- function(x, k) {
         wh_poisson = c(paragraphe(m[["lissage_poisson"]]), paragraphe(m[["lissage_conservation_poisson"]]),
                        paragraphe(m[["lissage_echelle"]])),
         stop("corps_section() : méthode de lissage sans mentions (erreur de programmation).", call. = FALSE))
-      return(c(mentions, lignes_racines(x, racines)))
+      return(c(mentions, lignes_racines(x, racines, m)))
     }
     if (identical(e, "positionnement")) {
       # Étape positionnement : mentions fixes (#167, M289, Q7), puis mention
@@ -2920,43 +2971,43 @@ corps_section <- function(x, k) {
                 paragraphe(m[["positionnement_ecart_note"]])),
         stop("corps_section() : méthode de positionnement sans mentions (erreur de programmation).", call. = FALSE))
       return(c(mentions,
-               mention_unite(x),
-               lignes_racines(x, racines)))
+               mention_unite(x, m),
+               lignes_racines(x, racines, m)))
     }
     if (identical(e, "fermeture")) {
       # Étape fermeture : paragraphe fixe de portée (#430 ; ADR 0020, point
       # 16.12, R10), sans mention d'unité.
-      return(c(paragraphe(m[["fermeture_portee"]]), lignes_racines(x, racines)))
+      return(c(paragraphe(m[["fermeture_portee"]]), lignes_racines(x, racines, m)))
     }
     if (identical(e, "homogeneite")) {
       # Étape homogeneite : mention fixe (#168, spécification, § 6), puis
       # mention d'unité contrat sous la même condition que l'étape validation.
       return(c(paragraphe(m[["homogeneite_portee"]]),
-               mention_unite(x),
-               lignes_racines(x, racines)))
+               mention_unite(x, m),
+               lignes_racines(x, racines, m)))
     }
     if (identical(e, "coherence_regularite")) {
       # Étape coherence_regularite : mentions fixes (#144, spécification de
       # forme, § 3), sans mention d'unité (aucune observation lue).
       return(c(paragraphe(m[["coherence_portee"]]), paragraphe(m[["coherence_comparaison"]]),
                paragraphe(m[["coherence_convention"]]),
-               lignes_racines(x, racines)))
+               lignes_racines(x, racines, m)))
     }
     if (identical(e, "importance_exclusions")) {
       # Étape importance_exclusions : mention fixe (M259), puis mention d'unité
       # contrat sous la même condition que l'étape validation (Q-c).
       return(c(paragraphe(m[["importance_exclusions_portee"]]),
-               mention_unite(x),
-               lignes_racines(x, racines)))
+               mention_unite(x, m),
+               lignes_racines(x, racines, m)))
     }
-    if (!identical(e, "brut")) return(lignes_racines(x, racines))
+    if (!identical(e, "brut")) return(lignes_racines(x, racines, m))
     # Étape brut : note sur la colonne taux en tête ; légendes immédiatement
     # après le tableau des statuts (spécification d'actuary, § 2.4).
     legendes <- c(paragraphe(m[["brut_legende"]]),
                   if ("binomial" %in% lire_chemin(x, c("etapes", "brut", "parametres", "estimateurs"))$valeur)
                     paragraphe(m[["brut_binomial"]]))
     return(c(paragraphe(m[["brut_note"]]),
-             lignes_racines(x, racines, list("etapes/brut/parametres/statuts" = legendes))))
+             lignes_racines(x, racines, m, list("etapes/brut/parametres/statuts" = legendes))))
   }
   if (identical(id, "suffisance"))
     return(c(paragraphe(m[["suffisance_intro"]]), "<ul>",
@@ -2977,8 +3028,7 @@ corps_section <- function(x, k) {
 # puis phrase neutre (H) ; puis les racines ; toujours la mention des
 # comparaisons. Valeurs lues dans table/zone_fermee, écrites par l'écrivain
 # (texte_valeurs()), échappées par paragraphe() ; aucun calcul.
-corps_table_finale <- function(x, racines) {
-  m <- MENTIONS_RAPPORT
+corps_table_finale <- function(x, racines, m) {
   tb <- lire_champ(x, "table")
   if (is.null(tb)) return(c(paragraphe(m[["table_finale_absente"]]), paragraphe(m[["table_comparaisons"]])))
   z <- lire_champ(tb, "zone_fermee")
@@ -3008,7 +3058,7 @@ corps_table_finale <- function(x, racines) {
                    ecrit("age_fin_table", i), m[["hypothese_4"]]))
     }), use.names = FALSE)
   }
-  c(mentions, lignes_racines(x, racines), paragraphe(m[["table_comparaisons"]]))
+  c(mentions, lignes_racines(x, racines, m), paragraphe(m[["table_comparaisons"]]))
 }
 
 # Relation de l'étape validation lue dans l'objet : la chaîne si elle est
@@ -3017,32 +3067,38 @@ corps_table_finale <- function(x, racines) {
 relation_lue <- function(r) if (is.character(r) && length(r) == 1L && !is.na(r)) r else ""
 
 # Titre de la section k pour l'objet x : celui de SECTIONS_RAPPORT, sauf la
-# section etape_validation d'un objet qui porte l'étape, dont le titre suit
-# la relation (#167 ; critère d'actuary du 07/11/2026 : trois valeurs,
-# erreur de programmation par défaut).
-titre_section <- function(x, k) {
+# section etape_homogeneite, dont le titre est la mention titre_homogeneite
+# de `m` (#479 : vocabulaire selon l'état de départ), et la section
+# etape_validation d'un objet qui porte l'étape, dont le titre suit la
+# relation (#167 ; critère d'actuary du 07/11/2026 : trois valeurs, erreur de
+# programmation par défaut).
+titre_section <- function(x, k, m) {
   t <- .subset2(SECTIONS_RAPPORT, "titre")[k]
+  if (identical(.subset2(SECTIONS_RAPPORT, "section")[k], "etape_homogeneite")) return(m[["titre_homogeneite"]])
   if (!identical(.subset2(SECTIONS_RAPPORT, "section")[k], "etape_validation") ||
       !("validation" %in% attr(lire_champ(x, "etapes"), "names", exact = TRUE)))
     return(t)
   switch(relation_lue(lire_chemin(x, c("etapes", "validation", "parametres", "relation_table"))$valeur),
-         independante = t, ajustee_hors_outil = MENTIONS_RAPPORT[["titre_validation_ajustee"]],
-         positionnee = MENTIONS_RAPPORT[["titre_validation_positionnee"]],
-         lissee = MENTIONS_RAPPORT[["titre_validation_lissee"]],
+         independante = t, ajustee_hors_outil = m[["titre_validation_ajustee"]],
+         positionnee = m[["titre_validation_positionnee"]],
+         lissee = m[["titre_validation_lissee"]],
          stop("titre_section() : relation de l'étape validation sans titre (erreur de programmation).", call. = FALSE))
 }
 
 # Rapport figé de l'objet `construction` x (ADR 0012, point 2) : contrôles
 # (controler_rapport()), puis octets UTF-8 du document HTML, LF seul, LF final,
 # sans BOM. Aucune option : le rapport a une forme. L'appelant écrit le fichier
-# (writeBin(ecrire_rapport(x), "rapport.html")).
+# (writeBin(ecrire_rapport(x), "rapport.html")). Mentions : élément de
+# MENTIONS_RAPPORT_PAR_ETAT_DE de l'état de départ de la transition de x
+# (etat_de_rapport() ; #479), choisi une fois et passé à chaque rendu.
 ecrire_rapport <- function(x) {
   controler_rapport(x)
-  titre <- echapper_html(MENTIONS_RAPPORT[["titre_document"]])
+  m <- selon_etat_de(MENTIONS_RAPPORT_PAR_ETAT_DE, etat_de_rapport(x))
+  titre <- echapper_html(m[["titre_document"]])
   ids <- .subset2(SECTIONS_RAPPORT, "section")
-  titres <- echapper_html(vapply(seq_along(ids), function(k) titre_section(x, k), ""))
+  titres <- echapper_html(vapply(seq_along(ids), function(k) titre_section(x, k, m), ""))
   sections <- lapply(seq_along(ids), function(k)
-    c(paste0("<section id=\"", ids[k], "\">"), paste0("<h2>", titres[k], "</h2>"), corps_section(x, k), "</section>"))
+    c(paste0("<section id=\"", ids[k], "\">"), paste0("<h2>", titres[k], "</h2>"), corps_section(x, k, m), "</section>"))
   lignes <- c("<!DOCTYPE html>", "<html lang=\"fr\">", "<head>", "<meta charset=\"utf-8\">",
               paste0("<title>", titre, "</title>"), STYLE_RAPPORT, "</head>", "<body>",
               paste0("<h1>", titre, "</h1>"),
