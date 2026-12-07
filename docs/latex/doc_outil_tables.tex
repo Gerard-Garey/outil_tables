@@ -14768,8 +14768,9 @@ le code des jeux, qui lit chaque fichier de \code{R/} par
 \code{parse()} et \code{utils::getParseData()}~: tout symbole de suffixe
 \code{\_PAR\_ETAT\_DE} est sa définition de premier niveau par
 \code{jeux\_par\_etat\_de()} ou le premier argument d'un appel de
-\code{selon\_etat\_de()}, treize définitions (neuf de l'issue~\#403,
-quatre de l'issue~\#460), avec un témoin (copie de
+\code{selon\_etat\_de()}, quatorze définitions (neuf de l'issue~\#403,
+quatre de l'issue~\#460, une de l'issue~\#479,
+\code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE}), avec un témoin (copie de
 \code{R/} où un jeu est lu par \code{[[} dans \code{positionnement.R},
 passé en second argument du sélecteur dans \code{validation.R}, lu par
 \code{[[} comme premier argument du sélecteur dans \code{lissage.R} et
@@ -15279,9 +15280,12 @@ $q$, spécification, A.4)~: sa garantie est le cas K
 \catalogue{fonctions-brut}{mention\_independance()} & interne & nature (\code{tests}, \code{intervalle}, \code{credibilite}, \code{variance}, \code{valeur\_h0}, \code{niveau}, \code{ecart\_minimal}, \code{brut\_intervalle}, \code{brut\_variance}, \code{contraste\_}\allowbreak\code{segments}, \code{tests\_}\allowbreak\code{segments}), objet (chaîne non vide, pour \code{variance} seule), \code{etat\_de} (porteur de l'état de départ, \code{tete} ou \code{contrat}, passé par son nom~; exigé, sans défaut, hors \code{brut\_*}, interdit pour \code{brut\_*}) & mention d'indépendance des unités~: préfixe commun (marqueur et cause) suivi de la conséquence propre à la nature, l'objet en tête de celle de \code{variance} (section~\ref{sec:validation-statistiques}~; sous les natures \code{brut\_intervalle} et \code{brut\_variance}, cause et conséquence des contrats d'une même tête, section~\ref{sec:brut-statuts})~; hors \code{brut\_*}, cause selon \code{etat\_de} (décès sur-dispersés sous \code{tete}, contrats d'une même tête supposés indépendants sous \code{contrat}~; issue~\#403)~; source unique de la mention dans les statuts des étapes \code{brut}, \code{lissage}, \code{positionnement}, \code{validation}, \code{homogeneite}, \code{importance\_exclusions} et \code{fermeture}~; nature hors des onze, \code{variance} sans objet, objet donné à une autre nature, \code{etat\_de} absent ou hors de la forme admise hors \code{brut\_*}, \code{etat\_de} donné pour \code{brut\_*}~: erreur de programmation (issues~\#330, \#359, \#374 et~\#403) \\
 \catalogue{fonctions-brut}{ETATS\_DE\_MENTION} & constante & --- & \code{c("tete", "contrat")}~: domaine d'\code{etat\_de}, écrit sans lire \code{TRANSITIONS}, son égalité d'ensemble avec \code{TRANSITIONS\$etat\_de} étant un test unitaire (issue~\#403) \\
 \catalogue{fonctions-brut}{etat\_de\_mention\_admis()} & interne & \code{etat\_de} & \code{TRUE} si et seulement si \code{etat\_de} est un \code{character} de longueur~1, sans attribut, non \code{NA}, valeur de \code{ETATS\_DE\_MENTION}~; forme contrôlée par les fonctions qui reçoivent \code{etat\_de} (issue~\#403) \\
-\catalogue{fonctions-brut}{jeux\_par\_etat\_de()} & interne & fonction de construction d'un texte ou d'une table sous un \code{etat\_de} & jeu par porteur de l'état de départ~: liste nommée par \code{ETATS\_DE\_MENTION}, la fonction étant appelée une fois par valeur, à l'installation~; constructeur unique des treize jeux, neuf de l'issue~\#403 et quatre de l'issue~\#460 (section~\ref{sec:validation-statistiques}) \\
+\catalogue{fonctions-brut}{jeux\_par\_etat\_de()} & interne & fonction de construction d'un texte ou d'une table sous un \code{etat\_de} & jeu par porteur de l'état de départ~: liste nommée par \code{ETATS\_DE\_MENTION}, la fonction étant appelée une fois par valeur, à l'installation~; constructeur unique des quatorze jeux, neuf de l'issue~\#403, quatre de l'issue~\#460 et un de l'issue~\#479, \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE} (section~\ref{sec:validation-statistiques}) \\
 \catalogue{fonctions-brut}{selon\_etat\_de()} & interne & jeu, \code{etat\_de} & élément du jeu sous \code{etat\_de}~; seule fonction qui indexe un jeu~; \code{etat\_de} absent ou hors de la forme admise, jeu qui n'est pas une liste de noms \code{ETATS\_DE\_MENTION} dans cet ordre~: erreur de programmation (issue~\#403) \\
-\catalogue{fonctions-brut}{vocabulaire\_transition()} & interne & forme (\code{pluriel}, \code{singulier}, \code{age\_moyen}), \code{etat\_de} (exigé, sans défaut, passé par son nom) & mot des événements de la transition dans les textes de statut et les hypothèses~: sous \code{tete}, «~décès~» (pluriel et singulier) et «~l'âge moyen au décès~», textes du décès identiques au bit~; sous \code{contrat}, «~événements de la transition~», «~événement de la transition~» et «~l'âge moyen à l'événement~»~; source unique, lue à l'installation par six jeux (statuts de l'homogénéité~; statuts de la validation sous \code{positionnee}~; statuts et hypothèse nulle sous \code{lissee}~; statuts de \code{wh\_quadratique}~; hypothèse de \code{wh\_poisson}), hors mention d'indépendance~; chaîne non marquée~; forme inconnue, \code{etat\_de} absent ou hors de la forme admise~: erreur de programmation (issue~\#460) \\
+\catalogue{fonctions-brut}{VOCABULAIRE\_TRANSITION} & constante & --- & mots des événements de la transition, liste nommée \code{tete}, \code{contrat}, chaque élément un vecteur nommé de dix formes~: \code{pluriel}, \code{singulier}, \code{age\_moyen}, \code{de\_pluriel}, \code{de\_singulier}, \code{force}, \code{mortalite}, \code{probabilites}, \code{mortalite\_nulle}, \code{a\_mortalite\_reelle}~; sous \code{tete}, mots du décès et de la mortalité («~décès~», «~de décès~», «~la force de mortalité~», «~la mortalité~», «~probabilités de décès~», «~mortalité nulle~», «~à la mortalité réelle~»…), textes du décès identiques au bit~; sous \code{contrat}, mots des événements de la transition et de l'intensité de transition («~événements de la transition~», «~d'événements de la transition~», «~l'intensité de transition~», sous \code{force} comme sous \code{mortalite}, «~probabilités de transition~», «~probabilité de transition nulle~», «~au taux réel de la transition~»…), jamais «~force de mortalité~»~; élision et article compris dans la forme (issues~\#460 et~\#479) \\
+\catalogue{fonctions-brut}{garder\_vocabulaire()} & interne & forme, \code{etat\_de}, nom de la fonction appelante & gardes communes de \code{vocabulaire\_transition()} et de \code{mot\_transition()}, dans cet ordre~: forme hors des noms de \code{VOCABULAIRE\_}\allowbreak\code{TRANSITION}, \code{etat\_de} absent, \code{etat\_de} hors de la forme admise, \code{etat\_de} sans vocabulaire~: erreur de programmation préfixée du nom de l'appelante~; rend \code{TRUE}, invisible (issue~\#479) \\
+\catalogue{fonctions-brut}{vocabulaire\_transition()} & interne & forme (l'une des dix de \code{VOCABULAIRE\_}\allowbreak\code{TRANSITION}), \code{etat\_de} (exigé, sans défaut, passé par son nom) & mot de la forme sous \code{etat\_de}, lu dans \code{VOCABULAIRE\_}\allowbreak\code{TRANSITION}, pour les textes construits à l'installation~; source unique, lue par sept jeux (statuts de l'homogénéité~; statuts de la validation sous \code{positionnee}~; statuts et hypothèse nulle sous \code{lissee}~; statuts de \code{wh\_quadratique}~; hypothèse de \code{wh\_poisson}~; mentions du rapport figé, \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}), hors mention d'indépendance~; chaîne non marquée~; gardes de \code{garder\_vocabulaire()} (issues~\#460 et~\#479) \\
+\catalogue{fonctions-brut}{mot\_transition()} & interne & forme, \code{etat\_de} & même mot que \code{vocabulaire\_transition()}, marqué UTF-8 (\code{texte\_moteur()}), pour les messages de refus et d'avertissement~: aide de message insérée par \code{\%s} dans un gabarit constant de \code{formuler()}, lue à l'exécution par sept messages du lissage et du positionnement (section~\ref{sec:validation-statistiques})~; gardes de \code{garder\_vocabulaire()} (issue~\#479) \\
 \catalogue{fonctions-brut}{STATUTS\_BRUT} & constante & --- & statut, loi supposée et calcul de chaque grandeur (tableau~\ref{tab:statuts-brut}) \\
 \catalogue{fonctions-brut}{controler\_parametres\_brut()} & interne & estimateurs, niveau, \code{par\_annee} & refus des valeurs (section~\ref{sec:brut-etape})~; appelée par \code{valider\_plan()} seule (issues~\#22 et~\#82) \\
 \catalogue{fonctions-brut}{taux\_poisson()} & interne & $D$, $E^c$, niveau & taux, bornes exactes et asymptotiques, état (section~\ref{sec:brut-poisson}) \\
@@ -16453,7 +16457,10 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     condition ne dépend ni de lambda ni des effectifs. Élargir la plage
     d'âges, regrouper des segments ou prendre ordre\_difference au plus
     égal au plus petit C cité.~», chaque segment cité étant suivi de
-    «~(âge(s) avec décès~: \ldots, C = \%d)~»~; \code{details}~:
+    «~(âge(s) avec décès~: \ldots, C = \%d)~» (message sous une transition
+    de la tête~; sous une transition du contrat, «~avec décès~» y devient,
+    aux deux endroits, «~avec événement de la transition~», par
+    \code{mot\_transition()}~; issue~\#479)~; \code{details}~:
     \code{plage\_ages}, \code{ordre\_difference}, \code{segments} (clés des
     segments cités), \code{decompte} (\code{integer}, $C$ de chaque
     segment cité), sans \code{parametre\_lissage}. Fin du message de
@@ -16698,7 +16705,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     (constat de mesure de la spécification, §~4~: $\hat q$ du segment
     \code{F} à 20~ans de R16 change au septième chiffre significatif sous
     la permutation de graine 22028715, rapporté).
-    Texte du moteur (\code{R/lissage.R}, recopié tel quel)~: «~Lissage,
+    Texte du moteur sous une transition de la tête (\code{R/lissage.R},
+    recopié tel quel)~: «~Lissage,
     \%s~: aucun décès observé sur \%s de la plage d'âges \%d à \%d (z =
     \%d). L'absence de décès y est compatible avec des taux arbitrairement
     petits~: la table lissée y suit approximativement le prolongement,
@@ -16712,7 +16720,14 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     premier \code{\%s} étant le segment cité, le second, pour chaque bord
     signalé, «~\%d cellule(s) consécutive(s) du bord inférieur (âge(s)
     \ldots)~» ou «~\ldots{} du bord supérieur \ldots~», deux bords joints
-    par «~et~», les âges séparés par une virgule. Sous
+    par «~et~», les âges séparés par une virgule. Sous une transition du
+    contrat (issue~\#479~; décision Q2~(a), M773), «~aucun décès~»,
+    «~L'absence de décès~», «~à la mortalité réelle~» et «~des décès sont
+    observés~» deviennent «~aucun événement de la transition~»,
+    «~L'absence d'événement de la transition~», «~au taux réel de la
+    transition~» et «~des événements de la transition sont observés~», et
+    le remède «~ou les fermer~» est retiré, la fermeture étant refusée au
+    plan sous une telle transition (issue~\#461). Sous
     \code{wh\_quadratique}, l'écart de bord est d'une autre nature~: un
     biais de lissage, de signe non fixé par la méthode, que les suites de
     bord sans décès ne repèrent pas~; il n'est pas signalé
@@ -21935,7 +21950,7 @@ les fichiers de \code{R/} s'évaluent à l'installation dans l'ordre
 alphabétique, \code{brut.R} avant \code{donnees.R}, et une lecture de
 \code{TRANSITIONS} lierait la validité de la fonction à la place du
 fichier appelant~; l'égalité des deux ensembles est un test unitaire.
-Les treize constantes de textes qui en dépendent sont des \textbf{jeux
+Les quatorze constantes de textes qui en dépendent sont des \textbf{jeux
 par porteur de l'état de départ}, de suffixe \code{\_PAR\_ETAT\_DE}~:
 neuf depuis l'issue~\#403, les sept qui portent la mention
 (\code{STATUTS\_LISSAGE\_POISSON\_}\allowbreak\code{PAR\_ETAT\_DE},
@@ -21954,7 +21969,10 @@ par le vocabulaire des événements
 (\code{STATUTS\_VALIDATION\_LISSEE\_}\allowbreak\code{PAR\_ETAT\_DE},
 \code{HYPOTHESE\_VALIDATION\_LISSEE\_}\allowbreak\code{PAR\_ETAT\_DE},
 \code{STATUTS\_LISSAGE\_}\allowbreak\code{PAR\_ETAT\_DE} et
-\code{HYPOTHESE\_LISSAGE\_POISSON\_}\allowbreak\code{PAR\_ETAT\_DE}).
+\code{HYPOTHESE\_LISSAGE\_POISSON\_}\allowbreak\code{PAR\_ETAT\_DE})~;
+un depuis l'issue~\#479, les mentions du rapport figé,
+\code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}
+(section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»).
 Chacun est une liste nommée
 \code{tete}, \code{contrat}, construite à l'installation par
 \code{jeux\_par\_etat\_de()} (un appel de la fonction de construction
@@ -21982,8 +22000,9 @@ dérivé de l'élément de même \code{etat\_de} de
 portant la mention~; la dérivation depuis l'autre élément, au même
 \code{etat\_de} de vocabulaire, donne la même table (test). Les mots des
 événements viennent d'une source unique,
-\code{vocabulaire\_transition()} (\code{R/brut.R}), lue à
-l'installation par six jeux~: les quatre ci-dessus,
+\code{vocabulaire\_transition()} (\code{R/brut.R}), qui lit
+\code{VOCABULAIRE\_TRANSITION}, lue à
+l'installation par six jeux depuis l'issue~\#460~: les quatre ci-dessus,
 \code{STATUTS\_HOMOGENEITE\_}\allowbreak\code{PAR\_ETAT\_DE} et
 \code{STATUTS\_VALIDATION\_POSITIONNEE\_}\allowbreak\code{PAR\_ETAT\_DE}~;
 sous \code{tete}, elle rend «~décès~» et «~l'âge moyen au décès~», et
@@ -21996,7 +22015,9 @@ la validation sous \code{positionnee}, 20 et~1 dans les statuts et
 l'hypothèse nulle sous \code{lissee}, 2 dans les statuts de
 \code{wh\_quadratique} et~1 dans l'hypothèse de \code{wh\_poisson},
 chaque chaîne comptée une fois quel que soit le nombre de ses mots
-remplacés (visa d'\code{actuary}, décision M749). Dans le présent document, le nom d'une table de
+remplacés (visa d'\code{actuary}, décision M749)~; depuis l'issue~\#479, elle
+compte dix formes (ci-dessous) et un septième jeu la lit, celui des mentions du
+rapport figé. Dans le présent document, le nom d'une table de
 statuts ou d'une hypothèse nulle sans suffixe (\code{STATUTS\_VALIDATION},
 \code{HYPOTHESE\_HOMOGENEITE}\ldots) désigne l'élément du jeu sous
 l'\code{etat\_de} de la construction (de même pour une hypothèse de
@@ -22025,10 +22046,57 @@ méthode et statuts de \code{coherence\_regularite} exclus du contrôle,
 parce qu'ils citent leurs sources). Le texte de la mention de rapport
 \code{validation\_unite\_contrat}, jamais émise sous une transition du
 contrat, reste inchangé, gardé par un test (décision D-460-1, M758).
-\textbf{Limite connue}~: le rapport figé (mentions et un titre de
-section) et des messages de refus ou d'avertissement parlent encore de
-décès et de mortalité sous une transition du contrat (issue~\#479~;
-décision D-460-2, M759).\par}
+\textbf{Rapport figé et messages} (issue~\#479~; décision D-460-2,
+M759~; spécification d'\code{actuary-approfondi}, commentaire
+7462753414 de l'issue~; visa d'\code{actuary}, M766). Jusqu'à
+l'issue~\#479, le rapport figé (douze mentions, dont un titre de
+section) et sept messages de refus ou d'avertissement parlaient encore
+de décès et de mortalité sous une transition du contrat~; depuis, ils
+emploient le vocabulaire des événements de la transition et
+l'intensité de transition, jamais «~force de mortalité~», et sous une
+transition de la tête leurs textes sont identiques au bit à ceux
+d'avant l'issue (\emph{constat} des tests,
+\code{tests/unitaires/}\allowbreak\code{test\_vocabulaire\_rapport.R}).
+La source des mots est \code{VOCABULAIRE\_TRANSITION}, dix formes par
+\code{etat\_de}~: \code{pluriel}, \code{singulier} et
+\code{age\_moyen} (issue~\#460), puis \code{de\_pluriel}
+(«~de décès~», «~d'événements de la transition~»),
+\code{de\_singulier} («~de décès~», «~d'événement de la
+transition~»), \code{force} («~la force de mortalité~», «~l'intensité
+de transition~»), \code{mortalite} («~la mortalité~», «~l'intensité de
+transition~»), \code{probabilites} («~probabilités de décès~»,
+«~probabilités de transition~»), \code{mortalite\_nulle}
+(«~mortalité nulle~», «~probabilité de transition nulle~») et
+\code{a\_mortalite\_reelle} («~à la mortalité réelle~», «~au taux réel
+de la transition~»), l'élision et l'article étant dans la forme. Les
+mentions du rapport la lisent à l'installation, par
+\code{vocabulaire\_transition()}~; les sept messages à l'exécution, par
+\code{mot\_transition()}, aide de message qui rend le même mot marqué
+UTF-8, inséré par \code{\%s} dans un gabarit constant de
+\code{formuler()}~: les refus \code{lissage\_interpolation\_deces\_nul},
+\code{lissage\_maximum\_inexistant},
+\code{lissage\_evenement\_sans\_exposition},
+\code{lissage\_effectif\_inferieur\_aux\_evenements},
+\code{lissage\_sans\_deces} et \code{positionnement\_sans\_deces},
+et l'avertissement \code{lissage\_bord\_sans\_deces}
+(section~\ref{sec:lissage-etape}),
+qui prennent l'\code{etat\_de} de la construction. Sous une transition du
+contrat, «~sans décès~» y devient «~sans événement de la transition~»,
+«~(âge(s) avec décès~: \ldots)~» «~(âge(s) avec événement de la
+transition~: \ldots)~», «~une table à mortalité nulle~» «~une table à
+probabilité de transition nulle~», et ainsi de suite selon la forme~; le
+remède «~ou les fermer~» de \code{lissage\_bord\_sans\_deces} n'y est
+pas cité, la fermeture étant refusée au plan sous une transition du
+contrat (décision Q2~(a), M773~; issue~\#461). Dans la mention
+d'unité non déterminée du rapport
+(\code{validation\_unite\_non\_determinee}), l'exemple «~comme un décès
+compté sur chacun de ses contrats~» n'est pas repris sous le contrat~:
+le phi est «~atteint quand les événements de la transition des contrats
+d'une même tête sont simultanés~» (décision Q1~(a), M772). Les citations
+d'une référence de place, comme le titre des Lignes directrices
+mortalité cité par \code{reference\_methode}, restent telles quelles
+(issue~\#483, M774). Les objets de référence R1 à R20, tous sous une
+transition de la tête, sont inchangés.\par}
 Sous \code{lissee}, aucune ligne ne porte la mention (issue~\#329)~: les
 seules lignes de loi produites, \code{khi2\_pearson}/\allowbreak\code{p\_asymptotique}
 et \code{deviance}/\allowbreak\code{p\_asymptotique}, disent déjà
@@ -28149,6 +28217,45 @@ locale UTF-8), non une propriété démontrée.
 
 \medskip
 \noindent
+\textbf{Mentions selon l'état de départ} (issue~\#479~; spécification
+d'\code{actuary-approfondi}, commentaire 7462753414 de l'issue, forme
+F479~; décisions M772 à M774~; visa d'\code{actuary}, M766). Les textes
+fixes du rapport forment un jeu par porteur de l'état de départ,
+\code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE}
+(section~\ref{sec:validation-statistiques}), de 100~entrées par élément,
+aux mêmes noms dans le même ordre. Sous \code{tete}, elles sont
+identiques au bit aux 99~mentions d'avant l'issue, plus
+\code{titre\_homogeneite}, titre de la section \code{etape\_homogeneite},
+égal à celui de \code{SECTIONS\_RAPPORT}~; \code{MENTIONS\_RAPPORT}
+est cet élément \code{tete}, que lisent le présent document et les tests,
+et qu'aucun rendu ne lit. Sous \code{contrat}, douze entrées diffèrent,
+qui parlaient du décès ou de la mortalité~: \code{lissage\_conservation},
+\code{positionnement\_methode}, \code{positionnement\_forme},
+\code{positionnement\_ecart\_note}, \code{homogeneite\_portee},
+\code{validation\_positionnee}, \code{validation\_h0\_positionnee},
+\code{validation\_h0\_lissee}, \code{validation\_hypotheses\_tests\_lissee},
+\code{validation\_monte\_carlo\_positionnee},
+\code{validation\_unite\_non\_determinee} et \code{titre\_homogeneite}~;
+leurs mots viennent de \code{vocabulaire\_transition()} («~événements de
+la transition~», «~l'intensité de transition~», «~probabilités de
+transition~»), et la mention d'unité non déterminée n'y reprend pas
+l'exemple du décès compté sur chacun des contrats (décision M772). Le
+rendu n'est pas recalculé~: \code{ecrire\_rapport()} lit l'état de départ
+de la transition de l'objet par \code{etat\_de\_rapport()}~:
+\code{fiche/transition\_code}, dans le périmètre de l'empreinte du
+résultat, cherché dans \code{TRANSITIONS}, dont la colonne
+\code{etat\_de} donne l'élément (contrôle~7 ci-dessous)~; l'élément est
+choisi une fois et passé, par l'argument \code{m}, à chaque fonction du
+rendu (\code{titre\_section()}, \code{corps\_section()},
+\code{corps\_table\_finale()}, \code{mention\_unite()},
+\code{lignes\_racines()}). Aucune quantité n'est ajoutée à l'objet
+(ADR 0012). Sous une transition de la tête, le rapport est identique
+octet à octet à celui d'avant l'issue, hors les deux lignes de l'empreinte du code
+(\emph{constat} de l'audit de l'issue sur six plans)~; les citations des
+mentions dans la présente section sont celles de l'élément \code{tete}.
+
+\medskip
+\noindent
 \textbf{Contrôles avant l'écriture} (\code{controler\_rapport()}~; ADR 0012,
 point~2.5, seconde annotation du 24/10/2026, (b)~3 et~4, et seconde
 annotation du 16/11/2026, (a) et~(b)). Dans cet ordre, le premier
@@ -28460,6 +28567,20 @@ module \code{rapport} (tableau~\ref{tab:refus-rapport})~:
     ici (\code{dim()} d'une ligne de moins), ou la construction s'arrêtait
     sur une erreur R (\code{dim()} d'une ligne de plus) (\emph{constat} de
     mesure sur le code qui précède l'issue~\#312).
+  \item \textbf{état de départ} (issue~\#479~; forme F479, contrôle
+    accepté par \code{actuary} à ce rang, après les six autres)~:
+    \code{etat\_de\_rapport()} exige que \code{fiche/transition\_code},
+    lu par \code{lire\_chemin()}, soit une chaîne unique non manquante
+    présente une seule fois dans la colonne \code{code} de
+    \code{TRANSITIONS}, et rend l'\code{etat\_de} de cette ligne, qui
+    choisit les mentions du rapport~; sinon refus
+    \code{rapport\_objet\_invalide} (champ absent, \code{NA}, inconnu,
+    de longueur 0 ou~2, numérique, fiche sans ce champ~; \emph{constat}
+    des tests). Le champ étant dans le périmètre de l'empreinte du
+    résultat, son altération sur un objet construit est refusée avant, au
+    contrôle~3~; le contrôle~7 ne lit qu'une clé de la fiche dans un
+    catalogue du moteur, sans calcul, colonnes de \code{TRANSITIONS} lues
+    par \code{.subset2()}.
 \end{enumerate}
 
 \medskip
@@ -28662,6 +28783,7 @@ rend \code{construire\_table()}, ne déclenche aucun dispatch~;
 \code{objet\_modifie}, contrôle~6 (nombre de lignes) & «~Rapport figé~: objet modifié après sa construction~: etapes/donnees/resultat/lignes\_conservees (copie de l'entrée, hors de l'empreinte du résultat) compte [nombre lu, ou NA] ligne(s) au lieu de [longueur], longueur de etapes/donnees/resultat/numeros\_conserves. Le rapport ne restitue un objet que tel que construire\_table() l'a rendu.~» & \code{chemin}, \code{lu}, \code{attendu} (entiers) \\
 \code{objet\_modifie}, contrôle~6 (colonne de rôle manquante) & «~Rapport figé~: objet modifié après sa construction~: etapes/donnees/resultat/lignes\_conservees (copie de l'entrée, hors de l'empreinte du résultat) ne porte pas la ou les colonne(s) [colonnes, entre guillemets], déclarée(s) par fiche/roles. Le rapport ne restitue un objet que tel que construire\_table() l'a rendu.~» & \code{chemin}, \code{colonnes} \\
 \code{objet\_modifie}, contrôle~6 (absence) & «~Rapport figé~: objet modifié après sa construction~: etapes/donnees/resultat/lignes\_conservees (copie de l'entrée, hors de l'empreinte du résultat) est absente, alors que etapes/donnees/resultat/numeros\_conserves établit [longueur] ligne(s) conservée(s). Le rapport ne restitue un objet que tel que construire\_table() l'a rendu.~» & \code{chemin}, \code{lu} «~absente~», \code{attendu} «~data.frame~» \\
+\code{rapport\_objet\_invalide}, contrôle~7 (état de départ) & «~Rapport figé~: fiche/\allowbreak{}transition\_code vaut [valeur décrite, ou «~absente~»] au lieu d'un code de transition du catalogue ([codes de \code{TRANSITIONS}, entre guillemets])~: l'état de départ, qui choisit les mentions du rapport, n'est pas déterminé.~» & \code{chemin} «~fiche/\allowbreak{}transition\_code~», \code{lu}, \code{attendu} (codes) \\
 \end{longtable}
 }
 
@@ -28793,7 +28915,7 @@ restituée en entier, y compris ce qu'elle recopie d'une étape.
 \code{etape\_lissage} & Étape lissage~: lissage de Whittaker-Henderson et table lissée & etape & étape \code{lissage}~: \code{etapes/lissage}, précédée de mentions fixes selon la méthode (ci-dessous~; section~\ref{sec:lissage}) \\
 \code{etape\_}\allowbreak\code{positionnement} & Étape positionnement~: positionnement par SMR sur une table de référence et table positionnée & etape & étape \code{positionnement}~: \code{etapes/}\allowbreak\code{positionnement}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:positionnement-etape}) \\
 \code{etape\_fermeture} & Étape fermeture~: âge de raccordement, âge de fin de table, zone fermée, observations en zone fermée et sensibilité des espérances de vie et des facteurs de rente (variantes de fermeture) & etape & étape \code{fermeture}~: \code{etapes/fermeture}, précédée d'un paragraphe fixe de portée (ci-dessous~; section~\ref{sec:fermeture}) \\
-\code{etape\_}\allowbreak\code{homogeneite} & Étape homogeneite~: test d'homogénéité entre segments (tests du score conditionnels aux décès de chaque strate) & etape & étape \code{homogeneite}~: \code{etapes/homogeneite}, précédée d'une mention fixe (ci-dessous~; section~\ref{sec:homogeneite}) \\
+\code{etape\_}\allowbreak\code{homogeneite} & Étape homogeneite~: test d'homogénéité entre segments (tests du score conditionnels aux décès de chaque strate)~; sous une transition du contrat, «~aux événements de la transition de chaque strate~» (mention \code{titre\_homogeneite}, issue~\#479) & etape & étape \code{homogeneite}~: \code{etapes/homogeneite}, précédée d'une mention fixe (ci-dessous~; section~\ref{sec:homogeneite}) \\
 \code{etape\_coherence\_}\allowbreak\code{regularite} & Étape coherence\_regularite~: cohérence des taux et régularité de la table construite et des tables de référence déclarées, cohérence des taux de la table finale sous une fermeture (Lignes directrices, chap.~4, II et III.1) & etape & étape \code{coherence\_regularite}~: \code{etapes/}\allowbreak\code{coherence\_regularite}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:coherence-regularite}) \\
 \code{etape\_validation} & Étape validation~: statistiques de validation de la table de référence prise telle quelle (titre propre à la relation sous \code{ajustee\_hors\_outil}, \code{positionnee} et \code{lissee}, ci-dessous) & etape & étape \code{validation}~: \code{etapes/validation}, précédée de mentions fixes (ci-dessous) \\
 \code{etape\_importance\_}\allowbreak\code{exclusions} & Étape importance\_exclusions~: importance des exclusions (volumes, événements, exposition et SMR des lignes exclues) & etape & étape \code{importance\_exclusions}~: \code{etapes/}\allowbreak\code{importance\_exclusions}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:importance-exclusions}) \\
@@ -29142,12 +29264,13 @@ pas produites si le ddl vaut~0 (\code{contraint\_par\_lissage})~; l'hypothèse n
 tenue pour fixe, asymptotique sous le modèle de survie, et, sous
 \code{positionnee}, sa forme à $\theta_s$ inconnu, conditionnelle aux décès
 de chaque segment (mention \code{validation\_h0\_positionnee}), ou, sous
-\code{lissee}, le texte de l'élément \code{tete} de
+\code{lissee}, le texte de l'élément de même \code{etat\_de} de
 \code{HYPOTHESE\_VALIDATION\_LISSEE\_}\allowbreak\code{PAR\_ETAT\_DE} (mention
-\code{validation\_h0\_lissee}, copie gardée égale par un test, le module
+\code{validation\_h0\_lissee}, copie gardée égale par un test pour chacun
+des deux éléments, le module
 \code{rapport} étant évalué avant le module \code{validation} à
-l'installation~; le rapport figé garde ce texte sous une transition du
-contrat, son élément \code{contrat} n'y étant pas repris, issue~\#479)~; sous
+l'installation~; avant l'issue~\#479, le rapport figé gardait le texte de
+l'élément \code{tete} sous une transition du contrat)~; sous
 \code{independante} et \code{positionnee}, «~Les p-valeurs asymptotiques et exactes
 des signes, des suites et de Wilcoxon reposent sur une hypothèse qui n'est
 pas H0 (i) (colonne statut)~; seules les p-valeurs de Monte-Carlo ont un
@@ -29626,7 +29749,7 @@ des octets pour deux écritures du même objet, pour deux constructions
 identiques hors \code{execution}, sous d'autres valeurs de \code{OutDec},
 \code{scipen} et \code{digits}, sous la locale C en cours de session et
 après \code{saveRDS()} puis \code{readRDS()}~; l'objet inchangé par
-l'écriture~; chaque refus des six contrôles, avec son motif, son module
+l'écriture~; chaque refus des six premiers contrôles, avec son motif, son module
 et ses \code{details}, dont un double altéré d'un ulp, un attribut ajouté et
 une valeur de version ou d'empreinte à décrire~; la citation, selon la
 règle unique des refus, de classes, de valeurs de version (VT, FF, NEL,
@@ -29716,7 +29839,27 @@ validation et \code{retraits} de l'importance des exclusions), et vérifie que l
 refait les mêmes contrôles du document sur le plan de R10 lu sur TV~88-90
 embarquée (issue~\#303~; section~\ref{sec:verifications-construction}).
 \code{tests/controles/locale\_c.R} compare les octets du rapport de chacun des plans de référence sous
-les deux locales.\par}
+les deux locales. \code{tests/unitaires/}\allowbreak\code{test\_vocabulaire\_rapport.R}
+(issue~\#479) vérifie les deux éléments de
+\code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE}~: élément \code{tete} identique
+au bit aux 99~mentions d'avant l'issue (MD5 calculé sur la version
+\code{0bfd986}) et titre égal à celui de \code{SECTIONS\_RAPPORT}~;
+élément \code{contrat} aux mêmes clés, ses douze entrées visées égales à
+l'élément \code{tete} substitué selon la spécification, les autres
+identiques~; puis, sur six objets construits sous une transition du
+contrat et leurs pendants sous la tête, qu'aucun rapport sous le contrat
+ne contient «~décès~» ni «~mortalit~» hors la citation des Lignes
+directrices mortalité (issue~\#483), et que chaque rapport porte les
+mentions et le titre de son élément et aucune de l'autre~; le
+contrôle~7 (\code{etat\_de\_rapport()}~: chaque code de
+\code{TRANSITIONS}, et le refus \code{rapport\_objet\_invalide} d'un
+code absent, \code{NA}, inconnu, de longueur 0 ou~2, numérique, ou d'une
+fiche absente)~; les dix formes de \code{VOCABULAIRE\_TRANSITION} et les
+gardes de \code{mot\_transition()}~; enfin les sept messages, déclenchés
+de bout en bout par \code{construire\_table()} sous chaque transition~:
+identiques au bit sous la tête à ceux de \code{0bfd986}, substitués sous
+le contrat, sans «~décès~» ni «~mortalit~», le remède «~ou les fermer~»
+présent sous la tête seulement.\par}
 
 \subsection{Fonctions du module}
 \label{sec:fonctions-rapport}
@@ -29812,24 +29955,26 @@ les deux locales.\par}
 \catalogue{fonctions-rapport}{lire\_fiche()} & exportée & octets & fiche relue, dont le rejeu est \code{construire\_table(donnees, f\$roles, f\$plan, f\$provenance, tables\_reference)}, outillé par \code{rejouer\_fiche()}~; ne contrôle pas \code{version\_fiche} \\
 \catalogue{fonctions-rapport}{SECTIONS\_RAPPORT} & constante & --- & les sections du rapport figé, dans l'ordre~: identifiant, titre, nature, étape, racines, renvois (tableau~\ref{tab:sections-rapport}) \\
 \catalogue{fonctions-rapport}{CHEMINS\_STRUCTURE\_SEULE} & constante & --- & tables dont le volume croît avec la base, citées par chemin, type et dimension, sans leurs valeurs \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & textes fixes du rapport figé, aux noms ASCII, marqués UTF-8 (section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 100~entrées par élément, aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, douze entrées au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite}~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 100~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{STYLE\_RAPPORT} & constante & --- & feuille de style en ligne de l'en-tête du document \\
 \catalogue{fonctions-rapport}{echapper\_html()} & interne & textes & \code{\&}, puis \code{<}, \code{>}, \code{"} remplacés par leurs entités~; marque UTF-8 conservée \\
 \catalogue{fonctions-rapport}{texte\_valeurs()} & interne & valeurs, chemin & type et texte de l'écrivain unique en forme \code{"texte"}, une valeur par ligne, marqué UTF-8 \\
 \catalogue{fonctions-rapport}{texte\_entier()} & interne & entier, chemin & dimension (\code{.row\_names\_info()}, \code{longueur\_lue()}) écrite par l'écrivain \\
 \catalogue{fonctions-rapport}{decrire\_valeur()} & interne & valeur & valeur décrite pour un refus~: écriture et type d'un atomique de longueur~1 sans attribut, sinon type et classes~; \code{NULL} pour \code{NULL} \\
 \catalogue{fonctions-rapport}{valeur\_message()} & interne & valeur & la chaîne elle-même si elle est unique et sans caractère de contrôle, «~absente~» si \code{NULL}, sinon \code{decrire\_valeur()}~: message sur une ligne \\
-\catalogue{fonctions-rapport}{controler\_rapport()} & interne & objet & les six contrôles avant l'écriture et leurs refus nommés (tableau~\ref{tab:refus-rapport}), le cinquième par \code{controler\_forme\_hors\_resultat()} (issue~\#141), le sixième, sur les lignes conservées, par la fonction de ce tableau qui leur est consacrée (issue~\#294)~; champs de la fiche lus par \code{lire\_champ()} (contrôles~2 et~3), si bien qu'une classe ou un nom d'encodage \code{bytes} dans le périmètre de l'empreinte du résultat donne \code{objet\_modifie} au lieu d'une erreur R (issue~\#128)~; racines «~non produites~» du contrôle~4 lues par \code{lire\_chemin()} (issue~\#301)~; lecture sans dispatch dans les six contrôles (issue~\#313, section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{controler\_rapport()} & interne & objet & les sept contrôles avant l'écriture et leurs refus nommés (tableau~\ref{tab:refus-rapport}), le cinquième par \code{controler\_forme\_hors\_resultat()} (issue~\#141), le sixième, sur les lignes conservées, par la fonction de ce tableau qui leur est consacrée (issue~\#294), le septième, sur l'état de départ, par \code{etat\_de\_rapport()} (issue~\#479)~; champs de la fiche lus par \code{lire\_champ()} (contrôles~2 et~3), si bien qu'une classe ou un nom d'encodage \code{bytes} dans le périmètre de l'empreinte du résultat donne \code{objet\_modifie} au lieu d'une erreur R (issue~\#128)~; racines «~non produites~» du contrôle~4 lues par \code{lire\_chemin()} (issue~\#301)~; lecture sans dispatch dans les sept contrôles (issue~\#313, section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{etat\_de\_rapport()} & interne & objet & contrôle~7 de \code{controler\_rapport()}~: \code{fiche/transition\_code}, lu par \code{lire\_chemin()}, chaîne unique non \code{NA} présente une seule fois dans \code{TRANSITIONS\$code}~; rend l'\code{etat\_de} de sa ligne (\code{"tete"} ou \code{"contrat"}), qui choisit l'élément de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~; sinon refus \code{rapport\_objet\_invalide}, \code{details} \code{chemin}, \code{lu}, \code{attendu} (codes)~; colonnes de \code{TRANSITIONS} lues par \code{.subset2()}~; aucun calcul (issue~\#479, section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{table\_colonnes()} & interne & \code{data.frame}, chemin & table de colonnes HTML~: légende, en-tête (nom, type), une ligne par ligne de l'objet~; nombre de lignes, noms et colonnes lus sans dispatch (issue~\#313) \\
-\catalogue{fonctions-rapport}{lignes\_racines()} & interne & objet, racines, insertions & tables de lignes et de colonnes des racines, dans l'ordre de l'objet~; structure seule pour \code{CHEMINS\_STRUCTURE\_SEULE}, nombre de lignes et noms d'un \code{data.frame} lus sans dispatch (issue~\#294), comme tout l'objet depuis l'issue~\#313~; «~absent de l'objet~»~; valeur de classe d'encodage \code{bytes} passée à l'écrivain, qui la refuse (\code{type\_non\_canonique}~; issue~\#128) \\
-\catalogue{fonctions-rapport}{mention\_unite()} & interne & objet & mention d'unité des sections des étapes \code{positionnement}, \code{homogeneite}, \code{validation} et \code{importance\_exclusions}, si \code{fiche/avertissement\_unite} est une chaîne unique non manquante~: \code{validation\_unite\_contrat} sous l'unité d'observation \code{contrat}, \code{validation\_unite\_}\allowbreak\code{non\_determinee} sous \code{non\_determinee}~; rien sinon \\
+\catalogue{fonctions-rapport}{lignes\_racines()} & interne & objet, racines, mentions \code{m}, insertions & tables de lignes et de colonnes des racines, dans l'ordre de l'objet~; structure seule pour \code{CHEMINS\_STRUCTURE\_SEULE}, nombre de lignes et noms d'un \code{data.frame} lus sans dispatch (issue~\#294), comme tout l'objet depuis l'issue~\#313~; «~absent de l'objet~»~; valeur de classe d'encodage \code{bytes} passée à l'écrivain, qui la refuse (\code{type\_non\_canonique}~; issue~\#128) \\
+\catalogue{fonctions-rapport}{mention\_unite()} & interne & objet, mentions \code{m} & mention d'unité des sections des étapes \code{positionnement}, \code{homogeneite}, \code{validation} et \code{importance\_exclusions}, si \code{fiche/avertissement\_unite} est une chaîne unique non manquante~: \code{validation\_unite\_contrat} sous l'unité d'observation \code{contrat}, \code{validation\_unite\_}\allowbreak\code{non\_determinee} sous \code{non\_determinee}~; rien sinon \\
 \catalogue{fonctions-rapport}{paragraphe()} & interne & textes & paragraphe HTML, texte échappé \\
 \catalogue{fonctions-rapport}{element\_liste()} & interne & textes & élément de liste HTML, texte échappé \\
-\catalogue{fonctions-rapport}{corps\_section()} & interne & objet, rang de la section & corps HTML d'une section de \code{SECTIONS\_RAPPORT}, la section \code{table\_finale} étant rendue par la fonction suivante~; erreur de programmation pour une section sans rendu, une relation de l'étape \code{validation} ou une méthode de positionnement sans mentions \\
-\catalogue{fonctions-rapport}{corps\_table\_finale()} & interne & objet, racines de la section & corps HTML de la section \code{table\_finale}~: mention de la table absente, de la table non fermée, ou, par ligne de \code{table/zone\_fermee}, mention de la zone fermée puis phrase neutre, valeurs écrites par l'écrivain, sans calcul~; puis les racines~; toujours la mention des comparaisons (section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{corps\_section()} & interne & objet, rang de la section, mentions \code{m} & corps HTML d'une section de \code{SECTIONS\_RAPPORT}, la section \code{table\_finale} étant rendue par la fonction suivante~; erreur de programmation pour une section sans rendu, une relation de l'étape \code{validation} ou une méthode de positionnement sans mentions \\
+\catalogue{fonctions-rapport}{corps\_table\_finale()} & interne & objet, racines de la section, mentions \code{m} & corps HTML de la section \code{table\_finale}~: mention de la table absente, de la table non fermée, ou, par ligne de \code{table/zone\_fermee}, mention de la zone fermée puis phrase neutre, valeurs écrites par l'écrivain, sans calcul~; puis les racines~; toujours la mention des comparaisons (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{relation\_lue()} & interne & valeur lue & la relation de l'étape \code{validation} si c'est une chaîne unique non manquante, \code{""} sinon (valeur sans mentions, erreur de programmation des \code{switch} qui la lisent) \\
-\catalogue{fonctions-rapport}{titre\_section()} & interne & objet, rang de la section & titre de la section~: celui de \code{SECTIONS\_RAPPORT}, sauf \code{etape\_validation} d'un objet qui porte l'étape, dont le titre suit la relation (quatre valeurs, erreur de programmation par défaut~; issues~\#167 et~\#224) \\
-\catalogue{fonctions-rapport}{ecrire\_rapport()} & exportée & objet \code{construction} & octets UTF-8 du rapport figé HTML, après \code{controler\_rapport()}~; aucun calcul, aucune date~; objet lu sans dispatch, par elle et par les fonctions du rendu (issue~\#313~; section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{titre\_section()} & interne & objet, rang de la section, mentions \code{m} & titre de la section~: celui de \code{SECTIONS\_RAPPORT}, sauf \code{etape\_homogeneite}, dont le titre est la mention \code{titre\_homogeneite} de \code{m} (issue~\#479), et \code{etape\_validation} d'un objet qui porte l'étape, dont le titre suit la relation (quatre valeurs, erreur de programmation par défaut~; issues~\#167 et~\#224) \\
+\catalogue{fonctions-rapport}{ecrire\_rapport()} & exportée & objet \code{construction} & octets UTF-8 du rapport figé HTML, après \code{controler\_rapport()}~; mentions de l'élément de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE} choisi une fois par \code{etat\_de\_rapport()} et passé à chaque rendu (issue~\#479)~; aucun calcul, aucune date~; objet lu sans dispatch, par elle et par les fonctions du rendu (issue~\#313~; section~\ref{sec:rapport-fige}) \\
 \end{longtable}
 }
 
