@@ -72,6 +72,9 @@
                               nature = character(0), stringsAsFactors = FALSE)
 .harnais$fichier <- "(batterie)"
 .harnais$bilan_fait <- FALSE
+# Espaces de noms hors priorité base chargés par les processus fils du mode
+# parallèle de tests/test_unitaires.R (#478), ajoutés au contrôle de bilan().
+.harnais$espaces_fils <- character(0)
 
 # Garde de sortie : un processus qui a chargé le harnais ne sort avec le code
 # 0 qu'après la ligne de bilan. Un quit() prématuré (y compris base::quit()
@@ -100,9 +103,14 @@ fichier_courant <- function(nom) {
   .harnais$lignes[i, ] <- list(.harnais$fichier, nom, statut, message, nature)
   marque <- switch(statut, OK = "ok", ECHEC = "ECHEC", ATTENDU = "attendu",
                    INATTENDU = "INATTENDU")
-  if (statut != "OK" || isTRUE(getOption("harnais.verbeux")))
-    cat(sprintf("  [%s] %s%s\n", marque, nom,
-                if (nzchar(message)) paste0("\n      -> ", message) else ""))
+  if (statut != "OK" || isTRUE(getOption("harnais.verbeux"))) {
+    ligne <- sprintf("  [%s] %s%s\n", marque, nom,
+                     if (nzchar(message)) paste0("\n      -> ", message) else "")
+    # Octets bruts (#170) : hors UTF-8, cat() écrirait « <U+00E9> » pour un nom
+    # marqué UTF-8 (littéral d'un fichier de test) ; en UTF-8, octets inchangés.
+    if (identical(Encoding(ligne), "UTF-8")) Encoding(ligne) <- "unknown"
+    cat(ligne)
+  }
   invisible(statut)
 }
 
@@ -408,7 +416,7 @@ espaces_hors_base <- function(ns = loadedNamespaces()) {
 }
 
 bilan <- function(code_sortie = TRUE) {
-  hors_base <- espaces_hors_base()
+  hors_base <- sort(union(espaces_hors_base(), .harnais$espaces_fils))
   .harnais$fichier <- "(fin de batterie)"
   .enregistrer("aucun espace de noms hors priorité base chargé",
                if (length(hors_base)) "ECHEC" else "OK",
