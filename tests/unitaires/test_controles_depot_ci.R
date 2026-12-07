@@ -671,8 +671,8 @@ verifier("plateforme : mode strict hors plateforme de référence -> code non nu
          r$statut != 0L && any(startsWith(r$sortie, "::error")))
 
 # --- commits d'une empreinte du code (ADR 0011, annotation du 27/10/2026, (e) ; #89) ---
-# Mode « arbre » et refus : sans git, aussi dans le job « Tests (R 4.3.3) ». Le
-# parcours de l'historique exige git, absent du conteneur de ce job, et un clone
+# Mode « arbre » et refus : sans git, aussi dans les jobs R de la CI. Le
+# parcours de l'historique exige git, absent du conteneur de ces jobs, et un clone
 # complet : il est testé plus bas sur des dépôts synthétiques (seulement si git
 # est présent), et `Rscript tests/controles/commits_empreinte_code.R historique
 # <empreinte>` ou `references` sur le dépôt réel se lance hors CI.
@@ -797,7 +797,7 @@ verifier("commits_empreinte_code historique : empreinte bien formée sur une rac
 # tempfile(), toujours désignés par --racine, jamais le dépôt réel ; git appelé
 # avec une identité, sans signature ni conversion de fins de ligne ; GIT_DIR,
 # GIT_WORK_TREE et GIT_INDEX_FILE neutralisés pour chaque appel. Sans git
-# (conteneur du job « Tests (R 4.3.3) » : ces assertions n'y tournent pas) :
+# (conteneur des jobs R de la CI : ces assertions n'y tournent pas) :
 # « [sauté] » affiché, aucune assertion enregistrée. Attendus : égalités
 # exactes des SHA, de leur ordre et des codes de sortie ; empreintes attendues
 # par le recalcul en R du relevé (recalcul_releve), non par le script.
