@@ -328,25 +328,27 @@ CATALOGUE_RECETTES <- data.frame(
 # les trois recettes (elle ne lit que la table construite et les tables de
 # référence désignées, aucune observation). `fermeture` (#430 ; ADR 0020,
 # point 6.5) : admise sous les trois recettes ; l'exigence propre d'une
-# méthode est un refus du module, non une ligne de la matrice.
+# méthode est un refus du module, non une ligne de la matrice. `table_unique`
+# (#450 ; ADR 0022, point 1.4) : admise sous les trois recettes ; aucune
+# exigence propre d'une voie sous une recette (réponse (g) d'actuary, M809).
 MATRICE_RECETTES <- data.frame(
-  recette = rep(c("lignes_dates_completes", "agregats", "stocks_successifs"), each = 13L),
+  recette = rep(c("lignes_dates_completes", "agregats", "stocks_successifs"), each = 14L),
   etape = c("donnees", "exposition", "brut", "brut", "brut", "brut", "lissage", "positionnement", "fermeture",
-            "homogeneite", "coherence_regularite", "validation", "importance_exclusions"),
-  estimateur = c(NA, NA, NA, "poisson", "binomial", "kaplan_meier", NA, NA, NA, NA, NA, NA, NA),
-  admis = c(rep("oui", 13L),
-            "oui", "oui", "oui", "si_role", "si_role", "non", "oui", "si_role", "oui", "si_role", "oui", "si_role",
-            "non",
-            rep("oui", 12L), "non"),
-  role_requis = c(rep(NA_character_, 13L),
-                  NA, NA, NA, "exposition_centrale", "exposition_initiale", NA, NA, "exposition_centrale", NA,
+            "table_unique", "homogeneite", "coherence_regularite", "validation", "importance_exclusions"),
+  estimateur = c(NA, NA, NA, "poisson", "binomial", "kaplan_meier", NA, NA, NA, NA, NA, NA, NA, NA),
+  admis = c(rep("oui", 14L),
+            "oui", "oui", "oui", "si_role", "si_role", "non", "oui", "si_role", "oui", "oui", "si_role", "oui",
+            "si_role", "non",
+            rep("oui", 13L), "non"),
+  role_requis = c(rep(NA_character_, 14L),
+                  NA, NA, NA, "exposition_centrale", "exposition_initiale", NA, NA, "exposition_centrale", NA, NA,
                   "exposition_centrale", NA, "exposition_centrale", NA,
-                  rep(NA_character_, 13L)),
-  motif = c(rep(NA_character_, 13L),
+                  rep(NA_character_, 14L)),
+  motif = c(rep(NA_character_, 14L),
             NA, NA, NA, "poisson_sans_exposition_centrale", "binomial_sans_exposition_initiale",
-            "kaplan_meier_agregats", NA, "etape_exige_exposition_centrale", NA, "etape_exige_exposition_centrale", NA,
-            "etape_exige_exposition_centrale", "importance_exclusions_agregats",
-            rep(NA_character_, 12L), "importance_exclusions_stocks"),
+            "kaplan_meier_agregats", NA, "etape_exige_exposition_centrale", NA, NA, "etape_exige_exposition_centrale",
+            NA, "etape_exige_exposition_centrale", "importance_exclusions_agregats",
+            rep(NA_character_, 13L), "importance_exclusions_stocks"),
   stringsAsFactors = FALSE
 )
 

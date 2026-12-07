@@ -70,9 +70,16 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    Commission d'agrément, p. 17) : b3e45b44b63e2aec83de55e6fcf00f03 ;
 #  - reporté à #479 (titre_homogeneite ajoutée, égale au titre de la section
 #    etape_homogeneite de SECTIONS_RAPPORT ; les 99 autres entrées
-#    inchangées) : 3082d97e8eb527a614da76e06bfd0c25.
+#    inchangées) : 3082d97e8eb527a614da76e06bfd0c25 ;
+#  - reporté à #450 (zone_1_par_sexe, hypothese_1_par_sexe, par_sexe_fin,
+#    table_unique_mention_a, table_unique_par_sexe et
+#    table_unique_effectif_sans_effet ajoutées : section etape_table_unique et
+#    zone fermée par table finale par sexe ; les 100 autres entrées
+#    inchangées) : 3cbfe7dd027b8652a60db4c1afc56d49 (textes de
+#    zone_1_par_sexe, hypothese_1_par_sexe et table_unique_effectif_sans_effet
+#    révisés par actuary à la reprise de #450, B3).
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "3082d97e8eb527a614da76e06bfd0c25"
+MD5_MENTIONS_RAPPORT <- "3cbfe7dd027b8652a60db4c1afc56d49"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

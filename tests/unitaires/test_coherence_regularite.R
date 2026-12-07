@@ -96,10 +96,10 @@ C <- X$etapes$coherence_regularite
 
 # --- A. Catalogue et constantes (valeur calculée à la main) -------------------------
 
-verifier("A ETAPES : coherence_regularite au rang 8 (7 avant l'étape fermeture, #430), après homogeneite et avant validation, module validation, calculer_coherence_regularite, préalables donnees et exposition, non aléatoire, table_construite NA (ADR 0017, point 13.1)", {
+verifier("A ETAPES : coherence_regularite au rang 9 (7 avant l'étape fermeture, #430 ; 8 avant l'étape table_unique, #450), après homogeneite et avant validation, module validation, calculer_coherence_regularite, préalables donnees et exposition, non aléatoire, table_construite NA (ADR 0017, point 13.1)", {
   e <- tablexp:::ETAPES
   k <- match("coherence_regularite", e$etape)
-  identical(k, 8L) && identical(e$etape[k + c(-1L, 1L)], c("homogeneite", "validation")) &&
+  identical(k, 9L) && identical(e$etape[k + c(-1L, 1L)], c("homogeneite", "validation")) &&
     identical(e$module[k], "validation") && identical(e$fonction[k], "calculer_coherence_regularite") &&
     identical(e$prealable[[k]], c("donnees", "exposition")) && identical(e$aleatoire[k], FALSE) &&
     is.na(e$table_construite[k])

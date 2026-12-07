@@ -341,6 +341,15 @@ VALEUR_TYPE <- list(donnees.exclusions = list(character(0), "exclusions_invalide
                     fermeture.variante_force_terminale = list(0.9, "coale_kisker_force_terminale_invalide"),
                     fermeture.variante_decalage_debut_fenetre_pente = list(-4, "coale_kisker_fenetre_pente_invalide"),
                     fermeture.variante_decalage_fin_fenetre_pente = list(3, "coale_kisker_fenetre_pente_invalide"),
+                    # Table unique (#450) : témoins sur plan_table_unique()
+                    # (combinaison_lx, gouvernant voie).
+                    table_unique.voie = list("combinaison_lx", "voie_table_unique_invalide"),
+                    table_unique.cle_segment = list(character(0), "cle_segment_table_unique_invalide"),
+                    table_unique.poids_hommes = list(0.6, "poids_hommes_invalide"),
+                    table_unique.provenance_poids_hommes = list("choix de l'entreprise", "provenance_poids_hommes_invalide"),
+                    table_unique.age_depart = list(20, "age_depart_invalide"),
+                    table_unique.effectif_depart = list(1e5, "effectif_depart_invalide"),
+                    table_unique.arrondi = list("aucun", "arrondi_invalide"),
                     homogeneite.plage_ages = list(c(20, 90), "plage_ages_invalide"),
                     homogeneite.tranches_age = list(c(20, 50), "tranches_age_invalides"),
                     homogeneite.replications = list(99, "replications_invalides"),
@@ -426,6 +435,13 @@ plan_fermeture_variante_ck <- function() {
                                variante_decalage_fin_fenetre_pente = 3))
   p
 }
+# Plan muni des étapes lissage et table_unique (#450, non aléatoire ;
+# l'étape productrice lissage est exigée, segmentation sexe du plan type ;
+# voie combinaison_lx, sans fermeture).
+plan_table_unique <- function() modifier(plan_lissage(), etapes = c(plan_lissage()$etapes, list(
+  table_unique = list(voie = "combinaison_lx", cle_segment = character(0), poids_hommes = 0.6,
+                      provenance_poids_hommes = "choix de l'entreprise", age_depart = 20, effectif_depart = 1e5,
+                      arrondi = "aucun"))))
 # Plan complet muni de l'étape importance_exclusions (#69, non aléatoire).
 plan_importance <- function() modifier(plan_complet(), etapes = c(plan_complet()$etapes, list(
   importance_exclusions = list(niveau = 0.95))))
@@ -439,6 +455,7 @@ plan_de <- function(cle) {
   else if (cle %in% paste0("fermeture.", names(CK_TYPE))) plan_fermeture_ck()
   else if (startsWith(cle, "fermeture.variante_age_")) plan_fermeture_variante()
   else if (startsWith(cle, "fermeture.")) plan_fermeture()
+  else if (startsWith(cle, "table_unique.")) plan_table_unique()
   else if (startsWith(cle, "homogeneite.")) plan_homogeneite()
   else if (startsWith(cle, "coherence_regularite.")) plan_coherence()
   else if (startsWith(cle, "importance_exclusions.")) plan_importance() else plan_complet()

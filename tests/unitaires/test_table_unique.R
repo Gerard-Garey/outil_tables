@@ -1,0 +1,617 @@
+# -----------------------------------------------------------------------------
+#  tests/unitaires/test_table_unique.R : étape `table_unique`, voie A
+#  (combinaison des tables finales par sexe en q_x ou en l_x) et second
+#  passage de table_finale() (issue #450 ; ADR 0022, points 1 à 5, 8 à 10, 12,
+#  13 et 15 ; spécification d'actuary-approfondi, commentaire 7405257799 de
+#  #450, § 2, § 5 et § 9, tests 1 à 6 ; E2.10, E2.27)
+#
+#  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
+#  - valeur calculée à la main : catalogue, motifs, ordre des refus, états,
+#    textes fixes, contre-exemples exacts de la spécification ;
+#  - identité exacte (identical()) : tables égales en q_x, invariance de
+#    x$table en L0 sous arrondi = aucun, x$table et table_finale() relue,
+#    tables par sexe restituées, zone fermée, nature finale de la cohérence ;
+#  - approximation numérique à tolérance déclarée : q^U = 0,6 q^H + 0,4 q^F,
+#    q^U = pi q^H + (1 - pi) q^F, pi_{x0} = w, e et ä moyennes pi-pondérées,
+#    q^U = q^F au-delà de omega_H (tolérances mesurées, citées par test) ;
+#  - résultat exact sur des entiers : témoin « table unique 2024 » (0 écart
+#    sur 7 921 cellules).
+#  Jeux : ceux de tests/unitaires/test_fermeture.R (agrégats écrits à la main,
+#  loi de Gompertz-Makeham, table de référence écrite à la main), recopiés
+#  ici ; tables embarquées TGH05, TGF05 et table unique 2024 pour le témoin ;
+#  aucune étape aléatoire. Témoins de mutation : chaque test (N) nomme la
+#  mutation qui le fait échouer (règle des témoins).
+# -----------------------------------------------------------------------------
+
+D_ <- as.Date
+refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
+erreur_de <- function(expr) tryCatch({ force(expr); NULL }, error = function(e) e)
+controle <- function(r, motif, module = "fermeture", fragment = NULL) {
+  if (is.null(r)) return("aucun refus levé")
+  if (!identical(r$module, module)) return(sprintf("module « %s » (motif %s)", r$module, r$motif))
+  if (!identical(r$motif, motif)) return(sprintf("motif « %s » au lieu de « %s »", r$motif, motif))
+  if (!is.null(fragment) && !all(vapply(fragment, grepl, NA, conditionMessage(r), fixed = TRUE)))
+    return(sprintf("message « %s »", conditionMessage(r)))
+  TRUE
+}
+tous <- function(l) { k <- vapply(l, isTRUE, NA); if (all(k)) TRUE else paste(names(l)[!k], unlist(l[!k]), collapse = " ; ") }
+modifier <- function(l, ...) { v <- list(...); for (n in names(v)) l[n] <- list(v[[n]]); l }
+html <- function(x) { h <- rawToChar(ecrire_rapport(x)); Encoding(h) <- "UTF-8"; h }
+# Échappement d'echapper_html() (R/rapport.R) : &, <, > et guillemet droit.
+esc <- function(t) gsub("\"", "&quot;", gsub(">", "&gt;", gsub("<", "&lt;", gsub("&", "&amp;", t, fixed = TRUE), fixed = TRUE), fixed = TRUE), fixed = TRUE)
+
+# --- jeux et plans (ceux de test_fermeture.R) ----------------------------------------
+
+AGES <- 40:95
+mu_vrai <- function(x, f) f * (2e-4 + 2.5e-5 * 1.1^x)
+EC <- round(2000 * exp(-0.03 * (AGES - 40)), 3)
+jeu <- function(segments = NULL) {
+  j <- data.frame(sexe = rep(c("H", "F"), each = length(AGES)), age = as.double(c(AGES, AGES)),
+                  exposition_centrale = c(EC, EC * 1.1), stringsAsFactors = FALSE)
+  j$evenements <- round(j$exposition_centrale * mu_vrai(j$age, ifelse(j$sexe == "H", 1, 0.6)))
+  j$exposition_initiale <- j$exposition_centrale + j$evenements / 2
+  if (is.null(segments)) return(j)
+  # Segments : facteur multiplicatif de l'exposition et des décès par segment.
+  do.call(rbind, lapply(names(segments), function(s) {
+    k <- j; k$segment <- s
+    k$exposition_centrale <- k$exposition_centrale * segments[[s]]
+    k$evenements <- round(k$evenements * segments[[s]])
+    k$exposition_initiale <- k$exposition_centrale + k$evenements / 2
+    k
+  }))
+}
+JEU <- jeu()
+JEU_S <- jeu(c(a = 1, b = 0.5))
+ROLES <- c(sexe = "sexe", age = "age", evenements = "evenements", exposition_initiale = "exposition_initiale",
+           exposition_centrale = "exposition_centrale")
+ROLES_S <- c(ROLES, segment = "segment")
+q_ref <- function(f) -expm1(-mu_vrai(0:120, f))
+T_HF <- table_reference(data.frame(age = rep(0:120, 2L), sexe = rep(c("H", "F"), each = 121L),
+                                   qx = c(q_ref(1.2), q_ref(0.7)), stringsAsFactors = FALSE),
+                        "Gompertz-Makeham écrite à la main", "importee", "valeurs écrites dans tests/unitaires/test_table_unique.R")
+POS <- list(methode = "smr", table_reference = "tv", plage_ages = c(40, 90), niveau = 0.95)
+FERM <- list(methode = "denuit_goderniaux", niveau = 0.95, cle_sexe = c("H", "F"), cle_segment = character(0),
+             age_raccordement = c(86, 88), age_fin_table = c(110, 115),
+             provenance_age_fin_table = c("choix de l'entreprise", "valeur de place, jeu écrit à la main"),
+             age_min_ajustement = c(80, 82), age_max_ajustement = c(90, 90),
+             ages_sensibilite = c(60, 85), taux_techniques = c(0, 0.02), convention_paiement = "a_echoir",
+             variantes_age_fin_table = numeric(0), variante_methode = "aucune")
+fe <- function(...) modifier(FERM, ...)
+# Table unique (voie A) : combinaison en l_x, w = 0,6, x0 = 40, L0 = 100 000,
+# sans arrondi ; provenance accentuée (texte libre restitué tel quel).
+TU <- list(voie = "combinaison_lx", cle_segment = character(0), poids_hommes = 0.6,
+           provenance_poids_hommes = "pondération de la notice de l'arrêté du 18/11/2024", age_depart = 40,
+           effectif_depart = 1e5, arrondi = "aucun")
+TUQ <- list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.6,
+            provenance_poids_hommes = "choix de l'entreprise")
+tu <- function(...) modifier(TU, ...)
+plan_u <- function(table_unique = TU, fermeture = FERM, pos = POS, segmentation = "sexe", coherence = NULL,
+                   transition = list(depart = "vivant", arrivee = "deces")) {
+  e <- list(donnees = list(exclusions = character(0)),
+            exposition = list(convention = "dernier_anniversaire", par_annee = FALSE))
+  if (!is.null(pos)) e$positionnement <- pos
+  if (!is.null(fermeture)) e$fermeture <- fermeture
+  if (!is.null(table_unique)) e$table_unique <- table_unique
+  if (!is.null(coherence)) e$coherence_regularite <- coherence
+  list(transition = transition, periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0,
+       segmentation = segmentation, etapes = e)
+}
+construire <- function(p, donnees = JEU, roles = ROLES)
+  construire_table(donnees, roles, p, tables_reference = if (!is.null(p$etapes$positionnement)) list(tv = T_HF))
+rv <- function(...) refus_de(valider_plan(plan_u(...)))
+X0 <- construire(plan_u(table_unique = NULL))
+X <- construire(plan_u())
+TF <- function(x, combinaison = x$etapes$table_unique$resultat) {
+  e <- x$etapes
+  tablexp:::table_finale(e$positionnement$resultat$table_positionnee, e$positionnement$parametres$plage_ages,
+                         e$fermeture$resultat, e$donnees$parametres$transition, x$fiche$plan$segmentation,
+                         combinaison = combinaison)
+}
+cb <- function(...) tablexp:::combiner_tables_sexe(...)
+
+# Tables de Gompertz synthétiques (spécification, § 9, test 2), closes à
+# omega (q = 1) : q = 1 - exp(-b e^{c x}) aux âges 30 à omega - 1 ; états
+# d'une table fermée sans âge remplacé (plage 30 à 90) : estimee jusqu'à 90,
+# extrapolee au-delà, fin_de_table en omega.
+gompertz <- function(b, c, omega, debut = 30L) {
+  a <- debut:omega
+  q <- -expm1(-b * exp(c * a)); q[length(a)] <- 1
+  list(age = a, qx = q, etat = c(ifelse(a[-length(a)] <= 90L, "estimee", "extrapolee"), "fin_de_table"))
+}
+GH <- gompertz(5e-5, 0.1, 105L)
+GF <- gompertz(2e-5, 0.1, 110L)
+
+# --- A. Combinaison (combiner_tables_sexe(), spécification, § 9, tests 1 à 3 et 5) -----
+
+verifier("TU1 (P) en q_x : q^U = 0,6 q^H + 0,4 q^F à 2 ulp relatifs (approximation numérique), convexité min <= q^U <= max sur une grille déterministe de 10 000 triplets (q^H, q^F, w), pi = w à chaque âge ; tables égales -> q^U identical() à q (mutation : w q^H + (1 - w) q^F, qui n'est pas exact sur tables égales)", {
+  a <- 40:90
+  qh <- -expm1(-mu_vrai(a, 1.2)); qf <- -expm1(-mu_vrai(a, 0.7))
+  r <- cb(a, qh, rep("estimee", 51L), a, qf, rep("estimee", 51L), "qx", 0.6)
+  ref <- 0.6 * qh + 0.4 * qf
+  i <- 1:10000
+  g <- list(h = i / 10001, f = ((i * 7919) %% 10000) / 10000, w = ((i * 104729) %% 9973 + 1) / 9975)
+  conv <- g$f + g$w * (g$h - g$f)
+  egal <- cb(a, qh, rep("estimee", 51L), a, qh, rep("estimee", 51L), "qx", 0.37)
+  un <- cb(a, c(qh[-51L], 1), rep("estimee", 51L), a, c(qf[-51L], 1), rep("estimee", 51L), "qx", 0.3)
+  tous(list(formule = max(abs(r$qx - ref) / ref) <= 2 * .Machine$double.eps,
+            convexite = all(conv >= pmin(g$h, g$f) & conv <= pmax(g$h, g$f)),
+            pi = identical(r$part_hommes, rep(0.6, 51L)),
+            egales = identical(egal$qx, qh),
+            un = identical(un$qx[51L], 1),
+            colonnes = identical(names(r), c("age", "qx", "etat", "part_hommes"))))
+})
+verifier("TU2 (P) en l_x, Gompertz synthétiques (omega_H 105, omega_F 110), w = 0,6, x0 = 50 : q^U = pi q^H + (1 - pi) q^F à 1e-12 en relatif aux âges où q^H et q^F existent (approximation numérique ; écart maximal mesuré 1,5e-13, à 38 ans, où q ~ 1e-3), pi_{x0} = w à 2 ulp, pi > w en deçà de x0 et décroissant ; L0 sans effet sous aucun : qx identical() pour L0 = 1e5 et 3,7, lx = L0 lx normalisé (mutation : q^U tiré des l à l'échelle L0)", {
+  r1 <- cb(GH$age, GH$qx, GH$etat, GF$age, GF$qx, GF$etat, "lx", 0.6, 50L, 1e5, "aucun")
+  r2 <- cb(GH$age, GH$qx, GH$etat, GF$age, GF$qx, GF$etat, "lx", 0.6, 50L, 3.7, "aucun")
+  i <- r1$age <= 104L
+  qh <- GH$qx[match(r1$age[i], GH$age)]; qf <- GF$qx[match(r1$age[i], GF$age)]
+  pi_ <- r1$part_hommes[i]
+  id <- pi_ * qh + (1 - pi_) * qf
+  k0 <- match(50L, r1$age)
+  tous(list(identite = max(abs(r1$qx[i] - id) / id) <= 1e-12,
+            pi_x0 = abs(r1$part_hommes[k0] - 0.6) <= 2 * .Machine$double.eps,
+            pi_avant = all(r1$part_hommes[r1$age < 50L] > 0.6) && !is.unsorted(rev(r1$part_hommes)),
+            l0 = identical(r1$qx, r2$qx) && identical(r1$qx_sans_arrondi, r1$qx),
+            lx = identical(r1$lx, r1$lx_avant_arrondi) && abs(r1$lx[k0] - 1e5) <= 1e5 * 2 * .Machine$double.eps,
+            colonnes = identical(names(r1), c("age", "qx", "etat", "part_hommes", "lx_avant_arrondi", "lx",
+                                              "qx_sans_arrondi"))))
+})
+verifier("TU2 (P) identités e et ä (spécification, § 2.3) : par facteur_rente(), e^U_x (échu au taux 0) et ä^U_x (à échoir, 2 %) = moyennes pi_x-pondérées de celles des tables par sexe, à 1e-12 en relatif, aux âges 30, 50, 80 et 100 (approximation numérique)", {
+  r <- cb(GH$age, GH$qx, GH$etat, GF$age, GF$qx, GF$etat, "lx", 0.6, 50L, 1e5, "aucun")
+  x <- c(30, 50, 80, 100)
+  pi_ <- r$part_hommes[match(x, r$age)]
+  f <- function(q, a0, pay, i) tablexp:::facteur_rente(q, a0, x, i, pay)$valeur[, 1L]
+  ok <- function(pay, i) {
+    u <- f(r$qx, 30, pay, i); h <- f(GH$qx, 30, pay, i); fm <- f(GF$qx, 30, pay, i)
+    max(abs(u - (pi_ * h + (1 - pi_) * fm)) / u) <= 1e-12
+  }
+  tous(list(e = ok("echu", 0), a = ok("a_echoir", 0.02)))
+})
+verifier("TU3 (P) omega différents en l_x : q^U = q^F au-delà de omega_H à 1e-12 en relatif (exact en algèbre), q^U < 1 en omega_H, q^U = 1 en omega^U seulement ; états : estimee jusqu'à 90, extrapolee de 91 à 109 (omega_H = 105 compris), fin_de_table en 110 seulement ; pi = 0 au-delà de omega_H (valeurs calculées à la main ; mutation : fin_de_table d'un sexe gardé)", {
+  r <- cb(GH$age, GH$qx, GH$etat, GF$age, GF$qx, GF$etat, "lx", 0.6, 50L, 1e5, "aucun")
+  au_dela <- r$age > 105L
+  qf <- GF$qx[match(r$age[au_dela], GF$age)]
+  tous(list(qf = max(abs(r$qx[au_dela] - qf) / qf) <= 1e-12,
+            omega_h = r$qx[r$age == 105L] < 1,
+            un = identical(which(r$qx == 1), length(r$qx)) && identical(r$age[length(r$age)], 110L),
+            etats = identical(r$etat, c(rep("estimee", 61L), rep("extrapolee", 19L), "fin_de_table")),
+            pi = all(r$part_hommes[au_dela] == 0) && r$part_hommes[r$age == 105L] > 0))
+})
+verifier("TU3 (P) règle d'état sur des états mêlés (valeurs calculées à la main) : en q_x, le plus éloigné des deux sexes à chaque âge ; en l_x, la fin de table d'un sexe (42), en deçà du plus grand omega (44), compte comme extrapolee, puis le sexe éteint ne contribue plus (mutation : fin_de_table d'un sexe gardé)", {
+  a <- 40:44
+  eh <- c("estimee", "estimee", "remplacee", "extrapolee", "fin_de_table")
+  ef <- c("estimee", "remplacee", "remplacee", "remplacee", "fin_de_table")
+  q <- c(0.1, 0.2, 0.3, 0.4, 1)
+  rq <- cb(a, q, eh, a, q, ef, "qx", 0.5)
+  rl <- cb(40:42, c(0.1, 0.2, 1), c("estimee", "remplacee", "fin_de_table"), a, q, eh, "lx", 0.5, 40L, 1, "aucun")
+  tous(list(qx = identical(rq$etat, c("estimee", "remplacee", "remplacee", "extrapolee", "fin_de_table")),
+            lx = identical(rl$etat, c("estimee", "remplacee", "extrapolee", "extrapolee", "fin_de_table"))))
+})
+verifier("TU3 (P) contre-exemple exact de la spécification, § 2.3 (pas de croissance garantie en l_x) : q^H = 0,5 aux deux âges, q^F = 0 puis 0,01, pi_x = 0,5 -> pi_{x+1} = 1/3, q^U_x = 0,25, q^U_{x+1} = 0,1733... à 1e-15 (valeurs calculées à la main)", {
+  r <- cb(0:2, c(0.5, 0.5, 1), rep("estimee", 3L), 0:2, c(0, 0.01, 1), rep("estimee", 3L), "lx", 0.5, 0L, 1, "aucun")
+  tous(list(pi = abs(r$part_hommes[2L] - 1 / 3) <= 1e-15,
+            q0 = abs(r$qx[1L] - 0.25) <= 1e-15,
+            q1 = abs(r$qx[2L] - (1 - (0.5 * 0.25 + 0.5 * 0.99) / 0.75)) <= 1e-15 && r$qx[2L] < r$qx[1L]))
+})
+verifier("TU5 (P) arrondi unite : l = floor(L0 l_normalisé + 0,5) (demi vers le haut : 2,5 -> 3, non round() à pair), l arrondis non croissants, q^U tiré des l arrondis, âges où l'arrondi rend q^U = 0 lisibles (qx = 0, qx_sans_arrondi > 0) (valeurs calculées à la main ; mutation : round())", {
+  # Table de deux âges pour le demi : l_normalisé 1 puis 0,5 (q = 0,5) ; L0 = 5 -> 2,5 -> 3.
+  d <- cb(0:1, c(0.5, 1), c("estimee", "fin_de_table"), 0:1, c(0.5, 1), c("estimee", "fin_de_table"),
+          "lx", 0.5, 0L, 5, "unite")
+  r <- cb(GH$age, GH$qx, GH$etat, GF$age, GF$qx, GF$etat, "lx", 0.6, 30L, 1e12, "unite")
+  nul <- r$qx == 0 & r$qx_sans_arrondi > 0
+  z <- cb(0:3, c(1e-7, 1e-7, 0.5, 1), rep("estimee", 4L), 0:3, c(1e-7, 1e-7, 0.5, 1), rep("estimee", 4L), "lx", 0.5,
+          0L, 1000, "unite")
+  tous(list(demi = identical(d$lx, c(5, 3)) && identical(d$qx, c(1 - 3 / 5, 1)),
+            decroissance = !is.unsorted(rev(r$lx)) && all(r$lx == floor(r$lx_avant_arrondi + 0.5)),
+            q = identical(r$qx, 1 - c(r$lx[-1L], 0) / r$lx),
+            zero = identical(z$qx[1:2], c(0, 0)) && all(z$qx_sans_arrondi[1:2] > 0)))
+})
+
+# --- témoin « table unique 2024 » (spécification, § 9, test 4 ; § 12) ----------------
+
+verifier("TU4 (P) témoin « table unique 2024 » : par combiner_tables_sexe(), q^s tirés des tables embarquées TGH05 et TGF05 (table_embarquee()), w = 0,6, x0 = premier âge imprimé de chaque génération, L0 = 100 000, arrondi unite : 0 écart sur les 7 921 cellules où TGH05 et TGF05 portent chacune une valeur, comparées aux cellules imprimées de la table unique 2024 (résultat exact sur des entiers ; 106 générations ; convention du test : chaque table par sexe est arrêtée au dernier âge commun, close par q = 1 si c'est son dernier âge imprimé, sinon prolongée de son q tiré de la table ; les 171 cellules où seule TGF05 porte une valeur, qui demandent la convention « - » = 0 (M464), sont hors du témoin)", {
+  TE <- tablexp:::TABLES_EMBARQUEES
+  lire <- function(nom) as.data.frame(tablexp:::analyser_table_format2(TE[[nom]]$lignes, nom, nom))
+  H <- table_embarquee("TGH05"); F <- table_embarquee("TGF05")
+  lu <- lire("Table unique 2024"); lh <- lire("TGH05"); lf <- lire("TGF05")
+  n <- 0L; e <- 0L
+  gens <- sort(unique(lh$generation))
+  for (g in gens) {
+    ch <- lh[lh$generation == g, ]; cf <- lf[lf$generation == g, ]; cu <- lu[lu$generation == g, ]
+    dc <- as.integer(min(max(ch$age), max(cf$age)))
+    sexe <- function(t, dernier) {
+      v <- t[t$generation == g & t$age < dc, ]
+      q_dc <- if (dernier == dc) 1 else t$qx[t$generation == g & t$age == dc]
+      list(age = c(v$age, dc), qx = c(v$qx, q_dc),
+           etat = c(rep("estimee", nrow(v)), if (dernier == dc) "fin_de_table" else "estimee"))
+    }
+    th <- sexe(H, max(ch$age)); tf <- sexe(F, max(cf$age))
+    r <- cb(th$age, th$qx, th$etat, tf$age, tf$qx, tf$etat, "lx", 0.6, th$age[1L], 1e5, "unite")
+    communs <- intersect(ch$age, cf$age)
+    n <- n + length(communs)
+    e <- e + sum(r$lx[match(communs, r$age)] != cu$lx[match(communs, cu$age)])
+  }
+  tous(list(generations = identical(length(gens), 106L), cellules = identical(n, 7921L), ecarts = identical(e, 0L)))
+})
+
+# --- B. Plan (valider_plan(), ADR 0022, point 13) ---------------------------------------
+
+verifier("TU6 (P) plans valides : valider_plan() ne refuse pas sous combinaison_lx (aucun, unite avec L0 = 1e12), combinaison_qx (omega communs), sans fermeture, et sous c(sexe, segment) ; aller-retour lire_plan(ecrire_plan(p)) identical() sous la locale de la session et sous LC_CTYPE = C, pour chacun de ces plans (provenance accentuée)", {
+  cn <- function(p) tablexp:::canoniser_plan(p, tablexp:::CHAMPS_PLAN, tablexp:::PARAMETRES_ETAPES,
+                                             tablexp:::ordres_canoniques())
+  sous_c <- function(expr) {
+    ancienne <- Sys.getlocale("LC_CTYPE"); on.exit(Sys.setlocale("LC_CTYPE", ancienne)); Sys.setlocale("LC_CTYPE", "C")
+    force(expr)
+  }
+  plans <- list(aucun = plan_u(), unite = plan_u(tu(arrondi = "unite", effectif_depart = 1e12)),
+                qx = plan_u(TUQ, fe(age_fin_table = c(112, 112))), sans_fermeture = plan_u(fermeture = NULL),
+                segment = plan_u(tu(cle_segment = c("a", "b"), poids_hommes = c(0.6, 0.55),
+                                    provenance_poids_hommes = c("x", "y"), age_depart = c(40, 50)),
+                                 fermeture = NULL, segmentation = c("sexe", "segment")))
+  ar <- function(p) { c1 <- cn(p); identical(lire_plan(ecrire_plan(c1)), c1) && sous_c(identical(lire_plan(ecrire_plan(c1)), c1)) }
+  tous(c(lapply(plans, function(p) { r <- refus_de(valider_plan(p)); if (is.null(r)) TRUE else r$motif }),
+         setNames(lapply(plans, ar), paste0("aller_retour_", names(plans)))))
+})
+verifier("TU6 (N) refus de structure et de domaine, module construire_table : table_unique_sans_table_construite (sans étape productrice) ; table_unique_transition_contrat sous en_cours -> rachat (détails etape, transition, etat_de), avant les paramètres de l'étape (voie invalide non citée) (mutations : refus supprimés, refus placé après la voie)", {
+  rachat <- list(depart = "en_cours", arrivee = "rachat")
+  r1 <- rv(pos = NULL, fermeture = NULL)
+  r2 <- rv(fermeture = NULL, table_unique = tu(voie = "inconnue"), transition = rachat)
+  tous(list(sans = controle(r1, "table_unique_sans_table_construite", module = "construire_table"),
+            contrat = controle(r2, "table_unique_transition_contrat", module = "construire_table",
+                               fragment = c("« en_cours » -> « rachat »", "porté par « contrat »")),
+            details = identical(r2$details, list(etape = "table_unique", transition = rachat, etat_de = "contrat"))))
+})
+verifier("TU6 (N) sentinelle du domaine (ADR 0022, points 1.3 et 12 ; modèle de T6 de #461) : toute transition dont l'état de départ est porté par la tête arrive au décès (valeur calculée à la main ; mutation : transition de la tête autre que le décès ajoutée à TRANSITIONS, qui rouvre le domaine de la table unique, E2.10)", {
+  tr <- tablexp:::TRANSITIONS
+  if (any(tr$etat_de == "tete") && all(tr$arrivee[tr$etat_de == "tete"] == "deces")) TRUE else
+    "une transition de la tête autre que le décès rouvre le domaine de la table unique (E2.10)"
+})
+verifier("TU6 (N) voie : voie_table_unique_invalide (valeur inconnue, population_regroupee, non encore mise en oeuvre (#491), NA, deux valeurs, integer), combinaison_sans_sexe (segmentation segment seule, ou vide), avant la présence des paramètres (mutation : contrôle retiré)", {
+  vi <- function(v) controle(rv(fermeture = NULL, table_unique = tu(voie = v)), "voie_table_unique_invalide")
+  ss <- function(seg) controle(refus_de(valider_plan(plan_u(fermeture = NULL, segmentation = seg))),
+                               "combinaison_sans_sexe")
+  tous(list(inconnue = vi("combinaison"), regroupee = vi("population_regroupee"), na = vi(NA_character_),
+            deux = vi(c("combinaison_qx", "combinaison_lx")), entier = vi(1L),
+            segment = ss("segment"), vide = ss(character(0))))
+})
+verifier("TU6 (N) présence par le gouvernant voie (règle 3.3 de l'ADR 0017) : arrondi absent sous combinaison_lx -> parametre_manquant ; age_depart présent sous combinaison_qx -> parametre_inattendu ; voie absente -> parametre_manquant (module construire_table)", {
+  sans <- TU; sans$arrondi <- NULL
+  avec <- modifier(TUQ, age_depart = 40)
+  sv <- TU; sv$voie <- NULL
+  tous(list(manquant = controle(rv(table_unique = sans), "parametre_manquant", module = "construire_table",
+                                fragment = "« arrondi »"),
+            inattendu = controle(rv(table_unique = avec, fermeture = NULL), "parametre_inattendu",
+                                 module = "construire_table", fragment = "« age_depart »"),
+            voie = controle(rv(table_unique = sv), "parametre_manquant", module = "construire_table",
+                            fragment = "« voie »")))
+})
+verifier("TU6 (N) forme et domaine des paramètres (ADR 0022, point 13, rubriques 5 à 9), un refus par code (mutation : contrôle retiré)", {
+  fs <- function(...) refus_de(valider_plan(plan_u(tu(...), fermeture = NULL, segmentation = c("sexe", "segment"))))
+  tous(list(
+    cle_vide = controle(fs(cle_segment = character(0)), "cle_segment_table_unique_invalide"),
+    cle_hors_segment = controle(rv(tu(cle_segment = "a")), "cle_segment_table_unique_invalide"),
+    cle_double = controle(fs(cle_segment = c("a", "a"), poids_hommes = c(0.6, 0.6), provenance_poids_hommes = c("x", "x"),
+                             age_depart = c(40, 40)), "cle_segment_table_unique_invalide"),
+    longueur = controle(fs(cle_segment = c("a", "b")), "longueur_parametre_table_unique",
+                        fragment = c("« poids_hommes »", "« provenance_poids_hommes »", "« age_depart »")),
+    poids_0 = controle(rv(tu(poids_hommes = 0)), "poids_hommes_invalide"),
+    poids_1 = controle(rv(tu(poids_hommes = 1)), "poids_hommes_invalide"),
+    poids_na = controle(rv(tu(poids_hommes = NA_real_)), "poids_hommes_invalide"),
+    poids_inf = controle(rv(tu(poids_hommes = Inf)), "poids_hommes_invalide"),
+    provenance = controle(rv(tu(provenance_poids_hommes = " \t")), "provenance_poids_hommes_invalide",
+                          fragment = "unique (sans segmentation)"),
+    provenance_na = controle(rv(tu(provenance_poids_hommes = NA_character_)), "provenance_poids_hommes_invalide"),
+    x0_non_entier = controle(rv(tu(age_depart = 40.5)), "age_depart_invalide"),
+    x0_entier_r = controle(rv(tu(age_depart = 40L)), "age_depart_invalide"),
+    x0_hors_plage = controle(rv(tu(age_depart = 39)), "age_depart_invalide"),
+    x0_ferme = controle(rv(tu(age_depart = 86)), "age_depart_zone_fermee",
+                        fragment = "de chaque sexe (sexe « H » : âge de raccordement 86) ;"),
+    x0_ferme_deux = controle(rv(tu(age_depart = 88)), "age_depart_zone_fermee",
+                             fragment = "(sexe « H » : âge de raccordement 86 ; sexe « F » : âge de raccordement 88)"),
+    x0_ferme_f = controle(rv(tu(age_depart = 87)), "age_depart_zone_fermee", fragment = "« H »"),
+    l0_nul = controle(rv(tu(effectif_depart = 0)), "effectif_depart_invalide"),
+    l0_inf = controle(rv(tu(effectif_depart = Inf)), "effectif_depart_invalide"),
+    l0_deux = controle(rv(tu(effectif_depart = c(1, 2))), "effectif_depart_invalide"),
+    l0_non_entier_unite = controle(rv(tu(effectif_depart = 1e5 + 0.5, arrondi = "unite")), "effectif_depart_invalide"),
+    l0_borne_unite = controle(rv(tu(effectif_depart = 2^52, arrondi = "unite")), "effectif_depart_invalide",
+                              fragment = "inférieur à 2^52 (4 503 599 627 370 496)"),
+    arrondi = controle(rv(tu(arrondi = "pair")), "arrondi_invalide"),
+    omega_qx = controle(rv(TUQ), "ages_differents_combinaison_qx", fragment = c("110", "115"))))
+})
+verifier("TU6 (P) L0 non entier admis sous arrondi = aucun ; x0 = 85 admis (dernier âge estimé du sexe H, x_r = 86) ; L0 = 2^52 - 1 admis au plan sous unite (borne exclue) ; L0 = 1,7e308 admis au plan sous aucun",
+         is.null(rv(tu(effectif_depart = 1e5 + 0.5))) && is.null(rv(tu(age_depart = 85))) &&
+           is.null(rv(tu(effectif_depart = 2^52 - 1, arrondi = "unite"))) && is.null(rv(tu(effectif_depart = 1.7e308))))
+
+# --- C. Refus à l'exécution (module fermeture) ------------------------------------------
+
+verifier("TU6 (N) refus à l'exécution : segments_table_unique_discordants (segment de la table construite non déclaré) ; segment_sans_deux_sexes (segment b sans femmes) ; arrondi_lx_nul_avant_fin (L0 = 1e5 sous unite, l^U nul avant omega^U = 115 ; âges cités) (mutations : contrôles retirés)", {
+  ps <- function(t) plan_u(t, fermeture = NULL, segmentation = c("sexe", "segment"))
+  t1 <- tu(cle_segment = "a", age_depart = 40)
+  jb <- JEU_S[!(JEU_S$segment == "b" & JEU_S$sexe == "F"), ]
+  t2 <- tu(cle_segment = c("a", "b"), poids_hommes = c(0.6, 0.6), provenance_poids_hommes = c("x", "y"),
+           age_depart = c(40, 40))
+  tous(list(discordants = controle(refus_de(construire(ps(t1), JEU_S, ROLES_S)), "segments_table_unique_discordants",
+                                   fragment = "segment = « b »"),
+            deux_sexes = controle(refus_de(construire(ps(t2), jb, ROLES_S)), "segment_sans_deux_sexes",
+                                  fragment = "segment = « b »"),
+            arrondi = controle(refus_de(construire(plan_u(tu(arrondi = "unite")))), "arrondi_lx_nul_avant_fin",
+                               fragment = c("(dernier âge de la table 115)", "effectif_depart"))))
+})
+verifier("TU6 (N) refus de combiner_tables_sexe() : ages_differents_combinaison_qx (âges différents) ; effectif_nul_age_depart (q = 1 d'un sexe avant x0) ; lx_unique_nul_avant_fin (deux sexes éteints avant le dernier âge, sans arrondi) (mutations : contrôles retirés)", {
+  e3 <- rep("estimee", 3L)
+  tous(list(
+    qx = controle(refus_de(cb(40:42, c(0.1, 0.2, 1), e3, 40:43, c(0.1, 0.2, 0.3, 1), rep("estimee", 4L), "qx", 0.5)),
+                  "ages_differents_combinaison_qx"),
+    x0 = controle(refus_de(cb(40:42, c(1, 0.2, 0.3), e3, 40:42, c(0.1, 0.2, 0.3), e3, "lx", 0.5, 41L, 1, "aucun")),
+                  "effectif_nul_age_depart", fragment = "« H »"),
+    nul = controle(refus_de(cb(40:43, c(0.1, 1, 0.3, 0.4), rep("estimee", 4L), 40:43, c(0.1, 1, 0.3, 0.4),
+                               rep("estimee", 4L), "lx", 0.5, 40L, 1, "aucun")), "lx_unique_nul_avant_fin",
+                  fragment = c("(42, 43)", "l'outil ne le devine pas"))))
+})
+
+verifier("TU6 (N) arrondi_lx_nul_avant_fin à l'âge qui suit le dernier âge (avis d'actuary, Q2 ; lecture « omega^U compris », M781, spécification, § 2.7) : table non close de deux âges (q = 0,1 puis 0,9), L0 = 1, unite -> l^U(2) = floor(0,09 + 0,5) = 0 alors que m > 0 : refus, âge 1 cité ; une fin de table posée par q = 1 (m nul exactement) n'est pas refusée (valeurs calculées à la main ; mutation : contrôle restreint aux âges 1 à n)", {
+  r <- refus_de(cb(0:1, c(0.1, 0.9), rep("estimee", 2L), 0:1, c(0.1, 0.9), rep("estimee", 2L), "lx", 0.5, 0L, 1, "unite"))
+  ok <- cb(0:1, c(0.1, 1), c("estimee", "fin_de_table"), 0:1, c(0.1, 1), c("estimee", "fin_de_table"), "lx", 0.5, 0L, 10,
+           "unite")
+  tous(list(refus = controle(r, "arrondi_lx_nul_avant_fin", fragment = c("pose q = 1 à l'âge (ou aux âges) 1 alors", "(dernier âge de la table 1)")),
+            ages = identical(r$details$ages, 1L),
+            fin = identical(ok$lx, c(10, 9)) && identical(ok$qx, c(1 - 9 / 10, 1))))
+})
+verifier("TU6 (N) effectif_depart_hors_domaine_numerique (avis d'actuary, Q1 (b)), après effectif_nul_age_depart : sous aucun, L0 = 1,7e308 et x0 = 85 (l normalisé 2,02 au premier âge, 40) -> l^U non fini ; sous unite, L0 = 4e15 < 2^52 et x0 = 85 -> L0 m(40) >= 2^52 ; message citant L0, le maximum normalisé et les âges (mutation : contrôle retiré)", {
+  ra <- refus_de(construire(plan_u(tu(age_depart = 85, effectif_depart = 1.7e308))))
+  ru <- refus_de(construire(plan_u(tu(age_depart = 85, effectif_depart = 4e15, arrondi = "unite"))))
+  tous(list(aucun = controle(ra, "effectif_depart_hors_domaine_numerique",
+                             fragment = c("1.7e+308", "au premier âge, 40, en deçà de l'âge de départ 85", "(l^U non fini)")),
+            unite = controle(ru, "effectif_depart_hors_domaine_numerique",
+                             fragment = c("4e+15", "(l^U au moins égal à 2^52, borne de l'arrondi demi vers le haut exact)")),
+            ordre = controle(refus_de(cb(40:42, c(1, 0.2, 0.3), rep("estimee", 3L), 40:42, c(0.1, 0.2, 0.3), rep("estimee", 3L),
+                                         "lx", 0.5, 41L, 1.7e308, "aucun")), "effectif_nul_age_depart")))
+})
+
+# --- D. Table finale (second passage) et contrat ---------------------------------------
+
+V <- X$table$valeurs
+verifier("TU7 (P) contrat de x$table sous la voie A : cles = transition, valeurs sans colonne sexe, etat_construite NA sur toute ligne, intensite_analytique NULL, sorties à deux lignes aux textes de combinaison_lx_aucun (« table unique construite par l'outil »), zone_fermee identical() à celle des tables finales par sexe (deux lignes, colonne sexe hors de cles), âges 40 à 115 (plus grand omega) (valeurs calculées à la main)", {
+  tous(list(cles = identical(X$table$cles, "transition"),
+            colonnes = identical(names(V), c("transition", "age", "qx", "intensite", "etat", "etat_construite")),
+            etat_c = all(is.na(V$etat_construite)),
+            ia = is.null(X$table$intensite_analytique),
+            sorties = identical(X$table$sorties, tablexp:::texte_moteur(tablexp:::SORTIES_TABLE_UNIQUE$combinaison_lx_aucun)) &&
+              startsWith(X$table$sorties$statut[1L], "table unique construite par l'outil"),
+            zone = identical(X$table$zone_fermee, X0$table$zone_fermee) && identical(X$table$zone_fermee$sexe, c("F", "H")),
+            ages = identical(V$age, 40:115) && identical(V$etat[V$age == 115L], "fin_de_table")))
+})
+verifier("TU7 (P) fonction pure des étapes (ADR 0022, point 3.4) : x$table identical() à table_finale(..., combinaison = resultat de l'étape) ; table_finale(..., NULL) identical() à la table finale du même plan sans l'étape (tables finales par sexe) ; tables_par_sexe du résultat identical() à ses colonnes ; étapes communes identical() avec et sans table_unique", {
+  tp <- TF(X, NULL)
+  tous(list(unique = identical(X$table, TF(X)),
+            par_sexe = identical(tp, X0$table),
+            restituees = identical(X$etapes$table_unique$resultat$tables_par_sexe,
+                                   `rownames<-`(X0$table$valeurs[c("sexe", "age", "qx", "etat", "etat_construite")], NULL)),
+            etapes = identical(X$etapes[names(X0$etapes)], X0$etapes)))
+})
+verifier("TU7 (P) normalisation (ADR 0022, points 1.5 et 12) : sous arrondi = aucun, x$table identical() pour L0 = 100 000 et L0 = 3,7 ; lx restitués à l'échelle de L0 (mutation : q^U tiré des l à l'échelle L0)", {
+  x2 <- construire(plan_u(tu(effectif_depart = 3.7)))
+  v1 <- X$etapes$table_unique$resultat$valeurs_combinees; v2 <- x2$etapes$table_unique$resultat$valeurs_combinees
+  identical(x2$table, X$table) && identical(v1$qx, v2$qx) && abs(v2$lx[1L] - 3.7) <= 3.7 * 4 * .Machine$double.eps
+})
+verifier("TU7 (P) deux appels de table_finale() sous la voie A, un sans l'étape (compteur sous trace())", {
+  ns <- asNamespace("tablexp")
+  n <- 0L
+  suppressMessages(trace("table_finale", function() n <<- n + 1L, where = ns, print = FALSE))
+  on.exit(suppressMessages(untrace("table_finale", where = ns)))
+  invisible(construire(plan_u()))
+  n1 <- n; n <- 0L
+  invisible(construire(plan_u(table_unique = NULL)))
+  identical(c(n1, n), c(2L, 1L))
+})
+verifier("TU7 (P) critère mécanique (ADR 0022, points 1.5 et 3.5) : une seule définition de table_finale et de combiner_tables_sexe dans R/ ; appels de table_finale() dans R/construire_table.R seul, deux sites ; combiner_tables_sexe() appelée dans R/fermeture.R seul", {
+  f <- list.files(file.path(RACINE, "R"), pattern = "[.]R$", full.names = TRUE)
+  lignes <- setNames(lapply(f, readLines, encoding = "UTF-8"), basename(f))
+  # Lignes de code, commentaires retirés ; appel : nom précédé d'un caractère
+  # qui ne prolonge pas un identificateur (controler_table_finale() exclue).
+  compte <- function(motif) vapply(lignes, function(l) sum(grepl(motif, sub("#.*$", "", l))), 0L)
+  def_tf <- compte("^table_finale <- function"); app_tf <- compte("(^|[^[:alnum:]_.])table_finale\\(")
+  def_cb <- compte("^combiner_tables_sexe <- function")
+  app_cb <- compte("(^|[^[:alnum:]_.])combiner_tables_sexe\\(")
+  tous(list(def_tf = identical(sum(def_tf), 1L) && def_tf[["fermeture.R"]] == 1L,
+            app_tf = identical(names(app_tf)[app_tf > 0L], "construire_table.R") && app_tf[["construire_table.R"]] == 2L,
+            def_cb = identical(sum(def_cb), 1L) && def_cb[["fermeture.R"]] == 1L,
+            app_cb = identical(names(app_cb)[app_cb > 0L], "fermeture.R")))
+})
+verifier("TU7 (N) contrat du second passage : chaque invariant violé seul lève l'erreur de programmation « controler_table_finale() : invariant (…) » (cles avec sexe, colonne sexe, etat_construite renseigné, qx différent des valeurs combinées, zone_fermee retirée, intensite_analytique posée, sorties à trois lignes, dernier âge tronqué ; troncature cohérente des valeurs et de la combinaison -> (viii') ; âges permutés -> (iv) ; qx > 1, intensité doublée -> (v) ; deux fin_de_table, blocs d'états non ordonnés, état inconnu -> (vi)) (mutation : contrôle retiré)", {
+  e <- X$etapes
+  tc <- tablexp:::table_construite(e, "sexe", "positionnement")
+  ctf <- function(f) erreur_de(tablexp:::controler_table_finale(f, tc, "sexe", TRUE,
+                                                                combinaison = e$table_unique$resultat, par_sexe = X0$table))
+  inv <- function(f, i) { r <- ctf(f); !is.null(r) && grepl(sprintf("invariant (%s)", i), conditionMessage(r), fixed = TRUE) }
+  t <- X$table
+  m <- function(...) modifier(t, ...)
+  vq <- t$valeurs; vq$qx[3L] <- vq$qx[3L] * (1 + 1e-15); vq$intensite <- -log1p(-vq$qx)
+  vs <- t$valeurs; vs$sexe <- "H"; vs <- vs[c("transition", "sexe", setdiff(names(vs), c("transition", "sexe")))]
+  ve <- t$valeurs; ve$etat_construite[1L] <- "estimee"
+  vt <- t$valeurs[-nrow(t$valeurs), ]; vt$etat[nrow(vt)] <- "fin_de_table"; vt$qx[nrow(vt)] <- 1; vt$intensite <- -log1p(-vt$qx)
+  # (viii') : troncature cohérente des valeurs et de la combinaison (le
+  # dernier âge retiré, fin de table reportée à 114) : (vii') tient, (viii')
+  # lève (dernier âge différent du plus grand omega, 115 ; scripts d'audit,
+  # s6.R).
+  n <- nrow(t$valeurs)
+  vc8 <- e$table_unique$resultat$valeurs_combinees[-n, ]; vc8$qx[n - 1L] <- 1; vc8$etat[n - 1L] <- "fin_de_table"
+  c8 <- e$table_unique$resultat; c8$valeurs_combinees <- vc8
+  v8 <- t$valeurs[-n, ]; v8$qx[n - 1L] <- 1; v8$etat[n - 1L] <- "fin_de_table"; v8$intensite <- -log1p(-v8$qx)
+  rownames(v8) <- NULL
+  r8 <- erreur_de(tablexp:::controler_table_finale(m(valeurs = v8), tc, "sexe", TRUE, combinaison = c8, par_sexe = X0$table))
+  # (iv), (v), (vi) violés seuls sur la valeur de la table unique.
+  v4 <- t$valeurs[c(2L, 1L, 3:n), ]; rownames(v4) <- NULL
+  v5 <- t$valeurs; v5$qx[2L] <- 1.5; v5$intensite <- -log1p(-pmin(v5$qx, 1))
+  v5b <- t$valeurs; v5b$intensite[2L] <- v5b$intensite[2L] * 2
+  v6 <- t$valeurs; v6$etat[n - 1L] <- "fin_de_table"
+  v6b <- t$valeurs; v6b$etat[2L] <- "extrapolee"
+  v6c <- t$valeurs; v6c$etat[1L] <- "inconnu"
+  tous(list(valide = is.null(ctf(t)),
+            cles = inv(m(cles = c("transition", "sexe")), "ii'"),
+            sexe = inv(m(valeurs = vs), "iii'"),
+            etat_c = inv(m(valeurs = ve), "iii'"),
+            qx = inv(m(valeurs = vq), "vii'"),
+            zone = inv(m(zone_fermee = NULL), "ix'"),
+            ia = inv(m(intensite_analytique = data.frame(a = 1)), "ix'"),
+            sorties = inv(m(sorties = rbind(t$sorties, t$sorties[1L, ])), "ix'"),
+            dernier = inv(m(valeurs = vt), "vii'"),
+            troncature = !is.null(r8) && grepl("invariant (viii')", conditionMessage(r8), fixed = TRUE),
+            contiguite = inv(m(valeurs = v4), "iv"),
+            qx_hors = inv(m(valeurs = v5), "v"),
+            intensite = inv(m(valeurs = v5b), "v"),
+            deux_fins = inv(m(valeurs = v6), "vi"),
+            blocs = inv(m(valeurs = v6b), "vi"),
+            etat_inconnu = inv(m(valeurs = v6c), "vi")))
+})
+XQ <- construire(plan_u(TUQ, fe(age_fin_table = c(112, 112))))
+XK <- construire(plan_u(fermeture = fe(methode = "kannisto_k1")))
+verifier("TU7 (P) combinaison_qx sous une fermeture à omega commun (112) : q^U = q^F + 0,6 (q^H - q^F) identical() aux tables par sexe recopiées, qx = 1 en 112 seulement, sorties de combinaison_qx ; sous Kannisto K1, intensite_analytique NULL et sorties à deux lignes (le mélange de deux lois de Kannisto n'en est pas une), zone_fermee des deux sexes", {
+  tp <- XQ$etapes$table_unique$resultat$tables_par_sexe
+  qh <- tp$qx[tp$sexe == "H"]; qf <- tp$qx[tp$sexe == "F"]
+  tous(list(qx = identical(XQ$table$valeurs$qx, qf + 0.6 * (qh - qf)),
+            fin = identical(which(XQ$table$valeurs$qx == 1), nrow(XQ$table$valeurs)) &&
+              identical(XQ$table$valeurs$age[nrow(XQ$table$valeurs)], 112L),
+            sorties = identical(XQ$table$sorties$statut, tablexp:::texte_moteur(tablexp:::SORTIES_TABLE_UNIQUE$combinaison_qx$statut)),
+            kannisto = is.null(XK$table$intensite_analytique) && nrow(XK$table$sorties) == 2L &&
+              !is.null(construire(plan_u(table_unique = NULL, fermeture = fe(methode = "kannisto_k1")))$table$intensite_analytique) &&
+              identical(nrow(XK$table$zone_fermee), 2L)))
+})
+XS <- construire(plan_u(tu(cle_segment = c("b", "a"), poids_hommes = c(0.55, 0.6), provenance_poids_hommes = c("y", "x"),
+                           age_depart = c(50, 40)), fermeture = NULL, segmentation = c("sexe", "segment")),
+                 JEU_S, ROLES_S)
+verifier("TU7 (P) segments (ADR 0022, point 2.3) : cles = c(transition, segment), une table unique par modalité dans l'ordre de la table construite (a puis b), paramètres pris par désignateur (ordre déclaré b, a), table non fermée : tout estimee, dernier âge 90 ; part observée des hommes aux âges de la table, statuts et état nommé (valeurs calculées à la main)", {
+  v <- XS$table$valeurs
+  tb <- XS$etapes$table_unique$resultat$tables
+  po <- XS$etapes$table_unique$resultat$part_observee
+  pos <- po$segment == "a" & po$age == 40L
+  tous(list(cles = identical(XS$table$cles, c("transition", "segment")),
+            ordre = identical(unique(v$segment), c("a", "b")) && identical(tb$segment, c("a", "b")),
+            poids = identical(tb$poids_hommes, c(0.6, 0.55)) && identical(tb$age_depart, c(40L, 50L)),
+            etats = all(v$etat == "estimee") && identical(range(v$age), c(40L, 90L)) && is.null(XS$table$zone_fermee),
+            part = identical(po$evenements_hommes[pos] + 0L, as.integer(JEU_S$evenements[JEU_S$segment == "a" & JEU_S$sexe == "H" & JEU_S$age == 40])) &&
+              identical(po$part_hommes_exposition_centrale[pos], 2000 / (2000 + 2200)) &&
+              all(po$etat_part_evenements %in% tablexp:::ETATS_PART_OBSERVEE),
+            pi_x0 = abs(XS$etapes$table_unique$resultat$valeurs_combinees$part_hommes[v$segment == "b" & v$age == 50L] - 0.55) <=
+              2 * .Machine$double.eps))
+})
+COH <- list(tables_reference = character(0), plage_ages = c(40, 90), ordres = c(1, 2), ordre_variable = "sexe",
+            ordre_superieur = "H", ordre_inferieur = "F")
+XC <- construire(plan_u(coherence = COH))
+XC0 <- construire(plan_u(table_unique = NULL, coherence = COH))
+FS <- fe(cle_sexe = c("H", "F", "H", "F"), cle_segment = c("a", "a", "b", "b"), age_raccordement = c(86, 88, 84, 85),
+         age_fin_table = c(110, 115, 105, 108), provenance_age_fin_table = rep("p", 4L), age_min_ajustement = c(80, 82, 78, 79),
+         age_max_ajustement = rep(90, 4L))
+TS <- function(x0b) tu(cle_segment = c("b", "a"), poids_hommes = c(0.55, 0.6), provenance_poids_hommes = c("y", "x"),
+                       age_depart = c(x0b, 85))
+verifier("TU7 (N) segments et fermeture (audit, A5 ; scripts s5.R) : x0 = 84 refusé pour le segment b, dont x_r(H) = 84 (age_depart_zone_fermee, segment « b » cité) ; x0 = 83 admis, construction aboutie : par segment, dernier âge = plus grand omega (a : 115, b : 108), une ligne fin_de_table, zone_fermee à quatre lignes, une par table finale par sexe (valeurs calculées à la main ; mutation : x_r lu sans le désignateur de segment)", {
+  ps <- function(x0b) plan_u(TS(x0b), fermeture = FS, segmentation = c("sexe", "segment"))
+  r <- refus_de(valider_plan(ps(84)))
+  x <- construire(ps(83), JEU_S, ROLES_S)
+  v <- x$table$valeurs
+  tous(list(refus = controle(r, "age_depart_zone_fermee", fragment = c("segment = « b »", "sexe « H » : âge de raccordement 84")),
+            fins = identical(vapply(c("a", "b"), function(s) max(v$age[v$segment == s]), 0L), c(a = 115L, b = 108L)) &&
+              identical(v$age[v$etat == "fin_de_table"], c(115L, 108L)),
+            zone = identical(nrow(x$table$zone_fermee), 4L) && "sexe" %in% names(x$table$zone_fermee)))
+})
+verifier("TU7 (P) part observée sous par_annee (audit, A5) : agrégats répartis sur deux années (exposition par moitiés, événements floor(D / 2) et le reste) ; événements et parts des événements identical() au plan sans par_annee ; exposition et parts d'exposition à 1e-15 près en relatif (somme en flottant ; écart mesuré nul)", {
+  j <- rbind(transform(JEU, annee = 2016, exposition_centrale = exposition_centrale / 2, evenements = floor(evenements / 2)),
+             transform(JEU, annee = 2017, exposition_centrale = exposition_centrale / 2,
+                       evenements = evenements - floor(evenements / 2)))
+  j$exposition_initiale <- j$exposition_centrale + j$evenements / 2
+  jt <- JEU; jt$exposition_initiale <- jt$exposition_centrale + jt$evenements / 2
+  p_an <- plan_u(); p_an$etapes$exposition$par_annee <- TRUE
+  pa <- construire(p_an, j, c(ROLES, annee = "annee"))$etapes$table_unique$resultat$part_observee
+  pt <- construire(plan_u(), jt)$etapes$table_unique$resultat$part_observee
+  # Parts NA (denominateur_nul) aux mêmes âges ; écart relatif sur les autres.
+  rel <- function(a, b) {
+    if (!identical(is.na(a), is.na(b))) return(Inf)
+    k <- !is.na(b) & b != 0
+    max(c(0, abs(a[k] - b[k]) / abs(b[k])))
+  }
+  tous(list(evenements = identical(pa[c("age", "evenements_hommes", "evenements", "part_hommes_evenements",
+                                        "etat_part_evenements")],
+                                   pt[c("age", "evenements_hommes", "evenements", "part_hommes_evenements",
+                                        "etat_part_evenements")]),
+            exposition = rel(pa$exposition_centrale, pt$exposition_centrale) <= 1e-15 &&
+              rel(pa$part_hommes_exposition_centrale, pt$part_hommes_exposition_centrale) <= 1e-15 &&
+              identical(pa$etat_part_exposition_centrale, pt$etat_part_exposition_centrale)))
+})
+verifier("TU7 (P) nature finale de la cohérence (ADR 0022, point 7.2) : sous la voie A, l'étape coherence_regularite lit les tables finales par sexe : resultat identical() à celui du même plan sans l'étape table_unique (valeurs seules : nom et statuts de la nature finale relèvent de #492, avis d'actuary, condition (b))",
+         identical(XC$etapes$coherence_regularite$resultat, XC0$etapes$coherence_regularite$resultat))
+echec_attendu("TU7 (N) état intermédiaire avant #492 (avis d'actuary, condition (a)) : sous la voie A, le nom de la nature finale (parametres$tables) et le statut de sa colonne etat (parametres$statuts) ne citent plus « x$table », qui y est la table unique (textes (h1) et (h2), ADR 0022, point 7.4) ; défaut transitoire, corrigé par #492", "#492", {
+  pc <- XC$etapes$coherence_regularite$parametres
+  st <- pc$statuts$statut[pc$statuts$table == "ages" & pc$statuts$grandeur == "etat" & pc$statuts$nature == "finale"]
+  if (!grepl("x$table", pc$tables$nom[pc$tables$nature == "finale"], fixed = TRUE) && length(st) == 1L &&
+      !grepl("x$table", st, fixed = TRUE)) TRUE else "nom ou statut de la nature finale citant x$table sous la voie A"
+})
+verifier("TU7 (P) restitutions de l'étape : parametres (voie « combinaison », grandeur « lx », paramètres déclarés, règle, statuts), tables (une ligne, règle combinaison_lx_aucun, écart d'arrondi 0) ; sous unite (L0 = 1e5, plan sans fermeture), écart relatif d'arrondi positif et règle combinaison_lx_unite (valeurs calculées à la main)", {
+  pt <- X$etapes$table_unique$parametres
+  tb <- X$etapes$table_unique$resultat$tables
+  xu <- construire(plan_u(tu(arrondi = "unite"), fermeture = NULL))
+  tu_ <- xu$etapes$table_unique$resultat$tables
+  tous(list(noms = identical(names(pt), c("voie", "grandeur", "cle_segment", "poids_hommes", "provenance_poids_hommes",
+                                          "age_depart", "effectif_depart", "arrondi", "regle", "statuts")),
+            voie = identical(pt$voie, "combinaison") && identical(pt$grandeur, "lx") &&
+              identical(pt$provenance_poids_hommes, TU$provenance_poids_hommes),
+            resultat = identical(names(X$etapes$table_unique$resultat),
+                                 c("valeurs_combinees", "tables", "tables_par_sexe", "part_observee")),
+            tables = identical(tb$regle, "combinaison_lx_aucun") && identical(tb$ecart_relatif_max_arrondi, 0) &&
+              identical(tb$ages_qx_nul_arrondi, 0L),
+            unite = identical(tu_$regle, "combinaison_lx_unite") && tu_$ecart_relatif_max_arrondi > 0 &&
+              identical(xu$table$sorties$statut, tablexp:::texte_moteur(tablexp:::SORTIES_TABLE_UNIQUE$combinaison_lx_unite$statut))))
+})
+
+# --- E. Catalogue, fiche, rejeu --------------------------------------------------------
+
+verifier("TU8 ETAPES : table_unique au rang 7, après fermeture et avant homogeneite, module fermeture, calculer_table_unique, préalables donnees et exposition, non aléatoire, table_construite NA ; MATRICE_RECETTES : 3 lignes oui ; PARAMETRES_ETAPES : voie seul gouvernant, sans condition (valeurs calculées à la main)", {
+  e <- tablexp:::ETAPES; k <- match("table_unique", e$etape)
+  m <- tablexp:::MATRICE_RECETTES[tablexp:::MATRICE_RECETTES$etape == "table_unique", ]
+  pe <- tablexp:::PARAMETRES_ETAPES$table_unique
+  tous(list(etape = identical(k, 7L) && identical(e$etape[k + c(-1L, 1L)], c("fermeture", "homogeneite")) &&
+              identical(e$module[k], "fermeture") && identical(e$fonction[k], "calculer_table_unique") &&
+              identical(e$prealable[[k]], c("donnees", "exposition")) && identical(e$aleatoire[k], FALSE) &&
+              is.na(e$table_construite[k]) && nrow(e) == 11L,
+            matrice = identical(m$recette, c("lignes_dates_completes", "agregats", "stocks_successifs")) &&
+              all(m$admis == "oui") && all(is.na(m$role_requis)) && all(is.na(m$motif)) && all(is.na(m$estimateur)),
+            parametres = identical(pe$parametre, c("voie", "cle_segment", "poids_hommes", "provenance_poids_hommes",
+                                                   "age_depart", "effectif_depart", "arrondi")) &&
+              identical(unique(pe$selon[!is.na(pe$selon)]), "voie") && is.na(pe$selon[1L]) &&
+              identical(names(tablexp:::PARAMETRES_ETAPES), e$etape)))
+})
+verifier("TU8 fiche (ADR 0022, point 9.1) : mêmes champs avec et sans l'étape, VERSION_FICHE = 6 ; rejouer_fiche() identical() hors execution", {
+  r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(X$fiche)), tables_reference = list(tv = T_HF))
+  tous(list(champs = identical(names(X$fiche), names(X0$fiche)) && identical(X$fiche$version_fiche, 6L) &&
+              identical(tablexp:::VERSION_FICHE, 6L),
+            rejeu = identical(sans_execution(r$construction), sans_execution(X))))
+})
+
+# --- F. Rapport figé (ADR 0022, point 8) ------------------------------------------------
+
+verifier("TU9 (P) rapport, voie A : section etape_table_unique après etape_fermeture, mention (M-a) mot pour mot (forme corrigée, M808), mention (h4), mention de l'effectif de départ sous aucun seulement ; zone fermée : deux paragraphes, un par sexe, « Zone fermée de la table finale d'un sexe, source de la table unique (sexe = \"F\") » et « (sexe = \"H\") », phrase neutre par sexe ; aucune « Zone fermée du segment unique » (mutation : libellé par cles seul) ; sans l'étape : « Étape « table_unique » : non demandée par le plan » ; octets identiques sur deux constructions identiques", {
+  m <- tablexp:::MENTIONS_RAPPORT
+  s <- tablexp:::SECTIONS_RAPPORT
+  h <- html(X); h0 <- html(X0)
+  hu <- html(construire(plan_u(tu(arrondi = "unite"), fermeture = NULL)))
+  ma <- paste("Table unique construite par l'outil à partir des tables finales par sexe de cette construction, selon la",
+              "voie, la grandeur et la pondération déclarées au plan. Elle n'est pas la table unique pour tous les assurés",
+              "annexée à l'article A132-18-1 du Code des assurances (arrêté du 18 novembre 2024), même construite avec",
+              "une pondération de 0,6 pour les hommes et de 0,4 pour les femmes.")
+  tous(list(section = identical(s$section[match("etape_fermeture", s$section) + 1L], "etape_table_unique") &&
+              identical(s$etape[s$nature == "etape"], tablexp:::ETAPES$etape),
+            ma = identical(unname(m[["table_unique_mention_a"]]), ma) && grepl(esc(ma), h, fixed = TRUE),
+            h4 = grepl(esc(m[["table_unique_par_sexe"]]), h, fixed = TRUE),
+            aucun = grepl(esc(m[["table_unique_effectif_sans_effet"]]), h, fixed = TRUE) &&
+              !grepl(esc(m[["table_unique_effectif_sans_effet"]]), hu, fixed = TRUE) &&
+              grepl(esc(ma), hu, fixed = TRUE),
+            zone = grepl("Zone fermée de la table finale d'un sexe, source de la table unique (sexe = &quot;F&quot;) : âges 88 à 115",
+                         h, fixed = TRUE) &&
+              grepl("Zone fermée de la table finale d'un sexe, source de la table unique (sexe = &quot;H&quot;) : âges 86 à 110",
+                    h, fixed = TRUE) &&
+              grepl("Table finale d'un sexe, source de la table unique (sexe = &quot;H&quot;) : Les valeurs de la zone fermée",
+                    h, fixed = TRUE) &&
+              !grepl("segment unique", h, fixed = TRUE),
+            absente = grepl("Étape « table_unique » : non demandée par le plan (chemin etapes/table_unique absent de l'objet).",
+                            h0, fixed = TRUE) && !grepl(esc(ma), h0, fixed = TRUE),
+            octets = identical(ecrire_rapport(X), ecrire_rapport(construire(plan_u())))))
+})
