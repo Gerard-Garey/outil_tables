@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{05/12/2026}
+\newcommand{\datedoc}{07/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -15870,22 +15870,47 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     erreurs Monte-Carlo) ne sont pas reproduites ici (E3.4)~; elles sont
     dans le commentaire cité. Lors de ce passage, T0 n'était qu'un
     affichage. Depuis l'issue~\#468 (décision du mainteneur du
-    06/12/2026), T0 est un contrôle en mode \code{passage}~: il échoue si
-    l'état de l'arbre n'est pas consigné, c'est-à-dire si
-    \code{git rev-parse HEAD} ou \code{git status --porcelain} ne réussit
-    pas (copie hors dépôt git, exécutable \code{git} absent)~; en modes
-    \code{essai} et \code{prevision}, il reste un affichage. T0 exige un
+    06/12/2026, M760), T0 est un contrôle en mode \code{passage}~: il
+    échoue si l'état de l'arbre n'est pas consigné~; en modes
+    \code{essai} et \code{prevision}, il reste un affichage. Depuis
+    l'issue~\#481 (commit \code{5018492}~; décisions du mainteneur du
+    06/12/2026, M770 et M785), l'état de l'arbre est lu par la fonction
+    \code{etat\_arbre} de l'aide
+    \code{tests/mesures/}\allowbreak\code{outils\_etat\_arbre.R}, commune
+    aux scripts de \code{tests/mesures/} qui consignent l'état de
+    l'arbre~: il est consigné si
+    \code{git rev-parse -{}-show-toplevel}, \code{git rev-parse HEAD} et
+    \code{git status -{}-porcelain} réussissent et si la racine du dépôt
+    git ainsi lue est, chemins normalisés, la racine de l'arbre mesuré
+    (dossier dont le fichier \code{DESCRIPTION} déclare le package
+    \code{tablexp}, trouvé en remontant depuis le script)~; il ne l'est
+    pas sur une copie hors dépôt git, sans exécutable \code{git}, ni sur
+    une copie placée dans un répertoire d'un autre dépôt git, dont la
+    tête et l'état seraient sinon consignés à la place de ceux de l'arbre
+    mesuré~; les variables d'environnement \code{GIT\_DIR},
+    \code{GIT\_WORK\_TREE} et \code{GIT\_INDEX\_FILE} sont retirées le
+    temps de chaque appel à \code{git}, puis restaurées. En mode
+    \code{passage}, l'échec de T0 \textbf{arrête} aussitôt le script,
+    avant tout calcul, sur un bilan à code de sortie non nul (M785, qui
+    modifie M760 et M770). T0 exige un
     arbre consigné, non un arbre sans modification~: le nombre de fichiers
     modifiés ou non suivis est affiché, non contrôlé, et un passage sur un
     arbre modifié réussit T0 (constat de mesure du 06/12/2026, bloc T0
     du script à \code{b0c2cb0}, R~4.3.3, x86\_64-pc-linux-gnu~: copie
     \code{git archive} en mode \code{passage}, échec~; clone muni d'un
-    fichier modifié, réussite). L'absence de modification de l'arbre
+    fichier modifié, réussite~; remesuré par \code{docwriter} le
+    07/12/2026 sur la fonction \code{etat\_arbre} à \code{2cfddc9}~: clone muni
+    d'un fichier non suivi, état consigné avec ce fichier listé). L'absence de modification de l'arbre
     se lit donc sur le décompte et la liste des fichiers modifiés ou non
     suivis qu'affiche T0 (fichiers ignorés par \code{.gitignore} exclus),
-    non sur le bilan du script~; l'échec de T0 n'interrompt pas le
-    passage, et le code de sortie est non nul. Le script et l'aide ont
-    été modifiés après ce passage.
+    non sur le bilan du script~; un passage dont T0 échoue s'arrête sans
+    aucun résultat (constat de mesure de \code{docwriter} du 07/12/2026,
+    script à \code{2cfddc9}, R~4.3.3, x86\_64-pc-linux-gnu, mode
+    \code{passage}~: sur une copie \code{git archive} hors dépôt git
+    comme sur une copie placée dans un sous-répertoire d'un autre dépôt
+    git, T0 en échec, bilan de deux tests dont un échec, code de
+    sortie~1, aucune ligne de calcul affichée). Le script et l'aide
+    \code{outils\_biais\_lissage.R} ont été modifiés après ce passage.
     L'issue~\#468 (commit \code{e9bf168}) a changé des lignes exécutées
     du contrôle~T0, décrit ci-dessus, sans changer aucune grandeur de
     T1 à~T6, ni la constante \code{PREVISION}, ni la règle de
@@ -15898,6 +15923,18 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     de~T3, légende de~T5b), sans changer aucune valeur calculée~; d'où,
     au commit \code{6502ac1}, les empreintes MD5 du script
     \code{02fa121fcacf322f111082a8d53d628b} et de l'aide
+    \code{3a2a6d6fc07c96b0cf689171667a8dc5}. L'issue~\#481 (commit
+    \code{5018492}) a remplacé la lecture de l'état de l'arbre par
+    la fonction \code{etat\_arbre} et ajouté l'arrêt décrits ci-dessus, et la ligne
+    «~Empreintes MD5~» affichée par T0 cite en outre l'aide
+    \code{outils\_etat\_arbre.R}, sans changer aucune grandeur de T1
+    à~T6, ni la constante \code{PREVISION}, ni la règle de lecture~L0,
+    ni l'aide \code{outils\_biais\_lissage.R}~; d'où, au commit
+    \code{5018492}, l'empreinte MD5 du script
+    \code{f49911511ca4c1727777316234447833}, celle de l'aide
+    \code{outils\_etat\_arbre.R}
+    \code{908f8e8dcc9f91430a0efed1663127a4}, celle de l'aide
+    \code{outils\_biais\_lissage.R} restant
     \code{3a2a6d6fc07c96b0cf689171667a8dc5}. Le passage n'a pas été
     rejoué avec ces versions~; sa sortie, que le commentaire cité résume
     sans reproduire T3 ni~T5b, porte, d'après le script au commit
@@ -24620,7 +24657,16 @@ une copie de l'arbre du commit \code{a7c1117}, le constat donne les
 mêmes taux, les mêmes intervalles et la même lecture. L'en-tête du script
 a été réécrit ensuite, commentaires seuls (issue~\#402, commit
 \code{d43e8ea}~; aucune ligne de code exécutée changée), d'où l'empreinte
-\code{4bb197235fa5d83bf19e2a3c090f875d}.\par}
+\code{4bb197235fa5d83bf19e2a3c090f875d}. La lecture de l'état de
+l'arbre, affichée en tête de sortie (T0), a ensuite été confiée à
+la fonction \code{etat\_arbre} de l'aide
+\code{tests/mesures/}\allowbreak\code{outils\_etat\_arbre.R}, avec
+contrôle de la racine du dépôt (issue~\#481, commit \code{5018492}~;
+règle décrite au constat du biais de lissage,
+section~\ref{sec:lissage-quadratique}~; affichage seul, ce script
+n'ayant pas de mode \code{passage}), sans changer aucune ligne du
+calcul, d'où l'empreinte
+\code{a6ab49ae698265d29dbbab892cee30d5}.\par}
 
 \medskip
 \noindent
@@ -24738,7 +24784,22 @@ reproduites ici (E3.4)~; elles sont, avec la plateforme, dans le
 commentaire 7419876482 de la PR~\#456 (passage du 04/12/2026, sur
 l'arbre propre du commit \code{d43e8ea}, script d'empreinte MD5
 \code{ed4e239be6eecfc45a80a986d13b6f17}, aides
-\code{cac39c58ddf995755727d6ca03417178}). \textbf{Lecture du passage
+\code{cac39c58ddf995755727d6ca03417178}). Le script a été modifié
+après ce passage (issue~\#481, commit \code{5018492}~; décision du
+mainteneur du 06/12/2026, M785)~: l'état de l'arbre est lu par
+la fonction \code{etat\_arbre} de l'aide
+\code{tests/mesures/}\allowbreak\code{outils\_etat\_arbre.R}~; en mode
+\code{passage}, T0 devient un contrôle qui, s'il échoue, arrête le
+script avant tout calcul (règle décrite au constat du biais de
+lissage, section~\ref{sec:lissage-quadratique}~; constat de mesure de
+\code{docwriter} du 07/12/2026, à \code{2cfddc9}, copie \code{git
+archive} hors dépôt git~: bilan de deux tests dont un échec, code de
+sortie~1)~; la ligne des empreintes MD5 cite en outre cette aide. Ni
+les lignes du calcul, ni la prévision, ni la règle de lecture, ni
+l'aide \code{outils\_niveau\_homogeneite.R} ne changent~; d'où, au
+commit \code{5018492}, l'empreinte du script
+\code{b8af84787203407f548e85fd22258f10} et celle de l'aide
+\code{outils\_etat\_arbre.R} \code{908f8e8dcc9f91430a0efed1663127a4}. \textbf{Lecture du passage
 unique}~: (L4), anti-conservateur constaté (sens prévu par la loi limite)
 pour \code{E3a} et pour \code{E3b\_dom}~; (L5), \code{temoin} compatible
 avec~$\alpha$~; (L6), compatible avec le niveau prévu pour les trois
