@@ -1,0 +1,650 @@
+# -----------------------------------------------------------------------------
+#  tests/unitaires/test_controles_concordance.R : concordance documentation <->
+#  moteur (tests/concordance_doc_moteur.R, E3.3), sur des témoins : catalogues,
+#  constantes de version et fiche, noms coupés, citations « mot pour mot »,
+#  numéros de ligne (issue #8, critères d'acceptation). Part de l'ancien
+#  test_controles.R (#478) ; le script est exécuté comme en CI, dans un
+#  sous-processus Rscript, et jugé sur son code de sortie.
+#  Nature des attendus : valeurs exactes (codes de sortie, écarts relevés).
+# -----------------------------------------------------------------------------
+
+# Aide commune (tests/unitaires/aide_controles.R : CONTROLES, controle(), echoue(),
+# echoue_tous(), passe()), lue en UTF-8 quelle que soit la locale (#213), comme
+# les fichiers de test : analyser_fichier() est celle de tests/controles/
+# lecture_utf8.R, chargée dans un local() (hors de l'environnement du fichier).
+aide_cible_ <- environment()
+local({
+  sys.source(file.path(RACINE, "tests", "controles", "lecture_utf8.R"), envir = environment())
+  for (e in analyser_fichier(file.path(RACINE, "tests", "unitaires", "aide_controles.R"), FALSE)) eval(e, aide_cible_)
+})
+rm(aide_cible_)
+
+# --- concordance documentation <-> moteur (E3.3) -----------------------------
+
+CONCORDANCE <- file.path(RACINE, "tests", "concordance_doc_moteur.R")
+concordance <- function(...) executer_rscript(CONCORDANCE, c(...))
+# Écriture en octets (useBytes = TRUE) : sous la locale C, writeLines() sans
+# useBytes convertit les chaînes marquées UTF-8 vers le codage natif et écrit
+# « <U+00E9> » à la place de « é » (#70). Pas d'enc2utf8() : sous la locale C, il
+# change en « <c3><a9> » une chaîne non marquée qui porte des octets UTF-8.
+latex_temoin <- function(lignes) {
+  d <- tempfile("latex_temoin_"); dir.create(d)
+  writeLines(lignes, file.path(d, "temoin.tex"), useBytes = TRUE)
+  d
+}
+attente_temoin <- function(lignes) {
+  f <- tempfile("attente_", fileext = ".csv")
+  writeLines(c("type,nom,issue,motif", lignes), f, useBytes = TRUE)
+  f
+}
+# Témoins construits sur les sources des catalogues requis (exports,
+# fonctions-<fichier>, roles, recettes ; docs/latex/CONVENTIONS.md, section
+# 3.2), relues ici indépendamment du script, pour rester valables quand un
+# export, une définition ou un rôle s'ajoute.
+EXPORTS <- sort(getNamespaceExports("tablexp"))
+SOURCES <- local({
+  g <- new.env()
+  sys.source(file.path(CONTROLES, "graphe_modules.R"), envir = g)
+  defs <- g$analyser_modules(file.path(RACINE, "R"))$symboles
+  fichiers <- sort(sub("\\.[Rr]$", "", list.files(file.path(RACINE, "R"), pattern = "\\.[Rr]$")))
+  f <- lapply(fichiers, function(m) defs$symbole[defs$module == m])
+  names(f) <- paste0("fonctions-", gsub("_", "-", fichiers, fixed = TRUE, useBytes = TRUE))
+  c(list(exports = EXPORTS), f,
+    list(roles = catalogue_roles()$role, recettes = tablexp:::CATALOGUE_RECETTES$recette))
+})
+echapper <- function(n) gsub("_", "\\_", n, fixed = TRUE, useBytes = TRUE)
+code_latex <- function(n) sprintf("\\code{%s()}", echapper(n))
+# Entrée \catalogue{k}{nom} ; `()` pour une fonction de tablexp dans exports
+# et fonctions-<fichier>.
+entree <- function(k, n) {
+  fonction <- (k == "exports" || startsWith(k, "fonctions-")) &&
+    is.function(get(n, envir = asNamespace("tablexp")))
+  sprintf("\\catalogue{%s}{%s%s}", k, echapper(n), if (fonction) "()" else "")
+}
+CATALOGUES_COMPLETS <- unlist(lapply(names(SOURCES), function(k)
+  vapply(SOURCES[[k]], function(n) entree(k, n), character(1L))), use.names = FALSE)
+retirer <- function(lignes, x) lignes[lignes != x]
+vide <- latex_temoin("% aucun \\code{construire\\_table()} cité : ligne commentée")
+cite <- latex_temoin(paste0("Exports : ", paste(code_latex(EXPORTS), collapse = ", "),
+                            ", \\code{tools::md5sum()}, \\code{set.seed()}."))
+inconnu <- latex_temoin("\\code{construire\\_table()} et \\code{fonction\\_inconnue()}.")
+inconnu_args <- latex_temoin("\\code{construire\\_table(donnees, roles, plan)} et \\code{autre\\_inconnue(x, y = 2)}.")
+cite_args <- latex_temoin("\\code{construire\\_table(donnees, roles, plan)}.")
+# Catalogues complets, exports cités par le seul catalogue `exports` ; une
+# entrée commentée n'est pas lue ; la ligne de définition de la macro n'est
+# pas une entrée.
+complet <- latex_temoin(c("\\newcommand{\\catalogue}[2]{\\code{#2}}", CATALOGUES_COMPLETS,
+                          "% \\catalogue{bidule}{commentee}"))
+role_retire <- SOURCES$roles[1L]
+incomplet <- latex_temoin(retirer(CATALOGUES_COMPLETS, entree("roles", role_retire)))
+en_trop <- latex_temoin(c(CATALOGUES_COMPLETS, "\\catalogue{recettes}{recette\\_inventee}"))
+doublon <- latex_temoin(c(CATALOGUES_COMPLETS, entree("fonctions-outils", "sous_graine")))
+cat_inconnu <- latex_temoin(c(CATALOGUES_COMPLETS, "\\catalogue{bidule}{x}"))
+sans_roles <- latex_temoin(CATALOGUES_COMPLETS[!startsWith(CATALOGUES_COMPLETS, "\\catalogue{roles}")])
+forme <- latex_temoin(c(retirer(CATALOGUES_COMPLETS, entree("fonctions-outils", "sous_graine")),
+                        "\\catalogue{fonctions-outils}{sous\\_graine}"))
+lignes_catalogues <- sprintf("catalogue,%s,#11,en attente", names(SOURCES))
+attente_ok <- attente_temoin(c(sprintf("export,%s,#11,en attente", EXPORTS), lignes_catalogues))
+attente_cat <- attente_temoin(lignes_catalogues)
+attente_vide <- attente_temoin(character(0))
+attente_perimee <- attente_temoin(c(sprintf("export,%s,#11,en attente", EXPORTS), lignes_catalogues,
+                                    "export,nom_disparu,#9,retiré"))
+attente_sans_issue <- attente_temoin(c("export,construire_table,11,en attente", lignes_catalogues))
+attente_cat_inconnu <- attente_temoin(c(lignes_catalogues, "catalogue,bidule,#11,en attente"))
+attente_type <- attente_temoin(c(lignes_catalogues, "fonction,construire_table,#11,en attente"))
+attente_doublon <- attente_temoin(c(lignes_catalogues, lignes_catalogues[1L]))
+attente_ancienne <- tempfile("attente_", fileext = ".csv")
+writeLines(c("nom,issue,motif", "construire_table,#11,en attente"), attente_ancienne)
+
+verifier("concordance : passe sur le dépôt (--strict)", passe(concordance("--strict")))
+verifier("concordance : export non cité, en attente -> code 0",
+         passe(concordance("--strict", "--latex", shQuote(vide), "--attente", shQuote(attente_ok))))
+verifier("concordance : export non cité, hors attente -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(vide), "--attente", shQuote(attente_cat)),
+                "absent de la liste d'attente"))
+verifier("concordance : export cité et encore en attente -> succès inattendu, échec",
+         echoue(concordance("--strict", "--latex", shQuote(cite), "--attente", shQuote(attente_ok)),
+                "succès inattendu"))
+verifier("concordance : export cité, catalogues en attente, fonctions de base citées -> code 0",
+         passe(concordance("--strict", "--latex", shQuote(cite), "--attente", shQuote(attente_cat))))
+verifier("concordance : fonction citée introuvable -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(inconnu), "--attente", shQuote(attente_cat)),
+                "fonction_inconnue() existe"))
+verifier("concordance : ligne d'attente qui n'est pas un export -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(vide), "--attente", shQuote(attente_perimee)),
+                "nom_disparu"))
+verifier("concordance : ligne d'attente sans renvoi « #N » -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(vide), "--attente", shQuote(attente_sans_issue))))
+verifier("concordance : fonction citée avec arguments introuvable -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(inconnu_args), "--attente", shQuote(attente_cat)),
+                "autre_inconnue() existe"))
+verifier("concordance : export cité avec arguments -> lu comme cité (succès inattendu en attente)",
+         echoue(concordance("--strict", "--latex", shQuote(cite_args), "--attente", shQuote(attente_ok)),
+                "succès inattendu"))
+# Citation \code{nom(...)} répartie sur deux lignes ou plus (#90) : lue comme
+# une citation sur une ligne ; un témoin de chaque issue du contrôle 1.
+inconnu_2l <- latex_temoin(c("\\code{construire\\_table(donnees, roles, plan)} et",
+                             "\\code{fantome\\_deux\\_lignes(x,", "  y = 2)}."))
+inconnu_3l <- latex_temoin(c("\\code{fantome\\_trois\\_lignes(x,", "  y = 2,", "  z = 3)}."))
+cite_2l <- latex_temoin(c("\\code{construire\\_table(donnees,", "  roles, plan)}."))
+base_2l <- latex_temoin(c("\\code{tools::md5sum(files,", "  x)} et \\code{set.seed(", "1)}."))
+verifier("concordance : fonction citée introuvable, \\code{nom(...)} sur deux lignes -> échec (#90)",
+         echoue(concordance("--strict", "--latex", shQuote(inconnu_2l), "--attente", shQuote(attente_cat)),
+                "fantome_deux_lignes() existe"))
+verifier("concordance : fonction citée introuvable, \\code{nom(...)} sur trois lignes -> échec (#90)",
+         echoue(concordance("--strict", "--latex", shQuote(inconnu_3l), "--attente", shQuote(attente_cat)),
+                "fantome_trois_lignes() existe"))
+verifier("concordance : export cité sur deux lignes -> lu comme cité (succès inattendu en attente) (#90)",
+         echoue(concordance("--strict", "--latex", shQuote(cite_2l), "--attente", shQuote(attente_ok)),
+                "succès inattendu"))
+verifier("concordance : fonctions de base citées sur deux lignes (pkg::nom et nom) -> code 0 (#90)",
+         passe(concordance("--strict", "--latex", shQuote(base_2l), "--attente", shQuote(attente_ok))))
+verifier("concordance : --latex sans valeur -> échec",
+         echoue(concordance("--strict", "--latex")))
+verifier("concordance : --latex vers un dossier inexistant -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(tempfile("absent_"))), "dossier introuvable"))
+verifier("concordance : sans --strict, écart -> code 0 (mode rapport)",
+         passe(concordance("--latex", shQuote(inconnu), "--attente", shQuote(attente_vide))))
+# Catalogues (CONVENTIONS.md, section 3.2).
+verifier(sprintf("concordance : témoin des catalogues complet (%d entrées, %d catalogues)",
+                 length(CATALOGUES_COMPLETS), length(SOURCES)),
+         length(CATALOGUES_COMPLETS) > length(SOURCES) && all(lengths(SOURCES) > 0L))
+verifier("concordance : catalogues complets, attente vide -> code 0 (exports cités par le catalogue)",
+         passe(concordance("--strict", "--latex", shQuote(complet), "--attente", shQuote(attente_vide))))
+verifier("concordance : catalogue incomplet -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(incomplet), "--attente", shQuote(attente_vide)),
+                paste("absents du document :", role_retire)))
+verifier("concordance : nom de catalogue en trop -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(en_trop), "--attente", shQuote(attente_vide)),
+                "absents de la source : recette_inventee"))
+verifier("concordance : nom de catalogue en double -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(doublon), "--attente", shQuote(attente_vide)),
+                "en double : sous_graine"))
+verifier("concordance : catalogue inconnu -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(cat_inconnu), "--attente", shQuote(attente_vide)),
+                "catalogue inconnu"))
+verifier("concordance : fonction de catalogue sans () -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(forme), "--attente", shQuote(attente_vide)),
+                "forme fausse : sous_graine (fonction sans ())"))
+# Entrées de catalogue en attente (type `entree`, #15).
+entree_attendue <- SOURCES[["fonctions-exposition"]][1L]
+sans_entree <- latex_temoin(retirer(CATALOGUES_COMPLETS, entree("fonctions-exposition", entree_attendue)))
+attente_entree <- attente_temoin(sprintf("entree,fonctions-exposition:%s,#15,en attente", entree_attendue))
+verifier("concordance : entrée de catalogue absente, en attente (type entree) -> code 0",
+         passe(concordance("--strict", "--latex", shQuote(sans_entree), "--attente", shQuote(attente_entree))))
+verifier("concordance : entrée de catalogue absente, hors attente -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(sans_entree), "--attente", shQuote(attente_vide)),
+                paste("absents du document :", entree_attendue)))
+verifier("concordance : entrée de catalogue présente et encore en attente -> succès inattendu, échec",
+         echoue(concordance("--strict", "--latex", shQuote(complet), "--attente", shQuote(attente_entree)),
+                "succès inattendu"))
+verifier("concordance : entrée en attente absente de la source -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(complet), "--attente",
+                            shQuote(attente_temoin("entree,fonctions-exposition:nom_disparu,#15,en attente"))),
+                "absent de la source de fonctions-exposition"))
+verifier("concordance : entrée en attente hors de la forme <catalogue>:<nom> -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(complet), "--attente",
+                            shQuote(attente_temoin(sprintf("entree,%s,#15,en attente", entree_attendue)))),
+                "hors de la forme"))
+verifier("concordance : entrée en attente d'un catalogue lui-même en attente -> échec (ligne redondante)",
+         echoue(concordance("--strict", "--latex", shQuote(vide), "--attente",
+                            shQuote(attente_temoin(c(sprintf("export,%s,#11,en attente", EXPORTS), lignes_catalogues,
+                                                     sprintf("entree,fonctions-exposition:%s,#15,en attente",
+                                                             entree_attendue))))),
+                "ligne redondante"))
+# Entrées que le motif ne lit pas : signalées, jamais ignorées (constat M1).
+for (cas in list(
+  list(nom = "catalogue en majuscules", lignes = "\\catalogue{Roles}{x}"),
+  list(nom = "espace avant l'accolade", lignes = "\\catalogue {roles}{x}"),
+  list(nom = "accolade dans le nom", lignes = "\\catalogue{roles}{\\textit{x}}"),
+  list(nom = "entrée coupée sur deux lignes", lignes = c("\\catalogue{roles}", "{x}")),
+  list(nom = "deuxième entrée illisible sur une ligne lue",
+       lignes = "\\catalogue{roles}{x} & \\catalogue{Roles}{y}")
+)) {
+  d <- latex_temoin(c(CATALOGUES_COMPLETS, cas$lignes))
+  verifier(sprintf("concordance : entrée de catalogue illisible (%s) -> échec", cas$nom),
+           echoue(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                  "entrée de catalogue illisible"))
+  unlink(d, recursive = TRUE)
+}
+# Retrait des commentaires LaTeX : `%` précédé d'un nombre pair de barres
+# obliques inverses, hors \verb et premier argument de \url et \href. Une
+# citation placée après un `%` qui n'ouvre pas de commentaire est lue (et
+# échoue ici, la fonction n'existant pas) ; après un vrai commentaire, elle
+# ne l'est pas.
+for (cas in list(
+  list(nom = "après \\url{...%...}", ligne = "\\url{https://exemple.org/a%20b} \\code{inconnue\\_url()}",
+       motif = "inconnue_url() existe"),
+  list(nom = "après \\href{...%...}{...}", ligne = "\\href{https://exemple.org/%41}{lien} \\code{inconnue\\_href()}",
+       motif = "inconnue_href() existe"),
+  list(nom = "après \\verb|...%...|", ligne = "\\verb|50%| \\code{inconnue\\_verb()}",
+       motif = "inconnue_verb() existe"),
+  list(nom = "après \\%", ligne = "50\\% \\code{inconnue\\_pct()}", motif = "inconnue_pct() existe"),
+  list(nom = "après \\\\\\% (trois barres)", ligne = "a\\\\\\% \\code{inconnue\\_trois()}",
+       motif = "inconnue_trois() existe")
+)) {
+  d <- latex_temoin(c(CATALOGUES_COMPLETS, cas$ligne))
+  verifier(sprintf("concordance : %% qui n'ouvre pas de commentaire (%s) -> citation lue, échec", cas$nom),
+           echoue(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), cas$motif))
+  unlink(d, recursive = TRUE)
+}
+d <- latex_temoin(c(CATALOGUES_COMPLETS, "fin de ligne\\\\% \\code{inconnue\\_commentee()}",
+                    "\\url{https://exemple.org/a%20b} texte % \\catalogue{bidule}{commentee}",
+                    "\\verb|%| texte % \\code{inconnue\\_apres\\_verb()}"))
+verifier("concordance : citations après un vrai commentaire (\\\\%, % après \\url et \\verb) non lues -> code 0",
+         passe(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide))))
+unlink(d, recursive = TRUE)
+verifier("concordance : catalogue requis absent, hors attente -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(sans_roles), "--attente", shQuote(attente_vide)),
+                "catalogue requis sans entrée"))
+verifier("concordance : catalogues présents et encore en attente -> succès inattendu, échec",
+         echoue(concordance("--strict", "--latex", shQuote(complet), "--attente", shQuote(attente_cat)),
+                "succès inattendu"))
+verifier("concordance : ligne d'attente d'un catalogue inconnu -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(vide), "--attente", shQuote(attente_cat_inconnu)),
+                "pas un catalogue requis"))
+verifier("concordance : ligne d'attente de type inconnu -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(cite), "--attente", shQuote(attente_type)),
+                "type « fonction »"))
+verifier("concordance : ligne d'attente en double -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(cite), "--attente", shQuote(attente_doublon)),
+                "ligne en double"))
+verifier("concordance : liste d'attente à l'ancien format (nom, issue, motif) -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(complet), "--attente", shQuote(attente_ancienne)),
+                "colonnes lues : nom, issue, motif"))
+unlink(c(vide, cite, inconnu, inconnu_args, cite_args, inconnu_2l, inconnu_3l, cite_2l, base_2l, complet, incomplet, en_trop, doublon,
+         cat_inconnu, sans_roles, forme), recursive = TRUE)
+unlink(c(attente_ok, attente_cat, attente_vide, attente_perimee, attente_sans_issue,
+         attente_cat_inconnu, attente_type, attente_doublon, attente_ancienne))
+
+# --- concordance : constantes de version et fiche de construction (#70) ------
+#
+# Témoins construits sur les valeurs du package (constantes, ORDRE_CHAMPS_FICHE
+# et BLOCS_LECTURE_FICHE ; leur égalité à names(fiche) est contrôlée par
+# test_serialisation.R), pour rester valables quand la fiche évolue : la
+# concordance est lancée sur un document minimal qui reprend les formes lues
+# (liste d'items à partir de \textbf{identification}, paragraphe
+# \emph{<bloc>}~:, citations des constantes, ligne de catalogue), dans l'état
+# juste, puis avec des écarts ; les écarts de constantes, de noms fantômes et
+# de blocs, qui se signalent par des messages distincts, sont groupés par
+# témoin (un lancement du script coûte quelques secondes).
+attente_vide <- attente_temoin(character(0))  # la précédente est supprimée plus haut
+NS_TABLEXP <- asNamespace("tablexp")
+V_FICHE <- NS_TABLEXP[["VERSION_FICHE"]]
+CHAMPS_FICHE <- NS_TABLEXP[["ORDRE_CHAMPS_FICHE"]]
+BLOCS_FICHE <- NS_TABLEXP[["BLOCS_LECTURE_FICHE"]]
+numero <- function(nom) as.integer(sub("^.*[^0-9]", "", NS_TABLEXP[[nom]]))
+code_champs <- function(x, sep) paste(sprintf("\\code{%s}", echapper(x)), collapse = sep)
+# Lignes du document minimal ; chaque argument remplace la valeur juste.
+# `ajout` : texte ajouté à la fin de la liste des champs ; `phrase` : ligne
+# ajoutée après la liste.
+fiche_temoin <- function(version = V_FICHE, version_catalogue = V_FICHE, champs = CHAMPS_FICHE,
+                         blocs = BLOCS_FICHE, entete = numero("ENTETE_CANONIQUE"),
+                         resultat = numero("REPRESENTATION_RESULTAT"),
+                         plan = numero("PREMIERE_LIGNE_PLAN"), fiche = numero("PREMIERE_LIGNE_FICHE"),
+                         ajout = "", phrase = character(0)) {
+  c(sub("\\catalogue{fonctions-rapport}{VERSION\\_FICHE}",
+        sprintf("\\catalogue{fonctions-rapport}{VERSION\\_FICHE} & constante & --- & version de la fiche (%s) \\\\", version_catalogue),
+        CATALOGUES_COMPLETS, fixed = TRUE),
+    "\\begin{itemize}",
+    sprintf("  \\item \\textbf{identification}~: %s (\\code{VERSION\\_FICHE}, %s)~; %s%s", code_champs(champs[1L], ""),
+            version, code_champs(champs[-1L], "~; "), ajout),
+    "\\end{itemize}",
+    phrase,
+    sprintf("(\\code{ENTETE\\_CANONIQUE}, \\code{\"tablexp canonique %s\"})", entete),
+    sprintf("\\code{tablexp resultat %s} (\\code{REPRESENTATION\\_RESULTAT})", resultat),
+    sprintf("\\code{tablexp plan %s} (\\code{PREMIERE\\_LIGNE\\_PLAN}) et \\code{tablexp fiche %s}", plan, fiche),
+    paste0(paste(sprintf("\\emph{%s}~: %s", names(blocs), vapply(blocs, code_champs, "", sep = ", ")), collapse = "~; "), "."))
+}
+# Témoins à écarts, chacun avec les motifs que la sortie doit tous contenir.
+ecarts_fiche <- list(
+  list("six écarts de constantes (VERSION_FICHE dans la liste et dans le catalogue, quatre en-têtes)",
+       fiche_temoin(version = V_FICHE - 1L, version_catalogue = V_FICHE + 1L, entete = 9L, resultat = 9L, plan = 9L, fiche = 9L),
+       c(sprintf("VERSION_FICHE citée avec sa valeur (%d)", V_FICHE),
+         sprintf("le document cite %d, %d, le package %d", V_FICHE - 1L, V_FICHE + 1L, V_FICHE),
+         "ENTETE_CANONIQUE citée avec sa valeur", "REPRESENTATION_RESULTAT citée avec sa valeur",
+         "PREMIERE_LIGNE_PLAN citée avec sa valeur", "PREMIERE_LIGNE_FICHE citée avec sa valeur")),
+  list("VERSION_FICHE citée en prose (« La constante \\code{VERSION\\_FICHE} vaut N. »)",
+       fiche_temoin(phrase = sprintf("La constante \\code{VERSION\\_FICHE} vaut %d.", V_FICHE - 1L)),
+       sprintf("le document cite %d, le package %d", V_FICHE - 1L, V_FICHE)),
+  list("champ de la fiche absent du document (nombre_lignes_exclues)",
+       fiche_temoin(champs = setdiff(CHAMPS_FICHE, "nombre_lignes_exclues")),
+       "champs de la fiche absents du document : nombre_lignes_exclues"),
+  list("ordre des champs", fiche_temoin(champs = CHAMPS_FICHE[c(2L, 1L, seq_along(CHAMPS_FICHE)[-(1:2)])]),
+       "ordre du document"),
+  list("trois noms fantômes (en tête de clause, après « et », après une virgule)",
+       fiche_temoin(ajout = " \\code{versions} et \\code{fantome\\_et}, \\code{fantome\\_virgule}~; \\code{fantome\\_tete}"),
+       "absents de la fiche, du package et de la liste blanche : fantome_et, fantome_virgule, fantome_tete"),
+  list("fonction citée avec () inconnue dans la liste des champs",
+       fiche_temoin(ajout = " \\code{fonction\\_fantome()}"),
+       "absents de la fiche, du package et de la liste blanche : fonction_fantome"),
+  list("trois écarts de blocs de lecture (champ absent, ordre d'un bloc, bloc en plus)",
+       fiche_temoin(blocs = c(Map(function(champs, b) if (b == "hypothèses") setdiff(champs, "nombre_lignes_exclues")
+                                                      else if (b == "calculé") rev(champs) else champs,
+                                  BLOCS_FICHE, names(BLOCS_FICHE)), list(en_plus = "plan"))),
+       c("bloc hypothèses : document", "bloc calculé : document", "bloc(s) dans le document")),
+  list("ordre des blocs de lecture (hypothèses avant calculé)", fiche_temoin(blocs = BLOCS_FICHE[c(2L, 1L, 3L)]),
+       "ordre des blocs du document : hypothèses, calculé, rejeu ; ordre du package : calculé, hypothèses, rejeu")
+)
+verifier("concordance fiche : témoin exact -> code 0 (constantes, champs, blocs)",
+         { d <- latex_temoin(fiche_temoin()); on.exit(unlink(d, recursive = TRUE))
+           passe(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide))) })
+for (cas in ecarts_fiche) {
+  d <- latex_temoin(cas[[2L]])
+  verifier(sprintf("concordance fiche : %s -> échec", cas[[1L]]),
+           echoue_tous(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), cas[[3L]]))
+  unlink(d, recursive = TRUE)
+}
+# Liste d'attente (type fiche) : écart déclaré -> échec attendu ; document juste
+# et ligne encore là -> succès inattendu ; nom hors de la liste -> échec.
+d_ecart <- latex_temoin(fiche_temoin(version = V_FICHE - 1L)); d_juste <- latex_temoin(fiche_temoin())
+attente_fiche_v <- attente_temoin("fiche,VERSION_FICHE,#70,document en retard")
+verifier("concordance fiche : écart déclaré en attente (type fiche) -> code 0",
+         passe(concordance("--strict", "--latex", shQuote(d_ecart), "--attente", shQuote(attente_fiche_v))))
+verifier("concordance fiche : document juste et ligne encore en attente -> succès inattendu, échec",
+         echoue(concordance("--strict", "--latex", shQuote(d_juste), "--attente", shQuote(attente_fiche_v)),
+                "succès inattendu"))
+verifier("concordance fiche : ligne d'attente de type fiche à nom inconnu -> échec",
+         echoue(concordance("--strict", "--latex", shQuote(d_juste), "--attente",
+                            shQuote(attente_temoin("fiche,VERSION_INCONNUE,#70,x"))), "hors de : VERSION_FICHE"))
+unlink(c(d_ecart, d_juste, attente_fiche_v, attente_vide), recursive = TRUE)
+
+# --- concordance : aucun nom coupé par \allowbreak entre deux \code{} (#84) --
+#
+# Contrôle 6 : deux motifs interdits, \code{}\allowbreak\code{...( et
+# \code{...(...}\allowbreak (parenthèse ouverte non fermée). Témoins sur le
+# document minimal du bloc #70 (état juste) auquel on ajoute des lignes : les
+# formes interdites sont groupées (même ligne, coupure de ligne après
+# \allowbreak, espace après \allowbreak, \allowbreak{}, nom coupé dans ses
+# arguments, `%` de fin de ligne), de même que les emplois légitimes de
+# \allowbreak, qui doivent passer (dont un \allowbreak séparateur entre deux
+# citations).
+attente_vide <- attente_temoin(character(0))
+coupes_interdites <- c(
+  "Nom coupé~: \\code{kaplan\\_meier\\_}\\allowbreak\\code{ensemble()}.",
+  "Coupure de ligne~: \\code{tests/}\\allowbreak",
+  "\\code{fichier(x, y)}.",
+  "Espace~: \\code{tablexp::}\\allowbreak \\code{construire\\_table()}.",
+  "Accolades~: \\code{lire\\_}\\allowbreak{}\\code{plan()}.",
+  "Arguments~: \\code{construire\\_table(}\\allowbreak\\code{donnees)}.",
+  "Pour-cent~: \\code{lire\\_}%",
+  "\\allowbreak\\code{plan()}.")
+allowbreak_licites <- c(
+  # chemins et noms sans parenthèse (usage du document), parenthèse avant ou
+  # après le \code{}, \allowbreak séparateur (virgule ou texte avant, {} suivi
+  # d'un blanc)
+  "Chemin~: \\code{etapes/}\\allowbreak\\code{donnees/}\\allowbreak\\code{exclusions} (\\code{c(MOTIFS\\_LIGNES,} \\code{MOTIFS\\_TETE)}).",
+  "Voir (\\code{docs/}\\allowbreak\\code{feuille-de-route.md}, §~2) et \\code{construire\\_table()}.",
+  "Nom~: \\code{kaplan\\_meier\\_}\\allowbreak\\code{ensemble\\_a\\_risque\\_vide}~; \\code{set.seed()}.",
+  "Séparateurs~: \\code{construire\\_table()}, \\allowbreak \\code{set.seed()}~; \\code{stats::sd()}~: \\allowbreak \\code{tools::md5sum()}",
+  "et \\code{construire\\_table()}\\allowbreak{} \\code{set.seed()}.",
+  "% \\code{commentaire\\_}\\allowbreak\\code{retire()} : ligne commentée")
+verifier("concordance \\allowbreak : témoin exact (usages licites de \\allowbreak) -> code 0",
+         { d <- latex_temoin(fiche_temoin(phrase = allowbreak_licites)); on.exit(unlink(d, recursive = TRUE))
+           passe(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide))) })
+verifier("concordance \\allowbreak : six noms coupés (même ligne, fin de ligne, espace, {}, arguments, après `%`) -> échec",
+         { d <- latex_temoin(fiche_temoin(phrase = coupes_interdites)); on.exit(unlink(d, recursive = TRUE))
+           echoue_tous(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                       c("aucun nom de fonction coupé par \\allowbreak entre deux \\code{}",
+                         "6 occurrence(s)", "« \\code{kaplan\\_meier\\_}\\allowbreak\\code{ensemble( »",
+                         "« \\code{tests/}\\allowbreak \\code{fichier( »",
+                         "« \\code{tablexp::}\\allowbreak \\code{construire\\_table( »",
+                         "« \\code{lire\\_}\\allowbreak{}\\code{plan( »",
+                         "« \\code{construire\\_table(}\\allowbreak »",
+                         "« \\code{lire\\_} \\allowbreak\\code{plan( »")) })
+unlink(attente_vide)
+
+# --- concordance : citations « mot pour mot » (contrôle 7 ; #130) -----------------
+#
+# Témoins sur le document minimal du bloc #70 (état juste) auquel on ajoute des
+# marqueurs `% citation : CONSTANTE["libellé"]` suivis de la citation « »,
+# construite ici, indépendamment du script, par l'inverse de la règle de
+# normalisation (% -> \%, _ -> \_, espaces et retours à la ligne), sur les
+# valeurs de CONVENTIONS_TEXTE et de MENTIONS_RAPPORT. Une valeur dont l'écriture
+# LaTeX n'est pas l'inverse de la règle fermée (barre oblique inverse, accolade,
+# ~, #, $, &, ^, « ou » qui borneraient la citation, blancs de bord ou doubles)
+# ne se cite pas : elle est écartée du témoin, et l'écart est compté ci-dessous. Les témoins opèrent sur une copie
+# temporaire, jamais sur docs/latex/.
+attente_vide <- attente_temoin(character(0))
+CITABLES <- list(CONVENTIONS_TEXTE = NS_TABLEXP[["CONVENTIONS_TEXTE"]], MENTIONS_RAPPORT = NS_TABLEXP[["MENTIONS_RAPPORT"]])
+citable <- function(v) !grepl("[\\\\~{}#$&^\u00ab\u00bb]|[[:space:]]{2}|^[[:space:]]|[[:space:]]$", v)
+libelles_citables <- lapply(CITABLES, function(v) names(v)[vapply(v, citable, logical(1L)) & !grepl("[^a-z0-9_]", names(v))])
+latex_citation <- function(v) {
+  l <- strwrap(gsub("_", "\\_", gsub("%", "\\%", v, fixed = TRUE), fixed = TRUE), width = 70)
+  l[1L] <- paste0("«~", l[1L]); l[length(l)] <- paste0(l[length(l)], "~»")
+  l
+}
+marqueur <- function(constante, libelle) sprintf("%% citation : %s[\"%s\"]", constante, libelle)
+bloc_citation <- function(constante, libelle, valeur = CITABLES[[constante]][[libelle]])
+  c("", marqueur(constante, libelle), latex_citation(valeur))
+blocs_justes <- unlist(lapply(names(CITABLES), function(k)
+  unlist(lapply(libelles_citables[[k]], function(l) bloc_citation(k, l)))), use.names = FALSE)
+# Phrases « mot pour mot » marquées : citation d'une constante, exemptions (dont
+# l'expression coupée par un passage à la ligne).
+phrases_marquees <- c("", "Le moteur écrit, mot pour mot~:", marqueur("CONVENTIONS_TEXTE", "dates"),
+                      latex_citation(CITABLES$CONVENTIONS_TEXTE[["dates"]]),
+                      "", "Un test relit la mention mot pour mot,", "% citation : aucune (témoin : test, aucune constante citée)",
+                      "puis la mention dite mot", "pour mot~;", "% citation : aucune (témoin : expression coupée par un retour à la ligne)",
+                      "", "Un autre test relit mot\\ pour\\ mot,", "% citation : aucune (témoin : espaces de contrôle)",
+                      # pas des expressions : mots non bornés
+                      "", "Le calcul est motivé : mot pour motiver, mot pour moteur, automot pour mots.")
+lignes_justes <- fiche_temoin(phrase = c(blocs_justes, phrases_marquees))
+# Écrit en octets (writeLines(useBytes = TRUE)) : sous la locale C, cat() d'une
+# chaîne marquée UTF-8 écrit « <U+00EE> ».
+writeLines(enc2utf8(sprintf("Temoin des citations : %d libelle(s) citable(s) sur %d (CONVENTIONS_TEXTE : %s non citables ; MENTIONS_RAPPORT : %d non citables)",
+                            sum(lengths(libelles_citables)), sum(lengths(CITABLES)),
+                            paste(setdiff(names(CITABLES$CONVENTIONS_TEXTE), libelles_citables$CONVENTIONS_TEXTE), collapse = ", "),
+                            length(CITABLES$MENTIONS_RAPPORT) - length(libelles_citables$MENTIONS_RAPPORT))),
+           useBytes = TRUE)
+verifier("concordance citations : témoin exact (tous les libellés citables, exemptions) -> code 0",
+         { d <- latex_temoin(lignes_justes); on.exit(unlink(d, recursive = TRUE))
+           passe(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide))) })
+verifier("concordance citations : le témoin cite doubles (valeur avec %) et au moins une valeur à souligné",
+         all(c("doubles", "dates") %in% libelles_citables$CONVENTIONS_TEXTE) &&
+           any(grepl("_", CITABLES$MENTIONS_RAPPORT[libelles_citables$MENTIONS_RAPPORT], fixed = TRUE)) &&
+           any(grepl("\\%", lignes_justes, fixed = TRUE)) && any(grepl("\\_", lignes_justes, fixed = TRUE)))
+# Critère 3 : un caractère altéré dans la copie de la citation de doubles ; le
+# message donne le libellé, la ligne du marqueur et la première position d'écart
+# (point de code du texte normalisé, de 1).
+doubles <- CITABLES$CONVENTIONS_TEXTE[["doubles"]]
+pos_altere <- regexpr("17 chiffres", doubles, fixed = TRUE)[[1L]] + 1L
+lignes_altere <- fiche_temoin(phrase = c(bloc_citation("CONVENTIONS_TEXTE", "doubles",
+                                                       sub("17 chiffres", "18 chiffres", doubles, fixed = TRUE)),
+                                         bloc_citation("MENTIONS_RAPPORT", "titre_document")))
+ligne_marqueur <- which(lignes_altere == marqueur("CONVENTIONS_TEXTE", "doubles"))
+verifier("concordance citations : un caractère altéré (17 -> 18) -> échec, libellé, ligne et position d'écart",
+         { d <- latex_temoin(lignes_altere); on.exit(unlink(d, recursive = TRUE))
+           echoue_tous(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                       c(sprintf("citation CONVENTIONS_TEXTE[\"doubles\"] (temoin.tex ligne %d) égale à la valeur de la constante",
+                                 ligne_marqueur),
+                         sprintf("première différence à la position %d du texte normalisé", pos_altere),
+                         "document « lu fait foi ; 18 chiffres", "constante « lu fait foi ; 17 chiffres")) })
+# Libellé inexistant, constante hors de la liste, marqueur illisible, citation
+# absente (paragraphe sans « »), citation tronquée du dernier caractère (position
+# n + 1), un marqueur juste en plus : chaque écart a son message.
+tronquee <- substr(CITABLES$CONVENTIONS_TEXTE[["dates"]], 1L, nchar(CITABLES$CONVENTIONS_TEXTE[["dates"]]) - 1L)
+lignes_ecarts <- fiche_temoin(phrase = c(
+  bloc_citation("CONVENTIONS_TEXTE", "libelle_inexistant", "texte quelconque"),
+  bloc_citation("CONSTANTES_INCONNUES", "doubles", "texte quelconque"),
+  "", "% citation : CONVENTIONS_TEXTE[doubles]", "«~texte~»",
+  "", marqueur("MENTIONS_RAPPORT", "titre_document"), "Aucune citation entre guillemets dans ce paragraphe.",
+  "", "% citation : aucune ()", "",
+  bloc_citation("CONVENTIONS_TEXTE", "dates", tronquee),
+  bloc_citation("MENTIONS_RAPPORT", "titre_document")))
+verifier("concordance citations : libellé inexistant, constante inconnue, marqueur illisible, citation absente, citation tronquée -> échec",
+         { d <- latex_temoin(lignes_ecarts); on.exit(unlink(d, recursive = TRUE))
+           echoue_tous(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                       c("libellé « libelle_inexistant » inexistant dans CONVENTIONS_TEXTE",
+                         "constante CONSTANTES_INCONNUES non citable (admises : CONVENTIONS_TEXTE, MENTIONS_RAPPORT)",
+                         "marqueur illisible : temoin.tex ligne", "aucune citation « » entre le marqueur et la fin de son paragraphe",
+                         sprintf("première différence à la position %d du texte normalisé", nchar(tronquee) + 1L),
+                         "citation MENTIONS_RAPPORT[\"titre_document\"] (temoin.tex ligne")) })
+# Critère 4 : une phrase « mot pour mot » sans marqueur sur la ligne suivante
+# (marqueur deux lignes plus loin, ou absent) fait échouer la batterie ; déclarée
+# en attente (type citation), elle est un échec attendu, et un document juste
+# avec la ligne encore là un succès inattendu.
+phrase_longue <- "Éléphants énormes écrivent à l'éditeur une très longue phrase accentuée, mot pour mot."
+lignes_sans_marqueur <- fiche_temoin(phrase = c("", "Le moteur écrit la mention mot pour mot.", "",
+                                                "Autre phrase, dite MOT POUR MOT,", "et sa suite.", marqueur("CONVENTIONS_TEXTE", "dates"),
+                                                latex_citation(CITABLES$CONVENTIONS_TEXTE[["dates"]]),
+                                                "", "Séparateur de contrôle, mot\\ pour\\ mot", "% commentaire", "", phrase_longue))
+debut_longue <- intToUtf8(utf8ToInt(phrase_longue)[1:60])
+attente_citation <- attente_temoin("citation,marqueurs,#130,documentation en retard")
+verifier("concordance citations : deux phrases « mot pour mot » sans marqueur sur la ligne suivante -> échec",
+         { d <- latex_temoin(lignes_sans_marqueur); on.exit(unlink(d, recursive = TRUE))
+           echoue_tous(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                       c("toute expression « mot pour mot » est suivie d'un marqueur de citation",
+                         "4 expression(s) sans marqueur sur la ligne suivante",
+                         "Le moteur écrit la mention mot pour mot.", "Autre phrase, dite MOT POUR MOT,",
+                         "Séparateur de contrôle, mot\\ pour\\ mot",
+                         # tronquée à 60 points de code, sans couper un caractère
+                         sprintf("« %s »", debut_longue))) })
+# m1 : même témoin sous la locale C
+verifier("concordance citations : phrases sans marqueur sous LC_ALL=C -> même verdict, troncature par points de code",
+         { d <- latex_temoin(lignes_sans_marqueur); on.exit(unlink(d, recursive = TRUE))
+           echoue_tous(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                                        env = "LC_ALL=C"),
+                       c("4 expression(s) sans marqueur sur la ligne suivante", sprintf("« %s »", debut_longue))) })
+verifier("concordance citations : phrases sans marqueur déclarées en attente (type citation) -> code 0",
+         { d <- latex_temoin(lignes_sans_marqueur); on.exit(unlink(d, recursive = TRUE))
+           passe(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_citation))) })
+verifier("concordance citations : document juste et ligne encore en attente -> succès inattendu, échec",
+         { d <- latex_temoin(lignes_justes); on.exit(unlink(d, recursive = TRUE))
+           echoue(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_citation)), "succès inattendu") })
+verifier("concordance citations : ligne d'attente de type citation à nom inconnu -> échec",
+         { d <- latex_temoin(lignes_justes); on.exit(unlink(d, recursive = TRUE))
+           echoue(concordance("--strict", "--latex", shQuote(d), "--attente",
+                              shQuote(attente_temoin("citation,inconnu,#130,x"))), "hors de : marqueurs") })
+# Marqueurs mal formés : variantes de casse, de nombre de `%` et de nombre du mot,
+# chacune lue comme marqueur et déclarée illisible (une ligne de commentaire qui
+# ressemble à un marqueur n'est jamais ignorée en silence) ; le marqueur exact du
+# même document reste lu.
+variantes <- c("% Citation : CONVENTIONS_TEXTE[\"dates\"]", "%% citation : CONVENTIONS_TEXTE[\"dates\"]",
+               "% citations : CONVENTIONS_TEXTE[\"dates\"]", "% CITATION: aucune (motif)")
+lignes_variantes <- fiche_temoin(phrase = c(unlist(lapply(variantes, function(v) c("", v))),
+                                            bloc_citation("CONVENTIONS_TEXTE", "dates")))
+verifier("concordance citations : `% Citation :`, `%% citation :`, `% citations :`, `% CITATION:` -> marqueurs illisibles, échec",
+         { d <- latex_temoin(lignes_variantes); on.exit(unlink(d, recursive = TRUE))
+           echoue_tous(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                       c(sprintf("marqueur illisible : %s",
+                                 paste(sprintf("temoin.tex ligne %d", match(variantes, lignes_variantes)), collapse = " ; ")),
+                         "Marqueurs de citation : 5 ;")) })
+unlink(c(attente_vide, attente_citation))
+
+# --- concordance : aucun numéro de ligne vers un fichier du dépôt (contrôle 8 ; #187) ---
+#
+# Décision D4 (b) du 19/11/2026 : le renvoi se fait par le symbole. Témoins sur le
+# document minimal du bloc #70 (état juste) auquel on ajoute des phrases, sur une
+# copie temporaire. État juste : renvoi à une source externe (chemin hors du dépôt
+# ou \url dans la même phrase, y compris après une phrase qui cite un chemin du
+# dépôt), « ligne~N » d'un bilan sans chemin, chemins du dépôt cités sans numéro,
+# renvoi en commentaire LaTeX. Écarts : chaque forme lue (« l. », « ll. », `:N`,
+# « ligne N de <chemin> »), chaque variante de blanc (`~`, espace, `\ `, `\,`),
+# un chemin du dépôt cité par son seul nom, par app/ (dossier pas encore au
+# dépôt), un renvoi sur la ligne suivant le chemin, un renvoi sans source nommée
+# avant lui dans la phrase, et un renvoi à ligne accentuée (troncature par points
+# de code). Reprise de l'audit léger : phrase ouverte par une commande LaTeX
+# (frontière de phrase, deux sondes de l'audit), « Ligne~N de », « chemin~:~N »,
+# « chemin, ligne~N » ; URL du dépôt (règle d'`actuary`) : ancre #L sur une branche
+# et sur un SHA de 40 caractères, « l. N » rattaché à une URL du dépôt ; une URL du
+# dépôt sans numéro passe.
+attente_vide <- attente_temoin(character(0))
+renvois_justes <- c(
+  "",
+  "Source externe~: \\code{src/main/platform.c} de R (\\url{https://svn.r-project.org/R/tags/R-4-3-3/src/main/platform.c},",
+  "l.~3592--3610, relu le 24/10/2026).",
+  "",
+  "Voir \\code{R/validation.R}. Source~: \\code{src/main/platform.c}, l.~3592 à~3610.",
+  "",
+  "Les lignes~9 et~13 du bilan, la ligne~15 et les lignes 111 et~112 d'une table.",
+  "",
+  "Chemins cités sans numéro~: \\code{R/validation.R}, \\code{tests/harnais.R}, \\code{app/app.R}.",
+  "",
+  "URL du dépôt sans numéro~: \\url{https://github.com/Gerard-Garey/outil_tables/blob/main/R/validation.R}.",
+  "% \\code{R/validation.R}, l.~118 (renvoi en commentaire LaTeX, non lu)")
+renvois_refuses <- c(
+  "",
+  "Un~: \\code{R/validation.R}, l.~118.",
+  "Deux~: (\\code{tests/reference/outils\\_reference.R},",
+  "constantes l.~350 à~352, défauts l. 372 et~373).",
+  "Trois~: \\code{harnais.R}, ll.\\,3 à~5.",
+  "Quatre~: \\code{app/app.R}, l.\\ 7.",
+  "Cinq~: \\code{R/validation.R:118}.",
+  "Six~: \\code{R/validation.R}:~118.",
+  "Sept~: ligne~118 de \\code{R/validation.R}.",
+  "Huit~: lignes~118 à~120 du fichier \\code{R/validation.R}.",
+  "Neuf~: voir l.~42.",
+  "",
+  "Voir \\code{R/validation.R}. \\code{set.seed()} est décrite par \\url{https://x.org/c.pdf}. \\code{sum()} l.~9.",
+  "",
+  "\\url{https://x.org/d.pdf}. \\code{N\\_MAX} vaut 3 (l.~118).",
+  "",
+  "Ligne~118 de \\code{R/validation.R}.",
+  "Dix~: \\code{R/validation.R}~:~118.",
+  "Onze~: \\code{R/validation.R}, ligne~118.",
+  "Douze~: \\url{https://github.com/Gerard-Garey/outil_tables/blob/main/R/validation.R#L118-L120}.",
+  "Treize~: \\href{https://GitHub.com/gerard-garey/Outil_Tables/blob/0123456789abcdef0123456789abcdef01234567/R/validation.R\\#L118}{ici}.",
+  "Quatorze~: \\url{https://raw.githubusercontent.com/Gerard-Garey/outil_tables/main/R/validation.R}, l.~118.",
+  "",
+  "Éléphants énormes écrivent, \\code{R/validation.R}, l.~118 puis une très longue suite accentuée : éléphants énormes écrivent à l'éditeur.")
+lignes_renvois_justes <- fiche_temoin(phrase = renvois_justes)
+lignes_renvois_refuses <- fiche_temoin(phrase = renvois_refuses)
+ligne_de <- function(x) match(x, lignes_renvois_refuses)
+suite_accentuee <- "l.~118 puis une très longue suite accentuée : éléphants énormes écrivent à l'éditeur."
+debut_accentue <- intToUtf8(utf8ToInt(suite_accentuee)[1:60])
+motifs_refuses <- c(
+  "aucun renvoi par numéro de ligne vers un fichier du dépôt",
+  "19 renvoi(s) par numéro de ligne vers un fichier du dépôt ou sans source nommée",
+  sprintf("temoin.tex ligne %d « l.~118. » vers R/validation.R", ligne_de("Un~: \\code{R/validation.R}, l.~118.")),
+  sprintf("temoin.tex ligne %d « l.~350 à~352, défauts l. 372 et~373). » vers tests/reference/outils_reference.R",
+          ligne_de("constantes l.~350 à~352, défauts l. 372 et~373).")),
+  sprintf("temoin.tex ligne %d « l. 372 et~373). » vers tests/reference/outils_reference.R",
+          ligne_de("constantes l.~350 à~352, défauts l. 372 et~373).")),
+  sprintf("temoin.tex ligne %d « ll.\\,3 à~5. » vers harnais.R", ligne_de("Trois~: \\code{harnais.R}, ll.\\,3 à~5.")),
+  sprintf("temoin.tex ligne %d « l.\\ 7. » vers app/app.R", ligne_de("Quatre~: \\code{app/app.R}, l.\\ 7.")),
+  sprintf("temoin.tex ligne %d « R/validation.R:118}. » vers R/validation.R", ligne_de("Cinq~: \\code{R/validation.R:118}.")),
+  sprintf("temoin.tex ligne %d « R/validation.R}:~118. » vers R/validation.R", ligne_de("Six~: \\code{R/validation.R}:~118.")),
+  sprintf("temoin.tex ligne %d « R/validation.R}. » vers R/validation.R", ligne_de("Sept~: ligne~118 de \\code{R/validation.R}.")),
+  sprintf("temoin.tex ligne %d « R/validation.R}. » vers R/validation.R", ligne_de("Huit~: lignes~118 à~120 du fichier \\code{R/validation.R}.")),
+  sprintf("temoin.tex ligne %d « l.~42. » : aucune source nommée avant le renvoi dans la phrase", ligne_de("Neuf~: voir l.~42.")),
+  sprintf("temoin.tex ligne %d « l.~9. » : aucune source nommée avant le renvoi dans la phrase",
+          ligne_de("Voir \\code{R/validation.R}. \\code{set.seed()} est décrite par \\url{https://x.org/c.pdf}. \\code{sum()} l.~9.")),
+  sprintf("temoin.tex ligne %d « l.~118). » : aucune source nommée avant le renvoi dans la phrase",
+          ligne_de("\\url{https://x.org/d.pdf}. \\code{N\\_MAX} vaut 3 (l.~118).")),
+  sprintf("temoin.tex ligne %d « R/validation.R}. » vers R/validation.R", ligne_de("Ligne~118 de \\code{R/validation.R}.")),
+  sprintf("temoin.tex ligne %d « R/validation.R}~:~118. » vers R/validation.R", ligne_de("Dix~: \\code{R/validation.R}~:~118.")),
+  sprintf("temoin.tex ligne %d « R/validation.R}, ligne~118. » vers R/validation.R", ligne_de("Onze~: \\code{R/validation.R}, ligne~118.")),
+  sprintf("temoin.tex ligne %d « \\url{https://github.com/Gerard-Garey/outil_tables/blob/main/ » vers https://github.com/Gerard-Garey/outil_tables/blob/main/R/validation.R#L118-L120",
+          ligne_de("Douze~: \\url{https://github.com/Gerard-Garey/outil_tables/blob/main/R/validation.R#L118-L120}.")),
+  sprintf("temoin.tex ligne %d « \\href{https://GitHub.com/gerard-garey/Outil_Tables/blob/0123 » vers https://GitHub.com/gerard-garey/Outil_Tables/blob/0123456789abcdef0123456789abcdef01234567/R/validation.R#L118",
+          ligne_de("Treize~: \\href{https://GitHub.com/gerard-garey/Outil_Tables/blob/0123456789abcdef0123456789abcdef01234567/R/validation.R\\#L118}{ici}.")),
+  sprintf("temoin.tex ligne %d « l.~118. » vers https://raw.githubusercontent.com/Gerard-Garey/outil_tables/main/R/validation.R",
+          ligne_de("Quatorze~: \\url{https://raw.githubusercontent.com/Gerard-Garey/outil_tables/main/R/validation.R}, l.~118.")),
+  sprintf("« %s » vers R/validation.R", debut_accentue))
+verifier("concordance renvois : témoin exact (source externe, lignes de bilan, chemins et URL du dépôt sans numéro, commentaire) -> code 0",
+         { d <- latex_temoin(lignes_renvois_justes); on.exit(unlink(d, recursive = TRUE))
+           passe(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide))) })
+verifier("concordance renvois : dix-neuf renvois (l., ll., :N, ~:~N, , ligne N, (L)ligne N de, blancs, nom seul, app/, sans source avant, phrase ouverte par une commande, URL du dépôt) -> échec, un message par renvoi",
+         { d <- latex_temoin(lignes_renvois_refuses); on.exit(unlink(d, recursive = TRUE))
+           echoue_tous(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), motifs_refuses) })
+verifier("concordance renvois : mêmes renvois sous LC_ALL=C -> même verdict, troncature par points de code",
+         { d <- latex_temoin(lignes_renvois_refuses); on.exit(unlink(d, recursive = TRUE))
+           echoue_tous(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                                        env = "LC_ALL=C"), motifs_refuses) })
+verifier("concordance renvois : témoin exact sous LC_ALL=C -> code 0",
+         { d <- latex_temoin(lignes_renvois_justes); on.exit(unlink(d, recursive = TRUE))
+           passe(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                                  env = "LC_ALL=C")) })
+attente_renvoi <- attente_temoin("renvoi,lignes,#187,documentation en retard")
+verifier("concordance renvois : renvois déclarés en attente (type renvoi) -> code 0",
+         { d <- latex_temoin(lignes_renvois_refuses); on.exit(unlink(d, recursive = TRUE))
+           passe(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_renvoi))) })
+verifier("concordance renvois : document juste et ligne encore en attente -> succès inattendu, échec",
+         { d <- latex_temoin(lignes_renvois_justes); on.exit(unlink(d, recursive = TRUE))
+           echoue(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_renvoi)), "succès inattendu") })
+verifier("concordance renvois : ligne d'attente de type renvoi à nom inconnu -> échec",
+         { d <- latex_temoin(lignes_renvois_justes); on.exit(unlink(d, recursive = TRUE))
+           echoue(concordance("--strict", "--latex", shQuote(d), "--attente",
+                              shQuote(attente_temoin("renvoi,inconnu,#187,x"))), "hors de : lignes") })
+unlink(c(attente_vide, attente_renvoi))
+

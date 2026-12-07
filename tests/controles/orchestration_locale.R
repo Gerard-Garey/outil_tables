@@ -41,7 +41,7 @@
 #  Chargement par le contrôle : parse(encoding = "UTF-8") puis eval() dans son
 #  environnement (le fichier est lu sous la locale du sous-processus, latin-1
 #  comprise). Le contrôle le cherche dans le dossier du script lancé, puis dans
-#  son sous-dossier controles/ (tests/unitaires/test_controles.R le source
+#  son sous-dossier controles/ (tests/unitaires/test_controles_depot_ci.R le source
 #  depuis tests/test_unitaires.R), puis dans tests/controles/ sous le
 #  répertoire courant, et ne retient que le dossier qui contient aussi le
 #  contrôle : jamais un homonyme placé à côté du script lanceur.

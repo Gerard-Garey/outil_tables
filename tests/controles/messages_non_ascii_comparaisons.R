@@ -30,7 +30,7 @@
 #       ou échappement \u, \U{...}, \x au-delà de 0x7F) ;
 #    3. le message est celui d'une erreur de programmation, reconnu à l'un de
 #       ces indices (critère fixé sur l'inventaire de tests/unitaires, voir le
-#       commentaire du test dans test_controles.R) :
+#       commentaire du test dans test_controles_depot_code.R) :
 #         P1 : une constante chaîne de la comparaison cite « erreur de
 #              programmation » (la plupart des stop() de R/ l'écrivent) ;
 #         P2 : la comparaison est un opérande d'une conjonction (&&) dont un
