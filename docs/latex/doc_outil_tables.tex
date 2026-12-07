@@ -1608,8 +1608,13 @@ sans aucune assertion aussi. \emph{Exécution parallèle} (ADR 0007,
 annotation du 06/12/2026~; M775~; issue~\#478)~: sous un système POSIX,
 chaque fichier est exécuté de la même façon dans un processus fils
 (\code{parallel::mclapply()}, un fils par fichier, sans préaffectation,
-les plus gros fichiers d'abord, sans flux aléatoire propre aux fils,
-\code{mc.set.seed = FALSE}~: aucun aléa nouveau), après une installation unique par le processus parent~;
+les plus gros fichiers d'abord, \code{mc.set.seed = FALSE}~: aucun flux
+aléatoire propre aux fils, chacun partant de l'état du générateur du
+processus parent, ou, si ce générateur n'a pas encore servi, d'une graine
+tirée de l'heure et de son numéro de processus à son premier tirage,
+selon l'aide de \code{parallel::mcparallel()}~; le lanceur ne fixe aucune
+graine, ni en séquentiel ni en parallèle, et un fichier de test qui
+tire de l'aléa fixe la sienne), après une installation unique par le processus parent~;
 chaque fils capte sa sortie et rend ses lignes d'assertion, et le parent
 écrit les sorties dans l'ordre alphabétique des fichiers, en octets,
 signale de nouveau, à la fin, les avertissements des fils, puis rend un
@@ -22049,7 +22054,7 @@ contrat, reste inchangé, gardé par un test (décision D-460-1, M758).
 \textbf{Rapport figé et messages} (issue~\#479~; décision D-460-2,
 M759~; spécification d'\code{actuary-approfondi}, commentaire
 7462753414 de l'issue~; visa d'\code{actuary}, M766). Jusqu'à
-l'issue~\#479, le rapport figé (douze mentions, dont un titre de
+l'issue~\#479, le rapport figé (onze mentions et un titre de
 section) et sept messages de refus ou d'avertissement parlaient encore
 de décès et de mortalité sous une transition du contrat~; depuis, ils
 emploient le vocabulaire des événements de la transition et
@@ -22095,8 +22100,10 @@ le phi est «~atteint quand les événements de la transition des contrats
 d'une même tête sont simultanés~» (décision Q1~(a), M772). Les citations
 d'une référence de place, comme le titre des Lignes directrices
 mortalité cité par \code{reference\_methode}, restent telles quelles
-(issue~\#483, M774). Les objets de référence R1 à R20, tous sous une
-transition de la tête, sont inchangés.\par}
+(issue~\#483, M774). Les références de non-régression R1 à R20
+sont inchangées~: elles ne portent pas le rapport figé, et les deux
+plans sous une transition du contrat (R5 et R12) n'ont ni lissage ni
+positionnement.\par}
 Sous \code{lissee}, aucune ligne ne porte la mention (issue~\#329)~: les
 seules lignes de loi produites, \code{khi2\_pearson}/\allowbreak\code{p\_asymptotique}
 et \code{deviance}/\allowbreak\code{p\_asymptotique}, disent déjà
