@@ -4,7 +4,9 @@ name: CI
 # liste dans .github/ruleset-main.json, un context par nom de job).
 # Jobs R : conteneur épinglé par empreinte, BLAS et LAPACK contrôlées par
 # tests/controles/plateforme.R (ADR 0008). Job « Documentation » : paquets
-# TeX de l'hôte par apt-get (ADR 0008, point 6).
+# TeX de l'hôte par apt-get (ADR 0008, point 6). Le contrôle requis « Tests
+# (R 4.3.3) » est le job agrégateur `tests_requis` (annotation du 06/12/2026
+# de l'ADR 0008, point 6 ; issue #478), pas un job qui lance R.
 
 on:
   pull_request:
@@ -67,13 +69,19 @@ jobs:
           fi
           echo "Aucun fichier sensible versionné."
 
-  # ADR 0008, points 1 à 6 ; issue #8. Aucun package du CRAN n'est installé
-  # ni aucun dépôt CRAN configuré : tablexp est installé depuis l'arbre de
-  # travail par chaque batterie, dans une bibliothèque temporaire.
+  # ADR 0008, points 1 à 6 ; issues #8 et #478. Aucun package du CRAN n'est
+  # installé ni aucun dépôt CRAN configuré : tablexp est installé depuis
+  # l'arbre de travail par chaque batterie, dans une bibliothèque temporaire.
+  # Le travail de l'ancien job « Tests (R 4.3.3) » est réparti entre trois jobs
+  # parallèles, qui exécutent chacun la bascule BLAS et LAPACK, puis la
+  # plateforme en mode strict (aucune étape n'est retirée ni conditionnée),
+  # sous l'agrégateur `tests_requis`. Les trois « Batterie : » (CLAUDE.md,
+  # « Commandes ») restent dans le seul job `tests`.
+  # Job 1 : batteries sous C.UTF-8 et contrôles de dépôt.
   tests:
-    name: Tests (R 4.3.3)
+    name: Batteries (R 4.3.3, C.UTF-8)
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 40
     container:
       # Empreinte de l'index multi-architecture de rocker/r-ver:4.3.3, relevée
       # le 16/10/2026 par `docker buildx imagetools inspect` sur l'exécuteur
@@ -151,13 +159,47 @@ jobs:
       - name: Identité des batteries et de l'image
         if: ${{ !cancelled() }}
         run: Rscript tests/controles/identite_batteries.R
-      # Issue #66 : les batteries installent tablexp en UTF-8 ; ce contrôle
-      # l'installe et l'exécute aussi sous la locale C (plans de plans_reference(), fiche et plan,
-      # identiques octet à octet à ceux écrits en UTF-8). Hors liste des
-      # batteries de CLAUDE.md : contrôle à part, comme les quatre précédents.
-      - name: Locale C (installation et exécution)
-        if: ${{ !cancelled() }}
-        run: Rscript tests/controles/locale_c.R
+
+  # Job 2 : batteries unitaire et de reproductibilité sous la locale C stricte
+  # (issues #91 et #409).
+  tests_locale_c:
+    name: Batteries (R 4.3.3, locale C)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    container:
+      # Même image, mêmes résolveurs DNS que le job `tests` (ADR 0008, point 1 ;
+      # tests/controles/identite_batteries.R).
+      image: rocker/r-ver:4.3.3@sha256:732d15020af326da9e919c07f70ca32bf5d3e409220af32e0a4b6d0a89437309
+      options: --dns 1.1.1.1 --dns 8.8.8.8
+    env:
+      TABLEXP_IMAGE: rocker/r-ver:4.3.3@sha256:732d15020af326da9e919c07f70ca32bf5d3e409220af32e0a4b6d0a89437309
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Même bascule que le job `tests` (bloc `run:` identique, contrôlé par
+      # tests/controles/identite_batteries.R), puis plateforme en mode strict,
+      # avant tout calcul ; les étapes suivantes, sous `if: ${{ !cancelled() }}`,
+      # s'exécutent même si l'une des deux échoue (ADR 0008, point 3).
+      - name: BLAS et LAPACK de référence
+        run: |
+          set -euo pipefail
+          [ "$(uname -m)" = x86_64 ] || { echo "::error::architecture $(uname -m) inattendue"; exit 1; }
+          lib=/usr/lib/x86_64-linux-gnu
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends libblas3 liblapack3
+          update-alternatives --set libblas.so.3-x86_64-linux-gnu "$lib/blas/libblas.so.3"
+          update-alternatives --set liblapack.so.3-x86_64-linux-gnu "$lib/lapack/liblapack.so.3"
+          echo "libblas.so.3   -> $(readlink -f "$lib/libblas.so.3")"
+          echo "liblapack.so.3 -> $(readlink -f "$lib/liblapack.so.3")"
+          dpkg-query -W -f='${Package} ${Version}\n' libblas3 liblapack3
+      - name: Plateforme (mode strict)
+        run: Rscript tests/controles/plateforme.R --exiger
       # Issue #91 : la batterie unitaire est lancée une seconde fois, sous la
       # locale C stricte (LANG retirée, LC_ALL=C), pour les défauts propres aux
       # tests (chaînes marquées UTF-8 mêlées à des chaînes non marquées, comme
@@ -193,6 +235,51 @@ jobs:
           set -euo pipefail
           env -u LANG LC_ALL=C Rscript -e 'cat("Locale effective :", Sys.getlocale(), "\n"); cat("UTF-8 :", l10n_info()[["UTF-8"]], "\n")'
           env -u LANG LC_ALL=C Rscript tests/test_reproductibilite.R
+
+  # Job 3 : locales, écriture %.17g, tables embarquées (issues #66, #104, #115,
+  # #263).
+  tests_locales:
+    name: Locales et écritures (R 4.3.3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      # Même image, mêmes résolveurs DNS que le job `tests` (ADR 0008, point 1 ;
+      # tests/controles/identite_batteries.R).
+      image: rocker/r-ver:4.3.3@sha256:732d15020af326da9e919c07f70ca32bf5d3e409220af32e0a4b6d0a89437309
+      options: --dns 1.1.1.1 --dns 8.8.8.8
+    env:
+      TABLEXP_IMAGE: rocker/r-ver:4.3.3@sha256:732d15020af326da9e919c07f70ca32bf5d3e409220af32e0a4b6d0a89437309
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Même bascule que le job `tests` (voir le job `tests_locale_c`).
+      - name: BLAS et LAPACK de référence
+        run: |
+          set -euo pipefail
+          [ "$(uname -m)" = x86_64 ] || { echo "::error::architecture $(uname -m) inattendue"; exit 1; }
+          lib=/usr/lib/x86_64-linux-gnu
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends libblas3 liblapack3
+          update-alternatives --set libblas.so.3-x86_64-linux-gnu "$lib/blas/libblas.so.3"
+          update-alternatives --set liblapack.so.3-x86_64-linux-gnu "$lib/lapack/liblapack.so.3"
+          echo "libblas.so.3   -> $(readlink -f "$lib/libblas.so.3")"
+          echo "liblapack.so.3 -> $(readlink -f "$lib/liblapack.so.3")"
+          dpkg-query -W -f='${Package} ${Version}\n' libblas3 liblapack3
+      - name: Plateforme (mode strict)
+        run: Rscript tests/controles/plateforme.R --exiger
+      # Issue #66 : les batteries installent tablexp en UTF-8 ; ce contrôle
+      # l'installe et l'exécute aussi sous la locale C (plans de plans_reference(), fiche et plan,
+      # identiques octet à octet à ceux écrits en UTF-8). Hors liste des
+      # batteries de CLAUDE.md : contrôle à part, comme ceux du job `tests`.
+      - name: Locale C (installation et exécution)
+        if: ${{ !cancelled() }}
+        run: Rscript tests/controles/locale_c.R
       # Issue #115 : la branche latin-1 d'octets_chaines() et de l'ordre des
       # segments (segments_observations()) ne s'exécute dans aucune batterie.
       # Ce contrôle génère la locale fr_FR.ISO-8859-1 par localedef (sans
@@ -251,6 +338,37 @@ jobs:
       - name: "Tables embarquées : témoin d'échec"
         if: ${{ !cancelled() }}
         run: Rscript tests/controles/tables_embarquees.R --temoin
+
+  # Agrégateur : seul porteur du nom « Tests (R 4.3.3) », contrôle requis du
+  # ruleset de main (annotation du 06/12/2026 de l'ADR 0008, point 6). Aucune
+  # étape R. `if: ${{ always() }}` : le job s'exécute même si un job de `needs`
+  # échoue, est annulé ou sauté, et il échoue alors ; sous le seul `needs`, il
+  # serait sauté, et un contrôle requis sauté compte comme réussi (hypothèse
+  # de l'ADR ; mesure à la mise en œuvre). Aucun `continue-on-error`. Règle
+  # contrôlée par tests/controles/identite_batteries.R : `needs` nomme tous les
+  # jobs R, et le résultat de chacun est testé.
+  tests_requis:
+    name: Tests (R 4.3.3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [tests, tests_locale_c, tests_locales]
+    if: ${{ always() }}
+    env:
+      RESULTAT_TESTS: ${{ needs.tests.result }}
+      RESULTAT_TESTS_LOCALE_C: ${{ needs.tests_locale_c.result }}
+      RESULTAT_TESTS_LOCALES: ${{ needs.tests_locales.result }}
+    steps:
+      - name: Tous les jobs R ont réussi
+        shell: bash
+        run: |
+          set -uo pipefail
+          statut=0
+          for nom in TESTS TESTS_LOCALE_C TESTS_LOCALES; do
+            var="RESULTAT_$nom"
+            echo "$nom : ${!var}"
+            [ "${!var}" = success ] || { echo "::error title=Tests (R 4.3.3)::job $nom : ${!var} au lieu de success"; statut=1; }
+          done
+          exit $statut
 
   # ADR 0008, point 7 ; issue #3. Métadonnées de l'instantané daté du CRAN
   # (date dans tests/controles/absence_java.R), lues sans rien installer ;
