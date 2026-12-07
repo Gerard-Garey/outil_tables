@@ -1159,9 +1159,9 @@ Issues : #430, #431, #432, #433. Décisions M630, M647, M648, M651. ADR 0020 ; A
 
 *Acceptation du 01/12/2026* (étape (0′) de B46, par `architect-approfondi`, tête `3763959`) : l'ADR 0020 est **accepté** par le mainteneur (M652) ; la présente annotation **prend effet** à cette date. Deux précisions de l'acceptation touchent le contrat « format du plan » sans changer sa grammaire : (i) `methode` reste une chaîne unique par plan (point E ; ADR 0020, point 16.8) ; (ii) la fonction de contrôle de l'étape `fermeture` reçoit la `plage_ages` de l'étape productrice et refuse, dans `valider_plan()`, un ω inférieur ou égal à son dernier âge, ω = dernier âge + 1 restant admis (R2 ; ADR 0020, point 16.2). Le reste de l'annotation est inchangé. Décisions M652, M653.
 
-## Annotation du 6 décembre 2026 (proposée) — point 11.1 : fichiers de la batterie unitaire exécutés en sous-processus parallèles, sortie et bilan identiques au mode séquentiel (#478, option F478 (ii))
+## Annotation du 6 décembre 2026 (décidée le 06/12/2026, M775) — point 11.1 : fichiers de la batterie unitaire exécutés en sous-processus parallèles, sortie et bilan identiques au mode séquentiel (#478, option F478 (ii))
 
-Rédigée par `architect-approfondi` à l'étape (0″) de B52 (`claude/ci-mesures-rapport`, PR #482), arbre à `8fa0d83`. Le texte ci-dessus, annotations comprises, n'est pas réécrit. **Statut : proposée** ; elle ne prend effet que si le mainteneur retient la parallélisation (D10 (a) ou (c) du § 1.55 de `docs/feuille-de-route.md`), à la date de sa décision, notée ici. Contexte et chronométrages : ADR 0008, annotation proposée du même jour, (a) et (c).
+Rédigée par `architect-approfondi` à l'étape (0″) de B52 (`claude/ci-mesures-rapport`, PR #482), arbre à `8fa0d83`. Le texte ci-dessus, annotations comprises, n'est pas réécrit. **Statut : décidée le 06/12/2026** : le mainteneur a retenu la parallélisation et la scission de `test_controles.R` (D10 (a) du § 1.55 de `docs/feuille-de-route.md`, **M775** ; #170 avec le lanceur, D12 (a), **M777** ; *rapportées* par le handoff `e619464`, consignées par `architect` le 07/12/2026) ; rédigée « proposée » à `7d0158e`, texte inchangé hors le présent statut, le titre et la ligne des renvois. Repli de M775 : si le lanceur ne rend pas des triplets identiques après une reprise, (a), (b) et (c) ci-dessous sortent en issue nouvelle et la présente annotation reste sans effet jusqu'à sa mise en œuvre. Contexte et chronométrages : ADR 0008, annotation proposée du même jour, (a) et (c).
 
 **(a) Ce qui change.** Le point 11.1 dit que `tests/test_unitaires.R` « lance chaque `tests/unitaires/test_*.R` dans son environnement ». La phrase reste vraie ; s'y ajoute un mode d'exécution :
 
@@ -1180,4 +1180,4 @@ Rédigée par `architect-approfondi` à l'étape (0″) de B52 (`claude/ci-mesur
 
 **Effet sur les résultats** : aucun ; aucun code du package, aucune référence touchés.
 
-Issues : #478 ; #170 (affichage des lignes « [sauté] » sous la locale C, si D12 (a)). Décisions M765 ; D10 à D12 (proposées). ADR 0008 (annotation proposée du même jour).
+Issues : #478 ; #170 (affichage des lignes « [sauté] » sous la locale C, D12 (a), M777). Décisions M765, M775, M777. ADR 0008 (annotation du même jour, décidée par M775 à M777).
