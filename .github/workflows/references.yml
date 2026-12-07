@@ -11,8 +11,9 @@ name: Références de non-régression
 # faute des scripts de tests/reference/ : c'est attendu (point 5.4).
 # Invariants contrôlés par tests/controles/identite_batteries.R (contrôle 4) :
 # même chaîne image@empreinte, même étape « BLAS et LAPACK de référence »
-# (ligne pour ligne) et mêmes SHA d'actions que le job « Tests (R 4.3.3) »
-# de ci.yml ; plateforme en mode strict avant la production.
+# (ligne pour ligne) et mêmes SHA d'actions que le job `tests` (« Batteries
+# (R 4.3.3, C.UTF-8) ») de ci.yml ; plateforme en mode strict avant la
+# production.
 
 on:
   workflow_dispatch:
