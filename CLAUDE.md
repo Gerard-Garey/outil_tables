@@ -14,7 +14,7 @@ Le dépôt de référence est `https://github.com/Gerard-Garey/outil_tables` (pu
 
 Les commandes courantes (lancer, tester, compiler) sont dans `README.md` : s'y reporter plutôt que de les recopier ici.
 
-Batteries de vérification, lancées depuis la racine du dépôt par `coder`, `audit`, le workflow `circuit-technique` et le job « Tests (R 4.3.3) » de la CI (contrôle requis du ruleset de `main`) ; la liste `BATTERIES` de `.claude/workflows/circuit-technique.js` et les étapes « Batterie : » de `.github/workflows/ci.yml` sont identiques à ce bloc, dans le même ordre (contrôle : `Rscript tests/controles/identite_batteries.R`). Chaque batterie installe l'arbre de travail dans une bibliothèque temporaire et sort avec un code non nul en cas d'échec (ADR 0007, point 11) :
+Batteries de vérification, lancées depuis la racine du dépôt par `coder`, `audit`, le workflow `circuit-technique` et le job « Batteries (R 4.3.3, C.UTF-8) » de la CI, dont dépend l'agrégateur « Tests (R 4.3.3) » (contrôle requis du ruleset de `main`) ; la liste `BATTERIES` de `.claude/workflows/circuit-technique.js` et les étapes « Batterie : » de `.github/workflows/ci.yml` sont identiques à ce bloc, dans le même ordre (contrôle : `Rscript tests/controles/identite_batteries.R`). Chaque batterie installe l'arbre de travail dans une bibliothèque temporaire et sort avec un code non nul en cas d'échec (ADR 0007, point 11) :
 
 ```
 Rscript tests/test_unitaires.R
