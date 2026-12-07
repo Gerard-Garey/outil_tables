@@ -531,7 +531,7 @@ copie_controle_ <- function(script, l, avant = character(0)) {
   racine_ <- tempfile("controle_copie_")
   for (d in c("R", file.path("tests", "controles"), file.path("tests", "unitaires")))
     dir.create(file.path(racine_, d), recursive = TRUE)
-  file.copy(file.path(RACINE, "R", c("outils.R", "rapport.R")), file.path(racine_, "R"))
+  file.copy(file.path(RACINE, "R", c("outils.R", "brut.R", "rapport.R")), file.path(racine_, "R"))
   file.copy(file.path(CONTROLES_, "orchestration_locale.R"), file.path(racine_, "tests", "controles"))
   file.copy(file.path(RACINE, "tests", "unitaires", "test_construire_table.R"), file.path(racine_, "tests", "unitaires"))
   f <- file.path(racine_, "tests", "controles", script)

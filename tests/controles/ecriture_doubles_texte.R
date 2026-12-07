@@ -64,7 +64,9 @@ MD5_T3 <- "eb6320f37c34702827a4b66fa6f0b5c4"
 f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 RACINE <- if (length(f)) normalizePath(file.path(dirname(f[1L]), "..", "..")) else getwd()
 moteur <- new.env()
-for (m in c("outils.R", "rapport.R")) sys.source(file.path(RACINE, "R", m), moteur)
+# R/brut.R avant R/rapport.R : les mentions du rapport figé sont construites à
+# l'évaluation par jeux_par_etat_de() et vocabulaire_transition() (#479).
+for (m in c("outils.R", "brut.R", "rapport.R")) sys.source(file.path(RACINE, "R", m), moteur)
 
 # Orchestration commune (trouver_python, appeler_python, message_python_absent :
 # tests/controles/orchestration_locale.R, #117 et #123), chargée dans

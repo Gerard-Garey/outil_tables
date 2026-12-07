@@ -204,9 +204,10 @@ verifier("rapport figé : mention_unite() rend la mention contrat sous l'unité 
   mu <- tablexp:::mention_unite
   m <- tablexp:::MENTIONS_RAPPORT
   x <- function(unite, au) list(fiche = list(unite_observation = unite, avertissement_unite = au))
-  identical(mu(x("contrat", "a")), tablexp:::paragraphe(m[["validation_unite_contrat"]])) &&
-    identical(mu(x("non_determinee", "a")), tablexp:::paragraphe(m[["validation_unite_non_determinee"]])) &&
-    is.null(mu(x("tete", "a"))) && is.null(mu(x("contrat", NA_character_))) && is.null(mu(x("non_determinee", NA_character_)))
+  identical(mu(x("contrat", "a"), m), tablexp:::paragraphe(m[["validation_unite_contrat"]])) &&
+    identical(mu(x("non_determinee", "a"), m), tablexp:::paragraphe(m[["validation_unite_non_determinee"]])) &&
+    is.null(mu(x("tete", "a"), m)) && is.null(mu(x("contrat", NA_character_), m)) &&
+    is.null(mu(x("non_determinee", NA_character_), m))
 })
 
 # --- C2 : refus de la matrice et règles conditionnelles -----------------------------

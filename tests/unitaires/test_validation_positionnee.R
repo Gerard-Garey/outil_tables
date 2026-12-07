@@ -668,8 +668,9 @@ verifier("rapport : relation sans mentions (objet altéré, appel direct) -> err
   x <- X
   x$etapes$validation$parametres$relation_table <- "autre"
   k <- match("etape_validation", tablexp:::SECTIONS_RAPPORT$section)
-  isTRUE(programmation(erreur_de(tablexp:::titre_section(x, k)))) &&
-    isTRUE(programmation(erreur_de(tablexp:::corps_section(x, k))))
+  m <- tablexp:::MENTIONS_RAPPORT
+  isTRUE(programmation(erreur_de(tablexp:::titre_section(x, k, m)))) &&
+    isTRUE(programmation(erreur_de(tablexp:::corps_section(x, k, m))))
 })
 
 # --- I. Attendus faibles : statuts des p asymptotiques et variance_h0 (#179) -------
