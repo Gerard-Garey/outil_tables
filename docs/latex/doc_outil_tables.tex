@@ -528,7 +528,8 @@ constante \code{APPELS\_AUTORISES} de \code{tests/controles/graphe\_modules.R}).
 
 Le graphe est vérifié par \code{tests/controles/graphe\_modules.R}, en R de
 base (\code{codetools}, de priorité \code{recommended}, est exclu par
-l'ADR 0002), dans le job «~Tests (R 4.3.3)~» de la CI (ADR 0007, point 2.2)~:
+l'ADR 0002), dans le job «~Batteries (R 4.3.3, C.UTF-8)~» de la CI
+(section~\ref{sec:jobs-ci}~; ADR 0007, point 2.2)~:
 
 \begin{enumerate}[leftmargin=*, itemsep=2pt]
   \item chaque fichier \code{R/<module>.R} est lu par \code{parse()}~; un fichier
@@ -552,7 +553,7 @@ symbole d'un autre module compte comme une arête (faux positif possible,
 jamais d'arête manquée par homonymie)~; un code de premier niveau qui n'est
 pas une affectation est un écart~; les appels vers les packages de base ne
 sont pas contrôlés ici, mais par la liste blanche de \code{DESCRIPTION}. Le
-script est lui-même testé sur des témoins (\code{tests/unitaires/test\_controles.R})~:
+script est lui-même testé sur des témoins (\code{tests/unitaires/}\allowbreak\code{test\_controles\_depot\_code.R})~:
 il échoue, entre autres, quand \code{exposition} appelle \code{brut}, quand
 \code{donnees} appelle \code{simulation}, quand \code{lissage} appelle
 \code{positionnement} et quand \code{construire\_table} appelle
@@ -1564,7 +1565,9 @@ la racine du dépôt (ADR 0007, point 11.1)~:
 \noindent
 La même liste, dans le même ordre, figure dans \code{CLAUDE.md}
 («~Commandes~»), dans le workflow \code{.claude/workflows/circuit-technique.js}
-et dans le job «~Tests (R 4.3.3)~» de la CI~; un script le contrôle
+et dans le job «~Batteries (R 4.3.3, C.UTF-8)~» de la CI
+(section~\ref{sec:jobs-ci}), seul job à porter des étapes «~Batterie~:~»~;
+un script le contrôle
 (section~\ref{sec:controles-depot}). Chaque batterie~:
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
@@ -1601,7 +1604,50 @@ propre environnement, où il est lu par \code{parse(encoding = "UTF-8")} puis
 la locale de la session (décision M54)~; \code{quit()}, \code{q()} et
 \code{bilan()} y sont
 neutralisés, une erreur au chargement d'un fichier est un échec, et un fichier
-sans aucune assertion aussi. \textbf{\code{tests/test\_reproductibilite.R}}
+sans aucune assertion aussi. \emph{Exécution parallèle} (ADR 0007,
+annotation du 06/12/2026~; M775~; issue~\#478)~: sous un système POSIX,
+chaque fichier est exécuté de la même façon dans un processus fils
+(\code{parallel::mclapply()}, un fils par fichier, sans préaffectation,
+les plus gros fichiers d'abord, sans flux aléatoire propre aux fils,
+\code{mc.set.seed = FALSE}~: aucun aléa nouveau), après une installation unique par le processus parent~;
+chaque fils capte sa sortie et rend ses lignes d'assertion, et le parent
+écrit les sorties dans l'ordre alphabétique des fichiers, en octets,
+signale de nouveau, à la fin, les avertissements des fils, puis rend un
+seul bilan. Le nombre de fils est fixé par la variable d'environnement
+\code{TABLEXP\_FILS} (entier de 1 à 9\,999, toute autre valeur étant un
+échec), \code{TABLEXP\_FILS=1} forçant le mode séquentiel, celui
+d'avant l'issue~\#478~; absente ou vide, il vaut le nombre de
+processeurs (\code{parallel::detectCores()}) borné à~8~; il est borné en
+outre au nombre de fichiers, et vaut~1 hors POSIX (Windows, où
+\code{mclapply()} ne crée pas de processus fils). La sortie l'écrit sur
+une ligne «~Exécution~: séquentielle~» ou «~Exécution~: parallèle,
+$n$~fils (parallel::mclapply)~». Un fils qui meurt ou ne rend pas ses
+lignes compte comme un échec du fichier, sous le nom «~chargement complet
+du fichier~». Dans un fils, \code{base::quit()} et \code{base::q()} sont
+remplacés~: \code{quit()} y effacerait le dossier temporaire de la
+session, commun au parent (constat de mesure rapporté par le commit
+\code{6d49505}, R~4.3.3)~; le
+fils écrit le motif de la garde de sortie et s'arrête sans nettoyage,
+compté comme un fils mort. \textbf{Limite}~: seule la sortie de R est
+captée~; ce qu'un sous-processus écrit directement sur la console sort
+aussitôt, hors de l'ordre des fichiers, sans effet sur les assertions
+ni sur le bilan. Les deux modes rendent la même liste de triplets
+(fichier, test, statut) et le même décompte, les lignes «~Exécution~»
+et «~Durée~» et les durées écrites dans certains noms de test mises à
+part (\emph{constat de mesure} rapporté par le commit \code{6d49505},
+R~4.3.3, sous \code{LC\_ALL=C} en séquentiel et à deux fils~; remesuré
+par \code{docwriter} le 07/12/2026 sur l'arbre de \code{ffdbf3e},
+R~4.3.3, x86\_64-pc-linux-gnu, sous \code{C.UTF-8}, avec
+\code{TABLEXP\_FILS=1} puis~2~: 51~fichiers, même bilan, sans échec,
+sorties détaillées identiques ligne à ligne hors ces lignes, ces durées
+et les chemins temporaires)~; les témoins du lanceur sont dans
+\code{tests/unitaires/test\_harnais.R} (fichier en échec, fils qui meurt,
+\code{base::quit()} dans un fichier, ordre des sorties, espace de noms
+hors base chargé dans un fils). Hors UTF-8, la sortie d'un fichier de
+test garde ses octets~: le marquage UTF-8 des chaînes écrites sur la
+console est retiré avant l'écriture, si bien qu'une ligne «~[sauté]~»
+ne s'écrit plus «~[saut<U+00E9>]~» sous la locale~C (issue~\#170).
+\textbf{\code{tests/test\_reproductibilite.R}}
 vérifie les identités de la section~\ref{sec:verifications-alea}, puis celles du
 simulateur et de la construction, compare les plans de référence à leurs
 références de non-régression (section~\ref{sec:non-regression}) et contrôle
@@ -1848,7 +1894,8 @@ ASCII~; issue~\#151), puis
 compare octet à octet les textes
 obtenus sous les deux locales (tableau~\ref{tab:scripts-controle})~; le
 moindre écart le fait sortir avec un code non nul. Il est une étape bloquante
-du job «~Tests (R 4.3.3)~», distincte des trois batteries. \textbf{Statut}~:
+du job «~Locales et écritures (R 4.3.3)~» (section~\ref{sec:jobs-ci}),
+distincte des trois batteries. \textbf{Statut}~:
 l'identité des textes est un \emph{constat} sur la machine qui exécute le
 contrôle (la plateforme de référence en CI), sur ces vingt plans et ces
 trois constructions, non une
@@ -1890,8 +1937,8 @@ Les textes (trois par plan de référence, quatre par jeu, un pour les
 décalages~; leur nombre est écrit par la sortie du contrôle) sont comparés octet à octet entre les deux sessions, sans écart admis~; dans
 chaque session, l'ordre des segments est en outre comparé à un ordre de
 référence par octets UTF-8, calculé par le script hors du code testé. Il est
-l'étape «~Locale latin-1 (installation et exécution)~» du job «~Tests
-(R 4.3.3)~», qui installe le paquet Debian \code{locales} si les sources de
+l'étape «~Locale latin-1 (installation et exécution)~» du job «~Locales
+et écritures (R 4.3.3)~», qui installe le paquet Debian \code{locales} si les sources de
 locales manquent à l'image, hors de la liste des batteries.
 \textbf{Sensibilité}, \emph{constat de mesure} (26/10/2026, sur deux
 copies de l'arbre de travail à \code{3df1b38}, chacune portant une seule
@@ -1920,8 +1967,8 @@ unitaire exécutée sous une locale latin-1.
 précédent ne rejoue que les plans de référence~: un défaut propre à un
 test unitaire sous la locale C (chaînes marquées UTF-8 mêlées à des chaînes
 non marquées, par exemple) lui échappe. L'étape «~Locale~C~: tests
-unitaires~» du job «~Tests (R 4.3.3)~», placée après l'étape «~Locale~C
-(installation et exécution)~» et sous la même condition
+unitaires~» du job «~Batteries (R 4.3.3, locale~C)~», placée après
+l'étape «~Plateforme (mode strict)~» de ce job et sous la condition
 \code{\$\{\{ !cancelled() \}\}}, affiche d'abord la locale effective et
 l'indicateur UTF-8 de la session, puis relance
 \code{tests/test\_unitaires.R} sous \code{env -u LANG LC\_ALL=C}~; un échec
@@ -1944,8 +1991,8 @@ latin-1 ni Windows.
 locale C à ceux d'une session UTF-8, mais ne compare pas les résultats des
 plans de référence à leurs fichiers (section~\ref{sec:non-regression})~:
 sous la locale C, cette comparaison ne reposait que sur des exécutions
-locales. L'étape «~Locale~C~: reproductibilité~» du job «~Tests
-(R 4.3.3)~», placée après l'étape «~Locale~C~: tests unitaires~» et sous
+locales. L'étape «~Locale~C~: reproductibilité~» du même job
+«~Batteries (R 4.3.3, locale~C)~», placée après l'étape «~Locale~C~: tests unitaires~» et sous
 la même condition \code{\$\{\{ !cancelled() \}\}}, affiche d'abord la
 locale effective et l'indicateur UTF-8 de la session, puis relance
 \code{tests/test\_reproductibilite.R} sous \code{env -u LANG LC\_ALL=C}~;
@@ -1963,8 +2010,8 @@ sur la CI comme sur un poste~; d'un environnement à l'autre, le décompte
 absolu diffère en outre du test du verrou du régime strict, compté sur la
 CI et sans objet sur un poste (section~\ref{sec:non-regression},
 «~Batterie, production et commit~»). Le job reste soumis à son plafond
-de durée (clé \code{timeout-minutes} du job «~Tests (R~4.3.3)~» de
-\code{.github/workflows/ci.yml}, seul lieu de sa valeur).
+de durée (clé \code{timeout-minutes} du job «~Batteries (R~4.3.3,
+locale~C)~» de \code{.github/workflows/ci.yml}, seul lieu de sa valeur).
 Son nom ne commence pas par «~Batterie~:~»~: l'étape reste hors de la
 liste des batteries de \code{CLAUDE.md} et du contrôle
 \code{tests/controles/identite\_batteries.R}.
@@ -2136,20 +2183,28 @@ package du CRAN ni ne configure de dépôt CRAN pour une installation~:
 «~Contrôles du dépôt~» & hôte \code{ubuntu-24.04}, sans R & réglages de Claude
 Code valides (JSON)~; fiches d'agents complètes~; fiches \code{-approfondi} à
 jour~; aucun fichier sensible versionné \\
-«~Tests (R 4.3.3)~» & conteneur de la plateforme de référence & bascule vers
-la BLAS et la LAPACK de référence~; script de plateforme en mode strict~; les
-trois batteries~; liste blanche de \code{DESCRIPTION}~; ordre des modules~;
-identité des batteries et de l'image~; contrôle sous la locale C
-(installation et exécution), puis batteries unitaire et de reproductibilité
-relancées sous la locale C stricte, installation restant sous C.UTF-8
-(section~\ref{sec:harnais})~; contrôle sous une locale latin-1
-(installation et exécution)~; écriture «~texte~» des doubles
-recoupée par les juges glibc et Python~; tables embarquées et leur
-provenance, puis le témoin d'échec de ce contrôle (tableau~\ref{tab:scripts-controle}), hors liste des batteries. Les étapes des batteries et des
-contrôles, sous la condition \code{\$\{\{ !cancelled() \}\}}, s'exécutent
-même si une étape antérieure échoue, pour que tous les écarts soient
-visibles~; le job reste en échec. L'étape du script de plateforme, sans
-condition, est sautée si la bascule vers la BLAS de référence échoue \\
+«~Batteries (R 4.3.3, C.UTF-8)~» (\code{tests}) & conteneur de la
+plateforme de référence & bascule vers la BLAS et la LAPACK de
+référence~; script de plateforme en mode strict~; les trois batteries
+(étapes «~Batterie~:~», seules de la CI)~; liste blanche de
+\code{DESCRIPTION}~; ordre des modules~; invariant des recettes~;
+unicité des graines~; identité des batteries et de l'image \\
+«~Batteries (R 4.3.3, locale~C)~» (\code{tests\_locale\_c}) & même
+conteneur & même bascule et même script de plateforme~; batteries
+unitaire et de reproductibilité relancées sous la locale C stricte,
+installation restant sous C.UTF-8 (section~\ref{sec:harnais}) \\
+«~Locales et écritures (R 4.3.3)~» (\code{tests\_locales}) & même
+conteneur & même bascule et même script de plateforme~; contrôle sous la
+locale C (installation et exécution)~; contrôle sous une locale latin-1
+(installation et exécution)~; écriture «~texte~» des doubles recoupée
+par les juges glibc et Python~; tables embarquées et leur provenance,
+puis le témoin d'échec de ce contrôle
+(tableau~\ref{tab:scripts-controle}), hors liste des batteries \\
+«~Tests (R 4.3.3)~» (\code{tests\_requis}) & hôte \code{ubuntu-24.04},
+sans R & agrégateur des trois jobs précédents, qu'il attend
+(\code{needs})~: exécuté dans tous les cas
+(\code{if: \$\{\{ always() \}\}}), il échoue si l'un d'eux n'a pas
+réussi (échec, annulation ou saut) \\
 «~Absence de Java~» & même conteneur, réseau requis & contrôle de l'absence de
 Java (section~\ref{sec:absence-java}) et son cas témoin \\
 «~Documentation~» & hôte \code{ubuntu-24.04}, sans R & installation des paquets TeX
@@ -2161,10 +2216,29 @@ publiés en artefact \\
 \end{center}
 
 \noindent
-Ces quatre jobs sont les contrôles requis que liste le ruleset de \code{main}
-(\code{.github/ruleset-main.json}, appliqué au dépôt par le mainteneur~;
-ADR 0008, point 6)~: une pull request ne peut alors être fusionnée que s'ils
-sont verts. Le job «~Documentation~» ne produit aucun résultat~; le PDF
+Dans chacun des trois jobs R, les étapes des batteries et des contrôles,
+sous la condition \code{\$\{\{ !cancelled() \}\}}, s'exécutent même si
+une étape antérieure échoue, pour que tous les écarts soient visibles~;
+le job reste en échec. L'étape du script de plateforme, sans condition,
+est sautée si la bascule vers la BLAS de référence échoue. Chaque job a
+son plafond de durée (clé \code{timeout-minutes} de
+\code{.github/workflows/ci.yml}, seul lieu de sa valeur). Les trois jobs
+R s'exécutent en parallèle~; ils répartissent les étapes de l'ancien job
+unique «~Tests (R 4.3.3)~», sans en retirer ni en conditionner aucune
+(issue~\#478~; décisions du mainteneur du 06/12/2026, M775 et M776~;
+ADR 0008, annotation du 06/12/2026)~; le nom «~Tests (R 4.3.3)~», que
+cite le ruleset, est désormais celui de l'agrégateur. Les quatre jobs
+«~Contrôles du dépôt~», «~Tests (R 4.3.3)~», «~Absence de Java~» et
+«~Documentation~» sont les contrôles requis que liste le ruleset de
+\code{main} (\code{.github/ruleset-main.json}, appliqué au dépôt par le
+mainteneur~; ADR 0008, point 6)~: une pull request ne peut alors être
+fusionnée que s'ils sont verts~; par l'agrégateur, les trois jobs R le
+sont aussi. La durée des fichiers de la batterie unitaire, et celle des
+étapes et des jobs R des dernières exécutions de la CI, se relèvent par
+\code{tests/mesures/}\allowbreak\code{duree\_batteries.R}, hors CI et
+hors batteries, sans seuil ni verdict~; ses valeurs sont des
+\emph{chronométrages}, et non des constats de mesure (rejouées, elles ne
+redonnent pas la même sortie), et ne sont pas reproduites ici (E3.4). Le job «~Documentation~» ne produit aucun résultat~; le PDF
 versionné reste celui que commite la session principale, et la version des
 paquets TeX suit l'image de l'exécuteur. Les batteries et les
 scripts des jobs conteneurisés ne dépendent pas de git, absent de l'image~;
@@ -3274,7 +3348,7 @@ constat} s'applique à un plan, par la fonction pure
 si et seulement si (i)~la plateforme d'exécution n'est pas la
 plateforme de référence (défauts non vides au relevé de
 \code{tests/controles/plateforme.R}, le prédicat même de l'étape
-«~Plateforme (mode strict)~» du job «~Tests (R 4.3.3)~»), (ii)~l'en-tête
+«~Plateforme (mode strict)~» des jobs R de la CI, section~\ref{sec:jobs-ci}), (ii)~l'en-tête
 du fichier commité porte au moins une ligne \code{plateforme~:} et
 (iii)~ces lignes diffèrent du relevé de l'exécution. Toute
 indétermination vaut régime strict~: la relaxation demande deux preuves
@@ -3414,8 +3488,9 @@ fichiers.
 
 \subsubsection*{Batterie, production et commit}
 
-\textbf{Dans la batterie} (\code{tests/test\_reproductibilite.R}, job «~Tests
-(R 4.3.3)~», donc sur la plateforme de référence)~: chaque entrée distincte
+\textbf{Dans la batterie} (\code{tests/test\_reproductibilite.R}, job
+«~Batteries (R 4.3.3, C.UTF-8)~», et sous la locale C dans le job
+«~Batteries (R 4.3.3, locale~C)~», donc sur la plateforme de référence)~: chaque entrée distincte
 est tirée une fois (\code{entrees\_des\_plans}, qui refuse un plan dont le
 champ \code{entree} est absent ou n'est pas une chaîne), chaque plan de
 référence est exécuté sur son entrée, avec les tables de référence que lit
@@ -3506,8 +3581,8 @@ en~1.
 \textbf{Production}, par le workflow \code{.github/workflows/references.yml},
 distinct de \code{ci.yml}~: déclenché à la main seulement
 (\code{workflow\_dispatch}), sur ordre du mainteneur, droits en lecture
-seule, sans secret, dans le même conteneur épinglé que le job «~Tests
-(R 4.3.3)~», avec la même étape de bascule vers la BLAS et la LAPACK de
+seule, sans secret, dans le même conteneur épinglé que les jobs R de
+\code{ci.yml} (section~\ref{sec:jobs-ci}), avec la même étape de bascule vers la BLAS et la LAPACK de
 référence et le script de plateforme en mode strict avant toute production
 (invariants contrôlés par \code{tests/controles/identite\_batteries.R},
 contrôle~4). Le script \code{produire\_references.R} produit et compare
@@ -4217,7 +4292,15 @@ sur \code{tests/reference/}.
 Tout contrôle mécanique est un script, jamais une relecture (\code{CLAUDE.md},
 «~Workflows~», principe~7). Les scripts sont en R de base, sous
 \code{tests/controles/}, et sortent avec un code non nul en cas d'écart. Chacun
-est testé sur des témoins dans \code{tests/unitaires/test\_controles.R}, ou,
+est testé sur des témoins dans l'un des trois fichiers
+\code{tests/unitaires/}\allowbreak\code{test\_controles\_depot\_code.R},
+\code{test\_controles\_depot\_ci.R} et
+\code{test\_controles\_concordance.R}, qui partagent l'aide
+\code{tests/unitaires/}\allowbreak\code{aide\_controles.R}, dont le nom,
+hors du motif \code{test\_*.R}, n'est pas lu comme un fichier de test
+(issus en issue~\#478 de l'ancien \code{test\_controles.R}, scindé
+par sections reprises à l'identique pour que la batterie parallèle ne
+soit plus bornée par un seul fichier~; M775), ou,
 pour les deux contrôles à juge Python, dans
 \code{tests/unitaires/test\_controles\_portables.R} (ci-dessous)~: il
 doit échouer sur un cas fautif et passer sur le dépôt. Pour
@@ -4603,7 +4686,7 @@ contrôle si l'utilitaire y manque. Les fonctions de l'utilitaire, leur
 chargement par les deux contrôles (dont le texte ne doit redéfinir aucune
 d'elles) et le refus de l'homonyme sont testés dans
 \code{tests/unitaires/test\_controles\_portables.R}, et non dans
-\code{test\_controles.R}~: les tests nouveaux d'une branche ouverte en
+l'ancien \code{test\_controles.R}~: les tests nouveaux d'une branche ouverte en
 parallèle d'une autre vont dans un fichier propre (ADR 0013, point~3).
 
 \textbf{Interpréteur Python des juges} (issue~\#123). Le même utilitaire,
@@ -4746,23 +4829,43 @@ syntaxique, et une indirection par variable, le pipe natif, un opérateur
 écrit en appel, un argument nommé dans \code{[[} et les fonctions hors de
 la liste de R3 (\code{grepl()}, \code{startsWith()}, \code{all.equal()}…)
 lui échappent~; l'audit reste en appui. Témoins dans
-\code{test\_controles.R}~; étape «~Invariant des recettes (ADR 0016,
-point 4.4)~» du job «~Tests (R 4.3.3)~», hors liste des batteries &
+\code{test\_controles\_depot\_ci.R} et, pour la lecture hors UTF-8,
+dans \code{test\_controles\_depot\_code.R}~; étape «~Invariant des recettes (ADR 0016,
+point 4.4)~» du job «~Batteries (R 4.3.3, C.UTF-8)~», hors liste des batteries &
 ADR 0016, point 4.4 et annotation du 10/11/2026~; M380~; issue~\#194 \\
 \code{graines.R} & aucune graine littérale d'au moins $1\,000$ réemployée
 hors de la liste blanche \code{graines\_admises.csv} et de l'héritage figé
 \code{HERITAGE\_176}, ensembles de fichiers exacts~; aucune constante
 \code{GRAINE*} inférieure à $1\,000$~; plages réservées à leurs fichiers
-(ci-dessus)~; étape «~Unicité des graines~» du job «~Tests (R 4.3.3)~», hors
-liste des batteries & E2.19~; M327 (Q7), M336 à M338~; issue~\#176 \\
+(ci-dessus)~; étape «~Unicité des graines~» du job «~Batteries (R 4.3.3,
+C.UTF-8)~», hors liste des batteries & E2.19~; M327 (Q7), M336 à M338~; issue~\#176 \\
 \code{identite\_batteries.R} & mêmes batteries, dans le même ordre, dans
 \code{CLAUDE.md}, dans \code{circuit-technique.js} et dans les étapes
-«~Batterie~:~» du job «~Tests (R 4.3.3)~»~; ce job ne porte ni
+«~Batterie~:~» du job \code{tests} («~Batteries (R 4.3.3, C.UTF-8)~»),
+aucune étape «~Batterie~:~» dans un autre job~; ce job ne porte ni
 \code{continue-on-error}, ni condition \code{if:} de job, et une étape de
 batterie n'a pas d'autre condition que \code{\$\{\{ !cancelled() \}\}}~; une
 seule chaîne d'image dans tous les workflows~; invariants du workflow
-\code{references.yml} (contrôle~4, section~\ref{sec:non-regression}) &
-\code{CLAUDE.md}~; ADR 0008, points 1 et 8~; ADR 0009, point 6 \\
+\code{references.yml} (contrôle~4, section~\ref{sec:non-regression})~;
+jobs de \code{ci.yml} (contrôle~5, issue~\#478)~: un job R est un job qui
+exécute la bascule vers la BLAS et la LAPACK de référence (\code{absence\_java}
+excepté, hors plateforme de référence~; tout autre job qui lance
+\code{Rscript} sans bascule est un écart)~; chaque job R a un conteneur,
+un plafond de durée, une image, \code{OPENBLAS\_NUM\_THREADS} et
+\code{OMP\_NUM\_THREADS} à «~1~», ni \code{if:} de job ni
+\code{continue-on-error}, le bloc de bascule du job \code{tests}, puis le
+script de plateforme en mode strict, sans condition, et des étapes dont
+les noms et l'ordre sont ceux de la liste figée
+\code{ETAPES\_ATTENDUES} du script~; un seul job porte le nom
+«~Tests (R 4.3.3)~», l'agrégateur, qui n'est pas un job R, sous
+\code{if: \$\{\{ always() \}\}} écrit tel quel (un job sauté compterait
+comme réussi), dont \code{needs} est exactement l'ensemble des jobs R et
+dont l'unique étape, sous \code{shell: bash}, a le bloc exact
+\code{RUN\_AGREGATEUR} du script. Témoins dans
+\code{test\_controles\_depot\_ci.R} (dont l'agrégateur privé de sa condition de job ou à
+\code{needs} incomplet, et une étape retirée d'un job R) &
+\code{CLAUDE.md}~; ADR 0008, points 1, 6 (annotation du 06/12/2026) et
+8~; ADR 0009, point 6~; M775, M776 \\
 \code{plateforme.R} & plateforme de référence (section~\ref{sec:plateforme}) &
 ADR 0008, points 3 à 5 \\
 \code{absence\_java.R} & aucune dépendance à Java
@@ -4796,7 +4899,7 @@ de ces deux refus et des chaînes non ASCII de \code{TYPES\_ADMIS}, de
 avec témoin (issue~\#151)~; puis ces textes (trois par plan et par construction synthétique, le bilan, les messages
 de R1 et les messages par module, soit $3 \times (20 + 3) + 3 = 72$, nombre exigé par le script et écrit par sa sortie), comparés
 octet à octet entre C et UTF-8, sans écart admis (section~\ref{sec:harnais})~; étape bloquante «~Locale C
-(installation et exécution)~» du job «~Tests (R 4.3.3)~», hors liste des
+(installation et exécution)~» du job «~Locales et écritures (R 4.3.3)~», hors liste des
 batteries & ADR 0007, point 11 et annotation du 05/11/2026, (f)~; M54~;
 issues~\#66, \#127, \#142, \#151, \#156, \#295, \#296, \#298, \#307 et~\#461 \\
 \code{messages\_refus.R} & règle de rédaction des messages de refus
@@ -4809,7 +4912,7 @@ sur une constante du moteur non ASCII non marquée (relevé par
 \code{constantes\_moteur}, fonction du script)~; message de chaque refus
 formé par \code{formuler()} ou une aide de message~; exceptions en liste
 fermée, motivées, toutes employées~; décompte imprimé. Appelé par la
-batterie unitaire (\code{test\_controles.R}), avec un témoin d'échec par
+batterie unitaire (\code{test\_controles\_depot\_code.R}), avec un témoin d'échec par
 règle~; pas d'étape propre de la CI & ADR 0007, point 6.4 et annotation
 du 05/11/2026, (c) et~(f)~; M182~; issue~\#127 \\
 \code{locale\_latin1.R} & \code{tablexp} installé dans deux bibliothèques
@@ -4823,7 +4926,7 @@ de \code{decalages\_embarques()} vérifiés marqués UTF-8 aux octets
 attendus, bandes et empreintes écrites (issue~\#273)~; puis
 textes (trois par plan, quatre par jeu, un pour les décalages) comparés octet à octet entre latin-1 et UTF-8, sans écart admis
 (section~\ref{sec:harnais})~; étape «~Locale latin-1 (installation et
-exécution)~» du job «~Tests (R 4.3.3)~», hors liste des batteries &
+exécution)~» du job «~Locales et écritures (R 4.3.3)~», hors liste des batteries &
 ADR 0007, point 9.3~; issues~\#106 et~\#115 \\
 \code{orchestration\_}\newline\code{locale.R} & aucune règle~:
 utilitaire commun, chargé par \code{locale\_c.R} et
@@ -4855,7 +4958,7 @@ interpréteur Python~3.8 ou plus n'est trouvé (\code{python3},
 \code{python}, \code{py -3})~; sortie du juge lue en UTF-8.
 Exécution complète \textbf{hors batterie}, témoins d'échec (juge absent,
 vrai défaut) dans la batterie unitaire~; étape «~Écriture \%.17g des doubles (juges glibc
-et Python)~» du job «~Tests (R 4.3.3)~», hors liste des batteries
+et Python)~» du job «~Locales et écritures (R 4.3.3)~», hors liste des batteries
 (section~\ref{sec:empreinte}) & ADR 0011, annotation du 26/10/2026~; M161~;
 issues~\#104, \#119 et~\#123 \\
 \code{commits\_empreinte\_}\newline\code{code.R} & commits dont les
@@ -4875,8 +4978,8 @@ refus attendu, relevés rejoués, catalogue, installation depuis
 \code{R CMD build} sous deux locales et accès sans \code{extdata},
 identité de la table unique 2024 avec TGH05 et TGF05 (h)
 (ci-dessus)~; étapes «~Tables embarquées (ADR 0018)~» et «~Tables
-embarquées~: témoin d'échec~» (\code{-{}-temoin}) du job «~Tests
-(R 4.3.3)~», hors liste des batteries & ADR 0018, points~5, 6.1 à 6.3~;
+embarquées~: témoin d'échec~» (\code{-{}-temoin}) du job «~Locales et
+écritures (R 4.3.3)~», hors liste des batteries & ADR 0018, points~5, 6.1 à 6.3~;
 ADR 0011, annotation du 05/11/2026, (d)~; M447~; issue~\#263~; ADR 0019,
 points~6, 7.1, 7.2, 7.4 et~7.5~; M486~; issues~\#272, \#273, \#275,
 \#283 et~\#284 \\
@@ -4967,7 +5070,7 @@ Linux.
 \code{-{}-ajouter ELT}~: il doit rendre le code~1 (un verdict, et non le code~2
 d'une panne) et afficher la chaîne de \code{ELT} à \code{xlsx}. Les tests du
 script s'exécutent sans réseau, sur des dépôts locaux témoins
-(\code{tests/unitaires/test\_controles.R}).
+(\code{tests/unitaires/}\allowbreak\code{test\_controles\_depot\_code.R}).
 
 \begin{encadre}
 \small
@@ -6520,9 +6623,9 @@ symbolique, sous-module, dossier)~: ces commits sont nommés. En mode
   \item sur un \textbf{clone superficiel}, une liste trouvée est valable
     mais peut être incomplète, et une absence n'est jamais concluante (le
     script le dit)~; le contrôle de l'historique se lance donc à la main,
-    sur un clone complet (\code{git fetch -{}-unshallow} au besoin)~: le
-    job «~Tests (R~4.3.3)~» tourne sans git, et les autres jobs de la CI
-    reçoivent un historique de profondeur~1 (\emph{hypothèse}, d'après le
+    sur un clone complet (\code{git fetch -{}-unshallow} au besoin)~: les
+    jobs R de la CI, conteneurisés, tournent sans git, et les autres jobs
+    de la CI reçoivent un historique de profondeur~1 (\emph{hypothèse}, d'après le
     défaut d'\code{actions/checkout}, non relu~; ADR 0011, annotation du
     27/10/2026, (e)~4)~; \code{.github/workflows/ci.yml} n'est pas modifié
     (M166)~;
@@ -6536,7 +6639,7 @@ symbolique, sous-module, dossier)~: ces commits sont nommés. En mode
     fins de ligne aurait une autre empreinte (limite déjà connue de la
     commande des tiers).
 \end{itemize}
-\code{tests/unitaires/test\_controles.R} vérifie en batterie le mode
+\code{tests/unitaires/}\allowbreak\code{test\_controles\_depot\_ci.R} vérifie en batterie le mode
 \code{arbre} (égalité à \code{EMPREINTE\_CODE}, fichiers \code{.r} et
 cachés ignorés, sources introuvables refusées) et les refus sans git~; le
 parcours de l'historique, sur des dépôts synthétiques créés sous
@@ -6544,7 +6647,8 @@ parcours de l'historique, sur des dépôts synthétiques créés sous
 profondeur~1, blob partagé avec \code{DESCRIPTION}, lien symbolique, code
 remisé, noms que git cite entre guillemets, mode \code{references}), n'est
 exécuté que si git est présent~: il est sauté, avec un saut
-\textbf{annoncé} («~[sauté]~»), dans le job «~Tests (R~4.3.3)~».
+\textbf{annoncé} («~[sauté]~»), dans les jobs «~Batteries (R~4.3.3,
+C.UTF-8)~» et «~Batteries (R~4.3.3, locale~C)~».
 
 \medskip
 \noindent
