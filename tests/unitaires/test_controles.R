@@ -1365,12 +1365,15 @@ for (cas in list(
   list(nom = "continue-on-error sur une étape hors batterie (R2)", fichier = c(".github", "workflows", "ci.yml"),
        motif = "        run: Rscript tests/controles/plateforme.R --exiger",
        remplacement = "        continue-on-error: true\n        run: Rscript tests/controles/plateforme.R --exiger",
+       plusieurs = TRUE,
        ecart = "continue-on-error interdit"),
   list(nom = "continue-on-error au niveau du job (R2)", fichier = c(".github", "workflows", "ci.yml"),
-       motif = "    name: Tests (R 4.3.3)\n", remplacement = "    name: Tests (R 4.3.3)\n    continue-on-error: true\n",
+       motif = "    name: Batteries (R 4.3.3, C.UTF-8)\n",
+       remplacement = "    name: Batteries (R 4.3.3, C.UTF-8)\n    continue-on-error: true\n",
        ecart = "continue-on-error interdit"),
   list(nom = "if: au niveau du job de tests (m4)", fichier = c(".github", "workflows", "ci.yml"),
-       motif = "    name: Tests (R 4.3.3)\n", remplacement = "    name: Tests (R 4.3.3)\n    if: false\n",
+       motif = "    name: Batteries (R 4.3.3, C.UTF-8)\n",
+       remplacement = "    name: Batteries (R 4.3.3, C.UTF-8)\n    if: false\n",
        ecart = "condition interdite au niveau du job"),
   list(nom = "if: false sur une étape de batterie (R2)", fichier = c(".github", "workflows", "ci.yml"),
        motif = "      - name: \"Batterie : concordance documentation et moteur\"\n        if: ${{ !cancelled() }}",
@@ -1389,10 +1392,92 @@ for (cas in list(
        ecart = "job `tests:` absent"),
   list(nom = "TABLEXP_IMAGE différente de container.image", fichier = c(".github", "workflows", "ci.yml"),
        motif = "TABLEXP_IMAGE: rocker/r-ver:4.3.3", remplacement = "TABLEXP_IMAGE: rocker/r-ver:4.3.2",
-       # Une TABLEXP_IMAGE par job conteneurisé (tests, absence_java) : en
-       # modifier une seule (la première) suffit à l'écart.
+       # Une TABLEXP_IMAGE par job conteneurisé (les trois jobs R, absence_java) :
+       # en modifier une seule (la première) suffit à l'écart.
        plusieurs = TRUE,
        ecart = "chaînes d'image différentes"),
+  # Contrôle 5 : jobs R et agrégateur « Tests (R 4.3.3) » de ci.yml (ADR 0008,
+  # point 6, annotation du 06/12/2026 ; #478). Motifs d'écart en ASCII.
+  list(nom = "agrégateur : if: always() retiré (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "    needs: [tests, tests_locale_c, tests_locales]\n    if: ${{ always() }}\n",
+       remplacement = "    needs: [tests, tests_locale_c, tests_locales]\n",
+       ecart = "condition de job `if: (absente)"),
+  list(nom = "agrégateur : if: !cancelled() au lieu de always() (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "    needs: [tests, tests_locale_c, tests_locales]\n    if: ${{ always() }}\n",
+       remplacement = "    needs: [tests, tests_locale_c, tests_locales]\n    if: ${{ !cancelled() }}\n",
+       ecart = "condition de job `if: ${{ !cancelled() }}`"),
+  list(nom = "agrégateur : needs incomplet, un job R oublié (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "    needs: [tests, tests_locale_c, tests_locales]\n",
+       remplacement = "    needs: [tests, tests_locale_c]\n",
+       ecart = "`needs:` n'inclut pas le job R `tests_locales:`"),
+  list(nom = "agrégateur : needs en liste de bloc incomplète (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "    needs: [tests, tests_locale_c, tests_locales]\n",
+       remplacement = "    needs:\n      - tests\n      - tests_locale_c\n",
+       ecart = "`needs:` n'inclut pas le job R `tests_locales:`"),
+  list(nom = "agrégateur : needs absent (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "    needs: [tests, tests_locale_c, tests_locales]\n", remplacement = "",
+       ecart = "`needs:` absent ou r"),
+  list(nom = "agrégateur : résultat d'un job R non testé (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "      RESULTAT_TESTS_LOCALES: ${{ needs.tests_locales.result }}\n", remplacement = "",
+       ecart = "`needs.tests_locales.result`)"),
+  list(nom = "agrégateur : comparaison à success retirée (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "[ \"${!var}\" = success ] ||", remplacement = "[ \"${!var}\" = skipped ] ||",
+       ecart = "du bloc attendu (RUN_AGREGATEUR)"),
+  # Constat m1 de l'audit de #478 : le bloc run: de l'agrégateur est comparé en entier.
+  list(nom = "agrégateur : exit 0 à la place de exit $statut (m1)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "statut=1; }\n          done\n          exit $statut\n",
+       remplacement = "statut=1; }\n          done\n          exit 0\n",
+       ecart = "du bloc attendu (RUN_AGREGATEUR)"),
+  list(nom = "agrégateur : != success (m1)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "[ \"${!var}\" = success ] ||", remplacement = "[ \"${!var}\" != success ] ||",
+       ecart = "du bloc attendu (RUN_AGREGATEUR)"),
+  list(nom = "agrégateur : || [ skipped ] ajouté (m1)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "= success ] ||", remplacement = "= success ] || [ \"${!var}\" = skipped ] ||",
+       ecart = "du bloc attendu (RUN_AGREGATEUR)"),
+  list(nom = "agrégateur : shell: sh (m1)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "        shell: bash\n        run: |\n          set -uo pipefail", remplacement = "        shell: sh\n        run: |\n          set -uo pipefail",
+       ecart = "`shell: bash` attendu"),
+  list(nom = "agrégateur : variable de résultat croisée entre deux jobs (m1)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "      RESULTAT_TESTS: ${{ needs.tests.result }}", remplacement = "      RESULTAT_TESTS: ${{ needs.tests_locale_c.result }}",
+       ecart = "RESULTAT_TESTS: ${{ needs.tests.result }}`"),
+  # Constat m3 : liste figée des étapes de chaque job R.
+  list(nom = "étape de contrôle retirée du job tests (m3)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "      - name: Ordre des modules\n        if: ${{ !cancelled() }}\n        run: Rscript tests/controles/graphe_modules.R\n",
+       remplacement = "", ecart = "ETAPES_ATTENDUES"),
+  list(nom = "agrégateur : nom du contrôle requis porté par aucun job (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "  tests_requis:\n    name: Tests (R 4.3.3)\n", remplacement = "  tests_requis:\n    name: Tests agrege\n",
+       ecart = "au lieu d'un"),
+  list(nom = "agrégateur : continue-on-error (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "    needs: [tests, tests_locale_c, tests_locales]\n",
+       remplacement = "    needs: [tests, tests_locale_c, tests_locales]\n    continue-on-error: true\n",
+       ecart = "continue-on-error interdit dans l'agr"),
+  list(nom = "job R sans bascule BLAS et LAPACK (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "      # Même bascule que le job `tests` (voir le job `tests_locale_c`).\n      - name: BLAS et LAPACK de référence",
+       remplacement = "      # Même bascule que le job `tests` (voir le job `tests_locale_c`).\n      - name: Bascule retirée",
+       ecart = "lance Rscript sans l'"),
+  list(nom = "job R sans plateforme en mode strict (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "        run: Rscript tests/controles/plateforme.R --exiger\n      # Issue #91 :",
+       remplacement = "        run: echo plateforme\n      # Issue #91 :",
+       ecart = "plateforme.R --exiger`) absente ou en double"),
+  list(nom = "bascule d'un job R différente de celle du job tests (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "      # s'exécutent même si l'une des deux échoue (ADR 0008, point 3).\n      - name: BLAS et LAPACK de référence\n        run: |\n          set -euo pipefail\n",
+       remplacement = "      # s'exécutent même si l'une des deux échoue (ADR 0008, point 3).\n      - name: BLAS et LAPACK de référence\n        run: |\n          set -euo pipefail\n          set -x\n",
+       ecart = "job `tests_locale_c:` : bloc run:"),
+  list(nom = "OPENBLAS_NUM_THREADS à 2 dans le job tests (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "      OPENBLAS_NUM_THREADS: \"1\"", remplacement = "      OPENBLAS_NUM_THREADS: \"2\"",
+       plusieurs = TRUE,
+       ecart = "OPENBLAS_NUM_THREADS : 2"),
+  list(nom = "if: au niveau d'un job R autre que tests (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "    name: Locales et écritures (R 4.3.3)\n",
+       remplacement = "    name: Locales et écritures (R 4.3.3)\n    if: false\n",
+       ecart = "condition interdite au niveau du job `tests_locales:`"),
+  list(nom = "continue-on-error dans un job R autre que tests (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "    name: Batteries (R 4.3.3, locale C)\n",
+       remplacement = "    name: Batteries (R 4.3.3, locale C)\n    continue-on-error: true\n",
+       ecart = "continue-on-error interdit dans le job `tests_locale_c:`"),
+  list(nom = "étape « Batterie : » hors du job tests (#478)", fichier = c(".github", "workflows", "ci.yml"),
+       motif = "      - name: \"Locale C : tests unitaires\"", remplacement = "      - name: \"Batterie : locale C\"",
+       ecart = "hors du job `tests:`"),
   # Contrôle 4 : workflow de régénération (ADR 0009, point 6.1). Motifs
   # d'écart en ASCII : la sortie du sous-processus est lue sans conversion
   # (locale C en CI comme sur le poste).
@@ -1401,6 +1486,7 @@ for (cas in list(
        ecart = "de celui de ci.yml (ligne 4 du bloc"),
   list(nom = "bascule BLAS et LAPACK modifiée dans ci.yml seul", fichier = c(".github", "workflows", "ci.yml"),
        motif = "          dpkg-query -W -f='${Package} ${Version}\\n' libblas3",
+       plusieurs = TRUE,
        remplacement = "          dpkg-query -l\n          dpkg-query -W -f='${Package} ${Version}\\n' libblas3",
        ecart = "de celui de ci.yml (ligne 10 du bloc"),
   list(nom = "on: push ajouté à references.yml", fichier = c(".github", "workflows", "references.yml"),
@@ -1461,6 +1547,27 @@ for (cas in list(
            echoue(controle("identite_batteries.R", shQuote(d)), cas$ecart))
   unlink(d, recursive = TRUE)
 }
+
+# Constat m3 : étape latin-1 (bloc de plusieurs lignes) retirée du job des locales.
+d <- copie_racine()
+chemin_ci <- file.path(d, ".github", "workflows", "ci.yml")
+l_ci <- readLines(chemin_ci)
+i_lat <- grep("^      - name: Locale latin-1", l_ci)
+i_suite <- grep("^      # Issue #104", l_ci)
+verifier("identité des batteries : témoin « étape latin-1 retirée (m3) » préparé (un bloc de lignes retiré)",
+         length(i_lat) == 1L && length(i_suite) == 1L && i_suite > i_lat)
+writeLines(l_ci[-(i_lat:(i_suite - 1L))], chemin_ci)
+verifier("identité des batteries : échoue sur le témoin « étape latin-1 retirée (m3) »",
+         echoue(controle("identite_batteries.R", shQuote(d)), "ETAPES_ATTENDUES"))
+unlink(d, recursive = TRUE)
+# Constat m2 : `needs:` en liste de bloc complète, accepté (ses lignes `      - tests` ne sont pas des étapes).
+d <- copie_racine()
+n_bloc <- modifier(file.path(d, ".github", "workflows", "ci.yml"), "    needs: [tests, tests_locale_c, tests_locales]\n",
+                   "    needs:\n      - tests\n      - tests_locale_c\n      - tests_locales\n")
+verifier("identité des batteries : témoin « needs en bloc complet (m2) » préparé", n_bloc == 1L)
+verifier("identité des batteries : passe sur le témoin « needs en liste de bloc complète (m2) »",
+         passe(controle("identite_batteries.R", shQuote(d))))
+unlink(d, recursive = TRUE)
 
 d <- copie_racine()
 unlink(file.path(d, ".github", "workflows", "references.yml"))
