@@ -1,6 +1,1 @@
 type,nom,issue,motif
-entree,fonctions-brut:VOCABULAIRE_TRANSITION,#479,"table du vocabulaire des événements de la transition par etat_de, dix formes (rapport figé et messages) ; règle 9, docwriter en fin de branche"
-entree,fonctions-brut:garder_vocabulaire,#479,"gardes communes de vocabulaire_transition() et mot_transition() ; règle 9, docwriter en fin de branche"
-entree,fonctions-brut:mot_transition,#479,"mot du vocabulaire marqué UTF-8, aide de message des refus et avertissements ; règle 9, docwriter en fin de branche"
-entree,fonctions-rapport:MENTIONS_RAPPORT_PAR_ETAT_DE,#479,"jeu des mentions du rapport figé par etat_de ; règle 9, docwriter en fin de branche"
-entree,fonctions-rapport:etat_de_rapport,#479,"état de départ de la transition de l'objet, contrôle 7 de controler_rapport() ; règle 9, docwriter en fin de branche"
