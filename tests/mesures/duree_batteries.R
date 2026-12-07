@@ -1,6 +1,6 @@
 # -----------------------------------------------------------------------------
 #  tests/mesures/duree_batteries.R : durée des fichiers de la batterie
-#  unitaire et durée des étapes du job « Tests (R 4.3.3) » de la CI (issue
+#  unitaire et durée des étapes et des jobs R de la CI (issue
 #  #478 ; étape (0')(a) de B52, § 1.55 de docs/feuille-de-route.md, forme F478
 #  et décision M765 : couverture intacte d'abord ; M770 pour la consignation)
 #
@@ -25,10 +25,21 @@
 #  de la batterie n'est pas celui de ce script (bilan(code_sortie = FALSE)) :
 #  un échec de test est affiché, il ne change pas la mesure.
 #
-#  Partie 2 (ci) : relève par `gh api` les durées d'étape du job « Tests (R
-#  4.3.3) » des N dernières exécutions terminées (réussies ou en échec ; les
-#  exécutions annulées sont écartées : leurs étapes sont tronquées) du
-#  workflow ci.yml, pour les étapes « Batterie : » et les étapes de locale.
+#  Partie 2 (ci) : relève par `gh api` les durées d'étape des N dernières
+#  exécutions terminées (réussies ou en échec ; les exécutions annulées sont
+#  écartées : leurs étapes sont tronquées) du workflow ci.yml, pour les
+#  étapes « Batterie : » et les étapes de locale, et la durée de chaque job R.
+#  Deux dispositions du workflow sont lues (annotation du 06/12/2026 de
+#  l'ADR 0008, point 6 ; #478) :
+#   - scindée : trois jobs R (« Batteries (R 4.3.3, C.UTF-8) », « Batteries
+#     (R 4.3.3, locale C) », « Locales et écritures (R 4.3.3) ») sous
+#     l'agrégateur « Tests (R 4.3.3) », sans étape R ; durée murale = du
+#     premier démarrage d'un job R à la fin de l'agrégateur (à défaut, du
+#     dernier job R) ;
+#   - antérieure : un seul job « Tests (R 4.3.3) » portant toutes les étapes ;
+#     durée murale = durée de ce job.
+#  Les étapes sont rapportées par nom, quelle que soit la disposition ; la
+#  part des étapes retenues se calcule sur la somme des durées des jobs R.
 #  Sans `gh`, sans réseau, sans droit d'accès ou sur réponse inattendue, la
 #  partie le dit et passe : elle n'échoue jamais.
 #
@@ -76,7 +87,10 @@ local({
   EXECUTIONS <- suppressWarnings(as.integer(argument("executions", "5")))
   if (is.na(EXECUTIONS) || EXECUTIONS < 1L) stop("executions : entier >= 1 attendu.", call. = FALSE)
   DEPOT <- argument("depot", "Gerard-Garey/outil_tables")
-  JOB <- "Tests (R 4.3.3)"
+  JOB <- "Tests (R 4.3.3)"   # agrégateur depuis la scission ; avant, job unique portant toutes les étapes
+  # Octets UTF-8 non marqués, comme les lignes lues de gh : la comparaison %in% porte sur les octets, sous toute locale.
+  JOBS_R <- vapply(c("Batteries (R 4.3.3, C.UTF-8)", "Batteries (R 4.3.3, locale C)", "Locales et \u00e9critures (R 4.3.3)"),
+                   function(x) rawToChar(charToRaw(enc2utf8(x))), "", USE.NAMES = FALSE)
   ETAPES_RETENUES <- "^Batterie : |^Locale "
 
   # --- consignation (tête git ; hors dépôt dit comme tel) -----------------------------
@@ -143,9 +157,17 @@ local({
     cat(sprintf("Fichiers sous 1 s : %d (somme %.1f s)\n", sum(tableau$duree < 1), sum(tableau$duree[tableau$duree < 1])))
   }
 
+  # Cadrage à gauche sur `w` caractères (sprintf("%-46s") compte des octets sous la locale C, d'où un décalage
+  # des noms accentués) : largeur calculée sur la chaîne marquée UTF-8, rendue en octets non marqués.
+  cadrer <- function(x, w) {
+    y <- x; Encoding(y) <- "UTF-8"
+    y <- substr(y, 1L, w)
+    rawToChar(charToRaw(paste0(y, strrep(" ", pmax(0L, w - nchar(y, type = "width"))))))
+  }
+
   # --- partie 2 : durées d'étape du job de la CI, cinq dernières exécutions -----------
   if (identical(CI, "oui")) {
-    cat(sprintf("\n=== Partie 2 : durées d'étape du job « %s » (gh api, %s) ===\n", JOB, DEPOT))
+    cat(sprintf("\n=== Partie 2 : durées d'étape et de job de la CI, jobs R et « %s » (gh api, %s) ===\n", JOB, DEPOT))
     gh <- function(url, jq) {
       out <- suppressWarnings(tryCatch(system2("gh", c("api", shQuote(url), "--jq", shQuote(jq)), stdout = TRUE,
                                                stderr = FALSE, timeout = 90),
@@ -166,26 +188,45 @@ local({
       } else {
         runs <- utils::head(strsplit(runs, "\t", fixed = TRUE), EXECUTIONS)
         etapes <- list(); infos <- list()
+        secondes <- function(a, b) as.numeric(difftime(as.POSIXct(b, tz = "UTC", format = "%Y-%m-%dT%H:%M:%SZ"),
+                                                       as.POSIXct(a, tz = "UTC", format = "%Y-%m-%dT%H:%M:%SZ"),
+                                                       units = "secs"))
+        instant <- function(x) as.POSIXct(x, tz = "UTC", format = "%Y-%m-%dT%H:%M:%SZ")
         for (r in runs) {
-          j <- gh(sprintf("repos/%s/actions/runs/%s/jobs?per_page=30", DEPOT, r[1L]),
-                  sprintf(".jobs[] | select(.name == \"%s\") | [.id, .started_at, .completed_at, .conclusion, .runner_name] | @tsv", JOB))
-          s <- if (length(j)) gh(sprintf("repos/%s/actions/runs/%s/jobs?per_page=30", DEPOT, r[1L]),
-                                 sprintf(".jobs[] | select(.name == \"%s\") | .steps[] | [.number, .name, .started_at, .completed_at, .conclusion] | @tsv", JOB))
+          url <- sprintf("repos/%s/actions/runs/%s/jobs?per_page=30", DEPOT, r[1L])
+          j <- gh(url, ".jobs[] | [.id, .name, .started_at, .completed_at, .conclusion, .runner_name] | @tsv")
+          s <- if (length(j)) gh(url, ".jobs[] | .name as $n | .steps[] | [$n, .number, .name, .started_at, .completed_at, .conclusion] | @tsv")
           if (!length(j) || !length(s)) {
-            cat(sprintf("Exécution %s (%s) : job « %s » ou ses étapes introuvables ; ignorée.\n", r[1L], r[2L], JOB))
+            cat(sprintf("Exécution %s (%s) : jobs ou étapes introuvables ; ignorée.\n", r[1L], r[2L]))
             next
           }
-          jf <- strsplit(j[1L], "\t", fixed = TRUE)[[1L]]
-          secondes <- function(a, b) as.numeric(difftime(as.POSIXct(b, tz = "UTC", format = "%Y-%m-%dT%H:%M:%SZ"),
-                                                         as.POSIXct(a, tz = "UTC", format = "%Y-%m-%dT%H:%M:%SZ"),
-                                                         units = "secs"))
+          jf <- do.call(rbind, strsplit(j, "\t", fixed = TRUE))
           sf <- do.call(rbind, strsplit(s, "\t", fixed = TRUE))
-          d <- secondes(sf[, 3L], sf[, 4L])
-          d[sf[, 5L] != "success"] <- NA_real_   # étape non réussie ou sautée : durée non retenue
-          k <- grepl(ETAPES_RETENUES, sf[, 2L])
-          etapes[[r[1L]]] <- stats::setNames(d[k], sf[k, 2L])
-          infos[[r[1L]]] <- list(sha = r[2L], branche = r[4L], evenement = r[3L], conclusion = jf[4L],
-                                 job = secondes(jf[2L], jf[3L]), runner = jf[5L], toutes = sum(d, na.rm = TRUE))
+          # Disposition : scindée si l'un des jobs R nommés existe, sinon job unique ancien.
+          scindee <- any(jf[, 2L] %in% JOBS_R)
+          noms_r <- if (scindee) JOBS_R[JOBS_R %in% jf[, 2L]] else JOB
+          if (!scindee && !(JOB %in% jf[, 2L])) {
+            cat(sprintf("Exécution %s (%s) : aucun job R trouvé ; ignorée.\n", r[1L], r[2L]))
+            next
+          }
+          kr <- jf[, 2L] %in% noms_r
+          dur_jobs <- stats::setNames(secondes(jf[kr, 3L], jf[kr, 4L]), jf[kr, 2L])
+          debut <- suppressWarnings(min(instant(jf[kr, 3L]), na.rm = TRUE))
+          ka <- scindee && (JOB %in% jf[, 2L])
+          fin <- if (ka) instant(jf[jf[, 2L] == JOB, 4L][1L]) else suppressWarnings(max(instant(jf[kr, 4L]), na.rm = TRUE))
+          if (is.na(fin) || !is.finite(as.numeric(fin))) fin <- suppressWarnings(max(instant(jf[kr, 4L]), na.rm = TRUE))
+          sr <- sf[sf[, 1L] %in% noms_r, , drop = FALSE]
+          d <- secondes(sr[, 4L], sr[, 5L])
+          d[sr[, 6L] != "success"] <- NA_real_   # étape non réussie ou sautée : durée non retenue
+          k <- grepl(ETAPES_RETENUES, sr[, 3L])
+          etapes[[r[1L]]] <- stats::setNames(d[k], sr[k, 3L])
+          conclusions <- jf[jf[, 2L] %in% c(noms_r, if (scindee) JOB), 5L]
+          infos[[r[1L]]] <- list(sha = r[2L], branche = r[4L], evenement = r[3L],
+                                 conclusion = if (all(conclusions == "success")) "success" else paste(unique(conclusions[conclusions != "success"]), collapse = "/"),
+                                 disposition = if (scindee) "scindée" else "job unique",
+                                 mur = as.numeric(difftime(fin, debut, units = "secs")),
+                                 jobs = dur_jobs, somme_jobs = sum(dur_jobs, na.rm = TRUE),
+                                 runner = paste(unique(jf[kr, 6L]), collapse = ","))
         }
         if (!length(etapes)) {
           passer("aucune exécution exploitable")
@@ -194,23 +235,35 @@ local({
           cat(sprintf("Exécutions retenues (terminées, hors annulées ; %d demandée(s)) :\n", EXECUTIONS))
           for (id in names(infos)) {
             i <- infos[[id]]
-            cat(sprintf("  %s  %s  %-17s %-36s job %s, %.0f s, exécuteur %s\n", id, i$sha, i$evenement,
-                        substr(i$branche, 1L, 36L), i$conclusion, i$job, i$runner))
+            cat(sprintf("  %s  %s  %-17s %-36s %s (%s), durée murale %.0f s, exécuteur(s) %s\n", id, i$sha, i$evenement,
+                        substr(i$branche, 1L, 36L), i$conclusion, i$disposition, i$mur, i$runner))
           }
           m <- vapply(etapes, function(e) unname(e[noms]), numeric(length(noms)))
           m <- matrix(m, nrow = length(noms), dimnames = list(noms, names(etapes)))
           cat(sprintf("\n--- Durée écoulée par étape (s ; chronométrage, médiane sur %d exécutions de la CI) ; NA : étape absente, sautée ou non réussie ---\n",
                       length(etapes)))
-          cat(sprintf("%-46s", "étape"), sprintf("%11s", names(etapes)), sprintf("%9s", "médiane"), "\n", sep = " ")
+          cat(cadrer("étape", 46L), sprintf("%11s", names(etapes)), sprintf("%9s", "médiane"), "\n", sep = " ")
           for (n in noms)
-            cat(sprintf("%-46s", substr(n, 1L, 46L)), sprintf("%11s", ifelse(is.na(m[n, ]), "NA", sprintf("%.0f", m[n, ]))),
+            cat(cadrer(n, 46L), sprintf("%11s", ifelse(is.na(m[n, ]), "NA", sprintf("%.0f", m[n, ]))),
                 sprintf("%9s", if (all(is.na(m[n, ]))) "NA" else sprintf("%.0f", stats::median(m[n, ], na.rm = TRUE))),
                 "\n", sep = " ")
-          tj <- vapply(infos, function(i) i$job, 0)
-          cat(sprintf("%-46s", "JOB entier (started_at à completed_at)"), sprintf("%11.0f", tj),
-              sprintf("%9.0f", stats::median(tj)), "\n", sep = " ")
-          cat(sprintf("Part des étapes retenues dans le job (médiane) : %.0f %%\n",
-                      100 * stats::median(vapply(names(etapes), function(id) sum(etapes[[id]], na.rm = TRUE), 0) / tj)))
+          # Durées de job : une ligne par job R (nom de la disposition scindée ou « Tests (R 4.3.3) »
+          # seul), NA si le job est absent de l'exécution ; durée murale ; somme des jobs R.
+          njobs <- unique(unlist(lapply(infos, function(i) names(i$jobs))))
+          cat(sprintf("\n--- Durée de job (s ; started_at à completed_at ; NA : job absent de l'exécution) ---\n"))
+          for (n in njobs) {
+            v <- vapply(infos, function(i) if (n %in% names(i$jobs)) unname(i$jobs[n]) else NA_real_, 0)
+            cat(cadrer(n, 46L), sprintf("%11s", ifelse(is.na(v), "NA", sprintf("%.0f", v))),
+                sprintf("%9s", if (all(is.na(v))) "NA" else sprintf("%.0f", stats::median(v, na.rm = TRUE))), "\n", sep = " ")
+          }
+          tm <- vapply(infos, function(i) i$mur, 0)
+          ts <- vapply(infos, function(i) i$somme_jobs, 0)
+          cat(cadrer("DURÉE MURALE (1er job R à fin agrégateur)", 46L), sprintf("%11.0f", tm),
+              sprintf("%9.0f", stats::median(tm)), "\n", sep = " ")
+          cat(cadrer("somme des durées des jobs R", 46L), sprintf("%11.0f", ts),
+              sprintf("%9.0f", stats::median(ts)), "\n", sep = " ")
+          cat(sprintf("Part des étapes retenues dans la somme des jobs R (médiane) : %.0f %%\n",
+                      100 * stats::median(vapply(names(etapes), function(id) sum(etapes[[id]], na.rm = TRUE), 0) / ts)))
         }
       }
     }
