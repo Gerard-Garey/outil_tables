@@ -16,9 +16,10 @@
 #  comme le fait tests/test_unitaires.R : une installation de l'arbre dans
 #  une bibliothèque temporaire (durée relevée à part), un seul processus, un
 #  environnement neuf (parent globalenv()) par fichier, quit(), q() et
-#  bilan() neutralisés, lecture par analyser_fichier() (tests/controles/
-#  lecture_utf8.R). La boucle recopie celle de tests/test_unitaires.R (qui ne
-#  l'expose pas) : un écart de cette boucle à la batterie est à reporter ici.
+#  bilan() neutralisés, cat() de la console en octets bruts (cat_octets, #170),
+#  lecture par analyser_fichier() (tests/controles/lecture_utf8.R). La boucle
+#  recopie celle de tests/test_unitaires.R (qui ne l'expose pas) : un écart de
+#  cette boucle à la batterie est à reporter ici.
 #  Rend le tableau trié par durée décroissante (fichier, assertions, durée
 #  écoulée, part du total, cumul), la somme, la durée de l'installation, la
 #  version de R, la plateforme, la locale et la tête git. Le code de sortie
@@ -122,6 +123,16 @@ local({
     tableau <- local({
       sys.source(file.path(RACINE, "tests", "controles", "lecture_utf8.R"), envir = environment())
       fichiers <- sort(list.files(file.path(RACINE, "tests", "unitaires"), pattern = "^test_.*\\.R$", full.names = TRUE))
+      # Sortie console en octets bruts (#170), recopiée de tests/test_unitaires.R (cat_octets) : sans elle, hors
+      # UTF-8, cat() d'un littéral lu par analyser_fichier() écrit « <U+00E9> ».
+      cat_octets <- function(..., file = "", sep = " ", fill = FALSE, labels = NULL, append = FALSE) {
+        a <- list(...)
+        if (identical(file, "")) a <- lapply(a, function(x) {
+          if (is.character(x) && any(u <- Encoding(x) == "UTF-8")) Encoding(x)[u] <- "unknown"
+          x
+        })
+        do.call(base::cat, c(a, list(file = file, sep = sep, fill = fill, labels = labels, append = append)))
+      }
       res <- data.frame(fichier = basename(fichiers), assertions = NA_integer_, duree = NA_real_,
                         stringsAsFactors = FALSE)
       for (i in seq_along(fichiers)) {
@@ -131,6 +142,7 @@ local({
         env <- new.env(parent = globalenv())
         env$quit <- env$q <- function(...) stop("quit() interdit dans un fichier de test")
         env$bilan <- function(...) stop("bilan() interdit dans un fichier de test")
+        env$cat <- cat_octets
         t0 <- proc.time()[["elapsed"]]
         r <- tryCatch({ for (e in analyser_fichier(f, getOption("keep.source"))) eval(e, env); NULL }, error = function(e) e)
         res$duree[i] <- proc.time()[["elapsed"]] - t0
