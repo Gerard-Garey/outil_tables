@@ -20860,11 +20860,15 @@ aucune table n'est tronquée en silence.\par}
     les $q_x$ de la table unique ne sont pas la moyenne des $q_x$ à poids
     constant~; $\pi_x$ décroît avec l'âge quand les hommes meurent plus
     vite, et $\pi_x > w$ en deçà de $x_0$. De même, $l^U$ étant
-    combinaison linéaire de $l^H$ et de $l^F$, l'espérance de vie et
-    l'annuité viagère de la table unique sont, à tout taux et sous toute
-    convention de paiement, les moyennes $\pi_x$-pondérées de celles des
-    tables par sexe (spécification, §~2.3~; constaté par les tests à
-    $10^{-12}$ près en relatif, ci-dessous). Sous \code{combinaison\_qx},
+    combinaison linéaire de $l^H$ et de $l^F$, l'espérance de vie réduite
+    et les facteurs de rente à paiements annuels (conventions
+    \code{a\_echoir} et \code{echu} de \code{facteur\_rente()}),
+    combinaisons linéaires des $l_{x+k}/l_x$, sont, à tout taux, les
+    moyennes $\pi_x$-pondérées de celles des tables par sexe
+    (spécification, §~2.3~; constaté par les tests à $10^{-12}$ près en
+    relatif, ci-dessous)~; il n'en va pas de même sous la convention
+    \code{continu}, qui pose une force constante sur chaque âge et n'est pas
+    linéaire en $l$, ni pour l'espérance de vie complète qui en découle. Sous \code{combinaison\_qx},
     $\pi_x = w$ à tout âge.
   \item \textbf{Pas de croissance garantie en $l_x$} (résultat exact,
     contre-exemple de la spécification, §~2.3)~: $q^H_x = q^H_{x+1} =
@@ -20924,7 +20928,11 @@ aucune table n'est tronquée en silence.\par}
     étant décroissant au sens large, l'arrondi est admis si et seulement si
     $L_0\, \nu^* \ge 1/2$, où $\nu^*$ est la plus petite valeur positive de
     $\nu$ aux âges de la table et à l'âge qui suit son dernier âge, soit,
-    sur une table fermée, la survie normalisée en $\omega^U$. Sur une table
+    sur une table fermée, la survie normalisée en $\omega^U$. En
+    arithmétique flottante, la décision porte sur la valeur calculée de
+    $L_0\, \nu$, connue à quelques unités de dernier rang près~; l'unique
+    double fautif, $1/2 - 2^{-54}$ (\code{floor(0.5 - 2\^{}-54 + 0.5)}
+    vaut~1), est plus proche de $1/2$ que cette erreur de calcul. Sur une table
     fermée vers 130~ans, $\nu^*$ est très petit et \code{unite} demande un
     $L_0$ élevé~: sur la table de R21 (ci-dessous), $L_0 = 100\,000$
     serait refusé (\emph{constat de mesure}, R~4.3.3, hors plateforme de
@@ -20939,8 +20947,10 @@ aucune table n'est tronquée en silence.\par}
     reproduit donc pas ces cellules~; le témoin «~table unique 2024~»
     (ci-dessous) arrête chaque table par sexe au dernier âge commun et
     porte sur les 7\,921 cellules où TGH05 et TGF05 ont chacune une
-    valeur. Sous $w = 0{,}6$ et des $l$ entiers, aucun demi n'existe
-    (résultat exact~: $6a + 4b$ est pair, donc la partie fractionnaire de
+    valeur. Sous $w = 0{,}6$, des $l$ entiers et $l^s_{x_0} = L_0$ (cas
+    du témoin~: premier $l$ imprimé égal à $100\,000$ dans TGH05, TGF05 et
+    la table unique 2024), aucun demi n'existe
+    (résultat exact, en arithmétique exacte~: $6a + 4b$ est pair, donc la partie fractionnaire de
     $(6a + 4b)/10$ est dans $\{0~; 0{,}2~; 0{,}4~; 0{,}6~; 0{,}8\}$).
   \item \textbf{États} (\code{ETATS\_TABLE\_FINALE}, sans état
     combinatoire~; E2.27, (2), amendée~; ADR 0022, point~4.3). Sexes
@@ -20958,12 +20968,15 @@ aucune table n'est tronquée en silence.\par}
     formule). La zone fermée de la table unique est la réunion de celles
     des sexes contributeurs, et l'ordre des blocs est conservé.
   \item \textbf{Choc appliqué à la table unique} (E2.10, «~Documentation~»~;
-    résultat exact, algèbre). Soit un choc multiplicatif $k > 0$ sur les
-    $q$, avec $q^s_y < 1$, $k\, q^s_y < 1$, et $q^H_y \ge q^F_y$ aux âges $y$ de $x_0$
+    résultat exact, algèbre, sur la règle sans arrondi, \code{qx\_sans\_arrondi}~;
+    sous \code{unite}, à l'arrondi près). Soit un choc multiplicatif $k > 0$ sur les
+    $q$, avec $q^s_y < 1$, $k\, q^s_y < 1$, et, pour $x \ge x_0$,
+    $q^H_y \ge q^F_y$ aux âges $y$ de $x_0$
     à~$x$. Notons $q'^U_x$ la table unique obtenue en appliquant le choc à
     chaque sexe \emph{avant} la combinaison en $l_x$, et $\pi'_x$ sa part
-    implicite des hommes. Alors $q'^U_x \le k\, q^U_x$ si $k > 1$, et
-    $q'^U_x \ge k\, q^U_x$ si $k < 1$~; en $q_x$, $q'^U_x = k\, q^U_x$
+    implicite des hommes. Alors, \textbf{pour $x \ge x_0$}, $q'^U_x \le k\, q^U_x$ si $k > 1$, et
+    $q'^U_x \ge k\, q^U_x$ si $k < 1$, avec égalité en $x_0$ ($\pi'_{x_0} =
+    \pi_{x_0} = w$)~; en $q_x$, $q'^U_x = k\, q^U_x$ à tout âge
     (égalité). \emph{Preuve}~: $\pi_x$ est fonction croissante du rapport
     $r_x = \nu^H_x / \nu^F_x = \prod_{y = x_0}^{x - 1} (1 - q^H_y)/(1 -
     q^F_y)$~; sous le choc, chaque facteur devient $g(k) = (1 - k a)/(1 -
@@ -20971,11 +20984,18 @@ aucune table n'est tronquée en silence.\par}
     est négative ou nulle~: pour $k > 1$, chaque facteur, positif, diminue,
     donc $r'_x \le r_x$ et $\pi'_x \le \pi_x$~; alors $q'^U_x = k\,[q^F_x
     + \pi'_x (q^H_x - q^F_x)] \le k\,[q^F_x + \pi_x (q^H_x - q^F_x)] = k\,
-    q^U_x$, et les inégalités se renversent pour $k < 1$. Un choc à la
+    q^U_x$, et les inégalités se renversent pour $k < 1$. \emph{En deçà
+    de $x_0$, le sens se renverse}~: pour $x < x_0$, sous l'hypothèse
+    $q^H_y \ge q^F_y$ aux âges $y$ de $x$ à $x_0 - 1$, $r_x = \prod_{y =
+    x}^{x_0 - 1} (1 - q^F_y)/(1 - q^H_y)$~; sous le choc, chaque facteur
+    devient $(1 - k b)/(1 - k a)$, dont la dérivée $(a - b)/(1 - k a)^2$
+    est positive ou nulle~: pour $k > 1$, $r'_x \ge r_x$, $\pi'_x \ge
+    \pi_x$, donc $q'^U_x \ge k\, q^U_x$, et l'inverse pour $k < 1$. Aux
+    âges $x \ge x_0$, un choc à la
     hausse appliqué à la table unique est donc au moins aussi défavorable,
     pour un risque de décès, que le même choc appliqué à chaque sexe avant
     combinaison, et un choc à la baisse au moins aussi défavorable pour un
-    risque de longévité. \emph{Interprétation} (non un résultat)~: une table
+    risque de longévité~; en deçà de $x_0$, c'est l'inverse. \emph{Interprétation} (non un résultat)~: une table
     unique employée se choque directement. Le calcul que visent les
     art.~137 et~138 du règlement délégué (UE) 2015/35 relève de la lecture
     de \code{regulatory}~; l'outil n'en restitue aucun en v1 (décision
@@ -21349,7 +21369,7 @@ non une valeur des données (E2.7). \textbf{Critère d'acceptation} (ADR
 0022, point~6.4, demandé par \code{actuary})~: sous la voie~B, sous les
 recettes \code{lignes\_dates\_completes} et \code{stocks\_successifs},
 \code{x\$table} est \code{identical()} avec et sans le rôle \code{sexe}
-sur des données dont chaque sexe présent vaut \code{H}, \code{F} ou
+sur des données dont chaque valeur du sexe vaut \code{H}, \code{F} ou
 manque et est le même sur les lignes conservées d'une tête ou d'une unité.
 Sous \code{agregats}, retirer le rôle \code{sexe} rend dupliquées les
 cellules \code{H}, \code{F} et sans sexe d'un même âge, et le critère est
@@ -21369,8 +21389,9 @@ sexe (voie~B, réserve~(E-2)).}
 \begin{itemize}[leftmargin=*, itemsep=2pt]\sloppy
   \item \textbf{Objet} (ADR 0022, point~6.4, décisions M804 et M806~;
     grain fixé par le mainteneur le 08/12/2026). Les lignes sans sexe
-    étant gardées, le diagnostic dit si l'absence du sexe est liée à
-    l'événement~: par exemple, un sexe plus souvent manquant sur les
+    étant gardées, le diagnostic dit si les lignes sans sexe ont la
+    mortalité des lignes renseignées de leurs cellules~; un écart vient,
+    par exemple, d'un sexe plus souvent manquant sur les
     déclarations de décès que sur les contrats en cours. Il est calculé
     sous la voie~B quand le rôle \code{sexe} est déclaré, par segment,
     \textbf{sans verdict}. \emph{Par âge}~: les parts du groupe non
@@ -21387,7 +21408,9 @@ sexe (voie~B, réserve~(E-2)).}
     $\theta A$, les attendus $A$ étant tenus pour fixes~; une absence non
     informative, où les observations sans sexe d'une cellule ont
     l'intensité des observations renseignées de la même cellule, donne
-    $\theta = 1$~;
+    $\theta = 1$~; cela suppose une absence indépendante de l'événement
+    et du sexe (et de toute caractéristique liée au risque dans la
+    cellule)~;
     unités d'observation indépendantes (mêmes réserves que l'intervalle
     exact de la fermeture, section~\ref{sec:fermeture-observations}~:
     sous l'unité contrat, les décès sont sur-dispersés).
@@ -21432,8 +21455,9 @@ sexe (voie~B, réserve~(E-2)).}
     exposition centrale, recette \code{agregats} à exposition initiale
     seule~: $O$ restitué, sommé sur toutes les cellules, attendus, rapport,
     bornes et colonnes hors comparateur à \code{NA}, \textbf{aucun attendu
-    binomial} substitué, par analogie avec la règle de la fermeture,
-    décision M217)~; \code{aucune\_ligne\_non\_renseignee} (ni événement ni
+    binomial} substitué, par analogie avec la règle de la fermeture
+    (E2.27, (3)~(e)~; ADR 0020, point~16.4), fondée sur la convention
+    unique d'attendus $E^c \mu$, M217)~; \code{aucune\_ligne\_non\_renseignee} (ni événement ni
     exposition centrale du groupe non renseigné)~;
     \code{comparateur\_absent} (aucune cellule qui porte des lignes sans
     sexe n'est dans $C^+$~: $O = A = 0$, tout est restitué hors
@@ -21472,8 +21496,10 @@ sexe (voie~B, réserve~(E-2)).}
     \code{importance\_exclusions} (section~\ref{sec:importance-exclusions})
     porte sur d'autres configurations et ne s'y transpose pas.
     \textbf{Aucun verdict}.
-  \item \textbf{Lecture}~: un rapport nettement différent de~1 signale une
-    absence du sexe liée à l'événement. La table regroupée, qui garde ces
+  \item \textbf{Lecture}~: un rapport nettement différent de~1 signale soit
+    une absence du sexe liée à l'événement, soit une absence qui touche
+    inégalement les sexes ou une sous-population de mortalité
+    différente~; le diagnostic ne sépare pas ces causes. La table regroupée, qui garde ces
     lignes, n'en dépend pas~; la structure par sexe restituée, si~: les
     événements du groupe non renseigné ne sont attribués à aucun sexe, et
     les parts des hommes sont rapportées au total des trois groupes.
@@ -21634,7 +21660,7 @@ l'identité exacte ci-dessus)~; rôle \code{sexe} non déclaré
 de \code{role\_non\_employe} sous la voie~B seulement~; rapport figé
 (titre commun, variante de la voie~B mot pour mot,
 % citation : aucune (description d'un test, la mention est citée plus haut)
-rappel fixe, mention «~structure par sexe non mesurable~» sans rôle
+rappel fixe, mention \code{table\_unique\_non\_mesurable} sans rôle
 \code{sexe} seulement, ni (M-a) ni \code{table\_unique\_par\_sexe})~; fiche
 et rejeu. Pour les lignes sans sexe (TU12 et TU13~; issue~\#484)~:
 critère d'acceptation sous \code{lignes\_dates\_completes} (têtes vides
