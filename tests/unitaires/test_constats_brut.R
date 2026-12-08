@@ -223,10 +223,10 @@ for (co in C1) {
   noter(sprintf("C1.%d Poisson", co$id), ok, A_C1, A_C1, "borne exacte")
   ligne <- sprintf(paste("constat C1.%d Poisson, %s : U = D - mu* E^c = %.4f dans [-%.6f, %.6f]",
                          "(%.3f à %.3f écarts-types ; n = %g, mu* = %.12g, mu*/mu - 1 = %.3e, biais de T1 ;",
-                         "alpha_k = %g, fausse alarme <= alpha_k, borne exacte ; graine %d ; %.1f s)"),
+                         "alpha_k = %g, fausse alarme <= alpha_k, borne exacte ; graine %d)"),
                    co$id, co$nom, U, s_lo$t, s_hi$t, -s_lo$t / s_hi$sd, s_hi$t / s_hi$sd, N1, md$mu_etoile,
-                   md$mu_etoile / mu_de_q(co$q_d) - 1, A_C1, graine, duree)
-  ecrire(ligne); verifier(ligne, ok)
+                   md$mu_etoile / mu_de_q(co$q_d) - 1, A_C1, graine)
+  ecrire(avec_duree(ligne, duree)); verifier(ligne, ok)
 
   if (co$q_r == 0) {
     pic <- -expm1(-mu_de_q(co$q_d) * cc)                # P(transition dans la fenêtre), exact
@@ -245,10 +245,10 @@ for (co in C1) {
     noter(sprintf("C1.%d binomial", co$id), ok, A_C1, fa, "exacte")
     ligne <- sprintf(paste("constat C1.%d binomial, %s : D = %d dans [%d, %d] (D ~ Bin(%g, %.10g)) ;",
                            "q = %.10g dans [%.10g, %.10g], cible %.10g (loi vraie %.10g, écart %+.2f %%) ;",
-                           "alpha_k = %g, fausse alarme exacte %.4g ; graine %d ; %.1f s)"),
+                           "alpha_k = %g, fausse alarme exacte %.4g ; graine %d)"),
                      co$id, co$nom, b$evenements, lo, hi, N1, pic, b$taux, q_cel(lo), q_cel(hi), cible, co$q_d,
-                     100 * (cible / co$q_d - 1), A_C1, fa, graine, duree)
-    ecrire(ligne); verifier(ligne, ok)
+                     100 * (cible / co$q_d - 1), A_C1, fa, graine)
+    ecrire(avec_duree(ligne, duree)); verifier(ligne, ok)
     if (J == L) {
       verifier(sprintf("C1.%d : identités (exactes) E^i = n à 1e-13 relatif et Kaplan-Meier = binomial à 1e-13 (A.10 de #15)", co$id),
                isTRUE(proche(b$exposition_initiale, N1, rel = 1e-13, abs = 0)) &&
@@ -281,9 +281,9 @@ for (co in C1) {
     noter("C1.5 Kaplan-Meier", ok, A_C1, NA_real_, "asymptotique")
     ligne <- sprintf(paste("constat C1.5 Kaplan-Meier, %s : q = %.10g, cible q* = %.12g (q*/q_net - 1 = %.3e) ;",
                            "z logit = %.4f dans [-%.4f, %.4f] (n = %g ; alpha_k = %g, fausse alarme nominale,",
-                           "asymptotique ; graine %d ; %.1f s)"),
-                     co$nom, km$taux, md$q_km, md$q_km / md$q_net - 1, z, zc, zc, N1, A_C1, graine, duree)
-    ecrire(ligne); verifier(ligne, ok)
+                           "asymptotique ; graine %d)"),
+                     co$nom, km$taux, md$q_km, md$q_km / md$q_net - 1, z, zc, zc, N1, A_C1, graine)
+    ecrire(avec_duree(ligne, duree)); verifier(ligne, ok)
   }
 }
 ecrire(sprintf("C1 : durée %.1f s", duree_depuis(T_C1)))
@@ -348,10 +348,10 @@ ages_sel <- paste(vapply(c("H", "F"), function(g) sprintf("%s de %d à %d", g, m
                                                          max(p$age[sel & p$sexe == g])), character(1L)), collapse = ", ")
 ligne <- sprintf(paste("constat C2 Poisson par cellule (n = 3e5 ; %d cellules, %s ; %d décès",
                        "sélectionnés) : %d rejet(s) ; alpha_k = %.4g par cellule, %g pour la famille ; fausse alarme",
-                       "nominale, asymptotique ; exacte à E^c fixe : somme %.4g ; graine %d ; %.1f s)"),
+                       "nominale, asymptotique ; exacte à E^c fixe : somme %.4g ; graine %d)"),
                  K, ages_sel,
-                 sum(p$evenements[sel]), sum(!ok_p[sel]), a_c, A_C2_CELLULES, sum(fa_fixe[sel]), G_C2, duree)
-ecrire(ligne); verifier(ligne, all(ok_p[sel]))
+                 sum(p$evenements[sel]), sum(!ok_p[sel]), a_c, A_C2_CELLULES, sum(fa_fixe[sel]), G_C2)
+ecrire(avec_duree(ligne, duree)); verifier(ligne, all(ok_p[sel]))
 ligne <- sprintf(paste("constat C2 Kaplan-Meier par cellule : %d rejet(s), |z| max %.4f, seuil %.4f",
                        "(cible q_net ; alpha_k = %.4g par cellule, %g pour la famille ; fausse alarme nominale,",
                        "asymptotique ; graine %d)"),
@@ -432,7 +432,8 @@ couverture_p <- function(cible) {
 }
 couv <- c(couverture_b(borne_exacte_b), couverture_b(borne_logit_b), couverture_p(mu_a))
 duree_ref <- duree_depuis(t0)
-verifier(sprintf("C3a : couvertures exactes (valeur calculée, %.2f s) = spécification à 5e-10 : %s", duree_ref,
+ecrire(sprintf("C3a : couvertures exactes (valeur calculée en %.2f s)", duree_ref))
+verifier(sprintf("C3a : couvertures exactes (valeur calculée) = spécification à 5e-10 : %s",
                  paste(sprintf("%.12f", couv), collapse = " ; ")),
          proche(couv, COUV_SPEC, rel = 0, abs = 5e-10))
 t0 <- proc.time()[["elapsed"]]
@@ -467,11 +468,11 @@ for (i in 1:4) {
   noter(paste("C3a", noms_a[i]), ok, A_C3A, fa, "exacte")
   ligne <- sprintf(paste("constat C3a %s (%d blocs de %d têtes, E[D] = %.3f) : couverts %d / %d = %.4f dans [%d, %d] ;",
                          "couverture exacte %.6f ; erreur Monte-Carlo %.4f ; erreur d'estimation (demi-largeur",
-                         "moyenne) %.5f sur %s = %.5f ; alpha_k = %g, fausse alarme exacte %.4g ; graine %d ; %.1f s)"),
+                         "moyenne) %.5f sur %s = %.5f ; alpha_k = %g, fausse alarme exacte %.4g ; graine %d)"),
                    noms_a[i], R_A, M_A, M_A * q_a, n_couv[i], R_A, n_couv[i] / R_A, lo, hi, couv[i],
                    sqrt(couv[i] * (1 - couv[i]) / R_A), demi[i], if (i <= 2) "q" else "mu",
-                   if (i <= 2) q_a else mu_a, A_C3A, fa, G_C3A, duree)
-  ecrire(ligne); verifier(ligne, ok)
+                   if (i <= 2) q_a else mu_a, A_C3A, fa, G_C3A)
+  ecrire(avec_duree(ligne, duree)); verifier(ligne, ok)
 }
 
 # C3b : blocs de portefeuille tronqué (H, âges 79 à 81, origine = début =
@@ -516,11 +517,11 @@ for (age in 80:81) {
                            "région N >= %d (H0 couverture >= %.2f) ; erreur Monte-Carlo estimée (couverture observée) %.4f ;",
                            "erreur d'estimation",
                            "(demi-largeur moyenne) %.5f sur %s = %.5f ; alpha_k = %g, fausse alarme <= %.4g,",
-                           "borne exacte ; graine %d ; %.1f s)"),
+                           "borne exacte ; graine %d)"),
                      age, noms_b[i], R_B, M_B, mean(p$evenements), n_couv[i], R_B, cv, seuil, C0,
                      sqrt(cv * (1 - cv) / R_B), demi[i], if (i <= 2) "mu" else "q", if (i <= 2) mu else qx,
-                     A_C3B, fa_b, G_C3B, duree)
-    ecrire(ligne); verifier(ligne, ok)
+                     A_C3B, fa_b, G_C3B)
+    ecrire(avec_duree(ligne, duree)); verifier(ligne, ok)
   }
 }
 

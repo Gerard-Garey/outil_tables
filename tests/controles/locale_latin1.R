@@ -22,11 +22,11 @@
 #       locale_c.R et le harnais) ;
 #    3. dans un sous-processus par bibliothèque, sous la locale de son
 #       installation, qui vérifie d'abord que la session est bien latin-1
-#       (resp. UTF-8) : R1 à R17 (plans_reference() de
+#       (resp. UTF-8) : tous les plans de plans_reference() (de
 #       tests/reference/outils_reference.R, sur l'entrée de chaque plan :
-#       jeu_reference(), jeu_reference_defauts() pour R9,
-#       agregats_reference() pour R13, #169, ou
-#       stocks_reference() pour R14, #180) puis, pour quatre jeux dont les
+#       jeu_reference() ; jeu_reference_defauts() pour R9 et R22 ;
+#       agregats_reference() pour R13 (#169) et R17 ; stocks_reference() pour
+#       R14 (#180)) puis, pour quatre jeux dont les
 #       valeurs de segment non ASCII sont natives non marquées, marquées
 #       latin-1, marquées UTF-8, ou mêlées (ÿ natif et € UTF-8 : l'ordre
 #       diffère selon que les octets natifs sont traduits ou non),
@@ -160,7 +160,7 @@ hex_octets <- function(x) vapply(x, function(s) paste(sprintf("%02x", as.integer
 # classés comme des chaînes hexadécimales de même longueur de paire (radix).
 ordre_reference <- function(v) { h <- unique(hex_octets(enc2utf8(v))); h[order(h, method = "radix")] }
 
-# --- sous-processus : R1 à R17 et jeux non ASCII --------------------------------
+# --- sous-processus : tous les plans de plans_reference() et jeux non ASCII ----------
 
 travailleur <- function(args) {
   lib <- args[1L]; attendu <- args[2L]; sortie <- args[3L]; racine <- args[4L]

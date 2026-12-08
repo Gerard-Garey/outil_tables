@@ -817,9 +817,9 @@ for (k in seq_len(K)) {
   duree <- proc.time()[["elapsed"]] - t0
   d <- sum(sc$cause_sortie == ct$cause & sc$date_sortie < FIN_ANNEE, na.rm = TRUE)
   ligne <- sprintf(paste("constat de simulation %s : D = %d dans [%d, %d] (n = %g, p = %.10g,",
-                         "alpha_k = %g, fausse alarme exacte FA_k = %.4g ; graine %d ; %.1f s)"),
-                   ct$nom, d, lo, hi, N_CONSTAT, ct$p, ALPHA_K, fa[k], GRAINE + k - 1L, duree)
-  cat("  ", ligne, "\n", sep = "")
+                         "alpha_k = %g, fausse alarme exacte FA_k = %.4g ; graine %d)"),
+                   ct$nom, d, lo, hi, N_CONSTAT, ct$p, ALPHA_K, fa[k], GRAINE + k - 1L)
+  cat("  ", avec_duree(ligne, duree), "\n", sep = "")
   verifier(ligne, d >= lo && d <= hi)
 }
 ligne <- sprintf(paste("constat : fausse alarme familiale <= sum(FA_k) = %.4g <= alpha global %g",

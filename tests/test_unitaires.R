@@ -73,21 +73,6 @@ local({
   # de valeur ("\xe9", ou "é" pour les octets UTF-8).
   sys.source(file.path(RACINE, "tests", "controles", "lecture_utf8.R"), envir = environment())
 
-  # Sortie console d'un fichier de test en octets bruts (#170) : hors UTF-8,
-  # cat() écrit une chaîne marquée UTF-8 (littéral lu par analyser_fichier())
-  # « <U+00E9> » ; le marquage UTF-8 est retiré (remède d'octets_bruts(),
-  # tests/controles/locale_c.R), pour la seule console (file = "") : une
-  # écriture dans un fichier garde la conduite de base::cat(). En locale UTF-8,
-  # octets inchangés.
-  cat_octets <- function(..., file = "", sep = " ", fill = FALSE, labels = NULL, append = FALSE) {
-    a <- list(...)
-    if (identical(file, "")) a <- lapply(a, function(x) {
-      if (is.character(x) && any(u <- Encoding(x) == "UTF-8")) Encoding(x)[u] <- "unknown"
-      x
-    })
-    do.call(base::cat, c(a, list(file = file, sep = sep, fill = fill, labels = labels, append = append)))
-  }
-
   executer_fichier <- function(f) {
     fichier_courant(basename(f))
     avant <- nrow(.harnais$lignes)
@@ -97,6 +82,7 @@ local({
     # intermédiaire marquerait la batterie comme close avant la fin.
     env$quit <- env$q <- function(...) stop("quit() interdit dans un fichier de test")
     env$bilan <- function(...) stop("bilan() interdit dans un fichier de test")
+    # Sortie console en octets bruts (#170) : cat_octets(), tests/harnais.R (#488).
     env$cat <- cat_octets
     # Lecture en UTF-8 en toute locale (analyser_fichier(), #213) : littéraux
     # non ASCII des tests marqués UTF-8, comme ceux du moteur installé sous une

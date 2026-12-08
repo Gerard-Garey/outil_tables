@@ -3,7 +3,8 @@
 #  qui lisent le code du dépôt (R/, tests/), sur le dépôt et sur des témoins
 #  (issue #8, critères d'acceptation) : liste blanche de DESCRIPTION, absence de
 #  Java, lecture de R/ en UTF-8, ordre des modules, unicité des graines,
-#  messages de refus, comparaisons de messages non ASCII. Première part de
+#  messages de refus, comparaisons de messages non ASCII, appels à git dans
+#  tests/mesures/ (#486). Première part de
 #  l'ancien test_controles.R (#478) ; chaque script est exécuté comme en CI,
 #  dans un sous-processus Rscript, et jugé sur son code de sortie.
 #  Nature des attendus : valeurs exactes (codes de sortie, écarts relevés).
@@ -994,3 +995,133 @@ verifier("comparaisons de messages non ASCII : sous LC_ALL=C, un caractère litt
          else paste(r$sortie, collapse = " | "))
 unlink(c(d, sans_exception_405), recursive = TRUE)
 
+# --- appels à git dans tests/mesures/ (#486, suite de #481) --------------------
+# Témoins : arbre minimal dont tests/mesures/ contient les fichiers donnés
+# (nom -> lignes, sous-dossiers admis) ; le contrôle est lancé sur sa racine.
+arbre_git_ <- function(fichiers) {
+  d <- tempfile("git_mesures_")
+  for (n in names(fichiers)) {
+    f <- file.path(d, "tests", "mesures", n)
+    dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+    writeLines(fichiers[[n]], f, useBytes = TRUE)  # octets UTF-8 tels quels, en toute locale
+  }
+  d
+}
+verifier("appels à git : passe sur tests/mesures/ du dépôt (aide outils_etat_arbre.R seule à lancer git)",
+         passe(controle("git_dans_mesures.R")))
+for (cas_ in list(
+  list(nom = "system2(\"git\", ...)", motif = "mesure.R:2 : appel direct à git (G1",
+       lignes = c("x <- 1", "r <- system2(\"git\", c(\"status\"), stdout = TRUE)")),
+  list(nom = "forme qualifiée base::system2", motif = "mesure.R:1 : appel direct à git (G1",
+       lignes = "r <- base::system2('git', 'status')"),
+  list(nom = "chemin de l'exécutable", motif = "mesure.R:1 : appel direct à git (G1",
+       lignes = "r <- system2(\"/usr/bin/git\", \"status\")"),
+  list(nom = "commande dans une variable", motif = "mesure.R:1 : appel direct à git (G1",
+       lignes = c("g <- \"git\"", "r <- system2(g, \"status\")")),
+  list(nom = "Sys.which(\"git\")", motif = "mesure.R:1 : appel direct à git (G1",
+       lignes = "if (!nzchar(Sys.which(\"git\"))) quit()"),
+  list(nom = "system(\"git status\")", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"git status --porcelain\", intern = TRUE)"),
+  list(nom = "system() sur une commande composée", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- base::system(paste(\"git -C\", shQuote(racine), \"rev-parse HEAD\"), intern = TRUE)"),
+  list(nom = "chaîne brute", motif = "mesure.R:1 : appel direct à git (G1",
+       lignes = "r <- system2(r\"(git)\", \"status\")"),
+  list(nom = "system2(\"bash\", \"-c 'git status'\")", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system2(\"bash\", \"-c 'git status'\", stdout = TRUE)"),
+  list(nom = "commande git enchaînée (&&)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"cd x && git log\", intern = TRUE)"),
+  # Témoins qui rendent chaque élément de MOTIF_G2 discriminant (mutation : le retrait
+  # de l'élément fait échouer le témoin nommé).
+  list(nom = "chemin absolu (séparateur / à gauche)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"/usr/bin/git status\", intern = TRUE)"),
+  list(nom = "chemin Windows (séparateur \\ à gauche)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"C:\\\\outils\\\\git status\")"),
+  list(nom = "git suivi d'une apostrophe (system2(\"sh\", \"-c 'cd x; git'\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system2(\"sh\", \"-c 'cd x; git'\")"),
+  list(nom = "git.exe (system2(\"cmd\", \"/c git.exe status\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system2(\"cmd\", \"/c git.exe status\")"),
+  list(nom = "git en fin de chaîne (system(\"sh -c git\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"sh -c git\")"),
+  list(nom = "git en fin de chaîne d'un paste() (argument dans un autre élément)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(paste(\"cd /repo && git\", \"status\"), intern = TRUE)"),
+  list(nom = "substitution $(git status) (( à gauche)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"echo $(git status)\", intern = TRUE)"),
+  list(nom = "substitution $(git) () à droite)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"echo $(git)\", intern = TRUE)"),
+  list(nom = "apostrophes inverses (`git status`, ` à gauche)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"echo `git status`\", intern = TRUE)"),
+  list(nom = "apostrophes inverses (`git`, ` à droite)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"echo `git`\", intern = TRUE)"),
+  list(nom = "séparateur \" à gauche (system2(\"sh\", \"-c \\\"git status\\\"\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system2(\"sh\", \"-c \\\"git status\\\"\")"),
+  list(nom = "séparateur ; à gauche (system(\"x;git status\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"x;git status\")"),
+  list(nom = "séparateur | à gauche (system(\"x|git log\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"x|git log\")"),
+  list(nom = "séparateur & à gauche (system(\"a&&git log\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"a&&git log\")"),
+  list(nom = "git suivi d'un guillemet (system2(\"sh\", \"-c \\\"cd x; git\\\"\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system2(\"sh\", \"-c \\\"cd x; git\\\"\")"),
+  list(nom = "git suivi d'un point-virgule (system(\"git;ls\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"git;ls\")"),
+  list(nom = "git suivi d'une barre verticale (system(\"git|cat\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"git|cat\")"),
+  list(nom = "git suivi d'une esperluette (system(\"git&\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"git&\")"),
+  list(nom = "chaîne de plus de 1000 caractères (lue en entier)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = sprintf("r <- system(\"%s git\")", strrep("a", 1100L)))
+)) {
+  d_ <- arbre_git_(list(outils_etat_arbre.R = "r <- system2(\"git\", \"status\")", mesure.R = cas_$lignes))
+  verifier(sprintf("appels à git : échoue sur le témoin « %s » (l'aide du même arbre n'est pas relevée)", cas_$nom),
+           echoue(controle("git_dans_mesures.R", shQuote(d_)), cas_$motif))
+  unlink(d_, recursive = TRUE)
+}
+# system2("git", ...) : la chaîne « git » seule est G1 ; G2 ne la relève pas une seconde fois.
+d_ <- arbre_git_(list(mesure.R = "r <- system2(\"git\", \"status\")"))
+r_ <- controle("git_dans_mesures.R", shQuote(d_))
+# On ne compte que les lignes « ECHEC : » : sous GITHUB_ACTIONS=true, le contrôle ajoute une ligne
+# « ::error … » qui répète les mêmes défauts, et le décompte dépendrait alors de l'environnement.
+echecs_ <- r_$sortie[startsWith(r_$sortie, "  ECHEC : ")]
+verifier("appels à git : system2(\"git\", ...) n'est relevé qu'une fois (G1, pas G2)",
+         if (r_$statut == 1L && length(echecs_) == 1L && grepl("(G1,", echecs_, fixed = TRUE, useBytes = TRUE) &&
+             !any(grepl("(G2,", echecs_, fixed = TRUE, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
+d_ <- arbre_git_(list(`ecriture/sous.R` = "r <- system2(\"git\", \"log\")"))
+verifier("appels à git : un sous-dossier de tests/mesures/ est lu (écart nommé avec son chemin)",
+         echoue(controle("git_dans_mesures.R", shQuote(d_)), "tests/mesures/ecriture/sous.R:1 :"))
+unlink(d_, recursive = TRUE)
+d_ <- arbre_git_(list(
+  outils_etat_arbre.R = "r <- system2(\"git\", \"status\")",
+  `a.R` = c("# system2(\"git\", \"status\") : commentaire", "cat(\"git indisponible\\n\")",
+            "cat(sprintf(\"Tete git : %s\", \"x\"))", "source('outils_etat_arbre.R'); e <- etat_arbre(\".\")",
+            "r <- system2(\"nproc\", stdout = TRUE)", "s <- system2(\"gh\", c(\"api\", \"x\"))",
+            "t <- system2(\"echo\", \"git\\u00e9\")", "u <- system2(\"echo\", \"xgit status\")",
+            "v <- system2(\"echo\", \"GIT status\")"),
+  `lisezmoi.md` = "system2(\"git\")"))
+verifier("appels à git : commentaire, message mentionnant git hors d'un appel de processus (cat(\"git indisponible\")), autres commandes, aide appelée par son nom et fichier non R : aucun écart",
+         passe(controle("git_dans_mesures.R", shQuote(d_))))
+unlink(d_, recursive = TRUE)
+# Contrôle vide, dossier absent, fichier illisible : échecs nommés.
+d_ <- arbre_git_(list(`lisezmoi.md` = "x"))
+verifier("appels à git : tests/mesures/ sans fichier R : contrôle vide, échec",
+         echoue(controle("git_dans_mesures.R", shQuote(d_)), "aucun fichier R lu sous tests/mesures"))
+unlink(d_, recursive = TRUE)
+d_ <- tempfile("git_mesures_"); dir.create(d_)
+verifier("appels à git : racine sans tests/mesures/ : échec",
+         echoue(controle("git_dans_mesures.R", shQuote(d_)), "dossier absent : tests/mesures"))
+unlink(d_, recursive = TRUE)
+d_ <- arbre_git_(list(`casse.R` = "x <- (1"))
+verifier("appels à git : fichier qui ne s'analyse pas : échec nommé (lecture impossible)",
+         echoue(controle("git_dans_mesures.R", shQuote(d_)), "lecture impossible"))
+unlink(d_, recursive = TRUE)
+# Sous la locale C : lecture en UTF-8, fichier à nom et chaîne non ASCII, écart relevé.
+d_ <- arbre_git_(list(`eprouve.R` = c("m <- \"Tête consignée : état\"", "r <- system2(\"git\", \"status\")")))
+r_ <- sous_C("git_dans_mesures.R", shQuote(d_))
+verifier("appels à git : sous LC_ALL=C, un fichier à chaîne non ASCII est lu et l'écart est relevé, sans avertissement",
+         if (r_$statut == 1L && any(grepl("1 fichier(s) lu(s)", r_$sortie, fixed = TRUE, useBytes = TRUE)) &&
+             any(grepl(":2 : appel direct à git (G1", r_$sortie, fixed = TRUE, useBytes = TRUE)) &&
+             !any(grepl("Warning|Avertissement|unable to translate", r_$sortie, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
+rm(arbre_git_)

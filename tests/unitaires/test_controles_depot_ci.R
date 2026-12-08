@@ -232,10 +232,10 @@ verifier("invariant des recettes : fonction englobante = définition de premier 
                    c("2:f", "5:g", "6:K", "7:<premier niveau>")))
 
 # --- tablexp sous la locale C (issue #66) -------------------------------------
-# Le contrôle complet (deux installations, R1 à R12 sous C et sous UTF-8) dure
-# une trentaine de secondes : il est une étape de la CI, non rejouée ici. Seul
-# le chemin d'échec bon marché l'est : une racine sans package sort en code 1
-# et nomme l'installation en échec.
+# Le contrôle complet (deux installations, tous les plans de plans_reference()
+# sous C et sous UTF-8) dure une trentaine de secondes : il est une étape de la
+# CI, non rejouée ici. Seul le chemin d'échec bon marché l'est : une racine sans
+# package sort en code 1 et nomme l'installation en échec.
 
 racine_sans_package <- tempfile("racine_sans_package_")
 dir.create(racine_sans_package)
@@ -275,12 +275,13 @@ verifier("locale C : ecart_octets() — longueurs inégales à préfixe commun (
                      "longueurs 8 et 5 octets ; premier octet différent : 6 (ligne 2)"))
 
 # --- tablexp sous une locale latin-1 (issue #115) -------------------------------
-# Comme pour la locale C : le contrôle complet (deux installations, R1 à R12 et
-# quatre jeux de segments sous latin-1 et sous UTF-8) est une étape de la CI,
-# non rejouée ici. Chemins d'échec bon marché : racine sans package (la locale
-# est générée par localedef, l'installation sous latin-1 échoue et est nommée) ;
-# localedef introuvable (PATH réduit à sh, sed, uname, rm, que le script R
-# lance) : échec nommé, jamais un saut silencieux du contrôle.
+# Comme pour la locale C : le contrôle complet (deux installations, tous les
+# plans de plans_reference() et quatre jeux de segments sous latin-1 et sous
+# UTF-8) est une étape de la CI, non rejouée ici. Chemins d'échec bon marché :
+# racine sans package (la locale est générée par localedef, l'installation sous
+# latin-1 échoue et est nommée) ; localedef introuvable (PATH réduit à sh, sed,
+# uname, rm, que le script R lance) : échec nommé, jamais un saut silencieux du
+# contrôle.
 # Ces deux tests dépendent de l'environnement et se sautent, avec leur raison,
 # quand il ne le permet pas : le premier hors POSIX ou si la locale latin-1 ne
 # peut pas être générée (critère de locale_latin1.R : generer_locale_latin1()

@@ -15,11 +15,11 @@
 #       en_US.UTF-8 : sondée comme le harnais) ;
 #    2. dans un sous-processus par bibliothèque, sous la locale de son
 #       installation, qui vérifie d'abord que la session est bien en C (resp.
-#       en UTF-8) : pour R1 à R17 (plans_reference() de
+#       en UTF-8) : pour tous les plans de plans_reference() (de
 #       tests/reference/outils_reference.R, sur l'entrée de chaque plan :
-#       jeu_reference(), jeu_reference_defauts() pour R9,
-#       agregats_reference() pour R13, #169, ou
-#       stocks_reference() pour R14, #180), construire_table(), puis
+#       jeu_reference() ; jeu_reference_defauts() pour R9 et R22 ;
+#       agregats_reference() pour R13 (#169) et R17 ; stocks_reference() pour
+#       R14 (#180)), construire_table(), puis
 #       ecrire_fiche(x$fiche) et ecrire_plan(x$fiche$plan), relus par
 #       lire_fiche() et lire_plan() : aller-retour identical(), et réécriture
 #       de l'objet relu identique octet à octet au texte écrit ; rapport figé
@@ -47,12 +47,11 @@
 #       (Gompertz-Makeham, logistique, constante ; #156, M500), dont le nom
 #       et la source doivent être marqués UTF-8 (sinon refus
 #       chaine_codage_indetermine à l'écriture de la fiche) : fiche, plan
-#       et rapport figé, comme pour R1 à R17 ;
-#    3. les textes (fiche, plan et rapport figé de R1 à R17 et des trois constructions
-#       synthétiques, bilan du rejeu et
-#       messages de refus de R1, messages de refus par module) écrits sous C
-#       et sous UTF-8 sont comparés
-#       octet à octet. Aucune
+#       et rapport figé, comme pour tous les plans de plans_reference() ;
+#    3. les textes (fiche, plan et rapport figé de tous les plans de
+#       plans_reference() et des trois constructions synthétiques, bilan du
+#       rejeu et messages de refus de R1, messages de refus par module)
+#       écrits sous C et sous UTF-8 sont comparés octet à octet. Aucune
 #       différence n'est admise : à entrées, rôles, plan et graine identiques
 #       sur la même machine, la locale ne change aucun octet de la fiche, du
 #       plan ni du rapport, empreinte du
@@ -117,7 +116,7 @@ locale_utf8_disponible <- function(candidats = LOCALES_UTF8) {
 
 environnement_locale <- function(locale) c(LC_ALL = locale, LANG = locale, LC_CTYPE = locale)
 
-# --- sous-processus : R1 à R17, fiche et plan --------------------------------
+# --- sous-processus : tous les plans de plans_reference(), fiche et plan --------------
 
 # Cellules du bilan du rejeu qui mêlent un gabarit non ASCII du moteur à un nom
 # ou une valeur citée de la fiche ou des données (revue finale de B24, constats

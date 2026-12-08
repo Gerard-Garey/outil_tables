@@ -274,6 +274,46 @@ for (fils in if (POSIX) c(1, 2) else 1) {
 }
 unlink(d, recursive = TRUE)
 
+# #488 : cat_octets(), définie une fois dans le harnais. Sous la locale C, une
+# chaîne marquée UTF-8 sort de la console en octets UTF-8 (sans « <U+00E9> ») ;
+# pour un fichier (file =), la conduite de base::cat() est gardée (octets
+# identiques à ceux de base::cat()) ; en locale UTF-8, octets inchangés.
+temoin_cat <- c(
+  'x <- rawToChar(as.raw(c(0xc3, 0xa9))); Encoding(x) <- "UTF-8"',
+  'cat_octets("console:", x, "\n")',
+  'f1 <- tempfile(); f2 <- tempfile()',
+  'cat_octets("a", x, file = f1); base::cat("a", x, file = f2)',
+  'cat_octets("b", x, file = f1, append = TRUE); base::cat("b", x, file = f2, append = TRUE)',
+  'cat("fichier identique a base::cat :", identical(readBin(f1, "raw", 99L), readBin(f2, "raw", 99L)), "\n")',
+  'bilan()')
+for (loc in list(list(env = "LC_ALL=C", nom = "LC_ALL=C"), list(env = "LC_ALL=C.UTF-8", nom = "LC_ALL=C.UTF-8"))) {
+  r <- temoin(temoin_cat, env = loc$env)
+  verifier(sprintf("cat_octets, %s : console en octets UTF-8 sans <U+00E9>, fichier comme base::cat() (#488)", loc$nom),
+           if (r$statut == 0L && contient(r, paste0("console: ", e_aigu)) && !contient(r, "<U+00E9>") &&
+               contient(r, "fichier identique a base::cat : TRUE")) TRUE else decrire(r))
+}
+
+# #489 : les lignes de bilan de la comparaison aux références
+# (imprimer_comparaison(), tests/reference/outils_reference.R, chargé par
+# parse(encoding = "UTF-8")) écrites par cat_octets() : sous la locale C, octets
+# UTF-8 sans « <U+00E9> » ni « <c3> » ; la batterie de reproductibilité
+# l'emploie pour toute sa sortie console (cat <- cat_octets).
+temoin_comparaison <- c(
+  sprintf('for (e in parse(%s, encoding = "UTF-8", keep.source = FALSE)) eval(e, globalenv())',
+          deparse(file.path(RACINE, "tests", "reference", "outils_reference.R"))),
+  'g <- list(types = setNames(list("character"), CHEMIN_EMPREINTE_DONNEES), valeurs = setNames(list("abc"), CHEMIN_EMPREINTE_DONNEES))',
+  'r <- comparer_references(g, g)',
+  'cat_octets(imprimer_comparaison(r, sprintf("  -- %s : objet recalcul\\u00e9 (r\\u00e9gime : %s)", "R1", "constat")), sep = "\\n")',
+  'bilan()')
+for (loc in list(list(env = "LC_ALL=C", nom = "LC_ALL=C"), list(env = "LC_ALL=C.UTF-8", nom = "LC_ALL=C.UTF-8"))) {
+  r <- temoin(temoin_comparaison, env = loc$env)
+  verifier(sprintf("cat_octets, %s : lignes de imprimer_comparaison() en octets UTF-8, sans <U+ ni <c3> (#489)", loc$nom),
+           if (r$statut == 0L && contient(r, paste0("objet recalcul", e_aigu, " (r", e_aigu, "gime : constat)")) &&
+               contient(r, paste0("R", e_aigu, "gime de la comparaison : strict")) &&
+               contient(r, paste0("Bilan : 1 grandeur(s) compar", e_aigu, "e(s)")) &&
+               !contient(r, "<U+") && !contient(r, "<c3>")) TRUE else decrire(r))
+}
+
 # --- natures d'un échec attendu (audit de #8, m3) ----------------------------
 
 refus_temoin <- 'structure(class = c("refus_tablexp", "error", "condition"), list(message = "refus", call = NULL, motif = "role_absent"))'
@@ -338,6 +378,55 @@ verifier("proche() : NaN égal à NaN, NA égal à NA",
          isTRUE(proche(c(NaN, NA), c(NaN, NA), rel = 0, abs = 0)))
 r <- temoin(c('verifier(c("a", "b"), TRUE)', "bilan()"))
 verifier("témoin : nom d'assertion de longueur 2 -> code non nul", r$statut != 0L)
+
+# --- nom de test sans durée mesurée (#487) -----------------------------------
+
+# Un nom qui contient une durée mesurée (nombre décimal à point suivi de « s »)
+# est un ECHEC, quel que soit le résultat de l'expression, y compris pour un
+# échec attendu ; les bornes écrites en dur (entier, virgule décimale) passent.
+# Les noms ci-dessous sont des littéraux de témoins : aucun ne contient lui-même
+# une durée à point décimal suivie de « s ».
+r <- temoin(c('verifier(sprintf("constat ; graine 1 ; %.1f s)", 0.9), TRUE)', "bilan()"))
+verifier("témoin : nom qui contient une durée mesurée en fin de parenthèse -> code non nul, 1 échec, message explicite",
+         r$statut != 0L && grepl("; 1 échec(s) ;", ligne_bilan(r), fixed = TRUE, useBytes = TRUE) &&
+           any(grepl("durée mesurée", r$sortie, fixed = TRUE, useBytes = TRUE)))
+r <- temoin(c('verifier(sprintf("constat ; %.2f s", 12.4), TRUE)', "bilan()"))
+verifier("témoin : nom qui se termine par une durée mesurée -> code non nul", r$statut != 0L)
+r <- temoin(c('verifier(sprintf("C3a (valeur calculée, %.2f s) = spécification", 0.05), TRUE)', "bilan()"))
+verifier("témoin : nom qui contient une durée mesurée au milieu -> code non nul", r$statut != 0L)
+r <- temoin(c('echec_attendu(sprintf("défaut ; %.1f s", 3.1), "#8", FALSE)', "bilan()"))
+verifier("témoin : échec attendu dont le nom contient une durée mesurée -> code non nul", r$statut != 0L)
+r <- temoin(c('verifier("python3 dort 5 s, délai 1 s ; texte « n.n s » (2,5 s) ; 30 s par appel ; 5 s)", TRUE)',
+              'verifier("seconde : 1.5 secondes de borne", TRUE)', "bilan()"))
+verifier("témoin : bornes écrites en dur (entier, virgule décimale, mot « secondes ») -> code 0",
+         r$statut == 0L && grepl("; 0 échec(s) ;", ligne_bilan(r), fixed = TRUE, useBytes = TRUE))
+r <- temoin(c('verifier("seuil 1.5 série ; écart 2.5 s.e. ; v 1.5 sé ; 0.5 sd", TRUE)', "bilan()"))
+verifier("témoin : « 1.5 série », « 2.5 s.e. », « 1.5 sé », « 0.5 sd » ne sont pas des durées -> code 0",
+         r$statut == 0L && grepl("; 0 échec(s) ;", ligne_bilan(r), fixed = TRUE, useBytes = TRUE))
+verifier("MOTIF_DUREE_MESUREE : durées reconnues (fin, espace, virgule, parenthèse, point-virgule, point final), faux amis écartés",
+         all(grepl(MOTIF_DUREE_MESUREE, c("c 1.5 s", "c 1.5 s,", "c 1.5 s)", "c ; 0.9 s)", "c 1.5 s ;", "c 1.5 s."), useBytes = TRUE)) &&
+           !any(grepl(MOTIF_DUREE_MESUREE, c("seuil 1.5 sé", "v 1.5 série", "R 4.3.3 sur", "0.5 sd", "écart 2.5 s.e.", "5 s", "2,5 s"), useBytes = TRUE)))
+verifier("MOTIF_DUREE_MESUREE : forme collée, notation scientifique, espace insécable, saut de ligne final ou médian, point-virgule collé reconnus ; entiers, « 1e5 série », « 12s », « 1e-3 sd » écartés",
+         all(grepl(MOTIF_DUREE_MESUREE, c("c 1.5s", "c ; 1.5s)", "c 1e-3 s", "c 1.23e-02 s)", "c 1.5E3s", "c 1.5\u00a0s", "c 1.5 s\n", "c 1.5 s.\n", "c 1.5 s \n", "c 1.5s;", "c 1.5 s\nsuite"), useBytes = TRUE)) &&
+           !any(grepl(MOTIF_DUREE_MESUREE, c("c 5 s", "c 30 s par appel", "c 12s", "c 1e5 série", "c 1e-3 sd", "c 1.5 s.e.\n", "c 1.5 secondes"), useBytes = TRUE)))
+r <- temoin(c('verifier("durées collée 1.5s ; scientifique 1.2e-3 s", TRUE)', "bilan()"))
+verifier("témoin : durée collée ou en notation scientifique dans un nom -> code non nul",
+         r$statut != 0L && any(grepl("durée mesurée", r$sortie, fixed = TRUE, useBytes = TRUE)))
+# Valeur de retour : le statut enregistré (nom à durée mesurée -> FALSE, bien que expr vaille TRUE).
+r <- temoin(c('a <- verifier(sprintf("c ; %.1f s", 0.9), TRUE)', 'b <- verifier("c sans durée", TRUE)',
+              'c <- echec_attendu(sprintf("d ; %.1f s", 0.9), "#8", FALSE)', 'e <- echec_attendu("d sans durée", "#8", FALSE)',
+              'cat("RETOUR", a, b, c, e, "\n")', "bilan()"))
+verifier("verifier() et echec_attendu() rendent le statut enregistré : FALSE pour un nom à durée mesurée, TRUE sinon (ok, attendu)",
+         any(grepl("RETOUR FALSE TRUE FALSE TRUE", r$sortie, fixed = TRUE, useBytes = TRUE)))
+verifier("avec_duree() : durée insérée avant la parenthèse finale, ou ajoutée en fin sans parenthèse",
+         identical(avec_duree("constat (a ; b)", 1.234), "constat (a ; b ; 1.2 s)") &&
+           identical(avec_duree("constat (a ; b)", 1.234, chiffres = 2L), "constat (a ; b ; 1.23 s)") &&
+           identical(avec_duree("constat (a ; b)", 1.234, parenthese = FALSE), "constat (a ; b) ; 1.2 s"))
+verifier("avec_duree() : la ligne sans durée, sans parenthèse finale, est refusée si parenthese = TRUE",
+         inherits(tryCatch(avec_duree("constat", 1), error = function(e) e), "error"))
+verifier("avec_duree() : la ligne qu'elle rend n'est pas un nom admis, la ligne qu'elle prend en est un",
+         grepl(MOTIF_DUREE_MESUREE, avec_duree("constat (a)", 0.9), useBytes = TRUE) &&
+           !grepl(MOTIF_DUREE_MESUREE, "constat (a)", useBytes = TRUE))
 
 # --- constats résiduels d'audit de #8 (R1, R4, R5, R6, valeurs d'echec_attendu)
 
