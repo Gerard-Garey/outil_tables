@@ -2969,8 +2969,8 @@ groupe par étape, «~les quatre bornes~» désignant \code{borne\_inf\_exacte},
 \textcolor{financeblue}{\textbf{Grandeurs}} &
 \textcolor{financeblue}{\textbf{Justification}} \\
 \endhead
-exacte & \code{donnees/}~: \code{diagnostics/releves/poids\_exclusions/evenements} (sommes d'entiers, R13~; seule exception à la règle des dénombrements, issue~\#199)~; \code{exposition/}~: \code{resultat/exposition/exposition\_jours}, \code{diagnostics/exposition\_jours}, \code{diagnostics/exposition\_imputee\_jours} (somme de différences de jours entiers, R14), \code{parametres/delai\_declaration}~; \code{brut/}~: \code{parametres/niveau}, \code{parametres/tolerance\_effectif}, \code{niveau}~; \code{positionnement/}~: \code{plage\_ages} et \code{niveau} (paramètres et écho du plan), \code{resultat/cellules/qx\_table} et \code{resultat/table\_positionnee/qx\_reference}~; \code{homogeneite/}~: \code{plage\_ages}, \code{tranches\_age} et \code{replications} (paramètres et écho du plan), \code{resultat/monte\_carlo/replications} et, recopies des constantes du package (issue~\#218), \code{parametres/} \code{niveau\_ecart\_minimal}, \code{puissance\_ecart\_minimal} et \code{seuil\_ecart\_minimal}~; \code{validation/}~: \code{plage\_ages}, \code{tranches\_age}, \code{niveau}, \code{replications} (paramètres et écho du plan), \code{parametres/n\_max\_wilcoxon\_exact}, \code{parametres/n\_max\_runs\_exact}, \code{resultat/cellules/qx\_table} et \code{resultat/monte\_carlo/replications}~; \code{importance\_exclusions/}~: \code{niveau} (paramètre et écho du plan), \code{resultat/retraits/exposition\_jours\_retiree}, \code{resultat/cellules\_niveau\_a} et \code{\_b/exposition\_jours\_retiree}~; \code{fiche/}~: \code{plan/delai\_declaration}, \code{hypotheses\_brut/niveau}, \code{hypotheses\_brut/tolerance\_effectif}~; \code{lissage/}~: \code{plage\_ages}, \code{ordre\_difference}, \code{niveau}, \code{parametre\_lissage} et \code{intervalle\_lissage} (paramètres et écho du plan), \code{parametres/constantes/valeur}~; \code{coherence\_regularite/}~: \code{plage\_ages} et \code{ordres} (paramètres et écho du plan), \code{resultat/regularite/ordre}, \code{resultat/ages/qx}, \code{resultat/ordre\_segments/g\_superieure} et \code{g\_inferieure} (recopies de \code{qx}, lignes de nature \code{finale} comprises)~; \code{table/sorties/pas}~; \code{fermeture/}~: \code{niveau}, \code{age\_raccordement}, \code{age\_fin\_table}, \code{age\_min\_ajustement}, \code{age\_max\_ajustement} (paramètres et écho du plan), \code{parametres/plage\_table\_construite} (issue~\#430, R18), \code{ages\_sensibilite}, \code{taux\_techniques}, \code{variantes\_age\_fin\_table}, \code{variante\_age\_raccordement}, \code{variante\_age\_fin\_table}, \code{variante\_age\_min\_ajustement}, \code{variante\_age\_max\_ajustement} (paramètres et écho du plan), \code{resultat/sensibilite/taux} (recopie des taux déclarés~; issue~\#432, R18 et R19), \code{age\_terminal}, \code{force\_terminale}, \code{decalage\_debut\_fenetre\_pente}, \code{decalage\_fin\_fenetre\_pente} (paramètres et écho du plan), \code{resultat/segments/force\_terminale} (valeur déclarée recopiée) et \code{resultat/segments/centre\_fenetre\_pente} ($(l + u + 1)/2$, demi-entier exact~; procédure de type Coale-Kisker, issue~\#433, R20)~; \code{table\_unique/}~: \code{poids\_hommes}, \code{age\_depart}, \code{effectif\_depart} et \code{niveau} (paramètres et écho du plan), \code{resultat/tables/poids\_hommes} (poids déclaré recopié) et \code{resultat/tables/ecart\_relatif\_max\_arrondi} (nul par construction sous l'arrondi \code{aucun}~; issues~\#450 et~\#484, R21 et R22) & doubles à valeur entière ou déclarée, ou recopiée sans opération d'une table reçue (\code{qx\_table}, \code{qx\_reference})~: aucun bruit possible \\
-$10^{-14}$ & \code{donnees/diagnostics/releves/poids\_exclusions/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (sommes de valeurs reçues, R13)~; \code{exposition/resultat/exposition/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (déclarée, sommée par cellule, R13), \code{complement\_initial\_cellule}, \code{complement\_initial\_fenetre}~; \code{brut/resultat/}~: \code{poisson/exposition\_centrale}, \code{poisson/taux}, \code{binomial/exposition\_initiale}, \code{binomial/taux}, \code{kaplan\_meier\_sauts/age\_exact}, \code{kaplan\_meier\_sauts/}\allowbreak\code{variance\_log\_survie\_cellule}~; \code{positionnement/}~: \code{resultat/cellules/exposition\_centrale}, \code{diagnostics/exposition\_hors\_plage}~; \code{homogeneite/}~: \code{resultat/segments/} \code{exposition\_centrale}, \code{attendus} et \code{rapport\_observes\_attendus}, \code{diagnostics/exposition\_hors\_plage}~; \code{validation/}~: \code{resultat/cellules/} \code{exposition\_centrale} et \code{taux\_brut}, \code{diagnostics/exposition\_hors\_plage}~; \code{importance\_exclusions/resultat/}~: \code{retraits/exposition\_centrale\_retiree}, \code{cellules\_niveau\_a} et \code{\_b/} \code{exposition\_centrale\_retiree}, \code{exposition\_centrale\_conservee}, \code{taux\_conserves} et \code{attendus\_comparateur\_1}, \code{smr\_comparateur\_1/} \code{rapport\_variance} et \code{exposition\_centrale\_sans\_exposition\_retenue}, \code{smr\_comparateur\_2/exposition\_centrale\_hors\_plage}~; \code{lissage/}~: \code{diagnostics/exposition\_centrale\_hors\_plage}, \code{diagnostics/exposition\_initiale\_hors\_plage}, \code{resultat/table\_lissee/poids}~; \code{coherence\_regularite/resultat/}~: \code{ages/delta1}, \code{ages/delta2} et \code{ordre\_segments/ecart} (classe de complétude~: leurs éléments sont jugés par la règle absolue, classe \code{abs\_1e-12}~; lignes de nature \code{finale} comprises)~; \code{fermeture/resultat/}~: \code{segments/exposition\_au\_dela\_fin\_table}, \code{observations\_ages/exposition\_centrale} et \code{exposition\_initiale} (expositions sommées, issue~\#430), \code{segments/exposition\_ajustement} (exposition centrale sommée sur la plage d'ajustement de Kannisto~K2, issue~\#431, R19)~; \code{table\_unique/resultat/}~: \code{part\_observee/part\_hommes\_evenements} et, sous \code{structure\_sexe/}, \code{structure\_sexe\_age/} et \code{structure\_sexe\_globale/}, \code{part\_hommes\_evenements} et \code{part\_non\_renseigne\_evenements} (quotients de décomptes entiers), \code{structure\_sexe\_globale/} \code{exposition\_centrale\_hommes}, \code{\_femmes}, \code{\_non\_renseigne}, \code{exposition\_centrale}, \code{part\_hommes\_exposition\_centrale} et \code{part\_non\_renseigne\_exposition\_centrale} (sommes et parts globales), \code{informativite\_sexe/} \code{exposition\_centrale\_non\_renseigne} et \code{exposition\_centrale\_hors\_comparateur} (issues~\#450, \#491 et~\#484, R21 et R22) & arithmétique IEEE de base, ordre des opérations fixé par le code \\
+exacte & \code{donnees/}~: \code{diagnostics/releves/poids\_exclusions/evenements} (sommes d'entiers, R13~; seule exception à la règle des dénombrements, issue~\#199)~; \code{exposition/}~: \code{resultat/exposition/exposition\_jours}, \code{diagnostics/exposition\_jours}, \code{diagnostics/exposition\_imputee\_jours} (somme de différences de jours entiers, R14), \code{parametres/delai\_declaration}~; \code{brut/}~: \code{parametres/niveau}, \code{parametres/tolerance\_effectif}, \code{niveau}~; \code{positionnement/}~: \code{plage\_ages} et \code{niveau} (paramètres et écho du plan), \code{resultat/cellules/qx\_table} et \code{resultat/table\_positionnee/qx\_reference}~; \code{homogeneite/}~: \code{plage\_ages}, \code{tranches\_age} et \code{replications} (paramètres et écho du plan), \code{resultat/monte\_carlo/replications} et, recopies des constantes du package (issue~\#218), \code{parametres/} \code{niveau\_ecart\_minimal}, \code{puissance\_ecart\_minimal} et \code{seuil\_ecart\_minimal}~; \code{validation/}~: \code{plage\_ages}, \code{tranches\_age}, \code{niveau}, \code{replications} (paramètres et écho du plan), \code{parametres/n\_max\_wilcoxon\_exact}, \code{parametres/n\_max\_runs\_exact}, \code{resultat/cellules/qx\_table} et \code{resultat/monte\_carlo/replications}~; \code{importance\_exclusions/}~: \code{niveau} (paramètre et écho du plan), \code{resultat/retraits/exposition\_jours\_retiree}, \code{resultat/cellules\_niveau\_a} et \code{\_b/exposition\_jours\_retiree}~; \code{fiche/}~: \code{plan/delai\_declaration}, \code{hypotheses\_brut/niveau}, \code{hypotheses\_brut/tolerance\_effectif}~; \code{lissage/}~: \code{plage\_ages}, \code{ordre\_difference}, \code{niveau}, \code{parametre\_lissage} et \code{intervalle\_lissage} (paramètres et écho du plan), \code{parametres/constantes/valeur}~; \code{coherence\_regularite/}~: \code{plage\_ages} et \code{ordres} (paramètres et écho du plan), \code{resultat/regularite/ordre}, \code{resultat/ages/qx}, \code{resultat/ordre\_segments/g\_superieure} et \code{g\_inferieure} (recopies de \code{qx}, lignes des natures \code{finale} et \code{unique} comprises)~; \code{table/sorties/pas}~; \code{fermeture/}~: \code{niveau}, \code{age\_raccordement}, \code{age\_fin\_table}, \code{age\_min\_ajustement}, \code{age\_max\_ajustement} (paramètres et écho du plan), \code{parametres/plage\_table\_construite} (issue~\#430, R18), \code{ages\_sensibilite}, \code{taux\_techniques}, \code{variantes\_age\_fin\_table}, \code{variante\_age\_raccordement}, \code{variante\_age\_fin\_table}, \code{variante\_age\_min\_ajustement}, \code{variante\_age\_max\_ajustement} (paramètres et écho du plan), \code{resultat/sensibilite/taux} (recopie des taux déclarés~; issue~\#432, R18 et R19), \code{age\_terminal}, \code{force\_terminale}, \code{decalage\_debut\_fenetre\_pente}, \code{decalage\_fin\_fenetre\_pente} (paramètres et écho du plan), \code{resultat/segments/force\_terminale} (valeur déclarée recopiée) et \code{resultat/segments/centre\_fenetre\_pente} ($(l + u + 1)/2$, demi-entier exact~; procédure de type Coale-Kisker, issue~\#433, R20)~; \code{table\_unique/}~: \code{poids\_hommes}, \code{age\_depart}, \code{effectif\_depart} et \code{niveau} (paramètres et écho du plan), \code{resultat/tables/poids\_hommes} (poids déclaré recopié) et \code{resultat/tables/ecart\_relatif\_max\_arrondi} (nul par construction sous l'arrondi \code{aucun}~; issues~\#450 et~\#484, R21 et R22) & doubles à valeur entière ou déclarée, ou recopiée sans opération d'une table reçue (\code{qx\_table}, \code{qx\_reference})~: aucun bruit possible \\
+$10^{-14}$ & \code{donnees/diagnostics/releves/poids\_exclusions/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (sommes de valeurs reçues, R13)~; \code{exposition/resultat/exposition/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (déclarée, sommée par cellule, R13), \code{complement\_initial\_cellule}, \code{complement\_initial\_fenetre}~; \code{brut/resultat/}~: \code{poisson/exposition\_centrale}, \code{poisson/taux}, \code{binomial/exposition\_initiale}, \code{binomial/taux}, \code{kaplan\_meier\_sauts/age\_exact}, \code{kaplan\_meier\_sauts/}\allowbreak\code{variance\_log\_survie\_cellule}~; \code{positionnement/}~: \code{resultat/cellules/exposition\_centrale}, \code{diagnostics/exposition\_hors\_plage}~; \code{homogeneite/}~: \code{resultat/segments/} \code{exposition\_centrale}, \code{attendus} et \code{rapport\_observes\_attendus}, \code{diagnostics/exposition\_hors\_plage}~; \code{validation/}~: \code{resultat/cellules/} \code{exposition\_centrale} et \code{taux\_brut}, \code{diagnostics/exposition\_hors\_plage}~; \code{importance\_exclusions/resultat/}~: \code{retraits/exposition\_centrale\_retiree}, \code{cellules\_niveau\_a} et \code{\_b/} \code{exposition\_centrale\_retiree}, \code{exposition\_centrale\_conservee}, \code{taux\_conserves} et \code{attendus\_comparateur\_1}, \code{smr\_comparateur\_1/} \code{rapport\_variance} et \code{exposition\_centrale\_sans\_exposition\_retenue}, \code{smr\_comparateur\_2/exposition\_centrale\_hors\_plage}~; \code{lissage/}~: \code{diagnostics/exposition\_centrale\_hors\_plage}, \code{diagnostics/exposition\_initiale\_hors\_plage}, \code{resultat/table\_lissee/poids}~; \code{coherence\_regularite/resultat/}~: \code{ages/delta1}, \code{ages/delta2} et \code{ordre\_segments/ecart} (classe de complétude~: leurs éléments sont jugés par la règle absolue, classe \code{abs\_1e-12}~; lignes des natures \code{finale} et \code{unique} comprises)~; \code{fermeture/resultat/}~: \code{segments/exposition\_au\_dela\_fin\_table}, \code{observations\_ages/exposition\_centrale} et \code{exposition\_initiale} (expositions sommées, issue~\#430), \code{segments/exposition\_ajustement} (exposition centrale sommée sur la plage d'ajustement de Kannisto~K2, issue~\#431, R19)~; \code{table\_unique/resultat/}~: \code{part\_observee/part\_hommes\_evenements} et, sous \code{structure\_sexe/}, \code{structure\_sexe\_age/} et \code{structure\_sexe\_globale/}, \code{part\_hommes\_evenements} et \code{part\_non\_renseigne\_evenements} (quotients de décomptes entiers), \code{structure\_sexe\_globale/} \code{exposition\_centrale\_hommes}, \code{\_femmes}, \code{\_non\_renseigne}, \code{exposition\_centrale}, \code{part\_hommes\_exposition\_centrale} et \code{part\_non\_renseigne\_exposition\_centrale} (sommes et parts globales), \code{informativite\_sexe/} \code{exposition\_centrale\_non\_renseigne} et \code{exposition\_centrale\_hors\_comparateur} (issues~\#450, \#491 et~\#484, R21 et R22) & arithmétique IEEE de base, ordre des opérations fixé par le code \\
 $10^{-12}$ & \code{brut/resultat/}~: \code{poisson/} les quatre bornes, \code{probabilite} et ses quatre bornes (\code{probabilite\_borne\_\ldots}), \code{binomial/} les quatre bornes, \code{kaplan\_meier/} \code{taux}, \code{variance}, \code{borne\_inf\_asymptotique} et \code{borne\_sup\_asymptotique}, \code{kaplan\_meier\_sauts/survie\_cellule}~; \code{positionnement/resultat/}~: \code{smr/} \code{attendus}, \code{smr} et les quatre bornes, \code{cellules/} \code{taux\_table} et \code{attendus}, \code{table\_positionnee/} \code{qx} et les quatre bornes~; \code{homogeneite/resultat/tests/}~: \code{p\_exacte}, \code{p\_monte\_carlo} et \code{erreur\_monte\_carlo}~; \code{validation/resultat/}~: \code{cellules/} \code{taux\_table}, \code{smr\_positionnement} et \code{taux\_positionne} (présentes sous la seule relation \code{positionnee}), \code{attendus}, \code{probabilite\_brute}, \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance}, \code{fluctuation\_inf\_exacte}, \code{fluctuation\_sup\_exacte}, \code{fluctuation\_inf\_asymptotique} et \code{fluctuation\_sup\_asymptotique}, \code{statistiques/valeur}, \code{sous\_groupes/} \code{attendus}, \code{smr}, \code{borne\_inf\_exacte}, \code{borne\_sup\_exacte}, \code{p\_inferieure}, \code{p\_superieure}, \code{p\_centrale}, \code{p\_inferieure\_asymptotique}, \code{p\_superieure\_asymptotique} et \code{p\_centrale\_asymptotique} (approximation normale par \code{pnorm}, issue~\#178~; \code{NA} dans R8 à R10, donc exercées par les seuls tests unitaires), la ligne \code{smr}/\code{ecart} de \code{statistiques/valeur} étant seule de son vecteur jugée par la règle absolue (classe \code{abs\_1e-10}), comme tous les éléments de \code{cellules/} \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance} et \code{fluctuation\_inf\_asymptotique} (issue~\#385)~; \code{importance\_exclusions/resultat/}~: \code{smr\_comparateur\_1/} et \code{smr\_comparateur\_2/} \code{attendus}, \code{smr} et les quatre bornes, \code{smr\_comparateur\_2/} \code{attendus\_conserves} et \code{smr\_conserves}~; \code{lissage/resultat/segments/}~: \code{fidelite} et \code{critere} (sous~(a) seule, jamais itérés)~; \code{validation/parametres/ddl\_effectifs/}~: \code{ddl\_effectifs} et \code{ddl\_effectifs\_retenus} (option~($\delta$), ci-dessous)~; \code{fermeture/resultat/}~: \code{ajustement\_ages/exposition\_centrale} (exposition centrale sommée par âge de la plage d'ajustement, reclassée de $10^{-14}$ après mesure sous permutation des lignes de l'entrée de R19), \code{segments/depart\_ln\_b} et \code{depart\_c} (départ de Kannisto~K2, forme close sur des sommes~; issue~\#431, R19)~; \code{table\_unique/resultat/}~: \code{part\_observee/} \code{exposition\_centrale\_hommes}, \code{exposition\_centrale} et \code{part\_hommes\_exposition\_centrale}, et, sous \code{structure\_sexe/} et \code{structure\_sexe\_age/}, \code{exposition\_centrale\_hommes}, \code{\_femmes}, \code{\_non\_renseigne}, \code{exposition\_centrale}, \code{part\_hommes\_exposition\_centrale} et \code{part\_non\_renseigne\_exposition\_centrale} (sommes d'exposition par âge et leurs rapports, reclassés de $10^{-14}$~: marges de 1,8 à 3,3 seulement à $10^{-14}$ sous vingt-trois permutations des lignes de R21 et R22, \emph{constat de mesure} hors plateforme de référence, rapporté par l'ADR 0009, annotation du 08/12/2026, (e)), \code{informativite\_sexe/} \code{attendus}, \code{rapport\_oa}, \code{borne\_inf} et \code{borne\_sup} (\code{qgamma}~; issues~\#450, \#491 et~\#484, R21 et R22) & fonctions spéciales (\code{qgamma}, \code{qbeta}) et fonctions mathématiques de la bibliothèque du système (\code{exp}, \code{log}, \code{log1p}, \code{expm1}), dont la variante peut dépendre du processeur (sans écart mesuré sur trois modèles munis de FMA, non mesurée sans FMA~; ADR 0009, annotation du 19/10/2026, conséquence 3)~; pour \code{homogeneite/}\allowbreak\code{resultat/}\allowbreak\code{tests/}\allowbreak\code{p\_exacte}, conditionnement en $\pi = E_g / E_{\text{strate}}$~; la différence $O - A$ n'intervient que dans la frontière, tenue à \code{TOLERANCE\_}\allowbreak\code{RESIDU\_NUL}~$\times A_1$ près, et non dans la valeur, donc sans annulation (avis d'\code{actuary} du 08/11/2026)~; à réexaminer ($10^{-10}$) si un jeu de référence atteint environ $10^6$ décès par strate en queue lointaine \\
 $10^{-10}$ & \code{homogeneite/resultat/}~: \code{tests/} \code{statistique} et \code{p\_asymptotique}, \code{segments/z}, \code{ecart\_minimal/} \code{theta\_80\_superieur} et \code{theta\_80\_inferieur} (issue~\#218)~; \code{coherence\_regularite/resultat/regularite/}~: \code{regularite}, \code{r\_estime} et \code{regularite\_r} (issue~\#243) & pour \code{coherence\_}\allowbreak\code{regularite}~: agrégats ($S_z$, somme des carrés des différences d'ordre~$z$~; $r$ et $S^r$), non des différences élément par élément, donc sous la règle relative~; écarts relatifs mesurés sous permutation des lignes de l'entrée de R15 jusqu'à $9{,}65 \cdot 10^{-13}$ (vingt-trois permutations, \emph{constat de mesure}), que $10^{-12}$ ne couvrirait que 1,04~fois~: la règle «~dix fois l'écart maximal~» donne $10^{-10}$ (ADR 0009, annotation du 26/11/2026, (d)~1, sur la remesure d'\code{actuary-}\allowbreak\code{approfondi}). Pour \code{homogeneite}~: annulation dans $U = O - A$, différence de deux grandeurs proches (écart relatif de $U$ de l'ordre de $\varepsilon A / |U|$), puis $T = U^{\top}V^{-}U$ par élimination sans soustraction de $V$ réduite (depuis l'issue~\#334, section~\ref{sec:homogeneite}~; jusque-là, résolution d'un système linéaire par \code{solve()}, LAPACK de référence de la plateforme), $z = U/\sqrt{v}$, $v$ formée par sommes hors diagonale, et \code{pchisq()} (décision du mainteneur du 08/11/2026, sur avis d'\code{actuary}~; ADR 0009, seconde annotation du 08/11/2026, (a))~; $\theta_{80}$, racine par \code{uniroot()} en $u = \log\theta$ de $\lambda_s = \lambda_{80}$, $\lambda_s$ étant la même quantité que cette statistique appliquée à $\delta_s(\theta)$, calculée sans soustraction depuis le 19/11/2026 (section~\ref{sec:homogeneite}), reste dans sa classe, avec deux termes d'erreur, tous deux relatifs sur $\theta_{80}$~: (1)~l'erreur de résolution, au plus $(4|\log\theta| + 1)\,\varepsilon$, $\varepsilon$ = \code{.Machine\$double.eps} étant la tolérance de \code{uniroot()} (critère d'arrêt de \code{zeroin}, demi-largeur de l'encadrement au plus $2\varepsilon|u| + \mathrm{tol}/2$, lu dans les sources de R~4.3.3, fichier \code{src/}\allowbreak\code{library/}\allowbreak\code{stats/}\allowbreak\code{src/}\allowbreak\code{zeroin.c}~; la borne suppose l'arrêt sur ce critère et non au nombre maximal d'itérations de \code{uniroot()}~; dans ce dernier cas, la branche est à l'état \code{precision\_}\allowbreak\code{insuffisante}, sans signal ni avertissement, issue~\#339), soit au plus $9{,}1 \cdot 10^{-13}$ sur tout le domaine de la recherche ($|u| \le 1024$)~; (2)~la transmission de l'erreur de $\lambda_s$~: une erreur relative $\varepsilon$ de $\lambda_s$ se transmet à $\theta_{80}$ en $\varepsilon\,|\theta - 1|\,\bigl(1 + \pi(\theta - 1)\bigr)/(2\theta)$ à deux segments en strate unique ($\pi$, part de l'exposition centrale du segment dans la strate~; $\varepsilon\,|\theta - 1|/2$ au premier ordre), la résolution amortissant l'erreur (facteur inférieur à~1 pour toute valeur de $\pi$ dans $[0~; 1]$) si et seulement si $\theta_{80} \in \left]1/3~; 3\right[$, le maximum en $\pi$ étant atteint en $\pi = 1$ sur la branche~$+$ ($(\theta - 1)/2$) et en $\pi = 0$ sur la branche~$-$ ($(1 - \theta)/(2\theta)$)~; hors de cette plage, le facteur croît comme $\pi\theta/2$ quand $\theta \to \infty$ et comme $(1 - \pi)/(2\theta)$ quand $\theta \to 0$~; le calcul sans soustraction réduit l'erreur de $\lambda_s$, non ce facteur~: écart relatif des huit $\theta_{80}$ de R11 et R12 à une référence calculée en précision étendue (80 chiffres), $1{,}0 \cdot 10^{-15}$ au plus avant la correction et $1{,}4 \cdot 10^{-16}$ au plus après (remesure d'\code{actuary} du 20/11/2026 sur les références régénérées, $\lambda_{80}$ prise à sa valeur en double précision~; script hors dépôt, rapporté)~; réexamen si un plan de référence donne $\theta_{80}$ hors de $\left]1/3~; 3\right[$, si la tolérance de \code{uniroot()}, la variable de résolution ou la postcondition (\code{TOLERANCE\_}\allowbreak\code{ECART\_}\allowbreak\code{MINIMAL}) change, ou si un plan de référence porte un segment à l'état \code{precision\_}\allowbreak\code{insuffisante} (avis d'\code{actuary} du 19/11/2026~; ADR 0009, annotation du 19/11/2026, seconde annotation du 19/11/2026, et troisième annotation du 19/11/2026, point~(f)) \\
 \code{optimi}\allowbreak\code{sation} ($10^{-3}$) & \code{lissage/resultat/table\_lissee/}~: \code{qx}, \code{borne\_inf\_credibilite}, \code{borne\_sup\_credibilite}, \code{levier}~; \code{lissage/resultat/segments/}~: \code{parametre\_lissage}, \code{ddl\_effectifs}, \code{regularite}, \code{laml}, \code{deviance\_penalisee}, \code{residu\_conservation\_0}, \code{residu\_conservation\_1} (ces deux résidus~: classe de complétude, leurs éléments étant jugés par la règle absolue, classe \code{abs\_1e-10})~; \code{table/}~: \code{valeurs/qx} (classe la plus large des producteurs, par décision~: M652, R5), \code{valeurs/intensite} (jamais plus stricte que \code{qx}), \code{zone\_fermee/l\_fin\_sur\_l\_raccordement}~; \code{fermeture/resultat/}~: \code{segments/} \code{c\_estime}, \code{r2\_centre}, \code{q\_raccordement}, \code{q\_avant\_raccordement}, \code{discontinuite}, \code{ages\_fermes/qx}, \code{remplacement/} \code{qx\_construite}, \code{qx\_fermee}, \code{rapport}, \code{observations\_ages/} \code{attendus}, \code{rapport\_oa}, \code{observations\_groupes/} \code{attendus}, \code{rapport\_oa}, \code{borne\_inf}, \code{borne\_sup} (grandeurs calculées sur la table construite, lissée sous R18~; issue~\#430)~; Kannisto~K2 (issue~\#431, R19~; \code{c\_estime}, ci-dessus, porte aussi K2 et~K1)~: \code{table/intensite\_analytique/valeur} (jamais plus stricte que \code{ln\_b\_estime} et \code{c\_estime}), \code{fermeture/resultat/segments/} \code{ln\_b\_estime}, \code{erreur\_type\_ln\_b}, \code{erreur\_type\_c}, \code{covariance\_ln\_b\_c}, les quatre bornes des intervalles normaux des paramètres, \code{deviance}, \code{survie\_loi\_fin\_sur\_raccordement}, \code{fermeture/resultat/ajustement\_ages/} \code{force\_cellule} et ses deux bornes, \code{attendus}, \code{residu\_pearson}, \code{residu\_deviance} (grandeurs issues du Newton-Raphson de~K2)~; sensibilité (issue~\#432, R18 et R19)~: \code{fermeture/resultat/sensibilite\_variantes/} \code{c\_estime}, \code{ln\_b\_estime}, \code{l\_fin\_sur\_l\_raccordement}, \code{majorant\_reste\_relatif}, \code{fermeture/resultat/sensibilite/} \code{valeur}, \code{part\_zone\_fermee}, \code{valeur\_table\_finale}, \code{ecart\_relatif} et \code{ecart} (ce dernier~: classe de complétude, ses éléments étant jugés par la règle absolue, classe \code{abs\_1e-12}) (grandeurs calculées sur la table lissée et sur la fermeture ajustée)~; procédure de type Coale-Kisker (issue~\#433, R20)~: \code{fermeture/resultat/segments/} \code{force\_ancrage}, \code{force\_debut\_fenetre\_pente}, \code{force\_fin\_fenetre\_pente}, \code{pente\_pivot} et \code{courbure}, \code{fermeture/resultat/sensibilite\_variantes/} \code{pente\_pivot} et \code{courbure} (forces lues sur la table lissée et grandeurs qui en dérivent~; classe relative fragile pour \code{courbure} près de~0, cas quasi gompertzien, réserve de la spécification)~; table unique (issue~\#450, R21)~: \code{table\_unique/resultat/valeurs\_combinees/} \code{qx}, \code{qx\_sans\_arrondi}, \code{lx}, \code{lx\_avant\_arrondi} et \code{part\_hommes}, \code{table\_unique/resultat/tables\_par\_sexe/qx} (fonctions des $q$ de la table lissée et fermée~; les recopies de $q$ prennent la classe de leur source) & grandeurs issues d'un calcul itératif arrêté sur un critère ou d'une optimisation (Whittaker-Henderson~(b), $\hat\lambda$ argmax d'une LAML plate)~: une perturbation de l'ordre de l'arrondi déplace le point d'arrêt~; valeur fixée par mesure (ci-dessous~; ADR 0017, point~8~; ADR 0009, annotation du 12/11/2026) \\
@@ -5831,16 +5831,18 @@ l'étape productrice~; puis \code{controler\_table\_finale()} en contrôle
 le contrat avant tout lecteur, toute violation étant une erreur de
 programmation (section~\ref{sec:table-finale}). La valeur est passée en
 valeur à l'étape \code{coherence\_regularite} quand une fermeture est au
-plan (nature \code{finale}, section~\ref{sec:coherence-regularite}), puis
+plan (argument \code{finale}~: nature \code{finale}, section~\ref{sec:coherence-regularite}), puis
 rangée dans \code{x\$table}~; sans étape productrice, \code{x\$table}
 vaut \code{NULL} (section~\ref{sec:objet-resultat}). Sous la voie~A de
 la table unique (ADR 0022, points~3.1 à~3.5, décision M802~; issue~\#450),
 cette première valeur est celle des \emph{tables finales par sexe}~: elle
-est passée en valeur à l'étape \code{table\_unique} et à l'étape
-\code{coherence\_regularite}, et un second appel de \code{table\_finale()},
-juste après l'étape \code{table\_unique}, assemble la table unique, que
-\code{controler\_table\_finale()} contrôle à son tour et qui est rangée
-dans \code{x\$table}. Le second appel a lieu si et seulement si le
+est passée en valeur à l'étape \code{table\_unique} et, sous une
+fermeture, à l'étape \code{coherence\_regularite}~; un second appel de
+\code{table\_finale()}, juste après l'étape \code{table\_unique}, assemble
+la table unique, que \code{controler\_table\_finale()} contrôle à son tour,
+qui est passée en valeur à l'étape \code{coherence\_regularite}, fermeture
+au plan ou non (argument \code{unique}~: nature \code{unique}~;
+issue~\#492), et qui est rangée dans \code{x\$table}. Le second appel a lieu si et seulement si le
 \code{resultat} de l'étape porte des valeurs combinées (élément
 \code{valeurs\_combinees})~: l'orchestration teste cette propriété du
 résultat, jamais la valeur de la voie (section~\ref{sec:table-finale}).
@@ -18108,7 +18110,9 @@ fidélité aux observations de l'étape \code{validation} ne couvrent donc
 pas la zone fermée~; l'étape \code{fermeture} en restitue les
 observations, sans verdict (section~\ref{sec:fermeture-observations}), et
 la cohérence des taux est restituée sur toute la table finale, zone fermée
-comprise (section~\ref{sec:coherence-regularite}). La fermeture ne lisse
+comprise~: sur les tables finales par sexe sous la voie~A de la table
+unique, la table unique étant évaluée à part (nature \code{unique}~; E2.27,
+(3)~(f)~; section~\ref{sec:coherence-regularite}). La fermeture ne lisse
 pas le raccord, ne choisit aucun âge (ni $x_r$, ni $\omega$, ni la plage
 d'ajustement) et n'attribue à $\omega$ et à $q_\omega = 1$ aucun statut
 statistique~: c'est une \textbf{convention déclarée de l'outil, qu'aucun
@@ -19802,7 +19806,9 @@ sites). La valeur du premier passage est
 passée en valeur aux lecteurs qui s'exécutent ensuite (étape
 \code{table\_unique}, nature \code{finale} de
 \code{coherence\_regularite}), puis rangée dans l'objet, sauf sous la
-voie~A, où l'objet reçoit la valeur du second passage.
+voie~A, où l'objet reçoit la valeur du second passage, passée aussi en
+valeur à \code{coherence\_regularite} (nature \code{unique},
+section~\ref{sec:coherence-regularite}~; issue~\#492).
 \code{x\$table} se recalcule à partir de \code{x\$etapes}~: les valeurs de
 la zone fermée sont dans \code{etapes\$fermeture\$resultat\$ages\_fermes},
 les valeurs combinées dans
@@ -20951,6 +20957,12 @@ par sexe) est hors de la v1 (issue~\#485, décision M783).\par}
 fermée, sensibilité) et la nature \code{finale} de la cohérence portent
 sur les tables finales par sexe~: «~la table finale~» s'y lit «~la table
 finale du sexe~» (\code{CONTEXT.md}, «~Tables finales par sexe~»). La
+table unique elle-même est évaluée par la nature \code{unique} de la
+cohérence, fermeture au plan ou non~: croissance des taux et de leurs
+différences premières (II.1) sur toute son étendue, sous les deux
+grandeurs, ordre déclaré sur \code{segment} (II.3) par choix de l'outil,
+sans régularité $S_z$ (section~\ref{sec:coherence-regularite}~;
+issue~\#492). La
 validation lit toujours la table construite par sexe~: aucun test de
 fidélité ne porte sur la table unique, dont la pondération est une
 convention, si bien qu'un écart entre observés et attendus sur la
@@ -25833,6 +25845,10 @@ sa clé dans le paramètre \code{tables\_reference}. Les segments sont,
 pour la table construite, ceux de ses lignes~; pour une table de
 référence, ses modalités de sexe, dans l'ordre de \code{SEXES\_TABLE}.
 L'étape lit $g_x$ = \code{qx} de chaque table, sur la plage déclarée.
+S'y ajoutent, entre la table construite et les tables de référence, la
+table de nature \code{finale} sous une fermeture et la table de nature
+\code{unique} sous une table unique par combinaison, évaluées sur toute
+leur étendue (ci-dessous).
 
 \medskip
 {\sloppy\noindent
@@ -25860,7 +25876,100 @@ applicable que les données ne permettent pas. En zone fermée, des
 différences premières non croissantes sont \textbf{attendues par la
 forme} aux très grands âges (II.1, p.~37, qui excepte les âges très
 élevés)~: aucun verdict. Sans fermeture, la sortie est identique,
-structure comprise, à celle de l'étape sans cet argument.\par}
+structure comprise, à celle de l'étape sans cet argument. Sous la voie~A
+de la table unique (section~\ref{sec:table-unique}~; ADR 0022,
+point~7.2), la valeur passée à \code{finale} est celle du premier passage
+de \code{table\_finale()}, les \emph{tables finales par sexe}, et non
+\code{x\$table}, qui est la table unique~: la nature \code{finale} les
+évalue sans qu'une ligne de son calcul change (mesuré sur le plan R21~:
+\code{ages}, \code{coherence}, \code{ordre\_segments},
+\code{ordre\_segments\_synthese} et \code{regularite}, lignes de nature
+\code{unique} retirées, \code{identical()} à ceux du même plan sans
+l'étape \code{table\_unique}), et seuls son nom et le statut de sa colonne
+\code{etat} prennent une variante (ci-dessous, «~Table de nature
+\code{unique}~»).\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Table de nature \code{unique}} (issue~\#492~; E2.12, E2.27,
+(3)~(f)~; ADR 0022, points~7.1 à~7.4 et~15.3~; décisions M781, Q8~(a),
+M807 et M809, F). Si et seulement si \code{x\$table} est une table
+unique par combinaison (voie~A, second passage de \code{table\_finale()},
+section~\ref{sec:table-finale}), l'orchestration passe en valeur cette
+table unique construite par l'outil à \code{calculer\_coherence\_regularite()}
+(argument \code{unique}, \code{NULL} sinon), qui la lit par ses clés
+(\code{unique\$cles}, hors \code{transition}) et par nom de colonne dans
+\code{unique\$valeurs}, sans lire ni \code{etapes\$table\_unique} ni
+l'objet. La fermeture n'est pas requise~: sans elle, la nature
+\code{unique} suit la table construite, sans nature \code{finale}. Sous
+la voie~B, aucune nature n'est ajoutée~: la table finale y est une table
+finale ordinaire, que la nature \code{finale} évalue sous une fermeture
+(ADR 0022, point~7.1). La nature \code{unique} est évaluée après la nature
+\code{finale} et avant les tables de référence, une série par table
+unique (par modalité de \code{segment} s'il est déclaré), dans l'ordre de
+ses lignes, \textbf{sur toute son étendue}~: du premier âge au dernier,
+$\omega^U$ compris sous une fermeture, quelle que soit la
+\code{plage\_ages} de l'étape. Ses valeurs et ses états sont ceux de
+\code{x\$table}, recopiés (\code{identical()} sur R21). Y sont
+restitués~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{C1 et C2} (II.1) âge par âge, avec l'état de chaque âge
+    de la table unique, \textbf{sous les deux grandeurs}. Sous
+    \code{combinaison\_lx}, la croissance des taux n'est pas héritée des
+    tables finales par sexe (contre-exemple exact,
+    section~\ref{sec:table-unique}, «~Pas de croissance garantie en
+    $l_x$~»)~; sous \code{combinaison\_qx}, elle l'est aux âges où les deux
+    tables par sexe la présentent, la réciproque étant fausse~: évaluer
+    la table unique n'est donc pas redondant (ADR 0022, point~7.3, réponse
+    (d) d'\code{actuary}). Aux âges de fin de table distincts ($\omega_H
+    \neq \omega_F$, combinaison en $l_x$), $q^U$ au plus petit $\omega$
+    contient la part $\pi$ de la convention $q_\omega = 1$ de ce sexe, et
+    une décroissance de $q^U$ est possible à l'âge suivant
+    (section~\ref{sec:table-unique}, «~Âges de fin de table
+    distincts~»)~; elle est restituée comme tout défaut de C1, sans
+    verdict. Sur R21 ($\omega_H = 120$, $\omega_F = 130$), la croissance
+    est en défaut à huit âges, dont l'âge~120, et la croissance des
+    différences premières à seize (décomptes
+    \code{unique\_croissance\_en\_defaut} et
+    \code{unique\_differences\_en\_defaut}~; \emph{constat de mesure},
+    même valeur dans la référence R21)~;
+  \item \textbf{C3} (II.3) \textbf{par choix de l'outil} (décision M807),
+    pour les triplets dont la variable est une clé de la table unique,
+    soit \code{segment}~: aux âges communs aux deux segments, avec les
+    états des deux séries. La lecture de II.3 par
+    \code{regulatory-approfondi} vise les tables construites pour chaque
+    segment, ici les tables par sexe (Lignes directrices, chap.~4, II.3,
+    p.~37-38~; ADR 0022, point~7.3, lecture (L-a), \emph{rapportée})~;
+    sous cette lecture, dont la relecture sur source reste ouverte
+    (ADR 0022, point~15.4), le texte ne prescrit pas cette évaluation, retenue parce que
+    l'ordre entre segments \textbf{n'est pas hérité} des tables par sexe
+    dès que les poids déclarés ou les parts implicites des hommes
+    diffèrent d'un segment à l'autre. Contre-exemples exacts
+    d'\code{actuary} (ADR 0022, point~7.3), vérifiés par les tests~: en
+    $q_x$, segment $a$ ($q^H = 0{,}02$, $q^F = 0{,}01$, $w = 0{,}9$)
+    $\to q^U = 0{,}019$ et segment $b$ ($0{,}03$~; $0{,}015$~; $w =
+    0{,}1$) $\to q^U = 0{,}0165$, l'ordre des tables par sexe s'inversant
+    sur la table unique~; en $l_x$, $w = 0{,}5$ pour les deux, à l'âge~0
+    $a$ ($0{,}1$~; $0{,}1$) et $b$ ($0{,}9$~; $0{,}1$), à l'âge~1 $a$ et $b$
+    ($0{,}5$~; $0{,}1$), d'où $\pi^b_1 = 0{,}1$, $q^U_1 = 0{,}14$ pour $b$
+    contre $0{,}30$ pour $a$. Un triplet sur \code{sexe}, variable absente
+    des clés de la table unique, y est \textbf{sans objet}~: une ligne de
+    synthèse à l'état \code{sans\_objet} (\code{ETATS\_ORDRE\_SEGMENTS}),
+    \code{cle} et \code{autres} à \code{NA}, aucun âge examiné, sans refus,
+    sur le précédent des tables de référence sans les deux modalités
+    (M415)~; le même triplet reste évalué sur les natures
+    \code{construite} et \code{finale}~;
+  \item \textbf{aucune ligne de régularité}~: $S_z$ y serait dominé par
+    les sauts en $\omega^U$ et, sous des âges de fin de table distincts, à
+    l'âge de fin de table du sexe dont $\omega$ est le plus petit~;
+    l'absence est dite par une ligne des statuts.
+\end{itemize}
+Aucun verdict, aucun avertissement. Le statut de chaque grandeur est
+celui des critères (ci-dessous, «~Statuts~»)~: C1 et C3 exacts sur les
+valeurs enregistrées de la table unique, qui sont elles-mêmes des valeurs
+en double d'une formule exacte (section~\ref{sec:table-unique},
+«~Statut~»). Sans table unique par combinaison, la sortie est identique,
+structure comprise, à celle de l'étape sans l'argument \code{unique}.\par}
 
 \medskip
 {\sloppy\noindent
@@ -25934,7 +26043,10 @@ x_{\sup}]$~:
     propriété n'est attendue que «~si les groupes constitués par les hommes
     et les femmes ont des distributions comparables vis-à-vis des autres
     critères influant sur le risque de mortalité~» (p.~38)~; un défaut
-    appelle une explication~;
+    appelle une explication. Sur les natures \code{finale} et
+    \code{unique}, aux âges communs aux deux segments (ci-dessus)~;
+    sur la nature \code{unique}, triplets sur \code{segment} seulement,
+    par choix de l'outil~;
   \item \textbf{C4, régularité} (III.1)~: $S_z = \sum_{x = x_{\inf}}^{x_{\sup}
     - z} (\Delta^z g_x)^2$, sans poids, sur $m_z = x_{\sup} - x_{\inf} - z
     + 1$ termes (colonne \code{termes}), pour chaque $z$ de \code{ordres},
@@ -25965,18 +26077,29 @@ Aucune exception d'âge n'est appliquée.
 \textbf{Résultat} (\code{etapes\$coherence\_regularite}). \code{parametres}~:
 les paramètres du plan, \code{tables} (une ligne par table évaluée~:
 \code{nature} = \code{construite}, \code{finale} (ligne qui suit celle
-de la table construite, seulement si l'étape \code{fermeture} est au plan)
+de la table construite, seulement si l'étape \code{fermeture} est au plan),
+\code{unique} (ligne qui suit celle de nature \code{finale}, ou celle de
+la table construite sans fermeture, seulement sous une table unique par
+combinaison)
 ou \code{reference}, \code{cle},
-\code{NA} pour les tables construite et finale, \code{nom},
+\code{NA} pour les natures construite, finale et unique, \code{nom},
 \code{NOM\_TABLE\_CONSTRUITE} pour la table construite,
-\code{NOM\_TABLE\_FINALE} pour la table finale, \code{statut}, \code{source},
+\code{NOM\_TABLE\_FINALE} pour la table finale, remplacé sous une table
+unique par \code{NOM\_TABLE\_FINALE\_PAR\_SEXE} («~tables finales par
+sexe (recalculées depuis les étapes~; x\$table est la table unique), zone
+fermée comprise~»), \code{NOM\_TABLE\_UNIQUE} pour la nature
+\code{unique} («~table unique construite par l'outil (x\$table),
+combinaison des tables finales par sexe~»~; textes (h1), ADR 0022,
+point~15.3), \code{statut}, \code{source},
 \code{convention\_age}, la convention retenue pour la table construite et
 \code{MENTION\_CONVENTION\_TABLE\_REFERENCE} pour une table de référence,
 l'objet n'en portant pas, \code{sexes}), la référence de méthode
 (\code{REFERENCE\_METHODE\_COHERENCE\_REGULARITE}) et les statuts
 (\code{STATUTS\_COHERENCE\_REGULARITE}, suivis de
 \code{STATUTS\_FINALE\_COHERENCE} quand la nature \code{finale} est
-évaluée). \code{resultat}~: \code{ages}
+évaluée, puis de \code{STATUTS\_UNIQUE\_COHERENCE} quand la nature
+\code{unique} l'est~: 7, 11 ou 17 lignes sur R15, R18 et R21).
+\code{resultat}~: \code{ages}
 (par table, segment et âge~: $g$, $\delta_1$, $\delta_2$ et les deux
 inégalités), \code{coherence} (synthèse par table et segment~: paires
 examinées, nombre et liste des âges en défaut pour C1 et C2),
@@ -25985,14 +26108,23 @@ examinées, nombre et liste des âges en défaut pour C1 et C2),
 défaut, état), \code{regularite} (par table, segment et ordre~:
 \code{termes}, $S_z$, $\hat r$, $S^r$, état). \code{diagnostics}~:
 décomptes des tables, segments, âges, défauts et états. Aucun
-avertissement. Quand la nature \code{finale} est évaluée, et seulement
-alors, \code{ages} gagne une colonne \code{etat} (état de l'âge dans la
-table finale, \code{NA} sur les lignes des natures \code{construite} et
-\code{reference}) et \code{ordre\_segments} deux colonnes
-\code{etat\_superieure} et \code{etat\_inferieure}~; les diagnostics
-existants restent calculés sur les natures \code{construite} et
-\code{reference} seules, et des décomptes propres à la nature
-\code{finale} s'y ajoutent (préfixe \code{finale\_}).\par}
+avertissement. Quand la nature \code{finale} ou la nature \code{unique}
+est évaluée, et seulement alors, \code{ages} gagne une colonne \code{etat}
+(état de l'âge dans la table finale, dans la table finale du sexe sous une
+table unique, ou dans la table unique~; \code{NA} sur les lignes des
+natures \code{construite} et \code{reference}) et \code{ordre\_segments}
+deux colonnes \code{etat\_superieure} et \code{etat\_inferieure}~; les
+diagnostics existants restent calculés sur les natures \code{construite}
+et \code{reference} seules, et des décomptes propres aux natures
+\code{finale} (préfixe \code{finale\_}~: segments, âges, défauts de C1,
+de C2 et de C3) et \code{unique} (préfixe \code{unique\_}~: les mêmes,
+plus \code{unique\_ordre\_segments\_sans\_objet}, nombre de triplets sans
+objet sur la nature \code{unique}) s'y ajoutent. La colonne
+\code{segment} de \code{ages} et de \code{coherence}, libellé des clés
+de la série, ne porte sur les lignes de nature \code{unique} que les clés
+de la table unique, sans le sexe~: «~segment = \ldots~», ou «~sans
+segmentation~» quand \code{segment} n'est pas déclaré~; le résultat n'a
+pas de colonne \code{sexe}.\par}
 
 \medskip
 \noindent
@@ -26010,7 +26142,37 @@ flottante. Nature \code{finale} (\code{STATUTS\_FINALE\_COHERENCE},
 quatre lignes)~: état de l'âge recopié de \code{x\$table}~; différences
 premières non croissantes attendues par la forme en zone fermée~; ordre
 déclaré aux âges communs aux deux segments~; régularité non évaluée~;
-aucun verdict.
+aucun verdict. Sous une table unique, le statut de la colonne \code{etat}
+de la nature \code{finale} est remplacé par
+\code{STATUT\_ETAT\_FINALE\_PAR\_SEXE}~: état de l'âge dans la table
+finale du sexe, recopié des tables finales par sexe~; \code{NA} sur les
+lignes des natures \code{construite} et \code{reference}~; sur les lignes
+de nature \code{unique}, état de la table unique (texte (h2), ADR 0022,
+point~15.3, complété au commit de l'issue~\#492, ci-dessous). Nature
+\code{unique} (\code{STATUTS\_UNIQUE\_COHERENCE}, six lignes, textes (h2)
+et (h3), ADR 0022, point~15.3)~: état de l'âge recopié de \code{x\$table}
+(\code{fin\_de\_table} au plus grand $\omega$, sinon l'état le plus
+éloigné de l'observation parmi les sexes qui contribuent à l'âge~;
+\code{estimee}~: la valeur ne dépend que de valeurs à l'état
+\code{estimee} des tables finales par sexe)~; croissance non héritée
+sous une combinaison en $l_x$, héritée sous une combinaison en $q_x$ aux
+âges où les deux tables par sexe la présentent, la réciproque étant
+fausse~; différences premières non croissantes attendues en zone fermée
+des tables par sexe (II.1, p.~37), auxquelles s'ajoutent, aux âges de
+raccordement des sexes, la rencontre d'une valeur estimée et d'une valeur
+de la loi de fermeture et, en $l_x$, la variation de la part implicite
+des hommes et la fin de table du sexe dont $\omega$ est le plus petit~;
+$\omega$ distincts (décroissance possible de $q^U$ après le plus petit
+$\omega$)~; ordre sur \code{segment} évalué par choix de l'outil, ordre
+sur \code{sexe} sans objet~; $S_z$ non évalué~; aucun verdict.
+\emph{Écarts aux textes (h2) proposés} (ADR 0022, point~15.3, textes non
+visés par l'acceptation~; visa d'\code{actuary} au commit de
+l'issue~\#492)~: pour la nature \code{finale}, (h2) disait «~NA sur les
+lignes des natures construite, reference et unique~», alors que la
+colonne \code{etat} est renseignée sur les lignes de nature
+\code{unique}, par l'état de la table unique (constaté sur R21)~; le
+texte retenu le dit~; pour la nature \code{unique}, (h2) est complété de
+«~NA sur les lignes des natures construite et reference~».
 
 \medskip
 \noindent
@@ -26052,7 +26214,24 @@ avec la table \code{tv} en comparaison~; R18 y ajoute la nature
 (sortie identique sans fermeture, structure comprise~; colonnes d'état,
 étendue propre à chaque segment, paires aux âges communs, aucune ligne de
 régularité~; défauts de C2 attendus en zone fermée sur une table
-écrite à la main).\par}
+écrite à la main). La nature \code{unique} est vérifiée dans
+\code{tests/unitaires/test\_table\_unique.R} (tests TU10, sur
+valeurs calculées à la main)~:
+séries recopiées de \code{x\$table}, place après la nature \code{finale},
+aucune ligne de régularité, noms (h1) et statuts (h2) et (h3) de
+l'état, des différences premières et de $S_z$ à la lettre, synthèse
+\code{sans\_objet} d'un ordre sur \code{sexe}, décomptes
+\code{unique\_}~; sans l'étape \code{table\_unique}, nom et statut de la
+nature \code{finale} inchangés~; sans fermeture, nature \code{unique}
+après la table construite, sans nature \code{finale}~; contre-exemple
+de croissance en $l_x$ de la spécification (test~9)~; $\omega$
+distincts~; contre-exemples de II.3 en $q_x$ et en $l_x$, en défaut sur
+la nature \code{unique} et vérifiés sur la nature \code{finale}~; II.1
+sous \code{combinaison\_qx} et ordre sur \code{segment} aux âges communs.
+TU7 vérifie que la nature \code{finale} lit, sous la voie~A, les tables
+finales par sexe. Le plan de référence R21 (section~\ref{sec:table-unique})
+fige les natures \code{finale} et \code{unique} sur une construction
+fermée par Kannisto~K2 à $\omega$ distincts.\par}
 
 \subsection{Étape \code{importance\_exclusions}}
 \label{sec:importance-exclusions}
@@ -27130,13 +27309,17 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{MENTION\_CONVENTION\_TABLE\_REFERENCE} & constante & --- & convention d'âge restituée pour une table de référence évaluée~: «~non portée par la table de référence~» \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_CONSTRUITE} & constante & --- & nom restitué de la table construite, sans nom d'étape productrice \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_FINALE} & constante & --- & nom restitué de la table de nature \code{finale} (table finale \code{x\$table}, zone fermée comprise), évaluée seulement si l'étape \code{fermeture} est au plan (section~\ref{sec:coherence-regularite}) \\
-\catalogue{fonctions-validation}{STATUTS\_FINALE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: quatre statuts propres à la nature \code{finale} (état, différences croissantes, ordre entre segments, régularité non évaluée), ajoutés à \code{STATUTS\_COHERENCE\_}\allowbreak\code{REGULARITE} quand elle est évaluée \\
+\catalogue{fonctions-validation}{NOM\_TABLE\_FINALE\_PAR\_SEXE} & constante & --- & variante du nom précédent sous une table unique par combinaison, choisie par la présence de l'argument \code{unique}~: les tables finales par sexe, \code{x\$table} étant la table unique (texte (h1), ADR 0022, point~15.3~; issue~\#492) \\
+\catalogue{fonctions-validation}{STATUT\_ETAT\_FINALE\_PAR\_SEXE} & constante & --- & variante du statut de la colonne \code{etat} de la nature \code{finale} sous une table unique~: état de la table finale du sexe, \code{NA} sur les natures construite et de référence, état de la table unique sur les lignes de nature \code{unique} (texte (h2) amendé, section~\ref{sec:coherence-regularite}~; issue~\#492) \\
+\catalogue{fonctions-validation}{NOM\_TABLE\_UNIQUE} & constante & --- & nom restitué de la table de nature \code{unique}~: la table unique construite par l'outil (\code{x\$table}), combinaison des tables finales par sexe (texte (h1)~; issue~\#492) \\
+\catalogue{fonctions-validation}{STATUTS\_UNIQUE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: six statuts propres à la nature \code{unique} (état, croissance, différences croissantes, $\omega$ distincts, ordre entre segments par choix de l'outil, régularité non évaluée~; textes (h2) et (h3)), ajoutés après ceux de la nature \code{finale} quand elle est évaluée (section~\ref{sec:coherence-regularite}~; issue~\#492) \\
+\catalogue{fonctions-validation}{STATUTS\_FINALE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: quatre statuts propres à la nature \code{finale} (état, différences croissantes, ordre entre segments, régularité non évaluée), ajoutés à \code{STATUTS\_COHERENCE\_}\allowbreak\code{REGULARITE} quand elle est évaluée~; sous une table unique, statut de l'état remplacé par sa variante (entrée ci-dessus) \\
 \catalogue{fonctions-validation}{ETATS\_REGULARITE} & constante & --- & états d'une ligne de régularité (C5)~: \code{produite}, \code{differences\_nulles}, \code{r\_hors\_domaine} \\
 \catalogue{fonctions-validation}{ETATS\_ORDRE\_SEGMENTS} & constante & --- & états d'une ligne de synthèse de l'ordre entre segments~: \code{produite}, \code{sans\_objet} \\
 \catalogue{fonctions-validation}{STATUTS\_COHERENCE\_REGULARITE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: statuts de C1 à C5 (section~\ref{sec:coherence-regularite}) \\
 \catalogue{fonctions-validation}{controler\_parametres\_coherence\_regularite()} & interne & paramètres de l'étape, segmentation, plage de l'étape productrice (\code{NULL} sans elle) & \code{TRUE} invisible, ou le premier des six refus de valeur, dans l'ordre~; appelée par \code{valider\_plan()} seule \\
 \catalogue{fonctions-validation}{controler\_entrees\_coherence\_regularite()} & interne & table, clé, plage & \code{TRUE} invisible, ou refus \code{table\_annee\_}\allowbreak\code{non\_admise}, \code{table\_generation\_}\allowbreak\code{non\_admise} puis \code{plage\_ages\_}\allowbreak\code{hors\_table}~; appelée par \code{controler\_entrees()} pour chaque clé \\
-\catalogue{fonctions-validation}{calculer\_coherence\_regularite()} & interne & table construite, tables citées, segmentation, paramètres, convention retenue, table finale (\code{NULL} sans fermeture) & fonction d'étape \code{coherence\_regularite}~: C1 à C5, nature \code{finale} sous une fermeture (C1 à C3 sur toute son étendue, sans régularité), paramètres, résultat, diagnostics, aucun avertissement~; refus \code{ordre\_modalite\_}\allowbreak\code{absente} \\
+\catalogue{fonctions-validation}{calculer\_coherence\_regularite()} & interne & table construite, tables citées, segmentation, paramètres, convention retenue, table finale (\code{NULL} sans fermeture~; tables finales par sexe sous une table unique), table unique par combinaison (\code{unique}, \code{NULL} sinon~; issue~\#492) & fonction d'étape \code{coherence\_regularite}~: C1 à C5, nature \code{finale} sous une fermeture (C1 à C3 sur toute son étendue, sans régularité), nature \code{unique} sous une table unique par combinaison (C1 et C2 sur toute son étendue, C3 sur \code{segment}, sans régularité), paramètres, résultat, diagnostics, aucun avertissement~; refus \code{ordre\_modalite\_}\allowbreak\code{absente} \\
 \catalogue{fonctions-validation}{MOTIFS\_MESURABLES\_IMPORTANCE} & constante & --- & motifs mesurables~: \code{id\_contrat\_manquant}, \code{contrat\_duplique} (ce dernier en unité tête seulement~; section~\ref{sec:importance-exclusions}) \\
 \catalogue{fonctions-validation}{CLES\_MOTIFS\_IMPORTANCE} & constante & --- & motif $\to$ clé de cellule qu'il rend manquante~: \code{sexe} pour \code{sexe\_manquant} et \code{sexe\_hors\_modalites}, \code{segment} pour \code{segment\_manquant} \\
 \catalogue{fonctions-validation}{ETATS\_EVENEMENTS\_EXCLUS} & constante & --- & les cinq états des déclarations d'une ligne exclue \\
@@ -29680,7 +29863,7 @@ restituée en entier, y compris ce qu'elle recopie d'une étape.
 \code{etape\_fermeture} & Étape fermeture~: âge de raccordement, âge de fin de table, zone fermée, observations en zone fermée et sensibilité des espérances de vie et des facteurs de rente (variantes de fermeture) & etape & étape \code{fermeture}~: \code{etapes/fermeture}, précédée d'un paragraphe fixe de portée (ci-dessous~; section~\ref{sec:fermeture}) \\
 \code{etape\_table\_}\allowbreak\code{unique} & Étape table\_unique~: table unique construite par l'outil (combinaison des tables finales par sexe ou estimation sur la population regroupée), part implicite des hommes, part observée et structure par sexe & etape & étape \code{table\_unique}~: \code{etapes/table\_unique}, précédée de mentions fixes choisies par la voie lue dans l'objet (ci-dessous~; section~\ref{sec:table-unique}) \\
 \code{etape\_}\allowbreak\code{homogeneite} & Étape homogeneite~: test d'homogénéité entre segments (tests du score conditionnels aux décès de chaque strate)~; sous une transition du contrat, «~aux événements de la transition de chaque strate~» (mention \code{titre\_homogeneite}, issue~\#479) & etape & étape \code{homogeneite}~: \code{etapes/homogeneite}, précédée d'une mention fixe (ci-dessous~; section~\ref{sec:homogeneite}) \\
-\code{etape\_coherence\_}\allowbreak\code{regularite} & Étape coherence\_regularite~: cohérence des taux et régularité de la table construite et des tables de référence déclarées, cohérence des taux de la table finale sous une fermeture (Lignes directrices, chap.~4, II et III.1) & etape & étape \code{coherence\_regularite}~: \code{etapes/}\allowbreak\code{coherence\_regularite}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:coherence-regularite}) \\
+\code{etape\_coherence\_}\allowbreak\code{regularite} & Étape coherence\_regularite~: cohérence des taux et régularité de la table construite et des tables de référence déclarées, cohérence des taux de la table finale sous une fermeture et de la table unique sous une combinaison (Lignes directrices, chap.~4, II et III.1) & etape & étape \code{coherence\_regularite}~: \code{etapes/}\allowbreak\code{coherence\_regularite}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:coherence-regularite}) \\
 \code{etape\_validation} & Étape validation~: statistiques de validation de la table de référence prise telle quelle (titre propre à la relation sous \code{ajustee\_hors\_outil}, \code{positionnee} et \code{lissee}, ci-dessous) & etape & étape \code{validation}~: \code{etapes/validation}, précédée de mentions fixes (ci-dessous) \\
 \code{etape\_importance\_}\allowbreak\code{exclusions} & Étape importance\_exclusions~: importance des exclusions (volumes, événements, exposition et SMR des lignes exclues) & etape & étape \code{importance\_exclusions}~: \code{etapes/}\allowbreak\code{importance\_exclusions}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:importance-exclusions}) \\
 \code{table\_finale} & Table finale et comparaisons & objet & \code{table}~: mention de la table absente, ou de la table non fermée, ou, par segment fermé (sous la voie~A de la table unique, par table finale par sexe), mention de la zone fermée et phrase neutre~; puis la table finale en entier (ci-dessous~; section~\ref{sec:table-finale})~; toujours la mention des comparaisons, «~non produites par cette version~» \\
@@ -33896,7 +34079,7 @@ E2.8 & pondération par les montants~: rôle refusé tant que ses intervalles ne
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée (issues~\#491 et~\#484) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
-E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
+E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
 E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; la fonction de suivi sur de nouvelles observations viendra avec sa branche) & \ref{sec:validation-statistiques} \\
 E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut (le bootstrap par têtes viendra avec les tables lissées et positionnées) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; largeur des intervalles «~non produite par cette version~») & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:rapport-fige} \\
@@ -33904,7 +34087,7 @@ E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurr
 E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:table-unique} \\
 E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; textes cités non versés~: arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4 et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker} \\
 E2.26 & tables de référence embarquées, avec leur provenance (en partie~: catalogue déclaré, contenu lu à l'installation et table construite à l'appel~; fichier de provenance à deux identités, SHA-256 du fichier transcrit et empreinte de table, et contre-vérification rejouée par un contrôle de la CI~; table refusée par le moteur gardée au catalogue~; nom d'une table embarquée réservé~; TD~88-90 et TV~88-90 transcrites du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, de modalité \code{ensemble}, avec leur acte d'homologation, leurs porteurs par régime et leur statut, et leur contre-vérification~; TH~00-02 (\code{H}, lignes 111 et~112 imprimées sans valeur, non transcrites) et TF~00-02 (\code{F}) transcrites du fac-similé du JO n\textsuperscript{o}~301 du 29/12/2015 (annexe à l'article A132-18), avec leur acte d'homologation, leurs porteurs (et, pour les comptes sociaux, leur usage) par régime et leur statut, et leur contre-vérification, TF~00-02 telle qu'imprimée, ses trois valeurs fautives (âges 11, 23 et~62) signalées avec celles du BO Santé 2007-1, seconde source citée sans correction, et refusée par le moteur (état \code{refusee})~; décalages d'âge de TH et TF~00-02 embarqués en objet propre (\code{decalages\_age}, format~3, empreinte \code{tablexp decalages 1}, accesseur \code{decalages\_embarques()}), avec leur provenance et leur contre-vérification, leur application aux $q_x$ (A132-19) décidée mais non mise en œuvre~; TGF05 (\code{F}) et TGH05 (\code{H}), tables de génération au format~2, transcrites du même fac-similé, avec leur acte d'homologation (arrêté du 1\textsuperscript{er}~août 2006), leurs porteurs par régime et leur statut, leur comparaison à l'acte (JO de 2006) et leur seconde source (BO Santé 2007-1, annexe~II), les anomalies A1 et A2 de TGF05 traitées selon M466~; table unique 2024 (\code{ensemble}), table de génération au format~2, prescrite et non homologuée, transcrite du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024 (annexe à l'article A132-18-1) par deux transcriptions aveugles identiques, avec ses porteurs par régime et leur statut (lectures L1 et L2, M486), contrôlée par son identité avec TGH05 et TGF05 en lieu de seconde source (0~écart sur 12\,826 cellules, A2 confirmée) et par la couche texte~; entrée d'une table transcrite en $l_x$, convertie en $q_x$, et refus de toute table de référence aux $l_x$ non décroissants, en citant les paires d'âges consécutifs, sans correction~; $l_x$ nuls terminaux admis, le premier clôturant le groupe~; table de génération (colonne \code{generation}, exclusive d'\code{annee}), lue par aucune étape de cette version, et format~2 du fichier de table, grille âge $\times$ génération telle qu'imprimée, cellule sans valeur «~-~») & \ref{sec:table-reference}, \ref{sec:tables-reference-recues}, \ref{sec:scripts-controle} \\
-E2.27 & deux sorties (probabilités de transition discrètes, intensité constante par morceaux de pas annuel), table finale \code{x\$table} présente si et seulement si le plan contient une étape productrice, table finale non fermée, zone fermée marquée dans la table, la fiche (par son plan) et le rapport figé~; étape \code{fermeture} déclarée, refus, restitutions et observations en zone fermée~; cohérence des taux sur toute la table finale~; intensité analytique sous Kannisto~; sensibilité des espérances de vie et des facteurs de rente à la fermeture (part de la zone fermée, variantes d'âge de fin de table et de méthode, variante non tronquée sous Kannisto~; (3)~(g))~; jugement d'une fermeture paramétrique sur jeu simulé contre la loi vraie, dans \code{tests/} seulement ((4))~; sous la voie~A de la table unique, table finale à clés sans le sexe, zone fermée par table finale par sexe, états de la combinaison ((2), amendée) (en partie~: sous la procédure de type Coale-Kisker, biais de forme établi par le test T78, mais aucune sortie consignée du constat hors CI de l'erreur d'estimation) & \ref{sec:fermeture}, \ref{sec:fermeture-etape}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-observations}, \ref{sec:fermeture-sensibilite}, \ref{sec:table-finale}, \ref{sec:table-unique}, \ref{sec:fermeture-verifications}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
+E2.27 & deux sorties (probabilités de transition discrètes, intensité constante par morceaux de pas annuel), table finale \code{x\$table} présente si et seulement si le plan contient une étape productrice, table finale non fermée, zone fermée marquée dans la table, la fiche (par son plan) et le rapport figé~; étape \code{fermeture} déclarée, refus, restitutions et observations en zone fermée~; cohérence des taux sur toute la table finale (sur les tables finales par sexe sous la voie~A de la table unique, la table unique étant évaluée à part~; (3)~(f))~; intensité analytique sous Kannisto~; sensibilité des espérances de vie et des facteurs de rente à la fermeture (part de la zone fermée, variantes d'âge de fin de table et de méthode, variante non tronquée sous Kannisto~; (3)~(g))~; jugement d'une fermeture paramétrique sur jeu simulé contre la loi vraie, dans \code{tests/} seulement ((4))~; sous la voie~A de la table unique, table finale à clés sans le sexe, zone fermée par table finale par sexe, états de la combinaison ((2), amendée) (en partie~: sous la procédure de type Coale-Kisker, biais de forme établi par le test T78, mais aucune sortie consignée du constat hors CI de l'erreur d'estimation) & \ref{sec:fermeture}, \ref{sec:fermeture-etape}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-observations}, \ref{sec:fermeture-sensibilite}, \ref{sec:table-finale}, \ref{sec:table-unique}, \ref{sec:fermeture-verifications}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
 E3.1 & document LaTeX unique, une partie par module, charte d'\code{outil\_USP}, tableaux de fonctions & ensemble du document \\
 E3.2 & fiche de chaque méthode~: objet, hypothèses, estimateur, fonction, statut, références~; fiche de chaque vérification & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:validation-verifications}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-coale-kisker}, \ref{sec:table-unique}, \ref{sec:fermeture-verifications} \\
 E3.3 & test de concordance entre la documentation et le code & \ref{sec:trois-batteries} \\
