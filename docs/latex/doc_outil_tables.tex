@@ -5437,7 +5437,17 @@ les codes \emph{structurels} du plan, module \code{construire\_table}~:
 \code{table\_unique\_sans\_table\_construite}, \code{graine\_invalide},
 \code{graine\_inattendue}, \code{graine\_manquante},
 \code{parametres\_mal\_formes},
-\code{parametre\_inconnu} et \code{parametre\_manquant}, et les refus de
+\code{parametre\_inconnu}, \code{parametre\_manquant} et
+\code{parametre\_inattendu}~; ce dernier est levé dans la phase des
+valeurs (ci-dessous) par \code{controler\_parametres\_condition()},
+quand un paramètre conditionnel à la valeur d'un gouvernant de la même
+étape est présent, valeur \code{NULL} comprise, alors que le gouvernant
+prend une valeur hors de celles sous lesquelles ce paramètre est requis
+(un paramètre sans effet n'est pas admis~; champs \code{etape},
+\code{parametre}, \code{gouvernant} et \code{valeur} de
+\code{details})~; un paramètre conditionnel à la recette présent sous une
+autre recette reçoit le même motif, mais après \code{valider\_plan()},
+de \code{controler\_parametres\_recette()} (ci-dessous). S'y ajoutent les refus de
 domaine des étapes \code{fermeture} et \code{table\_unique},
 \code{fermeture\_transition\_contrat} et
 \code{table\_unique\_transition\_contrat}, levés dans la phase des valeurs
