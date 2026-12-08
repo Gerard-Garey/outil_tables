@@ -19,24 +19,41 @@
 #    G1  la chaîne est le nom de la commande, « git » (ou un chemin qui s'y
 #        termine, « git.exe » admis), où qu'elle soit : argument de system2()
 #        ou de Sys.which(), valeur d'une variable, élément de paste() ;
-#    G2  la chaîne contient la commande git suivie d'une espace, d'une
-#        apostrophe, d'un guillemet ou de ; | & (« git status --porcelain »,
-#        « -c 'git status' », « cd x && git log »), précédée d'un début de
-#        chaîne, d'une espace, d'une apostrophe, d'un guillemet, de ; | & ou
-#        d'un séparateur de chemin, dans les arguments d'un appel à system(),
-#        system2(), shell() ou pipe() (forme qualifiée base:: comprise).
+#    G2  la chaîne contient la commande git, ou en est le dernier mot,
+#        suivie d'une espace, d'une apostrophe, d'un guillemet, de ; | & ) ou
+#        d'une apostrophe inverse, ou de la fin de la chaîne (« git status
+#        --porcelain », « -c 'git status' », « cd x && git log », « cd x &&
+#        git » dont l'argument suit dans un autre élément de paste(),
+#        « sh -c git », « exec git »), précédée d'un début de chaîne, d'une
+#        espace, d'une apostrophe, d'un guillemet, de ; | & ( ou d'une
+#        apostrophe inverse (« $(git ... », « (git ... », « `git ... »), ou
+#        d'un séparateur de chemin (« /usr/bin/git status » ; « git.exe »
+#        admis), dans les arguments d'un appel à system(), system2(), shell()
+#        ou pipe() (forme qualifiée base:: comprise). Une chaîne qui est
+#        seulement « git » (ou un chemin qui s'y termine) est G1, jamais G2 :
+#        system2("git", ...) n'est relevé qu'une fois.
 #  Une chaîne de message qui contient « git » hors de ces appels n'est pas
-#  relevée ; dans ces appels, un argument qui cite le mot « git » seul entre
-#  espaces (system2("echo", "voir git status")) l'est, faute de pouvoir le
-#  distinguer d'une commande.
+#  relevée ; dans ces appels, un argument qui cite le mot « git » entre
+#  espaces ou en fin de chaîne (system2("echo", "voir git status"),
+#  system2("echo", "voir git")) l'est, faute de pouvoir le distinguer d'une
+#  commande. Une chaîne de plus de 1000 caractères, que getParseData()
+#  abrège, est lue en entier par utils::getParseText().
 #
-#  Limites : la commande reconstruite à l'exécution (paste0("gi", "t"),
-#  commande lue d'un fichier ou de l'environnement) n'est pas vue ; la casse
-#  est celle de git en minuscules : « GIT » ou « Git » n'est pas relevé, ni
-#  « git » collé à d'autres caractères (« xgit status ») ; l'aide
-#  n'est pas contrôlée (c'est la seule copie admise) ; le contrôle est limité à
-#  tests/mesures/ : les deux autres usages légitimes de system2("git") sont
-#  tests/controles/commits_empreinte_code.R et tests/unitaires/
+#  Limites (faux négatifs) : la commande reconstruite à l'exécution
+#  (paste0("gi", "t"), commande lue d'un fichier ou de l'environnement) n'est
+#  pas vue, ni une commande rangée dans une variable (cmd <- "git status";
+#  system(cmd) : seule la chaîne « git » seule est relevée, où qu'elle soit) ;
+#  ni un appel de processus qui n'est pas nommé system, system2, shell ou
+#  pipe : fonction aliasée (f <- base::system; f("git status")),
+#  processx::run(), do.call(system, list("git status")) ; la casse est celle
+#  de git en minuscules : « GIT » ou « Git » n'est pas relevé, ni « git »
+#  collé à d'autres caractères (« xgit status », « gitk ») ; une chaîne où git
+#  suit un caractère hors de la classe de gauche (« x=git », « {git ») ou
+#  précède un caractère hors de celle de droite (« git: ») ; les fichiers de
+#  tests/mesures/ qui ne sont pas du R (lisezmoi.md, scripts shell) ; l'aide
+#  n'est pas contrôlée (c'est la seule copie admise) ; le contrôle est limité
+#  à tests/mesures/ : les deux autres usages légitimes de system2("git")
+#  sont tests/controles/commits_empreinte_code.R et tests/unitaires/
 #  test_controles_depot_ci.R, hors du champ.
 #
 #  Usage : Rscript tests/controles/git_dans_mesures.R [racine du dépôt]
@@ -49,7 +66,7 @@ DOSSIER_MESURES <- file.path("tests", "mesures")
 AIDE <- "tests/mesures/outils_etat_arbre.R"
 APPELS_PROCESSUS <- c("system", "system2", "shell", "pipe")
 MOTIF_G1 <- "^(.*[/\\\\])?git(\\.exe)?$"
-MOTIF_G2 <- "(^|[[:space:]'\";|&/\\\\])git(\\.exe)?[[:space:]'\";|&]"
+MOTIF_G2 <- "(^|[[:space:]'\";|&(`/\\\\])git(\\.exe)?([[:space:]'\";|&)`]|$)"
 
 # Lecture d'un fichier R en UTF-8 quelle que soit la locale (#206, #213) :
 # analyser_fichier() et ses auxiliaires (source_ascii(), controler_non_ascii()...)
@@ -66,8 +83,7 @@ local({
   sys.source(p[1L], envir = parent.env(environment()))
 })
 
-# Valeur d'un jeton STR_CONST (NA si illisible, ou abrégée par getParseData()
-# au-delà de 1000 caractères : une telle chaîne n'est pas une commande git).
+# Valeur d'un jeton STR_CONST (NA si illisible, ou si le texte reste abrégé).
 valeur_chaine <- function(texte) {
   if (grepl("^\\[[0-9]+ chars quoted", texte)) return(NA_character_)
   v <- tryCatch(eval(parse(text = texte, keep.source = FALSE)[[1L]]), error = function(e) NA_character_)
@@ -82,14 +98,18 @@ defauts_expressions <- function(ex) {
   if (is.null(pd) || !nrow(pd)) return(vide)
   chaines <- pd[pd$token == "STR_CONST", , drop = FALSE]
   if (!nrow(chaines)) return(vide)
-  valeurs <- vapply(chaines$text, valeur_chaine, "", USE.NAMES = FALSE)
+  # Texte complet d'un jeton abrégé par getParseData() (plus de 1000 caractères).
+  textes <- chaines$text
+  abregees <- grepl("^\\[[0-9]+ chars quoted", textes)
+  textes[abregees] <- vapply(chaines$id[abregees], function(i) utils::getParseText(pd, i), "", USE.NAMES = FALSE)
+  valeurs <- vapply(textes, valeur_chaine, "", USE.NAMES = FALSE)
   sortie <- vide
   ajouter <- function(i, motif)
     sortie <<- rbind(sortie, data.frame(ligne = chaines$line1[i], motif = motif, texte = valeurs[i], stringsAsFactors = FALSE))
   # G1 : la chaîne est la commande.
   for (i in which(!is.na(valeurs) & grepl(MOTIF_G1, valeurs))) ajouter(i, "G1")
   # G2 : la chaîne contient la commande, dans les arguments d'un appel de processus.
-  g2 <- which(!is.na(valeurs) & grepl(MOTIF_G2, valeurs))
+  g2 <- which(!is.na(valeurs) & grepl(MOTIF_G2, valeurs) & !grepl(MOTIF_G1, valeurs))
   if (length(g2)) {
     par <- stats::setNames(pd$parent, pd$id)
     appels <- pd$id[pd$token == "SYMBOL_FUNCTION_CALL" & pd$text %in% APPELS_PROCESSUS]

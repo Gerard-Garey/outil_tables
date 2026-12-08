@@ -1029,13 +1029,61 @@ for (cas_ in list(
   list(nom = "system2(\"bash\", \"-c 'git status'\")", motif = "mesure.R:1 : appel direct à git (G2",
        lignes = "r <- system2(\"bash\", \"-c 'git status'\", stdout = TRUE)"),
   list(nom = "commande git enchaînée (&&)", motif = "mesure.R:1 : appel direct à git (G2",
-       lignes = "r <- system(\"cd x && git log\", intern = TRUE)")
+       lignes = "r <- system(\"cd x && git log\", intern = TRUE)"),
+  # Témoins qui rendent chaque élément de MOTIF_G2 discriminant (mutation : le retrait
+  # de l'élément fait échouer le témoin nommé).
+  list(nom = "chemin absolu (séparateur / à gauche)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"/usr/bin/git status\", intern = TRUE)"),
+  list(nom = "chemin Windows (séparateur \\ à gauche)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"C:\\\\outils\\\\git status\")"),
+  list(nom = "git suivi d'une apostrophe (system2(\"sh\", \"-c 'cd x; git'\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system2(\"sh\", \"-c 'cd x; git'\")"),
+  list(nom = "git.exe (system2(\"cmd\", \"/c git.exe status\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system2(\"cmd\", \"/c git.exe status\")"),
+  list(nom = "git en fin de chaîne (system(\"sh -c git\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"sh -c git\")"),
+  list(nom = "git en fin de chaîne d'un paste() (argument dans un autre élément)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(paste(\"cd /repo && git\", \"status\"), intern = TRUE)"),
+  list(nom = "substitution $(git status) (( à gauche)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"echo $(git status)\", intern = TRUE)"),
+  list(nom = "substitution $(git) () à droite)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"echo $(git)\", intern = TRUE)"),
+  list(nom = "apostrophes inverses (`git status`, ` à gauche)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"echo `git status`\", intern = TRUE)"),
+  list(nom = "apostrophes inverses (`git`, ` à droite)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"echo `git`\", intern = TRUE)"),
+  list(nom = "séparateur \" à gauche (system2(\"sh\", \"-c \\\"git status\\\"\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system2(\"sh\", \"-c \\\"git status\\\"\")"),
+  list(nom = "séparateur ; à gauche (system(\"x;git status\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"x;git status\")"),
+  list(nom = "séparateur | à gauche (system(\"x|git log\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"x|git log\")"),
+  list(nom = "séparateur & à gauche (system(\"a&&git log\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"a&&git log\")"),
+  list(nom = "git suivi d'un guillemet (system2(\"sh\", \"-c \\\"cd x; git\\\"\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system2(\"sh\", \"-c \\\"cd x; git\\\"\")"),
+  list(nom = "git suivi d'un point-virgule (system(\"git;ls\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"git;ls\")"),
+  list(nom = "git suivi d'une barre verticale (system(\"git|cat\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"git|cat\")"),
+  list(nom = "git suivi d'une esperluette (system(\"git&\"))", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = "r <- system(\"git&\")"),
+  list(nom = "chaîne de plus de 1000 caractères (lue en entier)", motif = "mesure.R:1 : appel direct à git (G2",
+       lignes = sprintf("r <- system(\"%s git\")", strrep("a", 1100L)))
 )) {
   d_ <- arbre_git_(list(outils_etat_arbre.R = "r <- system2(\"git\", \"status\")", mesure.R = cas_$lignes))
   verifier(sprintf("appels à git : échoue sur le témoin « %s » (l'aide du même arbre n'est pas relevée)", cas_$nom),
            echoue(controle("git_dans_mesures.R", shQuote(d_)), cas_$motif))
   unlink(d_, recursive = TRUE)
 }
+# system2("git", ...) : la chaîne « git » seule est G1 ; G2 ne la relève pas une seconde fois.
+d_ <- arbre_git_(list(mesure.R = "r <- system2(\"git\", \"status\")"))
+r_ <- controle("git_dans_mesures.R", shQuote(d_))
+verifier("appels à git : system2(\"git\", ...) n'est relevé qu'une fois (G1, pas G2)",
+         if (r_$statut == 1L && sum(grepl("(G1,", r_$sortie, fixed = TRUE, useBytes = TRUE)) == 1L &&
+             !any(grepl("(G2,", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
 d_ <- arbre_git_(list(`ecriture/sous.R` = "r <- system2(\"git\", \"log\")"))
 verifier("appels à git : un sous-dossier de tests/mesures/ est lu (écart nommé avec son chemin)",
          echoue(controle("git_dans_mesures.R", shQuote(d_)), "tests/mesures/ecriture/sous.R:1 :"))

@@ -79,6 +79,13 @@ local({
 # chargés par parse(encoding = "UTF-8"), et \u00e9) ; cat_octets(), de
 # tests/harnais.R (#488), les écrit en octets UTF-8. Les fichiers
 # (file =) gardent la conduite de base::cat().
+# Limite : un format à accents natifs (littéral de ce fichier, non marqué sous
+# LC_ALL=C) mêlé par sprintf() ou paste() à une valeur marquée UTF-8 (venue de
+# outils_reference.R) s'imprime « <c3><a9> » ; l'accent s'écrit alors \u00e9
+# dans le format, comme à l'impression de comparer_au_fichier() (« régime du
+# plan », avec regime_p$raison). Recensement des cat() de ce fichier : c'est le
+# seul qui mêle une valeur marquée (les autres n'impriment que des identifiants,
+# régimes « strict » ou « constat », noms de grandeurs et nombres ASCII).
 cat <- cat_octets
 
 RACINE <- racine_depot()
@@ -1008,8 +1015,8 @@ controler_rapport_fige <- function(x, l, id) {
 
 # Une entrée par plan (`entree`, ADR 0009, point 4.1 amendé), chaque entrée
 # distincte tirée une seule fois ; jeu_ref est l'entrée `reference` (R1 à R8,
-# R10 à R12, R15, R16), que les contrôles propres à un plan de cette entrée
-# (permutation, R6) lisent.
+# R10 à R12, R15, R16, R18 à R21), que les contrôles propres à un plan de cette
+# entrée (permutation, R6) lisent.
 entrees_ref <- entrees_des_plans(plans_reference())
 jeu_ref <- entrees_ref[["reference"]]
 verifier("entrées des plans : R1 à R8, R10 à R12, R15, R16, R18 à R21 sur `reference`, R9 et R22 sur `reference_defauts`, R13 et R17 sur `agregats_reference`, R14 sur `stocks_reference` ; une entrée tirée par nom distinct ; `reference` identical() à jeu_reference()", {

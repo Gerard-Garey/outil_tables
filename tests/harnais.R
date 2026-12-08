@@ -70,15 +70,21 @@
 #  Nom de test stable (#487) : le nom d'un test est son identité, il ne
 #  contient pas de durée mesurée. .enregistrer() compte un ECHEC pour tout nom
 #  qui en contient une (motif MOTIF_DUREE_MESUREE : un nombre décimal à
-#  point suivi de « s », « 0.9 s », « 12.4 s) »), quel que soit le statut du
-#  test : les triplets (fichier, test, statut) de deux exécutions se
-#  comparent alors tels quels. La durée s'écrit à part (avec_duree()). Limites :
-#  une durée écrite sans point décimal (« 12 s ») n'est pas reconnue, ni la
-#  durée d'une autre unité ; le « s » n'est reconnu que suivi d'une espace, de
-#  « ) », « ; », « , » ou de la fin du nom (point final facultatif) : « 1.5 s: »
-#  ou « 1.5 s] » passent, « 1.5 série », « 2.5 s.e. » ne sont pas des durées
-#  (le motif s'applique octet par octet, useBytes = TRUE : aucune classe
-#  [:alpha:], qui laisserait passer l'octet de tête d'une lettre accentuée).
+#  point ou en notation scientifique suivi de « s », « 0.9 s », « 12.4 s) »,
+#  « 1.5s », « 1e-3 s », « 1.23e-02 s »), quel que soit le statut du test : les
+#  triplets (fichier, test, statut) de deux exécutions se comparent alors tels
+#  quels. La durée s'écrit à part (avec_duree()). verifier() et echec_attendu()
+#  rendent le statut enregistré : un nom à durée mesurée rend FALSE même si
+#  l'expression vaut TRUE. Non couverts : une durée écrite sans point décimal
+#  ni exposant (« 12 s » : les bornes « 5 s », « 30 s » écrites en dur doivent
+#  passer), à virgule décimale (« 1,5 s »), d'une autre unité (« 120 ms »,
+#  « 2 min »), un « s » suivi de « : », de « ] » ou d'une lettre (« 1.5 s: »,
+#  « 1.5 s] » passent ; « 1.5 série », « 2.5 s.e. » ne sont pas des durées), une
+#  espace insécable étroite (U+202F) ou toute autre espace que l'espace et
+#  l'insécable U+00A0 entre le nombre et le « s » ; la fin de nom admet des
+#  espaces et sauts de ligne finaux. Le motif s'applique octet par octet
+#  (useBytes = TRUE : aucune classe [:alpha:], qui laisserait passer l'octet
+#  de tête d'une lettre accentuée).
 #
 #  echec_attendu(nom, issue, expr, motif = NULL, erreur_quelconque = FALSE) :
 #  une erreur qui n'est pas un refus_tablexp (du motif donné) est un ECHEC,
@@ -108,13 +114,16 @@
 
 MOTIF_ISSUE <- "^#[0-9]+$"
 
-# Durée mesurée dans un nom de test (#487) : « 0.9 s », « 12.40 s) » ; les
-# durées-bornes écrites en dur (« 5 s », « 2,5 s ») ne correspondent pas. Le
-# « s » doit être suivi d'une espace, de « ) », « ; », « , », ou d'une fin de
-# nom (avec un point final facultatif) : appliqué avec useBytes = TRUE, un
-# « [^[:alpha:]] » prendrait l'octet de tête d'une lettre accentuée (0xC3) pour
-# un non-alphabétique (« 1.5 série » serait une durée).
-MOTIF_DUREE_MESUREE <- "[0-9][.][0-9]+ s([ ),;]|[.]?$)"
+# Durée mesurée dans un nom de test (#487) : « 0.9 s », « 12.40 s) », « 1.5s »,
+# « 1e-3 s », « 1.23e-02 s » (nombre à point décimal ou à exposant, espace ou
+# insécable U+00A0 facultative, puis « s ») ; les durées-bornes écrites en dur
+# (« 5 s », « 2,5 s ») ne correspondent pas. Le « s » doit être suivi d'une
+# espace, d'un saut de ligne, de « ) », « ; », « , », ou d'une fin de nom (avec
+# un point final et des blancs finaux facultatifs) : appliqué avec
+# useBytes = TRUE, un « [^[:alpha:]] » prendrait l'octet de tête d'une lettre
+# accentuée (0xC3) pour un non-alphabétique (« 1.5 série » serait une durée).
+MOTIF_DUREE_MESUREE <- paste0("[0-9]([.][0-9]+([eE][-+]?[0-9]+)?|[eE][-+]?[0-9]+)( |\u00a0)?s",
+                              "([ \t\r\n),;]|[.]?[ \t\r\n]*$)")
 
 # Ligne de constat avec sa durée : « ligne » sans durée, que verifier() prend
 # pour nom, devient « ligne ; D s) » si elle se termine par la parenthèse
@@ -195,8 +204,9 @@ fichier_courant <- function(nom) {
 
 verifier <- function(nom, expr) {
   r <- .evaluer(substitute(expr), parent.frame())
-  .enregistrer(nom, if (r$ok) "OK" else "ECHEC", r$message)
-  invisible(r$ok)
+  # Valeur de retour : le statut enregistré (un nom qui contient une durée
+  # mesurée est un ECHEC même si expr vaut TRUE ; .enregistrer()).
+  invisible(identical(.enregistrer(nom, if (r$ok) "OK" else "ECHEC", r$message), "OK"))
 }
 
 # Natures d'un échec attendu (colonne `nature`, décomptées par bilan()) :
@@ -242,8 +252,9 @@ echec_attendu <- function(nom, issue, expr, motif = NULL, erreur_quelconque = FA
                         " ; ", r$message))
     return(invisible(FALSE))
   }
-  .enregistrer(sprintf("%s {%s}", nom, issue), "ATTENDU", r$message, nature)
-  invisible(TRUE)
+  # Valeur de retour : TRUE si le statut enregistré est ATTENDU (un nom qui
+  # contient une durée mesurée est un ECHEC ; .enregistrer()).
+  invisible(identical(.enregistrer(sprintf("%s {%s}", nom, issue), "ATTENDU", r$message, nature), "ATTENDU"))
 }
 
 proche <- function(a, b, rel, abs) {

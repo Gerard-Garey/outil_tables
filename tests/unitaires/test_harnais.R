@@ -406,6 +406,18 @@ verifier("témoin : « 1.5 série », « 2.5 s.e. », « 1.5 sé », « 0.5 sd �
 verifier("MOTIF_DUREE_MESUREE : durées reconnues (fin, espace, virgule, parenthèse, point-virgule, point final), faux amis écartés",
          all(grepl(MOTIF_DUREE_MESUREE, c("c 1.5 s", "c 1.5 s,", "c 1.5 s)", "c ; 0.9 s)", "c 1.5 s ;", "c 1.5 s."), useBytes = TRUE)) &&
            !any(grepl(MOTIF_DUREE_MESUREE, c("seuil 1.5 sé", "v 1.5 série", "R 4.3.3 sur", "0.5 sd", "écart 2.5 s.e.", "5 s", "2,5 s"), useBytes = TRUE)))
+verifier("MOTIF_DUREE_MESUREE : forme collée, notation scientifique, espace insécable, saut de ligne final ou médian, point-virgule collé reconnus ; entiers, « 1e5 série », « 12s », « 1e-3 sd » écartés",
+         all(grepl(MOTIF_DUREE_MESUREE, c("c 1.5s", "c ; 1.5s)", "c 1e-3 s", "c 1.23e-02 s)", "c 1.5E3s", "c 1.5\u00a0s", "c 1.5 s\n", "c 1.5 s.\n", "c 1.5 s \n", "c 1.5s;", "c 1.5 s\nsuite"), useBytes = TRUE)) &&
+           !any(grepl(MOTIF_DUREE_MESUREE, c("c 5 s", "c 30 s par appel", "c 12s", "c 1e5 série", "c 1e-3 sd", "c 1.5 s.e.\n", "c 1.5 secondes"), useBytes = TRUE)))
+r <- temoin(c('verifier("durées collée 1.5s ; scientifique 1.2e-3 s", TRUE)', "bilan()"))
+verifier("témoin : durée collée ou en notation scientifique dans un nom -> code non nul",
+         r$statut != 0L && any(grepl("durée mesurée", r$sortie, fixed = TRUE, useBytes = TRUE)))
+# Valeur de retour : le statut enregistré (nom à durée mesurée -> FALSE, bien que expr vaille TRUE).
+r <- temoin(c('a <- verifier(sprintf("c ; %.1f s", 0.9), TRUE)', 'b <- verifier("c sans durée", TRUE)',
+              'c <- echec_attendu(sprintf("d ; %.1f s", 0.9), "#8", FALSE)', 'e <- echec_attendu("d sans durée", "#8", FALSE)',
+              'cat("RETOUR", a, b, c, e, "\n")', "bilan()"))
+verifier("verifier() et echec_attendu() rendent le statut enregistré : FALSE pour un nom à durée mesurée, TRUE sinon (ok, attendu)",
+         any(grepl("RETOUR FALSE TRUE FALSE TRUE", r$sortie, fixed = TRUE, useBytes = TRUE)))
 verifier("avec_duree() : durée insérée avant la parenthèse finale, ou ajoutée en fin sans parenthèse",
          identical(avec_duree("constat (a ; b)", 1.234), "constat (a ; b ; 1.2 s)") &&
            identical(avec_duree("constat (a ; b)", 1.234, chiffres = 2L), "constat (a ; b ; 1.23 s)") &&

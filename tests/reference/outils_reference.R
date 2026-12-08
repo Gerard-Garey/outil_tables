@@ -15,17 +15,20 @@
 #  dans une session ni UTF-8 ni latin-1 est refusée, jamais convertie).
 #
 #  - plans_reference(), jeu_reference(), jeu_reference_defauts(),
-#    agregats_reference(), stocks_reference() : tous les plans de plans_reference() et entrées de
-#    référence (points
-#    4.1 et 4.3 ; R6 : première annotation, (b) ; R7 : #32 ; R8 : #166, avec `tables_reference`, table importée en
-#    valeurs littérales ; R9 : #166, avec `entree`, une entrée par plan,
-#    annotation du 07/11/2026, (d) ; R10 : #167, positionnement par SMR et
-#    validation de la table positionnée ; R11 : #168, test d'homogénéité entre
-#    segments ; R12 : #168, le même test sous H0 vraie ; R13 : #169, recette
-#    agrégats, entrée agregats_reference() ; R14 : #180, recette stocks
-#    successifs, entrée stocks_reference() ; R15 à R17 : B19, lissage de
+#    agregats_reference(), stocks_reference() : plans de référence et leurs
+#    entrées (points 4.1 et 4.3 ; R6 : première annotation, (b) ; R7 : #32 ;
+#    R8 : #166, avec `tables_reference`, table importée en valeurs
+#    littérales ; R9 : #166, avec `entree`, une entrée par plan, annotation du
+#    07/11/2026, (d) ; R10 : #167, positionnement par SMR et validation de la
+#    table positionnée ; R11 : #168, test d'homogénéité entre segments ;
+#    R12 : #168, le même test sous H0 vraie ; R13 : #169, recette agrégats,
+#    entrée agregats_reference() ; R14 : #180, recette stocks successifs,
+#    entrée stocks_reference() ; R15 à R17 : B19, lissage de
 #    Whittaker-Henderson (#223, #225), coherence_regularite (#144) et
-#    validation de la table lissée (#224) ; plans de méthode, point 5.2) ;
+#    validation de la table lissée (#224) ; R18 : #430, fermeture de
+#    Denuit-Goderniaux ; R19 : #431, Kannisto K2 ; R20 : #433, type
+#    Coale-Kisker ; R21 : #450, table unique par combinaison en l_x ; R22 :
+#    #491 et #484, population regroupée ; plans de méthode, point 5.2) ;
 #  - tirer_entree(nom), entrees_des_plans(plans) : tirage de l'entrée d'un
 #    plan, chaque entrée distincte une seule fois ;
 #  - aplatir_construction(x) : objet `construction` -> grandeurs (chemin,
@@ -878,9 +881,10 @@ stocks_reference <- function()
   list(donnees = simuler_reference(forme = FORME_STOCKS_R14), roles = ROLES_STOCKS_R14)
 
 # Entrée d'un plan (champ `entree` de plans_reference() : le nom de l'entrée) :
-# `reference` (jeu_reference(), R1 à R8, R10 à R12, R15, R16), `reference_defauts`
-# (jeu_reference_defauts(), R9), `agregats_reference` (agregats_reference(),
-# R13, R17) ou `stocks_reference` (stocks_reference(), R14). Un nom plutôt qu'une fonction, pour que l'outillage tire chaque entrée
+# `reference` (jeu_reference(), R1 à R8, R10 à R12, R15, R16, R18 à R21),
+# `reference_defauts` (jeu_reference_defauts(), R9, R22), `agregats_reference`
+# (agregats_reference(), R13, R17) ou `stocks_reference` (stocks_reference(),
+# R14). Un nom plutôt qu'une fonction, pour que l'outillage tire chaque entrée
 # distincte une seule fois (entrees_des_plans()).
 tirer_entree <- function(nom)
   switch(nom, reference = jeu_reference(), reference_defauts = jeu_reference_defauts(),
@@ -999,9 +1003,9 @@ plan_reference <- function(transition = c("vivant", "deces"), segmentation = "se
 tables_du_plan <- function(p) if (is.null(p$tables_reference)) NULL else p$tables_reference()
 
 # Un identifiant n'est jamais réemployé (point 4.3). `entree` : nom de
-# l'entrée du plan (tirer_entree()), `reference` pour R1 à R8, R10 à R12,
-# R15 et R16. R13 (#169) et R17 (#225) : entrée `agregats_reference` ; R14
-# (#180) : `stocks_reference`.
+# l'entrée du plan (tirer_entree()), `reference` pour R1 à R8, R10 à R12, R15,
+# R16 et R18 à R21. R9 et R22 : `reference_defauts` ; R13 (#169) et R17 (#225) :
+# `agregats_reference` ; R14 (#180) : `stocks_reference`.
 plans_reference <- function() {
   p <- function(id, description, plan, tables_reference = NULL, entree = "reference")
     list(identifiant = id, description = description, plan = plan, tables_reference = tables_reference,
