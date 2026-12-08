@@ -1,40 +1,43 @@
-# Handoff — claude/ci-mesures-rapport (07/12/2026, fin de branche)
+# Handoff — claude/table-unique (08/12/2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `02e7b6e` (parent du commit de ce handoff), égale à `origin/claude/ci-mesures-rapport` ; PR #482, sortie du brouillon après la CI verte de ce handoff.
-> - Batteries : revue finale d'`audit` (effort `high`) sur une copie `git archive` de `b2fb29f` : unitaires 6401 tests, 0 échec, sous `C.UTF-8` et sous `LC_ALL=C` (`TABLEXP_FILS=2`) ; reproductibilité 774, 0 échec ; concordance `--strict` 706, 0 échec (*rapporté*). Depuis `b2fb29f`, seuls des commentaires, un script de mesure hors batteries et la documentation ont changé. Mesuré par la session à `02e7b6e` : concordance `--strict` 707 tests, 0 échec, 0 attendu ; `identite_batteries.R` statut 0.
-> - CI : `9cce27d` et `f1287a9`, sept contrôles `success` (dont l'agrégateur « Tests (R 4.3.3) ») ; `e25a3d7` en cours au relevé ; la CI qui fait foi est celle du commit de ce handoff.
-> - Décompte sur la CI : 6373 tests (28 tests sautés sans git ni Python ; même écart sur `main`, mesure d'`audit`).
+> *Rédigé par la session principale (IA).* État mesuré : tête `bbda579` (parent du commit de ce handoff), égale à `origin/claude/table-unique` ; PR #493 en brouillon.
+> - Batteries : lancées par `audit` sur une copie figée de l'arbre dont l'empreinte du code égale celle de `bbda579` (`cf6df4ae7835560ca9ba3571115e52c2`, remesurée par la session) : unitaires 6525 tests, 0 échec ; reproductibilité 774, 0 échec ; concordance `--strict` 807, 0 échec, 25 échecs attendus (entrées #450, #492, #491, #484 en attente de `docwriter`) ; `graphe_modules.R`, `messages_refus.R` (446 refus) conformes. Sous `LC_ALL=C.UTF-8`, `TABLEXP_FILS=2` (*rapporté*).
+> - CI : `e6ce9e2`, `4e5401b`, `66f52c3` : sept contrôles `success` ; `bbda579` en file au relevé ; la CI qui fait foi est celle du commit de ce handoff.
 
 ## 1. Suite prévue
 
-Fusion de la PR #482 par le mainteneur (commit de fusion), puis vérifier que #481, #478, #479 et #170 sont fermées. Ensuite : **point d'étape après B52** par `architect-approfondi` (plan de B53, `claude/table-unique`, #450 ; rattachement de #483, #484, #485, #486 et des quatre issues proposées, rubrique 3). Prochain numéro libre : **M786**.
+Les étapes (1), (2), (3) et (3′) du plan de B53 (§ 1.56 de `docs/feuille-de-route.md`) sont faites. Suite, dans l'ordre :
+
+1. **(R) Références R21 et R22** : plan de R21 (voie A, `combinaison_lx`, ADR 0022, point 10) et de R22 (voie B, point 10.3 : `reference_defauts`, rôle `sexe` déclaré, **avec `niveau`**, introduit par #484) ; **visa du mainteneur avant toute génération**, puis régénération par la session sur la CI seule (workflow de régénération), annotation de l'ADR 0009. Première action : faire rédiger les deux plans et le tableau « avant / après » (nouvelles références) et les soumettre au mainteneur.
+2. (4) `docwriter`, un commit `docs:` par issue (#450, #492, #491, #484, puis #475), à partir des surfaces d'impact documentaire des messages des quatre commits `moteur:` ; il retire les 25 entrées de `tests/concordance_attente.csv`.
+3. (5) validation du diff de la documentation par `actuary` ; (6) revue finale complète (`audit` effort `high`, `regulatory` sur la mention (M-a) et sa variante voie B, `/code-review`) ; (7) consignation de fin par `architect`, puis handoff de fin de branche et sortie du brouillon.
 
 ## 2. En cours, et pourquoi
 
 Rien de non commité. Ce qui n'est écrit nulle part ailleurs :
 
-- **Redémarrages du conteneur** : deux pendant l'étape (2c), en cours de batterie (une fois à 4 fils, une fois en séquentiel), cause non établie. Consigne suivie depuis : une seule batterie à la fois, `TABLEXP_FILS=2` au plus dans le conteneur (`nproc` = 1, `detectCores()` = 4).
-- **Copies partagées du scratchpad** : un vérificateur a écrasé la copie d'un autre pendant la revue finale ; mesures refaites dans des dossiers propres. À l'avenir, chaque agent mesure dans un dossier à son nom.
-- **Message de `2cfddc9`** : la répartition de l'écart +13 tests entre fichiers n'a pas été mesurée ; seul le total (6401) l'est (correction au corps de la PR #482).
-- **Choix tranchés par la session** : dépendance de `test_homogeneite.R` corrigée dans le fichier et non dans le lanceur (ADR 0007, règle 6) ; arrêt par `SIGKILL` d'un fils qui appelle `quit()` accepté ; défaut des fils inchangé (pas de `TABLEXP_FILS` dans `ci.yml`).
+- **Conteneur instable** : trois redémarrages pendant la session (dont un pendant `coder-approfondi` sur #484, travail repris intact). Consigne maintenue : une batterie à la fois, `TABLEXP_FILS=2`, et chaque vérificateur mesure dans son propre dossier du scratchpad sur une copie figée (`git ls-files -co | tar`). La ligne `fiche/plateforme/release` du rapport figé change avec le noyau du conteneur, pas avec le code.
+- **Lecture « ω^U compris »** (#450) : le refus `arrondi_lx_nul_avant_fin` porte aussi sur ω^U et sur l'âge qui suit le dernier âge ; la table unique 2024 publiée imprime l = 0 dans 41 générations (45 cellules) : le moteur les refuse au lieu de tronquer (avis d'`actuary`, consigné dans la PR, pour information du mainteneur ; `docwriter` l'écrira).
+- **Écarts aux textes du point 15.3 de l'ADR 0022** (#492, (h2) des natures `finale` et `unique`) : visés par `actuary` (textes non couverts par l'acceptation) ; annotation du point 15.3 à faire par `architect` à la consignation.
+- **`niveau`** a été introduit avec #484 et non #491 (ADR 0022, points 2.2, 6.4, 10.3 ; avis d'`actuary`) : à consigner en **M810** (N1 (a), décision du 07/12/2026) avec la décision du 08/12/2026 sur le grain du diagnostic (E-2) (âge et, sous `par_annee`, année) — prochain numéro libre M810 *supposé* inchangé (aucune consignation depuis `510d900`).
+- **Fable** : 1/3 pour B53, inchangé.
 
 ## 3. En attente du mainteneur
 
-- **`CLAUDE.md:17`** (constat m2 de la revue finale et de `/code-review`) : les batteries y sont dites lancées par le job « Tests (R 4.3.3) », désormais l'agrégateur sans étape R ; elles sont dans « Batteries (R 4.3.3, C.UTF-8) ». Correction d'une phrase par un commit `claude:`, non faite sans accord.
-- **Quatre issues proposées, non créées** (texte au § 3 de `docs/feuille-de-route.md`, rubrique « Fin de branche de B52 ») : (i) 40 noms de tests contenant une durée ; (ii) `cat_octets` dupliqué ; (iii) bilans de la reproductibilité en `<U+00E9>` sous la locale C ; (iv) `README.md` et `locale_c.R` citent R1 à R17 au lieu de R1 à R20.
-- Reportés de la rubrique 3 du handoff précédent, toujours sans décision : versement sous `docs/sources/` des Lignes directrices 2006 et d'extraits DILA ; report du cas de la table unique dans #434 ; variante de libellé de la voie B à viser par `regulatory`.
-- Non mesuré : comportement d'un contrôle requis **sauté** (l'annulation, elle, est mesurée : exécution 47842781907, agrégateur `failure`).
+- **Visa de R21 et R22** (étape (R)), avant toute régénération.
+- **Session « Accès_complet » pour #483** : brief prêt, à coller comme premier message ; il n'est pas versé au dépôt (scratchpad de la session, perdu avec le conteneur) : à régénérer depuis le § 1.56 de la feuille de route et l'issue #483 si besoin. Non nécessaire pour terminer B53.
+- Pour information : lecture « ω^U compris » (rubrique 2).
 
 ## 4. Renvois
 
-- PR #482 (avancement, escalades, bilan du journal). Plan et état de fin : § 1.55 de `docs/feuille-de-route.md` ; M775 à M785 au § 4.
-- Commits : `git log --oneline 4192ff0..02e7b6e` (22 commits).
-- ADR 0007 (point 11.1) et 0008 (point 6) : annotations décidées du 06/12/2026 et constats de mise en œuvre du 07/12/2026 ; ADR 0016 : mention datée.
-- Spécification de #479 : commentaire 7462753414 ; visa des textes : `actuary` (M766).
-- `EMPREINTE_CODE` : `be8c94375e6f089511c6daac165b3c81` (`2cfddc9`) ; références `tests/reference/` inchangées, aucune régénération.
+- PR #493 (avancement, résultats modifiés, escalades et relances). Plan : § 1.56 de `docs/feuille-de-route.md` ; décisions M786 à M809 (§ 4).
+- ADR 0022 (`docs/adr/0022-table-unique-etape-voies-contrat.md`, accepté) ; spécification d'`actuary`, commentaire 7405257799 de #450.
+- Commits de code : `e6ce9e2` (#450, voie A), `4e5401b` (#492), `66f52c3` (#491, voie B), `bbda579` (#484) ; chaque message porte le tableau avant / après et la surface d'impact documentaire.
+- Issues créées : #494 (doublons de cellules à clé `segment` manquante sous les agrégats), #495 (rapport de variance de (E-2)).
+- `EMPREINTE_CODE` : `cf6df4ae7835560ca9ba3571115e52c2` ; références `tests/reference/` inchangées (R1 à R20 identiques à chaque étape).
 
 ## 5. Skills, agents et workflows suggérés
 
-- `architect-approfondi` pour le point d'étape après B52 (plan de B53, ADR d'architecture de `claude/table-unique` : Fable en routage initial, `docs/agents/routage.md`, § 4.1).
-- Session principale pour la correction de `CLAUDE.md` (`claude:`) si le mainteneur l'accorde, et pour la création des issues (i) à (iv) approuvées.
+- `actuary` pour les plans de R21 et R22 (déjà fixés pour l'essentiel aux points 10.1 à 10.3 de l'ADR 0022), puis le mainteneur pour le visa ; la session pour la régénération sur la CI.
+- `docwriter` (une consultation par issue), puis `actuary` (validation), `audit` (effort `high`), `regulatory`, `/code-review` ; `architect` pour la consignation (M810, annotation du point 15.3).
 - `docs/agents/handoff.md` avant de relire ou de réécrire ce handoff.
