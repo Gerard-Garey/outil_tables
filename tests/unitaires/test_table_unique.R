@@ -7,7 +7,9 @@
 #  unique (issue #492 ; ADR 0022, points 7 et 15.3 ; même spécification, § 6
 #  et § 9, test 9 ; E2.12) ; voie B, population regroupée et structure par
 #  sexe (issue #491 ; ADR 0022, points 2.2, 2.4, 5.2, 5.3, 6.4 (E-3) et 8.2 ;
-#  même spécification, § 3 et § 9, test 7 ; E2.10)
+#  même spécification, § 3 et § 9, test 7 ; E2.10) ; identité exacte à trois
+#  groupes de la voie B (issue #500 ; même spécification, § 3 et § 9, test 7,
+#  forme à trois groupes ; ADR 0022, point 6.4)
 #
 #  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
 #  - valeur calculée à la main : catalogue, motifs, ordre des refus, états,
@@ -17,7 +19,8 @@
 #    tables par sexe restituées, zone fermée, nature finale de la cohérence ;
 #  - approximation numérique à tolérance déclarée : q^U = 0,6 q^H + 0,4 q^F,
 #    q^U = pi q^H + (1 - pi) q^F, pi_{x0} = w, e et ä moyennes pi-pondérées,
-#    q^U = q^F au-delà de omega_H (tolérances mesurées, citées par test) ;
+#    q^U = q^F au-delà de omega_H, D / E^c = somme sur trois groupes de
+#    s^g m^g à 1e-14 en relatif (tolérances mesurées, citées par test) ;
 #  - résultat exact sur des entiers : témoin « table unique 2024 » (0 écart
 #    sur 7 921 cellules).
 #  Jeux : ceux de tests/unitaires/test_fermeture.R (agrégats écrits à la main,
@@ -1421,4 +1424,43 @@ verifier("TU13 (P) critère d'acceptation sous stocks_successifs (Q7) : portefeu
   s <- x$etapes$table_unique$resultat$structure_sexe_globale
   tous(list(table = identical(x$table, xu$table),
             non_renseigne = s$exposition_centrale_non_renseigne > 0 && s$exposition_centrale_hommes > 0))
+})
+
+# --- K. Voie B : identité exacte à trois groupes (#500 ; spécification d'actuary-approfondi, § 3 et § 9, test 7,
+#        forme à trois groupes ; ADR 0022, points 2.2 et 6.4) -------------------------------------------------------
+
+verifier("TU14 (P) identité exacte à trois groupes de la voie B (#500) : sur chaque cellule, D / E^c regroupé (brut de Poisson de la voie B, rôle sexe déclaré) = s^H_x m^H_x + s^F_x m^F_x + s^NR_x m^NR_x, s^g_x = E^{c,g}_x / E^c_x lue sur structure_sexe restituée et m^g le brut de Poisson d'une construction sans le rôle sexe sur les seules lignes du groupe g (un groupe sans exposition à un âge n'y contribue pas : m^NR absent à 46 des 72 âges, s^NR = 0) ; portefeuille simulé JEU_L (graine 20260491), sexe retiré des têtes nées avant 1950 dont le numéro est multiple de 3 ; tolérance 1e-14 en relatif sur les 44 cellules à taux non nul (approximation numérique ; écart relatif maximal mesuré 7,4e-16, de 6,5e-16 à 8,9e-16 sur cinq variantes du retrait : modulo 2, 3, 4, 5 et 7 ; quelques ulp d'une somme de trois termes et d'un quotient, tolérance ≈ 11 fois le plus grand (8,9e-16)) ; témoins de mutation : la somme privée d'un groupe (hommes, femmes ou non renseignés) s'écarte de plus de 1e-3 sur au moins 10 cellules (mesuré : 34, 25 et 16) et le test échoue", {
+  nr <- JEU_L$id_tete %% 3L == 0L & JEU_L$date_naissance < D_("1950-01-01")
+  jt <- JEU_L; jt$sexe[nr] <- NA
+  # Brut de Poisson sans l'étape table_unique ni le rôle sexe, par exposition ; positionnement omis.
+  pl <- function(tu, pos) {
+    p <- plan_l(tu = tu, pos = pos)
+    p$etapes <- c(p$etapes[c("donnees", "exposition")], list(brut = list(estimateurs = "poisson", niveau = 0.95)),
+                  p$etapes[setdiff(names(p$etapes), c("donnees", "exposition"))])
+    p
+  }
+  brut_de <- function(d) construire_table(d, ROLES_L[names(ROLES_L) != "sexe"], pl(NULL, FALSE))$etapes$brut$resultat$poisson
+  x <- construire_table(jt, ROLES_L, pl(TUB, TRUE), tables_reference = list(tv = T_E))
+  b <- x$etapes$brut$resultat$poisson
+  s <- x$etapes$table_unique$resultat$structure_sexe
+  bh <- brut_de(jt[!is.na(jt$sexe) & jt$sexe == "H", ]); bf <- brut_de(jt[!is.na(jt$sexe) & jt$sexe == "F", ])
+  bn <- brut_de(jt[is.na(jt$sexe), ])
+  m <- function(bg) { v <- bg$taux[match(b$age, bg$age)]; v[is.na(v)] <- 0; v }
+  part <- function(col) s[[col]] / s$exposition_centrale
+  termes <- list(H = part("exposition_centrale_hommes") * m(bh), F = part("exposition_centrale_femmes") * m(bf),
+                 NR = part("exposition_centrale_non_renseigne") * m(bn))
+  somme <- function(g) Reduce(`+`, c(list(0), termes[g]))
+  k <- b$taux > 0
+  ecart <- function(g) abs(b$taux[k] - somme(g)[k]) / b$taux[k]
+  sans <- s$exposition_centrale_non_renseigne == 0
+  tous(list(ages = identical(b$age, s$age) && identical(nrow(b), 72L),
+            sans_exposition = sum(sans) >= 40L && identical(sort(setdiff(b$age, bn$age)), sort(s$age[sans])) &&
+              all(s$part_non_renseigne_exposition_centrale[sans] == 0) && sum(s$evenements_non_renseigne) > 0L,
+            parts = proche(part("exposition_centrale_hommes") + part("exposition_centrale_femmes") +
+                             part("exposition_centrale_non_renseigne"), rep(1, nrow(s)), 1e-14, 0),
+            cellules = sum(k) >= 40L && all(somme(c("H", "F", "NR"))[!k] == 0),
+            identite = proche(somme(c("H", "F", "NR"))[k], b$taux[k], 1e-14, 0),
+            sans_hommes = sum(ecart(c("F", "NR")) > 1e-3) >= 10L,
+            sans_femmes = sum(ecart(c("H", "NR")) > 1e-3) >= 10L,
+            sans_non_renseignes = sum(ecart(c("H", "F")) > 1e-3) >= 10L))
 })
