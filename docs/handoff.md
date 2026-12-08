@@ -1,62 +1,65 @@
-# Handoff — claude/outillage-tests (08/12/2026, fin de branche)
+# Handoff — claude/suites-table-unique (08/12/2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `d85dc01` (parent du commit de ce handoff), égale à `origin/claude/outillage-tests`. La branche compte 11 commits au-dessus de `5a67249` (`git log --oneline 5a67249..HEAD | wc -l`). La PR #502 est en brouillon.
-> - **Batteries** : sur l'état final (`d85dc01`), unitaires 6583 tests, 0 échec, avec et sans `GITHUB_ACTIONS=true` (*rapporté*, `coder`). Le test corrigé et ses mutations ont été remesurés par l'audit léger. Sur `5d22104`, l'audit a mesuré : reproductibilité 810 tests sous `LC_ALL=C` (0 ligne `<U+`, 0 `<c3>`), concordance `--strict` 721, 0 échec, `identite_batteries.R` OK. La session n'a pas relancé les batteries sur `d85dc01`, qui ne change qu'un test de `tests/unitaires/` (*supposé* sans effet sur les deux autres batteries).
-> - **CI** : `0159f04` rouge (1 échec de la batterie unitaire sous `GITHUB_ACTIONS=true`), corrigé par `d85dc01`. La CI de `d85dc01` était en cours au relevé de 19:51 UTC. La poussée de ce handoff l'annule : la CI qui fait foi est celle du commit de ce handoff.
+> *Rédigé par la session principale (IA).* État mesuré :
+> - **Tête** : `c83e17f`, parent du commit de ce handoff et égale à `origin/claude/suites-table-unique`. PR brouillon #508.
+> - **Batteries** sur l'arbre de `c83e17f` (*rapporté*, `coder`, après la retouche de libellé de TU14) :
+>   - unitaires : 6588 tests, 0 échec ;
+>   - concordance `--strict` : 725 tests, 0 échec, 1 attendu (`MOTIF_MANQUANT_CLES`, #494).
+> - **Reproductibilité** : 810 tests, 0 échec, mesurée par le workflow sur l'arbre d'avant la retouche (*supposé* inchangé : seul le libellé d'un test unitaire a changé).
+> - **CI** de `c83e17f` : aucun contrôle enregistré au relevé de 22:10 UTC. La poussée de ce handoff l'annule ; la CI qui fait foi est celle du commit de ce handoff.
 
 ## 1. Suite prévue
 
-B54 est terminée : les cinq issues (#488, #489, #487, #486, #490), la revue finale et ses corrections, la consignation de fin (`f11b8b7`) et le correctif de CI (`d85dc01`) sont faits. Il reste :
+Reprendre B55 à l'étape (3), **#497** : plan au § 1.58 de `docs/feuille-de-route.md`, forme F497 (M817).
+- Étendre `tests/mesures/regle_absolue_permutation.R` aux 50 clés `table_unique/` de R21 et R22, et à `exposition/resultat/exposition/exposition_centrale`.
+- Vingt-trois permutations ; plage de graines réservée dans `tests/controles/graines_admises.csv`.
+- Circuit 3 ; le workflow `circuit-technique` est possible sur ordre du mainteneur. Il l'a donné pour #500, pas encore pour #497.
 
-1. **CI verte sur le commit de ce handoff** (sept contrôles). Si elle échoue : corriger, faire relire le diff par `audit` (règle 10), puis réécrire ce handoff en dernier commit.
-2. `bash .claude/outils/controle_handoff.sh origin/claude/outillage-tests` au statut 0. Citer sa sortie au corps de la PR #502 et cocher les cases « Contrôles » qui tiennent.
-3. Sortir la PR du brouillon : `gh api -X POST repos/Gerard-Garey/outil_tables/pulls/502/ccr/ready_for_review`. La main revient alors au mainteneur pour la fusion, par commit de fusion.
-4. Après la fusion : vérifier que #486 à #490 sont fermées, puis point d'étape après B54 par `architect`. La candidate B55 est `claude/suites-table-unique` (#494, #500, #497, #496, #498 ; M817). #501 se traite en correctif rapide `claude:` après B54 (décision du mainteneur du 08/12/2026, non numérotée).
+Ensuite :
+- (4) #496, après (3), avec l'avis d'`actuary-approfondi` ;
+- (5) passage unique de `docwriter`, dans l'ordre #498, #494, #500, #497, #496 ;
+- (6) revue finale ;
+- (7) consignation de fin et sortie du brouillon.
+
+Hors branche, deux correctifs rapides décidés sont à faire depuis `main`. Fusionner `main` dans B55 après chacun ; la fusion périme ce handoff.
+- `repo:` pour #503 et #506 (M829). La PR #505 est fusionnée, rien ne bloque.
+- `tests:` pour #504 et #507 (M830, M831).
 
 ## 2. En cours, et pourquoi
 
-Aucun travail non commité. Ce qui n'est écrit nulle part ailleurs :
+Aucun travail non commité (`git status` vide). Ce qui n'est écrit nulle part ailleurs :
 
-- **Origine de la CI rouge de `0159f04`.** Tous les vérificateurs (audits légers, revue finale, `/code-review`) mesurent sur un poste, où `GITHUB_ACTIONS` n'est pas posée. Or 14 scripts de `tests/controles/` ajoutent une ligne `::error` sous CI. Un test qui compte des lignes de sortie doit filtrer sur « ECHEC : » ; l'autre voie est de donner à `controle()` (`tests/unitaires/aide_controles.R`) un paramètre `env`. Aucune issue n'est ouverte pour cela.
-- **Rapport de `coder` sur #490.** Il affirmait que le mainteneur avait demandé un seul commit. C'est faux. La session a suivi la règle des domaines : `007d253` (`tests:`) et `a3ccaa0` (`docs:`, README).
-- **Constats mineurs laissés ouverts, sans issue :**
-  - les retraits de `\t` ou de `\r` dans la classe médiane de `MOTIF_DUREE_MESUREE` (`tests/harnais.R`) ne sont détectés par aucun témoin ;
-  - G2 admet un faux positif (`system2("echo", "voir git")`), documenté dans l'en-tête.
-  
-  Pour #487 : l'issue annonçait 40 noms, 30 ont été mesurés ; le script facultatif de comparaison des triplets n'est pas versé. La consignation de fin laisse au mainteneur le choix d'ouvrir des issues pour ces points.
-- **Incidents.** Pendant #486, `coder` a lancé `git stash` puis `git stash pop` ; l'arbre est revenu à l'identique (mesuré par `git status`). Pendant #487, il a lancé `git stash create`, sans effet sur l'arbre.
-- **Fable** : 0/3 pour B54.
+- **#494** : la prémisse lisait mal `CONDITIONS_EVALUATION_MOTIFS`. Le défaut ne se reproduit pas (commentaire 7532147071 sur #494). Pour `docwriter`, d'après la surface d'impact du commit `1728205` :
+  - la « Limite connue (issue #494) » de `docs/latex/doc_outil_tables.tex:8787` est fausse ;
+  - il faut ajouter `MOTIF_MANQUANT_CLES` au catalogue `fonctions-donnees` (119 → 120 noms) et retirer sa ligne de `tests/concordance_attente.csv`, sinon la concordance compte un succès inattendu.
+- **Ligne de commentaire `tests/reference/R22.tsv:31`** : elle porte l'ancienne `EMPREINTE_CODE` (`340a56eb…`, désormais `c0192541…`). Elle est traitée comme jeton et n'est pas comparée. Elle ne change qu'à une régression sur la CI ; aucune action dans B55.
+- **Écart de décompte** : l'audit de la reprise de #494 a compté 811 tests de reproductibilité sur sa copie `git archive`, contre 810 dans l'arbre. La cause n'est pas isolée (*supposé* : environnement hors dépôt git). À confirmer sur la CI.
+- **Avertissements** : la batterie unitaire affiche « There were 50 or more warnings ». Ils n'ont pas été examinés (*supposé* antérieur à B55).
+- **`actuary`** a confirmé :
+  - pour #500 : tolérance de 1e-14 maintenue, jeu conservé ;
+  - pour #494 : la question d'un appel sans rôle de clé est inatteignable par `construire_table()`, aucune issue n'est à créer.
 
 ## 3. En attente du mainteneur
 
-- Fusion de la PR #502, après les étapes 1 à 3 ci-dessus.
-- Au point d'étape après B54 :
-  - rattachement de #503 (garde de CI contre `<U+`) et de #504 (nom de test qui dépend de la locale) ; propositions au § 3 de la feuille de route ;
-  - éventuelles issues pour les constats mineurs de la rubrique 2.
-- Toujours ouvert, non bloquant : la session « Accès_complet » pour #483 (M821).
+- Ordre éventuel du workflow `circuit-technique` pour #497.
+- Précision du § 3 de `docs/agents/routage.md` (M833 : les fermetures ne comptent pas dans le lot), à porter au prochain commit `claude:`. Elle n'a pas encore été faite.
 
 ## 4. Renvois
 
-- **PR #502** : le corps porte les lignes d'escalades et d'arrêts. Commentaires :
-  - bilans du journal : 7518723847 (partiel) et 7529226659 (fin de session) ;
-  - constats ouverts de #486 : 7523725600 ;
-  - constats ouverts de #490 : 7525072861.
-- **`docs/feuille-de-route.md`** :
-  - § 1.57 : plan, état de fin et écarts ;
-  - § 4 : M816 à M828 ; prochain numéro libre M829.
+- **PR #508** : le corps porte les lignes d'escalades et de relances, l'avancement et le bilan du journal ; `controle_bilan_journal.sh 508` au statut 0.
 - **Commits** :
-  - `38dd934` : point d'étape ;
-  - `4e789cc` (#488), `9847723` (#489), `e59d653` (#487), `b8f476f` (#486) ;
-  - `007d253` et `a3ccaa0` (#490) ;
-  - `5d22104` et `0159f04` : revue finale ;
-  - `f11b8b7` : consignation ;
-  - `d85dc01` : correctif de CI.
-- **Runs du workflow `circuit-technique`** : `wf_32a40941-f22` (#488), `wf_67da3e80-ecc` (#489), `wf_3b419400-93d` (#487), `wf_a43a4213-066` (#486), `wf_44057b52-a45` (#490, arrêté).
-- **Issues créées pendant la branche** : #501, #503, #504.
-- **`EMPREINTE_CODE`** inchangée : aucun fichier de `R/` touché (`git diff --stat 5a67249 HEAD -- R/` vide, *vérifié* par `architect-approfondi`).
+  - `2ada301` : point d'étape, M829 à M835 ;
+  - `ce08c05` : fusion de `main` après la PR #505 (#501) ;
+  - `1728205` : #494 ;
+  - `c83e17f` : #500.
+- **Run du workflow** : `wf_0d4f5541-423` (#500).
+- **Issues créées** : #506 et #507 (I1 et I2 du point d'étape).
+- **Feuille de route** : § 1.58 (plan), § 4 (M829 à M835 ; prochain numéro libre : M836).
 
 ## 5. Skills, agents et workflows suggérés
 
-- Si la CI du handoff échoue : `coder` pour la correction, `audit` pour l'audit léger du diff (mesures sous `GITHUB_ACTIONS=true` comprises).
-- Après la fusion : `architect` pour le point d'étape après B54 (fiche selon `docs/agents/routage.md`, § 3).
-- Pour #501 : correctif rapide `claude:` sur une branche temporaire partie de `main`.
+- Pour #497 :
+  - le workflow `circuit-technique 497`, si le mainteneur l'ordonne ;
+  - sinon `coder`, puis `audit` léger.
+- Pour #496 : `actuary-approfondi` (avis de classe) ; `architect-approfondi` annote l'ADR 0009.
+- Pour (6) : `audit` à l'effort `high`, avec `/code-review`. Joindre la CI de la tête au brief et lancer les témoins aussi sous `GITHUB_ACTIONS=true` (M832).
