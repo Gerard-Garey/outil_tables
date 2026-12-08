@@ -21,8 +21,8 @@
 #  stocks_reference() pour R14), aplatis, aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : R21 et R22, #450, #491, #484, jusqu'à l'étape (R) de B53 ;
-#  vide de (R2) de B46, création de R19 et R20, #431, #433, à B53),
+#  SANS_REFERENCE, vide depuis la création de R21 et R22 à l'étape (R) de
+#  B53, #450, #491, #484 ; vide aussi de (R2) de B46 à B53),
 #  aucune référence orpheline ;
 #  R7 : aucun double sans classe de tolérance, Σd par cellule égale aux
 #  evenements de l'exposition (#32) ; R8 : validation et importance des
@@ -383,8 +383,9 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # reference_defauts (voie B, lignes sans sexe gardées ; issue de création :
 # celle de la voie B, #491, le renvoi du harnais étant d'un seul numéro ; R22
 # protège aussi #484) ; création à l'étape (R) de B53, sur la CI, après visa du
-# mainteneur (tables finales nouvelles).
-SANS_REFERENCE <- c(R21 = "#450", R22 = "#491")
+# mainteneur (tables finales nouvelles, visa du 08/12/2026) ; créés par le
+# commit de référence de (R) (exécution 48015338000, sur 7df2532).
+SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
@@ -1150,7 +1151,7 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # 10 exactes, 30 à 1e-14, 4 à 1e-12, 6 en optimisation : 341 clés, exacte 110,
 # 1e-14 73, 1e-12 82, 1e-10 8, optimisation 68. Classes confirmées ou fixées
 # par l'avis d'actuary du 08/12/2026 (annotation de l'ADR 0009 de l'étape (R)
-# de B53, en cours de rédaction) : 15 clés d'exposition par âge (part_observee/,
+# de B53, a926e93) : 15 clés d'exposition par âge (part_observee/,
 # structure_sexe/, structure_sexe_age/) de 1e-14 à 1e-12, aucune clé ajoutée ni
 # retirée : 341 clés, exacte 110, 1e-14 58, 1e-12 97, 1e-10 8, optimisation 68.
 verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 341 clés dont 110 exactes, 58 à 1e-14, 97 à 1e-12, 8 à 1e-10, 68 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026))", {
