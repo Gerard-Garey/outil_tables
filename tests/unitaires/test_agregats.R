@@ -332,6 +332,44 @@ verifier("C3 chaque motif de la spécification levé seul sur une ligne construi
   }
   if (identical(names(CAS_C3), tablexp:::MOTIFS_LIGNES_AGREGATS) && !length(e)) TRUE else paste("écart :", paste(e, collapse = ", "))
 })
+# #494 : cellule_dupliquee, NA compte comme une valeur d'une clé dont le motif de valeur
+# manquante n'est pas évalué (non_evalues), et comme une clé incomplète sinon. Valeurs écrites à
+# la main : BV à cinq lignes, la ligne 3 (F, a, 60, 2016) rendue manquante sur une clé et
+# recopiée en ligne 5.
+doublon_cle_manquante <- function(col) { d <- rbind(BV, BV[3L, ]); d[[col]][c(3L, 5L)] <- NA; d }
+verifier("#494 positif : sous la voie B de la table unique (sexe_table_unique = TRUE), deux cellules (NA, a, 60, 2016) -> cellule_dupliquee {3, 5} et aucun sexe_manquant ; voie A (FALSE) : sexe_manquant {3, 5} et aucun cellule_dupliquee", {
+  d <- doublon_cle_manquante("sexe")
+  b <- tablexp:::evaluer_motifs_agregats(d, R_BV, P_BV, sexe_table_unique = TRUE)$motifs
+  a <- tablexp:::evaluer_motifs_agregats(d, R_BV, P_BV, sexe_table_unique = FALSE)$motifs
+  identical(b[lengths(b) > 0L], list(cellule_dupliquee = c(3L, 5L))) &&
+    identical(a[lengths(a) > 0L], list(sexe_manquant = c(3L, 5L)))
+})
+verifier("#494 MOTIF_MANQUANT_CLES (valeur écrite à la main) : clés sexe, segment, age, annee dans l'ordre de la clé, motifs sexe_manquant, segment_manquant, age_manquant, annee_manquante, tous dans MOTIFS_LIGNES_AGREGATS", {
+  mm <- tablexp:::MOTIF_MANQUANT_CLES
+  identical(mm, c(sexe = "sexe_manquant", segment = "segment_manquant", age = "age_manquant", annee = "annee_manquante")) &&
+    all(mm %in% tablexp:::MOTIFS_LIGNES_AGREGATS)
+})
+verifier("#494 négatif : motif évalué (segment, age, annee), doublon à clé manquante -> relevé par le motif de la clé, jamais par cellule_dupliquee (comportement inchangé)", {
+  motifs <- c(seg = "segment_manquant", age = "age_manquant", annee = "annee_manquante")
+  ko <- character(0)
+  for (col in names(motifs)) {
+    o <- motifs_de(doublon_cle_manquante(col))
+    # age NA : seul age_manquant ; les autres colonnes : seul leur motif.
+    if (!identical(o, stats::setNames(list(c(3L, 5L)), motifs[[col]]))) ko <- c(ko, col)
+  }
+  if (length(ko)) paste("écart :", paste(ko, collapse = ", ")) else TRUE
+})
+verifier("#494 construire_table() : rôle segment déclaré hors de la segmentation (sexe seul), deux cellules (H, NA, 60, 2016) en double -> refus ligne_invalide segment_manquant (lignes 5, 6) sans exclusion ; avec l'exclusion, les deux lignes sont retirées et non sommées (exposition identique à celle de BV)", {
+  d <- rbind(BV, BV[1L, ], BV[1L, ]); d$seg[5:6] <- NA
+  pl <- plan_ag(segmentation = "sexe")
+  r <- rf(construire_table(d, R_BV, pl))
+  x <- construire_table(d, R_BV, plan_ag(segmentation = "sexe", exclusions = "segment_manquant"))
+  x0 <- construire_table(BV, R_BV, pl)
+  isTRUE(controle(r, "donnees", "ligne_invalide")) && identical(r$details$lignes, list(segment_manquant = 5:6)) &&
+    identical(x$etapes$donnees$resultat$numeros_conserves, 1:4) &&
+    identical(x$etapes$donnees$resultat$exclusions, data.frame(motif = "segment_manquant", nombre = 2L, stringsAsFactors = FALSE)) &&
+    identical(x$etapes$exposition$resultat$exposition, x0$etapes$exposition$resultat$exposition)
+})
 verifier("C3 valeurs infinies : âge, année et événements infinis sont non entiers (non finis compris) ; exposition -Inf non finie et négative ; NaN manquant", {
   identical(names(motifs_de(modif("age", Inf))), c("age_non_entier", "age_aberrant")) &&
     identical(names(motifs_de(modif("d", Inf))), "evenements_non_entiers") &&

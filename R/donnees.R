@@ -172,6 +172,13 @@ MOTIFS_LIGNES_AGREGATS <- c("age_manquant", "age_non_entier", "age_negatif", "ag
                             "exposition_manquante", "exposition_non_finie", "exposition_negative",
                             "evenements_manquants", "evenements_non_entiers", "evenements_negatifs",
                             "evenements_sans_exposition", "cellule_dupliquee")
+# Clés de la cellule d'agrégat (rôles de clé de cellule_dupliquee, dans l'ordre
+# de la clé) et motif de valeur manquante de chacune (#494) : evaluer_motifs_
+# agregats() lit sur non_evalues si NA y compte comme une valeur de la clé
+# (motif non évalué) ou comme une clé incomplète (motif évalué). Les codes sont
+# des motifs de MOTIFS_LIGNES_AGREGATS ; celui de l'année est annee_manquante.
+MOTIF_MANQUANT_CLES <- c(sexe = "sexe_manquant", segment = "segment_manquant", age = "age_manquant",
+                         annee = "annee_manquante")
 # Motifs de ligne et motifs d'unité de la recette `stocks_successifs`
 # (spécification d'actuary-approfondi de #180, § 7.2 et § 7.3, M328), dans
 # l'ordre de restitution : motifs de toute ligne, puis de la ligne
@@ -1534,10 +1541,11 @@ sous_indicer_categorie <- function(x, i) {
 # contrôle). evenements_sans_exposition : D > 0 alors qu'aucune exposition
 # déclarée n'est > 0, toutes renseignées. cellule_dupliquee : toutes les
 # lignes d'une même clé (rôles de clé déclarés : sexe, segment, age, annee,
-# employés ou non par la segmentation, § 5), clés non manquantes (sexe NA
-# compris comme valeur sous la voie B de la table unique, #484), valeurs
-# comparées exactement. Rend list(motifs) : liste nommée code -> numéros de
-# ligne (1-based, croissants), dans l'ordre MOTIFS_LIGNES_AGREGATS.
+# employés ou non par la segmentation, § 5), clés non manquantes (NA compris
+# comme valeur d'une clé dont le motif de valeur manquante n'est pas évalué :
+# sexe sous la voie B de la table unique, #484 ; règle générale, #494),
+# valeurs comparées exactement. Rend list(motifs) : liste nommée code ->
+# numéros de ligne (1-based, croissants), dans l'ordre MOTIFS_LIGNES_AGREGATS.
 # sexe_table_unique : comme evaluer_motifs() (#484).
 evaluer_motifs_agregats <- function(donnees, roles, p, sexe_table_unique = FALSE) {
   n <- .row_names_info(donnees, 2L)
@@ -1576,20 +1584,26 @@ evaluer_motifs_agregats <- function(donnees, roles, p, sexe_table_unique = FALSE
   m$evenements_negatifs <- vrai(ev < 0)
   m$evenements_sans_exposition <- vrai(ev > 0) & !m$exposition_manquante &
     !Reduce(`|`, lapply(expositions, function(e) vrai(e > 0)))
-  # Clé exacte (lignes_cle_dupliquee()). Sous la voie B de la table unique
-  # (sexe_table_unique, #484 ; reprise, constat M1 de l'audit et Q6
+  # Clé exacte (lignes_cle_dupliquee()). Une seule règle (#494) : NA compte
+  # comme une valeur d'une clé dont le motif de valeur manquante n'est pas
+  # évalué (non_evalues), et comme une clé incomplète sinon (la cellule est
+  # alors relevée par ce motif, refusée ou exclue). Sous la voie B de la table
+  # unique (sexe_table_unique, #484 ; reprise, constat M1 de l'audit et Q6
   # d'actuary), une cellule sans sexe est gardée (sexe_manquant non évalué) :
   # NA y est une valeur de la clé sexe (« sexe non renseigné »), deux
   # cellules (NA, âge[, année, segment]) de même clé sont dupliquées, jamais
-  # sommées sans motif ; NA reste une clé incomplète pour les autres rôles.
-  noms_cles <- c("sexe", "segment", "age", "annee")
+  # sommées sans motif. Le seul cas atteint aujourd'hui est celui du sexe
+  # (CONDITIONS_EVALUATION_MOTIFS : le motif de chacune des trois autres clés
+  # est évalué dès que le rôle est déclaré) ; la règle couvre toute condition
+  # future.
+  noms_cles <- names(MOTIF_MANQUANT_CLES)
   cles <- stats::setNames(lapply(noms_cles, function(r) {
     v <- col(r)
     if (is.null(v)) NULL else if (is.factor(v)) as.character(v) else v
   }), noms_cles)
   cles <- Filter(Negate(is.null), cles)
   manquante <- lapply(names(cles), function(r)
-    if (r == "sexe" && isTRUE(sexe_table_unique)) logical(length(cles[[r]])) else is.na(cles[[r]]))
+    if (MOTIF_MANQUANT_CLES[[r]] %in% non_evalues) logical(length(cles[[r]])) else is.na(cles[[r]]))
   complete <- !Reduce(`|`, manquante)
   cles <- unname(cles)
   m$cellule_dupliquee <- lignes_cle_dupliquee(cles, complete)
