@@ -20786,7 +20786,13 @@ différents)~; en $l_x$, \code{effectif\_nul\_age\_depart} ($l$ d'un sexe nul
 en $x_0$, possible sans fermeture quand ce sexe vaut $q = 1$ plus tôt),
 \code{effectif\_depart\_hors\_domaine\_numerique} ($L_0 \nu_x$, ci-dessous,
 non fini à un âge de la table, ou, sous \code{unite}, au moins égal à
-$2^{52}$~; $\nu_x$ étant maximal au premier âge, qui peut précéder $x_0$),
+$2^{52}$~; $\nu_x$ étant maximal au premier âge, qui peut précéder $x_0$~;
+ou, sous \code{aucun}, nul en double à un âge de la table où $\nu_x > 0$,
+par sous-dépassement~: $l^U$ y serait nul alors que la table unique ne
+l'est pas~; le message cite $L_0$, la plus petite valeur positive de
+$\nu_x$ aux âges de la table et son âge, et invite à déclarer un $L_0$
+plus grand~; sous \code{unite},
+l'annulation par l'arrondi relève de \code{arrondi\_lx\_nul\_avant\_fin}),
 \code{lx\_unique\_nul\_avant\_fin} ($l^U$ nul à un âge de la table, les deux
 sexes valant $q = 1$ avant son dernier âge~: $q^U$ n'y est pas défini) et
 \code{arrondi\_lx\_nul\_avant\_fin} (ci-dessous, «~Arrondi~»). Les âges
@@ -21453,8 +21459,10 @@ sexe (voie~B, réserve~(E-2)).}
     \code{etat}), dans l'ordre d'évaluation~:
     \code{exposition\_centrale\_absente} (table d'exposition sans
     exposition centrale, recette \code{agregats} à exposition initiale
-    seule~: $O$ restitué, sommé sur toutes les cellules, attendus, rapport,
-    bornes et colonnes hors comparateur à \code{NA}, \textbf{aucun attendu
+    seule~: $O$ restitué, sommé sur toutes les cellules, aucune cellule
+    n'étant classée faute d'exposition centrale~; exposition centrale du
+    groupe non renseigné, attendus, rapport, bornes et colonnes hors
+    comparateur à \code{NA}, \textbf{aucun attendu
     binomial} substitué, par analogie avec la règle de la fermeture
     (E2.27, (3)~(e)~; ADR 0020, point~16.4), fondée sur la convention
     unique d'attendus $E^c \mu$, M217)~; \code{aucune\_ligne\_non\_renseignee} (ni événement ni
@@ -21532,7 +21540,8 @@ sexe de cette construction, selon la voie, la grandeur et la pondération
 déclarées au plan. Elle n'est pas la table unique pour tous les assurés
 annexée à l'article A132-18-1 du Code des assurances (arrêté du 18
 novembre 2024), même construite avec une pondération de 0,6 pour les
-hommes et de 0,4 pour les femmes.~»~; puis la mention
+hommes et de 0,4 pour les femmes.~»~; puis, si l'étape \code{fermeture}
+est au plan (clé lue dans les étapes de l'objet), la mention
 \code{table\_unique\_par\_sexe}, qui dit que les restitutions de l'étape
 \code{fermeture} et la cohérence de nature \code{finale} portent sur les
 tables finales par sexe, et que la zone fermée de la table unique est la
@@ -21622,7 +21631,11 @@ aller-retour du plan sérialisé sous la locale de la session et sous
 \code{LC\_CTYPE} = \code{C}~; chaque refus du plan et de l'exécution par
 son code, dont \code{arrondi\_lx\_nul\_avant\_fin} à l'âge qui suit le
 dernier âge (lecture «~$\omega^U$ compris~») et
-\code{effectif\_depart\_hors\_domaine\_numerique}~; sentinelle du domaine.
+\code{effectif\_depart\_hors\_domaine\_numerique}, dont, sous
+\code{aucun}, l'annulation de $L_0\, \nu$ en double à un âge où $\nu > 0$
+(refus, détails \code{effectif\_depart}, \code{minimum\_normalise} et
+\code{age}~; un $L_0$ plus grand admis~; mutation~: contrôle
+retiré)~; sentinelle du domaine.
 Contrat et orchestration (TU7)~: contrat de \code{x\$table} sous la
 voie~A, chaque invariant du second passage violé seul, fonction pure des
 étapes, normalisation (\code{x\$table} \code{identical()} pour deux
@@ -21634,7 +21647,9 @@ Catalogues, fiche et rejeu (TU8), rapport figé (TU9~: section, mentions
 de la voie~A, deux paragraphes de zone fermée par table unique, un par
 sexe, et mention (M-a) mot pour mot~;
 % citation : aucune (description d'un test, la mention est citée plus haut)
-l'égalité porte sur la mention citée ci-dessus). La nature \code{unique} de la cohérence (TU10) est décrite à la
+l'égalité porte sur la mention citée ci-dessus~; mention
+\code{table\_unique\_par\_sexe} présente avec l'étape \code{fermeture} et
+absente sans elle, (M-a) restant imprimée, mutation~: condition retirée). La nature \code{unique} de la cohérence (TU10) est décrite à la
 section~\ref{sec:coherence-regularite}. Pour la voie~B (TU11~; issue~\#491)~:
 refus \code{regroupee\_avec\_sexe} (segmentation \code{sexe}, ou
 \code{sexe} et \code{segment}), \code{parametre\_inattendu} pour un
@@ -21683,7 +21698,14 @@ recalculé dans le test à $10^{-14}$ près en relatif, bornes égales à
 celles de \code{stats::poisson.test()} à
 $10^{-14}$ près, aux niveaux 0,95 et~0,9 (approximation numérique~;
 mutation~: niveau ignoré), chacun des cinq états sur un jeu écrit à la
-main, et, sous une table par année, standardisation au grain (âge,
+main, l'état \code{exposition\_centrale\_absente} aussi par
+\code{construire\_table()} sur des agrégats sans exposition centrale
+($O$ égal à la somme des événements des lignes sans sexe sur toutes les
+cellules, sept colonnes à \code{NA}, textes de statut
+\code{informativite\_sexe} et \code{etat\_informativite} mot pour mot~;
+% citation : aucune (description d'un test, les textes de statut sont des constantes de R/fermeture.R)
+mutation~: $O$ restreint à $C^+$), et, sous une table par année,
+standardisation au grain (âge,
 année), différente de celle sur l'âge seul (mutation~: standardisation sur
 \code{structure\_sexe\_age})~; motifs du sexe~: \code{sexe\_hors\_modalites},
 \code{tete\_sexe\_incoherent} et \code{unite\_sexe\_incoherent}
