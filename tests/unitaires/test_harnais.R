@@ -293,6 +293,27 @@ for (loc in list(list(env = "LC_ALL=C", nom = "LC_ALL=C"), list(env = "LC_ALL=C.
                contient(r, "fichier identique a base::cat : TRUE")) TRUE else decrire(r))
 }
 
+# #489 : les lignes de bilan de la comparaison aux références
+# (imprimer_comparaison(), tests/reference/outils_reference.R, chargé par
+# parse(encoding = "UTF-8")) écrites par cat_octets() : sous la locale C, octets
+# UTF-8 sans « <U+00E9> » ni « <c3> » ; la batterie de reproductibilité
+# l'emploie pour toute sa sortie console (cat <- cat_octets).
+temoin_comparaison <- c(
+  sprintf('for (e in parse(%s, encoding = "UTF-8", keep.source = FALSE)) eval(e, globalenv())',
+          deparse(file.path(RACINE, "tests", "reference", "outils_reference.R"))),
+  'g <- list(types = setNames(list("character"), CHEMIN_EMPREINTE_DONNEES), valeurs = setNames(list("abc"), CHEMIN_EMPREINTE_DONNEES))',
+  'r <- comparer_references(g, g)',
+  'cat_octets(imprimer_comparaison(r, sprintf("  -- %s : objet recalcul\\u00e9 (r\\u00e9gime : %s)", "R1", "constat")), sep = "\\n")',
+  'bilan()')
+for (loc in list(list(env = "LC_ALL=C", nom = "LC_ALL=C"), list(env = "LC_ALL=C.UTF-8", nom = "LC_ALL=C.UTF-8"))) {
+  r <- temoin(temoin_comparaison, env = loc$env)
+  verifier(sprintf("cat_octets, %s : lignes de imprimer_comparaison() en octets UTF-8, sans <U+ ni <c3> (#489)", loc$nom),
+           if (r$statut == 0L && contient(r, paste0("objet recalcul", e_aigu, " (r", e_aigu, "gime : constat)")) &&
+               contient(r, paste0("R", e_aigu, "gime de la comparaison : strict")) &&
+               contient(r, paste0("Bilan : 1 grandeur(s) compar", e_aigu, "e(s)")) &&
+               !contient(r, "<U+") && !contient(r, "<c3>")) TRUE else decrire(r))
+}
+
 # --- natures d'un échec attendu (audit de #8, m3) ----------------------------
 
 refus_temoin <- 'structure(class = c("refus_tablexp", "error", "condition"), list(message = "refus", call = NULL, motif = "role_absent"))'

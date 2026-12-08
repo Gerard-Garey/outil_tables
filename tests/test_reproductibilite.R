@@ -74,6 +74,13 @@ local({
   source(harnais, local = globalenv())
 })
 
+# Sortie console en octets bruts (#489) : sous LC_ALL=C, cat() échappe en
+# « <U+00E9> » les chaînes marquées UTF-8 (littéraux de outils_reference.R,
+# chargés par parse(encoding = "UTF-8"), et \u00e9) ; cat_octets(), de
+# tests/harnais.R (#488), les écrit en octets UTF-8. Les fichiers
+# (file =) gardent la conduite de base::cat().
+cat <- cat_octets
+
 RACINE <- racine_depot()
 cat(R.version.string, "\n")
 BIBLIOTHEQUE <- installer_tablexp(RACINE)
@@ -1713,9 +1720,9 @@ for (p in plans_reference()) {
     if (!file.exists(f)) return(sprintf("fichier de référence absent : tests/reference/%s.tsv", id))
     r <- comparer_references(lire_reference(f), g, constats = constats_p)
     COMPARAISONS[[id]] <<- r
-    cat(imprimer_comparaison(r, sprintf("  -- %s : tests/reference/%s.tsv contre l'objet recalculé (régime du plan : %s ; %s%s)", id, id,
+    cat(imprimer_comparaison(r, sprintf("  -- %s : tests/reference/%s.tsv contre l'objet recalcul\u00e9 (r\u00e9gime du plan : %s ; %s%s)", id, id,
                                         regime_p$regime, regime_p$raison,
-                                        if (isTRUE(regime_p$mixte)) " ; mention : régime strict, aucun échec nouveau" else "")), sep = "\n")
+                                        if (isTRUE(regime_p$mixte)) " ; mention : r\u00e9gime strict, aucun \u00e9chec nouveau" else "")), sep = "\n")
     if (r$ok) TRUE else sprintf("comparaison en échec (%d écart(s) structurel(s), %d grandeur(s) en écart ou sans tolérance%s)",
                                 length(r$structure), sum(!(r$grandeurs$verdict %in% c("identique", VERDICT_CONSTAT) |
                                                            grepl("^sous tol", r$grandeurs$verdict, useBytes = TRUE))),
