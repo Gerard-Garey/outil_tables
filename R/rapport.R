@@ -3043,8 +3043,9 @@ corps_section <- function(x, k, m) {
     if (identical(e, "table_unique")) {
       # Étape table_unique (#450 ; ADR 0022, point 8.2) : mentions choisies par
       # la voie lue dans l'objet (etapes/table_unique/parametres/voie), sans
-      # calcul ; sous la combinaison : (M-a), (h4), puis, sous arrondi =
-      # aucun, la mention de l'effectif de départ ; sous la population
+      # calcul ; sous la combinaison : (M-a), (h4) si l'étape fermeture est
+      # au plan, puis, sous arrondi = aucun, la mention de l'effectif de
+      # départ ; sous la population
       # regroupée (#491) : variante de la voie B, rappel fixe, puis, selon
       # l'état lu dans l'objet (etapes/table_unique/resultat/etat_structure_sexe),
       # la mention « structure par sexe non mesurable » et celle du niveau sans
@@ -3054,7 +3055,8 @@ corps_section <- function(x, k, m) {
       pt <- lire_chemin(x, c("etapes", "table_unique", "parametres"))$valeur
       voie <- lire_champ(pt, "voie")
       mentions <- switch(if (is.character(voie) && length(voie) == 1L && !is.na(voie)) voie else "",
-        combinaison = c(paragraphe(m[["table_unique_mention_a"]]), paragraphe(m[["table_unique_par_sexe"]]),
+        combinaison = c(paragraphe(m[["table_unique_mention_a"]]),
+                        if ("fermeture" %in% etapes) paragraphe(m[["table_unique_par_sexe"]]),
                         if (identical(lire_champ(pt, "arrondi"), "aucun")) paragraphe(m[["table_unique_effectif_sans_effet"]])),
         population_regroupee = c(
           paragraphe(m[["table_unique_mention_b"]]), paragraphe(m[["table_unique_rappel_b"]]),

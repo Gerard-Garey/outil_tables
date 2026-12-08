@@ -15,8 +15,10 @@
 #    contrat commun contrôlé (ADR 0017, points 1.2 et 1.5), dont la grille
 #    segments x âges de grille_plage() (module exposition ; #224) ;
 #  - controler_table_finale() : contrat de la table finale x$table, assemblée
-#    une seule fois par table_finale() (module fermeture) dès qu'elle est
-#    déterminée (ADR 0020, points 2.2 et 2.3 ; #430) ;
+#    par table_finale() (module fermeture) dès qu'elle est déterminée (ADR
+#    0020, points 2.2 et 2.3 ; #430), puis, sous la voie A de la table
+#    unique, par un second passage de table_finale() sur la combinaison
+#    (ADR 0022, points 3.1 à 3.4 ; #450) ;
 #  - valider_plan() : plan validé entièrement avant toute exécution (codes
 #    structurels du plan ; valeurs contrôlées par les modules qui les
 #    emploient, sans réimplémentation : controler_parametres_donnees(),
@@ -27,7 +29,8 @@
 #    controler_parametres_fermeture(), controler_parametres_homogeneite(),
 #    controler_parametres_coherence_regularite(),
 #    controler_relation_table(), controler_parametres_validation(),
-#    controler_parametres_importance_exclusions()) ;
+#    controler_parametres_importance_exclusions(),
+#    controler_voie_table_unique(), controler_parametres_table_unique()) ;
 #    exporté (contrôle de saisie à sens métier, E4.3) ;
 #  - PARAMETRES_CLE_TABLE, controler_forme_tables(), cles_citees(),
 #    controler_tables_reference(), controler_tables_rejeu() : tables de

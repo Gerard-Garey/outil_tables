@@ -372,6 +372,19 @@ verifier("TU6 (N) effectif_depart_hors_domaine_numerique (avis d'actuary, Q1 (b)
                                          "lx", 0.5, 41L, 1.7e308, "aucun")), "effectif_nul_age_depart")))
 })
 
+verifier("TU6 (N) effectif_depart_hors_domaine_numerique par sous-dépassement (avis d'actuary, C3), sous aucun seulement : L0 = 1e-320 annule L0 m en double à 115, où m = 1,94e-16 > 0 -> refus, message citant le minimum normalisé et son âge, « plus grand » ; détails effectif_depart, minimum_normalise, age ; L0 = 1e-300 (L0 m > 0 partout) accepté (valeurs calculées à la main ; mutation : contrôle retiré)", {
+  r <- refus_de(construire(plan_u(tu(effectif_depart = 1e-320))))
+  v <- X$etapes$table_unique$resultat$valeurs_combinees
+  mn <- min(v$lx_avant_arrondi) / 1e5
+  tous(list(refus = controle(r, "effectif_depart_hors_domaine_numerique",
+                             fragment = c("à l'âge 115, son plus petit positif", "s'annule en double",
+                                          "déclarer un effectif de départ plus grand.")),
+            details = identical(names(r$details), c("effectif_depart", "minimum_normalise", "age")) &&
+              identical(r$details$effectif_depart, 1e-320) && identical(r$details$age, 115L) &&
+              proche(r$details$minimum_normalise, mn, 1e-12, 0),
+            accepte = is.null(refus_de(construire(plan_u(tu(effectif_depart = 1e-300)))))))
+})
+
 # --- D. Table finale (second passage) et contrat ---------------------------------------
 
 V <- X$table$valeurs
@@ -616,6 +629,16 @@ verifier("TU9 (P) rapport, voie A : section etape_table_unique après etape_ferm
             absente = grepl("Étape « table_unique » : non demandée par le plan (chemin etapes/table_unique absent de l'objet).",
                             h0, fixed = TRUE) && !grepl(esc(ma), h0, fixed = TRUE),
             octets = identical(ecrire_rapport(X), ecrire_rapport(construire(plan_u())))))
+})
+
+verifier("TU9 (P) rapport, voie A : mention (h4) (table_unique_par_sexe) seulement si l'étape fermeture est dans l'objet (avis d'actuary, C1) : présente sous le plan avec fermeture, absente sous plan_u(fermeture = NULL), (M-a) présente dans les deux (valeurs calculées à la main ; mutation : condition retirée)", {
+  m <- tablexp:::MENTIONS_RAPPORT
+  debut <- "Sous une table unique par combinaison, les restitutions de l'étape fermeture"
+  hs <- html(construire(plan_u(fermeture = NULL)))
+  tous(list(texte = startsWith(unname(m[["table_unique_par_sexe"]]), debut),
+            avec = grepl(debut, html(X), fixed = TRUE),
+            sans = !grepl(debut, hs, fixed = TRUE),
+            ma = grepl(esc(m[["table_unique_mention_a"]]), hs, fixed = TRUE)))
 })
 
 # --- G. Cohérence de nature unique (#492 ; ADR 0022, points 7.1 à 7.4 et 15.3) ------------

@@ -2902,7 +2902,8 @@ ages_cites_table_unique <- function(a) {
 # (effectif_nul_age_depart si l^s_{x0} = 0) ; m = w l^H + (1 - w) l^F
 # normalisés ; table du premier âge au plus grand dernier âge ; refus
 # effectif_depart_hors_domaine_numerique si L0 m n'est pas fini (sous unite :
-# s'il atteint 2^52) ; lx_unique_nul_avant_fin si m s'annule à un âge de la
+# s'il atteint 2^52), ou s'il s'annule sous aucun là où m > 0 ;
+# lx_unique_nul_avant_fin si m s'annule à un âge de la
 # table (q^U non
 # défini) ; sous aucun, q^U = 1 - m_{x+1} / m_x (L0 sans effet, exactement :
 # ADR 0022, point 1.5) et l^U = L0 m ; sous unite, l^U = floor(L0 m + 0,5),
@@ -2974,6 +2975,19 @@ combiner_tables_sexe <- function(age_h, qx_h, etat_h, age_f, qx_f, etat_f, grand
                        if (unite) formuler("l^U au moins \u00e9gal \u00e0 2^52, borne de l'arrondi demi vers le haut exact")
                        else formuler("l^U non fini")),
               list(effectif_depart = effectif_depart, maximum_normalise = m[1L]))
+    # Sous aucun, L0 m nul (sous-dépassement en double) là où m > 0 : l^U
+    # nul à un âge où la table unique ne l'est pas (avis d'actuary, C3) ; sous
+    # unite, l'annulation par l'arrondi relève de arrondi_lx_nul_avant_fin.
+    if (!unite && any(lm == 0 & m[seq_len(n)] > 0)) {
+      pos <- m[seq_len(n)] > 0
+      k <- which(pos)[which.min(m[seq_len(n)][pos])]
+      refuser("fermeture", "effectif_depart_hors_domaine_numerique",
+              formuler(paste("Table unique, table %s : l'effectif de d\u00e9part %s, multipli\u00e9 par l'effectif normalis\u00e9 de la",
+                             "table unique (%s \u00e0 l'\u00e2ge %d, son plus petit positif), s'annule en double : l^U serait nul",
+                             "\u00e0 un \u00e2ge o\u00f9 la table unique ne l'est pas ; d\u00e9clarer un effectif de d\u00e9part plus grand."),
+                       libelle_segment_fermeture(segment), formuler("%g", effectif_depart), formuler("%g", m[k]), age[k]),
+              list(effectif_depart = effectif_depart, minimum_normalise = m[k], age = age[k]))
+    }
     zero <- which(m[seq_len(n)] == 0)
     if (length(zero))
       refuser("fermeture", "lx_unique_nul_avant_fin",
