@@ -434,6 +434,70 @@ TOLERANCES <- c(
   "table/zone_fermee/l_fin_sur_l_raccordement" = 1e-3,
   "table/sorties/pas" = 0,
   "table/intensite_analytique/valeur" = 1e-3,
+  # Étape table_unique (#450, #491, #484 ; R21, R22 ; ADR 0022, point 10.4) :
+  # toute clé commence par `table_unique/` (#175). CLÉS PROVISOIRES, posées à
+  # l'étape (R) de B53 avant la création de R21 et de R22 (précédent : les 33
+  # clés provisoires de R18, dcbc41c) ; classes à confirmer ou à fixer par
+  # actuary, sur mesure (tests/mesures/tolerance_optimisation.R étendu à R21 et
+  # R22, avis d'actuary, annotation de l'ADR 0009 à (R)), avant la création.
+  # exacte : paramètres déclarés et leurs échos dans la fiche (w, x0, L0,
+  # niveau), poids recopié dans resultat/tables, écart relatif de l'arrondi
+  # (nul sous arrondi = aucun, aucune référence sous unite, point 10.2).
+  "table_unique/parametres/poids_hommes" = 0, "table_unique/parametres/age_depart" = 0,
+  "table_unique/parametres/effectif_depart" = 0, "table_unique/parametres/niveau" = 0,
+  "table_unique/poids_hommes" = 0, "table_unique/age_depart" = 0, "table_unique/effectif_depart" = 0,
+  "table_unique/niveau" = 0,
+  "table_unique/resultat/tables/poids_hommes" = 0, "table_unique/resultat/tables/ecart_relatif_max_arrondi" = 0,
+  # optimisation (provisoire) : valeurs combinées et tables par sexe, calculées
+  # sur la table construite (lissée sous R21) et fermée par Kannisto K2 : jamais
+  # plus stricte que table/valeurs/qx, dont elles sont des fonctions
+  # (l_x = produit de 1 - q_x, π_x = rapport de l_x normalisés).
+  "table_unique/resultat/valeurs_combinees/qx" = 1e-3, "table_unique/resultat/valeurs_combinees/part_hommes" = 1e-3,
+  "table_unique/resultat/valeurs_combinees/lx_avant_arrondi" = 1e-3,
+  "table_unique/resultat/valeurs_combinees/lx" = 1e-3,
+  "table_unique/resultat/valeurs_combinees/qx_sans_arrondi" = 1e-3,
+  "table_unique/resultat/tables_par_sexe/qx" = 1e-3,
+  # 1e-14 (provisoire) : part observée et structure par sexe, sommes et
+  # rapports de l'exposition (comme exposition/resultat/exposition/
+  # exposition_centrale) et de décomptes entiers (parts d'événements).
+  "table_unique/resultat/part_observee/part_hommes_evenements" = 1e-14,
+  "table_unique/resultat/part_observee/exposition_centrale_hommes" = 1e-14,
+  "table_unique/resultat/part_observee/exposition_centrale" = 1e-14,
+  "table_unique/resultat/part_observee/part_hommes_exposition_centrale" = 1e-14,
+  "table_unique/resultat/structure_sexe/part_hommes_evenements" = 1e-14,
+  "table_unique/resultat/structure_sexe/part_non_renseigne_evenements" = 1e-14,
+  "table_unique/resultat/structure_sexe/exposition_centrale_hommes" = 1e-14,
+  "table_unique/resultat/structure_sexe/exposition_centrale_femmes" = 1e-14,
+  "table_unique/resultat/structure_sexe/exposition_centrale_non_renseigne" = 1e-14,
+  "table_unique/resultat/structure_sexe/exposition_centrale" = 1e-14,
+  "table_unique/resultat/structure_sexe/part_hommes_exposition_centrale" = 1e-14,
+  "table_unique/resultat/structure_sexe/part_non_renseigne_exposition_centrale" = 1e-14,
+  "table_unique/resultat/structure_sexe_age/part_hommes_evenements" = 1e-14,
+  "table_unique/resultat/structure_sexe_age/part_non_renseigne_evenements" = 1e-14,
+  "table_unique/resultat/structure_sexe_age/exposition_centrale_hommes" = 1e-14,
+  "table_unique/resultat/structure_sexe_age/exposition_centrale_femmes" = 1e-14,
+  "table_unique/resultat/structure_sexe_age/exposition_centrale_non_renseigne" = 1e-14,
+  "table_unique/resultat/structure_sexe_age/exposition_centrale" = 1e-14,
+  "table_unique/resultat/structure_sexe_age/part_hommes_exposition_centrale" = 1e-14,
+  "table_unique/resultat/structure_sexe_age/part_non_renseigne_exposition_centrale" = 1e-14,
+  "table_unique/resultat/structure_sexe_globale/part_hommes_evenements" = 1e-14,
+  "table_unique/resultat/structure_sexe_globale/part_non_renseigne_evenements" = 1e-14,
+  "table_unique/resultat/structure_sexe_globale/exposition_centrale_hommes" = 1e-14,
+  "table_unique/resultat/structure_sexe_globale/exposition_centrale_femmes" = 1e-14,
+  "table_unique/resultat/structure_sexe_globale/exposition_centrale_non_renseigne" = 1e-14,
+  "table_unique/resultat/structure_sexe_globale/exposition_centrale" = 1e-14,
+  "table_unique/resultat/structure_sexe_globale/part_hommes_exposition_centrale" = 1e-14,
+  "table_unique/resultat/structure_sexe_globale/part_non_renseigne_exposition_centrale" = 1e-14,
+  "table_unique/resultat/informativite_sexe/exposition_centrale_non_renseigne" = 1e-14,
+  "table_unique/resultat/informativite_sexe/exposition_centrale_hors_comparateur" = 1e-14,
+  # 1e-12 (provisoire) : attendus A = somme de E^c_NR m^ (m^ taux brut des
+  # lignes renseignées, aucune dépendance au lissage), rapport O/A et bornes de
+  # l'intervalle exact de Poisson (qgamma, comme brut/resultat/poisson/
+  # borne_inf_exacte).
+  "table_unique/resultat/informativite_sexe/attendus" = 1e-12,
+  "table_unique/resultat/informativite_sexe/rapport_oa" = 1e-12,
+  "table_unique/resultat/informativite_sexe/borne_inf" = 1e-12,
+  "table_unique/resultat/informativite_sexe/borne_sup" = 1e-12,
   # Étape fermeture (#430 ; R18) : toute clé commence par `fermeture/`
   # (#175). exacte : paramètres déclarés et leurs échos dans la fiche,
   # plage recopiée (décès en integer, sans clé : ADR 0009, point 9.6).
@@ -711,10 +775,12 @@ GRAINE_MONTE_CARLO_R12 <- 20261115L
 # R15 à R17 (B19, claude/lissage-whittaker ; M415) : Monte-Carlo de la
 # validation de la table lissée (relation lissee), une graine propre à chaque
 # plan, dans la plage de la porteuse [22011200 ; 22031199], k = 0
-# (tests/controles/graines_admises.csv) ; R18 (#430), R19 (#431) et R20 (#433)
-# réemploient celle de R15 (réemploi A1 consigné au CSV ; M655, P3 ; M659, P-E ;
-# R20 : admission a posteriori d'actuary du 03/12/2026, #447 : même jeu, même
-# plan hors l'étape fermeture, comparaisons T42, T70 et T79) ; R16 et R17
+# (tests/controles/graines_admises.csv) ; R18 (#430), R19 (#431), R20 (#433) et
+# R21 (#450) réemploient celle de R15 (réemploi A1 consigné au CSV ; M655, P3 ;
+# M659, P-E ; R20 : admission a posteriori d'actuary du 03/12/2026, #447 : même
+# jeu, même plan hors l'étape fermeture, comparaisons T42, T70 et T79 ; R21 :
+# plan de R19, même jeu, même table construite lue par la validation, ADR 0022,
+# point 10.2) ; R16 et R17
 # sont lues aussi par tests/mesures/tolerance_optimisation.R, qui a mesuré la
 # classe `optimisation` sur ces mêmes plans (#225 ; réemploi A1 consigné au
 # CSV).
@@ -872,6 +938,9 @@ tables_reference_r8 <- function() {
 # `fermeture` (R18, #430) : NULL (étape absente, plans R1 à R17 inchangés) ou
 # les paramètres de l'étape fermeture, écrite entre l'étape productrice et
 # coherence_regularite (ordre d'ETAPES).
+# `table_unique` (R21 et R22, #450, #491, #484) : NULL (étape absente, plans
+# R1 à R20 inchangés) ou les paramètres de l'étape table_unique, écrite après
+# fermeture et avant homogeneite (ordre d'ETAPES).
 # `inventaires` et `entree_entre_inventaires` (R14, #180) : NULL (champ et
 # paramètre absents, plans R1 à R13 inchangés) ou la grille et l'hypothèse
 # d'entrée de la recette des stocks successifs.
@@ -881,7 +950,7 @@ plan_reference <- function(transition = c("vivant", "deces"), segmentation = "se
                            exclusions = character(0), positionnement = NULL, homogeneite = NULL,
                            validation = NULL, importance = NULL, graine = NULL,
                            inventaires = NULL, entree_entre_inventaires = NULL,
-                           lissage = NULL, coherence = NULL, fermeture = NULL) {
+                           lissage = NULL, coherence = NULL, fermeture = NULL, table_unique = NULL) {
   exposition <- list(convention = convention, par_annee = par_annee)
   if (!is.null(entree_entre_inventaires)) exposition$entree_entre_inventaires <- entree_entre_inventaires
   etapes <- list(donnees = list(exclusions = exclusions), exposition = exposition,
@@ -889,6 +958,7 @@ plan_reference <- function(transition = c("vivant", "deces"), segmentation = "se
   if (!is.null(lissage)) etapes$lissage <- lissage
   if (!is.null(positionnement)) etapes$positionnement <- positionnement
   if (!is.null(fermeture)) etapes$fermeture <- fermeture
+  if (!is.null(table_unique)) etapes$table_unique <- table_unique
   if (!is.null(homogeneite)) etapes$homogeneite <- homogeneite
   if (!is.null(coherence)) etapes$coherence_regularite <- coherence
   if (!is.null(validation)) etapes$validation <- validation
@@ -991,6 +1061,17 @@ plans_reference <- function() {
                         variante_age_max_ajustement = c(90, 90))
   lissage_r17 <- list(methode = "wh_poisson", plage_ages = c(20, 90), ordre_difference = 3,
                       critere_lissage = "declare", niveau = 0.95, parametre_lissage = 1e7)
+  # R21 (#450 ; ADR 0022, point 10.2, M809) : table unique sous la combinaison
+  # en l_x, poids des hommes 0,6, x0 = 20 (premier âge de la plage 20-90, estimé
+  # dans les deux tables par sexe, x_r = 91 pour F et 86 pour H sous R19), L0 =
+  # 100 000, sans arrondi ; valeurs illustratives, non calibrées.
+  table_unique_r21 <- list(voie = "combinaison_lx", cle_segment = character(0), poids_hommes = 0.6,
+                           provenance_poids_hommes = "valeur illustrative de la référence R21, jeu simulé, non calibrée",
+                           age_depart = 20, effectif_depart = 1e5, arrondi = "aucun")
+  # R22 (#491, #484 ; ADR 0022, points 6.4 (N1 (a), M810) et 10.3, M805) :
+  # population regroupée ; niveau 0,95, celui de brut, de la fermeture et de
+  # la validation des autres plans (niveau_admis() n'en fixe que le domaine).
+  table_unique_r22 <- list(voie = "population_regroupee", niveau = 0.95)
   list(
     R1 = p("R1", "décès, référence principale", plan_reference()),
     R2 = p("R2", "sans segmentation, délai 90, niveau 0,99",
@@ -1101,7 +1182,34 @@ plans_reference <- function() {
     R20 = p("R20", "plan de R15 avec une fermeture par une procédure de type Coale-Kisker (x_r 86 et 91, fenêtres (-4, 3) et (-8, -1), x_T 110, m_{x_T} 0,9 et 0,7, omega 120 et 130, niveau 0,95), table finale fermée, sensibilité (âges 60 à 100, taux 0 et 2,5 %, à échoir ; omega' 115 et 125 ; variante Kannisto K2 aux mêmes x_r et omega, x* 75, x_max 90) et nature finale de coherence_regularite",
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
                            validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r20),
-            tables_reference = tables_reference_r8))
+            tables_reference = tables_reference_r8),
+    # R21 (#450 ; ADR 0022, point 10.2, plan accepté avec l'ADR, M809 : plan de
+    # R19, même jeu, avec l'étape table_unique (voie A) après
+    # fermeture ; réemploi de GRAINE_MONTE_CARLO_R15 déclaré comme
+    # pour R18 à R20, M655, M659, M686). Aucune référence sous
+    # arrondi = "unite" (point 10.2). Création à l'étape (R) de B53, sur la CI,
+    # après visa du mainteneur (tables finales nouvelles).
+    R21 = p("R21", "plan de R19 avec une table unique par combinaison en l_x (w 0,6 pour les hommes, x0 20, L0 100 000, sans arrondi ; fermeture de Kannisto K2, omega 130 et 120 distincts), tables finales par sexe, nature unique de coherence_regularite",
+            plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
+                           validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r19,
+                           table_unique = table_unique_r21),
+            tables_reference = tables_reference_r8),
+    # R22 (#491, #484 ; ADR 0022, point 10.3, décidé M805, point I (a), au plan
+    # d'actuary ; N1 (a), M810 : niveau) : entrée reference_defauts (500 lignes
+    # sans sexe parmi ses défauts), sans segmentation ; exclusions
+    # id_contrat_manquant et entree_manquante (sexe_manquant n'est pas déclaré :
+    # sous la voie B il n'est pas évalué, les lignes sans sexe sont gardées) ;
+    # dernier_anniversaire ; Poisson et binomial ; lissage de R15 ;
+    # table_unique sous population_regroupee ; rôle sexe déclaré ; ni
+    # validation, ni graine. Protège la mécanique de la structure par sexe et
+    # des lignes gardées, non (E-1) ni (E-2) (tests unitaires). Création à
+    # l'étape (R) de B53, sur la CI, après visa du mainteneur (tables finales
+    # nouvelles).
+    R22 = p("R22", "population regroupée sur une entrée à défauts injectés (reference_defauts, sans segmentation ; exclusions id_contrat_manquant et entree_manquante ; dernier_anniversaire ; lissage de R15), structure par sexe de l'exposition et des événements, lignes sans sexe gardées et diagnostic de leur informativité",
+            plan_reference(segmentation = character(0), convention = "dernier_anniversaire",
+                           exclusions = c("id_contrat_manquant", "entree_manquante"), lissage = lissage_r15,
+                           table_unique = table_unique_r22),
+            entree = "reference_defauts"))
 }
 
 # --- aplatissement (points 1 et 2.3) ------------------------------------------
