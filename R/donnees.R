@@ -2498,7 +2498,14 @@ controler_lignes_extraites <- function(donnees, extraites, numeros, roles, etape
 # resultat$observation_des_lignes donne, pour chaque ligne conservée, le
 # numéro de son observation (composante fusionnée ou contrat ; la cellule
 # elle-même sous `agregats`).
-preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recette) {
+#   sexe_table_unique : TRUE si et seulement si l'étape table_unique est au
+#   plan sous la population regroupée (valeur du prédicat
+#   voie_population_regroupee() du module fermeture, passée par
+#   l'orchestration ; #491, ADR 0022, point 6.4, (E-3)) : le rôle sexe, hors
+#   de la segmentation, y est employé par l'étape table_unique (structure par
+#   sexe), ce que dit le texte de l'avertissement role_non_employe ; FALSE
+#   pour les appels directs (tests), l'orchestration le passe toujours.
+preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recette, sexe_table_unique = FALSE) {
   n <- .row_names_info(donnees, 2L)
   if (!n) refuser("donnees", "base_vide", formuler("La base d'observation ne contient aucune ligne."))
   ev <- switch(recette$recette,
@@ -2587,15 +2594,24 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
                      UNITE_AGREGAT[[p$transition$etat_de]], nrow(observations))
   # Texte selon la recette (aiguillage admis dans ce module, ADR 0016,
   # point 4.4) : sous `agregats`, les cellules de même clé sont sommées sur
-  # les modalités du rôle (texte visé par actuary).
-  for (s in setdiff(intersect(ROLES_SEGMENTATION, names(roles)), segmentation))
+  # les modalités du rôle (texte visé par actuary). Variante (E-3) du rôle
+  # sexe sous la population regroupée (#491 ; ADR 0022, point 6.4 ; texte à
+  # viser par actuary) : l'avertissement reste émis, seul son texte change.
+  for (s in setdiff(intersect(ROLES_SEGMENTATION, names(roles)), segmentation)) {
+    employe <- identical(s, "sexe") && isTRUE(sexe_table_unique)
     avert <- avertir(avert, "donnees", "role_non_employe",
                      switch(recette$recette,
                        agregats = sprintf(paste("Rôle « %s » déclaré, non employé par la segmentation du plan :",
                                                 "contrôlé (motifs, clé des cellules), puis cellules de même clé",
-                                                "sommées sur ses modalités à l'étape exposition."), s),
-                       sprintf("Rôle « %s » déclaré, non employé par la segmentation du plan (contrôlé seulement).", s)),
+                                                "sommées sur ses modalités à l'étape exposition%s."), s,
+                                          if (employe) " ; employé par l'étape table_unique (structure par sexe)" else ""),
+                       if (employe)
+                         sprintf(paste("Rôle « %s » déclaré, non employé par la segmentation du plan : contrôlé, et",
+                                       "employé par l'étape table_unique (structure par sexe)."), s)
+                       else
+                         sprintf("Rôle « %s » déclaré, non employé par la segmentation du plan (contrôlé seulement).", s)),
                      1)
+  }
   # Règle d'exclusion sans objet (#404 ; spécification d'actuary-approfondi,
   # commentaire 7406006123, § 3) : une par règle déclarée dont le motif n'est
   # pas évalué dans la configuration (CONDITIONS_EVALUATION_MOTIFS), dans

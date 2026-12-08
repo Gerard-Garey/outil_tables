@@ -5,7 +5,9 @@
 #  13 et 15 ; spécification d'actuary-approfondi, commentaire 7405257799 de
 #  #450, § 2, § 5 et § 9, tests 1 à 6 ; E2.10, E2.27) ; cohérence de nature
 #  unique (issue #492 ; ADR 0022, points 7 et 15.3 ; même spécification, § 6
-#  et § 9, test 9 ; E2.12)
+#  et § 9, test 9 ; E2.12) ; voie B, population regroupée et structure par
+#  sexe (issue #491 ; ADR 0022, points 2.2, 2.4, 5.2, 5.3, 6.4 (E-3) et 8.2 ;
+#  même spécification, § 3 et § 9, test 7 ; E2.10)
 #
 #  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
 #  - valeur calculée à la main : catalogue, motifs, ordre des refus, états,
@@ -268,11 +270,11 @@ verifier("TU6 (N) sentinelle du domaine (ADR 0022, points 1.3 et 12 ; modèle de
   if (any(tr$etat_de == "tete") && all(tr$arrivee[tr$etat_de == "tete"] == "deces")) TRUE else
     "une transition de la tête autre que le décès rouvre le domaine de la table unique (E2.10)"
 })
-verifier("TU6 (N) voie : voie_table_unique_invalide (valeur inconnue, population_regroupee, non encore mise en oeuvre (#491), NA, deux valeurs, integer), combinaison_sans_sexe (segmentation segment seule, ou vide), avant la présence des paramètres (mutation : contrôle retiré)", {
+verifier("TU6 (N) voie : voie_table_unique_invalide (valeur inconnue, NA, deux valeurs, integer ; population_regroupee admise depuis #491, TU11), combinaison_sans_sexe (segmentation segment seule, ou vide), avant la présence des paramètres (mutation : contrôle retiré)", {
   vi <- function(v) controle(rv(fermeture = NULL, table_unique = tu(voie = v)), "voie_table_unique_invalide")
   ss <- function(seg) controle(refus_de(valider_plan(plan_u(fermeture = NULL, segmentation = seg))),
                                "combinaison_sans_sexe")
-  tous(list(inconnue = vi("combinaison"), regroupee = vi("population_regroupee"), na = vi(NA_character_),
+  tous(list(inconnue = vi("combinaison"), na = vi(NA_character_),
             deux = vi(c("combinaison_qx", "combinaison_lx")), entier = vi(1L),
             segment = ss("segment"), vide = ss(character(0))))
 })
@@ -779,4 +781,245 @@ verifier("TU10 (P) II.1 sous combinaison_qx (F (d), ADR 0022, point 7.3) : la na
               identical(su$ages_examines[2L], 51L) &&
               identical(unique(xs$etapes$coherence_regularite$resultat$ages$segment[
                 xs$etapes$coherence_regularite$resultat$ages$nature == "unique"]), c("segment = a", "segment = b"))))
+})
+
+# --- H. Voie B : population regroupée, structure par sexe (#491 ; ADR 0022, points 2.2, 2.4, 5.2, 5.3, 6.4 (E-3), 8.2
+#        et 15.2 ; spécification, § 3 et § 9, test 7 ; QM2 (b), M782 ; réponse (g) d'actuary, M809) ------------------
+
+# Table de référence sans distinction de sexe (modalité ensemble), pour le
+# positionnement d'une construction sans sexe dans la segmentation ; même clé
+# « tv » que T_HF.
+T_E <- table_reference(data.frame(age = 0:120, sexe = "ensemble", qx = q_ref(0.9), stringsAsFactors = FALSE),
+                       "Gompertz-Makeham écrite à la main, sans distinction de sexe", "importee",
+                       "valeurs écrites dans tests/unitaires/test_table_unique.R")
+TUB <- list(voie = "population_regroupee")
+# Plan de la voie B : positionnement par SMR sur T_E, segmentation sans sexe,
+# brut de Poisson (test 7) ; `brut` NULL l'omet.
+plan_b <- function(table_unique = TUB, segmentation = character(0), par_annee = FALSE, brut = TRUE) {
+  p <- plan_u(table_unique = table_unique, fermeture = NULL, segmentation = segmentation)
+  p$etapes$exposition$par_annee <- par_annee
+  if (brut) p$etapes <- c(p$etapes[c("donnees", "exposition")], list(brut = list(estimateurs = "poisson", niveau = 0.95)),
+                          p$etapes[setdiff(names(p$etapes), c("donnees", "exposition"))])
+  p
+}
+construire_b <- function(p, donnees = JEU, roles = ROLES, tables = list(tv = T_E))
+  construire_table(donnees, roles, p, tables_reference = tables)
+XB <- construire_b(plan_b())
+XB0 <- construire_b(plan_b(table_unique = NULL))
+# Données sans le rôle sexe : agrégats sommés sur les sexes, à la main.
+JEU_U <- local({
+  a <- AGES
+  data.frame(age = as.double(a),
+             exposition_centrale = vapply(a, function(x) sum(JEU$exposition_centrale[JEU$age == x]), 0),
+             exposition_initiale = vapply(a, function(x) sum(JEU$exposition_initiale[JEU$age == x]), 0),
+             evenements = vapply(a, function(x) sum(JEU$evenements[JEU$age == x]), 0))
+})
+ROLES_U <- ROLES[names(ROLES) != "sexe"]
+XBU <- construire_b(plan_b(), JEU_U, ROLES_U)
+# Portefeuille simulé (lignes à dates complètes), loi de jeu_reference(), 3 000
+# têtes, graine propre à ce fichier (20260491, hors des plages déclarées de
+# tests/controles/graines_admises.csv) ; mêmes rôles que
+# tests/unitaires/test_validation.R.
+JEU_L <- local({
+  gm <- tablexp:::table_gompertz_makeham(2e-4, 2.5e-5, 1.1, 0:120)
+  ra <- tablexp:::table_constante(0.05, 0:120, "rachat constant 5 %")
+  loi <- list(deces = list(table = gm, facteurs = c(H = 1, F = 0.6)), rachat = list(table = ra, facteurs = c(H = 1, F = 1)))
+  pf <- list(mode = "uniforme", n = 3000, proportion_hommes = 0.5, age_min = 20, age_max = 75, origine = D_("2005-01-01"))
+  simuler_portefeuille(loi, pf, list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), 20260491L)
+})
+ROLES_L <- c(id_contrat = "id_contrat", id_tete = "id_tete", sexe = "sexe", date_naissance = "date_naissance",
+             date_entree = "date_entree", date_sortie = "date_sortie", cause_sortie = "cause_sortie")
+
+verifier("TU11 (N) plan, voie B : regroupee_avec_sexe (segmentation sexe, ou sexe et segment ; module fermeture) ; parametre_inattendu pour cle_segment et poids_hommes sous population_regroupee (règle 3.3 de l'ADR 0017, gouvernant voie) ; table_unique_sans_table_construite sous la voie B (aucune étape productrice) ; aucun refus regroupee_sans_role_sexe (M782) (mutations : contrôle retiré ; voie B rendue au domaine des paramètres de la combinaison)", {
+  r_sexe <- refus_de(valider_plan(plan_b(segmentation = "sexe")))
+  r_deux <- refus_de(valider_plan(plan_b(segmentation = c("sexe", "segment"))))
+  r_cle <- refus_de(valider_plan(plan_b(modifier(TUB, cle_segment = character(0)))))
+  r_poids <- refus_de(valider_plan(plan_b(modifier(TUB, poids_hommes = 0.6))))
+  p_sans <- plan_b(); p_sans$etapes$positionnement <- NULL
+  tous(list(sexe = controle(r_sexe, "regroupee_avec_sexe", fragment = c("« population_regroupee »", "« sexe »")),
+            deux = controle(r_deux, "regroupee_avec_sexe", fragment = "« sexe », « segment »"),
+            cle = controle(r_cle, "parametre_inattendu", module = "construire_table", fragment = "« cle_segment »"),
+            poids = controle(r_poids, "parametre_inattendu", module = "construire_table", fragment = "« poids_hommes »"),
+            sans = controle(refus_de(valider_plan(p_sans)), "table_unique_sans_table_construite", module = "construire_table"),
+            sans_role = is.null(refus_de(construire_b(plan_b(), JEU_U, ROLES_U)))))
+})
+verifier("TU11 (P) plans valides sous la voie B : sans segmentation, segmentation segment, par année ; aller-retour lire_plan(ecrire_plan(p)) identical() sous la locale de la session et sous LC_CTYPE = C ; PARAMETRES_ETAPES : population_regroupee au domaine de voie, absente des valeurs d'emploi des autres paramètres (valeurs calculées à la main)", {
+  plans <- list(vide = plan_b(), segment = plan_b(segmentation = "segment"), annee = plan_b(par_annee = TRUE))
+  cn <- function(p) tablexp:::canoniser_plan(p, tablexp:::CHAMPS_PLAN, tablexp:::PARAMETRES_ETAPES,
+                                             tablexp:::ordres_canoniques())
+  sous_c <- function(expr) {
+    ancienne <- Sys.getlocale("LC_CTYPE"); on.exit(Sys.setlocale("LC_CTYPE", ancienne)); Sys.setlocale("LC_CTYPE", "C")
+    force(expr)
+  }
+  ar <- function(p) { c1 <- cn(p); identical(lire_plan(ecrire_plan(c1)), c1) && sous_c(identical(lire_plan(ecrire_plan(c1)), c1)) }
+  pe <- tablexp:::PARAMETRES_ETAPES$table_unique
+  tous(c(lapply(plans, function(p) { r <- refus_de(valider_plan(p)); if (is.null(r)) TRUE else r$motif }),
+         setNames(lapply(plans, ar), paste0("aller_retour_", names(plans))),
+         list(domaine = grepl("population_regroupee", pe$domaine[1L], fixed = TRUE) &&
+                !any(vapply(unclass(pe$valeurs), function(v) "population_regroupee" %in% v, NA)),
+              voies = identical(tablexp:::VOIES_TABLE_UNIQUE, c("combinaison_qx", "combinaison_lx", "population_regroupee")))))
+})
+verifier("TU11 (P) x$table sous la voie B (ADR 0022, point 3.7) : identical() à celle du même plan sans l'étape, rôle sexe déclaré ou non ; étapes communes identical() ; un seul appel de table_finale() (aucun second passage ; compteur sous trace()) ; aucune nature unique ; resultat sans valeurs_combinees (mutation : second passage sous la voie B)", {
+  ns <- asNamespace("tablexp")
+  n <- 0L
+  suppressMessages(trace("table_finale", function() n <<- n + 1L, where = ns, print = FALSE))
+  on.exit(suppressMessages(untrace("table_finale", where = ns)))
+  invisible(construire_b(plan_b()))
+  n1 <- n
+  tous(list(table = identical(XB$table, XB0$table),
+            sans_role = identical(XBU$table, construire_b(plan_b(table_unique = NULL), JEU_U, ROLES_U)$table),
+            etapes = identical(XB$etapes[names(XB0$etapes)], XB0$etapes),
+            un_passage = identical(n1, 1L),
+            combinees = is.null(XB$etapes$table_unique$resultat$valeurs_combinees)))
+})
+verifier("TU11 (P) structure par sexe, agrégats (spécification, § 3) : événements et expositions centrale et initiale par sexe et par âge identical() aux cellules du jeu écrit à la main (valeur calculée à la main) ; totaux = hommes + femmes ; événements totaux identical() à la table d'exposition du plan, exposition à 1e-15 près en relatif ; parts dans [0, 1] ou NA sous denominateur_nul ; structure_sexe_age = structure_sexe sans année ; globale : sommes calculées à la main (mutation : groupe femmes par différence avec le total)", {
+  r <- XB$etapes$table_unique$resultat
+  s <- r$structure_sexe
+  ex <- XB$etapes$exposition$resultat$exposition
+  jh <- JEU[JEU$sexe == "H", ]; jf <- JEU[JEU$sexe == "F", ]
+  parts <- function(p, e) all(is.na(p) == (e == "denominateur_nul")) && all(p[!is.na(p)] >= 0 & p[!is.na(p)] <= 1)
+  rel <- function(a, b) max(abs(a - b) / pmax(abs(b), .Machine$double.xmin))
+  g <- r$structure_sexe_globale
+  tous(list(noms = identical(names(r), c("etat_structure_sexe", "structure_sexe", "structure_sexe_age",
+                                         "structure_sexe_globale")) && identical(r$etat_structure_sexe, "mesuree"),
+            colonnes = identical(names(s), c("age", unlist(lapply(c("evenements", "exposition_centrale", "exposition_initiale"),
+                                                                  function(k) c(paste0(k, c("_hommes", "_femmes")), k,
+                                                                                paste0(c("part_hommes_", "etat_part_"), k)))))),
+            ages = identical(s$age, AGES),
+            hommes = identical(s$evenements_hommes, as.integer(jh$evenements)) &&
+              identical(s$exposition_centrale_hommes, jh$exposition_centrale) &&
+              identical(s$exposition_initiale_hommes, jh$exposition_initiale),
+            femmes = identical(s$evenements_femmes, as.integer(jf$evenements)) &&
+              identical(s$exposition_centrale_femmes, jf$exposition_centrale),
+            totaux = identical(s$evenements, s$evenements_hommes + s$evenements_femmes) &&
+              identical(s$exposition_centrale, s$exposition_centrale_hommes + s$exposition_centrale_femmes),
+            plan = identical(s$evenements, as.integer(ex$evenements)) && rel(s$exposition_centrale, ex$exposition_centrale) <= 1e-15,
+            parts = parts(s$part_hommes_evenements, s$etat_part_evenements) &&
+              parts(s$part_hommes_exposition_centrale, s$etat_part_exposition_centrale) &&
+              identical(s$part_hommes_evenements[s$evenements > 0L],
+                        s$evenements_hommes[s$evenements > 0L] / s$evenements[s$evenements > 0L]),
+            par_age = identical(r$structure_sexe_age, s),
+            globale = identical(nrow(g), 1L) && identical(g$evenements_hommes, as.integer(sum(jh$evenements))) &&
+              identical(g$evenements_femmes, as.integer(sum(jf$evenements))) &&
+              rel(g$exposition_centrale_femmes, sum(jf$exposition_centrale)) <= 1e-15))
+})
+verifier("TU11 (P) test 7 de la spécification (§ 9) : sur chaque cellule, D / E^c regroupé (brut de Poisson de la voie B) = s_x m^H_x + (1 - s_x) m^F_x, s_x part des hommes dans l'exposition centrale restituée et m^s le brut de Poisson d'une construction segmentée par sexe sur les mêmes données ; écart relatif au plus 4e-16 (approximation numérique ; écart mesuré 2,05e-16 sur 56 cellules)", {
+  b <- XB$etapes$brut$resultat$poisson
+  ps <- plan_b(segmentation = "sexe", table_unique = NULL)
+  bs <- construire_b(ps, tables = list(tv = T_HF))$etapes$brut$resultat$poisson
+  s <- XB$etapes$table_unique$resultat$structure_sexe
+  sx <- s$part_hommes_exposition_centrale
+  mh <- bs$taux[bs$sexe == "H"][match(b$age, bs$age[bs$sexe == "H"])]
+  mf <- bs$taux[bs$sexe == "F"][match(b$age, bs$age[bs$sexe == "F"])]
+  k <- !is.na(sx) & b$taux > 0
+  e <- max(abs(b$taux[k] - (sx[k] * mh[k] + (1 - sx[k]) * mf[k])) / b$taux[k])
+  if (identical(b$age, s$age) && sum(k) > 40L && e <= 4e-16) TRUE else sprintf("écart relatif %.3g sur %d cellules", e, sum(k))
+})
+verifier("TU11 (P) structure par sexe sous par_annee (réponse (g)) : agrégats répartis sur deux années (exposition par moitiés, événements floor(D / 2) et le reste) ; structure_sexe au grain (annee, age) ; structure_sexe_age : événements identical() au plan sans par_annee, exposition à 1e-15 près en relatif ; globale identique en événements", {
+  j <- rbind(transform(JEU, annee = 2016, exposition_centrale = exposition_centrale / 2, evenements = floor(evenements / 2)),
+             transform(JEU, annee = 2017, exposition_centrale = exposition_centrale / 2,
+                       evenements = evenements - floor(evenements / 2)))
+  j$exposition_initiale <- j$exposition_centrale + j$evenements / 2
+  jt <- JEU; jt$exposition_initiale <- jt$exposition_centrale + jt$evenements / 2
+  xa <- construire_b(plan_b(par_annee = TRUE, brut = FALSE), j, c(ROLES, annee = "annee"))
+  xt <- construire_b(plan_b(brut = FALSE), jt)
+  ra <- xa$etapes$table_unique$resultat; rt <- xt$etapes$table_unique$resultat
+  ev <- c("age", "evenements_hommes", "evenements_femmes", "evenements", "part_hommes_evenements", "etat_part_evenements")
+  rel <- function(a, b) max(abs(a - b) / pmax(abs(b), .Machine$double.xmin))
+  tous(list(grain = identical(names(ra$structure_sexe)[1:2], c("annee", "age")) &&
+              identical(nrow(ra$structure_sexe), nrow(xa$etapes$exposition$resultat$exposition)) &&
+              identical(ra$structure_sexe$evenements, as.integer(xa$etapes$exposition$resultat$exposition$evenements)),
+            age = identical(ra$structure_sexe_age[ev], rt$structure_sexe_age[ev]) &&
+              rel(ra$structure_sexe_age$exposition_centrale_femmes, rt$structure_sexe_age$exposition_centrale_femmes) <= 1e-15,
+            globale = identical(ra$structure_sexe_globale[ev[-1L]], rt$structure_sexe_globale[ev[-1L]])))
+})
+verifier("TU11 (P) structure par sexe, lignes à dates complètes (portefeuille simulé, 3 000 têtes, graine 20260491) et segments (agrégats, segment a et b) : structure_sexe identical() à la table d'exposition d'une construction segmentée par sexe (événements et exposition centrale par sexe, mêmes cellules) ; segment : clés par segment, globale à deux lignes a puis b, événements identical() aux sommes du jeu écrit à la main", {
+  pl <- function(seg, tu) {
+    p <- list(transition = list(depart = "vivant", arrivee = "deces"),
+              periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0, segmentation = seg,
+              etapes = list(donnees = list(exclusions = character(0)),
+                            exposition = list(convention = "dernier_anniversaire", par_annee = FALSE),
+                            positionnement = list(methode = "smr", table_reference = "tv", plage_ages = c(20, 90),
+                                                  niveau = 0.95)))
+    if (!is.null(tu)) p$etapes$table_unique <- tu
+    p
+  }
+  xl <- construire_table(JEU_L, ROLES_L, pl(character(0), TUB), tables_reference = list(tv = T_E))
+  es <- construire_table(JEU_L, ROLES_L, pl("sexe", NULL), tables_reference = list(tv = T_HF))$etapes$exposition$resultat$exposition
+  s <- xl$etapes$table_unique$resultat$structure_sexe
+  de <- function(sx, col) { l <- es$sexe == sx; v <- es[[col]][l][match(s$age, es$age[l])]; v[is.na(v)] <- 0; v }
+  xs <- construire_b(plan_b(segmentation = "segment", brut = FALSE), JEU_S, ROLES_S)
+  g <- xs$etapes$table_unique$resultat$structure_sexe_globale
+  sh <- function(seg, sx) as.integer(sum(JEU_S$evenements[JEU_S$segment == seg & JEU_S$sexe == sx]))
+  tous(list(lignes = identical(s$evenements_hommes, as.integer(de("H", "evenements"))) &&
+              identical(s$evenements_femmes, as.integer(de("F", "evenements"))) &&
+              identical(s$exposition_centrale_hommes, de("H", "exposition_centrale")) &&
+              identical(s$exposition_centrale_femmes, de("F", "exposition_centrale")) && sum(s$evenements) > 0L,
+            segment_cles = identical(names(g)[1L], "segment") && identical(g$segment, c("a", "b")) &&
+              identical(names(xs$etapes$table_unique$resultat$structure_sexe)[1:2], c("segment", "age")),
+            segment_somme = identical(g$evenements_hommes, c(sh("a", "H"), sh("b", "H"))) &&
+              identical(g$evenements_femmes, c(sh("a", "F"), sh("b", "F")))))
+})
+verifier("TU11 (P) rôle sexe non déclaré (M782) : resultat réduit à etat_structure_sexe = structure_sexe_non_mesurable, aucun décompte ; diagnostics ; parametres (voie population_regroupee, statuts de la voie B, sans grandeur) ; aucun avertissement role_non_employe (valeurs calculées à la main)", {
+  r <- XBU$etapes$table_unique
+  tous(list(resultat = identical(r$resultat, list(etat_structure_sexe = "structure_sexe_non_mesurable")),
+            diagnostics = identical(r$diagnostics, list(structure_sexe = "structure_sexe_non_mesurable", cellules = 0L)) &&
+              identical(XB$etapes$table_unique$diagnostics, list(structure_sexe = "mesuree", cellules = length(AGES))),
+            parametres = identical(names(r$parametres), c("voie", "statuts")) && identical(r$parametres$voie, "population_regroupee") &&
+              identical(r$parametres$statuts, tablexp:::texte_moteur(tablexp:::STATUTS_TABLE_UNIQUE_REGROUPEE)) &&
+              identical(XB$etapes$table_unique$parametres, r$parametres),
+            avertissement = !("role_non_employe" %in% XBU$avertissements$code)))
+})
+verifier("TU11 (P) (E-3) variante de l'avertissement role_non_employe sous la voie B seulement (ADR 0022, point 6.4 ; texte à viser par actuary) : agrégats, « … à l'étape exposition ; employé par l'étape table_unique (structure par sexe). » ; lignes, « … : contrôlé, et employé par l'étape table_unique (structure par sexe). » ; sans l'étape, textes d'avant inchangés ; rôle segment non concerné (mutation : variante sous tout plan)", {
+  msg <- function(x, role = "sexe") x$avertissements$message[x$avertissements$code == "role_non_employe" &
+                                                                 grepl(sprintf("« %s »", role), x$avertissements$message, fixed = TRUE)]
+  pl <- function(tu) {
+    p <- list(transition = list(depart = "vivant", arrivee = "deces"),
+              periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0,
+              segmentation = character(0),
+              etapes = list(donnees = list(exclusions = character(0)),
+                            exposition = list(convention = "dernier_anniversaire", par_annee = FALSE),
+                            positionnement = list(methode = "smr", table_reference = "tv", plage_ages = c(20, 90),
+                                                  niveau = 0.95)))
+    if (!is.null(tu)) p$etapes$table_unique <- tu
+    p
+  }
+  xl <- construire_table(JEU_L, ROLES_L, pl(TUB), tables_reference = list(tv = T_E))
+  xl0 <- construire_table(JEU_L, ROLES_L, pl(NULL), tables_reference = list(tv = T_E))
+  xs <- construire_b(plan_b(brut = FALSE), JEU_S, ROLES_S)
+  agr <- paste("Rôle « sexe » déclaré, non employé par la segmentation du plan : contrôlé (motifs, clé des cellules),",
+               "puis cellules de même clé sommées sur ses modalités à l'étape exposition")
+  seg <- paste("Rôle « segment » déclaré, non employé par la segmentation du plan : contrôlé (motifs, clé des cellules),",
+               "puis cellules de même clé sommées sur ses modalités à l'étape exposition.")
+  tous(list(agregats = identical(msg(XB), paste0(agr, " ; employé par l'étape table_unique (structure par sexe)."))
+                       && identical(msg(XB0), paste0(agr, ".")),
+            lignes = identical(msg(xl), paste("Rôle « sexe » déclaré, non employé par la segmentation du plan : contrôlé,",
+                                              "et employé par l'étape table_unique (structure par sexe).")) &&
+              identical(msg(xl0), "Rôle « sexe » déclaré, non employé par la segmentation du plan (contrôlé seulement)."),
+            segment = identical(msg(xs, "segment"), seg),
+            emis = identical(sum(XB$avertissements$code == "role_non_employe"), 1L)))
+})
+verifier("TU11 (P) rapport, voie B (ADR 0022, points 8.1 et 8.2) : titre commun aux deux voies ; variante de la voie B mot pour mot (visée par regulatory-approfondi, M808, point 15.2), rappel fixe de la voie B ; mention « structure par sexe non mesurable » sans rôle sexe seulement ; ni (M-a) ni (h4) sous la voie B ; octets identiques sur deux constructions identiques (mutation : mention non mesurable sous tout plan)", {
+  m <- tablexp:::MENTIONS_RAPPORT
+  s <- tablexp:::SECTIONS_RAPPORT
+  h <- html(XB); hu <- html(XBU)
+  mb <- paste("Table unique estimée par l'outil sur la population regroupée de cette construction, sans pondération",
+              "déclarée : elle reflète la structure par sexe du portefeuille observé. Elle n'est pas la table unique pour",
+              "tous les assurés annexée à l'article A132-18-1 du Code des assurances (arrêté du 18 novembre 2024).")
+  titre <- paste("Étape table_unique : table unique construite par l'outil (combinaison des tables finales par sexe ou",
+                 "estimation sur la population regroupée), part implicite des hommes, part observée et structure par sexe")
+  tous(list(titre = identical(s$titre[s$section == "etape_table_unique"], titre) && grepl(esc(titre), h, fixed = TRUE),
+            mb = identical(unname(m[["table_unique_mention_b"]]), mb) && grepl(esc(mb), h, fixed = TRUE) &&
+              grepl(esc(mb), hu, fixed = TRUE),
+            rappel = grepl(esc(m[["table_unique_rappel_b"]]), h, fixed = TRUE) && grepl(esc(m[["table_unique_rappel_b"]]), hu, fixed = TRUE),
+            non_mesurable = grepl(esc(m[["table_unique_non_mesurable"]]), hu, fixed = TRUE) &&
+              !grepl(esc(m[["table_unique_non_mesurable"]]), h, fixed = TRUE),
+            voie_a = !grepl(esc(m[["table_unique_mention_a"]]), h, fixed = TRUE) && !grepl(esc(m[["table_unique_par_sexe"]]), h, fixed = TRUE) &&
+              !grepl(esc(mb), html(X), fixed = TRUE),
+            octets = identical(ecrire_rapport(XB), ecrire_rapport(construire_b(plan_b())))))
+})
+verifier("TU11 fiche sous la voie B (ADR 0022, point 9.1) : mêmes champs avec et sans l'étape, VERSION_FICHE = 6 ; rejouer_fiche() identical() hors execution", {
+  r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(XB$fiche)), tables_reference = list(tv = T_E))
+  tous(list(champs = identical(names(XB$fiche), names(XB0$fiche)) && identical(XB$fiche$version_fiche, 6L),
+            rejeu = identical(sans_execution(r$construction), sans_execution(XB))))
 })

@@ -311,13 +311,15 @@ PARAMETRES_ETAPES <- list(
   # déclarées ensemble) ; désignateur cle_segment et paramètres par table
   # unique en vecteurs parallèles (convention de l'ADR 0020, point 7.3) ;
   # effectif et arrondi communs ; entiers en double (M246), un integer est
-  # refusé (M257). Voie B (population_regroupee) : #491.
+  # refusé (M257). Voie B (population_regroupee, #491 ; ADR 0022, point 2.2,
+  # option E (a), M804) : aucun autre paramètre que voie.
   table_unique = data.frame(
     parametre = c("voie", "cle_segment", "poids_hommes", "provenance_poids_hommes", "age_depart", "effectif_depart",
                   "arrondi"),
     type = c("character", "character", "double", "character", "double", "double", "character"),
-    domaine = c(paste("combinaison_qx (combinaison des tables finales par sexe en q_x) ou combinaison_lx (en l_x) ;",
-                      "cha\u00eene unique"),
+    domaine = c(paste("combinaison_qx (combinaison des tables finales par sexe en q_x), combinaison_lx (en l_x) ou",
+                      "population_regroupee (estimation sur la population regroup\u00e9e, structure par sexe restitu\u00e9e si le",
+                      "r\u00f4le sexe est d\u00e9clar\u00e9) ; cha\u00eene unique"),
                 paste("modalit\u00e9s du r\u00f4le segment, une par table unique, si segment est dans la segmentation ;",
                       "character(0) explicite sinon"),
                 "w, poids des hommes, un nombre de ]0, 1[ par table unique (celui des femmes en est le compl\u00e9ment)",
@@ -721,13 +723,15 @@ valider_plan <- function(plan) {
                formuler(paste("L'étape fermeture prolonge la table construite de la construction : une étape qui la",
                               "produit (lissage ou positionnement) doit figurer au plan, avant elle.")),
                list(etape = "fermeture"))
-  # `table_unique` combine les tables finales par sexe (ADR 0022, point 1.1) :
-  # même exigence, par la même propriété ; la fermeture n'est pas requise.
+  # `table_unique` combine les tables finales par sexe, ou restitue la
+  # structure par sexe de la table estimée sur la population regroupée (ADR
+  # 0022, point 1.1 ; #491) : même exigence sous toute voie, par la même
+  # propriété ; la fermeture n'est pas requise.
   if ("table_unique" %in% noms && !length(productrices))
     refus_plan("table_unique_sans_table_construite",
-               formuler(paste("L'\u00e9tape table_unique combine les tables finales par sexe de la construction : une",
-                              "\u00e9tape qui produit la table construite (lissage ou positionnement) doit figurer au plan,",
-                              "avant elle.")),
+               formuler(paste("L'\u00e9tape table_unique porte sur la table de la construction (combinaison des tables",
+                              "finales par sexe, ou estimation sur la population regroup\u00e9e) : une \u00e9tape qui produit",
+                              "la table construite (lissage ou positionnement) doit figurer au plan, avant elle.")),
                list(etape = "table_unique"))
   controler_graine_plan(plan, any(ETAPES$aleatoire[rang]))
   for (nom in noms) {
@@ -1815,7 +1819,9 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
   # (`table_x`). Sans second passage, x$table est `finale`. La table unique
   # du second passage (`unique_x`, NULL sans second passage) est passée en
   # valeur à coherence_regularite (nature unique, ADR 0022, points 7.1 et
-  # 7.2 ; #492).
+  # 7.2 ; #492). Sous la voie B (population regroupée, #491 ; point 3.7),
+  # le resultat de l'étape ne porte pas de valeurs combinées : aucun second
+  # passage, x$table est `finale`.
   fermee <- "fermeture" %in% names(etapes_plan)
   finale <- NULL
   table_x <- NULL
@@ -1824,7 +1830,8 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
     pe <- etapes_plan[[nom]]
     r <- switch(nom,
       donnees = preparer_donnees(donnees, roles, p = p, segmentation = plan[["segmentation"]],
-                                 exclusions = pe[["exclusions"]], recette = recette),
+                                 exclusions = pe[["exclusions"]], recette = recette,
+                                 sexe_table_unique = voie_population_regroupee(etapes_plan[["table_unique"]])),
       exposition = calculer_exposition(etapes[["donnees"]][["resultat"]][["observations"]], p = p,
                                        segmentation = plan[["segmentation"]], recette = recette, conv = conv,
                                        par_annee = pe[["par_annee"]],
@@ -1885,7 +1892,12 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
                                            cle_segment = pe[["cle_segment"]], poids_hommes = pe[["poids_hommes"]],
                                            provenance_poids_hommes = pe[["provenance_poids_hommes"]],
                                            age_depart = pe[["age_depart"]], effectif_depart = pe[["effectif_depart"]],
-                                           arrondi = pe[["arrondi"]]),
+                                           arrondi = pe[["arrondi"]],
+                                           observations = etapes[["donnees"]][["resultat"]][["observations"]], p = p,
+                                           recette = recette, conv = conv,
+                                           par_annee = etapes_plan[["exposition"]][["par_annee"]],
+                                           entree_entre_inventaires = etapes_plan[["exposition"]][["entree_entre_inventaires"]],
+                                           role_sexe = "sexe" %in% names(roles)),
       homogeneite = calculer_homogeneite(etapes[["exposition"]][["resultat"]][["exposition"]],
                                          segmentation = plan[["segmentation"]],
                                          par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],

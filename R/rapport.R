@@ -2016,8 +2016,8 @@ SECTIONS_RAPPORT <- data.frame(
     "Étape positionnement : positionnement par SMR sur une table de référence et table positionnée",
     paste("Étape fermeture : âge de raccordement, âge de fin de table, zone fermée, observations en zone fermée et",
           "sensibilité des espérances de vie et des facteurs de rente (variantes de fermeture)"),
-    paste("Étape table_unique : table unique construite par l'outil (combinaison des tables finales par sexe), part",
-          "implicite des hommes et part observée"),
+    paste("Étape table_unique : table unique construite par l'outil (combinaison des tables finales par sexe ou",
+          "estimation sur la population regroupée), part implicite des hommes, part observée et structure par sexe"),
     "Étape homogeneite : test d'homogénéité entre segments (tests du score conditionnels aux décès de chaque strate)",
     paste("Étape coherence_regularite : cohérence des taux et régularité de la table construite et des tables de",
           "référence déclarées, cohérence des taux de la table finale sous une fermeture et de la table unique sous",
@@ -2494,6 +2494,25 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "construite par l'outil, calcul\u00e9s sur les l normalis\u00e9s \u00e0 1 \u00e0 l'\u00e2ge de d\u00e9part : il ne fixe que",
     "l'\u00e9chelle des l_x restitu\u00e9s (colonnes lx_avant_arrondi et lx de",
     "etapes/table_unique/resultat/valeurs_combinees)."),
+  # Section etape_table_unique sous la voie B (#491 ; ADR 0022, point 8.2) :
+  # variante de la voie B, visée par regulatory-approfondi (M808, point 15.2),
+  # mot pour mot ; rappel fixe de la voie B (spécification d'actuary, § 3,
+  # « la mortalité du groupe » écrit « les taux du groupe » : aucun mot de la
+  # transition dans les jeux de mentions, #479) ;
+  # mention « structure par sexe non mesurable » sans rôle sexe (M782) ; ces
+  # deux derniers textes à viser par actuary.
+  table_unique_mention_b = paste(
+    "Table unique estim\u00e9e par l'outil sur la population regroup\u00e9e de cette construction, sans pond\u00e9ration",
+    "d\u00e9clar\u00e9e : elle refl\u00e8te la structure par sexe du portefeuille observ\u00e9. Elle n'est pas la table unique",
+    "pour tous les assur\u00e9s annex\u00e9e \u00e0 l'article A132-18-1 du Code des assurances (arr\u00eat\u00e9 du 18 novembre",
+    "2024)."),
+  table_unique_rappel_b = paste(
+    "La table regroup\u00e9e n'est valable que pour une structure par sexe semblable \u00e0 celle observ\u00e9e ; une d\u00e9rive",
+    "de cette structure d\u00e9place les taux du groupe sans qu'aucun taux par sexe ne change."),
+  table_unique_non_mesurable = paste(
+    "Structure par sexe non mesurable : le r\u00f4le sexe n'est pas d\u00e9clar\u00e9",
+    "(etapes/table_unique/resultat/etat_structure_sexe) ; la table estim\u00e9e sur la population regroup\u00e9e embarque",
+    "la structure par sexe du portefeuille observ\u00e9, que cette construction ne restitue pas."),
   fermeture_portee = paste(
     "Les tests de fid\u00e9lit\u00e9 aux observations de l'\u00e9tape validation ne couvrent pas la zone ferm\u00e9e ; l'\u00e9tape",
     "fermeture en restitue les observations, sans verdict ; la table construite, que lit la validation, n'est",
@@ -3014,13 +3033,21 @@ corps_section <- function(x, k, m) {
       # Étape table_unique (#450 ; ADR 0022, point 8.2) : mentions choisies par
       # la voie lue dans l'objet (etapes/table_unique/parametres/voie), sans
       # calcul ; sous la combinaison : (M-a), (h4), puis, sous arrondi =
-      # aucun, la mention de l'effectif de départ. Une voie sans mentions est
-      # une erreur de programmation (voie B : #491).
+      # aucun, la mention de l'effectif de départ ; sous la population
+      # regroupée (#491) : variante de la voie B, rappel fixe, puis, selon
+      # l'état lu dans l'objet (etapes/table_unique/resultat/etat_structure_sexe),
+      # la mention « structure par sexe non mesurable ». Une voie sans mentions
+      # est une erreur de programmation.
       pt <- lire_chemin(x, c("etapes", "table_unique", "parametres"))$valeur
       voie <- lire_champ(pt, "voie")
       mentions <- switch(if (is.character(voie) && length(voie) == 1L && !is.na(voie)) voie else "",
         combinaison = c(paragraphe(m[["table_unique_mention_a"]]), paragraphe(m[["table_unique_par_sexe"]]),
                         if (identical(lire_champ(pt, "arrondi"), "aucun")) paragraphe(m[["table_unique_effectif_sans_effet"]])),
+        population_regroupee = c(
+          paragraphe(m[["table_unique_mention_b"]]), paragraphe(m[["table_unique_rappel_b"]]),
+          if (identical(lire_chemin(x, c("etapes", "table_unique", "resultat", "etat_structure_sexe"))$valeur,
+                        "structure_sexe_non_mesurable"))
+            paragraphe(m[["table_unique_non_mesurable"]])),
         stop("corps_section() : voie de la table unique sans mentions (erreur de programmation).", call. = FALSE))
       return(c(mentions, lignes_racines(x, racines, m)))
     }

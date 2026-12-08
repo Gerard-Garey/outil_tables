@@ -18,3 +18,7 @@ entree,fonctions-validation:NOM_TABLE_FINALE_PAR_SEXE,#492,"définition ajoutée
 entree,fonctions-validation:STATUT_ETAT_FINALE_PAR_SEXE,#492,"définition ajoutée au module validation par #492 (cohérence de nature unique) ; documentée par docwriter en fin de branche (règle 9)"
 entree,fonctions-validation:NOM_TABLE_UNIQUE,#492,"définition ajoutée au module validation par #492 (cohérence de nature unique) ; documentée par docwriter en fin de branche (règle 9)"
 entree,fonctions-validation:STATUTS_UNIQUE_COHERENCE,#492,"définition ajoutée au module validation par #492 (cohérence de nature unique) ; documentée par docwriter en fin de branche (règle 9)"
+entree,fonctions-fermeture:ETATS_STRUCTURE_SEXE,#491,"définition ajoutée au module fermeture par #491 (table unique, voie B) ; documentée par docwriter en fin de branche (règle 9)"
+entree,fonctions-fermeture:STATUTS_TABLE_UNIQUE_REGROUPEE,#491,"définition ajoutée au module fermeture par #491 (table unique, voie B) ; documentée par docwriter en fin de branche (règle 9)"
+entree,fonctions-fermeture:voie_population_regroupee,#491,"définition ajoutée au module fermeture par #491 (table unique, voie B) ; documentée par docwriter en fin de branche (règle 9)"
+entree,fonctions-fermeture:structure_par_sexe,#491,"définition ajoutée au module fermeture par #491 (table unique, voie B) ; documentée par docwriter en fin de branche (règle 9)"

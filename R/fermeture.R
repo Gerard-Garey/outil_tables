@@ -48,6 +48,11 @@
 #    calculer_table_unique() : fonction d'étape, qui reçoit en valeur les
 #    tables finales par sexe (premier passage de table_finale()) et la table
 #    d'exposition ;
+#  - table unique, voie B (#491 ; ADR 0022, points 5.2, 5.3 et 6.4) :
+#    structure_par_sexe() : structure par sexe de l'exposition et des
+#    événements, par une seconde table d'exposition (calculer_exposition(),
+#    module exposition) ; voie_population_regroupee() : prédicat unique de la
+#    voie B, lu par l'orchestration ;
 #  - facteur_rente() : fonction unique du facteur de rente, de e_x et de e̊_x,
 #    table fermée ou convention R1 (#432 ; ADR 0020, point 10 et troisième
 #    annotation du 02/12/2026, (e)) ; ajuster_methode_fermeture() :
@@ -63,7 +68,9 @@
 #  `donnees` (citer(), liste_guillemets(), MODALITES_SEXE, AGE_ABERRANT) et
 #  `brut` pour mention_independance() seule, par la constante
 #  MENTION_INTERVALLE_FERMETURE (#443) (ADR 0007, point 2.1 ; ADR 0020,
-#  point 13). Aucun aléa, aucun verdict.
+#  point 13), et `exposition` pour calculer_exposition() seule, par
+#  structure_par_sexe() (#491 ; ADR 0022, points 5.3 et 11). Aucun aléa,
+#  aucun verdict.
 # -----------------------------------------------------------------------------
 
 # Méthodes de fermeture (#430 ; #431 : kannisto_k2 et kannisto_k1 ; #433 :
@@ -2457,16 +2464,19 @@ calculer_fermeture <- function(construite, plage_ages, exposition, segmentation,
 # spécification d'actuary-approfondi, commentaire 7405257799 de #450, § 2,
 # § 4, § 5 et § 9 ; E2.10, E2.27) ------------------------------------------------
 
-# Valeurs du gouvernant `voie` de l'étape table_unique admises par cette
-# version (ADR 0022, point 2.1, M801) : voie A, combinaison des tables finales
-# par sexe en q_x ou en l_x, voie et grandeur déclarées par une seule valeur.
-# La voie B (population_regroupee, #491) n'est pas encore mise en oeuvre :
-# hors de ce domaine, elle est refusée (voie_table_unique_invalide), jamais
-# devinée.
-VOIES_TABLE_UNIQUE <- c("combinaison_qx", "combinaison_lx")
+# Valeurs du gouvernant `voie` de l'étape table_unique (ADR 0022, point 2.1,
+# M801) : voie A, combinaison des tables finales par sexe en q_x ou en l_x,
+# voie et grandeur déclarées par une seule valeur ; voie B
+# (population_regroupee, #491), estimation sur la population regroupée,
+# structure par sexe restituée (points 5.2 et 5.3). Hors de ce domaine, la
+# voie est refusée (voie_table_unique_invalide), jamais devinée. Les noms des
+# voies ne sont écrits que dans ce module (point 6.4).
+VOIES_TABLE_UNIQUE <- c("combinaison_qx", "combinaison_lx", "population_regroupee")
 # Voie et grandeur restituées séparément dans etapes/table_unique/parametres
-# (point 2.1).
-VOIE_RESTITUEE_TABLE_UNIQUE <- c(combinaison_qx = "combinaison", combinaison_lx = "combinaison")
+# (point 2.1) ; la grandeur n'existe que sous la combinaison (voies de
+# GRANDEUR_TABLE_UNIQUE), la voie B n'en a pas.
+VOIE_RESTITUEE_TABLE_UNIQUE <- c(combinaison_qx = "combinaison", combinaison_lx = "combinaison",
+                                 population_regroupee = "population_regroupee")
 GRANDEUR_TABLE_UNIQUE <- c(combinaison_qx = "qx", combinaison_lx = "lx")
 # Règle d'arrondi des l^U sous combinaison_lx (Q5 (a), M781) : aucun, ou
 # unite (demi vers le haut, floor(l + 0,5) ; round() n'est pas employé).
@@ -2571,8 +2581,58 @@ STATUTS_TABLE_UNIQUE <- local({
   data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
 })
 
-# États de la part observée (dénominateur nul : part NA sous cet état).
+# États de la part observée (dénominateur nul : part NA sous cet état) ; ils
+# valent aussi pour les parts de la structure par sexe de la voie B.
 ETATS_PART_OBSERVEE <- c("produite", "denominateur_nul")
+
+# Voie B (#491 ; ADR 0022, points 5.2 et 5.3 ; QM2 (b), M782 ; réponse (g)
+# d'actuary, M809 ; spécification, § 3) : état de la structure par sexe,
+# restituée si et seulement si le rôle sexe est déclaré.
+ETATS_STRUCTURE_SEXE <- c("mesuree", "structure_sexe_non_mesurable")
+
+# Statuts (E2.20) des grandeurs de l'étape table_unique sous la voie B
+# (spécification, § 3 et § 4 ; ADR 0022, point 5.2, statut de la réponse (g) ;
+# textes à viser par actuary) : grandeur, statut ; toujours toutes les lignes.
+STATUTS_TABLE_UNIQUE_REGROUPEE <- local({
+  l <- list(
+    c("table", paste("table finale (x$table) estim\u00e9e sur la population regroup\u00e9e par les \u00e9tapes du plan, sans",
+                     "pond\u00e9ration d\u00e9clar\u00e9e : l'\u00e9tape table_unique n'en modifie aucune valeur (identique \u00e0 la",
+                     "table du m\u00eame plan sans l'\u00e9tape) ; sur une m\u00eame cellule, l'estimateur D / E^c regroup\u00e9 vaut",
+                     "s_x m^H_x + (1 \u2212 s_x) m^F_x, s_x part des hommes dans l'exposition centrale de la cellule (identit\u00e9",
+                     "exacte, alg\u00e8bre ; de m\u00eame pour D / E^i avec l'exposition initiale) : la table embarque la",
+                     "structure par sexe du portefeuille observ\u00e9, pond\u00e9ration implicite par l'exposition, variable",
+                     "avec l'\u00e2ge et la p\u00e9riode ; aucune identit\u00e9 de ce type n'est affirm\u00e9e apr\u00e8s lissage ni pour",
+                     "Kaplan-Meier")),
+    c("etat_structure_sexe", paste("mesuree : r\u00f4le sexe d\u00e9clar\u00e9, structure par sexe restitu\u00e9e ;",
+                                   "structure_sexe_non_mesurable : r\u00f4le sexe non d\u00e9clar\u00e9, aucun d\u00e9compte par sexe")),
+    c("structure_sexe", paste("structure par sexe de l'exposition et des \u00e9v\u00e9nements au grain de la table d'exposition du",
+                              "plan (cl\u00e9s de la segmentation, ann\u00e9e sous une table par ann\u00e9e, \u00e2ge), tir\u00e9e d'une table",
+                              "d'exposition par sexe que l'\u00e9tape calcule sur les observations transmises, sans modifier",
+                              "celle du plan ; \u00e9v\u00e9nements par sexe : d\u00e9comptes exacts (entiers) ; exposition par sexe :",
+                              "calcul en flottant ; chaque groupe est calcul\u00e9 directement, jamais par diff\u00e9rence avec un",
+                              "total ; total = somme des groupes restitu\u00e9s, \u00e9gal \u00e0 la table d'exposition du plan exactement",
+                              "pour les \u00e9v\u00e9nements, \u00e0 l'erreur d'arrondi des sommes pr\u00e8s pour l'exposition (ordre des",
+                              "sommes ; quelques unit\u00e9s de dernier rang mesur\u00e9es, sans borne g\u00e9n\u00e9rale) ; exposition initiale",
+                              "restitu\u00e9e seulement quand la table d'exposition du plan la porte ; part des hommes = quotient en",
+                              "double ; NA sous l'\u00e9tat denominateur_nul (total nul)")),
+    c("structure_sexe_age", paste("sommes par \u00e2ge (et par segment) des groupes de structure_sexe, sur les ann\u00e9es sous",
+                                  "une table par ann\u00e9e ; totaux et parts recalcul\u00e9s sur ces sommes ; m\u00eames statuts")),
+    c("structure_sexe_globale", paste("sommes sur tous les \u00e2ges et toutes les ann\u00e9es (par segment) des groupes de",
+                                      "structure_sexe ; totaux et parts recalcul\u00e9s sur ces sommes, parts brutes, non",
+                                      "standardis\u00e9es sur l'\u00e2ge ; m\u00eames statuts")),
+    c("grandeur", "sans objet sous la voie B : aucune grandeur combin\u00e9e, parametres ne porte que la voie"),
+    c("intervalle", "aucun intervalle"))
+  data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
+})
+
+# Prédicat unique de la voie B (ADR 0022, point 6.4 ; (E-3)) : TRUE si et
+# seulement si l'étape table_unique est au plan sous population_regroupee.
+#   etape : paramètres de l'étape table_unique du plan (validés), NULL si elle
+#   est absente.
+# Lu par l'orchestration, qui en passe la valeur à preparer_donnees() (texte
+# de l'avertissement role_non_employe) : les noms des voies ne sont écrits
+# que dans ce module.
+voie_population_regroupee <- function(etape) is.list(etape) && identical(etape[["voie"]], "population_regroupee")
 
 # Libellé d'une table unique dans un message : « segment = « a » », ou
 # « unique (sans segmentation) » sans segment (libelle_segment_fermeture()).
@@ -2584,15 +2644,31 @@ libelle_table_unique <- function(restantes, valeur) {
 # rubriques 2 et 3), contrôlée par valider_plan() avant
 # controler_parametres_condition() : chaîne unique de VOIES_TABLE_UNIQUE
 # (voie_table_unique_invalide) ; sous la combinaison, `sexe` dans la
-# segmentation du plan (combinaison_sans_sexe). Rend TRUE, invisible.
+# segmentation du plan (combinaison_sans_sexe) ; sous la population
+# regroupée, `sexe` hors de la segmentation du plan (regroupee_avec_sexe ; le
+# rôle sexe n'est pas exigé, QM2 (b), M782 : aucun refus
+# regroupee_sans_role_sexe). Rend TRUE, invisible.
 controler_voie_table_unique <- function(voie, segmentation) {
   if (!forme_exacte(voie, "character") || length(voie) != 1L || is.na(voie) || !(voie %in% VOIES_TABLE_UNIQUE))
     refuser("fermeture", "voie_table_unique_invalide",
             formuler(paste("Table unique : la voie (voie) doit \u00eatre une cha\u00eene unique, sans attribut, prise dans %s,",
-                           "sans d\u00e9faut ; elle d\u00e9clare ensemble la voie et la grandeur combin\u00e9e (combinaison des",
-                           "tables finales par sexe en q_x ou en l_x)."),
+                           "sans d\u00e9faut ; sous la combinaison, elle d\u00e9clare ensemble la voie et la grandeur",
+                           "combin\u00e9e (combinaison des tables finales par sexe en q_x ou en l_x) ; population_regroupee :",
+                           "estimation sur la population regroup\u00e9e, structure par sexe restitu\u00e9e si le r\u00f4le sexe est",
+                           "d\u00e9clar\u00e9."),
                      liste_guillemets(VOIES_TABLE_UNIQUE)),
             list(voie = voie))
+  if (!(voie %in% names(GRANDEUR_TABLE_UNIQUE))) {
+    if ("sexe" %in% segmentation)
+      refuser("fermeture", "regroupee_avec_sexe",
+              formuler(paste("Table unique sous la voie \u00ab %s \u00bb : l'estimation porte sur la population regroup\u00e9e ;",
+                             "la segmentation du plan ne doit pas employer le sexe (segmentation re\u00e7ue : %s) ; pour",
+                             "combiner des tables par sexe, d\u00e9clarer la voie \u00ab combinaison_qx \u00bb ou",
+                             "\u00ab combinaison_lx \u00bb."),
+                       citer(voie), liste_guillemets(segmentation)),
+              list(voie = voie, segmentation = segmentation))
+    return(invisible(TRUE))
+  }
   if (!("sexe" %in% segmentation))
     refuser("fermeture", "combinaison_sans_sexe",
             formuler(paste("Table unique sous la voie \u00ab %s \u00bb : la combinaison porte sur les tables finales par sexe ;",
@@ -2617,10 +2693,14 @@ controler_voie_table_unique <- function(voie, segmentation) {
 #   segmentation : champ du plan ; plage_table_construite : plage_ages de
 #   l'étape productrice, contrôlée avant elle ; fermeture : paramètres de
 #   l'étape fermeture si elle est au plan (contrôlés avant elle), NULL sinon.
+# Sous la population regroupée (#491), aucun autre paramètre (ADR 0022, point
+# 2.2 ; présence contrôlée par controler_parametres_condition()) : rien à
+# contrôler.
 # Module fermeture. Rend TRUE, invisible.
 controler_parametres_table_unique <- function(voie, cle_segment, poids_hommes, provenance_poids_hommes, age_depart,
                                               effectif_depart, arrondi, segmentation, plage_table_construite,
                                               fermeture = NULL) {
+  if (!(voie %in% names(GRANDEUR_TABLE_UNIQUE))) return(invisible(TRUE))
   restantes <- setdiff(segmentation, "sexe")
   avec_segment <- length(restantes) > 0L
   # Désignateur des tables uniques (point 2.3) : un élément par modalité de
@@ -2893,26 +2973,151 @@ combiner_tables_sexe <- function(age_h, qx_h, etat_h, age_f, qx_f, etat_f, grand
   res
 }
 
-# Fonction d'étape table_unique, voie A (ADR 0022, points 3.3 et 5.1) : elle
-# lit en valeur les tables finales par sexe (premier passage de
-# table_finale(), contrat contrôlé) et la table d'exposition, jamais
-# etapes$fermeture, etapes$lissage ni l'objet ; elle ne recompose pas une
-# table par sexe et ne ferme pas la combinaison.
-#   finale : tables finales par sexe ; exposition : table de l'étape
-#   exposition ; segmentation : champ du plan (sexe compris, contrôlé) ;
+# Structure par sexe de la voie B (#491 ; ADR 0022, points 5.2 et 5.3 ;
+# réponse (g) d'actuary, M809 ; spécification, § 3), rôle sexe déclaré : une
+# seconde table d'exposition, par sexe, calculée par calculer_exposition()
+# (module exposition) sur les observations transmises, qui portent la colonne
+# sexe dès que le rôle est déclaré, sous toute recette ; la table
+# d'exposition du plan n'est pas modifiée (x$table non plus). Ses
+# avertissements ne sont pas repris : ils portent sur les mêmes observations
+# que ceux de l'étape exposition, déjà émis.
+#   observations : observations de l'étape donnees ; exposition : table de
+#   l'étape exposition du plan (grain de la restitution) ; segmentation :
+#   champ du plan (sans sexe, contrôlé) ; p, recette, conv : valeurs validées
+#   de la construction ; par_annee, entree_entre_inventaires : paramètres de
+#   l'étape exposition du plan.
+# Chaque groupe (hommes, femmes) est la somme de ses cellules, calculée
+# directement, jamais par différence avec un total ; le total est la somme des
+# groupes ; les sommes par âge et globales sont recalculées sur les groupes,
+# dans l'ordre des lignes. Une cellule par sexe hors du grain du plan est une
+# erreur de programmation.
+# Rend list(structure_sexe (grain de la table d'exposition), structure_sexe_age
+# (somme par âge et par segment), structure_sexe_globale (somme par segment)) ;
+# colonnes : clés, evenements_hommes, evenements_femmes, evenements,
+# part_hommes_evenements, etat_part_evenements, puis, pour chaque colonne
+# d'exposition centrale ou initiale de la table du plan, ses groupes, son
+# total, sa part et son état.
+structure_par_sexe <- function(observations, exposition, segmentation, p, recette, conv, par_annee,
+                               entree_entre_inventaires) {
+  par_sexe <- calculer_exposition(observations, p, c("sexe", segmentation), recette, conv, par_annee,
+                                  entree_entre_inventaires)$resultat$exposition
+  cle_de <- function(d, cles) do.call(paste, c(unname(lapply(d[cles], as.character)), list(sep = "\r")))
+  grain <- c(segmentation, if ("annee" %in% names(exposition)) "annee", "age")
+  cg <- cle_de(exposition, grain)
+  cs <- cle_de(par_sexe, grain)
+  if (!all(cs %in% cg) || anyDuplicated(paste(par_sexe$sexe, cs, sep = "\r")))
+    stop("structure_par_sexe() : cellule par sexe hors du grain de la table d'exposition, ou en double (erreur de programmation).",
+         call. = FALSE)
+  colonnes_expo <- intersect(c("exposition_centrale", "exposition_initiale"), names(exposition))
+  suffixes <- c(H = "_hommes", F = "_femmes")
+  # Groupe d'un sexe sur des lignes groupées par `g` (facteur aux niveaux
+  # ordonnés) : somme directe des cellules du sexe, 0 sans cellule.
+  sommes <- function(base, cle_base, g) {
+    d <- base
+    for (s in names(suffixes)) {
+      l <- which(par_sexe$sexe == s)
+      i <- match(cle_base, cs[l])
+      for (col in c("evenements", colonnes_expo)) {
+        v <- as.numeric(par_sexe[[col]][l])[i]
+        v[is.na(i)] <- 0
+        d[[paste0(col, suffixes[[s]])]] <- if (is.null(g)) v else vapply(split(v, g), sum, 0, USE.NAMES = FALSE)
+      }
+    }
+    d
+  }
+  # Totaux, parts et états, recalculés sur les groupes du tableau `d`.
+  completer <- function(d) {
+    part <- function(h, t) { r <- h / t; r[t == 0] <- NA_real_; r }
+    etat_part <- function(t) ifelse(t == 0, "denominateur_nul", "produite")
+    o <- d[setdiff(names(d), grep("_(hommes|femmes)$", names(d), value = TRUE))]
+    for (col in c("evenements", colonnes_expo)) {
+      h <- d[[paste0(col, "_hommes")]]; f <- d[[paste0(col, "_femmes")]]
+      if (col == "evenements") {
+        h <- denombrement_entier(h, "fermeture", "evenements_hommes")
+        f <- denombrement_entier(f, "fermeture", "evenements_femmes")
+        t <- denombrement_entier(as.numeric(h) + as.numeric(f), "fermeture", "evenements")
+      } else t <- h + f
+      o[[paste0(col, "_hommes")]] <- h
+      o[[paste0(col, "_femmes")]] <- f
+      o[[col]] <- t
+      o[[paste0("part_hommes_", col)]] <- part(as.numeric(h), as.numeric(t))
+      o[[paste0("etat_part_", col)]] <- etat_part(t)
+    }
+    rownames(o) <- NULL
+    o
+  }
+  # Grain de la table d'exposition, dans l'ordre de ses lignes.
+  base <- exposition[grain]
+  rownames(base) <- NULL
+  fin <- completer(sommes(base, cg, NULL))
+  # Sommes par âge (et par segment), sur les années : segments dans l'ordre de
+  # première apparition, âges croissants.
+  seg <- if (length(segmentation)) cle_de(exposition, segmentation) else rep("", nrow(exposition))
+  rang <- match(seg, unique(seg))
+  ca <- paste(rang, exposition$age, sep = "\r")
+  ordre <- order(rang, exposition$age, method = "radix")
+  niveaux <- unique(ca[ordre])
+  premiere <- ordre[!duplicated(ca[ordre])]
+  base_age <- exposition[premiere, c(segmentation, "age"), drop = FALSE]
+  rownames(base_age) <- NULL
+  par_age <- completer(sommes(base_age, cg, factor(ca, levels = niveaux)))
+  # Sommes globales, par segment.
+  niveaux_seg <- unique(seg)
+  base_glob <- exposition[match(niveaux_seg, seg), segmentation, drop = FALSE]
+  rownames(base_glob) <- NULL
+  globale <- completer(sommes(base_glob, cg, factor(seg, levels = niveaux_seg)))
+  list(structure_sexe = fin, structure_sexe_age = par_age, structure_sexe_globale = globale)
+}
+
+# Fonction d'étape table_unique (ADR 0022, points 3.3, 5.1 et 5.2).
+# Voie A (combinaison) : elle lit en valeur les tables finales par sexe
+# (premier passage de table_finale(), contrat contrôlé) et la table
+# d'exposition, jamais etapes$fermeture, etapes$lissage ni l'objet ; elle ne
+# recompose pas une table par sexe et ne ferme pas la combinaison.
+# Voie B (population_regroupee, #491) : aucune valeur combinée (pas de second
+# passage de table_finale() : x$table est celle du plan) ; rôle sexe déclaré,
+# structure par sexe (structure_par_sexe()) ; non déclaré, aucun décompte et
+# l'état structure_sexe_non_mesurable (M782).
+#   finale : tables finales par sexe (voie A) ; exposition : table de l'étape
+#   exposition ; segmentation : champ du plan (sexe compris sous la voie A,
+#   exclu sous la voie B, contrôlé) ;
 #   voie, cle_segment, poids_hommes, provenance_poids_hommes, age_depart,
 #   effectif_depart, arrondi : valeurs du plan, contrôlées par valider_plan()
-#   (les trois derniers NULL sous combinaison_qx).
-# Refus, dans l'ordre : segments_table_unique_discordants (tables déclarées
-# contre modalités de segment des tables finales par sexe) ;
+#   (les trois derniers NULL sous combinaison_qx, tous sauf voie NULL sous la
+#   voie B) ;
+#   observations, p, recette, conv, par_annee, entree_entre_inventaires,
+#   role_sexe (rôle sexe déclaré) : lus sous la voie B seulement.
+# Refus (voie A), dans l'ordre : segments_table_unique_discordants (tables
+# déclarées contre modalités de segment des tables finales par sexe) ;
 # segment_sans_deux_sexes ; puis, table par table, ceux de
 # combiner_tables_sexe().
-# Rend list(parametres, resultat (valeurs_combinees, tables, tables_par_sexe,
-# part_observee), diagnostics, avertissements).
+# Rend list(parametres, resultat (voie A : valeurs_combinees, tables,
+# tables_par_sexe, part_observee ; voie B : etat_structure_sexe et, rôle sexe
+# déclaré, les trois tables de structure_par_sexe()), diagnostics,
+# avertissements).
 calculer_table_unique <- function(finale, exposition, segmentation, voie, cle_segment, poids_hommes,
-                                  provenance_poids_hommes, age_depart = NULL, effectif_depart = NULL, arrondi = NULL) {
-  if (!(length(voie) == 1L && voie %in% VOIES_TABLE_UNIQUE) || !("sexe" %in% segmentation) || is.null(finale))
-    stop("calculer_table_unique() : voie non mise en \u0153uvre, segmentation sans sexe ou table finale absente (erreur de programmation).",
+                                  provenance_poids_hommes, age_depart = NULL, effectif_depart = NULL, arrondi = NULL,
+                                  observations = NULL, p = NULL, recette = NULL, conv = NULL, par_annee = NULL,
+                                  entree_entre_inventaires = NULL, role_sexe = FALSE) {
+  if (!(length(voie) == 1L && voie %in% VOIES_TABLE_UNIQUE))
+    stop("calculer_table_unique() : voie hors du domaine (erreur de programmation).", call. = FALSE)
+  if (!(voie %in% names(GRANDEUR_TABLE_UNIQUE))) {
+    if ("sexe" %in% segmentation || !isTRUE(role_sexe) && !isFALSE(role_sexe))
+      stop("calculer_table_unique() : segmentation avec sexe ou role_sexe non logique sous la voie B (erreur de programmation).",
+           call. = FALSE)
+    etat <- ETATS_STRUCTURE_SEXE[[if (role_sexe) 1L else 2L]]
+    resultat <- c(list(etat_structure_sexe = etat),
+                  if (role_sexe) structure_par_sexe(observations, exposition, segmentation, p, recette, conv, par_annee,
+                                                    entree_entre_inventaires))
+    return(list(parametres = list(voie = VOIE_RESTITUEE_TABLE_UNIQUE[[voie]],
+                                  statuts = texte_moteur(STATUTS_TABLE_UNIQUE_REGROUPEE)),
+                resultat = resultat,
+                diagnostics = list(structure_sexe = etat,
+                                   cellules = if (role_sexe) nrow(resultat$structure_sexe) else 0L),
+                avertissements = avertissements_vides()))
+  }
+  if (!("sexe" %in% segmentation) || is.null(finale))
+    stop("calculer_table_unique() : segmentation sans sexe ou table finale absente sous la combinaison (erreur de programmation).",
          call. = FALSE)
   grandeur <- GRANDEUR_TABLE_UNIQUE[[voie]]
   regle <- if (grandeur == "qx") "combinaison_qx" else paste0("combinaison_lx_", arrondi)

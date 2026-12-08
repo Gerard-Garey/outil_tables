@@ -77,9 +77,13 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    zone fermée par table finale par sexe ; les 100 autres entrées
 #    inchangées) : 3cbfe7dd027b8652a60db4c1afc56d49 (textes de
 #    zone_1_par_sexe, hypothese_1_par_sexe et table_unique_effectif_sans_effet
-#    révisés par actuary à la reprise de #450, B3).
+#    révisés par actuary à la reprise de #450, B3) ;
+#  - reporté à #491 (table_unique_mention_b, table_unique_rappel_b et
+#    table_unique_non_mesurable ajoutées : section etape_table_unique sous la
+#    voie B ; les 106 autres entrées inchangées) :
+#    f3c5a34c273bf67a100942caf8e8288e.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "3cbfe7dd027b8652a60db4c1afc56d49"
+MD5_MENTIONS_RAPPORT <- "f3c5a34c273bf67a100942caf8e8288e"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :
