@@ -102,8 +102,11 @@ TITRE_SECTION <- tablexp:::SECTIONS_RAPPORT$titre[tablexp:::SECTIONS_RAPPORT$sec
 MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "table_unique_mention_a",
                   "table_unique_par_sexe", "table_unique_effectif_sans_effet",
                   # #491 (ADR 0022, point 8.2) : voie B, mêmes règles.
-                  "table_unique_mention_b", "table_unique_rappel_b", "table_unique_non_mesurable")
-verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification) : MD5 des 99 entrées d'avant, de leurs noms et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450 et les 3 de #491 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
+                  "table_unique_mention_b", "table_unique_rappel_b", "table_unique_non_mesurable",
+                  # #484 (N1 (a), M810) : niveau sans effet sans rôle sexe, ou
+                  # sans intervalle sous le rôle sexe (reprise).
+                  "table_unique_niveau_sans_effet", "table_unique_niveau_sans_intervalle")
+verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification) : MD5 des 99 entrées d'avant, de leurs noms et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
   k <- names(MT) != "titre_homogeneite" & !(names(MT) %in% MENTIONS_450)
   tous(list(
     jeu = is.list(J) && identical(names(J), tablexp:::ETATS_DE_MENTION),
@@ -111,7 +114,7 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     noms = identical(empreinte(names(MT)[k]), "f77e5329f77175e31cbcb2d7f3e9d7fa"),
     titre = identical(empreinte(unname(MT[["titre_homogeneite"]])), "046fe3f0b4971022e28e77c88cc93ea0") &&
       identical(unname(MT[["titre_homogeneite"]]), TITRE_SECTION) && identical(empreinte(TITRE_SECTION), "046fe3f0b4971022e28e77c88cc93ea0"),
-    nombre = length(MT) == 109L && sum(!k) == 10L && all(MENTIONS_450 %in% names(MT)) &&
+    nombre = length(MT) == 111L && sum(!k) == 12L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })

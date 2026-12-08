@@ -2590,38 +2590,83 @@ ETATS_PART_OBSERVEE <- c("produite", "denominateur_nul")
 # restituée si et seulement si le rôle sexe est déclaré.
 ETATS_STRUCTURE_SEXE <- c("mesuree", "structure_sexe_non_mesurable")
 
+# États du diagnostic de l'informativité de l'absence du sexe ((E-2), #484 ;
+# ADR 0022, point 6.4 ; structure_par_sexe()) : rapport O/A et bornes
+# produits ; ni événement ni exposition centrale des lignes sans sexe ;
+# aucune cellule des lignes sans sexe avec exposition centrale des lignes
+# renseignées (comparateur absent, reprise de #484) ; attendus nuls (rapport
+# non défini) ; table d'exposition sans exposition
+# centrale (attendus non calculés, aucun attendu binomial substitué).
+ETATS_INFORMATIVITE_SEXE <- c("produite", "aucune_ligne_non_renseignee", "comparateur_absent", "attendus_nuls",
+                              "exposition_centrale_absente")
+
 # Statuts (E2.20) des grandeurs de l'étape table_unique sous la voie B
-# (spécification, § 3 et § 4 ; ADR 0022, point 5.2, statut de la réponse (g) ;
-# textes à viser par actuary) : grandeur, statut ; toujours toutes les lignes.
+# (spécification, § 3 et § 4 ; ADR 0022, points 5.2 et 6.4, statut de la
+# réponse (g) et de (E-2) ; textes visés par actuary, ceux de #484 à viser) :
+# grandeur, statut ; toujours toutes les lignes.
 STATUTS_TABLE_UNIQUE_REGROUPEE <- local({
   l <- list(
     c("table", paste("table finale (x$table) estim\u00e9e sur la population regroup\u00e9e par les \u00e9tapes du plan, sans",
-                     "pond\u00e9ration d\u00e9clar\u00e9e : l'\u00e9tape table_unique n'en modifie aucune valeur (identique \u00e0 la",
-                     "table du m\u00eame plan sans l'\u00e9tape) ; sur une m\u00eame cellule, l'estimateur D / E^c regroup\u00e9 vaut",
-                     "s_x m^H_x + (1 \u2212 s_x) m^F_x, s_x part des hommes dans l'exposition centrale de la cellule (identit\u00e9",
-                     "exacte, alg\u00e8bre ; de m\u00eame pour D / E^i avec l'exposition initiale) : la table embarque la",
-                     "structure par sexe du portefeuille observ\u00e9, pond\u00e9ration implicite par l'exposition, variable",
-                     "avec l'\u00e2ge et la p\u00e9riode ; aucune identit\u00e9 de ce type n'est affirm\u00e9e apr\u00e8s lissage ni pour",
-                     "Kaplan-Meier")),
+                     "pond\u00e9ration d\u00e9clar\u00e9e : l'\u00e9tape table_unique n'en modifie aucune valeur ; les lignes sans",
+                     "sexe y sont gard\u00e9es (motif sexe_manquant non \u00e9valu\u00e9 sous la voie B) ; sous les recettes en",
+                     "lignes, elle est la m\u00eame avec ou sans le r\u00f4le sexe quand chaque sexe pr\u00e9sent vaut H ou F et est le",
+                     "m\u00eame sur toutes les lignes conserv\u00e9es d'une t\u00eate ou d'une unit\u00e9 (sous le r\u00f4le sexe,",
+                     "sexe_hors_modalites, tete_sexe_incoherent et unite_sexe_incoherent restent \u00e9valu\u00e9s ; sous les",
+                     "agr\u00e9gats, les cellules sont distinctes par sexe) ; \u00e0 r\u00f4les identiques, elle est identique \u00e0 la",
+                     "table du m\u00eame plan sans l'\u00e9tape tant qu'aucune ligne n'est sans sexe (sans l'\u00e9tape, sous le r\u00f4le",
+                     "sexe, une telle ligne est refus\u00e9e ou exclue) ; sur une m\u00eame cellule, l'estimateur D / E^c",
+                     "regroup\u00e9 vaut s^H_x m^H_x + s^F_x m^F_x + s^NR_x m^NR_x, s^H_x, s^F_x et s^NR_x parts des hommes,",
+                     "des femmes et des lignes sans sexe dans l'exposition centrale de la cellule, un groupe sans exposition",
+                     "n'y contribuant pas (identit\u00e9 exacte, alg\u00e8bre ; de m\u00eame pour D / E^i avec l'exposition",
+                     "initiale) : la table embarque la structure par sexe du portefeuille observ\u00e9, pond\u00e9ration",
+                     "implicite par l'exposition, variable avec l'\u00e2ge et la p\u00e9riode ; aucune identit\u00e9 de ce type n'est",
+                     "affirm\u00e9e apr\u00e8s lissage ni pour Kaplan-Meier")),
     c("etat_structure_sexe", paste("mesuree : r\u00f4le sexe d\u00e9clar\u00e9, structure par sexe restitu\u00e9e ;",
                                    "structure_sexe_non_mesurable : r\u00f4le sexe non d\u00e9clar\u00e9, aucun d\u00e9compte par sexe")),
     c("structure_sexe", paste("structure par sexe de l'exposition et des \u00e9v\u00e9nements au grain de la table d'exposition du",
                               "plan (cl\u00e9s de la segmentation, ann\u00e9e sous une table par ann\u00e9e, \u00e2ge), tir\u00e9e d'une table",
                               "d'exposition par sexe que l'\u00e9tape calcule sur les observations transmises, sans modifier",
-                              "celle du plan ; \u00e9v\u00e9nements par sexe : d\u00e9comptes exacts (entiers) ; exposition par sexe :",
-                              "calcul en flottant ; chaque groupe est calcul\u00e9 directement, jamais par diff\u00e9rence avec un",
-                              "total ; total = somme des groupes restitu\u00e9s, \u00e9gal \u00e0 la table d'exposition du plan exactement",
-                              "pour les \u00e9v\u00e9nements, \u00e0 l'erreur d'arrondi des sommes pr\u00e8s pour l'exposition (ordre des",
-                              "sommes ; quelques unit\u00e9s de dernier rang mesur\u00e9es, sans borne g\u00e9n\u00e9rale) ; exposition initiale",
-                              "restitu\u00e9e seulement quand la table d'exposition du plan la porte ; part des hommes = quotient en",
-                              "double ; NA sous l'\u00e9tat denominateur_nul (total nul)")),
+                              "celle du plan ; trois groupes : hommes, femmes et sexe non renseign\u00e9 (suffixe _non_renseigne :",
+                              "lignes sans sexe gard\u00e9es sous la voie B ; libell\u00e9 de restitution, pas une modalit\u00e9 des",
+                              "donn\u00e9es ; le sexe d'une t\u00eate ou d'une unit\u00e9 est la seule modalit\u00e9 valide de ses lignes",
+                              "conserv\u00e9es, non renseign\u00e9 sans modalit\u00e9 valide) ; \u00e9v\u00e9nements par groupe : d\u00e9comptes exacts (entiers) ;",
+                              "exposition par groupe : calcul en flottant ; chaque groupe est calcul\u00e9 directement, jamais par",
+                              "diff\u00e9rence avec un total ; total = somme des trois groupes restitu\u00e9s, \u00e9gal \u00e0 la table",
+                              "d'exposition du plan exactement pour les \u00e9v\u00e9nements, \u00e0 l'erreur d'arrondi des sommes pr\u00e8s pour",
+                              "l'exposition (ordre des sommes ; quelques unit\u00e9s de dernier rang mesur\u00e9es, sans borne",
+                              "g\u00e9n\u00e9rale) ; exposition initiale restitu\u00e9e seulement quand la table d'exposition du plan la",
+                              "porte ; part des hommes et part du groupe non renseign\u00e9 = quotients en double du groupe par le",
+                              "total (hommes, femmes et non renseign\u00e9s) ; NA sous l'\u00e9tat denominateur_nul (total nul)")),
     c("structure_sexe_age", paste("sommes par \u00e2ge (et par segment) des groupes de structure_sexe, sur les ann\u00e9es sous",
-                                  "une table par ann\u00e9e ; totaux et parts recalcul\u00e9s sur ces sommes ; m\u00eames statuts")),
+                                  "une table par ann\u00e9e ; totaux et parts recalcul\u00e9s sur ces sommes ; m\u00eames statuts ; les",
+                                  "parts du groupe non renseign\u00e9 dans les \u00e9v\u00e9nements et dans l'exposition sont le diagnostic",
+                                  "par \u00e2ge de l'informativit\u00e9 de l'absence du sexe ; aucun verdict")),
     c("structure_sexe_globale", paste("sommes sur tous les \u00e2ges et toutes les ann\u00e9es (par segment) des groupes de",
                                       "structure_sexe ; totaux et parts recalcul\u00e9s sur ces sommes, parts brutes, non",
                                       "standardis\u00e9es sur l'\u00e2ge ; m\u00eames statuts")),
-    c("grandeur", "sans objet sous la voie B : aucune grandeur combin\u00e9e, parametres ne porte que la voie"),
-    c("intervalle", "aucun intervalle"))
+    c("informativite_sexe", paste("diagnostic de l'informativit\u00e9 de l'absence du sexe, par segment, standardis\u00e9 au grain",
+                                  "de la table d'exposition du plan (\u00e2ge et, sous une table par ann\u00e9e, ann\u00e9e) : O =",
+                                  "\u00e9v\u00e9nements des lignes sans sexe aux cellules o\u00f9 E^c_R > 0 (d\u00e9compte exact) ; A = somme sur",
+                                  "ces cellules de E^c_NR m^, m^ = D_R / E^c_R taux de Poisson des lignes renseign\u00e9es (hommes et",
+                                  "femmes) de la cellule, comparateur estim\u00e9, calcul en flottant ; une cellule o\u00f9 D_R = 0",
+                                  "contribue 0 \u00e0 A ; cellules o\u00f9 E^c_R = 0 : \u00e9v\u00e9nements et exposition centrale des lignes",
+                                  "sans sexe restitu\u00e9s \u00e0 part (hors_comparateur), hors de O et de A ; rapport O/A ; aucun",
+                                  "verdict")),
+    c("informativite_sexe_bornes", paste("intervalle exact de Poisson de O/A au niveau d\u00e9clar\u00e9 (niveau) : exact sous O ~",
+                                         "Poisson(theta A), A tenu pour fixe ; le comparateur est estim\u00e9 : la couverture n'est pas",
+                                         "garantie ; qgamma, approximation num\u00e9rique ;", MENTION_INTERVALLE_FERMETURE)),
+    c("etat_informativite", paste("produite ; aucune_ligne_non_renseignee (ni \u00e9v\u00e9nement ni exposition centrale des lignes",
+                                  "sans sexe) ; comparateur_absent (aucune cellule des lignes sans sexe n'a d'exposition",
+                                  "centrale des lignes renseign\u00e9es : O = A = 0, rapport et bornes non d\u00e9finis, \u00e9v\u00e9nements et",
+                                  "exposition centrale des lignes sans sexe tous restitu\u00e9s hors_comparateur) ; attendus_nuls",
+                                  "(comparateur pr\u00e9sent, A = 0 : rapport et bornes non d\u00e9finis) ; exposition_centrale_absente",
+                                  "(table d'exposition sans exposition centrale : attendus non calcul\u00e9s, aucun attendu binomial",
+                                  "substitu\u00e9)")),
+    c("niveau", paste("niveau d\u00e9clar\u00e9 de l'intervalle de informativite_sexe, restitu\u00e9 tel quel ; sans effet sans r\u00f4le",
+                      "sexe (aucun diagnostic calcul\u00e9) ou quand aucun segment n'est \u00e0 l'\u00e9tat produite (aucun",
+                      "intervalle calcul\u00e9)")),
+    c("grandeur", "sans objet sous la voie B : aucune grandeur combin\u00e9e, parametres ne porte que la voie et le niveau"),
+    c("intervalle", "aucun intervalle sur la table ; seul intervalle : celui du rapport O/A de informativite_sexe"))
   data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
 })
 
@@ -2693,14 +2738,25 @@ controler_voie_table_unique <- function(voie, segmentation) {
 #   segmentation : champ du plan ; plage_table_construite : plage_ages de
 #   l'étape productrice, contrôlée avant elle ; fermeture : paramètres de
 #   l'étape fermeture si elle est au plan (contrôlés avant elle), NULL sinon.
-# Sous la population regroupée (#491), aucun autre paramètre (ADR 0022, point
-# 2.2 ; présence contrôlée par controler_parametres_condition()) : rien à
-# contrôler.
+# Sous la population regroupée (#491), seul niveau (#484 ; ADR 0022, points
+# 2.2 et 6.4, N1 (a), M810 ; présence contrôlée par
+# controler_parametres_condition()) : niveau_table_unique_invalide hors de
+# niveau_admis() (septième site du niveau de confiance ; ADR 0020, annotation
+# du 05/12/2026, (c)).
 # Module fermeture. Rend TRUE, invisible.
 controler_parametres_table_unique <- function(voie, cle_segment, poids_hommes, provenance_poids_hommes, age_depart,
-                                              effectif_depart, arrondi, segmentation, plage_table_construite,
+                                              effectif_depart, arrondi, niveau, segmentation, plage_table_construite,
                                               fermeture = NULL) {
-  if (!(voie %in% names(GRANDEUR_TABLE_UNIQUE))) return(invisible(TRUE))
+  if (!(voie %in% names(GRANDEUR_TABLE_UNIQUE))) {
+    if (!niveau_admis(niveau))
+      refuser("fermeture", "niveau_table_unique_invalide",
+              formuler(paste("Table unique sous la population regroup\u00e9e : le niveau de l'intervalle exact de Poisson du",
+                             "rapport observ\u00e9s / attendus des lignes sans sexe (niveau) doit \u00eatre un nombre double",
+                             "unique, fini, 0 < niveau \u2264 1 \u2212 2\u207b\u2075\u00b2 (0,9999999999999998 ; entre cette valeur et",
+                             "1, (1 + niveau)/2 s'arrondit \u00e0 1 en double pr\u00e9cision).")),
+              list(niveau = niveau))
+    return(invisible(TRUE))
+  }
   restantes <- setdiff(segmentation, "sexe")
   avec_segment <- length(restantes) > 0L
   # Désignateur des tables uniques (point 2.3) : un élément par modalité de
@@ -2981,46 +3037,78 @@ combiner_tables_sexe <- function(age_h, qx_h, etat_h, age_f, qx_f, etat_f, grand
 # d'exposition du plan n'est pas modifiée (x$table non plus). Ses
 # avertissements ne sont pas repris : ils portent sur les mêmes observations
 # que ceux de l'étape exposition, déjà émis.
+# Lignes sans sexe (#484 ; ADR 0022, point 6.4 ; E2.7) : sous la voie B, le
+# motif sexe_manquant n'est pas évalué ; les observations sans sexe (NA,
+# sexe d'une unité fusionnée selon (E-1), module donnees) forment des
+# cellules de clé sexe NA de la table par sexe, restituées dans le groupe
+# « sexe non renseigné » (suffixe _non_renseigne), libellé de restitution qui
+# n'est pas une valeur des données.
 #   observations : observations de l'étape donnees ; exposition : table de
 #   l'étape exposition du plan (grain de la restitution) ; segmentation :
 #   champ du plan (sans sexe, contrôlé) ; p, recette, conv : valeurs validées
 #   de la construction ; par_annee, entree_entre_inventaires : paramètres de
-#   l'étape exposition du plan.
-# Chaque groupe (hommes, femmes) est la somme de ses cellules, calculée
-# directement, jamais par différence avec un total ; le total est la somme des
-# groupes ; les sommes par âge et globales sont recalculées sur les groupes,
-# dans l'ordre des lignes. Une cellule par sexe hors du grain du plan est une
-# erreur de programmation.
+#   l'étape exposition du plan ; niveau : niveau de l'intervalle du
+#   diagnostic (valeur du plan, contrôlée par valider_plan()).
+# Chaque groupe (hommes, femmes, sexe non renseigné) est la somme de ses
+# cellules, calculée directement, jamais par différence avec un total ; le
+# total est la somme des groupes, dans cet ordre ; les sommes par âge et
+# globales sont recalculées sur les groupes, dans l'ordre des lignes. Une
+# cellule par sexe hors du grain du plan, ou d'une modalité hors de
+# MODALITES_SEXE et de NA, est une erreur de programmation.
+# Diagnostic de l'informativité de l'absence du sexe ((E-2) d'actuary, M806 ;
+# ADR 0022, point 6.4) : par âge, parts du groupe non renseigné dans les
+# événements et dans l'exposition (colonnes part_non_renseigne_*) ; par
+# segment (informativite_sexe), rapport observés / attendus des lignes sans
+# sexe standardisé au grain de la table d'exposition du plan (âge et, sous
+# par_annee, année ; décision du mainteneur du 08/12/2026, comme le
+# comparateur 1 de l'étape importance_exclusions) : O, leurs événements ; A =
+# somme sur les cellules de E^c_NR m^, m^ = D_R / E^c_R, taux de Poisson des
+# lignes renseignées (hommes et femmes) de la cellule ; cellules où E^c_R = 0
+# (m^ non défini) : événements et exposition des lignes sans sexe restitués à
+# part (hors_comparateur), hors de O et de A ; intervalle exact de Poisson de
+# O/A au niveau `niveau`, par intervalle_poisson_exact_fermeture() (une seule
+# implémentation dans le module). États (ETATS_INFORMATIVITE_SEXE), dans
+# l'ordre d'évaluation : exposition_centrale_absente (table d'exposition sans
+# E^c : attendus non calculés, aucun attendu binomial substitué, règle
+# d'E2.27 (3) (e) par analogie, confirmée par actuary) ;
+# aucune_ligne_non_renseignee (ni événement ni exposition centrale du groupe
+# non renseigné) ; comparateur_absent (aucune cellule qui porte des lignes
+# sans sexe n'a E^c_R > 0 : O = A = 0, tout hors_comparateur) ; attendus_nuls
+# (A = 0 : rapport non défini) ; produite.
 # Rend list(structure_sexe (grain de la table d'exposition), structure_sexe_age
-# (somme par âge et par segment), structure_sexe_globale (somme par segment)) ;
-# colonnes : clés, evenements_hommes, evenements_femmes, evenements,
-# part_hommes_evenements, etat_part_evenements, puis, pour chaque colonne
-# d'exposition centrale ou initiale de la table du plan, ses groupes, son
-# total, sa part et son état.
+# (somme par âge et par segment), structure_sexe_globale (somme par segment),
+# informativite_sexe (une ligne par segment)) ; colonnes des trois premières :
+# clés, puis, pour evenements et pour chaque colonne d'exposition centrale ou
+# initiale de la table du plan, ses trois groupes, son total, part_hommes_,
+# part_non_renseigne_ et etat_part_.
 structure_par_sexe <- function(observations, exposition, segmentation, p, recette, conv, par_annee,
-                               entree_entre_inventaires) {
+                               entree_entre_inventaires, niveau) {
   par_sexe <- calculer_exposition(observations, p, c("sexe", segmentation), recette, conv, par_annee,
                                   entree_entre_inventaires)$resultat$exposition
   cle_de <- function(d, cles) do.call(paste, c(unname(lapply(d[cles], as.character)), list(sep = "\r")))
   grain <- c(segmentation, if ("annee" %in% names(exposition)) "annee", "age")
   cg <- cle_de(exposition, grain)
   cs <- cle_de(par_sexe, grain)
-  if (!all(cs %in% cg) || anyDuplicated(paste(par_sexe$sexe, cs, sep = "\r")))
-    stop("structure_par_sexe() : cellule par sexe hors du grain de la table d'exposition, ou en double (erreur de programmation).",
-         call. = FALSE)
+  sx <- as.character(par_sexe$sexe)
+  if (!all(cs %in% cg) || anyDuplicated(paste(sx, cs, sep = "\r")) || !all(is.na(sx) | sx %in% MODALITES_SEXE))
+    stop(paste("structure_par_sexe() : cellule par sexe hors du grain de la table d'exposition, en double ou de sexe hors",
+               "des modalit\u00e9s (erreur de programmation)."), call. = FALSE)
   colonnes_expo <- intersect(c("exposition_centrale", "exposition_initiale"), names(exposition))
-  suffixes <- c(H = "_hommes", F = "_femmes")
-  # Groupe d'un sexe sur des lignes groupées par `g` (facteur aux niveaux
-  # ordonnés) : somme directe des cellules du sexe, 0 sans cellule.
+  # Groupes, dans l'ordre de restitution et de sommation du total.
+  groupes <- list(list(suffixe = "_hommes", lignes = which(sx %in% "H")),
+                  list(suffixe = "_femmes", lignes = which(sx %in% "F")),
+                  list(suffixe = "_non_renseigne", lignes = which(is.na(sx))))
+  suffixes <- vapply(groupes, `[[`, "", "suffixe")
+  # Groupes sur des lignes groupées par `g` (facteur aux niveaux ordonnés) :
+  # somme directe des cellules du groupe, 0 sans cellule.
   sommes <- function(base, cle_base, g) {
     d <- base
-    for (s in names(suffixes)) {
-      l <- which(par_sexe$sexe == s)
-      i <- match(cle_base, cs[l])
+    for (gr in groupes) {
+      i <- match(cle_base, cs[gr$lignes])
       for (col in c("evenements", colonnes_expo)) {
-        v <- as.numeric(par_sexe[[col]][l])[i]
+        v <- as.numeric(par_sexe[[col]][gr$lignes])[i]
         v[is.na(i)] <- 0
-        d[[paste0(col, suffixes[[s]])]] <- if (is.null(g)) v else vapply(split(v, g), sum, 0, USE.NAMES = FALSE)
+        d[[paste0(col, gr$suffixe)]] <- if (is.null(g)) v else vapply(split(v, g), sum, 0, USE.NAMES = FALSE)
       }
     }
     d
@@ -3029,18 +3117,18 @@ structure_par_sexe <- function(observations, exposition, segmentation, p, recett
   completer <- function(d) {
     part <- function(h, t) { r <- h / t; r[t == 0] <- NA_real_; r }
     etat_part <- function(t) ifelse(t == 0, "denominateur_nul", "produite")
-    o <- d[setdiff(names(d), grep("_(hommes|femmes)$", names(d), value = TRUE))]
+    o <- d[setdiff(names(d), grep("_(hommes|femmes|non_renseigne)$", names(d), value = TRUE))]
     for (col in c("evenements", colonnes_expo)) {
-      h <- d[[paste0(col, "_hommes")]]; f <- d[[paste0(col, "_femmes")]]
+      v <- lapply(suffixes, function(sf) d[[paste0(col, sf)]])
       if (col == "evenements") {
-        h <- denombrement_entier(h, "fermeture", "evenements_hommes")
-        f <- denombrement_entier(f, "fermeture", "evenements_femmes")
-        t <- denombrement_entier(as.numeric(h) + as.numeric(f), "fermeture", "evenements")
-      } else t <- h + f
-      o[[paste0(col, "_hommes")]] <- h
-      o[[paste0(col, "_femmes")]] <- f
+        v <- lapply(seq_along(v), function(k) denombrement_entier(v[[k]], "fermeture", paste0("evenements", suffixes[[k]])))
+        t <- denombrement_entier(as.numeric(v[[1L]]) + as.numeric(v[[2L]]) + as.numeric(v[[3L]]), "fermeture",
+                                 "evenements")
+      } else t <- v[[1L]] + v[[2L]] + v[[3L]]
+      for (k in seq_along(v)) o[[paste0(col, suffixes[[k]])]] <- v[[k]]
       o[[col]] <- t
-      o[[paste0("part_hommes_", col)]] <- part(as.numeric(h), as.numeric(t))
+      o[[paste0("part_hommes_", col)]] <- part(as.numeric(v[[1L]]), as.numeric(t))
+      o[[paste0("part_non_renseigne_", col)]] <- part(as.numeric(v[[3L]]), as.numeric(t))
       o[[paste0("etat_part_", col)]] <- etat_part(t)
     }
     rownames(o) <- NULL
@@ -3066,7 +3154,50 @@ structure_par_sexe <- function(observations, exposition, segmentation, p, recett
   base_glob <- exposition[match(niveaux_seg, seg), segmentation, drop = FALSE]
   rownames(base_glob) <- NULL
   globale <- completer(sommes(base_glob, cg, factor(seg, levels = niveaux_seg)))
-  list(structure_sexe = fin, structure_sexe_age = par_age, structure_sexe_globale = globale)
+  # Diagnostic de l'informativité, par segment, au grain de la table
+  # d'exposition du plan (âge et, sous par_annee, année ; décision du
+  # mainteneur du 08/12/2026), dans l'ordre de ses lignes.
+  inf <- base_glob
+  centrale <- "exposition_centrale" %in% colonnes_expo
+  lignes_inf <- lapply(niveaux_seg, function(k) {
+    l <- which(seg == k)
+    dn <- as.numeric(fin$evenements_non_renseigne[l])
+    if (!centrale)
+      return(list(o = sum(dn), e = NA_real_, a = NA_real_, r = NA_real_, bi = NA_real_, bs = NA_real_,
+                  oh = NA_real_, eh = NA_real_, etat = "exposition_centrale_absente"))
+    en <- fin$exposition_centrale_non_renseigne[l]
+    dr <- as.numeric(fin$evenements_hommes[l]) + as.numeric(fin$evenements_femmes[l])
+    er <- fin$exposition_centrale_hommes[l] + fin$exposition_centrale_femmes[l]
+    comp <- er > 0
+    m <- dr[comp] / er[comp]
+    o <- sum(dn[comp]); e <- sum(en[comp]); a <- sum(en[comp] * m)
+    base_k <- list(o = o, e = e, a = a, r = NA_real_, bi = NA_real_, bs = NA_real_,
+                   oh = sum(dn[!comp]), eh = sum(en[!comp]))
+    porteuses <- dn > 0 | en > 0
+    if (!any(porteuses)) return(c(base_k, list(etat = "aucune_ligne_non_renseignee")))
+    if (!any(porteuses & comp)) return(c(base_k, list(etat = "comparateur_absent")))
+    if (!(a > 0)) return(c(base_k, list(etat = "attendus_nuls")))
+    b <- intervalle_poisson_exact_fermeture(o, a, niveau)
+    base_k$r <- o / a; base_k$bi <- b[1L]; base_k$bs <- b[2L]
+    c(base_k, list(etat = "produite"))
+  })
+  champ <- function(x) vapply(lignes_inf, `[[`, if (x == "etat") "" else 0, x)
+  inf$evenements_non_renseigne <- denombrement_entier(champ("o"), "fermeture", "evenements_non_renseigne")
+  inf$exposition_centrale_non_renseigne <- champ("e")
+  inf$attendus <- champ("a")
+  inf$rapport_oa <- champ("r")
+  inf$borne_inf <- champ("bi")
+  inf$borne_sup <- champ("bs")
+  inf$evenements_hors_comparateur <- if (centrale) denombrement_entier(champ("oh"), "fermeture", "evenements_hors_comparateur")
+                                     else rep(NA_integer_, length(lignes_inf))
+  inf$exposition_centrale_hors_comparateur <- champ("eh")
+  inf$etat <- champ("etat")
+  if (!all(inf$etat %in% ETATS_INFORMATIVITE_SEXE))
+    stop("structure_par_sexe() : \u00e9tat du diagnostic hors de ETATS_INFORMATIVITE_SEXE (erreur de programmation).",
+         call. = FALSE)
+  rownames(inf) <- NULL
+  list(structure_sexe = fin, structure_sexe_age = par_age, structure_sexe_globale = globale,
+       informativite_sexe = inf)
 }
 
 # Fonction d'étape table_unique (ADR 0022, points 3.3, 5.1 et 5.2).
@@ -3076,15 +3207,18 @@ structure_par_sexe <- function(observations, exposition, segmentation, p, recett
 # recompose pas une table par sexe et ne ferme pas la combinaison.
 # Voie B (population_regroupee, #491) : aucune valeur combinée (pas de second
 # passage de table_finale() : x$table est celle du plan) ; rôle sexe déclaré,
-# structure par sexe (structure_par_sexe()) ; non déclaré, aucun décompte et
-# l'état structure_sexe_non_mesurable (M782).
+# structure par sexe, groupe « sexe non renseigné » et diagnostic de
+# l'informativité de l'absence du sexe (structure_par_sexe() ; #484) ; non
+# déclaré, aucun décompte et l'état structure_sexe_non_mesurable (M782), le
+# niveau, restitué, étant alors sans effet.
 #   finale : tables finales par sexe (voie A) ; exposition : table de l'étape
 #   exposition ; segmentation : champ du plan (sexe compris sous la voie A,
 #   exclu sous la voie B, contrôlé) ;
 #   voie, cle_segment, poids_hommes, provenance_poids_hommes, age_depart,
-#   effectif_depart, arrondi : valeurs du plan, contrôlées par valider_plan()
-#   (les trois derniers NULL sous combinaison_qx, tous sauf voie NULL sous la
-#   voie B) ;
+#   effectif_depart, arrondi, niveau : valeurs du plan, contrôlées par
+#   valider_plan() (age_depart, effectif_depart et arrondi NULL sous
+#   combinaison_qx ; niveau NULL sous la combinaison ; tous sauf voie et
+#   niveau NULL sous la voie B) ;
 #   observations, p, recette, conv, par_annee, entree_entre_inventaires,
 #   role_sexe (rôle sexe déclaré) : lus sous la voie B seulement.
 # Refus (voie A), dans l'ordre : segments_table_unique_discordants (tables
@@ -3093,23 +3227,23 @@ structure_par_sexe <- function(observations, exposition, segmentation, p, recett
 # combiner_tables_sexe().
 # Rend list(parametres, resultat (voie A : valeurs_combinees, tables,
 # tables_par_sexe, part_observee ; voie B : etat_structure_sexe et, rôle sexe
-# déclaré, les trois tables de structure_par_sexe()), diagnostics,
+# déclaré, les quatre tables de structure_par_sexe()), diagnostics,
 # avertissements).
 calculer_table_unique <- function(finale, exposition, segmentation, voie, cle_segment, poids_hommes,
                                   provenance_poids_hommes, age_depart = NULL, effectif_depart = NULL, arrondi = NULL,
-                                  observations = NULL, p = NULL, recette = NULL, conv = NULL, par_annee = NULL,
-                                  entree_entre_inventaires = NULL, role_sexe = FALSE) {
+                                  niveau = NULL, observations = NULL, p = NULL, recette = NULL, conv = NULL,
+                                  par_annee = NULL, entree_entre_inventaires = NULL, role_sexe = FALSE) {
   if (!(length(voie) == 1L && voie %in% VOIES_TABLE_UNIQUE))
     stop("calculer_table_unique() : voie hors du domaine (erreur de programmation).", call. = FALSE)
   if (!(voie %in% names(GRANDEUR_TABLE_UNIQUE))) {
-    if ("sexe" %in% segmentation || !isTRUE(role_sexe) && !isFALSE(role_sexe))
-      stop("calculer_table_unique() : segmentation avec sexe ou role_sexe non logique sous la voie B (erreur de programmation).",
-           call. = FALSE)
+    if ("sexe" %in% segmentation || !isTRUE(role_sexe) && !isFALSE(role_sexe) || !niveau_admis(niveau))
+      stop(paste("calculer_table_unique() : segmentation avec sexe, role_sexe non logique ou niveau hors du domaine sous",
+                 "la voie B (erreur de programmation)."), call. = FALSE)
     etat <- ETATS_STRUCTURE_SEXE[[if (role_sexe) 1L else 2L]]
     resultat <- c(list(etat_structure_sexe = etat),
                   if (role_sexe) structure_par_sexe(observations, exposition, segmentation, p, recette, conv, par_annee,
-                                                    entree_entre_inventaires))
-    return(list(parametres = list(voie = VOIE_RESTITUEE_TABLE_UNIQUE[[voie]],
+                                                    entree_entre_inventaires, niveau))
+    return(list(parametres = list(voie = VOIE_RESTITUEE_TABLE_UNIQUE[[voie]], niveau = niveau,
                                   statuts = texte_moteur(STATUTS_TABLE_UNIQUE_REGROUPEE)),
                 resultat = resultat,
                 diagnostics = list(structure_sexe = etat,

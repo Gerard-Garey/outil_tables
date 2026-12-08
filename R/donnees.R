@@ -390,7 +390,15 @@ motifs_recettes <- function()
 #                  évalué que sous une transition de la personne (E2.4 ;
 #                  #380, option (c1)) ; unite_segment_incoherent n'a pas de
 #                  condition d'etat_de (hors de (c1), avis 7237750968,
-#                  § 1 (ii)).
+#                  § 1 (ii)) ;
+#   sexe_table_unique : TRUE si le motif n'est pas évalué quand le rôle sexe
+#                  est employé par l'étape table_unique sous la population
+#                  regroupée (#484 ; ADR 0022, points 6.2 et 6.4 ; E2.7) :
+#                  sexe_manquant seul ; la ligne sans sexe est gardée, et
+#                  restituée à part dans la structure par sexe (groupe « sexe
+#                  non renseigné ») ; sexe_hors_modalites,
+#                  tete_sexe_incoherent et unite_sexe_incoherent restent
+#                  évalués (réponse (f) d'actuary).
 CONDITIONS_EVALUATION_MOTIFS <- data.frame(
   motif = c("id_contrat_manquant", "contrat_duplique", "id_tete_manquant", "sexe_manquant", "sexe_hors_modalites",
             "segment_manquant", "annee_naissance_incoherente", "annee_manquante", "annee_non_entiere",
@@ -401,6 +409,7 @@ CONDITIONS_EVALUATION_MOTIFS <- data.frame(
                  "segment")),
   segmentation = c(rep(NA_character_, 13L), "segment", NA_character_, "segment"),
   etat_de = c(rep(NA_character_, 13L), "tete", NA_character_, NA_character_),
+  sexe_table_unique = c(FALSE, FALSE, FALSE, TRUE, rep(FALSE, 12L)),
   stringsAsFactors = FALSE
 )
 
@@ -411,22 +420,31 @@ CONDITIONS_EVALUATION_MOTIFS <- data.frame(
 # « ; », toutes, dans cet ordre (spécification, § 3) : (1) « rôle « r » non
 # déclaré », pour chaque rôle requis absent, dans l'ordre de la table ;
 # (2) « « v » non employé par la segmentation du plan », seulement si le
-# rôle v est déclaré ; (3) porteur de la transition autre que celui requis.
+# rôle v est déclaré ; (3) porteur de la transition autre que celui requis ;
+# (4) rôle sexe employé par l'étape table_unique sous la population
+# regroupée, seulement si le rôle sexe est déclaré (#484).
 #   motifs       : codes de motif (character) ;
 #   roles        : vecteur nommé rôle -> colonne (seuls les noms sont lus) ;
 #   segmentation : sous-ensemble de c("sexe", "segment"), ou NULL ;
-#   etat_de      : valeur de TRANSITIONS$etat_de, ou NULL.
+#   etat_de      : valeur de TRANSITIONS$etat_de, ou NULL ;
+#   sexe_table_unique : TRUE ou FALSE (valeur du prédicat
+#                  voie_population_regroupee() du module fermeture, passée
+#                  par l'orchestration à preparer_donnees() ; #484), ou NULL.
 # NULL : argument sans objet pour l'appelant (evaluer_motifs_agregats(),
 # qui ne reçoit pas la segmentation ; evaluer_motifs_agregats() et
 # evaluer_motifs_stocks(), dont aucun motif ne dépend de la transition) ; un
 # motif de `motifs` dont la condition lit un argument NULL est une erreur de
 # programmation, jamais une évaluation présumée.
-motifs_non_evalues <- function(motifs, roles, segmentation, etat_de) {
+motifs_non_evalues <- function(motifs, roles, segmentation, etat_de, sexe_table_unique) {
   ce <- CONDITIONS_EVALUATION_MOTIFS
+  if (!is.null(sexe_table_unique) && !isTRUE(sexe_table_unique) && !isFALSE(sexe_table_unique))
+    stop("motifs_non_evalues() : sexe_table_unique doit valoir TRUE, FALSE ou NULL (erreur de programmation).",
+         call. = FALSE)
   causes <- vapply(motifs, function(x) {
     k <- match(x, ce$motif)
     if (is.na(k)) return(NA_character_)
-    if ((!is.na(ce$segmentation[k]) && is.null(segmentation)) || (!is.na(ce$etat_de[k]) && is.null(etat_de)))
+    if ((!is.na(ce$segmentation[k]) && is.null(segmentation)) || (!is.na(ce$etat_de[k]) && is.null(etat_de)) ||
+        (ce$sexe_table_unique[k] && is.null(sexe_table_unique)))
       stop(sprintf("motifs_non_evalues() : condition du motif « %s » non lisible, argument absent (erreur de programmation).",
                    x), call. = FALSE)
     absents <- setdiff(ce$roles[[k]], names(roles))
@@ -439,7 +457,12 @@ motifs_non_evalues <- function(motifs, roles, segmentation, etat_de) {
                  tete = formuler(paste("transition du contrat, le segment y étant traité comme un attribut du",
                                        "contrat (E2.4)")),
                  stop(sprintf("motifs_non_evalues() : porteur requis « %s » sans cause (erreur de programmation).",
-                              ce$etat_de[k]), call. = FALSE)))
+                              ce$etat_de[k]), call. = FALSE)),
+             if (ce$sexe_table_unique[k] && "sexe" %in% names(roles) && isTRUE(sexe_table_unique))
+               formuler(paste("rôle « sexe » employé par l'étape table_unique sous la population regroupée : les",
+                              "lignes sans sexe sont gardées ; celles d'une tête ou d'une unité sans modalité valide",
+                              "sont restituées à part dans la structure par sexe (sexe non renseigné), les autres",
+                              "prennent la seule modalité valide de leur tête ou unité")))
     if (length(c_x)) paste(c_x, collapse = " ; ") else NA_character_
   }, character(1L), USE.NAMES = FALSE)
   stats::setNames(causes[!is.na(causes)], motifs[!is.na(causes)])
@@ -1371,7 +1394,13 @@ deces_par_tete <- function(g, sor, cause) {
 #                 sans identifiant de tête, sans cause de sortie ou sans
 #                 date de sortie hors « en_cours » (motifs non mesurables,
 #                 #69, § 2) est une erreur de programmation.
-evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat_de, lignes_tete = NULL) {
+#   sexe_table_unique : TRUE si le rôle sexe est employé par l'étape
+#                 table_unique sous la population regroupée
+#                 (motifs_non_evalues() ; #484) ; FALSE par défaut : appels
+#                 directs et contrefactuel de l'étape importance_exclusions,
+#                 qui ne lit que les motifs de tête, dont aucun n'en dépend.
+evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat_de, lignes_tete = NULL,
+                           sexe_table_unique = FALSE) {
   if (missing(etat_de))
     stop("evaluer_motifs() : etat_de absent (erreur de programmation).", call. = FALSE)
   if (!is.character(etat_de) || length(etat_de) != 1L || !is.null(attributes(etat_de)) || is.na(etat_de) ||
@@ -1391,7 +1420,8 @@ evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat
   m <- stats::setNames(rep(list(logical(n)), length(MOTIFS_LIGNES)), MOTIFS_LIGNES)
   vrai <- function(x) !is.na(x) & x
   # Évaluabilité (#404) : CONDITIONS_EVALUATION_MOTIFS, seule règle.
-  non_evalues <- names(motifs_non_evalues(c(MOTIFS_LIGNES, MOTIFS_TETE), roles, segmentation, etat_de))
+  non_evalues <- names(motifs_non_evalues(c(MOTIFS_LIGNES, MOTIFS_TETE), roles, segmentation, etat_de,
+                                          sexe_table_unique))
   evalue <- function(code) !(code %in% non_evalues)
 
   id_c <- col("id_contrat")
@@ -1504,10 +1534,12 @@ sous_indicer_categorie <- function(x, i) {
 # contrôle). evenements_sans_exposition : D > 0 alors qu'aucune exposition
 # déclarée n'est > 0, toutes renseignées. cellule_dupliquee : toutes les
 # lignes d'une même clé (rôles de clé déclarés : sexe, segment, age, annee,
-# employés ou non par la segmentation, § 5), clés non manquantes, valeurs
+# employés ou non par la segmentation, § 5), clés non manquantes (sexe NA
+# compris comme valeur sous la voie B de la table unique, #484), valeurs
 # comparées exactement. Rend list(motifs) : liste nommée code -> numéros de
 # ligne (1-based, croissants), dans l'ordre MOTIFS_LIGNES_AGREGATS.
-evaluer_motifs_agregats <- function(donnees, roles, p) {
+# sexe_table_unique : comme evaluer_motifs() (#484).
+evaluer_motifs_agregats <- function(donnees, roles, p, sexe_table_unique = FALSE) {
   n <- .row_names_info(donnees, 2L)
   col <- function(role) if (role %in% names(roles)) lire_champ(donnees, roles[[role]]) else NULL
   vrai <- function(x) !is.na(x) & x
@@ -1516,7 +1548,7 @@ evaluer_motifs_agregats <- function(donnees, roles, p) {
   # Évaluabilité (#404) : CONDITIONS_EVALUATION_MOTIFS, seule règle ; aucun
   # motif de la recette ne dépend de la segmentation ni de la transition
   # (arguments NULL, motifs_non_evalues()).
-  non_evalues <- names(motifs_non_evalues(MOTIFS_LIGNES_AGREGATS, roles, NULL, NULL))
+  non_evalues <- names(motifs_non_evalues(MOTIFS_LIGNES_AGREGATS, roles, NULL, NULL, sexe_table_unique))
   evalue <- function(code) !(code %in% non_evalues)
   age <- as.numeric(col("age"))
   m$age_manquant <- is.na(age)
@@ -1544,12 +1576,22 @@ evaluer_motifs_agregats <- function(donnees, roles, p) {
   m$evenements_negatifs <- vrai(ev < 0)
   m$evenements_sans_exposition <- vrai(ev > 0) & !m$exposition_manquante &
     !Reduce(`|`, lapply(expositions, function(e) vrai(e > 0)))
-  # Clé exacte (lignes_cle_dupliquee()).
-  cles <- Filter(Negate(is.null), lapply(c("sexe", "segment", "age", "annee"), function(r) {
+  # Clé exacte (lignes_cle_dupliquee()). Sous la voie B de la table unique
+  # (sexe_table_unique, #484 ; reprise, constat M1 de l'audit et Q6
+  # d'actuary), une cellule sans sexe est gardée (sexe_manquant non évalué) :
+  # NA y est une valeur de la clé sexe (« sexe non renseigné »), deux
+  # cellules (NA, âge[, année, segment]) de même clé sont dupliquées, jamais
+  # sommées sans motif ; NA reste une clé incomplète pour les autres rôles.
+  noms_cles <- c("sexe", "segment", "age", "annee")
+  cles <- stats::setNames(lapply(noms_cles, function(r) {
     v <- col(r)
     if (is.null(v)) NULL else if (is.factor(v)) as.character(v) else v
-  }))
-  complete <- !Reduce(`|`, lapply(cles, is.na))
+  }), noms_cles)
+  cles <- Filter(Negate(is.null), cles)
+  manquante <- lapply(names(cles), function(r)
+    if (r == "sexe" && isTRUE(sexe_table_unique)) logical(length(cles[[r]])) else is.na(cles[[r]]))
+  complete <- !Reduce(`|`, manquante)
+  cles <- unname(cles)
   m$cellule_dupliquee <- lignes_cle_dupliquee(cles, complete)
   list(motifs = lapply(m, which))
 }
@@ -1734,7 +1776,8 @@ faits_unites_stocks <- function(g, inv, evt, k, s, cause, G) {
 # calculées sans le plan ; preparer_donnees() les exclut avec les lignes des
 # motifs exclus, tout motif de ligne présent étant alors déclaré) ;
 # unites_propagation, nombre d'identifiants distincts parmi ces lignes.
-evaluer_motifs_stocks <- function(donnees, roles, p, segmentation) {
+# sexe_table_unique : comme evaluer_motifs() (#484).
+evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_unique = FALSE) {
   if (is.null(p$inventaires))
     stop("evaluer_motifs_stocks() : grille des inventaires absente de p (erreur de programmation).", call. = FALSE)
   grille <- as.numeric(unclass(p$inventaires)); M <- length(grille)
@@ -1753,7 +1796,8 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation) {
   # motif de la recette ne dépend de la transition (argument NULL,
   # motifs_non_evalues()). Un seul identifiant déclaré (identifiant_stocks()) :
   # seul son motif <identifiant>_manquant est évalué.
-  non_evalues <- names(motifs_non_evalues(c(MOTIFS_LIGNES_STOCKS, MOTIFS_UNITE_STOCKS), roles, segmentation, NULL))
+  non_evalues <- names(motifs_non_evalues(c(MOTIFS_LIGNES_STOCKS, MOTIFS_UNITE_STOCKS), roles, segmentation, NULL,
+                                          sexe_table_unique))
   evalue <- function(code) !(code %in% non_evalues)
   m$type_ligne_manquant <- is.na(tl)
   m$type_ligne_hors_modalites <- !is.na(tl) & !(tl %in% MODALITES_TYPE_LIGNE)
@@ -1806,8 +1850,9 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation) {
   }
   u$unite_naissance_incoherente <- marquer(groupes_heterogenes(g, nai[propres]))
   if (evalue("unite_sexe_incoherent")) {
-    # Lignes propres : sexe dans MODALITES_SEXE (sexe_manquant et
-    # sexe_hors_modalites sont des motifs de ligne).
+    # Lignes propres : sexe dans MODALITES_SEXE, ou NA sous la voie B de la
+    # table unique (sexe_manquant non évalué, #484) ; sexe_hors_modalites est
+    # un motif de ligne ; groupes_heterogenes() ignore NA.
     u$unite_sexe_incoherent <- marquer(groupes_heterogenes(g, sexe[propres]))
   }
   if (evalue("unite_segment_incoherent"))
@@ -1925,7 +1970,13 @@ observations_stocks <- function(lignes, numeros, roles, segmentation, p, donnees
   observations <- data.frame(unite = id[i], ligne = numeros[i], nb_lignes = tabulate(g, nbins = G)[o],
                              stringsAsFactors = FALSE, row.names = NULL)
   observations$date_naissance <- col("date_naissance")[i]
-  if ("sexe" %in% names(roles)) observations$sexe <- sous_indicer_categorie(col("sexe"), i)
+  # Sexe de l'unité : seule modalité valide de ses lignes (ligne_sexe_unites(),
+  # (E-1), #484).
+  if ("sexe" %in% names(roles)) {
+    j <- ligne_sexe_unites(g, col("sexe"))
+    i_sexe <- premiere; i_sexe[!is.na(j)] <- j[!is.na(j)]
+    observations$sexe <- sous_indicer_categorie(col("sexe"), i_sexe[o])
+  }
   if ("segment" %in% segmentation) observations$segment <- sous_indicer_categorie(col("segment"), i)
   observations$premier_inventaire <- fu$f[o]
   observations$dernier_inventaire <- fu$l[o]
@@ -2503,16 +2554,19 @@ controler_lignes_extraites <- function(donnees, extraites, numeros, roles, etape
 #   voie_population_regroupee() du module fermeture, passée par
 #   l'orchestration ; #491, ADR 0022, point 6.4, (E-3)) : le rôle sexe, hors
 #   de la segmentation, y est employé par l'étape table_unique (structure par
-#   sexe), ce que dit le texte de l'avertissement role_non_employe ; FALSE
-#   pour les appels directs (tests), l'orchestration le passe toujours.
+#   sexe), ce que dit le texte de l'avertissement role_non_employe, et le
+#   motif sexe_manquant n'est pas évalué (#484 ; CONDITIONS_EVALUATION_MOTIFS,
+#   transmis aux trois évaluateurs) ; FALSE pour les appels directs (tests),
+#   l'orchestration le passe toujours.
 preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recette, sexe_table_unique = FALSE) {
   n <- .row_names_info(donnees, 2L)
   if (!n) refuser("donnees", "base_vide", formuler("La base d'observation ne contient aucune ligne."))
   ev <- switch(recette$recette,
     lignes_dates_completes = evaluer_motifs(donnees, roles, p$debut, p$fin, p$borne, segmentation,
-                                            p$transition$etat_de),
-    agregats = evaluer_motifs_agregats(donnees, roles, p),
-    stocks_successifs = evaluer_motifs_stocks(donnees, roles, p, segmentation),
+                                            p$transition$etat_de, sexe_table_unique = isTRUE(sexe_table_unique)),
+    agregats = evaluer_motifs_agregats(donnees, roles, p, sexe_table_unique = isTRUE(sexe_table_unique)),
+    stocks_successifs = evaluer_motifs_stocks(donnees, roles, p, segmentation,
+                                              sexe_table_unique = isTRUE(sexe_table_unique)),
     stop(sprintf("preparer_donnees() : recette « %s » sans évaluation des motifs (erreur de programmation).",
                  recette$recette), call. = FALSE))
   motifs <- ev$motifs
@@ -2617,7 +2671,7 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
   # pas évalué dans la configuration (CONDITIONS_EVALUATION_MOTIFS), dans
   # l'ordre des exclusions ; le plan reste valide (aucun refus), l'absence
   # d'effet est rendue visible.
-  sans_objet <- motifs_non_evalues(exclusions, roles, segmentation, p$transition$etat_de)
+  sans_objet <- motifs_non_evalues(exclusions, roles, segmentation, p$transition$etat_de, isTRUE(sexe_table_unique))
   for (x in names(sans_objet))
     avert <- avertir(avert, "donnees", "exclusion_motif_non_evalue",
                      formuler(paste("Règle d'exclusion « %s » sans objet dans cette configuration, la règle",
@@ -2762,6 +2816,36 @@ avertir_releves_lignes <- function(avert, releves, unite) {
 
 # --- observations de l'unité d'observation (E2.4, M46) ------------------------
 
+# Ligne qui porte le sexe de chaque tête ou unité ((E-1) d'actuary, #484 ;
+# ADR 0022, point 6.4 ; E2.7) : la première de ses lignes, dans l'ordre des
+# lignes, dont le sexe est une modalité valide (MODALITES_SEXE) ; deux
+# modalités valides distinctes dans un groupe sont une erreur de
+# programmation (motifs de tête ou d'unité non appliqués) ; NA si
+# aucune ne l'est, l'appelant gardant alors la ligne qu'il prenait (sexe
+# reçu tel quel ; NA : sexe non renseigné). Le sexe d'une tête dont certaines
+# lignes portent une modalité et d'autres aucune est donc cette modalité,
+# pour chacune de ses composantes fusionnées, jamais celui de la première
+# ligne ; deux modalités valides différentes ont été refusées ou exclues avant
+# (tete_sexe_incoherent, unite_sexe_incoherent). Hors de la voie B de la
+# table unique, une tête mi-renseignée n'atteint la fusion que dans le
+# contrefactuel de l'étape importance_exclusions (lignes sans exclusions),
+# où la colonne sexe n'est lue que si le sexe est une clé des cellules, les
+# lignes sans sexe étant alors non calculables (CLES_MOTIFS_IMPORTANCE).
+#   groupe : tête ou unité de chaque ligne (entiers 1..G, rang de première
+#            apparition) ;
+#   sexe   : colonne du rôle sexe (chaîne ou facteur), mêmes lignes.
+# Rend un entier de longueur G : numéro de ligne, ou NA.
+ligne_sexe_unites <- function(groupe, sexe) {
+  k <- which(as.character(sexe) %in% MODALITES_SEXE)
+  if (length(groupes_heterogenes(groupe[k], as.character(sexe)[k])))
+    stop(paste("ligne_sexe_unites() : t\u00eate ou unit\u00e9 \u00e0 deux modalit\u00e9s de sexe valides distinctes (erreur de",
+               "programmation : tete_sexe_incoherent ou unite_sexe_incoherent non appliqu\u00e9)."), call. = FALSE)
+  k <- k[!duplicated(groupe[k])]
+  r <- rep(NA_integer_, max(0L, groupe))
+  r[groupe[k]] <- k
+  r
+}
+
 # Observations de l'unité d'observation sur des lignes déjà retenues : unité
 # (tête si la transition porte sur la tête et que id_tete est déclaré, sinon
 # contrat), fusion par tête, relevés. Extraite de preparer_donnees() à
@@ -2834,8 +2918,17 @@ construire_observations <- function(lignes, numeros, roles, segmentation, p) {
     composante_ligne <- seq_along(i)
   }
   # Sexe s'il est déclaré ; segment s'il est employé par la segmentation ;
-  # type d'origine conservé (sous_indicer_categorie()).
-  if ("sexe" %in% names(roles)) observations$sexe <- sous_indicer_categorie(col("sexe"), i)
+  # type d'origine conservé (sous_indicer_categorie()). Sous l'unité tête, le
+  # sexe d'une composante est la seule modalité valide des lignes de sa tête
+  # (ligne_sexe_unites(), (E-1), #484).
+  if ("sexe" %in% names(roles)) {
+    i_sexe <- i
+    if (unite == "tete") {
+      j <- ligne_sexe_unites(g, col("sexe"))[g[i]]
+      i_sexe[!is.na(j)] <- j[!is.na(j)]
+    }
+    observations$sexe <- sous_indicer_categorie(col("sexe"), i_sexe)
+  }
   if ("segment" %in% segmentation) observations$segment <- sous_indicer_categorie(col("segment"), i)
   if (unite == "tete") {
     observations$debut <- as_date(fusion$debut); observations$fin <- as_date(fusion$fin)

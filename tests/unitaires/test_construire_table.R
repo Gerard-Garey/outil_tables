@@ -350,6 +350,7 @@ VALEUR_TYPE <- list(donnees.exclusions = list(character(0), "exclusions_invalide
                     table_unique.age_depart = list(20, "age_depart_invalide"),
                     table_unique.effectif_depart = list(1e5, "effectif_depart_invalide"),
                     table_unique.arrondi = list("aucun", "arrondi_invalide"),
+                    table_unique.niveau = list(0.95, "niveau_table_unique_invalide"),
                     homogeneite.plage_ages = list(c(20, 90), "plage_ages_invalide"),
                     homogeneite.tranches_age = list(c(20, 50), "tranches_age_invalides"),
                     homogeneite.replications = list(99, "replications_invalides"),
@@ -442,6 +443,10 @@ plan_table_unique <- function() modifier(plan_lissage(), etapes = c(plan_lissage
   table_unique = list(voie = "combinaison_lx", cle_segment = character(0), poids_hommes = 0.6,
                       provenance_poids_hommes = "choix de l'entreprise", age_depart = 20, effectif_depart = 1e5,
                       arrondi = "aucun"))))
+# Plan de lissage muni de l'étape table_unique sous la population regroupée
+# (#484 : niveau, requis sous cette voie ; segmentation sans sexe).
+plan_table_unique_b <- function() modifier(plan_lissage(), segmentation = character(0), etapes = c(plan_lissage()$etapes,
+  list(table_unique = list(voie = "population_regroupee", niveau = 0.95))))
 # Plan complet muni de l'étape importance_exclusions (#69, non aléatoire).
 plan_importance <- function() modifier(plan_complet(), etapes = c(plan_complet()$etapes, list(
   importance_exclusions = list(niveau = 0.95))))
@@ -455,6 +460,7 @@ plan_de <- function(cle) {
   else if (cle %in% paste0("fermeture.", names(CK_TYPE))) plan_fermeture_ck()
   else if (startsWith(cle, "fermeture.variante_age_")) plan_fermeture_variante()
   else if (startsWith(cle, "fermeture.")) plan_fermeture()
+  else if (cle == "table_unique.niveau") plan_table_unique_b()
   else if (startsWith(cle, "table_unique.")) plan_table_unique()
   else if (startsWith(cle, "homogeneite.")) plan_homogeneite()
   else if (startsWith(cle, "coherence_regularite.")) plan_coherence()

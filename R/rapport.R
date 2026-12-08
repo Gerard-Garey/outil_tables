@@ -2513,6 +2513,17 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Structure par sexe non mesurable : le r\u00f4le sexe n'est pas d\u00e9clar\u00e9",
     "(etapes/table_unique/resultat/etat_structure_sexe) ; la table estim\u00e9e sur la population regroup\u00e9e embarque",
     "la structure par sexe du portefeuille observ\u00e9, que cette construction ne restitue pas."),
+  # Voie B sans rôle sexe (#484 ; N1 (a), M810 ; ADR 0022, point 6.4) : le
+  # niveau, requis par le plan, est sans effet ; texte à viser par actuary.
+  table_unique_niveau_sans_effet = paste(
+    "Le niveau d\u00e9clar\u00e9 (etapes/table_unique/parametres/niveau) est sans effet dans cette construction : le r\u00f4le",
+    "sexe n'\u00e9tant pas d\u00e9clar\u00e9, aucun diagnostic de l'informativit\u00e9 de l'absence du sexe n'est calcul\u00e9."),
+  # Voie B sous le rôle sexe, aucun segment à l'état produite (reprise de
+  # #484, Q2 de l'audit ; texte d'actuary) : aucun intervalle calculé.
+  table_unique_niveau_sans_intervalle = paste(
+    "Le niveau d\u00e9clar\u00e9 (etapes/table_unique/parametres/niveau) est sans effet dans cette construction : le",
+    "diagnostic de l'informativit\u00e9 de l'absence du sexe n'est \u00e0 l'\u00e9tat \u00ab produite \u00bb pour aucun segment",
+    "(etapes/table_unique/resultat/informativite_sexe/etat), aucun intervalle n'est donc calcul\u00e9."),
   fermeture_portee = paste(
     "Les tests de fid\u00e9lit\u00e9 aux observations de l'\u00e9tape validation ne couvrent pas la zone ferm\u00e9e ; l'\u00e9tape",
     "fermeture en restitue les observations, sans verdict ; la table construite, que lit la validation, n'est",
@@ -3036,8 +3047,10 @@ corps_section <- function(x, k, m) {
       # aucun, la mention de l'effectif de départ ; sous la population
       # regroupée (#491) : variante de la voie B, rappel fixe, puis, selon
       # l'état lu dans l'objet (etapes/table_unique/resultat/etat_structure_sexe),
-      # la mention « structure par sexe non mesurable ». Une voie sans mentions
-      # est une erreur de programmation.
+      # la mention « structure par sexe non mesurable » et celle du niveau sans
+      # effet (#484), ou, sous le rôle sexe, celle du niveau sans intervalle
+      # quand aucune valeur de etapes/table_unique/resultat/informativite_sexe/etat
+      # ne vaut produite. Une voie sans mentions est une erreur de programmation.
       pt <- lire_chemin(x, c("etapes", "table_unique", "parametres"))$valeur
       voie <- lire_champ(pt, "voie")
       mentions <- switch(if (is.character(voie) && length(voie) == 1L && !is.na(voie)) voie else "",
@@ -3047,7 +3060,10 @@ corps_section <- function(x, k, m) {
           paragraphe(m[["table_unique_mention_b"]]), paragraphe(m[["table_unique_rappel_b"]]),
           if (identical(lire_chemin(x, c("etapes", "table_unique", "resultat", "etat_structure_sexe"))$valeur,
                         "structure_sexe_non_mesurable"))
-            paragraphe(m[["table_unique_non_mesurable"]])),
+            c(paragraphe(m[["table_unique_non_mesurable"]]), paragraphe(m[["table_unique_niveau_sans_effet"]]))
+          else if (!any(lire_chemin(x, c("etapes", "table_unique", "resultat", "informativite_sexe", "etat"))$valeur %in%
+                        "produite"))
+            paragraphe(m[["table_unique_niveau_sans_intervalle"]])),
         stop("corps_section() : voie de la table unique sans mentions (erreur de programmation).", call. = FALSE))
       return(c(mentions, lignes_racines(x, racines, m)))
     }

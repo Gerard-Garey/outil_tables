@@ -312,11 +312,16 @@ PARAMETRES_ETAPES <- list(
   # unique en vecteurs parallèles (convention de l'ADR 0020, point 7.3) ;
   # effectif et arrondi communs ; entiers en double (M246), un integer est
   # refusé (M257). Voie B (population_regroupee, #491 ; ADR 0022, point 2.2,
-  # option E (a), M804) : aucun autre paramètre que voie.
+  # option E (a), M804) : seul niveau, requis (N1 (a), décision du mainteneur
+  # du 07/12/2026, M810 ; #484) : niveau de l'intervalle exact de Poisson du
+  # diagnostic de l'informativité de l'absence du sexe ((E-2), point 6.4),
+  # scalaire, domaine niveau_admis() ; sans rôle sexe, sans effet (mention
+  # fixe du rapport figé), la règle 3.3 de l'ADR 0017 ne conditionnant pas un
+  # paramètre à un rôle.
   table_unique = data.frame(
     parametre = c("voie", "cle_segment", "poids_hommes", "provenance_poids_hommes", "age_depart", "effectif_depart",
-                  "arrondi"),
-    type = c("character", "character", "double", "character", "double", "double", "character"),
+                  "arrondi", "niveau"),
+    type = c("character", "character", "double", "character", "double", "double", "character", "double"),
     domaine = c(paste("combinaison_qx (combinaison des tables finales par sexe en q_x), combinaison_lx (en l_x) ou",
                       "population_regroupee (estimation sur la population regroup\u00e9e, structure par sexe restitu\u00e9e si le",
                       "r\u00f4le sexe est d\u00e9clar\u00e9) ; cha\u00eene unique"),
@@ -328,11 +333,13 @@ PARAMETRES_ETAPES <- list(
                       "de raccordement de chaque sexe (\u00e2ge estim\u00e9 des deux sexes)"),
                 paste("L0, nombre double unique, fini, strictement positif ; sous arrondi = unite, entier et",
                       "inf\u00e9rieur \u00e0 2^52"),
-                "aucun ou unite (demi vers le haut, floor(l + 0,5)) ; cha\u00eene unique"),
+                "aucun ou unite (demi vers le haut, floor(l + 0,5)) ; cha\u00eene unique",
+                paste("niveau de l'intervalle exact de Poisson du rapport observ\u00e9s / attendus des lignes sans sexe,",
+                      "nombre double unique, 0 < niveau \u2264 1 \u2212 2^-52 ; sans effet sans r\u00f4le sexe")),
     recette = NA_character_,
-    selon = c(NA, rep("voie", 6L)),
+    selon = c(NA, rep("voie", 7L)),
     valeurs = I(c(list(character(0)), rep(list(c("combinaison_qx", "combinaison_lx")), 3L),
-                  rep(list("combinaison_lx"), 3L))),
+                  rep(list("combinaison_lx"), 3L), list("population_regroupee"))),
     stringsAsFactors = FALSE),
   # Test d'homogénéité entre segments (#168 ; F10) : paramètres à valeur
   # entière en double (M246), un integer est refusé (M257) ; segmentation du
@@ -1892,7 +1899,7 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
                                            cle_segment = pe[["cle_segment"]], poids_hommes = pe[["poids_hommes"]],
                                            provenance_poids_hommes = pe[["provenance_poids_hommes"]],
                                            age_depart = pe[["age_depart"]], effectif_depart = pe[["effectif_depart"]],
-                                           arrondi = pe[["arrondi"]],
+                                           arrondi = pe[["arrondi"]], niveau = pe[["niveau"]],
                                            observations = etapes[["donnees"]][["resultat"]][["observations"]], p = p,
                                            recette = recette, conv = conv,
                                            par_annee = etapes_plan[["exposition"]][["par_annee"]],

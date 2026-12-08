@@ -81,9 +81,14 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #  - reporté à #491 (table_unique_mention_b, table_unique_rappel_b et
 #    table_unique_non_mesurable ajoutées : section etape_table_unique sous la
 #    voie B ; les 106 autres entrées inchangées) :
-#    f3c5a34c273bf67a100942caf8e8288e.
+#    f3c5a34c273bf67a100942caf8e8288e ;
+#  - reporté à #484 (table_unique_niveau_sans_effet ajoutée : niveau sans
+#    effet sous la voie B sans rôle sexe, N1 (a) ; les 109 autres entrées
+#    inchangées), puis table_unique_niveau_sans_intervalle à la reprise
+#    (rôle sexe, aucun segment produite ; les 110 autres inchangées) :
+#    54f1afaed75f25c64fddb2116fe31132.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "f3c5a34c273bf67a100942caf8e8288e"
+MD5_MENTIONS_RAPPORT <- "54f1afaed75f25c64fddb2116fe31132"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :
