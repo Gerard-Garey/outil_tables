@@ -1148,12 +1148,16 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # point 10.4) : 50 clés provisoires ajoutées (de table_unique/ ; classes à
 # confirmer par actuary avant la création, annotation de l'ADR 0009 à (R)) :
 # 10 exactes, 30 à 1e-14, 4 à 1e-12, 6 en optimisation : 341 clés, exacte 110,
-# 1e-14 73, 1e-12 82, 1e-10 8, optimisation 68.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 341 clés dont 110 exactes, 73 à 1e-14, 82 à 1e-12, 8 à 1e-10, 68 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés provisoires de table_unique/)", {
+# 1e-14 73, 1e-12 82, 1e-10 8, optimisation 68. Classes confirmées ou fixées
+# par l'avis d'actuary du 08/12/2026 (annotation de l'ADR 0009 de l'étape (R)
+# de B53, en cours de rédaction) : 15 clés d'exposition par âge (part_observee/,
+# structure_sexe/, structure_sexe_age/) de 1e-14 à 1e-12, aucune clé ajoutée ni
+# retirée : 341 clés, exacte 110, 1e-14 58, 1e-12 97, 1e-10 8, optimisation 68.
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 341 clés dont 110 exactes, 58 à 1e-14, 97 à 1e-12, 8 à 1e-10, 68 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026))", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 110L, "1e-14" = 73L, "1e-12" = 82L, "1e-10" = 8L, optimisation = 68L)
+  attendu_ <- c(exacte = 110L, "1e-14" = 58L, "1e-12" = 97L, "1e-10" = 8L, optimisation = 68L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
   else if (length(TOLERANCES) != 341L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
@@ -1163,6 +1167,11 @@ verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 341 clés 
     "coherence_regularite/resultat/regularite/{regularite, r_estime, regularite_r} : classe 1e-10 attendue"
   else if (!identical(unname(TOLERANCES["fermeture/resultat/ajustement_ages/exposition_centrale"]), 1e-12))
     "fermeture/resultat/ajustement_ages/exposition_centrale : classe 1e-12 attendue ((R2) de B46)"
+  else if (!all(TOLERANCES[paste0("table_unique/resultat/", c("part_observee/exposition_centrale",
+             "structure_sexe/exposition_centrale_non_renseigne", "structure_sexe_age/part_hommes_exposition_centrale"))] == 1e-12) ||
+           !all(TOLERANCES[paste0("table_unique/resultat/", c("part_observee/part_hommes_evenements",
+             "structure_sexe_globale/exposition_centrale", "informativite_sexe/exposition_centrale_hors_comparateur"))] == 1e-14))
+    "table_unique/resultat/ : exposition par âge à 1e-12, événements, globale et informativité (exposition) à 1e-14 attendus (avis d'actuary du 08/12/2026, (c))"
   else TRUE
 })
 # Règle absolue à une échelle déclarée (ADR 0009, annotation du 26/11/2026,
@@ -1272,6 +1281,9 @@ defauts_constats <- function(constats = CONSTATS_HORS_PLATEFORME, references = R
   if (anyDuplicated(constats)) d <- c(d, "ligne (plan, chemin) répétée")
   for (i in seq_len(nrow(constats))) {
     r <- references[[constats$plan[i]]]
+    # Plan de SANS_REFERENCE sans fichier : le chemin se contrôle à la création
+    # du fichier (retrait de SANS_REFERENCE), pas avant.
+    if (is.null(r) && constats$plan[i] %in% names(SANS_REFERENCE)) next
     if (is.null(r) || !identical(unname(r$types[constats$chemin[i]]), "double"))
       d <- c(d, sprintf("%s : %s n'est pas un chemin double du fichier du plan", constats$plan[i], constats$chemin[i]))
   }
@@ -1290,18 +1302,18 @@ verifier("CONSTATS_HORS_PLATEFORME : plans de plans_reference(), chemins double 
   d <- defauts_constats()
   if (length(d)) d else TRUE
 })
-verifier("CONSTATS_HORS_PLATEFORME : plans R15 à R20, trente-huit lignes (4, 11, 11, 4, 4, 4), chemins de R16 et R17 identiques, chemins de R15, R18, R19 et R20 identiques (#430, #431, #433) ; VALIDATION_HORS_TABLE_LISSEE : onze chemins, disjoints des déclarés (ADR 0009, annotation du 26/11/2026, (f) 2)", {
+verifier("CONSTATS_HORS_PLATEFORME : plans R15 à R21, quarante-deux lignes (4, 11, 11, 4, 4, 4, 4), chemins de R16 et R17 identiques, chemins de R15, R18, R19, R20 et R21 identiques (#430, #431, #433, #450) ; VALIDATION_HORS_TABLE_LISSEE : onze chemins, disjoints des déclarés (ADR 0009, annotation du 26/11/2026, (f) 2)", {
   n <- table(CONSTATS_HORS_PLATEFORME$plan)
-  if (nrow(CONSTATS_HORS_PLATEFORME) != 38L || !identical(names(n), c("R15", "R16", "R17", "R18", "R19", "R20")) ||
-      !identical(as.integer(n), c(4L, 11L, 11L, 4L, 4L, 4L)))
+  if (nrow(CONSTATS_HORS_PLATEFORME) != 42L || !identical(names(n), c("R15", "R16", "R17", "R18", "R19", "R20", "R21")) ||
+      !identical(as.integer(n), c(4L, 11L, 11L, 4L, 4L, 4L, 4L)))
     sprintf("%d ligne(s), plans %s", nrow(CONSTATS_HORS_PLATEFORME), paste(names(n), n, collapse = ", "))
   else if (!identical(CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R16"],
                       CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R17"]))
     "chemins de R16 et de R17 différents"
-  else if (!all(vapply(c("R18", "R19", "R20"), function(id)
+  else if (!all(vapply(c("R18", "R19", "R20", "R21"), function(id)
              identical(CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R15"],
                        CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == id]), NA)))
-    "chemins de R15 et de R18, R19 ou R20 différents"
+    "chemins de R15 et de R18, R19, R20 ou R21 différents"
   else if (length(VALIDATION_HORS_TABLE_LISSEE) != 11L || anyDuplicated(VALIDATION_HORS_TABLE_LISSEE) ||
            length(intersect(VALIDATION_HORS_TABLE_LISSEE, CONSTATS_HORS_PLATEFORME$chemin)))
     "VALIDATION_HORS_TABLE_LISSEE : onze chemins distincts, disjoints des chemins déclarés, attendus"
@@ -3776,6 +3788,12 @@ local({
     verifier(sprintf("%s : lignes reçues = lignes conservées + nombre_lignes_exclues (%dL, integer) (#57)", id, exclues_attendues),
              identical(x$fiche$nombre_lignes_exclues, as.integer(exclues_attendues)) &&
                nrow(entree_p$donnees) == nrow(x$etapes$donnees$resultat$lignes_conservees) + x$fiche$nombre_lignes_exclues)
+    # R22 : sexe_manquant n'est pas déclaré (voie B, motif non évalué) : les
+    # NOMBRE_PAR_MOTIF_R9 lignes sans sexe de l'entrée sont toutes gardées.
+    if (id == "R22")
+      verifier("R22 : les lignes sans sexe de l'entrée (NOMBRE_PAR_MOTIF_R9) sont toutes gardées (sexe_manquant non évalué sous la voie B)",
+               sum(is.na(entree_p$donnees$sexe)) == NOMBRE_PAR_MOTIF_R9 &&
+                 sum(is.na(x$etapes$donnees$resultat$lignes_conservees$sexe)) == NOMBRE_PAR_MOTIF_R9)
     y <- construire_table(entree_p$donnees, f$roles, valider_plan(f$plan), f$provenance, tables_reference = tables_du_plan(p))
     verifier(sprintf("%s : rejeu sur le plan relu de la fiche écrite identical() hors execution", id),
              identical(sans_execution(y), sans_execution(x)))

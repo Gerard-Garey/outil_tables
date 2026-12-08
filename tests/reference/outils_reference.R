@@ -435,11 +435,12 @@ TOLERANCES <- c(
   "table/sorties/pas" = 0,
   "table/intensite_analytique/valeur" = 1e-3,
   # Étape table_unique (#450, #491, #484 ; R21, R22 ; ADR 0022, point 10.4) :
-  # toute clé commence par `table_unique/` (#175). CLÉS PROVISOIRES, posées à
-  # l'étape (R) de B53 avant la création de R21 et de R22 (précédent : les 33
-  # clés provisoires de R18, dcbc41c) ; classes à confirmer ou à fixer par
-  # actuary, sur mesure (tests/mesures/tolerance_optimisation.R étendu à R21 et
-  # R22, avis d'actuary, annotation de l'ADR 0009 à (R)), avant la création.
+  # toute clé commence par `table_unique/` (#175). Clés posées à l'étape (R) de
+  # B53 avant la création de R21 et de R22 (précédent : les 33 clés provisoires
+  # de R18, dcbc41c), classes confirmées ou fixées par l'avis d'actuary du
+  # 08/12/2026 sur mesure (8 perturbations à 2^-52 et 23 permutations de R21
+  # et R22, hors plateforme de référence : constats de mesure, pas bornes
+  # démontrées ; annotation de l'ADR 0009 de l'étape (R) de B53).
   # exacte : paramètres déclarés et leurs échos dans la fiche (w, x0, L0,
   # niveau), poids recopié dans resultat/tables, écart relatif de l'arrondi
   # (nul sous arrondi = aucun, aucune référence sous unite, point 10.2).
@@ -448,38 +449,27 @@ TOLERANCES <- c(
   "table_unique/poids_hommes" = 0, "table_unique/age_depart" = 0, "table_unique/effectif_depart" = 0,
   "table_unique/niveau" = 0,
   "table_unique/resultat/tables/poids_hommes" = 0, "table_unique/resultat/tables/ecart_relatif_max_arrondi" = 0,
-  # optimisation (provisoire) : valeurs combinées et tables par sexe, calculées
-  # sur la table construite (lissée sous R21) et fermée par Kannisto K2 : jamais
-  # plus stricte que table/valeurs/qx, dont elles sont des fonctions
-  # (l_x = produit de 1 - q_x, π_x = rapport de l_x normalisés).
+  # optimisation : valeurs combinées et tables par sexe, calculées sur la
+  # table construite (lissée sous R21) et fermée par Kannisto K2 : jamais plus
+  # stricte que table/valeurs/qx, dont elles sont des fonctions (l_x = produit
+  # de 1 - q_x, π_x = rapport de l_x normalisés) ; écart relatif maximal
+  # mesuré 4,69e-13 (qx), seuil d'arrêt 1e-4 non atteint ; valeurs_combinees/qx
+  # recopie table/valeurs/qx mais suit la classe de sa source, la recopie est
+  # contrôlée par le test TU7 (avis d'actuary du 08/12/2026, (b)).
   "table_unique/resultat/valeurs_combinees/qx" = 1e-3, "table_unique/resultat/valeurs_combinees/part_hommes" = 1e-3,
   "table_unique/resultat/valeurs_combinees/lx_avant_arrondi" = 1e-3,
   "table_unique/resultat/valeurs_combinees/lx" = 1e-3,
   "table_unique/resultat/valeurs_combinees/qx_sans_arrondi" = 1e-3,
   "table_unique/resultat/tables_par_sexe/qx" = 1e-3,
-  # 1e-14 (provisoire) : part observée et structure par sexe, sommes et
-  # rapports de l'exposition (comme exposition/resultat/exposition/
-  # exposition_centrale) et de décomptes entiers (parts d'événements).
+  # 1e-14 : quotients de décomptes entiers (parts d'événements, écart nul),
+  # sommes et parts globales de structure_sexe_globale/ (écart <= 4,87e-16,
+  # marge >= 20,5 sous permutation) et exposition de informativite_sexe/
+  # (écart nul) (avis d'actuary du 08/12/2026, (c) 2).
   "table_unique/resultat/part_observee/part_hommes_evenements" = 1e-14,
-  "table_unique/resultat/part_observee/exposition_centrale_hommes" = 1e-14,
-  "table_unique/resultat/part_observee/exposition_centrale" = 1e-14,
-  "table_unique/resultat/part_observee/part_hommes_exposition_centrale" = 1e-14,
   "table_unique/resultat/structure_sexe/part_hommes_evenements" = 1e-14,
   "table_unique/resultat/structure_sexe/part_non_renseigne_evenements" = 1e-14,
-  "table_unique/resultat/structure_sexe/exposition_centrale_hommes" = 1e-14,
-  "table_unique/resultat/structure_sexe/exposition_centrale_femmes" = 1e-14,
-  "table_unique/resultat/structure_sexe/exposition_centrale_non_renseigne" = 1e-14,
-  "table_unique/resultat/structure_sexe/exposition_centrale" = 1e-14,
-  "table_unique/resultat/structure_sexe/part_hommes_exposition_centrale" = 1e-14,
-  "table_unique/resultat/structure_sexe/part_non_renseigne_exposition_centrale" = 1e-14,
   "table_unique/resultat/structure_sexe_age/part_hommes_evenements" = 1e-14,
   "table_unique/resultat/structure_sexe_age/part_non_renseigne_evenements" = 1e-14,
-  "table_unique/resultat/structure_sexe_age/exposition_centrale_hommes" = 1e-14,
-  "table_unique/resultat/structure_sexe_age/exposition_centrale_femmes" = 1e-14,
-  "table_unique/resultat/structure_sexe_age/exposition_centrale_non_renseigne" = 1e-14,
-  "table_unique/resultat/structure_sexe_age/exposition_centrale" = 1e-14,
-  "table_unique/resultat/structure_sexe_age/part_hommes_exposition_centrale" = 1e-14,
-  "table_unique/resultat/structure_sexe_age/part_non_renseigne_exposition_centrale" = 1e-14,
   "table_unique/resultat/structure_sexe_globale/part_hommes_evenements" = 1e-14,
   "table_unique/resultat/structure_sexe_globale/part_non_renseigne_evenements" = 1e-14,
   "table_unique/resultat/structure_sexe_globale/exposition_centrale_hommes" = 1e-14,
@@ -490,10 +480,35 @@ TOLERANCES <- c(
   "table_unique/resultat/structure_sexe_globale/part_non_renseigne_exposition_centrale" = 1e-14,
   "table_unique/resultat/informativite_sexe/exposition_centrale_non_renseigne" = 1e-14,
   "table_unique/resultat/informativite_sexe/exposition_centrale_hors_comparateur" = 1e-14,
-  # 1e-12 (provisoire) : attendus A = somme de E^c_NR m^ (m^ taux brut des
-  # lignes renseignées, aucune dépendance au lissage), rapport O/A et bornes de
+  # 1e-12 : sommes d'exposition par âge et leurs rapports, de part_observee/,
+  # structure_sexe/ et structure_sexe_age/ (15 clés ; écart maximal mesuré
+  # 5,45e-15 sous 23 permutations, marge de 1,8 à 3,3 à 1e-14 contre >= 180 à
+  # 1e-12 : règle des dix fois, troisième annotation de l'ADR 0009, (b) ;
+  # précédent : ajustement_ages/exposition_centrale, (R2) de B46) ;
+  # exposition_centrale_non_renseigne par âge suit sa famille (sa marge de
+  # 19,6 tient au petit nombre de lignes sans sexe, 500, non à la nature du
+  # calcul) ; avis d'actuary du 08/12/2026, (c) 1 et annotation de l'ADR 0009
+  # de l'étape (R) de B53.
+  "table_unique/resultat/part_observee/exposition_centrale_hommes" = 1e-12,
+  "table_unique/resultat/part_observee/exposition_centrale" = 1e-12,
+  "table_unique/resultat/part_observee/part_hommes_exposition_centrale" = 1e-12,
+  "table_unique/resultat/structure_sexe/exposition_centrale_hommes" = 1e-12,
+  "table_unique/resultat/structure_sexe/exposition_centrale_femmes" = 1e-12,
+  "table_unique/resultat/structure_sexe/exposition_centrale_non_renseigne" = 1e-12,
+  "table_unique/resultat/structure_sexe/exposition_centrale" = 1e-12,
+  "table_unique/resultat/structure_sexe/part_hommes_exposition_centrale" = 1e-12,
+  "table_unique/resultat/structure_sexe/part_non_renseigne_exposition_centrale" = 1e-12,
+  "table_unique/resultat/structure_sexe_age/exposition_centrale_hommes" = 1e-12,
+  "table_unique/resultat/structure_sexe_age/exposition_centrale_femmes" = 1e-12,
+  "table_unique/resultat/structure_sexe_age/exposition_centrale_non_renseigne" = 1e-12,
+  "table_unique/resultat/structure_sexe_age/exposition_centrale" = 1e-12,
+  "table_unique/resultat/structure_sexe_age/part_hommes_exposition_centrale" = 1e-12,
+  "table_unique/resultat/structure_sexe_age/part_non_renseigne_exposition_centrale" = 1e-12,
+  # 1e-12 : attendus A = somme de E^c_NR m^ (m^ taux brut des lignes
+  # renseignées, aucune dépendance au lissage), rapport O/A et bornes de
   # l'intervalle exact de Poisson (qgamma, comme brut/resultat/poisson/
-  # borne_inf_exacte).
+  # borne_inf_exacte) ; écart <= 4,04e-16, marge >= 2475 (avis d'actuary du
+  # 08/12/2026, (d)).
   "table_unique/resultat/informativite_sexe/attendus" = 1e-12,
   "table_unique/resultat/informativite_sexe/rapport_oa" = 1e-12,
   "table_unique/resultat/informativite_sexe/borne_inf" = 1e-12,
@@ -714,12 +729,14 @@ VERDICT_CONSTAT <- "constat hors plateforme de référence"
 # valeurs finies devient « constat hors plateforme de référence » en régime
 # de constat (regime_comparaison()), sous la condition de cause de (f) 4.
 # Propriété du fichier de référence d'un plan, déclarée par plan ((f) 2) :
-# R15, R18, R19 et R20, les quatre recopies exactes de q (R18, R19, R20 :
+# R15, R18, R19, R20 et R21, les quatre recopies exactes de q (R18, R19, R20 :
 # plan de R15 avec une fermeture, mêmes chemins en écart sous vingt-trois
 # permutations, tests/mesures/regle_absolue_permutation.R modes 430, 431 et
 # 433 ; R18 : avis d'actuary du 02/12/2026, étape (R1) de B46, #430 ; R19 et
 # R20 : caebf60, avis d'actuary du 02/12/2026, étape (R2) de B46, #431,
-# #433) ; R16 et R17, les onze doubles de
+# #433 ; R21 : plan de R19 avec une table unique, 1,5e-13 à 4,5e-13 sous
+# vingt-trois permutations, avis d'actuary du 08/12/2026, (c) 1 et constats
+# hors plateforme, étape (R) de B53, #450) ; R16 et R17, les onze doubles de
 # etapes/validation/ calculés à partir de la table lissée. Toute
 # modification est une modification du critère : annotation datée, avec
 # l'avis d'actuary (point 9.3). Les résidus de la validation de R15 n'y sont
@@ -734,9 +751,10 @@ CHEMINS_RECOPIES_Q <- c("etapes/coherence_regularite/resultat/ages/qx",
                         "etapes/coherence_regularite/resultat/ordre_segments/g_inferieure",
                         "etapes/validation/resultat/cellules/qx_table")
 CONSTATS_HORS_PLATEFORME <- data.frame(
-  plan = c(rep("R15", 4L), rep("R16", 11L), rep("R17", 11L), rep("R18", 4L), rep("R19", 4L), rep("R20", 4L)),
+  plan = c(rep("R15", 4L), rep("R16", 11L), rep("R17", 11L), rep("R18", 4L), rep("R19", 4L), rep("R20", 4L),
+           rep("R21", 4L)),
   chemin = c(CHEMINS_RECOPIES_Q, CHEMINS_VALIDATION_LISSEE, CHEMINS_VALIDATION_LISSEE, CHEMINS_RECOPIES_Q,
-             CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q),
+             CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q),
   stringsAsFactors = FALSE)
 # Invariant de complétude de (f) 2 : les onze doubles finis de
 # etapes/validation/ de R16 et R17 qui ne dépendent pas de la table lissée
