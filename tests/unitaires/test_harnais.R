@@ -274,6 +274,25 @@ for (fils in if (POSIX) c(1, 2) else 1) {
 }
 unlink(d, recursive = TRUE)
 
+# #488 : cat_octets(), définie une fois dans le harnais. Sous la locale C, une
+# chaîne marquée UTF-8 sort de la console en octets UTF-8 (sans « <U+00E9> ») ;
+# pour un fichier (file =), la conduite de base::cat() est gardée (octets
+# identiques à ceux de base::cat()) ; en locale UTF-8, octets inchangés.
+temoin_cat <- c(
+  'x <- rawToChar(as.raw(c(0xc3, 0xa9))); Encoding(x) <- "UTF-8"',
+  'cat_octets("console:", x, "\n")',
+  'f1 <- tempfile(); f2 <- tempfile()',
+  'cat_octets("a", x, file = f1); base::cat("a", x, file = f2)',
+  'cat_octets("b", x, file = f1, append = TRUE); base::cat("b", x, file = f2, append = TRUE)',
+  'cat("fichier identique a base::cat :", identical(readBin(f1, "raw", 99L), readBin(f2, "raw", 99L)), "\n")',
+  'bilan()')
+for (loc in list(list(env = "LC_ALL=C", nom = "LC_ALL=C"), list(env = "LC_ALL=C.UTF-8", nom = "LC_ALL=C.UTF-8"))) {
+  r <- temoin(temoin_cat, env = loc$env)
+  verifier(sprintf("cat_octets, %s : console en octets UTF-8 sans <U+00E9>, fichier comme base::cat() (#488)", loc$nom),
+           if (r$statut == 0L && contient(r, paste0("console: ", e_aigu)) && !contient(r, "<U+00E9>") &&
+               contient(r, "fichier identique a base::cat : TRUE")) TRUE else decrire(r))
+}
+
 # --- natures d'un échec attendu (audit de #8, m3) ----------------------------
 
 refus_temoin <- 'structure(class = c("refus_tablexp", "error", "condition"), list(message = "refus", call = NULL, motif = "role_absent"))'

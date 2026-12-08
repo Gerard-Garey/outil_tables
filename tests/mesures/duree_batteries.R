@@ -123,16 +123,7 @@ local({
     tableau <- local({
       sys.source(file.path(RACINE, "tests", "controles", "lecture_utf8.R"), envir = environment())
       fichiers <- sort(list.files(file.path(RACINE, "tests", "unitaires"), pattern = "^test_.*\\.R$", full.names = TRUE))
-      # Sortie console en octets bruts (#170), recopiée de tests/test_unitaires.R (cat_octets) : sans elle, hors
-      # UTF-8, cat() d'un littéral lu par analyser_fichier() écrit « <U+00E9> ».
-      cat_octets <- function(..., file = "", sep = " ", fill = FALSE, labels = NULL, append = FALSE) {
-        a <- list(...)
-        if (identical(file, "")) a <- lapply(a, function(x) {
-          if (is.character(x) && any(u <- Encoding(x) == "UTF-8")) Encoding(x)[u] <- "unknown"
-          x
-        })
-        do.call(base::cat, c(a, list(file = file, sep = sep, fill = fill, labels = labels, append = append)))
-      }
+      # Sortie console en octets bruts (#170) : cat_octets(), tests/harnais.R (#488).
       res <- data.frame(fichier = basename(fichiers), assertions = NA_integer_, duree = NA_real_,
                         stringsAsFactors = FALSE)
       for (i in seq_along(fichiers)) {

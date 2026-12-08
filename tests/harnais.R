@@ -19,6 +19,8 @@
 #                                     motif donné.
 #    sans_execution(x)                retire le champ `execution` (ADR 0007,
 #                                     point 6.1) avant identical().
+#    cat_octets(...)                  cat() dont la sortie console (file = "")
+#                                     est écrite en octets bruts (#170, #488).
 #    installer_tablexp()              installe l'arbre de travail dans une
 #                                     bibliothèque temporaire et attache
 #                                     tablexp depuis elle.
@@ -89,6 +91,23 @@
 
 MOTIF_ISSUE <- "^#[0-9]+$"
 
+# Sortie console en octets bruts (#170, #488) : hors UTF-8, cat() écrit
+# « <U+00E9> » pour une chaîne marquée UTF-8 (littéral lu par
+# analyser_fichier(), nom de test) ; le marquage UTF-8 est retiré (remède
+# d'octets_bruts(), tests/controles/locale_c.R, qui reste autonome : ce
+# contrôle ne charge pas le harnais), pour la seule console (file = "") : une
+# écriture dans un fichier garde la conduite de base::cat(). En locale UTF-8,
+# octets inchangés. Définie ici une fois ; les batteries et
+# tests/mesures/duree_batteries.R l'emploient (env$cat <- cat_octets).
+cat_octets <- function(..., file = "", sep = " ", fill = FALSE, labels = NULL, append = FALSE) {
+  a <- list(...)
+  if (identical(file, "")) a <- lapply(a, function(x) {
+    if (is.character(x) && any(u <- Encoding(x) == "UTF-8")) Encoding(x)[u] <- "unknown"
+    x
+  })
+  do.call(base::cat, c(a, list(file = file, sep = sep, fill = fill, labels = labels, append = append)))
+}
+
 fichier_courant <- function(nom) {
   .harnais$fichier <- nom
   cat(sprintf("\n== %s\n", nom))
@@ -108,8 +127,7 @@ fichier_courant <- function(nom) {
                      if (nzchar(message)) paste0("\n      -> ", message) else "")
     # Octets bruts (#170) : hors UTF-8, cat() écrirait « <U+00E9> » pour un nom
     # marqué UTF-8 (littéral d'un fichier de test) ; en UTF-8, octets inchangés.
-    if (identical(Encoding(ligne), "UTF-8")) Encoding(ligne) <- "unknown"
-    cat(ligne)
+    cat_octets(ligne)
   }
   invisible(statut)
 }
