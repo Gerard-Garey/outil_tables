@@ -1812,10 +1812,14 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
   # second appel de table_finale(), juste après l'étape table_unique et si son
   # resultat porte des valeurs combinées (propriété du résultat, aucune valeur
   # de voie testée), assemble la table unique, rangée dans x$table
-  # (`table_x`). Sans second passage, x$table est `finale`.
+  # (`table_x`). Sans second passage, x$table est `finale`. La table unique
+  # du second passage (`unique_x`, NULL sans second passage) est passée en
+  # valeur à coherence_regularite (nature unique, ADR 0022, points 7.1 et
+  # 7.2 ; #492).
   fermee <- "fermeture" %in% names(etapes_plan)
   finale <- NULL
   table_x <- NULL
+  unique_x <- NULL
   for (nom in names(etapes_plan)) {
     pe <- etapes_plan[[nom]]
     r <- switch(nom,
@@ -1897,7 +1901,7 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
                                                            ordre_superieur = pe[["ordre_superieur"]],
                                                            ordre_inferieur = pe[["ordre_inferieur"]],
                                                            convention = etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]],
-                                                           finale = if (fermee) finale),
+                                                           finale = if (fermee) finale, unique = unique_x),
       validation = calculer_validation(etapes[["exposition"]][["resultat"]][["exposition"]],
                                        segmentation = plan[["segmentation"]],
                                        par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],
@@ -1932,6 +1936,7 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
                               combinaison = etapes[[nom]][["resultat"]])
       controler_table_finale(table_x, construite, plan[["segmentation"]], fermee,
                              combinaison = etapes[[nom]][["resultat"]], par_sexe = finale)
+      unique_x <- table_x
     }
     # Transmission entre étapes hors de l'objet (#38) : fenêtres des
     # observations rendues par `exposition` (préalable de `brut`, contrôlé

@@ -3,7 +3,9 @@
 #  (combinaison des tables finales par sexe en q_x ou en l_x) et second
 #  passage de table_finale() (issue #450 ; ADR 0022, points 1 à 5, 8 à 10, 12,
 #  13 et 15 ; spécification d'actuary-approfondi, commentaire 7405257799 de
-#  #450, § 2, § 5 et § 9, tests 1 à 6 ; E2.10, E2.27)
+#  #450, § 2, § 5 et § 9, tests 1 à 6 ; E2.10, E2.27) ; cohérence de nature
+#  unique (issue #492 ; ADR 0022, points 7 et 15.3 ; même spécification, § 6
+#  et § 9, test 9 ; E2.12)
 #
 #  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
 #  - valeur calculée à la main : catalogue, motifs, ordre des refus, états,
@@ -537,14 +539,12 @@ verifier("TU7 (P) part observée sous par_annee (audit, A5) : agrégats réparti
               rel(pa$part_hommes_exposition_centrale, pt$part_hommes_exposition_centrale) <= 1e-15 &&
               identical(pa$etat_part_exposition_centrale, pt$etat_part_exposition_centrale)))
 })
-verifier("TU7 (P) nature finale de la cohérence (ADR 0022, point 7.2) : sous la voie A, l'étape coherence_regularite lit les tables finales par sexe : resultat identical() à celui du même plan sans l'étape table_unique (valeurs seules : nom et statuts de la nature finale relèvent de #492, avis d'actuary, condition (b))",
-         identical(XC$etapes$coherence_regularite$resultat, XC0$etapes$coherence_regularite$resultat))
-echec_attendu("TU7 (N) état intermédiaire avant #492 (avis d'actuary, condition (a)) : sous la voie A, le nom de la nature finale (parametres$tables) et le statut de sa colonne etat (parametres$statuts) ne citent plus « x$table », qui y est la table unique (textes (h1) et (h2), ADR 0022, point 7.4) ; défaut transitoire, corrigé par #492", "#492", {
-  pc <- XC$etapes$coherence_regularite$parametres
-  st <- pc$statuts$statut[pc$statuts$table == "ages" & pc$statuts$grandeur == "etat" & pc$statuts$nature == "finale"]
-  if (!grepl("x$table", pc$tables$nom[pc$tables$nature == "finale"], fixed = TRUE) && length(st) == 1L &&
-      !grepl("x$table", st, fixed = TRUE)) TRUE else "nom ou statut de la nature finale citant x$table sous la voie A"
-})
+# Résultat de l'étape coherence_regularite sans les lignes de nature unique
+# (#492), noms de lignes remis à zéro.
+sans_unique <- function(r) lapply(r, function(t) { t <- t[t$nature != "unique", , drop = FALSE]; rownames(t) <- NULL; t })
+verifier("TU7 (P) nature finale de la cohérence (ADR 0022, point 7.2) : sous la voie A, l'étape coherence_regularite lit les tables finales par sexe : resultat, hors lignes de nature unique (#492), identical() à celui du même plan sans l'étape table_unique (valeurs seules : nom et statuts de la nature finale testés à part, TU10)",
+         identical(sans_unique(XC$etapes$coherence_regularite$resultat),
+                   sans_unique(XC0$etapes$coherence_regularite$resultat)))
 verifier("TU7 (P) restitutions de l'étape : parametres (voie « combinaison », grandeur « lx », paramètres déclarés, règle, statuts), tables (une ligne, règle combinaison_lx_aucun, écart d'arrondi 0) ; sous unite (L0 = 1e5, plan sans fermeture), écart relatif d'arrondi positif et règle combinaison_lx_unite (valeurs calculées à la main)", {
   pt <- X$etapes$table_unique$parametres
   tb <- X$etapes$table_unique$resultat$tables
@@ -614,4 +614,169 @@ verifier("TU9 (P) rapport, voie A : section etape_table_unique après etape_ferm
             absente = grepl("Étape « table_unique » : non demandée par le plan (chemin etapes/table_unique absent de l'objet).",
                             h0, fixed = TRUE) && !grepl(esc(ma), h0, fixed = TRUE),
             octets = identical(ecrire_rapport(X), ecrire_rapport(construire(plan_u())))))
+})
+
+# --- G. Cohérence de nature unique (#492 ; ADR 0022, points 7.1 à 7.4 et 15.3) ------------
+
+# Textes (h1) et (h2) d'actuary-approfondi (ADR 0022, point 15.3), mot pour mot.
+H1_FINALE <- "tables finales par sexe (recalculées depuis les étapes ; x$table est la table unique), zone fermée comprise"
+H1_UNIQUE <- "table unique construite par l'outil (x$table), combinaison des tables finales par sexe"
+H2_FINALE <- paste("état de l'âge dans la table finale du sexe (estimee, remplacee, extrapolee, fin_de_table), recopié des",
+                   "tables finales par sexe ; NA sur les lignes des natures construite et reference ; sur les lignes de",
+                   "nature unique, état de la table unique (statut de nature unique)")
+H2_UNIQUE <- paste("état de l'âge dans la table unique construite par l'outil, recopié de x$table : fin_de_table au plus",
+                   "grand ω ; sinon l'état le plus éloigné de l'observation parmi les sexes qui contribuent à l'âge ;",
+                   "estimee : la valeur ne dépend que de valeurs à l'état estimee des tables finales par sexe ; NA sur",
+                   "les lignes des natures construite et reference")
+H5_DIFFERENCES <- paste("en zone fermée des tables finales par sexe, des différences premières non croissantes sont",
+                        "attendues par la forme aux très grands âges (Lignes directrices, chap. 4, II.1, p. 37 : exception",
+                        "des âges très élevés) ; s'y ajoutent, aux âges de raccordement des sexes, la rencontre d'une valeur",
+                        "estimée et d'une valeur de la loi de fermeture, et, sous une combinaison en l_x, la variation de la",
+                        "part implicite des hommes et la fin de table du sexe dont ω est le plus petit ; aucun verdict")
+H3_REGULARITE <- paste("S_z non évalué sur la table de nature unique : les sauts en ω, et à l'âge de fin de table du sexe",
+                       "dont ω est le plus petit, y domineraient")
+statut_de <- function(cr, table, grandeur, nature) {
+  st <- cr$parametres$statuts
+  st$statut[st$table == table & st$grandeur == grandeur & st$nature == nature]
+}
+# Appel direct de la fonction d'étape (tables de référence absentes, ordre 1,
+# plage des deux premiers âges) ; `finale` et `unique` écrits à la main.
+coh <- function(construite, segmentation, ov, os, oi, finale = NULL, unique = NULL)
+  tablexp:::calculer_coherence_regularite(construite, list(), segmentation, c(0, 1), 1, ov, os, oi,
+                                          "dernier_anniversaire", finale = finale, unique = unique)
+# Table unique (liste x$table réduite aux éléments lus) d'une combinaison
+# cb() par segment.
+tu_de <- function(l) {
+  v <- do.call(rbind, lapply(names(l), function(s)
+    data.frame(transition = "vivant -> deces", segment = s, age = l[[s]]$age, qx = l[[s]]$qx, etat = l[[s]]$etat,
+               stringsAsFactors = FALSE)))
+  list(cles = c("transition", "segment"), valeurs = v)
+}
+fin_de <- function(l) do.call(rbind, lapply(names(l), function(k) {
+  s <- strsplit(k, ".", fixed = TRUE)[[1L]]
+  data.frame(sexe = s[1L], segment = s[2L], age = seq_along(l[[k]]) - 1L, qx = l[[k]],
+             etat = c(rep("estimee", length(l[[k]]) - 1L), "fin_de_table"), stringsAsFactors = FALSE)
+}))
+
+verifier("TU10 (P) voie A, nature unique (ADR 0022, points 7.1 à 7.3) : séries recopiées de x$table (qx et etat identical()), étendue 40 à 115, après la nature finale ; aucune ligne de régularité de nature unique ; parametres$tables : construite, finale, unique, noms (h1) mot pour mot ; statuts = STATUTS_COHERENCE_REGULARITE, puis ceux de la nature finale avec le statut d'etat (h2), puis STATUTS_UNIQUE_COHERENCE (etat (h2), différences premières, S_z (h3) mot pour mot ; textes visés par actuary) ; ordre sur sexe : synthèse sans_objet sur la nature unique ; décomptes unique_* ; aucun avertissement de l'étape ; rapport figé : nom de la nature unique restitué (valeurs calculées à la main ; mutation : nature unique non évaluée)", {
+  cr <- XC$etapes$coherence_regularite
+  a <- cr$resultat$ages; u <- a$nature == "unique"
+  syn <- cr$resultat$ordre_segments_synthese
+  sf <- tablexp:::STATUTS_FINALE_COHERENCE
+  sf$statut[sf$table == "ages" & sf$grandeur == "etat"] <- tablexp:::texte_moteur(H2_FINALE)
+  tous(list(series = identical(a$qx[u], XC$table$valeurs$qx) && identical(a$etat[u], XC$table$valeurs$etat) &&
+              identical(a$age[u], 40:115) && identical(unique(a$nature), c("construite", "finale", "unique")) &&
+              all(a$segment[u] == "sans segmentation"),
+            regularite = !any(cr$resultat$regularite$nature == "unique"),
+            tables = identical(cr$parametres$tables$nature, c("construite", "finale", "unique")) &&
+              identical(cr$parametres$tables$nom[2:3], c(H1_FINALE, H1_UNIQUE)) &&
+              !any(grepl("table finale (x$table)", cr$parametres$tables$nom, fixed = TRUE)),
+            statuts = identical(cr$parametres$statuts, rbind(tablexp:::STATUTS_COHERENCE_REGULARITE, sf,
+                                                             tablexp:::STATUTS_UNIQUE_COHERENCE)) &&
+              identical(statut_de(cr, "ages", "etat", "finale"), H2_FINALE) &&
+              identical(statut_de(cr, "ages", "etat", "unique"), H2_UNIQUE) &&
+              identical(statut_de(cr, "ages", "differences_croissantes", "unique"), H5_DIFFERENCES) &&
+              identical(statut_de(cr, "regularite", "regularite", "unique"), H3_REGULARITE),
+            sexe = identical(syn$etat[syn$nature == "unique"], "sans_objet") &&
+              identical(syn$variable[syn$nature == "unique"], "sexe"),
+            decomptes = identical(cr$diagnostics$unique_segments_evalues, 1L) &&
+              identical(cr$diagnostics$unique_ages_evalues, 76L) &&
+              identical(cr$diagnostics$unique_ordre_segments_sans_objet, 1L) &&
+              identical(cr$diagnostics[names(XC0$etapes$coherence_regularite$diagnostics)],
+                        XC0$etapes$coherence_regularite$diagnostics),
+            avertissements = !any(XC$avertissements$etape == "coherence_regularite"),
+            rapport = grepl(esc(H1_UNIQUE), html(XC), fixed = TRUE)))
+})
+verifier("TU10 (P) sans l'étape table_unique, nom et statut d'etat de la nature finale inchangés (NOM_TABLE_FINALE, « recopié de x$table ») et aucune nature unique ; sans fermeture, voie A : nature unique après la table construite, sans nature finale, colonne etat NA sur la table construite (valeurs calculées à la main ; mutation : variante choisie sans tester la présence de la table unique)", {
+  c0 <- XC0$etapes$coherence_regularite
+  xs <- construire(plan_u(coherence = COH, fermeture = NULL))
+  cs <- xs$etapes$coherence_regularite
+  as_ <- cs$resultat$ages
+  tous(list(inchange = identical(c0$parametres$tables$nom[2L], tablexp:::NOM_TABLE_FINALE) &&
+              grepl("recopié de x$table ;", statut_de(c0, "ages", "etat", "finale"), fixed = TRUE) &&
+              !any(c0$resultat$ages$nature == "unique") && !any(c0$parametres$statuts$nature == "unique"),
+            sans_fermeture = identical(cs$parametres$tables$nature, c("construite", "unique")) &&
+              identical(unique(as_$nature), c("construite", "unique")) &&
+              all(is.na(as_$etat[as_$nature == "construite"])) &&
+              identical(as_$qx[as_$nature == "unique"], xs$table$valeurs$qx) &&
+              !any(cs$parametres$statuts$nature == "finale")))
+})
+verifier("TU10 (P) test 9 de la spécification (§ 9) : le contre-exemple exact du § 2.3 (q^H = 0,5 aux deux âges, q^F = 0 puis 0,01, w = 0,5) rend sur la nature unique une décroissance restituée (croissance FALSE à l'âge 0, q^U 0,25 puis 0,1733...), décompte unique_croissance_en_defaut = 1, sans verdict ni avertissement ; la nature finale (tables par sexe) ne présente aucun défaut de croissance (valeurs calculées à la main ; mutation : nature unique non évaluée)", {
+  r <- cb(0:2, c(0.5, 0.5, 1), rep("estimee", 3L), 0:2, c(0, 0.01, 1), rep("estimee", 3L), "lx", 0.5, 0L, 1, "aucun")
+  fin <- data.frame(sexe = rep(c("H", "F"), each = 3L), age = rep(0:2, 2L), qx = c(0.5, 0.5, 1, 0, 0.01, 1),
+                    etat = rep(c("estimee", "estimee", "fin_de_table"), 2L), stringsAsFactors = FALSE)
+  uni <- list(cles = "transition", valeurs = data.frame(transition = "vivant -> deces", age = r$age, qx = r$qx,
+                                                       etat = r$etat, stringsAsFactors = FALSE))
+  cr <- coh(fin[fin$age <= 1L, ], "sexe", character(0), character(0), character(0), finale = list(valeurs = fin),
+            unique = uni)
+  a <- cr$resultat$ages; u <- a$nature == "unique"
+  tous(list(decroissance = identical(a$croissance[u][1L], FALSE) && abs(a$qx[u][1L] - 0.25) <= 1e-15 &&
+              a$qx[u][2L] < a$qx[u][1L],
+            decompte = identical(cr$diagnostics$unique_croissance_en_defaut, 1L) &&
+              identical(cr$resultat$coherence$croissance_ages_en_defaut[cr$resultat$coherence$nature == "unique"], "0") &&
+              identical(cr$diagnostics$finale_croissance_en_defaut, 0L),
+            sans_verdict = identical(nrow(cr$avertissements), 0L) && !any(grepl("verdict", names(cr$resultat))) &&
+              !any(grepl("verdict", names(cr$diagnostics)))))
+})
+verifier("TU10 (P) omega distincts (réserve d'actuary, ADR 0022, point 7.3) : omega_H = 1 < omega_F = 3, w = 0,5 : q^U = 0,6 au plus petit omega (part pi_1 = 0,5 de la convention q = 1 des hommes), puis q^U = q^F = 0,3 : décroissance restituée sur la nature unique, sans verdict ni avertissement ; statut « omega distincts » restitué (valeurs calculées à la main)", {
+  r <- cb(0:1, c(0.1, 1), c("estimee", "fin_de_table"), 0:3, c(0.1, 0.2, 0.3, 1), c(rep("estimee", 3L), "fin_de_table"),
+          "lx", 0.5, 0L, 1, "aucun")
+  uni <- list(cles = "transition", valeurs = data.frame(transition = "vivant -> deces", age = r$age, qx = r$qx,
+                                                       etat = r$etat, stringsAsFactors = FALSE))
+  cons <- data.frame(sexe = rep(c("H", "F"), each = 2L), age = rep(0:1, 2L), qx = c(0.1, 0.2, 0.1, 0.2))
+  cr <- coh(cons, "sexe", character(0), character(0), character(0), unique = uni)
+  a <- cr$resultat$ages; u <- a$nature == "unique"
+  tous(list(valeurs = abs(a$qx[u][2L] - 0.6) <= 1e-15 && abs(a$qx[u][3L] - 0.3) <= 1e-15,
+            decroissance = identical(a$croissance[u][2L], FALSE) &&
+              identical(cr$resultat$coherence$croissance_ages_en_defaut[cr$resultat$coherence$nature == "unique"], "1"),
+            statut = identical(length(statut_de(cr, "ages", "qx", "unique")), 1L) &&
+              grepl("aucun verdict", statut_de(cr, "ages", "qx", "unique"), fixed = TRUE),
+            sans_verdict = identical(nrow(cr$avertissements), 0L)))
+})
+verifier("TU10 (P) II.3 sur la nature unique, contre-exemples exacts d'actuary (F (c), M807) : en q_x, segment a (q^H 0,02 ; q^F 0,01 ; w 0,9) -> 0,019 et b (0,03 ; 0,015 ; w 0,1) -> 0,0165 ; en l_x, w = 0,5, âge 0 : a (0,1 ; 0,1), b (0,9 ; 0,1), âge 1 : a et b (0,5 ; 0,1) -> q^U_1 = 0,30 (a) et 0,14 (b) ; ordre déclaré segment b >= a vérifié sur les tables par sexe (nature finale, aucun défaut), en défaut sur la nature unique (aux deux âges en q_x, à l'âge 1 en l_x), restitué sans verdict ; ordre sur sexe : sans_objet sur la nature unique, évalué sur la nature finale (valeurs calculées à la main ; mutation : II.3 non évalué sur la nature unique)", {
+  # En q_x : deux âges de mêmes taux, fin de table hors plage (âge 2).
+  fq <- fin_de(list(H.a = c(0.02, 0.02, 1), F.a = c(0.01, 0.01, 1), H.b = c(0.03, 0.03, 1), F.b = c(0.015, 0.015, 1)))
+  pr <- function(h, f, w) cb(0:2, h, c("estimee", "estimee", "fin_de_table"), 0:2, f, c("estimee", "estimee", "fin_de_table"),
+                             "qx", w)
+  uq <- tu_de(list(a = pr(c(0.02, 0.02, 1), c(0.01, 0.01, 1), 0.9), b = pr(c(0.03, 0.03, 1), c(0.015, 0.015, 1), 0.1)))
+  ov <- c("sexe", "segment"); os <- c("H", "b"); oi <- c("F", "a")
+  sg <- c("sexe", "segment")
+  cq <- coh(fq[fq$age <= 1L, ], sg, ov, os, oi, finale = list(valeurs = fq), unique = uq)
+  # En l_x : w = 0,5, x0 = 0, L0 = 1, sans arrondi.
+  fl <- fin_de(list(H.a = c(0.1, 0.5, 1), F.a = c(0.1, 0.1, 1), H.b = c(0.9, 0.5, 1), F.b = c(0.1, 0.1, 1)))
+  pl <- function(h, f) cb(0:2, h, c("estimee", "estimee", "fin_de_table"), 0:2, f, c("estimee", "estimee", "fin_de_table"),
+                          "lx", 0.5, 0L, 1, "aucun")
+  ul <- tu_de(list(a = pl(c(0.1, 0.5, 1), c(0.1, 0.1, 1)), b = pl(c(0.9, 0.5, 1), c(0.1, 0.1, 1))))
+  cl <- coh(fl[fl$age <= 1L, ], sg, ov, os, oi, finale = list(valeurs = fl), unique = ul)
+  q1 <- function(u, s) u$valeurs$qx[u$valeurs$segment == s & u$valeurs$age == 1L]
+  syn <- function(cr, nat, v) { s <- cr$resultat$ordre_segments_synthese; s[s$nature == nat & s$variable == v, ] }
+  tous(list(qx = abs(uq$valeurs$qx[1L] - 0.019) <= 1e-15 && abs(uq$valeurs$qx[4L] - 0.0165) <= 1e-15,
+            lx = abs(q1(ul, "a") - 0.3) <= 1e-15 && abs(q1(ul, "b") - 0.14) <= 1e-15,
+            finale = all(syn(cq, "finale", "segment")$ages_en_defaut == 0L) &&
+              all(syn(cl, "finale", "segment")$ages_en_defaut == 0L) && identical(nrow(syn(cq, "finale", "segment")), 2L),
+            unique_q = identical(syn(cq, "unique", "segment")$liste_ages_en_defaut, "0, 1"),
+            unique_l = identical(syn(cl, "unique", "segment")$liste_ages_en_defaut, "1") &&
+              identical(syn(cl, "unique", "segment")$autres, "sans autre variable"),
+            sexe = identical(syn(cq, "unique", "sexe")$etat, "sans_objet") &&
+              identical(syn(cq, "finale", "sexe")$etat, c("produite", "produite")),
+            decompte = identical(cl$diagnostics$unique_ordre_segments_en_defaut, 1L) &&
+              identical(cl$diagnostics$finale_ordre_segments_en_defaut, 0L),
+            etats = all(c("etat_superieure", "etat_inferieure") %in% names(cl$resultat$ordre_segments)),
+            sans_verdict = identical(nrow(cq$avertissements), 0L) && identical(nrow(cl$avertissements), 0L)))
+})
+verifier("TU10 (P) II.1 sous combinaison_qx (F (d), ADR 0022, point 7.3) : la nature unique est évaluée aussi sous la combinaison en q_x, séries recopiées de x$table (qx identical()), étendue 40 à 112 ; et, construction segmentée sans fermeture (sexe, segment), ordre sur segment évalué sur la nature unique aux âges communs (produite, segment a contre b), ordre sur sexe sans_objet (valeurs calculées à la main)", {
+  xq <- construire(plan_u(TUQ, fe(age_fin_table = c(112, 112)), coherence = COH))
+  aq <- xq$etapes$coherence_regularite$resultat$ages
+  coh_s <- modifier(COH, ordre_variable = c("sexe", "segment"), ordre_superieur = c("H", "a"), ordre_inferieur = c("F", "b"))
+  xs <- construire(plan_u(tu(cle_segment = c("b", "a"), poids_hommes = c(0.55, 0.6), provenance_poids_hommes = c("y", "x"),
+                             age_depart = c(50, 40)), fermeture = NULL, segmentation = c("sexe", "segment"),
+                          coherence = coh_s), JEU_S, ROLES_S)
+  s <- xs$etapes$coherence_regularite$resultat$ordre_segments_synthese
+  su <- s[s$nature == "unique", ]
+  tous(list(qx = identical(aq$qx[aq$nature == "unique"], xq$table$valeurs$qx) &&
+              identical(aq$age[aq$nature == "unique"], 40:112),
+            segments = identical(su$variable, c("sexe", "segment")) && identical(su$etat, c("sans_objet", "produite")) &&
+              identical(su$ages_examines[2L], 51L) &&
+              identical(unique(xs$etapes$coherence_regularite$resultat$ages$segment[
+                xs$etapes$coherence_regularite$resultat$ages$nature == "unique"]), c("segment = a", "segment = b"))))
 })

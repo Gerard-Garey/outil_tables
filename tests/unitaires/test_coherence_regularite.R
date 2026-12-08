@@ -472,7 +472,8 @@ verifier("G rapport figé : section etape_coherence_regularite entre etape_homog
   tous(list(ordre = identical(ids[k + c(-1L, 1L)], c("etape_homogeneite", "etape_validation")),
             titre = grepl(e(paste("Étape coherence_regularite : cohérence des taux et régularité de la table construite",
                                   "et des tables de référence déclarées, cohérence des taux de la table finale sous une",
-                                  "fermeture (Lignes directrices, chap. 4, II et III.1)")), h, fixed = TRUE),
+                                  "fermeture et de la table unique sous une combinaison (Lignes directrices, chap. 4, II",
+                                  "et III.1)")), h, fixed = TRUE),
             mentions = all(vapply(c("coherence_portee", "coherence_comparaison", "coherence_convention"), function(n)
               grepl(paste0("<p>", e(m[[n]]), "</p>"), h, fixed = TRUE), NA)),
             table = grepl("<caption><code>etapes/coherence_regularite/resultat/regularite</code>", h, fixed = TRUE),
