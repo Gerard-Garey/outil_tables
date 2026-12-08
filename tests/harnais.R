@@ -21,6 +21,10 @@
 #                                     point 6.1) avant identical().
 #    cat_octets(...)                  cat() dont la sortie console (file = "")
 #                                     est écrite en octets bruts (#170, #488).
+#    avec_duree(ligne, duree, parenthese = TRUE, chiffres = 1L)
+#                                     ligne du constat augmentée de la durée
+#                                     mesurée, pour l'écrire (cat) ; le nom
+#                                     du test reste la ligne sans durée (#487).
 #    installer_tablexp()              installe l'arbre de travail dans une
 #                                     bibliothèque temporaire et attache
 #                                     tablexp depuis elle.
@@ -63,6 +67,19 @@
 #  option invalide, bilan en échec) passent runLast = FALSE : leur propre
 #  message d'échec n'est pas suivi de celui de la garde.
 #
+#  Nom de test stable (#487) : le nom d'un test est son identité, il ne
+#  contient pas de durée mesurée. .enregistrer() compte un ECHEC pour tout nom
+#  qui en contient une (motif MOTIF_DUREE_MESUREE : un nombre décimal à
+#  point suivi de « s », « 0.9 s », « 12.4 s) »), quel que soit le statut du
+#  test : les triplets (fichier, test, statut) de deux exécutions se
+#  comparent alors tels quels. La durée s'écrit à part (avec_duree()). Limites :
+#  une durée écrite sans point décimal (« 12 s ») n'est pas reconnue, ni la
+#  durée d'une autre unité ; le « s » n'est reconnu que suivi d'une espace, de
+#  « ) », « ; », « , » ou de la fin du nom (point final facultatif) : « 1.5 s: »
+#  ou « 1.5 s] » passent, « 1.5 série », « 2.5 s.e. » ne sont pas des durées
+#  (le motif s'applique octet par octet, useBytes = TRUE : aucune classe
+#  [:alpha:], qui laisserait passer l'octet de tête d'une lettre accentuée).
+#
 #  echec_attendu(nom, issue, expr, motif = NULL, erreur_quelconque = FALSE) :
 #  une erreur qui n'est pas un refus_tablexp (du motif donné) est un ECHEC,
 #  sauf erreur_quelconque = TRUE ; bilan() décompte les natures.
@@ -91,6 +108,26 @@
 
 MOTIF_ISSUE <- "^#[0-9]+$"
 
+# Durée mesurée dans un nom de test (#487) : « 0.9 s », « 12.40 s) » ; les
+# durées-bornes écrites en dur (« 5 s », « 2,5 s ») ne correspondent pas. Le
+# « s » doit être suivi d'une espace, de « ) », « ; », « , », ou d'une fin de
+# nom (avec un point final facultatif) : appliqué avec useBytes = TRUE, un
+# « [^[:alpha:]] » prendrait l'octet de tête d'une lettre accentuée (0xC3) pour
+# un non-alphabétique (« 1.5 série » serait une durée).
+MOTIF_DUREE_MESUREE <- "[0-9][.][0-9]+ s([ ),;]|[.]?$)"
+
+# Ligne de constat avec sa durée : « ligne » sans durée, que verifier() prend
+# pour nom, devient « ligne ; D s) » si elle se termine par la parenthèse
+# fermante du constat (parenthese = TRUE : elle est remplacée), « ligne ; D s »
+# sinon. Le nom reste sans durée (#487).
+avec_duree <- function(ligne, duree, parenthese = TRUE, chiffres = 1L) {
+  d <- sprintf("%s s", formatC(duree, format = "f", digits = chiffres))
+  if (isTRUE(parenthese)) {
+    stopifnot(endsWith(ligne, ")"))
+    paste0(substr(ligne, 1L, nchar(ligne) - 1L), " ; ", d, ")")
+  } else paste0(ligne, " ; ", d)
+}
+
 # Sortie console en octets bruts (#170, #488) : hors UTF-8, cat() écrit
 # « <U+00E9> » pour une chaîne marquée UTF-8 (littéral lu par
 # analyser_fichier(), nom de test) ; le marquage UTF-8 est retiré (remède
@@ -118,6 +155,13 @@ fichier_courant <- function(nom) {
   if (!is.character(nom) || length(nom) != 1L || is.na(nom))
     stop("nom d'assertion : une chaîne de longueur 1 est exigée")
   if (!is.character(message) || length(message) != 1L) message <- paste(message, collapse = " ; ")
+  # Nom stable (#487) : un nom qui contient une durée mesurée est un ECHEC.
+  if (grepl(MOTIF_DUREE_MESUREE, nom, useBytes = TRUE)) {
+    statut <- "ECHEC"
+    message <- paste0("nom de test qui contient une durée mesurée (identité instable d'une exécution à l'autre) ; ",
+                      "la durée s'écrit à part (avec_duree()), le nom reste sans durée",
+                      if (nzchar(message)) paste0(" ; ", message) else "")
+  }
   i <- nrow(.harnais$lignes) + 1L
   .harnais$lignes[i, ] <- list(.harnais$fichier, nom, statut, message, nature)
   marque <- switch(statut, OK = "ok", ECHEC = "ECHEC", ATTENDU = "attendu",

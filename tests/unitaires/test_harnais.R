@@ -379,6 +379,43 @@ verifier("proche() : NaN égal à NaN, NA égal à NA",
 r <- temoin(c('verifier(c("a", "b"), TRUE)', "bilan()"))
 verifier("témoin : nom d'assertion de longueur 2 -> code non nul", r$statut != 0L)
 
+# --- nom de test sans durée mesurée (#487) -----------------------------------
+
+# Un nom qui contient une durée mesurée (nombre décimal à point suivi de « s »)
+# est un ECHEC, quel que soit le résultat de l'expression, y compris pour un
+# échec attendu ; les bornes écrites en dur (entier, virgule décimale) passent.
+# Les noms ci-dessous sont des littéraux de témoins : aucun ne contient lui-même
+# une durée à point décimal suivie de « s ».
+r <- temoin(c('verifier(sprintf("constat ; graine 1 ; %.1f s)", 0.9), TRUE)', "bilan()"))
+verifier("témoin : nom qui contient une durée mesurée en fin de parenthèse -> code non nul, 1 échec, message explicite",
+         r$statut != 0L && grepl("; 1 échec(s) ;", ligne_bilan(r), fixed = TRUE, useBytes = TRUE) &&
+           any(grepl("durée mesurée", r$sortie, fixed = TRUE, useBytes = TRUE)))
+r <- temoin(c('verifier(sprintf("constat ; %.2f s", 12.4), TRUE)', "bilan()"))
+verifier("témoin : nom qui se termine par une durée mesurée -> code non nul", r$statut != 0L)
+r <- temoin(c('verifier(sprintf("C3a (valeur calculée, %.2f s) = spécification", 0.05), TRUE)', "bilan()"))
+verifier("témoin : nom qui contient une durée mesurée au milieu -> code non nul", r$statut != 0L)
+r <- temoin(c('echec_attendu(sprintf("défaut ; %.1f s", 3.1), "#8", FALSE)', "bilan()"))
+verifier("témoin : échec attendu dont le nom contient une durée mesurée -> code non nul", r$statut != 0L)
+r <- temoin(c('verifier("python3 dort 5 s, délai 1 s ; texte « n.n s » (2,5 s) ; 30 s par appel ; 5 s)", TRUE)',
+              'verifier("seconde : 1.5 secondes de borne", TRUE)', "bilan()"))
+verifier("témoin : bornes écrites en dur (entier, virgule décimale, mot « secondes ») -> code 0",
+         r$statut == 0L && grepl("; 0 échec(s) ;", ligne_bilan(r), fixed = TRUE, useBytes = TRUE))
+r <- temoin(c('verifier("seuil 1.5 série ; écart 2.5 s.e. ; v 1.5 sé ; 0.5 sd", TRUE)', "bilan()"))
+verifier("témoin : « 1.5 série », « 2.5 s.e. », « 1.5 sé », « 0.5 sd » ne sont pas des durées -> code 0",
+         r$statut == 0L && grepl("; 0 échec(s) ;", ligne_bilan(r), fixed = TRUE, useBytes = TRUE))
+verifier("MOTIF_DUREE_MESUREE : durées reconnues (fin, espace, virgule, parenthèse, point-virgule, point final), faux amis écartés",
+         all(grepl(MOTIF_DUREE_MESUREE, c("c 1.5 s", "c 1.5 s,", "c 1.5 s)", "c ; 0.9 s)", "c 1.5 s ;", "c 1.5 s."), useBytes = TRUE)) &&
+           !any(grepl(MOTIF_DUREE_MESUREE, c("seuil 1.5 sé", "v 1.5 série", "R 4.3.3 sur", "0.5 sd", "écart 2.5 s.e.", "5 s", "2,5 s"), useBytes = TRUE)))
+verifier("avec_duree() : durée insérée avant la parenthèse finale, ou ajoutée en fin sans parenthèse",
+         identical(avec_duree("constat (a ; b)", 1.234), "constat (a ; b ; 1.2 s)") &&
+           identical(avec_duree("constat (a ; b)", 1.234, chiffres = 2L), "constat (a ; b ; 1.23 s)") &&
+           identical(avec_duree("constat (a ; b)", 1.234, parenthese = FALSE), "constat (a ; b) ; 1.2 s"))
+verifier("avec_duree() : la ligne sans durée, sans parenthèse finale, est refusée si parenthese = TRUE",
+         inherits(tryCatch(avec_duree("constat", 1), error = function(e) e), "error"))
+verifier("avec_duree() : la ligne qu'elle rend n'est pas un nom admis, la ligne qu'elle prend en est un",
+         grepl(MOTIF_DUREE_MESUREE, avec_duree("constat (a)", 0.9), useBytes = TRUE) &&
+           !grepl(MOTIF_DUREE_MESUREE, "constat (a)", useBytes = TRUE))
+
 # --- constats résiduels d'audit de #8 (R1, R4, R5, R6, valeurs d'echec_attendu)
 
 # R1 : bilan() neutralisé dans un fichier de test.

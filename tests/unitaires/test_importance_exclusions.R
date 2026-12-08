@@ -875,10 +875,10 @@ verifier("T3 (identité exacte) : retirés = construction du jeu propre - constr
 s26r <- de(I26$smr_comparateur_1, "total", "A")
 ligne <- sprintf(paste("T3 (identité exacte) : SMR = D_e / somme E^c_e mu^_r recalculé sur les cellules ; D_e = %d ;",
                        "A = %.3f ; SMR = %.2f [%.2f ; %.2f] ; f = %.3f (spécification : 1 105 / 55,581 = 19,88,",
-                       "[18,73 ; 21,09], f = 0,053) ; %.1f s"),
+                       "[18,73 ; 21,09], f = 0,053)"),
                  as.integer(s26r$observes), s26r$attendus, s26r$smr, s26r$borne_inf_exacte, s26r$borne_sup_exacte,
-                 s26r$rapport_variance, duree_26)
-cat("  ", ligne, "\n", sep = "")
+                 s26r$rapport_variance)
+cat("  ", avec_duree(ligne, duree_26, parenthese = FALSE), "\n", sep = "")
 verifier(ligne, {
   c_ <- I26$cellules_niveau_a[I26$cellules_niveau_a$ensemble == "total", ]
   b <- x26$etapes$brut$resultat$poisson
