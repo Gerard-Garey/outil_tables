@@ -1,3 +1,1 @@
 type,nom,issue,motif
-entree,fonctions-fermeture:ETATS_INFORMATIVITE_SEXE,#484,"définition ajoutée au module fermeture par #484 (table unique, voie B, lignes sans sexe) ; documentée par docwriter en fin de branche (règle 9)"
-entree,fonctions-donnees:ligne_sexe_unites,#484,"définition ajoutée au module donnees par #484 (sexe d'une unité mi-renseignée, (E-1)) ; documentée par docwriter en fin de branche (règle 9)"
