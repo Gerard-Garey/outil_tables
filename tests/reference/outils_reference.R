@@ -15,7 +15,7 @@
 #  dans une session ni UTF-8 ni latin-1 est refusée, jamais convertie).
 #
 #  - plans_reference(), jeu_reference(), jeu_reference_defauts(),
-#    agregats_reference(), stocks_reference() : plans R1 à R17 et entrées de
+#    agregats_reference(), stocks_reference() : tous les plans de plans_reference() et entrées de
 #    référence (points
 #    4.1 et 4.3 ; R6 : première annotation, (b) ; R7 : #32 ; R8 : #166, avec `tables_reference`, table importée en
 #    valeurs littérales ; R9 : #166, avec `entree`, une entrée par plan,
