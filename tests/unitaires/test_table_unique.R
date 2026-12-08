@@ -1230,6 +1230,43 @@ verifier("TU12 (P) (E-2) états (ADR 0022, points 6.4 et 15.4 ; reprise : compar
                               c("produite", "aucune_ligne_non_renseignee", "comparateur_absent", "attendus_nuls",
                                 "exposition_centrale_absente"))))
 })
+# Textes de statut du diagnostic sous exposition_centrale_absente (avis
+# d'actuary du 08/12/2026, C2 ; #484), mot pour mot.
+INF_ABSENTE <- paste("diagnostic de l'informativité de l'absence du sexe, par segment, standardisé au grain de la table",
+                     "d'exposition du plan (âge et, sous une table par année, année) : O = événements des lignes sans sexe",
+                     "aux cellules où E^c_R > 0 (décompte exact) ; A = somme sur ces cellules de E^c_NR m^, m^ = D_R /",
+                     "E^c_R taux de Poisson des lignes renseignées (hommes et femmes) de la cellule, comparateur estimé,",
+                     "calcul en flottant ; une cellule où D_R = 0 contribue 0 à A ; cellules où E^c_R = 0 : événements",
+                     "et exposition centrale des lignes sans sexe restitués à part (hors_comparateur), hors de O et de A ;",
+                     "rapport O/A ; sous l'état exposition_centrale_absente, aucune cellule n'est classée faute",
+                     "d'exposition centrale : O = événements des lignes sans sexe sommés sur toutes les cellules",
+                     "(décompte exact), exposition centrale des lignes sans sexe, A, rapport, bornes et colonnes",
+                     "hors_comparateur à NA ; aucun verdict")
+ETAT_ABSENTE <- paste("exposition_centrale_absente (table d'exposition sans exposition centrale : O restitué, sommé sur",
+                      "toutes les cellules ; attendus, rapport, bornes et colonnes hors_comparateur à NA, aucun attendu",
+                      "binomial substitué)")
+verifier("TU12 (N) (E-2) agrégats sans exposition centrale sous la voie B, par construire_table() (brut binomial, lissage wh_quadratique sur E^i ; avis d'actuary, C2) : état exposition_centrale_absente, O = somme exacte des décès des lignes sans sexe sur toutes les cellules (48), exposition centrale, attendus, rapport, bornes et colonnes hors_comparateur NA ; textes de statut informativite_sexe (entier) et etat_informativite (parenthèse de exposition_centrale_absente) mot pour mot (valeurs calculées à la main ; mutation : O restreint aux cellules où E^c_R > 0, soit 0)", {
+  j <- JEU_NA[c("sexe", "age", "evenements", "exposition_initiale")]
+  ro <- ROLES[c("sexe", "age", "evenements", "exposition_initiale")]
+  p <- plan_b()
+  p$etapes$brut$estimateurs <- "binomial"
+  p$etapes$positionnement <- NULL
+  p$etapes$lissage <- list(methode = "wh_quadratique", plage_ages = c(40, 90), ordre_difference = 2,
+                           critere_lissage = "declare", ponderation = "exposition", parametre_lissage = 100)
+  p$etapes <- p$etapes[c("donnees", "exposition", "brut", "lissage", "table_unique")]
+  x <- construire_table(j, ro, p)
+  ia <- x$etapes$table_unique$resultat$informativite_sexe
+  st <- x$etapes$table_unique$parametres$statuts
+  na <- c("exposition_centrale_non_renseigne", "attendus", "rapport_oa", "borne_inf", "borne_sup",
+          "evenements_hors_comparateur", "exposition_centrale_hors_comparateur")
+  tous(list(etat = identical(ia$etat, "exposition_centrale_absente"),
+            o = identical(ia$evenements_non_renseigne, 48L) &&
+              identical(ia$evenements_non_renseigne, as.integer(sum(JEU_NA$evenements[is.na(JEU_NA$sexe)]))),
+            na = all(vapply(na, function(k) length(ia[[k]]) == 1L && is.na(ia[[k]]), NA)),
+            statut = identical(st$statut[st$grandeur == "informativite_sexe"], INF_ABSENTE),
+            etat_statut = endsWith(st$statut[st$grandeur == "etat_informativite"], ETAT_ABSENTE) &&
+              !grepl("attendus non calcul", st$statut[st$grandeur == "etat_informativite"], fixed = TRUE)))
+})
 verifier("TU12 (N) motifs du sexe sous la voie B (réponse (f) d'actuary ; E2.4, E2.7) : sexe_hors_modalites (« X ») et tete_sexe_incoherent (H puis F dans une tête) refusés (ligne_invalide) ; unite_sexe_incoherent (stocks, H puis F) refusé ; hors de la voie B, sexe_manquant inchangé : refus sous la voie A (segmentation sexe), sous un plan sans l'étape (rôle sexe hors de la segmentation) et sous un plan segmenté par sexe (mutation : condition étendue aux autres motifs du sexe, ou portée à tout plan)", {
   jx <- JEU_M; jx$sexe[1L] <- "X"
   t2 <- JEU_M$id_tete[MULTI_M][1L]; jt <- JEU_M; l <- which(jt$id_tete == t2); jt$sexe[l] <- c("H", rep("F", length(l) - 1L))
