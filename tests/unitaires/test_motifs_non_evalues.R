@@ -55,22 +55,42 @@ CEM_SPECIFICATION <- data.frame(
                  "segment")),
   segmentation = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, "segment", NA, "segment"),
   etat_de = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, "tete", NA, NA),
+  # #484 (ADR 0022, points 6.2 et 6.4 ; E2.7) : sexe_manquant seul n'est pas
+  # évalué sous la voie B de la table unique, rôle sexe déclaré.
+  sexe_table_unique = c(FALSE, FALSE, FALSE, TRUE, rep(FALSE, 12L)),
   stringsAsFactors = FALSE)
-verifier("CONDITIONS_EVALUATION_MOTIFS = table de la spécification, § 2 (valeur écrite à la main, identical()) : motifs, rôles, segmentation, etat_de",
+verifier("CONDITIONS_EVALUATION_MOTIFS = table de la spécification, § 2 (valeur écrite à la main, identical()) : motifs, rôles, segmentation, etat_de, sexe_table_unique (#484)",
          identical(CEM, CEM_SPECIFICATION))
 verifier("motifs_non_evalues (valeur écrite à la main) : motif absent de la table toujours évalué ; tous évalués : character(0) nommé", {
-  r <- mne(c("entree_manquante", "age_manquant"), c(date_entree = "e"), character(0), "tete")
+  r <- mne(c("entree_manquante", "age_manquant"), c(date_entree = "e"), character(0), "tete", FALSE)
   identical(r, stats::setNames(character(0), character(0)))
 })
-verifier("motifs_non_evalues : condition qui lit un argument NULL (segmentation ou etat_de) : erreur de programmation, pas un refus ni une évaluation présumée", {
-  e1 <- tryCatch({ mne("tete_segment_incoherent", c(id_tete = "t", segment = "g"), NULL, "tete"); NULL },
+verifier("motifs_non_evalues : condition qui lit un argument NULL (segmentation, etat_de ou, #484, sexe_table_unique) : erreur de programmation, pas un refus ni une évaluation présumée", {
+  e1 <- tryCatch({ mne("tete_segment_incoherent", c(id_tete = "t", segment = "g"), NULL, "tete", FALSE); NULL },
                  error = function(e) e)
-  e2 <- tryCatch({ mne("tete_segment_incoherent", c(id_tete = "t", segment = "g"), "segment", NULL); NULL },
+  e2 <- tryCatch({ mne("tete_segment_incoherent", c(id_tete = "t", segment = "g"), "segment", NULL, FALSE); NULL },
                  error = function(e) e)
-  ok <- mne("sexe_manquant", c(sexe = "s"), NULL, NULL)
-  !is.null(e1) && !is.null(e2) && !inherits(e1, "refus_tablexp") && !inherits(e2, "refus_tablexp") &&
+  e3 <- tryCatch({ mne("sexe_manquant", c(sexe = "s"), character(0), "tete", NULL); NULL }, error = function(e) e)
+  ok <- mne("sexe_manquant", c(sexe = "s"), NULL, NULL, FALSE)
+  ok3 <- mne("sexe_hors_modalites", c(sexe = "s"), NULL, NULL, NULL)
+  !is.null(e1) && !is.null(e2) && !is.null(e3) && !inherits(e1, "refus_tablexp") && !inherits(e2, "refus_tablexp") &&
+    !inherits(e3, "refus_tablexp") &&
     grepl("erreur de programmation", conditionMessage(e1), fixed = TRUE) &&
-    grepl("erreur de programmation", conditionMessage(e2), fixed = TRUE) && !length(ok)
+    grepl("erreur de programmation", conditionMessage(e2), fixed = TRUE) &&
+    grepl("erreur de programmation", conditionMessage(e3), fixed = TRUE) && !length(ok) && !length(ok3)
+})
+# Cause (4) (#484 ; ADR 0022, point 6.4 ; texte à viser par actuary).
+CAUSE_REGROUPEE <- paste("rôle « sexe » employé par l'étape table_unique sous la population regroupée : les lignes sans",
+                         "sexe sont gardées ; celles d'une tête ou d'une unité sans modalité valide sont restituées à part",
+                         "dans la structure par sexe (sexe non renseigné), les autres prennent la seule modalité valide de",
+                         "leur tête ou unité")
+verifier("motifs_non_evalues, voie B (#484 ; valeur écrite à la main) : sexe_table_unique = TRUE, rôle sexe déclaré -> sexe_manquant seul non évalué, cause (4) ; sexe_hors_modalites, tete_sexe_incoherent et unite_sexe_incoherent évalués (réponse (f)) ; rôle sexe non déclaré -> cause (1) seule ; FALSE -> sexe_manquant évalué (mutation : cause (4) sans le rôle, ou motif hors de la condition)", {
+  m <- c("sexe_manquant", "sexe_hors_modalites", "tete_sexe_incoherent", "unite_sexe_incoherent")
+  r <- mne(m, c(sexe = "s", id_tete = "t"), character(0), "tete", TRUE)
+  r0 <- mne(m, c(id_tete = "t"), character(0), "tete", TRUE)
+  identical(r, c(sexe_manquant = CAUSE_REGROUPEE)) &&
+    identical(unname(r0[["sexe_manquant"]]), "rôle « sexe » non déclaré") &&
+    !length(mne(m, c(sexe = "s", id_tete = "t"), character(0), "tete", FALSE))
 })
 
 # --- jeu de lignes : une défaillance par motif conditionné ----------------------
@@ -129,7 +149,7 @@ for (fac in parties(names(RL_FAC))) for (seg in parties(intersect(c("sexe", "seg
   for (tr in names(TRANS)) {
     ro <- roles_l(fac); p <- valeurs(TRANS[[tr]], PER, 0)
     r <- preparer(JL, ro, p, seg, MOTIFS_L, recette_de(ro))
-    non_ev <- mne(MOTIFS_L, ro, seg, p$transition$etat_de)
+    non_ev <- mne(MOTIFS_L, ro, seg, p$transition$etat_de, FALSE)
     nb_l <- nb_l + 1L
     if (!concordance(r, MOTIFS_L, non_ev, MOTIFS_L))
       ecarts_l <- c(ecarts_l, sprintf("{%s} / {%s} / %s", paste(fac, collapse = ","), paste(seg, collapse = ","), tr))
@@ -223,7 +243,7 @@ for (fac in parties(names(RA_FAC))) for (seg in parties(intersect(c("sexe", "seg
   for (tr in names(TRANS)) {
     ro <- c(RA_FAC[fac], RA_REQ); p <- valeurs(TRANS[[tr]], PER, 0)
     r <- preparer(JA, ro, p, seg, MOTIFS_A, recette_de(ro))
-    non_ev <- mne(MOTIFS_A, ro, seg, p$transition$etat_de)
+    non_ev <- mne(MOTIFS_A, ro, seg, p$transition$etat_de, FALSE)
     nb_a <- nb_a + 1L
     if (!concordance(r, MOTIFS_A, non_ev, MOTIFS_A))
       ecarts_a <- c(ecarts_a, sprintf("{%s} / {%s} / %s", paste(fac, collapse = ","), paste(seg, collapse = ","), tr))
@@ -265,7 +285,7 @@ nb_s <- 0L; ecarts_s <- character(0)
 for (ad in ADMIS_S) for (fac in parties(names(RS_FAC))) for (seg in parties(intersect(c("sexe", "segment"), fac))) {
   ro <- c(stats::setNames("id", ad[[1]]), RS_FAC[fac], RS_REQ); p <- valeurs(TRANS[[ad[[2]]]], PER_S, 0, G3)
   r <- preparer(JS, ro, p, seg, MOTIFS_S, recette_de(ro))
-  non_ev <- mne(MOTIFS_S, ro, seg, p$transition$etat_de)
+  non_ev <- mne(MOTIFS_S, ro, seg, p$transition$etat_de, FALSE)
   nb_s <- nb_s + 1L
   if (!concordance(r, MOTIFS_S, non_ev, MOTIFS_S))
     ecarts_s <- c(ecarts_s, sprintf("%s / {%s} / {%s} / %s", ad[[1]], paste(fac, collapse = ","),
@@ -299,3 +319,29 @@ for (k in cas_stocks)
     identical(a$message, texte_avert(k[[4]], k[[5]])) && identical(a$nombre, 1L) &&
       identical(r$resultat$exclusions$nombre, 0L)
   })
+
+# --- voie B de la table unique (#484 ; ADR 0022, points 6.2 et 6.4 ; E2.7) ----------
+#
+# Concordance (§ 4, 3) sous sexe_table_unique = TRUE, sur les trois recettes,
+# segmentation sans sexe (refus regroupee_avec_sexe sinon), transitions de la
+# tête (domaine de l'étape table_unique) : décompte > 0 si et seulement si le
+# motif est évalué ; sexe_manquant non évalué dès que le rôle sexe est
+# déclaré, avertissement de la règle sans objet, cause (4).
+nb_b <- 0L; ecarts_b <- character(0)
+cas_b <- c(
+  lapply(parties(names(RL_FAC)), function(f) list("lignes", JL, roles_l(f), f, MOTIFS_L, valeurs(VD, PER, 0))),
+  lapply(parties(names(RA_FAC)), function(f) list("agregats", JA, c(RA_FAC[f], RA_REQ), f, MOTIFS_A, valeurs(VD, PER, 0))),
+  lapply(parties(names(RS_FAC)), function(f) list("stocks", JS, c(id_tete = "id", RS_FAC[f], RS_REQ), f, MOTIFS_S,
+                                                  valeurs(VD, PER_S, 0, G3))))
+for (k in cas_b) for (seg in parties(intersect("segment", k[[4]]))) {
+  r <- preparer(k[[2]], k[[3]], k[[6]], seg, k[[5]], recette_de(k[[3]]), sexe_table_unique = TRUE)
+  non_ev <- mne(k[[5]], k[[3]], seg, "tete", TRUE)
+  nb_b <- nb_b + 1L
+  ok <- concordance(r, k[[5]], non_ev, k[[5]]) &&
+    identical("sexe_manquant" %in% names(non_ev), TRUE) &&
+    identical(unname(non_ev["sexe_manquant"]) == CAUSE_REGROUPEE, "sexe" %in% k[[4]])
+  if (!ok) ecarts_b <- c(ecarts_b, sprintf("%s / {%s} / {%s}", k[[1]], paste(k[[4]], collapse = ","), paste(seg, collapse = ",")))
+}
+verifier(sprintf("#484 concordance sous la voie B (sexe_table_unique = TRUE ; %d configurations, trois recettes) : décompte > 0 si et seulement si motif évalué ; sexe_manquant jamais évalué, cause (4) si le rôle sexe est déclaré, cause (1) sinon ; sexe_hors_modalites, tete_sexe_incoherent, unite_sexe_incoherent évalués (mutation : un évaluateur qui ne transmet pas sexe_table_unique à motifs_non_evalues())", nb_b),
+         if (!length(ecarts_b) && nb_b == sum(vapply(cas_b, function(k) 2^("segment" %in% k[[4]]), numeric(1L)))) TRUE
+         else paste("écarts :", paste(ecarts_b, collapse = " ; ")))

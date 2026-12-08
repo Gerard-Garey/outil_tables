@@ -84,3 +84,15 @@ Rédigée par `architect-approfondi` (Fable, consultation 1/3 de la branche `cla
 **Effet sur les résultats** : aucun (voir ADR 0012, « Conséquences »).
 
 Issues : #86, #87 ; ADR 0012. Branche `claude/rapport-fige`, PR #88.
+
+## Annotation du 7 décembre 2026 — point 4 : constat de mise en forme de la table unique (ADR 0022, accepté le 07/12/2026 ; M801, M809)
+
+Rédigée par `architect-approfondi` le 07/12/2026, à l'acceptation de l'ADR 0022 (point K, M809), étape (0″) de `claude/table-unique` (B53, PR brouillon #493, tête `1e6848e`), sans commit. Annotation de **constat** : le point 4 et sa note du 16/10/2026 (M46) ne sont pas réécrits ; aucune règle n'est changée.
+
+(a) **Voie et grandeur déclarées par une seule clé.** Le point 4 nomme « la voie, la grandeur combinée (q_x ou l_x) et la pondération » comme des paramètres déclarés. L'ADR 0022 (point 2.1, M801) les déclare par l'étape `table_unique` du plan, avec un **gouvernant unique** `voie` à trois valeurs (indicatives : `combinaison_qx`, `combinaison_lx`, `population_regroupee`), que l'étape restitue en deux grandeurs (voie, grandeur) ; la pondération est le poids des hommes w par table unique, avec sa provenance en texte libre, obligatoire (M783). Tous ces paramètres restent sans valeur par défaut et figurent dans la fiche par son plan (`fiche$plan` ; `VERSION_FICHE` inchangée, ADR 0022, point 9.1). E2.10 est amendée en ce sens (`1e6848e`). La règle « aucun défaut implicite » (point 3) est tenue.
+
+(b) **Pondération implicite de la voie B rendue visible.** Le point 4 écarte, par sa note de M46 et E2.10, une pondération implicite « sans le dire ». Sous la voie B (population regroupée), la table embarque la structure par sexe du portefeuille observé ; l'ADR 0022 la **dit** : structure par sexe de l'exposition et des événements restituée quand le rôle `sexe` est déclaré, mention « structure par sexe non mesurable » sinon (M782), rappel fixe que la table ne vaut que pour une structure semblable, et, sous la voie A, part observée des hommes restituée à côté de w (M783). Le moteur ne calcule jamais w à partir des données.
+
+**Effet sur les résultats** : aucun.
+
+Issues : #450, #491. Décisions M46, M781 à M783, M801, M809. ADR 0022. Branche `claude/table-unique`, PR #493.

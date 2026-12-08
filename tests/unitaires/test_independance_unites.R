@@ -398,11 +398,14 @@ verifier("#403 F403 (d) garde sur le code, témoin (valeur calculée à la main)
 # Recensement (F403 (c)) : objets de l'espace de noms installé (hors
 # fonctions) dont un texte porte la cause du décès ; attendus : l'élément
 # « tete » des neuf jeux, et la fermeture (MENTION_INTERVALLE_FERMETURE et
-# quatre tables de statuts, sous le décès seul : F403 (f), #461).
+# quatre tables de statuts, sous le décès seul : F403 (f), #461 ; la table
+# des statuts de la voie B de la table unique, qui la reprend pour l'intervalle
+# du diagnostic de l'informativité de l'absence du sexe, sous le décès seul :
+# #484).
 textes_403 <- function(x) {
   if (is.list(x)) unlist(lapply(x, textes_403), use.names = FALSE) else if (is.character(x)) enc2utf8(x) else character(0)
 }
-verifier("#403 F403 (c) recensement (identité exacte) : dans l'espace de noms, la cause « les décès sont sur-dispersés » n'est portée que par l'élément tete des neuf jeux et par les cinq constantes de la fermeture (MENTION_INTERVALLE_FERMETURE, STATUTS_FERMETURE, STATUTS_KANNISTO_K1, STATUTS_KANNISTO_K2, STATUTS_COALE_KISKER) ; jamais par l'élément contrat", {
+verifier("#403 F403 (c) recensement (identité exacte) : dans l'espace de noms, la cause « les décès sont sur-dispersés » n'est portée que par l'élément tete des neuf jeux et par les six constantes de la fermeture (MENTION_INTERVALLE_FERMETURE, STATUTS_FERMETURE, STATUTS_KANNISTO_K1, STATUTS_KANNISTO_K2, STATUTS_COALE_KISKER, STATUTS_TABLE_UNIQUE_REGROUPEE, #484) ; jamais par l'élément contrat", {
   ns <- asNamespace("tablexp")
   noms <- ls(ns, all.names = TRUE)
   porte <- vapply(noms, function(n) {
@@ -410,7 +413,7 @@ verifier("#403 F403 (c) recensement (identité exacte) : dans l'espace de noms, 
     !is.function(v) && !is.environment(v) && any(grepl(CAUSE_DECES_403, textes_403(v), fixed = TRUE))
   }, NA)
   att <- sort(c(paste0(JEUX_403, "_PAR_ETAT_DE"), "MENTION_INTERVALLE_FERMETURE", "STATUTS_FERMETURE",
-                "STATUTS_KANNISTO_K1", "STATUTS_KANNISTO_K2", "STATUTS_COALE_KISKER"))
+                "STATUTS_KANNISTO_K1", "STATUTS_KANNISTO_K2", "STATUTS_COALE_KISKER", "STATUTS_TABLE_UNIQUE_REGROUPEE"))
   contrat <- vapply(JEUX_403, function(n)
     any(grepl(CAUSE_DECES_403, textes_403(get(paste0(n, "_PAR_ETAT_DE"), envir = ns)$contrat), fixed = TRUE)), NA)
   if (!identical(sort(noms[porte]), att)) paste("obtenu :", paste(sort(noms[porte]), collapse = ", "))

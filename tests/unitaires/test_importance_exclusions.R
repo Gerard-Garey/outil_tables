@@ -78,16 +78,18 @@ verifier("construire_observations, sans id_tete (valeur calculée à la main) : 
 
 # Contrefactuel : ligne 3 (première ligne de T3) sans sexe, exclue par
 # sexe_manquant ; sur toutes les lignes, mêmes observations que le jeu
-# complet, hors colonne sexe (lue sur la ligne 3).
+# complet, hors colonne sexe. Sexe de T3 : la seule modalité valide de ses
+# lignes, « H » de la ligne 4, non le NA de la première ligne ((E-1)
+# d'actuary, #484 ; ADR 0022, point 6.4 ; tête construite comme la mesure M2).
 B_NA <- BASE; B_NA$sexe[3L] <- NA
-verifier("construire_observations, contrefactuel (identité exacte) : lignes reçues = toutes, mêmes observations que le jeu sans défaut hors colonne sexe", {
+verifier("construire_observations, contrefactuel (identité exacte) : lignes reçues = toutes, mêmes observations que le jeu sans défaut hors colonne sexe ; sexe de T3 = « H » (seule modalité valide, (E-1), #484 ; mutation : sexe de la première ligne)", {
   o <- construire_observations(B_NA, 1:4, ROLES, character(0), P_VD)
   r <- preparer_donnees(BASE, ROLES, P_VD, character(0), character(0), tablexp:::deduire_recette(ROLES))$resultat
   ex <- preparer_donnees(B_NA, ROLES, P_VD, character(0), "sexe_manquant", tablexp:::deduire_recette(ROLES))$resultat
   garde <- setdiff(names(o$observations), "sexe")
   identical(o$observations[garde], r$observations[garde]) && identical(o$observation_des_lignes, c(1L, 2L, 3L, 3L)) &&
     identical(ex$numeros_conserves, c(1L, 2L, 4L)) && identical(ex$observations$ligne, c(1L, 2L, 4L)) &&
-    identical(o$observations$sexe, c("H", "F", NA))
+    identical(o$observations$sexe, c("H", "F", "H"))
 })
 
 # --- identité avec preparer_donnees() sur un jeu simulé à exclusions -----------
@@ -887,6 +889,37 @@ verifier(ligne, {
        spec_O = proche(s26r$observes, 1105, 0, 0), spec_A = proche(s26r$attendus, 55.581, 0, 5e-4),
        spec_smr = proche(s26r$smr, 19.88, 0, 5e-3), spec_f = proche(s26r$rapport_variance, 0.053, 0, 5e-4),
        spec_ic = proche(c(s26r$borne_inf_exacte, s26r$borne_sup_exacte), c(18.73, 21.09), 0, 5e-3))
+})
+
+# (E-2) de #484 (ADR 0022, points 6.4, 10.3 et 12 ; scénario informatif de
+# doc_outil_tables.tex, jeu à exclusion informative) : sous la voie B de la
+# table unique, rôle sexe déclaré, les lignes sans sexe de s26 sont gardées ;
+# leur rapport O/A (comparateur : taux de Poisson des lignes renseignées,
+# standardisé sur l'âge) est le SMR du comparateur 1 de T3 au niveau A (une
+# tête par contrat : les lignes retirées sont les lignes sans sexe, les
+# lignes conservées les lignes renseignées).
+TE_26 <- table_reference(data.frame(age = 0:120, sexe = "ensemble",
+                                    qx = tablexp:::table_gompertz_makeham(2e-4, 2.5e-5, 1.1, 0:120)$qx,
+                                    stringsAsFactors = FALSE),
+                         "Gompertz-Makeham de la loi du jeu, sans distinction de sexe", "importee",
+                         "loi de tests/unitaires/test_importance_exclusions.R")
+p26b <- plan_ie(character(0), periode = PER_26, brut = TRUE)
+p26b$etapes$importance_exclusions <- NULL
+p26b$etapes$positionnement <- list(methode = "smr", table_reference = "tv", plage_ages = c(20, 90), niveau = 0.95)
+p26b$etapes$table_unique <- list(voie = "population_regroupee", niveau = 0.95)
+x26b <- construire_table(s26, ROLES_SIM, p26b, tables_reference = list(tv = TE_26))
+verifier("#484 (E-2) scénario informatif (identité avec T3) : voie B, rôle sexe déclaré, lignes sans sexe gardées (exposition identical() au jeu propre) ; O des lignes sans sexe = D_e de T3 (1 105), A = A de T3 à 1e-12 près en relatif (ordre des sommes), O/A = SMR et bornes exactes de T3 à 1e-12 près ; borne inférieure > 1 : absence informative détectée ; part des lignes sans sexe 0,48 dans les décès contre 0,029 dans l'exposition (constat de simulation, graine fixée) (mutation : comparateur pris sur toutes les lignes)", {
+  i <- x26b$etapes$table_unique$resultat$informativite_sexe
+  g <- x26b$etapes$table_unique$resultat$structure_sexe_globale
+  e0 <- x26_0$etapes$exposition$resultat$exposition; eb <- x26b$etapes$exposition$resultat$exposition
+  tous(gardees = if (identical(eb$evenements, e0$evenements) && identical(eb$exposition_jours, e0$exposition_jours)) TRUE
+                 else "exposition",
+       O = if (identical(i$evenements_non_renseigne, as.integer(s26r$observes))) TRUE else "O",
+       A = proche(i$attendus, s26r$attendus, 1e-12, 0),
+       smr = proche(c(i$rapport_oa, i$borne_inf, i$borne_sup),
+                    c(s26r$smr, s26r$borne_inf_exacte, s26r$borne_sup_exacte), 1e-12, 0),
+       detecte = if (i$borne_inf > 1 && identical(i$etat, "produite")) TRUE else "non détecté",
+       parts = proche(c(g$part_non_renseigne_evenements, g$part_non_renseigne_exposition_centrale), c(0.48, 0.029), 0, 5e-3))
 })
 
 # --- T4 : local = global en unité tête (identité exacte) -------------------------

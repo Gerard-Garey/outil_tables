@@ -1261,8 +1261,8 @@ MENTION_443_ZONE_FIN_2 <- paste(
   "(rapport 2015 de la Commission d'agrément, partie 2, e, p. 17) ; que ces conditions portent aussi sur le",
   "domaine d'âges de la table, zone fermée comprise, est une lecture de l'outil.")
 TITRE_443 <- paste("Étape coherence_regularite : cohérence des taux et régularité de la table construite et des tables de",
-                   "référence déclarées, cohérence des taux de la table finale sous une fermeture (Lignes directrices,",
-                   "chap. 4, II et III.1)")
+                   "référence déclarées, cohérence des taux de la table finale sous une fermeture et de la table unique",
+                   "sous une combinaison (Lignes directrices, chap. 4, II et III.1)")
 verifier("#443 (N) : MENTIONS_RAPPORT$zone_fin_2 et le titre de la section etape_coherence_regularite égalent mot pour mot les textes arrêtés (marqués UTF-8) ; « dont son domaine » absent (mutation : ancienne phrase « Les conditions d'application et de validité de la table, dont son domaine d'âges, sont définies par le certificateur »)", {
   m <- unname(tablexp:::MENTIONS_RAPPORT[["zone_fin_2"]])
   s <- tablexp:::SECTIONS_RAPPORT

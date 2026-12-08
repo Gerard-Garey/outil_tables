@@ -309,7 +309,7 @@ verifier("valider_plan : fermeture avant l'étape productrice -> etapes_hors_ord
   !is.null(r) && identical(r$motif, "etapes_hors_ordre") &&
     grepl("ordre attendu « donnees », « exposition », « positionnement », « fermeture »", conditionMessage(r), fixed = TRUE) &&
     !is.null(r2) && identical(r2$motif, "etape_inconnue") &&
-    grepl("« positionnement », « fermeture », « homogeneite »", conditionMessage(r2), fixed = TRUE)
+    grepl("« positionnement », « fermeture », « table_unique », « homogeneite »", conditionMessage(r2), fixed = TRUE)
 })
 
 # --- C. Refus à l'exécution ------------------------------------------------------------
@@ -468,7 +468,7 @@ verifier("T23 sans fermeture : un état autre que estimee, ou une zone_fermee, -
   w <- t; w$zone_fermee <- X$table$zone_fermee
   is.null(erreur_de(CTF(t, FALSE, X0))) && !is.null(erreur_de(CTF(u, FALSE, X0))) && !is.null(erreur_de(CTF(w, FALSE, X0)))
 })
-verifier("T24 (N) unicité, par parse() : une seule définition de table_finale dans R/ (R/fermeture.R) et un seul appel, dans R/construire_table.R", {
+verifier("T24 (N) unicité, par parse() : une seule définition de table_finale dans R/ (R/fermeture.R) ; ses appels dans R/construire_table.R seul, deux sites au plus (critère reformulé par l'ADR 0022, point 3.5, M802 : tables par segment du plan, puis table unique sous la voie A)", {
   racine <- RACINE
   defs <- character(0); appels <- character(0)
   for (f in list.files(file.path(racine, "R"), pattern = "\\.R$", full.names = TRUE)) {
@@ -485,7 +485,7 @@ verifier("T24 (N) unicité, par parse() : une seule définition de table_finale 
       visiter(if (is.call(x) && identical(x[[1L]], as.name("<-"))) x[[3L]] else x)
     }
   }
-  identical(defs, "fermeture.R") && identical(appels, "construire_table.R")
+  identical(defs, "fermeture.R") && identical(unique(appels), "construire_table.R") && length(appels) <= 2L
 })
 verifier("T25 (N) l_omega / l_x_r : identical() à exp(-somme des intensités de x_r à omega - 1), égal au produit des (1 - q) à 1e-12 en relatif (mutation : omega inclus dans la somme, valeur 0)", {
   z <- X$table$zone_fermee
@@ -698,13 +698,13 @@ verifier("T33 (N) forme attendue (I3) : table finale à la main, âges 60 à 120
 
 # --- G. Orchestration, fiche, rejeu, rapport ------------------------------------------------
 
-verifier("T34 ETAPES : fermeture au rang 6, après positionnement et avant homogeneite, module fermeture, calculer_fermeture, préalables donnees et exposition, non aléatoire, table_construite NA ; MATRICE_RECETTES : 3 lignes oui", {
+verifier("T34 ETAPES : fermeture au rang 6, après positionnement et avant table_unique (#450 ; homogeneite avant #450), module fermeture, calculer_fermeture, préalables donnees et exposition, non aléatoire, table_construite NA ; MATRICE_RECETTES : 3 lignes oui", {
   e <- tablexp:::ETAPES; k <- match("fermeture", e$etape)
   m <- tablexp:::MATRICE_RECETTES[tablexp:::MATRICE_RECETTES$etape == "fermeture", ]
-  identical(k, 6L) && identical(e$etape[k + c(-1L, 1L)], c("positionnement", "homogeneite")) &&
+  identical(k, 6L) && identical(e$etape[k + c(-1L, 1L)], c("positionnement", "table_unique")) &&
     identical(e$module[k], "fermeture") && identical(e$fonction[k], "calculer_fermeture") &&
     identical(e$prealable[[k]], c("donnees", "exposition")) && identical(e$aleatoire[k], FALSE) &&
-    is.na(e$table_construite[k]) && nrow(e) == 10L &&
+    is.na(e$table_construite[k]) && nrow(e) == 11L &&
     identical(m$recette, c("lignes_dates_completes", "agregats", "stocks_successifs")) && all(m$admis == "oui") &&
     all(is.na(m$role_requis)) && all(is.na(m$motif)) && all(is.na(m$estimateur))
 })
@@ -1240,13 +1240,15 @@ verifier("T66 (P) rapport sous K2 : FORME_KANNISTO mot pour mot, phrase H avec l
     interdits = !grepl("art. 22|best estimate", h, ignore.case = TRUE),
     octets = identical(ecrire_rapport(XK2), ecrire_rapport(construire(plan_f(pos = NULL, lissage = LIS, fermeture = FK2))))))
 })
-verifier("T67 graphe : fermeture n'appelle que outils et donnees, et brut pour mention_independance() seule (#443 : statut intervalle) (stats par ::)", {
+verifier("T67 graphe : fermeture n'appelle que outils et donnees, brut pour mention_independance() seule (#443 : statut intervalle) et exposition pour calculer_exposition() seule, par structure_par_sexe() (#491 : structure par sexe de la voie B ; ADR 0022, points 5.3 et 11) (stats par ::)", {
   sortie <- executer_rscript(file.path(RACINE, "tests", "controles", "graphe_modules.R"), file.path(RACINE, "R"))
   l <- grep("^ *fermeture -> ", sortie$sortie, value = TRUE)
   cibles <- unique(sub("^ *fermeture -> ([a-z_]+).*$", "\\1", l))
   brut <- grep("^ *fermeture -> brut ", l, value = TRUE)
-  identical(sortie$statut, 0L) && all(cibles %in% c("outils", "donnees", "brut")) && length(brut) > 0L &&
-    all(grepl("-> mention_independance)$", brut))
+  expo <- grep("^ *fermeture -> exposition ", l, value = TRUE)
+  identical(sortie$statut, 0L) && all(cibles %in% c("outils", "donnees", "brut", "exposition")) && length(brut) > 0L &&
+    all(grepl("-> mention_independance)$", brut)) && length(expo) > 0L &&
+    all(grepl("[(]structure_par_sexe -> calculer_exposition[)]$", expo))
 })
 # Phrase de C2 (suites de l'audit de #431 ; spécification de #236, § 7), mot
 # pour mot, à la fin de survie_loi_fin_sur_raccordement sous K2 et sous K1.

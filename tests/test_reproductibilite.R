@@ -16,13 +16,14 @@
 #  (#15) : plan R6 (R1 avec kaplan_meier) identical() hors `execution`,
 #  rejeu de la fiche, même objet dans un autre processus R, invariance du
 #  plan sans kaplan_meier ; non-régression (#17, ADR 0009, points 3.6 à
-#  3.8) : plans R1 à R20 sur l'entrée de chaque plan (jeu_reference(),
-#  jeu_reference_defauts() pour R9, agregats_reference() pour R13 et R17,
+#  3.8) : plans R1 à R22 sur l'entrée de chaque plan (jeu_reference(),
+#  jeu_reference_defauts() pour R9 et R22, agregats_reference() pour R13 et R17,
 #  stocks_reference() pour R14), aplatis, aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE, vide depuis la création de R19 et R20 à (R2) de B46,
-#  #431, #433), aucune référence orpheline ;
+#  SANS_REFERENCE, vide depuis la création de R21 et R22 à l'étape (R) de
+#  B53, #450, #491, #484 ; vide aussi de (R2) de B46 à B53),
+#  aucune référence orpheline ;
 #  R7 : aucun double sans classe de tolérance, Σd par cellule égale aux
 #  evenements de l'exposition (#32) ; R8 : validation et importance des
 #  exclusions, table importée passée par tables_reference (#166) ; R9 : le
@@ -341,7 +342,7 @@ unlink(c(script, sortie))
 # Non-régression (#17 ; ADR 0009, points 3.6 à 3.8) : chaque plan de
 # référence sur son entrée (champ `entree`, point 4.1), aplati et comparé à son fichier ;
 # témoins sur des copies temporaires.
-fichier_courant("références de non-régression (ADR 0009) : plans R1 à R20, aller-retour, comparaison aux fichiers")
+fichier_courant("références de non-régression (ADR 0009) : plans R1 à R22, aller-retour, comparaison aux fichiers")
 
 # Chargement par parse(encoding = "UTF-8") : littéraux marqués UTF-8 en
 # toute locale (charger_utf8() d'outils_reference.R, recopié ici).
@@ -376,6 +377,14 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # procédure de type Coale-Kisker ; création à la régénération de fin (R2) de
 # B46, sur la CI, après visa du mainteneur (table finale) ; créé par le
 # commit de référence de (R2) (même exécution).
+# R21 (#450, B53, claude/table-unique ; ADR 0022, point 10.2, M809) : plan de
+# R19 avec une table unique par combinaison en l_x (voie A) ; R22 (#491,
+# #484 ; ADR 0022, point 10.3, M805, M810) : population regroupée sur
+# reference_defauts (voie B, lignes sans sexe gardées ; issue de création :
+# celle de la voie B, #491, le renvoi du harnais étant d'un seul numéro ; R22
+# protège aussi #484) ; création à l'étape (R) de B53, sur la CI, après visa du
+# mainteneur (tables finales nouvelles, visa du 08/12/2026) ; créés par le
+# commit de référence de (R) (exécution 48015338000, sur 7df2532).
 SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
@@ -490,6 +499,11 @@ CHEMINS_199 <- list(
 # transition_248(), transition_249(), statuts_lissage_b39(),
 # hypothese_lissage_b39() et les constantes *_242, *_247, *_248 et *_249
 # retirées. Aucun bloc de test n'en dépendait : il ne reste rien à conserver.
+# Transition #484 (B53, claude/table-unique ; avis d'actuary du 08/12/2026,
+# C2 : textes de statut informativite_sexe et etat_informativite de R22) close
+# par la régénération de R22 sur la CI (exécution 48039901337, sur b441df9) ;
+# transition_484() et les constantes *_484 retirées. Aucun bloc de test n'en
+# dépendait : il ne reste rien à conserver.
 TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
@@ -959,9 +973,14 @@ controler_rapport_fige <- function(x, l, id) {
       !any(grepl("<p>Comparaisons (E2.17) : non produites par cette version.</p>", l, fixed = TRUE)) ||
       # Section table_finale (#430 ; ADR 0020, point 11.2) : mention de la
       # table absente sans étape productrice, de la table non fermée sans
-      # fermeture, de la zone fermée par segment avec fermeture.
+      # fermeture, de la zone fermée par segment avec fermeture, de la zone
+      # fermée de la table finale d'un sexe sous une table unique par
+      # combinaison (R21 ; #450, ADR 0022, points 4.5 et 8.3 : colonne sexe de
+      # zone_fermee que cles ne nomme pas).
       !any(grepl(if (is.null(x$table)) "<p>Table finale : non produite, le plan ne contient aucune"
                  else if (is.null(x$table$zone_fermee)) "<p>Table finale non ferm\u00e9e : "
+                 else if ("sexe" %in% names(x$table$zone_fermee) && !("sexe" %in% x$table$cles))
+                   "<p>Zone ferm\u00e9e de la table finale d'un sexe, source de la table unique ("
                  else "<p>Zone ferm\u00e9e du segment ", l, fixed = TRUE))) e <- c(e, "U21 : sections 12 et 13")
   legende <- function(sec, chemin) any(startsWith(section_de(sec), paste0("<caption><code>", chemin, "</code>")))
   if (valid && !(legende("etape_validation", "etapes/validation/resultat/cellules") &&
@@ -986,10 +1005,11 @@ controler_rapport_fige <- function(x, l, id) {
 # (permutation, R6) lisent.
 entrees_ref <- entrees_des_plans(plans_reference())
 jeu_ref <- entrees_ref[["reference"]]
-verifier("entrées des plans : R1 à R8, R10 à R12, R15, R16, R18, R19, R20 sur `reference`, R9 sur `reference_defauts`, R13 et R17 sur `agregats_reference`, R14 sur `stocks_reference` ; une entrée tirée par nom distinct ; `reference` identical() à jeu_reference()", {
+verifier("entrées des plans : R1 à R8, R10 à R12, R15, R16, R18 à R21 sur `reference`, R9 et R22 sur `reference_defauts`, R13 et R17 sur `agregats_reference`, R14 sur `stocks_reference` ; une entrée tirée par nom distinct ; `reference` identical() à jeu_reference()", {
   e <- unname(vapply(plans_reference(), function(p) p$entree, ""))
   attendu <- c(rep("reference", 8L), "reference_defauts", rep("reference", 3L), "agregats_reference", "stocks_reference",
-               rep("reference", 2L), "agregats_reference", "reference", "reference", "reference")
+               rep("reference", 2L), "agregats_reference", "reference", "reference", "reference", "reference",
+               "reference_defauts")
   if (!identical(e, attendu))
     paste0("entrées des plans obtenues (", paste(e, collapse = ", "), ") contre attendues (", paste(attendu, collapse = ", "), ")")
   else if (!identical(names(entrees_ref), c("reference", "reference_defauts", "agregats_reference", "stocks_reference")))
@@ -1130,20 +1150,34 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # reclassée de 1e-14 à 1e-12 (avis : marge 3,5 -> 346), aucune clé ajoutée ni
 # retirée : 291 clés, exacte 100, 1e-14 43, 1e-12 78, 1e-10 8,
 # optimisation 62.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 291 clés dont 100 exactes, 43 à 1e-14, 78 à 1e-12, 8 à 1e-10, 62 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12)", {
+# Étape (R) de B53, premier temps (#450, #491, #484 ; R21, R22 ; ADR 0022,
+# point 10.4) : 50 clés provisoires ajoutées (de table_unique/ ; classes à
+# confirmer par actuary avant la création, annotation de l'ADR 0009 à (R)) :
+# 10 exactes, 30 à 1e-14, 4 à 1e-12, 6 en optimisation : 341 clés, exacte 110,
+# 1e-14 73, 1e-12 82, 1e-10 8, optimisation 68. Classes confirmées ou fixées
+# par l'avis d'actuary du 08/12/2026 (annotation de l'ADR 0009 de l'étape (R)
+# de B53, a926e93) : 15 clés d'exposition par âge (part_observee/,
+# structure_sexe/, structure_sexe_age/) de 1e-14 à 1e-12, aucune clé ajoutée ni
+# retirée : 341 clés, exacte 110, 1e-14 58, 1e-12 97, 1e-10 8, optimisation 68.
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 341 clés dont 110 exactes, 58 à 1e-14, 97 à 1e-12, 8 à 1e-10, 68 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026))", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 100L, "1e-14" = 43L, "1e-12" = 78L, "1e-10" = 8L, optimisation = 62L)
+  attendu_ <- c(exacte = 110L, "1e-14" = 58L, "1e-12" = 97L, "1e-10" = 8L, optimisation = 68L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
-  else if (length(TOLERANCES) != 291L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
-    sprintf("%d clés (%s), au lieu de 291 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
+  else if (length(TOLERANCES) != 341L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
+    sprintf("%d clés (%s), au lieu de 341 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
             paste(names(attendu_), attendu_, collapse = ", "))
   else if (!all(TOLERANCES[paste0("coherence_regularite/resultat/regularite/", c("regularite", "r_estime", "regularite_r"))] == 1e-10))
     "coherence_regularite/resultat/regularite/{regularite, r_estime, regularite_r} : classe 1e-10 attendue"
   else if (!identical(unname(TOLERANCES["fermeture/resultat/ajustement_ages/exposition_centrale"]), 1e-12))
     "fermeture/resultat/ajustement_ages/exposition_centrale : classe 1e-12 attendue ((R2) de B46)"
+  else if (!all(TOLERANCES[paste0("table_unique/resultat/", c("part_observee/exposition_centrale",
+             "structure_sexe/exposition_centrale_non_renseigne", "structure_sexe_age/part_hommes_exposition_centrale"))] == 1e-12) ||
+           !all(TOLERANCES[paste0("table_unique/resultat/", c("part_observee/part_hommes_evenements",
+             "structure_sexe_globale/exposition_centrale", "informativite_sexe/exposition_centrale_hors_comparateur"))] == 1e-14))
+    "table_unique/resultat/ : exposition par âge à 1e-12, événements, globale et informativité (exposition) à 1e-14 attendus (avis d'actuary du 08/12/2026, (c))"
   else TRUE
 })
 # Règle absolue à une échelle déclarée (ADR 0009, annotation du 26/11/2026,
@@ -1253,6 +1287,9 @@ defauts_constats <- function(constats = CONSTATS_HORS_PLATEFORME, references = R
   if (anyDuplicated(constats)) d <- c(d, "ligne (plan, chemin) répétée")
   for (i in seq_len(nrow(constats))) {
     r <- references[[constats$plan[i]]]
+    # Plan de SANS_REFERENCE sans fichier : le chemin se contrôle à la création
+    # du fichier (retrait de SANS_REFERENCE), pas avant.
+    if (is.null(r) && constats$plan[i] %in% names(SANS_REFERENCE)) next
     if (is.null(r) || !identical(unname(r$types[constats$chemin[i]]), "double"))
       d <- c(d, sprintf("%s : %s n'est pas un chemin double du fichier du plan", constats$plan[i], constats$chemin[i]))
   }
@@ -1271,18 +1308,18 @@ verifier("CONSTATS_HORS_PLATEFORME : plans de plans_reference(), chemins double 
   d <- defauts_constats()
   if (length(d)) d else TRUE
 })
-verifier("CONSTATS_HORS_PLATEFORME : plans R15 à R20, trente-huit lignes (4, 11, 11, 4, 4, 4), chemins de R16 et R17 identiques, chemins de R15, R18, R19 et R20 identiques (#430, #431, #433) ; VALIDATION_HORS_TABLE_LISSEE : onze chemins, disjoints des déclarés (ADR 0009, annotation du 26/11/2026, (f) 2)", {
+verifier("CONSTATS_HORS_PLATEFORME : plans R15 à R21, quarante-deux lignes (4, 11, 11, 4, 4, 4, 4), chemins de R16 et R17 identiques, chemins de R15, R18, R19, R20 et R21 identiques (#430, #431, #433, #450) ; VALIDATION_HORS_TABLE_LISSEE : onze chemins, disjoints des déclarés (ADR 0009, annotation du 26/11/2026, (f) 2)", {
   n <- table(CONSTATS_HORS_PLATEFORME$plan)
-  if (nrow(CONSTATS_HORS_PLATEFORME) != 38L || !identical(names(n), c("R15", "R16", "R17", "R18", "R19", "R20")) ||
-      !identical(as.integer(n), c(4L, 11L, 11L, 4L, 4L, 4L)))
+  if (nrow(CONSTATS_HORS_PLATEFORME) != 42L || !identical(names(n), c("R15", "R16", "R17", "R18", "R19", "R20", "R21")) ||
+      !identical(as.integer(n), c(4L, 11L, 11L, 4L, 4L, 4L, 4L)))
     sprintf("%d ligne(s), plans %s", nrow(CONSTATS_HORS_PLATEFORME), paste(names(n), n, collapse = ", "))
   else if (!identical(CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R16"],
                       CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R17"]))
     "chemins de R16 et de R17 différents"
-  else if (!all(vapply(c("R18", "R19", "R20"), function(id)
+  else if (!all(vapply(c("R18", "R19", "R20", "R21"), function(id)
              identical(CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R15"],
                        CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == id]), NA)))
-    "chemins de R15 et de R18, R19 ou R20 différents"
+    "chemins de R15 et de R18, R19, R20 ou R21 différents"
   else if (length(VALIDATION_HORS_TABLE_LISSEE) != 11L || anyDuplicated(VALIDATION_HORS_TABLE_LISSEE) ||
            length(intersect(VALIDATION_HORS_TABLE_LISSEE, CONSTATS_HORS_PLATEFORME$chemin)))
     "VALIDATION_HORS_TABLE_LISSEE : onze chemins distincts, disjoints des chemins déclarés, attendus"
@@ -3708,9 +3745,9 @@ local({
   # paramètre, rendu c(1, 2, 3).
   for (id in names(plans_reference())) {
     p <- plans_reference()[[id]]$plan
-    if (id %in% c("R15", "R18", "R19", "R20")) {
-      # R18 (#430), R19 (#431) et R20 (#433) reprennent le plan de R15, ordres
-      # compris.
+    if (id %in% c("R15", "R18", "R19", "R20", "R21")) {
+      # R18 (#430), R19 (#431), R20 (#433) et R21 (#450, plan de R19) reprennent
+      # le plan de R15, ordres compris.
       q <- p
       q$etapes$coherence_regularite$ordres <- c(1, 2, 3)
       verifier(sprintf("%s : plan de référence canonique hors ordres déclaré c(3, 2, 1), que canoniser_plan() trie en c(1, 2, 3) (TRI_NUMERIQUE, #144)", id),
@@ -3728,13 +3765,13 @@ local({
 })
 
 
-# --- sérialisation (#50 ; ADR 0011, points 6.4 et 12) : plans et fiches de R1 à R20 ---
+# --- sérialisation (#50 ; ADR 0011, points 6.4 et 12) : plans et fiches de R1 à R22 ---
 
 # Aller-retour texte <-> objet identical() du plan et de la fiche ; rejeu
 # construire_table() sur le plan relu de la fiche écrite, identical() hors
 # execution à l'objet comparé aux références ci-dessus (même entrée, même
 # plan) ; le plan relu passe par valider_plan() (ADR 0011, point 9.2).
-fichier_courant("sérialisation (#50) : plans et fiches de R1 à R20, aller-retour identical(), rejeu depuis le texte")
+fichier_courant("sérialisation (#50) : plans et fiches de R1 à R22, aller-retour identical(), rejeu depuis le texte")
 local({
   for (p in plans_reference()) {
     id <- p$identifiant
@@ -3749,10 +3786,20 @@ local({
     # touche l'entrée de référence : 0L et aucune ligne écartée. R9 déclare trois
     # exclusions sur une entrée qui porte NOMBRE_PAR_MOTIF_R9 lignes de chacun des
     # motifs correspondants : MOTIFS_DEFAUTS_R9 x NOMBRE_PAR_MOTIF_R9 lignes exclues.
-    exclues_attendues <- if (id == "R9") length(MOTIFS_DEFAUTS_R9) * NOMBRE_PAR_MOTIF_R9 else 0L
+    # R22 (#491, #484) déclare deux exclusions (id_contrat_manquant et
+    # entree_manquante, sans sexe_manquant : motif non évalué sous la voie B) sur
+    # la même entrée : 2 x NOMBRE_PAR_MOTIF_R9 lignes exclues.
+    exclues_attendues <- if (id == "R9") length(MOTIFS_DEFAUTS_R9) * NOMBRE_PAR_MOTIF_R9
+                         else if (id == "R22") 2L * NOMBRE_PAR_MOTIF_R9 else 0L
     verifier(sprintf("%s : lignes reçues = lignes conservées + nombre_lignes_exclues (%dL, integer) (#57)", id, exclues_attendues),
              identical(x$fiche$nombre_lignes_exclues, as.integer(exclues_attendues)) &&
                nrow(entree_p$donnees) == nrow(x$etapes$donnees$resultat$lignes_conservees) + x$fiche$nombre_lignes_exclues)
+    # R22 : sexe_manquant n'est pas déclaré (voie B, motif non évalué) : les
+    # NOMBRE_PAR_MOTIF_R9 lignes sans sexe de l'entrée sont toutes gardées.
+    if (id == "R22")
+      verifier("R22 : les lignes sans sexe de l'entrée (NOMBRE_PAR_MOTIF_R9) sont toutes gardées (sexe_manquant non évalué sous la voie B)",
+               sum(is.na(entree_p$donnees$sexe)) == NOMBRE_PAR_MOTIF_R9 &&
+                 sum(is.na(x$etapes$donnees$resultat$lignes_conservees$sexe)) == NOMBRE_PAR_MOTIF_R9)
     y <- construire_table(entree_p$donnees, f$roles, valider_plan(f$plan), f$provenance, tables_reference = tables_du_plan(p))
     verifier(sprintf("%s : rejeu sur le plan relu de la fiche écrite identical() hors execution", id),
              identical(sans_execution(y), sans_execution(x)))

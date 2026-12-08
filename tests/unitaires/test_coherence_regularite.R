@@ -96,10 +96,10 @@ C <- X$etapes$coherence_regularite
 
 # --- A. Catalogue et constantes (valeur calculée à la main) -------------------------
 
-verifier("A ETAPES : coherence_regularite au rang 8 (7 avant l'étape fermeture, #430), après homogeneite et avant validation, module validation, calculer_coherence_regularite, préalables donnees et exposition, non aléatoire, table_construite NA (ADR 0017, point 13.1)", {
+verifier("A ETAPES : coherence_regularite au rang 9 (7 avant l'étape fermeture, #430 ; 8 avant l'étape table_unique, #450), après homogeneite et avant validation, module validation, calculer_coherence_regularite, préalables donnees et exposition, non aléatoire, table_construite NA (ADR 0017, point 13.1)", {
   e <- tablexp:::ETAPES
   k <- match("coherence_regularite", e$etape)
-  identical(k, 8L) && identical(e$etape[k + c(-1L, 1L)], c("homogeneite", "validation")) &&
+  identical(k, 9L) && identical(e$etape[k + c(-1L, 1L)], c("homogeneite", "validation")) &&
     identical(e$module[k], "validation") && identical(e$fonction[k], "calculer_coherence_regularite") &&
     identical(e$prealable[[k]], c("donnees", "exposition")) && identical(e$aleatoire[k], FALSE) &&
     is.na(e$table_construite[k])
@@ -472,7 +472,8 @@ verifier("G rapport figé : section etape_coherence_regularite entre etape_homog
   tous(list(ordre = identical(ids[k + c(-1L, 1L)], c("etape_homogeneite", "etape_validation")),
             titre = grepl(e(paste("Étape coherence_regularite : cohérence des taux et régularité de la table construite",
                                   "et des tables de référence déclarées, cohérence des taux de la table finale sous une",
-                                  "fermeture (Lignes directrices, chap. 4, II et III.1)")), h, fixed = TRUE),
+                                  "fermeture et de la table unique sous une combinaison (Lignes directrices, chap. 4, II",
+                                  "et III.1)")), h, fixed = TRUE),
             mentions = all(vapply(c("coherence_portee", "coherence_comparaison", "coherence_convention"), function(n)
               grepl(paste0("<p>", e(m[[n]]), "</p>"), h, fixed = TRUE), NA)),
             table = grepl("<caption><code>etapes/coherence_regularite/resultat/regularite</code>", h, fixed = TRUE),

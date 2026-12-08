@@ -1998,8 +1998,8 @@ lire_fiche <- function(octets) {
 SECTIONS_RAPPORT <- data.frame(
   section = c("lecture", "identification", "alea", "donnees_recues", "plan", "fiche_hypotheses",
               "etape_donnees", "etape_exposition", "etape_brut", "suffisance", "avertissements", "etape_lissage",
-              "etape_positionnement", "etape_fermeture", "etape_homogeneite", "etape_coherence_regularite", "etape_validation",
-              "etape_importance_exclusions", "table_finale", "rejeu"),
+              "etape_positionnement", "etape_fermeture", "etape_table_unique", "etape_homogeneite",
+              "etape_coherence_regularite", "etape_validation", "etape_importance_exclusions", "table_finale", "rejeu"),
   titre = texte_moteur(c(
     "Lecture du rapport",
     "Identification : empreintes, versions et plateforme",
@@ -2016,18 +2016,21 @@ SECTIONS_RAPPORT <- data.frame(
     "Étape positionnement : positionnement par SMR sur une table de référence et table positionnée",
     paste("Étape fermeture : âge de raccordement, âge de fin de table, zone fermée, observations en zone fermée et",
           "sensibilité des espérances de vie et des facteurs de rente (variantes de fermeture)"),
+    paste("Étape table_unique : table unique construite par l'outil (combinaison des tables finales par sexe ou",
+          "estimation sur la population regroupée), part implicite des hommes, part observée et structure par sexe"),
     "Étape homogeneite : test d'homogénéité entre segments (tests du score conditionnels aux décès de chaque strate)",
     paste("Étape coherence_regularite : cohérence des taux et régularité de la table construite et des tables de",
-          "référence déclarées, cohérence des taux de la table finale sous une fermeture (Lignes directrices,",
-          "chap. 4, II et III.1)"),
+          "référence déclarées, cohérence des taux de la table finale sous une fermeture et de la table unique sous",
+          "une combinaison (Lignes directrices, chap. 4, II et III.1)"),
     "Étape validation : statistiques de validation de la table de référence prise telle quelle",
     "Étape importance_exclusions : importance des exclusions (volumes, événements, exposition et SMR des lignes exclues)",
     "Table finale et comparaisons",
     "Rejeu")),
   nature = c("texte", "objet", "objet", "objet", "objet", "objet", "etape", "etape", "etape", "renvoi",
-             "objet", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "objet", "texte"),
+             "objet", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "objet", "texte"),
   etape = c(NA, NA, NA, NA, NA, NA, "donnees", "exposition", "brut", NA, NA, "lissage", "positionnement",
-            "fermeture", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", NA, NA),
+            "fermeture", "table_unique", "homogeneite", "coherence_regularite", "validation", "importance_exclusions",
+            NA, NA),
   racines = I(list(
     character(0),
     c("fiche/version_fiche", "fiche/empreintes", "fiche/versions", "fiche/plateforme"),
@@ -2046,6 +2049,7 @@ SECTIONS_RAPPORT <- data.frame(
     "etapes/lissage",
     "etapes/positionnement",
     "etapes/fermeture",
+    "etapes/table_unique",
     "etapes/homogeneite",
     "etapes/coherence_regularite",
     "etapes/validation",
@@ -2056,7 +2060,7 @@ SECTIONS_RAPPORT <- data.frame(
     character(0), character(0), character(0), character(0), character(0), character(0), character(0),
     character(0), character(0), c("etapes/exposition/resultat/exposition", "etapes/brut/resultat"),
     character(0), character(0), character(0), character(0), character(0), character(0), character(0),
-    character(0), character(0), character(0))),
+    character(0), character(0), character(0), character(0))),
   stringsAsFactors = FALSE)
 
 # Tables dont le volume croît avec la base : chemin, type et dimension (lus
@@ -2463,6 +2467,63 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   segment_unique = "unique (sans segmentation)",
   segment_egal = " = ",
   segment_separateur = ", ",
+  # Section table_finale sous une table unique par combinaison (#450 ; ADR
+  # 0022, points 4.5 et 8.3, M803 ; textes à viser par actuary) : une ligne de
+  # table/zone_fermee par table finale par sexe, libellée par les clés
+  # restantes et le sexe, entre parenthèses.
+  zone_1_par_sexe = "Zone ferm\u00e9e de la table finale d'un sexe, source de la table unique (",
+  hypothese_1_par_sexe = "Table finale d'un sexe, source de la table unique (",
+  par_sexe_fin = ")",
+  # Section etape_table_unique (#450 ; ADR 0022, point 8.2) : mention (M-a)
+  # sous la voie A, forme corrigée visée par regulatory-approfondi (M808,
+  # point 15.2), mot pour mot ; mention (h4) d'actuary (point 15.3, à viser) ;
+  # mention de l'effectif de départ sous arrondi = aucun (E2.10, à viser).
+  table_unique_mention_a = paste(
+    "Table unique construite par l'outil \u00e0 partir des tables finales par sexe de cette construction, selon la",
+    "voie, la grandeur et la pond\u00e9ration d\u00e9clar\u00e9es au plan. Elle n'est pas la table unique pour tous les assur\u00e9s",
+    "annex\u00e9e \u00e0 l'article A132-18-1 du Code des assurances (arr\u00eat\u00e9 du 18 novembre 2024), m\u00eame construite avec",
+    "une pond\u00e9ration de 0,6 pour les hommes et de 0,4 pour les femmes."),
+  table_unique_par_sexe = paste(
+    "Sous une table unique par combinaison, les restitutions de l'\u00e9tape fermeture (zone ferm\u00e9e, l_\u03c9/l_{x_r},",
+    "observations, sensibilit\u00e9) et la coh\u00e9rence de nature finale portent sur les tables finales par sexe ; la",
+    "table finale (x$table) est la table unique construite par l'outil, dont la zone ferm\u00e9e est la r\u00e9union de",
+    "celles des sexes qui contribuent \u00e0 chaque \u00e2ge."),
+  table_unique_effectif_sans_effet = paste(
+    "Sous arrondi = \u00ab aucun \u00bb (etapes/table_unique/parametres/arrondi), l'effectif de d\u00e9part",
+    "(etapes/table_unique/parametres/effectif_depart) est exactement sans effet sur les q_x de la table unique",
+    "construite par l'outil, calcul\u00e9s sur les l normalis\u00e9s \u00e0 1 \u00e0 l'\u00e2ge de d\u00e9part : il ne fixe que",
+    "l'\u00e9chelle des l_x restitu\u00e9s (colonnes lx_avant_arrondi et lx de",
+    "etapes/table_unique/resultat/valeurs_combinees)."),
+  # Section etape_table_unique sous la voie B (#491 ; ADR 0022, point 8.2) :
+  # variante de la voie B, visée par regulatory-approfondi (M808, point 15.2),
+  # mot pour mot ; rappel fixe de la voie B (spécification d'actuary, § 3,
+  # « la mortalité du groupe » écrit « les taux du groupe » : aucun mot de la
+  # transition dans les jeux de mentions, #479) ;
+  # mention « structure par sexe non mesurable » sans rôle sexe (M782) ; ces
+  # deux derniers textes à viser par actuary.
+  table_unique_mention_b = paste(
+    "Table unique estim\u00e9e par l'outil sur la population regroup\u00e9e de cette construction, sans pond\u00e9ration",
+    "d\u00e9clar\u00e9e : elle refl\u00e8te la structure par sexe du portefeuille observ\u00e9. Elle n'est pas la table unique",
+    "pour tous les assur\u00e9s annex\u00e9e \u00e0 l'article A132-18-1 du Code des assurances (arr\u00eat\u00e9 du 18 novembre",
+    "2024)."),
+  table_unique_rappel_b = paste(
+    "La table regroup\u00e9e n'est valable que pour une structure par sexe semblable \u00e0 celle observ\u00e9e ; une d\u00e9rive",
+    "de cette structure d\u00e9place les taux du groupe sans qu'aucun taux par sexe ne change."),
+  table_unique_non_mesurable = paste(
+    "Structure par sexe non mesurable : le r\u00f4le sexe n'est pas d\u00e9clar\u00e9",
+    "(etapes/table_unique/resultat/etat_structure_sexe) ; la table estim\u00e9e sur la population regroup\u00e9e embarque",
+    "la structure par sexe du portefeuille observ\u00e9, que cette construction ne restitue pas."),
+  # Voie B sans rôle sexe (#484 ; N1 (a), M810 ; ADR 0022, point 6.4) : le
+  # niveau, requis par le plan, est sans effet ; texte à viser par actuary.
+  table_unique_niveau_sans_effet = paste(
+    "Le niveau d\u00e9clar\u00e9 (etapes/table_unique/parametres/niveau) est sans effet dans cette construction : le r\u00f4le",
+    "sexe n'\u00e9tant pas d\u00e9clar\u00e9, aucun diagnostic de l'informativit\u00e9 de l'absence du sexe n'est calcul\u00e9."),
+  # Voie B sous le rôle sexe, aucun segment à l'état produite (reprise de
+  # #484, Q2 de l'audit ; texte d'actuary) : aucun intervalle calculé.
+  table_unique_niveau_sans_intervalle = paste(
+    "Le niveau d\u00e9clar\u00e9 (etapes/table_unique/parametres/niveau) est sans effet dans cette construction : le",
+    "diagnostic de l'informativit\u00e9 de l'absence du sexe n'est \u00e0 l'\u00e9tat \u00ab produite \u00bb pour aucun segment",
+    "(etapes/table_unique/resultat/informativite_sexe/etat), aucun intervalle n'est donc calcul\u00e9."),
   fermeture_portee = paste(
     "Les tests de fid\u00e9lit\u00e9 aux observations de l'\u00e9tape validation ne couvrent pas la zone ferm\u00e9e ; l'\u00e9tape",
     "fermeture en restitue les observations, sans verdict ; la table construite, que lit la validation, n'est",
@@ -2979,6 +3040,35 @@ corps_section <- function(x, k, m) {
       # 16.12, R10), sans mention d'unité.
       return(c(paragraphe(m[["fermeture_portee"]]), lignes_racines(x, racines, m)))
     }
+    if (identical(e, "table_unique")) {
+      # Étape table_unique (#450 ; ADR 0022, point 8.2) : mentions choisies par
+      # la voie lue dans l'objet (etapes/table_unique/parametres/voie), sans
+      # calcul ; sous la combinaison : (M-a), (h4) si l'étape fermeture est
+      # au plan, puis, sous arrondi = aucun, la mention de l'effectif de
+      # départ ; sous la population
+      # regroupée (#491) : variante de la voie B, rappel fixe, puis, selon
+      # l'état lu dans l'objet (etapes/table_unique/resultat/etat_structure_sexe),
+      # la mention « structure par sexe non mesurable » et celle du niveau sans
+      # effet (#484), ou, sous le rôle sexe, celle du niveau sans intervalle
+      # quand aucune valeur de etapes/table_unique/resultat/informativite_sexe/etat
+      # ne vaut produite. Une voie sans mentions est une erreur de programmation.
+      pt <- lire_chemin(x, c("etapes", "table_unique", "parametres"))$valeur
+      voie <- lire_champ(pt, "voie")
+      mentions <- switch(if (is.character(voie) && length(voie) == 1L && !is.na(voie)) voie else "",
+        combinaison = c(paragraphe(m[["table_unique_mention_a"]]),
+                        if ("fermeture" %in% etapes) paragraphe(m[["table_unique_par_sexe"]]),
+                        if (identical(lire_champ(pt, "arrondi"), "aucun")) paragraphe(m[["table_unique_effectif_sans_effet"]])),
+        population_regroupee = c(
+          paragraphe(m[["table_unique_mention_b"]]), paragraphe(m[["table_unique_rappel_b"]]),
+          if (identical(lire_chemin(x, c("etapes", "table_unique", "resultat", "etat_structure_sexe"))$valeur,
+                        "structure_sexe_non_mesurable"))
+            c(paragraphe(m[["table_unique_non_mesurable"]]), paragraphe(m[["table_unique_niveau_sans_effet"]]))
+          else if (!any(lire_chemin(x, c("etapes", "table_unique", "resultat", "informativite_sexe", "etat"))$valeur %in%
+                        "produite"))
+            paragraphe(m[["table_unique_niveau_sans_intervalle"]])),
+        stop("corps_section() : voie de la table unique sans mentions (erreur de programmation).", call. = FALSE))
+      return(c(mentions, lignes_racines(x, racines, m)))
+    }
     if (identical(e, "homogeneite")) {
       # Étape homogeneite : mention fixe (#168, spécification, § 6), puis
       # mention d'unité contrat sous la même condition que l'étape validation.
@@ -3035,6 +3125,14 @@ corps_table_finale <- function(x, racines, m) {
   mentions <- if (is.null(z)) paragraphe(m[["table_non_fermee"]]) else {
     cles <- lire_champ(tb, "cles")
     segs <- cles[-1L]
+    # Règle de lecture par le nom (ADR 0022, point 4.5, M803) : une colonne
+    # sexe de zone_fermee que cles ne nomme pas identifie aussi chaque ligne ;
+    # la table est alors une table unique, chaque ligne décrit la zone fermée
+    # de la table finale d'un sexe (libellé par les colonnes d'identification,
+    # dans l'ordre de zone_fermee, entre parenthèses).
+    noms_z <- attr(z, "names", exact = TRUE)
+    par_sexe <- "sexe" %in% noms_z && !("sexe" %in% cles)
+    if (par_sexe) segs <- noms_z[noms_z %in% c(segs, "sexe")]
     n <- .row_names_info(z, 2L)
     ch <- "table/zone_fermee"
     ecrit <- function(col, i) texte_valeurs(.subset2(z, col)[i], joindre_chemin(ch, col))$texte
@@ -3050,11 +3148,14 @@ corps_table_finale <- function(x, racines, m) {
       extrapoles <- if (na("age_min_extrapolee", i)) m[["zone_extrapoles_vide"]]
         else paste0(m[["zone_extrapoles_1"]], ecrit("age_min_extrapolee", i), m[["zone_a"]],
                     ecrit("age_max_extrapolee", i), m[["zone_extrapoles_2"]])
-      c(paragraphe(m[["zone_1"]], libelle, m[["zone_2"]], ecrit("age_raccordement", i), m[["zone_a"]],
+      debut_zone <- if (par_sexe) m[["zone_1_par_sexe"]] else m[["zone_1"]]
+      debut_hyp <- if (par_sexe) m[["hypothese_1_par_sexe"]] else m[["hypothese_1"]]
+      if (par_sexe) libelle <- paste0(libelle, m[["par_sexe_fin"]])
+      c(paragraphe(debut_zone, libelle, m[["zone_2"]], ecrit("age_raccordement", i), m[["zone_a"]],
                    ecrit("age_fin_table", i), m[["zone_3"]], ecrit("methode", i), m[["zone_4"]], remplaces,
                    m[["zone_4"]], extrapoles, m[["zone_4"]], m[["zone_fin_1"]], ecrit("age_fin_table", i),
                    m[["zone_fin_2"]]),
-        paragraphe(m[["hypothese_1"]], libelle, m[["hypothese_2"]], " ", ecrit("methode", i), m[["hypothese_3"]],
+        paragraphe(debut_hyp, libelle, m[["hypothese_2"]], " ", ecrit("methode", i), m[["hypothese_3"]],
                    ecrit("age_fin_table", i), m[["hypothese_4"]]))
     }), use.names = FALSE)
   }

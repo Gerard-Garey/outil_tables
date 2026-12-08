@@ -34,9 +34,25 @@
 #    et la table d'exposition, en valeur, jamais etapes$lissage ni
 #    etapes$positionnement (ADR 0020, point 6.3) ;
 #  - table_finale() : producteur unique de x$table (ADR 0020, point 2),
-#    fonction pure, appelée une seule fois par construire_table() ; sous
-#    Kannisto, intensite_analytique (paramètres ln b et c par segment) et
-#    troisième ligne de `sorties` ;
+#    fonction pure, appelée par construire_table() seule, deux fois au plus
+#    (ADR 0022, point 3.5, M802 : tables par segment du plan, puis, sous la
+#    voie A de la table unique, la table unique) ; sous Kannisto,
+#    intensite_analytique (paramètres ln b et c par segment) et troisième
+#    ligne de `sorties` ;
+#  - table unique, voie A (#450 ; ADR 0022, points 1 à 5 et 13 ; E2.10) :
+#    controler_voie_table_unique(), controler_parametres_table_unique()
+#    (contrôles du plan, appelés par valider_plan() seule) ;
+#    combiner_tables_sexe() : règle unique de la combinaison des tables par
+#    sexe en q_x ou en l_x (normalisation à l'âge de départ, arrondi, part
+#    implicite des hommes, état de chaque âge), fonction pure ;
+#    calculer_table_unique() : fonction d'étape, qui reçoit en valeur les
+#    tables finales par sexe (premier passage de table_finale()) et la table
+#    d'exposition ;
+#  - table unique, voie B (#491 ; ADR 0022, points 5.2, 5.3 et 6.4) :
+#    structure_par_sexe() : structure par sexe de l'exposition et des
+#    événements, par une seconde table d'exposition (calculer_exposition(),
+#    module exposition) ; voie_population_regroupee() : prédicat unique de la
+#    voie B, lu par l'orchestration ;
 #  - facteur_rente() : fonction unique du facteur de rente, de e_x et de e̊_x,
 #    table fermée ou convention R1 (#432 ; ADR 0020, point 10 et troisième
 #    annotation du 02/12/2026, (e)) ; ajuster_methode_fermeture() :
@@ -52,7 +68,9 @@
 #  `donnees` (citer(), liste_guillemets(), MODALITES_SEXE, AGE_ABERRANT) et
 #  `brut` pour mention_independance() seule, par la constante
 #  MENTION_INTERVALLE_FERMETURE (#443) (ADR 0007, point 2.1 ; ADR 0020,
-#  point 13). Aucun aléa, aucun verdict.
+#  point 13), et `exposition` pour calculer_exposition() seule, par
+#  structure_par_sexe() (#491 ; ADR 0022, points 5.3 et 11). Aucun aléa,
+#  aucun verdict.
 # -----------------------------------------------------------------------------
 
 # Méthodes de fermeture (#430 ; #431 : kannisto_k2 et kannisto_k1 ; #433 :
@@ -2442,19 +2460,948 @@ calculer_fermeture <- function(construite, plage_ages, exposition, segmentation,
        avertissements = avert)
 }
 
+# --- table unique, voie A (#450 ; ADR 0022, points 1 à 5, 13 et 15 ;
+# spécification d'actuary-approfondi, commentaire 7405257799 de #450, § 2,
+# § 4, § 5 et § 9 ; E2.10, E2.27) ------------------------------------------------
+
+# Valeurs du gouvernant `voie` de l'étape table_unique (ADR 0022, point 2.1,
+# M801) : voie A, combinaison des tables finales par sexe en q_x ou en l_x,
+# voie et grandeur déclarées par une seule valeur ; voie B
+# (population_regroupee, #491), estimation sur la population regroupée,
+# structure par sexe restituée (points 5.2 et 5.3). Hors de ce domaine, la
+# voie est refusée (voie_table_unique_invalide), jamais devinée. Les noms des
+# voies ne sont écrits que dans ce module (point 6.4).
+VOIES_TABLE_UNIQUE <- c("combinaison_qx", "combinaison_lx", "population_regroupee")
+# Voie et grandeur restituées séparément dans etapes/table_unique/parametres
+# (point 2.1) ; la grandeur n'existe que sous la combinaison (voies de
+# GRANDEUR_TABLE_UNIQUE), la voie B n'en a pas.
+VOIE_RESTITUEE_TABLE_UNIQUE <- c(combinaison_qx = "combinaison", combinaison_lx = "combinaison",
+                                 population_regroupee = "population_regroupee")
+GRANDEUR_TABLE_UNIQUE <- c(combinaison_qx = "qx", combinaison_lx = "lx")
+# Règle d'arrondi des l^U sous combinaison_lx (Q5 (a), M781) : aucun, ou
+# unite (demi vers le haut, floor(l + 0,5) ; round() n'est pas employé).
+ARRONDIS_TABLE_UNIQUE <- c("aucun", "unite")
+# Borne de l'arrondi demi vers le haut exact en double (avis d'actuary, Q1) :
+# sous unite, L0 entier et inférieur à 2^52 au plan, L0 m inférieur à 2^52 à
+# l'exécution.
+BORNE_ARRONDI_TABLE_UNIQUE <- 2^52
+# Règle nommée de la table unique (une par voie et par arrondi), clé des
+# textes de `sorties` (ADR 0022, point 4.4, texte (h5)).
+REGLES_TABLE_UNIQUE <- c("combinaison_qx", "combinaison_lx_aucun", "combinaison_lx_unite")
+
+# Sorties de la table unique (ADR 0022, point 4.4 ; textes (h5) d'actuary,
+# point 15.3, à viser) : mêmes sorties, natures, pas et règles de passage que
+# SORTIES_TABLE_FINALE ; domaine et statut propres, un jeu par règle ;
+# « table unique construite par l'outil », jamais « table unique » seul (A2
+# de regulatory). Aucune troisième ligne : intensite_analytique est NULL
+# sous la table unique, même sous Kannisto (spécification, § 2.5).
+SORTIES_TABLE_UNIQUE <- local({
+  domaine <- paste("\u00e2ges entiers de la table unique construite par l'outil, du premier \u00e2ge des tables finales par",
+                   "sexe au plus grand \u03c9, ou au dernier \u00e2ge de la plage de la table construite sans fermeture")
+  commun <- paste("transformation d\u00e9terministe des tables finales par sexe ; la pond\u00e9ration est une convention",
+                  "d\u00e9clar\u00e9e (etapes/table_unique/parametres), sans propri\u00e9t\u00e9 d'estimateur ; statut statistique",
+                  "h\u00e9rit\u00e9 des tables finales par sexe qui contribuent \u00e0 l'\u00e2ge \u2014 \u00e0 cet \u00e2ge sous combinaison_qx, aux",
+                  "\u00e2ges compris entre x0 et x sous combinaison_lx (par la part implicite \u03c0_x) \u2014 : statut de la table",
+                  "construite aux \u00e2ges `estimee`, de la m\u00e9thode de fermeture aux \u00e2ges `remplacee` et `extrapolee`,",
+                  "convention q_\u03c9 = 1 sans statut statistique en fin de table ; sous combinaison_lx \u00e0 \u03c9 distincts, au",
+                  "plus petit \u03c9, q^U contient la part de la convention q_\u03c9 = 1 de ce sexe ; aucun intervalle")
+  statut_qx <- c(
+    combinaison_qx = paste(
+      "table unique construite par l'outil, combinaison en q_x des tables finales par sexe : q^U_x = w q^H_x + (1 \u2212",
+      "w) q^F_x, w poids d\u00e9clar\u00e9 des hommes, constant en \u00e2ge, calcul\u00e9 q^F_x + w (q^H_x \u2212 q^F_x), \u00e9criture qui rend",
+      "q exactement quand les deux tables sont \u00e9gales et 1 quand elles valent 1 ; formule exacte, valeur en double",
+      "(approximation num\u00e9rique : quelques unit\u00e9s de dernier rang quand q^H et q^F sont du m\u00eame ordre, davantage",
+      "par compensation quand w est proche de 1 et q^H tr\u00e8s inf\u00e9rieur \u00e0 q^F) ;", commun),
+    combinaison_lx_aucun = paste(
+      "table unique construite par l'outil, combinaison en l_x des tables finales par sexe, sans arrondi : l^U_x = L0",
+      "[w l^H_x / l^H_{x0} + (1 \u2212 w) l^F_x / l^F_{x0}], q^U_x = 1 \u2212 l^U_{x+1} / l^U_x, calcul\u00e9 sur les l normalis\u00e9s",
+      "(L0 = 1) : l'effectif de d\u00e9part L0 est exactement sans effet sur q^U ; identit\u00e9 exacte (alg\u00e8bre) q^U_x =",
+      "\u03c0_x q^H_x + (1 \u2212 \u03c0_x) q^F_x, \u03c0_x part implicite des hommes parmi les survivants (\u03c0_{x0} = w) ; formule",
+      "exacte, valeur en double (approximation num\u00e9rique dont l'erreur relative cro\u00eet comme l'inverse de q^U, par",
+      "compensation dans 1 \u2212 l_{x+1} / l_x : de l'ordre de 1e-13 aux taux de 1e-3) ;", commun),
+    combinaison_lx_unite = paste(
+      "table unique construite par l'outil, combinaison en l_x des tables finales par sexe, arrondi d\u00e9clar\u00e9 \u00e0",
+      "l'unit\u00e9 : l^U_x = floor(L0 [w l^H_x / l^H_{x0} + (1 \u2212 w) l^F_x / l^F_{x0}] + 0,5), q^U_x = 1 \u2212 l^U_{x+1} /",
+      "l^U_x tir\u00e9 des l^U arrondis ; approximation par l'arrondi d\u00e9clar\u00e9, qui n'est plus l'image exacte de la",
+      "r\u00e8gle sans arrondi (\u00e9cart restitu\u00e9 dans etapes/table_unique/resultat) ;", commun))
+  # Cas admis par le code (avis d'actuary, B1, après Q2) : sans fermeture,
+  # q^U = 1 sous combinaison_lx seulement au dernier âge, quand aucun des deux
+  # sexes ne survit au-delà (l^U nul avant le dernier âge : refus
+  # lx_unique_nul_avant_fin ; arrondi qui pose q = 1 : refus
+  # arrondi_lx_nul_avant_fin).
+  statut_intensite <- paste(
+    "h\u00e9rite du statut de q^U \u00e2ge par \u00e2ge, erreur num\u00e9rique comprise (\u2212log1p(\u2212q) conserve l'erreur relative de q",
+    "aux petits taux) ; +\u221e l\u00e0 o\u00f9 q^U vaut 1 : au plus grand \u03c9 (convention q_\u03c9 = 1) ; sans fermeture, sous",
+    "combinaison_qx, aussi \u00e0 un \u00e2ge o\u00f9 les deux tables par sexe valent 1, et sous combinaison_lx au dernier \u00e2ge",
+    "de la table seulement, quand aucun des deux sexes ne survit au-del\u00e0 (q^U = 1 avant le dernier \u00e2ge est",
+    "refus\u00e9)")
+  sapply(REGLES_TABLE_UNIQUE, function(r) {
+    s <- SORTIES_TABLE_FINALE
+    s$domaine <- c(domaine, paste(domaine, "; force constante sur chaque \u00e2ge [x, x + 1)"))
+    s$statut <- c(statut_qx[[r]], statut_intensite)
+    s
+  }, simplify = FALSE)
+})
+
+# Statuts (E2.20) des grandeurs de l'étape table_unique (spécification, § 4 ;
+# ADR 0022, point 5.1 ; textes de l'avis d'actuary, B2) : grandeur, statut ;
+# toujours toutes les lignes.
+STATUTS_TABLE_UNIQUE <- local({
+  l <- list(
+    c("qx", paste("q^U : statut de la sortie qx de la table finale (table/sorties) ; la pond\u00e9ration est une",
+                  "convention d\u00e9clar\u00e9e, sans propri\u00e9t\u00e9 d'estimateur")),
+    c("part_hommes", paste("\u03c0_x, part implicite des hommes : sous combinaison_qx, \u00e9gale \u00e0 w \u00e0 chaque \u00e2ge ; sous",
+                           "combinaison_lx, \u03c0_x = w (l^H_x / l^H_{x0}) / [w l^H_x / l^H_{x0} + (1 \u2212 w) l^F_x / l^F_{x0}],",
+                           "l normalis\u00e9s non arrondis ; formule exacte (alg\u00e8bre) ; \u00e9gale \u00e0 w exactement sous",
+                           "combinaison_qx ; valeur en double sous combinaison_lx (approximation num\u00e9rique)")),
+    c("lx", paste("sous combinaison_lx : lx_avant_arrondi = L0 [w l^H_x / l^H_{x0} + (1 \u2212 w) l^F_x / l^F_{x0}], les l",
+                  "de chaque sexe tir\u00e9s de ses q_x par produit des (1 \u2212 q), normalis\u00e9s \u00e0 1 en x0 (valeurs en double,",
+                  "non arrondies) ; lx = floor(lx_avant_arrondi + 0,5) sous arrondi = unite, lx = lx_avant_arrondi",
+                  "sous arrondi = aucun ; qx_sans_arrondi : q^U tir\u00e9 des l normalis\u00e9s non arrondis")),
+    c("arrondi", paste("sous arrondi = unite : ages_qx_nul_arrondi, nombre d'\u00e2ges o\u00f9 l'arrondi rend q^U = 0 alors que",
+                       "q^U sans arrondi est positif ; ecart_relatif_max_arrondi, maximum de |q^U \u2212 q^U sans arrondi| /",
+                       "q^U sans arrondi sur les \u00e2ges o\u00f9 ce dernier est positif ; d\u00e9compte exact et \u00e9cart en double,",
+                       "descriptifs, sans seuil ; 0 sous arrondi = aucun, NA si aucun \u00e2ge n'a q^U sans arrondi",
+                       "positif ; absents sous combinaison_qx")),
+    c("etat", paste("\u00e9tat de chaque \u00e2ge de la table unique : fin_de_table au plus grand \u03c9 ; sinon l'\u00e9tat le plus",
+                    "\u00e9loign\u00e9 de l'observation (estimee < remplacee < extrapolee) parmi les sexes qui contribuent \u00e0",
+                    "l'\u00e2ge (les deux sous combinaison_qx ; ceux dont l normalis\u00e9 est positif \u00e0 l'\u00e2ge sous",
+                    "combinaison_lx), un sexe \u00e0 son propre \u03c9, en de\u00e7\u00e0 du plus grand, comptant comme extrapolee ;",
+                    "estimee : la valeur ne d\u00e9pend que de valeurs \u00e0 l'\u00e9tat estimee des tables finales par sexe (sous",
+                    "combinaison_lx, aux \u00e2ges compris entre x0 et x, en de\u00e7\u00e0 de x0 compris) ; r\u00e9sultat exact")),
+    c("tables_par_sexe", paste("tables finales par sexe : table finale que rendrait le m\u00eame plan sans l'\u00e9tape",
+                               "table_unique, recopi\u00e9e (cl\u00e9s, \u00e2ge, qx, \u00e9tat, \u00e9tat du producteur) ; source de la",
+                               "combinaison ; recopie exacte (identical())")),
+    c("part_observee", paste("part observ\u00e9e des hommes par \u00e2ge, aux \u00e2ges de la table unique : d\u00e9comptes exacts des",
+                             "\u00e9v\u00e9nements (entiers) et exposition en flottant, somm\u00e9s sur les ann\u00e9es sous une table par",
+                             "ann\u00e9e ; parts = quotient en double de ces sommes ; NA sous l'\u00e9tat denominateur_nul (total",
+                             "nul \u00e0 l'\u00e2ge) ; restitu\u00e9e \u00e0 c\u00f4t\u00e9 de w et de \u03c0_x : le moteur ne calcule jamais w \u00e0 partir",
+                             "des donn\u00e9es (ADR 0005, point 4)")),
+    c("intervalle", "aucun intervalle de la table unique en v1"))
+  data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
+})
+
+# États de la part observée (dénominateur nul : part NA sous cet état) ; ils
+# valent aussi pour les parts de la structure par sexe de la voie B.
+ETATS_PART_OBSERVEE <- c("produite", "denominateur_nul")
+
+# Voie B (#491 ; ADR 0022, points 5.2 et 5.3 ; QM2 (b), M782 ; réponse (g)
+# d'actuary, M809 ; spécification, § 3) : état de la structure par sexe,
+# restituée si et seulement si le rôle sexe est déclaré.
+ETATS_STRUCTURE_SEXE <- c("mesuree", "structure_sexe_non_mesurable")
+
+# États du diagnostic de l'informativité de l'absence du sexe ((E-2), #484 ;
+# ADR 0022, point 6.4 ; structure_par_sexe()) : rapport O/A et bornes
+# produits ; ni événement ni exposition centrale des lignes sans sexe ;
+# aucune cellule des lignes sans sexe avec exposition centrale des lignes
+# renseignées (comparateur absent, reprise de #484) ; attendus nuls (rapport
+# non défini) ; table d'exposition sans exposition
+# centrale (attendus non calculés, aucun attendu binomial substitué).
+ETATS_INFORMATIVITE_SEXE <- c("produite", "aucune_ligne_non_renseignee", "comparateur_absent", "attendus_nuls",
+                              "exposition_centrale_absente")
+
+# Statuts (E2.20) des grandeurs de l'étape table_unique sous la voie B
+# (spécification, § 3 et § 4 ; ADR 0022, points 5.2 et 6.4, statut de la
+# réponse (g) et de (E-2) ; textes visés par actuary, ceux de #484 à viser) :
+# grandeur, statut ; toujours toutes les lignes.
+STATUTS_TABLE_UNIQUE_REGROUPEE <- local({
+  l <- list(
+    c("table", paste("table finale (x$table) estim\u00e9e sur la population regroup\u00e9e par les \u00e9tapes du plan, sans",
+                     "pond\u00e9ration d\u00e9clar\u00e9e : l'\u00e9tape table_unique n'en modifie aucune valeur ; les lignes sans",
+                     "sexe y sont gard\u00e9es (motif sexe_manquant non \u00e9valu\u00e9 sous la voie B) ; sous les recettes en",
+                     "lignes, elle est la m\u00eame avec ou sans le r\u00f4le sexe quand chaque sexe pr\u00e9sent vaut H ou F et est le",
+                     "m\u00eame sur toutes les lignes conserv\u00e9es d'une t\u00eate ou d'une unit\u00e9 (sous le r\u00f4le sexe,",
+                     "sexe_hors_modalites, tete_sexe_incoherent et unite_sexe_incoherent restent \u00e9valu\u00e9s ; sous les",
+                     "agr\u00e9gats, les cellules sont distinctes par sexe) ; \u00e0 r\u00f4les identiques, elle est identique \u00e0 la",
+                     "table du m\u00eame plan sans l'\u00e9tape tant qu'aucune ligne n'est sans sexe (sans l'\u00e9tape, sous le r\u00f4le",
+                     "sexe, une telle ligne est refus\u00e9e ou exclue) ; sur une m\u00eame cellule, l'estimateur D / E^c",
+                     "regroup\u00e9 vaut s^H_x m^H_x + s^F_x m^F_x + s^NR_x m^NR_x, s^H_x, s^F_x et s^NR_x parts des hommes,",
+                     "des femmes et des lignes sans sexe dans l'exposition centrale de la cellule, un groupe sans exposition",
+                     "n'y contribuant pas (identit\u00e9 exacte, alg\u00e8bre ; de m\u00eame pour D / E^i avec l'exposition",
+                     "initiale) : la table embarque la structure par sexe du portefeuille observ\u00e9, pond\u00e9ration",
+                     "implicite par l'exposition, variable avec l'\u00e2ge et la p\u00e9riode ; aucune identit\u00e9 de ce type n'est",
+                     "affirm\u00e9e apr\u00e8s lissage ni pour Kaplan-Meier")),
+    c("etat_structure_sexe", paste("mesuree : r\u00f4le sexe d\u00e9clar\u00e9, structure par sexe restitu\u00e9e ;",
+                                   "structure_sexe_non_mesurable : r\u00f4le sexe non d\u00e9clar\u00e9, aucun d\u00e9compte par sexe")),
+    c("structure_sexe", paste("structure par sexe de l'exposition et des \u00e9v\u00e9nements au grain de la table d'exposition du",
+                              "plan (cl\u00e9s de la segmentation, ann\u00e9e sous une table par ann\u00e9e, \u00e2ge), tir\u00e9e d'une table",
+                              "d'exposition par sexe que l'\u00e9tape calcule sur les observations transmises, sans modifier",
+                              "celle du plan ; trois groupes : hommes, femmes et sexe non renseign\u00e9 (suffixe _non_renseigne :",
+                              "lignes sans sexe gard\u00e9es sous la voie B ; libell\u00e9 de restitution, pas une modalit\u00e9 des",
+                              "donn\u00e9es ; le sexe d'une t\u00eate ou d'une unit\u00e9 est la seule modalit\u00e9 valide de ses lignes",
+                              "conserv\u00e9es, non renseign\u00e9 sans modalit\u00e9 valide) ; \u00e9v\u00e9nements par groupe : d\u00e9comptes exacts (entiers) ;",
+                              "exposition par groupe : calcul en flottant ; chaque groupe est calcul\u00e9 directement, jamais par",
+                              "diff\u00e9rence avec un total ; total = somme des trois groupes restitu\u00e9s, \u00e9gal \u00e0 la table",
+                              "d'exposition du plan exactement pour les \u00e9v\u00e9nements, \u00e0 l'erreur d'arrondi des sommes pr\u00e8s pour",
+                              "l'exposition (ordre des sommes ; quelques unit\u00e9s de dernier rang mesur\u00e9es, sans borne",
+                              "g\u00e9n\u00e9rale) ; exposition initiale restitu\u00e9e seulement quand la table d'exposition du plan la",
+                              "porte ; part des hommes et part du groupe non renseign\u00e9 = quotients en double du groupe par le",
+                              "total (hommes, femmes et non renseign\u00e9s) ; NA sous l'\u00e9tat denominateur_nul (total nul)")),
+    c("structure_sexe_age", paste("sommes par \u00e2ge (et par segment) des groupes de structure_sexe, sur les ann\u00e9es sous",
+                                  "une table par ann\u00e9e ; totaux et parts recalcul\u00e9s sur ces sommes ; m\u00eames statuts ; les",
+                                  "parts du groupe non renseign\u00e9 dans les \u00e9v\u00e9nements et dans l'exposition sont le diagnostic",
+                                  "par \u00e2ge de l'informativit\u00e9 de l'absence du sexe ; aucun verdict")),
+    c("structure_sexe_globale", paste("sommes sur tous les \u00e2ges et toutes les ann\u00e9es (par segment) des groupes de",
+                                      "structure_sexe ; totaux et parts recalcul\u00e9s sur ces sommes, parts brutes, non",
+                                      "standardis\u00e9es sur l'\u00e2ge ; m\u00eames statuts")),
+    c("informativite_sexe", paste("diagnostic de l'informativit\u00e9 de l'absence du sexe, par segment, standardis\u00e9 au grain",
+                                  "de la table d'exposition du plan (\u00e2ge et, sous une table par ann\u00e9e, ann\u00e9e) : O =",
+                                  "\u00e9v\u00e9nements des lignes sans sexe aux cellules o\u00f9 E^c_R > 0 (d\u00e9compte exact) ; A = somme sur",
+                                  "ces cellules de E^c_NR m^, m^ = D_R / E^c_R taux de Poisson des lignes renseign\u00e9es (hommes et",
+                                  "femmes) de la cellule, comparateur estim\u00e9, calcul en flottant ; une cellule o\u00f9 D_R = 0",
+                                  "contribue 0 \u00e0 A ; cellules o\u00f9 E^c_R = 0 : \u00e9v\u00e9nements et exposition centrale des lignes",
+                                  "sans sexe restitu\u00e9s \u00e0 part (hors_comparateur), hors de O et de A ; rapport O/A ; sous",
+                                  "l'\u00e9tat exposition_centrale_absente, aucune cellule n'est class\u00e9e faute d'exposition",
+                                  "centrale : O = \u00e9v\u00e9nements des lignes sans sexe somm\u00e9s sur toutes les cellules (d\u00e9compte",
+                                  "exact), exposition centrale des lignes sans sexe, A, rapport, bornes et colonnes hors_comparateur",
+                                  "\u00e0 NA ; aucun verdict")),
+    c("informativite_sexe_bornes", paste("intervalle exact de Poisson de O/A au niveau d\u00e9clar\u00e9 (niveau) : exact sous O ~",
+                                         "Poisson(theta A), A tenu pour fixe ; le comparateur est estim\u00e9 : la couverture n'est pas",
+                                         "garantie ; qgamma, approximation num\u00e9rique ;", MENTION_INTERVALLE_FERMETURE)),
+    c("etat_informativite", paste("produite ; aucune_ligne_non_renseignee (ni \u00e9v\u00e9nement ni exposition centrale des lignes",
+                                  "sans sexe) ; comparateur_absent (aucune cellule des lignes sans sexe n'a d'exposition",
+                                  "centrale des lignes renseign\u00e9es : O = A = 0, rapport et bornes non d\u00e9finis, \u00e9v\u00e9nements et",
+                                  "exposition centrale des lignes sans sexe tous restitu\u00e9s hors_comparateur) ; attendus_nuls",
+                                  "(comparateur pr\u00e9sent, A = 0 : rapport et bornes non d\u00e9finis) ; exposition_centrale_absente",
+                                  "(table d'exposition sans exposition centrale : O restitu\u00e9, somm\u00e9 sur toutes les cellules ;",
+                                  "attendus, rapport, bornes et colonnes hors_comparateur \u00e0 NA, aucun attendu binomial",
+                                  "substitu\u00e9)")),
+    c("niveau", paste("niveau d\u00e9clar\u00e9 de l'intervalle de informativite_sexe, restitu\u00e9 tel quel ; sans effet sans r\u00f4le",
+                      "sexe (aucun diagnostic calcul\u00e9) ou quand aucun segment n'est \u00e0 l'\u00e9tat produite (aucun",
+                      "intervalle calcul\u00e9)")),
+    c("grandeur", "sans objet sous la voie B : aucune grandeur combin\u00e9e, parametres ne porte que la voie et le niveau"),
+    c("intervalle", "aucun intervalle sur la table ; seul intervalle : celui du rapport O/A de informativite_sexe"))
+  data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
+})
+
+# Prédicat unique de la voie B (ADR 0022, point 6.4 ; (E-3)) : TRUE si et
+# seulement si l'étape table_unique est au plan sous population_regroupee.
+#   etape : paramètres de l'étape table_unique du plan (validés), NULL si elle
+#   est absente.
+# Lu par l'orchestration, qui en passe la valeur à preparer_donnees() (texte
+# de l'avertissement role_non_employe) : les noms des voies ne sont écrits
+# que dans ce module.
+voie_population_regroupee <- function(etape) is.list(etape) && identical(etape[["voie"]], "population_regroupee")
+
+# Libellé d'une table unique dans un message : « segment = « a » », ou
+# « unique (sans segmentation) » sans segment (libelle_segment_fermeture()).
+libelle_table_unique <- function(restantes, valeur) {
+  libelle_segment_fermeture(if (length(restantes)) stats::setNames(valeur, restantes) else character(0))
+}
+
+# Voie de la table unique (gouvernant ; ADR 0022, points 2.1, 2.4 et 13,
+# rubriques 2 et 3), contrôlée par valider_plan() avant
+# controler_parametres_condition() : chaîne unique de VOIES_TABLE_UNIQUE
+# (voie_table_unique_invalide) ; sous la combinaison, `sexe` dans la
+# segmentation du plan (combinaison_sans_sexe) ; sous la population
+# regroupée, `sexe` hors de la segmentation du plan (regroupee_avec_sexe ; le
+# rôle sexe n'est pas exigé, QM2 (b), M782 : aucun refus
+# regroupee_sans_role_sexe). Rend TRUE, invisible.
+controler_voie_table_unique <- function(voie, segmentation) {
+  if (!forme_exacte(voie, "character") || length(voie) != 1L || is.na(voie) || !(voie %in% VOIES_TABLE_UNIQUE))
+    refuser("fermeture", "voie_table_unique_invalide",
+            formuler(paste("Table unique : la voie (voie) doit \u00eatre une cha\u00eene unique, sans attribut, prise dans %s,",
+                           "sans d\u00e9faut ; sous la combinaison, elle d\u00e9clare ensemble la voie et la grandeur",
+                           "combin\u00e9e (combinaison des tables finales par sexe en q_x ou en l_x) ; population_regroupee :",
+                           "estimation sur la population regroup\u00e9e, structure par sexe restitu\u00e9e si le r\u00f4le sexe est",
+                           "d\u00e9clar\u00e9."),
+                     liste_guillemets(VOIES_TABLE_UNIQUE)),
+            list(voie = voie))
+  if (!(voie %in% names(GRANDEUR_TABLE_UNIQUE))) {
+    if ("sexe" %in% segmentation)
+      refuser("fermeture", "regroupee_avec_sexe",
+              formuler(paste("Table unique sous la voie \u00ab %s \u00bb : l'estimation porte sur la population regroup\u00e9e ;",
+                             "la segmentation du plan ne doit pas employer le sexe (segmentation re\u00e7ue : %s) ; pour",
+                             "combiner des tables par sexe, d\u00e9clarer la voie \u00ab combinaison_qx \u00bb ou",
+                             "\u00ab combinaison_lx \u00bb."),
+                       citer(voie), liste_guillemets(segmentation)),
+              list(voie = voie, segmentation = segmentation))
+    return(invisible(TRUE))
+  }
+  if (!("sexe" %in% segmentation))
+    refuser("fermeture", "combinaison_sans_sexe",
+            formuler(paste("Table unique sous la voie \u00ab %s \u00bb : la combinaison porte sur les tables finales par sexe ;",
+                           "la segmentation du plan doit employer le sexe (segmentation re\u00e7ue : %s)."),
+                     citer(voie), if (length(segmentation)) liste_guillemets(segmentation) else formuler("aucune")),
+            list(voie = voie, segmentation = segmentation))
+  invisible(TRUE)
+}
+
+# Contrôle les valeurs des paramètres de l'étape table_unique (noms et
+# présence contrôlés par valider_plan() ; voie par
+# controler_voie_table_unique()), dans l'ordre (ADR 0022, points 2.2 à 2.5 et
+# 13, rubriques 5 à 9) : cle_segment_table_unique_invalide ;
+# longueur_parametre_table_unique (aucun recyclage) ; poids_hommes_invalide ;
+# provenance_poids_hommes_invalide (tables en défaut citées) ; sous
+# combinaison_lx : age_depart_invalide (entier, dans la plage de la table
+# construite), age_depart_zone_fermee (x0 au moins égal à l'âge de
+# raccordement d'un sexe de la table : âge non estimé), effectif_depart_invalide
+# (fini, > 0, entier et inférieur à 2^52 sous unite), arrondi_invalide ; sous combinaison_qx et une
+# fermeture : ages_differents_combinaison_qx (âges de fin de table des deux
+# sexes différents). Paramètres absents : missing() (ceux de combinaison_lx).
+#   segmentation : champ du plan ; plage_table_construite : plage_ages de
+#   l'étape productrice, contrôlée avant elle ; fermeture : paramètres de
+#   l'étape fermeture si elle est au plan (contrôlés avant elle), NULL sinon.
+# Sous la population regroupée (#491), seul niveau (#484 ; ADR 0022, points
+# 2.2 et 6.4, N1 (a), M810 ; présence contrôlée par
+# controler_parametres_condition()) : niveau_table_unique_invalide hors de
+# niveau_admis() (septième site du niveau de confiance ; ADR 0020, annotation
+# du 05/12/2026, (c)).
+# Module fermeture. Rend TRUE, invisible.
+controler_parametres_table_unique <- function(voie, cle_segment, poids_hommes, provenance_poids_hommes, age_depart,
+                                              effectif_depart, arrondi, niveau, segmentation, plage_table_construite,
+                                              fermeture = NULL) {
+  if (!(voie %in% names(GRANDEUR_TABLE_UNIQUE))) {
+    if (!niveau_admis(niveau))
+      refuser("fermeture", "niveau_table_unique_invalide",
+              formuler(paste("Table unique sous la population regroup\u00e9e : le niveau de l'intervalle exact de Poisson du",
+                             "rapport observ\u00e9s / attendus des lignes sans sexe (niveau) doit \u00eatre un nombre double",
+                             "unique, fini, 0 < niveau \u2264 1 \u2212 2\u207b\u2075\u00b2 (0,9999999999999998 ; entre cette valeur et",
+                             "1, (1 + niveau)/2 s'arrondit \u00e0 1 en double pr\u00e9cision).")),
+              list(niveau = niveau))
+    return(invisible(TRUE))
+  }
+  restantes <- setdiff(segmentation, "sexe")
+  avec_segment <- length(restantes) > 0L
+  # Désignateur des tables uniques (point 2.3) : un élément par modalité de
+  # segment si segment est dans la segmentation, character(0) sinon.
+  if (!forme_exacte(cle_segment, "character") || anyNA(cle_segment) || !all(nzchar(cle_segment)) ||
+      (avec_segment && !length(cle_segment)) || (!avec_segment && length(cle_segment)) ||
+      anyDuplicated(cle_segment))
+    refuser("fermeture", "cle_segment_table_unique_invalide",
+            formuler(paste("Table unique : le d\u00e9signateur des tables uniques (cle_segment) doit \u00eatre un vecteur character",
+                           "sans attribut, sans NA ni \u00e9l\u00e9ment vide, sans doublon : une modalit\u00e9 de segment par table",
+                           "unique si segment est dans la segmentation du plan, character(0) explicite sinon.")),
+            list(cle_segment = cle_segment, segmentation = segmentation))
+  k <- if (avec_segment) length(cle_segment) else 1L
+  lx <- identical(voie, "combinaison_lx")
+  par_table <- list(poids_hommes = poids_hommes, provenance_poids_hommes = provenance_poids_hommes)
+  if (lx) par_table$age_depart <- if (!missing(age_depart)) age_depart
+  longueurs <- names(par_table)[lengths(par_table) != k]
+  if (length(longueurs))
+    refuser("fermeture", "longueur_parametre_table_unique",
+            formuler(paste("Table unique : le(s) param\u00e8tre(s) %s doit(vent) porter une valeur par table unique d\u00e9clar\u00e9e",
+                           "(%d) ; aucune valeur n'est \u00e9tendue d'un segment \u00e0 l'autre."),
+                     liste_guillemets(longueurs), k),
+            list(parametre = longueurs, tables = k))
+  if (!forme_exacte(poids_hommes, "double") || anyNA(poids_hommes) || !all(is.finite(poids_hommes)) ||
+      any(poids_hommes <= 0 | poids_hommes >= 1))
+    refuser("fermeture", "poids_hommes_invalide",
+            formuler(paste("Table unique : le poids des hommes (poids_hommes) doit \u00eatre un vecteur double de valeurs",
+                           "finies, strictement comprises entre 0 et 1, une par table unique (celui des femmes en est le",
+                           "compl\u00e9ment) ; 0 et 1 rendraient la table d'un seul sexe.")),
+            list(poids_hommes = poids_hommes))
+  en_defaut <- if (!forme_exacte(provenance_poids_hommes, "character")) seq_len(k) else
+    which(is.na(provenance_poids_hommes) | grepl("^[ \t\r\n]*$", provenance_poids_hommes, useBytes = TRUE))
+  if (length(en_defaut))
+    refuser("fermeture", "provenance_poids_hommes_invalide",
+            formuler(paste("Table unique : la provenance du poids des hommes (provenance_poids_hommes) est obligatoire",
+                           "pour chaque table unique, en texte libre, restitu\u00e9e telle quelle ; table(s) en d\u00e9faut :",
+                           "%s."),
+                     paste(vapply(en_defaut, function(i) libelle_table_unique(restantes, cle_segment[i]), ""),
+                           collapse = " ; ")),
+            list(table = en_defaut))
+  pmin_ <- as.integer(plage_table_construite[1L])
+  pmax_ <- as.integer(plage_table_construite[2L])
+  # Âges de raccordement et de fin de table de la fermeture, par sexe, pour la
+  # table unique i (NA si la fermeture ne déclare pas ce segment : le refus
+  # segments_fermeture_discordants vient alors de l'étape fermeture).
+  fermeture_de <- function(i, nom) {
+    if (is.null(fermeture)) return(c(H = NA_real_, F = NA_real_))
+    vapply(c("H", "F"), function(s) {
+      j <- which(fermeture[["cle_sexe"]] == s &
+                   (if (avec_segment) fermeture[["cle_segment"]] %in% cle_segment[i] else TRUE))
+      if (length(j) == 1L) fermeture[[nom]][j] else NA_real_
+    }, 0)
+  }
+  if (lx) {
+    if (!valeurs_entieres_double(age_depart) || any(age_depart < pmin_ | age_depart > pmax_))
+      refuser("fermeture", "age_depart_invalide",
+              formuler(paste("Table unique : l'\u00e2ge de d\u00e9part (age_depart) doit \u00eatre un vecteur double de valeurs",
+                             "enti\u00e8res finies (un integer est refus\u00e9), une par table unique, chacune dans la plage de la",
+                             "table construite [%d, %d] : les poids se posent \u00e0 un \u00e2ge estim\u00e9 des deux sexes."),
+                       pmin_, pmax_),
+              list(age_depart = age_depart, plage_table_construite = plage_table_construite))
+    for (i in seq_len(k)) {
+      xr <- fermeture_de(i, "age_raccordement")
+      ferme <- which(!is.na(xr) & age_depart[i] >= xr)
+      if (length(ferme))
+        refuser("fermeture", "age_depart_zone_fermee",
+                formuler(paste("Table unique, table %s : l'\u00e2ge de d\u00e9part %d n'est pas \u00e0 l'\u00e9tat estimee dans la table",
+                               "finale de chaque sexe (%s) ; il doit \u00eatre inf\u00e9rieur \u00e0 l'\u00e2ge de raccordement de chaque",
+                               "sexe."),
+                         libelle_table_unique(restantes, cle_segment[i]), as.integer(age_depart[i]),
+                         paste(formuler("sexe \u00ab %s \u00bb : \u00e2ge de raccordement %d", citer(names(xr)[ferme]),
+                                        as.integer(xr[ferme])), collapse = " ; ")),
+                list(table = i, age_depart = age_depart[i], sexe = names(xr)[ferme],
+                     age_raccordement = unname(xr[ferme])))
+    }
+    if (!forme_exacte(effectif_depart, "double") || length(effectif_depart) != 1L || is.na(effectif_depart) ||
+        !is.finite(effectif_depart) || effectif_depart <= 0 ||
+        (identical(arrondi, "unite") &&
+           (effectif_depart != trunc(effectif_depart) || effectif_depart >= BORNE_ARRONDI_TABLE_UNIQUE)))
+      refuser("fermeture", "effectif_depart_invalide",
+              formuler(paste("Table unique : l'effectif de d\u00e9part (effectif_depart) doit \u00eatre un nombre double unique,",
+                             "fini, strictement positif, commun \u00e0 toutes les tables uniques, et, sous arrondi =",
+                             "\u00ab unite \u00bb, entier et inf\u00e9rieur \u00e0 2^52 (4 503 599 627 370 496), borne au-del\u00e0 de laquelle",
+                             "l'arrondi demi vers le haut n'est plus exact en double.")),
+              list(effectif_depart = effectif_depart, arrondi = arrondi))
+    if (!forme_exacte(arrondi, "character") || length(arrondi) != 1L || is.na(arrondi) ||
+        !(arrondi %in% ARRONDIS_TABLE_UNIQUE))
+      refuser("fermeture", "arrondi_invalide",
+              formuler(paste("Table unique : la r\u00e8gle d'arrondi des l^U (arrondi) doit \u00eatre une cha\u00eene unique, sans",
+                             "attribut, prise dans %s (unite : demi vers le haut, floor(l + 0,5)), sans d\u00e9faut."),
+                       liste_guillemets(ARRONDIS_TABLE_UNIQUE)),
+              list(arrondi = arrondi))
+  } else {
+    # Rubrique 9 (Q6 (a)), part connue du plan : sous une fermeture, âges de
+    # fin de table égaux entre les deux sexes de chaque table unique.
+    for (i in seq_len(k)) {
+      om <- fermeture_de(i, "age_fin_table")
+      if (!anyNA(om) && om[["H"]] != om[["F"]])
+        refuser("fermeture", "ages_differents_combinaison_qx",
+                formuler(paste("Table unique sous la voie \u00ab combinaison_qx \u00bb, table %s : les tables finales par sexe",
+                               "n'ont pas les m\u00eames \u00e2ges (\u00e2ge de fin de table %d pour les hommes, %d pour les",
+                               "femmes) ; au-del\u00e0 du plus petit, la combinaison en q_x serait ind\u00e9finie et la table",
+                               "non ferm\u00e9e : d\u00e9clarer la voie \u00ab combinaison_lx \u00bb ou un \u00e2ge de fin de table commun."),
+                         libelle_table_unique(restantes, cle_segment[i]), as.integer(om[["H"]]), as.integer(om[["F"]])),
+                list(table = i, age_fin_table = om))
+    }
+  }
+  invisible(TRUE)
+}
+
+# Âges cités dans un message (au plus cinq, puis leur nombre).
+ages_cites_table_unique <- function(a) {
+  a <- as.integer(a)
+  if (length(a) <= 5L) paste(formuler("%d", a), collapse = ", ")
+  else formuler("%s, ... (%d \u00e2ges)", paste(formuler("%d", a[1:5]), collapse = ", "), length(a))
+}
+
+# Règle unique de la combinaison des tables finales par sexe (ADR 0022,
+# point 1.5 ; spécification, § 2.2, § 2.3, § 2.5 à § 2.7 ; E2.10), fonction
+# pure : ni objet construction, ni exposition, ni aléa. Appelée par
+# calculer_table_unique(), table unique par table unique, et par le témoin
+# « table unique 2024 » (tests/unitaires/test_table_unique.R) sur les tables
+# embarquées, génération par génération.
+#   age_h, qx_h, etat_h, age_f, qx_f, etat_f : âges (integer, contigus,
+#     croissants, même premier âge), q_x et états (ETATS_TABLE_FINALE) de la
+#     table finale de chaque sexe ; sous combinaison en l_x, une table plus
+#     courte que l'autre finit par q = 1 (fin de table) ;
+#   grandeur : "qx" ou "lx" ; poids : w, poids des hommes, dans ]0, 1[ ;
+#   age_depart, effectif_depart, arrondi : x0 (entier), L0 et règle d'arrondi
+#     (grandeur "lx" seulement) ;
+#   segment : valeurs des clés restantes de la table unique (character nommé
+#     par rôle, character(0) sans segment), citées par
+#     libelle_segment_fermeture() dans les refus.
+# En q_x : âges identiques exigés (ages_differents_combinaison_qx) ; q^U =
+# q^F + w (q^H - q^F), soit w q^H + (1 - w) q^F (écriture qui rend q exactement
+# quand les deux tables sont égales, et 1 quand elles valent 1) ; pi = w.
+# En l_x : l de chaque sexe par produit des (1 - q) depuis le premier âge,
+# nul au-delà du dernier âge d'une table close ; normalisé à 1 en x0
+# (effectif_nul_age_depart si l^s_{x0} = 0) ; m = w l^H + (1 - w) l^F
+# normalisés ; table du premier âge au plus grand dernier âge ; refus
+# effectif_depart_hors_domaine_numerique si L0 m n'est pas fini (sous unite :
+# s'il atteint 2^52), ou s'il s'annule sous aucun là où m > 0 ;
+# lx_unique_nul_avant_fin si m s'annule à un âge de la
+# table (q^U non
+# défini) ; sous aucun, q^U = 1 - m_{x+1} / m_x (L0 sans effet, exactement :
+# ADR 0022, point 1.5) et l^U = L0 m ; sous unite, l^U = floor(L0 m + 0,5),
+# refus arrondi_lx_nul_avant_fin si l^U s'annule à un âge de 1 à n + 1 où m
+# n'est pas nul (q = 1
+# avant la fin de table), q^U = 1 - l^U_{x+1} / l^U_x ; pi = w l^H / m.
+# État (spécification, § 2.6 ; ADR 0022, point 4.3) : sexes contributeurs
+# (les deux en q_x ; en l_x, ceux de l normalisé positif) ; fin_de_table au
+# dernier âge si un contributeur y est en fin de table ; sinon l'état le plus
+# éloigné de l'observation parmi les contributeurs, fin_de_table d'un sexe
+# (son propre omega, en deçà du plus grand) compté extrapolee.
+# Rend un data.frame : age (integer), qx, etat, part_hommes ; en l_x,
+# lx_avant_arrondi, lx (après arrondi) et qx_sans_arrondi.
+combiner_tables_sexe <- function(age_h, qx_h, etat_h, age_f, qx_f, etat_f, grandeur, poids, age_depart = NULL,
+                                 effectif_depart = NULL, arrondi = NULL, segment = character(0)) {
+  if (!(grandeur %in% c("qx", "lx")) || !length(age_h) || !length(age_f) || age_h[1L] != age_f[1L])
+    stop("combiner_tables_sexe() : grandeur inconnue ou tables par sexe sans premier \u00e2ge commun (erreur de programmation).",
+         call. = FALSE)
+  if (grandeur == "qx") {
+    if (!identical(age_h, age_f))
+      refuser("fermeture", "ages_differents_combinaison_qx",
+              formuler(paste("Table unique sous la voie \u00ab combinaison_qx \u00bb, table %s : les tables finales par sexe",
+                             "n'ont pas les m\u00eames \u00e2ges (%d \u00e0 %d pour les hommes, %d \u00e0 %d pour les femmes) ;",
+                             "d\u00e9clarer la voie \u00ab combinaison_lx \u00bb ou des tables de m\u00eames \u00e2ges."),
+                       libelle_segment_fermeture(segment), age_h[1L], age_h[length(age_h)], age_f[1L],
+                       age_f[length(age_f)]),
+              list(ages_hommes = range(age_h), ages_femmes = range(age_f)))
+    age <- age_h
+    n <- length(age)
+    res <- data.frame(age = age, qx = qx_f + poids * (qx_h - qx_f))
+    part <- rep(poids, n)
+    contrib_h <- contrib_f <- rep(TRUE, n)
+  } else {
+    fin_h <- age_h[length(age_h)]
+    fin_f <- age_f[length(age_f)]
+    if ((fin_h < fin_f && qx_h[length(qx_h)] != 1) || (fin_f < fin_h && qx_f[length(qx_f)] != 1))
+      stop("combiner_tables_sexe() : table par sexe plus courte et non close (erreur de programmation).", call. = FALSE)
+    age <- seq(age_h[1L], max(fin_h, fin_f))
+    n <- length(age)
+    # l aux âges age[1] .. dernier âge + 1 ; nul au-delà de la fin d'une
+    # table close (q = 1 l'annule).
+    survie <- function(q) { l <- cumprod(c(1, 1 - q)); c(l, rep(0, n + 1L - length(l))) }
+    l_h <- survie(qx_h)
+    l_f <- survie(qx_f)
+    i0 <- as.integer(age_depart) - age[1L] + 1L
+    nuls <- c(H = l_h[i0] == 0, F = l_f[i0] == 0)
+    if (any(nuls))
+      refuser("fermeture", "effectif_nul_age_depart",
+              formuler(paste("Table unique, table %s : l'effectif de la table finale du sexe %s est nul \u00e0 l'\u00e2ge de",
+                             "d\u00e9part %d (q = 1 \u00e0 un \u00e2ge ant\u00e9rieur) : les poids ne peuvent s'y poser ; d\u00e9clarer un",
+                             "\u00e2ge de d\u00e9part ant\u00e9rieur."),
+                       libelle_segment_fermeture(segment), liste_guillemets(names(nuls)[nuls]), as.integer(age_depart)),
+              list(age_depart = age_depart, sexe = names(nuls)[nuls]))
+    n_h <- l_h / l_h[i0]
+    n_f <- l_f / l_f[i0]
+    m <- poids * n_h + (1 - poids) * n_f
+    # Domaine numérique de L0 (avis d'actuary, Q1 (b)) : L0 m fini à chaque
+    # âge de la table ; sous unite, inférieur à 2^52 (arrondi demi vers le
+    # haut exact en double). m est maximal au premier âge (l non croissants).
+    unite <- identical(arrondi, "unite")
+    lm <- effectif_depart * m[seq_len(n)]
+    if (any(!is.finite(lm)) || (unite && any(lm >= BORNE_ARRONDI_TABLE_UNIQUE)))
+      refuser("fermeture", "effectif_depart_hors_domaine_numerique",
+              formuler(paste("Table unique, table %s : l'effectif de d\u00e9part %s, multipli\u00e9 par l'effectif normalis\u00e9 de la",
+                             "table unique (jusqu'\u00e0 %s au premier \u00e2ge, %d, en de\u00e7\u00e0 de l'\u00e2ge de d\u00e9part %d), sort du",
+                             "domaine du calcul en double (%s) ; d\u00e9clarer un effectif de d\u00e9part plus petit."),
+                       libelle_segment_fermeture(segment), formuler("%g", effectif_depart), formuler("%g", m[1L]), age[1L],
+                       as.integer(age_depart),
+                       if (unite) formuler("l^U au moins \u00e9gal \u00e0 2^52, borne de l'arrondi demi vers le haut exact")
+                       else formuler("l^U non fini")),
+              list(effectif_depart = effectif_depart, maximum_normalise = m[1L]))
+    # Sous aucun, L0 m nul (sous-dépassement en double) là où m > 0 : l^U
+    # nul à un âge où la table unique ne l'est pas (avis d'actuary, C3) ; sous
+    # unite, l'annulation par l'arrondi relève de arrondi_lx_nul_avant_fin.
+    if (!unite && any(lm == 0 & m[seq_len(n)] > 0)) {
+      pos <- m[seq_len(n)] > 0
+      k <- which(pos)[which.min(m[seq_len(n)][pos])]
+      refuser("fermeture", "effectif_depart_hors_domaine_numerique",
+              formuler(paste("Table unique, table %s : l'effectif de d\u00e9part %s, multipli\u00e9 par l'effectif normalis\u00e9 de la",
+                             "table unique (%s \u00e0 l'\u00e2ge %d, son plus petit positif), s'annule en double : l^U serait nul",
+                             "\u00e0 un \u00e2ge o\u00f9 la table unique ne l'est pas ; d\u00e9clarer un effectif de d\u00e9part plus grand."),
+                       libelle_segment_fermeture(segment), formuler("%g", effectif_depart), formuler("%g", m[k]), age[k]),
+              list(effectif_depart = effectif_depart, minimum_normalise = m[k], age = age[k]))
+    }
+    zero <- which(m[seq_len(n)] == 0)
+    if (length(zero))
+      refuser("fermeture", "lx_unique_nul_avant_fin",
+              formuler(paste("Table unique, table %s : l^U est nul \u00e0 un \u00e2ge de la table (%s), les deux tables finales",
+                             "par sexe valant q = 1 \u00e0 un \u00e2ge ant\u00e9rieur \u00e0 son dernier \u00e2ge ; q^U n'y est pas d\u00e9fini, et",
+                             "l'outil ne le devine pas."),
+                       libelle_segment_fermeture(segment), ages_cites_table_unique(age[zero])),
+              list(ages = age[zero]))
+    q_sans <- 1 - m[-1L] / m[-(n + 1L)]
+    if (unite) {
+      la <- floor(effectif_depart * m + 0.5)
+      # Avis d'actuary, Q2 (lecture « omega^U compris », M781 ; spécification,
+      # § 2.7) : l^U arrondi nul à un âge k de 1 à n + 1 refusé, sauf là où m
+      # est exactement nul (fin de table posée par une fermeture) ; âges cités :
+      # ceux où q^U = 1 serait posé (âge k - 1 ; le premier âge si k = 1).
+      zero <- which(la == 0 & m != 0)
+      if (length(zero)) {
+        ages_un <- unique(age[pmax(zero - 1L, 1L)])
+        refuser("fermeture", "arrondi_lx_nul_avant_fin",
+                formuler(paste("Table unique, table %s : l'arrondi \u00e0 l'unit\u00e9 annule l^U \u00e0 un \u00e2ge de la table ou \u00e0 l'\u00e2ge",
+                               "qui suit son dernier \u00e2ge, ce qui pose q = 1 \u00e0 l'\u00e2ge (ou aux \u00e2ges) %s alors que la r\u00e8gle sans",
+                               "arrondi y donne",
+                               "q < 1 (dernier \u00e2ge de la table %d) ; augmenter l'effectif de d\u00e9part (effectif_depart) ou",
+                               "d\u00e9clarer arrondi = \u00ab aucun \u00bb."),
+                         libelle_segment_fermeture(segment), ages_cites_table_unique(ages_un), age[n]),
+                list(ages = ages_un, effectif_depart = effectif_depart))
+      }
+      qx <- 1 - la[-1L] / la[-(n + 1L)]
+      lx <- la[seq_len(n)]
+    } else {
+      qx <- q_sans
+      lx <- effectif_depart * m[seq_len(n)]
+    }
+    res <- data.frame(age = age, qx = qx)
+    part <- poids * n_h[seq_len(n)] / m[seq_len(n)]
+    contrib_h <- n_h[seq_len(n)] > 0
+    contrib_f <- n_f[seq_len(n)] > 0
+  }
+  # États (spécification, § 2.6).
+  rang <- function(a, e, contrib) {
+    r <- match(e[match(age, a)], ETATS_TABLE_FINALE)
+    r[!is.na(r) & r == 4L] <- 3L
+    r[is.na(r) | !contrib] <- 0L
+    r
+  }
+  rang_u <- pmax(rang(age_h, etat_h, contrib_h), rang(age_f, etat_f, contrib_f))
+  etat <- ETATS_TABLE_FINALE[rang_u]
+  dernier <- c(etat_h[match(age[n], age_h)], etat_f[match(age[n], age_f)])[c(contrib_h[n], contrib_f[n])]
+  if ("fin_de_table" %in% dernier) etat[n] <- "fin_de_table"
+  res$etat <- etat
+  res$part_hommes <- part
+  if (grandeur == "lx") {
+    res$lx_avant_arrondi <- effectif_depart * m[seq_len(n)]
+    res$lx <- lx
+    res$qx_sans_arrondi <- q_sans
+  }
+  res
+}
+
+# Structure par sexe de la voie B (#491 ; ADR 0022, points 5.2 et 5.3 ;
+# réponse (g) d'actuary, M809 ; spécification, § 3), rôle sexe déclaré : une
+# seconde table d'exposition, par sexe, calculée par calculer_exposition()
+# (module exposition) sur les observations transmises, qui portent la colonne
+# sexe dès que le rôle est déclaré, sous toute recette ; la table
+# d'exposition du plan n'est pas modifiée (x$table non plus). Ses
+# avertissements ne sont pas repris : ils portent sur les mêmes observations
+# que ceux de l'étape exposition, déjà émis.
+# Lignes sans sexe (#484 ; ADR 0022, point 6.4 ; E2.7) : sous la voie B, le
+# motif sexe_manquant n'est pas évalué ; les observations sans sexe (NA,
+# sexe d'une unité fusionnée selon (E-1), module donnees) forment des
+# cellules de clé sexe NA de la table par sexe, restituées dans le groupe
+# « sexe non renseigné » (suffixe _non_renseigne), libellé de restitution qui
+# n'est pas une valeur des données.
+#   observations : observations de l'étape donnees ; exposition : table de
+#   l'étape exposition du plan (grain de la restitution) ; segmentation :
+#   champ du plan (sans sexe, contrôlé) ; p, recette, conv : valeurs validées
+#   de la construction ; par_annee, entree_entre_inventaires : paramètres de
+#   l'étape exposition du plan ; niveau : niveau de l'intervalle du
+#   diagnostic (valeur du plan, contrôlée par valider_plan()).
+# Chaque groupe (hommes, femmes, sexe non renseigné) est la somme de ses
+# cellules, calculée directement, jamais par différence avec un total ; le
+# total est la somme des groupes, dans cet ordre ; les sommes par âge et
+# globales sont recalculées sur les groupes, dans l'ordre des lignes. Une
+# cellule par sexe hors du grain du plan, ou d'une modalité hors de
+# MODALITES_SEXE et de NA, est une erreur de programmation.
+# Diagnostic de l'informativité de l'absence du sexe ((E-2) d'actuary, M806 ;
+# ADR 0022, point 6.4) : par âge, parts du groupe non renseigné dans les
+# événements et dans l'exposition (colonnes part_non_renseigne_*) ; par
+# segment (informativite_sexe), rapport observés / attendus des lignes sans
+# sexe standardisé au grain de la table d'exposition du plan (âge et, sous
+# par_annee, année ; décision du mainteneur du 08/12/2026, comme le
+# comparateur 1 de l'étape importance_exclusions) : O, leurs événements ; A =
+# somme sur les cellules de E^c_NR m^, m^ = D_R / E^c_R, taux de Poisson des
+# lignes renseignées (hommes et femmes) de la cellule ; cellules où E^c_R = 0
+# (m^ non défini) : événements et exposition des lignes sans sexe restitués à
+# part (hors_comparateur), hors de O et de A ; intervalle exact de Poisson de
+# O/A au niveau `niveau`, par intervalle_poisson_exact_fermeture() (une seule
+# implémentation dans le module). États (ETATS_INFORMATIVITE_SEXE), dans
+# l'ordre d'évaluation : exposition_centrale_absente (table d'exposition sans
+# E^c : attendus non calculés, aucun attendu binomial substitué, règle
+# d'E2.27 (3) (e) par analogie, confirmée par actuary) ;
+# aucune_ligne_non_renseignee (ni événement ni exposition centrale du groupe
+# non renseigné) ; comparateur_absent (aucune cellule qui porte des lignes
+# sans sexe n'a E^c_R > 0 : O = A = 0, tout hors_comparateur) ; attendus_nuls
+# (A = 0 : rapport non défini) ; produite.
+# Rend list(structure_sexe (grain de la table d'exposition), structure_sexe_age
+# (somme par âge et par segment), structure_sexe_globale (somme par segment),
+# informativite_sexe (une ligne par segment)) ; colonnes des trois premières :
+# clés, puis, pour evenements et pour chaque colonne d'exposition centrale ou
+# initiale de la table du plan, ses trois groupes, son total, part_hommes_,
+# part_non_renseigne_ et etat_part_.
+structure_par_sexe <- function(observations, exposition, segmentation, p, recette, conv, par_annee,
+                               entree_entre_inventaires, niveau) {
+  par_sexe <- calculer_exposition(observations, p, c("sexe", segmentation), recette, conv, par_annee,
+                                  entree_entre_inventaires)$resultat$exposition
+  cle_de <- function(d, cles) do.call(paste, c(unname(lapply(d[cles], as.character)), list(sep = "\r")))
+  grain <- c(segmentation, if ("annee" %in% names(exposition)) "annee", "age")
+  cg <- cle_de(exposition, grain)
+  cs <- cle_de(par_sexe, grain)
+  sx <- as.character(par_sexe$sexe)
+  if (!all(cs %in% cg) || anyDuplicated(paste(sx, cs, sep = "\r")) || !all(is.na(sx) | sx %in% MODALITES_SEXE))
+    stop(paste("structure_par_sexe() : cellule par sexe hors du grain de la table d'exposition, en double ou de sexe hors",
+               "des modalit\u00e9s (erreur de programmation)."), call. = FALSE)
+  colonnes_expo <- intersect(c("exposition_centrale", "exposition_initiale"), names(exposition))
+  # Groupes, dans l'ordre de restitution et de sommation du total.
+  groupes <- list(list(suffixe = "_hommes", lignes = which(sx %in% "H")),
+                  list(suffixe = "_femmes", lignes = which(sx %in% "F")),
+                  list(suffixe = "_non_renseigne", lignes = which(is.na(sx))))
+  suffixes <- vapply(groupes, `[[`, "", "suffixe")
+  # Groupes sur des lignes groupées par `g` (facteur aux niveaux ordonnés) :
+  # somme directe des cellules du groupe, 0 sans cellule.
+  sommes <- function(base, cle_base, g) {
+    d <- base
+    for (gr in groupes) {
+      i <- match(cle_base, cs[gr$lignes])
+      for (col in c("evenements", colonnes_expo)) {
+        v <- as.numeric(par_sexe[[col]][gr$lignes])[i]
+        v[is.na(i)] <- 0
+        d[[paste0(col, gr$suffixe)]] <- if (is.null(g)) v else vapply(split(v, g), sum, 0, USE.NAMES = FALSE)
+      }
+    }
+    d
+  }
+  # Totaux, parts et états, recalculés sur les groupes du tableau `d`.
+  completer <- function(d) {
+    part <- function(h, t) { r <- h / t; r[t == 0] <- NA_real_; r }
+    etat_part <- function(t) ifelse(t == 0, "denominateur_nul", "produite")
+    o <- d[setdiff(names(d), grep("_(hommes|femmes|non_renseigne)$", names(d), value = TRUE))]
+    for (col in c("evenements", colonnes_expo)) {
+      v <- lapply(suffixes, function(sf) d[[paste0(col, sf)]])
+      if (col == "evenements") {
+        v <- lapply(seq_along(v), function(k) denombrement_entier(v[[k]], "fermeture", paste0("evenements", suffixes[[k]])))
+        t <- denombrement_entier(as.numeric(v[[1L]]) + as.numeric(v[[2L]]) + as.numeric(v[[3L]]), "fermeture",
+                                 "evenements")
+      } else t <- v[[1L]] + v[[2L]] + v[[3L]]
+      for (k in seq_along(v)) o[[paste0(col, suffixes[[k]])]] <- v[[k]]
+      o[[col]] <- t
+      o[[paste0("part_hommes_", col)]] <- part(as.numeric(v[[1L]]), as.numeric(t))
+      o[[paste0("part_non_renseigne_", col)]] <- part(as.numeric(v[[3L]]), as.numeric(t))
+      o[[paste0("etat_part_", col)]] <- etat_part(t)
+    }
+    rownames(o) <- NULL
+    o
+  }
+  # Grain de la table d'exposition, dans l'ordre de ses lignes.
+  base <- exposition[grain]
+  rownames(base) <- NULL
+  fin <- completer(sommes(base, cg, NULL))
+  # Sommes par âge (et par segment), sur les années : segments dans l'ordre de
+  # première apparition, âges croissants.
+  seg <- if (length(segmentation)) cle_de(exposition, segmentation) else rep("", nrow(exposition))
+  rang <- match(seg, unique(seg))
+  ca <- paste(rang, exposition$age, sep = "\r")
+  ordre <- order(rang, exposition$age, method = "radix")
+  niveaux <- unique(ca[ordre])
+  premiere <- ordre[!duplicated(ca[ordre])]
+  base_age <- exposition[premiere, c(segmentation, "age"), drop = FALSE]
+  rownames(base_age) <- NULL
+  par_age <- completer(sommes(base_age, cg, factor(ca, levels = niveaux)))
+  # Sommes globales, par segment.
+  niveaux_seg <- unique(seg)
+  base_glob <- exposition[match(niveaux_seg, seg), segmentation, drop = FALSE]
+  rownames(base_glob) <- NULL
+  globale <- completer(sommes(base_glob, cg, factor(seg, levels = niveaux_seg)))
+  # Diagnostic de l'informativité, par segment, au grain de la table
+  # d'exposition du plan (âge et, sous par_annee, année ; décision du
+  # mainteneur du 08/12/2026), dans l'ordre de ses lignes.
+  inf <- base_glob
+  centrale <- "exposition_centrale" %in% colonnes_expo
+  lignes_inf <- lapply(niveaux_seg, function(k) {
+    l <- which(seg == k)
+    dn <- as.numeric(fin$evenements_non_renseigne[l])
+    if (!centrale)
+      return(list(o = sum(dn), e = NA_real_, a = NA_real_, r = NA_real_, bi = NA_real_, bs = NA_real_,
+                  oh = NA_real_, eh = NA_real_, etat = "exposition_centrale_absente"))
+    en <- fin$exposition_centrale_non_renseigne[l]
+    dr <- as.numeric(fin$evenements_hommes[l]) + as.numeric(fin$evenements_femmes[l])
+    er <- fin$exposition_centrale_hommes[l] + fin$exposition_centrale_femmes[l]
+    comp <- er > 0
+    m <- dr[comp] / er[comp]
+    o <- sum(dn[comp]); e <- sum(en[comp]); a <- sum(en[comp] * m)
+    base_k <- list(o = o, e = e, a = a, r = NA_real_, bi = NA_real_, bs = NA_real_,
+                   oh = sum(dn[!comp]), eh = sum(en[!comp]))
+    porteuses <- dn > 0 | en > 0
+    if (!any(porteuses)) return(c(base_k, list(etat = "aucune_ligne_non_renseignee")))
+    if (!any(porteuses & comp)) return(c(base_k, list(etat = "comparateur_absent")))
+    if (!(a > 0)) return(c(base_k, list(etat = "attendus_nuls")))
+    b <- intervalle_poisson_exact_fermeture(o, a, niveau)
+    base_k$r <- o / a; base_k$bi <- b[1L]; base_k$bs <- b[2L]
+    c(base_k, list(etat = "produite"))
+  })
+  champ <- function(x) vapply(lignes_inf, `[[`, if (x == "etat") "" else 0, x)
+  inf$evenements_non_renseigne <- denombrement_entier(champ("o"), "fermeture", "evenements_non_renseigne")
+  inf$exposition_centrale_non_renseigne <- champ("e")
+  inf$attendus <- champ("a")
+  inf$rapport_oa <- champ("r")
+  inf$borne_inf <- champ("bi")
+  inf$borne_sup <- champ("bs")
+  inf$evenements_hors_comparateur <- if (centrale) denombrement_entier(champ("oh"), "fermeture", "evenements_hors_comparateur")
+                                     else rep(NA_integer_, length(lignes_inf))
+  inf$exposition_centrale_hors_comparateur <- champ("eh")
+  inf$etat <- champ("etat")
+  if (!all(inf$etat %in% ETATS_INFORMATIVITE_SEXE))
+    stop("structure_par_sexe() : \u00e9tat du diagnostic hors de ETATS_INFORMATIVITE_SEXE (erreur de programmation).",
+         call. = FALSE)
+  rownames(inf) <- NULL
+  list(structure_sexe = fin, structure_sexe_age = par_age, structure_sexe_globale = globale,
+       informativite_sexe = inf)
+}
+
+# Fonction d'étape table_unique (ADR 0022, points 3.3, 5.1 et 5.2).
+# Voie A (combinaison) : elle lit en valeur les tables finales par sexe
+# (premier passage de table_finale(), contrat contrôlé) et la table
+# d'exposition, jamais etapes$fermeture, etapes$lissage ni l'objet ; elle ne
+# recompose pas une table par sexe et ne ferme pas la combinaison.
+# Voie B (population_regroupee, #491) : aucune valeur combinée (pas de second
+# passage de table_finale() : x$table est celle du plan) ; rôle sexe déclaré,
+# structure par sexe, groupe « sexe non renseigné » et diagnostic de
+# l'informativité de l'absence du sexe (structure_par_sexe() ; #484) ; non
+# déclaré, aucun décompte et l'état structure_sexe_non_mesurable (M782), le
+# niveau, restitué, étant alors sans effet.
+#   finale : tables finales par sexe (voie A) ; exposition : table de l'étape
+#   exposition ; segmentation : champ du plan (sexe compris sous la voie A,
+#   exclu sous la voie B, contrôlé) ;
+#   voie, cle_segment, poids_hommes, provenance_poids_hommes, age_depart,
+#   effectif_depart, arrondi, niveau : valeurs du plan, contrôlées par
+#   valider_plan() (age_depart, effectif_depart et arrondi NULL sous
+#   combinaison_qx ; niveau NULL sous la combinaison ; tous sauf voie et
+#   niveau NULL sous la voie B) ;
+#   observations, p, recette, conv, par_annee, entree_entre_inventaires,
+#   role_sexe (rôle sexe déclaré) : lus sous la voie B seulement.
+# Refus (voie A), dans l'ordre : segments_table_unique_discordants (tables
+# déclarées contre modalités de segment des tables finales par sexe) ;
+# segment_sans_deux_sexes ; puis, table par table, ceux de
+# combiner_tables_sexe().
+# Rend list(parametres, resultat (voie A : valeurs_combinees, tables,
+# tables_par_sexe, part_observee ; voie B : etat_structure_sexe et, rôle sexe
+# déclaré, les quatre tables de structure_par_sexe()), diagnostics,
+# avertissements).
+calculer_table_unique <- function(finale, exposition, segmentation, voie, cle_segment, poids_hommes,
+                                  provenance_poids_hommes, age_depart = NULL, effectif_depart = NULL, arrondi = NULL,
+                                  niveau = NULL, observations = NULL, p = NULL, recette = NULL, conv = NULL,
+                                  par_annee = NULL, entree_entre_inventaires = NULL, role_sexe = FALSE) {
+  if (!(length(voie) == 1L && voie %in% VOIES_TABLE_UNIQUE))
+    stop("calculer_table_unique() : voie hors du domaine (erreur de programmation).", call. = FALSE)
+  if (!(voie %in% names(GRANDEUR_TABLE_UNIQUE))) {
+    if ("sexe" %in% segmentation || !isTRUE(role_sexe) && !isFALSE(role_sexe) || !niveau_admis(niveau))
+      stop(paste("calculer_table_unique() : segmentation avec sexe, role_sexe non logique ou niveau hors du domaine sous",
+                 "la voie B (erreur de programmation)."), call. = FALSE)
+    etat <- ETATS_STRUCTURE_SEXE[[if (role_sexe) 1L else 2L]]
+    resultat <- c(list(etat_structure_sexe = etat),
+                  if (role_sexe) structure_par_sexe(observations, exposition, segmentation, p, recette, conv, par_annee,
+                                                    entree_entre_inventaires, niveau))
+    return(list(parametres = list(voie = VOIE_RESTITUEE_TABLE_UNIQUE[[voie]], niveau = niveau,
+                                  statuts = texte_moteur(STATUTS_TABLE_UNIQUE_REGROUPEE)),
+                resultat = resultat,
+                diagnostics = list(structure_sexe = etat,
+                                   cellules = if (role_sexe) nrow(resultat$structure_sexe) else 0L),
+                avertissements = avertissements_vides()))
+  }
+  if (!("sexe" %in% segmentation) || is.null(finale))
+    stop("calculer_table_unique() : segmentation sans sexe ou table finale absente sous la combinaison (erreur de programmation).",
+         call. = FALSE)
+  grandeur <- GRANDEUR_TABLE_UNIQUE[[voie]]
+  regle <- if (grandeur == "qx") "combinaison_qx" else paste0("combinaison_lx_", arrondi)
+  restantes <- setdiff(segmentation, "sexe")
+  cle_de <- function(d, cles) if (length(cles))
+    do.call(paste, c(unname(lapply(d[cles], as.character)), list(sep = "\r"))) else rep("", nrow(d))
+  v <- finale$valeurs
+  cle_v <- cle_de(v, restantes)
+  segs <- unique(cle_v)
+  decl <- if (length(restantes)) cle_segment else ""
+  non_declares <- segs[!(segs %in% decl)]
+  absents <- decl[!(decl %in% segs)]
+  if (length(non_declares) || length(absents)) {
+    aucun <- formuler("aucune")
+    refuser("fermeture", "segments_table_unique_discordants",
+            formuler(paste("Table unique : les tables uniques d\u00e9clar\u00e9es (cle_segment) doivent \u00eatre exactement les",
+                           "modalit\u00e9s de segment de la table construite ; non d\u00e9clar\u00e9e(s) : %s ; d\u00e9clar\u00e9e(s) absente(s)",
+                           "des donn\u00e9es : %s."),
+                     if (length(non_declares))
+                       paste(vapply(non_declares, function(x) libelle_table_unique(restantes, x), ""), collapse = " ; ")
+                     else aucun,
+                     if (length(absents))
+                       paste(vapply(absents, function(x) libelle_table_unique(restantes, x), ""), collapse = " ; ")
+                     else aucun),
+            list(non_declares = non_declares, absents = absents))
+  }
+  deux <- vapply(segs, function(s) all(MODALITES_SEXE %in% v$sexe[cle_v == s]), NA)
+  if (!all(deux))
+    refuser("fermeture", "segment_sans_deux_sexes",
+            formuler(paste("Table unique : chaque table unique combine les tables finales des deux sexes (%s) ; table(s)",
+                           "sans ses deux sexes dans la table construite : %s."),
+                     liste_guillemets(MODALITES_SEXE),
+                     paste(vapply(segs[!deux], function(x) libelle_table_unique(restantes, x), ""), collapse = " ; ")),
+            list(tables = segs[!deux]))
+  j <- match(segs, decl)
+  cle_complete <- cle_de(v, segmentation)
+  cle_expo <- cle_de(exposition, segmentation)
+  colonnes_expo <- intersect(c("exposition_centrale", "exposition_initiale"), names(exposition))
+  vc_l <- tab_l <- po_l <- vector("list", length(segs))
+  for (s in seq_along(segs)) {
+    lh <- which(cle_v == segs[s] & v$sexe == "H")
+    lf <- which(cle_v == segs[s] & v$sexe == "F")
+    segment <- if (length(restantes)) stats::setNames(segs[s], restantes) else character(0)
+    x0 <- if (grandeur == "lx") as.integer(age_depart[j[s]])
+    comb <- combiner_tables_sexe(v$age[lh], v$qx[lh], v$etat[lh], v$age[lf], v$qx[lf], v$etat[lf], grandeur,
+                                 poids_hommes[j[s]], x0, effectif_depart, arrondi, segment)
+    n <- nrow(comb)
+    cles <- v[rep(lh[1L], n), restantes, drop = FALSE]
+    rownames(cles) <- NULL
+    vc_l[[s]] <- cbind(cles, comb)
+    # Table de la table unique (une ligne).
+    tb <- v[lh[1L], restantes, drop = FALSE]
+    rownames(tb) <- NULL
+    tb$regle <- regle
+    tb$poids_hommes <- poids_hommes[j[s]]
+    tb$provenance_poids_hommes <- provenance_poids_hommes[j[s]]
+    tb$age_min <- comb$age[1L]
+    tb$age_max <- comb$age[n]
+    if (grandeur == "lx") {
+      tb$age_depart <- x0
+      pos <- comb$qx_sans_arrondi > 0
+      tb$ages_qx_nul_arrondi <- sum(comb$qx[pos] == 0)
+      tb$ecart_relatif_max_arrondi <- if (any(pos))
+        max(abs(comb$qx[pos] - comb$qx_sans_arrondi[pos]) / comb$qx_sans_arrondi[pos]) else NA_real_
+    }
+    tab_l[[s]] <- tb
+    # Part observée des hommes par âge (QM3 (a), M783), aux âges de la table
+    # unique, sommée sur les années (sommes_zone_fermee()).
+    sh <- sommes_zone_fermee(exposition, cle_expo, cle_complete[lh[1L]], comb$age)
+    sf <- sommes_zone_fermee(exposition, cle_expo, cle_complete[lf[1L]], comb$age)
+    po <- cles
+    po$age <- comb$age
+    part <- function(h, t) { p <- h / t; p[t == 0] <- NA_real_; p }
+    etat_part <- function(t) ifelse(t == 0, "denominateur_nul", "produite")
+    eh <- denombrement_entier(sh$evenements, "fermeture", "evenements_hommes")
+    et <- denombrement_entier(sh$evenements + sf$evenements, "fermeture", "evenements")
+    po$evenements_hommes <- eh
+    po$evenements <- et
+    po$part_hommes_evenements <- part(as.numeric(eh), as.numeric(et))
+    po$etat_part_evenements <- etat_part(et)
+    for (col in colonnes_expo) {
+      h <- sh[[col]]
+      t <- h + sf[[col]]
+      po[[paste0(col, "_hommes")]] <- h
+      po[[col]] <- t
+      po[[paste0("part_hommes_", col)]] <- part(h, t)
+      po[[paste0("etat_part_", col)]] <- etat_part(t)
+    }
+    po_l[[s]] <- po
+  }
+  empiler <- function(l) { d <- do.call(rbind, l); rownames(d) <- NULL; d }
+  valeurs_combinees <- empiler(vc_l)
+  tables_par_sexe <- v[c(segmentation, "age", "qx", "etat", "etat_construite")]
+  rownames(tables_par_sexe) <- NULL
+  parametres <- list(voie = VOIE_RESTITUEE_TABLE_UNIQUE[[voie]], grandeur = grandeur, cle_segment = cle_segment,
+                     poids_hommes = poids_hommes, provenance_poids_hommes = provenance_poids_hommes)
+  if (grandeur == "lx")
+    parametres <- c(parametres, list(age_depart = age_depart, effectif_depart = effectif_depart, arrondi = arrondi))
+  parametres <- c(parametres, list(regle = regle, statuts = texte_moteur(STATUTS_TABLE_UNIQUE)))
+  list(parametres = parametres,
+       resultat = list(valeurs_combinees = valeurs_combinees, tables = empiler(tab_l),
+                       tables_par_sexe = tables_par_sexe, part_observee = empiler(po_l)),
+       diagnostics = list(tables_uniques = length(segs), ages = nrow(valeurs_combinees),
+                          ages_qx_nul_arrondi = if (grandeur == "lx") sum(vapply(tab_l, `[[`, 0L, "ages_qx_nul_arrondi"))
+                                                else 0L),
+       avertissements = avertissements_vides())
+}
+
 # --- table finale (ADR 0020, points 1 à 5) ---------------------------------------------
 
 # Producteur unique de x$table (ADR 0020, point 2.1), fonction pure, appelée
-# une fois par construire_table() dès que la table est déterminée.
+# par construire_table() seule dès que la table est déterminée, deux fois au
+# plus (ADR 0022, points 3.2 à 3.5, M802).
 #   construite : table construite (data.frame) ; plage_ages : sa plage ;
 #   fermeture  : resultat de l'étape fermeture, ou NULL sans fermeture ;
 #   transition : code de transition (etapes$donnees$parametres$transition) ;
-#   segmentation : champ du plan.
+#   segmentation : champ du plan ;
+#   combinaison : NULL (premier passage : tables par segment du plan), ou
+#     resultat de l'étape table_unique sous la voie A (second passage).
 # Rend list(axes, cles, valeurs, sorties, intensite_analytique (NULL sans
 # fermeture de Kannisto), zone_fermee (NULL sans fermeture)) ; intensite = -log1p(-qx), Inf là où
 # qx vaut 1 ; l_fin_sur_l_raccordement = exp(-somme des intensités de x_r à
 # omega - 1, dans l'ordre des âges).
-table_finale <- function(construite, plage_ages, fermeture, transition, segmentation) {
+# Second passage (ADR 0022, points 3.4 et 4) : table unique, clés de la
+# segmentation sans sexe ; valeurs (clés, âge, qx, état) recopiées de
+# combinaison$valeurs_combinees, intensité par la règle unique, etat_construite
+# NA sur toute ligne ; zone_fermee celle des tables finales par sexe, une ligne
+# par table finale par sexe (colonne sexe hors de cles, M803) ;
+# intensite_analytique NULL ; sorties de SORTIES_TABLE_UNIQUE selon la règle
+# lue dans combinaison$tables. Avec combinaison = NULL, la valeur est celle de
+# la fonction d'avant #450, inchangée.
+table_finale <- function(construite, plage_ages, fermeture, transition, segmentation, combinaison = NULL) {
   cle_de <- function(d) if (length(segmentation))
     do.call(paste, c(unname(lapply(d[segmentation], as.character)), list(sep = "\r"))) else rep("", nrow(d))
   pmax_ <- as.integer(plage_ages[2L]); pmin_ <- as.integer(plage_ages[1L])
@@ -2540,6 +3487,19 @@ table_finale <- function(construite, plage_ages, fermeture, transition, segmenta
     analytique$valeur <- as.vector(rbind(sg$ln_b_estime, sg$c_estime))
     sorties <- rbind(sorties, SORTIE_INTENSITE_ANALYTIQUE)
   }
-  list(axes = "age", cles = c("transition", segmentation), valeurs = valeurs, sorties = texte_moteur(sorties),
-       intensite_analytique = analytique, zone_fermee = zone)
+  if (is.null(combinaison))
+    return(list(axes = "age", cles = c("transition", segmentation), valeurs = valeurs, sorties = texte_moteur(sorties),
+                intensite_analytique = analytique, zone_fermee = zone))
+  restantes <- setdiff(segmentation, "sexe")
+  vc <- combinaison$valeurs_combinees
+  vu <- data.frame(transition = rep(transition, nrow(vc)), stringsAsFactors = FALSE)
+  for (k in restantes) vu[[k]] <- vc[[k]]
+  vu$age <- vc$age
+  vu$qx <- vc$qx
+  vu$intensite <- -log1p(-vc$qx)
+  vu$etat <- vc$etat
+  vu$etat_construite <- rep(NA_character_, nrow(vc))
+  list(axes = "age", cles = c("transition", restantes), valeurs = vu,
+       sorties = texte_moteur(SORTIES_TABLE_UNIQUE[[combinaison$tables$regle[1L]]]), intensite_analytique = NULL,
+       zone_fermee = zone)
 }
