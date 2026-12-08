@@ -32,7 +32,7 @@ En fin de branche de travail, dans cet ordre :
 
 1. revue finale complète et ses corrections (règle 10), puis consignation de fin par `architect` ;
 2. handoff de fin de branche (« Écrire ») ;
-3. `git fetch origin <branche>`, puis `bash .claude/outils/controle_handoff.sh origin/<branche>` au statut 0 : le dernier commit poussé, tête de la PR, ne modifie que `docs/handoff.md`. Cocher la case « Handoff à jour » de la PR et y citer la sortie du script ;
+3. `git fetch origin <branche>`, puis `bash .claude/outils/controle_handoff.sh origin/<branche>` au statut 0 : le dernier commit poussé, tête de la PR, ne modifie que `docs/handoff.md`. Cocher la case « Handoff à jour » de la PR et y citer la sortie du script  ; puis `bash .claude/outils/controle_bilan_journal.sh <n>` au statut 0 : le corps de la PR ou l'un de ses commentaires porte la commande `bilan_journal.sh --depuis <date>`, date réelle, et la sortie du bilan (`docs/agents/routage.md`, § 7 ; #501). Le statut 2 (`gh` absent, API refusée) n'est pas un succès : refaire le contrôle quand l'API répond. Citer la sortie du script près de la case « Bilan du journal des agents » ;
 4. CI verte sur ce commit (les quatre jobs de `.github/workflows/ci.yml`) ;
 5. sortie du brouillon par la session (en session cloud, où seul `gh api` en REST est servi : `gh api -X POST repos/Gerard-Garey/outil_tables/pulls/<n>/ccr/ready_for_review` ; sur le poste local : `gh pr ready <n>` ; commande employée citée au corps de la PR), qui rend la main au mainteneur pour la fusion.
 
