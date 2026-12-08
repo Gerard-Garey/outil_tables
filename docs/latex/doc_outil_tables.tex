@@ -8161,7 +8161,9 @@ suivants~:\par}
     si la segmentation du plan les emploie (règle commune à toutes les
     recettes, constante \code{ROLES\_SEGMENTATION}~; refus
     \code{role\_requis\_manquant}), contrôlés s'ils sont seulement déclarés,
-    avec l'avertissement \code{role\_non\_employe}~;
+    avec l'avertissement \code{role\_non\_employe} (dont le texte dit, pour
+    \code{sexe} sous la voie~B de la table unique, que le rôle est employé
+    par l'étape \code{table\_unique}~; section~\ref{sec:table-unique})~;
   \item \emph{non employé}~: rôle qu'aucune recette du catalogue
     n'emploie et dont l'omission changerait le sens du résultat (pondération,
     états, date de survenance distincte de la sortie, âge fourni)~; sa déclaration est \textbf{refusée}
@@ -12686,7 +12688,7 @@ avertissement par règle non évaluée, de texte formé de ses causes.\par}
 \catalogue{fonctions-donnees}{libelles\_facteur()} & interne & facteur, positions & libellés des éléments désignés, lus sans dispatch~: codes par \code{.subset()}, niveaux par l'attribut \code{levels}, noms des niveaux retirés~; égaux, pour un facteur sans classe propre, à sa conversion en chaînes, \code{NA} et niveaux inutilisés ou nommés compris~; contrôle~(3~b) d'une extraction de lignes, après le contrôle~(3~a) de bonne forme, un code hors des niveaux y étant lu \code{NA} (section~\ref{sec:controles-donnees}~; issues~\#322 et~\#357~; décision M558) \\
 \catalogue{fonctions-donnees}{SUJETS\_LIGNES\_EXTRAITES} & constante & --- & sujet du message de refus de la fonction suivante, une entrée par étape appelante (clé~: nom de l'étape, module du refus), deux clés~: \code{donnees} («~Les lignes conservées~», issue~\#322) et \code{importance\_exclusions} (lignes relues par cette étape, issue~\#320~; section~\ref{sec:importance-exclusions})~; texte du moteur \\
 \catalogue{fonctions-donnees}{controler\_lignes\_extraites()} & interne & données, lignes extraites par l'appelant, numéros des lignes demandées, rôles, étape (\code{donnees} par défaut) & postcondition d'une extraction de lignes par la méthode \code{[} de la classe des données~: contrôles~(0) à~(3), sans dispatch, rien du résultat n'étant lu avant le contrôle~(0), le nombre de colonnes du contrôle~(1~bis) lu sur la liste (\code{length(unclass())}, par \code{colonnes\_lues()}~; issue~\#344) et comparé au nombre des noms et à celui de l'entrée avant toute lecture des colonnes, une liste incohérente recevant le seul constat de \code{constat\_colonnes\_lues()} (issue~\#345), le contrôle~(3) en deux temps, bonne forme de chaque facteur extrait par \code{facteur\_bien\_forme()}, toutes les colonnes en défaut citées, puis, à défaut d'écart, identité des colonnes de rôle (issue~\#357), refus \code{donnees\_mal\_formees} du module de l'étape, message citant la classe des colonnes en cause sous une entrée de classe exactement \code{data.frame}, \code{details} à neuf champs, dont \code{cause} en premier, le contrôle en défaut (\code{"0"} à \code{"3 b"}~; issue~\#369)~; étape hors des clés de la constante précédente~: erreur de programmation (\code{stop()}), avant tout contrôle~; numéros non contrôlés~; rend \code{TRUE}, invisible~; appelée sous les étapes \code{donnees} et \code{importance\_exclusions} (section~\ref{sec:controles-donnees}, «~Extraction des lignes conservées et son contrôle~»~; issues~\#319, \#322, \#320, \#345, \#357 et~\#369) \\
-\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée & fonction d'étape \code{donnees}~: paramètres effectifs, résultat, diagnostics, avertissements, dont un avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} par règle d'exclusion déclarée dont le motif n'est pas évalué, aucun refus (\code{motifs\_non\_evalues()}~; issue~\#404)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs, observations et relevés selon la recette (\code{evaluer\_motifs()} et \code{construire\_observations()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} et \code{observations\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} et \code{observations\_stocks()} sous \code{stocks\_successifs}), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par la fonction précédente (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
+\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée, indicateur de la voie~B de la table unique (\code{sexe\_}\allowbreak\code{table\_unique}, \code{FALSE} par défaut, toujours passé par l'orchestration) & fonction d'étape \code{donnees}~: paramètres effectifs, résultat, diagnostics, avertissements, dont \code{role\_non\_employe}, au texte propre au rôle \code{sexe} sous la voie~B (variante~(E-3), section~\ref{sec:table-unique}), et un avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} par règle d'exclusion déclarée dont le motif n'est pas évalué, aucun refus (\code{motifs\_non\_evalues()}~; issue~\#404)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs, observations et relevés selon la recette (\code{evaluer\_motifs()} et \code{construire\_observations()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} et \code{observations\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} et \code{observations\_stocks()} sous \code{stocks\_successifs}), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par la fonction précédente (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
 \catalogue{fonctions-donnees}{UNITE\_AGREGAT} & constante & --- & textes de l'avertissement \code{unite\_agregat} (recette \code{agregats}, unité non déterminée), par porteur de la transition (tête, contrat)~; fin révisée par l'issue~\#361 (erreur de sens propre à chaque grandeur, réserve asymptotique~; section~\ref{sec:unite-observation}) \\
 \catalogue{fonctions-donnees}{avertir\_releves\_agregats()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{agregats}, quand les deux expositions sont déclarées~: $E^i < E^c$ (\code{exposition\_initiale\_}\allowbreak\code{inferieure\_centrale}), $E^i - E^c > D$ (\code{complement\_superieur\_}\allowbreak\code{aux\_evenements}), au-delà de la tolérance relative \code{TOLERANCE\_}\allowbreak\code{RELEVES\_AGREGATS}, que le texte de l'avertissement mentionne~; jamais un refus \\
 \catalogue{fonctions-donnees}{avertir\_releves\_stocks()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{stocks\_successifs}~: \code{entrees\_entre\_inventaires} (unités E), \code{evenements\_hors\_fenetre} (unités HF)~; le relevé des unités ES est averti par l'étape \code{exposition}~; jamais un refus \\
@@ -18058,7 +18060,10 @@ d'indépendance des unités du statut \code{intervalle}
 décès, par la constante
 \code{MENTION\_INTERVALLE\_FERMETURE}, issues~\#443 et~\#403~;
 section~\ref{sec:fermeture-observations}), arête conforme à l'ordre des
-modules (ADR 0007, point~2.1~; ADR 0020, point~13, qui la prévoit)~; il
+modules (ADR 0007, point~2.1~; ADR 0020, point~13, qui la prévoit), et
+\code{exposition} pour la seule \code{calculer\_exposition()}, appelée
+par \code{structure\_par\_sexe()} sous la voie~B de la table unique
+(issue~\#491~; ADR 0022, points~5.3 et~11), arête de même conforme~; il
 ne tire aucun aléa et ne rend aucun verdict.\par}
 
 \medskip
@@ -20543,7 +20548,8 @@ section~\ref{sec:recettes}). Deux voies (E2.10)~: la \emph{voie~A},
 recommandée, combine les tables finales par sexe selon une pondération
 déclarée~; la \emph{voie~B} estime la table sur la \emph{population
 regroupée} et en restitue la structure par sexe (issues~\#491
-et~\#484). La présente section décrit le cadre commun et la voie~A.\par}
+et~\#484). La présente section décrit le cadre commun, la voie~A, puis
+la voie~B (ci-dessous, «~Voie~B~: population regroupée~»).\par}
 
 \medskip
 {\sloppy\noindent
@@ -20638,7 +20644,8 @@ avant la présence des paramètres~: \code{voie\_table\_unique\_invalide}
 (voie absente de \code{VOIES\_TABLE\_UNIQUE}, \code{NA}, de longueur
 autre que~1, de type autre que \code{character} ou munie d'un attribut),
 \code{combinaison\_sans\_sexe} (voie~A sans \code{sexe} dans la
-segmentation du plan) et, sous la voie~B, \code{regroupee\_avec\_sexe}~;
+segmentation du plan) et, sous la voie~B, \code{regroupee\_avec\_sexe}
+(\code{sexe} dans la segmentation du plan~; ci-dessous, «~Voie~B~»)~;
 puis la présence des paramètres selon le gouvernant
 (\code{parametre\_manquant}, \code{parametre\_inattendu}, module
 \code{construire\_table})~; puis, par
@@ -20969,6 +20976,173 @@ convention, si bien qu'un écart entre observés et attendus sur la
 population regroupée mêlerait le défaut d'ajustement et l'écart entre $w$
 (ou $\pi_x$) et la structure observée (spécification, §~6).\par}
 
+\subsubsection*{Voie~B~: population regroupée}
+
+{\sloppy\noindent
+\textbf{Déclaration} (E2.10~; ADR 0022, points~2.2, 2.4, 3.7, 5.2 et~5.3,
+décisions M782, M804 et M809~; spécification
+d'\code{actuary-approfondi}, §~3~; issue~\#491). La voie~B se déclare
+par \code{voie = "population\_regroupee"}. Elle \textbf{exclut le sexe de
+la segmentation du plan}~: refus \code{regroupee\_avec\_sexe}, module
+\code{fermeture}, levé par \code{controler\_voie\_table\_unique()} avant
+la présence des paramètres, dont le message cite la segmentation reçue et
+invite à déclarer \code{combinaison\_qx} ou \code{combinaison\_lx} pour
+combiner des tables par sexe. Aucun paramètre de la combinaison n'y est
+admis (\code{parametre\_inattendu}, gouvernant \code{voie}~; décision
+M804, qui écarte un paramètre déclaré de ce comportement), et
+\code{controler\_parametres\_table\_unique()} n'y contrôle aucun d'eux~; le
+seul paramètre de la voie~B est \code{niveau}
+(tableau~\ref{tab:parametres-table-unique}~; issue~\#484). Le
+\textbf{rôle \code{sexe} n'est pas exigé} (décision M782)~: aucun refus
+ne sanctionne son absence, la structure par sexe est alors déclarée non
+mesurable (ci-dessous). Les refus de la voie~A à l'exécution
+(ci-dessus) ne s'appliquent pas~: l'étape ne combine rien.\par}
+
+\medskip
+\noindent
+\textbf{Fiche de méthode~: estimation sur la population regroupée (voie~B).}
+\begin{itemize}[leftmargin=*, itemsep=2pt]\sloppy
+  \item \textbf{Objet}~: une table sans distinction de sexe estimée
+    directement sur la population regroupée~: la table finale
+    \code{x\$table} est celle que produisent les étapes du plan (brut,
+    lissage ou positionnement, fermeture s'il y a lieu) sur une
+    segmentation sans le sexe, \textbf{sans pondération déclarée}.
+    L'étape \code{table\_unique} n'estime rien et \textbf{ne modifie
+    aucune valeur de \code{x\$table}}~: aucune valeur combinée, aucun
+    second passage de \code{table\_finale()} (ADR 0022, point~3.7)~;
+    \code{x\$table} est \code{identical()} à celle du même plan sans
+    l'étape, à rôles identiques, tant qu'aucune ligne n'est sans sexe (le
+    cas des lignes sans sexe relève de l'issue~\#484). Elle restitue la
+    \emph{structure par sexe} de l'exposition et des événements, qui fonde
+    la lecture de cette table.
+  \item \textbf{Identité exacte} (algèbre~; spécification, §~9, test~7).
+    Sur une cellule dont chaque observation porte la modalité \code{H} ou
+    \code{F}, $D = D^H + D^F$ et $E^c = E^{c,H} + E^{c,F}$, donc
+    \[
+      \frac{D}{E^c} = s_x\, \hat m^H_x + (1 - s_x)\, \hat m^F_x,
+      \qquad s_x = \frac{E^{c,H}}{E^c}~,
+    \]
+    où $\hat m^s_x = D^s / E^{c,s}$ est le taux brut de Poisson du sexe~$s$
+    sur la même cellule (un sexe sans exposition n'y contribuant pas)~; de
+    même pour $D / E^i$ avec l'exposition initiale. Le taux brut regroupé
+    est donc la moyenne des taux bruts par sexe \textbf{pondérée par la
+    part observée des hommes dans l'exposition}~: la table embarque la
+    structure par sexe du portefeuille observé, pondération implicite,
+    variable avec l'âge et la période, que le moteur subit et ne calcule
+    pas. Aucune identité de ce type n'est affirmée après lissage ni pour
+    Kaplan-Meier. \emph{Conséquence}~: la table regroupée ne vaut que pour
+    une structure par sexe semblable à celle observée~; une dérive de
+    cette structure déplace les taux du groupe sans qu'aucun taux par sexe
+    ne change (rappel fixe du rapport figé, ci-dessous). La voie~A, à
+    l'inverse, déclare sa pondération~: le moteur ne calcule jamais $w$ à
+    partir des données (ADR 0005, point~4).
+  \item \textbf{Hypothèses}~: celles des étapes du plan (recette
+    d'exposition, estimateurs, lissage ou positionnement~; parties des
+    modules correspondants), sans hypothèse propre à l'étape.
+  \item \textbf{Calcul} (ADR 0022, point~5.3, décision M809, A).
+    \code{structure\_par\_sexe()}, appelée par
+    \code{calculer\_table\_unique()} quand le rôle \code{sexe} est déclaré,
+    calcule une \textbf{seconde table d'exposition}, par sexe, par
+    \code{calculer\_exposition()} (module \code{exposition}), sur les
+    observations transmises par l'étape \code{donnees}, qui portent la
+    colonne \code{sexe} dès que le rôle est déclaré, sous la segmentation
+    du plan augmentée du sexe et avec la recette, la convention d'âge, la
+    table par année et l'hypothèse d'entrée entre inventaires de l'étape
+    \code{exposition}~; la table d'exposition du plan n'est pas modifiée,
+    et les avertissements de cette seconde table ne sont pas repris~: ils
+    portent sur les mêmes observations que ceux de l'étape
+    \code{exposition}, déjà émis. Chaque groupe est la somme de ses cellules, \textbf{calculée
+    directement, jamais par différence avec un total}~; le total est la
+    somme des groupes~; les sommes par âge et globales sont recalculées
+    sur les groupes. Une cellule par sexe hors du grain de la table
+    d'exposition du plan est une erreur de programmation. Le calcul vaut
+    sous les trois recettes, \code{agregats} et \code{stocks\_successifs}
+    compris, et sous une table par année (réponse~(g) d'\code{actuary},
+    décision M809). \emph{Option écartée}~: calculer l'exposition une
+    seule fois au grain le plus fin, puis la sommer sur le sexe~: l'ordre
+    des sommes changerait l'exposition du plan de quelques unités de
+    dernier rang, donc la table. \emph{Coût}~: une table d'exposition de
+    plus, sous la voie~B avec rôle \code{sexe} seulement, mesuré à
+    l'issue~\#491 et jugé recevable par \code{actuary} (ADR 0022,
+    point~5.3).
+  \item \textbf{Statut} (E2.20~; \code{STATUTS\_TABLE\_UNIQUE\_REGROUPEE},
+    toutes les lignes~; section~\ref{sec:statuts}). Table finale~: statut
+    des étapes du plan qui la produisent. Événements par sexe~:
+    \textbf{décomptes exacts} (entiers)~; leur total est égal exactement
+    aux événements de la table d'exposition du plan. Exposition par
+    sexe~: \textbf{calcul en flottant}~; son total est égal à
+    l'exposition du plan à l'erreur d'arrondi des sommes près (ordre des
+    sommes~: quelques unités de dernier rang mesurées, sans borne
+    générale). Parts~: quotients en double, \code{NA} sous l'état
+    \code{denominateur\_nul} (total nul)~; les parts globales sont brutes,
+    non standardisées sur l'âge. \textbf{Aucun intervalle} sur la table.
+    Sous la voie~B, la ligne \code{grandeur} est \emph{sans objet}~:
+    aucune grandeur combinée n'existe.
+  \item \textbf{Références}~: E2.10~; spécification
+    d'\code{actuary-approfondi} (commentaire 7405257799 de
+    l'issue~\#450, §~3 et~§~9)~; ADR 0022. L'identité est une égalité
+    algébrique, sans source de méthode citée au-delà.
+\end{itemize}
+
+\medskip
+{\sloppy\noindent
+\textbf{Restitutions de l'étape} (voie~B~; ADR 0022, point~5.2, décision
+M809, réponse~(g)). \code{x\$table} est la table finale du plan.
+\code{etapes\$table\_unique} porte~: \textbf{\code{parametres}}~: la voie
+restituée (\code{population\_regroupee}~;
+\code{VOIE\_RESTITUEE\_TABLE\_UNIQUE}), sans grandeur, \code{niveau}
+(issue~\#484) et \code{statuts}
+(\code{STATUTS\_TABLE\_UNIQUE\_REGROUPEE})~; \textbf{\code{resultat}}~:
+\code{etat\_structure\_sexe} (\code{ETATS\_STRUCTURE\_SEXE}~:
+\code{mesuree} sous le rôle \code{sexe},
+\code{structure\_sexe\_non\_mesurable} sans lui) et, \textbf{rôle
+\code{sexe} déclaré}, trois tables~: \code{structure\_sexe}, \textbf{au
+grain de la table d'exposition du plan} (clés de la segmentation,
+\code{annee} sous une table par année, \code{age}), dans l'ordre de ses
+lignes~; \code{structure\_sexe\_age}, ses sommes par âge (et par segment),
+sur les années, segments dans l'ordre de leur première apparition et âges
+croissants~; \code{structure\_sexe\_globale}, ses sommes sur tous les
+âges et toutes les années, une ligne par segment. Chacune porte les clés,
+puis, pour \code{evenements} et pour chaque exposition (centrale,
+initiale) que porte la table d'exposition du plan, ses groupes par sexe
+(suffixes \code{\_hommes} et \code{\_femmes}, auxquels l'issue~\#484
+ajoute le groupe des lignes sans sexe), son total, la part des hommes
+(\code{part\_hommes\_}) et l'état de la part (\code{etat\_part\_},
+\code{ETATS\_PART\_OBSERVEE}). \textbf{Rôle \code{sexe} non déclaré}~:
+\code{resultat} se réduit à \code{etat\_structure\_sexe}, aucun décompte
+par sexe n'est produit, et le rapport figé le dit (décision M782).
+\textbf{\code{diagnostics}}~: l'état de la structure et le nombre de
+lignes de \code{structure\_sexe} (0 sans rôle \code{sexe}). Aucun
+avertissement de l'étape. La structure de \code{resultat} dépend donc de
+la voie et, sous la voie~B, de la déclaration du rôle, comme la colonne
+\code{annee} dépend de la table par année.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Avertissement \code{role\_non\_employe}} (variante~(E-3)~; ADR
+0022, point~6.4). Sous la voie~B, le rôle \code{sexe}, hors de la
+segmentation, est employé par l'étape~: l'avertissement
+\code{role\_non\_employe} de l'étape \code{donnees} reste émis, seul son
+texte change. Sous les recettes en lignes, il devient «~Rôle «~sexe~»
+déclaré, non employé par la segmentation du plan~: contrôlé, et employé
+par l'étape table\_unique (structure par sexe).~»~; sous
+\code{agregats}, le texte de la recette (section~\ref{sec:unite-observation})
+se termine par «~sommées sur ses modalités à l'étape exposition~; employé
+par l'étape table\_unique (structure par sexe).~» (textes relevés par
+exécution, R~4.3.3). Hors de la voie~B, et pour le rôle \code{segment},
+les textes ne changent pas. L'orchestration lit le prédicat
+\code{voie\_population\_regroupee()} du module \code{fermeture} et en
+passe la valeur à \code{preparer\_donnees()}~: les noms des voies ne sont
+écrits que dans ce module.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Lecteurs en aval} (voie~B). La table finale est une table finale
+ordinaire, assemblée en un seul passage~; la cohérence n'y ajoute aucune
+nature (section~\ref{sec:coherence-regularite}), et la validation lit la
+table construite sur la population regroupée, comme sans
+l'étape.\par}
+
 \medskip
 {\sloppy\noindent
 \textbf{Rapport figé} (ADR 0022, point~8~; section~\ref{sec:rapport-fige}).
@@ -20995,14 +21169,41 @@ réunion de celles des sexes qui contribuent à chaque âge~; sous
 exactement sans effet sur les $q_x$ et ne fixe que l'échelle des $l_x$
 restitués). Dans la section \code{table\_finale}, chaque ligne de
 \code{zone\_fermee} est rendue comme la zone fermée de la table finale
-d'un sexe, source de la table unique (section~\ref{sec:rapport-fige}).\par}
+d'un sexe, source de la table unique (section~\ref{sec:rapport-fige}).
+Le titre de la section est commun aux deux voies
+(tableau~\ref{tab:sections-rapport}). Sous la voie~B, elle porte, choisie
+de même par la voie lue dans l'objet, la variante de la voie~B, visée par
+\code{regulatory-approfondi} sur le même fac-similé et inchangée par la
+décision M808, reproduite mot pour mot~:
+% citation : MENTIONS_RAPPORT["table_unique_mention_b"]
+«~Table unique estimée par l'outil sur la population regroupée de cette
+construction, sans pondération déclarée~: elle reflète la structure par
+sexe du portefeuille observé. Elle n'est pas la table unique pour tous
+les assurés annexée à l'article A132-18-1 du Code des assurances (arrêté
+du 18 novembre 2024).~»~; puis le rappel fixe de la voie~B, visé par
+\code{actuary}~:
+% citation : MENTIONS_RAPPORT["table_unique_rappel_b"]
+«~La table regroupée n'est valable que pour une structure par sexe
+semblable à celle observée~; une dérive de cette structure déplace les
+taux du groupe sans qu'aucun taux par sexe ne change.~»~; puis, seulement
+quand \code{etapes/table\_unique/resultat/etat\_structure\_sexe} vaut
+\code{structure\_sexe\_non\_mesurable} (rôle \code{sexe} non déclaré,
+décision M782), la mention, visée par \code{actuary}~:
+% citation : MENTIONS_RAPPORT["table_unique_non_mesurable"]
+«~Structure par sexe non mesurable~: le rôle sexe n'est pas déclaré
+(\code{etapes/table\_unique/resultat/etat\_structure\_sexe})~; la table
+estimée sur la population regroupée embarque la structure par sexe du
+portefeuille observé, que cette construction ne restitue pas.~» Ni (M-a)
+ni \code{table\_unique\_par\_sexe} ne s'impriment sous la voie~B. Le choix
+d'un texte par une valeur lue dans l'objet n'est pas un calcul (ADR 0012,
+point~2.2).\par}
 
 \medskip
 {\sloppy\noindent
 \textbf{Fiche et rejeu} (ADR 0022, point~9). Aucun champ de fiche
 nouveau~: les paramètres de l'étape, provenance du poids comprise, sont
 dans \code{fiche\$plan}, et \code{VERSION\_FICHE} reste 6 (mesuré~: mêmes
-champs avec et sans l'étape). Le rejeu d'une fiche à table unique est
+champs avec et sans l'étape, sous chacune des deux voies). Le rejeu d'une fiche à table unique est
 \code{identical()} hors \code{execution}~; une telle fiche rejouée par un
 code antérieur à l'issue~\#450 est refusée par \code{etape\_inconnue}.\par}
 
@@ -21046,7 +21247,34 @@ de la voie~A, deux paragraphes de zone fermée par table unique, un par
 sexe, et mention (M-a) mot pour mot~;
 % citation : aucune (description d'un test, la mention est citée plus haut)
 l'égalité porte sur la mention citée ci-dessus). La nature \code{unique} de la cohérence (TU10) est décrite à la
-section~\ref{sec:coherence-regularite}.\par}
+section~\ref{sec:coherence-regularite}. Pour la voie~B (TU11~; issue~\#491)~:
+refus \code{regroupee\_avec\_sexe} (segmentation \code{sexe}, ou
+\code{sexe} et \code{segment}), \code{parametre\_inattendu} pour un
+paramètre de la combinaison, \code{table\_unique\_sans\_table\_construite}
+sans étape productrice, et aucun refus sans rôle \code{sexe}~; plans
+valides sans segmentation, sous \code{segment} et sous une table par
+année, aller-retour du plan sérialisé sous les deux locales~;
+\code{x\$table} \code{identical()} à celle du même plan sans l'étape, rôle
+\code{sexe} déclaré ou non, un seul appel de \code{table\_finale()},
+aucune nature \code{unique}, aucune valeur combinée~; structure par sexe
+sur des agrégats écrits à la main (groupes \code{identical()} aux
+cellules, totaux égaux à la somme des groupes, événements totaux
+\code{identical()} à la table d'exposition du plan, exposition à
+$10^{-15}$ près en relatif, mutation~: groupe des femmes calculé par
+différence avec le total), sous une table par année, sur un portefeuille
+simulé en lignes à dates complètes (structure \code{identical()} à la
+table d'exposition d'une construction segmentée par sexe) et sous
+\code{segment}~; test~7 de la spécification~: sur chaque cellule, le taux
+brut de Poisson regroupé égale $s_x \hat m^H_x + (1 - s_x) \hat m^F_x$ à
+$4 \cdot 10^{-16}$ près en relatif (approximation numérique de
+l'identité exacte ci-dessus)~; rôle \code{sexe} non déclaré
+(\code{structure\_sexe\_non\_mesurable}, aucun décompte)~; variante~(E-3)
+de \code{role\_non\_employe} sous la voie~B seulement~; rapport figé
+(titre commun, variante de la voie~B mot pour mot,
+% citation : aucune (description d'un test, la mention est citée plus haut)
+rappel fixe, mention «~structure par sexe non mesurable~» sans rôle
+\code{sexe} seulement, ni (M-a) ni \code{table\_unique\_par\_sexe})~; fiche
+et rejeu.\par}
 
 \subsubsection*{Plan de référence R21}
 
@@ -21074,6 +21302,22 @@ serait refusé sur ce plan sous $L_0 = 100\,000$ (ci-dessus, «~Arrondi~»)~;
 le témoin «~table unique 2024~», en entiers et à 0~écart, en tient lieu.
 Les valeurs sont illustratives, non calibrées~: R21 n'est pas une
 pondération recommandée.\par}
+
+\subsubsection*{Plan de référence R22}
+
+{\sloppy\noindent
+(Issues~\#491 et~\#484~; ADR 0022, point~10.3, décision M805~; création
+visée par le mainteneur le 08/12/2026.) Plan~: entrée
+\code{reference\_defauts} (le jeu à défauts injectés de R9), sans
+segmentation, exclusions \code{id\_contrat\_manquant} et
+\code{entree\_manquante}, convention \code{dernier\_anniversaire}, taux
+bruts de Poisson et binomial, lissage aux paramètres de R15, étape
+\code{table\_unique} sous \code{population\_regroupee} au niveau
+$0{,}95$, rôle \code{sexe} déclaré~; ni validation, ni graine. Seule
+référence de la voie~B, il protège \code{x\$table} sous cette voie et les
+trois tables de la structure par sexe (\code{structure\_sexe},
+\code{structure\_sexe\_age}, \code{structure\_sexe\_globale}). L'entrée
+porte 500~lignes sans sexe (constante \code{NOMBRE\_PAR\_MOTIF\_R9} de \code{tests/reference/outils\_reference.R}, motif \code{sexe\_manquant}), que la voie~B garde (issue~\#484).\par}
 
 \subsection{Vérifications}
 \label{sec:fermeture-verifications}
@@ -21225,7 +21469,9 @@ package sous une locale UTF-8, où la mutation survit~: c'est
 \code{tests/controles/locale\_c.R}, qui compare les rapports figés des
 plans de référence sous C et sous C.UTF-8. Le contrôle du graphe des
 modules (test T67) admet l'arête de \code{fermeture} vers \code{brut}
-pour \code{mention\_independance()} seule. Pour le domaine de l'étape
+pour \code{mention\_independance()} seule, et celle de \code{fermeture}
+vers \code{exposition} pour \code{calculer\_exposition()} seule, par
+\code{structure\_par\_sexe()} (issue~\#491). Pour le domaine de l'étape
 (issue~\#461, tests «~\#461~T1~» à «~\#461~T6~» de la spécification
 d'\code{actuary-approfondi}, chacun avec la mutation qui le fait échouer~;
 section~\ref{sec:fermeture-etape})~: sous \code{en\_cours} $\to$
@@ -21821,12 +22067,16 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{REGLES\_TABLE\_UNIQUE} & constante & --- & règles nommées de la table unique, clés des textes de \code{sorties}~: \code{combinaison\_qx}, \code{combinaison\_lx\_aucun}, \code{combinaison\_lx\_unite} \\
 \catalogue{fonctions-fermeture}{SORTIES\_TABLE\_UNIQUE} & constante & --- & sorties \code{qx} et \code{intensite} de la table unique, un jeu par règle~: mêmes natures, pas et règles que \code{SORTIES\_TABLE\_FINALE}, domaine et statut propres («~table unique construite par l'outil~»)~; aucune troisième ligne \\
 \catalogue{fonctions-fermeture}{STATUTS\_TABLE\_UNIQUE} & constante & --- & \code{data.frame} (\code{grandeur}, \code{statut})~: statuts des grandeurs de l'étape sous la voie~A (E2.20), toujours toutes les lignes \\
-\catalogue{fonctions-fermeture}{ETATS\_PART\_OBSERVEE} & constante & --- & états d'une part observée~: \code{produite}, \code{denominateur\_nul} (part \code{NA}) \\
+\catalogue{fonctions-fermeture}{ETATS\_PART\_OBSERVEE} & constante & --- & états d'une part observée~: \code{produite}, \code{denominateur\_nul} (part \code{NA})~; valent aussi pour les parts de la structure par sexe de la voie~B \\
+\catalogue{fonctions-fermeture}{ETATS\_STRUCTURE\_SEXE} & constante & --- & état de la structure par sexe de la voie~B~: \code{mesuree} (rôle \code{sexe} déclaré), \code{structure\_sexe\_}\allowbreak\code{non\_mesurable} (non déclaré, aucun décompte~; décision M782) \\
+\catalogue{fonctions-fermeture}{STATUTS\_TABLE\_UNIQUE\_REGROUPEE} & constante & --- & \code{data.frame} (\code{grandeur}, \code{statut})~: statuts des grandeurs de l'étape sous la voie~B (E2.20), toujours toutes les lignes, dont \code{grandeur}, sans objet (section~\ref{sec:table-unique}) \\
+\catalogue{fonctions-fermeture}{voie\_population\_regroupee()} & interne & paramètres de l'étape \code{table\_unique} du plan, \code{NULL} si elle est absente & prédicat unique de la voie~B, lu par l'orchestration, qui en passe la valeur à \code{preparer\_donnees()} (variante~(E-3) de \code{role\_non\_employe}) \\
 \catalogue{fonctions-fermeture}{libelle\_table\_unique()} & interne & clés restantes, valeur du désignateur & libellé d'une table unique dans un message, «~unique (sans segmentation)~» sans segment, formé comme celui d'un segment de la fermeture \\
 \catalogue{fonctions-fermeture}{controler\_voie\_table\_unique()} & interne & voie, segmentation du plan & \code{TRUE} invisible, ou refus \code{voie\_table\_unique\_}\allowbreak\code{invalide}, \code{combinaison\_sans\_sexe} ou \code{regroupee\_avec\_sexe}~; appelée par le validateur du plan avant la présence des paramètres (section~\ref{sec:table-unique}) \\
 \catalogue{fonctions-fermeture}{controler\_parametres\_table\_unique()} & interne & paramètres de l'étape, segmentation, plage de la table construite, paramètres de la fermeture (\code{NULL} par défaut) & \code{TRUE} invisible, ou le premier refus dans l'ordre de la section~\ref{sec:table-unique}~; appelée par \code{valider\_plan()} seule \\
 \catalogue{fonctions-fermeture}{ages\_cites\_table\_unique()} & interne & âges & âges cités dans un message, cinq au plus, puis leur nombre \\
 \catalogue{fonctions-fermeture}{combiner\_tables\_sexe()} & interne & âges, $q$ et états de chaque sexe, grandeur, $w$, $x_0$, $L_0$, arrondi, segment & règle unique de la combinaison, fonction pure~: âge, \code{qx}, état, $\pi_x$ et, en $l_x$, $l^U$ avant et après arrondi et $q^U$ sans arrondi~; refus d'exécution de la combinaison (section~\ref{sec:table-unique}) \\
+\catalogue{fonctions-fermeture}{structure\_par\_sexe()} & interne & observations, table d'exposition du plan, segmentation, valeurs validées, paramètres de l'étape \code{exposition} & structure par sexe de la voie~B~: seconde table d'exposition par \code{calculer\_exposition()} (seul appel au module \code{exposition}), groupes calculés directement, au grain de la table d'exposition du plan, par âge et globale (section~\ref{sec:table-unique}) \\
 \catalogue{fonctions-fermeture}{calculer\_table\_unique()} & interne & tables finales par sexe, table d'exposition, segmentation, paramètres de l'étape~; sous la voie~B, observations et valeurs validées & fonction d'étape \code{table\_unique}~: paramètres, résultat, diagnostics, avertissements (section~\ref{sec:table-unique}) \\
 \catalogue{fonctions-fermeture}{table\_finale()} & interne & table construite et sa plage, résultat de la fermeture ou \code{NULL}, transition, segmentation~; au second passage, résultat de l'étape \code{table\_unique} (\code{NULL} par défaut) & producteur unique de \code{x\$table}, fonction pure, appelée par \code{construire\_table()} seule, une fois, ou deux sous la voie~A de la table unique~: tables finales par segment du plan, puis table unique (section~\ref{sec:table-finale}) \\
 \end{longtable}
@@ -34077,7 +34327,7 @@ E2.6 & troncature à gauche, censure à droite, censure non informative nommée 
 E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400)~; importance des exclusions (grandeurs, sans verdict) & \ref{sec:controles-donnees}, \ref{sec:importance-exclusions} \\
 E2.8 & pondération par les montants~: rôle refusé tant que ses intervalles ne sont pas spécifiés & \ref{sec:catalogue-roles} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
-E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée (issues~\#491 et~\#484) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige} \\
+E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe (issue~\#484) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
 E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
 E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; la fonction de suivi sur de nouvelles observations viendra avec sa branche) & \ref{sec:validation-statistiques} \\
