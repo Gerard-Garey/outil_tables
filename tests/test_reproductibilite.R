@@ -500,73 +500,11 @@ CHEMINS_199 <- list(
 # hypothese_lissage_b39() et les constantes *_242, *_247, *_248 et *_249
 # retirées. Aucun bloc de test n'en dépendait : il ne reste rien à conserver.
 # Transition #484 (B53, claude/table-unique ; avis d'actuary du 08/12/2026,
-# C2) : textes de statut des lignes informativite_sexe et etat_informativite
-# de STATUTS_TABLE_UNIQUE_REGROUPEE, valeurs de
-# etapes/table_unique/parametres/statuts/statut de R22 (O restitué, sommé sur
-# toutes les cellules, sous l'état exposition_centrale_absente) ; positions
-# lues par le nom de la grandeur ; textes de la référence commitée (avant)
-# contrôlés, littéraux ci-dessous (échappements \u) ; l'empreinte du résultat
-# n'est pas comparée (jeton, ADR 0009). Visa d'actuary (texte de statut, ni
-# table finale ni verdict). Close par la régénération de R22 sur la CI, avec
-# transition_484() et les constantes *_484.
-INFORMATIVITE_AVANT_484 <- paste(
-  "diagnostic de l'informativit\u00e9 de l'absence du sexe, par segment, standardis\u00e9 au grain de",
-  "la table d'exposition du plan (\u00e2ge et, sous une table par ann\u00e9e, ann\u00e9e) : O =",
-  "\u00e9v\u00e9nements des lignes sans sexe aux cellules o\u00f9 E^c_R > 0 (d\u00e9compte exact) ; A =",
-  "somme sur ces cellules de E^c_NR m^, m^ = D_R / E^c_R taux de Poisson des lignes renseign\u00e9es",
-  "(hommes et femmes) de la cellule, comparateur estim\u00e9, calcul en flottant ; une cellule o\u00f9",
-  "D_R = 0 contribue 0 \u00e0 A ; cellules o\u00f9 E^c_R = 0 : \u00e9v\u00e9nements et exposition",
-  "centrale des lignes sans sexe restitu\u00e9s \u00e0 part (hors_comparateur), hors de O et de A ;",
-  "rapport O/A ; aucun verdict")
-INFORMATIVITE_APRES_484 <- paste(
-  "diagnostic de l'informativit\u00e9 de l'absence du sexe, par segment, standardis\u00e9 au grain de",
-  "la table d'exposition du plan (\u00e2ge et, sous une table par ann\u00e9e, ann\u00e9e) : O =",
-  "\u00e9v\u00e9nements des lignes sans sexe aux cellules o\u00f9 E^c_R > 0 (d\u00e9compte exact) ; A =",
-  "somme sur ces cellules de E^c_NR m^, m^ = D_R / E^c_R taux de Poisson des lignes renseign\u00e9es",
-  "(hommes et femmes) de la cellule, comparateur estim\u00e9, calcul en flottant ; une cellule o\u00f9",
-  "D_R = 0 contribue 0 \u00e0 A ; cellules o\u00f9 E^c_R = 0 : \u00e9v\u00e9nements et exposition",
-  "centrale des lignes sans sexe restitu\u00e9s \u00e0 part (hors_comparateur), hors de O et de A ;",
-  "rapport O/A ; sous l'\u00e9tat exposition_centrale_absente, aucune cellule n'est class\u00e9e faute",
-  "d'exposition centrale : O = \u00e9v\u00e9nements des lignes sans sexe somm\u00e9s sur toutes les",
-  "cellules (d\u00e9compte exact), exposition centrale des lignes sans sexe, A, rapport, bornes et",
-  "colonnes hors_comparateur \u00e0 NA ; aucun verdict")
-ETAT_INFORMATIVITE_AVANT_484 <- paste(
-  "produite ; aucune_ligne_non_renseignee (ni \u00e9v\u00e9nement ni exposition centrale des lignes",
-  "sans sexe) ; comparateur_absent (aucune cellule des lignes sans sexe n'a d'exposition centrale des",
-  "lignes renseign\u00e9es : O = A = 0, rapport et bornes non d\u00e9finis, \u00e9v\u00e9nements et",
-  "exposition centrale des lignes sans sexe tous restitu\u00e9s hors_comparateur) ; attendus_nuls",
-  "(comparateur pr\u00e9sent, A = 0 : rapport et bornes non d\u00e9finis) ; exposition_centrale_absente",
-  "(table d'exposition sans exposition centrale : attendus non calcul\u00e9s, aucun attendu binomial",
-  "substitu\u00e9)")
-ETAT_INFORMATIVITE_APRES_484 <- paste(
-  "produite ; aucune_ligne_non_renseignee (ni \u00e9v\u00e9nement ni exposition centrale des lignes",
-  "sans sexe) ; comparateur_absent (aucune cellule des lignes sans sexe n'a d'exposition centrale des",
-  "lignes renseign\u00e9es : O = A = 0, rapport et bornes non d\u00e9finis, \u00e9v\u00e9nements et",
-  "exposition centrale des lignes sans sexe tous restitu\u00e9s hors_comparateur) ; attendus_nuls",
-  "(comparateur pr\u00e9sent, A = 0 : rapport et bornes non d\u00e9finis) ; exposition_centrale_absente",
-  "(table d'exposition sans exposition centrale : O restitu\u00e9, somm\u00e9 sur toutes les cellules ;",
-  "attendus, rapport, bornes et colonnes hors_comparateur \u00e0 NA, aucun attendu binomial",
-  "substitu\u00e9)")
-transition_484 <- function(plans) {
-  st <- "etapes/table_unique/parametres/statuts/"
-  avant <- c(informativite_sexe = INFORMATIVITE_AVANT_484, etat_informativite = ETAT_INFORMATIVITE_AVANT_484)
-  apres <- c(informativite_sexe = INFORMATIVITE_APRES_484, etat_informativite = ETAT_INFORMATIVITE_APRES_484)
-  k0 <- NULL
-  for (id in plans) {
-    ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-    k <- match(names(avant), ref[[paste0(st, "grandeur")]])
-    if (anyNA(k) || any(vapply(names(avant), function(g) sum(ref[[paste0(st, "grandeur")]] == g), 0L) != 1L))
-      stop(sprintf("transition_484(%s) : ligne informativite_sexe ou etat_informativite absente ou multiple", id))
-    if (!is.null(k0) && !identical(k, k0))
-      stop(sprintf("transition_484(%s) : positions propres au plan", id))
-    k0 <- k
-    if (!identical(ref[[paste0(st, "statut")]][k], unname(avant)))
-      stop(sprintf("transition_484(%s) : texte de statut de la r\u00e9f\u00e9rence inattendu", id))
-  }
-  list(issue = "#484", plans = plans, changements = list(
-    list(chemin = paste0(st, "statut"), nature = "valeur de chaîne", valeurs = unname(apres), positions = k0)))
-}
-TRANSITIONS_EN_COURS <- list(transition_484("R22"))
+# C2 : textes de statut informativite_sexe et etat_informativite de R22) close
+# par la régénération de R22 sur la CI (exécution 48039901337, sur b441df9) ;
+# transition_484() et les constantes *_484 retirées. Aucun bloc de test n'en
+# dépendait : il ne reste rien à conserver.
+TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
