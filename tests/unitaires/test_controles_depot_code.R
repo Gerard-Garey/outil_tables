@@ -1079,9 +1079,12 @@ for (cas_ in list(
 # system2("git", ...) : la chaîne « git » seule est G1 ; G2 ne la relève pas une seconde fois.
 d_ <- arbre_git_(list(mesure.R = "r <- system2(\"git\", \"status\")"))
 r_ <- controle("git_dans_mesures.R", shQuote(d_))
+# On ne compte que les lignes « ECHEC : » : sous GITHUB_ACTIONS=true, le contrôle ajoute une ligne
+# « ::error … » qui répète les mêmes défauts, et le décompte dépendrait alors de l'environnement.
+echecs_ <- r_$sortie[startsWith(r_$sortie, "  ECHEC : ")]
 verifier("appels à git : system2(\"git\", ...) n'est relevé qu'une fois (G1, pas G2)",
-         if (r_$statut == 1L && sum(grepl("(G1,", r_$sortie, fixed = TRUE, useBytes = TRUE)) == 1L &&
-             !any(grepl("(G2,", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+         if (r_$statut == 1L && length(echecs_) == 1L && grepl("(G1,", echecs_, fixed = TRUE, useBytes = TRUE) &&
+             !any(grepl("(G2,", echecs_, fixed = TRUE, useBytes = TRUE))) TRUE
          else paste(r_$sortie, collapse = " | "))
 unlink(d_, recursive = TRUE)
 d_ <- arbre_git_(list(`ecriture/sous.R` = "r <- system2(\"git\", \"log\")"))
