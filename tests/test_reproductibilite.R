@@ -1173,11 +1173,15 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # de B53, a926e93) : 15 clés d'exposition par âge (part_observee/,
 # structure_sexe/, structure_sexe_age/) de 1e-14 à 1e-12, aucune clé ajoutée ni
 # retirée : 341 clés, exacte 110, 1e-14 58, 1e-12 97, 1e-10 8, optimisation 68.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 341 clés dont 110 exactes, 58 à 1e-14, 97 à 1e-12, 8 à 1e-10, 68 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026))", {
+# Étape (4) de B55 (#496 ; décision du mainteneur du 09/12/2026, marges >= 10 à
+# 1e-12 mesurées par tests/mesures/regle_absolue_permutation.R 497) : dix clés
+# d'exposition et de taux de 1e-14 à 1e-12, aucune clé ajoutée ni retirée :
+# 341 clés, exacte 110, 1e-14 48, 1e-12 107, 1e-10 8, optimisation 68.
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 341 clés dont 110 exactes, 48 à 1e-14, 107 à 1e-12, 8 à 1e-10, 68 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026))", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 110L, "1e-14" = 58L, "1e-12" = 97L, "1e-10" = 8L, optimisation = 68L)
+  attendu_ <- c(exacte = 110L, "1e-14" = 48L, "1e-12" = 107L, "1e-10" = 8L, optimisation = 68L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
   else if (length(TOLERANCES) != 341L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
@@ -1192,6 +1196,11 @@ verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 341 clés 
            !all(TOLERANCES[paste0("table_unique/resultat/", c("part_observee/part_hommes_evenements",
              "structure_sexe_globale/exposition_centrale", "informativite_sexe/exposition_centrale_hors_comparateur"))] == 1e-14))
     "table_unique/resultat/ : exposition par âge à 1e-12, événements, globale et informativité (exposition) à 1e-14 attendus (avis d'actuary du 08/12/2026, (c))"
+  else if (!all(TOLERANCES[c("exposition/resultat/exposition/exposition_centrale", "exposition/resultat/exposition/complement_initial_cellule",
+             "exposition/resultat/exposition/complement_initial_fenetre", "brut/resultat/poisson/taux", "brut/resultat/poisson/exposition_centrale",
+             "brut/resultat/binomial/exposition_initiale", "brut/resultat/binomial/taux", "lissage/resultat/table_lissee/poids",
+             "validation/resultat/cellules/exposition_centrale", "validation/resultat/cellules/taux_brut")] == 1e-12))
+    "dix clés de #496 (exposition, brut, lissage, validation) : classe 1e-12 attendue (décision du mainteneur du 09/12/2026)"
   else TRUE
 })
 # Règle absolue à une échelle déclarée (ADR 0009, annotation du 26/11/2026,
@@ -2034,23 +2043,43 @@ verifier("témoin : la base relue se compare à elle-même sans écart (ok, aucu
   isTRUE(attendu(r, TRUE)) && all(r$grandeurs$verdict == "identique")
 })
 P_TAUX <- "etapes/brut/resultat/poisson/taux"
+# Chemin resté à 1e-14 dans la base (R6) depuis #496 : poisson/taux est passé à 1e-12.
+P_SAUTS <- "etapes/brut/resultat/kaplan_meier_sauts/age_exact"
 P_BORNE <- "etapes/brut/resultat/poisson/borne_sup_exacte"
 P_KM <- "etapes/brut/resultat/kaplan_meier/taux"
 P_JOURS <- "etapes/exposition/resultat/exposition/exposition_jours"
 for (cas in list(
-  list(chemin = P_TAUX, facteur = 1 + 2e-14, ok = FALSE, v = "écart", classe = "1e-14, au-delà"),
-  list(chemin = P_TAUX, facteur = 1 + 0.5e-14, ok = TRUE, v = "sous tolérance", classe = "1e-14, juste en dessous"),
+  list(chemin = P_SAUTS, facteur = 1 + 2e-14, ok = FALSE, v = "écart", classe = "1e-14, au-delà"),
+  list(chemin = P_SAUTS, facteur = 1 + 0.5e-14, ok = TRUE, v = "sous tolérance", classe = "1e-14, juste en dessous"),
+  list(chemin = P_TAUX, facteur = 1 + 2e-12, ok = FALSE, v = "écart", classe = "1e-12 (poisson/taux, #496), au-delà"),
+  list(chemin = P_TAUX, facteur = 1 + 0.5e-12, ok = TRUE, v = "sous tolérance", classe = "1e-12 (poisson/taux, #496), juste en dessous"),
   list(chemin = P_BORNE, facteur = 1 + 2e-12, ok = FALSE, v = "écart", classe = "1e-12, au-delà"),
   list(chemin = P_BORNE, facteur = 1 + 0.5e-12, ok = TRUE, v = "sous tolérance", classe = "1e-12, juste en dessous"),
   list(chemin = P_JOURS, facteur = 1 + .Machine$double.eps, ok = FALSE, v = "écart", classe = "exacte, un ulp"),
-  # Deux colonnes `taux` de classes différentes : brut/resultat/kaplan_meier/taux
-  # (1e-12) et brut/resultat/poisson/taux (1e-14) ; la même altération sur
-  # poisson/taux est un écart.
+  # Chemin de brut de classe 1e-14 : kaplan_meier_sauts/age_exact ; la même
+  # altération (0,5e-12) y est un écart, alors qu'elle est sous tolérance sur
+  # kaplan_meier/taux (1e-12). Les deux colonnes `taux` homonymes de classes
+  # différentes ne se rencontrent plus dans R6 depuis #496 : témoin suivant,
+  # par un masque en mémoire.
   list(chemin = P_KM, facteur = 1 + 0.5e-12, ok = TRUE, v = "sous tolérance", classe = "clé qualifiée brut/resultat/kaplan_meier/taux (1e-12)"),
-  list(chemin = P_TAUX, facteur = 1 + 0.5e-12, ok = FALSE, v = "écart", classe = "même altération sur poisson/taux (1e-14)")
+  list(chemin = P_SAUTS, facteur = 1 + 0.5e-12, ok = FALSE, v = "écart", classe = "même altération sur kaplan_meier_sauts/age_exact (1e-14)")
 )) {
   verifier(sprintf("témoin : %s altéré, classe %s -> %s", cas$chemin, cas$classe, if (cas$ok) "succès" else "échec"),
            attendu(comparer_references(alterer(cas$chemin, cas$facteur), base), cas$ok, cas$chemin, cas$v))
+}
+# Deux colonnes `taux` homonymes de classes différentes : brut/resultat/kaplan_meier/taux
+# (1e-12) et brut/resultat/poisson/taux, ramenée en mémoire à 1e-14 (sa classe
+# avant #496) ; la même altération (0,5e-12) est sous tolérance sur la première
+# et un écart sur la seconde (clé qualifiée, non le nom nu).
+masque_taux <- TOLERANCES
+masque_taux[["brut/resultat/poisson/taux"]] <- 1e-14
+for (cas in list(
+  list(chemin = P_KM, ok = TRUE, v = "sous tolérance", classe = "kaplan_meier/taux (1e-12)"),
+  list(chemin = P_TAUX, ok = FALSE, v = "écart", classe = "poisson/taux (1e-14, masque en mémoire)")
+)) {
+  verifier(sprintf("témoin : colonnes taux homonymes de classes différentes, %s altéré, classe %s -> %s", cas$chemin, cas$classe,
+                   if (cas$ok) "succès" else "échec"),
+           attendu(comparer_references(alterer(cas$chemin, 1 + 0.5e-12), base, masque_taux), cas$ok, cas$chemin, cas$v))
 }
 # Clé la plus longue retenue, les autres clés qui classent le chemin imprimées :
 # la table TOLERANCES n'en a plus (invariant (d), #175), une clé plus courte est
@@ -2065,20 +2094,20 @@ verifier("témoin : clé retenue pour kaplan_meier/taux = brut/resultat/kaplan_m
               imprimer_comparaison(r), fixed = TRUE, useBytes = TRUE))
 })
 verifier("témoin : impression d'un écart (chemin, avant et après en %.17g, tolérance, verdict), de chaque classe de CLASSES_TOLERANCE (cinq) et de CLASSES_ABSOLUES (deux), du régime et des compteurs de constats et de déclarations d'échelle invalides", {
-  avant <- alterer(P_TAUX, 1 + 2e-14)
+  avant <- alterer(P_SAUTS, 1 + 2e-14)
   r <- comparer_references(avant, base)
   l <- imprimer_comparaison(r)
-  e <- r$grandeurs[r$grandeurs$chemin == P_TAUX, ]
+  e <- r$grandeurs[r$grandeurs$chemin == P_SAUTS, ]
   sum(grepl("Écart relatif maximal, classe", l, fixed = TRUE, useBytes = TRUE)) == length(CLASSES_TOLERANCE) &&
     length(CLASSES_TOLERANCE) == 5L &&
     sum(grepl("Écart rapporté à facteur x échelle maximal, classe abs_", l, fixed = TRUE, useBytes = TRUE)) == length(CLASSES_ABSOLUES) &&
     length(CLASSES_ABSOLUES) == 2L &&
     any(grepl("Régime de la comparaison : strict", l, fixed = TRUE, useBytes = TRUE)) &&
     any(grepl("; 0 constat(s) hors plateforme de référence ; 0 déclaration(s) d'échelle invalide(s)", l, fixed = TRUE, useBytes = TRUE)) &&
-    any(grepl(sprintf("%s | 149 | 1 | ", P_TAUX), l, fixed = TRUE, useBytes = TRUE)) &&
+    any(grepl(sprintf("%s | 3981 | 1 | ", P_SAUTS), l, fixed = TRUE, useBytes = TRUE)) &&
     any(grepl(sprintf("| %s | %s | 1e-14 | écart", e$avant, e$apres), l, fixed = TRUE, useBytes = TRUE)) &&
-    identical(e$avant, sprintf("%.17g", avant$valeurs[[P_TAUX]][e$position])) &&
-    identical(e$apres, sprintf("%.17g", base$valeurs[[P_TAUX]][e$position])) && e$avant != e$apres
+    identical(e$avant, sprintf("%.17g", avant$valeurs[[P_SAUTS]][e$position])) &&
+    identical(e$apres, sprintf("%.17g", base$valeurs[[P_SAUTS]][e$position])) && e$avant != e$apres
 })
 verifier("témoin : grandeur retirée -> écart structurel « manquant »", {
   r <- comparer_references(ref0, retirer(base, P_BORNE))
@@ -3241,9 +3270,9 @@ verifier("comparer_references.R : deux fichiers identiques -> code 0, verdict OK
     any(grepl("Identifiant de plateforme : identique", r$sortie, fixed = TRUE, useBytes = TRUE))
 })
 verifier("comparer_references.R : référence altérée au-delà de la tolérance -> code 1, ligne d'écart imprimée", {
-  f <- tempfile(fileext = ".tsv"); ecrire_reference(alterer(P_TAUX, 1 + 2e-14), f)
+  f <- tempfile(fileext = ".tsv"); ecrire_reference(alterer(P_SAUTS, 1 + 2e-14), f)
   r <- executer_rscript(COMPARATEUR, c(shQuote(F_BASE), shQuote(f))); unlink(f)
-  r$statut == 1L && any(grepl(paste0(P_TAUX, " | 149 | 1 | "), r$sortie, fixed = TRUE, useBytes = TRUE)) &&
+  r$statut == 1L && any(grepl(paste0(P_SAUTS, " | 3981 | 1 | "), r$sortie, fixed = TRUE, useBytes = TRUE)) &&
     any(grepl("Verdict : ECHEC", r$sortie, fixed = TRUE, useBytes = TRUE))
 })
 verifier("comparer_references.R : appel invalide -> code 2", executer_rscript(COMPARATEUR, F_BASE)$statut == 2L)
