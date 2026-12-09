@@ -45,6 +45,10 @@ for (cas in list(
            echoue(controle("liste_blanche_description.R", shQuote(f)), cas$motif))
   unlink(f)
 }
+f <- description_temoin(c("Depends: R (>= 4.3.3)", "Imports: survival"))
+verifier("liste blanche : témoin « Imports : survival » sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("liste_blanche_description.R", shQuote(f)))
+unlink(f)
 f <- description_temoin(c("Depends: R (>= 4.3.3)", "Imports: stats, tools (>= 4.3.0)"))
 verifier("liste blanche : passe avec des Imports de priorité base",
          passe(controle("liste_blanche_description.R", shQuote(f))))
@@ -103,6 +107,8 @@ verifier("absence de Java : échoue sur le témoin ELT, chaîne affichée",
          echoue(aj("--ajouter", "ELT"), "ELT dépend de Java (ELT -> xlsx -> rJava)"))
 r <- aj("--ajouter", "ELT")
 verifier("absence de Java : témoin ELT -> code de sortie 1 (verdict, pas panne)", r$statut == 1L)
+verifier("absence de Java : témoin ELT sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("absence_java.R", "--depot", shQuote(url_depot(depot)), "--ajouter", "ELT"))
 verifier("absence de Java : échoue sur un package Java listé directement",
          echoue(aj("--ajouter", "rJava"), "rJava est un package Java"))
 verifier("absence de Java : échoue par LinkingTo, au second niveau",
@@ -165,7 +171,7 @@ unlink(depot, recursive = TRUE)
 # Les sous-processus posent LC_ALL=C eux-mêmes : le cas vaut dans toute
 # session, y compris celle de la CI en UTF-8.
 
-sous_C <- function(script, ...) executer_rscript(file.path(CONTROLES, script), c(...), env = "LC_ALL=C")
+sous_C <- function(script, ...) executer_rscript(file.path(CONTROLES, script), c(...), env = c("LC_ALL=C", ENV_CONTROLES))
 verifier("lecture hors UTF-8 : le sous-processus sous LC_ALL=C n'est pas en UTF-8 (prémisse des cas suivants)", {
   f <- tempfile(fileext = ".R")
   writeLines('cat("UTF-8:", l10n_info()[["UTF-8"]], "\n")', f)
@@ -404,6 +410,10 @@ for (cas in list(
            echoue(controle("graphe_modules.R", shQuote(d)), cas$motif))
   unlink(d, recursive = TRUE)
 }
+d <- modules_temoins(list(outils = "f <- function() 1", donnees = "f <- function() 2"))
+verifier("ordre des modules : témoin « symbole défini dans deux modules » sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("graphe_modules.R", shQuote(d)))
+unlink(d, recursive = TRUE)
 d <- modules_temoins(list(
   outils = "f <- function(x) x",
   donnees = "lire <- function(x) f(x)",
@@ -446,6 +456,10 @@ A_ADMISE <- function(valeur, classe, fichiers, etendue = 1)
 
 verifier("graines : sortie 1 si la liste blanche est introuvable",
          echoue(graines(list("tests/a.R" = "x <- 1"), csv = FALSE), "liste blanche introuvable"))
+d <- arbre_graines(list("tests/a.R" = "x <- 1"), csv = FALSE)
+verifier("graines : témoin « liste blanche introuvable » sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("graines.R", shQuote(d), "--sans-heritage"))
+unlink(d, recursive = TRUE)
 
 # graines.R sous LC_ALL=C : même lecture en UTF-8 que messages_refus.R (#213) ;
 # avant, un fichier de tests/, R/ ou inst/ qui n'est pas de l'UTF-8 valide
@@ -796,6 +810,8 @@ d <- modules_temoins(list(outils = "f <- function(x) refuser(\"m\", \"a\", formu
 e <- exceptions_temoin("outils.R,f,typeof(x),type R")
 verifier("messages de refus : échoue sur une exception périmée (aucun site)",
          echoue(controle("messages_refus.R", shQuote(d), shQuote(e)), "exception périmée (aucun site) : outils.R, f, typeof(x)"))
+verifier("messages de refus : témoin « exception périmée » sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("messages_refus.R", shQuote(d), shQuote(e)))
 unlink(c(d, e), recursive = TRUE)
 # Liste d'exceptions mal formée (ligne en double) : refusée avant l'analyse.
 d <- modules_temoins(list(outils = "f <- function(x) refuser(\"m\", \"a\", formuler(\"x %s\", citer(x)))"))
@@ -883,6 +899,8 @@ verifier("comparaisons de messages non ASCII : échoue sur la forme du test ant�
                      c("test_temoin.R:3 :", "1 signalée(s)", "ECHEC")))
 r <- controle("messages_non_ascii_comparaisons.R", shQuote(d), shQuote(sans_exception_405))
 verifier("comparaisons de messages non ASCII : signalement -> code de sortie 1 (verdict, pas panne)", r$statut == 1L)
+verifier("comparaisons de messages non ASCII : témoin 8eb3257 sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("messages_non_ascii_comparaisons.R", shQuote(d), shQuote(sans_exception_405)))
 unlink(d, recursive = TRUE)
 # Forme corrigée (8eb3257) : parties ASCII du message ; un refus avec une
 # constante non ASCII ; une constante non ASCII qui n'est pas comparée à un message.
@@ -1086,6 +1104,8 @@ verifier("appels à git : system2(\"git\", ...) n'est relevé qu'une fois (G1, p
          if (r_$statut == 1L && length(echecs_) == 1L && grepl("(G1,", echecs_, fixed = TRUE, useBytes = TRUE) &&
              !any(grepl("(G2,", echecs_, fixed = TRUE, useBytes = TRUE))) TRUE
          else paste(r_$sortie, collapse = " | "))
+verifier("appels à git : témoin system2(\"git\", ...) sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("git_dans_mesures.R", shQuote(d_)))
 unlink(d_, recursive = TRUE)
 d_ <- arbre_git_(list(`ecriture/sous.R` = "r <- system2(\"git\", \"log\")"))
 verifier("appels à git : un sous-dossier de tests/mesures/ est lu (écart nommé avec son chemin)",
