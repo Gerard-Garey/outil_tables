@@ -550,7 +550,7 @@ defauts_identite <- function(racine) {
 }
 
 principal <- function(args = commandArgs(trailingOnly = TRUE)) {
-  script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  script <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   racine <- if (length(args)) args[1L] else dirname(dirname(dirname(normalizePath(script))))
   cat("Identité des batteries et de l'image :", racine, "\n")
   d <- defauts_identite(racine)

@@ -11,7 +11,7 @@
 # -----------------------------------------------------------------------------
 
 local({
-  f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   ici <- if (length(f)) dirname(normalizePath(f[1L])) else file.path("tests", "reference")
   # Littéraux marqués UTF-8 quelle que soit la locale (charger_utf8()).
   for (e in parse(file.path(ici, "outils_reference.R"), encoding = "UTF-8", keep.source = FALSE)) eval(e, globalenv())

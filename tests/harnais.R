@@ -309,7 +309,7 @@ sans_execution <- function(x) {
 # Racine du dépôt : remonte depuis le script lancé par Rscript (--file=)
 # jusqu'au dossier dont DESCRIPTION déclare Package: tablexp.
 racine_depot <- function() {
-  f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   d <- if (length(f)) dirname(normalizePath(f[1L])) else normalizePath(getwd())
   repeat {
     desc <- file.path(d, "DESCRIPTION")

@@ -61,7 +61,7 @@ N_EGALITES <- 2e5L
 MD5_T2 <- "984842c362108e4bae2a28ee0b3332bc"
 MD5_T3 <- "eb6320f37c34702827a4b66fa6f0b5c4"
 
-f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
 RACINE <- if (length(f)) normalizePath(file.path(dirname(f[1L]), "..", "..")) else getwd()
 moteur <- new.env()
 # R/brut.R avant R/rapport.R : les mentions du rapport figé sont construites à
@@ -77,7 +77,7 @@ for (m in c("outils.R", "brut.R", "rapport.R")) sys.source(file.path(RACINE, "R"
 # UTF-8 quelle que soit la locale.
 for (e_ in parse(encoding = "UTF-8", keep.source = FALSE, file = local({
   controle_ <- "ecriture_doubles_texte.R"
-  f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))[1L]
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)[1L]
   d <- c(if (!is.na(f)) c(dirname(f), file.path(dirname(f), "controles")), file.path("tests", "controles"))
   d <- d[file.exists(file.path(d, controle_))]
   if (!length(d) || !file.exists(file.path(d[1L], "orchestration_locale.R")))

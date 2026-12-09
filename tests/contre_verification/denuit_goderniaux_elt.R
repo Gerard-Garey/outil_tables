@@ -110,7 +110,7 @@ local({
   C0 <- -1e-3  # loi vraie du bloc etalonnage
 
   args_r <- commandArgs(FALSE)
-  f <- sub("^--file=", "", grep("^--file=", args_r, value = TRUE))
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", args_r, value = TRUE)), fixed = TRUE)
   dossier <- if (length(f)) dirname(normalizePath(f[1L])) else file.path("tests", "contre_verification")
   args <- commandArgs(trailingOnly = TRUE)
   if (length(args) < 1L || length(args) > 2L)

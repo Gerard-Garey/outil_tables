@@ -18,7 +18,7 @@
 # -----------------------------------------------------------------------------
 
 local({
-  f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   harnais <- if (length(f)) file.path(dirname(dirname(normalizePath(f[1L]))), "harnais.R")
              else file.path("tests", "harnais.R")
   source(harnais, local = globalenv())

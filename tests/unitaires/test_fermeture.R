@@ -716,7 +716,7 @@ verifier("T36 rejouer_fiche() sur une construction fermée : résultat identical
   identical(sans_execution(r$construction), sans_execution(X))
 })
 verifier("T37 graphe : arête construire_table -> fermeture ; aucune arête de fermeture vers validation, rapport ou construire_table", {
-  sortie <- executer_rscript(file.path(RACINE, "tests", "controles", "graphe_modules.R"), file.path(RACINE, "R"))
+  sortie <- executer_rscript(file.path(RACINE, "tests", "controles", "graphe_modules.R"), shQuote(file.path(RACINE, "R")))
   s <- sortie$sortie
   identical(sortie$statut, 0L) && any(grepl("construire_table -> fermeture", s, fixed = TRUE)) &&
     !any(grepl("^ *fermeture -> (validation|rapport|construire_table)", s))
@@ -1241,7 +1241,7 @@ verifier("T66 (P) rapport sous K2 : FORME_KANNISTO mot pour mot, phrase H avec l
     octets = identical(ecrire_rapport(XK2), ecrire_rapport(construire(plan_f(pos = NULL, lissage = LIS, fermeture = FK2))))))
 })
 verifier("T67 graphe : fermeture n'appelle que outils et donnees, brut pour mention_independance() seule (#443 : statut intervalle) et exposition pour calculer_exposition() seule, par structure_par_sexe() (#491 : structure par sexe de la voie B ; ADR 0022, points 5.3 et 11) (stats par ::)", {
-  sortie <- executer_rscript(file.path(RACINE, "tests", "controles", "graphe_modules.R"), file.path(RACINE, "R"))
+  sortie <- executer_rscript(file.path(RACINE, "tests", "controles", "graphe_modules.R"), shQuote(file.path(RACINE, "R")))
   l <- grep("^ *fermeture -> ", sortie$sortie, value = TRUE)
   cibles <- unique(sub("^ *fermeture -> ([a-z_]+).*$", "\\1", l))
   brut <- grep("^ *fermeture -> brut ", l, value = TRUE)

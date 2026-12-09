@@ -4,7 +4,8 @@
 #  (issue #8, critères d'acceptation) : liste blanche de DESCRIPTION, absence de
 #  Java, lecture de R/ en UTF-8, ordre des modules, unicité des graines,
 #  messages de refus, comparaisons de messages non ASCII, appels à git dans
-#  tests/mesures/ (#486), axe temporel hors de donnees.R (#282). Première part de
+#  tests/mesures/ (#486), décodage de ~+~ dans les chemins de script (#515), axe
+#  temporel hors de donnees.R (#282). Première part de
 #  l'ancien test_controles.R (#478) ; chaque script est exécuté comme en CI,
 #  dans un sous-processus Rscript, et jugé sur son code de sortie.
 #  Nature des attendus : valeurs exactes (codes de sortie, écarts relevés).
@@ -1189,6 +1190,137 @@ verifier("appels à git : sous LC_ALL=C, un fichier à chaîne non ASCII est lu 
          else paste(r_$sortie, collapse = " | "))
 unlink(d_, recursive = TRUE)
 rm(arbre_git_)
+
+# --- décodage de ~+~ dans les chemins de script (#515, suite de #290) ----------
+# Témoins : arbre minimal dont tests/ contient les fichiers donnés (nom -> lignes,
+# sous-dossiers admis). Le marqueur est construit (M_) : ce fichier est lui-même
+# contrôlé par decodage_chemin_script.R, et n'en contient aucune lecture écrite.
+M_ <- paste0("--", "file=")
+arbre_decodage_ <- function(fichiers) {
+  d <- tempfile("decodage_")
+  for (n in names(fichiers)) {
+    f <- file.path(d, "tests", n)
+    dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+    writeLines(fichiers[[n]], f, useBytes = TRUE)  # octets UTF-8 tels quels, en toute locale
+  }
+  d
+}
+# Lecture du chemin du script, non décodée (site_nu_) et décodée (site_dec_).
+lecture_ <- function(args = "commandArgs(FALSE)") sprintf('grep("^%s", %s, value = TRUE)', M_, args)
+site_nu_ <- function(args = "commandArgs(FALSE)") sprintf('sub("^%s", "", %s)', M_, lecture_(args))
+site_dec_ <- function(args = "commandArgs(FALSE)") sprintf('gsub("~+~", " ", %s, fixed = TRUE)', site_nu_(args))
+verifier("décodage de ~+~ : passe sur tests/ du dépôt (aucun site non décodé, aucune lecture d'une autre forme)", {
+  r_ <- controle("decodage_chemin_script.R")
+  if (r_$statut == 0L && any(grepl("OK : chaque site décode", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+  else paste(r_$sortie, collapse = " | ")
+})
+for (cas_ in list(
+  list(nom = "site nu", motif = "tests/a.R:2 : chemin du script lu dans",
+       lignes = c("x <- 1", paste0("f <- ", site_nu_()))),
+  list(nom = "site nu, premier élément ([1L] après le sub)", motif = "tests/a.R:1 : chemin du script lu dans",
+       lignes = paste0("f <- ", site_nu_(), "[1L]")),
+  list(nom = "site nu dans normalizePath() ([1L] dans le sub)", motif = "tests/a.R:1 : chemin du script lu dans",
+       lignes = sprintf('script <- normalizePath(sub("^%s", "", %s[1L]))', M_, lecture_())),
+  list(nom = "site nu, arguments dans une variable (args_r)", motif = "tests/a.R:2 : chemin du script lu dans",
+       lignes = c("args_r <- commandArgs(FALSE)", paste0("f <- ", site_nu_("args_r")))),
+  list(nom = "forme qualifiée base::sub", motif = "tests/a.R:1 : chemin du script lu dans",
+       lignes = sprintf('f <- base::sub("^%s", "", %s)', M_, lecture_())),
+  list(nom = "site nu dans un local({ })", motif = "tests/a.R:3 : chemin du script lu dans",
+       lignes = c("local({", "  y <- 1", paste0("  f <- ", site_nu_()), "})")),
+  list(nom = "gsub sans fixed = TRUE", motif = "tests/a.R:1 : chemin du script lu dans",
+       lignes = paste0("f <- ", sprintf('gsub("~+~", " ", %s)', site_nu_()))),
+  list(nom = "gsub dont le remplacement n'est pas l'espace", motif = "tests/a.R:1 : chemin du script lu dans",
+       lignes = paste0("f <- ", sprintf('gsub("~+~", "", %s, fixed = TRUE)', site_nu_()))),
+  list(nom = "gsub d'un autre motif", motif = "tests/a.R:1 : chemin du script lu dans",
+       lignes = paste0("f <- ", sprintf('gsub("~", " ", %s, fixed = TRUE)', site_nu_()))),
+  list(nom = "décodage en deux temps (refusé : l'idiome est en un temps)", motif = "tests/a.R:1 : chemin du script lu dans",
+       lignes = c(paste0("f <- ", site_nu_()), 'f <- gsub("~+~", " ", f, fixed = TRUE)')),
+  list(nom = "sub dont le résultat est le quatrième argument d'un gsub", motif = "tests/a.R:1 : chemin du script lu dans",
+       lignes = paste0("f <- ", sprintf('gsub("~+~", " ", "x", %s, fixed = TRUE)', site_nu_()))),
+  list(nom = "lanceur écrit par un test (texte de code) non décodé", motif = "tests/a.R:1 : chemin du script lu dans",
+       lignes = sprintf("writeLines(sprintf('e <- 1; d <- dirname(%s)', 1), tempfile())", gsub("'", "\\\\'", site_nu_(), fixed = TRUE))),
+  list(nom = "lecture d'une autre forme (grep seul)", motif = "tests/a.R:1 : lecture de",
+       lignes = paste0("f <- ", lecture_())),
+  list(nom = "lecture d'une autre forme (chaîne seule)", motif = "tests/a.R:1 : lecture de",
+       lignes = sprintf('f <- "%sx"', M_)),
+  list(nom = "lecture d'une autre forme (substring)", motif = "tests/a.R:1 : lecture de",
+       lignes = sprintf('f <- substring(grep("%s", commandArgs(FALSE), value = TRUE), 8L)', M_))
+)) {
+  d_ <- arbre_decodage_(list(a.R = cas_$lignes))
+  verifier(sprintf("décodage de ~+~ : échoue sur le témoin « %s »", cas_$nom),
+           echoue(controle("decodage_chemin_script.R", shQuote(d_)), cas_$motif))
+  unlink(d_, recursive = TRUE)
+}
+# Les deux écarts, dans un même fichier : chacun est nommé, avec sa ligne.
+d_ <- arbre_decodage_(list(a.R = c(paste0("f <- ", site_nu_()), sprintf('g <- "%sx"', M_))))
+verifier("décodage de ~+~ : un site non décodé (D1) et une lecture d'une autre forme (D2) sont relevés à leur ligne",
+         echoue_tous(controle("decodage_chemin_script.R", shQuote(d_)),
+                     c("tests/a.R:1 : chemin du script lu dans", "(D1)", "tests/a.R:2 : lecture de", "(D2)")))
+verifier("décodage de ~+~ : témoin non décodé sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("decodage_chemin_script.R", shQuote(d_)))
+unlink(d_, recursive = TRUE)
+d_ <- arbre_decodage_(list(`mesures/sous/b.R` = paste0("f <- ", site_nu_())))
+verifier("décodage de ~+~ : un sous-dossier de tests/ est lu (écart nommé avec son chemin)",
+         echoue(controle("decodage_chemin_script.R", shQuote(d_)), "tests/mesures/sous/b.R:1 :"))
+unlink(d_, recursive = TRUE)
+# Formes admises : l'idiome de #290, ses variantes de position, un lanceur écrit
+# par un test (texte de code) décodé, un argument vide (x[1, ]), un commentaire.
+d_ <- arbre_decodage_(list(
+  `a.R` = c(paste0("f <- ", site_dec_()),
+            paste0("f <- ", site_dec_(), "[1L]"),
+            paste0("script <- normalizePath(", site_dec_(), "[1L])"),
+            sprintf('script <- normalizePath(gsub("~+~", " ", sub("^%s", "", %s[1L]), fixed = TRUE))', M_, lecture_()),
+            "args_r <- commandArgs(FALSE)",
+            paste0("f <- ", site_dec_("args_r")),
+            sprintf('f <- base::gsub("~+~", " ", base::sub("^%s", "", %s), fixed = TRUE)', M_, lecture_()),
+            paste0("local({ y <- matrix(1:4, 2L)[1, ]; f <- ", site_dec_(), " })"),
+            sprintf("# f <- %s : commentaire (jamais relevé)", site_nu_()),
+            sprintf("writeLines(sprintf('e <- 1; d <- dirname(%s)', 1), tempfile())", gsub("'", "\\\\'", site_dec_(), fixed = TRUE)))))
+verifier("décodage de ~+~ : l'idiome décodé (positions, qualifications, texte de code, argument vide) passe ; un commentaire n'est pas relevé",
+         {
+           r_ <- controle("decodage_chemin_script.R", shQuote(d_))
+           if (r_$statut == 0L && any(grepl("1 fichier(s) lu(s), 8 site(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+           else paste(r_$sortie, collapse = " | ")
+         })
+unlink(d_, recursive = TRUE)
+# Contrôle vide, dossier absent, fichier illisible : échecs nommés.
+d_ <- arbre_decodage_(list(`lisezmoi.md` = "x"))
+verifier("décodage de ~+~ : tests/ sans fichier R : contrôle vide, échec",
+         echoue(controle("decodage_chemin_script.R", shQuote(d_)), "aucun fichier R lu sous tests"))
+unlink(d_, recursive = TRUE)
+d_ <- arbre_decodage_(list(`a.R` = "x <- 1"))
+verifier("décodage de ~+~ : fichiers R sans aucun site : contrôle vide, échec",
+         echoue(controle("decodage_chemin_script.R", shQuote(d_)), "aucun site de lecture de"))
+unlink(d_, recursive = TRUE)
+d_ <- tempfile("decodage_"); dir.create(d_)
+verifier("décodage de ~+~ : racine sans tests/ : échec",
+         echoue(controle("decodage_chemin_script.R", shQuote(d_)), "dossier absent : tests"))
+unlink(d_, recursive = TRUE)
+d_ <- arbre_decodage_(list(`casse.R` = "x <- (1"))
+verifier("décodage de ~+~ : fichier qui ne s'analyse pas : échec nommé (lecture impossible)",
+         echoue(controle("decodage_chemin_script.R", shQuote(d_)), "lecture impossible"))
+unlink(d_, recursive = TRUE)
+# Sous la locale C : lecture en UTF-8, fichier à chaîne non ASCII, écart relevé.
+d_ <- arbre_decodage_(list(`eprouve.R` = c("m <- \"Tête consignée : état\"", paste0("f <- ", site_nu_()))))
+r_ <- sous_C("decodage_chemin_script.R", shQuote(d_))
+verifier("décodage de ~+~ : sous LC_ALL=C, un fichier à chaîne non ASCII est lu et l'écart est relevé, sans avertissement",
+         if (r_$statut == 1L && any(grepl("1 fichier(s) lu(s)", r_$sortie, fixed = TRUE, useBytes = TRUE)) &&
+             any(grepl("tests/eprouve.R:2 : chemin du script lu dans", r_$sortie, fixed = TRUE, useBytes = TRUE)) &&
+             !any(grepl("Warning|Avertissement|unable to translate", r_$sortie, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
+# Le contrôle lui-même, copié avec son lecteur dans un arbre dont le chemin contient
+# une espace, lancé sans argument : il retrouve son dossier (« ~+~ » décodé), lit
+# lecture_utf8.R à côté de lui et contrôle cet arbre.
+d_ <- tempfile("decodage avec espace ")
+dir.create(file.path(d_, "tests", "controles"), recursive = TRUE)
+file.copy(file.path(CONTROLES, c("decodage_chemin_script.R", "lecture_utf8.R")), file.path(d_, "tests", "controles"))
+r_ <- executer_rscript(file.path(d_, "tests", "controles", "decodage_chemin_script.R"), env = ENV_CONTROLES)
+verifier("décodage de ~+~ : lancé depuis un chemin à espace, le contrôle retrouve lecture_utf8.R et son arbre, et passe",
+         if (r_$statut == 0L && any(grepl("2 fichier(s) lu(s), 2 site(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
+rm(arbre_decodage_, lecture_, site_nu_, site_dec_, M_)
 
 # --- axe temporel hors de donnees.R (#282, garde du prédicat de l'ADR 0019) ---
 # Témoins : dossier R/ forgé (modules_temoins()), liste d'exceptions vide propre

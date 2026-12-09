@@ -269,7 +269,7 @@ affectations <- function(e, sym) {
 # Aucun nom non ASCII ne change un relevé de ce script (mesuré : sortie
 # identique sous LC_ALL=C et sous C.UTF-8).
 local({
-  f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   d <- c(if (length(f)) c(dirname(f[1L]), file.path(dirname(f[1L]), "controles")),
          if (exists("RACINE")) file.path(RACINE, "tests", "controles"),
          file.path("tests", "controles"))
@@ -566,7 +566,7 @@ lire_exceptions <- function(chemin) {
 }
 
 principal <- function(args = commandArgs(trailingOnly = TRUE)) {
-  script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  script <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   racine <- dirname(dirname(dirname(normalizePath(script))))
   dossier <- if (length(args) >= 1L) args[1L] else file.path(racine, "R")
   exceptions <- if (length(args) >= 2L) lire_exceptions(args[2L]) else EXCEPTIONS

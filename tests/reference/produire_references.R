@@ -43,7 +43,7 @@
 # exécute cette relecture, puis s'arrête ; source() et les appels imbriqués
 # (sys.nframe() > 0) ne relisent rien.
 if (sys.nframe() == 0L && !isTRUE(getOption("tablexp.relecture_utf8"))) {
-  f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   if (length(f)) {
     options(tablexp.relecture_utf8 = TRUE)
     for (e in parse(normalizePath(f[1L]), encoding = "UTF-8", keep.source = FALSE)) eval(e, globalenv())
@@ -53,7 +53,7 @@ if (sys.nframe() == 0L && !isTRUE(getOption("tablexp.relecture_utf8"))) {
 }
 
 local({
-  f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   ici <- if (length(f)) dirname(normalizePath(f[1L])) else file.path("tests", "reference")
   # Harnais dans un environnement propre : installer_tablexp() sans la garde
   # de sortie .Last des batteries.

@@ -73,7 +73,7 @@ MOTIF_G2 <- "(^|[[:space:]'\";|&(`/\\\\])git(\\.exe)?([[:space:]'\";|&)`]|$)"
 # sont dans tests/controles/lecture_utf8.R, chargé ici dans l'environnement du
 # script (#228), où la description complète de la lecture se lit.
 local({
-  f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   d <- c(if (length(f)) c(dirname(f[1L]), file.path(dirname(f[1L]), "controles")),
          if (exists("RACINE")) file.path(RACINE, "tests", "controles"),
          file.path("tests", "controles"))
@@ -157,7 +157,7 @@ controler_racine <- function(racine) {
 }
 
 principal <- function(args = commandArgs(trailingOnly = TRUE)) {
-  script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  script <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   racine <- if (length(args)) args[1L] else dirname(dirname(dirname(normalizePath(script))))
   cat("Appels à git dans tests/mesures/ :", racine, "\n")
   r <- controler_racine(racine)

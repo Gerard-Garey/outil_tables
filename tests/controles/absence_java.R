@@ -195,7 +195,7 @@ valeur_option <- function(args, option) {
 }
 
 principal <- function(args = commandArgs(trailingOnly = TRUE)) {
-  script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  script <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   dossier <- dirname(normalizePath(script))
   racine <- dirname(dirname(dossier))
   erreur <- function(defauts, statut = 1L) {

@@ -143,7 +143,7 @@ relever_aucun <- function()
 # Aucun nom non ASCII ne change un relevé de ce script (mesuré : sortie
 # identique sous LC_ALL=C et sous C.UTF-8).
 local({
-  f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   d <- c(if (length(f)) c(dirname(f[1L]), file.path(dirname(f[1L]), "controles")),
          if (exists("RACINE")) file.path(RACINE, "tests", "controles"),
          file.path("tests", "controles"))
@@ -531,7 +531,7 @@ analyser_graines <- function(occ, entrees, fichiers_arbre = NULL, racine = NULL)
 }
 
 principal <- function(args = commandArgs(trailingOnly = TRUE)) {
-  script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  script <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   sans_heritage <- "--sans-heritage" %in% args
   args <- setdiff(args, "--sans-heritage")
   racine <- if (length(args)) args[1L] else dirname(dirname(dirname(normalizePath(script))))
