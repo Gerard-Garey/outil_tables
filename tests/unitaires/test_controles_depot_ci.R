@@ -57,6 +57,8 @@ verifier("invariant des recettes : échoue sur un `if (recette$recette == \"agre
          echoue(r, sprintf("brut.R:%d : fonction fonction_injectee : règle R3 : jeton recette$recette", n + 1L)))
 verifier("invariant des recettes : le littéral de la comparaison injectée est relevé de même",
          echoue(r, sprintf("brut.R:%d : fonction fonction_injectee : règle R3 : jeton \"agregats\"", n + 1L)))
+verifier("invariant des recettes : témoin R3 sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("recettes_invariant.R", shQuote(d)))
 unlink(d, recursive = TRUE)
 
 d <- copie_R()
@@ -241,6 +243,8 @@ racine_sans_package <- tempfile("racine_sans_package_")
 dir.create(racine_sans_package)
 verifier("locale C : racine sans package -> échec, installation sous LC_ALL=C nommée",
          echoue(controle("locale_c.R", shQuote(racine_sans_package)), "installation sous LC_ALL=C en échec"))
+verifier("locale C : racine sans package sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("locale_c.R", shQuote(racine_sans_package)))
 unlink(racine_sans_package, recursive = TRUE)
 
 # locale_c.R sourcé ne fait que définir (sa dernière ligne ne lance principal()
@@ -305,6 +309,8 @@ if (!nzchar(raison_saut)) {
   verifier("locale latin-1 : racine sans package -> échec, installation sous LC_ALL=fr_FR.ISO-8859-1 nommée",
            echoue(controle("locale_latin1.R", shQuote(racine_sans_package)),
                   "installation sous LC_ALL=fr_FR.ISO-8859-1 en échec"))
+  verifier("locale latin-1 : racine sans package sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+           annotation_ci("locale_latin1.R", shQuote(racine_sans_package)))
   unlink(racine_sans_package, recursive = TRUE)
 } else cat(sprintf("  [sauté] locale latin-1 : racine sans package : %s\n", raison_saut))
 
@@ -597,6 +603,8 @@ d <- copie_racine()
 unlink(file.path(d, ".github", "workflows", "references.yml"))
 verifier("identité des batteries : échoue sur le témoin « references.yml absent »",
          echoue(controle("identite_batteries.R", shQuote(d)), "references.yml absent"))
+verifier("identité des batteries : témoin « references.yml absent » sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("identite_batteries.R", shQuote(d)))
 unlink(d, recursive = TRUE)
 d <- copie_racine()
 verifier("identité des batteries : passe sur la copie non altérée (references.yml compris)",
