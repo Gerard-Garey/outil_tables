@@ -4630,8 +4630,10 @@ côté vide quand la ligne ou la cellule n'existe que de l'autre~; au
 format~2, le relevé de comparaison à l'acte est comparé aux mêmes
 conditions qu'une seconde source~; (f)~le \emph{catalogue}~:
 \code{tables\_embarquees()} a une ligne par table déclarée, dans l'ordre,
-avec le sexe et la source de la déclaration et des états conformes
-à~(d)~; (g)~l'\emph{installation}~: \code{R CMD build} de l'arbre,
+avec le sexe et la source de la déclaration, l'axe temporel du format
+déclaré (\code{NA} au format~1, \code{generation} au format~2, oracle
+écrit dans le contrôle, indépendant de la constante du package~;
+issue~\#286) et des états conformes à~(d)~; (g)~l'\emph{installation}~: \code{R CMD build} de l'arbre,
 installation de l'archive sous \code{LC\_ALL=C} et sous une locale UTF-8,
 catalogue identique à celui de~(f) et tables accessibles après suppression
 du dossier \code{extdata} de la bibliothèque, ce qui montre qu'aucun
@@ -11608,8 +11610,10 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
     point~8~; ADR 0015, point~6.2). Exportée, sans argument, elle rend
     \code{catalogue\_tables\_embarquees()} sur \code{TABLES\_EMBARQUEES}~: un
     \code{data.frame} nu, une ligne par table déclarée, dans l'ordre de la
-    déclaration, aux huit colonnes \code{character} \code{nom},
-    \code{sexe} (modalité déclarée), \code{forme\_origine} (\code{lx}),
+    déclaration, aux neuf colonnes \code{character} \code{nom},
+    \code{sexe} (modalité déclarée), \code{axe\_temporel} (\code{NA} pour
+    une table du moment, format~1~; \code{generation} pour une grille
+    âge $\times$ génération, format~2), \code{forme\_origine} (\code{lx}),
     \code{source} (chemin du fichier de provenance), \code{etat}
     (\code{admise} ou \code{refusee}), \code{motif\_refus} (\code{NA} si
     admise), \code{representation} (\code{REPRESENTATION\_TABLE}) et
@@ -11617,7 +11621,27 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
     \textbf{se calcule} en construisant la table, jamais ne se déclare (un
     état écrit dans le code pourrait diverger des valeurs)~; un nom absent
     ou un contenu illisible n'est pas un état, mais un défaut
-    d'installation ou de fichier, et son refus remonte. Elle est du module
+    d'installation ou de fichier, et son refus remonte. L'axe temporel, au
+    contraire, \textbf{se lit sur la déclaration}~: le format déclaré
+    (\code{DECLARATIONS\_TABLES\_EMBARQUEES}) donne l'axe par la constante
+    \code{AXE\_TEMPOREL\_FORMAT\_TABLE\_EMBARQUEE} de \code{donnees}, seul
+    passage du format à l'axe, et non par l'objet construit~; l'axe est
+    donc défini aussi pour une table à l'état \code{refusee}, et un
+    format hors de la constante est refusé avant, par
+    \code{table\_du\_catalogue()}, refus qui remonte. Le codage est celui
+    d'\code{axe\_temporel\_table()}, avec lequel la colonne coïncide pour
+    chaque table admise (test unitaire~; mesure du 09/12/2026 sur le
+    package installé~: \code{NA} pour TD~88-90, TV~88-90, TH~00-02 et
+    TF~00-02, refusée, \code{generation} pour TGF05, TGH05 et la table
+    unique 2024)~; \code{annee} n'est porté par aucun format embarqué.
+    L'appelant lit ainsi, avant toute exécution, qu'une table admise de
+    \code{generation} sera refusée par le positionnement, la validation et
+    la cohérence et régularité (\code{table\_generation\_non\_admise}),
+    et par le simulateur (\code{loi\_invalide}~; ci-dessus, «~Aucune étape
+    de cette version ne lit une table de génération~»)~; il ne le découvrait auparavant qu'au
+    refus (issue~\#286~; ADR 0018, annotation du 09/12/2026). Le format
+    lui-même n'est pas une colonne~: c'est un détail de stockage, lisible
+    sur la déclaration. Elle est du module
     \code{rapport}, et non \code{donnees}, parce qu'elle rend l'empreinte
     de chaque table, que \code{donnees} ne peut pas calculer,
     \code{empreinte\_table()} étant du module \code{rapport}
@@ -31824,7 +31848,7 @@ présent sous la tête seulement.\par}
 \catalogue{fonctions-rapport}{md5\_octets()} & interne & octets & MD5 des octets, écrits en binaire dans un fichier temporaire supprimé à la sortie \\
 \catalogue{fonctions-rapport}{empreinte\_table()} & interne & table de référence (objet rendu par le constructeur) & empreinte de table~: MD5 du texte, en forme \code{"empreinte"}, du \code{data.frame} nu (\code{age}, \code{sexe}, axe temporel \code{annee} ou \code{generation} s'il est présent, \code{qx}) sous la racine \code{table\_reference}, première ligne \code{REPRESENTATION\_TABLE}~; aucun tri, métadonnées exclues~; seule fonction qui la calcule (section~\ref{sec:empreinte-resultat}) \\
 \catalogue{fonctions-rapport}{element\_table\_fiche()} & interne & table de référence (objet rendu par le constructeur) & élément de \code{fiche\$tables\_reference}~: \code{nom}, \code{statut}, \code{source}, \code{forme\_origine}, \code{parametres}, \code{representation}, \code{empreinte}, dans cet ordre~; seul constructeur de l'élément (section~\ref{sec:fiche}) \\
-\catalogue{fonctions-rapport}{catalogue\_tables\_embarquees()} & interne & catalogue de contenus (par défaut celui du package, injecté par les tests) & état des tables embarquées~: \code{data.frame} nu, une ligne par table déclarée, colonnes \code{nom}, \code{sexe}, \code{forme\_origine}, \code{source}, \code{etat} (\code{admise} ou \code{refusee}), \code{motif\_refus}, \code{representation}, \code{empreinte}~; état calculé en construisant la table, refus d'un nom absent ou d'un contenu illisible remonté (section~\ref{sec:table-reference}, «~Tables embarquées~»~; issue~\#263) \\
+\catalogue{fonctions-rapport}{catalogue\_tables\_embarquees()} & interne & catalogue de contenus (par défaut celui du package, injecté par les tests) & état des tables embarquées~: \code{data.frame} nu, une ligne par table déclarée, neuf colonnes \code{nom}, \code{sexe}, \code{axe\_temporel} (lu sur le format déclaré par \code{AXE\_TEMPOREL\_}\allowbreak\code{FORMAT\_TABLE\_}\allowbreak\code{EMBARQUEE}, défini aussi pour une table refusée~; issue~\#286), \code{forme\_origine}, \code{source}, \code{etat} (\code{admise} ou \code{refusee}), \code{motif\_refus}, \code{representation}, \code{empreinte}~; état calculé en construisant la table, refus d'un nom absent ou d'un contenu illisible remonté (section~\ref{sec:table-reference}, «~Tables embarquées~»~; issue~\#263) \\
 \catalogue{fonctions-rapport}{tables\_embarquees()} & exportée & --- & la précédente sur le catalogue du package installé~; appelée par l'application, par le tiers qui compare l'empreinte au fichier de provenance et par le contrôle de la CI (ADR 0018, point~8) \\
 \catalogue{fonctions-rapport}{empreinte\_decalages()} & interne & objet \code{decalages\_age} & empreinte des décalages~: MD5 du texte, en forme \code{"empreinte"}, du \code{data.frame} nu (\code{age\_min}, \code{age\_max}, \code{decalage}) sous la racine \code{decalages\_age}, première ligne \code{REPRESENTATION\_DECALAGES}~; métadonnées exclues~; seule fonction qui la calcule \\
 \catalogue{fonctions-rapport}{catalogue\_decalages\_embarques()} & interne & catalogue de contenus (par défaut celui du package, injecté par les tests) & \code{data.frame} nu, une ligne par bande, dans l'ordre de la déclaration puis des bandes~: nom, table visée, bornes, décalage, source, représentation, empreinte~; zéro ligne pour un catalogue vide~; aucun état refusé \\
@@ -34977,7 +35001,7 @@ fonctions de leur module.
 \catalogue{exports}{lire\_plan()} & \code{rapport} & plan relu d'octets, sans évaluation, pour l'import du plan (E5.4)~; non validé & \ref{sec:serialisation} \\
 \catalogue{exports}{ecrire\_fiche()} & \code{rapport} & texte de la fiche de construction en octets UTF-8~; l'appelant écrit le fichier & \ref{sec:serialisation} \\
 \catalogue{exports}{lire\_fiche()} & \code{rapport} & fiche relue d'octets, sans évaluation, pour le rejeu (E3.7) & \ref{sec:serialisation} \\
-\catalogue{exports}{tables\_embarquees()} & \code{rapport} & état du catalogue des tables embarquées (une ligne par table~: état, motif de refus, empreinte de table), appelé par l'application (liste de choix) et par le tiers qui compare l'empreinte au fichier de provenance (ADR 0018, point~8) & \ref{sec:table-reference} \\
+\catalogue{exports}{tables\_embarquees()} & \code{rapport} & état du catalogue des tables embarquées (une ligne par table~: axe temporel, état, motif de refus, empreinte de table), appelé par l'application (liste de choix) et par le tiers qui compare l'empreinte au fichier de provenance (ADR 0018, point~8) & \ref{sec:table-reference} \\
 \catalogue{exports}{decalages\_embarques()} & \code{rapport} & décalages d'âge embarqués, une ligne par bande avec l'empreinte des décalages, appelé par le contrôle de la CI, par le tiers qui compare l'empreinte au fichier de provenance et par l'application (ADR 0019, point~6.5) & \ref{sec:table-reference} \\
 \catalogue{exports}{ecrire\_rapport()} & \code{rapport} & rapport figé HTML en octets UTF-8, sans calcul (E3.5, E3.6)~; l'appelant écrit le fichier & \ref{sec:rapport-fige} \\
 \end{longtable}
