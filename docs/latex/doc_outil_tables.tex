@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{08/12/2026}
+\newcommand{\datedoc}{09/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -2945,14 +2945,65 @@ point~(a)~4). La table finale, premier double de premier niveau hors de
 \code{etapes/} et de \code{fiche/}, l'a été par l'invariant~(e), avec un
 témoin (issue~\#430).
 
+\medskip
+\noindent
+\textbf{Provenance des classes du tableau~\ref{tab:tolerances}}~:
+avis d'\code{actuary},
+ADR 0009, point 3.4, seconde annotation, complément du 18/10/2026,
+point~(f), seconde annotation du 19/10/2026, point~(a), annotation du
+07/11/2026, point~(a), et seconde annotation du 07/11/2026, points~(a)
+et~(b)~; classe $10^{-10}$~: décision du mainteneur du 08/11/2026, ADR
+0009, seconde annotation du 08/11/2026, (a)~; clés de R13 et de R14~: avis
+d'\code{actuary}, ADR 0009, annotation du 09/11/2026~; clés de
+l'issue~\#178~: avis de forme d'\code{architect} accepté (décision M363),
+ADR 0009, annotation du 10/11/2026, (b)~; 27 clés exactes des
+dénombrements retirées par l'issue~\#199~: ADR 0009, seconde annotation du
+10/11/2026, (e)~; classe \code{optimisation} et clés des étapes
+\code{lissage} et \code{coherence\_regularite}~: ADR 0009, annotation du
+12/11/2026, et avis d'\code{actuary-approfondi} du 12/11/2026~; clés de
+l'écart minimal détectable (issue~\#218)~: avis d'\code{actuary} du
+19/11/2026, ADR 0009, annotation du 19/11/2026, classe conservée après la
+correction du calcul de $\theta_{80}$ (troisième annotation du 19/11/2026,
+(d))~; trois clés de \code{coherence\_regularite} reclassées de $10^{-14}$
+à $10^{-10}$ (issue~\#243)~: avis d'\code{actuary-approfondi} du
+26/11/2026, ADR 0009, annotation du 26/11/2026, (d)~; clés de la table
+finale et de l'étape \code{fermeture} (issue~\#430)~: avis
+d'\code{actuary} du 02/12/2026, ADR 0009, annotation du 02/12/2026,
+\code{table/valeurs/qx} en classe \code{optimisation} par décision (M652,
+R5), \code{table/valeurs/intensite} jamais plus stricte, classe provisoire
+\code{optimisation} des grandeurs de la fermeture confirmée par constat de
+mesure~; clés de Kannisto~K2 (issue~\#431), de la sensibilité
+(issue~\#432) et de la procédure de type Coale-Kisker (issue~\#433)~:
+classes rendues définitives par constat de mesure,
+\code{fermeture/resultat/ajustement\_ages/exposition\_centrale} reclassée
+de $10^{-14}$ à $10^{-12}$ (avis d'\code{actuary} du 02/12/2026, décision
+M671, ADR 0009, troisième annotation du 02/12/2026, (d) et~(f))~; clés de
+l'étape \code{table\_unique}~: ADR 0009, annotation du 08/12/2026 (texte
+ci-dessus).
+\textbf{Décompte des clés avant l'étape \code{table\_unique}} (le
+décompte courant, 341 clés, est donné plus haut)~:
+291 clés depuis le reclassement de la décision M671, dont 100 exactes, 43
+à $10^{-14}$, 78 à $10^{-12}$, 8 à $10^{-10}$ et 62 \code{optimisation},
+au lieu de 291 avant lui (100, 44, 77, 8 et~62), dont 17 de la procédure
+de type Coale-Kisker (issue~\#433~; 10 exactes et 7 \code{optimisation}),
+de 274 avant l'issue~\#433 (90, 44, 77, 8 et~55), dont 24 de la
+sensibilité (issue~\#432~; 15 exactes et 9 \code{optimisation}), de 250
+avant l'issue~\#432 (75, 44, 77, 8 et~46), dont 21 de Kannisto~K2
+(issue~\#431~; 2 à $10^{-14}$, 2 à $10^{-12}$ et 17 \code{optimisation}),
+et de 229 à l'issue~\#430, dont 75 exactes, 42 à $10^{-14}$, 75 à
+$10^{-12}$, 8 à $10^{-10}$ et 29 \code{optimisation}, au lieu de 196 avant
+elle, dont 63 exactes, 39 à $10^{-14}$, 75 à $10^{-12}$, 8 à $10^{-10}$ et
+11 \code{optimisation}, et de 63, 42, 75, 5 et~11 avant l'issue~\#243, de
+191 avant l'issue~\#218, dont 60, 42, 75, 3 et~11, et de 148 avant les
+étapes du lissage, dont 41, 33, 71 et~3.
+Les onze chemins d'\code{ECHELLES\_ABSOLUES} gardent ici leur classe relative, qui ne sert qu'à la complétude et aux éléments non couverts, jamais de repli pour un élément couvert.
+
 {\small
 \rowcolors{2}{tablerow}{white}
 \begin{longtable}{@{}p{1.4cm}>{\raggedright\arraybackslash}p{9.4cm}p{3.8cm}@{}}
 \caption{Classes de tolérance des doubles (\code{TOLERANCES},
-\code{tests/reference/outils\_reference.R}~; avis d'\code{actuary},
-ADR 0009, point 3.4, seconde annotation, complément du 18/10/2026,
-point~(f), seconde annotation du 19/10/2026, point~(a), annotation du
-07/11/2026, point~(a), et seconde annotation du 07/11/2026, points~(a) et~(b)~; classe $10^{-10}$~: décision du mainteneur du 08/11/2026, ADR 0009, seconde annotation du 08/11/2026, (a)~; clés de R13 et de R14~: avis d'\code{actuary}, ADR 0009, annotation du 09/11/2026~; clés de l'issue~\#178~: avis de forme d'\code{architect} accepté (décision M363), ADR 0009, annotation du 10/11/2026, (b)~; 27 clés exactes des dénombrements retirées par l'issue~\#199~: ADR 0009, seconde annotation du 10/11/2026, (e)~; classe \code{optimisation} et clés des étapes \code{lissage} et \code{coherence\_regularite}~: ADR 0009, annotation du 12/11/2026, et avis d'\code{actuary-approfondi} du 12/11/2026~; clés de l'écart minimal détectable (issue~\#218)~: avis d'\code{actuary} du 19/11/2026, ADR 0009, annotation du 19/11/2026, classe conservée après la correction du calcul de $\theta_{80}$ (troisième annotation du 19/11/2026, (d))~; trois clés de \code{coherence\_regularite} reclassées de $10^{-14}$ à $10^{-10}$ (issue~\#243)~: avis d'\code{actuary-approfondi} du 26/11/2026, ADR 0009, annotation du 26/11/2026, (d)~; clés de la table finale et de l'étape \code{fermeture} (issue~\#430)~: avis d'\code{actuary} du 02/12/2026, ADR 0009, annotation du 02/12/2026, \code{table/valeurs/qx} en classe \code{optimisation} par décision (M652, R5), \code{table/valeurs/intensite} jamais plus stricte, classe provisoire \code{optimisation} des grandeurs de la fermeture confirmée par constat de mesure~; clés de Kannisto~K2 (issue~\#431), de la sensibilité (issue~\#432) et de la procédure de type Coale-Kisker (issue~\#433)~: classes rendues définitives par constat de mesure, \code{fermeture/resultat/ajustement\_ages/exposition\_centrale} reclassée de $10^{-14}$ à $10^{-12}$ (avis d'\code{actuary} du 02/12/2026, décision M671, ADR 0009, troisième annotation du 02/12/2026, (d) et~(f))~; clés de l'étape \code{table\_unique}~: ADR 0009, annotation du 08/12/2026 (texte ci-dessus)~; 291 clés depuis le reclassement de la décision M671, dont 100 exactes, 43 à $10^{-14}$, 78 à $10^{-12}$, 8 à $10^{-10}$ et 62 \code{optimisation}, au lieu de 291 avant lui (100, 44, 77, 8 et~62), dont 17 de la procédure de type Coale-Kisker (issue~\#433~; 10 exactes et 7 \code{optimisation}), de 274 avant l'issue~\#433 (90, 44, 77, 8 et~55), dont 24 de la sensibilité (issue~\#432~; 15 exactes et 9 \code{optimisation}), de 250 avant l'issue~\#432 (75, 44, 77, 8 et~46), dont 21 de Kannisto~K2 (issue~\#431~; 2 à $10^{-14}$, 2 à $10^{-12}$ et 17 \code{optimisation}), et de 229 à l'issue~\#430, dont 75 exactes, 42 à $10^{-14}$, 75 à $10^{-12}$, 8 à $10^{-10}$ et 29 \code{optimisation}, au lieu de 196 avant elle, dont 63 exactes, 39 à $10^{-14}$, 75 à $10^{-12}$, 8 à $10^{-10}$ et 11 \code{optimisation}, et de 63, 42, 75, 5 et~11 avant l'issue~\#243, de 191 avant l'issue~\#218, dont 60, 42, 75, 3 et~11, et de 148 avant les étapes du lissage, dont 41, 33, 71 et~3~; les onze chemins d'\code{ECHELLES\_ABSOLUES} gardent ici leur classe relative, qui ne sert qu'à la complétude et aux éléments non couverts, jamais de repli pour un élément couvert).
+\code{tests/reference/outils\_reference.R}~; provenance de chaque classe
+et décompte des clés~: paragraphe qui précède le tableau).
 Chaque clé s'écrit \code{<étape>/<partie>}~; la colonne «~Grandeurs~» les
 groupe par étape, «~les quatre bornes~» désignant \code{borne\_inf\_exacte},
 \code{borne\_sup\_exacte}, \code{borne\_inf\_asymptotique} et
