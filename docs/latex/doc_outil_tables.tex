@@ -5158,8 +5158,8 @@ non~; formes relevées~: \code{\%in\%}, \code{is.element()},
 qualifiée), \code{hasName()}, \code{is.null(x\$annee)} et
 \code{is.null(x[["annee"]])} (et \code{generation})~; occurrences
 admises par trois exceptions nommées (fichier, fonction, expression,
-raison), liste fermée, toutes sur des tables produites par le moteur et
-non sur des tables de référence~: \code{table\_construite()},
+raison), liste fermée, toutes sur des tables produites ou préparées par
+le moteur et non sur des tables de référence~: \code{table\_construite()},
 \code{exposition\_cellules()}, \code{structure\_par\_sexe()}~; une
 exception sans occurrence, en double ou sans raison est un écart, de
 même qu'un dossier où aucun fichier n'est lu. \textbf{Limites}, écrites
@@ -10854,7 +10854,7 @@ version ne changent (ADR 0019, point~1.6).
     syntaxiques qu'il reconnaît~; ne pouvant distinguer une table de
     référence d'une autre table, il relève tout test de cette sorte, et
     trois exceptions nommées couvrent ceux qui portent sur des tables
-    produites par le moteur (tableau~\ref{tab:scripts-controle}~;
+    produites ou préparées par le moteur (tableau~\ref{tab:scripts-controle}~;
     issue~\#282).
   \item \textbf{Aucune étape de cette version ne lit une table de
     génération.} Elle passe le contrôle de forme des tables reçues
@@ -11528,13 +11528,14 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
   \item \textbf{Lecture à l'installation.} \code{TABLES\_EMBARQUEES} est
     affectée au premier niveau de \code{R/donnees.R} par
     \code{lire\_tables\_embarquees()}, évaluée une seule fois, par
-    \code{R CMD INSTALL}, depuis la racine des sources. Elle n'est qu'une
+    \code{R CMD INSTALL}, depuis la racine des sources.
+    La fonction \code{lire\_tables\_embarquees()} n'est qu'une
     projection du lecteur commun \code{lire\_fichiers\_embarques()}, seule
     lecture des fichiers embarqués, partagée avec les décalages d'âge
     (ci-dessous~; issue~\#288), à qui elle demande les champs \code{sexe} et
     \code{format} de la déclaration~: après une garde sur
     \code{DESCRIPTION} (paquet \code{tablexp}, comme pour l'empreinte du
-    code), elle lit par \code{readLines()} les lignes de chaque fichier
+    code), le lecteur commun lit par \code{readLines()} les lignes de chaque fichier
     déclaré, \textbf{sans les analyser}, et range pour chaque table, sous
     son \code{nom}, l'identifiant, le sexe déclaré, le format déclaré et ces lignes, ou
     \code{NULL} si le fichier n'a pas pu être lu. Ce contenu entre dans la
@@ -11590,7 +11591,8 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
     \emph{chronométrages}, propres au poste, et ne sont pas reproduites ici
     (E3.4). Elles ne démontrent aucune lenteur sur un chemin de calcul
     (\code{construire\_table()} et \code{rejouer\_fiche()} n'y sont pas
-    chronométrés de bout en bout), et
+    chronométrés de bout en bout~; constat \emph{rapporté}, commentaire de
+    l'issue~\#270 du 09/12/2026), et
     la règle est maintenue, sans cache (M842~; issues~\#270 et \#420). L'accesseur
     exporté \code{table\_embarquee(nom)}, de signature inchangée, rend ce
     résultat~; il est appelé par l'application et par le tiers qui rejoue
@@ -12322,7 +12324,9 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
         (R de base), qui applique M466, refuse toute autre cellule vide ou
         ligne anormale et contrôle le format~2 (rejoué le 09/12/2026, sa
         fonction SHA-256 remplacée par l'utilitaire commun~: sortie et
-        grilles identiques, section~\ref{sec:scripts-controle}), et le relevé de la seconde
+        grilles identiques, \emph{rapporté} par le champ \code{Historique}
+        des provenances de TGF05 et de TGH05,
+        section~\ref{sec:scripts-controle}), et le relevé de la seconde
         transcription, assemblé de même, est identique octet pour octet au
         fichier de table~; c'est la grille assemblée qui porte le SHA-256
         (ADR 0019, point~7.2). (b)~Seconde source BO Santé 2007-1,
@@ -12591,7 +12595,8 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
         format~2, et dont le rejeu depuis \code{git archive 272f34e} rend un
         fichier identique au fichier de table (rejeux du 15/11/2026 et,
         sa fonction SHA-256 remplacée par l'utilitaire commun, du
-        09/12/2026~; section~\ref{sec:scripts-controle})~; le relevé de la
+        09/12/2026, ce dernier \emph{rapporté} par le champ
+        \code{Historique} de la provenance~; section~\ref{sec:scripts-controle})~; le relevé de la
         transcription B lui est identique octet pour octet. (b)~Identité
         avec TGH05 et TGF05, en lieu de seconde source (ci-dessus).
         (c)~Couche texte du fac-similé, extraite après le gel et
