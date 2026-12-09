@@ -4,7 +4,7 @@
 #  (issue #8, critères d'acceptation) : liste blanche de DESCRIPTION, absence de
 #  Java, lecture de R/ en UTF-8, ordre des modules, unicité des graines,
 #  messages de refus, comparaisons de messages non ASCII, appels à git dans
-#  tests/mesures/ (#486). Première part de
+#  tests/mesures/ (#486), axe temporel hors de donnees.R (#282). Première part de
 #  l'ancien test_controles.R (#478) ; chaque script est exécuté comme en CI,
 #  dans un sous-processus Rscript, et jugé sur son code de sortie.
 #  Nature des attendus : valeurs exactes (codes de sortie, écarts relevés).
@@ -1169,3 +1169,119 @@ verifier("appels à git : sous LC_ALL=C, un fichier à chaîne non ASCII est lu 
          else paste(r_$sortie, collapse = " | "))
 unlink(d_, recursive = TRUE)
 rm(arbre_git_)
+
+# --- axe temporel hors de donnees.R (#282, garde du prédicat de l'ADR 0019) ---
+# Témoins : dossier R/ forgé (modules_temoins()), liste d'exceptions vide propre
+# à la section (axe_vide_). Chaque témoin est éprouvé avec et sans
+# GITHUB_ACTIONS=true, posé explicitement dans le sous-processus (« true » /
+# « false »), jamais hérité du parent (M832) : les assertions ne comptent aucune
+# ligne « ::error ». Elles lisent le code de sortie et les motifs cités ; la
+# ligne « ::error » est exigée sous « true » pour un échec, absente sous
+# « false » pour un échec, absente sous les deux pour le témoin positif.
+axe_vide_ <- exceptions_temoin()
+axe_lancer_ <- function(d, ga, exceptions = axe_vide_)
+  executer_rscript(file.path(CONTROLES, "axe_temporel_hors_donnees.R"), c(shQuote(d), shQuote(exceptions)),
+                   env = paste0("GITHUB_ACTIONS=", ga))
+axe_annotation_ <- function(r, ga) {
+  a <- any(grepl("::error title=Axe temporel hors de donnees.R::", r$sortie, fixed = TRUE, useBytes = TRUE))
+  if (identical(ga, "true")) a else !a
+}
+verifier("axe temporel hors de donnees : passe sur R/ du dépôt (quatre occurrences, toutes couvertes par une exception nommée)", {
+  r_ <- controle("axe_temporel_hors_donnees.R")
+  if (r_$statut == 0L && any(grepl("4 occurrence(s) relevée(s), dont 4 couverte(s) par une exception nommée ; 3 exception(s)",
+                                   r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+  else paste(r_$sortie, collapse = " | ")
+})
+for (ga_ in c("false", "true")) {
+  # Occurrence injectée : le motif cité donne fichier, ligne, forme et expression.
+  d_ <- modules_temoins(list(
+    outils = "refus <- function(m) m",
+    exposition = c("f <- function(t) {", "  x <- 1", "  if (\"annee\" %in% names(t)) x else 0", "}")))
+  r_ <- axe_lancer_(d_, ga_)
+  verifier(sprintf("axe temporel hors de donnees : occurrence injectée « \"annee\" %%in%% names(t) » : échec, motif cité (GITHUB_ACTIONS=%s)", ga_),
+           if (isTRUE(echoue(r_, "exposition.R:3 : test de présence")) && isTRUE(echoue(r_, "(P1 %in%)")) &&
+               isTRUE(echoue(r_, "dans f() : \"annee\" %in% names(t) :")) && axe_annotation_(r_, ga_)) TRUE
+           else paste(r_$sortie, collapse = " | "))
+  unlink(d_, recursive = TRUE)
+  # Témoin positif : rien de relevé (commentaire, message, colonne sans axe, lecture
+  # sans test, roles sans axe, donnees.R lui-même, constante hors de R/).
+  d_ <- modules_temoins(list(
+    donnees = c("f <- function(t) \"annee\" %in% names(t)", "g <- function(t) is.null(t$generation)"),
+    exposition = c("# \"annee\" %in% names(t) : commentaire",
+                   "f <- function(t, par_annee) {",
+                   "  m <- \"ligne : annee %in% names(t)\"",
+                   "  if (\"age\" %in% names(t) && !is.null(t$age)) t$annee else t[[\"generation\"]]",
+                   "  setdiff(c(\"age\", if (par_annee) \"annee\"), names(t))",
+                   "  axe_temporel_table(t)",
+                   "}")))
+  r_ <- axe_lancer_(d_, ga_)
+  verifier(sprintf("axe temporel hors de donnees : témoin positif (commentaire, message, colonne age, lecture sans test, donnees.R) : aucun écart (GITHUB_ACTIONS=%s)", ga_),
+           if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE)) &&
+               !any(grepl("::error", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+           else paste(r_$sortie, collapse = " | "))
+  unlink(d_, recursive = TRUE)
+  # Formes équivalentes relevées : une par ligne, motif = code de forme + axe.
+  for (cas_ in list(
+    list(nom = "is.element", code = "is.element(\"generation\", colnames(t))", motif = "(P1 is.element)"),
+    list(nom = "match, arguments nommés", code = "match(table = names(t), x = \"annee\")", motif = "(P1 match)"),
+    list(nom = "base::match et base::names", code = "base::match(\"annee\", base::names(t))", motif = "(P1 match)"),
+    list(nom = "ordre inversé", code = "names(t) %in% \"annee\"", motif = "(P1 %in%)"),
+    list(nom = "attr(t, \"names\")", code = "\"annee\" %in% attr(t, \"names\")", motif = "(P1 %in%)"),
+    list(nom = "axe generation", code = "\"generation\" %in% names(t)", motif = "l'axe « generation » sur une colonne (P1 %in%)"),
+    list(nom = "noms indexés, comparaison", code = "any(names(t)[-1L] == \"annee\")", motif = "(P3 ==)"),
+    list(nom = "noms indexés, %in%", code = "\"annee\" %in% names(t)[-1L]", motif = "(P1 %in%)"),
+    list(nom = "[[ avec exact =", code = "is.null(t[[\"annee\", exact = TRUE]])", motif = "(P5 is.null)"),
+    list(nom = "intersect", code = "length(intersect(names(t), c(\"annee\", \"generation\")))", motif = "(P2 intersect)"),
+    list(nom = "setdiff et AXES_TEMPORELS_TABLE", code = "setdiff(AXES_TEMPORELS_TABLE, names(t))", motif = "(P2 setdiff)"),
+    list(nom = "comparaison ==", code = "any(names(t) == \"generation\")", motif = "(P3 ==)"),
+    list(nom = "comparaison !=", code = "all(\"annee\" != names(t))", motif = "(P3 !=)"),
+    list(nom = "utils::hasName", code = "utils::hasName(t, \"annee\")", motif = "(P4 hasName)"),
+    list(nom = "is.null(t$annee)", code = "is.null(t$annee)", motif = "(P5 is.null)"),
+    list(nom = "!is.null(t[[\"generation\"]])", code = "!is.null(t[[\"generation\"]])", motif = "(P5 is.null)"),
+    list(nom = "fonction anonyme, sans accolades", code = "vapply(list(t), function(u) \"annee\" %in% names(u), NA)", motif = "dans f() :")
+  )) {
+    d_ <- modules_temoins(list(positionnement = c("f <- function(t) {", paste0("  ", cas_$code), "}")))
+    r_ <- axe_lancer_(d_, ga_)
+    verifier(sprintf("axe temporel hors de donnees : échoue sur la forme « %s » (GITHUB_ACTIONS=%s)", cas_$nom, ga_),
+             if (isTRUE(echoue(r_, "positionnement.R:2 :")) && isTRUE(echoue(r_, cas_$motif)) && axe_annotation_(r_, ga_)) TRUE
+             else paste(r_$sortie, collapse = " | "))
+    unlink(d_, recursive = TRUE)
+  }
+}
+# Exceptions nommées : couverture, exception périmée, ligne en double, sans raison.
+d_ <- modules_temoins(list(exposition = c("f <- function(t) {", "  if (\"annee\" %in% names(t)) 1", "  if (\"annee\" %in% names(t)) 2", "}")))
+e_ <- exceptions_temoin("exposition.R,f,\"\"\"annee\"\" %in% names(t)\",table du moteur")
+verifier("axe temporel hors de donnees : une exception nommée couvre toutes les occurrences de son expression dans sa fonction",
+         passe(executer_rscript(file.path(CONTROLES, "axe_temporel_hors_donnees.R"), c(shQuote(d_), shQuote(e_)))))
+e2_ <- exceptions_temoin("exposition.R,g,\"\"\"annee\"\" %in% names(t)\",mauvaise fonction")
+verifier("axe temporel hors de donnees : une exception d'une autre fonction ne couvre pas, et elle est périmée",
+         echoue_tous(executer_rscript(file.path(CONTROLES, "axe_temporel_hors_donnees.R"), c(shQuote(d_), shQuote(e2_))),
+                     c("exposition.R:2 :", "exception périmée (aucun site) : exposition.R, g,")))
+e3_ <- exceptions_temoin(c("exposition.R,f,\"\"\"annee\"\" %in% names(t)\",raison", "exposition.R,f,\"\"\"annee\"\" %in% names(t)\",doublon"))
+verifier("axe temporel hors de donnees : ligne d'exception en double : échec",
+         echoue(executer_rscript(file.path(CONTROLES, "axe_temporel_hors_donnees.R"), c(shQuote(d_), shQuote(e3_))), "ligne en double ou sans raison"))
+e4_ <- exceptions_temoin("exposition.R,f,\"\"\"annee\"\" %in% names(t)\",")
+verifier("axe temporel hors de donnees : ligne d'exception sans raison : échec",
+         echoue(executer_rscript(file.path(CONTROLES, "axe_temporel_hors_donnees.R"), c(shQuote(d_), shQuote(e4_))), "ligne en double ou sans raison"))
+unlink(c(d_, e_, e2_, e3_, e4_), recursive = TRUE)
+# Contrôle vide (donnees.R seul), dossier absent, fichier qui ne s'analyse pas, locale C.
+d_ <- modules_temoins(list(donnees = "f <- function(t) \"annee\" %in% names(t)"))
+verifier("axe temporel hors de donnees : dossier réduit à donnees.R : contrôle vide, échec",
+         echoue(axe_lancer_(d_, "false"), "aucun fichier R lu"))
+unlink(d_, recursive = TRUE)
+d_ <- tempfile("R_absent_")
+verifier("axe temporel hors de donnees : dossier absent : échec",
+         echoue(axe_lancer_(d_, "false"), "dossier absent"))
+d_ <- modules_temoins(list(casse = "x <- (1"))
+verifier("axe temporel hors de donnees : fichier qui ne s'analyse pas : échec nommé (lecture impossible)",
+         echoue(axe_lancer_(d_, "false"), "casse.R : lecture impossible"))
+unlink(d_, recursive = TRUE)
+d_ <- modules_temoins(list(exposition = c("m <- \"Tête consignée : état\"", "if (\"annee\" %in% names(m)) 1")))
+r_ <- executer_rscript(file.path(CONTROLES, "axe_temporel_hors_donnees.R"), c(shQuote(d_), shQuote(axe_vide_)), env = "LC_ALL=C")
+verifier("axe temporel hors de donnees : sous LC_ALL=C, un fichier à chaîne non ASCII est lu et l'occurrence relevée, sans avertissement",
+         if (r_$statut == 1L && any(grepl("exposition.R:2 :", r_$sortie, fixed = TRUE, useBytes = TRUE)) &&
+             !any(grepl("Warning|Avertissement|unable to translate", r_$sortie, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
+unlink(axe_vide_)
+rm(axe_lancer_, axe_annotation_, axe_vide_)
