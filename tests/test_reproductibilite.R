@@ -1182,11 +1182,19 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # 1e-12 mesurées par tests/mesures/regle_absolue_permutation.R 497) : dix clés
 # d'exposition et de taux de 1e-14 à 1e-12, aucune clé ajoutée ni retirée :
 # 341 clés, exacte 110, 1e-14 48, 1e-12 107, 1e-10 8, optimisation 68.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 341 clés dont 110 exactes, 48 à 1e-14, 107 à 1e-12, 8 à 1e-10, 68 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026))", {
+# Étape (3d) de B57 (#509 ; visa du mainteneur du 09/12/2026, marges >= 10
+# mesurées par tests/mesures/regle_absolue_permutation.R 497, 23 permutations,
+# 7 plans) : huit clés de 1e-14 à 1e-12 (positionnement/cellules/
+# exposition_centrale, six clés de cellules_niveau_{a,b}, fermeture/
+# observations_ages/exposition_centrale par la règle de la copie) et cinq de
+# 1e-12 à 1e-10 (validation cellules/{taux_table, attendus}, statistiques/valeur,
+# homogeneite tests/p_exacte, lissage segments/fidelite), aucune clé ajoutée ni
+# retirée : 341 clés, exacte 110, 1e-14 40, 1e-12 110, 1e-10 13, optimisation 68.
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 341 clés dont 110 exactes, 40 à 1e-14, 110 à 1e-12, 13 à 1e-10, 68 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026))", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 110L, "1e-14" = 48L, "1e-12" = 107L, "1e-10" = 8L, optimisation = 68L)
+  attendu_ <- c(exacte = 110L, "1e-14" = 40L, "1e-12" = 110L, "1e-10" = 13L, optimisation = 68L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
   else if (length(TOLERANCES) != 341L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
@@ -1206,6 +1214,12 @@ verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 341 clés 
              "brut/resultat/binomial/exposition_initiale", "brut/resultat/binomial/taux", "lissage/resultat/table_lissee/poids",
              "validation/resultat/cellules/exposition_centrale", "validation/resultat/cellules/taux_brut")] == 1e-12))
     "dix clés de #496 (exposition, brut, lissage, validation) : classe 1e-12 attendue (décision du mainteneur du 09/12/2026)"
+  else if (!all(TOLERANCES[c("positionnement/resultat/cellules/exposition_centrale", "fermeture/resultat/observations_ages/exposition_centrale",
+             paste0("importance_exclusions/resultat/", rep(c("cellules_niveau_a", "cellules_niveau_b"), each = 3L), "/",
+                    rep(c("exposition_centrale_conservee", "taux_conserves", "attendus_comparateur_1"), 2L)))] == 1e-12) ||
+           !all(TOLERANCES[c("validation/resultat/cellules/taux_table", "validation/resultat/cellules/attendus",
+             "validation/resultat/statistiques/valeur", "homogeneite/resultat/tests/p_exacte", "lissage/resultat/segments/fidelite")] == 1e-10))
+    "huit clés de #509 à 1e-12 et cinq à 1e-10 attendues (visa du mainteneur du 09/12/2026)"
   else TRUE
 })
 # Règle absolue à une échelle déclarée (ADR 0009, annotation du 26/11/2026,
@@ -2528,9 +2542,9 @@ for (cas in CAS_ABSOLUS[c(1L, 3L, 6L)]) {
     attendu(comparer_references(ref, par_fichier(modifier(cas$ref, cas$chemin, cas$i, 0.5 * B))), TRUE, cas$chemin, "sous tolérance")
   })
 }
-verifier("témoin (règle absolue) : autre ligne de statistiques/valeur (smr/smr), non couverte, altérée de 2e-12 en relatif -> « écart » (règle relative, classe 1e-12)", {
+verifier("témoin (règle absolue) : autre ligne de statistiques/valeur (smr/smr), non couverte, altérée de 2e-10 en relatif -> « écart » (règle relative, classe 1e-10 depuis #509)", {
   i <- ligne_stat(REF16, "smr", "smr")
-  r <- comparer_references(REF16, par_fichier(modifier(REF16, CH_STAT, i, REF16$valeurs[[CH_STAT]][i] * (1 + 2e-12))))
+  r <- comparer_references(REF16, par_fichier(modifier(REF16, CH_STAT, i, REF16$valeurs[[CH_STAT]][i] * (1 + 2e-10))))
   isTRUE(attendu(r, FALSE, CH_STAT, "écart")) && identical(r$grandeurs$position[r$grandeurs$chemin == CH_STAT], i)
 })
 verifier("témoin (règle absolue) : valeur non finie (NaN) à un élément couvert -> écart structurel inchangé (position des valeurs non finies)", {
@@ -2657,10 +2671,13 @@ verifier("témoin (résidus, #385) : residu_reponse de R10, zéro contre non nul
   ref <- par_fichier(modifier(REF10, cas$chemin, cas$i, 0))
   attendu(comparer_references(ref, par_fichier(modifier(REF10, cas$chemin, cas$i, 0.5 * B))), TRUE, cas$chemin, V_SOUS)
 })
+# fluctuation_sup_asymptotique : classe 1e-12 ; attendus : classe 1e-10 depuis #509 (visa du 09/12/2026).
 for (ch in c(CH_FSUP, CH_ATT)) {
-  verifier(sprintf("témoin (résidus, #385) : colonne non couverte %s de R10 altérée de 2e-12 en relatif -> « écart » (règle relative, classe 1e-12)", basename(ch)), {
+  alt <- if (identical(ch, CH_ATT)) 2e-10 else 2e-12
+  verifier(sprintf("témoin (résidus, #385) : colonne non couverte %s de R10 altérée de %s en relatif -> « écart » (règle relative, classe %s)", basename(ch),
+                   if (identical(ch, CH_ATT)) "2e-10" else "2e-12", if (identical(ch, CH_ATT)) "1e-10" else "1e-12"), {
     i <- which(is.finite(REF10$valeurs[[ch]]) & REF10$valeurs[[ch]] != 0)[1L]
-    r <- comparer_references(REF10, par_fichier(modifier(REF10, ch, i, REF10$valeurs[[ch]][i] * (1 + 2e-12))))
+    r <- comparer_references(REF10, par_fichier(modifier(REF10, ch, i, REF10$valeurs[[ch]][i] * (1 + alt))))
     isTRUE(attendu(r, FALSE, ch, V_ECART)) && is.na(r$grandeurs$classe_absolue[r$grandeurs$chemin == ch])
   })
 }

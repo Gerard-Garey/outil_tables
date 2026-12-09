@@ -210,21 +210,33 @@ TOLERANCES <- c(
   "validation/diagnostics/exposition_hors_plage" = 1e-14,
   "importance_exclusions/resultat/retraits/exposition_centrale_retiree" = 1e-14,
   "importance_exclusions/resultat/cellules_niveau_a/exposition_centrale_retiree" = 1e-14,
-  "importance_exclusions/resultat/cellules_niveau_a/exposition_centrale_conservee" = 1e-14,
-  "importance_exclusions/resultat/cellules_niveau_a/taux_conserves" = 1e-14,
-  "importance_exclusions/resultat/cellules_niveau_a/attendus_comparateur_1" = 1e-14,
   "importance_exclusions/resultat/cellules_niveau_b/exposition_centrale_retiree" = 1e-14,
-  "importance_exclusions/resultat/cellules_niveau_b/exposition_centrale_conservee" = 1e-14,
-  "importance_exclusions/resultat/cellules_niveau_b/taux_conserves" = 1e-14,
-  "importance_exclusions/resultat/cellules_niveau_b/attendus_comparateur_1" = 1e-14,
   "importance_exclusions/resultat/smr_comparateur_1/rapport_variance" = 1e-14,
   "importance_exclusions/resultat/smr_comparateur_1/exposition_centrale_sans_exposition_retenue" = 1e-14,
   "importance_exclusions/resultat/smr_comparateur_2/exposition_centrale_hors_plage" = 1e-14,
+  # 1e-12 : sommes par cellule d'exposition conservée et grandeurs qui en
+  # dérivent (taux, attendus), dont l'ordre des additions suit celui des lignes
+  # reçues (#509, visa du mainteneur du 09/12/2026) ; marges mesurées (23
+  # permutations, 7 plans, hors plateforme de référence) de 1,93 à 2,92 à
+  # 1e-14, de 193 à 292 à 1e-12
+  "importance_exclusions/resultat/cellules_niveau_a/exposition_centrale_conservee" = 1e-12,
+  "importance_exclusions/resultat/cellules_niveau_a/taux_conserves" = 1e-12,
+  "importance_exclusions/resultat/cellules_niveau_a/attendus_comparateur_1" = 1e-12,
+  "importance_exclusions/resultat/cellules_niveau_b/exposition_centrale_conservee" = 1e-12,
+  "importance_exclusions/resultat/cellules_niveau_b/taux_conserves" = 1e-12,
+  "importance_exclusions/resultat/cellules_niveau_b/attendus_comparateur_1" = 1e-12,
+  # 1e-10 : taux_table (taux de la table évaluée, par log1p/expm1 sur l'âge)
+  # et attendus (somme de E^c mu~) ; écart maximal mesuré 1,7e-13 sous
+  # permutation (23 permutations, 7 plans, hors plateforme de référence) : marge
+  # 5,87 à 5,89 à 1e-12, 587 à 589 à 1e-10 (#509, visa du mainteneur du
+  # 09/12/2026) ; 1e-10 et non `optimisation` ; écart à la lettre de M416, (3)
+  # (ADR 0009, annotation du 12/11/2026, (c)), décidé par le mainteneur le
+  # 09/12/2026
+  "validation/resultat/cellules/taux_table" = 1e-10,
+  "validation/resultat/cellules/attendus" = 1e-10,
   # 1e-12 : log1p, exp, racines, qpois, qgamma, ppois, pnorm, pchisq, Monte-Carlo
-  "validation/resultat/cellules/taux_table" = 1e-12,
   "validation/resultat/cellules/smr_positionnement" = 1e-12,
   "validation/resultat/cellules/taux_positionne" = 1e-12,
-  "validation/resultat/cellules/attendus" = 1e-12,
   "validation/resultat/cellules/probabilite_brute" = 1e-12,
   # residu_reponse, residu_pearson, residu_deviance et
   # fluctuation_inf_asymptotique : jugés par la règle absolue
@@ -238,7 +250,11 @@ TOLERANCES <- c(
   "validation/resultat/cellules/fluctuation_sup_exacte" = 1e-12,
   "validation/resultat/cellules/fluctuation_inf_asymptotique" = 1e-12,
   "validation/resultat/cellules/fluctuation_sup_asymptotique" = 1e-12,
-  "validation/resultat/statistiques/valeur" = 1e-12,
+  # 1e-10 : statistiques/valeur (statistiques des tests de validation, lignes
+  # hors ECHELLES_ABSOLUES) ; écart maximal mesuré 1,45e-13 sous permutation :
+  # marge 6,88 à 1e-12, 688 à 1e-10 (23 permutations, 7 plans, hors plateforme
+  # de référence ; #509, visa du mainteneur du 09/12/2026)
+  "validation/resultat/statistiques/valeur" = 1e-10,
   "validation/resultat/sous_groupes/attendus" = 1e-12,
   "validation/resultat/sous_groupes/smr" = 1e-12,
   "validation/resultat/sous_groupes/borne_inf_exacte" = 1e-12,
@@ -274,8 +290,12 @@ TOLERANCES <- c(
   "positionnement/resultat/cellules/qx_table" = 0,
   "positionnement/resultat/table_positionnee/qx_reference" = 0,
   "positionnement/plage_ages" = 0, "positionnement/niveau" = 0,
+  # 1e-12 : somme d'un grand nombre de termes dont l'ordre suit celui des
+  # lignes reçues (#509, visa du mainteneur du 09/12/2026) ; marge mesurée
+  # (23 permutations, 7 plans, hors plateforme de référence) 2,18 à 1e-14,
+  # 218 à 1e-12
+  "positionnement/resultat/cellules/exposition_centrale" = 1e-12,
   # 1e-14 : sommes et quotients IEEE
-  "positionnement/resultat/cellules/exposition_centrale" = 1e-14,
   "positionnement/diagnostics/exposition_hors_plage" = 1e-14,
   # 1e-12 : log1p, expm1, exp, qnorm, qgamma ; attendus et smr (somme de
   # E^c mu~, mu~ par log1p) : spécification corrigée par l'avis d'actuary du
@@ -310,7 +330,10 @@ TOLERANCES <- c(
   "homogeneite/resultat/segments/attendus" = 1e-14,
   "homogeneite/resultat/segments/rapport_observes_attendus" = 1e-14,
   "homogeneite/diagnostics/exposition_hors_plage" = 1e-14,
-  # 1e-12 : p exacte (avis d'actuary du 08/11/2026) : elle dépend des
+  # p exacte, classée 1e-12 sur avis d'actuary du 08/11/2026, reclassée à 1e-10
+  # (#509, visa du mainteneur du 09/12/2026 ; écart maximal mesuré 1,7e-13 sous
+  # permutation, marge 5,88 à 1e-12, 588 à 1e-10 ; 23 permutations, 7 plans,
+  # hors plateforme de référence) ; motif d'origine : elle dépend des
   # attendus par pi = E_g / E_strate (score_homogeneite()) et par la
   # frontière |k - A_1| >= |o_1 - A_1|, tenue à TOLERANCE_RESIDU_NUL x A_1
   # près ; elle ne contient pas la différence O - A, donc pas d'annulation.
@@ -321,7 +344,8 @@ TOLERANCES <- c(
   # ~1e6 décès par strate en queue lointaine (motif : conditionnement en
   # pi). p de Monte-Carlo (1 + K) / (B + 1) et son erreur : comptage de
   # répliques.
-  "homogeneite/resultat/tests/p_exacte" = 1e-12, "homogeneite/resultat/tests/p_monte_carlo" = 1e-12,
+  "homogeneite/resultat/tests/p_exacte" = 1e-10,
+  "homogeneite/resultat/tests/p_monte_carlo" = 1e-12,
   "homogeneite/resultat/tests/erreur_monte_carlo" = 1e-12,
   # 1e-10 : U = O - A, différence de deux grandeurs proches (annulation :
   # écart relatif de U de l'ordre de eps A / |U|), puis T = U' V^- U,
@@ -393,8 +417,11 @@ TOLERANCES <- c(
   # classe `optimisation`, troisième annotation du 11/11/2026, (c)) ; dix
   # fois l'écart maximal mesuré sous 5 permutations (3,05e-14), avis
   # d'actuary du 12/11/2026.
-  "lissage/resultat/segments/fidelite" = 1e-12,
   "lissage/resultat/segments/critere" = 1e-12,
+  # 1e-10 : fidelite, reclassée de 1e-12 ; écart maximal mesuré 1,08e-13 sous
+  # 23 permutations (7 plans, hors plateforme de référence) : marge 9,23 à
+  # 1e-12, 923 à 1e-10 (#509, visa du mainteneur du 09/12/2026)
+  "lissage/resultat/segments/fidelite" = 1e-10,
   # Avis d'actuary du 12/11/2026 (étape (R) de B19) : écho des paramètres
   # déclarés de lissage dans la fiche (fiche/plan/etapes/lissage/…), exacte,
   # comme `validation/plage_ages`.
@@ -561,7 +588,6 @@ TOLERANCES <- c(
   # 1e-14 : expositions recopiées ou sommées, comme
   # exposition/resultat/exposition/exposition_centrale.
   "fermeture/resultat/segments/exposition_au_dela_fin_table" = 1e-14,
-  "fermeture/resultat/observations_ages/exposition_centrale" = 1e-14,
   "fermeture/resultat/observations_ages/exposition_initiale" = 1e-14,
   # Kannisto K2 (#431 ; R19) : exposition centrale sommée sur la plage
   # d'ajustement, comme ci-dessus.
@@ -575,6 +601,12 @@ TOLERANCES <- c(
   # 353) ; avis d'actuary du 02/12/2026, visa du mainteneur du 02/12/2026,
   # annotation de l'ADR 0009 à venir.
   "fermeture/resultat/ajustement_ages/exposition_centrale" = 1e-12,
+  # 1e-12 : observations_ages/exposition_centrale, copie de la même somme (une
+  # copie prend la classe de sa source, ADR 0009, annotation du 08/12/2026, (d)
+  # 5) ; sa marge propre est de 12 à 1e-14, 1,2e3 à 1e-12 (écart maximal
+  # 8,3e-16 ; 23 permutations, 7 plans, hors plateforme de référence ; #509,
+  # visa du mainteneur du 09/12/2026)
+  "fermeture/resultat/observations_ages/exposition_centrale" = 1e-12,
   # 1e-12 (#431 ; R19) : départ de K2, forme close sur des sommes
   # (moindres carrés de logit(D/E^c)).
   "fermeture/resultat/segments/depart_ln_b" = 1e-12, "fermeture/resultat/segments/depart_c" = 1e-12,
