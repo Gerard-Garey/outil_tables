@@ -11523,7 +11523,19 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
     transcrite en $l_x$ (ci-dessus)~; un refus du constructeur, tel
     \code{table\_lx\_non\_decroissants}, remonte \textbf{tel quel}, sans
     motif d'enveloppe~: un seul refus, un seul texte (ADR 0018,
-    point~7.2). Aucune mémoire n'est gardée entre deux appels. L'accesseur
+    point~7.2). Aucune mémoire n'est gardée entre deux appels (ADR 0018,
+    point~1.3)~: chaque appel reprend l'analyse et les contrôles. Le coût
+    de cette reconstruction~--- \code{table\_du\_catalogue()} par table,
+    \code{empreinte\_table()}, \code{tables\_embarquees()}, la branche du
+    catalogue de \code{loi\_effective()} rapportée à
+    \code{simuler\_portefeuille()} (section~\ref{sec:simulation})~--- est
+    relevé par \code{tests/mesures/}\allowbreak\code{cout\_catalogue\_embarque.R},
+    hors CI et hors batteries, sans seuil ni verdict~; ses valeurs sont des
+    \emph{chronométrages}, propres au poste, et ne sont pas reproduites ici
+    (E3.4). Elles ne démontrent aucune lenteur sur un chemin de calcul
+    (\code{construire\_table()} et \code{rejouer\_fiche()} n'y sont pas
+    chronométrés de bout en bout), et
+    la règle est maintenue, sans cache (M842~; issues~\#270 et \#420). L'accesseur
     exporté \code{table\_embarquee(nom)}, de signature inchangée, rend ce
     résultat~; il est appelé par l'application et par le tiers qui rejoue
     une fiche hors de \code{rejouer\_fiche()}. Le moteur obtient la table
