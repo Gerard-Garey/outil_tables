@@ -28,7 +28,8 @@
 #       la plus petite majorante concave M de lo_x = log(l_x - 1/2) vérifie
 #       M <= hi_x = log(l_x + 1/2). M : enveloppe concave supérieure de lo
 #       (chaîne monotone), interpolée entre ses sommets ; marge m_x = hi_x -
-#       M_x aux âges qui ne sont pas des sommets.
+#       M_x aux âges qui ne sont pas des sommets (« aucun âge hors des
+#       sommets » quand tous le sont : aucune marge à citer).
 #         - Incompatibilité (m_x < -DELTA) : résultat exact, certifié par un
 #           triplet témoin (i, x, j) de largeur j - i minimale, vérifié en
 #           entiers exacts (entiers longs en base 10^4, ci-dessous) :
@@ -44,12 +45,18 @@
 #       générations 1940 à 2005 qui portent les âges x-1 à x+1 (minimum et
 #       maximum joints) ; médiane de q_60 / q_58 sur les générations qui
 #       portent les âges 58 à 61. Rapports en flottants (approximation
-#       numérique), écrits à 4 décimales.
+#       numérique), écrits à 4 décimales. q_{x-1} = 0 (l_{x-1} = l_x, admis) :
+#       rapport infini ou NaN, écarté de la médiane, du minimum et du maximum
+#       et signalé par le nombre et les générations écartés.
 #
 #  Témoin (--temoin) : grilles forgées dans un dossier temporaire, calculs à
 #  la main ci-dessous (fonction temoin()) ; le script doit y trouver les
-#  décomptes attendus, échouer sur un cas indécis et refuser deux fichiers
-#  mal formés. Code de sortie non nul si un cas du témoin n'est pas tenu.
+#  décomptes attendus (dont l'égalité du critère, q_x = q_{x-1}, l'absence
+#  d'âge hors des sommets et les rapports non finis de S4), échouer sur un cas
+#  indécis et refuser deux fichiers mal formés. Code de sortie non nul si un
+#  cas du témoin n'est pas tenu.
+#
+#  SHA-256 : sha256_r_base.R, dans le dossier de ce script (#290).
 #
 #  Usage, depuis la racine du dépôt :
 #    Rscript tests/contre_verification/tables/controles_coherence_generation.R \
@@ -87,51 +94,13 @@ plages <- function(v) {
 }
 
 # --- SHA-256 (FIPS 180-4) en R base ------------------------------------------
-# Repris d'assembler_tgf05_tgh05.R : mots de 32 bits en double (exacts) ;
-# opérations bit à bit sur deux moitiés de 16 bits.
-sha256 <- function(octets) {
-  M32 <- 4294967296
-  et <- function(a, b) bitwAnd(a %/% 65536, b %/% 65536) * 65536 + bitwAnd(a %% 65536, b %% 65536)
-  oux <- function(a, b) bitwXor(a %/% 65536, b %/% 65536) * 65536 + bitwXor(a %% 65536, b %% 65536)
-  non <- function(a) M32 - 1 - a
-  rotd <- function(x, n) x %/% 2^n + (x %% 2^n) * 2^(32 - n)
-  K <- c(0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-         0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-         0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-         0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-         0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-         0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-         0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-         0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2)
-  H <- c(0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19)
-  n <- length(octets)
-  bits <- 8 * n
-  long <- as.raw((bits %/% 256^(7:0)) %% 256)
-  m <- as.integer(c(octets, as.raw(0x80), raw((55 - n) %% 64), long))
-  for (b in seq_len(length(m) %/% 64) - 1L) {
-    o <- m[b * 64 + 1:64]
-    W <- numeric(64)
-    W[1:16] <- o[seq(1, 64, 4)] * 16777216 + o[seq(2, 64, 4)] * 65536 + o[seq(3, 64, 4)] * 256 + o[seq(4, 64, 4)]
-    for (t in 17:64) {
-      s0 <- oux(oux(rotd(W[t - 15], 7), rotd(W[t - 15], 18)), W[t - 15] %/% 8)
-      s1 <- oux(oux(rotd(W[t - 2], 17), rotd(W[t - 2], 19)), W[t - 2] %/% 1024)
-      W[t] <- (W[t - 16] + s0 + W[t - 7] + s1) %% M32
-    }
-    a <- H[1]; bb <- H[2]; cc <- H[3]; d <- H[4]; e <- H[5]; f <- H[6]; g <- H[7]; h <- H[8]
-    for (t in 1:64) {
-      S1 <- oux(oux(rotd(e, 6), rotd(e, 11)), rotd(e, 25))
-      ch <- oux(et(e, f), et(non(e), g))
-      t1 <- (h + S1 + ch + K[t] + W[t]) %% M32
-      S0 <- oux(oux(rotd(a, 2), rotd(a, 13)), rotd(a, 22))
-      maj <- oux(oux(et(a, bb), et(a, cc)), et(bb, cc))
-      t2 <- (S0 + maj) %% M32
-      h <- g; g <- f; f <- e; e <- (d + t1) %% M32
-      d <- cc; cc <- bb; bb <- a; a <- (t1 + t2) %% M32
-    }
-    H <- (H + c(a, bb, cc, d, e, f, g, h)) %% M32
-  }
-  paste(sprintf("%04x%04x", as.integer(H %/% 65536), as.integer(H %% 65536)), collapse = "")
-}
+# Exemplaire unique : sha256_r_base.R, dans le dossier de ce script (issue #290).
+# Le lanceur de R remplace chaque espace des arguments par « ~+~ » dans --file=.
+script_ <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
+if (length(script_) != 1L) echec("sha256_r_base.R : dossier du script introuvable (lancer par Rscript)")
+sha_ <- file.path(dirname(script_), "sha256_r_base.R")
+if (!file.exists(sha_)) echec(sprintf("%s : fichier absent", sha_))
+source(sha_, local = TRUE)
 
 # --- Entiers longs (base 10^4, chiffres de poids faible en tête) -------------
 # Produits partiels < 10^8, sommes de colonnes < 10^8 x longueur : exacts en
@@ -349,9 +318,12 @@ analyser <- function(g) {
   manque <- !paste(inc$gen, inc$age) %in% paste(df$gen, df$age)
   if (any(manque)) echec(sprintf("%s : couple incompatible sans défaut joint (%d à %d ans)", g$chemin, inc$gen[manque][1L], inc$age[manque][1L]))
   porteurs <- sum(vapply(seq_len(ng), function(j) sum(!is.na(L[, j]) & L[, j] >= 1 & ages >= AGE_FENETRE) >= 3L, NA))
-  dire("S3. Test joint : %d générations en défaut sur %d testées (fenêtre de max(%d, premier âge) au dernier âge où l_x >= 1) ; indécis : 0 ; min |m_x| hors sommets : %.1e (%s)",
-       length(unique(df$gen)), porteurs, AGE_FENETRE, min_m, min_cell)
-  dire("  min m_x > 0 hors sommets : %.2e (%s)", min_pos, pos_cell)
+  # Aucun âge hors des sommets (enveloppe égale à la chaîne) : pas de marge à
+  # citer, ni « Inf () » ni valeur fictive.
+  dire("S3. Test joint : %d générations en défaut sur %d testées (fenêtre de max(%d, premier âge) au dernier âge où l_x >= 1) ; indécis : 0 ; min |m_x| hors sommets : %s",
+       length(unique(df$gen)), porteurs, AGE_FENETRE,
+       if (is.finite(min_m)) sprintf("%.1e (%s)", min_m, min_cell) else "aucun âge hors des sommets")
+  dire("  min m_x > 0 hors sommets : %s", if (is.finite(min_pos)) sprintf("%.2e (%s)", min_pos, pos_cell) else "aucun")
   for (a in sort(unique(df$age))) {
     # Générations dont la fenêtre porte les âges a-1 à a+1 (l >= 1, âges >= 30).
     n_a <- sum(vapply(seq_len(ng), function(j) {
@@ -373,19 +345,27 @@ analyser <- function(g) {
   q <- function(a, j) { r <- rang(a); (L[r, j] - L[r + 1L, j]) / L[r, j] }
   porte <- function(a, j) { r <- rang(a); r >= 1L && r <= na && !is.na(L[r, j]) && L[r, j] >= 1 }
   jj <- which(gens %in% MEDIANES_GENERATIONS)
-  medianes <- c()
   for (a in MEDIANES_AGES) {
     if (a - 1L < ages[1L] || a + 1L > ages[na]) next
     sel <- jj[vapply(jj, function(j) porte(a - 1L, j) && porte(a, j) && !is.na(L[rang(a + 1L), j]), NA)]
     if (!length(sel)) next
     rr <- vapply(sel, function(j) q(a, j) / q(a - 1L, j), 0)
-    medianes[as.character(a)] <- median(rr)
-    dire("  %d ans : %d générations, %.4f [%.4f ; %.4f]", a, length(sel), median(rr), min(rr), max(rr))
+    # q_{x-1} = 0 (l_{x-1} = l_x, admis par le format) : rapport infini (q_x > 0)
+    # ou NaN (q_x = 0), écarté de la médiane et du minimum et maximum, signalé.
+    fini <- is.finite(rr)
+    nf <- if (all(fini)) "" else sprintf(" ; %d rapport(s) non fini(s) (q_{x-1} nul) écarté(s) : générations %s", sum(!fini), plages(gens[sel[!fini]]))
+    if (!any(fini)) { dire("  %d ans : %d générations, aucun rapport fini%s", a, length(sel), nf); next }
+    dire("  %d ans : %d générations, %.4f [%.4f ; %.4f]%s", a, length(sel), median(rr[fini]), min(rr[fini]), max(rr[fini]), nf)
   }
   if (58L >= ages[1L] && 62L <= ages[na] + 1L) {
     sel <- jj[vapply(jj, function(j) all(vapply(58:60, porte, NA, j = j)) && !is.na(L[rang(61L), j]), NA)]
-    if (length(sel)) dire("  q_60 / q_58 : %d générations (âges 58 à 61), médiane %.4f", length(sel),
-                          median(vapply(sel, function(j) q(60L, j) / q(58L, j), 0)))
+    if (length(sel)) {
+      rr <- vapply(sel, function(j) q(60L, j) / q(58L, j), 0)
+      fini <- is.finite(rr)
+      nf <- if (all(fini)) "" else sprintf(" ; %d rapport(s) non fini(s) (q_58 nul) écarté(s) : générations %s", sum(!fini), plages(gens[sel[!fini]]))
+      dire("  q_60 / q_58 : %d générations (âges 58 à 61), %s%s", length(sel),
+           if (any(fini)) sprintf("médiane %.4f", median(rr[fini])) else "aucun rapport fini", nf)
+    }
   }
   list(sortie = sortie, couples = cp, defauts = df, max_q = max_q, min_m = min_m, min_pos = min_pos)
 }
@@ -422,6 +402,38 @@ analyser <- function(g) {
 #    = 225 = 15^2 ; m_31 = 0 en réels (log 7,5 = (log 12,5 + log 4,5) / 2,
 #    car 12,5 x 4,5 = 56,25 = 7,5^2) : le script doit échouer (indécis).
 #  T3 et T4 (refus) : « - » intercalé ; l_x croissant.
+#  T5 (égalité du critère sans indécision ; #290, C1) : âges 30 à 33, génération
+#    2001 : 13, 7, 5, 4. Couple (30, 31) : décroît, 2 x 13 = 26 < 6 x 7 = 42 ;
+#    égalité du critère, 9 x 25 = 225 = 15^2, comptée compatible et à part ;
+#    couple (31, 32) : décroît, 1 x 7 = 7 < 2 x 5 = 10 ; compatible, 7 x 13 = 91
+#    <= 11^2 = 121, sans égalité. Attendu : 2 couples (31 et 32 ans), 2
+#    compatibles, 0 incompatible, 1 égalité (un `<` au lieu de `<=` donnerait 1
+#    compatible et 1 incompatible). Test joint : 31 ans n'est pas un sommet de
+#    l'enveloppe concave de log(l - 1/2) (chaîne 30, 33) ; défaut joint à 31 ans,
+#    témoin 30-33 (largeur 3) : 25^2 x 7 = 4 375 > 15^3 = 3 375 (le triplet
+#    30-32 donne 9 x 25 = 225 = 15^2, sans dépassement) ; aucun défaut à 32 ans.
+#    Maximum de q_x < 1 : 6/13 (q_30 ; q_31 = 2/7 et q_32 = 1/5, 6 x 7 = 42 >
+#    2 x 13 = 26).
+#  T6 (q_x = q_{x-1} ; #290, C2) : âges 30 à 32, génération 2001 : 400, 200,
+#    100 ; q_30 = q_31 = 1/2 ; le couple (30, 31) ne décroît pas (strictement),
+#    100 x 400 = 40 000 = 200 x 200 : 0 couple (un `<=` au lieu de `<` en
+#    compterait un). Maximum de q_x < 1 : 1/2, en 2 cellules (30 et 31 ans).
+#    L'enveloppe de log(l - 1/2) est la chaîne même (pente de log 199,5 / 399,5
+#    à log 99,5 / 199,5 décroissante) : aucun âge hors des sommets, la sortie
+#    de S3 le dit (et n'écrit ni « Inf » ni parenthèses vides ; #290, C3).
+#  T7 (rapports non finis en S4 ; #290, C3) : âges 52 à 56, génération 2001 :
+#    1000, 1000, 1000, 990, 980. 53 ans : q_53 = q_52 = 0, rapport 0 / 0 = NaN ;
+#    54 ans : q_54 = 10 / 1000, q_53 = 0, rapport infini ; 55 ans : q_55 =
+#    10 / 990, q_54 = 1 / 100, rapport 1,0101. Attendu : 53 et 54 ans, « aucun
+#    rapport fini », un rapport non fini écarté (génération 2001) ; 55 ans,
+#    1,0101 [1,0101 ; 1,0101], sans mention de rapport non fini.
+#  T8 (rapport q_60 / q_58 non fini ; #290, reprise de l'audit, m2) : âges 57 à
+#    61, générations 2001 et 2002 : 2001 : 1000, 900, 900, 880, 850 (q_58 = 0 ;
+#    q_60 = 30 / 880 : rapport infini) ; 2002 : 1000, 900, 880, 850, 800 (q_58 =
+#    20 / 900, q_60 = 50 / 850, rapport 45 000 / 17 000 = 2,6471). Attendu :
+#    « q_60 / q_58 : 2 générations (âges 58 à 61), médiane 2.6471 ; 1 rapport(s)
+#    non fini(s) (q_58 nul) écarté(s) : générations 2001 ». Génération 2001
+#    seule : « aucun rapport fini » et la même mention.
 temoin <- function() {
   dossier <- tempfile("controles_coherence_temoin_")
   dir.create(dossier)
@@ -465,6 +477,50 @@ temoin <- function() {
   verifier("T3 : « - » intercalé refusé", echoue(f3, "intercalé"))
   f4 <- forger("t4.csv", "age,2001\n30,1000\n31,990\n32,995\n")
   verifier("T4 : l_x croissant refusé", echoue(f4, "l_x croissant"))
+  # T5 : égalité du critère et sens de `<=`, sans indécision (C1).
+  f5 <- forger("t5.csv", "age,2001\n30,13\n31,7\n32,5\n33,4\n")
+  r5 <- analyser(lire_grille(f5))
+  for (x in r5$sortie) ecrire(paste0("    ", x))
+  verifier("T5 : 2 couples décroissants, à 31 et 32 ans", identical(paste(r5$couples$gen, r5$couples$age), c("2001 31", "2001 32")))
+  verifier("T5 : 2 compatibles, 0 incompatible, 1 égalité du critère (couple 31 ans, comptée compatible)",
+           identical(r5$couples$compatible, c(TRUE, TRUE)) && identical(r5$couples$egalite, c(TRUE, FALSE)))
+  verifier("T5 : défaut joint à 31 ans seul, témoin 30-33", identical(paste(r5$defauts$gen, r5$defauts$age, r5$defauts$i, r5$defauts$j), "2001 31 30 33"))
+  verifier("T5 : maximum de q_x < 1 égal à 6/13", identical(r5$max_q, "6/13"))
+  verifier("T5 : la sortie de S2 compte 2 compatibles, 0 incompatible, 1 égalité",
+           any(grepl("2 couples, 2 compatibles, 0 incompatibles ; égalités du critère : 1", r5$sortie, fixed = TRUE)))
+  # T6 : q_x = q_{x-1}, couple non décroissant ; aucun âge hors des sommets (C2, C3).
+  f6 <- forger("t6.csv", "age,2001\n30,400\n31,200\n32,100\n")
+  r6 <- analyser(lire_grille(f6))
+  for (x in r6$sortie) ecrire(paste0("    ", x))
+  verifier("T6 : q_x = q_{x-1} (l = 400, 200, 100) : aucun couple décroissant", nrow(r6$couples) == 0L)
+  verifier("T6 : maximum de q_x < 1 égal à 1/2, en 2 cellules", identical(r6$max_q, "1/2") &&
+             any(grepl("maximum de q_x < 1 : 1/2, en 2 cellule(s)", r6$sortie, fixed = TRUE)))
+  verifier("T6 : S3 sans âge hors des sommets, sans « Inf » ni parenthèses vides",
+           any(grepl("min |m_x| hors sommets : aucun âge hors des sommets", r6$sortie, fixed = TRUE)) &&
+             any(grepl("  min m_x > 0 hors sommets : aucun", r6$sortie, fixed = TRUE)) &&
+             !any(grepl("Inf|\\(\\)", r6$sortie)))
+  # T7 : rapports non finis de S4, écartés et signalés (C3).
+  f7 <- forger("t7.csv", "age,2001\n52,1000\n53,1000\n54,1000\n55,990\n56,980\n")
+  r7 <- analyser(lire_grille(f7))
+  for (x in r7$sortie) ecrire(paste0("    ", x))
+  s4 <- r7$sortie[-seq_len(grep("^S4[.]", r7$sortie))]  # lignes de S4, la dernière section
+  verifier("T7 : S4, 53 et 54 ans sans rapport fini (NaN, infini), 55 ans à 1,0101",
+           identical(s4, c("  53 ans : 1 générations, aucun rapport fini ; 1 rapport(s) non fini(s) (q_{x-1} nul) écarté(s) : générations 2001",
+                           "  54 ans : 1 générations, aucun rapport fini ; 1 rapport(s) non fini(s) (q_{x-1} nul) écarté(s) : générations 2001",
+                           "  55 ans : 1 générations, 1.0101 [1.0101 ; 1.0101]")))
+  verifier("T7 : S4 n'écrit ni NaN ni Inf ni NA", !any(grepl("NaN|Inf|NA", s4)))
+  # T8 : q_60 / q_58, rapport non fini écarté et signalé (m2).
+  f8 <- forger("t8.csv", "age,2001,2002\n57,1000,1000\n58,900,900\n59,900,880\n60,880,850\n61,850,800\n")
+  s8 <- analyser(lire_grille(f8))$sortie
+  for (x in s8[grep("q_60 / q_58", s8, fixed = TRUE)]) ecrire(paste0("    ", x))
+  verifier("T8 : q_60 / q_58, médiane des rapports finis, un rapport infini écarté (2001)",
+           identical(s8[grep("q_60 / q_58", s8, fixed = TRUE)],
+                     "  q_60 / q_58 : 2 générations (âges 58 à 61), médiane 2.6471 ; 1 rapport(s) non fini(s) (q_58 nul) écarté(s) : générations 2001"))
+  f8b <- forger("t8b.csv", "age,2001\n57,1000\n58,900\n59,900\n60,880\n61,850\n")
+  s8b <- analyser(lire_grille(f8b))$sortie
+  verifier("T8 : q_60 / q_58, aucun rapport fini",
+           identical(s8b[grep("q_60 / q_58", s8b, fixed = TRUE)],
+                     "  q_60 / q_58 : 1 générations (âges 58 à 61), aucun rapport fini ; 1 rapport(s) non fini(s) (q_58 nul) écarté(s) : générations 2001"))
   ok
 }
 
