@@ -776,7 +776,11 @@ locales), \code{texte\_moteur()} n'étant admis que sur une chaîne
 constante ou une constante du moteur~; que le message de chaque refus (\code{refuser()},
 \code{refus\_tablexp()} et leurs relais locaux) est formé par
 \code{formuler()} ou par une aide de message, sans \code{sprintf()},
-\code{paste()} ni \code{paste0()}~; qu'une exception figure dans une liste
+\code{paste()} ni \code{paste0()}~; qu'à chaque appel de l'aide de refus
+\code{refuser\_table\_avec\_axe()} (module \code{donnees}~; issue~\#288),
+les textes sont passés sous la forme \code{c(annee = ..., generation =
+...)}, chacun formé comme le message d'un refus, le texte relayé par l'aide
+elle-même étant une exception~; qu'une exception figure dans une liste
 fermée, une ligne par site avec sa raison (texte produit par le moteur
 seul~: constante, catalogue, nombre, type R), que chacune sert encore, et
 qu'aucune ne couvre une constante du moteur non ASCII non marquée~: le
@@ -5075,11 +5079,13 @@ conversions en même nombre que les valeurs~; valeur insérée par
 constante du moteur marquée par \code{texte\_moteur()}~; aucune exception
 sur une constante du moteur non ASCII non marquée (relevé par
 \code{constantes\_moteur}, fonction du script)~; message de chaque refus
-formé par \code{formuler()} ou une aide de message~; exceptions en liste
+formé par \code{formuler()} ou une aide de message, y compris les deux
+textes par axe de chaque appel de \code{refuser\_table\_avec\_axe()}
+(issue~\#288)~; exceptions en liste
 fermée, motivées, toutes employées~; décompte imprimé. Appelé par la
 batterie unitaire (\code{test\_controles\_depot\_code.R}), avec un témoin d'échec par
 règle~; pas d'étape propre de la CI & ADR 0007, point 6.4 et annotation
-du 05/11/2026, (c) et~(f)~; M182~; issue~\#127 \\
+du 05/11/2026, (c) et~(f)~; M182~; issues~\#127 et~\#288 \\
 \code{locale\_latin1.R} & \code{tablexp} installé dans deux bibliothèques
 temporaires, l'une sous \code{fr\_FR.ISO-8859-1}, générée par
 \code{localedef} (échec, jamais de saut, si elle ne peut pas l'être), l'autre
@@ -5763,12 +5769,13 @@ cite une table (non sous la relation \code{lissee}), lecture de
 la table de la clé qu'elle cite (\code{table\_citee()}) et contrôles
 d'entrée de cette étape (\code{controler\_entrees\_validation()}, module
 \code{positionnement}, refus sous le module de l'étape~: convention d'âge
-retenue, table sans année, modalités de sexe, couverture de la plage,
+retenue, table sans axe temporel, ni année ni génération, modalités de
+sexe, couverture de la plage,
 sections~\ref{sec:positionnement-etape} et~\ref{sec:validation-etape}),
 et, entre les deux, pour chaque table citée par l'étape
 \code{coherence\_regularite}, dans l'ordre reçu, sa lecture et ses
 contrôles d'entrée (\code{controler\_entrees\_coherence\_regularite()},
-table sans année, couverture de la plage~;
+table sans axe temporel, couverture de la plage~;
 section~\ref{sec:coherence-regularite})~; contrôle du codage des chaînes que la fiche
 écrira hors des données, valeurs des rôles (noms de colonnes) et champs de
 la provenance, par l'écrivain de l'empreinte (\code{octets\_chaines()},
@@ -10730,14 +10737,28 @@ version ne changent (ADR 0019, point~1.6).
     sans axe. Le lisent~: le constructeur \code{table\_reference()},
     \code{empreinte\_table()}, l'état d'une table reçue
     (\code{etat\_table\_reference()}, que lisent le contrôle de forme des
-    tables reçues et la loi effective du simulateur~; issue~\#253), les
-    contrôles d'entrée du positionnement, de la validation et de la
-    cohérence et régularité, la loi effective du simulateur
-    (\code{loi\_effective()}), qui refuse une table à axe avant d'en juger
-    l'état, et la comparaison d'une table de statut \code{embarquee} au
-    catalogue (\code{ecarts\_table\_catalogue()}~; issue~\#393)~; ajouter un axe touchera la constante et le
+    tables reçues et la loi effective du simulateur~; issue~\#253), la
+    comparaison d'une table de statut \code{embarquee} au
+    catalogue (\code{ecarts\_table\_catalogue()}~; issue~\#393) et l'aide
+    de refus \code{refuser\_table\_avec\_axe()}, du même module (issue~\#288),
+    seule définition du refus d'une table à axe~: sans axe, elle ne rend
+    rien~; sinon elle refuse, sous le module que lui passe l'appelant, au
+    motif de l'axe lu (\code{MOTIFS\_REFUS\_TABLE\_AVEC\_AXE}~:
+    \code{table\_annee\_non\_admise}, \code{table\_generation\_non\_admise}~;
+    le simulateur passe \code{loi\_invalide} pour les deux), avec le texte
+    de cet axe, propre à l'appelant, et les \code{details} qu'il fournit.
+    Passent par elle les contrôles d'entrée du positionnement, de la
+    validation et de la cohérence et régularité, et la loi effective du
+    simulateur (\code{loi\_effective()}), qui refuse une table à axe avant
+    d'en juger l'état~; leurs messages, motifs et \code{details} sont ceux
+    d'avant l'issue~\#288. Ajouter un axe touchera la constante et le
     constructeur, admettre une table de génération dans une étape touchera
-    cette étape seule (ADR 0019, point~2.4).
+    cette étape seule (ADR 0019, point~2.4)~; depuis l'issue~\#288, un axe
+    ajouté demandera aussi son motif dans
+    \code{MOTIFS\_REFUS\_TABLE\_AVEC\_AXE} et son texte chez chaque appelant
+    de l'aide, faute de quoi l'aide lève une erreur R (\emph{subscript out
+    of bounds}) au lieu de laisser passer la table (\emph{constat} du
+    09/12/2026, sur l'aide munie d'un prédicat qui rend un troisième axe).
   \item \textbf{Aucune étape de cette version ne lit une table de
     génération.} Elle passe le contrôle de forme des tables reçues
     (section~\ref{sec:tables-reference-recues}), puis l'étape qui la
@@ -11410,7 +11431,11 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
   \item \textbf{Lecture à l'installation.} \code{TABLES\_EMBARQUEES} est
     affectée au premier niveau de \code{R/donnees.R} par
     \code{lire\_tables\_embarquees()}, évaluée une seule fois, par
-    \code{R CMD INSTALL}, depuis la racine des sources~: après une garde sur
+    \code{R CMD INSTALL}, depuis la racine des sources. Elle n'est qu'une
+    projection du lecteur commun \code{lire\_fichiers\_embarques()}, seule
+    lecture des fichiers embarqués, partagée avec les décalages d'âge
+    (ci-dessous~; issue~\#288), à qui elle demande les champs \code{sexe} et
+    \code{format} de la déclaration~: après une garde sur
     \code{DESCRIPTION} (paquet \code{tablexp}, comme pour l'empreinte du
     code), elle lit par \code{readLines()} les lignes de chaque fichier
     déclaré, \textbf{sans les analyser}, et range pour chaque table, sous
@@ -12526,9 +12551,11 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
       \item \emph{Catalogue propre} (ADR 0019, point~6.3). La constante
         \code{DECLARATIONS\_DECALAGES\_EMBARQUES} (\code{nom},
         \code{identifiant}, \code{table}) déclare les objets, lus à
-        l'installation par \code{lire\_decalages\_embarques()}, par le
-        mécanisme des tables (lignes sans analyse, garde sur
-        \code{DESCRIPTION}, aucun refus), dans
+        l'installation par \code{lire\_decalages\_embarques()}, projection
+        du lecteur commun des tables, \code{lire\_fichiers\_embarques()},
+        qui reprend le champ \code{table} de la déclaration (lignes sans
+        analyse, garde sur \code{DESCRIPTION}, aucun refus~;
+        issue~\#288), dans
         \code{DECALAGES\_EMBARQUES}~; l'objet est construit à l'appel par
         \code{decalages\_du\_catalogue()}. Ce catalogue est distinct de
         celui des tables~: les décalages n'entrent ni dans
@@ -12907,9 +12934,9 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{FORMES\_ORIGINE} & constante & --- & \code{qx}, \code{lx} \\
 \catalogue{fonctions-donnees}{controler\_nom\_reserve()} & interne & nom, statut, noms réservés (par défaut, les noms de la déclaration des tables embarquées) & refus \code{table\_nom\_reserve} (module \code{donnees}) d'une table de statut \code{importee} ou \code{synthetique} qui porte, à l'identique, le nom d'une table déclarée~; appelé par le constructeur après le contrôle du statut (section~\ref{sec:table-reference}, «~Nom réservé~»~; issue~\#263) \\
 \catalogue{fonctions-donnees}{AXES\_TEMPORELS\_TABLE} & constante & --- & \code{annee}, \code{generation}~: axes temporels d'une table de référence, au plus un par table (section~\ref{sec:table-reference}, «~Axe temporel~»~; ADR 0019, point~2.1) \\
-\catalogue{fonctions-donnees}{axe\_temporel\_table()} & interne & table & prédicat unique de l'axe d'une table d'après ses noms de colonnes (lus par \code{attr()})~: \code{annee}, \code{generation} ou \code{NA}~; un objet aux deux colonnes est rendu comme une table à \code{annee}~; lu par le constructeur, l'empreinte de table, l'état d'une table reçue (issue~\#253), les contrôles d'entrée des étapes qui lisent une table, la loi effective du simulateur (issue~\#272) et la règle de comparaison au catalogue d'une table de statut \code{embarquee} (issue~\#393) \\
+\catalogue{fonctions-donnees}{axe\_temporel\_table()} & interne & table & prédicat unique de l'axe d'une table d'après ses noms de colonnes (lus par \code{attr()})~: \code{annee}, \code{generation} ou \code{NA}~; un objet aux deux colonnes est rendu comme une table à \code{annee}~; lu par le constructeur, l'empreinte de table, l'état d'une table reçue (issue~\#253), la règle de comparaison au catalogue d'une table de statut \code{embarquee} (issue~\#393) et, par l'aide de refus \code{refuser\_table\_avec\_axe()}, les contrôles d'entrée des étapes qui lisent une table et la loi effective du simulateur (issues~\#272 et~\#288) \\
 \catalogue{fonctions-donnees}{MOTIFS\_REFUS\_TABLE\_AVEC\_AXE} & constante & --- & motif de refus par axe temporel~: \code{table\_annee\_non\_admise} (\code{annee}), \code{table\_generation\_}\allowbreak\code{non\_admise} (\code{generation})~; motifs par défaut de la fonction suivante (issue~\#288) \\
-\catalogue{fonctions-donnees}{refuser\_table\_avec\_axe()} & interne & table, module, textes par axe, détails, motifs par axe (par défaut, la constante précédente) & rien (invisible) pour une table sans axe temporel~; sinon refus, sous le module reçu, au motif et au texte de l'axe lu par \code{axe\_temporel\_table()}~; seule définition de ce refus, lue par le positionnement, la validation, la cohérence et régularité et le simulateur (qui garde le motif \code{loi\_invalide}~; ADR~0019, point~2~; issue~\#288) \\
+\catalogue{fonctions-donnees}{refuser\_table\_avec\_axe()} & interne & table, module, textes par axe (évalués seulement pour une table à axe), détails, motifs par axe (par défaut, la constante précédente) & rien (invisible) pour une table sans axe temporel~; sinon refus, sous le module reçu, au motif et au texte de l'axe lu par \code{axe\_temporel\_table()}~; seule définition de ce refus, lue par le positionnement, la validation, la cohérence et régularité et le simulateur (qui garde le motif \code{loi\_invalide}~; ADR~0019, point~2~; issue~\#288), dont les messages, motifs et \code{details} sont inchangés~; chaque appel passe ses textes en vecteur nommé par axe (\code{annee}, \code{generation}), forme contrôlée par \code{tests/}\allowbreak\code{controles/}\allowbreak\code{messages\_refus.R} \\
 \catalogue{fonctions-donnees}{groupes\_cites\_table()} & interne & sexes, axe, valeurs de l'axe & groupe cité dans les refus du constructeur~: «~H~», «~H, année 1950~» ou «~F, génération 1950~»~; aide de message, seule définition du format (issues~\#270 et~\#272) \\
 \catalogue{fonctions-donnees}{lignes\_citees\_table()} & interne & lignes reçues, sexes, axe, valeurs de l'axe, âges & lignes citées avec leur groupe et leur âge («~2 (H, année 1950, âge 1)~»), séparées par des virgules, au plus \code{NB\_LIGNES\_CITEES} choisies par l'appelant~; aide de message (issue~\#270) \\
 \catalogue{fonctions-donnees}{table\_reference()} & exportée & table, nom, statut, source, paramètres, forme d'origine & objet \code{table\_reference} contrôlé, lignes dans l'ordre canonique (sexe, axe temporel, âge), noms de lignes automatiques~; au plus un axe temporel, \code{annee} ou \code{generation}, refus \code{table\_annee\_et\_generation} des deux (issue~\#272)~; table transcrite en $l_x$ convertie en $q_x = (l_x - l_{x+1})/l_x$ par groupe (sexe, axe), dernier âge de chaque groupe sans ligne, premier $l_x$ nul qui clôt le groupe, refus des $l_x$ non décroissants par paires d'âges (issues~\#146 et~\#272)~; nom réservé aux tables embarquées pour les statuts \code{importee} et \code{synthetique} (issue~\#263)~; nom, source, paramètres (noms et valeurs caractère, à toute profondeur) et classe de la table sans encodage \code{bytes}, refusés sous \code{table\_nom\_manquant}, \code{table\_source\_manquante}, \code{table\_parametres\_}\allowbreak\code{manquants} et \code{table\_mal\_formee} (section~\ref{sec:table-reference}~; issues~\#158 et~\#256)~; longueur des paramètres lue sans dispatch (\code{longueur\_lue()}) et classe des paramètres sans élément d'encodage \code{bytes}, sinon \code{table\_parametres\_}\allowbreak\code{manquants}, \code{details\$classe} la classe reçue (issue~\#392)~; puis paramètres d'une table synthétique de forme plate~: liste nue (type \code{list}, sans autre attribut que ses noms ni marque S4), noms non \code{NA}, non vides et uniques, éléments vecteurs atomiques \code{logical}, \code{integer}, \code{double} ou \code{character} sans autre attribut que leurs noms ni marque S4, de longueur non nulle s'ils sont nommés, sinon \code{table\_parametres\_}\allowbreak\code{manquants}, \code{details\$chemin} et \code{\$position}, classe jamais citée (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397)~; liste des colonnes de la longueur de ses noms, jugée avant toute lecture de colonne par \code{colonnes\_lues()}, sinon \code{table\_mal\_formee} (issue~\#355)~; nombre de lignes du refus \code{table\_vide} lu sans dispatch (\code{.row\_names\_info()}~; section~\ref{sec:rapport-fige}, «~Lecture sans dispatch~»~; issue~\#367)~; nombre de lignes de chaque colonne comparé à celui des noms de lignes (\code{decomptes\_colonnes()} sous \code{par\_methode = FALSE}, liste classée sans \code{dim} non comptée), sinon \code{table\_mal\_formee}, \code{details} à cinq clés, avant \code{table\_colonne\_manquante} et \code{table\_vide} (issue~\#368) \\
@@ -12923,14 +12950,14 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{fichier\_table\_embarquee()} & interne & identifiant & chemin \code{<dossier>/}\allowbreak\code{<identifiant>.csv} du fichier de table \\
 \catalogue{fonctions-donnees}{provenance\_table\_embarquee()} & interne & identifiant & chemin \code{<dossier>/<identifiant>}\allowbreak\code{.provenance.dcf} du fichier de provenance, \code{source} de la table construite \\
 \catalogue{fonctions-donnees}{lire\_fichiers\_embarques()} & interne & racine des sources, déclaration, champs de la déclaration repris & lecteur commun des fichiers embarqués déclarés, liste nommée par \code{nom}~: identifiant, champs repris, lignes du fichier sans analyse, ou \code{NULL} si le fichier n'a pas pu être lu~; garde sur \code{DESCRIPTION}~; fonctions de base seulement, aucun refus (évaluée à l'installation~; ADR~0018, point~1.2~; issue~\#288) \\
-\catalogue{fonctions-donnees}{lire\_tables\_embarquees()} & interne & racine des sources, déclaration & contenus des tables déclarées, liste nommée par \code{nom}~: identifiant, sexe déclaré, format déclaré, lignes du fichier sans analyse, ou \code{NULL} si le fichier n'a pas pu être lu~; garde sur \code{DESCRIPTION}~; fonctions de base seulement, aucun refus (évaluée à l'installation) \\
+\catalogue{fonctions-donnees}{lire\_tables\_embarquees()} & interne & racine des sources, déclaration & contenus des tables déclarées, par le lecteur commun (fonction précédente), champs \code{sexe} et \code{format}~: liste nommée par \code{nom}, identifiant, sexe déclaré, format déclaré, lignes du fichier sans analyse, ou \code{NULL} si le fichier n'a pas pu être lu (évaluée à l'installation~; issue~\#288) \\
 \catalogue{fonctions-donnees}{TABLES\_EMBARQUEES} & constante & --- & catalogue des tables embarquées~: contenus lus une fois par \code{R CMD INSTALL}, rangés dans la base de chargement différé~; l'objet \code{table\_reference} est construit à l'appel \\
 \catalogue{fonctions-donnees}{EN\_TETE\_TABLE\_EMBARQUEE} & constante & --- & \code{age,lx}, en-tête du fichier de table (format~1) \\
 \catalogue{fonctions-donnees}{MOTIF\_LIGNE\_TABLE\_EMBARQUEE} & constante & --- & expression régulière d'une ligne de valeurs du format~1~: âge et $l_x$ entiers en chiffres seuls, au plus quinze, séparés par une virgule \\
 \catalogue{fonctions-donnees}{MOTIF\_ENTIER\_TABLE\_EMBARQUEE} & constante & --- & expression régulière d'un entier du format~2 (âge, génération)~: chiffres seuls, au plus quinze (issue~\#272) \\
 \catalogue{fonctions-donnees}{MOTIF\_CELLULE\_TABLE\_EMBARQUEE} & constante & --- & expression régulière d'une cellule du format~2~: $l_x$ entier en chiffres seuls, au plus quinze, ou \code{-} pour une cellule sans valeur (issue~\#272) \\
 \catalogue{fonctions-donnees}{analyser\_table\_format1()} & interne & lignes lues, nom, fichier & âges et $l_x$ d'un contenu au format~1, ou refus \code{table\_embarquee\_illisible} à la première ligne en défaut~; analyse extraite de \code{table\_du\_catalogue()}, messages et \code{details} inchangés (issue~\#272) \\
-\catalogue{fonctions-donnees}{analyser\_table\_format2()} & interne & lignes lues, nom, fichier & âges, générations et $l_x$ des cellules à valeur d'un contenu au format~2 (une cellule \code{-} ne donne rien, une cellule \code{0} une entrée), ou refus \code{table\_embarquee\_illisible} à la première ligne en défaut, génération citée pour une cellule ou une génération (section~\ref{sec:table-reference}, «~Tables embarquées~»~; issue~\#272) \\
+\catalogue{fonctions-donnees}{analyser\_table\_format2()} & interne & lignes lues, nom, fichier & âges, générations et $l_x$ des cellules à valeur d'un contenu au format~2 (une cellule \code{-} ne donne rien, une cellule \code{0} une entrée), ou refus \code{table\_embarquee\_illisible} à la première ligne en défaut, génération citée pour une cellule ou une génération (section~\ref{sec:table-reference}, «~Tables embarquées~»~; issue~\#272)~; cellules du corps lues à plat, un seul appel de \code{grepl()} par expression régulière~; résultat identique à celui d'une lecture cellule par cellule sur chaque table embarquée au format~2, ordre des refus inchangé (batterie unitaire~; issue~\#288) \\
 \catalogue{fonctions-donnees}{table\_du\_catalogue()} & interne & nom, catalogue de contenus (par défaut celui du package, injecté par les tests) & table embarquée construite à l'appel par le constructeur (\code{forme\_origine} \code{lx}, colonne \code{generation} au format~2, source~: chemin du fichier de provenance), après l'analyse du format déclaré par la fonction de ce format (format absent ou autre que 1 ou 2 refusé)~; refus \code{table\_embarquee\_absente} et \code{table\_embarquee\_}\allowbreak\code{illisible} (module \code{donnees}), refus du constructeur remonté tel quel~; seul chemin vers une table du package \\
 \catalogue{fonctions-donnees}{table\_embarquee()} & exportée & nom & table embarquée de ce nom, construite à l'appel à partir du contenu lu à l'installation~; mêmes refus que la fonction précédente, dont un refus du constructeur pour une table refusée par le moteur \\
 \catalogue{fonctions-donnees}{COLONNES\_DECALAGES} & constante & --- & \code{age\_min}, \code{age\_max}, \code{decalage}~: colonnes d'un objet \code{decalages\_age}, dans l'ordre (issue~\#273) \\
@@ -12940,7 +12967,7 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{complement\_citees()} & interne & total & fin d'une liste de bandes ou de paires citées~: le total au-delà de \code{NB\_LIGNES\_CITEES}, rien sinon~; aide de message \\
 \catalogue{fonctions-donnees}{decalages\_age()} & interne & bandes, nom, table visée, source & objet \code{decalages\_age} contrôlé (bandes contiguës, une seule bande ouverte, la dernière), lignes par \code{age\_min} croissant~; neuf motifs de refus \code{decalages\_*}, sans correction (section~\ref{sec:table-reference}, «~Décalages d'âge~»~; issue~\#273) \\
 \catalogue{fonctions-donnees}{DECLARATIONS\_DECALAGES\_EMBARQUES} & constante & --- & déclaration fermée des décalages embarqués, \code{data.frame} nu~: \code{nom} (marqué UTF-8), \code{identifiant} (de fichier), \code{table} (nom au catalogue de la table visée), distincte de celle des tables \\
-\catalogue{fonctions-donnees}{lire\_decalages\_embarques()} & interne & racine des sources, déclaration & contenus des décalages déclarés, par le mécanisme de lecture des tables~: identifiant, table visée, lignes sans analyse ou \code{NULL}~; aucun refus (évaluée à l'installation) \\
+\catalogue{fonctions-donnees}{lire\_decalages\_embarques()} & interne & racine des sources, déclaration & contenus des décalages déclarés, par le lecteur commun des tables (ci-dessus), champ \code{table}~: identifiant, table visée, lignes sans analyse ou \code{NULL}~; aucun refus (évaluée à l'installation~; issue~\#288) \\
 \catalogue{fonctions-donnees}{DECALAGES\_EMBARQUES} & constante & --- & catalogue des décalages embarqués~: contenus lus une fois par \code{R CMD INSTALL}~; l'objet est construit à l'appel \\
 \catalogue{fonctions-donnees}{analyser\_decalages\_format3()} & interne & lignes lues, nom, fichier & âges minimaux, maximaux et décalages d'un contenu au format~3, ou refus \code{decalages\_embarques\_}\allowbreak\code{illisibles} à la première ligne en défaut \\
 \catalogue{fonctions-donnees}{decalages\_du\_catalogue()} & interne & nom, catalogue de contenus (par défaut celui du package) & objet \code{decalages\_age} construit à l'appel (source~: chemin du fichier de provenance)~; refus \code{decalages\_embarques\_}\allowbreak\code{illisibles} d'un contenu non lu ou hors du format~3, refus du constructeur remonté tel quel~; un nom absent du catalogue est une erreur de programmation \\
@@ -23125,7 +23152,10 @@ sous le module \code{validation}~:
   \item \code{table\_generation\_non\_admise}~: la table est une table
     de génération (colonne \code{generation})~; cette version ne valide que
     des tables sans axe temporel (ADR 0019, point~2.3~;
-    section~\ref{sec:table-reference}, «~Axe temporel~»)~;
+    section~\ref{sec:table-reference}, «~Axe temporel~»)~; ce refus et le
+    précédent sont formés par l'aide commune
+    \code{refuser\_table\_avec\_axe()} du module \code{donnees}, qui lit
+    l'axe par \code{axe\_temporel\_table()} (issue~\#288)~;
   \item \code{table\_sexes\_ambigus}~: les modalités de \code{sexe} de la
     table mêlent \code{ensemble} et \code{H} ou \code{F}, ce qui rendrait
     l'appariement ambigu (décision M253)~;
@@ -26865,7 +26895,8 @@ modalité de sexe hors de \code{H} et \code{F})~;
 \code{controler\_entrees\_coherence\_regularite()}, pour chaque table
 citée, dans l'ordre reçu~: \code{table\_annee\_non\_admise},
 \code{table\_generation\_non\_admise} (table de génération~; ADR 0019,
-point~2.3) et
+point~2.3), formés par l'aide commune \code{refuser\_table\_avec\_axe()}
+du module \code{donnees} (issue~\#288), et
 \code{plage\_ages\_hors\_table}, motifs réemployés de la validation~; ni
 sexe ni convention d'âge ne sont exigés d'une table de référence. En
 cours d'étape~: \code{ordre\_modalite\_absente}, si une modalité déclarée
@@ -31885,7 +31916,10 @@ où $q_x$ est lu dans la table du sexe si elle y figure, sinon dans la table
 \code{annee}) ou une table de génération (colonne \code{generation}),
 dont l'axe est lu par \code{axe\_temporel\_table()}, est refusée par le
 simulateur minimal (\code{loi\_invalide}, message propre à chaque axe~;
-ADR 0019, point~2.3). Seuls les sexes
+ADR 0019, point~2.3), par l'aide commune \code{refuser\_table\_avec\_axe()}
+du module \code{donnees}, à laquelle le simulateur passe ce motif pour les
+deux axes (issue~\#288~; section~\ref{sec:table-reference}, «~Axe
+temporel~»). Seuls les sexes
 effectivement tirés (proportion d'hommes non nulle pour \code{H}, différente
 de 1 pour \code{F}) sont construits et contrôlés~; ils sont consignés dans
 \code{sexes\_controles}.
