@@ -5086,6 +5086,37 @@ fermée, motivées, toutes employées~; décompte imprimé. Appelé par la
 batterie unitaire (\code{test\_controles\_depot\_code.R}), avec un témoin d'échec par
 règle~; pas d'étape propre de la CI & ADR 0007, point 6.4 et annotation
 du 05/11/2026, (c) et~(f)~; M182~; issues~\#127 et~\#288 \\
+\code{axe\_temporel\_}\newline\code{hors\_donnees.R} & aucun test de
+présence d'une colonne d'axe temporel (\code{annee}, \code{generation})
+sur une table dans \code{R/} hors de \code{R/donnees.R}, qui porte le
+prédicat unique \code{axe\_temporel\_table()}
+(section~\ref{sec:table-reference}, «~Prédicat unique~»)~: fichiers lus
+par \code{parse()}, sans charger \code{tablexp}, et parcourus sur l'arbre
+syntaxique (ni commentaire, ni chaîne de message)~; axe reconnu comme
+chaîne constante, \code{c()} de chaînes constantes ou constante
+\code{AXES\_TEMPORELS\_TABLE}~; ensemble de noms reconnu comme
+\code{names()}, \code{colnames()} ou \code{attr(x, "names")}, indexé ou
+non~; formes relevées~: \code{\%in\%}, \code{is.element()},
+\code{match()}, \code{intersect()}, \code{setdiff()}, \code{==} et
+\code{!=} (dans les deux ordres, avec arguments nommés ou forme
+qualifiée), \code{hasName()}, \code{is.null(x\$annee)} et
+\code{is.null(x[["annee"]])} (et \code{generation})~; occurrences
+admises par trois exceptions nommées (fichier, fonction, expression,
+raison), liste fermée, toutes sur des tables produites par le moteur et
+non sur des tables de référence~: \code{table\_construite()},
+\code{exposition\_cellules()}, \code{structure\_par\_sexe()}~; une
+exception sans occurrence, en double ou sans raison est un écart, de
+même qu'un dossier où aucun fichier n'est lu. \textbf{Limites}, écrites
+dans l'en-tête du script~: un ensemble de noms rangé dans une variable,
+un axe construit à l'exécution (dont \code{if (par\_annee) "annee"} dans
+un \code{c()}, contrat de colonnes des tables d'exposition), les motifs
+de \code{grepl()} ou de \code{regexpr()}, la casse et toute
+transformation des noms (\code{tolower()}, \code{sub()}…) et les
+fichiers hors de \code{R/} lui échappent. Appelé par la batterie
+unitaire (\code{test\_controles\_depot\_code.R}), avec témoins
+(occurrence injectée, formes relevées, exceptions, locale~C)~; pas
+d'étape propre de la CI & ADR 0019, point~2.2~; issues~\#272, \#282
+et~\#288 \\
 \code{locale\_latin1.R} & \code{tablexp} installé dans deux bibliothèques
 temporaires, l'une sous \code{fr\_FR.ISO-8859-1}, générée par
 \code{localedef} (échec, jamais de saut, si elle ne peut pas l'être), l'autre
@@ -10759,6 +10790,16 @@ version ne changent (ADR 0019, point~1.6).
     de l'aide, faute de quoi l'aide lève une erreur R (\emph{subscript out
     of bounds}) au lieu de laisser passer la table (\emph{constat} du
     09/12/2026, sur l'aide munie d'un prédicat qui rend un troisième axe).
+    Hors de \code{R/donnees.R}, aucun module ne teste par un littéral la
+    présence d'une colonne d'axe sur une table de référence (ADR 0019,
+    point~2.2)~: le contrôle
+    \code{tests/controles/}\allowbreak\code{axe\_temporel\_hors\_donnees.R},
+    exécuté par la batterie unitaire, le vérifie dans les formes
+    syntaxiques qu'il reconnaît~; ne pouvant distinguer une table de
+    référence d'une autre table, il relève tout test de cette sorte, et
+    trois exceptions nommées couvrent ceux qui portent sur des tables
+    produites par le moteur (tableau~\ref{tab:scripts-controle}~;
+    issue~\#282).
   \item \textbf{Aucune étape de cette version ne lit une table de
     génération.} Elle passe le contrôle de forme des tables reçues
     (section~\ref{sec:tables-reference-recues}), puis l'étape qui la
