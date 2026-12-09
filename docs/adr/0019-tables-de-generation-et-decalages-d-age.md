@@ -298,3 +298,5 @@ Rédigée par `architect` en cours de branche `claude/transcription-table-unique
 **Effet sur les résultats : aucun.** Rectification de rédaction ; aucun fichier de table, aucune empreinte, aucune référence touchés.
 
 Issues : #275. Décisions M463 (annulée), M472, M486. Branche `claude/transcription-table-unique-2024` (B23), PR #289.
+
+*Mention datée du 9 décembre 2026 (`architect-approfondi`, étape (4) de B56, sur `80c52ee`) — « Conséquences », « Ce que l'ADR ne règle pas » : affichage de l'axe par `tables_embarquees()`.* Le point laissé ouvert (« l'affichage de l'axe d'une table par `tables_embarquees()` (l'objet le nomme ; une colonne se décidera avec son premier appelant) ») est réglé avant le premier appelant, par une colonne `axe_temporel` lue sur le format déclaré (M843 ; #286, `b861ede`) : voir l'ADR 0018, annotation du 9 décembre 2026. Le reste du présent ADR est inchangé ; effet sur les résultats : aucun.
