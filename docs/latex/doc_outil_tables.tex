@@ -21229,9 +21229,9 @@ mesurable (ci-dessous). Les refus de la voie~A à l'exécution
     où $NR$ désigne le groupe «~sexe non renseigné~» et $\hat m^{NR}_x$ le
     taux brut de Poisson de ses observations (un groupe sans exposition
     n'y contribuant pas~; texte de la ligne \code{table} de
-    \code{STATUTS\_TABLE\_UNIQUE\_REGROUPEE}). Le test~7 ne vérifie
-    numériquement que la forme à deux groupes~; la forme à trois groupes
-    est la même égalité algébrique, sans test numérique propre. Le taux brut regroupé
+    \code{STATUTS\_TABLE\_UNIQUE\_REGROUPEE}). La forme à deux groupes est
+    vérifiée numériquement par le test~7, la forme à trois groupes par le
+    test~TU14 (issue~\#500~; tests de la voie~B, ci-dessous). Le taux brut regroupé
     est donc la moyenne des taux bruts par sexe \textbf{pondérée par la
     part observée des hommes dans l'exposition}~: la table embarque la
     structure par sexe du portefeuille observé, pondération implicite,
@@ -21777,6 +21777,29 @@ $1 - 2^{-53}$, un entier, \code{NA} et deux valeurs, $1 - 2^{-52}$
 admis~; rapport figé~: mention «~niveau sans effet~» sans rôle
 \code{sexe} seulement, mention «~niveau sans intervalle~» quand aucun
 segment n'est à l'état \code{produite}, lignes de statut du diagnostic.
+Pour la forme à trois groupes de l'identité exacte (TU14~; issue~\#500)~:
+sur le portefeuille simulé en lignes à dates complètes de ces tests
+(3\,000~têtes, graine 20260491), sexe retiré des têtes nées avant 1950
+dont le numéro est multiple de~3, rôle \code{sexe} déclaré sous la
+voie~B, le taux brut de Poisson regroupé égale, sur chacune des 44~cellules
+à taux non nul des 72~âges,
+$s^H_x \hat m^H_x + s^F_x \hat m^F_x + s^{NR}_x \hat m^{NR}_x$ à
+$10^{-14}$ près en relatif (approximation numérique de l'identité exacte
+ci-dessus)~; les parts $s^g_x$ sont lues sur \code{structure\_sexe}
+restituée, chaque $\hat m^g_x$ vient d'une construction indépendante, sans
+rôle \code{sexe}, sur les seules lignes du groupe~$g$~; la somme est nulle
+sur les cellules à taux nul et les trois parts somment à~1 à $10^{-14}$
+près. Le groupe non renseigné, qui porte des décès, n'a aucune exposition
+à 46 des 72~âges~: il n'y contribue pas ($s^{NR}_x = 0$, âge absent de sa
+construction, taux compté nul). Tolérance~: écart relatif maximal mesuré
+$7{,}4 \cdot 10^{-16}$, et de $6{,}5 \cdot 10^{-16}$ à
+$8{,}9 \cdot 10^{-16}$ sur cinq variantes du retrait (numéro multiple
+de~2, 3, 4, 5 ou~7), soit quelques ulp d'une somme de trois termes et
+d'un quotient~; $10^{-14}$ vaut environ 11~fois le plus grand
+(\emph{constat de mesure}~; tolérance et jeu validés par \code{actuary}).
+Témoins de mutation~: la somme privée d'un groupe (hommes, femmes ou non
+renseignés) s'écarte de plus de $10^{-3}$ en relatif sur au moins dix
+cellules (mesuré~: 34, 25 et~16) et le test échoue.
 \emph{Scénario informatif} (\code{tests/unitaires/test\_importance\_exclusions.R}~;
 ADR 0022, point~10.3)~: sur le jeu à exclusion informative de la
 section~\ref{sec:constats-simulation} (graine du jeu 20261016, graine des
