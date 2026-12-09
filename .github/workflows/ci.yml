@@ -61,6 +61,13 @@ jobs:
       # l'ADR 0013, annotation du 11/11/2026, point (a), et par M403.
       - name: Témoins du contrôle de la branche de travail
         run: bash .claude/outils/branche_de_travail_temoins.sh
+      # Issue #506 : témoins de .claude/outils/controle_bilan_journal.sh (#501).
+      # Autonomes : gh factice en tête du PATH, réponses de l'API simulées dans
+      # un répertoire temporaire ; python3 est celui de l'exécuteur. Le contrôle
+      # lui-même lit la PR par `gh api` : il reste un contrôle de session
+      # (docs/agents/handoff.md, « Sortir du brouillon », étape 3), non lancé ici.
+      - name: Témoins du contrôle du bilan du journal
+        run: bash .claude/outils/controle_bilan_journal_temoins.sh
       - name: Aucun fichier sensible versionné
         run: |
           set -euo pipefail
@@ -229,12 +236,22 @@ jobs:
       # « Batterie : » (identite_batteries.R). Comme pour l'étape unitaire,
       # l'installation (installer_tablexp()) reste sous C.UTF-8 : seule
       # l'exécution est sous C.
+      # Issue #503 : garde contre une régression de #489. La sortie de la
+      # batterie (stdout et stderr) est copiée dans un fichier ; l'étape échoue
+      # si elle contient « <U+ » (chaîne marquée UTF-8 échappée par cat() sous
+      # LC_ALL=C), le code de sortie de la batterie étant gardé par pipefail.
       - name: "Locale C : reproductibilité"
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           env -u LANG LC_ALL=C Rscript -e 'cat("Locale effective :", Sys.getlocale(), "\n"); cat("UTF-8 :", l10n_info()[["UTF-8"]], "\n")'
-          env -u LANG LC_ALL=C Rscript tests/test_reproductibilite.R
+          sortie="$(mktemp)"
+          env -u LANG LC_ALL=C Rscript tests/test_reproductibilite.R 2>&1 | tee "$sortie"
+          if grep -n '<U+' "$sortie"; then
+            echo "::error::sortie de la batterie de reproductibilité sous LC_ALL=C : $(grep -c '<U+' "$sortie") ligne(s) avec « <U+ » (issue #503, régression de #489)"
+            exit 1
+          fi
+          echo "Aucune ligne « <U+ » dans la sortie de la batterie."
 
   # Job 3 : locales, écriture %.17g, tables embarquées (issues #66, #104, #115,
   # #263).
