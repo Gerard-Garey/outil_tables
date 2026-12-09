@@ -12,8 +12,10 @@
 #
 #  Nature des attendus (ADR 0007, point 11.4) : valeurs écrites à la main
 #  (verdicts, libellés, décomptes), sans calcul de grandeur du moteur.
-#  Témoins rouges : chacun des cinq cas échouait sur les expressions du
-#  script d'avant #510 (voir le message de commit).
+#  Témoins rouges de #510 : chacun des cinq cas échouait sur les expressions
+#  du script d'avant #510 (voir le message de commit) ; ceux de #509 (valeurs
+#  non exercées, balayage des marges, clés exactes hors périmètre) éprouvent les
+#  aides ajoutées à l'étape (3a) de B57.
 # -----------------------------------------------------------------------------
 
 sys.source(file.path(RACINE, "tests", "mesures", "outils_restitution_permutation.R"), envir = environment())
@@ -102,4 +104,71 @@ verifier("#510 chemins_en_ecart_constat() : un verdict NA est un chemin en \u00e
   tous(list(chemins = identical(ch, c("d", "e")), sans_na = !anyNA(ch),
             sans_constat = identical(chemins_en_ecart_constat(g[1:3, ], CONSTAT), character(0)),
             compte_constat = sum(g$verdict %in% CONSTAT) == 1L, compte_identique = sum(g$verdict %in% "identique") == 1L))
+})
+
+verifier("#509 valeurs_non_exercees() : vrai si toutes les valeurs comparées valent 0 ou NA (ou s'il n'y en a aucune), faux dès une valeur non nulle, y compris Inf, sur un chemin quelconque ; resumer_cle() lit « non exercée » à la place de « infinie (0) » seulement pour un écart nul admis", {
+  NON_EXERCEE <- "non exercée"
+  x0 <- data.frame(ecart = 0, verdict = "identique", stringsAsFactors = FALSE)
+  tous(list(zeros = isTRUE(valeurs_non_exercees(list(c(0, 0, 0)))),
+            zeros_et_na = isTRUE(valeurs_non_exercees(list(c(0, NA, NaN), NA_real_))),
+            deux_chemins = isTRUE(valeurs_non_exercees(list(a = c(0, 0), b = 0))),
+            aucune_valeur = isTRUE(valeurs_non_exercees(list(numeric(0)))) && isTRUE(valeurs_non_exercees(list())),
+            une_non_nulle = identical(valeurs_non_exercees(list(c(0, 1e-300, 0))), FALSE),
+            un_autre_chemin = identical(valeurs_non_exercees(list(c(0, 0), c(NA, 2))), FALSE),
+            infini = identical(valeurs_non_exercees(list(c(0, Inf))), FALSE),
+            negative = identical(valeurs_non_exercees(list(-1)), FALSE),
+            libelle = identical(resumer_cle(x0, 1e-14, exercee = FALSE)$marge_texte, NON_EXERCEE) &&
+              identical(resumer_cle(x0, 1e-14, exercee = FALSE)$non_exercee, TRUE),
+            defaut_inchange = identical(resumer_cle(x0, 1e-14)$marge_texte, "infinie (0)") && identical(resumer_cle(x0, 1e-14)$non_exercee, FALSE),
+            exacte = identical(resumer_cle(x0, 0, exercee = FALSE)$marge_texte, "exacte : 0 OK, non exercée"),
+            ecart_non_nul = identical(resumer_cle(data.frame(ecart = 2e-15, verdict = "identique", stringsAsFactors = FALSE), 1e-14, exercee = FALSE)$marge_texte, "5 <10 !"),
+            hors_classe = identical(resumer_cle(data.frame(ecart = 0, verdict = ECART, stringsAsFactors = FALSE), 1e-14, exercee = FALSE)$non_exercee, FALSE)))
+})
+
+verifier("#509 balayage_marges() : une ligne par clé de classe non exacte dont la marge est sous le seuil ou qui est hors classe (hors classe d'abord, puis marge croissante), plan et graine du maximum ; clé exacte, écart nul et marge au seuil exclus ; table vide aux mêmes colonnes", {
+  mk <- function(cle, tol, ecart, verdict = "identique", plan = "R9", graine = 1L)
+    data.frame(plan = plan, graine = graine, chemin = paste0("etapes/", cle), cle = cle, tolerance = tol, ecart = ecart,
+               verdict = verdict, stringsAsFactors = FALSE)
+  tab <- rbind(mk("a/ok", 1e-12, 1e-14), mk("a/ok", 1e-12, 1e-16, graine = 2L),
+               mk("b/serree", 1e-14, 2e-15, plan = "R11", graine = 3L), mk("b/serree", 1e-14, 1e-15, graine = 4L),
+               mk("c/seuil", 1e-14, 5e-16), mk("d/nulle", 1e-14, 0), mk("e/exacte", 0, 0),
+               mk("f/hors", 1e-12, 3e-12, ECART, plan = "R18", graine = 5L), mk("g/moyenne", 1e-12, 8e-14, SOUS_TOL),
+               mk("h/sans_tolerance", NA_real_, 1e-3, "sans tolérance déclarée"))
+  b <- balayage_marges(tab, 20)
+  v <- balayage_marges(tab[tab$cle %in% c("a/ok", "e/exacte"), ], 20)
+  tous(list(cles = identical(b$cle, c("f/hors", "b/serree", "g/moyenne")),
+            hors = identical(b$hors, c(TRUE, FALSE, FALSE)),
+            marges = isTRUE(all.equal(b$marge[2:3], c(5, 12.5))) && is.na(b$marge[1L]),
+            maximum = identical(b$plan, c("R18", "R11", "R9")) && identical(as.integer(b$graine), c(5L, 3L, 1L)),
+            seuil_exclu = !("c/seuil" %in% b$cle),
+            plus_large = "c/seuil" %in% balayage_marges(tab, 21)$cle,
+            vide = nrow(v) == 0L && identical(names(v), names(b)),
+            sans_ligne = nrow(balayage_marges(tab[0, ], 20)) == 0L))
+})
+
+verifier("#509 texte_marge_classe() : « non exercée » seulement si la clé l'est et que l'écart est nul ; une clé aux nominaux nuls et à l'écart non nul s'affiche en écart (marge chiffrée), jamais « non exercée »", {
+  NON_EXERCEE <- "non exercée"
+  # Nominaux nuls (valeurs_non_exercees() vrai) mais écart non nul : resumer_cle() ne pose pas non_exercee, le texte chiffre la marge.
+  r <- resumer_cle(data.frame(ecart = 2e-15, verdict = "identique", stringsAsFactors = FALSE), 1e-14, exercee = FALSE)
+  r0 <- resumer_cle(data.frame(ecart = 0, verdict = "identique", stringsAsFactors = FALSE), 1e-14, exercee = FALSE)
+  tous(list(ecart_non_nul = identical(texte_marge_classe(2e-15, 1e-14, r$non_exercee), "5"),
+            garde_du_texte = identical(texte_marge_classe(2e-15, 1e-14, TRUE), "5"),
+            ecart_nul_non_exercee = identical(texte_marge_classe(0, 1e-14, r0$non_exercee), NON_EXERCEE),
+            ecart_nul_exercee = identical(texte_marge_classe(0, 1e-14, FALSE), "Inf"),
+            ecart_na = identical(texte_marge_classe(NA_real_, 1e-14, FALSE), "NA")))
+})
+
+verifier("#509 cles_exactes_en_ecart() : clés de classe exacte hors périmètre au verdict non admis (NA compris), sans doublon ; périmètre, classes non exactes et verdicts admis exclus", {
+  mk <- function(cle, tol, verdict, plan = "R9") data.frame(plan = plan, chemin = paste0("etapes/", cle), cle = cle, tolerance = tol,
+                                                             verdict = verdict, stringsAsFactors = FALSE)
+  tab <- rbind(mk("x/ecart", 0, ECART), mk("x/ecart", 0, "identique"), mk("x/na", 0, NA_character_), mk("x/ok", 0, "identique"),
+               mk("x/perimetre", 0, ECART), mk("y/relative", 1e-14, ECART), mk("z/sans", NA_real_, ECART))
+  tous(list(cles = identical(cles_exactes_en_ecart(tab, "x/perimetre"), c("x/ecart", "x/na")),
+            perimetre_complet = identical(cles_exactes_en_ecart(tab, c("x/perimetre", "x/ecart", "x/na")), character(0)),
+            propre = identical(cles_exactes_en_ecart(tab[c(2L, 4L), ], character(0)), character(0)),
+            vide = identical(cles_exactes_en_ecart(tab[0, ], character(0)), character(0)),
+            # Constat déclaré : le couple (plan, chemin) est exclu, le même chemin dans un autre plan ne l'est pas.
+            constat = identical(cles_exactes_en_ecart(rbind(mk("x/q", 0, ECART, "R18"), mk("x/q", 0, ECART, "R9")), character(0),
+                                                      data.frame(plan = "R18", chemin = "etapes/x/q")), "x/q") &&
+              identical(cles_exactes_en_ecart(mk("x/q", 0, ECART, "R18"), character(0), data.frame(plan = "R18", chemin = "etapes/x/q")), character(0))))
 })
