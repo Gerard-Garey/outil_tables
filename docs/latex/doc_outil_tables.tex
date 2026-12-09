@@ -2980,6 +2980,20 @@ de $10^{-14}$ à $10^{-12}$ (avis d'\code{actuary} du 02/12/2026, décision
 M671, ADR 0009, troisième annotation du 02/12/2026, (d) et~(f))~; clés de
 l'étape \code{table\_unique}~: ADR 0009, annotation du 08/12/2026 (texte
 ci-dessus).
+\textbf{Mesure sous permutation de ces clés} (issue~\#497)~: le mode
+\code{497} du script hors CI
+\code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R}
+reconstruit R21 et R22 sous vingt-trois permutations des lignes de leur
+entrée (graines 22301201 à 22301223, plage [22301200~; 22301299] déclarée
+dans \code{tests/controles/}\allowbreak\code{graines\_admises.csv}),
+compare chaque construction au fichier de référence commité et donne, pour
+les clés \code{table\_unique/} de \code{TOLERANCES} et, depuis
+l'issue~\#496, celles de la liste \code{CLES\_496} du script, l'écart
+relatif maximal et la marge à la classe~; une marge inférieure à~10 est
+signalée sans faire échouer la mesure, qui échoue sur un arbre non
+consigné, une clé sans chemin, une clé exacte en écart, une différence de
+structure ou un chemin en écart à sa classe (\emph{constat de mesure},
+non borne démontrée~; ADR 0009, annotation du 09/12/2026, (b)).
 \textbf{Décompte des clés avant l'étape \code{table\_unique}} (le
 décompte courant, 341 clés, est donné plus haut)~:
 291 clés depuis le reclassement de la décision M671, dont 100 exactes, 43
