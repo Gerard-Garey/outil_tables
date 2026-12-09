@@ -86,6 +86,11 @@ local({
 # plan », avec regime_p$raison). Recensement des cat() de ce fichier : c'est le
 # seul qui mêle une valeur marquée (les autres n'impriment que des identifiants,
 # régimes « strict » ou « constat », noms de grandeurs et nombres ASCII).
+# Même limite pour les noms de test (#504) : le nom d'une comparaison à un
+# fichier de référence, construit avec p$description, écrit \u00e0 ; tout autre
+# nom de ce fichier est un littéral ou n'emploie que des valeurs ASCII
+# (recensement : mesure sous LC_ALL=C, en mode verbeux ; seul le nom du test du
+# producteur qui cite « <c3> » en contient).
 cat <- cat_octets
 
 RACINE <- racine_depot()
@@ -1744,7 +1749,7 @@ for (p in plans_reference()) {
                                                            grepl("^sous tol", r$grandeurs$verdict, useBytes = TRUE))),
                                 if (r$entree$differente) ", entrée différente" else "")
   }
-  nom <- sprintf("%s (%s) : comparaison à tests/reference/%s.tsv", id, p$description, id)
+  nom <- sprintf("%s (%s) : comparaison \u00e0 tests/reference/%s.tsv", id, p$description, id)
   present <- file.exists(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))
   # Échec attendu seulement si le fichier est absent : un plan encore listé
   # dont le fichier existe échoue (marque à retirer ; la comparaison devient

@@ -409,6 +409,9 @@ verifier("MOTIF_DUREE_MESUREE : durées reconnues (fin, espace, virgule, parenth
 verifier("MOTIF_DUREE_MESUREE : forme collée, notation scientifique, espace insécable, saut de ligne final ou médian, point-virgule collé reconnus ; entiers, « 1e5 série », « 12s », « 1e-3 sd » écartés",
          all(grepl(MOTIF_DUREE_MESUREE, c("c 1.5s", "c ; 1.5s)", "c 1e-3 s", "c 1.23e-02 s)", "c 1.5E3s", "c 1.5\u00a0s", "c 1.5 s\n", "c 1.5 s.\n", "c 1.5 s \n", "c 1.5s;", "c 1.5 s\nsuite"), useBytes = TRUE)) &&
            !any(grepl(MOTIF_DUREE_MESUREE, c("c 5 s", "c 30 s par appel", "c 12s", "c 1e5 série", "c 1e-3 sd", "c 1.5 s.e.\n", "c 1.5 secondes"), useBytes = TRUE)))
+verifier("MOTIF_DUREE_MESUREE : tabulation et retour chariot en milieu de nom reconnus après la durée (classe médiane ; #507) ; « s » suivi d'une lettre après eux écarté",
+         all(grepl(MOTIF_DUREE_MESUREE, c("c 1.5 s\tsuite", "c 1.5s\tsuite", "c 1.5 s\rsuite", "c 1.5s\rsuite", "c ; 1.5 s\t)"), useBytes = TRUE)) &&
+           !any(grepl(MOTIF_DUREE_MESUREE, c("c 1.5 sé\tsuite", "c 1.5 série\rsuite", "c 5 s\tsuite", "c 5 s\rsuite"), useBytes = TRUE)))
 r <- temoin(c('verifier("durées collée 1.5s ; scientifique 1.2e-3 s", TRUE)', "bilan()"))
 verifier("témoin : durée collée ou en notation scientifique dans un nom -> code non nul",
          r$statut != 0L && any(grepl("durée mesurée", r$sortie, fixed = TRUE, useBytes = TRUE)))
