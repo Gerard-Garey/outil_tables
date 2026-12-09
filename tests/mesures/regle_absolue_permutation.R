@@ -134,6 +134,21 @@
 #  référence est un constat, non une borne démontrée (annotation du
 #  08/12/2026, (j)).
 #
+#  Restitution (#510, étape (2) de B57) : un verdict NA n'est pas admis, il
+#  met la clé en écart (la mesure échoue) et se lit « verdict manquant » et
+#  « NON ÉVALUÉ ! », plan et chemin nommés dans la liste des chemins en écart
+#  ou sans verdict ; « non fini » reste réservé au verdict « écart » dont
+#  l'écart fini est sous la classe. Une classe dont aucune clé n'a d'écart
+#  défini affiche « sans objet », non « -Inf » ; une clé est « sans chemin » si
+#  aucune ligne ne la porte (colonne `lignes`, nombre de lignes de tab497), non
+#  si son écart est non défini. Extension décidée par le mainteneur : les
+#  comptes de verdicts des autres modes (contrôle d'entrée, régime de constat)
+#  lisent aussi un verdict NA sans valeur manquante (%in%, non ==). Fonctions
+#  dans tests/mesures/outils_restitution_permutation.R, éprouvées par
+#  tests/unitaires/test_regle_absolue_permutation.R. Aucun résultat mesuré
+#  n'est changé : la sortie du mode 497 sur les vingt-trois permutations est
+#  identique à celle d'avant, hors empreintes MD5, état de l'arbre et durées.
+#
 #  Usage (depuis la racine du dépôt, locale UTF-8 recommandée) :
 #      LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R [n | 385 | 430 | 431 | 433 | 497 [m]]
 #  n (facultatif) : nombre de graines lues dans GRAINES_PERMUTATION, dans
@@ -228,9 +243,10 @@ if (MODE_497) {
   } else {
     cat(sprintf("Arbre : %s ; état de l'arbre non consigné\n", etat$motif))
   }
-  cat(sprintf("Empreintes MD5 : script %s ; aide outils_etat_arbre.R %s ; outils_reference.R %s ; version de tablexp : %s\n",
+  cat(sprintf("Empreintes MD5 : script %s ; aide outils_etat_arbre.R %s ; aide outils_restitution_permutation.R %s ; outils_reference.R %s ; version de tablexp : %s\n",
               unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "regle_absolue_permutation.R"))),
               unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "outils_etat_arbre.R"))),
+              unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "outils_restitution_permutation.R"))),
               unname(tools::md5sum(file.path(RACINE, "tests", "reference", "outils_reference.R"))),
               as.character(utils::packageVersion("tablexp"))))
   verifier("T0 état de l'arbre consigné (racine du dépôt, git rev-parse HEAD et git status --porcelain réussis ; M760, M770)",
@@ -267,7 +283,7 @@ for (id in names(PLANS)) {
   t0 <- proc.time()[["elapsed"]]
   r <- comparer_references(NOMINAUX[[id]], aplatir_plan(ENTREES[[PLANS[[id]]$entree]], PLANS[[id]]))
   cat(sprintf("Contrôle d'entrée, %s : objet recalculé contre le fichier commité : %s (%d grandeurs, %d identiques ; %.1f s)\n", id,
-              if (r$ok) "OK" else "ECHEC", nrow(r$grandeurs), sum(r$grandeurs$verdict == "identique"),
+              if (r$ok) "OK" else "ECHEC", nrow(r$grandeurs), sum(r$grandeurs$verdict %in% "identique"),
               proc.time()[["elapsed"]] - t0))
   if (!r$ok) ECHECS_ENTREE <- c(ECHECS_ENTREE, id)
 }
@@ -292,8 +308,10 @@ neutraliser <- function(g, nominal) {
 }
 
 # Verdicts comparés sur leur motif ASCII ou aux constantes de l'outillage (un
-# littéral non ASCII de ce fichier n'est pas marqué en locale C).
-admis <- function(v) v == "identique" | grepl("^sous tol", v, useBytes = TRUE)
+# littéral non ASCII de ce fichier n'est pas marqué en locale C) : admis(), et
+# la restitution du mode 497 (#510), sont dans tests/mesures/outils_restitution_permutation.R
+# (un verdict NA n'est pas admis : écart nommé).
+sys.source(file.path(RACINE, "tests", "mesures", "outils_restitution_permutation.R"), envir = globalenv())
 CLES_RESIDUS <- paste0("etapes/validation/resultat/cellules/",
                        c("residu_reponse", "residu_pearson", "residu_deviance", "fluctuation_inf_asymptotique"))
 # Attendus (annotation du 26/11/2026, (g) 4, lus selon l'annotation du
@@ -343,7 +361,7 @@ if (MODE_497) {
   cat("Écart relatif : max |a - b| / max(|a|, |b|) des éléments qui diffèrent (comparer_references()) ; classe exacte : écart nul exigé\n")
   cat(sprintf("%-3s %-12s %-10s %-14s %s\n", "n", "classe", "écart max", "marge", "clé (plans et nombre de chemins ; plan et graine du maximum)"))
   res497 <- data.frame(cle = CLES_497, classe = nom_classe(TOLERANCES[CLES_497]), tol = unname(TOLERANCES[CLES_497]),
-                       ecart = NA_real_, marge = NA_real_, hors = NA, stringsAsFactors = FALSE)
+                       lignes = 0L, ecart = NA_real_, marge = NA_real_, hors = NA, stringsAsFactors = FALSE)
   for (k in seq_along(CLES_497)) {
     x <- tab497[tab497$cle == CLES_497[k], , drop = FALSE]
     pl <- vapply(names(PLANS), function(id) length(unique(x$chemin[x$plan == id])), 1L)
@@ -351,19 +369,17 @@ if (MODE_497) {
       cat(sprintf("%-3d %-12s %-10s %-14s %s : AUCUN CHEMIN dans les plans mesurés\n", k, res497$classe[k], "-", "-", CLES_497[k]))
       next
     }
-    j <- which.max(x$ecart)
-    res497$ecart[k] <- x$ecart[j]
-    # Verdict, non écart : ecart_relatif_max ne compte que les éléments finis (un NA injecté n'y figure pas).
-    res497$hors[k] <- any(!admis(x$verdict))
-    # Chemin en écart : la marge n'a pas de sens (NA, jamais comptée < 10) ; si l'écart fini est sous la classe, c'est un
-    # élément non fini qui met le chemin en écart, et l'écart affiché est « non fini ».
-    res497$marge[k] <- if (res497$tol[k] > 0 && !res497$hors[k] && x$ecart[j] > 0) res497$tol[k] / x$ecart[j] else NA_real_
-    non_fini <- res497$hors[k] && !isTRUE(x$ecart[j] > res497$tol[k])
-    tx <- if (res497$tol[k] == 0) (if (!res497$hors[k]) "exacte : 0 OK" else "ECART NON NUL")
-          else if (res497$hors[k]) "HORS CLASSE !"
-          else if (x$ecart[j] == 0) "infinie (0)" else sprintf("%.3g%s", res497$marge[k], if (res497$marge[k] < 10) " <10 !" else "")
-    cat(sprintf("%-3d %-12s %-10s %-14s %s (%s ; %s, graine %d)\n", k, res497$classe[k],
-                if (non_fini) "non fini" else sprintf("%.3g", x$ecart[j]), tx, CLES_497[k],
+    # Restitution (outils_restitution_permutation.R, #510) : un verdict NA est un écart nommé, un écart non défini se lit « sans objet ».
+    # Verdict, non écart : ecart_relatif_max ne compte que les éléments finis (un NA injecté n'y figure pas). Chemin en écart : la
+    # marge n'a pas de sens (NA, jamais comptée < 10) ; si l'écart fini est sous la classe, c'est un élément non fini (ou un verdict
+    # NA) qui met le chemin en écart, et l'écart affiché est « non fini ».
+    rs <- resumer_cle(x, res497$tol[k])
+    j <- rs$j
+    res497$lignes[k] <- nrow(x)
+    res497$ecart[k] <- rs$ecart
+    res497$hors[k] <- rs$hors
+    res497$marge[k] <- rs$marge
+    cat(sprintf("%-3d %-12s %-10s %-14s %s (%s ; %s, graine %d)\n", k, res497$classe[k], rs$ecart_texte, rs$marge_texte, CLES_497[k],
                 paste(sprintf("%s : %d", names(pl), pl), collapse = ", "), x$plan[j], x$graine[j]))
   }
   # Marge à la classe voisine (1e-12) des dix clés de #496 (décision du mainteneur du 09/12/2026) ; aucune classe n'est changée ici.
@@ -381,23 +397,23 @@ if (MODE_497) {
   cat("\nSynthèse par classe en vigueur (écart max sur les clés de la classe ; marge minimale ; clés de marge < 10) :\n")
   for (cl in unique(res497$classe)) {
     z <- res497[res497$classe == cl, , drop = FALSE]
-    cat(sprintf("  %-12s %2d clé(s) ; écart max %.3g ; marge minimale %s ; marge < 10 : %s\n", cl, nrow(z), max(z$ecart, na.rm = TRUE),
+    cat(sprintf("  %-12s %2d clé(s) ; écart max %s ; marge minimale %s ; marge < 10 : %s\n", cl, nrow(z), texte_ecart_max(z$ecart),
                 if (any(!is.na(z$marge))) sprintf("%.3g", min(z$marge, na.rm = TRUE)) else "sans objet",
                 if (any(!is.na(z$marge) & z$marge < 10)) paste(sub("^table_unique/resultat/", "", z$cle[!is.na(z$marge) & z$marge < 10]), collapse = ", ") else "aucune"))
   }
-  nv <- tab497[!admis(tab497$verdict), , drop = FALSE]
-  cat(sprintf("\nChemins des clés mesurées en écart à leur classe sur au moins une permutation : %d (%s)\n", length(unique(nv$chemin)),
+  nv <- lignes_en_ecart(tab497)
+  cat(sprintf("\nChemins des clés mesurées en écart à leur classe ou sans verdict sur au moins une permutation : %d (%s)\n", length(unique(nv$chemin)),
               if (nrow(nv)) paste(unique(paste(nv$plan, nv$chemin)), collapse = " ; ") else "aucun"))
   cat(sprintf("Clés sans chemin dans les plans mesurés : %d ; clés de marge inférieure à 10 : %d ; clés de classe exacte en écart (verdict) : %d ; différences de structure : %d\n",
-              sum(is.na(res497$ecart)), sum(!is.na(res497$marge) & res497$marge < 10),
+              sum(res497$lignes == 0L), sum(!is.na(res497$marge) & res497$marge < 10),
               sum(res497$tol == 0 & res497$hors %in% TRUE), n_structure))
   # Contrôles de la mesure (marge < 10 : constat imprimé, jamais un échec) : toute clé mesurée a un chemin, toute clé
   # de classe exacte a un verdict admis (un NA ou un écart non fini y est un écart), aucun chemin n'est en écart à sa
   # classe, aucune différence de structure ; sinon bilan() sort avec un code non nul.
-  verifier("mode 497 : clés sans chemin dans les plans mesurés = 0", sum(is.na(res497$ecart)) == 0L)
+  verifier("mode 497 : clés sans chemin dans les plans mesurés = 0", sum(res497$lignes == 0L) == 0L)
   verifier("mode 497 : clés de classe exacte en écart (verdict) = 0", sum(res497$tol == 0 & res497$hors %in% TRUE) == 0L)
   verifier("mode 497 : différences de structure = 0", n_structure == 0L)
-  verifier("mode 497 : chemins des clés mesurées en écart à leur classe = 0", length(unique(nv$chemin)) == 0L)
+  verifier("mode 497 : chemins des clés mesurées en écart ou sans verdict = 0", length(unique(nv$chemin)) == 0L)
   bilan()
   quit(save = "no", status = 0L)
 }
@@ -440,7 +456,7 @@ for (id in names(PLANS)) {
     rc <- comparer_references(NOMINAUX[[id]], g, constats = constats)
     gs <- rs$grandeurs; gc <- rc$grandeurs
     ecart_s <- gs$chemin[!admis(gs$verdict)]
-    ecart_c <- gc$chemin[!(admis(gc$verdict) | gc$verdict == VERDICT_CONSTAT)]
+    ecart_c <- chemins_en_ecart_constat(gc, VERDICT_CONSTAT)
     cause <- sum(gs$type == "double" & startsWith(gs$chemin, PREFIXE_CAUSE_CONSTAT) & gs$n_differents > 0L)
     causes <- c(causes, cause)
     cat(sprintf("%s, graine %d (%.1f s) : neutralisés : %s ; structure : %d ; entrée différente : %s\n", id, graine,
@@ -449,7 +465,7 @@ for (id in names(PLANS)) {
     cat(sprintf("  condition de cause : %d double(s) de %s non identique(s)\n", cause, PREFIXE_CAUSE_CONSTAT))
     cat(sprintf("  strict : %s ; %d chemin(s) en écart : %s\n", if (rs$ok) "OK" else "ECHEC", length(ecart_s), paste(ecart_s, collapse = ", ")))
     cat(sprintf("  constat : %s ; %d constat(s) ; %d chemin(s) en écart : %s\n", if (rc$ok) "OK" else "ECHEC",
-                sum(gc$verdict == VERDICT_CONSTAT), length(ecart_c), paste(ecart_c, collapse = ", ")))
+                sum(gc$verdict %in% VERDICT_CONSTAT), length(ecart_c), paste(ecart_c, collapse = ", ")))
     for (c_ in c(abs_ch, intersect(CLES_RECLASSEES, gs$chemin))) {
       k <- match(c_, gs$chemin)
       absolu <- !is.na(gs$classe_absolue[k])
