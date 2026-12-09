@@ -4574,6 +4574,9 @@ plus grand entier du moteur, générations et âges croissants et
 consécutifs (pour les âges, aux deux formats, la première ligne en défaut
 est signalée, et la borne, motif propre, l'emporte sur la suite quand les
 deux sont en défaut sur cette ligne, comme dans le moteur~; issue~\#283~;
+l'âge en défaut est cité tel qu'écrit dans le fichier, sous les deux
+motifs, jamais en notation scientifique, «~200000~» et non «~2e+05~»~;
+issue~\#290~;
 pour les générations, la borne est testée sur tout l'en-tête avant la
 suite~: le refus est celui du moteur, le motif cité peut différer), une
 cellule par génération, $l_x$ entier en chiffres seuls ou \code{-}, cellule
@@ -4602,7 +4605,12 @@ absent~; ces champs sont inconnus au format~1~; au moins un groupe
 pour la table unique 2024~: pour elle seule, d'identifiant
 \code{table\_unique\_2024} et au format~2, les champs
 \code{Identite-regle} et \code{Identite-ecarts} (ADR 0019, point~7.1)
-sont requis et non vides (\code{aucun} admis) et tiennent lieu du groupe
+sont requis et non vides (\code{aucun} admis), \code{Identite-ecarts}
+portant \code{aucun} seul ou une ligne
+\code{<âge>,<génération>,<cellule table unique>,<cellule calculée>} par
+écart, chacune une seule fois~: une ligne mal formée (\code{aucun} mêlé à
+d'autres lignes en est une) ou déclarée plus d'une fois est un écart~(b),
+que le contrôle~(h) s'exécute ou non (issue~\#290)~; ils tiennent lieu du groupe
 \code{Seconde-source*}, qui n'est plus exigé mais reste contrôlé s'il est
 présent~; ils sont inconnus sur toute autre table. La substitution suit
 l'identifiant, jamais la présence des champs, et n'est acquise qu'avec le
@@ -4659,15 +4667,20 @@ comptant pour 0. Cette convention est celle du producteur, \emph{constatée}
 par l'identité~; elle est propre au script et n'est jamais appliquée par
 le moteur (M464). Les cellules en écart, écrites
 \code{<âge>,<génération>,<cellule table unique>,<cellule calculée>},
-doivent égaler, dans les deux sens, celles du champ
-\code{Identite-ecarts}~; une ligne déclarée deux fois est un écart~(b).
+doivent égaler, dans les deux sens, les lignes bien formées du champ
+\code{Identite-ecarts}, lignes mal formées et doublons relevant de~(b)
+(ci-dessus)~; un champ \code{Identite-ecarts} absent n'est signalé
+qu'en~(b), comme champ requis absent, sans second écart en~(h), et un
+champ vide, qui se lirait comme aucun écart déclaré, est refusé en~(b)
+au motif «~champ vide~» (issue~\#290).
 Le contrôle imprime les décomptes qui en mesurent la portée~: les cellules
 par catégorie (deux valeurs~; \code{-} de TGH05 seul~; \code{-} de TGF05
 seul~; \code{-} des deux), le nombre de cellules où l'arrondi au plus
 proche diffère de la troncature, celui des cellules où la convention
 \code{-}~=~0 donne une valeur nulle, et les onze cellules de~A2. Sur
 l'arbre (sortie de \code{tables\_embarquees.R -{}-sans-installation} du
-15/11/2026)~: catégories 7\,921, 171, 0 et 4\,734 (12\,826 cellules)~;
+15/11/2026, remesurée à l'identique le 09/12/2026 par
+\code{tables\_embarquees.R} sans option, code~0)~: catégories 7\,921, 171, 0 et 4\,734 (12\,826 cellules)~;
 arrondi discriminant sur 3\,205 des 8\,092 cellules à valeur~; 45 des
 171 cellules à \code{-} de TGH05 seul calculées nulles~; 0~écart~; onze
 cellules de A2 égales. Les décalages d'âge déclarés
@@ -4741,13 +4754,20 @@ issue~\#283)~; puis, les tables d'essai rétablies, un écart fictif
 «~\code{60,1950,1,2}~» écrit au champ \code{Identite-ecarts} de la table
 unique de la copie (échec attendu, code~1, avec exactement un écart, sur~(h),
 «~déclaré (Identite-ecarts), non constaté~»~; sans objet si la table
-unique n'est pas déclarée)~; enfin, dans le processus du témoin, le contrôle~(h) sur
+unique n'est pas déclarée)~; puis le même écart écrit deux fois au même
+champ (échec attendu, code~1, avec exactement deux écarts, dans cet
+ordre~: sur~(b), «~déclaré plus d'une fois~», puis sur~(h), le même
+«~déclaré (Identite-ecarts), non constaté~»~; issue~\#290)~; enfin, dans le processus du témoin, le contrôle~(h) sur
 des grilles forgées, dont les décomptes sont calculés à la main dans le
 commentaire du code (aucune table d'essai ne porte l'identifiant de la
 table unique~; les lignes d'écart y sont réécrites «~(écart attendu)~»)~:
 identité exacte admise~; détectés, une cellule changée, un écart déclaré
-non constaté, un écart déclaré deux fois (écart~(b)), une ligne déclarée
-mal formée, un \code{-} de TGF05 seul (h3), la table unique privée de sa
+non constaté, un écart déclaré deux fois et une ligne déclarée mal formée,
+chacun en~(b) seul, le contrôle~(h) ne comparant que les lignes bien
+formées (une ligne mal formée ne masque donc pas un écart constaté,
+signalé non déclaré en~(h)), \code{aucun} mêlé à une ligne (écart~(b)),
+\code{aucun} seul et deux lignes bien formées admis, le champ absent sans
+écart en~(h) et le champ vide refusé en~(b) (issue~\#290), un \code{-} de TGF05 seul (h3), la table unique privée de sa
 dernière ligne ou munie d'un âge de plus (h2), la table unique déclarée
 sans l'une des sources, avec une source sans format déclaré ou sans
 fichier de provenance, une source illisible (h1), une cellule de A2 hors de la grille, ou à \code{-} dans
@@ -4755,7 +4775,11 @@ TGH05 seule, dans TGF05 seule, dans la table unique seule ou dans les
 trois (h4)~; et les champs attendus de~(b)~: \code{Identite-*} sur une
 table d'essai refusés comme inconnus, table unique sans \code{Identite-*}
 ni \code{Seconde-source*} refusée, table unique munie d'\code{Identite-*}
-sans \code{Seconde-source*} admise (issue~\#275)~; le témoin
+sans \code{Seconde-source*} admise (issue~\#275)~; puis, sur des
+fichiers forgés, la suite des âges~: l'âge 200000 hors de la suite cité en
+chiffres aux formats~1 et~2, une suite valide d'âges de six chiffres
+admise aux deux formats, l'âge 3000000000 au-delà de la borne cité en
+chiffres au format~1 (issue~\#290)~; le témoin
 sort avec le code~0 si tous les verdicts sont ceux attendus.
 Les relevés de contre-vérification et l'assemblage des grilles transcrites
 par blocs sont produits \textbf{hors CI} par des scripts R
@@ -4770,7 +4794,24 @@ génération, le script des décomptes de cohérence
 SHA-256, au champ \code{Empreintes-fichiers} du fichier de provenance~; le
 contrôle de la CI vérifie leur identité (point~(c)) et rattache chacun à
 une table (point~(a)), mais ne les exécute pas~: il rejoue la comparaison
-sur les relevés versés.
+sur les relevés versés. Les quatre scripts qui calculent un SHA-256 en R
+(les deux scripts d'assemblage, \code{releves\_couche\_texte\_}\allowbreak
+\code{table\_unique\_2024.R} et \code{controles\_coherence\_generation.R})
+n'en portent plus chacun une copie~: ils sourcent l'exemplaire unique
+\code{sha256\_r\_base.R} (FIPS 180-4, R de base), versé dans le même
+dossier et cherché à côté du script appelant, dont le corps reprend octet
+pour octet celui des quatre copies (issue~\#290). Les sorties des deux
+assemblages, du relevé de la couche texte de la table unique 2024 et des
+décomptes de cohérence, rejouées le 09/12/2026 après ce remplacement,
+sont identiques (\code{cmp}) à celles des versions précédentes
+(\emph{rapporté} par le champ \code{Historique} des trois fichiers de
+provenance concernés). L'utilitaire est cité au champ
+\code{Empreintes-fichiers} de chacune des trois provenances qui citent
+l'un de ces scripts (TGF05, TGH05 et table unique 2024)~: c'est une
+convention, pour que chaque provenance se vérifie seule par
+\code{sha256sum -c}, et non une règle du contrôle, qui vérifie les
+empreintes écrites (point~(c)) et n'exige qu'un rattachement à une table
+au moins (point~(a)).
 \textbf{Décomptes de cohérence des tables de génération} (issue~\#279~;
 spécification d'\code{actuary-approfondi} du 15/11/2026, commentaires de
 l'issue). Le script \code{controles\_coherence\_generation.R}, versé
@@ -4794,7 +4835,11 @@ comparée à $\log(l_x + \frac12)$ (section~\ref{sec:table-reference},
 «~TGF05 et TGH05~», «~Contenu~»)~; (S4)~les médianes, minimum et
 maximum des rapports $q_x/q_{x-1}$, âges 53 à~70, sur les générations
 1940 à~2005 qui portent les âges $x-1$ à~$x+1$, et la médiane de
-$q_{60}/q_{58}$. \textbf{Statuts.} S1 et S2 sont des comparaisons en
+$q_{60}/q_{58}$~; un rapport non fini ($q_{x-1} = 0$, soit
+$l_{x-1} = l_x$, que le format admet) est écarté de la médiane, du
+minimum et du maximum, et signalé avec le nombre et les générations
+écartés (aucun sur les trois fichiers de table~; issue~\#290).
+\textbf{Statuts.} S1 et S2 sont des comparaisons en
 entiers exacts. L'arrondi au plus proche des $l_x$ imprimés, sous lequel
 S2 et S3 classent, est une \emph{hypothèse} sur le producteur pour TGF05
 et TGH05, non vérifiée~; pour la table unique 2024, il est
@@ -4807,7 +4852,9 @@ test joint (marge $m_x = \log(l_x + \frac12) - M_x < -10^{-9}$) est un
 $(i, x, j)$ de largeur $j - i$ minimale, vérifié en entiers exacts,
 $(2l_i - 1)^{j-x}(2l_j - 1)^{x-i} > (2l_x + 1)^{j-i}$, et un défaut sans
 témoin entier fait échouer le script~; une compatibilité ($m_x > 10^{-9}$
-en tout âge hors des sommets de l'enveloppe) est une
+en tout âge hors des sommets de l'enveloppe~; quand tous les âges sont
+des sommets, aucune marge n'est à citer et la sortie le dit, «~aucun âge
+hors des sommets~», issue~\#290) est une
 \emph{approximation numérique à marge certifiée}, sous l'hypothèse,
 non vérifiée, d'une fonction \code{log()} juste à quelques ulps près
 (erreur de $m_x$ de l'ordre de $10^{-12}$)~; une marge
@@ -4827,7 +4874,14 @@ calculés à la main dans le commentaire du code~: un couple incompatible
 ($l = 1000$, 990, 985), une génération en défaut joint seulement ($l =
 1000$, 985, 970, 957, témoin entier sur les quatre âges), le maximum de
 $q_x < 1$ en fraction exacte~; une égalité du critère par couple, qui
-rend le test joint indécis et doit faire échouer le script~; un
+rend le test joint indécis et doit faire échouer le script~; une
+égalité du critère par couple sans indécision ($l = 13$, 7, 5, 4~: deux
+couples compatibles dont un à égalité, comptée à part, ce qui distingue
+$\le$ de $<$, et un défaut joint à 31~ans certifié par le triplet
+30-33)~; $q_x = q_{x-1}$ ($l = 400$, 200, 100~: aucun couple
+décroissant, ce qui distingue $<$ de $\le$, et aucun âge hors des
+sommets)~; des rapports de S4 non finis, \code{NaN} et infini, écartés et
+signalés, et un rapport $q_{60}/q_{58}$ infini (issue~\#290)~; un
 «~--~» intercalé et un $l_x$ croissant, qui doivent être refusés~; code
 de sortie non nul si un cas n'est pas tenu.
 Les comportements du moteur (construction, refus, nom réservé, accesseurs)
@@ -5186,7 +5240,7 @@ embarquées~: témoin d'échec~» (\code{-{}-temoin}) du job «~Locales et
 écritures (R 4.3.3)~», hors liste des batteries & ADR 0018, points~5, 6.1 à 6.3~;
 ADR 0011, annotation du 05/11/2026, (d)~; M447~; issue~\#263~; ADR 0019,
 points~6, 7.1, 7.2, 7.4 et~7.5~; M486~; issues~\#272, \#273, \#275,
-\#283 et~\#284 \\
+\#283, \#284 et~\#290 \\
 \end{longtable}
 \end{center}
 
@@ -12266,7 +12320,9 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
         table est l'assemblage des blocs de la première, par le script hors
         CI \code{tests/contre\_verification/tables/assembler\_tgf05\_tgh05.R}
         (R de base), qui applique M466, refuse toute autre cellule vide ou
-        ligne anormale et contrôle le format~2, et le relevé de la seconde
+        ligne anormale et contrôle le format~2 (rejoué le 09/12/2026, sa
+        fonction SHA-256 remplacée par l'utilitaire commun~: sortie et
+        grilles identiques, section~\ref{sec:scripts-controle}), et le relevé de la seconde
         transcription, assemblé de même, est identique octet pour octet au
         fichier de table~; c'est la grille assemblée qui porte le SHA-256
         (ADR 0019, point~7.2). (b)~Seconde source BO Santé 2007-1,
@@ -12533,7 +12589,9 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
         \code{assembler\_table\_unique\_2024.R} (R de base), qui contrôle le
         gel, A~=~B, la forme des blocs, la seule ligne 121 sans valeur et le
         format~2, et dont le rejeu depuis \code{git archive 272f34e} rend un
-        fichier identique au fichier de table~; le relevé de la
+        fichier identique au fichier de table (rejeux du 15/11/2026 et,
+        sa fonction SHA-256 remplacée par l'utilitaire commun, du
+        09/12/2026~; section~\ref{sec:scripts-controle})~; le relevé de la
         transcription B lui est identique octet pour octet. (b)~Identité
         avec TGH05 et TGF05, en lieu de seconde source (ci-dessus).
         (c)~Couche texte du fac-similé, extraite après le gel et
