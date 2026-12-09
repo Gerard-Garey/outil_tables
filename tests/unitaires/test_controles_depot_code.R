@@ -785,7 +785,27 @@ for (cas in list(
          "  refus_plan <- function(motif, message, details = NULL) refuser(\"plan\", motif, message, details)",
          "  refus_plan(\"a\", paste(\"R\\u00f4le\", x))",
          "}")),
-       motif = "message de refus_plan() non formé par formuler() : paste(")
+       motif = "message de refus_plan() non formé par formuler() : paste("),
+  # Aide de refus à textes par axe (REFUS_TEXTES ; #288) : les textes qu'un
+  # appelant lui passe sont contrôlés à l'appel, en tout fichier de R/.
+  list(nom = "texte « annee » de refuser_table_avec_axe() par paste()",
+       fichiers = list(validation = c(
+         "f <- function(t, cle)",
+         "  refuser_table_avec_axe(t, \"m\", c(annee = paste(\"cle\", cle, \"porte une colonne annee\"),",
+         "                                     generation = formuler(\"y %s\", citer(cle))), list(cle = cle))")),
+       motif = "message de refuser_table_avec_axe() (annee) non formé par formuler() : paste("),
+  list(nom = "texte « generation » de refuser_table_avec_axe() par sprintf()",
+       fichiers = list(simulation = c(
+         "f <- function(t, cause)",
+         "  refuser_table_avec_axe(t, \"m\", c(annee = formuler(\"y %s\", citer(cause)),",
+         "                                     generation = sprintf(\"Loi %s\", cause)), list(cause = cause))")),
+       motif = "message de refuser_table_avec_axe() (generation) non formé par formuler() : sprintf("),
+  list(nom = "textes de refuser_table_avec_axe() passés par un symbole",
+       fichiers = list(positionnement = "f <- function(t, tx) refuser_table_avec_axe(t, \"m\", tx, list())"),
+       motif = "refuser_table_avec_axe() : textes n'est pas c(annee = <message>, generation = <message>) : tx"),
+  list(nom = "textes de refuser_table_avec_axe() sans l'axe generation",
+       fichiers = list(positionnement = "f <- function(t) refuser_table_avec_axe(t, \"m\", c(annee = formuler(\"y\")), list())"),
+       motif = "refuser_table_avec_axe() : textes n'est pas c(annee = <message>, generation = <message>)")
 )) {
   d <- modules_temoins(cas$fichiers)
   verifier(sprintf("messages de refus : échoue sur le témoin « %s »", cas$nom),
@@ -797,6 +817,30 @@ e <- exceptions_temoin("outils.R,f,typeof(x),type R")
 verifier("messages de refus : échoue sur une exception périmée (aucun site)",
          echoue(controle("messages_refus.R", shQuote(d), shQuote(e)), "exception périmée (aucun site) : outils.R, f, typeof(x)"))
 unlink(c(d, e), recursive = TRUE)
+# Même témoins sous GITHUB_ACTIONS=true (annotation ::error en plus, mêmes lignes
+# ECHEC ; M832) ; témoin positif : deux textes formés par formuler() passent,
+# en appel direct et sous if (...) A else B comme aux sites de R/.
+d <- modules_temoins(list(validation = c(
+  "f <- function(t, cle)",
+  "  refuser_table_avec_axe(t, \"m\", c(annee = paste(\"cle\", cle, \"porte une colonne annee\"),",
+  "                                     generation = formuler(\"y %s\", citer(cle))), list(cle = cle))")))
+r <- executer_rscript(file.path(CONTROLES, "messages_refus.R"), c(shQuote(d), shQuote(sans_exception)), env = "GITHUB_ACTIONS=true")
+verifier("messages de refus : témoin des textes de refuser_table_avec_axe() par paste() sous GITHUB_ACTIONS=true : échec, motif cité, ligne ::error présente",
+         echoue(r, "message de refuser_table_avec_axe() (annee) non formé par formuler() : paste(") &&
+           any(grepl("::error title=Messages de refus::", r$sortie, fixed = TRUE)))
+unlink(d, recursive = TRUE)
+d <- modules_temoins(list(positionnement = c(
+  "f <- function(t, cle, v) {",
+  "  if (v)",
+  "    refuser_table_avec_axe(t, \"m\", c(annee = formuler(\"a %s\", citer(cle)), generation = formuler(\"b %s\", citer(cle))),",
+  "                           list(cle = cle))",
+  "  else",
+  "    refuser_table_avec_axe(t, \"m\", c(annee = formuler(\"c %s\", citer(cle)), generation = formuler(\"d %s\", citer(cle))),",
+  "                           list(cle = cle))",
+  "}")))
+verifier("messages de refus : passe sur deux appels de refuser_table_avec_axe() aux textes formés par formuler() (sous if / else)",
+         passe(controle("messages_refus.R", shQuote(d), shQuote(sans_exception))))
+unlink(d, recursive = TRUE)
 # Liste d'exceptions mal formée (ligne en double) : refusée avant l'analyse.
 d <- modules_temoins(list(outils = "f <- function(x) refuser(\"m\", \"a\", formuler(\"x %s\", citer(x)))"))
 e <- exceptions_temoin(c("outils.R,f,typeof(x),type R", "outils.R,f,typeof(x),type R"))

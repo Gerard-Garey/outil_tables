@@ -28,6 +28,8 @@ table_du_catalogue <- tablexp:::table_du_catalogue
 catalogue_tables_embarquees <- tablexp:::catalogue_tables_embarquees
 controler_nom_reserve <- tablexp:::controler_nom_reserve
 lire_tables_embarquees <- tablexp:::lire_tables_embarquees
+lire_fichiers_embarques <- tablexp:::lire_fichiers_embarques
+analyser_table_format2 <- tablexp:::analyser_table_format2
 empreinte_table <- tablexp:::empreinte_table
 refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
 COLONNES <- c("nom", "sexe", "forme_origine", "source", "etat", "motif_refus", "representation", "empreinte")
@@ -84,6 +86,24 @@ verifier("lire_tables_embarquees() : lignes du fichier telles quelles (sans anal
   identical(avec, list(A = list(identifiant = "a", sexe = "H", format = 1L, lignes = c("age,lx", "0,10", "1;x")),
                        B = list(identifiant = "b", sexe = "F", format = 2L, lignes = NULL))) &&
     is.null(sans$A$lignes) && is.null(autre$A$lignes)
+})
+verifier("lire_fichiers_embarques() (lecteur commun, #288) : élément = identifiant, champs demandés dans l'ordre, lignes ; champ non déclaré -> NULL gardé ; lire_tables_embarquees() en est la projection (sexe, format)", {
+  r <- tempfile("racine_"); dir.create(file.path(r, "inst", "extdata", "tables"), recursive = TRUE)
+  on.exit(unlink(r, recursive = TRUE))
+  writeLines(c("age,lx", "0,10"), file.path(r, "inst", "extdata", "tables", "a.csv"))
+  writeLines("Package: tablexp", file.path(r, "DESCRIPTION"))
+  d <- data.frame(nom = c("A", "B"), identifiant = c("a", "b"), sexe = c("H", "F"), format = c(1L, 2L), autre = c("x", "y"),
+                  stringsAsFactors = FALSE)
+  l <- c("age,lx", "0,10")
+  identical(lire_fichiers_embarques(r, d, c("sexe", "autre")),
+            list(A = list(identifiant = "a", sexe = "H", autre = "x", lignes = l),
+                 B = list(identifiant = "b", sexe = "F", autre = "y", lignes = NULL))) &&
+    identical(lire_fichiers_embarques(r, d, character(0)),
+              list(A = list(identifiant = "a", lignes = l), B = list(identifiant = "b", lignes = NULL))) &&
+    identical(lire_fichiers_embarques(r, d, "absent")$A, list(identifiant = "a", absent = NULL, lignes = l)) &&
+    identical(lire_fichiers_embarques(r, d[0L, ], "sexe"), structure(list(), names = character(0))) &&
+    identical(lire_tables_embarquees(r, d), lire_fichiers_embarques(r, d, c("sexe", "format"))) &&
+    identical(tablexp:::lire_decalages_embarques(r, d), lire_fichiers_embarques(r, d, "table"))
 })
 
 # --- construction à l'appel (point 1.3) ------------------------------------------------
@@ -228,6 +248,38 @@ CAS_EN_TETE_2 <- list(
   list("génération au-delà des entiers R", c("age,2147483648", "0,10"), "génération « 2147483648 » supérieure au plus grand entier du moteur (2147483647)"))
 for (cas in CAS_EN_TETE_2)
   verifier(sprintf("format 2 : %s -> table_embarquee_illisible, ligne 1", cas[[1L]]), illisible2(cas[[2L]], 1L, cas[[3L]]))
+# Lecture vectorisée de la grille (#288) : oracle naïf, une cellule après
+# l'autre dans l'ordre colonne (génération, puis âge), sans regroupement ;
+# sur chaque table embarquée de format 2 et sur la grille forgée G.
+lecture_naive2 <- function(l) {
+  g <- as.double(strsplit(l[1L], ",", fixed = TRUE)[[1L]][-1L])
+  age <- generation <- lx <- double(0)
+  for (j in seq_along(g)) for (i in seq_along(l)[-1L]) {
+    v <- strsplit(l[i], ",", fixed = TRUE)[[1L]]
+    if (v[j + 1L] != "-") {
+      age <- c(age, as.double(v[1L])); generation <- c(generation, g[j]); lx <- c(lx, as.double(v[j + 1L]))
+    }
+  }
+  list(age = age, generation = generation, lx = lx)
+}
+FORMAT2 <- Filter(function(e) identical(e$format, 2L), TABLES_EMBARQUEES)
+verifier("format 2 : lecture vectorisée identical() à l'oracle naïf sur chaque table embarquée de format 2 (au moins une) et sur G (valeurs de G calculées à la main)",
+         length(FORMAT2) > 0L &&
+           all(vapply(names(FORMAT2), function(n)
+             identical(analyser_table_format2(FORMAT2[[n]]$lignes, n, tablexp:::fichier_table_embarquee(FORMAT2[[n]]$identifiant)),
+                       lecture_naive2(FORMAT2[[n]]$lignes)), NA)) &&
+           identical(analyser_table_format2(G, "G", "g.csv"), lecture_naive2(G)) &&
+           identical(lecture_naive2(G), list(age = c(2, 3, 1, 2, 0, 1, 2, 3, 4), generation = rep(c(1950, 1951, 1952), c(2L, 2L, 5L)),
+                                             lx = c(800, 700, 900, 850, 1000, 990, 980, 970, 0))))
+verifier("format 2 : plusieurs cellules mal formées dans une ligne -> la première (génération 1951), non la dernière",
+         illisible2(c(G[1:2], "1,-,x,y", G[4:6]), 3L, "ligne « 1,-,x,y », cellule de la génération 1951 mal formée", 1951L))
+verifier("format 2 : première ligne en défaut seule citée (cellule mal formée en ligne 3, une autre en ligne 4)",
+         illisible2(c(G[1:2], "1,-,a,990", "2,b,850,980", G[5:6]), 3L, "ligne « 1,-,a,990 », cellule de la génération 1951 mal formée", 1951L))
+verifier("format 2 : ligne à nombre de cellules faux avant une ligne à cellule mal formée : celle du nombre (ligne 3) ; l'inverse : celle de la cellule (ligne 3)",
+         isTRUE(illisible2(c(G[1:2], "1,-,x", "2,800,y,980", G[5:6]), 3L, "ligne « 1,-,x » à 2 cellule(s) de valeurs au lieu de 3")) &&
+           isTRUE(illisible2(c(G[1:2], "1,-,x,990", "2,800", G[5:6]), 3L, "ligne « 1,-,x,990 », cellule de la génération 1951 mal formée", 1951L)))
+verifier("format 2 : âge mal formé et cellule mal formée dans la même ligne : l'âge (ordre des contrôles : nombre de cellules, âge, cellule)",
+         illisible2(c(G[1:2], "01,-,x,990", G[4:6]), 3L, "ligne « 01,-,x,990 » mal formée (âge)"))
 verifier("format 2 : fichier vide (ligne 1) ; en-tête seul (ligne 2)",
          isTRUE(illisible2(character(0), 1L, "fichier vide, sans en-tête « age,<g_1>,…,<g_n> »")) &&
            isTRUE(illisible2("age,1950", 2L, "aucune ligne de valeurs après l'en-tête")))

@@ -3000,6 +3000,22 @@ axe_temporel_table <- function(t) {
   if (length(a)) a[1L] else NA_character_
 }
 
+# Refus d'une table à axe temporel (ADR 0019, point 2 ; #288), seule
+# définition de la paire de refus lue par les modules qui n'admettent que des
+# tables sans axe (positionnement, validation, cohérence et régularité,
+# simulateur) : l'axe de `t` est lu par axe_temporel_table() ; sans axe, rend
+# NULL, invisible ; sinon refuse, sous `module`, avec le motif, le texte et les
+# détails de l'axe lu. `textes` : vecteur nommé par axe (annee, generation),
+# au libellé de l'appelant, qui n'est évalué que si la table porte un axe ;
+# `details` : détails du refus ; `motifs` : motif par axe, nommé de même
+# (MOTIFS_REFUS_TABLE_AVEC_AXE par défaut ; le simulateur garde loi_invalide).
+MOTIFS_REFUS_TABLE_AVEC_AXE <- c(annee = "table_annee_non_admise", generation = "table_generation_non_admise")
+refuser_table_avec_axe <- function(t, module, textes, details, motifs = MOTIFS_REFUS_TABLE_AVEC_AXE) {
+  axe <- axe_temporel_table(t)
+  if (!is.na(axe)) refuser(module, motifs[[axe]], formuler("%s", textes[[axe]]), details)
+  invisible(NULL)
+}
+
 # Citations des refus de table_reference() (#270, point 1 ; #146, § 2.5) :
 # une seule définition du format. groupes_cites_table() cite le groupe de
 # chaque position : sexe, puis la valeur de l'axe `axe` (NA : aucun ; annee ;
@@ -3662,19 +3678,22 @@ DOSSIER_TABLES_EMBARQUEES <- "inst/extdata/tables"
 fichier_table_embarquee <- function(identifiant) paste0(DOSSIER_TABLES_EMBARQUEES, "/", identifiant, ".csv")
 provenance_table_embarquee <- function(identifiant) paste0(DOSSIER_TABLES_EMBARQUEES, "/", identifiant, ".provenance.dcf")
 
-# Lecture du contenu des tables déclarées (ADR 0018, point 1.2), évaluée une
-# seule fois, par R CMD INSTALL, depuis la racine des sources (répertoire
-# courant ; même constat de plateforme qu'EMPREINTE_CODE, R/rapport.R),
-# contrôlée de façon permanente par tests/controles/tables_embarquees.R,
-# point (g). Fonctions de base seulement : ce fichier est évalué avant
-# R/outils.R (ordre alphabétique, sans champ Collate). Garde sur DESCRIPTION
-# comme empreinte_sources(), récrite ici (`donnees` n'appelle pas `rapport`).
-# Rend une liste nommée par `nom` ; chaque élément porte identifiant, sexe,
-# format (celui de la déclaration, NULL si elle n'en porte pas) et lignes
-# (lignes du fichier, sans analyse, ou NULL si le fichier n'a pas pu être
-# lu). Aucune analyse, aucun contrôle, aucun refus : l'installation
-# n'échoue jamais du fait d'une table (M70).
-lire_tables_embarquees <- function(racine, declarations) {
+# Lecteur commun des fichiers embarqués déclarés (ADR 0018, point 1.2 ; #288),
+# évalué par R CMD INSTALL depuis la racine des sources (répertoire courant ;
+# même constat de plateforme qu'EMPREINTE_CODE, R/rapport.R), contrôlé de
+# façon permanente par tests/controles/tables_embarquees.R, point (g). Fonctions
+# de base seulement : ce fichier est évalué avant R/outils.R (ordre
+# alphabétique, sans champ Collate). Garde sur DESCRIPTION comme
+# empreinte_sources(), récrite ici (`donnees` n'appelle pas `rapport`).
+# `declarations` : data.frame (nom, identifiant, champs) ; `champs` : colonnes
+# de la déclaration reprises dans chaque élément, dans cet ordre (NULL si la
+# déclaration n'en porte pas). Rend une liste nommée par `nom` ; chaque élément
+# porte identifiant, les `champs` et lignes (lignes du fichier, sans analyse,
+# ou NULL si le fichier n'a pas pu être lu). Aucune analyse, aucun contrôle,
+# aucun refus : l'installation n'échoue jamais du fait d'un fichier (M70).
+# Seule lecture des fichiers de tables ; lire_tables_embarquees() et
+# lire_decalages_embarques() n'y ajoutent que leurs champs.
+lire_fichiers_embarques <- function(racine, declarations, champs) {
   description <- file.path(racine, "DESCRIPTION")
   paquet <- if (file.exists(description))
     tryCatch(read.dcf(description, fields = "Package")[1L, 1L], error = function(e) NA_character_)
@@ -3683,12 +3702,19 @@ lire_tables_embarquees <- function(racine, declarations) {
     f <- file.path(racine, fichier_table_embarquee(declarations$identifiant[k]))
     lignes <- if (sources && file.exists(f))
       tryCatch(readLines(f, warn = FALSE), error = function(e) NULL, warning = function(w) NULL)
-    list(identifiant = declarations$identifiant[k], sexe = declarations$sexe[k],
-         format = declarations$format[k], lignes = lignes)
+    declares <- lapply(champs, function(ch) declarations[[ch]][k])
+    names(declares) <- champs
+    c(list(identifiant = declarations$identifiant[k]), declares, list(lignes = lignes))
   })
   names(catalogue) <- declarations$nom
   catalogue
 }
+
+# Lecture du contenu des tables déclarées (ADR 0018, point 1.2) : élément
+# (identifiant, sexe, format, lignes) ; format est celui de la déclaration,
+# NULL si elle n'en porte pas.
+lire_tables_embarquees <- function(racine, declarations)
+  lire_fichiers_embarques(racine, declarations, c("sexe", "format"))
 
 # Catalogue des tables embarquées (ADR 0018, point 1.2) : contenus lus à
 # l'installation, rangés dans la base de chargement différé ; à l'exécution,
@@ -3821,14 +3847,19 @@ analyser_table_format2 <- function(l, nom, fichier) {
     } else {
       corps <- champs[-1L]
       nb <- lengths(corps)
-      age_forme <- vapply(corps, function(v) length(v) >= 1L && grepl(MOTIF_ENTIER_TABLE_EMBARQUEE, v[1L], useBytes = TRUE), NA)
+      # Lecture vectorisée (#288) : les cellules de toutes les lignes mises à
+      # plat, avec la ligne et le rang de chacune, un seul grepl() par motif.
+      plat <- unlist(corps, use.names = FALSE)
+      de_ligne <- rep.int(seq_along(corps), nb)
+      rang <- sequence(nb)
+      age_forme <- logical(length(corps))
+      age_forme[nb >= 1L] <- grepl(MOTIF_ENTIER_TABLE_EMBARQUEE, plat[rang == 1L], useBytes = TRUE)
       # Première cellule mal formée de chaque ligne au bon nombre de cellules
       # (0 : aucune).
-      cellule <- vapply(corps, function(v) {
-        if (length(v) != n + 1L) return(0L)
-        m <- which(!grepl(MOTIF_CELLULE_TABLE_EMBARQUEE, v[-1L], useBytes = TRUE))
-        if (length(m)) m[1L] else 0L
-      }, 0L)
+      cellule <- integer(length(corps))
+      mal <- which(rang >= 2L & (nb == n + 1L)[de_ligne] & !grepl(MOTIF_CELLULE_TABLE_EMBARQUEE, plat, useBytes = TRUE))
+      premiere <- mal[!duplicated(de_ligne[mal])]
+      cellule[de_ligne[premiere]] <- rang[premiere] - 1L
       mal_formee <- which(nb != n + 1L | !age_forme | cellule > 0L)
       if (length(mal_formee)) {
         j <- mal_formee[1L]
@@ -3845,7 +3876,7 @@ analyser_table_format2 <- function(l, nom, fichier) {
                              citer(l[j + 1L]), generation)
         }
       } else {
-        age_txt <- vapply(corps, function(v) v[1L], "")
+        age_txt <- plat[rang == 1L]
         age <- as.double(age_txt)
         hors_suite <- which(age != age[1L] + seq_along(age) - 1L | age > .Machine$integer.max)
         if (length(hors_suite)) {
@@ -3858,8 +3889,7 @@ analyser_table_format2 <- function(l, nom, fichier) {
                      citer(age_txt[j]), citer(age_txt[1L]))
           lu <- l[j + 1L]
         } else {
-          grille <- matrix(unlist(lapply(corps, function(v) v[-1L]), use.names = FALSE), nrow = length(corps),
-                           byrow = TRUE)
+          grille <- matrix(plat[rang >= 2L], nrow = length(corps), byrow = TRUE)
           valeur <- grille != "-"
           sans_valeur <- which(rowSums(valeur) == 0L)
           generation_vide <- which(colSums(valeur) == 0L)
@@ -4148,25 +4178,13 @@ DECLARATIONS_DECALAGES_EMBARQUES <- data.frame(
   table = c("TF 00-02", "TH 00-02"),
   stringsAsFactors = FALSE)
 
-# Lecture du contenu des décalages déclarés, à l'installation, par le
-# mécanisme de lire_tables_embarquees() (ADR 0018, point 1.2 : lignes du
-# fichier, sans analyse, NULL si le fichier n'a pas pu être lu ; garde sur
-# DESCRIPTION ; aucun refus). Rend une liste nommée par `nom` ; chaque élément
-# porte identifiant, table et lignes.
-lire_decalages_embarques <- function(racine, declarations) {
-  description <- file.path(racine, "DESCRIPTION")
-  paquet <- if (file.exists(description))
-    tryCatch(read.dcf(description, fields = "Package")[1L, 1L], error = function(e) NA_character_)
-  sources <- identical(unname(paquet), "tablexp")
-  catalogue <- lapply(seq_len(nrow(declarations)), function(k) {
-    f <- file.path(racine, fichier_table_embarquee(declarations$identifiant[k]))
-    lignes <- if (sources && file.exists(f))
-      tryCatch(readLines(f, warn = FALSE), error = function(e) NULL, warning = function(w) NULL)
-    list(identifiant = declarations$identifiant[k], table = declarations$table[k], lignes = lignes)
-  })
-  names(catalogue) <- declarations$nom
-  catalogue
-}
+# Lecture du contenu des décalages déclarés, à l'installation, par le lecteur
+# commun lire_fichiers_embarques() (ADR 0018, point 1.2 : lignes du fichier,
+# sans analyse, NULL si le fichier n'a pas pu être lu ; garde sur DESCRIPTION ;
+# aucun refus). Rend une liste nommée par `nom` ; chaque élément porte
+# identifiant, table et lignes.
+lire_decalages_embarques <- function(racine, declarations)
+  lire_fichiers_embarques(racine, declarations, "table")
 
 # Catalogue des décalages embarqués : contenus lus à l'installation (ADR 0019,
 # point 6.3) ; l'objet decalages_age est construit à l'appel, par
