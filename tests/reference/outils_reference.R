@@ -139,10 +139,12 @@ TOLERANCES <- c(
   "exposition/parametres/delai_declaration" = 0, "fiche/plan/delai_declaration" = 0,
   "brut/parametres/niveau" = 0, "brut/niveau" = 0, "fiche/hypotheses_brut/niveau" = 0,
   "brut/parametres/tolerance_effectif" = 0, "fiche/hypotheses_brut/tolerance_effectif" = 0,
-  # 1e-14 : arithmétique IEEE de base (point 3.4)
-  "exposition/resultat/exposition/exposition_centrale" = 1e-14,
-  "exposition/resultat/exposition/complement_initial_cellule" = 1e-14,
-  "exposition/resultat/exposition/complement_initial_fenetre" = 1e-14,
+  # 1e-12 : somme d'un grand nombre de termes dont l'ordre suit celui des lignes
+  # reçues (#496, décision du mainteneur du 09/12/2026 ; marge >= 10 à 1e-12
+  # mesurée par tests/mesures/regle_absolue_permutation.R 497, 23 permutations)
+  "exposition/resultat/exposition/exposition_centrale" = 1e-12,
+  "exposition/resultat/exposition/complement_initial_cellule" = 1e-12,
+  "exposition/resultat/exposition/complement_initial_fenetre" = 1e-12,
   # R13 (#169, recette agrégats ; avis d'actuary) : exposition initiale
   # déclarée, sommée par cellule (seam cellules), 1e-14 ; poids des exclusions
   # de l'étape donnees (diagnostic Q6 ; table vide dans R13, sans exclusion) :
@@ -153,8 +155,12 @@ TOLERANCES <- c(
   "donnees/diagnostics/releves/poids_exclusions/evenements" = 0,
   "donnees/diagnostics/releves/poids_exclusions/exposition_centrale" = 1e-14,
   "donnees/diagnostics/releves/poids_exclusions/exposition_initiale" = 1e-14,
-  "brut/resultat/poisson/exposition_centrale" = 1e-14, "brut/resultat/poisson/taux" = 1e-14,
-  "brut/resultat/binomial/exposition_initiale" = 1e-14, "brut/resultat/binomial/taux" = 1e-14,
+  # 1e-12 : somme d'un grand nombre de termes dont l'ordre suit celui des lignes
+  # reçues (#496, décision du mainteneur du 09/12/2026 ; marge >= 10 à 1e-12
+  # mesurée par tests/mesures/regle_absolue_permutation.R 497, 23 permutations)
+  "brut/resultat/poisson/exposition_centrale" = 1e-12, "brut/resultat/poisson/taux" = 1e-12,
+  "brut/resultat/binomial/exposition_initiale" = 1e-12, "brut/resultat/binomial/taux" = 1e-12,
+  # 1e-14 : arithmétique IEEE de base (point 3.4)
   "brut/resultat/kaplan_meier_sauts/age_exact" = 1e-14,
   "brut/resultat/kaplan_meier_sauts/variance_log_survie_cellule" = 1e-14,
   # 1e-12 : fonctions spéciales et libm (point 3.4)
@@ -195,9 +201,12 @@ TOLERANCES <- c(
   "importance_exclusions/resultat/cellules_niveau_b/exposition_jours_retiree" = 0,
   "validation/plage_ages" = 0, "validation/tranches_age" = 0, "validation/niveau" = 0,
   "validation/replications" = 0, "importance_exclusions/niveau" = 0,
-  # 1e-14 : sommes, produits et quotients IEEE sans libm
-  "validation/resultat/cellules/exposition_centrale" = 1e-14,
-  "validation/resultat/cellules/taux_brut" = 1e-14,
+  # 1e-12 : somme d'un grand nombre de termes dont l'ordre suit celui des lignes
+  # reçues (#496, décision du mainteneur du 09/12/2026 ; marge >= 10 à 1e-12
+  # mesurée par tests/mesures/regle_absolue_permutation.R 497, 23 permutations)
+  "validation/resultat/cellules/exposition_centrale" = 1e-12,
+  "validation/resultat/cellules/taux_brut" = 1e-12,
+  # 1e-14 : sommes d'expositions hors de la plage, quotients IEEE sans libm
   "validation/diagnostics/exposition_hors_plage" = 1e-14,
   "importance_exclusions/resultat/retraits/exposition_centrale_retiree" = 1e-14,
   "importance_exclusions/resultat/cellules_niveau_a/exposition_centrale_retiree" = 1e-14,
@@ -376,8 +385,10 @@ TOLERANCES <- c(
   # Avis d'actuary du 12/11/2026 (étape (R) de B19 ; troisième annotation
   # du 11/11/2026, (d)) : doubles de R15 à R17 hors de la liste (e), classés
   # par nature de calcul (point 3.4). Lissage sous (a) seulement (R15).
-  # 1e-14 : poids w = E^i / moyenne de E^i (quotient IEEE).
-  "lissage/resultat/table_lissee/poids" = 1e-14,
+  # poids w = E^i / moyenne de E^i : quotient de sommes d'exposition, d'où 1e-12
+  # (#496, décision du mainteneur du 09/12/2026 ; marge >= 10 à 1e-12 mesurée
+  # par tests/mesures/regle_absolue_permutation.R 497, 23 permutations).
+  "lissage/resultat/table_lissee/poids" = 1e-12,
   # 1e-12 : produits sous (a) seule, jamais itérés (hors du champ de la
   # classe `optimisation`, troisième annotation du 11/11/2026, (c)) ; dix
   # fois l'écart maximal mesuré sous 5 permutations (3,05e-14), avis
