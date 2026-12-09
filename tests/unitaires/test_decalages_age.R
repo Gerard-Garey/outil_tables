@@ -319,7 +319,7 @@ verifier("A3 : catalogue vide : zéro ligne, mêmes colonnes et mêmes types (va
 verifier("A4 : tables_embarquees() ne porte aucun décalage ; table_embarquee() sur un nom de décalages lève table_embarquee_absente ; nom de décalages non réservé aux tables (valeur calculée à la main)", {
   r <- refus_de(table_embarquee("Décalages d'âge TH 00-02"))
   t <- table_reference(data.frame(age = 0:1, sexe = "H", qx = c(0.1, 0.2)), "Décalages d'âge TH 00-02", "importee", "s")
-  identical(names(tables_embarquees()), c("nom", "sexe", "forme_origine", "source", "etat", "motif_refus", "representation",
+  identical(names(tables_embarquees()), c("nom", "sexe", "axe_temporel", "forme_origine", "source", "etat", "motif_refus", "representation",
                                           "empreinte")) &&
     !any(grepl("calage", tables_embarquees()$nom)) && identical(r$motif, "table_embarquee_absente") &&
     inherits(t, "table_reference")

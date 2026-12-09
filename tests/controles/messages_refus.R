@@ -53,7 +53,11 @@
 #       ferait R) est un appel de formuler() ou d'une aide de message, un
 #       symbole dont toutes les affectations le sont, un paramètre de relais,
 #       ou if (...) A else B de telles formes : aucun sprintf(), paste() ni
-#       paste0() ne forme plus un message de refus ;
+#       paste0() ne forme plus un message de refus.
+#       Aide à textes par axe (REFUS_TEXTES, #288) : à chaque appel de
+#       refuser_table_avec_axe(), dans tout fichier de R/, `textes` est un c()
+#       de deux éléments nommés annee et generation, chacun formé comme le
+#       message d'un refus ; le texte relayé par l'aide est une exception ;
 #    4. aides de message : chaque expression rendue (dernière expression du
 #       corps, arguments de return()) est une forme admise de la règle 2 ;
 #    5. exceptions : chacune sert au moins une fois (sinon elle est périmée).
@@ -88,6 +92,14 @@ FORMES <- c("liste_guillemets", "formuler")
 # Refus : nom -> fonction modèle, pour l'appariement des arguments.
 REFUS <- list(refuser = function(module, motif, message, details) NULL,
               refus_tablexp = function(module, motif, message, details) NULL)
+
+# Aide de refus à textes par axe (refuser_table_avec_axe(), module donnees ;
+# #288) : nom -> (modèle, paramètre). Chacun de ses appels, dans tout fichier de
+# R/, passe le paramètre sous la forme c(annee = <message>, generation =
+# <message>), chaque message étant formé comme celui de refuser() (règle 3).
+# Le texte reçu par l'aide, lui, est relayé par une exception d'EXCEPTIONS.
+REFUS_TEXTES <- list(refuser_table_avec_axe = list(
+  modele = function(t, module, textes, details, motifs) NULL, parametre = "textes"))
 
 # Relais locaux d'un refus : fonction (fichier, fonction de premier niveau,
 # nom du relais) dont le paramètre `parametre` porte le message (ou une
@@ -168,6 +180,8 @@ EXCEPTIONS <- exception_lignes(
   c("donnees.R", "preparer_donnees", "sans_objet[[x]]",
     "causes d'un motif non évalué, formées par formuler() dans motifs_non_evalues() (rôles et variable de segmentation de CONDITIONS_EVALUATION_MOTIFS cités par citer(), texte de la transition en gabarit), jointes par « ; » (#404)"),
   c("donnees.R", "preparer_donnees", "vapply(premieres, paste, character(1L), collapse = \", \")", "numéros de ligne (which())"),
+  c("donnees.R", "refuser_table_avec_axe", "textes[[axe]]",
+    "texte relayé par l'aide ; formé par formuler() chez chacun de ses appelants, contrôlé à l'appel (REFUS_TEXTES), #288"),
   c("donnees.R", "table_reference", "paste(utils::head(hors, NB_LIGNES_CITEES), collapse = \", \")", "numéros de ligne (which())"),
   c("donnees.R", "table_reference", "paste(utils::head(melange, NB_LIGNES_CITEES), collapse = \", \")", "années ou générations (as.integer())"),
   c("donnees.R", "table_reference", "paste(utils::head(non_fini, NB_LIGNES_CITEES), collapse = \", \")", "numéros de ligne (which())"),
@@ -486,6 +500,21 @@ analyser <- function(dossier, exceptions) {
                                          substr(texte_expr(r), 1L, 120L)))
       }
     }
+    # Appel d'une aide de REFUS_TEXTES : le paramètre `parametre` est un c()
+    # de deux éléments nommés annee et generation, chacun formé selon la règle 3.
+    controler_textes <- function(e, ctx, ligne, modele, nom, parametre) {
+      compte[["refus"]] <<- compte[["refus"]] + 1L
+      m <- apparier(e, modele, parametre)
+      if (is.null(m)) return(ecart(ligne, ctx$haut, sprintf("%s() sans %s apparié", nom, parametre)))
+      a <- if (is.call(m) && nom_appel(m) == "c") as.list(m)[-1L] else NULL
+      if (is.null(a) || length(a) != 2L || !setequal(names(a), c("annee", "generation")))
+        return(ecart(ligne, ctx$haut, sprintf("%s() : %s n'est pas c(annee = <message>, generation = <message>) : %s", nom,
+                                              parametre, substr(texte_expr(m), 1L, 120L))))
+      for (k in names(a))
+        if (!message_forme(a[[k]], ctx))
+          ecart(ligne, ctx$haut, sprintf("message de %s() (%s) non formé par formuler() : %s", nom, k,
+                                         substr(texte_expr(a[[k]]), 1L, 120L)))
+    }
     visiter <- function(x, ctx, nom_fn = "<anonyme>") {
       if (!is.call(x)) {
         if (is.pairlist(x)) for (i in seq_along(x)) { v <- element(x, i); if (!is.null(v)) visiter(v, ctx) }
@@ -505,6 +534,8 @@ analyser <- function(dossier, exceptions) {
         ligne <- if (n %in% appels$text) ligne_de(n) else NA_integer_
         if (n == "formuler") controler_formuler(x, ctx, ligne)
         if (n %in% names(REFUS)) controler_refus(x, ctx, ligne, REFUS[[n]], n)
+        if (n %in% names(REFUS_TEXTES))
+          controler_textes(x, ctx, ligne, REFUS_TEXTES[[n]]$modele, n, REFUS_TEXTES[[n]]$parametre)
         for (r in relais_de(ctx$haut)) if (!is.null(r$modele) && r$nom == n) controler_refus(x, ctx, ligne, r$modele, n)
       }
       if (n %in% c("<-", "=") && length(x) == 3L && is.symbol(x[[2L]]) && is.call(x[[3L]]) &&

@@ -37,7 +37,9 @@
 #        -releve|-ecarts] complet (point 7.3) ; ces champs sont inconnus au
 #        format 1 ; Identite-regle et Identite-ecarts requis et non vides
 #        (« aucun » admis) pour la seule table d'identifiant
-#        table_unique_2024 au format 2, inconnus partout ailleurs, et tenant
+#        table_unique_2024 au format 2, Identite-ecarts de la forme « aucun »
+#        ou une ligne « <âge>,<génération>,<cellule>,<cellule> » par écart, sans
+#        doublon (écart (b), que (h) s'exécute ou non), inconnus partout ailleurs, et tenant
 #        lieu pour elle seule du groupe Seconde-source* (M486 ; ADR 0018,
 #        point 3.2, et ADR 0019, point 7.1, annotations du 15/11/2026 ;
 #        champs_attendus()) : la substitution suit l'identifiant, jamais la
@@ -60,7 +62,9 @@
 #        ADR 0019, point 7.2) ; au format 2, comparaison à l'acte aux mêmes
 #        conditions qu'une seconde source (point 7.3) ;
 #    (f) catalogue : tables_embarquees() a une ligne par table déclarée, dans
-#        l'ordre, sexe et source de la déclaration, états conformes à (d) ;
+#        l'ordre, sexe et source de la déclaration, axe_temporel du format
+#        déclaré (1 : NA, 2 : « generation » ; ADR 0018, point 8.1 ; #286),
+#        états conformes à (d) ;
 #    (g) installation (point 1.5) : R CMD build de l'arbre, installation de
 #        l'archive sous LC_ALL=C et sous une locale UTF-8, catalogue identique
 #        à celui de (f) et tables accessibles après suppression du dossier
@@ -139,11 +143,14 @@
 #  sur la suite (#283) ; puis, ces tables rétablies, un écart fictif
 #  (60,1950,1,2) écrit dans Identite-ecarts de la table unique (si elle est
 #  déclarée) : un seul écart, « (h) écart 60,1950,1,2 déclaré
-#  (Identite-ecarts), non constaté » ; enfin, dans le processus du témoin,
+#  (Identite-ecarts), non constaté » ; puis le même écart écrit deux fois :
+#  un écart (b) (déclaré plus d'une fois), puis l'écart (h) ; enfin, dans le
+#  processus du témoin,
 #  le contrôle (h) sur des grilles forgées (aucune table d'essai ne porte
 #  l'identifiant de la table unique ; lignes ECART réécrites « (écart
 #  attendu) ») : identité exacte admise ; cellule changée, écart déclaré non
-#  constaté, écart déclaré deux fois (b), ligne déclarée mal formée, « - »
+#  constaté, écart déclaré deux fois (b), ligne déclarée mal formée (b), champ
+#  absent sans doublon de l'écart (b) en (h), « - »
 #  de TGF05 seul (h3), table unique privée de sa dernière ligne ou munie d'un
 #  âge de plus (h2), table unique déclarée sans l'une des sources ou avec une
 #  source sans format déclaré, source sans fichier de provenance, source
@@ -151,7 +158,9 @@
 #  seule, dans TGF05 seule, dans la table unique seule, dans les trois (h4)
 #  détectés ; et les champs attendus de (b) : Identite-* sur
 #  une table d'essai, champs inconnus ; table unique sans Identite-* ni
-#  Seconde-source*, écart (b) ; avec Identite-* sans Seconde-source*, admise.
+#  Seconde-source*, écart (b) ; avec Identite-* sans Seconde-source*, admise ;
+#  enfin, defaut_ages() : des fichiers dont l'âge en défaut a six chiffres
+#  citent cet âge en chiffres (« 200000 », non « 2e+05 »), aux formats 1 et 2.
 #  Les essais
 #  portent les groupes facultatifs Controle-lecture-*
 #  (format 1) et Comparaison-acte-* (format 2), relevé copie de la table,
@@ -181,6 +190,8 @@ DOSSIER_RELEVES <- "tests/contre_verification/tables"
 MOTIF_LIGNE <- "^(0|[1-9][0-9]{0,14}),(0|[1-9][0-9]{0,14})$"
 MOTIF_ENTIER <- "^(0|[1-9][0-9]{0,14})$"
 MOTIF_CELLULE <- "^(0|[1-9][0-9]{0,14}|-)$"
+# Ligne d'Identite-ecarts : <âge>,<génération>,<cellule table unique>,<cellule calculée>.
+MOTIF_ECART_IDENTITE <- "^(0|[1-9][0-9]{0,14}),(0|[1-9][0-9]{0,14}),(0|[1-9][0-9]{0,14}|-),(0|[1-9][0-9]{0,14}|-)$"
 MOTIF_PIECE <- "[a-z0-9]+"
 SUFFIXES_GROUPE <- c("-methode", "-releve", "-ecarts")
 
@@ -257,6 +268,23 @@ sha256 <- function(racine, chemins) {
   r
 }
 
+# Défaut de la suite des âges d'un fichier de table (formats 1 et 2) : `age`,
+# les âges des lignes de valeurs (double), `texte`, les mêmes âges tels
+# qu'écrits dans le fichier (cités tels quels : un double se formaterait en
+# notation scientifique, « 1e+05 » pour 100000). Âge au plus
+# .Machine$integer.max (borne d'analyser_table_format1() et de
+# analyser_table_format2(), R/donnees.R), suite croissante et consécutive ;
+# première ligne en défaut, raison propre pour la borne, qui l'emporte sur la
+# suite. Le numéro de ligne compte l'en-tête. NULL sans défaut.
+defaut_ages <- function(age, texte) {
+  k <- which(age != age[1L] + seq_along(age) - 1L | age > .Machine$integer.max)
+  if (!length(k)) return(NULL)
+  k <- k[1L]
+  if (age[k] > .Machine$integer.max)
+    sprintf("ligne %d : âge %s supérieur au plus grand entier du moteur (%d)", k + 1L, texte[k], .Machine$integer.max)
+  else sprintf("ligne %d : âge %s hors de la suite croissante et consécutive", k + 1L, texte[k])
+}
+
 # Format `format` (1 ou 2, celui de la déclaration) d'un fichier de table ou
 # d'un relevé, sur les octets. Rend list(defaut = texte ou NULL, lignes, ...) :
 # format 1 (ADR 0018, point 2.2) : age, lx ; format 2 (ADR 0019, point 5.2) :
@@ -278,12 +306,8 @@ lire_format <- function(chemin, format) {
   k <- which(!grepl(MOTIF_LIGNE, corps))
   if (length(k)) return(defaut(sprintf("ligne %d « %s » mal formée", k[1L] + 1L, corps[k[1L]])))
   age <- as.double(sub(",.*$", "", corps)); lx <- as.double(sub("^.*,", "", corps))
-  # Âge au plus .Machine$integer.max (borne d'analyser_table_format1(),
-  # R/donnees.R), testé sur la première ligne en défaut avant la suite des âges.
-  k <- which(age != age[1L] + seq_along(age) - 1L | age > .Machine$integer.max)
-  if (length(k)) return(defaut(if (age[k[1L]] > .Machine$integer.max)
-    sprintf("ligne %d : âge %s supérieur au plus grand entier du moteur (%d)", k[1L] + 1L, sub(",.*$", "", corps[k[1L]]), .Machine$integer.max)
-    else sprintf("ligne %d : âge %s hors de la suite croissante et consécutive", k[1L] + 1L, age[k[1L]])))
+  d <- defaut_ages(age, sub(",.*$", "", corps))
+  if (!is.null(d)) return(defaut(d))
   list(defaut = NULL, age = age, lx = lx, lignes = l)
 }
 
@@ -361,12 +385,8 @@ lire_grille <- function(l) {
   if (length(k)) return(defaut(sprintf("ligne %d « %s » mal formée (%d cellule(s) attendues, l_x entier en chiffres seuls ou « - »)",
                                        k[1L] + 1L, l[k[1L] + 1L], n)))
   age <- as.double(vapply(corps, `[`, "", 1L))
-  # Âge au plus .Machine$integer.max (borne d'analyser_table_format2()), même
-  # règle qu'au format 1 : première ligne en défaut, raison propre pour la borne.
-  k <- which(age != age[1L] + seq_along(age) - 1L | age > .Machine$integer.max)
-  if (length(k)) return(defaut(if (age[k[1L]] > .Machine$integer.max)
-    sprintf("ligne %d : âge %s supérieur au plus grand entier du moteur (%d)", k[1L] + 1L, vapply(corps[k[1L]], `[`, "", 1L), .Machine$integer.max)
-    else sprintf("ligne %d : âge %s hors de la suite croissante et consécutive", k[1L] + 1L, age[k[1L]])))
+  d <- defaut_ages(age, vapply(corps, `[`, "", 1L))
+  if (!is.null(d)) return(defaut(d))
   grille <- matrix(unlist(lapply(corps, `[`, -1L), use.names = FALSE), nrow = length(corps), byrow = TRUE)
   k <- which(rowSums(grille != "-") == 0L)
   if (length(k)) return(defaut(sprintf("ligne %d : ligne sans valeur (âge %.0f)", k[1L] + 1L, age[k[1L]])))
@@ -549,6 +569,21 @@ identite_table_unique <- function(u, h, f, a2 = CELLULES_A2) {
        h_tiret_nulles = sum(vh == "-" & vf != "-" & calcule == "0"), a2 = a2)
 }
 
+# Contrôle (b) du champ Identite-ecarts de la table `nom` (`champs` : sa
+# provenance lue), indépendant de (h) : une ligne mal formée (hors de
+# MOTIF_ECART_IDENTITE ; « aucun » mêlé à d'autres lignes en est une) ou
+# déclarée plus d'une fois est un écart (b), que (h) s'exécute ou non. Champ
+# absent : signalé par champs_table() (champ requis absent), sans autre écart.
+controler_ecarts_identite <- function(nom, champs) {
+  declares <- ecarts_declares(valeur(champs, "Identite-ecarts"))
+  if (length(declares) == 1L && is.na(declares)) return(invisible())
+  for (x in unique(declares[!grepl(MOTIF_ECART_IDENTITE, declares)]))
+    ecart("b", sprintf("%s : écart déclaré mal formé « %s » (Identite-ecarts ; « <âge>,<génération>,<cellule table unique>,<cellule calculée> » attendu)", nom, x))
+  for (x in unique(declares[duplicated(declares)]))
+    ecart("b", sprintf("%s : écart %s déclaré plus d'une fois (Identite-ecarts)", nom, x))
+  invisible()
+}
+
 # Contrôle (h) d'un arbre. `grilles` : par identifiant déclaré, list(nom,
 # format, tab (lire_format()), champs (provenance), provenance (FALSE si le
 # fichier de provenance est absent)). Sans objet si table_unique_2024 n'est
@@ -582,11 +617,14 @@ controler_identite <- function(grilles, a2 = CELLULES_A2) {
   cat(sprintf("     convention « - » = 0 : h_tiret_seul %d, dont %d calculée(s) nulle(s) et %d non nulle(s)\n",
               r$categories[["h_tiret_seul"]], r$h_tiret_nulles, r$categories[["h_tiret_seul"]] - r$h_tiret_nulles))
   for (d in r$defauts) ecart("h", d)  # h3, h4
+  # Comparaison aux seules lignes bien formées d'Identite-ecarts ; champ absent,
+  # lignes mal formées et doublons sont des écarts (b), controler_ecarts_identite()
+  # (comme (d) et (e), qui passent au suivant sur un champ absent). Champ vide :
+  # « Identite-ecarts: » se lit comme aucun écart déclaré (ecarts_declares()) ;
+  # (h) ne le voit pas, (b) le refuse (champs_vides(), « champ vide »).
   declares <- ecarts_declares(valeur(gu$champs, "Identite-ecarts"))
-  if (length(declares) == 1L && is.na(declares)) ecart("h", sprintf("%s : champ Identite-ecarts absent", gu$nom))
-  else {
-    for (x in unique(declares[duplicated(declares)]))
-      ecart("b", sprintf("%s : écart %s déclaré plus d'une fois (Identite-ecarts)", gu$nom, x))
+  if (!(length(declares) == 1L && is.na(declares))) {
+    declares <- declares[grepl(MOTIF_ECART_IDENTITE, declares)]
     for (x in setdiff(r$ecarts, declares)) ecart("h", sprintf("écart %s constaté, non déclaré (Identite-ecarts)", x))
     for (x in setdiff(declares, r$ecarts)) ecart("h", sprintf("écart %s déclaré (Identite-ecarts), non constaté", x))
     if (setequal(r$ecarts, declares)) cat(sprintf("     %d écart(s), égaux aux écarts déclarés\n", length(r$ecarts)))
@@ -668,6 +706,7 @@ controler <- function(racine, installation = TRUE) {
     groupes <- ct$groupes; connus <- ct$connus
     format2 <- identical(fmt, 2L)
     for (x in champs_vides(ch, connus)) ecart("b", sprintf("%s : champ vide %s", nom, x))
+    if ("Identite-ecarts" %in% connus) controler_ecarts_identite(nom, ch)
     controle_lecture <- c("Controle-lecture-releve", "Controle-lecture-ecarts", "Controle-lecture-methode")
     if (any(controle_lecture %in% n) && !all(controle_lecture %in% n))
       ecart("b", sprintf("%s : champs Controle-lecture-* incomplets (releve, ecarts et methode vont ensemble)", nom))
@@ -928,6 +967,7 @@ controler <- function(racine, installation = TRUE) {
     else {
       if (!identical(catalogue$sexe, decl$sexe)) ecart("f", "tables_embarquees()$sexe différent de la déclaration")
       if (!identical(catalogue$source, sprintf("%s/%s.provenance.dcf", DOSSIER_TABLES, decl$identifiant))) ecart("f", "tables_embarquees()$source différent des chemins de provenance")
+      if (!identical(catalogue$axe_temporel, ifelse(decl$format == 2L, "generation", NA_character_))) ecart("f", "tables_embarquees()$axe_temporel différent de l'axe du format déclaré (1 : NA, 2 : generation)")
       for (nom in names(etats)) {
         e <- catalogue$etat[catalogue$nom == nom]
         if (!identical(e, etats[[nom]])) ecart("f", sprintf("%s : état « %s » dans tables_embarquees(), « %s » attendu par sa provenance", nom, e, etats[[nom]]))
@@ -962,8 +1002,8 @@ releve_acces <- function() {
     if (inherits(x, "refus_tablexp")) paste("refus", x$motif) else sprintf("objet %d lignes", nrow(x))
   }, "")
   d <- decalages_embarques()
-  c(sprintf("%s|%s|%s|%s|%s|%s|%s|%s", t$nom, t$sexe, t$forme_origine, t$source, t$etat, t$motif_refus,
-            t$representation, t$empreinte), unname(acces),
+  c(sprintf("%s|%s|%s|%s|%s|%s|%s|%s|%s", t$nom, t$sexe, t$axe_temporel, t$forme_origine, t$source, t$etat,
+            t$motif_refus, t$representation, t$empreinte), unname(acces),
     sprintf("%s|%s|%s|%s|%s|%s|%s|%s", d$nom, d$table, d$age_min, d$age_max, d$decalage, d$source, d$representation,
             d$empreinte))
 }
@@ -1425,18 +1465,69 @@ temoin <- function(racine) {
                   sub("^ +", "", attendu9)))
       ok <- FALSE
     }
+    # Même champ, la ligne écrite deux fois : écart (b) de la boucle (b) de
+    # controler() (controler_ecarts_identite(), indépendant de (h)), puis, de
+    # (h), l'écart déclaré non constaté une seule fois ; aucun autre.
+    vider_champ(f_pu, "^Identite-ecarts:", "Identite-ecarts: 60,1950,1,2\n 60,1950,1,2")
+    cat(sprintf("\n== 9 bis. %s.provenance.dcf, Identite-ecarts : « 60,1950,1,2 » écrit deux fois : échec attendu, un écart (b) puis un écart (h)\n", id_u))
+    r9b <- lancer("--sans-installation")
+    cat(sub("^::error", "(échec attendu) error", r9b$sortie), sep = "\n")
+    ecarts9b <- grep("ECART (", r9b$sortie, fixed = TRUE, value = TRUE)
+    attendus9b <- c(sprintf("  ECART (b) %s : écart 60,1950,1,2 déclaré plus d'une fois (Identite-ecarts)", decl$nom[decl$identifiant == id_u]),
+                    attendu9)
+    if (r9b$statut != 1L || length(ecarts9b) != 2L || !identical(lapply(ecarts9b, charToRaw), lapply(attendus9b, charToRaw))) {
+      cat(sprintf("ECHEC du témoin : code %d (1 attendu), %d écart(s), attendus : %s\n", r9b$statut, length(ecarts9b),
+                  paste(sub("^ +", "", attendus9b), collapse = " ; ")))
+      ok <- FALSE
+    }
   } else cat(sprintf("\n== 9. %s non déclarée : écart fictif d'Identite-ecarts sans objet\n", id_u))
   unlink(arbre, recursive = TRUE)
   cat("\n== 10. contrôle (h) et champs attendus de (b), dans ce processus, sur des grilles et des noms de champs forgés\n")
   if (!temoin_identite()) ok <- FALSE
+  cat("\n== 11. suite des âges (defaut_ages()), dans ce processus, sur des fichiers forgés d'âges de six chiffres\n")
+  if (!temoin_ages()) ok <- FALSE
   if (ok) cat(paste("\nTémoin : arbre intact admis ; l_x changé d'une unité détecté sur (c), (d) et (e), code 1 ;",
                     "paires d'un refus attendu discordantes détectées sur (d), code 1 ; de même au format 2 ;",
                     "décalage changé d'une unité détecté sur (c), (d) et (e) au format 3, code 1 ;",
                     "champs Ages, Generations, Controle-lecture-ecarts, Comparaison-acte-ecarts et Seconde-source-essai-ecarts vidés détectés sur (b), code 1 ;",
                     "âge au-delà de .Machine$integer.max détecté sur (b) aux formats 1 et 2, code 1 ;",
-                    "contrôle (h) exécuté sur l'arbre intact ; écart fictif d'Identite-ecarts détecté seul sur (h), code 1 ;",
+                    "contrôle (h) exécuté sur l'arbre intact ; écart fictif d'Identite-ecarts détecté seul sur (h), code 1 ; écrit deux fois, détecté en (b) puis en (h), code 1 ;",
+                    "âge de suite cité en chiffres (jamais « 2e+05 ») aux formats 1 et 2 ;",
                     "identité de la table unique (h) admise exacte, ses défauts (h1 à h4, écarts constatés ou déclarés) détectés ; Identite-* inconnus hors de la table unique,",
                     "requis pour elle et tenant lieu de seconde source.\nOK\n"))
+  ok
+}
+
+# Témoin de defaut_ages(), dans ce processus : fichiers forgés dont l'âge de la
+# ligne en défaut a six chiffres (200000 : as.character(200000) donne
+# « 2e+05 »), aux formats 1 et 2 ; suite valide sans défaut ; borne du moteur.
+temoin_ages <- function() {
+  ok <- TRUE
+  verifier <- function(obtenu, attendu, cas) {
+    if (!identical(obtenu, attendu)) {
+      cat(sprintf("ECHEC du témoin (âges) : %s\n    attendu : %s\n    obtenu : %s\n", cas, paste(attendu, collapse = " | "),
+                  paste(obtenu, collapse = " | ")))
+      ok <<- FALSE
+    }
+  }
+  lire <- function(lignes, format) {
+    f <- tempfile(fileext = ".csv"); on.exit(unlink(f))
+    ecrire_lignes(lignes, f)
+    lire_format(f, format)$defaut
+  }
+  verifier(lire(c("age,lx", "100000,100", "200000,90"), 1L), "ligne 3 : âge 200000 hors de la suite croissante et consécutive",
+           "format 1, âge 200000 hors de la suite")
+  verifier(lire(c("age,1950", "100000,1000", "200000,990"), 2L), "ligne 3 : âge 200000 hors de la suite croissante et consécutive",
+           "format 2, âge 200000 hors de la suite")
+  verifier(lire(c("age,lx", "100000,100", "100001,90"), 1L), NULL, "format 1, suite valide de six chiffres")
+  verifier(lire(c("age,1950", "100000,1000", "100001,990"), 2L), NULL, "format 2, suite valide de six chiffres")
+  verifier(lire(c("age,lx", "0,100", "3000000000,90"), 1L),
+           sprintf("ligne 3 : âge 3000000000 supérieur au plus grand entier du moteur (%d)", .Machine$integer.max),
+           "format 1, borne du moteur citée en chiffres")
+  verifier(defaut_ages(c(2, 3, 5), c("2", "3", "5")), "ligne 4 : âge 5 hors de la suite croissante et consécutive",
+           "defaut_ages(), suite rompue")
+  verifier(defaut_ages(c(2, 3, 4), c("2", "3", "4")), NULL, "defaut_ages(), suite valide")
+  if (ok) cat("  (âges) témoin : âge de suite cité en chiffres aux formats 1 et 2, suite valide admise, borne du moteur citée\n")
   ok
 }
 
@@ -1491,12 +1582,36 @@ temoin_identite <- function() {
   verifier(essai(gu_change), "(h) écart 1,1950,14,15 constaté, non déclaré (Identite-ecarts)", "cellule changée")
   verifier(essai(gu, declares = "1,1950,14,15"), "(h) écart 1,1950,14,15 déclaré (Identite-ecarts), non constaté",
            "écart déclaré non constaté")
-  # Écart déclaré deux fois : écart (b), l'écart lui-même étant constaté et
-  # déclaré ; ligne déclarée mal formée : déclarée, non constatée.
-  verifier(essai(gu_change, declares = "1,1950,14,15\n1,1950,14,15"),
-           "(b) UNIQUE : écart 1,1950,14,15 déclaré plus d'une fois (Identite-ecarts)", "écart déclaré deux fois")
-  verifier(essai(gu, declares = "1;1950;14;15"), "(h) écart 1;1950;14;15 déclaré (Identite-ecarts), non constaté",
+  # Écart déclaré deux fois et ligne déclarée mal formée : écarts (b) de
+  # controler_ecarts_identite(), indépendants de (h) (qui compare aux seules
+  # lignes bien formées, l'écart déclaré deux fois étant constaté et déclaré).
+  # Champ absent : aucun écart ni en (b) (champs_table() le signale) ni en (h).
+  # Champ vide : (h) ne le voit pas, champs_vides() le refuse en (b) (R4).
+  essai_b <- function(declares) {
+    ecarts <<- character(0)
+    sortie <- utils::capture.output(controler_ecarts_identite("UNIQUE", list(`Identite-ecarts` = declares)))
+    cat(sub("^  ECART ", "  (écart attendu) ", sortie), sep = "\n")
+    e <- ecarts; ecarts <<- character(0); e
+  }
+  doublon <- "1,1950,14,15\n1,1950,14,15"
+  forme <- "1;1950;14;15"
+  verifier(essai(gu_change, declares = doublon), character(0), "écart déclaré deux fois : (h) seul")
+  verifier(essai_b(doublon), "(b) UNIQUE : écart 1,1950,14,15 déclaré plus d'une fois (Identite-ecarts)", "écart déclaré deux fois")
+  verifier(essai(gu, declares = forme), character(0), "ligne déclarée mal formée : (h) seul")
+  verifier(essai_b(forme),
+           sprintf("(b) UNIQUE : écart déclaré mal formé « %s » (Identite-ecarts ; « <âge>,<génération>,<cellule table unique>,<cellule calculée> » attendu)", forme),
            "ligne déclarée mal formée")
+  verifier(essai(gu_change, declares = forme), "(h) écart 1,1950,14,15 constaté, non déclaré (Identite-ecarts)",
+           "ligne mal formée, écart constaté non déclaré")
+  verifier(essai_b("aucun\n1,1950,14,15"),
+           "(b) UNIQUE : écart déclaré mal formé « aucun » (Identite-ecarts ; « <âge>,<génération>,<cellule table unique>,<cellule calculée> » attendu)",
+           "« aucun » mêlé à une ligne")
+  verifier(essai_b("aucun"), character(0), "« aucun » seul")
+  verifier(essai_b("1,1950,14,15\n2,1951,-,3"), character(0), "deux lignes bien formées, dont une cellule « - »")
+  verifier(essai(gu, declares = NA_character_), character(0), "champ Identite-ecarts absent : aucun écart (h)")
+  verifier(essai_b(NA_character_), character(0), "champ Identite-ecarts absent : aucun écart (b) de forme")
+  verifier(essai(gu, declares = ""), character(0), "champ Identite-ecarts vide : (h) ne le voit pas")
+  verifier(champs_vides(list(`Identite-ecarts` = ""), CHAMPS_IDENTITE), "Identite-ecarts", "champ Identite-ecarts vide : refusé en (b)")
   # (2, 1951) : H 5, F « - » (compté 0) : 15, soit 3. Cellule tenant lieu de
   # A2 : « - » dans TGF05 seule (h3 et h4).
   gh2 <- grille(c("age,1950,1951,1952", "0,1000,1000,1000", "1,11,-,900", "2,-,5,800"))
@@ -1548,8 +1663,8 @@ temoin_identite <- function() {
            "table unique sans Identite-* ni Seconde-source*")
   verifier(champs_table(c(base2, CHAMPS_IDENTITE), ids[["unique"]], 2L)$defauts, character(0),
            "table unique avec Identite-*, sans Seconde-source*")
-  if (ok) cat(paste("  (h) témoin : identité exacte admise ; cellule changée, écart déclaré non constaté, écart déclaré deux fois,",
-                    "ligne déclarée mal formée, « - » de TGF05 seul, table unique privée de sa dernière ligne ou munie d'un âge",
+  if (ok) cat(paste("  (h) témoin : identité exacte admise ; cellule changée, écart déclaré non constaté, écart déclaré deux fois (b),",
+                    "ligne déclarée mal formée (b), champ Identite-ecarts absent sans second écart (h), vide refusé en (b), « - » de TGF05 seul, table unique privée de sa dernière ligne ou munie d'un âge",
                     "de plus, table unique sans ses deux sources au format 2, source sans format déclaré, sans fichier de provenance",
                     "ou illisible, cellules",
                     "de A2 hors de la grille ou à « - » dans une, ou dans les trois grilles détectés ; Identite-* inconnus hors",

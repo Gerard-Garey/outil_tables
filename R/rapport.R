@@ -798,7 +798,10 @@ element_table_fiche <- function(t) {
 # Catalogue des tables embarquées (ADR 0018, point 8), à partir des contenus
 # `catalogue` (TABLES_EMBARQUEES par défaut, injecté par les tests, M247) :
 # data.frame nu, une ligne par table déclarée, dans l'ordre de la
-# déclaration ; colonnes nom, sexe (modalité déclarée), forme_origine,
+# déclaration ; colonnes nom, sexe (modalité déclarée), axe_temporel (NA pour
+# une table du moment, annee ou generation ; lu sur le format déclaré par
+# AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE, donc défini aussi pour une table
+# refusée ; #286), forme_origine,
 # source (chemin du fichier de provenance), etat (admise ou refusee),
 # motif_refus (NA si admise), representation (REPRESENTATION_TABLE),
 # empreinte (empreinte de table, NA si refusée). L'état se calcule en
@@ -813,13 +816,14 @@ catalogue_tables_embarquees <- function(catalogue = TABLES_EMBARQUEES) {
     refusee <- inherits(t, "refus_tablexp")
     if (refusee && t$motif %in% c("table_embarquee_absente", "table_embarquee_illisible")) stop(t)
     list(sexe = catalogue[[nom]][["sexe"]],
+         axe_temporel = AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE[[as.character(catalogue[[nom]][["format"]])]],
          source = provenance_table_embarquee(catalogue[[nom]][["identifiant"]]),
          etat = if (refusee) "refusee" else "admise",
          motif_refus = if (refusee) t$motif else NA_character_,
          empreinte = if (refusee) NA_character_ else empreinte_table(t))
   })
   champ <- function(k) vapply(lignes, function(l) l[[k]], "")
-  data.frame(nom = noms, sexe = champ("sexe"), forme_origine = rep("lx", length(noms)), source = champ("source"),
+  data.frame(nom = noms, sexe = champ("sexe"), axe_temporel = champ("axe_temporel"), forme_origine = rep("lx", length(noms)), source = champ("source"),
              etat = champ("etat"), motif_refus = champ("motif_refus"),
              representation = rep(REPRESENTATION_TABLE, length(noms)), empreinte = champ("empreinte"),
              stringsAsFactors = FALSE)

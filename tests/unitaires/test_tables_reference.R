@@ -1017,3 +1017,35 @@ verifier("F graphe d'appels : aucune arête de donnees vers rapport (empreinte_t
   a <- g$analyser_modules(file.path(RACINE, "R"))
   !length(a$defauts) && !any(a$aretes$de == "donnees" & a$aretes$vers == "rapport")
 })
+
+# Refus factorisé d'une table à axe temporel (#288) : refuser_table_avec_axe(),
+# module donnees, lit l'axe par axe_temporel_table(). Valeurs calculées à la main.
+local({
+  refuser_table_avec_axe <- tablexp:::refuser_table_avec_axe
+  mk <- function(col) table_reference(data.frame(age = rep(0:1, 2L), sexe = "ensemble", qx = 0.01,
+                                                 setNames(list(rep(2000:2001, each = 2L)), col)),
+                                      "essai", "importee", "test")
+  ta <- mk("annee"); tg <- mk("generation")
+  tx <- structure(data.frame(age = 0:1, sexe = "H", qx = 0.01, generation = 1950L, annee = 2000L),
+                  class = c("table_reference", "data.frame"))
+  sans <- table_reference(data.frame(age = 0:1, sexe = "ensemble", qx = 0.01), "essai", "importee", "test")
+  tx_ <- c(annee = "texte annee", generation = "texte generation")
+  verdict <- function(r, module, motif, texte, details)
+    !is.null(r) && identical(r$module, module) && identical(r$motif, motif) && identical(conditionMessage(r), texte) &&
+      identical(r$details, details)
+  verifier("refuser_table_avec_axe() : table à annee -> refus table_annee_non_admise, texte de l'axe, module et details de l'appelant",
+           verdict(refus_de(refuser_table_avec_axe(ta, "mod", tx_, list(cle = "k"))), "mod", "table_annee_non_admise",
+                   "texte annee", list(cle = "k")))
+  verifier("refuser_table_avec_axe() : table de génération -> table_generation_non_admise, texte de la génération",
+           verdict(refus_de(refuser_table_avec_axe(tg, "mod", tx_, list(cle = "k"))), "mod", "table_generation_non_admise",
+                   "texte generation", list(cle = "k")))
+  verifier("refuser_table_avec_axe() : objet aux colonnes generation et annee -> lu comme table à annee (axe_temporel_table())",
+           verdict(refus_de(refuser_table_avec_axe(tx, "mod", tx_, list())), "mod", "table_annee_non_admise", "texte annee", list()))
+  verifier("refuser_table_avec_axe() : motifs de l'appelant (simulateur : loi_invalide pour les deux axes)",
+           verdict(refus_de(refuser_table_avec_axe(tg, "simulation", tx_, list(cause = "d"), c(annee = "loi_invalide", generation = "loi_invalide"))),
+                   "simulation", "loi_invalide", "texte generation", list(cause = "d")))
+  verifier("refuser_table_avec_axe() : table sans axe -> NULL invisible, texte non évalué (paresseux)", {
+    v <- withVisible(refuser_table_avec_axe(sans, "mod", stop("texte évalué"), stop("détails évalués")))
+    is.null(v$value) && !v$visible
+  })
+})

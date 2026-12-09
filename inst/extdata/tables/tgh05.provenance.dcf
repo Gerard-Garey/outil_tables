@@ -369,9 +369,10 @@ Empreintes-fichiers:
  cb6ad2b740f151b3e8ee6689dafb979b630e4ab6209873249445edba0a7d9dc4  tests/contre_verification/tables/tgh05.transcription_b.csv
  cb6ad2b740f151b3e8ee6689dafb979b630e4ab6209873249445edba0a7d9dc4  tests/contre_verification/tables/tgh05.seconde_source_bo.csv
  cb6ad2b740f151b3e8ee6689dafb979b630e4ab6209873249445edba0a7d9dc4  tests/contre_verification/tables/tgh05.comparaison_acte.csv
- 0babb8013717fd1c00952cd5a9b60abb62dcee3a179c168b5848dc5318c3f432  tests/contre_verification/tables/assembler_tgf05_tgh05.R
+ a16afe0d103d087ce4c778819e0456e6b70b9b774376b5d143a00732183ef83a  tests/contre_verification/tables/assembler_tgf05_tgh05.R
  9f848753cbdfad9734b89a763c85d0e4c29a3f9e8d09abd88d6d72c06fea0af7  tests/contre_verification/tables/releves_couche_texte_tgf05_tgh05.R
- 0b866d8f7efa9c0d6e2fd0fb9e0c73ef05a6c0391580daecc7b168293e600850  tests/contre_verification/tables/controles_coherence_generation.R
+ 7801d76a4d775dc4e2addc46ac745023a5462c6e8a8c3e4274aaff1d0a451ab9  tests/contre_verification/tables/controles_coherence_generation.R
+ 18709b2284d96290c777ec4a3f44e563bd3d97407de3eef1f2f63d989b88b2a7  tests/contre_verification/tables/sha256_r_base.R
  2e34890188164d547ea2a16e646afa25f2289e6f48310e37dbe410195ab79b56  docs/sources/jo_2015-12-29_n301_texte35.pdf
  14e9711f5132198d5f61d807049d41920bec5bf49b292896e579481418cab4f9  docs/sources/jo_2006-08-26_n197_texte11.pdf
  0baeb0a75d45bd51a4e1e687d968079fabe441e75df82b2da3f0b874c32436d8  docs/sources/bo_sante_2007-1_annonce58_impression_2026-11-13.pdf
@@ -388,3 +389,11 @@ Empreintes-hors-depot:
 Representation: tablexp table 1
 Empreinte-table: 65a4862cbfc920662b4fae7087cda2f0
 Visa: 2026-11-13, mainteneur, https://github.com/Gerard-Garey/outil_tables/pull/271#issuecomment-6866147841 (M473)
+Historique: 09/12/2026 (#290) : Empreintes-fichiers mis à jour pour
+ assembler_tgf05_tgh05.R (0babb801… -> a16afe0d…) et
+ controles_coherence_generation.R (0b866d8f… -> 7801d76a…), dont la fonction
+ SHA-256 est remplacée par le source() de sha256_r_base.R (corps identique,
+ cmp), épinglé ; rejeu du 09/12/2026 sur les blocs A et B de b949ced :
+ sortie standard et grilles identiques octet pour octet (cmp) à celles de la
+ version précédente et au fichier de table ; décomptes de
+ controles_coherence_generation.R identiques (cmp).

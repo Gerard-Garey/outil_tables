@@ -448,3 +448,7 @@ Rédigée par `architect-approfondi` à l'étape (0′) de `claude/fermeture` (B
 Issues : #430. Décisions M648. ADR 0020 ; ADR 0007 et 0017 (annotations du même jour). Branche `claude/fermeture`, PR #429.
 
 *Acceptation du 01/12/2026* (étape (0′) de B46, par `architect-approfondi`, tête `3763959`) : l'ADR 0020 est **accepté** par le mainteneur (M652) ; la présente annotation **prend effet** à cette date, sans changement. Décision M652.
+
+*Mention datée du 9 décembre 2026 (`architect-approfondi`, consignation de fin de B56, étape (8), sur `50de96b`) — annotation du 13/11/2026, (c) : `tables_embarquees()` rend neuf colonnes depuis #286.* Rien de ce qui précède n'est réécrit. La phrase « elle rend huit colonnes (`nom`, `sexe`, `forme_origine`, `source`, `etat`, `motif_refus`, `representation`, `empreinte`) » décrit l'état du 13/11/2026 ; elle se lit avec l'ADR 0018, annotation du 9 décembre 2026, (a) : **neuf colonnes**, toutes `character`, `axe_temporel` insérée après `sexe`, lue sur le format déclaré (M843 ; `b861ede`). Le reste de (c) (module `rapport`, états `admise` et `refusee`, un seul export) est inchangé. La présente mention ne prend aucune décision. **Effet sur les résultats : aucun.**
+
+Issues : #286. Décisions M843. ADR 0018 (annotation du 9 décembre 2026). Branche `claude/catalogue-embarque-suites` (B56), PR #512.

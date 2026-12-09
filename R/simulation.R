@@ -469,20 +469,16 @@ loi_effective <- function(loi_t, cause, sexes, embarquees = TABLES_EMBARQUEES) {
             formuler("Loi « %s » : la table porte une classe d'encodage « bytes » (classe %s), non convertible en UTF-8 sans deviner ; passer l'objet rendu par table_reference(), sans modification.",
                      cause, paste(citer(class(tab)), collapse = "/")),
             list(cause = cause))
-  # Axe temporel lu par le prédicat unique (axe_temporel_table(), module
-  # donnees ; ADR 0019, point 2) : aucune table à axe n'est simulée. Lu avant
+  # Axe temporel lu par le prédicat unique et refusé par l'aide commune
+  # (refuser_table_avec_axe(), module donnees ; ADR 0019, point 2 ; #288) :
+  # aucune table à axe n'est simulée. Lu avant
   # l'état de la table : il ne lit que les noms de colonnes, et un objet forgé
   # à axe garde son refus propre.
-  axe <- axe_temporel_table(tab)
-  if (identical(axe, "annee"))
-    refuser("simulation", "loi_invalide",
-            formuler("Loi « %s » : table prospective (colonne annee) non prise en charge par le simulateur minimal.", cause),
-            list(cause = cause))
-  if (identical(axe, "generation"))
-    refuser("simulation", "loi_invalide",
-            formuler("Loi « %s » : table de génération (colonne generation) non prise en charge par le simulateur minimal.",
-                     cause),
-            list(cause = cause))
+  refuser_table_avec_axe(tab, "simulation",
+    c(annee = formuler("Loi « %s » : table prospective (colonne annee) non prise en charge par le simulateur minimal.", cause),
+      generation = formuler("Loi « %s » : table de génération (colonne generation) non prise en charge par le simulateur minimal.",
+                            cause)),
+    list(cause = cause), c(annee = "loi_invalide", generation = "loi_invalide"))
   # Table reçue : un objet identique à sa reconstruction par table_reference()
   # (etat_table_reference(), module donnees ; ADR 0015, point 1.3, comme
   # construire_table(), #253) : classe exacte, colonnes, liste des colonnes

@@ -28,9 +28,11 @@ table_du_catalogue <- tablexp:::table_du_catalogue
 catalogue_tables_embarquees <- tablexp:::catalogue_tables_embarquees
 controler_nom_reserve <- tablexp:::controler_nom_reserve
 lire_tables_embarquees <- tablexp:::lire_tables_embarquees
+lire_fichiers_embarques <- tablexp:::lire_fichiers_embarques
+analyser_table_format2 <- tablexp:::analyser_table_format2
 empreinte_table <- tablexp:::empreinte_table
 refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
-COLONNES <- c("nom", "sexe", "forme_origine", "source", "etat", "motif_refus", "representation", "empreinte")
+COLONNES <- c("nom", "sexe", "axe_temporel", "forme_origine", "source", "etat", "motif_refus", "representation", "empreinte")
 
 # Refus attendu : module, motif, extraits du message (fixed = TRUE) et
 # champs de details donnés. Rend TRUE ou la liste des écarts.
@@ -84,6 +86,24 @@ verifier("lire_tables_embarquees() : lignes du fichier telles quelles (sans anal
   identical(avec, list(A = list(identifiant = "a", sexe = "H", format = 1L, lignes = c("age,lx", "0,10", "1;x")),
                        B = list(identifiant = "b", sexe = "F", format = 2L, lignes = NULL))) &&
     is.null(sans$A$lignes) && is.null(autre$A$lignes)
+})
+verifier("lire_fichiers_embarques() (lecteur commun, #288) : élément = identifiant, champs demandés dans l'ordre, lignes ; champ non déclaré -> NULL gardé ; lire_tables_embarquees() en est la projection (sexe, format)", {
+  r <- tempfile("racine_"); dir.create(file.path(r, "inst", "extdata", "tables"), recursive = TRUE)
+  on.exit(unlink(r, recursive = TRUE))
+  writeLines(c("age,lx", "0,10"), file.path(r, "inst", "extdata", "tables", "a.csv"))
+  writeLines("Package: tablexp", file.path(r, "DESCRIPTION"))
+  d <- data.frame(nom = c("A", "B"), identifiant = c("a", "b"), sexe = c("H", "F"), format = c(1L, 2L), autre = c("x", "y"),
+                  stringsAsFactors = FALSE)
+  l <- c("age,lx", "0,10")
+  identical(lire_fichiers_embarques(r, d, c("sexe", "autre")),
+            list(A = list(identifiant = "a", sexe = "H", autre = "x", lignes = l),
+                 B = list(identifiant = "b", sexe = "F", autre = "y", lignes = NULL))) &&
+    identical(lire_fichiers_embarques(r, d, character(0)),
+              list(A = list(identifiant = "a", lignes = l), B = list(identifiant = "b", lignes = NULL))) &&
+    identical(lire_fichiers_embarques(r, d, "absent")$A, list(identifiant = "a", absent = NULL, lignes = l)) &&
+    identical(lire_fichiers_embarques(r, d[0L, ], "sexe"), structure(list(), names = character(0))) &&
+    identical(lire_tables_embarquees(r, d), lire_fichiers_embarques(r, d, c("sexe", "format"))) &&
+    identical(tablexp:::lire_decalages_embarques(r, d), lire_fichiers_embarques(r, d, "table"))
 })
 
 # --- construction à l'appel (point 1.3) ------------------------------------------------
@@ -228,6 +248,38 @@ CAS_EN_TETE_2 <- list(
   list("génération au-delà des entiers R", c("age,2147483648", "0,10"), "génération « 2147483648 » supérieure au plus grand entier du moteur (2147483647)"))
 for (cas in CAS_EN_TETE_2)
   verifier(sprintf("format 2 : %s -> table_embarquee_illisible, ligne 1", cas[[1L]]), illisible2(cas[[2L]], 1L, cas[[3L]]))
+# Lecture vectorisée de la grille (#288) : oracle naïf, une cellule après
+# l'autre dans l'ordre colonne (génération, puis âge), sans regroupement ;
+# sur chaque table embarquée de format 2 et sur la grille forgée G.
+lecture_naive2 <- function(l) {
+  g <- as.double(strsplit(l[1L], ",", fixed = TRUE)[[1L]][-1L])
+  age <- generation <- lx <- double(0)
+  for (j in seq_along(g)) for (i in seq_along(l)[-1L]) {
+    v <- strsplit(l[i], ",", fixed = TRUE)[[1L]]
+    if (v[j + 1L] != "-") {
+      age <- c(age, as.double(v[1L])); generation <- c(generation, g[j]); lx <- c(lx, as.double(v[j + 1L]))
+    }
+  }
+  list(age = age, generation = generation, lx = lx)
+}
+FORMAT2 <- Filter(function(e) identical(e$format, 2L), TABLES_EMBARQUEES)
+verifier("format 2 : lecture vectorisée identical() à l'oracle naïf sur chaque table embarquée de format 2 (au moins une) et sur G (valeurs de G calculées à la main)",
+         length(FORMAT2) > 0L &&
+           all(vapply(names(FORMAT2), function(n)
+             identical(analyser_table_format2(FORMAT2[[n]]$lignes, n, tablexp:::fichier_table_embarquee(FORMAT2[[n]]$identifiant)),
+                       lecture_naive2(FORMAT2[[n]]$lignes)), NA)) &&
+           identical(analyser_table_format2(G, "G", "g.csv"), lecture_naive2(G)) &&
+           identical(lecture_naive2(G), list(age = c(2, 3, 1, 2, 0, 1, 2, 3, 4), generation = rep(c(1950, 1951, 1952), c(2L, 2L, 5L)),
+                                             lx = c(800, 700, 900, 850, 1000, 990, 980, 970, 0))))
+verifier("format 2 : plusieurs cellules mal formées dans une ligne -> la première (génération 1951), non la dernière",
+         illisible2(c(G[1:2], "1,-,x,y", G[4:6]), 3L, "ligne « 1,-,x,y », cellule de la génération 1951 mal formée", 1951L))
+verifier("format 2 : première ligne en défaut seule citée (cellule mal formée en ligne 3, une autre en ligne 4)",
+         illisible2(c(G[1:2], "1,-,a,990", "2,b,850,980", G[5:6]), 3L, "ligne « 1,-,a,990 », cellule de la génération 1951 mal formée", 1951L))
+verifier("format 2 : ligne à nombre de cellules faux avant une ligne à cellule mal formée : celle du nombre (ligne 3) ; l'inverse : celle de la cellule (ligne 3)",
+         isTRUE(illisible2(c(G[1:2], "1,-,x", "2,800,y,980", G[5:6]), 3L, "ligne « 1,-,x » à 2 cellule(s) de valeurs au lieu de 3")) &&
+           isTRUE(illisible2(c(G[1:2], "1,-,x,990", "2,800", G[5:6]), 3L, "ligne « 1,-,x,990 », cellule de la génération 1951 mal formée", 1951L)))
+verifier("format 2 : âge mal formé et cellule mal formée dans la même ligne : l'âge (ordre des contrôles : nombre de cellules, âge, cellule)",
+         illisible2(c(G[1:2], "01,-,x,990", G[4:6]), 3L, "ligne « 01,-,x,990 » mal formée (âge)"))
 verifier("format 2 : fichier vide (ligne 1) ; en-tête seul (ligne 2)",
          isTRUE(illisible2(character(0), 1L, "fichier vide, sans en-tête « age,<g_1>,…,<g_n> »")) &&
            isTRUE(illisible2("age,1950", 2L, "aucune ligne de valeurs après l'en-tête")))
@@ -275,24 +327,56 @@ verifier("table_reference() : le refus table_nom_reserve suit table_statut_incon
 
 # --- tables_embarquees() (point 8) --------------------------------------------------
 
-verifier("tables_embarquees() : sans argument, exportée ; identical() au catalogue construit sur TABLES_EMBARQUEES ; huit colonnes character ; une ligne par table déclarée, dans l'ordre", {
+verifier("tables_embarquees() : sans argument, exportée ; identical() au catalogue construit sur TABLES_EMBARQUEES ; neuf colonnes character ; une ligne par table déclarée, dans l'ordre", {
   t <- tables_embarquees()
   identical(names(formals(tables_embarquees)), NULL) && "tables_embarquees" %in% getNamespaceExports("tablexp") &&
     identical(t, catalogue_tables_embarquees(TABLES_EMBARQUEES)) && identical(names(t), COLONNES) &&
     identical(class(t), "data.frame") && all(vapply(t, is.character, NA)) && identical(t$nom, DECLARATIONS$nom) &&
     identical(t$sexe, DECLARATIONS$sexe)
 })
-verifier("catalogue_tables_embarquees() : catalogue vide -> data.frame de 0 ligne aux huit colonnes character", {
+verifier("catalogue_tables_embarquees() : catalogue vide -> data.frame de 0 ligne aux neuf colonnes character", {
   t <- catalogue_tables_embarquees(structure(list(), names = character(0)))
   identical(names(t), COLONNES) && nrow(t) == 0L && all(vapply(t, is.character, NA))
 })
 verifier("catalogue_tables_embarquees() : table admise (empreinte de table, motif NA) et table refusée (état refusee, motif table_lx_non_decroissants, empreinte NA), dans l'ordre du catalogue (valeur calculée à la main)", {
   t <- catalogue_tables_embarquees(CAT)
-  identical(t, data.frame(nom = c("ADMISE", "REFUSEE"), sexe = c("H", "F"), forme_origine = "lx",
+  identical(t, data.frame(nom = c("ADMISE", "REFUSEE"), sexe = c("H", "F"), axe_temporel = NA_character_, forme_origine = "lx",
                           source = c("inst/extdata/tables/admise.provenance.dcf", "inst/extdata/tables/refusee.provenance.dcf"),
                           etat = c("admise", "refusee"), motif_refus = c(NA, "table_lx_non_decroissants"),
                           representation = "tablexp table 1",
                           empreinte = c(empreinte_table(table_du_catalogue("ADMISE", CAT)), NA), stringsAsFactors = FALSE))
+})
+# Axe temporel (ADR 0018, point 8.1, #286) : lu sur le format déclaré, jamais sur
+# l'objet construit ; format 1 -> NA, format 2 -> "generation".
+AXE_ATTENDU <- c("1" = NA_character_, "2" = "generation")
+identite_axe <- function(axe, noms = tables_embarquees()$nom, catalogue = TABLES_EMBARQUEES) {
+  attendu <- vapply(noms, function(n) {
+    x <- tryCatch(table_du_catalogue(n, catalogue), refus_tablexp = function(r) NULL)
+    if (is.null(x)) NA_character_ else tablexp:::axe_temporel_table(x)
+  }, "", USE.NAMES = FALSE)
+  identical(axe, attendu) && is.character(axe)
+}
+verifier("tables_embarquees()$axe_temporel : pour chaque table admise, identical() à axe_temporel_table(table_du_catalogue(nom)) ; NA pour une table du moment, \"generation\" pour TGF05, TGH05 et Table unique 2024 (valeur calculée à la main)", {
+  t <- tables_embarquees()
+  a <- t$etat == "admise"
+  identical(t$axe_temporel[a], vapply(t$nom[a], function(n) tablexp:::axe_temporel_table(table_du_catalogue(n)), "", USE.NAMES = FALSE)) &&
+    sum(a) >= 6L && identical(t$axe_temporel, unname(AXE_ATTENDU[as.character(DECLARATIONS$format)])) &&
+    identical(t$axe_temporel[match(c("TD 88-90", "TV 88-90", "TH 00-02", "TF 00-02", "TGF05", "TGH05", "Table unique 2024"), t$nom)],
+              c(NA, NA, NA, NA, "generation", "generation", "generation")) &&
+    identite_axe(t$axe_temporel)
+})
+verifier("tables_embarquees()$axe_temporel : table refusée de format 2 -> axe défini (generation) alors que l'objet n'est pas construit ; table refusée de format 1 -> NA (catalogue injecté, valeur calculée à la main)", {
+  g <- c("age,1950,1951", "0,100,100", "1,90,95", "2,95,80")  # l_x croissant en génération 1950 : refus
+  cat2 <- list(G2 = element(g, "g2", "F", 2L), G1 = CAT$REFUSEE, A = CAT$ADMISE)
+  t <- catalogue_tables_embarquees(cat2)
+  identical(t$etat, c("refusee", "refusee", "admise")) && identical(t$axe_temporel, c("generation", NA, NA)) &&
+    is.character(t$axe_temporel)
+})
+verifier("tables_embarquees()$axe_temporel : contre-épreuve du test d'identité, la colonne où le format 2 est lu comme le format 1 (NA pour les tables de génération) ne passe pas identite_axe()", {
+  t <- tables_embarquees()
+  mutee <- rep(NA_character_, nrow(t))
+  identite_axe(t$axe_temporel) && !identite_axe(mutee) && !identite_axe(rev(t$axe_temporel)) &&
+    any(t$axe_temporel %in% "generation")
 })
 verifier("catalogue_tables_embarquees() : contenu illisible -> le refus table_embarquee_illisible remonte (pas un état, point 8.3)", {
   r <- refus_de(catalogue_tables_embarquees(c(CAT, list(X = element(c("age,lx", "0,1 0"))))))
