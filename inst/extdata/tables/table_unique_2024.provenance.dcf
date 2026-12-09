@@ -254,8 +254,11 @@ Transcription-methode: Transcription A : lecture visuelle du seul rendu
  gel.sha256 ne couvre que les blocs et les notes. Le script d'assemblage
  versé diffère de celui du dossier de visa (SHA-256
  d8664bf502f94a01dd8605b55c3ba429fe05558fe70faac0661b0e35e6f0e144) par son
- seul en-tête de commentaire ; sortie identique (172b307c…, cmp, rejeu du
- 15/11/2026). Visa du mainteneur aux
+ en-tête de commentaire et, depuis le 09/12/2026 (#290), par le
+ remplacement de sa fonction SHA-256 (FIPS 180-4) par le source() de
+ tests/contre_verification/tables/sha256_r_base.R, qui en reprend le corps
+ octet pour octet ; sortie identique (172b307c…, cmp, rejeux du 15/11/2026
+ et du 09/12/2026). Visa du mainteneur aux
  valeurs de la grille de ce SHA-256 le 15/11/2026 (champ Visa).
 Transcription-date: 2026-11-15
 Transcription-B-releve: tests/contre_verification/tables/table_unique_2024.transcription_b.csv
@@ -473,9 +476,10 @@ Empreintes-fichiers:
  172b307ce2bb1ea4e5a6802e59c2cfef62371620ba94a804303b772eb7a561b4  inst/extdata/tables/table_unique_2024.csv
  172b307ce2bb1ea4e5a6802e59c2cfef62371620ba94a804303b772eb7a561b4  tests/contre_verification/tables/table_unique_2024.transcription_b.csv
  172b307ce2bb1ea4e5a6802e59c2cfef62371620ba94a804303b772eb7a561b4  tests/contre_verification/tables/table_unique_2024.couche_texte.csv
- edf5280e6217a8e67bc6fc7434eb98ea303f729fc335289b9ba1d7c31deca796  tests/contre_verification/tables/assembler_table_unique_2024.R
- 22bf14be4fa97a5fe0693ab3c61613a72bd2e1703e7f64d794545da0a3e6c906  tests/contre_verification/tables/releves_couche_texte_table_unique_2024.R
- 0b866d8f7efa9c0d6e2fd0fb9e0c73ef05a6c0391580daecc7b168293e600850  tests/contre_verification/tables/controles_coherence_generation.R
+ 3dd26998ee15401879aa19cfcc97481b547db3d8da92334fc5d068287079dd65  tests/contre_verification/tables/assembler_table_unique_2024.R
+ 5b2430224d1df9c16db3e6d73acfd23638f83fdf6bda5cfdeabf440ac2d2939c  tests/contre_verification/tables/releves_couche_texte_table_unique_2024.R
+ 7801d76a4d775dc4e2addc46ac745023a5462c6e8a8c3e4274aaff1d0a451ab9  tests/contre_verification/tables/controles_coherence_generation.R
+ 18709b2284d96290c777ec4a3f44e563bd3d97407de3eef1f2f63d989b88b2a7  tests/contre_verification/tables/sha256_r_base.R
  a1f43cc182f3cddd176cc9213d8e5d411e23ee54ee59fae69b9eee885b43542e  inst/extdata/tables/tgf05.csv
  cb6ad2b740f151b3e8ee6689dafb979b630e4ab6209873249445edba0a7d9dc4  inst/extdata/tables/tgh05.csv
  1a2f79c347620af519bd13f681c7cee63e3eedf545e12e8d7256c973e9ceef77  docs/sources/jo_2024-11-22_n276_texte17.pdf
@@ -487,3 +491,14 @@ Empreintes-hors-depot:
 Representation: tablexp table 1
 Empreinte-table: e77470ac829a4afdd9037c8cd49c285d
 Visa: 2026-11-15, mainteneur, https://github.com/Gerard-Garey/outil_tables/pull/289#issuecomment-6893409633 (dossier : https://github.com/Gerard-Garey/outil_tables/pull/289#issuecomment-6893387532 ; grille de SHA-256 172b307ce2bb1ea4e5a6802e59c2cfef62371620ba94a804303b772eb7a561b4)
+Historique: 09/12/2026 (#290) : Empreintes-fichiers mis à jour pour
+ assembler_table_unique_2024.R (edf5280e… -> 3dd26998…),
+ releves_couche_texte_table_unique_2024.R (22bf14be… -> 5b243022…) et
+ controles_coherence_generation.R (0b866d8f… -> 7801d76a…), dont la fonction
+ SHA-256 est remplacée par le source() de sha256_r_base.R (corps identique,
+ cmp), épinglé ; rejeu du 09/12/2026 de l'assembleur sur les blocs de 272f34e :
+ sortie standard, grille et SHA-256 172b307c… identiques octet pour octet
+ (cmp) à ceux de la version précédente et au fichier de table ; relevé de la
+ couche texte rejoué : 12826 cellules comparées, 0 écart, relevé, écarts et
+ journal identiques (cmp) à ceux de la version précédente, relevé identique au
+ relevé versé ; décomptes de controles_coherence_generation.R identiques (cmp).
