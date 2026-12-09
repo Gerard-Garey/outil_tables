@@ -3670,6 +3670,16 @@ DECLARATIONS_TABLES_EMBARQUEES <- data.frame(
   format = c(1L, 1L, 1L, 1L, 2L, 2L, 2L),
   stringsAsFactors = FALSE)
 
+# Axe temporel d'une table embarquée d'après le format déclaré (ADR 0018,
+# point 8.1 ; ADR 0019, point 5 ; #286), indexé par le format en texte : 1,
+# colonne âge et l_x, table du moment, NA_character_ ; 2, grille âge ×
+# génération, "generation" (codage d'AXES_TEMPORELS_TABLE). Seul passage du
+# format déclaré à l'axe : le catalogue (tables_embarquees()) le lit sur la
+# déclaration, non sur l'objet construit, de sorte qu'il est défini aussi pour
+# une table refusée ; un format hors de cette constante est refusé avant, par
+# table_du_catalogue() (table_embarquee_illisible).
+AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE <- c("1" = NA_character_, "2" = "generation")
+
 # Dossier des tables embarquées, relatif à la racine des sources ; chemins des
 # deux fichiers d'une table (ADR 0018, points 2.1 et 3.1). Le chemin du
 # fichier de provenance est la `source` de l'objet construit (ADR 0011,

@@ -60,7 +60,9 @@
 #        ADR 0019, point 7.2) ; au format 2, comparaison à l'acte aux mêmes
 #        conditions qu'une seconde source (point 7.3) ;
 #    (f) catalogue : tables_embarquees() a une ligne par table déclarée, dans
-#        l'ordre, sexe et source de la déclaration, états conformes à (d) ;
+#        l'ordre, sexe et source de la déclaration, axe_temporel du format
+#        déclaré (1 : NA, 2 : « generation » ; ADR 0018, point 8.1 ; #286),
+#        états conformes à (d) ;
 #    (g) installation (point 1.5) : R CMD build de l'arbre, installation de
 #        l'archive sous LC_ALL=C et sous une locale UTF-8, catalogue identique
 #        à celui de (f) et tables accessibles après suppression du dossier
@@ -928,6 +930,7 @@ controler <- function(racine, installation = TRUE) {
     else {
       if (!identical(catalogue$sexe, decl$sexe)) ecart("f", "tables_embarquees()$sexe différent de la déclaration")
       if (!identical(catalogue$source, sprintf("%s/%s.provenance.dcf", DOSSIER_TABLES, decl$identifiant))) ecart("f", "tables_embarquees()$source différent des chemins de provenance")
+      if (!identical(catalogue$axe_temporel, ifelse(decl$format == 2L, "generation", NA_character_))) ecart("f", "tables_embarquees()$axe_temporel différent de l'axe du format déclaré (1 : NA, 2 : generation)")
       for (nom in names(etats)) {
         e <- catalogue$etat[catalogue$nom == nom]
         if (!identical(e, etats[[nom]])) ecart("f", sprintf("%s : état « %s » dans tables_embarquees(), « %s » attendu par sa provenance", nom, e, etats[[nom]]))
@@ -962,8 +965,8 @@ releve_acces <- function() {
     if (inherits(x, "refus_tablexp")) paste("refus", x$motif) else sprintf("objet %d lignes", nrow(x))
   }, "")
   d <- decalages_embarques()
-  c(sprintf("%s|%s|%s|%s|%s|%s|%s|%s", t$nom, t$sexe, t$forme_origine, t$source, t$etat, t$motif_refus,
-            t$representation, t$empreinte), unname(acces),
+  c(sprintf("%s|%s|%s|%s|%s|%s|%s|%s|%s", t$nom, t$sexe, t$axe_temporel, t$forme_origine, t$source, t$etat,
+            t$motif_refus, t$representation, t$empreinte), unname(acces),
     sprintf("%s|%s|%s|%s|%s|%s|%s|%s", d$nom, d$table, d$age_min, d$age_max, d$decalage, d$source, d$representation,
             d$empreinte))
 }
