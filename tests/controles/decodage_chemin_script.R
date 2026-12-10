@@ -45,6 +45,14 @@
 #  (audit léger de #515, M1) ; le contrôle n'exécute rien : il ne dit pas
 #  qu'un site décodé retrouve ses fichiers (c'est le lancement des batteries
 #  depuis un chemin à espace).
+#  Limite de l'idiome (non du contrôle, revue de B57) : « ~+~ » écrit dans le nom
+#  d'un dossier ne se distingue pas d'une espace codée, et le gsub() des sites le
+#  décode aussi, sans l'échapper. Mesuré (R 4.3.3, Rscript "a~+~b/s.R" avec un
+#  dossier réellement nommé « a~+~b ») : « Fatal error: cannot open file 'a b/s.R' »,
+#  le lanceur de R lui-même lit le nom comme « a b » avant que le script ne
+#  démarre ; un tel dossier est inutilisable avec Rscript, et le décodage des
+#  sites n'ajoute pas d'échec à celui-là. Aucun changement de comportement des
+#  sites.
 #
 #  Usage : Rscript tests/controles/decodage_chemin_script.R [racine du dépôt]
 #  Sans argument : la racine du dépôt. Code de sortie 1 en cas d'écart, ou si
