@@ -327,3 +327,11 @@ Rédigée par `architect-approfondi` le 10/12/2026, à l'acceptation de l'ADR 00
 **Effet sur les résultats** : aucun par la présente annotation ; `d0db47a` : R1 à R22 identiques, `EMPREINTE_CODE` changée (*rapporté*, message du commit).
 
 Issues : #514, #524, #273. Décisions M850, M874, M885, M889. ADR 0023 ; ADR 0018 (annotation du même jour). Branche `claude/comparaison-tables` (B58), PR #528.
+
+## Annotation du 10 décembre 2026 (seconde) — point 4.4 (b) : « aucun consommateur ne suppose q_ω = 1 » se lit « n'écrit ni ne restitue » une fois la règle R-a codée (ADR 0023, point 5.5 ; #434, #524)
+
+Rédigée par `architect` le 10/12/2026, à l'étape (1) de `claude/comparaison-tables` (B58, PR brouillon #528, tête `5fad512`), sans commit, à la suite de la relecture de fond d'`actuary-approfondi` sur le document de #434 (*rapportée*). Aucune décision nouvelle du mainteneur. Le texte ci-dessus n'est pas réécrit.
+
+Le mot « ne suppose » du point 4.4 (b) devient **inexact** une fois la règle R-a codée (#524) : l'étape `comparaison` lit l'état de l'ordre au dernier âge à valeur L **comme si q_L valait 1** (ADR 0023, point 5.5). La phrase se lit : « aucun consommateur **n'écrit ni ne restitue** q_ω = 1 (ni q_L = 1) » ; la valeur sert au seul calcul de l'état, sous la marque « q = 1 implicite (R1) », et reste absente de l'objet et de toute restitution (M464 ; annotation précédente du même jour, (e)). Pour une génération close par un zéro imprimé, L est l'âge du premier l_x nul (point 4.2 ; `CONTEXT.md`, « Dernier âge à valeur », précisé le même jour).
+
+**Effet sur les résultats** : aucun. Issues : #434, #524. Décisions M464, M885. ADR 0023 (annotation du même jour).
