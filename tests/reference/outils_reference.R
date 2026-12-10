@@ -601,9 +601,11 @@ TOLERANCES <- c(
   # 353) ; avis d'actuary du 02/12/2026, visa du mainteneur du 02/12/2026,
   # annotation de l'ADR 0009 à venir.
   "fermeture/resultat/ajustement_ages/exposition_centrale" = 1e-12,
-  # 1e-12 : observations_ages/exposition_centrale, copie de la même somme (une
-  # copie prend la classe de sa source, ADR 0009, annotation du 08/12/2026, (d)
-  # 5) ; sa marge propre est de 12 à 1e-14, 1,2e3 à 1e-12 (écart maximal
+  # 1e-12 : observations_ages/exposition_centrale, copie, dans les plans mesurés,
+  # de exposition/resultat/exposition/exposition_centrale (non de
+  # ajustement_ages/exposition_centrale : même fonction, autres âges ; une copie
+  # prend la classe de sa source, ADR 0009, annotation du 08/12/2026, (d) 5, et
+  # troisième annotation du 09/12/2026, (b)) ; sa marge propre est de 12 à 1e-14, 1,2e3 à 1e-12 (écart maximal
   # 8,3e-16 ; 23 permutations, 7 plans, hors plateforme de référence ; #509,
   # visa du mainteneur du 09/12/2026)
   "fermeture/resultat/observations_ages/exposition_centrale" = 1e-12,

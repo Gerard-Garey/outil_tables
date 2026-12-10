@@ -174,8 +174,9 @@
 #  seconde annotation du 09/12/2026, (b)). Balayage : toutes les clés de
 #  TOLERANCES des plans mesurés de marge < 20 ou hors classe sont imprimées,
 #  dans CLES_497 ou non, et le verdict « aucune clé hors périmètre déclaré à
-#  marge < 10 » est un contrôle de la mesure (attendu au vert après le
-#  changement de classes, non avant : il peut échouer ici). Aucune classe, aucune clé de TOLERANCES, aucune référence n'est
+#  marge < 10 » est un contrôle de la mesure (au vert depuis le changement de
+#  classes de 43603ec ; il échoue sur toute clé hors CLES_497 de marge < 10 ou
+#  hors classe). Aucune classe, aucune clé de TOLERANCES, aucune référence n'est
 #  modifiée ici : le changement de classe vient après l'avis d'actuary et le
 #  visa du mainteneur. Un chemin en écart à sa classe actuelle sur une
 #  permutation est le constat attendu de la mesure, non un défaut du script
@@ -226,7 +227,7 @@ CLES_496_ETENDUES <- c("brut/resultat/poisson/taux", "brut/resultat/poisson/expo
                        "exposition/resultat/exposition/complement_initial_fenetre")
 CLES_496 <- c(CLE_EXPOSITION_496, CLES_496_ETENDUES)
 # Clés de #509 : corps de l'issue puis complément 7547773378 (dont les deux clés « à examiner », exposition_hors_plage de
-# positionnement et d'homogénéité), toutes de classe 1e-14 ou 1e-12 à ce jour.
+# positionnement et d'homogénéité), de classe 1e-14 (13 clés), 1e-12 (10) ou 1e-10 (5) depuis le reclassement de 43603ec.
 CLES_509 <- c("positionnement/resultat/cellules/exposition_centrale",
               paste0("importance_exclusions/resultat/", rep(c("cellules_niveau_a", "cellules_niveau_b"), each = 3L), "/",
                      rep(c("exposition_centrale_conservee", "taux_conserves", "attendus_comparateur_1"), 2L)),
@@ -493,7 +494,8 @@ if (MODE_497) {
               sum(res497$tol == 0 & res497$hors %in% TRUE), n_structure))
   # Balayage mécanique (#509) : toutes les clés de TOLERANCES des plans mesurés (classe non exacte), dans CLES_497 ou non, dont la
   # marge est inférieure à 20 ou qui sont hors classe ; tri par marge croissante. Verdict : aucune clé hors périmètre déclaré
-  # (hors CLES_497) à marge < 10 ou hors classe ; attendu au vert après le changement de classes, non avant.
+  # (hors CLES_497) à marge < 10 ou hors classe ; au vert depuis le changement de classes de 43603ec ;
+  # il échoue sur toute clé hors CLES_497 de marge < 10 ou hors classe.
   bal <- balayage_marges(tab_tous, 20)
   cat(sprintf("\nBalayage : clés de TOLERANCES (classe non exacte) des plans mesurés, %d clé(s) distinctes mesurées, de marge < 20 ou hors classe : %d\n",
               length(unique(tab_tous$cle[!is.na(tab_tous$tolerance) & tab_tous$tolerance > 0])), nrow(bal)))
