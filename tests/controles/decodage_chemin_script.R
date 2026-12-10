@@ -23,10 +23,11 @@
 #  sub est sans effet sur le contrôle). Deux écarts :
 #    D1  un site non décodé ;
 #    D2  une chaîne qui contient « --file= » sans être l'un des deux membres de
-#        l'idiome (premier argument du sub, premier argument du grep qui lit
-#        commandArgs() dans ce sub) ni un texte de code qui s'analyse et
-#        contient lui-même un site : toute lecture de « --file= » d'une autre
-#        forme est refusée, faute de pouvoir dire si elle décode.
+#        l'idiome (premier argument du sub, premier argument d'un grep placé
+#        dans ce sub : ce que ce grep lit, commandArgs() ou autre chose, n'est
+#        pas vérifié) ni un texte de code qui s'analyse et contient lui-même un
+#        site : toute lecture de « --file= » d'une autre forme est refusée,
+#        faute de pouvoir dire si elle décode.
 #  Un texte de code, chaîne qui s'analyse par parse(text =) et contient un site
 #  (tests/unitaires/test_controles_portables.R : lanceur écrit par un test), est
 #  contrôlé comme du code, sa ligne étant celle de l'instruction qui le contient.
@@ -117,9 +118,9 @@ parcourir <- function(e, ligne, parent, dans_sub, acc) {
       if (vide(e, i)) next
       parcourir(e[[i]], ligne, NULL, FALSE, acc)
     }
-  } else if (chaine_seule(e) && grepl(MARQUE, e, fixed = TRUE)) {
+  } else if (chaine_seule(e) && grepl(MARQUE, e, fixed = TRUE, useBytes = TRUE)) {
     # Membres de l'idiome : premier argument du sub (relevé comme site), premier
-    # argument du grep qui, dans ce sub, lit commandArgs().
+    # argument d'un grep placé dans ce sub (sa source n'est pas vérifiée).
     if (is.call(parent) && identical(parent[[2L]], e) &&
         (identical(e, MOTIF_LECTURE) && (identical(nom_appel(parent), "sub") ||
                                          (dans_sub && identical(nom_appel(parent), "grep")))))
@@ -145,6 +146,15 @@ releves_expressions <- function(ex) {
   for (i in seq_along(ex))
     parcourir(ex[[i]], if (!is.null(srcs)) srcs[[i]][1L] else 1L, NULL, FALSE, acc)
   list(sites = acc$sites, inconnus = acc$inconnus)
+}
+
+# Début (60 caractères) d'un texte relevé, pour l'affichage. Une chaîne invalide
+# dans la locale (échappement d'octet \xe9 en locale UTF-8) fait échouer substr()
+# (« invalid multibyte string ») : ses octets invalides sont rendus « <e9> ».
+extrait <- function(texte) {
+  invalide <- !validEnc(texte)
+  texte[invalide] <- iconv(texte[invalide], "", "UTF-8", sub = "byte")
+  substr(texte, 1L, 60L)
 }
 
 # Fichiers R de tests/ (chemins relatifs à `racine`, séparateur /).
@@ -178,7 +188,7 @@ controler_racine <- function(racine) {
                                     f, nd$ligne, MARQUE))
     if (nrow(r$inconnus))
       defauts <- c(defauts, sprintf("%s:%d : lecture de « %s » d'une forme non reconnue (D2) : « %s »",
-                                    f, r$inconnus$ligne, MARQUE, substr(r$inconnus$texte, 1L, 60L)))
+                                    f, r$inconnus$ligne, MARQUE, extrait(r$inconnus$texte)))
   }
   if (!length(defauts) && n_sites == 0L)
     defauts <- sprintf("aucun site de lecture de « %s » relevé sous %s (contrôle vide)", MARQUE, DOSSIER_TESTS)

@@ -1309,6 +1309,17 @@ verifier("décodage de ~+~ : sous LC_ALL=C, un fichier à chaîne non ASCII est 
              !any(grepl("Warning|Avertissement|unable to translate", r_$sortie, useBytes = TRUE))) TRUE
          else paste(r_$sortie, collapse = " | "))
 unlink(d_, recursive = TRUE)
+# Chaîne invalide dans la locale (échappement d'octet \xe9 : lue sans erreur, non
+# UTF-8) qui contient le marqueur : sous C.UTF-8, elle est relevée en D2, sans
+# avertissement (grepl() sans useBytes l'écartait avec « input string 1 is
+# invalid in this locale », #515).
+d_ <- arbre_decodage_(list(`octet.R` = sprintf('f <- "echo %s\\xe9"', M_)))
+r_ <- executer_rscript(file.path(CONTROLES, "decodage_chemin_script.R"), shQuote(d_), env = c("LC_ALL=C.UTF-8", ENV_CONTROLES))
+verifier("décodage de ~+~ : sous C.UTF-8, une chaîne invalide dans la locale qui contient le marqueur est relevée (D2), sans avertissement",
+         if (isTRUE(echoue(r_, "tests/octet.R:1 : lecture de")) && any(grepl("(D2)", r_$sortie, fixed = TRUE, useBytes = TRUE)) &&
+             !any(grepl("Warning|Avertissement|invalid in this locale", r_$sortie, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
 # Le contrôle lui-même, copié avec son lecteur dans un arbre dont le chemin contient
 # une espace, lancé sans argument : il retrouve son dossier (« ~+~ » décodé), lit
 # lecture_utf8.R à côté de lui et contrôle cet arbre.
