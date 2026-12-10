@@ -186,7 +186,7 @@ creer_arbre <- function(pd) {
 # analyser_recettes() refuse néanmoins, hors locale UTF-8, un nom de recette
 # non ASCII. R/ ne contient aucun opérateur non ASCII.
 local({
-  f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   d <- c(if (length(f)) c(dirname(f[1L]), file.path(dirname(f[1L]), "controles")),
          if (exists("RACINE")) file.path(RACINE, "tests", "controles"),
          file.path("tests", "controles"))
@@ -353,7 +353,7 @@ analyser_recettes <- function(dossier, lieux = LIEUX_ADMIS) {
 }
 
 principal <- function(args = commandArgs(trailingOnly = TRUE)) {
-  script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  script <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   dossier <- if (length(args)) args[1L] else
     file.path(dirname(dirname(dirname(normalizePath(script)))), "R")
   cat("Invariant des recettes :", dossier, "\n")

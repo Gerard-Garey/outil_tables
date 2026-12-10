@@ -36,7 +36,7 @@
 
 local({
   args_r <- commandArgs(FALSE)
-  f <- sub("^--file=", "", grep("^--file=", args_r, value = TRUE))
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", args_r, value = TRUE)), fixed = TRUE)
   dossier <- if (length(f)) dirname(normalizePath(f[1L])) else file.path("tests", "contre_verification")
   args <- commandArgs(trailingOnly = TRUE)
   sortie <- if (length(args)) args[1L] else file.path(dossier, "valeurs_survfit_kaplan_meier.csv")

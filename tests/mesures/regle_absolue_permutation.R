@@ -134,20 +134,68 @@
 #  référence est un constat, non une borne démontrée (annotation du
 #  08/12/2026, (j)).
 #
+#  Restitution (#510, étape (2) de B57) : un verdict NA n'est pas admis, il
+#  met la clé en écart (la mesure échoue) et se lit « verdict manquant » et
+#  « NON ÉVALUÉ ! », plan et chemin nommés dans la liste des chemins en écart
+#  ou sans verdict ; « non fini » reste réservé au verdict « écart » dont
+#  l'écart fini est sous la classe. Une classe dont aucune clé n'a d'écart
+#  défini affiche « sans objet », non « -Inf » ; une clé est « sans chemin » si
+#  aucune ligne ne la porte (colonne `lignes`, nombre de lignes de tab497), non
+#  si son écart est non défini. Extension décidée par le mainteneur : les
+#  comptes de verdicts des autres modes (contrôle d'entrée, régime de constat)
+#  lisent aussi un verdict NA sans valeur manquante (%in%, non ==). Fonctions
+#  dans tests/mesures/outils_restitution_permutation.R, éprouvées par
+#  tests/unitaires/test_regle_absolue_permutation.R. Aucun résultat mesuré
+#  n'est changé : la sortie du mode 497 sur les vingt-trois permutations est
+#  identique à celle d'avant, hors empreintes MD5, état de l'arbre et durées.
+#
+#  Extension #509 (étape (3a) de B57 ; corps de l'issue et complément
+#  7547773378, M852 ; ADR 0009, annotation du 08/12/2026, (d) 5, « une copie
+#  prend la classe de sa source ») : le mode `497` mesure aussi, sur les plans
+#  R9, R10, R11, R18 et R19 (PLANS_497, en plus de R21 et R22 ; mêmes
+#  vingt-trois graines, même fonction permuter(), même entrée par plan), les
+#  clés de CLES_509 (positionnement, importance_exclusions, validation,
+#  homogeneite, fermeture : sommes par cellule, recopies et dérivées dont
+#  l'ordre des additions suit celui des lignes reçues ; les deux clés
+#  `.../diagnostics/exposition_hors_plage` de positionnement et d'homogénéité
+#  sont « à examiner », d'après le complément, nature présumée non mesurée
+#  jusque-là). Marge de chacune affichée à 1e-14, 1e-12 et 1e-10 (classes
+#  voisines). Les clés de #496 et table_unique/ sont mesurées sur les sept plans
+#  (leur maximum peut donc dépasser celui des seuls R21 et R22 : à lire dans la
+#  sortie). Onze clés s'y ajoutent sur décision du mainteneur du 09/12/2026
+#  (avis d'actuary-approfondi) : exposition_centrale_retiree (retraits et deux
+#  niveaux de cellules), rapport_variance, exposition_centrale_sans_exposition_
+#  retenue, exposition_centrale_hors_plage, fermeture exposition_initiale,
+#  p_monte_carlo, erreur_monte_carlo, validation statistiques/valeur et lissage
+#  segments/fidelite (28 clés de #509 au total). Une clé dont aucune valeur
+#  nominale comparée n'est non nulle s'affiche « non exercée » (aide
+#  valeurs_non_exercees() : toutes les valeurs comparées valent 0 ou NA, éléments
+#  couverts par la règle absolue exclus ; ce n'est pas un constat, ADR 0009,
+#  seconde annotation du 09/12/2026, (b)). Balayage : toutes les clés de
+#  TOLERANCES des plans mesurés de marge < 20 ou hors classe sont imprimées,
+#  dans CLES_497 ou non, et le verdict « aucune clé hors périmètre déclaré à
+#  marge < 10 » est un contrôle de la mesure (au vert depuis le changement de
+#  classes de 43603ec ; il échoue sur toute clé hors CLES_497 de marge < 10 ou
+#  hors classe). Aucune classe, aucune clé de TOLERANCES, aucune référence n'est
+#  modifiée ici : le changement de classe vient après l'avis d'actuary et le
+#  visa du mainteneur. Un chemin en écart à sa classe actuelle sur une
+#  permutation est le constat attendu de la mesure, non un défaut du script
+#  (bilan() sort alors avec un code non nul, comme pour toute clé en écart).
+#
 #  Usage (depuis la racine du dépôt, locale UTF-8 recommandée) :
 #      LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R [n | 385 | 430 | 431 | 433 | 497 [m]]
 #  n (facultatif) : nombre de graines lues dans GRAINES_PERMUTATION, dans
 #  l'ordre (défaut : les vingt-trois), plans R15 et R16 ; `385` : mode de la
 #  mesure (f) 3 de l'annotation du 29/11/2026 ; `430`, `431`, `433` : plan
 #  R18, R19 ou R20, vingt-trois graines (extensions #430, #431, #433) ; `497` :
-#  plans R21 et R22, clés `table_unique/` et dix clés de #496, vingt-trois
-#  graines (extension #497) ; m (facultatif, mode `497` seulement) : nombre de
+#  plans R21, R22, R9, R10, R11, R18 et R19, clés `table_unique/`, dix clés de #496
+#  et clés de #509, vingt-trois graines (extensions #497 et #509) ; m (facultatif, mode `497` seulement) : nombre de
 #  graines lues dans l'ordre, de 1 à 23 (essai ; la mesure citée est celle des
 #  vingt-trois).
 # -----------------------------------------------------------------------------
 
 local({
-  f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   harnais <- if (length(f)) file.path(dirname(dirname(normalizePath(f[1L]))), "harnais.R")
              else file.path("tests", "harnais.R")
   source(harnais, local = globalenv())
@@ -168,7 +216,7 @@ GRAINES_385 <- 22028701L:22028708L
 GRAINE_BASE_497 <- 22301200L
 N_PERMUTATIONS_497 <- 23L
 GRAINES_497 <- GRAINE_BASE_497 + seq_len(N_PERMUTATIONS_497)
-PLANS_497 <- c("R21", "R22")
+PLANS_497 <- c("R21", "R22", "R9", "R10", "R11", "R18", "R19")  # R21, R22 : #497 ; R9, R10, R11, R18, R19 : #509
 CLE_EXPOSITION_496 <- "exposition/resultat/exposition/exposition_centrale"
 # Clés ajoutées à #496 par la décision du mainteneur du 09/12/2026 (dix clés au total, avec CLE_EXPOSITION_496).
 CLES_496_ETENDUES <- c("brut/resultat/poisson/taux", "brut/resultat/poisson/exposition_centrale",
@@ -178,6 +226,29 @@ CLES_496_ETENDUES <- c("brut/resultat/poisson/taux", "brut/resultat/poisson/expo
                        "exposition/resultat/exposition/complement_initial_cellule",
                        "exposition/resultat/exposition/complement_initial_fenetre")
 CLES_496 <- c(CLE_EXPOSITION_496, CLES_496_ETENDUES)
+# Clés de #509 : corps de l'issue puis complément 7547773378 (dont les deux clés « à examiner », exposition_hors_plage de
+# positionnement et d'homogénéité), de classe 1e-14 (13 clés), 1e-12 (10) ou 1e-10 (5) depuis le reclassement de 43603ec.
+CLES_509 <- c("positionnement/resultat/cellules/exposition_centrale",
+              paste0("importance_exclusions/resultat/", rep(c("cellules_niveau_a", "cellules_niveau_b"), each = 3L), "/",
+                     rep(c("exposition_centrale_conservee", "taux_conserves", "attendus_comparateur_1"), 2L)),
+              "validation/resultat/cellules/attendus", "validation/resultat/cellules/taux_table",
+              "homogeneite/resultat/tests/p_exacte",
+              "validation/diagnostics/exposition_hors_plage",
+              paste0("homogeneite/resultat/segments/", c("exposition_centrale", "attendus", "rapport_observes_attendus")),
+              "fermeture/resultat/observations_ages/exposition_centrale",
+              "positionnement/diagnostics/exposition_hors_plage", "homogeneite/diagnostics/exposition_hors_plage",
+              # Ajoutées sur décision du mainteneur du 09/12/2026 (avis d'actuary-approfondi) : sommes et dérivées de même nature
+              # (importance_exclusions, fermeture, homogénéité) et deux clés de 1e-12 (statistiques/valeur : lignes hors
+              # ECHELLES_ABSOLUES, comme la comparaison les traite ; lissage/segments/fidelite).
+              "importance_exclusions/resultat/retraits/exposition_centrale_retiree",
+              "importance_exclusions/resultat/cellules_niveau_a/exposition_centrale_retiree",
+              "importance_exclusions/resultat/cellules_niveau_b/exposition_centrale_retiree",
+              "importance_exclusions/resultat/smr_comparateur_1/rapport_variance",
+              "importance_exclusions/resultat/smr_comparateur_1/exposition_centrale_sans_exposition_retenue",
+              "importance_exclusions/resultat/smr_comparateur_2/exposition_centrale_hors_plage",
+              "fermeture/resultat/observations_ages/exposition_initiale",
+              "homogeneite/resultat/tests/p_monte_carlo", "homogeneite/resultat/tests/erreur_monte_carlo",
+              "validation/resultat/statistiques/valeur", "lissage/resultat/segments/fidelite")
 args <- commandArgs(trailingOnly = TRUE)
 MODE_385 <- length(args) && identical(args[1L], "385")
 MODE_497 <- length(args) && identical(args[1L], "497")
@@ -211,7 +282,7 @@ cat("extSoftVersion()[\"BLAS\"] :", unname(extSoftVersion()["BLAS"]), "\n")
 cat("Plateforme (lignes contrôlées) :\n"); cat(paste0("  ", plateforme$controle), sep = "\n")
 cat("Écarts à la plateforme de référence :", if (length(plateforme$defauts)) paste(plateforme$defauts, collapse = " ; ") else "aucun", "\n")
 cat("Mode :", if (MODE_385) "385 (annotation du 29/11/2026, (f) 3)"
-    else if (MODE_497) "497 (plans R21 et R22, clés table_unique/ et dix clés de #496 ; annotation du 08/12/2026, (b) à (f) et (i))"
+    else if (MODE_497) sprintf("497 (plans %s, clés table_unique/, dix clés de #496 et clés de #509 ; annotation du 08/12/2026, (b) à (f) et (i) ; #509)", paste(PLANS_497, collapse = ", "))
     else if (MODE_430) sprintf("%s (plan %s, lignes finale de coherence_regularite)", args[1L], PLAN_F)
     else "(g) 4 de l'annotation du 26/11/2026", "\n")
 cat("Graines de permutation :", paste(graines, collapse = ", "), "\n")
@@ -228,9 +299,10 @@ if (MODE_497) {
   } else {
     cat(sprintf("Arbre : %s ; état de l'arbre non consigné\n", etat$motif))
   }
-  cat(sprintf("Empreintes MD5 : script %s ; aide outils_etat_arbre.R %s ; outils_reference.R %s ; version de tablexp : %s\n",
+  cat(sprintf("Empreintes MD5 : script %s ; aide outils_etat_arbre.R %s ; aide outils_restitution_permutation.R %s ; outils_reference.R %s ; version de tablexp : %s\n",
               unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "regle_absolue_permutation.R"))),
               unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "outils_etat_arbre.R"))),
+              unname(tools::md5sum(file.path(RACINE, "tests", "mesures", "outils_restitution_permutation.R"))),
               unname(tools::md5sum(file.path(RACINE, "tests", "reference", "outils_reference.R"))),
               as.character(utils::packageVersion("tablexp"))))
   verifier("T0 état de l'arbre consigné (racine du dépôt, git rev-parse HEAD et git status --porcelain réussis ; M760, M770)",
@@ -267,7 +339,7 @@ for (id in names(PLANS)) {
   t0 <- proc.time()[["elapsed"]]
   r <- comparer_references(NOMINAUX[[id]], aplatir_plan(ENTREES[[PLANS[[id]]$entree]], PLANS[[id]]))
   cat(sprintf("Contrôle d'entrée, %s : objet recalculé contre le fichier commité : %s (%d grandeurs, %d identiques ; %.1f s)\n", id,
-              if (r$ok) "OK" else "ECHEC", nrow(r$grandeurs), sum(r$grandeurs$verdict == "identique"),
+              if (r$ok) "OK" else "ECHEC", nrow(r$grandeurs), sum(r$grandeurs$verdict %in% "identique"),
               proc.time()[["elapsed"]] - t0))
   if (!r$ok) ECHECS_ENTREE <- c(ECHECS_ENTREE, id)
 }
@@ -292,8 +364,10 @@ neutraliser <- function(g, nominal) {
 }
 
 # Verdicts comparés sur leur motif ASCII ou aux constantes de l'outillage (un
-# littéral non ASCII de ce fichier n'est pas marqué en locale C).
-admis <- function(v) v == "identique" | grepl("^sous tol", v, useBytes = TRUE)
+# littéral non ASCII de ce fichier n'est pas marqué en locale C) : admis(), et
+# la restitution du mode 497 (#510), sont dans tests/mesures/outils_restitution_permutation.R
+# (un verdict NA n'est pas admis : écart nommé).
+sys.source(file.path(RACINE, "tests", "mesures", "outils_restitution_permutation.R"), envir = globalenv())
 CLES_RESIDUS <- paste0("etapes/validation/resultat/cellules/",
                        c("residu_reponse", "residu_pearson", "residu_deviance", "fluctuation_inf_asymptotique"))
 # Attendus (annotation du 26/11/2026, (g) 4, lus selon l'annotation du
@@ -313,10 +387,11 @@ chemins_absolus <- function(nominal) {
 # --- mode 497 : clés table_unique/ et exposition_centrale (#497, #496) ----------------
 
 if (MODE_497) {
-  stopifnot(all(CLES_496 %in% names(TOLERANCES)))
-  CLES_497 <- c(grep("^table_unique/", names(TOLERANCES), value = TRUE), CLES_496)
-  cat(sprintf("Clés mesurées : %d (dont %d sous table_unique/ et les %d clés de #496) ; classes en vigueur de TOLERANCES : %s\n",
-              length(CLES_497), sum(startsWith(CLES_497, "table_unique/")), length(CLES_496),
+  stopifnot(all(CLES_496 %in% names(TOLERANCES)), all(CLES_509 %in% names(TOLERANCES)), !anyDuplicated(CLES_509),
+            !anyDuplicated(c(CLES_496, CLES_509)))
+  CLES_497 <- c(grep("^table_unique/", names(TOLERANCES), value = TRUE), CLES_496, CLES_509)
+  cat(sprintf("Clés mesurées : %d (dont %d sous table_unique/, les %d clés de #496 et les %d clés de #509) ; classes en vigueur de TOLERANCES : %s\n",
+              length(CLES_497), sum(startsWith(CLES_497, "table_unique/")), length(CLES_496), length(CLES_509),
               paste(names(table(nom_classe(TOLERANCES[CLES_497]))), table(nom_classe(TOLERANCES[CLES_497])), sep = " ", collapse = ", ")))
   rangs <- list()
   n_structure <- 0L
@@ -327,23 +402,38 @@ if (MODE_497) {
       r <- comparer_references(NOMINAUX[[id]], g)
       n_structure <- n_structure + length(r$structure)
       gr <- r$grandeurs
-      x <- gr[!is.na(gr$cle) & gr$cle %in% CLES_497, , drop = FALSE]
+      xt <- gr[!is.na(gr$cle), , drop = FALSE]  # toutes les clés de TOLERANCES des plans mesurés (balayage)
+      x <- xt[xt$cle %in% CLES_497, , drop = FALSE]
       # Un écart non fini ou structurel ne passe pas par ecart_relatif_max : il est compté à part.
       cat(sprintf("%s, graine %d (%.1f s) : neutralisés : %s ; structure : %d ; entrée différente : %s ; %d chemin(s) des clés mesurées, %d en écart\n",
                   id, graine, proc.time()[["elapsed"]] - t0, paste(attr(g, "neutralises"), collapse = ", "), length(r$structure),
                   r$entree$differente, nrow(x), sum(!admis(x$verdict))))
       if (length(r$structure)) cat(paste0("  structure : ", r$structure, collapse = "\n"), "\n")
-      rangs[[length(rangs) + 1L]] <- data.frame(plan = id, graine = graine, chemin = x$chemin, cle = x$cle, tolerance = x$tolerance,
-                                                ecart = x$ecart_relatif_max, verdict = x$verdict, stringsAsFactors = FALSE)
+      rangs[[length(rangs) + 1L]] <- data.frame(plan = id, graine = graine, chemin = xt$chemin, cle = xt$cle, tolerance = xt$tolerance,
+                                                ecart = xt$ecart_relatif_max, verdict = xt$verdict, stringsAsFactors = FALSE)
     }
   }
-  tab497 <- do.call(rbind, rangs)
+  tab_tous <- do.call(rbind, rangs)
+  tab497 <- tab_tous[tab_tous$cle %in% CLES_497, , drop = FALSE]
+  # Clé non exercée (ADR 0009, seconde annotation du 09/12/2026, (b) ; valeurs_non_exercees()) : aucune valeur nominale comparée
+  # n'est non nulle (0 ou NA seulement), éléments couverts par la règle absolue exclus comme comparer_references() les exclut.
+  valeurs_comparees <- function(id, chemin) {
+    v <- NOMINAUX[[id]]$valeurs[[chemin]]
+    ech <- echelle_de(chemin, NOMINAUX[[id]])
+    if (!is.null(ech) && !length(ech$invalide)) v <- v[!ech$couvert]
+    v
+  }
+  non_exercee_cle <- vapply(CLES_497, function(cle) {
+    x <- unique(tab497[tab497$cle == cle, c("plan", "chemin"), drop = FALSE])
+    nrow(x) > 0L && valeurs_non_exercees(Map(valeurs_comparees, x$plan, x$chemin))
+  }, NA)
   cat(sprintf("\nÉcart relatif maximal par clé, sur %d permutation(s) par plan (plans %s) ; marge = classe / écart ; marge < 10 signalée (règle des dix fois, ADR 0009)\n",
-              length(graines), paste(names(PLANS), collapse = " et ")))
+              length(graines), paste(names(PLANS), collapse = ", ")))
   cat("Écart relatif : max |a - b| / max(|a|, |b|) des éléments qui diffèrent (comparer_references()) ; classe exacte : écart nul exigé\n")
   cat(sprintf("%-3s %-12s %-10s %-14s %s\n", "n", "classe", "écart max", "marge", "clé (plans et nombre de chemins ; plan et graine du maximum)"))
   res497 <- data.frame(cle = CLES_497, classe = nom_classe(TOLERANCES[CLES_497]), tol = unname(TOLERANCES[CLES_497]),
-                       ecart = NA_real_, marge = NA_real_, hors = NA, stringsAsFactors = FALSE)
+                       lignes = 0L, ecart = NA_real_, marge = NA_real_, hors = NA, non_exercee = FALSE, sans_verdict = FALSE,
+                       non_fini = FALSE, j = NA_integer_, stringsAsFactors = FALSE)
   for (k in seq_along(CLES_497)) {
     x <- tab497[tab497$cle == CLES_497[k], , drop = FALSE]
     pl <- vapply(names(PLANS), function(id) length(unique(x$chemin[x$plan == id])), 1L)
@@ -351,19 +441,21 @@ if (MODE_497) {
       cat(sprintf("%-3d %-12s %-10s %-14s %s : AUCUN CHEMIN dans les plans mesurés\n", k, res497$classe[k], "-", "-", CLES_497[k]))
       next
     }
-    j <- which.max(x$ecart)
-    res497$ecart[k] <- x$ecart[j]
-    # Verdict, non écart : ecart_relatif_max ne compte que les éléments finis (un NA injecté n'y figure pas).
-    res497$hors[k] <- any(!admis(x$verdict))
-    # Chemin en écart : la marge n'a pas de sens (NA, jamais comptée < 10) ; si l'écart fini est sous la classe, c'est un
-    # élément non fini qui met le chemin en écart, et l'écart affiché est « non fini ».
-    res497$marge[k] <- if (res497$tol[k] > 0 && !res497$hors[k] && x$ecart[j] > 0) res497$tol[k] / x$ecart[j] else NA_real_
-    non_fini <- res497$hors[k] && !isTRUE(x$ecart[j] > res497$tol[k])
-    tx <- if (res497$tol[k] == 0) (if (!res497$hors[k]) "exacte : 0 OK" else "ECART NON NUL")
-          else if (res497$hors[k]) "HORS CLASSE !"
-          else if (x$ecart[j] == 0) "infinie (0)" else sprintf("%.3g%s", res497$marge[k], if (res497$marge[k] < 10) " <10 !" else "")
-    cat(sprintf("%-3d %-12s %-10s %-14s %s (%s ; %s, graine %d)\n", k, res497$classe[k],
-                if (non_fini) "non fini" else sprintf("%.3g", x$ecart[j]), tx, CLES_497[k],
+    # Restitution (outils_restitution_permutation.R, #510) : un verdict NA est un écart nommé, un écart non défini se lit « sans objet ».
+    # Verdict, non écart : ecart_relatif_max ne compte que les éléments finis (un NA injecté n'y figure pas). Chemin en écart : la
+    # marge n'a pas de sens (NA, jamais comptée < 10) ; si l'écart fini est sous la classe, c'est un élément non fini (ou un verdict
+    # NA) qui met le chemin en écart, et l'écart affiché est « non fini ».
+    rs <- resumer_cle(x, res497$tol[k], exercee = !non_exercee_cle[[k]])
+    j <- rs$j
+    res497$lignes[k] <- nrow(x)
+    res497$ecart[k] <- rs$ecart
+    res497$hors[k] <- rs$hors
+    res497$non_exercee[k] <- rs$non_exercee
+    res497$sans_verdict[k] <- rs$sans_verdict
+    res497$non_fini[k] <- rs$non_fini
+    res497$j[k] <- j  # ligne du maximum de la table principale, reprise par les tables de marges ci-dessous (plan et graine cohérents)
+    res497$marge[k] <- rs$marge
+    cat(sprintf("%-3d %-12s %-10s %-14s %s (%s ; %s, graine %d)\n", k, res497$classe[k], rs$ecart_texte, rs$marge_texte, CLES_497[k],
                 paste(sprintf("%s : %d", names(pl), pl), collapse = ", "), x$plan[j], x$graine[j]))
   }
   # Marge à la classe voisine (1e-12) des dix clés de #496 (décision du mainteneur du 09/12/2026) ; aucune classe n'est changée ici.
@@ -371,33 +463,74 @@ if (MODE_497) {
   for (cle in CLES_496) {
     k <- match(cle, CLES_497)
     x <- tab497[tab497$cle == cle, , drop = FALSE]
-    j <- if (nrow(x)) which.max(x$ecart) else integer(0)
+    j <- res497$j[k]  # la ligne de resumer_cle() (la première si aucun écart n'est défini), non which.max(x$ecart)
     e <- res497$ecart[k]
-    cat(sprintf("  %-9s écart max %-10.3g marge à 1e-14 : %-8.3g marge à 1e-12 : %-8.3g %s (plan %s, graine %s)\n", res497$classe[k], e,
-                if (is.na(e)) NA_real_ else if (e > 0) 1e-14 / e else Inf, if (is.na(e)) NA_real_ else if (e > 0) 1e-12 / e else Inf, cle,
-                if (length(j)) x$plan[j] else "-", if (length(j)) x$graine[j] else "-"))
+    # Verdict manquant ou élément non fini : « NON ÉVALUÉ ! » / « HORS CLASSE ! » comme la table principale (texte_marge_classe()).
+    mg <- function(t) texte_marge_classe(e, t, FALSE, res497$sans_verdict[k], res497$non_fini[k])
+    cat(sprintf("  %-9s écart max %-10.3g marge à 1e-14 : %-13s marge à 1e-12 : %-13s %s (plan %s, graine %s)\n", res497$classe[k], e,
+                mg(1e-14), mg(1e-12), cle, if (!is.na(j)) x$plan[j] else "-", if (!is.na(j)) x$graine[j] else "-"))
   }
+  # Clés de #509 : marge aux trois classes voisines (1e-14, 1e-12, 1e-10) ; aucune classe n'est changée ici.
+  cat("\nClés de #509 : classe en vigueur, écart max, plan et graine du maximum, marges à 1e-14, 1e-12 et 1e-10 (règle des dix fois : >= 10)\n")
+  for (cle in CLES_509) {
+    k <- match(cle, CLES_497)
+    x <- tab497[tab497$cle == cle, , drop = FALSE]
+    j <- res497$j[k]
+    e <- res497$ecart[k]
+    mg <- function(t) texte_marge_classe(e, t, res497$non_exercee[k], res497$sans_verdict[k], res497$non_fini[k])
+    cat(sprintf("  %-9s écart max %-10.3g marges : 1e-14 %-13s 1e-12 %-13s 1e-10 %-13s %s (plan %s, graine %s)\n", res497$classe[k], e,
+                mg(1e-14), mg(1e-12), mg(1e-10), cle, if (!is.na(j)) x$plan[j] else "-", if (!is.na(j)) x$graine[j] else "-"))
+  }
+  cat(sprintf("Clés non exercées (aucune valeur nominale comparée non nulle ; pas un constat, ADR 0009, seconde annotation du 09/12/2026, (b)) : %d (%s)\n",
+              sum(res497$non_exercee), if (any(res497$non_exercee)) paste(CLES_497[res497$non_exercee], collapse = ", ") else "aucune"))
   cat("Annotation du 08/12/2026, (i), rapportée : marge de 1,6 à 1,9 (classe 1e-14), avis d'actuary, hors plateforme de référence\n")
   cat("\nSynthèse par classe en vigueur (écart max sur les clés de la classe ; marge minimale ; clés de marge < 10) :\n")
   for (cl in unique(res497$classe)) {
     z <- res497[res497$classe == cl, , drop = FALSE]
-    cat(sprintf("  %-12s %2d clé(s) ; écart max %.3g ; marge minimale %s ; marge < 10 : %s\n", cl, nrow(z), max(z$ecart, na.rm = TRUE),
+    cat(sprintf("  %-12s %2d clé(s) ; écart max %s ; marge minimale %s ; marge < 10 : %s\n", cl, nrow(z), texte_ecart_max(z$ecart),
                 if (any(!is.na(z$marge))) sprintf("%.3g", min(z$marge, na.rm = TRUE)) else "sans objet",
                 if (any(!is.na(z$marge) & z$marge < 10)) paste(sub("^table_unique/resultat/", "", z$cle[!is.na(z$marge) & z$marge < 10]), collapse = ", ") else "aucune"))
   }
-  nv <- tab497[!admis(tab497$verdict), , drop = FALSE]
-  cat(sprintf("\nChemins des clés mesurées en écart à leur classe sur au moins une permutation : %d (%s)\n", length(unique(nv$chemin)),
+  nv <- lignes_en_ecart(tab497)
+  cat(sprintf("\nChemins des clés mesurées en écart à leur classe ou sans verdict sur au moins une permutation : %d (%s)\n", length(unique(nv$chemin)),
               if (nrow(nv)) paste(unique(paste(nv$plan, nv$chemin)), collapse = " ; ") else "aucun"))
   cat(sprintf("Clés sans chemin dans les plans mesurés : %d ; clés de marge inférieure à 10 : %d ; clés de classe exacte en écart (verdict) : %d ; différences de structure : %d\n",
-              sum(is.na(res497$ecart)), sum(!is.na(res497$marge) & res497$marge < 10),
+              sum(res497$lignes == 0L), sum(!is.na(res497$marge) & res497$marge < 10),
               sum(res497$tol == 0 & res497$hors %in% TRUE), n_structure))
+  # Balayage mécanique (#509) : toutes les clés de TOLERANCES des plans mesurés (classe non exacte), dans CLES_497 ou non, dont la
+  # marge est inférieure à 20 ou qui sont hors classe ; tri par marge croissante. Verdict : aucune clé hors périmètre déclaré
+  # (hors CLES_497) à marge < 10 ou hors classe ; au vert depuis le changement de classes de 43603ec ;
+  # il échoue sur toute clé hors CLES_497 de marge < 10 ou hors classe.
+  bal <- balayage_marges(tab_tous, 20)
+  cat(sprintf("\nBalayage : clés de TOLERANCES (classe non exacte) des plans mesurés, %d clé(s) distinctes mesurées, de marge < 20 ou hors classe : %d\n",
+              length(unique(tab_tous$cle[!is.na(tab_tous$tolerance) & tab_tous$tolerance > 0])), nrow(bal)))
+  if (nrow(bal)) {
+    cat(sprintf("  %-9s %-10s %-14s %-9s %-10s %s\n", "classe", "écart max", "marge", "périmètre", "plan, graine", "clé"))
+    for (i in seq_len(nrow(bal)))
+      cat(sprintf("  %-9s %-10.3g %-14s %-9s %-10s %s\n", nom_classe(bal$tol[i]), bal$ecart[i],
+                  if (bal$hors[i]) "HORS CLASSE !" else sprintf("%.3g%s", bal$marge[i], if (bal$marge[i] < 10) " <10 !" else ""),
+                  if (bal$cle[i] %in% CLES_497) "déclaré" else "HORS",
+                  sprintf("%s, %d", bal$plan[i], bal$graine[i]), bal$cle[i]))
+  }
+  hors_perimetre <- bal[!(bal$cle %in% CLES_497) & (bal$hors | bal$marge < 10), , drop = FALSE]
+  cat(sprintf("Verdict du balayage : %s\n", if (!nrow(hors_perimetre)) "aucune clé hors périmètre déclaré à marge < 10 (VERT)"
+              else sprintf("%d clé(s) hors périmètre déclaré à marge < 10 ou hors classe (ROUGE) : %s", nrow(hors_perimetre),
+                           paste(hors_perimetre$cle, collapse = ", "))))
   # Contrôles de la mesure (marge < 10 : constat imprimé, jamais un échec) : toute clé mesurée a un chemin, toute clé
   # de classe exacte a un verdict admis (un NA ou un écart non fini y est un écart), aucun chemin n'est en écart à sa
   # classe, aucune différence de structure ; sinon bilan() sort avec un code non nul.
-  verifier("mode 497 : clés sans chemin dans les plans mesurés = 0", sum(is.na(res497$ecart)) == 0L)
+  verifier("mode 497 : clés sans chemin dans les plans mesurés = 0", sum(res497$lignes == 0L) == 0L)
   verifier("mode 497 : clés de classe exacte en écart (verdict) = 0", sum(res497$tol == 0 & res497$hors %in% TRUE) == 0L)
   verifier("mode 497 : différences de structure = 0", n_structure == 0L)
-  verifier("mode 497 : chemins des clés mesurées en écart à leur classe = 0", length(unique(nv$chemin)) == 0L)
+  # Clés de classe exacte hors périmètre déclaré (CLES_497) : aucun verdict non admis (le balayage ne retient que les classes non exactes),
+  # hors les couples (plan, chemin) de CONSTATS_HORS_PLATEFORME (recopies de q des plans à table construite : régime de constat déclaré).
+  exactes_en_ecart <- cles_exactes_en_ecart(tab_tous, CLES_497, CONSTATS_HORS_PLATEFORME)
+  cat(sprintf("Clés de classe exacte hors périmètre déclaré en écart (verdict non admis) : %d%s\n", length(exactes_en_ecart),
+              if (length(exactes_en_ecart)) paste0(" (", paste(exactes_en_ecart, collapse = ", "), ")") else ""))
+  verifier("mode 497 : aucune clé de classe exacte hors périmètre déclaré en écart (verdict non admis ; #509)", !length(exactes_en_ecart))
+  verifier("mode 497 : balayage, aucune clé hors périmètre déclaré à marge < 10 ou hors classe (#509)",
+           !nrow(hors_perimetre))
+  verifier("mode 497 : chemins des clés mesurées en écart ou sans verdict = 0", length(unique(nv$chemin)) == 0L)
   bilan()
   quit(save = "no", status = 0L)
 }
@@ -440,7 +573,7 @@ for (id in names(PLANS)) {
     rc <- comparer_references(NOMINAUX[[id]], g, constats = constats)
     gs <- rs$grandeurs; gc <- rc$grandeurs
     ecart_s <- gs$chemin[!admis(gs$verdict)]
-    ecart_c <- gc$chemin[!(admis(gc$verdict) | gc$verdict == VERDICT_CONSTAT)]
+    ecart_c <- chemins_en_ecart_constat(gc, VERDICT_CONSTAT)
     cause <- sum(gs$type == "double" & startsWith(gs$chemin, PREFIXE_CAUSE_CONSTAT) & gs$n_differents > 0L)
     causes <- c(causes, cause)
     cat(sprintf("%s, graine %d (%.1f s) : neutralisés : %s ; structure : %d ; entrée différente : %s\n", id, graine,
@@ -449,7 +582,7 @@ for (id in names(PLANS)) {
     cat(sprintf("  condition de cause : %d double(s) de %s non identique(s)\n", cause, PREFIXE_CAUSE_CONSTAT))
     cat(sprintf("  strict : %s ; %d chemin(s) en écart : %s\n", if (rs$ok) "OK" else "ECHEC", length(ecart_s), paste(ecart_s, collapse = ", ")))
     cat(sprintf("  constat : %s ; %d constat(s) ; %d chemin(s) en écart : %s\n", if (rc$ok) "OK" else "ECHEC",
-                sum(gc$verdict == VERDICT_CONSTAT), length(ecart_c), paste(ecart_c, collapse = ", ")))
+                sum(gc$verdict %in% VERDICT_CONSTAT), length(ecart_c), paste(ecart_c, collapse = ", ")))
     for (c_ in c(abs_ch, intersect(CLES_RECLASSEES, gs$chemin))) {
       k <- match(c_, gs$chemin)
       absolu <- !is.na(gs$classe_absolue[k])

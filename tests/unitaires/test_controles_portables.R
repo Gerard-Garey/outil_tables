@@ -280,7 +280,7 @@ for (script_ in c("locale_c.R", "locale_latin1.R")) {
   writeLines('installer <- function(...) "FAUX"', file.path(d_, "orchestration_locale.R"))
   lanceur_ <- file.path(d_, "lanceur.R")
   writeLines(c("setwd(tempdir())  # hors du dépôt : pas de repli sur tests/controles du répertoire courant",
-               sprintf('e <- new.env(); for (x in parse(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))), "controles", "%s"), encoding = "UTF-8")) eval(x, e)', script_),
+               sprintf('e <- new.env(); for (x in parse(file.path(dirname(gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)), "controles", "%s"), encoding = "UTF-8")) eval(x, e)', script_),
                'cat("installer:", names(formals(e$installer)), "\n")'), lanceur_)
   r_ <- executer_rscript(lanceur_)
   verifier(sprintf("%s : homonyme à côté du script lanceur non chargé (installer à env, pas « FAUX »)", script_),

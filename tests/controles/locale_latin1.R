@@ -67,7 +67,7 @@ JEUX_NON_ASCII <- c("natif", "latin1", "utf8", "mixte")
 # soit la locale.
 for (e_ in parse(encoding = "UTF-8", keep.source = FALSE, file = local({
   controle_ <- "locale_latin1.R"
-  f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))[1L]
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)[1L]
   d <- c(if (!is.na(f)) c(dirname(f), file.path(dirname(f), "controles")), file.path("tests", "controles"))
   d <- d[file.exists(file.path(d, controle_))]
   if (!length(d) || !file.exists(file.path(d[1L], "orchestration_locale.R")))
@@ -265,7 +265,7 @@ travailleur <- function(args) {
 # --- orchestration (installer(), executer() : orchestration_locale.R) ----------
 
 principal <- function(args = commandArgs(trailingOnly = TRUE)) {
-  script <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L]))
+  script <- normalizePath(gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L]), fixed = TRUE))
   if (length(args) && identical(args[1L], "--travailleur")) return(travailleur(args[-1L]))
   racine <- normalizePath(if (length(args)) args[1L] else dirname(dirname(dirname(script))))
   t_debut <- Sys.time()

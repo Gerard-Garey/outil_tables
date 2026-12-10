@@ -98,7 +98,7 @@ defauts_description <- function(chemin) {
 }
 
 principal <- function(args = commandArgs(trailingOnly = TRUE)) {
-  script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  script <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
   chemin <- if (length(args)) args[1L] else
     file.path(dirname(dirname(dirname(normalizePath(script)))), "DESCRIPTION")
   cat("Liste blanche de DESCRIPTION :", chemin, "\n")

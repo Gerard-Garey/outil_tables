@@ -175,7 +175,7 @@
 
 for (e_ in parse(encoding = "UTF-8", keep.source = FALSE, file = local({
   controle_ <- "tables_embarquees.R"
-  f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))[1L]
+  f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)[1L]
   d <- c(if (!is.na(f)) c(dirname(f), file.path(dirname(f), "controles")), file.path("tests", "controles"))
   d <- d[file.exists(file.path(d, controle_))]
   if (!length(d) || !file.exists(file.path(d[1L], "orchestration_locale.R")))
@@ -1236,7 +1236,7 @@ temoin <- function(racine) {
   unloadNamespace("tablexp")
   arbre <- file.path(tempfile("tablexp_temoin_"))
   preparer_temoin(racine, arbre, empreintes, decl, decl_d, empreinte_d)
-  script <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))[1L])
+  script <- normalizePath(gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)[1L])
   lancer <- function(args) {
     r <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c(shQuote(script), args, shQuote(arbre)),
                                   stdout = TRUE, stderr = TRUE))

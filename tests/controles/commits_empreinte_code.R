@@ -106,7 +106,7 @@ if (MODE == "historique") {
   EMPREINTE <- ARGS[2L]
 } else if (length(ARGS) != 1L) refus("le mode ", MODE, " ne prend pas d'argument")
 
-f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+f <- gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)
 RACINE <- if (!is.null(racine_option)) racine_option else
   if (length(f)) file.path(dirname(f[1L]), "..", "..") else getwd()
 if (!dir.exists(RACINE)) refus("racine introuvable : ", RACINE)
