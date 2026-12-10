@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{09/12/2026}
+\newcommand{\datedoc}{10/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -11429,10 +11429,10 @@ même forme qu'une table reçue en $q_x$ (colonnes \code{age}, \code{sexe},
     sinon)~; \code{table\_qx\_hors\_bornes} n'est pas rejoué sur les $q_x$
     dérivés.
   \item \textbf{Dernier âge et $l_x$ nuls terminaux} (ADR 0019, points~4.2
-    à~4.4~; décision M465~; issue~\#272). Le dernier âge $\omega$ de chaque groupe ne
-    donne \textbf{aucune} ligne~: une table qui finit à $l_\omega > 0$ donne
-    des $q_x$ du premier âge à $\omega - 1$. Poser $q_\omega = 1$
-    supposerait $l_{\omega+1} = 0$, c'est-à-dire une fermeture, qui est une
+    à~4.4~; décision M465~; issue~\#272). Le dernier âge à valeur $L$ de chaque groupe ne
+    donne \textbf{aucune} ligne~: une table qui finit à $l_L > 0$ donne
+    des $q_x$ du premier âge à $L - 1$. Poser $q_L = 1$
+    supposerait $l_{L+1} = 0$, c'est-à-dire une fermeture, qui est une
     étape déclarée du plan et non une propriété de la table reçue. Quand un
     groupe porte des $l_x$ nuls, le \textbf{premier $l_x$ nul clôt le
     groupe}~: l'âge $x$ qui le précède reçoit
@@ -11464,8 +11464,10 @@ même forme qu'une table reçue en $q_x$ (colonnes \code{age}, \code{sexe},
     un \textbf{artefact d'arrondi}~; en général, une convention de la
     source (arrondi ou fermeture), non une donnée de mortalité~; (b)~dans une même table, certains
     groupes peuvent être clos par un zéro imprimé et d'autres non (cellule
-    sans valeur, ou dernière ligne à $l_\omega > 0$)~: aucun consommateur ne
-    suppose $q_\omega = 1$~; (c)~deux impressions d'une même table donnent
+    sans valeur, ou dernière ligne à $l_L > 0$)~: aucun consommateur
+    n'écrit ni ne restitue $q_L = 1$ (la comparaison de tables, à venir, lira l'état de
+    l'ordre des $q_x$ en $L$ comme si $q_L$ valait~1, sans l'écrire ni le
+    restituer~; section~\ref{sec:comparaison-r1})~; (c)~deux impressions d'une même table donnent
     deux objets différents selon qu'elles impriment ou non les zéros~: la
     valeur retenue reste celle de la \emph{source de transcription} (E2.26),
     et les empreintes de table distinguent les deux objets (TD~88-90,
@@ -11920,10 +11922,10 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
         0 à~110, sur trois colonnes de couples, chaque colonne se lisant
         sur toutes les pages avant la suivante (p.~21 à~23 de l'extrait,
         p.~173 à~175 du numéro). Les deux tables commencent à
-        $l_0 = 100\,000$ et finissent à $l_\omega = 2$ ($\omega = 106$ pour
-        TD, $110$ pour TV), sans ligne nulle au-delà~; les objets
+        $l_0 = 100\,000$ et finissent à $l_L = 2$ au dernier âge à valeur
+        ($L = 106$ pour TD, $110$ pour TV), sans ligne nulle au-delà~; les objets
         construits portent donc les $q_x$ des âges 0 à~105 (TD) et 0
-        à~109 (TV), sans $q_\omega = 1$ (ci-dessus, «~Table transcrite en
+        à~109 (TV), sans $q_L = 1$ (ci-dessus, «~Table transcrite en
         $l_x$~», «~Dernier âge et $l_x$ nuls terminaux~»), au statut de résultat exact, les $l_x$
         étant entiers. Les valeurs sont lues sur le rendu des pages, jamais
         par la couche texte (E2.25). Ce fac-similé remplace, comme source,
@@ -12592,7 +12594,10 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
         ($l_{120}$ de 1 à~315), sans $q_x$ à ce dernier âge, comme toutes
         les générations de TGF05 et de TGH05, qui n'impriment aucun zéro.
         Une même table mêle donc deux modes de clôture~: aucun consommateur
-        ne suppose $q_\omega = 1$, et le moteur ne ferme pas la table. La
+        ne suppose $q_L = 1$ au dernier âge à valeur $L$, et le moteur ne
+        ferme pas la table (l'état de l'ordre d'une comparaison, à venir, se
+        lira comme si $q_L$ valait~1, sans l'écrire ni le restituer~;
+        section~\ref{sec:comparaison-r1}). La
         fermeture, étape déclarée du plan (section~\ref{sec:fermeture}),
         porte sur la table construite, non sur une table de référence, et
         aucune étape de cette version ne lit une table de génération~; elle
@@ -20692,7 +20697,9 @@ statuts de la méthode, visées par \code{actuary} le 02/12/2026)~:
     compris, sans terme au-delà, et la survie ${}_{L-x}p_x$, restituée par
     la fonction, mesure la troncature. C'est une seule formule, non deux
     conventions~: $q_\omega = 1$ annule d'elle-même les termes au-delà
-    de~$\omega$.
+    de~$\omega$. Son emploi pour une table de comparaison, et l'état de
+    l'ordre des $q_x$ au dernier âge à valeur qui l'accompagne, sont
+    décidés à la section~\ref{sec:comparaison-r1} (comparaison à venir).
   \item \textbf{(F2) Espérance de vie abrégée}~: $e_x = \sum_{k \ge 1}
     {}_kp_x$, espérance du nombre d'années entières vécues au-delà de
     $x$, calculée comme le facteur de rente échue au taux~0, par la même
@@ -20948,7 +20955,8 @@ rente~: espérances de vie, facteurs de rente,
 part de la zone fermée et série non tronquée passent par elle, par
 \code{grandeurs\_sensibilite()}. Elle accepte une table fermée ou une
 table en convention R1, ce qui exerce la voie R1 en CI dès
-l'issue~\#432, avant son réemploi par l'issue~\#434~; à une dimension,
+l'issue~\#432, avant son réemploi par la comparaison de tables
+(issues~\#524 et~\#434, section~\ref{sec:comparaison-r1})~; à une dimension,
 elle reçoit la diagonale d'une table de génération~; une entrée invalide
 est une erreur de programmation (\code{stop()}), le plan étant validé
 avant. Le critère mécanique (test FR16) cherche dans \code{R/} les
@@ -23052,6 +23060,10 @@ seule fois, par des fonctions qui reçoivent des cellules (décès, exposition
 centrale, $\tilde q$) et ne connaissent pas l'origine des observations, si
 bien que la future fonction \code{suivre\_experience} les appellera telles
 quelles, avec le même mode d'entrée des tables (ADR 0015, point~7.5).
+La comparaison de tables (E2.17), étape \code{comparaison} que l'ADR 0023
+range dans ce module, n'est pas davantage produite (issue~\#524)~; les
+conventions qui la gouvernent aux âges extrêmes sont décidées avant le
+code, section~\ref{sec:comparaison-r1}.
 
 \begin{encadre}
 \small
@@ -28078,6 +28090,313 @@ script hors CI \code{tests/mesures/importance\_exclusions.R}, mesure
 \textbf{Références}~: celles de l'intervalle de Poisson
 (section~\ref{sec:brut-poisson})~; le rapport de variance et la couverture
 limite sont dérivés ci-dessus, sans source extérieure.\par}
+
+\subsection{Comparaison de tables (E2.17)~: convention R1 et ordre des $q_x$}
+\label{sec:comparaison-r1}
+
+{\sloppy\noindent
+\textbf{Portée de la section} (issue~\#434~; décisions M650, M870, M873,
+M878, M885 et M887~; ADR 0023, points~5.5 à~5.7, 6.2, 6.3, 9.3 et~11).
+La comparaison d'une table d'expérience à des tables de comparaison
+(E2.17) \textbf{n'est pas produite par cette version}~: l'étape
+\code{comparaison}, que l'ADR 0023 place au dernier rang du catalogue
+des étapes, dans le module \code{validation}, sera écrite par
+l'issue~\#524, et le rapport figé porte la mention fixe des comparaisons
+«~non produites par cette version~» (section~\ref{sec:rapport-fige}).
+La présente section consigne, \textbf{avant le code} (le document porte
+la décision~; M650, M887), ce que la comparaison calculera aux âges
+extrêmes~: le facteur de rente d'une table non fermée (convention~R1),
+l'état de l'ordre des $q_x$ au dernier âge à valeur (règle~R-a), la
+portée exacte du critère d'ordre et le sort d'une fermeture des tables
+de comparaison. Seul le calcul du facteur en convention~R1 est déjà mis
+en œuvre, par \code{facteur\_rente()} (section~\ref{sec:fermeture-sensibilite},
+(F1) à~(F3)), qui le rend à côté de la survie au dernier âge à valeur~;
+tout le reste (état de l'ordre, marque, éléments du résultat, mentions)
+est \textbf{à venir} avec l'issue~\#524, sous les noms indicatifs de
+l'ADR 0023, et sera décrit ici quand il existera. La règle~R-a et la
+convention~R1 s'appliquent dès le commit de l'issue~\#524~: aucune table
+ne sera refusée parce qu'elle n'est pas fermée (M887~; ADR 0023,
+point~9.3).\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Notations.} $A$ désigne la table d'expérience, c'est-à-dire la
+table finale \code{x\$table} (ADR 0023, point~1.3), et $B$ une table de
+comparaison. Pour une table $T$, $q^T_y$ est lu le long d'une génération
+pour une table de génération, ou à tout âge pour une table du moment et
+pour la table d'expérience~; $m^T_y = -\ln(1 - q^T_y)$, ${}_kp^T_x =
+\prod_{j=0}^{k-1} (1 - q^T_{x+j}) = l^T_{x+k} / l^T_x$, $v = 1/(1+i)$,
+$\delta = \ln(1+i)$, $i \ge 0$ (notations de la
+section~\ref{sec:fermeture-sensibilite}). Le \emph{dernier âge à valeur}
+$L_T$ est l'âge qui suit le dernier $q^T$ connu et dont la survie
+$l^T_{L_T}$ est connue (\code{CONTEXT.md}, «~Dernier âge à valeur~»),
+par (sexe, génération) pour une table de génération. \textbf{Vocabulaire}
+(M873, M878, M885)~: $\omega$, l'âge de fin de table, est réservé à la
+table d'expérience \emph{quand elle est fermée} (section~\ref{sec:fermeture})~;
+une table de comparaison n'a pas d'âge de fin de table, même quand son
+dernier $q$ vaut~1 (un $q$ calculé à l'âge qui précède un $l$ nul imprimé,
+ci-dessous), et une table d'expérience non fermée n'a, elle aussi, qu'un
+dernier âge à valeur.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Convention~R1 pour une table de comparaison non fermée}
+(décision M647, I4, et M873~; ADR 0023, point~6.2). Une table de
+comparaison se lit \textbf{telle qu'imprimée}~: son facteur est la
+rente tronquée au dernier âge à valeur,
+\[
+  \ddot a^B_x = \sum_{k=0}^{L_B - x} v^k\, {}_kp^B_x, \qquad
+  a^B_x = \sum_{k=1}^{L_B - x} v^k\, {}_kp^B_x, \qquad
+  \bar a^B_x = \sum_{k=0}^{L_B - x - 1} v^k\, {}_kp^B_x\,
+    g\bigl(m^B_{x+k} + \delta\bigr),
+\]
+à échoir, échue et en continu, avec $g(y) = (1 - e^{-y})/y$ (force
+constante sur chaque année d'âge),
+soit les formules (F1) et (F3) de \code{facteur\_rente()}, qui n'ajoutent
+aucune somme. La somme va jusqu'à $L_B$, terme compris, sans terme
+au-delà~; les $l^B$ se reconstruisent par produit des $1 - q^B$ jusqu'à
+$L_B$, et \textbf{aucun $q^B_{L_B} = 1$ n'est écrit}~: l'objet
+\code{table\_reference} ne porte aucune ligne au dernier âge à valeur
+(décision M464~; section~\ref{sec:table-reference}, «~Dernier âge et
+$l_x$ nuls terminaux~»). La survie $l^B_{L_B}/l^B_x = {}_{L_B - x}p^B_x$
+est restituée à côté du facteur, comme mesure de la troncature. Ce n'est
+pas une fermeture~: pour toute prolongation $B'$ de la table au-delà de
+$L_B$, on a l'identité exacte
+\[
+  \ddot a^{B'}_x - \ddot a^B_x = a^{B'}_x - a^B_x
+  = v^{L_B - x}\, \frac{l^B_{L_B}}{l^B_x}\, a^{B'}_{L_B},
+\]
+où $a^{B'}_{L_B}$ est le facteur échu en $L_B$ sous la prolongation (les
+termes $k > L_B - x$ s'écrivent ${}_kp^B_x = {}_{L_B - x}p^B_x \cdot
+{}_{k - L_B + x}p^{B'}_{L_B}$)~; en continu, de même, avec
+$\bar a^{B'}_{L_B}$. Le facteur~R1 est donc inférieur ou égal à celui de
+toute prolongation, l'écart étant le produit de la survie restituée, de
+l'actualisation et d'un facteur que seule une hypothèse sur la
+prolongation fixerait~: sous le sens «~table d'expérience au moins égale~»
+des rentes viagères, la convention~R1 est \textbf{indulgente} pour la
+table d'expérience, dans la mesure de ce terme. Aucun des textes lus ne fixe de
+convention au-delà du dernier âge imprimé (lecture de
+\code{regulatory-approfondi}, issue~\#236, commentaire 7305192007, §~1
+et~2~: \emph{non trouvé} dans A132-18, A132-19, A132-18-1, les arrêtés du
+20/12/2005 et du 01/08/2006, le règlement ANC 2015-11, art.~142-3
+et~142-4, les Lignes directrices mortalité (2006) et le rapport 2015 de la
+Commission d'agrément~; constat repris par la lecture amont du
+10/12/2026, étape (0$'$) de B58, \emph{rapportée}). Les conventions~R2
+(fermeture de la table de comparaison) et~R3 (rentes temporaires
+jusqu'au dernier âge commun, restitution informative facultative) de la
+décision M647 ne sont pas mises en œuvre (ci-dessous, «~Fermeture d'une
+table de comparaison~»). Une table d'expérience non fermée sera lue de
+même, sous la convention~R1, avec mention (M878~; à venir). Pour elle,
+l'identité ci-dessus joue en sens inverse~: la troncature abaisse son
+propre facteur, de $v^{L_A - x}(l^A_{L_A}/l^A_x)\,a^{A'}_{L_A}$, et la
+convention~R1 lui est \textbf{sévère}~; c'est la contrepartie, sur les
+facteurs, de la rupture en $L_A < L_B$ de la règle~R-a.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Tables embarquées~: dernier âge à valeur} (\emph{constat de mesure}
+du 10/12/2026 sur les objets \code{table\_embarquee()} de TGH05, TGF05 et
+de la table unique 2024, R~4.3.3, Linux~; dernier âge à valeur pris comme
+le dernier âge porteur d'un $q$ plus un, par génération). TGH05~: de 113
+à~120~ans selon la génération~; TGF05~: de 117 à~120~ans~; aucune de ces
+deux tables n'imprime de $l$ nul, donc aucun $q = 1$, et $l_{L}/l_x > 0$.
+Table unique 2024~: 120~ans pour les 65 générations 1941 à~2005, closes
+sur une valeur non nulle~; pour les 41 générations 1900 à~1940, qui
+impriment un $l$ nul, le dernier âge à valeur est l'âge du \textbf{premier
+$l$ nul imprimé}, 117~ans (1900 à~1919), 118 (1920 à~1927), 119 (1928
+à~1933) ou 120 (1934 à~1940) (section~\ref{sec:table-reference}, table
+unique 2024, «~Contenu~»)~: l'âge qui le précède porte un $q = 1$
+\emph{calculé} par la conversion des $l_x$, artefact d'arrondi et non
+donnée de mortalité, le second zéro des générations 1919, 1926, 1927
+et~1933 ne change pas l'objet, et la survie au dernier âge à valeur est
+nulle. Pour ces générations, le terme en $L_B$ est nul, la somme~R1 est la
+somme complète de la table imprimée et la troncature est nulle~; ce
+$q = 1$ ne fait pas de $L_B - 1$ un âge de fin de table (M873).\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Règle~R-a~: état de l'ordre au dernier âge à valeur} (décision
+M885, réserve majeure~R-a d'\code{actuary-approfondi}~; ADR 0023,
+point~5.5). L'état de l'ordre à l'âge $y$ de la génération $g$ est une
+comparaison exacte des $q$ lus (ou décalés), \textbf{sans tolérance}
+(M413). Au dernier âge à valeur $L$ d'une table lue sous la
+convention~R1 (table de comparaison, ou table d'expérience non fermée),
+l'état se détermine \textbf{comme si $q_L$ valait~1}. Cette valeur sert au
+seul calcul de l'état~: elle n'est jamais écrite dans la table ni
+restituée comme $q_x$ (M464), et l'état portera la marque «~$q = 1$
+implicite (R1)~». Au-delà du plus petit des deux derniers âges porteurs
+d'un état (le dernier âge à valeur pour une table lue sous la
+convention~R1, $\omega$ pour une table d'expérience fermée), l'état vaut
+\code{sans\_valeur}, sans marque. \textbf{Justification}~: la convention~R1
+rend exactement les facteurs de la table complétée par $q_L = 1$
+(\emph{résultat exact}~: $m_L = +\infty$ annule ${}_kp_x$ pour
+$k > L - x$, et $g(+\infty) = 0$ annule le terme continu en $L$)~; c'est
+donc cette table, et non la table tronquée, que les facteurs comparent,
+et l'ordre doit être lu sur elle pour rester une condition suffisante de
+l'inégalité des facteurs (ci-dessous). \code{facteur\_rente()} rend en
+effet, pour une suite $q$, une valeur \code{identical()} à celle de la
+suite $q$ complétée d'un~1 (\emph{constat de mesure} du 10/12/2026, R~4.3.3,
+Linux, sur l'état du code de cette version~: cinq suites, trois
+conventions de paiement, taux 0, 1~\%, 5~\% et 100~\%~; la mesure
+deviendra un test de la batterie avec l'issue~\#524, ADR 0023,
+point~12). \textbf{Conséquences},
+sous le sens $q^A \le q^B$ des natures en cas de vie~: si $L_A < L_B$,
+l'âge $L_A$ est en \code{rupture}, sauf si $q^B_{L_A}$ vaut~1~; si
+$L_B < L_A$, l'âge $L_B$ est en \code{ordre} ($q^A_{L_B} \le 1$)~; si
+$L_A = L_B$, les deux valeurs implicites sont égales et l'âge est en
+\code{ordre}. La règle vaut sous le sens $q^A \ge q^B$ (nature
+\code{deces}), les rôles de $A$ et de $B$ étant échangés. \textbf{Exemple}
+(ADR 0023, point~5.5, remesuré par \code{facteur\_rente()})~: $q^A =
+(0{,}1~;\ 0{,}1)$ et $q^B = (0{,}1~;\ 0{,}1~;\ 0{,}5)$ à partir de 60~ans,
+soit $L_A = 62$ et $L_B = 63$~; à échoir, au taux~0, $\ddot a^A_{60} =
+2{,}71 < \ddot a^B_{60} = 3{,}115$. Sans la règle, l'ordre serait dit tenu
+aux deux âges où les deux tables portent un $q$, alors que l'inégalité des
+facteurs est en défaut~; avec elle, 62~ans est en \code{rupture}
+($1 > 0{,}5$). Pour les générations 1900 à~1940 de la table unique 2024,
+$q^B_{L_B - 1} = 1$ est une valeur de la table~: sous le sens $q^A \le
+q^B$, les âges $L_B - 1$ et $L_B$ n'y sont jamais en \code{rupture}
+(\code{ordre}, ou \code{sans\_valeur} au-delà de $L_A$).\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Portée du critère d'ordre} (décision M870~; E2.17~; ADR 0023,
+point~11). Sous le sens $q^A \le q^B$, l'ordre des $q$ le long d'une
+génération, l'état au dernier âge à valeur étant lu sous la
+règle~R-a, est une \textbf{condition suffisante} de l'inégalité des
+facteurs $F^A_y \ge F^B_y$ à tout taux et à tout âge d'entrée $y$ de la
+génération, \textbf{non nécessaire} aux taux déclarés~; $F$ désigne l'une
+des trois conventions, et les espérances de vie $e_y$ et
+$\mathring e_y$, qui en sont les cas au taux~0, suivent.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Suffisance} (\emph{résultat exact}). Soit $\tilde q^T$ la
+    table $T$ complétée par $\tilde q^T_{L_T} = 1$~; par l'identité qui
+    fonde la règle~R-a (ci-dessus), les facteurs~R1 de $T$ sont ceux de
+    $\tilde q^T$~; pour une table d'expérience fermée, $\tilde q^A = q^A$
+    et $L_A$ se lit $\omega$. Supposons $\tilde
+    q^A_z \le \tilde q^B_z$ pour tout âge $z$ de $y$ à $L = \min(L_A,
+    L_B)$. Alors ${}_k\tilde p^A_y \ge {}_k\tilde p^B_y$ pour $k \le L -
+    y$, produit à produit~; au-delà, ${}_k\tilde p^B_y = 0$, puisque
+    $\tilde q^B_L = 1$ (si $L = L_B$, valeur implicite~; si $L = L_A <
+    L_B$, l'ordre en $L_A$ exige $q^B_{L_A} = 1$). Chaque terme des sommes
+    à échoir et échue de $A$ majore donc celui de $B$~; en continu, de
+    plus, $g$ est décroissante et $m^A_z \le m^B_z$, d'où le même
+    résultat terme à terme. L'inégalité vaut à tout $v \in [0, 1]$, donc à
+    tout taux $i \ge 0$, et à tout âge d'entrée $y$ pour lequel l'ordre
+    tient de $y$ à~$L$.
+  \item \emph{Non-nécessité aux taux déclarés} (contre-exemple,
+    \emph{résultat exact}, valeurs remesurées par \code{facteur\_rente()}
+    le 10/12/2026). $q^A = (0{,}2~;\ 0~;\ 1)$ et $q^B = (0{,}1~;\
+    0{,}5~;\ 1)$ aux âges $x$, $x+1$, $x+2$~: l'ordre est rompu en $x$
+    ($0{,}2 > 0{,}1$), et $\ddot a^A_x - \ddot a^B_x = v(0{,}35\,v -
+    0{,}1)$ vaut $0{,}25$ à $i = 0$, $0{,}0889$ à $i = 50~\%$, 0 à $i =
+    250~\%$ ($v = 2/7$) et devient négatif au-delà ($-0{,}0031$ à
+    $300~\%$)~; aux âges d'entrée $x+1$ et $x+2$, l'écart vaut $0{,}5\,v
+    \ge 0$ et~0. À échoir et en échu, l'inégalité des facteurs tient donc
+    à tout âge d'entrée pour tout taux d'au plus 250~\%, ordre rompu~;
+    l'écart en échu est le même, le premier terme étant égal à~1 dans les
+    deux tables. En continu, l'écart à l'âge d'entrée $x$ change de signe
+    plus tôt, entre 150~\% ($0{,}0009$) et 200~\% ($-0{,}0043$)
+    (\emph{constat de mesure} du 10/12/2026, \code{facteur\_rente()}),
+    et reste positif en $x+1$ et nul en $x+2$.
+  \item \emph{Nécessité sous le double quantificateur} (\emph{résultat
+    exact}). Si $F^A_y \ge F^B_y$ à \emph{tout} âge d'entrée $y$ et à
+    \emph{tout} taux $i \ge 0$, sans borne, alors l'ordre tient à chaque
+    âge, règle~R-a comprise~: quand $v \to 0$, la somme étant finie,
+    $F_y = 1 + v\,\tilde p_y + O(v^2)$ à échoir et $F_y = v\,\tilde p_y +
+    O(v^2)$ en échu, d'où $(F^A_y - F^B_y)/v \to
+    \tilde p^A_y - \tilde p^B_y \ge 0$, soit $\tilde q^A_y \le \tilde
+    q^B_y$~; en continu, le terme $k = 0$ donne $F^A_y - F^B_y =
+    (m^B_y - m^A_y)/\delta^2 + O(\delta^{-3})$ quand $\delta \to
+    +\infty$, les termes suivants étant exponentiellement petits
+    ($m^A_y$ et $m^B_y$ finis~; si $q^A_y = 1 > q^B_y$, $F^A_y = 0 <
+    F^B_y$ directement). En
+    $y = L_A < L_B$, $F^A_{L_A}$ vaut 1 à échoir et 0 en échu et en
+    continu, et $F^B_{L_A}$ le dépasse dès que $q^B_{L_A} < 1$~: la règle~R-a est exactement ce que la
+    nécessité demande. Aux seuls taux déclarés, l'ordre n'est pas
+    nécessaire (contre-exemple ci-dessus).
+\end{itemize}
+L'inégalité des facteurs, restituée aux âges, générations et taux
+déclarés, reste donc la mesure décisive~; l'échec de l'ordre se restitue
+sans verdict, et l'étape ne conclura ni à la conformité ni à la
+non-conformité (ADR 0023, point~11~; E2.17~: l'appréciation reste au
+certificateur). \textbf{Rentes temporaires} (ADR 0023, points~5.7
+et~6.3~; à venir, issue~\#524)~: le facteur temporaire de $n$ termes ne
+dépend que des $q$ des âges $x$ à $x + n - 2$ à échoir, et $x$ à $x + n -
+1$ en échu et en continu~; la même démonstration, restreinte à ces âges,
+fait de l'ordre sur cette \emph{fenêtre} une condition suffisante de
+l'inégalité des facteurs temporaires, bornée par $L = \min(L_A, L_B)$
+($\omega$ pour une table d'expérience fermée)~: de $x$ à $\min(x+n-2,
+L)$ à échoir, de $x$ à $\min(x+n-1, L)$ en échu et en continu, la
+règle~R-a s'appliquant en $L$ s'il est dans la fenêtre~; pour une rente
+viagère, la fenêtre va de $x$ à~$L$. \textbf{Conjonction} (ADR 0023, point~5.6~; décision
+M871~; commentaire 7494715087 d'\code{actuary} sur l'issue~\#434~; à
+venir)~: si $q^A \le \min_B q^B$ âge par âge, état au dernier âge à valeur
+compris, la suffisance vaut face à chaque table $B$, donc face au maximum
+de leurs facteurs, quelle que soit la table appropriée (\emph{résultat
+exact})~; l'état de la conjonction sera \code{rupture} si l'un des états
+deux à deux l'est, \code{ordre} si tous valent \code{ordre} ou
+\code{sans\_valeur}, l'un au moins valant \code{ordre}~;
+\code{sans\_valeur} si tous valent \code{sans\_valeur}~; son facteur sera l'extremum des facteurs des tables,
+cellule par cellule, jamais le facteur d'une suite de $q$ extrêmes.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Table d'expérience fermée et zone fermée en regard} (issue~\#434,
+point~3~; à venir, issue~\#524). Sous une fermeture, $q^A_\omega = 1$ est
+une valeur de la table finale, non une valeur implicite. Aucun $q$
+implicite n'est posé en $\omega + 1$~: à cet âge et au-delà, l'état vaut
+\code{sans\_valeur}, la survie de la table d'expérience y étant nulle et
+l'ordre en $\omega$ suffisant (s'il tient, $q^B_\omega = 1$)~; ADR 0023,
+point~5.5 (annotation du 10/12/2026). Si $\omega <
+L_B$ et $q^B_\omega < 1$, l'âge $\omega$ est en \code{rupture}~; c'est
+un effet mécanique de la convention $q_\omega = 1$, qu'aucun texte ne
+prescrit (section~\ref{sec:fermeture}), et il est réel au sens des
+facteurs~: à l'âge d'entrée $\omega$, $\ddot a^A_\omega = 1 <
+\ddot a^B_\omega$ à tout taux. Pour que le lecteur distingue une rupture
+au voisinage de $\omega$ d'une rupture aux âges de tarification, les
+bornes de la zone fermée de la table d'expérience ($x_r$ à $\omega$, par
+segment, et par sexe contributeur sous la table unique) seront mises en
+regard des âges du domaine de comparaison, à côté du premier et du
+dernier âge en défaut. L'inégalité des facteurs aux âges déclarés reste
+la mesure décisive.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Fermeture d'une table de comparaison} (décision M650, rédaction
+tranchée par M873 et E2.17 amendée, corrections intégrées par M885~;
+issue~\#529). La décision M650
+(01/12/2026) retenait la formule d'\code{actuary-approfondi}, telle que
+la consigne le registre des décisions (\code{docs/feuille-de-route.md},
+§~4)~: «~aucune fermeture implicite d'une table homologuée~; fermeture
+déclarée possible, restituée comme hypothèse, non recommandée pour la
+règle des rentes~», à la place de «~l'outil ne prolonge jamais une table
+homologuée~» (lecture de \code{regulatory}). M873 et E2.17 amendée
+(corrections intégrées par M885, 10/12/2026) la précisent ainsi~: \textbf{aucune fermeture implicite
+d'une table homologuée}~; la comparaison sous la convention~R1 à la
+table \textbf{imprimée} est \textbf{toujours} restituée~; une fermeture
+déclarée d'une table de comparaison \textbf{n'est pas mise en œuvre}
+(issue~\#529) et, si elle l'était, elle ne remplacerait jamais, pour la
+règle des rentes viagères, la comparaison sous~R1 à la table imprimée, et
+se restituerait comme \textbf{hypothèse de l'utilisateur}. Motif~: la
+règle des rentes viagères (E2.17) oppose la table d'expérience aux tables
+appropriées mentionnées au a (tables homologuées~; table unique 2024 sous
+la seule lecture finaliste, E2.17)~; une fermeture de la table de
+comparaison (R2) substituerait une hypothèse de l'utilisateur à la table
+imprimée, alors que la convention~R1 n'ajoute rien à ce que la source
+imprime et restitue la mesure de ce qu'elle omet (survie au dernier âge à
+valeur, identité ci-dessus).\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Statut.} Convention~R1~: convention de l'outil, non estimation~;
+elle rend exactement les facteurs d'une table où $q$ vaudrait~1 au
+dernier âge à valeur, et $l_L/l_x$ mesure la troncature. Facteurs et
+espérances de vie~: somme finie, résultat exact en arithmétique exacte,
+approximation numérique en double précision, qui hérite du statut des
+$q$ (section~\ref{sec:fermeture-sensibilite}). Critère d'ordre~:
+condition suffisante, résultat exact, non nécessaire aux taux déclarés.
+Les textes de statut de l'étape seront ceux de l'ADR 0023, point~11, visés
+par \code{actuary}.\par}
 
 \subsection{Vérifications}
 \label{sec:validation-verifications}
@@ -35224,6 +35543,7 @@ E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec tro
 E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; la fonction de suivi sur de nouvelles observations viendra avec sa branche) & \ref{sec:validation-statistiques} \\
 E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut (le bootstrap par têtes viendra avec les tables lissées et positionnées) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; largeur des intervalles «~non produite par cette version~») & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:rapport-fige} \\
+E2.17 & comparaison de deux tables (en partie~: facteur de rente et espérances de vie en convention~R1, rente tronquée au dernier âge à valeur, par la fonction unique du moteur~; état de l'ordre des $q_x$ au dernier âge à valeur (règle~R-a), portée du critère d'ordre et sort d'une fermeture des tables de comparaison décidés avant le code~; étape \code{comparaison} non produite par cette version, issue~\#524) & \ref{sec:fermeture-sensibilite}, \ref{sec:comparaison-r1} \\
 E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts et par le positionnement (constat hors CI) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications} \\
 E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:table-unique} \\
 E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; textes cités non versés~: arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4 et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker} \\
