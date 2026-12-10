@@ -27,18 +27,18 @@ avec_avertissements <- function(expr) {
   v <- withCallingHandlers(expr, warning = function(w) { av <<- c(av, conditionMessage(w)); invokeRestart("muffleWarning") })
   list(valeur = v, avertissements = av)
 }
-SOUS_TOL <- "sous tolérance"
-ECART <- "écart"
+SOUS_TOL <- "sous tol\u00e9rance"
+ECART <- "\u00e9cart"
 
-verifier("#510 admis() : identique et sous tolérance admis ; écart, sans tolérance déclarée et NA non admis, jamais NA (verdict NA = écart, cas 1)", {
-  v <- c("identique", SOUS_TOL, ECART, "sans tolérance déclarée", NA)
+verifier("#510 admis() : identique et sous tol\u00e9rance admis ; \u00e9cart, sans tol\u00e9rance d\u00e9clar\u00e9e et NA non admis, jamais NA (verdict NA = \u00e9cart, cas 1)", {
+  v <- c("identique", SOUS_TOL, ECART, "sans tol\u00e9rance d\u00e9clar\u00e9e", NA)
   a <- admis(v)
   tous(list(valeurs = identical(a, c(TRUE, TRUE, FALSE, FALSE, FALSE)), sans_na = !anyNA(a),
             vide = identical(admis(character(0)), logical(0)),
             vecteur_na = identical(admis(c(NA_character_, NA_character_)), c(FALSE, FALSE))))
 })
 
-verifier("#510 lignes_en_ecart() : un verdict NA est une ligne d'écart nommée (plan et chemin intacts), aucune ligne entièrement NA ; sans verdict NA, même résultat que l'expression d'avant", {
+verifier("#510 lignes_en_ecart() : un verdict NA est une ligne d'\u00e9cart nomm\u00e9e (plan et chemin intacts), aucune ligne enti\u00e8rement NA ; sans verdict NA, m\u00eame r\u00e9sultat que l'expression d'avant", {
   tab <- data.frame(plan = c("R21", "R21", "R22", "R22"), graine = 1:4, chemin = c("a/x", "a/y", "b/x", "b/y"),
                     verdict = c("identique", NA, ECART, SOUS_TOL), stringsAsFactors = FALSE)
   nv <- lignes_en_ecart(tab)
@@ -75,7 +75,7 @@ verifier("#510 resumer_cle() : un verdict NA ne l\u00e8ve aucune erreur, met la 
               identical(r5$ecart_texte, "non fini") && identical(r5$marge_texte, "HORS CLASSE !")))
 })
 
-verifier("#510 resumer_cle() : sans verdict NA, libellés d'avant inchangés (marge 20, marge < 10 signalée, écart nul infinie, classe exacte 0 OK, hors classe) ; écart non défini sur un chemin admis : sans objet", {
+verifier("#510 resumer_cle() : sans verdict NA, libell\u00e9s d'avant inchang\u00e9s (marge 20, marge < 10 signal\u00e9e, \u00e9cart nul infinie, classe exacte 0 OK, hors classe) ; \u00e9cart non d\u00e9fini sur un chemin admis : sans objet", {
   ok <- function(e, tol, verdict = "identique") resumer_cle(data.frame(ecart = e, verdict = verdict, stringsAsFactors = FALSE), tol)
   tous(list(marge20 = identical(ok(5e-16, 1e-14)$marge_texte, "20") && isTRUE(all.equal(ok(5e-16, 1e-14)$marge, 20)),
             ecart_texte = identical(ok(5e-16, 1e-14)$ecart_texte, "5e-16"),
@@ -87,7 +87,7 @@ verifier("#510 resumer_cle() : sans verdict NA, libellés d'avant inchangés (ma
             sans_objet = identical(ok(NA_real_, 1e-14)$marge_texte, "sans objet") && identical(ok(NA_real_, 1e-14)$ecart_texte, "sans objet")))
 })
 
-verifier("#510 texte_ecart_max() : une classe sans aucun écart défini se lit « sans objet », sans -Inf ni avertissement (cas 2) ; sinon maximum au format %.3g, NA ignorés", {
+verifier("#510 texte_ecart_max() : une classe sans aucun \u00e9cart d\u00e9fini se lit \u00ab sans objet \u00bb, sans -Inf ni avertissement (cas 2) ; sinon maximum au format %.3g, NA ignor\u00e9s", {
   a <- avec_avertissements(texte_ecart_max(c(NA_real_, NA_real_)))
   b <- avec_avertissements(texte_ecart_max(c(NA_real_, 2.5e-15, 1e-16)))
   tous(list(sans_objet = identical(a$valeur, "sans objet"), sans_avertissement_a = !length(a$avertissements),
@@ -106,8 +106,8 @@ verifier("#510 chemins_en_ecart_constat() : un verdict NA est un chemin en \u00e
             compte_constat = sum(g$verdict %in% CONSTAT) == 1L, compte_identique = sum(g$verdict %in% "identique") == 1L))
 })
 
-verifier("#509 valeurs_non_exercees() : vrai si toutes les valeurs comparées valent 0 ou NA (ou s'il n'y en a aucune), faux dès une valeur non nulle, y compris Inf, sur un chemin quelconque ; resumer_cle() lit « non exercée » à la place de « infinie (0) » seulement pour un écart nul admis", {
-  NON_EXERCEE <- "non exercée"
+verifier("#509 valeurs_non_exercees() : vrai si toutes les valeurs compar\u00e9es valent 0 ou NA (ou s'il n'y en a aucune), faux d\u00e8s une valeur non nulle, y compris Inf, sur un chemin quelconque ; resumer_cle() lit \u00ab non exerc\u00e9e \u00bb \u00e0 la place de \u00ab infinie (0) \u00bb seulement pour un \u00e9cart nul admis", {
+  NON_EXERCEE <- "non exerc\u00e9e"
   x0 <- data.frame(ecart = 0, verdict = "identique", stringsAsFactors = FALSE)
   tous(list(zeros = isTRUE(valeurs_non_exercees(list(c(0, 0, 0)))),
             zeros_et_na = isTRUE(valeurs_non_exercees(list(c(0, NA, NaN), NA_real_))),
@@ -120,12 +120,12 @@ verifier("#509 valeurs_non_exercees() : vrai si toutes les valeurs comparées va
             libelle = identical(resumer_cle(x0, 1e-14, exercee = FALSE)$marge_texte, NON_EXERCEE) &&
               identical(resumer_cle(x0, 1e-14, exercee = FALSE)$non_exercee, TRUE),
             defaut_inchange = identical(resumer_cle(x0, 1e-14)$marge_texte, "infinie (0)") && identical(resumer_cle(x0, 1e-14)$non_exercee, FALSE),
-            exacte = identical(resumer_cle(x0, 0, exercee = FALSE)$marge_texte, "exacte : 0 OK, non exercée"),
+            exacte = identical(resumer_cle(x0, 0, exercee = FALSE)$marge_texte, "exacte : 0 OK, non exerc\u00e9e"),
             ecart_non_nul = identical(resumer_cle(data.frame(ecart = 2e-15, verdict = "identique", stringsAsFactors = FALSE), 1e-14, exercee = FALSE)$marge_texte, "5 <10 !"),
             hors_classe = identical(resumer_cle(data.frame(ecart = 0, verdict = ECART, stringsAsFactors = FALSE), 1e-14, exercee = FALSE)$non_exercee, FALSE)))
 })
 
-verifier("#509 balayage_marges() : une ligne par clé de classe non exacte dont la marge est sous le seuil ou qui est hors classe (hors classe d'abord, puis marge croissante), plan et graine du maximum ; clé exacte, écart nul et marge au seuil exclus ; table vide aux mêmes colonnes", {
+verifier("#509 balayage_marges() : une ligne par cl\u00e9 de classe non exacte dont la marge est sous le seuil ou qui est hors classe (hors classe d'abord, puis marge croissante), plan et graine du maximum ; cl\u00e9 exacte, \u00e9cart nul et marge au seuil exclus ; table vide aux m\u00eames colonnes", {
   mk <- function(cle, tol, ecart, verdict = "identique", plan = "R9", graine = 1L)
     data.frame(plan = plan, graine = graine, chemin = paste0("etapes/", cle), cle = cle, tolerance = tol, ecart = ecart,
                verdict = verdict, stringsAsFactors = FALSE)
@@ -133,7 +133,7 @@ verifier("#509 balayage_marges() : une ligne par clé de classe non exacte dont 
                mk("b/serree", 1e-14, 2e-15, plan = "R11", graine = 3L), mk("b/serree", 1e-14, 1e-15, graine = 4L),
                mk("c/seuil", 1e-14, 5e-16), mk("d/nulle", 1e-14, 0), mk("e/exacte", 0, 0),
                mk("f/hors", 1e-12, 3e-12, ECART, plan = "R18", graine = 5L), mk("g/moyenne", 1e-12, 8e-14, SOUS_TOL),
-               mk("h/sans_tolerance", NA_real_, 1e-3, "sans tolérance déclarée"))
+               mk("h/sans_tolerance", NA_real_, 1e-3, "sans tol\u00e9rance d\u00e9clar\u00e9e"))
   b <- balayage_marges(tab, 20)
   v <- balayage_marges(tab[tab$cle %in% c("a/ok", "e/exacte"), ], 20)
   tous(list(cles = identical(b$cle, c("f/hors", "b/serree", "g/moyenne")),
