@@ -146,8 +146,15 @@ verifier("#509 balayage_marges() : une ligne par cl\u00e9 de classe non exacte d
             sans_ligne = nrow(balayage_marges(tab[0, ], 20)) == 0L))
 })
 
-verifier("#509 texte_marge_classe() : « non exercée » seulement si la clé l'est et que l'écart est nul ; une clé aux nominaux nuls et à l'écart non nul s'affiche en écart (marge chiffrée), jamais « non exercée »", {
-  NON_EXERCEE <- "non exercée"
+verifier("#509 texte_marge_classe() : \u00ab non exerc\u00e9e \u00bb seulement si la cl\u00e9 l'est et que l'\u00e9cart est nul ; une cl\u00e9 aux nominaux nuls et \u00e0 l'\u00e9cart non nul s'affiche en \u00e9cart (marge chiffr\u00e9e), jamais \u00ab non exerc\u00e9e \u00bb ; verdict manquant \u00ab NON \u00c9VALU\u00c9 ! \u00bb et \u00e9l\u00e9ment non fini \u00ab HORS CLASSE ! \u00bb comme resumer_cle(), jamais \u00ab Inf \u00bb ni une marge > 10 (revue de B57)", {
+  NON_EXERCEE <- "non exerc\u00e9e"
+  NON_EVALUE <- "NON \u00c9VALU\u00c9 !"
+  # Les tables de marges de CLES_496 et CLES_509 lisent les champs de resumer_cle() de la table principale (sans_verdict, non_fini, j).
+  sv <- resumer_cle(data.frame(ecart = c(1e-16, 2e-16), verdict = c("identique", NA), stringsAsFactors = FALSE), 1e-14)
+  nf <- resumer_cle(data.frame(ecart = 0, verdict = ECART, stringsAsFactors = FALSE), 1e-14)
+  nf_na <- resumer_cle(data.frame(ecart = NA_real_, verdict = ECART, stringsAsFactors = FALSE), 1e-14)
+  hc <- resumer_cle(data.frame(ecart = 3e-14, verdict = ECART, stringsAsFactors = FALSE), 1e-14)
+  tout_na <- resumer_cle(data.frame(ecart = c(NA_real_, NA_real_), verdict = c(NA, NA), stringsAsFactors = FALSE), 1e-14)
   # Nominaux nuls (valeurs_non_exercees() vrai) mais écart non nul : resumer_cle() ne pose pas non_exercee, le texte chiffre la marge.
   r <- resumer_cle(data.frame(ecart = 2e-15, verdict = "identique", stringsAsFactors = FALSE), 1e-14, exercee = FALSE)
   r0 <- resumer_cle(data.frame(ecart = 0, verdict = "identique", stringsAsFactors = FALSE), 1e-14, exercee = FALSE)
@@ -155,10 +162,25 @@ verifier("#509 texte_marge_classe() : « non exercée » seulement si la clé l'
             garde_du_texte = identical(texte_marge_classe(2e-15, 1e-14, TRUE), "5"),
             ecart_nul_non_exercee = identical(texte_marge_classe(0, 1e-14, r0$non_exercee), NON_EXERCEE),
             ecart_nul_exercee = identical(texte_marge_classe(0, 1e-14, FALSE), "Inf"),
-            ecart_na = identical(texte_marge_classe(NA_real_, 1e-14, FALSE), "NA")))
+            ecart_na = identical(texte_marge_classe(NA_real_, 1e-14, FALSE), "NA"),
+            # Verdict NA, écart fini sous la classe : sans le champ, « 50 » (marge à 1e-12 : 1e-12 / 2e-16 > 10) au lieu de NON ÉVALUÉ.
+            sans_verdict = identical(sv$sans_verdict, TRUE) && identical(sv$j, 2L) &&
+              identical(texte_marge_classe(sv$ecart, 1e-12, FALSE, sv$sans_verdict, sv$non_fini), NON_EVALUE) &&
+              identical(texte_marge_classe(NA_real_, 1e-12, FALSE, TRUE), NON_EVALUE) &&
+              identical(texte_marge_classe(0, 1e-12, TRUE, TRUE), NON_EVALUE),
+            # Verdict « écart » d'écart fini nul : sans le champ, « Inf » ; écart non défini : « NA ».
+            non_fini = identical(nf$non_fini, TRUE) && identical(texte_marge_classe(nf$ecart, 1e-12, FALSE, nf$sans_verdict, nf$non_fini), "HORS CLASSE !") &&
+              identical(texte_marge_classe(nf_na$ecart, 1e-12, FALSE, nf_na$sans_verdict, nf_na$non_fini), "HORS CLASSE !"),
+            # Écart fini au-dessus de la classe en vigueur : la marge à la classe voisine reste chiffrée (4e-14 sous 1e-12 : 33,3).
+            hors_ecart_chiffre = identical(hc$non_fini, FALSE) && identical(hc$sans_verdict, FALSE) &&
+              identical(texte_marge_classe(hc$ecart, 1e-12, FALSE, hc$sans_verdict, hc$non_fini), "33.3"),
+            # Aucun écart défini et aucun verdict : resumer_cle() retombe sur la ligne 1 (plan et graine des deux tables concordent).
+            ligne_un = identical(tout_na$j, 1L) && identical(sv$j, 2L) && identical(nf_na$j, 1L),
+            defauts_inchanges = identical(texte_marge_classe(0, 1e-14, FALSE, FALSE, FALSE), "Inf") &&
+              identical(texte_marge_classe(2e-15, 1e-14, FALSE, FALSE, FALSE), "5")))
 })
 
-verifier("#509 cles_exactes_en_ecart() : clés de classe exacte hors périmètre au verdict non admis (NA compris), sans doublon ; périmètre, classes non exactes et verdicts admis exclus", {
+verifier("#509 cles_exactes_en_ecart() : cl\u00e9s de classe exacte hors p\u00e9rim\u00e8tre au verdict non admis (NA compris), sans doublon ; p\u00e9rim\u00e8tre, classes non exactes et verdicts admis exclus", {
   mk <- function(cle, tol, verdict, plan = "R9") data.frame(plan = plan, chemin = paste0("etapes/", cle), cle = cle, tolerance = tol,
                                                              verdict = verdict, stringsAsFactors = FALSE)
   tab <- rbind(mk("x/ecart", 0, ECART), mk("x/ecart", 0, "identique"), mk("x/na", 0, NA_character_), mk("x/ok", 0, "identique"),

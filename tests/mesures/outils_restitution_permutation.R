@@ -46,11 +46,20 @@
 #  echappement), a la place de "infinie (0)" ; en classe exacte, "exacte : 0 OK,
 #  non exercee". Sans effet si l'ecart n'est pas nul ou si le chemin est en
 #  ecart ; champ non_exercee rendu.
-#  texte_marge_classe(ecart, t, non_exercee) : marge t / ecart d'une cle a la
-#  classe t, en %.3g ("Inf" si l'ecart est nul, NA si non defini) ; "non
-#  exercee" (accent en echappement) seulement si non_exercee (champ de
-#  resumer_cle(), deja garde : chemin admis et ecart nul) et ecart nul : une cle
-#  dont les nominaux sont nuls mais dont l'ecart n'est pas nul s'affiche en ecart.
+#  texte_marge_classe(ecart, t, non_exercee, sans_verdict, non_fini) : marge
+#  t / ecart d'une cle a la classe t (classe voisine de celle en vigueur dans
+#  les tables de marges de #496 et #509), en %.3g ("Inf" si l'ecart est nul, NA
+#  si non defini) ; "non exercee" (accent en echappement) seulement si
+#  non_exercee (champ de resumer_cle(), deja garde : chemin admis et ecart nul)
+#  et ecart nul : une cle dont les nominaux sont nuls mais dont l'ecart n'est pas
+#  nul s'affiche en ecart. Comme resumer_cle() : sans_verdict (champ de
+#  resumer_cle(), au moins un verdict NA) se lit "NON EVALUE !" et non_fini (champ
+#  de resumer_cle() : verdict non admis dont l'ecart fini n'est pas au-dessus de
+#  la classe en vigueur) "HORS CLASSE !" ; une marge chiffree n'y aurait aucun
+#  sens (ecart nul ou NA, ou element non fini qui reste en ecart a toute classe).
+#  Une cle hors classe dont l'ecart fini depasse la classe en vigueur garde sa
+#  marge chiffree a la classe voisine (elle peut y etre admise). Les deux
+#  arguments valent FALSE par defaut.
 #  cles_exactes_en_ecart(tab, perimetre, constats) : cles de classe exacte
 #  (tolerance 0) de tab (colonnes plan, chemin, cle, tolerance, verdict) hors
 #  perimetre (vecteur de cles) dont un verdict n'est pas admis (NA compris), sans
@@ -81,6 +90,7 @@ resumer_cle <- function(x, tol, exercee = TRUE) {
   non_fini <- hors && !sans_verdict && !isTRUE(ecart > tol)
   non_exercee <- !exercee && !hors && !is.na(ecart) && ecart == 0
   list(j = j, ecart = ecart, hors = hors, marge = marge, non_fini = non_fini, non_exercee = non_exercee,
+       sans_verdict = sans_verdict,
        ecart_texte = if (sans_verdict) "verdict manquant" else if (non_fini) "non fini"
                      else if (is.na(ecart)) "sans objet" else sprintf("%.3g", ecart),
        marge_texte = if (sans_verdict) "NON \u00c9VALU\u00c9 !"
@@ -118,7 +128,9 @@ balayage_marges <- function(tab, seuil) {
   r[order(!r$hors, r$marge, r$cle), , drop = FALSE]
 }
 
-texte_marge_classe <- function(ecart, t, non_exercee) {
+texte_marge_classe <- function(ecart, t, non_exercee, sans_verdict = FALSE, non_fini = FALSE) {
+  if (sans_verdict) return("NON \u00c9VALU\u00c9 !")
+  if (non_fini) return("HORS CLASSE !")
   if (non_exercee && !is.na(ecart) && ecart == 0) return("non exerc\u00e9e")
   sprintf("%.3g", if (is.na(ecart)) NA_real_ else if (ecart > 0) t / ecart else Inf)
 }

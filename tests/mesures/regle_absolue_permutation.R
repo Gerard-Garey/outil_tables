@@ -432,7 +432,8 @@ if (MODE_497) {
   cat("Écart relatif : max |a - b| / max(|a|, |b|) des éléments qui diffèrent (comparer_references()) ; classe exacte : écart nul exigé\n")
   cat(sprintf("%-3s %-12s %-10s %-14s %s\n", "n", "classe", "écart max", "marge", "clé (plans et nombre de chemins ; plan et graine du maximum)"))
   res497 <- data.frame(cle = CLES_497, classe = nom_classe(TOLERANCES[CLES_497]), tol = unname(TOLERANCES[CLES_497]),
-                       lignes = 0L, ecart = NA_real_, marge = NA_real_, hors = NA, non_exercee = FALSE, stringsAsFactors = FALSE)
+                       lignes = 0L, ecart = NA_real_, marge = NA_real_, hors = NA, non_exercee = FALSE, sans_verdict = FALSE,
+                       non_fini = FALSE, j = NA_integer_, stringsAsFactors = FALSE)
   for (k in seq_along(CLES_497)) {
     x <- tab497[tab497$cle == CLES_497[k], , drop = FALSE]
     pl <- vapply(names(PLANS), function(id) length(unique(x$chemin[x$plan == id])), 1L)
@@ -450,6 +451,9 @@ if (MODE_497) {
     res497$ecart[k] <- rs$ecart
     res497$hors[k] <- rs$hors
     res497$non_exercee[k] <- rs$non_exercee
+    res497$sans_verdict[k] <- rs$sans_verdict
+    res497$non_fini[k] <- rs$non_fini
+    res497$j[k] <- j  # ligne du maximum de la table principale, reprise par les tables de marges ci-dessous (plan et graine cohérents)
     res497$marge[k] <- rs$marge
     cat(sprintf("%-3d %-12s %-10s %-14s %s (%s ; %s, graine %d)\n", k, res497$classe[k], rs$ecart_texte, rs$marge_texte, CLES_497[k],
                 paste(sprintf("%s : %d", names(pl), pl), collapse = ", "), x$plan[j], x$graine[j]))
@@ -459,22 +463,23 @@ if (MODE_497) {
   for (cle in CLES_496) {
     k <- match(cle, CLES_497)
     x <- tab497[tab497$cle == cle, , drop = FALSE]
-    j <- if (nrow(x)) which.max(x$ecart) else integer(0)
+    j <- res497$j[k]  # la ligne de resumer_cle() (la première si aucun écart n'est défini), non which.max(x$ecart)
     e <- res497$ecart[k]
-    cat(sprintf("  %-9s écart max %-10.3g marge à 1e-14 : %-8.3g marge à 1e-12 : %-8.3g %s (plan %s, graine %s)\n", res497$classe[k], e,
-                if (is.na(e)) NA_real_ else if (e > 0) 1e-14 / e else Inf, if (is.na(e)) NA_real_ else if (e > 0) 1e-12 / e else Inf, cle,
-                if (length(j)) x$plan[j] else "-", if (length(j)) x$graine[j] else "-"))
+    # Verdict manquant ou élément non fini : « NON ÉVALUÉ ! » / « HORS CLASSE ! » comme la table principale (texte_marge_classe()).
+    mg <- function(t) texte_marge_classe(e, t, FALSE, res497$sans_verdict[k], res497$non_fini[k])
+    cat(sprintf("  %-9s écart max %-10.3g marge à 1e-14 : %-13s marge à 1e-12 : %-13s %s (plan %s, graine %s)\n", res497$classe[k], e,
+                mg(1e-14), mg(1e-12), cle, if (!is.na(j)) x$plan[j] else "-", if (!is.na(j)) x$graine[j] else "-"))
   }
   # Clés de #509 : marge aux trois classes voisines (1e-14, 1e-12, 1e-10) ; aucune classe n'est changée ici.
   cat("\nClés de #509 : classe en vigueur, écart max, plan et graine du maximum, marges à 1e-14, 1e-12 et 1e-10 (règle des dix fois : >= 10)\n")
   for (cle in CLES_509) {
     k <- match(cle, CLES_497)
     x <- tab497[tab497$cle == cle, , drop = FALSE]
-    j <- if (nrow(x)) which.max(x$ecart) else integer(0)
+    j <- res497$j[k]
     e <- res497$ecart[k]
-    mg <- function(t) texte_marge_classe(e, t, res497$non_exercee[k])
-    cat(sprintf("  %-9s écart max %-10.3g marges : 1e-14 %-11s 1e-12 %-11s 1e-10 %-11s %s (plan %s, graine %s)\n", res497$classe[k], e,
-                mg(1e-14), mg(1e-12), mg(1e-10), cle, if (length(j)) x$plan[j] else "-", if (length(j)) x$graine[j] else "-"))
+    mg <- function(t) texte_marge_classe(e, t, res497$non_exercee[k], res497$sans_verdict[k], res497$non_fini[k])
+    cat(sprintf("  %-9s écart max %-10.3g marges : 1e-14 %-13s 1e-12 %-13s 1e-10 %-13s %s (plan %s, graine %s)\n", res497$classe[k], e,
+                mg(1e-14), mg(1e-12), mg(1e-10), cle, if (!is.na(j)) x$plan[j] else "-", if (!is.na(j)) x$graine[j] else "-"))
   }
   cat(sprintf("Clés non exercées (aucune valeur nominale comparée non nulle ; pas un constat, ADR 0009, seconde annotation du 09/12/2026, (b)) : %d (%s)\n",
               sum(res497$non_exercee), if (any(res497$non_exercee)) paste(CLES_497[res497$non_exercee], collapse = ", ") else "aucune"))
@@ -523,7 +528,7 @@ if (MODE_497) {
   cat(sprintf("Clés de classe exacte hors périmètre déclaré en écart (verdict non admis) : %d%s\n", length(exactes_en_ecart),
               if (length(exactes_en_ecart)) paste0(" (", paste(exactes_en_ecart, collapse = ", "), ")") else ""))
   verifier("mode 497 : aucune clé de classe exacte hors périmètre déclaré en écart (verdict non admis ; #509)", !length(exactes_en_ecart))
-  verifier("mode 497 : balayage, aucune clé hors périmètre déclaré à marge < 10 ou hors classe (#509 ; attendu après le changement de classes)",
+  verifier("mode 497 : balayage, aucune clé hors périmètre déclaré à marge < 10 ou hors classe (#509)",
            !nrow(hors_perimetre))
   verifier("mode 497 : chemins des clés mesurées en écart ou sans verdict = 0", length(unique(nv$chemin)) == 0L)
   bilan()
