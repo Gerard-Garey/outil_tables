@@ -5173,6 +5173,43 @@ unitaire (\code{test\_controles\_depot\_code.R}), avec témoins
 (occurrence injectée, formes relevées, exceptions, locale~C)~; pas
 d'étape propre de la CI & ADR 0019, point~2.2~; issues~\#272, \#282
 et~\#288 \\
+\code{decodage\_chemin\_}\newline\code{script.R} & tout chemin de script
+lu dans l'argument \code{-{}-file=} de \code{Rscript} est décodé de
+\code{\textasciitilde{}+\textasciitilde{}}~: le lanceur de R y remplace
+chaque espace par cette marque (constat de mesure, R~4.3.3 sous Linux~:
+\code{Rscript "a b/s.R"} y écrit \code{a\textasciitilde{}+\textasciitilde{}b/s.R}),
+et un script qui retrouve son dossier sans la décoder cherche ses fichiers
+voisins dans un dossier qui n'existe pas dès que le chemin de l'arbre de
+travail contient une espace~: les batteries échouent. Chaque fichier
+\code{*.R} de \code{tests/}, sous-dossiers et script lui-même compris, est
+lu par \code{parse()} en UTF-8 quelle que soit la locale et parcouru sur
+l'arbre syntaxique (jamais un commentaire)~; un \emph{site} est un appel
+\code{sub("\^{}-{}-file=", \ldots)}, forme qualifiée \code{base::}
+comprise, décodé si son parent immédiat est
+\code{gsub("\textasciitilde{}+\textasciitilde{}", " ", \ldots, fixed = TRUE)}
+qui le reçoit en troisième argument, idiome des scripts de
+\code{tests/contre\_verification/tables/} (issue~\#290)~; deux écarts~:
+un site non décodé (D1)~; une chaîne qui contient \code{-{}-file=} sans
+être l'un des deux membres de l'idiome ni un texte de code qui contient
+lui-même un site (D2), toute lecture d'une autre forme étant refusée faute
+de pouvoir dire si elle décode~; un texte de code (chaîne qui s'analyse par
+\code{parse(text =)} et contient un site, comme un lanceur écrit par un
+test) est contrôlé comme du code~; aucun fichier ou aucun site lu~: écart
+(contrôle vide). \textbf{Limites}, écrites dans l'en-tête du script~: un
+décodage en deux temps (\code{sub()}, puis \code{gsub()} sur son résultat)
+est refusé (D1), non admis~; seuls les \code{*.R} de \code{tests/} sont
+lus (ni \code{R/}, ni \code{app/}, ni \code{.claude/}, ni les scripts
+shell)~; un texte de code construit à l'exécution n'est vu que par ses
+chaînes constantes, et un site dont le motif est construit ou qui lit
+l'argument sans la chaîne \code{-{}-file=} (\code{startsWith()},
+\code{substr()}) n'est pas relevé~; le contrôle n'exécute rien et ne dit
+pas qu'un site décodé retrouve ses fichiers, ce que montre seul le
+lancement des batteries depuis un chemin à espace. Appelé par la batterie
+unitaire (\code{test\_controles\_depot\_code.R}), avec témoins (sites
+non décodés injectés, D1 et D2 relevés à leur ligne, formes admises,
+contrôle vide, locale~C, lancement du contrôle depuis un chemin à
+espace)~; pas d'étape propre de la CI (M859) & issue~\#515, suite de
+l'issue~\#290~; M859 \\
 \code{locale\_latin1.R} & \code{tablexp} installé dans deux bibliothèques
 temporaires, l'une sous \code{fr\_FR.ISO-8859-1}, générée par
 \code{localedef} (échec, jamais de saut, si elle ne peut pas l'être), l'autre
