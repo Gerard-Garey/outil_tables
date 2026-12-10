@@ -3806,9 +3806,13 @@ DECLARATIONS_TABLES_EMBARQUEES <- data.frame(
                        "rente_viagere_2006", NA),
   stringsAsFactors = FALSE)
 
-# Valeurs admises des deux propriétés (NA compris).
+# Valeurs admises des deux propriétés (NA compris). DESIGNATION_RENTE_VIAGERE,
+# valeur de propriété (non un nom de table) lue par mentions_comparaison()
+# (module rapport) pour choisir les mentions des comparaisons de nature rente
+# viagère (M891, M892, M897 ; #524).
 REGLES_COMPARAISON <- "table_unique"
-DESIGNATIONS_SEXE <- c("rente_viagere_2006", "autres_contrats_2005")
+DESIGNATION_RENTE_VIAGERE <- "rente_viagere_2006"
+DESIGNATIONS_SEXE <- c(DESIGNATION_RENTE_VIAGERE, "autres_contrats_2005")
 
 # Propriété `colonne` (regle_comparaison ou designation_sexe) de la table `t`
 # (objet table_reference) : lue dans `declarations` (DECLARATIONS_TABLES_EMBARQUEES

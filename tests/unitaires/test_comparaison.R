@@ -720,7 +720,8 @@ verifier("T7 mentions par ligne (texte mot pour mot) : décalages non appliqués
                esc("décalages d'âge de A132-18, huitième alinéa, non appliqués ; comparaison informative")), h, fixed = TRUE) &&
     grepl(paste0("Comparaison &quot;vie&quot;, table de comparaison de clé &quot;cmp&quot; : ",
                  esc("table de comparaison déclarée d'un autre sexe que le segment")), h, fixed = TRUE) &&
-    !grepl("Comparaison &quot;rente&quot;, table de comparaison de clé &quot;cmp&quot; : table", h, fixed = TRUE) &&
+    !grepl(paste0("Comparaison &quot;rente&quot;, table de comparaison de clé &quot;cmp&quot; : ",
+                  esc("table de comparaison déclarée d'un autre sexe que le segment")), h, fixed = TRUE) &&
     grepl(esc(M[["comparaison_importee"]]), h, fixed = TRUE)
 })
 verifier("T11 bis mentions comparaison_conjonction (une valeur TRUE de la colonne conjonction : XE, conjonction du segment H, mention émise avec son texte : informative pour une table d'expérience d'un sexe, état de l'ordre agrégé, marque R1) et comparaison_synthetique (une table de statut synthetique), mot pour mot ; absentes sinon", {
@@ -753,6 +754,172 @@ verifier("T11 bis mentions comparaison_conjonction (une valeur TRUE de la colonn
       !grepl(esc(M[["comparaison_synthetique"]]), HE, fixed = TRUE) && !grepl(esc(M[["comparaison_importee"]]), hs, fixed = TRUE),
     rapport_na = grepl(esc("Le rapport des facteurs n'est pas défini quand le facteur de la table de comparaison est nul (NA)."),
                        HE, fixed = TRUE)))
+})
+# Mentions des comparaisons de nature rente viagère (décisions du mainteneur
+# du 10/12/2026, M891 à M893, M897 ; textes de regulatory-approfondi visés par
+# actuary et regulatory) : valeurs écrites à la main (textes, choix).
+ligne_h <- function(comparaison, cle, texte)
+  paste0("Comparaison &quot;", comparaison, "&quot;, table de comparaison de clé &quot;", cle, "&quot; : ", esc(texte))
+verifier("mentions rente viagère (texte mot pour mot, M891 à M893, M897) : comparaison_rente_viagere, comparaison_provisions, comparaison_table_unique et les quatre mentions de ligne comparaison_rente_*", {
+  tous(list(
+    a = identical(M[["comparaison_rente_viagere"]], paste0(
+      "Comparaisons de nature rente viagère (temporaire comprise) au domaine des tarifs (colonne domaine de ",
+      "etapes/comparaison/resultat/comparaisons) : la comparaison à une table de comparaison désignée pour les ",
+      "contrats de rente viagère (valeur rente_viagere_2006 de la colonne designation_sexe de ",
+      "etapes/comparaison/resultat/tables : arrêté du 1er août 2006, art. 2), hors des lignes où la colonne ",
+      "sexe_concordant vaut FALSE, est une pièce du contrôle de la règle des rentes viagères (A132-18, neuvième ",
+      "alinéa), dont l'appréciation reste au certificateur ; quand la colonne sexe_concordant est sans valeur ",
+      "(table d'expérience sans distinction de sexe), aucun texte ne désigne la table appropriée d'une table ",
+      "certifiée non sexuée, et la comparaison à chaque table déclarée est restituée sans verdict ; toute autre ",
+      "table de ces comparaisons porte sa propre mention. La règle exclut les contrats relevant du chapitre III ",
+      "du titre IV du livre Ier du code des assurances, comme, pour le même objet, A223-8 du code de la mutualité ",
+      "(contrats relevant du chapitre II bis du titre II du livre II) et A932-3-11 du code de la sécurité sociale ",
+      "(contrats relevant de la section 9 du II du titre III du livre IX).")),
+    b = identical(M[["comparaison_provisions"]], paste0(
+      "Comparaisons de nature rente viagère au domaine « provisions » (colonne domaine de ",
+      "etapes/comparaison/resultat/comparaisons) : âges atteints, générations et taux de provisionnement ",
+      "déclarés, pour des rentes en cours de service jusqu'à la fin de la table d'expérience (son âge de fin de ",
+      "table si elle est fermée, sinon son dernier âge à valeur sous la convention R1), borne choisie par ",
+      "l'outil, aucun texte ne fixant les âges du plancher sur les provisions. Une inégalité des facteurs établie ",
+      "aux âges d'entrée et au taux du tarif ne se transporte pas aux âges atteints et au taux de ",
+      "provisionnement des rentes en cours de service ; l'ordre des q_x le long d'une génération, tenu à partir ",
+      "d'un âge, est une condition suffisante (résultat exact) de l'inégalité des facteurs à tout âge atteint ",
+      "qui l'égale ou le suit et à tout taux, non nécessaire aux taux déclarés. A223-8 du code de la mutualité ",
+      "et A932-3-11 du code de la sécurité sociale écrivent le plancher des rentes viagères pour « les tarifs et ",
+      "les provisions techniques », A932-3-11 en le rapportant aux « tables par sexe appropriées », à ",
+      "l'exception, respectivement, des contrats relevant du chapitre II bis du titre II du livre II et de la ",
+      "section 9 du II du titre III du livre IX ; A132-18, neuvième alinéa, ne vise que le tarif. Pour une ",
+      "mutuelle ou union qui relève de A223-8, ou une institution de prévoyance ou union qui relève de ",
+      "A932-3-11, le facteur pur à l'âge atteint et au taux de provisionnement étant la provision pure d'une ",
+      "unité de rente viagère immédiate sur une tête, sans réversion ni annuités garanties, sous la convention ",
+      "de paiement restituée, la comparaison à une table désignée pour les contrats de rente viagère (valeur ",
+      "rente_viagere_2006 de la colonne designation_sexe de etapes/comparaison/resultat/tables), hors des ",
+      "lignes où la colonne sexe_concordant vaut FALSE, est une pièce du contrôle de ce plancher sur les ",
+      "provisions techniques, aux seules cellules déclarées et sous la borne choisie par l'outil ; pour une ",
+      "rente temporaire ou à annuités garanties, l'ordre des q_x en tient lieu, comme condition suffisante ",
+      "(résultat exact), non nécessaire, et pour une rente réversible, l'ordre des q_x, dans le même sens, de la ",
+      "comparaison de chacune des deux têtes, sous une même loi de dépendance des deux têtes pour les deux ",
+      "tables (indépendance comprise) ; quand la colonne sexe_concordant est sans valeur (table d'expérience ",
+      "sans distinction de sexe), la comparaison à chaque table déclarée est restituée sans verdict ; l'outil ",
+      "ne connaît pas la nature de l'organisme, que le plan ne déclare pas. Pour les entreprises d'assurance, la ",
+      "lecture du règlement ANC n° 2015-11, art. 142-4 (tables homologuées seules, ou aussi une table ",
+      "certifiée), n'est pas tranchée, et la comparaison ne la tranche pas ; l'appréciation reste au ",
+      "certificateur.")),
+    c = identical(M[["comparaison_table_unique"]], paste0(
+      "Table de comparaison à règle propre table_unique (colonne regle_comparaison de ",
+      "etapes/comparaison/resultat/tables) : admise pour la seule nature rente viagère et le seul domaine des ",
+      "tarifs ; pour les contrats conclus dans les conditions prévues à l'article L. 911-1 du code de la sécurité ",
+      "sociale, elle est une table admise pour le tarif, par dérogation au quatrième alinéa de A132-18 ",
+      "(A132-18-1), sous deux lectures : (i) lecture littérale, elle n'est pas une table « mentionnée au a » et ",
+      "n'entre pas dans le plancher du neuvième alinéa de A132-18 ; (ii) lecture finaliste, elle tient lieu, ",
+      "pour ces contrats, des tables appropriées mentionnées au a dans ce plancher.")),
+    d_tu = identical(M[["comparaison_rente_table_unique"]], paste0(
+      "table à règle propre table_unique : pièce du contrôle de la règle des rentes viagères sous la lecture ",
+      "(ii), pour les seuls contrats conclus dans les conditions prévues à l'article L. 911-1 du code de la ",
+      "sécurité sociale ; comparaison informative sous la lecture (i) ; l'outil ne tranche pas entre ces ",
+      "lectures (mention de la règle propre table_unique)")),
+    d_2005 = identical(M[["comparaison_rente_autres_contrats_2005"]], paste0(
+      "table désignée pour les contrats autres que de rente viagère (arrêté du 20 décembre 2005, art. 5) : elle ",
+      "n'est pas une des tables appropriées aux contrats de rente viagère ; comparaison informative")),
+    d_sans = identical(M[["comparaison_rente_sans_designation"]], paste0(
+      "table embarquée qu'aucun acte retenu par l'outil ne désigne pour les contrats de rente viagère : elle ",
+      "n'est pas une des tables appropriées aux contrats de rente viagère ; comparaison informative")),
+    d_nh = identical(M[["comparaison_rente_non_homologuee"]], paste0(
+      "table déclarée non homologuée (statut importee ou synthetique) : l'outil ne la tient pas pour une des ",
+      "tables appropriées mentionnées au a ; comparaison informative"))))
+})
+verifier("mentions rente viagère (complétude, M897) : chaque valeur de DESIGNATIONS_SEXE autre que DESIGNATION_RENTE_VIAGERE (rente_viagere_2006) a sa clé comparaison_rente_<valeur> dans MENTIONS_RAPPORT", {
+  d <- tablexp:::DESIGNATIONS_SEXE; r <- tablexp:::DESIGNATION_RENTE_VIAGERE
+  autres <- setdiff(d, r)
+  manquantes <- autres[!paste0("comparaison_rente_", autres) %in% names(M)]
+  tous(list(
+    valeur = identical(r, "rente_viagere_2006") && r %in% d && length(autres) >= 1L,
+    cles = if (length(manquantes)) paste("sans clé :", paste(manquantes, collapse = ", ")) else TRUE))
+})
+verifier("mentions rente viagère (choix par domaine, M891, M893) : tarif seul -> comparaison_rente_viagere sans comparaison_provisions ; provisions seul -> comparaison_provisions sans comparaison_rente_viagere, et mention de ligne comparaison_rente_non_homologuee de la table importée (M897, quel que soit le domaine) ; les deux domaines -> les deux mentions", {
+  a <- esc(M[["comparaison_rente_viagere"]]); b <- esc(M[["comparaison_provisions"]])
+  prov <- modifier(COMP, domaine = c("provisions", "provisions"), cellules_tarif = "aucune", cellules_provisions = "ages",
+                   ages_provisions = 70, taux_provisions = 0.01, durees = numeric(0))
+  prov[c("ages_tarif", "taux_tarif")] <- NULL
+  prov <- prov[intersect(tablexp:::PARAMETRES_ETAPES$comparaison$parametre, names(prov))]
+  deux <- modifier(COMP, domaine = c("tarif", "provisions"), cellules_provisions = "ages", ages_provisions = 70,
+                   taux_provisions = 0.01)
+  deux <- deux[intersect(tablexp:::PARAMETRES_ETAPES$comparaison$parametre, names(deux))]
+  ht <- html(X1); hp <- html(construire(plan_c(prov))); hd <- html(construire(plan_c(deux)))
+  tous(list(
+    tarif = grepl(a, ht, fixed = TRUE) && !grepl(b, ht, fixed = TRUE),
+    provisions = grepl(b, hp, fixed = TRUE) && !grepl(a, hp, fixed = TRUE),
+    ligne_provisions = grepl(ligne_h("H_rente", "cmp", M[["comparaison_rente_non_homologuee"]]), hp, fixed = TRUE) &&
+      grepl(ligne_h("F_rente", "cmp", M[["comparaison_rente_non_homologuee"]]), hp, fixed = TRUE),
+    deux = grepl(a, hd, fixed = TRUE) && grepl(b, hd, fixed = TRUE)))
+})
+verifier("mentions de ligne rente viagère (M897), une comparaison par table (segment H, tarif) : table unique 2024 -> comparaison_rente_table_unique ; TGH05 (rente_viagere_2006) -> aucune ; TH 00-02 (autres_contrats_2005) et TD 88-90 (sans désignation) -> leur mention ; importée et synthétique -> comparaison_rente_non_homologuee ; texte C écrit ; mentions de ligne après C, dans l'ordre des lignes de tables", {
+  t_syn <- table_reference(data.frame(age = rep(30:105, 2L), sexe = rep(c("H", "F"), each = 76L),
+                                      qx = c(q_ref(1.5)[31:106], q_ref(0.9)[31:106]), stringsAsFactors = FALSE),
+                           "comparaison simulée", "synthetique", "valeurs écrites dans tests/unitaires/test_comparaison.R",
+                           parametres = list(loi = "Gompertz-Makeham", facteurs = c(1.5, 0.9)))
+  cles <- c("tu", "tgh", "th", "td", "cmp", "syn")
+  k <- list(comparaison = paste0("c_", cles), cle_sexe = rep("H", 6L), cle_segment = character(0),
+            nature = rep("rente_viagere", 6L), domaine = rep("tarif", 6L), table = cles,
+            sexe_table = c("ensemble", "H", "H", "ensemble", "H", "H"), decalages = rep("aucun", 6L),
+            cellules_tarif = "ages_annees_effet", ages_tarif = c(60, 65), taux_tarif = 0.02, annees_effet = 2025,
+            cellules_provisions = "aucune", convention_paiement = "echu", durees = 10)
+  tb <- c(EMB[c("tv", "tu", "tgh", "th")], list(td = table_embarquee("TD 88-90"), cmp = T_CMP, syn = t_syn))
+  x <- construire(plan_c(k), tables = tb)
+  if (inherits(x, "refus_tablexp")) return(conditionMessage(x))
+  h <- html(x)
+  attendues <- c(ligne_h("c_tu", "tu", M[["comparaison_rente_table_unique"]]),
+                 ligne_h("c_th", "th", M[["comparaison_rente_autres_contrats_2005"]]),
+                 ligne_h("c_td", "td", M[["comparaison_rente_sans_designation"]]),
+                 ligne_h("c_cmp", "cmp", M[["comparaison_rente_non_homologuee"]]),
+                 ligne_h("c_syn", "syn", M[["comparaison_rente_non_homologuee"]]))
+  pos <- vapply(attendues, function(t) regexpr(t, h, fixed = TRUE)[[1L]], 0L, USE.NAMES = FALSE)
+  tb_r <- x$etapes$comparaison$resultat$tables
+  tous(list(
+    proprietes = identical(tb_r$regle_comparaison, c("table_unique", NA, NA, NA, NA, NA)) &&
+      identical(tb_r$designation_sexe, c(NA, "rente_viagere_2006", "autres_contrats_2005", NA, NA, NA)) &&
+      identical(tb_r$statut, c(rep("embarquee", 4L), "importee", "synthetique")),
+    lignes = all(pos > 0L) && !is.unsorted(pos),
+    apres_c = all(pos > regexpr(esc(M[["comparaison_table_unique"]]), h, fixed = TRUE)[[1L]]) &&
+      grepl(esc(M[["comparaison_table_unique"]]), h, fixed = TRUE),
+    tgh = !grepl("Comparaison &quot;c_tgh&quot;", h, fixed = TRUE),
+    a = grepl(esc(M[["comparaison_rente_viagere"]]), h, fixed = TRUE) &&
+      !grepl(esc(M[["comparaison_provisions"]]), h, fixed = TRUE)))
+})
+verifier("mentions de ligne rente viagère (M897) : place avant les lignes de décalages non appliqués et de sexe non concordant ; table importée de l'autre sexe en rente viagère (r) : ligne comparaison_rente_non_homologuee puis ligne de sexe ; autre_cas_de_vie sans décalage (v) : ligne de décalages entre les deux", {
+  k <- modifier(COMP, comparaison = c("r", "v"), cle_sexe = c("H", "H"), nature = c("rente_viagere", "autre_cas_de_vie"),
+                table = c("cmp", "cmp"), sexe_table = c("F", "H"))
+  x <- construire(plan_c(k))
+  if (inherits(x, "refus_tablexp")) return(conditionMessage(x))
+  h <- html(x)
+  p <- vapply(c(ligne_h("r", "cmp", M[["comparaison_rente_non_homologuee"]]),
+                ligne_h("v", "cmp", M[["comparaison_decalages_non_appliques"]]),
+                ligne_h("r", "cmp", M[["comparaison_sexe_sans_designation"]])),
+              function(t) regexpr(t, h, fixed = TRUE)[[1L]], 0L, USE.NAMES = FALSE)
+  tous(list(
+    sexe = identical(x$etapes$comparaison$resultat$tables$sexe_concordant, c(FALSE, TRUE)),
+    presentes = all(p > 0L),
+    ordre = !is.unsorted(p, strictly = TRUE)))
+})
+verifier("mentions rente viagère (M891) : table d'expérience sans distinction de sexe (étape table_unique, cle_sexe vide) comparée à la seule TGH05 en rente viagère au domaine tarif, exécutée par construire_table() : sexe_concordant NA ; comparaison_rente_viagere écrite ; aucune mention de ligne ni de sexe", {
+  k <- list(comparaison = "u", cle_sexe = character(0), cle_segment = character(0), nature = "rente_viagere",
+            domaine = "tarif", table = "tgh", sexe_table = "H", decalages = "aucun", cellules_tarif = "ages_annees_effet",
+            ages_tarif = c(60, 65), taux_tarif = 0.02, annees_effet = 2025, cellules_provisions = "aucune",
+            convention_paiement = "echu", durees = 10)
+  p <- plan_c(k, fermeture = modifier(FERM, age_fin_table = c(110, 110)))
+  e <- p$etapes
+  p$etapes <- c(e[setdiff(names(e), "comparaison")],
+                list(table_unique = list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.6,
+                                         provenance_poids_hommes = "choix de l'entreprise")),
+                e["comparaison"])
+  x <- tryCatch(construire(p, tables = EMB[c("tv", "tgh")]), refus_tablexp = function(r) r)
+  if (inherits(x, "refus_tablexp")) return(paste("plan refusé :", conditionMessage(x)))
+  h <- html(x)
+  tous(list(
+    sans_sexe = !("sexe" %in% x$table$cles) && identical(x$etapes$comparaison$resultat$tables$sexe_concordant, NA),
+    a = grepl(esc(M[["comparaison_rente_viagere"]]), h, fixed = TRUE) &&
+      !grepl(esc(M[["comparaison_provisions"]]), h, fixed = TRUE),
+    sans_ligne = !grepl("Comparaison &quot;u&quot;", h, fixed = TRUE)))
 })
 verifier("T11 aucun nom de table du catalogue écrit dans R/validation.R ni R/rapport.R (grep des noms de DECLARATIONS_TABLES_EMBARQUEES et DECLARATIONS_DECALAGES_EMBARQUES ; ADR 0023, point 12)", {
   noms <- c(tablexp:::DECLARATIONS_TABLES_EMBARQUEES$nom, tablexp:::DECLARATIONS_DECALAGES_EMBARQUES$nom)

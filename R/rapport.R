@@ -2521,7 +2521,12 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   # choisies par lecture de valeurs de etapes/comparaison/resultat, jamais par
   # un calcul du rendu ; textes proposés par coder, à viser par actuary, et par
   # regulatory pour ceux qui citent un texte (comparaison_sexe_*, rédaction de
-  # regulatory-approfondi du 10/12/2026).
+  # regulatory-approfondi du 10/12/2026). comparaison_rente_viagere,
+  # comparaison_provisions, comparaison_table_unique et les mentions de ligne
+  # comparaison_rente_* : décisions du mainteneur du 10/12/2026 (M891 à M893,
+  # M897), rédaction de regulatory-approfondi, réserves et variantes d'actuary
+  # (2 a, 2 b, 2 f, 2 g, formule de M897), visas d'actuary (fond) et de
+  # regulatory (conformité) du 10/12/2026, repris mot pour mot.
   comparaison_portee = paste(
     "Comparaison de la table finale (x$table) à des tables de comparaison déclarées : q_x, espérances de vie",
     "résiduelles et facteurs de rente purs, non tarifs chargés (E2.17), aux âges, générations, taux et durées",
@@ -2529,11 +2534,48 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "provisionnement, non vérifiés ; aucune provision mathématique n'est calculée au niveau du portefeuille ;",
     "aucun verdict : l'étape ne conclut ni à la conformité ni à la non-conformité."),
   comparaison_rente_viagere = paste(
-    "Comparaisons de nature rente viagère (temporaire comprise) : pièce du contrôle de la règle des rentes",
-    "viagères (A132-18, neuvième alinéa), dont l'appréciation reste au certificateur ; la règle exclut les",
-    "contrats relevant du chapitre III du titre IV du livre Ier du code des assurances, comme, pour le même objet,",
-    "A223-8 du code de la mutualité (contrats relevant du chapitre II bis du titre II du livre II) et A932-3-11 du",
-    "code de la sécurité sociale (contrats relevant de la section 9 du II du titre III du livre IX)."),
+    "Comparaisons de nature rente viagère (temporaire comprise) au domaine des tarifs (colonne domaine de",
+    "etapes/comparaison/resultat/comparaisons) : la comparaison à une table de comparaison désignée pour les",
+    "contrats de rente viagère (valeur rente_viagere_2006 de la colonne designation_sexe de",
+    "etapes/comparaison/resultat/tables : arrêté du 1er août 2006, art. 2), hors des lignes où la colonne",
+    "sexe_concordant vaut FALSE, est une pièce du contrôle de la règle des rentes viagères (A132-18, neuvième",
+    "alinéa), dont l'appréciation reste au certificateur ; quand la colonne sexe_concordant est sans valeur",
+    "(table d'expérience sans distinction de sexe), aucun texte ne désigne la table appropriée d'une table",
+    "certifiée non sexuée, et la comparaison à chaque table déclarée est restituée sans verdict ; toute autre",
+    "table de ces comparaisons porte sa propre mention. La règle exclut les contrats relevant du chapitre III",
+    "du titre IV du livre Ier du code des assurances, comme, pour le même objet, A223-8 du code de la mutualité",
+    "(contrats relevant du chapitre II bis du titre II du livre II) et A932-3-11 du code de la sécurité sociale",
+    "(contrats relevant de la section 9 du II du titre III du livre IX)."),
+  comparaison_provisions = paste(
+    "Comparaisons de nature rente viagère au domaine « provisions » (colonne domaine de",
+    "etapes/comparaison/resultat/comparaisons) : âges atteints, générations et taux de provisionnement",
+    "déclarés, pour des rentes en cours de service jusqu'à la fin de la table d'expérience (son âge de fin de",
+    "table si elle est fermée, sinon son dernier âge à valeur sous la convention R1), borne choisie par",
+    "l'outil, aucun texte ne fixant les âges du plancher sur les provisions. Une inégalité des facteurs établie",
+    "aux âges d'entrée et au taux du tarif ne se transporte pas aux âges atteints et au taux de",
+    "provisionnement des rentes en cours de service ; l'ordre des q_x le long d'une génération, tenu à partir",
+    "d'un âge, est une condition suffisante (résultat exact) de l'inégalité des facteurs à tout âge atteint",
+    "qui l'égale ou le suit et à tout taux, non nécessaire aux taux déclarés. A223-8 du code de la mutualité",
+    "et A932-3-11 du code de la sécurité sociale écrivent le plancher des rentes viagères pour « les tarifs et",
+    "les provisions techniques », A932-3-11 en le rapportant aux « tables par sexe appropriées », à",
+    "l'exception, respectivement, des contrats relevant du chapitre II bis du titre II du livre II et de la",
+    "section 9 du II du titre III du livre IX ; A132-18, neuvième alinéa, ne vise que le tarif. Pour une",
+    "mutuelle ou union qui relève de A223-8, ou une institution de prévoyance ou union qui relève de",
+    "A932-3-11, le facteur pur à l'âge atteint et au taux de provisionnement étant la provision pure d'une",
+    "unité de rente viagère immédiate sur une tête, sans réversion ni annuités garanties, sous la convention",
+    "de paiement restituée, la comparaison à une table désignée pour les contrats de rente viagère (valeur",
+    "rente_viagere_2006 de la colonne designation_sexe de etapes/comparaison/resultat/tables), hors des",
+    "lignes où la colonne sexe_concordant vaut FALSE, est une pièce du contrôle de ce plancher sur les",
+    "provisions techniques, aux seules cellules déclarées et sous la borne choisie par l'outil ; pour une",
+    "rente temporaire ou à annuités garanties, l'ordre des q_x en tient lieu, comme condition suffisante",
+    "(résultat exact), non nécessaire, et pour une rente réversible, l'ordre des q_x, dans le même sens, de la",
+    "comparaison de chacune des deux têtes, sous une même loi de dépendance des deux têtes pour les deux",
+    "tables (indépendance comprise) ; quand la colonne sexe_concordant est sans valeur (table d'expérience",
+    "sans distinction de sexe), la comparaison à chaque table déclarée est restituée sans verdict ; l'outil",
+    "ne connaît pas la nature de l'organisme, que le plan ne déclare pas. Pour les entreprises d'assurance, la",
+    "lecture du règlement ANC n° 2015-11, art. 142-4 (tables homologuées seules, ou aussi une table",
+    "certifiée), n'est pas tranchée, et la comparaison ne la tranche pas ; l'appréciation reste au",
+    "certificateur."),
   comparaison_informative = paste(
     "Comparaisons d'une autre nature (autre contrat en cas de vie, décès), et conjonction de ces comparaisons :",
     "comparaison informative ; A132-18 n'impose pas de règle d'inégalité à une table certifiée pour ces natures."),
@@ -2591,13 +2633,31 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "comparaisons deux à deux qui déterminent cet état, non de la table qui atteint l'extremum des q_x."),
   comparaison_table_unique = paste(
     "Table de comparaison à règle propre table_unique (colonne regle_comparaison de",
-    "etapes/comparaison/resultat/tables) : admise pour la seule nature rente viagère et le seul domaine des tarifs,",
-    "sous deux lectures : (i) lecture littérale, elle n'est pas une table « mentionnée au a » et n'entre pas dans",
-    "le plancher du neuvième alinéa de A132-18 ; (ii) lecture finaliste, pour les contrats conclus dans les",
-    "conditions prévues à l'article L. 911-1 du code de la sécurité sociale, elle est la table admise pour le",
-    "tarif."),
+    "etapes/comparaison/resultat/tables) : admise pour la seule nature rente viagère et le seul domaine des",
+    "tarifs ; pour les contrats conclus dans les conditions prévues à l'article L. 911-1 du code de la sécurité",
+    "sociale, elle est une table admise pour le tarif, par dérogation au quatrième alinéa de A132-18",
+    "(A132-18-1), sous deux lectures : (i) lecture littérale, elle n'est pas une table « mentionnée au a » et",
+    "n'entre pas dans le plancher du neuvième alinéa de A132-18 ; (ii) lecture finaliste, elle tient lieu,",
+    "pour ces contrats, des tables appropriées mentionnées au a dans ce plancher."),
   comparaison_decalages_non_appliques = paste(
     "décalages d'âge de A132-18, huitième alinéa, non appliqués ; comparaison informative"),
+  # Mentions de ligne des comparaisons de nature rente viagère (M892) : une
+  # par cas de mentions_comparaison(), clé comparaison_rente_<valeur> pour
+  # chaque valeur de DESIGNATIONS_SEXE autre que DESIGNATION_RENTE_VIAGERE.
+  comparaison_rente_table_unique = paste(
+    "table à règle propre table_unique : pièce du contrôle de la règle des rentes viagères sous la lecture",
+    "(ii), pour les seuls contrats conclus dans les conditions prévues à l'article L. 911-1 du code de la",
+    "sécurité sociale ; comparaison informative sous la lecture (i) ; l'outil ne tranche pas entre ces",
+    "lectures (mention de la règle propre table_unique)"),
+  comparaison_rente_autres_contrats_2005 = paste(
+    "table désignée pour les contrats autres que de rente viagère (arrêté du 20 décembre 2005, art. 5) : elle",
+    "n'est pas une des tables appropriées aux contrats de rente viagère ; comparaison informative"),
+  comparaison_rente_sans_designation = paste(
+    "table embarquée qu'aucun acte retenu par l'outil ne désigne pour les contrats de rente viagère : elle",
+    "n'est pas une des tables appropriées aux contrats de rente viagère ; comparaison informative"),
+  comparaison_rente_non_homologuee = paste(
+    "table déclarée non homologuée (statut importee ou synthetique) : l'outil ne la tient pas pour une des",
+    "tables appropriées mentionnées au a ; comparaison informative"),
   comparaison_sexe_rente_viagere_2006 = paste(
     "table de comparaison d'un autre sexe que le segment : elle est désignée pour les contrats de rente viagère",
     "concernant les assurés de l'autre sexe (arrêté du 1er août 2006, art. 2)"),
@@ -3325,34 +3385,58 @@ corps_section <- function(x, k, m) {
 
 # Mentions fixes de la section etape_comparaison (#524 ; ADR 0023, point 8.4),
 # choisies par lecture de valeurs de etapes/comparaison/resultat (colonnes
-# nature, etat_experience de comparaisons ; statut, regle_comparaison,
-# decalages_appliques, designation_sexe, sexe_concordant de tables), jamais
-# par un calcul ni par un nom de table : portée ; règle des rentes viagères si
-# une comparaison est de cette nature ; comparaison informative si une autre
-# nature est déclarée ; ordre et convention R1 ; table d'expérience non
-# fermée ; structure seule de qx ; convention d'âge ; table importée ; table
-# synthétique ; conjonction (une valeur TRUE de la colonne conjonction de
-# comparaisons) ; règle propre table_unique ; par ligne, décalages non appliqués (nature
+# nature, domaine, etat_experience de comparaisons ; statut,
+# regle_comparaison, decalages_appliques, designation_sexe, sexe_concordant
+# de tables), jamais par un calcul ni par un nom de table : portée ; règle
+# des rentes viagères si une comparaison est de cette nature au domaine des
+# tarifs (M891), plancher sur les provisions si une comparaison est de cette
+# nature au domaine provisions (M891 ; formule de M897), l'une et l'autre
+# si les deux domaines sont déclarés ; comparaison informative si une
+# autre nature est déclarée ;
+# ordre et convention R1 ; table d'expérience non fermée ; structure seule de
+# qx ; convention d'âge ; table importée ; table synthétique ; conjonction
+# (une valeur TRUE de la colonne conjonction de comparaisons) ; règle propre
+# table_unique (M893) ; par ligne de tables d'une comparaison de nature rente
+# viagère, quel que soit le domaine (M892), cas lus dans l'ordre : règle
+# propre table_unique ; sinon désignation DESIGNATION_RENTE_VIAGERE : aucune
+# mention de ligne (couverte par la règle des rentes viagères ou le plancher
+# sur les provisions ; un sexe non concordant a sa mention de sexe) ; sinon
+# table embarquée : mention de sa désignation (comparaison_rente_<valeur>),
+# ou sans désignation ; sinon (importee, synthetique) : table non
+# homologuée ; puis, par ligne, décalages non appliqués (nature
 # autre_cas_de_vie) et sexe non concordant (texte selon la désignation
 # déclarée au catalogue) ; renvoi aux statuts.
 mentions_comparaison <- function(x, m) {
   r <- lire_chemin(x, c("etapes", "comparaison", "resultat"))$valeur
   cp <- lire_champ(r, "comparaisons"); tb <- lire_champ(r, "tables")
-  natures <- lire_champ(cp, "nature")
+  natures <- lire_champ(cp, "nature"); domaines <- lire_champ(cp, "domaine")
   ch <- "etapes/comparaison/resultat/tables"
   ligne <- function(k, texte)
     paragraphe(m[["comparaison_ligne_1"]], texte_valeurs(.subset2(tb, "comparaison")[k], joindre_chemin(ch, "comparaison"))$texte,
                m[["comparaison_ligne_2"]], texte_valeurs(.subset2(tb, "table")[k], joindre_chemin(ch, "table"))$texte,
                m[["comparaison_ligne_3"]], texte)
-  nature_ligne <- natures[match(.subset2(tb, "comparaison"), lire_champ(cp, "comparaison"))]
+  rang <- match(.subset2(tb, "comparaison"), lire_champ(cp, "comparaison"))
+  nature_ligne <- natures[rang]
+  rentes <- which(nature_ligne == "rente_viagere")
   non_appliques <- which(nature_ligne == "autre_cas_de_vie" & !.subset2(tb, "decalages_appliques"))
   autre_sexe <- which(.subset2(tb, "sexe_concordant") %in% FALSE)
   texte_sexe <- function(k) {
     d <- .subset2(tb, "designation_sexe")[k]
     m[[if (is.na(d)) "comparaison_sexe_sans_designation" else paste0("comparaison_sexe_", d)]]
   }
+  # Mention de ligne d'une comparaison de nature rente viagère (M892) ; NULL
+  # pour une table désignée pour les contrats de rente viagère.
+  texte_viagere <- function(k) {
+    d <- .subset2(tb, "designation_sexe")[k]
+    if (.subset2(tb, "regle_comparaison")[k] %in% "table_unique") return(m[["comparaison_rente_table_unique"]])
+    if (d %in% DESIGNATION_RENTE_VIAGERE) return(NULL)
+    if (.subset2(tb, "statut")[k] == "embarquee")
+      return(m[[if (is.na(d)) "comparaison_rente_sans_designation" else paste0("comparaison_rente_", d)]])
+    m[["comparaison_rente_non_homologuee"]]
+  }
   c(paragraphe(m[["comparaison_portee"]]),
-    if (any(natures == "rente_viagere")) paragraphe(m[["comparaison_rente_viagere"]]),
+    if (any(natures == "rente_viagere" & domaines == "tarif")) paragraphe(m[["comparaison_rente_viagere"]]),
+    if (any(natures == "rente_viagere" & domaines == "provisions")) paragraphe(m[["comparaison_provisions"]]),
     if (any(natures != "rente_viagere")) paragraphe(m[["comparaison_informative"]]),
     paragraphe(m[["comparaison_ordre"]]), paragraphe(m[["comparaison_r1"]]),
     if (any(lire_champ(cp, "etat_experience") != "fermee")) paragraphe(m[["comparaison_non_fermee"]]),
@@ -3361,6 +3445,7 @@ mentions_comparaison <- function(x, m) {
     if (any(.subset2(tb, "statut") == "synthetique")) paragraphe(m[["comparaison_synthetique"]]),
     if (any(lire_champ(cp, "conjonction"))) paragraphe(m[["comparaison_conjonction"]]),
     if (any(.subset2(tb, "regle_comparaison") %in% "table_unique")) paragraphe(m[["comparaison_table_unique"]]),
+    unlist(lapply(rentes, function(k) { t <- texte_viagere(k); if (!is.null(t)) ligne(k, t) }), use.names = FALSE),
     unlist(lapply(non_appliques, function(k) ligne(k, m[["comparaison_decalages_non_appliques"]])), use.names = FALSE),
     unlist(lapply(autre_sexe, function(k) ligne(k, texte_sexe(k))), use.names = FALSE),
     paragraphe(m[["comparaison_statuts"]]))

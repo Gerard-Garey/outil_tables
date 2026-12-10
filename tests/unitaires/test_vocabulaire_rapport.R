@@ -130,7 +130,9 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     noms = identical(empreinte(names(MT)[k]), "f77e5329f77175e31cbcb2d7f3e9d7fa"),
     titre = identical(empreinte(unname(MT[["titre_homogeneite"]])), "046fe3f0b4971022e28e77c88cc93ea0") &&
       identical(unname(MT[["titre_homogeneite"]]), TITRE_SECTION) && identical(empreinte(TITRE_SECTION), "046fe3f0b4971022e28e77c88cc93ea0"),
-    nombre = length(MT) == 132L && sum(!k) == 33L && all(MENTIONS_450 %in% names(MT)) &&
+    # 137 entrées et 38 hors du témoin : cinq entrées comparaison_* ajoutées
+    # par les décisions du mainteneur du 10/12/2026 (M893, M897 ; #524).
+    nombre = length(MT) == 137L && sum(!k) == 38L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })

@@ -107,9 +107,16 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    à la seconde reprise de #524 (actuary-approfondi RV3, regulatory-approfondi
 #    N1 : textes de comparaison_r1 et comparaison_conjonction remplacés ; les
 #    130 autres entrées inchangées, MD5 avec les deux textes d'avant
-#    10084bd3740892b7e24a75519a9beb29) : 9bdee9d250a6d5a398696498870c5cef.
+#    10084bd3740892b7e24a75519a9beb29) : 9bdee9d250a6d5a398696498870c5cef ;
+#    aux décisions du mainteneur du 10/12/2026 (M891 à M893, M897 : textes de
+#    comparaison_rente_viagere et comparaison_table_unique remplacés ;
+#    comparaison_provisions, comparaison_rente_table_unique,
+#    comparaison_rente_autres_contrats_2005, comparaison_rente_sans_designation
+#    et comparaison_rente_non_homologuee ajoutées, soit 25 entrées
+#    comparaison_* ; les 130 autres entrées inchangées, MD5 sans les cinq
+#    ajouts 6a3f3cc3c3d0a9d896565a808fad18a7) : c6a4136c7dc58bc5fd19606b1b2b7c3c.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "9bdee9d250a6d5a398696498870c5cef"
+MD5_MENTIONS_RAPPORT <- "c6a4136c7dc58bc5fd19606b1b2b7c3c"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :
