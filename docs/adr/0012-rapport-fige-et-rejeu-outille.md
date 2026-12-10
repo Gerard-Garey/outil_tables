@@ -607,3 +607,21 @@ Rédigée par `architect-approfondi` le 07/12/2026, à l'acceptation de l'ADR 00
 **Effet sur les résultats** (*hypothèse*, à mesurer au commit de #450) : octets du rapport figé de **toute** construction changés (une entrée de table des matières, une section « non demandée par le plan ») ; ce n'est pas une grandeur de référence (précédent : annotation du 01/12/2026) ; tableau avant / après des chaînes, visa d'`actuary` ; mentions qui citent A132-18-1, visa de `regulatory`.
 
 Issues : #450, #491, #484 ; #167, #479 (précédents de sélection d'un texte). Décisions M782, M800, M808, M809. ADR 0022 ; ADR 0020 (annotation du même jour). Branche `claude/table-unique`, PR #493.
+
+## Annotation du 10 décembre 2026 — point 2.6 : sections `validite_usage` et `etape_comparaison`, titre et mention de la section `table_finale` ; point 2.7 : `qx` de la comparaison en structure seule ; point 3.4 : contrôle des décalages au rejeu (ADR 0023, accepté le 10/12/2026 ; #523, #524 ; M885, M888, M889)
+
+Rédigée par `architect-approfondi` le 10/12/2026, à l'acceptation de l'ADR 0023 (M885), étape (0′)(iii) de `claude/comparaison-tables` (B58, PR brouillon #528, tête `d0db47a`), sans commit. Annotation de **constat** ; le texte ci-dessus, annotations comprises, n'est pas réécrit ; noms indicatifs, le nom de l'objet fait foi (M77, (b)). Mise en œuvre par #523 et #524.
+
+(a) **Point 2.6 : deux sections de plus.** `validite_usage` (nature `objet`, racine `fiche/validite_usage`), placée après la section `plan` : les quatre éléments du champ, puis, si `mention_l111_7` vaut `TRUE`, la mention informative d'E3.8, mot pour mot, et aucune autre (M888). `etape_comparaison` (nature `etape`, racine `etapes/comparaison`), placée **après `table_finale` et avant `rejeu`** : l'ordre des sections de nature `etape` reste celui d'`ETAPES`. `fiche/decalages_age` est une racine de la section `donnees_recues`. À `d0db47a`, `SECTIONS_RAPPORT` compte 21 sections, dont 11 de nature `etape` (`R/rapport.R:2012`) ; elle en comptera 23, dont 12.
+
+(b) **Section `table_finale`** (annotation du 01/12/2026, (b)) : son titre devient « Table finale » ; la mention fixe `table_comparaisons` (« Comparaisons (E2.17) : non produites par cette version. », `R/rapport.R:2453` à `d0db47a`) est retirée au commit de #524 : la comparaison relève désormais de la distinction du point 2.6 entre « non demandée par le plan » et la restitution de l'étape.
+
+(c) **Point 2.7 et seconde annotation du 24/10/2026, (b) : structure seule.** Le chemin `etapes/comparaison/resultat/qx` entre dans `CHEMINS_STRUCTURE_SEULE`. La règle visait « une table dont le volume croît avec la base » ; ce chemin est le premier dont le volume croît avec la **grille déclarée** (âges × générations × tables), non avec la base : c'est une extension de la règle, décidée sur la réponse d'`actuary-approfondi` (M885). Les autres éléments de l'étape sont restitués en entier. Le texte de `MENTIONS_RAPPORT$integrite_hors_2` (« structure seule pour une table dont le volume croît avec la base ») est à relire par `actuary` au commit de #524.
+
+(d) **Mentions choisies par lecture de l'objet** (point 2.2) : les mentions de l'étape `comparaison` se choisissent sur des valeurs de `resultat` (nature, domaine, règle propre de la table, décalages, `sexe_concordant`, marque R1) ; la mention L111-7 sur le seul champ `fiche/validite_usage/mention_l111_7`, évalué par `assembler_fiche()`. Le rendu n'évalue aucune condition de métier.
+
+(e) **Point 3.4 : contrôle nouveau au rejeu**, à la suite du contrôle 7 bis (annotation du 06/11/2026) : les décalages nommés par `fiche$decalages_age` sont relus dans le package installé, leur identité comparée à celle de la fiche ; un écart est un refus nommé (indicatif `decalages_embarques_discordants`, module `construire_table`), avec sa ligne au bilan. Point 3.5 : une fiche de version 6 est refusée `version_fiche_non_admise`, sans migration.
+
+**Effet sur les résultats** : aucun par la présente annotation. Par B58 : octets du rapport figé de toute construction changés (titre, mention retirée, deux sections) ; ce n'est pas une grandeur de référence ; tableau avant / après des chaînes, visa d'`actuary` ; mentions qui citent un texte, visa de `regulatory`.
+
+Issues : #523, #524, #434. Décisions M885 à M889 ; M870 à M884. ADR 0023. Branche `claude/comparaison-tables` (B58), PR #528.

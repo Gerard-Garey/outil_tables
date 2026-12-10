@@ -452,3 +452,21 @@ Issues : #430. Décisions M648. ADR 0020 ; ADR 0007 et 0017 (annotations du mêm
 *Mention datée du 9 décembre 2026 (`architect-approfondi`, consignation de fin de B56, étape (8), sur `50de96b`) — annotation du 13/11/2026, (c) : `tables_embarquees()` rend neuf colonnes depuis #286.* Rien de ce qui précède n'est réécrit. La phrase « elle rend huit colonnes (`nom`, `sexe`, `forme_origine`, `source`, `etat`, `motif_refus`, `representation`, `empreinte`) » décrit l'état du 13/11/2026 ; elle se lit avec l'ADR 0018, annotation du 9 décembre 2026, (a) : **neuf colonnes**, toutes `character`, `axe_temporel` insérée après `sexe`, lue sur le format déclaré (M843 ; `b861ede`). Le reste de (c) (module `rapport`, états `admise` et `refusee`, un seul export) est inchangé. La présente mention ne prend aucune décision. **Effet sur les résultats : aucun.**
 
 Issues : #286. Décisions M843. ADR 0018 (annotation du 9 décembre 2026). Branche `claude/catalogue-embarque-suites` (B56), PR #512.
+
+## Annotation du 10 décembre 2026 — point 1.2 : une clé citée par plusieurs lignes de l'étape `comparaison` ; point 7.3 : sexe de la table déclaré par ligne ; points 3 et 4 : décalages d'âge hors de `tables_reference` (ADR 0023, accepté le 10/12/2026 ; #524 ; M885, M889)
+
+Rédigée par `architect-approfondi` le 10/12/2026, à l'acceptation de l'ADR 0023 (M885), étape (0′)(iii) de `claude/comparaison-tables` (B58, PR brouillon #528, tête `d0db47a`), sans commit. Annotation de **constat** ; le texte ci-dessus, annotations comprises, n'est pas réécrit ; noms indicatifs, le nom de l'objet fait foi (M77, (b)). Mise en œuvre par #523 et #524.
+
+(a) **Point 1.2 et annotation du 11/11/2026 : clés citées.** Le paramètre `table` de l'étape `comparaison` (chemin `etapes/comparaison/table`, ajouté à `PARAMETRES_CLE_TABLE`) cite une clé **par ligne de comparaison** ; une même clé peut y figurer plusieurs fois (même table dans deux comparaisons, ou sous deux sexes). L'ensemble des clés citées est celui des valeurs distinctes ; `fiche$tables_reference` garde un élément par clé. Aucun second mode d'entrée : une table embarquée est obtenue par `table_embarquee()` et passée comme toute autre (point 6.2).
+
+(b) **Point 7.3 : appariement.** La règle « une table par sexe face à une construction non segmentée par sexe est refusée » vaut pour les étapes qui apparient des cellules d'observation (`positionnement`, `validation`). L'étape `comparaison` n'apparie pas par déduction : le sexe lu dans la table est **déclaré** par ligne (`sexe_table`), ce qui admet une table d'expérience sans distinction de sexe face à TGH05 puis à TGF05 (M871) et un segment d'un sexe face à une table de l'autre sexe, restitué comme tel (colonne `sexe_concordant`, mention fixe).
+
+(c) **Point 7.4 et annotation du 13/11/2026 (troisième) : axe.** L'étape `comparaison` est la première à admettre une table de génération ; elle refuse l'axe `annee` (`table_annee_non_admise`). Voir l'ADR 0019, annotation du même jour.
+
+(d) **Points 3 et 4 : les décalages ne sont pas des tables.** Ils n'entrent pas par `tables_reference` (embarqués seulement, constructeur non exporté) : le plan les cite par leur nom au catalogue, leur identité est consignée dans `fiche$decalages_age`, et le rejeu les contrôle à la suite du contrôle 7 bis (ADR 0023, points 2.4, 4.2 et 4.4). Ils ne s'appliquent qu'à la table **embarquée** qu'ils nomment : une table importée, TF 00-02 corrigée comprise, est refusée (`decalages_table_discordante` ; M889). L'empreinte de la table reste prise avant eux.
+
+(e) **Point 5 : aucune copie.** L'étape restitue les q_x lus aux cellules comparées (précédent : `qx_reference` de la table positionnée), jamais une table entière.
+
+**Effet sur les résultats** : aucun par la présente annotation ; R1 à R22 ne citent aucune clé dans l'étape `comparaison`.
+
+Issues : #524. Décisions M885 à M889 ; M870 à M884. ADR 0023. Branche `claude/comparaison-tables` (B58), PR #528.
