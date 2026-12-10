@@ -321,6 +321,7 @@ VAL <- list(table_reference = "tv", relation_table = "positionnee", plage_ages =
 plan_vp <- function(segmentation = "sexe", par_annee = FALSE, pos = POS, val = VAL, ie = FALSE) {
   p <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE, delai_declaration = 0,
             segmentation = segmentation, graine = 20261116L,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
             etapes = list(donnees = list(exclusions = character(0)),
                           exposition = list(convention = "plus_fine", par_annee = par_annee)))
   if (!is.null(pos)) p$etapes$positionnement <- pos

@@ -30,7 +30,9 @@ BASE <- data.frame(n = D(c("1950-03-01", "1960-07-15")), e = D(c("2016-01-01", "
                    a = c(60L, 61L), ev = c(0L, 1L), m = c(1, 2), di = D(c("2016-01-01", "2017-01-01")),
                    stringsAsFactors = FALSE)
 plan_type <- function(segmentation = character(0), etapes = NULL)
-  list(transition = VD, periode = PER, delai_declaration = 0, segmentation = segmentation,
+  list(transition = VD, periode = PER, delai_declaration = 0,
+       segmentation = segmentation,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = if (is.null(etapes)) list(donnees = list(exclusions = character(0)),
                                           exposition = list(convention = "plus_fine", par_annee = FALSE))
                 else etapes)

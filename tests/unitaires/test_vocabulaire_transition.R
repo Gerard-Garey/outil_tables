@@ -214,6 +214,7 @@ TRANSITIONS_460 <- list(contrat = list(depart = "en_cours", arrivee = "rachat"),
 plan <- function(etat_de, etapes)
   list(transition = TRANSITIONS_460[[etat_de]], periode = PERIODE, delai_declaration = 0,
        segmentation = if (etat_de == "contrat") "segment" else "sexe", graine = 46006002L,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = c(list(donnees = list(exclusions = character(0)),
                        exposition = list(convention = "plus_fine", par_annee = FALSE)), etapes))
 VAL_LISSEE <- list(relation_table = "lissee", plage_ages = c(50, 80), tranches_age = c(50, 65), niveau = 0.95,

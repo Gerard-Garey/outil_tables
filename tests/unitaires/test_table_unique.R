@@ -101,7 +101,9 @@ plan_u <- function(table_unique = TU, fermeture = FERM, pos = POS, segmentation 
   if (!is.null(table_unique)) e$table_unique <- table_unique
   if (!is.null(coherence)) e$coherence_regularite <- coherence
   list(transition = transition, periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0,
-       segmentation = segmentation, etapes = e)
+       segmentation = segmentation,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
+       etapes = e)
 }
 construire <- function(p, donnees = JEU, roles = ROLES)
   construire_table(donnees, roles, p, tables_reference = if (!is.null(p$etapes$positionnement)) list(tv = T_HF))
@@ -597,10 +599,10 @@ verifier("TU8 ETAPES : table_unique au rang 7, après fermeture et avant homogen
               identical(unique(pe$selon[!is.na(pe$selon)]), "voie") && is.na(pe$selon[1L]) &&
               identical(names(tablexp:::PARAMETRES_ETAPES), e$etape)))
 })
-verifier("TU8 fiche (ADR 0022, point 9.1) : mêmes champs avec et sans l'étape, VERSION_FICHE = 6 ; rejouer_fiche() identical() hors execution", {
+verifier("TU8 fiche (ADR 0022, point 9.1) : mêmes champs avec et sans l'étape, VERSION_FICHE = 7 (#523) ; rejouer_fiche() identical() hors execution", {
   r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(X$fiche)), tables_reference = list(tv = T_HF))
-  tous(list(champs = identical(names(X$fiche), names(X0$fiche)) && identical(X$fiche$version_fiche, 6L) &&
-              identical(tablexp:::VERSION_FICHE, 6L),
+  tous(list(champs = identical(names(X$fiche), names(X0$fiche)) && identical(X$fiche$version_fiche, 7L) &&
+              identical(tablexp:::VERSION_FICHE, 7L),
             rejeu = identical(sans_execution(r$construction), sans_execution(X))))
 })
 
@@ -971,7 +973,9 @@ verifier("TU11 (P) structure par sexe sous par_annee (réponse (g)) : agrégats 
 verifier("TU11 (P) structure par sexe, lignes à dates complètes (portefeuille simulé, 3 000 têtes, graine 20260491) et segments (agrégats, segment a et b) : structure_sexe identical() à la table d'exposition d'une construction segmentée par sexe (événements et exposition centrale par sexe, mêmes cellules) ; segment : clés par segment, globale à deux lignes a puis b, événements identical() aux sommes du jeu écrit à la main", {
   pl <- function(seg, tu) {
     p <- list(transition = list(depart = "vivant", arrivee = "deces"),
-              periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0, segmentation = seg,
+              periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0,
+              segmentation = seg,
+              validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
               etapes = list(donnees = list(exclusions = character(0)),
                             exposition = list(convention = "dernier_anniversaire", par_annee = FALSE),
                             positionnement = list(methode = "smr", table_reference = "tv", plage_ages = c(20, 90),
@@ -1013,6 +1017,7 @@ verifier("TU11 (P) (E-3) variante de l'avertissement role_non_employe sous la vo
     p <- list(transition = list(depart = "vivant", arrivee = "deces"),
               periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0,
               segmentation = character(0),
+              validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
               etapes = list(donnees = list(exclusions = character(0)),
                             exposition = list(convention = "dernier_anniversaire", par_annee = FALSE),
                             positionnement = list(methode = "smr", table_reference = "tv", plage_ages = c(20, 90),
@@ -1054,9 +1059,9 @@ verifier("TU11 (P) rapport, voie B (ADR 0022, points 8.1 et 8.2) : titre commun 
               !grepl(esc(mb), html(X), fixed = TRUE),
             octets = identical(ecrire_rapport(XB), ecrire_rapport(construire_b(plan_b())))))
 })
-verifier("TU11 fiche sous la voie B (ADR 0022, point 9.1) : mêmes champs avec et sans l'étape, VERSION_FICHE = 6 ; rejouer_fiche() identical() hors execution", {
+verifier("TU11 fiche sous la voie B (ADR 0022, point 9.1) : mêmes champs avec et sans l'étape, VERSION_FICHE = 7 (#523) ; rejouer_fiche() identical() hors execution", {
   r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(XB$fiche)), tables_reference = list(tv = T_E))
-  tous(list(champs = identical(names(XB$fiche), names(XB0$fiche)) && identical(XB$fiche$version_fiche, 6L),
+  tous(list(champs = identical(names(XB$fiche), names(XB0$fiche)) && identical(XB$fiche$version_fiche, 7L),
             rejeu = identical(sans_execution(r$construction), sans_execution(XB))))
 })
 
@@ -1094,7 +1099,9 @@ MI_M <- RANG_M %% 10L == 5L & MULTI_M & !duplicated(JEU_M$id_tete)
 JEU_MN <- JEU_M; JEU_MN$sexe[VIDES_M | MI_M] <- NA
 plan_l <- function(tu = TUB, seg = character(0), pos = TRUE) {
   p <- list(transition = list(depart = "vivant", arrivee = "deces"),
-            periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0, segmentation = seg,
+            periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0,
+            segmentation = seg,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
             etapes = list(donnees = list(exclusions = character(0)),
                           exposition = list(convention = "dernier_anniversaire", par_annee = FALSE)))
   if (pos) p$etapes$positionnement <- list(methode = "smr", table_reference = "tv", plage_ages = c(20, 90), niveau = 0.95)
@@ -1413,8 +1420,10 @@ verifier("TU13 (P) critère d'acceptation sous stocks_successifs (Q7) : portefeu
   js$sexe[rg %% 10L == 0L | (rg %% 10L == 5L & !duplicated(js$id_contrat))] <- NA
   rs <- c(id_contrat = "id_contrat", type_ligne = "type_ligne", date_inventaire = "date_inventaire", sexe = "sexe",
           date_naissance = "date_naissance", date_sortie = "date_sortie", cause_sortie = "cause_sortie")
-  p <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = per, delai_declaration = 0, inventaires = g4,
+  p <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = per, delai_declaration = 0,
+            inventaires = g4,
             segmentation = character(0),
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
             etapes = list(donnees = list(exclusions = character(0)),
                           exposition = list(convention = "plus_fine", par_annee = FALSE, entree_entre_inventaires = "milieu"),
                           positionnement = list(methode = "smr", table_reference = "tv", plage_ages = c(30, 85), niveau = 0.95),

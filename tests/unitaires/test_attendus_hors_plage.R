@@ -49,6 +49,7 @@ plan_hp <- function(etapes) {
   p <- list(transition = list(depart = "vivant", arrivee = "deces"),
             periode = list(debut = D("2015-01-01"), fin = D("2024-12-31")), delai_declaration = 0,
             segmentation = character(0),
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
             etapes = c(list(donnees = list(exclusions = character(0)),
                             exposition = list(convention = "dernier_anniversaire", par_annee = FALSE)), etapes))
   if (!is.null(etapes$validation)) p$graine <- 360L
@@ -215,6 +216,7 @@ plan_z <- function(importance) {
   p <- list(transition = list(depart = "vivant", arrivee = "deces"),
             periode = list(debut = D("2015-01-01"), fin = D("2015-12-31")), delai_declaration = 0,
             segmentation = character(0), graine = 360L,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
             etapes = list(donnees = list(exclusions = c("entree_manquante", "sexe_manquant")),
                           exposition = list(convention = "plus_fine", par_annee = FALSE),
                           validation = list(table_reference = "tq", relation_table = "independante",

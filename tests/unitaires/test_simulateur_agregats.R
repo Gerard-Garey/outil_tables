@@ -51,7 +51,9 @@ fa <- function(transition = VD, convention = "dernier_anniversaire", par_annee =
 }
 dft <- function(declarations, graine = GRAINES_DEFAUTS[["detection"]]) list(graine = graine, declarations = declarations)
 plan_ag <- function(f, exclusions = character(0), etapes = list(brut = list(estimateurs = "poisson", niveau = 0.95)))
-  list(transition = f$transition, periode = PER, delai_declaration = 0, segmentation = "sexe",
+  list(transition = f$transition, periode = PER, delai_declaration = 0,
+       segmentation = "sexe",
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = c(list(donnees = list(exclusions = exclusions),
                        exposition = list(convention = f$convention, par_annee = f$par_annee)), etapes))
 roles_de <- function(x) stats::setNames(names(x), names(x))

@@ -139,6 +139,7 @@ ROLES_A <- c(date_naissance = "n", date_entree = "e", date_sortie = "s", cause_s
 PLAN_A <- list(transition = list(depart = "vivant", arrivee = "deces"),
                periode = list(debut = D("2015-01-01"), fin = D("2024-12-31")), delai_declaration = 0,
                segmentation = character(0),
+               validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                etapes = list(donnees = list(exclusions = character(0)),
                              exposition = list(convention = "plus_fine", par_annee = FALSE),
                              brut = list(estimateurs = c("poisson", "binomial", "kaplan_meier"), niveau = 0.95)))

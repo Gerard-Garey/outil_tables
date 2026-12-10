@@ -115,6 +115,7 @@ if ("couverture" %in% MESURES) {
   plan <- function(ex, ie) {
     p <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = PER, delai_declaration = 0,
               segmentation = character(0),
+              validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
               etapes = list(donnees = list(exclusions = ex),
                             exposition = list(convention = "plus_fine", par_annee = FALSE)))
     if (ie) p$etapes$importance_exclusions <- list(niveau = 0.95)

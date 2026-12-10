@@ -1011,6 +1011,8 @@ tables_reference_r8 <- function() {
 # `inventaires` et `entree_entre_inventaires` (R14, #180) : NULL (champ et
 # paramètre absents, plans R1 à R13 inchangés) ou la grille et l'hypothèse
 # d'entrée de la recette des stocks successifs.
+# `validite_usage` (#523 ; M886) : bloc requis, vide explicite (aucun champ
+# d'E3.8 déclaré) dans tous les plans, à sa place canonique, avant etapes.
 plan_reference <- function(transition = c("vivant", "deces"), segmentation = "sexe", delai = 0,
                            convention = "plus_fine", par_annee = FALSE,
                            estimateurs = c("poisson", "binomial"), niveau = 0.95,
@@ -1035,6 +1037,8 @@ plan_reference <- function(transition = c("vivant", "deces"), segmentation = "se
   if (!is.null(inventaires)) plan$inventaires <- inventaires
   plan$segmentation <- segmentation
   if (!is.null(graine)) plan$graine <- graine
+  plan$validite_usage <- list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)),
+                              usage_declare = character(0))
   plan$etapes <- etapes
   plan
 }

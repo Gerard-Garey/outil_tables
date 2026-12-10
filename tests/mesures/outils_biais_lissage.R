@@ -144,7 +144,10 @@ plan_biais_lissage <- function(s = NULL) {
                            critere_lissage = "declare", ponderation = sc$ponderation, parametre_lissage = sc$h)
   }
   list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE_BIAIS_LISSAGE,
-       delai_declaration = 0, segmentation = "sexe", etapes = etapes)
+       delai_declaration = 0,
+       segmentation = "sexe",
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
+       etapes = etapes)
 }
 
 # etat_de de la transition vivant -> deces (R/donnees.R, TRANSITIONS).

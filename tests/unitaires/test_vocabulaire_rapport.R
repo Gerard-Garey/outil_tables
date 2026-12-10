@@ -105,7 +105,10 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   "table_unique_mention_b", "table_unique_rappel_b", "table_unique_non_mesurable",
                   # #484 (N1 (a), M810) : niveau sans effet sans rôle sexe, ou
                   # sans intervalle sous le rôle sexe (reprise).
-                  "table_unique_niveau_sans_effet", "table_unique_niveau_sans_intervalle")
+                  "table_unique_niveau_sans_effet", "table_unique_niveau_sans_intervalle",
+                  # #523 (ADR 0023, point 8.3 ; M888) : mention L111-7 d'E3.8,
+                  # section validite_usage, mêmes règles.
+                  "validite_usage_l111_7")
 verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification) : MD5 des 99 entrées d'avant, de leurs noms et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
   k <- names(MT) != "titre_homogeneite" & !(names(MT) %in% MENTIONS_450)
   tous(list(
@@ -114,7 +117,7 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     noms = identical(empreinte(names(MT)[k]), "f77e5329f77175e31cbcb2d7f3e9d7fa"),
     titre = identical(empreinte(unname(MT[["titre_homogeneite"]])), "046fe3f0b4971022e28e77c88cc93ea0") &&
       identical(unname(MT[["titre_homogeneite"]]), TITRE_SECTION) && identical(empreinte(TITRE_SECTION), "046fe3f0b4971022e28e77c88cc93ea0"),
-    nombre = length(MT) == 111L && sum(!k) == 12L && all(MENTIONS_450 %in% names(MT)) &&
+    nombre = length(MT) == 112L && sum(!k) == 13L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })
@@ -193,8 +196,11 @@ TRANSITIONS_479 <- list(contrat = list(depart = "en_cours", arrivee = "rachat"),
                         tete = list(depart = "vivant", arrivee = "deces"))
 sans_null <- function(l) l[!vapply(l, is.null, NA)]
 plan <- function(e, etapes, segmentation = if (e == "contrat") "segment" else "sexe", graine = 47906002L)
-  sans_null(list(transition = TRANSITIONS_479[[e]], periode = PERIODE, delai_declaration = 0, segmentation = segmentation,
-                 graine = graine, etapes = c(list(donnees = list(exclusions = character(0)),
+  sans_null(list(transition = TRANSITIONS_479[[e]], periode = PERIODE, delai_declaration = 0,
+                 segmentation = segmentation,
+                 graine = graine,
+                 validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
+                 etapes = c(list(donnees = list(exclusions = character(0)),
                                                   exposition = list(convention = "plus_fine", par_annee = FALSE)), etapes)))
 VAL_LISSEE <- list(relation_table = "lissee", plage_ages = c(50, 80), tranches_age = c(50, 65), niveau = 0.95, replications = 19)
 PLANS <- list(
@@ -218,8 +224,11 @@ AGG <- data.frame(sexe = EL$sexe, age = EL$age, ec = EL$exposition_centrale,
                   ei = EL$exposition_centrale + EL$complement_initial_cellule, d = EL$evenements, stringsAsFactors = FALSE)
 R_AG <- c(sexe = "sexe", age = "age", exposition_centrale = "ec", exposition_initiale = "ei", evenements = "d")
 plan_ag <- function(e, etapes, graine = NULL)
-  sans_null(list(transition = TRANSITIONS_479[[e]], periode = PERIODE, delai_declaration = 0, segmentation = "sexe",
-                 graine = graine, etapes = c(list(donnees = list(exclusions = character(0)),
+  sans_null(list(transition = TRANSITIONS_479[[e]], periode = PERIODE, delai_declaration = 0,
+                 segmentation = "sexe",
+                 graine = graine,
+                 validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
+                 etapes = c(list(donnees = list(exclusions = character(0)),
                                                   exposition = list(convention = "dernier_anniversaire", par_annee = FALSE)),
                                              etapes)))
 PAG <- list(positionnement = list(methode = "smr", table_reference = "tr", plage_ages = c(20, 80), niveau = 0.95),

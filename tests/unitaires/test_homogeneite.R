@@ -189,6 +189,7 @@ plan_h <- function(segmentation = "sexe", convention = "plus_fine", par_annee = 
                    graine = 20261106L) {
   p <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE, delai_declaration = 0,
             segmentation = segmentation, graine = graine,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
             etapes = list(donnees = list(exclusions = character(0)),
                           exposition = list(convention = convention, par_annee = par_annee)))
   if (!is.null(hom)) p$etapes$homogeneite <- hom
@@ -2575,7 +2576,9 @@ verifier("I #350 C4 homogénéité, une strate (âge 60), deux segments de E = 5
 # de la spécification, § 1, à 1e-6), état produite.
 P_353 <- list(transition = list(depart = "vivant", arrivee = "deces"),
               periode = list(debut = as.Date("2015-01-01"), fin = as.Date("2024-12-31")),
-              delai_declaration = 0, segmentation = "sexe", graine = 1L,
+              delai_declaration = 0,
+              segmentation = "sexe", graine = 1L,
+              validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
               etapes = list(donnees = list(exclusions = character(0)),
                             exposition = list(convention = "dernier_anniversaire", par_annee = FALSE),
                             homogeneite = list(plage_ages = c(60, 61), tranches_age = 60, replications = 99)))
@@ -2807,6 +2810,7 @@ TR_403 <- table_reference(data.frame(age = 0:120, sexe = "ensemble", qx = 0.05),
 plan_403 <- function(etapes, graine = 20261191L)
   list(transition = list(depart = "en_cours", arrivee = "rachat"), periode = PERIODE, delai_declaration = 0,
        segmentation = "segment", graine = graine,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = c(list(donnees = list(exclusions = character(0)),
                        exposition = list(convention = "plus_fine", par_annee = FALSE)), etapes))
 XA_403 <- construire_table(JEU_374, ROLES_374, plan_403(list(

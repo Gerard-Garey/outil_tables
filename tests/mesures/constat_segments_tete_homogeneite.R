@@ -149,7 +149,9 @@ SCENARIOS <- list(
              sens = "anti-conservateur"))
 R_PAR_SCENARIO <- c(E2_deux = R_JEUX, E2_mel = R_JEUX, E1_deux = R_JEUX, ref = R_JEUX, E3b = as.integer(2.5 * R_JEUX))
 plan <- function(graine) list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE,
-                              delai_declaration = 0, segmentation = "segment", graine = graine,
+                              delai_declaration = 0,
+                              segmentation = "segment", graine = graine,
+                              validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                               etapes = list(donnees = list(exclusions = character(0)),
                                             exposition = list(convention = "plus_fine", par_annee = FALSE),
                                             homogeneite = HOM))

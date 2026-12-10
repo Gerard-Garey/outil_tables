@@ -351,6 +351,7 @@ plan_v <- function(segmentation = "sexe", convention = "plus_fine", par_annee = 
                    graine = 20261106L) {
   p <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE, delai_declaration = 0,
             segmentation = segmentation,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
             etapes = list(donnees = list(exclusions = character(0)),
                           exposition = list(convention = convention, par_annee = par_annee)))
   if (brut) p$etapes$brut <- list(estimateurs = "poisson", niveau = 0.95)

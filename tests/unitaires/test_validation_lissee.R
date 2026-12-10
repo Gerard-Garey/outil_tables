@@ -73,7 +73,9 @@ plan_l <- function(lissage = LISSAGE, val = VAL, positionnement = NULL) {
   etapes$validation <- val
   list(transition = list(depart = "vivant", arrivee = "deces"),
        periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0,
-       segmentation = "sexe", graine = 22011205L, etapes = etapes)
+       segmentation = "sexe", graine = 22011205L,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
+       etapes = etapes)
 }
 avec <- function(...) { l <- VAL; v <- list(...); for (n in names(v)) l[n] <- list(v[[n]]); l }
 rv <- function(...) refus_de(valider_plan(plan_l(...)))

@@ -204,6 +204,7 @@ local({
     transition = list(depart = "vivant", arrivee = "deces"),
     periode = list(debut = as.Date("2015-01-01"), fin = as.Date("2024-12-31")), delai_declaration = 0,
     segmentation = "sexe",
+    validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
     etapes = list(donnees = list(exclusions = character(0)), exposition = list(convention = "plus_fine", par_annee = FALSE),
                   brut = brut))
   absent <- plan(list(estimateurs = "poisson"))

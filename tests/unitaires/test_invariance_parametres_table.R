@@ -94,6 +94,7 @@ verifier("A témoin de construction : les trois tables ont les mêmes valeurs et
 plan_table <- function(...) {
   p <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE, delai_declaration = 0,
             segmentation = "sexe",
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
             etapes = c(list(donnees = list(exclusions = character(0)),
                             exposition = list(convention = "plus_fine", par_annee = FALSE)), list(...)))
   if ("validation" %in% names(p$etapes)) p$graine <- 257L

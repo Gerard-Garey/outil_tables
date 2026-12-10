@@ -93,7 +93,8 @@ RS <- c(id_tete = "id", sexe = "sx", date_naissance = "n", annee_naissance = "an
 # exposition, brut), valeurs p du module donnees, perturbation d'une valeur
 # d'un rôle (fiche discordante au rejeu, données restées valides).
 plan_354 <- function(periode, segmentation, exposition, inventaires = NULL) {
-  p <- list(transition = VD, periode = periode, delai_declaration = 0)
+  p <- list(transition = VD, periode = periode, delai_declaration = 0,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)))
   if (!is.null(inventaires)) p$inventaires <- inventaires
   c(p, list(segmentation = segmentation,
             etapes = c(list(donnees = list(exclusions = character(0)), exposition = exposition), BRUT_P)))

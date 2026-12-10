@@ -180,6 +180,8 @@ constr_code <- c(
   "           date_sortie = 'date_sortie', cause_sortie = 'cause_sortie')",
   "plan <- list(transition = list(depart = 'vivant', arrivee = 'deces'), periode = per,",
   "             delai_declaration = 90, segmentation = 'sexe',",
+  "             validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)),",
+  "                                   usage_declare = character(0)),",
   "             etapes = list(donnees = list(exclusions = character(0)),",
   "                           exposition = list(convention = 'plus_fine', par_annee = TRUE)))",
   "x <- tablexp::construire_table(s, roles, plan)",
@@ -523,7 +525,58 @@ CHEMINS_199 <- list(
 # par la régénération de R22 sur la CI (exécution 48039901337, sur b441df9) ;
 # transition_484() et les constantes *_484 retirées. Aucun bloc de test n'en
 # dépendait : il ne reste rien à conserver.
-TRANSITIONS_EN_COURS <- list()
+# Transition #523 (B58, claude/comparaison-tables, étape (3) ; E3.8 ; ADR
+# 0023, point 4.5 ; M886, M887) : fiche 7, champs déclarés de validité et
+# d'usage, R1 à R22, fiche seule : fiche/version_fiche 6 -> 7 ; fiche/@noms,
+# « validite_usage » inséré après « plan » ; fiche/plan/@noms,
+# « validite_usage » inséré avant « etapes » (bloc requis, vide explicite,
+# plan_reference()) ; ajout des quatre lignes fiche/plan/validite_usage et des
+# cinq lignes fiche/validite_usage (« non déclaré », drapeau FALSE). Vecteurs
+# @noms lus dans la référence commitée de chaque plan (une transition par
+# plan, plans deux à deux disjoints) ; forme de la référence contrôlée. Aucune
+# table finale, aucun verdict, aucune autre grandeur (ADR 0023, point 4.5) ;
+# l'empreinte du résultat n'est pas comparée (jeton, ADR 0009). Close par
+# l'étape de références unique (R) de B58 (M887), avec transition_523().
+transition_523 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  noms <- ref[["fiche/@noms"]]; noms_plan <- ref[["fiche/plan/@noms"]]
+  if (!identical(ref[["fiche/version_fiche"]], 6L) || sum(noms == "plan") != 1L || "validite_usage" %in% noms ||
+      !identical(noms_plan[length(noms_plan)], "etapes") || "validite_usage" %in% noms_plan)
+    stop(sprintf("transition_523(%s) : forme de la référence inattendue", id))
+  ajout <- function(chemin, type, longueur) list(chemin = chemin, nature = "ajout", type = type, longueur = longueur)
+  list(issue = "#523", plans = id, changements = list(
+    list(chemin = "fiche/version_fiche", nature = "valeur", valeurs = 7L),
+    list(chemin = "fiche/@noms", nature = "valeur de chaîne", valeurs = append(noms, "validite_usage", match("plan", noms))),
+    list(chemin = "fiche/plan/@noms", nature = "valeur de chaîne",
+         valeurs = append(noms_plan, "validite_usage", length(noms_plan) - 1L)),
+    ajout("fiche/plan/validite_usage/@noms", "character", 3),
+    ajout("fiche/plan/validite_usage/date_certification", "Date", 0),
+    ajout("fiche/plan/validite_usage/echeance_validite", "Date", 0),
+    ajout("fiche/plan/validite_usage/usage_declare", "character", 0),
+    ajout("fiche/validite_usage/@noms", "character", 4),
+    ajout("fiche/validite_usage/date_certification", "character", 1),
+    ajout("fiche/validite_usage/echeance_validite", "character", 1),
+    ajout("fiche/validite_usage/usage_declare", "character", 1),
+    ajout("fiche/validite_usage/mention_l111_7", "logical", 1)))
+}
+TRANSITIONS_EN_COURS <- lapply(sprintf("R%d", 1:22), transition_523)
+# Garde de la transition #523 (audit de #523, constat 1) : tant qu'elle est
+# ouverte, la comparaison n'aligne que la structure et le type des lignes
+# ajoutées ; les valeurs du champ et du bloc sont exigées ici, plan par plan :
+# bloc vide explicite dans fiche$plan, « non déclaré » et drapeau FALSE dans
+# fiche$validite_usage. Retirée avec transition_523() à l'étape (R).
+VIDE_523 <- list(
+  fiche = list(date_certification = "non d\u00e9clar\u00e9", echeance_validite = "non d\u00e9clar\u00e9",
+               usage_declare = "non d\u00e9clar\u00e9", mention_l111_7 = FALSE),
+  plan = list(date_certification = structure(numeric(0), class = "Date"),
+              echeance_validite = structure(numeric(0), class = "Date"), usage_declare = character(0)))
+controle_vide_523 <- function(x) {
+  e <- c(if (!identical(x$fiche$validite_usage, VIDE_523$fiche)) "fiche$validite_usage",
+         if (!identical(x$fiche$plan$validite_usage, VIDE_523$plan)) "fiche$plan$validite_usage")
+  if (length(e)) paste("valeurs inattendues :", paste(e, collapse = ", ")) else TRUE
+}
+en_transition_523 <- function(id)
+  any(vapply(TRANSITIONS_EN_COURS, function(t) identical(t$issue, "#523") && id %in% t$plans, NA))
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
@@ -1504,6 +1557,16 @@ for (p in plans_reference()) {
       identical(r$bilan$verdict[9:15], c(rep("identique", 5L), "non v\u00e9rifi\u00e9e", "identique")) &&
       identical(r$bilan$controle[15L], "temoin_catalogue") && identical(r$bilan$statut[15L], "comparaison exacte")
   })
+  if (en_transition_523(id)) {
+    verifier(sprintf("%s : transition #523 : fiche$validite_usage « non déclaré » et drapeau FALSE, bloc vide explicite dans fiche$plan (valeurs, hors comparaison alignée)", id),
+             controle_vide_523(x_ref))
+    if (identical(id, "R1"))
+      verifier("R1 : témoin de la garde #523 : mention_l111_7 forcé à TRUE, ou usage_declare du plan rempli, rejeté", {
+        y <- x_ref; y$fiche$validite_usage$mention_l111_7 <- TRUE
+        z <- x_ref; z$fiche$plan$validite_usage$usage_declare <- "tarification"
+        !isTRUE(controle_vide_523(y)) && !isTRUE(controle_vide_523(z))
+      })
+  }
   # Rapport figé (#87, U24, U25) : contrôles du document ; taille (octets) et
   # durée du rendu imprimées (constat, sans seuil ; critère 7 de #87).
   t_rapport <- system.time(o_rapport <- ecrire_rapport(x_ref))[["elapsed"]]

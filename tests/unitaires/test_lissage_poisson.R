@@ -371,7 +371,9 @@ plan_l <- function(lissage = LISSAGE, par_annee = FALSE, estimateurs = "poisson"
                  brut = list(estimateurs = estimateurs, niveau = 0.95), lissage = lissage)
   p <- list(transition = list(depart = "vivant", arrivee = "deces"),
             periode = list(debut = as.Date("2015-01-01"), fin = as.Date("2024-12-31")), delai_declaration = 0,
-            segmentation = segmentation, etapes = etapes)
+            segmentation = segmentation,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
+            etapes = etapes)
   if (!is.null(validation)) {
     p$etapes$validation <- validation
     p$graine <- 22011206L

@@ -50,7 +50,8 @@ P3 <- tablexp:::valeurs_parametres_donnees(VD, PER, 0, G3)
 # --- champ `inventaires` du plan (ADR 0016, point 7.1 ; § 2) ---------------------
 
 plan_s <- function(inventaires = NULL, delai = 0, etapes = list(donnees = list(exclusions = character(0)))) {
-  p <- list(transition = VD, periode = PER, delai_declaration = delai)
+  p <- list(transition = VD, periode = PER, delai_declaration = delai,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)))
   if (!is.null(inventaires)) p$inventaires <- inventaires
   c(p, list(segmentation = character(0), etapes = etapes))
 }
@@ -59,7 +60,7 @@ CN <- function(p) tablexp:::canoniser_plan(p, tablexp:::CHAMPS_PLAN, tablexp:::P
 
 verifier("inventaires : champ de CHAMPS_PLAN après delai_declaration, hors de CHAMPS_PLAN_REQUIS (valeur écrite à la main)",
          identical(tablexp:::CHAMPS_PLAN, c("transition", "periode", "delai_declaration", "inventaires", "segmentation",
-                                            "graine", "etapes")) &&
+                                            "graine", "validite_usage", "etapes")) &&
            !("inventaires" %in% tablexp:::CHAMPS_PLAN_REQUIS))
 verifier("inventaires : grille alignée admise par valider_plan() (Date double ou integer), plan rendu inchangé", {
   gi <- structure(as.integer(unclass(G3)), class = "Date")
@@ -122,7 +123,8 @@ verifier("canoniser_plan : inventaires en Date à stockage double, à sa place d
   p <- p[c("etapes", setdiff(names(p), "etapes"))]
   p$inventaires <- gi
   c1 <- CN(p)
-  identical(names(c1), c("transition", "periode", "delai_declaration", "inventaires", "segmentation", "etapes")) &&
+  identical(names(c1), c("transition", "periode", "delai_declaration", "inventaires", "segmentation", "validite_usage",
+                          "etapes")) &&
     identical(c1$inventaires, structure(as.double(unclass(G3)), class = "Date")) && identical(CN(c1), c1) &&
     !("inventaires" %in% names(CN(plan_s())))
 })
@@ -169,7 +171,7 @@ verifier("p$inventaires : présent (grille canonique) si valeurs_parametres_donn
 verifier("champ_inconnu : la liste des champs admis cite inventaires (valeur écrite à la main)", {
   r <- rf(valider_plan(c(plan_s(), list(foo = 1))))
   isTRUE(controle(r, "construire_table", "champ_inconnu")) &&
-    grepl("(champs admis : « transition », « periode », « delai_declaration », « inventaires », « segmentation », « graine », « etapes »)",
+    grepl("(champs admis : « transition », « periode », « delai_declaration », « inventaires », « segmentation », « graine », « validite_usage », « etapes »)",
           conditionMessage(r), fixed = TRUE)
 })
 
@@ -423,7 +425,8 @@ verifier("inventaire_sans_ligne : ligne reçue datée de la date de grille, à t
 plan_st <- function(mode = "milieu", exclusions = character(0), sup = NULL, segmentation = "segment",
                     convention = "plus_fine", par_annee = FALSE, transition = VD, inventaires = G3,
                     exposition = TRUE, graine = NULL) {
-  p <- list(transition = transition, periode = PER, delai_declaration = 0)
+  p <- list(transition = transition, periode = PER, delai_declaration = 0,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)))
   if (!is.null(inventaires)) p$inventaires <- inventaires
   p$segmentation <- segmentation
   if (!is.null(graine)) p$graine <- graine
@@ -947,7 +950,8 @@ reconstituer <- function(st, g, mode) {
 }
 plan_c1 <- function(roles_stocks, mode, cv, pa, inventaires) {
   sup <- list(brut = list(estimateurs = if (pa) "poisson" else c("poisson", "binomial", "kaplan_meier"), niveau = 0.95))
-  p <- list(transition = VD, periode = PER_C1, delai_declaration = 0)
+  p <- list(transition = VD, periode = PER_C1, delai_declaration = 0,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)))
   if (roles_stocks) p$inventaires <- inventaires
   ex <- list(convention = cv, par_annee = pa)
   if (roles_stocks) ex$entree_entre_inventaires <- mode
@@ -1162,8 +1166,10 @@ B_IR <- rbind(inv_ir("P0a", 1:4, "1950-01-01"),
               evt_ir("ES1", "2016-01-01", "deces", "1970-01-01"), evt_ir("ES2", "2017-02-10", "rachat", "1971-01-01"),
               evt_ir("ES3", "2015-06-01", "deces", "1972-01-01"), evt_ir("ES4", "2018-11-30", "rachat", "1973-01-01"),
               evt_ir("HF1", "2014-12-31", "deces", "1980-01-01"), evt_ir("HF2", "2018-12-05", "deces", "1981-01-01"))
-plan_ir <- function(mode) list(transition = VD, periode = PER_IR, delai_declaration = 31, inventaires = G_IR,
+plan_ir <- function(mode) list(transition = VD, periode = PER_IR, delai_declaration = 31,
+                               inventaires = G_IR,
                                segmentation = "sexe",
+                               validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                                etapes = c(list(donnees = list(exclusions = character(0)),
                                                exposition = list(convention = "plus_fine", par_annee = FALSE,
                                                                  entree_entre_inventaires = mode)), BRUT3))

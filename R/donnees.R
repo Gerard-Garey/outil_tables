@@ -48,7 +48,10 @@
 #    DECLARATIONS_DECALAGES_EMBARQUES, DECALAGES_EMBARQUES : déclaration et
 #    contenu des décalages embarqués, lu à l'installation ;
 #    analyser_decalages_format3() et decalages_du_catalogue() : objet
-#    construit à l'appel (ADR 0019, points 6.2 et 6.3).
+#    construit à l'appel (ADR 0019, points 6.2 et 6.3) ;
+#  - USAGES_DECLARES et controler_validite_usage() : liste fermée des usages
+#    déclarés et contrôle du bloc validite_usage du plan (E3.8 ; ADR 0023,
+#    point 3.3 ; #523), appelé par valider_plan().
 #
 #  Conventions de temps (A.0) : une date est un jour ; un intervalle
 #  d'observation est [entrée, sortie) ; une ligne `en_cours` est ouverte à
@@ -1332,6 +1335,97 @@ controler_parametres_donnees <- function(transition, periode, delai_declaration,
     refuser("donnees", "exclusion_inconnue",
             formuler("Code d'exclusion inconnu : %s (liste fermée des motifs).", liste_guillemets(inconnus)),
             list(exclusions = inconnus))
+  invisible(NULL)
+}
+
+# --- champs déclarés de validité et d'usage (E3.8 ; ADR 0023, point 3 ; #523) ---
+
+# Usages déclarés : liste fermée, dans l'ordre canonique de
+# validite_usage/usage_declare (ordres_canoniques(), module construire_table ;
+# ADR 0011, annotation du 10/12/2026, (c)). La certification n'est pas un
+# usage (E3.8).
+USAGES_DECLARES <- c("best_estimate", "tarification", "provisions_comptes_sociaux")
+# Éléments du bloc validite_usage du plan, dans l'ordre canonique (ADR 0023,
+# point 3.1).
+ELEMENTS_VALIDITE_USAGE <- c("date_certification", "echeance_validite", "usage_declare")
+
+# Date déclarée du bloc validite_usage : classe Date exacte (stockage double
+# ou integer, seul attribut la classe), longueur 0 (vide explicite : non
+# déclarée) ou 1, valeur non manquante, en jours entiers finis (type « Date
+# (valeurs entières finies) » de TYPES_ADMIS), dans le domaine des dates
+# (dates_hors_domaine()). Rend TRUE ou FALSE, jamais NA.
+date_declaree <- function(x) forme_exacte(x, c("double", "integer"), "class") &&
+  identical(class(x), "Date") && length(x) <= 1L &&
+  (!length(x) || (!is.na(x) && is.finite(unclass(x)) && unclass(x) == trunc(unclass(x)) &&
+                  !dates_hors_domaine(unclass(x))))
+
+# Date (jours depuis 1970-01-01, entiers, finis, dans le domaine) écrite en ISO
+# 8601, année sur quatre chiffres, pour un message de refus : même écriture
+# que texte_date() du module rapport, que donnees n'appelle pas (ADR 0007,
+# point 2.1) ; format() écrirait « 999-01-02 » pour l'an 999.
+date_iso <- function(j) {
+  cd <- composantes_date(unclass(j))
+  sprintf("%04d-%02d-%02d", cd$an, cd$mois + 1L, cd$jour)
+}
+
+# Contrôle du bloc validite_usage du plan (E3.8 ; ADR 0023, point 3.3 ; M880,
+# M885, M886), appelé par valider_plan() ; rend NULL, invisible. Le bloc
+# n'entre dans aucun calcul (point 3.4) : ni la date du jour, ni la période
+# d'observation, ni une durée ne lui sont comparées ; aucun avertissement.
+# Dans cet ordre, premier défaut :
+#   - validite_usage_mal_forme : liste nue aux noms exactement
+#     date_certification, echeance_validite, usage_declare (liste_aux_noms(),
+#     ordre libre : canoniser_plan() le fixe) ;
+#   - date_certification_invalide, echeance_validite_invalide :
+#     date_declaree() faux ;
+#   - usage_declare_invalide : vecteur character sans attribut, sans NA ni
+#     doublon, pris dans USAGES_DECLARES ; character(0) est le vide explicite
+#     (non déclaré) ; la chaîne « non déclaré » n'est pas une valeur admise
+#     (spécification d'actuary-approfondi, ADR 0023, point 3.1) ;
+#   - echeance_anterieure_certification : les deux dates déclarées, échéance
+#     strictement antérieure à la date de certification (égalité admise ;
+#     M880, réponse d'actuary à l'acceptation, M885).
+controler_validite_usage <- function(validite_usage) {
+  if (!liste_aux_noms(validite_usage, ELEMENTS_VALIDITE_USAGE))
+    refuser("donnees", "validite_usage_mal_forme",
+            formuler(paste("Le champ « validite_usage » du plan doit être une liste nommée de trois éléments",
+                           "exactement, %s, sans autre attribut que ses noms (E3.8 ; vide explicite admis pour",
+                           "chaque élément, aucun défaut implicite)."),
+                     liste_guillemets(ELEMENTS_VALIDITE_USAGE)),
+            list(validite_usage = validite_usage))
+  # Même message pour les deux dates, motif propre à chacune (texte d'actuary-
+  # approfondi du 10/12/2026).
+  refus_date <- function(motif, champ)
+    refuser("donnees", motif,
+            formuler(paste("validite_usage : « %s » doit être une date unique non manquante (classe Date, sans autre",
+                           "attribut, en jours entiers) dans le domaine des dates [0001-01-01, 9999-12-31], ou une",
+                           "Date de longueur 0, as.Date(character(0)), pour une date non déclarée (NA n'est pas le",
+                           "vide explicite) ; le moteur ne convertit pas un texte en date (E4.4)."),
+                     citer(champ)),
+            list(champ = champ, valeur = validite_usage[[champ]]))
+  if (!date_declaree(validite_usage[["date_certification"]]))
+    refus_date("date_certification_invalide", "date_certification")
+  if (!date_declaree(validite_usage[["echeance_validite"]]))
+    refus_date("echeance_validite_invalide", "echeance_validite")
+  usage <- validite_usage[["usage_declare"]]
+  if (!forme_exacte(usage, "character") || anyNA(usage) || anyDuplicated(usage) || !all(usage %in% USAGES_DECLARES))
+    refuser("donnees", "usage_declare_invalide",
+            formuler(paste("validite_usage : « usage_declare » doit être un vecteur de chaînes sans attribut, sans",
+                           "NA ni doublon, pris dans la liste fermée %s ; character(0) pour un usage non déclaré",
+                           "(la chaîne « non déclaré » n'est pas une valeur admise ; la certification n'est pas un",
+                           "usage, elle est portée par date_certification et echeance_validite ; E3.8)."),
+                     liste_guillemets(USAGES_DECLARES)),
+            list(usage_declare = usage,
+                 hors_liste = if (is.character(usage)) unique(setdiff(usage, USAGES_DECLARES)) else NULL))
+  certification <- validite_usage[["date_certification"]]
+  echeance <- validite_usage[["echeance_validite"]]
+  if (length(certification) && length(echeance) && unclass(echeance) < unclass(certification))
+    refuser("donnees", "echeance_anterieure_certification",
+            formuler(paste("validite_usage : échéance de validité %s strictement antérieure à la date de",
+                           "certification %s ; une échéance égale à la date de certification est admise (ADR 0023,",
+                           "point 3.3 ; M880)."),
+                     citer(date_iso(echeance)), citer(date_iso(certification))),
+            list(date_certification = certification, echeance_validite = echeance))
   invisible(NULL)
 }
 

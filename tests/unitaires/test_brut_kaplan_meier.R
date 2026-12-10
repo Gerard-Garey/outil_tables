@@ -37,7 +37,9 @@ controler_parametres_brut <- tablexp:::controler_parametres_brut
 
 plan_km <- function(estimateurs = "kaplan_meier", niveau = 0.95, convention = "plus_fine", par_annee = FALSE,
                     delai = 0, transition = VD, segmentation = character(0))
-  list(transition = transition, periode = PER, delai_declaration = delai, segmentation = segmentation,
+  list(transition = transition, periode = PER, delai_declaration = delai,
+       segmentation = segmentation,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = list(donnees = list(exclusions = character(0)),
                      exposition = list(convention = convention, par_annee = par_annee),
                      brut = list(estimateurs = estimateurs, niveau = niveau)))

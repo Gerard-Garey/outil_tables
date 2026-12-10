@@ -88,7 +88,13 @@
 # absent sous `lignes_dates_completes` ; ADR 0011, point 10 (c), lu « ensemble
 # des champs possibles » : l'incrément est porté par le commit qui rend le
 # champ atteignable (M333).
-VERSION_FICHE <- 6L
+# Fiche 7 : champ validite_usage, restitution des champs déclarés de validité
+# et d'usage (E3.8) et drapeau mention_l111_7, toujours présent (ADR 0023,
+# point 4 ; #523) ; sans l'incrément, l'absence du bloc dans une fiche 6 se
+# confondrait avec « non déclaré » (point 4.4). Le champ decalages_age (#524)
+# entre dans la même version 7, qui numérote l'état fusionné de B58 (ADR
+# 0011, annotation du 10/12/2026, (b) ; M880).
+VERSION_FICHE <- 7L
 # Versions de fiche admises au rejeu outillé (rejouer_fiche(), ADR 0012,
 # point 3.5 ; #86) : la version courante seule ; ici, et non dans
 # R/construire_table.R, évalué avant ce fichier. Élargir demande, version par
@@ -1144,7 +1150,7 @@ TRI_NUMERIQUE <- "tri_numerique"
 # Plan canonique (ADR 0011, point 5.1 ; #42 ; quatrième annotation du
 # 20/10/2026, #63), à partir d'un plan validé par valider_plan() ; `champs`,
 # `parametres` et `ordres` sont CHAMPS_PLAN, PARAMETRES_ETAPES et les vecteurs
-# d'ordre des trois champs ensembles, passés par construire_table() (point 9.3 :
+# d'ordre des quatre champs ensembles, passés par construire_table() (point 9.3 :
 # le module ne lit pas les constantes des autres modules). Champs dans l'ordre
 # de `champs` ; transition (depart, arrivee) ; periode (debut, fin) ; étapes
 # dans l'ordre reçu (imposé par valider_plan()), paramètres de chaque étape
@@ -1155,7 +1161,8 @@ TRI_NUMERIQUE <- "tri_numerique"
 # valeur d'un gouvernant par valider_plan() ; ADR 0011, annotation du
 # 08/11/2026, (b) 3 ; ADR 0017, point 3.2) ; valeurs des champs ensembles
 # dans l'ordre de `ordres`, liste nommée par le chemin du champ dans le plan
-# (« segmentation », « etapes/donnees/exclusions », « etapes/brut/estimateurs ») ;
+# (« segmentation », « validite_usage/usage_declare »,
+# « etapes/donnees/exclusions », « etapes/brut/estimateurs ») ;
 # un élément égal à TRI_NUMERIQUE (« etapes/coherence_regularite/ordres »,
 # #144) : valeurs double triées par ordre croissant (un autre type, un NA, une
 # valeur non finie, un doublon ou un attribut sont une erreur de
@@ -1167,7 +1174,10 @@ TRI_NUMERIQUE <- "tri_numerique"
 # période Date à stockage double ou integer -> Date double ; grille des
 # inventaires (champ conditionnel `inventaires`, ADR 0016, point 7.1 ; #180),
 # Date à stockage double ou integer -> Date double, dates dans l'ordre reçu
-# (strictement croissant, imposé par valider_plan()) ; délai integer ou
+# (strictement croissant, imposé par valider_plan()) ; bloc validite_usage
+# (E3.8 ; ADR 0023, point 3.3 ; #523) : éléments dans l'ordre
+# (date_certification, echeance_validite, usage_declare), dates Date à
+# stockage double ou integer, de longueur 0 ou 1 -> Date double ; délai integer ou
 # double -> double ; graine admise par forme_graine() (integer ou double
 # entier, unique, fini, sans attribut, de valeur absolue au plus
 # .Machine$integer.max ; domaine de graine_invalide, #61) -> integer. Un
@@ -1194,6 +1204,17 @@ canoniser_plan <- function(plan, champs, parametres, ordres) {
   if (!typeof(delai) %in% c("double", "integer")) non_canonique("delai_declaration")
   p[["delai_declaration"]] <- as.double(delai)
   if ("inventaires" %in% names(p)) p[["inventaires"]] <- borne(p[["inventaires"]], "inventaires")
+  if ("validite_usage" %in% names(p)) {
+    vu <- p[["validite_usage"]]
+    noms_vu <- c("date_certification", "echeance_validite", "usage_declare")
+    if (!is.list(vu) || !setequal(names(vu), noms_vu) || length(vu) != 3L) non_canonique("validite_usage")
+    vu <- vu[noms_vu]
+    for (d in noms_vu[1:2]) {
+      if (length(vu[[d]]) > 1L) non_canonique(sprintf("validite_usage$%s", d))
+      vu[[d]] <- borne(vu[[d]], sprintf("validite_usage$%s", d))
+    }
+    p[["validite_usage"]] <- vu
+  }
   if ("graine" %in% names(p)) {
     g <- p[["graine"]]
     if (!forme_graine(g)) non_canonique("graine")
@@ -1263,9 +1284,11 @@ bibliotheque_c <- function(versions = extSoftVersion()) {
 # n'existe que si l'étape `brut` est exécutée : un plan sans cette étape garde
 # les autres champs. `tables_reference` : valeur du champ de même nom, NULL ou
 # liste par clé triée d'éléments formés par element_table_fiche(), rendue par
-# controler_tables_reference() (ADR 0015, point 3.1).
+# controler_tables_reference() (ADR 0015, point 3.1). `cles_table` : clés de la
+# table finale (x$table$cles), NULL sans table finale ; lues pour le seul
+# drapeau mention_l111_7 de validite_usage (fiche_validite_usage()).
 assembler_fiche <- function(roles, plan, recette, etapes, avertissements, empreintes, provenance,
-                            tables_reference = NULL) {
+                            tables_reference = NULL, cles_table = NULL) {
   pd <- etapes[["donnees"]][["parametres"]]
   pe <- etapes[["exposition"]][["parametres"]]
   unite <- pd$unite_observation
@@ -1277,6 +1300,7 @@ assembler_fiche <- function(roles, plan, recette, etapes, avertissements, emprei
                       lapack = La_library(), bibliotheque_c = bibliotheque_c()),
     roles = roles[order(match(names(roles), CATALOGUE_ROLES$role))],
     plan = plan,
+    validite_usage = fiche_validite_usage(plan[["validite_usage"]], cles_table),
     transition_code = pd$transition,
     fin_effective = pd$fin_effective,
     unite_observation = unite,
@@ -1324,6 +1348,33 @@ assembler_fiche <- function(roles, plan, recette, etapes, avertissements, emprei
   ordonner_fiche(fiche, ORDRE_CHAMPS_FICHE)
 }
 
+# Texte du moteur écrit dans fiche$validite_usage pour un champ déclaré vide
+# (E3.8 : « un champ vide s'y écrit « non déclaré » »).
+MENTION_NON_DECLARE <- "non déclaré"
+
+# Champ fiche$validite_usage (E3.8 ; ADR 0023, point 4.1 ; M885 ; #523) :
+# restitution du bloc validite_usage du plan canonique (`vu`, contrôlé par
+# valider_plan()), toujours présente, liste de quatre éléments dans cet
+# ordre : date_certification et echeance_validite (chaîne unique : la date en
+# ISO 8601 par texte_date(), ou MENTION_NON_DECLARE), usage_declare (codes
+# déclarés dans l'ordre canonique, ou MENTION_NON_DECLARE), mention_l111_7
+# (logical unique). Le drapeau vaut TRUE si et seulement si l'usage déclaré
+# comprend « tarification » et les clés de la table finale (`cles`, NULL sans
+# table finale : FALSE) contiennent « sexe » (E3.8 amendée) ; il est évalué
+# ici, une fois : le rapport figé et l'application le lisent, sans rien
+# évaluer (ADR 0012, annotation du 10/12/2026, (d)). Rien n'est calculé ni
+# déduit des dates (ni échéance tirée d'une durée, ni comparaison à la date du
+# jour).
+fiche_validite_usage <- function(vu, cles) {
+  non_declare <- texte_moteur(MENTION_NON_DECLARE)
+  date_fiche <- function(d) if (length(d)) texte_date(unclass(d)) else non_declare
+  usage <- vu[["usage_declare"]]
+  list(date_certification = date_fiche(vu[["date_certification"]]),
+       echeance_validite = date_fiche(vu[["echeance_validite"]]),
+       usage_declare = if (length(usage)) usage else non_declare,
+       mention_l111_7 = "tarification" %in% usage && "sexe" %in% cles)
+}
+
 # Réordonne `fiche` selon `ordre`, intersecté avec les champs présents
 # (hypotheses_brut reste absent sans l'étape `brut`). Un champ présent hors de
 # `ordre` est une erreur de programmation, jamais retiré en silence (#64).
@@ -1344,7 +1395,7 @@ ordonner_fiche <- function(fiche, ordre) {
 ORDRE_CHAMPS_FICHE <- c(
   "version_fiche", "versions", "plateforme",
   "roles", "provenance", "provenance_mention", "empreintes", "tables_reference",
-  "plan",
+  "plan", "validite_usage",
   "transition_code", "fin_effective", "unite_observation", "recette", "convention", "unite_exposition", "par_annee",
   "exclusions", "nombre_lignes_exclues",
   "avertissement_unite", "hypothese_censure", "hypotheses_recette", "hypotheses_brut",
@@ -1469,7 +1520,7 @@ CONVENTIONS_TEXTE <- texte_moteur(c(
 # (ADR 0011, point 6.5) ; nombre_lignes_exclues à côté d'exclusions, dans les
 # hypothèses (avis d'actuary, M69 ; #57). Noms des blocs marqués UTF-8 (#50).
 BLOCS_LECTURE_FICHE <- texte_moteur(list(
-  "calculé" = c("plan", "transition_code", "fin_effective", "unite_observation", "recette", "convention",
+  "calculé" = c("plan", "validite_usage", "transition_code", "fin_effective", "unite_observation", "recette", "convention",
                "unite_exposition", "par_annee"),
   "hypothèses" = c("exclusions", "nombre_lignes_exclues", "avertissement_unite", "hypothese_censure",
                   "hypotheses_recette", "hypotheses_brut", "avertissements"),
@@ -2006,11 +2057,11 @@ lire_fiche <- function(octets) {
 # non_produite), étape du catalogue (nature etape), racines (chemins dans
 # l'objet, ordre d'affichage) et renvois (chemins cités, nature renvoi).
 # Chaque élément de names(x) hors execution, chaque etapes/<e> et chaque
-# fiche/<f> est couvert par une racine ; les racines fiche/* des sections 2 à 6
+# fiche/<f> est couvert par une racine ; les racines fiche/* des sections 2 à 7
 # sont ORDRE_CHAMPS_FICHE. Le module ne lit pas ETAPES (graphe d'appels) : la
 # concordance des sections `etape` avec ETAPES$etape est un test.
 SECTIONS_RAPPORT <- data.frame(
-  section = c("lecture", "identification", "alea", "donnees_recues", "plan", "fiche_hypotheses",
+  section = c("lecture", "identification", "alea", "donnees_recues", "plan", "validite_usage", "fiche_hypotheses",
               "etape_donnees", "etape_exposition", "etape_brut", "suffisance", "avertissements", "etape_lissage",
               "etape_positionnement", "etape_fermeture", "etape_table_unique", "etape_homogeneite",
               "etape_coherence_regularite", "etape_validation", "etape_importance_exclusions", "table_finale", "rejeu"),
@@ -2020,6 +2071,7 @@ SECTIONS_RAPPORT <- data.frame(
     "Graine et générateur",
     "Rôles, provenance, recette et unité d'observation",
     "Plan de construction (plan canonique), transition et fin effective de la période",
+    "Validité et usage déclarés",
     "Paramètres retenus et hypothèses consignés dans la fiche",
     "Étape donnees : exclusions, unité d'observation et relevés",
     "Étape exposition : convention d'âge, exposition et événements par cellule",
@@ -2040,9 +2092,9 @@ SECTIONS_RAPPORT <- data.frame(
     "Étape importance_exclusions : importance des exclusions (volumes, événements, exposition et SMR des lignes exclues)",
     "Table finale et comparaisons",
     "Rejeu")),
-  nature = c("texte", "objet", "objet", "objet", "objet", "objet", "etape", "etape", "etape", "renvoi",
+  nature = c("texte", "objet", "objet", "objet", "objet", "objet", "objet", "etape", "etape", "etape", "renvoi",
              "objet", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "objet", "texte"),
-  etape = c(NA, NA, NA, NA, NA, NA, "donnees", "exposition", "brut", NA, NA, "lissage", "positionnement",
+  etape = c(NA, NA, NA, NA, NA, NA, NA, "donnees", "exposition", "brut", NA, NA, "lissage", "positionnement",
             "fermeture", "table_unique", "homogeneite", "coherence_regularite", "validation", "importance_exclusions",
             NA, NA),
   racines = I(list(
@@ -2052,6 +2104,7 @@ SECTIONS_RAPPORT <- data.frame(
     c("fiche/roles", "fiche/provenance", "fiche/provenance_mention", "fiche/tables_reference", "fiche/recette",
       "fiche/unite_observation", "fiche/avertissement_unite"),
     c("fiche/plan", "fiche/transition_code", "fiche/fin_effective"),
+    "fiche/validite_usage",
     c("fiche/convention", "fiche/unite_exposition", "fiche/par_annee", "fiche/exclusions",
       "fiche/nombre_lignes_exclues", "fiche/hypothese_censure", "fiche/hypotheses_recette", "fiche/hypotheses_brut",
       "fiche/avertissements"),
@@ -2071,7 +2124,7 @@ SECTIONS_RAPPORT <- data.frame(
     "table",
     character(0))),
   renvois = I(list(
-    character(0), character(0), character(0), character(0), character(0), character(0), character(0),
+    character(0), character(0), character(0), character(0), character(0), character(0), character(0), character(0),
     character(0), character(0), c("etapes/exposition/resultat/exposition", "etapes/brut/resultat"),
     character(0), character(0), character(0), character(0), character(0), character(0), character(0),
     character(0), character(0), character(0), character(0))),
@@ -2451,6 +2504,35 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "suppl\u00e9mentaire, elle ne permet pas de calculer une esp\u00e9rance de vie r\u00e9siduelle ni un facteur de rente",
     "au-del\u00e0 de cet \u00e2ge ; une fermeture est une \u00e9tape d\u00e9clar\u00e9e du plan (E2.12)."),
   table_comparaisons = "Comparaisons (E2.17) : non produites par cette version.",
+  # Section validite_usage (E3.8 ; ADR 0023, point 8.3 ; M888 ; #523) :
+  # mention informative écrite si et seulement si
+  # fiche/validite_usage/mention_l111_7 vaut TRUE, et aucune autre ; texte
+  # d'E3.8 (docs/exigences.md) mot pour mot, rédigé par regulatory-approfondi
+  # sur l'extrait DILA LEGI de L111-7 du Code des assurances, version en
+  # vigueur depuis le 24/10/2024 (LEGIARTI000048252382), et la loi n° 2023-973
+  # du 23 octobre 2023, art. 35, I, 1°, V et VI (extraits DILA versés :
+  # docs/sources/dila_legi_20261108_LEGIARTI000048252382_L111-7.xml et
+  # docs/sources/dila_legi_20261108_LEGIARTI000048243224_loi-2023-973_art35.xml ;
+  # M797, M883) ;
+  # comparé au mot près au texte d'E3.8 par un test.
+  validite_usage_l111_7 = paste(
+    "Mention informative. Code des assurances, article L111-7, version en vigueur depuis le 24 octobre",
+    "2024, I, premier alin\u00e9a : \u00ab Toute discrimination directe ou indirecte fond\u00e9e sur la",
+    "prise en compte du sexe comme facteur dans le calcul des primes et des prestations ayant pour effet",
+    "des diff\u00e9rences en mati\u00e8re de primes et de prestations est interdite. \u00bb II bis :",
+    "\u00ab La d\u00e9rogation pr\u00e9vue au dernier alin\u00e9a du I est applicable aux contrats et aux",
+    "adh\u00e9sions \u00e0 des contrats d'assurance de groupe conclus ou effectu\u00e9es au plus tard le",
+    "20 d\u00e9cembre 2012 et \u00e0 ces contrats et adh\u00e9sions reconduits tacitement apr\u00e8s",
+    "cette date. \u00bb et \u00ab La d\u00e9rogation n'est pas applicable aux contrats et aux",
+    "adh\u00e9sions mentionn\u00e9s au premier alin\u00e9a du pr\u00e9sent II bis ayant fait l'objet",
+    "apr\u00e8s le 20 d\u00e9cembre 2012 d'une modification substantielle, n\u00e9cessitant l'accord des",
+    "parties, autre qu'une modification qu'une au moins des parties ne peut refuser. \u00bb L'abrogation",
+    "du III de l'article, qui excluait les contrats conclus dans les conditions pr\u00e9vues \u00e0",
+    "l'article L. 911-1 du code de la s\u00e9curit\u00e9 sociale, s'applique aux contrats conclus et aux",
+    "adh\u00e9sions \u00e0 des contrats d'assurance de groupe effectu\u00e9es apr\u00e8s son entr\u00e9e",
+    "en vigueur, le 24 octobre 2024, et \u00e0 ces contrats et adh\u00e9sions reconduits tacitement",
+    "apr\u00e8s cette date (loi n\u00b0 2023-973 du 23 octobre 2023, art. 35, I, 1\u00b0, V et VI).",
+    "L'outil ne contr\u00f4le pas l'application de ces r\u00e8gles."),
   zone_1 = "Zone ferm\u00e9e du segment ",
   zone_2 = " : \u00e2ges ",
   zone_a = " \u00e0 ",
@@ -2977,6 +3059,14 @@ corps_section <- function(x, k, m) {
     synthetique <- is.list(tr) &&
       any(vapply(tr, function(e) is.list(e) && identical(lire_champ(e, "statut"), "synthetique"), NA))
     return(c(lignes_racines(x, racines, m), if (synthetique) paragraphe(m[["tables_reference_parametres"]])))
+  }
+  # Section validite_usage (#523 ; ADR 0023, point 8.3) : les quatre éléments
+  # de fiche/validite_usage, puis la mention L111-7 d'E3.8 si et seulement si
+  # le drapeau mention_l111_7, évalué par assembler_fiche(), vaut TRUE (lu,
+  # jamais évalué ici ; ADR 0012, annotation du 10/12/2026, (d)).
+  if (identical(id, "validite_usage")) {
+    drapeau <- lire_chemin(x, c("fiche", "validite_usage", "mention_l111_7"))$valeur
+    return(c(lignes_racines(x, racines, m), if (isTRUE(drapeau)) paragraphe(m[["validite_usage_l111_7"]])))
   }
   if (identical(id, "table_finale")) return(corps_table_finale(x, racines, m))
   if (identical(nature, "objet")) return(lignes_racines(x, racines, m))

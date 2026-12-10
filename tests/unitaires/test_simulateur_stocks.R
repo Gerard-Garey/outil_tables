@@ -48,7 +48,9 @@ rf <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(e)
 dft <- function(declarations, graine = GRAINES_DEFAUTS[["detection"]]) list(graine = graine, declarations = declarations)
 dc <- function(t, ...) list(type = t, cible = CIBLES[[t]], ...)
 plan_st <- function(exclusions = character(0), mode = "milieu")
-  list(transition = VD, periode = PER, delai_declaration = 0, inventaires = G4, segmentation = "sexe",
+  list(transition = VD, periode = PER, delai_declaration = 0,
+       inventaires = G4, segmentation = "sexe",
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = list(donnees = list(exclusions = exclusions),
                      exposition = list(convention = "plus_fine", par_annee = FALSE, entree_entre_inventaires = mode),
                      brut = list(estimateurs = "poisson", niveau = 0.95)))

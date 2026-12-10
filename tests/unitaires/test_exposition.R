@@ -39,6 +39,7 @@ construire_cas <- function(naissance, entree, sortie, cause, tete = NULL, delai 
   if (!is.null(tete)) { d$t <- tete; roles <- c(roles, id_tete = "t") }
   plan <- list(transition = transition, periode = PER, delai_declaration = delai,
                segmentation = character(0),
+               validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                etapes = list(donnees = list(exclusions = character(0)),
                              exposition = list(convention = convention, par_annee = par_annee)))
   x <- construire_table(d, roles, plan)
@@ -154,7 +155,9 @@ refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = funct
 H10a_d <- data.frame(n = D("1950-05-05"), e = D("2005-01-01"), s = D("2014-12-31"), c = "deces",
                      stringsAsFactors = FALSE)
 H10a_roles <- c(date_naissance = "n", date_entree = "e", date_sortie = "s", cause_sortie = "c")
-H10a_plan <- function(...) list(transition = VD, periode = PER, delai_declaration = 0, segmentation = character(0),
+H10a_plan <- function(...) list(transition = VD, periode = PER, delai_declaration = 0,
+                                segmentation = character(0),
+                                validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                                 etapes = c(list(donnees = list(exclusions = character(0))), list(...)))
 H10a_refus <- refus_de(construire_table(H10a_d, H10a_roles,
                                         H10a_plan(exposition = list(convention = "plus_fine", par_annee = FALSE))))
@@ -582,7 +585,9 @@ verifier("segmentation sexe x segment : une plage d'âges par segment, segments 
                   sx = c("H", "F", "H"), sg = c(2L, 1L, 1L), stringsAsFactors = FALSE)
   roles <- c(date_naissance = "n", date_entree = "e", date_sortie = "s", cause_sortie = "c",
              sexe = "sx", segment = "sg")
-  plan <- list(transition = VD, periode = PER, delai_declaration = 0, segmentation = c("sexe", "segment"),
+  plan <- list(transition = VD, periode = PER, delai_declaration = 0,
+               segmentation = c("sexe", "segment"),
+               validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                etapes = list(donnees = list(exclusions = character(0)),
                              exposition = list(convention = "plus_fine", par_annee = FALSE)))
   t <- construire_table(d, roles, plan)$etapes$exposition$resultat$exposition
@@ -601,7 +606,9 @@ verifier("segmentation : clés indépendantes des niveaux d'un facteur (facteurs
                   sx = c("H", "F", "H", "F"), sg = c("nord", "sud", "sud", "nord"), stringsAsFactors = FALSE)
   roles <- c(date_naissance = "n", date_entree = "e", date_sortie = "s", cause_sortie = "c",
              sexe = "sx", segment = "sg")
-  plan <- list(transition = VD, periode = PER, delai_declaration = 0, segmentation = c("sexe", "segment"),
+  plan <- list(transition = VD, periode = PER, delai_declaration = 0,
+               segmentation = c("sexe", "segment"),
+               validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                etapes = list(donnees = list(exclusions = character(0)),
                              exposition = list(convention = "plus_fine", par_annee = FALSE)))
   tab <- function(d) construire_table(d, roles, plan)$etapes$exposition$resultat$exposition
@@ -621,7 +628,9 @@ verifier("segmentation : segment entier rendu en integer et trié sur sa valeur 
                   s = D(c(NA, "2019-02-10")), c = c("en_cours", "deces"), sg = c(10L, 2L),
                   stringsAsFactors = FALSE)
   roles <- c(date_naissance = "n", date_entree = "e", date_sortie = "s", cause_sortie = "c", segment = "sg")
-  plan <- list(transition = VD, periode = PER, delai_declaration = 0, segmentation = "segment",
+  plan <- list(transition = VD, periode = PER, delai_declaration = 0,
+               segmentation = "segment",
+               validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                etapes = list(donnees = list(exclusions = character(0)),
                              exposition = list(convention = "plus_fine", par_annee = FALSE)))
   t <- construire_table(d, roles, plan)$etapes$exposition$resultat$exposition
@@ -665,7 +674,9 @@ donnees_106 <- function(seg) {
   d
 }
 ROLES_106 <- c(date_naissance = "n", date_entree = "e", date_sortie = "s", cause_sortie = "c", segment = "sg")
-PLAN_106 <- list(transition = VD, periode = PER, delai_declaration = 0, segmentation = "segment",
+PLAN_106 <- list(transition = VD, periode = PER, delai_declaration = 0,
+                 segmentation = "segment",
+                 validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                  etapes = list(donnees = list(exclusions = character(0)),
                                exposition = list(convention = "plus_fine", par_annee = FALSE)))
 exposition_106 <- function(seg, roles = ROLES_106, provenance = NULL)
@@ -839,7 +850,9 @@ verifier("diagnostics$cellules de l'étape exposition : integer avec deux segmen
                   s = D(c(NA, "2019-02-10")), c = c("en_cours", "deces"), sg = c(10L, 2L),
                   stringsAsFactors = FALSE)
   roles <- c(date_naissance = "n", date_entree = "e", date_sortie = "s", cause_sortie = "c", segment = "sg")
-  plan <- list(transition = VD, periode = PER, delai_declaration = 0, segmentation = "segment",
+  plan <- list(transition = VD, periode = PER, delai_declaration = 0,
+               segmentation = "segment",
+               validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                etapes = list(donnees = list(exclusions = character(0)),
                              exposition = list(convention = "plus_fine", par_annee = FALSE)))
   x <- construire_table(d, roles, plan)$etapes$exposition
@@ -887,7 +900,9 @@ verifier("calculer_exposition : garde de présence avant le tabulate() de prése
   roles <- c(date_naissance = "n", date_entree = "e", date_sortie = "s", cause_sortie = "c")
   per <- list(debut = as.Date("2015-01-01"), fin = as.Date("2024-12-31"))
   vd <- list(depart = "vivant", arrivee = "deces")
-  plan <- list(transition = vd, periode = per, delai_declaration = 0, segmentation = character(0),
+  plan <- list(transition = vd, periode = per, delai_declaration = 0,
+               segmentation = character(0),
+               validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                etapes = list(donnees = list(exclusions = character(0)),
                              exposition = list(convention = "plus_fine", par_annee = FALSE)))
   obs <- construire_table(d, roles, plan)$etapes$donnees$resultat$observations

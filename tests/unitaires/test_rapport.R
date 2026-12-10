@@ -52,7 +52,9 @@ plan_forme <- function(transition = c("vivant", "deces"), segmentation = "sexe",
                        convention = "plus_fine", par_annee = FALSE, estimateurs = c("poisson", "binomial"),
                        niveau = 0.95)
   list(transition = list(depart = transition[1L], arrivee = transition[2L]), periode = PERIODE,
-       delai_declaration = delai, segmentation = segmentation,
+       delai_declaration = delai,
+       segmentation = segmentation,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = list(donnees = list(exclusions = character(0)),
                      exposition = list(convention = convention, par_annee = par_annee),
                      brut = list(estimateurs = estimateurs, niveau = niveau)))
@@ -187,20 +189,20 @@ for (k in list(list("a<VT>b", "a\u000bb", "a<U+000B>b"), list("d'encodage bytes"
   })
 }
 
-verifier("U7 : refus 2, version_fiche 3L : version_fiche_non_admise (pas objet_modifie), message « 3 (integer) » et « 6 (integer) »", {
+verifier("U7 : refus 2, version_fiche 3L : version_fiche_non_admise (pas objet_modifie), message « 3 (integer) » et « 7 (integer) »", {
   y <- x1; y$fiche$version_fiche <- 3L
-  controle_refus(refus_de(ecrire_rapport(y)), "version_fiche_non_admise", list(lu = 3L, attendu = 6L),
-                 c("3 (integer)", "6 (integer)", tablexp:::EMPREINTE_CODE))
+  controle_refus(refus_de(ecrire_rapport(y)), "version_fiche_non_admise", list(lu = 3L, attendu = 7L),
+                 c("3 (integer)", "7 (integer)", tablexp:::EMPREINTE_CODE))
 })
 verifier("U7 : refus 2, version_fiche 6 (double) : version_fiche_non_admise, message « 6 (double) »", {
   y <- x1; y$fiche$version_fiche <- 6
-  controle_refus(refus_de(ecrire_rapport(y)), "version_fiche_non_admise", list(lu = 6, attendu = 6L),
-                 c("6 (double)", "6 (integer)"))
+  controle_refus(refus_de(ecrire_rapport(y)), "version_fiche_non_admise", list(lu = 6, attendu = 7L),
+                 c("6 (double)", "7 (integer)"))
 })
 verifier("U7 : refus 2, versions$tablexp « a<LF>b » : valeur décrite par l'écrivain, message sur une seule ligne", {
   y <- x1; y$fiche$version_fiche <- 3L; y$fiche$versions$tablexp <- "a\nb"
   r <- refus_de(ecrire_rapport(y))
-  ok <- controle_refus(r, "version_fiche_non_admise", list(lu = 3L, attendu = 6L), "\"a\\nb\" (character)")
+  ok <- controle_refus(r, "version_fiche_non_admise", list(lu = 3L, attendu = 7L), "\"a\\nb\" (character)")
   if (isTRUE(ok) && grepl("\n", conditionMessage(r), fixed = TRUE)) "message sur plusieurs lignes" else ok
 })
 # NEL et U+2028 : décrits par l'écrivain, puis neutralisés <U+XXXX> (règle
@@ -208,7 +210,7 @@ verifier("U7 : refus 2, versions$tablexp « a<LF>b » : valeur décrite par l'é
 verifier("U7 : refus 2, versions$tablexp « a<U+0085>b » (NEL) : décrite par l'écrivain, NEL cité <U+0085>, pas en clair", {
   y <- x1; y$fiche$version_fiche <- 3L; y$fiche$versions$tablexp <- "a\u0085b"
   r <- refus_de(ecrire_rapport(y))
-  ok <- controle_refus(r, "version_fiche_non_admise", list(lu = 3L, attendu = 6L), "\"a<U+0085>b\" (character)")
+  ok <- controle_refus(r, "version_fiche_non_admise", list(lu = 3L, attendu = 7L), "\"a<U+0085>b\" (character)")
   if (isTRUE(ok) && grepl("\u0085", conditionMessage(r), fixed = TRUE)) "NEL écrit en clair" else ok
 })
 verifier("U7 : refus 2, versions$tablexp « a<U+2028>b » : décrite par l'écrivain, U+2028 cité <U+2028>, pas en clair", {
@@ -247,7 +249,7 @@ verifier("U7 : refus 2, versions$tablexp « é » : écrite en clair (caractère
 })
 verifier("U7 : refus 2, version_fiche retirée : version_fiche_non_admise", {
   y <- x1; y$fiche$version_fiche <- NULL
-  controle_refus(refus_de(ecrire_rapport(y)), "version_fiche_non_admise", list(attendu = 6L), "6 (integer)")
+  controle_refus(refus_de(ecrire_rapport(y)), "version_fiche_non_admise", list(attendu = 7L), "7 (integer)")
 })
 
 verifier("U8 : refus 3, taux altéré d'un ulp (octet de poids faible) : objet_modifie, message avec les deux empreintes", {

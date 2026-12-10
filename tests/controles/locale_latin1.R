@@ -148,7 +148,9 @@ ROLES_SEGMENTS <- c(date_naissance = "n", date_entree = "e", date_sortie = "s", 
 plan_segments <- function() {
   list(transition = list(depart = "vivant", arrivee = "deces"),
        periode = list(debut = as.Date("2015-01-01"), fin = as.Date("2024-12-31")),
-       delai_declaration = 0, segmentation = "segment",
+       delai_declaration = 0,
+       segmentation = "segment",
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = list(donnees = list(exclusions = character(0)),
                      exposition = list(convention = "plus_fine", par_annee = FALSE),
                      brut = list(estimateurs = c("poisson", "binomial"), niveau = 0.95)))

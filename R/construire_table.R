@@ -74,9 +74,14 @@
 # point 7.1 ; #180) est requis si la recette retenue emploie le rôle
 # date_inventaire, interdit sinon (controler_inventaires_recette()) ; sa forme
 # et son alignement sur la période sont contrôlés par valider_plan()
-# (controler_inventaires_plan()).
-CHAMPS_PLAN <- c("transition", "periode", "delai_declaration", "inventaires", "segmentation", "graine", "etapes")
-CHAMPS_PLAN_REQUIS <- c("transition", "periode", "delai_declaration", "segmentation", "etapes")
+# (controler_inventaires_plan()). `validite_usage` (E3.8 ; ADR 0023, points 3.1
+# et 3.2 ; M880, M886 ; #523) : bloc des champs déclarés de validité et
+# d'usage, requis dans tout plan, vide explicite admis pour chacun de ses
+# trois éléments ; contrôlé par controler_validite_usage() (module donnees),
+# lu par la seule fiche (assembler_fiche()) : aucune étape ne le reçoit.
+CHAMPS_PLAN <- c("transition", "periode", "delai_declaration", "inventaires", "segmentation", "graine",
+                 "validite_usage", "etapes")
+CHAMPS_PLAN_REQUIS <- c("transition", "periode", "delai_declaration", "segmentation", "validite_usage", "etapes")
 
 # Étapes de la branche, dans l'ordre des modules : fonction d'étape (module),
 # étapes préalables dont les résultats sont employés (colonne liste, vecteur
@@ -677,6 +682,9 @@ valider_plan <- function(plan) {
                formuler("Champ(s) requis absent(s) du plan : %s (aucun défaut implicite).",
                         liste_guillemets(manquants)),
                list(champ = manquants))
+  # Bloc validite_usage (#523 ; ADR 0023, point 3.3) : champ de premier
+  # niveau, indépendant des étapes, contrôlé avant elles.
+  controler_validite_usage(plan[["validite_usage"]])
   etapes <- plan[["etapes"]]
   if (!liste_noms_complets(etapes))
     refus_plan("etapes_mal_formees",
@@ -935,7 +943,7 @@ valider_plan <- function(plan) {
   invisible(plan)
 }
 
-# Vecteurs d'ordre des trois champs du plan dont les valeurs forment un
+# Vecteurs d'ordre des quatre champs du plan dont les valeurs forment un
 # ensemble (ADR 0011, point 5.1 (h), quatrième annotation du 20/10/2026 ; #63),
 # liste nommée par le chemin du champ dans le plan ; plus le paramètre
 # `ordres` de l'étape `coherence_regularite` (#144 ; ADR 0017, point 13.2),
@@ -947,9 +955,12 @@ valider_plan <- function(plan) {
 # définies ; `brut.R` (ESTIMATEURS_BRUT) l'est déjà, mais la fonction les
 # lit toutes trois au même endroit. Exclusions : union des motifs des
 # recettes, motifs des lignes en tête (motifs_recettes(), ADR 0016,
-# point 6.4).
+# point 6.4). Usages déclarés du bloc validite_usage : ordre de la liste
+# fermée USAGES_DECLARES (module donnees ; ADR 0011, annotation du
+# 10/12/2026, (c) ; #523).
 ordres_canoniques <- function()
   list(segmentation = ROLES_SEGMENTATION,
+       "validite_usage/usage_declare" = USAGES_DECLARES,
        "etapes/donnees/exclusions" = motifs_recettes(),
        "etapes/brut/estimateurs" = ESTIMATEURS_BRUT,
        "etapes/coherence_regularite/ordres" = TRI_NUMERIQUE)
@@ -1978,7 +1989,7 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
   x <- structure(
     list(table = table_x, etapes = etapes, avertissements = avertissements,
          fiche = assembler_fiche(roles, plan, recette, etapes, avertissements, empreintes, provenance,
-                                 entrees$tables_fiche)),
+                                 entrees$tables_fiche, cles_table = table_x$cles)),
     class = "construction")
   # Empreinte du résultat sur l'objet assemblé, avant execution, hors de son
   # périmètre (ADR 0011, point 11.1 ; #67).

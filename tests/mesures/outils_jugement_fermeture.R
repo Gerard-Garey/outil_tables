@@ -107,6 +107,7 @@ plan_jugement <- function(methode, loi = NULL) {
                  variantes_age_fin_table = numeric(0), variante_methode = "aucune"))
   list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE_JUGEMENT, delai_declaration = 0,
        segmentation = "sexe",
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = list(donnees = list(exclusions = character(0)),
                      exposition = list(convention = "dernier_anniversaire", par_annee = FALSE),
                      brut = list(estimateurs = "poisson", niveau = 0.95),
