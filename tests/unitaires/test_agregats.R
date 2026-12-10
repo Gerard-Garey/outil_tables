@@ -180,7 +180,7 @@ verifier("C9 rejeu : rejouer_fiche() sur une construction en agrégats -> constr
   sx <- function(x) { x$execution <- NULL; x }
   r <- rejouer_fiche(AGG, lire_fiche(ecrire_fiche(XA$fiche)), tables_reference = list(tv = T_HF))
   identical(sx(r$construction), sx(XA)) && all(r$bilan$verdict[1:8] == "conforme") &&
-    all(r$bilan$verdict[9:13] == "identique")
+    all(r$bilan$verdict[10:14] == "identique")
 })
 verifier("rapport figé sous les agrégats : mention d'unité non déterminée (positionnement, homogeneite, validation), jamais la mention d'unité contrat (avis d'actuary, point 3) ; hypotheses_recette restituée", {
   h <- rawToChar(ecrire_rapport(XA)); Encoding(h) <- "UTF-8"

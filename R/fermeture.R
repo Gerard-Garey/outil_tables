@@ -1588,10 +1588,23 @@ observations_zone_fermee <- function(cles, ages_fermes, sommes, niveau) {
 # Une entrée invalide est une erreur de programmation (stop()) : le plan est
 # validé avant. Fonction à une dimension (table de génération : l'appelant
 # passe la diagonale).
+#   duree    : NULL (rente viagère, chemin de calcul inchangé), ou entier n >= 1
+#              (double ou integer à valeur entière finie) : rente temporaire de n
+#              termes (#524 ; ADR 0023, point 6.3, M885) : sommes bornées à
+#              k de 0 à min(n - 1, K) à échoir, de 1 à min(n, K) échu, et aux
+#              min(n, K) premiers intervalles en continu ; la troncature par R1
+#              reste celle de K ; ä_{x:1} = 1 en sort sans cas particulier.
 # Rend list(valeur = matrice length(ages) x length(taux), survie_derniere =
 # l_{age_min + n} / l_x par âge : 0 pour une table fermée, mesure de la
-# troncature sous R1).
-facteur_rente <- function(qx, age_min, ages, taux, paiement) {
+# troncature sous R1) ; sous duree = n, en plus, tronquee (réserve R-f
+# d'actuary, ADR 0023, point 6.3) : par âge, TRUE si la rente temporaire est
+# tronquée par la fin de la suite (n - 1 > K à échoir, n > K échu et
+# continu) et que la survie au dernier âge est non nulle (survie_derniere > 0),
+# FALSE sinon : une suite qui porte q = 1 à son dernier âge (table fermée)
+# ne tronque rien, les termes au-delà sont nuls (réserve R1
+# d'actuary-approfondi) ; l'élément n'existe pas sous duree = NULL, dont le
+# résultat est identical() à celui de la fonction avant l'argument.
+facteur_rente <- function(qx, age_min, ages, taux, paiement, duree = NULL) {
   entiers <- function(v) is.numeric(v) && !is.object(v) && length(v) >= 1L && !anyNA(v) && all(is.finite(v)) &&
     all(v == trunc(v))
   n <- length(qx)
@@ -1608,10 +1621,42 @@ facteur_rente <- function(qx, age_min, ages, taux, paiement) {
   if (!(is.character(paiement) && length(paiement) == 1L && !is.na(paiement) &&
         paiement %in% c("a_echoir", "echu", "continu")))
     stop("facteur_rente() : paiement doit \u00eatre a_echoir, echu ou continu (erreur de programmation).", call. = FALSE)
+  if (!is.null(duree) && !(entiers(duree) && length(duree) == 1L && duree >= 1))
+    stop("facteur_rente() : duree doit \u00eatre NULL ou un entier unique fini, au moins 1 (erreur de programmation).",
+         call. = FALSE)
   m <- -log1p(-qx)
   delta <- log1p(taux)
   valeur <- matrix(NA_real_, length(ages), length(taux))
   survie <- numeric(length(ages))
+  if (is.null(duree)) {
+    # Rente viagère : chemin de calcul d'avant l'argument duree, texte inchangé
+    # (bits inchangés, ADR 0023, point 6.3).
+    for (a in seq_along(ages)) {
+      j <- ages[a] - age_min + 1
+      mm <- m[j:n]
+      K <- length(mm)
+      H <- c(0, cumsum(mm))
+      survie[a] <- exp(-H[K + 1L])
+      k <- 0:K
+      for (r in seq_along(taux)) {
+        e <- exp(-(k * delta[r] + H))
+        valeur[a, r] <- switch(paiement,
+          a_echoir = sum(e),
+          echu = sum(e[-1L]),
+          continu = {
+            y <- mm + delta[r]
+            g <- -expm1(-y) / y
+            g[y == 0] <- 1
+            g[y == Inf] <- 0
+            sum(e[-(K + 1L)] * g)
+          })
+      }
+    }
+    return(list(valeur = valeur, survie_derniere = survie))
+  }
+  # Rente temporaire de n termes : mêmes m, delta, cumuls et termes, sommes
+  # bornées à n termes.
+  tronquee <- logical(length(ages))
   for (a in seq_along(ages)) {
     j <- ages[a] - age_min + 1
     mm <- m[j:n]
@@ -1619,21 +1664,25 @@ facteur_rente <- function(qx, age_min, ages, taux, paiement) {
     H <- c(0, cumsum(mm))
     survie[a] <- exp(-H[K + 1L])
     k <- 0:K
+    # Nombre de termes : à échoir, k de 0 à min(n - 1, K) ; échu, k de 1 à
+    # min(n, K) ; continu, intervalles k de 0 à min(n, K) - 1.
+    b <- switch(paiement, a_echoir = min(duree - 1, K), min(duree, K))
+    tronquee[a] <- switch(paiement, a_echoir = duree - 1 > K, duree > K) && survie[a] > 0
     for (r in seq_along(taux)) {
       e <- exp(-(k * delta[r] + H))
       valeur[a, r] <- switch(paiement,
-        a_echoir = sum(e),
-        echu = sum(e[-1L]),
+        a_echoir = sum(e[seq_len(b + 1)]),
+        echu = sum(e[-1L][seq_len(b)]),
         continu = {
           y <- mm + delta[r]
           g <- -expm1(-y) / y
           g[y == 0] <- 1
           g[y == Inf] <- 0
-          sum(e[-(K + 1L)] * g)
+          sum((e[-(K + 1L)] * g)[seq_len(b)])
         })
     }
   }
-  list(valeur = valeur, survie_derniere = survie)
+  list(valeur = valeur, survie_derniere = survie, tronquee = tronquee)
 }
 
 # Grandeurs de la sensibilité d'une table (q aux âges a0 .. a0 + n - 1) aux

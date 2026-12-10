@@ -1129,6 +1129,14 @@ preparer_temoin <- function(racine, arbre, empreintes, decl, decl_d, empreinte_d
          sprintf("  sexe = %s,", q(c(decl$sexe, vapply(ESSAIS, `[[`, "", "sexe")))),
          # Format déclaré (ADR 0019, point 5.1), sans valeur par défaut.
          sprintf("  format = c(%s),", paste0(c(decl$format, vapply(ESSAIS, `[[`, 0L, "format")), "L", collapse = ", ")),
+         # Propriétés de la comparaison (#524 ; ADR 0018, annotation du
+         # 10/12/2026, (b)) : celles de l'arbre, NA pour les tables d'essai.
+         sprintf("  regle_comparaison = c(%s),", paste(c(ifelse(is.na(decl$regle_comparaison), "NA",
+                                                                  paste0("\"", decl$regle_comparaison, "\"")),
+                                                           rep("NA", length(ESSAIS))), collapse = ", ")),
+         sprintf("  designation_sexe = c(%s),", paste(c(ifelse(is.na(decl$designation_sexe), "NA",
+                                                                 paste0("\"", decl$designation_sexe, "\"")),
+                                                          rep("NA", length(ESSAIS))), collapse = ", ")),
          "  stringsAsFactors = FALSE)", s[-seq_len(fin)])
   # Déclaration des décalages : celle de l'arbre, plus l'essai.
   debut <- grep("^DECLARATIONS_DECALAGES_EMBARQUES <- data.frame\\($", s)

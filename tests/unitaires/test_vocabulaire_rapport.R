@@ -108,16 +108,29 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   "table_unique_niveau_sans_effet", "table_unique_niveau_sans_intervalle",
                   # #523 (ADR 0023, point 8.3 ; M888) : mention L111-7 d'E3.8,
                   # section validite_usage, mêmes règles.
-                  "validite_usage_l111_7")
+                  "validite_usage_l111_7",
+                  # #524 (ADR 0023, point 8.4) : section etape_comparaison,
+                  # mêmes règles (l'étape n'est admise que sous une transition
+                  # d'état d'arrivée deces : ses mentions ne sont jamais
+                  # émises sous le contrat).
+                  grep("^comparaison_", names(tablexp:::MENTIONS_RAPPORT), value = TRUE))
+# Entrée d'avant #479 modifiée depuis (#524 : lecture_5, détail des q_x de
+# l'étape comparaison en structure seule ; ADR 0023, point 8.1, M885) : hors
+# du témoin d'empreinte des entrées, épinglée à part ; MD5 de lecture_5 avant
+# #524 : 7048016f2ffda083ec36798a7d7e6279 ; MD5 des 98 autres entrées, égal
+# avant et après #524 : bbfd4123029f89bd6fa279e13311ce23.
+MODIFIEES_APRES_479 <- "lecture_5"
 verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification) : MD5 des 99 entrées d'avant, de leurs noms et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
   k <- names(MT) != "titre_homogeneite" & !(names(MT) %in% MENTIONS_450)
+  k2 <- k & !(names(MT) %in% MODIFIEES_APRES_479)
   tous(list(
     jeu = is.list(J) && identical(names(J), tablexp:::ETATS_DE_MENTION),
-    entrees = identical(empreinte(unname(MT[k])), "ea65c65bd65b64d801bc789d174cd0bd"),
+    entrees = identical(empreinte(unname(MT[k2])), "bbfd4123029f89bd6fa279e13311ce23") &&
+      identical(empreinte(unname(MT[["lecture_5"]])), "2eca5ee08326ec574c9ef1b7683801f4"),
     noms = identical(empreinte(names(MT)[k]), "f77e5329f77175e31cbcb2d7f3e9d7fa"),
     titre = identical(empreinte(unname(MT[["titre_homogeneite"]])), "046fe3f0b4971022e28e77c88cc93ea0") &&
       identical(unname(MT[["titre_homogeneite"]]), TITRE_SECTION) && identical(empreinte(TITRE_SECTION), "046fe3f0b4971022e28e77c88cc93ea0"),
-    nombre = length(MT) == 112L && sum(!k) == 13L && all(MENTIONS_450 %in% names(MT)) &&
+    nombre = length(MT) == 132L && sum(!k) == 33L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })
@@ -160,7 +173,8 @@ verifier("#479 T3 élément contrat (identité exacte et littéral de la spécif
     vises = all(vapply(vises, function(k) identical(substituer(unname(MT[[k]]), SUBST_RAPPORT[[k]]), unname(MC[[k]])), NA)),
     autres = identical(MC[autres], MT[autres]),
     utf8 = all(Encoding(MC[na]) == "UTF-8"),
-    sans_deces = identical(names(MC)[porte(MC)], "validation_unite_contrat"),
+    sans_deces = identical(setdiff(names(MC)[porte(MC)], grep("^comparaison_", names(MC), value = TRUE)),
+                           "validation_unite_contrat"),
     tete_deces = all(porte(MT[vises]))))
 })
 verifier("#479 T4 validation_h0_lissee de chaque élément égale à l'élément de même etat_de de HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE (identité exacte)",

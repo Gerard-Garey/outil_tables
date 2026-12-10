@@ -128,21 +128,29 @@ CHAMPS_PLAN_REQUIS <- c("transition", "periode", "delai_declaration", "segmentat
 # table_construite NA ; l'étape productrice est exigée au plan par le refus
 # table_unique_sans_table_construite et son domaine par le refus
 # table_unique_transition_contrat (valider_plan()) ; la fermeture n'est pas
-# requise.
+# requise. `comparaison` (#524 ; ADR 0023, point 1.1) : module `validation`,
+# au dernier rang (elle lit x$table telle que la construction la rend, après
+# toute étape qui la détermine ; aucune étape ne lit son résultat),
+# préalables `donnees` et `exposition`, non aléatoire, table_construite NA ;
+# l'étape productrice est exigée au plan par le refus
+# comparaison_sans_table_finale et son domaine (état d'arrivée de la
+# transition `deces`, lu dans TRANSITIONS$arrivee) par le refus
+# comparaison_transition_hors_deces (valider_plan()).
 ETAPES <- data.frame(
   etape = c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique", "homogeneite",
-            "coherence_regularite", "validation", "importance_exclusions"),
+            "coherence_regularite", "validation", "importance_exclusions", "comparaison"),
   module = c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "fermeture", "validation",
-             "validation", "validation", "validation"),
+             "validation", "validation", "validation", "validation"),
   fonction = c("preparer_donnees", "calculer_exposition", "calculer_taux_bruts", "calculer_lissage",
                "calculer_positionnement", "calculer_fermeture", "calculer_table_unique", "calculer_homogeneite",
-               "calculer_coherence_regularite", "calculer_validation", "calculer_importance_exclusions"),
+               "calculer_coherence_regularite", "calculer_validation", "calculer_importance_exclusions",
+               "calculer_comparaison"),
   prealable = I(list(character(0), "donnees", c("donnees", "exposition"), c("donnees", "exposition", "brut"),
                      c("donnees", "exposition"), c("donnees", "exposition"), c("donnees", "exposition"),
                      c("donnees", "exposition"), c("donnees", "exposition"), c("donnees", "exposition"),
-                     c("donnees", "exposition"))),
-  aleatoire = c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE),
-  table_construite = c(NA, NA, NA, "table_lissee", "table_positionnee", NA, NA, NA, NA, NA, NA),
+                     c("donnees", "exposition"), c("donnees", "exposition"))),
+  aleatoire = c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE, FALSE),
+  table_construite = c(NA, NA, NA, "table_lissee", "table_positionnee", NA, NA, NA, NA, NA, NA, NA),
   stringsAsFactors = FALSE
 )
 
@@ -409,6 +417,49 @@ PARAMETRES_ETAPES <- list(
     recette = NA_character_,
     selon = NA_character_,
     valeurs = I(rep(list(character(0)), 1L)),
+    stringsAsFactors = FALSE),
+  # Comparaison de tables (#524 ; ADR 0023, points 2.1 et 2.3) : tous sans
+  # défaut ; comparaisons déclarées en lignes, huit vecteurs parallèles
+  # (convention de l'ADR 0020, point 7.3 : même longueur T >= 1, aucun
+  # recyclage, ordre reçu conservé ; cle_sexe et cle_segment de longueur T ou
+  # 0) ; un gouvernant des cellules par domaine (cellules_tarif,
+  # cellules_provisions ; règle 3.2 de l'ADR 0017) ; entiers en double (M246),
+  # un integer est refusé (M257).
+  comparaison = data.frame(
+    parametre = c("comparaison", "cle_sexe", "cle_segment", "nature", "domaine", "table", "sexe_table", "decalages",
+                  "cellules_tarif", "ages_tarif", "taux_tarif", "generations_tarif", "annees_effet",
+                  "cellules_provisions", "ages_provisions", "taux_provisions", "generations_provisions",
+                  "annees_inventaire", "convention_paiement", "durees"),
+    type = c(rep("character", 9L), rep("double", 4L), "character", rep("double", 4L), "character", "double"),
+    domaine = c("identifiant de la comparaison de chaque ligne, texte libre non vide, restitué tel quel",
+                "modalité de sexe du segment comparé, une par ligne, si sexe est une clé de x$table ; character(0) sinon",
+                "modalité du rôle segment, une par ligne, si segment est une clé de x$table ; character(0) sinon",
+                "rente_viagere (temporaire comprise), autre_cas_de_vie ou deces, une par ligne (aucune nature mixte)",
+                "tarif ou provisions, un par ligne",
+                "clé de la table de comparaison dans l'argument tables_reference, une par ligne",
+                "sexe lu dans la table de comparaison (H, F ou ensemble), déclaré, un par ligne",
+                "aucun, ou nom au catalogue des décalages embarqués, un par ligne",
+                "aucune, ages, ages_generations ou ages_annees_effet ; chaîne unique",
+                "âges d'entrée entiers, strictement croissants, au moins un",
+                "taux finis, positifs ou nuls, strictement croissants, au moins un (taux technique du tarif déclaré, non vérifié)",
+                "années de naissance entières, strictement croissantes",
+                "années d'effet entières, strictement croissantes ; génération lue g = t - x",
+                "aucune, ages, ages_generations ou ages_annees_inventaire ; chaîne unique",
+                "âges entiers, strictement croissants, au moins un",
+                "taux de provisionnement finis, positifs ou nuls, strictement croissants, au moins un",
+                "années de naissance entières, strictement croissantes",
+                "années d'inventaire entières, strictement croissantes ; génération lue g = t - x",
+                "a_echoir, echu ou continu ; chaîne unique",
+                paste("durées entières >= 1, strictement croissantes, des rentes temporaires des comparaisons de nature",
+                      "rente_viagere du domaine tarif ; numeric(0) explicite : rentes viagères seules")),
+    recette = NA_character_,
+    selon = c(rep(NA, 9L), "cellules_tarif", "cellules_tarif", "cellules_tarif", "cellules_tarif", NA,
+              "cellules_provisions", "cellules_provisions", "cellules_provisions", "cellules_provisions", NA, NA),
+    valeurs = I(c(rep(list(character(0)), 9L),
+                  rep(list(c("ages", "ages_generations", "ages_annees_effet")), 2L), list("ages_generations"),
+                  list("ages_annees_effet"), list(character(0)),
+                  rep(list(c("ages", "ages_generations", "ages_annees_inventaire")), 2L), list("ages_generations"),
+                  list("ages_annees_inventaire"), list(character(0)), list(character(0)))),
     stringsAsFactors = FALSE)
 )
 
@@ -418,10 +469,13 @@ PARAMETRES_ETAPES <- list(
 # clé de la table de l'étape `positionnement` (#167 ; F4), les clés des
 # tables évaluées en comparaison par l'étape `coherence_regularite` (#144 ;
 # ADR 0017, point 13.3 : k >= 0 clés, une par élément) et la clé de l'étape
-# `validation` (#4). Les contrôles des tables reçues la prennent en argument
-# (défaut), pour être testés par injection (M247).
+# `validation` (#4), puis les clés des tables de comparaison de l'étape
+# `comparaison` (#524 ; ADR 0023, point 2.4 : une clé par ligne, une clé
+# pouvant servir à plusieurs lignes, l'ensemble des clés citées étant celui
+# des valeurs distinctes). Les contrôles des tables reçues la prennent en
+# argument (défaut), pour être testés par injection (M247).
 PARAMETRES_CLE_TABLE <- c("etapes/positionnement/table_reference", "etapes/coherence_regularite/tables_reference",
-                          "etapes/validation/table_reference")
+                          "etapes/validation/table_reference", "etapes/comparaison/table")
 
 # Champs d'un élément de fiche$tables_reference, dans l'ordre (ADR 0015,
 # point 3.1 ; element_table_fiche(), module rapport).
@@ -646,6 +700,30 @@ controler_parametres_condition <- function(nom_etape, parametres_etape, catalogu
   invisible(NULL)
 }
 
+# Domaine de l'étape `comparaison` (#524 ; ADR 0023, point 1.4 ; réserve R-d
+# d'actuary-approfondi) : les tables de comparaison sont des tables de
+# mortalité ; l'étape est admise si et seulement si l'état d'arrivée de la
+# transition du plan, lu dans le catalogue `transitions` (TRANSITIONS par
+# défaut, injecté par les tests, M247 ; colonne arrivee), est `deces`, sans
+# nom de transition écrit dans le contrôle. Appelée par valider_plan() au rang
+# de l'étape, après le contrôle de la transition par l'étape `donnees`
+# (transition prise en charge, une ligne du catalogue). Refus
+# comparaison_transition_hors_deces (module construire_table). Rend NULL,
+# invisible.
+controler_domaine_comparaison <- function(transition, transitions = TRANSITIONS) {
+  l <- transitions[transitions$depart == transition[["depart"]] & transitions$arrivee == transition[["arrivee"]], ,
+                   drop = FALSE]
+  if (!identical(l$arrivee, "deces"))
+    refuser("construire_table", "comparaison_transition_hors_deces",
+            formuler(paste("Comparaison sous la transition \u00ab %s \u00bb -> \u00ab %s \u00bb, dont l'\u00e9tat",
+                           "d'arriv\u00e9e n'est pas le d\u00e9c\u00e8s : refus\u00e9e. Les tables de comparaison",
+                           "sont des tables de mortalit\u00e9 ; l'\u00e9tape comparaison n'est admise que sous une",
+                           "transition d'\u00e9tat d'arriv\u00e9e deces (E2.17)."),
+                     citer(transition[["depart"]]), citer(transition[["arrivee"]])),
+            list(etape = "comparaison", transition = transition))
+  invisible(NULL)
+}
+
 # Valide le plan entier, sans rien exécuter (ADR 0007, point 5.4). Rend le
 # plan, inchangé et invisible ; refuse (module construire_table pour les
 # codes structurels ; module donnees, exposition ou brut pour les valeurs).
@@ -751,6 +829,14 @@ valider_plan <- function(plan) {
                               "finales par sexe, ou estimation sur la population regroup\u00e9e) : une \u00e9tape qui produit",
                               "la table construite (lissage ou positionnement) doit figurer au plan, avant elle.")),
                list(etape = "table_unique"))
+  # `comparaison` compare la table finale de la construction (ADR 0023,
+  # point 1.1) : même exigence, par la même propriété.
+  if ("comparaison" %in% noms && !length(productrices))
+    refus_plan("comparaison_sans_table_finale",
+               formuler(paste("L'\u00e9tape comparaison compare la table finale de la construction (x$table) \u00e0 des",
+                              "tables de comparaison : une \u00e9tape qui produit la table construite (lissage ou",
+                              "positionnement) doit figurer au plan, avant elle.")),
+               list(etape = "comparaison"))
   controler_graine_plan(plan, any(ETAPES$aleatoire[rang]))
   for (nom in noms) {
     pe <- etapes[[nom]]
@@ -832,6 +918,15 @@ valider_plan <- function(plan) {
                             citer(porteur)),
                    list(etape = "table_unique", transition = plan[["transition"]], etat_de = porteur))
       controler_voie_table_unique(etapes[["table_unique"]][["voie"]], plan[["segmentation"]])
+    }
+    if (identical(nom, "comparaison")) {
+      # Domaine de l'étape (#524 ; ADR 0023, point 1.4 ; réserve R-d
+      # d'actuary) : état d'arrivée `deces`, lu dans TRANSITIONS, même place et
+      # même sûreté que pour `fermeture` ; puis les deux gouvernants des
+      # cellules, avant la présence des paramètres qui en dépendent.
+      controler_domaine_comparaison(plan[["transition"]])
+      controler_gouvernants_comparaison(etapes[["comparaison"]][["cellules_tarif"]],
+                                        etapes[["comparaison"]][["cellules_provisions"]])
     }
     controler_parametres_condition(nom, etapes[[nom]], PARAMETRES_ETAPES[[nom]])
     switch(nom,
@@ -937,6 +1032,19 @@ valider_plan <- function(plan) {
                 quote = TRUE)
       },
       importance_exclusions = controler_parametres_importance_exclusions(etapes[["importance_exclusions"]][["niveau"]]),
+      # `comparaison` (#524 ; ADR 0023, point 2.5) : paramètres présents passés
+      # par leur nom (absent = missing() dans controler_parametres_comparaison()),
+      # quote = TRUE comme pour `fermeture` ; puis les désignateurs face aux
+      # clés de x$table déduites du plan (réserve R4 d'actuary-approfondi) :
+      # c("transition", segmentation), sans sexe sous l'étape table_unique.
+      comparaison = {
+        pk <- etapes[["comparaison"]]
+        do.call(controler_parametres_comparaison,
+                pk[intersect(PARAMETRES_ETAPES[["comparaison"]]$parametre, names(pk))], quote = TRUE)
+        controler_designateurs_comparaison(pk[["comparaison"]], pk[["cle_sexe"]], pk[["cle_segment"]],
+                                           c("transition", setdiff(plan[["segmentation"]],
+                                                                   if ("table_unique" %in% noms) "sexe")))
+      },
       stop(sprintf("valider_plan() : étape « %s » sans contrôle des valeurs (erreur de programmation).", nom),
            call. = FALSE))
   }
@@ -1344,6 +1452,73 @@ controler_tables_rejeu <- function(fiche_tables, tables_reference, code_fiche, e
                                      collapse = " ; ")))
 }
 
+# Contrôle 7 ter du rejeu (ADR 0023, point 4.4 ; #524), après le contrôle
+# 7 bis et avant construire_table() : l'ensemble des noms de
+# fiche$decalages_age (NULL : ensemble vide) doit être celui des décalages
+# nommés par le plan canonique de la fiche, `noms_plan` (valeurs de
+# etapes/comparaison/decalages autres que DECALAGES_AUCUN, distinctes, triées
+# par octets ; character(0) sans étape comparaison ni décalage), comme
+# construire_table() le forme (controler_entrees()) ; un décalage nommé par
+# le plan et absent de la fiche, ou présent dans la fiche et non nommé par
+# le plan, est refusé decalages_embarques_discordants. Puis chaque décalage
+# nommé par fiche$decalages_age (forme contrôlée au contrôle 2), dans l'ordre
+# de la fiche, est relu dans le catalogue `catalogue` du package installé
+# (DECALAGES_EMBARQUES par défaut, injecté par les tests, M247) par
+# decalages_du_catalogue() ; un nom absent du catalogue, ou un élément formé
+# par fiche_decalages() différent de celui de la fiche (table, source,
+# representation, empreinte), est refusé decalages_embarques_discordants
+# (module construire_table). `code_fiche` : empreinte du code lue dans la
+# fiche, citée. Rend NULL si le plan ne nomme aucun décalage, sinon les textes
+# lu (identités de la fiche) et attendu (identités relues) de la ligne 9 du
+# bilan (decalages_age ; ADR 0023, point 4.4 ; ADR 0012, annotation (e)).
+controler_decalages_rejeu <- function(fiche_decalages, noms_plan, code_fiche, catalogue = DECALAGES_EMBARQUES) {
+  noms_fiche <- names(fiche_decalages)
+  if (is.null(noms_fiche)) noms_fiche <- character(0)
+  manquants <- setdiff(noms_plan, noms_fiche)
+  en_trop <- setdiff(noms_fiche, noms_plan)
+  if (length(manquants) || length(en_trop))
+    refuser("construire_table", "decalages_embarques_discordants",
+            formuler(paste("Rejeu : décalages d'âge de la fiche discordants avec son plan (nommés par le plan, absents",
+                           "de fiche$decalages_age : %s ; présents dans fiche$decalages_age, non nommés par le plan :",
+                           "%s) ; fiche$decalages_age est formé par construire_table() à partir des décalages nommés",
+                           "par etapes/comparaison/decalages. Rejouer la fiche telle que construire_table() l'a rendue",
+                           "(empreinte du code %s)."),
+                     if (length(manquants)) liste_guillemets(manquants) else formuler("aucun"),
+                     if (length(en_trop)) liste_guillemets(en_trop) else formuler("aucun"),
+                     citer(code_fiche)),
+            list(champ = "decalages_age", manquants = manquants, en_trop = en_trop,
+                 lu = noms_fiche, attendu = noms_plan))
+  if (!length(noms_plan)) return(NULL)
+  connus <- attr(catalogue, "names", exact = TRUE)
+  if (is.null(connus)) connus <- character(0)
+  relus <- list()
+  for (nm in names(fiche_decalages)) {
+    e <- fiche_decalages[[nm]]
+    a <- if (nm %in% connus) fiche_decalages(stats::setNames(list(decalages_du_catalogue(nm, catalogue)), nm))[[nm]]
+    if (is.null(a) || !identical(a, e)) {
+      ecart <- if (is.null(a)) CHAMPS_DECALAGES_FICHE
+               else CHAMPS_DECALAGES_FICHE[!vapply(CHAMPS_DECALAGES_FICHE, function(k) identical(a[[k]], e[[k]]), NA)]
+      refuser("construire_table", "decalages_embarques_discordants",
+              formuler(paste("Rejeu : décalages d'âge « %s » de la fiche %s ; le rejeu relit les décalages dans le",
+                             "package installé et ne reçoit aucun décalage. Rejouer avec le package de la fiche",
+                             "(empreinte du code %s)."),
+                       sans_controle(nm),
+                       if (is.null(a)) formuler("absents du catalogue des décalages embarqués (décalages embarqués : %s)",
+                                                if (length(connus)) liste_guillemets(connus) else formuler("aucun"))
+                       else formuler("différents de ceux du package installé (champ(s) %s)", liste_guillemets(ecart)),
+                       citer(code_fiche)),
+              list(nom = nm, champ = ecart, lu = e, attendu = a))
+    }
+    relus[[nm]] <- a
+  }
+  list(lu = formuler("%s", paste0(citer_segment(names(fiche_decalages)), " : ",
+                                   vapply(fiche_decalages, function(e) sans_controle(e$empreinte), ""),
+                                   collapse = " ; ")),
+       attendu = formuler("%s", paste0(citer_segment(names(relus)), " : ",
+                                        vapply(relus, function(e) sans_controle(e$empreinte), ""),
+                                        " (relus dans le package)", collapse = " ; ")))
+}
+
 # Table de clé `cle` dans la liste `tables` (contrôlée par
 # controler_forme_tables() : noms uniques, sans encodage « bytes ») ; clés
 # comparées en UTF-8, comme le contrôle 1.3. Rend l'objet table_reference.
@@ -1407,9 +1582,10 @@ controler_plan_roles <- function(donnees, roles, plan, provenance) {
 # `coherence_regularite`, dans l'ordre reçu
 # (controler_entrees_coherence_regularite(), module validation ; #144).
 # Rend les valeurs de controler_plan_roles(), plus tables_fiche (valeur de
-# fiche$tables_reference) et tables (table citée par étape, liste nommée par
-# étape ; pour `coherence_regularite`, liste nommée par clé ; vide sans table
-# citée). Au rejeu, ces
+# fiche$tables_reference), tables (table citée par étape, liste nommée par
+# étape ; pour `coherence_regularite` et `comparaison`, liste nommée par clé,
+# et, sous `comparaison`, `decalages` : objets decalages_age par nom ; vide
+# sans table citée) et decalages_fiche (valeur de fiche$decalages_age). Au rejeu, ces
 # contrôles ne sont faits qu'ici, par l'unique appel de construire_table()
 # (#82 ; #164, point 2).
 controler_entrees <- function(donnees, roles, plan, provenance, tables_reference) {
@@ -1446,7 +1622,37 @@ controler_entrees <- function(donnees, roles, plan, provenance, tables_reference
     controler_entrees_validation(tables$validation, pv[["table_reference"]], e$conv$retenue,
                                  e$plan[["segmentation"]], pv[["plage_ages"]], "validation")
   }
-  c(e, list(tables_fiche = tables_fiche, tables = tables))
+  # Étape `comparaison` (#524 ; ADR 0023, points 2.4, 2.5 et 4.2) : tables
+  # citées par clé (valeurs distinctes, dans l'ordre de première citation),
+  # décalages nommés relus dans le catalogue du package (objets decalages_age,
+  # par nom trié par octets), contrôle d'entrée du module validation
+  # (controler_entrees_comparaison()), et valeur de fiche$decalages_age
+  # (fiche_decalages()) ; NULL sans décalage.
+  decalages_fiche <- NULL
+  if ("comparaison" %in% names(etapes_plan)) {
+    pk <- etapes_plan[["comparaison"]]
+    cles <- unique(pk[["table"]])
+    tables$comparaison <- stats::setNames(lapply(cles, function(k) table_citee(tables_reference, k)), cles)
+    noms_d <- sort(enc2utf8(unique(pk[["decalages"]][pk[["decalages"]] != DECALAGES_AUCUN])), method = "radix")
+    tables$decalages <- stats::setNames(lapply(noms_d, decalages_du_catalogue), noms_d)
+    controler_entrees_comparaison(pk, tables$comparaison, tables$decalages)
+    decalages_fiche <- fiche_decalages(tables$decalages)
+  }
+  c(e, list(tables_fiche = tables_fiche, tables = tables, decalages_fiche = decalages_fiche))
+}
+
+# Valeur de fiche$decalages_age (ADR 0023, point 4.2 ; ADR 0019, point 6.6) :
+# NULL sans décalage ; sinon liste nommée par nom de décalages (noms de
+# `decalages`, triés par octets), chaque élément la liste table (nom au
+# catalogue de la table visée), source, representation
+# (REPRESENTATION_DECALAGES), empreinte (empreinte_decalages(), module
+# rapport ; validation n'en calcule aucune). Seul constructeur du champ.
+CHAMPS_DECALAGES_FICHE <- c("table", "source", "representation", "empreinte")
+fiche_decalages <- function(decalages) {
+  if (!length(decalages)) return(NULL)
+  lapply(decalages, function(d)
+    list(table = attr(d, "table", exact = TRUE), source = attr(d, "source", exact = TRUE),
+         representation = REPRESENTATION_DECALAGES, empreinte = empreinte_decalages(d)))
 }
 
 # Table construite de l'étape productrice `nom_etape` (ADR 0017, points 1.2
@@ -1952,6 +2158,12 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
                                                              recette = recette, conv = conv,
                                                              segmentation = plan[["segmentation"]],
                                                              niveau = pe[["niveau"]]),
+      # `comparaison` (#524 ; ADR 0023, point 1.3) : x$table en valeur
+      # (table_x, déterminée par les étapes qui la précèdent), tables et
+      # décalages contrôlés avant toute étape, identités de la fiche.
+      comparaison = calculer_comparaison(table_x, entrees$tables[["comparaison"]], entrees$tables[["decalages"]],
+                                         entrees$tables_fiche, entrees$decalages_fiche, pe,
+                                         etapes[["exposition"]][["parametres"]][["convention"]][["retenue"]]),
       stop(sprintf("construire_table() : étape « %s » sans fonction d'étape (erreur de programmation).", nom),
            call. = FALSE))
     etapes[[nom]] <- r[c("parametres", "resultat", "diagnostics")]
@@ -1989,7 +2201,8 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
   x <- structure(
     list(table = table_x, etapes = etapes, avertissements = avertissements,
          fiche = assembler_fiche(roles, plan, recette, etapes, avertissements, empreintes, provenance,
-                                 entrees$tables_fiche, cles_table = table_x$cles)),
+                                 entrees$tables_fiche, cles_table = table_x$cles,
+                                 decalages_age = entrees$decalages_fiche)),
     class = "construction")
   # Empreinte du résultat sur l'objet assemblé, avant execution, hors de son
   # périmètre (ADR 0011, point 11.1 ; #67).
@@ -2055,7 +2268,7 @@ decrire_forme <- function(conteneur, nom) {
 }
 
 # Paires « nom=valeur » d'une liste nommée de la fiche (versions,
-# plateforme), lignes 10 et 11 du bilan, jointes par « ; » (#305 ; volet du
+# plateforme), lignes 11 et 12 du bilan, jointes par « ; » (#305 ; volet du
 # rejeu de #302 ; spécification d'actuary-approfondi, Q2 et Q3, M526) : chaque
 # nom par citer_chaine() en contexte « nom_paire » (NA écrit NA, nu ; nom
 # « NA » ou à séparateur / , ; : ( ) = entre « … ») ; chaque valeur par
@@ -2093,22 +2306,22 @@ paires_lues <- function(l) {
 # insécable, mesuré par actuary, #307) ; une seule recherche par chaîne
 # (MOTIFS_RESERVES_CITATION, #308).
 # Contextes (CITATION_CONTEXTES) :
-#   segment       chemins des verdicts des lignes 10 à 12 et 15, clés des
-#                 lignes 8 et 15 (citer_segment(), #298) : mot NA (#305) ;
-#   nom_paire     noms des paires « nom=valeur » des lignes 10 et 11
+#   segment       chemins des verdicts des lignes 11 à 13 et 16, clés des
+#                 lignes 8 et 16 (citer_segment(), #298) : mot NA (#305) ;
+#   nom_paire     noms des paires « nom=valeur » des lignes 11 et 12
 #                 (paires_lues(), #305) : séparateurs du segment et « = »,
 #                 mot NA ;
 #   valeur_paire  valeurs des mêmes paires : séparateurs « ; » et « = », mots
 #                 NA et absente (textes que paires_lues() écrit nus à cette
 #                 place) ;
-#   valeur_isolee ligne 14 pour une empreinte de fichier, ligne 6 pour un
+#   valeur_isolee ligne 15 pour une empreinte de fichier, ligne 6 pour un
 #                 fichier de la provenance (k = 1) : mots NA, NULL, absente,
 #                 textes que le bilan écrit nus à cette place, et toute chaîne
 #                 NA(, NA)+ (motif ancré ^NA(, NA)+$ : forme d'une liste
 #                 k >= 2 de NA, écrite nue à cette place) ;
-#   toujours      lignes 9 et 13 (empreinte d'une autre forme que MD5), valeurs
-#                 de la ligne 15, chaque élément des lignes 6 et 14 pour k >= 2 :
-#                 toute chaîne est entre « … » ; aussi les lignes 10 et 11
+#   toujours      lignes 10 et 14 (empreinte d'une autre forme que MD5), valeurs
+#                 de la ligne 16, chaque élément des lignes 6 et 15 pour k >= 2 :
+#                 toute chaîne est entre « … » ; aussi les lignes 11 et 12
 #                 quand versions ou plateforme n'est pas une liste nommée.
 GUILLEMETS_CITATION <- c(ouvrant = rawToChar(as.raw(c(0xC2, 0xAB))), fermant = rawToChar(as.raw(c(0xC2, 0xBB))))
 CARACTERES_RESERVES_CITATION <- c("<", unname(GUILLEMETS_CITATION))
@@ -2159,7 +2372,7 @@ REMPLACEMENTS_CITATION <- list(c("<", "<U+003C>"), c(GUILLEMETS_CITATION[["ouvra
 # caractère de contrôle neutralisé, et une forme citée finit au premier
 # guillemet fermant : la cellule se découpe d'une seule façon (P1) et la
 # citation est injective (P2), hors L1 et la limite L2 (une chaîne latin-1 et
-# la même suite de caractères en UTF-8 se citent de même). Aux lignes 6 et 14,
+# la même suite de caractères en UTF-8 se citent de même). Aux lignes 6 et 15,
 # la jointure « , » d'une liste k >= 2 n'est pas un séparateur du contexte
 # « valeur_isolee » : c'est le motif réservé ^NA(, NA)+$ qui sépare k = 1
 # (chaîne « NA, NA » citée entre « … ») de k >= 2 (NA écrits nus, joints par
@@ -2201,7 +2414,7 @@ citer_valeur_lue <- function(v, contexte) {
 }
 
 # Fichier(s) lus dans la fiche, lignes 6 (noms des fichiers de la provenance)
-# et 14 (empreintes de fichier) du bilan (#307, extension retenue par M526) :
+# et 15 (empreintes de fichier) du bilan (#307, extension retenue par M526) :
 # k >= 2 chaînes (provenance de k fichiers, #181 ; M332) citées une à une en
 # contexte « toujours », NA écrit nu, jointes par « , » dans l'ordre de la
 # fiche ; toute autre valeur par citer_valeur_lue() en contexte
@@ -2216,7 +2429,7 @@ citer_fichiers_lus <- function(v) {
 # Segment d'un chemin du bilan du rejeu (clé de tables_reference, nom lu dans
 # la fiche ; #298, option (b) ; ADR 0012, annotation du 16/11/2026, (c)) :
 # citer_chaine() en contexte « segment ». Les chemins joignent leurs segments
-# par « / » et les chemins par « , », et les textes des lignes 8 et 15
+# par « / » et les chemins par « , », et les textes des lignes 8 et 16
 # joignent « <clé> : <valeur> » par « ; ». Un segment qui contient l'un de
 # / , ; : ( ) < « », qui commence ou finit par une espace ou qui égale « NA »
 # (#305, Q3) est réservé : il s'écrit entre « … » (guillemets, une espace de
@@ -2283,7 +2496,7 @@ forme_md5 <- function(v) {
   chaine_unique(v) && { o <- charToRaw(v); length(o) == 32L && all(o %in% charToRaw("0123456789abcdef")) }
 }
 
-# Verdict d'un témoin d'empreinte (V1 : lignes 9 et 13 du bilan) : « non
+# Verdict d'un témoin d'empreinte (V1 : lignes 10 et 14 du bilan) : « non
 # déterminable » si l'un des deux côtés n'a pas la forme d'une empreinte MD5
 # (forme_md5() : NA, absente, non-chaîne, chaîne d'une autre forme ; deux NA ne
 # prouvent pas une identité, et une valeur qui n'est pas une empreinte ne
@@ -2294,7 +2507,7 @@ verdict_chaines <- function(attendu, lu) {
                else if (identical(attendu, lu)) "identique" else "différente")
 }
 
-# Empreinte lue dans la fiche, citée dans la colonne `lu` des lignes 9 et 13
+# Empreinte lue dans la fiche, citée dans la colonne `lu` des lignes 10 et 14
 # du bilan (#295, #307) : une chaîne de longueur 1 sans attribut, non NA, qui
 # n'a pas la forme MD5 (forme_md5() ; chaîne vide comprise) est citée par
 # citer_valeur_lue() en contexte « toujours » (entre « … », « < » et les
@@ -2328,13 +2541,13 @@ perimetre_temoin_fiche <- function(f) {
   f
 }
 
-# Témoin « catalogue » du rejeu (ligne 15 du bilan, temoin_catalogue ; ADR
+# Témoin « catalogue » du rejeu (ligne 16 du bilan, temoin_catalogue ; ADR
 # 0015, seconde annotation du 15/11/2026, (b) ; ADR 0012, annotation du
 # 15/11/2026, (b) ; DF1, DF2, DF4, DF5 de #267) : métadonnées des tables de
 # statut embarquee de la fiche (`lu`) comparées au catalogue du package
 # installé (`attendu`). `ecarts` : écarts rendus par controler_tables_rejeu(),
 # clés de statut embarquee comprises (ecarts$cles, ordre de la fiche) ;
-# `verdict_code` : verdict du témoin du code (ligne 9, verdict_chaines()),
+# `verdict_code` : verdict du témoin du code (ligne 10, verdict_chaines()),
 # dont se lit le régime, jamais identical() des empreintes (identical(NA, NA)
 # vaut TRUE là où le verdict est « non déterminable »). Toutes les clés de
 # statut embarquee sont citées par citer_segment() (#298), dans l'ordre de la
@@ -2406,15 +2619,19 @@ temoin_catalogue <- function(ecarts, verdict_code) {
 # l'empreinte des données, les entrées de construire_table() de la première
 # couche (controler_plan_roles() : mêmes contrôles, mêmes refus), l'empreinte
 # des données, puis les tables de référence (contrôle 7 bis,
-# controler_tables_rejeu() : forme, clés, représentation, origine, empreinte) ;
+# controler_tables_rejeu() : forme, clés, représentation, origine, empreinte)
+# et les décalages d'âge de la fiche (contrôle 7 ter,
+# controler_decalages_rejeu() ; ADR 0023, point 4.4 ; #524) ;
 # s'arrête au premier refus, sans appeler construire_table(). Appelle ensuite
 # construire_table() une seule fois : le contrôle 1.3 sur la liste assemblée
 # et les contrôles d'entrée des étapes qui lisent une table (positionnement,
 # validation) y sont faits une fois, avant toute étape (mêmes motifs, mêmes
 # messages ; #82 ; #164, point 2). Rend un objet de classe `rejeu` :
 # construction, l'objet rendu par construire_table() sans retouche ; bilan,
-# data.frame de 15 lignes (controle, attendu, lu, verdict, statut) :
-# 8 contrôles, tous « conforme » dans un bilan rendu, puis 7 témoins, jamais
+# data.frame de 16 lignes (controle, attendu, lu, verdict, statut) :
+# 9 contrôles, tous « conforme » dans un bilan rendu (la ligne 9,
+# decalages_age, « sans objet (fiche$decalages_age NULL) » si le plan ne nomme aucun décalage ;
+# ADR 0023, point 4.4 ; ADR 0012, annotation (e)), puis 7 témoins, jamais
 # motifs de refus (le septième, temoin_catalogue, en dernière ligne ; #267).
 rejouer_fiche <- function(donnees, fiche, tables_reference = NULL) {
   # Message marqué UTF-8 sous toute locale (#94) : chaque message est formé
@@ -2477,7 +2694,10 @@ rejouer_fiche <- function(donnees, fiche, tables_reference = NULL) {
                                "NULL, ou liste nommée non vide aux noms uniques, par clé triée par octets, d'éléments aux sept champs",
                                "nom, statut, source, forme_origine, parametres, representation, empreinte (dans cet",
                                "ordre) ; nom, representation, empreinte : chaînes uniques ; statut : synthetique,",
-                               "embarquee ou importee")))
+                               "embarquee ou importee"),
+                             decalages_age = paste(
+                               "NULL, ou liste nommée non vide aux noms uniques, par nom trié par octets, d'éléments aux",
+                               "quatre champs table, source, representation, empreinte (dans cet ordre), chaînes uniques")))
   champ <- lu <- character(0)
   v <- fiche[["version_fiche"]]
   if (!(forme_exacte(v, "integer") && length(v) == 1L && !is.na(v))) {
@@ -2534,6 +2754,22 @@ rejouer_fiche <- function(donnees, fiche, tables_reference = NULL) {
           break
         }
       }
+    }
+  }
+  # `decalages_age` (ADR 0023, points 4.2 et 4.4 ; #524) : champ toujours
+  # présent d'une fiche 7, contrôlé sous la même condition que
+  # tables_reference.
+  if (forme_exacte(v, "integer") && length(v) == 1L && !is.na(v) && v %in% VERSIONS_FICHE_REJEU) {
+    fd <- fiche[["decalages_age"]]
+    if (!("decalages_age" %in% names(fiche))) {
+      champ <- c(champ, "decalages_age"); lu <- c(lu, "champ absent")
+    } else if (!is.null(fd) &&
+               (!liste_nommee(fd) || !length(fd) || length(noms_bytes(fd)) || !all(validUTF8(names(fd))) ||
+                !identical(enc2utf8(names(fd)), sort(enc2utf8(names(fd)), method = "radix")) ||
+                !all(vapply(fd, function(el) forme_exacte(el, "list", "names") &&
+                              identical(attr(el, "names", exact = TRUE), CHAMPS_DECALAGES_FICHE) &&
+                              all(vapply(el, chaine_unique, NA)), NA)))) {
+      champ <- c(champ, "decalages_age"); lu <- c(lu, decrire_forme(fiche, "decalages_age"))
     }
   }
   if (length(champ))
@@ -2607,6 +2843,19 @@ rejouer_fiche <- function(donnees, fiche, tables_reference = NULL) {
   #    table (positionnement, validation ; ancien 7 ter) sont faits une fois,
   #    par construire_table() (8), avant toute étape (#82 ; #164, point 2).
   tr <- controler_tables_rejeu(fiche[["tables_reference"]], tables_reference, texte_lu(e[["code"]]))
+  # 7 ter. Décalages d'âge nommés par la fiche (ADR 0023, point 4.4 ; #524) :
+  #    ensemble des noms égal à celui des décalages nommés par le plan
+  #    canonique, puis relus dans le package installé, identité comparée à
+  #    celle de la fiche ; ligne propre du bilan (ligne 9, decalages_age ;
+  #    ADR 0012, annotation (e)) : « conforme », ou « sans objet » si le plan
+  #    ne nomme aucun décalage (fiche$decalages_age alors NULL).
+  d_plan <- plan[["etapes"]][["comparaison"]][["decalages"]]
+  noms_plan <- if (is.null(d_plan)) character(0) else sort(enc2utf8(unique(d_plan[d_plan != DECALAGES_AUCUN])), method = "radix")
+  dr <- controler_decalages_rejeu(fiche[["decalages_age"]], noms_plan, texte_lu(e[["code"]]))
+  if (is.null(dr))
+    dr <- list(attendu = texte_moteur("aucun décalage relu (fiche/decalages_age : NULL)"), lu = "NULL",
+               verdict = texte_moteur("sans objet (fiche$decalages_age NULL)"))
+  else dr$verdict <- texte_moteur("conforme")
 
   # 8. Construction, une seule fois, sur les rôles, le plan et la provenance
   #    de la fiche, et les tables assemblées.
@@ -2623,11 +2872,11 @@ rejouer_fiche <- function(donnees, fiche, tables_reference = NULL) {
     stop("rejouer_fiche() : empreintes des tables de la construction différentes de celles du rejeu (erreur de programmation).",
          call. = FALSE)
 
-  # Bilan : 8 contrôles (passés), puis 7 témoins. Tout texte composé qui mêle
+  # Bilan : 9 contrôles (passés), puis 7 témoins. Tout texte composé qui mêle
   # un littéral non ASCII à une valeur citée (marquée UTF-8) est formé par
   # formuler() (lignes 1 et 6), ou par paste() de morceaux déjà marqués
-  # (texte_moteur(), citations : verdicts « différente : … » des lignes 10 à
-  # 12 et 15) : un littéral non marqué collé à une citation marquée
+  # (texte_moteur(), citations : verdicts « différente : … » des lignes 11 à
+  # 13 et 16) : un littéral non marqué collé à une citation marquée
   # s'écrirait « <c3><a9> » sous la locale C, et texte_moteur() après coup
   # viendrait trop tard (mesuré, #86 ; #127 ; tests/controles/locale_c.R,
   # noms non ASCII de la fiche, classe des données et provenance). Les
@@ -2638,24 +2887,24 @@ rejouer_fiche <- function(donnees, fiche, tables_reference = NULL) {
   # comparaison.
   # Toute valeur ou tout nom de la fiche écrit dans une cellule du bilan est
   # cité par la règle unique neutraliser_citation() (#142), sous la forme F307
-  # (citer_chaine(), #307, #305) : valeurs des lignes 6, 9 à 11, 13 à 15 par
+  # (citer_chaine(), #307, #305) : valeurs des lignes 6, 9 à 12, 14 à 16 par
   # sans_controle(texte_lu(v)), paires_lues(), texte_empreinte_lue(),
   # citer_fichiers_lus() ou citer_valeur_lue() ; clés de tables_reference de la
-  # ligne 8 (empreintes recalculée et lue) et de la ligne 15, et segments des
-  # chemins des verdicts des lignes 10 à 12 (champs_differents()) et 15
+  # ligne 8 (empreintes recalculée et lue) et de la ligne 16, et segments des
+  # chemins des verdicts des lignes 11 à 13 (champs_differents()) et 16
   # (temoin_catalogue()), par citer_segment(), contexte « segment » de F307
   # (#298 : un segment à séparateur est entre « … » ; #305 : NA écrit nu). Une
   # chaîne « bytes » y est écrite sous son repère (sinon sprintf() et
   # write.csv() du bilan lèveraient une erreur R), un caractère de contrôle
   # <U+XXXX>, un octet invalide <xx> : une ligne par cellule, UTF-8 valide.
-  # Les lignes 1 à 5, 7 et 8 ne reçoivent que des valeurs refusées plus haut
+  # Les lignes 1 à 5, 7 à 9 ne reçoivent que des valeurs refusées plus haut
   # si elles sont « bytes » ou invalides (contrôles 2 à 7 bis) ou recalculées
   # par le moteur ; la ligne 6, le nom du fichier de
   # la provenance, que controler_provenance() ne contraint pas, est cité ; la
-  # ligne 15, valeurs des métadonnées des tables embarquées (source,
+  # ligne 16, valeurs des métadonnées des tables embarquées (source,
   # forme_origine, parametres, que le contrôle 2 ne contraint pas), par
   # temoin_catalogue().
-  # Empreinte(s) de fichier de la fiche, témoin 14, et noms des fichiers de la
+  # Empreinte(s) de fichier de la fiche, témoin 15, et noms des fichiers de la
   # provenance (qui a passé controler_provenance()), ligne 6 : par
   # citer_fichiers_lus() (#307) : k >= 2 éléments (provenance de k fichiers,
   # #181 ; M332) chacun entre « … », NA écrit nu, dans l'ordre de la fiche ;
@@ -2669,12 +2918,13 @@ rejouer_fiche <- function(donnees, fiche, tables_reference = NULL) {
   forme <- texte_moteur("contrôle de forme")
   exacte <- texte_moteur("comparaison exacte")
   securite <- texte_moteur("exacte ; sans rôle de sécurité")
-  # Témoin 15 (catalogue, #267) : régime lu sur le verdict de la ligne 9.
+  # Témoin 16 (catalogue, #267) : régime lu sur le verdict de la ligne 10.
   verdict_code <- verdict_chaines(EMPREINTE_CODE, e[["code"]])
   tc <- temoin_catalogue(tr$ecarts, verdict_code)
   bilan <- data.frame(
     controle = c("nature_arguments", "forme_fiche", "version_fiche", "algorithme_empreinte", "representation",
-                 "entrees_construction", "empreinte_donnees", "tables_reference", "temoin_code", "temoin_versions",
+                 "entrees_construction", "empreinte_donnees", "tables_reference", "decalages_age", "temoin_code",
+                 "temoin_versions",
                  "temoin_plateforme", "temoin_fiche", "temoin_empreinte_resultat", "temoin_empreinte_fichier",
                  "temoin_catalogue"),
     attendu = c(texte_moteur("fiche : liste nommée ; donnees : data.frame"),
@@ -2685,7 +2935,7 @@ rejouer_fiche <- function(donnees, fiche, tables_reference = NULL) {
                 paste(sprintf("%d", VERSIONS_FICHE_REJEU), collapse = ", "), ALGORITHME_EMPREINTE, ENTETE_CANONIQUE,
                 texte_moteur(paste("valider_plan(), controler_roles(), recette et convention,",
                                    "controler_matrice_recette(), controler_provenance() : aucun refus")),
-                empreinte, tr$attendu, texte_lu(EMPREINTE_CODE), paires_lues(r$versions), paires_lues(r$plateforme),
+                empreinte, tr$attendu, dr$attendu, texte_lu(EMPREINTE_CODE), paires_lues(r$versions), paires_lues(r$plateforme),
                 texte_moteur(paste("fiche rendue par construire_table(), hors versions, plateforme,",
                                    "empreintes/resultat, empreintes/code, empreintes/statut_resultat_code")),
                 texte_lu(r$empreintes$resultat),
@@ -2701,10 +2951,10 @@ rejouer_fiche <- function(donnees, fiche, tables_reference = NULL) {
                     paste(sans_controle(names(plan[["etapes"]])), collapse = ", "),
                     paste(sans_controle(names(roles)), collapse = ", "), sans_controle(recette$recette),
                     provenance_lue),
-           e[["donnees"]], tr$lu, texte_empreinte_lue(e[["code"]]), paires_lues(fiche[["versions"]]),
+           e[["donnees"]], tr$lu, dr$lu, texte_empreinte_lue(e[["code"]]), paires_lues(fiche[["versions"]]),
            paires_lues(fiche[["plateforme"]]), texte_moteur("fiche reçue, même périmètre"),
            texte_empreinte_lue(e[["resultat"]]), fichiers_lus, tc[["lu"]]),
-    verdict = c(rep(conforme, 8L),
+    verdict = c(rep(conforme, 8L), dr$verdict,
                 verdict_code,
                 verdict_liste(r$versions, fiche[["versions"]], "versions"),
                 verdict_liste(r$plateforme, fiche[["plateforme"]], "plateforme"),
@@ -2712,7 +2962,7 @@ rejouer_fiche <- function(donnees, fiche, tables_reference = NULL) {
                 verdict_chaines(r$empreintes$resultat, e[["resultat"]]),
                 texte_moteur("non vérifiée"), tc[["verdict"]]),
     statut = c(forme, forme, exacte, exacte, exacte, texte_moteur("contrôles délégués aux modules"), securite,
-               securite, securite, exacte, exacte, exacte, texte_moteur("témoin, même machine seulement"),
+               securite, securite, securite, exacte, exacte, exacte, texte_moteur("témoin, même machine seulement"),
                texte_moteur("reprise de la fiche, non vérifiée par le moteur"), tc[["statut"]]),
     stringsAsFactors = FALSE)
   structure(list(construction = x, bilan = bilan), class = "rejeu")

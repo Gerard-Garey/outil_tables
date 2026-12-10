@@ -1094,7 +1094,8 @@ verifier("U21 : phrase de plateforme une fois ; « pas de date » ; conventions 
       e <- c(e, paste(id, ": phrase du contrôle d'intégrité"))
     if (!"<p>Étape « validation » : non demandée par le plan (chemin etapes/validation absent de l'objet).</p>" %in% l ||
         !"<p>Table finale : non produite, le plan ne contient aucune étape productrice (lissage ou positionnement).</p>" %in% l ||
-        !"<p>Comparaisons (E2.17) : non produites par cette version.</p>" %in% l)
+        "<p>Comparaisons (E2.17) : non produites par cette version.</p>" %in% l ||
+        !"<p>Étape « comparaison » : non demandée par le plan (chemin etapes/comparaison absent de l'objet).</p>" %in% l)
       e <- c(e, paste(id, ": sections 12 et 13"))
   }
   if (length(e)) e else TRUE

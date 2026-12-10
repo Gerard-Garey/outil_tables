@@ -49,7 +49,7 @@
 #  leur ordre, cellules décimales en %.17g, textes fixes, section brut ; taille
 #  et durée imprimées), ligne « # rejeu » de la fiche égale à TEXTE_REJEU_FICHE.
 #  Table embarquée (#303, M520, sans référence nouvelle) : plan R10 sur
-#  TV 88-90 lue par son nom, fiche, rejeu (ligne 15 du bilan), rapport figé.
+#  TV 88-90 lue par son nom, fiche, rejeu (ligne 16 du bilan), rapport figé.
 #  Règle absolue à une échelle déclarée et régime de comparaison (#243 ; ADR
 #  0009, annotation du 26/11/2026) : décompte de TOLERANCES par classe,
 #  invariants d'ECHELLES_ABSOLUES et de CONSTATS_HORS_PLATEFORME, régime de
@@ -546,7 +546,10 @@ transition_523 <- function(id) {
   ajout <- function(chemin, type, longueur) list(chemin = chemin, nature = "ajout", type = type, longueur = longueur)
   list(issue = "#523", plans = id, changements = list(
     list(chemin = "fiche/version_fiche", nature = "valeur", valeurs = 7L),
-    list(chemin = "fiche/@noms", nature = "valeur de chaîne", valeurs = append(noms, "validite_usage", match("plan", noms))),
+    # fiche/@noms : vecteur de l'état final de la fiche 7 de B58, déclaré à
+    # l'identique par transition_524() (deux déclarations identiques
+    # s'appliquent une fois ; une seule fiche 7, ADR 0023, point 4.3).
+    list(chemin = "fiche/@noms", nature = "valeur de chaîne", valeurs = noms_fiche_7(noms)),
     list(chemin = "fiche/plan/@noms", nature = "valeur de chaîne",
          valeurs = append(noms_plan, "validite_usage", length(noms_plan) - 1L)),
     ajout("fiche/plan/validite_usage/@noms", "character", 3),
@@ -559,7 +562,31 @@ transition_523 <- function(id) {
     ajout("fiche/validite_usage/usage_declare", "character", 1),
     ajout("fiche/validite_usage/mention_l111_7", "logical", 1)))
 }
-TRANSITIONS_EN_COURS <- lapply(sprintf("R%d", 1:22), transition_523)
+# Noms de premier niveau de la fiche 7 de B58 à partir de ceux de la fiche 6
+# d'une référence : validite_usage inséré après plan (#523), decalages_age
+# après tables_reference (#524).
+noms_fiche_7 <- function(noms) {
+  n <- append(noms, "validite_usage", match("plan", noms))
+  append(n, "decalages_age", match("tables_reference", n))
+}
+# Transition #524 (B58, claude/comparaison-tables, étape (4) ; E2.17 ; ADR
+# 0023, points 4.2 et 4.5 ; M887) : champ fiche$decalages_age de la même
+# fiche 7, R1 à R22, fiche seule : fiche/@noms, « decalages_age » inséré après
+# « tables_reference » (déclaration identique à celle de transition_523(),
+# appliquée une fois) ; ajout de la ligne fiche/decalages_age NULL 0 (aucun
+# plan de référence ne déclare l'étape comparaison). Aucune table finale,
+# aucun verdict, aucune autre grandeur (ADR 0023, point 4.5). Close par
+# l'étape de références unique (R) de B58 (M887), avec transition_523().
+transition_524 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  noms <- ref[["fiche/@noms"]]
+  if (sum(noms == "tables_reference") != 1L || "decalages_age" %in% noms)
+    stop(sprintf("transition_524(%s) : forme de la référence inattendue", id))
+  list(issue = "#524", plans = id, changements = list(
+    list(chemin = "fiche/@noms", nature = "valeur de chaîne", valeurs = noms_fiche_7(noms)),
+    list(chemin = "fiche/decalages_age", nature = "ajout", type = "NULL", longueur = 0)))
+}
+TRANSITIONS_EN_COURS <- c(lapply(sprintf("R%d", 1:22), transition_523), lapply(sprintf("R%d", 1:22), transition_524))
 # Garde de la transition #523 (audit de #523, constat 1) : tant qu'elle est
 # ouverte, la comparaison n'aligne que la structure et le type des lignes
 # ajoutées ; les valeurs du champ et du bloc sont exigées ici, plan par plan :
@@ -577,6 +604,16 @@ controle_vide_523 <- function(x) {
 }
 en_transition_523 <- function(id)
   any(vapply(TRANSITIONS_EN_COURS, function(t) identical(t$issue, "#523") && id %in% t$plans, NA))
+# Garde de la transition #524 (sur le modèle de controle_vide_523()) : la
+# comparaison alignée ne contrôle que le type et la longueur de la ligne
+# ajoutée ; la valeur NULL de fiche$decalages_age est exigée ici, plan par
+# plan. Retirée avec transition_524() à l'étape (R).
+controle_vide_524 <- function(x) {
+  if ("decalages_age" %in% names(x$fiche) && is.null(x$fiche$decalages_age)) TRUE
+  else "fiche$decalages_age absent ou non NULL"
+}
+en_transition_524 <- function(id)
+  any(vapply(TRANSITIONS_EN_COURS, function(t) identical(t$issue, "#524") && id %in% t$plans, NA))
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
@@ -1042,7 +1079,10 @@ controler_rapport_fige <- function(x, l, id) {
   valid <- !is.null(x$etapes$validation)
   importance <- !is.null(x$etapes$importance_exclusions)
   if (any(grepl("<p>\u00c9tape \u00ab validation \u00bb : non demand\u00e9e par le plan", l, fixed = TRUE)) == valid ||
-      !any(grepl("<p>Comparaisons (E2.17) : non produites par cette version.</p>", l, fixed = TRUE)) ||
+      # Mention « comparaisons non produites » retirée par #524 (ADR 0023,
+      # point 8.2) ; aucun plan de référence ne déclare l'étape comparaison.
+      any(grepl("<p>Comparaisons (E2.17) : non produites par cette version.</p>", l, fixed = TRUE)) ||
+      !any(grepl("<p>\u00c9tape \u00ab comparaison \u00bb : non demand\u00e9e par le plan", l, fixed = TRUE)) ||
       # Section table_finale (#430 ; ADR 0020, point 11.2) : mention de la
       # table absente sans étape productrice, de la table non fermée sans
       # fermeture, de la zone fermée par segment avec fermeture, de la zone
@@ -1547,16 +1587,19 @@ for (p in plans_reference()) {
              identical(x_ref$fiche$empreintes$resultat, oracle_empreinte_resultat(x_ref)))
   # Rejeu outillé de la fiche écrite puis relue (#86, critère 4 ; identité
   # exacte hors execution ; verdicts des témoins, valeur calculée à la main).
-  # Ligne 15 (temoin_catalogue, #267) : « identique », statut « comparaison
+  # Ligne 16 (temoin_catalogue, #267) : « identique », statut « comparaison
   # exacte » ; aucun plan de référence ne porte de table de statut embarquee,
   # la ligne y vaut le cas sans table de statut embarquee (mesuré, R1 à R17) ;
   # le cas « table embarquée » est couvert par le bloc qui suit la boucle (#303).
-  verifier(sprintf("%s : rejouer_fiche() sur la fiche écrite puis relue, identical() hors execution, témoins 9 à 13 et 15 « identique » (15 : « comparaison exacte »), 14 « non vérifiée »", id), {
+  verifier(sprintf("%s : rejouer_fiche() sur la fiche écrite puis relue, identical() hors execution, témoins 10 à 14 et 16 « identique » (16 : « comparaison exacte »), 15 « non vérifiée »", id), {
     r <- rejouer_fiche(entree_p$donnees, lire_fiche(ecrire_fiche(x_ref$fiche)), tables_reference = tables_du_plan(p))
     identical(sans_execution(r$construction), sans_execution(x_ref)) &&
-      identical(r$bilan$verdict[9:15], c(rep("identique", 5L), "non v\u00e9rifi\u00e9e", "identique")) &&
-      identical(r$bilan$controle[15L], "temoin_catalogue") && identical(r$bilan$statut[15L], "comparaison exacte")
+      identical(r$bilan$verdict[10:16], c(rep("identique", 5L), "non v\u00e9rifi\u00e9e", "identique")) &&
+      identical(r$bilan$controle[16L], "temoin_catalogue") && identical(r$bilan$statut[16L], "comparaison exacte")
   })
+  if (en_transition_524(id))
+    verifier(sprintf("%s : transition #524 : fiche$decalages_age présent et NULL (valeur, hors comparaison alignée)", id),
+             controle_vide_524(x_ref))
   if (en_transition_523(id)) {
     verifier(sprintf("%s : transition #523 : fiche$validite_usage « non déclaré » et drapeau FALSE, bloc vide explicite dans fiche$plan (valeurs, hors comparaison alignée)", id),
              controle_vide_523(x_ref))
@@ -1863,14 +1906,14 @@ verifier("aucune référence orpheline sous tests/reference/ (point 3.7)", {
 
 # Plan R10 sur une table embarquée (#303 ; avis d'actuary du 16/11/2026, M520 ;
 # aucune référence nouvelle : identités exactes et textes). Aucun plan de
-# référence ne porte de table de statut embarquee ; la ligne 15 du bilan du
+# référence ne porte de table de statut embarquee ; la ligne 16 du bilan du
 # rejeu (temoin_catalogue, #267) n'y vaut que dans le cas « aucune table de
 # statut embarquee ». Le plan de R10 (positionnement par SMR sur la clé tv,
 # validation en relation positionnee, segmentation par sexe), construit ici et
 # non dans plans_reference(), lit TV 88-90 par table_embarquee() sur l'entrée
 # `reference`. Le rejeu ne reçoit aucune table : une table embarquée est relue
 # par son nom dans le package installé, et sa réception est refusée (ADR 0015).
-# Textes de la ligne 15 : valeurs de tests/unitaires/test_rejeu.R, T12.
+# Textes de la ligne 16 : valeurs de tests/unitaires/test_rejeu.R, T12.
 p_emb <- plans_reference()[["R10"]]
 entree_emb <- entrees_ref[[p_emb$entree]]
 NOM_EMBARQUEE <- "TV 88-90"
@@ -1894,7 +1937,7 @@ if (!inherits(x_emb, "refus_tablexp")) {
     else TRUE
   })
   # Fiche écrite puis relue, rejeu sans tables_reference : la table est relue
-  # par son nom. Lignes 9 à 15 comme pour R1 à R17 ; ligne 15, textes de
+  # par son nom. Lignes 10 à 16 comme pour R1 à R17 ; ligne 16, textes de
   # l'attendu et du lu, verdict « identique », statut « comparaison exacte ».
   f_emb <- tryCatch(lire_fiche(ecrire_fiche(x_emb$fiche)), error = function(e) e)
   r_emb <- if (inherits(f_emb, "error")) f_emb
@@ -1902,14 +1945,14 @@ if (!inherits(x_emb, "refus_tablexp")) {
   verifier("table embarqu\u00e9e : fiche relue, \u00e9l\u00e9ment tables_reference identical() \u00e0 celui de la construction", {
     if (inherits(f_emb, "error")) conditionMessage(f_emb) else identical(f_emb$tables_reference, x_emb$fiche$tables_reference)
   })
-  verifier("table embarqu\u00e9e : rejouer_fiche() sans tables_reference, identical() hors execution, t\u00e9moins 9 \u00e0 13 et 15 \u00ab identique \u00bb, 14 \u00ab non v\u00e9rifi\u00e9e \u00bb", {
+  verifier("table embarqu\u00e9e : rejouer_fiche() sans tables_reference, identical() hors execution, t\u00e9moins 10 \u00e0 14 et 16 \u00ab identique \u00bb, 15 \u00ab non v\u00e9rifi\u00e9e \u00bb", {
     if (inherits(r_emb, "error")) conditionMessage(r_emb)
     else identical(sans_execution(r_emb$construction), sans_execution(x_emb)) &&
-      identical(r_emb$bilan$verdict[9:15], c(rep("identique", 5L), "non v\u00e9rifi\u00e9e", "identique"))
+      identical(r_emb$bilan$verdict[10:16], c(rep("identique", 5L), "non v\u00e9rifi\u00e9e", "identique"))
   })
-  verifier("table embarqu\u00e9e : ligne 15 \u00ab tv : m\u00e9tadonn\u00e9es du catalogue du package install\u00e9 \u00bb contre \u00ab tv : m\u00e9tadonn\u00e9es de la fiche \u00bb, \u00ab identique \u00bb, \u00ab comparaison exacte \u00bb", {
+  verifier("table embarqu\u00e9e : ligne 16 \u00ab tv : m\u00e9tadonn\u00e9es du catalogue du package install\u00e9 \u00bb contre \u00ab tv : m\u00e9tadonn\u00e9es de la fiche \u00bb, \u00ab identique \u00bb, \u00ab comparaison exacte \u00bb", {
     if (inherits(r_emb, "error")) conditionMessage(r_emb)
-    else identical(unlist(r_emb$bilan[15L, ], use.names = FALSE),
+    else identical(unlist(r_emb$bilan[16L, ], use.names = FALSE),
                    c("temoin_catalogue", "tv : m\u00e9tadonn\u00e9es du catalogue du package install\u00e9",
                      "tv : m\u00e9tadonn\u00e9es de la fiche", "identique", "comparaison exacte"))
   })

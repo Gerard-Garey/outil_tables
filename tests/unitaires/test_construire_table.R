@@ -368,7 +368,30 @@ VALEUR_TYPE <- list(donnees.exclusions = list(character(0), "exclusions_invalide
                     validation.tranches_age = list(c(20, 50), "tranches_age_invalides"),
                     validation.niveau = list(0.95, "niveau_invalide"),
                     validation.replications = list(99, "replications_invalides"),
-                    importance_exclusions.niveau = list(0.95, "niveau_invalide"))
+                    importance_exclusions.niveau = list(0.95, "niveau_invalide"),
+                    # Comparaison (#524) : témoins sur plan_comparaison() et
+                    # ses variantes (generations_*, annees_*, domaine
+                    # provisions).
+                    comparaison.comparaison = list("c1", "comparaison_lignes_invalides"),
+                    comparaison.cle_sexe = list("H", "comparaison_lignes_invalides"),
+                    comparaison.cle_segment = list(character(0), "comparaison_lignes_invalides"),
+                    comparaison.nature = list("rente_viagere", "comparaison_lignes_invalides"),
+                    comparaison.domaine = list("tarif", "comparaison_lignes_invalides"),
+                    comparaison.table = list("t", "comparaison_lignes_invalides"),
+                    comparaison.sexe_table = list("H", "comparaison_lignes_invalides"),
+                    comparaison.decalages = list("aucun", "comparaison_lignes_invalides"),
+                    comparaison.cellules_tarif = list("ages", "comparaison_cellules_invalides"),
+                    comparaison.ages_tarif = list(60, "comparaison_grille_invalide"),
+                    comparaison.taux_tarif = list(0.02, "comparaison_grille_invalide"),
+                    comparaison.generations_tarif = list(1960, "comparaison_grille_invalide"),
+                    comparaison.annees_effet = list(2025, "comparaison_grille_invalide"),
+                    comparaison.cellules_provisions = list("aucune", "comparaison_cellules_invalides"),
+                    comparaison.ages_provisions = list(70, "comparaison_grille_invalide"),
+                    comparaison.taux_provisions = list(0.01, "comparaison_grille_invalide"),
+                    comparaison.generations_provisions = list(1950, "comparaison_grille_invalide"),
+                    comparaison.annees_inventaire = list(2025, "comparaison_grille_invalide"),
+                    comparaison.convention_paiement = list("a_echoir", "comparaison_convention_invalide"),
+                    comparaison.durees = list(numeric(0), "comparaison_duree_invalide"))
 # Plan complet muni de l'étape validation (aléatoire : graine requise, #4),
 # pour les témoins de type de ses paramètres.
 plan_validation <- function() modifier(plan_complet(), graine = 1L, etapes = c(plan_complet()$etapes, list(
@@ -449,6 +472,32 @@ plan_table_unique <- function() modifier(plan_lissage(), etapes = c(plan_lissage
 # (#484 : niveau, requis sous cette voie ; segmentation sans sexe).
 plan_table_unique_b <- function() modifier(plan_lissage(), segmentation = character(0), etapes = c(plan_lissage()$etapes,
   list(table_unique = list(voie = "population_regroupee", niveau = 0.95))))
+# Plan de lissage muni de l'étape comparaison (#524, non aléatoire ; l'étape
+# productrice lissage est exigée, segmentation sexe, transition décès) : une
+# comparaison d'une ligne, domaine tarif (cellules « ages ») ;
+# plan_comparaison_variante() : cellules du domaine `domaine` sous `cellules`,
+# avec le paramètre de génération ou d'années qu'elles exigent.
+plan_comparaison <- function() modifier(plan_lissage(), etapes = c(plan_lissage()$etapes, list(
+  comparaison = list(comparaison = "c1", cle_sexe = "H", cle_segment = character(0), nature = "rente_viagere",
+                     domaine = "tarif", table = "t", sexe_table = "H", decalages = "aucun", cellules_tarif = "ages",
+                     ages_tarif = 60, taux_tarif = 0.02, cellules_provisions = "aucune",
+                     convention_paiement = "a_echoir", durees = numeric(0)))))
+plan_comparaison_variante <- function(domaine, cellules) {
+  p <- plan_comparaison()
+  k <- p$etapes$comparaison
+  if (domaine == "provisions") {
+    k$domaine <- "provisions"; k$cellules_tarif <- "aucune"; k$ages_tarif <- NULL; k$taux_tarif <- NULL
+    k$cellules_provisions <- cellules; k$ages_provisions <- 70; k$taux_provisions <- 0.01
+    if (cellules == "ages_generations") k$generations_provisions <- 1950
+    if (cellules == "ages_annees_inventaire") k$annees_inventaire <- 2025
+  } else {
+    k$cellules_tarif <- cellules
+    if (cellules == "ages_generations") k$generations_tarif <- 1960
+    if (cellules == "ages_annees_effet") k$annees_effet <- 2025
+  }
+  p$etapes$comparaison <- k[intersect(tablexp:::PARAMETRES_ETAPES$comparaison$parametre, names(k))]
+  p
+}
 # Plan complet muni de l'étape importance_exclusions (#69, non aléatoire).
 plan_importance <- function() modifier(plan_complet(), etapes = c(plan_complet()$etapes, list(
   importance_exclusions = list(niveau = 0.95))))
@@ -466,7 +515,14 @@ plan_de <- function(cle) {
   else if (startsWith(cle, "table_unique.")) plan_table_unique()
   else if (startsWith(cle, "homogeneite.")) plan_homogeneite()
   else if (startsWith(cle, "coherence_regularite.")) plan_coherence()
-  else if (startsWith(cle, "importance_exclusions.")) plan_importance() else plan_complet()
+  else if (startsWith(cle, "importance_exclusions.")) plan_importance()
+  else if (cle == "comparaison.generations_tarif") plan_comparaison_variante("tarif", "ages_generations")
+  else if (cle == "comparaison.annees_effet") plan_comparaison_variante("tarif", "ages_annees_effet")
+  else if (cle == "comparaison.generations_provisions") plan_comparaison_variante("provisions", "ages_generations")
+  else if (cle == "comparaison.annees_inventaire") plan_comparaison_variante("provisions", "ages_annees_inventaire")
+  else if (cle %in% c("comparaison.ages_provisions", "comparaison.taux_provisions"))
+    plan_comparaison_variante("provisions", "ages")
+  else if (startsWith(cle, "comparaison.")) plan_comparaison() else plan_complet()
 }
 AUTRES_TYPES <- list(logical = TRUE, integer = 1L, double = 0.5, complex = 0.5 + 0i, character = "poisson",
                      list = list("poisson"), raw = as.raw(1L))
@@ -594,7 +650,7 @@ verifier("objet : exposition par (sexe, âge), colonnes de la spécification (A.
                    c("sexe", "age", "exposition_jours", "exposition_centrale", "complement_initial_cellule",
                      "complement_initial_fenetre", "evenements", "sorties_concurrentes")))
 CHAMPS_FICHE <- c("version_fiche", "versions", "plateforme", "roles", "provenance", "provenance_mention",
-                  "empreintes", "tables_reference", "plan", "validite_usage", "transition_code", "fin_effective",
+                  "empreintes", "tables_reference", "decalages_age", "plan", "validite_usage", "transition_code", "fin_effective",
                   "unite_observation", "recette", "convention", "unite_exposition", "par_annee", "exclusions",
                   "nombre_lignes_exclues", "avertissement_unite", "hypothese_censure", "graine", "graine_mention",
                   "generateur", "avertissements")  # ordre de lecture (#64) ; tables_reference : fiche 5 (#73) ; validite_usage : fiche 7 (#523)

@@ -82,9 +82,9 @@ cpc <- function(pe, cat = CAT_F) tablexp:::controler_parametres_condition("lissa
 
 verifier("A PARAMETRES_ETAPES : colonnes parametre, type, domaine, recette, selon, valeurs ; invariants (i) à (iii) (ADR 0017, point 3.2 ; valeur calculée à la main)",
          invariants_catalogue(tablexp:::PARAMETRES_ETAPES))
-verifier("A PARAMETRES_ETAPES : paramètres conditionnels à la valeur d'un paramètre dans les étapes lissage (ponderation, parametre_lissage, #223 ; niveau, intervalle_lissage, #225), fermeture (age_min_ajustement, age_max_ajustement, #430 ; age_terminal, force_terminale, provenance_force_terminale, decalage_debut_fenetre_pente, decalage_fin_fenetre_pente, #433 ; variante_age_raccordement, variante_age_fin_table, variante_age_min_ajustement, variante_age_max_ajustement sous le second gouvernant variante_methode, #432, et variante_age_terminal, variante_force_terminale, variante_decalage_debut_fenetre_pente, variante_decalage_fin_fenetre_pente, #433), table_unique (cle_segment, poids_hommes, provenance_poids_hommes sous combinaison_qx ou combinaison_lx, age_depart, effectif_depart, arrondi sous combinaison_lx, gouvernant voie, #450 ; niveau sous population_regroupee, #484) et validation (table_reference, #224) seules ; selon NA et valeurs vides ailleurs",
+verifier("A PARAMETRES_ETAPES : paramètres conditionnels à la valeur d'un paramètre dans les étapes lissage (ponderation, parametre_lissage, #223 ; niveau, intervalle_lissage, #225), fermeture (age_min_ajustement, age_max_ajustement, #430 ; age_terminal, force_terminale, provenance_force_terminale, decalage_debut_fenetre_pente, decalage_fin_fenetre_pente, #433 ; variante_age_raccordement, variante_age_fin_table, variante_age_min_ajustement, variante_age_max_ajustement sous le second gouvernant variante_methode, #432, et variante_age_terminal, variante_force_terminale, variante_decalage_debut_fenetre_pente, variante_decalage_fin_fenetre_pente, #433), table_unique (cle_segment, poids_hommes, provenance_poids_hommes sous combinaison_qx ou combinaison_lx, age_depart, effectif_depart, arrondi sous combinaison_lx, gouvernant voie, #450 ; niveau sous population_regroupee, #484), validation (table_reference, #224) et comparaison (ages_tarif, taux_tarif, generations_tarif, annees_effet sous le gouvernant cellules_tarif ; ages_provisions, taux_provisions, generations_provisions, annees_inventaire sous cellules_provisions, #524) seules ; selon NA et valeurs vides ailleurs",
          all(vapply(tablexp:::PARAMETRES_ETAPES[!names(tablexp:::PARAMETRES_ETAPES) %in% c("lissage", "fermeture", "table_unique",
-                                                                                          "validation")],
+                                                                                          "validation", "comparaison")],
                     function(t) all(is.na(t$selon)) && all(lengths(t$valeurs) == 0L), NA)) &&
            identical(tablexp:::PARAMETRES_ETAPES$lissage$parametre[!is.na(tablexp:::PARAMETRES_ETAPES$lissage$selon)],
                      c("ponderation", "niveau", "parametre_lissage", "intervalle_lissage")) &&
@@ -105,7 +105,16 @@ verifier("A PARAMETRES_ETAPES : paramètres conditionnels à la valeur d'un para
                      c(rep(list(c("combinaison_qx", "combinaison_lx")), 3L), rep(list("combinaison_lx"), 3L),
                        list("population_regroupee"))) &&
            identical(tablexp:::PARAMETRES_ETAPES$validation$parametre[!is.na(tablexp:::PARAMETRES_ETAPES$validation$selon)],
-                     "table_reference"))
+                     "table_reference") &&
+           identical(tablexp:::PARAMETRES_ETAPES$comparaison$parametre[!is.na(tablexp:::PARAMETRES_ETAPES$comparaison$selon)],
+                     c("ages_tarif", "taux_tarif", "generations_tarif", "annees_effet", "ages_provisions",
+                       "taux_provisions", "generations_provisions", "annees_inventaire")) &&
+           identical(unique(tablexp:::PARAMETRES_ETAPES$comparaison$selon[!is.na(tablexp:::PARAMETRES_ETAPES$comparaison$selon)]),
+                     c("cellules_tarif", "cellules_provisions")) &&
+           identical(unclass(tablexp:::PARAMETRES_ETAPES$comparaison$valeurs)[!is.na(tablexp:::PARAMETRES_ETAPES$comparaison$selon)],
+                     c(rep(list(c("ages", "ages_generations", "ages_annees_effet")), 2L), list("ages_generations"),
+                       list("ages_annees_effet"), rep(list(c("ages", "ages_generations", "ages_annees_inventaire")), 2L),
+                       list("ages_generations"), list("ages_annees_inventaire"))))
 verifier("A invariants : le catalogue fabriqué les tient ; chaque violation fabriquée est détectée (témoins)", {
   c1 <- CAT_F; c1$recette[3L] <- "agregats"                       # (i)
   c2 <- CAT_F; c2$selon[3L] <- "inconnu"                           # (ii) gouvernant absent
@@ -118,8 +127,9 @@ verifier("A invariants : le catalogue fabriqué les tient ; chaque violation fab
   isTRUE(invariants_catalogue(list(lissage = CAT_F))) &&
     all(vapply(list(c1, c2, c3, c4, c5, c6, c7, c8), function(c_) !isTRUE(invariants_catalogue(list(lissage = c_))), NA))
 })
-verifier("A controler_parametres_condition() : sans effet sur chaque étape du catalogue réel sans gouvernant (toutes sauf lissage, fermeture, table_unique et validation), paramètres quelconques",
-         all(vapply(setdiff(names(tablexp:::PARAMETRES_ETAPES), c("lissage", "fermeture", "table_unique", "validation")), function(e)
+verifier("A controler_parametres_condition() : sans effet sur chaque étape du catalogue réel sans gouvernant (toutes sauf lissage, fermeture, table_unique, validation et comparaison), paramètres quelconques",
+         all(vapply(setdiff(names(tablexp:::PARAMETRES_ETAPES), c("lissage", "fermeture", "table_unique", "validation",
+                                                                  "comparaison")), function(e)
            is.null(tablexp:::controler_parametres_condition(e, list(x = 1), tablexp:::PARAMETRES_ETAPES[[e]])), NA)))
 
 # --- B. controler_parametres_condition() par injection (M247) -------------------
@@ -220,7 +230,8 @@ local({
 # --- D. ETAPES$table_construite et table_construite() (ADR 0017, points 1.2 et 1.5)
 
 verifier("D ETAPES$table_construite : character, table_lissee pour lissage (#223), table_positionnee pour positionnement, NA ailleurs (valeur calculée à la main)",
-         identical(tablexp:::ETAPES$table_construite, c(NA, NA, NA, "table_lissee", "table_positionnee", NA, NA, NA, NA, NA, NA)) &&
+         identical(tablexp:::ETAPES$table_construite, c(NA, NA, NA, "table_lissee", "table_positionnee", NA, NA, NA, NA, NA, NA,
+                                                        NA)) &&
            identical(names(tablexp:::ETAPES), c("etape", "module", "fonction", "prealable", "aleatoire", "table_construite")))
 
 local({

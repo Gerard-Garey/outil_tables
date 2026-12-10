@@ -91,23 +91,42 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    54f1afaed75f25c64fddb2116fe31132 ;
 #  - reporté à #523 (validite_usage_l111_7 ajoutée : mention L111-7 d'E3.8,
 #    section validite_usage ; les 111 autres entrées inchangées, MD5 sans elle
-#    54f1afaed75f25c64fddb2116fe31132) : 5603bf88a66cdb5b53aecc7483a92272.
+#    54f1afaed75f25c64fddb2116fe31132) : 5603bf88a66cdb5b53aecc7483a92272 ;
+#  - reporté à #524 (lecture_5 corrigée : détail des q_x de l'étape
+#    comparaison en structure seule ; 18 entrées comparaison_* ajoutées :
+#    section etape_comparaison ; les 111 autres entrées inchangées, MD5 sans
+#    les ajouts et avec lecture_5 d'avant 5603bf88a66cdb5b53aecc7483a92272) :
+#    1eaf9c1344ff1fb6c5eeaad1a7374f87 ; à la reprise de #524 (retours
+#    d'actuary-approfondi R3, de regulatory-approfondi C3 et de l'audit C3 :
+#    textes de comparaison_portee, comparaison_ordre, comparaison_r1,
+#    comparaison_non_fermee, comparaison_qx_structure, comparaison_importee,
+#    comparaison_table_unique et comparaison_statuts remplacés ;
+#    comparaison_synthetique et comparaison_conjonction ajoutées, soit 20
+#    entrées comparaison_* ; MD5 sans ces deux ajouts
+#    4e42954000785aca964ae80247fe1a85) : 10084bd3740892b7e24a75519a9beb29 ;
+#    à la seconde reprise de #524 (actuary-approfondi RV3, regulatory-approfondi
+#    N1 : textes de comparaison_r1 et comparaison_conjonction remplacés ; les
+#    130 autres entrées inchangées, MD5 avec les deux textes d'avant
+#    10084bd3740892b7e24a75519a9beb29) : 9bdee9d250a6d5a398696498870c5cef.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "5603bf88a66cdb5b53aecc7483a92272"
+MD5_MENTIONS_RAPPORT <- "9bdee9d250a6d5a398696498870c5cef"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :
-# témoins aux lignes 9 à 15 (ligne 15 « temoin_catalogue », #267 ; M498).
+# témoins aux lignes 10 à 16 (ligne 16 « temoin_catalogue », #267 ; M498).
 CONTROLES <- c("nature_arguments", "forme_fiche", "version_fiche", "algorithme_empreinte", "representation",
-               "entrees_construction", "empreinte_donnees", "tables_reference", "temoin_code", "temoin_versions",
+               "entrees_construction", "empreinte_donnees", "tables_reference", "decalages_age", "temoin_code",
+               "temoin_versions",
                "temoin_plateforme", "temoin_fiche", "temoin_empreinte_resultat", "temoin_empreinte_fichier",
                "temoin_catalogue")
 STATUTS <- c("contrôle de forme", "contrôle de forme", "comparaison exacte", "comparaison exacte",
              "comparaison exacte", "contrôles délégués aux modules", "exacte ; sans rôle de sécurité",
-             "exacte ; sans rôle de sécurité", "exacte ; sans rôle de sécurité", "comparaison exacte",
+             "exacte ; sans rôle de sécurité", "exacte ; sans rôle de sécurité", "exacte ; sans rôle de sécurité",
+             "comparaison exacte",
              "comparaison exacte", "comparaison exacte", "témoin, même machine seulement",
              "reprise de la fiche, non vérifiée par le moteur", "comparaison exacte")
-VERDICTS_SUCCES <- c(rep("conforme", 8L), rep("identique", 5L), "non vérifiée", "identique")
+VERDICTS_SUCCES <- c(rep("conforme", 8L), "sans objet (fiche$decalages_age NULL)", rep("identique", 5L), "non vérifiée",
+                     "identique")
 
 # Fiche FICHE modifiée : chaque argument nommé est un chemin « a/b/c » de la
 # fiche, posé à sa valeur (NULL retire le champ).
@@ -171,34 +190,34 @@ verifier("T1 VERSIONS_FICHE_REJEU : integer sans attribut ni NA, identical() à 
 
 verifier("T2 rejeu réussi : classe rejeu, éléments construction et bilan",
          identical(class(R0), "rejeu") && identical(names(R0), c("construction", "bilan")))
-verifier("T2 bilan : data.frame de 15 lignes, 5 colonnes character dans l'ordre, sans NA, noms de lignes automatiques", {
+verifier("T2 bilan : data.frame de 16 lignes, 5 colonnes character dans l'ordre, sans NA, noms de lignes automatiques", {
   b <- R0$bilan
   is.data.frame(b) && identical(names(b), c("controle", "attendu", "lu", "verdict", "statut")) &&
-    all(vapply(b, is.character, NA)) && nrow(b) == 15L && !anyNA(b) &&
-    identical(attr(b, "row.names"), 1:15) && identical(b$controle, CONTROLES)
+    all(vapply(b, is.character, NA)) && nrow(b) == 16L && !anyNA(b) &&
+    identical(attr(b, "row.names"), 1:16) && identical(b$controle, CONTROLES)
 })
-verifier("T2 bilan : verdicts (1 à 8 « conforme », 9 à 13 « identique », 14 « non vérifiée », 15 « identique ») et statuts exacts",
+verifier("T2 bilan : verdicts (1 à 8 « conforme », 9 « sans objet (fiche$decalages_age NULL) », 10 à 14 « identique », 15 « non vérifiée », 16 « identique ») et statuts exacts",
          identical(R0$bilan$verdict, VERDICTS_SUCCES) && identical(R0$bilan$statut, STATUTS))
-verifier("T2 bilan : attendu et lu des lignes 3, 4, 5, 7, 9 et 13 égaux aux constantes et aux valeurs de la fiche", {
+verifier("T2 bilan : attendu et lu des lignes 3, 4, 5, 7, 10 et 14 égaux aux constantes et aux valeurs de la fiche", {
   b <- R0$bilan; e <- FICHE$empreintes
-  identical(b$attendu[c(3, 4, 5, 7, 9, 13)],
+  identical(b$attendu[c(3, 4, 5, 7, 10, 14)],
             c("7", "md5", "tablexp canonique 2", tablexp:::empreinte_donnees(BASE, ROLES), EMPREINTE_CODE,
               R0$construction$fiche$empreintes$resultat)) &&
-    identical(b$lu[c(3, 4, 5, 7, 9, 13)], c("7", e$algorithme, e$representation, e$donnees, e$code, e$resultat))
+    identical(b$lu[c(3, 4, 5, 7, 10, 14)], c("7", e$algorithme, e$representation, e$donnees, e$code, e$resultat))
 })
-verifier("T2 bilan : lignes 1, 2, 6, 8, 12 et 14 (textes fixes et composés ; ligne 6 : controler_matrice_recette() citée, #169)", {
+verifier("T2 bilan : lignes 1, 2, 6, 8, 13 et 15 (textes fixes et composés ; ligne 6 : controler_matrice_recette() citée, #169)", {
   b <- R0$bilan
   identical(b$attendu[1L], "fiche : liste nommée ; donnees : data.frame") &&
     identical(b$attendu[6L], paste("valider_plan(), controler_roles(), recette et convention,",
                                    "controler_matrice_recette(), controler_provenance() : aucun refus")) &&
-    identical(b$lu[1L], "fiche : liste nommée de 26 champs ; donnees : classe data.frame, 4 lignes, 7 colonnes") &&
+    identical(b$lu[1L], "fiche : liste nommée de 27 champs ; donnees : classe data.frame, 4 lignes, 7 colonnes") &&
     identical(b$lu[2L], "champs lus de la forme attendue") &&
     identical(b$lu[6L], paste("étapes : donnees, exposition, brut ; rôles : id_contrat, id_tete, sexe, date_naissance,",
                               "date_entree, date_sortie, cause_sortie ; recette : lignes_dates_completes ; provenance : NULL")) &&
     identical(b$attendu[8L], "aucune empreinte recalculée (aucune table reçue ni relue)") &&
     identical(b$lu[8L], "aucune table de référence (fiche/tables_reference : NULL)") &&
-    identical(b$lu[12L], "fiche reçue, même périmètre") && identical(b$lu[14L], "NA") &&
-    identical(b$attendu[14L], "non recalculée par le moteur (couche de lecture, E4.4)")
+    identical(b$lu[13L], "fiche reçue, même périmètre") && identical(b$lu[15L], "NA") &&
+    identical(b$attendu[15L], "non recalculée par le moteur (couche de lecture, E4.4)")
 })
 verifier("T2 construction : identical() hors execution à l'objet original (identité exacte)",
          identical(sans_execution(R0$construction), sans_execution(X)))
@@ -390,28 +409,28 @@ ecart_verdicts <- function(obtenu, attendu) if (identical(obtenu, attendu)) TRUE
   sprintf("ligne %d : « %s » au lieu de « %s »", which(obtenu != attendu), obtenu[obtenu != attendu], attendu[obtenu != attendu])
 FAUX_MD5 <- strrep("0", 32L)
 for (cas in list(
-  list("empreinte du résultat altérée : pas de refus, ligne 13 « différente »",
-       fiche_modifiee("empreintes/resultat" = FAUX_MD5), list("13" = "différente")),
+  list("empreinte du résultat altérée : pas de refus, ligne 14 « différente »",
+       fiche_modifiee("empreintes/resultat" = FAUX_MD5), list("14" = "différente")),
   list("empreintes du résultat et du code NA : « non déterminable »",
        fiche_modifiee("empreintes/resultat" = NA_character_, "empreintes/code" = NA_character_),
-       list("9" = "non déterminable", "13" = "non déterminable")),
-  list("empreinte du code altérée", fiche_modifiee("empreintes/code" = FAUX_MD5), list("9" = "différente")),
-  list("versions$R modifiée", fiche_modifiee("versions/R" = "R version 0"), list("10" = "différente : R")),
-  list("plateforme$blas modifiée", fiche_modifiee("plateforme/blas" = "autre"), list("11" = "différente : blas")),
-  list("versions retiré", fiche_modifiee(versions = NULL), list("10" = "non déterminable")),
+       list("10" = "non déterminable", "14" = "non déterminable")),
+  list("empreinte du code altérée", fiche_modifiee("empreintes/code" = FAUX_MD5), list("10" = "différente")),
+  list("versions$R modifiée", fiche_modifiee("versions/R" = "R version 0"), list("11" = "différente : R")),
+  list("plateforme$blas modifiée", fiche_modifiee("plateforme/blas" = "autre"), list("12" = "différente : blas")),
+  list("versions retiré", fiche_modifiee(versions = NULL), list("11" = "non déterminable")),
   list("champ x ajouté à plateforme", fiche_modifiee("plateforme/x" = "y"),
-       list("11" = "différente : x (absent de la fiche rendue)")),
+       list("12" = "différente : x (absent de la fiche rendue)")),
   list("transition_code modifié", fiche_modifiee(transition_code = "autre"),
-       list("12" = "différente : transition_code")),
+       list("13" = "différente : transition_code")),
   list("estimateurs inversés dans le plan : résultat identique",
        fiche_modifiee("plan/etapes/brut/estimateurs" = rev(FICHE$plan$etapes$brut$estimateurs)),
-       list("12" = "différente : plan/etapes/brut/estimateurs")),
+       list("13" = "différente : plan/etapes/brut/estimateurs")),
   list("niveau 0,99 : résultat différent", fiche_modifiee("plan/etapes/brut/niveau" = 0.99),
-       list("12" = "différente : hypotheses_brut/niveau", "13" = "différente")),
+       list("13" = "différente : hypotheses_brut/niveau", "14" = "différente")),
   list("deux champs de premier niveau permutés",
        FICHE[replace(names(FICHE), match(c("transition_code", "fin_effective"), names(FICHE)),
                      c("fin_effective", "transition_code"))],
-       list("12" = "différente : fiche (ordre des champs ou attributs)"))))
+       list("13" = "différente : fiche (ordre des champs ou attributs)"))))
   verifier(sprintf("T7 témoins, %s", cas[[1L]]), ecart_verdicts(verdicts(cas[[2L]]), do.call(attendus_temoins, cas[[3L]])))
 
 # --- T8 : cas adverses de l'ADR 0012, point 3.9 (constat de mesure) -------------
@@ -420,7 +439,7 @@ sans_lignes_conservees <- function(x) { x <- sans_execution(x); x$etapes$donnees
 BASE_EXTRA <- cbind(BASE, extra = 1:4)
 verifier("T8 lignes permutées : refus empreinte_donnees_discordante",
          controle_refus(refus_de(rejouer_fiche(BASE_PERMUTEE, FICHE)), "construire_table", "empreinte_donnees_discordante"))
-verifier("T8 colonne hors rôles ajoutée : pas de refus, témoins 9 à 13 « identique », objet identical() hors lignes_conservees seulement", {
+verifier("T8 colonne hors rôles ajoutée : pas de refus, témoins 10 à 14 « identique », objet identical() hors lignes_conservees seulement", {
   r <- rejouer_fiche(BASE_EXTRA, FICHE)
   identical(r$bilan$verdict, VERDICTS_SUCCES) && !identical(sans_execution(r$construction), sans_execution(X)) &&
     identical(sans_lignes_conservees(r$construction), sans_lignes_conservees(X))
@@ -432,19 +451,19 @@ verifier("T8 colonne hors rôles retirée : même constat", {
     identical(sans_lignes_conservees(r$construction), sans_lignes_conservees(x2))
 })
 BASE_GENRE <- BASE; names(BASE_GENRE)[names(BASE_GENRE) == "sexe"] <- "genre"
-verifier("T8 colonne de rôle renommée, rôles de la fiche adaptés : passe, témoin fiche « identique », ligne 13 « différente »",
-         ecart_verdicts(verdicts(fiche_modifiee("roles/sexe" = "genre"), BASE_GENRE), attendus_temoins("13" = "différente")))
+verifier("T8 colonne de rôle renommée, rôles de la fiche adaptés : passe, témoin fiche « identique », ligne 14 « différente »",
+         ecart_verdicts(verdicts(fiche_modifiee("roles/sexe" = "genre"), BASE_GENRE), attendus_temoins("14" = "différente")))
 verifier("T8 colonne de rôle renommée sans adaptation : refus colonne_absente",
          controle_refus(refus_de(rejouer_fiche(BASE_GENRE, FICHE)), "donnees", "colonne_absente"))
-verifier("T8 fiche sans puis avec provenance : rejouées, identical() hors execution, empreintes du résultat distinctes, ligne 14", {
+verifier("T8 fiche sans puis avec provenance : rejouées, identical() hors execution, empreintes du résultat distinctes, ligne 15", {
   prov <- list(fichier = "base.csv", empreinte = "0123456789abcdef0123456789abcdef", algorithme = "md5")
   xp <- construire_table(BASE, ROLES, plan_complet(), prov)
   rp <- rejouer_fiche(BASE, lire_fiche(ecrire_fiche(xp$fiche)))
   identical(sans_execution(rp$construction), sans_execution(xp)) &&
     identical(sans_execution(R0$construction), sans_execution(X)) &&
     !identical(xp$fiche$empreintes$resultat, X$fiche$empreintes$resultat) &&
-    identical(R0$bilan$lu[14L], "NA") && identical(rp$bilan$lu[14L], prov$empreinte) &&
-    identical(c(R0$bilan$verdict[14L], rp$bilan$verdict[14L]), rep("non vérifiée", 2L)) &&
+    identical(R0$bilan$lu[15L], "NA") && identical(rp$bilan$lu[15L], prov$empreinte) &&
+    identical(c(R0$bilan$verdict[15L], rp$bilan$verdict[15L]), rep("non vérifiée", 2L)) &&
     identical(rp$bilan$verdict, VERDICTS_SUCCES) && endsWith(rp$bilan$lu[6L], "; provenance : base.csv") &&
     endsWith(R0$bilan$lu[6L], "; provenance : NULL")
 })
@@ -686,7 +705,7 @@ local({
   # (classe), sur une ligne, marquée UTF-8 si non ASCII ; les autres lignes du bilan sont
   # celles du rejeu d'une fiche saine.
   for (ch in c("versions", "plateforme")) {
-    ligne <- if (ch == "versions") 10L else 11L
+    ligne <- if (ch == "versions") 11L else 12L
     ok_temoin <- function(r, lu_attendu) {
       if (inherits(r, "error")) return(sprintf("condition %s : %s", class(r)[1L], conditionMessage(r)))
       lu <- r$bilan$lu[ligne]
@@ -748,13 +767,13 @@ local({
            {
              r <- attrape(rejouer_fiche(BASE, fiche_modifiee("empreintes/code" = structure("abc", class = b))))
              if (inherits(r, "error")) sprintf("condition %s : %s", class(r)[1L], conditionMessage(r))
-             else identical(r$bilan$lu[9L], "illisible (character de longueur 1)") && identical(r$bilan$verdict[9L], "non déterminable")
+             else identical(r$bilan$lu[10L], "illisible (character de longueur 1)") && identical(r$bilan$verdict[10L], "non déterminable")
            })
   verifier("T11 versions/tablexp de classe bytes : rejeu sans refus, témoin des versions « tablexp=illisible (character de longueur 1) »",
            {
              r <- attrape(rejouer_fiche(BASE, fiche_modifiee("versions/tablexp" = structure("abc", class = b))))
              if (inherits(r, "error")) sprintf("condition %s : %s", class(r)[1L], conditionMessage(r))
-             else startsWith(r$bilan$lu[10L], "tablexp=illisible (character de longueur 1) ; ")
+             else startsWith(r$bilan$lu[11L], "tablexp=illisible (character de longueur 1) ; ")
            })
   verifier("T11 version_fiche 3 et empreintes/code de classe bytes : refus version_fiche_non_admise, code « illisible (character de longueur 2) »",
            {
@@ -787,7 +806,7 @@ local({
   # lèveraient l'erreur R ; la liste est une feuille, citée « différente » à
   # son chemin de premier niveau (ou de niveau inférieur si les parents se
   # descendent). Position 1 de convention, position 1 de hypotheses_brut, et
-  # troisième niveau (hypotheses_brut/hypotheses) : rejeu rendu, ligne 12 du
+  # troisième niveau (hypotheses_brut/hypotheses) : rejeu rendu, ligne 13 du
   # bilan « différente : <chemin> », sur une ligne, marquée UTF-8.
   nom_bytes_en <- function(f, chemin, k) {
     n <- names(f[[chemin]]); n[k] <- b
@@ -796,16 +815,16 @@ local({
   }
   for (cas in list(list("convention", "convention", 1L), list("hypotheses_brut", "hypotheses_brut", 1L),
                    list(c("hypotheses_brut", "hypotheses"), "hypotheses_brut/hypotheses", 3L))) {
-    verifier(sprintf("T11 nom d'encodage bytes en position %d de fiche$%s : rejeu rendu (pas une erreur R), ligne 12 « différente : %s », une ligne, UTF-8",
+    verifier(sprintf("T11 nom d'encodage bytes en position %d de fiche$%s : rejeu rendu (pas une erreur R), ligne 13 « différente : %s », une ligne, UTF-8",
                      cas[[3L]], paste(cas[[1L]], collapse = "$"), cas[[2L]]),
              {
                fb <- nom_bytes_en(FICHE, cas[[1L]], cas[[3L]])
                r <- attrape(rejouer_fiche(BASE, fb))
                if (inherits(r, "error")) sprintf("condition %s : %s", class(r)[1L], conditionMessage(r))
                else if (!inherits(r, "rejeu")) "objet non rejeu"
-               else if (!identical(r$bilan$controle[12L], "temoin_fiche")) "ligne 12 : autre témoin"
-               else if (!identical(r$bilan$verdict[12L], paste("différente :", cas[[2L]]))) sprintf("ligne 12 : « %s »", r$bilan$verdict[12L])
-               else if (!identical(Encoding(r$bilan$verdict[12L]), "UTF-8")) "verdict non marqué UTF-8"
+               else if (!identical(r$bilan$controle[13L], "temoin_fiche")) "ligne 13 : autre témoin"
+               else if (!identical(r$bilan$verdict[13L], paste("différente :", cas[[2L]]))) sprintf("ligne 13 : « %s »", r$bilan$verdict[13L])
+               else if (!identical(Encoding(r$bilan$verdict[13L]), "UTF-8")) "verdict non marqué UTF-8"
                else TRUE
              })
   }
@@ -843,7 +862,7 @@ for (k in list(list("LF", "a\nb", "a<U+000A>b"), list("VT", "a\u000bb", "a<U+000
 # erreur R (avant #142 : « translating strings with "bytes" encoding is not
 # allowed », levée par sprintf() de paires_lues() pour les feuilles de versions
 # et de plateforme), un rejeu ou un refus nommé, jamais une condition autre ;
-# pour les rejeux rendus, 15 lignes et 5 colonnes, aucune cellule d'encodage
+# pour les rejeux rendus, 16 lignes et 5 colonnes, aucune cellule d'encodage
 # bytes (avant #142 : empreintes/code, empreintes/resultat et empreintes/fichier
 # la recopiaient dans bilan$lu), toutes de l'UTF-8 valide, aucune sur plusieurs
 # lignes (avant #142 : une valeur à LF ou à octets invalides était recopiée
@@ -852,7 +871,7 @@ for (k in list(list("LF", "a\nb", "a<U+000A>b"), list("VT", "a\u000bb", "a<U+000
 # plateforme, empreintes, convention ou au premier niveau, est cité dans le
 # chemin du verdict « différente : <chemin> » (avant #142 : écrit brut).
 # Verdicts : règle V2 pour versions et plateforme (« différente : <chemin> »,
-# chemin de la feuille sous la liste) ; V1 pour code et résultat ; ligne 14
+# chemin de la feuille sous la liste) ; V1 pour code et résultat ; ligne 15
 # « non vérifiée ». Provenance à nom de fichier à LF : ligne 6 sur une ligne.
 # Contre-épreuve : le balayage échoue sur l'état antérieur.
 local({
@@ -870,7 +889,7 @@ local({
   defauts <- function(r) {
     if (!inherits(r, "rejeu")) return(character(0))
     k <- cellules(r$bilan)
-    c(if (!identical(dim(r$bilan), c(15L, 5L))) "dimensions",
+    c(if (!identical(dim(r$bilan), c(16L, 5L))) "dimensions",
       if (any(Encoding(k) == "bytes")) "cellule d'encodage bytes",
       if (!all(validUTF8(k))) "cellule qui n'est pas de l'UTF-8 valide",
       if (any(grepl("[\n\v\f\r]", k, useBytes = TRUE))) "cellule sur plusieurs lignes",
@@ -895,7 +914,7 @@ local({
     verifier(sprintf("T11 balayage, feuille remplacée par %s : aucune erreur R (rejeu rendu ou refus nommé)", libelle),
              if (any(mal)) paste(cles[mal], collapse = ", ") else TRUE)
     d <- lapply(rj, defauts)
-    verifier(sprintf("T11 balayage, feuille remplacée par %s : rejeux rendus, bilan de 15 lignes et 5 colonnes, cellules en UTF-8 valide et d'une ligne, aucune d'encodage bytes, sprintf(\"%%s\") et write.csv() sans erreur", libelle),
+    verifier(sprintf("T11 balayage, feuille remplacée par %s : rejeux rendus, bilan de 16 lignes et 5 colonnes, cellules en UTF-8 valide et d'une ligne, aucune d'encodage bytes, sprintf(\"%%s\") et write.csv() sans erreur", libelle),
              if (any(lengths(d) > 0L)) paste(sprintf("%s (%s)", cles[lengths(d) > 0L], vapply(d[lengths(d) > 0L], paste, "", collapse = ", ")), collapse = " ; ") else TRUE)
     verifier(sprintf("T11 balayage, feuille remplacée par %s : au moins 40 des rejeux sont rendus (le balayage porte sur des bilans)", libelle),
              sum(vapply(rj, inherits, NA, "rejeu")) >= 40L)
@@ -907,7 +926,7 @@ local({
   # le nom de la liste en préfixe (règle V2 en place).
   for (cas in list(list("controle", "x\ny", "x<U+000A>y"), list("invalide", "x\xe9y", "x<e9>y"))) {
     for (cont in list(character(0), "versions", "plateforme", "empreintes", "convention")) {
-      ligne <- if (identical(cont, "versions")) 10L else if (identical(cont, "plateforme")) 11L else 12L
+      ligne <- if (identical(cont, "versions")) 11L else if (identical(cont, "plateforme")) 12L else 13L
       pref <- if (length(cont) && !(cont %in% c("versions", "plateforme"))) paste0(cont, "/") else ""
       fb <- FICHE
       if (length(cont)) { z <- fb[[cont]]; z[[cas[[2L]]]] <- "1"; fb[[cont]] <- z } else fb[[cas[[2L]]]] <- "1"
@@ -921,7 +940,7 @@ local({
                else TRUE)
     }
     for (cont in c("versions", "plateforme")) {
-      ligne <- if (cont == "versions") 10L else 11L
+      ligne <- if (cont == "versions") 11L else 12L
       nn <- names(FICHE[[cont]]); k <- length(nn)
       fb <- FICHE; n2 <- nn; n2[k] <- cas[[2L]]; attr(fb[[cont]], "names") <- n2
       r <- attrape(rejouer_fiche(BASE, fb))
@@ -952,7 +971,7 @@ local({
   # repère à sa place, témoin « différente : <feuille> », autres lignes de
   # verdict inchangées.
   for (ch in c("versions", "plateforme")) {
-    ligne <- if (ch == "versions") 10L else 11L
+    ligne <- if (ch == "versions") 11L else 12L
     sain <- paste(names(FICHE[[ch]]), vapply(FICHE[[ch]], function(v) v, ""), sep = "=")
     for (k in seq_along(FICHE[[ch]])) {
       nom <- names(FICHE[[ch]])[k]
@@ -981,9 +1000,9 @@ local({
   # Code et résultat : une chaîne « bytes » n'a pas la forme MD5 (#295, C4) :
   # « non déterminable », repère cité avec le motif de forme invalide.
   forme_invalide <- paste0("« ", repere, " » (forme invalide : empreinte MD5 de 32 caractères hexadécimaux minuscules attendue)")
-  for (cas in list(list("code", 9L, "non déterminable", forme_invalide),
-                   list("resultat", 13L, "non déterminable", forme_invalide),
-                   list("fichier", 14L, "non vérifiée", repere))) {
+  for (cas in list(list("code", 10L, "non déterminable", forme_invalide),
+                   list("resultat", 14L, "non déterminable", forme_invalide),
+                   list("fichier", 15L, "non vérifiée", repere))) {
     r <- rejeux[[paste0("empreintes/", cas[[1L]])]]
     verifier(sprintf("T11 empreintes/%s chaîne d'encodage bytes : rejeu rendu, ligne %d, lu « %s », verdict « %s »",
                      cas[[1L]], cas[[2L]], cas[[4L]], cas[[3L]]),
@@ -992,15 +1011,15 @@ local({
   }
   # Plusieurs empreintes de fichier (k >= 2), dont une bytes : citées une à une.
   r <- attrape(rejouer_fiche(BASE, fiche_modifiee("empreintes/fichier" = c(b, "abc"))))
-  verifier("T11 empreintes/fichier de deux éléments dont un d'encodage bytes : rejeu rendu, ligne 14 « <repère> », « abc » citées une à une",
+  verifier("T11 empreintes/fichier de deux éléments dont un d'encodage bytes : rejeu rendu, ligne 15 « <repère> », « abc » citées une à une",
            if (!inherits(r, "rejeu")) sprintf("condition %s : %s", class(r)[1L], conditionMessage(r))
-           else identical(r$bilan$lu[14L], paste0("« ", repere, " », « abc »")))
+           else identical(r$bilan$lu[15L], paste0("« ", repere, " », « abc »")))
   # Valeur de version non bytes mais à caractère de contrôle : même règle, une
   # ligne par cellule, valeur exacte non perdue (écrite <U+000A>).
   r <- attrape(rejouer_fiche(BASE, fiche_modifiee("versions/R" = "a\nb")))
   verifier("T11 versions/R « a<LF>b » : rejeu rendu, valeur citée « R=a<U+000A>b » (même règle que la valeur bytes), une ligne",
            if (!inherits(r, "rejeu")) sprintf("condition %s : %s", class(r)[1L], conditionMessage(r))
-           else grepl("R=a<U+000A>b", r$bilan$lu[10L], fixed = TRUE) && !any(grepl("[\n\v\f\r]", cellules(r$bilan))))
+           else grepl("R=a<U+000A>b", r$bilan$lu[11L], fixed = TRUE) && !any(grepl("[\n\v\f\r]", cellules(r$bilan))))
 })
 
 # --- T11 bis : classe des données et gabarits non ASCII du bilan (revue finale
@@ -1041,7 +1060,7 @@ local({
   for (cas in list(list("marqué UTF-8", E), list("non marqué", nom_brut))) {
     for (cont in c("versions", "empreintes")) {
       fb <- FICHE; z <- fb[[cont]]; z[[cas[[2L]]]] <- "1"; fb[[cont]] <- z
-      ligne <- if (cont == "versions") 10L else 12L
+      ligne <- if (cont == "versions") 11L else 13L
       r <- attrape(rejouer_fiche(BASE, fb))
       attendu <- paste0("diff", E, "rente : ", if (cont == "empreintes") "empreintes/", E, " (absent de la fiche rendue)")
       verifier(sprintf("T11 bis nom non ASCII %s ajouté à fiche$%s : ligne %d « différente : … %s (absent de la fiche rendue) », octets exacts, marqué UTF-8",
@@ -1059,13 +1078,13 @@ local({
            })
 })
 
-# --- T12 : témoin « catalogue », ligne 15 (#267 ; ADR 0015, seconde annotation
+# --- T12 : témoin « catalogue », ligne 16 (#267 ; ADR 0015, seconde annotation
 #     du 15/11/2026, (b) ; ADR 0012, annotation du 15/11/2026, (b) ; DF1 à DF7,
 #     M498). Critères B1 à B8 de la spécification d'actuary-approfondi,
-#     reformulés sur la ligne 15, et critère de forme (B9, invariant des
+#     reformulés sur la ligne 16, et critère de forme (B9, invariant des
 #     métadonnées : tests/unitaires/test_tables_embarquees.R). Valeur calculée
 #     à la main (textes, verdicts, statuts) ; identité exacte (construction
-#     rejouée identical() hors execution ; lignes 1 à 14).
+#     rejouée identical() hors execution ; lignes 1 à 15).
 
 # Construction de BASE avec la table embarquée TV 88-90 sous la clé « tv »
 # (positionnement, sans segmentation) ; fiche relue de son texte.
@@ -1088,72 +1107,73 @@ STATUT_REGIME <- c(
                      "une évolution du catalogue, non départagées"),
   non_determinable = paste("comparaison exacte ; empreinte du code non déterminable (temoin_code) : origine de l'écart",
                            "non déterminable"))
-ligne15 <- function(r) unlist(r$bilan[15L, ], use.names = FALSE)
+ligne16 <- function(r) unlist(r$bilan[16L, ], use.names = FALSE)
 attrape <- function(expr) tryCatch(expr, error = function(e) e)
 R_TV <- rejouer_fiche(BASE, FICHE_TV)
 
-verifier("T12 forme : bilan de 15 lignes ; controle[15] « temoin_catalogue » ; lignes 1 à 14 inchangées en place et en nom, statuts 1 à 14 inchangés", {
+verifier("T12 forme : bilan de 16 lignes ; controle[16] « temoin_catalogue » ; lignes 1 à 15 inchangées en place et en nom, statuts 1 à 15 inchangés", {
   b <- R_TV$bilan
-  identical(nrow(b), 15L) && identical(b$controle[15L], "temoin_catalogue") &&
-    identical(b$controle[1:14],
+  identical(nrow(b), 16L) && identical(b$controle[16L], "temoin_catalogue") &&
+    identical(b$controle[1:15],
               c("nature_arguments", "forme_fiche", "version_fiche", "algorithme_empreinte", "representation",
-                "entrees_construction", "empreinte_donnees", "tables_reference", "temoin_code", "temoin_versions",
+                "entrees_construction", "empreinte_donnees", "tables_reference", "decalages_age", "temoin_code",
+                "temoin_versions",
                 "temoin_plateforme", "temoin_fiche", "temoin_empreinte_resultat", "temoin_empreinte_fichier")) &&
-    identical(b$statut[1:14], STATUTS[1:14]) && identical(R0$bilan$controle, b$controle)
+    identical(b$statut[1:15], STATUTS[1:15]) && identical(R0$bilan$controle, b$controle)
 })
-verifier("T12 B5 fiche intacte à table embarquée : construction identical() hors execution ; ligne 15 « identique », « comparaison exacte », textes de la clé", {
+verifier("T12 B5 fiche intacte à table embarquée : construction identical() hors execution ; ligne 16 « identique », « comparaison exacte », textes de la clé", {
   identical(sans_execution(R_TV$construction), sans_execution(X_TV)) && identical(R_TV$bilan$verdict, VERDICTS_SUCCES) &&
-    identical(ligne15(R_TV), c("temoin_catalogue", "tv : métadonnées du catalogue du package installé",
+    identical(ligne16(R_TV), c("temoin_catalogue", "tv : métadonnées du catalogue du package installé",
                                "tv : métadonnées de la fiche", "identique", "comparaison exacte"))
 })
-verifier("T12 B5 fiche intacte, empreinte du code NA : ligne 9 « non déterminable », ligne 15 « identique », « comparaison exacte » (régime dit seulement en cas d'écart, DF2)", {
+verifier("T12 B5 fiche intacte, empreinte du code NA : ligne 10 « non déterminable », ligne 16 « identique », « comparaison exacte » (régime dit seulement en cas d'écart, DF2)", {
   r <- rejouer_fiche(BASE, fiche_modifiee("empreintes/code" = NA_character_, f = FICHE_TV))
-  identical(r$bilan$verdict[9L], "non déterminable") && identical(ligne15(r)[4:5], c("identique", "comparaison exacte"))
+  identical(r$bilan$verdict[10L], "non déterminable") && identical(ligne16(r)[4:5], c("identique", "comparaison exacte"))
 })
-verifier("T12 B8 bornes : fiche sans table de référence (R0) -> ligne 15 « identique », textes « aucune métadonnée du catalogue opposée » et « aucune table de statut « embarquee » »", {
-  identical(ligne15(R0), c("temoin_catalogue", "aucune métadonnée du catalogue opposée (aucune table de statut « embarquee »)",
+verifier("T12 B8 bornes : fiche sans table de référence (R0) -> ligne 16 « identique », textes « aucune métadonnée du catalogue opposée » et « aucune table de statut « embarquee » »", {
+  identical(ligne16(R0), c("temoin_catalogue", "aucune métadonnée du catalogue opposée (aucune table de statut « embarquee »)",
                            "aucune table de statut « embarquee » dans fiche/tables_reference", "identique",
                            "comparaison exacte"))
 })
-verifier("T12 B1 fausse source de la table embarquée : rejeu rendu, sans refus ; ligne 15 cite clé, champ, valeur de la fiche (lu) et du catalogue installé (attendu), régime « identique » ; construction identical() hors execution", {
+verifier("T12 B1 fausse source de la table embarquée : rejeu rendu, sans refus ; ligne 16 cite clé, champ, valeur de la fiche (lu) et du catalogue installé (attendu), régime « identique » ; construction identical() hors execution", {
   r <- attrape(rejouer_fiche(BASE, fiche_tv("source", "ma source")))
   if (!inherits(r, "rejeu")) sprintf("condition %s : %s", class(r)[1L], conditionMessage(r))
-  else identical(ligne15(r), c("temoin_catalogue",
+  else identical(ligne16(r), c("temoin_catalogue",
                                sprintf("tv/source : « %s » (catalogue du package installé)", SOURCE_TV),
                                "tv/source : « ma source »", "différente : tables_reference/tv/source",
                                STATUT_REGIME[["identique"]])) &&
     identical(SOURCE_TV, "inst/extdata/tables/tv_88-90.provenance.dcf") &&
     identical(sans_execution(r$construction), sans_execution(X_TV))
 })
-verifier("T12 B1 contre-épreuve : le témoin « fiche » (ligne 12) nommait déjà le champ, sans ses valeurs ; ni la valeur de la fiche ni celle du catalogue n'y figurent", {
+verifier("T12 B1 contre-épreuve : le témoin « fiche » (ligne 13) nommait déjà le champ, sans ses valeurs ; ni la valeur de la fiche ni celle du catalogue n'y figurent", {
   b <- rejouer_fiche(BASE, fiche_tv("source", "ma source"))$bilan
-  identical(b$verdict[12L], "différente : tables_reference/tv/source") &&
+  identical(b$verdict[13L], "différente : tables_reference/tv/source") &&
     !any(grepl("ma source", b[12L, ], fixed = TRUE)) && !any(grepl(SOURCE_TV, b[12L, ], fixed = TRUE))
 })
 verifier("T12 B8 bornes : deux champs en écart (source, forme_origine) -> textes joints par « ; » dans l'ordre de CHAMPS_TABLE_FICHE, chemins par « , »", {
   r <- rejouer_fiche(BASE, fiche_tv("forme_origine", "qx", fiche_tv("source", "ma source")))
-  identical(ligne15(r)[2:4],
+  identical(ligne16(r)[2:4],
             c(sprintf("tv/source : « %s » (catalogue du package installé) ; tv/forme_origine : « lx » (catalogue du package installé)",
                       SOURCE_TV),
               "tv/source : « ma source » ; tv/forme_origine : « qx »",
               "différente : tables_reference/tv/source, tables_reference/tv/forme_origine"))
 })
-verifier("T12 B4 régime lu sur le verdict de la ligne 9 (verdict_chaines(), non identical()) : code identique, différent, NA, absent -> trois statuts", {
+verifier("T12 B4 régime lu sur le verdict de la ligne 10 (verdict_chaines(), non identical()) : code identique, différent, NA, absent -> trois statuts", {
   f <- fiche_tv("source", "ma source")
-  st <- function(...) { r <- rejouer_fiche(BASE, fiche_modifiee(..., f = f)); c(r$bilan$verdict[9L], r$bilan$statut[15L]) }
+  st <- function(...) { r <- rejouer_fiche(BASE, fiche_modifiee(..., f = f)); c(r$bilan$verdict[10L], r$bilan$statut[16L]) }
   identical(rbind(st(), st("empreintes/code" = FAUX_MD5), st("empreintes/code" = NA_character_), st("empreintes/code" = NULL)),
             rbind(c("identique", STATUT_REGIME[["identique"]]), c("différente", STATUT_REGIME[["differente"]]),
                   c("non déterminable", STATUT_REGIME[["non_determinable"]]),
                   c("non déterminable", STATUT_REGIME[["non_determinable"]])))
 })
-verifier("T12 B8 bornes : table importée de source modifiée -> ligne 12 « différente », ligne 15 « identique », sans comparaison au catalogue (hors de #267)", {
+verifier("T12 B8 bornes : table importée de source modifiée -> ligne 13 « différente », ligne 16 « identique », sans comparaison au catalogue (hors de #267)", {
   ti <- table_reference(data.frame(age = 0:110, sexe = "ensemble", qx = c(rep(0.01, 110L), 1)), "imp", "importee", "test")
   x <- construire_table(BASE, ROLES, PLAN_TV, tables_reference = list(tv = ti))
   f <- lire_fiche(ecrire_fiche(x$fiche)); f$tables_reference$tv$source <- "autre"
   r <- rejouer_fiche(BASE, f, list(tv = ti))
-  identical(r$bilan$verdict[12L], "différente : tables_reference/tv/source") &&
-    identical(ligne15(r)[4:5], c("identique", "comparaison exacte")) &&
-    identical(ligne15(r)[2L], "aucune métadonnée du catalogue opposée (aucune table de statut « embarquee »)")
+  identical(r$bilan$verdict[13L], "différente : tables_reference/tv/source") &&
+    identical(ligne16(r)[4:5], c("identique", "comparaison exacte")) &&
+    identical(ligne16(r)[2L], "aucune métadonnée du catalogue opposée (aucune table de statut « embarquee »)")
 })
 # Balayage de 23 formes altérées de source, forme_origine et parametres : les
 # dix-sept de l'avis (F7), dont quatre sous une valeur de même classe (chaîne
@@ -1193,13 +1213,13 @@ local({
     e <- if (!inherits(r, "rejeu")) sprintf("condition %s : %s", class(r)[1L], conditionMessage(r)) else {
       k <- cellules(r$bilan)
       chemin <- paste0("tables_reference/tv/", ch)
-      c(if (!identical(nrow(r$bilan), 15L)) "lignes",
-        if (!identical(ligne15(r), c("temoin_catalogue",
+      c(if (!identical(nrow(r$bilan), 16L)) "lignes",
+        if (!identical(ligne16(r), c("temoin_catalogue",
                                      sprintf("tv/%s : %s (catalogue du package installé)", ch, attendu_catalogue[[ch]]),
                                      sprintf("tv/%s : %s", ch, formes[[i]][[3L]]), paste("différente :", chemin),
-                                     STATUT_REGIME[["identique"]]))) "ligne 15",
-        # B2 : chaque chemin de la ligne 15 est cité par le témoin « fiche ».
-        if (!grepl(chemin, r$bilan$verdict[12L], fixed = TRUE)) "ligne 12 sans le chemin",
+                                     STATUT_REGIME[["identique"]]))) "ligne 16",
+        # B2 : chaque chemin de la ligne 16 est cité par le témoin « fiche ».
+        if (!grepl(chemin, r$bilan$verdict[13L], fixed = TRUE)) "ligne 13 sans le chemin",
         if (!identical(sans_execution(r$construction), sans_execution(X_TV))) "construction",
         if (!all(validUTF8(k)) || any(Encoding(k) == "bytes")) "cellule non UTF-8",
         if (any(grepl("[\n\v\f\r]", k, useBytes = TRUE))) "cellule sur plusieurs lignes",
@@ -1207,7 +1227,7 @@ local({
     }
     if (length(e)) ecarts <- c(ecarts, sprintf("forme %d (%s) : %s", i, ch, paste(e, collapse = ", ")))
   }
-  verifier("T12 B3, B2, B6 balayage de 23 formes : les dix-sept de l'avis (F7), dont quatre sous une valeur de même classe, et six propres au test, altérées de source, forme_origine et parametres : aucune erreur R, aucun refus ; ligne 15 au texte attendu (valeurs citées par la règle de #142) ; chemin cité aussi par la ligne 12 ; construction identical() hors execution ; cellules UTF-8 sur une ligne, write.csv() sans erreur",
+  verifier("T12 B3, B2, B6 balayage de 23 formes : les dix-sept de l'avis (F7), dont quatre sous une valeur de même classe, et six propres au test, altérées de source, forme_origine et parametres : aucune erreur R, aucun refus ; ligne 16 au texte attendu (valeurs citées par la règle de #142) ; chemin cité aussi par la ligne 13 ; construction identical() hors execution ; cellules UTF-8 sur une ligne, write.csv() sans erreur",
            if (length(formes) != 23L) "23 formes" else if (length(ecarts)) ecarts else TRUE)
 })
 verifier("T12 B6, B7 aucun refus nouveau : MENTIONS_RAPPORT au MD5 épinglé (MD5_MENTIONS_RAPPORT, voir l'historique en tête) et TEXTE_REJEU_FICHE inchangé (MD5 relevé à 8a81102)", {
@@ -1263,17 +1283,17 @@ local({
   CLE_CITEE <- entre(K)
   octets_egaux <- function(a, b) identical(charToRaw(a), charToRaw(b)) && identical(Encoding(a), "UTF-8")
 
-  verifier("T13 D1 clé « tv/forme_origine, tables_reference/tv » (table embarquée), source altérée : lignes 12 et 15 citent la clé entre « … », un seul champ en écart ; statut « identique » (régime) ; construction identical() hors execution", {
+  verifier("T13 D1 clé « tv/forme_origine, tables_reference/tv » (table embarquée), source altérée : lignes 13 et 16 citent la clé entre « … », un seul champ en écart ; statut « identique » (régime) ; construction identical() hors execution", {
     r <- attrape(rejouer_fiche(BASE, fiche_k("source", "ma source")))
     if (!inherits(r, "rejeu")) sprintf("condition %s : %s", class(r)[1L], conditionMessage(r))
     else {
       b <- r$bilan
       v <- paste0("différente : tables_reference/", CLE_CITEE, "/source")
-      octets_egaux(b$verdict[12L], v) && octets_egaux(b$verdict[15L], v) &&
-        octets_egaux(b$lu[15L], paste0(CLE_CITEE, "/source : ", GA, " ma source ", GF)) &&
-        octets_egaux(b$attendu[15L], paste0(CLE_CITEE, "/source : ", GA, " ", SOURCE_TV, " ", GF,
+      octets_egaux(b$verdict[13L], v) && octets_egaux(b$verdict[16L], v) &&
+        octets_egaux(b$lu[16L], paste0(CLE_CITEE, "/source : ", GA, " ma source ", GF)) &&
+        octets_egaux(b$attendu[16L], paste0(CLE_CITEE, "/source : ", GA, " ", SOURCE_TV, " ", GF,
                                             " (catalogue du package installé)")) &&
-        identical(b$statut[15L], STATUT_REGIME[["identique"]]) && identical(nrow(b), 15L) &&
+        identical(b$statut[16L], STATUT_REGIME[["identique"]]) && identical(nrow(b), 16L) &&
         identical(sans_execution(r$construction), sans_execution(X_K))
     }
   })
@@ -1283,42 +1303,42 @@ local({
       octets_egaux(b$attendu[8L], paste0(CLE_CITEE, " : ", EMP_K, " (relue dans le package)")) &&
       identical(b$verdict[8L], "conforme")
   })
-  verifier("T13 D2 fiche intacte de clé K : ligne 15 « identique », textes de la clé citée entre « … » (clé intacte)", {
+  verifier("T13 D2 fiche intacte de clé K : ligne 16 « identique », textes de la clé citée entre « … » (clé intacte)", {
     b <- rejouer_fiche(BASE, FICHE_K)$bilan
     identical(b$verdict, VERDICTS_SUCCES) &&
-      octets_egaux(b$attendu[15L], paste0(CLE_CITEE, " : métadonnées du catalogue du package installé")) &&
-      octets_egaux(b$lu[15L], paste0(CLE_CITEE, " : métadonnées de la fiche"))
+      octets_egaux(b$attendu[16L], paste0(CLE_CITEE, " : métadonnées du catalogue du package installé")) &&
+      octets_egaux(b$lu[16L], paste0(CLE_CITEE, " : métadonnées de la fiche"))
   })
-  verifier("T13 D3 clé ordinaire « tv », source et forme_origine altérées : textes inchangés (clé nue), verdicts des lignes 12 et 15 à deux chemins ; lignes 8 et 15 comme avant #298", {
+  verifier("T13 D3 clé ordinaire « tv », source et forme_origine altérées : textes inchangés (clé nue), verdicts des lignes 13 et 16 à deux chemins ; lignes 8 et 16 comme avant #298", {
     f <- fiche_tv("forme_origine", "qx", fiche_tv("source", "ma source"))
     b <- rejouer_fiche(BASE, f)$bilan
     emp <- f$tables_reference$tv$empreinte
     v <- "différente : tables_reference/tv/source, tables_reference/tv/forme_origine"
-    identical(b$verdict[12L], v) && identical(b$verdict[15L], v) &&
+    identical(b$verdict[13L], v) && identical(b$verdict[16L], v) &&
       identical(b$lu[8L], paste0("tv : ", emp)) && identical(b$attendu[8L], paste0("tv : ", emp, " (relue dans le package)")) &&
-      identical(b$lu[15L], "tv/source : « ma source » ; tv/forme_origine : « qx »") &&
-      identical(b$attendu[15L],
+      identical(b$lu[16L], "tv/source : « ma source » ; tv/forme_origine : « qx »") &&
+      identical(b$attendu[16L],
                 sprintf("tv/source : « %s » (catalogue du package installé) ; tv/forme_origine : « lx » (catalogue du package installé)",
                         SOURCE_TV))
   })
-  verifier("T13 D4 table importée sous la clé K, source altérée, table reçue sous K : ligne 12 cite la clé entre « … » ; ligne 8 se termine par « (reçue) » ; ligne 15 « identique »", {
+  verifier("T13 D4 table importée sous la clé K, source altérée, table reçue sous K : ligne 13 cite la clé entre « … » ; ligne 8 se termine par « (reçue) » ; ligne 16 « identique »", {
     ti <- table_reference(data.frame(age = 0:110, sexe = "ensemble", qx = c(rep(0.01, 110L), 1)), "imp", "importee", "test")
     tk <- setNames(list(ti), K)
     x <- construire_table(BASE, ROLES, PLAN_K, tables_reference = tk)
     f <- lire_fiche(ecrire_fiche(x$fiche)); f$tables_reference[[K]]$source <- "autre"
     r <- attrape(rejouer_fiche(BASE, f, tk))
     if (!inherits(r, "rejeu")) sprintf("condition %s : %s", class(r)[1L], conditionMessage(r))
-    else octets_egaux(r$bilan$verdict[12L], paste0("différente : tables_reference/", CLE_CITEE, "/source")) &&
+    else octets_egaux(r$bilan$verdict[13L], paste0("différente : tables_reference/", CLE_CITEE, "/source")) &&
       endsWith(r$bilan$attendu[8L], " (reçue)") && startsWith(r$bilan$attendu[8L], paste0(CLE_CITEE, " : ")) &&
-      identical(r$bilan$verdict[15L], "identique")
+      identical(r$bilan$verdict[16L], "identique")
   })
-  verifier("T13 D5 noms libres de la fiche : plateforme « blas, lapack » (ligne 11) et champ de premier niveau « graine/x » (ligne 12) cités entre « … »", {
+  verifier("T13 D5 noms libres de la fiche : plateforme « blas, lapack » (ligne 12) et champ de premier niveau « graine/x » (ligne 13) cités entre « … »", {
     fb <- FICHE; z <- fb$plateforme; z[["blas, lapack"]] <- "y"; fb$plateforme <- z
     fg <- FICHE; fg[["graine/x"]] <- "1"
     rb <- attrape(rejouer_fiche(BASE, fb)); rg <- attrape(rejouer_fiche(BASE, fg))
     if (!inherits(rb, "rejeu") || !inherits(rg, "rejeu")) "rejeu non rendu"
-    else octets_egaux(rb$bilan$verdict[11L], paste0("différente : ", entre("blas, lapack"), " (absent de la fiche rendue)")) &&
-      octets_egaux(rg$bilan$verdict[12L], paste0("différente : ", entre("graine/x"), " (absent de la fiche rendue)"))
+    else octets_egaux(rb$bilan$verdict[12L], paste0("différente : ", entre("blas, lapack"), " (absent de la fiche rendue)")) &&
+      octets_egaux(rg$bilan$verdict[13L], paste0("différente : ", entre("graine/x"), " (absent de la fiche rendue)"))
   })
   verifier("T13 D6 verdict_chemins() appelée directement : notation <U+000B> tapée citée entre « … » et <U+003C>, caractère de contrôle neutralisé nu, « et » en <U+00AB> et <U+00BB>, espace de tête, « x : y ; z » ; nom bytes sous le repère seul", {
     vc <- function(nom) tablexp:::verdict_chemins(setNames(list(1), nom), setNames(list(2), nom), "fiche")
@@ -1367,22 +1387,22 @@ local({
       !grepl(GA, cs(by), fixed = TRUE) && identical(cs(character(0)), character(0)) &&
       identical(cs(c("tv", "a/b")), c("tv", paste0(GA, " a/b ", GF)))
   })
-  verifier("T13 D8 aucun refus nouveau, résultats inchangés : MENTIONS_RAPPORT au MD5 épinglé (MD5_MENTIONS_RAPPORT, voir l'historique en tête) et TEXTE_REJEU_FICHE inchangé (MD5 relevé à 8a81102) ; fiche de clé K construite et rejouée sans refus ; bilan à 15 lignes", {
+  verifier("T13 D8 aucun refus nouveau, résultats inchangés : MENTIONS_RAPPORT au MD5 épinglé (MD5_MENTIONS_RAPPORT, voir l'historique en tête) et TEXTE_REJEU_FICHE inchangé (MD5 relevé à 8a81102) ; fiche de clé K construite et rejouée sans refus ; bilan à 16 lignes", {
     o <- function(x) tablexp:::md5_octets(charToRaw(enc2utf8(paste(x, collapse = "\n"))))
     m <- tablexp:::MENTIONS_RAPPORT
     r <- attrape(rejouer_fiche(BASE, fiche_k("forme_origine", "qx", fiche_k("source", "ma source"))))
     identical(c(o(c(names(m), unname(m))), o(tablexp:::TEXTE_REJEU_FICHE)),
               c(MD5_MENTIONS_RAPPORT, MD5_TEXTE_REJEU_FICHE)) &&
-      inherits(r, "rejeu") && identical(nrow(r$bilan), 15L) &&
-      identical(r$bilan$verdict[12L],
+      inherits(r, "rejeu") && identical(nrow(r$bilan), 16L) &&
+      identical(r$bilan$verdict[13L],
                 paste0("différente : tables_reference/", CLE_CITEE, "/source, tables_reference/", CLE_CITEE, "/forme_origine")) &&
-      identical(r$bilan$verdict[15L], r$bilan$verdict[12L])
+      identical(r$bilan$verdict[16L], r$bilan$verdict[13L])
   })
-  verifier("T13 D9 fiche de version 7 à clé « / », intacte (texte écrit par ecrire_fiche(), que #298 ne touche pas) : se rejoue sans refus ; seuls les textes des lignes 8 et 15 portent la clé citée ; les autres cellules lu et attendu sont celles d'une clé ordinaire (hors ligne 13, empreinte du résultat : le plan cite une autre clé)", {
+  verifier("T13 D9 fiche de version 7 à clé « / », intacte (texte écrit par ecrire_fiche(), que #298 ne touche pas) : se rejoue sans refus ; seuls les textes des lignes 8 et 16 portent la clé citée ; les autres cellules lu et attendu sont celles d'une clé ordinaire (hors ligne 14, empreinte du résultat : le plan cite une autre clé)", {
     r <- attrape(rejouer_fiche(BASE, FICHE_K))
-    inherits(r, "rejeu") && identical(r$bilan$verdict, VERDICTS_SUCCES) && identical(r$bilan$statut[1:14], STATUTS[1:14]) &&
-      identical(r$bilan$lu[-c(8L, 13L, 15L)], R_TV$bilan$lu[-c(8L, 13L, 15L)]) &&
-      identical(r$bilan$attendu[-c(8L, 13L, 15L)], R_TV$bilan$attendu[-c(8L, 13L, 15L)])
+    inherits(r, "rejeu") && identical(r$bilan$verdict, VERDICTS_SUCCES) && identical(r$bilan$statut[1:15], STATUTS[1:15]) &&
+      identical(r$bilan$lu[-c(8L, 14L, 16L)], R_TV$bilan$lu[-c(8L, 14L, 16L)]) &&
+      identical(r$bilan$attendu[-c(8L, 14L, 16L)], R_TV$bilan$attendu[-c(8L, 14L, 16L)])
   })
 })
 
@@ -1399,37 +1419,38 @@ local({
   MOTIF <- " » (forme invalide : empreinte MD5 de 32 caractères hexadécimaux minuscules attendue)"
   invalide <- function(s) paste0("« ", s, MOTIF)
   md5 <- X$fiche$empreintes$resultat
-  ligne <- c(code = 9L, resultat = 13L)
-  VERDICTS_FERMES <- c("conforme", "identique", "différente", "non déterminable", "non vérifiée")
+  ligne <- c(code = 10L, resultat = 14L)
+  VERDICTS_FERMES <- c("conforme", "sans objet (fiche$decalages_age NULL)", "identique", "différente", "non déterminable",
+                       "non vérifiée")
   STATUTS_FERMES <- c(unique(STATUTS), unname(STATUT_REGIME))
   # Fiche f dont empreintes/<champ> vaut v (NULL retire le champ).
   empreinte_posee <- function(f, champ, v) {
     if (is.null(v)) f$empreintes[[champ]] <- NULL else f$empreintes[champ] <- list(v)
     f
   }
-  ferme <- function(b) nrow(b) == 15L && all(b$verdict %in% VERDICTS_FERMES | startsWith(b$verdict, "différente : ")) &&
+  ferme <- function(b) nrow(b) == 16L && all(b$verdict %in% VERDICTS_FERMES | startsWith(b$verdict, "différente : ")) &&
     all(b$statut %in% STATUTS_FERMES)
 
-  verifier("T14 C1 empreintes/resultat « zz » : rejeu rendu sans refus ; ligne 13 « non déterminable », lu cité avec le motif, statut inchangé ; lignes 9 à 12 « identique » ; construction identical() hors execution", {
+  verifier("T14 C1 empreintes/resultat « zz » : rejeu rendu sans refus ; ligne 14 « non déterminable », lu cité avec le motif, statut inchangé ; lignes 10 à 13 « identique » ; construction identical() hors execution", {
     r <- attrape(rejouer_fiche(BASE, fiche_modifiee("empreintes/resultat" = "zz")))
     if (!inherits(r, "rejeu")) sprintf("condition %s : %s", class(r)[1L], conditionMessage(r))
-    else identical(r$bilan$verdict[13L], "non déterminable") &&
-      identical(r$bilan$lu[13L], "« zz » (forme invalide : empreinte MD5 de 32 caractères hexadécimaux minuscules attendue)") &&
-      identical(r$bilan$verdict[9:12], rep("identique", 4L)) &&
-      identical(r$bilan$statut[13L], "témoin, même machine seulement") &&
-      identical(r$bilan$attendu[13L], md5) && ferme(r$bilan) &&
+    else identical(r$bilan$verdict[14L], "non déterminable") &&
+      identical(r$bilan$lu[14L], "« zz » (forme invalide : empreinte MD5 de 32 caractères hexadécimaux minuscules attendue)") &&
+      identical(r$bilan$verdict[10:13], rep("identique", 4L)) &&
+      identical(r$bilan$statut[14L], "témoin, même machine seulement") &&
+      identical(r$bilan$attendu[14L], md5) && ferme(r$bilan) &&
       identical(sans_execution(r$construction), sans_execution(X))
   })
-  verifier("T14 C2 empreintes/code « zz » : ligne 9 « non déterminable », lu cité avec le motif, statut et attendu inchangés ; ligne 13 « identique »", {
+  verifier("T14 C2 empreintes/code « zz » : ligne 10 « non déterminable », lu cité avec le motif, statut et attendu inchangés ; ligne 14 « identique »", {
     b <- rejouer_fiche(BASE, fiche_modifiee("empreintes/code" = "zz"))$bilan
-    identical(b$verdict[9L], "non déterminable") && identical(b$lu[9L], invalide("zz")) &&
-      identical(b$verdict[13L], "identique") && identical(b$statut[9L], "exacte ; sans rôle de sécurité") &&
-      identical(b$attendu[9L], EMPREINTE_CODE) && ferme(b)
+    identical(b$verdict[10L], "non déterminable") && identical(b$lu[10L], invalide("zz")) &&
+      identical(b$verdict[14L], "identique") && identical(b$statut[10L], "exacte ; sans rôle de sécurité") &&
+      identical(b$attendu[10L], EMPREINTE_CODE) && ferme(b)
   })
-  verifier("T14 C3 régime : empreintes/code « zz », source de la table embarquée altérée -> statut de la ligne 15 « non déterminable » ; verdict de la ligne 15 inchangé", {
+  verifier("T14 C3 régime : empreintes/code « zz », source de la table embarquée altérée -> statut de la ligne 16 « non déterminable » ; verdict de la ligne 16 inchangé", {
     b <- rejouer_fiche(BASE, fiche_modifiee("empreintes/code" = "zz", f = fiche_tv("source", "ma source")))$bilan
-    identical(b$statut[15L], STATUT_REGIME[["non_determinable"]]) &&
-      identical(b$verdict[15L], "différente : tables_reference/tv/source") && ferme(b)
+    identical(b$statut[16L], STATUT_REGIME[["non_determinable"]]) &&
+      identical(b$verdict[16L], "différente : tables_reference/tv/source") && ferme(b)
   })
   lat <- "zz\xe9"; Encoding(lat) <- "latin1"
   by <- "\xe9t\xe9"; Encoding(by) <- "bytes"
@@ -1495,7 +1516,7 @@ local({
 #     à la main (textes, verdicts) ; identité exacte (construction rejouée
 #     identical() hors execution). Lignes 9, 13 et 15 : toute chaîne entre
 #     « … », « < », « et » d'une valeur écrits <U+003C>, <U+00AB>, <U+00BB> ;
-#     lignes 6 et 14 : k = 1 nue sauf caractère réservé, mot NA, NULL,
+#     lignes 6 et 15 : k = 1 nue sauf caractère réservé, mot NA, NULL,
 #     absente ou chaîne NA(, NA)+ (motif réservé, C1 de l'audit de #307) ;
 #     k >= 2, chaque élément entre « … », NA nu. Littéraux non ASCII par
 #     \u00XX ou intToUtf8().
@@ -1528,9 +1549,9 @@ local({
     r$bilan
   }
   nd <- "non d\u00e9terminable"
-  code <- function(v) cellule(empreinte_posee(FICHE, "code", v), 9L)
+  code <- function(v) cellule(empreinte_posee(FICHE, "code", v), 10L)
 
-  verifier("T15 #307-T1 empreintes/code \u00e0 guillemets et motif tap\u00e9s : ligne 9 cit\u00e9e d'une seule pi\u00e8ce, \u00ab et \u00bb de la valeur en <U+00BB>, <U+00AB> ; contre-\u00e9preuve \u00ab x \u00bb inchang\u00e9e ; \u00ab non d\u00e9terminable \u00bb dans les deux cas", {
+  verifier("T15 #307-T1 empreintes/code \u00e0 guillemets et motif tap\u00e9s : ligne 10 cit\u00e9e d'une seule pi\u00e8ce, \u00ab et \u00bb de la valeur en <U+00BB>, <U+00AB> ; contre-\u00e9preuve \u00ab x \u00bb inchang\u00e9e ; \u00ab non d\u00e9terminable \u00bb dans les deux cas", {
     a <- code(paste0("x ", GF, MOTIF, " ", GA, " y")); b <- code("x")
     octets_egaux(a[["lu"]], paste0(entre(paste0("x <U+00BB>", MOTIF, " <U+00AB> y")), MOTIF)) &&
       octets_egaux(b[["lu"]], paste0(entre("x"), MOTIF)) && identical(unname(c(a[["verdict"]], b[["verdict"]])), c(nd, nd))
@@ -1543,22 +1564,22 @@ local({
                                                              identical(c[["verdict"]], nd) }, NA)
     if (all(ok)) TRUE else sprintf("cas %s en \u00e9cart", paste(which(!ok), collapse = ", "))
   })
-  verifier("T15 #307-T5 empreintes/resultat \u00ab \u00ab z \u00bb \u00bb : ligne 13 \u00ab <U+00AB> z <U+00BB> \u00bb ; \u00ab zz \u00bb inchang\u00e9e", {
-    a <- cellule(empreinte_posee(FICHE, "resultat", paste0(GA, " z ", GF)), 13L)
-    b <- cellule(empreinte_posee(FICHE, "resultat", "zz"), 13L)
+  verifier("T15 #307-T5 empreintes/resultat \u00ab \u00ab z \u00bb \u00bb : ligne 14 \u00ab <U+00AB> z <U+00BB> \u00bb ; \u00ab zz \u00bb inchang\u00e9e", {
+    a <- cellule(empreinte_posee(FICHE, "resultat", paste0(GA, " z ", GF)), 14L)
+    b <- cellule(empreinte_posee(FICHE, "resultat", "zz"), 14L)
     octets_egaux(a[["lu"]], paste0(entre("<U+00AB> z <U+00BB>"), MOTIF)) && octets_egaux(b[["lu"]], paste0(entre("zz"), MOTIF)) &&
       identical(unname(c(a[["verdict"]], b[["verdict"]])), c(nd, nd))
   })
-  verifier("T15 #307-T6 source \u00ab a \u00bb ; tv/forme_origine : \u00ab b \u00bb en une seule valeur : ligne 15 distincte de source \u00ab a \u00bb et forme_origine \u00ab b \u00bb (inchang\u00e9e) ; verdicts distincts", {
-    a <- cellule(fiche_tv("source", paste0("a ", GF, " ; tv/forme_origine : ", GA, " b")), 15L)
-    b <- cellule(fiche_tv("forme_origine", "b", fiche_tv("source", "a")), 15L)
+  verifier("T15 #307-T6 source \u00ab a \u00bb ; tv/forme_origine : \u00ab b \u00bb en une seule valeur : ligne 16 distincte de source \u00ab a \u00bb et forme_origine \u00ab b \u00bb (inchang\u00e9e) ; verdicts distincts", {
+    a <- cellule(fiche_tv("source", paste0("a ", GF, " ; tv/forme_origine : ", GA, " b")), 16L)
+    b <- cellule(fiche_tv("forme_origine", "b", fiche_tv("source", "a")), 16L)
     octets_egaux(a[["lu"]], paste0("tv/source : ", entre("a <U+00BB> ; tv/forme_origine : <U+00AB> b"))) &&
       octets_egaux(b[["lu"]], paste0("tv/source : ", entre("a"), " ; tv/forme_origine : ", entre("b"))) &&
       !identical(a[["lu"]], b[["lu"]]) && identical(a[["verdict"]], "diff\u00e9rente : tables_reference/tv/source") &&
       identical(b[["verdict"]], "diff\u00e9rente : tables_reference/tv/source, tables_reference/tv/forme_origine")
   })
   verifier("T15 #307-T7 et T8 source : notation <U+0001> et rep\u00e8re bytes tap\u00e9s cit\u00e9es par <U+003C>, distinctes de \\001 et d'une cha\u00eene bytes (inchang\u00e9es)", {
-    s <- function(v) cellule(fiche_tv("source", v), 15L)[["lu"]]
+    s <- function(v) cellule(fiche_tv("source", v), 16L)[["lu"]]
     octets_egaux(s("<U+0001>"), paste0("tv/source : ", entre("<U+003C>U+0001>"))) &&
       octets_egaux(s("\001"), paste0("tv/source : ", entre("<U+0001>"))) &&
       octets_egaux(s(REPERE), paste0("tv/source : ", entre("<U+003C>cha\u00eene d'encodage bytes>"))) &&
@@ -1567,27 +1588,27 @@ local({
   verifier("T15 #307-T9 textes inchang\u00e9s, deux \u00e0 deux distincts : code NA, \u00ab NA \u00bb, absente, \u00ab absente \u00bb, vide, 1, \u00ab illisible (double\u2026) \u00bb ; source NA, \u00ab NA \u00bb, absente, \u00ab absente \u00bb, vide ; parametres list(a = 1) et \u00ab illisible (list\u2026) \u00bb", {
     lc <- vapply(list(NA_character_, "NA", NULL, "absente", "", 1, "illisible (double de longueur 1)"),
                  function(v) code(v)[["lu"]], "")
-    ls <- vapply(list(NA_character_, "NA", NULL, "absente", ""), function(v) cellule(fiche_tv("source", v), 15L)[["lu"]], "")
+    ls <- vapply(list(NA_character_, "NA", NULL, "absente", ""), function(v) cellule(fiche_tv("source", v), 16L)[["lu"]], "")
     lp <- vapply(list(list(a = 1), "illisible (list de longueur 1)"),
-                 function(v) cellule(fiche_tv("parametres", v), 15L)[["lu"]], "")
+                 function(v) cellule(fiche_tv("parametres", v), 16L)[["lu"]], "")
     identical(lc, c("NA", paste0(entre("NA"), MOTIF), "absente", paste0(entre("absente"), MOTIF), paste0(entre(""), MOTIF),
                     "illisible (double de longueur 1)", paste0(entre("illisible (double de longueur 1)"), MOTIF))) &&
       identical(ls, paste0("tv/source : ", c("NA", entre("NA"), "absente", entre("absente"), entre("")))) &&
       identical(lp, paste0("tv/parametres : ", c("illisible (list de longueur 1)", entre("illisible (list de longueur 1)")))) &&
       !anyDuplicated(lc) && !anyDuplicated(ls) && !anyDuplicated(lp)
   })
-  verifier("T15 #307-T10 fiches ordinaires : FICHE, FICHE_TV, provenance d'un et de deux fichiers, sans provenance : cellules des lignes 6, 9, 13, 14 et 15 inchang\u00e9es ; verdicts de succ\u00e8s", {
+  verifier("T15 #307-T10 fiches ordinaires : FICHE, FICHE_TV, provenance d'un et de deux fichiers, sans provenance : cellules des lignes 6, 10, 14, 15 et 16 inchang\u00e9es ; verdicts de succ\u00e8s", {
     b1 <- bilan_provenance("base.csv"); b2 <- bilan_provenance(c("a.csv", "b.csv"))
     ok_verdicts <- all(vapply(list(R0$bilan, R_TV$bilan, b1, b2), function(b) identical(b$verdict, VERDICTS_SUCCES), NA))
     ok_verdicts && endsWith(R0$bilan$lu[6L], "; provenance : NULL") && endsWith(b1$lu[6L], "; provenance : base.csv") &&
       octets_egaux(b2$lu[6L], sub("base.csv$", paste0(entre("a.csv"), ", ", entre("b.csv")), b1$lu[6L])) &&
-      identical(R0$bilan$lu[c(9L, 13L, 14L)], c(EMPREINTE_CODE, X$fiche$empreintes$resultat, "NA")) &&
-      identical(c(b1$lu[14L], b2$lu[14L]), c(FAUX_MD5, paste0(entre(FAUX_MD5), ", ", entre(FAUX_MD5)))) &&
-      identical(R0$bilan$lu[15L], "aucune table de statut \u00ab embarquee \u00bb dans fiche/tables_reference") &&
-      identical(R_TV$bilan$lu[15L], "tv : m\u00e9tadonn\u00e9es de la fiche") &&
-      identical(R_TV$bilan$lu[c(9L, 13L, 14L)], c(EMPREINTE_CODE, X_TV$fiche$empreintes$resultat, "NA"))
+      identical(R0$bilan$lu[c(10L, 14L, 15L)], c(EMPREINTE_CODE, X$fiche$empreintes$resultat, "NA")) &&
+      identical(c(b1$lu[15L], b2$lu[15L]), c(FAUX_MD5, paste0(entre(FAUX_MD5), ", ", entre(FAUX_MD5)))) &&
+      identical(R0$bilan$lu[16L], "aucune table de statut \u00ab embarquee \u00bb dans fiche/tables_reference") &&
+      identical(R_TV$bilan$lu[16L], "tv : m\u00e9tadonn\u00e9es de la fiche") &&
+      identical(R_TV$bilan$lu[c(10L, 14L, 15L)], c(EMPREINTE_CODE, X_TV$fiche$empreintes$resultat, "NA"))
   })
-  fichier <- function(v) cellule(empreinte_posee(FICHE, "fichier", v), 14L)
+  fichier <- function(v) cellule(empreinte_posee(FICHE, "fichier", v), 15L)
   verifier("T15 #307-T12 et T13 empreintes/fichier \u00ab NA \u00bb, \u00ab absente \u00bb, \u00ab NULL \u00bb entre \u00ab \u2026 \u00bb ; NA et champ absent inchang\u00e9s (NA, absente) ; verdict \u00ab non v\u00e9rifi\u00e9e \u00bb", {
     l <- lapply(list("NA", NA_character_, "absente", "NULL", NULL), fichier)
     identical(vapply(l, `[[`, "", "lu"), c(entre("NA"), "NA", entre("absente"), entre("NULL"), "absente")) &&
@@ -1616,7 +1637,7 @@ local({
     v <- c("NA, NA, a", "a, NA, NA", "NA,NA", "a, NA")
     identical(vapply(v, function(x) fichier(x)[["lu"]], "", USE.NAMES = FALSE), v)
   })
-  verifier("T15 #307-C1 m\u00e9langes de la ligne 14 : c(a, NA), \u00ab \u00ab a \u00bb, NA \u00bb, c(NA, a), \u00ab NA, \u00ab a \u00bb \u00bb deux \u00e0 deux distincts", {
+  verifier("T15 #307-C1 m\u00e9langes de la ligne 15 : c(a, NA), \u00ab \u00ab a \u00bb, NA \u00bb, c(NA, a), \u00ab NA, \u00ab a \u00bb \u00bb deux \u00e0 deux distincts", {
     l <- vapply(list(c("a", NA), paste0(entre("a"), ", NA"), c(NA, "a"), paste0("NA, ", entre("a"))),
                 function(v) fichier(v)[["lu"]], "")
     identical(l, c(paste0(entre("a"), ", NA"), entre("<U+00AB> a <U+00BB>, NA"),
@@ -1629,7 +1650,7 @@ local({
       endsWith(l[3L], "; provenance : x,y.csv") &&
       endsWith(l[4L], paste0("; provenance : ", entre("x,y.csv"), ", ", entre("a b.csv"))) && !anyDuplicated(l)
   })
-  verifier("T15 #307-T18 empreintes/fichier \u00ab abc \u00bb (forme quelconque) : ligne 14 nue, sans motif de forme ; \u00ab non v\u00e9rifi\u00e9e \u00bb", {
+  verifier("T15 #307-T18 empreintes/fichier \u00ab abc \u00bb (forme quelconque) : ligne 15 nue, sans motif de forme ; \u00ab non v\u00e9rifi\u00e9e \u00bb", {
     identical(unname(fichier("abc")), c("abc", "non v\u00e9rifi\u00e9e"))
   })
   verifier("T15 #307 citer_chaine() appel\u00e9e directement : contextes segment, valeur_isolee, toujours ; mots et motifs r\u00e9serv\u00e9s propres au contexte (option M ; C1) ; pr\u00e9fixe \u00ab illisible ( \u00bb ; espace de t\u00eate ou de queue ; cha\u00eene vide nue hors \u00ab toujours \u00bb ; NA \u00e9crit \u00ab NA \u00bb, nu (cha\u00eene, #305)", {
@@ -1661,7 +1682,7 @@ local({
   })
 })
 
-# --- T16 : noms et valeurs des paires des lignes 10 et 11 ; NA, "" et « NA »
+# --- T16 : noms et valeurs des paires des lignes 11 et 12 ; NA, "" et « NA »
 #     dans un segment, un nom et une valeur (#305 ; volet du rejeu de #302 ;
 #     spécifications d'actuary-approfondi Q2, cellules P1 à P9, et Q3,
 #     cellules N1 à N12 ; M526 ; ADR 0012, annotation du 17/11/2026, point
@@ -1686,43 +1707,43 @@ local({
   val_r <- function(v, f = FICHE) { f$versions["R"] <- list(v); f }
   versions_ent <- function(v, f = FICHE) { f["versions"] <- list(v); f }
   plat_plus <- function(nom, v, f = FICHE) { f$plateforme <- c(f$plateforme, setNames(list(v), nom)); f }
-  lu10 <- function(f) bilan_de(f)$lu[10L]
+  lu11 <- function(f) bilan_de(f)$lu[11L]
   RV <- FICHE$versions$R
   PRE <- paste0("tablexp=", FICHE$versions$tablexp, " ; ")
   paires_nues <- function(l) paste(names(l), unlist(l), sep = "=", collapse = " ; ")
 
   verifier("T16 #305 préalable : versions de la fiche nommées tablexp, R (position 2 : R)",
            identical(names(FICHE$versions), c("tablexp", "R")))
-  verifier("T16 #305-P1 nom 2 « a=b ; c » : ligne 10 « « a=b ; c »=R version … » (nom cité, « = » séparateur du contexte nom de paire)", {
-    l <- lu10(nom2("a=b ; c"))
+  verifier("T16 #305-P1 nom 2 « a=b ; c » : ligne 11 « « a=b ; c »=R version … » (nom cité, « = » séparateur du contexte nom de paire)", {
+    l <- lu11(nom2("a=b ; c"))
     octets_egaux(l, paste0(PRE, entre("a=b ; c"), "=", RV)) && saine(l)
   })
-  verifier("T16 #305-P1 nom 2 « a=b » (seul séparateur « = ») : ligne 10 « « a=b »=R version … » ; verdict 10 « différente : R (absent de la fiche reçue), a=b (absent de la fiche rendue) », segment nu (Q2, « Conséquence visible »)", {
+  verifier("T16 #305-P1 nom 2 « a=b » (seul séparateur « = ») : ligne 11 « « a=b »=R version … » ; verdict 11 « différente : R (absent de la fiche reçue), a=b (absent de la fiche rendue) », segment nu (Q2, « Conséquence visible »)", {
     b <- bilan_de(nom2("a=b"))
-    octets_egaux(b$lu[10L], paste0(PRE, entre("a=b"), "=", RV)) && saine(b$lu[10L]) &&
-      octets_egaux(b$verdict[10L], paste0(d, "R (absent de la fiche re\u00e7ue), a=b (absent de la fiche rendue)"))
+    octets_egaux(b$lu[11L], paste0(PRE, entre("a=b"), "=", RV)) && saine(b$lu[11L]) &&
+      octets_egaux(b$verdict[11L], paste0(d, "R (absent de la fiche re\u00e7ue), a=b (absent de la fiche rendue)"))
   })
-  verifier("T16 #305-P2 valeur R « b ; c=d » : ligne 10 « R=« b ; c=d » »", {
-    l <- lu10(val_r("b ; c=d"))
+  verifier("T16 #305-P2 valeur R « b ; c=d » : ligne 11 « R=« b ; c=d » »", {
+    l <- lu11(val_r("b ; c=d"))
     octets_egaux(l, paste0(PRE, "R=", entre("b ; c=d"))) && saine(l)
   })
-  verifier("T16 #305-P3 plateforme + nom « a=b ; c » de valeur d, ou + nom a de valeur « b ; c=d » : deux lignes 11 distinctes (identiques avant #305)", {
-    l11 <- bilan_de(FICHE)$lu[11L]
-    a <- bilan_de(plat_plus("a=b ; c", "d"))$lu[11L]; b <- bilan_de(plat_plus("a", "b ; c=d"))$lu[11L]
-    octets_egaux(a, paste0(l11, " ; ", entre("a=b ; c"), "=d")) &&
-      octets_egaux(b, paste0(l11, " ; a=", entre("b ; c=d"))) && !identical(a, b) && saine(a) && saine(b)
+  verifier("T16 #305-P3 plateforme + nom « a=b ; c » de valeur d, ou + nom a de valeur « b ; c=d » : deux lignes 12 distinctes (identiques avant #305)", {
+    l12 <- bilan_de(FICHE)$lu[12L]
+    a <- bilan_de(plat_plus("a=b ; c", "d"))$lu[12L]; b <- bilan_de(plat_plus("a", "b ; c=d"))$lu[12L]
+    octets_egaux(a, paste0(l12, " ; ", entre("a=b ; c"), "=d")) &&
+      octets_egaux(b, paste0(l12, " ; a=", entre("b ; c=d"))) && !identical(a, b) && saine(a) && saine(b)
   })
   verifier("T16 #305-P4 nom 2 « <U+0001> » tapé cité « « <U+003C>U+0001> » » ; contre-épreuve : caractère de contrôle \\001 neutralisé nu <U+0001> (inchangé)", {
-    octets_egaux(lu10(nom2("<U+0001>")), paste0(PRE, entre("<U+003C>U+0001>"), "=", RV)) &&
-      octets_egaux(lu10(nom2("\001")), paste0(PRE, "<U+0001>=", RV))
+    octets_egaux(lu11(nom2("<U+0001>")), paste0(PRE, entre("<U+003C>U+0001>"), "=", RV)) &&
+      octets_egaux(lu11(nom2("\001")), paste0(PRE, "<U+0001>=", RV))
   })
   verifier("T16 #305-P5 nom 2 «  R » (espace de tête) et nom 2 à guillemets : cités, guillemets du nom en <U+00AB>, <U+00BB>", {
-    octets_egaux(lu10(nom2(" R")), paste0(PRE, entre(" R"), "=", RV)) &&
-      octets_egaux(lu10(nom2(paste0(GA, " x ", GF))), paste0(PRE, entre("<U+00AB> x <U+00BB>"), "=", RV))
+    octets_egaux(lu11(nom2(" R")), paste0(PRE, entre(" R"), "=", RV)) &&
+      octets_egaux(lu11(nom2(paste0(GA, " x ", GF))), paste0(PRE, entre("<U+00AB> x <U+00BB>"), "=", RV))
   })
   verifier("T16 #305-P6 valeur R « absente », « illisible (… », repère bytes tapé, à guillemets : entre « … » ; contre-épreuves NULL, 1 et chaîne bytes nues (inchangées)", {
     l <- vapply(list("absente", "illisible (double de longueur 1)", REPERE, paste0(GA, " v ", GF), NULL, 1, by("\xe9t\xe9")),
-                function(v) lu10(val_r(v)), "")
+                function(v) lu11(val_r(v)), "")
     attendus <- paste0(PRE, "R=", c(entre("absente"), entre("illisible (double de longueur 1)"),
                                     entre("<U+003C>chaîne d'encodage bytes>"), entre("<U+00AB> v <U+00BB>"),
                                     "absente", "illisible (double de longueur 1)", REPERE))
@@ -1730,27 +1751,27 @@ local({
   })
   verifier("T16 #305-P7 et N7 versions chaîne « a=1 », « », « absente », « NA » : entre « … » (contexte toujours) ; contre-épreuves list(a = \"1\"), liste nommée vide, NULL, NA nues (inchangées) ; huit textes distincts", {
     l <- vapply(list("a=1", "", "absente", "NA", list(a = "1"), setNames(list(), character(0)), NULL, NA_character_),
-                function(v) lu10(versions_ent(v)), "")
+                function(v) lu11(versions_ent(v)), "")
     attendus <- c(entre("a=1"), entre(""), entre("absente"), entre("NA"), "a=1", "", "absente", "NA")
     all(mapply(octets_egaux, l, attendus)) && !anyDuplicated(l)
   })
-  verifier("T16 #305-P8 fiche ordinaire (FICHE, FICHE_TV) : attendu et lu des lignes 10 et 11 égaux aux paires nom=valeur nues (aucune valeur ordinaire réservée)", {
+  verifier("T16 #305-P8 fiche ordinaire (FICHE, FICHE_TV) : attendu et lu des lignes 11 et 12 égaux aux paires nom=valeur nues (aucune valeur ordinaire réservée)", {
     ok <- function(f) { b <- bilan_de(f)
-      identical(b$lu[10:11], c(paires_nues(f$versions), paires_nues(f$plateforme))) && identical(b$attendu[10:11], b$lu[10:11]) }
+      identical(b$lu[11:12], c(paires_nues(f$versions), paires_nues(f$plateforme))) && identical(b$attendu[11:12], b$lu[11:12]) }
     ok(FICHE) && ok(FICHE_TV)
   })
-  verifier("T16 #305-N1 N2 nom 2 « NA » (chaîne) : ligne 10 « « NA »=R version … » ; verdict « différente : R (absent de la fiche reçue), « NA » (absent de la fiche rendue) » (texte de verdict changé, M526)", {
+  verifier("T16 #305-N1 N2 nom 2 « NA » (chaîne) : ligne 11 « « NA »=R version … » ; verdict « différente : R (absent de la fiche reçue), « NA » (absent de la fiche rendue) » (texte de verdict changé, M526)", {
     b <- bilan_de(nom2("NA"))
-    octets_egaux(b$lu[10L], paste0(PRE, entre("NA"), "=", RV)) &&
-      octets_egaux(b$verdict[10L], paste0(d, "R (absent de la fiche reçue), ", entre("NA"), " (absent de la fiche rendue)"))
+    octets_egaux(b$lu[11L], paste0(PRE, entre("NA"), "=", RV)) &&
+      octets_egaux(b$verdict[11L], paste0(d, "R (absent de la fiche reçue), ", entre("NA"), " (absent de la fiche rendue)"))
   })
   verifier("T16 #305-N3 N4 nom 2 NA et nom 2 vide : « NA=R version … » et « =R version … », « non déterminable » (inchangés) ; distincts de N1", {
     a <- bilan_de(nom2(NA_character_)); b <- bilan_de(nom2(""))
-    identical(a$lu[10L], paste0(PRE, "NA=", RV)) && identical(b$lu[10L], paste0(PRE, "=", RV)) &&
-      identical(c(a$verdict[10L], b$verdict[10L]), c(nd, nd)) && !identical(a$lu[10L], lu10(nom2("NA")))
+    identical(a$lu[11L], paste0(PRE, "NA=", RV)) && identical(b$lu[11L], paste0(PRE, "=", RV)) &&
+      identical(c(a$verdict[11L], b$verdict[11L]), c(nd, nd)) && !identical(a$lu[11L], lu11(nom2("NA")))
   })
   verifier("T16 #305-N5 N6 valeur R « NA » (chaîne) citée « R=« NA » » ; valeur NA « R=NA » et vide « R= » (inchangées) ; trois textes distincts", {
-    l <- c(lu10(val_r("NA")), lu10(val_r(NA_character_)), lu10(val_r("")))
+    l <- c(lu11(val_r("NA")), lu11(val_r(NA_character_)), lu11(val_r("")))
     octets_egaux(l[1L], paste0(PRE, "R=", entre("NA"))) && identical(l[2:3], paste0(PRE, c("R=NA", "R=")))
   })
   verifier("T16 #305-N8 citer_segment(c(NA, \"\", \"NA\")) : trois chaînes distinctes, aucune NA", {
@@ -1761,27 +1782,27 @@ local({
     p <- PLAN_TV; p$etapes$positionnement$table_reference <- "NA"
     x <- construire_table(BASE, ROLES, p, tables_reference = list("NA" = table_embarquee("TV 88-90")))
     f <- lire_fiche(ecrire_fiche(x$fiche))
-    verifier("T16 #305-N9 clé de tables_reference « NA », fiche non altérée : lignes 8 et 15 « « NA » : … » ; verdicts de succès", {
+    verifier("T16 #305-N9 clé de tables_reference « NA », fiche non altérée : lignes 8 et 16 « « NA » : … » ; verdicts de succès", {
       b <- bilan_de(f)
       identical(b$verdict, VERDICTS_SUCCES) &&
         octets_egaux(b$lu[8L], paste0(entre("NA"), " : ", f$tables_reference[["NA"]]$empreinte)) &&
-        octets_egaux(b$lu[15L], paste0(entre("NA"), " : métadonnées de la fiche"))
+        octets_egaux(b$lu[16L], paste0(entre("NA"), " : métadonnées de la fiche"))
     })
     verifier("T16 #305-N10 même clé, source altérée : verdicts 12 et 15 « différente : tables_reference/« NA »/source » (texte de verdict changé, M526)", {
       g <- f; g$tables_reference[["NA"]]["source"] <- list("ma source")
       b <- bilan_de(g)
-      octets_egaux(b$verdict[12L], paste0(d, "tables_reference/", entre("NA"), "/source")) &&
-        identical(b$verdict[15L], b$verdict[12L])
+      octets_egaux(b$verdict[13L], paste0(d, "tables_reference/", entre("NA"), "/source")) &&
+        identical(b$verdict[16L], b$verdict[13L])
     })
   })
   verifier("T16 #305-N11 champ de premier niveau « NA » ajouté à la fiche : verdict 12 « différente : « NA » (absent de la fiche rendue) » (texte de verdict changé, M526)", {
     f <- FICHE; f[["NA"]] <- 1
-    octets_egaux(bilan_de(f)$verdict[12L], paste0(d, entre("NA"), " (absent de la fiche rendue)"))
+    octets_egaux(bilan_de(f)$verdict[13L], paste0(d, entre("NA"), " (absent de la fiche rendue)"))
   })
   verifier("T16 #305-Q4 règle V3 : nom 1 de convention mis à NA, nœud aux noms incomplets cité à son propre chemin « différente : convention » ; contre-épreuve : valeur du même champ changée sous son nom complet, « différente : convention/<nom> »", {
     f <- FICHE; names(f$convention)[1L] <- NA
     g <- FICHE; g$convention[[1L]] <- "zz"
-    identical(bilan_de(f)$verdict[12L], paste0(d, "convention")) &&
-      identical(bilan_de(g)$verdict[12L], paste0(d, "convention/", names(FICHE$convention)[1L]))
+    identical(bilan_de(f)$verdict[13L], paste0(d, "convention")) &&
+      identical(bilan_de(g)$verdict[13L], paste0(d, "convention/", names(FICHE$convention)[1L]))
   })
 })

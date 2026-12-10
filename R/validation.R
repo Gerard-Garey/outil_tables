@@ -9,7 +9,9 @@
 #  d'actuary-approfondi, § 8, M289 ; avis de forme (0''), F3, F5, F9, M292) ;
 #  étape `homogeneite`, test d'homogénéité entre segments (#168 ; avis de
 #  forme (0''), F10, F11) ; étape `coherence_regularite`, cohérence des taux
-#  et régularité de la table construite (#144 ; ADR 0017, point 13)
+#  et régularité de la table construite (#144 ; ADR 0017, point 13) ; étape
+#  `comparaison`, comparaison de la table finale à des tables de comparaison
+#  (E2.17 ; #524 ; ADR 0023)
 #
 #  - controler_tranches_age(), controler_replications() : forme des tranches
 #    d'âge et du nombre de réplications, sous le module de l'étape appelante
@@ -61,7 +63,18 @@
 #    evaluer_motifs(lignes_tete), calculer_exposition()) ;
 #  - smr_comparateur_1(), smr_comparateur_2() : SMR des lignes exclues ;
 #  - calculer_importance_exclusions() : fonction d'étape
-#    `importance_exclusions` (#69).
+#    `importance_exclusions` (#69) ;
+#  - controler_gouvernants_comparaison(), controler_parametres_comparaison() :
+#    gouvernants des cellules et paramètres de l'étape `comparaison`, appelés
+#    par valider_plan() seule ; controler_entrees_comparaison() : contrôle
+#    d'entrée des tables de comparaison et des décalages, appelé par
+#    controler_entrees() ; cellules_comparaison(), cellules_domaines(),
+#    serie_table(), series_comparaison() : cellules déclarées et suites des
+#    q_x de comparaison (décalées par qx_decales(), module donnees) ;
+#    agreger_etats_ordre() : état de l'ordre d'un ensemble d'états ;
+#    calculer_comparaison() : fonction d'étape `comparaison` (#524 ; ADR
+#    0023), facteurs et espérances de vie par facteur_rente() (module
+#    fermeture).
 #
 #  Notations (M217) : D = evenements ; E^c = exposition_centrale ; q~ = q_x
 #  de la table ; mu~ = -log1p(-q~) ; A = E^c mu~ (A = 0 si E^c = 0, même pour
@@ -4364,4 +4377,823 @@ retrait_vide <- function(ctx, cles) {
   cel$evenements_retires <- integer(0); cel$exposition_jours_retiree <- numeric(0)
   cel$exposition_centrale_retiree <- numeric(0)
   cel
+}
+
+# --- comparaison de tables (E2.17 ; ADR 0023 ; #524) ---------------------------
+
+# Listes fermées des paramètres de l'étape `comparaison` (ADR 0023, points 2.1
+# et 2.3) : natures des contrats (aucune nature mixte, M875), domaines,
+# valeurs des deux gouvernants des cellules, conventions de paiement (celles
+# de facteur_rente(), module fermeture), décalages « aucun » (valeur
+# explicite, non un défaut).
+NATURES_COMPARAISON <- c("rente_viagere", "autre_cas_de_vie", "deces")
+DOMAINES_COMPARAISON <- c("tarif", "provisions")
+CELLULES_TARIF <- c("aucune", "ages", "ages_generations", "ages_annees_effet")
+CELLULES_PROVISIONS <- c("aucune", "ages", "ages_generations", "ages_annees_inventaire")
+CONVENTIONS_PAIEMENT_COMPARAISON <- c("a_echoir", "echu", "continu")
+DECALAGES_AUCUN <- "aucun"
+# Vecteurs parallèles des lignes du plan, dans l'ordre du catalogue ; clé
+# d'unicité d'une ligne (ADR 0023, point 2.1, M885).
+LIGNES_COMPARAISON <- c("comparaison", "cle_sexe", "cle_segment", "nature", "domaine", "table", "sexe_table",
+                        "decalages")
+CLE_LIGNE_COMPARAISON <- c("comparaison", "table", "sexe_table", "decalages")
+# États de l'ordre des q_x (ADR 0023, point 5.5) ; porteurs des lignes du
+# résultat (point 5.6). Vecteurs nommés par leur valeur : le code les lit par
+# leur nom ([[ ]], sans nom en sortie), aucun littéral ailleurs.
+ETATS_ORDRE_COMPARAISON <- c(ordre = "ordre", rupture = "rupture", sans_valeur = "sans_valeur")
+PORTEURS_COMPARAISON <- c(table_experience = "table_experience", table_comparaison = "table_comparaison",
+                          conjonction = "conjonction")
+# Sens de l'inégalité par nature (point 5.6) : q de la table d'expérience au
+# plus égal à celui de la table de comparaison sous les natures en cas de vie,
+# au moins égal sous le décès.
+SENS_COMPARAISON <- c(rente_viagere = "inferieur_ou_egal", autre_cas_de_vie = "inferieur_ou_egal",
+                      deces = "superieur_ou_egal")
+# Nombre de cellules citées dans le message de comparaison_cellule_hors_table
+# (ADR 0023, point 9.2).
+NB_CELLULES_CITEES <- 10L
+
+# Statuts (E2.20) des grandeurs de l'étape (ADR 0023, point 11 ; réserve R-c
+# d'actuary-approfondi, textes repris tels que rendus).
+STATUTS_COMPARAISON <- local({
+  l <- list(
+    c("qx_comparaison", paste("copie, ou copie à l'âge x + d(x), des q_x de l'objet table_reference cité, sans calcul",
+                              "(transformation exacte) ; leur statut propre est celui de la table citée")),
+    c("qx_experience", "ceux de x$table, avec leur statut (étape productrice, fermeture)"),
+    c("facteurs_esperances_ecarts", paste(
+      "calcul déterministe à partir des q_x (somme finie) : résultat exact en arithmétique exacte, approximation",
+      "numérique en double précision ; hérite du statut des q_x (estimation sans intervalle pour la table",
+      "d'expérience) ; convention continu et e̊_x : force constante sur chaque âge entier, hypothèse et non",
+      "estimation")),
+    c("convention_r1", paste("convention de l'outil, non estimation ; rend exactement les facteurs d'une table où q",
+                             "vaudrait 1 au dernier âge à valeur ; l_L/l_x mesure la troncature")),
+    c("ordre_qx", paste(
+      "condition suffisante (résultat exact) de l'inégalité des facteurs à tout taux et à tout âge d'entrée de la",
+      "génération, non nécessaire aux taux déclarés, l'état au dernier âge à valeur étant lu sous R1 ; comparaison",
+      "exacte des q_x, sans tolérance")),
+    c("verdict", "aucun : l'étape ne conclut ni à la conformité ni à la non-conformité"))
+  texte_moteur(data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L),
+                          stringsAsFactors = FALSE))
+})
+
+# Forme et domaine des deux gouvernants des cellules (cellules_tarif,
+# cellules_provisions ; ADR 0023, point 2.3), appelée par valider_plan() avant
+# la présence des paramètres qui en dépendent : chaîne unique de la liste
+# fermée du domaine ; sinon refus comparaison_cellules_invalides (module
+# validation), les deux gouvernants en défaut cités. Rend TRUE, invisible.
+controler_gouvernants_comparaison <- function(cellules_tarif, cellules_provisions) {
+  defauts <- c(cellules_tarif = !(chaine_unique(cellules_tarif) && cellules_tarif %in% CELLULES_TARIF),
+               cellules_provisions = !(chaine_unique(cellules_provisions) &&
+                                         cellules_provisions %in% CELLULES_PROVISIONS))
+  if (any(defauts))
+    refuser("validation", "comparaison_cellules_invalides",
+            formuler(paste("Comparaison : gouvernant(s) des cellules %s invalide(s) ; cellules_tarif est une chaîne",
+                           "unique parmi %s, cellules_provisions une chaîne unique parmi %s (« aucune » déclare qu'un",
+                           "domaine n'est pas employé ; aucun défaut implicite)."),
+                     liste_guillemets(names(defauts)[defauts]), liste_guillemets(CELLULES_TARIF),
+                     liste_guillemets(CELLULES_PROVISIONS)),
+            list(parametre = names(defauts)[defauts]))
+  invisible(TRUE)
+}
+
+# Contrôle les paramètres de l'étape `comparaison` (valeurs ; les noms et la
+# présence selon les gouvernants sont contrôlés par valider_plan()), sur le
+# plan seul (ADR 0023, points 2.5 et 9.1), dans l'ordre :
+#   comparaison_lignes_invalides (vecteurs des lignes : forme, longueurs,
+#     listes fermées, ligne en double sur la clé (comparaison, table,
+#     sexe_table, decalages)) ;
+#   comparaison_incoherente (lignes d'un même identifiant de segment, de
+#     nature ou de domaine différents) ;
+#   comparaison_domaine_non_declare (ligne d'un domaine dont le gouvernant
+#     vaut « aucune », ou domaine déclaré sans ligne) ;
+#   comparaison_provisions_hors_nature (ligne « provisions » sous une nature
+#     autre que rente_viagere) ;
+#   decalages_hors_nature (décalages autres que « aucun » sous une nature
+#     autre que autre_cas_de_vie ; M874) ;
+#   decalages_inconnus (controler_decalages_cites(), module donnees) ;
+#   comparaison_grille_invalide (âges, taux, générations, années des
+#     domaines employés) ;
+#   comparaison_convention_invalide (convention_paiement) ;
+#   comparaison_duree_invalide (durées non entières, inférieures à 1, non
+#     strictement croissantes, ou déclarées sans comparaison de nature
+#     rente_viagere sous le domaine tarif ; M885).
+# Les paramètres conditionnels absents du plan arrivent manquants
+# (missing()). Appelée par valider_plan() seule. Rend TRUE, invisible.
+controler_parametres_comparaison <- function(comparaison, cle_sexe, cle_segment, nature, domaine, table, sexe_table,
+                                             decalages, cellules_tarif, ages_tarif, taux_tarif, generations_tarif,
+                                             annees_effet, cellules_provisions, ages_provisions, taux_provisions,
+                                             generations_provisions, annees_inventaire, convention_paiement,
+                                             durees) {
+  lignes <- stats::setNames(list(comparaison, cle_sexe, cle_segment, nature, domaine, table, sexe_table, decalages),
+                            LIGNES_COMPARAISON)
+  defauts <- character(0)
+  formes <- vapply(lignes, function(v) forme_exacte(v, "character") && !anyNA(v) && all(nzchar(v)) &&
+                     !any(Encoding(v) == "bytes"), NA)
+  if (!all(formes)) {
+    defauts <- formuler("vecteur character sans attribut, sans NA, d'éléments non vides et d'encodage autre que « bytes » attendu pour %s",
+                        liste_guillemets(names(lignes)[!formes]))
+  } else {
+    n <- length(comparaison)
+    pleins <- c("comparaison", "nature", "domaine", "table", "sexe_table", "decalages")
+    longueurs <- lengths(lignes)
+    if (n < 1L || any(longueurs[pleins] != n) || any(!(longueurs[c("cle_sexe", "cle_segment")] %in% c(0L, n)))) {
+      defauts <- formuler(paste("longueurs %s ; comparaison, nature, domaine, table, sexe_table et decalages ont une",
+                                "même longueur T >= 1, cle_sexe et cle_segment la longueur T ou 0"),
+                          paste(formuler("%s : %d", citer(names(lignes)), longueurs), collapse = ", "))
+    } else {
+      fermes <- list(nature = NATURES_COMPARAISON, domaine = DOMAINES_COMPARAISON, sexe_table = SEXES_TABLE)
+      for (k in names(fermes)) {
+        hors <- unique(lignes[[k]][!(lignes[[k]] %in% fermes[[k]])])
+        if (length(hors))
+          defauts <- c(defauts, formuler("%s : valeur(s) %s hors de %s", citer(k), liste_guillemets(hors),
+                                         liste_guillemets(fermes[[k]])))
+      }
+      cle <- do.call(paste, c(lignes[CLE_LIGNE_COMPARAISON], sep = "\r"))
+      doubles <- which(duplicated(cle))
+      if (length(doubles))
+        defauts <- c(defauts, formuler("ligne(s) n° %s en double sur (comparaison, table, sexe_table, decalages)",
+                                       paste(formuler("%d", doubles), collapse = ", ")))
+    }
+  }
+  if (length(defauts))
+    refuser("validation", "comparaison_lignes_invalides",
+            formuler(paste("Comparaison : lignes invalides : %s. Une ligne par couple (comparaison, table de comparaison),",
+                           "en vecteurs parallèles, sans recyclage ; les lignes de même identifiant forment une",
+                           "comparaison."),
+                     paste(defauts, collapse = " ; ")),
+            list(lignes = lignes))
+  # Lignes d'une même comparaison : un segment, une nature, un domaine.
+  attribut <- function(k) if (length(lignes[[k]])) lignes[[k]] else rep("", length(comparaison))
+  ids <- unique(comparaison)
+  incoherents <- ids[vapply(ids, function(id) {
+    i <- comparaison == id
+    any(vapply(c("cle_sexe", "cle_segment", "nature", "domaine"), function(k) length(unique(attribut(k)[i])) > 1L, NA))
+  }, NA)]
+  if (length(incoherents))
+    refuser("validation", "comparaison_incoherente",
+            formuler(paste("Comparaison(s) %s : leurs lignes déclarent des segments, des natures ou des domaines",
+                           "différents ; une comparaison a un segment, une nature et un domaine (déclarer deux",
+                           "comparaisons pour deux domaines)."),
+                     liste_guillemets(incoherents)),
+            list(comparaison = incoherents))
+  gouvernants <- c(tarif = cellules_tarif, provisions = cellules_provisions)
+  sans_domaine <- unique(domaine[gouvernants[domaine] == "aucune"])
+  sans_ligne <- setdiff(names(gouvernants)[gouvernants != "aucune"], domaine)
+  if (length(sans_domaine) || length(sans_ligne))
+    refuser("validation", "comparaison_domaine_non_declare",
+            formuler(paste("Comparaison : %s. Un domaine employé par une ligne déclare ses cellules (cellules_tarif ou",
+                           "cellules_provisions autre que « aucune ») ; un domaine déclaré a au moins une ligne."),
+                     paste(c(if (length(sans_domaine))
+                               formuler("ligne(s) du domaine %s dont le gouvernant des cellules vaut « aucune »",
+                                        liste_guillemets(sans_domaine)) else character(0),
+                             if (length(sans_ligne))
+                               formuler("domaine(s) %s déclaré(s) sans ligne", liste_guillemets(sans_ligne))
+                             else character(0)),
+                           collapse = " ; ")),
+            list(domaine_sans_cellules = sans_domaine, domaine_sans_ligne = sans_ligne))
+  hors_rente <- unique(comparaison[domaine == "provisions" & nature != "rente_viagere"])
+  if (length(hors_rente))
+    refuser("validation", "comparaison_provisions_hors_nature",
+            formuler(paste("Comparaison(s) %s : domaine « provisions » sous une nature autre que « rente_viagere » ; le",
+                           "domaine de comparaison « provisions » ne vaut que pour les rentes viagères (E2.17)."),
+                     liste_guillemets(hors_rente)),
+            list(comparaison = hors_rente))
+  decales <- decalages != DECALAGES_AUCUN
+  hors_nature <- which(decales & nature != "autre_cas_de_vie")
+  if (length(hors_nature))
+    refuser("validation", "decalages_hors_nature",
+            formuler(paste("Comparaison : décalages d'âge déclarés à la (aux) ligne(s) n° %s sous une nature autre que",
+                           "« autre_cas_de_vie » ; les décalages d'âge annexés à A132-18 ne s'appliquent que sous la",
+                           "nature « autre contrat en cas de vie » (E2.17 ; M874)."),
+                     paste(formuler("%d", hors_nature), collapse = ", ")),
+            list(lignes = hors_nature, nature = nature[hors_nature], decalages = decalages[hors_nature]))
+  controler_decalages_cites(decalages[decales])
+  # Grilles des domaines employés : âges entiers >= 0 et taux >= 0, strictement
+  # croissants, au moins un ; générations et années entières, strictement
+  # croissantes, au moins une.
+  presents <- list(ages_tarif = if (!missing(ages_tarif)) ages_tarif, taux_tarif = if (!missing(taux_tarif)) taux_tarif,
+                   generations_tarif = if (!missing(generations_tarif)) generations_tarif,
+                   annees_effet = if (!missing(annees_effet)) annees_effet,
+                   ages_provisions = if (!missing(ages_provisions)) ages_provisions,
+                   taux_provisions = if (!missing(taux_provisions)) taux_provisions,
+                   generations_provisions = if (!missing(generations_provisions)) generations_provisions,
+                   annees_inventaire = if (!missing(annees_inventaire)) annees_inventaire)
+  arg <- function(a) presents[[a]]
+  grilles <- list(tarif = c(ages = "ages_tarif", taux = "taux_tarif", generations = "generations_tarif",
+                            annees = "annees_effet"),
+                  provisions = c(ages = "ages_provisions", taux = "taux_provisions",
+                                 generations = "generations_provisions", annees = "annees_inventaire"))
+  defauts <- character(0)
+  croissants <- function(v) length(v) >= 1L && !is.unsorted(v, strictly = TRUE)
+  # Entiers représentables en integer (constat C2 de l'audit) : |v| au plus
+  # .Machine$integer.max, contrôlé ici, avant toute coercition as.integer().
+  borne <- .Machine$integer.max
+  representables <- function(v) valeurs_entieres_double(v) && all(abs(v) <= borne)
+  for (d in names(grilles)) {
+    if (gouvernants[[d]] == "aucune") next
+    g <- grilles[[d]]
+    a <- arg(g[["ages"]]); t <- arg(g[["taux"]])
+    ages_ok <- representables(a) && croissants(a) && all(a >= 0)
+    if (!ages_ok)
+      defauts <- c(defauts, formuler("%s : âges entiers >= 0, au plus %d, strictement croissants, au moins un, en double",
+                                     citer(g[["ages"]]), borne))
+    if (!(forme_exacte(t, "double") && !anyNA(t) && all(is.finite(t)) && croissants(t) && all(t >= 0)))
+      defauts <- c(defauts, formuler("%s : taux finis >= 0, strictement croissants, au moins un", citer(g[["taux"]])))
+    for (k in c("generations", "annees")) {
+      v <- arg(g[[k]])
+      if (!is.null(v) && !(representables(v) && croissants(v)))
+        defauts <- c(defauts, formuler("%s : entiers de valeur absolue au plus %d, strictement croissants, au moins un, en double",
+                                       citer(g[[k]]), borne))
+      else if (!is.null(v) && k == "annees" && ages_ok && min(v) - max(a) < -borne)
+        defauts <- c(defauts, formuler("%s : génération lue g = t - x inférieure à -%d", citer(g[[k]]), borne))
+    }
+  }
+  if (length(defauts))
+    refuser("validation", "comparaison_grille_invalide",
+            formuler("Comparaison : cellules invalides : %s (un integer est refusé).", paste(defauts, collapse = " ; ")),
+            list(defauts = defauts))
+  if (!(chaine_unique(convention_paiement) && convention_paiement %in% CONVENTIONS_PAIEMENT_COMPARAISON))
+    refuser("validation", "comparaison_convention_invalide",
+            formuler(paste("Comparaison : la convention de paiement des facteurs de rente (convention_paiement) est une",
+                           "chaîne unique parmi %s."),
+                     liste_guillemets(CONVENTIONS_PAIEMENT_COMPARAISON)),
+            list(convention_paiement = convention_paiement))
+  rente_tarif <- any(nature == "rente_viagere" & domaine == "tarif")
+  if (!(forme_exacte(durees, "double") && !anyNA(durees) && all(is.finite(durees)) && all(durees == trunc(durees)) &&
+        all(durees >= 1) && all(durees <= .Machine$integer.max) && !is.unsorted(durees, strictly = TRUE)) ||
+      (length(durees) && !rente_tarif))
+    refuser("validation", "comparaison_duree_invalide",
+            formuler(paste("Comparaison : durées des rentes temporaires (durees) invalides : entiers >= 1, au plus %d,",
+                           "strictement croissants, en double (un integer est refusé) ; numeric(0) explicite pour les seules rentes",
+                           "viagères ; durées déclarées seulement si une comparaison de nature « rente_viagere » porte sur",
+                           "le domaine « tarif » (%s) (M885)."),
+                     .Machine$integer.max,
+                     if (rente_tarif) formuler("c'est le cas") else formuler("ce n'est pas le cas")),
+            list(durees = durees, rente_tarif = rente_tarif))
+  invisible(TRUE)
+}
+
+# Désignateurs des lignes face aux clés de x$table déduites du plan (réserve
+# R4 d'actuary-approfondi ; ADR 0023, point 2.1), appelé par valider_plan()
+# après controler_parametres_comparaison() (formes et longueurs 0 ou T déjà
+# contrôlées) : `cles`, clés de la table finale déduites du plan,
+# c("transition", segmentation), sans `sexe` sous l'étape table_unique
+# (table_finale(), module fermeture) ; cle_sexe (cle_segment) porte une
+# modalité par ligne si et seulement si sexe (segment) en est une clé. Refus
+# comparaison_lignes_invalides (module validation). Seule l'absence d'une
+# modalité dans la table finale reste à l'exécution
+# (comparaison_segment_inconnu, calculer_comparaison()). Rend TRUE,
+# invisible.
+controler_designateurs_comparaison <- function(comparaison, cle_sexe, cle_segment, cles) {
+  designateurs <- c(sexe = "cle_sexe", segment = "cle_segment")
+  longueurs <- c(sexe = length(cle_sexe), segment = length(cle_segment))
+  discordants <- names(designateurs)[(names(designateurs) %in% cles) != (longueurs == length(comparaison))]
+  if (length(discordants))
+    refuser("validation", "comparaison_lignes_invalides",
+            formuler(paste("Comparaison : lignes invalides : désignateur(s) %s discordant(s) des clés de la table finale",
+                           "déduites du plan (%s) : cle_sexe (cle_segment) porte une modalité par ligne si sexe (segment)",
+                           "est une clé de x$table, character(0) sinon (sous l'étape table_unique, sexe n'est pas une",
+                           "clé)."),
+                     liste_guillemets(designateurs[discordants]), liste_guillemets(cles)),
+            list(designateur = unname(designateurs[discordants]), cles = cles))
+  invisible(TRUE)
+}
+
+# Cellules d'un domaine (ADR 0023, point 2.3), dans l'ordre de la grille :
+# sous `ages`, les âges croissants (generation et annee NA) ; sous
+# `ages_generations`, produit cartésien, générations croissantes puis âges
+# croissants (annee NA) ; sous `ages_annees_effet` ou `ages_annees_inventaire`,
+# années croissantes puis âges croissants, génération lue g = t - x. Rend
+# data.frame(age, generation, annee), integer ; zéro ligne sous « aucune ».
+cellules_comparaison <- function(cellules, ages, generations, annees) {
+  vide <- data.frame(age = integer(0), generation = integer(0), annee = integer(0))
+  if (identical(cellules, "aucune")) return(vide)
+  a <- as.integer(ages)
+  if (identical(cellules, "ages")) return(data.frame(age = a, generation = NA_integer_, annee = NA_integer_))
+  if (identical(cellules, "ages_generations")) {
+    g <- as.integer(generations)
+    return(data.frame(age = rep(a, length(g)), generation = rep(g, each = length(a)), annee = NA_integer_))
+  }
+  t <- as.integer(annees)
+  data.frame(age = rep(a, length(t)), generation = rep(t, each = length(a)) - rep(a, length(t)),
+             annee = rep(t, each = length(a)))
+}
+
+# Cellules de chaque domaine lues dans les paramètres de l'étape (`p` : liste
+# des paramètres du plan canonique) ; liste nommée tarif, provisions.
+cellules_domaines <- function(p)
+  list(tarif = cellules_comparaison(p$cellules_tarif, p$ages_tarif, p$generations_tarif, p$annees_effet),
+       provisions = cellules_comparaison(p$cellules_provisions, p$ages_provisions, p$generations_provisions,
+                                         p$annees_inventaire))
+
+# Suite des q_x d'une table de référence `t` pour le sexe `s` et la génération
+# `g` (ignorée pour une table sans axe ; NA pour une grille sans génération) :
+# list(age_min, qx) le long de la génération, ou NULL si le groupe n'a aucune
+# ligne. Les âges d'un groupe sont contigus (table_reference()).
+serie_table <- function(t, s, g) {
+  i <- t$sexe == s
+  if (identical(axe_temporel_table(t), "generation")) i <- i & !is.na(g) & t$generation %in% g
+  if (!any(i)) return(NULL)
+  list(age_min = min(t$age[i]), qx = t$qx[i])
+}
+
+# Suites des q_x de comparaison de chaque ligne du plan (ADR 0023, points 6.1,
+# 7.1 et 7.3), par génération des cellules du domaine de la ligne : liste (une
+# par ligne) de listes nommées par génération (« NA » pour une table sans axe
+# ou une grille sans génération), chacune list(age_min, qx) ou NULL (groupe
+# absent de la table). Sous des décalages, la suite est celle des q'_x de
+# qx_decales() (module donnees) du plus petit âge des cellules de la
+# comparaison jusqu'à l'âge qui précède le premier âge sans q'_x (dernier âge
+# à valeur de la table décalée) ; ses refus (decalages_table_discordante,
+# decalages_age_hors_bande, decalages_hors_domaine) remontent tels quels.
+# `tables` : tables par clé ; `decalages` : objets decalages_age par nom ;
+# `cellules` : cellules_domaines().
+series_comparaison <- function(p, tables, decalages, cellules) {
+  lapply(seq_along(p$comparaison), function(i) {
+    t <- tables[[p$table[i]]]
+    s <- p$sexe_table[i]
+    cel <- cellules[[p$domaine[i]]]
+    gens <- if (identical(axe_temporel_table(t), "generation")) unique(cel$generation) else NA_integer_
+    if (p$decalages[i] != DECALAGES_AUCUN) {
+      d <- decalages[[enc2utf8(p$decalages[i])]]
+      debut <- min(cel$age)
+      a_s <- t$age[t$sexe == s]
+      fin <- max(a_s) - min(d$decalage) + 1L
+      q <- qx_decales(t, d, s, seq.int(debut, max(debut, fin)))
+      k <- which(is.na(q$qx))
+      n <- if (length(k)) k[1L] - 1L else nrow(q)
+      return(stats::setNames(list(list(age_min = debut, qx = q$qx[seq_len(n)], age_lu = q$age_lu[seq_len(n)])), "NA"))
+    }
+    stats::setNames(lapply(gens, function(g) serie_table(t, s, g)), ifelse(is.na(gens), "NA", as.character(gens)))
+  })
+}
+
+# Contrôle d'entrée de l'étape `comparaison`, avant toute étape (ADR 0023,
+# points 2.5 et 9.2), appelé par controler_entrees() (module
+# construire_table) : `p`, paramètres de l'étape du plan canonique ;
+# `tables`, tables citées par clé (contrôle 1.3 fait) ; `decalages`, objets
+# decalages_age par nom (decalages_du_catalogue(), module donnees). Refus
+# (module validation, sauf mention), dans l'ordre, chaque contrôle sur toutes
+# les lignes avant le suivant :
+#   table_annee_non_admise (table à axe annee ; l'axe generation est admis) ;
+#   comparaison_sexe_table_absent (sexe_table absent de la table) ;
+#   comparaison_generations_manquantes (table de génération dans un domaine
+#     dont les cellules n'ont pas de génération) ; comparaison_generations_sans_objet
+#     (cellules à génération sans aucune table de génération dans le domaine) ;
+#   comparaison_table_unique_hors_domaine (table de règle table_unique sous
+#     « provisions » ou hors rente_viagere ; M872) ;
+#   refus de qx_decales() (module donnees) ;
+#   comparaison_cellule_hors_table (cellule (âge, génération) sans q_x dans
+#     une table de comparaison, âge au moins égal à son dernier âge à valeur
+#     compris : jamais de prolongement, M879 ; avis d'actuary-approfondi du
+#     10/12/2026, point 1).
+# Rend TRUE, invisible.
+controler_entrees_comparaison <- function(p, tables, decalages) {
+  n <- length(p$comparaison)
+  for (i in seq_len(n)) {
+    t <- tables[[p$table[i]]]
+    if (identical(axe_temporel_table(t), "annee"))
+      refuser_table_avec_axe(t, "validation",
+        c(annee = formuler(paste("Comparaison : la table de clé « %s » porte une colonne annee (table prospective) ;",
+                                 "l'étape compare des tables du moment ou de génération (ADR 0023, point 9.2)."),
+                           citer(p$table[i])),
+          generation = formuler("Comparaison : la table de clé « %s » est une table de génération.", citer(p$table[i]))),
+        list(cle = p$table[i]))
+  }
+  absents <- which(!vapply(seq_len(n), function(i) p$sexe_table[i] %in% tables[[p$table[i]]]$sexe, NA))
+  if (length(absents)) {
+    i <- absents[1L]
+    refuser("validation", "comparaison_sexe_table_absent",
+            formuler(paste("Comparaison « %s » : la table de clé « %s » ne porte pas le sexe déclaré « %s » (sexes de la",
+                           "table : %s) ; le sexe lu dans une table de comparaison est déclaré, jamais déduit."),
+                     citer(p$comparaison[i]), citer(p$table[i]), citer(p$sexe_table[i]),
+                     liste_guillemets(SEXES_TABLE[SEXES_TABLE %in% tables[[p$table[i]]]$sexe])),
+            list(comparaison = p$comparaison[i], cle = p$table[i], sexe_table = p$sexe_table[i]))
+  }
+  gouvernants <- c(tarif = p$cellules_tarif, provisions = p$cellules_provisions)
+  generation_ligne <- vapply(seq_len(n), function(i) identical(axe_temporel_table(tables[[p$table[i]]]), "generation"), NA)
+  manquantes <- which(generation_ligne & gouvernants[p$domaine] == "ages")
+  if (length(manquantes))
+    refuser("validation", "comparaison_generations_manquantes",
+            formuler(paste("Comparaison : la (les) table(s) de génération de clé %s porte(nt) sur un domaine dont les",
+                           "cellules n'ont pas de génération (cellules « ages ») ; déclarer « ages_generations » ou",
+                           "la grille d'années de ce domaine."),
+                     liste_guillemets(unique(p$table[manquantes]))),
+            list(cle = unique(p$table[manquantes]), domaine = unique(p$domaine[manquantes])))
+  sans_objet <- names(gouvernants)[gouvernants %in% c("ages_generations", "ages_annees_effet", "ages_annees_inventaire") &
+                                     !vapply(names(gouvernants), function(d) any(generation_ligne & p$domaine == d), NA)]
+  if (length(sans_objet))
+    refuser("validation", "comparaison_generations_sans_objet",
+            formuler(paste("Comparaison : domaine(s) %s déclaré(s) avec des cellules à génération sans aucune table de",
+                           "génération ; un paramètre sans effet n'est pas admis (déclarer les cellules « ages »)."),
+                     liste_guillemets(sans_objet)),
+            list(domaine = sans_objet))
+  regles <- vapply(seq_len(n), function(i) regle_comparaison_table(tables[[p$table[i]]]), "")
+  hors <- which(regles %in% "table_unique" & (p$domaine == "provisions" | p$nature != "rente_viagere"))
+  if (length(hors)) {
+    i <- hors[1L]
+    refuser("validation", "comparaison_table_unique_hors_domaine",
+            formuler(paste("Comparaison « %s » : la table de clé « %s » (« %s ») n'est admise comme table de comparaison",
+                           "que sous la nature « rente_viagere » et le domaine « tarif » (nature « %s », domaine « %s »",
+                           "déclarés) ; A223-8-1 et A932-3-12 ne dérogent que pour « les tarifs » (E2.17 ; M872)."),
+                     citer(p$comparaison[i]), citer(p$table[i]), citer(attr(tables[[p$table[i]]], "nom", exact = TRUE)),
+                     citer(p$nature[i]), citer(p$domaine[i])),
+            list(comparaison = p$comparaison[hors], cle = p$table[hors]))
+  }
+  cellules <- cellules_domaines(p)
+  series <- series_comparaison(p, tables, decalages, cellules)
+  hors_table <- NULL
+  for (i in seq_len(n)) {
+    cel <- cellules[[p$domaine[i]]]
+    sr <- series[[i]]
+    cle_g <- if (length(sr) == 1L && names(sr) == "NA") rep("NA", nrow(cel)) else as.character(cel$generation)
+    hors_i <- vapply(seq_len(nrow(cel)), function(k) {
+      s <- sr[[cle_g[k]]]
+      is.null(s) || cel$age[k] < s$age_min || cel$age[k] > s$age_min + length(s$qx) - 1L
+    }, NA)
+    if (any(hors_i))
+      hors_table <- rbind(hors_table, data.frame(comparaison = p$comparaison[i], cle = p$table[i],
+                                                 age = cel$age[hors_i], generation = cel$generation[hors_i],
+                                                 stringsAsFactors = FALSE))
+  }
+  if (!is.null(hors_table)) {
+    k <- seq_len(min(nrow(hors_table), NB_CELLULES_CITEES))
+    citees <- formuler("%s (%s, âge %d%s)", citer(hors_table$cle[k]), citer(hors_table$comparaison[k]), hors_table$age[k],
+                       ifelse(is.na(hors_table$generation[k]), "", formuler(", génération %d", hors_table$generation[k])))
+    refuser("validation", "comparaison_cellule_hors_table",
+            formuler(paste("Comparaison : %d cellule(s) sans q_x dans leur table de comparaison : %s%s. Aucune table",
+                           "n'est prolongée (M879) : une cellule s'arrête avant le dernier âge à valeur de la table",
+                           "(premier âge sans q_x). Sous des cellules « ages_generations », la grille est le produit",
+                           "cartésien des âges et des générations ; la grille naturelle d'un tarif est",
+                           "« ages_annees_effet »."),
+                     nrow(hors_table), paste(citees, collapse = ", "),
+                     if (nrow(hors_table) > NB_CELLULES_CITEES)
+                       formuler(" … (%d en tout ; liste complète dans les détails du refus)", nrow(hors_table)) else ""),
+            list(cellules = hors_table))
+  }
+  invisible(TRUE)
+}
+
+# Rapport des facteurs de la colonne rapport de `ecarts` (constat C3 de
+# l'audit) : a / b, NA là où le facteur de comparaison b vaut 0 (jamais NaN
+# ni Inf ; mention comparaison_statuts).
+rapport_facteurs <- function(a, b) {
+  r <- a / b
+  r[which(b == 0)] <- NA_real_
+  r
+}
+
+# État de l'ordre sur un ensemble d'états (ADR 0023, point 5.6 et annotation
+# du 10/12/2026, (c) ; avis d'actuary-approfondi du 10/12/2026, point 2) :
+# rupture si l'un vaut rupture ; ordre si tous valent ordre ou sans_valeur,
+# l'un au moins ordre ; sans_valeur sinon, ensemble vide compris.
+agreger_etats_ordre <- function(e) {
+  E <- ETATS_ORDRE_COMPARAISON
+  if (any(e == E[["rupture"]])) E[["rupture"]] else if (any(e == E[["ordre"]])) E[["ordre"]] else E[["sans_valeur"]]
+}
+
+# Fonction d'étape `comparaison` (E2.17 ; ADR 0023 ; #524).
+#   finale     : table finale x$table, en valeur (ADR 0023, point 1.3), lue par
+#                ses noms (cles, valeurs), sans supposer sexe parmi les clés ;
+#   tables     : tables de comparaison citées, par clé (contrôlées par
+#                controler_entrees_comparaison()) ;
+#   decalages  : objets decalages_age nommés par le plan, par nom (liste vide
+#                sans décalage) ;
+#   identites_tables : éléments de fiche$tables_reference, par clé (identité
+#                recopiée, aucune empreinte calculée ici) ;
+#   identites_decalages : éléments de fiche$decalages_age, par nom (NULL sans
+#                décalage) ;
+#   p          : paramètres de l'étape (plan canonique) ;
+#   convention : convention d'âge retenue de l'étape exposition, restituée
+#                (réserve R-e d'actuary).
+# Refus à l'exécution (module validation ; ADR 0023, point 9.3) :
+# comparaison_segment_inconnu (segment déclaré absent de la table finale ;
+# les longueurs des désignateurs sont contrôlées au plan, réserve R4) ;
+# comparaison_age_hors_table_finale (âge d'une cellule hors des âges du
+# segment). Aucun refus d'une table non fermée (M887) : une table de
+# comparaison, et la table d'expérience non fermée, sont lues sous la
+# convention R1 ; l'état de l'ordre au dernier âge à valeur suit la règle R-a
+# (point 5.5) ; une table d'expérience fermée a pour borne omega, aucun q
+# implicite n'étant posé en omega + 1 (annotation du 10/12/2026, (a)).
+# Tout facteur et toute espérance de vie sont des appels de facteur_rente()
+# (module fermeture ; point 6.1) : facteur à la convention déclarée ; e_x,
+# échu au taux 0 ; e̊_x, continu au taux 0 ; rentes temporaires par son
+# argument duree. Conjonction (point 5.6) : extremum des facteurs (et des
+# espérances), cellule par cellule, dans le sens de la nature, première table
+# dans l'ordre du plan en cas d'égalité exacte (ex_aequo) ; des q_x,
+# extremum par âge sur les tables qui ont une valeur (table_extremum,
+# ex_aequo ; NA sur les lignes deux à deux). Rend
+# list(parametres, resultat (comparaisons, tables, decalages, qx,
+# ordre_synthese, facteurs, esperances, ecarts, statuts), diagnostics,
+# avertissements).
+calculer_comparaison <- function(finale, tables, decalages, identites_tables, identites_decalages, p, convention) {
+  cles <- finale$cles
+  v <- finale$valeurs
+  n_l <- length(p$comparaison)
+  # Désignateurs et segments (point 2.1 : cle_sexe si sexe est une clé de la
+  # table finale, character(0) sinon ; de même cle_segment).
+  # Longueurs contrôlées au plan contre les clés déduites du plan
+  # (controler_designateurs_comparaison(), réserve R4) : un écart ici est une
+  # erreur de programmation.
+  designateurs <- c(sexe = "cle_sexe", segment = "cle_segment")
+  if (any(vapply(names(designateurs), function(k) (k %in% cles) != (length(p[[designateurs[[k]]]]) == n_l), NA)))
+    stop("calculer_comparaison() : désignateurs discordants des clés de x$table (erreur de programmation).",
+         call. = FALSE)
+  ligne_segment <- function(i) {
+    sel <- rep(TRUE, nrow(v))
+    for (k in names(designateurs)) if (k %in% cles) sel <- sel & v[[k]] == p[[designateurs[[k]]]][i]
+    which(sel)
+  }
+  rangs <- lapply(seq_len(n_l), ligne_segment)
+  inconnus <- which(lengths(rangs) == 0L)
+  if (length(inconnus)) {
+    i <- inconnus[1L]
+    refuser("validation", "comparaison_segment_inconnu",
+            formuler("Comparaison « %s » : segment déclaré (%s) absent de la table finale.", citer(p$comparaison[i]),
+                     paste(formuler("%s = « %s »", citer(names(designateurs)[names(designateurs) %in% cles]),
+                                    citer(vapply(designateurs[names(designateurs) %in% cles],
+                                                 function(d) p[[d]][i], ""))), collapse = ", ")),
+            list(comparaison = p$comparaison[i]))
+  }
+  cellules <- cellules_domaines(p)
+  # Âges des cellules dans ceux du segment de la table finale.
+  for (i in seq_len(n_l)) {
+    a <- v$age[rangs[[i]]]
+    hors <- setdiff(cellules[[p$domaine[i]]]$age, a)
+    if (length(hors))
+      refuser("validation", "comparaison_age_hors_table_finale",
+              formuler(paste("Comparaison « %s » : âge(s) %s des cellules du domaine « %s » hors des âges du segment de",
+                             "la table finale (%d à %d) ; la table d'expérience n'est pas prolongée."),
+                       citer(p$comparaison[i]), paste(formuler("%d", sort(hors)), collapse = ", "), citer(p$domaine[i]),
+                       min(a), max(a)),
+              list(comparaison = p$comparaison[i], ages = sort(hors), ages_table = range(a)))
+  }
+  series <- series_comparaison(p, tables, decalages, cellules)
+  ids <- unique(p$comparaison)
+  # Accumulateurs des éléments du résultat, une liste de data.frame par élément.
+  acc <- list(comparaisons = list(), tables = list(), qx = list(), ordre_synthese = list(), facteurs = list(),
+              esperances = list(), ecarts = list())
+  ajouter <- function(el, d) acc[[el]][[length(acc[[el]]) + 1L]] <<- d
+  for (id in ids) {
+    li <- which(p$comparaison == id)
+    i1 <- li[1L]
+    nature <- p$nature[i1]; dom <- p$domaine[i1]
+    inf <- SENS_COMPARAISON[[nature]] == "inferieur_ou_egal"
+    extremum <- if (inf) max else min
+    cel <- cellules[[dom]]
+    n_c <- nrow(cel)
+    taux <- if (dom == "tarif") p$taux_tarif else p$taux_provisions
+    durees <- if (nature == "rente_viagere" && dom == "tarif") c(NA, as.integer(p$durees)) else NA_integer_
+    n_d <- length(durees); n_t <- length(taux)
+    paiement <- p$convention_paiement
+    # Table d'expérience : suite du segment, fermeture (dernière ligne à l'état
+    # fin_de_table, q_omega = 1 écrit) ou convention R1.
+    r <- rangs[[i1]]
+    a_min_A <- v$age[r][1L]; qA <- v$qx[r]; etat_A <- v$etat[r]
+    dernier_A <- v$age[r][length(r)]
+    fermee <- identical(etat_A[length(r)], "fin_de_table")
+    L_A <- if (fermee) dernier_A else dernier_A + 1L
+    # Facteurs d'une suite (q, a0) aux âges `ages` : tableau âges x durées x
+    # taux, survie, troncature (âges x durées ; NA en viager).
+    facteurs_suite <- function(q, a0, ages) {
+      val <- array(NA_real_, c(length(ages), n_d, n_t)); tr <- matrix(NA, length(ages), n_d)
+      surv <- NULL
+      for (j in seq_len(n_d)) {
+        f <- facteur_rente(q, a0, ages, taux, paiement, if (!is.na(durees[j])) durees[j])
+        val[, j, ] <- f$valeur
+        if (!is.na(durees[j])) tr[, j] <- f$tronquee
+        surv <- f$survie_derniere
+      }
+      list(val = val, tronquee = tr, survie = surv,
+           e = facteur_rente(q, a0, ages, 0, "echu")$valeur[, 1L],
+           eo = facteur_rente(q, a0, ages, 0, "continu")$valeur[, 1L])
+    }
+    fA <- facteurs_suite(qA, a_min_A, cel$age)
+    # Tables de comparaison : facteurs par génération des cellules.
+    cle_g <- function(i) if (identical(names(series[[i]]), "NA")) rep("NA", n_c) else as.character(cel$generation)
+    fB <- lapply(li, function(i) {
+      sr <- series[[i]]; kg <- cle_g(i)
+      val <- array(NA_real_, c(n_c, n_d, n_t)); tr <- matrix(NA, n_c, n_d)
+      surv <- e <- eo <- numeric(n_c); L <- integer(n_c)
+      for (g in unique(kg)) {
+        k <- which(kg == g); s <- sr[[g]]
+        f <- facteurs_suite(s$qx, s$age_min, cel$age[k])
+        val[k, , ] <- f$val; tr[k, ] <- f$tronquee; surv[k] <- f$survie; e[k] <- f$e; eo[k] <- f$eo
+        L[k] <- as.integer(s$age_min + length(s$qx))
+      }
+      list(val = val, tronquee = tr, survie = surv, e = e, eo = eo, L = L)
+    })
+    multiple <- length(li) > 1L
+    # États de l'ordre par (ligne, génération, âge), sur [x0_g, Ymax_g].
+    gens <- unique(cel$generation)
+    cle_gen <- function(g) if (is.na(g)) "NA" else as.character(g)
+    etats <- list()
+    for (g in gens) {
+      kgen <- which(cel$generation %in% g)
+      x0 <- min(cel$age[kgen])
+      Ls <- vapply(seq_along(li), function(m) {
+        s <- series[[li[m]]][[if (identical(names(series[[li[m]]]), "NA")) "NA" else cle_gen(g)]]
+        as.integer(s$age_min + length(s$qx))
+      }, 0L)
+      y <- seq.int(x0, max(L_A, Ls))
+      qA_y <- ifelse(y <= dernier_A, qA[pmin(y, dernier_A) - a_min_A + 1L], NA_real_)
+      eA_y <- ifelse(y <= dernier_A, etat_A[pmin(y, dernier_A) - a_min_A + 1L], NA_character_)
+      qtA <- qA_y; if (!fermee) qtA[y == L_A] <- 1
+      par_ligne <- lapply(seq_along(li), function(m) {
+        i <- li[m]
+        s <- series[[i]][[if (identical(names(series[[i]]), "NA")) "NA" else cle_gen(g)]]
+        L_B <- Ls[m]
+        qB_y <- ifelse(y < L_B, s$qx[pmin(pmax(y - s$age_min + 1L, 1L), length(s$qx))], NA_real_)
+        lu <- if (is.null(s$age_lu)) rep(NA_integer_, length(y))
+              else ifelse(y < L_B, s$age_lu[pmin(pmax(y - s$age_min + 1L, 1L), length(s$qx))], NA_integer_)
+        qtB <- qB_y; qtB[y == L_B] <- 1
+        Lmin <- min(L_A, L_B)
+        compare <- if (inf) qtA <= qtB else qtA >= qtB
+        E <- ETATS_ORDRE_COMPARAISON
+        etat <- ifelse(y > Lmin, E[["sans_valeur"]], ifelse(compare, E[["ordre"]], E[["rupture"]]))
+        data.frame(porteur = PORTEURS_COMPARAISON[["table_comparaison"]], comparaison = id, table = p$table[i],
+                   generation = g, age = y, qx_experience = qA_y, etat_experience = eA_y, qx_comparaison = qB_y,
+                   age_lu = as.integer(lu), ecart = qA_y - qB_y, etat_ordre = etat,
+                   r1_implicite_experience = !fermee & y == L_A & y <= Lmin,
+                   r1_implicite_comparaison = y == L_B & y <= Lmin, table_extremum = NA_character_, ex_aequo = NA,
+                   stringsAsFactors = FALSE)
+      })
+      if (multiple) {
+        # Conjonction des q_x (réserve R5 d'actuary-approfondi) : par âge,
+        # extremum (minimum sous les natures en cas de vie, maximum sous le
+        # décès) pris sur les tables qui ont une valeur, première table dans
+        # l'ordre du plan qui l'atteint (table_extremum), ex_aequo si plusieurs
+        # l'atteignent exactement ; NA si aucune table n'a de valeur.
+        qmat <- matrix(vapply(par_ligne, function(d) d$qx_comparaison, numeric(length(y))), nrow = length(y))
+        rang_q <- apply(qmat, 1L, function(z) if (all(is.na(z))) NA_integer_
+                                              else if (inf) which.min(z) else which.max(z))
+        qc <- qmat[cbind(seq_len(length(y)), rang_q)]
+        ex_q <- ifelse(is.na(qc), NA, rowSums(qmat == qc, na.rm = TRUE) > 1L)
+        emat <- matrix(vapply(par_ligne, function(d) d$etat_ordre, character(length(y))), nrow = length(y))
+        etat_c <- apply(emat, 1L, agreger_etats_ordre)
+        # Marques R1 de la conjonction (constat C1 de l'audit) : à chaque âge,
+        # seules comptent les lignes deux à deux qui déterminent l'état de la
+        # conjonction (celles en rupture si elle est en rupture, celles en
+        # ordre si elle est en ordre, aucune si elle est sans valeur) ; une
+        # marque portée par une autre ligne ne la marque pas. rupture_r1 de la
+        # conjonction (ordre_synthese) vaut donc TRUE si et seulement si une
+        # même ligne deux à deux est en rupture et marquée R1 au même âge.
+        marque <- function(champ) {
+          mm <- matrix(vapply(par_ligne, `[[`, logical(length(y)), champ), nrow = length(y))
+          rowSums(mm & emat == etat_c) > 0L
+        }
+        par_ligne[[length(par_ligne) + 1L]] <- data.frame(
+          porteur = PORTEURS_COMPARAISON[["conjonction"]], comparaison = id, table = NA_character_, generation = g,
+          age = y, qx_experience = qA_y, etat_experience = eA_y, qx_comparaison = qc, age_lu = NA_integer_,
+          ecart = qA_y - qc, etat_ordre = etat_c,
+          r1_implicite_experience = marque("r1_implicite_experience"),
+          r1_implicite_comparaison = marque("r1_implicite_comparaison"),
+          table_extremum = p$table[li][rang_q], ex_aequo = ex_q, stringsAsFactors = FALSE)
+      }
+      for (d in par_ligne) {
+        ajouter("qx", d)
+        # Synthèse de l'ordre, sur les états âge par âge (avis
+        # d'actuary-approfondi du 10/12/2026, point 4).
+        avec <- which(d$etat_ordre != ETATS_ORDRE_COMPARAISON[["sans_valeur"]])
+        ruptures <- d$age[d$etat_ordre == ETATS_ORDRE_COMPARAISON[["rupture"]]]
+        L <- if (length(avec)) d$age[max(avec)] else NA_integer_
+        kL <- if (length(avec)) max(avec) else NA_integer_
+        rupture_L <- !is.na(kL) && d$etat_ordre[kL] == ETATS_ORDRE_COMPARAISON[["rupture"]]
+        ajouter("ordre_synthese", data.frame(
+          porteur = d$porteur[1L], comparaison = id, table = d$table[1L], generation = g, age_debut = x0,
+          dernier_age_ordre = L, nombre_ruptures = length(ruptures),
+          premier_age_defaut = if (length(ruptures)) min(ruptures) else NA_integer_,
+          dernier_age_defaut = if (length(ruptures)) max(ruptures) else NA_integer_,
+          ordre_tenu_a_partir_de = if (rupture_L) NA_integer_ else if (length(ruptures)) max(ruptures) + 1L else x0,
+          rupture_r1 = rupture_L && (d$r1_implicite_experience[kL] || d$r1_implicite_comparaison[kL]),
+          stringsAsFactors = FALSE))
+      }
+      etats[[cle_gen(g)]] <- par_ligne
+    }
+    # Fenêtre d'ordre d'une ligne m, cellule k, durée j (point 5.7 et
+    # annotation, (b)) : [x, L] en viager, [x, min(x + n - 2, L)] à échoir et
+    # [x, min(x + n - 1, L)] échu ou continu pour n termes ; x + n calculé en
+    # double (n peut atteindre .Machine$integer.max, constat C2 de l'audit),
+    # le minimum, au plus L, revient en integer.
+    fenetre <- function(m, k, j) {
+      x <- cel$age[k]
+      d <- etats[[cle_gen(cel$generation[k])]][[m]]
+      L <- min(L_A, fB[[m]]$L[k])
+      fin <- if (is.na(durees[j])) L
+             else min(as.double(x) + as.double(durees[j]) - (if (paiement == "a_echoir") 2 else 1), L)
+      list(debut = x, fin = as.integer(fin), etat = agreger_etats_ordre(d$etat_ordre[d$age >= x & d$age <= fin]))
+    }
+    # Lignes longues (cellule, durée, taux), taux le plus rapide.
+    ik <- rep(seq_len(n_c), each = n_d * n_t)
+    ij <- rep(rep(seq_len(n_d), each = n_t), n_c)
+    ir <- rep(seq_len(n_t), n_d * n_c)
+    tableau <- function(val) val[cbind(ik, ij, ir)]
+    long_cellules <- function(porteur, table)
+      data.frame(porteur = porteur, comparaison = id, table = table, generation = cel$generation[ik],
+                 annee = cel$annee[ik], age = cel$age[ik], duree = durees[ij], taux = taux[ir],
+                 stringsAsFactors = FALSE)
+    ajouter("facteurs", cbind(long_cellules(PORTEURS_COMPARAISON[["table_experience"]], NA_character_),
+                              data.frame(facteur = tableau(fA$val),
+                                         dernier_age_valeur = if (fermee) NA_integer_ else L_A,
+                                         age_fin_table = if (fermee) dernier_A else NA_integer_,
+                                         survie_derniere = fA$survie[ik], tronquee = fA$tronquee[cbind(ik, ij)])))
+    ajouter("esperances", data.frame(porteur = PORTEURS_COMPARAISON[["table_experience"]], comparaison = id,
+                                     table = NA_character_,
+                                     generation = cel$generation, annee = cel$annee, age = cel$age,
+                                     esperance_vie_abregee = fA$e, esperance_vie_complete = fA$eo,
+                                     stringsAsFactors = FALSE))
+    fen <- lapply(seq_along(li), function(m) {
+      f <- lapply(seq_len(n_c * n_d), function(z) fenetre(m, (z - 1L) %/% n_d + 1L, (z - 1L) %% n_d + 1L))
+      list(debut = vapply(f, `[[`, 0L, "debut"), fin = vapply(f, `[[`, 0L, "fin"), etat = vapply(f, `[[`, "", "etat"))
+    })
+    ikj <- (ik - 1L) * n_d + ij
+    for (m in seq_along(li)) {
+      i <- li[m]; b <- fB[[m]]
+      ajouter("facteurs", cbind(long_cellules(PORTEURS_COMPARAISON[["table_comparaison"]], p$table[i]),
+                                data.frame(facteur = tableau(b$val), dernier_age_valeur = b$L[ik],
+                                           age_fin_table = NA_integer_, survie_derniere = b$survie[ik],
+                                           tronquee = b$tronquee[cbind(ik, ij)])))
+      ajouter("esperances", data.frame(porteur = PORTEURS_COMPARAISON[["table_comparaison"]], comparaison = id,
+                                       table = p$table[i],
+                                       generation = cel$generation, annee = cel$annee, age = cel$age,
+                                       esperance_vie_abregee = b$e, esperance_vie_complete = b$eo,
+                                       stringsAsFactors = FALSE))
+      ajouter("ecarts", cbind(long_cellules(PORTEURS_COMPARAISON[["table_comparaison"]], p$table[i]),
+                              data.frame(facteur_experience = tableau(fA$val), facteur_comparaison = tableau(b$val),
+                                         ecart = tableau(fA$val) - tableau(b$val),
+                                         rapport = rapport_facteurs(tableau(fA$val), tableau(b$val)),
+                                         ordre_fenetre = fen[[m]]$etat[ikj], fenetre_debut = fen[[m]]$debut[ikj],
+                                         fenetre_fin = fen[[m]]$fin[ikj], table_extremum = NA_character_,
+                                         ex_aequo = NA, stringsAsFactors = FALSE)))
+    }
+    if (multiple) {
+      # Conjonction : extremum par cellule, première table dans l'ordre du plan.
+      vals <- lapply(fB, function(b) tableau(b$val))
+      vm <- matrix(unlist(vals), ncol = length(li))
+      rang_ext <- apply(vm, 1L, function(z) if (inf) which.max(z) else which.min(z))
+      fc <- vm[cbind(seq_len(nrow(vm)), rang_ext)]
+      ex <- rowSums(vm == fc) > 1L
+      choisir <- function(champ) vapply(seq_along(rang_ext), function(z) fB[[rang_ext[z]]][[champ]][ik[z]],
+                                        if (champ == "L") 0L else 0)
+      tr_c <- vapply(seq_along(rang_ext), function(z) fB[[rang_ext[z]]]$tronquee[ik[z], ij[z]], NA)
+      ajouter("facteurs", cbind(long_cellules(PORTEURS_COMPARAISON[["conjonction"]], NA_character_),
+                                data.frame(facteur = fc, dernier_age_valeur = choisir("L"), age_fin_table = NA_integer_,
+                                           survie_derniere = choisir("survie"), tronquee = tr_c)))
+      em <- matrix(unlist(lapply(fB, `[[`, "e")), ncol = length(li))
+      eom <- matrix(unlist(lapply(fB, `[[`, "eo")), ncol = length(li))
+      ajouter("esperances", data.frame(porteur = PORTEURS_COMPARAISON[["conjonction"]], comparaison = id,
+                                       table = NA_character_,
+                                       generation = cel$generation, annee = cel$annee, age = cel$age,
+                                       esperance_vie_abregee = apply(em, 1L, extremum),
+                                       esperance_vie_complete = apply(eom, 1L, extremum), stringsAsFactors = FALSE))
+      etat_c <- vapply(seq_along(ikj), function(z)
+        agreger_etats_ordre(vapply(fen, function(f) f$etat[ikj[z]], "")), "")
+      fin_c <- vapply(seq_along(ikj), function(z) max(vapply(fen, function(f) f$fin[ikj[z]], 0L)), 0L)
+      ajouter("ecarts", cbind(long_cellules(PORTEURS_COMPARAISON[["conjonction"]], NA_character_),
+                              data.frame(facteur_experience = tableau(fA$val), facteur_comparaison = fc,
+                                         ecart = tableau(fA$val) - fc, rapport = rapport_facteurs(tableau(fA$val), fc),
+                                         ordre_fenetre = etat_c, fenetre_debut = cel$age[ik], fenetre_fin = fin_c,
+                                         table_extremum = p$table[li][rang_ext], ex_aequo = ex,
+                                         stringsAsFactors = FALSE)))
+    }
+    seg <- v[r[1L], cles, drop = FALSE]
+    rownames(seg) <- NULL
+    ajouter("comparaisons", cbind(data.frame(comparaison = id, stringsAsFactors = FALSE), seg,
+                                  data.frame(nature = nature, domaine = dom, sens = SENS_COMPARAISON[[nature]],
+                                             nombre_tables = length(li), conjonction = multiple,
+                                             cellules = if (dom == "tarif") p$cellules_tarif else p$cellules_provisions,
+                                             convention_paiement = paiement, convention_age = convention,
+                                             etat_experience = if (fermee) "fermee" else "non_fermee_convention_r1",
+                                             age_fin_table_experience = if (fermee) dernier_A else NA_integer_,
+                                             dernier_age_valeur_experience = if (fermee) NA_integer_ else L_A,
+                                             stringsAsFactors = FALSE)))
+    for (i in li) {
+      t <- tables[[p$table[i]]]
+      e <- identites_tables[[p$table[i]]]
+      cs <- if (length(p$cle_sexe)) p$cle_sexe[i] else NA_character_
+      ajouter("tables", data.frame(
+        comparaison = id, table = p$table[i], sexe_table = p$sexe_table[i], nom = e$nom, statut = e$statut,
+        source = e$source, representation = e$representation, empreinte = e$empreinte,
+        axe_temporel = axe_temporel_table(t), decalages = p$decalages[i],
+        decalages_appliques = p$decalages[i] != DECALAGES_AUCUN, lecture = "telle_qu_imprimee_convention_r1",
+        regle_comparaison = regle_comparaison_table(t), designation_sexe = designation_sexe_table(t),
+        sexe_concordant = if (!is.na(cs) && cs %in% MODALITES_SEXE && p$sexe_table[i] %in% MODALITES_SEXE)
+                            cs == p$sexe_table[i] else NA,
+        stringsAsFactors = FALSE))
+    }
+  }
+  empiler <- function(l) { d <- do.call(rbind, l); rownames(d) <- NULL; d }
+  noms_d <- enc2utf8(unique(p$decalages[p$decalages != DECALAGES_AUCUN]))
+  bandes <- if (length(noms_d)) empiler(lapply(sort(noms_d, method = "radix"), function(nm) {
+    d <- decalages[[nm]]; e <- identites_decalages[[nm]]
+    data.frame(nom = nm, table = e$table, age_min = d$age_min, age_max = d$age_max, decalage = d$decalage,
+               source = e$source, representation = e$representation, empreinte = e$empreinte, stringsAsFactors = FALSE)
+  }))
+  resultat <- list(comparaisons = empiler(acc$comparaisons), tables = empiler(acc$tables), decalages = bandes,
+                   qx = empiler(acc$qx), ordre_synthese = empiler(acc$ordre_synthese), facteurs = empiler(acc$facteurs),
+                   esperances = empiler(acc$esperances), ecarts = empiler(acc$ecarts), statuts = STATUTS_COMPARAISON)
+  list(parametres = c(p, list(convention_age = convention)),
+       resultat = resultat,
+       diagnostics = list(nombre_comparaisons = length(ids), nombre_lignes = n_l,
+                          nombre_cellules_tarif = nrow(cellules$tarif), nombre_cellules_provisions = nrow(cellules$provisions)),
+       avertissements = avertissements_vides())
 }

@@ -231,12 +231,12 @@ PLAN <- list(
                 brut = list(estimateurs = c("poisson", "binomial"), niveau = 0.95)))
 X <- construire_table(BASE, ROLES, PLAN)
 
-verifier("C constantes : VERSION_FICHE 7L, VERSIONS_FICHE_REJEU 7L (#523), REPRESENTATION_TABLE « tablexp table 1 », PARAMETRES_CLE_TABLE « etapes/positionnement/table_reference » (#167), « etapes/coherence_regularite/tables_reference » (#144), « etapes/validation/table_reference » (#4), TABLES_EMBARQUEES liste nommée par les noms déclarés (ADR 0018, point 1.2)",
+verifier("C constantes : VERSION_FICHE 7L, VERSIONS_FICHE_REJEU 7L (#523), REPRESENTATION_TABLE « tablexp table 1 », PARAMETRES_CLE_TABLE « etapes/positionnement/table_reference » (#167), « etapes/coherence_regularite/tables_reference » (#144), « etapes/validation/table_reference » (#4), « etapes/comparaison/table » (#524), TABLES_EMBARQUEES liste nommée par les noms déclarés (ADR 0018, point 1.2)",
          identical(tablexp:::VERSION_FICHE, 7L) && identical(tablexp:::VERSIONS_FICHE_REJEU, 7L) &&
            identical(tablexp:::REPRESENTATION_TABLE, "tablexp table 1") &&
            identical(tablexp:::PARAMETRES_CLE_TABLE,
                      c("etapes/positionnement/table_reference", "etapes/coherence_regularite/tables_reference",
-                       "etapes/validation/table_reference")) &&
+                       "etapes/validation/table_reference", "etapes/comparaison/table")) &&
            identical(names(tablexp:::TABLES_EMBARQUEES), tablexp:::DECLARATIONS_TABLES_EMBARQUEES$nom))
 verifier("C constantes : tables_reference après empreintes dans ORDRE_CHAMPS_FICHE et dans BLOCS_LECTURE_FICHE$rejeu ; fiche/tables_reference après fiche/provenance_mention dans la section donnees_recues", {
   o <- tablexp:::ORDRE_CHAMPS_FICHE; b <- tablexp:::BLOCS_LECTURE_FICHE$rejeu; s <- tablexp:::SECTIONS_RAPPORT
@@ -836,11 +836,11 @@ verifier("D table_embarquee() : nom absent du catalogue installé, refus table_e
 
 FICHE <- lire_fiche(ecrire_fiche(X$fiche))
 R0 <- rejouer_fiche(BASE, FICHE)
-verifier("E fiche sans table rejouée avec NULL et list() : objet identical() hors execution, 15 lignes, ligne 8 (valeur calculée à la main)", {
+verifier("E fiche sans table rejouée avec NULL et list() : objet identical() hors execution, 16 lignes, ligne 8 (valeur calculée à la main)", {
   r1 <- rejouer_fiche(BASE, FICHE, list())
   b <- R0$bilan
   identical(sans_execution(R0$construction), sans_execution(X)) &&
-    identical(sans_execution(r1$construction), sans_execution(X)) && identical(r1$bilan, b) && nrow(b) == 15L &&
+    identical(sans_execution(r1$construction), sans_execution(X)) && identical(r1$bilan, b) && nrow(b) == 16L &&
     identical(unlist(b[8L, ], use.names = FALSE),
               c("tables_reference", "aucune empreinte recalculée (aucune table reçue ni relue)",
                 "aucune table de référence (fiche/tables_reference : NULL)", "conforme", "exacte ; sans rôle de sécurité"))
@@ -971,7 +971,7 @@ local({
 ns_cle <- ns$PARAMETRES_CLE_TABLE
 verifier("E injection de bout en bout : PARAMETRES_CLE_TABLE restauré et verrouillé",
          identical(ns_cle, c("etapes/positionnement/table_reference", "etapes/coherence_regularite/tables_reference",
-                             "etapes/validation/table_reference")) &&
+                             "etapes/validation/table_reference", "etapes/comparaison/table")) &&
            bindingIsLocked("PARAMETRES_CLE_TABLE", ns))
 verifier("E injection : origine « relue dans le package » d'une table embarquée, liste assemblée et textes de la ligne 8", {
   el <- element_table_fiche(T_EMB)

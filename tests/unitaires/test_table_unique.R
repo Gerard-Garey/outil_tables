@@ -591,7 +591,7 @@ verifier("TU8 ETAPES : table_unique au rang 7, après fermeture et avant homogen
   tous(list(etape = identical(k, 7L) && identical(e$etape[k + c(-1L, 1L)], c("fermeture", "homogeneite")) &&
               identical(e$module[k], "fermeture") && identical(e$fonction[k], "calculer_table_unique") &&
               identical(e$prealable[[k]], c("donnees", "exposition")) && identical(e$aleatoire[k], FALSE) &&
-              is.na(e$table_construite[k]) && nrow(e) == 11L,
+              is.na(e$table_construite[k]) && nrow(e) == 12L,
             matrice = identical(m$recette, c("lignes_dates_completes", "agregats", "stocks_successifs")) &&
               all(m$admis == "oui") && all(is.na(m$role_requis)) && all(is.na(m$motif)) && all(is.na(m$estimateur)),
             parametres = identical(pe$parametre, c("voie", "cle_segment", "poids_hommes", "provenance_poids_hommes",

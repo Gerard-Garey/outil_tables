@@ -56,8 +56,12 @@ CAT <- list(ADMISE = element(lignes_lx(0:3, c(100000, 99129, 99057, 99010)), "ad
 
 # --- déclaration et lecture à l'installation (points 1.1 et 1.2) ---------------------
 
-verifier("déclaration : data.frame nu nom, identifiant, sexe (character), format (integer 1 ou 2, ADR 0019, point 5.1) ; noms et identifiants uniques ; identifiant [a-z0-9_-]+ ; sexe dans SEXES_TABLE (valeur calculée à la main)", {
-  identical(names(DECLARATIONS), c("nom", "identifiant", "sexe", "format")) && identical(class(DECLARATIONS), "data.frame") &&
+verifier("déclaration : data.frame nu nom, identifiant, sexe (character), format (integer 1 ou 2, ADR 0019, point 5.1), regle_comparaison et designation_sexe (character, NA ou liste fermée, #524 ; ADR 0018, annotation du 10/12/2026, (b)) ; noms et identifiants uniques ; identifiant [a-z0-9_-]+ ; sexe dans SEXES_TABLE (valeur calculée à la main)", {
+  identical(names(DECLARATIONS), c("nom", "identifiant", "sexe", "format", "regle_comparaison", "designation_sexe")) &&
+    identical(class(DECLARATIONS), "data.frame") &&
+    is.character(DECLARATIONS$regle_comparaison) && is.character(DECLARATIONS$designation_sexe) &&
+    all(DECLARATIONS$regle_comparaison %in% c(NA, tablexp:::REGLES_COMPARAISON)) &&
+    all(DECLARATIONS$designation_sexe %in% c(NA, tablexp:::DESIGNATIONS_SEXE)) &&
     all(vapply(DECLARATIONS[c("nom", "identifiant", "sexe")], is.character, NA)) && is.integer(DECLARATIONS$format) &&
     all(DECLARATIONS$format %in% 1:2) && !anyDuplicated(DECLARATIONS$nom) &&
     !anyDuplicated(DECLARATIONS$identifiant) && all(grepl("^[a-z0-9_-]+$", DECLARATIONS$identifiant)) &&

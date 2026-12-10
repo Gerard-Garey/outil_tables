@@ -583,12 +583,12 @@ local({
              c("exclusions", "nombre_lignes_exclues", "avertissement_unite", "hypothese_censure", "hypotheses_recette",
                "hypotheses_brut", "avertissements"),
              c("version_fiche", "versions", "plateforme", "roles", "provenance", "provenance_mention", "empreintes",
-               "tables_reference", "graine", "graine_mention", "generateur"))))  # tables_reference : #73 ; hypotheses_recette : #169 ; validite_usage : #523
+               "tables_reference", "decalages_age", "graine", "graine_mention", "generateur"))))  # tables_reference : #73 ; hypotheses_recette : #169 ; validite_usage : #523 ; decalages_age : #524
   o_fiche <- tablexp:::ORDRE_CHAMPS_FICHE
   verifier("#64 : ORDRE_CHAMPS_FICHE, huit blocs dans l'ordre de l'avis d'actuary du 20/10/2026 (étape (1)), sans doublon",
            identical(o_fiche, c("version_fiche", "versions", "plateforme",
                                 "roles", "provenance", "provenance_mention", "empreintes", "tables_reference",
-                                "plan", "validite_usage",
+                                "decalages_age", "plan", "validite_usage",
                                 "transition_code", "fin_effective", "unite_observation", "recette", "convention",
                                 "unite_exposition", "par_annee",
                                 "exclusions", "nombre_lignes_exclues",

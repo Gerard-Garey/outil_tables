@@ -1287,8 +1287,11 @@ bibliotheque_c <- function(versions = extSoftVersion()) {
 # controler_tables_reference() (ADR 0015, point 3.1). `cles_table` : clés de la
 # table finale (x$table$cles), NULL sans table finale ; lues pour le seul
 # drapeau mention_l111_7 de validite_usage (fiche_validite_usage()).
+# `decalages_age` : valeur du champ de même nom (ADR 0023, point 4.2 ; #524),
+# NULL ou liste par nom triée formée par fiche_decalages() (module
+# construire_table), toujours présent.
 assembler_fiche <- function(roles, plan, recette, etapes, avertissements, empreintes, provenance,
-                            tables_reference = NULL, cles_table = NULL) {
+                            tables_reference = NULL, cles_table = NULL, decalages_age = NULL) {
   pd <- etapes[["donnees"]][["parametres"]]
   pe <- etapes[["exposition"]][["parametres"]]
   unite <- pd$unite_observation
@@ -1332,6 +1335,7 @@ assembler_fiche <- function(roles, plan, recette, etapes, avertissements, emprei
     empreintes = empreintes,
     # NULL gardé comme élément de la liste (champ présent, ADR 0015, point 3.1).
     tables_reference = tables_reference,
+    decalages_age = decalages_age,
     avertissements = avertissements
   )
   # Hypothèses de la recette (ADR 0016, point 8.1) : recopiées si l'étape
@@ -1394,7 +1398,7 @@ ordonner_fiche <- function(fiche, ordre) {
 # écrite (ecrire_fiche()) ; BLOCS_LECTURE_FICHE en est une partition.
 ORDRE_CHAMPS_FICHE <- c(
   "version_fiche", "versions", "plateforme",
-  "roles", "provenance", "provenance_mention", "empreintes", "tables_reference",
+  "roles", "provenance", "provenance_mention", "empreintes", "tables_reference", "decalages_age",
   "plan", "validite_usage",
   "transition_code", "fin_effective", "unite_observation", "recette", "convention", "unite_exposition", "par_annee",
   "exclusions", "nombre_lignes_exclues",
@@ -1525,7 +1529,7 @@ BLOCS_LECTURE_FICHE <- texte_moteur(list(
   "hypothèses" = c("exclusions", "nombre_lignes_exclues", "avertissement_unite", "hypothese_censure",
                   "hypotheses_recette", "hypotheses_brut", "avertissements"),
   rejeu = c("version_fiche", "versions", "plateforme", "roles", "provenance", "provenance_mention", "empreintes",
-            "tables_reference", "graine", "graine_mention", "generateur")))
+            "tables_reference", "decalages_age", "graine", "graine_mention", "generateur")))
 
 joindre_chemin <- function(chemin, segment) if (nzchar(chemin)) paste0(chemin, "/", segment) else segment
 
@@ -2064,7 +2068,8 @@ SECTIONS_RAPPORT <- data.frame(
   section = c("lecture", "identification", "alea", "donnees_recues", "plan", "validite_usage", "fiche_hypotheses",
               "etape_donnees", "etape_exposition", "etape_brut", "suffisance", "avertissements", "etape_lissage",
               "etape_positionnement", "etape_fermeture", "etape_table_unique", "etape_homogeneite",
-              "etape_coherence_regularite", "etape_validation", "etape_importance_exclusions", "table_finale", "rejeu"),
+              "etape_coherence_regularite", "etape_validation", "etape_importance_exclusions", "table_finale",
+              "etape_comparaison", "rejeu"),
   titre = texte_moteur(c(
     "Lecture du rapport",
     "Identification : empreintes, versions et plateforme",
@@ -2090,19 +2095,21 @@ SECTIONS_RAPPORT <- data.frame(
           "une combinaison (Lignes directrices, chap. 4, II et III.1)"),
     "Étape validation : statistiques de validation de la table de référence prise telle quelle",
     "Étape importance_exclusions : importance des exclusions (volumes, événements, exposition et SMR des lignes exclues)",
-    "Table finale et comparaisons",
+    "Table finale",
+    paste("Étape comparaison : comparaison de la table finale à des tables de comparaison (q_x, espérances de vie",
+          "résiduelles et facteurs de rente purs ; E2.17)"),
     "Rejeu")),
   nature = c("texte", "objet", "objet", "objet", "objet", "objet", "objet", "etape", "etape", "etape", "renvoi",
-             "objet", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "objet", "texte"),
+             "objet", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "objet", "etape", "texte"),
   etape = c(NA, NA, NA, NA, NA, NA, NA, "donnees", "exposition", "brut", NA, NA, "lissage", "positionnement",
             "fermeture", "table_unique", "homogeneite", "coherence_regularite", "validation", "importance_exclusions",
-            NA, NA),
+            NA, "comparaison", NA),
   racines = I(list(
     character(0),
     c("fiche/version_fiche", "fiche/empreintes", "fiche/versions", "fiche/plateforme"),
     c("fiche/graine", "fiche/graine_mention", "fiche/generateur"),
-    c("fiche/roles", "fiche/provenance", "fiche/provenance_mention", "fiche/tables_reference", "fiche/recette",
-      "fiche/unite_observation", "fiche/avertissement_unite"),
+    c("fiche/roles", "fiche/provenance", "fiche/provenance_mention", "fiche/tables_reference", "fiche/decalages_age",
+      "fiche/recette", "fiche/unite_observation", "fiche/avertissement_unite"),
     c("fiche/plan", "fiche/transition_code", "fiche/fin_effective"),
     "fiche/validite_usage",
     c("fiche/convention", "fiche/unite_exposition", "fiche/par_annee", "fiche/exclusions",
@@ -2122,21 +2129,23 @@ SECTIONS_RAPPORT <- data.frame(
     "etapes/validation",
     "etapes/importance_exclusions",
     "table",
+    "etapes/comparaison",
     character(0))),
   renvois = I(list(
     character(0), character(0), character(0), character(0), character(0), character(0), character(0), character(0),
     character(0), character(0), c("etapes/exposition/resultat/exposition", "etapes/brut/resultat"),
     character(0), character(0), character(0), character(0), character(0), character(0), character(0),
-    character(0), character(0), character(0), character(0))),
+    character(0), character(0), character(0), character(0), character(0))),
   stringsAsFactors = FALSE)
 
 # Tables dont le volume croît avec la base : chemin, type et dimension (lus
 # dans la structure de l'objet), valeurs non reproduites (ADR 0012, point 2.7 ;
-# seconde annotation du 24/10/2026, (b) 1 et 2).
+# seconde annotation du 24/10/2026, (b) 1 et 2) ; et détail âge par âge des
+# q_x de l'étape comparaison (ADR 0023, point 8.1, M885).
 CHEMINS_STRUCTURE_SEULE <- c("etapes/donnees/resultat/lignes_conservees", "etapes/donnees/resultat/numeros_conserves",
                              "etapes/donnees/resultat/lignes_exclues", "etapes/donnees/resultat/observations",
                              "etapes/donnees/resultat/observation_des_lignes",
-                             "etapes/brut/resultat/kaplan_meier_sauts")
+                             "etapes/brut/resultat/kaplan_meier_sauts", "etapes/comparaison/resultat/qx")
 
 # Textes fixes du rapport (spécification d'actuary, § 2), marqués UTF-8 ; noms
 # ASCII. Les morceaux qui encadrent une valeur se terminent ou commencent par
@@ -2170,8 +2179,9 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Un data.frame est présenté en table de colonnes (une colonne par colonne de l'objet, avec son type ; valeurs",
     "dans l'ordre des lignes de l'objet) ; tout autre élément en table de lignes (chemin, type, longueur,",
     "valeurs), comme le corps de la fiche ; plusieurs valeurs d'une même ligne sont séparées par un retour à la",
-    "ligne. Les tables dont le volume croît avec la base sont citées par leur chemin, leur type et leur",
-    "dimension, sans leurs valeurs."),
+    "ligne. Les tables dont le volume croît avec la base, et le détail âge par âge des q_x comparés",
+    "(etapes/comparaison/resultat/qx), sont citées par leur chemin, leur type et leur dimension, sans leurs",
+    "valeurs ; les valeurs restent dans l'objet."),
   lecture_6 = paste(
     "Statuts des résultats (E2.20) : résultat exact, résultat asymptotique, approximation numérique, constat de",
     "simulation ; ils ne se confondent pas. Le statut de chaque grandeur des taux bruts est donné par le tableau",
@@ -2503,7 +2513,104 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "un q = 1 \u00e9ventuel vient de la table construite (\u00e9tat du producteur), non d'une fermeture. Sans convention",
     "suppl\u00e9mentaire, elle ne permet pas de calculer une esp\u00e9rance de vie r\u00e9siduelle ni un facteur de rente",
     "au-del\u00e0 de cet \u00e2ge ; une fermeture est une \u00e9tape d\u00e9clar\u00e9e du plan (E2.12)."),
+  # Mention retirée du rendu par #524 (ADR 0023, point 8.2) ; la constante
+  # reste tant que docs/latex/ la cite mot pour mot (contrôle 7 de
+  # tests/concordance_doc_moteur.R), retirée au passage de docwriter (règle 9).
   table_comparaisons = "Comparaisons (E2.17) : non produites par cette version.",
+  # Section etape_comparaison (#524 ; ADR 0023, point 8.4) : mentions fixes,
+  # choisies par lecture de valeurs de etapes/comparaison/resultat, jamais par
+  # un calcul du rendu ; textes proposés par coder, à viser par actuary, et par
+  # regulatory pour ceux qui citent un texte (comparaison_sexe_*, rédaction de
+  # regulatory-approfondi du 10/12/2026).
+  comparaison_portee = paste(
+    "Comparaison de la table finale (x$table) à des tables de comparaison déclarées : q_x, espérances de vie",
+    "résiduelles et facteurs de rente purs, non tarifs chargés (E2.17), aux âges, générations, taux et durées",
+    "déclarés ; les taux sont ceux que l'utilisateur déclare comme taux techniques du tarif ou taux de",
+    "provisionnement, non vérifiés ; aucune provision mathématique n'est calculée au niveau du portefeuille ;",
+    "aucun verdict : l'étape ne conclut ni à la conformité ni à la non-conformité."),
+  comparaison_rente_viagere = paste(
+    "Comparaisons de nature rente viagère (temporaire comprise) : pièce du contrôle de la règle des rentes",
+    "viagères (A132-18, neuvième alinéa), dont l'appréciation reste au certificateur ; la règle exclut les",
+    "contrats relevant du chapitre III du titre IV du livre Ier du code des assurances, comme, pour le même objet,",
+    "A223-8 du code de la mutualité (contrats relevant du chapitre II bis du titre II du livre II) et A932-3-11 du",
+    "code de la sécurité sociale (contrats relevant de la section 9 du II du titre III du livre IX)."),
+  comparaison_informative = paste(
+    "Comparaisons d'une autre nature (autre contrat en cas de vie, décès), et conjonction de ces comparaisons :",
+    "comparaison informative ; A132-18 n'impose pas de règle d'inégalité à une table certifiée pour ces natures."),
+  comparaison_ordre = paste(
+    "Ordre des q_x le long de chaque génération (etapes/comparaison/resultat/ordre_synthese, et colonne",
+    "ordre_fenetre de etapes/comparaison/resultat/ecarts) : condition suffisante (résultat exact) de",
+    "l'inégalité des facteurs à tout taux et à tout âge d'entrée de la génération, non nécessaire aux taux",
+    "déclarés ; un ordre tenu à partir d'un âge (colonne ordre_tenu_a_partir_de) vaut pour les âges d'entrée",
+    "qui l'égalent ou le suivent. Comparaison exacte des q_x, sans tolérance. Un ordre rompu ne dit pas que",
+    "l'inégalité des facteurs est en défaut aux cellules déclarées : celle-ci se lit dans",
+    "etapes/comparaison/resultat/ecarts."),
+  comparaison_r1 = paste(
+    "Convention R1 : une table de comparaison se lit telle qu'imprimée, sans fermeture implicite ni",
+    "prolongement ; son facteur est la rente tronquée au dernier âge à valeur (âge qui suit le dernier q_x de",
+    "la table, dont la survie est connue), terme compris, soit exactement le facteur d'une table où q vaudrait",
+    "1 à cet âge, valeur qui n'est jamais écrite ni restituée comme q_x.",
+    "La survie à cet âge est restituée (colonne survie_derniere de etapes/comparaison/resultat/facteurs)",
+    "comme mesure de la troncature ; la colonne tronquee dit si une rente temporaire est tronquée par cette",
+    "convention. Au dernier âge à valeur d'une table lue sous cette convention, l'état de l'ordre se",
+    "détermine comme si q valait 1 (marque « q = 1 implicite (R1) », colonnes r1_implicite_experience et",
+    "r1_implicite_comparaison de etapes/comparaison/resultat/qx)."),
+  comparaison_non_fermee = paste(
+    "Table d'expérience non fermée (colonne etat_experience de etapes/comparaison/resultat/comparaisons) :",
+    "elle est lue sous la convention R1, comme une table de comparaison ; la troncature abaisse ses propres",
+    "facteurs. Sous le sens inferieur_ou_egal (colonne sens ; natures en cas de vie), un dernier âge à valeur",
+    "antérieur à celui de la table de comparaison est en rupture de l'ordre, sauf si la table de comparaison",
+    "y porte q = 1."),
+  comparaison_qx_structure = paste(
+    "etapes/comparaison/resultat/qx est cité en structure seule (chemin, type et dimension ; valeurs dans",
+    "l'objet) : l'état de l'ordre des q_x se lit dans etapes/comparaison/resultat/ordre_synthese et dans la",
+    "colonne ordre_fenetre de etapes/comparaison/resultat/ecarts ; une rupture au dernier âge à valeur lue",
+    "sous la convention R1 (q = 1 implicite) est signalée par la colonne rupture_r1 de",
+    "etapes/comparaison/resultat/ordre_synthese."),
+  comparaison_convention_age = paste(
+    "Convention d'âge : les âges de la table d'expérience et des tables de comparaison sont appariés par leur",
+    "valeur entière ; la convention d'âge de la table d'expérience est restituée (colonne convention_age de",
+    "etapes/comparaison/resultat/comparaisons). Sous des cellules à années d'effet ou d'inventaire, la",
+    "génération lue g = t - x suppose l'âge millésimé."),
+  comparaison_importee = paste(
+    "Table de comparaison de statut importee (colonne statut de etapes/comparaison/resultat/tables) : table",
+    "entrée par l'utilisateur, déclarée non homologuée et restituée comme telle, sous sa responsabilité ;",
+    "aucun décalage d'âge ne s'y applique."),
+  comparaison_synthetique = paste(
+    "Table de comparaison de statut synthetique (colonne statut de etapes/comparaison/resultat/tables) :",
+    "table simulée, non homologuée, restituée comme telle."),
+  comparaison_conjonction = paste(
+    "Conjonction (colonne conjonction de etapes/comparaison/resultat/comparaisons ; lignes de porteur",
+    "conjonction) : maximum des facteurs de rente par cellule et minimum des q_x par âge sous les natures en",
+    "cas de vie, l'inverse sous la nature décès, chacun avec la table qui l'atteint ; le facteur de la",
+    "conjonction est l'extremum des facteurs, jamais le facteur de q_x extrêmes ; sans verdict : pour une table",
+    "d'expérience sans distinction de sexe, aucun texte ne désigne la table appropriée d'une table certifiée non",
+    "sexuée ; pour une table d'expérience d'un sexe, la conjonction est informative. L'état de l'ordre de la",
+    "conjonction agrège, âge par âge, les états des comparaisons deux à deux : rupture si l'un est en rupture,",
+    "sinon ordre si l'un est en ordre, sinon sans valeur ; sa marque « q = 1 implicite (R1) » vient des seules",
+    "comparaisons deux à deux qui déterminent cet état, non de la table qui atteint l'extremum des q_x."),
+  comparaison_table_unique = paste(
+    "Table de comparaison à règle propre table_unique (colonne regle_comparaison de",
+    "etapes/comparaison/resultat/tables) : admise pour la seule nature rente viagère et le seul domaine des tarifs,",
+    "sous deux lectures : (i) lecture littérale, elle n'est pas une table « mentionnée au a » et n'entre pas dans",
+    "le plancher du neuvième alinéa de A132-18 ; (ii) lecture finaliste, pour les contrats conclus dans les",
+    "conditions prévues à l'article L. 911-1 du code de la sécurité sociale, elle est la table admise pour le",
+    "tarif."),
+  comparaison_decalages_non_appliques = paste(
+    "décalages d'âge de A132-18, huitième alinéa, non appliqués ; comparaison informative"),
+  comparaison_sexe_rente_viagere_2006 = paste(
+    "table de comparaison d'un autre sexe que le segment : elle est désignée pour les contrats de rente viagère",
+    "concernant les assurés de l'autre sexe (arrêté du 1er août 2006, art. 2)"),
+  comparaison_sexe_autres_contrats_2005 = paste(
+    "table de comparaison d'un autre sexe que le segment : elle est désignée pour les contrats autres que de rente",
+    "viagère concernant les assurés de l'autre sexe (arrêté du 20 décembre 2005, art. 5)"),
+  comparaison_sexe_sans_designation = "table de comparaison déclarée d'un autre sexe que le segment",
+  comparaison_ligne_1 = "Comparaison ",
+  comparaison_ligne_2 = ", table de comparaison de clé ",
+  comparaison_ligne_3 = " : ",
+  comparaison_statuts = paste(
+    "Statuts des grandeurs (E2.20) : etapes/comparaison/resultat/statuts. Le rapport des facteurs n'est pas",
+    "défini quand le facteur de la table de comparaison est nul (NA)."),
   # Section validite_usage (E3.8 ; ADR 0023, point 8.3 ; M888 ; #523) :
   # mention informative écrite si et seulement si
   # fiche/validite_usage/mention_l111_7 vaut TRUE, et aucune autre ; texte
@@ -3187,6 +3294,7 @@ corps_section <- function(x, k, m) {
                paragraphe(m[["coherence_convention"]]),
                lignes_racines(x, racines, m)))
     }
+    if (identical(e, "comparaison")) return(c(mentions_comparaison(x, m), lignes_racines(x, racines, m)))
     if (identical(e, "importance_exclusions")) {
       # Étape importance_exclusions : mention fixe (M259), puis mention d'unité
       # contrat sous la même condition que l'étape validation (Q-c).
@@ -3215,16 +3323,60 @@ corps_section <- function(x, k, m) {
   stop(paste0("corps_section() : section ", id, " sans rendu (erreur de programmation)."), call. = FALSE)
 }
 
+# Mentions fixes de la section etape_comparaison (#524 ; ADR 0023, point 8.4),
+# choisies par lecture de valeurs de etapes/comparaison/resultat (colonnes
+# nature, etat_experience de comparaisons ; statut, regle_comparaison,
+# decalages_appliques, designation_sexe, sexe_concordant de tables), jamais
+# par un calcul ni par un nom de table : portée ; règle des rentes viagères si
+# une comparaison est de cette nature ; comparaison informative si une autre
+# nature est déclarée ; ordre et convention R1 ; table d'expérience non
+# fermée ; structure seule de qx ; convention d'âge ; table importée ; table
+# synthétique ; conjonction (une valeur TRUE de la colonne conjonction de
+# comparaisons) ; règle propre table_unique ; par ligne, décalages non appliqués (nature
+# autre_cas_de_vie) et sexe non concordant (texte selon la désignation
+# déclarée au catalogue) ; renvoi aux statuts.
+mentions_comparaison <- function(x, m) {
+  r <- lire_chemin(x, c("etapes", "comparaison", "resultat"))$valeur
+  cp <- lire_champ(r, "comparaisons"); tb <- lire_champ(r, "tables")
+  natures <- lire_champ(cp, "nature")
+  ch <- "etapes/comparaison/resultat/tables"
+  ligne <- function(k, texte)
+    paragraphe(m[["comparaison_ligne_1"]], texte_valeurs(.subset2(tb, "comparaison")[k], joindre_chemin(ch, "comparaison"))$texte,
+               m[["comparaison_ligne_2"]], texte_valeurs(.subset2(tb, "table")[k], joindre_chemin(ch, "table"))$texte,
+               m[["comparaison_ligne_3"]], texte)
+  nature_ligne <- natures[match(.subset2(tb, "comparaison"), lire_champ(cp, "comparaison"))]
+  non_appliques <- which(nature_ligne == "autre_cas_de_vie" & !.subset2(tb, "decalages_appliques"))
+  autre_sexe <- which(.subset2(tb, "sexe_concordant") %in% FALSE)
+  texte_sexe <- function(k) {
+    d <- .subset2(tb, "designation_sexe")[k]
+    m[[if (is.na(d)) "comparaison_sexe_sans_designation" else paste0("comparaison_sexe_", d)]]
+  }
+  c(paragraphe(m[["comparaison_portee"]]),
+    if (any(natures == "rente_viagere")) paragraphe(m[["comparaison_rente_viagere"]]),
+    if (any(natures != "rente_viagere")) paragraphe(m[["comparaison_informative"]]),
+    paragraphe(m[["comparaison_ordre"]]), paragraphe(m[["comparaison_r1"]]),
+    if (any(lire_champ(cp, "etat_experience") != "fermee")) paragraphe(m[["comparaison_non_fermee"]]),
+    paragraphe(m[["comparaison_qx_structure"]]), paragraphe(m[["comparaison_convention_age"]]),
+    if (any(.subset2(tb, "statut") == "importee")) paragraphe(m[["comparaison_importee"]]),
+    if (any(.subset2(tb, "statut") == "synthetique")) paragraphe(m[["comparaison_synthetique"]]),
+    if (any(lire_champ(cp, "conjonction"))) paragraphe(m[["comparaison_conjonction"]]),
+    if (any(.subset2(tb, "regle_comparaison") %in% "table_unique")) paragraphe(m[["comparaison_table_unique"]]),
+    unlist(lapply(non_appliques, function(k) ligne(k, m[["comparaison_decalages_non_appliques"]])), use.names = FALSE),
+    unlist(lapply(autre_sexe, function(k) ligne(k, texte_sexe(k))), use.names = FALSE),
+    paragraphe(m[["comparaison_statuts"]]))
+}
+
 # Corps de la section table_finale (#430 ; ADR 0020, points 11.2 et 11.3) :
 # table NULL : mention table_finale_absente ; sans zone fermée : mention de la
 # table non fermée ; avec zone fermée : par segment (ligne de
 # table/zone_fermee), mention de zone fermée (A9, ensembles vides compris)
-# puis phrase neutre (H) ; puis les racines ; toujours la mention des
-# comparaisons. Valeurs lues dans table/zone_fermee, écrites par l'écrivain
+# puis phrase neutre (H) ; puis les racines. La mention des comparaisons
+# « non produites » est retirée par #524 (ADR 0023, point 8.2) : la section
+# etape_comparaison les restitue ou dit « non demandée par le plan ». Valeurs lues dans table/zone_fermee, écrites par l'écrivain
 # (texte_valeurs()), échappées par paragraphe() ; aucun calcul.
 corps_table_finale <- function(x, racines, m) {
   tb <- lire_champ(x, "table")
-  if (is.null(tb)) return(c(paragraphe(m[["table_finale_absente"]]), paragraphe(m[["table_comparaisons"]])))
+  if (is.null(tb)) return(paragraphe(m[["table_finale_absente"]]))
   z <- lire_champ(tb, "zone_fermee")
   mentions <- if (is.null(z)) paragraphe(m[["table_non_fermee"]]) else {
     cles <- lire_champ(tb, "cles")
@@ -3263,7 +3415,7 @@ corps_table_finale <- function(x, racines, m) {
                    ecrit("age_fin_table", i), m[["hypothese_4"]]))
     }), use.names = FALSE)
   }
-  c(mentions, lignes_racines(x, racines, m), paragraphe(m[["table_comparaisons"]]))
+  c(mentions, lignes_racines(x, racines, m))
 }
 
 # Relation de l'étape validation lue dans l'objet : la chaîne si elle est

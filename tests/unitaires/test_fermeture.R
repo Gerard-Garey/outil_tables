@@ -706,7 +706,7 @@ verifier("T34 ETAPES : fermeture au rang 6, après positionnement et avant table
   identical(k, 6L) && identical(e$etape[k + c(-1L, 1L)], c("positionnement", "table_unique")) &&
     identical(e$module[k], "fermeture") && identical(e$fonction[k], "calculer_fermeture") &&
     identical(e$prealable[[k]], c("donnees", "exposition")) && identical(e$aleatoire[k], FALSE) &&
-    is.na(e$table_construite[k]) && nrow(e) == 11L &&
+    is.na(e$table_construite[k]) && nrow(e) == 12L &&
     identical(m$recette, c("lignes_dates_completes", "agregats", "stocks_successifs")) && all(m$admis == "oui") &&
     all(is.na(m$role_requis)) && all(is.na(m$motif)) && all(is.na(m$estimateur))
 })
@@ -736,7 +736,10 @@ verifier("T39 (P) rapport, trois objets : sections etape concordantes avec ETAPE
     a9 = grepl("Zone fermée du segment sexe = &quot;H&quot; : âges 86 à 110 ; méthode &quot;denuit_goderniaux&quot; ; âges remplacés 86 à 90 (plage de la table construite) ; âges extrapolés 91 à 109", h2, fixed = TRUE) &&
       grepl("Zone fermée du segment sexe = &quot;F&quot; : âges 88 à 115", h2, fixed = TRUE),
     h = grepl("Segment sexe = &quot;H&quot; : Les valeurs de la zone fermée résultent d'une hypothèse de construction (méthode &quot;denuit_goderniaux&quot;, âge de fin de table 110 déclaré)", h2, fixed = TRUE),
-    comparaisons = all(vapply(list(h0, h1, h2), grepl, NA, pattern = m[["table_comparaisons"]], fixed = TRUE)),
+    # Mention « comparaisons non produites » retirée par #524 (ADR 0023,
+    # point 8.2) ; la section etape_comparaison dit « non demandée par le plan ».
+    comparaisons = !any(vapply(list(h0, h1, h2), grepl, NA, pattern = m[["table_comparaisons"]], fixed = TRUE)) &&
+      all(vapply(list(h0, h1, h2), grepl, NA, pattern = "Étape « comparaison » : non demandée par le plan", fixed = TRUE)),
     portee = grepl(m[["fermeture_portee"]], h2, fixed = TRUE),
     interdits = !any(grepl("art. 22|best estimate", c(h0, h1, h2), ignore.case = TRUE)),
     octets = identical(ecrire_rapport(X), ecrire_rapport(construire(plan_f())))))

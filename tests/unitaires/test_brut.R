@@ -527,7 +527,7 @@ verifier("objet : etapes$brut (parametres, resultat, diagnostics), table NULL", 
 # tables_reference après empreintes (fiche 5, ADR 0015, point 3.2 ; #73) ;
 # validite_usage après plan (fiche 7, ADR 0023, point 4.1 ; #523).
 CHAMPS_FICHE_SANS_BRUT <- c("version_fiche", "versions", "plateforme", "roles", "provenance", "provenance_mention",
-                     "empreintes", "tables_reference", "plan", "validite_usage", "transition_code", "fin_effective", "unite_observation", "recette",
+                     "empreintes", "tables_reference", "decalages_age", "plan", "validite_usage", "transition_code", "fin_effective", "unite_observation", "recette",
                      "convention", "unite_exposition", "par_annee", "exclusions", "nombre_lignes_exclues",
                      "avertissement_unite", "hypothese_censure", "graine", "graine_mention", "generateur",
                      "avertissements")

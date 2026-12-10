@@ -44,7 +44,7 @@ tous <- function(...) {
 
 # --- A. Constantes et catalogue (valeur calculée à la main) -----------------------
 
-verifier("A constantes : RELATIONS_TABLE (positionnee = 1L, #167, F5 ; lissee = NA_integer_, #224), CONVENTIONS_VALIDATION, N_MAX_WILCOXON_EXACT = 1000, N_MAX_RUNS_EXACT = 10000, TOLERANCE_RESIDU_NUL = 1e-10, PARAMETRES_CLE_TABLE (positionnement, coherence_regularite (#144) puis validation, #167)",
+verifier("A constantes : RELATIONS_TABLE (positionnee = 1L, #167, F5 ; lissee = NA_integer_, #224), CONVENTIONS_VALIDATION, N_MAX_WILCOXON_EXACT = 1000, N_MAX_RUNS_EXACT = 10000, TOLERANCE_RESIDU_NUL = 1e-10, PARAMETRES_CLE_TABLE (positionnement, coherence_regularite (#144) puis validation, #167, puis comparaison, #524)",
          identical(tablexp:::RELATIONS_TABLE, c(independante = 0L, ajustee_hors_outil = NA_integer_, positionnee = 1L,
                                                   lissee = NA_integer_)) &&
            identical(tablexp:::CONVENTIONS_VALIDATION, "dernier_anniversaire") &&
@@ -52,15 +52,15 @@ verifier("A constantes : RELATIONS_TABLE (positionnee = 1L, #167, F5 ; lissee = 
            identical(tablexp:::TOLERANCE_RESIDU_NUL, 1e-10) &&
            identical(tablexp:::PARAMETRES_CLE_TABLE,
                      c("etapes/positionnement/table_reference", "etapes/coherence_regularite/tables_reference",
-                       "etapes/validation/table_reference")))
-verifier("A ETAPES : validation après brut, lissage (#223), positionnement (#167), fermeture (#430), table_unique (#450), homogeneite (#168) et coherence_regularite (#144), module validation, préalables donnees et exposition, aléatoire comme homogeneite (importance_exclusions après elle, #69)", {
+                       "etapes/validation/table_reference", "etapes/comparaison/table")))
+verifier("A ETAPES : validation après brut, lissage (#223), positionnement (#167), fermeture (#430), table_unique (#450), homogeneite (#168) et coherence_regularite (#144), module validation, préalables donnees et exposition, aléatoire comme homogeneite (importance_exclusions après elle, #69 ; comparaison au dernier rang, non aléatoire, #524)", {
   e <- tablexp:::ETAPES
   k <- match("validation", e$etape)
   identical(e$etape, c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique",
-                       "homogeneite", "coherence_regularite", "validation", "importance_exclusions")) &&
+                       "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison")) &&
     identical(e$module[k], "validation") &&
     identical(e$fonction[k], "calculer_validation") && identical(e$prealable[[k]], c("donnees", "exposition")) &&
-    identical(e$aleatoire, c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE))
+    identical(e$aleatoire, c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE, FALSE))
 })
 verifier("A PARAMETRES_ETAPES$validation : six paramètres dans l'ordre, types character et double", {
   p <- tablexp:::PARAMETRES_ETAPES$validation
