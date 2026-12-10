@@ -1,68 +1,82 @@
-# Handoff — claude/catalogue-embarque-suites (09/12/2026, fin de branche)
+# Handoff — claude/tolerances-permutation (10/12/2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `9159555`, parent de ce commit, égale à `origin/claude/catalogue-embarque-suites` ; PR #512.
+> *Rédigé par la session principale (IA).* État mesuré : tête `14ca677` (parent de ce commit), égale à `origin/claude/tolerances-permutation` ; PR brouillon #521.
 >
-> Batteries :
-> - sur une copie `git archive` de `64eee71`, dernier état du code (*rapporté* par `audit`, revue finale, effort `high`) : unitaire 6668 tests, 0 échec, sous C et sous C.UTF-8 ; reproductibilité 814 tests, 0 échec ; concordance `--strict` 731 tests, 0 échec ; `tables_embarquees.R`, `axe_temporel_hors_donnees.R`, `messages_refus.R` et `graphe_modules.R` au statut 0 ;
-> - après `64eee71`, seuls des fichiers de documentation ont changé (`50de96b`, `9159555`) ; concordance `--strict` relancée par la session sur `9159555` : 731 tests, 0 échec.
+> **Batteries** sur `14ca677`, lancées par la session depuis la racine, sous `LC_ALL=C.UTF-8` (code de sortie 0 pour les trois) :
+> - unitaire : 6705 tests, 0 échec ;
+> - reproductibilité : 815 tests, 0 échec ;
+> - concordance `--strict` : 731 tests, 0 échec.
 >
-> CI : 7/7 `success` sur `64eee71` et sur `50de96b` (*vérifié*, `check-runs`). Celle de `9159555` n'avait pas démarré à la rédaction ; la poussée de ce handoff la remplace.
+> **CI** : 7/7 `success` sur `3459b76`, `f97be44` et `43603ec` (*vérifié*, `check-runs`). Sur `14ca677`, 5 contrôles en `success` et 1 en cours à la rédaction ; la poussée de ce handoff l'annule.
 
 ## 1. Suite prévue
 
-Les étapes (0) à (8) du plan (`docs/feuille-de-route.md`, § 1.59) sont faites. Il reste, dans l'ordre :
+Les étapes (0) à (3e) du plan (`docs/feuille-de-route.md`, § 1.60) sont faites : #515, #510 et #509 sont commitées. Il reste, dans l'ordre du plan :
 
-1. `controle_handoff.sh` et `controle_bilan_journal.sh 512` au statut 0 ;
-2. CI verte sur le commit de ce handoff ;
-3. sortie du brouillon de la PR #512 ;
-4. fusion par le mainteneur (commit de fusion).
+1. **(4) Passage unique de `docwriter`** (règle 9) : une consultation par issue, dans l'ordre #515, #510, #509, et un commit `docs:` par issue. La validation suit : `actuary` sur le diff de la documentation. Surfaces relevées, à vérifier :
+   - **#515** :
+     - `README.md:46`, liste des contrôles : ajouter `tests/controles/decodage_chemin_script.R` (réserve M2 de l'audit) ;
+     - `tab:scripts-controle` de `docs/latex/doc_outil_tables.tex` : nouveau script ;
+     - le décompte des tests de la batterie unitaire, s'il est cité.
+   - **#510** : aucune surface déclarée par `coder` (script hors CI et son aide). `docwriter` le constate par écrit.
+   - **#509** :
+     - `tab:tolerances`, lignes 1e-14, 1e-12 et 1e-10 (vers la l. 3092 ; réserve C2 de l'audit de (3d)) ;
+     - « Provenance des classes du tableau » (vers la l. 2954), à écrire en **« constat de mesure »** ;
+     - paragraphe de la classe `optimisation`, « les chemins de la validation gardent leur classe (10^-12) » (vers la l. 3121), à nuancer selon M856 ;
+     - motif de `observations_ages/exposition_centrale` repris de l'ADR 0009, troisième annotation du 09/12/2026, (b) ;
+     - autres renvois à `tab:tolerances`, aux l. 2521, 2821, 4158, 10451, 20016, 25488 et 25551 (non lus).
+2. **(5) Revue finale complète** (règle 10), sur une copie `git archive` : `audit` à l'effort `high`, puis `/code-review`. Scénario adverse prévu au plan : batteries lancées depuis un chemin à espace.
+3. **(6) Consignation de fin** par `architect-approfondi`, avec un brief resserré ; puis handoff de fin de branche, contrôles `controle_handoff.sh` et `controle_bilan_journal.sh 521`, CI verte, sortie du brouillon.
 
-Après la fusion :
-- vérifier que #288, #282, #270, #286 et #290 sont fermées ;
-- point d'étape après B56 par `architect-approfondi`, premier commit de B57 (M688). Son contenu est au § 1.59, « suite ».
-
-**Première action** : si la PR #512 est encore en brouillon, reprendre au point 1 ci-dessus. Si elle est fusionnée, faire le point d'étape.
+**Première action** : lancer `docwriter` pour #515, à partir des messages de commit `2f8ce4f`, `3459b76`, `f97be44` et `43603ec` (rubrique « Surface d'impact documentaire ») et de la liste ci-dessus.
 
 ## 2. En cours, et pourquoi
 
 Rien de non commité. Ce qui n'est écrit nulle part ailleurs :
 
-- **Constats mineurs de la revue finale laissés hors de la branche.** Ils sont reportés en issues proposées (I1 à I7), et aucune correction de code n'a suivi la revue. Raison : 0 bloquant, 0 majeur, et une correction aurait relancé une revue sur son diff.
-- **Corrections après la revue finale.** Les quatre réserves de rédaction (`50de96b`) reprennent mot pour mot les formulations proposées par `actuary-approfondi` et `regulatory`. La session a relu le diff (`git diff --word-diff`) et relancé la concordance, sans renvoyer ce diff à un vérificateur.
-- **Consignation de `architect-approfondi`.** Elle a atteint la limite de 80 tours, puis a été relancée une fois pour clore. Elle n'a pas relu tout son diff. La session l'a parcouru et a relancé la concordance (731 tests, 0 échec) avant `9159555`.
-- **Remède corrigé pour I5.** Le cas qui détecte le retrait de `\t` est `"c 1.5 s.\t"`, et non `"c 1.5 s\t"` comme l'écrivait le handoff précédent (*rapporté* par `architect-approfondi`, mesure R 4.3.3). Les 33 cas existants n'ont pas été rejoués contre le mutant.
-- **`main` locale périmée** dans le conteneur précédent. Mesurer `main...HEAD` après `git fetch origin main` : la base est `1204534`.
+- **Correction de la session sans revue.** Après l'audit de (3d), la session a corrigé elle-même une citation dans un commentaire de `tests/reference/outils_reference.R` (vers la l. 232) : « M416 (c) » devient « M416, (3) (ADR 0009, annotation du 12/11/2026, (c)) ». Aucun vérificateur ne l'a relue. Même chose, en (1), pour la ligne d'en-tête ajoutée à `tests/controles/decodage_chemin_script.R` (réserve M1). La revue finale (5) couvre ces deux corrections.
+- **814 ou 815 tests de reproductibilité.** 815 sous C.UTF-8, comme en CI ; 814 en locale C. Le test T1 n'est lancé qu'en session UTF-8 (`tests/test_reproductibilite.R`, vers la l. 3315). Ce n'est pas un écart.
+- **Contrôles hors batteries dans ce conteneur.** `absence_java.R` échoue sur le réseau (`packagemanager.posit.co` refusé par le proxy), sans lien avec le code. `commits_empreinte_code.R` exige un mode en argument : il n'a pas été lancé sans mode.
+- **Sorties du mode `497`** (`m509_497*.txt`) et journaux des agents : ils étaient dans le scratchpad du conteneur et disparaissent avec lui. Les chiffres qui font foi sont dans les messages de `f97be44` et `43603ec`, et dans l'ADR 0009. Rejouer : `LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R 497` (environ 5 min sur 1 cœur).
+- **Libellé « constat de simulation »** dans les messages de `f97be44` et `43603ec` : il se lit « constat de mesure » (`CONTEXT.md:122` ; ADR 0009, troisième annotation du 09/12/2026, (a)). Les messages ne se réécrivent pas.
+- **Clés à suivre, sans changement** (ADR 0009, troisième annotation du 09/12/2026, (d) et (h)) :
+  - `homogeneite/resultat/segments/*` : marges de 10,9 à 12,3 ;
+  - `validation/resultat/sous_groupes/{smr, attendus}` : 13,1 ;
+  - `fermeture/resultat/segments/exposition_ajustement` : 15,5.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #512.**
-- **Issues proposées, non créées : I1 à I7.** Titres et rattachements au § 3 de `docs/feuille-de-route.md`, « Fin de branche de B56 ». Les corps complets sont dans le rapport de la consignation, que résume ce paragraphe :
-  - I1 : erreur R anonyme par `[[` dans `refuser_table_avec_axe()` et `catalogue_tables_embarquees()` ;
-  - I2 : `~+~` non décodé dans `--file=`, 54 sites ;
-  - I3 : formes non relevées par `axe_temporel_hors_donnees.R` ;
-  - I4 : suites de #290 ;
-  - I5 : témoin `\t` de `MOTIF_DUREE_MESUREE` ;
-  - I6 : point de coupure dans un nom de `\catalogue` ;
-  - I7 : tableau `tab:scripts-controle` incomplet, et appelant `app/` cité au présent.
-- **#420** : fermeture `not_planned` à décider au point d'étape après B56 (M842).
-- **Plancher de trois issues de B57** (`claude/tolerances-permutation`, #510 puis #509, M844) : accord sous le plancher, ou complément (I2 ou I5 possibles).
+- **Rien de bloquant** pour les étapes (4) à (6).
+- **Pour information** : le visa du 09/12/2026 porte sur le tableau d'`actuary-approfondi`. La question de visa annonçait « neuf clés » de 1e-14 à 1e-12, mais n'en nommait que huit ; ce sont les huit clés nommées qui sont appliquées (M858). Si une neuvième clé était visée, il faudra une décision nouvelle.
+- Fusion de la PR #521, en fin de branche.
 
 ## 4. Renvois
 
-- **PR #512** :
-  - corps : avancement, escalades et lignes de trace ;
-  - bilan du premier conteneur : commentaire 7559853258 ;
-  - bilan de ce conteneur, borné `--depuis 2026-12-09T11:18:00Z` : commentaire de la PR.
-- **Feuille de route** : § 1.59 (plan et état de fin) ; § 3 (I1 à I7) ; § 4, M840 à M847 ; prochain numéro libre M848.
-- **Commits de cette session** :
-  - `docwriter` : `428b3aa` (#288), `4e1bdcb` (#282 et README), `40e5b24` (#270), `9a641e1` (#286), `64eee71` (#290) ;
-  - réserves : `50de96b` ;
-  - consignation : `9159555`.
-- **ADR** : 0019, mention datée du 09/12/2026 (seconde), point 2.4 ; 0015, mention datée du 09/12/2026 (annotation (c), neuf colonnes).
-- **Handoff précédent** : `1a70243`.
+- **PR #521** :
+  - corps : avancement (0) à (3e), escalades et relances ;
+  - bilan du journal de ce conteneur : commentaire 7570070153 (`--depuis 2026-12-09T18:55:00Z`).
+- **Commits** :
+
+  | Étape | SHA | Objet |
+  |---|---|---|
+  | (0) | `d0f4442` | point d'étape |
+  | (1) | `2f8ce4f` | #515 |
+  | (2) | `3459b76` | #510 |
+  | (3a) | `f97be44` | #509, mesure |
+  | (3d) | `43603ec` | #509, `TOLERANCES` |
+  | (3e) | `14ca677` | ADR 0009 et M855 à M860 |
+
+- **Feuille de route** :
+  - § 1.60 : plan et état des étapes ;
+  - § 3 : 59 issues ouvertes, dont #514 à #520 et #522 ;
+  - § 4 : M848 à M860 ; prochain numéro libre M861.
+- **ADR 0009** : troisième annotation du 09/12/2026.
+- **Issues créées pendant la session** : #514 à #520 (I1 à I7 de fin de B56) et #522. **#420** a été fermée `not_planned` (commentaire 7562668931).
+- **Handoff précédent** : `4609531` (sur `main`).
 
 ## 5. Skills, agents et workflows suggérés
 
-- **`architect-approfondi`** : point d'étape après B56 et plan de B57, avec I1 à I7, #420 et le plancher de B57. Prévoir un brief resserré, la consignation ayant atteint la limite de 80 tours.
-- **`docwriter`** : I7, dans la prochaine branche qui le prend.
-- **`coder`** (circuit 3) : I2, I3 et I5 si elles complètent B57.
+- **`docwriter`** : étape (4), une consultation par issue, l'une après l'autre (M356).
+- **`actuary`** : validation du diff de la documentation, en fin d'étape (4).
+- **`audit`** à l'effort `high`, puis **`/code-review`** : revue finale (5) sur le `git diff main...HEAD` entier, mesurée sur une copie et jamais par checkout.
+- **`architect-approfondi`** : consignation de fin (6), avec une liste fermée de lectures (30 à 40 tours visés).
