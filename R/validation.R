@@ -4883,7 +4883,8 @@ agreger_etats_ordre <- function(e) {
 # extremum par âge sur les tables qui ont une valeur (table_extremum,
 # ex_aequo ; NA sur les lignes deux à deux). Rend
 # list(parametres, resultat (comparaisons, tables, decalages, qx,
-# ordre_synthese, facteurs, esperances, ecarts, statuts), diagnostics,
+# ordre_synthese, zone_fermee_experience (NULL si aucune comparaison ne porte
+# sur une table fermée), facteurs, esperances, ecarts, statuts), diagnostics,
 # avertissements).
 calculer_comparaison <- function(finale, tables, decalages, identites_tables, identites_decalages, p, convention) {
   cles <- finale$cles
@@ -4930,8 +4931,8 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
   series <- series_comparaison(p, tables, decalages, cellules)
   ids <- unique(p$comparaison)
   # Accumulateurs des éléments du résultat, une liste de data.frame par élément.
-  acc <- list(comparaisons = list(), tables = list(), qx = list(), ordre_synthese = list(), facteurs = list(),
-              esperances = list(), ecarts = list())
+  acc <- list(comparaisons = list(), tables = list(), qx = list(), ordre_synthese = list(),
+              zone_fermee_experience = list(), facteurs = list(), esperances = list(), ecarts = list())
   ajouter <- function(el, d) acc[[el]][[length(acc[[el]]) + 1L]] <<- d
   for (id in ids) {
     li <- which(p$comparaison == id)
@@ -4952,6 +4953,14 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
     dernier_A <- v$age[r][length(r)]
     fermee <- identical(etat_A[length(r)], "fin_de_table")
     L_A <- if (fermee) dernier_A else dernier_A + 1L
+    # Zone fermée en regard (#434) : premier âge du segment dont l'état est
+    # celui d'une zone fermée (remplacee, extrapolee, fin_de_table ; sous une
+    # table unique, réunion des zones fermées des sexes contributeurs, lue
+    # dans valeurs$etat), et omega ; NA pour une table non fermée. Lus dans
+    # x$table, jamais recalculés.
+    debut_zone_A <- if (fermee) min(v$age[r][etat_A %in% ETATS_TABLE_FINALE[ETATS_TABLE_FINALE != "estimee"]])
+                    else NA_integer_
+    fin_table_A <- if (fermee) dernier_A else NA_integer_
     # Facteurs d'une suite (q, a0) aux âges `ages` : tableau âges x durées x
     # taux, survie, troncature (âges x durées ; NA en viager).
     facteurs_suite <- function(q, a0, ages) {
@@ -5063,6 +5072,7 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
           dernier_age_ordre = L, nombre_ruptures = length(ruptures),
           premier_age_defaut = if (length(ruptures)) min(ruptures) else NA_integer_,
           dernier_age_defaut = if (length(ruptures)) max(ruptures) else NA_integer_,
+          age_debut_zone_fermee = debut_zone_A, age_fin_table_experience = fin_table_A,
           ordre_tenu_a_partir_de = if (rupture_L) NA_integer_ else if (length(ruptures)) max(ruptures) + 1L else x0,
           rupture_r1 = rupture_L && (d$r1_implicite_experience[kL] || d$r1_implicite_comparaison[kL]),
           stringsAsFactors = FALSE))
@@ -5157,6 +5167,21 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
     }
     seg <- v[r[1L], cles, drop = FALSE]
     rownames(seg) <- NULL
+    # Lignes de x$table$zone_fermee du segment (#434), colonnes recopiées :
+    # une ligne sous une table par segment, une par sexe contributeur sous
+    # une table unique (colonne sexe de zone_fermee, hors des clés ; NA si
+    # sexe est une clé de x$table).
+    if (fermee) {
+      zf <- finale$zone_fermee
+      kz <- rep(TRUE, nrow(zf))
+      for (k in cles) kz <- kz & zf[[k]] == seg[[k]]
+      kz <- which(kz)
+      ajouter("zone_fermee_experience", data.frame(
+        comparaison = rep(id, length(kz)),
+        sexe = if (!"sexe" %in% cles && "sexe" %in% names(zf)) zf$sexe[kz] else rep(NA_character_, length(kz)),
+        methode = zf$methode[kz], age_raccordement = zf$age_raccordement[kz], age_fin_table = zf$age_fin_table[kz],
+        stringsAsFactors = FALSE))
+    }
     ajouter("comparaisons", cbind(data.frame(comparaison = id, stringsAsFactors = FALSE), seg,
                                   data.frame(nature = nature, domaine = dom, sens = SENS_COMPARAISON[[nature]],
                                              nombre_tables = length(li), conjonction = multiple,
@@ -5189,7 +5214,9 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
                source = e$source, representation = e$representation, empreinte = e$empreinte, stringsAsFactors = FALSE)
   }))
   resultat <- list(comparaisons = empiler(acc$comparaisons), tables = empiler(acc$tables), decalages = bandes,
-                   qx = empiler(acc$qx), ordre_synthese = empiler(acc$ordre_synthese), facteurs = empiler(acc$facteurs),
+                   qx = empiler(acc$qx), ordre_synthese = empiler(acc$ordre_synthese),
+                   zone_fermee_experience = if (length(acc$zone_fermee_experience)) empiler(acc$zone_fermee_experience),
+                   facteurs = empiler(acc$facteurs),
                    esperances = empiler(acc$esperances), ecarts = empiler(acc$ecarts), statuts = STATUTS_COMPARAISON)
   list(parametres = c(p, list(convention_age = convention)),
        resultat = resultat,

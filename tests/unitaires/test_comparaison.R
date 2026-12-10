@@ -139,14 +139,19 @@ construire <- function(p, tables = TABLES) construire_table(JEU, ROLES, p, table
 rc <- function(p, tables = TABLES) refus_de(construire(p, tables))
 
 # Table finale fabriquée (un segment sexe = H) : q aux âges a0 .., fermée si
-# `fermee` (dernière ligne à l'état fin_de_table, q = 1 écrit).
+# `fermee` (dernière ligne à l'état fin_de_table, q = 1 écrit ; zone_fermee
+# d'une ligne, x_r = omega = dernier âge, comme x$table d'une table fermée,
+# #434 ; NULL sinon).
 finale_fab <- function(q, a0, fermee = FALSE) {
   n <- length(q)
   etat <- rep("estimee", n); if (fermee) etat[n] <- "fin_de_table"
+  omega <- as.integer(a0) + n - 1L
   list(axes = "age", cles = c("transition", "sexe"),
        valeurs = data.frame(transition = "vivant_decede", sexe = "H", age = seq.int(as.integer(a0), length.out = n), qx = q,
                             intensite = -log1p(-q), etat = etat, etat_construite = NA_character_,
-                            stringsAsFactors = FALSE))
+                            stringsAsFactors = FALSE),
+       zone_fermee = if (fermee) data.frame(transition = "vivant_decede", sexe = "H", methode = "fabriquee",
+                                            age_raccordement = omega, age_fin_table = omega, stringsAsFactors = FALSE))
 }
 table_fab <- function(q, a0, nom) table_reference(data.frame(age = seq.int(a0, length.out = length(q)), sexe = "H", qx = q),
                                                   nom, "importee", "écrite à la main")
@@ -419,11 +424,14 @@ verifier("T10 (identité exacte) un plan sans l'étape comparaison rend l'objet 
     identical(a$fiche$tables_reference$tv, b$fiche$tables_reference$tv)
 })
 R1_ <- X1$etapes$comparaison$resultat
-verifier("objet : éléments du résultat dans l'ordre (comparaisons, tables, decalages, qx, ordre_synthese, facteurs, esperances, ecarts, statuts) ; decalages NULL sans décalage ; parametres = plan + convention_age ; diagnostics", {
+verifier("objet : éléments du résultat dans l'ordre (comparaisons, tables, decalages, qx, ordre_synthese, zone_fermee_experience, facteurs, esperances, ecarts, statuts) ; decalages NULL sans décalage ; zone_fermee_experience NULL sans fermeture (#434) ; parametres = plan + convention_age ; diagnostics", {
   tous(list(
-    noms = identical(names(R1_), c("comparaisons", "tables", "decalages", "qx", "ordre_synthese", "facteurs", "esperances",
-                                   "ecarts", "statuts")),
+    noms = identical(names(R1_), c("comparaisons", "tables", "decalages", "qx", "ordre_synthese",
+                                   "zone_fermee_experience", "facteurs", "esperances", "ecarts", "statuts")),
     decalages = is.null(R1_$decalages),
+    zone_fermee = "zone_fermee_experience" %in% names(R1_) && is.null(R1_$zone_fermee_experience),
+    synthese_nf = identical(R1_$ordre_synthese$age_debut_zone_fermee, rep(NA_integer_, 2L)) &&
+      identical(R1_$ordre_synthese$age_fin_table_experience, rep(NA_integer_, 2L)),
     parametres = identical(X1$etapes$comparaison$parametres, c(X1$fiche$plan$etapes$comparaison,
                                                                list(convention_age = "dernier_anniversaire"))),
     diagnostics = identical(X1$etapes$comparaison$diagnostics,
@@ -457,6 +465,23 @@ verifier("T2 construction fermée : etat_experience fermee, age_fin_table_experi
   f <- r$facteurs[r$facteurs$porteur == "table_experience", ]
   identical(r$comparaisons$etat_experience, c("fermee", "fermee")) &&
     identical(r$comparaisons$age_fin_table_experience, c(110L, 115L)) && all(f$survie_derniere == 0)
+})
+verifier("zone fermée en regard (#434 ; valeurs calculées à la main, identité exacte) : construction fermée, ordre_synthese porte age_debut_zone_fermee (x_r : 86 H, 88 F) et age_fin_table_experience (omega : 110 H, 115 F) à côté de premier_age_defaut et dernier_age_defaut, égaux au premier âge à l'état remplacee, extrapolee ou fin_de_table et au dernier âge du segment ; zone_fermee_experience identical() aux colonnes recopiées de x$table$zone_fermee (sexe NA, sexe étant une clé de x$table)", {
+  r <- XF$etapes$comparaison$resultat
+  # Lignes de x$table$zone_fermee dans l'ordre des comparaisons (H, F) ;
+  # zone_fermee suit l'ordre des segments de la table construite (F, H).
+  s <- r$ordre_synthese; z <- XF$table$zone_fermee[match(c("H", "F"), XF$table$zone_fermee$sexe), ]; v <- XF$table$valeurs
+  k <- match(c("premier_age_defaut", "dernier_age_defaut", "age_debut_zone_fermee", "age_fin_table_experience"), names(s))
+  par_etat <- vapply(c("H", "F"), function(sx) min(v$age[v$sexe == sx & v$etat != "estimee"]), 0L, USE.NAMES = FALSE)
+  tous(list(
+    colonnes = identical(diff(k), c(1L, 1L, 1L)),
+    debut = identical(s$age_debut_zone_fermee, c(86L, 88L)) && identical(s$age_debut_zone_fermee, z$age_raccordement) &&
+      identical(s$age_debut_zone_fermee, par_etat),
+    fin = identical(s$age_fin_table_experience, c(110L, 115L)) && identical(s$age_fin_table_experience, z$age_fin_table),
+    zone = identical(r$zone_fermee_experience,
+                     data.frame(comparaison = c("H_rente", "F_rente"), sexe = NA_character_, methode = z$methode,
+                                age_raccordement = z$age_raccordement, age_fin_table = z$age_fin_table,
+                                stringsAsFactors = FALSE))))
 })
 # Tables embarquées : TGH05 et TGF05 (génération, années d'effet), table unique
 # 2024, TH 00-02 sous décalages.
@@ -559,7 +584,7 @@ verifier("T8 bis refus sur le plan seul (constat C2 de l'audit) : âge, généra
       is.null(sans_av(vp(modifier(COMP, ages_tarif = c(60, m)))))))
   if (length(av)) paste("avertissement(s) :", paste(av, collapse = " ; ")) else r
 })
-verifier("T8 ter longueur des désignateurs contrôlée au plan contre les clés de x$table déduites du plan (réserve R4) : sexe dans la segmentation et cle_sexe vide -> comparaison_lignes_invalides ; sous l'étape table_unique (sexe hors des clés), cle_sexe non vide -> comparaison_lignes_invalides, cle_sexe vide admis et construit ; contrôle direct (cle_segment sans segment)", {
+verifier("T8 ter longueur des désignateurs contrôlée au plan contre les clés de x$table déduites du plan (réserve R4) : sexe dans la segmentation et cle_sexe vide -> comparaison_lignes_invalides ; sous l'étape table_unique (sexe hors des clés), cle_sexe non vide -> comparaison_lignes_invalides, cle_sexe vide admis et construit, zone fermée en regard sur la réunion des sexes contributeurs (#434) ; contrôle direct (cle_segment sans segment)", {
   avec_tu <- function(k) {
     p <- plan_c(k, fermeture = modifier(FERM, age_fin_table = c(110, 110)))
     e <- p$etapes
@@ -577,6 +602,21 @@ verifier("T8 ter longueur des désignateurs contrôlée au plan contre les clés
     table_unique = controle(refus_de(valider_plan(avec_tu(COMP))), "comparaison_lignes_invalides", fragment = "« cle_sexe »"),
     tu_admis = is.null(refus_de(valider_plan(avec_tu(k0)))) && !inherits(xu, "refus_tablexp") &&
       identical(xu$table$cles, "transition") && identical(nrow(xu$etapes$comparaison$resultat$comparaisons), 2L),
+    # Zone fermée en regard sous la table unique fermée (#434) : réunion des
+    # zones fermées des sexes contributeurs, premier âge 86 (x_r H), omega
+    # 110 ; deux lignes de zone_fermee_experience par comparaison, une par
+    # sexe (F, H : ordre de x$table$zone_fermee), colonnes recopiées.
+    tu_zone = !inherits(xu, "refus_tablexp") && local({
+      r <- xu$etapes$comparaison$resultat; z <- xu$table$zone_fermee; v <- xu$table$valeurs
+      identical(r$ordre_synthese$age_debut_zone_fermee, c(86L, 86L)) &&
+        identical(r$ordre_synthese$age_debut_zone_fermee, rep(min(v$age[v$etat != "estimee"]), 2L)) &&
+        identical(r$ordre_synthese$age_fin_table_experience, c(110L, 110L)) &&
+        identical(z$sexe, c("F", "H")) &&
+        identical(r$zone_fermee_experience,
+                  data.frame(comparaison = rep(c("H_rente", "F_rente"), each = 2L), sexe = rep(z$sexe, 2L),
+                             methode = rep(z$methode, 2L), age_raccordement = rep(z$age_raccordement, 2L),
+                             age_fin_table = rep(z$age_fin_table, 2L), stringsAsFactors = FALSE))
+    }),
     direct = isTRUE(f(c("a", "b"), character(0), character(0), "transition")) &&
       isTRUE(controle(refus_de(f(c("a", "b"), character(0), c("x", "y"), c("transition", "sexe"))),
                       "comparaison_lignes_invalides"))))
@@ -662,6 +702,15 @@ verifier("T11 rapport : qx en structure seule (CHEMINS_STRUCTURE_SEULE ; ligne e
       !grepl(esc(M[["comparaison_importee"]]), HE, fixed = TRUE) && !grepl(esc(M[["comparaison_table_unique"]]), HE, fixed = TRUE),
     fermee = !grepl(esc(M[["comparaison_non_fermee"]]), html(XF), fixed = TRUE) &&
       grepl(esc(M[["comparaison_non_fermee"]]), HE, fixed = TRUE)))
+})
+verifier("rapport : etapes/comparaison/resultat/zone_fermee_experience restituée en entier (#434) : hors de CHEMINS_STRUCTURE_SEULE ; table de colonnes (légende data.frame, 2 lignes, 5 colonnes) sous XF ; ligne NULL sous XE (table d'expérience non fermée)", {
+  HF <- html(XF)
+  ch <- "etapes/comparaison/resultat/zone_fermee_experience"
+  tous(list(
+    entier = !ch %in% tablexp:::CHEMINS_STRUCTURE_SEULE,
+    xf = grepl(paste0("<caption><code>", ch, "</code> : data.frame ; lignes : 2 ; colonnes : 5</caption>"), HF, fixed = TRUE),
+    xe = grepl(paste0("<tr><td>", ch, "</td><td>NULL</td><td>0</td>"), HE, fixed = TRUE) &&
+      !grepl(paste0("<caption><code>", ch, "</code>"), HE, fixed = TRUE)))
 })
 verifier("T7 mentions par ligne (texte mot pour mot) : décalages non appliqués sous autre_cas_de_vie ; sexe non concordant d'une table importée (M-c) ; table importée « déclarée non homologuée »", {
   k <- modifier(COMP, comparaison = c("vie", "rente"), nature = c("autre_cas_de_vie", "rente_viagere"), sexe_table = c("H", "F"),
