@@ -799,9 +799,12 @@ element_table_fiche <- function(t) {
 # `catalogue` (TABLES_EMBARQUEES par défaut, injecté par les tests, M247) :
 # data.frame nu, une ligne par table déclarée, dans l'ordre de la
 # déclaration ; colonnes nom, sexe (modalité déclarée), axe_temporel (NA pour
-# une table du moment, annee ou generation ; lu sur le format déclaré par
+# une table du moment, generation pour une grille de génération ; annee n'est
+# produit par aucun format déclaré aujourd'hui, ADR 0018, annotation du
+# 09/12/2026, point 8.1 ; lu sur le format déclaré par
 # AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE, donc défini aussi pour une table
-# refusée ; #286), forme_origine,
+# refusée ; un format déclaré absent de cette constante est refusé, #514 ;
+# #286), forme_origine,
 # source (chemin du fichier de provenance), etat (admise ou refusee),
 # motif_refus (NA si admise), representation (REPRESENTATION_TABLE),
 # empreinte (empreinte de table, NA si refusée). L'état se calcule en
@@ -815,8 +818,15 @@ catalogue_tables_embarquees <- function(catalogue = TABLES_EMBARQUEES) {
     t <- tryCatch(table_du_catalogue(nom, catalogue), refus_tablexp = function(r) r)
     refusee <- inherits(t, "refus_tablexp")
     if (refusee && t$motif %in% c("table_embarquee_absente", "table_embarquee_illisible")) stop(t)
+    format_declare <- as.character(catalogue[[nom]][["format"]])
+    if (!(format_declare %in% attr(AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE, "names", exact = TRUE)))
+      refuser("donnees", "table_embarquee_illisible",
+              formuler("Table embarquée « %s » : format déclaré « %s » sans axe temporel connu (formats connus : %s) ; réinstaller le package depuis des sources intactes.",
+                       citer(nom), citer(format_declare),
+                       liste_guillemets(attr(AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE, "names", exact = TRUE))),
+              list(nom = nom, fichier = fichier_table_embarquee(catalogue[[nom]][["identifiant"]]), ligne = NA_integer_, lu = NULL))
     list(sexe = catalogue[[nom]][["sexe"]],
-         axe_temporel = AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE[[as.character(catalogue[[nom]][["format"]])]],
+         axe_temporel = AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE[[format_declare]],
          source = provenance_table_embarquee(catalogue[[nom]][["identifiant"]]),
          etat = if (refusee) "refusee" else "admise",
          motif_refus = if (refusee) t$motif else NA_character_,

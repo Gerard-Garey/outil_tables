@@ -1048,4 +1048,30 @@ local({
     v <- withVisible(refuser_table_avec_axe(sans, "mod", stop("texte évalué"), stop("détails évalués")))
     is.null(v$value) && !v$visible
   })
+  # Correspondance axe -> motif et axe -> texte (#514, point 1) : un axe de la
+  # table sans motif ou sans texte déclaré par l'appelant est un refus nommé du
+  # package (table_axe_non_declare), non l'erreur R « subscript out of bounds »
+  # de `[[` ; mutations : motif absent, texte absent, les deux ; contre-épreuves :
+  # l'autre axe manquant ne gêne pas, une table sans axe n'évalue rien.
+  motif_nu <- function(r, module, manque) {
+    !is.null(r) && identical(r$module, module) && identical(r$motif, "table_axe_non_declare") &&
+      grepl("« generation »", conditionMessage(r), fixed = TRUE) &&
+      grepl(manque, conditionMessage(r), fixed = TRUE)
+  }
+  tentative <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r, error = function(e) e)
+  verifier("refuser_table_avec_axe() : axe sans motif (motifs de l'appelant sans generation) -> refus table_axe_non_declare qui cite l'axe et le motif manquant, pas une erreur R",
+           motif_nu(tentative(refuser_table_avec_axe(tg, "mod", tx_, list(), c(annee = "loi_invalide"))), "mod", "pour cet axe, aucun motif du refus."))
+  verifier("refuser_table_avec_axe() : axe sans texte (textes de l'appelant sans generation) -> refus table_axe_non_declare qui cite l'axe et le texte manquant, pas une erreur R",
+           motif_nu(tentative(refuser_table_avec_axe(tg, "mod", c(annee = "texte annee"), list())), "mod", "pour cet axe, aucun texte du refus."))
+  verifier("refuser_table_avec_axe() : axe sans motif ni texte -> refus table_axe_non_declare qui cite l'axe et les deux manques",
+           motif_nu(tentative(refuser_table_avec_axe(tg, "mod", c(annee = "t"), list(), c(annee = "m"))), "mod", "pour cet axe, ni motif ni texte du refus."))
+  verifier("refuser_table_avec_axe() : l'axe absent des correspondances n'est pas celui de la table -> refus ordinaire de l'axe lu (contre-épreuve)", {
+    r <- tentative(refuser_table_avec_axe(ta, "mod", c(annee = "texte annee"), list(), c(annee = "loi_invalide")))
+    identical(r$motif, "loi_invalide") && identical(conditionMessage(r), "texte annee")
+  })
+  verifier("refuser_table_avec_axe() : table sans axe et correspondances vides -> NULL (rien n'est lu)",
+           is.null(refuser_table_avec_axe(sans, "mod", character(0), list(), character(0))))
+  verifier("MOTIFS_REFUS_TABLE_AVEC_AXE : un motif par axe de AXES_TEMPORELS_TABLE, ni plus ni moins (couplage des deux constantes ; valeur calculée à la main)",
+           identical(sort(names(tablexp:::MOTIFS_REFUS_TABLE_AVEC_AXE)), c("annee", "generation")) &&
+             identical(sort(tablexp:::AXES_TEMPORELS_TABLE), c("annee", "generation")))
 })

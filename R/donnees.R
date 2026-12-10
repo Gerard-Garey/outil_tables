@@ -3009,10 +3009,25 @@ axe_temporel_table <- function(t) {
 # au libellé de l'appelant, qui n'est évalué que si la table porte un axe ;
 # `details` : détails du refus ; `motifs` : motif par axe, nommé de même
 # (MOTIFS_REFUS_TABLE_AVEC_AXE par défaut ; le simulateur garde loi_invalide).
+# Un axe lu qui manque aux noms de `motifs` ou de `textes` (axe ajouté à
+# AXES_TEMPORELS_TABLE sans son motif ou son texte chez un appelant) est refusé
+# sous table_axe_non_declare, qui cite l'axe et ce qui manque, avant toute
+# lecture par `[[` (#514) : un contrôle à l'appel couvre les trois sources
+# (motifs par défaut, motifs du simulateur, textes de chaque appelant), qu'un
+# contrôle à l'installation de la seule constante par défaut ne couvrirait pas.
 MOTIFS_REFUS_TABLE_AVEC_AXE <- c(annee = "table_annee_non_admise", generation = "table_generation_non_admise")
 refuser_table_avec_axe <- function(t, module, textes, details, motifs = MOTIFS_REFUS_TABLE_AVEC_AXE) {
   axe <- axe_temporel_table(t)
-  if (!is.na(axe)) refuser(module, motifs[[axe]], formuler("%s", textes[[axe]]), details)
+  if (!is.na(axe)) {
+    manque <- c(!(axe %in% attr(motifs, "names", exact = TRUE)), !(axe %in% attr(textes, "names", exact = TRUE)))
+    if (any(manque))
+      refuser(module, "table_axe_non_declare",
+              formuler("Table à axe temporel « %s » : l'appelant ne déclare, pour cet axe, %s.",
+                       citer(axe),
+                       if (all(manque)) formuler("ni motif ni texte du refus") else if (manque[1L]) formuler("aucun motif du refus") else formuler("aucun texte du refus")),
+              details)
+    refuser(module, motifs[[axe]], formuler("%s", textes[[axe]]), details)
+  }
   invisible(NULL)
 }
 
@@ -3677,7 +3692,9 @@ DECLARATIONS_TABLES_EMBARQUEES <- data.frame(
 # format déclaré à l'axe : le catalogue (tables_embarquees()) le lit sur la
 # déclaration, non sur l'objet construit, de sorte qu'il est défini aussi pour
 # une table refusée ; un format hors de cette constante est refusé avant, par
-# table_du_catalogue() (table_embarquee_illisible).
+# table_du_catalogue() (table_embarquee_illisible) ; un format admis par
+# table_du_catalogue() et absent de cette constante est refusé de même par le
+# catalogue, avant la lecture (#514).
 AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE <- c("1" = NA_character_, "2" = "generation")
 
 # Dossier des tables embarquées, relatif à la racine des sources ; chemins des
