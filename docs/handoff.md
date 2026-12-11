@@ -1,53 +1,74 @@
-# Handoff — claude/comparaison-tables (10/12/2026, cours de branche)
+# Handoff — claude/comparaison-tables (11/12/2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `2f619d8` (parent de ce commit), égale à `origin/claude/comparaison-tables` ; PR brouillon #528.
+> *Rédigé par la session principale (IA).* État mesuré : tête `7e30a5c` (parent de ce commit), égale à `origin/claude/comparaison-tables` ; PR brouillon #528.
 >
-> **Batteries** sur `2f619d8`, lancées par la session depuis la racine, par chemin absolu, sous `LC_ALL=C.UTF-8`, code de sortie 0 pour les trois :
-> - unitaire : 6742 tests, 0 échec ;
-> - reproductibilité : 860 tests, 0 échec, 22 échecs attendus (transition #523 de R1 à R22) ;
-> - concordance `--strict` : 769 tests, 0 échec, 10 échecs attendus (#523, lignes de `tests/concordance_attente.csv`).
+> **Batteries** sur `7e30a5c`, lancées par la session depuis la racine, l'une après l'autre, sous `LC_ALL=C.UTF-8` :
+> - unitaire : 6942 tests, 0 échec, 0 attendu ;
+> - reproductibilité : 852 tests, 0 échec, 0 attendu (R1 à R24 comparées ; transitions closes, `SANS_REFERENCE` vide) ;
+> - concordance `--strict` : 917 tests, 0 échec, 47 attendus (lignes de `tests/concordance_attente.csv`, à résorber par `docwriter`).
+> Code de sortie 0 pour les trois.
 >
-> **CI** de `2f619d8` à la rédaction : 5 contrôles `success`, « Batteries (R 4.3.3, C.UTF-8) » en cours ; la poussée de ce handoff l'annule (`cancel-in-progress`). Celle du commit du handoff fait foi.
+> **CI** : sur `7e30a5c` à la rédaction, cinq contrôles `success` (Contrôles du dépôt, Documentation, Absence de Java, Locales et écritures, Batteries locale C), « Batteries (R 4.3.3, C.UTF-8) » en cours (*vérifié*, `gh api …/commits/7e30a5c/check-runs`) ; la poussée de ce handoff l'annule (`cancel-in-progress`) : la CI du commit du handoff fait foi.
 
 ## 1. Suite prévue
 
-Branche **B58** (plan au § 1.61 de `docs/feuille-de-route.md`, bloc « Plan réordonné » de l'avancement ; ADR 0023 accepté). Faites : (0), (0′), (1) document de #434, (2) #514, (3) #523. Restent, dans l'ordre :
+Branche **B58** (plan au § 1.61 de `docs/feuille-de-route.md`, avancement du 11/12/2026). Tout le code et toutes les références sont faits : (0) à (5), mentions de la comparaison (M891 à M893, M897), étape (R) complète (R1 à R22 régénérées en fiche 7, R23 et R24 créées, visées). Restent, dans l'ordre :
 
-1. **(4) #524**, étape `comparaison` : `coder-approfondi` d'office (circuit 1 avec `regulatory`), selon l'ADR 0023 (points 1 à 15 et annotation du 10/12/2026 des points 5.5 à 5.7) ; R1 et règle R-a dès ce commit, **aucun refus d'une table non fermée** (M887) ; décalages par une fonction de `donnees`, TH 00-02 seule, nature `autre_cas_de_vie` seule (M874, M889) ; `facteur_rente(duree =)` à bits inchangés ; `fiche$decalages_age` (transition déclarée, pas de régénération) ; témoins T1 à T12 ; contre-vérification hors CI (`lifecontingencies`) et recoupement direct. Puis `audit`, visa d'`actuary-approfondi`, conformité de `regulatory-approfondi`.
-2. **(5) #434 code réduit** (zone fermée en regard, marque « q = 1 implicite (R1) », mentions), dans le commit de (4) ou à part sans refus.
-3. **(R)** étape de références unique, sur la CI, par la session : R1 à R22 (fiche seule, visa d'`actuary-approfondi`), transitions retirées (dont `transition_523()` et sa garde `controle_vide_523()`), **R23 créée** (visa du mainteneur).
-4. **(6)** passage unique de `docwriter` (#514, #523, #524, #434), validation d'`actuary-approfondi`, contrôle de `regulatory-approfondi` ; (7) revue finale complète ; (8) consignation de fin, handoff, sortie du brouillon.
+1. **(6) passage unique de `docwriter`** (règle 9), une consultation et un commit `docs:` par issue, dans l'ordre #514, #523, #524, #434. Surfaces d'impact : messages de `d0db47a`, `2f619d8`, `8f2be85`, `af22fd9`, `a063ecf`, `71c9c64`, `408f725`, `ca65006`, et la liste de la rubrique 2. Puis validation du diff de la documentation par `actuary-approfondi`, et contrôle de `regulatory-approfondi` (dont le visa des trois textes `comparaison_sexe_*`, encore dû).
+2. **Retrait de `MENTIONS_RAPPORT$table_comparaisons`** : `docwriter` retire d'abord sa citation de `docs/latex/` ; ensuite un commit `moteur:` retire la constante (MD5 épinglé de `test_rejeu.R` et décompte de `test_vocabulaire_rapport.R` à reporter), audit léger.
+3. **(7) revue finale complète** (règle 10), sur une copie isolée : `audit` effort `high`, `regulatory-approfondi`, `/code-review`, sur `git diff main...HEAD` ; mineurs à traiter là (rubrique 2).
+4. **(8)** consignation de fin par `architect-approfondi`, handoff de fin de branche, sortie du brouillon selon `docs/agents/handoff.md` (`controle_handoff.sh`, bilan du journal et `controle_bilan_journal.sh 528`, CI verte).
 
-**Première action** : brief de `coder-approfondi` pour #524, avec les points ouverts de la rubrique 2 qui le concernent.
+**Première action** : brief de `docwriter` pour #514, avec la liste de la rubrique 2.
 
 ## 2. En cours, et pourquoi
 
 Rien de non commité. Points ouverts, écrits nulle part ailleurs ou dispersés :
 
-- **Pour #524** : (a) agrégation de `ordre_fenetre` quand la fenêtre [x, min(…, L)] est vide (x > L) et absence de marque R1 en ω pour une table fermée — déductions d'`architect`, à confirmer par `actuary` ; (b) mention « table de comparaison d'un autre sexe que le segment […] (arrêté du 1er août 2006, art. 2) » à viser par `regulatory` ; (c) `regulatory` dit si E2.17 doit citer la mention « décalages d'âge de A132-18, huitième alinéa, non appliqués ; comparaison informative » (elle est dans l'ADR 0023, point 8.4) ; (d) la citation « A132-18, neuvième alinéa » n'entre dans `docs/latex/` qu'après consignation de la lecture dans un fichier de provenance (E2.25 ; par exemple `Porteurs-usages` de `tgh05` et `tgf05`, commit `donnees:`) ; (e) texte de `MENTIONS_RAPPORT$integrite_hors_2` à relire par `actuary` (`qx` en structure seule) ; (f) étape (5) dans le commit de (4) ou à part : choix de la session au vu du diff.
-- **#523, laissés ouverts** : constat mineur A de l'audit final (`date_iso()` de `R/donnees.R` duplique `texte_date()` de `R/rapport.R`, alors que `rapport` peut appeler `donnees` : unifier, ou tester `identical()`) ; question d'`audit` à `actuary` : le drapeau `mention_l111_7` ne lit que la clé `sexe` (un segment H/F sous un autre rôle n'aura pas la mention) — à documenter à (6) au moins.
-- **Documentation (6)** : exemple de plan `docs/latex/doc_outil_tables.tex:5918` sans `validite_usage` (serait refusé) ; « ne suppose $q_L = 1$ » encore présent dans la partie `donnees` (table unique 2024) ; retirer les 10 lignes #523 de `tests/concordance_attente.csv` ; surfaces d'impact aux messages de `d0db47a` et `2f619d8`.
-- **Mineurs hors code** : corps de #529 emploie « ω » pour une table de comparaison (contre M873) ; corps de #434 dit que les 41 générations de la table unique impriment leur l nul « à 117 ans » (faux pour 21 : 117 à 120).
-- **Outillage du conteneur** : TeX Live (dont `texlive-fonts-extra`) installé par apt pour recompiler le PDF ; disparaît avec le conteneur. Archive DILA LEGI (1,26 Go) et extraits seulement dans le scratchpad de la session.
+- **Pour `docwriter` (6)**, en plus des surfaces d'impact des messages de commit :
+  - `docs/latex/doc_outil_tables.tex` : « R1 à R22 » (l. 1667, 1864, 1937, 5174, 5290) devient « R1 à R24 » ; « 341 clés » (l. 3112) devient 368 ; `ECHELLES_ABSOLUES` 13 lignes ; exemple de plan sans `validite_usage` (vers l. 5918, serait refusé) ; « ne suppose $q_L = 1$ » encore présent dans la partie `donnees` ; citation de `MENTIONS_RAPPORT$table_comparaisons` (vers l. 31826) à retirer ;
+  - mentions de la section `etape_comparaison` : conditions de choix (domaine, désignation, statut), ordre des mentions de ligne, textes cités mot pour mot s'ils le sont (contrôle 7) ;
+  - `tests/concordance_attente.csv` : retirer les 10 lignes #523 et les lignes #524 rendues inutiles ; compléter l'entrée `controler_decalages_rejeu` (« ensemble égal à celui du plan, puis relus dans le package ») ; `DESIGNATION_RENTE_VIAGERE` à documenter ;
+  - l'ordre est établi à partir d'`age_debut` d'`ordre_synthese` : « à tout âge d'entrée » s'entend des âges au moins égaux à `age_debut`.
+- **Mineurs laissés pour la revue finale (7)** :
+  - M-1 et M-2 de l'audit de #434 (`R/validation.R`, autour de la construction de `zone_fermee_experience`) : segment fermé sans ligne de `zone_fermee`, ou `zone_fermee` NULL, donnent un résultat vide ou une erreur R opaque ; inatteignables par `construire_table()` ; correction suggérée : `stop()` d'erreur de programmation ;
+  - mineur A de #523 : `date_iso()` (`R/donnees.R`) duplique `texte_date()` (`R/rapport.R`) ;
+  - drapeau `mention_l111_7` lu sur la seule clé `sexe` (à documenter au moins) ;
+  - témoin facultatif proposé par `actuary` : table unique fermée à ω différents par sexe (voie `combinaison_lx`), mesuré juste, non figé en test.
+- **Notes de circuit de cette session, à reporter dans la PR #528** (une ligne chacune ; pas encore faites) :
+  - `coder-approfondi` d'office (circuit 2) pour les mentions (`a063ecf`), une reprise sur constats mineurs C1 et C2 d'audit ; et pour l'étape (R) (`71c9c64`, `408f725`, `ca65006`) ;
+  - la session a écrit elle-même des correctifs mécaniques, revus par `audit` : six commentaires de `R/rapport.R` (renvois M89n), échappements `\uXXXX` de `70ecb48`, insertions de provenance de `ff1fa5c` (texte de `regulatory`) ;
+  - Fable : aucune consultation dans cette session (1/3 pour la branche).
+- **Outillage du conteneur**, qui disparaît avec lui : locale `fr_FR.ISO-8859-1` générée par `localedef` pour `locale_latin1.R` (la CI l'a) ; comptes rendus des agents de cette session dans le scratchpad (`/tmp/claude-0/s/076908265655/scratchpad/` : textes définitifs des mentions, visas, plan de R23) — leur contenu est repris dans les messages de commit, l'ADR 0009 et la feuille de route.
 
 ## 3. En attente du mainteneur
 
-- Visa de **R23** à l'étape (R).
-- Issues proposées non créées : **L1** (tables INSEE d'E2.26 non embarquées) et **L2** (mesure de bout en bout à la volumétrie cible, E4.8) : corps au § 3 de la feuille de route, bloc « Corps des issues à créer » ; accord distinct requis (M868).
-- Pour information : #514 fermera aussi son point 2, inclus hors du rattachement de M850 (message de `d0db47a`) ; nom du refus `echeance_anterieure_certification` retenu contre le nom indicatif de l'ADR 0023, point 3.3 (accord d'`actuary-approfondi` ; à consigner dans une annotation de l'ADR par `architect`).
+- Issues proposées non créées :
+  - **L1** et **L2** (§ 3 de la feuille de route, « Corps des issues à créer » ; M868) ;
+  - **littéraux de refus hors latin-1 sur `main`** (proposée par `audit`) : neuf messages de refus de `R/donnees.R` (`table_reference()`, `analyser_table_format2()`, `complement_citees()`) mêlent un caractère hors latin-1 et des accents, texte altéré sous installation latin-1 ; aucune grandeur touchée ; avec un script de contrôle du motif dans `R/` (principe 7). Libellé `needs-triage` ; corps à rédiger par `audit` (`> *Rédigé par l'agent audit (IA).*`).
+- Facultatif (`regulatory`, `actuary` : non recommandé) : refuser TD/TV 88-90 sous la nature rente viagère ; aucun texte ne le demande.
 
 ## 4. Renvois
 
-- **PR #528** : corps (avancement, résultats modifiés, escalades) ; commentaire 7584714253 (bilan du journal, `--depuis 2026-12-10T08:00:00Z` ; `controle_bilan_journal.sh 528` au statut 0).
-- **Commits de la branche** : `f056b5a` point d'étape ; `97e5b08`, `81c4f47` ADR 0023 et amendements ; `d0db47a` #514 ; `5fad512` extraits DILA ; `c6d3a23` annotations ADR 0023/0019 ; `90b7b98` document de #434 ; `2f619d8` #523.
-- **Issues** : périmètre #434, #514, #523, #524 (`Closes`) ; #529 créée (hors B58) ; #525 à #527 créées ; commentaires 7582097372 (#524), 7582097676 (#523), 7582097963 (#276, portée partielle), 7579760193 (#520).
-- **Feuille de route** : § 1.61 (avancement, plan réordonné) ; § 3 (62 issues ouvertes, *vérifié* à la rédaction) ; § 4 : M861 à M889, prochain numéro libre **M890**.
-- **ADR 0023** (accepté le 10/12/2026) ; annotations du 10/12/2026 des ADR 0007, 0011, 0012, 0015, 0018, 0019, 0020.
-- **Handoff précédent** : `a4013ed` (fin de B57).
+- **PR #528** : corps (avancement, résultats modifiés, escalades) ; commentaires 7584714253 (bilan du journal) et 7597513583 (avancement du 10/12/2026).
+- **Commits de cette session** (après `af22fd9`, handoff précédent non commité ; dernier handoff commité `2684035`) :
+  - `ff1fa5c` `donnees:` provenances TGH05 et TGF05 (A223-8, A932-3-11, ANC 2015-11 art. 142-4 ; M895) ;
+  - `007a30a` `docs:` E2.17 (M890, M893, M894, M896, M897) ;
+  - `131b29c` `docs:` M890 à M897, ADR 0023 (seconde annotation du 10/12/2026), `CONTEXT.md` ;
+  - `a063ecf` `moteur:` mentions de la comparaison (M891 à M893, M897) ;
+  - `70ecb48` `moteur:` littéraux échappés (latin-1) ;
+  - `71c9c64` `tests:` plans R23 et R24, 27 clés (M898, M899) ;
+  - `408f725` `tests:` R1 à R22 régénérées (exécution 48679237334), transitions closes ;
+  - `ca65006` `tests:` R23 et R24 créées (exécution 48684220799 ; visa M900) ;
+  - `7e30a5c` `docs:` ADR 0009 annoté, M898 à M900.
+- **Issues** : périmètre #434, #514, #523, #524 (`Closes`).
+- **Feuille de route** : § 1.61 (avancement du 11/12/2026) ; § 4 : M890 à M900, prochain numéro libre **M901**.
+- **ADR** : 0023 (annotation seconde du 10/12/2026) ; 0009 (annotation du 11/12/2026).
 
 ## 5. Skills, agents et workflows suggérés
 
-- `coder-approfondi` (d'office, circuit 1) pour #524 puis #434 code ; `audit` léger à chaque étape ; `actuary-approfondi` (visa, points ouverts a et e) ; `regulatory-approfondi` (points b, c, d ; conformité de #524).
-- Fable : 1/3 consommé pour B58 ; ne pas l'employer sans un cas du § 4.1 de `docs/agents/routage.md`.
-- (R) : workflow de régénération sur la CI, par la session seule, après visas.
-- En fin de branche : `docwriter` (règle 9), `audit` effort `high`, `regulatory-approfondi`, `/code-review`, puis `architect-approfondi` pour la consignation de fin.
+- `docwriter` (règle 9, une consultation par issue, en série) ; puis `actuary-approfondi` (validation du diff de la documentation) et `regulatory-approfondi` (contrôle, visa des textes `comparaison_sexe_*`).
+- `coder` ou `coder-approfondi` pour le retrait de `table_comparaisons` et les mineurs de (7), puis `audit` léger.
+- (7) : `audit` effort `high`, `regulatory-approfondi`, `/code-review` ; mesures sur copie isolée (`git archive`), jamais dans l'arbre de la session ; un seul processeur : batteries l'une après l'autre.
+- (8) : `architect-approfondi` ; `bash .claude/outils/bilan_journal.sh --depuis <date>` pour le bilan du journal.
+- Fable : 1/3 consommé pour B58 ; aucun cas du § 4.1 de `docs/agents/routage.md` rencontré dans cette session.
