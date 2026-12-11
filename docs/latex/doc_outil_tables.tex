@@ -4299,14 +4299,28 @@ R15 (critère d'acceptation du plan d'\code{actuary-approfondi}~;
 \code{comparaison/} ont été fixées avant la création, et les deux lignes
 d'\code{ECHELLES\_ABSOLUES} de l'étape ajoutées à son commit (ADR 0009,
 annotation du 11/12/2026, (b) à~(d)~; tableaux~\ref{tab:tolerances}
-et~\ref{tab:echelles-absolues}). Une transition \code{\#524} est depuis
-déclarée sur R23 et R24 dans \code{TRANSITIONS\_EN\_COURS} (constat~F1
+et~\ref{tab:echelles-absolues}). Une transition \code{\#524} a ensuite
+été déclarée sur R23 et R24 dans \code{TRANSITIONS\_EN\_COURS} (constat~F1
 de la revue finale de B58, clé naturelle des lignes de comparaison~;
-section~\ref{sec:comparaison}, «~Résultat~»)~: étape \code{comparaison}
-seule, cinq vecteurs \code{@colonnes} changés et quatorze chemins
-\code{character} ajoutés, aucune valeur existante, aucune table finale
-ni aucun verdict changés~; les valeurs des colonnes ajoutées, que
-l'alignement ne compare pas, sont exigées par une garde de la batterie.
+section~\ref{sec:comparaison}, «~Résultat~»), les valeurs des colonnes
+ajoutées, que l'alignement ne compare pas, étant exigées par une garde de
+la batterie pendant la transition. R23 et R24 ont été
+\textbf{régénérées} le 11/12/2026 (exécution 48789919161 du workflow,
+mode \code{regeneration}, calcul sur \code{88587f6}, commit
+\code{68b56b2}~; issue~\#524), sur ordre du mainteneur (M902), avec le
+visa d'\code{actuary-approfondi} sur le tableau avant / après établi
+avant l'exécution, sur la même plateforme de référence, fichiers repris
+sans modification de l'artefact (\code{MD5SUMS} vérifié)~; R1 à R22 en
+comparaison réussie, non recopiées. Étape \code{comparaison} seule~:
+cinq vecteurs \code{@colonnes} changés (\code{qx} de 15 à 19 colonnes,
+\code{ordre\_synthese} et \code{facteurs} de 13 à~15,
+\code{esperances} de 8 à~10, \code{ecarts} de 17 à~21) et quatorze
+chemins \code{character} ajoutés (\code{sexe\_table} et
+\code{decalages} des cinq éléments, \code{sexe\_table\_extremum} et
+\code{decalages\_extremum} de \code{qx} et \code{ecarts}), plus
+l'empreinte du résultat consignée en en-tête~; aucune valeur existante, aucune table finale
+ni aucun verdict ne changent. La transition est close dans le même
+commit, et \code{TRANSITIONS\_EN\_COURS} est de nouveau vide.
 
 \begin{encadre}
 \small
