@@ -47,6 +47,33 @@ Versés par la session principale le 10/12/2026 sur décision du mainteneur (M88
 
 Empreintes des quatre extraits mesurées par la session principale (`sha256sum`, 10/12/2026), identiques à celles relevées par `regulatory-approfondi` dans l'archive.
 
+## Extraits du Journal officiel de l'Union européenne, versés le 11/12/2026
+
+Versés par la session principale le 11/12/2026 sur décision du mainteneur (M922, étendue à l'art. 76 de la directive le même jour ; B59, PR #537). Ce sont les textes européens que citent au mot près l'avertissement `marge_usage_best_estimate` et E2.16 (ADR 0024, point 6.1). Les pages viennent du fac-similé PDF du JOUE servi par le Cellar de l'Office des publications et sont extraites selon la méthode ci-dessus : pypdf 6.17.0, sans rendu ni recompression, dictionnaire d'information réécrit.
+
+- **Accès** : aux clients automatiques, EUR-Lex (`/legal-content/FR/TXT/PDF/`) répond `202` sans contenu. Les pièces ont donc été prises sur le Cellar par `regulatory`, le 11/12/2026 : liste des fichiers par `https://publications.europa.eu/resource/celex/<CELEX>`, avec `Accept: application/list;mtype=pdfa1a` et `Accept-Language: fra`, puis téléchargement du flux `DOC_1` listé. Un second téléchargement (17:14:31 UTC) a donné les mêmes empreintes.
+- **Licence** : décision 2011/833/UE de la Commission du 12/12/2011 (JO L 330 du 14.12.2011, p. 39).
+  - Art. 4 : « Tous les documents sont réutilisables: a) à des fins commerciales ou non, […] b) sans frais, […] c) et sans qu'il soit nécessaire d'introduire une demande individuelle […] ».
+  - Art. 6, § 2 : citer la source, ne pas altérer le sens, non-responsabilité de la Commission.
+  - Le règlement délégué, acte de la Commission, relève directement de l'art. 2, § 1.
+  - La directive, acte du Parlement et du Conseil, en relève par la mention de réutilisation d'EUR-Lex. Cette mention n'a **pas été lue** : l'hôte était inaccessible le 11/12/2026.
+- **Valeur juridique** :
+  - Depuis le 01/07/2013, seule l'édition électronique du JO fait foi (règlement (UE) n° 216/2013, art. 1er, § 2).
+  - Pour la directive (2009), c'est l'édition imprimée qui fait foi, et le PDF en est la reproduction.
+  - Pour le règlement délégué (2015), le PDF du Cellar ne porte pas de signature électronique : il n'est pas établi que ce soit le fichier signé.
+- **Texte en vigueur** : les passages cités sont identiques au caractère près aux consolidations, marque ▼B (vérifié le 11/12/2026 par `regulatory`).
+  - Directive : art. 76 et art. 77, § 1 à 3, comparés aux consolidations du 17/01/2025 et du 30/01/2027.
+  - Règlement délégué : art. 22, § 1 et 2, comparés aux consolidations du 14/11/2024 et du 30/01/2027.
+  - La directive (UE) 2025/2 (M13) modifie l'art. 77, § 5, et ajoute les § 6 et suivants à compter du 30/01/2027, hors des passages cités.
+- **Apostrophes** : le JO de 2009 imprime ’ (U+2019), celui de 2015 ' (U+0027). Une comparaison de citation normalise les apostrophes.
+
+| Extrait (ce dossier) | Pièce téléchargée | Pages retenues | Contenu utile | Citée par |
+|---|---|---|---|---|
+| `joue_2009-12-17_L335_directive-2009-138_art76-77.pdf` (3 p. ; 899 634 octets ; SHA-256 `3a7c0cad9bf9b01ead6a1ffff773c9fd38918130c1133bb33cb7612bd004070a`) | JO L 335 du 17.12.2009, p. 1-155 (`l_33520091217fr00010155.pdf`, `https://publications.europa.eu/resource/cellar/b11ac130-fd92-46f8-a63a-940b0663bd79.0010.02/DOC_1`, 11/12/2026 17:14 UTC, ETag `"Con-20190721193201000"`, 3 835 771 octets, SHA-256 `ad4ab4dedae9b8caeafb1285c3e0726bef9c48712f8ef15b7fda19921d780d1a`) | p. 1, 45, 46 de la pièce = p. 1 à 3 de l'extrait (folio L 335/n = page de la pièce) | Directive 2009/138/CE : titre (p. 1) ; art. 76, § 1 à 5, et art. 77, § 1 (p. 2) ; art. 77, § 2 à 5 (p. 3) | avertissement `marge_usage_best_estimate` (art. 77, § 1 ; § 2, deuxième alinéa) ; E2.16 (art. 76, § 4 ; art. 77, § 1) |
+| `joue_2015-01-17_L12_rd-2015-35_art22.pdf` (2 p. ; 400 091 octets ; SHA-256 `349bd9b97b39198be4b86fc8ef9664019d748577a8fa8f41a6357a6f471fc662`) | JO L 12 du 17.1.2015, p. 1-797 (`l_01220150117fr00010797.pdf`, `https://publications.europa.eu/resource/cellar/e0c803af-9e0f-11e4-872e-01aa75ed71a1.0009.01/DOC_1`, 11/12/2026 17:14 UTC, ETag `"Con-20190720085004000"`, 9 388 944 octets, SHA-256 `bdd6c697f1c73da9e44f68152f3efde0d92f44c3b3b8db66e2ae9b8603d77aac`) | p. 1 et 32 de la pièce = p. 1 et 2 de l'extrait | Règlement délégué (UE) 2015/35 : titre (p. 1) ; art. 22, § 1, a) à e) et alinéa final, et § 2 (p. 2) ; § 3 en p. 33 de la pièce, non retenue | avertissement `marge_usage_best_estimate` (art. 22, § 1) ; E2.16 (art. 22, § 1 et § 2) |
+
+Empreintes des extraits mesurées par `regulatory` (`sha256sum`, 11/12/2026) et remesurées par la session principale après copie, identiques ; empreintes des pièces téléchargées remesurées de même.
+
 ## Pièces citées par lien (non versées)
 
 Les documents de l'Institut des actuaires ne sont pas copiés dans le dépôt : ils sont cités par lien, avec adresse, date de téléchargement, taille et SHA-256 complet (`docs/exigences.md`, E2.25 ; ADR 0006, point 4 ; ADR 0018, `Empreintes-hors-depot`). Décision du mainteneur du 27/11/2026 sur #387 (citation par lien, aucune copie ; M610, D5 (b)).
