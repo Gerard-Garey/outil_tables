@@ -131,9 +131,14 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    comparaison_rente_viagere et comparaison_provisions remplacée, rédaction
 #    de regulatory ; les 136 autres entrées inchangées, MD5 avec les deux
 #    textes d'avant d1b61ec70fe32cd02117ec2c0c15b0be) :
-#    c2c1fd54afccd53abca1db5256d2c24a.
+#    c2c1fd54afccd53abca1db5256d2c24a ;
+#  - reporté à #530 (étape marge : marge_usage, marge_echelle_qx,
+#    marge_echelle_intensite, marge_r1, table_apres_marge, coherence_marge
+#    ajoutées, soit 144 entrées ; les 138 autres inchangées, MD5 sans les six
+#    ajouts c2c1fd54afccd53abca1db5256d2c24a) :
+#    685cdf87e5c2c797b85737864d9218fe.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "c2c1fd54afccd53abca1db5256d2c24a"
+MD5_MENTIONS_RAPPORT <- "685cdf87e5c2c797b85737864d9218fe"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

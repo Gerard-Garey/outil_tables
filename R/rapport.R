@@ -2071,7 +2071,7 @@ lire_fiche <- function(octets) {
 SECTIONS_RAPPORT <- data.frame(
   section = c("lecture", "identification", "alea", "donnees_recues", "plan", "validite_usage", "fiche_hypotheses",
               "etape_donnees", "etape_exposition", "etape_brut", "suffisance", "avertissements", "etape_lissage",
-              "etape_positionnement", "etape_fermeture", "etape_table_unique", "etape_homogeneite",
+              "etape_positionnement", "etape_fermeture", "etape_table_unique", "etape_marge", "etape_homogeneite",
               "etape_coherence_regularite", "etape_validation", "etape_importance_exclusions", "table_finale",
               "etape_comparaison", "rejeu"),
   titre = texte_moteur(c(
@@ -2093,6 +2093,9 @@ SECTIONS_RAPPORT <- data.frame(
           "sensibilité des espérances de vie et des facteurs de rente (variantes de fermeture)"),
     paste("Étape table_unique : table unique construite par l'outil (combinaison des tables finales par sexe ou",
           "estimation sur la population regroupée), part implicite des hommes, part observée et structure par sexe"),
+    # Section etape_marge (#530 ; ADR 0024, point 10.1) : texte en échappements.
+    paste("\u00c9tape marge : abattement ou majoration d\u00e9clar\u00e9s des taux de la table finale, effet sur les q_x,",
+          "les esp\u00e9rances de vie r\u00e9siduelles et les facteurs de rente (E2.16)"),
     "Étape homogeneite : test d'homogénéité entre segments (tests du score conditionnels aux décès de chaque strate)",
     paste("Étape coherence_regularite : cohérence des taux et régularité de la table construite et des tables de",
           "référence déclarées, cohérence des taux de la table finale sous une fermeture et de la table unique sous",
@@ -2104,10 +2107,11 @@ SECTIONS_RAPPORT <- data.frame(
           "résiduelles et facteurs de rente purs ; E2.17)"),
     "Rejeu")),
   nature = c("texte", "objet", "objet", "objet", "objet", "objet", "objet", "etape", "etape", "etape", "renvoi",
-             "objet", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "objet", "etape", "texte"),
+             "objet", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "objet", "etape",
+             "texte"),
   etape = c(NA, NA, NA, NA, NA, NA, NA, "donnees", "exposition", "brut", NA, NA, "lissage", "positionnement",
-            "fermeture", "table_unique", "homogeneite", "coherence_regularite", "validation", "importance_exclusions",
-            NA, "comparaison", NA),
+            "fermeture", "table_unique", "marge", "homogeneite", "coherence_regularite", "validation",
+            "importance_exclusions", NA, "comparaison", NA),
   racines = I(list(
     character(0),
     c("fiche/version_fiche", "fiche/empreintes", "fiche/versions", "fiche/plateforme"),
@@ -2128,6 +2132,7 @@ SECTIONS_RAPPORT <- data.frame(
     "etapes/positionnement",
     "etapes/fermeture",
     "etapes/table_unique",
+    "etapes/marge",
     "etapes/homogeneite",
     "etapes/coherence_regularite",
     "etapes/validation",
@@ -2139,7 +2144,7 @@ SECTIONS_RAPPORT <- data.frame(
     character(0), character(0), character(0), character(0), character(0), character(0), character(0), character(0),
     character(0), character(0), c("etapes/exposition/resultat/exposition", "etapes/brut/resultat"),
     character(0), character(0), character(0), character(0), character(0), character(0), character(0),
-    character(0), character(0), character(0), character(0), character(0))),
+    character(0), character(0), character(0), character(0), character(0), character(0))),
   stringsAsFactors = FALSE)
 
 # Tables dont le volume croît avec la base : chemin, type et dimension (lus
@@ -2806,6 +2811,57 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Les tests de fid\u00e9lit\u00e9 aux observations de l'\u00e9tape validation ne couvrent pas la zone ferm\u00e9e ; l'\u00e9tape",
     "fermeture en restitue les observations, sans verdict ; la table construite, que lit la validation, n'est",
     "pas modifi\u00e9e."),
+  # Étape marge (#530 ; ADR 0024, points 6.3, 10.1 à 10.3) : mention fixe
+  # marge_usage (texte de l'arbitrage d'actuary-approfondi, commentaire
+  # 7626722408, M919), dans la section etape_marge dès que l'étape est au plan,
+  # aux mêmes octets quels que soient l'usage et les facteurs ; règle de
+  # l'échelle (choisie par lecture de etapes/marge/parametres/echelle) ;
+  # convention R1 (une table à l'état non_fermee_convention_r1) ; mention de
+  # la table après marge (section table_finale) et mention d'ordre de la
+  # section etape_coherence_regularite (table/marge non NULL). Textes en
+  # échappements (incident de 977a21a) ; textes autres que marge_usage à viser
+  # par actuary.
+  marge_usage = paste(
+    "Marge et usage d\u00e9clar\u00e9. La marge est une convention de l'utilisateur, d\u00e9clar\u00e9e",
+    "dans le plan ; l'outil ne juge pas si elle convient \u00e0 l'emploi de la table : cette",
+    "appr\u00e9ciation incombe \u00e0 l'utilisateur de la table et, pour une table certifi\u00e9e, au",
+    "certificateur. L'outil ne rapproche la marge que de l'usage d\u00e9clar\u00e9",
+    "(fiche/validite_usage/usage_declare) : un avertissement de code marge_usage_best_estimate est",
+    "inscrit si et seulement si la marge n'est pas neutre et que l'usage d\u00e9clar\u00e9 comprend le",
+    "best estimate. Quand l'usage d\u00e9clar\u00e9 est vide (\u00ab non d\u00e9clar\u00e9 \u00bb), ce",
+    "rapprochement n'a pas d'objet : aucun avertissement n'est inscrit, et son absence ne dit rien de",
+    "l'emploi de la table."),
+  marge_echelle_qx = paste(
+    "\u00c9chelle qx : q'_x = min(k q_x, 1), un facteur k d\u00e9clar\u00e9 par table de la table finale,",
+    "uniforme sur tous ses \u00e2ges, zone ferm\u00e9e comprise. R\u00e8gle plafonnement_un : un \u00e2ge",
+    "o\u00f9 k q_x atteint ou d\u00e9passe 1, en double pr\u00e9cision, prend q'_x = 1 (\u00e9tat de",
+    "marge plafonnee ; nombre et bornes de ces \u00e2ges dans etapes/marge/resultat/tables et",
+    "table/marge), sans refus ni avertissement ; q_x = 1 est conserv\u00e9 (\u00e9tat un_conserve) ; k =",
+    "1 rend la table \u00e0 l'identique, par copie (\u00e9tat inchangee)."),
+  marge_echelle_intensite = paste(
+    "\u00c9chelle intensite : m'_x = k m_x, soit q'_x = 1 \u2212 (1 \u2212 q_x)^k, calcul\u00e9",
+    "\u2212expm1(k log1p(\u2212q_x)), un facteur k d\u00e9clar\u00e9 par table de la table finale,",
+    "uniforme sur tous ses \u00e2ges, zone ferm\u00e9e comprise ; aucun plafonnement n'est",
+    "n\u00e9cessaire. q_x = 1 est conserv\u00e9 (\u00e9tat un_conserve) ; un q'_x \u00e9gal \u00e0 1 par",
+    "arrondi en double pr\u00e9cision prend l'\u00e9tat arrondie_un et donne lieu \u00e0 l'avertissement",
+    "marge_qx_arrondi_un ; k = 1 rend la table \u00e0 l'identique, par copie (\u00e9tat inchangee)."),
+  marge_r1 = paste(
+    "Table non ferm\u00e9e (etapes/marge/resultat/tables, colonne etat_table) : esp\u00e9rances de vie et",
+    "facteurs de rente lus sous la convention R1 (somme arr\u00eat\u00e9e au dernier \u00e2ge \u00e0",
+    "valeur, q tenu pour 1 au-del\u00e0), avant comme apr\u00e8s la marge ; la survie au dernier \u00e2ge",
+    "\u00e0 valeur (survie_derniere_avant, survie_derniere_apres) mesure la troncature."),
+  table_apres_marge = paste(
+    "Table apr\u00e8s marge : les valeurs de table/valeurs sont celles de la table apr\u00e8s la marge",
+    "d\u00e9clar\u00e9e (table/marge : \u00e9chelle, facteur, provenance et \u00e2ges port\u00e9s \u00e0",
+    "1, par table) ; la colonne etat dit d'o\u00f9 vient la valeur avant marge ; table/zone_fermee",
+    "d\u00e9crit la fermeture de la table avant marge. La table avant marge et l'effet de la marge sont",
+    "restitu\u00e9s dans la section \u00c9tape marge (etapes/marge)."),
+  coherence_marge = paste(
+    "Marge au plan (table/marge) : les natures finale et unique de cette \u00e9tape portent sur la table",
+    "avant marge. L'ordre entre segments (Lignes directrices, chap. 4, II.3) est \u00e9valu\u00e9 sur la",
+    "table avant marge ; sous des facteurs \u00e9gaux, il est conserv\u00e9 au sens large apr\u00e8s la",
+    "marge, des \u00e9galit\u00e9s \u00e9tant possibles aux \u00e2ges port\u00e9s \u00e0 1 ; sous des",
+    "facteurs diff\u00e9rents, une inversion est possible apr\u00e8s la marge."),
   largeur = "Largeur des intervalles : non produite par cette version.",
   racine_absente = "absent de l'objet",
   structure_seule = "non reproduites (volume croissant avec la base)",
@@ -3355,6 +3411,23 @@ corps_section <- function(x, k, m) {
         stop("corps_section() : voie de la table unique sans mentions (erreur de programmation).", call. = FALSE))
       return(c(mentions, lignes_racines(x, racines, m)))
     }
+    if (identical(e, "marge")) {
+      # Étape marge (#530 ; ADR 0024, points 6.3 et 10.1) : mention fixe
+      # marge_usage, toujours, aux mêmes octets quels que soient l'usage et
+      # les facteurs ; règle de l'échelle lue dans
+      # etapes/marge/parametres/echelle (une échelle sans mention est une
+      # erreur de programmation) ; convention R1 si une valeur de
+      # etapes/marge/resultat/tables/etat_table dit une table non fermée.
+      # Lecture de valeurs, aucun calcul.
+      echelle <- lire_chemin(x, c("etapes", "marge", "parametres", "echelle"))$valeur
+      regle <- switch(if (is.character(echelle) && length(echelle) == 1L && !is.na(echelle)) echelle else "",
+        qx = m[["marge_echelle_qx"]], intensite = m[["marge_echelle_intensite"]],
+        stop("corps_section() : \u00e9chelle de la marge sans mention (erreur de programmation).", call. = FALSE))
+      r1 <- any(lire_chemin(x, c("etapes", "marge", "resultat", "tables", "etat_table"))$valeur %in%
+                  "non_fermee_convention_r1")
+      return(c(paragraphe(m[["marge_usage"]]), paragraphe(regle), if (r1) paragraphe(m[["marge_r1"]]),
+               lignes_racines(x, racines, m)))
+    }
     if (identical(e, "homogeneite")) {
       # Étape homogeneite : mention fixe (#168, spécification, § 6), puis
       # mention d'unité contrat sous la même condition que l'étape validation.
@@ -3365,8 +3438,11 @@ corps_section <- function(x, k, m) {
     if (identical(e, "coherence_regularite")) {
       # Étape coherence_regularite : mentions fixes (#144, spécification de
       # forme, § 3), sans mention d'unité (aucune observation lue).
+      # Sous l'étape marge (#530 ; ADR 0024, point 10.3) : mention d'ordre,
+      # choisie par lecture de table/marge (non NULL).
+      marge <- !is.null(lire_chemin(x, c("table", "marge"))$valeur)
       return(c(paragraphe(m[["coherence_portee"]]), paragraphe(m[["coherence_comparaison"]]),
-               paragraphe(m[["coherence_convention"]]),
+               paragraphe(m[["coherence_convention"]]), if (marge) paragraphe(m[["coherence_marge"]]),
                lignes_racines(x, racines, m)))
     }
     if (identical(e, "comparaison")) return(c(mentions_comparaison(x, m), lignes_racines(x, racines, m)))
@@ -3479,7 +3555,8 @@ mentions_comparaison <- function(x, m) {
 # table NULL : mention table_finale_absente ; sans zone fermée : mention de la
 # table non fermée ; avec zone fermée : par segment (ligne de
 # table/zone_fermee), mention de zone fermée (A9, ensembles vides compris)
-# puis phrase neutre (H) ; puis les racines. La mention des comparaisons
+# puis phrase neutre (H) ; sous l'étape marge (table/marge non NULL ; #530),
+# mention table_apres_marge ; puis les racines. La mention des comparaisons
 # « non produites » est retirée par #524 (ADR 0023, point 8.2) : la section
 # etape_comparaison les restitue ou dit « non demandée par le plan ». Valeurs lues dans table/zone_fermee, écrites par l'écrivain
 # (texte_valeurs()), échappées par paragraphe() ; aucun calcul.
@@ -3524,7 +3601,10 @@ corps_table_finale <- function(x, racines, m) {
                    ecrit("age_fin_table", i), m[["hypothese_4"]]))
     }), use.names = FALSE)
   }
-  c(mentions, lignes_racines(x, racines, m))
+  # Table après marge (#530 ; ADR 0024, point 10.2) : mention fixe, choisie
+  # par lecture de table/marge (non NULL), après les mentions de zone fermée.
+  apres_marge <- if (!is.null(lire_champ(tb, "marge"))) paragraphe(m[["table_apres_marge"]])
+  c(mentions, apres_marge, lignes_racines(x, racines, m))
 }
 
 # Relation de l'étape validation lue dans l'objet : la chaîne si elle est

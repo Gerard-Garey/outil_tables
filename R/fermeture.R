@@ -34,11 +34,22 @@
 #    et la table d'exposition, en valeur, jamais etapes$lissage ni
 #    etapes$positionnement (ADR 0020, point 6.3) ;
 #  - table_finale() : producteur unique de x$table (ADR 0020, point 2),
-#    fonction pure, appelée par construire_table() seule, deux fois au plus
+#    fonction pure, appelée par construire_table() seule, trois fois au plus
 #    (ADR 0022, point 3.5, M802 : tables par segment du plan, puis, sous la
-#    voie A de la table unique, la table unique) ; sous Kannisto,
+#    voie A de la table unique, la table unique ; ADR 0024, point 3.3 : puis,
+#    sous l'étape marge, la table après marge) ; sous Kannisto,
 #    intensite_analytique (paramètres ln b et c par segment) et troisième
-#    ligne de `sorties` ;
+#    ligne de `sorties` ; septième élément `marge` (NULL sans l'étape) ;
+#  - marge (#530 ; ADR 0024, points 1 à 6 ; E2.16) : appliquer_marge(),
+#    transformation d'une suite de q_x (échelles qx et intensite, règle
+#    plafonnement_un, q = 1 conservé, copie à k = 1, états de marge),
+#    fonction pure ; controler_parametres_marge() (contrôle du plan, appelé
+#    par valider_plan() seule) ; calculer_marge() : fonction d'étape, qui
+#    reçoit en valeur la table avant marge et l'usage déclaré, restitue
+#    l'effet (q_x, e_x, e̊_x, facteurs de rente avant et après, par
+#    facteur_rente()) et émet les avertissements marge_qx_arrondi_un et
+#    marge_usage_best_estimate ; rapport_facteurs() (déplacée de
+#    R/validation.R, ADR 0024, point 5.3) ;
 #  - table unique, voie A (#450 ; ADR 0022, points 1 à 5 et 13 ; E2.10) :
 #    controler_voie_table_unique(), controler_parametres_table_unique()
 #    (contrôles du plan, appelés par valider_plan() seule) ;
@@ -65,7 +76,8 @@
 #  forme_exacte(), valeurs_entieres_double(), avertissements_vides(),
 #  texte_moteur(), denombrement_entier() : décès en integer, ADR 0009,
 #  point 9.6),
-#  `donnees` (citer(), liste_guillemets(), MODALITES_SEXE, AGE_ABERRANT) et
+#  `donnees` (citer(), liste_guillemets(), MODALITES_SEXE, AGE_ABERRANT,
+#  usage_comprend_best_estimate() pour l'avertissement de la marge) et
 #  `brut` pour mention_independance() seule, par la constante
 #  MENTION_INTERVALLE_FERMETURE (#443) (ADR 0007, point 2.1 ; ADR 0020,
 #  point 13), et `exposition` pour calculer_exposition() seule, par
@@ -1683,6 +1695,18 @@ facteur_rente <- function(qx, age_min, ages, taux, paiement, duree = NULL) {
     }
   }
   list(valeur = valeur, survie_derniere = survie, tronquee = tronquee)
+}
+
+# Rapport de deux facteurs (ou de deux espérances) a / b, NA là où b vaut 0
+# (jamais NaN ni Inf) : colonne rapport de `ecarts` de l'étape comparaison
+# (constat C3 de l'audit de #524 ; mention comparaison_statuts) et de
+# `facteurs` de l'étape marge (après / avant ; ADR 0024, point 5.3). Définie
+# dans R/validation.R jusqu'à #530, déplacée ici sans changement de texte :
+# une seule définition, que validation appelle par l'arête existante.
+rapport_facteurs <- function(a, b) {
+  r <- a / b
+  r[which(b == 0)] <- NA_real_
+  r
 }
 
 # Grandeurs de la sensibilité d'une table (q aux âges a0 .. a0 + n - 1) aux
@@ -3427,11 +3451,497 @@ calculer_table_unique <- function(finale, exposition, segmentation, voie, cle_se
        avertissements = avertissements_vides())
 }
 
+# --- marge (#530 ; ADR 0024, points 1 à 6, 9 et 16 ; E2.16 ; spécification
+# d'actuary-approfondi, commentaire 7625841567 de #530 ; arbitrage,
+# 7626722408 ; lecture de regulatory-approfondi, 7625841973) ----------------
+
+# Échelles de la marge (M913), chaîne unique sans défaut : qx, q' = min(k q,
+# 1), règle nommée plafonnement_un (M915) ; intensite, q' = -expm1(k
+# log1p(-q)), soit mu' = k mu sous la règle unique du moteur (force constante
+# sur l'âge entier, ADR 0017, point 1.3).
+ECHELLES_MARGE <- c("qx", "intensite")
+# Règle de plafonnement par échelle (ADR 0024, point 2.2 : nommée et
+# restituée, non déclarée ; NA sous intensite, où k mu ne dépasse jamais 1).
+REGLE_PLAFONNEMENT_MARGE <- c(qx = "plafonnement_un", intensite = NA_character_)
+# États de marge d'un âge (ADR 0024, point 3.2), dans l'ordre de priorité :
+# k = 1 -> inchangee à tous les âges (q = 1 compris) ; sinon q = 1 ->
+# un_conserve ; puis plafonnee (échelle qx, k q >= 1 en double précision) ;
+# puis arrondie_un (échelle intensite, q' égal à 1 en double précision) ;
+# sinon transformee (q = 0 compris). Vecteur nommé par sa valeur, lu par le
+# nom ([[ ]]) : aucun littéral d'état ailleurs.
+ETATS_MARGE <- c(inchangee = "inchangee", un_conserve = "un_conserve", plafonnee = "plafonnee",
+                 arrondie_un = "arrondie_un", transformee = "transformee")
+# Sens de la marge d'une table, lu de k (ADR 0024, point 2.3 : non déclaré).
+SENS_MARGE <- c(abattement = "abattement", majoration = "majoration", neutre = "neutre")
+# Conventions de paiement de la restitution de l'effet : les trois de
+# facteur_rente() (ADR 0024, point 2.1 ; écart (vii) accepté).
+CONVENTIONS_PAIEMENT_MARGE <- c("a_echoir", "echu", "continu")
+# Lecture de la fin d'une table de x$table (règle de calculer_comparaison() :
+# dernière ligne à l'état fin_de_table, q_omega = 1 écrit ; sinon convention
+# R1 de facteur_rente()) ; valeurs de la colonne etat_experience de l'étape
+# comparaison.
+ETATS_FIN_TABLE_MARGE <- c(fermee = "fermee", non_fermee = "non_fermee_convention_r1")
+# Colonnes de l'élément marge de x$table, après celles de x$table$cles
+# (ADR 0024, point 3.5), une ligne par table, dans l'ordre de valeurs ; les
+# mêmes colonnes ouvrent etapes$marge$resultat$tables.
+COLONNES_ELEMENT_MARGE <- c("echelle", "facteur", "provenance_facteur", "sens", "regle_plafonnement",
+                            "ages_portes_a_un", "age_min_porte_a_un", "age_max_porte_a_un")
+# Clés naturelles (ADR 0024, point 9.1 ; leçon F1 de B58) : colonnes ajoutées
+# aux colonnes de x$table$cles pour chaque élément en format long (marge de
+# x$table ; tables, valeurs_marge et facteurs du resultat de l'étape) ;
+# statuts a pour clé la seule colonne grandeur. Lues par
+# cle_naturelle_marge(), par le contrôle de la table après marge et par les
+# tests d'unicité.
+CLES_NATURELLES_MARGE <- list(marge = character(0), tables = character(0), valeurs_marge = "age",
+                              facteurs = c("age", "taux"))
+CLE_STATUTS_MARGE <- "grandeur"
+
+# Clé naturelle de l'élément `element` (nom de CLES_NATURELLES_MARGE, ou
+# "statuts") sous les clés `cles` de x$table. Rend un vecteur de noms de
+# colonnes.
+cle_naturelle_marge <- function(element, cles) {
+  if (identical(element, "statuts")) return(CLE_STATUTS_MARGE)
+  if (!(length(element) == 1L && element %in% names(CLES_NATURELLES_MARGE)))
+    stop("cle_naturelle_marge() : \u00e9l\u00e9ment hors de CLES_NATURELLES_MARGE (erreur de programmation).", call. = FALSE)
+  c(cles, CLES_NATURELLES_MARGE[[element]])
+}
+
+# Sorties de la table après marge (ADR 0024, point 3.6) : mêmes sorties,
+# natures, pas et règles de passage que SORTIES_TABLE_FINALE ; domaine et
+# statut propres, un jeu par échelle (« après marge ») ; aucune troisième
+# ligne (intensite_analytique NULL sous une marge non neutre). Textes à viser
+# par actuary.
+SORTIES_TABLE_APRES_MARGE <- local({
+  domaine <- "\u00e2ges entiers de la table apr\u00e8s marge : ceux de la table avant marge, inchang\u00e9s"
+  commun <- paste("transformation d\u00e9terministe de la table avant marge (etapes/marge/resultat/valeurs_marge,",
+                  "colonne qx_avant) : r\u00e9sultat exact en arithm\u00e9tique exacte, approximation num\u00e9rique en double",
+                  "pr\u00e9cision ; ce n'est plus une estimation de la loi de la transition, mais un \u00e9cart d\u00e9clar\u00e9 \u00e0",
+                  "cette estimation, k \u00e9tant une convention de l'utilisateur (table/marge) ; la colonne etat dit",
+                  "d'o\u00f9 vient la valeur avant marge (estim\u00e9e, remplac\u00e9e, extrapol\u00e9e, fin de table) ; aucun",
+                  "intervalle")
+  statut_qx <- c(
+    qx = paste("table apr\u00e8s marge, \u00e9chelle qx : q'_x = min(k q_x, 1), k facteur d\u00e9clar\u00e9 de la table ; r\u00e8gle",
+               "plafonnement_un (\u00e2ge o\u00f9 k q_x >= 1 en double pr\u00e9cision : q'_x = 1, \u00e9tat de marge plafonnee) ;",
+               "q_x = 1 conserv\u00e9 ; k = 1 : copie de q_x, sans calcul ;", commun),
+    intensite = paste("table apr\u00e8s marge, \u00e9chelle intensite : q'_x = 1 \u2212 (1 \u2212 q_x)^k, calcul\u00e9",
+                      "\u2212expm1(k log1p(\u2212q_x)), soit m'_x = k m_x sous la r\u00e8gle unique du moteur ; q_x = 1",
+                      "conserv\u00e9 ; q'_x peut valoir 1 par arrondi en double pr\u00e9cision (\u00e9tat de marge",
+                      "arrondie_un) ; k = 1 : copie de q_x, sans calcul ;", commun))
+  statut_intensite <- paste(
+    "image de q'_x par la r\u00e8gle unique du moteur (m'_x = \u2212ln(1 \u2212 q'_x), calcul\u00e9e par log1p) ; sous",
+    "l'\u00e9chelle intensite, \u00e9gale \u00e0 k m_x \u00e0 l'arrondi pr\u00e8s, non au bit pr\u00e8s ; +\u221e l\u00e0 o\u00f9 q'_x vaut 1 : \u00e0 \u03c9",
+    "(convention q_\u03c9 = 1), \u00e0 un q = 1 conserv\u00e9, \u00e0 un \u00e2ge plafonn\u00e9 (\u00e9chelle qx) ou arrondi \u00e0 1 (\u00e9chelle",
+    "intensite) ; la loi analytique de la fermeture n'est pas restitu\u00e9e (intensite_analytique NULL ; elle",
+    "reste dans etapes/fermeture/resultat)")
+  sapply(ECHELLES_MARGE, function(e) {
+    s <- SORTIES_TABLE_FINALE
+    s$domaine <- c(domaine, paste(domaine, "; force constante sur chaque \u00e2ge [x, x + 1)"))
+    s$statut <- c(statut_qx[[e]], statut_intensite)
+    s
+  }, simplify = FALSE)
+})
+
+# Règles nommées de l'étape (ADR 0024, point 5.1), restituées dans
+# etapes/marge/parametres/regles : règle de l'échelle déclarée,
+# plafonnement_un sous qx, q = 1 conservé, copie à k = 1, convention R1 si une
+# table n'est pas fermée. Textes à viser par actuary.
+REGLES_MARGE <- c(
+  echelle_qx = paste("\u00e9chelle qx : q'_x = min(k q_x, 1), un facteur k par table de x$table, uniforme sur tous ses",
+                     "\u00e2ges, zone ferm\u00e9e comprise"),
+  echelle_intensite = paste("\u00e9chelle intensite : q'_x = \u2212expm1(k log1p(\u2212q_x)), soit m'_x = k m_x (force",
+                            "constante sur chaque \u00e2ge entier, r\u00e8gle unique du moteur), un facteur k par table de",
+                            "x$table, uniforme sur tous ses \u00e2ges, zone ferm\u00e9e comprise"),
+  plafonnement_un = paste("plafonnement_un (\u00e9chelle qx) : un \u00e2ge o\u00f9 k q_x >= 1, \u00e9valu\u00e9 en double pr\u00e9cision, prend",
+                          "q'_x = 1 (\u00e9tat de marge plafonnee) ; \u00e2ges restitu\u00e9s (table/marge,",
+                          "etapes/marge/resultat/tables), ni refus ni avertissement"),
+  un_conserve = paste("q_x = 1 conserv\u00e9 sous les deux \u00e9chelles (q_\u03c9 = 1 d'une table ferm\u00e9e, ou q = 1 d'un \u00e2ge",
+                      "estim\u00e9) : \u00e9tat de marge un_conserve"),
+  copie_facteur_un = paste("k = 1 exactement : q'_x est une copie de q_x, sans calcul (\u00e9tat de marge inchangee \u00e0",
+                           "tous les \u00e2ges) ; la marge est neutre si et seulement si tous les facteurs valent 1"),
+  convention_r1 = paste("table non ferm\u00e9e (derni\u00e8re ligne qui n'est pas \u00e0 l'\u00e9tat fin_de_table) : esp\u00e9rances de vie",
+                        "et facteurs de rente lus sous la convention R1 de facteur_rente() (somme arr\u00eat\u00e9e au",
+                        "dernier \u00e2ge \u00e0 valeur, q tenu pour 1 au-del\u00e0) ; survie au dernier \u00e2ge restitu\u00e9e",
+                        "(survie_derniere_avant, survie_derniere_apres)"))
+
+# Statuts (E2.20) des grandeurs de l'étape (ADR 0024, point 16) : textes du
+# module ; les deux dernières lignes reprennent mot pour mot celles de
+# l'étape comparaison (STATUTS_COMPARAISON, module validation, égalité gardée
+# par test : validation suit fermeture dans l'ordre des modules, sa constante
+# n'est pas lisible ici). Textes à viser par actuary.
+STATUTS_MARGE <- local({
+  l <- list(
+    c("facteur", paste("k, facteur de la table : convention de l'utilisateur, d\u00e9clar\u00e9e dans le plan avec sa",
+                       "provenance (provenance_facteur), sans statut statistique")),
+    c("qx_avant", paste("copie de la table avant marge (table finale que rendrait le m\u00eame plan sans l'\u00e9tape",
+                        "marge), avec son statut (\u00e9tape productrice, fermeture, table unique) ; recopie exacte")),
+    c("qx_apres", paste("transformation d\u00e9terministe de la table avant marge par la r\u00e8gle de l'\u00e9chelle d\u00e9clar\u00e9e :",
+                        "r\u00e9sultat exact en arithm\u00e9tique exacte, approximation num\u00e9rique en double pr\u00e9cision ; ce",
+                        "n'est plus une estimation de la loi de la transition, mais un \u00e9cart d\u00e9clar\u00e9 \u00e0 cette",
+                        "estimation")),
+    c("facteurs_esperances_ecarts", paste(
+      "calcul d\u00e9terministe \u00e0 partir des q_x (somme finie) : r\u00e9sultat exact en arithm\u00e9tique exacte, approximation",
+      "num\u00e9rique en double pr\u00e9cision ; h\u00e9rite du statut des q_x (estimation sans intervalle pour la table",
+      "d'exp\u00e9rience) ; convention continu et e\u030a_x : force constante sur chaque \u00e2ge entier, hypoth\u00e8se et non",
+      "estimation")),
+    c("convention_r1", paste("convention de l'outil, non estimation ; rend exactement les facteurs d'une table o\u00f9 q",
+                             "vaudrait 1 au dernier \u00e2ge \u00e0 valeur ; l_L/l_x mesure la troncature")))
+  data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
+})
+
+# Transformation d'une suite de q_x par une marge (ADR 0024, point 3.2 ;
+# M913, M915) : fonction pure, une seule définition. qx : double fini dans
+# [0, 1] ; facteur : k, double fini > 0 ; echelle : chaîne de ECHELLES_MARGE.
+# Règles : k = 1 exactement -> copie de qx, sans calcul ; q = 1 conservé
+# sous les deux échelles ; échelle qx : min(k q, 1) ; échelle intensite :
+# -expm1(k log1p(-q)) ; q = 0 donne 0 (et non -0) sous les deux échelles.
+# Rend list(qx = q', etat = état de marge de chaque âge, ETATS_MARGE, ordre
+# de priorité du point 3.2). Une entrée invalide est une erreur de
+# programmation (le plan est validé avant).
+appliquer_marge <- function(qx, facteur, echelle) {
+  if (!(is.double(qx) && !anyNA(qx) && all(qx >= 0 & qx <= 1)) ||
+      !(is.double(facteur) && length(facteur) == 1L && is.finite(facteur) && facteur > 0) ||
+      !(is.character(echelle) && length(echelle) == 1L && echelle %in% ECHELLES_MARGE))
+    stop("appliquer_marge() : qx, facteur ou echelle hors du domaine (erreur de programmation).", call. = FALSE)
+  E <- ETATS_MARGE
+  if (facteur == 1) return(list(qx = qx, etat = rep(E[["inchangee"]], length(qx))))
+  un <- qx == 1
+  etat <- rep(E[["transformee"]], length(qx))
+  if (echelle == "qx") {
+    kq <- facteur * qx
+    q <- pmin(kq, 1)
+    etat[!un & kq >= 1] <- E[["plafonnee"]]
+  } else {
+    q <- -expm1(facteur * log1p(-qx))
+    etat[!un & q == 1] <- E[["arrondie_un"]]
+  }
+  q[un] <- 1
+  q[qx == 0] <- 0
+  etat[un] <- E[["un_conserve"]]
+  list(qx = q, etat = etat)
+}
+
+# Valeurs des clés d'une table de x$table (`cle` : clés de segmentation
+# jointes par "\r", rôles `roles` de x$table$cles hors transition), en
+# character nommé par rôle, citées dans un message par
+# libelle_segment_fermeture().
+valeurs_table_marge <- function(roles, cle) {
+  v <- if (length(roles)) strsplit(cle, "\r", fixed = TRUE)[[1L]] else character(0)
+  names(v) <- roles
+  v
+}
+
+# Contrôle des paramètres de l'étape `marge` sur le plan seul (ADR 0024,
+# points 2.1, 2.4 et 11 ; les noms et la présence sont contrôlés par
+# valider_plan()), dans l'ordre, premier défaut :
+#   marge_echelle_invalide (chaîne unique de ECHELLES_MARGE) ;
+#   marge_tables_invalides (désignateurs cle_sexe, cle_segment : vecteurs
+#     character sans attribut, sans NA, d'éléments non vides ; un élément par
+#     table si le rôle est une clé de x$table déduite du plan (`cles`,
+#     cles_table_plan(), module construire_table), character(0) sinon ;
+#     modalités de sexe de MODALITES_SEXE ; aucune table en double ; facteur
+#     et provenance_facteur de longueur T, nombre de tables déclarées, T = 1
+#     sans désignateur ; aucun recyclage) ;
+#   marge_facteur_invalide (double sans attribut, fini, strictement positif ;
+#     1 admis) ;
+#   marge_provenance_absente (character sans attribut, ni NA, ni vide, ni
+#     fait de seuls blancs) ;
+#   marge_taux_invalides (double sans attribut, non vide, fini, >= 0,
+#     strictement croissant) ;
+#   marge_convention_invalide (chaîne unique de CONVENTIONS_PAIEMENT_MARGE).
+# Module fermeture. Rend TRUE, invisible.
+controler_parametres_marge <- function(echelle, cle_sexe, cle_segment, facteur, provenance_facteur, taux_techniques,
+                                       convention_paiement, cles) {
+  if (!forme_exacte(echelle, "character") || length(echelle) != 1L || is.na(echelle) || !(echelle %in% ECHELLES_MARGE))
+    refuser("fermeture", "marge_echelle_invalide",
+            formuler(paste("Marge : l'\u00e9chelle (echelle) doit \u00eatre une cha\u00eene unique, sans attribut, prise dans %s,",
+                           "sans d\u00e9faut : qx (q' = min(k q, 1), r\u00e8gle plafonnement_un) ou intensite (m' = k m)."),
+                     liste_guillemets(ECHELLES_MARGE)),
+            list(echelle = echelle))
+  roles <- names(DESIGNATEURS_FERMETURE)
+  des <- list(cle_sexe, cle_segment)
+  defauts <- character(0)
+  formes <- vapply(des, function(v) forme_exacte(v, "character") && !anyNA(v) && all(nzchar(v)), NA)
+  presents <- logical(length(roles))
+  if (!all(formes)) {
+    defauts <- formuler("vecteur character sans attribut, sans NA, d'\u00e9l\u00e9ments non vides attendu pour %s",
+                        liste_guillemets(DESIGNATEURS_FERMETURE[!formes]))
+  } else {
+    dans <- roles %in% cles
+    n_des <- lengths(des)
+    trop <- !dans & n_des > 0L
+    if (any(trop))
+      defauts <- c(defauts, formuler("d\u00e9signateur(s) %s non vide(s) pour un r\u00f4le qui n'est pas une cl\u00e9 de x$table",
+                                     liste_guillemets(DESIGNATEURS_FERMETURE[trop])))
+    vides <- dans & n_des == 0L
+    if (any(vides))
+      defauts <- c(defauts, formuler("d\u00e9signateur(s) %s vide(s) pour un r\u00f4le qui est une cl\u00e9 de x$table",
+                                     liste_guillemets(DESIGNATEURS_FERMETURE[vides])))
+    presents <- dans & n_des > 0L
+    if (length(unique(n_des[presents])) > 1L) {
+      defauts <- c(defauts, formuler("longueurs diff\u00e9rentes (%s)",
+                                     paste(formuler("\u00ab %s \u00bb : %d", citer(unname(DESIGNATEURS_FERMETURE[presents])),
+                                                    n_des[presents]), collapse = ", ")))
+    } else if (any(presents)) {
+      tuples <- do.call(paste, c(unname(des[presents]), list(sep = "\r")))
+      doubles <- which(duplicated(tuples))
+      if (length(doubles))
+        defauts <- c(defauts, formuler("table(s) d\u00e9clar\u00e9e(s) plusieurs fois (position(s) %s)",
+                                       paste(formuler("%d", doubles), collapse = ", ")))
+    }
+    if (presents[1L]) {
+      hors <- unique(cle_sexe[!(cle_sexe %in% MODALITES_SEXE)])
+      if (length(hors))
+        defauts <- c(defauts, formuler("modalit\u00e9(s) de sexe %s hors de %s", liste_guillemets(hors),
+                                       liste_guillemets(MODALITES_SEXE)))
+    }
+  }
+  if (!length(defauts)) {
+    k <- if (any(presents)) length(des[presents][[1L]]) else 1L
+    # Longueur d'un paramètre de type faux non comparée ici : son type est
+    # refusé sous son propre motif (règle commune, #23).
+    longueurs <- c(facteur = if (forme_exacte(facteur, "double")) length(facteur) else k,
+                   provenance_facteur = if (forme_exacte(provenance_facteur, "character")) length(provenance_facteur)
+                                        else k)
+    if (any(longueurs != k))
+      defauts <- formuler("le(s) param\u00e8tre(s) %s doit(vent) porter une valeur par table d\u00e9clar\u00e9e (%d) ; aucune valeur n'est \u00e9tendue d'une table \u00e0 l'autre",
+                          liste_guillemets(names(longueurs)[longueurs != k]), k)
+  }
+  if (length(defauts))
+    refuser("fermeture", "marge_tables_invalides",
+            formuler(paste("Marge : tables d\u00e9clar\u00e9es (cle_sexe, cle_segment, facteur, provenance_facteur) invalides :",
+                           "%s. Les cl\u00e9s de x$table d\u00e9duites du plan sont %s ; un d\u00e9signateur par r\u00f4le : un \u00e9l\u00e9ment par",
+                           "table si le r\u00f4le est une cl\u00e9 de x$table, character(0) sinon (sous l'\u00e9tape table_unique,",
+                           "sexe n'est pas une cl\u00e9) ; chaque table une seule fois."),
+                     paste(defauts, collapse = " ; "), liste_guillemets(cles)),
+            list(cle_sexe = cle_sexe, cle_segment = cle_segment, cles = cles))
+  if (!forme_exacte(facteur, "double") || anyNA(facteur) || !all(is.finite(facteur)) || any(facteur <= 0))
+    refuser("fermeture", "marge_facteur_invalide",
+            formuler(paste("Marge : le facteur (facteur) doit \u00eatre un vecteur double, sans attribut, de valeurs finies",
+                           "strictement positives, une par table (k = 1 : marge neutre pour cette table ; k < 1 :",
+                           "abattement ; k > 1 : majoration).")),
+            list(facteur = facteur))
+  en_defaut <- if (!forme_exacte(provenance_facteur, "character")) seq_along(facteur) else
+    which(is.na(provenance_facteur) | grepl("^[ \t\r\n]*$", provenance_facteur, useBytes = TRUE))
+  if (length(en_defaut))
+    refuser("fermeture", "marge_provenance_absente",
+            formuler(paste("Marge : la provenance du facteur (provenance_facteur) est un texte libre obligatoire,",
+                           "une par table, ni NA, ni vide, ni fait de seuls blancs ; en d\u00e9faut \u00e0 la position %s."),
+                     paste(formuler("%d", en_defaut), collapse = ", ")),
+            list(positions = en_defaut))
+  if (!forme_exacte(taux_techniques, "double") || !length(taux_techniques) || anyNA(taux_techniques) ||
+      !all(is.finite(taux_techniques)) || any(taux_techniques < 0) || any(diff(taux_techniques) <= 0))
+    refuser("fermeture", "marge_taux_invalides",
+            formuler(paste("Marge : les taux techniques de la restitution de l'effet (taux_techniques) doivent former",
+                           "un vecteur double non vide de valeurs finies, positives ou nulles (i >= 0), strictement",
+                           "croissantes (aucun tri n'est fait), communs \u00e0 toutes les tables.")),
+            list(taux_techniques = taux_techniques))
+  if (!forme_exacte(convention_paiement, "character") || length(convention_paiement) != 1L ||
+      is.na(convention_paiement) || !(convention_paiement %in% CONVENTIONS_PAIEMENT_MARGE))
+    refuser("fermeture", "marge_convention_invalide",
+            formuler(paste("Marge : la convention de paiement du facteur de rente (convention_paiement) doit \u00eatre",
+                           "une cha\u00eene unique, sans attribut, prise dans %s, sans d\u00e9faut."),
+                     liste_guillemets(CONVENTIONS_PAIEMENT_MARGE)),
+            list(convention_paiement = convention_paiement))
+  invisible(TRUE)
+}
+
+# Grandeurs de l'effet d'une suite de q (aux âges a0 .. a0 + n - 1), à tous
+# ses âges, par facteur_rente() seule (D15 (a), M648 ; ADR 0024, point 5.3) :
+# e_x (échu au taux 0), e̊_x (continu au taux 0), facteurs viagers aux taux
+# déclarés sous la convention déclarée (matrice âges x taux), survie au
+# dernier âge à valeur (l_{a0 + n} / l_x : 0 pour une table fermée, mesure de
+# la troncature sous R1).
+grandeurs_marge <- function(q, a0, taux, convention) {
+  ages <- a0 + seq_along(q) - 1L
+  fe <- facteur_rente(q, a0, ages, 0, "echu")
+  list(e = fe$valeur[, 1L], eo = facteur_rente(q, a0, ages, 0, "continu")$valeur[, 1L],
+       rente = facteur_rente(q, a0, ages, taux, convention)$valeur, survie = fe$survie_derniere)
+}
+
+# Survie l_{age_fin} / l_{age_debut} d'une suite de q (aux âges a0 ..),
+# lue dans la survie que rend facteur_rente() sur la suite tronquée à
+# age_fin - 1 ; 1 si age_fin = age_debut.
+survie_entre_marge <- function(q, a0, age_debut, age_fin) {
+  if (age_fin == age_debut) return(1)
+  facteur_rente(q[(age_debut - a0 + 1L):(age_fin - a0)], age_debut, age_debut, 0, "echu")$survie_derniere
+}
+
+# Fonction d'étape `marge` (#530 ; ADR 0024, points 1.5, 3.2, 5 et 6).
+#   table : x$table telle que la déterminent les étapes qui précèdent (table
+#     avant marge), en valeur, contrat contrôlé (controler_table_finale()) ;
+#   echelle, cle_sexe, cle_segment, facteur, provenance_facteur,
+#     taux_techniques, convention_paiement : paramètres du plan, validés par
+#     controler_parametres_marge() ;
+#   usage_declare : plan$validite_usage$usage_declare (contrôlé), lu par le
+#     seul prédicat usage_comprend_best_estimate() (module donnees), pour
+#     l'avertissement marge_usage_best_estimate ; il n'entre ni dans
+#     `parametres`, ni dans `resultat` (point 6.2, témoin T5d).
+# Refus (exécution) : marge_tables_discordantes, tables déclarées
+# différentes des tables de x$table. Rend list(parametres, resultat
+# (tables, valeurs_marge, facteurs, statuts), diagnostics, avertissements) ;
+# n'écrit pas x$table : le troisième passage de table_finale() l'assemble
+# (point 3.3). Avertissements : marge_qx_arrondi_un (âges à l'état
+# arrondie_un, dénombrés) ; marge_usage_best_estimate si et seulement si
+# l'usage déclaré comprend le best estimate et la marge n'est pas neutre
+# (dénombrement : tables de facteur différent de 1 ; M919). Aucun refus pour
+# un q porté à 1 ni pour l'usage déclaré.
+calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, provenance_facteur, taux_techniques,
+                           convention_paiement, usage_declare) {
+  cles <- table$cles
+  roles <- setdiff(cles, "transition")
+  if (!all(roles %in% names(DESIGNATEURS_FERMETURE)))
+    stop("calculer_marge() : cl\u00e9 de x$table hors des r\u00f4les de segmentation (erreur de programmation).", call. = FALSE)
+  v <- table$valeurs
+  cle_de <- function(d) if (length(roles))
+    do.call(paste, c(unname(lapply(d[roles], as.character)), list(sep = "\r"))) else rep("", nrow(d))
+  cle_v <- cle_de(v)
+  segs <- unique(cle_v)
+  des <- list(sexe = cle_sexe, segment = cle_segment)
+  decl <- if (length(roles)) do.call(paste, c(unname(des[roles]), list(sep = "\r"))) else ""
+  if (length(decl) != length(facteur))
+    stop("calculer_marge() : tables d\u00e9clar\u00e9es et facteurs de longueurs diff\u00e9rentes (erreur de programmation).",
+         call. = FALSE)
+  sans_facteur <- segs[!(segs %in% decl)]
+  absentes <- decl[!(decl %in% segs)]
+  if (length(sans_facteur) || length(absentes)) {
+    aucune <- formuler("aucune")
+    refuser("fermeture", "marge_tables_discordantes",
+            formuler(paste("Marge : les tables d\u00e9clar\u00e9es (cle_sexe, cle_segment) doivent \u00eatre exactement les tables",
+                           "de la table finale x$table ; aucune valeur n'est \u00e9tendue d'une table \u00e0 une autre ; table(s)",
+                           "de x$table sans facteur : %s ; table(s) d\u00e9clar\u00e9e(s) absente(s) de x$table : %s."),
+                     if (length(sans_facteur))
+                       paste(vapply(sans_facteur, function(s) libelle_segment_fermeture(valeurs_table_marge(roles, s)), ""), collapse = " ; ")
+                     else aucune,
+                     if (length(absentes))
+                       paste(vapply(absentes, function(s) libelle_segment_fermeture(valeurs_table_marge(roles, s)), ""), collapse = " ; ")
+                     else aucune),
+            list(sans_facteur = sans_facteur, absentes = absentes))
+  }
+  E <- ETATS_MARGE
+  FT <- ETATS_FIN_TABLE_MARGE
+  j <- match(segs, decl)
+  n_t <- length(taux_techniques)
+  tab_l <- vm_l <- fa_l <- vector("list", length(segs))
+  for (s in seq_along(segs)) {
+    l <- which(cle_v == segs[s])
+    a <- v$age[l]; qa <- v$qx[l]; et <- v$etat[l]
+    n <- length(l); a0 <- a[1L]
+    k <- facteur[j[s]]
+    am <- appliquer_marge(qa, k, echelle)
+    qb <- am$qx
+    ga <- grandeurs_marge(qa, a0, taux_techniques, convention_paiement)
+    gb <- grandeurs_marge(qb, a0, taux_techniques, convention_paiement)
+    cles_l <- v[l, cles, drop = FALSE]
+    rownames(cles_l) <- NULL
+    vm <- cles_l
+    vm$age <- a
+    vm$qx_avant <- qa
+    vm$qx_apres <- qb
+    vm$etat_marge <- am$etat
+    vm$esperance_vie_abregee_avant <- ga$e
+    vm$esperance_vie_abregee_apres <- gb$e
+    vm$ecart_esperance_vie_abregee <- gb$e - ga$e
+    vm$esperance_vie_complete_avant <- ga$eo
+    vm$esperance_vie_complete_apres <- gb$eo
+    vm$ecart_esperance_vie_complete <- gb$eo - ga$eo
+    vm$survie_derniere_avant <- ga$survie
+    vm$survie_derniere_apres <- gb$survie
+    vm_l[[s]] <- vm
+    # Facteurs par (âge, taux), âge puis taux.
+    i_a <- rep(seq_len(n), each = n_t)
+    fa <- cles_l[i_a, , drop = FALSE]
+    rownames(fa) <- NULL
+    fa$age <- a[i_a]
+    fa$taux <- rep(taux_techniques, n)
+    fa$facteur_avant <- as.vector(t(ga$rente))
+    fa$facteur_apres <- as.vector(t(gb$rente))
+    fa$ecart <- fa$facteur_apres - fa$facteur_avant
+    fa$rapport <- rapport_facteurs(fa$facteur_apres, fa$facteur_avant)
+    fa_l[[s]] <- fa
+    # Table (une ligne).
+    portes <- a[am$etat %in% c(E[["plafonnee"]], E[["arrondie_un"]])]
+    fermee <- identical(et[n], "fin_de_table")
+    tb <- cles_l[1L, , drop = FALSE]
+    tb$echelle <- echelle
+    tb$facteur <- k
+    tb$provenance_facteur <- provenance_facteur[j[s]]
+    tb$sens <- SENS_MARGE[[if (k < 1) "abattement" else if (k > 1) "majoration" else "neutre"]]
+    tb$regle_plafonnement <- REGLE_PLAFONNEMENT_MARGE[[echelle]]
+    tb$ages_portes_a_un <- length(portes)
+    tb$age_min_porte_a_un <- if (length(portes)) min(portes) else NA_integer_
+    tb$age_max_porte_a_un <- if (length(portes)) max(portes) else NA_integer_
+    tb$etat_table <- FT[[if (fermee) "fermee" else "non_fermee"]]
+    tb$age_min <- a0
+    tb$age_max <- a[n]
+    dz <- if (fermee) min(a[et != "estimee"]) else NA_integer_
+    tb$debut_zone <- dz
+    tb$survie_zone_avant <- if (fermee) survie_entre_marge(qa, a0, dz, a[n]) else NA_real_
+    tb$survie_zone_apres <- if (fermee) survie_entre_marge(qb, a0, dz, a[n]) else NA_real_
+    tb$survie_porte_a_un_avant <- if (length(portes)) survie_entre_marge(qa, a0, a0, min(portes)) else NA_real_
+    tb$survie_porte_a_un_apres <- if (length(portes)) survie_entre_marge(qb, a0, a0, min(portes)) else NA_real_
+    tab_l[[s]] <- tb
+  }
+  empiler <- function(l) { d <- do.call(rbind, l); rownames(d) <- NULL; d }
+  tables <- empiler(tab_l)
+  valeurs_marge <- empiler(vm_l)
+  facteurs <- empiler(fa_l)
+  # Avertissements (point 3.2 ; point 6.1, M919).
+  avert <- avertissements_vides()
+  arrondis <- valeurs_marge$etat_marge == E[["arrondie_un"]]
+  if (any(arrondis)) {
+    cle_vm <- cle_de(valeurs_marge)
+    detail <- vapply(unique(cle_vm[arrondis]), function(s)
+      formuler("table %s : \u00e2ge(s) %s", libelle_segment_fermeture(valeurs_table_marge(roles, s)),
+               paste(formuler("%d", valeurs_marge$age[arrondis & cle_vm == s]), collapse = ", ")), "")
+    avert <- avertir(avert, "marge", "marge_qx_arrondi_un",
+                     formuler(paste("Marge (\u00e9chelle intensite) : %d \u00e2ge(s) o\u00f9 q < 1 et o\u00f9 q apr\u00e8s marge vaut 1 par",
+                                    "arrondi en double pr\u00e9cision : %s. k m_x >= 54 ln 2 (environ 37,43) : exp(\u2212k m_x),",
+                                    "inf\u00e9rieur \u00e0 2^-54, laisse 1 \u2212 exp(\u2212k m_x) arrondi \u00e0 1 (\u00e9tat de marge",
+                                    "arrondie_un, compt\u00e9 dans ages_portes_a_un ; ni refus, ni plafonnement)."),
+                              sum(arrondis), paste(detail, collapse = " ; ")),
+                     sum(arrondis))
+  }
+  non_neutres <- sum(tables$facteur != 1)
+  if (non_neutres > 0L && usage_comprend_best_estimate(usage_declare)) {
+    cle_t <- cle_de(tables)
+    parametre <- paste(vapply(seq_len(nrow(tables)), function(i)
+      formuler("facteur %.15g (table %s)", tables$facteur[i], libelle_segment_fermeture(valeurs_table_marge(roles, cle_t[i]))), ""),
+      collapse = ", ")
+    avert <- avertir(avert, "marge", "marge_usage_best_estimate",
+                     formuler(paste(
+                       "Marge non neutre (forme : \u00e9chelle \u00ab %s \u00bb ; param\u00e8tre : %s) et usage d\u00e9clar\u00e9",
+                       "comprenant le best estimate. Directive 2009/138/CE, article 77, paragraphe 2, deuxi\u00e8me",
+                       "alin\u00e9a : \u00ab Le calcul de la meilleure estimation est fond\u00e9 sur des informations",
+                       "actualis\u00e9es et cr\u00e9dibles et des hypoth\u00e8ses r\u00e9alistes [\u2026] \u00bb. Les conditions auxquelles",
+                       "des hypoth\u00e8ses sont consid\u00e9r\u00e9es comme r\u00e9alistes sont fix\u00e9es par le r\u00e8glement d\u00e9l\u00e9gu\u00e9 (UE)",
+                       "2015/35, article 22, paragraphe 1. Article 77, paragraphe 1 : \u00ab La valeur des provisions",
+                       "techniques est \u00e9gale \u00e0 la somme de la meilleure estimation et de la marge de risque",
+                       "respectivement d\u00e9crites aux paragraphes 2 et 3. \u00bb L'outil ne calcule pas la marge de",
+                       "risque. L'outil ne juge pas si la table apr\u00e8s la marge repose sur des hypoth\u00e8ses r\u00e9alistes :",
+                       "cette appr\u00e9ciation rel\u00e8ve de l'entreprise."),
+                       citer(echelle), parametre),
+                     non_neutres)
+  }
+  regles <- c(paste0("echelle_", echelle), if (echelle == "qx") "plafonnement_un", "un_conserve", "copie_facteur_un",
+              if (any(tables$etat_table == FT[["non_fermee"]])) "convention_r1")
+  list(parametres = list(echelle = echelle, cle_sexe = cle_sexe, cle_segment = cle_segment, facteur = facteur,
+                         provenance_facteur = provenance_facteur, taux_techniques = taux_techniques,
+                         convention_paiement = convention_paiement,
+                         regles = texte_moteur(data.frame(regle = regles, texte = unname(REGLES_MARGE[regles]),
+                                                          stringsAsFactors = FALSE))),
+       resultat = list(tables = tables, valeurs_marge = valeurs_marge, facteurs = facteurs,
+                       statuts = texte_moteur(STATUTS_MARGE)),
+       diagnostics = list(tables = nrow(tables), ages = nrow(valeurs_marge),
+                          ages_portes_a_un = sum(tables$ages_portes_a_un)),
+       avertissements = avert)
+}
+
 # --- table finale (ADR 0020, points 1 à 5) ---------------------------------------------
 
 # Producteur unique de x$table (ADR 0020, point 2.1), fonction pure, appelée
-# par construire_table() seule dès que la table est déterminée, deux fois au
-# plus (ADR 0022, points 3.2 à 3.5, M802).
+# par construire_table() seule dès que la table est déterminée, trois fois au
+# plus (ADR 0022, points 3.2 à 3.5, M802 ; ADR 0024, point 3.3 : troisième
+# passage, après l'étape marge).
 #   construite : table construite (data.frame) ; plage_ages : sa plage ;
 #   fermeture  : resultat de l'étape fermeture, ou NULL sans fermeture ;
 #   transition : code de transition (etapes$donnees$parametres$transition) ;
@@ -3450,7 +3960,21 @@ calculer_table_unique <- function(finale, exposition, segmentation, voie, cle_se
 # intensite_analytique NULL ; sorties de SORTIES_TABLE_UNIQUE selon la règle
 # lue dans combinaison$tables. Avec combinaison = NULL, la valeur est celle de
 # la fonction d'avant #450, inchangée.
-table_finale <- function(construite, plage_ages, fermeture, transition, segmentation, combinaison = NULL) {
+# Septième élément `marge` (ADR 0024, points 3.4 et 3.5, M923) : NULL aux deux
+# premiers passages, son nom gardé.
+# Troisième passage (ADR 0024, points 3.3, 3.6 et 3.7 ; #530) : `marge`,
+# resultat de l'étape marge (NULL par défaut d'argument de fonction interne,
+# non de paramètre du plan) : la table avant marge est celle du même appel
+# sans `marge` ; l'élément marge est la table par table de marge$tables
+# (colonnes de cles puis COLONNES_ELEMENT_MARGE) ; sous une marge neutre
+# (tous les facteurs à 1), les six premiers éléments sont ceux de la table
+# avant marge ; sinon qx recopié de marge$valeurs_marge$qx_apres (lignes dans
+# l'ordre de valeurs), intensite tirée de qx par la règle unique, etat et
+# etat_construite recopiés, sorties de SORTIES_TABLE_APRES_MARGE selon
+# l'échelle, intensite_analytique NULL, zone_fermee celle de la table avant
+# marge (elle décrit la fermeture).
+table_finale <- function(construite, plage_ages, fermeture, transition, segmentation, combinaison = NULL,
+                         marge = NULL) {
   cle_de <- function(d) if (length(segmentation))
     do.call(paste, c(unname(lapply(d[segmentation], as.character)), list(sep = "\r"))) else rep("", nrow(d))
   pmax_ <- as.integer(plage_ages[2L]); pmin_ <- as.integer(plage_ages[1L])
@@ -3536,19 +4060,37 @@ table_finale <- function(construite, plage_ages, fermeture, transition, segmenta
     analytique$valeur <- as.vector(rbind(sg$ln_b_estime, sg$c_estime))
     sorties <- rbind(sorties, SORTIE_INTENSITE_ANALYTIQUE)
   }
-  if (is.null(combinaison))
-    return(list(axes = "age", cles = c("transition", segmentation), valeurs = valeurs, sorties = texte_moteur(sorties),
-                intensite_analytique = analytique, zone_fermee = zone))
-  restantes <- setdiff(segmentation, "sexe")
-  vc <- combinaison$valeurs_combinees
-  vu <- data.frame(transition = rep(transition, nrow(vc)), stringsAsFactors = FALSE)
-  for (k in restantes) vu[[k]] <- vc[[k]]
-  vu$age <- vc$age
-  vu$qx <- vc$qx
-  vu$intensite <- -log1p(-vc$qx)
-  vu$etat <- vc$etat
-  vu$etat_construite <- rep(NA_character_, nrow(vc))
-  list(axes = "age", cles = c("transition", restantes), valeurs = vu,
-       sorties = texte_moteur(SORTIES_TABLE_UNIQUE[[combinaison$tables$regle[1L]]]), intensite_analytique = NULL,
-       zone_fermee = zone)
+  if (is.null(combinaison)) {
+    avant <- list(axes = "age", cles = c("transition", segmentation), valeurs = valeurs, sorties = texte_moteur(sorties),
+                  intensite_analytique = analytique, zone_fermee = zone, marge = NULL)
+  } else {
+    restantes <- setdiff(segmentation, "sexe")
+    vc <- combinaison$valeurs_combinees
+    vu <- data.frame(transition = rep(transition, nrow(vc)), stringsAsFactors = FALSE)
+    for (k in restantes) vu[[k]] <- vc[[k]]
+    vu$age <- vc$age
+    vu$qx <- vc$qx
+    vu$intensite <- -log1p(-vc$qx)
+    vu$etat <- vc$etat
+    vu$etat_construite <- rep(NA_character_, nrow(vc))
+    avant <- list(axes = "age", cles = c("transition", restantes), valeurs = vu,
+                  sorties = texte_moteur(SORTIES_TABLE_UNIQUE[[combinaison$tables$regle[1L]]]), intensite_analytique = NULL,
+                  zone_fermee = zone, marge = NULL)
+  }
+  if (is.null(marge)) return(avant)
+  # Troisième passage : `avant` est la table avant marge (valeur de l'appel
+  # sans `marge`).
+  tb <- marge$tables
+  element <- tb[c(avant$cles, COLONNES_ELEMENT_MARGE)]
+  rownames(element) <- NULL
+  if (all(tb$facteur == 1)) {
+    avant["marge"] <- list(element)
+    return(avant)
+  }
+  v <- avant$valeurs
+  v$qx <- marge$valeurs_marge$qx_apres
+  v$intensite <- -log1p(-v$qx)
+  list(axes = avant$axes, cles = avant$cles, valeurs = v,
+       sorties = texte_moteur(SORTIES_TABLE_APRES_MARGE[[tb$echelle[1L]]]), intensite_analytique = NULL,
+       zone_fermee = avant$zone_fermee, marge = element)
 }

@@ -555,7 +555,28 @@ CHEMINS_199 <- list(
 # sur 88587f6, le 11/12/2026 ; M902) ; COLONNES_524F1, transition_524f1(),
 # controle_valeurs_524f1() et en_transition_524f1() retirées. Les valeurs que
 # la garde exigeait sont désormais comparées aux références régénérées.
-TRANSITIONS_EN_COURS <- list()
+# Transition #530 (B59, claude/marge, étape (1) ; ADR 0024, points 3.4 et 13.1 ;
+# M923, B (a)) : septième élément `marge` de x$table, NULL sous un plan sans
+# l'étape marge, sur les douze références qui portent une table (R10, R13, R15
+# à R24), table seule : table/@noms, « marge » ajouté après « zone_fermee » ;
+# ajout de la ligne table/marge (NULL, longueur 0). Vecteur @noms lu dans la
+# référence commitée de chaque plan (une transition par plan) ; forme de la
+# référence contrôlée. Aucune table finale, aucun verdict, aucune autre
+# grandeur (ADR 0024, point 13.1) ; l'empreinte du résultat n'est pas comparée
+# (jeton, ADR 0009). Les douze références sans table (table NULL) ne changent
+# pas. Close par l'étape de références unique (R) de B59, avec
+# transition_530().
+transition_530 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  noms <- ref[["table/@noms"]]
+  if (!identical(noms, c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee")))
+    stop(sprintf("transition_530(%s) : forme de la référence inattendue", id))
+  list(issue = "#530", plans = id, changements = list(
+    list(chemin = "table/@noms", nature = "valeur de chaîne", valeurs = c(noms, "marge")),
+    list(chemin = "table/marge", nature = "ajout", type = "NULL", longueur = 0)))
+}
+PLANS_TABLE_530 <- sprintf("R%d", c(10L, 13L, 15:24))
+TRANSITIONS_EN_COURS <- lapply(PLANS_TABLE_530, transition_530)
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et

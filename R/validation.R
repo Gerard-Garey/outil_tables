@@ -4838,14 +4838,9 @@ controler_entrees_comparaison <- function(p, tables, decalages) {
   invisible(TRUE)
 }
 
-# Rapport des facteurs de la colonne rapport de `ecarts` (constat C3 de
-# l'audit) : a / b, NA là où le facteur de comparaison b vaut 0 (jamais NaN
-# ni Inf ; mention comparaison_statuts).
-rapport_facteurs <- function(a, b) {
-  r <- a / b
-  r[which(b == 0)] <- NA_real_
-  r
-}
+# Rapport des facteurs de la colonne rapport de `ecarts` : rapport_facteurs(),
+# module fermeture (déplacée par #530 ; ADR 0024, point 5.3), appelée par
+# l'arête existante validation -> fermeture.
 
 # État de l'ordre sur un ensemble d'états (ADR 0023, point 5.6 et annotation
 # du 10/12/2026, (c) ; avis d'actuary-approfondi du 10/12/2026, point 2) :

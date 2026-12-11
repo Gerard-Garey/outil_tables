@@ -114,7 +114,13 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   # mêmes règles (l'étape n'est admise que sous une transition
                   # d'état d'arrivée deces : ses mentions ne sont jamais
                   # émises sous le contrat).
-                  grep("^comparaison_", names(tablexp:::MENTIONS_RAPPORT), value = TRUE))
+                  grep("^comparaison_", names(tablexp:::MENTIONS_RAPPORT), value = TRUE),
+                  # #530 (ADR 0024, points 6.3 et 10) : sections etape_marge,
+                  # table_finale et etape_coherence_regularite, mêmes règles
+                  # (l'étape marge n'est admise que sous une transition d'état
+                  # d'arrivée deces).
+                  "marge_usage", "marge_echelle_qx", "marge_echelle_intensite", "marge_r1", "table_apres_marge",
+                  "coherence_marge")
 # Entrée d'avant #479 modifiée depuis (#524 : lecture_5, détail des q_x de
 # l'étape comparaison en structure seule ; ADR 0023, point 8.1, M885) : hors
 # du témoin d'empreinte des entrées, épinglée à part ; MD5 de lecture_5 avant
@@ -136,8 +142,9 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # par les décisions du mainteneur du 10/12/2026 (M893, M897 ; #524),
     # table_comparaisons retirée par #524 (ADR 0023, point 8.2),
     # comparaison_ligne_sexe et comparaison_ligne_decalages ajoutées (clé
-    # naturelle des mentions de ligne, constat F1 de la revue finale de #524).
-    nombre = length(MT) == 138L && sum(!k) == 40L && all(MENTIONS_450 %in% names(MT)) &&
+    # naturelle des mentions de ligne, constat F1 de la revue finale de #524) ;
+    # 144 et 46 : six entrées de l'étape marge (#530).
+    nombre = length(MT) == 144L && sum(!k) == 46L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })

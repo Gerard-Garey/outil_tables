@@ -391,7 +391,15 @@ VALEUR_TYPE <- list(donnees.exclusions = list(character(0), "exclusions_invalide
                     comparaison.generations_provisions = list(1950, "comparaison_grille_invalide"),
                     comparaison.annees_inventaire = list(2025, "comparaison_grille_invalide"),
                     comparaison.convention_paiement = list("a_echoir", "comparaison_convention_invalide"),
-                    comparaison.durees = list(numeric(0), "comparaison_duree_invalide"))
+                    comparaison.durees = list(numeric(0), "comparaison_duree_invalide"),
+                    # Marge (#530) : témoins sur plan_marge().
+                    marge.echelle = list("qx", "marge_echelle_invalide"),
+                    marge.cle_sexe = list(c("H", "F"), "marge_tables_invalides"),
+                    marge.cle_segment = list(character(0), "marge_tables_invalides"),
+                    marge.facteur = list(c(1, 1.1), "marge_facteur_invalide"),
+                    marge.provenance_facteur = list(c("aucune marge", "choix de l'entreprise"), "marge_provenance_absente"),
+                    marge.taux_techniques = list(c(0, 0.02), "marge_taux_invalides"),
+                    marge.convention_paiement = list("a_echoir", "marge_convention_invalide"))
 # Plan complet muni de l'étape validation (aléatoire : graine requise, #4),
 # pour les témoins de type de ses paramètres.
 plan_validation <- function() modifier(plan_complet(), graine = 1L, etapes = c(plan_complet()$etapes, list(
@@ -498,6 +506,13 @@ plan_comparaison_variante <- function(domaine, cellules) {
   p$etapes$comparaison <- k[intersect(tablexp:::PARAMETRES_ETAPES$comparaison$parametre, names(k))]
   p
 }
+# Plan de lissage muni de l'étape marge (#530, non aléatoire ; l'étape
+# productrice lissage est exigée, segmentation sexe, transition décès) : deux
+# tables (H, F), échelle qx.
+plan_marge <- function() modifier(plan_lissage(), etapes = c(plan_lissage()$etapes, list(
+  marge = list(echelle = "qx", cle_sexe = c("H", "F"), cle_segment = character(0), facteur = c(1, 1.1),
+               provenance_facteur = c("aucune marge", "choix de l'entreprise"), taux_techniques = c(0, 0.02),
+               convention_paiement = "a_echoir"))))
 # Plan complet muni de l'étape importance_exclusions (#69, non aléatoire).
 plan_importance <- function() modifier(plan_complet(), etapes = c(plan_complet()$etapes, list(
   importance_exclusions = list(niveau = 0.95))))
@@ -513,6 +528,7 @@ plan_de <- function(cle) {
   else if (startsWith(cle, "fermeture.")) plan_fermeture()
   else if (cle == "table_unique.niveau") plan_table_unique_b()
   else if (startsWith(cle, "table_unique.")) plan_table_unique()
+  else if (startsWith(cle, "marge.")) plan_marge()
   else if (startsWith(cle, "homogeneite.")) plan_homogeneite()
   else if (startsWith(cle, "coherence_regularite.")) plan_coherence()
   else if (startsWith(cle, "importance_exclusions.")) plan_importance()
