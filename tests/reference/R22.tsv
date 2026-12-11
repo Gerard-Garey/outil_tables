@@ -11,14 +11,14 @@
 # plateforme : OPENBLAS_NUM_THREADS      : 1
 # plateforme : OMP_NUM_THREADS           : 1
 # plateforme consignée : Système                      : Ubuntu 22.04.5 LTS
-# plateforme consignée : Processeur                    : INTEL(R) XEON(R) PLATINUM 8573C
-# plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : oui
+# plateforme consignée : Processeur                    : AMD EPYC 7763 64-Core Processor
+# plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : non
 # plateforme consignée : glibc (libm)                  : glibc 2.35
 # plateforme consignée : ImageOS / ImageVersion (hôte): (non définie) / (non définie)
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : b441df9f0ee82e905e12b0d22d9bb1a4042c165d
+# plateforme consignée : GITHUB_SHA                    : 71c9c640b84c83f209757d1477831d4ec1cfaf1f
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
@@ -27,13 +27,13 @@
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : 4eb6131a45379b4b3aabd89bf3016ecd
-# fiche$empreintes/code : 340a56ebfbf6c7b4ff72d101f09a9fda
-# commit : b441df9f0ee82e905e12b0d22d9bb1a4042c165d
-# execution : 48039901337
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/48039901337
+# fiche$empreintes/resultat : 80d61b1f8583c6749106ea2a06cc31da
+# fiche$empreintes/code : 9ff5210a3cc4fe1d1efcc156cc0dd7e9
+# commit : 71c9c640b84c83f209757d1477831d4ec1cfaf1f
+# execution : 48679237334
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/48679237334
 # mode : regeneration
-# date : 2026-12-08 10:28:11 UTC
+# date : 2026-12-11 00:11:23 UTC
 # empreinte des données : f21fed51a5f95db1c2774709df000ba2
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
@@ -330,8 +330,8 @@ avertissements/etape	character	4	"donnees"	"donnees"	"donnees"	"donnees"
 avertissements/code	character	4	"role_non_employe"	"exclusion"	"exclusion"	"fenetres_vides"
 avertissements/message	character	4	"Rôle « sexe » déclaré, non employé par la segmentation du plan : contrôlé, et employé par l'étape table_unique (structure par sexe)."	"Exclusion déclarée « id_contrat_manquant » : 500 ligne(s) écartée(s)."	"Exclusion déclarée « entree_manquante » : 500 ligne(s) écartée(s)."	"Relevé : 11957 observation(s) sans intersection avec la période d'observation."
 avertissements/nombre	integer	4	1	500	500	11957
-fiche/@noms	character	23	"version_fiche"	"roles"	"provenance"	"provenance_mention"	"empreintes"	"tables_reference"	"plan"	"transition_code"	"fin_effective"	"unite_observation"	"recette"	"convention"	"unite_exposition"	"par_annee"	"exclusions"	"nombre_lignes_exclues"	"avertissement_unite"	"hypothese_censure"	"hypotheses_brut"	"graine"	"graine_mention"	"generateur"	"avertissements"
-fiche/version_fiche	integer	1	6
+fiche/@noms	character	25	"version_fiche"	"roles"	"provenance"	"provenance_mention"	"empreintes"	"tables_reference"	"decalages_age"	"plan"	"validite_usage"	"transition_code"	"fin_effective"	"unite_observation"	"recette"	"convention"	"unite_exposition"	"par_annee"	"exclusions"	"nombre_lignes_exclues"	"avertissement_unite"	"hypothese_censure"	"hypotheses_brut"	"graine"	"graine_mention"	"generateur"	"avertissements"
+fiche/version_fiche	integer	1	7
 fiche/roles/@noms	character	7	"id_contrat"	"id_tete"	"sexe"	"date_naissance"	"date_entree"	"date_sortie"	"cause_sortie"
 fiche/roles	character	7	"id_contrat"	"id_tete"	"sexe"	"date_naissance"	"date_entree"	"date_sortie"	"cause_sortie"
 fiche/provenance	NULL	0
@@ -347,7 +347,8 @@ fiche/empreintes/resultat	character	1	"<md5>"
 fiche/empreintes/code	character	1	"<md5>"
 fiche/empreintes/statut_resultat_code	character	1	"résultat : témoin d'identité sur la même machine seulement (E3.6, E4.6), jamais critère de rejeu chez un tiers ; code : MD5 du relevé des MD5 des fichiers R/*.R, fait à l'installation (recalcul depuis la racine des sources, avec le md5sum de GNU coreutils : LC_ALL=C md5sum -t R/*.R | md5sum) ; identifie le texte source, non le comportement numérique, qui dépend aussi de R, du BLAS et de la libm"
 fiche/tables_reference	NULL	0
-fiche/plan/@noms	character	5	"transition"	"periode"	"delai_declaration"	"segmentation"	"etapes"
+fiche/decalages_age	NULL	0
+fiche/plan/@noms	character	6	"transition"	"periode"	"delai_declaration"	"segmentation"	"validite_usage"	"etapes"
 fiche/plan/transition/@noms	character	2	"depart"	"arrivee"
 fiche/plan/transition/depart	character	1	"vivant"
 fiche/plan/transition/arrivee	character	1	"deces"
@@ -356,6 +357,10 @@ fiche/plan/periode/debut	Date	1	2015-01-01
 fiche/plan/periode/fin	Date	1	2024-12-31
 fiche/plan/delai_declaration	double	1	0
 fiche/plan/segmentation	character	0
+fiche/plan/validite_usage/@noms	character	3	"date_certification"	"echeance_validite"	"usage_declare"
+fiche/plan/validite_usage/date_certification	Date	0
+fiche/plan/validite_usage/echeance_validite	Date	0
+fiche/plan/validite_usage/usage_declare	character	0
 fiche/plan/etapes/@noms	character	5	"donnees"	"exposition"	"brut"	"lissage"	"table_unique"
 fiche/plan/etapes/donnees/@noms	character	1	"exclusions"
 fiche/plan/etapes/donnees/exclusions	character	2	"id_contrat_manquant"	"entree_manquante"
@@ -375,6 +380,11 @@ fiche/plan/etapes/lissage/parametre_lissage	double	1	10000
 fiche/plan/etapes/table_unique/@noms	character	2	"voie"	"niveau"
 fiche/plan/etapes/table_unique/voie	character	1	"population_regroupee"
 fiche/plan/etapes/table_unique/niveau	double	1	0.94999999999999996
+fiche/validite_usage/@noms	character	4	"date_certification"	"echeance_validite"	"usage_declare"	"mention_l111_7"
+fiche/validite_usage/date_certification	character	1	"non déclaré"
+fiche/validite_usage/echeance_validite	character	1	"non déclaré"
+fiche/validite_usage/usage_declare	character	1	"non déclaré"
+fiche/validite_usage/mention_l111_7	logical	1	FALSE
 fiche/transition_code	character	1	"vivant_decede"
 fiche/fin_effective	Date	1	2024-12-31
 fiche/unite_observation	character	1	"tete"

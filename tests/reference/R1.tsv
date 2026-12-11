@@ -11,29 +11,29 @@
 # plateforme : OPENBLAS_NUM_THREADS      : 1
 # plateforme : OMP_NUM_THREADS           : 1
 # plateforme consignée : Système                      : Ubuntu 22.04.5 LTS
-# plateforme consignée : Processeur                    : Intel(R) Xeon(R) 6975P-C
-# plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : oui
+# plateforme consignée : Processeur                    : AMD EPYC 7763 64-Core Processor
+# plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : non
 # plateforme consignée : glibc (libm)                  : glibc 2.35
 # plateforme consignée : ImageOS / ImageVersion (hôte): (non définie) / (non définie)
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : 8bc0117c9fb849357abbab0337a1409406c8fcf1
+# plateforme consignée : GITHUB_SHA                    : 71c9c640b84c83f209757d1477831d4ec1cfaf1f
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
-# fiche$plateforme/release : 7.0.0-1014-aws
+# fiche$plateforme/release : 7.0.0-1020-azure
 # fiche$plateforme/machine : x86_64
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : 60366a0ef829c3fb890c40c4775e7935
-# fiche$empreintes/code : e9e5be2eff26139b4c39a37d38f59de3
-# commit : 8bc0117c9fb849357abbab0337a1409406c8fcf1
-# execution : 45496372907
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/45496372907
+# fiche$empreintes/resultat : f5139d391a6a8a45073374c071f4db20
+# fiche$empreintes/code : 9ff5210a3cc4fe1d1efcc156cc0dd7e9
+# commit : 71c9c640b84c83f209757d1477831d4ec1cfaf1f
+# execution : 48679237334
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/48679237334
 # mode : regeneration
-# date : 2026-11-24 21:58:59 UTC
+# date : 2026-12-11 00:11:23 UTC
 # empreinte des données : 35ca55371e72f0f0103993d70e3a64d3
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
@@ -184,8 +184,8 @@ avertissements/etape	character	1	"donnees"
 avertissements/code	character	1	"fenetres_vides"
 avertissements/message	character	1	"Relevé : 12079 observation(s) sans intersection avec la période d'observation."
 avertissements/nombre	integer	1	12079
-fiche/@noms	character	23	"version_fiche"	"roles"	"provenance"	"provenance_mention"	"empreintes"	"tables_reference"	"plan"	"transition_code"	"fin_effective"	"unite_observation"	"recette"	"convention"	"unite_exposition"	"par_annee"	"exclusions"	"nombre_lignes_exclues"	"avertissement_unite"	"hypothese_censure"	"hypotheses_brut"	"graine"	"graine_mention"	"generateur"	"avertissements"
-fiche/version_fiche	integer	1	6
+fiche/@noms	character	25	"version_fiche"	"roles"	"provenance"	"provenance_mention"	"empreintes"	"tables_reference"	"decalages_age"	"plan"	"validite_usage"	"transition_code"	"fin_effective"	"unite_observation"	"recette"	"convention"	"unite_exposition"	"par_annee"	"exclusions"	"nombre_lignes_exclues"	"avertissement_unite"	"hypothese_censure"	"hypotheses_brut"	"graine"	"graine_mention"	"generateur"	"avertissements"
+fiche/version_fiche	integer	1	7
 fiche/roles/@noms	character	7	"id_contrat"	"id_tete"	"sexe"	"date_naissance"	"date_entree"	"date_sortie"	"cause_sortie"
 fiche/roles	character	7	"id_contrat"	"id_tete"	"sexe"	"date_naissance"	"date_entree"	"date_sortie"	"cause_sortie"
 fiche/provenance	NULL	0
@@ -201,7 +201,8 @@ fiche/empreintes/resultat	character	1	"<md5>"
 fiche/empreintes/code	character	1	"<md5>"
 fiche/empreintes/statut_resultat_code	character	1	"résultat : témoin d'identité sur la même machine seulement (E3.6, E4.6), jamais critère de rejeu chez un tiers ; code : MD5 du relevé des MD5 des fichiers R/*.R, fait à l'installation (recalcul depuis la racine des sources, avec le md5sum de GNU coreutils : LC_ALL=C md5sum -t R/*.R | md5sum) ; identifie le texte source, non le comportement numérique, qui dépend aussi de R, du BLAS et de la libm"
 fiche/tables_reference	NULL	0
-fiche/plan/@noms	character	5	"transition"	"periode"	"delai_declaration"	"segmentation"	"etapes"
+fiche/decalages_age	NULL	0
+fiche/plan/@noms	character	6	"transition"	"periode"	"delai_declaration"	"segmentation"	"validite_usage"	"etapes"
 fiche/plan/transition/@noms	character	2	"depart"	"arrivee"
 fiche/plan/transition/depart	character	1	"vivant"
 fiche/plan/transition/arrivee	character	1	"deces"
@@ -210,6 +211,10 @@ fiche/plan/periode/debut	Date	1	2015-01-01
 fiche/plan/periode/fin	Date	1	2024-12-31
 fiche/plan/delai_declaration	double	1	0
 fiche/plan/segmentation	character	1	"sexe"
+fiche/plan/validite_usage/@noms	character	3	"date_certification"	"echeance_validite"	"usage_declare"
+fiche/plan/validite_usage/date_certification	Date	0
+fiche/plan/validite_usage/echeance_validite	Date	0
+fiche/plan/validite_usage/usage_declare	character	0
 fiche/plan/etapes/@noms	character	3	"donnees"	"exposition"	"brut"
 fiche/plan/etapes/donnees/@noms	character	1	"exclusions"
 fiche/plan/etapes/donnees/exclusions	character	0
@@ -219,6 +224,11 @@ fiche/plan/etapes/exposition/par_annee	logical	1	FALSE
 fiche/plan/etapes/brut/@noms	character	2	"estimateurs"	"niveau"
 fiche/plan/etapes/brut/estimateurs	character	2	"poisson"	"binomial"
 fiche/plan/etapes/brut/niveau	double	1	0.94999999999999996
+fiche/validite_usage/@noms	character	4	"date_certification"	"echeance_validite"	"usage_declare"	"mention_l111_7"
+fiche/validite_usage/date_certification	character	1	"non déclaré"
+fiche/validite_usage/echeance_validite	character	1	"non déclaré"
+fiche/validite_usage/usage_declare	character	1	"non déclaré"
+fiche/validite_usage/mention_l111_7	logical	1	FALSE
 fiche/transition_code	character	1	"vivant_decede"
 fiche/fin_effective	Date	1	2024-12-31
 fiche/unite_observation	character	1	"tete"

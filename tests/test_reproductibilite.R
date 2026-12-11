@@ -23,7 +23,8 @@
 #  l'issue de création tant que le fichier n'existe pas, liste
 #  SANS_REFERENCE : R23 et R24, #524, jusqu'à leur création à l'étape (R) de
 #  B58 ; vide de la création de R21 et R22 (étape (R) de B53, #450, #491,
-#  #484) à l'étape (R) de B58, et de (R2) de B46 à B53),
+#  #484) à l'étape (R) de B58, et de (R2) de B46 à B53 ; R1 à R22 régénérés
+#  en fiche 7 le 11/12/2026, exécution 48679237334 sur 71c9c64, #523, #524),
 #  aucune référence orpheline ;
 #  R7 : aucun double sans classe de tolérance, Σd par cellule égale aux
 #  evenements de l'exposition (#32) ; R8 : validation et importance des
@@ -410,8 +411,8 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # R23 et R24 (#524, B58, claude/comparaison-tables ; plan d'actuary-approfondi
 # de l'étape (R) de B58, § 1 ; M898) : étape comparaison sur la table finale
 # de R19 (fermée) et sur celle de R15 (non fermée) ; création à l'étape (R) de
-# B58, sur la CI, après la régénération de R1 à R22 et le visa du mainteneur
-# (références nouvelles) ; le commit de référence de la création les retire
+# B58, sur la CI, après la régénération de R1 à R22 (exécution 48679237334,
+# sur 71c9c64, le 11/12/2026) et le visa du mainteneur (références nouvelles) ; le commit de référence de la création les retire
 # d'ici.
 SANS_REFERENCE <- c(R23 = "#524", R24 = "#524")
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
@@ -532,96 +533,17 @@ CHEMINS_199 <- list(
 # par la régénération de R22 sur la CI (exécution 48039901337, sur b441df9) ;
 # transition_484() et les constantes *_484 retirées. Aucun bloc de test n'en
 # dépendait : il ne reste rien à conserver.
-# Transition #523 (B58, claude/comparaison-tables, étape (3) ; E3.8 ; ADR
-# 0023, point 4.5 ; M886, M887) : fiche 7, champs déclarés de validité et
-# d'usage, R1 à R22, fiche seule : fiche/version_fiche 6 -> 7 ; fiche/@noms,
-# « validite_usage » inséré après « plan » ; fiche/plan/@noms,
-# « validite_usage » inséré avant « etapes » (bloc requis, vide explicite,
-# plan_reference()) ; ajout des quatre lignes fiche/plan/validite_usage et des
-# cinq lignes fiche/validite_usage (« non déclaré », drapeau FALSE). Vecteurs
-# @noms lus dans la référence commitée de chaque plan (une transition par
-# plan, plans deux à deux disjoints) ; forme de la référence contrôlée. Aucune
-# table finale, aucun verdict, aucune autre grandeur (ADR 0023, point 4.5) ;
-# l'empreinte du résultat n'est pas comparée (jeton, ADR 0009). Close par
-# l'étape de références unique (R) de B58 (M887), avec transition_523().
-transition_523 <- function(id) {
-  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  noms <- ref[["fiche/@noms"]]; noms_plan <- ref[["fiche/plan/@noms"]]
-  if (!identical(ref[["fiche/version_fiche"]], 6L) || sum(noms == "plan") != 1L || "validite_usage" %in% noms ||
-      !identical(noms_plan[length(noms_plan)], "etapes") || "validite_usage" %in% noms_plan)
-    stop(sprintf("transition_523(%s) : forme de la référence inattendue", id))
-  ajout <- function(chemin, type, longueur) list(chemin = chemin, nature = "ajout", type = type, longueur = longueur)
-  list(issue = "#523", plans = id, changements = list(
-    list(chemin = "fiche/version_fiche", nature = "valeur", valeurs = 7L),
-    # fiche/@noms : vecteur de l'état final de la fiche 7 de B58, déclaré à
-    # l'identique par transition_524() (deux déclarations identiques
-    # s'appliquent une fois ; une seule fiche 7, ADR 0023, point 4.3).
-    list(chemin = "fiche/@noms", nature = "valeur de chaîne", valeurs = noms_fiche_7(noms)),
-    list(chemin = "fiche/plan/@noms", nature = "valeur de chaîne",
-         valeurs = append(noms_plan, "validite_usage", length(noms_plan) - 1L)),
-    ajout("fiche/plan/validite_usage/@noms", "character", 3),
-    ajout("fiche/plan/validite_usage/date_certification", "Date", 0),
-    ajout("fiche/plan/validite_usage/echeance_validite", "Date", 0),
-    ajout("fiche/plan/validite_usage/usage_declare", "character", 0),
-    ajout("fiche/validite_usage/@noms", "character", 4),
-    ajout("fiche/validite_usage/date_certification", "character", 1),
-    ajout("fiche/validite_usage/echeance_validite", "character", 1),
-    ajout("fiche/validite_usage/usage_declare", "character", 1),
-    ajout("fiche/validite_usage/mention_l111_7", "logical", 1)))
-}
-# Noms de premier niveau de la fiche 7 de B58 à partir de ceux de la fiche 6
-# d'une référence : validite_usage inséré après plan (#523), decalages_age
-# après tables_reference (#524).
-noms_fiche_7 <- function(noms) {
-  n <- append(noms, "validite_usage", match("plan", noms))
-  append(n, "decalages_age", match("tables_reference", n))
-}
-# Transition #524 (B58, claude/comparaison-tables, étape (4) ; E2.17 ; ADR
-# 0023, points 4.2 et 4.5 ; M887) : champ fiche$decalages_age de la même
-# fiche 7, R1 à R22, fiche seule : fiche/@noms, « decalages_age » inséré après
-# « tables_reference » (déclaration identique à celle de transition_523(),
-# appliquée une fois) ; ajout de la ligne fiche/decalages_age NULL 0 (aucun
-# des plans R1 à R22 ne déclare l'étape comparaison). Aucune table finale,
-# aucun verdict, aucune autre grandeur (ADR 0023, point 4.5). Close par
-# l'étape de références unique (R) de B58 (M887), avec transition_523().
-transition_524 <- function(id) {
-  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  noms <- ref[["fiche/@noms"]]
-  if (sum(noms == "tables_reference") != 1L || "decalages_age" %in% noms)
-    stop(sprintf("transition_524(%s) : forme de la référence inattendue", id))
-  list(issue = "#524", plans = id, changements = list(
-    list(chemin = "fiche/@noms", nature = "valeur de chaîne", valeurs = noms_fiche_7(noms)),
-    list(chemin = "fiche/decalages_age", nature = "ajout", type = "NULL", longueur = 0)))
-}
-# Plans R1 à R22 seuls : R23 et R24 (#524), sans fichier, naissent en fiche 7.
-TRANSITIONS_EN_COURS <- c(lapply(sprintf("R%d", 1:22), transition_523), lapply(sprintf("R%d", 1:22), transition_524))
-# Garde de la transition #523 (audit de #523, constat 1) : tant qu'elle est
-# ouverte, la comparaison n'aligne que la structure et le type des lignes
-# ajoutées ; les valeurs du champ et du bloc sont exigées ici, plan par plan :
-# bloc vide explicite dans fiche$plan, « non déclaré » et drapeau FALSE dans
-# fiche$validite_usage. Retirée avec transition_523() à l'étape (R).
-VIDE_523 <- list(
-  fiche = list(date_certification = "non d\u00e9clar\u00e9", echeance_validite = "non d\u00e9clar\u00e9",
-               usage_declare = "non d\u00e9clar\u00e9", mention_l111_7 = FALSE),
-  plan = list(date_certification = structure(numeric(0), class = "Date"),
-              echeance_validite = structure(numeric(0), class = "Date"), usage_declare = character(0)))
-controle_vide_523 <- function(x) {
-  e <- c(if (!identical(x$fiche$validite_usage, VIDE_523$fiche)) "fiche$validite_usage",
-         if (!identical(x$fiche$plan$validite_usage, VIDE_523$plan)) "fiche$plan$validite_usage")
-  if (length(e)) paste("valeurs inattendues :", paste(e, collapse = ", ")) else TRUE
-}
-en_transition_523 <- function(id)
-  any(vapply(TRANSITIONS_EN_COURS, function(t) identical(t$issue, "#523") && id %in% t$plans, NA))
-# Garde de la transition #524 (sur le modèle de controle_vide_523()) : la
-# comparaison alignée ne contrôle que le type et la longueur de la ligne
-# ajoutée ; la valeur NULL de fiche$decalages_age est exigée ici, plan par
-# plan. Retirée avec transition_524() à l'étape (R).
-controle_vide_524 <- function(x) {
-  if ("decalages_age" %in% names(x$fiche) && is.null(x$fiche$decalages_age)) TRUE
-  else "fiche$decalages_age absent ou non NULL"
-}
-en_transition_524 <- function(id)
-  any(vapply(TRANSITIONS_EN_COURS, function(t) identical(t$issue, "#524") && id %in% t$plans, NA))
+# Transitions #523 (fiche 7 : version_fiche 6 -> 7, champs déclarés de validité
+# et d'usage, fiche/validite_usage et fiche/plan/validite_usage ; E3.8) et #524
+# (champ fiche$decalages_age ; E2.17) de B58, sur R1 à R22, fiche seule, closes
+# par la régénération de R1 à R22 de l'étape (R) de B58 sur la CI (exécution
+# 48679237334, sur 71c9c64, le 11/12/2026 ; M887) ; transition_523(),
+# transition_524(), noms_fiche_7(), VIDE_523, controle_vide_523(),
+# controle_vide_524(), en_transition_523() et en_transition_524() retirées.
+# Les valeurs que leurs gardes exigeaient (bloc vide explicite, « non
+# déclaré », drapeau FALSE, decalages_age NULL) sont désormais comparées aux
+# références régénérées.
+TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
@@ -1632,19 +1554,6 @@ for (p in plans_reference()) {
       identical(r$bilan$verdict[10:16], c(rep("identique", 5L), "non v\u00e9rifi\u00e9e", "identique")) &&
       identical(r$bilan$controle[16L], "temoin_catalogue") && identical(r$bilan$statut[16L], "comparaison exacte")
   })
-  if (en_transition_524(id))
-    verifier(sprintf("%s : transition #524 : fiche$decalages_age présent et NULL (valeur, hors comparaison alignée)", id),
-             controle_vide_524(x_ref))
-  if (en_transition_523(id)) {
-    verifier(sprintf("%s : transition #523 : fiche$validite_usage « non déclaré » et drapeau FALSE, bloc vide explicite dans fiche$plan (valeurs, hors comparaison alignée)", id),
-             controle_vide_523(x_ref))
-    if (identical(id, "R1"))
-      verifier("R1 : témoin de la garde #523 : mention_l111_7 forcé à TRUE, ou usage_declare du plan rempli, rejeté", {
-        y <- x_ref; y$fiche$validite_usage$mention_l111_7 <- TRUE
-        z <- x_ref; z$fiche$plan$validite_usage$usage_declare <- "tarification"
-        !isTRUE(controle_vide_523(y)) && !isTRUE(controle_vide_523(z))
-      })
-  }
   # Rapport figé (#87, U24, U25) : contrôles du document ; taille (octets) et
   # durée du rendu imprimées (constat, sans seuil ; critère 7 de #87).
   t_rapport <- system.time(o_rapport <- ecrire_rapport(x_ref))[["elapsed"]]
@@ -2376,6 +2285,27 @@ verifier("témoin (#199) : l'exception poids_exclusions/evenements est double da
   !length(denombrements_non_entiers(g)) &&
     identical(local({ EXCEPTIONS_DENOMBREMENT <- character(0); environment(denombrements_non_entiers) <- environment()
                       denombrements_non_entiers(g) }), c_)
+})
+# Exceptions de l'étape comparaison (#524 ; étape (R) de B58, réserve de
+# l'audit, constat 3) : les cinq chemins sont présents dans les objets aplatis
+# de R23 et de R24, de type character, non relevés ; sans les exceptions, ils
+# le seraient (MOTIF_DENOMBREMENT, cellules.*), et eux seuls.
+verifier("témoin (#524) : les cinq exceptions comparaison (cellules_tarif, cellules_provisions, comparaisons/cellules) sont character dans R23 et R24 et non relevées ; sans les exceptions, elles le seraient, et elles seules", {
+  cles <- EXCEPTIONS_DENOMBREMENT[grepl("/comparaison/", EXCEPTIONS_DENOMBREMENT, fixed = TRUE)]
+  sans <- local({ EXCEPTIONS_DENOMBREMENT <- setdiff(EXCEPTIONS_DENOMBREMENT, cles)
+                  environment(denombrements_non_entiers) <- environment(); denombrements_non_entiers })
+  e <- character(0)
+  if (length(cles) != 5L) e <- sprintf("%d exceptions comparaison au lieu de 5", length(cles))
+  for (id in c("R23", "R24")) {
+    g <- aplatis[[id]]
+    if (is.null(g)) { e <- c(e, sprintf("%s : objet aplati absent", id)); next }
+    absents <- setdiff(cles, names(g$types))
+    if (length(absents)) e <- c(e, sprintf("%s : chemins absents : %s", id, paste(absents, collapse = ", ")))
+    else if (!all(g$types[cles] == "character")) e <- c(e, sprintf("%s : type character attendu", id))
+    if (length(denombrements_non_entiers(g))) e <- c(e, sprintf("%s : chemins relevés avec les exceptions", id))
+    if (!setequal(sans(g), cles)) e <- c(e, sprintf("%s : sans les exceptions, relevés : %s", id, paste(sans(g), collapse = ", ")))
+  }
+  if (length(e)) e else TRUE
 })
 # Une table de même nom sous une autre étape n'hérite d'aucune classe (#166,
 # point 3.4) : cellules, statistiques, retraits de R8 recopiés sous

@@ -11,29 +11,29 @@
 # plateforme : OPENBLAS_NUM_THREADS      : 1
 # plateforme : OMP_NUM_THREADS           : 1
 # plateforme consignée : Système                      : Ubuntu 22.04.5 LTS
-# plateforme consignée : Processeur                    : Intel(R) Xeon(R) 6975P-C
-# plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : oui
+# plateforme consignée : Processeur                    : AMD EPYC 7763 64-Core Processor
+# plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : non
 # plateforme consignée : glibc (libm)                  : glibc 2.35
 # plateforme consignée : ImageOS / ImageVersion (hôte): (non définie) / (non définie)
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : e77bc22f66061d1a874551e12698ecbee72b58e5
+# plateforme consignée : GITHUB_SHA                    : 71c9c640b84c83f209757d1477831d4ec1cfaf1f
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
-# fiche$plateforme/release : 7.0.0-1018-aws
+# fiche$plateforme/release : 7.0.0-1020-azure
 # fiche$plateforme/machine : x86_64
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : 9646a8432bd3b4039f58b607875b3ff9
-# fiche$empreintes/code : 591a339fca7f5ff324a8b4b5b837e9c0
-# commit : e77bc22f66061d1a874551e12698ecbee72b58e5
-# execution : 47447552132
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/47447552132
+# fiche$empreintes/resultat : 76489da0ad76f5f57aea9ee773bcdca5
+# fiche$empreintes/code : 9ff5210a3cc4fe1d1efcc156cc0dd7e9
+# commit : 71c9c640b84c83f209757d1477831d4ec1cfaf1f
+# execution : 48679237334
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/48679237334
 # mode : regeneration
-# date : 2026-12-04 23:33:00 UTC
+# date : 2026-12-11 00:11:23 UTC
 # empreinte des données : 35ca55371e72f0f0103993d70e3a64d3
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
@@ -631,8 +631,8 @@ avertissements/etape	character	1	"donnees"
 avertissements/code	character	1	"fenetres_vides"
 avertissements/message	character	1	"Relevé : 12079 observation(s) sans intersection avec la période d'observation."
 avertissements/nombre	integer	1	12079
-fiche/@noms	character	23	"version_fiche"	"roles"	"provenance"	"provenance_mention"	"empreintes"	"tables_reference"	"plan"	"transition_code"	"fin_effective"	"unite_observation"	"recette"	"convention"	"unite_exposition"	"par_annee"	"exclusions"	"nombre_lignes_exclues"	"avertissement_unite"	"hypothese_censure"	"hypotheses_brut"	"graine"	"graine_mention"	"generateur"	"avertissements"
-fiche/version_fiche	integer	1	6
+fiche/@noms	character	25	"version_fiche"	"roles"	"provenance"	"provenance_mention"	"empreintes"	"tables_reference"	"decalages_age"	"plan"	"validite_usage"	"transition_code"	"fin_effective"	"unite_observation"	"recette"	"convention"	"unite_exposition"	"par_annee"	"exclusions"	"nombre_lignes_exclues"	"avertissement_unite"	"hypothese_censure"	"hypotheses_brut"	"graine"	"graine_mention"	"generateur"	"avertissements"
+fiche/version_fiche	integer	1	7
 fiche/roles/@noms	character	7	"id_contrat"	"id_tete"	"sexe"	"date_naissance"	"date_entree"	"date_sortie"	"cause_sortie"
 fiche/roles	character	7	"id_contrat"	"id_tete"	"sexe"	"date_naissance"	"date_entree"	"date_sortie"	"cause_sortie"
 fiche/provenance	NULL	0
@@ -656,7 +656,8 @@ fiche/tables_reference/tv/forme_origine	character	1	"qx"
 fiche/tables_reference/tv/parametres	NULL	0
 fiche/tables_reference/tv/representation	character	1	"tablexp table 1"
 fiche/tables_reference/tv/empreinte	character	1	"f451b2c05523639198cdd55e136a36fc"
-fiche/plan/@noms	character	6	"transition"	"periode"	"delai_declaration"	"segmentation"	"graine"	"etapes"
+fiche/decalages_age	NULL	0
+fiche/plan/@noms	character	7	"transition"	"periode"	"delai_declaration"	"segmentation"	"graine"	"validite_usage"	"etapes"
 fiche/plan/transition/@noms	character	2	"depart"	"arrivee"
 fiche/plan/transition/depart	character	1	"vivant"
 fiche/plan/transition/arrivee	character	1	"deces"
@@ -666,6 +667,10 @@ fiche/plan/periode/fin	Date	1	2024-12-31
 fiche/plan/delai_declaration	double	1	0
 fiche/plan/segmentation	character	1	"sexe"
 fiche/plan/graine	integer	1	22011201
+fiche/plan/validite_usage/@noms	character	3	"date_certification"	"echeance_validite"	"usage_declare"
+fiche/plan/validite_usage/date_certification	Date	0
+fiche/plan/validite_usage/echeance_validite	Date	0
+fiche/plan/validite_usage/usage_declare	character	0
 fiche/plan/etapes/@noms	character	7	"donnees"	"exposition"	"brut"	"lissage"	"fermeture"	"coherence_regularite"	"validation"
 fiche/plan/etapes/donnees/@noms	character	1	"exclusions"
 fiche/plan/etapes/donnees/exclusions	character	0
@@ -710,6 +715,11 @@ fiche/plan/etapes/validation/plage_ages	double	2	20	90
 fiche/plan/etapes/validation/tranches_age	double	3	20	50	70
 fiche/plan/etapes/validation/niveau	double	1	0.94999999999999996
 fiche/plan/etapes/validation/replications	double	1	999
+fiche/validite_usage/@noms	character	4	"date_certification"	"echeance_validite"	"usage_declare"	"mention_l111_7"
+fiche/validite_usage/date_certification	character	1	"non déclaré"
+fiche/validite_usage/echeance_validite	character	1	"non déclaré"
+fiche/validite_usage/usage_declare	character	1	"non déclaré"
+fiche/validite_usage/mention_l111_7	logical	1	FALSE
 fiche/transition_code	character	1	"vivant_decede"
 fiche/fin_effective	Date	1	2024-12-31
 fiche/unite_observation	character	1	"tete"

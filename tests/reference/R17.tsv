@@ -11,29 +11,29 @@
 # plateforme : OPENBLAS_NUM_THREADS      : 1
 # plateforme : OMP_NUM_THREADS           : 1
 # plateforme consignée : Système                      : Ubuntu 22.04.5 LTS
-# plateforme consignée : Processeur                    : Intel(R) Xeon(R) 6975P-C
-# plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : oui
+# plateforme consignée : Processeur                    : AMD EPYC 7763 64-Core Processor
+# plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : non
 # plateforme consignée : glibc (libm)                  : glibc 2.35
 # plateforme consignée : ImageOS / ImageVersion (hôte): (non définie) / (non définie)
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : a1e3677bcd58a5720a3fd113b700ace367a14131
+# plateforme consignée : GITHUB_SHA                    : 71c9c640b84c83f209757d1477831d4ec1cfaf1f
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
-# fiche$plateforme/release : 7.0.0-1018-aws
+# fiche$plateforme/release : 7.0.0-1020-azure
 # fiche$plateforme/machine : x86_64
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : 0030bda1f5085755f9e603b1d35d76f2
-# fiche$empreintes/code : 301c2666a4336427b3be39a19ab8bbb2
-# commit : a1e3677bcd58a5720a3fd113b700ace367a14131
-# execution : 46823436791
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/46823436791
+# fiche$empreintes/resultat : c7c4b6fca0383340010b67529dc47eec
+# fiche$empreintes/code : 9ff5210a3cc4fe1d1efcc156cc0dd7e9
+# commit : 71c9c640b84c83f209757d1477831d4ec1cfaf1f
+# execution : 48679237334
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/48679237334
 # mode : regeneration
-# date : 2026-12-02 06:17:37 UTC
+# date : 2026-12-11 00:11:23 UTC
 # empreinte des données : 503cd121f13f6e73f86bf4841e8527e0
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
@@ -361,8 +361,8 @@ avertissements/etape	character	4	"donnees"	"exposition"	"lissage"	"lissage"
 avertissements/code	character	4	"unite_agregat"	"convention_declaree"	"lissage_bord_sans_deces"	"lissage_bord_sans_deces"
 avertissements/message	character	4	"Unité d'observation : non déterminée (agrégats : rien n'indique si les effectifs comptent des têtes ou des contrats) ; si l'agrégat compte des contrats, une tête titulaire de plusieurs contrats est comptée plusieurs fois, ce qui surestime l'exposition et peut compter plusieurs fois un même décès ; les intervalles et les tests supposent des unités indépendantes : en cas de dépendance positive, ils sont faussés, dans un sens propre à chaque grandeur (colonne statut des résultats ; à attendus grands, résultat asymptotique, intervalles de confiance trop étroits et tests fondés sur la loi de Poisson anti-conservateurs)."	"Convention d'âge déclarée « dernier_anniversaire », non vérifiable sur des agrégats."	"Lissage, sexe = « F » : aucun décès observé sur 4 cellule(s) consécutive(s) du bord inférieur (âge(s) 20, 21, 22, 23) de la plage d'âges 20 à 90 (z = 3). L'absence de décès y est compatible avec des taux arbitrairement petits : la table lissée y suit approximativement le prolongement, ajusté sur les âges voisins, de la partie non pénalisée du lissage (polynôme de degré z - 1 en ln mu), et peut y être très inférieure à la mortalité réelle sans qu'aucun refus ni la validation ne le signale (lire qx et borne_sup_credibilite de la table lissée à ces âges). Remèdes : restreindre la plage d'âges aux âges où des décès sont observés, réduire l'ordre des différences, ou raccorder ces âges à une table de référence ou les fermer. Aucune valeur n'est modifiée."	"Lissage, sexe = « H » : aucun décès observé sur 1 cellule(s) consécutive(s) du bord inférieur (âge(s) 20) de la plage d'âges 20 à 90 (z = 3). L'absence de décès y est compatible avec des taux arbitrairement petits : la table lissée y suit approximativement le prolongement, ajusté sur les âges voisins, de la partie non pénalisée du lissage (polynôme de degré z - 1 en ln mu), et peut y être très inférieure à la mortalité réelle sans qu'aucun refus ni la validation ne le signale (lire qx et borne_sup_credibilite de la table lissée à ces âges). Remèdes : restreindre la plage d'âges aux âges où des décès sont observés, réduire l'ordre des différences, ou raccorder ces âges à une table de référence ou les fermer. Aucune valeur n'est modifiée."
 avertissements/nombre	integer	4	149	1	4	1
-fiche/@noms	character	24	"version_fiche"	"roles"	"provenance"	"provenance_mention"	"empreintes"	"tables_reference"	"plan"	"transition_code"	"fin_effective"	"unite_observation"	"recette"	"convention"	"unite_exposition"	"par_annee"	"exclusions"	"nombre_lignes_exclues"	"avertissement_unite"	"hypothese_censure"	"hypotheses_recette"	"hypotheses_brut"	"graine"	"graine_mention"	"generateur"	"avertissements"
-fiche/version_fiche	integer	1	6
+fiche/@noms	character	26	"version_fiche"	"roles"	"provenance"	"provenance_mention"	"empreintes"	"tables_reference"	"decalages_age"	"plan"	"validite_usage"	"transition_code"	"fin_effective"	"unite_observation"	"recette"	"convention"	"unite_exposition"	"par_annee"	"exclusions"	"nombre_lignes_exclues"	"avertissement_unite"	"hypothese_censure"	"hypotheses_recette"	"hypotheses_brut"	"graine"	"graine_mention"	"generateur"	"avertissements"
+fiche/version_fiche	integer	1	7
 fiche/roles/@noms	character	5	"sexe"	"age"	"exposition_centrale"	"exposition_initiale"	"evenements"
 fiche/roles	character	5	"sexe"	"age"	"exposition_centrale"	"exposition_initiale"	"evenements"
 fiche/provenance	NULL	0
@@ -378,7 +378,8 @@ fiche/empreintes/resultat	character	1	"<md5>"
 fiche/empreintes/code	character	1	"<md5>"
 fiche/empreintes/statut_resultat_code	character	1	"résultat : témoin d'identité sur la même machine seulement (E3.6, E4.6), jamais critère de rejeu chez un tiers ; code : MD5 du relevé des MD5 des fichiers R/*.R, fait à l'installation (recalcul depuis la racine des sources, avec le md5sum de GNU coreutils : LC_ALL=C md5sum -t R/*.R | md5sum) ; identifie le texte source, non le comportement numérique, qui dépend aussi de R, du BLAS et de la libm"
 fiche/tables_reference	NULL	0
-fiche/plan/@noms	character	6	"transition"	"periode"	"delai_declaration"	"segmentation"	"graine"	"etapes"
+fiche/decalages_age	NULL	0
+fiche/plan/@noms	character	7	"transition"	"periode"	"delai_declaration"	"segmentation"	"graine"	"validite_usage"	"etapes"
 fiche/plan/transition/@noms	character	2	"depart"	"arrivee"
 fiche/plan/transition/depart	character	1	"vivant"
 fiche/plan/transition/arrivee	character	1	"deces"
@@ -388,6 +389,10 @@ fiche/plan/periode/fin	Date	1	2024-12-31
 fiche/plan/delai_declaration	double	1	0
 fiche/plan/segmentation	character	1	"sexe"
 fiche/plan/graine	integer	1	22011203
+fiche/plan/validite_usage/@noms	character	3	"date_certification"	"echeance_validite"	"usage_declare"
+fiche/plan/validite_usage/date_certification	Date	0
+fiche/plan/validite_usage/echeance_validite	Date	0
+fiche/plan/validite_usage/usage_declare	character	0
 fiche/plan/etapes/@noms	character	5	"donnees"	"exposition"	"brut"	"lissage"	"validation"
 fiche/plan/etapes/donnees/@noms	character	1	"exclusions"
 fiche/plan/etapes/donnees/exclusions	character	0
@@ -410,6 +415,11 @@ fiche/plan/etapes/validation/plage_ages	double	2	20	90
 fiche/plan/etapes/validation/tranches_age	double	3	20	50	70
 fiche/plan/etapes/validation/niveau	double	1	0.94999999999999996
 fiche/plan/etapes/validation/replications	double	1	999
+fiche/validite_usage/@noms	character	4	"date_certification"	"echeance_validite"	"usage_declare"	"mention_l111_7"
+fiche/validite_usage/date_certification	character	1	"non déclaré"
+fiche/validite_usage/echeance_validite	character	1	"non déclaré"
+fiche/validite_usage/usage_declare	character	1	"non déclaré"
+fiche/validite_usage/mention_l111_7	logical	1	FALSE
 fiche/transition_code	character	1	"vivant_decede"
 fiche/fin_effective	Date	1	2024-12-31
 fiche/unite_observation	character	1	"non_determinee"
