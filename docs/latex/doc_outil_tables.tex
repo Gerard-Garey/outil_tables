@@ -5486,10 +5486,12 @@ d'observations (ADR 0014, point~9).
 Le plan est une liste R nommée, construite en mémoire par l'appelant, et
 \textbf{validée entièrement avant toute exécution, sans aucun défaut
 implicite} (ADR 0005, point 3~; ADR 0007, point 5)~: un paramètre absent est
-un refus, jamais une valeur supposée. Il porte sept champs de premier niveau,
-dont deux conditionnels, \code{inventaires} et \code{graine}
-(constante \code{CHAMPS\_PLAN}~; décisions M48 et M49~; ADR 0016,
-point~7.1)~:
+un refus, jamais une valeur supposée. Il porte huit champs de premier niveau,
+dont deux conditionnels, \code{inventaires} et \code{graine}, les six
+autres étant toujours requis (constantes \code{CHAMPS\_PLAN} et
+\code{CHAMPS\_PLAN\_REQUIS}~; décisions M48 et M49~; ADR 0016,
+point~7.1~; pour \code{validite\_usage}, ADR 0023, points~3.1 et~3.2,
+décision M886~; issue~\#523)~:
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \code{transition}~: \code{list(depart = , arrivee = )}, deux noms
@@ -5543,6 +5545,60 @@ point~7.1)~:
     «~Graine des étapes aléatoires~»)~;
     la fiche écrit «~graine du plan~» ou «~aucune étape aléatoire~»
     (section~\ref{sec:fiche})~;
+  \item \code{validite\_usage}~: bloc des \textbf{champs déclarés de
+    validité et d'usage} (E3.8), requis dans tout plan, liste nue de trois
+    éléments exactement (\code{ELEMENTS\_VALIDITE\_USAGE}), sans autre
+    attribut que ses noms, dans un ordre libre que la canonisation fixe
+    (section~\ref{sec:fiche})~: \code{date\_certification} et
+    \code{echeance\_validite}, chacune une date unique de classe
+    \code{Date} (stockage \code{double} ou \code{integer}, aucun autre
+    attribut, jours entiers finis, dans le domaine [0001-01-01,
+    9999-12-31]~; prédicat \code{date\_declaree()}), et
+    \code{usage\_declare}, vecteur \code{character} sans attribut, sans
+    \code{NA} ni doublon, pris dans la liste fermée
+    \code{USAGES\_DECLARES}~: \code{best\_estimate},
+    \code{tarification}, \code{provisions\_comptes\_sociaux}, plusieurs
+    valeurs étant admises. Chaque élément admet le \textbf{vide
+    explicite}, qui signifie «~non déclaré~»~: \code{as.Date(character(0))}
+    pour une date, \code{character(0)} pour l'usage~; une date \code{NA}
+    n'est pas le vide explicite, et la chaîne «~non déclaré~» n'est pas une
+    valeur admise. Aucun des trois n'a de valeur par défaut, et l'outil ne
+    les calcule ni ne les déduit~: l'échéance n'est jamais tirée de la date
+    de certification et d'une durée. La certification n'est pas un usage
+    (E3.8)~: c'est la procédure qui rend une table d'expérience utilisable
+    pour les tarifs (A132-18, 2\textsuperscript{o}, b)), portée par les deux
+    dates. Le bloc n'entre dans \textbf{aucun calcul}~: aucune étape ne le
+    reçoit, ses dates ne sont comparées ni à la date du jour, ni à la période
+    d'observation, ni à une durée, et aucun avertissement n'est émis sur
+    l'écart entre les deux dates (ADR 0023, point~3.4~; décision M880)~; il
+    n'est lu que par l'assemblage de la fiche (section~\ref{sec:fiche},
+    «~Champs déclarés de validité et d'usage~»). Il est contrôlé par
+    \code{controler\_validite\_usage()}, module \code{donnees}, que
+    \code{valider\_plan()} appelle juste après le refus
+    \code{champ\_manquant} et avant tout contrôle des étapes~; un plan
+    sans le bloc est refusé \code{champ\_manquant}, module
+    \code{construire\_table}. Refus du module \code{donnees}, le premier
+    défaut l'emportant, dans cet ordre~: \code{validite\_usage\_mal\_forme}
+    (autre chose qu'une liste nue aux trois noms exacts~; une liste sans
+    noms, un nom en plus ou en moins)~; \code{date\_certification\_invalide},
+    puis \code{echeance\_validite\_invalide} (même message, propre à
+    l'élément~: texte, \code{NA}, deux dates ou plus, valeur non entière,
+    date hors du domaine~; le moteur ne convertit pas un texte en date,
+    E4.4)~; \code{usage\_declare\_invalide} (valeur hors de la liste
+    fermée, \code{NA}, doublon, attribut, ou autre type que
+    \code{character}, \code{NULL} compris~; \code{details\$hors\_liste}
+    nomme les valeurs hors liste)~; \code{echeance\_anterieure\_certification},
+    quand les deux dates sont déclarées et que l'échéance est
+    \textbf{strictement} antérieure à la date de certification, une
+    échéance égale étant admise (décisions M880 et M885), message
+    «~validite\_usage~: échéance de validité 2026-06-29 strictement
+    antérieure à la date de certification 2026-06-30~; une échéance
+    égale à la date de certification est admise (ADR 0023, point 3.3~;
+    M880).~», les dates étant écrites en ISO~8601, année sur quatre
+    chiffres (\code{date\_iso()}~: «~0999-01-02~» pour l'an 999). Ce
+    dernier refus porte le nom \code{echeance\_anterieure\_certification},
+    à la place du nom indicatif \code{echeance\_avant\_certification} de
+    l'ADR 0023, point~3.3 (accord d'\code{actuary-approfondi})~;
   \item \code{etapes}~: liste nommée ordonnée~; chaque nom est une étape, au
     plus une fois, dans l'ordre des modules, et chaque valeur la liste nommée
     des paramètres de l'étape, tous requis.
@@ -5918,6 +5974,9 @@ Exemple de plan (vivant $\to$ décédé, par sexe, sans exclusion)~:\\[2pt]
 \code{\phantom{plan <- list(}periode = list(debut = as.Date("2015-01-01"),}\\
 \code{\phantom{plan <- list(periode = list(}fin = as.Date("2024-12-31")),}\\
 \code{\phantom{plan <- list(}delai\_declaration = 0L, segmentation = "sexe",}\\
+\code{\phantom{plan <- list(}validite\_usage = list(date\_certification = as.Date(character(0)),}\\
+\code{\phantom{plan <- list(validite\_usage = list(}echeance\_validite = as.Date(character(0)),}\\
+\code{\phantom{plan <- list(validite\_usage = list(}usage\_declare = character(0)),}\\
 \code{\phantom{plan <- list(}etapes = list(donnees = list(exclusions = character(0)),}\\
 \code{\phantom{plan <- list(etapes = list(}exposition = list(convention = "plus\_fine",}\\
 \code{\phantom{plan <- list(etapes = list(exposition = list(}par\_annee = FALSE),}\\
@@ -6870,7 +6929,11 @@ n'a été livrée hors des tests. Admettre une version antérieure demandera de
 montrer, version par version, que les champs lus par le rejeu ont la même
 structure et le même sens. Une fiche de version~3, relue sans refus par
 \code{lire\_fiche()}, qui ne contrôle pas la version, est ainsi refusée par
-\code{rejouer\_fiche()}.
+\code{rejouer\_fiche()}~; de même une fiche de version~6, antérieure à
+l'issue~\#523, dont le plan n'a pas de bloc \code{validite\_usage}~:
+l'absence du bloc se confondrait sinon avec «~non déclaré~» (ADR 0023,
+point~4.4~; section~\ref{sec:fiche}, «~Champs déclarés de validité et
+d'usage~»).
 
 \medskip
 \noindent
@@ -8174,8 +8237,9 @@ différente, \code{NA}, absente), une table importée de source modifiée
 (ligne~12 «~différente~», ligne~15 «~identique~»), deux clés en écart et
 une clé intacte sur un catalogue injecté, les valeurs brutes rendues par
 \code{ecarts\_catalogue()}, \code{MENTIONS\_RAPPORT} au MD5 épinglé dans
-le test (valeur reportée à chaque révision d'un texte fixe, en dernier par
-les issues~\#450, \#491 et~\#484, mentions de la table unique~; historique
+le test (valeur reportée à chaque révision d'un texte fixe, notamment par
+les issues~\#450, \#491 et~\#484, mentions de la table unique, puis par
+l'issue~\#523, mention \code{validite\_usage\_l111\_7}~; historique
 des valeurs en commentaire du test) et
 \code{TEXTE\_REJEU\_FICHE} au MD5 inchangé, et un balayage de 23~formes
 altérées de \code{source}, \code{forme\_origine} et \code{parametres}
@@ -8336,8 +8400,8 @@ locales.\par}
 \textcolor{financeblue}{\textbf{Entrées}} &
 \textcolor{financeblue}{\textbf{Sortie et rôle}} \\
 \endhead
-\catalogue{fonctions-construire-table}{CHAMPS\_PLAN} & constante & --- & les sept champs de premier niveau du plan, dans l'ordre canonique (\code{inventaires} après \code{delai\_declaration}) \\
-\catalogue{fonctions-construire-table}{CHAMPS\_PLAN\_REQUIS} & constante & --- & les cinq champs toujours requis (tous sauf \code{inventaires} et \code{graine}, conditionnels) \\
+\catalogue{fonctions-construire-table}{CHAMPS\_PLAN} & constante & --- & les huit champs de premier niveau du plan, dans l'ordre canonique (\code{inventaires} après \code{delai\_declaration}, \code{validite\_usage} juste avant \code{etapes}~; issue~\#523) \\
+\catalogue{fonctions-construire-table}{CHAMPS\_PLAN\_REQUIS} & constante & --- & les six champs toujours requis (tous sauf \code{inventaires} et \code{graine}, conditionnels), dont \code{validite\_usage} (décision M886~; issue~\#523) \\
 \catalogue{fonctions-construire-table}{ETAPES} & constante & --- & étapes, dans l'ordre des modules (dix, \code{fermeture} comprise)~: module, fonction d'étape, préalables (colonne liste), tirage d'un aléa, table construite (élément du \code{resultat} qui la porte, \code{NA} hors des étapes productrices) \\
 \catalogue{fonctions-construire-table}{PARAMETRES\_ETAPES} & constante & --- & paramètres de chaque étape~: nom, type de base exigé (règle commune de forme, section~\ref{sec:plan}), domaine, recette (\code{NA}, ou recette sous laquelle le paramètre est requis et hors de laquelle il est interdit), \code{selon} et \code{valeurs} (\code{NA} et \code{character(0)}, ou gouvernant de la même étape et valeurs sous lesquelles le paramètre est requis~; section~\ref{sec:plan}) \\
 \catalogue{fonctions-construire-table}{PARAMETRES\_CLE\_TABLE} & constante & --- & chemins \code{etapes/}\allowbreak\code{<étape>/}\allowbreak\code{<paramètre>} des paramètres du plan qui citent une ou plusieurs tables de référence par leurs clés (\code{positionnement}, \code{coherence\_regularite}, \code{validation}), chacun un paramètre \code{character} de \code{PARAMETRES\_ETAPES} (section~\ref{sec:tables-reference-recues}) \\
@@ -8350,7 +8414,7 @@ locales.\par}
 \catalogue{fonctions-construire-table}{controler\_inventaires\_recette()} & interne & plan, recette validée & \code{NULL} invisible, ou refus \code{inventaires\_manquants} (recette dont les rôles requis comprennent \code{date\_inventaire}, champ absent), \code{inventaires\_inattendus} (autre recette, champ présent)~; appelée par \code{controler\_plan\_roles()} après \code{controler\_roles()} \\
 \catalogue{fonctions-construire-table}{controler\_parametres\_recette()} & interne & plan, recette validée, catalogue des paramètres (injectable pour les tests) & \code{NULL} invisible, ou, étape par étape dans l'ordre du plan, refus \code{parametre\_manquant} (paramètre de la recette retenue absent) puis \code{parametre\_inattendu} (paramètre d'une autre recette présent)~; appelée par \code{controler\_plan\_roles()} après le contrôle de présence de la grille \\
 \catalogue{fonctions-construire-table}{controler\_parametres\_condition()} & interne & nom de l'étape, ses paramètres, son catalogue & \code{NULL} invisible, ou, gouvernant par gouvernant dans l'ordre du catalogue, refus \code{parametre\_manquant} (requis sous la valeur du gouvernant, absent) puis \code{parametre\_inattendu} (requis sous une autre valeur, présent), module \code{construire\_table}~; gouvernant absent ou non contrôlé~: erreur de programmation~; appelée par \code{valider\_plan()} pour chaque étape, après ses gouvernants et avant ses valeurs (section~\ref{sec:plan}) \\
-\catalogue{fonctions-construire-table}{ordres\_canoniques()} & interne & --- & vecteurs d'ordre des champs ensembles du plan, passés à \code{canoniser\_plan()}~: \code{etapes/}\allowbreak\code{coherence\_regularite/}\allowbreak\code{ordres} marqué \code{TRI\_NUMERIQUE} (tri croissant)~; \code{segmentation} (\code{ROLES\_SEGMENTATION}), \code{etapes/}\allowbreak\code{donnees/}\allowbreak\code{exclusions} (\code{c(MOTIFS\_LIGNES,} \code{MOTIFS\_TETE)}), \code{etapes/}\allowbreak\code{brut/}\allowbreak\code{estimateurs} (\code{ESTIMATEURS\_BRUT})~; fonction et non constante, construite à l'appel (section~\ref{sec:fiche}) \\
+\catalogue{fonctions-construire-table}{ordres\_canoniques()} & interne & --- & vecteurs d'ordre des champs ensembles du plan, passés à \code{canoniser\_plan()}~: \code{etapes/}\allowbreak\code{coherence\_regularite/}\allowbreak\code{ordres} marqué \code{TRI\_NUMERIQUE} (tri croissant)~; \code{segmentation} (\code{ROLES\_SEGMENTATION}), \code{etapes/}\allowbreak\code{donnees/}\allowbreak\code{exclusions} (\code{c(MOTIFS\_LIGNES,} \code{MOTIFS\_TETE)}), \code{etapes/}\allowbreak\code{brut/}\allowbreak\code{estimateurs} (\code{ESTIMATEURS\_BRUT}), \code{validite\_usage/}\allowbreak\code{usage\_declare} (\code{USAGES\_DECLARES}~; issue~\#523)~; fonction et non constante, construite à l'appel (section~\ref{sec:fiche}) \\
 \catalogue{fonctions-construire-table}{controler\_forme\_tables()} & interne & argument des tables de référence & \code{NULL} sans table (\code{NULL} ou liste vide), sinon les objets et leurs éléments de fiche, par clé triée par octets~; contrôle~1 de la section~\ref{sec:tables-reference-recues} (forme, classe, reconstruction, identité, écriture et relecture de l'élément~; classe, colonnes, cohérence de la liste des colonnes, reconstruction et identité jugées par l'assistant d'état du module \code{donnees}, issues~\#253 et~\#365), refus \code{tables\_reference\_}\allowbreak\code{mal\_formees}~; partagé par la construction et le rejeu \\
 \catalogue{fonctions-construire-table}{cles\_citees()} & interne & plan, chemins des paramètres qui citent une clé & \code{data.frame} (\code{cle}, \code{parametre}) des clés citées par les étapes présentes au plan, dans l'ordre des chemins, une ligne par élément d'un vecteur de clés (vide~: aucune)~; une clé citée deux fois y figure deux fois~; chemins parcourus par \code{lire\_chemin()} (issue~\#301) \\
 \catalogue{fonctions-construire-table}{ecarts\_catalogue()} & interne & élément de fiche d'une table de référence, table du catalogue de même nom, objet reçu (facultatif) & champs en écart, choisis par \code{ecarts\_table\_catalogue()} (module \code{donnees}~: métadonnées \code{METADONNEES\_TABLE} et, avec l'objet reçu, valeurs, champ \code{empreinte}~; \code{representation} non comparé~; issue~\#393), dans l'ordre de \code{CHAMPS\_TABLE\_FICHE} (vide sans écart), et leurs valeurs brutes de l'élément et de l'élément formé par \code{element\_table\_fiche()} sur la table du catalogue, sans citation~; assistant commun du refus \code{table\_embarquee\_}\allowbreak\code{discordante}, avec l'objet reçu, et du témoin «~catalogue~» du rejeu, sans lui (issue~\#267) \\
@@ -13189,6 +13253,11 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{valeurs\_parametres\_donnees()} & interne & transition, période, délai, déjà contrôlés~; grille d'inventaires (\code{NULL} par défaut) & transition retenue (\code{ligne\_transition()}), début, fin, borne $B$ égale à \code{fin\_effective()}~$+\,1$ (jours depuis 1970-01-01~; issue~\#308), puis \code{periode} et \code{delai\_declaration} tels que le plan les porte, seule source de ces champs pour les fonctions d'étape (issue~\#182), et, si la grille est passée, \code{inventaires}, élément absent sinon (issue~\#180)~; ne contrôle rien~; appelée seulement par \code{controler\_plan\_roles()}, sur le plan canonique, qui en transmet la valeur \code{p} aux fonctions d'étape~: \code{p} est formé une seule fois par construction, deux fois par rejeu (issues~\#22, \#82 et~\#186) \\
 \catalogue{fonctions-donnees}{controler\_transition\_periode()} & interne & transition, période, délai & refus de la transition, de la période (dont \code{date\_hors\_domaine} pour ses bornes), du délai et de la période vide (début postérieur à la fin effective de \code{fin\_effective()}, issue~\#308), dans cet ordre~; rend \code{NULL}, invisible (issue~\#186)~; appelée par le seul contrôle des paramètres de l'étape \code{donnees} (issues~\#22 et~\#82) \\
 \catalogue{fonctions-donnees}{controler\_parametres\_donnees()} & interne & transition, période, délai, segmentation, exclusions & refus de la transition, de la période et du délai par le contrôle de la ligne précédente, puis de la segmentation et des exclusions~; rend \code{NULL}, invisible (issue~\#186) \\
+\catalogue{fonctions-donnees}{USAGES\_DECLARES} & constante & --- & liste fermée des usages déclarés, dans l'ordre canonique de \code{validite\_usage/}\allowbreak\code{usage\_declare}~: \code{best\_estimate}, \code{tarification}, \code{provisions\_}\allowbreak\code{comptes\_sociaux}~; la certification n'est pas un usage (E3.8~; section~\ref{sec:plan}) \\
+\catalogue{fonctions-donnees}{ELEMENTS\_VALIDITE\_USAGE} & constante & --- & les trois éléments du bloc \code{validite\_usage} du plan, dans l'ordre canonique~: \code{date\_certification}, \code{echeance\_validite}, \code{usage\_declare} \\
+\catalogue{fonctions-donnees}{date\_declaree()} & interne & valeur reçue pour une date du bloc \code{validite\_usage} & \code{TRUE} si et seulement si la valeur est de classe \code{Date} exacte (stockage \code{double} ou \code{integer}, seul attribut la classe), de longueur~0 (vide explicite~: non déclarée) ou~1, et, de longueur~1, non manquante, en jours entiers finis, hors de \code{dates\_hors\_domaine()}~; jamais \code{NA} \\
+\catalogue{fonctions-donnees}{date\_iso()} & interne & jours depuis 1970-01-01, entiers, finis, dans le domaine & écriture ISO~8601 AAAA-MM-JJ, année sur quatre chiffres, par \code{composantes\_date()} (\code{format()} écrirait «~999-01-02~» pour l'an 999)~; définition unique de cette écriture, appelée par les messages du refus \code{echeance\_anterieure\_}\allowbreak\code{certification} et par \code{texte\_date()} du module \code{rapport}, qui la délègue (le module \code{rapport} peut appeler \code{donnees}, l'inverse est interdit~; ADR 0007, point~2.1) \\
+\catalogue{fonctions-donnees}{controler\_validite\_usage()} & interne & bloc \code{validite\_usage} du plan & \code{NULL} invisible, ou, au premier défaut, refus \code{validite\_usage\_}\allowbreak\code{mal\_forme}, \code{date\_certification\_}\allowbreak\code{invalide}, \code{echeance\_validite\_}\allowbreak\code{invalide}, \code{usage\_declare\_}\allowbreak\code{invalide} ou \code{echeance\_anterieure\_}\allowbreak\code{certification} (égalité des dates admise)~; appelée par \code{valider\_plan()} seule, avant le contrôle des étapes~; aucun calcul, aucun avertissement (E3.8~; section~\ref{sec:plan}~; issue~\#523) \\
 \catalogue{fonctions-donnees}{groupes\_heterogenes()} & interne & groupes, valeurs & groupes qui portent au moins deux valeurs valides distinctes, une valeur manquante étant ignorée (issue~\#69) \\
 \catalogue{fonctions-donnees}{extremes\_par\_groupe()} & interne & groupes, valeurs & minimum et maximum par groupe \\
 \catalogue{fonctions-donnees}{deces\_par\_tete()} & interne & têtes, sorties, causes & premier décès de chaque tête et observation au-delà \\
@@ -18651,7 +18720,7 @@ texte ne prescrit} (décision M406, (4e)), 130~ans n'étant qu'une valeur
 de place (note II1291-11 v1.4, §~2.5, p.~9/37). Elle n'écrit aucun champ
 de fiche nouveau~: la fiche porte la zone fermée par son plan (méthode,
 âge de raccordement, $\omega$ et sa provenance, par segment~; plage de
-l'étape productrice), \code{VERSION\_FICHE} restant 6 (ADR 0020,
+l'étape productrice), \code{VERSION\_FICHE} n'étant pas incrémentée par l'étape, qui l'a laissée à~6 (ADR 0020,
 point~12~; E2.27, (2)).\par}
 
 \subsection{Étape \code{fermeture} du plan}
@@ -22036,7 +22105,7 @@ point~2.2).\par}
 {\sloppy\noindent
 \textbf{Fiche et rejeu} (ADR 0022, point~9). Aucun champ de fiche
 nouveau~: les paramètres de l'étape, provenance du poids comprise, sont
-dans \code{fiche\$plan}, et \code{VERSION\_FICHE} reste 6 (mesuré~: mêmes
+dans \code{fiche\$plan}, et \code{VERSION\_FICHE} n'a pas été incrémentée par l'étape, la version restant à~6 jusqu'à l'issue~\#523 (mesuré~: mêmes
 champs avec et sans l'étape, sous chacune des deux voies). Le rejeu d'une fiche à table unique est
 \code{identical()} hors \code{execution}~; une telle fiche rejouée par un
 code antérieur à l'issue~\#450 est refusée par \code{etape\_inconnue}.\par}
@@ -22301,7 +22370,7 @@ $l_\omega / l_{x_r}$ ($10^{-12}$ en relatif), sous débordement de
 \code{expm1()} et en un point non saturé, garde atteint par une entrée
 \code{NaN}~; forme de \code{intensite\_analytique} et de \code{sorties},
 invariants~(ix) et~(x) violés un à un, table finale sous~K2 et~K1, fiche
-inchangée (\code{VERSION\_FICHE} 6) et rejeu, rapport figé sous~K2.
+inchangée (\code{VERSION\_FICHE} non incrémentée par l'issue) et rejeu, rapport figé sous~K2.
 Pour la sensibilité (issue~\#432~;
 \code{tests/unitaires/}\allowbreak\code{test\_facteur\_rente.R}, tests FR1
 à FR17 de la spécification, même règle de nommage)~: formes closes de
@@ -28870,7 +28939,7 @@ identiques. Ses champs, dans cet ordre, en huit blocs~:
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \textbf{identification}~: \code{version\_fiche}
-    (\code{VERSION\_FICHE}, 6)~; \code{versions}
+    (\code{VERSION\_FICHE}, 7)~; \code{versions}
     (\code{tablexp}, lue dans la description du package installé, et
     \code{R.version.string})~; \code{plateforme}, dans l'ordre
     \code{sysname}, \code{release} et \code{machine} (système, version,
@@ -28895,7 +28964,10 @@ identiques. Ses champs, dans cet ordre, en huit blocs~:
     tables de référence lues, \code{NULL} sans table (ci-dessous, «~Tables
     de référence~»)~;
   \item \textbf{plan}~: \code{plan}, le \textbf{plan canonique}
-    (ci-dessous)~;
+    (ci-dessous)~; \code{validite\_usage}, restitution des champs déclarés
+    de validité et d'usage du plan, «~non déclaré~» pour un élément vide,
+    et drapeau \code{mention\_l111\_7} (ci-dessous, «~Champs déclarés de
+    validité et d'usage~»~; issue~\#523)~;
   \item \sloppy\hbadness=10000 \textbf{paramètres retenus}, dans l'ordre du
     calcul~: \code{transition\_code}, code interne de la transition
     retenue~; \code{fin\_effective}~; \code{unite\_observation}~;
@@ -28970,7 +29042,11 @@ chaque borne de classe \code{Date} à stockage \code{double}~;
 \code{inventaires}, s'il est présent, en \code{Date} à stockage
 \code{double}, dates dans l'ordre reçu (strictement croissant, imposé par
 \code{valider\_plan()}~; issue~\#180)~;
-\code{delai\_declaration} en \code{double}~; \code{graine} rendue en
+\code{delai\_declaration} en \code{double}~; \code{validite\_usage}
+dans l'ordre \code{date\_certification}, \code{echeance\_validite},
+\code{usage\_declare} (\code{ELEMENTS\_VALIDITE\_USAGE}), chaque date,
+déclarée ou vide, de classe \code{Date} à stockage \code{double}
+(issue~\#523)~; \code{graine} rendue en
 \code{integer} par \code{as.integer()} si elle satisfait
 \code{forme\_graine()} (\code{integer} ou \code{double} à valeur entière,
 de longueur~1, non manquant, fini, sans attribut, de valeur absolue au plus
@@ -28988,9 +29064,12 @@ longueur (ADR 0011, annotation du 20/10/2026 du point~5.1~(g), (a)) et
 convertissait un \code{double} unique muni d'un attribut (noms, dimension,
 classe) en retirant celui-ci sans le signaler~; aucun de ces cas n'était atteignable par
 \code{construire\_table()}, faute d'étape aléatoire~; paramètres de chaque étape dans l'ordre de
-\code{PARAMETRES\_ETAPES}~; valeurs des trois champs qui forment un
-ensemble dans l'ordre de leur catalogue (ci-dessous, issue~\#63)~:
+\code{PARAMETRES\_ETAPES}~; valeurs des quatre champs qui forment un
+ensemble dans l'ordre de leur catalogue (ci-dessous, issues~\#63
+et~\#523)~:
 \code{segmentation} dans l'ordre de \code{ROLES\_SEGMENTATION},
+\code{validite\_usage\$usage\_declare} dans l'ordre de
+\code{USAGES\_DECLARES} (ADR 0011, annotation du 10/12/2026, (c)),
 \code{etapes\$donnees\$exclusions} dans l'ordre du catalogue des motifs
 \code{c(MOTIFS\_LIGNES, MOTIFS\_TETE)} (tableau~\ref{tab:motifs}),
 \code{etapes\$brut\$estimateurs} dans l'ordre de \code{ESTIMATEURS\_BRUT}~;
@@ -29024,7 +29103,8 @@ déclaration.
 \textbf{Ordre des valeurs des champs ensembles} (issue~\#63~; ADR 0011,
 quatrième annotation du 20/10/2026, qui révise le point~5.1~(h)~; décision
 M69, point~2). \code{segmentation}, \code{exclusions} et \code{estimateurs}
-sont des ensembles~: \code{valider\_plan()} y refuse les doublons, si bien
+sont des ensembles, comme \code{usage\_declare} du bloc
+\code{validite\_usage} depuis l'issue~\#523~: \code{valider\_plan()} y refuse les doublons, si bien
 que deux plans qui ne diffèrent que par l'ordre de ces valeurs ont le même
 sens et doivent, selon la règle ci-dessus, donner la même fiche. Tant que
 cet ordre était conservé tel qu'il était déclaré, la fiche se contredisait
@@ -29036,7 +29116,8 @@ seul l'ordre de présentation changeait (lignes et colonnes des étapes,
 ordre des avertissements \code{exclusion}), aucune valeur. Les vecteurs
 d'ordre sont passés en argument à \code{canoniser\_plan()}
 (\code{ordres}, liste nommée par le chemin du champ dans le plan~:
-\code{segmentation}, \code{etapes/donnees/exclusions},
+\code{segmentation}, \code{validite\_usage/usage\_declare},
+\code{etapes/donnees/exclusions},
 \code{etapes/brut/estimateurs}), comme \code{CHAMPS\_PLAN} et
 \code{PARAMETRES\_ETAPES}~: \code{canoniser\_plan()} ne lit ainsi aucune
 constante d'un autre module, le seul endroit qui sait quel champ suit quel
@@ -29048,10 +29129,10 @@ moment de l'appel par \code{ordres\_canoniques()}
 sans champ \code{Collate} dans \code{DESCRIPTION}, les fichiers de
 \code{R/} sont évalués par ordre alphabétique à l'installation, et
 \code{construire\_table.R} l'est avant \code{donnees.R}, dont les
-constantes (\code{ROLES\_SEGMENTATION}, \code{MOTIFS\_LIGNES},
-\code{MOTIFS\_TETE}) ne sont pas encore définies~; \code{brut.R}
-(\code{ESTIMATEURS\_BRUT}) l'est déjà, mais la fonction lit les trois
-vecteurs au même endroit. Aucune valeur n'est
+constantes (\code{ROLES\_SEGMENTATION}, \code{USAGES\_DECLARES},
+\code{MOTIFS\_LIGNES}, \code{MOTIFS\_TETE}) ne sont pas encore définies~;
+\code{brut.R} (\code{ESTIMATEURS\_BRUT}) l'est déjà, mais la fonction lit
+tous les vecteurs au même endroit. Aucune valeur n'est
 retirée en silence~: avant de réordonner, une valeur absente du vecteur
 d'ordre, un doublon, un \code{NA}, un attribut ou un type autre que
 \code{character} arrêtent le calcul par une erreur de programmation
@@ -29132,6 +29213,63 @@ point~10~(c))~; l'incrément est porté par le premier commit de la branche
 l'issue~\#57, et il est le seul de la branche (ADR 0011, point~10~(a), et
 troisième et quatrième annotations du 20/10/2026). Le changement a été visé
 par \code{actuary}~; aucune table, aucun taux ni aucun verdict ne change.
+
+\medskip
+\noindent
+\textbf{Champs déclarés de validité et d'usage} (E3.8~; ADR 0023,
+points~4.1, 4.3 et~4.4~; ADR 0011, annotation du 10/12/2026~; décisions
+M880 et M885~; issue~\#523). \code{fiche\$validite\_usage}, toujours
+présent, placé juste après \code{plan}, est la restitution qu'E3.8 demande
+à la fiche~: les trois champs déclarés «~tels quels~», et «~non
+déclaré~» pour un champ vide~; ce qui se rejoue reste le bloc
+\code{fiche\$plan\$validite\_usage} du plan canonique
+(section~\ref{sec:plan}). Formé par \code{fiche\_validite\_usage()}, c'est
+une liste de quatre éléments, dans cet ordre~: \code{date\_certification}
+et \code{echeance\_validite}, chacune une chaîne unique, la date en
+ISO~8601 (\code{texte\_date()}) ou, si l'élément du plan est vide, le
+texte du moteur «~non déclaré~» (\code{MENTION\_NON\_DECLARE})~;
+\code{usage\_declare}, les codes déclarés dans l'ordre canonique de
+\code{USAGES\_DECLARES}, ou «~non déclaré~»~; \code{mention\_l111\_7},
+\code{logical} unique. Rien n'est calculé ni déduit des dates (ni échéance
+tirée d'une durée, ni comparaison à la date du jour). Le drapeau
+\code{mention\_l111\_7} vaut \code{TRUE} si et seulement si l'usage déclaré
+comprend \code{tarification} et les clés de la table finale
+(\code{x\$table\$cles}) contiennent \code{sexe} (E3.8)~; il est évalué une
+seule fois, par \code{assembler\_fiche()}, qui reçoit ces clés
+(argument \code{cles\_table}), et le rapport figé le lit sans rien évaluer
+(section~\ref{sec:rapport-fige}, section \emph{validite\_usage}~; ADR 0012,
+annotation du 10/12/2026, (d)). Il ne lit que la \textbf{présence du nom
+\code{sexe} parmi les clés} de \code{x\$table}, jamais les valeurs de la
+table ni les segments~: sans table finale (plan sans étape productrice),
+les clés sont \code{NULL} et il vaut \code{FALSE}~; sous la voie~A de la
+table unique, \code{x\$table} est la table unique, dont la seule clé est
+\code{transition}, et il vaut \code{FALSE}, bien que les tables finales
+par sexe dont elle est la combinaison soient restituées par l'étape
+\code{table\_unique} (section~\ref{sec:table-unique})~; il en va de même
+sans \code{sexe} dans la segmentation. \emph{Constat} de mesure, usage
+déclaré \code{c("tarification", "best\_estimate")}, rangé
+\code{best\_estimate}, \code{tarification} par la canonisation~:
+\code{TRUE} sur le plan de R15 (clés \code{transition} et \code{sexe}),
+\code{FALSE} sur celui de R1 (sans table finale) et sur celui de R21
+(table unique, clé \code{transition})~; \code{FALSE} sous
+\code{best\_estimate} seul~; fiche écrite puis relue \code{identical()} à
+la fiche, bloc vide ou déclaré. Le champ appartient au bloc de lecture
+«~calculé~», juste après \code{plan} (placement validé par
+\code{actuary}~; ci-dessous, «~Blocs de lecture~»). Son ajout change
+l'ensemble des champs et fait passer \code{version\_fiche} de~6 à~7
+(ADR 0011, point~10~(c))~; l'incrément est porté par le commit de
+l'issue~\#523, premier commit de la branche \code{claude/comparaison-tables}
+qui change la définition de la fiche, et il est le seul de la branche~: le
+champ \code{decalages\_age} de l'issue~\#524 entre dans la même version~7
+(ADR 0011, point~10~(a)~; ADR 0023, point~4.3). Une fiche de version~6
+est refusée au rejeu, sans migration, sous \code{version\_fiche\_non\_admise}
+(section~\ref{sec:rejeu}, «~Versions admises~»)~: sans l'incrément,
+l'absence du bloc dans une fiche~6 se confondrait avec «~non déclaré~»
+(ADR 0023, point~4.4~; \emph{constat} de mesure sur une fiche~7 dont
+\code{version\_fiche} est remise à~6). Le champ et le bloc du plan sont
+dans le périmètre de l'empreinte du résultat (\code{CHEMINS\_HORS\_RESULTAT}
+inchangé). Le changement a été visé par \code{actuary-approfondi} le
+10/12/2026~; aucune table finale, aucun taux ni aucun verdict ne change.
 
 \medskip
 \begingroup\sloppy
@@ -30523,7 +30661,7 @@ partitionnent les champs de la fiche (aucun champ manquant, en double ni
 L'affectation, validée par \code{actuary} le 20/10/2026 (ADR 0011,
 point~6.5), est la suivante, les champs de chaque bloc étant dans l'ordre
 de la fiche (\code{ORDRE\_CHAMPS\_FICHE}, issue~\#64)~:
-\emph{calculé}~: \code{plan}, \code{transition\_code},
+\emph{calculé}~: \code{plan}, \code{validite\_usage}, \code{transition\_code},
 \code{fin\_effective}, \code{unite\_observation}, \code{recette},
 \code{convention}, \code{unite\_exposition}, \code{par\_annee}~;
 \emph{hypothèses}~: \code{exclusions}, \code{nombre\_lignes\_exclues},
@@ -30541,7 +30679,9 @@ section~\ref{sec:empreinte-resultat}), et celle du code. Le champ
 \code{tables\_reference} l'est pour la même raison~: les empreintes de
 table qu'il porte sont contrôlées avant toute exécution du rejeu
 (section~\ref{sec:rejeu}, étape~7~bis~; placement validé par
-\code{actuary}, spécification de l'issue~\#73). Un champ absent de la fiche (\code{hypotheses\_brut}
+\code{actuary}, spécification de l'issue~\#73). Le champ
+\code{validite\_usage} suit \code{plan} en «~calculé~», dont il restitue
+le bloc déclaré (placement validé par \code{actuary}~; issue~\#523). Un champ absent de la fiche (\code{hypotheses\_brut}
 sans étape \code{brut}) est omis de la ligne.\par}
 
 \subsection{Rapport figé}
@@ -30655,7 +30795,11 @@ l'issue~\#450~: \code{zone\_1\_par\_sexe}, \code{hypothese\_1\_par\_sexe},
 \code{table\_unique\_par\_sexe} et
 \code{table\_unique\_effectif\_sans\_effet}~; trois de l'issue~\#491 et
 deux de l'issue~\#484, de la voie~B~; section~\ref{sec:table-unique}),
-aux mêmes noms dans le même ordre, ces onze entrées étant identiques sous
+112 depuis la mention \code{validite\_usage\_l111\_7} de l'issue~\#523
+(ci-dessous, section \emph{validite\_usage}) et 137 depuis les vingt-cinq
+mentions de l'étape \code{comparaison} (issue~\#524),
+aux mêmes noms dans le même ordre, ces onze entrées et
+\code{validite\_usage\_l111\_7} étant identiques sous
 les deux éléments. Sous \code{tete}, elles sont
 identiques au bit aux 99~mentions d'avant l'issue~\#479, plus
 \code{titre\_homogeneite}, titre de la section \code{etape\_homogeneite},
@@ -31038,7 +31182,7 @@ appliqué qu'à une liste sans classe, privée au besoin de la sienne par
 \code{unclass()}. La même
 règle vaut pour \code{composantes\_date()} (module \code{donnees}), qui
 donne l'année, le mois et le jour d'une date à l'écrivain
-(\code{texte\_date()}) et à la construction~: les champs du \code{POSIXlt}
+(\code{texte\_date()}, par \code{date\_iso()}, issue~\#523) et à la construction~: les champs du \code{POSIXlt}
 y sont lus par \code{.subset2()}. \textbf{Motif.} R base ne définit ni
 \code{names()} ni \code{length()} pour les classes \code{data.frame} et
 \code{Date}, ni aucune méthode pour la classe \code{construction}~: une
@@ -31313,7 +31457,7 @@ par un test~; depuis l'issue~\#430, aucune section n'est de nature
 la nature \code{etape}, et ses \emph{racines}, chemins de l'objet qu'elle
 restitue dans l'ordre d'affichage. Chaque élément de premier niveau de
 l'objet hors \code{execution}, chaque étape et chaque champ de la fiche est
-couvert par une racine~; les racines \code{fiche/*} des sections~2 à~6 sont
+couvert par une racine~; les racines \code{fiche/*} des sections~2 à~7 sont
 exactement les champs de \code{ORDRE\_CHAMPS\_FICHE}~: la fiche est
 restituée en entier, y compris ce qu'elle recopie d'une étape.
 
@@ -31339,6 +31483,7 @@ restituée en entier, y compris ce qu'elle recopie d'une étape.
 \code{alea} & Graine et générateur & objet & \code{fiche/graine}, \code{fiche/graine\_mention}, \code{fiche/generateur} \\
 \code{donnees\_recues} & Rôles, provenance, recette et unité d'observation & objet & \code{fiche/roles}, \code{fiche/provenance}, \code{fiche/provenance\_mention}, \code{fiche/tables\_reference}, \code{fiche/recette}, \code{fiche/unite\_observation}, \code{fiche/avertissement\_unite}~; puis, si au moins une table de \code{fiche/tables\_reference} est de statut \code{synthetique}, la mention \code{tables\_reference\_parametres}, une seule fois (ci-dessous~; issue~\#163) \\
 \code{plan} & Plan de construction (plan canonique), transition et fin effective de la période & objet & \code{fiche/plan}, \code{fiche/transition\_code}, \code{fiche/fin\_effective} \\
+\code{validite\_usage} & Validité et usage déclarés & objet & \code{fiche/validite\_usage} (quatre éléments, «~non déclaré~» pour un champ vide)~; puis, si et seulement si \code{fiche/}\allowbreak\code{validite\_usage/}\allowbreak\code{mention\_l111\_7} vaut \code{TRUE}, la mention \code{validite\_usage\_l111\_7} (ci-dessous~; issue~\#523) \\
 \code{fiche\_hypotheses} & Paramètres retenus et hypothèses consignés dans la fiche & objet & \code{fiche/convention}, \code{fiche/unite\_exposition}, \code{fiche/par\_annee}, \code{fiche/exclusions}, \code{fiche/nombre\_lignes\_exclues}, \code{fiche/hypothese\_censure}, \code{fiche/hypotheses\_recette}, \code{fiche/hypotheses\_brut}, \code{fiche/avertissements} \\
 \code{etape\_donnees} & Étape donnees~: exclusions, unité d'observation et relevés & etape & étape \code{donnees}~: \code{etapes/donnees}, sous-arbre entier \\
 \code{etape\_exposition} & Étape exposition~: convention d'âge, exposition et événements par cellule & etape & étape \code{exposition}~: \code{etapes/exposition} \\
@@ -31515,6 +31660,52 @@ leur cohérence avec les q\_x de la table ne sont contrôlées~[\ldots]~»~;
 la mention résume la grammaire, détaillée en
 section~\ref{sec:table-reference}, «~Forme des paramètres d'une table
 synthétique~»)~; sans table synthétique, la section est inchangée.
+
+\medskip
+\noindent
+La section \emph{validite\_usage} (nature \code{objet}, racine
+\code{fiche/validite\_usage}, juste après la section \emph{plan}~; ADR
+0023, point~8.3~; issue~\#523) restitue les quatre éléments du champ, les
+dates en ISO~8601 ou «~non déclaré~», l'usage déclaré en codes ou «~non
+déclaré~», et le drapeau. Puis, si et seulement si
+\code{fiche/validite\_usage/}\allowbreak\code{mention\_l111\_7} vaut
+\code{TRUE}, lu dans l'objet et jamais évalué par le rendu (ADR 0012,
+annotation du 10/12/2026, (d)), elle porte la mention informative
+\code{validite\_usage\_l111\_7} d'E3.8, et aucune autre~; aucune mention
+pour les autres usages ni sans le drapeau. Le texte de la mention est celui
+d'E3.8 (\code{docs/exigences.md}), rédigé par \code{regulatory-approfondi}
+sur l'extrait DILA LEGI de l'article L111-7 du Code des assurances, version
+en vigueur depuis le 24/10/2024 (LEGIARTI000048252382), et de la loi
+n\textsuperscript{o}~2023-973 du 23 octobre 2023, art.~35 (décisions M797,
+M883 et M888)~; un test le compare au texte d'E3.8, au mot près. Il
+reproduit au mot près le premier alinéa du I et les deux alinéas du II~bis,
+et résume l'abrogation du III~; le présent document en a vérifié les
+citations sur l'extrait versé (ci-dessous). Il s'écrit~:
+% Texte de MENTIONS_RAPPORT["validite_usage_l111_7"], hors de la règle fermée
+% du contrôle 7 de la concordance (guillemets imbriqués) : recopié du package
+% installé le 11/12/2026 et trouvé à l'identique dans E3.8.
+\begin{quote}
+\small
+Mention informative. Code des assurances, article L111-7, version en vigueur depuis le 24 octobre 2024, I, premier alinéa~: «~Toute discrimination directe ou indirecte fondée sur la prise en compte du sexe comme facteur dans le calcul des primes et des prestations ayant pour effet des différences en matière de primes et de prestations est interdite.~» II bis~: «~La dérogation prévue au dernier alinéa du I est applicable aux contrats et aux adhésions à des contrats d'assurance de groupe conclus ou effectuées au plus tard le 20 décembre 2012 et à ces contrats et adhésions reconduits tacitement après cette date.~» et «~La dérogation n'est pas applicable aux contrats et aux adhésions mentionnés au premier alinéa du présent II bis ayant fait l'objet après le 20 décembre 2012 d'une modification substantielle, nécessitant l'accord des parties, autre qu'une modification qu'une au moins des parties ne peut refuser.~» L'abrogation du III de l'article, qui excluait les contrats conclus dans les conditions prévues à l'article L. 911-1 du code de la sécurité sociale, s'applique aux contrats conclus et aux adhésions à des contrats d'assurance de groupe effectuées après son entrée en vigueur, le 24 octobre 2024, et à ces contrats et adhésions reconduits tacitement après cette date (loi n\textsuperscript{o}~2023-973 du 23 octobre 2023, art. 35, I, 1\textsuperscript{o}, V et VI). L'outil ne contrôle pas l'application de ces règles.
+\end{quote}
+\noindent
+Sources~: extraits DILA LEGI versés sous \code{docs/sources/},
+\code{dila\_legi\_20261108\_}\allowbreak\code{LEGIARTI000048252382\_L111-7.xml}
+(SHA-256 \code{90b7a38aa5438c074d6c7a280d92b00a}\allowbreak\code{d761b216388a6c6766e3389273682ab7},
+article en vigueur depuis le 2024-10-24~: texte du I, premier alinéa, et du
+II~bis comparé au mot près à la mention le 11/12/2026) et
+\code{dila\_legi\_20261108\_}\allowbreak\code{LEGIARTI000048243224\_loi-2023-973\_art35.xml}
+(SHA-256 \code{265cabb36a0c512af5389ef43d028680}\allowbreak\code{b10f8f86b896447e264d7a4a28e00e1a}~:
+V, entrée en vigueur un an après la publication de la loi, et VI,
+application du 1\textsuperscript{o} du I aux contrats conclus et aux
+adhésions effectuées après cette entrée en vigueur et aux contrats et
+adhésions reconduits tacitement après cette date). L'outil ne contrôle pas
+l'application de ces règles~: le drapeau ne lit que l'usage déclaré et les
+clés de la table finale (section~\ref{sec:fiche}, «~Champs déclarés de
+validité et d'usage~»). La section s'imprime pour toute construction, le
+champ étant toujours présent~: son ajout a changé les octets du rapport
+figé de toute construction, que les références de non-régression ne portent
+pas.
 La section \emph{étape brut} s'ouvre sur la note «~La colonne taux porte une
 force de transition pour l'estimateur poisson (D / E\^{}c) et une probabilité
 pour binomial (D / E\^{}i) et kaplan\_meier~; un taux brut se désigne avec son
@@ -31862,9 +32053,13 @@ et toujours
 M652, point~H~; ADR 0020, points~11.3 et~16.10). La lecture amont
 d'A9 (décision M647) prévoyait, par segment fermé, une mention qui
 dépende de l'usage déclaré de la table, dont le \emph{best estimate}.
-Le moteur ne porte pas encore l'usage déclaré (E3.8, non mise en œuvre)~:
-une mention conditionnée à cet usage ne peut pas être écrite. Elle est
-donc omise, et la phrase neutre ci-dessus, valable pour tout usage et
+Lorsque cet écart a été décidé, le moteur ne portait pas l'usage déclaré.
+Depuis l'issue~\#523, le plan le porte (bloc \code{validite\_usage},
+section~\ref{sec:plan}), mais aucune mention de la section
+\emph{table finale} n'en dépend~: le bloc n'a que deux lecteurs, la fiche
+et, plus tard, l'étape «~marge~» (E2.16~; ADR 0023, point~3.4), dont
+relèvera la mention conditionnelle. Elle reste donc
+omise, et la phrase neutre ci-dessus, valable pour tout usage et
 sans citation de texte, en tient lieu~: aucun texte n'impose une telle
 mention dans un rapport de construction (le règlement délégué (UE)
 2015/35, art.~22, §~1, s'adresse à l'entreprise qui calcule la meilleure
@@ -31879,8 +32074,12 @@ du JO n\textsuperscript{o}~301 du 29/12/2015, texte~35, p.~5, et rapport 2015 re
 l'image de la p.~17 par \code{regulatory} le 02/12/2026~; art.~22 non
 relu).
 L'omission n'est un écart qu'à la lettre de la décision M647~; la mention
-conditionnelle, sur le modèle d'E2.16, est à rétablir avec E3.8. Le
-rapport ne contient ni «~art.~22~» ni «~best estimate~» (test).\par}
+conditionnelle, sur le modèle d'E2.16, est à rétablir avec E2.16, qui
+lira l'usage déclaré. Le
+rapport ne contient ni «~art.~22~» ni «~best estimate~» (test)~; le code
+\code{best\_estimate} d'un usage déclaré y figure seulement tel quel,
+dans les sections \emph{plan} et \emph{validite\_usage} (\emph{constat}
+de mesure).\par}
 
 \medskip
 \noindent
@@ -32335,7 +32534,7 @@ présent sous la tête seulement.\par}
 \textcolor{financeblue}{\textbf{Entrées}} &
 \textcolor{financeblue}{\textbf{Sortie et rôle}} \\
 \endhead
-\catalogue{fonctions-rapport}{VERSION\_FICHE} & constante & --- & version de la fiche (6) \\
+\catalogue{fonctions-rapport}{VERSION\_FICHE} & constante & --- & version de la fiche (7) \\
 \catalogue{fonctions-rapport}{VERSIONS\_FICHE\_REJEU} & constante & --- & versions de fiche admises au rejeu outillé~: \code{VERSION\_FICHE}, la version courante seule (section~\ref{sec:rejeu}) \\
 \catalogue{fonctions-rapport}{ENTETE\_CANONIQUE} & constante & --- & \code{"tablexp canonique 2"}, première ligne du texte empreinté et \code{fiche\$empreintes\$}\allowbreak\code{representation} (version de la représentation canonique) \\
 \catalogue{fonctions-rapport}{ALGORITHME\_EMPREINTE} & constante & --- & \code{"md5"} \\
@@ -32350,7 +32549,7 @@ présent sous la tête seulement.\par}
 \catalogue{fonctions-rapport}{octets\_lignes()} & interne & textes ASCII & octets, une valeur par ligne \\
 \catalogue{fonctions-rapport}{octets\_lignes\_indices()} & interne & textes ASCII, indices sans \code{NA} & octets des lignes \code{textes[i]}, égaux à ceux d'\code{octets\_lignes()} sur ces lignes~; chaque texte écrit une fois, ses octets recopiés par indice (\code{sequence()})~; écriture des dates (issue~\#71) \\
 \catalogue{fonctions-rapport}{octets\_entiers()} & interne & entiers (\code{integer})~; \code{bloc} (défaut $2^{20}$, tests seulement) & octets de \code{sprintf("\%d", x)}, une valeur par ligne, écrits en octets sans chaîne intermédiaire, par blocs de \code{bloc} valeurs~; écriture des entiers (issues~\#71 et~\#83) \\
-\catalogue{fonctions-rapport}{texte\_date()} & interne & jours depuis 1970-01-01, entiers, finis, dans le domaine & écriture ISO~8601 AAAA-MM-JJ, année sur quatre chiffres~; partagée par \code{ecrire\_valeurs()} et le contrôle de canonicité du lecteur (\code{valeurs\_texte()}) \\
+\catalogue{fonctions-rapport}{texte\_date()} & interne & jours depuis 1970-01-01, entiers, finis, dans le domaine & écriture ISO~8601 AAAA-MM-JJ, année sur quatre chiffres, déléguée à \code{date\_iso()} du module \code{donnees}, définition unique de cette écriture (issue~\#523~; sorties \code{identical()} à celles de l'écriture antérieure sur les 3\,652\,059~jours du domaine, \emph{constat} de mesure)~; partagée par \code{ecrire\_valeurs()}, le contrôle de canonicité du lecteur (\code{valeurs\_texte()}) et \code{fiche\_validite\_usage()} \\
 \catalogue{fonctions-rapport}{BASE\_TRANCHES} & constante & --- & base $10^{7}$ des tranches des grands entiers de l'écriture «~texte~» des doubles (section~\ref{sec:empreinte}, «~Écriture «~texte~» des doubles~»), poids faible d'abord~; produits et sommes de tranches restent des entiers inférieurs à $2^{53}$ (I3) \\
 \catalogue{fonctions-rapport}{diviser\_tranche()} & interne & entiers de $[0, 2^{53})$ (vecteur ou matrice) & quotient et reste exacts par la base, quel que soit l'arrondi du quotient (correction d'une unité~; I4)~; ni \code{\%\%} ni \code{\%/\%} sur des doubles \\
 \catalogue{fonctions-rapport}{reporter\_retenues()} & interne & matrice de tranches (une ligne par entier) & tranches dans $[0, 10^{7})$, retenues reportées jusqu'à épuisement~; arrêt en erreur de programmation si la dernière tranche produit une retenue \\
@@ -32386,7 +32585,9 @@ présent sous la tête seulement.\par}
 \catalogue{fonctions-rapport}{canoniser\_plan()} & interne & plan validé, champs, paramètres d'étape, ordres & plan canonique (ADR~0011, point~5.1)~: champs dans l'ordre de \code{CHAMPS\_PLAN}, \code{transition} en (\code{depart}, \code{arrivee}), \code{periode} en (\code{debut}, \code{fin}) à bornes \code{Date} stockées en double, grille d'inventaires en \code{Date} stockée en double, dans l'ordre reçu, délai en double, graine admise par \code{forme\_graine()} rendue en integer (issue~\#61), paramètres d'étape dans l'ordre de \code{PARAMETRES\_ETAPES}, restreint aux présents (un paramètre conditionnel, à la recette ou à la valeur d'un gouvernant, peut manquer~; ADR 0017, point~3.2), valeurs de \code{segmentation}, \code{exclusions} et \code{estimateurs} dans l'ordre des vecteurs de \code{ordres} (issue~\#63), et de \code{ordres} de \code{coherence\_regularite} par tri croissant (\code{TRI\_NUMERIQUE}, issue~\#144)~; idempotente~; erreur de programmation sur un stockage non prévu, un nom d'étape ou de paramètre en double, une étape sans l'un de ses paramètres sans condition, ou, dans un champ ensemble, une valeur hors du vecteur d'ordre, un doublon, un \code{NA}, un attribut ou un type autre que \code{character}~; appelée une fois par \code{construire\_table()} après \code{valider\_plan()}, et une fois par \code{rejouer\_fiche()} sur le plan de la fiche, à l'étape~6 du rejeu, avant son appel de \code{construire\_table()} (section~\ref{sec:rejeu}) \\
 \catalogue{fonctions-rapport}{MENTION\_BIBLIOTHEQUE\_C\_NON\_RELEVEE} & constante & --- & mention «~non relevée~» de \code{fiche\$plateforme\$}\allowbreak\code{bibliotheque\_c}, quand la valeur lue est absente, \code{NA}, vide ou faite de blancs, ou n'est pas un texte (section~\ref{sec:fiche}) \\
 \catalogue{fonctions-rapport}{bibliotheque\_c()} & interne & versions des bibliothèques (par défaut celles de R~; paramètre pour les tests) & élément \code{iconv}, tel quel («~unknown~» compris), sinon la mention «~non relevée~» (constante ci-dessus)~; n'identifie la glibc que si la valeur commence par «~glibc~» (section~\ref{sec:fiche}) \\
-\catalogue{fonctions-rapport}{assembler\_fiche()} & interne & rôles, plan, recette, étapes, avertissements, empreintes, provenance, tables de référence (défaut \code{NULL}) & fiche de construction~: plan canonique, rôles dans l'ordre du catalogue, provenance dans l'ordre (\code{fichier}, \code{empreinte}, \code{algorithme}), \code{tables\_reference} reçu du contrôle des tables (\code{NULL} gardé comme élément)~; champ \code{hypotheses\_brut} si l'étape \code{brut} est exécutée~; champs réordonnés par \code{ordonner\_fiche()} selon \code{ORDRE\_CHAMPS\_FICHE} \\
+\catalogue{fonctions-rapport}{assembler\_fiche()} & interne & rôles, plan, recette, étapes, avertissements, empreintes, provenance, tables de référence (défaut \code{NULL}), clés de la table finale \code{cles\_table} (\code{x\$table\$cles}, défaut \code{NULL}~: sans table finale) & fiche de construction~: plan canonique, rôles dans l'ordre du catalogue, provenance dans l'ordre (\code{fichier}, \code{empreinte}, \code{algorithme}), \code{tables\_reference} reçu du contrôle des tables (\code{NULL} gardé comme élément)~; champ \code{validite\_usage} formé par \code{fiche\_validite\_usage()} sur le bloc du plan canonique et \code{cles\_table} (issue~\#523)~; champ \code{hypotheses\_brut} si l'étape \code{brut} est exécutée~; champs réordonnés par \code{ordonner\_fiche()} selon \code{ORDRE\_CHAMPS\_FICHE} \\
+\catalogue{fonctions-rapport}{MENTION\_NON\_DECLARE} & constante & --- & «~non déclaré~», texte du moteur écrit dans \code{fiche\$validite\_usage} pour un élément déclaré vide (E3.8~; section~\ref{sec:fiche}) \\
+\catalogue{fonctions-rapport}{fiche\_validite\_usage()} & interne & bloc \code{validite\_usage} du plan canonique, clés de la table finale (\code{NULL} sans table finale) & champ \code{fiche\$validite\_usage}, liste de quatre éléments~: \code{date\_certification} et \code{echeance\_validite} (date en ISO~8601 par \code{texte\_date()}, ou \code{MENTION\_NON\_DECLARE}), \code{usage\_declare} (codes dans l'ordre canonique, ou \code{MENTION\_NON\_DECLARE}), \code{mention\_l111\_7} (\code{TRUE} si et seulement si l'usage comprend \code{tarification} et les clés contiennent \code{sexe}~; seul point d'évaluation du drapeau, qui ne lit que les noms des clés)~; rien n'est calculé ni déduit des dates (section~\ref{sec:fiche}) \\
 \catalogue{fonctions-rapport}{ordonner\_fiche()} & interne & fiche, ordre & fiche réordonnée selon l'ordre, réduit aux champs présents (\code{hypotheses\_brut} absent sans étape \code{brut})~; erreur de programmation sur un champ présent hors de l'ordre, jamais retiré en silence \\
 \catalogue{fonctions-rapport}{ORDRE\_CHAMPS\_FICHE} & constante & --- & ordre des champs de la fiche en huit blocs (identification, données, plan, paramètres retenus, exclusions, hypothèses, aléa, avertissements)~; source unique de l'ordre du corps de la fiche écrite \\
 \catalogue{fonctions-rapport}{informations\_execution()} & interne & instant de début & champ \code{execution}, hors comparaison \\
@@ -32409,8 +32610,8 @@ présent sous la tête seulement.\par}
 \catalogue{fonctions-rapport}{lire\_fiche()} & exportée & octets & fiche relue, dont le rejeu est \code{construire\_table(donnees, f\$roles, f\$plan, f\$provenance, tables\_reference)}, outillé par \code{rejouer\_fiche()}~; ne contrôle pas \code{version\_fiche} \\
 \catalogue{fonctions-rapport}{SECTIONS\_RAPPORT} & constante & --- & les sections du rapport figé, dans l'ordre~: identifiant, titre, nature, étape, racines, renvois (tableau~\ref{tab:sections-rapport}) \\
 \catalogue{fonctions-rapport}{CHEMINS\_STRUCTURE\_SEULE} & constante & --- & tables dont le volume croît avec la base, citées par chemin, type et dimension, sans leurs valeurs \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 111~entrées par élément (100 à l'issue~\#479, onze de la table unique ensuite~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, douze entrées au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite}~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 111~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 137~entrées par élément (100 à l'issue~\#479, onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-cinq de l'étape \code{comparaison}, issue~\#524~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, douze entrées au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite}~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 137~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{STYLE\_RAPPORT} & constante & --- & feuille de style en ligne de l'en-tête du document \\
 \catalogue{fonctions-rapport}{echapper\_html()} & interne & textes & \code{\&}, puis \code{<}, \code{>}, \code{"} remplacés par leurs entités~; marque UTF-8 conservée \\
 \catalogue{fonctions-rapport}{texte\_valeurs()} & interne & valeurs, chemin & type et texte de l'écrivain unique en forme \code{"texte"}, une valeur par ligne, marqué UTF-8 \\
@@ -35584,8 +35785,9 @@ E3.2 & fiche de chaque méthode~: objet, hypothèses, estimateur, fonction, stat
 E3.3 & test de concordance entre la documentation et le code & \ref{sec:trois-batteries} \\
 E3.4 & aucun chiffre issu d'une exécution & Objet du document \\
 E3.5 & rapport figé HTML autonome et fiche de construction (en partie~: les tables CSV et xlsx à en-tête, reportées par la décision M93, font l'objet d'une issue propre, décision M653) & \ref{sec:fiche}, \ref{sec:rapport-fige} \\
-E3.6 & restitution sans recalcul par le rapport figé~; empreintes des données reçues, du fichier, du résultat et du code~; dépendance de l'empreinte du résultat à la plateforme (en partie~: comparaisons de la table finale et largeur des intervalles «~non produites par cette version~») & \ref{sec:empreinte}, \ref{sec:empreinte-resultat}, \ref{sec:rapport-fige} \\
+E3.6 & restitution sans recalcul par le rapport figé~; empreintes des données reçues, du fichier, du résultat et du code~; dépendance de l'empreinte du résultat à la plateforme~; champs déclarés de validité et d'usage, section \emph{validite\_usage} (issue~\#523) (en partie~: comparaisons de la table finale et largeur des intervalles «~non produites par cette version~») & \ref{sec:empreinte}, \ref{sec:empreinte-resultat}, \ref{sec:rapport-fige} \\
 E3.7 & relecture sans le code, rejeu à partir de la fiche, rejeu outillé, empreinte de chaque table de référence (note de lecture du 06/11/2026) & \ref{sec:fiche}, \ref{sec:serialisation}, \ref{sec:rejeu} \\
+E3.8 & champs déclarés de validité et d'usage~: date de certification, échéance de validité et usage déclaré (liste fermée, plusieurs valeurs, sans défaut), bloc \code{validite\_usage} requis du plan, jamais calculés ni déduits, sans effet sur le calcul~; reportés tels quels dans la fiche (\code{fiche\$validite\_usage}, «~non déclaré~» pour un champ vide) et le rapport figé~; mention informative L111-7 si et seulement si l'usage comprend la tarification et les clés de la table finale contiennent \code{sexe} (issue~\#523) & \ref{sec:plan}, \ref{sec:fiche}, \ref{sec:rapport-fige} \\
 E4.1 & R 4.3.3, package \code{tablexp}, point d'entrée unique, modules~; rapport figé écrit par le module \code{rapport} (note de lecture du 24/10/2026) & \ref{sec:fichiers-package}, \ref{sec:construction}, \ref{sec:rapport-fige} \\
 E4.2 & packages de priorité \code{base}~; aucune dépendance à Java & \ref{sec:scripts-controle}, \ref{sec:absence-java} \\
 E4.3 & frontière calcul / affichage~; contrôles de saisie dans le package & \ref{sec:separation}, \ref{sec:plan} \\
