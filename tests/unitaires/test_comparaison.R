@@ -664,6 +664,28 @@ verifier("T9 à l'exécution : comparaison_segment_inconnu (segment absent) ; co
                        "comparaison_segment_inconnu"),
     age = controle(rc(plan_c(modifier(COMP, ages_tarif = c(60, 95)))), "comparaison_age_hors_table_finale")))
 })
+verifier("zone fermée en regard, invariant (ix) de controler_table_finale() rompu (#434, mineurs M-1 et M-2 de l'audit ; appel direct sur une table fabriquée) : segment à l'état fin_de_table sans ligne de zone_fermee (NULL, ou aucune ligne du segment) -> stop() d'erreur de programmation nommant calculer_comparaison() et zone_fermee, jamais un refus ni un résultat vide ; table fermée complète admise, une ligne recopiée", {
+  tb <- list(b = table_fab(c(0.1, 0.2, 0.3), 60, "B"))
+  appel <- function(finale) tryCatch(cc(finale, tb), error = function(e) e)
+  erreur_prog <- function(r) inherits(r, "error") && !inherits(r, "refus_tablexp") &&
+    grepl("calculer_comparaison()", conditionMessage(r), fixed = TRUE) &&
+    grepl("zone_fermee", conditionMessage(r), fixed = TRUE) &&
+    grepl("erreur de programmation", conditionMessage(r), fixed = TRUE)
+  f_ok <- finale_fab(c(0.1, 0.2, 1), 60, TRUE)
+  f_nul <- f_ok; f_nul["zone_fermee"] <- list(NULL)
+  f_autre <- f_ok; f_autre$zone_fermee$sexe <- "F"
+  f_vide <- f_ok; f_vide$zone_fermee <- f_ok$zone_fermee[0L, ]
+  f_sans_cle <- f_ok; f_sans_cle$zone_fermee$sexe <- NULL
+  r_ok <- appel(f_ok)
+  tous(list(
+    ok = !inherits(r_ok, "error") && identical(r_ok$zone_fermee_experience,
+      data.frame(comparaison = "c", sexe = NA_character_, methode = "fabriquee", age_raccordement = 62L, age_fin_table = 62L,
+                 stringsAsFactors = FALSE)),
+    nul = erreur_prog(appel(f_nul)),
+    autre_segment = erreur_prog(appel(f_autre)),
+    zone_vide = erreur_prog(appel(f_vide)),
+    colonne_cle_absente = erreur_prog(appel(f_sans_cle))))
+})
 verifier("T9 aucune table refusée parce qu'elle n'est pas fermée (M887) : TH 00-02, TGH05 et table d'expérience non fermée admises ; aucune occurrence de comparaison_table_non_fermee dans R/ (grep)", {
   l <- unlist(lapply(list.files(file.path(RACINE, "R"), pattern = "[.]R$", full.names = TRUE), readLines, warn = FALSE))
   !is.null(XE) && !any(grepl("comparaison_table_non_fermee", l, fixed = TRUE))

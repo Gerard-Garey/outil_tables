@@ -285,10 +285,10 @@ octets_entiers <- function(x, bloc = 2^20) {
 # #19), de jours `u` depuis 1970-01-01 entiers, finis et dans le domaine
 # (contrôlés par l'appelant) ; partagée par l'écrivain (ecrire_valeurs()) et
 # par le contrôle de canonicité du lecteur (valeurs_texte()) (#19, #50).
-texte_date <- function(u) {
-  cd <- composantes_date(u)
-  sprintf("%04d-%02d-%02d", cd$an, cd$mois + 1L, cd$jour)
-}
+# L'écriture est définie une seule fois, dans le module donnees (date_iso(),
+# aussi appelée par les messages de refus du bloc validite_usage, #523) :
+# rapport peut appeler donnees, l'inverse est interdit (ADR 0007, point 2.1).
+texte_date <- function(u) date_iso(u)
 
 # --- Écriture %.17g des doubles, calculée par tablexp (#104 ; M148) ---------
 #
@@ -1376,6 +1376,10 @@ fiche_validite_usage <- function(vu, cles) {
   list(date_certification = date_fiche(vu[["date_certification"]]),
        echeance_validite = date_fiche(vu[["echeance_validite"]]),
        usage_declare = if (length(usage)) usage else non_declare,
+       # Point unique d'évaluation du drapeau (E3.8 ; ADR 0023, point 4.1) : il
+       # ne lit que la présence du nom « sexe » parmi les clés de x$table
+       # (`cles`), jamais les valeurs de la table ni les segments ; une table
+       # unique, dont « sexe » n'est pas une clé, donne FALSE.
        mention_l111_7 = "tarification" %in% usage && "sexe" %in% cles)
 }
 

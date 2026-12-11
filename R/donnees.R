@@ -1370,8 +1370,9 @@ date_declaree <- function(x) forme_exacte(x, c("double", "integer"), "class") &&
                   !dates_hors_domaine(unclass(x))))
 
 # Date (jours depuis 1970-01-01, entiers, finis, dans le domaine) écrite en ISO
-# 8601, année sur quatre chiffres, pour un message de refus : même écriture
-# que texte_date() du module rapport, que donnees n'appelle pas (ADR 0007,
+# 8601, année sur quatre chiffres : définition unique, appelée par les messages
+# de refus du bloc validite_usage et, sous le nom texte_date(), par le module
+# rapport (qui peut appeler donnees ; l'inverse est interdit, ADR 0007,
 # point 2.1) ; format() écrirait « 999-01-02 » pour l'an 999.
 date_iso <- function(j) {
   cd <- composantes_date(unclass(j))

@@ -5171,11 +5171,22 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
     # une ligne sous une table par segment, une par sexe contributeur sous
     # une table unique (colonne sexe de zone_fermee, hors des clés ; NA si
     # sexe est une clé de x$table).
+    # Un segment à l'état fin_de_table sans ligne de zone_fermee (ou une
+    # zone_fermee NULL) rompt l'invariant (ix) de controler_table_finale() :
+    # erreur de programmation, jamais un résultat vide.
     if (fermee) {
       zf <- finale$zone_fermee
+      if (!is.data.frame(zf))
+        stop(paste("calculer_comparaison() : x$table$zone_fermee absent ou non tabulaire alors qu'un segment est à",
+                   "l'état fin_de_table (invariant (ix) de controler_table_finale() ; erreur de programmation)."),
+             call. = FALSE)
       kz <- rep(TRUE, nrow(zf))
       for (k in cles) kz <- kz & zf[[k]] == seg[[k]]
       kz <- which(kz)
+      if (!length(kz))
+        stop(paste("calculer_comparaison() : aucune ligne de x$table$zone_fermee pour un segment à l'état",
+                   "fin_de_table (invariant (ix) de controler_table_finale() ; erreur de programmation)."),
+             call. = FALSE)
       ajouter("zone_fermee_experience", data.frame(
         comparaison = rep(id, length(kz)),
         sexe = if (!"sexe" %in% cles && "sexe" %in% names(zf)) zf$sexe[kz] else rep(NA_character_, length(kz)),
