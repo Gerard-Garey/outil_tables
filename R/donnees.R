@@ -4522,7 +4522,7 @@ qx_decales <- function(table, decalages, sexe, ages) {
   if (length(sous))
     refuser("donnees", "decalages_age_hors_bande",
             formuler(paste("Décalages d'âge « %s » : âge(s) %s sous la première bande (%s) ; aucun décalage n'y est",
-                           "défini et aucun n'est supposé (E6 (α) : le texte est muet sous cet âge)."),
+                           "d\u00e9fini et aucun n'est suppos\u00e9 (E6 (\u03b1) : le texte est muet sous cet \u00e2ge)."),
                      citer(nom_d), paste(formuler("%d", utils::head(sous, NB_LIGNES_CITEES)), collapse = ", "),
                      bandes_citees(premier, decalages$age_max[1L])),
             list(decalages = nom_d, ages = sous, age_min = premier))
@@ -4535,7 +4535,7 @@ qx_decales <- function(table, decalages, sexe, ages) {
     refuser("donnees", "decalages_hors_domaine",
             formuler(paste("Décalages d'âge « %s » appliqués à la table « %s » (sexe %s) : âge(s) %s dont l'âge décalé",
                            "est sous le premier âge de la table (%d) ; aucun q_x n'y est lu et aucun n'est extrapolé",
-                           "(E7 (α))."),
+                           "(E7 (\u03b1))."),
                      citer(nom_d), citer(nom_t), citer(sexe),
                      paste(formuler("%d", utils::head(dessous, NB_LIGNES_CITEES)), collapse = ", "), min(a_s)),
             list(decalages = nom_d, table = nom_t, sexe = sexe, ages = dessous))

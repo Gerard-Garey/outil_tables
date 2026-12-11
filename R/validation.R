@@ -4420,9 +4420,9 @@ STATUTS_COMPARAISON <- local({
                               "(transformation exacte) ; leur statut propre est celui de la table citée")),
     c("qx_experience", "ceux de x$table, avec leur statut (étape productrice, fermeture)"),
     c("facteurs_esperances_ecarts", paste(
-      "calcul déterministe à partir des q_x (somme finie) : résultat exact en arithmétique exacte, approximation",
-      "numérique en double précision ; hérite du statut des q_x (estimation sans intervalle pour la table",
-      "d'expérience) ; convention continu et e̊_x : force constante sur chaque âge entier, hypothèse et non",
+      "calcul d\u00e9terministe \u00e0 partir des q_x (somme finie) : r\u00e9sultat exact en arithm\u00e9tique exacte, approximation",
+      "num\u00e9rique en double pr\u00e9cision ; h\u00e9rite du statut des q_x (estimation sans intervalle pour la table",
+      "d'exp\u00e9rience) ; convention continu et e\u030a_x : force constante sur chaque \u00e2ge entier, hypoth\u00e8se et non",
       "estimation")),
     c("convention_r1", paste("convention de l'outil, non estimation ; rend exactement les facteurs d'une table où q",
                              "vaudrait 1 au dernier âge à valeur ; l_L/l_x mesure la troncature")),
@@ -4827,7 +4827,7 @@ controler_entrees_comparaison <- function(p, tables, decalages) {
                            "« ages_annees_effet »."),
                      nrow(hors_table), paste(citees, collapse = ", "),
                      if (nrow(hors_table) > NB_CELLULES_CITEES)
-                       formuler(" … (%d en tout ; liste complète dans les détails du refus)", nrow(hors_table)) else ""),
+                       formuler(" \u2026 (%d en tout ; liste compl\u00e8te dans les d\u00e9tails du refus)", nrow(hors_table)) else ""),
             list(cellules = hors_table))
   }
   invisible(TRUE)
