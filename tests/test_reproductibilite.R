@@ -548,65 +548,14 @@ CHEMINS_199 <- list(
 # déclaré », drapeau FALSE, decalages_age NULL) sont désormais comparées aux
 # références régénérées.
 # Transition #524, constat F1 de la revue finale (B58, claude/comparaison-tables ;
-# clé naturelle des lignes de comparaison, CLE_LIGNE_COMPARAISON, M885 ;
-# spécification d'actuary-approfondi, voie (a)) : R23 et R24, étape comparaison
-# seule : colonnes sexe_table et decalages insérées après table dans qx,
-# ordre_synthese, facteurs, esperances et ecarts, colonnes sexe_table_extremum
-# et decalages_extremum après table_extremum dans qx et ecarts : cinq vecteurs
-# @colonnes (valeur de chaîne) et quatorze chemins character ajoutés, de la
-# longueur @lignes de leur élément, lue dans la référence commitée. Aucune
-# valeur existante, aucune table finale, aucun verdict ; l'empreinte du
-# résultat n'est pas comparée (jeton, ADR 0009). Les valeurs des colonnes
-# ajoutées, que l'alignement ne compare pas, sont exigées par la garde
-# controle_valeurs_524f1(). Close par la régénération de R23 et R24 sur la CI,
-# avec transition_524f1(), COLONNES_524F1 et controle_valeurs_524f1().
-# Éléments touchés ; TRUE : l'élément porte aussi les colonnes d'extremum.
-COLONNES_524F1 <- c(qx = TRUE, ordre_synthese = FALSE, facteurs = FALSE, esperances = FALSE, ecarts = TRUE)
-transition_524f1 <- function(id) {
-  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  ch <- list()
-  for (el in names(COLONNES_524F1)) {
-    base <- paste0("etapes/comparaison/resultat/", el, "/")
-    col <- ref[[paste0(base, "@colonnes")]]; n <- ref[[paste0(base, "@lignes")]]
-    ext <- COLONNES_524F1[[el]]
-    if (!is.character(col) || sum(col == "table") != 1L || any(c("sexe_table", "decalages") %in% col) ||
-        !is.integer(n) || length(n) != 1L || ext != ("table_extremum" %in% col) ||
-        any(c("sexe_table_extremum", "decalages_extremum") %in% col))
-      stop(sprintf("transition_524f1(%s) : forme de la référence inattendue (%s)", id, el))
-    nouv <- append(col, c("sexe_table", "decalages"), match("table", col))
-    if (ext) nouv <- append(nouv, c("sexe_table_extremum", "decalages_extremum"), match("table_extremum", nouv))
-    ajouts <- setdiff(nouv, col)
-    ch <- c(ch, list(list(chemin = paste0(base, "@colonnes"), nature = "valeur de chaîne", valeurs = nouv)),
-            lapply(ajouts, function(k) list(chemin = paste0(base, k), nature = "ajout", type = "character", longueur = n)))
-  }
-  list(issue = "#524", plans = id, changements = ch)
-}
-TRANSITIONS_EN_COURS <- lapply(c("R23", "R24"), transition_524f1)
-# Garde de la transition #524 (constat F1) : sur l'objet recalculé, colonnes
-# sexe_table et decalages character, NA exactement hors des lignes de porteur
-# table_comparaison, sinon égales à celles de la ligne de resultat$tables
-# (comparaison, table, sexe_table, decalages) ; colonnes d'extremum de qx et
-# ecarts NA ensemble avec table_extremum et désignant une ligne de tables.
-controle_valeurs_524f1 <- function(x) {
-  r <- x$etapes$comparaison$resultat; tb <- r$tables
-  cle_tb <- paste(tb$comparaison, tb$table, tb$sexe_table, tb$decalages, sep = "\r")
-  e <- character(0)
-  for (el in names(COLONNES_524F1)) {
-    d <- r[[el]]; tc <- d$porteur == "table_comparaison"
-    ok <- is.character(d$sexe_table) && is.character(d$decalages) && identical(is.na(d$sexe_table), !tc) &&
-      identical(is.na(d$decalages), !tc) && all(paste(d$comparaison, d$table, d$sexe_table, d$decalages, sep = "\r")[tc] %in% cle_tb)
-    if (COLONNES_524F1[[el]]) {
-      v <- !is.na(d$table_extremum)
-      ok <- ok && is.character(d$sexe_table_extremum) && is.character(d$decalages_extremum) &&
-        identical(!is.na(d$sexe_table_extremum), v) && identical(!is.na(d$decalages_extremum), v) &&
-        all(paste(d$comparaison, d$table_extremum, d$sexe_table_extremum, d$decalages_extremum, sep = "\r")[v] %in% cle_tb)
-    }
-    if (!isTRUE(ok)) e <- c(e, el)
-  }
-  if (length(e)) paste("valeurs inattendues :", paste(e, collapse = ", ")) else TRUE
-}
-en_transition_524f1 <- function(id)
-  any(vapply(TRANSITIONS_EN_COURS, function(t) identical(t$issue, "#524") && id %in% t$plans, NA))
+# clé naturelle des lignes de comparaison, CLE_LIGNE_COMPARAISON, M885 ; voie
+# (a) d'actuary-approfondi ; 977a21a) : R23 et R24, étape comparaison seule
+# (colonnes sexe_table, decalages, sexe_table_extremum, decalages_extremum),
+# close par la régénération de R23 et R24 sur la CI (exécution 48789919161,
+# sur 88587f6, le 11/12/2026 ; M902) ; COLONNES_524F1, transition_524f1(),
+# controle_valeurs_524f1() et en_transition_524f1() retirées. Les valeurs que
+# la garde exigeait sont désormais comparées aux références régénérées.
+TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
@@ -1622,18 +1571,6 @@ for (p in plans_reference()) {
       identical(r$bilan$verdict[10:16], c(rep("identique", 5L), "non v\u00e9rifi\u00e9e", "identique")) &&
       identical(r$bilan$controle[16L], "temoin_catalogue") && identical(r$bilan$statut[16L], "comparaison exacte")
   })
-  if (en_transition_524f1(id)) {
-    verifier(sprintf("%s : transition #524 (constat F1) : colonnes sexe_table, decalages et d'extremum des lignes de comparaison (valeurs, hors comparaison alignée)", id),
-             controle_valeurs_524f1(x_ref))
-    if (identical(id, "R23"))
-      verifier("R23 : témoin de la garde #524 (constat F1) : sexe_table d'une ligne table_comparaison de qx mis à NA, ou sexe_table_extremum d'une ligne de conjonction d'ecarts permuté, rejeté", {
-        y <- x_ref; k <- which(y$etapes$comparaison$resultat$qx$porteur == "table_comparaison")[1L]
-        y$etapes$comparaison$resultat$qx$sexe_table[k] <- NA_character_
-        z <- x_ref; e <- z$etapes$comparaison$resultat$ecarts; j <- which(!is.na(e$table_extremum))[1L]
-        z$etapes$comparaison$resultat$ecarts$sexe_table_extremum[j] <- "zz"
-        !isTRUE(controle_valeurs_524f1(y)) && !isTRUE(controle_valeurs_524f1(z))
-      })
-  }
   # Rapport figé (#87, U24, U25) : contrôles du document ; taille (octets) et
   # durée du rendu imprimées (constat, sans seuil ; critère 7 de #87).
   t_rapport <- system.time(o_rapport <- ecrire_rapport(x_ref))[["elapsed"]]
