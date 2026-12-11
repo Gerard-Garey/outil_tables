@@ -2519,9 +2519,10 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "au-del\u00e0 de cet \u00e2ge ; une fermeture est une \u00e9tape d\u00e9clar\u00e9e du plan (E2.12)."),
   # Section etape_comparaison (#524 ; ADR 0023, point 8.4) : mentions fixes,
   # choisies par lecture de valeurs de etapes/comparaison/resultat, jamais par
-  # un calcul du rendu ; textes proposés par coder, à viser par actuary, et par
-  # regulatory pour ceux qui citent un texte (comparaison_sexe_*, rédaction de
-  # regulatory-approfondi du 10/12/2026). comparaison_rente_viagere,
+  # un calcul du rendu ; textes proposés par coder, visés par actuary, et par
+  # regulatory pour ceux qui citent un texte (comparaison_sexe_* : rédaction de
+  # regulatory-approfondi du 10/12/2026, visa de regulatory-approfondi du
+  # 11/12/2026, contrôle de fin de branche de B58). comparaison_rente_viagere,
   # comparaison_provisions, comparaison_table_unique et les mentions de ligne
   # comparaison_rente_* : décisions du mainteneur du 10/12/2026 (M891 à M893,
   # M897), rédaction de regulatory-approfondi, réserves et variantes d'actuary
