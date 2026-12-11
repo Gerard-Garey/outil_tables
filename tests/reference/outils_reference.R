@@ -28,7 +28,11 @@
 #    validation de la table lissée (#224) ; R18 : #430, fermeture de
 #    Denuit-Goderniaux ; R19 : #431, Kannisto K2 ; R20 : #433, type
 #    Coale-Kisker ; R21 : #450, table unique par combinaison en l_x ; R22 :
-#    #491 et #484, population regroupée ; plans de méthode, point 5.2) ;
+#    #491 et #484, population regroupée ; R23 : #524, comparaison à des
+#    tables de référence (table finale de R19, fermée), avec validité et
+#    usage déclarés, tables embarquées lues par tables_reference_r23() ;
+#    R24 : #524, le plan de R23 sans fermeture (table finale de R15, non
+#    fermée ; M898) ; plans de méthode, point 5.2) ;
 #  - tirer_entree(nom), entrees_des_plans(plans) : tirage de l'entrée d'un
 #    plan, chaque entrée distincte une seule fois ;
 #  - aplatir_construction(x) : objet `construction` -> grandeurs (chemin,
@@ -122,7 +126,7 @@ TOLERANCES <- c(
   # Aucune clé nue (#175) : toute clé commence par le nom de l'étape
   # (`donnees`, `exposition`, `brut`, `lissage`, `positionnement`, `fermeture`,
   # `homogeneite`, `coherence_regularite`, `validation`,
-  # `importance_exclusions`), par `table/` (table finale, #430) ou par
+  # `importance_exclusions`, `table_unique`, `comparaison`), par `table/` (table finale, #430) ou par
   # `fiche/` (écho du plan et des hypothèses : fiche/plan/…,
   # fiche/hypotheses_<étape>/…). Une colonne de même nom d'une étape ultérieure
   # (#167, #168) ne reçoit ainsi aucune classe sans contrôle de complétude
@@ -674,7 +678,56 @@ TOLERANCES <- c(
   "fermeture/resultat/sensibilite_variantes/courbure" = 1e-3,
   "fermeture/resultat/sensibilite/valeur" = 1e-3, "fermeture/resultat/sensibilite/part_zone_fermee" = 1e-3,
   "fermeture/resultat/sensibilite/valeur_table_finale" = 1e-3, "fermeture/resultat/sensibilite/ecart" = 1e-3,
-  "fermeture/resultat/sensibilite/ecart_relatif" = 1e-3)
+  "fermeture/resultat/sensibilite/ecart_relatif" = 1e-3,
+  # Étape comparaison (#524 ; R23, R24 ; ADR 0023) : toute clé commence par
+  # `comparaison/` (#175). 27 clés posées à l'étape (R) de B58 avant la création
+  # de R23 et de R24 (précédent : étape (R) de B53), classes du plan
+  # d'actuary-approfondi de l'étape (R) de B58, § 2, mesurées sous 23
+  # permutations de l'entrée de R23 et de R24 (graines 22028701 à 22028703 et
+  # 22028711 à 22028730, hors plateforme de référence : constats de mesure, pas
+  # bornes démontrées) ; décision du mainteneur du 10/12/2026 (M899) pour la
+  # classe 1e-12 des facteurs, espérances, survie_derniere et rapport.
+  # exacte : paramètres déclarés et leurs échos dans la fiche ; q de la table
+  # de comparaison recopiés (lus, décalés, ou extremum sous la conjonction :
+  # aucune arithmétique) ; taux déclaré recopié (précédent :
+  # fermeture/resultat/sensibilite/taux).
+  "comparaison/parametres/ages_tarif" = 0, "comparaison/parametres/taux_tarif" = 0,
+  "comparaison/parametres/annees_effet" = 0, "comparaison/parametres/ages_provisions" = 0,
+  "comparaison/parametres/taux_provisions" = 0, "comparaison/parametres/annees_inventaire" = 0,
+  "comparaison/parametres/durees" = 0,
+  "comparaison/ages_tarif" = 0, "comparaison/taux_tarif" = 0, "comparaison/annees_effet" = 0,
+  "comparaison/ages_provisions" = 0, "comparaison/taux_provisions" = 0, "comparaison/annees_inventaire" = 0,
+  "comparaison/durees" = 0,
+  "comparaison/resultat/qx/qx_comparaison" = 0,
+  "comparaison/resultat/facteurs/taux" = 0, "comparaison/resultat/ecarts/taux" = 0,
+  # optimisation : copie de table/valeurs/qx, qui prend la classe de sa source
+  # (ADR 0009, annotation du 08/12/2026, (d) 5 ; écart relatif maximal mesuré
+  # 9,1e-14) ; qx/ecart, différence de deux q, sensible à l'annulation (écart
+  # relatif sous permutation jusqu'à 2,75e-10), sera jugée par la règle absolue
+  # d'ECHELLES_ABSOLUES (échelle qx_experience, ligne ajoutée au commit de
+  # création de R23 et R24, précédent a65b850) ; sa classe relative ne sert
+  # qu'à la complétude (point 3.4).
+  "comparaison/resultat/qx/qx_experience" = 1e-3, "comparaison/resultat/qx/ecart" = 1e-3,
+  # 1e-12 (M899) : facteurs de rente (somme finie d'ordre fixé,
+  # facteur_rente()), espérances de vie, survie_derniere (exp(-H_L), nulle pour
+  # une table fermée) et rapport des facteurs, par exp et log1p de la libm ;
+  # marge mesurée de 95 à 108 (aucun écart pour survie_derniere sous R23, 27
+  # sous R24). ecarts/ecart, différence de deux facteurs du même ordre, sera
+  # jugée par la règle absolue d'ECHELLES_ABSOLUES (échelle
+  # facteur_experience ; marge 210 et 217 ; ligne ajoutée au commit de création
+  # de R23 et R24) ; sa classe relative ne sert qu'à la complétude. Écart au précédent de fermeture/resultat/sensibilite/valeur
+  # (classe optimisation, grandeur calculée sur une table lissée, annotation
+  # du 02/12/2026, (c) 1), décidé par le mainteneur (M899) : 1e-3 sur un
+  # facteur de rente laisserait passer en silence un changement de 0,1 %.
+  # Condition de réexamen (M899) : tout nouveau plan qui compare une table
+  # produite par une optimisation itérative (LAML, wh_poisson ; R16, R17)
+  # remesure ces clés avant sa création.
+  "comparaison/resultat/facteurs/facteur" = 1e-12, "comparaison/resultat/facteurs/survie_derniere" = 1e-12,
+  "comparaison/resultat/ecarts/facteur_experience" = 1e-12,
+  "comparaison/resultat/ecarts/facteur_comparaison" = 1e-12, "comparaison/resultat/ecarts/rapport" = 1e-12,
+  "comparaison/resultat/ecarts/ecart" = 1e-12,
+  "comparaison/resultat/esperances/esperance_vie_abregee" = 1e-12,
+  "comparaison/resultat/esperances/esperance_vie_complete" = 1e-12)
 
 # --- règle absolue à une échelle déclarée (ADR 0009, annotation du 26/11/2026,
 # (b) et (c) ; #243, M429, M604) -----------------------------------------------
@@ -1011,15 +1064,21 @@ tables_reference_r8 <- function() {
 # `inventaires` et `entree_entre_inventaires` (R14, #180) : NULL (champ et
 # paramètre absents, plans R1 à R13 inchangés) ou la grille et l'hypothèse
 # d'entrée de la recette des stocks successifs.
-# `validite_usage` (#523 ; M886) : bloc requis, vide explicite (aucun champ
-# d'E3.8 déclaré) dans tous les plans, à sa place canonique, avant etapes.
+# `validite_usage` (#523 ; M886) : NULL (défaut, plans R1 à R22 inchangés) :
+# bloc requis, vide explicite (aucun champ d'E3.8 déclaré), à sa place
+# canonique, avant etapes ; sinon le bloc fourni (R23 et R24, #524), à la
+# même place.
+# `comparaison` (R23 et R24, #524) : NULL (étape absente, plans R1 à R22
+# inchangés) ou les paramètres de l'étape comparaison, écrite en dernier,
+# après importance_exclusions (ordre d'ETAPES).
 plan_reference <- function(transition = c("vivant", "deces"), segmentation = "sexe", delai = 0,
                            convention = "plus_fine", par_annee = FALSE,
                            estimateurs = c("poisson", "binomial"), niveau = 0.95,
                            exclusions = character(0), positionnement = NULL, homogeneite = NULL,
                            validation = NULL, importance = NULL, graine = NULL,
                            inventaires = NULL, entree_entre_inventaires = NULL,
-                           lissage = NULL, coherence = NULL, fermeture = NULL, table_unique = NULL) {
+                           lissage = NULL, coherence = NULL, fermeture = NULL, table_unique = NULL,
+                           comparaison = NULL, validite_usage = NULL) {
   exposition <- list(convention = convention, par_annee = par_annee)
   if (!is.null(entree_entre_inventaires)) exposition$entree_entre_inventaires <- entree_entre_inventaires
   etapes <- list(donnees = list(exclusions = exclusions), exposition = exposition,
@@ -1032,16 +1091,30 @@ plan_reference <- function(transition = c("vivant", "deces"), segmentation = "se
   if (!is.null(coherence)) etapes$coherence_regularite <- coherence
   if (!is.null(validation)) etapes$validation <- validation
   if (!is.null(importance)) etapes$importance_exclusions <- importance
+  if (!is.null(comparaison)) etapes$comparaison <- comparaison
   plan <- list(transition = list(depart = transition[1L], arrivee = transition[2L]),
                periode = PERIODE_REFERENCE, delai_declaration = delai)
   if (!is.null(inventaires)) plan$inventaires <- inventaires
   plan$segmentation <- segmentation
   if (!is.null(graine)) plan$graine <- graine
-  plan$validite_usage <- list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)),
-                              usage_declare = character(0))
+  plan$validite_usage <- if (is.null(validite_usage))
+    list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)),
+         usage_declare = character(0))
+  else validite_usage
   plan$etapes <- etapes
   plan
 }
+
+# Tables de R23 et R24 (#524) : la table importée de R8 (clé tv, comparaison
+# en cas de décès) et quatre tables embarquées, lues par table_embarquee()
+# (constantes du package, ADR 0015) : TGH05 et TGF05 (rentes viagères, en
+# conjonction pour les hommes), Table unique 2024 (rente viagère des femmes) et
+# TH 00-02 (autre contrat en cas de vie, avec et sans ses décalages d'âge).
+tables_reference_r23 <- function()
+  c(tables_reference_r8(), list(tgh05 = tablexp::table_embarquee("TGH05"),
+                                tgf05 = tablexp::table_embarquee("TGF05"),
+                                tu2024 = tablexp::table_embarquee("Table unique 2024"),
+                                th0002 = tablexp::table_embarquee("TH 00-02")))
 
 # Tables lues par un plan : NULL, ou une fonction sans argument qui rend la
 # liste nommée des objets `table_reference` (argument `tables_reference` de
@@ -1050,10 +1123,19 @@ plan_reference <- function(transition = c("vivant", "deces"), segmentation = "se
 # produire_references.R, qui lit les plans avant d'installer le package), et
 # tablexp::table_reference() n'est alors pas disponible.
 tables_du_plan <- function(p) if (is.null(p$tables_reference)) NULL else p$tables_reference()
+# Tables à passer à rejouer_fiche() : celles du plan moins les tables de statut
+# embarquee, relues par leur nom dans le package installé et dont la réception
+# est refusée au rejeu (table_reference_inattendue, ADR 0015 ; R23 et R24,
+# #524) ; NULL si aucune ne reste.
+tables_du_rejeu <- function(p) {
+  t <- tables_du_plan(p)
+  t <- t[!vapply(t, function(e) identical(attr(e, "statut"), "embarquee"), NA)]
+  if (length(t)) t else NULL
+}
 
 # Un identifiant n'est jamais réemployé (point 4.3). `entree` : nom de
 # l'entrée du plan (tirer_entree()), `reference` pour R1 à R8, R10 à R12, R15,
-# R16 et R18 à R21. R9 et R22 : `reference_defauts` ; R13 (#169) et R17 (#225) :
+# R16, R18 à R21, R23 et R24. R9 et R22 : `reference_defauts` ; R13 (#169) et R17 (#225) :
 # `agregats_reference` ; R14 (#180) : `stocks_reference`.
 plans_reference <- function() {
   p <- function(id, description, plan, tables_reference = NULL, entree = "reference")
@@ -1143,6 +1225,29 @@ plans_reference <- function() {
   # population regroupée ; niveau 0,95, celui de brut, de la fermeture et de
   # la validation des autres plans (niveau_admis() n'en fixe que le domaine).
   table_unique_r22 <- list(voie = "population_regroupee", niveau = 0.95)
+  # R23 et R24 (#524 ; ADR 0023 ; plan d'actuary-approfondi de l'étape (R) de
+  # B58, § 1 ; M898) : sept comparaisons, huit lignes (deux lignes de même nom
+  # en conjonction : H face à TGH05 et TGF05) ; rentes viagères au tarif (H en
+  # conjonction, F face à la table unique 2024) et aux provisions (H face à
+  # TGH05, F face à TGF05) ; autre contrat en cas de vie face à TH 00-02 avec
+  # ses décalages d'âge (F) et sans (H) ; décès face à la table importée de R8
+  # (H) ; valeurs illustratives, non calibrées.
+  comparaison_r23 <- list(
+    comparaison = c("H_rente_tarif", "H_rente_tarif", "F_rente_tarif_tu", "H_rente_provisions", "F_rente_provisions",
+                    "F_vie_decalee", "H_vie", "H_deces"),
+    cle_sexe = c("H", "H", "F", "H", "F", "F", "H", "H"), cle_segment = character(0),
+    nature = c(rep("rente_viagere", 5L), "autre_cas_de_vie", "autre_cas_de_vie", "deces"),
+    domaine = c("tarif", "tarif", "tarif", "provisions", "provisions", "tarif", "tarif", "tarif"),
+    table = c("tgh05", "tgf05", "tu2024", "tgh05", "tgf05", "th0002", "th0002", "tv"),
+    sexe_table = c("H", "F", "ensemble", "H", "F", "H", "H", "H"),
+    decalages = c(rep("aucun", 5L), "Décalages d'âge TH 00-02", "aucun", "aucun"),
+    cellules_tarif = "ages_annees_effet", ages_tarif = c(45, 65, 85), taux_tarif = c(0, 0.02), annees_effet = 2025,
+    cellules_provisions = "ages_annees_inventaire", ages_provisions = c(70, 80), taux_provisions = 0.005,
+    annees_inventaire = 2024, convention_paiement = "a_echoir", durees = 10)
+  # Validité et usage déclarés (E3.8 ; #523) : usage_declare dans un ordre non
+  # canonique (exprès : la canonisation est ainsi épinglée).
+  validite_usage_r23 <- list(date_certification = as.Date("2025-06-30"), echeance_validite = as.Date("2030-06-30"),
+                             usage_declare = c("provisions_comptes_sociaux", "tarification"))
   list(
     R1 = p("R1", "décès, référence principale", plan_reference()),
     R2 = p("R2", "sans segmentation, délai 90, niveau 0,99",
@@ -1280,7 +1385,26 @@ plans_reference <- function() {
             plan_reference(segmentation = character(0), convention = "dernier_anniversaire",
                            exclusions = c("id_contrat_manquant", "entree_manquante"), lissage = lissage_r15,
                            table_unique = table_unique_r22),
-            entree = "reference_defauts"))
+            entree = "reference_defauts"),
+    # R23 (#524 ; plan d'actuary-approfondi de l'étape (R) de B58, § 1) : plan
+    # de R19 sans coherence_regularite ni validation, avec l'étape comparaison
+    # et un bloc validite_usage déclaré ; même jeu, table finale de R19 (lissage
+    # de R15, fermeture de Kannisto K2) ; aucune étape aléatoire, aucune graine.
+    # Création sur la CI, après visa du mainteneur (référence nouvelle).
+    R23 = p("R23", "plan de R19 sans coherence_regularite ni validation (table finale de R19 : lissage de R15, fermeture de Kannisto K2), étape comparaison (sept comparaisons, huit lignes : rentes viagères au tarif face à TGH05 et TGF05 en conjonction (H) et à la table unique 2024 (F), aux provisions face à TGH05 (H) et TGF05 (F) ; autre contrat en cas de vie face à TH 00-02 avec décalages (F) et sans (H) ; décès face à la table importée de R8 (H) ; tarif : âges 45, 65, 85, effet 2025, taux 0 et 2 %, rente temporaire de 10 ans ; provisions : âges 70, 80, inventaire 2024, taux 0,5 % ; à échoir), validité et usage déclarés (tarification, provisions des comptes sociaux)",
+            plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, fermeture = fermeture_r19,
+                           comparaison = comparaison_r23, validite_usage = validite_usage_r23),
+            tables_reference = tables_reference_r23),
+    # R24 (#524 ; M898, décision du mainteneur du 10/12/2026) : plan de R23 sans
+    # fermeture (une table fermée et une non fermée ne tiennent pas dans un même
+    # plan : refus segments_fermeture_discordants) ; table finale de R15, non
+    # fermée : la règle R-a côté table d'expérience (q = 1 implicite après le
+    # dernier âge, rupture_r1, rentes temporaires tronquées) est protégée de
+    # bout en bout. Création sur la CI, après visa du mainteneur.
+    R24 = p("R24", "plan de R23 sans fermeture (table finale de R15 : lissage de R15, non fermée), étape comparaison (mêmes sept comparaisons et huit lignes que R23, mêmes cellules de tarif et de provisions, à échoir ; q = 1 implicite après le dernier âge de la table d'expérience, rentes temporaires tronquées), validité et usage déclarés (tarification, provisions des comptes sociaux)",
+            plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15,
+                           comparaison = comparaison_r23, validite_usage = validite_usage_r23),
+            tables_reference = tables_reference_r23))
 }
 
 # --- aplatissement (points 1 et 2.3) ------------------------------------------
