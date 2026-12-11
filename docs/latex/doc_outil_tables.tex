@@ -4299,7 +4299,14 @@ R15 (critère d'acceptation du plan d'\code{actuary-approfondi}~;
 \code{comparaison/} ont été fixées avant la création, et les deux lignes
 d'\code{ECHELLES\_ABSOLUES} de l'étape ajoutées à son commit (ADR 0009,
 annotation du 11/12/2026, (b) à~(d)~; tableaux~\ref{tab:tolerances}
-et~\ref{tab:echelles-absolues}).
+et~\ref{tab:echelles-absolues}). Une transition \code{\#524} est depuis
+déclarée sur R23 et R24 dans \code{TRANSITIONS\_EN\_COURS} (constat~F1
+de la revue finale de B58, clé naturelle des lignes de comparaison~;
+section~\ref{sec:comparaison}, «~Résultat~»)~: étape \code{comparaison}
+seule, cinq vecteurs \code{@colonnes} changés et quatorze chemins
+\code{character} ajoutés, aucune valeur existante, aucune table finale
+ni aucun verdict changés~; les valeurs des colonnes ajoutées, que
+l'alignement ne compare pas, sont exigées par une garde de la batterie.
 
 \begin{encadre}
 \small
@@ -28681,9 +28688,13 @@ facteur et espérances, extremum des valeurs des tables, cellule par
 cellule, dans le sens de la nature (maximum sous les natures en cas de
 vie, minimum sous le décès), jamais le facteur d'une suite de $q$
 extrêmes~; $q$, extremum par âge sur les tables qui ont une valeur
-(minimum sous les natures en cas de vie)~; table qui l'atteint
-(\code{table\_extremum}, première dans l'ordre du plan) et indicateur
-\code{ex\_aequo} d'une égalité exacte~; état de l'ordre, agrégat des
+(minimum sous les natures en cas de vie)~; ligne de comparaison qui
+l'atteint, désignée par sa clé (\code{table\_extremum},
+\code{sexe\_table\_extremum} et \code{decalages\_extremum}, de même
+indice, renseignées ensemble sur les seules lignes de conjonction~; en
+cas d'égalité exacte, la première ligne dans l'ordre du plan, y compris
+entre deux lignes de même clé de table~; constat~F1 de la revue finale
+de B58) et indicateur \code{ex\_aequo} d'une égalité exacte~; état de l'ordre, agrégat des
 états deux à deux par la même règle, ses marques~R1 venant des seules
 lignes qui déterminent cet état (constat~C1 de l'audit)~; dans
 \code{ecarts}, \code{ordre\_fenetre}, agrégat par la même règle des états
@@ -28717,10 +28728,12 @@ sinon, en particulier pour une table d'expérience sans distinction de
 sexe)~;
 \code{decalages} (une ligne par bande des décalages nommés, noms triés
 par octets, avec leur identité de fiche~; \code{NULL} sans décalage)~;
-\code{qx} (une ligne par porteur, comparaison, table, génération et âge~:
+\code{qx} (une ligne par porteur, ligne de comparaison, génération et âge~:
 $q$ des deux tables, état de la table d'expérience, âge lu sous
-décalage, écart, état de l'ordre, marques~R1, table de l'extremum)~;
-\code{ordre\_synthese} (une ligne par porteur, comparaison, table et
+décalage, écart, état de l'ordre, marques~R1, ligne de l'extremum,
+\code{table\_extremum}, \code{sexe\_table\_extremum} et
+\code{decalages\_extremum})~;
+\code{ordre\_synthese} (une ligne par porteur, ligne de comparaison et
 génération~: âge de début, dernier âge porteur d'un état, nombre de
 ruptures, premier et dernier âges en défaut, bornes de la zone fermée en
 regard, \code{age\_debut\_zone\_fermee} et
@@ -28745,14 +28758,32 @@ dernier âge à valeur, âge de fin de table, survie au dernier âge à valeur,
 \code{tronquee})~;
 \code{esperances} (une ligne par porteur et cellule~: $e_x$ et
 $\mathring e_x$)~;
-\code{ecarts} (une ligne par table ou conjonction, cellule, durée et
+\code{ecarts} (une ligne par ligne de comparaison ou conjonction, cellule, durée et
 taux~: facteurs des deux côtés, écart, rapport, \code{ordre\_fenetre},
 bornes de la fenêtre~; pour la conjonction, état agrégé des fenêtres
-deux à deux et fin de fenêtre la plus grande, ci-dessus)~;
+deux à deux, fin de fenêtre la plus grande et ligne de l'extremum,
+ci-dessus)~;
 \code{statuts} (\code{STATUTS\_COMPARAISON}, six grandeurs~: $q$ de
 comparaison, $q$ d'expérience, facteurs, espérances et écarts,
 convention~R1, ordre des $q_x$, verdict, ci-dessous). Les durées sont
-\code{NA} pour une rente viagère. \code{diagnostics}~: nombres de
+\code{NA} pour une rente viagère. \textbf{Clé naturelle d'une ligne de
+comparaison}~: dans \code{qx}, \code{ordre\_synthese}, \code{facteurs},
+\code{esperances} et \code{ecarts}, une ligne est identifiée par
+(\code{porteur}, \code{comparaison}, \code{table}, \code{sexe\_table},
+\code{decalages}), les colonnes \code{sexe\_table} et \code{decalages}
+suivant \code{table}~; sous le porteur \code{table\_comparaison}, elles
+sont recopiées du plan et égales à celles de la ligne de \code{tables} de
+même clé, \code{aucun} compris~; sous les porteurs
+\code{table\_experience} et \code{conjonction}, elles valent \code{NA}.
+Raison~: une ligne du plan est unique sur (\code{comparaison},
+\code{table}, \code{sexe\_table}, \code{decalages})
+(\code{CLE\_LIGNE\_COMPARAISON}~; M885), si bien que deux lignes d'une
+même comparaison peuvent citer la même clé de table et ne différer que
+par le sexe lu ou les décalages (cas de M871~: une table importée lue
+aux deux sexes), et que la clé de table seule ne les distinguerait pas
+(constat~F1 de la revue finale de B58, voie spécifiée par
+\code{actuary-approfondi}~; refuser une clé de table répétée aurait
+contredit M885). \code{diagnostics}~: nombres de
 comparaisons, de lignes et de cellules de chaque domaine. L'élément
 \code{qx}, dont le détail âge par âge croît avec les âges, est cité par
 le rapport figé en structure seule (\code{CHEMINS\_STRUCTURE\_SEULE}~;
@@ -31550,7 +31581,11 @@ deux de l'issue~\#484, de la voie~B~; section~\ref{sec:table-unique}),
 mentions de l'étape \code{comparaison} et 136 depuis le retrait de
 \code{table\_comparaisons}, mention des comparaisons non produites que
 l'issue~\#524 a retirée du rendu (ADR 0023, point~8.2~; section
-\emph{table finale}, ci-dessous),
+\emph{table finale}, ci-dessous), puis 138 avec les deux fragments des
+mentions de ligne de la comparaison, \code{comparaison\_ligne\_sexe} et
+\code{comparaison\_ligne\_decalages} (constat~F1 de la revue finale de
+B58~; section \emph{etape\_comparaison}, ci-dessous), qui portent à
+vingt-sept les mentions de l'étape,
 aux mêmes noms dans le même ordre, ces onze entrées et
 \code{validite\_usage\_l111\_7} étant identiques sous
 les deux éléments. Sous \code{tete}, des 99~mentions d'avant
@@ -31559,7 +31594,7 @@ ayant été retirée et \code{lecture\_5} modifiée par l'issue~\#524 (détail �
 $q_x$ comparés cité en structure seule~; ADR 0023, point~8.1, M885)~;
 s'y ajoutent \code{titre\_homogeneite}, titre de la section \code{etape\_homogeneite},
 égal à celui de \code{SECTIONS\_RAPPORT}, ces onze entrées,
-\code{validite\_usage\_l111\_7} et les vingt-cinq mentions de la
+\code{validite\_usage\_l111\_7} et les vingt-sept mentions de la
 comparaison~; \code{MENTIONS\_RAPPORT}
 est cet élément \code{tete}, que lisent le présent document et les tests,
 et qu'aucun rendu ne lit. Sous \code{contrat}, douze entrées diffèrent,
@@ -32871,7 +32906,9 @@ lecture de valeurs de \code{etapes/comparaison/resultat} (colonnes
 \code{nature}, \code{domaine}, \code{etat\_experience} et
 \code{conjonction} de \code{comparaisons}~; \code{statut},
 \code{regle\_comparaison}, \code{decalages\_appliques},
-\code{designation\_sexe} et \code{sexe\_concordant} de \code{tables}),
+\code{designation\_sexe} et \code{sexe\_concordant} de \code{tables}, et,
+pour les mentions de ligne, \code{comparaison}, \code{table},
+\code{sexe\_table} et \code{decalages} de \code{tables}),
 jamais par un calcul ni par un nom de table (un test vérifie qu'aucun nom
 de table du catalogue n'est écrit dans \code{R/validation.R} ni dans
 \code{R/rapport.R}). Dans cet ordre~: (1)~la portée
@@ -32942,7 +32979,13 @@ désignation~:
 «~table de comparaison déclarée d'un autre sexe que le segment~»)~;
 (14)~le renvoi aux statuts (\code{comparaison\_statuts}), toujours. Une
 mention de ligne (11 à~13) commence par «~Comparaison~», l'identifiant
-et la clé de la table écrits par l'écrivain. Viennent ensuite les
+et la clé de la table écrits par l'écrivain, puis le sexe lu
+(\code{comparaison\_ligne\_sexe}, «~sexe lu dans la table~», toujours)
+et, si \code{decalages\_appliques} vaut \code{TRUE}, les décalages
+(\code{comparaison\_ligne\_decalages}, «~décalages appliqués~»)~: la
+mention cite ainsi la clé naturelle de la ligne
+(\code{CLE\_LIGNE\_COMPARAISON}~; constat~F1 de la revue finale de B58),
+et deux lignes de même clé de table restent distinctes dans le rapport. Viennent ensuite les
 racines de \code{etapes/comparaison}, l'élément \code{qx} cité en
 structure seule (\code{CHEMINS\_STRUCTURE\_SEULE}~; ADR 0023, point~8.1,
 M885), ses valeurs restant dans l'objet, et les autres éléments en
@@ -33487,8 +33530,8 @@ présent sous la tête seulement.\par}
 \catalogue{fonctions-rapport}{lire\_fiche()} & exportée & octets & fiche relue, dont le rejeu est \code{construire\_table(donnees, f\$roles, f\$plan, f\$provenance, tables\_reference)}, outillé par \code{rejouer\_fiche()}~; ne contrôle pas \code{version\_fiche} \\
 \catalogue{fonctions-rapport}{SECTIONS\_RAPPORT} & constante & --- & les sections du rapport figé, dans l'ordre~: identifiant, titre, nature, étape, racines, renvois (tableau~\ref{tab:sections-rapport}) \\
 \catalogue{fonctions-rapport}{CHEMINS\_STRUCTURE\_SEULE} & constante & --- & tables dont le volume croît avec la base, et détail âge par âge des $q_x$ de l'étape \code{comparaison} (issue~\#524), citées par chemin, type et dimension, sans leurs valeurs \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 136~entrées par élément (99 des 100 de l'issue~\#479, \code{table\_comparaisons} ayant été retirée par l'issue~\#524, ADR 0023, point~8.2~; onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-cinq de l'étape \code{comparaison}, issue~\#524~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, douze entrées au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite}~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 136~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 138~entrées par élément (99 des 100 de l'issue~\#479, \code{table\_comparaisons} ayant été retirée par l'issue~\#524, ADR 0023, point~8.2~; onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-sept de l'étape \code{comparaison}, issue~\#524, dont \code{comparaison\_}\allowbreak\code{ligne\_sexe} et \code{comparaison\_}\allowbreak\code{ligne\_decalages} du constat~F1 de la revue finale de B58~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, douze entrées au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite}~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 138~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{STYLE\_RAPPORT} & constante & --- & feuille de style en ligne de l'en-tête du document \\
 \catalogue{fonctions-rapport}{echapper\_html()} & interne & textes & \code{\&}, puis \code{<}, \code{>}, \code{"} remplacés par leurs entités~; marque UTF-8 conservée \\
 \catalogue{fonctions-rapport}{texte\_valeurs()} & interne & valeurs, chemin & type et texte de l'écrivain unique en forme \code{"texte"}, une valeur par ligne, marqué UTF-8 \\
@@ -33504,7 +33547,7 @@ présent sous la tête seulement.\par}
 \catalogue{fonctions-rapport}{element\_liste()} & interne & textes & élément de liste HTML, texte échappé \\
 \catalogue{fonctions-rapport}{corps\_section()} & interne & objet, rang de la section, mentions \code{m} & corps HTML d'une section de \code{SECTIONS\_RAPPORT}, la section \code{table\_finale} étant rendue par la fonction suivante~; erreur de programmation pour une section sans rendu, une relation de l'étape \code{validation}, une méthode de positionnement ou une voie de la table unique sans mentions \\
 \catalogue{fonctions-rapport}{corps\_table\_finale()} & interne & objet, racines de la section, mentions \code{m} & corps HTML de la section \code{table\_finale}~: mention de la table absente, de la table non fermée, ou, par ligne de \code{table/zone\_fermee}, mention de la zone fermée puis phrase neutre (sous une table unique, libellées par table finale d'un sexe~; section~\ref{sec:table-unique}), valeurs écrites par l'écrivain, sans calcul~; puis les racines~; la mention des comparaisons non produites en est retirée par l'issue~\#524 (section~\ref{sec:rapport-fige}) \\
-\catalogue{fonctions-rapport}{mentions\_comparaison()} & interne & objet, mentions \code{m} & paragraphes des mentions fixes de la section \code{etape\_comparaison}, choisis par lecture des colonnes \code{nature}, \code{domaine}, \code{etat\_experience}, \code{conjonction}, \code{statut}, \code{regle\_comparaison}, \code{decalages\_appliques}, \code{designation\_sexe} et \code{sexe\_concordant} du résultat, sans calcul ni nom de table~; mentions de ligne par ligne de \code{tables} (section~\ref{sec:rapport-fige}~; issue~\#524) \\
+\catalogue{fonctions-rapport}{mentions\_comparaison()} & interne & objet, mentions \code{m} & paragraphes des mentions fixes de la section \code{etape\_comparaison}, choisis par lecture des colonnes \code{nature}, \code{domaine}, \code{etat\_experience}, \code{conjonction}, \code{statut}, \code{regle\_comparaison}, \code{decalages\_appliques}, \code{designation\_sexe} et \code{sexe\_concordant} du résultat, sans calcul ni nom de table~; mentions de ligne par ligne de \code{tables}, citant sa clé naturelle~: comparaison, clé de table, sexe lu (\code{sexe\_table}, toujours) et décalages (\code{decalages}, si \code{decalages\_appliques} vaut \code{TRUE}~; constat~F1 de la revue finale de B58) (section~\ref{sec:rapport-fige}~; issue~\#524) \\
 \catalogue{fonctions-rapport}{relation\_lue()} & interne & valeur lue & la relation de l'étape \code{validation} si c'est une chaîne unique non manquante, \code{""} sinon (valeur sans mentions, erreur de programmation des \code{switch} qui la lisent) \\
 \catalogue{fonctions-rapport}{titre\_section()} & interne & objet, rang de la section, mentions \code{m} & titre de la section~: celui de \code{SECTIONS\_RAPPORT}, sauf \code{etape\_homogeneite}, dont le titre est la mention \code{titre\_homogeneite} de \code{m} (issue~\#479), et \code{etape\_validation} d'un objet qui porte l'étape, dont le titre suit la relation (quatre valeurs, erreur de programmation par défaut~; issues~\#167 et~\#224) \\
 \catalogue{fonctions-rapport}{ecrire\_rapport()} & exportée & objet \code{construction} & octets UTF-8 du rapport figé HTML, après \code{controler\_rapport()}~; mentions de l'élément de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE} choisi une fois par \code{etat\_de\_rapport()} et passé à chaque rendu (issue~\#479)~; aucun calcul, aucune date~; objet lu sans dispatch, par elle et par les fonctions du rendu (issue~\#313~; section~\ref{sec:rapport-fige}) \\
