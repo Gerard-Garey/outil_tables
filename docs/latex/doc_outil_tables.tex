@@ -28715,15 +28715,19 @@ décalage, écart, état de l'ordre, marques~R1, table de l'extremum)~;
 \code{ordre\_synthese} (une ligne par porteur, comparaison, table et
 génération~: âge de début, dernier âge porteur d'un état, nombre de
 ruptures, premier et dernier âges en défaut, bornes de la zone fermée en
-regard, \code{ordre\_tenu\_a\_partir\_de}, âge qui suit la dernière
+regard, \code{age\_debut\_zone\_fermee} et
+\code{age\_fin\_table\_experience}, \code{NA} pour une table
+d'expérience non fermée, \code{ordre\_tenu\_a\_partir\_de}, âge qui suit la dernière
 rupture, ou l'âge de début sans rupture, \code{NA} si le dernier âge
 porteur d'un état est en rupture, et \code{rupture\_r1}, vrai si ce
 dernier âge est en rupture sous une marque~R1~; l'ordre est établi à
 partir de l'âge de début, si bien qu'un ordre «~tenu à tout âge
 d'entrée~» s'entend des âges au moins égaux à \code{age\_debut})~;
-\code{zone\_fermee\_experience} (lignes de la zone fermée de la table
-d'expérience par comparaison, \code{NULL} si aucune comparaison ne porte
-sur une table fermée)~;
+\code{zone\_fermee\_experience} (une ligne par comparaison et par ligne
+de \code{x\$table\$zone\_fermee} du segment, recopiée~: \code{comparaison},
+\code{sexe}, \code{methode}, \code{age\_raccordement},
+\code{age\_fin\_table}~; \code{NULL} si aucune comparaison ne porte
+sur une table fermée~; section~\ref{sec:comparaison-r1})~;
 \code{facteurs} (une ligne par porteur, cellule, durée et taux~: facteur,
 dernier âge à valeur, âge de fin de table, survie au dernier âge à valeur,
 \code{tronquee})~;
@@ -29074,7 +29078,7 @@ cellule par cellule, jamais le facteur d'une suite de $q$ extrêmes.\par}
 \medskip
 {\sloppy\noindent
 \textbf{Table d'expérience fermée et zone fermée en regard} (issue~\#434,
-point~3~; à venir, issue~\#524). Sous une fermeture, $q^A_\omega = 1$ est
+point~3~; ADR 0023, point~6.2~; M887). Sous une fermeture, $q^A_\omega = 1$ est
 une valeur de la table finale, non une valeur implicite. Aucun $q$
 implicite n'est posé en $\omega + 1$~: à cet âge et au-delà, l'état vaut
 \code{sans\_valeur}, la survie de la table d'expérience y étant nulle et
@@ -29087,10 +29091,33 @@ facteurs~: à l'âge d'entrée $\omega$, $\ddot a^A_\omega = 1 <
 \ddot a^B_\omega$ à tout taux. Pour que le lecteur distingue une rupture
 au voisinage de $\omega$ d'une rupture aux âges de tarification, les
 bornes de la zone fermée de la table d'expérience ($x_r$ à $\omega$, par
-segment, et par sexe contributeur sous la table unique) seront mises en
+segment, et par sexe contributeur sous la table unique) sont mises en
 regard des âges du domaine de comparaison, à côté du premier et du
-dernier âge en défaut. L'inégalité des facteurs aux âges déclarés reste
-la mesure décisive.\par}
+dernier âge en défaut, par \code{calculer\_comparaison()}
+(section~\ref{sec:comparaison}, «~Résultat~»)~: dans
+\code{ordre\_synthese}, à la suite de \code{premier\_age\_defaut} et
+\code{dernier\_age\_defaut}, \code{age\_debut\_zone\_fermee}, plus petit
+âge du segment à l'état \code{remplacee}, \code{extrapolee} ou
+\code{fin\_de\_table} dans \code{x\$table\$valeurs} ($x_r$~; sous une
+table unique, début de la réunion des zones fermées des sexes
+contributeurs), et \code{age\_fin\_table\_experience}, $\omega$~; dans
+l'élément \code{zone\_fermee\_experience}, une ligne par comparaison et
+par ligne de \code{x\$table\$zone\_fermee} du segment (une sous une
+table par segment, une par sexe contributeur sous la table unique),
+colonnes \code{comparaison}, \code{sexe} (\code{NA} si \code{sexe} est
+une clé de \code{x\$table}), \code{methode}, \code{age\_raccordement} et
+\code{age\_fin\_table}, recopiées dans l'ordre de l'objet. Ces valeurs
+sont lues dans \code{x\$table}, jamais recalculées~; les deux colonnes
+valent \code{NA} pour une comparaison à une table d'expérience non
+fermée, et l'élément vaut \code{NULL} si aucune comparaison ne porte sur
+une table fermée. Un segment fermé sans ligne de
+\code{x\$table\$zone\_fermee} (élément \code{NULL} ou sans ligne du
+segment) romprait l'invariant~(ix) de \code{controler\_table\_finale()}
+(section~\ref{sec:table-finale})~; \code{calculer\_comparaison()}
+arrête alors le calcul par une erreur de programmation (\code{stop()},
+jamais un refus ni un résultat vide), cas que \code{construire\_table()}
+n'atteint pas. L'inégalité des facteurs aux âges déclarés reste la
+mesure décisive.\par}
 
 \medskip
 {\sloppy\noindent
@@ -29552,7 +29579,7 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{controler\_entrees\_comparaison()} & interne & paramètres, tables par clé, décalages par nom & \code{TRUE} invisible, ou, dans l'ordre, l'un des refus d'avant toute étape (section~\ref{sec:comparaison})~; appelée par \code{controler\_entrees()} \\
 \catalogue{fonctions-validation}{rapport\_facteurs()} & interne & facteurs de la table d'expérience et de comparaison & rapport, \code{NA} là où le facteur de comparaison est nul (constat~C3 de l'audit) \\
 \catalogue{fonctions-validation}{agreger\_etats\_ordre()} & interne & états de l'ordre & \code{rupture} si l'un l'est, sinon \code{ordre} si l'un l'est, sinon \code{sans\_valeur} (ensemble vide compris) \\
-\catalogue{fonctions-validation}{calculer\_comparaison()} & interne & table finale en valeur, tables, décalages, identités de fiche des tables et des décalages, paramètres, convention retenue & fonction d'étape \code{comparaison}~: paramètres, résultat (dix éléments), diagnostics, avertissements vides~; refus \code{comparaison\_segment\_}\allowbreak\code{inconnu}, \code{comparaison\_age\_hors\_}\allowbreak\code{table\_finale}~; erreur de programmation si un segment fermé n'a pas de ligne de zone fermée (section~\ref{sec:comparaison}~; issue~\#524) \\
+\catalogue{fonctions-validation}{calculer\_comparaison()} & interne & table finale en valeur, tables, décalages, identités de fiche des tables et des décalages, paramètres, convention retenue & fonction d'étape \code{comparaison}~: paramètres, résultat (dix éléments), diagnostics, avertissements vides~; refus \code{comparaison\_segment\_}\allowbreak\code{inconnu}, \code{comparaison\_age\_hors\_}\allowbreak\code{table\_finale}~; erreur de programmation si un segment fermé n'a pas de ligne de zone fermée (section~\ref{sec:comparaison-r1}~; issues~\#524 et~\#434) \\
 \end{longtable}
 }
 
@@ -31503,13 +31530,16 @@ l'issue~\#450~: \code{zone\_1\_par\_sexe}, \code{hypothese\_1\_par\_sexe},
 \code{table\_unique\_effectif\_sans\_effet}~; trois de l'issue~\#491 et
 deux de l'issue~\#484, de la voie~B~; section~\ref{sec:table-unique}),
 112 depuis la mention \code{validite\_usage\_l111\_7} de l'issue~\#523
-(ci-dessous, section \emph{validite\_usage}) et 137 depuis les vingt-cinq
-mentions de l'étape \code{comparaison} (issue~\#524),
+(ci-dessous, section \emph{validite\_usage}), 137 avec les vingt-cinq
+mentions de l'étape \code{comparaison} et 136 depuis le retrait de
+\code{table\_comparaisons}, mention des comparaisons non produites que
+l'issue~\#524 a retirée du rendu (ADR 0023, point~8.2~; section
+\emph{table finale}, ci-dessous),
 aux mêmes noms dans le même ordre, ces onze entrées et
 \code{validite\_usage\_l111\_7} étant identiques sous
-les deux éléments. Sous \code{tete}, 98 des 99~mentions d'avant
-l'issue~\#479 sont restées identiques au bit, \code{lecture\_5} ayant
-été modifiée par l'issue~\#524 (détail âge par âge des
+les deux éléments. Sous \code{tete}, des 99~mentions d'avant
+l'issue~\#479, 97 sont restées identiques au bit, \code{table\_comparaisons}
+ayant été retirée et \code{lecture\_5} modifiée par l'issue~\#524 (détail âge par âge des
 $q_x$ comparés cité en structure seule~; ADR 0023, point~8.1, M885)~;
 s'y ajoutent \code{titre\_homogeneite}, titre de la section \code{etape\_homogeneite},
 égal à celui de \code{SECTIONS\_RAPPORT}, ces onze entrées,
@@ -32758,7 +32788,8 @@ dont, sous Kannisto, \code{table/intensite\_analytique} et la troisième
 ligne de \code{table/sorties} (section~\ref{sec:fermeture-kannisto}).
 Jusqu'à l'issue~\#524, la section se terminait par une mention fixe qui
 déclarait les comparaisons de la table finale non produites par cette
-version~; elle en est retirée (ADR 0023, point~8.2), la section
+version~; elle en est retirée (ADR 0023, point~8.2), et sa constante
+\code{table\_comparaisons} l'est de \code{MENTIONS\_RAPPORT}, la section
 \emph{etape\_comparaison} restituant les comparaisons, ou disant
 l'étape «~non demandée par le plan~» (ci-dessous), et son titre est
 désormais «~Table finale~».\par}
@@ -32886,8 +32917,10 @@ mention de ligne (11 à~13) commence par «~Comparaison~», l'identifiant
 et la clé de la table écrits par l'écrivain. Viennent ensuite les
 racines de \code{etapes/comparaison}, l'élément \code{qx} cité en
 structure seule (\code{CHEMINS\_STRUCTURE\_SEULE}~; ADR 0023, point~8.1,
-M885), ses valeurs restant dans l'objet, et les tables
-\code{ordre\_synthese} et \code{ecarts} en entier. La mention de
+M885), ses valeurs restant dans l'objet, et les autres éléments en
+entier, dont les tables \code{ordre\_synthese}, \code{ecarts} et
+\code{zone\_fermee\_experience} (ligne \code{NULL} sans table
+d'expérience fermée~; issue~\#434). La mention de
 lecture \code{lecture\_5} le dit. L'ajout de la section a changé les
 octets du rapport figé de toute construction (une entrée de sommaire et
 une section «~non demandée par le plan~», à la place de la mention des
@@ -33426,8 +33459,8 @@ présent sous la tête seulement.\par}
 \catalogue{fonctions-rapport}{lire\_fiche()} & exportée & octets & fiche relue, dont le rejeu est \code{construire\_table(donnees, f\$roles, f\$plan, f\$provenance, tables\_reference)}, outillé par \code{rejouer\_fiche()}~; ne contrôle pas \code{version\_fiche} \\
 \catalogue{fonctions-rapport}{SECTIONS\_RAPPORT} & constante & --- & les sections du rapport figé, dans l'ordre~: identifiant, titre, nature, étape, racines, renvois (tableau~\ref{tab:sections-rapport}) \\
 \catalogue{fonctions-rapport}{CHEMINS\_STRUCTURE\_SEULE} & constante & --- & tables dont le volume croît avec la base, et détail âge par âge des $q_x$ de l'étape \code{comparaison} (issue~\#524), citées par chemin, type et dimension, sans leurs valeurs \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 137~entrées par élément (100 à l'issue~\#479, onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-cinq de l'étape \code{comparaison}, issue~\#524~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, douze entrées au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite}~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 137~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 136~entrées par élément (99 des 100 de l'issue~\#479, \code{table\_comparaisons} ayant été retirée par l'issue~\#524, ADR 0023, point~8.2~; onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-cinq de l'étape \code{comparaison}, issue~\#524~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, douze entrées au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite}~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 136~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{STYLE\_RAPPORT} & constante & --- & feuille de style en ligne de l'en-tête du document \\
 \catalogue{fonctions-rapport}{echapper\_html()} & interne & textes & \code{\&}, puis \code{<}, \code{>}, \code{"} remplacés par leurs entités~; marque UTF-8 conservée \\
 \catalogue{fonctions-rapport}{texte\_valeurs()} & interne & valeurs, chemin & type et texte de l'écrivain unique en forme \code{"texte"}, une valeur par ligne, marqué UTF-8 \\
