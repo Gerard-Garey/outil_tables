@@ -21,10 +21,12 @@
 #  stocks_reference() pour R14), aplatis, aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : R23 et R24, #524, jusqu'à leur création à l'étape (R) de
-#  B58 ; vide de la création de R21 et R22 (étape (R) de B53, #450, #491,
-#  #484) à l'étape (R) de B58, et de (R2) de B46 à B53 ; R1 à R22 régénérés
-#  en fiche 7 le 11/12/2026, exécution 48679237334 sur 71c9c64, #523, #524),
+#  SANS_REFERENCE : vide depuis la création de R23 et R24 (#524) à l'étape
+#  (R) de B58, le 11/12/2026, exécution 48684220799 sur 408f725, visa du
+#  mainteneur ; vide aussi de la création de R21 et R22 (étape (R) de B53,
+#  #450, #491, #484) à l'étape (R) de B58, et de (R2) de B46 à B53 ; R1 à
+#  R22 régénérés en fiche 7 le 11/12/2026, exécution 48679237334 sur
+#  71c9c64, #523, #524),
 #  aucune référence orpheline ;
 #  R7 : aucun double sans classe de tolérance, Σd par cellule égale aux
 #  evenements de l'exposition (#32) ; R8 : validation et importance des
@@ -412,9 +414,11 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # de l'étape (R) de B58, § 1 ; M898) : étape comparaison sur la table finale
 # de R19 (fermée) et sur celle de R15 (non fermée) ; création à l'étape (R) de
 # B58, sur la CI, après la régénération de R1 à R22 (exécution 48679237334,
-# sur 71c9c64, le 11/12/2026) et le visa du mainteneur (références nouvelles) ; le commit de référence de la création les retire
-# d'ici.
-SANS_REFERENCE <- c(R23 = "#524", R24 = "#524")
+# sur 71c9c64, le 11/12/2026) et le visa du mainteneur (références
+# nouvelles) ; créés par le commit de référence de la création (exécution
+# 48684220799, sur 408f725, le 11/12/2026, visa du mainteneur), qui les
+# retire d'ici.
+SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
@@ -1315,9 +1319,10 @@ CLES_ECHELLES_ATTENDUES <- c("lissage/resultat/segments/residu_conservation_0", 
                              "coherence_regularite/resultat/ages/delta2", "coherence_regularite/resultat/ordre_segments/ecart",
                              "validation/resultat/cellules/residu_reponse", "validation/resultat/cellules/residu_pearson",
                              "validation/resultat/cellules/residu_deviance", "validation/resultat/cellules/fluctuation_inf_asymptotique",
-                             "fermeture/resultat/sensibilite/ecart")
-FACTEURS_ECHELLES_ATTENDUS <- c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2)
-CLASSES_ECHELLES_ATTENDUES <- c(rep("abs_1e-10", 3L), rep("abs_1e-12", 3L), rep("abs_1e-10", 4L), "abs_1e-12")
+                             "fermeture/resultat/sensibilite/ecart", "comparaison/resultat/ecarts/ecart",
+                             "comparaison/resultat/qx/ecart")
+FACTEURS_ECHELLES_ATTENDUS <- c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2)
+CLASSES_ECHELLES_ATTENDUES <- c(rep("abs_1e-10", 3L), rep("abs_1e-12", 3L), rep("abs_1e-10", 4L), rep("abs_1e-12", 3L))
 verifier("ECHELLES_ABSOLUES : invariants (i) à (v) de la déclaration (clés de TOLERANCES, classes de CLASSES_ABSOLUES, facteurs finis > 0, couples (cle, selection) uniques et grammaire, aucune déclaration morte) (ADR 0009, annotation du 26/11/2026, (b) 4)", {
   d <- defauts_echelles()
   if (length(d)) d else TRUE
@@ -1326,18 +1331,22 @@ verifier("ECHELLES_ABSOLUES : invariants (i) à (v) de la déclaration (clés de
 # du 29/11/2026, (b) 5 : dix lignes ; puis à l'étape (R2) de B46 : onze
 # lignes, fermeture/resultat/sensibilite/ecart, échelle valeur_table_finale,
 # facteur 2, abs_1e-12 ; avis d'actuary du 02/12/2026, visa du mainteneur du
-# 02/12/2026, annotation de l'ADR 0009 à venir) : TRUE ou la raison.
+# 02/12/2026, annotation de l'ADR 0009 à venir ; puis à l'étape (R) de B58 :
+# treize lignes, comparaison/resultat/ecarts/ecart (échelle
+# facteur_experience) et comparaison/resultat/qx/ecart (échelle
+# qx_experience), facteur 2, abs_1e-12 ; plan d'actuary-approfondi de l'étape
+# (R) de B58, § 2, #524) : TRUE ou la raison.
 defaut_vi <- function(echelles = ECHELLES_ABSOLUES, classes = CLASSES_ABSOLUES) {
-  if (nrow(echelles) != 11L || !identical(sort(echelles$cle), sort(CLES_ECHELLES_ATTENDUES)))
+  if (nrow(echelles) != 13L || !identical(sort(echelles$cle), sort(CLES_ECHELLES_ATTENDUES)))
     sprintf("%d ligne(s), clés : %s", nrow(echelles), paste(echelles$cle, collapse = ", "))
   else if (!identical(classes, c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12))) "CLASSES_ABSOLUES différente de la déclaration"
   else if (any(names(classes) %in% names(CLASSES_TOLERANCE))) "nom de classe absolue commun avec CLASSES_TOLERANCE"
   else if (!identical(echelles$facteur[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], FACTEURS_ECHELLES_ATTENDUS) ||
            !identical(echelles$classe[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], CLASSES_ECHELLES_ATTENDUES))
-    "facteurs ou classes différents des annotations du 26/11/2026, (b) 2, et du 29/11/2026, (b), et de (R2) de B46"
+    "facteurs ou classes différents des annotations du 26/11/2026, (b) 2, et du 29/11/2026, (b), de (R2) de B46 et de (R) de B58"
   else TRUE
 }
-verifier("ECHELLES_ABSOLUES : (vi) onze lignes, clés, facteurs et classes fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, et du 29/11/2026, (b) 5 ; (R2) de B46 : fermeture/resultat/sensibilite/ecart)",
+verifier("ECHELLES_ABSOLUES : (vi) treize lignes, clés, facteurs et classes fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, et du 29/11/2026, (b) 5 ; (R2) de B46 : fermeture/resultat/sensibilite/ecart ; (R) de B58 : comparaison/resultat/ecarts/ecart et qx/ecart, #524)",
          defaut_vi())
 verifier("témoin (vi) : ECHELLES_ABSOLUES amputée d'une des quatre lignes des résidus (annotation du 29/11/2026), ou facteur 6 de residu_pearson ou de residu_deviance changé en 1 -> le test de (vi) échoue", {
   e <- ECHELLES_ABSOLUES
@@ -2692,7 +2701,7 @@ verifier("témoin (invariants de la déclaration) : clé absente de TOLERANCES (
   d_v <- defauts_echelles(references = REFERENCES_LUES["R1"])
   any(grepl("(i)", d_i, fixed = TRUE)) && any(grepl("(ii)", d_ii, fixed = TRUE)) && any(grepl("(iii)", d_iii, fixed = TRUE)) &&
     any(grepl("répété", d_iv, fixed = TRUE, useBytes = TRUE)) && any(grepl("grammaire", d_g, fixed = TRUE)) &&
-    length(d_v) == 11L && all(grepl("(v)", d_v, fixed = TRUE)) && !length(defauts_echelles())
+    length(d_v) == 13L && all(grepl("(v)", d_v, fixed = TRUE)) && !length(defauts_echelles())
 })
 verifier("témoin (impression) : grandeur jugée par la règle absolue imprimée avec S, facteur et classe ; ligne de sa classe absolue non nulle", {
   cas <- CAS_ABSOLUS[[1L]]

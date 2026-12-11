@@ -703,19 +703,20 @@ TOLERANCES <- c(
   # optimisation : copie de table/valeurs/qx, qui prend la classe de sa source
   # (ADR 0009, annotation du 08/12/2026, (d) 5 ; écart relatif maximal mesuré
   # 9,1e-14) ; qx/ecart, différence de deux q, sensible à l'annulation (écart
-  # relatif sous permutation jusqu'à 2,75e-10), sera jugée par la règle absolue
-  # d'ECHELLES_ABSOLUES (échelle qx_experience, ligne ajoutée au commit de
-  # création de R23 et R24, précédent a65b850) ; sa classe relative ne sert
-  # qu'à la complétude (point 3.4).
+  # relatif sous permutation jusqu'à 2,75e-10), est jugée par la règle absolue
+  # d'ECHELLES_ABSOLUES (échelle qx_experience, facteur 2, abs_1e-12 ; ligne
+  # ajoutée au commit de création de R23 et R24, exécution 48684220799,
+  # précédent a65b850) ; sa classe relative ne sert qu'à la complétude
+  # (point 3.4).
   "comparaison/resultat/qx/qx_experience" = 1e-3, "comparaison/resultat/qx/ecart" = 1e-3,
   # 1e-12 (M899) : facteurs de rente (somme finie d'ordre fixé,
   # facteur_rente()), espérances de vie, survie_derniere (exp(-H_L), nulle pour
   # une table fermée) et rapport des facteurs, par exp et log1p de la libm ;
   # marge mesurée de 95 à 108 (aucun écart pour survie_derniere sous R23, 27
-  # sous R24). ecarts/ecart, différence de deux facteurs du même ordre, sera
+  # sous R24). ecarts/ecart, différence de deux facteurs du même ordre, est
   # jugée par la règle absolue d'ECHELLES_ABSOLUES (échelle
-  # facteur_experience ; marge 210 et 217 ; ligne ajoutée au commit de création
-  # de R23 et R24) ; sa classe relative ne sert qu'à la complétude. Écart au précédent de fermeture/resultat/sensibilite/valeur
+  # facteur_experience, facteur 2, abs_1e-12 ; marge 210 et 217 ; ligne ajoutée
+  # au commit de création de R23 et R24, exécution 48684220799) ; sa classe relative ne sert qu'à la complétude. Écart au précédent de fermeture/resultat/sensibilite/valeur
   # (classe optimisation, grandeur calculée sur une table lissée, annotation
   # du 02/12/2026, (c) 1), décidé par le mainteneur (M899) : 1e-3 sur un
   # facteur de rente laisserait passer en silence un changement de 0,1 %.
@@ -781,7 +782,16 @@ CLASSES_ABSOLUES <- c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12)
 # modes 430, 431, 433, contre les fichiers commités) : 6,5e-14 (R18, marge
 # 31), 1,33e-15 (R19, marge 1499), 2,26e-14 (R20, marge 88) ; avis
 # d'actuary du 02/12/2026, visa du mainteneur du 02/12/2026, annotation de
-# l'ADR 0009 à venir. Toute modification est
+# l'ADR 0009 à venir. Écarts de la comparaison (#524 ; R23, R24 ; plan
+# d'actuary-approfondi de l'étape (R) de B58, § 2) : ecarts/ecart =
+# facteur_experience - facteur_comparaison (rapport des deux de 0,68 à 1,57),
+# échelle facteur_experience, facteur 2, abs_1e-12, même forme que
+# sensibilite/ecart ; qx/ecart = différence de deux q, échelle qx_experience,
+# facteur 2, abs_1e-12, même forme que delta1 ; max |a - b| / (facteur x S) sur
+# vingt-trois permutations : marges 210 et 217 (ecarts/ecart, R23 et R24), 22
+# et 22,1 (qx/ecart) ; lignes ajoutées au commit de création de R23 et R24
+# (exécution 48684220799, sur 408f725, le 11/12/2026, visa du mainteneur ;
+# précédent a65b850). Toute modification est
 # annotée dans l'ADR 0009, datée, avec l'avis d'actuary (point 9.3).
 ECHELLES_ABSOLUES <- data.frame(
   cle = c("lissage/resultat/segments/residu_conservation_0",
@@ -794,13 +804,16 @@ ECHELLES_ABSOLUES <- data.frame(
           "validation/resultat/cellules/residu_pearson",
           "validation/resultat/cellules/residu_deviance",
           "validation/resultat/cellules/fluctuation_inf_asymptotique",
-          "fermeture/resultat/sensibilite/ecart"),
-  selection = c(NA, NA, "statistique=smr;grandeur=ecart", NA, NA, NA, NA, NA, NA, NA, NA),
+          "fermeture/resultat/sensibilite/ecart",
+          "comparaison/resultat/ecarts/ecart",
+          "comparaison/resultat/qx/ecart"),
+  selection = c(NA, NA, "statistique=smr;grandeur=ecart", NA, NA, NA, NA, NA, NA, NA, NA, NA, NA),
   echelle = c("evenements", "evenements", "statistique=smr;grandeur=observes", "qx", "qx", "g_superieure",
-              "attendus", "attendus", "attendus", "fluctuation_sup_asymptotique", "valeur_table_finale"),
-  facteur = c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2),
+              "attendus", "attendus", "attendus", "fluctuation_sup_asymptotique", "valeur_table_finale",
+              "facteur_experience", "qx_experience"),
+  facteur = c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2),
   classe = c("abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12", "abs_1e-12", "abs_1e-12",
-             "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12"),
+             "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12", "abs_1e-12", "abs_1e-12"),
   stringsAsFactors = FALSE)
 # Invariant (x) : le facteur 120 de la clé CLE_MOMENT_AGE n'est une borne que
 # si la plage d'âges du lissage (CHEMIN_PLAGE_LISSAGE, lue dans la référence)
