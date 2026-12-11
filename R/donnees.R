@@ -3843,7 +3843,7 @@ designation_sexe_table <- function(t, declarations = DECLARATIONS_TABLES_EMBARQU
 # une table refusée ; un format hors de cette constante est refusé avant, par
 # table_du_catalogue() (table_embarquee_illisible) ; un format admis par
 # table_du_catalogue() et absent de cette constante est refusé de même par le
-# catalogue, avant la lecture (#514).
+# catalogue, avant la lecture de la constante par `[[` (#514).
 AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE <- c("1" = NA_character_, "2" = "generation")
 
 # Dossier des tables embarquées, relatif à la racine des sources ; chemins des

@@ -132,10 +132,12 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     noms = identical(empreinte(names(MT)[k]), "fc30b4c8449dc2d58392a263979866bd"),
     titre = identical(empreinte(unname(MT[["titre_homogeneite"]])), "046fe3f0b4971022e28e77c88cc93ea0") &&
       identical(unname(MT[["titre_homogeneite"]]), TITRE_SECTION) && identical(empreinte(TITRE_SECTION), "046fe3f0b4971022e28e77c88cc93ea0"),
-    # 136 entrées et 38 hors du témoin : cinq entrées comparaison_* ajoutées
+    # 138 entrées et 40 hors du témoin : cinq entrées comparaison_* ajoutées
     # par les décisions du mainteneur du 10/12/2026 (M893, M897 ; #524),
-    # table_comparaisons retirée par #524 (ADR 0023, point 8.2).
-    nombre = length(MT) == 136L && sum(!k) == 38L && all(MENTIONS_450 %in% names(MT)) &&
+    # table_comparaisons retirée par #524 (ADR 0023, point 8.2),
+    # comparaison_ligne_sexe et comparaison_ligne_decalages ajoutées (clé
+    # naturelle des mentions de ligne, constat F1 de la revue finale de #524).
+    nombre = length(MT) == 138L && sum(!k) == 40L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })

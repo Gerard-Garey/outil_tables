@@ -118,9 +118,16 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #  - reporté au retrait de table_comparaisons (mention plus émise depuis
 #    l'étape comparaison de #524, ADR 0023, point 8.2 ; les 136 entrées restantes
 #    inchangées, MD5 avec elle c6a4136c7dc58bc5fd19606b1b2b7c3c) :
-#    7055928dda5b6b79f89583b0b93c62a9.
+#    7055928dda5b6b79f89583b0b93c62a9 ;
+#  - reporté au constat F1 de la revue finale de #524 (clé naturelle des
+#    lignes de comparaison : comparaison_ligne_sexe et
+#    comparaison_ligne_decalages ajoutées, soit 27 entrées comparaison_* et
+#    138 en tout ; texte de comparaison_conjonction remplacé, « la ligne de
+#    comparaison qui l'atteint » ; les 135 autres entrées inchangées, MD5 sans
+#    les deux ajouts 82d70a9ec6a2be3cdd7352e75c39f84d) :
+#    d1b61ec70fe32cd02117ec2c0c15b0be.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "7055928dda5b6b79f89583b0b93c62a9"
+MD5_MENTIONS_RAPPORT <- "d1b61ec70fe32cd02117ec2c0c15b0be"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

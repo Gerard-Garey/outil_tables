@@ -4751,6 +4751,11 @@ controler_entrees_comparaison <- function(p, tables, decalages) {
   n <- length(p$comparaison)
   for (i in seq_len(n)) {
     t <- tables[[p$table[i]]]
+    # Seul l'axe annee est refusé (une table de génération est admise) : sous
+    # cette garde, refuser_table_avec_axe() relit l'axe annee et n'écrit jamais
+    # le texte generation (évalué avec le vecteur, jamais cité), passé pour la
+    # seule forme c(annee = , generation = ) qu'exige
+    # tests/controles/messages_refus.R.
     if (identical(axe_temporel_table(t), "annee"))
       refuser_table_avec_axe(t, "validation",
         c(annee = formuler(paste("Comparaison : la table de clé « %s » porte une colonne annee (table prospective) ;",
@@ -4881,7 +4886,16 @@ agreger_etats_ordre <- function(e) {
 # espérances), cellule par cellule, dans le sens de la nature, première table
 # dans l'ordre du plan en cas d'égalité exacte (ex_aequo) ; des q_x,
 # extremum par âge sur les tables qui ont une valeur (table_extremum,
-# ex_aequo ; NA sur les lignes deux à deux). Rend
+# ex_aequo ; NA sur les lignes deux à deux). Clé naturelle d'une ligne de
+# comparaison (CLE_LIGNE_COMPARAISON, M885 ; constat F1 de la revue finale) :
+# qx, ordre_synthese, facteurs, esperances et ecarts portent, après table,
+# sexe_table et decalages, recopiés du plan comme dans tables (porteur
+# table_comparaison), NA_character_ sous les porteurs table_experience et
+# conjonction ; sous la conjonction, qx et ecarts désignent la ligne qui
+# atteint l'extremum par table_extremum, sexe_table_extremum et
+# decalages_extremum, de même indice (NA ensemble sur les lignes deux à
+# deux), première ligne du plan en cas d'égalité exacte, deux lignes de même
+# clé de table comprises. Rend
 # list(parametres, resultat (comparaisons, tables, decalages, qx,
 # ordre_synthese, zone_fermee_experience (NULL si aucune comparaison ne porte
 # sur une table fermée), facteurs, esperances, ecarts, statuts), diagnostics,
@@ -5020,10 +5034,12 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
         E <- ETATS_ORDRE_COMPARAISON
         etat <- ifelse(y > Lmin, E[["sans_valeur"]], ifelse(compare, E[["ordre"]], E[["rupture"]]))
         data.frame(porteur = PORTEURS_COMPARAISON[["table_comparaison"]], comparaison = id, table = p$table[i],
-                   generation = g, age = y, qx_experience = qA_y, etat_experience = eA_y, qx_comparaison = qB_y,
+                   sexe_table = p$sexe_table[i], decalages = p$decalages[i], generation = g, age = y,
+                   qx_experience = qA_y, etat_experience = eA_y, qx_comparaison = qB_y,
                    age_lu = as.integer(lu), ecart = qA_y - qB_y, etat_ordre = etat,
                    r1_implicite_experience = !fermee & y == L_A & y <= Lmin,
-                   r1_implicite_comparaison = y == L_B & y <= Lmin, table_extremum = NA_character_, ex_aequo = NA,
+                   r1_implicite_comparaison = y == L_B & y <= Lmin, table_extremum = NA_character_,
+                   sexe_table_extremum = NA_character_, decalages_extremum = NA_character_, ex_aequo = NA,
                    stringsAsFactors = FALSE)
       })
       if (multiple) {
@@ -5051,12 +5067,14 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
           rowSums(mm & emat == etat_c) > 0L
         }
         par_ligne[[length(par_ligne) + 1L]] <- data.frame(
-          porteur = PORTEURS_COMPARAISON[["conjonction"]], comparaison = id, table = NA_character_, generation = g,
+          porteur = PORTEURS_COMPARAISON[["conjonction"]], comparaison = id, table = NA_character_,
+          sexe_table = NA_character_, decalages = NA_character_, generation = g,
           age = y, qx_experience = qA_y, etat_experience = eA_y, qx_comparaison = qc, age_lu = NA_integer_,
           ecart = qA_y - qc, etat_ordre = etat_c,
           r1_implicite_experience = marque("r1_implicite_experience"),
           r1_implicite_comparaison = marque("r1_implicite_comparaison"),
-          table_extremum = p$table[li][rang_q], ex_aequo = ex_q, stringsAsFactors = FALSE)
+          table_extremum = p$table[li][rang_q], sexe_table_extremum = p$sexe_table[li][rang_q],
+          decalages_extremum = p$decalages[li][rang_q], ex_aequo = ex_q, stringsAsFactors = FALSE)
       }
       for (d in par_ligne) {
         ajouter("qx", d)
@@ -5068,7 +5086,8 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
         kL <- if (length(avec)) max(avec) else NA_integer_
         rupture_L <- !is.na(kL) && d$etat_ordre[kL] == ETATS_ORDRE_COMPARAISON[["rupture"]]
         ajouter("ordre_synthese", data.frame(
-          porteur = d$porteur[1L], comparaison = id, table = d$table[1L], generation = g, age_debut = x0,
+          porteur = d$porteur[1L], comparaison = id, table = d$table[1L], sexe_table = d$sexe_table[1L],
+          decalages = d$decalages[1L], generation = g, age_debut = x0,
           dernier_age_ordre = L, nombre_ruptures = length(ruptures),
           premier_age_defaut = if (length(ruptures)) min(ruptures) else NA_integer_,
           dernier_age_defaut = if (length(ruptures)) max(ruptures) else NA_integer_,
@@ -5097,8 +5116,9 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
     ij <- rep(rep(seq_len(n_d), each = n_t), n_c)
     ir <- rep(seq_len(n_t), n_d * n_c)
     tableau <- function(val) val[cbind(ik, ij, ir)]
-    long_cellules <- function(porteur, table)
-      data.frame(porteur = porteur, comparaison = id, table = table, generation = cel$generation[ik],
+    long_cellules <- function(porteur, table, sexe_table = NA_character_, decalages = NA_character_)
+      data.frame(porteur = porteur, comparaison = id, table = table, sexe_table = sexe_table, decalages = decalages,
+                 generation = cel$generation[ik],
                  annee = cel$annee[ik], age = cel$age[ik], duree = durees[ij], taux = taux[ir],
                  stringsAsFactors = FALSE)
     ajouter("facteurs", cbind(long_cellules(PORTEURS_COMPARAISON[["table_experience"]], NA_character_),
@@ -5107,7 +5127,7 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
                                          age_fin_table = if (fermee) dernier_A else NA_integer_,
                                          survie_derniere = fA$survie[ik], tronquee = fA$tronquee[cbind(ik, ij)])))
     ajouter("esperances", data.frame(porteur = PORTEURS_COMPARAISON[["table_experience"]], comparaison = id,
-                                     table = NA_character_,
+                                     table = NA_character_, sexe_table = NA_character_, decalages = NA_character_,
                                      generation = cel$generation, annee = cel$annee, age = cel$age,
                                      esperance_vie_abregee = fA$e, esperance_vie_complete = fA$eo,
                                      stringsAsFactors = FALSE))
@@ -5118,21 +5138,25 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
     ikj <- (ik - 1L) * n_d + ij
     for (m in seq_along(li)) {
       i <- li[m]; b <- fB[[m]]
-      ajouter("facteurs", cbind(long_cellules(PORTEURS_COMPARAISON[["table_comparaison"]], p$table[i]),
+      ajouter("facteurs", cbind(long_cellules(PORTEURS_COMPARAISON[["table_comparaison"]], p$table[i],
+                                              p$sexe_table[i], p$decalages[i]),
                                 data.frame(facteur = tableau(b$val), dernier_age_valeur = b$L[ik],
                                            age_fin_table = NA_integer_, survie_derniere = b$survie[ik],
                                            tronquee = b$tronquee[cbind(ik, ij)])))
       ajouter("esperances", data.frame(porteur = PORTEURS_COMPARAISON[["table_comparaison"]], comparaison = id,
-                                       table = p$table[i],
+                                       table = p$table[i], sexe_table = p$sexe_table[i],
+                                       decalages = p$decalages[i],
                                        generation = cel$generation, annee = cel$annee, age = cel$age,
                                        esperance_vie_abregee = b$e, esperance_vie_complete = b$eo,
                                        stringsAsFactors = FALSE))
-      ajouter("ecarts", cbind(long_cellules(PORTEURS_COMPARAISON[["table_comparaison"]], p$table[i]),
+      ajouter("ecarts", cbind(long_cellules(PORTEURS_COMPARAISON[["table_comparaison"]], p$table[i],
+                                            p$sexe_table[i], p$decalages[i]),
                               data.frame(facteur_experience = tableau(fA$val), facteur_comparaison = tableau(b$val),
                                          ecart = tableau(fA$val) - tableau(b$val),
                                          rapport = rapport_facteurs(tableau(fA$val), tableau(b$val)),
                                          ordre_fenetre = fen[[m]]$etat[ikj], fenetre_debut = fen[[m]]$debut[ikj],
                                          fenetre_fin = fen[[m]]$fin[ikj], table_extremum = NA_character_,
+                                         sexe_table_extremum = NA_character_, decalages_extremum = NA_character_,
                                          ex_aequo = NA, stringsAsFactors = FALSE)))
     }
     if (multiple) {
@@ -5151,7 +5175,8 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
       em <- matrix(unlist(lapply(fB, `[[`, "e")), ncol = length(li))
       eom <- matrix(unlist(lapply(fB, `[[`, "eo")), ncol = length(li))
       ajouter("esperances", data.frame(porteur = PORTEURS_COMPARAISON[["conjonction"]], comparaison = id,
-                                       table = NA_character_,
+                                       table = NA_character_, sexe_table = NA_character_,
+                                       decalages = NA_character_,
                                        generation = cel$generation, annee = cel$annee, age = cel$age,
                                        esperance_vie_abregee = apply(em, 1L, extremum),
                                        esperance_vie_complete = apply(eom, 1L, extremum), stringsAsFactors = FALSE))
@@ -5162,7 +5187,9 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
                               data.frame(facteur_experience = tableau(fA$val), facteur_comparaison = fc,
                                          ecart = tableau(fA$val) - fc, rapport = rapport_facteurs(tableau(fA$val), fc),
                                          ordre_fenetre = etat_c, fenetre_debut = cel$age[ik], fenetre_fin = fin_c,
-                                         table_extremum = p$table[li][rang_ext], ex_aequo = ex,
+                                         table_extremum = p$table[li][rang_ext],
+                                         sexe_table_extremum = p$sexe_table[li][rang_ext],
+                                         decalages_extremum = p$decalages[li][rang_ext], ex_aequo = ex,
                                          stringsAsFactors = FALSE)))
     }
     seg <- v[r[1L], cles, drop = FALSE]

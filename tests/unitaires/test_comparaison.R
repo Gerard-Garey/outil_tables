@@ -718,7 +718,7 @@ verifier("T11 rapport : qx en structure seule (CHEMINS_STRUCTURE_SEULE ; ligne e
     fixes = all(vapply(c("comparaison_portee", "comparaison_rente_viagere", "comparaison_informative", "comparaison_ordre",
                          "comparaison_r1", "comparaison_qx_structure", "comparaison_convention_age", "comparaison_statuts"),
                        function(k) grepl(esc(M[[k]]), HE, fixed = TRUE), NA)),
-    ma = grepl(paste0("Comparaison &quot;H_rente&quot;, table de comparaison de clé &quot;tgf&quot; : ",
+    ma = grepl(paste0("Comparaison &quot;H_rente&quot;, table de comparaison de clé &quot;tgf&quot;, sexe lu dans la table &quot;F&quot; : ",
                       esc("table de comparaison d'un autre sexe que le segment : elle est désignée pour les contrats de rente viagère concernant les assurés de l'autre sexe (arrêté du 1er août 2006, art. 2)")),
                HE, fixed = TRUE),
     mb = grepl(esc("table de comparaison d'un autre sexe que le segment : elle est désignée pour les contrats autres que de rente viagère concernant les assurés de l'autre sexe (arrêté du 20 décembre 2005, art. 5)"),
@@ -741,11 +741,11 @@ verifier("T7 mentions par ligne (texte mot pour mot) : décalages non appliqués
   k <- modifier(COMP, comparaison = c("vie", "rente"), nature = c("autre_cas_de_vie", "rente_viagere"), sexe_table = c("H", "F"),
                 cle_sexe = c("F", "F"))
   h <- html(construire(plan_c(k)))
-  grepl(paste0("Comparaison &quot;vie&quot;, table de comparaison de clé &quot;cmp&quot; : ",
+  grepl(paste0("Comparaison &quot;vie&quot;, table de comparaison de clé &quot;cmp&quot;, sexe lu dans la table &quot;H&quot; : ",
                esc("décalages d'âge de A132-18, huitième alinéa, non appliqués ; comparaison informative")), h, fixed = TRUE) &&
-    grepl(paste0("Comparaison &quot;vie&quot;, table de comparaison de clé &quot;cmp&quot; : ",
+    grepl(paste0("Comparaison &quot;vie&quot;, table de comparaison de clé &quot;cmp&quot;, sexe lu dans la table &quot;H&quot; : ",
                  esc("table de comparaison déclarée d'un autre sexe que le segment")), h, fixed = TRUE) &&
-    !grepl(paste0("Comparaison &quot;rente&quot;, table de comparaison de clé &quot;cmp&quot; : ",
+    !grepl(paste0("Comparaison &quot;rente&quot;, table de comparaison de clé &quot;cmp&quot;, sexe lu dans la table &quot;F&quot; : ",
                   esc("table de comparaison déclarée d'un autre sexe que le segment")), h, fixed = TRUE) &&
     grepl(esc(M[["comparaison_importee"]]), h, fixed = TRUE)
 })
@@ -766,13 +766,15 @@ verifier("T11 bis mentions comparaison_conjonction (une valeur TRUE de la colonn
     texte = identical(M[["comparaison_conjonction"]], paste0(
       "Conjonction (colonne conjonction de etapes/comparaison/resultat/comparaisons ; lignes de porteur conjonction) : ",
       "maximum des facteurs de rente par cellule et minimum des q_x par âge sous les natures en cas de vie, l'inverse ",
-      "sous la nature décès, chacun avec la table qui l'atteint ; le facteur de la conjonction est l'extremum des ",
+      "sous la nature décès, chacun avec la ligne de comparaison qui l'atteint (clé de table, sexe lu et décalages : ",
+      "colonnes table_extremum, sexe_table_extremum et decalages_extremum de etapes/comparaison/resultat/qx et de ",
+      "etapes/comparaison/resultat/ecarts) ; le facteur de la conjonction est l'extremum des ",
       "facteurs, jamais le facteur de q_x extrêmes ; sans verdict : pour une table d'expérience sans distinction de ",
       "sexe, aucun texte ne désigne la table appropriée d'une table certifiée non sexuée ; pour une table ",
       "d'expérience d'un sexe, la conjonction est informative. L'état de l'ordre de la conjonction agrège, âge par ",
       "âge, les états des comparaisons deux à deux : rupture si l'un est en rupture, sinon ordre si l'un est en ",
       "ordre, sinon sans valeur ; sa marque « q = 1 implicite (R1) » vient des seules comparaisons deux à deux qui ",
-      "déterminent cet état, non de la table qui atteint l'extremum des q_x.")) &&
+      "déterminent cet état, non de la ligne qui atteint l'extremum des q_x.")) &&
       grepl(paste0("son facteur est la rente tronquée au dernier âge à valeur (âge qui suit le dernier q_x de la ",
                    "table, dont la survie est connue), terme compris,"), M[["comparaison_r1"]], fixed = TRUE),
     synthetique = grepl(esc(M[["comparaison_synthetique"]]), hs, fixed = TRUE) &&
@@ -782,9 +784,13 @@ verifier("T11 bis mentions comparaison_conjonction (une valeur TRUE de la colonn
 })
 # Mentions des comparaisons de nature rente viagère (décisions du mainteneur
 # du 10/12/2026, M891 à M893, M897 ; textes de regulatory-approfondi visés par
-# actuary et regulatory) : valeurs écrites à la main (textes, choix).
-ligne_h <- function(comparaison, cle, texte)
-  paste0("Comparaison &quot;", comparaison, "&quot;, table de comparaison de clé &quot;", cle, "&quot; : ", esc(texte))
+# actuary et regulatory) : valeurs écrites à la main (textes, choix). Une
+# mention de ligne cite la clé naturelle de la ligne (constat F1 de la revue
+# finale) : comparaison, clé de table, sexe lu, décalages s'ils sont appliqués.
+ligne_h <- function(comparaison, cle, sexe, texte, decalages = NULL)
+  paste0("Comparaison &quot;", comparaison, "&quot;, table de comparaison de clé &quot;", cle,
+         "&quot;, sexe lu dans la table &quot;", sexe, "&quot;",
+         if (!is.null(decalages)) paste0(", décalages appliqués &quot;", esc(decalages), "&quot;"), " : ", esc(texte))
 verifier("mentions rente viagère (texte mot pour mot, M891 à M893, M897) : comparaison_rente_viagere, comparaison_provisions, comparaison_table_unique et les quatre mentions de ligne comparaison_rente_*", {
   tous(list(
     a = identical(M[["comparaison_rente_viagere"]], paste0(
@@ -874,8 +880,8 @@ verifier("mentions rente viagère (choix par domaine, M891, M893) : tarif seul -
   tous(list(
     tarif = grepl(a, ht, fixed = TRUE) && !grepl(b, ht, fixed = TRUE),
     provisions = grepl(b, hp, fixed = TRUE) && !grepl(a, hp, fixed = TRUE),
-    ligne_provisions = grepl(ligne_h("H_rente", "cmp", M[["comparaison_rente_non_homologuee"]]), hp, fixed = TRUE) &&
-      grepl(ligne_h("F_rente", "cmp", M[["comparaison_rente_non_homologuee"]]), hp, fixed = TRUE),
+    ligne_provisions = grepl(ligne_h("H_rente", "cmp", "H", M[["comparaison_rente_non_homologuee"]]), hp, fixed = TRUE) &&
+      grepl(ligne_h("F_rente", "cmp", "F", M[["comparaison_rente_non_homologuee"]]), hp, fixed = TRUE),
     deux = grepl(a, hd, fixed = TRUE) && grepl(b, hd, fixed = TRUE)))
 })
 verifier("mentions de ligne rente viagère (M897), une comparaison par table (segment H, tarif) : table unique 2024 -> comparaison_rente_table_unique ; TGH05 (rente_viagere_2006) -> aucune ; TH 00-02 (autres_contrats_2005) et TD 88-90 (sans désignation) -> leur mention ; importée et synthétique -> comparaison_rente_non_homologuee ; texte C écrit ; mentions de ligne après C, dans l'ordre des lignes de tables", {
@@ -893,11 +899,11 @@ verifier("mentions de ligne rente viagère (M897), une comparaison par table (se
   x <- construire(plan_c(k), tables = tb)
   if (inherits(x, "refus_tablexp")) return(conditionMessage(x))
   h <- html(x)
-  attendues <- c(ligne_h("c_tu", "tu", M[["comparaison_rente_table_unique"]]),
-                 ligne_h("c_th", "th", M[["comparaison_rente_autres_contrats_2005"]]),
-                 ligne_h("c_td", "td", M[["comparaison_rente_sans_designation"]]),
-                 ligne_h("c_cmp", "cmp", M[["comparaison_rente_non_homologuee"]]),
-                 ligne_h("c_syn", "syn", M[["comparaison_rente_non_homologuee"]]))
+  attendues <- c(ligne_h("c_tu", "tu", "ensemble", M[["comparaison_rente_table_unique"]]),
+                 ligne_h("c_th", "th", "H", M[["comparaison_rente_autres_contrats_2005"]]),
+                 ligne_h("c_td", "td", "ensemble", M[["comparaison_rente_sans_designation"]]),
+                 ligne_h("c_cmp", "cmp", "H", M[["comparaison_rente_non_homologuee"]]),
+                 ligne_h("c_syn", "syn", "H", M[["comparaison_rente_non_homologuee"]]))
   pos <- vapply(attendues, function(t) regexpr(t, h, fixed = TRUE)[[1L]], 0L, USE.NAMES = FALSE)
   tb_r <- x$etapes$comparaison$resultat$tables
   tous(list(
@@ -917,9 +923,9 @@ verifier("mentions de ligne rente viagère (M897) : place avant les lignes de d�
   x <- construire(plan_c(k))
   if (inherits(x, "refus_tablexp")) return(conditionMessage(x))
   h <- html(x)
-  p <- vapply(c(ligne_h("r", "cmp", M[["comparaison_rente_non_homologuee"]]),
-                ligne_h("v", "cmp", M[["comparaison_decalages_non_appliques"]]),
-                ligne_h("r", "cmp", M[["comparaison_sexe_sans_designation"]])),
+  p <- vapply(c(ligne_h("r", "cmp", "F", M[["comparaison_rente_non_homologuee"]]),
+                ligne_h("v", "cmp", "H", M[["comparaison_decalages_non_appliques"]]),
+                ligne_h("r", "cmp", "F", M[["comparaison_sexe_sans_designation"]])),
               function(t) regexpr(t, h, fixed = TRUE)[[1L]], 0L, USE.NAMES = FALSE)
   tous(list(
     sexe = identical(x$etapes$comparaison$resultat$tables$sexe_concordant, c(FALSE, TRUE)),
@@ -945,6 +951,158 @@ verifier("mentions rente viagère (M891) : table d'expérience sans distinction 
     a = grepl(esc(M[["comparaison_rente_viagere"]]), h, fixed = TRUE) &&
       !grepl(esc(M[["comparaison_provisions"]]), h, fixed = TRUE),
     sans_ligne = !grepl("Comparaison &quot;u&quot;", h, fixed = TRUE)))
+})
+# --- E bis. clé naturelle des lignes de comparaison (constat F1 de la revue finale) --
+# Deux lignes d'une comparaison peuvent citer la même clé de table et ne
+# différer que par sexe_table ou decalages (CLE_LIGNE_COMPARAISON, M885) :
+# qx, ordre_synthese, facteurs, esperances et ecarts portent sexe_table et
+# decalages après table ; sous la conjonction, qx et ecarts désignent la
+# ligne qui atteint l'extremum par table_extremum, sexe_table_extremum et
+# decalages_extremum (spécification d'actuary-approfondi, voie (a)).
+ELEMENTS_LIGNE <- c("qx", "ordre_synthese", "facteurs", "esperances", "ecarts")
+ORDRES_F1 <- list(
+  qx = c("porteur", "comparaison", "table", "sexe_table", "decalages", "generation", "age", "qx_experience",
+         "etat_experience", "qx_comparaison", "age_lu", "ecart", "etat_ordre", "r1_implicite_experience",
+         "r1_implicite_comparaison", "table_extremum", "sexe_table_extremum", "decalages_extremum", "ex_aequo"),
+  ordre_synthese = c("porteur", "comparaison", "table", "sexe_table", "decalages", "generation", "age_debut",
+                     "dernier_age_ordre", "nombre_ruptures", "premier_age_defaut", "dernier_age_defaut",
+                     "age_debut_zone_fermee", "age_fin_table_experience", "ordre_tenu_a_partir_de", "rupture_r1"),
+  facteurs = c("porteur", "comparaison", "table", "sexe_table", "decalages", "generation", "annee", "age", "duree",
+               "taux", "facteur", "dernier_age_valeur", "age_fin_table", "survie_derniere", "tronquee"),
+  esperances = c("porteur", "comparaison", "table", "sexe_table", "decalages", "generation", "annee", "age",
+                 "esperance_vie_abregee", "esperance_vie_complete"),
+  ecarts = c("porteur", "comparaison", "table", "sexe_table", "decalages", "generation", "annee", "age", "duree",
+             "taux", "facteur_experience", "facteur_comparaison", "ecart", "rapport", "ordre_fenetre", "fenetre_debut",
+             "fenetre_fin", "table_extremum", "sexe_table_extremum", "decalages_extremum", "ex_aequo"))
+# Colonnes d'identification d'une ligne de chaque élément (clé naturelle et
+# cellule ou âge).
+ID_F1 <- list(qx = c(ORDRES_F1$qx[1:6], "age"), ordre_synthese = ORDRES_F1$ordre_synthese[1:6],
+              facteurs = ORDRES_F1$facteurs[1:10], esperances = ORDRES_F1$esperances[1:8],
+              ecarts = ORDRES_F1$ecarts[1:10])
+# Même table TH 00-02, même sexe lu, sans puis avec décalages (segment F,
+# autre_cas_de_vie) ; chaque ligne exécutée seule.
+TH_F1 <- list(tv = T_HF, th = T_TH)
+K_F1 <- modifier(COMP, comparaison = c("F_vie", "F_vie"), cle_sexe = c("F", "F"), nature = rep("autre_cas_de_vie", 2L),
+                 table = c("th", "th"), sexe_table = c("H", "H"), decalages = c("aucun", DEC_TH), durees = numeric(0))
+seule_f1 <- function(k, i) { for (n in c("comparaison", "cle_sexe", "nature", "domaine", "table", "sexe_table", "decalages"))
+  k[[n]] <- k[[n]][i]; k }
+X_F1 <- construire(plan_c(K_F1), tables = TH_F1)
+lignes_de <- function(d, k) { d <- d[k, , drop = FALSE]; rownames(d) <- NULL; d }
+verifier("F1-a (identité exacte) même clé de table TH 00-02, même sexe lu H, décalages « aucun » puis TH 00-02 : (i) aucune ligne en double sur les colonnes d'identification de qx, ordre_synthese, facteurs, esperances et ecarts ; (ii) lignes de chaque ligne de comparaison identical() à celles de la ligne exécutée seule (qx : aux âges de la ligne seule ; âges au-delà sans valeur) ; (iii) ecarts, conjonction : la ligne désignée par (table_extremum, sexe_table_extremum, decalages_extremum) porte le facteur_comparaison de la conjonction ; (iv) rapport : deux paragraphes de sexe distincts, décalages cités sur le seul second", {
+  if (inherits(X_F1, "refus_tablexp")) return(conditionMessage(X_F1))
+  r <- X_F1$etapes$comparaison$resultat
+  seuls <- lapply(1:2, function(i) construire(plan_c(seule_f1(K_F1, i)), tables = TH_F1)$etapes$comparaison$resultat)
+  doubles <- vapply(ELEMENTS_LIGNE, function(el) {
+    if (!all(ID_F1[[el]] %in% names(r[[el]]))) return(NA)
+    anyDuplicated(r[[el]][ID_F1[[el]]]) > 0L
+  }, NA)
+  identiques <- vapply(ELEMENTS_LIGNE, function(el) all(vapply(1:2, function(i) {
+    d <- r[[el]]; s1 <- seuls[[i]][[el]]
+    if (!all(c("sexe_table", "decalages") %in% names(d))) return(FALSE)
+    a <- lignes_de(d, d$porteur == "table_comparaison" & d$decalages %in% K_F1$decalages[i])
+    b <- lignes_de(s1, s1$porteur == "table_comparaison")
+    # qx : grille d'âges des lignes deux à deux d'une comparaison à plusieurs
+    # lignes prolongée jusqu'au dernier âge de la plus longue (mesuré : 3 âges
+    # de plus, 111 à 113, pour la ligne sans décalages), sans valeur.
+    sup <- if (el == "qx") !(a$age %in% b$age) else rep(FALSE, nrow(a))
+    nrow(a) > 0L && identical(lignes_de(a, !sup), b) &&
+      all(a$etat_ordre[sup] == "sans_valeur") && all(is.na(a$qx_comparaison[sup]))
+  }, NA)), NA)
+  e <- r$ecarts
+  ec <- e[e$porteur %in% "conjonction", ]
+  cellule <- c("generation", "annee", "age", "duree", "taux")
+  designee <- if (!all(c("sexe_table_extremum", "decalages_extremum") %in% names(ec)) || !nrow(ec)) FALSE else
+    all(vapply(seq_len(nrow(ec)), function(z) {
+      k <- which(e$porteur == "table_comparaison" & e$table == ec$table_extremum[z] &
+                   e$sexe_table == ec$sexe_table_extremum[z] & e$decalages == ec$decalages_extremum[z] &
+                   vapply(seq_len(nrow(e)), function(w) identical(unname(as.list(e[w, cellule])), unname(as.list(ec[z, cellule]))), NA))
+      length(k) == 1L && identical(e$facteur_comparaison[k], ec$facteur_comparaison[z])
+    }, NA))
+  h <- html(X_F1)
+  t_sexe <- M[["comparaison_sexe_autres_contrats_2005"]]
+  p1 <- ligne_h("F_vie", "th", "H", t_sexe); p2 <- ligne_h("F_vie", "th", "H", t_sexe, decalages = DEC_TH)
+  tous(list(
+    doubles = if (any(is.na(doubles) | doubles)) paste("en double ou colonnes absentes :", paste(ELEMENTS_LIGNE[is.na(doubles) | doubles], collapse = ", ")) else TRUE,
+    identiques = if (!all(identiques)) paste("différent de la ligne seule :", paste(ELEMENTS_LIGNE[!identiques], collapse = ", ")) else TRUE,
+    designee = designee,
+    rapport = p1 != p2 && identical(lengths(regmatches(h, gregexpr(p1, h, fixed = TRUE))), 1L) &&
+      grepl(p2, h, fixed = TRUE)))
+})
+verifier("F1-b (valeur calculée à la main, cas M871) table d'expérience sans distinction de sexe (étape table_unique) face à la table importée cmp lue aux sexes H et F, une seule comparaison de rente viagère : deux lignes table_comparaison d'ordre_synthese, sexe_table H et F ; conjonction des q_x : sexe_table_extremum celui de la ligne dont qx_comparaison égale la conjonction (F : q_ref(0,9) < q_ref(1,5), minimum sous rente viagère) ; deux paragraphes comparaison_rente_non_homologuee, sexe lu « H » et « F » ; aucune mention de sexe", {
+  k <- list(comparaison = c("u", "u"), cle_sexe = character(0), cle_segment = character(0),
+            nature = rep("rente_viagere", 2L), domaine = rep("tarif", 2L), table = c("cmp", "cmp"),
+            sexe_table = c("H", "F"), decalages = rep("aucun", 2L), cellules_tarif = "ages", ages_tarif = c(60, 65),
+            taux_tarif = 0.02, cellules_provisions = "aucune", convention_paiement = "echu", durees = 10)
+  p <- plan_c(k, fermeture = modifier(FERM, age_fin_table = c(110, 110)))
+  e <- p$etapes
+  p$etapes <- c(e[setdiff(names(e), "comparaison")],
+                list(table_unique = list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.6,
+                                         provenance_poids_hommes = "choix de l'entreprise")),
+                e["comparaison"])
+  x <- tryCatch(construire(p), refus_tablexp = function(r) r)
+  if (inherits(x, "refus_tablexp")) return(paste("plan refusé :", conditionMessage(x)))
+  r <- x$etapes$comparaison$resultat
+  s <- r$ordre_synthese; q <- r$qx
+  if (!all(c("sexe_table", "sexe_table_extremum") %in% c(names(s), names(q)))) return("colonnes sexe_table ou sexe_table_extremum absentes")
+  qc <- q[q$porteur == "conjonction" & !is.na(q$table_extremum), ]
+  extremum <- vapply(seq_len(nrow(qc)), function(z) {
+    k <- which(q$porteur == "table_comparaison" & q$age == qc$age[z] & q$sexe_table == qc$sexe_table_extremum[z])
+    length(k) == 1L && identical(q$qx_comparaison[k], qc$qx_comparaison[z])
+  }, NA)
+  h <- html(x)
+  sexes_m <- unlist(M[grep("^comparaison_sexe_", names(M))])
+  tous(list(
+    sans_sexe = !("sexe" %in% x$table$cles) && identical(r$tables$sexe_concordant, c(NA, NA)),
+    synthese = identical(s$sexe_table[s$porteur == "table_comparaison"], c("H", "F")) &&
+      identical(s$table[s$porteur == "table_comparaison"], c("cmp", "cmp")),
+    extremum = nrow(qc) > 0L && all(extremum) && identical(unique(qc$sexe_table_extremum), "F"),
+    paragraphes = grepl(ligne_h("u", "cmp", "H", M[["comparaison_rente_non_homologuee"]]), h, fixed = TRUE) &&
+      grepl(ligne_h("u", "cmp", "F", M[["comparaison_rente_non_homologuee"]]), h, fixed = TRUE),
+    aucune_sexe = !any(vapply(sexes_m, function(t) grepl(esc(t), h, fixed = TRUE), NA))))
+})
+verifier("F1-c (valeur calculée à la main) ex aequo entre deux lignes de même clé de table : table importée « z » aux sexes H et F de q identiques, lignes sexe_table F puis H : conjonction (qx et ecarts) table_extremum « z », sexe_table_extremum « F » (première ligne du plan), decalages_extremum « aucun », ex_aequo TRUE", {
+  q <- c(0.05, 0.6, 0.6)
+  tz <- table_reference(data.frame(age = rep(60:62, 2L), sexe = rep(c("H", "F"), each = 3L), qx = c(q, q)),
+                        "Z", "importee", "écrite à la main")
+  p <- modifier(p_fab(c("z", "z")), sexe_table = c("F", "H"))
+  r <- CC(finale_fab(c(0.1, 0.1, 0.1), 60), list(z = tz), list(), list(z = tablexp:::element_table_fiche(tz)), NULL, p,
+          "dernier_anniversaire")$resultat
+  qc <- r$qx[r$qx$porteur == "conjonction" & !is.na(r$qx$table_extremum), ]
+  ec <- r$ecarts[r$ecarts$porteur == "conjonction", ]
+  ok <- function(d) nrow(d) > 0L && all(d$table_extremum == "z") && identical(unique(d$sexe_table_extremum), "F") &&
+    identical(unique(d$decalages_extremum), "aucun") && all(d$ex_aequo)
+  tous(list(qx = isTRUE(ok(qc)), ecarts = isTRUE(ok(ec))))
+})
+# Invariants sur trois résultats : XE (conjonction, décalages), X_F1 (même
+# clé de table) et X1 (sans conjonction).
+verifier("F1-d (invariants de type et de NA) sexe_table et decalages character dans les cinq éléments, NA exactement sous les porteurs table_experience et conjonction, sinon identical() aux colonnes de tables de la ligne ; « aucun » recopié ; colonnes d'extremum de qx et ecarts character, NA ensemble, renseignées exactement sur les lignes de conjonction dont table_extremum l'est, et désignant une ligne de tables", {
+  un <- function(r, nom) {
+    tb <- r$tables
+    cle_tb <- paste(tb$comparaison, tb$table, tb$sexe_table, tb$decalages, sep = "\r")
+    res <- vapply(ELEMENTS_LIGNE, function(el) {
+      d <- r[[el]]
+      if (!all(c("sexe_table", "decalages") %in% names(d))) return(FALSE)
+      tc <- d$porteur == "table_comparaison"
+      base <- is.character(d$sexe_table) && is.character(d$decalages) &&
+        identical(is.na(d$sexe_table), !tc) && identical(is.na(d$decalages), !tc) && identical(is.na(d$table), !tc) &&
+        all(paste(d$comparaison, d$table, d$sexe_table, d$decalages, sep = "\r")[tc] %in% cle_tb)
+      if (!el %in% c("qx", "ecarts")) return(base)
+      if (!all(c("sexe_table_extremum", "decalages_extremum") %in% names(d))) return(FALSE)
+      na3 <- cbind(is.na(d$table_extremum), is.na(d$sexe_table_extremum), is.na(d$decalages_extremum))
+      renseigne <- !na3[, 1L]
+      base && is.character(d$sexe_table_extremum) && is.character(d$decalages_extremum) &&
+        all(na3[, 1L] == na3[, 2L] & na3[, 1L] == na3[, 3L]) && !any(renseigne & d$porteur != "conjonction") &&
+        all(paste(d$comparaison, d$table_extremum, d$sexe_table_extremum, d$decalages_extremum, sep = "\r")[renseigne] %in% cle_tb)
+    }, NA)
+    if (all(res)) TRUE else paste(nom, ":", paste(ELEMENTS_LIGNE[!res], collapse = ", "))
+  }
+  tous(list(xe = un(RE, "XE"), f1 = un(X_F1$etapes$comparaison$resultat, "X_F1"), x1 = un(R1_, "X1"),
+            aucun = "aucun" %in% RE$qx$decalages && DEC_TH %in% RE$qx$decalages))
+})
+verifier("F1-e (valeur écrite à la main) ordre exact des colonnes de qx (19), ordre_synthese (15), facteurs (15), esperances (10) et ecarts (21) : sexe_table et decalages juste après table ; colonnes d'extremum après table_extremum", {
+  k <- vapply(ELEMENTS_LIGNE, function(el) identical(names(RE[[el]]), ORDRES_F1[[el]]), NA)
+  tous(list(ordres = if (all(k)) TRUE else paste("ordre différent :", paste(ELEMENTS_LIGNE[!k], collapse = ", ")),
+            longueurs = identical(lengths(ORDRES_F1, use.names = FALSE), c(19L, 15L, 15L, 10L, 21L))))
 })
 verifier("T11 aucun nom de table du catalogue écrit dans R/validation.R ni R/rapport.R (grep des noms de DECLARATIONS_TABLES_EMBARQUEES et DECLARATIONS_DECALAGES_EMBARQUES ; ADR 0023, point 12)", {
   noms <- c(tablexp:::DECLARATIONS_TABLES_EMBARQUEES$nom, tablexp:::DECLARATIONS_DECALAGES_EMBARQUES$nom)

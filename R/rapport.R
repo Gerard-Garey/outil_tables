@@ -2622,16 +2622,22 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   comparaison_synthetique = paste(
     "Table de comparaison de statut synthetique (colonne statut de etapes/comparaison/resultat/tables) :",
     "table simulée, non homologuée, restituée comme telle."),
+  # Texte écrit entièrement en échappements \u : un littéral qui mêle un
+  # caractère non ASCII écrit et un échappement \u est altéré (« <U+00E9> »)
+  # par une installation sous la locale C (mesuré par
+  # tests/controles/locale_c.R, rapports de R23 et R24).
   comparaison_conjonction = paste(
     "Conjonction (colonne conjonction de etapes/comparaison/resultat/comparaisons ; lignes de porteur",
-    "conjonction) : maximum des facteurs de rente par cellule et minimum des q_x par âge sous les natures en",
-    "cas de vie, l'inverse sous la nature décès, chacun avec la table qui l'atteint ; le facteur de la",
-    "conjonction est l'extremum des facteurs, jamais le facteur de q_x extrêmes ; sans verdict : pour une table",
-    "d'expérience sans distinction de sexe, aucun texte ne désigne la table appropriée d'une table certifiée non",
-    "sexuée ; pour une table d'expérience d'un sexe, la conjonction est informative. L'état de l'ordre de la",
-    "conjonction agrège, âge par âge, les états des comparaisons deux à deux : rupture si l'un est en rupture,",
-    "sinon ordre si l'un est en ordre, sinon sans valeur ; sa marque « q = 1 implicite (R1) » vient des seules",
-    "comparaisons deux à deux qui déterminent cet état, non de la table qui atteint l'extremum des q_x."),
+    "conjonction) : maximum des facteurs de rente par cellule et minimum des q_x par \u00e2ge sous les natures en",
+    "cas de vie, l'inverse sous la nature d\u00e9c\u00e8s, chacun avec la ligne de comparaison qui l'atteint (cl\u00e9 de",
+    "table, sexe lu et d\u00e9calages : colonnes table_extremum, sexe_table_extremum et decalages_extremum de",
+    "etapes/comparaison/resultat/qx et de etapes/comparaison/resultat/ecarts) ; le facteur de la",
+    "conjonction est l'extremum des facteurs, jamais le facteur de q_x extr\u00eames ; sans verdict : pour une table",
+    "d'exp\u00e9rience sans distinction de sexe, aucun texte ne d\u00e9signe la table appropri\u00e9e d'une table certifi\u00e9e non",
+    "sexu\u00e9e ; pour une table d'exp\u00e9rience d'un sexe, la conjonction est informative. L'\u00e9tat de l'ordre de la",
+    "conjonction agr\u00e8ge, \u00e2ge par \u00e2ge, les \u00e9tats des comparaisons deux \u00e0 deux : rupture si l'un est en rupture,",
+    "sinon ordre si l'un est en ordre, sinon sans valeur ; sa marque \u00ab q = 1 implicite (R1) \u00bb vient des seules",
+    "comparaisons deux \u00e0 deux qui d\u00e9terminent cet \u00e9tat, non de la ligne qui atteint l'extremum des q_x."),
   comparaison_table_unique = paste(
     "Table de comparaison à règle propre table_unique (colonne regle_comparaison de",
     "etapes/comparaison/resultat/tables) : admise pour la seule nature rente viagère et le seul domaine des",
@@ -2668,6 +2674,8 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   comparaison_sexe_sans_designation = "table de comparaison déclarée d'un autre sexe que le segment",
   comparaison_ligne_1 = "Comparaison ",
   comparaison_ligne_2 = ", table de comparaison de clé ",
+  comparaison_ligne_sexe = ", sexe lu dans la table ",
+  comparaison_ligne_decalages = ", d\u00e9calages appliqu\u00e9s ",
   comparaison_ligne_3 = " : ",
   comparaison_statuts = paste(
     "Statuts des grandeurs (E2.20) : etapes/comparaison/resultat/statuts. Le rapport des facteurs n'est pas",
@@ -3406,7 +3414,11 @@ corps_section <- function(x, k, m) {
 # ou sans désignation ; sinon (importee, synthetique) : table non
 # homologuée ; puis, par ligne, décalages non appliqués (nature
 # autre_cas_de_vie) et sexe non concordant (texte selon la désignation
-# déclarée au catalogue) ; renvoi aux statuts.
+# déclarée au catalogue) ; renvoi aux statuts. Une mention de ligne cite la
+# clé naturelle de la ligne (CLE_LIGNE_COMPARAISON, M885 ; constat F1 de la
+# revue finale) : comparaison, clé de table, sexe lu (sexe_table, toujours)
+# et décalages (decalages, si decalages_appliques vaut TRUE), par lecture de
+# valeurs, sans recherche de doublons ni tri au rendu (ADR 0012, point 2.2).
 mentions_comparaison <- function(x, m) {
   r <- lire_chemin(x, c("etapes", "comparaison", "resultat"))$valeur
   cp <- lire_champ(r, "comparaisons"); tb <- lire_champ(r, "tables")
@@ -3415,6 +3427,11 @@ mentions_comparaison <- function(x, m) {
   ligne <- function(k, texte)
     paragraphe(m[["comparaison_ligne_1"]], texte_valeurs(.subset2(tb, "comparaison")[k], joindre_chemin(ch, "comparaison"))$texte,
                m[["comparaison_ligne_2"]], texte_valeurs(.subset2(tb, "table")[k], joindre_chemin(ch, "table"))$texte,
+               m[["comparaison_ligne_sexe"]],
+               texte_valeurs(.subset2(tb, "sexe_table")[k], joindre_chemin(ch, "sexe_table"))$texte,
+               if (.subset2(tb, "decalages_appliques")[k])
+                 paste0(m[["comparaison_ligne_decalages"]],
+                        texte_valeurs(.subset2(tb, "decalages")[k], joindre_chemin(ch, "decalages"))$texte),
                m[["comparaison_ligne_3"]], texte)
   rang <- match(.subset2(tb, "comparaison"), lire_champ(cp, "comparaison"))
   nature_ligne <- natures[rang]
