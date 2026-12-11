@@ -125,9 +125,15 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    138 en tout ; texte de comparaison_conjonction remplacé, « la ligne de
 #    comparaison qui l'atteint » ; les 135 autres entrées inchangées, MD5 sans
 #    les deux ajouts 82d70a9ec6a2be3cdd7352e75c39f84d) :
-#    d1b61ec70fe32cd02117ec2c0c15b0be.
+#    d1b61ec70fe32cd02117ec2c0c15b0be ;
+#  - reporté à la prise d'acte du mainteneur du 11/12/2026 (M901 ; #524 :
+#    parenthèse sur la table d'expérience sans distinction de sexe de
+#    comparaison_rente_viagere et comparaison_provisions remplacée, rédaction
+#    de regulatory ; les 136 autres entrées inchangées, MD5 avec les deux
+#    textes d'avant d1b61ec70fe32cd02117ec2c0c15b0be) :
+#    c2c1fd54afccd53abca1db5256d2c24a.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "d1b61ec70fe32cd02117ec2c0c15b0be"
+MD5_MENTIONS_RAPPORT <- "c2c1fd54afccd53abca1db5256d2c24a"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

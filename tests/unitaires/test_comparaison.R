@@ -784,7 +784,9 @@ verifier("T11 bis mentions comparaison_conjonction (une valeur TRUE de la colonn
 })
 # Mentions des comparaisons de nature rente viagère (décisions du mainteneur
 # du 10/12/2026, M891 à M893, M897 ; textes de regulatory-approfondi visés par
-# actuary et regulatory) : valeurs écrites à la main (textes, choix). Une
+# actuary et regulatory ; parenthèse sur la table d'expérience sans distinction
+# de sexe : rédaction de regulatory, prise d'acte du mainteneur du 11/12/2026,
+# M901) : valeurs écrites à la main (textes, choix). Une
 # mention de ligne cite la clé naturelle de la ligne (constat F1 de la revue
 # finale) : comparaison, clé de table, sexe lu, décalages s'ils sont appliqués.
 ligne_h <- function(comparaison, cle, sexe, texte, decalages = NULL)
@@ -799,9 +801,10 @@ verifier("mentions rente viagère (texte mot pour mot, M891 à M893, M897) : com
       "contrats de rente viagère (valeur rente_viagere_2006 de la colonne designation_sexe de ",
       "etapes/comparaison/resultat/tables : arrêté du 1er août 2006, art. 2), hors des lignes où la colonne ",
       "sexe_concordant vaut FALSE, est une pièce du contrôle de la règle des rentes viagères (A132-18, neuvième ",
-      "alinéa), dont l'appréciation reste au certificateur ; quand la colonne sexe_concordant est sans valeur ",
-      "(table d'expérience sans distinction de sexe), aucun texte ne désigne la table appropriée d'une table ",
-      "certifiée non sexuée, et la comparaison à chaque table déclarée est restituée sans verdict ; toute autre ",
+      "alinéa), dont l'appréciation reste au certificateur ; pour une table d'expérience sans distinction de sexe ",
+      "(colonne sexe_concordant alors sans valeur, comme pour une table de comparaison sans distinction de sexe), ",
+      "aucun texte ne désigne la table appropriée d'une table certifiée non sexuée, et la comparaison à chaque ",
+      "table déclarée est restituée sans verdict ; toute autre ",
       "table de ces comparaisons porte sa propre mention. La règle exclut les contrats relevant du chapitre III ",
       "du titre IV du livre Ier du code des assurances, comme, pour le même objet, A223-8 du code de la mutualité ",
       "(contrats relevant du chapitre II bis du titre II du livre II) et A932-3-11 du code de la sécurité sociale ",
@@ -830,8 +833,9 @@ verifier("mentions rente viagère (texte mot pour mot, M891 à M893, M897) : com
       "rente temporaire ou à annuités garanties, l'ordre des q_x en tient lieu, comme condition suffisante ",
       "(résultat exact), non nécessaire, et pour une rente réversible, l'ordre des q_x, dans le même sens, de la ",
       "comparaison de chacune des deux têtes, sous une même loi de dépendance des deux têtes pour les deux ",
-      "tables (indépendance comprise) ; quand la colonne sexe_concordant est sans valeur (table d'expérience ",
-      "sans distinction de sexe), la comparaison à chaque table déclarée est restituée sans verdict ; l'outil ",
+      "tables (indépendance comprise) ; pour une table d'expérience sans distinction de sexe (colonne ",
+      "sexe_concordant alors sans valeur, comme pour une table de comparaison sans distinction de sexe), la ",
+      "comparaison à chaque table déclarée est restituée sans verdict ; l'outil ",
       "ne connaît pas la nature de l'organisme, que le plan ne déclare pas. Pour les entreprises d'assurance, la ",
       "lecture du règlement ANC n° 2015-11, art. 142-4 (tables homologuées seules, ou aussi une table ",
       "certifiée), n'est pas tranchée, et la comparaison ne la tranche pas ; l'appréciation reste au ",
