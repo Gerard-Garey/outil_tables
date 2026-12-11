@@ -33,7 +33,9 @@ controle <- function(r, module, motif) {
 }
 plan_ag <- function(etapes = NULL, segmentation = "sexe", transition = VD, graine = NULL, convention = "dernier_anniversaire",
                     par_annee = FALSE, exclusions = character(0)) {
-  p <- list(transition = transition, periode = PER, delai_declaration = 0, segmentation = segmentation)
+  p <- list(transition = transition, periode = PER, delai_declaration = 0,
+            segmentation = segmentation,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)))
   if (!is.null(graine)) p$graine <- graine
   p$etapes <- c(list(donnees = list(exclusions = exclusions),
                      exposition = list(convention = convention, par_annee = par_annee)), etapes)
@@ -131,7 +133,7 @@ verifier("calculer_taux_bruts(), seam cellules, exposition initiale seule : bino
 
 # --- C9 : fiche, rejeu, rapport figé ----------------------------------------------
 
-verifier("C9 fiche (valeur écrite à la main) : recette agregats, convention déclarée (native NA, non forcée), unité non_determinee, avertissement_unite = unite_agregat, unité d'exposition et hypothèse de censure déclarées, version 6", {
+verifier("C9 fiche (valeur écrite à la main) : recette agregats, convention déclarée (native NA, non forcée), unité non_determinee, avertissement_unite = unite_agregat, unité d'exposition et hypothèse de censure déclarées, version 7 (#523)", {
   f <- XA$fiche
   identical(f$recette, "agregats") &&
     identical(f$convention, list(demandee = "dernier_anniversaire", native = NA_character_, retenue = "dernier_anniversaire",
@@ -141,7 +143,7 @@ verifier("C9 fiche (valeur écrite à la main) : recette agregats, convention d�
     startsWith(f$avertissement_unite, "Unité d'observation : non déterminée (agrégats") &&
     identical(f$unite_exposition, "déclarée : années de la convention déclarée, définition des jours non vérifiable") &&
     identical(f$hypothese_censure, "traitement des sorties concurrentes fait par le producteur, non vérifiable") &&
-    identical(f$version_fiche, 6L)
+    identical(f$version_fiche, 7L)
 })
 verifier("C9 hypotheses_recette : champ présent sous les agrégats, entre hypothese_censure et hypotheses_brut, data.frame (code, enonce, nature, statut), statut « hypothèse déclarée, non vérifiable par le moteur » ; absent sous les lignes (champ conditionnel)", {
   f <- XA$fiche; h <- f$hypotheses_recette; n <- names(f)
@@ -178,7 +180,7 @@ verifier("C9 rejeu : rejouer_fiche() sur une construction en agrégats -> constr
   sx <- function(x) { x$execution <- NULL; x }
   r <- rejouer_fiche(AGG, lire_fiche(ecrire_fiche(XA$fiche)), tables_reference = list(tv = T_HF))
   identical(sx(r$construction), sx(XA)) && all(r$bilan$verdict[1:8] == "conforme") &&
-    all(r$bilan$verdict[9:13] == "identique")
+    all(r$bilan$verdict[10:14] == "identique")
 })
 verifier("rapport figé sous les agrégats : mention d'unité non déterminée (positionnement, homogeneite, validation), jamais la mention d'unité contrat (avis d'actuary, point 3) ; hypotheses_recette restituée", {
   h <- rawToChar(ecrire_rapport(XA)); Encoding(h) <- "UTF-8"

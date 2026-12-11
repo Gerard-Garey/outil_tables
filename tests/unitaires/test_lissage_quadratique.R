@@ -183,7 +183,9 @@ plan_l <- function(lissage = LISSAGE, convention = "dernier_anniversaire", par_a
   if (!is.null(positionnement)) etapes$positionnement <- positionnement
   list(transition = list(depart = "vivant", arrivee = "deces"),
        periode = list(debut = as.Date("2015-01-01"), fin = as.Date("2024-12-31")), delai_declaration = 0,
-       segmentation = segmentation, etapes = etapes)
+       segmentation = segmentation,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
+       etapes = etapes)
 }
 avec <- function(...) { l <- LISSAGE; v <- list(...); for (n in names(v)) l[n] <- list(v[[n]]); l }
 sans <- function(nom) LISSAGE[setdiff(names(LISSAGE), nom)]

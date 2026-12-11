@@ -320,6 +320,7 @@ VAL <- list(table_reference = "tv", relation_table = "independante", plage_ages 
 plan_p <- function(segmentation = "sexe", convention = "plus_fine", par_annee = FALSE, pos = POS, val = NULL) {
   p <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE, delai_declaration = 0,
             segmentation = segmentation,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
             etapes = list(donnees = list(exclusions = character(0)),
                           exposition = list(convention = convention, par_annee = par_annee)))
   if (!is.null(pos)) p$etapes$positionnement <- pos
@@ -404,7 +405,7 @@ verifier("étape : positionnement et validation sur la même clé -> une seule t
   x0 <- construire_table(JEU, ROLES, plan_p(pos = NULL, val = VAL), tables_reference = list(tv = T_HF))
   identical(names(x1$fiche$tables_reference), "tv") && identical(x1$etapes$validation, x0$etapes$validation) &&
     identical(names(x1$etapes), c("donnees", "exposition", "positionnement", "validation")) &&
-    identical(x1$fiche$version_fiche, 6L)
+    identical(x1$fiche$version_fiche, 7L)
 })
 verifier("étape : clés distinctes pour positionnement et validation -> deux tables dans la fiche", {
   x <- construire_table(JEU, ROLES, plan_p(val = modifyList(VAL, list(table_reference = "autre"))),

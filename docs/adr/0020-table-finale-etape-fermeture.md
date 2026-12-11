@@ -581,3 +581,23 @@ Issues : #461, #449. Décisions : M697, M738, M739. Branche `claude/fermeture-su
 **Effet sur les résultats** : aucun par la présente annotation. Par B53 (*hypothèse*, à mesurer à chaque commit) : R1 à R20 identiques hors `EMPREINTE_CODE`, aucun de leurs plans ne portant l'étape `table_unique`.
 
 Issues : #450, #492 ; #434, #437, #485 (lecteurs à venir de `x$table`, à qui la règle de lecture du point 3.2 est à citer). Décisions : M781, M801 à M803, M807, M809. ADR 0022 ; ADR 0017, 0012, 0005, 0007 et 0016 (annotations du même jour). Branche `claude/table-unique`, PR #493.
+
+## Annotation du 10 décembre 2026 — point 10.1 : argument `duree` de `facteur_rente()` et indicateur de troncature ; point 10.2 : calculs de rente non extraits ; points 3.2 et 11.2 : l'étape `comparaison`, lecteur de `x$table`, titre et mention de la section `table_finale` (ADR 0023, accepté le 10/12/2026 ; #524, #434 ; M873, M878, M885, M887)
+
+Rédigée par `architect-approfondi` le 10/12/2026, à l'acceptation de l'ADR 0023 (M885), étape (0′)(iii) de `claude/comparaison-tables` (B58, PR brouillon #528, tête `d0db47a`), sans commit. Annotation de **constat** ; le texte ci-dessus, annotations comprises, n'est pas réécrit ; noms indicatifs, le nom de l'objet fait foi (M77, (b)). Mise en œuvre par #523 et #524.
+
+(a) **Point 10.1 et troisième annotation du 02/12/2026, (e) : signature.** `facteur_rente(qx, age_min, ages, taux, paiement, duree = NULL)` : `NULL`, rente viagère, chemin de calcul et bits inchangés ; n entier ≥ 1, rente temporaire de n termes (k de 0 à min(n − 1, K) à échoir ; de 1 à min(n, K) échu ; n intervalles au plus en continu). La fonction rend, à côté de `survie_derniere`, l'indicateur de troncature d'une rente temporaire par R1 (réserve R-f d'`actuary-approfondi`). Critère inchangé : une seule définition dans `R/`. Mesure sur prototype à `f056b5a` (ADR 0023, « Contexte ») : `identical()` sous `duree = NULL` ; `identical()` à la somme sur q tronqués sous `duree = n` (918 cas) ; exactement 1 à échoir pour n = 1. Bits du code de `coder` : *hypothèse*, protégée par `tests/unitaires/test_facteur_rente.R` et par R18 à R22.
+
+(b) **Point 10.1 : convention R1 dans la comparaison.** #434 n'ajoute aucune somme : la fonction applique déjà R1 à un vecteur sans q = 1, et `facteur_rente(q)` est `identical()` à `facteur_rente(c(q, 1))` sous les trois conventions (*vérifié* à `d0db47a`, `mesure3.R`, cinq jeux). R1 est appliquée dès le commit de #524, sans refus d'une table non fermée (M887), à une table de comparaison (M873) comme à une table d'expérience non fermée (M878) ; l'état de l'ordre des q_x au dernier âge à valeur s'y lit comme si q valait 1 (ADR 0023, point 5.5).
+
+(c) **Point 10.2 : extraction non faite.** Le point réservait à `claude/marge-comparaison` l'extraction des calculs de rente vers un module propre. Décidé (ADR 0023, points 1.2 et 6.4) : `facteur_rente()` reste dans `fermeture` ; l'étape `comparaison`, du module `validation`, l'appelle par une arête déjà autorisée. La question se reposera si un troisième module l'emploie.
+
+(d) **Point 3.2 : un lecteur de plus.** L'étape `comparaison` reçoit `x$table` en valeur (la table unique sous la combinaison, ADR 0022) et la lit par ses noms (`axes`, `cles`, colonnes de `valeurs`), sans supposer `sexe` parmi les clés ; elle n'y écrit rien (point 2.4 : aucun autre écrivain). Elle restitue l'état de chaque âge de la table d'expérience en regard des q_x comparés (vocabulaire du point 4).
+
+(e) **Point 11.2 : section `table_finale`.** Son titre devient « Table finale » ; la mention fixe « Comparaisons (E2.17) : non produites par cette version » est retirée au commit de #524, la section `etape_comparaison` la remplaçant (ADR 0012, annotation du même jour). Point 11.3 : la mention conditionnée à l'usage déclaré, écartée en B46 faute d'usage (M652, H), n'est pas rouverte par l'ADR 0023 ; elle relève de `claude/marge`.
+
+(f) **Point 12.1 : fiche.** La fermeture n'ajoute toujours aucun champ ; `VERSION_FICHE` passe à 7 pour les champs d'E3.8 et des décalages (ADR 0011, annotation du même jour).
+
+**Effet sur les résultats** : aucun par la présente annotation. Par B58 (*hypothèse*, à mesurer à chaque commit) : valeurs de R18 à R22 identiques au bit (sensibilité, `facteur_rente()` sous `duree = NULL`).
+
+Issues : #524, #434, #432. Décisions M885 à M889 ; M870 à M884. ADR 0023. Branche `claude/comparaison-tables` (B58), PR #528.

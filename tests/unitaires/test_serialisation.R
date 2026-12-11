@@ -36,7 +36,9 @@ ROLES <- c(id_contrat = "contrat", id_tete = "tete", sexe = "sexe", date_naissan
            date_entree = "entree", date_sortie = "sortie", cause_sortie = "cause")
 plan_complet <- function() list(
   transition = list(depart = "vivant", arrivee = "deces"),
-  periode = list(debut = D("2015-01-01"), fin = D("2024-12-31")), delai_declaration = 0, segmentation = "sexe",
+  periode = list(debut = D("2015-01-01"), fin = D("2024-12-31")), delai_declaration = 0,
+  segmentation = "sexe",
+  validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
   etapes = list(donnees = list(exclusions = character(0)),
                 exposition = list(convention = "plus_fine", par_annee = FALSE),
                 brut = list(estimateurs = c("poisson", "binomial", "kaplan_meier"), niveau = 0.95)))
@@ -55,7 +57,7 @@ local({
   l <- lignes_de(o)
   verifier("ecrire_plan : première ligne « tablexp plan 1 », puis en-tête « # clé : valeur », puis corps",
            identical(l[1L], "tablexp plan 1") && startsWith(l[2L], "# ") &&
-             identical(l[match(FALSE, startsWith(l[-1L], "#")) + 1L], "@noms\tcharacter\t5\t\"transition\"\t\"periode\"\t\"delai_declaration\"\t\"segmentation\"\t\"etapes\""))
+             identical(l[match(FALSE, startsWith(l[-1L], "#")) + 1L], "@noms\tcharacter\t6\t\"transition\"\t\"periode\"\t\"delai_declaration\"\t\"segmentation\"\t\"validite_usage\"\t\"etapes\""))
   verifier("ecrire_plan : lignes écrites à la main (Date ISO, double %.17g, character vide, logique)",
            all(c("plan/periode/debut\tDate\t1\t2015-01-01", "periode/debut\tDate\t1\t2015-01-01",
                  "etapes/brut/niveau\tdouble\t1\t0.94999999999999996", "etapes/donnees/exclusions\tcharacter\t0",
@@ -576,17 +578,17 @@ local({
            identical(names(b), c("calculé", "hypothèses", "rejeu")) && !anyDuplicated(unlist(b)))
   verifier("BLOCS_LECTURE_FICHE : affectation validée par actuary le 20/10/2026 (ADR 0011, point 6.5 ; nombre_lignes_exclues après exclusions, #57), ordre des champs compris ; ordre intra-bloc : #64",
            identical(unname(b), list(
-             c("plan", "transition_code", "fin_effective", "unite_observation", "recette", "convention",
+             c("plan", "validite_usage", "transition_code", "fin_effective", "unite_observation", "recette", "convention",
                "unite_exposition", "par_annee"),
              c("exclusions", "nombre_lignes_exclues", "avertissement_unite", "hypothese_censure", "hypotheses_recette",
                "hypotheses_brut", "avertissements"),
              c("version_fiche", "versions", "plateforme", "roles", "provenance", "provenance_mention", "empreintes",
-               "tables_reference", "graine", "graine_mention", "generateur"))))  # tables_reference : #73 ; hypotheses_recette : #169
+               "tables_reference", "decalages_age", "graine", "graine_mention", "generateur"))))  # tables_reference : #73 ; hypotheses_recette : #169 ; validite_usage : #523 ; decalages_age : #524
   o_fiche <- tablexp:::ORDRE_CHAMPS_FICHE
   verifier("#64 : ORDRE_CHAMPS_FICHE, huit blocs dans l'ordre de l'avis d'actuary du 20/10/2026 (étape (1)), sans doublon",
            identical(o_fiche, c("version_fiche", "versions", "plateforme",
                                 "roles", "provenance", "provenance_mention", "empreintes", "tables_reference",
-                                "plan",
+                                "decalages_age", "plan", "validite_usage",
                                 "transition_code", "fin_effective", "unite_observation", "recette", "convention",
                                 "unite_exposition", "par_annee",
                                 "exclusions", "nombre_lignes_exclues",

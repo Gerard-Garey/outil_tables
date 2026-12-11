@@ -515,6 +515,7 @@ RS_E <- c(id_tete = "id_tete", type_ligne = "type_ligne", date_inventaire = "dat
           date_naissance = "date_naissance", date_sortie = "date_sortie", cause_sortie = "cause_sortie")
 PLAN_E <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = PER_E, delai_declaration = 0,
                inventaires = G_E, segmentation = "sexe",
+               validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                etapes = list(donnees = list(exclusions = character(0)),
                              exposition = list(convention = "plus_fine", par_annee = FALSE,
                                                entree_entre_inventaires = "milieu"),
@@ -590,16 +591,17 @@ verifier("provenance k = 2 (identité exacte) : fiche écrite puis relue identic
   identical(lue, X_P2$fiche) &&
     identical(sans_execution(construire_table(EMP_E, lue$roles, lue$plan, lue$provenance)), sans_execution(X_P2))
 })
-verifier("provenance k = 2 (identité exacte) : rejouer_fiche() sur la fiche relue rend la construction identical() hors execution, bilan de 15 lignes sans écart ; ligne 6 et témoin 14 citent chacun des deux fichiers entre guillemets, dans l'ordre", {
+verifier("provenance k = 2 (identité exacte) : rejouer_fiche() sur la fiche relue rend la construction identical() hors execution, bilan de 16 lignes sans écart ; ligne 6 et témoin 15 citent chacun des deux fichiers entre guillemets, dans l'ordre", {
   r <- rejouer_fiche(EMP_E, lire_fiche(ecrire_fiche(X_P2$fiche)))
-  identical(sans_execution(r$construction), sans_execution(X_P2)) && identical(nrow(r$bilan), 15L) &&
-    identical(r$bilan$verdict, c(rep("conforme", 8L), rep("identique", 5L), "non vérifiée", "identique")) &&
+  identical(sans_execution(r$construction), sans_execution(X_P2)) && identical(nrow(r$bilan), 16L) &&
+    identical(r$bilan$verdict, c(rep("conforme", 8L), "sans objet (fiche$decalages_age NULL)", rep("identique", 5L),
+                                  "non vérifiée", "identique")) &&
     endsWith(r$bilan$lu[6L], "; provenance : « inventaires.csv », « evenements.csv »") &&
-    identical(r$bilan$lu[14L], paste0("« ", PROV2$empreinte, " »", collapse = ", "))
+    identical(r$bilan$lu[15L], paste0("« ", PROV2$empreinte, " »", collapse = ", "))
 })
-verifier("provenance k = 1 (valeur écrite à la main) : rejeu, ligne 6 et témoin 14 au texte d'un seul fichier", {
+verifier("provenance k = 1 (valeur écrite à la main) : rejeu, ligne 6 et témoin 15 au texte d'un seul fichier", {
   r <- rejouer_fiche(EMP_E, lire_fiche(ecrire_fiche(X_P1$fiche)))
-  endsWith(r$bilan$lu[6L], "; provenance : stocks.csv") && identical(r$bilan$lu[14L], PROV1$empreinte)
+  endsWith(r$bilan$lu[6L], "; provenance : stocks.csv") && identical(r$bilan$lu[15L], PROV1$empreinte)
 })
 verifier("provenance k = 2 (valeur écrite à la main) : rapport figé rendu ; les deux fichiers, les deux empreintes et la mention y figurent, chemins de longueur 2", {
   h <- rawToChar(ecrire_rapport(X_P2)); Encoding(h) <- "UTF-8"
@@ -621,8 +623,14 @@ verifier("provenance k = 2 (valeur écrite à la main) : rapport figé rendu ; l
 # n1). MD5 écrit à la main, relevé sur f00d701 (avant #181) et sur l'arbre de
 # #181, sous C et C.UTF-8 : égaux (015a20128fdfbd3aea2169926a73518b). Règle
 # de mise à jour : au commit qui change la grammaire ou les champs de la
-# fiche, avec tableau avant / après.
-verifier("provenance k = 1 (valeur écrite à la main) : MD5 de la fiche écrite hors versions, plateforme, empreintes/code, resultat et statut_resultat_code inchangé depuis f00d701", {
+# fiche, avec tableau avant / après. Reporté à #523 (fiche 7 : version_fiche
+# 6 -> 7, ligne « # lecture », @noms, plan/@noms, quatre lignes
+# plan/validite_usage et cinq lignes validite_usage ; grammaire inchangée),
+# sous C et C.UTF-8 : ec40eb8d66b8012e41e99757ecf7840c. Reporté à #524
+# (champ decalages_age de la même fiche 7 : ligne « # lecture » (bloc
+# rejeu), @noms, ligne decalages_age NULL 0 ; trois lignes, grammaire
+# inchangée), sous C et C.UTF-8 : cfe7160422febeef9f45c1948a3b9446.
+verifier("provenance k = 1 (valeur écrite à la main) : MD5 de la fiche écrite hors versions, plateforme, empreintes/code, resultat et statut_resultat_code (fiche 7, #523, #524)", {
   base <- data.frame(contrat = c("C1", "C2", "C3", "C4"), tete = c("T1", "T2", "T3", "T3"), sexe = c("H", "F", "H", "H"),
                      naissance = D(c("1950-03-15", "1960-07-01", "1945-06-06", "1945-06-06")),
                      entree = D(c("2016-01-01", "2020-03-01", "2016-01-01", "2019-01-01")),
@@ -631,7 +639,9 @@ verifier("provenance k = 1 (valeur écrite à la main) : MD5 de la fiche écrite
   roles <- c(id_contrat = "contrat", id_tete = "tete", sexe = "sexe", date_naissance = "naissance",
              date_entree = "entree", date_sortie = "sortie", cause_sortie = "cause")
   plan <- list(transition = list(depart = "vivant", arrivee = "deces"),
-               periode = list(debut = D("2015-01-01"), fin = D("2024-12-31")), delai_declaration = 0, segmentation = "sexe",
+               periode = list(debut = D("2015-01-01"), fin = D("2024-12-31")), delai_declaration = 0,
+               segmentation = "sexe",
+               validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                etapes = list(donnees = list(exclusions = character(0)),
                              exposition = list(convention = "plus_fine", par_annee = FALSE)))
   prov <- list(fichier = "base.csv", empreinte = "0123456789abcdef0123456789abcdef", algorithme = "md5")
@@ -639,5 +649,5 @@ verifier("provenance k = 1 (valeur écrite à la main) : MD5 de la fiche écrite
   l <- l[!grepl("^(versions|plateforme|empreintes/(code|resultat|statut_resultat_code))(/|\t)", l)]
   f <- tempfile(); on.exit(unlink(f))
   writeBin(charToRaw(paste0(paste(l, collapse = "\n"), "\n")), f)
-  identical(unname(tools::md5sum(f)), "015a20128fdfbd3aea2169926a73518b")
+  identical(unname(tools::md5sum(f)), "cfe7160422febeef9f45c1948a3b9446")
 })

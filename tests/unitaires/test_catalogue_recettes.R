@@ -30,7 +30,9 @@ BASE <- data.frame(n = D(c("1950-03-01", "1960-07-15")), e = D(c("2016-01-01", "
                    a = c(60L, 61L), ev = c(0L, 1L), m = c(1, 2), di = D(c("2016-01-01", "2017-01-01")),
                    stringsAsFactors = FALSE)
 plan_type <- function(segmentation = character(0), etapes = NULL)
-  list(transition = VD, periode = PER, delai_declaration = 0, segmentation = segmentation,
+  list(transition = VD, periode = PER, delai_declaration = 0,
+       segmentation = segmentation,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = if (is.null(etapes)) list(donnees = list(exclusions = character(0)),
                                           exposition = list(convention = "plus_fine", par_annee = FALSE))
                 else etapes)
@@ -195,19 +197,19 @@ verifier("matrice : admis dans oui, non, si_role ; role_requis (rôle du catalog
            identical(!is.na(MAT$motif), MAT$admis != "oui"))
 verifier("matrice, (3a) : sous lignes_dates_completes, toute étape et tout estimateur admis (ADR 0016, point 5.7 ; valeur écrite à la main)",
          all(MAT$admis[MAT$recette == "lignes_dates_completes"] == "oui"))
-verifier("matrice, (3b) : lignes agregats (#169, § 4 et § 7 ; ADR 0016, point 5.1 ; coherence_regularite admise, #144 ; fermeture admise, #430 ; table_unique admise, #450 ; valeur écrite à la main)", {
+verifier("matrice, (3b) : lignes agregats (#169, § 4 et § 7 ; ADR 0016, point 5.1 ; coherence_regularite admise, #144 ; fermeture admise, #430 ; table_unique admise, #450 ; comparaison admise, #524 ; valeur écrite à la main)", {
   m <- MAT[MAT$recette == "agregats", -1L]; rownames(m) <- NULL
   identical(m, data.frame(
     etape = c("donnees", "exposition", "brut", "brut", "brut", "brut", "lissage", "positionnement", "fermeture",
-              "table_unique", "homogeneite", "coherence_regularite", "validation", "importance_exclusions"),
-    estimateur = c(NA, NA, NA, "poisson", "binomial", "kaplan_meier", NA, NA, NA, NA, NA, NA, NA, NA),
+              "table_unique", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison"),
+    estimateur = c(NA, NA, NA, "poisson", "binomial", "kaplan_meier", NA, NA, NA, NA, NA, NA, NA, NA, NA),
     admis = c("oui", "oui", "oui", "si_role", "si_role", "non", "oui", "si_role", "oui", "oui", "si_role", "oui",
-              "si_role", "non"),
+              "si_role", "non", "oui"),
     role_requis = c(NA, NA, NA, "exposition_centrale", "exposition_initiale", NA, NA, "exposition_centrale", NA, NA,
-                    "exposition_centrale", NA, "exposition_centrale", NA),
+                    "exposition_centrale", NA, "exposition_centrale", NA, NA),
     motif = c(NA, NA, NA, "poisson_sans_exposition_centrale", "binomial_sans_exposition_initiale", "kaplan_meier_agregats",
               NA, "etape_exige_exposition_centrale", NA, NA, "etape_exige_exposition_centrale", NA,
-              "etape_exige_exposition_centrale", "importance_exclusions_agregats"),
+              "etape_exige_exposition_centrale", "importance_exclusions_agregats", NA),
     stringsAsFactors = FALSE))
 })
 

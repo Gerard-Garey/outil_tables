@@ -278,7 +278,9 @@ local({
 local({
   b <- "\xe9"; Encoding(b) <- "bytes"
   PLAN <- list(
-    transition = VD, periode = PER, delai_declaration = 0, segmentation = "sexe",
+    transition = VD, periode = PER, delai_declaration = 0,
+    segmentation = "sexe",
+    validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
     etapes = list(donnees = list(exclusions = character(0)),
                   exposition = list(convention = "plus_fine", par_annee = FALSE),
                   brut = list(estimateurs = "poisson", niveau = 0.95)))
@@ -351,7 +353,9 @@ local({
 # retirées par on.exit(). Une erreur R est rendue, non propagée.
 local({
   plan342 <- function(exclusions) list(
-    transition = VD, periode = PER, delai_declaration = 0, segmentation = "sexe",
+    transition = VD, periode = PER, delai_declaration = 0,
+    segmentation = "sexe",
+    validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
     etapes = list(donnees = list(exclusions = exclusions),
                   exposition = list(convention = "plus_fine", par_annee = FALSE),
                   brut = list(estimateurs = "poisson", niveau = 0.95)))
@@ -556,7 +560,9 @@ verifier("#342 les m\u00e9thodes de session sont retir\u00e9es de globalenv()",
 # (trouvées par le dispatch) puis retirées. Une erreur R est rendue, non propagée.
 local({
   PLAN <- list(
-    transition = VD, periode = PER, delai_declaration = 0, segmentation = "sexe",
+    transition = VD, periode = PER, delai_declaration = 0,
+    segmentation = "sexe",
+    validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
     etapes = list(donnees = list(exclusions = character(0)),
                   exposition = list(convention = "plus_fine", par_annee = FALSE),
                   brut = list(estimateurs = "poisson", niveau = 0.95)))
@@ -816,7 +822,9 @@ local({
     n
   }
   PLAN <- list(
-    transition = VD, periode = PER, delai_declaration = 0, segmentation = "sexe",
+    transition = VD, periode = PER, delai_declaration = 0,
+    segmentation = "sexe",
+    validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
     etapes = list(donnees = list(exclusions = "entree_manquante"),
                   exposition = list(convention = "plus_fine", par_annee = FALSE),
                   brut = list(estimateurs = "poisson", niveau = 0.95)))
@@ -1344,7 +1352,9 @@ local({
   d <- BASE; d$entree[2L] <- as.Date(NA)
   dk <- structure(d, class = c("k322klen", "data.frame"))
   PLAN <- list(
-    transition = VD, periode = PER, delai_declaration = 0, segmentation = "sexe",
+    transition = VD, periode = PER, delai_declaration = 0,
+    segmentation = "sexe",
+    validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
     etapes = list(donnees = list(exclusions = "entree_manquante"),
                   exposition = list(convention = "plus_fine", par_annee = FALSE),
                   brut = list(estimateurs = "poisson", niveau = 0.95)))
@@ -1560,7 +1570,9 @@ local({
     n
   }
   PLAN <- list(
-    transition = VD, periode = PER, delai_declaration = 0, segmentation = "sexe",
+    transition = VD, periode = PER, delai_declaration = 0,
+    segmentation = "sexe",
+    validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
     etapes = list(donnees = list(exclusions = character(0)),
                   exposition = list(convention = "plus_fine", par_annee = FALSE),
                   brut = list(estimateurs = "poisson", niveau = 0.95)))
@@ -1927,7 +1939,9 @@ verifier("#380 (c1), rachat, règle d'exclusion tete_segment_incoherent déclar�
          identical(r$resultat$numeros_conserves, 1:4) && identical(r$resultat$nombre_lignes_exclues, 0L))
 # Table construite (exposition, brut) sous le rachat : identical() avec et
 # sans id_tete (identité exacte).
-PLAN_380 <- list(transition = RA, periode = PER, delai_declaration = 0, segmentation = "segment",
+PLAN_380 <- list(transition = RA, periode = PER, delai_declaration = 0,
+                 segmentation = "segment",
+                 validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                  etapes = list(donnees = list(exclusions = character(0)),
                                exposition = list(convention = "plus_fine", par_annee = FALSE),
                                brut = list(estimateurs = "poisson", niveau = 0.95)))
@@ -2541,7 +2555,9 @@ verifier("colonne présente deux fois dans les données : refus colonne_ambigue,
 # échouent sur le code antérieur.
 local({
   PLAN <- list(
-    transition = VD, periode = PER, delai_declaration = 0, segmentation = "sexe",
+    transition = VD, periode = PER, delai_declaration = 0,
+    segmentation = "sexe",
+    validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
     etapes = list(donnees = list(exclusions = "entree_manquante"),
                   exposition = list(convention = "plus_fine", par_annee = FALSE),
                   brut = list(estimateurs = "poisson", niveau = 0.95)))

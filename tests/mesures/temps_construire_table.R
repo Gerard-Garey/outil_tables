@@ -46,7 +46,9 @@ LOI <- list(deces = list(table = gm, facteurs = c(H = 1, F = 0.6)),
 ROLES <- c(id_contrat = "id_contrat", id_tete = "id_tete", sexe = "sexe", date_naissance = "date_naissance",
            date_entree = "date_entree", date_sortie = "date_sortie", cause_sortie = "cause_sortie")
 plan <- function(transition, par_annee)
-  list(transition = transition, periode = PER, delai_declaration = 90, segmentation = "sexe",
+  list(transition = transition, periode = PER, delai_declaration = 90,
+       segmentation = "sexe",
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = list(donnees = list(exclusions = character(0)),
                      exposition = list(convention = "plus_fine", par_annee = par_annee)))
 REPETITIONS <- 5L

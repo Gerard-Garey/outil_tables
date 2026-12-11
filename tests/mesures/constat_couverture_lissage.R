@@ -82,6 +82,7 @@ ROLES <- c(id_contrat = "id_contrat", id_tete = "id_tete", sexe = "sexe", date_n
 PLAGE <- c(20, 90)
 PLAN <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE, delai_declaration = 0,
              segmentation = "sexe",
+             validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
              etapes = list(donnees = list(exclusions = character(0)),
                            exposition = list(convention = "plus_fine", par_annee = FALSE),
                            brut = list(estimateurs = "poisson", niveau = 0.95),

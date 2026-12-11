@@ -1,6 +1,7 @@
 {
   "subagentPromptCacheTtl": "1h",
   "autoCompactWindow": 1000000,
+  "idleCompaction": false,
   "permissions": {
     "allow": [
       "Bash(git commit:*)",

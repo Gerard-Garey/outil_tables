@@ -36,7 +36,9 @@ calculer_taux_bruts <- tablexp:::calculer_taux_bruts
 
 plan_brut <- function(estimateurs = c("poisson", "binomial"), niveau = 0.95, convention = "plus_fine",
                       par_annee = FALSE, delai = 0, transition = VD, segmentation = character(0))
-  list(transition = transition, periode = PER, delai_declaration = delai, segmentation = segmentation,
+  list(transition = transition, periode = PER, delai_declaration = delai,
+       segmentation = segmentation,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = list(donnees = list(exclusions = character(0)),
                      exposition = list(convention = convention, par_annee = par_annee),
                      brut = list(estimateurs = estimateurs, niveau = niveau)))
@@ -522,9 +524,10 @@ verifier("objet : etapes$brut (parametres, resultat, diagnostics), table NULL", 
     identical(names(XC$etapes$brut), c("parametres", "resultat", "diagnostics")) && is.null(XC$table)
 })
 # Ordre des champs de la fiche (#64 ; avis d'actuary du 20/10/2026, étape (1)), sans l'étape brut ;
-# tables_reference après empreintes (fiche 5, ADR 0015, point 3.2 ; #73).
+# tables_reference après empreintes (fiche 5, ADR 0015, point 3.2 ; #73) ;
+# validite_usage après plan (fiche 7, ADR 0023, point 4.1 ; #523).
 CHAMPS_FICHE_SANS_BRUT <- c("version_fiche", "versions", "plateforme", "roles", "provenance", "provenance_mention",
-                     "empreintes", "tables_reference", "plan", "transition_code", "fin_effective", "unite_observation", "recette",
+                     "empreintes", "tables_reference", "decalages_age", "plan", "validite_usage", "transition_code", "fin_effective", "unite_observation", "recette",
                      "convention", "unite_exposition", "par_annee", "exclusions", "nombre_lignes_exclues",
                      "avertissement_unite", "hypothese_censure", "graine", "graine_mention", "generateur",
                      "avertissements")

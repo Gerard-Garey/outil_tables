@@ -11,29 +11,29 @@
 # plateforme : OPENBLAS_NUM_THREADS      : 1
 # plateforme : OMP_NUM_THREADS           : 1
 # plateforme consignée : Système                      : Ubuntu 22.04.5 LTS
-# plateforme consignée : Processeur                    : Intel(R) Xeon(R) 6975P-C
-# plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : oui
+# plateforme consignée : Processeur                    : AMD EPYC 7763 64-Core Processor
+# plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : non
 # plateforme consignée : glibc (libm)                  : glibc 2.35
 # plateforme consignée : ImageOS / ImageVersion (hôte): (non définie) / (non définie)
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : 8bc0117c9fb849357abbab0337a1409406c8fcf1
+# plateforme consignée : GITHUB_SHA                    : 71c9c640b84c83f209757d1477831d4ec1cfaf1f
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
-# fiche$plateforme/release : 7.0.0-1014-aws
+# fiche$plateforme/release : 7.0.0-1020-azure
 # fiche$plateforme/machine : x86_64
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : 87fafef8f2128b655bc347e617669440
-# fiche$empreintes/code : e9e5be2eff26139b4c39a37d38f59de3
-# commit : 8bc0117c9fb849357abbab0337a1409406c8fcf1
-# execution : 45496372907
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/45496372907
+# fiche$empreintes/resultat : b1203fa59ee963826b5ae2859ebba6f9
+# fiche$empreintes/code : 9ff5210a3cc4fe1d1efcc156cc0dd7e9
+# commit : 71c9c640b84c83f209757d1477831d4ec1cfaf1f
+# execution : 48679237334
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/48679237334
 # mode : regeneration
-# date : 2026-11-24 21:58:59 UTC
+# date : 2026-12-11 00:11:23 UTC
 # empreinte des données : f7d7b87dd03dfc411ccaf0646f52a1fd
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
@@ -240,8 +240,8 @@ avertissements/etape	character	2	"donnees"	"exposition"
 avertissements/code	character	2	"entrees_entre_inventaires"	"entres_sortis_entre_inventaires"
 avertissements/message	character	2	"Relevé : 48510 unité(s) vue(s) pour la première fois à un inventaire postérieur au premier (entrée entre deux inventaires, instant d'entrée inconnu : fixé par l'hypothèse d'entrée de l'étape exposition)."	"Relevé : 1427 unité(s) entrée(s) et sortie(s) entre deux inventaires, sans ligne d'inventaire : fenêtre imputée sous l'hypothèse d'entrée « milieu » (entrée au milieu de l'intervalle des instants compatibles), sorties prises en compte, événement de la transition ou sortie concurrente (deces : 127, rachat : 1300, terme : 0, autre : 0)."
 avertissements/nombre	integer	2	48510	1427
-fiche/@noms	character	24	"version_fiche"	"roles"	"provenance"	"provenance_mention"	"empreintes"	"tables_reference"	"plan"	"transition_code"	"fin_effective"	"unite_observation"	"recette"	"convention"	"unite_exposition"	"par_annee"	"exclusions"	"nombre_lignes_exclues"	"avertissement_unite"	"hypothese_censure"	"hypotheses_recette"	"hypotheses_brut"	"graine"	"graine_mention"	"generateur"	"avertissements"
-fiche/version_fiche	integer	1	6
+fiche/@noms	character	26	"version_fiche"	"roles"	"provenance"	"provenance_mention"	"empreintes"	"tables_reference"	"decalages_age"	"plan"	"validite_usage"	"transition_code"	"fin_effective"	"unite_observation"	"recette"	"convention"	"unite_exposition"	"par_annee"	"exclusions"	"nombre_lignes_exclues"	"avertissement_unite"	"hypothese_censure"	"hypotheses_recette"	"hypotheses_brut"	"graine"	"graine_mention"	"generateur"	"avertissements"
+fiche/version_fiche	integer	1	7
 fiche/roles/@noms	character	7	"id_tete"	"sexe"	"date_naissance"	"date_sortie"	"cause_sortie"	"type_ligne"	"date_inventaire"
 fiche/roles	character	7	"id_tete"	"sexe"	"date_naissance"	"date_sortie"	"cause_sortie"	"type_ligne"	"date_inventaire"
 fiche/provenance	NULL	0
@@ -257,7 +257,8 @@ fiche/empreintes/resultat	character	1	"<md5>"
 fiche/empreintes/code	character	1	"<md5>"
 fiche/empreintes/statut_resultat_code	character	1	"résultat : témoin d'identité sur la même machine seulement (E3.6, E4.6), jamais critère de rejeu chez un tiers ; code : MD5 du relevé des MD5 des fichiers R/*.R, fait à l'installation (recalcul depuis la racine des sources, avec le md5sum de GNU coreutils : LC_ALL=C md5sum -t R/*.R | md5sum) ; identifie le texte source, non le comportement numérique, qui dépend aussi de R, du BLAS et de la libm"
 fiche/tables_reference	NULL	0
-fiche/plan/@noms	character	6	"transition"	"periode"	"delai_declaration"	"inventaires"	"segmentation"	"etapes"
+fiche/decalages_age	NULL	0
+fiche/plan/@noms	character	7	"transition"	"periode"	"delai_declaration"	"inventaires"	"segmentation"	"validite_usage"	"etapes"
 fiche/plan/transition/@noms	character	2	"depart"	"arrivee"
 fiche/plan/transition/depart	character	1	"vivant"
 fiche/plan/transition/arrivee	character	1	"deces"
@@ -267,6 +268,10 @@ fiche/plan/periode/fin	Date	1	2024-12-31
 fiche/plan/delai_declaration	double	1	0
 fiche/plan/inventaires	Date	11	2014-12-31	2015-12-31	2016-12-31	2017-12-31	2018-12-31	2019-12-31	2020-12-31	2021-12-31	2022-12-31	2023-12-31	2024-12-31
 fiche/plan/segmentation	character	1	"sexe"
+fiche/plan/validite_usage/@noms	character	3	"date_certification"	"echeance_validite"	"usage_declare"
+fiche/plan/validite_usage/date_certification	Date	0
+fiche/plan/validite_usage/echeance_validite	Date	0
+fiche/plan/validite_usage/usage_declare	character	0
 fiche/plan/etapes/@noms	character	3	"donnees"	"exposition"	"brut"
 fiche/plan/etapes/donnees/@noms	character	1	"exclusions"
 fiche/plan/etapes/donnees/exclusions	character	0
@@ -277,6 +282,11 @@ fiche/plan/etapes/exposition/entree_entre_inventaires	character	1	"milieu"
 fiche/plan/etapes/brut/@noms	character	2	"estimateurs"	"niveau"
 fiche/plan/etapes/brut/estimateurs	character	3	"poisson"	"binomial"	"kaplan_meier"
 fiche/plan/etapes/brut/niveau	double	1	0.94999999999999996
+fiche/validite_usage/@noms	character	4	"date_certification"	"echeance_validite"	"usage_declare"	"mention_l111_7"
+fiche/validite_usage/date_certification	character	1	"non déclaré"
+fiche/validite_usage/echeance_validite	character	1	"non déclaré"
+fiche/validite_usage/usage_declare	character	1	"non déclaré"
+fiche/validite_usage/mention_l111_7	logical	1	FALSE
 fiche/transition_code	character	1	"vivant_decede"
 fiche/fin_effective	Date	1	2024-12-31
 fiche/unite_observation	character	1	"tete"

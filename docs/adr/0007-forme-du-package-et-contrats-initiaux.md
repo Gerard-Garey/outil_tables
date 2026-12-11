@@ -1197,3 +1197,19 @@ Rédigée par `architect-approfondi` le 07/12/2026, à l'acceptation de l'ADR 00
 **Effet sur les résultats** : aucun par la présente annotation ; par B53, celui de l'ADR 0022, « Conséquences ».
 
 Issues : #450, #491, #492 ; #475 (liste des refus de `valider_plan()`). Décisions M801, M809. ADR 0022 ; ADR 0020, 0012, 0016 et 0017 (annotations du même jour). Branche `claude/table-unique`, PR #493.
+
+## Annotation du 10 décembre 2026 — point 5.1 : champ `validite_usage` du plan, requis ; étape `comparaison` au dernier rang ; point 5.2 : paramètres de l'étape ; point 2.1 inchangé (ADR 0023, accepté le 10/12/2026 ; #523, #524 ; M880, M885, M886)
+
+Rédigée par `architect-approfondi` le 10/12/2026, à l'acceptation de l'ADR 0023 (M885), étape (0′)(iii) de `claude/comparaison-tables` (B58, PR brouillon #528, tête `d0db47a`), sans commit. Annotation de **constat** ; le texte ci-dessus, annotations comprises, n'est pas réécrit ; noms indicatifs, le nom de l'objet fait foi (M77, (b)). Mise en œuvre par #523 et #524.
+
+(a) **Point 5.1 : champs de premier niveau.** Le plan reçoit un huitième champ, `validite_usage` (nom indicatif), **requis dans tout plan** (`CHAMPS_PLAN_REQUIS` ; M886), placé avant `etapes` : liste nommée à trois éléments exactement, `date_certification` et `echeance_validite` (`Date` de longueur 0 ou 1) et `usage_declare` (`character`, sous-ensemble d'une liste fermée), chacun admettant le vide explicite. Il n'est ni une entrée du calcul ni un paramètre d'étape : aucune étape ne le reçoit (ADR 0023, point 3). À `d0db47a`, `CHAMPS_PLAN` compte sept champs (`R/construire_table.R:78`, *vérifié*) ; un plan sans le bloc sera refusé `champ_manquant` à partir du commit de #523.
+
+(b) **Point 5.1 : liste des étapes.** `comparaison` entre dans `ETAPES` **au dernier rang**, après `importance_exclusions` (module `validation`, `aleatoire = FALSE`, `table_construite = NA` ; étape productrice exigée par propriété, refus indicatif `comparaison_sans_table_finale` ; domaine : état d'arrivée `deces`, refus indicatif `comparaison_transition_hors_deces`) — ADR 0023, points 1.1 et 1.4. `ETAPES` compte onze étapes à `d0db47a` (*vérifié*, `mesure3.R`) ; elle en comptera douze. La liste du point 5.1 plaçait `marge` entre `fermeture` et `validation` : le dernier rang de `comparaison` laisse cette place libre.
+
+(c) **Point 5.2 : paramètres.** Troisième emploi des vecteurs parallèles (annotation du 01/12/2026, (b)) : ils sont alignés ici sur les **lignes de comparaison** — couple (comparaison, table) —, huit vecteurs de même longueur ; deux gouvernants de cellules, un par domaine, à valeur composée (précédent : `voie`, annotation du 07/12/2026) ; aucun type nouveau, aucune extension de `tablexp plan 1`.
+
+(d) **Point 2.1 : inchangé.** Aucun module, aucune arête : `validation` appelle `fermeture` (`facteur_rente()`) et `donnees` (décalages), arêtes déjà autorisées (`tests/controles/graphe_modules.R`).
+
+**Effet sur les résultats** : aucun par la présente annotation ; par B58, celui de l'ADR 0023, point 4.5.
+
+Issues : #523, #524. Décisions M885 à M889 ; M870 à M884. ADR 0023. Branche `claude/comparaison-tables` (B58), PR #528.

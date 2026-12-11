@@ -16,13 +16,17 @@
 #  (#15) : plan R6 (R1 avec kaplan_meier) identical() hors `execution`,
 #  rejeu de la fiche, même objet dans un autre processus R, invariance du
 #  plan sans kaplan_meier ; non-régression (#17, ADR 0009, points 3.6 à
-#  3.8) : plans R1 à R22 sur l'entrée de chaque plan (jeu_reference(),
+#  3.8) : plans R1 à R24 sur l'entrée de chaque plan (jeu_reference(),
 #  jeu_reference_defauts() pour R9 et R22, agregats_reference() pour R13 et R17,
 #  stocks_reference() pour R14), aplatis, aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE, vide depuis la création de R21 et R22 à l'étape (R) de
-#  B53, #450, #491, #484 ; vide aussi de (R2) de B46 à B53),
+#  SANS_REFERENCE : vide depuis la création de R23 et R24 (#524) à l'étape
+#  (R) de B58, le 11/12/2026, exécution 48684220799 sur 408f725, visa du
+#  mainteneur ; vide aussi de la création de R21 et R22 (étape (R) de B53,
+#  #450, #491, #484) à l'étape (R) de B58, et de (R2) de B46 à B53 ; R1 à
+#  R22 régénérés en fiche 7 le 11/12/2026, exécution 48679237334 sur
+#  71c9c64, #523, #524),
 #  aucune référence orpheline ;
 #  R7 : aucun double sans classe de tolérance, Σd par cellule égale aux
 #  evenements de l'exposition (#32) ; R8 : validation et importance des
@@ -49,7 +53,7 @@
 #  leur ordre, cellules décimales en %.17g, textes fixes, section brut ; taille
 #  et durée imprimées), ligne « # rejeu » de la fiche égale à TEXTE_REJEU_FICHE.
 #  Table embarquée (#303, M520, sans référence nouvelle) : plan R10 sur
-#  TV 88-90 lue par son nom, fiche, rejeu (ligne 15 du bilan), rapport figé.
+#  TV 88-90 lue par son nom, fiche, rejeu (ligne 16 du bilan), rapport figé.
 #  Règle absolue à une échelle déclarée et régime de comparaison (#243 ; ADR
 #  0009, annotation du 26/11/2026) : décompte de TOLERANCES par classe,
 #  invariants d'ECHELLES_ABSOLUES et de CONSTATS_HORS_PLATEFORME, régime de
@@ -180,6 +184,8 @@ constr_code <- c(
   "           date_sortie = 'date_sortie', cause_sortie = 'cause_sortie')",
   "plan <- list(transition = list(depart = 'vivant', arrivee = 'deces'), periode = per,",
   "             delai_declaration = 90, segmentation = 'sexe',",
+  "             validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)),",
+  "                                   usage_declare = character(0)),",
   "             etapes = list(donnees = list(exclusions = character(0)),",
   "                           exposition = list(convention = 'plus_fine', par_annee = TRUE)))",
   "x <- tablexp::construire_table(s, roles, plan)",
@@ -361,7 +367,7 @@ unlink(c(script, sortie))
 # Non-régression (#17 ; ADR 0009, points 3.6 à 3.8) : chaque plan de
 # référence sur son entrée (champ `entree`, point 4.1), aplati et comparé à son fichier ;
 # témoins sur des copies temporaires.
-fichier_courant("références de non-régression (ADR 0009) : plans R1 à R22, aller-retour, comparaison aux fichiers")
+fichier_courant("références de non-régression (ADR 0009) : plans R1 à R24, aller-retour, comparaison aux fichiers")
 
 # Chargement par parse(encoding = "UTF-8") : littéraux marqués UTF-8 en
 # toute locale (charger_utf8() d'outils_reference.R, recopié ici).
@@ -404,6 +410,14 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # protège aussi #484) ; création à l'étape (R) de B53, sur la CI, après visa du
 # mainteneur (tables finales nouvelles, visa du 08/12/2026) ; créés par le
 # commit de référence de (R) (exécution 48015338000, sur 7df2532).
+# R23 et R24 (#524, B58, claude/comparaison-tables ; plan d'actuary-approfondi
+# de l'étape (R) de B58, § 1 ; M898) : étape comparaison sur la table finale
+# de R19 (fermée) et sur celle de R15 (non fermée) ; création à l'étape (R) de
+# B58, sur la CI, après la régénération de R1 à R22 (exécution 48679237334,
+# sur 71c9c64, le 11/12/2026) et le visa du mainteneur (références
+# nouvelles) ; créés par le commit de référence de la création (exécution
+# 48684220799, sur 408f725, le 11/12/2026, visa du mainteneur), qui les
+# retire d'ici.
 SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
@@ -523,6 +537,24 @@ CHEMINS_199 <- list(
 # par la régénération de R22 sur la CI (exécution 48039901337, sur b441df9) ;
 # transition_484() et les constantes *_484 retirées. Aucun bloc de test n'en
 # dépendait : il ne reste rien à conserver.
+# Transitions #523 (fiche 7 : version_fiche 6 -> 7, champs déclarés de validité
+# et d'usage, fiche/validite_usage et fiche/plan/validite_usage ; E3.8) et #524
+# (champ fiche$decalages_age ; E2.17) de B58, sur R1 à R22, fiche seule, closes
+# par la régénération de R1 à R22 de l'étape (R) de B58 sur la CI (exécution
+# 48679237334, sur 71c9c64, le 11/12/2026 ; M887) ; transition_523(),
+# transition_524(), noms_fiche_7(), VIDE_523, controle_vide_523(),
+# controle_vide_524(), en_transition_523() et en_transition_524() retirées.
+# Les valeurs que leurs gardes exigeaient (bloc vide explicite, « non
+# déclaré », drapeau FALSE, decalages_age NULL) sont désormais comparées aux
+# références régénérées.
+# Transition #524, constat F1 de la revue finale (B58, claude/comparaison-tables ;
+# clé naturelle des lignes de comparaison, CLE_LIGNE_COMPARAISON, M885 ; voie
+# (a) d'actuary-approfondi ; 977a21a) : R23 et R24, étape comparaison seule
+# (colonnes sexe_table, decalages, sexe_table_extremum, decalages_extremum),
+# close par la régénération de R23 et R24 sur la CI (exécution 48789919161,
+# sur 88587f6, le 11/12/2026 ; M902) ; COLONNES_524F1, transition_524f1(),
+# controle_valeurs_524f1() et en_transition_524f1() retirées. Les valeurs que
+# la garde exigeait sont désormais comparées aux références régénérées.
 TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
@@ -988,8 +1020,14 @@ controler_rapport_fige <- function(x, l, id) {
   # (R8 à R10 ; pas R15 à R17), a sa section.
   valid <- !is.null(x$etapes$validation)
   importance <- !is.null(x$etapes$importance_exclusions)
+  comparaison <- !is.null(x$etapes$comparaison)
   if (any(grepl("<p>\u00c9tape \u00ab validation \u00bb : non demand\u00e9e par le plan", l, fixed = TRUE)) == valid ||
-      !any(grepl("<p>Comparaisons (E2.17) : non produites par cette version.</p>", l, fixed = TRUE)) ||
+      # Mention « comparaisons non produites » retirée par #524 (ADR 0023,
+      # point 8.2) ; paragraphe « non demandée par le plan » présent si et
+      # seulement si le plan ne déclare pas l'étape comparaison (R23 et R24 la
+      # déclarent, #524).
+      any(grepl("<p>Comparaisons (E2.17) : non produites par cette version.</p>", l, fixed = TRUE)) ||
+      any(grepl("<p>\u00c9tape \u00ab comparaison \u00bb : non demand\u00e9e par le plan", l, fixed = TRUE)) == comparaison ||
       # Section table_finale (#430 ; ADR 0020, point 11.2) : mention de la
       # table absente sans étape productrice, de la table non fermée sans
       # fermeture, de la zone fermée par segment avec fermeture, de la zone
@@ -1020,15 +1058,15 @@ controler_rapport_fige <- function(x, l, id) {
 
 # Une entrée par plan (`entree`, ADR 0009, point 4.1 amendé), chaque entrée
 # distincte tirée une seule fois ; jeu_ref est l'entrée `reference` (R1 à R8,
-# R10 à R12, R15, R16, R18 à R21), que les contrôles propres à un plan de cette
+# R10 à R12, R15, R16, R18 à R21, R23, R24), que les contrôles propres à un plan de cette
 # entrée (permutation, R6) lisent.
 entrees_ref <- entrees_des_plans(plans_reference())
 jeu_ref <- entrees_ref[["reference"]]
-verifier("entrées des plans : R1 à R8, R10 à R12, R15, R16, R18 à R21 sur `reference`, R9 et R22 sur `reference_defauts`, R13 et R17 sur `agregats_reference`, R14 sur `stocks_reference` ; une entrée tirée par nom distinct ; `reference` identical() à jeu_reference()", {
+verifier("entrées des plans : R1 à R8, R10 à R12, R15, R16, R18 à R21, R23, R24 sur `reference`, R9 et R22 sur `reference_defauts`, R13 et R17 sur `agregats_reference`, R14 sur `stocks_reference` ; une entrée tirée par nom distinct ; `reference` identical() à jeu_reference()", {
   e <- unname(vapply(plans_reference(), function(p) p$entree, ""))
   attendu <- c(rep("reference", 8L), "reference_defauts", rep("reference", 3L), "agregats_reference", "stocks_reference",
                rep("reference", 2L), "agregats_reference", "reference", "reference", "reference", "reference",
-               "reference_defauts")
+               "reference_defauts", "reference", "reference")
   if (!identical(e, attendu))
     paste0("entrées des plans obtenues (", paste(e, collapse = ", "), ") contre attendues (", paste(attendu, collapse = ", "), ")")
   else if (!identical(names(entrees_ref), c("reference", "reference_defauts", "agregats_reference", "stocks_reference")))
@@ -1190,15 +1228,22 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # 1e-12 à 1e-10 (validation cellules/{taux_table, attendus}, statistiques/valeur,
 # homogeneite tests/p_exacte, lissage segments/fidelite), aucune clé ajoutée ni
 # retirée : 341 clés, exacte 110, 1e-14 40, 1e-12 110, 1e-10 13, optimisation 68.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 341 clés dont 110 exactes, 40 à 1e-14, 110 à 1e-12, 13 à 1e-10, 68 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026))", {
+# Étape (R) de B58, sous-étape (i) (#524 ; R23, R24 ; plan d'actuary-approfondi
+# de l'étape (R) de B58, § 2 ; décision du mainteneur du 10/12/2026, M899) : 27
+# clés de comparaison/ ajoutées avant la création de R23 et de R24 : 17
+# exactes (14 paramètres et échos, qx_comparaison, deux taux recopiés), 8 à
+# 1e-12 (facteurs, survie_derniere, rapport, écart, espérances), 2 en
+# optimisation (qx_experience, qx/ecart) : 368 clés, exacte 127, 1e-14 40,
+# 1e-12 118, 1e-10 13, optimisation 70.
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 368 clés dont 127 exactes, 40 à 1e-14, 118 à 1e-12, 13 à 1e-10, 70 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899))", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 110L, "1e-14" = 40L, "1e-12" = 110L, "1e-10" = 13L, optimisation = 68L)
+  attendu_ <- c(exacte = 127L, "1e-14" = 40L, "1e-12" = 118L, "1e-10" = 13L, optimisation = 70L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
-  else if (length(TOLERANCES) != 341L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
-    sprintf("%d clés (%s), au lieu de 341 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
+  else if (length(TOLERANCES) != 368L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
+    sprintf("%d clés (%s), au lieu de 368 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
             paste(names(attendu_), attendu_, collapse = ", "))
   else if (!all(TOLERANCES[paste0("coherence_regularite/resultat/regularite/", c("regularite", "r_estime", "regularite_r"))] == 1e-10))
     "coherence_regularite/resultat/regularite/{regularite, r_estime, regularite_r} : classe 1e-10 attendue"
@@ -1220,6 +1265,12 @@ verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 341 clés 
            !all(TOLERANCES[c("validation/resultat/cellules/taux_table", "validation/resultat/cellules/attendus",
              "validation/resultat/statistiques/valeur", "homogeneite/resultat/tests/p_exacte", "lissage/resultat/segments/fidelite")] == 1e-10))
     "huit clés de #509 à 1e-12 et cinq à 1e-10 attendues (visa du mainteneur du 09/12/2026)"
+  else if (!all(TOLERANCES[paste0("comparaison/resultat/", c("facteurs/facteur", "facteurs/survie_derniere",
+             "ecarts/facteur_experience", "ecarts/facteur_comparaison", "ecarts/rapport", "ecarts/ecart",
+             "esperances/esperance_vie_abregee", "esperances/esperance_vie_complete"))] == 1e-12) ||
+           !all(TOLERANCES[paste0("comparaison/resultat/qx/", c("qx_experience", "ecart"))] == 1e-3) ||
+           !all(TOLERANCES[paste0("comparaison/resultat/", c("qx/qx_comparaison", "facteurs/taux", "ecarts/taux"))] == 0))
+    "comparaison/resultat/ : facteurs, espérances, survie_derniere, rapport et écart à 1e-12 (M899), qx_experience et qx/ecart en optimisation, qx_comparaison et taux exacts attendus"
   else TRUE
 })
 # Règle absolue à une échelle déclarée (ADR 0009, annotation du 26/11/2026,
@@ -1276,9 +1327,10 @@ CLES_ECHELLES_ATTENDUES <- c("lissage/resultat/segments/residu_conservation_0", 
                              "coherence_regularite/resultat/ages/delta2", "coherence_regularite/resultat/ordre_segments/ecart",
                              "validation/resultat/cellules/residu_reponse", "validation/resultat/cellules/residu_pearson",
                              "validation/resultat/cellules/residu_deviance", "validation/resultat/cellules/fluctuation_inf_asymptotique",
-                             "fermeture/resultat/sensibilite/ecart")
-FACTEURS_ECHELLES_ATTENDUS <- c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2)
-CLASSES_ECHELLES_ATTENDUES <- c(rep("abs_1e-10", 3L), rep("abs_1e-12", 3L), rep("abs_1e-10", 4L), "abs_1e-12")
+                             "fermeture/resultat/sensibilite/ecart", "comparaison/resultat/ecarts/ecart",
+                             "comparaison/resultat/qx/ecart")
+FACTEURS_ECHELLES_ATTENDUS <- c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2)
+CLASSES_ECHELLES_ATTENDUES <- c(rep("abs_1e-10", 3L), rep("abs_1e-12", 3L), rep("abs_1e-10", 4L), rep("abs_1e-12", 3L))
 verifier("ECHELLES_ABSOLUES : invariants (i) à (v) de la déclaration (clés de TOLERANCES, classes de CLASSES_ABSOLUES, facteurs finis > 0, couples (cle, selection) uniques et grammaire, aucune déclaration morte) (ADR 0009, annotation du 26/11/2026, (b) 4)", {
   d <- defauts_echelles()
   if (length(d)) d else TRUE
@@ -1287,18 +1339,22 @@ verifier("ECHELLES_ABSOLUES : invariants (i) à (v) de la déclaration (clés de
 # du 29/11/2026, (b) 5 : dix lignes ; puis à l'étape (R2) de B46 : onze
 # lignes, fermeture/resultat/sensibilite/ecart, échelle valeur_table_finale,
 # facteur 2, abs_1e-12 ; avis d'actuary du 02/12/2026, visa du mainteneur du
-# 02/12/2026, annotation de l'ADR 0009 à venir) : TRUE ou la raison.
+# 02/12/2026, annotation de l'ADR 0009 à venir ; puis à l'étape (R) de B58 :
+# treize lignes, comparaison/resultat/ecarts/ecart (échelle
+# facteur_experience) et comparaison/resultat/qx/ecart (échelle
+# qx_experience), facteur 2, abs_1e-12 ; plan d'actuary-approfondi de l'étape
+# (R) de B58, § 2, #524) : TRUE ou la raison.
 defaut_vi <- function(echelles = ECHELLES_ABSOLUES, classes = CLASSES_ABSOLUES) {
-  if (nrow(echelles) != 11L || !identical(sort(echelles$cle), sort(CLES_ECHELLES_ATTENDUES)))
+  if (nrow(echelles) != 13L || !identical(sort(echelles$cle), sort(CLES_ECHELLES_ATTENDUES)))
     sprintf("%d ligne(s), clés : %s", nrow(echelles), paste(echelles$cle, collapse = ", "))
   else if (!identical(classes, c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12))) "CLASSES_ABSOLUES différente de la déclaration"
   else if (any(names(classes) %in% names(CLASSES_TOLERANCE))) "nom de classe absolue commun avec CLASSES_TOLERANCE"
   else if (!identical(echelles$facteur[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], FACTEURS_ECHELLES_ATTENDUS) ||
            !identical(echelles$classe[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], CLASSES_ECHELLES_ATTENDUES))
-    "facteurs ou classes différents des annotations du 26/11/2026, (b) 2, et du 29/11/2026, (b), et de (R2) de B46"
+    "facteurs ou classes différents des annotations du 26/11/2026, (b) 2, et du 29/11/2026, (b), de (R2) de B46 et de (R) de B58"
   else TRUE
 }
-verifier("ECHELLES_ABSOLUES : (vi) onze lignes, clés, facteurs et classes fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, et du 29/11/2026, (b) 5 ; (R2) de B46 : fermeture/resultat/sensibilite/ecart)",
+verifier("ECHELLES_ABSOLUES : (vi) treize lignes, clés, facteurs et classes fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, et du 29/11/2026, (b) 5 ; (R2) de B46 : fermeture/resultat/sensibilite/ecart ; (R) de B58 : comparaison/resultat/ecarts/ecart et qx/ecart, #524)",
          defaut_vi())
 verifier("témoin (vi) : ECHELLES_ABSOLUES amputée d'une des quatre lignes des résidus (annotation du 29/11/2026), ou facteur 6 de residu_pearson ou de residu_deviance changé en 1 -> le test de (vi) échoue", {
   e <- ECHELLES_ABSOLUES
@@ -1389,7 +1445,15 @@ verifier("CONSTATS_HORS_PLATEFORME, témoins : chemin absent, chemin non double,
 MOTIF_DENOMBREMENT <- "^(observes|evenements.*|cellules.*|lignes.*|tetes.*|tirages_effectues|runs|positifs|negatifs)$"
 EXCEPTIONS_DENOMBREMENT <- c(
   # (c) 1 : somme d'événements de cellules exclues, non gardées (M396, Q3 (b)).
-  "etapes/donnees/diagnostics/releves/poids_exclusions/evenements")
+  "etapes/donnees/diagnostics/releves/poids_exclusions/evenements",
+  # Étape comparaison (#524 ; R23, R24 ; étape (R) de B58) : noms de grille
+  # déclarés (character : « ages_annees_effet », « ages_annees_inventaire »…)
+  # et leur écho par ligne de comparaison, non des dénombrements ; nommés
+  # comme tels par MOTIF_DENOMBREMENT (cellules.*) ; annotation de l'ADR 0009
+  # du 11/12/2026.
+  "etapes/comparaison/parametres/cellules_tarif", "etapes/comparaison/parametres/cellules_provisions",
+  "fiche/plan/etapes/comparaison/cellules_tarif", "fiche/plan/etapes/comparaison/cellules_provisions",
+  "etapes/comparaison/resultat/comparaisons/cellules")
 denombrements_non_entiers <- function(g) {
   ch <- names(g$types)
   d <- ch[grepl(MOTIF_DENOMBREMENT, sub("^.*/", "", ch)) & !(ch %in% EXCEPTIONS_DENOMBREMENT)]
@@ -1494,15 +1558,18 @@ for (p in plans_reference()) {
              identical(x_ref$fiche$empreintes$resultat, oracle_empreinte_resultat(x_ref)))
   # Rejeu outillé de la fiche écrite puis relue (#86, critère 4 ; identité
   # exacte hors execution ; verdicts des témoins, valeur calculée à la main).
-  # Ligne 15 (temoin_catalogue, #267) : « identique », statut « comparaison
-  # exacte » ; aucun plan de référence ne porte de table de statut embarquee,
-  # la ligne y vaut le cas sans table de statut embarquee (mesuré, R1 à R17) ;
-  # le cas « table embarquée » est couvert par le bloc qui suit la boucle (#303).
-  verifier(sprintf("%s : rejouer_fiche() sur la fiche écrite puis relue, identical() hors execution, témoins 9 à 13 et 15 « identique » (15 : « comparaison exacte »), 14 « non vérifiée »", id), {
-    r <- rejouer_fiche(entree_p$donnees, lire_fiche(ecrire_fiche(x_ref$fiche)), tables_reference = tables_du_plan(p))
+  # Ligne 16 (temoin_catalogue, #267) : « identique », statut « comparaison
+  # exacte » ; R23 et R24 (#524) portent quatre tables de statut embarquee
+  # (TGH05, TGF05, Table unique 2024, TH 00-02), relues par leur nom dans le
+  # package installé : le rejeu ne reçoit que les autres (tables_du_rejeu() ;
+  # la réception d'une table embarquée est refusée, ADR 0015) ; les autres
+  # plans n'en portent aucune ; le cas R10 sur TV 88-90 est couvert par le
+  # bloc qui suit la boucle (#303).
+  verifier(sprintf("%s : rejouer_fiche() sur la fiche écrite puis relue, identical() hors execution, témoins 10 à 14 et 16 « identique » (16 : « comparaison exacte »), 15 « non vérifiée »", id), {
+    r <- rejouer_fiche(entree_p$donnees, lire_fiche(ecrire_fiche(x_ref$fiche)), tables_reference = tables_du_rejeu(p))
     identical(sans_execution(r$construction), sans_execution(x_ref)) &&
-      identical(r$bilan$verdict[9:15], c(rep("identique", 5L), "non v\u00e9rifi\u00e9e", "identique")) &&
-      identical(r$bilan$controle[15L], "temoin_catalogue") && identical(r$bilan$statut[15L], "comparaison exacte")
+      identical(r$bilan$verdict[10:16], c(rep("identique", 5L), "non v\u00e9rifi\u00e9e", "identique")) &&
+      identical(r$bilan$controle[16L], "temoin_catalogue") && identical(r$bilan$statut[16L], "comparaison exacte")
   })
   # Rapport figé (#87, U24, U25) : contrôles du document ; taille (octets) et
   # durée du rendu imprimées (constat, sans seuil ; critère 7 de #87).
@@ -1799,15 +1866,14 @@ verifier("aucune référence orpheline sous tests/reference/ (point 3.7)", {
 })
 
 # Plan R10 sur une table embarquée (#303 ; avis d'actuary du 16/11/2026, M520 ;
-# aucune référence nouvelle : identités exactes et textes). Aucun plan de
-# référence ne porte de table de statut embarquee ; la ligne 15 du bilan du
-# rejeu (temoin_catalogue, #267) n'y vaut que dans le cas « aucune table de
-# statut embarquee ». Le plan de R10 (positionnement par SMR sur la clé tv,
+# aucune référence nouvelle : identités exactes et textes). Seuls R23 et R24
+# (#524) portent des tables de statut embarquee, à côté de la table importée tv
+# ; ce bloc couvre le cas d'une table embarquée seule, sous la clé tv. Le plan de R10 (positionnement par SMR sur la clé tv,
 # validation en relation positionnee, segmentation par sexe), construit ici et
 # non dans plans_reference(), lit TV 88-90 par table_embarquee() sur l'entrée
 # `reference`. Le rejeu ne reçoit aucune table : une table embarquée est relue
 # par son nom dans le package installé, et sa réception est refusée (ADR 0015).
-# Textes de la ligne 15 : valeurs de tests/unitaires/test_rejeu.R, T12.
+# Textes de la ligne 16 : valeurs de tests/unitaires/test_rejeu.R, T12.
 p_emb <- plans_reference()[["R10"]]
 entree_emb <- entrees_ref[[p_emb$entree]]
 NOM_EMBARQUEE <- "TV 88-90"
@@ -1831,7 +1897,7 @@ if (!inherits(x_emb, "refus_tablexp")) {
     else TRUE
   })
   # Fiche écrite puis relue, rejeu sans tables_reference : la table est relue
-  # par son nom. Lignes 9 à 15 comme pour R1 à R17 ; ligne 15, textes de
+  # par son nom. Lignes 10 à 16 comme pour R1 à R17 ; ligne 16, textes de
   # l'attendu et du lu, verdict « identique », statut « comparaison exacte ».
   f_emb <- tryCatch(lire_fiche(ecrire_fiche(x_emb$fiche)), error = function(e) e)
   r_emb <- if (inherits(f_emb, "error")) f_emb
@@ -1839,14 +1905,14 @@ if (!inherits(x_emb, "refus_tablexp")) {
   verifier("table embarqu\u00e9e : fiche relue, \u00e9l\u00e9ment tables_reference identical() \u00e0 celui de la construction", {
     if (inherits(f_emb, "error")) conditionMessage(f_emb) else identical(f_emb$tables_reference, x_emb$fiche$tables_reference)
   })
-  verifier("table embarqu\u00e9e : rejouer_fiche() sans tables_reference, identical() hors execution, t\u00e9moins 9 \u00e0 13 et 15 \u00ab identique \u00bb, 14 \u00ab non v\u00e9rifi\u00e9e \u00bb", {
+  verifier("table embarqu\u00e9e : rejouer_fiche() sans tables_reference, identical() hors execution, t\u00e9moins 10 \u00e0 14 et 16 \u00ab identique \u00bb, 15 \u00ab non v\u00e9rifi\u00e9e \u00bb", {
     if (inherits(r_emb, "error")) conditionMessage(r_emb)
     else identical(sans_execution(r_emb$construction), sans_execution(x_emb)) &&
-      identical(r_emb$bilan$verdict[9:15], c(rep("identique", 5L), "non v\u00e9rifi\u00e9e", "identique"))
+      identical(r_emb$bilan$verdict[10:16], c(rep("identique", 5L), "non v\u00e9rifi\u00e9e", "identique"))
   })
-  verifier("table embarqu\u00e9e : ligne 15 \u00ab tv : m\u00e9tadonn\u00e9es du catalogue du package install\u00e9 \u00bb contre \u00ab tv : m\u00e9tadonn\u00e9es de la fiche \u00bb, \u00ab identique \u00bb, \u00ab comparaison exacte \u00bb", {
+  verifier("table embarqu\u00e9e : ligne 16 \u00ab tv : m\u00e9tadonn\u00e9es du catalogue du package install\u00e9 \u00bb contre \u00ab tv : m\u00e9tadonn\u00e9es de la fiche \u00bb, \u00ab identique \u00bb, \u00ab comparaison exacte \u00bb", {
     if (inherits(r_emb, "error")) conditionMessage(r_emb)
-    else identical(unlist(r_emb$bilan[15L, ], use.names = FALSE),
+    else identical(unlist(r_emb$bilan[16L, ], use.names = FALSE),
                    c("temoin_catalogue", "tv : m\u00e9tadonn\u00e9es du catalogue du package install\u00e9",
                      "tv : m\u00e9tadonn\u00e9es de la fiche", "identique", "comparaison exacte"))
   })
@@ -2237,6 +2303,27 @@ verifier("témoin (#199) : l'exception poids_exclusions/evenements est double da
     identical(local({ EXCEPTIONS_DENOMBREMENT <- character(0); environment(denombrements_non_entiers) <- environment()
                       denombrements_non_entiers(g) }), c_)
 })
+# Exceptions de l'étape comparaison (#524 ; étape (R) de B58, réserve de
+# l'audit, constat 3) : les cinq chemins sont présents dans les objets aplatis
+# de R23 et de R24, de type character, non relevés ; sans les exceptions, ils
+# le seraient (MOTIF_DENOMBREMENT, cellules.*), et eux seuls.
+verifier("témoin (#524) : les cinq exceptions comparaison (cellules_tarif, cellules_provisions, comparaisons/cellules) sont character dans R23 et R24 et non relevées ; sans les exceptions, elles le seraient, et elles seules", {
+  cles <- EXCEPTIONS_DENOMBREMENT[grepl("/comparaison/", EXCEPTIONS_DENOMBREMENT, fixed = TRUE)]
+  sans <- local({ EXCEPTIONS_DENOMBREMENT <- setdiff(EXCEPTIONS_DENOMBREMENT, cles)
+                  environment(denombrements_non_entiers) <- environment(); denombrements_non_entiers })
+  e <- character(0)
+  if (length(cles) != 5L) e <- sprintf("%d exceptions comparaison au lieu de 5", length(cles))
+  for (id in c("R23", "R24")) {
+    g <- aplatis[[id]]
+    if (is.null(g)) { e <- c(e, sprintf("%s : objet aplati absent", id)); next }
+    absents <- setdiff(cles, names(g$types))
+    if (length(absents)) e <- c(e, sprintf("%s : chemins absents : %s", id, paste(absents, collapse = ", ")))
+    else if (!all(g$types[cles] == "character")) e <- c(e, sprintf("%s : type character attendu", id))
+    if (length(denombrements_non_entiers(g))) e <- c(e, sprintf("%s : chemins relevés avec les exceptions", id))
+    if (!setequal(sans(g), cles)) e <- c(e, sprintf("%s : sans les exceptions, relevés : %s", id, paste(sans(g), collapse = ", ")))
+  }
+  if (length(e)) e else TRUE
+})
 # Une table de même nom sous une autre étape n'hérite d'aucune classe (#166,
 # point 3.4) : cellules, statistiques, retraits de R8 recopiés sous
 # `etapes/etape_non_listee` et `etapes/homogeneite` (copies en mémoire ;
@@ -2622,7 +2709,7 @@ verifier("témoin (invariants de la déclaration) : clé absente de TOLERANCES (
   d_v <- defauts_echelles(references = REFERENCES_LUES["R1"])
   any(grepl("(i)", d_i, fixed = TRUE)) && any(grepl("(ii)", d_ii, fixed = TRUE)) && any(grepl("(iii)", d_iii, fixed = TRUE)) &&
     any(grepl("répété", d_iv, fixed = TRUE, useBytes = TRUE)) && any(grepl("grammaire", d_g, fixed = TRUE)) &&
-    length(d_v) == 11L && all(grepl("(v)", d_v, fixed = TRUE)) && !length(defauts_echelles())
+    length(d_v) == 13L && all(grepl("(v)", d_v, fixed = TRUE)) && !length(defauts_echelles())
 })
 verifier("témoin (impression) : grandeur jugée par la règle absolue imprimée avec S, facteur et classe ; ligne de sa classe absolue non nulle", {
   cas <- CAS_ABSOLUS[[1L]]
@@ -3804,7 +3891,8 @@ local({
 
 local({
   cn <- function(p) tablexp:::canoniser_plan(p, tablexp:::CHAMPS_PLAN, tablexp:::PARAMETRES_ETAPES, tablexp:::ordres_canoniques())
-  # Exception unique : R15 déclare ordres = c(3, 2, 1), non trié exprès
+  # Exceptions : R15 (et les plans qui en reprennent le plan) et R23, R24
+  # (usage_declare, ci-dessous). R15 déclare ordres = c(3, 2, 1), non trié exprès
   # (consigne d'actuary, étape (R) de B19), pour épingler la canonisation par
   # tri croissant (TRI_NUMERIQUE ; #144) : canoniser_plan() ne change que ce
   # paramètre, rendu c(1, 2, 3).
@@ -3817,6 +3905,16 @@ local({
       q$etapes$coherence_regularite$ordres <- c(1, 2, 3)
       verifier(sprintf("%s : plan de référence canonique hors ordres déclaré c(3, 2, 1), que canoniser_plan() trie en c(1, 2, 3) (TRI_NUMERIQUE, #144)", id),
                identical(p$etapes$coherence_regularite$ordres, c(3, 2, 1)) && identical(cn(p), q) && identical(cn(q), q))
+    } else if (id %in% c("R23", "R24")) {
+      # R23 et R24 (#524 ; plan d'actuary-approfondi de l'étape (R) de B58,
+      # § 1) déclarent usage_declare dans un ordre non canonique, exprès, pour
+      # épingler sa canonisation : canoniser_plan() ne change que ce champ,
+      # rendu dans l'ordre canonique (tarification, provisions_comptes_sociaux).
+      q <- p
+      q$validite_usage$usage_declare <- c("tarification", "provisions_comptes_sociaux")
+      verifier(sprintf("%s : plan de référence canonique hors usage_declare déclaré (provisions_comptes_sociaux, tarification), que canoniser_plan() range en (tarification, provisions_comptes_sociaux) (#523, #524)", id),
+               identical(p$validite_usage$usage_declare, c("provisions_comptes_sociaux", "tarification")) &&
+                 identical(cn(p), q) && identical(cn(q), q))
     } else
       verifier(sprintf("%s : plan de référence déjà canonique (canoniser_plan() le rend identical())", id), identical(cn(p), p))
   }
@@ -3830,13 +3928,13 @@ local({
 })
 
 
-# --- sérialisation (#50 ; ADR 0011, points 6.4 et 12) : plans et fiches de R1 à R22 ---
+# --- sérialisation (#50 ; ADR 0011, points 6.4 et 12) : plans et fiches de R1 à R24 ---
 
 # Aller-retour texte <-> objet identical() du plan et de la fiche ; rejeu
 # construire_table() sur le plan relu de la fiche écrite, identical() hors
 # execution à l'objet comparé aux références ci-dessus (même entrée, même
 # plan) ; le plan relu passe par valider_plan() (ADR 0011, point 9.2).
-fichier_courant("sérialisation (#50) : plans et fiches de R1 à R22, aller-retour identical(), rejeu depuis le texte")
+fichier_courant("sérialisation (#50) : plans et fiches de R1 à R24, aller-retour identical(), rejeu depuis le texte")
 local({
   for (p in plans_reference()) {
     id <- p$identifiant

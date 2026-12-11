@@ -1245,3 +1245,19 @@ Rédigée par `architect-approfondi` à l'étape (0′) de `claude/fermeture` (B
 **Effet sur les résultats : aucun** par la présente annotation. Issues : #430, #433 ; #417. Décisions M647 (A4), M648. ADR 0020.
 
 *Acceptation du 01/12/2026* (étape (0′) de B46, par `architect-approfondi`, tête `3763959`) : l'ADR 0020 est **accepté** par le mainteneur (M652) ; la seconde annotation du 01/12/2026 **prend effet** à cette date, sans changement. Le point 4 est confirmé sur le fond par la réponse (g) d'`actuary-approfondi` (le plan suffit à marquer la zone fermée ; E2.27, (2), rédigée « la fiche la porte par son plan » à l'étape (0″) ; ADR 0020, point 16.6) ; la mesure au commit de #430 (`fiche/@noms` et `fiche/version_fiche` identiques dans R1 à R17) reste due. Le point 5 se lit avec R3 (ADR 0020, point 16.3) : avec une fermeture, le jeton `Inf` de la table finale n'apparaît qu'à ω. Décision M652.
+
+## Annotation du 10 décembre 2026 — point 10 : `version_fiche` 6 → 7, un seul incrément pour deux champs (`validite_usage`, `decalages_age`) ; point 5.1 : ordre canonique de `usage_declare` ; grammaires inchangées (ADR 0023, accepté le 10/12/2026 ; #523, #524 ; M880, M885, M887)
+
+Rédigée par `architect-approfondi` le 10/12/2026, à l'acceptation de l'ADR 0023 (M885), étape (0′)(iii) de `claude/comparaison-tables` (B58, PR brouillon #528, tête `d0db47a`), sans commit. Annotation de **constat** ; le texte ci-dessus, annotations comprises, n'est pas réécrit ; noms indicatifs, le nom de l'objet fait foi (M77, (b)). Mise en œuvre par #523 et #524.
+
+(a) **Point 10 (c) : fiche 7.** Deux champs toujours présents s'ajoutent à la fiche : `validite_usage` (restitution des trois champs déclarés d'E3.8, « non déclaré » pour un élément vide, et drapeau `mention_l111_7`), après `plan` ; `decalages_age` (identité des décalages d'âge cités, `NULL` sans décalage), après `tables_reference` (ADR 0023, points 4.1 et 4.2). `VERSION_FICHE` passe de 6 à 7 (décidé, M880).
+
+(b) **Point 10 (a) : un seul incrément, porté par le premier commit.** L'incrément est porté par le commit de #523 ; le champ `decalages_age`, ajouté par le commit de #524, entre dans la même version 7, qui numérote l'état fusionné de B58. Entre ces commits et l'étape de références, les transitions sont déclarées dans `TRANSITIONS_EN_COURS` ; **une seule étape de références (R)** régénère R1 à R22 (fiche seule) et crée R23 (M887) : aucune référence n'est régénérée entre deux commits de la branche.
+
+(c) **Point 5.1 : canonisation.** `validite_usage/usage_declare` est un ensemble : `canoniser_plan()` le range dans l'ordre de la liste fermée des usages (chemin ajouté à `ordres_canoniques()`). Les deux dates ne sont pas canonisées (valeurs uniques).
+
+(d) **Grammaires.** `tablexp plan 1` écrit et relit le bloc à l'identique, vide (`Date<TAB>0`, `character<TAB>0`), plein ou mixte (*vérifié* à `f056b5a`, ADR 0023, « Contexte ») : aucune extension. `tablexp fiche 1` : *hypothèse*, à mesurer au commit de #523 sur un aller-retour de fiche. Aucune représentation n'est créée ni incrémentée ; l'empreinte d'une table de comparaison reste prise avant les décalages (annotation du 05/11/2026, (b) 1), celle des décalages est `tablexp decalages 1`.
+
+**Effet sur les résultats** : aucun par la présente annotation ; par B58 : `fiche/version_fiche`, `fiche/@noms`, lignes des deux champs et du bloc du plan dans R1 à R22, sans table finale ni verdict changés (ADR 0023, point 4.5).
+
+Issues : #523, #524. Décisions M885 à M889 ; M870 à M884. ADR 0023. Branche `claude/comparaison-tables` (B58), PR #528.

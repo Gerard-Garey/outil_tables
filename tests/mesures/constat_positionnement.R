@@ -130,7 +130,8 @@ plan_loi <- function(k, graine_mc) {
                                      tranches_age = TRANCHES, niveau = NIVEAU, replications = B_REPL)
   if (k == "C") e$homogeneite <- list(plage_ages = PLAGE, tranches_age = TRANCHES, replications = B_REPL)
   p <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = PER, delai_declaration = 0,
-            segmentation = "sexe")
+            segmentation = "sexe",
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)))
   if (k %in% c("B", "C")) p$graine <- graine_mc
   p$etapes <- e
   p

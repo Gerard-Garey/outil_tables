@@ -639,7 +639,9 @@ fiches_temoins <- local({
              date_entree = "entree", date_sortie = "sortie", cause_sortie = "cause")
   plan <- list(transition = list(depart = "vivant", arrivee = "deces"),
                periode = list(debut = d("2015-01-01"), fin = d("2024-12-31")),
-               delai_declaration = 0, segmentation = "sexe",
+               delai_declaration = 0,
+               segmentation = "sexe",
+               validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                etapes = list(donnees = list(exclusions = character(0)),
                              exposition = list(convention = "plus_fine", par_annee = FALSE)))
   plan_brut <- plan

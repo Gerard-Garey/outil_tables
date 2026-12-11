@@ -55,17 +55,40 @@ Porteurs-usages:
  finances, établies par sexe, sur la base de populations d'assurés pour les
  contrats de rente viagère, et sur la base de données publiées par l'Institut
  national de la statistique et des études économiques pour les autres
- contrats » ; « Pour les contrats de rentes viagères, en ce compris celles
- revêtant un caractère temporaire, et à l'exception des contrats relevant du
- chapitre III du titre IV du livre Ier, le tarif déterminé en utilisant les
- tables mentionnées au b ne peut être inférieur à celui qui résulterait de
- l'utilisation des tables appropriées mentionnées au a » ; entrée en vigueur
- et statut de l'arrêté : ceux du champ Porteurs-usages de
- inst/extdata/tables/tf_00-02.provenance.dcf (art. 4, p. 12 de l'extrait) ;
- statut : texte d'A132-18 vérifié sur le rendu de la p. 5 de l'extrait,
- « TABLE TGF05 » dans l'annexe sur le rendu de la p. 19 (lecture du
- 14/11/2026). L'annexe ne nomme pas l'usage de la table ; le lien de TGF05
- aux contrats de rente viagère est celui de l'acte d'homologation (champ
+ contrats » ; A132-18, neuvième alinéa : « Pour les contrats de rentes
+ viagères, en ce compris celles revêtant un caractère temporaire, et à
+ l'exception des contrats relevant du chapitre III du titre IV du livre Ier,
+ le tarif déterminé en utilisant les tables mentionnées au b ne peut être
+ inférieur à celui qui résulterait de l'utilisation des tables appropriées
+ mentionnées au a » ; entrée en vigueur et statut de l'arrêté : ceux du champ
+ Porteurs-usages de inst/extdata/tables/tf_00-02.provenance.dcf (art. 4,
+ p. 12 de l'extrait) ; statut : texte d'A132-18 vérifié sur le rendu de la
+ p. 5 de l'extrait, « TABLE TGF05 » dans l'annexe sur le rendu de la p. 19
+ (lecture du 14/11/2026). Numérotation des alinéas d'A132-18 (convention des
+ arrêtés : un alinéa par paragraphe, phrase d'introduction et éléments
+ d'énumération compris ; M219 ; E2.25) : dix paragraphes, du premier (« Les
+ tarifs pratiqués par les entreprises d'assurance sur la vie et de
+ capitalisation […] ») au dixième (« Pour les contrats collectifs en cas de
+ décès résiliables annuellement […] ») ; le a du 2° est le quatrième, la
+ règle de la table unique le septième, les décalages d'âge le huitième (ce
+ que confirme A132-19 : « Les décalages d'âge prévus au huitième alinéa de
+ l'article A. 132-18 »), la règle des rentes viagères le neuvième ; statut :
+ vérifié sur le rendu de la p. 5 de l'extrait par regulatory le 10/12/2026
+ (B58, #524). Version en vigueur : A132-18 n'a été modifié, depuis sa
+ création, que par l'arrêté du 14 août 2017 (NOR ECOT1710023A, JO n° 208 du
+ 06/09/2017, texte 8), au premier alinéa (« et par les fonds de retraite
+ professionnelle supplémentaire »), sans changer le nombre de paragraphes ;
+ statut : rapporté (stock LEGI de la DILA, versions LEGIARTI000031757241 et
+ LEGIARTI000035514715 comparées mot à mot le 11/11/2026, livraisons
+ postérieures au 10/11/2026 non examinées,
+ docs/recherche/2026-10-14-cadre-tables-experience.md, annotation du
+ 11/11/2026 ; fac-similé de 2017 non versé, non relu) ; l'arrêté du 18
+ novembre 2024 ne modifie pas A132-18 (art. 1er, vérifié sur le rendu de la
+ p. 1 de docs/sources/jo_2024-11-22_n276_texte17.pdf par regulatory le
+ 10/12/2026). Tables appropriées du neuvième alinéa : TGF05 pour les assurés
+ de sexe féminin, par l'acte d'homologation (champ Homologation ; lecture
+ d'E2.17). L'annexe ne nomme pas l'usage de la table ; le lien de TGF05 aux
+ contrats de rente viagère est celui de l'acte d'homologation (champ
  Homologation).
  Mutualité : porteur d'origine, arrêté du 8 décembre 2006 relatif aux
  tables de mortalité applicables aux mutuelles (NOR SANS0624984A), art. 8 :
@@ -98,6 +121,17 @@ Porteurs-usages:
  tables annexées à A223-8 non établie (les annexes ne sont pas des articles
  du stock LEGI, lecture du 12/11/2026, même commentaire) ; pièce à verser
  par #268, point 3.
+ Plancher des rentes viagères (A223-8, en vigueur depuis le 01/01/2016,
+ LEGIARTI000031797465) : « Pour les opérations de rentes viagères, en ce
+ compris celles revêtant un caractère temporaire, et à l'exception des
+ contrats relevant du chapitre II bis du titre II du livre II, les tarifs et
+ les provisions techniques déterminés en utilisant les tables mentionnées au
+ b ne peuvent être inférieurs à ceux qui résulteraient de l'utilisation des
+ tables appropriées mentionnées au a. » ; numérotation des alinéas non
+ établie ; statut : vérifié sur l'extrait DILA LEGI versé
+ (docs/sources/dila_legi_20261108_LEGIARTI000031797465_A223-8.xml, SHA-256
+ 38a9b48ad476b80ddda96cf502bf149f70f376fe6275304de222e3d03a6af7fd) par
+ regulatory le 10/12/2026 ; version électronique, non lue sur fac-similé.
  Sécurité sociale : annexe de A932-3-11 du code de la sécurité sociale,
  arrêté du 21/12/2006 relatif aux tables de mortalité applicables aux
  institutions de prévoyance (NOR SANS0625193A, JORFTEXT000000241832, JORF
@@ -130,6 +164,17 @@ Porteurs-usages:
  pièce à verser par #268, point 3. Même
  statut que la sécurité sociale des décalages d'âge
  (inst/extdata/tables/decalages_tf_00-02.provenance.dcf).
+ Plancher des rentes viagères (A932-3-11, en vigueur depuis le 01/01/2016,
+ LEGIARTI000031796423) : « Pour les rentes viagères, en ce compris celles
+ revêtant un caractère temporaire, et à l'exception des contrats relevant de
+ la section 9 du II du titre III du livre IX, les tarifs et les provisions
+ techniques déterminés en utilisant les tables mentionnées au b ne peuvent
+ être inférieurs à ceux qui résulteraient de l'utilisation des tables par
+ sexe appropriées mentionnées au a. » ; numérotation des alinéas non
+ établie ; statut : vérifié sur l'extrait DILA LEGI versé
+ (docs/sources/dila_legi_20261108_LEGIARTI000031796423_A932-3-11.xml, SHA-256
+ 1070314f14706c525591400d6edbdba6ed37ed33b08d9ae6b9eb6e9bd81c6027) par
+ regulatory le 10/12/2026 ; version électronique, non lue sur fac-similé.
  Comptes sociaux : règlement ANC 2015-11 (recueil des normes comptables /
  assurance de l'ANC, « Version en vigueur au 1er janvier 2025 »,
  https://www.anc.gouv.fr/files/anc/files/1_Normes_fran%C3%A7aises/recueil/Assurance-Recueil-2025.pdf,
@@ -137,7 +182,19 @@ Porteurs-usages:
  pièce hors dépôt). Art. 142-4 (rentes viagères) : usage par renvoi aux
  A132-18, A223-8 et A932-3-11, sans nommer la table ; statut : vérifié par
  regulatory sur le rendu de la p. 18 du recueil (p. 19 du PDF), le
- 14/11/2026. Art. 142-3 (même page) : provisions mathématiques calculées,
+ 14/11/2026. Texte de l'art. 142-4 : « Les provisions mathématiques de tous
+ les contrats individuels et collectifs de rentes viagères en cours de
+ service au 1er janvier 2007 ou liquidées à compter de cette même date, sont
+ calculées en appliquant aux dits contrats, lors de tous leurs inventaires
+ annuels, à partir de cette date les tables de mortalité appropriées
+ mentionnées aux articles A.132-18 du code des assurances, A.223-8 du code de
+ la mutualité et A.932-3-11 du code de la sécurité sociale applicables aux
+ contrats de rente viagère souscrits à compter de cette même date. » ; deux
+ lectures, non tranchées (E2.17) : tables homologuées seules (tables
+ appropriées du a), ou aussi une table certifiée (b) ; statut : vérifié sur
+ le rendu de la p. 18 du recueil (p. 19 du PDF) par regulatory le 10/12/2026,
+ pièce retéléchargée, SHA-256 égal au champ Empreintes-hors-depot.
+ Art. 142-3 (même page) : provisions mathématiques calculées,
  « s'ils comportent un élément viager et sous réserve de l'article 142-4
  du présent règlement, d'après les tables en vigueur à l'époque de
  l'application du tarif, dans le respect des dispositions du code des
@@ -392,3 +449,15 @@ Historique: 09/12/2026 (#290) : Empreintes-fichiers mis à jour pour
  sortie standard et grilles identiques octet pour octet (cmp) à celles de la
  version précédente et au fichier de table ; décomptes de
  controles_coherence_generation.R identiques (cmp).
+ 10/12/2026 (B58, #524) : Porteurs-usages, code des assurances : numéro
+ d'alinéa de la règle des rentes viagères (A132-18, neuvième alinéa),
+ numérotation des alinéas d'A132-18, version en vigueur et tables
+ appropriées consignés avant toute citation dans docs/latex/ (E2.25), sur la
+ lecture de regulatory du 10/12/2026 ; aucun autre champ modifié ; fichier
+ de table, SHA-256 et empreinte de table inchangés.
+ 10/12/2026 (B58, #524) : Porteurs-usages, planchers des rentes viagères de
+ A223-8 et A932-3-11 et texte de l'art. 142-4 du règlement ANC 2015-11
+ consignés avant leur citation dans le rapport figé et docs/latex/ (E2.25),
+ sur la lecture de regulatory du 10/12/2026 et la décision du mainteneur du
+ même jour ; aucun autre champ modifié ; fichier de table, SHA-256 et
+ empreinte de table inchangés.

@@ -37,7 +37,9 @@ controler_parametres_brut <- tablexp:::controler_parametres_brut
 
 plan_km <- function(estimateurs = "kaplan_meier", niveau = 0.95, convention = "plus_fine", par_annee = FALSE,
                     delai = 0, transition = VD, segmentation = character(0))
-  list(transition = transition, periode = PER, delai_declaration = delai, segmentation = segmentation,
+  list(transition = transition, periode = PER, delai_declaration = delai,
+       segmentation = segmentation,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = list(donnees = list(exclusions = character(0)),
                      exposition = list(convention = convention, par_annee = par_annee),
                      brut = list(estimateurs = estimateurs, niveau = niveau)))
@@ -420,13 +422,14 @@ verifier("etape_prealable_manquante : brut seul, préalables donnees et expositi
     identical(r$details, list(etape = "brut", prealable = c("donnees", "exposition"),
                                  prealables_par_etape = list(brut = c("donnees", "exposition"))))
 })
-verifier("ETAPES : colonne prealable en liste (donnees : aucun ; exposition : donnees ; brut : donnees, exposition ; lissage : donnees, exposition, brut ; positionnement : donnees, exposition ; fermeture : donnees, exposition (#430) ; table_unique : donnees, exposition (#450) ; homogeneite : donnees, exposition ; coherence_regularite : donnees, exposition (#144) ; validation : donnees, exposition ; importance_exclusions : donnees, exposition)",
+verifier("ETAPES : colonne prealable en liste (donnees : aucun ; exposition : donnees ; brut : donnees, exposition ; lissage : donnees, exposition, brut ; positionnement : donnees, exposition ; fermeture : donnees, exposition (#430) ; table_unique : donnees, exposition (#450) ; homogeneite : donnees, exposition ; coherence_regularite : donnees, exposition (#144) ; validation : donnees, exposition ; importance_exclusions : donnees, exposition ; comparaison : donnees, exposition (#524))",
          identical(unclass(tablexp:::ETAPES$prealable), list(character(0), "donnees", c("donnees", "exposition"),
                                                             c("donnees", "exposition", "brut"),
                                                             c("donnees", "exposition"), c("donnees", "exposition"),
                                                             c("donnees", "exposition"),
                                                             c("donnees", "exposition"), c("donnees", "exposition"),
-                                                            c("donnees", "exposition"), c("donnees", "exposition"))))
+                                                            c("donnees", "exposition"), c("donnees", "exposition"),
+                                                            c("donnees", "exposition"))))
 
 # --- 6. forme, statuts, fiche, invariance ------------------------------------
 

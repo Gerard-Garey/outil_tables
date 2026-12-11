@@ -1234,7 +1234,9 @@ cat(sprintf(paste("  jeu B (uniforme_multi, 10^5 têtes, loi_contrats = (0,6 ; 0
 # Moteur sur le jeu B : décès en unité tête, rachat en unité contrat. Plan
 # sans délai de déclaration, segmenté par sexe, Poisson seul.
 plan_multi <- function(transition, periode, segmentation)
-  list(transition = transition, periode = periode, delai_declaration = 0, segmentation = segmentation,
+  list(transition = transition, periode = periode, delai_declaration = 0,
+       segmentation = segmentation,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = list(donnees = list(exclusions = character(0)),
                      exposition = list(convention = "plus_fine", par_annee = FALSE),
                      brut = list(estimateurs = "poisson", niveau = 0.95)))
@@ -1827,7 +1829,9 @@ verifier("défauts (critère 3) : aucune exclusion -> refus ligne_invalide, deta
     identical(e$details$lignes, attendus_par_motif[lengths(attendus_par_motif) > 0L])
 })
 verifier("défauts : construire_table() accepte le jeu altéré (attribut defauts), exclusions des motifs attendus déclarées", {
-  x <- construire_table(sc, ROLES_SIM, list(transition = VD, periode = PER, delai_declaration = 0, segmentation = "sexe",
+  x <- construire_table(sc, ROLES_SIM, list(transition = VD, periode = PER, delai_declaration = 0,
+                                            segmentation = "sexe",
+                                            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
     etapes = list(donnees = list(exclusions = TOUS_MOTIFS), exposition = list(convention = "plus_fine", par_annee = FALSE),
                   brut = list(estimateurs = "poisson", niveau = 0.95))))
   inherits(x, "construction") && x$etapes$donnees$resultat$nombre_lignes_exclues == idf$decomptes$lignes_en_defaut
@@ -1858,7 +1862,9 @@ verifier("défauts : combinaison saisie dans l'autre ordre -> même jeu, même a
     identical(a$decomptes$declarations$defaut[k], "cause_manquante + sexe_manquant")
 })
 verifier("défauts : ecrire_rapport() rend le rapport figé d'une construction issue du jeu à défauts (exclusions déclarées)", {
-  x <- construire_table(sc, ROLES_SIM, list(transition = VD, periode = PER, delai_declaration = 0, segmentation = "sexe",
+  x <- construire_table(sc, ROLES_SIM, list(transition = VD, periode = PER, delai_declaration = 0,
+                                            segmentation = "sexe",
+                                            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
     etapes = list(donnees = list(exclusions = TOUS_MOTIFS), exposition = list(convention = "plus_fine", par_annee = FALSE),
                   brut = list(estimateurs = "poisson", niveau = 0.95))))
   o <- ecrire_rapport(x)
@@ -2577,7 +2583,9 @@ DEF_26 <- list(graine = GRAINE_DEF, declarations = list(
 t0 <- proc.time()[["elapsed"]]
 s26_0 <- simuler(loi(), PF, PER_26, GRAINE)
 s26 <- simuler(loi(), PF, PER_26, GRAINE, defauts = DEF_26)
-plan_26 <- function(ex) list(transition = VD, periode = PER_26, delai_declaration = 0, segmentation = character(0),
+plan_26 <- function(ex) list(transition = VD, periode = PER_26, delai_declaration = 0,
+                             segmentation = character(0),
+                             validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                              etapes = list(donnees = list(exclusions = ex),
                                            exposition = list(convention = "plus_fine", par_annee = FALSE),
                                            brut = list(estimateurs = "poisson", niveau = 0.95)))

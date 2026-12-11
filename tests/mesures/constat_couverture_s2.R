@@ -192,7 +192,8 @@ ROLES_S <- c(id_tete = "id_tete", type_ligne = "type_ligne", date_inventaire = "
 # mode d'entrée des stocks et la grille.
 plan_lecture <- function(mode = NULL, grille = NULL) {
   ex <- list(convention = "dernier_anniversaire", par_annee = FALSE)
-  p <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = PER, delai_declaration = 0)
+  p <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = PER, delai_declaration = 0,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)))
   if (!is.null(mode)) { p$inventaires <- grille; ex$entree_entre_inventaires <- mode }
   c(p, list(segmentation = "sexe",
             etapes = list(donnees = list(exclusions = character(0)), exposition = ex,

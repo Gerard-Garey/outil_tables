@@ -54,7 +54,7 @@
 LOCALES_UTF8 <- c("C.UTF-8", "C.utf8", "en_US.UTF-8")  # comme tests/harnais.R
 LOCALE_INVENTEE <- "xx_XX.UTF-8"  # comme tests/harnais.R (critère de #109)
 LOCALE_LATIN1 <- "fr_FR.ISO-8859-1"
-IDENTIFIANTS <- paste0("R", 1:22)  # R13 : #169, recette agrégats ; R14 : #180, recette stocks successifs ; R15 à R17 : #223, #225, #144, lissage ; R18 : #430, fermeture ; R19 : #431, fermeture de Kannisto ; R20 : #433, procédure de type Coale-Kisker ; R21 : #450, table unique par combinaison ; R22 : #491, #484, population regroupée
+IDENTIFIANTS <- paste0("R", 1:24)  # R13 : #169, recette agrégats ; R14 : #180, recette stocks successifs ; R15 à R17 : #223, #225, #144, lissage ; R18 : #430, fermeture ; R19 : #431, fermeture de Kannisto ; R20 : #433, procédure de type Coale-Kisker ; R21 : #450, table unique par combinaison ; R22 : #491, #484, population regroupée ; R23 et R24 : #524, comparaison à des tables de référence (table finale fermée, puis non fermée)
 JEUX_NON_ASCII <- c("natif", "latin1", "utf8", "mixte")
 
 # Orchestration commune (installer, executer, avec_environnement, duree,
@@ -148,7 +148,9 @@ ROLES_SEGMENTS <- c(date_naissance = "n", date_entree = "e", date_sortie = "s", 
 plan_segments <- function() {
   list(transition = list(depart = "vivant", arrivee = "deces"),
        periode = list(debut = as.Date("2015-01-01"), fin = as.Date("2024-12-31")),
-       delai_declaration = 0, segmentation = "segment",
+       delai_declaration = 0,
+       segmentation = "segment",
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = list(donnees = list(exclusions = character(0)),
                      exposition = list(convention = "plus_fine", par_annee = FALSE),
                      brut = list(estimateurs = c("poisson", "binomial"), niveau = 0.95)))

@@ -48,7 +48,16 @@
 #    DECLARATIONS_DECALAGES_EMBARQUES, DECALAGES_EMBARQUES : déclaration et
 #    contenu des décalages embarqués, lu à l'installation ;
 #    analyser_decalages_format3() et decalages_du_catalogue() : objet
-#    construit à l'appel (ADR 0019, points 6.2 et 6.3).
+#    construit à l'appel (ADR 0019, points 6.2 et 6.3) ;
+#  - USAGES_DECLARES et controler_validite_usage() : liste fermée des usages
+#    déclarés et contrôle du bloc validite_usage du plan (E3.8 ; ADR 0023,
+#    point 3.3 ; #523), appelé par valider_plan() ;
+#  - regle_comparaison_table() et designation_sexe_table() : propriétés
+#    déclarées au catalogue des tables embarquées, lues pour l'étape
+#    comparaison (ADR 0023, point 8.4 ; ADR 0018, annotation du 10/12/2026,
+#    (b) ; #524) ; controler_decalages_cites() et qx_decales() : décalages
+#    nommés par le plan et q_x décalés q'_x = q_{x + d(x)} (ADR 0023,
+#    point 7 ; ADR 0019, point 6.6 ; #524).
 #
 #  Conventions de temps (A.0) : une date est un jour ; un intervalle
 #  d'observation est [entrée, sortie) ; une ligne `en_cours` est ouverte à
@@ -338,24 +347,28 @@ CATALOGUE_RECETTES <- data.frame(
 # méthode est un refus du module, non une ligne de la matrice. `table_unique`
 # (#450 ; ADR 0022, point 1.4) : admise sous les trois recettes ; aucune
 # exigence propre d'une voie sous une recette (réponse (g) d'actuary, M809).
+# `comparaison` (#524 ; ADR 0023, point 1.5) : admise sous les trois recettes
+# (elle ne lit que la table finale et les tables de comparaison, aucune
+# observation).
 MATRICE_RECETTES <- data.frame(
-  recette = rep(c("lignes_dates_completes", "agregats", "stocks_successifs"), each = 14L),
+  recette = rep(c("lignes_dates_completes", "agregats", "stocks_successifs"), each = 15L),
   etape = c("donnees", "exposition", "brut", "brut", "brut", "brut", "lissage", "positionnement", "fermeture",
-            "table_unique", "homogeneite", "coherence_regularite", "validation", "importance_exclusions"),
-  estimateur = c(NA, NA, NA, "poisson", "binomial", "kaplan_meier", NA, NA, NA, NA, NA, NA, NA, NA),
-  admis = c(rep("oui", 14L),
+            "table_unique", "homogeneite", "coherence_regularite", "validation", "importance_exclusions",
+            "comparaison"),
+  estimateur = c(NA, NA, NA, "poisson", "binomial", "kaplan_meier", NA, NA, NA, NA, NA, NA, NA, NA, NA),
+  admis = c(rep("oui", 15L),
             "oui", "oui", "oui", "si_role", "si_role", "non", "oui", "si_role", "oui", "oui", "si_role", "oui",
-            "si_role", "non",
-            rep("oui", 13L), "non"),
-  role_requis = c(rep(NA_character_, 14L),
+            "si_role", "non", "oui",
+            rep("oui", 13L), "non", "oui"),
+  role_requis = c(rep(NA_character_, 15L),
                   NA, NA, NA, "exposition_centrale", "exposition_initiale", NA, NA, "exposition_centrale", NA, NA,
-                  "exposition_centrale", NA, "exposition_centrale", NA,
-                  rep(NA_character_, 14L)),
-  motif = c(rep(NA_character_, 14L),
+                  "exposition_centrale", NA, "exposition_centrale", NA, NA,
+                  rep(NA_character_, 15L)),
+  motif = c(rep(NA_character_, 15L),
             NA, NA, NA, "poisson_sans_exposition_centrale", "binomial_sans_exposition_initiale",
             "kaplan_meier_agregats", NA, "etape_exige_exposition_centrale", NA, NA, "etape_exige_exposition_centrale",
-            NA, "etape_exige_exposition_centrale", "importance_exclusions_agregats",
-            rep(NA_character_, 13L), "importance_exclusions_stocks"),
+            NA, "etape_exige_exposition_centrale", "importance_exclusions_agregats", NA,
+            rep(NA_character_, 13L), "importance_exclusions_stocks", NA),
   stringsAsFactors = FALSE
 )
 
@@ -1332,6 +1345,98 @@ controler_parametres_donnees <- function(transition, periode, delai_declaration,
     refuser("donnees", "exclusion_inconnue",
             formuler("Code d'exclusion inconnu : %s (liste fermée des motifs).", liste_guillemets(inconnus)),
             list(exclusions = inconnus))
+  invisible(NULL)
+}
+
+# --- champs déclarés de validité et d'usage (E3.8 ; ADR 0023, point 3 ; #523) ---
+
+# Usages déclarés : liste fermée, dans l'ordre canonique de
+# validite_usage/usage_declare (ordres_canoniques(), module construire_table ;
+# ADR 0011, annotation du 10/12/2026, (c)). La certification n'est pas un
+# usage (E3.8).
+USAGES_DECLARES <- c("best_estimate", "tarification", "provisions_comptes_sociaux")
+# Éléments du bloc validite_usage du plan, dans l'ordre canonique (ADR 0023,
+# point 3.1).
+ELEMENTS_VALIDITE_USAGE <- c("date_certification", "echeance_validite", "usage_declare")
+
+# Date déclarée du bloc validite_usage : classe Date exacte (stockage double
+# ou integer, seul attribut la classe), longueur 0 (vide explicite : non
+# déclarée) ou 1, valeur non manquante, en jours entiers finis (type « Date
+# (valeurs entières finies) » de TYPES_ADMIS), dans le domaine des dates
+# (dates_hors_domaine()). Rend TRUE ou FALSE, jamais NA.
+date_declaree <- function(x) forme_exacte(x, c("double", "integer"), "class") &&
+  identical(class(x), "Date") && length(x) <= 1L &&
+  (!length(x) || (!is.na(x) && is.finite(unclass(x)) && unclass(x) == trunc(unclass(x)) &&
+                  !dates_hors_domaine(unclass(x))))
+
+# Date (jours depuis 1970-01-01, entiers, finis, dans le domaine) écrite en ISO
+# 8601, année sur quatre chiffres : définition unique, appelée par les messages
+# de refus du bloc validite_usage et, sous le nom texte_date(), par le module
+# rapport (qui peut appeler donnees ; l'inverse est interdit, ADR 0007,
+# point 2.1) ; format() écrirait « 999-01-02 » pour l'an 999.
+date_iso <- function(j) {
+  cd <- composantes_date(unclass(j))
+  sprintf("%04d-%02d-%02d", cd$an, cd$mois + 1L, cd$jour)
+}
+
+# Contrôle du bloc validite_usage du plan (E3.8 ; ADR 0023, point 3.3 ; M880,
+# M885, M886), appelé par valider_plan() ; rend NULL, invisible. Le bloc
+# n'entre dans aucun calcul (point 3.4) : ni la date du jour, ni la période
+# d'observation, ni une durée ne lui sont comparées ; aucun avertissement.
+# Dans cet ordre, premier défaut :
+#   - validite_usage_mal_forme : liste nue aux noms exactement
+#     date_certification, echeance_validite, usage_declare (liste_aux_noms(),
+#     ordre libre : canoniser_plan() le fixe) ;
+#   - date_certification_invalide, echeance_validite_invalide :
+#     date_declaree() faux ;
+#   - usage_declare_invalide : vecteur character sans attribut, sans NA ni
+#     doublon, pris dans USAGES_DECLARES ; character(0) est le vide explicite
+#     (non déclaré) ; la chaîne « non déclaré » n'est pas une valeur admise
+#     (spécification d'actuary-approfondi, ADR 0023, point 3.1) ;
+#   - echeance_anterieure_certification : les deux dates déclarées, échéance
+#     strictement antérieure à la date de certification (égalité admise ;
+#     M880, réponse d'actuary à l'acceptation, M885).
+controler_validite_usage <- function(validite_usage) {
+  if (!liste_aux_noms(validite_usage, ELEMENTS_VALIDITE_USAGE))
+    refuser("donnees", "validite_usage_mal_forme",
+            formuler(paste("Le champ « validite_usage » du plan doit être une liste nommée de trois éléments",
+                           "exactement, %s, sans autre attribut que ses noms (E3.8 ; vide explicite admis pour",
+                           "chaque élément, aucun défaut implicite)."),
+                     liste_guillemets(ELEMENTS_VALIDITE_USAGE)),
+            list(validite_usage = validite_usage))
+  # Même message pour les deux dates, motif propre à chacune (texte d'actuary-
+  # approfondi du 10/12/2026).
+  refus_date <- function(motif, champ)
+    refuser("donnees", motif,
+            formuler(paste("validite_usage : « %s » doit être une date unique non manquante (classe Date, sans autre",
+                           "attribut, en jours entiers) dans le domaine des dates [0001-01-01, 9999-12-31], ou une",
+                           "Date de longueur 0, as.Date(character(0)), pour une date non déclarée (NA n'est pas le",
+                           "vide explicite) ; le moteur ne convertit pas un texte en date (E4.4)."),
+                     citer(champ)),
+            list(champ = champ, valeur = validite_usage[[champ]]))
+  if (!date_declaree(validite_usage[["date_certification"]]))
+    refus_date("date_certification_invalide", "date_certification")
+  if (!date_declaree(validite_usage[["echeance_validite"]]))
+    refus_date("echeance_validite_invalide", "echeance_validite")
+  usage <- validite_usage[["usage_declare"]]
+  if (!forme_exacte(usage, "character") || anyNA(usage) || anyDuplicated(usage) || !all(usage %in% USAGES_DECLARES))
+    refuser("donnees", "usage_declare_invalide",
+            formuler(paste("validite_usage : « usage_declare » doit être un vecteur de chaînes sans attribut, sans",
+                           "NA ni doublon, pris dans la liste fermée %s ; character(0) pour un usage non déclaré",
+                           "(la chaîne « non déclaré » n'est pas une valeur admise ; la certification n'est pas un",
+                           "usage, elle est portée par date_certification et echeance_validite ; E3.8)."),
+                     liste_guillemets(USAGES_DECLARES)),
+            list(usage_declare = usage,
+                 hors_liste = if (is.character(usage)) unique(setdiff(usage, USAGES_DECLARES)) else NULL))
+  certification <- validite_usage[["date_certification"]]
+  echeance <- validite_usage[["echeance_validite"]]
+  if (length(certification) && length(echeance) && unclass(echeance) < unclass(certification))
+    refuser("donnees", "echeance_anterieure_certification",
+            formuler(paste("validite_usage : échéance de validité %s strictement antérieure à la date de",
+                           "certification %s ; une échéance égale à la date de certification est admise (ADR 0023,",
+                           "point 3.3 ; M880)."),
+                     citer(date_iso(echeance)), citer(date_iso(certification))),
+            list(date_certification = certification, echeance_validite = echeance))
   invisible(NULL)
 }
 
@@ -3009,10 +3114,25 @@ axe_temporel_table <- function(t) {
 # au libellé de l'appelant, qui n'est évalué que si la table porte un axe ;
 # `details` : détails du refus ; `motifs` : motif par axe, nommé de même
 # (MOTIFS_REFUS_TABLE_AVEC_AXE par défaut ; le simulateur garde loi_invalide).
+# Un axe lu qui manque aux noms de `motifs` ou de `textes` (axe ajouté à
+# AXES_TEMPORELS_TABLE sans son motif ou son texte chez un appelant) est refusé
+# sous table_axe_non_declare, qui cite l'axe et ce qui manque, avant toute
+# lecture par `[[` (#514) : un contrôle à l'appel couvre les trois sources
+# (motifs par défaut, motifs du simulateur, textes de chaque appelant), qu'un
+# contrôle à l'installation de la seule constante par défaut ne couvrirait pas.
 MOTIFS_REFUS_TABLE_AVEC_AXE <- c(annee = "table_annee_non_admise", generation = "table_generation_non_admise")
 refuser_table_avec_axe <- function(t, module, textes, details, motifs = MOTIFS_REFUS_TABLE_AVEC_AXE) {
   axe <- axe_temporel_table(t)
-  if (!is.na(axe)) refuser(module, motifs[[axe]], formuler("%s", textes[[axe]]), details)
+  if (!is.na(axe)) {
+    manque <- c(!(axe %in% attr(motifs, "names", exact = TRUE)), !(axe %in% attr(textes, "names", exact = TRUE)))
+    if (any(manque))
+      refuser(module, "table_axe_non_declare",
+              formuler("Table à axe temporel « %s » : l'appelant ne déclare, pour cet axe, %s.",
+                       citer(axe),
+                       if (all(manque)) formuler("ni motif ni texte du refus") else if (manque[1L]) formuler("aucun motif du refus") else formuler("aucun texte du refus")),
+              details)
+    refuser(module, motifs[[axe]], formuler("%s", textes[[axe]]), details)
+  }
   invisible(NULL)
 }
 
@@ -3663,12 +3783,56 @@ ecarts_table_catalogue <- function(meta, table, x = NULL) {
 # grille âge × génération), déclaré et non déduit de l'en-tête, sans valeur
 # par défaut. Rien n'est embarqué sans y être déclaré : aucun parcours de
 # dossier. Ajouter une table modifie ce fichier, donc l'empreinte du code.
+# Deux propriétés lues par l'étape comparaison (ADR 0023, point 8.4 ; ADR
+# 0018, annotation du 10/12/2026, (b) ; #524), pour qu'aucun nom de table ne
+# s'écrive dans `validation` ni dans `rapport` : regle_comparaison, règle
+# propre de la table dans la comparaison (NA, ou table_unique : admise sous
+# la seule nature rente_viagere et le seul domaine tarif, avec la mention des
+# deux lectures, M872) ; designation_sexe, acte qui désigne la table pour les
+# assurés de son sexe, choisissant la mention d'une ligne dont le sexe n'est
+# pas celui du segment (lecture de regulatory-approfondi du 10/12/2026 sur
+# l'ADR 0023, point 8.4) : rente_viagere_2006 (arrêté du 1er août 2006,
+# art. 2 : TGF05, TGH05), autres_contrats_2005 (arrêté du 20 décembre 2005,
+# art. 5, qui désigne TH 00-02 et TF 00-02 dans la même phrase ; TF 00-02 est
+# refusée par le moteur, ADR 0018, point 7.2 : sa valeur est sans effet
+# aujourd'hui), NA (aucun acte de désignation retenu). Ni l'une ni
+# l'autre n'entre dans tables_embarquees() ni dans le fichier de provenance.
 DECLARATIONS_TABLES_EMBARQUEES <- data.frame(
   nom = c("TD 88-90", "TV 88-90", "TH 00-02", "TF 00-02", "TGF05", "TGH05", "Table unique 2024"),
   identifiant = c("td_88-90", "tv_88-90", "th_00-02", "tf_00-02", "tgf05", "tgh05", "table_unique_2024"),
   sexe = c("ensemble", "ensemble", "H", "F", "F", "H", "ensemble"),
   format = c(1L, 1L, 1L, 1L, 2L, 2L, 2L),
+  regle_comparaison = c(NA, NA, NA, NA, NA, NA, "table_unique"),
+  designation_sexe = c(NA, NA, "autres_contrats_2005", "autres_contrats_2005", "rente_viagere_2006",
+                       "rente_viagere_2006", NA),
   stringsAsFactors = FALSE)
+
+# Valeurs admises des deux propriétés (NA compris). DESIGNATION_RENTE_VIAGERE,
+# valeur de propriété (non un nom de table) lue par mentions_comparaison()
+# (module rapport) pour choisir les mentions des comparaisons de nature rente
+# viagère (M891, M892, M897 ; #524).
+REGLES_COMPARAISON <- "table_unique"
+DESIGNATION_RENTE_VIAGERE <- "rente_viagere_2006"
+DESIGNATIONS_SEXE <- c(DESIGNATION_RENTE_VIAGERE, "autres_contrats_2005")
+
+# Propriété `colonne` (regle_comparaison ou designation_sexe) de la table `t`
+# (objet table_reference) : lue dans `declarations` (DECLARATIONS_TABLES_EMBARQUEES
+# par défaut, injectée par les tests, M247) pour une table de statut
+# embarquee, par son nom ; NA_character_ pour toute autre table (importée,
+# synthétique : son nom ne peut être celui d'une table du catalogue,
+# controler_nom_reserve()) et pour une table embarquée absente de la
+# déclaration (refusée avant par le contrôle 1.3). Prédicat unique : aucun
+# module ne lit la déclaration autrement (précédent : axe_temporel_table()).
+propriete_table_declaree <- function(t, colonne, declarations) {
+  if (!identical(attr(t, "statut", exact = TRUE), "embarquee")) return(NA_character_)
+  k <- match(attr(t, "nom", exact = TRUE), declarations$nom)
+  if (is.na(k) || is.null(declarations[[colonne]])) return(NA_character_)
+  as.character(declarations[[colonne]][k])
+}
+regle_comparaison_table <- function(t, declarations = DECLARATIONS_TABLES_EMBARQUEES)
+  propriete_table_declaree(t, "regle_comparaison", declarations)
+designation_sexe_table <- function(t, declarations = DECLARATIONS_TABLES_EMBARQUEES)
+  propriete_table_declaree(t, "designation_sexe", declarations)
 
 # Axe temporel d'une table embarquée d'après le format déclaré (ADR 0018,
 # point 8.1 ; ADR 0019, point 5 ; #286), indexé par le format en texte : 1,
@@ -3677,7 +3841,9 @@ DECLARATIONS_TABLES_EMBARQUEES <- data.frame(
 # format déclaré à l'axe : le catalogue (tables_embarquees()) le lit sur la
 # déclaration, non sur l'objet construit, de sorte qu'il est défini aussi pour
 # une table refusée ; un format hors de cette constante est refusé avant, par
-# table_du_catalogue() (table_embarquee_illisible).
+# table_du_catalogue() (table_embarquee_illisible) ; un format admis par
+# table_du_catalogue() et absent de cette constante est refusé de même par le
+# catalogue, avant la lecture de la constante par `[[` (#514).
 AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE <- c("1" = NA_character_, "2" = "generation")
 
 # Dossier des tables embarquées, relatif à la racine des sources ; chemins des
@@ -4289,4 +4455,90 @@ decalages_du_catalogue <- function(nom, catalogue = DECALAGES_EMBARQUES) {
   decalages_age(data.frame(age_min = as.integer(d$age_min), age_max = as.integer(d$age_max),
                            decalage = as.integer(d$decalage)),
                 nom, e[["table"]], provenance_table_embarquee(e[["identifiant"]]))
+}
+
+# --- décalages d'âge nommés par le plan et q_x décalés (ADR 0023, point 7 ;
+# ADR 0019, point 6.6 ; #524) -------------------------------------------------
+
+# Noms de décalages cités par le plan (paramètre decalages de l'étape
+# comparaison, valeurs autres que « aucun », de forme déjà contrôlée), dans
+# l'ordre reçu : chacun doit être un nom du catalogue `catalogue`
+# (DECALAGES_EMBARQUES par défaut, injecté par les tests, M247) ; sinon refus
+# decalages_inconnus (module donnees), tous les noms inconnus cités. Les
+# décalages n'existent qu'embarqués (ADR 0023, point 2.4). Rend NULL,
+# invisible.
+controler_decalages_cites <- function(noms, catalogue = DECALAGES_EMBARQUES) {
+  connus <- attr(catalogue, "names", exact = TRUE)
+  if (is.null(connus)) connus <- character(0)
+  inconnus <- unique(noms[!(noms %in% connus)])
+  if (length(inconnus))
+    refuser("donnees", "decalages_inconnus",
+            formuler(paste("Décalages d'âge %s : absents du catalogue des décalages embarqués (décalages embarqués : %s).",
+                           "Les décalages d'âge se citent par leur nom au catalogue ; « aucun » déclare qu'aucun",
+                           "décalage n'est appliqué."),
+                     liste_guillemets(inconnus), if (length(connus)) liste_guillemets(connus) else formuler("aucun")),
+            list(decalages = inconnus, attendu = connus))
+  invisible(NULL)
+}
+
+# q_x décalés d'une table de référence (ADR 0023, point 7.1 ; ADR 0019,
+# point 6.6 ; règle de #273, M467, M469 ; E2.17) : q'_x = q_{x + d(x)}, d(x)
+# décalage de la bande de l'objet `decalages` (decalages_age()) qui contient
+# x, q lus dans `table` (objet table_reference) pour le sexe `sexe`. Ne
+# construit aucune table_reference : la table décalée n'a pas d'identité
+# propre (empreinte de la table prise avant la transformation, ADR 0011,
+# annotation du 05/11/2026, (b) 1 ; empreinte des décalages à part). Refuse
+# (module donnees), dans l'ordre :
+#   - decalages_table_discordante : `table` n'est pas la table embarquée que
+#     les décalages nomment (statut autre que embarquee, table importée
+#     comprise, M889 ; ou nom différent de l'attribut table des décalages) ;
+#   - decalages_age_hors_bande : âge demandé sous la première bande (aucun
+#     décalage défini ; E6 (α), choix du projet : le texte est muet sous
+#     16 ans) ;
+#   - decalages_hors_domaine : âge demandé dont l'âge décalé x + d(x) est
+#     sous le premier âge de la table (aucun q_x ; E7 (α)).
+# Un âge dont l'âge décalé dépasse le dernier âge porteur d'un q_x de la
+# table n'a pas de q'_x : sa ligne porte qx NA (au-delà du domaine de la
+# table décalée, image réciproque de celui de la table ; l'appelant en déduit
+# le dernier âge à valeur, ADR 0023, point 7.3). Aucun q'_x n'est extrapolé.
+# `ages` : entiers (integer), dans l'ordre reçu ; table sans axe temporel
+# (seule TH 00-02 reçoit des décalages, M874 ; une table à axe est refusée
+# avant, decalages_table_discordante, la table nommée par les décalages étant
+# une table du moment). Rend data.frame(age, qx, age_lu), age_lu = x + d(x).
+qx_decales <- function(table, decalages, sexe, ages) {
+  nom_d <- attr(decalages, "nom", exact = TRUE)
+  table_d <- attr(decalages, "table", exact = TRUE)
+  nom_t <- attr(table, "nom", exact = TRUE)
+  statut_t <- attr(table, "statut", exact = TRUE)
+  if (!identical(statut_t, "embarquee") || !identical(nom_t, table_d) || !is.na(axe_temporel_table(table)))
+    refuser("donnees", "decalages_table_discordante",
+            formuler(paste("Décalages d'âge « %s » : ils portent sur la table embarquée « %s » ; la table « %s » (statut",
+                           "« %s ») n'est pas celle-ci. Les décalages ne s'appliquent qu'à la table embarquée qu'ils",
+                           "nomment ; des q_x décalés hors de l'outil entrent comme table importée, sans décalages,",
+                           "sous la responsabilité de l'utilisateur (E2.17)."),
+                     citer(nom_d), citer(table_d), citer(nom_t), citer(statut_t)),
+            list(decalages = nom_d, table = nom_t, statut = statut_t, attendu = table_d))
+  premier <- decalages$age_min[1L]
+  sous <- unique(ages[ages < premier])
+  if (length(sous))
+    refuser("donnees", "decalages_age_hors_bande",
+            formuler(paste("Décalages d'âge « %s » : âge(s) %s sous la première bande (%s) ; aucun décalage n'y est",
+                           "d\u00e9fini et aucun n'est suppos\u00e9 (E6 (\u03b1) : le texte est muet sous cet \u00e2ge)."),
+                     citer(nom_d), paste(formuler("%d", utils::head(sous, NB_LIGNES_CITEES)), collapse = ", "),
+                     bandes_citees(premier, decalages$age_max[1L])),
+            list(decalages = nom_d, ages = sous, age_min = premier))
+  bande <- findInterval(ages, decalages$age_min)
+  age_lu <- ages + decalages$decalage[bande]
+  q_s <- table$qx[table$sexe == sexe]
+  a_s <- table$age[table$sexe == sexe]
+  dessous <- unique(ages[age_lu < min(a_s)])
+  if (length(dessous))
+    refuser("donnees", "decalages_hors_domaine",
+            formuler(paste("Décalages d'âge « %s » appliqués à la table « %s » (sexe %s) : âge(s) %s dont l'âge décalé",
+                           "est sous le premier âge de la table (%d) ; aucun q_x n'y est lu et aucun n'est extrapolé",
+                           "(E7 (\u03b1))."),
+                     citer(nom_d), citer(nom_t), citer(sexe),
+                     paste(formuler("%d", utils::head(dessous, NB_LIGNES_CITEES)), collapse = ", "), min(a_s)),
+            list(decalages = nom_d, table = nom_t, sexe = sexe, ages = dessous))
+  data.frame(age = ages, qx = q_s[match(age_lu, a_s)], age_lu = as.integer(age_lu))
 }

@@ -31,7 +31,9 @@ BASE <- data.frame(
 ROLES <- c(id_contrat = "contrat", id_tete = "tete", sexe = "sexe", date_naissance = "naissance",
            date_entree = "entree", date_sortie = "sortie", cause_sortie = "cause")
 plan_type <- function() list(
-  transition = VD, periode = PER, delai_declaration = 0, segmentation = "sexe",
+  transition = VD, periode = PER, delai_declaration = 0,
+  segmentation = "sexe",
+  validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
   etapes = list(donnees = list(exclusions = character(0)),
                 exposition = list(convention = "plus_fine", par_annee = FALSE)))
 modifier <- function(plan, ...) { m <- list(...); for (n in names(m)) plan[n] <- list(m[[n]]); plan }
@@ -366,7 +368,30 @@ VALEUR_TYPE <- list(donnees.exclusions = list(character(0), "exclusions_invalide
                     validation.tranches_age = list(c(20, 50), "tranches_age_invalides"),
                     validation.niveau = list(0.95, "niveau_invalide"),
                     validation.replications = list(99, "replications_invalides"),
-                    importance_exclusions.niveau = list(0.95, "niveau_invalide"))
+                    importance_exclusions.niveau = list(0.95, "niveau_invalide"),
+                    # Comparaison (#524) : témoins sur plan_comparaison() et
+                    # ses variantes (generations_*, annees_*, domaine
+                    # provisions).
+                    comparaison.comparaison = list("c1", "comparaison_lignes_invalides"),
+                    comparaison.cle_sexe = list("H", "comparaison_lignes_invalides"),
+                    comparaison.cle_segment = list(character(0), "comparaison_lignes_invalides"),
+                    comparaison.nature = list("rente_viagere", "comparaison_lignes_invalides"),
+                    comparaison.domaine = list("tarif", "comparaison_lignes_invalides"),
+                    comparaison.table = list("t", "comparaison_lignes_invalides"),
+                    comparaison.sexe_table = list("H", "comparaison_lignes_invalides"),
+                    comparaison.decalages = list("aucun", "comparaison_lignes_invalides"),
+                    comparaison.cellules_tarif = list("ages", "comparaison_cellules_invalides"),
+                    comparaison.ages_tarif = list(60, "comparaison_grille_invalide"),
+                    comparaison.taux_tarif = list(0.02, "comparaison_grille_invalide"),
+                    comparaison.generations_tarif = list(1960, "comparaison_grille_invalide"),
+                    comparaison.annees_effet = list(2025, "comparaison_grille_invalide"),
+                    comparaison.cellules_provisions = list("aucune", "comparaison_cellules_invalides"),
+                    comparaison.ages_provisions = list(70, "comparaison_grille_invalide"),
+                    comparaison.taux_provisions = list(0.01, "comparaison_grille_invalide"),
+                    comparaison.generations_provisions = list(1950, "comparaison_grille_invalide"),
+                    comparaison.annees_inventaire = list(2025, "comparaison_grille_invalide"),
+                    comparaison.convention_paiement = list("a_echoir", "comparaison_convention_invalide"),
+                    comparaison.durees = list(numeric(0), "comparaison_duree_invalide"))
 # Plan complet muni de l'étape validation (aléatoire : graine requise, #4),
 # pour les témoins de type de ses paramètres.
 plan_validation <- function() modifier(plan_complet(), graine = 1L, etapes = c(plan_complet()$etapes, list(
@@ -447,6 +472,32 @@ plan_table_unique <- function() modifier(plan_lissage(), etapes = c(plan_lissage
 # (#484 : niveau, requis sous cette voie ; segmentation sans sexe).
 plan_table_unique_b <- function() modifier(plan_lissage(), segmentation = character(0), etapes = c(plan_lissage()$etapes,
   list(table_unique = list(voie = "population_regroupee", niveau = 0.95))))
+# Plan de lissage muni de l'étape comparaison (#524, non aléatoire ; l'étape
+# productrice lissage est exigée, segmentation sexe, transition décès) : une
+# comparaison d'une ligne, domaine tarif (cellules « ages ») ;
+# plan_comparaison_variante() : cellules du domaine `domaine` sous `cellules`,
+# avec le paramètre de génération ou d'années qu'elles exigent.
+plan_comparaison <- function() modifier(plan_lissage(), etapes = c(plan_lissage()$etapes, list(
+  comparaison = list(comparaison = "c1", cle_sexe = "H", cle_segment = character(0), nature = "rente_viagere",
+                     domaine = "tarif", table = "t", sexe_table = "H", decalages = "aucun", cellules_tarif = "ages",
+                     ages_tarif = 60, taux_tarif = 0.02, cellules_provisions = "aucune",
+                     convention_paiement = "a_echoir", durees = numeric(0)))))
+plan_comparaison_variante <- function(domaine, cellules) {
+  p <- plan_comparaison()
+  k <- p$etapes$comparaison
+  if (domaine == "provisions") {
+    k$domaine <- "provisions"; k$cellules_tarif <- "aucune"; k$ages_tarif <- NULL; k$taux_tarif <- NULL
+    k$cellules_provisions <- cellules; k$ages_provisions <- 70; k$taux_provisions <- 0.01
+    if (cellules == "ages_generations") k$generations_provisions <- 1950
+    if (cellules == "ages_annees_inventaire") k$annees_inventaire <- 2025
+  } else {
+    k$cellules_tarif <- cellules
+    if (cellules == "ages_generations") k$generations_tarif <- 1960
+    if (cellules == "ages_annees_effet") k$annees_effet <- 2025
+  }
+  p$etapes$comparaison <- k[intersect(tablexp:::PARAMETRES_ETAPES$comparaison$parametre, names(k))]
+  p
+}
 # Plan complet muni de l'étape importance_exclusions (#69, non aléatoire).
 plan_importance <- function() modifier(plan_complet(), etapes = c(plan_complet()$etapes, list(
   importance_exclusions = list(niveau = 0.95))))
@@ -464,7 +515,14 @@ plan_de <- function(cle) {
   else if (startsWith(cle, "table_unique.")) plan_table_unique()
   else if (startsWith(cle, "homogeneite.")) plan_homogeneite()
   else if (startsWith(cle, "coherence_regularite.")) plan_coherence()
-  else if (startsWith(cle, "importance_exclusions.")) plan_importance() else plan_complet()
+  else if (startsWith(cle, "importance_exclusions.")) plan_importance()
+  else if (cle == "comparaison.generations_tarif") plan_comparaison_variante("tarif", "ages_generations")
+  else if (cle == "comparaison.annees_effet") plan_comparaison_variante("tarif", "ages_annees_effet")
+  else if (cle == "comparaison.generations_provisions") plan_comparaison_variante("provisions", "ages_generations")
+  else if (cle == "comparaison.annees_inventaire") plan_comparaison_variante("provisions", "ages_annees_inventaire")
+  else if (cle %in% c("comparaison.ages_provisions", "comparaison.taux_provisions"))
+    plan_comparaison_variante("provisions", "ages")
+  else if (startsWith(cle, "comparaison.")) plan_comparaison() else plan_complet()
 }
 AUTRES_TYPES <- list(logical = TRUE, integer = 1L, double = 0.5, complex = 0.5 + 0i, character = "poisson",
                      list = list("poisson"), raw = as.raw(1L))
@@ -592,10 +650,10 @@ verifier("objet : exposition par (sexe, âge), colonnes de la spécification (A.
                    c("sexe", "age", "exposition_jours", "exposition_centrale", "complement_initial_cellule",
                      "complement_initial_fenetre", "evenements", "sorties_concurrentes")))
 CHAMPS_FICHE <- c("version_fiche", "versions", "plateforme", "roles", "provenance", "provenance_mention",
-                  "empreintes", "tables_reference", "plan", "transition_code", "fin_effective", "unite_observation",
-                  "recette", "convention", "unite_exposition", "par_annee", "exclusions", "nombre_lignes_exclues",
-                  "avertissement_unite", "hypothese_censure", "graine", "graine_mention", "generateur",
-                  "avertissements")  # ordre de lecture (#64) ; tables_reference : fiche 5 (#73)
+                  "empreintes", "tables_reference", "decalages_age", "plan", "validite_usage", "transition_code", "fin_effective",
+                  "unite_observation", "recette", "convention", "unite_exposition", "par_annee", "exclusions",
+                  "nombre_lignes_exclues", "avertissement_unite", "hypothese_censure", "graine", "graine_mention",
+                  "generateur", "avertissements")  # ordre de lecture (#64) ; tables_reference : fiche 5 (#73) ; validite_usage : fiche 7 (#523)
 f <- x$fiche
 verifier("fiche : champs de l'ADR 0007 (point 6.2) et de la spécification (A.3)", identical(names(f), CHAMPS_FICHE))
 verifier("fiche : plan canonique (plan reçu, déjà canonique, inchangé), rôles, recette, convention retenue non forcée, unité tête",
@@ -605,9 +663,9 @@ verifier("fiche : plan canonique (plan reçu, déjà canonique, inchangé), rôl
                                         retenue = "dernier_anniversaire", forcee = FALSE)) &&
            identical(f$unite_observation, "tete") && is.na(f$avertissement_unite) &&
            identical(f$transition_code, "vivant_decede") && identical(f$fin_effective, D("2024-12-31")))
-verifier("fiche : graine absente (NA, « aucune étape aléatoire »), générateur consigné, version 6 (#57, #77, #73, #169)",
+verifier("fiche : graine absente (NA, « aucune étape aléatoire »), générateur consigné, version 7 (#57, #77, #73, #169, #523)",
          identical(f$graine, NA_integer_) && identical(f$graine_mention, "aucune étape aléatoire") &&
-           identical(f$generateur, tablexp:::GENERATEUR) && identical(f$version_fiche, 6L))
+           identical(f$generateur, tablexp:::GENERATEUR) && identical(f$version_fiche, 7L))
 verifier("fiche : provenance NULL, mention « aucun fichier », empreinte du fichier NA",
          "provenance" %in% names(f) && is.null(f$provenance) && startsWith(f$provenance_mention, "aucun fichier") &&
            is.na(f$empreintes$fichier))
@@ -829,7 +887,7 @@ verifier("empreinte du résultat : fiche$plateforme$bibliotheque_c ajouté, chan
   identical(names(p), c("sysname", "release", "machine", "blas", "lapack", "bibliotheque_c")) &&
     identical(empreinte_resultat(sans), x$fiche$empreintes$resultat) &&
     identical(empreinte_resultat(autre), x$fiche$empreintes$resultat) &&
-    identical(x$fiche$version_fiche, tablexp:::VERSION_FICHE) && identical(tablexp:::VERSION_FICHE, 6L) &&
+    identical(x$fiche$version_fiche, tablexp:::VERSION_FICHE) && identical(tablexp:::VERSION_FICHE, 7L) &&
     !identical(empreinte_resultat(v3), x$fiche$empreintes$resultat)
 })
 verifier("empreinte du résultat (témoin) : changée par un ulp d'un double du périmètre (exposition_jours[1]), et par la représentation", {
@@ -1132,7 +1190,9 @@ ROLES_SIM <- c(id_contrat = "id_contrat", id_tete = "id_tete", sexe = "sexe", da
                date_entree = "date_entree", date_sortie = "date_sortie", cause_sortie = "cause_sortie")
 DELAI <- 90
 plan_sim <- function(transition, par_annee = FALSE)
-  list(transition = transition, periode = PER, delai_declaration = DELAI, segmentation = "sexe",
+  list(transition = transition, periode = PER, delai_declaration = DELAI,
+       segmentation = "sexe",
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = list(donnees = list(exclusions = character(0)),
                      exposition = list(convention = "plus_fine", par_annee = par_annee)))
 t0 <- Sys.time()
@@ -1823,7 +1883,9 @@ local({
     "délai de déclaration 0L" = modifier(pb, delai_declaration = 0L),
     "noms du plan, de transition et de periode permutés" =
       list(etapes = pb$etapes, segmentation = "sexe", periode = list(fin = PER$fin, debut = PER$debut),
-           delai_declaration = 0, transition = list(arrivee = "deces", depart = "vivant")),
+           delai_declaration = 0,
+           validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
+           transition = list(arrivee = "deces", depart = "vivant")),
     "paramètres de brut et d'exposition permutés" =
       modifier(pb, etapes = list(donnees = pb$etapes$donnees, exposition = list(par_annee = FALSE, convention = "plus_fine"),
                                  brut = list(niveau = 0.95, estimateurs = c("poisson", "binomial")))))
@@ -1853,8 +1915,8 @@ local({
   verifier("construire_table : rejeu de la fiche (rôles, plan canonique, provenance) identical() hors execution",
            identical(sans_execution(construire_table(BASE, y$fiche$roles, y$fiche$plan, y$fiche$provenance)), x0) &&
              identical(y$fiche$plan, pb))
-  verifier("fiche : version 6, aucune copie du plan au premier niveau (transition, periode, delai_declaration, segmentation)",
-           identical(x0$fiche$version_fiche, 6L) &&
+  verifier("fiche : version 7, aucune copie du plan au premier niveau (transition, periode, delai_declaration, segmentation)",
+           identical(x0$fiche$version_fiche, 7L) &&
              !any(c("transition", "periode", "delai_declaration", "segmentation") %in% names(x0$fiche)))
 
   # Ordre canonique des valeurs de segmentation, exclusions et estimateurs (#63 ;
@@ -1863,9 +1925,10 @@ local({
   # fiche comprise, sur un portefeuille simulé (n = 5 000, graine 7) auquel est
   # ajouté un rôle segment constant par tête (trois segments).
   ord <- tablexp:::ordres_canoniques()
-  verifier("ordres_canoniques : segmentation = sexe, segment ; exclusions = motifs de ligne puis de tête, puis motifs propres aux agrégats, puis aux stocks successifs (union des recettes, #169, #180) ; estimateurs = poisson, binomial, kaplan_meier ; ordres de coherence_regularite marqués TRI_NUMERIQUE (#144)",
-           identical(names(ord), c("segmentation", "etapes/donnees/exclusions", "etapes/brut/estimateurs",
-                                   "etapes/coherence_regularite/ordres")) &&
+  verifier("ordres_canoniques : segmentation = sexe, segment ; exclusions = motifs de ligne puis de tête, puis motifs propres aux agrégats, puis aux stocks successifs (union des recettes, #169, #180) ; estimateurs = poisson, binomial, kaplan_meier ; ordres de coherence_regularite marqués TRI_NUMERIQUE (#144) ; usages déclarés dans l'ordre de USAGES_DECLARES (#523)",
+           identical(names(ord), c("segmentation", "validite_usage/usage_declare", "etapes/donnees/exclusions",
+                                   "etapes/brut/estimateurs", "etapes/coherence_regularite/ordres")) &&
+             identical(ord[["validite_usage/usage_declare"]], c("best_estimate", "tarification", "provisions_comptes_sociaux")) &&
              identical(ord[["etapes/coherence_regularite/ordres"]], tablexp:::TRI_NUMERIQUE) &&
              identical(ord$segmentation, c("sexe", "segment")) &&
              identical(ord[["etapes/brut/estimateurs"]], c("poisson", "binomial", "kaplan_meier")) &&
@@ -1879,7 +1942,9 @@ local({
   EST <- c("poisson", "binomial", "kaplan_meier")
   SEG <- c("sexe", "segment")
   plan63 <- function(seg, exc, est)
-    list(transition = VD, periode = PER, delai_declaration = 0, segmentation = seg,
+    list(transition = VD, periode = PER, delai_declaration = 0,
+         segmentation = seg,
+         validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
          etapes = list(donnees = list(exclusions = exc),
                        exposition = list(convention = "plus_fine", par_annee = FALSE),
                        brut = list(estimateurs = est, niveau = 0.95)))
@@ -1898,7 +1963,9 @@ local({
                          exposition = list(par_annee = FALSE, convention = "plus_fine"),
                          brut = list(niveau = 0.95, estimateurs = q$etapes$brut$estimateurs)),
            segmentation = q$segmentation, periode = list(fin = PER$fin, debut = PER$debut),
-           delai_declaration = 0L, transition = list(arrivee = "deces", depart = "vivant"))
+           delai_declaration = 0L,
+           validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
+           transition = list(arrivee = "deces", depart = "vivant"))
     })
   x63 <- sans_execution(construire_table(SIM63, ROLES63, canon63))
   for (n in names(permutations)) {

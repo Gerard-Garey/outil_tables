@@ -94,7 +94,9 @@ plan_f <- function(fermeture = FERM, pos = POS, lissage = NULL) {
   e$fermeture <- fermeture
   list(transition = list(depart = "vivant", arrivee = "deces"),
        periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0,
-       segmentation = "sexe", etapes = e)
+       segmentation = "sexe",
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
+       etapes = e)
 }
 construire <- function(p, donnees = JEU, roles = ROLES)
   construire_table(donnees, roles, p, tables_reference = if (!is.null(p$etapes$positionnement)) list(tv = T_HF))
@@ -430,7 +432,7 @@ verifier("FR16 (N) unicité (ADR 0020, point 10.1 ; spécification, FR16) : une 
   if (length(a) == 1L && startsWith(a, "fermeture.R:") && identical(a, b)) TRUE
   else sprintf("définitions %s ; noms en rente ou esperance %s", paste(a, collapse = ", "), paste(b, collapse = ", "))
 })
-verifier("FR17 (P) aller-retour lire_plan(ecrire_plan(p)) identical() avec numeric(0) et « aucune », et avec une variante de méthode, sous la locale de la session et sous LC_CTYPE = C ; rejouer_fiche() identical() hors execution ; VERSION_FICHE 6", {
+verifier("FR17 (P) aller-retour lire_plan(ecrire_plan(p)) identical() avec numeric(0) et « aucune », et avec une variante de méthode, sous la locale de la session et sous LC_CTYPE = C ; rejouer_fiche() identical() hors execution ; VERSION_FICHE 7 (#523)", {
   sous_c <- function(expr) {
     ancienne <- Sys.getlocale("LC_CTYPE"); on.exit(Sys.setlocale("LC_CTYPE", ancienne)); Sys.setlocale("LC_CTYPE", "C")
     force(expr)
@@ -444,7 +446,7 @@ verifier("FR17 (P) aller-retour lire_plan(ecrire_plan(p)) identical() avec numer
             aucune = identical(p1$etapes$fermeture$variante_methode, "aucune") &&
               identical(p1$etapes$fermeture$variantes_age_fin_table, numeric(0)),
             rejeu = identical(sans_execution(r$construction), sans_execution(XD)),
-            version = identical(XD$fiche$version_fiche, 6L)))
+            version = identical(XD$fiche$version_fiche, 7L)))
 })
 verifier("paramètres de l'étape : paramètres déclarés en échos dans l'ordre du catalogue (variante comprise) ; six lignes de statut de la sensibilité après celles de la méthode, textes de STATUTS_SENSIBILITE_FERMETURE (visés le 02/12/2026) ; « sans objet sinon » et Denuit-Goderniaux réajusté cités (valeur écrite à la main)", {
   p <- XD$etapes$fermeture$parametres; st <- p$statuts

@@ -79,7 +79,9 @@ plan_f <- function(fermeture = FERM, pos = POS, lissage = NULL, segmentation = "
   if (!is.null(coherence)) e$coherence_regularite <- coherence
   list(transition = list(depart = "vivant", arrivee = "deces"),
        periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0,
-       segmentation = segmentation, etapes = e)
+       segmentation = segmentation,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
+       etapes = e)
 }
 construire <- function(p, donnees = JEU, tables = list(tv = T_HF))
   construire_table(donnees, ROLES, p, tables_reference = if (!is.null(p$etapes$positionnement)) tables)
@@ -704,13 +706,13 @@ verifier("T34 ETAPES : fermeture au rang 6, après positionnement et avant table
   identical(k, 6L) && identical(e$etape[k + c(-1L, 1L)], c("positionnement", "table_unique")) &&
     identical(e$module[k], "fermeture") && identical(e$fonction[k], "calculer_fermeture") &&
     identical(e$prealable[[k]], c("donnees", "exposition")) && identical(e$aleatoire[k], FALSE) &&
-    is.na(e$table_construite[k]) && nrow(e) == 11L &&
+    is.na(e$table_construite[k]) && nrow(e) == 12L &&
     identical(m$recette, c("lignes_dates_completes", "agregats", "stocks_successifs")) && all(m$admis == "oui") &&
     all(is.na(m$role_requis)) && all(is.na(m$motif)) && all(is.na(m$estimateur))
 })
-verifier("T35 fiche : mêmes champs avec et sans fermeture, VERSION_FICHE = 6 (ADR 0020, point 12.1)",
-         identical(names(X$fiche), names(X0$fiche)) && identical(tablexp:::VERSION_FICHE, 6L) &&
-           identical(X$fiche$version_fiche, 6L))
+verifier("T35 fiche : mêmes champs avec et sans fermeture, VERSION_FICHE = 7 (ADR 0020, point 12.1 ; #523)",
+         identical(names(X$fiche), names(X0$fiche)) && identical(tablexp:::VERSION_FICHE, 7L) &&
+           identical(X$fiche$version_fiche, 7L))
 verifier("T36 rejouer_fiche() sur une construction fermée : résultat identical() hors execution", {
   r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(X$fiche)), tables_reference = list(tv = T_HF))
   identical(sans_execution(r$construction), sans_execution(X))
@@ -734,7 +736,10 @@ verifier("T39 (P) rapport, trois objets : sections etape concordantes avec ETAPE
     a9 = grepl("Zone fermée du segment sexe = &quot;H&quot; : âges 86 à 110 ; méthode &quot;denuit_goderniaux&quot; ; âges remplacés 86 à 90 (plage de la table construite) ; âges extrapolés 91 à 109", h2, fixed = TRUE) &&
       grepl("Zone fermée du segment sexe = &quot;F&quot; : âges 88 à 115", h2, fixed = TRUE),
     h = grepl("Segment sexe = &quot;H&quot; : Les valeurs de la zone fermée résultent d'une hypothèse de construction (méthode &quot;denuit_goderniaux&quot;, âge de fin de table 110 déclaré)", h2, fixed = TRUE),
-    comparaisons = all(vapply(list(h0, h1, h2), grepl, NA, pattern = m[["table_comparaisons"]], fixed = TRUE)),
+    # Mention « comparaisons non produites » retirée par #524 (ADR 0023,
+    # point 8.2) ; la section etape_comparaison dit « non demandée par le plan ».
+    comparaisons = !any(vapply(list(h0, h1, h2), grepl, NA, pattern = "Comparaisons (E2.17) : non produites par cette version.", fixed = TRUE)) &&
+      all(vapply(list(h0, h1, h2), grepl, NA, pattern = "Étape « comparaison » : non demandée par le plan", fixed = TRUE)),
     portee = grepl(m[["fermeture_portee"]], h2, fixed = TRUE),
     interdits = !any(grepl("art. 22|best estimate", c(h0, h1, h2), ignore.case = TRUE)),
     octets = identical(ecrire_rapport(X), ecrire_rapport(construire(plan_f())))))
@@ -1226,9 +1231,9 @@ verifier("T64 (N) A6 : survie_loi_fin_sur_raccordement contre l_fin_sur_l_raccor
   sv <- tablexp:::survie_kannisto(-10, 0.1, 100, 101)
   pr(XK2) && pr(XK1) && abs(sv / exp(log1p(-(-expm1(-FC(-10, 0.1, 100))))) - 1) <= 1e-12
 })
-verifier("T65 fiche sous K2 : mêmes champs que sans fermeture (lissage), VERSION_FICHE = 6 ; rejouer_fiche() identical() hors execution", {
+verifier("T65 fiche sous K2 : mêmes champs que sans fermeture (lissage), VERSION_FICHE = 7 (#523) ; rejouer_fiche() identical() hors execution", {
   r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(XK2$fiche)))
-  identical(names(XK2$fiche), names(XL$fiche)) && identical(XK2$fiche$version_fiche, 6L) &&
+  identical(names(XK2$fiche), names(XL$fiche)) && identical(XK2$fiche$version_fiche, 7L) &&
     identical(sans_execution(r$construction), sans_execution(XK2))
 })
 verifier("T66 (P) rapport sous K2 : FORME_KANNISTO mot pour mot, phrase H avec la méthode kannisto_k2, intensite_analytique rendue ; ni « art. 22 » ni « best estimate » ; octets identiques sur deux constructions", {

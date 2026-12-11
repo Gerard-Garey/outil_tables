@@ -27,7 +27,9 @@ refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = funct
 
 PLAN <- list(
   transition = list(depart = "vivant", arrivee = "deces"),
-  periode = list(debut = D("2015-01-01"), fin = D("2024-12-31")), delai_declaration = 0, segmentation = "sexe",
+  periode = list(debut = D("2015-01-01"), fin = D("2024-12-31")), delai_declaration = 0,
+  segmentation = "sexe",
+  validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
   etapes = list(donnees = list(exclusions = character(0)),
                 exposition = list(convention = "plus_fine", par_annee = FALSE)))
 # Plan muni d'une graine (NULL compris : champ présent de valeur NULL).
@@ -158,6 +160,7 @@ TABLES_G <- list(tv = table_reference(rbind(data.frame(age = GM_G$age, sexe = "H
 plan_graine <- function(g) list(
   transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE_G, delai_declaration = 0,
   segmentation = "sexe", graine = g,
+  validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
   etapes = list(donnees = list(exclusions = character(0)),
                 exposition = list(convention = "plus_fine", par_annee = FALSE),
                 validation = list(table_reference = "tv", relation_table = "independante", plage_ages = c(20, 90),

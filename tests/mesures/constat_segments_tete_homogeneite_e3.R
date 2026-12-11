@@ -174,7 +174,9 @@ R_PAR_SCENARIO <- switch(MODE, prevision = c(E3a = 0L, E3b_dom = 0L, temoin = 0L
 plan <- function(graine, homogeneite = TRUE) {
   e <- list(donnees = list(exclusions = character(0)), exposition = list(convention = "plus_fine", par_annee = FALSE))
   p <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE, delai_declaration = 0,
-            segmentation = "segment", etapes = e)
+            segmentation = "segment",
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
+            etapes = e)
   # graine seulement si une étape tire de l'aléa (refus du moteur sinon)
   if (homogeneite) { p$graine <- graine; p$etapes$homogeneite <- HOM }
   p

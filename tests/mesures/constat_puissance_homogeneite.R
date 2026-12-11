@@ -183,6 +183,7 @@ portefeuille <- function(n) list(mode = "uniforme", n = n, proportion_hommes = 1
 plan_cellule <- function(graine_mc)
   list(transition = list(depart = "vivant", arrivee = "deces"), periode = PER, delai_declaration = 0,
        segmentation = "segment", graine = graine_mc,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = list(donnees = list(exclusions = character(0)),
                      exposition = list(convention = "dernier_anniversaire", par_annee = FALSE),
                      homogeneite = list(plage_ages = PLAGE, tranches_age = TRANCHES, replications = B_REPL)))

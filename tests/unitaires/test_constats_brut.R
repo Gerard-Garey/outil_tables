@@ -77,7 +77,9 @@ ROLES <- c(id_tete = "id_tete", sexe = "sexe", date_naissance = "date_naissance"
 ROLES_CONTRAT <- c(id_contrat = "id_contrat", ROLES)
 plan_constat <- function(periode, estimateurs = c("poisson", "binomial", "kaplan_meier"),
                          segmentation = character(0), transition = VD, niveau = 0.95)
-  list(transition = transition, periode = periode, delai_declaration = 0, segmentation = segmentation,
+  list(transition = transition, periode = periode, delai_declaration = 0,
+       segmentation = segmentation,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
        etapes = list(donnees = list(exclusions = character(0)),
                      exposition = list(convention = "plus_fine", par_annee = FALSE),
                      brut = list(estimateurs = estimateurs, niveau = niveau)))

@@ -56,8 +56,12 @@ CAT <- list(ADMISE = element(lignes_lx(0:3, c(100000, 99129, 99057, 99010)), "ad
 
 # --- déclaration et lecture à l'installation (points 1.1 et 1.2) ---------------------
 
-verifier("déclaration : data.frame nu nom, identifiant, sexe (character), format (integer 1 ou 2, ADR 0019, point 5.1) ; noms et identifiants uniques ; identifiant [a-z0-9_-]+ ; sexe dans SEXES_TABLE (valeur calculée à la main)", {
-  identical(names(DECLARATIONS), c("nom", "identifiant", "sexe", "format")) && identical(class(DECLARATIONS), "data.frame") &&
+verifier("déclaration : data.frame nu nom, identifiant, sexe (character), format (integer 1 ou 2, ADR 0019, point 5.1), regle_comparaison et designation_sexe (character, NA ou liste fermée, #524 ; ADR 0018, annotation du 10/12/2026, (b)) ; noms et identifiants uniques ; identifiant [a-z0-9_-]+ ; sexe dans SEXES_TABLE (valeur calculée à la main)", {
+  identical(names(DECLARATIONS), c("nom", "identifiant", "sexe", "format", "regle_comparaison", "designation_sexe")) &&
+    identical(class(DECLARATIONS), "data.frame") &&
+    is.character(DECLARATIONS$regle_comparaison) && is.character(DECLARATIONS$designation_sexe) &&
+    all(DECLARATIONS$regle_comparaison %in% c(NA, tablexp:::REGLES_COMPARAISON)) &&
+    all(DECLARATIONS$designation_sexe %in% c(NA, tablexp:::DESIGNATIONS_SEXE)) &&
     all(vapply(DECLARATIONS[c("nom", "identifiant", "sexe")], is.character, NA)) && is.integer(DECLARATIONS$format) &&
     all(DECLARATIONS$format %in% 1:2) && !anyDuplicated(DECLARATIONS$nom) &&
     !anyDuplicated(DECLARATIONS$identifiant) && all(grepl("^[a-z0-9_-]+$", DECLARATIONS$identifiant)) &&
@@ -382,6 +386,29 @@ verifier("catalogue_tables_embarquees() : contenu illisible -> le refus table_em
   r <- refus_de(catalogue_tables_embarquees(c(CAT, list(X = element(c("age,lx", "0,1 0"))))))
   controle_refus(r, "donnees", "table_embarquee_illisible", "ligne « 0,1 0 » mal formée")
 })
+
+# Format sans axe (#514, point 2) : un format admis par table_du_catalogue() et
+# absent d'AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE (mutation de la constante, le
+# format 2 retiré, puis restaurée) est un refus nommé du catalogue
+# (table_embarquee_illisible, format cité), non l'erreur R « subscript out of
+# bounds » de `[[`. Valeur calculée à la main.
+local({
+  ns <- asNamespace("tablexp")
+  ancien <- ns$AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE
+  unlockBinding("AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE", ns)
+  assign("AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE", c("1" = NA_character_), envir = ns)
+  on.exit({ assign("AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE", ancien, envir = ns); lockBinding("AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE", ns) })
+  g <- c("age,1950,1951", "0,100,100", "1,90,95", "2,85,80")
+  cat2 <- list(A = CAT$ADMISE, G2 = element(g, "g2", "F", 2L))
+  r <- tryCatch(catalogue_tables_embarquees(cat2), refus_tablexp = function(r) r, error = function(e) e)
+  verifier("catalogue_tables_embarquees() : format déclaré sans axe dans AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE -> refus table_embarquee_illisible qui cite la table et le format, pas une erreur R",
+           controle_refus(r, "donnees", "table_embarquee_illisible", c("« G2 »", "« 2 »", "axe temporel"),
+                          list(nom = "G2", fichier = "inst/extdata/tables/g2.csv")))
+  verifier("catalogue_tables_embarquees() : le format connu de la constante muté reste lu (contre-épreuve : catalogue de formats 1 seuls)",
+           identical(catalogue_tables_embarquees(CAT[1L])$axe_temporel, NA_character_))
+})
+verifier("AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE restaurée après la mutation : formats 1 et 2, NA et generation (valeur calculée à la main)",
+         identical(tablexp:::AXE_TEMPOREL_FORMAT_TABLE_EMBARQUEE, c("1" = NA_character_, "2" = "generation")))
 
 # --- invariant des métadonnées (ADR 0015, seconde annotation du 15/11/2026, (d) ; DF6 de #267) ---
 # Les métadonnées de l'élément de fiche d'une table embarquée ne dépendent que

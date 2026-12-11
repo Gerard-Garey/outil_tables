@@ -127,6 +127,7 @@ verifier("NH8 matrices_homogeneite() sur un jeu écrit à la main (identité exa
   plan <- list(transition = list(depart = "vivant", arrivee = "deces"),
                periode = list(debut = d("2015-01-01"), fin = d("2024-12-31")), delai_declaration = 0,
                segmentation = "segment",
+               validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                etapes = list(donnees = list(exclusions = character(0)), exposition = list(convention = "plus_fine", par_annee = FALSE)))
   ex <- construire_table(jeu, roles, plan)$etapes$exposition$resultat$exposition
   ages <- 60:75
@@ -151,6 +152,7 @@ verifier("NH9 matrices_homogeneite(), paire d'un même segment (identité exacte
   plan <- list(transition = list(depart = "vivant", arrivee = "deces"),
                periode = list(debut = d("2015-01-01"), fin = d("2024-12-31")), delai_declaration = 0,
                segmentation = "segment",
+               validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                etapes = list(donnees = list(exclusions = character(0)), exposition = list(convention = "plus_fine", par_annee = FALSE)))
   ages <- 60:75
   m <- matrices_homogeneite(jeu, construire_table(jeu, roles, plan)$etapes$exposition$resultat$exposition, ages, roles, plan)

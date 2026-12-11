@@ -310,7 +310,9 @@ T1 <- data.frame(
 P15 <- list(debut = D("2015-01-01"), fin = D("2015-12-31"))
 plan_ie <- function(exclusions = c("entree_manquante", "sexe_manquant"), segmentation = character(0), val = NULL,
                     brut = FALSE, par_annee = FALSE, niveau = 0.95, periode = P15) {
-  p <- list(transition = VD, periode = periode, delai_declaration = 0, segmentation = segmentation,
+  p <- list(transition = VD, periode = periode, delai_declaration = 0,
+            segmentation = segmentation,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
             etapes = list(donnees = list(exclusions = exclusions),
                           exposition = list(convention = "plus_fine", par_annee = par_annee)))
   if (brut) p$etapes$brut <- list(estimateurs = "poisson", niveau = 0.95)

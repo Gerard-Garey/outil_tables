@@ -30,9 +30,9 @@
 #       de fichier de provenance non ASCII (bilans_non_ascii(), #142), et
 #       des empreintes du code et du résultat de forme non MD5 (#295), et
 #       des cellules T1 à T8 et T12 à T15 de la citation d'une chaîne lue
-#       (forme F307, lignes 9, 13, 14 et 15 ; #307) et de « NA, NA » (k = 1,
+#       (forme F307, lignes 10, 14, 15 et 16 ; #307) et de « NA, NA » (k = 1,
 #       entre « … » ; C1 de l'audit de #307), des cellules P1, P3a, P3b,
-#       N1, N2 et N11 des noms et valeurs des paires des lignes 10 et 11
+#       N1, N2 et N11 des noms et valeurs des paires des lignes 11 et 12
 #       et du mot NA réservé (#305) ; messages
 #       de refus du rejeu et de objet_modifie (et citation d'une chaîne
 #       latin-1) marqués UTF-8 et sur une ligne (#94) ; puis un refus par
@@ -71,7 +71,7 @@
 LOCALES_UTF8 <- c("C.UTF-8", "C.utf8", "en_US.UTF-8")  # comme tests/harnais.R
 LOCALE_INVENTEE <- "xx_XX.UTF-8"  # comme tests/harnais.R (critère de #109)
 IDENTIFIANTS_SYNTHETIQUES <- c("S_gm", "S_logistique", "S_constante")  # #156 : tables synthétiques lues par une construction
-IDENTIFIANTS <- paste0("R", 1:22)  # R13 : #169, recette agrégats ; R14 : #180, recette stocks successifs ; R15 à R17 : #223, #225, #144, lissage ; R18 : #430, fermeture ; R19 : #431, fermeture de Kannisto ; R20 : #433, procédure de type Coale-Kisker ; R21 : #450, table unique par combinaison ; R22 : #491, #484, population regroupée
+IDENTIFIANTS <- paste0("R", 1:24)  # R13 : #169, recette agrégats ; R14 : #180, recette stocks successifs ; R15 à R17 : #223, #225, #144, lissage ; R18 : #430, fermeture ; R19 : #431, fermeture de Kannisto ; R20 : #433, procédure de type Coale-Kisker ; R21 : #450, table unique par combinaison ; R22 : #491, #484, population regroupée ; R23 et R24 : #524, comparaison à des tables de référence (table finale fermée, puis non fermée)
 
 # Orchestration commune (installer, executer, avec_environnement, duree,
 # ecart_octets : tests/controles/orchestration_locale.R, #117), chargée dans
@@ -121,7 +121,7 @@ environnement_locale <- function(locale) c(LC_ALL = locale, LANG = locale, LC_CT
 # Cellules du bilan du rejeu qui mêlent un gabarit non ASCII du moteur à un nom
 # ou une valeur citée de la fiche ou des données (revue finale de B24, constats
 # mineurs ; #142, #86, #127) : nom non ASCII marqué UTF-8 et non marqué ajouté à
-# fiche$versions (ligne 10) et à fiche$empreintes (ligne 12), nom non ASCII
+# fiche$versions (ligne 11) et à fiche$empreintes (ligne 13), nom non ASCII
 # présent d'un seul côté de champs_differents() (« absent de la fiche reçue »),
 # classe des données non ASCII, à caractère de contrôle et à octet invalide
 # (ligne 1), nom de fichier non ASCII de la provenance, un et deux fichiers, fiche
@@ -154,7 +154,7 @@ bilans_non_ascii <- function(jeu, p, fr, d) {
       r <- rendu(rejouer_fiche(jeu$donnees, fb, tables_reference = tables_du_plan(p)))
       nom <- sprintf("verdict, nom %s ajouté à fiche$%s", cas[[1L]], cont)
       if (!inherits(r, "rejeu")) { d(sprintf("%s : rejeu non rendu (%s)", nom, conditionMessage(r))); next }
-      verifie(nom, r$bilan$verdict[if (cont == "versions") 10L else 12L],
+      verifie(nom, r$bilan$verdict[if (cont == "versions") 11L else 13L],
               paste0(differente, if (cont == "empreintes") "empreintes/", E, " (absent de la fiche rendue)"))
     }
   }
@@ -166,8 +166,8 @@ bilans_non_ascii <- function(jeu, p, fr, d) {
           paste0(differente, E))
   # Segments de chemin à séparateur (#298 ; critères D1, D2, D5 et D6) : clé
   # « tv/forme_origine, tables_reference/tv » d'une table embarquée dont la
-  # source est altérée (lignes 8, 12 et 15), noms libres de la fiche
-  # « blas, lapack » (ligne 11) et « graine/x » (ligne 12), verdict_chemins()
+  # source est altérée (lignes 8, 13 et 16), noms libres de la fiche
+  # « blas, lapack » (ligne 12) et « graine/x » (ligne 13), verdict_chemins()
   # sur des noms réservés ; octets des cellules comparés ensuite entre les deux
   # installations. Données et plan propres au cas (quatre lignes).
   d1 <- as.Date
@@ -183,6 +183,7 @@ bilans_non_ascii <- function(jeu, p, fr, d) {
   pk <- list(transition = list(depart = "vivant", arrivee = "deces"),
              periode = list(debut = d1("2015-01-01"), fin = d1("2024-12-31")), delai_declaration = 0,
              segmentation = character(0),
+             validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
              etapes = list(donnees = list(exclusions = character(0)),
                            exposition = list(convention = "plus_fine", par_annee = FALSE),
                            brut = list(estimateurs = "poisson", niveau = 0.95),
@@ -198,28 +199,28 @@ bilans_non_ascii <- function(jeu, p, fr, d) {
     else {
       ck <- paste0(q1, " ", Kc, " ", q2)
       emp <- fk$tables_reference[[Kc]]$empreinte
-      verifie("D1 ligne 12, clé à séparateur", rk$bilan$verdict[12L], paste0(differente, "tables_reference/", ck, "/source"))
-      verifie("D1 ligne 15, verdict", rk$bilan$verdict[15L], paste0(differente, "tables_reference/", ck, "/source"))
-      verifie("D1 ligne 15, lu", rk$bilan$lu[15L], paste0(ck, "/source : ", q1, " ma source ", q2))
-      verifie("D1 ligne 15, attendu", rk$bilan$attendu[15L],
+      verifie("D1 ligne 13, clé à séparateur", rk$bilan$verdict[13L], paste0(differente, "tables_reference/", ck, "/source"))
+      verifie("D1 ligne 16, verdict", rk$bilan$verdict[16L], paste0(differente, "tables_reference/", ck, "/source"))
+      verifie("D1 ligne 16, lu", rk$bilan$lu[16L], paste0(ck, "/source : ", q1, " ma source ", q2))
+      verifie("D1 ligne 16, attendu", rk$bilan$attendu[16L],
               paste0(ck, "/source : ", q1, " inst/extdata/tables/tv_88-90.provenance.dcf ", q2, " (catalogue du package install", E, ")"))
       verifie("D2 ligne 8, lu", rk$bilan$lu[8L], paste0(ck, " : ", emp))
       verifie("D2 ligne 8, attendu", rk$bilan$attendu[8L], paste0(ck, " : ", emp, " (relue dans le package)"))
       # Empreinte du code de forme non MD5 sur la même fiche (#295, C3) :
-      # ligne 9 « non déterminable », régime de la ligne 15 qui en suit.
+      # ligne 10 « non déterminable », régime de la ligne 16 qui en suit.
       fz <- fk; fz$empreintes$code <- "zz"
       rz <- rendu(rejouer_fiche(bd, fz))
       if (!inherits(rz, "rejeu")) d(sprintf("#295 C3 : rejeu non rendu (%s)", conditionMessage(rz)))
       else {
-        verifie("#295 C3 ligne 9, verdict", rz$bilan$verdict[9L], paste0("non d", E, "terminable"))
-        verifie("#295 C3 ligne 15, statut", rz$bilan$statut[15L],
+        verifie("#295 C3 ligne 10, verdict", rz$bilan$verdict[10L], paste0("non d", E, "terminable"))
+        verifie("#295 C3 ligne 16, statut", rz$bilan$statut[16L],
                 paste0("comparaison exacte ; empreinte du code non d", E, "terminable (temoin_code) : origine de l'",
                        E, "cart non d", E, "terminable"))
       }
     }
   }
   # Empreintes du code et du résultat de forme non MD5 (#295, C1, C2 et C7) :
-  # « zz » et chaîne latin-1 « zzé » ; colonne lu des lignes 9 et 13 citée
+  # « zz » et chaîne latin-1 « zzé » ; colonne lu des lignes 10 et 14 citée
   # avec le motif, verdict « non déterminable ».
   latin <- rawToChar(as.raw(c(0x7a, 0x7a, 0xe9))); Encoding(latin) <- "latin1"
   motif <- paste0(" ", q2, " (forme invalide : empreinte MD5 de 32 caract", u(0xe8), "res hexad", E,
@@ -229,13 +230,13 @@ bilans_non_ascii <- function(jeu, p, fr, d) {
     r <- rendu(rejouer_fiche(jeu$donnees, fb, tables_reference = tables_du_plan(p)))
     nom <- sprintf("#295 empreintes/%s « %s »", champ, cas[[2L]])
     if (!inherits(r, "rejeu")) { d(sprintf("%s : rejeu non rendu (%s)", nom, conditionMessage(r))); next }
-    k <- if (champ == "code") 9L else 13L
+    k <- if (champ == "code") 10L else 14L
     verifie(paste(nom, "lu"), r$bilan$lu[k], paste0(q1, " ", cas[[2L]], motif))
     verifie(paste(nom, "verdict"), r$bilan$verdict[k], paste0("non d", E, "terminable"))
   }
   # Citation d'une chaîne lue (forme F307, #307, T11 de la spécification) :
-  # cellules T1 à T5 (lignes 9 et 13), T12 à T15 et C1 (ligne 14), T6 à T8 (ligne
-  # 15, sur la fiche de clé Kc) ; « < », « et » d'une valeur citée écrits
+  # cellules T1 à T5 (lignes 10 et 14), T12 à T15 et C1 (ligne 15), T6 à T8 (ligne
+  # 16, sur la fiche de clé Kc) ; « < », « et » d'une valeur citée écrits
   # <U+003C>, <U+00AB>, <U+00BB> ; octets comparés entre les deux
   # installations.
   entre <- function(s) paste0(q1, " ", s, " ", q2)
@@ -258,7 +259,7 @@ bilans_non_ascii <- function(jeu, p, fr, d) {
     r <- rendu(rejouer_fiche(jeu$donnees, fb, tables_reference = tables_du_plan(p)))
     nom <- sprintf("#307 %s empreintes/%s", cas[[1L]], cas[[2L]])
     if (!inherits(r, "rejeu")) { d(sprintf("%s : rejeu non rendu (%s)", nom, conditionMessage(r))); next }
-    verifie(nom, r$bilan$lu[c(code = 9L, resultat = 13L, fichier = 14L)[[cas[[2L]]]]], cas[[4L]])
+    verifie(nom, r$bilan$lu[c(code = 10L, resultat = 14L, fichier = 15L)[[cas[[2L]]]]], cas[[4L]])
   }
   if (!inherits(xk, "error")) {
     ck <- paste0(q1, " ", Kc, " ", q2)
@@ -268,12 +269,12 @@ bilans_non_ascii <- function(jeu, p, fr, d) {
                      list("T8", repere, entre(paste0("<U+003C>cha", u(0xee), "ne d'encodage bytes>"))))) {
       fs <- lire_fiche(ecrire_fiche(xk$fiche)); fs$tables_reference[[Kc]]$source <- cas[[2L]]
       r <- rendu(rejouer_fiche(bd, fs))
-      nom <- sprintf("#307 %s source, ligne 15", cas[[1L]])
+      nom <- sprintf("#307 %s source, ligne 16", cas[[1L]])
       if (!inherits(r, "rejeu")) { d(sprintf("%s : rejeu non rendu (%s)", nom, conditionMessage(r))); next }
-      verifie(nom, r$bilan$lu[15L], paste0(ck, "/source : ", cas[[3L]]))
+      verifie(nom, r$bilan$lu[16L], paste0(ck, "/source : ", cas[[3L]]))
     }
   }
-  for (cas in list(list("plateforme", 11L, "blas, lapack"), list("fiche", 12L, "graine/x"))) {
+  for (cas in list(list("plateforme", 12L, "blas, lapack"), list("fiche", 13L, "graine/x"))) {
     fb <- fr
     if (identical(cas[[1L]], "plateforme")) { z <- fb$plateforme; z[[cas[[3L]]]] <- "y"; fb$plateforme <- z }
     else fb[[cas[[3L]]]] <- "y"
@@ -282,32 +283,32 @@ bilans_non_ascii <- function(jeu, p, fr, d) {
     if (!inherits(r, "rejeu")) { d(sprintf("%s : rejeu non rendu (%s)", nom, conditionMessage(r))); next }
     verifie(nom, r$bilan$verdict[cas[[2L]]], paste0(differente, q1, " ", cas[[3L]], " ", q2, " (absent de la fiche rendue)"))
   }
-  # Noms et valeurs des paires des lignes 10 et 11, mot NA réservé (#305 ;
+  # Noms et valeurs des paires des lignes 11 et 12, mot NA réservé (#305 ;
   # spécifications Q2, cellules P1 et P3, et Q3, cellules N1, N2 et N11) :
   # chaque cellule contient un guillemet « ou » (marque UTF-8 exigée par
-  # verifie()) ; préfixe de la ligne 10 et ligne 11 intacte relus sur la fiche
+  # verifie()) ; préfixe de la ligne 11 et ligne 12 intacte relus sur la fiche
   # de R1 ; octets comparés entre les deux installations.
   r0 <- rendu(rejouer_fiche(jeu$donnees, fr, tables_reference = tables_du_plan(p)))
   if (!inherits(r0, "rejeu")) d(sprintf("#305 : rejeu de la fiche intacte non rendu (%s)", conditionMessage(r0)))
   else if (length(fr$versions) != 2L) d(sprintf("#305 : fiche$versions de longueur %d, 2 attendue", length(fr$versions)))
   else {
-    pre10 <- paste0(names(fr$versions)[1L], "=", fr$versions[[1L]], " ; ")
-    v2 <- fr$versions[[2L]]; n2 <- names(fr$versions)[2L]; l11 <- r0$bilan$lu[11L]
+    pre11 <- paste0(names(fr$versions)[1L], "=", fr$versions[[1L]], " ; ")
+    v2 <- fr$versions[[2L]]; n2 <- names(fr$versions)[2L]; l12 <- r0$bilan$lu[12L]
     rj <- function(f) rendu(rejouer_fiche(jeu$donnees, f, tables_reference = tables_du_plan(p)))
     nom2 <- function(nom) { f <- fr; names(f$versions)[2L] <- nom; f }
     plat <- function(nom, v) { f <- fr; f$plateforme <- c(f$plateforme, stats::setNames(list(v), nom)); f }
     fna <- fr; fna[["NA"]] <- 1
-    for (cas in list(list("P1 ligne 10, nom 2 a=b ; c", nom2("a=b ; c"), "lu", 10L,
-                          paste0(pre10, entre("a=b ; c"), "=", v2)),
-                     list("P3a ligne 11, plateforme + nom a=b ; c de valeur d", plat("a=b ; c", "d"), "lu", 11L,
-                          paste0(l11, " ; ", entre("a=b ; c"), "=d")),
-                     list("P3b ligne 11, plateforme + nom a de valeur b ; c=d", plat("a", "b ; c=d"), "lu", 11L,
-                          paste0(l11, " ; a=", entre("b ; c=d"))),
-                     list("N1 ligne 10, nom 2 NA (cha\u00eene)", nom2("NA"), "lu", 10L, paste0(pre10, entre("NA"), "=", v2)),
-                     list("N2 verdict 10, nom 2 NA (cha\u00eene)", nom2("NA"), "verdict", 10L,
+    for (cas in list(list("P1 ligne 11, nom 2 a=b ; c", nom2("a=b ; c"), "lu", 11L,
+                          paste0(pre11, entre("a=b ; c"), "=", v2)),
+                     list("P3a ligne 12, plateforme + nom a=b ; c de valeur d", plat("a=b ; c", "d"), "lu", 12L,
+                          paste0(l12, " ; ", entre("a=b ; c"), "=d")),
+                     list("P3b ligne 12, plateforme + nom a de valeur b ; c=d", plat("a", "b ; c=d"), "lu", 12L,
+                          paste0(l12, " ; a=", entre("b ; c=d"))),
+                     list("N1 ligne 11, nom 2 NA (cha\u00eene)", nom2("NA"), "lu", 11L, paste0(pre11, entre("NA"), "=", v2)),
+                     list("N2 verdict 11, nom 2 NA (cha\u00eene)", nom2("NA"), "verdict", 11L,
                           paste0(differente, n2, " (absent de la fiche re", C, "ue), ", entre("NA"),
                                  " (absent de la fiche rendue)")),
-                     list("N11 verdict 12, champ NA ajout\u00e9 \u00e0 la fiche", fna, "verdict", 12L,
+                     list("N11 verdict 13, champ NA ajout\u00e9 \u00e0 la fiche", fna, "verdict", 13L,
                           paste0(differente, entre("NA"), " (absent de la fiche rendue)")))) {
       r <- rj(cas[[2L]])
       nom <- sprintf("#305 %s", cas[[1L]])
@@ -572,6 +573,7 @@ travailleur <- function(args) {
     plan_461 <- list(transition = list(depart = "en_cours", arrivee = "rachat"),
                      periode = list(debut = as.Date("2015-01-01"), fin = as.Date("2024-12-31")), delai_declaration = 0,
                      segmentation = "sexe",
+                     validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)),
                      etapes = list(donnees = list(exclusions = character(0)),
                                    exposition = list(convention = "dernier_anniversaire", par_annee = FALSE),
                                    positionnement = list(methode = "smr", table_reference = "tv", plage_ages = c(40, 90),

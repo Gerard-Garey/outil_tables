@@ -77,7 +77,8 @@ plan_c <- function(coherence = COH, lissage = LISSAGE, positionnement = NULL, va
   if (!is.null(validation)) etapes$validation <- validation
   p <- list(transition = list(depart = "vivant", arrivee = "deces"),
             periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0,
-            segmentation = segmentation)
+            segmentation = segmentation,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)), usage_declare = character(0)))
   if (!is.null(validation)) p$graine <- 22011207L
   p$etapes <- etapes
   p
