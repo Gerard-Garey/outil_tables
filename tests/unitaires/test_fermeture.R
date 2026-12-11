@@ -738,7 +738,7 @@ verifier("T39 (P) rapport, trois objets : sections etape concordantes avec ETAPE
     h = grepl("Segment sexe = &quot;H&quot; : Les valeurs de la zone fermée résultent d'une hypothèse de construction (méthode &quot;denuit_goderniaux&quot;, âge de fin de table 110 déclaré)", h2, fixed = TRUE),
     # Mention « comparaisons non produites » retirée par #524 (ADR 0023,
     # point 8.2) ; la section etape_comparaison dit « non demandée par le plan ».
-    comparaisons = !any(vapply(list(h0, h1, h2), grepl, NA, pattern = m[["table_comparaisons"]], fixed = TRUE)) &&
+    comparaisons = !any(vapply(list(h0, h1, h2), grepl, NA, pattern = "Comparaisons (E2.17) : non produites par cette version.", fixed = TRUE)) &&
       all(vapply(list(h0, h1, h2), grepl, NA, pattern = "Étape « comparaison » : non demandée par le plan", fixed = TRUE)),
     portee = grepl(m[["fermeture_portee"]], h2, fixed = TRUE),
     interdits = !any(grepl("art. 22|best estimate", c(h0, h1, h2), ignore.case = TRUE)),

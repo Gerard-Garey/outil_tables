@@ -2517,10 +2517,6 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "un q = 1 \u00e9ventuel vient de la table construite (\u00e9tat du producteur), non d'une fermeture. Sans convention",
     "suppl\u00e9mentaire, elle ne permet pas de calculer une esp\u00e9rance de vie r\u00e9siduelle ni un facteur de rente",
     "au-del\u00e0 de cet \u00e2ge ; une fermeture est une \u00e9tape d\u00e9clar\u00e9e du plan (E2.12)."),
-  # Mention retirée du rendu par #524 (ADR 0023, point 8.2) ; la constante
-  # reste tant que docs/latex/ la cite mot pour mot (contrôle 7 de
-  # tests/concordance_doc_moteur.R), retirée au passage de docwriter (règle 9).
-  table_comparaisons = "Comparaisons (E2.17) : non produites par cette version.",
   # Section etape_comparaison (#524 ; ADR 0023, point 8.4) : mentions fixes,
   # choisies par lecture de valeurs de etapes/comparaison/resultat, jamais par
   # un calcul du rendu ; textes proposés par coder, à viser par actuary, et par

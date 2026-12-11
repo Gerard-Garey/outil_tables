@@ -1442,7 +1442,7 @@ EXCEPTIONS_DENOMBREMENT <- c(
   # déclarés (character : « ages_annees_effet », « ages_annees_inventaire »…)
   # et leur écho par ligne de comparaison, non des dénombrements ; nommés
   # comme tels par MOTIF_DENOMBREMENT (cellules.*) ; annotation de l'ADR 0009
-  # à venir.
+  # du 11/12/2026.
   "etapes/comparaison/parametres/cellules_tarif", "etapes/comparaison/parametres/cellules_provisions",
   "fiche/plan/etapes/comparaison/cellules_tarif", "fiche/plan/etapes/comparaison/cellules_provisions",
   "etapes/comparaison/resultat/comparaisons/cellules")

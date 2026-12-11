@@ -13,7 +13,8 @@
 #    MD5 des octets et des marques d'encodage des 99 entrées de
 #    MENTIONS_RAPPORT, de leurs noms et du titre de la section
 #    etape_homogeneite (mêmes valeurs que la spécification, mesurées à
-#    b1ffab9) ; texte des sept messages sous la tête ;
+#    b1ffab9 ; table_comparaisons retirée par #524 : 98 entrées, valeurs
+#    remesurées) ; texte des sept messages sous la tête ;
 #  - identité exacte : élément contrat égal à l'élément tête substitué,
 #    textes rendus par ecrire_rapport() et messages levés par
 #    construire_table() égaux aux éléments des jeux.
@@ -97,7 +98,7 @@ MT <- tablexp:::selon_etat_de(J, "tete")
 MC <- tablexp:::selon_etat_de(J, "contrat")
 TITRE_SECTION <- tablexp:::SECTIONS_RAPPORT$titre[tablexp:::SECTIONS_RAPPORT$section == "etape_homogeneite"]
 # Entrées ajoutées après #479 (#450 ; ADR 0022, points 4.5, 8.2 et 8.3) :
-# hors du témoin d'empreinte des 99 entrées d'avant, comptées à part ;
+# hors du témoin d'empreinte des 98 entrées d'avant, comptées à part ;
 # identiques sous les deux états de départ (aucun mot de la transition).
 MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "table_unique_mention_a",
                   "table_unique_par_sexe", "table_unique_effectif_sans_effet",
@@ -117,22 +118,24 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
 # Entrée d'avant #479 modifiée depuis (#524 : lecture_5, détail des q_x de
 # l'étape comparaison en structure seule ; ADR 0023, point 8.1, M885) : hors
 # du témoin d'empreinte des entrées, épinglée à part ; MD5 de lecture_5 avant
-# #524 : 7048016f2ffda083ec36798a7d7e6279 ; MD5 des 98 autres entrées, égal
-# avant et après #524 : bbfd4123029f89bd6fa279e13311ce23.
+# #524 : 7048016f2ffda083ec36798a7d7e6279 ; MD5 des 97 autres entrées après le
+# retrait de table_comparaisons par #524 (98 avant, bbfd4123029f89bd6fa279e13311ce23) :
+# bbfdde3cf7e66f6fdd7b9dd065c63315.
 MODIFIEES_APRES_479 <- "lecture_5"
-verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification) : MD5 des 99 entrées d'avant, de leurs noms et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
+verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des 98 entrées d'avant, de leurs noms et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
   k <- names(MT) != "titre_homogeneite" & !(names(MT) %in% MENTIONS_450)
   k2 <- k & !(names(MT) %in% MODIFIEES_APRES_479)
   tous(list(
     jeu = is.list(J) && identical(names(J), tablexp:::ETATS_DE_MENTION),
-    entrees = identical(empreinte(unname(MT[k2])), "bbfd4123029f89bd6fa279e13311ce23") &&
+    entrees = identical(empreinte(unname(MT[k2])), "bbfdde3cf7e66f6fdd7b9dd065c63315") &&
       identical(empreinte(unname(MT[["lecture_5"]])), "2eca5ee08326ec574c9ef1b7683801f4"),
-    noms = identical(empreinte(names(MT)[k]), "f77e5329f77175e31cbcb2d7f3e9d7fa"),
+    noms = identical(empreinte(names(MT)[k]), "fc30b4c8449dc2d58392a263979866bd"),
     titre = identical(empreinte(unname(MT[["titre_homogeneite"]])), "046fe3f0b4971022e28e77c88cc93ea0") &&
       identical(unname(MT[["titre_homogeneite"]]), TITRE_SECTION) && identical(empreinte(TITRE_SECTION), "046fe3f0b4971022e28e77c88cc93ea0"),
-    # 137 entrées et 38 hors du témoin : cinq entrées comparaison_* ajoutées
-    # par les décisions du mainteneur du 10/12/2026 (M893, M897 ; #524).
-    nombre = length(MT) == 137L && sum(!k) == 38L && all(MENTIONS_450 %in% names(MT)) &&
+    # 136 entrées et 38 hors du témoin : cinq entrées comparaison_* ajoutées
+    # par les décisions du mainteneur du 10/12/2026 (M893, M897 ; #524),
+    # table_comparaisons retirée par #524 (ADR 0023, point 8.2).
+    nombre = length(MT) == 136L && sum(!k) == 38L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })

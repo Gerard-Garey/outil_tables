@@ -65,7 +65,7 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #  - reporté à #397 (tables_reference_parametres : forme contrôlée, G1-G3 ; texte
 #    révisé par actuary le 30/11/2026) : f025a16ea996517612ea6fdbd647013b ;
 #  - reporté à #430 (table_finale retirée ; table_finale_absente,
-#    table_non_fermee, table_comparaisons, zone_*, hypothese_*, segment_*,
+#    table_non_fermee, table_comparaisons (retirée ensuite par #524), zone_*, hypothese_*, segment_*,
 #    fermeture_portee ajoutées : section table_finale et étape fermeture) :
 #    c6e9b860df301ecc69e408ba0f8cf6f2 ;
 #  - reporté à #443 (zone_fin_2 : phrase du certificateur, rapport 2015 de la
@@ -114,9 +114,13 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    comparaison_rente_autres_contrats_2005, comparaison_rente_sans_designation
 #    et comparaison_rente_non_homologuee ajoutées, soit 25 entrées
 #    comparaison_* ; les 130 autres entrées inchangées, MD5 sans les cinq
-#    ajouts 6a3f3cc3c3d0a9d896565a808fad18a7) : c6a4136c7dc58bc5fd19606b1b2b7c3c.
+#    ajouts 6a3f3cc3c3d0a9d896565a808fad18a7) : c6a4136c7dc58bc5fd19606b1b2b7c3c ;
+#  - reporté au retrait de table_comparaisons (mention plus émise depuis
+#    l'étape comparaison de #524, ADR 0023, point 8.2 ; les 136 entrées restantes
+#    inchangées, MD5 avec elle c6a4136c7dc58bc5fd19606b1b2b7c3c) :
+#    7055928dda5b6b79f89583b0b93c62a9.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "c6a4136c7dc58bc5fd19606b1b2b7c3c"
+MD5_MENTIONS_RAPPORT <- "7055928dda5b6b79f89583b0b93c62a9"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

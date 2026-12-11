@@ -698,6 +698,9 @@ html <- function(x) { h <- rawToChar(ecrire_rapport(x)); Encoding(h) <- "UTF-8";
 esc <- function(t) gsub("\"", "&quot;", gsub(">", "&gt;", gsub("<", "&lt;", gsub("&", "&amp;", t, fixed = TRUE), fixed = TRUE), fixed = TRUE), fixed = TRUE)
 M <- tablexp:::MENTIONS_RAPPORT
 H0 <- html(X0); HE <- html(XE)
+# Texte de la mention retirée par #524 (ADR 0023, point 8.2) : littéral, la
+# constante MENTIONS_RAPPORT$table_comparaisons n'existe plus.
+TEXTE_RETIRE <- esc("Comparaisons (E2.17) : non produites par cette version.")
 verifier("T11 rapport : section etape_comparaison après table_finale et avant rejeu ; « non demandée par le plan » sans l'étape ; titre « Table finale » ; plus aucune mention « comparaisons non produites »", {
   s <- tablexp:::SECTIONS_RAPPORT$section
   tous(list(
@@ -706,7 +709,7 @@ verifier("T11 rapport : section etape_comparaison après table_finale et avant r
     absente = grepl("Étape « comparaison » : non demandée par le plan (chemin etapes/comparaison absent de l'objet).", H0,
                     fixed = TRUE),
     titre = identical(tablexp:::SECTIONS_RAPPORT$titre[match("table_finale", s)], "Table finale"),
-    retiree = !grepl(esc(M[["table_comparaisons"]]), H0, fixed = TRUE) && !grepl(esc(M[["table_comparaisons"]]), HE, fixed = TRUE)))
+    retiree = !grepl(TEXTE_RETIRE, H0, fixed = TRUE) && !grepl(TEXTE_RETIRE, HE, fixed = TRUE)))
 })
 verifier("T11 rapport : qx en structure seule (CHEMINS_STRUCTURE_SEULE ; ligne etapes/comparaison/resultat/qx citée sans valeurs) ; mentions de portée, rente viagère, informative, ordre, R1, qx, convention d'âge, statuts ; mentions par ligne : décalages appliqués (aucune), sexe non concordant M-a et M-b mot pour mot ; ni importée ni table unique ; table d'expérience non fermée (XE) et fermée (XF)", {
   tous(list(
