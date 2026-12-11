@@ -470,3 +470,13 @@ Rédigée par `architect-approfondi` le 10/12/2026, à l'acceptation de l'ADR 00
 **Effet sur les résultats** : aucun par la présente annotation ; R1 à R22 ne citent aucune clé dans l'étape `comparaison`.
 
 Issues : #524. Décisions M885 à M889 ; M870 à M884. ADR 0023. Branche `claude/comparaison-tables` (B58), PR #528.
+
+## Annotation du 11 décembre 2026 — point 1.2 : une clé citée aussi par une fermeture de comparaison (ADR 0024, accepté le 11/12/2026 ; #529 ; M917, M923)
+
+Rédigée par `architect` (fiche de base, sans Fable) le 11/12/2026, à l'acceptation de l'ADR 0024 (M923 ; son point 18), étape (0′) de `claude/marge` (B59, PR brouillon #537, tête `895fd2c`), dans l'arbre de travail, sans commit ; elle prend effet à cette date. Annotation de **constat** ; le texte ci-dessus, annotations comprises, n'est pas réécrit ; noms indicatifs, le nom de l'objet fait foi (M77, (b)). Mise en œuvre par #529.
+
+(a) **Point 1.2 et annotation du 10/12/2026, (a) : clés citées.** Sous `methode_fermeture_comparaison` autre que `aucune` (M917), le paramètre `fermeture_table` de l'étape `comparaison` cite une clé de `tables_reference` **par couple (table, sexe lu) fermé** (ADR 0024, point 8.1). Ce n'est ni un second mode d'entrée ni un second ensemble de clés : chaque couple déclaré doit être cité par au moins une ligne de comparaison (refus indicatif `comparaison_fermeture_lignes_invalides`, point 11), de sorte que les clés fermées sont un sous-ensemble des clés de `etapes/comparaison/table`. `PARAMETRES_CLE_TABLE` ne change pas (point 8.1 ; quatre chemins à `895fd2c`, `R/construire_table.R:477-478`, *vérifié* par lecture). La règle du point 1.2 tient : le plan cite une clé, jamais une valeur ; `fiche$tables_reference` garde un élément par clé. Corollaire (point 8.3) : la table fermée n'a pas d'identité propre ; l'empreinte reste prise sur la table reçue, avant toute transformation, comme pour les décalages (annotation du 10/12/2026, (d)) ; aucun champ de fiche.
+
+**Effet sur les résultats** : aucun par la présente annotation ; R1 à R24 ne déclarent aucune fermeture de comparaison.
+
+Issues : #529. Décisions M917, M923. ADR 0024 ; ADR 0007, 0012 et 0022 (annotations du même jour). Branche `claude/marge` (B59), PR #537.
