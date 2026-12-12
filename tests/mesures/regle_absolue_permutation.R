@@ -186,12 +186,13 @@
 #  B59, § 2 ; feuille de route, § 1.62, (P) et notes pour (R) (ii) et (iii)) :
 #  mode `b59`, classes de tolérance des doubles nouveaux de R25 à R27 et des
 #  six clés provisoires de R21 (effet_structure_attendus(_ages)), avant la
-#  création de R25 à R27. Plans provisoires : ceux qu'a reconstruits l'audit
-#  structurel (A) de B59 (R25 : R18 avec une marge sur q, k = 1 et 1,2 ; R26 :
-#  R21 avec une structure déclarée et une marge sur l'intensité, k = 0,9, taux
-#  de 0 et 2 % non fixés par l'ADR 0024 ; R27 : R23 avec la fermeture
-#  Kannisto K1 de TH 00-02 et de la table importée de R8), aux noms de
-#  paramètres de P1 ; les plans des références seront fixés à l'étape (R).
+#  création de R25 à R27. Plans : ceux de plans_reference() (plans définitifs
+#  d'actuary-approfondi de l'étape (R) de B59, visés par le mainteneur le
+#  12/12/2026, M929 ; R25 : R18 avec une marge sur q, k = 1 et 1,2 ; R26 :
+#  R21 avec une structure déclarée et une marge sur l'intensité, k = 0,9 ;
+#  R27 : R23 avec la fermeture Kannisto K1 de TH 00-02 et de la table importée
+#  de R8 et une marge neutre) ; la mesure de P4 portait sur les plans
+#  provisoires de l'audit structurel (A) de B59, embarqués dans ce script.
 #  Objets nominaux recalculés (aucun fichier ; R21 : doubles communs avec
 #  tests/reference/R21.tsv contrôlés identiques, les éléments ajoutés par
 #  B59 étant des différences de structure attendues). (i) Vingt-trois
@@ -222,7 +223,7 @@
 #  de structure sous permutation, classe en vigueur = classe proposée pour
 #  chaque clé mesurée, balayage sans clé hors périmètre à marge < 10, aucune
 #  clé exacte hors périmètre en écart (recopies de q de R25 et R26 jugées
-#  sous l'hypothèse des constats hors plateforme de R18 et R21, imprimée).
+#  sous leurs constats hors plateforme déclarés, ceux de R18 et R21).
 #  Hors plateforme de référence : constats de mesure, non bornes démontrées.
 #
 #  Usage (depuis la racine du dépôt, locale UTF-8 recommandée) :
@@ -385,36 +386,10 @@ neutraliser <- function(g, nominal) {
 if (MODE_B59) {
   sys.source(file.path(RACINE, "tests", "mesures", "outils_restitution_permutation.R"), envir = globalenv())
   PR <- plans_reference()
-  # Plans provisoires de R25 à R27 : ceux qu'a reconstruits l'audit structurel (A) de B59 (ADR 0024, point 13.3),
-  # aux noms de paramètres de P1 (fermeture_age_fin_table, fermeture_provenance_age_fin_table) ; les plans des
-  # références seront fixés par actuary-approfondi à l'étape (R). R26 : taux de marge de 0 et 2 % (non fixés par
-  # l'ADR). Étape insérée à sa place dans l'ordre d'ETAPES.
-  inserer_etape <- function(plan, nom, valeur) {
-    e <- plan$etapes; ordre <- tablexp:::ETAPES$etape
-    e[[nom]] <- valeur
-    plan$etapes <- e[ordre[ordre %in% names(e)]]
-    plan
-  }
-  p25 <- PR$R18
-  p25$plan <- inserer_etape(p25$plan, "marge", list(echelle = "qx", cle_sexe = c("H", "F"), cle_segment = character(0),
-    facteur = c(1, 1.2), provenance_facteur = c("facteur illustratif R25 H", "facteur illustratif R25 F"),
-    taux_techniques = c(0, 0.02), convention_paiement = "a_echoir"))
-  p25$plan$validite_usage$usage_declare <- c("tarification", "best_estimate")
-  p26 <- PR$R21
-  p26$plan$etapes$table_unique <- c(modifyList(p26$plan$etapes$table_unique, list(effet_structure = "structure_declaree")),
-    list(structure_cle_segment = character(0), structure_age = seq(60, 95, 5),
-         structure_effectif_hommes = c(600, 550, 500, 420, 330, 230, 130, 50),
-         structure_effectif_femmes = c(400, 420, 450, 460, 450, 400, 300, 160),
-         structure_provenance = "structure illustrative R26", structure_taux = c(0, 0.02),
-         structure_convention_paiement = "a_echoir"))
-  p26$plan <- inserer_etape(p26$plan, "marge", list(echelle = "intensite", cle_sexe = character(0), cle_segment = character(0),
-    facteur = 0.9, provenance_facteur = "facteur illustratif R26", taux_techniques = c(0, 0.02), convention_paiement = "echu"))
-  p27 <- PR$R23
-  p27$plan$etapes$comparaison <- c(modifyList(p27$plan$etapes$comparaison, list(methode_fermeture_comparaison = "kannisto_k1")),
-    list(fermeture_table = c("th0002", "tv"), fermeture_sexe_table = c("H", "H"), fermeture_age_raccordement = c(100, 91),
-         fermeture_age_fin_table = c(120, 120),
-         fermeture_provenance_age_fin_table = c("age de fin illustratif R27", "age de fin illustratif R27"),
-         fermeture_age_min_ajustement = c(85, 75), fermeture_age_max_ajustement = c(99, 90)))
+  # Plans de R25 à R27 : plans définitifs de plans_reference() (plans d'actuary-approfondi de l'étape (R) de B59,
+  # visés par le mainteneur le 12/12/2026, M929), à la place des plans provisoires de l'audit structurel (A) de B59
+  # qu'embarquait la mesure de P4.
+  p25 <- PR$R25; p26 <- PR$R26; p27 <- PR$R27
   PLANS_B59 <- list(R21 = PR$R21, R25 = p25, R26 = p26, R27 = p27)
   stopifnot(all(vapply(PLANS_B59, function(p) identical(p$entree, "reference"), NA)))
   ENTREE <- jeu_reference()
@@ -717,13 +692,15 @@ if (MODE_B59) {
     cat(sprintf("  %-12s %-10.3g %-14s %-9s %-6s %-32s %s\n", nom_classe(bal$tol[i]), bal$ecart[i],
                 if (bal$hors[i]) "HORS CLASSE !" else sprintf("%.3g%s", bal$marge[i], if (bal$marge[i] < 10) " <10 !" else ""),
                 if (bal$cle[i] %in% c(CLES_NOUVELLES, CLES_R21)) "mesurée" else "HORS", bal$plan[i], unique(tb$run)[bal$graine[i]], bal$cle[i]))
-  # Constats hors plateforme : ceux de CONSTATS_HORS_PLATEFORME, et, sous hypothèse, pour R25 ceux de R18 et pour R26
-  # ceux de R21 (mêmes recopies de q de la table construite ; plans de base des plans provisoires).
-  herites <- do.call(rbind, lapply(c(R25 = "R18", R26 = "R21"), function(b) CONSTATS_HORS_PLATEFORME[CONSTATS_HORS_PLATEFORME$plan == b, ]))
-  herites$plan <- rep(c("R25", "R26"), times = c(sum(CONSTATS_HORS_PLATEFORME$plan == "R18"), sum(CONSTATS_HORS_PLATEFORME$plan == "R21")))
-  constats_b59 <- rbind(CONSTATS_HORS_PLATEFORME, herites)
+  # Constats hors plateforme : ceux de CONSTATS_HORS_PLATEFORME, dont, pour R25 et R26, les lignes déclarées à l'étape
+  # (R) de B59 (visa du mainteneur du 12/12/2026, M929) : les recopies de q de R18 et de R21 (mêmes recopies de q de
+  # la table construite ; plans parents), contrôlées égales ici.
+  herites <- CONSTATS_HORS_PLATEFORME[CONSTATS_HORS_PLATEFORME$plan %in% c("R25", "R26"), ]
+  stopifnot(identical(herites$chemin[herites$plan == "R25"], CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R18"]),
+            identical(herites$chemin[herites$plan == "R26"], CONSTATS_HORS_PLATEFORME$chemin[CONSTATS_HORS_PLATEFORME$plan == "R21"]))
+  constats_b59 <- CONSTATS_HORS_PLATEFORME
   en_ecart_herites <- unique(tb$cle[paste(tb$plan, tb$chemin) %in% paste(herites$plan, herites$chemin) & !admis(tb$verdict)])
-  cat(sprintf("\nConstats hors plateforme hérités, sous hypothèse (R25 : ceux de R18 ; R26 : ceux de R21) : %d chemin(s) ; clés en écart sur ces chemins : %s\n",
+  cat(sprintf("\nConstats hors plateforme déclarés de R25 et R26 (ceux de R18 et de R21) : %d chemin(s) ; clés en écart sur ces chemins : %s\n",
               nrow(herites), if (length(en_ecart_herites)) paste(en_ecart_herites, collapse = ", ") else "aucune"))
   exactes <- cles_exactes_en_ecart(tb, c(CLES_NOUVELLES, CLES_R21), constats_b59)
   cat(sprintf("Clés de classe exacte hors périmètre mesuré en écart (échos exclus, constats hors plateforme exclus) : %d%s\n", length(exactes),
@@ -802,7 +779,7 @@ if (MODE_497) {
   stopifnot(all(CLES_496 %in% names(TOLERANCES)), all(CLES_509 %in% names(TOLERANCES)), !anyDuplicated(CLES_509),
             !anyDuplicated(c(CLES_496, CLES_509)))
   # Clés de la structure déclarée (#485, étape P4 de B59 : effet_structure_valeur(_ages) et paramètres structure_*) :
-  # sans chemin sous « aucune » (R21, R22), mesurées par le mode b59 sur le plan provisoire de R26.
+  # sans chemin sous « aucune » (R21, R22), mesurées par le mode b59 sur le plan de R26 (provisoire à P4, définitif à (R)).
   CLES_497 <- c(grep("^table_unique/(resultat/effet_structure_valeur|structure_)", grep("^table_unique/", names(TOLERANCES), value = TRUE),
                      value = TRUE, invert = TRUE), CLES_496, CLES_509)
   cat(sprintf("Clés mesurées : %d (dont %d sous table_unique/, les %d clés de #496 et les %d clés de #509) ; classes en vigueur de TOLERANCES : %s\n",

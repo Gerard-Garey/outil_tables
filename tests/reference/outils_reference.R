@@ -32,7 +32,11 @@
 #    tables de référence (table finale de R19, fermée), avec validité et
 #    usage déclarés, tables embarquées lues par tables_reference_r23() ;
 #    R24 : #524, le plan de R23 sans fermeture (table finale de R15, non
-#    fermée ; M898) ; plans de méthode, point 5.2) ;
+#    fermée ; M898) ; R25 : #530, le plan de R18 avec une marge sur q_x ;
+#    R26 : #530 et #485, le plan de R21 avec une structure par sexe déclarée
+#    et une marge sur l'intensité ; R27 : #529 et #530, le plan de R23 avec
+#    la fermeture de Kannisto K1 de deux tables de comparaison et une marge
+#    neutre ; plans de méthode, point 5.2) ;
 #  - tirer_entree(nom), entrees_des_plans(plans) : tirage de l'entrée d'un
 #    plan, chaque entrée distincte une seule fois ;
 #  - aplatir_construction(x) : objet `construction` -> grandeurs (chemin,
@@ -1019,8 +1023,14 @@ VERDICT_CONSTAT <- "constat hors plateforme de référence"
 # R20 : caebf60, avis d'actuary du 02/12/2026, étape (R2) de B46, #431,
 # #433 ; R21 : plan de R19 avec une table unique, 1,5e-13 à 4,5e-13 sous
 # vingt-trois permutations, avis d'actuary du 08/12/2026, (c) 1 et constats
-# hors plateforme, étape (R) de B53, #450) ; R16 et R17, les onze doubles de
-# etapes/validation/ calculés à partir de la table lissée. Toute
+# hors plateforme, étape (R) de B53, #450) ; R25 et R26 (plans de R18 et de
+# R21 avec l'étape marge, #530, #485), les quatre recopies exactes de q,
+# celles de leur parent (mode b59 de tests/mesures/regle_absolue_permutation.R,
+# plans définitifs ; visa du mainteneur du 12/12/2026, M929, étape (R) de
+# B59 ; lignes posées avant la création des fichiers, contrôlées à leur
+# création, defauts_constats() de tests/test_reproductibilite.R) ; R16 et
+# R17, les onze doubles de etapes/validation/ calculés à partir de la table
+# lissée. Toute
 # modification est une modification du critère : annotation datée, avec
 # l'avis d'actuary (point 9.3). Les résidus de la validation de R15 n'y sont
 # pas (#385, (i) 2).
@@ -1035,9 +1045,9 @@ CHEMINS_RECOPIES_Q <- c("etapes/coherence_regularite/resultat/ages/qx",
                         "etapes/validation/resultat/cellules/qx_table")
 CONSTATS_HORS_PLATEFORME <- data.frame(
   plan = c(rep("R15", 4L), rep("R16", 11L), rep("R17", 11L), rep("R18", 4L), rep("R19", 4L), rep("R20", 4L),
-           rep("R21", 4L)),
+           rep("R21", 4L), rep("R25", 4L), rep("R26", 4L)),
   chemin = c(CHEMINS_RECOPIES_Q, CHEMINS_VALIDATION_LISSEE, CHEMINS_VALIDATION_LISSEE, CHEMINS_RECOPIES_Q,
-             CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q),
+             CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q, CHEMINS_RECOPIES_Q),
   stringsAsFactors = FALSE)
 # Invariant de complétude de (f) 2 : les onze doubles finis de
 # etapes/validation/ de R16 et R17 qui ne dépendent pas de la table lissée
@@ -1318,6 +1328,9 @@ tables_reference_r8 <- function() {
 # `table_unique` (R21 et R22, #450, #491, #484) : NULL (étape absente, plans
 # R1 à R20 inchangés) ou les paramètres de l'étape table_unique, écrite après
 # fermeture et avant homogeneite (ordre d'ETAPES).
+# `marge` (R25 à R27, #530) : NULL (étape absente, plans R1 à R24 inchangés)
+# ou les paramètres de l'étape marge, écrite après table_unique et avant
+# homogeneite (ordre d'ETAPES).
 # `inventaires` et `entree_entre_inventaires` (R14, #180) : NULL (champ et
 # paramètre absents, plans R1 à R13 inchangés) ou la grille et l'hypothèse
 # d'entrée de la recette des stocks successifs.
@@ -1335,7 +1348,7 @@ plan_reference <- function(transition = c("vivant", "deces"), segmentation = "se
                            validation = NULL, importance = NULL, graine = NULL,
                            inventaires = NULL, entree_entre_inventaires = NULL,
                            lissage = NULL, coherence = NULL, fermeture = NULL, table_unique = NULL,
-                           comparaison = NULL, validite_usage = NULL) {
+                           marge = NULL, comparaison = NULL, validite_usage = NULL) {
   exposition <- list(convention = convention, par_annee = par_annee)
   if (!is.null(entree_entre_inventaires)) exposition$entree_entre_inventaires <- entree_entre_inventaires
   etapes <- list(donnees = list(exclusions = exclusions), exposition = exposition,
@@ -1344,6 +1357,7 @@ plan_reference <- function(transition = c("vivant", "deces"), segmentation = "se
   if (!is.null(positionnement)) etapes$positionnement <- positionnement
   if (!is.null(fermeture)) etapes$fermeture <- fermeture
   if (!is.null(table_unique)) etapes$table_unique <- table_unique
+  if (!is.null(marge)) etapes$marge <- marge
   if (!is.null(homogeneite)) etapes$homogeneite <- homogeneite
   if (!is.null(coherence)) etapes$coherence_regularite <- coherence
   if (!is.null(validation)) etapes$validation <- validation
@@ -1514,6 +1528,70 @@ plans_reference <- function() {
   # canonique (exprès : la canonisation est ainsi épinglée).
   validite_usage_r23 <- list(date_certification = as.Date("2025-06-30"), echeance_validite = as.Date("2030-06-30"),
                              usage_declare = c("provisions_comptes_sociaux", "tarification"))
+  # R25 (#530 ; ADR 0024, point 13.3 ; plan définitif d'actuary-approfondi,
+  # étape (R) de B59) : plan de R18 avec l'étape marge sur l'échelle qx ;
+  # désignateurs dans l'ordre H, F, inverse de celui de x$table (comme R18) ;
+  # k = 1 pour H (table neutre sous une marge non neutre : intensite_analytique
+  # NULL pour toutes les tables, point 17 (v)) et k = 1,2 pour F (q' plafonnés
+  # à 1 de 120 à 129 ans, règle plafonnement_un ; inversion F > H de 116 à
+  # 124 ans ; égalité à 125 ans, dernier âge de H) ; effet restitué aux taux 0
+  # et 2 % (distincts de ceux de la sensibilité, 0 et 2,5 %), à échoir (la
+  # convention échue porterait facteur_apres et rapport en classe 1e-10 :
+  # facteur de quelques millièmes à 119 ans, q' = 0,9971 ; mesure du mode b59,
+  # étape (R) de B59) ; usage déclaré tarification et best estimate
+  # (avertissement marge_usage_best_estimate) ; valeurs illustratives, non
+  # calibrées.
+  marge_r25 <- list(echelle = "qx", cle_sexe = c("H", "F"), cle_segment = character(0), facteur = c(1, 1.2),
+                    provenance_facteur = c("facteur illustratif de la référence R25 (marge neutre sur la table H), jeu simulé, non calibré",
+                                           "facteur illustratif de la référence R25 (majoration de 20 % des q_x de la table F), jeu simulé, non calibré"),
+                    taux_techniques = c(0, 0.02), convention_paiement = "a_echoir")
+  validite_usage_r25 <- list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)),
+                             usage_declare = c("tarification", "best_estimate"))
+  # R26 (#530, #485 ; ADR 0024, points 7 et 13.3 ; plan définitif
+  # d'actuary-approfondi, étape (R) de B59) : plan de R21 avec une structure
+  # par sexe déclarée (âges 60 à 95 au pas de 5, effectifs du point 13.3,
+  # taux 0 et 2 %, à échoir) et l'étape marge sur l'échelle intensite, k = 0,9
+  # sur la table unique (abattement ; q = 1 conservé au dernier âge), effet
+  # restitué aux taux 0 et 1,5 % sous la convention continue (taux et
+  # convention distincts de ceux de la sensibilité, 0 et 2,5 % échu, et de la
+  # structure, 0 et 2 % à échoir) ; usage déclaré provisions des comptes
+  # sociaux seul (marge non neutre sans best estimate : aucun avertissement) ;
+  # valeurs illustratives, non calibrées.
+  table_unique_r26 <- c(modifyList(table_unique_r21, list(effet_structure = "structure_declaree")),
+                        list(structure_cle_segment = character(0), structure_age = seq(60, 95, 5),
+                             structure_effectif_hommes = c(600, 550, 500, 420, 330, 230, 130, 50),
+                             structure_effectif_femmes = c(400, 420, 450, 460, 450, 400, 300, 160),
+                             structure_provenance = "structure illustrative de la référence R26 (portefeuille de rentiers fictif), jeu simulé, non calibrée",
+                             structure_taux = c(0, 0.02), structure_convention_paiement = "a_echoir"))
+  marge_r26 <- list(echelle = "intensite", cle_sexe = character(0), cle_segment = character(0), facteur = 0.9,
+                    provenance_facteur = "facteur illustratif de la référence R26 (abattement de 10 % de l'intensité de la table unique), jeu simulé, non calibré",
+                    taux_techniques = c(0, 0.015), convention_paiement = "continu")
+  validite_usage_r26 <- list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)),
+                             usage_declare = "provisions_comptes_sociaux")
+  # R27 (#529, #530 ; ADR 0024, points 8 et 13.3 ; plan définitif
+  # d'actuary-approfondi, étape (R) de B59) : plan de R23 avec la fermeture
+  # de Kannisto K1 de deux tables de comparaison lues pour les hommes : TH
+  # 00-02 (raccordement 100, âges imprimés remplacés de 100 à 109 et
+  # extrapolés de 110 à 119, âge de fin 120 ; lue avec et sans ses décalages
+  # d'âge) et la table importée de R8 (raccordement 91, dernier âge imprimé +
+  # 1, âges extrapolés seuls, âge de fin 125 > 120, dernier âge de la table
+  # d'expérience H) ; et une marge neutre (k = 1 pour H et F, échelle
+  # intensite : copie à k = 1, six premiers éléments de x$table identiques à
+  # ceux de R23) sous un usage qui comprend le best estimate (aucun
+  # avertissement) ; taux et convention de l'effet (0 et 1 %, continue)
+  # distincts de ceux de la sensibilité et de la comparaison ; valeurs
+  # illustratives, non calibrées.
+  comparaison_r27 <- c(modifyList(comparaison_r23, list(methode_fermeture_comparaison = "kannisto_k1")),
+                       list(fermeture_table = c("th0002", "tv"), fermeture_sexe_table = c("H", "H"),
+                            fermeture_age_raccordement = c(100, 91), fermeture_age_fin_table = c(120, 125),
+                            fermeture_provenance_age_fin_table = c("âge de fin illustratif de la référence R27 (TH 00-02), non calibré",
+                                                                   "âge de fin illustratif de la référence R27 (table importée de R8), jeu simulé, non calibré"),
+                            fermeture_age_min_ajustement = c(85, 75), fermeture_age_max_ajustement = c(99, 90)))
+  marge_r27 <- list(echelle = "intensite", cle_sexe = c("H", "F"), cle_segment = character(0), facteur = c(1, 1),
+                    provenance_facteur = c("marge neutre de la référence R27 (table H)", "marge neutre de la référence R27 (table F)"),
+                    taux_techniques = c(0, 0.01), convention_paiement = "continu")
+  validite_usage_r27 <- modifyList(validite_usage_r23,
+                                   list(usage_declare = c("provisions_comptes_sociaux", "tarification", "best_estimate")))
   list(
     R1 = p("R1", "décès, référence principale", plan_reference()),
     R2 = p("R2", "sans segmentation, délai 90, niveau 0,99",
@@ -1670,7 +1748,30 @@ plans_reference <- function() {
     R24 = p("R24", "plan de R23 sans fermeture (table finale de R15 : lissage de R15, non fermée), étape comparaison (mêmes sept comparaisons et huit lignes que R23, mêmes cellules de tarif et de provisions, à échoir ; q = 1 implicite après le dernier âge de la table d'expérience, rentes temporaires tronquées), validité et usage déclarés (tarification, provisions des comptes sociaux)",
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15,
                            comparaison = comparaison_r23, validite_usage = validite_usage_r23),
-            tables_reference = tables_reference_r23))
+            tables_reference = tables_reference_r23),
+    # R25 à R27 (#530, #529, #485 ; ADR 0024, point 13.3 ; plans définitifs
+    # d'actuary-approfondi de l'étape (R) de B59) : même entrée que leurs
+    # parents (jeu_reference()) ; R25 et R26 : réemploi de
+    # GRAINE_MONTE_CARLO_R15 déclaré comme pour R18 à R21 (validation lissée
+    # identique à celle de R18 et de R21 : la marge suit table_unique, la
+    # validation lit la table lissée) ; R27 : aucune étape aléatoire, aucune
+    # graine. Création à l'étape (R) de B59, sur la CI, après visa du
+    # mainteneur (références nouvelles, M929).
+    R25 = p("R25", "plan de R18 avec une marge sur q_x (k = 1 pour H, table neutre ; k = 1,2 pour F, q_x plafonnés à 1 de 120 à 129 ans), effet restitué (q_x, espérances, facteurs de rente aux taux 0 et 2 %, à échoir), usage déclaré tarification et best estimate (avertissement marge_usage_best_estimate)",
+            plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
+                           validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r18,
+                           marge = marge_r25, validite_usage = validite_usage_r25),
+            tables_reference = tables_reference_r8),
+    R26 = p("R26", "plan de R21 avec une structure par sexe déclarée (âges 60 à 95, taux 0 et 2 %, à échoir : effet de structure A^U / A^S par âge et global) et une marge sur l'intensité de la table unique (k = 0,9, effet restitué aux taux 0 et 1,5 %, continu), usage déclaré provisions des comptes sociaux (aucun avertissement)",
+            plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
+                           validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r19,
+                           table_unique = table_unique_r26, marge = marge_r26, validite_usage = validite_usage_r26),
+            tables_reference = tables_reference_r8),
+    R27 = p("R27", "plan de R23 avec la fermeture de Kannisto K1 de deux tables de comparaison lues pour les hommes (TH 00-02 : raccordement 100, ajustement 85 à 99, âge de fin 120, lue avec et sans décalages ; table importée de R8 : raccordement 91, ajustement 75 à 90, âge de fin 125), lectures imprimée et fermée, et une marge neutre (k = 1, intensité, taux 0 et 1 %, continu) sous un usage qui comprend le best estimate (aucun avertissement)",
+            plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, fermeture = fermeture_r19,
+                           marge = marge_r27, comparaison = comparaison_r27, validite_usage = validite_usage_r27),
+            tables_reference = tables_reference_r23)
+)
 }
 
 # --- aplatissement (points 1 et 2.3) ------------------------------------------
