@@ -353,6 +353,17 @@ VALEUR_TYPE <- list(donnees.exclusions = list(character(0), "exclusions_invalide
                     table_unique.effectif_depart = list(1e5, "effectif_depart_invalide"),
                     table_unique.arrondi = list("aucun", "arrondi_invalide"),
                     table_unique.niveau = list(0.95, "niveau_table_unique_invalide"),
+                    # Effet de structure (#485) : gouvernant sur
+                    # plan_table_unique(), structure déclarée sur
+                    # plan_table_unique_structure().
+                    table_unique.effet_structure = list("aucune", "effet_structure_invalide"),
+                    table_unique.structure_cle_segment = list(character(0), "structure_declaree_invalide"),
+                    table_unique.structure_age = list(60, "structure_declaree_invalide"),
+                    table_unique.structure_effectif_hommes = list(600, "structure_declaree_invalide"),
+                    table_unique.structure_effectif_femmes = list(400, "structure_declaree_invalide"),
+                    table_unique.structure_provenance = list("choix de l'entreprise", "structure_declaree_invalide"),
+                    table_unique.structure_taux = list(0.02, "structure_declaree_invalide"),
+                    table_unique.structure_convention_paiement = list("a_echoir", "structure_declaree_invalide"),
                     homogeneite.plage_ages = list(c(20, 90), "plage_ages_invalide"),
                     homogeneite.tranches_age = list(c(20, 50), "tranches_age_invalides"),
                     homogeneite.replications = list(99, "replications_invalides"),
@@ -494,11 +505,22 @@ plan_fermeture_variante_ck <- function() {
 plan_table_unique <- function() modifier(plan_lissage(), etapes = c(plan_lissage()$etapes, list(
   table_unique = list(voie = "combinaison_lx", cle_segment = character(0), poids_hommes = 0.6,
                       provenance_poids_hommes = "choix de l'entreprise", age_depart = 20, effectif_depart = 1e5,
-                      arrondi = "aucun"))))
+                      arrondi = "aucun", effet_structure = "aucune"))))
+# Plan de table unique à structure par sexe déclarée (#485) : une ligne (âge
+# 60), taux 2 %, à échoir.
+plan_table_unique_structure <- function() {
+  p <- plan_table_unique()
+  p$etapes$table_unique <- c(p$etapes$table_unique[names(p$etapes$table_unique) != "effet_structure"],
+                             list(effet_structure = "structure_declaree", structure_cle_segment = character(0),
+                                  structure_age = 60, structure_effectif_hommes = 600, structure_effectif_femmes = 400,
+                                  structure_provenance = "choix de l'entreprise", structure_taux = 0.02,
+                                  structure_convention_paiement = "a_echoir"))
+  p
+}
 # Plan de lissage muni de l'étape table_unique sous la population regroupée
 # (#484 : niveau, requis sous cette voie ; segmentation sans sexe).
 plan_table_unique_b <- function() modifier(plan_lissage(), segmentation = character(0), etapes = c(plan_lissage()$etapes,
-  list(table_unique = list(voie = "population_regroupee", niveau = 0.95))))
+  list(table_unique = list(voie = "population_regroupee", niveau = 0.95, effet_structure = "aucune"))))
 # Plan de lissage muni de l'étape comparaison (#524, non aléatoire ; l'étape
 # productrice lissage est exigée, segmentation sexe, transition décès) : une
 # comparaison d'une ligne, domaine tarif (cellules « ages ») ;
@@ -564,6 +586,7 @@ plan_de <- function(cle) {
   else if (startsWith(cle, "fermeture.variante_age_")) plan_fermeture_variante()
   else if (startsWith(cle, "fermeture.")) plan_fermeture()
   else if (cle == "table_unique.niveau") plan_table_unique_b()
+  else if (startsWith(cle, "table_unique.structure_")) plan_table_unique_structure()
   else if (startsWith(cle, "table_unique.")) plan_table_unique()
   else if (startsWith(cle, "marge.")) plan_marge()
   else if (startsWith(cle, "homogeneite.")) plan_homogeneite()

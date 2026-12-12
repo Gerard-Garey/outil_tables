@@ -122,7 +122,11 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   # (l'étape marge n'est admise que sous une transition d'état
                   # d'arrivée deces).
                   "marge_usage", "marge_echelle_qx", "marge_echelle_intensite", "marge_r1", "table_apres_marge",
-                  "coherence_marge")
+                  "coherence_marge",
+                  # #485 (ADR 0024, points 7.4 et 10.3) : section
+                  # etape_table_unique, mêmes règles.
+                  "table_unique_effet_structure", "table_unique_effet_structure_valeur",
+                  "table_unique_effet_structure_troncature", "table_unique_effet_structure_qx")
 # Entrée d'avant #479 modifiée depuis (#524 : lecture_5, détail des q_x de
 # l'étape comparaison en structure seule ; ADR 0023, point 8.1, M885) : hors
 # du témoin d'empreinte des entrées, épinglée à part ; MD5 de lecture_5 avant
@@ -147,8 +151,10 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # naturelle des mentions de ligne, constat F1 de la revue finale de #524) ;
     # 144 et 46 : six entrées de l'étape marge (#530) ; 154 et 56 : dix
     # entrées comparaison_fermee_* de la fermeture déclarée d'une table de
-    # comparaison (#529, dont deux pour la table synthétique).
-    nombre = length(MT) == 154L && sum(!k) == 56L && all(MENTIONS_450 %in% names(MT)) &&
+    # comparaison (#529, dont deux pour la table synthétique) ; 158 et 60 :
+    # quatre entrées de l'effet de structure (#485, dont deux de sa reprise :
+    # troncature et combinaison en q_x).
+    nombre = length(MT) == 158L && sum(!k) == 60L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })
@@ -182,7 +188,7 @@ SUBST_RAPPORT <- list(
   validation_unite_non_determinee = list(c(
     "atteint quand les événements d'une tête sont simultanés, comme un décès compté sur chacun de ses contrats ;",
     "atteint quand les événements de la transition des contrats d'une même tête sont simultanés ;")))
-verifier("#479 T3 élément contrat (identité exacte et littéral de la spécification, § 2.1) : mêmes clés dans le même ordre ; les douze entrées visées égales à l'élément tete substitué ; toutes les autres identiques ; marqué UTF-8 ; aucun « décès » ni « mortalit » hors validation_unite_contrat (jamais émise sous le contrat, D-460-1)", {
+verifier("#479 T3 élément contrat (identité exacte et littéral de la spécification, § 2.1) : mêmes clés dans le même ordre ; les douze entrées visées égales à l'élément tete substitué ; toutes les autres identiques ; marqué UTF-8 ; aucun « décès » ni « mortalit » hors validation_unite_contrat (jamais émise sous le contrat, D-460-1), les entrées comparaison_* et table_unique_effet_structure (étapes refusées sous le contrat)", {
   vises <- names(SUBST_RAPPORT)
   autres <- setdiff(names(MT), vises)
   na <- grepl("[^\001-\177]", MC, useBytes = TRUE)
@@ -191,7 +197,12 @@ verifier("#479 T3 élément contrat (identité exacte et littéral de la spécif
     vises = all(vapply(vises, function(k) identical(substituer(unname(MT[[k]]), SUBST_RAPPORT[[k]]), unname(MC[[k]])), NA)),
     autres = identical(MC[autres], MT[autres]),
     utf8 = all(Encoding(MC[na]) == "UTF-8"),
-    sans_deces = identical(setdiff(names(MC)[porte(MC)], grep("^comparaison_", names(MC), value = TRUE)),
+    # table_unique_effet_structure (#485, reprise : « plus de décès que les
+    # tables par sexe », texte d'actuary) : jamais émise sous le contrat,
+    # l'étape table_unique y étant refusée (table_unique_transition_contrat),
+    # comme les entrées comparaison_*.
+    sans_deces = identical(setdiff(names(MC)[porte(MC)], c(grep("^comparaison_", names(MC), value = TRUE),
+                                                           "table_unique_effet_structure")),
                            "validation_unite_contrat"),
     tete_deces = all(porte(MT[vises]))))
 })

@@ -506,6 +506,20 @@ TOLERANCES <- c(
   "table_unique/resultat/valeurs_combinees/lx" = 1e-3,
   "table_unique/resultat/valeurs_combinees/qx_sans_arrondi" = 1e-3,
   "table_unique/resultat/tables_par_sexe/qx" = 1e-3,
+  # Effet de structure (#485 ; ADR 0024, points 7.1 et 13.1) : six clés des
+  # doubles que R21 porte sous « aucune » (règle de complétude, point 3.4),
+  # classe proposée par coder, à confirmer par actuary à l'étape (R) de B59
+  # (aucune mesure de permutation faite) : optimisation, les attendus et leur
+  # rapport étant des fonctions des q de x$table et des tables par sexe
+  # (jamais plus stricte que table/valeurs/qx, comme les valeurs combinées).
+  # Les clés de effet_structure_valeur(_ages) et des paramètres structure_*
+  # sont à poser à l'étape (R), avec R26 (point 13.3).
+  "table_unique/resultat/effet_structure_attendus/attendus_unique" = 1e-3,
+  "table_unique/resultat/effet_structure_attendus/attendus_par_sexe" = 1e-3,
+  "table_unique/resultat/effet_structure_attendus/rapport_attendus" = 1e-3,
+  "table_unique/resultat/effet_structure_attendus_ages/attendus_unique" = 1e-3,
+  "table_unique/resultat/effet_structure_attendus_ages/attendus_par_sexe" = 1e-3,
+  "table_unique/resultat/effet_structure_attendus_ages/rapport_attendus" = 1e-3,
   # 1e-14 : quotients de décomptes entiers (parts d'événements, écart nul),
   # sommes et parts globales de structure_sexe_globale/ (écart <= 4,87e-16,
   # marge >= 20,5 sous permutation) et exposition de informativite_sexe/
@@ -1233,11 +1247,17 @@ plans_reference <- function() {
   # 100 000, sans arrondi ; valeurs illustratives, non calibrées.
   table_unique_r21 <- list(voie = "combinaison_lx", cle_segment = character(0), poids_hommes = 0.6,
                            provenance_poids_hommes = "valeur illustrative de la référence R21, jeu simulé, non calibrée",
-                           age_depart = 20, effectif_depart = 1e5, arrondi = "aucun")
+                           age_depart = 20, effectif_depart = 1e5, arrondi = "aucun",
+                           # Effet de structure (#485 ; ADR 0024, points 7.2 et 12.2 ; M923,
+                           # E (a)) : gouvernant requis, « aucune » déclarée (valeur explicite).
+                           effet_structure = "aucune")
   # R22 (#491, #484 ; ADR 0022, points 6.4 (N1 (a), M810) et 10.3, M805) :
   # population regroupée ; niveau 0,95, celui de brut, de la fermeture et de
   # la validation des autres plans (niveau_admis() n'en fixe que le domaine).
-  table_unique_r22 <- list(voie = "population_regroupee", niveau = 0.95)
+  # Effet de structure (#485) : gouvernant requis sous toute voie, seule
+  # valeur admise sous la population regroupée (ADR 0024, annotation du
+  # 12/12/2026, M928).
+  table_unique_r22 <- list(voie = "population_regroupee", niveau = 0.95, effet_structure = "aucune")
   # R23 et R24 (#524 ; ADR 0023 ; plan d'actuary-approfondi de l'étape (R) de
   # B58, § 1 ; M898) : sept comparaisons, huit lignes (deux lignes de même nom
   # en conjonction : H face à TGH05 et TGF05) ; rentes viagères au tarif (H en

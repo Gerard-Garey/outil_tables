@@ -65,6 +65,14 @@
 #    calculer_table_unique() : fonction d'étape, qui reçoit en valeur les
 #    tables finales par sexe (premier passage de table_finale()) et la table
 #    d'exposition ;
+#  - effet de structure A^U / A^S (#485 ; ADR 0024, points 7, 9.1 et 11 ;
+#    M918, M924) : controler_effet_structure() (gouvernant, appelée par
+#    valider_plan()) et controler_structure_declaree() (appelée par
+#    controler_parametres_table_unique()), contrôles du plan ;
+#    effet_structure_attendus_table() (portefeuille observé) et
+#    effet_structure_valeur_table() (structure par sexe déclarée, par
+#    facteur_rente()), fonctions pures appelées par calculer_table_unique(),
+#    avant marge ;
 #  - table unique, voie B (#491 ; ADR 0022, points 5.2, 5.3 et 6.4) :
 #    structure_par_sexe() : structure par sexe de l'exposition et des
 #    événements, par une seconde table d'exposition (calculer_exposition(),
@@ -2621,6 +2629,48 @@ BORNE_ARRONDI_TABLE_UNIQUE <- 2^52
 # textes de `sorties` (ADR 0022, point 4.4, texte (h5)).
 REGLES_TABLE_UNIQUE <- c("combinaison_qx", "combinaison_lx_aucun", "combinaison_lx_unite")
 
+# Effet de structure A^U / A^S (#485 ; ADR 0024, points 7, 9.1, 11 et 16 ;
+# M918, M924 ; spécification d'actuary-approfondi, commentaire 7625843914 de
+# #485 ; spécification de #450, commentaire 7405257799, § 7.2 ; lecture de
+# regulatory-approfondi, 7625844362). Valeurs du gouvernant effet_structure
+# (point 7.2), vecteur nommé par sa valeur, lu par le nom : aucune (valeur
+# explicite, non un défaut) ou structure_declaree (structure par sexe
+# déclarée) ; sous la population regroupée, seule aucune est admise.
+EFFETS_STRUCTURE <- c(aucune = "aucune", structure_declaree = "structure_declaree")
+# Conventions de paiement de effet_structure_valeur (point 7.2 ; M924) : les
+# deux conventions discrètes de facteur_rente() ; continu est refusé
+# (effet_structure_convention_continue).
+CONVENTIONS_PAIEMENT_EFFET_STRUCTURE <- c("a_echoir", "echu")
+# États d'un âge de effet_structure_attendus_ages, dans l'ordre de priorité :
+# age_hors_table (âge absent de la table unique ou de l'une des tables finales
+# par sexe) ; q_un (q = 1 dans l'une des trois : intensité infinie, âge exclu,
+# spécification de #450, § 7.2) ; exposition_centrale_absente (table
+# d'exposition sans exposition centrale : aucun attendu calculé, aucun
+# attendu binomial substitué) ; attendus_nuls (A^S = 0 à l'âge : rapport non
+# défini) ; produite. Les deux premiers sont les âges exclus.
+ETATS_EFFET_STRUCTURE_AGE <- c(age_hors_table = "age_hors_table", q_un = "q_un",
+                               exposition_centrale_absente = "exposition_centrale_absente",
+                               attendus_nuls = "attendus_nuls", produite = "produite")
+# États de effet_structure_attendus (une ligne par table unique) :
+# exposition_centrale_absente ; attendus_nuls (A^S = 0 sur les âges retenus,
+# aucun âge retenu compris) ; produite.
+ETATS_EFFET_STRUCTURE <- ETATS_EFFET_STRUCTURE_AGE[c("exposition_centrale_absente", "attendus_nuls", "produite")]
+# Clés naturelles (point 9.1 ; leçon F1 de B58) : colonnes ajoutées aux
+# colonnes de x$table$cles sous la combinaison (transition et clés de
+# segmentation hors sexe ; correction 8 d'actuary-approfondi) pour chacun des
+# quatre éléments ; clé de la structure déclarée du plan
+# (structure_cle_segment si segment est dans la segmentation, structure_age).
+# Lues par cle_naturelle_effet_structure(), le contrôle du plan et les tests
+# d'unicité.
+CLES_NATURELLES_EFFET_STRUCTURE <- list(effet_structure_attendus = character(0), effet_structure_attendus_ages = "age",
+                                        effet_structure_valeur = "taux", effet_structure_valeur_ages = c("age", "taux"))
+CLE_STRUCTURE_DECLAREE <- c("structure_cle_segment", "structure_age")
+
+# Clé naturelle de l'élément `element` (nom de
+# CLES_NATURELLES_EFFET_STRUCTURE) sous les clés `cles` de la table unique
+# (x$table$cles). Rend un vecteur de noms de colonnes.
+cle_naturelle_effet_structure <- function(element, cles) c(cles, CLES_NATURELLES_EFFET_STRUCTURE[[element]])
+
 # Sorties de la table unique (ADR 0022, point 4.4 ; textes (h5) d'actuary,
 # point 15.3, à viser) : mêmes sorties, natures, pas et règles de passage que
 # SORTIES_TABLE_FINALE ; domaine et statut propres, un jeu par règle ;
@@ -2709,6 +2759,40 @@ STATUTS_TABLE_UNIQUE <- local({
                              "ann\u00e9e ; parts = quotient en double de ces sommes ; NA sous l'\u00e9tat denominateur_nul (total",
                              "nul \u00e0 l'\u00e2ge) ; restitu\u00e9e \u00e0 c\u00f4t\u00e9 de w et de \u03c0_x : le moteur ne calcule jamais w \u00e0 partir",
                              "des donn\u00e9es (ADR 0005, point 4)")),
+    # Effet de structure (#485 ; ADR 0024, points 7.4 et 16 ; textes visés par
+    # actuary à la reprise de #485).
+    c("effet_structure_attendus", paste(
+      "effet de structure sur le portefeuille observ\u00e9, mesur\u00e9 avant marge, tables fix\u00e9es : D, d\u00e9c\u00e8s",
+      "observ\u00e9s aux \u00e2ges retenus (d\u00e9compte exact ; ceux des \u00e2ges exclus restitu\u00e9s \u00e0 part,",
+      "evenements_ages_exclus) ; A^U = \u03a3 E^c_{s,x} m^U_x et A^S = \u03a3 E^c_{s,x} m^s_x, attendus sur",
+      "l'exposition centrale de chaque cellule de la table d'exposition sous la table unique et sous la",
+      "table finale de son sexe, m = \u2212log1p(\u2212q) (force constante sur l'\u00e2ge entier), somm\u00e9s en double",
+      "(approximation num\u00e9rique) ; rapport A^U / A^S, global et par \u00e2ge, NA sous attendus_nuls (global :",
+      "aussi quand aucun \u00e2ge n'est retenu) ; \u00e2ges exclus : \u00e2ge absent de la table unique ou de l'une des",
+      "tables finales par sexe (age_hors_table), ou q = 1 dans l'une d'elles, quel que soit le sexe",
+      "expos\u00e9 (q_un) ; sans exposition centrale, aucun attendu calcul\u00e9 (exposition_centrale_absente),",
+      "aucun attendu binomial substitu\u00e9 ; le poids w de la combinaison est une convention de",
+      "l'utilisateur ; A^U et A^S portent sur des tables estim\u00e9es et ne sont pas des attendus sous la loi",
+      "vraie : le rapport n'est pas un test d'ajustement ; calcul d\u00e9terministe, sans intervalle ni",
+      "verdict")),
+    c("effet_structure_valeur", paste(
+      "rapport des valeurs actuelles sous une structure par sexe d\u00e9clar\u00e9e, mesur\u00e9 avant marge, tables",
+      "fix\u00e9es : R_x = \u00e4^U_x / (s_x \u00e4^H_x + (1 \u2212 s_x) \u00e4^F_x), s_x = N^H_x / (N^H_x + N^F_x), N effectifs",
+      "d\u00e9clar\u00e9s ; global G = \u03a3 (N^H_x + N^F_x) \u00e4^U_x / \u03a3 (N^H_x \u00e4^H_x + N^F_x \u00e4^F_x), rapport des sommes",
+      "sur les \u00e2ges d\u00e9clar\u00e9s ; facteurs de rente viag\u00e8re (facteur_rente(), convention a_echoir ou echu)",
+      "sur la table unique et sur les tables finales par sexe, NA l\u00e0 o\u00f9 le d\u00e9nominateur est nul ; sous",
+      "combinaison_lx sans arrondi (arrondi = aucun), R_x = 1 et G = 1 exactement (alg\u00e8bre) quand s_x =",
+      "\u03c0_x \u00e0 chaque \u00e2ge d\u00e9clar\u00e9, valeur en double (approximation num\u00e9rique) ; sous l'arrondi \u00e0 l'unit\u00e9,",
+      "q^U est lu sur les l^U arrondis et \u03c0_x sur les l non arrondis : l'\u00e9cart \u00e0 1 quand s_x = \u03c0_x mesure",
+      "alors l'arrondi ; sous combinaison_qx, la table unique n'est pas le m\u00e9lange des survies par sexe",
+      "et \u03c0_x vaut w \u00e0 tout \u00e2ge : R_x s'\u00e9carte de 1 m\u00eame quand s_x = w, et m\u00eale l'effet de la r\u00e8gle de",
+      "combinaison \u00e0 celui de la structure d\u00e9clar\u00e9e ; sur une table non ferm\u00e9e, facteurs calcul\u00e9s sous la",
+      "convention R1 (aucun paiement au-del\u00e0 de l'\u00e2ge qui suit le dernier \u00e2ge de la table) : rentes",
+      "temporaires jusqu'\u00e0 cet \u00e2ge, non viag\u00e8res, survie au dernier \u00e2ge restitu\u00e9e par table",
+      "(survie_derniere_unique, survie_derniere_hommes, survie_derniere_femmes ; 0 pour une table ferm\u00e9e)",
+      "; les trois tables s'arr\u00eatant alors au m\u00eame \u00e2ge, l'identit\u00e9 R_x = 1 quand s_x = \u03c0_x tient aussi",
+      "pour ces rentes tronqu\u00e9es ; structure d\u00e9clar\u00e9e et pond\u00e9ration : conventions de l'utilisateur ;",
+      "calcul d\u00e9terministe, sans intervalle ni verdict ; NULL sous effet_structure = aucune")),
     c("intervalle", "aucun intervalle de la table unique en v1"))
   data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
 })
@@ -2859,6 +2943,34 @@ controler_voie_table_unique <- function(voie, segmentation) {
   invisible(TRUE)
 }
 
+# Gouvernant effet_structure de l'étape table_unique (#485 ; ADR 0024, point
+# 7.2 et annotation du 12/12/2026, M928), contrôlé par valider_plan() après
+# controler_voie_table_unique() (voie valide) et avant
+# controler_parametres_condition() (contrôle croisé de domaine avant le
+# contrôle de présence, ADR 0017, point 3.2, complément du 11/11/2026) :
+# chaîne unique de EFFETS_STRUCTURE (effet_structure_invalide) ; sous la
+# population regroupée, seule « aucune » (effet_structure_hors_combinaison :
+# les tables finales par sexe n'y existent pas). Rend TRUE, invisible.
+controler_effet_structure <- function(effet_structure, voie) {
+  if (!forme_exacte(effet_structure, "character") || length(effet_structure) != 1L || is.na(effet_structure) ||
+      !(effet_structure %in% EFFETS_STRUCTURE))
+    refuser("fermeture", "effet_structure_invalide",
+            formuler(paste("Table unique : l'effet de structure (effet_structure) doit \u00eatre une cha\u00eene unique, sans",
+                           "attribut, prise dans %s, sans d\u00e9faut : aucune (valeur explicite, aucune structure par sexe",
+                           "d\u00e9clar\u00e9e) ou structure_declaree (rapport des valeurs actuelles sous une structure par sexe",
+                           "d\u00e9clar\u00e9e)."),
+                     liste_guillemets(unname(EFFETS_STRUCTURE))),
+            list(effet_structure = effet_structure))
+  if (!(voie %in% names(GRANDEUR_TABLE_UNIQUE)) && !identical(effet_structure, EFFETS_STRUCTURE[["aucune"]]))
+    refuser("fermeture", "effet_structure_hors_combinaison",
+            formuler(paste("Table unique sous la voie \u00ab %s \u00bb : l'effet de structure \u00ab %s \u00bb compare la table",
+                           "unique aux tables finales par sexe, qui n'existent que sous la combinaison ; sous cette voie,",
+                           "seule la valeur \u00ab %s \u00bb est admise."),
+                     citer(voie), citer(effet_structure), citer(EFFETS_STRUCTURE[["aucune"]])),
+            list(voie = voie, effet_structure = effet_structure))
+  invisible(TRUE)
+}
+
 # Contrôle les valeurs des paramètres de l'étape table_unique (noms et
 # présence contrôlés par valider_plan() ; voie par
 # controler_voie_table_unique()), dans l'ordre (ADR 0022, points 2.2 à 2.5 et
@@ -2879,10 +2991,16 @@ controler_voie_table_unique <- function(voie, segmentation) {
 # controler_parametres_condition()) : niveau_table_unique_invalide hors de
 # niveau_admis() (septième site du niveau de confiance ; ADR 0020, annotation
 # du 05/12/2026, (c)).
+# Structure par sexe déclarée (#485 ; ADR 0024, points 7.2 et 11 ; gouvernant
+# effet_structure contrôlé avant par controler_effet_structure(), présence par
+# controler_parametres_condition()), sous la combinaison et structure_declaree
+# seulement, après les contrôles ci-dessus : controler_structure_declaree().
 # Module fermeture. Rend TRUE, invisible.
 controler_parametres_table_unique <- function(voie, cle_segment, poids_hommes, provenance_poids_hommes, age_depart,
-                                              effectif_depart, arrondi, niveau, segmentation, plage_table_construite,
-                                              fermeture = NULL) {
+                                              effectif_depart, arrondi, niveau, effet_structure, structure_cle_segment,
+                                              structure_age, structure_effectif_hommes, structure_effectif_femmes,
+                                              structure_provenance, structure_taux, structure_convention_paiement,
+                                              segmentation, plage_table_construite, fermeture = NULL) {
   if (!(voie %in% names(GRANDEUR_TABLE_UNIQUE))) {
     if (!niveau_admis(niveau))
       refuser("fermeture", "niveau_table_unique_invalide",
@@ -3000,6 +3118,147 @@ controler_parametres_table_unique <- function(voie, cle_segment, poids_hommes, p
                 list(table = i, age_fin_table = om))
     }
   }
+  if (identical(effet_structure, EFFETS_STRUCTURE[["structure_declaree"]]))
+    controler_structure_declaree(structure_cle_segment, structure_age, structure_effectif_hommes,
+                                 structure_effectif_femmes, structure_provenance, structure_taux,
+                                 structure_convention_paiement, avec_segment)
+  invisible(TRUE)
+}
+
+# Structure par sexe déclarée de l'effet de structure (#485 ; ADR 0024,
+# points 7.2, 9.1 et 11 ; M918, M924), contrôlée par
+# controler_parametres_table_unique() sous structure_declaree : une ligne par
+# (table unique, âge), en vecteurs parallèles (convention de l'ADR 0020, point
+# 7.3 : aucun recyclage, ordre reçu conservé). Refus, dans l'ordre :
+# structure_declaree_invalide (désignateur structure_cle_segment mal formé,
+# ou non vide sans segment ; longueurs inégales, désignateur compris sous un
+# segment ;
+# âges non entiers en double ou négatifs ; ligne de clé naturelle
+# CLE_STRUCTURE_DECLAREE en double ; effectifs non doubles, non finis ou
+# négatifs ; somme N^H + N^F non finie ; effectifs des hommes et des
+# femmes nuls à une même ligne ;
+# provenance absente ; taux hors domaine ; convention hors de
+# CONVENTIONS_PAIEMENT_EFFET_STRUCTURE et autre que continu) ;
+# effet_structure_convention_continue (continu : l'identité R_x = 1 sous
+# s_x = pi_x n'est exacte que sous les conventions discrètes, M924). Les
+# tables uniques et âges déclarés sont confrontés aux tables à l'exécution
+# (structure_declaree_discordante, calculer_table_unique()).
+#   avec_segment : TRUE si la segmentation du plan porte un rôle autre que
+#   sexe (le désignateur est alors requis, une valeur par ligne).
+# Module fermeture. Rend TRUE, invisible.
+controler_structure_declaree <- function(structure_cle_segment, structure_age, structure_effectif_hommes,
+                                         structure_effectif_femmes, structure_provenance, structure_taux,
+                                         structure_convention_paiement, avec_segment) {
+  # Premier défaut relevé, dans l'ordre des contrôles (chacun suppose les
+  # précédents passés), et ses détails.
+  defaut <- NULL
+  details <- NULL
+  if (!forme_exacte(structure_cle_segment, "character") || anyNA(structure_cle_segment) ||
+      !all(nzchar(structure_cle_segment)) || (!avec_segment && length(structure_cle_segment))) {
+    defaut <- formuler(paste("le d\u00e9signateur des tables uniques (structure_cle_segment) doit \u00eatre un vecteur",
+                             "character sans attribut, sans NA ni \u00e9l\u00e9ment vide : une modalit\u00e9 de segment par ligne si",
+                             "segment est dans la segmentation du plan, character(0) explicite sinon"))
+    details <- list(structure_cle_segment = structure_cle_segment)
+  }
+  # Longueur d'un paramètre de type faux non comparée ici : son type est
+  # refusé ensuite, sous le même motif (règle commune, #23).
+  n <- if (forme_exacte(structure_age, "double")) length(structure_age) else NA_integer_
+  lg <- c(structure_cle_segment = if (avec_segment) length(structure_cle_segment) else NA_integer_,
+          structure_effectif_hommes = if (forme_exacte(structure_effectif_hommes, "double"))
+            length(structure_effectif_hommes) else NA_integer_,
+          structure_effectif_femmes = if (forme_exacte(structure_effectif_femmes, "double"))
+            length(structure_effectif_femmes) else NA_integer_)
+  inegales <- names(lg)[!is.na(n) & !is.na(lg) & lg != n]
+  if (is.null(defaut) && length(inegales)) {
+    defaut <- formuler(paste("le(s) param\u00e8tre(s) %s doit(vent) porter une valeur par \u00e2ge d\u00e9clar\u00e9 (structure_age,",
+                             "%d valeur(s)) ; aucune valeur n'est \u00e9tendue d'une ligne \u00e0 l'autre"),
+                       liste_guillemets(inegales), n)
+    details <- list(parametre = inegales, lignes = n)
+  }
+  if (is.null(defaut) && (!valeurs_entieres_double(structure_age) || any(structure_age < 0))) {
+    defaut <- formuler(paste("les \u00e2ges (structure_age) doivent \u00eatre un vecteur double de valeurs enti\u00e8res finies,",
+                             "positives ou nulles (un integer est refus\u00e9), un par ligne"))
+    details <- list(structure_age = structure_age)
+  }
+  if (is.null(defaut)) {
+    cle <- if (avec_segment) paste(structure_cle_segment, structure_age, sep = "\r") else as.character(structure_age)
+    doubles <- which(duplicated(cle))
+    if (length(doubles)) {
+      defaut <- formuler(paste("ligne(s) d\u00e9clar\u00e9e(s) plusieurs fois pour une m\u00eame table unique et un m\u00eame",
+                               "\u00e2ge (position(s) %s) : chaque (table unique, \u00e2ge) une seule fois"),
+                         paste(formuler("%d", doubles), collapse = ", "))
+      details <- list(position = doubles)
+    }
+  }
+  effectifs <- list(structure_effectif_hommes = structure_effectif_hommes,
+                    structure_effectif_femmes = structure_effectif_femmes)
+  mal <- names(effectifs)[!vapply(effectifs, function(v) forme_exacte(v, "double") && !anyNA(v) && all(is.finite(v)) &&
+                                                         all(v >= 0), NA)]
+  if (is.null(defaut) && length(mal)) {
+    defaut <- formuler(paste("le(s) effectif(s) %s doi(ven)t \u00eatre un vecteur double de valeurs finies, positives ou",
+                             "nulles, une par ligne"),
+                       liste_guillemets(mal))
+    details <- list(parametre = mal)
+  }
+  if (is.null(defaut) && !all(is.finite(structure_effectif_hommes + structure_effectif_femmes))) {
+    defaut <- formuler(paste("effectifs dont la somme N^H + N^F n'est pas finie en double pr\u00e9cision (d\u00e9passement) :",
+                             "la part des hommes n'y est pas d\u00e9finie"))
+    details <- list(parametre = c("structure_effectif_hommes", "structure_effectif_femmes"))
+  }
+  if (is.null(defaut)) {
+    nuls <- which(structure_effectif_hommes == 0 & structure_effectif_femmes == 0)
+    if (length(nuls)) {
+      defaut <- formuler(paste("effectifs des hommes et des femmes tous deux nuls \u00e0 la (aux) ligne(s) %s : la part des",
+                               "hommes n'y est pas d\u00e9finie"),
+                         paste(formuler("%d", nuls), collapse = ", "))
+      details <- list(position = nuls)
+    }
+  }
+  if (is.null(defaut) &&
+      (!chaine_unique(structure_provenance) || grepl("^[ \t\r\n]*$", structure_provenance, useBytes = TRUE))) {
+    defaut <- formuler(paste("la provenance de la structure (structure_provenance) est un texte libre obligatoire,",
+                             "cha\u00eene unique, ni NA, ni vide, ni faite de seuls blancs, restitu\u00e9e telle quelle"))
+    details <- list(structure_provenance = structure_provenance)
+  }
+  if (is.null(defaut) &&
+      (!forme_exacte(structure_taux, "double") || !length(structure_taux) || anyNA(structure_taux) ||
+       !all(is.finite(structure_taux)) || any(structure_taux < 0) || is.unsorted(structure_taux, strictly = TRUE))) {
+    defaut <- formuler(paste("les taux (structure_taux) doivent \u00eatre un vecteur double de taux finis, positifs ou nuls,",
+                             "strictement croissants, au moins un"))
+    details <- list(structure_taux = structure_taux)
+  }
+  # Convention : continu a son refus propre (M924), après les autres
+  # contrôles de la structure ; toute autre valeur hors domaine est un défaut.
+  continu <- identical(structure_convention_paiement, "continu")
+  if (is.null(defaut) && !continu &&
+      (!forme_exacte(structure_convention_paiement, "character") || length(structure_convention_paiement) != 1L ||
+       is.na(structure_convention_paiement) ||
+       !(structure_convention_paiement %in% CONVENTIONS_PAIEMENT_EFFET_STRUCTURE))) {
+    defaut <- formuler("la convention de paiement (structure_convention_paiement) doit \u00eatre une cha\u00eene unique prise dans %s",
+                       liste_guillemets(CONVENTIONS_PAIEMENT_EFFET_STRUCTURE))
+    details <- list(structure_convention_paiement = structure_convention_paiement)
+  }
+  if (!is.null(defaut))
+    refuser("fermeture", "structure_declaree_invalide",
+            formuler(paste("Table unique, effet de structure : structure par sexe d\u00e9clar\u00e9e invalide : %s. La structure",
+                           "d\u00e9clar\u00e9e porte une ligne par (table unique, \u00e2ge) en vecteurs parall\u00e8les",
+                           "(structure_cle_segment, structure_age, structure_effectif_hommes, structure_effectif_femmes),",
+                           "puis une provenance (structure_provenance), des taux (structure_taux) et une convention de",
+                           "paiement (structure_convention_paiement), sans d\u00e9faut ; le moteur ne tire jamais la structure",
+                           "des donn\u00e9es."),
+                     defaut),
+            details)
+  if (continu)
+    refuser("fermeture", "effet_structure_convention_continue",
+            formuler(paste("Table unique, effet de structure : la convention de paiement \u00ab continu \u00bb",
+                           "(structure_convention_paiement) est refus\u00e9e. Sous la combinaison en l_x sans arrondi (arrondi =",
+                           "aucun), le rapport R_x vaut",
+                           "exactement 1 quand la part d\u00e9clar\u00e9e des hommes s_x \u00e9gale la part implicite \u03c0_x sous les",
+                           "conventions discr\u00e8tes ; sous continu, l'interpolation \u00e0 force constante, table par table, entre",
+                           "deux \u00e2ges entiers rompt cette identit\u00e9, et le rapport ne mesurerait plus seulement l'effet de",
+                           "structure. D\u00e9clarer %s."),
+                     liste_guillemets(CONVENTIONS_PAIEMENT_EFFET_STRUCTURE)),
+            list(structure_convention_paiement = structure_convention_paiement))
   invisible(TRUE)
 }
 
@@ -3350,6 +3609,145 @@ structure_par_sexe <- function(observations, exposition, segmentation, p, recett
        informativite_sexe = inf)
 }
 
+# Effet de structure sur le portefeuille observé d'une table unique
+# (effet_structure_attendus ; #485 ; ADR 0024, points 7.1 (i), 7.3 et 7.4 ;
+# spécification de #450, § 7.2 ; M918), calcul déterministe à tables fixées,
+# avant marge : par âge x de la table d'exposition du segment (âges
+# croissants), D_x (événements de toutes ses cellules, années et sexes
+# compris), A^U_x = somme des E^c m^U_x et A^S_x = somme des E^c m^s_x sur ses
+# cellules (s, sexe de la cellule), dans l'ordre des lignes, m = -log1p(-q).
+# État de l'âge (ETATS_EFFET_STRUCTURE_AGE, dans l'ordre) : age_hors_table si
+# x manque à l'une des trois tables, q_un si q = 1 dans l'une d'elles (âges
+# exclus : attendus NA) ; exposition_centrale_absente (table sans exposition
+# centrale : attendus NA) ; attendus_nuls si A^S_x = 0 ; produite. Rapport
+# A^U / A^S par rapport_facteurs() (NA où A^S vaut 0). Global : D et attendus
+# sommés sur les âges retenus (non exclus), dans l'ordre des âges ; âges
+# exclus et leurs événements à part.
+#   cles : clés de la table unique (data.frame d'une ligne, colonnes de
+#   x$table$cles) ; exposition : table de l'étape exposition ; lignes : ses
+#   lignes du segment (deux sexes) ; age_u, qx_u, age_h, qx_h, age_f, qx_f :
+#   âges et q de la table unique et des tables finales par sexe.
+# Rend list(global (une ligne), ages).
+effet_structure_attendus_table <- function(cles, exposition, lignes, age_u, qx_u, age_h, qx_h, age_f, qx_f) {
+  a <- exposition$age[lignes]
+  sx <- as.character(exposition$sexe[lignes])
+  ages <- sort(unique(a), method = "radix")
+  mu_de <- function(age_t, qx_t, x) -log1p(-qx_t[match(x, age_t)])
+  mu <- mu_de(age_u, qx_u, ages)
+  mh <- mu_de(age_h, qx_h, ages)
+  mf <- mu_de(age_f, qx_f, ages)
+  centrale <- "exposition_centrale" %in% names(exposition)
+  ec <- if (centrale) as.numeric(exposition$exposition_centrale[lignes])
+  ev <- as.numeric(exposition$evenements[lignes])
+  hors <- is.na(mu) | is.na(mh) | is.na(mf)
+  un <- !hors & (mu == Inf | mh == Inf | mf == Inf)
+  n <- length(ages)
+  d <- numeric(n); au <- rep(NA_real_, n); as_ <- rep(NA_real_, n)
+  for (k in seq_len(n)) {
+    j <- which(a == ages[k])
+    d[k] <- sum(ev[j])
+    if (centrale && !hors[k] && !un[k]) {
+      au[k] <- sum(ec[j] * mu[k])
+      as_[k] <- sum(ec[j] * ifelse(sx[j] == "H", mh[k], mf[k]))
+    }
+  }
+  E <- ETATS_EFFET_STRUCTURE_AGE
+  etat <- ifelse(hors, E[["age_hors_table"]], ifelse(un, E[["q_un"]],
+                 ifelse(!centrale, E[["exposition_centrale_absente"]],
+                        ifelse(as_ == 0, E[["attendus_nuls"]], E[["produite"]]))))
+  par_age <- cles[rep(1L, n), , drop = FALSE]
+  rownames(par_age) <- NULL
+  par_age$age <- as.integer(ages)
+  par_age$evenements <- denombrement_entier(d, "fermeture", "evenements")
+  par_age$attendus_unique <- au
+  par_age$attendus_par_sexe <- as_
+  par_age$rapport_attendus <- rapport_facteurs(au, as_)
+  par_age$etat <- unname(etat)
+  exclu <- hors | un
+  g <- cles
+  rownames(g) <- NULL
+  g$evenements <- denombrement_entier(sum(d[!exclu]), "fermeture", "evenements")
+  g$ages_exclus <- sum(exclu)
+  g$evenements_ages_exclus <- denombrement_entier(sum(d[exclu]), "fermeture", "evenements_ages_exclus")
+  g$attendus_unique <- if (centrale) sum(au[!exclu]) else NA_real_
+  g$attendus_par_sexe <- if (centrale) sum(as_[!exclu]) else NA_real_
+  g$rapport_attendus <- rapport_facteurs(g$attendus_unique, g$attendus_par_sexe)
+  g$etat <- if (!centrale) E[["exposition_centrale_absente"]] else
+    if (!(g$attendus_par_sexe > 0)) E[["attendus_nuls"]] else E[["produite"]]
+  list(global = g, ages = par_age)
+}
+
+# Rapport des valeurs actuelles sous une structure par sexe déclarée d'une
+# table unique (effet_structure_valeur ; #485 ; ADR 0024, points 7.1 (ii),
+# 7.2 à 7.4 ; M918, M924), calcul déterministe à tables fixées, avant marge :
+# à chaque âge déclaré (âges croissants) et à chaque taux, ä^U_x, ä^H_x et
+# ä^F_x par facteur_rente() (rente viagère, convention déclarée) sur la table
+# unique et sur les tables finales par sexe ; N_x = N^H_x + N^F_x ; R_x =
+# N_x ä^U_x / (N^H_x ä^H_x + N^F_x ä^F_x), égal à ä^U_x / (s_x ä^H_x + (1 -
+# s_x) ä^F_x), s_x = N^H_x / N_x ; global, rapport des sommes G = somme des
+# N_x ä^U_x / somme des (N^H_x ä^H_x + N^F_x ä^F_x) sur les âges déclarés,
+# dans l'ordre des âges (point 7.1, correction 2 d'actuary-approfondi) ;
+# rapports par rapport_facteurs() (NA où le dénominateur vaut 0). Table non
+# fermée : facteurs sous la convention R1 (rentes temporaires jusqu'à l'âge
+# qui suit le dernier âge), survie au dernier âge de chaque table restituée
+# (survie_derniere_unique, _hommes, _femmes ; 0 pour une table fermée) et
+# colonne globale troncature (vraie si l'une est positive) ; aucun
+# avertissement (reprise de #485, audit C1, forme (i) d'actuary).
+#   cles : clés de la table unique (data.frame d'une ligne) ; ages, nh, nf :
+#   âges et effectifs déclarés de la table unique (âges présents dans les
+#   trois tables, contrôlés par l'appelant) ; taux, convention, provenance :
+#   valeurs du plan ; age_u, qx_u, pi_u : âges, q et part implicite des
+#   hommes de la table unique ; age_h, qx_h, age_f, qx_f : tables par sexe.
+# Rend list(global (une ligne par taux), ages (une ligne par âge et taux)).
+effet_structure_valeur_table <- function(cles, ages, nh, nf, taux, convention, provenance, age_u, qx_u, pi_u, age_h,
+                                         qx_h, age_f, qx_f) {
+  o <- order(ages, method = "radix")
+  ages <- ages[o]; nh <- nh[o]; nf <- nf[o]
+  ru <- facteur_rente(qx_u, age_u[1L], ages, taux, convention)
+  rh <- facteur_rente(qx_h, age_h[1L], ages, taux, convention)
+  rf <- facteur_rente(qx_f, age_f[1L], ages, taux, convention)
+  fu <- ru$valeur; fh <- rh$valeur; ff <- rf$valeur
+  n <- length(ages); t <- length(taux)
+  ia <- rep(seq_len(n), each = t)
+  it <- rep(seq_len(t), times = n)
+  # Matrices âges x taux lues par ligne (âge, puis taux).
+  lire <- function(m) m[cbind(ia, it)]
+  num <- (nh[ia] + nf[ia]) * lire(fu)
+  den <- nh[ia] * lire(fh) + nf[ia] * lire(ff)
+  par_age <- cles[rep(1L, n * t), , drop = FALSE]
+  rownames(par_age) <- NULL
+  par_age$age <- as.integer(ages[ia])
+  par_age$taux <- taux[it]
+  par_age$effectif_hommes <- nh[ia]
+  par_age$effectif_femmes <- nf[ia]
+  par_age$part_hommes_declaree <- nh[ia] / (nh[ia] + nf[ia])
+  par_age$part_hommes_implicite <- pi_u[match(ages[ia], age_u)]
+  par_age$facteur_unique <- lire(fu)
+  par_age$facteur_hommes <- lire(fh)
+  par_age$facteur_femmes <- lire(ff)
+  # Survie au dernier âge à valeur (convention R1 de facteur_rente() ; 0 pour
+  # une table fermée), par table, ne dépend pas du taux.
+  par_age$survie_derniere_unique <- ru$survie_derniere[ia]
+  par_age$survie_derniere_hommes <- rh$survie_derniere[ia]
+  par_age$survie_derniere_femmes <- rf$survie_derniere[ia]
+  par_age$rapport <- rapport_facteurs(num, den)
+  g <- cles[rep(1L, t), , drop = FALSE]
+  rownames(g) <- NULL
+  g$taux <- taux
+  g$convention_paiement <- rep(convention, t)
+  g$provenance_structure <- rep(provenance, t)
+  g$ages_declares <- rep(n, t)
+  g$effectif_hommes <- rep(sum(nh), t)
+  g$effectif_femmes <- rep(sum(nf), t)
+  g$valeur_unique <- vapply(seq_len(t), function(r) sum(num[it == r]), 0)
+  g$valeur_par_sexe <- vapply(seq_len(t), function(r) sum(den[it == r]), 0)
+  g$rapport <- rapport_facteurs(g$valeur_unique, g$valeur_par_sexe)
+  # Troncature (convention R1) : vraie si l'une des trois survies au dernier
+  # âge est positive à un âge déclaré quelconque (table non fermée).
+  g$troncature <- rep(any(c(ru$survie_derniere, rh$survie_derniere, rf$survie_derniere) > 0), t)
+  list(global = g, ages = par_age)
+}
+
 # Fonction d'étape table_unique (ADR 0022, points 3.3, 5.1 et 5.2).
 # Voie A (combinaison) : elle lit en valeur les tables finales par sexe
 # (premier passage de table_finale(), contrat contrôlé) et la table
@@ -3370,21 +3768,44 @@ structure_par_sexe <- function(observations, exposition, segmentation, p, recett
 #   combinaison_qx ; niveau NULL sous la combinaison ; tous sauf voie et
 #   niveau NULL sous la voie B) ;
 #   observations, p, recette, conv, par_annee, entree_entre_inventaires,
-#   role_sexe (rôle sexe déclaré) : lus sous la voie B seulement.
+#   role_sexe (rôle sexe déclaré) : lus sous la voie B seulement ;
+#   effet_structure et structure_* (#485 ; ADR 0024, point 7.2) : valeurs du
+#   plan (structure_* NULL sous aucune ; effet_structure « aucune » sous la
+#   voie B, sans effet).
+# Effet de structure (#485 ; ADR 0024, points 7.3 et 7.4), voie A seulement,
+# avant marge (l'étape précède marge) : effet_structure_attendus et
+# effet_structure_attendus_ages toujours (effet_structure_attendus_table()) ;
+# effet_structure_valeur et effet_structure_valeur_ages sous
+# structure_declaree (effet_structure_valeur_table()), NULL sous aucune, leur
+# nom gardé ; aucun élément sous la voie B. Colonnes de clé : celles de
+# x$table$cles sous la combinaison (transition, clés hors sexe ; point 9.1).
 # Refus (voie A), dans l'ordre : segments_table_unique_discordants (tables
 # déclarées contre modalités de segment des tables finales par sexe) ;
-# segment_sans_deux_sexes ; puis, table par table, ceux de
-# combiner_tables_sexe().
+# segment_sans_deux_sexes ; structure_declaree_discordante (segment déclaré
+# absent des tables uniques, table unique sans ligne déclarée) ; puis, table
+# par table, ceux de combiner_tables_sexe(), et
+# structure_declaree_discordante (âge déclaré absent de la table unique ou de
+# l'une des tables finales par sexe).
 # Rend list(parametres, resultat (voie A : valeurs_combinees, tables,
-# tables_par_sexe, part_observee ; voie B : etat_structure_sexe et, rôle sexe
+# tables_par_sexe, part_observee, effet_structure_attendus,
+# effet_structure_attendus_ages, effet_structure_valeur,
+# effet_structure_valeur_ages ; voie B : etat_structure_sexe et, rôle sexe
 # déclaré, les quatre tables de structure_par_sexe()), diagnostics,
 # avertissements).
 calculer_table_unique <- function(finale, exposition, segmentation, voie, cle_segment, poids_hommes,
                                   provenance_poids_hommes, age_depart = NULL, effectif_depart = NULL, arrondi = NULL,
                                   niveau = NULL, observations = NULL, p = NULL, recette = NULL, conv = NULL,
-                                  par_annee = NULL, entree_entre_inventaires = NULL, role_sexe = FALSE) {
+                                  par_annee = NULL, entree_entre_inventaires = NULL, role_sexe = FALSE,
+                                  effet_structure, structure_cle_segment = NULL,
+                                  structure_age = NULL, structure_effectif_hommes = NULL,
+                                  structure_effectif_femmes = NULL, structure_provenance = NULL, structure_taux = NULL,
+                                  structure_convention_paiement = NULL) {
   if (!(length(voie) == 1L && voie %in% VOIES_TABLE_UNIQUE))
     stop("calculer_table_unique() : voie hors du domaine (erreur de programmation).", call. = FALSE)
+  if (!(chaine_unique(effet_structure) && effet_structure %in% EFFETS_STRUCTURE) ||
+      (!(voie %in% names(GRANDEUR_TABLE_UNIQUE)) && !identical(effet_structure, EFFETS_STRUCTURE[["aucune"]])))
+    stop("calculer_table_unique() : effet_structure hors du domaine ou d\u00e9clar\u00e9 sous la voie B (erreur de programmation).",
+         call. = FALSE)
   if (!(voie %in% names(GRANDEUR_TABLE_UNIQUE))) {
     if ("sexe" %in% segmentation || !isTRUE(role_sexe) && !isFALSE(role_sexe) || !niveau_admis(niveau))
       stop(paste("calculer_table_unique() : segmentation avec sexe, role_sexe non logique ou niveau hors du domaine sous",
@@ -3440,7 +3861,32 @@ calculer_table_unique <- function(finale, exposition, segmentation, voie, cle_se
   cle_complete <- cle_de(v, segmentation)
   cle_expo <- cle_de(exposition, segmentation)
   colonnes_expo <- intersect(c("exposition_centrale", "exposition_initiale"), names(exposition))
-  vc_l <- tab_l <- po_l <- vector("list", length(segs))
+  # Effet de structure (#485) : clés de la table unique (x$table$cles sous la
+  # combinaison, point 9.1), lignes de la table d'exposition par table unique
+  # (deux sexes) ; structure déclarée confrontée aux tables uniques.
+  cles_u <- setdiff(finale$cles, "sexe")
+  cle_expo_u <- cle_de(exposition, restantes)
+  declaree <- identical(effet_structure, EFFETS_STRUCTURE[["structure_declaree"]])
+  if (declaree) {
+    seg_decl <- if (length(restantes)) structure_cle_segment else rep("", length(structure_age))
+    hors_seg <- unique(seg_decl[!(seg_decl %in% segs)])
+    sans_ligne <- segs[!(segs %in% seg_decl)]
+    if (length(hors_seg) || length(sans_ligne)) {
+      aucun <- formuler("aucune")
+      refuser("fermeture", "structure_declaree_discordante",
+              formuler(paste("Table unique, effet de structure : la structure par sexe d\u00e9clar\u00e9e doit porter au moins",
+                             "une ligne pour chaque table unique et aucune ligne hors d'elles ; table(s) unique(s)",
+                             "d\u00e9clar\u00e9e(s) absente(s) : %s ; table(s) unique(s) sans ligne d\u00e9clar\u00e9e : %s."),
+                       if (length(hors_seg))
+                         paste(vapply(hors_seg, function(x) libelle_table_unique(restantes, x), ""), collapse = " ; ")
+                       else aucun,
+                       if (length(sans_ligne))
+                         paste(vapply(sans_ligne, function(x) libelle_table_unique(restantes, x), ""), collapse = " ; ")
+                       else aucun),
+              list(absentes = hors_seg, sans_ligne = sans_ligne))
+    }
+  }
+  vc_l <- tab_l <- po_l <- esa_l <- esaa_l <- esv_l <- esva_l <- vector("list", length(segs))
   for (s in seq_along(segs)) {
     lh <- which(cle_v == segs[s] & v$sexe == "H")
     lf <- which(cle_v == segs[s] & v$sexe == "F")
@@ -3491,6 +3937,44 @@ calculer_table_unique <- function(finale, exposition, segmentation, voie, cle_se
       po[[paste0("etat_part_", col)]] <- etat_part(t)
     }
     po_l[[s]] <- po
+    # Effet de structure (#485), avant marge, sur la table unique et les
+    # tables finales par sexe de ce segment.
+    cu <- v[lh[1L], cles_u, drop = FALSE]
+    rownames(cu) <- NULL
+    lignes_u <- which(cle_expo_u == segs[s] & as.character(exposition$sexe) %in% MODALITES_SEXE)
+    es <- effet_structure_attendus_table(cu, exposition, lignes_u, comb$age, comb$qx, v$age[lh], v$qx[lh], v$age[lf],
+                                         v$qx[lf])
+    esa_l[[s]] <- es$global
+    esaa_l[[s]] <- es$ages
+    if (declaree) {
+      k <- which(seg_decl == segs[s])
+      ad <- structure_age[k]
+      absents_ <- ad[!(ad %in% comb$age & ad %in% v$age[lh] & ad %in% v$age[lf])]
+      if (length(absents_))
+        refuser("fermeture", "structure_declaree_discordante",
+                formuler(paste("Table unique, effet de structure, table %s : \u00e2ge(s) d\u00e9clar\u00e9(s) %s absent(s) de la",
+                               "table unique ou de l'une des tables finales par sexe (\u00e2ges de la table unique : %d \u00e0",
+                               "%d ; hommes : %d \u00e0 %d ; femmes : %d \u00e0 %d) ; le facteur de rente n'y est pas d\u00e9fini."),
+                         libelle_table_unique(restantes, segs[s]), ages_cites_table_unique(sort(absents_)),
+                         comb$age[1L], comb$age[n], v$age[lh][1L], v$age[lh][length(lh)], v$age[lf][1L],
+                         v$age[lf][length(lf)]),
+                list(table = segs[s], age = absents_))
+      ev <- effet_structure_valeur_table(cu, ad, structure_effectif_hommes[k], structure_effectif_femmes[k],
+                                         structure_taux, structure_convention_paiement, structure_provenance, comb$age,
+                                         comb$qx, comb$part_hommes, v$age[lh], v$qx[lh], v$age[lf], v$qx[lf])
+      # Sommes N_x ä_x non finies (effectifs finis dont le produit ou la somme
+      # dépasse la double précision ; reprise de #485, audit C3).
+      if (!all(is.finite(c(ev$global$valeur_unique, ev$global$valeur_par_sexe))))
+        refuser("fermeture", "structure_declaree_invalide",
+                formuler(paste("Table unique, effet de structure, table %s : structure par sexe d\u00e9clar\u00e9e invalide :",
+                               "les sommes des effectifs d\u00e9clar\u00e9s pond\u00e9r\u00e9s par les facteurs de rente ne sont pas",
+                               "finies en double pr\u00e9cision (effectifs trop grands) ; r\u00e9duire l'\u00e9chelle des effectifs",
+                               "d\u00e9clar\u00e9s, seules leurs proportions comptant dans les rapports."),
+                         libelle_table_unique(restantes, segs[s])),
+                list(table = segs[s]))
+      esv_l[[s]] <- ev$global
+      esva_l[[s]] <- ev$ages
+    }
   }
   empiler <- function(l) { d <- do.call(rbind, l); rownames(d) <- NULL; d }
   valeurs_combinees <- empiler(vc_l)
@@ -3503,7 +3987,10 @@ calculer_table_unique <- function(finale, exposition, segmentation, voie, cle_se
   parametres <- c(parametres, list(regle = regle, statuts = texte_moteur(STATUTS_TABLE_UNIQUE)))
   list(parametres = parametres,
        resultat = list(valeurs_combinees = valeurs_combinees, tables = empiler(tab_l),
-                       tables_par_sexe = tables_par_sexe, part_observee = empiler(po_l)),
+                       tables_par_sexe = tables_par_sexe, part_observee = empiler(po_l),
+                       effet_structure_attendus = empiler(esa_l), effet_structure_attendus_ages = empiler(esaa_l),
+                       effet_structure_valeur = if (declaree) empiler(esv_l),
+                       effet_structure_valeur_ages = if (declaree) empiler(esva_l)),
        diagnostics = list(tables_uniques = length(segs), ages = nrow(valeurs_combinees),
                           ages_qx_nul_arrondi = if (grandeur == "lx") sum(vapply(tab_l, `[[`, 0L, "ages_qx_nul_arrondi"))
                                                 else 0L),

@@ -592,7 +592,8 @@ verifier("T8 ter longueur des désignateurs contrôlée au plan contre les clés
     e <- p$etapes
     p$etapes <- c(e[setdiff(names(e), "comparaison")],
                   list(table_unique = list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.6,
-                                           provenance_poids_hommes = "choix de l'entreprise")),
+                                           provenance_poids_hommes = "choix de l'entreprise",
+                                           effet_structure = "aucune")),
                   e["comparaison"])
     p
   }
@@ -948,7 +949,8 @@ verifier("mentions rente viagère (M891) : table d'expérience sans distinction 
   e <- p$etapes
   p$etapes <- c(e[setdiff(names(e), "comparaison")],
                 list(table_unique = list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.6,
-                                         provenance_poids_hommes = "choix de l'entreprise")),
+                                         provenance_poids_hommes = "choix de l'entreprise",
+                                         effet_structure = "aucune")),
                 e["comparaison"])
   x <- tryCatch(construire(p, tables = EMB[c("tv", "tgh")]), refus_tablexp = function(r) r)
   if (inherits(x, "refus_tablexp")) return(paste("plan refusé :", conditionMessage(x)))
@@ -1046,7 +1048,8 @@ verifier("F1-b (valeur calculée à la main, cas M871) table d'expérience sans 
   e <- p$etapes
   p$etapes <- c(e[setdiff(names(e), "comparaison")],
                 list(table_unique = list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.6,
-                                         provenance_poids_hommes = "choix de l'entreprise")),
+                                         provenance_poids_hommes = "choix de l'entreprise",
+                                         effet_structure = "aucune")),
                 e["comparaison"])
   x <- tryCatch(construire(p), refus_tablexp = function(r) r)
   if (inherits(x, "refus_tablexp")) return(paste("plan refusé :", conditionMessage(x)))

@@ -92,7 +92,7 @@ FERM <- list(methode = "denuit_goderniaux", niveau = 0.95, cle_sexe = c("H", "F"
 fe <- function(...) modifier(FERM, ...)
 TU <- list(voie = "combinaison_lx", cle_segment = character(0), poids_hommes = 0.6,
            provenance_poids_hommes = "pondération de la notice de l'arrêté du 18/11/2024", age_depart = 40,
-           effectif_depart = 1e5, arrondi = "aucun")
+           effectif_depart = 1e5, arrondi = "aucun", effet_structure = "aucune")
 # Marge : échelle qx, H neutre, F majorée de 20 % (plan de R25, ADR 0024,
 # point 13.3, sur le jeu de test_table_unique.R) ; provenance accentuée.
 MARGE <- list(echelle = "qx", cle_sexe = c("H", "F"), cle_segment = character(0), facteur = c(1, 1.2),

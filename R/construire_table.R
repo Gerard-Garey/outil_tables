@@ -30,7 +30,8 @@
 #    controler_parametres_coherence_regularite(),
 #    controler_relation_table(), controler_parametres_validation(),
 #    controler_parametres_importance_exclusions(),
-#    controler_voie_table_unique(), controler_parametres_table_unique()) ;
+#    controler_voie_table_unique(), controler_effet_structure() (#485),
+#    controler_parametres_table_unique()) ;
 #    exporté (contrôle de saisie à sens métier, E4.3) ;
 #  - PARAMETRES_CLE_TABLE, controler_forme_tables(), cles_citees(),
 #    controler_tables_reference(), controler_tables_rejeu() : tables de
@@ -340,11 +341,23 @@ PARAMETRES_ETAPES <- list(
   # diagnostic de l'informativité de l'absence du sexe ((E-2), point 6.4),
   # scalaire, domaine niveau_admis() ; sans rôle sexe, sans effet (mention
   # fixe du rapport figé), la règle 3.3 de l'ADR 0017 ne conditionnant pas un
-  # paramètre à un rôle.
+  # paramètre à un rôle. Effet de structure (#485 ; ADR 0024, point 7.2 et
+  # annotation du 12/12/2026 ; M918, M923 E (a), M924, M928) : second
+  # gouvernant effet_structure, sans condition, donc requis dans tout plan qui
+  # porte l'étape, sous toute voie (« aucune » : valeur explicite ;
+  # structure_declaree admise sous la combinaison seulement, refus
+  # effet_structure_hors_combinaison) ; sous structure_declaree, une ligne par
+  # (table unique, âge) en vecteurs parallèles (désignateur
+  # structure_cle_segment, âges, effectifs des hommes et des femmes), puis
+  # provenance, taux et convention de paiement (a_echoir ou echu, continu
+  # refusé).
   table_unique = data.frame(
     parametre = c("voie", "cle_segment", "poids_hommes", "provenance_poids_hommes", "age_depart", "effectif_depart",
-                  "arrondi", "niveau"),
-    type = c("character", "character", "double", "character", "double", "double", "character", "double"),
+                  "arrondi", "niveau", "effet_structure", "structure_cle_segment", "structure_age",
+                  "structure_effectif_hommes", "structure_effectif_femmes", "structure_provenance", "structure_taux",
+                  "structure_convention_paiement"),
+    type = c("character", "character", "double", "character", "double", "double", "character", "double",
+             "character", "character", "double", "double", "double", "character", "double", "character"),
     domaine = c(paste("combinaison_qx (combinaison des tables finales par sexe en q_x), combinaison_lx (en l_x) ou",
                       "population_regroupee (estimation sur la population regroup\u00e9e, structure par sexe restitu\u00e9e si le",
                       "r\u00f4le sexe est d\u00e9clar\u00e9) ; cha\u00eene unique"),
@@ -358,11 +371,24 @@ PARAMETRES_ETAPES <- list(
                       "inf\u00e9rieur \u00e0 2^52"),
                 "aucun ou unite (demi vers le haut, floor(l + 0,5)) ; cha\u00eene unique",
                 paste("niveau de l'intervalle exact de Poisson du rapport observ\u00e9s / attendus des lignes sans sexe,",
-                      "nombre double unique, 0 < niveau \u2264 1 \u2212 2^-52 ; sans effet sans r\u00f4le sexe")),
+                      "nombre double unique, 0 < niveau \u2264 1 \u2212 2^-52 ; sans effet sans r\u00f4le sexe"),
+                paste("aucune (valeur explicite : effet de structure sur le portefeuille observ\u00e9 seul) ou",
+                      "structure_declaree (rapport des valeurs actuelles sous une structure par sexe d\u00e9clar\u00e9e, sous la",
+                      "combinaison seulement) ; cha\u00eene unique"),
+                paste("modalit\u00e9 du r\u00f4le segment de la table unique de chaque ligne d\u00e9clar\u00e9e, si segment est dans",
+                      "la segmentation ; character(0) explicite sinon"),
+                paste("\u00e2ge entier de chaque ligne d\u00e9clar\u00e9e, pr\u00e9sent dans la table unique et dans les deux tables",
+                      "finales par sexe ; chaque (table unique, \u00e2ge) une seule fois"),
+                "N^H_x, effectif d\u00e9clar\u00e9 des hommes de chaque ligne, fini, positif ou nul",
+                "N^F_x, effectif d\u00e9clar\u00e9 des femmes de chaque ligne, fini, positif ou nul (N^H_x + N^F_x > 0)",
+                "texte libre obligatoire, cha\u00eene unique, restitu\u00e9 tel quel",
+                "taux techniques finis, positifs ou nuls, strictement croissants, au moins un",
+                "a_echoir ou echu ; cha\u00eene unique (continu refus\u00e9, M924)"),
     recette = NA_character_,
-    selon = c(NA, rep("voie", 7L)),
+    selon = c(NA, rep("voie", 7L), NA, rep("effet_structure", 7L)),
     valeurs = I(c(list(character(0)), rep(list(c("combinaison_qx", "combinaison_lx")), 3L),
-                  rep(list("combinaison_lx"), 3L), list("population_regroupee"))),
+                  rep(list("combinaison_lx"), 3L), list("population_regroupee"), list(character(0)),
+                  rep(list("structure_declaree"), 7L))),
     stringsAsFactors = FALSE),
   # Marge (#530 ; ADR 0024, point 2.1 ; M913, M914) : sept paramètres, tous
   # sans condition et sans défaut ; tables désignées par cle_sexe et
@@ -1020,6 +1046,10 @@ valider_plan <- function(plan) {
                             citer(porteur)),
                    list(etape = "table_unique", transition = plan[["transition"]], etat_de = porteur))
       controler_voie_table_unique(etapes[["table_unique"]][["voie"]], plan[["segmentation"]])
+      # Gouvernant de l'effet de structure (#485 ; ADR 0024, point 7.2 ;
+      # M923, E (a)) : présent (sans condition, exigé par la boucle des
+      # noms), contrôlé avec la voie avant les paramètres qui en dépendent.
+      controler_effet_structure(etapes[["table_unique"]][["effet_structure"]], etapes[["table_unique"]][["voie"]])
     }
     # Domaine de l'étape marge (#530 ; ADR 0024, point 1.4 ; M920) : même
     # critère, même place et même sûreté que pour `comparaison`.
@@ -2328,7 +2358,15 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
                                            recette = recette, conv = conv,
                                            par_annee = etapes_plan[["exposition"]][["par_annee"]],
                                            entree_entre_inventaires = etapes_plan[["exposition"]][["entree_entre_inventaires"]],
-                                           role_sexe = "sexe" %in% names(roles)),
+                                           role_sexe = "sexe" %in% names(roles),
+                                           effet_structure = pe[["effet_structure"]],
+                                           structure_cle_segment = pe[["structure_cle_segment"]],
+                                           structure_age = pe[["structure_age"]],
+                                           structure_effectif_hommes = pe[["structure_effectif_hommes"]],
+                                           structure_effectif_femmes = pe[["structure_effectif_femmes"]],
+                                           structure_provenance = pe[["structure_provenance"]],
+                                           structure_taux = pe[["structure_taux"]],
+                                           structure_convention_paiement = pe[["structure_convention_paiement"]]),
       # `marge` (#530 ; ADR 0024, point 1.5) : x$table avant marge en valeur
       # (table_x), paramètres du plan et usage déclaré (point 6.2).
       marge = calculer_marge(table_x, echelle = pe[["echelle"]], cle_sexe = pe[["cle_sexe"]],

@@ -149,9 +149,15 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    comparaison_fermee_2_synthetique ajoutées, comparaison_fermee_r1 complétée
 #    (remplacement à partir de l'âge de raccordement), soit 154 entrées ; les
 #    144 d'avant #529 inchangées, MD5 sans les dix entrées comparaison_fermee_*
-#    685cdf87e5c2c797b85737864d9218fe) : 0d519e5da62465fc26814048021dacbf.
+#    685cdf87e5c2c797b85737864d9218fe) : 0d519e5da62465fc26814048021dacbf ;
+#  - reporté à #485 (effet de structure : table_unique_effet_structure,
+#    table_unique_effet_structure_valeur, puis, à la reprise de #485 (audit
+#    C1, actuary Q4, Q6, regulatory), table_unique_effet_structure_troncature
+#    et table_unique_effet_structure_qx ajoutées, soit 158 entrées ; les 154
+#    autres inchangées, MD5 sans les quatre ajouts
+#    0d519e5da62465fc26814048021dacbf) : f22523f05b565ac5a08fa86b811ce4de.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "0d519e5da62465fc26814048021dacbf"
+MD5_MENTIONS_RAPPORT <- "f22523f05b565ac5a08fa86b811ce4de"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

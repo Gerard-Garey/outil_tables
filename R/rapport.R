@@ -2818,6 +2818,46 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "construite par l'outil, calcul\u00e9s sur les l normalis\u00e9s \u00e0 1 \u00e0 l'\u00e2ge de d\u00e9part : il ne fixe que",
     "l'\u00e9chelle des l_x restitu\u00e9s (colonnes lx_avant_arrondi et lx de",
     "etapes/table_unique/resultat/valeurs_combinees)."),
+  # Effet de structure (#485 ; ADR 0024, points 7.4 et 10.3) : mention de
+  # l'effet sur le portefeuille observé, toujours sous la combinaison (texte
+  # d'actuary, reprise de #485, Q6) ; mention de la structure déclarée (texte
+  # de regulatory-approfondi, 7625844362, corrigé (septième alinéa ; R_x, G)),
+  # choisie par lecture de etapes/table_unique/resultat/effet_structure_valeur
+  # (non NULL) ; mention de la troncature (tables non fermées, convention R1),
+  # choisie par etapes/table_unique/resultat/effet_structure_valeur/troncature ;
+  # mention de la combinaison en q_x, choisie par
+  # etapes/table_unique/parametres/regle (textes d'actuary, reprise de #485).
+  table_unique_effet_structure = paste(
+    "Effet de structure sur le portefeuille observ\u00e9",
+    "(etapes/table_unique/resultat/effet_structure_attendus et effet_structure_attendus_ages) : mesure",
+    "informative, sans intervalle ni verdict. Rapport des attendus A^U / A^S sur l'exposition centrale du",
+    "portefeuille observ\u00e9, calcul\u00e9s avec la table unique construite par l'outil (A^U) et avec les tables",
+    "finales par sexe (A^S), global et par \u00e2ge, hors des \u00e2ges exclus (\u00e2ge absent de l'une des trois",
+    "tables, ou q = 1 dans l'une d'elles), dont les \u00e9v\u00e9nements sont restitu\u00e9s \u00e0 part. Un rapport",
+    "sup\u00e9rieur \u00e0 1 signifie que la table unique attribue au portefeuille observ\u00e9 plus de d\u00e9c\u00e8s que les",
+    "tables par sexe. \u00c0 chaque \u00e2ge, il est voisin de 1 quand la part observ\u00e9e des hommes (part_observee)",
+    "est voisine de la part implicite \u03c0_x, et s'en \u00e9carte avec elles. Ce n'est pas un test d'ajustement :",
+    "les deux attendus portent sur des tables estim\u00e9es. Il est mesur\u00e9 avant marge : il porte sur la",
+    "combinaison des tables finales par sexe, non sur la marge que le plan d\u00e9clare \u00e9ventuellement apr\u00e8s",
+    "l'\u00e9tape table_unique."),
+  table_unique_effet_structure_valeur = paste(
+    "Mesure informative, sans verdict : rapport des valeurs actuelles (R_x par \u00e2ge, G global) calcul\u00e9es",
+    "avec la table unique construite par l'outil et avec les tables finales par sexe, sous la structure",
+    "par sexe d\u00e9clar\u00e9e (provenance : etapes/table_unique/resultat/effet_structure_valeur, colonne",
+    "provenance_structure). Aucun texte n'impose cette mesure ni n'en fixe la forme ; elle ne constitue",
+    "ni le contr\u00f4le de la r\u00e8gle des rentes viag\u00e8res (A132-18, neuvi\u00e8me alin\u00e9a) ni celui de la r\u00e8gle de la",
+    "table unique (A132-18, septi\u00e8me alin\u00e9a). Elle ne fixe ni primes ni prestations."),
+  table_unique_effet_structure_troncature = paste(
+    "Les tables ne sont pas ferm\u00e9es : les facteurs de l'effet de structure sont ceux de rentes",
+    "temporaires jusqu'\u00e0 l'\u00e2ge qui suit le dernier \u00e2ge de la table (convention R1), non de rentes",
+    "viag\u00e8res ; la survie \u00e0 cet \u00e2ge est restitu\u00e9e par table et par \u00e2ge d\u00e9clar\u00e9",
+    "(etapes/table_unique/resultat/effet_structure_valeur_ages, colonnes survie_derniere_*). Le rapport",
+    "mesure l'effet de structure sur ces rentes temporaires."),
+  table_unique_effet_structure_qx = paste(
+    "Sous la combinaison en q_x, la table unique n'est pas le m\u00e9lange des survies par sexe, et la part",
+    "implicite des hommes vaut le poids w \u00e0 tout \u00e2ge : le rapport des valeurs actuelles s'\u00e9carte de 1",
+    "m\u00eame quand la structure d\u00e9clar\u00e9e \u00e9gale ce poids ; il mesure alors ensemble la r\u00e8gle de combinaison",
+    "et la structure d\u00e9clar\u00e9e."),
   # Section etape_table_unique sous la voie B (#491 ; ADR 0022, point 8.2) :
   # variante de la voie B, visée par regulatory-approfondi (M808, point 15.2),
   # mot pour mot ; rappel fixe de la voie B (spécification d'actuary, § 3,
@@ -3428,7 +3468,11 @@ corps_section <- function(x, k, m) {
       # la voie lue dans l'objet (etapes/table_unique/parametres/voie), sans
       # calcul ; sous la combinaison : (M-a), (h4) si l'étape fermeture est
       # au plan, puis, sous arrondi = aucun, la mention de l'effectif de
-      # départ ; sous la population
+      # départ, puis celle de l'effet de structure (#485), toujours, et celle
+      # de la structure déclarée si etapes/table_unique/resultat/
+      # effet_structure_valeur n'est pas NULL, suivie, selon l'objet, de celle
+      # de la troncature (colonne troncature) et de celle de la combinaison en
+      # q_x (parametres/regle) ; sous la population
       # regroupée (#491) : variante de la voie B, rappel fixe, puis, selon
       # l'état lu dans l'objet (etapes/table_unique/resultat/etat_structure_sexe),
       # la mention « structure par sexe non mesurable » et celle du niveau sans
@@ -3440,7 +3484,15 @@ corps_section <- function(x, k, m) {
       mentions <- switch(if (is.character(voie) && length(voie) == 1L && !is.na(voie)) voie else "",
         combinaison = c(paragraphe(m[["table_unique_mention_a"]]),
                         if ("fermeture" %in% etapes) paragraphe(m[["table_unique_par_sexe"]]),
-                        if (identical(lire_champ(pt, "arrondi"), "aucun")) paragraphe(m[["table_unique_effectif_sans_effet"]])),
+                        if (identical(lire_champ(pt, "arrondi"), "aucun")) paragraphe(m[["table_unique_effectif_sans_effet"]]),
+                        paragraphe(m[["table_unique_effet_structure"]]),
+                        if (!is.null(esv <- lire_chemin(x, c("etapes", "table_unique", "resultat",
+                                                              "effet_structure_valeur"))$valeur))
+                          c(paragraphe(m[["table_unique_effet_structure_valeur"]]),
+                            if (any(lire_champ(esv, "troncature") %in% TRUE))
+                              paragraphe(m[["table_unique_effet_structure_troncature"]]),
+                            if (identical(lire_champ(pt, "regle"), "combinaison_qx"))
+                              paragraphe(m[["table_unique_effet_structure_qx"]]))),
         population_regroupee = c(
           paragraphe(m[["table_unique_mention_b"]]), paragraphe(m[["table_unique_rappel_b"]]),
           if (identical(lire_chemin(x, c("etapes", "table_unique", "resultat", "etat_structure_sexe"))$valeur,
