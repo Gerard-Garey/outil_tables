@@ -425,12 +425,15 @@ verifier("ES16 (valeur calculée à la main) clés naturelles des quatre éléme
     segments = identical(e$effet_structure_attendus$segment, c("a", "b")) &&
       identical(e$effet_structure_valeur_ages$segment, rep(c("a", "b"), each = 4L))))
 })
-verifier("ES17 (identité exacte) « aucune » et structure_declaree : éléments effet_structure_valeur et effet_structure_valeur_ages NULL sous « aucune », leur nom gardé ; x$table, les quatre premiers éléments du résultat et effet_structure_attendus(_ages) identical() sous les deux valeurs ; parametres identical() (la structure déclarée se lit dans les éléments) [mutation : x$table recalculée sur la structure]", {
+verifier("ES17 (identité exacte) « aucune » et structure_declaree : éléments effet_structure_valeur et effet_structure_valeur_ages NULL sous « aucune », leur nom gardé ; x$table, les quatre premiers éléments du résultat et effet_structure_attendus(_ages) identical() sous les deux valeurs ; parametres identical() hors de l'écho du gouvernant et de la structure déclarée (ES27) [mutation : x$table recalculée sur la structure]", {
   tous(list(noms = identical(names(R), names(RS)) && "effet_structure_valeur" %in% names(R) &&
               is.null(R$effet_structure_valeur) && is.null(R$effet_structure_valeur_ages),
             table = identical(X$table, XS$table),
             resultat = identical(R[1:6], RS[1:6]),
-            parametres = identical(X$etapes$table_unique$parametres, XS$etapes$table_unique$parametres)))
+            parametres = local({
+              pa <- X$etapes$table_unique$parametres; n_ <- setdiff(names(pa), "effet_structure")
+              identical(pa[n_], XS$etapes$table_unique$parametres[n_])
+            })))
 })
 verifier("ES18 (identité exacte) effet mesuré avant marge (ADR 0024, point 7.4) : sous une étape marge (échelle intensite, facteur 0,9), etapes$table_unique identical() à celle du même plan sans marge ; x$table différente [mutation : effet calculé sur la table après marge]", {
   mg <- list(echelle = "intensite", cle_sexe = character(0), cle_segment = character(0), facteur = 0.9,
@@ -478,6 +481,29 @@ verifier("ES26 (valeur calculée à la main) sommes N_x ä_x non finies à l'ex�
   controle(rc(plan_u(avec_structure(structure_effectif_hommes = rep(1e307, 6L),
                                     structure_effectif_femmes = rep(1e307, 6L)))),
            "structure_declaree_invalide", "fermeture", c("unique (sans segmentation)", "finies"))
+})
+verifier("ES27 (valeur calculée à la main) écho des paramètres effectifs dans etapes/table_unique/parametres (ADR 0007, point 6.1 ; #485, décision du mainteneur du 12/12/2026) : effet_structure toujours, après les paramètres de la combinaison (regle) et avant statuts, sous la combinaison en l_x et en q_x et sous la population regroupée (après niveau) ; les sept structure_* sous structure_declaree seulement, dans l'ordre du catalogue, valeurs identical() à celles du plan (désignateur des segments compris), absents sous « aucune » [mutation : structure_* renvoyés sous « aucune » ou effet_structure omis]", {
+  nm <- function(x) names(x$etapes$table_unique$parametres)
+  pt <- function(x) x$etapes$table_unique$parametres
+  base_lx <- c("voie", "grandeur", "cle_segment", "poids_hommes", "provenance_poids_hommes", "age_depart", "effectif_depart",
+               "arrondi", "regle")
+  base_qx <- c("voie", "grandeur", "cle_segment", "poids_hommes", "provenance_poids_hommes", "regle")
+  st <- c("structure_cle_segment", "structure_age", "structure_effectif_hommes", "structure_effectif_femmes",
+          "structure_provenance", "structure_taux", "structure_convention_paiement")
+  fq <- modifier(FERM, age_fin_table = c(112, 112))
+  xq <- construire(plan_u(TUQ, fermeture = fq))
+  xqs <- construire(plan_u(avec_structure(TUQ), fermeture = fq))
+  xb <- construire(plan_b(), tables = list(tv = T_E))
+  tous(list(
+    lx_aucune = identical(nm(X), c(base_lx, "effet_structure", "statuts")) && identical(pt(X)$effet_structure, "aucune"),
+    lx_declaree = identical(nm(XS), c(base_lx, "effet_structure", st, "statuts")) &&
+      identical(pt(XS)$effet_structure, "structure_declaree") && identical(pt(XS)[st], STRUCT[st]),
+    qx_aucune = identical(nm(xq), c(base_qx, "effet_structure", "statuts")) && identical(pt(xq)$effet_structure, "aucune"),
+    qx_declaree = identical(nm(xqs), c(base_qx, "effet_structure", st, "statuts")) && identical(pt(xqs)[st], STRUCT[st]),
+    segments = identical(pt(XSEG)$structure_cle_segment, c("a", "a", "b", "b")) &&
+      identical(pt(XSEG)$structure_age, STRUCT_S$structure_age) && identical(pt(XSEG)$structure_taux, STRUCT$structure_taux),
+    regroupee = identical(nm(xb), c("voie", "niveau", "effet_structure", "statuts")) &&
+      identical(pt(xb)$effet_structure, "aucune")))
 })
 
 # --- E. rapport figé, fiche, rejeu ---------------------------------------------

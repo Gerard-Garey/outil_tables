@@ -21,7 +21,7 @@
 #  stocks_reference() pour R14), aplatis, aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : R25 et R26 (#530) et R27 (#529), jusqu'à leur création
+#  SANS_REFERENCE : R25 (#530), R26 (#485) et R27 (#529), jusqu'à leur création
 #  à l'étape (R) de B59, sur la CI, après visa du mainteneur (M929) ; vide
 #  de la création de R23 et R24 (#524) à l'étape
 #  (R) de B58, le 11/12/2026, exécution 48684220799 sur 408f725, visa du
@@ -426,11 +426,14 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # R21 avec une structure par sexe déclarée et une marge sur l'intensité ;
 # R27, plan de R23 avec la fermeture de Kannisto K1 de deux tables de
 # comparaison et une marge neutre ; issue de création d'un seul numéro (renvoi
-# du harnais) : #530 (marge) pour R25 et R26, #529 (fermeture des tables de
+# du harnais) : #530 (marge) pour R25, #485 (effet de structure, écho de
+# effet_structure et des structure_* dans etapes/table_unique/parametres)
+# pour R26, qui protège aussi #530, #529 (fermeture des tables de
 # comparaison) pour R27 ; création à l'étape (R) de B59, sur la CI, après la
 # régénération de R10, R13 et R15 à R24 (transitions #530, #529, #485) ;
 # le commit de référence de la création les retire d'ici.
-SANS_REFERENCE <- c(R25 = "#530", R26 = "#530", R27 = "#529")
+# R26 : #485 (protège aussi #530).
+SANS_REFERENCE <- c(R25 = "#530", R26 = "#485", R27 = "#529")
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
@@ -667,7 +670,10 @@ PLANS_COMPARAISON_529 <- c("R23", "R24")
 # sur les deux références qui portent l'étape table_unique, sous le
 # gouvernant requis déclaré « aucune ». R21 (combinaison) et R22 (population
 # regroupée) : plan (fiche/plan/etapes/table_unique) : effet_structure ajouté
-# après le dernier paramètre (arrondi, niveau). R21 seul : resultat de l'étape,
+# après le dernier paramètre (arrondi, niveau) ; paramètres effectifs
+# (etapes/table_unique/parametres, écho du gouvernant, ADR 0007, point 6.1) :
+# effet_structure (« aucune ») ajouté avant statuts (après regle, niveau),
+# les sept structure_* absents sous « aucune ». R21 seul : resultat de l'étape,
 # quatre noms ajoutés après part_observee ; effet_structure_attendus (une
 # ligne) et effet_structure_attendus_ages (une ligne par âge de la table
 # d'exposition) ajoutés, colonne par colonne, types et longueurs déclarés
@@ -693,6 +699,12 @@ transition_485 <- function(id) {
   f <- "fiche/plan/etapes/table_unique/"
   dernier <- ref[[paste0(f, "@noms")]][length(ref[[paste0(f, "@noms")]])]
   ch <- list(inserer(paste0(f, "@noms"), dernier, "effet_structure"), ajout(paste0(f, "effet_structure"), "character", 1))
+  pa <- "etapes/table_unique/parametres/"
+  noms_pa <- ref[[paste0(pa, "@noms")]]
+  k_st <- match("statuts", noms_pa)
+  if (is.na(k_st) || k_st < 2L) stop(sprintf("transition_485(%s) : forme de la référence inattendue (%s@noms)", id, pa))
+  ch <- c(ch, list(inserer(paste0(pa, "@noms"), noms_pa[k_st - 1L], "effet_structure"),
+                   ajout(paste0(pa, "effet_structure"), "character", 1)))
   if (id == "R21") {
     r <- "etapes/table_unique/resultat/"
     s <- "etapes/table_unique/parametres/statuts/"
@@ -1420,15 +1432,20 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # 1e-10 ; qx_comparaison passe d'exacte à 1e-12 (Q-A1), compensée par la garde
 # exacte des q imprimés (garde_qx_imprimes()) : 439 clés, exacte 153, 1e-14
 # 41, 1e-12 147, 1e-10 21, optimisation 77 (avis d'actuary).
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 439 clés dont 153 exactes, 41 à 1e-14, 147 à 1e-12, 21 à 1e-10, 77 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées ; P4 de B59 : 65 clés de R25 à R27, six clés de #485 à 1e-10, qx_comparaison à 1e-12)", {
+# #485 (B59, écho des paramètres effectifs ; décision du mainteneur du
+# 12/12/2026) : quatre clés exactes de table_unique/parametres/ (structure_age,
+# structure_effectif_hommes, structure_effectif_femmes, structure_taux), échos
+# du plan sous structure_declaree (R26), classe des échos de la fiche : 443
+# clés, exacte 157, 1e-14 41, 1e-12 147, 1e-10 21, optimisation 77.
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 443 clés dont 157 exactes, 41 à 1e-14, 147 à 1e-12, 21 à 1e-10, 77 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées ; P4 de B59 : 65 clés de R25 à R27, six clés de #485 à 1e-10, qx_comparaison à 1e-12 ; #485 : quatre clés exactes d'écho de table_unique/parametres/structure_*)", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 153L, "1e-14" = 41L, "1e-12" = 147L, "1e-10" = 21L, optimisation = 77L)
+  attendu_ <- c(exacte = 157L, "1e-14" = 41L, "1e-12" = 147L, "1e-10" = 21L, optimisation = 77L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
-  else if (length(TOLERANCES) != 439L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
-    sprintf("%d clés (%s), au lieu de 439 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
+  else if (length(TOLERANCES) != 443L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
+    sprintf("%d clés (%s), au lieu de 443 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
             paste(names(attendu_), attendu_, collapse = ", "))
   else if (!all(TOLERANCES[paste0("coherence_regularite/resultat/regularite/", c("regularite", "r_estime", "regularite_r"))] == 1e-10))
     "coherence_regularite/resultat/regularite/{regularite, r_estime, regularite_r} : classe 1e-10 attendue"
@@ -2082,13 +2099,22 @@ for (p in plans_reference()) {
   # 4403,94, A^S = 4222,05, A^U / A^S = 1,0431 ; par âge 1,088 (30 ans),
   # 1,050 (65 ans), 1,017 (90 ans)), remesurées, à l'arrondi publié ;
   # effet_structure_valeur(_ages) NULL ; statuts identical() à
-  # STATUTS_TABLE_UNIQUE. R22 : aucun élément effet_structure_*.
+  # STATUTS_TABLE_UNIQUE. R22 : aucun élément effet_structure_*. R21 et R22 :
+  # écho du gouvernant dans etapes/table_unique/parametres (« aucune », juste
+  # avant statuts ; aucun paramètre structure_*), que l'ajout de la
+  # transition ne juge pas non plus.
   if (id %in% PLANS_TABLE_UNIQUE_485)
-    verifier(sprintf("%s : garde #485 : effet de structure sous « aucune » (R21 : recoupement direct à 1e-12, valeurs de la spécification remesurées à l'arrondi publié, éléments de la structure déclarée NULL, statuts ; R22 : aucun élément)", id), local({
+    verifier(sprintf("%s : garde #485 : effet de structure sous « aucune » (R21 : recoupement direct à 1e-12, valeurs de la spécification remesurées à l'arrondi publié, éléments de la structure déclarée NULL, statuts ; R22 : aucun élément ; R21 et R22 : écho effet_structure = « aucune » avant statuts, sans structure_*)", id), local({
       # local() : les noms de la garde ne masquent pas ceux de la boucle (g).
       rt <- x_ref$etapes$table_unique$resultat
+      pt <- x_ref$etapes$table_unique$parametres
+      # Écho du gouvernant (#485 ; ADR 0007, point 6.1) : « aucune », avant
+      # statuts, sans paramètre structure_*.
+      echo_ <- if (!identical(pt$effet_structure, "aucune") || any(startsWith(names(pt), "structure_")) ||
+                   !identical(names(pt)[length(pt) - 0:1], c("statuts", "effet_structure"))) "écho de effet_structure"
       if (id == "R22") {
-        if (any(startsWith(names(rt), "effet_structure"))) "élément effet_structure_* sous la population regroupée" else TRUE
+        if (any(startsWith(names(rt), "effet_structure"))) "élément effet_structure_* sous la population regroupée"
+        else if (length(echo_)) echo_ else TRUE
       } else {
         ex <- x_ref$etapes$exposition$resultat$exposition
         u <- x_ref$table$valeurs; ps <- rt$tables_par_sexe
@@ -2111,7 +2137,7 @@ for (p in plans_reference()) {
           if (!all(c("effet_structure_valeur", "effet_structure_valeur_ages") %in% names(rt)) ||
               !is.null(rt$effet_structure_valeur) || !is.null(rt$effet_structure_valeur_ages)) "structure déclarée",
           if (!identical(x_ref$etapes$table_unique$parametres$statuts, tablexp:::texte_moteur(tablexp:::STATUTS_TABLE_UNIQUE)))
-            "statuts")
+            "statuts", echo_)
         if (length(ecarts)) paste(ecarts, collapse = ", ") else TRUE
       }
     }))
@@ -2794,15 +2820,19 @@ verifier("R25 et R18 : x$etapes identical() hors l'étape marge (plan de R18 ave
   else if (!identical(etapes_sans(a, "marge"), etapes_sans(b, "marge"))) "étapes hors marge différentes"
   else TRUE
 })
-verifier("R26 et R21 : x$etapes identical() hors l'étape marge et hors table_unique/resultat/effet_structure_valeur et effet_structure_valeur_ages (non NULL dans R26 : structure par sexe déclarée) (plan de R21 avec une structure déclarée et une marge sur l'intensité ; x$table non comparée ; #530, #485)", {
+verifier("R26 et R21 : x$etapes identical() hors l'étape marge, hors table_unique/resultat/effet_structure_valeur et effet_structure_valeur_ages (non NULL dans R26 : structure par sexe déclarée) et hors l'écho table_unique/parametres/effet_structure et structure_* (structure_declaree dans R26, #485) (plan de R21 avec une structure déclarée et une marge sur l'intensité ; x$table non comparée ; #530, #485)", {
   a <- objets_b59[["R21"]]; b <- objets_b59[["R26"]]
   if (is.null(a) || is.null(b)) return("R21 ou R26 non construit")
   if (is.null(b$etapes$marge)) return("R26 sans étape marge")
   r <- b$etapes$table_unique$resultat
   if (is.null(r$effet_structure_valeur) || is.null(r$effet_structure_valeur_ages))
     return("R26 : effet_structure_valeur ou effet_structure_valeur_ages NULL (structure déclarée non exercée)")
+  if (!identical(b$etapes$table_unique$parametres$effet_structure, "structure_declaree"))
+    return("R26 : écho etapes/table_unique/parametres/effet_structure différent de structure_declaree")
   hors_effet <- function(x) {
     e <- etapes_sans(x, "marge")
+    pt <- e$table_unique$parametres
+    e$table_unique$parametres <- pt[!(names(pt) == "effet_structure" | startsWith(names(pt), "structure_"))]
     e$table_unique$resultat <- e$table_unique$resultat[setdiff(names(e$table_unique$resultat),
                                                                c("effet_structure_valeur", "effet_structure_valeur_ages"))]
     e

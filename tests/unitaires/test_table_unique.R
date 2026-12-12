@@ -565,13 +565,14 @@ sans_unique <- function(r) lapply(r, function(t) { t <- t[t$nature != "unique", 
 verifier("TU7 (P) nature finale de la cohérence (ADR 0022, point 7.2) : sous la voie A, l'étape coherence_regularite lit les tables finales par sexe : resultat, hors lignes de nature unique (#492), identical() à celui du même plan sans l'étape table_unique (valeurs seules : nom et statuts de la nature finale testés à part, TU10)",
          identical(sans_unique(XC$etapes$coherence_regularite$resultat),
                    sans_unique(XC0$etapes$coherence_regularite$resultat)))
-verifier("TU7 (P) restitutions de l'étape : parametres (voie « combinaison », grandeur « lx », paramètres déclarés, règle, statuts), tables (une ligne, règle combinaison_lx_aucun, écart d'arrondi 0) ; sous unite (L0 = 1e5, plan sans fermeture), écart relatif d'arrondi positif et règle combinaison_lx_unite (valeurs calculées à la main)", {
+verifier("TU7 (P) restitutions de l'étape : parametres (voie « combinaison », grandeur « lx », paramètres déclarés, règle, effet_structure « aucune » (#485), statuts), tables (une ligne, règle combinaison_lx_aucun, écart d'arrondi 0) ; sous unite (L0 = 1e5, plan sans fermeture), écart relatif d'arrondi positif et règle combinaison_lx_unite (valeurs calculées à la main)", {
   pt <- X$etapes$table_unique$parametres
   tb <- X$etapes$table_unique$resultat$tables
   xu <- construire(plan_u(tu(arrondi = "unite"), fermeture = NULL))
   tu_ <- xu$etapes$table_unique$resultat$tables
   tous(list(noms = identical(names(pt), c("voie", "grandeur", "cle_segment", "poids_hommes", "provenance_poids_hommes",
-                                          "age_depart", "effectif_depart", "arrondi", "regle", "statuts")),
+                                          "age_depart", "effectif_depart", "arrondi", "regle", "effet_structure",
+                                          "statuts")) && identical(pt$effet_structure, "aucune"),
             voie = identical(pt$voie, "combinaison") && identical(pt$grandeur, "lx") &&
               identical(pt$provenance_poids_hommes, TU$provenance_poids_hommes),
             # Quatre éléments de l'effet de structure (#485 ; ADR 0024, point
@@ -1010,12 +1011,13 @@ verifier("TU11 (P) structure par sexe, lignes à dates complètes (portefeuille 
             segment_somme = identical(g$evenements_hommes, c(sh("a", "H"), sh("b", "H"))) &&
               identical(g$evenements_femmes, c(sh("a", "F"), sh("b", "F")))))
 })
-verifier("TU11 (P) rôle sexe non déclaré (M782) : resultat réduit à etat_structure_sexe = structure_sexe_non_mesurable, aucun décompte ; diagnostics ; parametres (voie population_regroupee, statuts de la voie B, sans grandeur) ; aucun avertissement role_non_employe (valeurs calculées à la main)", {
+verifier("TU11 (P) rôle sexe non déclaré (M782) : resultat réduit à etat_structure_sexe = structure_sexe_non_mesurable, aucun décompte ; diagnostics ; parametres (voie population_regroupee, effet_structure « aucune » (#485), statuts de la voie B, sans grandeur) ; aucun avertissement role_non_employe (valeurs calculées à la main)", {
   r <- XBU$etapes$table_unique
   tous(list(resultat = identical(r$resultat, list(etat_structure_sexe = "structure_sexe_non_mesurable")),
             diagnostics = identical(r$diagnostics, list(structure_sexe = "structure_sexe_non_mesurable", cellules = 0L)) &&
               identical(XB$etapes$table_unique$diagnostics, list(structure_sexe = "mesuree", cellules = length(AGES))),
-            parametres = identical(names(r$parametres), c("voie", "niveau", "statuts")) &&
+            parametres = identical(names(r$parametres), c("voie", "niveau", "effet_structure", "statuts")) &&
+              identical(r$parametres$effet_structure, "aucune") &&
               identical(r$parametres$voie, "population_regroupee") && identical(r$parametres$niveau, 0.95) &&
               identical(r$parametres$statuts, tablexp:::texte_moteur(tablexp:::STATUTS_TABLE_UNIQUE_REGROUPEE)) &&
               identical(XB$etapes$table_unique$parametres, r$parametres),

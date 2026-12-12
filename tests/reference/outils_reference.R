@@ -552,6 +552,11 @@ TOLERANCES <- c(
   "table_unique/resultat/effet_structure_valeur_ages/effectif_femmes" = 0,
   "table_unique/structure_age" = 0, "table_unique/structure_effectif_hommes" = 0,
   "table_unique/structure_effectif_femmes" = 0, "table_unique/structure_taux" = 0,
+  # exacte : échos des mêmes paramètres dans etapes/table_unique/parametres
+  # (#485 ; ADR 0007, point 6.1 ; écho ajouté sous structure_declaree seulement,
+  # recopie des valeurs du plan : écart nul), classe des échos de la fiche.
+  "table_unique/parametres/structure_age" = 0, "table_unique/parametres/structure_effectif_hommes" = 0,
+  "table_unique/parametres/structure_effectif_femmes" = 0, "table_unique/parametres/structure_taux" = 0,
   # 1e-14 : part des hommes déclarée, quotient d'effectifs déclarés (écart
   # 3,67e-16 sous perturbation, nul sous permutation : marge 27).
   "table_unique/resultat/effet_structure_valeur_ages/part_hommes_declaree" = 1e-14,

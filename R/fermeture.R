@@ -3771,7 +3771,9 @@ effet_structure_valeur_table <- function(cles, ages, nh, nf, taux, convention, p
 #   role_sexe (rôle sexe déclaré) : lus sous la voie B seulement ;
 #   effet_structure et structure_* (#485 ; ADR 0024, point 7.2) : valeurs du
 #   plan (structure_* NULL sous aucune ; effet_structure « aucune » sous la
-#   voie B, sans effet).
+#   voie B, sans effet) ; renvoyés dans parametres (écho, ADR 0007, point
+#   6.1) : effet_structure toujours, avant statuts ; les sept structure_*
+#   sous structure_declaree seulement, après effet_structure.
 # Effet de structure (#485 ; ADR 0024, points 7.3 et 7.4), voie A seulement,
 # avant marge (l'étape précède marge) : effet_structure_attendus et
 # effet_structure_attendus_ages toujours (effet_structure_attendus_table()) ;
@@ -3815,6 +3817,7 @@ calculer_table_unique <- function(finale, exposition, segmentation, voie, cle_se
                   if (role_sexe) structure_par_sexe(observations, exposition, segmentation, p, recette, conv, par_annee,
                                                     entree_entre_inventaires, niveau))
     return(list(parametres = list(voie = VOIE_RESTITUEE_TABLE_UNIQUE[[voie]], niveau = niveau,
+                                  effet_structure = effet_structure,
                                   statuts = texte_moteur(STATUTS_TABLE_UNIQUE_REGROUPEE)),
                 resultat = resultat,
                 diagnostics = list(structure_sexe = etat,
@@ -3984,7 +3987,17 @@ calculer_table_unique <- function(finale, exposition, segmentation, voie, cle_se
                      poids_hommes = poids_hommes, provenance_poids_hommes = provenance_poids_hommes)
   if (grandeur == "lx")
     parametres <- c(parametres, list(age_depart = age_depart, effectif_depart = effectif_depart, arrondi = arrondi))
-  parametres <- c(parametres, list(regle = regle, statuts = texte_moteur(STATUTS_TABLE_UNIQUE)))
+  # Écho du gouvernant effet_structure, toujours, et des sept paramètres de la
+  # structure déclarée sous structure_declaree seulement (#485 ; ADR 0007,
+  # point 6.1 : paramètres effectifs ; précédent d'age_depart).
+  parametres <- c(parametres, list(regle = regle, effet_structure = effet_structure))
+  if (declaree)
+    parametres <- c(parametres, list(structure_cle_segment = structure_cle_segment, structure_age = structure_age,
+                                     structure_effectif_hommes = structure_effectif_hommes,
+                                     structure_effectif_femmes = structure_effectif_femmes,
+                                     structure_provenance = structure_provenance, structure_taux = structure_taux,
+                                     structure_convention_paiement = structure_convention_paiement))
+  parametres <- c(parametres, list(statuts = texte_moteur(STATUTS_TABLE_UNIQUE)))
   list(parametres = parametres,
        resultat = list(valeurs_combinees = valeurs_combinees, tables = empiler(tab_l),
                        tables_par_sexe = tables_par_sexe, part_observee = empiler(po_l),

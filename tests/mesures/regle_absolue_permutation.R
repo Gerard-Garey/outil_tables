@@ -404,6 +404,9 @@ if (MODE_B59) {
                paste0("table_unique/resultat/effet_structure_valeur/", c("taux", "effectif_hommes", "effectif_femmes")),
                paste0("table_unique/resultat/effet_structure_valeur_ages/", c("taux", "effectif_hommes", "effectif_femmes")),
                paste0("table_unique/", c("structure_age", "structure_effectif_hommes", "structure_effectif_femmes", "structure_taux")),
+               # Échos des mêmes paramètres dans etapes/table_unique/parametres (#485, écho des paramètres effectifs).
+               paste0("table_unique/parametres/", c("structure_age", "structure_effectif_hommes", "structure_effectif_femmes",
+                                                    "structure_taux")),
                paste0("comparaison/parametres/fermeture_", c("age_raccordement", "age_fin_table", "age_min_ajustement", "age_max_ajustement")),
                paste0("comparaison/fermeture_", c("age_raccordement", "age_fin_table", "age_min_ajustement", "age_max_ajustement")),
                "comparaison/resultat/fermetures/force_terminale", "comparaison/resultat/fermetures/q_avant_raccordement"),
@@ -514,7 +517,8 @@ if (MODE_B59) {
   for (s in c("hommes", "femmes")) for (sens in c(1, -1)) {
     PERTURBATIONS[[length(PERTURBATIONS) + 1L]] <- list(plan = "R26", nom = sprintf("effectifs %s %s 1 ulp", s, if (sens > 0) "+" else "-"),
       p = modifier_plan(p26, "table_unique", paste0("structure_effectif_", s), function(v) voisin(v, sens)),
-      echos = c(paste0("table_unique/structure_effectif_", s), paste0("table_unique/resultat/effet_structure_valeur/effectif_", s),
+      echos = c(paste0("table_unique/structure_effectif_", s), paste0("table_unique/parametres/structure_effectif_", s),
+                paste0("table_unique/resultat/effet_structure_valeur/effectif_", s),
                 paste0("table_unique/resultat/effet_structure_valeur_ages/effectif_", s)))
   }
   for (sens in c(1, -1))
