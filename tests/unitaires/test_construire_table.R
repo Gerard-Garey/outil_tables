@@ -411,8 +411,8 @@ VALEUR_TYPE <- list(donnees.exclusions = list(character(0), "exclusions_invalide
                     comparaison.fermeture_table = list("t", "comparaison_fermeture_lignes_invalides"),
                     comparaison.fermeture_sexe_table = list("H", "comparaison_fermeture_lignes_invalides"),
                     comparaison.fermeture_age_raccordement = list(100, "comparaison_fermeture_lignes_invalides"),
-                    comparaison.fermeture_age_fin = list(115, "comparaison_fermeture_lignes_invalides"),
-                    comparaison.fermeture_provenance_age_fin = list("choix de l'entreprise",
+                    comparaison.fermeture_age_fin_table = list(115, "comparaison_fermeture_lignes_invalides"),
+                    comparaison.fermeture_provenance_age_fin_table = list("choix de l'entreprise",
                                                                     "comparaison_fermeture_lignes_invalides"),
                     comparaison.fermeture_age_min_ajustement = list(85, "comparaison_fermeture_lignes_invalides"),
                     comparaison.fermeture_age_max_ajustement = list(99, "comparaison_fermeture_lignes_invalides"),
@@ -555,8 +555,8 @@ plan_comparaison_fermee <- function(methode) {
   p <- plan_comparaison()
   k <- c(p$etapes$comparaison[names(p$etapes$comparaison) != "methode_fermeture_comparaison"],
          list(methode_fermeture_comparaison = methode, fermeture_table = "t", fermeture_sexe_table = "H",
-              fermeture_age_raccordement = 100, fermeture_age_fin = 115,
-              fermeture_provenance_age_fin = "choix de l'entreprise"),
+              fermeture_age_raccordement = 100, fermeture_age_fin_table = 115,
+              fermeture_provenance_age_fin_table = "choix de l'entreprise"),
          if (methode == "coale_kisker")
            list(fermeture_age_terminal = 110, fermeture_force_terminale = 0.9,
                 fermeture_provenance_force_terminale = "choix de l'entreprise",

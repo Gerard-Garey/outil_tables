@@ -95,8 +95,8 @@ rc <- function(p, tables = TABLES) refus_de(construire(p, tables))
 # plage d'ajustement 85 à 99 (dernier âge imprimé 105).
 avec_fermeture <- function(methode, ..., k = COMP) {
   f <- list(methode_fermeture_comparaison = methode, fermeture_table = "cmp", fermeture_sexe_table = "H",
-            fermeture_age_raccordement = 100, fermeture_age_fin = 115,
-            fermeture_provenance_age_fin = "choix de l'utilisateur, jeu écrit à la main")
+            fermeture_age_raccordement = 100, fermeture_age_fin_table = 115,
+            fermeture_provenance_age_fin_table = "choix de l'utilisateur, jeu écrit à la main")
   f <- c(f, if (methode == "coale_kisker")
               list(fermeture_age_terminal = 110, fermeture_force_terminale = 0.9,
                    fermeture_provenance_force_terminale = "valeur illustrative",
@@ -147,11 +147,11 @@ verifier("P3 (valeur calculée à la main) paramètres conditionnels : fermeture
 verifier("P4 (valeur calculée à la main) couples fermés invalides -> comparaison_fermeture_lignes_invalides : longueurs inégales, couple en double (deux lignes de même clé (table, sexe lu)) ; deux sexes fermés d'une même table admis, clé (table, sexe_table) de fermetures unique, collision sans sexe_table (audit m3), couple cité par aucune ligne, âge non entier, âge integer, sexe lu hors liste, provenance faite de blancs, force terminale non admise [mutation : clé du couple amputée de fermeture_sexe_table]", {
   m <- "comparaison_fermeture_lignes_invalides"
   deux <- modifier(K1, fermeture_table = c("cmp", "cmp"), fermeture_sexe_table = c("H", "H"),
-                   fermeture_age_raccordement = c(100, 100), fermeture_age_fin = c(115, 115),
-                   fermeture_provenance_age_fin = c("a", "b"), fermeture_age_min_ajustement = c(85, 85),
+                   fermeture_age_raccordement = c(100, 100), fermeture_age_fin_table = c(115, 115),
+                   fermeture_provenance_age_fin_table = c("a", "b"), fermeture_age_min_ajustement = c(85, 85),
                    fermeture_age_max_ajustement = c(99, 99))
   tous(list(
-    longueurs = controle(rc(plan_c(modifier(K1, fermeture_age_fin = c(115, 116)))), m, fragment = "longueurs"),
+    longueurs = controle(rc(plan_c(modifier(K1, fermeture_age_fin_table = c(115, 116)))), m, fragment = "longueurs"),
     double = controle(rc(plan_c(deux)), m, fragment = "en double"),
     deux_sexes = {
       x <- construire(plan_c(modifier(deux, fermeture_sexe_table = c("H", "F"))))
@@ -165,9 +165,9 @@ verifier("P4 (valeur calculée à la main) couples fermés invalides -> comparai
     non_cite_sexe = controle(rc(plan_c(modifier(K1, fermeture_sexe_table = "ensemble"))), m,
                              fragment = "aucune ligne de comparaison"),
     non_entier = controle(rc(plan_c(modifier(K1, fermeture_age_raccordement = 100.5))), m, fragment = "forme invalide"),
-    integer = controle(rc(plan_c(modifier(K1, fermeture_age_fin = 115L))), m, fragment = "fermeture_age_fin"),
+    integer = controle(rc(plan_c(modifier(K1, fermeture_age_fin_table = 115L))), m, fragment = "fermeture_age_fin_table"),
     sexe = controle(rc(plan_c(modifier(K1, fermeture_sexe_table = "X"))), m, fragment = "hors de"),
-    provenance = controle(rc(plan_c(modifier(K1, fermeture_provenance_age_fin = " \t"))), m,
+    provenance = controle(rc(plan_c(modifier(K1, fermeture_provenance_age_fin_table = " \t"))), m,
                           fragment = "provenance absente"),
     force = controle(rc(plan_c(modifier(CK, fermeture_force_terminale = 40))), m,
                      fragment = "fermeture_force_terminale")))
@@ -187,8 +187,8 @@ verifier("P6 (valeur calculée à la main) domaine -> comparaison_fermeture_hors
     raccordement_l1 = isTRUE(is.null(rc(plan_c(modifier(K1, fermeture_age_raccordement = 106))))),
     entier = controle(rc(plan_c(modifier(K1, fermeture_age_raccordement = 2147483647))), m,
                       fragment = "raccordement 2147483647 au-del\u00e0"),
-    fin = controle(rc(plan_c(modifier(K1, fermeture_age_fin = 105))), m, fragment = "dernier âge imprimé (105)"),
-    fin_130 = controle(rc(plan_c(modifier(K1, fermeture_age_fin = 131))), m, fragment = "130"),
+    fin = controle(rc(plan_c(modifier(K1, fermeture_age_fin_table = 105))), m, fragment = "dernier âge imprimé (105)"),
+    fin_130 = controle(rc(plan_c(modifier(K1, fermeture_age_fin_table = 131))), m, fragment = "130"),
     plage = controle(rc(plan_c(modifier(K1, fermeture_age_max_ajustement = 106))), m, fragment = "plage d'ajustement"),
     avant_plage = controle(rc(plan_c(modifier(K1, fermeture_age_raccordement = 84))), m, fragment = "avant la plage"),
     ck_terminal = controle(rc(plan_c(modifier(CK, fermeture_age_terminal = 100))), m, fragment = "x_T"),
@@ -210,7 +210,7 @@ verifier("P7 (valeur calculée à la main) q = 1 imprimé avant le raccordement,
     dg_admis = isTRUE(is.null(rc(plan_c(avec_fermeture("denuit_goderniaux", k = k)),
                                  tables = list(tv = T_HF, cmp = t_k1))))))
 })
-verifier("P8 (valeur calculée à la main) valeur dégénérée de la méthode relayée (Denuit-Goderniaux, q imprimés 1 - 2^-53 de 85 à 99 : c ≈ -2e-19, q fermé égal à 1 en double précision dès 100) : comparaison_fermeture_hors_domaine (module validation), message dans le vocabulaire de la comparaison (couple, âge 100, valeur 1, fermeture_age_fin = 115), sans « segment » ni ω ; motif et message d'origine (denuit_goderniaux_valeur_degeneree, module fermeture) dans les détails (audit m2) [mutation : refus du module fermeture remonté tel quel]", {
+verifier("P8 (valeur calculée à la main) valeur dégénérée de la méthode relayée (Denuit-Goderniaux, q imprimés 1 - 2^-53 de 85 à 99 : c ≈ -2e-19, q fermé égal à 1 en double précision dès 100) : comparaison_fermeture_hors_domaine (module validation), message dans le vocabulaire de la comparaison (couple, âge 100, valeur 1, fermeture_age_fin_table = 115), sans « segment » ni ω ; motif et message d'origine (denuit_goderniaux_valeur_degeneree, module fermeture) dans les détails (audit m2) [mutation : refus du module fermeture remonté tel quel]", {
   q <- q_ref(1.5)[31:106]; q[56:70] <- 1 - 2^-53
   t <- table_reference(data.frame(age = 30:105, sexe = "H", qx = q), "q proches de 1", "importee", "écrite à la main")
   k <- modifier(COMP, comparaison = "H_rente", cle_sexe = "H", nature = "rente_viagere", domaine = "tarif",
@@ -219,7 +219,7 @@ verifier("P8 (valeur calculée à la main) valeur dégénérée de la méthode r
   tous(list(
     refus = controle(r, "comparaison_fermeture_hors_domaine",
                      fragment = c("couple (table \u00ab cmp \u00bb, sexe lu \u00ab H \u00bb)", "\u00e0 l'\u00e2ge 100 la valeur 1,",
-                                  "fermeture_age_fin = 115")),
+                                  "fermeture_age_fin_table = 115")),
     vocabulaire = !is.null(r) && !grepl("segment", conditionMessage(r), fixed = TRUE) &&
       !grepl("\u03c9", conditionMessage(r), fixed = TRUE),
     details = !is.null(r) && identical(r$details$motif_methode, "denuit_goderniaux_valeur_degeneree") &&
@@ -228,7 +228,7 @@ verifier("P8 (valeur calculée à la main) valeur dégénérée de la méthode r
 
 # --- B. restitution : la lecture imprimee demeure, la lecture fermee s'ajoute ------
 
-verifier("T1 (identité exacte) sous une fermeture déclarée (K1, DG, CK), lignes de lecture autre que fermee identical() à celles du même plan sous « aucune », dans les cinq éléments en format long ; comparaisons, decalages et zone_fermee_experience identical() ; tables identical() hors lue_fermee (jamais substituée à R1, E2.17) [mutation : lignes imprimee remplacées par les lignes fermee]", {
+verifier("T1 (identité exacte) sous une fermeture déclarée (K1, DG, CK), lignes de lecture autre que fermee identical() à celles du même plan sous « aucune », dans les cinq éléments en format long ; comparaisons, decalages et zone_fermee_experience identical() ; tables identical() hors lue_fermee (jamais substituée à R1, E2.17), colonne regle_lecture_imprimee constante (D-A2) [mutation : lignes imprimee remplacées par les lignes fermee]", {
   un <- function(x) {
     r <- x$etapes$comparaison$resultat
     el <- vapply(ELEMENTS, function(e) identical(lignes_de(r[[e]], !(r[[e]]$lecture %in% "fermee")), R0[[e]]), NA)
@@ -236,7 +236,8 @@ verifier("T1 (identité exacte) sous une fermeture déclarée (K1, DG, CK), lign
               autres = identical(r[c("comparaisons", "decalages", "zone_fermee_experience")],
                                  R0[c("comparaisons", "decalages", "zone_fermee_experience")]),
               tables = identical(sans(r$tables, "lue_fermee"), sans(R0$tables, "lue_fermee")),
-              lecture_tables = identical(r$tables$lecture, rep("telle_qu_imprimee_convention_r1", 2L))))
+              regle_tables = identical(r$tables$regle_lecture_imprimee, rep("telle_qu_imprimee_convention_r1", 2L)) &&
+                !"lecture" %in% names(r$tables)))
   }
   tous(list(k1 = un(X_K1), dg = un(X_DG), ck = un(X_CK)))
 })
@@ -252,12 +253,12 @@ verifier("T2 (valeur calculée à la main) lignes fermee : couple (cmp, H) seul,
       identical(fe$methode, "kannisto_k1") && identical(fe$age_raccordement, 100L) && identical(fe$age_fin_table, 115L) &&
       identical(fe$dernier_age_imprime, 105L) && identical(fe$premier_age_imprime, 30L) &&
       identical(fe$statut, "importee") && identical(fe$ages_remplaces, 6L) && identical(fe$ages_extrapoles, 9L) &&
-      identical(fe$provenance_age_fin_table, K1$fermeture_provenance_age_fin),
+      identical(fe$provenance_age_fin_table, K1$fermeture_provenance_age_fin_table),
     statuts = identical(RK$statuts, rbind(tablexp:::STATUTS_COMPARAISON, tablexp:::STATUT_LECTURE_FERMEE)) &&
       identical(RK$statuts$grandeur[7L], "lecture_fermee"),
     fermetures_aucune = "fermetures" %in% names(R0) && is.null(R0$fermetures)))
 })
-verifier("T3 (valeur calculée à la main) règle de lecture d'une table fermée (ADR 0024, point 8.4) : q = 1 écrit à l'âge de fin L_B = 115 (qx_comparaison 1, etat_comparaison fin_de_table), aucun r1_implicite_comparaison vrai, aucun âge au-delà de max(L_A, L_B) = 115, états imprimee (< 100), remplacee (100 à 105), extrapolee (106 à 114) ; sous la lecture imprimee, imprimee aux âges à valeur et NA au premier âge sans valeur (106, R1) ; facteurs fermés : dernier_age_valeur NA, age_fin_table 115 [mutation : 1 implicite à L_B + 1 sous la lecture fermee]", {
+verifier("T3 (valeur calculée à la main) règle de lecture d'une table fermée (ADR 0024, point 8.4) : q = 1 écrit à l'âge de fin L_B = 115 (qx_comparaison 1, etat_comparaison fin_de_table), aucun r1_implicite_comparaison vrai, aucun âge au-delà de max(L_A, L_B) = 115, états imprimee (< 100), remplacee (100 à 105), extrapolee (106 à 114) ; sous la lecture imprimee, imprimee aux âges à valeur et NA au premier âge sans valeur (106, R1) ; facteurs fermés : dernier_age_valeur NA, age_fin_cellules 115 [mutation : 1 implicite à L_B + 1 sous la lecture fermee]", {
   q <- RK$qx
   f <- lignes_de(q, q$lecture == "fermee"); im <- lignes_de(q, q$lecture == "imprimee" & q$sexe_table == "H")
   e <- f$etat_comparaison; names(e) <- f$age
@@ -272,14 +273,14 @@ verifier("T3 (valeur calculée à la main) règle de lecture d'une table fermée
     sans_valeur = all(f$etat_ordre[f$age > 91L] == "sans_valeur"),
     imprimee = identical(im$etat_comparaison[im$age <= 105L], rep("imprimee", sum(im$age <= 105L))) &&
       identical(max(im$age), 106L) && is.na(im$etat_comparaison[im$age == 106L]),
-    facteurs = all(is.na(ff$dernier_age_valeur)) && all(ff$age_fin_table == 115L)))
+    facteurs = all(is.na(ff$dernier_age_valeur)) && all(ff$age_fin_cellules == 115L)))
 })
 verifier("T3b (valeur calculée à la main) table de comparaison courte (âges 30 à 85, H), fermée par Denuit-Goderniaux (raccordement 80, âge de fin 88) avant le premier âge sans valeur de la table d'expérience (L_A = 91) : sous la lecture imprimee, marque R1 au premier âge sans q_x (86) ; sous la lecture fermee, q = 1 écrit à 88 sans marque R1, état ordre à 88 (q d'expérience au plus 1), sans_valeur au-delà, âges jusqu'à max(L_A, L_B) = 91 [mutation : marque R1 posée à L_B sous la lecture fermee]", {
   t <- table_reference(data.frame(age = 30:85, sexe = "H", qx = q_ref(1.5)[31:86]), "table courte", "importee",
                        "écrite à la main")
   k <- modifier(COMP, comparaison = "H_rente", cle_sexe = "H", nature = "rente_viagere", domaine = "tarif",
                 table = "cmp", sexe_table = "H", decalages = "aucun")
-  f <- avec_fermeture("denuit_goderniaux", fermeture_age_raccordement = 80, fermeture_age_fin = 88,
+  f <- avec_fermeture("denuit_goderniaux", fermeture_age_raccordement = 80, fermeture_age_fin_table = 88,
                       fermeture_age_min_ajustement = 70, fermeture_age_max_ajustement = 79, k = k)
   x <- construire(plan_c(f), tables = list(tv = T_HF, cmp = t))
   if (inherits(x, "refus_tablexp")) return(conditionMessage(x))

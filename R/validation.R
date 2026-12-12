@@ -4428,6 +4428,10 @@ NB_CELLULES_CITEES <- 10L
 # (leçon F1 de B58).
 METHODE_FERMETURE_COMPARAISON_AUCUNE <- "aucune"
 LECTURES_COMPARAISON <- c(imprimee = "imprimee", fermee = "fermee")
+# Règle de lecture de la lecture imprimee, valeur constante de la colonne
+# regle_lecture_imprimee de l'élément tables (table telle qu'imprimée, sous la
+# convention R1 ; décision du mainteneur du 12/12/2026, D-A2).
+REGLE_LECTURE_IMPRIMEE <- "telle_qu_imprimee_convention_r1"
 CLE_FERMETURE_COMPARAISON <- c("fermeture_table", "fermeture_sexe_table")
 CLES_NATURELLES_COMPARAISON <- local({
   six <- c("porteur", "comparaison", "table", "sexe_table", "decalages", "lecture")
@@ -4459,11 +4463,15 @@ STATUTS_COMPARAISON <- local({
                           stringsAsFactors = FALSE))
 })
 # Statut de la lecture fermée (#529 ; ADR 0024, point 16), ligne ajoutée à
-# STATUTS_COMPARAISON sous une fermeture déclarée seulement (texte de la
-# reprise de #529 : actuary, point 6, et regulatory, Q4 (b)).
+# STATUTS_COMPARAISON, toujours présente, fermeture déclarée ou non (une
+# ligne par grandeur nommée dans la structure, même NULL ; décision du
+# mainteneur du 12/12/2026, D-A6 ; texte de la reprise de #529 : actuary,
+# point 6, et regulatory, Q4 (b)).
 STATUT_LECTURE_FERMEE <- texte_moteur(data.frame(
   grandeur = "lecture_fermee",
   statut = paste(
+    "sous une fermeture d\u00e9clar\u00e9e (methode_fermeture_comparaison autre que \u00ab aucune \u00bb ; sans objet",
+    "sous \u00ab aucune \u00bb : aucune ligne de lecture fermee, fermetures NULL) :",
     "hypoth\u00e8se de l'utilisateur, non la table re\u00e7ue (imprim\u00e9e, import\u00e9e ou synth\u00e9tique) :",
     "qx_comparaison des lignes de lecture fermee, et facteurs, esp\u00e9rances et \u00e9carts qui en d\u00e9rivent",
     "; q_x de la table telle que re\u00e7ue avant l'\u00e2ge de raccordement, valeurs de la m\u00e9thode d\u00e9clar\u00e9e",
@@ -4537,10 +4545,10 @@ controler_methode_fermeture_comparaison <- function(methode) {
 # (controler_fermetures_comparaison()). Rend TRUE, invisible.
 controler_lignes_fermeture_comparaison <- function(f, table, sexe_table) {
   cles <- CLE_FERMETURE_COMPARAISON
-  ages <- intersect(c("fermeture_age_raccordement", "fermeture_age_fin", "fermeture_age_min_ajustement",
+  ages <- intersect(c("fermeture_age_raccordement", "fermeture_age_fin_table", "fermeture_age_min_ajustement",
                       "fermeture_age_max_ajustement", "fermeture_age_terminal"), names(f))
   decal <- intersect(c("fermeture_decalage_debut_fenetre_pente", "fermeture_decalage_fin_fenetre_pente"), names(f))
-  provs <- intersect(c("fermeture_provenance_age_fin", "fermeture_provenance_force_terminale"), names(f))
+  provs <- intersect(c("fermeture_provenance_age_fin_table", "fermeture_provenance_force_terminale"), names(f))
   borne <- .Machine$integer.max
   formes <- c(
     vapply(f[cles], function(v) forme_exacte(v, "character") && !anyNA(v) && all(nzchar(v)) &&
@@ -4628,10 +4636,11 @@ controler_parametres_comparaison <- function(comparaison, cle_sexe, cle_segment,
                                              annees_effet, cellules_provisions, ages_provisions, taux_provisions,
                                              generations_provisions, annees_inventaire, convention_paiement,
                                              durees, methode_fermeture_comparaison, fermeture_table,
-                                             fermeture_sexe_table, fermeture_age_raccordement, fermeture_age_fin,
-                                             fermeture_provenance_age_fin, fermeture_age_min_ajustement,
-                                             fermeture_age_max_ajustement, fermeture_age_terminal,
-                                             fermeture_force_terminale, fermeture_provenance_force_terminale,
+                                             fermeture_sexe_table, fermeture_age_raccordement,
+                                             fermeture_age_fin_table, fermeture_provenance_age_fin_table,
+                                             fermeture_age_min_ajustement, fermeture_age_max_ajustement,
+                                             fermeture_age_terminal, fermeture_force_terminale,
+                                             fermeture_provenance_force_terminale,
                                              fermeture_decalage_debut_fenetre_pente,
                                              fermeture_decalage_fin_fenetre_pente) {
   lignes <- stats::setNames(list(comparaison, cle_sexe, cle_segment, nature, domaine, table, sexe_table, decalages),
@@ -4786,8 +4795,9 @@ controler_parametres_comparaison <- function(comparaison, cle_sexe, cle_segment,
   # autre méthode, absents, ne sont pas lus).
   if (!identical(methode_fermeture_comparaison, METHODE_FERMETURE_COMPARAISON_AUCUNE)) {
     f <- list(fermeture_table = fermeture_table, fermeture_sexe_table = fermeture_sexe_table,
-              fermeture_age_raccordement = fermeture_age_raccordement, fermeture_age_fin = fermeture_age_fin,
-              fermeture_provenance_age_fin = fermeture_provenance_age_fin)
+              fermeture_age_raccordement = fermeture_age_raccordement,
+              fermeture_age_fin_table = fermeture_age_fin_table,
+              fermeture_provenance_age_fin_table = fermeture_provenance_age_fin_table)
     f <- c(f, if (identical(methode_fermeture_comparaison, "coale_kisker"))
                 list(fermeture_age_terminal = fermeture_age_terminal, fermeture_force_terminale = fermeture_force_terminale,
                      fermeture_provenance_force_terminale = fermeture_provenance_force_terminale,
@@ -5053,7 +5063,7 @@ controler_fermetures_comparaison <- function(p, tables) {
     i <- t$sexe == s
     age <- as.integer(t$age[i]); q <- t$qx[i]
     a0 <- min(age); L <- max(age)
-    xr <- p$fermeture_age_raccordement[k]; fin <- p$fermeture_age_fin[k]
+    xr <- p$fermeture_age_raccordement[k]; fin <- p$fermeture_age_fin_table[k]
     d <- character(0)
     if (xr > L + 1)
       d <- c(d, formuler("\u00e2ge de raccordement %.0f au-del\u00e0 du dernier \u00e2ge imprim\u00e9 plus un (%d)", xr, L + 1L))
@@ -5117,7 +5127,7 @@ controler_fermetures_comparaison <- function(p, tables) {
     # Valeurs de la méthode (et, sous Kannisto K1, S(âge de fin) / S(x_r) de
     # la loi ajustée, restituée dans fermetures) : un refus de valeur
     # dégénérée du module fermeture est relayé dans le vocabulaire de la
-    # comparaison (couple (table, sexe lu), âge, valeur, fermeture_age_fin),
+    # comparaison (couple (table, sexe lu), âge, valeur, fermeture_age_fin_table),
     # sans « segment » ni omega ; message et détails d'origine dans les
     # détails du refus.
     tryCatch({
@@ -5136,16 +5146,16 @@ controler_fermetures_comparaison <- function(p, tables) {
               if (!is.null(dt$age))
                 formuler(paste("Comparaison, fermeture d\u00e9clar\u00e9e du couple (table \u00ab %s \u00bb, sexe lu \u00ab %s \u00bb) :",
                                "la m\u00e9thode \u00ab %s \u00bb rend \u00e0 l'\u00e2ge %s la valeur %s, hors de ]0, 1[ en double",
-                               "pr\u00e9cision (\u00e2ge de fin de table fermeture_age_fin = %.0f) ; changer la plage d'ajustement,",
-                               "l'\u00e2ge de raccordement ou fermeture_age_fin (sous la proc\u00e9dure de type Coale-Kisker : la",
-                               "fen\u00eatre de pente, fermeture_age_terminal ou fermeture_force_terminale)."),
+                               "pr\u00e9cision (\u00e2ge de fin de table fermeture_age_fin_table = %.0f) ; changer la plage",
+                               "d'ajustement, l'\u00e2ge de raccordement ou fermeture_age_fin_table (sous la proc\u00e9dure de",
+                               "type Coale-Kisker : la fen\u00eatre de pente, fermeture_age_terminal ou fermeture_force_terminale)."),
                          citer(cle), citer(s), citer(methode), formuler("%d", as.integer(dt$age)),
                          formuler("%.17g", dt$valeur), fin)
               else
                 formuler(paste("Comparaison, fermeture d\u00e9clar\u00e9e du couple (table \u00ab %s \u00bb, sexe lu \u00ab %s \u00bb) :",
                                "sous la m\u00e9thode \u00ab %s \u00bb, la survie de la loi ajust\u00e9e entre l'\u00e2ge de raccordement",
-                               "(%.0f) et l'\u00e2ge de fin de table fermeture_age_fin (%.0f) vaut %s, non finie ou nulle en double",
-                               "pr\u00e9cision ; changer la plage d'ajustement ou fermeture_age_fin."),
+                               "(%.0f) et l'\u00e2ge de fin de table fermeture_age_fin_table (%.0f) vaut %s, non finie ou nulle",
+                               "en double pr\u00e9cision ; changer la plage d'ajustement ou fermeture_age_fin_table."),
                          citer(cle), citer(s), citer(methode), xr, fin, formuler("%.17g", dt$survie)),
               list(cle = cle, sexe_table = s, couple = k, motif_methode = r$motif, message_methode = conditionMessage(r),
                    details_methode = dt))
@@ -5179,7 +5189,7 @@ suites_fermees_comparaison <- function(p, tables) {
   lapply(seq_along(p$fermeture_table), function(k) {
     t <- tables[[p$fermeture_table[k]]]
     i <- t$sexe == p$fermeture_sexe_table[k]
-    fermer_suite_qx(t$age[i], t$qx[i], methode, p$fermeture_age_raccordement[k], p$fermeture_age_fin[k],
+    fermer_suite_qx(t$age[i], t$qx[i], methode, p$fermeture_age_raccordement[k], p$fermeture_age_fin_table[k],
                     if (avec_plage) p$fermeture_age_min_ajustement[k] else NA_integer_,
                     if (avec_plage) p$fermeture_age_max_ajustement[k] else NA_integer_,
                     if (!avec_plage) list(age_terminal = p$fermeture_age_terminal[k],
@@ -5274,8 +5284,8 @@ element_fermetures_comparaison <- function(p, tables, identites_tables, suites) 
     na_i <- NA_integer_; na_r <- NA_real_
     data.frame(
       table = cle, sexe_table = p$fermeture_sexe_table[k], nom = e$nom, statut = e$statut, methode = methode,
-      age_raccordement = xr, age_fin_table = as.integer(p$fermeture_age_fin[k]),
-      provenance_age_fin_table = p$fermeture_provenance_age_fin[k], premier_age_imprime = a0,
+      age_raccordement = xr, age_fin_table = as.integer(p$fermeture_age_fin_table[k]),
+      provenance_age_fin_table = p$fermeture_provenance_age_fin_table[k], premier_age_imprime = a0,
       dernier_age_imprime = as.integer(su$dernier_age_imprime),
       age_min_ajustement = if (ck) na_i else as.integer(p$fermeture_age_min_ajustement[k]),
       age_max_ajustement = if (ck) na_i else as.integer(p$fermeture_age_max_ajustement[k]),
@@ -5285,7 +5295,7 @@ element_fermetures_comparaison <- function(p, tables, identites_tables, suites) 
       r2_centre = if (identical(methode, "denuit_goderniaux")) a$r2_centre else na_r,
       etat_r2 = if (identical(methode, "denuit_goderniaux")) a$etat_r2 else NA_character_,
       survie_loi_fin_sur_raccordement = if (identical(methode, "kannisto_k1"))
-        survie_kannisto_controlee(a$ln_b, a$c, xr, as.integer(p$fermeture_age_fin[k]),
+        survie_kannisto_controlee(a$ln_b, a$c, xr, as.integer(p$fermeture_age_fin_table[k]),
                                   c(table = cle, sexe_table = p$fermeture_sexe_table[k]), methode) else na_r,
       age_terminal = if (ck) as.integer(a$age_terminal) else na_i,
       force_terminale = if (ck) a$force_terminale else na_r,
@@ -5355,7 +5365,12 @@ element_fermetures_comparaison <- function(p, tables, identites_tables, suites) 
 # colonne etat_comparaison de qx (ETATS_SUITE_FERMEE, état de l'âge lu ; NA
 # sans valeur, et sous les porteurs table_experience et conjonction) ;
 # colonne lue_fermee de tables ; élément fermetures
-# (element_fermetures_comparaison()) ; ligne lecture_fermee des statuts. Rend
+# (element_fermetures_comparaison()) ; ligne lecture_fermee des statuts,
+# toujours présente ; colonne regle_lecture_imprimee de tables
+# (REGLE_LECTURE_IMPRIMEE) ; colonne age_fin_cellules de facteurs (âge de fin,
+# sur l'axe d'âge des cellules, de la suite lue fermée (décalage appliqué ; ω
+# de la table d'expérience fermée sous table_experience) ; NA sous la
+# convention R1 ; distinct de fermetures$age_fin_table sous décalage). Rend
 # list(parametres, resultat (comparaisons, tables, decalages, fermetures
 # (NULL sous la méthode « aucune »), qx, ordre_synthese,
 # zone_fermee_experience (NULL si aucune comparaison ne porte sur une table
@@ -5638,7 +5653,7 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
     ajouter("facteurs", cbind(long_cellules(PORTEURS_COMPARAISON[["table_experience"]], NA_character_),
                               data.frame(facteur = tableau(fA$val),
                                          dernier_age_valeur = if (fermee) NA_integer_ else L_A,
-                                         age_fin_table = if (fermee) dernier_A else NA_integer_,
+                                         age_fin_cellules = if (fermee) dernier_A else NA_integer_,
                                          survie_derniere = fA$survie[ik], tronquee = fA$tronquee[cbind(ik, ij)])))
     ajouter("esperances", data.frame(porteur = PORTEURS_COMPARAISON[["table_experience"]], comparaison = id,
                                      table = NA_character_, sexe_table = NA_character_, decalages = NA_character_,
@@ -5648,8 +5663,11 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
     ikj <- (ik - 1L) * n_d + ij
     # Facteurs, espérances et écarts des lignes deux à deux d'une lecture :
     # `lignes` (indices du plan), `fb` (facteurs_ligne()), `fen`
-    # (fenetres()) ; sous la lecture fermee, la table est fermée (âge de fin
-    # dans age_fin_table, aucun dernier âge à valeur R1).
+    # (fenetres()) ; sous la lecture fermee, la table est fermée, aucun
+    # dernier âge à valeur R1 ; age_fin_cellules : âge de fin, sur l'axe
+    # d'âge des cellules, de la suite lue fermée (décalage appliqué ; ω de la
+    # table d'expérience fermée sous table_experience) ; NA sous la
+    # convention R1 ; distinct de fermetures$age_fin_table sous décalage.
     deux_a_deux <- function(lignes, fb, fen, ecrite) {
       lec <- LEC[[if (ecrite) "fermee" else "imprimee"]]
       for (m in seq_along(lignes)) {
@@ -5658,7 +5676,7 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
                                                 p$sexe_table[i], p$decalages[i], lec),
                                   data.frame(facteur = tableau(b$val),
                                              dernier_age_valeur = if (ecrite) NA_integer_ else b$L[ik],
-                                             age_fin_table = if (ecrite) b$L[ik] else NA_integer_,
+                                             age_fin_cellules = if (ecrite) b$L[ik] else NA_integer_,
                                              survie_derniere = b$survie[ik], tronquee = b$tronquee[cbind(ik, ij)])))
         ajouter("esperances", data.frame(porteur = PORTEURS_COMPARAISON[["table_comparaison"]], comparaison = id,
                                          table = p$table[i], sexe_table = p$sexe_table[i],
@@ -5691,7 +5709,7 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
       tr_c <- vapply(seq_along(rang_ext), function(z) fB[[rang_ext[z]]]$tronquee[ik[z], ij[z]], NA)
       ajouter("facteurs", cbind(long_cellules(PORTEURS_COMPARAISON[["conjonction"]], NA_character_,
                                               lecture = LEC[["imprimee"]]),
-                                data.frame(facteur = fc, dernier_age_valeur = choisir("L"), age_fin_table = NA_integer_,
+                                data.frame(facteur = fc, dernier_age_valeur = choisir("L"), age_fin_cellules = NA_integer_,
                                            survie_derniere = choisir("survie"), tronquee = tr_c)))
       em <- matrix(unlist(lapply(fB, `[[`, "e")), ncol = length(li))
       eom <- matrix(unlist(lapply(fB, `[[`, "eo")), ncol = length(li))
@@ -5761,7 +5779,7 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
         comparaison = id, table = p$table[i], sexe_table = p$sexe_table[i], nom = e$nom, statut = e$statut,
         source = e$source, representation = e$representation, empreinte = e$empreinte,
         axe_temporel = axe_temporel_table(t), decalages = p$decalages[i],
-        decalages_appliques = p$decalages[i] != DECALAGES_AUCUN, lecture = "telle_qu_imprimee_convention_r1",
+        decalages_appliques = p$decalages[i] != DECALAGES_AUCUN, regle_lecture_imprimee = REGLE_LECTURE_IMPRIMEE,
         lue_fermee = ferme_ligne[i],
         regle_comparaison = regle_comparaison_table(t), designation_sexe = designation_sexe_table(t),
         sexe_concordant = if (!is.na(cs) && cs %in% MODALITES_SEXE && p$sexe_table[i] %in% MODALITES_SEXE)
@@ -5782,8 +5800,7 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
                    zone_fermee_experience = if (length(acc$zone_fermee_experience)) empiler(acc$zone_fermee_experience),
                    facteurs = empiler(acc$facteurs),
                    esperances = empiler(acc$esperances), ecarts = empiler(acc$ecarts),
-                   statuts = if (length(suites)) rbind(STATUTS_COMPARAISON, STATUT_LECTURE_FERMEE)
-                             else STATUTS_COMPARAISON)
+                   statuts = rbind(STATUTS_COMPARAISON, STATUT_LECTURE_FERMEE))
   list(parametres = c(p, list(convention_age = convention)),
        resultat = resultat,
        diagnostics = list(nombre_comparaisons = length(ids), nombre_lignes = n_l,

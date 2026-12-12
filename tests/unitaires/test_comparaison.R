@@ -269,13 +269,13 @@ verifier("T1 (valeur calculée à la main) règle R-a sous le sens >= (deces) : 
       identical(r2$qx$r1_implicite_comparaison, c(FALSE, TRUE, FALSE, FALSE)) &&
       identical(r2$ordre_synthese$rupture_r1, TRUE)))
 })
-verifier("T2 (valeur calculée à la main) table d'expérience fermée (omega = 62, q_omega = 1 lu) : 62 en rupture sans marque (q^B = 0,5 < 1), 63 sans_valeur, aucun q implicite en omega + 1, aucune marque ; colonnes age_fin_table 62 et dernier_age_valeur NA (annotation du 10/12/2026, (a))", {
+verifier("T2 (valeur calculée à la main) table d'expérience fermée (omega = 62, q_omega = 1 lu) : 62 en rupture sans marque (q^B = 0,5 < 1), 63 sans_valeur, aucun q implicite en omega + 1, aucune marque ; colonnes age_fin_cellules 62 et dernier_age_valeur NA (annotation du 10/12/2026, (a))", {
   r <- cc(finale_fab(c(0.1, 0.2, 1), 60, fermee = TRUE), list(b = table_fab(c(0.1, 0.3, 0.5, 0.6), 60, "B")))
   q <- r$qx; f <- r$facteurs[r$facteurs$porteur == "table_experience", ]
   tous(list(
     etats = identical(q$etat_ordre, c("ordre", "ordre", "rupture", "sans_valeur", "sans_valeur")),
     marques = !any(q$r1_implicite_experience) && !any(q$r1_implicite_comparaison),
-    colonnes = identical(f$age_fin_table, 62L) && identical(f$dernier_age_valeur, NA_integer_) &&
+    colonnes = identical(f$age_fin_cellules, 62L) && identical(f$dernier_age_valeur, NA_integer_) &&
       identical(f$survie_derniere, 0),
     comparaisons = identical(r$comparaisons$etat_experience, "fermee"),
     synthese = identical(r$ordre_synthese$rupture_r1, FALSE)))
@@ -424,7 +424,7 @@ verifier("T10 (identité exacte) un plan sans l'étape comparaison rend l'objet 
     identical(a$fiche$tables_reference$tv, b$fiche$tables_reference$tv)
 })
 R1_ <- X1$etapes$comparaison$resultat
-verifier("objet : éléments du résultat dans l'ordre (comparaisons, tables, decalages, fermetures, qx, ordre_synthese, zone_fermee_experience, facteurs, esperances, ecarts, statuts) ; decalages NULL sans décalage ; fermetures NULL sous « aucune » (#529) ; zone_fermee_experience NULL sans fermeture (#434) ; parametres = plan + convention_age ; diagnostics", {
+verifier("objet : éléments du résultat dans l'ordre (comparaisons, tables, decalages, fermetures, qx, ordre_synthese, zone_fermee_experience, facteurs, esperances, ecarts, statuts) ; decalages NULL sans décalage ; fermetures NULL sous « aucune » (#529) ; zone_fermee_experience NULL sans fermeture (#434) ; parametres = plan + convention_age ; diagnostics ; statuts : ligne lecture_fermee présente sans fermeture déclarée (D-A6)", {
   tous(list(
     noms = identical(names(R1_), c("comparaisons", "tables", "decalages", "fermetures", "qx", "ordre_synthese",
                                    "zone_fermee_experience", "facteurs", "esperances", "ecarts", "statuts")),
@@ -438,9 +438,14 @@ verifier("objet : éléments du résultat dans l'ordre (comparaisons, tables, de
     diagnostics = identical(X1$etapes$comparaison$diagnostics,
                             list(nombre_comparaisons = 2L, nombre_lignes = 2L, nombre_cellules_tarif = 2L,
                                  nombre_cellules_provisions = 0L)),
-    statuts = identical(R1_$statuts, tablexp:::STATUTS_COMPARAISON),
+    statuts = identical(R1_$statuts, rbind(tablexp:::STATUTS_COMPARAISON, tablexp:::STATUT_LECTURE_FERMEE)),
     etat = identical(R1_$comparaisons$etat_experience, rep("non_fermee_convention_r1", 2L)) &&
       identical(R1_$comparaisons$dernier_age_valeur_experience, c(91L, 91L))))
+})
+verifier("colonnes communes à tables et à chacun des cinq éléments en format long (qx, ordre_synthese, facteurs, esperances, ecarts) : exactement CLE_LIGNE_COMPARAISON, dans cet ordre (merge() joint sur la clé de ligne ; D-A2) [mutation : colonne regle_lecture_imprimee de tables renommée lecture]", {
+  ok <- vapply(c("qx", "ordre_synthese", "facteurs", "esperances", "ecarts"), function(el)
+    identical(intersect(names(R1_$tables), names(R1_[[el]])), tablexp:::CLE_LIGNE_COMPARAISON), NA)
+  if (all(ok)) TRUE else paste(names(ok)[!ok], collapse = ", ")
 })
 verifier("recoupement direct (somme directe, 1e-13 en relatif) : facteurs viagers et temporaires de la table d'expérience non fermée (R1) et de la table de comparaison, à échoir, deux taux, deux âges", {
   f <- R1_$facteurs
@@ -978,7 +983,7 @@ ORDRES_F1 <- list(
                      "dernier_age_ordre", "nombre_ruptures", "premier_age_defaut", "dernier_age_defaut",
                      "age_debut_zone_fermee", "age_fin_table_experience", "ordre_tenu_a_partir_de", "rupture_r1"),
   facteurs = c("porteur", "comparaison", "table", "sexe_table", "decalages", "lecture", "generation", "annee", "age",
-               "duree", "taux", "facteur", "dernier_age_valeur", "age_fin_table", "survie_derniere", "tronquee"),
+               "duree", "taux", "facteur", "dernier_age_valeur", "age_fin_cellules", "survie_derniere", "tronquee"),
   esperances = c("porteur", "comparaison", "table", "sexe_table", "decalages", "lecture", "generation", "annee", "age",
                  "esperance_vie_abregee", "esperance_vie_complete"),
   ecarts = c("porteur", "comparaison", "table", "sexe_table", "decalages", "lecture", "generation", "annee", "age",

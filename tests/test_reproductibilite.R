@@ -589,10 +589,17 @@ PLANS_TABLE_530 <- sprintf("R%d", c(10L, 13L, 15:24))
 # (imprimee aux âges à valeur, NA sinon et sous la conjonction) ; colonne
 # lue_fermee (FALSE) ajoutée après lecture dans tables. Vecteurs @noms et
 # @colonnes lus dans la référence commitée, insertion contrôlée ; aucune
-# valeur existante, aucun verdict ; statuts inchangés (ligne lecture_fermee
-# sous une fermeture déclarée seulement). L'empreinte du résultat n'est pas
-# comparée (jeton, ADR 0009). Close par l'étape de références unique (R) de
-# B59, avec transition_529().
+# valeur existante, aucun verdict. Reprise P1 (décisions du mainteneur du
+# 12/12/2026, D-A2, D-A3, D-A6), renommages sans changement de valeur :
+# colonne lecture de tables renommée regle_lecture_imprimee (même position ;
+# retrait de tables/lecture, ajout de tables/regle_lecture_imprimee, valeurs
+# identical() à celles de la référence : garde #529) ; colonne age_fin_table
+# de facteurs renommée age_fin_cellules (même position ; retrait et ajout,
+# valeurs identical() : garde #529) ; statuts : ligne lecture_fermee
+# toujours présente, ajoutée après les six lignes de la référence (texte lu
+# dans le package ; les six lignes d'avant inchangées par construction de
+# l'ajout). L'empreinte du résultat n'est pas comparée (jeton, ADR 0009).
+# Close par l'étape de références unique (R) de B59, avec transition_529().
 transition_529 <- function(id) {
   ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
   inserer <- function(chemin, apres, nouveau) {
@@ -604,6 +611,17 @@ transition_529 <- function(id) {
   r <- "etapes/comparaison/resultat/"
   lignes <- function(el) ref[[paste0(r, el, "/@lignes")]]
   ajout <- function(chemin, type, longueur) list(chemin = chemin, nature = "ajout", type = type, longueur = longueur)
+  retrait <- function(chemin, type, longueur) list(chemin = chemin, nature = "retrait", type = type, longueur = longueur)
+  renommer <- function(ch, ancien, nouveau) {
+    k <- match(ancien, ch$valeurs)
+    if (is.na(k) || nouveau %in% ch$valeurs) stop(sprintf("transition_529(%s) : forme de la référence inattendue (%s)", id, ch$chemin))
+    ch$valeurs[k] <- nouveau
+    ch
+  }
+  s <- paste0(r, "statuts/")
+  st <- rbind(tablexp:::STATUTS_COMPARAISON, tablexp:::STATUT_LECTURE_FERMEE)
+  if (!identical(ref[[paste0(s, "grandeur")]], tablexp:::STATUTS_COMPARAISON$grandeur))
+    stop(sprintf("transition_529(%s) : statuts de la référence inattendus", id))
   ch <- list(
     inserer("fiche/plan/etapes/comparaison/@noms", "durees", "methode_fermeture_comparaison"),
     ajout("fiche/plan/etapes/comparaison/methode_fermeture_comparaison", "character", 1),
@@ -611,11 +629,21 @@ transition_529 <- function(id) {
     ajout("etapes/comparaison/parametres/methode_fermeture_comparaison", "character", 1),
     inserer(paste0(r, "@noms"), "decalages", "fermetures"),
     ajout(paste0(r, "fermetures"), "NULL", 0),
-    inserer(paste0(r, "tables/@colonnes"), "lecture", "lue_fermee"),
-    ajout(paste0(r, "tables/lue_fermee"), "logical", lignes("tables")))
+    renommer(inserer(paste0(r, "tables/@colonnes"), "lecture", "lue_fermee"), "lecture", "regle_lecture_imprimee"),
+    retrait(paste0(r, "tables/lecture"), "character", lignes("tables")),
+    ajout(paste0(r, "tables/regle_lecture_imprimee"), "character", lignes("tables")),
+    ajout(paste0(r, "tables/lue_fermee"), "logical", lignes("tables")),
+    list(chemin = paste0(s, "@lignes"), nature = "valeur", valeurs = nrow(st)),
+    list(chemin = paste0(s, "grandeur"), nature = "valeur de chaîne", valeurs = st$grandeur),
+    list(chemin = paste0(s, "statut"), nature = "valeur de chaîne", valeurs = c(ref[[paste0(s, "statut")]], st$statut[nrow(st)])))
   for (el in c("qx", "ordre_synthese", "facteurs", "esperances", "ecarts")) {
     col <- inserer(paste0(r, el, "/@colonnes"), "decalages", "lecture")
     if (el == "qx") col$valeurs <- append(col$valeurs, "etat_comparaison", after = match("age_lu", col$valeurs))
+    if (el == "facteurs") {
+      col <- renommer(col, "age_fin_table", "age_fin_cellules")
+      ch <- c(ch, list(retrait(paste0(r, "facteurs/age_fin_table"), "integer", lignes("facteurs")),
+                       ajout(paste0(r, "facteurs/age_fin_cellules"), "integer", lignes("facteurs"))))
+    }
     ch <- c(ch, list(col, ajout(paste0(r, el, "/lecture"), "character", lignes(el))))
     if (el == "qx") ch <- c(ch, list(ajout(paste0(r, "qx/etat_comparaison"), "character", lignes("qx"))))
   }
@@ -1940,10 +1968,16 @@ for (p in plans_reference()) {
   # juger : lecture imprimee (NA sous le porteur table_experience),
   # etat_comparaison imprimee aux âges à valeur des lignes deux à deux (NA
   # sinon, et sous la conjonction), lue_fermee FALSE, fermetures NULL, statuts
-  # identical() à STATUTS_COMPARAISON.
+  # identical() à STATUTS_COMPARAISON suivi de STATUT_LECTURE_FERMEE (D-A6) ;
+  # colonnes renommées (D-A2, D-A3) : tables$regle_lecture_imprimee et
+  # facteurs$age_fin_cellules identical() aux colonnes tables/lecture et
+  # facteurs/age_fin_table de la référence commitée (renommage sans
+  # changement de valeur).
   if (id %in% PLANS_COMPARAISON_529)
-    verifier(sprintf("%s : garde #529 : valeurs des colonnes lecture, etat_comparaison et lue_fermee sous « aucune », fermetures NULL, statuts inchangés", id), {
+    verifier(sprintf("%s : garde #529 : valeurs des colonnes lecture, etat_comparaison et lue_fermee sous « aucune », fermetures NULL, statuts avec la ligne lecture_fermee, colonnes regle_lecture_imprimee et age_fin_cellules identical() aux colonnes renommées de la référence", id), {
       rc <- x_ref$etapes$comparaison$resultat
+      vr <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+      cr <- "etapes/comparaison/resultat/"
       lect <- vapply(c("qx", "ordre_synthese", "facteurs", "esperances", "ecarts"), function(el) {
         d <- rc[[el]]
         identical(d$lecture, ifelse(d$porteur == "table_experience", NA_character_, "imprimee"))
@@ -1954,7 +1988,13 @@ for (p in plans_reference()) {
       ecarts <- c(names(lect)[!lect], if (!etat_q) "qx/etat_comparaison",
                   if (!identical(rc$tables$lue_fermee, rep(FALSE, nrow(rc$tables)))) "tables/lue_fermee",
                   if (!is.null(rc$fermetures) || !"fermetures" %in% names(rc)) "fermetures",
-                  if (!identical(rc$statuts, tablexp:::STATUTS_COMPARAISON)) "statuts")
+                  if (!identical(rc$statuts, rbind(tablexp:::STATUTS_COMPARAISON, tablexp:::STATUT_LECTURE_FERMEE)))
+                    "statuts",
+                  if (!identical(rc$tables$regle_lecture_imprimee, vr[[paste0(cr, "tables/lecture")]]) ||
+                      !identical(rc$tables$regle_lecture_imprimee, rep(tablexp:::REGLE_LECTURE_IMPRIMEE, nrow(rc$tables))))
+                    "tables/regle_lecture_imprimee",
+                  if (!identical(rc$facteurs$age_fin_cellules, vr[[paste0(cr, "facteurs/age_fin_table")]]))
+                    "facteurs/age_fin_cellules")
       if (length(ecarts)) paste(ecarts, collapse = ", ") else TRUE
     })
   # Garde de la transition #485 (R21) : valeurs des éléments ajoutés sous
