@@ -19,6 +19,8 @@ date: 2026-12-11
 
 ***12/12/2026 (M928)*** : *l'ADR 0022, point 2.6 (b), est rouvert pour le seul gouvernant `effet_structure` (point 7.2) ; voir l'annotation du 12/12/2026, en fin d'ADR.*
 
+***12/12/2026 (M930 à M936)*** : *noms de colonnes et de paramètres corrigés après l'audit structurel (A) (points 3.5, 5.1, 5.2, 7.3, 8.1, 8.4, 9.1, 13.1 et 16) ; voir l'annotation du 12/12/2026 (correction de forme), en fin d'ADR.*
+
 ## Contexte
 
 ### Ce que les décisions antérieures fixent
@@ -423,3 +425,38 @@ Issues : #485. Décisions M923, M928. ADR 0022 (annotation du 11/12/2026, point 
 **Effet sur les résultats** : aucun au-delà de ce que déclarent les tableaux avant / après de `99af2da` et de `73c5ba2` ; aucune table finale ni aucun verdict changé. **Pour (R)** : six clés de tolérance de R21 ajoutées en classe « optimisation » à titre provisoire (`73c5ba2`), à confirmer par une mesure de permutation (critère d'`actuary` : écart < 10⁻¹⁰ avec marge → classe 10⁻¹⁰, sinon motiver 10⁻³) ; clés de `effet_structure_valeur` et `effet_structure_valeur_ages` à poser avec R26 (point 13.3).
 
 Issues : #529, #485. Décisions M917, M918, M923, M924, M929. Commits `99af2da`, `73c5ba2`. Branche `claude/marge` (B59), PR #537.
+
+## Annotation du 12 décembre 2026 (seconde) — correction de forme après l'audit structurel (A) : points 3.5, 5.1, 5.2, 7.3, 8.1, 8.4, 9.1, 13.1 et 16 (M930 à M936)
+
+*Rédigée par `architect` (fiche de base, sans Fable) le 12/12/2026, étape P0 de la correction de forme, sur la branche `claude/marge` (B59, PR brouillon #537, tête `586e0ed`), dans l'arbre de travail, sans commit ; elle prend effet à cette date. Rien de ce qui précède n'est réécrit : les points cités se lisent avec la présente annotation. Sources : rapport de l'audit structurel (A) d'`audit` (effort `high`, copie isolée de `73c5ba2` ; verdict « corrections requises avant (R) » : un constat bloquant B1, un majeur M1, trois mineurs m1 à m3, M2 et la question Q-A1 pour (R)), avis d'`architect-approfondi` (tableau D-A1 à D-A8) et d'`actuary`, **décisions du mainteneur du 12/12/2026** (réponses à un questionnaire de la session, *rapportées*), M930 à M936. Noms et emplacements *vérifiés* par `git grep` à `586e0ed`, sauf mention. Aucun code n'est écrit par la présente annotation : mise en œuvre par les commits P1 (#529), P2 (#530) et P3 (#485), chacun `coder-approfondi` → `audit` léger → visa d'`actuary`.*
+
+**(a) Point 3.5, et point 5.2, ligne `tables` — colonne `facteur` renommée `facteur_marge` (D-A1, M931).** La colonne `facteur` de l'élément `marge` de `x$table` et de `etapes$marge$resultat$tables` (constante `COLONNES_ELEMENT_MARGE`, `R/fermeture.R:4033`) s'appelle **`facteur_marge`**. Le **paramètre du plan `facteur`** (point 2.1) **ne change pas** ; `parametres$facteur` de l'étape non plus. Motifs : (i) collision de suffixe avec les invariants (b), (d) et (e) de l'ADR 0009 (résolution des tolérances par le suffixe le plus long du chemin : `…/marge/facteur` d'un élément de `x$table` et le paramètre homonyme de l'étape tombent sous la même clé nue) ; (ii) homonymie avec les **facteurs de rente** (élément `facteurs`, colonnes `facteur_*` de l'étape et de la comparaison) ; (iii) lisibilité de `x$table` à l'export (#437), lu sans `etapes`. Effet sur R1 à R24 : **aucun** (`table/marge` vaut `NULL` dans toutes) ; R25 et R26, non encore créées, portent le nom nouveau.
+
+**(b) Point 5.1 — « et les statuts (point 16) » est une erreur de rédaction (D-A5, M933).** Le point 5.2 fait foi : les statuts de l'étape `marge` sont dans `etapes$marge$resultat$statuts` (code conforme, `R/fermeture.R:4479`), non dans `parametres`. Code inchangé. **Hétérogénéité notée, hors B59** : le lieu des statuts diffère selon les étapes — `parametres$statuts` sous `fermeture` (`R/fermeture.R:2585`) et `table_unique` (`R/fermeture.R:3818`, `:3987`), `resultat$statuts` sous `marge` et `comparaison` (`R/validation.R:5785`) ; une règle commune relève d'une issue, non de la présente branche.
+
+**(c) Point 7.3 — colonne `provenance_structure` renommée `structure_provenance` (D-A4, M932).** La colonne de `effet_structure_valeur` qui recopie la provenance de la structure déclarée (`R/fermeture.R:3738`) porte le nom du paramètre du plan, **`structure_provenance`** (`R/construire_table.R:357`). Effet sur R21 et R22 : **aucun** (`effet_structure_valeur` vaut `NULL` sous `aucune`) ; R26, non encore créée, porte le nom nouveau. Le texte de la mention qui cite la colonne (`R/rapport.R:2847`) suit le nom.
+
+**(d) Point 8.1 — paramètres `fermeture_age_fin` et `fermeture_provenance_age_fin` renommés `fermeture_age_fin_table` et `fermeture_provenance_age_fin_table` (D-A3, M935).** Alignement sur les colonnes `age_fin_table` et `provenance_age_fin_table` de l'élément `fermetures` (`R/validation.R:5277-5278`), **conservées** (repère de la table fermée), et sur `age_fin_table` / `provenance_age_fin_table` de l'étape `fermeture`. L'interface n'est pas fusionnée dans `main` : aucun plan publié ne porte l'ancien nom. « Jamais nommé ω » (M873) tient. Effet sur R23 et R24 : aucun au plan (paramètres conditionnels, absents sous `aucune`) ; R27 porte les noms nouveaux. *Option écartée* (avis d'`architect-approfondi`) : renommer dans `fermetures` en `age_fin` — elle aurait rompu l'alignement avec l'étape `fermeture`.
+
+**(e) Point 8.4 — deux colonnes renommées (D-A2, M934 ; D-A3, M935).**
+- `etapes$comparaison$resultat$tables$lecture` (valeur constante `telle_qu_imprimee_convention_r1`, `R/validation.R:5764` ; contrat de B58, ADR 0023, point 5.2) est renommée **`regle_lecture_imprimee`**, même valeur, portée par une constante du module. Motif : homonymie avec la colonne de clé `lecture` des cinq éléments en format long (point 8.4 et annotation (e) de l'ADR 0023), qui donne une jointure naturelle à **0 ligne** entre `tables` et `qx` sur R27 (constat de (A)) ; c'est la question ouverte (Q1) de l'annotation précédente, **tranchée**. Avis d'`actuary` révisé par rapport à son avis sur #529.
+- `etapes$comparaison$resultat$facteurs$age_fin_table` (`R/validation.R:5641`, `:5661`, `:5694`) est renommée **`age_fin_cellules`** : elle donne le repère des **cellules** (âge atteint, sous décalage : 123 sous un décalage de −3), non celui de la table (120 dans `fermetures$age_fin_table`) ; deux grandeurs distinctes sous un même nom dans le même `resultat` (option d'`actuary`).
+La colonne de clé `lecture` (point 9.1) et la colonne `lue_fermee` de `tables` ne changent pas.
+
+**(f) Point 9.1 — tableau des clés inchangé.** Aucune clé naturelle ne change. Après (e), le nom `lecture` ne désigne plus, dans `etapes$comparaison$resultat`, qu'une colonne de clé. La règle générale tirée de M1 (« un élément de `x$table` qui porte le nom d'une étape n'a aucune colonne double homonyme d'un paramètre double de cette étape ») est consignée à l'étape (R), par l'annotation de l'ADR 0009 (point 13.3), non ici.
+
+**(g) Point 16 — ligne de statut `lecture_fermee` toujours présente (D-A6 (a), M936).** La ligne `lecture_fermee` (`STATUT_LECTURE_FERMEE`, `R/validation.R:4464`) est ajoutée à `STATUTS_COMPARAISON` **sous tout plan qui porte l'étape `comparaison`**, gouvernant `aucune` compris (aujourd'hui : sous une fermeture déclarée seulement, `R/validation.R:5785`) : une ligne par grandeur nommée dans la structure, même quand la grandeur vaut `NULL`, comme `effet_structure_valeur` (annotation précédente, (e)). Le texte, qui doit rester juste quand aucune lecture `fermee` n'est restituée, est **à viser par `actuary`**.
+
+**(h) Point 13.1 — effet attendu de la correction de forme** (*hypothèse*, à mesurer à chaque commit ; toute autre ligne est une régression) :
+
+| Commit | Références | Lignes |
+|---|---|---|
+| P1 `moteur:` #529 (D-A2, D-A3, D-A6) | R23, R24 | `…/tables` : nom de colonne `lecture` → `regle_lecture_imprimee` (valeurs identiques) ; `…/facteurs` : nom de colonne `age_fin_table` → `age_fin_cellules` (valeurs identiques) ; `…/statuts` : une ligne de plus (`lecture_fermee`) ; empreinte du résultat. Plan inchangé (paramètres conditionnels absents sous `aucune`) |
+| P2 `moteur:` #530 (D-A1) | R1 à R24 | aucune (`table/marge` `NULL`) ; jeton de l'empreinte du code seul |
+| P3 `moteur:` #485 (D-A4) | R1 à R24 | aucune (`effet_structure_valeur` `NULL` sous `aucune`) ; jeton de l'empreinte du code seul |
+
+**Aucune table finale, aucun verdict, aucune valeur existante ne change** ; la transition #529 déjà déclarée sur R23 et R24 couvre P1 ; R25 à R27 sont créées à (R) avec les noms de la présente annotation. Visa d'`actuary` (structure ; texte de (g)).
+
+**Reste ouvert** : la question (Q2) de l'annotation précédente (asymétrie de `AGE_ABERRANT`), sans décision.
+
+Issues : #530, #529, #485. Décisions M929 à M936. Commits `99af2da`, `73c5ba2` ; tête `586e0ed`. ADR 0009 (invariants (b), (d), (e) ; annotation à (R)) ; ADR 0023 (annotation du 12/12/2026). Branche `claude/marge` (B59), PR #537.

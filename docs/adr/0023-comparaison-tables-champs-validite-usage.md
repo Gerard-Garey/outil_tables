@@ -393,3 +393,19 @@ Issues : #524. Décisions M871, M885, M902. Revue finale de B58 (constats F1, F3
 **Effet sur les résultats** : aucun par la présente annotation. Par B59 (*hypothèse*, à mesurer aux commits de #529 et de #530) : dans R23 et R24, le gouvernant `aucune` au plan, l'élément `fermetures` `NULL`, la colonne `lecture` des cinq éléments, la colonne `etat_comparaison` de `qx` et une colonne de `tables` ; aucune valeur existante changée.
 
 Issues : #530, #485, #529 ; #437. Décisions M916 à M919 ; acceptation de l'ADR 0024 : M923 (M926 pour M920 à M922). ADR 0024 ; `CONTEXT.md`, « Lecture d'une table de comparaison ». Branche `claude/marge` (B59), PR #537.
+
+## Annotation du 12 décembre 2026 — point 5.2 (colonnes de `tables` et de `facteurs`) et annotation du 11/12/2026 (seconde), (e) et (d) : noms corrigés après l'audit structurel (A) de B59 (M934 à M936)
+
+*Rédigée par `architect` (fiche de base, sans Fable) le 12/12/2026, sur la branche `claude/marge` (B59, PR brouillon #537, tête `586e0ed`), dans l'arbre de travail, sans commit ; elle prend effet à cette date. Rien de ce qui précède n'est réécrit. Décisions du mainteneur du 12/12/2026 (*rapportées* par la session) ; détail, motifs et effet attendu : ADR 0024, annotation du 12/12/2026 (correction de forme), (d), (e), (g), (h). Mise en œuvre : commit P1 `moteur:` de #529. Noms *vérifiés* par `git grep` à `586e0ed`.*
+
+(a) **Point 5.2, `tables`.** La colonne qui porte l'état « telle qu'imprimée, convention R1 » (contrat de B58 ; valeur constante `telle_qu_imprimee_convention_r1`, `R/validation.R:5764`) s'appelle **`regle_lecture_imprimee`** (et non `lecture`), même valeur, portée par une constante du module `validation` (D-A2 (a), M934). Motif : la colonne de clé `lecture` des cinq éléments en format long (annotation du 11/12/2026 (seconde), (e)) et la colonne homonyme de `tables` donnaient une jointure naturelle vide (R27). La colonne `lue_fermee` (« la ligne est aussi lue fermée ») ne change pas.
+
+(b) **Point 5.2, `facteurs`.** La colonne `age_fin_table` de `facteurs` s'appelle **`age_fin_cellules`** : repère des cellules, qui diffère de l'âge de fin de la table sous décalage (123 sous −3, contre 120 dans `fermetures$age_fin_table`, *rapporté* par (A)) (D-A3, M935). `fermetures$age_fin_table` et `fermetures$provenance_age_fin_table` sont conservées.
+
+(c) **Annotation du 11/12/2026 (seconde), (d).** Les paramètres conditionnels de fermeture s'appellent **`fermeture_age_fin_table`** et **`fermeture_provenance_age_fin_table`** (au lieu de `fermeture_age_fin` et `fermeture_provenance_age_fin`) ; la clé (`fermeture_table`, `fermeture_sexe_table`) ne change pas (D-A3, M935).
+
+(d) **Point 11, `statuts`.** La ligne `lecture_fermee` est présente sous tout plan qui porte l'étape, gouvernant `aucune` compris (D-A6 (a), M936) ; texte à viser par `actuary`.
+
+**Effet sur les résultats** : R23 et R24 : structure seule (deux noms de colonne, une ligne de `statuts`, empreinte du résultat) ; aucune valeur, aucun verdict changé (*hypothèse*, à mesurer au commit P1).
+
+Issues : #529. Décisions M934 à M936. ADR 0024, annotation du 12/12/2026 (correction de forme). Branche `claude/marge` (B59), PR #537.
