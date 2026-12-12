@@ -1,125 +1,93 @@
 # Handoff — claude/marge (12/12/2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `ca629d3` (parent de ce commit), égale à `origin/claude/marge`, arbre propre ; PR brouillon #537.
+> *Rédigé par la session principale (IA).* État mesuré : tête `602e87a` (parent de ce commit), égale à `origin/claude/marge`, arbre propre ; PR brouillon #537.
 >
-> **Batteries** sous `LC_ALL=C.UTF-8`, sur l'état de `bb4fcf9` (dernier commit de code ; `ca629d3` ne touche que `CONTEXT.md` et la feuille de route) :
-> - unitaires : 7223 / 0 / 0, mesurées par `coder-approfondi` ;
-> - reproductibilité : 870 / 0 / 12 attendus, mesurées par `coder-approfondi` puis remesurées par `actuary-approfondi` sur une copie de `ca629d3` ;
-> - concordance `--strict` : 962 / 0 / 51, mesurées par la session.
+> **Batteries** sous `LC_ALL=C.UTF-8`, sur l'arbre de `602e87a`, mesurées par `coder-approfondi` puis par `audit` sur un clone isolé ; non relancées par la session :
+> - unitaires : 7224 / 0 / 0 ;
+> - reproductibilité : 916 / 0 / 3 échecs attendus (R25, R26, R27 : « fichier de référence absent ») ;
+> - concordance `--strict` : 962 / 0 / 51.
 >
-> **CI** de `ca629d3` : sept contrôles `success` (`gh api …/commits/ca629d3/check-runs`).
+> **CI** :
+> - `1362b6e` : les huit contrôles du push sont `success`. Le contrôle « Références (R 4.3.3) » en `failure` est l'exécution de régénération 49018429238, dont l'échec était attendu (R25 à R27 sans fichier).
+> - `602e87a` : pas encore vérifiée.
+> - Exécution de **création** 49026773398 (mode `creation`, R25, R26, R27, sur `602e87a`) : lancée à 21:11 UTC, en cours à la rédaction.
 
 ## 1. Suite prévue
 
-B59 est à l'arrêt de **(R) au visa du mainteneur** (M929). P1 à P5 sont faits et consignés, M937 à M940 appliqués (`bb4fcf9`, `ca629d3`).
+(R) est en cours, après le visa du mainteneur (M929) :
 
-Le plan des références est rendu par `actuary-approfondi`. Le code est en annexe ci-dessous et le résumé au § 3. **Il n'est ni commité ni consigné.**
+| Étape | Commit | Contenu |
+|---|---|---|
+| plans | `03cde6c` | plans R25 à R27 |
+| correction #485 | `1362b6e` | écho de `effet_structure` et des `structure_*` |
+| régénération | `602e87a` | 12 références R10, R13, R15 à R24 régénérées, transitions closes |
 
-**Prochaine action** : présenter au mainteneur les points du § 3 et obtenir son visa. Ensuite, dans cet ordre :
+**Prochaine action** : récupérer l'artefact de l'exécution 49026773398 :
+- `gh api repos/Gerard-Garey/outil_tables/actions/runs/49026773398/artifacts`, puis `…/actions/artifacts/<id>/zip` ;
+- vérifier `md5sum -c MD5SUMS` ;
+- lire `execution.txt` et `ecarts.txt` : R25 à R27 en « création », et les 24 autres en « comparaison réussie ».
 
-1. **Commit des plans** (`tests:`), par `coder-approfondi` puis `audit` léger :
-   - ajouter le diff de l'annexe à `plans_reference()` de `tests/reference/outils_reference.R` ;
-   - inscrire R25 à R27 dans `SANS_REFERENCE` ;
-   - étendre aux références R25 et R26 la ligne `22011201` de `tests/controles/graines_admises.csv` (réemploi de `GRAINE_MONTE_CARLO_R15`) ;
-   - ajouter `CONSTATS_HORS_PLATEFORME` : `rep("R25", 4L)` et `rep("R26", 4L)` sur `CHEMINS_RECOPIES_Q` ;
-   - poser les invariants entre références :
-     - R25 contre R18, hors `marge` et `x$table` ;
-     - R26 contre R21, hors `effet_structure_valeur(_ages)`, `marge` et `x$table` ;
-     - R27 contre R23 : six éléments de `x$table` et lignes `imprimee` exacts ;
-   - faire lire `PLANS_B59` par le mode `b59` depuis `plans_reference()`, puis le remesurer ;
-   - vérifier le décompte `n_imp` de `garde_qx_imprimes()` sous R27 définitive (âge de fin 125).
-2. **CI en mode `regeneration`** sur les 12 références en transition : R10, R13, R15 à R24. R25 à R27 y échouent « fichier commité absent », ce qui est attendu (précédent 48679237334). Retirer ensuite `transition_530/529/485` et vider `TRANSITIONS_EN_COURS`. Le mécanisme est dans `regle_mode()`, `tests/reference/outils_reference.R:2519` ; le précédent est B58, `408f725`.
-3. **CI en mode `creation`** sur R25 à R27, puis vider `SANS_REFERENCE`.
-4. **Annotations par `architect`** :
-   - ADR 0009 : règle d'homonymie bornée aux colonnes de clé (M938) ; Q-A1 en 1e-12 avec garde exacte ; 65 classes ; conditions de remesure reformulées (« k ≠ 1 non mesuré », « q′ ≠ q ») ; règle absolue à échelle nulle en piste ouverte, avec une issue proposée ;
-   - ADR 0024, point 13.3 : les écarts de plan du § 3.
+**Présenter au mainteneur les valeurs de R25 à R27 avant de les verser** : c'est sa demande (« Viser, CI ensuite » : diff réel présenté avant versement). En particulier :
+- les tables finales de R25 (F majorée et plafonnée) et de R26 (table unique abattue) ;
+- l'effet de structure de R26 (`actuary-approfondi` a mesuré G = 0,98676 à 0 % et 0,98769 à 2 %) ;
+- l'avertissement `marge_usage_best_estimate` de R25.
 
-Ensuite : (5) `docwriter`, (6) revue finale complète, (7) consignation de fin, handoff et sortie du brouillon (§ 1.62, ordre des étapes).
+Après son accord, commit `tests:` sur le précédent `ca65006` (B58) :
+- copier R25.tsv, R26.tsv et R27.tsv, puis contrôler par `cmp` ;
+- `SANS_REFERENCE <- character(0)`, avec le commentaire « vide depuis la création de R25 à R27… » ;
+- les 8 lignes de `CONSTATS_HORS_PLATEFORME` de R25 et R26 sont alors contrôlées contre les fichiers ;
+- batteries attendues : 0 échec attendu en reproductibilité.
+
+Passer ensuite par un audit léger, puis demander à `architect` :
+- d'annoter l'ADR 0009 : règle d'homonymie bornée aux colonnes de clé (M938), Q-A1 en 1e-12 avec garde exacte, 69 classes nouvelles (65 + 4 clés exactes `table_unique/parametres/structure_*`), conditions de remesure reformulées, règle absolue à échelle nulle en piste ouverte avec une issue proposée (`enhancement`, `needs-triage` ; créée par la session, accord du mainteneur du 12/12/2026) ;
+- d'annoter l'ADR 0024 : point 13.3 (quatre écarts de plan) et point 13.1 (écho de `parametres`) ;
+- de consigner (R) au § 1.62 et la décision « corriger l'écho #485 avant (R) » au § 4 (prochain numéro libre **M941**).
+
+Puis (5) `docwriter`, (6) revue finale complète, (7) consignation de fin, handoff et sortie du brouillon (§ 1.62, ordre des étapes).
 
 ## 2. En cours, et pourquoi
 
-Rien de non commité dans l'arbre. Les plans définitifs existent seulement dans le scratchpad et dans l'annexe ; le scratchpad disparaît avec le conteneur.
+Rien de non commité. Points absents des autres documents :
 
-Mesures d'`actuary-approfondi`, faites sur une copie de `ca629d3` et sur un clone avec les plans collés :
-- mode `b59` sur les plans définitifs : 10 / 0. Doubles nouveaux : R25 25, R26 47, R27 43 (18 en provisoire ; la marge neutre en ajoute). Aucune classe à changer ; la plus petite marge reste `esperance_vie_abregee_avant`, à 14,4 ;
-- variante R25 en convention `echu` écartée : elle ferait passer `facteur_apres` et `rapport` en 1e-10 (marge de 1,62 à 1e-12) ;
-- rejeu de la fiche et aller-retour du plan `identical()` ; plans de R1 à R24 inchangés.
-
-**Non vérifié** :
-- batteries unitaires et `locale_c.R` avec les plans collés ;
-- diff réel des fichiers régénérés sur la CI.
-
-**Reste ouvert** :
-- l'observation d'`actuary` sur `dernier_age_valeur` (lecture `imprimee`) ;
-- TeX Live, à installer avant (5) (paquets : `docs/latex/CONVENTIONS.md`, § 6).
+- **Garde #529** (`tests/test_reproductibilite.R`) : elle ne compare plus les colonnes renommées à l'ancienne référence, chemins absents depuis la régénération. L'équivalence des renommages a été vérifiée une fois, par deux scripts de classement du diff (coder, audit) : type, longueur et valeurs identiques.
+- **Questions de coder confirmées par `actuary`** :
+  - `SANS_REFERENCE` : R26 → #485 (protège aussi #530) ;
+  - ordre non canonique de `usage_declare` dans R25 et R27 : voulu, exception de canonisation, aucune valeur n'en dépend (mesuré).
+- **Régénération 49018429238** : le processeur consigné de R23 et R24 passe de Intel Xeon à AMD EPYC (consigné sans contrôle).
+- **Reste ouvert** :
+  - l'observation d'`actuary` sur `dernier_age_valeur` (lecture `imprimee`) ;
+  - TeX Live à installer avant (5).
+- **Scratchpad** : l'ancien répertoire `/tmp/claude-0/s/991722556247/scratchpad/` (artefact `regen/`, scripts de classement et d'audit) a survécu au redémarrage du conteneur, sans garantie. Le nouveau est `/tmp/claude-0/s/350259135538/scratchpad/`.
 
 ## 3. En attente du mainteneur
 
-**Visa de (R)** (M929) sur cinq points :
-
-1. **Plans définitifs** de R25 à R27 (annexe), avec quatre écarts au point 13.3 de l'ADR 0024, chacun motivé dans les commentaires de l'annexe :
-   - R26 : taux de la marge 0 et 1,5 % ;
-   - R26 : convention `continu`, première référence qui l'exerce ;
-   - R26 : usage `provisions_comptes_sociaux` au lieu d'un bloc vide ;
-   - R27 : âge de fin de `tv` porté à 125, et marge neutre sous best estimate, seule référence à « marge neutre » au sens de `CONTEXT.md`.
-
-   Option (b) : renoncer à ces écarts.
-2. **Tables finales nouvelles** :
-   - R25 : F majorée de 20 % et plafonnée à 1 de 120 à 129 ans ;
-   - R26 : table unique abattue de 10 % sur l'intensité.
-
-   Le visa porte aussi sur les valeurs des fichiers créés sur la CI.
-3. **Régénération structurelle** des 12 références R10, R13, R15 à R24. `VERSION_FICHE` reste 7. Aucune table finale ni aucun verdict ne change ; les grandeurs communes sont identiques au bit près (mesuré). Écarts :
-
-   | Références | Écart |
-   |---|---|
-   | les 12 | `table/marge` `NULL` |
-   | R21 | effet de structure sous `aucune` : D = 4228, A^U = 4403,936186, A^S = 4222,053589, rapport 1,043079178 ; `statuts` passe de 8 à 10 lignes |
-   | R23, R24 | `methode_fermeture_comparaison = aucune`, colonnes `lecture` et `etat_comparaison`, `regle_lecture_imprimee`, `age_fin_cellules` ; `statuts` passe de 6 à 7 lignes |
-4. `CONSTATS_HORS_PLATEFORME` de R25 et R26, et réemploi de la graine `22011201`.
-5. Contenu des annotations des ADR 0009 et 0024 (§ 1, point 4).
-
-**Toujours ouverts** depuis les handoffs précédents :
-- issue proposée sur la pente négative Coale-Kisker ;
-- issue à rédiger sur la couche texte des extraits du JOUE ;
-- question (Q2) de l'ADR 0024 ;
-- lieu des statuts (hors B59) ;
-- questions sur les textes de #530, à porter avant (5).
+- **Accord sur les valeurs de R25 à R27** produites par l'exécution 49026773398, avant leur versement (§ 1).
+- **Toujours ouverts** :
+  - issue proposée sur la pente négative Coale-Kisker ;
+  - issue à rédiger sur la couche texte des extraits du JOUE ;
+  - question (Q2) de l'ADR 0024 ;
+  - lieu des statuts (hors B59) ;
+  - questions sur les textes de #530, avant (5).
 
 ## 4. Renvois
 
-- **PR #537**.
-- **Commits de la session** :
-
-  | Commit | Étape | Issue | Contenu |
-  |---|---|---|---|
-  | `d29ab84` | P2 | #530 | — |
-  | `c4123a2` | P3 | #485 | — |
-  | `704c888` | P4 | — | — |
-  | `9ffe62b` | consignation | — | — |
-  | `8c28722` | handoff précédent | — | — |
-  | `bb4fcf9` | — | — | M937, M939, M940 |
-  | `ca629d3` | consignation | — | M937 à M940, `CONTEXT.md` |
-
-  Les messages de commit portent les tableaux avant / après et les surfaces d'impact documentaire, utiles pour (5).
-- **Feuille de route**, § 1.62 :
-  - lignes « tête `704c888` » et « tête `bb4fcf9` » ;
-  - notes pour (R) ;
-  - § 4 : M930 à M940 ; prochain numéro libre **M941**.
+- PR #537.
+- Commits de cette session après le handoff `d699d37` : `03cde6c` (plans), `1362b6e` (#485, écho), `602e87a` (régénération) ; leurs messages portent les tableaux avant / après et les surfaces d'impact documentaire.
+- Exécutions : régénération 49018429238, création 49026773398.
+- Décisions du mainteneur du 12/12/2026, non encore numérotées, à consigner :
+  - visa de (R) : plans avec écarts, création sur la CI après présentation, constats hors plateforme, graine, règle absolue en piste avec issue ;
+  - correction de l'écho #485 avant (R) ;
+  - versement des 12 références régénérées après présentation du diff.
+- Feuille de route § 1.62, M930 à M940 ; ADR 0024 et 0009.
 
 ## 5. Skills, agents et workflows suggérés
 
-- **Après le visa** :
-  - `coder-approfondi` pour le commit des plans ; `audit` léger ;
-  - la session pour les exécutions de la CI (régénération, création), jamais un agent ;
-  - `architect` pour les annotations des ADR 0009 et 0024 et la consignation.
-- **Ensuite** :
-  - `docwriter`, une consultation et un commit par issue : #530, #529, #485 ;
-  - `actuary-approfondi` et `regulatory-approfondi` à (5) et (6) ;
-  - `audit` effort `high` et `/code-review` à (6).
-- **Fable** : 2 sur 3 consommés pour B59, aucun dans cette session.
+- La session pour la création sur la CI et le commit de référence (jamais un agent) ; `coder-approfondi` pour le vidage de `SANS_REFERENCE` ; `audit` léger.
+- `architect` pour les annotations des ADR 0009 et 0024 et la consignation.
+- Ensuite : `docwriter` (#530, #529, #485), `actuary-approfondi`, `regulatory-approfondi`, `audit` effort `high` et `/code-review` à (6).
+- Fable : 2 consultations sur 3 consommées pour B59.
 
-## Annexe — diff des plans définitifs de R25 à R27 (`tests/reference/outils_reference.R`, base `ca629d3`, sortie de `diff`)
+## Annexe — diff des plans définitifs de R25 à R27 (versé au commit `03cde6c`, gardé pour mémoire) (`tests/reference/outils_reference.R`, base `ca629d3`, sortie de `diff`)
 
 ```
 1338c1338
