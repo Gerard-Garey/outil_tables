@@ -353,6 +353,17 @@ VALEUR_TYPE <- list(donnees.exclusions = list(character(0), "exclusions_invalide
                     table_unique.effectif_depart = list(1e5, "effectif_depart_invalide"),
                     table_unique.arrondi = list("aucun", "arrondi_invalide"),
                     table_unique.niveau = list(0.95, "niveau_table_unique_invalide"),
+                    # Effet de structure (#485) : gouvernant sur
+                    # plan_table_unique(), structure déclarée sur
+                    # plan_table_unique_structure().
+                    table_unique.effet_structure = list("aucune", "effet_structure_invalide"),
+                    table_unique.structure_cle_segment = list(character(0), "structure_declaree_invalide"),
+                    table_unique.structure_age = list(60, "structure_declaree_invalide"),
+                    table_unique.structure_effectif_hommes = list(600, "structure_declaree_invalide"),
+                    table_unique.structure_effectif_femmes = list(400, "structure_declaree_invalide"),
+                    table_unique.structure_provenance = list("choix de l'entreprise", "structure_declaree_invalide"),
+                    table_unique.structure_taux = list(0.02, "structure_declaree_invalide"),
+                    table_unique.structure_convention_paiement = list("a_echoir", "structure_declaree_invalide"),
                     homogeneite.plage_ages = list(c(20, 90), "plage_ages_invalide"),
                     homogeneite.tranches_age = list(c(20, 50), "tranches_age_invalides"),
                     homogeneite.replications = list(99, "replications_invalides"),
@@ -391,7 +402,34 @@ VALEUR_TYPE <- list(donnees.exclusions = list(character(0), "exclusions_invalide
                     comparaison.generations_provisions = list(1950, "comparaison_grille_invalide"),
                     comparaison.annees_inventaire = list(2025, "comparaison_grille_invalide"),
                     comparaison.convention_paiement = list("a_echoir", "comparaison_convention_invalide"),
-                    comparaison.durees = list(numeric(0), "comparaison_duree_invalide"))
+                    comparaison.durees = list(numeric(0), "comparaison_duree_invalide"),
+                    # Fermeture déclarée d'une table de comparaison (#529) :
+                    # gouvernant sur plan_comparaison(), couples fermés sur
+                    # plan_comparaison_fermee() (kannisto_k1, ou coale_kisker
+                    # pour ses cinq paramètres).
+                    comparaison.methode_fermeture_comparaison = list("aucune", "comparaison_fermeture_methode_non_admise"),
+                    comparaison.fermeture_table = list("t", "comparaison_fermeture_lignes_invalides"),
+                    comparaison.fermeture_sexe_table = list("H", "comparaison_fermeture_lignes_invalides"),
+                    comparaison.fermeture_age_raccordement = list(100, "comparaison_fermeture_lignes_invalides"),
+                    comparaison.fermeture_age_fin_table = list(115, "comparaison_fermeture_lignes_invalides"),
+                    comparaison.fermeture_provenance_age_fin_table = list("choix de l'entreprise",
+                                                                    "comparaison_fermeture_lignes_invalides"),
+                    comparaison.fermeture_age_min_ajustement = list(85, "comparaison_fermeture_lignes_invalides"),
+                    comparaison.fermeture_age_max_ajustement = list(99, "comparaison_fermeture_lignes_invalides"),
+                    comparaison.fermeture_age_terminal = list(110, "comparaison_fermeture_lignes_invalides"),
+                    comparaison.fermeture_force_terminale = list(0.9, "comparaison_fermeture_lignes_invalides"),
+                    comparaison.fermeture_provenance_force_terminale = list("choix de l'entreprise",
+                                                                            "comparaison_fermeture_lignes_invalides"),
+                    comparaison.fermeture_decalage_debut_fenetre_pente = list(-10, "comparaison_fermeture_lignes_invalides"),
+                    comparaison.fermeture_decalage_fin_fenetre_pente = list(-1, "comparaison_fermeture_lignes_invalides"),
+                    # Marge (#530) : témoins sur plan_marge().
+                    marge.echelle = list("qx", "marge_echelle_invalide"),
+                    marge.cle_sexe = list(c("H", "F"), "marge_tables_invalides"),
+                    marge.cle_segment = list(character(0), "marge_tables_invalides"),
+                    marge.facteur = list(c(1, 1.1), "marge_facteur_invalide"),
+                    marge.provenance_facteur = list(c("aucune marge", "choix de l'entreprise"), "marge_provenance_absente"),
+                    marge.taux_techniques = list(c(0, 0.02), "marge_taux_invalides"),
+                    marge.convention_paiement = list("a_echoir", "marge_convention_invalide"))
 # Plan complet muni de l'étape validation (aléatoire : graine requise, #4),
 # pour les témoins de type de ses paramètres.
 plan_validation <- function() modifier(plan_complet(), graine = 1L, etapes = c(plan_complet()$etapes, list(
@@ -467,11 +505,22 @@ plan_fermeture_variante_ck <- function() {
 plan_table_unique <- function() modifier(plan_lissage(), etapes = c(plan_lissage()$etapes, list(
   table_unique = list(voie = "combinaison_lx", cle_segment = character(0), poids_hommes = 0.6,
                       provenance_poids_hommes = "choix de l'entreprise", age_depart = 20, effectif_depart = 1e5,
-                      arrondi = "aucun"))))
+                      arrondi = "aucun", effet_structure = "aucune"))))
+# Plan de table unique à structure par sexe déclarée (#485) : une ligne (âge
+# 60), taux 2 %, à échoir.
+plan_table_unique_structure <- function() {
+  p <- plan_table_unique()
+  p$etapes$table_unique <- c(p$etapes$table_unique[names(p$etapes$table_unique) != "effet_structure"],
+                             list(effet_structure = "structure_declaree", structure_cle_segment = character(0),
+                                  structure_age = 60, structure_effectif_hommes = 600, structure_effectif_femmes = 400,
+                                  structure_provenance = "choix de l'entreprise", structure_taux = 0.02,
+                                  structure_convention_paiement = "a_echoir"))
+  p
+}
 # Plan de lissage muni de l'étape table_unique sous la population regroupée
 # (#484 : niveau, requis sous cette voie ; segmentation sans sexe).
 plan_table_unique_b <- function() modifier(plan_lissage(), segmentation = character(0), etapes = c(plan_lissage()$etapes,
-  list(table_unique = list(voie = "population_regroupee", niveau = 0.95))))
+  list(table_unique = list(voie = "population_regroupee", niveau = 0.95, effet_structure = "aucune"))))
 # Plan de lissage muni de l'étape comparaison (#524, non aléatoire ; l'étape
 # productrice lissage est exigée, segmentation sexe, transition décès) : une
 # comparaison d'une ligne, domaine tarif (cellules « ages ») ;
@@ -481,7 +530,8 @@ plan_comparaison <- function() modifier(plan_lissage(), etapes = c(plan_lissage(
   comparaison = list(comparaison = "c1", cle_sexe = "H", cle_segment = character(0), nature = "rente_viagere",
                      domaine = "tarif", table = "t", sexe_table = "H", decalages = "aucun", cellules_tarif = "ages",
                      ages_tarif = 60, taux_tarif = 0.02, cellules_provisions = "aucune",
-                     convention_paiement = "a_echoir", durees = numeric(0)))))
+                     convention_paiement = "a_echoir", durees = numeric(0),
+                     methode_fermeture_comparaison = "aucune"))))
 plan_comparaison_variante <- function(domaine, cellules) {
   p <- plan_comparaison()
   k <- p$etapes$comparaison
@@ -498,6 +548,30 @@ plan_comparaison_variante <- function(domaine, cellules) {
   p$etapes$comparaison <- k[intersect(tablexp:::PARAMETRES_ETAPES$comparaison$parametre, names(k))]
   p
 }
+# Plan de comparaison à fermeture déclarée (#529) : couple (t, H) fermé sous
+# `methode` (kannisto_k1 : plage d'ajustement ; coale_kisker : ses cinq
+# paramètres).
+plan_comparaison_fermee <- function(methode) {
+  p <- plan_comparaison()
+  k <- c(p$etapes$comparaison[names(p$etapes$comparaison) != "methode_fermeture_comparaison"],
+         list(methode_fermeture_comparaison = methode, fermeture_table = "t", fermeture_sexe_table = "H",
+              fermeture_age_raccordement = 100, fermeture_age_fin_table = 115,
+              fermeture_provenance_age_fin_table = "choix de l'entreprise"),
+         if (methode == "coale_kisker")
+           list(fermeture_age_terminal = 110, fermeture_force_terminale = 0.9,
+                fermeture_provenance_force_terminale = "choix de l'entreprise",
+                fermeture_decalage_debut_fenetre_pente = -10, fermeture_decalage_fin_fenetre_pente = -1)
+         else list(fermeture_age_min_ajustement = 85, fermeture_age_max_ajustement = 99))
+  p$etapes$comparaison <- k
+  p
+}
+# Plan de lissage muni de l'étape marge (#530, non aléatoire ; l'étape
+# productrice lissage est exigée, segmentation sexe, transition décès) : deux
+# tables (H, F), échelle qx.
+plan_marge <- function() modifier(plan_lissage(), etapes = c(plan_lissage()$etapes, list(
+  marge = list(echelle = "qx", cle_sexe = c("H", "F"), cle_segment = character(0), facteur = c(1, 1.1),
+               provenance_facteur = c("aucune marge", "choix de l'entreprise"), taux_techniques = c(0, 0.02),
+               convention_paiement = "a_echoir"))))
 # Plan complet muni de l'étape importance_exclusions (#69, non aléatoire).
 plan_importance <- function() modifier(plan_complet(), etapes = c(plan_complet()$etapes, list(
   importance_exclusions = list(niveau = 0.95))))
@@ -512,7 +586,9 @@ plan_de <- function(cle) {
   else if (startsWith(cle, "fermeture.variante_age_")) plan_fermeture_variante()
   else if (startsWith(cle, "fermeture.")) plan_fermeture()
   else if (cle == "table_unique.niveau") plan_table_unique_b()
+  else if (startsWith(cle, "table_unique.structure_")) plan_table_unique_structure()
   else if (startsWith(cle, "table_unique.")) plan_table_unique()
+  else if (startsWith(cle, "marge.")) plan_marge()
   else if (startsWith(cle, "homogeneite.")) plan_homogeneite()
   else if (startsWith(cle, "coherence_regularite.")) plan_coherence()
   else if (startsWith(cle, "importance_exclusions.")) plan_importance()
@@ -522,6 +598,10 @@ plan_de <- function(cle) {
   else if (cle == "comparaison.annees_inventaire") plan_comparaison_variante("provisions", "ages_annees_inventaire")
   else if (cle %in% c("comparaison.ages_provisions", "comparaison.taux_provisions"))
     plan_comparaison_variante("provisions", "ages")
+  else if (cle %in% paste0("comparaison.fermeture_", c("age_terminal", "force_terminale", "provenance_force_terminale",
+                                                        "decalage_debut_fenetre_pente", "decalage_fin_fenetre_pente")))
+    plan_comparaison_fermee("coale_kisker")
+  else if (startsWith(cle, "comparaison.fermeture_")) plan_comparaison_fermee("kannisto_k1")
   else if (startsWith(cle, "comparaison.")) plan_comparaison() else plan_complet()
 }
 AUTRES_TYPES <- list(logical = TRUE, integer = 1L, double = 0.5, complex = 0.5 + 0i, character = "poisson",

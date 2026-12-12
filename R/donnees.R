@@ -51,7 +51,8 @@
 #    construit à l'appel (ADR 0019, points 6.2 et 6.3) ;
 #  - USAGES_DECLARES et controler_validite_usage() : liste fermée des usages
 #    déclarés et contrôle du bloc validite_usage du plan (E3.8 ; ADR 0023,
-#    point 3.3 ; #523), appelé par valider_plan() ;
+#    point 3.3 ; #523), appelé par valider_plan() ; usage_comprend_best_estimate() :
+#    prédicat lu par l'étape marge (#530 ; ADR 0024, point 6.2) ;
 #  - regle_comparaison_table() et designation_sexe_table() : propriétés
 #    déclarées au catalogue des tables embarquées, lues pour l'étape
 #    comparaison (ADR 0023, point 8.4 ; ADR 0018, annotation du 10/12/2026,
@@ -349,26 +350,28 @@ CATALOGUE_RECETTES <- data.frame(
 # exigence propre d'une voie sous une recette (réponse (g) d'actuary, M809).
 # `comparaison` (#524 ; ADR 0023, point 1.5) : admise sous les trois recettes
 # (elle ne lit que la table finale et les tables de comparaison, aucune
-# observation).
+# observation). `marge` (#530 ; ADR 0024, point 1.5) : admise sous les trois
+# recettes (elle ne lit que la table finale, aucune observation), au rang
+# d'ETAPES, après table_unique.
 MATRICE_RECETTES <- data.frame(
-  recette = rep(c("lignes_dates_completes", "agregats", "stocks_successifs"), each = 15L),
+  recette = rep(c("lignes_dates_completes", "agregats", "stocks_successifs"), each = 16L),
   etape = c("donnees", "exposition", "brut", "brut", "brut", "brut", "lissage", "positionnement", "fermeture",
-            "table_unique", "homogeneite", "coherence_regularite", "validation", "importance_exclusions",
+            "table_unique", "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions",
             "comparaison"),
-  estimateur = c(NA, NA, NA, "poisson", "binomial", "kaplan_meier", NA, NA, NA, NA, NA, NA, NA, NA, NA),
-  admis = c(rep("oui", 15L),
-            "oui", "oui", "oui", "si_role", "si_role", "non", "oui", "si_role", "oui", "oui", "si_role", "oui",
+  estimateur = c(NA, NA, NA, "poisson", "binomial", "kaplan_meier", NA, NA, NA, NA, NA, NA, NA, NA, NA, NA),
+  admis = c(rep("oui", 16L),
+            "oui", "oui", "oui", "si_role", "si_role", "non", "oui", "si_role", "oui", "oui", "oui", "si_role", "oui",
             "si_role", "non", "oui",
-            rep("oui", 13L), "non", "oui"),
-  role_requis = c(rep(NA_character_, 15L),
-                  NA, NA, NA, "exposition_centrale", "exposition_initiale", NA, NA, "exposition_centrale", NA, NA,
+            rep("oui", 14L), "non", "oui"),
+  role_requis = c(rep(NA_character_, 16L),
+                  NA, NA, NA, "exposition_centrale", "exposition_initiale", NA, NA, "exposition_centrale", NA, NA, NA,
                   "exposition_centrale", NA, "exposition_centrale", NA, NA,
-                  rep(NA_character_, 15L)),
-  motif = c(rep(NA_character_, 15L),
+                  rep(NA_character_, 16L)),
+  motif = c(rep(NA_character_, 16L),
             NA, NA, NA, "poisson_sans_exposition_centrale", "binomial_sans_exposition_initiale",
-            "kaplan_meier_agregats", NA, "etape_exige_exposition_centrale", NA, NA, "etape_exige_exposition_centrale",
+            "kaplan_meier_agregats", NA, "etape_exige_exposition_centrale", NA, NA, NA, "etape_exige_exposition_centrale",
             NA, "etape_exige_exposition_centrale", "importance_exclusions_agregats", NA,
-            rep(NA_character_, 13L), "importance_exclusions_stocks", NA),
+            rep(NA_character_, 14L), "importance_exclusions_stocks", NA),
   stringsAsFactors = FALSE
 )
 
@@ -1355,6 +1358,12 @@ controler_parametres_donnees <- function(transition, periode, delai_declaration,
 # ADR 0011, annotation du 10/12/2026, (c)). La certification n'est pas un
 # usage (E3.8).
 USAGES_DECLARES <- c("best_estimate", "tarification", "provisions_comptes_sociaux")
+# Prédicat unique de l'appartenance du best estimate à l'usage déclaré (#530 ;
+# ADR 0024, point 6.2) : lu par calculer_marge() (module fermeture) pour
+# l'avertissement marge_usage_best_estimate, sans qu'aucun code d'usage soit
+# écrit dans R/fermeture.R. `usage` : usage_declare du plan, contrôlé
+# (controler_validite_usage()). Rend TRUE ou FALSE.
+usage_comprend_best_estimate <- function(usage) "best_estimate" %in% usage
 # Éléments du bloc validite_usage du plan, dans l'ordre canonique (ADR 0023,
 # point 3.1).
 ELEMENTS_VALIDITE_USAGE <- c("date_certification", "echeance_validite", "usage_declare")

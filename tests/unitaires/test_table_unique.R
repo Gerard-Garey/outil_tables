@@ -88,9 +88,9 @@ fe <- function(...) modifier(FERM, ...)
 # sans arrondi ; provenance accentuée (texte libre restitué tel quel).
 TU <- list(voie = "combinaison_lx", cle_segment = character(0), poids_hommes = 0.6,
            provenance_poids_hommes = "pondération de la notice de l'arrêté du 18/11/2024", age_depart = 40,
-           effectif_depart = 1e5, arrondi = "aucun")
+           effectif_depart = 1e5, arrondi = "aucun", effet_structure = "aucune")
 TUQ <- list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.6,
-            provenance_poids_hommes = "choix de l'entreprise")
+            provenance_poids_hommes = "choix de l'entreprise", effet_structure = "aucune")
 tu <- function(...) modifier(TU, ...)
 plan_u <- function(table_unique = TU, fermeture = FERM, pos = POS, segmentation = "sexe", coherence = NULL,
                    transition = list(depart = "vivant", arrivee = "deces")) {
@@ -426,7 +426,7 @@ verifier("TU7 (P) deux appels de table_finale() sous la voie A, un sans l'étape
   invisible(construire(plan_u(table_unique = NULL)))
   identical(c(n1, n), c(2L, 1L))
 })
-verifier("TU7 (P) critère mécanique (ADR 0022, points 1.5 et 3.5) : une seule définition de table_finale et de combiner_tables_sexe dans R/ ; appels de table_finale() dans R/construire_table.R seul, deux sites ; combiner_tables_sexe() appelée dans R/fermeture.R seul", {
+verifier("TU7 (P) critère mécanique (ADR 0022, points 1.5 et 3.5) : une seule définition de table_finale et de combiner_tables_sexe dans R/ ; appels de table_finale() dans R/construire_table.R seul, trois sites (troisième passage sous l'étape marge, ADR 0024, point 3.3, #530) ; combiner_tables_sexe() appelée dans R/fermeture.R seul", {
   f <- list.files(file.path(RACINE, "R"), pattern = "[.]R$", full.names = TRUE)
   lignes <- setNames(lapply(f, readLines, encoding = "UTF-8"), basename(f))
   # Lignes de code, commentaires retirés ; appel : nom précédé d'un caractère
@@ -436,7 +436,7 @@ verifier("TU7 (P) critère mécanique (ADR 0022, points 1.5 et 3.5) : une seule 
   def_cb <- compte("^combiner_tables_sexe <- function")
   app_cb <- compte("(^|[^[:alnum:]_.])combiner_tables_sexe\\(")
   tous(list(def_tf = identical(sum(def_tf), 1L) && def_tf[["fermeture.R"]] == 1L,
-            app_tf = identical(names(app_tf)[app_tf > 0L], "construire_table.R") && app_tf[["construire_table.R"]] == 2L,
+            app_tf = identical(names(app_tf)[app_tf > 0L], "construire_table.R") && app_tf[["construire_table.R"]] == 3L,
             def_cb = identical(sum(def_cb), 1L) && def_cb[["fermeture.R"]] == 1L,
             app_cb = identical(names(app_cb)[app_cb > 0L], "fermeture.R")))
 })
@@ -574,8 +574,14 @@ verifier("TU7 (P) restitutions de l'étape : parametres (voie « combinaison »,
                                           "age_depart", "effectif_depart", "arrondi", "regle", "statuts")),
             voie = identical(pt$voie, "combinaison") && identical(pt$grandeur, "lx") &&
               identical(pt$provenance_poids_hommes, TU$provenance_poids_hommes),
+            # Quatre éléments de l'effet de structure (#485 ; ADR 0024, point
+            # 7.3), les deux derniers NULL sous « aucune », leur nom gardé.
             resultat = identical(names(X$etapes$table_unique$resultat),
-                                 c("valeurs_combinees", "tables", "tables_par_sexe", "part_observee")),
+                                 c("valeurs_combinees", "tables", "tables_par_sexe", "part_observee",
+                                   "effet_structure_attendus", "effet_structure_attendus_ages", "effet_structure_valeur",
+                                   "effet_structure_valeur_ages")) &&
+              is.null(X$etapes$table_unique$resultat$effet_structure_valeur) &&
+              is.null(X$etapes$table_unique$resultat$effet_structure_valeur_ages),
             tables = identical(tb$regle, "combinaison_lx_aucun") && identical(tb$ecart_relatif_max_arrondi, 0) &&
               identical(tb$ages_qx_nul_arrondi, 0L),
             unite = identical(tu_$regle, "combinaison_lx_unite") && tu_$ecart_relatif_max_arrondi > 0 &&
@@ -584,19 +590,24 @@ verifier("TU7 (P) restitutions de l'étape : parametres (voie « combinaison »,
 
 # --- E. Catalogue, fiche, rejeu --------------------------------------------------------
 
-verifier("TU8 ETAPES : table_unique au rang 7, après fermeture et avant homogeneite, module fermeture, calculer_table_unique, préalables donnees et exposition, non aléatoire, table_construite NA ; MATRICE_RECETTES : 3 lignes oui ; PARAMETRES_ETAPES : voie seul gouvernant, sans condition (valeurs calculées à la main)", {
+verifier("TU8 ETAPES : table_unique au rang 7, après fermeture et avant marge (#530), module fermeture, calculer_table_unique, préalables donnees et exposition, non aléatoire, table_construite NA ; MATRICE_RECETTES : 3 lignes oui ; PARAMETRES_ETAPES : voie et effet_structure (#485) gouvernants, sans condition (valeurs calculées à la main)", {
   e <- tablexp:::ETAPES; k <- match("table_unique", e$etape)
   m <- tablexp:::MATRICE_RECETTES[tablexp:::MATRICE_RECETTES$etape == "table_unique", ]
   pe <- tablexp:::PARAMETRES_ETAPES$table_unique
-  tous(list(etape = identical(k, 7L) && identical(e$etape[k + c(-1L, 1L)], c("fermeture", "homogeneite")) &&
+  tous(list(etape = identical(k, 7L) && identical(e$etape[k + c(-1L, 1L)], c("fermeture", "marge")) &&
               identical(e$module[k], "fermeture") && identical(e$fonction[k], "calculer_table_unique") &&
               identical(e$prealable[[k]], c("donnees", "exposition")) && identical(e$aleatoire[k], FALSE) &&
-              is.na(e$table_construite[k]) && nrow(e) == 12L,
+              is.na(e$table_construite[k]) && nrow(e) == 13L,
             matrice = identical(m$recette, c("lignes_dates_completes", "agregats", "stocks_successifs")) &&
               all(m$admis == "oui") && all(is.na(m$role_requis)) && all(is.na(m$motif)) && all(is.na(m$estimateur)),
             parametres = identical(pe$parametre, c("voie", "cle_segment", "poids_hommes", "provenance_poids_hommes",
-                                                   "age_depart", "effectif_depart", "arrondi", "niveau")) &&
-              identical(unique(pe$selon[!is.na(pe$selon)]), "voie") && is.na(pe$selon[1L]) &&
+                                                   "age_depart", "effectif_depart", "arrondi", "niveau",
+                                                   "effet_structure", "structure_cle_segment", "structure_age",
+                                                   "structure_effectif_hommes", "structure_effectif_femmes",
+                                                   "structure_provenance", "structure_taux",
+                                                   "structure_convention_paiement")) &&
+              identical(unique(pe$selon[!is.na(pe$selon)]), c("voie", "effet_structure")) && is.na(pe$selon[1L]) &&
+              is.na(pe$selon[9L]) &&
               identical(names(tablexp:::PARAMETRES_ETAPES), e$etape)))
 })
 verifier("TU8 fiche (ADR 0022, point 9.1) : mêmes champs avec et sans l'étape, VERSION_FICHE = 7 (#523) ; rejouer_fiche() identical() hors execution", {
@@ -821,7 +832,7 @@ T_E <- table_reference(data.frame(age = 0:120, sexe = "ensemble", qx = q_ref(0.9
                        "Gompertz-Makeham écrite à la main, sans distinction de sexe", "importee",
                        "valeurs écrites dans tests/unitaires/test_table_unique.R")
 # niveau : N1 (a), M810 (#484), requis sous population_regroupee.
-TUB <- list(voie = "population_regroupee", niveau = 0.95)
+TUB <- list(voie = "population_regroupee", niveau = 0.95, effet_structure = "aucune")
 # Plan de la voie B : positionnement par SMR sur T_E, segmentation sans sexe,
 # brut de Poisson (test 7) ; `brut` NULL l'omet.
 plan_b <- function(table_unique = TUB, segmentation = character(0), par_annee = FALSE, brut = TRUE) {

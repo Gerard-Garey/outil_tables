@@ -2071,7 +2071,7 @@ lire_fiche <- function(octets) {
 SECTIONS_RAPPORT <- data.frame(
   section = c("lecture", "identification", "alea", "donnees_recues", "plan", "validite_usage", "fiche_hypotheses",
               "etape_donnees", "etape_exposition", "etape_brut", "suffisance", "avertissements", "etape_lissage",
-              "etape_positionnement", "etape_fermeture", "etape_table_unique", "etape_homogeneite",
+              "etape_positionnement", "etape_fermeture", "etape_table_unique", "etape_marge", "etape_homogeneite",
               "etape_coherence_regularite", "etape_validation", "etape_importance_exclusions", "table_finale",
               "etape_comparaison", "rejeu"),
   titre = texte_moteur(c(
@@ -2093,6 +2093,9 @@ SECTIONS_RAPPORT <- data.frame(
           "sensibilité des espérances de vie et des facteurs de rente (variantes de fermeture)"),
     paste("Étape table_unique : table unique construite par l'outil (combinaison des tables finales par sexe ou",
           "estimation sur la population regroupée), part implicite des hommes, part observée et structure par sexe"),
+    # Section etape_marge (#530 ; ADR 0024, point 10.1) : texte en échappements.
+    paste("\u00c9tape marge : abattement ou majoration d\u00e9clar\u00e9s des taux de la table finale, effet sur les q_x,",
+          "les esp\u00e9rances de vie r\u00e9siduelles et les facteurs de rente (E2.16)"),
     "Étape homogeneite : test d'homogénéité entre segments (tests du score conditionnels aux décès de chaque strate)",
     paste("Étape coherence_regularite : cohérence des taux et régularité de la table construite et des tables de",
           "référence déclarées, cohérence des taux de la table finale sous une fermeture et de la table unique sous",
@@ -2104,10 +2107,11 @@ SECTIONS_RAPPORT <- data.frame(
           "résiduelles et facteurs de rente purs ; E2.17)"),
     "Rejeu")),
   nature = c("texte", "objet", "objet", "objet", "objet", "objet", "objet", "etape", "etape", "etape", "renvoi",
-             "objet", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "objet", "etape", "texte"),
+             "objet", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "etape", "objet", "etape",
+             "texte"),
   etape = c(NA, NA, NA, NA, NA, NA, NA, "donnees", "exposition", "brut", NA, NA, "lissage", "positionnement",
-            "fermeture", "table_unique", "homogeneite", "coherence_regularite", "validation", "importance_exclusions",
-            NA, "comparaison", NA),
+            "fermeture", "table_unique", "marge", "homogeneite", "coherence_regularite", "validation",
+            "importance_exclusions", NA, "comparaison", NA),
   racines = I(list(
     character(0),
     c("fiche/version_fiche", "fiche/empreintes", "fiche/versions", "fiche/plateforme"),
@@ -2128,6 +2132,7 @@ SECTIONS_RAPPORT <- data.frame(
     "etapes/positionnement",
     "etapes/fermeture",
     "etapes/table_unique",
+    "etapes/marge",
     "etapes/homogeneite",
     "etapes/coherence_regularite",
     "etapes/validation",
@@ -2139,7 +2144,7 @@ SECTIONS_RAPPORT <- data.frame(
     character(0), character(0), character(0), character(0), character(0), character(0), character(0), character(0),
     character(0), character(0), c("etapes/exposition/resultat/exposition", "etapes/brut/resultat"),
     character(0), character(0), character(0), character(0), character(0), character(0), character(0),
-    character(0), character(0), character(0), character(0), character(0))),
+    character(0), character(0), character(0), character(0), character(0), character(0))),
   stringsAsFactors = FALSE)
 
 # Tables dont le volume croît avec la base : chemin, type et dimension (lus
@@ -2686,6 +2691,47 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   comparaison_statuts = paste(
     "Statuts des grandeurs (E2.20) : etapes/comparaison/resultat/statuts. Le rapport des facteurs n'est pas",
     "défini quand le facteur de la table de comparaison est nul (NA)."),
+  # Fermeture déclarée d'une table de comparaison (#529 ; ADR 0024, point 8.4 ;
+  # M917) : mention fixe dès qu'une fermeture est déclarée (élément
+  # etapes/comparaison/resultat/fermetures non NULL) ; puis, par ligne de
+  # fermetures, libellé « hypothèse de l'utilisateur », texte de la table
+  # embarquée, de la table importée (lecture de regulatory-approfondi,
+  # commentaire 7625843526 sur #529) ou de la table synthétique (reprise de
+  # #529, réponse de regulatory à Q1), choisi par lecture de la colonne statut,
+  # identifiant (clé et sexe lu), méthode, âges de raccordement et de fin lus
+  # dans l'élément (pièces comparaison_fermee_*). Caractères non ASCII en
+  # échappements (incident de 977a21a).
+  comparaison_fermee_r1 = paste(
+    "Lecture ferm\u00e9e d'une table de comparaison (lignes de lecture fermee de etapes/comparaison/resultat/qx,",
+    "ordre_synthese, facteurs, esperances et ecarts ; fermetures d\u00e9clar\u00e9es dans",
+    "etapes/comparaison/resultat/fermetures) : hypoth\u00e8se de l'utilisateur. Elle ne remplace pas, pour la",
+    "r\u00e8gle des rentes viag\u00e8res, la comparaison \u00e0 la table imprim\u00e9e sous R1, restitu\u00e9e sous la",
+    "lecture imprimee ; les q_x de la table y sont remplac\u00e9s \u00e0 partir de l'\u00e2ge de raccordement (colonne",
+    "etat_comparaison de etapes/comparaison/resultat/qx : remplacee, extrapolee, fin_de_table) ; aucune conjonction",
+    "n'est form\u00e9e sous la lecture fermee ; q = 1 y est \u00e9crit \u00e0",
+    "l'\u00e2ge de fin de table, sans marque R1."),
+  comparaison_fermee_1_embarquee = paste(
+    "Hypoth\u00e8se de l'utilisateur : fermeture d\u00e9clar\u00e9e de la table de comparaison "),
+  comparaison_fermee_1_importee = paste(
+    "Hypoth\u00e8se de l'utilisateur : fermeture d\u00e9clar\u00e9e de la table de comparaison import\u00e9e "),
+  comparaison_fermee_1_synthetique = paste(
+    "Hypoth\u00e8se de l'utilisateur : fermeture d\u00e9clar\u00e9e de la table de comparaison synth\u00e9tique "),
+  comparaison_fermee_methode = " (m\u00e9thode : ",
+  comparaison_fermee_raccordement = " ; \u00e2ge de raccordement : ",
+  comparaison_fermee_age_fin = " ; \u00e2ge de fin de table : ",
+  comparaison_fermee_2_embarquee = paste(
+    "), appliqu\u00e9e par l'outil sur d\u00e9claration de l'utilisateur. La table ainsi ferm\u00e9e n'est pas la",
+    "table telle qu'imprim\u00e9e au Journal officiel ; aucun texte ne pr\u00e9voit sa fermeture. Pour la r\u00e8gle des",
+    "rentes viag\u00e8res (A132-18, neuvi\u00e8me alin\u00e9a, et r\u00e8gles de m\u00eame objet de A223-8 du code de la",
+    "mutualit\u00e9 et de A932-3-11 du code de la s\u00e9curit\u00e9 sociale), la comparaison de r\u00e9f\u00e9rence reste",
+    "celle de la table telle qu'imprim\u00e9e, sous la convention R1, restitu\u00e9e par ailleurs ; la pr\u00e9sente",
+    "comparaison est un compl\u00e9ment informatif, non recommand\u00e9 pour cette r\u00e8gle."),
+  comparaison_fermee_2_importee = paste(
+    "), appliqu\u00e9e par l'outil sur d\u00e9claration de l'utilisateur ; la comparaison sous la convention R1 \u00e0",
+    "la table telle qu'import\u00e9e est restitu\u00e9e par ailleurs."),
+  comparaison_fermee_2_synthetique = paste(
+    "), appliqu\u00e9e par l'outil sur d\u00e9claration de l'utilisateur ; la comparaison sous la convention R1 \u00e0",
+    "la table synth\u00e9tique telle que re\u00e7ue est restitu\u00e9e par ailleurs."),
   # Section validite_usage (E3.8 ; ADR 0023, point 8.3 ; M888 ; #523) :
   # mention informative écrite si et seulement si
   # fiche/validite_usage/mention_l111_7 vaut TRUE, et aucune autre ; texte
@@ -2772,6 +2818,46 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "construite par l'outil, calcul\u00e9s sur les l normalis\u00e9s \u00e0 1 \u00e0 l'\u00e2ge de d\u00e9part : il ne fixe que",
     "l'\u00e9chelle des l_x restitu\u00e9s (colonnes lx_avant_arrondi et lx de",
     "etapes/table_unique/resultat/valeurs_combinees)."),
+  # Effet de structure (#485 ; ADR 0024, points 7.4 et 10.3) : mention de
+  # l'effet sur le portefeuille observé, toujours sous la combinaison (texte
+  # d'actuary, reprise de #485, Q6) ; mention de la structure déclarée (texte
+  # de regulatory-approfondi, 7625844362, corrigé (septième alinéa ; R_x, G)),
+  # choisie par lecture de etapes/table_unique/resultat/effet_structure_valeur
+  # (non NULL) ; mention de la troncature (tables non fermées, convention R1),
+  # choisie par etapes/table_unique/resultat/effet_structure_valeur/troncature ;
+  # mention de la combinaison en q_x, choisie par
+  # etapes/table_unique/parametres/regle (textes d'actuary, reprise de #485).
+  table_unique_effet_structure = paste(
+    "Effet de structure sur le portefeuille observ\u00e9",
+    "(etapes/table_unique/resultat/effet_structure_attendus et effet_structure_attendus_ages) : mesure",
+    "informative, sans intervalle ni verdict. Rapport des attendus A^U / A^S sur l'exposition centrale du",
+    "portefeuille observ\u00e9, calcul\u00e9s avec la table unique construite par l'outil (A^U) et avec les tables",
+    "finales par sexe (A^S), global et par \u00e2ge, hors des \u00e2ges exclus (\u00e2ge absent de l'une des trois",
+    "tables, ou q = 1 dans l'une d'elles), dont les \u00e9v\u00e9nements sont restitu\u00e9s \u00e0 part. Un rapport",
+    "sup\u00e9rieur \u00e0 1 signifie que la table unique attribue au portefeuille observ\u00e9 plus de d\u00e9c\u00e8s que les",
+    "tables par sexe. \u00c0 chaque \u00e2ge, il est voisin de 1 quand la part observ\u00e9e des hommes (part_observee)",
+    "est voisine de la part implicite \u03c0_x, et s'en \u00e9carte avec elles. Ce n'est pas un test d'ajustement :",
+    "les deux attendus portent sur des tables estim\u00e9es. Il est mesur\u00e9 avant marge : il porte sur la",
+    "combinaison des tables finales par sexe, non sur la marge que le plan d\u00e9clare \u00e9ventuellement apr\u00e8s",
+    "l'\u00e9tape table_unique."),
+  table_unique_effet_structure_valeur = paste(
+    "Mesure informative, sans verdict : rapport des valeurs actuelles (R_x par \u00e2ge, G global) calcul\u00e9es",
+    "avec la table unique construite par l'outil et avec les tables finales par sexe, sous la structure",
+    "par sexe d\u00e9clar\u00e9e (provenance : etapes/table_unique/resultat/effet_structure_valeur, colonne",
+    "structure_provenance). Aucun texte n'impose cette mesure ni n'en fixe la forme ; elle ne constitue",
+    "ni le contr\u00f4le de la r\u00e8gle des rentes viag\u00e8res (A132-18, neuvi\u00e8me alin\u00e9a) ni celui de la r\u00e8gle de la",
+    "table unique (A132-18, septi\u00e8me alin\u00e9a). Elle ne fixe ni primes ni prestations."),
+  table_unique_effet_structure_troncature = paste(
+    "Les tables ne sont pas ferm\u00e9es : les facteurs de l'effet de structure sont ceux de rentes",
+    "temporaires jusqu'\u00e0 l'\u00e2ge qui suit le dernier \u00e2ge de la table (convention R1), non de rentes",
+    "viag\u00e8res ; la survie \u00e0 cet \u00e2ge est restitu\u00e9e par table et par \u00e2ge d\u00e9clar\u00e9",
+    "(etapes/table_unique/resultat/effet_structure_valeur_ages, colonnes survie_derniere_*). Le rapport",
+    "mesure l'effet de structure sur ces rentes temporaires."),
+  table_unique_effet_structure_qx = paste(
+    "Sous la combinaison en q_x, la table unique n'est pas le m\u00e9lange des survies par sexe, et la part",
+    "implicite des hommes vaut le poids w \u00e0 tout \u00e2ge : le rapport des valeurs actuelles s'\u00e9carte de 1",
+    "m\u00eame quand la structure d\u00e9clar\u00e9e \u00e9gale ce poids ; il mesure alors ensemble la r\u00e8gle de combinaison",
+    "et la structure d\u00e9clar\u00e9e."),
   # Section etape_table_unique sous la voie B (#491 ; ADR 0022, point 8.2) :
   # variante de la voie B, visée par regulatory-approfondi (M808, point 15.2),
   # mot pour mot ; rappel fixe de la voie B (spécification d'actuary, § 3,
@@ -2806,6 +2892,57 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Les tests de fid\u00e9lit\u00e9 aux observations de l'\u00e9tape validation ne couvrent pas la zone ferm\u00e9e ; l'\u00e9tape",
     "fermeture en restitue les observations, sans verdict ; la table construite, que lit la validation, n'est",
     "pas modifi\u00e9e."),
+  # Étape marge (#530 ; ADR 0024, points 6.3, 10.1 à 10.3) : mention fixe
+  # marge_usage (texte de l'arbitrage d'actuary-approfondi, commentaire
+  # 7626722408, M919), dans la section etape_marge dès que l'étape est au plan,
+  # aux mêmes octets quels que soient l'usage et les facteurs ; règle de
+  # l'échelle (choisie par lecture de etapes/marge/parametres/echelle) ;
+  # convention R1 (une table à l'état non_fermee_convention_r1) ; mention de
+  # la table après marge (section table_finale) et mention d'ordre de la
+  # section etape_coherence_regularite (table/marge non NULL). Textes en
+  # échappements (incident de 977a21a) ; textes autres que marge_usage à viser
+  # par actuary.
+  marge_usage = paste(
+    "Marge et usage d\u00e9clar\u00e9. La marge est une convention de l'utilisateur, d\u00e9clar\u00e9e",
+    "dans le plan ; l'outil ne juge pas si elle convient \u00e0 l'emploi de la table : cette",
+    "appr\u00e9ciation incombe \u00e0 l'utilisateur de la table et, pour une table certifi\u00e9e, au",
+    "certificateur. L'outil ne rapproche la marge que de l'usage d\u00e9clar\u00e9",
+    "(fiche/validite_usage/usage_declare) : un avertissement de code marge_usage_best_estimate est",
+    "inscrit si et seulement si la marge n'est pas neutre et que l'usage d\u00e9clar\u00e9 comprend le",
+    "best estimate. Quand l'usage d\u00e9clar\u00e9 est vide (\u00ab non d\u00e9clar\u00e9 \u00bb), ce",
+    "rapprochement n'a pas d'objet : aucun avertissement n'est inscrit, et son absence ne dit rien de",
+    "l'emploi de la table."),
+  marge_echelle_qx = paste(
+    "\u00c9chelle qx : q'_x = min(k q_x, 1), un facteur k d\u00e9clar\u00e9 par table de la table finale,",
+    "uniforme sur tous ses \u00e2ges, zone ferm\u00e9e comprise. R\u00e8gle plafonnement_un : un \u00e2ge",
+    "o\u00f9 k q_x atteint ou d\u00e9passe 1, en double pr\u00e9cision, prend q'_x = 1 (\u00e9tat de",
+    "marge plafonnee ; nombre et bornes de ces \u00e2ges dans etapes/marge/resultat/tables et",
+    "table/marge), sans refus ni avertissement ; q_x = 1 est conserv\u00e9 (\u00e9tat un_conserve) ; k =",
+    "1 rend la table \u00e0 l'identique, par copie (\u00e9tat inchangee)."),
+  marge_echelle_intensite = paste(
+    "\u00c9chelle intensite : m'_x = k m_x, soit q'_x = 1 \u2212 (1 \u2212 q_x)^k, calcul\u00e9",
+    "\u2212expm1(k log1p(\u2212q_x)), un facteur k d\u00e9clar\u00e9 par table de la table finale,",
+    "uniforme sur tous ses \u00e2ges, zone ferm\u00e9e comprise ; aucun plafonnement n'est",
+    "n\u00e9cessaire. q_x = 1 est conserv\u00e9 (\u00e9tat un_conserve) ; un q'_x \u00e9gal \u00e0 1 par",
+    "arrondi en double pr\u00e9cision prend l'\u00e9tat arrondie_un et donne lieu \u00e0 l'avertissement",
+    "marge_qx_arrondi_un ; k = 1 rend la table \u00e0 l'identique, par copie (\u00e9tat inchangee)."),
+  marge_r1 = paste(
+    "Table non ferm\u00e9e (etapes/marge/resultat/tables, colonne etat_table) : esp\u00e9rances de vie et",
+    "facteurs de rente lus sous la convention R1 (somme arr\u00eat\u00e9e au dernier \u00e2ge \u00e0",
+    "valeur, q tenu pour 1 au-del\u00e0), avant comme apr\u00e8s la marge ; la survie au dernier \u00e2ge",
+    "\u00e0 valeur (survie_derniere_avant, survie_derniere_apres) mesure la troncature."),
+  table_apres_marge = paste(
+    "Table apr\u00e8s marge : les valeurs de table/valeurs sont celles de la table apr\u00e8s la marge",
+    "d\u00e9clar\u00e9e (table/marge : \u00e9chelle, facteur de marge, provenance et \u00e2ges",
+    "port\u00e9s \u00e0 1, par table) ; la colonne etat dit d'o\u00f9 vient la valeur avant marge ; table/zone_fermee",
+    "d\u00e9crit la fermeture de la table avant marge. La table avant marge et l'effet de la marge sont",
+    "restitu\u00e9s dans la section \u00c9tape marge (etapes/marge)."),
+  coherence_marge = paste(
+    "Marge au plan (table/marge) : les natures finale et unique de cette \u00e9tape portent sur la table",
+    "avant marge. L'ordre entre segments (Lignes directrices, chap. 4, II.3) est \u00e9valu\u00e9 sur la",
+    "table avant marge ; sous des facteurs \u00e9gaux, il est conserv\u00e9 au sens large apr\u00e8s la",
+    "marge, des \u00e9galit\u00e9s \u00e9tant possibles aux \u00e2ges port\u00e9s \u00e0 1 ; sous des",
+    "facteurs diff\u00e9rents, une inversion est possible apr\u00e8s la marge."),
   largeur = "Largeur des intervalles : non produite par cette version.",
   racine_absente = "absent de l'objet",
   structure_seule = "non reproduites (volume croissant avec la base)",
@@ -3331,7 +3468,11 @@ corps_section <- function(x, k, m) {
       # la voie lue dans l'objet (etapes/table_unique/parametres/voie), sans
       # calcul ; sous la combinaison : (M-a), (h4) si l'étape fermeture est
       # au plan, puis, sous arrondi = aucun, la mention de l'effectif de
-      # départ ; sous la population
+      # départ, puis celle de l'effet de structure (#485), toujours, et celle
+      # de la structure déclarée si etapes/table_unique/resultat/
+      # effet_structure_valeur n'est pas NULL, suivie, selon l'objet, de celle
+      # de la troncature (colonne troncature) et de celle de la combinaison en
+      # q_x (parametres/regle) ; sous la population
       # regroupée (#491) : variante de la voie B, rappel fixe, puis, selon
       # l'état lu dans l'objet (etapes/table_unique/resultat/etat_structure_sexe),
       # la mention « structure par sexe non mesurable » et celle du niveau sans
@@ -3343,7 +3484,15 @@ corps_section <- function(x, k, m) {
       mentions <- switch(if (is.character(voie) && length(voie) == 1L && !is.na(voie)) voie else "",
         combinaison = c(paragraphe(m[["table_unique_mention_a"]]),
                         if ("fermeture" %in% etapes) paragraphe(m[["table_unique_par_sexe"]]),
-                        if (identical(lire_champ(pt, "arrondi"), "aucun")) paragraphe(m[["table_unique_effectif_sans_effet"]])),
+                        if (identical(lire_champ(pt, "arrondi"), "aucun")) paragraphe(m[["table_unique_effectif_sans_effet"]]),
+                        paragraphe(m[["table_unique_effet_structure"]]),
+                        if (!is.null(esv <- lire_chemin(x, c("etapes", "table_unique", "resultat",
+                                                              "effet_structure_valeur"))$valeur))
+                          c(paragraphe(m[["table_unique_effet_structure_valeur"]]),
+                            if (any(lire_champ(esv, "troncature") %in% TRUE))
+                              paragraphe(m[["table_unique_effet_structure_troncature"]]),
+                            if (identical(lire_champ(pt, "regle"), "combinaison_qx"))
+                              paragraphe(m[["table_unique_effet_structure_qx"]]))),
         population_regroupee = c(
           paragraphe(m[["table_unique_mention_b"]]), paragraphe(m[["table_unique_rappel_b"]]),
           if (identical(lire_chemin(x, c("etapes", "table_unique", "resultat", "etat_structure_sexe"))$valeur,
@@ -3355,6 +3504,23 @@ corps_section <- function(x, k, m) {
         stop("corps_section() : voie de la table unique sans mentions (erreur de programmation).", call. = FALSE))
       return(c(mentions, lignes_racines(x, racines, m)))
     }
+    if (identical(e, "marge")) {
+      # Étape marge (#530 ; ADR 0024, points 6.3 et 10.1) : mention fixe
+      # marge_usage, toujours, aux mêmes octets quels que soient l'usage et
+      # les facteurs ; règle de l'échelle lue dans
+      # etapes/marge/parametres/echelle (une échelle sans mention est une
+      # erreur de programmation) ; convention R1 si une valeur de
+      # etapes/marge/resultat/tables/etat_table dit une table non fermée.
+      # Lecture de valeurs, aucun calcul.
+      echelle <- lire_chemin(x, c("etapes", "marge", "parametres", "echelle"))$valeur
+      regle <- switch(if (is.character(echelle) && length(echelle) == 1L && !is.na(echelle)) echelle else "",
+        qx = m[["marge_echelle_qx"]], intensite = m[["marge_echelle_intensite"]],
+        stop("corps_section() : \u00e9chelle de la marge sans mention (erreur de programmation).", call. = FALSE))
+      r1 <- any(lire_chemin(x, c("etapes", "marge", "resultat", "tables", "etat_table"))$valeur %in%
+                  "non_fermee_convention_r1")
+      return(c(paragraphe(m[["marge_usage"]]), paragraphe(regle), if (r1) paragraphe(m[["marge_r1"]]),
+               lignes_racines(x, racines, m)))
+    }
     if (identical(e, "homogeneite")) {
       # Étape homogeneite : mention fixe (#168, spécification, § 6), puis
       # mention d'unité contrat sous la même condition que l'étape validation.
@@ -3365,8 +3531,11 @@ corps_section <- function(x, k, m) {
     if (identical(e, "coherence_regularite")) {
       # Étape coherence_regularite : mentions fixes (#144, spécification de
       # forme, § 3), sans mention d'unité (aucune observation lue).
+      # Sous l'étape marge (#530 ; ADR 0024, point 10.3) : mention d'ordre,
+      # choisie par lecture de table/marge (non NULL).
+      marge <- !is.null(lire_chemin(x, c("table", "marge"))$valeur)
       return(c(paragraphe(m[["coherence_portee"]]), paragraphe(m[["coherence_comparaison"]]),
-               paragraphe(m[["coherence_convention"]]),
+               paragraphe(m[["coherence_convention"]]), if (marge) paragraphe(m[["coherence_marge"]]),
                lignes_racines(x, racines, m)))
     }
     if (identical(e, "comparaison")) return(c(mentions_comparaison(x, m), lignes_racines(x, racines, m)))
@@ -3472,14 +3641,43 @@ mentions_comparaison <- function(x, m) {
     unlist(lapply(rentes, function(k) { t <- texte_viagere(k); if (!is.null(t)) ligne(k, t) }), use.names = FALSE),
     unlist(lapply(non_appliques, function(k) ligne(k, m[["comparaison_decalages_non_appliques"]])), use.names = FALSE),
     unlist(lapply(autre_sexe, function(k) ligne(k, texte_sexe(k))), use.names = FALSE),
+    mentions_fermetures_comparaison(r, m),
     paragraphe(m[["comparaison_statuts"]]))
+}
+
+# Mentions des fermetures déclarées des tables de comparaison (#529 ; ADR
+# 0024, point 8.4 ; M917), par lecture de etapes/comparaison/resultat/
+# fermetures (`r` : resultat de l'étape) : rien si l'élément est NULL ; sinon
+# la mention fixe comparaison_fermee_r1, puis, par ligne de l'élément, dans
+# son ordre, le libellé « hypothèse de l'utilisateur » de la table embarquée,
+# importée ou synthétique (colonne statut ; toute autre valeur est une erreur
+# de programmation, aucune branche par défaut), qui cite la clé, le
+# sexe lu, la méthode, l'âge de raccordement et l'âge de fin de table de la
+# ligne, écrits par texte_valeurs() ; aucun calcul.
+mentions_fermetures_comparaison <- function(r, m) {
+  f <- lire_champ(r, "fermetures")
+  if (is.null(f)) return(character(0))
+  ch <- "etapes/comparaison/resultat/fermetures"
+  val <- function(col, k) texte_valeurs(.subset2(f, col)[k], joindre_chemin(ch, col))$texte
+  lignes <- vapply(seq_len(.row_names_info(f, 2L)), function(k) {
+    statut <- .subset2(f, "statut")[k]
+    if (!(statut %in% c("embarquee", "importee", "synthetique")))
+      stop("mentions_fermetures_comparaison() : statut de table sans mention (erreur de programmation).", call. = FALSE)
+    paragraphe(m[[paste0("comparaison_fermee_1_", statut)]], val("table", k),
+               m[["comparaison_ligne_sexe"]], val("sexe_table", k), m[["comparaison_fermee_methode"]],
+               val("methode", k), m[["comparaison_fermee_raccordement"]], val("age_raccordement", k),
+               m[["comparaison_fermee_age_fin"]], val("age_fin_table", k),
+               m[[paste0("comparaison_fermee_2_", statut)]])
+  }, "")
+  c(paragraphe(m[["comparaison_fermee_r1"]]), lignes)
 }
 
 # Corps de la section table_finale (#430 ; ADR 0020, points 11.2 et 11.3) :
 # table NULL : mention table_finale_absente ; sans zone fermée : mention de la
 # table non fermée ; avec zone fermée : par segment (ligne de
 # table/zone_fermee), mention de zone fermée (A9, ensembles vides compris)
-# puis phrase neutre (H) ; puis les racines. La mention des comparaisons
+# puis phrase neutre (H) ; sous l'étape marge (table/marge non NULL ; #530),
+# mention table_apres_marge ; puis les racines. La mention des comparaisons
 # « non produites » est retirée par #524 (ADR 0023, point 8.2) : la section
 # etape_comparaison les restitue ou dit « non demandée par le plan ». Valeurs lues dans table/zone_fermee, écrites par l'écrivain
 # (texte_valeurs()), échappées par paragraphe() ; aucun calcul.
@@ -3524,7 +3722,10 @@ corps_table_finale <- function(x, racines, m) {
                    ecrit("age_fin_table", i), m[["hypothese_4"]]))
     }), use.names = FALSE)
   }
-  c(mentions, lignes_racines(x, racines, m))
+  # Table après marge (#530 ; ADR 0024, point 10.2) : mention fixe, choisie
+  # par lecture de table/marge (non NULL), après les mentions de zone fermée.
+  apres_marge <- if (!is.null(lire_champ(tb, "marge"))) paragraphe(m[["table_apres_marge"]])
+  c(mentions, apres_marge, lignes_racines(x, racines, m))
 }
 
 # Relation de l'étape validation lue dans l'objet : la chaîne si elle est

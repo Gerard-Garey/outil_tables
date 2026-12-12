@@ -908,7 +908,7 @@ TE_26 <- table_reference(data.frame(age = 0:120, sexe = "ensemble",
 p26b <- plan_ie(character(0), periode = PER_26, brut = TRUE)
 p26b$etapes$importance_exclusions <- NULL
 p26b$etapes$positionnement <- list(methode = "smr", table_reference = "tv", plage_ages = c(20, 90), niveau = 0.95)
-p26b$etapes$table_unique <- list(voie = "population_regroupee", niveau = 0.95)
+p26b$etapes$table_unique <- list(voie = "population_regroupee", niveau = 0.95, effet_structure = "aucune")
 x26b <- construire_table(s26, ROLES_SIM, p26b, tables_reference = list(tv = TE_26))
 verifier("#484 (E-2) scénario informatif (identité avec T3) : voie B, rôle sexe déclaré, lignes sans sexe gardées (exposition identical() au jeu propre) ; O des lignes sans sexe = D_e de T3 (1 105), A = A de T3 à 1e-12 près en relatif (ordre des sommes), O/A = SMR et bornes exactes de T3 à 1e-12 près ; borne inférieure > 1 : absence informative détectée ; part des lignes sans sexe 0,48 dans les décès contre 0,029 dans l'exposition (constat de simulation, graine fixée) (mutation : comparateur pris sur toutes les lignes)", {
   i <- x26b$etapes$table_unique$resultat$informativite_sexe

@@ -465,14 +465,15 @@ verifier("catalogue des recettes, (4b) : ligne stocks_successifs (§ 3 : type_li
     identical(CAT$motifs_ligne[[k]], tablexp:::MOTIFS_LIGNES_STOCKS) &&
     identical(CAT$motifs_unite[[k]], tablexp:::MOTIFS_UNITE_STOCKS)
 })
-verifier("matrice, (4b) : lignes stocks_successifs (§ 8 : tout admis, lissage compris, sauf importance_exclusions, motif importance_exclusions_stocks ; coherence_regularite admise, #144 ; fermeture admise, #430 ; table_unique admise, #450 ; comparaison admise, #524 ; valeur écrite à la main)", {
+verifier("matrice, (4b) : lignes stocks_successifs (§ 8 : tout admis, lissage compris, sauf importance_exclusions, motif importance_exclusions_stocks ; coherence_regularite admise, #144 ; fermeture admise, #430 ; table_unique admise, #450 ; marge admise, #530 ; comparaison admise, #524 ; valeur écrite à la main)", {
   m <- MAT[MAT$recette == "stocks_successifs", -1L]; rownames(m) <- NULL
   identical(m, data.frame(
     etape = c("donnees", "exposition", "brut", "brut", "brut", "brut", "lissage", "positionnement", "fermeture",
-              "table_unique", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison"),
-    estimateur = c(NA, NA, NA, "poisson", "binomial", "kaplan_meier", rep(NA, 9L)),
-    admis = c(rep("oui", 13L), "non", "oui"), role_requis = NA_character_,
-    motif = c(rep(NA_character_, 13L), "importance_exclusions_stocks", NA), stringsAsFactors = FALSE))
+              "table_unique", "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions",
+              "comparaison"),
+    estimateur = c(NA, NA, NA, "poisson", "binomial", "kaplan_meier", rep(NA, 10L)),
+    admis = c(rep("oui", 14L), "non", "oui"), role_requis = NA_character_,
+    motif = c(rep(NA_character_, 14L), "importance_exclusions_stocks", NA), stringsAsFactors = FALSE))
 })
 verifier("deduire_recette(), (4b) : rôles des stocks -> recette stocks_successifs, convention native dernier_anniversaire, rôles employés, seam fenetres, motifs ligne puis unité (valeur écrite à la main)", {
   r <- tablexp:::deduire_recette(RS)

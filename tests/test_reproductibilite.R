@@ -555,7 +555,166 @@ CHEMINS_199 <- list(
 # sur 88587f6, le 11/12/2026 ; M902) ; COLONNES_524F1, transition_524f1(),
 # controle_valeurs_524f1() et en_transition_524f1() retirées. Les valeurs que
 # la garde exigeait sont désormais comparées aux références régénérées.
-TRANSITIONS_EN_COURS <- list()
+# Transition #530 (B59, claude/marge, étape (1) ; ADR 0024, points 3.4 et 13.1 ;
+# M923, B (a)) : septième élément `marge` de x$table, NULL sous un plan sans
+# l'étape marge, sur les douze références qui portent une table (R10, R13, R15
+# à R24), table seule : table/@noms, « marge » ajouté après « zone_fermee » ;
+# ajout de la ligne table/marge (NULL, longueur 0). Vecteur @noms lu dans la
+# référence commitée de chaque plan (une transition par plan) ; forme de la
+# référence contrôlée. Aucune table finale, aucun verdict, aucune autre
+# grandeur (ADR 0024, point 13.1) ; l'empreinte du résultat n'est pas comparée
+# (jeton, ADR 0009). Les douze références sans table (table NULL) ne changent
+# pas. Close par l'étape de références unique (R) de B59, avec
+# transition_530().
+transition_530 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  noms <- ref[["table/@noms"]]
+  if (!identical(noms, c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee")))
+    stop(sprintf("transition_530(%s) : forme de la référence inattendue", id))
+  list(issue = "#530", plans = id, changements = list(
+    list(chemin = "table/@noms", nature = "valeur de chaîne", valeurs = c(noms, "marge")),
+    list(chemin = "table/marge", nature = "ajout", type = "NULL", longueur = 0)))
+}
+PLANS_TABLE_530 <- sprintf("R%d", c(10L, 13L, 15:24))
+# Transition #529 (B59, claude/marge, étape (3) ; ADR 0024, points 8.1, 8.4,
+# 12.2 et 13.1 ; M917, M923 E (a)) : fermeture déclarée d'une table de
+# comparaison, sur les deux références qui portent l'étape comparaison (R23,
+# R24), structure seule, sous le gouvernant requis declaré « aucune » :
+# plan (fiche/plan/etapes/comparaison) et paramètres de l'étape
+# (etapes/comparaison/parametres) : methode_fermeture_comparaison ajouté
+# après durees ; resultat : élément fermetures (NULL) ajouté après decalages ;
+# colonne de clé lecture ajoutée après decalages dans qx, ordre_synthese,
+# facteurs, esperances et ecarts (imprimee, NA sous le porteur
+# table_experience) ; colonne etat_comparaison ajoutée après age_lu dans qx
+# (imprimee aux âges à valeur, NA sinon et sous la conjonction) ; colonne
+# lue_fermee (FALSE) ajoutée après lecture dans tables. Vecteurs @noms et
+# @colonnes lus dans la référence commitée, insertion contrôlée ; aucune
+# valeur existante, aucun verdict. Reprise P1 (décisions du mainteneur du
+# 12/12/2026, D-A2, D-A3, D-A6), renommages sans changement de valeur :
+# colonne lecture de tables renommée regle_lecture_imprimee (même position ;
+# retrait de tables/lecture, ajout de tables/regle_lecture_imprimee, valeurs
+# identical() à celles de la référence : garde #529) ; colonne age_fin_table
+# de facteurs renommée age_fin_cellules (même position ; retrait et ajout,
+# valeurs identical() : garde #529) ; statuts : ligne lecture_fermee
+# toujours présente, ajoutée après les six lignes de la référence (texte lu
+# dans le package ; les six lignes d'avant inchangées par construction de
+# l'ajout). L'empreinte du résultat n'est pas comparée (jeton, ADR 0009).
+# Close par l'étape de références unique (R) de B59, avec transition_529().
+transition_529 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  inserer <- function(chemin, apres, nouveau) {
+    v <- ref[[chemin]]
+    k <- match(apres, v)
+    if (is.na(k) || nouveau %in% v) stop(sprintf("transition_529(%s) : forme de la référence inattendue (%s)", id, chemin))
+    list(chemin = chemin, nature = "valeur de chaîne", valeurs = append(v, nouveau, after = k))
+  }
+  r <- "etapes/comparaison/resultat/"
+  lignes <- function(el) ref[[paste0(r, el, "/@lignes")]]
+  ajout <- function(chemin, type, longueur) list(chemin = chemin, nature = "ajout", type = type, longueur = longueur)
+  retrait <- function(chemin, type, longueur) list(chemin = chemin, nature = "retrait", type = type, longueur = longueur)
+  renommer <- function(ch, ancien, nouveau) {
+    k <- match(ancien, ch$valeurs)
+    if (is.na(k) || nouveau %in% ch$valeurs) stop(sprintf("transition_529(%s) : forme de la référence inattendue (%s)", id, ch$chemin))
+    ch$valeurs[k] <- nouveau
+    ch
+  }
+  s <- paste0(r, "statuts/")
+  st <- rbind(tablexp:::STATUTS_COMPARAISON, tablexp:::STATUT_LECTURE_FERMEE)
+  if (!identical(ref[[paste0(s, "grandeur")]], tablexp:::STATUTS_COMPARAISON$grandeur))
+    stop(sprintf("transition_529(%s) : statuts de la référence inattendus", id))
+  ch <- list(
+    inserer("fiche/plan/etapes/comparaison/@noms", "durees", "methode_fermeture_comparaison"),
+    ajout("fiche/plan/etapes/comparaison/methode_fermeture_comparaison", "character", 1),
+    inserer("etapes/comparaison/parametres/@noms", "durees", "methode_fermeture_comparaison"),
+    ajout("etapes/comparaison/parametres/methode_fermeture_comparaison", "character", 1),
+    inserer(paste0(r, "@noms"), "decalages", "fermetures"),
+    ajout(paste0(r, "fermetures"), "NULL", 0),
+    renommer(inserer(paste0(r, "tables/@colonnes"), "lecture", "lue_fermee"), "lecture", "regle_lecture_imprimee"),
+    retrait(paste0(r, "tables/lecture"), "character", lignes("tables")),
+    ajout(paste0(r, "tables/regle_lecture_imprimee"), "character", lignes("tables")),
+    ajout(paste0(r, "tables/lue_fermee"), "logical", lignes("tables")),
+    list(chemin = paste0(s, "@lignes"), nature = "valeur", valeurs = nrow(st)),
+    list(chemin = paste0(s, "grandeur"), nature = "valeur de chaîne", valeurs = st$grandeur),
+    list(chemin = paste0(s, "statut"), nature = "valeur de chaîne", valeurs = c(ref[[paste0(s, "statut")]], st$statut[nrow(st)])))
+  for (el in c("qx", "ordre_synthese", "facteurs", "esperances", "ecarts")) {
+    col <- inserer(paste0(r, el, "/@colonnes"), "decalages", "lecture")
+    if (el == "qx") col$valeurs <- append(col$valeurs, "etat_comparaison", after = match("age_lu", col$valeurs))
+    if (el == "facteurs") {
+      col <- renommer(col, "age_fin_table", "age_fin_cellules")
+      ch <- c(ch, list(retrait(paste0(r, "facteurs/age_fin_table"), "integer", lignes("facteurs")),
+                       ajout(paste0(r, "facteurs/age_fin_cellules"), "integer", lignes("facteurs"))))
+    }
+    ch <- c(ch, list(col, ajout(paste0(r, el, "/lecture"), "character", lignes(el))))
+    if (el == "qx") ch <- c(ch, list(ajout(paste0(r, "qx/etat_comparaison"), "character", lignes("qx"))))
+  }
+  list(issue = "#529", plans = id, changements = ch)
+}
+PLANS_COMPARAISON_529 <- c("R23", "R24")
+# Transition #485 (B59, claude/marge, étape (4) ; ADR 0024, points 7.2, 7.3,
+# 12.2, 13.1 et 16 ; M918, M923 E (a), M928) : effet de structure A^U / A^S,
+# sur les deux références qui portent l'étape table_unique, sous le
+# gouvernant requis déclaré « aucune ». R21 (combinaison) et R22 (population
+# regroupée) : plan (fiche/plan/etapes/table_unique) : effet_structure ajouté
+# après le dernier paramètre (arrondi, niveau). R21 seul : resultat de l'étape,
+# quatre noms ajoutés après part_observee ; effet_structure_attendus (une
+# ligne) et effet_structure_attendus_ages (une ligne par âge de la table
+# d'exposition) ajoutés, colonne par colonne, types et longueurs déclarés
+# (valeurs : garde #485 ci-dessous et tableau avant / après) ;
+# effet_structure_valeur et effet_structure_valeur_ages NULL ; statuts de
+# l'étape : lignes effet_structure_attendus et effet_structure_valeur
+# insérées avant intervalle (ADR 0024, point 16 ; textes lus dans le package,
+# les huit lignes d'avant inchangées par construction de l'insertion). R22 :
+# resultat et statuts inchangés (voie B). Vecteurs @noms, @colonnes et
+# statuts lus dans la référence commitée, insertion contrôlée ; aucune valeur
+# existante, aucune table finale, aucun verdict. L'empreinte du résultat n'est
+# pas comparée (jeton, ADR 0009). Close par l'étape de références unique (R)
+# de B59, avec transition_485().
+transition_485 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  inserer <- function(chemin, apres, nouveau) {
+    v <- ref[[chemin]]
+    k <- match(apres, v)
+    if (is.na(k) || any(nouveau %in% v)) stop(sprintf("transition_485(%s) : forme de la référence inattendue (%s)", id, chemin))
+    list(chemin = chemin, nature = "valeur de chaîne", valeurs = append(v, nouveau, after = k))
+  }
+  ajout <- function(chemin, type, longueur) list(chemin = chemin, nature = "ajout", type = type, longueur = longueur)
+  f <- "fiche/plan/etapes/table_unique/"
+  dernier <- ref[[paste0(f, "@noms")]][length(ref[[paste0(f, "@noms")]])]
+  ch <- list(inserer(paste0(f, "@noms"), dernier, "effet_structure"), ajout(paste0(f, "effet_structure"), "character", 1))
+  if (id == "R21") {
+    r <- "etapes/table_unique/resultat/"
+    s <- "etapes/table_unique/parametres/statuts/"
+    st <- tablexp:::texte_moteur(tablexp:::STATUTS_TABLE_UNIQUE)
+    nouveaux <- c("effet_structure_attendus", "effet_structure_valeur")
+    if (!identical(ref[[paste0(s, "grandeur")]], setdiff(st$grandeur, nouveaux)))
+      stop(sprintf("transition_485(%s) : statuts de la référence inattendus", id))
+    k <- match(nouveaux, st$grandeur)
+    n_ages <- length(unique(ref[["etapes/exposition/resultat/exposition/age"]]))
+    colonnes <- function(el, types, n) {
+      c(list(ajout(paste0(r, el, "/@colonnes"), "character", length(types)), ajout(paste0(r, el, "/@lignes"), "integer", 1)),
+        lapply(names(types), function(cn) ajout(paste0(r, el, "/", cn), types[[cn]], n)))
+    }
+    ch <- c(ch, list(
+      inserer(paste0(r, "@noms"), "part_observee", c("effet_structure_attendus", "effet_structure_attendus_ages",
+                                                    "effet_structure_valeur", "effet_structure_valeur_ages")),
+      ajout(paste0(r, "effet_structure_valeur"), "NULL", 0), ajout(paste0(r, "effet_structure_valeur_ages"), "NULL", 0),
+      list(chemin = paste0(s, "@lignes"), nature = "valeur", valeurs = nrow(st)),
+      list(chemin = paste0(s, "grandeur"), nature = "valeur de chaîne", valeurs = st$grandeur),
+      list(chemin = paste0(s, "statut"), nature = "valeur de chaîne",
+           valeurs = append(ref[[paste0(s, "statut")]], st$statut[k], after = k[1L] - 1L))),
+      colonnes("effet_structure_attendus",
+               c(transition = "character", evenements = "integer", ages_exclus = "integer",
+                 evenements_ages_exclus = "integer", attendus_unique = "double", attendus_par_sexe = "double",
+                 rapport_attendus = "double", etat = "character"), 1),
+      colonnes("effet_structure_attendus_ages",
+               c(transition = "character", age = "integer", evenements = "integer", attendus_unique = "double",
+                 attendus_par_sexe = "double", rapport_attendus = "double", etat = "character"), n_ages))
+  }
+  list(issue = "#485", plans = id, changements = ch)
+}
+PLANS_TABLE_UNIQUE_485 <- c("R21", "R22")
+TRANSITIONS_EN_COURS <- c(lapply(PLANS_TABLE_530, transition_530), lapply(PLANS_COMPARAISON_529, transition_529),
+                          lapply(PLANS_TABLE_UNIQUE_485, transition_485))
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
@@ -1235,15 +1394,29 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # 1e-12 (facteurs, survie_derniere, rapport, écart, espérances), 2 en
 # optimisation (qx_experience, qx/ecart) : 368 clés, exacte 127, 1e-14 40,
 # 1e-12 118, 1e-10 13, optimisation 70.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 368 clés dont 127 exactes, 40 à 1e-14, 118 à 1e-12, 13 à 1e-10, 70 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899))", {
+# #485 (B59, étape (4) ; ADR 0024, point 7.1) : six clés de table_unique/ en
+# optimisation (attendus et rapport de effet_structure_attendus(_ages), que
+# R21 porte sous « aucune » : règle de complétude), classe proposée, à
+# confirmer par actuary à l'étape (R) de B59 : 374 clés, exacte 127, 1e-14 40,
+# 1e-12 118, 1e-10 13, optimisation 76.
+# Étape P4 de B59 (#530, #529, #485 ; méthode d'actuary, handoff de B59, § 2 ;
+# tests/mesures/regle_absolue_permutation.R b59, 23 permutations et
+# perturbations à 1 ulp des plans provisoires de R25 à R27) : 65 clés ajoutées
+# avant la création de R25 à R27 (25 de marge/ et table/marge, 22 de
+# table_unique/, 18 de comparaison/ : 27 exactes, 1 à 1e-14, 28 à 1e-12, 2 à
+# 1e-10, 7 en optimisation) ; les six clés de #485 passent d'optimisation à
+# 1e-10 ; qx_comparaison passe d'exacte à 1e-12 (Q-A1), compensée par la garde
+# exacte des q imprimés (garde_qx_imprimes()) : 439 clés, exacte 153, 1e-14
+# 41, 1e-12 147, 1e-10 21, optimisation 77 (avis d'actuary).
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 439 clés dont 153 exactes, 41 à 1e-14, 147 à 1e-12, 21 à 1e-10, 77 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées ; P4 de B59 : 65 clés de R25 à R27, six clés de #485 à 1e-10, qx_comparaison à 1e-12)", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 127L, "1e-14" = 40L, "1e-12" = 118L, "1e-10" = 13L, optimisation = 70L)
+  attendu_ <- c(exacte = 153L, "1e-14" = 41L, "1e-12" = 147L, "1e-10" = 21L, optimisation = 77L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
-  else if (length(TOLERANCES) != 368L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
-    sprintf("%d clés (%s), au lieu de 368 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
+  else if (length(TOLERANCES) != 439L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
+    sprintf("%d clés (%s), au lieu de 439 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
             paste(names(attendu_), attendu_, collapse = ", "))
   else if (!all(TOLERANCES[paste0("coherence_regularite/resultat/regularite/", c("regularite", "r_estime", "regularite_r"))] == 1e-10))
     "coherence_regularite/resultat/regularite/{regularite, r_estime, regularite_r} : classe 1e-10 attendue"
@@ -1267,10 +1440,10 @@ verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 368 clés 
     "huit clés de #509 à 1e-12 et cinq à 1e-10 attendues (visa du mainteneur du 09/12/2026)"
   else if (!all(TOLERANCES[paste0("comparaison/resultat/", c("facteurs/facteur", "facteurs/survie_derniere",
              "ecarts/facteur_experience", "ecarts/facteur_comparaison", "ecarts/rapport", "ecarts/ecart",
-             "esperances/esperance_vie_abregee", "esperances/esperance_vie_complete"))] == 1e-12) ||
+             "esperances/esperance_vie_abregee", "esperances/esperance_vie_complete", "qx/qx_comparaison"))] == 1e-12) ||
            !all(TOLERANCES[paste0("comparaison/resultat/qx/", c("qx_experience", "ecart"))] == 1e-3) ||
-           !all(TOLERANCES[paste0("comparaison/resultat/", c("qx/qx_comparaison", "facteurs/taux", "ecarts/taux"))] == 0))
-    "comparaison/resultat/ : facteurs, espérances, survie_derniere, rapport et écart à 1e-12 (M899), qx_experience et qx/ecart en optimisation, qx_comparaison et taux exacts attendus"
+           !all(TOLERANCES[paste0("comparaison/resultat/", c("facteurs/taux", "ecarts/taux"))] == 0))
+    "comparaison/resultat/ : facteurs, espérances, survie_derniere, rapport et écart à 1e-12 (M899), qx_comparaison à 1e-12 (P4 de B59, Q-A1), qx_experience et qx/ecart en optimisation, taux exacts attendus"
   else TRUE
 })
 # Règle absolue à une échelle déclarée (ADR 0009, annotation du 26/11/2026,
@@ -1585,6 +1758,50 @@ for (p in plans_reference()) {
     Encoding(l) <- "UTF-8"
     identical(l[startsWith(l, "# rejeu : ")], paste0("# rejeu : ", tablexp:::TEXTE_REJEU_FICHE))
   })
+  # Garde exacte des q recopiés (étape P4 de B59, Q-A1 ; avis d'actuary) :
+  # comparaison/resultat/qx/qx_comparaison est en classe 1e-12 dans TOLERANCES ;
+  # ses lignes recopiées restent identical() à leur source
+  # (garde_qx_imprimes(), tests/reference/outils_reference.R) : lignes d'état
+  # imprimee (sous les deux lectures) au q de la table lue, lignes de
+  # conjonction à la ligne source de l'extremum. Décomptes exigés, comptés
+  # sans lire etat_comparaison (le critère de la garde) : lignes imprimee
+  # gardées = lignes de porteur table_comparaison à q fini sous la lecture
+  # imprimee, plus celles de la lecture fermee dont l'âge lu (age_lu, ou
+  # l'âge) est inférieur à l'âge de raccordement de la table fermée
+  # (élément fermetures) ; lignes de conjonction gardées = lignes de
+  # conjonction à q fini (1027 et 165 pour R23 et R24, remesurés ; 1324
+  # lignes imprimee sur le plan provisoire de R27). Témoins d'un ulp : sur une ligne
+  # de conjonction, puis sur sa ligne source seule, relevés. Plans qui portent
+  # l'étape comparaison (R23, R24).
+  if (!is.null(x_ref$etapes$comparaison))
+    verifier(sprintf("%s : garde exacte des q recopiés dans comparaison/resultat/qx (lignes imprimee au q de la table lue à age_lu, lignes de conjonction à leur ligne source ; décomptes ; témoins d'un ulp relevés) (qx_comparaison en 1e-12 ; étape P4 de B59, Q-A1)", id), {
+      q <- x_ref$etapes$comparaison$resultat$qx
+      tb <- tables_du_plan(p)
+      r <- garde_qx_imprimes(q, tb)
+      fe <- x_ref$etapes$comparaison$resultat$fermetures
+      a_lu <- ifelse(is.na(q$age_lu), q$age, q$age_lu)
+      x_r <- if (is.null(fe)) rep(NA_integer_, nrow(q))
+             else fe$age_raccordement[match(paste(q$table, q$sexe_table), paste(fe$table, fe$sexe_table))]
+      n_imp <- sum(q$porteur == "table_comparaison" & is.finite(q$qx_comparaison) &
+                   (q$lecture == "imprimee" | (q$lecture == "fermee" & a_lu < x_r) %in% TRUE))
+      conj <- which(q$porteur == "conjonction" & is.finite(q$qx_comparaison))
+      un_ulp <- function(i) { d <- q; d$qx_comparaison[i] <- d$qx_comparaison[i] * (1 + 2^-52); d }
+      if (!isTRUE(r)) return(r)
+      if (!identical(attr(r, "lignes"), n_imp) || n_imp == 0L)
+        return(sprintf("lignes imprimee gardées : %d au lieu de %d", attr(r, "lignes"), n_imp))
+      if (!identical(attr(r, "lignes_conjonction"), length(conj)))
+        return(sprintf("lignes de conjonction gardées : %d au lieu de %d", attr(r, "lignes_conjonction"), length(conj)))
+      if (!length(conj)) return("aucune ligne de conjonction à q fini (témoins sans objet)")
+      c1 <- conj[1L]
+      s1 <- which(q$porteur == "table_comparaison" & q$lecture == "imprimee" & q$comparaison == q$comparaison[c1] &
+                  q$age == q$age[c1] & q$table %in% q$table_extremum[c1] & q$sexe_table %in% q$sexe_table_extremum[c1] &
+                  q$decalages %in% q$decalages_extremum[c1] &
+                  ((is.na(q$generation) & is.na(q$generation[c1])) | q$generation %in% q$generation[c1]))
+      if (length(s1) != 1L) return(sprintf("témoin : %d ligne(s) source", length(s1)))
+      if (isTRUE(garde_qx_imprimes(un_ulp(c1), tb))) return("témoin : un ulp sur une ligne de conjonction non relevé")
+      if (isTRUE(garde_qx_imprimes(un_ulp(s1), tb))) return("témoin : un ulp sur la ligne source seule non relevé")
+      TRUE
+    })
   g <- tryCatch(aplatir_construction(x_ref), refus_reference = function(e) e)
   verifier(sprintf("%s : aplatissement sans refus d'écriture", id),
            if (inherits(g, "refus_reference")) conditionMessage(g) else TRUE)
@@ -1799,6 +2016,83 @@ for (p in plans_reference()) {
       if (length(ecarts)) ecarts else TRUE
     })
   }
+  # Garde de la transition #529 (R23, R24) : valeurs des colonnes ajoutées
+  # sous « aucune », que l'ajout de la transition recopie de l'objet sans les
+  # juger : lecture imprimee (NA sous le porteur table_experience),
+  # etat_comparaison imprimee aux âges à valeur des lignes deux à deux (NA
+  # sinon, et sous la conjonction), lue_fermee FALSE, fermetures NULL, statuts
+  # identical() à STATUTS_COMPARAISON suivi de STATUT_LECTURE_FERMEE (D-A6) ;
+  # colonnes renommées (D-A2, D-A3) : tables$regle_lecture_imprimee et
+  # facteurs$age_fin_cellules identical() aux colonnes tables/lecture et
+  # facteurs/age_fin_table de la référence commitée (renommage sans
+  # changement de valeur).
+  if (id %in% PLANS_COMPARAISON_529)
+    verifier(sprintf("%s : garde #529 : valeurs des colonnes lecture, etat_comparaison et lue_fermee sous « aucune », fermetures NULL, statuts avec la ligne lecture_fermee, colonnes regle_lecture_imprimee et age_fin_cellules identical() aux colonnes renommées de la référence", id), {
+      rc <- x_ref$etapes$comparaison$resultat
+      vr <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+      cr <- "etapes/comparaison/resultat/"
+      lect <- vapply(c("qx", "ordre_synthese", "facteurs", "esperances", "ecarts"), function(el) {
+        d <- rc[[el]]
+        identical(d$lecture, ifelse(d$porteur == "table_experience", NA_character_, "imprimee"))
+      }, NA)
+      q <- rc$qx
+      etat_q <- identical(q$etat_comparaison,
+                          ifelse(q$porteur == "table_comparaison" & !is.na(q$qx_comparaison), "imprimee", NA_character_))
+      ecarts <- c(names(lect)[!lect], if (!etat_q) "qx/etat_comparaison",
+                  if (!identical(rc$tables$lue_fermee, rep(FALSE, nrow(rc$tables)))) "tables/lue_fermee",
+                  if (!is.null(rc$fermetures) || !"fermetures" %in% names(rc)) "fermetures",
+                  if (!identical(rc$statuts, rbind(tablexp:::STATUTS_COMPARAISON, tablexp:::STATUT_LECTURE_FERMEE)))
+                    "statuts",
+                  if (!identical(rc$tables$regle_lecture_imprimee, vr[[paste0(cr, "tables/lecture")]]) ||
+                      !identical(rc$tables$regle_lecture_imprimee, rep(tablexp:::REGLE_LECTURE_IMPRIMEE, nrow(rc$tables))))
+                    "tables/regle_lecture_imprimee",
+                  if (!identical(rc$facteurs$age_fin_cellules, vr[[paste0(cr, "facteurs/age_fin_table")]]))
+                    "facteurs/age_fin_cellules")
+      if (length(ecarts)) paste(ecarts, collapse = ", ") else TRUE
+    })
+  # Garde de la transition #485 (R21) : valeurs des éléments ajoutés sous
+  # « aucune », que l'ajout de la transition recopie de l'objet sans les
+  # juger : recoupement par calcul direct (sommes sur les lignes de la table
+  # d'exposition, m = -log(1 - q) lu dans x$table et dans les tables finales
+  # par sexe ; 1e-12 en relatif), aucun âge exclu (âges 20 à 94 dans les trois
+  # tables, aucun q = 1), états produite ; valeurs de la spécification
+  # d'actuary-approfondi (commentaire 7625843914 de #485 : D = 4228, A^U =
+  # 4403,94, A^S = 4222,05, A^U / A^S = 1,0431 ; par âge 1,088 (30 ans),
+  # 1,050 (65 ans), 1,017 (90 ans)), remesurées, à l'arrondi publié ;
+  # effet_structure_valeur(_ages) NULL ; statuts identical() à
+  # STATUTS_TABLE_UNIQUE. R22 : aucun élément effet_structure_*.
+  if (id %in% PLANS_TABLE_UNIQUE_485)
+    verifier(sprintf("%s : garde #485 : effet de structure sous « aucune » (R21 : recoupement direct à 1e-12, valeurs de la spécification remesurées à l'arrondi publié, éléments de la structure déclarée NULL, statuts ; R22 : aucun élément)", id), local({
+      # local() : les noms de la garde ne masquent pas ceux de la boucle (g).
+      rt <- x_ref$etapes$table_unique$resultat
+      if (id == "R22") {
+        if (any(startsWith(names(rt), "effet_structure"))) "élément effet_structure_* sous la population regroupée" else TRUE
+      } else {
+        ex <- x_ref$etapes$exposition$resultat$exposition
+        u <- x_ref$table$valeurs; ps <- rt$tables_par_sexe
+        m <- function(t, a) -log(1 - t$qx[match(a, t$age)])
+        mu <- m(u, ex$age); ms <- ifelse(ex$sexe == "H", m(ps[ps$sexe == "H", ], ex$age), m(ps[ps$sexe == "F", ], ex$age))
+        ages <- sort(unique(ex$age))
+        par_age <- function(v) vapply(ages, function(a) sum(v[ex$age == a]), 0)
+        au <- par_age(ex$exposition_centrale * mu); as_ <- par_age(ex$exposition_centrale * ms)
+        g <- rt$effet_structure_attendus; a <- rt$effet_structure_attendus_ages
+        r_ <- function(x) a$rapport_attendus[a$age == x]
+        ecarts <- c(
+          if (!identical(a$age, ages) || !identical(a$etat, rep("produite", length(ages))) || !identical(g$etat, "produite") ||
+              !identical(g$ages_exclus, 0L)) "âges ou états",
+          if (!identical(a$evenements, as.integer(par_age(ex$evenements))) || !identical(g$evenements, 4228L)) "événements",
+          if (max(abs(a$attendus_unique / au - 1), abs(a$attendus_par_sexe / as_ - 1),
+                  abs(g$attendus_unique / sum(au) - 1), abs(g$attendus_par_sexe / sum(as_) - 1)) >= 1e-12) "attendus",
+          if (!identical(round(c(g$attendus_unique, g$attendus_par_sexe), 2), c(4403.94, 4222.05)) ||
+              !identical(round(g$rapport_attendus, 4), 1.0431) ||
+              !identical(round(c(r_(30L), r_(65L), r_(90L)), 3), c(1.088, 1.050, 1.017))) "valeurs de la spécification",
+          if (!all(c("effet_structure_valeur", "effet_structure_valeur_ages") %in% names(rt)) ||
+              !is.null(rt$effet_structure_valeur) || !is.null(rt$effet_structure_valeur_ages)) "structure déclarée",
+          if (!identical(x_ref$etapes$table_unique$parametres$statuts, tablexp:::texte_moteur(tablexp:::STATUTS_TABLE_UNIQUE)))
+            "statuts")
+        if (length(ecarts)) paste(ecarts, collapse = ", ") else TRUE
+      }
+    }))
   f <- tempfile(fileext = ".tsv")
   ecrire_reference(g, f, c(identifiant = id))
   verifier(sprintf("%s : aller-retour lire(ecrire(aplatir(x))) identical() (types et valeurs)", id), {

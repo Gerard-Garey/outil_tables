@@ -1,0 +1,554 @@
+# -----------------------------------------------------------------------------
+#  tests/unitaires/test_marge.R : étape `marge` (abattement ou majoration
+#  des taux de la table finale ; issue #530 ; ADR 0024, points 1 à 6, 9 à 11,
+#  15 et 16 ; E2.16) : appliquer_marge() et l'ordre de priorité des états de
+#  marge, contrôles du plan et refus nommés, troisième passage de
+#  table_finale() et septième élément `marge` de x$table, contrôle propre de
+#  la table après marge, effet restitué, avertissements
+#  marge_usage_best_estimate et marge_qx_arrondi_un, mention fixe
+#  marge_usage, section etape_marge du rapport figé, clés naturelles
+#  (spécification d'actuary-approfondi, commentaire 7625841567 de #530,
+#  témoins T1 à T11 ; arbitrage, commentaire 7626722408, témoins T5a à T5e ;
+#  lecture de regulatory-approfondi, commentaire 7625841973, texte A).
+#
+#  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
+#  - valeur calculée à la main : motifs et ordre des refus, états de marge,
+#    textes fixes, dénombrements ;
+#  - identité exacte (identical()) : marge neutre (six éléments de x$table),
+#    recalcul de x$table par table_finale(), qx_avant, invariance en l'usage
+#    déclaré (T5d), rejeu, échelle qx (min(k q, 1) au bit) ;
+#  - approximation numérique à tolérance déclarée : échelle intensite contre
+#    1 - (1 - q)^k, e_x et facteurs contre cumprod(1 - q), à 1e-12 en
+#    relatif (T6) ;
+#  - citation : passages de la directive 2009/138/CE cités par
+#    l'avertissement, comparés à leur transcription de l'extrait versé
+#    docs/sources/joue_2009-12-17_L335_directive-2009-138_art76-77.pdf
+#    (apostrophes normalisées ; la transcription est relevée hors des
+#    batteries, la couche texte d'un PDF n'étant pas lisible en R de base).
+#  Jeux : ceux de tests/unitaires/test_table_unique.R (agrégats écrits à la
+#  main, loi de Gompertz-Makeham, table de référence écrite à la main),
+#  recopiés ici ; aucune étape aléatoire. Témoins de mutation : chaque test
+#  nomme la mutation qui le fait échouer (règle des témoins).
+# -----------------------------------------------------------------------------
+
+D_ <- as.Date
+refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
+erreur_de <- function(expr) tryCatch({ force(expr); NULL }, error = function(e) e)
+controle <- function(r, motif, module = "fermeture", fragment = NULL) {
+  if (is.null(r)) return("aucun refus levé")
+  if (!identical(r$module, module)) return(sprintf("module « %s » (motif %s)", r$module, r$motif))
+  if (!identical(r$motif, motif)) return(sprintf("motif « %s » au lieu de « %s »", r$motif, motif))
+  if (!is.null(fragment) && !all(vapply(fragment, grepl, NA, conditionMessage(r), fixed = TRUE)))
+    return(sprintf("message « %s »", conditionMessage(r)))
+  TRUE
+}
+tous <- function(l) { k <- vapply(l, isTRUE, NA); if (all(k)) TRUE else paste(names(l)[!k], unlist(l[!k]), collapse = " ; ") }
+modifier <- function(l, ...) { v <- list(...); for (n in names(v)) l[n] <- list(v[[n]]); l }
+html <- function(x) { h <- rawToChar(ecrire_rapport(x)); Encoding(h) <- "UTF-8"; h }
+esc <- function(t) gsub("\"", "&quot;", gsub(">", "&gt;", gsub("<", "&lt;", gsub("&", "&amp;", t, fixed = TRUE), fixed = TRUE), fixed = TRUE), fixed = TRUE)
+# Section d'identifiant `id` du document (de son ouverture à la suivante).
+section <- function(h, id) {
+  d <- regexpr(sprintf("<section id=\"%s\">", id), h, fixed = TRUE)
+  f <- regexpr("</section>", substring(h, d), fixed = TRUE)
+  substr(h, d, d + f - 1L)
+}
+compter <- function(motif, texte) lengths(regmatches(texte, gregexpr(motif, texte, fixed = TRUE)))
+
+# --- jeux et plans (ceux de test_table_unique.R) --------------------------------------
+
+AGES <- 40:95
+mu_vrai <- function(x, f) f * (2e-4 + 2.5e-5 * 1.1^x)
+EC <- round(2000 * exp(-0.03 * (AGES - 40)), 3)
+jeu <- function(segments = NULL) {
+  j <- data.frame(sexe = rep(c("H", "F"), each = length(AGES)), age = as.double(c(AGES, AGES)),
+                  exposition_centrale = c(EC, EC * 1.1), stringsAsFactors = FALSE)
+  j$evenements <- round(j$exposition_centrale * mu_vrai(j$age, ifelse(j$sexe == "H", 1, 0.6)))
+  j$exposition_initiale <- j$exposition_centrale + j$evenements / 2
+  if (is.null(segments)) return(j)
+  do.call(rbind, lapply(names(segments), function(s) {
+    k <- j; k$segment <- s
+    k$exposition_centrale <- k$exposition_centrale * segments[[s]]
+    k$evenements <- round(k$evenements * segments[[s]])
+    k$exposition_initiale <- k$exposition_centrale + k$evenements / 2
+    k
+  }))
+}
+JEU <- jeu()
+JEU_S <- jeu(c(a = 1, b = 0.5))
+ROLES <- c(sexe = "sexe", age = "age", evenements = "evenements", exposition_initiale = "exposition_initiale",
+           exposition_centrale = "exposition_centrale")
+ROLES_S <- c(ROLES, segment = "segment")
+q_ref <- function(f) -expm1(-mu_vrai(0:120, f))
+T_HF <- table_reference(data.frame(age = rep(0:120, 2L), sexe = rep(c("H", "F"), each = 121L),
+                                   qx = c(q_ref(1.2), q_ref(0.7)), stringsAsFactors = FALSE),
+                        "Gompertz-Makeham écrite à la main", "importee", "valeurs écrites dans tests/unitaires/test_marge.R")
+POS <- list(methode = "smr", table_reference = "tv", plage_ages = c(40, 90), niveau = 0.95)
+FERM <- list(methode = "denuit_goderniaux", niveau = 0.95, cle_sexe = c("H", "F"), cle_segment = character(0),
+             age_raccordement = c(86, 88), age_fin_table = c(110, 115),
+             provenance_age_fin_table = c("choix de l'entreprise", "valeur de place, jeu écrit à la main"),
+             age_min_ajustement = c(80, 82), age_max_ajustement = c(90, 90),
+             ages_sensibilite = c(60, 85), taux_techniques = c(0, 0.02), convention_paiement = "a_echoir",
+             variantes_age_fin_table = numeric(0), variante_methode = "aucune")
+fe <- function(...) modifier(FERM, ...)
+TU <- list(voie = "combinaison_lx", cle_segment = character(0), poids_hommes = 0.6,
+           provenance_poids_hommes = "pondération de la notice de l'arrêté du 18/11/2024", age_depart = 40,
+           effectif_depart = 1e5, arrondi = "aucun", effet_structure = "aucune")
+# Marge : échelle qx, H neutre, F majorée de 20 % (plan de R25, ADR 0024,
+# point 13.3, sur le jeu de test_table_unique.R) ; provenance accentuée.
+MARGE <- list(echelle = "qx", cle_sexe = c("H", "F"), cle_segment = character(0), facteur = c(1, 1.2),
+              provenance_facteur = c("table d'expérience sans marge", "majoration de prudence déclarée"),
+              taux_techniques = c(0, 0.02), convention_paiement = "a_echoir")
+mg <- function(...) modifier(MARGE, ...)
+VIDE <- character(0)
+plan_m <- function(marge = MARGE, fermeture = FERM, table_unique = NULL, pos = POS, segmentation = "sexe",
+                   usage = VIDE, coherence = NULL, transition = list(depart = "vivant", arrivee = "deces")) {
+  e <- list(donnees = list(exclusions = character(0)),
+            exposition = list(convention = "dernier_anniversaire", par_annee = FALSE))
+  if (!is.null(pos)) e$positionnement <- pos
+  if (!is.null(fermeture)) e$fermeture <- fermeture
+  if (!is.null(table_unique)) e$table_unique <- table_unique
+  if (!is.null(marge)) e$marge <- marge
+  if (!is.null(coherence)) e$coherence_regularite <- coherence
+  list(transition = transition, periode = list(debut = D_("2015-01-01"), fin = D_("2024-12-31")), delai_declaration = 0,
+       segmentation = segmentation,
+       validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)),
+                             usage_declare = usage),
+       etapes = e)
+}
+construire <- function(p, donnees = JEU, roles = ROLES)
+  construire_table(donnees, roles, p, tables_reference = if (!is.null(p$etapes$positionnement)) list(tv = T_HF))
+rv <- function(...) refus_de(valider_plan(plan_m(...)))
+# Troisième passage relu (ADR 0024, point 3.3) : table_finale() sur les
+# étapes de l'objet ; marge = NULL rend la table avant marge.
+TF <- function(x, marge = x$etapes$marge$resultat) {
+  e <- x$etapes
+  tablexp:::table_finale(e$positionnement$resultat$table_positionnee, e$positionnement$parametres$plage_ages,
+                         e$fermeture$resultat, e$donnees$parametres$transition, x$fiche$plan$segmentation,
+                         combinaison = if (!is.null(e$table_unique$resultat$valeurs_combinees)) e$table_unique$resultat,
+                         marge = marge)
+}
+am <- function(...) tablexp:::appliquer_marge(...)
+E <- tablexp:::ETATS_MARGE
+
+X0 <- construire(plan_m(marge = NULL))
+XQ <- construire(plan_m(usage = c("best_estimate", "tarification")))
+XI <- construire(plan_m(marge = mg(echelle = "intensite", facteur = c(0.9, 0.9), convention_paiement = "echu")))
+RQ <- XQ$etapes$marge$resultat
+RI <- XI$etapes$marge$resultat
+
+# --- A. appliquer_marge() : règles et ordre de priorité des états (point 3.2) ------------
+
+verifier("M1 (valeur calculée à la main) appliquer_marge(), ordre de priorité des états de marge : k = 1 -> inchangee à tous les âges, q = 1 et q = 0 compris, qx rendu identical() (copie, sans calcul) sous les deux échelles ; k != 1 : q = 1 -> un_conserve (q' = 1) ; q = 0 -> transformee (q' = +0, pas -0) ; échelle qx : k q >= 1 -> plafonnee (q' = 1), sinon transformee (q' = k q au bit) ; échelle intensite : q' égal à 1 en double -> arrondie_un, sinon transformee ; plafonnee n'apparaît que sous qx, arrondie_un que sous intensite (mutations : copie omise à k = 1 ; q = 1 non conservé sous qx ; q = 0 rendu -0)", {
+  q <- c(0, 0.1, 0.5, 0.9, 1)
+  # Sous l'échelle intensite, k = 20 sur q = 0,9 : k m = 20 ln 10 = 46,05 >=
+  # 54 ln 2 (37,43) : q' arrondi à 1 ; q = 0,5 : k m = 13,9, q' < 1.
+  u1q <- am(q, 1, "qx"); u1i <- am(q, 1, "intensite")
+  q8 <- am(q, 0.8, "qx"); q25 <- am(q, 2.5, "qx"); i20 <- am(q, 20, "intensite"); i08 <- am(q, 0.8, "intensite")
+  tous(list(
+    copie = identical(u1q$qx, q) && identical(u1i$qx, q) && identical(u1q$etat, rep(E[["inchangee"]], 5L)) &&
+      identical(u1i$etat, rep(E[["inchangee"]], 5L)),
+    qx_08 = identical(q8$qx, c(0, 0.8 * 0.1, 0.8 * 0.5, 0.8 * 0.9, 1)) &&
+      identical(q8$etat, c(rep(E[["transformee"]], 4L), E[["un_conserve"]])),
+    qx_25 = identical(q25$qx, c(0, 2.5 * 0.1, 1, 1, 1)) &&
+      identical(q25$etat, c(E[["transformee"]], E[["transformee"]], E[["plafonnee"]], E[["plafonnee"]], E[["un_conserve"]])),
+    int_20 = identical(i20$etat, c(E[["transformee"]], E[["transformee"]], E[["transformee"]], E[["arrondie_un"]],
+                                   E[["un_conserve"]])) && identical(i20$qx[4:5], c(1, 1)) && i20$qx[3] < 1,
+    int_08 = identical(i08$etat, c(rep(E[["transformee"]], 4L), E[["un_conserve"]])) &&
+      identical(i08$qx[2:4], -expm1(0.8 * log1p(-q[2:4]))),
+    zero_positif = identical(1 / i08$qx[1L], Inf) && identical(1 / q8$qx[1L], Inf),
+    vocabulaire = identical(unname(E), c("inchangee", "un_conserve", "plafonnee", "arrondie_un", "transformee"))))
+})
+verifier("M1 (erreur de programmation) appliquer_marge() : qx hors de [0, 1], facteur nul, non fini ou de longueur 2, échelle hors liste -> stop()", {
+  tous(list(qx = !is.null(erreur_de(am(c(0.1, 1.2), 0.9, "qx"))), nul = !is.null(erreur_de(am(0.1, 0, "qx"))),
+            infini = !is.null(erreur_de(am(0.1, Inf, "qx"))), deux = !is.null(erreur_de(am(0.1, c(1, 2), "qx"))),
+            echelle = !is.null(erreur_de(am(0.1, 0.9, "quantile")))))
+})
+
+# --- B. plan : catalogue, paramètres et refus nommés (points 1, 2 et 11) --------------
+
+verifier("M2 (valeur calculée à la main) catalogue : marge au rang 8 de 13, module fermeture, fonction calculer_marge, préalables donnees et exposition, non aléatoire, table_construite NA ; sept paramètres sans condition ni recette, dans l'ordre de l'ADR 0024, point 2.1 ; une ligne (recette, marge, NA) à oui sous chaque recette de la matrice", {
+  et <- tablexp:::ETAPES
+  k <- match("marge", et$etape)
+  pm <- tablexp:::PARAMETRES_ETAPES$marge
+  m <- tablexp:::MATRICE_RECETTES
+  lm <- m[m$etape == "marge", , drop = FALSE]
+  tous(list(rang = identical(k, 8L) && identical(et$etape[7:9], c("table_unique", "marge", "homogeneite")),
+            ligne = identical(et$module[k], "fermeture") && identical(et$fonction[k], "calculer_marge") &&
+              identical(et$prealable[[k]], c("donnees", "exposition")) && identical(et$aleatoire[k], FALSE) &&
+              is.na(et$table_construite[k]),
+            parametres = identical(pm$parametre, c("echelle", "cle_sexe", "cle_segment", "facteur", "provenance_facteur",
+                                                   "taux_techniques", "convention_paiement")) &&
+              identical(pm$type, c("character", "character", "character", "double", "character", "double", "character")) &&
+              all(is.na(pm$recette)) && all(is.na(pm$selon)),
+            matrice = identical(sort(lm$recette), sort(tablexp:::CATALOGUE_RECETTES$recette)) && all(lm$admis == "oui") &&
+              all(is.na(lm$estimateur))))
+})
+verifier("M3 T1 (valeur calculée à la main) étape marge sans paramètre -> parametre_manquant (module construire_table), le message nomme l'étape et les sept paramètres ; un seul paramètre absent -> parametre_manquant le citant (mutation : un défaut implicite)", {
+  r1 <- rv(marge = list())
+  r2 <- rv(marge = MARGE[setdiff(names(MARGE), "convention_paiement")])
+  tous(list(vide = controle(r1, "parametre_manquant", "construire_table", c("marge", "echelle", "facteur", "provenance_facteur")),
+            un = controle(r2, "parametre_manquant", "construire_table", c("marge", "convention_paiement"))))
+})
+verifier("M4 T8 (valeur calculée à la main) refus du plan, module construire_table : étape marge sans étape productrice -> marge_sans_table_finale ; transition en_cours -> rachat (état d'arrivée autre que deces) -> marge_transition_hors_deces, levé avant les paramètres (mutation : critère de l'état de départ, celui de la fermeture)", {
+  p <- plan_m(fermeture = NULL, pos = NULL)
+  pr <- plan_m(fermeture = NULL, marge = mg(echelle = "faux"), transition = list(depart = "en_cours", arrivee = "rachat"))
+  # Transition du catalogue injecté : état d'arrivée deces sous un état de
+  # départ porté par le contrat (le critère est l'arrivée, non le porteur).
+  tr <- data.frame(depart = c("vivant", "en_cours"), arrivee = c("deces", "deces"), code = c("a", "b"),
+                   etat_de = c("tete", "contrat"), stringsAsFactors = FALSE)
+  tous(list(sans_table = controle(refus_de(valider_plan(p)), "marge_sans_table_finale", "construire_table"),
+            hors_deces = controle(refus_de(valider_plan(pr)), "marge_transition_hors_deces", "construire_table",
+                                  c("rachat", "E2.16")),
+            porteur = is.null(refus_de(tablexp:::controler_domaine_marge(list(depart = "en_cours", arrivee = "deces"), tr)))))
+})
+verifier("M5 T8 (valeur calculée à la main) refus du plan, module fermeture, dans l'ordre du point 11 : marge_echelle_invalide (quantile, deux valeurs, NA) ; marge_tables_invalides (cle_sexe d'une seule modalité pour deux facteurs, cle_sexe vide alors que sexe est une clé, cle_sexe non vide sous la table unique, table en double, modalité X, cle_segment sans rôle segment, facteur de longueur 3) ; marge_facteur_invalide (0, -1, NA, Inf, integer) ; marge_provenance_absente (blancs, NA, vide) ; marge_taux_invalides (décroissants, négatif, vide, integer) ; marge_convention_invalide (annuel) ; l'échelle est contrôlée avant les tables (mutation : ordre des contrôles)", {
+  r <- function(...) rv(marge = mg(...))
+  tous(list(
+    echelle = controle(r(echelle = "quantile"), "marge_echelle_invalide", fragment = c("qx", "intensite")),
+    echelle2 = controle(r(echelle = c("qx", "intensite")), "marge_echelle_invalide"),
+    echelle_na = controle(r(echelle = NA_character_, cle_sexe = "H"), "marge_echelle_invalide"),
+    longueur = controle(r(cle_sexe = "H"), "marge_tables_invalides", fragment = "facteur"),
+    vide = controle(r(cle_sexe = character(0)), "marge_tables_invalides", fragment = "cle_sexe"),
+    unique = controle(rv(table_unique = TU), "marge_tables_invalides", fragment = c("cle_sexe", "table_unique")),
+    double = controle(r(cle_sexe = c("H", "H")), "marge_tables_invalides", fragment = "plusieurs fois"),
+    modalite = controle(r(cle_sexe = c("H", "X")), "marge_tables_invalides", fragment = "X"),
+    segment = controle(r(cle_segment = c("a", "b")), "marge_tables_invalides", fragment = "cle_segment"),
+    trois = controle(r(facteur = c(1, 1.2, 1.3)), "marge_tables_invalides", fragment = "facteur"),
+    nul = controle(r(facteur = c(1, 0)), "marge_facteur_invalide"),
+    negatif = controle(r(facteur = c(-1, 1)), "marge_facteur_invalide"),
+    na = controle(r(facteur = c(NA, 1)), "marge_facteur_invalide"),
+    infini = controle(r(facteur = c(Inf, 1)), "marge_facteur_invalide"),
+    entier = controle(r(facteur = c(1L, 2L)), "marge_facteur_invalide"),
+    blancs = controle(r(provenance_facteur = c("ok", "  ")), "marge_provenance_absente", fragment = "2"),
+    prov_na = controle(r(provenance_facteur = c(NA, "ok")), "marge_provenance_absente", fragment = "1"),
+    prov_vide = controle(r(provenance_facteur = c("ok", "")), "marge_provenance_absente"),
+    taux = controle(r(taux_techniques = c(0.02, 0)), "marge_taux_invalides"),
+    taux_neg = controle(r(taux_techniques = -0.01), "marge_taux_invalides"),
+    taux_vide = controle(r(taux_techniques = numeric(0)), "marge_taux_invalides"),
+    taux_int = controle(r(taux_techniques = 0L), "marge_taux_invalides"),
+    convention = controle(r(convention_paiement = "annuel"), "marge_convention_invalide",
+                          fragment = c("a_echoir", "echu", "continu")),
+    ordre = controle(r(echelle = "quantile", facteur = 0), "marge_echelle_invalide")))
+})
+verifier("M5 T8 (valeur calculée à la main) refus à l'exécution marge_tables_discordantes (module fermeture) : segmentation sexe et segment, tables déclarées dont une absente de x$table (segment « z ») -> le message cite la table sans facteur et la table absente ; les mêmes tables dans un autre ordre sont admises (aucune valeur étendue d'une table à l'autre ; mutation : appariement par position)", {
+  fs <- fe(cle_sexe = c("H", "F", "H", "F"), cle_segment = c("a", "a", "b", "b"), age_raccordement = rep(c(86, 88), 2L),
+           age_fin_table = rep(c(110, 115), 2L), provenance_age_fin_table = rep("choix de l'entreprise", 4L),
+           age_min_ajustement = rep(c(80, 82), 2L), age_max_ajustement = rep(90, 4L))
+  ms <- mg(cle_sexe = c("H", "F", "H", "F"), cle_segment = c("a", "a", "z", "b"), facteur = c(1, 1.1, 1.2, 1.3),
+           provenance_facteur = rep("choix", 4L))
+  r <- refus_de(construire(plan_m(marge = ms, fermeture = fs, segmentation = c("sexe", "segment")), JEU_S, ROLES_S))
+  ok <- construire(plan_m(marge = modifier(ms, cle_segment = c("b", "a", "b", "a"), cle_sexe = c("F", "F", "H", "H")),
+                          fermeture = fs, segmentation = c("sexe", "segment")), JEU_S, ROLES_S)
+  tm <- ok$table$marge
+  tous(list(refus = controle(r, "marge_tables_discordantes", fragment = c("« z »", "« b »")),
+            ordre = identical(tm$facteur_marge[tm$sexe == "F" & tm$segment == "b"], 1) &&
+              identical(tm$facteur_marge[tm$sexe == "F" & tm$segment == "a"], 1.1) &&
+              identical(tm$facteur_marge[tm$sexe == "H" & tm$segment == "a"], 1.3)))
+})
+
+# --- C. x$table : septième élément, troisième passage, marge neutre (points 3 et 4) -------
+
+verifier("M6 (identité exacte) septième élément marge : NULL sous un plan sans l'étape (nom gardé), présent sous l'étape ; sept noms dans l'ordre ; recalcul identical(x$table, table_finale(…, marge = etapes$marge$resultat)) sous les deux échelles ; table_finale(…, marge = NULL) rend la table du plan sans l'étape (T7 reformulé, écart (xi)) (mutation : x$table écrit par l'étape)", {
+  n7 <- c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee", "marge")
+  tous(list(sans = identical(names(X0$table), n7) && is.null(X0$table$marge) && length(X0$table) == 7L,
+            avec = identical(names(XQ$table), n7) && is.data.frame(XQ$table$marge),
+            recalcul_qx = identical(XQ$table, TF(XQ)), recalcul_int = identical(XI$table, TF(XI)),
+            avant = identical(TF(XQ, NULL), X0$table) && identical(TF(XI, NULL), X0$table)))
+})
+verifier("M7 T2 (identité exacte) marge neutre (tous les facteurs à 1), échelles qx et intensite, usage best estimate : les six premiers éléments de x$table identical() à ceux du plan sans l'étape ; élément marge présent, sens neutre ; qx_apres identical() à qx_avant, états inchangee ; écarts nuls ; aucun avertissement de la marge (mutation : calcul à k = 1)", {
+  r <- lapply(c("qx", "intensite"), function(e)
+    construire(plan_m(marge = mg(echelle = e, facteur = c(1, 1)), usage = "best_estimate")))
+  ok <- function(x) {
+    vm <- x$etapes$marge$resultat$valeurs_marge
+    identical(x$table[1:6], X0$table[1:6]) && identical(x$table$marge$sens, c("neutre", "neutre")) &&
+      identical(vm$qx_apres, vm$qx_avant) && all(vm$etat_marge == E[["inchangee"]]) &&
+      all(vm$ecart_esperance_vie_abregee == 0) && all(x$etapes$marge$resultat$facteurs$ecart == 0) &&
+      !any(x$avertissements$etape == "marge")
+  }
+  tous(list(qx = ok(r[[1L]]), intensite = ok(r[[2L]])))
+})
+verifier("M8 T3 et T4 (valeur calculée à la main) échelle qx, k = 1,2 sur F (Denuit-Goderniaux, omega 115) : âges plafonnés = âges où 1,2 q >= 1 et q < 1 dans la table avant marge, comptés et bornés dans table/marge et etapes/marge/resultat/tables ; qx = 1 et intensite Inf à ces âges et à omega seulement ; q_omega = 1 conservé (un_conserve) pour k = 0,8 et 1,2 sous les deux échelles ; etat et etat_construite recopiés ; aucun avertissement pour un âge plafonné (mutation : plafonnement omis ; q_omega rendu k)", {
+  va <- X0$table$valeurs
+  f <- va$sexe == "F"
+  attendus <- va$age[f & 1.2 * va$qx >= 1 & va$qx < 1]
+  tm <- XQ$table$marge
+  v <- XQ$table$valeurs
+  omega <- function(x) { w <- x$table$valeurs; w$qx[w$etat == "fin_de_table"] }
+  k <- lapply(list(c("qx", 0.8), c("qx", 1.2), c("intensite", 0.8), c("intensite", 1.2)), function(a)
+    construire(plan_m(marge = mg(echelle = a[1L], facteur = rep(as.numeric(a[2L]), 2L)))))
+  tous(list(
+    plafonnes = length(attendus) > 0L && identical(tm$ages_portes_a_un[tm$sexe == "F"], length(attendus)) &&
+      identical(tm$age_min_porte_a_un[tm$sexe == "F"], min(attendus)) &&
+      identical(tm$age_max_porte_a_un[tm$sexe == "F"], max(attendus)) &&
+      identical(RQ$valeurs_marge$age[RQ$valeurs_marge$etat_marge == E[["plafonnee"]]], attendus),
+    un = identical(v$age[f & v$qx == 1], c(attendus, 115L)) && identical(which(is.infinite(v$intensite)), which(v$qx == 1)),
+    h = identical(tm$ages_portes_a_un[tm$sexe == "H"], 0L) && is.na(tm$age_min_porte_a_un[tm$sexe == "H"]),
+    regle = identical(tm$regle_plafonnement, rep("plafonnement_un", 2L)) && all(is.na(XI$table$marge$regle_plafonnement)),
+    omega = all(vapply(k, function(x) identical(omega(x), c(1, 1)), NA)) &&
+      all(vapply(k, function(x) {
+        vm <- x$etapes$marge$resultat$valeurs_marge
+        all(vm$etat_marge[vm$qx_avant == 1] == E[["un_conserve"]])
+      }, NA)),
+    etats = identical(v[c("etat", "etat_construite")], va[c("etat", "etat_construite")]),
+    sans_avert = !any(XQ$avertissements$code == "marge_qx_arrondi_un")))
+})
+verifier("M9 T10 (identité exacte) autres éléments sous une marge non neutre : sorties à deux lignes (qx, intensite), statut « après marge » de l'échelle ; zone_fermee identical() à celle de la table avant marge ; sous Kannisto K1, intensite_analytique non NULL sans l'étape et sous une marge neutre (identical()), NULL sous une marge non neutre, table de facteur 1 comprise (écart (v)) (mutation : intensite_analytique gardée)", {
+  fk <- fe(methode = "kannisto_k1")
+  k0 <- construire(plan_m(marge = NULL, fermeture = fk))
+  kn <- construire(plan_m(marge = mg(facteur = c(1, 1)), fermeture = fk))
+  kq <- construire(plan_m(fermeture = fk))
+  so <- XQ$table$sorties
+  sm <- tablexp:::SORTIES_TABLE_APRES_MARGE
+  tous(list(sorties = identical(so$sortie, c("qx", "intensite")) && identical(so, tablexp:::texte_moteur(sm$qx)) &&
+              identical(XI$table$sorties, tablexp:::texte_moteur(sm$intensite)) &&
+              grepl("table après marge, échelle qx", so$statut[1L], fixed = TRUE),
+            zone = identical(XQ$table$zone_fermee, X0$table$zone_fermee) && identical(XI$table$zone_fermee, X0$table$zone_fermee),
+            k1 = !is.null(k0$table$intensite_analytique) && identical(kn$table$intensite_analytique, k0$table$intensite_analytique) &&
+              is.null(kq$table$intensite_analytique) && nrow(kq$table$sorties) == 2L))
+})
+verifier("M10 T9 (identité exacte) table unique (combinaison en l_x) : cle_sexe character(0), une table, facteur 0,9 sous intensite ; x$table$marge à une ligne, colonnes transition puis COLONNES_ELEMENT_MARGE ; recalcul par table_finale(…, combinaison, marge) ; table avant marge = table unique du plan sans l'étape (mutation : combinaison omise au troisième passage)", {
+  u0 <- construire(plan_m(marge = NULL, table_unique = TU))
+  u <- construire(plan_m(marge = mg(echelle = "intensite", cle_sexe = character(0), facteur = 0.9,
+                                    provenance_facteur = "abattement déclaré"), table_unique = TU))
+  tous(list(ligne = identical(names(u$table$marge), c("transition", tablexp:::COLONNES_ELEMENT_MARGE)) &&
+              nrow(u$table$marge) == 1L && identical(u$table$marge$sens, "abattement"),
+            recalcul = identical(u$table, TF(u)), avant = identical(TF(u, NULL), u0$table),
+            cles = identical(u$table$cles, "transition")))
+})
+
+# --- D. contrôles des contrats (point 4) --------------------------------------------
+
+verifier("M11 (erreur de programmation) controler_table_apres_marge() : objet rendu accepté ; chaque invariant (m-i) à (m-viii) violé seul lève l'erreur nommée par son invariant, (m-viii) sous ses deux branches (marge non neutre ; marge neutre : sorties altérées, message « marge neutre ») ; controler_table_finale() refuse une table avant marge dont l'élément marge n'est pas NULL (invariant (xi)) (mutation : un invariant retiré)", {
+  ct <- function(a, b, m) { e <- erreur_de(tablexp:::controler_table_apres_marge(a, b, m)); if (is.null(e)) "" else conditionMessage(e) }
+  av <- TF(XQ, NULL); ap <- XQ$table; m <- RQ
+  inv <- function(i, a = ap, b = av, mm = m) grepl(sprintf("invariant (%s)", i), ct(a, b, mm), fixed = TRUE)
+  a1 <- ap; a1$marge <- NULL
+  a2 <- ap; a2$cles <- c(a2$cles, "x")
+  a3 <- ap; a3$valeurs$etat[1L] <- "remplacee"
+  a4 <- ap; a4$valeurs$qx[1L] <- a4$valeurs$qx[1L] * 2; a4$valeurs$intensite <- -log1p(-a4$valeurs$qx)
+  a4b <- ap; a4b$valeurs$intensite[1L] <- 0
+  m5 <- m; m5$valeurs_marge$qx_avant[1L] <- 0.5
+  # (m-vi) : q = 1 à omega rendu 0,99 (qx_apres aligné, (m-iv) tenu) ; puis
+  # qx = 1 au premier âge, hors des âges plafonnés.
+  n <- nrow(ap$valeurs); w <- which(av$valeurs$qx == 1)[1L]
+  a6 <- ap; a6$valeurs$qx[w] <- 0.99; a6$valeurs$intensite <- -log1p(-a6$valeurs$qx)
+  m6 <- m; m6$valeurs_marge$qx_apres[w] <- 0.99
+  a6b <- ap; a6b$valeurs$qx[1L] <- 1; a6b$valeurs$intensite <- -log1p(-a6b$valeurs$qx)
+  m6b <- m; m6b$valeurs_marge$qx_apres[1L] <- 1
+  a7 <- ap; a7$marge$facteur_marge[1L] <- 1.3
+  a8 <- ap; a8$intensite_analytique <- data.frame(x = 1)
+  # (m-viii), branche « marge neutre » (tous les facteurs à 1) : objet neutre
+  # accepté, puis sorties altérées seules ((m-i) à (m-vii) tenus).
+  xn <- construire(plan_m(marge = mg(facteur = c(1, 1))))
+  apn <- xn$table; avn <- TF(xn, NULL); mn <- xn$etapes$marge$resultat
+  a8n <- apn; a8n$sorties$statut[1L] <- paste(a8n$sorties$statut[1L], "(altéré)")
+  m8n <- ct(a8n, avn, mn)
+  fin <- X0$table; fin$marge <- XQ$table$marge
+  e_xi <- erreur_de(tablexp:::controler_table_finale(fin, list(table = XQ$etapes$positionnement$resultat$table_positionnee,
+                                                                plage_ages = c(40, 90)), "sexe", TRUE))
+  tous(list(base = identical(ct(ap, av, m), ""), i = inv("m-i", a1), ii = inv("m-ii", a2), iii = inv("m-iii", a3),
+            iv = inv("m-iv", a4), iv_int = inv("m-iv", a4b), v = inv("m-v", mm = m5), vi = inv("m-vi", a6, mm = m6),
+            vi_hors = inv("m-vi", a6b, mm = m6b), vii = inv("m-vii", a7), viii = inv("m-viii", a8),
+            viii_neutre = identical(ct(apn, avn, mn), "") && grepl("invariant (m-viii) : marge neutre", m8n, fixed = TRUE),
+            xi = !is.null(e_xi) && grepl("invariant (xi)", conditionMessage(e_xi), fixed = TRUE)))
+})
+
+# --- E. effet restitué (point 5) ----------------------------------------------------
+
+verifier("M12 T6 (approximation numérique, 1e-12 en relatif ; identité exacte sous qx) recoupement direct : qx_apres = pmin(1,2 q, 1) au bit (qx) et 1 - (1 - q)^0,9 (intensite) ; e_x avant et après = somme des kp_x (cumprod(1 - q)), facteur à échoir à 2 % = somme v^k kp_x, aux âges 40, 65 et 100 de F ; écart = après - avant, rapport = après / avant (mutation : facteur après calculé sur la table avant marge)", {
+  vm <- RQ$valeurs_marge
+  f <- vm$sexe == "F"
+  vi <- RI$valeurs_marge
+  e_dir <- function(q, i) { s <- cumprod(1 - q); s[-length(s)][seq_len(i)] }
+  dir <- function(q, ages, a0, taux, avance) vapply(ages, function(x) {
+    qq <- q[(x - a0 + 1L):length(q)]; s <- c(1, cumprod(1 - qq)); k <- seq_along(s) - 1L
+    sum((if (avance) s else s[-1L]) * (1 + taux)^-(if (avance) k else k[-1L]))
+  }, 0)
+  ages <- c(40L, 65L, 100L)
+  qa <- vm$qx_avant[f]; qb <- vm$qx_apres[f]
+  i <- match(ages, vm$age[f])
+  fa <- RQ$facteurs[RQ$facteurs$sexe == "F" & RQ$facteurs$taux == 0.02, ]
+  rel <- function(a, b) max(abs(a - b) / abs(b))
+  tous(list(qx = identical(qb, pmin(1.2 * qa, 1)),
+            int = rel(vi$qx_apres[vi$qx_avant < 1], -expm1(0.9 * log1p(-vi$qx_avant[vi$qx_avant < 1]))) <= 1e-12 &&
+              rel(vi$qx_apres[vi$qx_avant < 1 & vi$qx_avant > 0], 1 - (1 - vi$qx_avant[vi$qx_avant < 1 & vi$qx_avant > 0])^0.9) <= 1e-12,
+            e = rel(vm$esperance_vie_abregee_avant[f][i], dir(qa, ages, 40L, 0, FALSE)) <= 1e-12 &&
+              rel(vm$esperance_vie_abregee_apres[f][i], dir(qb, ages, 40L, 0, FALSE)) <= 1e-12,
+            a = rel(fa$facteur_avant[i], dir(qa, ages, 40L, 0.02, TRUE)) <= 1e-12 &&
+              rel(fa$facteur_apres[i], dir(qb, ages, 40L, 0.02, TRUE)) <= 1e-12,
+            ecart = identical(RQ$facteurs$ecart, RQ$facteurs$facteur_apres - RQ$facteurs$facteur_avant) &&
+              identical(vm$ecart_esperance_vie_abregee, vm$esperance_vie_abregee_apres - vm$esperance_vie_abregee_avant),
+            rapport = identical(RQ$facteurs$rapport[RQ$facteurs$facteur_avant > 0],
+                                (RQ$facteurs$facteur_apres / RQ$facteurs$facteur_avant)[RQ$facteurs$facteur_avant > 0])))
+})
+verifier("M13 (valeur calculée à la main) effet : qx_avant identical() au qx du plan sans l'étape ; rapport NA là où l'avant vaut 0 (facteur échu au taux 0 à omega, convention echu), jamais NaN ni Inf ; table fermée : etat_table fermee, debut_zone = premier âge non estimee (86 pour H, 88 pour F), survie_derniere nulle, survie de la zone fermée avant marge proche de l_omega/l_x_r de zone_fermee (1e-12 en relatif), survie au premier âge porté à 1 = produit des (1 - q) depuis 40 ans (1e-12) ; table non fermée (plan sans fermeture) : etat_table non_fermee_convention_r1, debut_zone NA, survie_derniere positive, règle convention_r1 et mention R1 (mutation : debut_zone pris à x_r déclaré)", {
+  vm <- RQ$valeurs_marge; tb <- RQ$tables
+  xe <- construire(plan_m(marge = mg(convention_paiement = "echu"), usage = VIDE))
+  fe_ <- xe$etapes$marge$resultat$facteurs
+  nf <- construire(plan_m(fermeture = NULL))
+  tn <- nf$etapes$marge$resultat$tables
+  z <- X0$table$zone_fermee
+  f <- vm$sexe == "F"
+  a_star <- tb$age_min_porte_a_un[tb$sexe == "F"]
+  s_dir <- prod(1 - vm$qx_apres[f][vm$age[f] < a_star])
+  rel <- function(a, b) abs(a - b) / abs(b)
+  tous(list(avant = identical(vm$qx_avant, X0$table$valeurs$qx),
+            rapport_na = all(is.na(fe_$rapport[fe_$facteur_avant == 0])) && any(fe_$facteur_avant == 0) &&
+              !any(is.nan(fe_$rapport)) && all(is.finite(fe_$rapport[!is.na(fe_$rapport)])),
+            fermee = identical(tb$etat_table, c("fermee", "fermee")) &&
+              identical(tb$debut_zone[match(c("H", "F"), tb$sexe)], c(86L, 88L)) && all(vm$survie_derniere_avant == 0),
+            zone = all(rel(tb$survie_zone_avant[match(z$sexe, tb$sexe)], z$l_fin_sur_l_raccordement) <= 1e-12),
+            porte = rel(tb$survie_porte_a_un_apres[tb$sexe == "F"], s_dir) <= 1e-12,
+            r1 = identical(tn$etat_table, rep("non_fermee_convention_r1", 2L)) && all(is.na(tn$debut_zone)) &&
+              all(nf$etapes$marge$resultat$valeurs_marge$survie_derniere_avant > 0) &&
+              "convention_r1" %in% nf$etapes$marge$parametres$regles$regle &&
+              grepl(esc(tablexp:::MENTIONS_RAPPORT[["marge_r1"]]), section(html(nf), "etape_marge"), fixed = TRUE)))
+})
+verifier("M14 (identité exacte) statuts de l'étape : clé grandeur, cinq lignes ; facteurs_esperances_ecarts et convention_r1 identical() aux lignes de même nom de STATUTS_COMPARAISON (textes de l'étape comparaison, ADR 0024, point 16 ; mutation : texte recopié puis modifié)", {
+  s <- RQ$statuts; sc <- tablexp:::STATUTS_COMPARAISON
+  g <- c("facteurs_esperances_ecarts", "convention_r1")
+  tous(list(cle = identical(s$grandeur, c("facteur_marge", "qx_avant", "qx_apres", g)),
+            textes = identical(s$statut[match(g, s$grandeur)], sc$statut[match(g, sc$grandeur)])))
+})
+
+# --- F. avertissements et mention (point 6 ; T5a à T5e) ------------------------------
+
+USAGES <- list(vide = VIDE, tarification = "tarification", best_estimate = "best_estimate",
+               be_tarification = c("best_estimate", "tarification"))
+CAS <- unlist(lapply(names(USAGES), function(u) lapply(c(neutre = 1, non_neutre = 1.2), function(k)
+  list(usage = u, k = k, x = construire(plan_m(marge = mg(facteur = c(1, k)), usage = USAGES[[u]]))))), recursive = FALSE)
+verifier("M15 T5a (valeur calculée à la main) huit cas (usage vide, tarification, best_estimate, best_estimate et tarification ; marge neutre ou non) : avertissement marge_usage_best_estimate si et seulement si best_estimate est déclaré et la marge n'est pas neutre, une ligne, étape marge, dénombrement 1 (tables de facteur différent de 1) ; aucun refus (mutation : condition sur la seule marge)", {
+  r <- vapply(CAS, function(c_) {
+    a <- c_$x$avertissements; l <- a[a$code == "marge_usage_best_estimate", , drop = FALSE]
+    attendu <- c_$k != 1 && "best_estimate" %in% USAGES[[c_$usage]]
+    if (attendu) nrow(l) == 1L && identical(l$etape, "marge") && identical(l$nombre, 1L) else nrow(l) == 0L
+  }, NA)
+  if (all(r)) TRUE else paste("cas en défaut :", paste(which(!r), collapse = ", "))
+})
+verifier("M15 T5b, T5c (valeur calculée à la main) mention fixe marge_usage : présente une fois dans la section etape_marge, aux mêmes octets dans les huit cas ; sous l'usage vide, ni « 2009/138 » ni « 2015/35 » dans la section etape_marge ni dans les avertissements (mutation : mention conditionnée à l'usage)", {
+  m <- esc(tablexp:::MENTIONS_RAPPORT[["marge_usage"]])
+  sec <- lapply(CAS, function(c_) section(html(c_$x), "etape_marge"))
+  vides <- vapply(CAS, function(c_) c_$usage == "vide", NA)
+  tous(list(une = all(vapply(sec, function(s) compter(m, s) == 1L, NA)),
+            texte = grepl("Marge et usage déclaré. La marge est une convention de l'utilisateur", m, fixed = TRUE),
+            vide = !any(vapply(seq_along(CAS)[vides], function(i)
+              grepl("2009/138", sec[[i]], fixed = TRUE) || grepl("2015/35", sec[[i]], fixed = TRUE) ||
+                any(grepl("2009/138", CAS[[i]]$x$avertissements$message, fixed = TRUE)) ||
+                any(grepl("2015/35", CAS[[i]]$x$avertissements$message, fixed = TRUE)), NA))))
+})
+verifier("M15 T5d, T5e (identité exacte) x$table et etapes$marge identical() d'un usage à l'autre, à marge égale ; l'usage n'entre ni dans etapes$marge ni dans x$table ; rejeu de la fiche relue de son texte (usage best_estimate, marge non neutre) : construction identical() hors execution (mutation : usage recopié dans les paramètres de l'étape)", {
+  meme <- function(k) {
+    l <- Filter(function(c_) c_$k == k, CAS)
+    all(vapply(l, function(c_) identical(c_$x$table, l[[1L]]$x$table) &&
+                 identical(c_$x$etapes$marge, l[[1L]]$x$etapes$marge), NA))
+  }
+  f <- lire_fiche(ecrire_fiche(XQ$fiche))
+  r <- rejouer_fiche(JEU, f, tables_reference = list(tv = T_HF))
+  tous(list(neutre = meme(1), non_neutre = meme(1.2), sans_usage = !("usage_declare" %in% names(RQ)) &&
+              !("usage_declare" %in% names(XQ$etapes$marge$parametres)),
+            rejeu = identical(sans_execution(r$construction), sans_execution(XQ))))
+})
+verifier("M16 (citation) avertissement marge_usage_best_estimate : texte A de regulatory-approfondi, forme (échelle) et paramètre (facteur de chaque table) renseignés ; les deux passages de l'article 77 de la directive 2009/138/CE cités au mot près, comparés à leur transcription de l'extrait versé (JO L 335 du 17.12.2009, p. 46, art. 77, § 1, et § 2, deuxième alinéa ; apostrophes normalisées) ; renvoi à l'article 22, paragraphe 1, du règlement délégué (UE) 2015/35 (mutation : passage cité retouché)", {
+  msg <- XQ$avertissements$message[XQ$avertissements$code == "marge_usage_best_estimate"]
+  norm <- function(s) gsub("’", "'", s, fixed = TRUE)
+  # Transcriptions de l'extrait versé (relevé de la couche texte, hors
+  # batteries, pdftotext, le 11/12/2026 : passages trouvés tels quels).
+  p2 <- "Le calcul de la meilleure estimation est fondé sur des informations actualisées et crédibles et des hypothèses réalistes"
+  p1 <- paste("La valeur des provisions techniques est égale à la somme de la meilleure estimation et de la marge",
+              "de risque respectivement décrites aux paragraphes 2 et 3.")
+  tous(list(une = length(msg) == 1L,
+            debut = startsWith(norm(msg), paste0("Marge non neutre (forme : échelle « qx » ; paramètre : ",
+                                                 "facteur 1.2 (table sexe = « F »), facteur 1 (table sexe = « H »))")),
+            art77_2 = grepl(paste0("article 77, paragraphe 2, deuxième alinéa : « ", p2, " […] »"), norm(msg), fixed = TRUE),
+            art77_1 = grepl(paste0("Article 77, paragraphe 1 : « ", p1, " »"), norm(msg), fixed = TRUE),
+            art22 = grepl("règlement délégué (UE) 2015/35, article 22, paragraphe 1.", msg, fixed = TRUE),
+            fin = endsWith(norm(msg), paste("L'outil ne calcule pas la marge de risque. L'outil ne juge pas si la table après",
+                                            "la marge repose sur des hypothèses réalistes : cette appréciation relève de",
+                                            "l'entreprise."))))
+})
+verifier("M17 (valeur calculée à la main) avertissement marge_qx_arrondi_un : échelle intensite, k = 30 sur les deux tables, âges où q < 1 et q' = 1 en double (état arrondie_un) dénombrés, une ligne, nombre égal au total d'âges arrondie_un et à la somme de ages_portes_a_un, âges cités ; aucun sous l'échelle qx au même facteur (mutation : dénombrement par table)", {
+  xi <- construire(plan_m(marge = mg(echelle = "intensite", facteur = c(30, 30))))
+  xq <- construire(plan_m(marge = mg(facteur = c(30, 30))))
+  a <- xi$avertissements[xi$avertissements$code == "marge_qx_arrondi_un", , drop = FALSE]
+  vm <- xi$etapes$marge$resultat$valeurs_marge
+  n <- sum(vm$etat_marge == E[["arrondie_un"]])
+  tous(list(n = n > 0L, une = nrow(a) == 1L && identical(a$nombre, n) && identical(a$etape, "marge"),
+            portes = identical(sum(xi$table$marge$ages_portes_a_un), n),
+            age = grepl(sprintf("%d", vm$age[vm$etat_marge == E[["arrondie_un"]]][1L]), a$message, fixed = TRUE),
+            qx = !any(xq$avertissements$code == "marge_qx_arrondi_un") &&
+              !any(xq$etapes$marge$resultat$valeurs_marge$etat_marge == E[["arrondie_un"]])))
+})
+
+# --- G. rapport figé (point 10) --------------------------------------------------------
+
+verifier("M18 (valeur calculée à la main) rapport figé : section etape_marge après etape_table_unique et avant etape_homogeneite ; sans l'étape, « non demandée par le plan » ; sous l'étape, mention marge_usage puis règle de l'échelle (qx ou intensite), quatre éléments du resultat restitués en entier (aucune structure seule) ; section table_finale : mention table_apres_marge sous l'étape, absente sans ; section etape_coherence_regularite : mention coherence_marge sous l'étape, absente sans (mutation : mention choisie par le plan)", {
+  s <- tablexp:::SECTIONS_RAPPORT$section
+  m <- tablexp:::MENTIONS_RAPPORT
+  h0 <- html(X0); hq <- html(XQ); hi <- html(XI)
+  coh <- list(tables_reference = character(0), plage_ages = c(40, 90), ordres = 1, ordre_variable = character(0),
+              ordre_superieur = character(0), ordre_inferieur = character(0))
+  hc <- html(construire(plan_m(coherence = coh))); hc0 <- html(construire(plan_m(marge = NULL, coherence = coh)))
+  sq <- section(hq, "etape_marge")
+  tous(list(ordre = identical(match(c("etape_table_unique", "etape_marge", "etape_homogeneite"), s), c(16L, 17L, 18L)),
+            absente = grepl("non demandée par le plan", section(h0, "etape_marge"), fixed = TRUE),
+            usage = regexpr(esc(m[["marge_usage"]]), sq, fixed = TRUE) < regexpr(esc(m[["marge_echelle_qx"]]), sq, fixed = TRUE),
+            intensite = grepl(esc(m[["marge_echelle_intensite"]]), section(hi, "etape_marge"), fixed = TRUE),
+            entiers = !any(startsWith(tablexp:::CHEMINS_STRUCTURE_SEULE, "etapes/marge")) &&
+              grepl("etapes/marge/resultat/facteurs</code> : data.frame ; lignes : ", sq, fixed = TRUE),
+            finale = grepl(esc(m[["table_apres_marge"]]), section(hq, "table_finale"), fixed = TRUE) &&
+              !grepl(esc(m[["table_apres_marge"]]), section(h0, "table_finale"), fixed = TRUE),
+            coherence = grepl(esc(m[["coherence_marge"]]), section(hc, "etape_coherence_regularite"), fixed = TRUE) &&
+              !grepl(esc(m[["coherence_marge"]]), section(hc0, "etape_coherence_regularite"), fixed = TRUE)))
+})
+
+# --- H. clés naturelles (point 9 ; T11) ---------------------------------------------------
+
+# Plan à quatre tables (sexe et segment) : cas adverse du point 9.2, deux
+# tables qui ne diffèrent que par segment.
+FS <- fe(cle_sexe = c("H", "F", "H", "F"), cle_segment = c("a", "a", "b", "b"), age_raccordement = rep(c(86, 88), 2L),
+         age_fin_table = rep(c(110, 115), 2L), provenance_age_fin_table = rep("choix de l'entreprise", 4L),
+         age_min_ajustement = rep(c(80, 82), 2L), age_max_ajustement = rep(90, 4L))
+XS <- construire(plan_m(marge = mg(cle_sexe = c("H", "F", "H", "F"), cle_segment = c("a", "a", "b", "b"),
+                                   facteur = c(1, 1.1, 0.9, 1.2), provenance_facteur = rep("choix", 4L)),
+                        fermeture = FS, segmentation = c("sexe", "segment")), JEU_S, ROLES_S)
+verifier("M19 T11 (valeur calculée à la main) clés naturelles (ADR 0024, point 9.1) : unicité (anyDuplicated() nul, NA compté comme valeur) de table/marge, tables, valeurs_marge, facteurs et statuts, sur la clé de cle_naturelle_marge(), plans à deux et à quatre tables ; cas adverse à quatre tables (deux tables qui ne diffèrent que par segment) : chaque clé amputée de la colonne segment entre en collision (témoin) ; plan : tables déclarées en double refusées (M5)", {
+  un <- function(x) {
+    r <- x$etapes$marge$resultat; cles <- x$table$cles
+    el <- list(marge = x$table$marge, tables = r$tables, valeurs_marge = r$valeurs_marge, facteurs = r$facteurs,
+               statuts = r$statuts)
+    all(vapply(names(el), function(n) anyDuplicated(el[[n]][tablexp:::cle_naturelle_marge(n, cles)]) == 0L, NA))
+  }
+  r <- XS$etapes$marge$resultat; cles <- XS$table$cles
+  ampute <- function(n, d) anyDuplicated(d[setdiff(tablexp:::cle_naturelle_marge(n, cles), "segment")]) > 0L
+  tous(list(deux = un(XQ) && un(XI), quatre = un(XS) && nrow(XS$table$marge) == 4L,
+            cles = identical(cles, c("transition", "sexe", "segment")),
+            temoin = ampute("marge", XS$table$marge) && ampute("tables", r$tables) &&
+              ampute("valeurs_marge", r$valeurs_marge) && ampute("facteurs", r$facteurs),
+            statuts = identical(tablexp:::cle_naturelle_marge("statuts", cles), "grandeur")))
+})
+
+# --- I. fiche, aller-retour, critères mécaniques (points 12 et 15) ------------------------
+
+verifier("M20 (identité exacte) fiche : VERSION_FICHE 7, aucun champ nouveau (noms de la fiche identiques avec et sans l'étape) ; paramètres de la marge dans fiche$plan ; aller-retour lire_plan(ecrire_plan()) du plan à marge (provenance accentuée), sous la locale courante (mutation : champ de fiche ajouté)", {
+  p <- XQ$fiche$plan
+  tous(list(version = identical(XQ$fiche$version_fiche, 7L) && identical(names(XQ$fiche), names(X0$fiche)),
+            plan = identical(p$etapes$marge$facteur, c(1, 1.2)) && identical(names(p$etapes)[5L], "marge"),
+            aller_retour = identical(lire_plan(ecrire_plan(p)), p)))
+})
+verifier("M21 (valeur calculée à la main) critères mécaniques (ADR 0024, point 15) : une définition de table_finale, d'appliquer_marge, de cles_table_plan, de rapport_facteurs (dans R/fermeture.R), de calculer_marge ; appels de table_finale() dans R/construire_table.R seulement, trois sites ; aucun code d'usage écrit dans R/fermeture.R ; expression des clés déduites du plan écrite une fois (mutation : rapport_facteurs laissée dans R/validation.R)", {
+  dossier <- file.path(RACINE, "R")
+  lignes <- function(f) readLines(file.path(dossier, f), encoding = "UTF-8", warn = FALSE)
+  fichiers <- list.files(dossier, pattern = "\\.R$")
+  code <- lapply(stats::setNames(fichiers, fichiers), function(f) { l <- lignes(f); l[!grepl("^\\s*#", l)] })
+  defs <- function(n) unlist(lapply(names(code), function(f) rep(f, sum(grepl(sprintf("^%s <- function", n), code[[f]])))))
+  appels <- unlist(lapply(names(code), function(f)
+    rep(f, sum(grepl("(^|[^A-Za-z0-9_.])table_finale\\(", code[[f]]) & !grepl("^table_finale <- function", code[[f]])))))
+  tous(list(table_finale = identical(defs("table_finale"), "fermeture.R"),
+            appliquer = identical(defs("appliquer_marge"), "fermeture.R"),
+            calculer = identical(defs("calculer_marge"), "fermeture.R"),
+            cles = identical(defs("cles_table_plan"), "construire_table.R"),
+            rapport = identical(defs("rapport_facteurs"), "fermeture.R"),
+            appels = identical(appels, rep("construire_table.R", 3L)),
+            usage = !any(grepl("\"best_estimate\"", code[["fermeture.R"]], fixed = TRUE)),
+            expression = sum(vapply(code, function(l) sum(grepl("setdiff(segmentation, if (\"table_unique\" %in% noms) \"sexe\")", l, fixed = TRUE)), 0L)) == 1L))
+})

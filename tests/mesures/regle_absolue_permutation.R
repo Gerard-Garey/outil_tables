@@ -182,8 +182,51 @@
 #  permutation est le constat attendu de la mesure, non un défaut du script
 #  (bilan() sort alors avec un code non nul, comme pour toute clé en écart).
 #
+#  Extension B59 (étape P4 ; #530, #529, #485 ; méthode d'actuary, handoff de
+#  B59, § 2 ; feuille de route, § 1.62, (P) et notes pour (R) (ii) et (iii)) :
+#  mode `b59`, classes de tolérance des doubles nouveaux de R25 à R27 et des
+#  six clés provisoires de R21 (effet_structure_attendus(_ages)), avant la
+#  création de R25 à R27. Plans provisoires : ceux qu'a reconstruits l'audit
+#  structurel (A) de B59 (R25 : R18 avec une marge sur q, k = 1 et 1,2 ; R26 :
+#  R21 avec une structure déclarée et une marge sur l'intensité, k = 0,9, taux
+#  de 0 et 2 % non fixés par l'ADR 0024 ; R27 : R23 avec la fermeture
+#  Kannisto K1 de TH 00-02 et de la table importée de R8), aux noms de
+#  paramètres de P1 ; les plans des références seront fixés à l'étape (R).
+#  Objets nominaux recalculés (aucun fichier ; R21 : doubles communs avec
+#  tests/reference/R21.tsv contrôlés identiques, les éléments ajoutés par
+#  B59 étant des différences de structure attendues). (i) Vingt-trois
+#  permutations (GRAINES_PERMUTATION, même permuter(), entrée jeu_reference())
+#  de R21, R25, R26 et R27 ; (ii) perturbations à ± 1 ulp (voisin immédiat
+#  du double, voisin()) de k (R25 : tous les k, puis les seuls k != 1 ; R26),
+#  des effectifs déclarés de R26 (hommes, puis femmes) et des q imprimés de
+#  la table importée de R27 (les tables embarquées sont contrôlées contre le
+#  catalogue : aucune perturbation sans crochet). Les échos de l'entrée
+#  perturbée (paramètre recopié, effectif sommé, q imprimé recopié) sont
+#  exclus du maximum de la perturbation et imprimés à part ; les trois écarts
+#  de la marge le sont aussi sous la perturbation de k = 1 (marge neutre :
+#  écart nul par construction, k = 1 + 1 ulp change le modèle). Restitution :
+#  liste des doubles nouveaux (sans classe hors des clés nouvelles), tableau
+#  des marges par clé (famille, classe a priori, écart relatif maximal sous
+#  permutation et sous perturbation, classe en vigueur dans TOLERANCES,
+#  marge, classe proposée : la plus petite classe >= a priori de marge >= 10,
+#  1e-10 ou optimisation pour les six clés de R21), position du maximum des
+#  clés de classe a priori dépassée, survies en zone fermée (a priori
+#  optimisation, avis d'actuary : classe de table/zone_fermee/
+#  l_fin_sur_l_raccordement, imprimée en regard), règle absolue des écarts
+#  éprouvée par echelle_de(), qx_comparaison (Q-A1, 1e-12) mesurée sur ses
+#  lignes calculées, par lecture et par nature de ligne (recopiée : état
+#  imprimee ou porteur conjonction ; calculée : les autres),
+#  balayage des autres clés des quatre plans (marge < 20). Contrôles (code de
+#  sortie non nul sinon) : nominaux reproductibles, doubles nouveaux couverts
+#  chacun par une clé nouvelle, aucun double sans classe, aucune différence
+#  de structure sous permutation, classe en vigueur = classe proposée pour
+#  chaque clé mesurée, balayage sans clé hors périmètre à marge < 10, aucune
+#  clé exacte hors périmètre en écart (recopies de q de R25 et R26 jugées
+#  sous l'hypothèse des constats hors plateforme de R18 et R21, imprimée).
+#  Hors plateforme de référence : constats de mesure, non bornes démontrées.
+#
 #  Usage (depuis la racine du dépôt, locale UTF-8 recommandée) :
-#      LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R [n | 385 | 430 | 431 | 433 | 497 [m]]
+#      LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R [n | 385 | 430 | 431 | 433 | 497 [m] | b59]
 #  n (facultatif) : nombre de graines lues dans GRAINES_PERMUTATION, dans
 #  l'ordre (défaut : les vingt-trois), plans R15 et R16 ; `385` : mode de la
 #  mesure (f) 3 de l'annotation du 29/11/2026 ; `430`, `431`, `433` : plan
@@ -191,7 +234,7 @@
 #  plans R21, R22, R9, R10, R11, R18 et R19, clés `table_unique/`, dix clés de #496
 #  et clés de #509, vingt-trois graines (extensions #497 et #509) ; m (facultatif, mode `497` seulement) : nombre de
 #  graines lues dans l'ordre, de 1 à 23 (essai ; la mesure citée est celle des
-#  vingt-trois).
+#  vingt-trois) ; `b59` : extension B59 ci-dessus, vingt-trois graines.
 # -----------------------------------------------------------------------------
 
 local({
@@ -252,6 +295,7 @@ CLES_509 <- c("positionnement/resultat/cellules/exposition_centrale",
 args <- commandArgs(trailingOnly = TRUE)
 MODE_385 <- length(args) && identical(args[1L], "385")
 MODE_497 <- length(args) && identical(args[1L], "497")
+MODE_B59 <- length(args) && identical(args[1L], "b59")
 # Modes des plans à fermeture : issue -> plan.
 MODES_FERMETURE <- c("430" = "R18", "431" = "R19", "433" = "R20")
 MODE_430 <- length(args) && args[1L] %in% names(MODES_FERMETURE)
@@ -264,6 +308,9 @@ if (MODE_385) {
   m_graines <- if (length(args) >= 2L) as.integer(args[2L]) else N_PERMUTATIONS_497
   stopifnot(!is.na(m_graines), m_graines >= 1L, m_graines <= N_PERMUTATIONS_497)
   graines <- GRAINES_497[seq_len(m_graines)]
+} else if (MODE_B59) {
+  stopifnot(length(args) == 1L)
+  graines <- GRAINES_PERMUTATION
 } else if (MODE_430) {
   graines <- GRAINES_PERMUTATION
 } else {
@@ -284,10 +331,11 @@ cat("Écarts à la plateforme de référence :", if (length(plateforme$defauts))
 cat("Mode :", if (MODE_385) "385 (annotation du 29/11/2026, (f) 3)"
     else if (MODE_497) sprintf("497 (plans %s, clés table_unique/, dix clés de #496 et clés de #509 ; annotation du 08/12/2026, (b) à (f) et (i) ; #509)", paste(PLANS_497, collapse = ", "))
     else if (MODE_430) sprintf("%s (plan %s, lignes finale de coherence_regularite)", args[1L], PLAN_F)
+    else if (MODE_B59) "b59 (classes de tolérance des doubles nouveaux de R25 à R27 et des six clés provisoires de R21 ; étape P4 de B59)"
     else "(g) 4 de l'annotation du 26/11/2026", "\n")
 cat("Graines de permutation :", paste(graines, collapse = ", "), "\n")
 cat("Générateur des permutations : set.seed(graine, \"Mersenne-Twister\", \"Inversion\", \"Rejection\"), sample.int()\n")
-if (MODE_497) {
+if (MODE_497 || MODE_B59) {
   # T0 (M760, M770) : état de l'arbre par etat_arbre() (tests/mesures/outils_etat_arbre.R, #481) ;
   # arbre non consigné : arrêt avant tout calcul (bilan(), code de sortie non nul).
   sys.source(file.path(RACINE, "tests", "mesures", "outils_etat_arbre.R"), envir = globalenv())
@@ -311,6 +359,387 @@ if (MODE_497) {
 }
 cat("\n")
 
+# --- permutation des lignes et neutralisation des empreintes (tous les modes) ------
+
+# Permutation des lignes de l'entrée sous la graine `graine` (générateur fixé).
+permuter <- function(entree, graine) {
+  set.seed(graine, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
+  entree$donnees <- entree$donnees[sample.int(nrow(entree$donnees)), , drop = FALSE]
+  rownames(entree$donnees) <- NULL
+  entree
+}
+
+# Empreintes qui dépendent de l'ordre des lignes : recopiées du nominal.
+neutraliser <- function(g, nominal) {
+  ch <- c(CHEMIN_EMPREINTE_DONNEES,
+          grep("^etapes/donnees/resultat/.*/@empreinte$", names(nominal$types), value = TRUE))
+  ch <- intersect(ch, names(g$types))
+  change <- ch[!vapply(ch, function(c_) identical(g$valeurs[[c_]], nominal$valeurs[[c_]]), NA)]
+  for (c_ in change) g$valeurs[[c_]] <- nominal$valeurs[[c_]]
+  attr(g, "neutralises") <- change
+  g
+}
+
+# --- mode b59 : classes de tolérance de R25 à R27 et des six clés de R21 (étape P4 de B59) --------
+
+if (MODE_B59) {
+  sys.source(file.path(RACINE, "tests", "mesures", "outils_restitution_permutation.R"), envir = globalenv())
+  PR <- plans_reference()
+  # Plans provisoires de R25 à R27 : ceux qu'a reconstruits l'audit structurel (A) de B59 (ADR 0024, point 13.3),
+  # aux noms de paramètres de P1 (fermeture_age_fin_table, fermeture_provenance_age_fin_table) ; les plans des
+  # références seront fixés par actuary-approfondi à l'étape (R). R26 : taux de marge de 0 et 2 % (non fixés par
+  # l'ADR). Étape insérée à sa place dans l'ordre d'ETAPES.
+  inserer_etape <- function(plan, nom, valeur) {
+    e <- plan$etapes; ordre <- tablexp:::ETAPES$etape
+    e[[nom]] <- valeur
+    plan$etapes <- e[ordre[ordre %in% names(e)]]
+    plan
+  }
+  p25 <- PR$R18
+  p25$plan <- inserer_etape(p25$plan, "marge", list(echelle = "qx", cle_sexe = c("H", "F"), cle_segment = character(0),
+    facteur = c(1, 1.2), provenance_facteur = c("facteur illustratif R25 H", "facteur illustratif R25 F"),
+    taux_techniques = c(0, 0.02), convention_paiement = "a_echoir"))
+  p25$plan$validite_usage$usage_declare <- c("tarification", "best_estimate")
+  p26 <- PR$R21
+  p26$plan$etapes$table_unique <- c(modifyList(p26$plan$etapes$table_unique, list(effet_structure = "structure_declaree")),
+    list(structure_cle_segment = character(0), structure_age = seq(60, 95, 5),
+         structure_effectif_hommes = c(600, 550, 500, 420, 330, 230, 130, 50),
+         structure_effectif_femmes = c(400, 420, 450, 460, 450, 400, 300, 160),
+         structure_provenance = "structure illustrative R26", structure_taux = c(0, 0.02),
+         structure_convention_paiement = "a_echoir"))
+  p26$plan <- inserer_etape(p26$plan, "marge", list(echelle = "intensite", cle_sexe = character(0), cle_segment = character(0),
+    facteur = 0.9, provenance_facteur = "facteur illustratif R26", taux_techniques = c(0, 0.02), convention_paiement = "echu"))
+  p27 <- PR$R23
+  p27$plan$etapes$comparaison <- c(modifyList(p27$plan$etapes$comparaison, list(methode_fermeture_comparaison = "kannisto_k1")),
+    list(fermeture_table = c("th0002", "tv"), fermeture_sexe_table = c("H", "H"), fermeture_age_raccordement = c(100, 91),
+         fermeture_age_fin_table = c(120, 120),
+         fermeture_provenance_age_fin_table = c("age de fin illustratif R27", "age de fin illustratif R27"),
+         fermeture_age_min_ajustement = c(85, 75), fermeture_age_max_ajustement = c(99, 90)))
+  PLANS_B59 <- list(R21 = PR$R21, R25 = p25, R26 = p26, R27 = p27)
+  stopifnot(all(vapply(PLANS_B59, function(p) identical(p$entree, "reference"), NA)))
+  ENTREE <- jeu_reference()
+
+  # Classes a priori par famille d'opérations (avis d'actuary, handoff de B59, § 2) des doubles nouveaux de R25 à
+  # R27 : exacte (0), 1e-14, 1e-12, optimisation (1e-3) ; survies en zone fermée de la marge : optimisation, classe de
+  # table/zone_fermee/l_fin_sur_l_raccordement et de qx_apres (avis d'actuary sur la mesure de P4, C1) ; "ecart" :
+  # règle absolue a priori (abs_1e-12), éprouvée ci-dessous, classe relative 1e-12 à défaut.
+  A_PRIORI <- list(
+    exacte = c("table/marge/facteur_marge", "marge/parametres/facteur", "marge/parametres/taux_techniques",
+               "marge/facteur", "marge/taux_techniques", "marge/resultat/tables/facteur_marge", "marge/resultat/facteurs/taux",
+               paste0("table_unique/resultat/effet_structure_valeur/", c("taux", "effectif_hommes", "effectif_femmes")),
+               paste0("table_unique/resultat/effet_structure_valeur_ages/", c("taux", "effectif_hommes", "effectif_femmes")),
+               paste0("table_unique/", c("structure_age", "structure_effectif_hommes", "structure_effectif_femmes", "structure_taux")),
+               paste0("comparaison/parametres/fermeture_", c("age_raccordement", "age_fin_table", "age_min_ajustement", "age_max_ajustement")),
+               paste0("comparaison/fermeture_", c("age_raccordement", "age_fin_table", "age_min_ajustement", "age_max_ajustement")),
+               "comparaison/resultat/fermetures/force_terminale", "comparaison/resultat/fermetures/q_avant_raccordement"),
+    "1e-14" = "table_unique/resultat/effet_structure_valeur_ages/part_hommes_declaree",
+    "1e-12" = c(paste0("marge/resultat/valeurs_marge/", c("esperance_vie_abregee_avant", "esperance_vie_abregee_apres",
+                       "esperance_vie_complete_avant", "esperance_vie_complete_apres", "survie_derniere_avant", "survie_derniere_apres")),
+                paste0("marge/resultat/facteurs/", c("facteur_avant", "facteur_apres", "rapport")),
+                paste0("table_unique/resultat/effet_structure_valeur/", c("valeur_unique", "valeur_par_sexe", "rapport")),
+                paste0("table_unique/resultat/effet_structure_valeur_ages/", c("facteur_unique", "facteur_hommes", "facteur_femmes",
+                       "survie_derniere_unique", "survie_derniere_hommes", "survie_derniere_femmes", "rapport")),
+                paste0("comparaison/resultat/fermetures/", c("ln_b_estime", "c_estime", "r2_centre", "survie_loi_fin_sur_raccordement",
+                       "pente_pivot", "courbure", "q_raccordement", "discontinuite"))),
+    optimisation = c("marge/resultat/valeurs_marge/qx_avant", "marge/resultat/valeurs_marge/qx_apres",
+                     "table_unique/resultat/effet_structure_valeur_ages/part_hommes_implicite"),
+    survie = paste0("marge/resultat/tables/", c("survie_zone_avant", "survie_zone_apres", "survie_porte_a_un_avant", "survie_porte_a_un_apres")),
+    ecart = c("marge/resultat/valeurs_marge/ecart_esperance_vie_abregee", "marge/resultat/valeurs_marge/ecart_esperance_vie_complete",
+              "marge/resultat/facteurs/ecart"))
+  CLES_NOUVELLES <- unlist(A_PRIORI, use.names = FALSE)
+  FAMILLE <- setNames(rep(names(A_PRIORI), lengths(A_PRIORI)), CLES_NOUVELLES)
+  TOL_A_PRIORI <- setNames(ifelse(FAMILLE %in% names(CLASSES_TOLERANCE), unname(CLASSES_TOLERANCE[FAMILLE]),
+                                  ifelse(FAMILLE == "ecart", 1e-12, 1e-3)), CLES_NOUVELLES)
+  # Q-A1 (avis d'actuary, C2) : qx_comparaison en 1e-12 ; mesurée sur ses lignes calculées (ni d'état « imprimee », ni de
+  # porteur « conjonction ») ; les lignes recopiées (état imprimee, conjonction) sont des échos sous la perturbation des q
+  # imprimés, gardées exactes par garde_qx_imprimes() (tests/reference/outils_reference.R).
+  CLE_QX_COMPARAISON <- "comparaison/resultat/qx/qx_comparaison"
+  # Six clés provisoires de R21 (#485, 73c5ba2) : cible 1e-10 si la marge y est >= 10 (avis d'actuary), sinon optimisation.
+  CLES_R21 <- paste0("table_unique/resultat/", rep(c("effet_structure_attendus", "effet_structure_attendus_ages"), each = 3L), "/",
+                     c("attendus_unique", "attendus_par_sexe", "rapport_attendus"))
+  # Échelles des écarts (règle absolue a priori, facteur 2 : différence de deux opérandes de l'ordre de S).
+  ECHELLES_ECARTS <- c("marge/resultat/valeurs_marge/ecart_esperance_vie_abregee" = "esperance_vie_abregee_avant",
+                       "marge/resultat/valeurs_marge/ecart_esperance_vie_complete" = "esperance_vie_complete_avant",
+                       "marge/resultat/facteurs/ecart" = "facteur_avant")
+  stopifnot(!anyDuplicated(CLES_NOUVELLES), !any(CLES_R21 %in% CLES_NOUVELLES), all(CLES_R21 %in% names(TOLERANCES)),
+            CLE_QX_COMPARAISON %in% names(TOLERANCES))
+  cat(sprintf("Clés nouvelles (a priori) : %d ; familles : %s ; clés de R21 : %d\n", length(CLES_NOUVELLES),
+              paste(names(A_PRIORI), lengths(A_PRIORI), collapse = ", "), length(CLES_R21)))
+
+  aplatir_b59 <- function(p, donnees = ENTREE$donnees, tables = tables_du_plan(p))
+    aplatir_construction(construire_table(donnees, ENTREE$roles, p$plan, tables_reference = tables))
+
+  # Objets nominaux, recalculés (aucun fichier de R25 à R27) ; R21 : contrôlé contre le fichier commité.
+  NOM <- lapply(PLANS_B59, aplatir_b59)
+  verifier("b59 : objets nominaux reproductibles (seconde construction identique, chemins, types et valeurs)",
+           all(vapply(names(PLANS_B59), function(id) identical(NOM[[id]], aplatir_b59(PLANS_B59[[id]])), NA)))
+  # R21.tsv précède B59 (régénération à l'étape (R)) : les éléments ajoutés par B59 sont des différences de structure
+  # attendues ; le contrôle porte sur les doubles communs, qui doivent être identiques.
+  r21 <- comparer_references(lire_reference(file.path(RACINE, "tests", "reference", "R21.tsv")), NOM$R21)
+  d21 <- r21$grandeurs[r21$grandeurs$type == "double", , drop = FALSE]
+  cat(sprintf("Contrôle d'entrée, R21 : objet recalculé contre le fichier commité : %d différence(s) de structure (transitions de B59), %d double(s) commun(s), %d non identique(s)\n",
+              length(r21$structure), nrow(d21), sum(d21$verdict != "identique")))
+  verifier("b59 : R21 recalculé, doubles communs avec le fichier commité identiques (contrôle d'entrée)", nrow(d21) > 0L && all(d21$verdict == "identique"))
+
+  # (a) Liste des doubles nouveaux : doubles de R25 à R27 sans classe sous TOLERANCES privée des clés nouvelles.
+  tol_sans <- TOLERANCES[setdiff(names(TOLERANCES), CLES_NOUVELLES)]
+  nouveaux <- lapply(NOM[c("R25", "R26", "R27")], doubles_sans_tolerance, tolerances = tol_sans)
+  union_nouveaux <- unique(unlist(nouveaux, use.names = FALSE))
+  cat(sprintf("\nDoubles nouveaux (sans classe hors des clés nouvelles) : R25 %d, R26 %d, R27 %d ; union : %d chemins\n",
+              lengths(nouveaux)[1L], lengths(nouveaux)[2L], lengths(nouveaux)[3L], length(union_nouveaux)))
+  cat(paste0("  ", union_nouveaux, collapse = "\n"), "\n")
+  cle_nouvelle <- vapply(union_nouveaux, function(c_) tolerance_de(c_, setNames(rep(0, length(CLES_NOUVELLES)), CLES_NOUVELLES))$cle, "")
+  verifier("b59 : chaque double nouveau couvert par une clé nouvelle et une seule, chaque clé nouvelle par un chemin au moins",
+           !anyNA(cle_nouvelle) && setequal(unname(cle_nouvelle), CLES_NOUVELLES) &&
+             !length(unlist(lapply(union_nouveaux, function(c_) tolerance_de(c_, setNames(rep(0, length(CLES_NOUVELLES)), CLES_NOUVELLES))$autres))))
+  # Résolution des clés des chemins mesurés : TOLERANCES de l'arbre, complétée des clés nouvelles qui n'y sont pas
+  # encore (classe NA : la colonne « en vigueur » l'imprime « AUCUNE »).
+  TOL_RESOLUTION <- c(TOLERANCES, setNames(rep(NA_real_, sum(!CLES_NOUVELLES %in% names(TOLERANCES))),
+                                           CLES_NOUVELLES[!CLES_NOUVELLES %in% names(TOLERANCES)]))
+  sans <- lapply(NOM, doubles_sans_tolerance)
+  cat(sprintf("Doubles sans classe sous TOLERANCES (arbre) : %s\n", paste(names(sans), lengths(sans), collapse = ", ")))
+  verifier("b59 : aucun double sans classe de tolérance dans R21, R25, R26, R27 (TOLERANCES de l'arbre)", !length(unlist(sans)))
+
+  # Voisin immédiat d'un double positif fini (± 1 ulp), vectorisé ; contrôlé : aucun double entre x et le voisin.
+  voisin <- function(x, sens) {
+    stopifnot(all(is.finite(x) & x > 0))
+    e <- floor(log2(x)); e <- e - (2^e > x); e <- e + (2^(e + 1) <= x)
+    u <- 2^(e - 52); u[sens < 0 & x == 2^e] <- u[sens < 0 & x == 2^e] / 2
+    y <- x + sens * u
+    m <- x + (y - x) / 2
+    stopifnot(all(y != x), all(m == x | m == y))
+    y
+  }
+  modifier_plan <- function(p, etape, nom, f) { p$plan$etapes[[etape]][[nom]] <- f(p$plan$etapes[[etape]][[nom]]); p }
+  tables_tv <- function(sens) {
+    t <- tables_du_plan(p27)
+    tv <- t$tv
+    t$tv <- tablexp::table_reference(data.frame(age = rep(AGES_TABLE_R8, 2L), sexe = rep(c("H", "F"), each = length(AGES_TABLE_R8)),
+                                                qx = voisin(c(QX_TABLE_R8$H, QX_TABLE_R8$F), sens), stringsAsFactors = FALSE),
+                                     nom = attr(tv, "nom"), statut = "importee", source = attr(tv, "source"))
+    t
+  }
+  # Perturbations (ii) : k, effectifs déclarés, q imprimés de la table de comparaison importée (tv ; les tables embarquées
+  # sont contrôlées contre le catalogue et ne se perturbent pas sans crochet). Échos : clés dont la valeur est l'entrée
+  # perturbée elle-même (exactes par nature), exclues du maximum de la perturbation et imprimées à part.
+  # R25 porte une marge neutre (k = 1, H) : ses écarts y sont nuls par construction (q_apres = q_avant au bit près) ;
+  # k = 1 + 1 ulp en fait une marge non neutre (changement de modèle, non bruit d'arrondi) : les exécutions qui
+  # perturbent k = 1 sont exclues pour les trois clés d'écart (motif imprimé), mesurées par « k != 1 ± 1 ulp ».
+  ECHOS_K <- c("table/marge/facteur_marge", "marge/parametres/facteur", "marge/facteur", "marge/resultat/tables/facteur_marge")
+  hors_neutre <- function(sens) function(v) ifelse(v == 1, v, voisin(v, sens))
+  PERTURBATIONS <- list(
+    list(plan = "R25", nom = "k + 1 ulp", p = modifier_plan(p25, "marge", "facteur", function(v) voisin(v, 1)),
+         echos = c(ECHOS_K, names(ECHELLES_ECARTS))),
+    list(plan = "R25", nom = "k - 1 ulp", p = modifier_plan(p25, "marge", "facteur", function(v) voisin(v, -1)),
+         echos = c(ECHOS_K, names(ECHELLES_ECARTS))),
+    list(plan = "R25", nom = "k != 1 + 1 ulp", p = modifier_plan(p25, "marge", "facteur", hors_neutre(1)), echos = ECHOS_K),
+    list(plan = "R25", nom = "k != 1 - 1 ulp", p = modifier_plan(p25, "marge", "facteur", hors_neutre(-1)), echos = ECHOS_K),
+    list(plan = "R26", nom = "k + 1 ulp", p = modifier_plan(p26, "marge", "facteur", function(v) voisin(v, 1)), echos = ECHOS_K),
+    list(plan = "R26", nom = "k - 1 ulp", p = modifier_plan(p26, "marge", "facteur", function(v) voisin(v, -1)), echos = ECHOS_K))
+  for (s in c("hommes", "femmes")) for (sens in c(1, -1)) {
+    PERTURBATIONS[[length(PERTURBATIONS) + 1L]] <- list(plan = "R26", nom = sprintf("effectifs %s %s 1 ulp", s, if (sens > 0) "+" else "-"),
+      p = modifier_plan(p26, "table_unique", paste0("structure_effectif_", s), function(v) voisin(v, sens)),
+      echos = c(paste0("table_unique/structure_effectif_", s), paste0("table_unique/resultat/effet_structure_valeur/effectif_", s),
+                paste0("table_unique/resultat/effet_structure_valeur_ages/effectif_", s)))
+  }
+  for (sens in c(1, -1))
+    PERTURBATIONS[[length(PERTURBATIONS) + 1L]] <- list(plan = "R27", nom = sprintf("q imprimés de tv %s 1 ulp", if (sens > 0) "+" else "-"),
+      p = p27, tables = tables_tv(sens), echos = c("comparaison/resultat/qx/qx_comparaison", "comparaison/resultat/fermetures/q_avant_raccordement"))
+
+  # Une exécution comparée au nominal : une ligne par chemin double commun (comparer_references(), TOLERANCES de
+  # l'arbre) ; zero_signe : au moins un élément qui change de signe ou passe par zéro (aucune classe relative ne
+  # l'admet, règle 3.3).
+  mesurer <- function(id, g, run, type, echos = character(0)) {
+    r <- comparer_references(NOM[[id]], g)
+    gr <- r$grandeurs[r$grandeurs$type == "double", , drop = FALSE]
+    zs <- vapply(gr$chemin, function(c_) {
+      a <- NOM[[id]]$valeurs[[c_]]; b <- g$valeurs[[c_]]
+      k <- is.finite(a) & is.finite(b) & a != b
+      any(sign(a[k]) != sign(b[k]) | a[k] == 0 | b[k] == 0)
+    }, NA)
+    cle <- vapply(gr$chemin, function(c_) tolerance_de(c_, TOL_RESOLUTION)$cle, "")
+    list(tab = data.frame(plan = id, run = run, type = type, chemin = gr$chemin, cle = cle, tolerance = gr$tolerance,
+                          ecart = gr$ecart_relatif_max, position = gr$position, avant = gr$avant, verdict = gr$verdict, zero_signe = unname(zs),
+                          echo = cle %in% echos, stringsAsFactors = FALSE),
+         structure = r$structure, g = g)
+  }
+  rangs <- list(); n_structure_perm <- 0L; structures_pert <- character(0); qxc <- list(); ecarts_abs <- list()
+  # qx_comparaison par lecture (Q-A1) et écarts rapportés à leur échelle (|a - b| / (2 S), S > 0 côté nominal).
+  suivre <- function(id, g, run, type) {
+    if (id == "R27") {
+      ch <- "etapes/comparaison/resultat/qx/"
+      a <- NOM$R27$valeurs[[paste0(ch, "qx_comparaison")]]; b <- g$valeurs[[paste0(ch, "qx_comparaison")]]
+      lec <- NOM$R27$valeurs[[paste0(ch, "lecture")]]
+      # Recopies (gardées exactes par garde_qx_imprimes()) : lignes d'état imprimee et lignes de conjonction (extremum recopié).
+      rec <- NOM$R27$valeurs[[paste0(ch, "etat_comparaison")]] %in% tablexp:::ETATS_SUITE_FERMEE[["imprimee"]] |
+        NOM$R27$valeurs[[paste0(ch, "porteur")]] %in% tablexp:::PORTEURS_COMPARAISON[["conjonction"]]
+      for (l in unique(lec)) for (r_ in c(TRUE, FALSE)) {
+        k <- lec == l & rec == r_ & is.finite(a) & is.finite(b) & a != b
+        qxc[[length(qxc) + 1L]] <<- data.frame(run = run, type = type, lecture = l, recopiee = r_,
+          ecart = if (any(k)) max(abs(a[k] - b[k]) / pmax(abs(a[k]), abs(b[k]))) else 0, stringsAsFactors = FALSE)
+      }
+    }
+    for (cle in names(ECHELLES_ECARTS)) {
+      c_ <- paste0("etapes/", cle)
+      if (!c_ %in% names(NOM[[id]]$types)) next
+      S <- NOM[[id]]$valeurs[[joindre(dirname_chemin(c_), ECHELLES_ECARTS[[cle]])]]
+      a <- NOM[[id]]$valeurs[[c_]]; b <- g$valeurs[[c_]]
+      pos <- S > 0
+      ecarts_abs[[length(ecarts_abs) + 1L]] <<- data.frame(plan = id, run = run, type = type, cle = cle,
+        norme = max(c(0, abs(a[pos] - b[pos]) / (2 * S[pos]))), nuls_differents = sum(!pos & a != b), stringsAsFactors = FALSE)
+    }
+  }
+  cat(sprintf("\nPermutations : %d graines (GRAINES_PERMUTATION), plans %s\n", length(graines), paste(names(PLANS_B59), collapse = ", ")))
+  for (id in names(PLANS_B59)) for (graine in graines) {
+    g <- neutraliser(aplatir_b59(PLANS_B59[[id]], donnees = permuter(ENTREE, graine)$donnees), NOM[[id]])
+    m <- mesurer(id, g, sprintf("graine %d", graine), "permutation")
+    n_structure_perm <- n_structure_perm + length(m$structure)
+    rangs[[length(rangs) + 1L]] <- m$tab
+    suivre(id, g, sprintf("graine %d", graine), "permutation")
+  }
+  cat(sprintf("Perturbations à 1 ulp : %d exécutions\n", length(PERTURBATIONS)))
+  for (pt in PERTURBATIONS) {
+    g <- aplatir_b59(pt$p, tables = if (is.null(pt$tables)) tables_du_plan(pt$p) else pt$tables)
+    m <- mesurer(pt$plan, g, pt$nom, "perturbation", pt$echos)
+    if (length(m$structure)) structures_pert <- c(structures_pert, paste0(pt$plan, ", ", pt$nom, " : ", m$structure))
+    rangs[[length(rangs) + 1L]] <- m$tab
+    suivre(pt$plan, g, pt$nom, "perturbation")
+    cat(sprintf("  %s, %s : %d chemin(s) double(s) différent(s) ; structure : %d\n", pt$plan, pt$nom,
+                sum(m$tab$ecart > 0, na.rm = TRUE), length(m$structure)))
+  }
+  tab <- do.call(rbind, rangs)
+  qxc <- do.call(rbind, qxc); ecarts_abs <- do.call(rbind, ecarts_abs)
+  if (length(structures_pert)) cat(paste0("  structure (perturbation) : ", structures_pert, collapse = "\n"), "\n")
+
+  # Tableau des marges : clé, famille, classe a priori, écart max sous permutation, sous perturbation (échos exclus),
+  # classe en vigueur (TOLERANCES de l'arbre), marge (classe en vigueur / écart max), classe proposée (la plus petite
+  # classe >= a priori de marge >= 10 ; R21 : 1e-10 si marge >= 10, sinon optimisation), motif.
+  nominaux <- function(cle) {
+    x <- unique(tab[tab$cle %in% cle, c("plan", "chemin")])
+    Map(function(id, c_) NOM[[id]]$valeurs[[c_]], x$plan, x$chemin)
+  }
+  maxi <- function(v) if (length(v) && any(!is.na(v))) max(v, na.rm = TRUE) else NA_real_
+  ligne_cle <- function(cle, famille, tol_ap) {
+    x <- tab[tab$cle %in% cle, , drop = FALSE]
+    xp <- x[x$type == "permutation", , drop = FALSE]; xt <- x[x$type == "perturbation" & !x$echo, , drop = FALSE]
+    v <- nominaux(cle)
+    aucun_fini <- length(v) && all(vapply(v, function(z) all(!is.finite(z)), NA))
+    non_exercee <- valeurs_non_exercees(v)
+    e_p <- maxi(xp$ecart); e_t <- maxi(xt$ecart); e <- maxi(c(e_p, e_t))
+    zs <- any(c(xp$zero_signe, xt$zero_signe))
+    tol <- if (cle %in% names(TOLERANCES)) unname(TOLERANCES[[cle]]) else NA_real_
+    # Survies en zone fermée (a priori NA) : à partir de 1e-12 (M899) ; écarts : classe relative à partir de 1e-12.
+    cand <- if (famille == "R21") c(1e-10, 1e-3) else CLASSES_TOLERANCE[CLASSES_TOLERANCE >= (if (is.na(tol_ap)) 1e-12 else tol_ap)]
+    prop <- if (!nrow(x)) NA_real_ else if (zs) NA_real_ else if (is.na(e) || e == 0) cand[1L]
+            else { ok <- cand > 0 & cand >= 10 * e; if (any(ok)) cand[which(ok)[1L]] else NA_real_ }
+    motif <- if (!nrow(x)) "aucun chemin" else if (aucun_fini) "aucun élément fini" else if (zs) "changement de signe ou zéro"
+             else if (non_exercee) "non exercée (valeurs nulles)" else if (is.na(e) || e == 0) "aucun écart"
+             else if (isTRUE(prop == cand[1L])) "a priori confirmée (marge >= 10)" else "classe a priori dépassée"
+    data.frame(cle = cle, famille = famille, a_priori = if (is.na(tol_ap)) "mesure" else nom_classe(tol_ap),
+               chemins = nrow(unique(x[, c("plan", "chemin")])), ecart_perm = e_p, ecart_pert = e_t,
+               en_vigueur = if (is.na(tol)) "AUCUNE" else nom_classe(tol), marge = if (!is.na(tol) && tol > 0 && !is.na(e) && e > 0) tol / e else NA_real_,
+               proposee = if (is.na(prop)) "AUCUNE" else nom_classe(prop), motif = motif, stringsAsFactors = FALSE)
+  }
+  res <- do.call(rbind, c(lapply(CLES_NOUVELLES, function(cle) ligne_cle(cle, FAMILLE[[cle]], TOL_A_PRIORI[[cle]])),
+                          lapply(CLES_R21, function(cle) ligne_cle(cle, "R21", 1e-10))))
+  # qx_comparaison : écart des lignes calculées (perturbation des q imprimés de tv), au lieu de l'écho de la colonne.
+  q_a1 <- ligne_cle(CLE_QX_COMPARAISON, "Q-A1", 1e-12)
+  q_a1$ecart_pert <- maxi(qxc$ecart[!qxc$recopiee & qxc$type == "perturbation"])
+  e_a1 <- maxi(c(q_a1$ecart_perm, q_a1$ecart_pert))
+  q_a1$marge <- 1e-12 / e_a1
+  q_a1$proposee <- if (1e-12 >= 10 * e_a1) "1e-12" else "AUCUNE"
+  q_a1$motif <- if (q_a1$proposee == "1e-12") "a priori confirmée (marge >= 10), lignes calculées ; recopiées : garde exacte" else "classe a priori dépassée"
+  res <- rbind(res, q_a1)
+  cat("\nTableau des marges (écart relatif max |a - b| / max(|a|, |b|) ; perturbation : échos de l'entrée perturbée exclus) :\n")
+  cat(sprintf("%-3s %-70s %-12s %-12s %-10s %-10s %-12s %-10s %-12s %s\n", "n", "clé", "famille", "a priori", "perm.", "pert.",
+              "en vigueur", "marge", "proposée", "motif"))
+  for (i in seq_len(nrow(res)))
+    cat(sprintf("%-3d %-70s %-12s %-12s %-10.3g %-10.3g %-12s %-10s %-12s %s\n", i, res$cle[i], res$famille[i], res$a_priori[i],
+                res$ecart_perm[i], res$ecart_pert[i], res$en_vigueur[i], if (is.na(res$marge[i])) "-" else sprintf("%.3g", res$marge[i]),
+                res$proposee[i], res$motif[i]))
+
+  # Position du maximum (plan, exécution, chemin, indice, valeur nominale) des clés dont la classe a priori est dépassée
+  # ou qui n'en ont pas (survies) : nature de l'élément le plus sensible.
+  cat("\nPosition du maximum des clés de classe a priori dépassée ou sans classe a priori :\n")
+  for (cle in res$cle[res$motif == "classe a priori dépassée" | res$a_priori == "mesure"]) {
+    x <- tab[tab$cle == cle & !tab$echo & !is.na(tab$ecart), , drop = FALSE]
+    if (!nrow(x)) next
+    j <- which.max(x$ecart)
+    cat(sprintf("  %-55s %.3g : %s, %s, %s[%d] = %s\n", cle, x$ecart[j], x$plan[j], x$run[j], x$chemin[j], x$position[j], x$avant[j]))
+  }
+  # Survies en zone fermée (Q, M899 contre table/zone_fermee/l_fin_sur_l_raccordement) : marge à 1e-12 et à 1e-10.
+  cat("\nSurvies en zone fermée de la marge : écart max et marges aux classes 1e-12, 1e-10, optimisation\n")
+  for (cle in "table/zone_fermee/l_fin_sur_l_raccordement") for (id in c("R25", "R26")) {
+    x <- tab[tab$cle == cle & tab$plan == id & !tab$echo, , drop = FALSE]
+    cat(sprintf("  (comparaison) %s, %s : écart max permutation %.3g, perturbation %.3g ; identical() à survie_zone_avant au nominal : %s\n",
+                id, cle, maxi(x$ecart[x$type == "permutation"]), maxi(x$ecart[x$type == "perturbation"]),
+                identical(NOM[[id]]$valeurs[["table/zone_fermee/l_fin_sur_l_raccordement"]],
+                          NOM[[id]]$valeurs[["etapes/marge/resultat/tables/survie_zone_avant"]])))
+  }
+  for (cle in A_PRIORI$survie) {
+    z <- res[res$cle == cle, ]; e <- maxi(c(z$ecart_perm, z$ecart_pert))
+    cat(sprintf("  %-55s écart %-10.3g marges : 1e-12 %-10s 1e-10 %-10s 1e-3 %-10s %s\n", cle, e,
+                texte_marge_classe(e, 1e-12, FALSE), texte_marge_classe(e, 1e-10, FALSE), texte_marge_classe(e, 1e-3, FALSE), z$motif))
+  }
+  # Écarts : règle absolue a priori ; déclaration éprouvée sur le nominal (echelle_de()), puis norme |a - b| / (2 S).
+  cat("\nÉcarts : règle absolue a priori (abs_1e-12, facteur 2, échelle soeur) éprouvée par echelle_de() sur le nominal\n")
+  for (cle in names(ECHELLES_ECARTS)) {
+    hyp <- rbind(ECHELLES_ABSOLUES, data.frame(cle = cle, selection = NA, echelle = ECHELLES_ECARTS[[cle]], facteur = 2,
+                                               classe = "abs_1e-12", stringsAsFactors = FALSE))
+    for (id in c("R25", "R26")) {
+      ech <- echelle_de(paste0("etapes/", cle), NOM[[id]], hyp)
+      z <- ecarts_abs[ecarts_abs$cle == cle & ecarts_abs$plan == id, ]
+      cat(sprintf("  %s, %-55s échelle %-28s déclaration : %s ; max |a - b| / (2 S) (S > 0) : %.3g, marge à 1e-12 : %s ; éléments S = 0 différents : %d\n",
+                  id, cle, ECHELLES_ECARTS[[cle]], if (length(ech$invalide)) paste("INVALIDE :", paste(ech$invalide, collapse = " ; ")) else "valide",
+                  maxi(z$norme), texte_marge_classe(maxi(z$norme), 1e-12, FALSE), sum(z$nuls_differents)))
+    }
+  }
+  # Q-A1 : qx_comparaison de R27 par lecture (perturbation : écho pour la lecture imprimee).
+  cat("\nQ-A1 : comparaison/resultat/qx/qx_comparaison de R27, écart relatif max par lecture et par nature de ligne (recopiée : état imprimee ou conjonction)\n")
+  for (l in unique(qxc$lecture)) for (r_ in c(TRUE, FALSE)) for (ty in c("permutation", "perturbation")) {
+    e <- maxi(qxc$ecart[qxc$lecture == l & qxc$recopiee == r_ & qxc$type == ty])
+    cat(sprintf("  lecture %-9s %-24s %-13s écart max %-10.3g marges : 1e-14 %-10s 1e-12 %s\n", l,
+                if (r_) "recopiée (imprimee, conj.)" else "calculée", ty, e,
+                texte_marge_classe(e, 1e-14, FALSE), texte_marge_classe(e, 1e-12, FALSE)))
+  }
+  # Échos imprimés à part : écart de l'entrée perturbée elle-même (aucune classe n'en dépend).
+  ech <- tab[tab$echo & tab$ecart > 0, , drop = FALSE]
+  if (nrow(ech)) {
+    cat("\nÉchos de l'entrée perturbée (exclus du maximum) :\n")
+    for (cle in unique(ech$cle)) cat(sprintf("  %-70s écart max %.3g\n", cle, max(ech$ecart[ech$cle == cle])))
+  }
+  # Balayage : toutes les clés de TOLERANCES des quatre plans, hors périmètre mesuré, permutations et perturbations
+  # (échos exclus) : marge < 20 ou hors classe imprimées.
+  tb <- tab[!tab$echo, , drop = FALSE]; tb$graine <- match(tb$run, unique(tb$run))
+  bal <- balayage_marges(tb, 20)
+  cat(sprintf("\nBalayage (toutes clés de TOLERANCES de classe non exacte des quatre plans ; marge < 20 ou hors classe) : %d\n", nrow(bal)))
+  for (i in seq_len(nrow(bal)))
+    cat(sprintf("  %-12s %-10.3g %-14s %-9s %-6s %-32s %s\n", nom_classe(bal$tol[i]), bal$ecart[i],
+                if (bal$hors[i]) "HORS CLASSE !" else sprintf("%.3g%s", bal$marge[i], if (bal$marge[i] < 10) " <10 !" else ""),
+                if (bal$cle[i] %in% c(CLES_NOUVELLES, CLES_R21)) "mesurée" else "HORS", bal$plan[i], unique(tb$run)[bal$graine[i]], bal$cle[i]))
+  # Constats hors plateforme : ceux de CONSTATS_HORS_PLATEFORME, et, sous hypothèse, pour R25 ceux de R18 et pour R26
+  # ceux de R21 (mêmes recopies de q de la table construite ; plans de base des plans provisoires).
+  herites <- do.call(rbind, lapply(c(R25 = "R18", R26 = "R21"), function(b) CONSTATS_HORS_PLATEFORME[CONSTATS_HORS_PLATEFORME$plan == b, ]))
+  herites$plan <- rep(c("R25", "R26"), times = c(sum(CONSTATS_HORS_PLATEFORME$plan == "R18"), sum(CONSTATS_HORS_PLATEFORME$plan == "R21")))
+  constats_b59 <- rbind(CONSTATS_HORS_PLATEFORME, herites)
+  en_ecart_herites <- unique(tb$cle[paste(tb$plan, tb$chemin) %in% paste(herites$plan, herites$chemin) & !admis(tb$verdict)])
+  cat(sprintf("\nConstats hors plateforme hérités, sous hypothèse (R25 : ceux de R18 ; R26 : ceux de R21) : %d chemin(s) ; clés en écart sur ces chemins : %s\n",
+              nrow(herites), if (length(en_ecart_herites)) paste(en_ecart_herites, collapse = ", ") else "aucune"))
+  exactes <- cles_exactes_en_ecart(tb, c(CLES_NOUVELLES, CLES_R21), constats_b59)
+  cat(sprintf("Clés de classe exacte hors périmètre mesuré en écart (échos exclus, constats hors plateforme exclus) : %d%s\n", length(exactes),
+              if (length(exactes)) paste0(" (", paste(exactes, collapse = ", "), ")") else ""))
+  hors_p <- bal[!(bal$cle %in% c(CLES_NOUVELLES, CLES_R21)) & (bal$hors | bal$marge < 10), , drop = FALSE]
+
+  verifier("b59 : différences de structure sous permutation = 0", n_structure_perm == 0L)
+  verifier("b59 : classe en vigueur (TOLERANCES de l'arbre) = classe proposée par la mesure, pour chaque clé mesurée",
+           if (all(res$en_vigueur == res$proposee)) TRUE
+           else paste(sprintf("%s : %s au lieu de %s", res$cle, res$en_vigueur, res$proposee)[res$en_vigueur != res$proposee], collapse = " ; "))
+  verifier("b59 : balayage, aucune clé hors périmètre mesuré à marge < 10 ou hors classe", if (!nrow(hors_p)) TRUE else paste(hors_p$cle, collapse = ", "))
+  verifier("b59 : aucune clé de classe exacte hors périmètre mesuré en écart", if (!length(exactes)) TRUE else paste(exactes, collapse = ", "))
+  bilan()
+  quit(save = "no", status = 0L)
+}
+
 # --- entrée, plans et objets nominaux ----------------------------------------------
 
 PLANS <- plans_reference()[if (MODE_385) c("R8", "R9", "R10", "R15", "R16") else if (MODE_497) PLANS_497
@@ -318,12 +747,6 @@ PLANS <- plans_reference()[if (MODE_385) c("R8", "R9", "R10", "R15", "R16") else
 # Entrée de chaque plan (R9 : reference_defauts, jeu_reference() altéré ; les
 # autres : reference, jeu_reference()), comme la batterie.
 ENTREES <- entrees_des_plans(PLANS)
-permuter <- function(entree, graine) {
-  set.seed(graine, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
-  entree$donnees <- entree$donnees[sample.int(nrow(entree$donnees)), , drop = FALSE]
-  rownames(entree$donnees) <- NULL
-  entree
-}
 aplatir_plan <- function(entree, p)
   aplatir_construction(construire_table(entree$donnees, entree$roles, p$plan, tables_reference = tables_du_plan(p)))
 if (MODE_430 && !file.exists(file.path(RACINE, "tests", "reference", paste0(PLAN_F, ".tsv")))) {
@@ -352,17 +775,6 @@ if (length(ECHECS_ENTREE)) {
 }
 cat("\n")
 
-# Empreintes qui dépendent de l'ordre des lignes : recopiées du nominal.
-neutraliser <- function(g, nominal) {
-  ch <- c(CHEMIN_EMPREINTE_DONNEES,
-          grep("^etapes/donnees/resultat/.*/@empreinte$", names(nominal$types), value = TRUE))
-  ch <- intersect(ch, names(g$types))
-  change <- ch[!vapply(ch, function(c_) identical(g$valeurs[[c_]], nominal$valeurs[[c_]]), NA)]
-  for (c_ in change) g$valeurs[[c_]] <- nominal$valeurs[[c_]]
-  attr(g, "neutralises") <- change
-  g
-}
-
 # Verdicts comparés sur leur motif ASCII ou aux constantes de l'outillage (un
 # littéral non ASCII de ce fichier n'est pas marqué en locale C) : admis(), et
 # la restitution du mode 497 (#510), sont dans tests/mesures/outils_restitution_permutation.R
@@ -389,7 +801,10 @@ chemins_absolus <- function(nominal) {
 if (MODE_497) {
   stopifnot(all(CLES_496 %in% names(TOLERANCES)), all(CLES_509 %in% names(TOLERANCES)), !anyDuplicated(CLES_509),
             !anyDuplicated(c(CLES_496, CLES_509)))
-  CLES_497 <- c(grep("^table_unique/", names(TOLERANCES), value = TRUE), CLES_496, CLES_509)
+  # Clés de la structure déclarée (#485, étape P4 de B59 : effet_structure_valeur(_ages) et paramètres structure_*) :
+  # sans chemin sous « aucune » (R21, R22), mesurées par le mode b59 sur le plan provisoire de R26.
+  CLES_497 <- c(grep("^table_unique/(resultat/effet_structure_valeur|structure_)", grep("^table_unique/", names(TOLERANCES), value = TRUE),
+                     value = TRUE, invert = TRUE), CLES_496, CLES_509)
   cat(sprintf("Clés mesurées : %d (dont %d sous table_unique/, les %d clés de #496 et les %d clés de #509) ; classes en vigueur de TOLERANCES : %s\n",
               length(CLES_497), sum(startsWith(CLES_497, "table_unique/")), length(CLES_496), length(CLES_509),
               paste(names(table(nom_classe(TOLERANCES[CLES_497]))), table(nom_classe(TOLERANCES[CLES_497])), sep = " ", collapse = ", ")))

@@ -30,7 +30,8 @@
 #    controler_parametres_coherence_regularite(),
 #    controler_relation_table(), controler_parametres_validation(),
 #    controler_parametres_importance_exclusions(),
-#    controler_voie_table_unique(), controler_parametres_table_unique()) ;
+#    controler_voie_table_unique(), controler_effet_structure() (#485),
+#    controler_parametres_table_unique()) ;
 #    exporté (contrôle de saisie à sens métier, E4.3) ;
 #  - PARAMETRES_CLE_TABLE, controler_forme_tables(), cles_citees(),
 #    controler_tables_reference(), controler_tables_rejeu() : tables de
@@ -135,22 +136,29 @@ CHAMPS_PLAN_REQUIS <- c("transition", "periode", "delai_declaration", "segmentat
 # l'étape productrice est exigée au plan par le refus
 # comparaison_sans_table_finale et son domaine (état d'arrivée de la
 # transition `deces`, lu dans TRANSITIONS$arrivee) par le refus
-# comparaison_transition_hors_deces (valider_plan()).
+# comparaison_transition_hors_deces (valider_plan()). `marge` (#530 ; ADR
+# 0024, point 1.1) : module `fermeture`, après `table_unique` et avant
+# `homogeneite` (rang 8 de 13 : fermeture, table unique, marge se suivent,
+# dans l'ordre des transformations de x$table), préalables `donnees` et
+# `exposition`, non aléatoire, table_construite NA ; l'étape productrice est
+# exigée au plan par le refus marge_sans_table_finale et son domaine (état
+# d'arrivée `deces`, lu dans TRANSITIONS$arrivee, M920) par le refus
+# marge_transition_hors_deces (valider_plan()).
 ETAPES <- data.frame(
-  etape = c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique", "homogeneite",
-            "coherence_regularite", "validation", "importance_exclusions", "comparaison"),
-  module = c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "fermeture", "validation",
-             "validation", "validation", "validation", "validation"),
+  etape = c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique", "marge",
+            "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison"),
+  module = c("donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "fermeture", "fermeture",
+             "validation", "validation", "validation", "validation", "validation"),
   fonction = c("preparer_donnees", "calculer_exposition", "calculer_taux_bruts", "calculer_lissage",
-               "calculer_positionnement", "calculer_fermeture", "calculer_table_unique", "calculer_homogeneite",
-               "calculer_coherence_regularite", "calculer_validation", "calculer_importance_exclusions",
-               "calculer_comparaison"),
+               "calculer_positionnement", "calculer_fermeture", "calculer_table_unique", "calculer_marge",
+               "calculer_homogeneite", "calculer_coherence_regularite", "calculer_validation",
+               "calculer_importance_exclusions", "calculer_comparaison"),
   prealable = I(list(character(0), "donnees", c("donnees", "exposition"), c("donnees", "exposition", "brut"),
                      c("donnees", "exposition"), c("donnees", "exposition"), c("donnees", "exposition"),
                      c("donnees", "exposition"), c("donnees", "exposition"), c("donnees", "exposition"),
-                     c("donnees", "exposition"), c("donnees", "exposition"))),
-  aleatoire = c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE, FALSE),
-  table_construite = c(NA, NA, NA, "table_lissee", "table_positionnee", NA, NA, NA, NA, NA, NA, NA),
+                     c("donnees", "exposition"), c("donnees", "exposition"), c("donnees", "exposition"))),
+  aleatoire = c(FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE, FALSE),
+  table_construite = c(NA, NA, NA, "table_lissee", "table_positionnee", NA, NA, NA, NA, NA, NA, NA, NA),
   stringsAsFactors = FALSE
 )
 
@@ -333,11 +341,23 @@ PARAMETRES_ETAPES <- list(
   # diagnostic de l'informativité de l'absence du sexe ((E-2), point 6.4),
   # scalaire, domaine niveau_admis() ; sans rôle sexe, sans effet (mention
   # fixe du rapport figé), la règle 3.3 de l'ADR 0017 ne conditionnant pas un
-  # paramètre à un rôle.
+  # paramètre à un rôle. Effet de structure (#485 ; ADR 0024, point 7.2 et
+  # annotation du 12/12/2026 ; M918, M923 E (a), M924, M928) : second
+  # gouvernant effet_structure, sans condition, donc requis dans tout plan qui
+  # porte l'étape, sous toute voie (« aucune » : valeur explicite ;
+  # structure_declaree admise sous la combinaison seulement, refus
+  # effet_structure_hors_combinaison) ; sous structure_declaree, une ligne par
+  # (table unique, âge) en vecteurs parallèles (désignateur
+  # structure_cle_segment, âges, effectifs des hommes et des femmes), puis
+  # provenance, taux et convention de paiement (a_echoir ou echu, continu
+  # refusé).
   table_unique = data.frame(
     parametre = c("voie", "cle_segment", "poids_hommes", "provenance_poids_hommes", "age_depart", "effectif_depart",
-                  "arrondi", "niveau"),
-    type = c("character", "character", "double", "character", "double", "double", "character", "double"),
+                  "arrondi", "niveau", "effet_structure", "structure_cle_segment", "structure_age",
+                  "structure_effectif_hommes", "structure_effectif_femmes", "structure_provenance", "structure_taux",
+                  "structure_convention_paiement"),
+    type = c("character", "character", "double", "character", "double", "double", "character", "double",
+             "character", "character", "double", "double", "double", "character", "double", "character"),
     domaine = c(paste("combinaison_qx (combinaison des tables finales par sexe en q_x), combinaison_lx (en l_x) ou",
                       "population_regroupee (estimation sur la population regroup\u00e9e, structure par sexe restitu\u00e9e si le",
                       "r\u00f4le sexe est d\u00e9clar\u00e9) ; cha\u00eene unique"),
@@ -351,11 +371,50 @@ PARAMETRES_ETAPES <- list(
                       "inf\u00e9rieur \u00e0 2^52"),
                 "aucun ou unite (demi vers le haut, floor(l + 0,5)) ; cha\u00eene unique",
                 paste("niveau de l'intervalle exact de Poisson du rapport observ\u00e9s / attendus des lignes sans sexe,",
-                      "nombre double unique, 0 < niveau \u2264 1 \u2212 2^-52 ; sans effet sans r\u00f4le sexe")),
+                      "nombre double unique, 0 < niveau \u2264 1 \u2212 2^-52 ; sans effet sans r\u00f4le sexe"),
+                paste("aucune (valeur explicite : effet de structure sur le portefeuille observ\u00e9 seul) ou",
+                      "structure_declaree (rapport des valeurs actuelles sous une structure par sexe d\u00e9clar\u00e9e, sous la",
+                      "combinaison seulement) ; cha\u00eene unique"),
+                paste("modalit\u00e9 du r\u00f4le segment de la table unique de chaque ligne d\u00e9clar\u00e9e, si segment est dans",
+                      "la segmentation ; character(0) explicite sinon"),
+                paste("\u00e2ge entier de chaque ligne d\u00e9clar\u00e9e, pr\u00e9sent dans la table unique et dans les deux tables",
+                      "finales par sexe ; chaque (table unique, \u00e2ge) une seule fois"),
+                "N^H_x, effectif d\u00e9clar\u00e9 des hommes de chaque ligne, fini, positif ou nul",
+                "N^F_x, effectif d\u00e9clar\u00e9 des femmes de chaque ligne, fini, positif ou nul (N^H_x + N^F_x > 0)",
+                "texte libre obligatoire, cha\u00eene unique, restitu\u00e9 tel quel",
+                "taux techniques finis, positifs ou nuls, strictement croissants, au moins un",
+                "a_echoir ou echu ; cha\u00eene unique (continu refus\u00e9, M924)"),
     recette = NA_character_,
-    selon = c(NA, rep("voie", 7L)),
+    selon = c(NA, rep("voie", 7L), NA, rep("effet_structure", 7L)),
     valeurs = I(c(list(character(0)), rep(list(c("combinaison_qx", "combinaison_lx")), 3L),
-                  rep(list("combinaison_lx"), 3L), list("population_regroupee"))),
+                  rep(list("combinaison_lx"), 3L), list("population_regroupee"), list(character(0)),
+                  rep(list("structure_declaree"), 7L))),
+    stringsAsFactors = FALSE),
+  # Marge (#530 ; ADR 0024, point 2.1 ; M913, M914) : sept paramètres, tous
+  # sans condition et sans défaut ; tables désignées par cle_sexe et
+  # cle_segment face aux clés de x$table déduites du plan (cles_table_plan()),
+  # facteur et provenance par table en vecteurs parallèles (convention de
+  # l'ADR 0020, point 7.3 : aucun recyclage, ordre reçu conservé) ; taux et
+  # convention de la restitution de l'effet, communs à toutes les tables. Le
+  # plafonnement n'est pas un paramètre (point 2.2 : règle plafonnement_un
+  # nommée et restituée sous l'échelle qx).
+  marge = data.frame(
+    parametre = c("echelle", "cle_sexe", "cle_segment", "facteur", "provenance_facteur", "taux_techniques",
+                  "convention_paiement"),
+    type = c("character", "character", "character", "double", "character", "double", "character"),
+    domaine = c(paste("qx (q' = min(k q, 1), r\u00e8gle plafonnement_un) ou intensite (m' = k m, soit q' = \u2212expm1(k",
+                      "log1p(\u2212q))) ; cha\u00eene unique"),
+                "modalit\u00e9 de sexe de chaque table, si sexe est une cl\u00e9 de x$table ; character(0) sinon",
+                "modalit\u00e9 du r\u00f4le segment de chaque table, si segment est une cl\u00e9 de x$table ; character(0) sinon",
+                paste("k, un nombre fini strictement positif par table de x$table, uniforme sur tous ses \u00e2ges ; 1 admis",
+                      "(marge neutre pour la table)"),
+                "texte libre obligatoire, un par table, restitu\u00e9 tel quel",
+                paste("taux finis, positifs ou nuls, strictement croissants, au moins un : taux de la restitution de",
+                      "l'effet, communs \u00e0 toutes les tables"),
+                "a_echoir, echu ou continu ; cha\u00eene unique"),
+    recette = NA_character_,
+    selon = NA_character_,
+    valeurs = I(rep(list(character(0)), 7L)),
     stringsAsFactors = FALSE),
   # Test d'homogénéité entre segments (#168 ; F10) : paramètres à valeur
   # entière en double (M246), un integer est refusé (M257) ; segmentation du
@@ -424,13 +483,27 @@ PARAMETRES_ETAPES <- list(
   # recyclage, ordre reçu conservé ; cle_sexe et cle_segment de longueur T ou
   # 0) ; un gouvernant des cellules par domaine (cellules_tarif,
   # cellules_provisions ; règle 3.2 de l'ADR 0017) ; entiers en double (M246),
-  # un integer est refusé (M257).
+  # un integer est refusé (M257). Fermeture déclarée d'une table de
+  # comparaison (#529 ; ADR 0024, point 8.1 ; M917 ; M923, E (a)) : gouvernant
+  # methode_fermeture_comparaison, sans condition, donc requis dans tout plan
+  # qui porte l'étape (« aucune » : valeur explicite) ; une ligne par couple
+  # (table, sexe lu) fermé, en vecteurs parallèles, sous toute méthode ; plage
+  # d'ajustement sous Denuit-Goderniaux et Kannisto K1 ; cinq paramètres de la
+  # procédure de type Coale-Kisker sous celle-ci (noms calqués sur ceux de
+  # l'étape fermeture ; âge de fin jamais nommé omega, M873).
   comparaison = data.frame(
     parametre = c("comparaison", "cle_sexe", "cle_segment", "nature", "domaine", "table", "sexe_table", "decalages",
                   "cellules_tarif", "ages_tarif", "taux_tarif", "generations_tarif", "annees_effet",
                   "cellules_provisions", "ages_provisions", "taux_provisions", "generations_provisions",
-                  "annees_inventaire", "convention_paiement", "durees"),
-    type = c(rep("character", 9L), rep("double", 4L), "character", rep("double", 4L), "character", "double"),
+                  "annees_inventaire", "convention_paiement", "durees", "methode_fermeture_comparaison",
+                  "fermeture_table", "fermeture_sexe_table", "fermeture_age_raccordement",
+                  "fermeture_age_fin_table", "fermeture_provenance_age_fin_table", "fermeture_age_min_ajustement",
+                  "fermeture_age_max_ajustement", "fermeture_age_terminal", "fermeture_force_terminale",
+                  "fermeture_provenance_force_terminale",
+                  "fermeture_decalage_debut_fenetre_pente", "fermeture_decalage_fin_fenetre_pente"),
+    type = c(rep("character", 9L), rep("double", 4L), "character", rep("double", 4L), "character", "double",
+             rep("character", 3L), rep("double", 2L), "character", rep("double", 4L), "character",
+             rep("double", 2L)),
     domaine = c("identifiant de la comparaison de chaque ligne, texte libre non vide, restitué tel quel",
                 "modalité de sexe du segment comparé, une par ligne, si sexe est une clé de x$table ; character(0) sinon",
                 "modalité du rôle segment, une par ligne, si segment est une clé de x$table ; character(0) sinon",
@@ -451,15 +524,34 @@ PARAMETRES_ETAPES <- list(
                 "années d'inventaire entières, strictement croissantes ; génération lue g = t - x",
                 "a_echoir, echu ou continu ; chaîne unique",
                 paste("durées entières >= 1, strictement croissantes, des rentes temporaires des comparaisons de nature",
-                      "rente_viagere du domaine tarif ; numeric(0) explicite : rentes viagères seules")),
+                      "rente_viagere du domaine tarif ; numeric(0) explicite : rentes viagères seules"),
+                paste("aucune (aucune table de comparaison ferm\u00e9e, valeur explicite), denuit_goderniaux, kannisto_k1 ou",
+                      "coale_kisker ; cha\u00eene unique, m\u00e9thode de toutes les tables de comparaison ferm\u00e9es (kannisto_k2",
+                      "refus\u00e9, M917) ; tables du moment seules"),
+                "cl\u00e9 de la table de comparaison ferm\u00e9e (cit\u00e9e par une ligne de comparaison), une par couple ferm\u00e9",
+                "sexe lu dans la table ferm\u00e9e (H, F ou ensemble), un par couple ferm\u00e9",
+                "x_r, un entier par couple ferm\u00e9, au plus le dernier \u00e2ge imprim\u00e9 plus un",
+                paste("\u00e2ge de fin de table (q = 1 \u00e9crit), un entier par couple ferm\u00e9, sup\u00e9rieur au dernier \u00e2ge",
+                      "imprim\u00e9 et \u00e0 x_r, au plus 130 (AGE_ABERRANT)"),
+                "texte libre obligatoire, un par couple ferm\u00e9",
+                "x*, un entier par couple ferm\u00e9, dans les \u00e2ges imprim\u00e9s",
+                "x_max, un entier par couple ferm\u00e9, dans les \u00e2ges imprim\u00e9s",
+                "x_T, \u00e2ge terminal, un entier par couple ferm\u00e9, x_r < x_T < \u00e2ge de fin",
+                "m_{x_T}, force terminale d\u00e9clar\u00e9e, un nombre fini par couple ferm\u00e9, m > 0 et 1 \u2212 exp(\u2212m) < 1",
+                "texte libre obligatoire, un par couple ferm\u00e9",
+                "d_l, d\u00e9but de la fen\u00eatre de pente relatif \u00e0 x_r, un entier par couple ferm\u00e9, d_l < d_u",
+                "d_u, fin de la fen\u00eatre de pente relative \u00e0 x_r, un entier par couple ferm\u00e9"),
     recette = NA_character_,
     selon = c(rep(NA, 9L), "cellules_tarif", "cellules_tarif", "cellules_tarif", "cellules_tarif", NA,
-              "cellules_provisions", "cellules_provisions", "cellules_provisions", "cellules_provisions", NA, NA),
+              "cellules_provisions", "cellules_provisions", "cellules_provisions", "cellules_provisions", NA, NA, NA,
+              rep("methode_fermeture_comparaison", 12L)),
     valeurs = I(c(rep(list(character(0)), 9L),
                   rep(list(c("ages", "ages_generations", "ages_annees_effet")), 2L), list("ages_generations"),
                   list("ages_annees_effet"), list(character(0)),
                   rep(list(c("ages", "ages_generations", "ages_annees_inventaire")), 2L), list("ages_generations"),
-                  list("ages_annees_inventaire"), list(character(0)), list(character(0)))),
+                  list("ages_annees_inventaire"), list(character(0)), list(character(0)), list(character(0)),
+                  rep(list(c("denuit_goderniaux", "kannisto_k1", "coale_kisker")), 5L),
+                  rep(list(c("denuit_goderniaux", "kannisto_k1")), 2L), rep(list("coale_kisker"), 5L))),
     stringsAsFactors = FALSE)
 )
 
@@ -724,6 +816,35 @@ controler_domaine_comparaison <- function(transition, transitions = TRANSITIONS)
   invisible(NULL)
 }
 
+# Domaine de l'étape `marge` (#530 ; ADR 0024, point 1.4 ; M920) : critère de
+# l'étape comparaison (état d'arrivée de la transition du plan `deces`, lu
+# dans le catalogue `transitions`, TRANSITIONS par défaut, injecté par les
+# tests, M247 ; colonne arrivee), sans nom de transition écrit dans le
+# contrôle. Appelée par valider_plan() au rang de l'étape, après le contrôle
+# de la transition par l'étape `donnees`. Refus marge_transition_hors_deces
+# (module construire_table). Rend NULL, invisible.
+controler_domaine_marge <- function(transition, transitions = TRANSITIONS) {
+  l <- transitions[transitions$depart == transition[["depart"]] & transitions$arrivee == transition[["arrivee"]], ,
+                   drop = FALSE]
+  if (!identical(l$arrivee, "deces"))
+    refuser("construire_table", "marge_transition_hors_deces",
+            formuler(paste("Marge sous la transition \u00ab %s \u00bb -> \u00ab %s \u00bb, dont l'\u00e9tat",
+                           "d'arriv\u00e9e n'est pas le d\u00e9c\u00e8s : refus\u00e9e. La marge est sp\u00e9cifi\u00e9e",
+                           "pour la mortalit\u00e9 (E2.16) ; l'\u00e9tape marge n'est admise que sous une transition",
+                           "d'\u00e9tat d'arriv\u00e9e deces (sa marge sous une autre transition n'est pas sp\u00e9cifi\u00e9e)."),
+                     citer(transition[["depart"]]), citer(transition[["arrivee"]])),
+            list(etape = "marge", transition = transition))
+  invisible(NULL)
+}
+
+# Clés de x$table déduites du plan (ADR 0024, point 2.4 ; réserve R4
+# d'actuary-approfondi pour la comparaison) : c("transition", segmentation),
+# sans sexe sous l'étape table_unique (`noms` : noms des étapes du plan).
+# Une seule définition, lue par valider_plan() pour les désignateurs des
+# étapes comparaison et marge.
+cles_table_plan <- function(segmentation, noms)
+  c("transition", setdiff(segmentation, if ("table_unique" %in% noms) "sexe"))
+
 # Valide le plan entier, sans rien exécuter (ADR 0007, point 5.4). Rend le
 # plan, inchangé et invisible ; refuse (module construire_table pour les
 # codes structurels ; module donnees, exposition ou brut pour les valeurs).
@@ -837,6 +958,14 @@ valider_plan <- function(plan) {
                               "tables de comparaison : une \u00e9tape qui produit la table construite (lissage ou",
                               "positionnement) doit figurer au plan, avant elle.")),
                list(etape = "comparaison"))
+  # `marge` transforme la table finale de la construction (ADR 0024, point
+  # 1.1) : même exigence, par la même propriété.
+  if ("marge" %in% noms && !length(productrices))
+    refus_plan("marge_sans_table_finale",
+               formuler(paste("L'\u00e9tape marge transforme la table finale de la construction (x$table) par un",
+                              "facteur d\u00e9clar\u00e9 : une \u00e9tape qui produit la table construite (lissage ou",
+                              "positionnement) doit figurer au plan, avant elle.")),
+               list(etape = "marge"))
   controler_graine_plan(plan, any(ETAPES$aleatoire[rang]))
   for (nom in noms) {
     pe <- etapes[[nom]]
@@ -918,7 +1047,14 @@ valider_plan <- function(plan) {
                             citer(porteur)),
                    list(etape = "table_unique", transition = plan[["transition"]], etat_de = porteur))
       controler_voie_table_unique(etapes[["table_unique"]][["voie"]], plan[["segmentation"]])
+      # Gouvernant de l'effet de structure (#485 ; ADR 0024, point 7.2 ;
+      # M923, E (a)) : présent (sans condition, exigé par la boucle des
+      # noms), contrôlé avec la voie avant les paramètres qui en dépendent.
+      controler_effet_structure(etapes[["table_unique"]][["effet_structure"]], etapes[["table_unique"]][["voie"]])
     }
+    # Domaine de l'étape marge (#530 ; ADR 0024, point 1.4 ; M920) : même
+    # critère, même place et même sûreté que pour `comparaison`.
+    if (identical(nom, "marge")) controler_domaine_marge(plan[["transition"]])
     if (identical(nom, "comparaison")) {
       # Domaine de l'étape (#524 ; ADR 0023, point 1.4 ; réserve R-d
       # d'actuary) : état d'arrivée `deces`, lu dans TRANSITIONS, même place et
@@ -927,6 +1063,10 @@ valider_plan <- function(plan) {
       controler_domaine_comparaison(plan[["transition"]])
       controler_gouvernants_comparaison(etapes[["comparaison"]][["cellules_tarif"]],
                                         etapes[["comparaison"]][["cellules_provisions"]])
+      # Gouvernant de la fermeture des tables de comparaison (#529 ; ADR 0024,
+      # point 8.1 ; M923, E (a)) : présent (sans condition, exigé par la
+      # boucle des noms), contrôlé avant les paramètres qui en dépendent.
+      controler_methode_fermeture_comparaison(etapes[["comparaison"]][["methode_fermeture_comparaison"]])
     }
     controler_parametres_condition(nom, etapes[[nom]], PARAMETRES_ETAPES[[nom]])
     switch(nom,
@@ -1000,6 +1140,14 @@ valider_plan <- function(plan) {
                        fermeture = etapes[["fermeture"]])),
                 quote = TRUE)
       },
+      # `marge` (#530 ; ADR 0024, point 2.4) : valeurs, puis désignateurs face
+      # aux clés de x$table déduites du plan (cles_table_plan()).
+      marge = {
+        pm <- etapes[["marge"]]
+        controler_parametres_marge(pm[["echelle"]], pm[["cle_sexe"]], pm[["cle_segment"]], pm[["facteur"]],
+                                   pm[["provenance_facteur"]], pm[["taux_techniques"]], pm[["convention_paiement"]],
+                                   cles_table_plan(plan[["segmentation"]], noms))
+      },
       homogeneite = {
         ph <- etapes[["homogeneite"]]
         controler_parametres_homogeneite(ph[["plage_ages"]], ph[["tranches_age"]], ph[["replications"]],
@@ -1042,8 +1190,7 @@ valider_plan <- function(plan) {
         do.call(controler_parametres_comparaison,
                 pk[intersect(PARAMETRES_ETAPES[["comparaison"]]$parametre, names(pk))], quote = TRUE)
         controler_designateurs_comparaison(pk[["comparaison"]], pk[["cle_sexe"]], pk[["cle_segment"]],
-                                           c("transition", setdiff(plan[["segmentation"]],
-                                                                   if ("table_unique" %in% noms) "sexe")))
+                                           cles_table_plan(plan[["segmentation"]], noms))
       },
       stop(sprintf("valider_plan() : étape « %s » sans contrôle des valeurs (erreur de programmation).", nom),
            call. = FALSE))
@@ -1801,7 +1948,9 @@ table_construite <- function(etapes, segmentation, nom_etape) {
 # valeur de table_construite() (table, plage_ages) ; `segmentation` : champ
 # du plan ; `fermee` : étape fermeture au plan. Toute violation est une erreur
 # de programmation préfixée (stop(), jamais refuser()), dans l'ordre des
-# invariants : (i) liste nue, seul attribut names, six noms dans l'ordre ;
+# invariants : (i) liste nue, seul attribut names, sept noms dans l'ordre
+# (ADR 0024, point 4.1 : septième élément `marge`) ; (xi) marge NULL (la table
+# contrôlée ici est la table avant marge, aux deux premiers passages) ;
 # (ii) axes et cles ; (iii) valeurs : data.frame nu, colonnes et types, clés
 # de la classe et du type de la table construite, au moins une ligne, aucun
 # NA hors etat_construite ; (iv) lignes de chaque table contiguës, âges
@@ -1837,9 +1986,10 @@ table_construite <- function(etapes, segmentation, nom_etape) {
 controler_table_finale <- function(finale, construite, segmentation, fermee, combinaison = NULL, par_sexe = NULL) {
   hors <- function(i, quoi)
     stop(sprintf("controler_table_finale() : invariant (%s) : %s (erreur de programmation).", i, quoi), call. = FALSE)
-  noms <- c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee")
+  noms <- c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee", "marge")
   if (!forme_exacte(finale, "list", "names") || !identical(names(finale), noms))
-    hors("i", "liste nue aux six noms attendus")
+    hors("i", "liste nue aux sept noms attendus")
+  if (!is.null(finale[["marge"]])) hors("xi", "marge non NULL avant l'\u00e9tape marge")
   if (!is.null(combinaison)) {
     restantes <- setdiff(segmentation, "sexe")
     if (!identical(finale[["axes"]], "age") || !identical(finale[["cles"]], c("transition", restantes)))
@@ -1995,6 +2145,81 @@ controler_table_finale <- function(finale, construite, segmentation, fermee, com
   invisible(TRUE)
 }
 
+# Contrôle propre de la table après marge (ADR 0024, point 4.2 ; #530),
+# appelé par construire_table() juste après le troisième passage de
+# table_finale(), avant tout lecteur : `apres` : valeur rendue ; `avant` :
+# table avant marge (x$table avant l'étape marge, déjà contrôlée par
+# controler_table_finale()) ; `marge` : resultat de l'étape marge. Toute
+# violation est une erreur de programmation préfixée (stop(), jamais
+# refuser()), dans l'ordre des invariants : (m-i) liste nue, seul attribut
+# names, sept noms dans l'ordre ; (m-ii) axes et cles identical() à ceux
+# d'avant ; (m-iii) valeurs : data.frame nu, mêmes colonnes et types ; clés,
+# age, etat et etat_construite identical() à ceux d'avant ; (m-iv) qx fini
+# dans [0, 1] et identical() à qx_apres de marge$valeurs_marge (mêmes clés,
+# mêmes âges, même ordre), intensite identical() à -log1p(-qx) ; (m-v)
+# qx_avant de marge$valeurs_marge identical() au qx d'avant ; (m-vi) q = 1
+# conservé : toute ligne où avant vaut 1 vaut 1 ; ailleurs, qx ne vaut 1
+# qu'aux âges à l'état de marge plafonnee ou arrondie_un ; (m-vii) élément
+# marge : data.frame nu, une ligne par table dans l'ordre de valeurs, clés
+# uniques, identical() aux colonnes de même nom de marge$tables ; (m-viii)
+# marge neutre (tous les facteurs à 1) : les six premiers éléments
+# identical() à ceux d'avant ; sinon intensite_analytique NULL, sorties à
+# deux lignes (qx, intensite), zone_fermee identical() à celle d'avant.
+# L'exactitude de la transformation n'est pas recalculée ici (tests de
+# appliquer_marge() ; précédent : ADR 0022, point 3.6). Rend TRUE, invisible.
+controler_table_apres_marge <- function(apres, avant, marge) {
+  hors <- function(i, quoi)
+    stop(sprintf("controler_table_apres_marge() : invariant (%s) : %s (erreur de programmation).", i, quoi),
+         call. = FALSE)
+  noms <- c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee", "marge")
+  if (!forme_exacte(apres, "list", "names") || !identical(names(apres), noms))
+    hors("m-i", "liste nue aux sept noms attendus")
+  if (!identical(apres[["axes"]], avant[["axes"]]) || !identical(apres[["cles"]], avant[["cles"]]))
+    hors("m-ii", "axes ou cles diff\u00e9rents de ceux de la table avant marge")
+  cles <- avant[["cles"]]
+  v <- apres[["valeurs"]]; va <- avant[["valeurs"]]
+  if (!identical(class(v), "data.frame") || !all(names(attributes(v)) %in% c("names", "row.names", "class")) ||
+      !identical(names(v), names(va)) || !identical(vapply(v, typeof, ""), vapply(va, typeof, "")) ||
+      !identical(lapply(v, class), lapply(va, class)) || nrow(v) != nrow(va))
+    hors("m-iii", "valeurs : data.frame nu, m\u00eames colonnes, types et lignes que la table avant marge")
+  fixes <- c(cles, "age", "etat", "etat_construite")
+  if (!identical(lapply(v[fixes], identity), lapply(va[fixes], identity)))
+    hors("m-iii", "cl\u00e9s, \u00e2ges, etat ou etat_construite diff\u00e9rents de ceux de la table avant marge")
+  vm <- marge[["valeurs_marge"]]
+  if (!is.data.frame(vm) || !all(c(cles, "age", "qx_avant", "qx_apres", "etat_marge") %in% names(vm)) ||
+      !identical(lapply(vm[c(cles, "age")], identity), lapply(v[c(cles, "age")], identity)))
+    hors("m-iv", "valeurs_marge aux cl\u00e9s ou aux \u00e2ges diff\u00e9rents de ceux de valeurs")
+  if (!forme_exacte(v$qx, "double") || !all(is.finite(v$qx)) || !all(v$qx >= 0 & v$qx <= 1) ||
+      !identical(v$qx, vm$qx_apres))
+    hors("m-iv", "qx hors de [0, 1] ou diff\u00e9rent de qx_apres de valeurs_marge")
+  if (!identical(v$intensite, -log1p(-v$qx))) hors("m-iv", "intensite diff\u00e9rente de -log1p(-qx)")
+  if (!identical(vm$qx_avant, va$qx)) hors("m-v", "qx_avant de valeurs_marge diff\u00e9rent du qx de la table avant marge")
+  un_avant <- va$qx == 1
+  if (any(v$qx[un_avant] != 1)) hors("m-vi", "q = 1 de la table avant marge non conserv\u00e9")
+  portes <- vm$etat_marge %in% c(ETATS_MARGE[["plafonnee"]], ETATS_MARGE[["arrondie_un"]])
+  if (any(v$qx == 1 & !un_avant & !portes))
+    hors("m-vi", "qx = 1 hors des \u00e2ges \u00e0 1 avant marge et des \u00e9tats plafonnee et arrondie_un")
+  el <- apres[["marge"]]
+  tb <- marge[["tables"]]
+  cle_de <- function(d) do.call(paste, c(unname(lapply(d[cles], as.character)), list(sep = "\r")))
+  colonnes <- c(cles, COLONNES_ELEMENT_MARGE)
+  if (!identical(class(el), "data.frame") || !all(names(attributes(el)) %in% c("names", "row.names", "class")) ||
+      !identical(names(el), colonnes) || !is.data.frame(tb) || !all(colonnes %in% names(tb)) ||
+      !identical(cle_de(el), unique(cle_de(v))) || anyDuplicated(el[cle_naturelle_marge("marge", cles)]) ||
+      !identical(lapply(el, identity), lapply(tb[colonnes], identity)))
+    hors("m-vii", "\u00e9l\u00e9ment marge : data.frame nu, une ligne par table dans l'ordre de valeurs, cl\u00e9s uniques, \u00e9gal \u00e0 marge$tables")
+  if (all(tb$facteur_marge == 1)) {
+    if (!identical(apres[noms[1:6]], avant[noms[1:6]]))
+      hors("m-viii", "marge neutre : six premiers \u00e9l\u00e9ments diff\u00e9rents de ceux de la table avant marge")
+  } else {
+    so <- apres[["sorties"]]
+    if (!is.null(apres[["intensite_analytique"]]) || !is.data.frame(so) || nrow(so) != 2L ||
+        !identical(so$sortie, c("qx", "intensite")) || !identical(apres[["zone_fermee"]], avant[["zone_fermee"]]))
+      hors("m-viii", "intensite_analytique non NULL, sorties autres que (qx, intensite) ou zone_fermee chang\u00e9e")
+  }
+  invisible(TRUE)
+}
+
 # Point d'entrée unique (ADR 0007, point 3.1).
 #   donnees    : data.frame (le moteur ne lit pas de fichier) ;
 #   roles      : vecteur de chaînes nommé rôle -> colonne ;
@@ -2049,10 +2274,20 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
   # 7.2 ; #492). Sous la voie B (population regroupée, #491 ; point 3.7),
   # le resultat de l'étape ne porte pas de valeurs combinées : aucun second
   # passage, x$table est `finale`.
+  # Sous l'étape marge (ADR 0024, point 3.3 ; #530) : l'étape reçoit en
+  # valeur `table_x` (table avant marge, déterminée par les étapes qui la
+  # précèdent) ; un troisième appel de table_finale(), juste après l'étape et
+  # si son resultat porte des valeurs après marge (propriété du résultat,
+  # aucun nom d'étape testé), assemble la table après marge, rangée dans
+  # x$table et contrôlée par controler_table_apres_marge() ; `combinaison_x`
+  # est le resultat de table_unique passé au second passage (NULL sinon),
+  # repassé au troisième pour la table avant marge. `finale` et `unique_x`
+  # restent les tables avant marge (coherence_regularite, ADR 0024, point 1.6).
   fermee <- "fermeture" %in% names(etapes_plan)
   finale <- NULL
   table_x <- NULL
   unique_x <- NULL
+  combinaison_x <- NULL
   for (nom in names(etapes_plan)) {
     pe <- etapes_plan[[nom]]
     r <- switch(nom,
@@ -2124,7 +2359,22 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
                                            recette = recette, conv = conv,
                                            par_annee = etapes_plan[["exposition"]][["par_annee"]],
                                            entree_entre_inventaires = etapes_plan[["exposition"]][["entree_entre_inventaires"]],
-                                           role_sexe = "sexe" %in% names(roles)),
+                                           role_sexe = "sexe" %in% names(roles),
+                                           effet_structure = pe[["effet_structure"]],
+                                           structure_cle_segment = pe[["structure_cle_segment"]],
+                                           structure_age = pe[["structure_age"]],
+                                           structure_effectif_hommes = pe[["structure_effectif_hommes"]],
+                                           structure_effectif_femmes = pe[["structure_effectif_femmes"]],
+                                           structure_provenance = pe[["structure_provenance"]],
+                                           structure_taux = pe[["structure_taux"]],
+                                           structure_convention_paiement = pe[["structure_convention_paiement"]]),
+      # `marge` (#530 ; ADR 0024, point 1.5) : x$table avant marge en valeur
+      # (table_x), paramètres du plan et usage déclaré (point 6.2).
+      marge = calculer_marge(table_x, echelle = pe[["echelle"]], cle_sexe = pe[["cle_sexe"]],
+                             cle_segment = pe[["cle_segment"]], facteur = pe[["facteur"]],
+                             provenance_facteur = pe[["provenance_facteur"]], taux_techniques = pe[["taux_techniques"]],
+                             convention_paiement = pe[["convention_paiement"]],
+                             usage_declare = plan[["validite_usage"]][["usage_declare"]]),
       homogeneite = calculer_homogeneite(etapes[["exposition"]][["resultat"]][["exposition"]],
                                          segmentation = plan[["segmentation"]],
                                          par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],
@@ -2182,6 +2432,15 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
       controler_table_finale(table_x, construite, plan[["segmentation"]], fermee,
                              combinaison = etapes[[nom]][["resultat"]], par_sexe = finale)
       unique_x <- table_x
+      combinaison_x <- etapes[[nom]][["resultat"]]
+    }
+    if (!is.null(etapes[[nom]][["resultat"]][["valeurs_marge"]])) {
+      avant_x <- table_x
+      table_x <- table_finale(construite$table, construite$plage_ages, if (fermee) etapes[["fermeture"]][["resultat"]],
+                              etapes[["donnees"]][["parametres"]][["transition"]], plan[["segmentation"]],
+                              combinaison = combinaison_x, marge = etapes[[nom]][["resultat"]])
+      controler_table_apres_marge(table_x, avant_x, etapes[[nom]][["resultat"]])
+      avant_x <- NULL
     }
     # Transmission entre étapes hors de l'objet (#38) : fenêtres des
     # observations rendues par `exposition` (préalable de `brut`, contrôlé

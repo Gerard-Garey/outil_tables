@@ -71,6 +71,10 @@
 #    la validation et invariant (xi) des facteurs de cellule,
 #    violation_facteur_cellule() (annotation du 29/11/2026, (b) et (d) ;
 #    #385) ;
+#  - garde_qx_imprimes(qx, tables) : garde exacte des q recopiés dans
+#    comparaison/resultat/qx, lignes imprimee et lignes de conjonction
+#    (étape P4 de B59, Q-A1 : qx_comparaison en 1e-12, compensée par cette
+#    garde) ;
 #  - imprimer_comparaison(r) : impression du point 3.5 (régime, compteurs
 #    des constats et des déclarations d'échelle invalides, une ligne par
 #    classe absolue ; annotation du 26/11/2026, (g) 1) ;
@@ -479,6 +483,9 @@ TOLERANCES <- c(
   "table/zone_fermee/l_fin_sur_l_raccordement" = 1e-3,
   "table/sorties/pas" = 0,
   "table/intensite_analytique/valeur" = 1e-3,
+  # Marge (#530 ; R25, R26 ; ADR 0024) : facteur k déclaré, recopié par table
+  # (élément table/marge, colonne facteur_marge, D-A1), exacte.
+  "table/marge/facteur_marge" = 0,
   # Étape table_unique (#450, #491, #484 ; R21, R22 ; ADR 0022, point 10.4) :
   # toute clé commence par `table_unique/` (#175). Clés posées à l'étape (R) de
   # B53 avant la création de R21 et de R22 (précédent : les 33 clés provisoires
@@ -506,6 +513,61 @@ TOLERANCES <- c(
   "table_unique/resultat/valeurs_combinees/lx" = 1e-3,
   "table_unique/resultat/valeurs_combinees/qx_sans_arrondi" = 1e-3,
   "table_unique/resultat/tables_par_sexe/qx" = 1e-3,
+  # Effet de structure (#485 ; ADR 0024, points 7.1 et 13.1) : six clés des
+  # doubles que R21 porte sous « aucune » (règle de complétude, point 3.4).
+  # 1e-10 (étape P4 de B59 ; classe provisoire « optimisation » de 73c5ba2
+  # resserrée selon la méthode d'actuary : 1e-10 si la marge y est >= 10) :
+  # attendus (somme de E^c q) et leur rapport, fonctions des q de x$table et
+  # des tables par sexe ; écart relatif maximal mesuré 4,92e-13 (23
+  # permutations de R21 et du plan provisoire de R26, perturbations à 1 ulp
+  # sans effet ; tests/mesures/regle_absolue_permutation.R b59, hors
+  # plateforme de référence : constat de mesure, pas borne démontrée) :
+  # marge 203 à 1e-10, 2,03 à 1e-12.
+  "table_unique/resultat/effet_structure_attendus/attendus_unique" = 1e-10,
+  "table_unique/resultat/effet_structure_attendus/attendus_par_sexe" = 1e-10,
+  "table_unique/resultat/effet_structure_attendus/rapport_attendus" = 1e-10,
+  "table_unique/resultat/effet_structure_attendus_ages/attendus_unique" = 1e-10,
+  "table_unique/resultat/effet_structure_attendus_ages/attendus_par_sexe" = 1e-10,
+  "table_unique/resultat/effet_structure_attendus_ages/rapport_attendus" = 1e-10,
+  # Effet de structure sous « structure_declaree » (#485 ; R26 ; ADR 0024,
+  # point 13.3) : 22 clés posées à l'étape P4 de B59 avant la création de
+  # R26 (précédent : étape (R) de B53), classe a priori par famille
+  # d'opérations (avis d'actuary, handoff de B59, § 2) confirmée par la règle
+  # des dix fois sur 23 permutations du plan provisoire de R26 (plan de R21,
+  # structure déclarée aux âges 60 à 95) et des perturbations à 1 ulp des
+  # effectifs déclarés et de k (tests/mesures/regle_absolue_permutation.R
+  # b59, hors plateforme de référence : constats de mesure, pas bornes
+  # démontrées). exacte : taux déclarés recopiés, effectifs déclarés
+  # recopiés ou sommés (entiers), paramètres structure_* dans la fiche
+  # (écart nul).
+  "table_unique/resultat/effet_structure_valeur/taux" = 0,
+  "table_unique/resultat/effet_structure_valeur/effectif_hommes" = 0,
+  "table_unique/resultat/effet_structure_valeur/effectif_femmes" = 0,
+  "table_unique/resultat/effet_structure_valeur_ages/taux" = 0,
+  "table_unique/resultat/effet_structure_valeur_ages/effectif_hommes" = 0,
+  "table_unique/resultat/effet_structure_valeur_ages/effectif_femmes" = 0,
+  "table_unique/structure_age" = 0, "table_unique/structure_effectif_hommes" = 0,
+  "table_unique/structure_effectif_femmes" = 0, "table_unique/structure_taux" = 0,
+  # 1e-14 : part des hommes déclarée, quotient d'effectifs déclarés (écart
+  # 3,67e-16 sous perturbation, nul sous permutation : marge 27).
+  "table_unique/resultat/effet_structure_valeur_ages/part_hommes_declaree" = 1e-14,
+  # optimisation : part des hommes implicite, fonction des q de la table
+  # unique et des tables par sexe (jamais plus stricte que table/valeurs/qx) ;
+  # écart 2,26e-14 (1e-12 y tiendrait, marge 44 ; classe a priori gardée).
+  "table_unique/resultat/effet_structure_valeur_ages/part_hommes_implicite" = 1e-3,
+  # 1e-12 (M899) : facteurs de rente (facteur_rente()), valeurs pondérées,
+  # rapports et survie_derniere (exp(-H_L), nulle pour une table fermée : non
+  # exercée sous R26) ; écart maximal 9,82e-15 (marge >= 102).
+  "table_unique/resultat/effet_structure_valeur/valeur_unique" = 1e-12,
+  "table_unique/resultat/effet_structure_valeur/valeur_par_sexe" = 1e-12,
+  "table_unique/resultat/effet_structure_valeur/rapport" = 1e-12,
+  "table_unique/resultat/effet_structure_valeur_ages/facteur_unique" = 1e-12,
+  "table_unique/resultat/effet_structure_valeur_ages/facteur_hommes" = 1e-12,
+  "table_unique/resultat/effet_structure_valeur_ages/facteur_femmes" = 1e-12,
+  "table_unique/resultat/effet_structure_valeur_ages/survie_derniere_unique" = 1e-12,
+  "table_unique/resultat/effet_structure_valeur_ages/survie_derniere_hommes" = 1e-12,
+  "table_unique/resultat/effet_structure_valeur_ages/survie_derniere_femmes" = 1e-12,
+  "table_unique/resultat/effet_structure_valeur_ages/rapport" = 1e-12,
   # 1e-14 : quotients de décomptes entiers (parts d'événements, écart nul),
   # sommes et parts globales de structure_sexe_globale/ (écart <= 4,87e-16,
   # marge >= 20,5 sous permutation) et exposition de informativite_sexe/
@@ -687,10 +749,12 @@ TOLERANCES <- c(
   # 22028711 à 22028730, hors plateforme de référence : constats de mesure, pas
   # bornes démontrées) ; décision du mainteneur du 10/12/2026 (M899) pour la
   # classe 1e-12 des facteurs, espérances, survie_derniere et rapport.
-  # exacte : paramètres déclarés et leurs échos dans la fiche ; q de la table
-  # de comparaison recopiés (lus, décalés, ou extremum sous la conjonction :
-  # aucune arithmétique) ; taux déclaré recopié (précédent :
-  # fermeture/resultat/sensibilite/taux).
+  # exacte : paramètres déclarés et leurs échos dans la fiche ; taux déclaré
+  # recopié (précédent : fermeture/resultat/sensibilite/taux). Les q de la
+  # table de comparaison recopiés (lus, décalés, ou extremum sous la
+  # conjonction : aucune arithmétique), exacts jusqu'à l'étape P4 de B59,
+  # restent exacts par garde_qx_imprimes() (ci-dessous) : lignes d'état
+  # imprimee et lignes de conjonction.
   "comparaison/parametres/ages_tarif" = 0, "comparaison/parametres/taux_tarif" = 0,
   "comparaison/parametres/annees_effet" = 0, "comparaison/parametres/ages_provisions" = 0,
   "comparaison/parametres/taux_provisions" = 0, "comparaison/parametres/annees_inventaire" = 0,
@@ -698,8 +762,20 @@ TOLERANCES <- c(
   "comparaison/ages_tarif" = 0, "comparaison/taux_tarif" = 0, "comparaison/annees_effet" = 0,
   "comparaison/ages_provisions" = 0, "comparaison/taux_provisions" = 0, "comparaison/annees_inventaire" = 0,
   "comparaison/durees" = 0,
-  "comparaison/resultat/qx/qx_comparaison" = 0,
   "comparaison/resultat/facteurs/taux" = 0, "comparaison/resultat/ecarts/taux" = 0,
+  # 1e-12 (étape P4 de B59, Q-A1 ; avis d'actuary) : qx_comparaison porte,
+  # sous la lecture fermee (#529), des q calculés (âges remplacés et
+  # extrapolés, loi ajustée par exp et log de la libm) : écart relatif
+  # maximal 1,53e-15 sous perturbation à 1 ulp des q imprimés (marge 654 ;
+  # tests/mesures/regle_absolue_permutation.R b59, plan provisoire de R27).
+  # Desserrée d'exacte : les lignes recopiées restent exactes par la garde
+  # garde_qx_imprimes() : lignes recopiées de la table imprimée
+  # (etat_comparaison « imprimee », sous les deux lectures) et lignes de
+  # conjonction (extremum recopié de sa ligne source, R/validation.R) ;
+  # exercée sur R23 et R24 par test_reproductibilite.R (décomptes, témoins
+  # d'un ulp sur une ligne de conjonction et sur sa source) et sur la fixture
+  # K1 de tests/unitaires/test_comparaison_fermee.R (T15).
+  "comparaison/resultat/qx/qx_comparaison" = 1e-12,
   # optimisation : copie de table/valeurs/qx, qui prend la classe de sa source
   # (ADR 0009, annotation du 08/12/2026, (d) 5 ; écart relatif maximal mesuré
   # 9,1e-14) ; qx/ecart, différence de deux q, sensible à l'annulation (écart
@@ -728,7 +804,100 @@ TOLERANCES <- c(
   "comparaison/resultat/ecarts/facteur_comparaison" = 1e-12, "comparaison/resultat/ecarts/rapport" = 1e-12,
   "comparaison/resultat/ecarts/ecart" = 1e-12,
   "comparaison/resultat/esperances/esperance_vie_abregee" = 1e-12,
-  "comparaison/resultat/esperances/esperance_vie_complete" = 1e-12)
+  "comparaison/resultat/esperances/esperance_vie_complete" = 1e-12,
+  # Fermeture d'une table de comparaison (#529 ; R27 ; ADR 0024, point 8) :
+  # 18 clés posées à l'étape P4 de B59 avant la création de R27, classe a
+  # priori par famille d'opérations (avis d'actuary, handoff de B59, § 2)
+  # confirmée par la règle des dix fois sur le plan provisoire de R27 (plan
+  # de R23, Kannisto K1 de TH 00-02 et de la table importée de R8) : 23
+  # permutations (sans effet : la fermeture ne lit que la table imprimée) et
+  # perturbation à 1 ulp des q imprimés de la table importée
+  # (tests/mesures/regle_absolue_permutation.R b59, hors plateforme de
+  # référence : constats de mesure, pas bornes démontrées). exacte :
+  # paramètres déclarés et leurs échos dans la fiche ; force terminale
+  # recopiée (aucun élément fini sous K1) ; q_avant_raccordement, q imprimé
+  # recopié.
+  "comparaison/parametres/fermeture_age_raccordement" = 0, "comparaison/parametres/fermeture_age_fin_table" = 0,
+  "comparaison/parametres/fermeture_age_min_ajustement" = 0, "comparaison/parametres/fermeture_age_max_ajustement" = 0,
+  "comparaison/fermeture_age_raccordement" = 0, "comparaison/fermeture_age_fin_table" = 0,
+  "comparaison/fermeture_age_min_ajustement" = 0, "comparaison/fermeture_age_max_ajustement" = 0,
+  "comparaison/resultat/fermetures/force_terminale" = 0, "comparaison/resultat/fermetures/q_avant_raccordement" = 0,
+  # 1e-12 : paramètres ajustés en forme close (K1, R/fermeture.R, sans
+  # lm.fit ni itération), q de raccordement, discontinuité et survie de la
+  # loi, par exp et log de la libm ; écart maximal 1,77e-15 sous
+  # perturbation (marge 566). r2_centre, pente_pivot et courbure : aucun
+  # élément fini sous K1 (classe de complétude, point 3.4).
+  "comparaison/resultat/fermetures/ln_b_estime" = 1e-12, "comparaison/resultat/fermetures/c_estime" = 1e-12,
+  "comparaison/resultat/fermetures/r2_centre" = 1e-12,
+  "comparaison/resultat/fermetures/survie_loi_fin_sur_raccordement" = 1e-12,
+  "comparaison/resultat/fermetures/pente_pivot" = 1e-12, "comparaison/resultat/fermetures/courbure" = 1e-12,
+  "comparaison/resultat/fermetures/q_raccordement" = 1e-12, "comparaison/resultat/fermetures/discontinuite" = 1e-12,
+  # Étape marge (#530 ; R25, R26 ; ADR 0024) : toute clé commence par
+  # `marge/` (#175) ou par `table/` (table/marge, ci-dessus). 25 clés posées
+  # à l'étape P4 de B59 avant la création de R25 et de R26, classe a priori
+  # par famille d'opérations (avis d'actuary, handoff de B59, § 2) confirmée
+  # par la règle des dix fois sur 23 permutations des plans provisoires de
+  # R25 (plan de R18, k = 1 et 1,2 sur q) et de R26 (plan de R21, k = 0,9
+  # sur l'intensité, taux de 0 et 2 %, non fixés par l'ADR) et des
+  # perturbations à 1 ulp de k (tests/mesures/regle_absolue_permutation.R
+  # b59, hors plateforme de référence : constats de mesure, pas bornes
+  # démontrées). exacte : paramètres déclarés et leurs échos dans la fiche,
+  # facteur et taux recopiés.
+  "marge/parametres/facteur" = 0, "marge/parametres/taux_techniques" = 0,
+  "marge/facteur" = 0, "marge/taux_techniques" = 0,
+  "marge/resultat/tables/facteur_marge" = 0, "marge/resultat/facteurs/taux" = 0,
+  # optimisation : q avant la marge (recopie de table/valeurs/qx, classe de
+  # sa source) et après (k q plafonné, ou 1 - (1 - q)^k) ; écart 4,69e-13.
+  "marge/resultat/valeurs_marge/qx_avant" = 1e-3, "marge/resultat/valeurs_marge/qx_apres" = 1e-3,
+  # 1e-12 (M899) : espérances et facteurs de rente de la table avant la
+  # marge, facteurs après, rapport des facteurs, survie_derniere (nulle pour
+  # une table fermée : non exercée sous R25 et R26) ; écart maximal 6,92e-14
+  # (esperance_vie_abregee_avant : marge 14,4).
+  "marge/resultat/valeurs_marge/esperance_vie_abregee_avant" = 1e-12,
+  "marge/resultat/valeurs_marge/esperance_vie_complete_avant" = 1e-12,
+  "marge/resultat/valeurs_marge/survie_derniere_avant" = 1e-12,
+  "marge/resultat/valeurs_marge/survie_derniere_apres" = 1e-12,
+  "marge/resultat/facteurs/facteur_avant" = 1e-12, "marge/resultat/facteurs/facteur_apres" = 1e-12,
+  "marge/resultat/facteurs/rapport" = 1e-12,
+  # 1e-10 : espérances après la marge, écart à la classe a priori 1e-12
+  # (M899) : écart maximal 6,19e-13 (abrégée) et 1,04e-13 (complète) sous
+  # permutation, marge 1,6 et 9,6 à 1e-12, 162 et 962 à 1e-10 (élément le
+  # plus sensible : espérance de quelques centièmes d'année près du q porté
+  # à 1 de R25). Condition de remesure (avis d'actuary, P4 de B59) : plan
+  # dont un q après la marge, inférieur à 1, est plus proche de 1 que sous
+  # R25 (1 - q' = 2,9e-3), ou dont |k - 1| < 0,1.
+  "marge/resultat/valeurs_marge/esperance_vie_abregee_apres" = 1e-10,
+  "marge/resultat/valeurs_marge/esperance_vie_complete_apres" = 1e-10,
+  # optimisation : survies en zone fermée et jusqu'au premier âge porté à 1
+  # (produits de 1 - q sur la zone ; valeurs de 1e-24 à 1e-7), tranchées par
+  # la mesure et l'avis d'actuary (P4 de B59 ; note (R) (iii)) : sous R25,
+  # survie_zone_avant est identical() à table/zone_fermee/
+  # l_fin_sur_l_raccordement (optimisation), même nombre, et en prend la
+  # classe ; conditionnement somme de q / (1 - q) sur la zone de 998 (H) et
+  # 1041 (F) sous R25, sans borne quand q s'approche de 1 ; les survies
+  # après la marge gardent la classe de leur source qx_apres. Écart maximal
+  # 9,34e-13 (survie_porte_a_un_apres) : marge 1,07 à 1e-12, 107 à 1e-10.
+  "marge/resultat/tables/survie_zone_avant" = 1e-3, "marge/resultat/tables/survie_zone_apres" = 1e-3,
+  "marge/resultat/tables/survie_porte_a_un_avant" = 1e-3,
+  "marge/resultat/tables/survie_porte_a_un_apres" = 1e-3,
+  # 1e-12, règle relative : écarts après - avant (espérances, facteurs).
+  # Règle absolue a priori (abs_1e-12, facteur 2, échelle soeur ; précédent
+  # comparaison/resultat/ecarts/ecart) non déclarable : l'échelle soeur
+  # (esperance_vie_abregee_avant, esperance_vie_complete_avant,
+  # facteur_avant) vaut 0 au dernier âge d'une table fermée (et facteur_avant
+  # sous « echu »), invariant (viii) d'echelle_de() ; aucune ligne dans
+  # ECHELLES_ABSOLUES. Écart relatif maximal 3,98e-14 sous permutation, 1,9e-14
+  # sous perturbation de k != 1 (marge 25) ; écarts exactement nuls sous
+  # marge neutre (k = 1 sur q : q_apres = q_avant au bit près, constaté sous
+  # R25), des deux côtés ; k = 1 + 1 ulp les rend non nuls (changement de
+  # modèle, exclu de la mesure). Condition de remesure (avis d'actuary) :
+  # |k - 1| < 0,1 (annulation de la différence) ou q' < 1 plus proche de 1
+  # que sous R25 (1 - q' = 2,9e-3). Piste pour l'annotation de l'ADR 0009 à
+  # l'étape (R) : règle absolue admettant une échelle nulle si la
+  # comparaison est exacte aux éléments où S = 0.
+  "marge/resultat/valeurs_marge/ecart_esperance_vie_abregee" = 1e-12,
+  "marge/resultat/valeurs_marge/ecart_esperance_vie_complete" = 1e-12,
+  "marge/resultat/facteurs/ecart" = 1e-12)
 
 # --- règle absolue à une échelle déclarée (ADR 0009, annotation du 26/11/2026,
 # (b) et (c) ; #243, M429, M604) -----------------------------------------------
@@ -883,6 +1052,81 @@ VALIDATION_HORS_TABLE_LISSEE <- paste0("etapes/validation/", c(
 PREFIXE_CAUSE_CONSTAT <- "etapes/lissage/resultat/"
 
 nom_classe <- function(tol) names(CLASSES_TOLERANCE)[match(tol, CLASSES_TOLERANCE)]
+
+# Garde exacte des q recopiés de la comparaison (étape P4 de B59, Q-A1 ; avis
+# d'actuary) : comparaison/resultat/qx/qx_comparaison est en classe 1e-12 (q
+# calculés de la lecture fermee : remplacés, extrapolés) ; ses lignes
+# recopiées restent exactes par cette garde, qui ne passe pas par TOLERANCES.
+# Deux natures de recopie :
+#  (i) lignes d'etat_comparaison égal à l'état « imprimee » de
+#      ETATS_SUITE_FERMEE, sous les deux lectures (sous la lecture fermee, les
+#      âges sous le raccordement sont aussi des recopies, R/validation.R,
+#      ligne_qx()), jamais choisies par la colonne lecture : qx_comparaison
+#      identical() au q de la table `tables[[table]]` lu à l'âge age_lu (l'âge
+#      de la ligne si age_lu est NA : aucun décalage), au sexe sexe_table si la
+#      table porte une colonne sexe, à la génération de la ligne si elle porte
+#      une colonne generation ; une seule ligne de table exigée ;
+#  (ii) lignes de porteur « conjonction » (extremum recopié, aucune
+#      arithmétique ; R/validation.R, conjonction des q_x) : à q fini,
+#      qx_comparaison identical() à celui de la ligne source, unique, de porteur
+#      « table_comparaison », lecture imprimee, même comparaison, génération et
+#      âge, de table, sexe_table et decalages égaux à table_extremum,
+#      sexe_table_extremum et decalages_extremum ; à q NA, table_extremum NA
+#      (aucune table n'a de valeur).
+# `qx` : data.frame x$etapes$comparaison$resultat$qx ; `tables` : liste
+# nommée des objets table_reference du plan. Rend TRUE, ou un texte qui nomme
+# la première ligne en défaut et le nombre de lignes en défaut. Attributs
+# `lignes` (lignes (i) gardées) et `lignes_conjonction` (lignes (ii) à q fini
+# gardées).
+garde_qx_imprimes <- function(qx, tables) {
+  imprimee <- tablexp:::ETATS_SUITE_FERMEE[["imprimee"]]
+  P <- tablexp:::PORTEURS_COMPARAISON
+  k <- which(qx$etat_comparaison %in% imprimee)
+  defauts <- character(0)
+  for (i in k) {
+    t <- tables[[qx$table[i]]]
+    if (is.null(t)) { defauts <- c(defauts, sprintf("ligne %d : table %s absente", i, qx$table[i])); next }
+    a <- if (is.na(qx$age_lu[i])) qx$age[i] else qx$age_lu[i]
+    m <- t$age == a
+    if ("sexe" %in% names(t)) m <- m & t$sexe == qx$sexe_table[i]
+    if ("generation" %in% names(t)) m <- m & t$generation %in% qx$generation[i]
+    m <- which(m)
+    if (length(m) != 1L) {
+      defauts <- c(defauts, sprintf("ligne %d (%s, %s, âge lu %d) : %d ligne(s) de table", i, qx$table[i], qx$sexe_table[i], a, length(m)))
+    } else if (!identical(qx$qx_comparaison[i], t$qx[m])) {
+      defauts <- c(defauts, sprintf("ligne %d (%s, %s, lecture %s, âge %d, âge lu %d) : %s au lieu de %s", i, qx$table[i],
+                                    qx$sexe_table[i], qx$lecture[i], qx$age[i], a, sprintf("%.17g", qx$qx_comparaison[i]),
+                                    sprintf("%.17g", t$qx[m])))
+    }
+  }
+  meme <- function(u, v) (is.na(u) & is.na(v)) | (!is.na(u) & !is.na(v) & u == v)
+  kc <- which(qx$porteur %in% P[["conjonction"]])
+  n_conj <- 0L
+  for (i in kc) {
+    if (is.na(qx$qx_comparaison[i])) {
+      if (!is.na(qx$table_extremum[i]))
+        defauts <- c(defauts, sprintf("ligne %d (conjonction %s, âge %d) : q NA et table_extremum %s", i, qx$comparaison[i],
+                                      qx$age[i], qx$table_extremum[i]))
+      next
+    }
+    n_conj <- n_conj + 1L
+    s_ <- which(qx$porteur %in% P[["table_comparaison"]] & qx$lecture %in% "imprimee" & qx$comparaison %in% qx$comparaison[i] &
+                meme(qx$generation, qx$generation[i]) & qx$age %in% qx$age[i] & qx$table %in% qx$table_extremum[i] &
+                qx$sexe_table %in% qx$sexe_table_extremum[i] & qx$decalages %in% qx$decalages_extremum[i])
+    if (length(s_) != 1L) {
+      defauts <- c(defauts, sprintf("ligne %d (conjonction %s, âge %d, extremum %s) : %d ligne(s) source", i, qx$comparaison[i],
+                                    qx$age[i], qx$table_extremum[i], length(s_)))
+    } else if (!identical(qx$qx_comparaison[i], qx$qx_comparaison[s_])) {
+      defauts <- c(defauts, sprintf("ligne %d (conjonction %s, âge %d, extremum %s) : %s au lieu de %s (ligne source %d)", i,
+                                    qx$comparaison[i], qx$age[i], qx$table_extremum[i], sprintf("%.17g", qx$qx_comparaison[i]),
+                                    sprintf("%.17g", qx$qx_comparaison[s_]), s_))
+    }
+  }
+  r <- if (length(defauts)) sprintf("%d ligne(s) en défaut ; %s", length(defauts), defauts[1L]) else TRUE
+  attr(r, "lignes") <- length(k)
+  attr(r, "lignes_conjonction") <- n_conj
+  r
+}
 
 # --- entrée et plans de référence (ADR 0009, points 4.1 et 4.3) --------------
 
@@ -1233,11 +1477,17 @@ plans_reference <- function() {
   # 100 000, sans arrondi ; valeurs illustratives, non calibrées.
   table_unique_r21 <- list(voie = "combinaison_lx", cle_segment = character(0), poids_hommes = 0.6,
                            provenance_poids_hommes = "valeur illustrative de la référence R21, jeu simulé, non calibrée",
-                           age_depart = 20, effectif_depart = 1e5, arrondi = "aucun")
+                           age_depart = 20, effectif_depart = 1e5, arrondi = "aucun",
+                           # Effet de structure (#485 ; ADR 0024, points 7.2 et 12.2 ; M923,
+                           # E (a)) : gouvernant requis, « aucune » déclarée (valeur explicite).
+                           effet_structure = "aucune")
   # R22 (#491, #484 ; ADR 0022, points 6.4 (N1 (a), M810) et 10.3, M805) :
   # population regroupée ; niveau 0,95, celui de brut, de la fermeture et de
   # la validation des autres plans (niveau_admis() n'en fixe que le domaine).
-  table_unique_r22 <- list(voie = "population_regroupee", niveau = 0.95)
+  # Effet de structure (#485) : gouvernant requis sous toute voie, seule
+  # valeur admise sous la population regroupée (ADR 0024, annotation du
+  # 12/12/2026, M928).
+  table_unique_r22 <- list(voie = "population_regroupee", niveau = 0.95, effet_structure = "aucune")
   # R23 et R24 (#524 ; ADR 0023 ; plan d'actuary-approfondi de l'étape (R) de
   # B58, § 1 ; M898) : sept comparaisons, huit lignes (deux lignes de même nom
   # en conjonction : H face à TGH05 et TGF05) ; rentes viagères au tarif (H en
@@ -1256,7 +1506,10 @@ plans_reference <- function() {
     decalages = c(rep("aucun", 5L), "Décalages d'âge TH 00-02", "aucun", "aucun"),
     cellules_tarif = "ages_annees_effet", ages_tarif = c(45, 65, 85), taux_tarif = c(0, 0.02), annees_effet = 2025,
     cellules_provisions = "ages_annees_inventaire", ages_provisions = c(70, 80), taux_provisions = 0.005,
-    annees_inventaire = 2024, convention_paiement = "a_echoir", durees = 10)
+    annees_inventaire = 2024, convention_paiement = "a_echoir", durees = 10,
+    # Fermeture des tables de comparaison (#529 ; ADR 0024, point 12.2 ; M923,
+    # E (a)) : gouvernant requis, « aucune » déclarée (valeur explicite).
+    methode_fermeture_comparaison = "aucune")
   # Validité et usage déclarés (E3.8 ; #523) : usage_declare dans un ordre non
   # canonique (exprès : la canonisation est ainsi épinglée).
   validite_usage_r23 <- list(date_certification = as.Date("2025-06-30"), echeance_validite = as.Date("2030-06-30"),
