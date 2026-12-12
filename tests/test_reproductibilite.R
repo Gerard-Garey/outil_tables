@@ -576,7 +576,53 @@ transition_530 <- function(id) {
     list(chemin = "table/marge", nature = "ajout", type = "NULL", longueur = 0)))
 }
 PLANS_TABLE_530 <- sprintf("R%d", c(10L, 13L, 15:24))
-TRANSITIONS_EN_COURS <- lapply(PLANS_TABLE_530, transition_530)
+# Transition #529 (B59, claude/marge, étape (3) ; ADR 0024, points 8.1, 8.4,
+# 12.2 et 13.1 ; M917, M923 E (a)) : fermeture déclarée d'une table de
+# comparaison, sur les deux références qui portent l'étape comparaison (R23,
+# R24), structure seule, sous le gouvernant requis declaré « aucune » :
+# plan (fiche/plan/etapes/comparaison) et paramètres de l'étape
+# (etapes/comparaison/parametres) : methode_fermeture_comparaison ajouté
+# après durees ; resultat : élément fermetures (NULL) ajouté après decalages ;
+# colonne de clé lecture ajoutée après decalages dans qx, ordre_synthese,
+# facteurs, esperances et ecarts (imprimee, NA sous le porteur
+# table_experience) ; colonne etat_comparaison ajoutée après age_lu dans qx
+# (imprimee aux âges à valeur, NA sinon et sous la conjonction) ; colonne
+# lue_fermee (FALSE) ajoutée après lecture dans tables. Vecteurs @noms et
+# @colonnes lus dans la référence commitée, insertion contrôlée ; aucune
+# valeur existante, aucun verdict ; statuts inchangés (ligne lecture_fermee
+# sous une fermeture déclarée seulement). L'empreinte du résultat n'est pas
+# comparée (jeton, ADR 0009). Close par l'étape de références unique (R) de
+# B59, avec transition_529().
+transition_529 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  inserer <- function(chemin, apres, nouveau) {
+    v <- ref[[chemin]]
+    k <- match(apres, v)
+    if (is.na(k) || nouveau %in% v) stop(sprintf("transition_529(%s) : forme de la référence inattendue (%s)", id, chemin))
+    list(chemin = chemin, nature = "valeur de chaîne", valeurs = append(v, nouveau, after = k))
+  }
+  r <- "etapes/comparaison/resultat/"
+  lignes <- function(el) ref[[paste0(r, el, "/@lignes")]]
+  ajout <- function(chemin, type, longueur) list(chemin = chemin, nature = "ajout", type = type, longueur = longueur)
+  ch <- list(
+    inserer("fiche/plan/etapes/comparaison/@noms", "durees", "methode_fermeture_comparaison"),
+    ajout("fiche/plan/etapes/comparaison/methode_fermeture_comparaison", "character", 1),
+    inserer("etapes/comparaison/parametres/@noms", "durees", "methode_fermeture_comparaison"),
+    ajout("etapes/comparaison/parametres/methode_fermeture_comparaison", "character", 1),
+    inserer(paste0(r, "@noms"), "decalages", "fermetures"),
+    ajout(paste0(r, "fermetures"), "NULL", 0),
+    inserer(paste0(r, "tables/@colonnes"), "lecture", "lue_fermee"),
+    ajout(paste0(r, "tables/lue_fermee"), "logical", lignes("tables")))
+  for (el in c("qx", "ordre_synthese", "facteurs", "esperances", "ecarts")) {
+    col <- inserer(paste0(r, el, "/@colonnes"), "decalages", "lecture")
+    if (el == "qx") col$valeurs <- append(col$valeurs, "etat_comparaison", after = match("age_lu", col$valeurs))
+    ch <- c(ch, list(col, ajout(paste0(r, el, "/lecture"), "character", lignes(el))))
+    if (el == "qx") ch <- c(ch, list(ajout(paste0(r, "qx/etat_comparaison"), "character", lignes("qx"))))
+  }
+  list(issue = "#529", plans = id, changements = ch)
+}
+PLANS_COMPARAISON_529 <- c("R23", "R24")
+TRANSITIONS_EN_COURS <- c(lapply(PLANS_TABLE_530, transition_530), lapply(PLANS_COMPARAISON_529, transition_529))
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
@@ -1820,6 +1866,28 @@ for (p in plans_reference()) {
       if (length(ecarts)) ecarts else TRUE
     })
   }
+  # Garde de la transition #529 (R23, R24) : valeurs des colonnes ajoutées
+  # sous « aucune », que l'ajout de la transition recopie de l'objet sans les
+  # juger : lecture imprimee (NA sous le porteur table_experience),
+  # etat_comparaison imprimee aux âges à valeur des lignes deux à deux (NA
+  # sinon, et sous la conjonction), lue_fermee FALSE, fermetures NULL, statuts
+  # identical() à STATUTS_COMPARAISON.
+  if (id %in% PLANS_COMPARAISON_529)
+    verifier(sprintf("%s : garde #529 : valeurs des colonnes lecture, etat_comparaison et lue_fermee sous « aucune », fermetures NULL, statuts inchangés", id), {
+      rc <- x_ref$etapes$comparaison$resultat
+      lect <- vapply(c("qx", "ordre_synthese", "facteurs", "esperances", "ecarts"), function(el) {
+        d <- rc[[el]]
+        identical(d$lecture, ifelse(d$porteur == "table_experience", NA_character_, "imprimee"))
+      }, NA)
+      q <- rc$qx
+      etat_q <- identical(q$etat_comparaison,
+                          ifelse(q$porteur == "table_comparaison" & !is.na(q$qx_comparaison), "imprimee", NA_character_))
+      ecarts <- c(names(lect)[!lect], if (!etat_q) "qx/etat_comparaison",
+                  if (!identical(rc$tables$lue_fermee, rep(FALSE, nrow(rc$tables)))) "tables/lue_fermee",
+                  if (!is.null(rc$fermetures) || !"fermetures" %in% names(rc)) "fermetures",
+                  if (!identical(rc$statuts, tablexp:::STATUTS_COMPARAISON)) "statuts")
+      if (length(ecarts)) paste(ecarts, collapse = ", ") else TRUE
+    })
   f <- tempfile(fileext = ".tsv")
   ecrire_reference(g, f, c(identifiant = id))
   verifier(sprintf("%s : aller-retour lire(ecrire(aplatir(x))) identical() (types et valeurs)", id), {

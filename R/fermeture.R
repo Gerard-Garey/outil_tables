@@ -50,6 +50,12 @@
 #    facteur_rente()) et émet les avertissements marge_qx_arrondi_un et
 #    marge_usage_best_estimate ; rapport_facteurs() (déplacée de
 #    R/validation.R, ADR 0024, point 5.3) ;
+#  - fermeture déclarée d'une table de comparaison (#529 ; ADR 0024, points
+#    8.1 à 8.4 ; M917) : fermer_suite_qx(), fermeture d'une suite de q_x
+#    imprimés par les fonctions d'ajustement et de valeurs de l'étape
+#    fermeture (Denuit-Goderniaux, Kannisto K1, procédure de type
+#    Coale-Kisker), fonction pure, appelée par le module validation ;
+#    METHODES_FERMETURE_SUITE, ETATS_SUITE_FERMEE ;
 #  - table unique, voie A (#450 ; ADR 0022, points 1 à 5 et 13 ; E2.10) :
 #    controler_voie_table_unique(), controler_parametres_table_unique()
 #    (contrôles du plan, appelés par valider_plan() seule) ;
@@ -1994,6 +2000,59 @@ valeurs_zone_fermee <- function(methode, a, ages_z, omega, segment, variante = N
   if (methode == "denuit_goderniaux") c(valeurs_denuit_goderniaux(a$c, ouverts, omega, segment, variante), 1)
   else if (methode == "coale_kisker") c(valeurs_coale_kisker(a, omega, segment, variante), 1)
   else c(valeurs_kannisto(a$ln_b, a$c, ouverts, segment, methode, variante), 1)
+}
+
+# --- fermeture déclarée d'une table de comparaison (#529 ; ADR 0024, points 8.1
+# à 8.4 ; M917) ---------------------------------------------------------------
+
+# Méthodes admises pour fermer une table de comparaison (M917) : Kannisto K2,
+# qui exige décès et exposition, n'en est pas (refus nommé du module
+# validation, comparaison_fermeture_methode_non_admise).
+METHODES_FERMETURE_SUITE <- c("denuit_goderniaux", "kannisto_k1", "coale_kisker")
+# États par âge d'une suite de q_x fermée (ADR 0024, point 8.4) : valeur lue
+# dans la table imprimée (âge < x_r), valeur de la méthode à un âge imprimé
+# (x_r au dernier âge imprimé), au-delà du dernier âge imprimé, et q = 1 écrit
+# à l'âge de fin. Vecteur nommé par sa valeur, lu par son nom.
+ETATS_SUITE_FERMEE <- c(imprimee = "imprimee", remplacee = "remplacee", extrapolee = "extrapolee",
+                        fin_de_table = "fin_de_table")
+
+# Fermeture d'une suite de q_x imprimés (#529 ; ADR 0024, point 8.2) : une
+# seule implémentation par méthode, celle de l'étape fermeture
+# (ajuster_denuit_goderniaux(), ajuster_kannisto_k1(),
+# parametres_coale_kisker(), valeurs_zone_fermee()), appliquée aux q_x `qx`
+# des âges `age` (contigus, croissants) d'un couple (table, sexe lu) : q
+# imprimé aux âges < x_r (état imprimee), valeurs de la méthode de x_r au
+# dernier âge imprimé (remplacee) puis au-delà (extrapolee), q = 1 littéral à
+# `age_fin` (fin_de_table ; jamais nommé omega, M873). Aucune table n'est
+# construite : la suite fermée n'a pas d'identité propre (ADR 0024, point
+# 8.3). Précondition : le domaine est contrôlé par l'appelant
+# (controler_fermetures_comparaison(), module validation) ; un refus de valeur
+# dégénérée des fonctions de valeurs remonte tel quel (module fermeture),
+# `segment` (character nommé) cité. xs, xm : plage d'ajustement sous
+# Denuit-Goderniaux et Kannisto K1 (ignorées sous la procédure) ; ck : NULL
+# hors de la procédure de type Coale-Kisker, sinon list(age_terminal,
+# force_terminale, decalage_debut, decalage_fin) (x_p = x_r, M669). Rend
+# list(age, qx, etat, ajustement, dernier_age_imprime).
+fermer_suite_qx <- function(age, qx, methode, xr, age_fin, xs = NA_integer_, xm = NA_integer_, ck = NULL,
+                            segment = NULL) {
+  if (!(length(methode) == 1L && methode %in% METHODES_FERMETURE_SUITE))
+    stop("fermer_suite_qx() : m\u00e9thode non admise pour une table de comparaison (erreur de programmation).",
+         call. = FALSE)
+  age <- as.integer(age); xr <- as.integer(xr); age_fin <- as.integer(age_fin)
+  a <- switch(methode,
+    denuit_goderniaux = ajuster_denuit_goderniaux(age, qx, xs, xm, age_fin),
+    kannisto_k1 = ajuster_kannisto_k1(age, qx, xs, xm),
+    coale_kisker = parametres_coale_kisker(age, qx, xr, as.integer(ck$decalage_debut), as.integer(ck$decalage_fin),
+                                           as.integer(ck$age_terminal), ck$force_terminale))
+  ages_z <- seq.int(xr, age_fin)
+  q_z <- valeurs_zone_fermee(methode, a, ages_z, age_fin, segment)
+  avant <- age < xr
+  L <- max(age)
+  E <- ETATS_SUITE_FERMEE
+  etat_z <- ifelse(ages_z <= L, E[["remplacee"]], E[["extrapolee"]])
+  etat_z[length(ages_z)] <- E[["fin_de_table"]]
+  list(age = c(age[avant], ages_z), qx = c(qx[avant], q_z), etat = c(rep(E[["imprimee"]], sum(avant)), etat_z),
+       ajustement = a, dernier_age_imprime = L)
 }
 
 # --- sensibilité (#432 ; spécification, § 2 et 3) ------------------------------

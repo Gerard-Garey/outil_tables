@@ -457,13 +457,26 @@ PARAMETRES_ETAPES <- list(
   # recyclage, ordre reçu conservé ; cle_sexe et cle_segment de longueur T ou
   # 0) ; un gouvernant des cellules par domaine (cellules_tarif,
   # cellules_provisions ; règle 3.2 de l'ADR 0017) ; entiers en double (M246),
-  # un integer est refusé (M257).
+  # un integer est refusé (M257). Fermeture déclarée d'une table de
+  # comparaison (#529 ; ADR 0024, point 8.1 ; M917 ; M923, E (a)) : gouvernant
+  # methode_fermeture_comparaison, sans condition, donc requis dans tout plan
+  # qui porte l'étape (« aucune » : valeur explicite) ; une ligne par couple
+  # (table, sexe lu) fermé, en vecteurs parallèles, sous toute méthode ; plage
+  # d'ajustement sous Denuit-Goderniaux et Kannisto K1 ; cinq paramètres de la
+  # procédure de type Coale-Kisker sous celle-ci (noms calqués sur ceux de
+  # l'étape fermeture ; âge de fin jamais nommé omega, M873).
   comparaison = data.frame(
     parametre = c("comparaison", "cle_sexe", "cle_segment", "nature", "domaine", "table", "sexe_table", "decalages",
                   "cellules_tarif", "ages_tarif", "taux_tarif", "generations_tarif", "annees_effet",
                   "cellules_provisions", "ages_provisions", "taux_provisions", "generations_provisions",
-                  "annees_inventaire", "convention_paiement", "durees"),
-    type = c(rep("character", 9L), rep("double", 4L), "character", rep("double", 4L), "character", "double"),
+                  "annees_inventaire", "convention_paiement", "durees", "methode_fermeture_comparaison",
+                  "fermeture_table", "fermeture_sexe_table", "fermeture_age_raccordement", "fermeture_age_fin",
+                  "fermeture_provenance_age_fin", "fermeture_age_min_ajustement", "fermeture_age_max_ajustement",
+                  "fermeture_age_terminal", "fermeture_force_terminale", "fermeture_provenance_force_terminale",
+                  "fermeture_decalage_debut_fenetre_pente", "fermeture_decalage_fin_fenetre_pente"),
+    type = c(rep("character", 9L), rep("double", 4L), "character", rep("double", 4L), "character", "double",
+             rep("character", 3L), rep("double", 2L), "character", rep("double", 4L), "character",
+             rep("double", 2L)),
     domaine = c("identifiant de la comparaison de chaque ligne, texte libre non vide, restitué tel quel",
                 "modalité de sexe du segment comparé, une par ligne, si sexe est une clé de x$table ; character(0) sinon",
                 "modalité du rôle segment, une par ligne, si segment est une clé de x$table ; character(0) sinon",
@@ -484,15 +497,34 @@ PARAMETRES_ETAPES <- list(
                 "années d'inventaire entières, strictement croissantes ; génération lue g = t - x",
                 "a_echoir, echu ou continu ; chaîne unique",
                 paste("durées entières >= 1, strictement croissantes, des rentes temporaires des comparaisons de nature",
-                      "rente_viagere du domaine tarif ; numeric(0) explicite : rentes viagères seules")),
+                      "rente_viagere du domaine tarif ; numeric(0) explicite : rentes viagères seules"),
+                paste("aucune (aucune table de comparaison ferm\u00e9e, valeur explicite), denuit_goderniaux, kannisto_k1 ou",
+                      "coale_kisker ; cha\u00eene unique, m\u00e9thode de toutes les tables de comparaison ferm\u00e9es (kannisto_k2",
+                      "refus\u00e9, M917) ; tables du moment seules"),
+                "cl\u00e9 de la table de comparaison ferm\u00e9e (cit\u00e9e par une ligne de comparaison), une par couple ferm\u00e9",
+                "sexe lu dans la table ferm\u00e9e (H, F ou ensemble), un par couple ferm\u00e9",
+                "x_r, un entier par couple ferm\u00e9, au plus le dernier \u00e2ge imprim\u00e9 plus un",
+                paste("\u00e2ge de fin de table (q = 1 \u00e9crit), un entier par couple ferm\u00e9, sup\u00e9rieur au dernier \u00e2ge",
+                      "imprim\u00e9 et \u00e0 x_r, au plus 130 (AGE_ABERRANT)"),
+                "texte libre obligatoire, un par couple ferm\u00e9",
+                "x*, un entier par couple ferm\u00e9, dans les \u00e2ges imprim\u00e9s",
+                "x_max, un entier par couple ferm\u00e9, dans les \u00e2ges imprim\u00e9s",
+                "x_T, \u00e2ge terminal, un entier par couple ferm\u00e9, x_r < x_T < \u00e2ge de fin",
+                "m_{x_T}, force terminale d\u00e9clar\u00e9e, un nombre fini par couple ferm\u00e9, m > 0 et 1 \u2212 exp(\u2212m) < 1",
+                "texte libre obligatoire, un par couple ferm\u00e9",
+                "d_l, d\u00e9but de la fen\u00eatre de pente relatif \u00e0 x_r, un entier par couple ferm\u00e9, d_l < d_u",
+                "d_u, fin de la fen\u00eatre de pente relative \u00e0 x_r, un entier par couple ferm\u00e9"),
     recette = NA_character_,
     selon = c(rep(NA, 9L), "cellules_tarif", "cellules_tarif", "cellules_tarif", "cellules_tarif", NA,
-              "cellules_provisions", "cellules_provisions", "cellules_provisions", "cellules_provisions", NA, NA),
+              "cellules_provisions", "cellules_provisions", "cellules_provisions", "cellules_provisions", NA, NA, NA,
+              rep("methode_fermeture_comparaison", 12L)),
     valeurs = I(c(rep(list(character(0)), 9L),
                   rep(list(c("ages", "ages_generations", "ages_annees_effet")), 2L), list("ages_generations"),
                   list("ages_annees_effet"), list(character(0)),
                   rep(list(c("ages", "ages_generations", "ages_annees_inventaire")), 2L), list("ages_generations"),
-                  list("ages_annees_inventaire"), list(character(0)), list(character(0)))),
+                  list("ages_annees_inventaire"), list(character(0)), list(character(0)), list(character(0)),
+                  rep(list(c("denuit_goderniaux", "kannisto_k1", "coale_kisker")), 5L),
+                  rep(list(c("denuit_goderniaux", "kannisto_k1")), 2L), rep(list("coale_kisker"), 5L))),
     stringsAsFactors = FALSE)
 )
 
@@ -1000,6 +1032,10 @@ valider_plan <- function(plan) {
       controler_domaine_comparaison(plan[["transition"]])
       controler_gouvernants_comparaison(etapes[["comparaison"]][["cellules_tarif"]],
                                         etapes[["comparaison"]][["cellules_provisions"]])
+      # Gouvernant de la fermeture des tables de comparaison (#529 ; ADR 0024,
+      # point 8.1 ; M923, E (a)) : présent (sans condition, exigé par la
+      # boucle des noms), contrôlé avant les paramètres qui en dépendent.
+      controler_methode_fermeture_comparaison(etapes[["comparaison"]][["methode_fermeture_comparaison"]])
     }
     controler_parametres_condition(nom, etapes[[nom]], PARAMETRES_ETAPES[[nom]])
     switch(nom,

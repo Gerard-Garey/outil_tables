@@ -114,6 +114,8 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   # mêmes règles (l'étape n'est admise que sous une transition
                   # d'état d'arrivée deces : ses mentions ne sont jamais
                   # émises sous le contrat).
+                  # #529 (ADR 0024, point 8.4) : entrées comparaison_fermee_*,
+                  # comprises dans ce motif.
                   grep("^comparaison_", names(tablexp:::MENTIONS_RAPPORT), value = TRUE),
                   # #530 (ADR 0024, points 6.3 et 10) : sections etape_marge,
                   # table_finale et etape_coherence_regularite, mêmes règles
@@ -143,8 +145,10 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # table_comparaisons retirée par #524 (ADR 0023, point 8.2),
     # comparaison_ligne_sexe et comparaison_ligne_decalages ajoutées (clé
     # naturelle des mentions de ligne, constat F1 de la revue finale de #524) ;
-    # 144 et 46 : six entrées de l'étape marge (#530).
-    nombre = length(MT) == 144L && sum(!k) == 46L && all(MENTIONS_450 %in% names(MT)) &&
+    # 144 et 46 : six entrées de l'étape marge (#530) ; 154 et 56 : dix
+    # entrées comparaison_fermee_* de la fermeture déclarée d'une table de
+    # comparaison (#529, dont deux pour la table synthétique).
+    nombre = length(MT) == 154L && sum(!k) == 56L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })

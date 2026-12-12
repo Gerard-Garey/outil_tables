@@ -1256,7 +1256,10 @@ plans_reference <- function() {
     decalages = c(rep("aucun", 5L), "Décalages d'âge TH 00-02", "aucun", "aucun"),
     cellules_tarif = "ages_annees_effet", ages_tarif = c(45, 65, 85), taux_tarif = c(0, 0.02), annees_effet = 2025,
     cellules_provisions = "ages_annees_inventaire", ages_provisions = c(70, 80), taux_provisions = 0.005,
-    annees_inventaire = 2024, convention_paiement = "a_echoir", durees = 10)
+    annees_inventaire = 2024, convention_paiement = "a_echoir", durees = 10,
+    # Fermeture des tables de comparaison (#529 ; ADR 0024, point 12.2 ; M923,
+    # E (a)) : gouvernant requis, « aucune » déclarée (valeur explicite).
+    methode_fermeture_comparaison = "aucune")
   # Validité et usage déclarés (E3.8 ; #523) : usage_declare dans un ordre non
   # canonique (exprès : la canonisation est ainsi épinglée).
   validite_usage_r23 <- list(date_certification = as.Date("2025-06-30"), echeance_validite = as.Date("2030-06-30"),

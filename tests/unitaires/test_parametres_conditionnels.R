@@ -82,7 +82,7 @@ cpc <- function(pe, cat = CAT_F) tablexp:::controler_parametres_condition("lissa
 
 verifier("A PARAMETRES_ETAPES : colonnes parametre, type, domaine, recette, selon, valeurs ; invariants (i) à (iii) (ADR 0017, point 3.2 ; valeur calculée à la main)",
          invariants_catalogue(tablexp:::PARAMETRES_ETAPES))
-verifier("A PARAMETRES_ETAPES : paramètres conditionnels à la valeur d'un paramètre dans les étapes lissage (ponderation, parametre_lissage, #223 ; niveau, intervalle_lissage, #225), fermeture (age_min_ajustement, age_max_ajustement, #430 ; age_terminal, force_terminale, provenance_force_terminale, decalage_debut_fenetre_pente, decalage_fin_fenetre_pente, #433 ; variante_age_raccordement, variante_age_fin_table, variante_age_min_ajustement, variante_age_max_ajustement sous le second gouvernant variante_methode, #432, et variante_age_terminal, variante_force_terminale, variante_decalage_debut_fenetre_pente, variante_decalage_fin_fenetre_pente, #433), table_unique (cle_segment, poids_hommes, provenance_poids_hommes sous combinaison_qx ou combinaison_lx, age_depart, effectif_depart, arrondi sous combinaison_lx, gouvernant voie, #450 ; niveau sous population_regroupee, #484), validation (table_reference, #224) et comparaison (ages_tarif, taux_tarif, generations_tarif, annees_effet sous le gouvernant cellules_tarif ; ages_provisions, taux_provisions, generations_provisions, annees_inventaire sous cellules_provisions, #524) seules ; selon NA et valeurs vides ailleurs",
+verifier("A PARAMETRES_ETAPES : paramètres conditionnels à la valeur d'un paramètre dans les étapes lissage (ponderation, parametre_lissage, #223 ; niveau, intervalle_lissage, #225), fermeture (age_min_ajustement, age_max_ajustement, #430 ; age_terminal, force_terminale, provenance_force_terminale, decalage_debut_fenetre_pente, decalage_fin_fenetre_pente, #433 ; variante_age_raccordement, variante_age_fin_table, variante_age_min_ajustement, variante_age_max_ajustement sous le second gouvernant variante_methode, #432, et variante_age_terminal, variante_force_terminale, variante_decalage_debut_fenetre_pente, variante_decalage_fin_fenetre_pente, #433), table_unique (cle_segment, poids_hommes, provenance_poids_hommes sous combinaison_qx ou combinaison_lx, age_depart, effectif_depart, arrondi sous combinaison_lx, gouvernant voie, #450 ; niveau sous population_regroupee, #484), validation (table_reference, #224) et comparaison (ages_tarif, taux_tarif, generations_tarif, annees_effet sous le gouvernant cellules_tarif ; ages_provisions, taux_provisions, generations_provisions, annees_inventaire sous cellules_provisions, #524 ; fermeture_table, fermeture_sexe_table, fermeture_age_raccordement, fermeture_age_fin, fermeture_provenance_age_fin sous denuit_goderniaux, kannisto_k1 ou coale_kisker, fermeture_age_min_ajustement, fermeture_age_max_ajustement sous denuit_goderniaux ou kannisto_k1, fermeture_age_terminal, fermeture_force_terminale, fermeture_provenance_force_terminale, fermeture_decalage_debut_fenetre_pente, fermeture_decalage_fin_fenetre_pente sous coale_kisker, gouvernant methode_fermeture_comparaison, #529) seules ; selon NA et valeurs vides ailleurs",
          all(vapply(tablexp:::PARAMETRES_ETAPES[!names(tablexp:::PARAMETRES_ETAPES) %in% c("lissage", "fermeture", "table_unique",
                                                                                           "validation", "comparaison")],
                     function(t) all(is.na(t$selon)) && all(lengths(t$valeurs) == 0L), NA)) &&
@@ -108,13 +108,19 @@ verifier("A PARAMETRES_ETAPES : paramètres conditionnels à la valeur d'un para
                      "table_reference") &&
            identical(tablexp:::PARAMETRES_ETAPES$comparaison$parametre[!is.na(tablexp:::PARAMETRES_ETAPES$comparaison$selon)],
                      c("ages_tarif", "taux_tarif", "generations_tarif", "annees_effet", "ages_provisions",
-                       "taux_provisions", "generations_provisions", "annees_inventaire")) &&
+                       "taux_provisions", "generations_provisions", "annees_inventaire", "fermeture_table",
+                       "fermeture_sexe_table", "fermeture_age_raccordement", "fermeture_age_fin",
+                       "fermeture_provenance_age_fin", "fermeture_age_min_ajustement", "fermeture_age_max_ajustement",
+                       "fermeture_age_terminal", "fermeture_force_terminale", "fermeture_provenance_force_terminale",
+                       "fermeture_decalage_debut_fenetre_pente", "fermeture_decalage_fin_fenetre_pente")) &&
            identical(unique(tablexp:::PARAMETRES_ETAPES$comparaison$selon[!is.na(tablexp:::PARAMETRES_ETAPES$comparaison$selon)]),
-                     c("cellules_tarif", "cellules_provisions")) &&
+                     c("cellules_tarif", "cellules_provisions", "methode_fermeture_comparaison")) &&
            identical(unclass(tablexp:::PARAMETRES_ETAPES$comparaison$valeurs)[!is.na(tablexp:::PARAMETRES_ETAPES$comparaison$selon)],
                      c(rep(list(c("ages", "ages_generations", "ages_annees_effet")), 2L), list("ages_generations"),
                        list("ages_annees_effet"), rep(list(c("ages", "ages_generations", "ages_annees_inventaire")), 2L),
-                       list("ages_generations"), list("ages_annees_inventaire"))))
+                       list("ages_generations"), list("ages_annees_inventaire"),
+                       rep(list(c("denuit_goderniaux", "kannisto_k1", "coale_kisker")), 5L),
+                       rep(list(c("denuit_goderniaux", "kannisto_k1")), 2L), rep(list("coale_kisker"), 5L))))
 verifier("A invariants : le catalogue fabriqué les tient ; chaque violation fabriquée est détectée (témoins)", {
   c1 <- CAT_F; c1$recette[3L] <- "agregats"                       # (i)
   c2 <- CAT_F; c2$selon[3L] <- "inconnu"                           # (ii) gouvernant absent

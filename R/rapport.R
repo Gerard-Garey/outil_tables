@@ -2691,6 +2691,47 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   comparaison_statuts = paste(
     "Statuts des grandeurs (E2.20) : etapes/comparaison/resultat/statuts. Le rapport des facteurs n'est pas",
     "défini quand le facteur de la table de comparaison est nul (NA)."),
+  # Fermeture déclarée d'une table de comparaison (#529 ; ADR 0024, point 8.4 ;
+  # M917) : mention fixe dès qu'une fermeture est déclarée (élément
+  # etapes/comparaison/resultat/fermetures non NULL) ; puis, par ligne de
+  # fermetures, libellé « hypothèse de l'utilisateur », texte de la table
+  # embarquée, de la table importée (lecture de regulatory-approfondi,
+  # commentaire 7625843526 sur #529) ou de la table synthétique (reprise de
+  # #529, réponse de regulatory à Q1), choisi par lecture de la colonne statut,
+  # identifiant (clé et sexe lu), méthode, âges de raccordement et de fin lus
+  # dans l'élément (pièces comparaison_fermee_*). Caractères non ASCII en
+  # échappements (incident de 977a21a).
+  comparaison_fermee_r1 = paste(
+    "Lecture ferm\u00e9e d'une table de comparaison (lignes de lecture fermee de etapes/comparaison/resultat/qx,",
+    "ordre_synthese, facteurs, esperances et ecarts ; fermetures d\u00e9clar\u00e9es dans",
+    "etapes/comparaison/resultat/fermetures) : hypoth\u00e8se de l'utilisateur. Elle ne remplace pas, pour la",
+    "r\u00e8gle des rentes viag\u00e8res, la comparaison \u00e0 la table imprim\u00e9e sous R1, restitu\u00e9e sous la",
+    "lecture imprimee ; les q_x de la table y sont remplac\u00e9s \u00e0 partir de l'\u00e2ge de raccordement (colonne",
+    "etat_comparaison de etapes/comparaison/resultat/qx : remplacee, extrapolee, fin_de_table) ; aucune conjonction",
+    "n'est form\u00e9e sous la lecture fermee ; q = 1 y est \u00e9crit \u00e0",
+    "l'\u00e2ge de fin de table, sans marque R1."),
+  comparaison_fermee_1_embarquee = paste(
+    "Hypoth\u00e8se de l'utilisateur : fermeture d\u00e9clar\u00e9e de la table de comparaison "),
+  comparaison_fermee_1_importee = paste(
+    "Hypoth\u00e8se de l'utilisateur : fermeture d\u00e9clar\u00e9e de la table de comparaison import\u00e9e "),
+  comparaison_fermee_1_synthetique = paste(
+    "Hypoth\u00e8se de l'utilisateur : fermeture d\u00e9clar\u00e9e de la table de comparaison synth\u00e9tique "),
+  comparaison_fermee_methode = " (m\u00e9thode : ",
+  comparaison_fermee_raccordement = " ; \u00e2ge de raccordement : ",
+  comparaison_fermee_age_fin = " ; \u00e2ge de fin de table : ",
+  comparaison_fermee_2_embarquee = paste(
+    "), appliqu\u00e9e par l'outil sur d\u00e9claration de l'utilisateur. La table ainsi ferm\u00e9e n'est pas la",
+    "table telle qu'imprim\u00e9e au Journal officiel ; aucun texte ne pr\u00e9voit sa fermeture. Pour la r\u00e8gle des",
+    "rentes viag\u00e8res (A132-18, neuvi\u00e8me alin\u00e9a, et r\u00e8gles de m\u00eame objet de A223-8 du code de la",
+    "mutualit\u00e9 et de A932-3-11 du code de la s\u00e9curit\u00e9 sociale), la comparaison de r\u00e9f\u00e9rence reste",
+    "celle de la table telle qu'imprim\u00e9e, sous la convention R1, restitu\u00e9e par ailleurs ; la pr\u00e9sente",
+    "comparaison est un compl\u00e9ment informatif, non recommand\u00e9 pour cette r\u00e8gle."),
+  comparaison_fermee_2_importee = paste(
+    "), appliqu\u00e9e par l'outil sur d\u00e9claration de l'utilisateur ; la comparaison sous la convention R1 \u00e0",
+    "la table telle qu'import\u00e9e est restitu\u00e9e par ailleurs."),
+  comparaison_fermee_2_synthetique = paste(
+    "), appliqu\u00e9e par l'outil sur d\u00e9claration de l'utilisateur ; la comparaison sous la convention R1 \u00e0",
+    "la table synth\u00e9tique telle que re\u00e7ue est restitu\u00e9e par ailleurs."),
   # Section validite_usage (E3.8 ; ADR 0023, point 8.3 ; M888 ; #523) :
   # mention informative écrite si et seulement si
   # fiche/validite_usage/mention_l111_7 vaut TRUE, et aucune autre ; texte
@@ -3548,7 +3589,35 @@ mentions_comparaison <- function(x, m) {
     unlist(lapply(rentes, function(k) { t <- texte_viagere(k); if (!is.null(t)) ligne(k, t) }), use.names = FALSE),
     unlist(lapply(non_appliques, function(k) ligne(k, m[["comparaison_decalages_non_appliques"]])), use.names = FALSE),
     unlist(lapply(autre_sexe, function(k) ligne(k, texte_sexe(k))), use.names = FALSE),
+    mentions_fermetures_comparaison(r, m),
     paragraphe(m[["comparaison_statuts"]]))
+}
+
+# Mentions des fermetures déclarées des tables de comparaison (#529 ; ADR
+# 0024, point 8.4 ; M917), par lecture de etapes/comparaison/resultat/
+# fermetures (`r` : resultat de l'étape) : rien si l'élément est NULL ; sinon
+# la mention fixe comparaison_fermee_r1, puis, par ligne de l'élément, dans
+# son ordre, le libellé « hypothèse de l'utilisateur » de la table embarquée,
+# importée ou synthétique (colonne statut ; toute autre valeur est une erreur
+# de programmation, aucune branche par défaut), qui cite la clé, le
+# sexe lu, la méthode, l'âge de raccordement et l'âge de fin de table de la
+# ligne, écrits par texte_valeurs() ; aucun calcul.
+mentions_fermetures_comparaison <- function(r, m) {
+  f <- lire_champ(r, "fermetures")
+  if (is.null(f)) return(character(0))
+  ch <- "etapes/comparaison/resultat/fermetures"
+  val <- function(col, k) texte_valeurs(.subset2(f, col)[k], joindre_chemin(ch, col))$texte
+  lignes <- vapply(seq_len(.row_names_info(f, 2L)), function(k) {
+    statut <- .subset2(f, "statut")[k]
+    if (!(statut %in% c("embarquee", "importee", "synthetique")))
+      stop("mentions_fermetures_comparaison() : statut de table sans mention (erreur de programmation).", call. = FALSE)
+    paragraphe(m[[paste0("comparaison_fermee_1_", statut)]], val("table", k),
+               m[["comparaison_ligne_sexe"]], val("sexe_table", k), m[["comparaison_fermee_methode"]],
+               val("methode", k), m[["comparaison_fermee_raccordement"]], val("age_raccordement", k),
+               m[["comparaison_fermee_age_fin"]], val("age_fin_table", k),
+               m[[paste0("comparaison_fermee_2_", statut)]])
+  }, "")
+  c(paragraphe(m[["comparaison_fermee_r1"]]), lignes)
 }
 
 # Corps de la section table_finale (#430 ; ADR 0020, points 11.2 et 11.3) :
