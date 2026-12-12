@@ -482,3 +482,45 @@ verifier("T14 (valeur calculée à la main) fermer_suite_qx() : Kannisto K2 et m
             imprimes = identical(s$qx[s$age < 100L], q[a < 100L]), L = identical(s$dernier_age_imprime, 105L),
             liste = identical(tablexp:::METHODES_FERMETURE_SUITE, c("denuit_goderniaux", "kannisto_k1", "coale_kisker"))))
 })
+# Garde exacte des q imprimés (étape P4 de B59, Q-A1 ; avis d'actuary) :
+# garde_qx_imprimes() de tests/reference/outils_reference.R (chargé en UTF-8
+# dans un environnement propre, comme dans test_fermeture.R), qui compense la
+# classe 1e-12 de comparaison/resultat/qx/qx_comparaison dans TOLERANCES.
+REF_GARDE <- new.env()
+for (e_ in parse(file.path(RACINE, "tests", "reference", "outils_reference.R"), encoding = "UTF-8", keep.source = FALSE))
+  eval(e_, REF_GARDE)
+rm(e_)
+verifier("T15 (identité exacte) garde_qx_imprimes() sous Kannisto K1 : lignes d'état imprimee gardées sous les deux lectures (lecture fermee : âges 60 à 99, sous le raccordement), lignes remplacee et extrapolee non gardées ; un q recopié décalé d'un ulp sous la lecture fermee est relevé, un q extrapolé décalé ne l'est pas [mutation : lignes gardées choisies par la colonne lecture]", {
+  q <- RK$qx
+  g <- REF_GARDE$garde_qx_imprimes(q, TABLES)
+  imp <- q$etat_comparaison %in% "imprimee"
+  fe_imp <- which(q$lecture == "fermee" & imp)
+  fe_ext <- which(q$lecture == "fermee" & q$etat_comparaison %in% "extrapolee")
+  un_ulp <- function(d, i) { d$qx_comparaison[i] <- d$qx_comparaison[i] * (1 + 2^-52); d }
+  tous(list(
+    garde = isTRUE(g) && identical(attr(g, "lignes"), sum(imp)),
+    fermee = identical(q$age[fe_imp], 60:99),
+    exclues = all(q$etat_comparaison[q$lecture == "fermee" & !imp] %in% c("remplacee", "extrapolee", "fin_de_table", NA)),
+    releve = is.character(REF_GARDE$garde_qx_imprimes(un_ulp(q, fe_imp[1L]), TABLES)),
+    non_garde = length(fe_ext) > 0L && isTRUE(REF_GARDE$garde_qx_imprimes(un_ulp(q, fe_ext[1L]), TABLES))))
+})
+verifier("T16 (identité exacte, table qx écrite à la main) garde_qx_imprimes(), appariement des lignes de conjonction : deux lignes source de même table ne différant que par sexe_table (cas 1), puis que par decalages (cas 2, âge lu 62 sous le décalage) ; la conjonction pointe l'une d'elles : garde vraie, deux lignes de conjonction gardées ; q de la conjonction recopié de l'autre source relevé [mutation : condition sexe_table_extremum ou decalages_extremum retirée de l'appariement, « 2 ligne(s) source »]", {
+  t_ <- data.frame(age = c(60L, 60L, 62L), sexe = c("H", "F", "H"), qx = c(0.01, 0.02, 0.03), stringsAsFactors = FALSE)
+  ligne <- function(porteur, comparaison, table, sexe, dec, q, lu, etat, te, se, de)
+    data.frame(porteur = porteur, comparaison = comparaison, table = table, sexe_table = sexe, decalages = dec,
+               lecture = "imprimee", generation = NA_integer_, age = 60L, qx_comparaison = q, age_lu = lu,
+               etat_comparaison = etat, table_extremum = te, sexe_table_extremum = se, decalages_extremum = de,
+               stringsAsFactors = FALSE)
+  q <- rbind(ligne("table_comparaison", "C1", "t", "H", "aucun", 0.01, NA_integer_, "imprimee", NA, NA, NA),
+             ligne("table_comparaison", "C1", "t", "F", "aucun", 0.02, NA_integer_, "imprimee", NA, NA, NA),
+             ligne("conjonction", "C1", NA, NA, NA, 0.02, NA_integer_, NA, "t", "F", "aucun"),
+             ligne("table_comparaison", "C2", "t", "H", "aucun", 0.01, NA_integer_, "imprimee", NA, NA, NA),
+             ligne("table_comparaison", "C2", "t", "H", "D", 0.03, 62L, "imprimee", NA, NA, NA),
+             ligne("conjonction", "C2", NA, NA, NA, 0.03, NA_integer_, NA, "t", "H", "D"))
+  g <- REF_GARDE$garde_qx_imprimes(q, list(t = t_))
+  autre <- function(i, v) { d <- q; d$qx_comparaison[i] <- v; d }
+  tous(list(
+    juste = isTRUE(g) && identical(attr(g, "lignes"), 4L) && identical(attr(g, "lignes_conjonction"), 2L),
+    sexe = is.character(REF_GARDE$garde_qx_imprimes(autre(3L, 0.01), list(t = t_))),
+    decalages = is.character(REF_GARDE$garde_qx_imprimes(autre(6L, 0.01), list(t = t_)))))
+})

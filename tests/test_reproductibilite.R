@@ -1399,15 +1399,24 @@ verifier("TOLERANCES : aucune clé nue, sans « / » (point 3.4, #175)", {
 # R21 porte sous « aucune » : règle de complétude), classe proposée, à
 # confirmer par actuary à l'étape (R) de B59 : 374 clés, exacte 127, 1e-14 40,
 # 1e-12 118, 1e-10 13, optimisation 76.
-verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 374 clés dont 127 exactes, 40 à 1e-14, 118 à 1e-12, 13 à 1e-10, 76 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées)", {
+# Étape P4 de B59 (#530, #529, #485 ; méthode d'actuary, handoff de B59, § 2 ;
+# tests/mesures/regle_absolue_permutation.R b59, 23 permutations et
+# perturbations à 1 ulp des plans provisoires de R25 à R27) : 65 clés ajoutées
+# avant la création de R25 à R27 (25 de marge/ et table/marge, 22 de
+# table_unique/, 18 de comparaison/ : 27 exactes, 1 à 1e-14, 28 à 1e-12, 2 à
+# 1e-10, 7 en optimisation) ; les six clés de #485 passent d'optimisation à
+# 1e-10 ; qx_comparaison passe d'exacte à 1e-12 (Q-A1), compensée par la garde
+# exacte des q imprimés (garde_qx_imprimes()) : 439 clés, exacte 153, 1e-14
+# 41, 1e-12 147, 1e-10 21, optimisation 77 (avis d'actuary).
+verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 439 clés dont 153 exactes, 41 à 1e-14, 147 à 1e-12, 21 à 1e-10, 77 en optimisation (ADR 0009, point 9.6, (e) ; annotation du 12/11/2026, (e) ; #218 ; annotation du 26/11/2026, (d) 2 ; #430 ; #431 ; #432 : 15 exactes, 9 en optimisation ; #433 : 10 exactes, 7 en optimisation ; (R2) de B46 : ajustement_ages/exposition_centrale de 1e-14 à 1e-12 ; (R) de B53 : 50 clés de table_unique/, dont 15 d'exposition par âge de 1e-14 à 1e-12 (avis d'actuary du 08/12/2026) ; #496 : dix clés de 1e-14 à 1e-12 (décision du mainteneur du 09/12/2026) ; #509 : huit clés de 1e-14 à 1e-12 et cinq de 1e-12 à 1e-10 (visa du mainteneur du 09/12/2026) ; (R) de B58 : 27 clés de comparaison/, dont 8 à 1e-12 (M899) ; #485 : six clés de table_unique/ en optimisation, proposées ; P4 de B59 : 65 clés de R25 à R27, six clés de #485 à 1e-10, qx_comparaison à 1e-12)", {
   cles_199 <- sub("^etapes/", "", unlist(CHEMINS_199, use.names = FALSE))
   restantes <- intersect(cles_199, names(TOLERANCES))
   par_classe <- vapply(CLASSES_TOLERANCE, function(v) sum(TOLERANCES == v), 0L)
-  attendu_ <- c(exacte = 127L, "1e-14" = 40L, "1e-12" = 118L, "1e-10" = 13L, optimisation = 76L)
+  attendu_ <- c(exacte = 153L, "1e-14" = 41L, "1e-12" = 147L, "1e-10" = 21L, optimisation = 77L)
   if (length(cles_199) != 27L || anyDuplicated(cles_199)) "CHEMINS_199 : 27 chemins distincts attendus"
   else if (length(restantes)) paste("clés encore présentes :", paste(restantes, collapse = ", "))
-  else if (length(TOLERANCES) != 374L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
-    sprintf("%d clés (%s), au lieu de 374 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
+  else if (length(TOLERANCES) != 439L || anyDuplicated(names(TOLERANCES)) || !identical(par_classe, attendu_))
+    sprintf("%d clés (%s), au lieu de 439 (%s)", length(TOLERANCES), paste(names(par_classe), par_classe, collapse = ", "),
             paste(names(attendu_), attendu_, collapse = ", "))
   else if (!all(TOLERANCES[paste0("coherence_regularite/resultat/regularite/", c("regularite", "r_estime", "regularite_r"))] == 1e-10))
     "coherence_regularite/resultat/regularite/{regularite, r_estime, regularite_r} : classe 1e-10 attendue"
@@ -1431,10 +1440,10 @@ verifier("TOLERANCES : 27 clés des dénombrements de #199 retirées, 374 clés 
     "huit clés de #509 à 1e-12 et cinq à 1e-10 attendues (visa du mainteneur du 09/12/2026)"
   else if (!all(TOLERANCES[paste0("comparaison/resultat/", c("facteurs/facteur", "facteurs/survie_derniere",
              "ecarts/facteur_experience", "ecarts/facteur_comparaison", "ecarts/rapport", "ecarts/ecart",
-             "esperances/esperance_vie_abregee", "esperances/esperance_vie_complete"))] == 1e-12) ||
+             "esperances/esperance_vie_abregee", "esperances/esperance_vie_complete", "qx/qx_comparaison"))] == 1e-12) ||
            !all(TOLERANCES[paste0("comparaison/resultat/qx/", c("qx_experience", "ecart"))] == 1e-3) ||
-           !all(TOLERANCES[paste0("comparaison/resultat/", c("qx/qx_comparaison", "facteurs/taux", "ecarts/taux"))] == 0))
-    "comparaison/resultat/ : facteurs, espérances, survie_derniere, rapport et écart à 1e-12 (M899), qx_experience et qx/ecart en optimisation, qx_comparaison et taux exacts attendus"
+           !all(TOLERANCES[paste0("comparaison/resultat/", c("facteurs/taux", "ecarts/taux"))] == 0))
+    "comparaison/resultat/ : facteurs, espérances, survie_derniere, rapport et écart à 1e-12 (M899), qx_comparaison à 1e-12 (P4 de B59, Q-A1), qx_experience et qx/ecart en optimisation, taux exacts attendus"
   else TRUE
 })
 # Règle absolue à une échelle déclarée (ADR 0009, annotation du 26/11/2026,
@@ -1749,6 +1758,50 @@ for (p in plans_reference()) {
     Encoding(l) <- "UTF-8"
     identical(l[startsWith(l, "# rejeu : ")], paste0("# rejeu : ", tablexp:::TEXTE_REJEU_FICHE))
   })
+  # Garde exacte des q recopiés (étape P4 de B59, Q-A1 ; avis d'actuary) :
+  # comparaison/resultat/qx/qx_comparaison est en classe 1e-12 dans TOLERANCES ;
+  # ses lignes recopiées restent identical() à leur source
+  # (garde_qx_imprimes(), tests/reference/outils_reference.R) : lignes d'état
+  # imprimee (sous les deux lectures) au q de la table lue, lignes de
+  # conjonction à la ligne source de l'extremum. Décomptes exigés, comptés
+  # sans lire etat_comparaison (le critère de la garde) : lignes imprimee
+  # gardées = lignes de porteur table_comparaison à q fini sous la lecture
+  # imprimee, plus celles de la lecture fermee dont l'âge lu (age_lu, ou
+  # l'âge) est inférieur à l'âge de raccordement de la table fermée
+  # (élément fermetures) ; lignes de conjonction gardées = lignes de
+  # conjonction à q fini (1027 et 165 pour R23 et R24, remesurés ; 1324
+  # lignes imprimee sur le plan provisoire de R27). Témoins d'un ulp : sur une ligne
+  # de conjonction, puis sur sa ligne source seule, relevés. Plans qui portent
+  # l'étape comparaison (R23, R24).
+  if (!is.null(x_ref$etapes$comparaison))
+    verifier(sprintf("%s : garde exacte des q recopiés dans comparaison/resultat/qx (lignes imprimee au q de la table lue à age_lu, lignes de conjonction à leur ligne source ; décomptes ; témoins d'un ulp relevés) (qx_comparaison en 1e-12 ; étape P4 de B59, Q-A1)", id), {
+      q <- x_ref$etapes$comparaison$resultat$qx
+      tb <- tables_du_plan(p)
+      r <- garde_qx_imprimes(q, tb)
+      fe <- x_ref$etapes$comparaison$resultat$fermetures
+      a_lu <- ifelse(is.na(q$age_lu), q$age, q$age_lu)
+      x_r <- if (is.null(fe)) rep(NA_integer_, nrow(q))
+             else fe$age_raccordement[match(paste(q$table, q$sexe_table), paste(fe$table, fe$sexe_table))]
+      n_imp <- sum(q$porteur == "table_comparaison" & is.finite(q$qx_comparaison) &
+                   (q$lecture == "imprimee" | (q$lecture == "fermee" & a_lu < x_r) %in% TRUE))
+      conj <- which(q$porteur == "conjonction" & is.finite(q$qx_comparaison))
+      un_ulp <- function(i) { d <- q; d$qx_comparaison[i] <- d$qx_comparaison[i] * (1 + 2^-52); d }
+      if (!isTRUE(r)) return(r)
+      if (!identical(attr(r, "lignes"), n_imp) || n_imp == 0L)
+        return(sprintf("lignes imprimee gardées : %d au lieu de %d", attr(r, "lignes"), n_imp))
+      if (!identical(attr(r, "lignes_conjonction"), length(conj)))
+        return(sprintf("lignes de conjonction gardées : %d au lieu de %d", attr(r, "lignes_conjonction"), length(conj)))
+      if (!length(conj)) return("aucune ligne de conjonction à q fini (témoins sans objet)")
+      c1 <- conj[1L]
+      s1 <- which(q$porteur == "table_comparaison" & q$lecture == "imprimee" & q$comparaison == q$comparaison[c1] &
+                  q$age == q$age[c1] & q$table %in% q$table_extremum[c1] & q$sexe_table %in% q$sexe_table_extremum[c1] &
+                  q$decalages %in% q$decalages_extremum[c1] &
+                  ((is.na(q$generation) & is.na(q$generation[c1])) | q$generation %in% q$generation[c1]))
+      if (length(s1) != 1L) return(sprintf("témoin : %d ligne(s) source", length(s1)))
+      if (isTRUE(garde_qx_imprimes(un_ulp(c1), tb))) return("témoin : un ulp sur une ligne de conjonction non relevé")
+      if (isTRUE(garde_qx_imprimes(un_ulp(s1), tb))) return("témoin : un ulp sur la ligne source seule non relevé")
+      TRUE
+    })
   g <- tryCatch(aplatir_construction(x_ref), refus_reference = function(e) e)
   verifier(sprintf("%s : aplatissement sans refus d'écriture", id),
            if (inherits(g, "refus_reference")) conditionMessage(g) else TRUE)
