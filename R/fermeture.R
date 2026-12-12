@@ -4030,7 +4030,7 @@ ETATS_FIN_TABLE_MARGE <- c(fermee = "fermee", non_fermee = "non_fermee_conventio
 # Colonnes de l'élément marge de x$table, après celles de x$table$cles
 # (ADR 0024, point 3.5), une ligne par table, dans l'ordre de valeurs ; les
 # mêmes colonnes ouvrent etapes$marge$resultat$tables.
-COLONNES_ELEMENT_MARGE <- c("echelle", "facteur", "provenance_facteur", "sens", "regle_plafonnement",
+COLONNES_ELEMENT_MARGE <- c("echelle", "facteur_marge", "provenance_facteur", "sens", "regle_plafonnement",
                             "ages_portes_a_un", "age_min_porte_a_un", "age_max_porte_a_un")
 # Clés naturelles (ADR 0024, point 9.1 ; leçon F1 de B58) : colonnes ajoutées
 # aux colonnes de x$table$cles pour chaque élément en format long (marge de
@@ -4409,7 +4409,7 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
     fermee <- identical(et[n], "fin_de_table")
     tb <- cles_l[1L, , drop = FALSE]
     tb$echelle <- echelle
-    tb$facteur <- k
+    tb$facteur_marge <- k
     tb$provenance_facteur <- provenance_facteur[j[s]]
     tb$sens <- SENS_MARGE[[if (k < 1) "abattement" else if (k > 1) "majoration" else "neutre"]]
     tb$regle_plafonnement <- REGLE_PLAFONNEMENT_MARGE[[echelle]]
@@ -4447,11 +4447,11 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
                               sum(arrondis), paste(detail, collapse = " ; ")),
                      sum(arrondis))
   }
-  non_neutres <- sum(tables$facteur != 1)
+  non_neutres <- sum(tables$facteur_marge != 1)
   if (non_neutres > 0L && usage_comprend_best_estimate(usage_declare)) {
     cle_t <- cle_de(tables)
     parametre <- paste(vapply(seq_len(nrow(tables)), function(i)
-      formuler("facteur %.15g (table %s)", tables$facteur[i], libelle_segment_fermeture(valeurs_table_marge(roles, cle_t[i]))), ""),
+      formuler("facteur %.15g (table %s)", tables$facteur_marge[i], libelle_segment_fermeture(valeurs_table_marge(roles, cle_t[i]))), ""),
       collapse = ", ")
     avert <- avertir(avert, "marge", "marge_usage_best_estimate",
                      formuler(paste(
@@ -4629,7 +4629,7 @@ table_finale <- function(construite, plage_ages, fermeture, transition, segmenta
   tb <- marge$tables
   element <- tb[c(avant$cles, COLONNES_ELEMENT_MARGE)]
   rownames(element) <- NULL
-  if (all(tb$facteur == 1)) {
+  if (all(tb$facteur_marge == 1)) {
     avant["marge"] <- list(element)
     return(avant)
   }

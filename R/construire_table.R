@@ -2208,7 +2208,7 @@ controler_table_apres_marge <- function(apres, avant, marge) {
       !identical(cle_de(el), unique(cle_de(v))) || anyDuplicated(el[cle_naturelle_marge("marge", cles)]) ||
       !identical(lapply(el, identity), lapply(tb[colonnes], identity)))
     hors("m-vii", "\u00e9l\u00e9ment marge : data.frame nu, une ligne par table dans l'ordre de valeurs, cl\u00e9s uniques, \u00e9gal \u00e0 marge$tables")
-  if (all(tb$facteur == 1)) {
+  if (all(tb$facteur_marge == 1)) {
     if (!identical(apres[noms[1:6]], avant[noms[1:6]]))
       hors("m-viii", "marge neutre : six premiers \u00e9l\u00e9ments diff\u00e9rents de ceux de la table avant marge")
   } else {

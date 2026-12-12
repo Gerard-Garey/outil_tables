@@ -241,9 +241,9 @@ verifier("M5 T8 (valeur calculée à la main) refus à l'exécution marge_tables
                           fermeture = fs, segmentation = c("sexe", "segment")), JEU_S, ROLES_S)
   tm <- ok$table$marge
   tous(list(refus = controle(r, "marge_tables_discordantes", fragment = c("« z »", "« b »")),
-            ordre = identical(tm$facteur[tm$sexe == "F" & tm$segment == "b"], 1) &&
-              identical(tm$facteur[tm$sexe == "F" & tm$segment == "a"], 1.1) &&
-              identical(tm$facteur[tm$sexe == "H" & tm$segment == "a"], 1.3)))
+            ordre = identical(tm$facteur_marge[tm$sexe == "F" & tm$segment == "b"], 1) &&
+              identical(tm$facteur_marge[tm$sexe == "F" & tm$segment == "a"], 1.1) &&
+              identical(tm$facteur_marge[tm$sexe == "H" & tm$segment == "a"], 1.3)))
 })
 
 # --- C. x$table : septième élément, troisième passage, marge neutre (points 3 et 4) -------
@@ -318,7 +318,7 @@ verifier("M10 T9 (identité exacte) table unique (combinaison en l_x) : cle_sexe
 
 # --- D. contrôles des contrats (point 4) --------------------------------------------
 
-verifier("M11 (erreur de programmation) controler_table_apres_marge() : objet rendu accepté ; chaque invariant (m-i) à (m-viii) violé seul lève l'erreur nommée par son invariant ; controler_table_finale() refuse une table avant marge dont l'élément marge n'est pas NULL (invariant (xi)) (mutation : un invariant retiré)", {
+verifier("M11 (erreur de programmation) controler_table_apres_marge() : objet rendu accepté ; chaque invariant (m-i) à (m-viii) violé seul lève l'erreur nommée par son invariant, (m-viii) sous ses deux branches (marge non neutre ; marge neutre : sorties altérées, message « marge neutre ») ; controler_table_finale() refuse une table avant marge dont l'élément marge n'est pas NULL (invariant (xi)) (mutation : un invariant retiré)", {
   ct <- function(a, b, m) { e <- erreur_de(tablexp:::controler_table_apres_marge(a, b, m)); if (is.null(e)) "" else conditionMessage(e) }
   av <- TF(XQ, NULL); ap <- XQ$table; m <- RQ
   inv <- function(i, a = ap, b = av, mm = m) grepl(sprintf("invariant (%s)", i), ct(a, b, mm), fixed = TRUE)
@@ -335,14 +335,21 @@ verifier("M11 (erreur de programmation) controler_table_apres_marge() : objet re
   m6 <- m; m6$valeurs_marge$qx_apres[w] <- 0.99
   a6b <- ap; a6b$valeurs$qx[1L] <- 1; a6b$valeurs$intensite <- -log1p(-a6b$valeurs$qx)
   m6b <- m; m6b$valeurs_marge$qx_apres[1L] <- 1
-  a7 <- ap; a7$marge$facteur[1L] <- 1.3
+  a7 <- ap; a7$marge$facteur_marge[1L] <- 1.3
   a8 <- ap; a8$intensite_analytique <- data.frame(x = 1)
+  # (m-viii), branche « marge neutre » (tous les facteurs à 1) : objet neutre
+  # accepté, puis sorties altérées seules ((m-i) à (m-vii) tenus).
+  xn <- construire(plan_m(marge = mg(facteur = c(1, 1))))
+  apn <- xn$table; avn <- TF(xn, NULL); mn <- xn$etapes$marge$resultat
+  a8n <- apn; a8n$sorties$statut[1L] <- paste(a8n$sorties$statut[1L], "(altéré)")
+  m8n <- ct(a8n, avn, mn)
   fin <- X0$table; fin$marge <- XQ$table$marge
   e_xi <- erreur_de(tablexp:::controler_table_finale(fin, list(table = XQ$etapes$positionnement$resultat$table_positionnee,
                                                                 plage_ages = c(40, 90)), "sexe", TRUE))
   tous(list(base = identical(ct(ap, av, m), ""), i = inv("m-i", a1), ii = inv("m-ii", a2), iii = inv("m-iii", a3),
             iv = inv("m-iv", a4), iv_int = inv("m-iv", a4b), v = inv("m-v", mm = m5), vi = inv("m-vi", a6, mm = m6),
             vi_hors = inv("m-vi", a6b, mm = m6b), vii = inv("m-vii", a7), viii = inv("m-viii", a8),
+            viii_neutre = identical(ct(apn, avn, mn), "") && grepl("invariant (m-viii) : marge neutre", m8n, fixed = TRUE),
             xi = !is.null(e_xi) && grepl("invariant (xi)", conditionMessage(e_xi), fixed = TRUE)))
 })
 
