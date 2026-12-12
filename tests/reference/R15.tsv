@@ -18,7 +18,7 @@
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : 71c9c640b84c83f209757d1477831d4ec1cfaf1f
+# plateforme consignée : GITHUB_SHA                    : 1362b6e95d46eb90351200059677d32ea1aa7466
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
@@ -27,17 +27,17 @@
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : a3ba7623c2991b27253dea69690d3f10
-# fiche$empreintes/code : 9ff5210a3cc4fe1d1efcc156cc0dd7e9
-# commit : 71c9c640b84c83f209757d1477831d4ec1cfaf1f
-# execution : 48679237334
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/48679237334
+# fiche$empreintes/resultat : 792c1232cba4057dc3f9a9528fc6707e
+# fiche$empreintes/code : 2b584c9145a3e8abdd0f27ccce7206ea
+# commit : 1362b6e95d46eb90351200059677d32ea1aa7466
+# execution : 49018429238
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/49018429238
 # mode : regeneration
-# date : 2026-12-11 00:11:23 UTC
+# date : 2026-12-12 19:49:38 UTC
 # empreinte des données : 35ca55371e72f0f0103993d70e3a64d3
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
-table/@noms	character	6	"axes"	"cles"	"valeurs"	"sorties"	"intensite_analytique"	"zone_fermee"
+table/@noms	character	7	"axes"	"cles"	"valeurs"	"sorties"	"intensite_analytique"	"zone_fermee"	"marge"
 table/axes	character	1	"age"
 table/cles	character	2	"transition"	"sexe"
 table/valeurs/@colonnes	character	7	"transition"	"sexe"	"age"	"qx"	"intensite"	"etat"	"etat_construite"
@@ -59,6 +59,7 @@ table/sorties/regle	character	2	"q_x = 1 − exp(−m_x) : force constante sur l
 table/sorties/statut	character	2	"âge `estimee` : statut de la table construite (`etapes/<productrice>/parametres`) ; âges `remplacee` et `extrapolee` : statut de la méthode de fermeture (`etapes/fermeture/parametres`), et au-delà de la plage de la table construite, extrapolation sous une forme supposée dont le risque de modèle n'est pas quantifié ; `fin_de_table` : q_ω = 1, convention déclarée de l'outil qu'aucun texte ne prescrit (M406, (4e)), sans statut statistique"	"hérite du statut de q_x âge par âge (approximation numérique de quelques unités de dernier rang) ; règle de lecture qui peut différer de l'hypothèse de répartition de l'estimateur d'entrée du producteur (voir l'hypothèse de l'étape productrice) ; +∞ là où q_x vaut 1 : à ω par convention ; à un âge à l'état `taux_table_egal_un`, image exacte d'un taux de référence égal à 1 ; à un âge à l'état `qx_arrondi_un`, par arrondi en double précision, l'intensité exacte du producteur étant finie (au moins 54 ln 2)"
 table/intensite_analytique	NULL	0
 table/zone_fermee	NULL	0
+table/marge	NULL	0
 etapes/@noms	character	6	"donnees"	"exposition"	"brut"	"lissage"	"coherence_regularite"	"validation"
 etapes/donnees/@noms	character	3	"parametres"	"resultat"	"diagnostics"
 etapes/donnees/parametres/@noms	character	5	"transition"	"unite_observation"	"segmentation"	"exclusions"	"fin_effective"

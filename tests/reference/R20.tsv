@@ -18,7 +18,7 @@
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : 71c9c640b84c83f209757d1477831d4ec1cfaf1f
+# plateforme consignée : GITHUB_SHA                    : 1362b6e95d46eb90351200059677d32ea1aa7466
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
@@ -27,17 +27,17 @@
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : c38d27f2371812949f58a1c5af726d8a
-# fiche$empreintes/code : 9ff5210a3cc4fe1d1efcc156cc0dd7e9
-# commit : 71c9c640b84c83f209757d1477831d4ec1cfaf1f
-# execution : 48679237334
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/48679237334
+# fiche$empreintes/resultat : 674f27b05770ec1b230c0facb1ade3f0
+# fiche$empreintes/code : 2b584c9145a3e8abdd0f27ccce7206ea
+# commit : 1362b6e95d46eb90351200059677d32ea1aa7466
+# execution : 49018429238
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/49018429238
 # mode : regeneration
-# date : 2026-12-11 00:11:23 UTC
+# date : 2026-12-12 19:49:38 UTC
 # empreinte des données : 35ca55371e72f0f0103993d70e3a64d3
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
-table/@noms	character	6	"axes"	"cles"	"valeurs"	"sorties"	"intensite_analytique"	"zone_fermee"
+table/@noms	character	7	"axes"	"cles"	"valeurs"	"sorties"	"intensite_analytique"	"zone_fermee"	"marge"
 table/axes	character	1	"age"
 table/cles	character	2	"transition"	"sexe"
 table/valeurs/@colonnes	character	7	"transition"	"sexe"	"age"	"qx"	"intensite"	"etat"	"etat_construite"
@@ -75,6 +75,7 @@ table/zone_fermee/age_max_remplacee	integer	2	NA	90
 table/zone_fermee/age_min_extrapolee	integer	2	91	91
 table/zone_fermee/age_max_extrapolee	integer	2	129	119
 table/zone_fermee/l_fin_sur_l_raccordement	double	2	9.9231115672412437e-09	8.8381402476006673e-08
+table/marge	NULL	0
 etapes/@noms	character	7	"donnees"	"exposition"	"brut"	"lissage"	"fermeture"	"coherence_regularite"	"validation"
 etapes/donnees/@noms	character	3	"parametres"	"resultat"	"diagnostics"
 etapes/donnees/parametres/@noms	character	5	"transition"	"unite_observation"	"segmentation"	"exclusions"	"fin_effective"
