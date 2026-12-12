@@ -159,9 +159,13 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    puis, à P3 de B59 (M932, D-A4), table_unique_effet_structure_valeur cite
 #    la colonne structure_provenance (ex-provenance_structure) ; les 157
 #    autres entrées inchangées (MD5 avec le texte d'avant
-#    f22523f05b565ac5a08fa86b811ce4de) : a8259bcecc8dcafef5aa57fc1241247e.
+#    f22523f05b565ac5a08fa86b811ce4de) : a8259bcecc8dcafef5aa57fc1241247e ;
+#  - reporté à #530 (décision du mainteneur du 12/12/2026, vocabulaire de
+#    M931) : table_apres_marge dit « facteur de marge » au lieu de « facteur » ;
+#    les 157 autres entrées inchangées (MD5 avec le texte d'avant
+#    a8259bcecc8dcafef5aa57fc1241247e) : 7967f2ad004101119f56a78f29081456.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "a8259bcecc8dcafef5aa57fc1241247e"
+MD5_MENTIONS_RAPPORT <- "7967f2ad004101119f56a78f29081456"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

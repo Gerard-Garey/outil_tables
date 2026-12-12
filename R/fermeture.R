@@ -4116,8 +4116,8 @@ REGLES_MARGE <- c(
 # n'est pas lisible ici). Textes à viser par actuary.
 STATUTS_MARGE <- local({
   l <- list(
-    c("facteur", paste("k, facteur de la table : convention de l'utilisateur, d\u00e9clar\u00e9e dans le plan avec sa",
-                       "provenance (provenance_facteur), sans statut statistique")),
+    c("facteur_marge", paste("k, facteur de marge de la table : convention de l'utilisateur, d\u00e9clar\u00e9e",
+                             "dans le plan avec sa provenance (provenance_facteur), sans statut statistique")),
     c("qx_avant", paste("copie de la table avant marge (table finale que rendrait le m\u00eame plan sans l'\u00e9tape",
                         "marge), avec son statut (\u00e9tape productrice, fermeture, table unique) ; recopie exacte")),
     c("qx_apres", paste("transformation d\u00e9terministe de la table avant marge par la r\u00e8gle de l'\u00e9chelle d\u00e9clar\u00e9e :",

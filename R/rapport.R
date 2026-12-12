@@ -2933,8 +2933,8 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "\u00e0 valeur (survie_derniere_avant, survie_derniere_apres) mesure la troncature."),
   table_apres_marge = paste(
     "Table apr\u00e8s marge : les valeurs de table/valeurs sont celles de la table apr\u00e8s la marge",
-    "d\u00e9clar\u00e9e (table/marge : \u00e9chelle, facteur, provenance et \u00e2ges port\u00e9s \u00e0",
-    "1, par table) ; la colonne etat dit d'o\u00f9 vient la valeur avant marge ; table/zone_fermee",
+    "d\u00e9clar\u00e9e (table/marge : \u00e9chelle, facteur de marge, provenance et \u00e2ges",
+    "port\u00e9s \u00e0 1, par table) ; la colonne etat dit d'o\u00f9 vient la valeur avant marge ; table/zone_fermee",
     "d\u00e9crit la fermeture de la table avant marge. La table avant marge et l'effet de la marge sont",
     "restitu\u00e9s dans la section \u00c9tape marge (etapes/marge)."),
   coherence_marge = paste(

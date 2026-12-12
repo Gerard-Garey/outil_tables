@@ -407,7 +407,7 @@ verifier("M13 (valeur calculée à la main) effet : qx_avant identical() au qx d
 verifier("M14 (identité exacte) statuts de l'étape : clé grandeur, cinq lignes ; facteurs_esperances_ecarts et convention_r1 identical() aux lignes de même nom de STATUTS_COMPARAISON (textes de l'étape comparaison, ADR 0024, point 16 ; mutation : texte recopié puis modifié)", {
   s <- RQ$statuts; sc <- tablexp:::STATUTS_COMPARAISON
   g <- c("facteurs_esperances_ecarts", "convention_r1")
-  tous(list(cle = identical(s$grandeur, c("facteur", "qx_avant", "qx_apres", g)),
+  tous(list(cle = identical(s$grandeur, c("facteur_marge", "qx_avant", "qx_apres", g)),
             textes = identical(s$statut[match(g, s$grandeur)], sc$statut[match(g, sc$grandeur)])))
 })
 
