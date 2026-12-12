@@ -2844,7 +2844,7 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Mesure informative, sans verdict : rapport des valeurs actuelles (R_x par \u00e2ge, G global) calcul\u00e9es",
     "avec la table unique construite par l'outil et avec les tables finales par sexe, sous la structure",
     "par sexe d\u00e9clar\u00e9e (provenance : etapes/table_unique/resultat/effet_structure_valeur, colonne",
-    "provenance_structure). Aucun texte n'impose cette mesure ni n'en fixe la forme ; elle ne constitue",
+    "structure_provenance). Aucun texte n'impose cette mesure ni n'en fixe la forme ; elle ne constitue",
     "ni le contr\u00f4le de la r\u00e8gle des rentes viag\u00e8res (A132-18, neuvi\u00e8me alin\u00e9a) ni celui de la r\u00e8gle de la",
     "table unique (A132-18, septi\u00e8me alin\u00e9a). Elle ne fixe ni primes ni prestations."),
   table_unique_effet_structure_troncature = paste(

@@ -155,9 +155,13 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    C1, actuary Q4, Q6, regulatory), table_unique_effet_structure_troncature
 #    et table_unique_effet_structure_qx ajoutées, soit 158 entrées ; les 154
 #    autres inchangées, MD5 sans les quatre ajouts
-#    0d519e5da62465fc26814048021dacbf) : f22523f05b565ac5a08fa86b811ce4de.
+#    0d519e5da62465fc26814048021dacbf) : f22523f05b565ac5a08fa86b811ce4de ;
+#    puis, à P3 de B59 (M932, D-A4), table_unique_effet_structure_valeur cite
+#    la colonne structure_provenance (ex-provenance_structure) ; les 157
+#    autres entrées inchangées (MD5 avec le texte d'avant
+#    f22523f05b565ac5a08fa86b811ce4de) : a8259bcecc8dcafef5aa57fc1241247e.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "f22523f05b565ac5a08fa86b811ce4de"
+MD5_MENTIONS_RAPPORT <- "a8259bcecc8dcafef5aa57fc1241247e"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

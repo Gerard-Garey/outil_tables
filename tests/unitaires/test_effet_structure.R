@@ -336,7 +336,7 @@ verifier("ES12 (recoupement par calcul direct, 1e-12 en relatif) effet_structure
                                        "part_hommes_declaree", "part_hommes_implicite", "facteur_unique",
                                        "facteur_hommes", "facteur_femmes", "survie_derniere_unique",
                                        "survie_derniere_hommes", "survie_derniere_femmes", "rapport")) &&
-        identical(names(g), c("transition", "taux", "convention_paiement", "provenance_structure", "ages_declares",
+        identical(names(g), c("transition", "taux", "convention_paiement", "structure_provenance", "ages_declares",
                               "effectif_hommes", "effectif_femmes", "valeur_unique", "valeur_par_sexe", "rapport",
                               "troncature")),
       lignes = identical(a$age, as.integer(STRUCT$structure_age[v$k])) && identical(a$taux, v$taux),
@@ -348,7 +348,7 @@ verifier("ES12 (recoupement par calcul direct, 1e-12 en relatif) effet_structure
         identical(a$part_hommes_implicite,
                   x$etapes$table_unique$resultat$valeurs_combinees$part_hommes[match(a$age, x$table$valeurs$age)]),
       global = identical(g$taux, STRUCT$structure_taux) && identical(g$convention_paiement, rep(paiement, 2L)) &&
-        identical(g$provenance_structure, rep(STRUCT$structure_provenance, 2L)) && identical(g$ages_declares, c(6L, 6L)) &&
+        identical(g$structure_provenance, rep(STRUCT$structure_provenance, 2L)) && identical(g$ages_declares, c(6L, 6L)) &&
         identical(g$troncature, c(FALSE, FALSE)) &&
         all(c(a$survie_derniere_unique, a$survie_derniere_hommes, a$survie_derniere_femmes) == 0) &&
         identical(g$effectif_hommes, rep(sum(STRUCT$structure_effectif_hommes), 2L))))

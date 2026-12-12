@@ -3735,7 +3735,7 @@ effet_structure_valeur_table <- function(cles, ages, nh, nf, taux, convention, p
   rownames(g) <- NULL
   g$taux <- taux
   g$convention_paiement <- rep(convention, t)
-  g$provenance_structure <- rep(provenance, t)
+  g$structure_provenance <- rep(provenance, t)
   g$ages_declares <- rep(n, t)
   g$effectif_hommes <- rep(sum(nh), t)
   g$effectif_femmes <- rep(sum(nf), t)
