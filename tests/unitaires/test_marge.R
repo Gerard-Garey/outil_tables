@@ -24,10 +24,16 @@
 #    1 - (1 - q)^k, e_x et facteurs contre cumprod(1 - q), à 1e-12 en
 #    relatif (T6) ;
 #  - citation : passages de la directive 2009/138/CE cités par
-#    l'avertissement, comparés à leur transcription de l'extrait versé
-#    docs/sources/joue_2009-12-17_L335_directive-2009-138_art76-77.pdf
-#    (apostrophes normalisées ; la transcription est relevée hors des
-#    batteries, la couche texte d'un PDF n'étant pas lisible en R de base).
+#    l'avertissement, comparés au relevé figé de la couche texte de l'extrait
+#    versé docs/sources/joue_2009-12-17_L335_directive-2009-138_art76-77.pdf
+#    (tests/contre_verification/releve_couche_texte_joue.csv, lu à
+#    l'exécution ; #544) ; le test contrôle le SHA-256 des deux PDF versés,
+#    inscrit dans le relevé (par sha256sum quand l'outil est présent, sinon
+#    par sha256_r_base.R, repli en R base, une soixantaine de secondes ; l'outil
+#    employé est écrit sur la sortie du fichier), et normalise les apostrophes
+#    (U+2019 en U+0027, décision B5) ; le relevé est produit hors batteries par
+#    tests/contre_verification/releve_couche_texte_joue.R, la couche texte
+#    d'un PDF n'étant pas lisible en R de base.
 #  Jeux : ceux de tests/unitaires/test_table_unique.R (agrégats écrits à la
 #  main, loi de Gompertz-Makeham, table de référence écrite à la main),
 #  recopiés ici ; aucune étape aléatoire. Témoins de mutation : chaque test
@@ -519,19 +525,76 @@ verifier("M15 T5d, T5e (identité exacte) x$table et etapes$marge identical() d'
               !("usage_declare" %in% names(XQ$etapes$marge$parametres)),
             rejeu = identical(sans_execution(r$construction), sans_execution(XQ))))
 })
-verifier("M16 (citation) avertissement marge_usage_best_estimate : texte A de regulatory-approfondi, forme (échelle) et paramètre (facteur de chaque table) renseignés ; les deux passages de l'article 77 de la directive 2009/138/CE cités au mot près, comparés à leur transcription de l'extrait versé (JO L 335 du 17.12.2009, p. L 335/45 (art. 77, § 1) et L 335/46 (§ 2, deuxième alinéa) ; apostrophes normalisées) ; renvoi à l'article 22, paragraphe 1, du règlement délégué (UE) 2015/35 (mutation : passage cité retouché)", {
+# Relevé figé de la couche texte des extraits du JOUE (#544), produit hors
+# batteries par tests/contre_verification/releve_couche_texte_joue.R : lignes
+# « # » d'en-tête, ligne de titres, puis une ligne par passage (pièce, SHA-256,
+# page de l'extrait, folio JO, article, paragraphe, alinéa ou point, texte entre
+# guillemets). Lu ici à l'exécution ; la couche texte ne sert qu'à la
+# comparaison (E2.26).
+RELEVE_JOUE <- file.path(RACINE, "tests", "contre_verification", "releve_couche_texte_joue.csv")
+lire_releve_joue <- function(f) {
+  l <- readLines(f, encoding = "UTF-8", warn = FALSE)
+  entete <- l[startsWith(l, "#")]
+  l <- l[!startsWith(l, "#")]
+  m <- regmatches(l[-1L], regexec("^([^,]*),([^,]*),([^,]*),([^,]*),([^,]*),([^,]*),([^,]*),\"(.*)\"$", l[-1L]))
+  col <- function(k) { v <- vapply(m, function(x) if (length(x)) x[k + 1L] else NA_character_, ""); Encoding(v) <- "UTF-8"; v }
+  r <- data.frame(piece = col(1L), sha256 = col(2L), page = col(3L), folio = col(4L), article = col(5L),
+                  paragraphe = col(6L), alinea = col(7L), stringsAsFactors = FALSE)
+  r$texte <- gsub("\"\"", "\"", col(8L), fixed = TRUE)
+  list(titres = l[1L], lignes = r, entete = entete)
+}
+# SHA-256 d'un fichier : par sha256sum quand l'outil est présent (précédent :
+# tests/controles/tables_embarquees.R), sinon par sha256_r_base.R, qui sert ici
+# de repli (R base, exemplaire unique, lent : une soixantaine de secondes pour
+# les deux PDF). Le repli, sourcé seulement s'il sert, est dans un environnement
+# à part ; NA si l'outil échoue.
+SHA256SUM_JOUE <- Sys.which("sha256sum")
+sha256_joue <- if (nzchar(SHA256SUM_JOUE)) {
+  function(f) {
+    s <- suppressWarnings(system2(SHA256SUM_JOUE, shQuote(f), stdout = TRUE, stderr = FALSE))
+    if (length(s) == 1L && is.null(attr(s, "status"))) substr(s, 1L, 64L) else NA_character_
+  }
+} else local({
+  e <- new.env()
+  sys.source(file.path(RACINE, "tests", "contre_verification", "tables", "sha256_r_base.R"), envir = e)
+  function(f) e$sha256(readBin(f, "raw", file.size(f)))
+})
+cat(sprintf("  (M16 : SHA-256 des PDF par %s)\n", if (nzchar(SHA256SUM_JOUE)) "sha256sum" else "sha256_r_base.R, repli en R base"))
+verifier("M16 (citation) avertissement marge_usage_best_estimate : texte A de regulatory-approfondi, forme (échelle) et paramètre (facteur de chaque table) renseignés ; les deux passages de l'article 77 de la directive 2009/138/CE cités au mot près, comparés au relevé figé de la couche texte de l'extrait versé (JO L 335 du 17.12.2009, p. L 335/45 (art. 77, § 1) et L 335/46 (§ 2, deuxième alinéa) ; relevé lu à l'exécution, SHA-256 des deux PDF versés contrôlé (sha256sum, repli en R base), apostrophes normalisées) ; renvoi à l'article 22, paragraphe 1, du règlement délégué (UE) 2015/35 (mutation : mot altéré dans le relevé ou dans le texte du moteur)", {
   msg <- XQ$avertissements$message[XQ$avertissements$code == "marge_usage_best_estimate"]
-  norm <- function(s) gsub("’", "'", s, fixed = TRUE)
-  # Transcriptions de l'extrait versé (relevé de la couche texte, hors
-  # batteries, pdftotext, le 11/12/2026 : passages trouvés tels quels).
-  p2 <- "Le calcul de la meilleure estimation est fondé sur des informations actualisées et crédibles et des hypothèses réalistes"
-  p1 <- paste("La valeur des provisions techniques est égale à la somme de la meilleure estimation et de la marge",
-              "de risque respectivement décrites aux paragraphes 2 et 3.")
+  # Normalisation déclarée (décision B5) : la couche texte de la directive rend
+  # l'apostrophe typographique U+2019, le texte du moteur l'apostrophe U+0027 ;
+  # les deux côtés de chaque comparaison passent par norm().
+  norm <- function(s) gsub("\u2019", "'", s, fixed = TRUE)
+  rj <- lire_releve_joue(RELEVE_JOUE)
+  r <- rj$lignes
+  passage <- function(article, paragraphe, alinea) {
+    t <- r$texte[r$article == article & r$paragraphe == paragraphe & r$alinea == alinea &
+                   grepl("art76-77", r$piece, fixed = TRUE)]
+    if (length(t) == 1L) norm(t) else NA_character_
+  }
+  # Le relevé est celui de l'extrait versé : les deux pièces, leurs empreintes
+  # (celles de l'en-tête et celles des PDF versés, mesurées par sha256_joue()).
+  pieces <- unique(r[c("piece", "sha256")])
+  empreintes <- nrow(pieces) == 2L && all(vapply(seq_len(nrow(pieces)), function(i) {
+    f <- file.path(RACINE, "docs", "sources", pieces$piece[i])
+    file.exists(f) && identical(sha256_joue(f), pieces$sha256[i]) &&
+      any(grepl(pieces$sha256[i], rj$entete, fixed = TRUE))
+  }, NA))
+  # Passages cités : § 1 en entier ; § 2, deuxième alinéa, jusqu'à « réalistes ».
+  p1 <- passage("77", "1", "unique")
+  a2 <- passage("77", "2", "alinea_2")
+  p2 <- if (is.na(a2)) NA_character_ else substr(a2, 1L, regexpr("réalistes", a2, fixed = TRUE) + nchar("réalistes") - 1L)
   tous(list(une = length(msg) == 1L,
+            releve = identical(rj$titres, "piece,sha256,page_extrait,folio_jo,article,paragraphe,alinea_ou_point,texte") &&
+              nrow(r) == 11L && !anyNA(r) && !anyDuplicated(r[c("article", "paragraphe", "alinea", "piece")]) &&
+              identical(unique(r$folio[grepl("art76-77", r$piece, fixed = TRUE)]), c("L 335/45", "L 335/46")),
+            empreintes = empreintes,
             debut = startsWith(norm(msg), paste0("Marge non neutre (forme : échelle « qx » ; paramètre : ",
                                                  "facteur 1.2 (table sexe = « F »), facteur 1 (table sexe = « H »))")),
-            art77_2 = grepl(paste0("article 77, paragraphe 2, deuxième alinéa : « ", p2, " […] »"), norm(msg), fixed = TRUE),
-            art77_1 = grepl(paste0("Directive 2009/138/CE, article 77, paragraphe 1 : « ", p1, " »"), norm(msg), fixed = TRUE),
+            art77_2 = !is.na(p2) && grepl("réalistes$", p2) &&
+              grepl(paste0("article 77, paragraphe 2, deuxième alinéa : « ", p2, " […] »"), norm(msg), fixed = TRUE),
+            art77_1 = !is.na(p1) && grepl(paste0("Directive 2009/138/CE, article 77, paragraphe 1 : « ", p1, " »"), norm(msg), fixed = TRUE),
             art22 = grepl("règlement délégué (UE) 2015/35, article 22, paragraphe 1.", msg, fixed = TRUE),
             fin = endsWith(norm(msg), paste("L'outil ne calcule pas la marge de risque. L'outil ne juge pas si la table après",
                                             "la marge repose sur des hypothèses réalistes : cette appréciation relève de",
