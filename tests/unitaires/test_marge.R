@@ -487,6 +487,16 @@ verifier("M14 (identité exacte) statuts de l'étape : clé grandeur, cinq ligne
             apres = endsWith(st("qx_apres"), "se transmet aux q après marge, sans être quantifiée (aucun intervalle)"),
             r1 = identical(st("convention_r1"), sc$statut[sc$grandeur == "convention_r1"])))
 })
+verifier("M14b (valeur calculée à la main, littéral ; #543, suite A2, voies A et B, décision du mainteneur du 13/12/2026) : statut qx_avant de l'étape égal au texte visé par actuary-approfondi (voie A : table unique par combinaison des tables finales par sexe ; voie B : population regroupée décrite par le statut « table » de etapes/table_unique/parametres) [mutation : texte d'avant la suite A2 rétabli]", {
+  attendu <- paste0(
+    "copie de la table avant marge (table finale que rendrait le m\u00eame plan sans l'\u00e9tape marge) ; recopie ",
+    "exacte ; son statut (\u00e9tape productrice, fermeture ; sous la voie A, table unique construite par l'outil par ",
+    "combinaison des tables finales par sexe) est celui de table/sorties sous une marge neutre, et y est repris \u00e0 ",
+    "la suite du statut de la marge sous une marge non neutre ; sur la population regroup\u00e9e (voie B), ce statut ",
+    "est celui de l'\u00e9tape productrice et de la fermeture, la population regroup\u00e9e \u00e9tant d\u00e9crite par le ",
+    "statut \u00ab table \u00bb de etapes/table_unique/parametres")
+  identical(RQ$statuts$statut[RQ$statuts$grandeur == "qx_avant"], attendu)
+})
 
 # --- F. avertissements et mention (point 6 ; T5a à T5e) ------------------------------
 

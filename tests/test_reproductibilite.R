@@ -604,27 +604,65 @@ CHEMINS_199 <- list(
 # Aucune valeur numérique, aucune table finale, aucun verdict. Close par la
 # régénération de R23, R24 et R27 sur la CI, avec transition_543(),
 # GRANDEURS_543 et TEXTES_543.
+# Suite A2 de #543 (B60 ; décision du mainteneur du 13/12/2026, A2 (a) ;
+# textes d'actuary-approfondi, voies A et B) : TEXTES_543 porte les textes
+# étendus (positions 2 et 3, inchangées) ; second changement, en « valeur de
+# chaîne » à la position 2 de etapes/marge/resultat/statuts/statut (qx_avant
+# de STATUTS_MARGE), sur les trois références à étape marge (R25, R26, R27),
+# valeur écrite en littéral (TEXTE_QX_AVANT_543) ; positions 1 et 3 à 5
+# (facteur_marge, qx_apres, facteurs_esperances_ecarts, convention_r1) non
+# déclarées. Une issue ne portant qu'une transition par plan (ADR 0009,
+# quatrième annotation du 19/10/2026, (b)), transition_543() rend, par plan,
+# les changements de celles des deux étapes que la référence contient (R27 :
+# les deux). Contrôle de forme : grandeur de la référence égale aux cinq
+# grandeurs attendues (GRANDEURS_MARGE_543), sinon arrêt. Close avec les
+# précédentes par la régénération de R23 à R27 sur la CI, avec
+# GRANDEURS_MARGE_543 et TEXTE_QX_AVANT_543.
 GRANDEURS_543 <- c("qx_comparaison", "qx_experience", "facteurs_esperances_ecarts", "convention_r1", "ordre_qx",
                    "verdict", "lecture_fermee")
 TEXTES_543 <- c(
   paste0("copie des q_x de x$table, sans calcul ; leur statut est celui de la sortie qx de x$table ",
-         "(table/sorties : \u00e9tape productrice, fermeture, table unique, marge)"),
+         "(table/sorties : \u00e9tape productrice, fermeture, table unique construite par l'outil par ",
+         "combinaison des tables finales par sexe (voie A), marge) ; sous une table unique construite ",
+         "par l'outil sur la population regroup\u00e9e (voie B), table/sorties porte le statut de ",
+         "l'\u00e9tape productrice et de la fermeture, la population regroup\u00e9e \u00e9tant d\u00e9crite par ",
+         "le statut \u00ab table \u00bb de etapes/table_unique/parametres"),
   paste0("calcul d\u00e9terministe \u00e0 partir des q_x (somme finie) : r\u00e9sultat exact en arithm\u00e9tique exacte, ",
          "approximation num\u00e9rique en double pr\u00e9cision ; h\u00e9rite du statut des q_x somm\u00e9s : pour la table ",
          "d'exp\u00e9rience, celui de la sortie qx de x$table (table/sorties ; sous une marge non neutre, \u00e9cart ",
-         "d\u00e9clar\u00e9 \u00e0 l'estimation, non estimation ; sous une table unique, pond\u00e9ration conventionnelle) ; ",
+         "d\u00e9clar\u00e9 \u00e0 l'estimation, non estimation ; sous une table unique construite par l'outil par ",
+         "combinaison des tables finales par sexe (voie A), pond\u00e9ration conventionnelle d\u00e9clar\u00e9e ; sur la ",
+         "population regroup\u00e9e (voie B), aucune pond\u00e9ration d\u00e9clar\u00e9e, la table embarquant la structure ",
+         "par sexe du portefeuille observ\u00e9 (etapes/table_unique/parametres, statut \u00ab table \u00bb)) ; ",
          "pour une table de comparaison, celui de qx_comparaison, et de lecture_fermee sous la lecture ferm\u00e9e ; ",
          "\u00e9carts et rapports : diff\u00e9rence et rapport de deux grandeurs de ces statuts, aucun intervalle ; ",
          "convention continu et e\u030a_x : force constante sur chaque \u00e2ge entier, hypoth\u00e8se et non estimation"))
+GRANDEURS_MARGE_543 <- c("facteur_marge", "qx_avant", "qx_apres", "facteurs_esperances_ecarts", "convention_r1")
+TEXTE_QX_AVANT_543 <- paste0(
+  "copie de la table avant marge (table finale que rendrait le m\u00eame plan sans l'\u00e9tape marge) ; recopie ",
+  "exacte ; son statut (\u00e9tape productrice, fermeture ; sous la voie A, table unique construite par l'outil par ",
+  "combinaison des tables finales par sexe) est celui de table/sorties sous une marge neutre, et y est repris \u00e0 ",
+  "la suite du statut de la marge sous une marge non neutre ; sur la population regroup\u00e9e (voie B), ce statut ",
+  "est celui de l'\u00e9tape productrice et de la fermeture, la population regroup\u00e9e \u00e9tant d\u00e9crite par le ",
+  "statut \u00ab table \u00bb de etapes/table_unique/parametres")
 transition_543 <- function(id) {
   ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  if (!identical(ref[["etapes/comparaison/resultat/statuts/grandeur"]], GRANDEURS_543))
-    stop(sprintf("transition_543(%s) : forme de la référence inattendue (statuts/grandeur)", id))
-  list(issue = "#543", plans = id,
-       changements = list(list(chemin = "etapes/comparaison/resultat/statuts/statut", nature = "valeur de chaîne",
-                               valeurs = TEXTES_543, positions = 2:3)))
+  changements <- list()
+  if (id %in% c("R23", "R24", "R27")) {
+    if (!identical(ref[["etapes/comparaison/resultat/statuts/grandeur"]], GRANDEURS_543))
+      stop(sprintf("transition_543(%s) : forme de la référence inattendue (statuts/grandeur)", id))
+    changements <- c(changements, list(list(chemin = "etapes/comparaison/resultat/statuts/statut",
+                                            nature = "valeur de chaîne", valeurs = TEXTES_543, positions = 2:3)))
+  }
+  if (id %in% c("R25", "R26", "R27")) {
+    if (!identical(ref[["etapes/marge/resultat/statuts/grandeur"]], GRANDEURS_MARGE_543))
+      stop(sprintf("transition_543(%s) : forme de la référence inattendue (marge/statuts/grandeur)", id))
+    changements <- c(changements, list(list(chemin = "etapes/marge/resultat/statuts/statut",
+                                            nature = "valeur de chaîne", valeurs = TEXTE_QX_AVANT_543, positions = 2L)))
+  }
+  list(issue = "#543", plans = id, changements = changements)
 }
-TRANSITIONS_EN_COURS <- lapply(c("R23", "R24", "R27"), transition_543)
+TRANSITIONS_EN_COURS <- lapply(c("R23", "R24", "R25", "R26", "R27"), transition_543)
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et

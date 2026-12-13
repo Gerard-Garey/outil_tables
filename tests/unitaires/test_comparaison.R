@@ -442,18 +442,25 @@ verifier("objet : éléments du résultat dans l'ordre (comparaisons, tables, de
     etat = identical(R1_$comparaisons$etat_experience, rep("non_fermee_convention_r1", 2L)) &&
       identical(R1_$comparaisons$dernier_age_valeur_experience, c(91L, 91L))))
 })
-verifier("statuts (valeur calculée à la main, littéraux ; #543, textes visés par actuary-approfondi, B60, étape (0′)(ii)) : lignes qx_experience et facteurs_esperances_ecarts de STATUTS_COMPARAISON égales aux textes visés ; les quatre autres lignes (qx_comparaison, convention_r1, ordre_qx, verdict) inchangées, mot pour mot, dans cet ordre [mutation : texte d'avant #543 rétabli]", {
+verifier("statuts (valeur calculée à la main, littéraux ; #543, textes visés par actuary-approfondi, B60, étape (0′)(ii), étendus par la suite A2 de #543, voies A et B, décision du mainteneur du 13/12/2026) : lignes qx_experience et facteurs_esperances_ecarts de STATUTS_COMPARAISON égales aux textes visés ; les quatre autres lignes (qx_comparaison, convention_r1, ordre_qx, verdict) inchangées, mot pour mot, dans cet ordre [mutation : texte d'avant #543 rétabli]", {
   S <- tablexp:::STATUTS_COMPARAISON
   attendu <- c(
     qx_comparaison = paste0("copie, ou copie \u00e0 l'\u00e2ge x + d(x), des q_x de l'objet table_reference cit\u00e9, sans calcul ",
                             "(transformation exacte) ; leur statut propre est celui de la table cit\u00e9e"),
     qx_experience = paste0("copie des q_x de x$table, sans calcul ; leur statut est celui de la sortie qx de x$table ",
-                           "(table/sorties : \u00e9tape productrice, fermeture, table unique, marge)"),
+                           "(table/sorties : \u00e9tape productrice, fermeture, table unique construite par l'outil par ",
+                           "combinaison des tables finales par sexe (voie A), marge) ; sous une table unique construite ",
+                           "par l'outil sur la population regroup\u00e9e (voie B), table/sorties porte le statut de ",
+                           "l'\u00e9tape productrice et de la fermeture, la population regroup\u00e9e \u00e9tant d\u00e9crite par ",
+                           "le statut \u00ab table \u00bb de etapes/table_unique/parametres"),
     facteurs_esperances_ecarts = paste0(
       "calcul d\u00e9terministe \u00e0 partir des q_x (somme finie) : r\u00e9sultat exact en arithm\u00e9tique exacte, ",
       "approximation num\u00e9rique en double pr\u00e9cision ; h\u00e9rite du statut des q_x somm\u00e9s : pour la table ",
       "d'exp\u00e9rience, celui de la sortie qx de x$table (table/sorties ; sous une marge non neutre, \u00e9cart ",
-      "d\u00e9clar\u00e9 \u00e0 l'estimation, non estimation ; sous une table unique, pond\u00e9ration conventionnelle) ; ",
+      "d\u00e9clar\u00e9 \u00e0 l'estimation, non estimation ; sous une table unique construite par l'outil par ",
+      "combinaison des tables finales par sexe (voie A), pond\u00e9ration conventionnelle d\u00e9clar\u00e9e ; sur la ",
+      "population regroup\u00e9e (voie B), aucune pond\u00e9ration d\u00e9clar\u00e9e, la table embarquant la structure ",
+      "par sexe du portefeuille observ\u00e9 (etapes/table_unique/parametres, statut \u00ab table \u00bb)) ; ",
       "pour une table de comparaison, celui de qx_comparaison, et de lecture_fermee sous la lecture ferm\u00e9e ; ",
       "\u00e9carts et rapports : diff\u00e9rence et rapport de deux grandeurs de ces statuts, aucun intervalle ; ",
       "convention continu et e\u030a_x : force constante sur chaque \u00e2ge entier, hypoth\u00e8se et non estimation"),
