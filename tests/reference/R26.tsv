@@ -11,29 +11,29 @@
 # plateforme : OPENBLAS_NUM_THREADS      : 1
 # plateforme : OMP_NUM_THREADS           : 1
 # plateforme consignée : Système                      : Ubuntu 22.04.5 LTS
-# plateforme consignée : Processeur                    : AMD EPYC 9V74 80-Core Processor
+# plateforme consignée : Processeur                    : Intel(R) Xeon(R) 6975P-C
 # plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : oui
 # plateforme consignée : glibc (libm)                  : glibc 2.35
 # plateforme consignée : ImageOS / ImageVersion (hôte): (non définie) / (non définie)
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : 602e87ab3644eba96fda69198471330d9933f36c
+# plateforme consignée : GITHUB_SHA                    : e0a4c5fbe397ac9d05ce21ca931f182187168f22
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
-# fiche$plateforme/release : 7.0.0-1020-azure
+# fiche$plateforme/release : 7.0.0-1018-aws
 # fiche$plateforme/machine : x86_64
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : 526ed016228bf4d92734ce0bcf668e58
-# fiche$empreintes/code : 2b584c9145a3e8abdd0f27ccce7206ea
-# commit : 602e87ab3644eba96fda69198471330d9933f36c
-# execution : 49026773398
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/49026773398
-# mode : creation
-# date : 2026-12-12 21:11:55 UTC
+# fiche$empreintes/resultat : 700d574efd8f69e3b71f572da9f0922a
+# fiche$empreintes/code : b1e8f10fdb98431d218f910481ea8198
+# commit : e0a4c5fbe397ac9d05ce21ca931f182187168f22
+# execution : 49097959382
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/49097959382
+# mode : regeneration
+# date : 2026-12-13 10:24:20 UTC
 # empreinte des données : 35ca55371e72f0f0103993d70e3a64d3
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
@@ -55,7 +55,7 @@ table/sorties/nature	character	2	"probabilite_discrete"	"constante_par_morceaux"
 table/sorties/pas	double	2	1	1
 table/sorties/domaine	character	2	"âges entiers de la table après marge : ceux de la table avant marge, inchangés"	"âges entiers de la table après marge : ceux de la table avant marge, inchangés ; force constante sur chaque âge [x, x + 1)"
 table/sorties/regle	character	2	"q_x = 1 − exp(−m_x) : force constante sur l'âge entier [x, x + 1) (règle unique du moteur)"	"m_x = −ln(1 − q_x), calculée par log1p ; image de q_x, aucune estimation propre"
-table/sorties/statut	character	2	"table après marge, échelle intensite : q'_x = 1 − (1 − q_x)^k, calculé −expm1(k log1p(−q_x)), soit m'_x = k m_x sous la règle unique du moteur ; q_x = 1 conservé ; q'_x peut valoir 1 par arrondi en double précision (état de marge arrondie_un) ; k = 1 : copie de q_x, sans calcul ; transformation déterministe de la table avant marge (etapes/marge/resultat/valeurs_marge, colonne qx_avant) : résultat exact en arithmétique exacte, approximation numérique en double précision ; ce n'est plus une estimation de la loi de la transition, mais un écart déclaré à cette estimation, k étant une convention de l'utilisateur (table/marge) ; la colonne etat dit d'où vient la valeur avant marge (estimée, remplacée, extrapolée, fin de table) ; aucun intervalle"	"image de q'_x par la règle unique du moteur (m'_x = −ln(1 − q'_x), calculée par log1p) ; sous l'échelle intensite, égale à k m_x à l'arrondi près, non au bit près ; +∞ là où q'_x vaut 1 : à ω (convention q_ω = 1), à un q = 1 conservé, à un âge plafonné (échelle qx) ou arrondi à 1 (échelle intensite) ; la loi analytique de la fermeture n'est pas restituée (intensite_analytique NULL ; elle reste dans etapes/fermeture/resultat)"
+table/sorties/statut	character	2	"table après marge, échelle intensite : q'_x = 1 − (1 − q_x)^k, calculé −expm1(k log1p(−q_x)), soit m'_x = k m_x sous la règle unique du moteur ; q_x = 1 conservé ; q'_x peut valoir 1 par arrondi en double précision (état de marge arrondie_un) ; k = 1 : copie de q_x, sans calcul ; transformation déterministe de la table avant marge (etapes/marge/resultat/valeurs_marge, colonne qx_avant) : résultat exact en arithmétique exacte, approximation numérique en double précision ; ce n'est plus une estimation de la loi de la transition, mais un écart déclaré à cette estimation, k étant une convention de l'utilisateur (table/marge) ; la colonne etat dit d'où vient la valeur avant marge (estimée, remplacée, extrapolée, fin de table) ; l'incertitude d'estimation de la table avant marge se transmet à q'_x, sans être quantifiée (aucun intervalle) ; statut de la table avant marge : table unique construite par l'outil, combinaison en l_x des tables finales par sexe, sans arrondi : l^U_x = L0 [w l^H_x / l^H_{x0} + (1 − w) l^F_x / l^F_{x0}], q^U_x = 1 − l^U_{x+1} / l^U_x, calculé sur les l normalisés (L0 = 1) : l'effectif de départ L0 est exactement sans effet sur q^U ; identité exacte (algèbre) q^U_x = π_x q^H_x + (1 − π_x) q^F_x, π_x part implicite des hommes parmi les survivants (π_{x0} = w) ; formule exacte, valeur en double (approximation numérique dont l'erreur relative croît comme l'inverse de q^U, par compensation dans 1 − l_{x+1} / l_x : de l'ordre de 1e-13 aux taux de 1e-3) ; transformation déterministe des tables finales par sexe ; la pondération est une convention déclarée (etapes/table_unique/parametres), sans propriété d'estimateur ; statut statistique hérité des tables finales par sexe qui contribuent à l'âge — à cet âge sous combinaison_qx, aux âges compris entre x0 et x sous combinaison_lx (par la part implicite π_x) — : statut de la table construite aux âges `estimee`, de la méthode de fermeture aux âges `remplacee` et `extrapolee`, convention q_ω = 1 sans statut statistique en fin de table ; sous combinaison_lx à ω distincts, au plus petit ω, q^U contient la part de la convention q_ω = 1 de ce sexe ; aucun intervalle"	"image de q'_x par la règle unique du moteur (m'_x = −ln(1 − q'_x), calculée par log1p) ; sous l'échelle intensite, égale à k m_x à l'arrondi près, non au bit près ; +∞ là où q'_x vaut 1 : à ω (convention q_ω = 1), à un q = 1 conservé, à un âge plafonné (échelle qx) ou arrondi à 1 (échelle intensite) ; la loi analytique de la fermeture n'est pas restituée (intensite_analytique NULL ; elle reste dans etapes/fermeture/resultat) ; statut de la table avant marge : hérite du statut de q^U âge par âge, erreur numérique comprise (−log1p(−q) conserve l'erreur relative de q aux petits taux) ; +∞ là où q^U vaut 1 : au plus grand ω (convention q_ω = 1) ; sans fermeture, sous combinaison_qx, aussi à un âge où les deux tables par sexe valent 1, et sous combinaison_lx au dernier âge de la table seulement, quand aucun des deux sexes ne survit au-delà (q^U = 1 avant le dernier âge est refusé)"
 table/intensite_analytique	NULL	0
 table/zone_fermee/@colonnes	character	15	"transition"	"sexe"	"methode"	"age_raccordement"	"age_fin_table"	"provenance_age_fin_table"	"age_min_construite"	"age_max_construite"	"age_min_ajustement"	"age_max_ajustement"	"age_min_remplacee"	"age_max_remplacee"	"age_min_extrapolee"	"age_max_extrapolee"	"l_fin_sur_l_raccordement"
 table/zone_fermee/@lignes	integer	1	2
@@ -603,7 +603,7 @@ etapes/marge/resultat/facteurs/rapport	double	222	1.0195196366483361	1.011993728
 etapes/marge/resultat/statuts/@colonnes	character	2	"grandeur"	"statut"
 etapes/marge/resultat/statuts/@lignes	integer	1	5
 etapes/marge/resultat/statuts/grandeur	character	5	"facteur_marge"	"qx_avant"	"qx_apres"	"facteurs_esperances_ecarts"	"convention_r1"
-etapes/marge/resultat/statuts/statut	character	5	"k, facteur de marge de la table : convention de l'utilisateur, déclarée dans le plan avec sa provenance (provenance_facteur), sans statut statistique"	"copie de la table avant marge (table finale que rendrait le même plan sans l'étape marge), avec son statut (étape productrice, fermeture, table unique) ; recopie exacte"	"transformation déterministe de la table avant marge par la règle de l'échelle déclarée : résultat exact en arithmétique exacte, approximation numérique en double précision ; ce n'est plus une estimation de la loi de la transition, mais un écart déclaré à cette estimation"	"calcul déterministe à partir des q_x (somme finie) : résultat exact en arithmétique exacte, approximation numérique en double précision ; hérite du statut des q_x (estimation sans intervalle pour la table d'expérience) ; convention continu et e̊_x : force constante sur chaque âge entier, hypothèse et non estimation"	"convention de l'outil, non estimation ; rend exactement les facteurs d'une table où q vaudrait 1 au dernier âge à valeur ; l_L/l_x mesure la troncature"
+etapes/marge/resultat/statuts/statut	character	5	"k, facteur de marge de la table : convention de l'utilisateur, déclarée dans le plan avec sa provenance (provenance_facteur), sans statut statistique"	"copie de la table avant marge (table finale que rendrait le même plan sans l'étape marge) ; recopie exacte ; son statut (étape productrice, fermeture, table unique) est celui de table/sorties sous une marge neutre, et y est repris à la suite du statut de la marge sous une marge non neutre"	"transformation déterministe de la table avant marge par la règle de l'échelle déclarée : résultat exact en arithmétique exacte, approximation numérique en double précision ; ce n'est plus une estimation de la loi de la transition, mais un écart déclaré à cette estimation ; l'incertitude d'estimation de la table avant marge se transmet aux q après marge, sans être quantifiée (aucun intervalle)"	"calcul déterministe à partir des q_x avant et après marge (somme finie, facteur_rente()) : résultat exact en arithmétique exacte, approximation numérique en double précision ; grandeurs avant marge : statut de qx_avant ; grandeurs après marge : statut de qx_apres (écart déclaré à l'estimation, non estimation) ; écarts (après − avant) et rapports (après / avant, NA si l'avant vaut 0) : effet de la marge déclarée sur la table avant marge, non estimation d'un effet ; aucun intervalle ; convention continu et e̊_x : force constante sur chaque âge entier, hypothèse et non estimation"	"convention de l'outil, non estimation ; rend exactement les facteurs d'une table où q vaudrait 1 au dernier âge à valeur ; l_L/l_x mesure la troncature"
 etapes/marge/diagnostics/@noms	character	3	"tables"	"ages"	"ages_portes_a_un"
 etapes/marge/diagnostics/tables	integer	1	1
 etapes/marge/diagnostics/ages	integer	1	111

@@ -11,29 +11,29 @@
 # plateforme : OPENBLAS_NUM_THREADS      : 1
 # plateforme : OMP_NUM_THREADS           : 1
 # plateforme consignée : Système                      : Ubuntu 22.04.5 LTS
-# plateforme consignée : Processeur                    : AMD EPYC 9V74 80-Core Processor
+# plateforme consignée : Processeur                    : Intel(R) Xeon(R) 6975P-C
 # plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : oui
 # plateforme consignée : glibc (libm)                  : glibc 2.35
 # plateforme consignée : ImageOS / ImageVersion (hôte): (non définie) / (non définie)
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : 602e87ab3644eba96fda69198471330d9933f36c
+# plateforme consignée : GITHUB_SHA                    : e0a4c5fbe397ac9d05ce21ca931f182187168f22
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
-# fiche$plateforme/release : 7.0.0-1020-azure
+# fiche$plateforme/release : 7.0.0-1018-aws
 # fiche$plateforme/machine : x86_64
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : 0e30d1cabdcb1355dcb262619a63855e
-# fiche$empreintes/code : 2b584c9145a3e8abdd0f27ccce7206ea
-# commit : 602e87ab3644eba96fda69198471330d9933f36c
-# execution : 49026773398
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/49026773398
-# mode : creation
-# date : 2026-12-12 21:11:55 UTC
+# fiche$empreintes/resultat : 46f0e9789ba35ebffc867b5dace83aad
+# fiche$empreintes/code : b1e8f10fdb98431d218f910481ea8198
+# commit : e0a4c5fbe397ac9d05ce21ca931f182187168f22
+# execution : 49097959382
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/49097959382
+# mode : regeneration
+# date : 2026-12-13 10:24:20 UTC
 # empreinte des données : 35ca55371e72f0f0103993d70e3a64d3
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
@@ -503,7 +503,7 @@ etapes/marge/resultat/facteurs/rapport	double	424	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	
 etapes/marge/resultat/statuts/@colonnes	character	2	"grandeur"	"statut"
 etapes/marge/resultat/statuts/@lignes	integer	1	5
 etapes/marge/resultat/statuts/grandeur	character	5	"facteur_marge"	"qx_avant"	"qx_apres"	"facteurs_esperances_ecarts"	"convention_r1"
-etapes/marge/resultat/statuts/statut	character	5	"k, facteur de marge de la table : convention de l'utilisateur, déclarée dans le plan avec sa provenance (provenance_facteur), sans statut statistique"	"copie de la table avant marge (table finale que rendrait le même plan sans l'étape marge), avec son statut (étape productrice, fermeture, table unique) ; recopie exacte"	"transformation déterministe de la table avant marge par la règle de l'échelle déclarée : résultat exact en arithmétique exacte, approximation numérique en double précision ; ce n'est plus une estimation de la loi de la transition, mais un écart déclaré à cette estimation"	"calcul déterministe à partir des q_x (somme finie) : résultat exact en arithmétique exacte, approximation numérique en double précision ; hérite du statut des q_x (estimation sans intervalle pour la table d'expérience) ; convention continu et e̊_x : force constante sur chaque âge entier, hypothèse et non estimation"	"convention de l'outil, non estimation ; rend exactement les facteurs d'une table où q vaudrait 1 au dernier âge à valeur ; l_L/l_x mesure la troncature"
+etapes/marge/resultat/statuts/statut	character	5	"k, facteur de marge de la table : convention de l'utilisateur, déclarée dans le plan avec sa provenance (provenance_facteur), sans statut statistique"	"copie de la table avant marge (table finale que rendrait le même plan sans l'étape marge) ; recopie exacte ; son statut (étape productrice, fermeture, table unique) est celui de table/sorties sous une marge neutre, et y est repris à la suite du statut de la marge sous une marge non neutre"	"transformation déterministe de la table avant marge par la règle de l'échelle déclarée : résultat exact en arithmétique exacte, approximation numérique en double précision ; ce n'est plus une estimation de la loi de la transition, mais un écart déclaré à cette estimation ; l'incertitude d'estimation de la table avant marge se transmet aux q après marge, sans être quantifiée (aucun intervalle)"	"calcul déterministe à partir des q_x avant et après marge (somme finie, facteur_rente()) : résultat exact en arithmétique exacte, approximation numérique en double précision ; grandeurs avant marge : statut de qx_avant ; grandeurs après marge : statut de qx_apres (écart déclaré à l'estimation, non estimation) ; écarts (après − avant) et rapports (après / avant, NA si l'avant vaut 0) : effet de la marge déclarée sur la table avant marge, non estimation d'un effet ; aucun intervalle ; convention continu et e̊_x : force constante sur chaque âge entier, hypothèse et non estimation"	"convention de l'outil, non estimation ; rend exactement les facteurs d'une table où q vaudrait 1 au dernier âge à valeur ; l_L/l_x mesure la troncature"
 etapes/marge/diagnostics/@noms	character	3	"tables"	"ages"	"ages_portes_a_un"
 etapes/marge/diagnostics/tables	integer	1	2
 etapes/marge/diagnostics/ages	integer	1	212

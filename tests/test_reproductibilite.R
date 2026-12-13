@@ -587,85 +587,12 @@ CHEMINS_199 <- list(
 # Les gardes #529 et #485, qui contrôlent les objets construits et non la
 # transition, restent (bloc de la boucle des plans), sur R23 et R24, R21 et
 # R22 ; leurs valeurs sont aussi comparées aux références régénérées.
-# Transition #530 (B59, claude/marge ; décisions du mainteneur du 13/12/2026
-# sur #530, avis d'actuary-approfondi, points A à E) : textes seuls, sur les
-# trois références à marge, en « valeur de chaîne » aux positions changées,
-# valeurs dérivées de la référence commitée par substitution de fragments
-# (substituer_530(), chaque fragment trouvé une fois, sinon arrêt : forme de
-# la référence inattendue) :
-#  - etapes/marge/resultat/statuts/statut (R25, R26, R27), positions 2 à 4
-#    (qx_avant, qx_apres, facteurs_esperances_ecarts ; STATUTS_MARGE, point C) ;
-#    facteur_marge et convention_r1 inchangés ;
-#  - table/sorties/statut (R25, R26 : marge non neutre), positions 1 et 2
-#    (point D, option a) : « ; aucun intervalle » de la ligne qx remplacé par
-#    l'incertitude transmise non quantifiée, puis, sur les deux lignes,
-#    « ; statut de la table avant marge : » suivi du statut de la même sortie
-#    de la table avant marge, lu dans la référence commitée du plan sans
-#    l'étape marge (R18 pour R25, R21 pour R26) ; R27 (marge neutre) inchangé ;
-#  - avertissements/message et fiche/avertissements/message (R25 : marge non
-#    neutre et best estimate), position 2 : « Directive 2009/138/CE, » devant
-#    « article 77, paragraphe 1 » (point E).
-# Aucune valeur numérique, aucune table finale, aucun verdict ;
-# etapes/marge/parametres/regles inchangé (aucune règle convention_r1 : les
-# tables des trois plans sont fermées). L'empreinte du résultat n'est pas
-# comparée (jeton, ADR 0009). Close par la régénération de R25 à R27 sur la
-# CI, avec transition_530m(), substituer_530() et les constantes *_530M.
-substituer_530 <- function(x, de, vers, id, chemin) {
-  if (lengths(regmatches(x, gregexpr(de, x, fixed = TRUE))) != 1L)
-    stop(sprintf("transition_530m(%s) : %s, fragment « %s » non trouvé une fois", id, chemin, de))
-  sub(de, vers, x, fixed = TRUE)
-}
-STATUTS_530M <- list(
-  list(de = "), avec son statut (étape productrice, fermeture, table unique) ; recopie exacte",
-       vers = paste(") ; recopie exacte ; son statut (étape productrice, fermeture, table unique) est celui de",
-                    "table/sorties sous une marge neutre, et y est repris à la suite du statut de la marge sous une",
-                    "marge non neutre")),
-  list(de = "mais un écart déclaré à cette estimation",
-       vers = paste("mais un écart déclaré à cette estimation ; l'incertitude d'estimation de la table avant",
-                    "marge se transmet aux q après marge, sans être quantifiée (aucun intervalle)")),
-  list(de = paste("calcul déterministe à partir des q_x (somme finie) : résultat exact en arithmétique exacte,",
-                  "approximation numérique en double précision ; hérite du statut des q_x (estimation sans",
-                  "intervalle pour la table d'expérience) ;"),
-       vers = paste("calcul déterministe à partir des q_x avant et après marge (somme finie, facteur_rente()) :",
-                    "résultat exact en arithmétique exacte, approximation numérique en double précision ; grandeurs",
-                    "avant marge : statut de qx_avant ; grandeurs après marge : statut de qx_apres (écart déclaré à",
-                    "l'estimation, non estimation) ; écarts (après − avant) et rapports (après / avant, NA si l'avant",
-                    "vaut 0) : effet de la marge déclarée sur la table avant marge, non estimation d'un effet ; aucun",
-                    "intervalle ;")))
-AVANT_MARGE_530M <- c(R25 = "R18", R26 = "R21")
-transition_530m <- function(id) {
-  lire <- function(p) lire_reference(file.path(DOSSIER_REFERENCES, paste0(p, ".tsv")))$valeurs
-  ref <- lire(id)
-  c_st <- "etapes/marge/resultat/statuts/statut"
-  st <- ref[[c_st]]
-  if (!identical(ref[["etapes/marge/resultat/statuts/grandeur"]],
-                 c("facteur_marge", "qx_avant", "qx_apres", "facteurs_esperances_ecarts", "convention_r1")))
-    stop(sprintf("transition_530m(%s) : forme de la référence inattendue (statuts)", id))
-  v_st <- vapply(1:3, function(i) substituer_530(st[i + 1L], STATUTS_530M[[i]]$de, STATUTS_530M[[i]]$vers, id, c_st), "")
-  ch <- list(list(chemin = c_st, nature = "valeur de chaîne", valeurs = v_st, positions = 2:4))
-  if (id %in% names(AVANT_MARGE_530M)) {
-    c_so <- "table/sorties/statut"
-    so <- ref[[c_so]]; av <- lire(AVANT_MARGE_530M[[id]])
-    if (!identical(ref[["table/sorties/sortie"]], c("qx", "intensite")) ||
-        !identical(av[["table/sorties/sortie"]], c("qx", "intensite")))
-      stop(sprintf("transition_530m(%s) : forme de la référence inattendue (sorties)", id))
-    so[1L] <- substituer_530(so[1L], " ; aucun intervalle",
-                             paste(" ; l'incertitude d'estimation de la table avant marge se transmet à q'_x, sans",
-                                   "être quantifiée (aucun intervalle)"), id, c_so)
-    so <- paste0(so, " ; statut de la table avant marge : ", av[["table/sorties/statut"]])
-    ch <- c(ch, list(list(chemin = c_so, nature = "valeur de chaîne", valeurs = so, positions = 1:2)))
-  }
-  if (identical(id, "R25")) for (c_av in c("avertissements/message", "fiche/avertissements/message")) {
-    if (!identical(ref[[sub("message$", "code", c_av)]], c("fenetres_vides", "marge_usage_best_estimate")))
-      stop(sprintf("transition_530m(%s) : forme de la référence inattendue (%s)", id, c_av))
-    ch <- c(ch, list(list(chemin = c_av, nature = "valeur de chaîne", positions = 2L,
-                          valeurs = substituer_530(ref[[c_av]][2L], "paragraphe 1. Article 77, paragraphe 1 :",
-                                                   "paragraphe 1. Directive 2009/138/CE, article 77, paragraphe 1 :",
-                                                   id, c_av))))
-  }
-  list(issue = "#530", plans = id, changements = ch)
-}
-TRANSITIONS_EN_COURS <- lapply(c("R25", "R26", "R27"), transition_530m)
+# Transition #530 des corrections du 13/12/2026 (B59, claude/marge ; M946,
+# M947 ; e0a4c5f : statuts de la marge, statut composé de table/sorties,
+# citation de la directive) close par la régénération de R25 à R27
+# (exécution 49097959382, sur e0a4c5f) : transition_530m(), substituer_530()
+# et les constantes *_530M retirées.
+TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
