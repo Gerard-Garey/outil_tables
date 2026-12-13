@@ -1667,11 +1667,11 @@ références de non-régression (section~\ref{sec:non-regression}) et contrôle
 l'effet d'une permutation des lignes de l'entrée de référence
 (section~\ref{sec:empreinte}, «~Représentation canonique~»~; issue~\#39), puis
 l'aller-retour du texte du plan et de la fiche et le rejeu à partir de ce
-texte pour chacun des plans de référence (vingt-quatre, R1 à R24~: fonction \code{plans\_reference} de
+texte pour chacun des plans de référence (vingt-sept, R1 à R27~: fonction \code{plans\_reference} de
 \code{tests/reference/outils\_reference.R}~; section~\ref{sec:serialisation}),
-le rejeu de R23 et de R24 recevant leurs seules tables importées, leurs
+le rejeu de R23, de R24 et de R27 recevant leurs seules tables importées, leurs
 tables embarquées étant relues dans le package (fonction
-\code{tables\_du\_rejeu} du même fichier~; issue~\#524).
+\code{tables\_du\_rejeu} du même fichier~; issues~\#524 et~\#529).
 \textbf{\code{tests/concordance\_doc\_moteur.R}} confronte le présent document
 au code installé~: toute fonction citée existe~; toute fonction exportée est
 citée, ou inscrite dans la liste d'attente \code{tests/concordance\_attente.csv}
@@ -1867,7 +1867,7 @@ d'\code{ecrire\_fiche()}, ci-dessus). Le contrôle
 \code{tests/controles/locale\_c.R} (tableau~\ref{tab:scripts-controle})
 installe donc l'arbre de travail sous \code{LC\_ALL=C} et sous la première
 locale UTF-8 disponible, exécute dans chaque cas, sous la locale de
-l'installation, les plans de référence R1 à R24 sur leur entrée de référence,
+l'installation, les plans de référence R1 à R27 sur leur entrée de référence,
 écrit, relit et réécrit leur fiche et leur plan, écrit leur rapport figé et,
 pour R1, le bilan du rejeu outillé, complété des cellules des bilans de
 fiches et de données à nom, classe des données ou fichier de provenance
@@ -1913,7 +1913,7 @@ moindre écart le fait sortir avec un code non nul. Il est une étape bloquante
 du job «~Locales et écritures (R 4.3.3)~» (section~\ref{sec:jobs-ci}),
 distincte des trois batteries. \textbf{Statut}~:
 l'identité des textes est un \emph{constat} sur la machine qui exécute le
-contrôle (la plateforme de référence en CI), sur ces vingt-quatre plans et ces
+contrôle (la plateforme de référence en CI), sur ces vingt-sept plans et ces
 trois constructions, non une
 propriété démontrée~; il ne couvre ni une locale latin-1 (contrôle
 suivant), ni Windows (issue~\#49), ni des données de l'utilisateur à chaînes
@@ -1940,7 +1940,7 @@ dossier temporaire, sans droits particuliers, et \textbf{échoue}, sans
 jamais sauter, s'il ne peut pas la générer~; il installe l'arbre de travail
 sous cette locale et sous la première locale UTF-8 disponible, puis
 exécute dans chaque cas, sous la locale de l'installation et après avoir
-vérifié la locale effective, les plans de référence R1 à R24 et quatre jeux
+vérifié la locale effective, les plans de référence R1 à R27 et quatre jeux
 de segments non ASCII (valeurs natives non marquées, marquées latin-1,
 marquées UTF-8, et mêlées~: «~ÿ~» natif et «~€~» UTF-8), construits à
 partir de leurs octets avec un marquage explicite~; il écrit la fiche, le
@@ -2430,6 +2430,9 @@ R21 & R19 avec une table unique par combinaison en $l_x$ des tables finales par 
 R22 & table unique sur la population regroupée (voie~B), entrée à défauts injectés, lissage de R15 (issues~\#491, \#484) & aucune & 0 & \code{dernier\_}\allowbreak\code{anniversaire} & non & Poisson, binomial~; 0,95 \\
 R23 & table finale de R19 (lissage de R15, fermeture de Kannisto~K2), étape \code{comparaison} (sept comparaisons, huit lignes), validité et usage déclarés (issue~\#524) & \code{sexe} & 0 & \code{dernier\_}\allowbreak\code{anniversaire} & non & Poisson, binomial~; 0,95 \\
 R24 & R23 sans fermeture (table finale de R15, non fermée~; issue~\#524, décision M898) & \code{sexe} & 0 & \code{dernier\_}\allowbreak\code{anniversaire} & non & Poisson, binomial~; 0,95 \\
+R25 & R18 avec une marge sur $q_x$ ($k = 1$ pour~H, $1{,}2$ pour~F), usage déclaré tarification et best estimate (issue~\#530) & \code{sexe} & 0 & \code{dernier\_}\allowbreak\code{anniversaire} & non & Poisson, binomial~; 0,95 \\
+R26 & R21 avec une structure par sexe déclarée (effet de structure) et une marge sur l'intensité de la table unique ($k = 0{,}9$), usage déclaré provisions des comptes sociaux (issues~\#485 et~\#530) & \code{sexe} & 0 & \code{dernier\_}\allowbreak\code{anniversaire} & non & Poisson, binomial~; 0,95 \\
+R27 & R23 avec la fermeture de Kannisto~K1 de deux tables de comparaison lues pour les hommes et une marge neutre (issues~\#529 et~\#530) & \code{sexe} & 0 & \code{dernier\_}\allowbreak\code{anniversaire} & non & Poisson, binomial~; 0,95 \\
 \end{longtable}
 }
 
@@ -2669,7 +2672,8 @@ elle (section~\ref{sec:table-unique}~; R21 réemploie la graine de R15,
 R22, sans étape aléatoire, n'a pas de graine)~; les plans R23 et R24,
 qui portent l'étape \code{comparaison}, sans étape aléatoire ni graine,
 le sont avec elle (section~\ref{sec:comparaison}, «~Plans de référence
-R23 et R24~»).
+R23 et R24~»)~; les plans R25 à R27, qui portent l'étape \code{marge},
+sont décrits ci-dessous («~Plans R25 à R27~»).
 \textbf{Extension sous le même identifiant} (issue~\#432~; décision
 M667~; ADR 0009, seconde annotation du 02/12/2026, point~4.3~; ADR 0020,
 troisième annotation du 02/12/2026, (g)). Les paramètres de la
@@ -2691,6 +2695,66 @@ sans «~avant~», au lieu d'une régénération dont le tableau avant / après
 montre, chemin par chemin, que la table finale est inchangée~; sinon,
 chaque paramètre devenu requis renommerait toutes les références qui
 portent l'étape.\par}
+
+{\sloppy\textbf{Plans R25 à R27} (issues~\#530, \#529 et~\#485~; ADR 0024,
+point~13.3, plan d'\code{actuary-approfondi} de l'examen du 11/12/2026,
+correction~12, et annotation du 13/12/2026, (a)~; plans définitifs
+d'\code{actuary-approfondi} de l'étape~(R) de la branche, visés par le
+mainteneur avec leurs écarts au point~13.3, M941~; créations visées par
+lui, M944). Chacun est le plan d'une référence existante, sur la même
+entrée (\code{reference}), complété des étapes de la branche~; les
+valeurs sont illustratives, non calibrées. \textbf{R25}~: plan de R18
+(fermeture de Denuit-Goderniaux, validation de la table lissée) avec
+l'étape \code{marge} sur l'échelle \code{qx}, désignateurs dans l'ordre
+\code{H}, \code{F}, inverse de celui de \code{x\$table}, $k = 1$ pour~H
+(table neutre sous une marge non neutre) et $k = 1{,}2$ pour~F, effet
+restitué aux taux 0 et 2~\% sous la convention \code{a\_echoir}, usage
+déclaré tarification et best estimate, donc avertissement
+\code{marge\_usage\_best\_estimate}~; il exerce des $q$ plafonnés à~1,
+une inversion de l'ordre entre les sexes après marge et une égalité au
+dernier âge de~H (commentaire du plan dans
+\code{tests/reference/outils\_reference.R}). \textbf{R26}~: plan de R21
+avec \code{effet\_structure = "structure\_declaree"} (âges 60 à~95 au pas
+de~5, effectifs des hommes et des femmes du point~13.3, taux 0 et 2~\%,
+convention \code{a\_echoir}) et l'étape \code{marge} sur l'échelle
+\code{intensite}, $k = 0{,}9$ sur la table unique, effet restitué aux taux
+0 et 1{,}5~\% sous la convention \code{continu}, première référence qui
+l'exerce, usage déclaré provisions des comptes sociaux seul (marge non
+neutre sans best estimate~: aucun avertissement)~; c'est la seule
+référence qui fige le rapport des valeurs actuelles de l'effet de
+structure (section~\ref{sec:table-unique}). \textbf{R27}~: plan de R23
+avec \code{methode\_fermeture\_comparaison = "kannisto\_k1"} sur deux
+couples lus pour les hommes, TH~00-02 (raccordement 100, ajustement 85
+à~99, âge de fin 120, lue avec et sans ses décalages d'âge) et la table
+importée de R8 (raccordement 91, ajustement 75 à~90, âge de fin 125,
+dernier âge de la table d'expérience~H), lectures imprimée et fermée
+(section~\ref{sec:comparaison}), et une marge neutre ($k = 1$ pour les
+deux tables, échelle \code{intensite}, taux 0 et 1~\%, convention
+\code{continu}) sous un usage qui comprend le best estimate (aucun
+avertissement)~: seule référence à marge neutre, dont les six premiers
+éléments de \code{x\$table} sont ceux de R23. \emph{Écarts au point~13.3
+de l'ADR 0024}, motivés dans les commentaires des plans~: taux de l'effet
+de la marge de R26 (0 et 1{,}5~\%) et sa convention (\code{continu} au
+lieu de \code{echu}), usage déclaré de R26, âge de fin de la table
+importée dans R27 (125 au lieu de 120) et marge neutre de R27. Les taux
+et conventions de l'effet de la marge sont choisis distincts de ceux de
+la sensibilité de la fermeture et de la structure déclarée. R25 et R26
+réemploient la graine de R15 (\code{GRAINE\_MONTE\_CARLO\_R15}, déclaration
+A1 de \code{tests/controles/graines\_admises.csv})~: la validation y lit
+la même table lissée~; R27 n'a aucune étape aléatoire, donc aucune graine.
+\emph{Invariants entre références} (\code{tests/test\_reproductibilite.R},
+sur les objets construits, non sur les fichiers)~: R25 et R18 ont des
+\code{x\$etapes} \code{identical()} hors l'étape \code{marge}~; R26 et
+R21, hors l'étape \code{marge}, hors \code{effet\_structure\_valeur} et
+\code{effet\_structure\_valeur\_ages} et hors l'écho de
+\code{effet\_structure} et des paramètres \code{structure\_*}~; R27 et
+R23 ont les six premiers éléments de \code{x\$table} \code{identical()}
+(marge neutre), et les lignes d'état \code{imprimee} de
+\code{etapes/comparaison/resultat/qx} de R27, sous les deux lectures,
+sont \code{identical()} à la ligne de R23 de même clé. Raison~: dans R25
+et R26, la marge suit \code{table\_unique}, et aucune étape ultérieure ne
+lit la table après marge (la validation lit la table lissée). Créations
+et régénération~: ci-dessous, «~Batterie, production et commit~».\par}
 
 \subsubsection*{Format des fichiers}
 
@@ -2785,13 +2849,15 @@ produite hors de la CI.
     nulles, de même signe, sont égales à la tolérance $\tau$ de la grandeur
     si $|a - b| \le \tau \max(|a|, |b|)$~; tout autre cas est un écart.
     Cette règle, symétrique et relative, est propre aux références~;
-    \code{proche()} reste celle des tests unitaires. Les éléments de onze
+    \code{proche()} reste celle des tests unitaires. Les éléments de treize
     chemins de différences et de transformées de différences, déclarés
     dans \code{ECHELLES\_ABSOLUES}, en
     sont exceptés~: ils relèvent d'une \emph{classe absolue à une échelle
     déclarée} («~Règle absolue à une échelle déclarée~», ci-dessous~; ADR
-    0009, annotation du 26/11/2026, (b), annotation du 29/11/2026, (b), et
-    troisième annotation du 02/12/2026, (c)).
+    0009, annotation du 26/11/2026, (b), annotation du 29/11/2026, (b),
+    troisième annotation du 02/12/2026, (c), et annotation du 11/12/2026,
+    qui porte ces chemins de onze à treize~; nombre inchangé par la branche
+    de la marge, annotation du 13/12/2026, (d)).
 \end{enumerate}
 
 \noindent
@@ -2911,7 +2977,7 @@ avec R15 à R17, la portent à 191, et les cinq clés de l'écart minimal
 détectable (issue~\#218) à 196, et les 33 clés de la table finale et de
 l'étape \code{fermeture} (issue~\#430) à 229, les 21 clés de Kannisto~K2
 (issue~\#431) à 250, les 24 de la sensibilité (issue~\#432) à 274 et les
-17 de la procédure de type Coale-Kisker (issue~\#433) à 291, et les 50 de l'étape \code{table\_unique} (issues~\#450, \#491 et~\#484, références R21 et R22) à 341 (ci-dessous)~: 110 exactes, 40 à $10^{-14}$, 110 à $10^{-12}$, 13 à $10^{-10}$ et 68 \code{optimisation} depuis le reclassement de treize clés par l'issue~\#509, huit de $10^{-14}$ à $10^{-12}$ et cinq de $10^{-12}$ à $10^{-10}$ (48, 107 et~8 avant lui), et de dix clés de $10^{-14}$ à $10^{-12}$ par l'issue~\#496 (58 et~97 avant ce dernier), dont, pour l'étape \code{table\_unique}, 10 exactes, 15 à $10^{-14}$, 19 à $10^{-12}$ et 6 \code{optimisation}, classes fixées sur l'avis d'\code{actuary} du 08/12/2026 avant la création des deux références, quinze clés d'exposition par âge passant de la classe provisoire $10^{-14}$ à $10^{-12}$ (ADR 0009, annotation du 08/12/2026, (b) à~(g)). Les 27 clés de l'étape \code{comparaison} (issue~\#524, références R23 et R24) portent ensuite le décompte à 368~: 127 exactes, 40 à $10^{-14}$, 118 à $10^{-12}$, 13 à $10^{-10}$ et 70 \code{optimisation}, dont, pour l'étape, 17 exactes (les sept paramètres déclarés et leurs échos dans la fiche, les $q$ de la table de comparaison, recopiés, décalés ou extremum sans arithmétique, et le taux déclaré recopié), 2 \code{optimisation} (\code{qx\_experience}, copie de \code{table/valeurs/qx}, qui prend la classe de sa source, et \code{qx/ecart}, jugée par la règle absolue) et 8 à $10^{-12}$ (facteurs, survie au dernier âge à valeur, rapport des facteurs, espérances de vie, et \code{ecarts/ecart}, jugée par la règle absolue), classes du plan d'\code{actuary-approfondi} de l'étape~(R) de B58, fixées avant la création des deux références, sur des écarts mesurés sous vingt-trois permutations des lignes de l'entrée de R23 et de R24 (marges de 95 à 108 pour six des sept clés à $10^{-12}$ jugées en relatif~; \code{facteurs/survie\_derniere}, nulle pour une table fermée, sans écart sous R23 et de marge 27 sous R24~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; ADR 0009, annotation du 11/12/2026, (b) et~(j)). \textbf{Écart au précédent de la fermeture} (décision M899~; même annotation, (c)). Les facteurs et espérances de vie de la sensibilité de la fermeture (\code{fermeture/resultat/sensibilite/valeur}) sont en classe \code{optimisation}, par la règle «~grandeur calculée sur une table lissée~»~; les sept clés de facteurs, d'espérances, de survie et de rapport de la comparaison s'en écartent, à $10^{-12}$~: la marge mesurée est d'environ 100 à cette classe (de 95 à 108, sauf \code{survie\_derniere}, sans écart sous R23 et de marge 27 sous R24~; ADR 0009, annotation du 11/12/2026, (b)~3)~; $10^{-3}$ sur un facteur de rente laisserait passer en silence un changement de 0,1~\%~; et la classe \code{optimisation} de \code{table/valeurs/qx} tient à l'optimisation qui la produit, non aux sommes finies d'ordre fixé calculées en aval par \code{facteur\_rente()}. La règle «~jamais plus stricte que \code{table/valeurs/qx}~» (ADR 0020, point~16.5) porte sur les recopies de $q$, que \code{qx\_experience} respecte~; elle n'est pas étendue aux grandeurs dérivées, et le précédent de la fermeture n'est pas rouvert. \textbf{Condition de réexamen}~: tout nouveau plan qui compare une table produite par une optimisation itérative (critère LAML, méthode \code{wh\_poisson}~; tables de R16 et R17) remesure ces sept clés avant sa création. Restent en \code{double}~: l'exposition, même en jours
+17 de la procédure de type Coale-Kisker (issue~\#433) à 291, et les 50 de l'étape \code{table\_unique} (issues~\#450, \#491 et~\#484, références R21 et R22) à 341 (ci-dessous)~: 110 exactes, 40 à $10^{-14}$, 110 à $10^{-12}$, 13 à $10^{-10}$ et 68 \code{optimisation} depuis le reclassement de treize clés par l'issue~\#509, huit de $10^{-14}$ à $10^{-12}$ et cinq de $10^{-12}$ à $10^{-10}$ (48, 107 et~8 avant lui), et de dix clés de $10^{-14}$ à $10^{-12}$ par l'issue~\#496 (58 et~97 avant ce dernier), dont, pour l'étape \code{table\_unique}, 10 exactes, 15 à $10^{-14}$, 19 à $10^{-12}$ et 6 \code{optimisation}, classes fixées sur l'avis d'\code{actuary} du 08/12/2026 avant la création des deux références, quinze clés d'exposition par âge passant de la classe provisoire $10^{-14}$ à $10^{-12}$ (ADR 0009, annotation du 08/12/2026, (b) à~(g)). Les 27 clés de l'étape \code{comparaison} (issue~\#524, références R23 et R24) portent ensuite le décompte à 368~: 127 exactes, 40 à $10^{-14}$, 118 à $10^{-12}$, 13 à $10^{-10}$ et 70 \code{optimisation}, dont, pour l'étape, 17 exactes (les sept paramètres déclarés et leurs échos dans la fiche, les $q$ de la table de comparaison, recopiés, décalés ou extremum sans arithmétique, et le taux déclaré recopié), 2 \code{optimisation} (\code{qx\_experience}, copie de \code{table/valeurs/qx}, qui prend la classe de sa source, et \code{qx/ecart}, jugée par la règle absolue) et 8 à $10^{-12}$ (facteurs, survie au dernier âge à valeur, rapport des facteurs, espérances de vie, et \code{ecarts/ecart}, jugée par la règle absolue), classes du plan d'\code{actuary-approfondi} de l'étape~(R) de B58, fixées avant la création des deux références, sur des écarts mesurés sous vingt-trois permutations des lignes de l'entrée de R23 et de R24 (marges de 95 à 108 pour six des sept clés à $10^{-12}$ jugées en relatif~; \code{facteurs/survie\_derniere}, nulle pour une table fermée, sans écart sous R23 et de marge 27 sous R24~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; ADR 0009, annotation du 11/12/2026, (b) et~(j)). \textbf{Écart au précédent de la fermeture} (décision M899~; même annotation, (c)). Les facteurs et espérances de vie de la sensibilité de la fermeture (\code{fermeture/resultat/sensibilite/valeur}) sont en classe \code{optimisation}, par la règle «~grandeur calculée sur une table lissée~»~; les sept clés de facteurs, d'espérances, de survie et de rapport de la comparaison s'en écartent, à $10^{-12}$~: la marge mesurée est d'environ 100 à cette classe (de 95 à 108, sauf \code{survie\_derniere}, sans écart sous R23 et de marge 27 sous R24~; ADR 0009, annotation du 11/12/2026, (b)~3)~; $10^{-3}$ sur un facteur de rente laisserait passer en silence un changement de 0,1~\%~; et la classe \code{optimisation} de \code{table/valeurs/qx} tient à l'optimisation qui la produit, non aux sommes finies d'ordre fixé calculées en aval par \code{facteur\_rente()}. La règle «~jamais plus stricte que \code{table/valeurs/qx}~» (ADR 0020, point~16.5) porte sur les recopies de $q$, que \code{qx\_experience} respecte~; elle n'est pas étendue aux grandeurs dérivées, et le précédent de la fermeture n'est pas rouvert. \textbf{Condition de réexamen}~: tout nouveau plan qui compare une table produite par une optimisation itérative (critère LAML, méthode \code{wh\_poisson}~; tables de R16 et R17) remesure ces sept clés avant sa création. \textbf{Clés de la branche de la marge} (issues~\#530, \#529 et~\#485~; ADR 0009, annotation du 13/12/2026, (c) à~(f)). Six clés \code{table\_unique/resultat/effet\_structure\_attendus/} et \code{\_ages/} (\code{attendus\_unique}, \code{attendus\_par\_sexe}, \code{rapport\_attendus}), posées en classe \code{optimisation} à titre provisoire avec l'effet de structure, ont d'abord porté le décompte à 374 (76 \code{optimisation})~; soixante-neuf clés nouvelles, aucune retirée, et sept reclassements le portent à \textbf{443}~: 157 exactes, 41 à $10^{-14}$, 147 à $10^{-12}$, 21 à $10^{-10}$ et 77 \code{optimisation}. Les soixante-neuf, classées a priori par famille d'opérations sur l'avis d'\code{actuary}, puis confirmées par la règle des dix fois (mode \code{b59} du script hors CI \code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R}~: vingt-trois permutations des lignes de l'entrée de R21 et des plans de R25 à R27, et perturbations à un ulp des effectifs déclarés, des facteurs~$k$ et des $q$ imprimés~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; mode rejoué par \code{docwriter} le 13/12/2026 sur \code{f72f53b}, R~4.3.3, LAPACK 3.12.0~: 10~tests, 0~échec, plus petite marge des clés mesurées 14,4, pour \code{marge/}\allowbreak\code{resultat/}\allowbreak\code{valeurs\_marge/}\allowbreak\code{esperance\_vie\_abregee\_avant}), sont~: 31 exactes (paramètres déclarés et leurs échos dans la fiche et dans les paramètres restitués, dont, sous \code{structure\_declaree}, les quatre échos \code{table\_unique/}\allowbreak\code{parametres/}\allowbreak\code{structure\_*} ajoutés par l'écho des paramètres effectifs~; effectifs et taux recopiés ou sommés~; facteur de marge recopié, dans \code{x\$table} et dans l'étape~; force terminale et $q$ imprimé recopiés de la fermeture d'une table de comparaison), 1 à $10^{-14}$ (part déclarée des hommes, quotient d'effectifs déclarés), 28 à $10^{-12}$ (facteurs de rente, valeurs pondérées, rapports et survies au dernier âge de l'effet de structure~; paramètres ajustés en forme close de Kannisto~K1, $q$ de raccordement, discontinuité et survie de la loi des fermetures de comparaison~; espérances et facteurs avant la marge, facteurs après, rapports, survies au dernier âge et écarts après~$-$~avant de la marge), 2 à $10^{-10}$ (espérances de vie après la marge) et 7 \code{optimisation} (part implicite des hommes de l'effet de structure, $q$ avant et après la marge, et survies de la zone fermée et jusqu'au premier âge porté à~1, qui gardent la classe de leur source). Les sept reclassements~: les six clés des attendus de l'effet de structure, de \code{optimisation} à $10^{-10}$ (fonctions des $q$ de la table unique et des tables par sexe~; marge d'au moins 203 à $10^{-10}$, de 2,03 seulement à $10^{-12}$, même mesure)~; et \code{comparaison/}\allowbreak\code{resultat/}\allowbreak\code{qx/}\allowbreak\code{qx\_comparaison}, d'exacte à $10^{-12}$ (question Q-A1 de l'audit structurel, avis d'\code{actuary}), parce que, sous la lecture fermée, elle porte des $q$ calculés par la loi de fermeture~; ses lignes recopiées (état \code{imprimee} sous les deux lectures, et lignes de conjonction, extremum recopié de sa ligne source) restent exactes par une \textbf{garde de structure}, \code{garde\_qx\_imprimes} (\code{tests/reference/outils\_reference.R}), exercée sur R23, R24 et R27 par \code{tests/test\_reproductibilite.R} et sur deux témoins unitaires~: quand un même chemin mêle recopies et calculs, la classe suit les calculs et l'exactitude des recopies est gardée par un test, jamais par la classe (forme posée en précédent par l'annotation, (c)). \textbf{Conditions de remesure de la marge} (même annotation, (e)). Les classes des deux espérances après la marge ($10^{-10}$) et des trois écarts après~$-$~avant ($10^{-12}$ relative) sont des constats de mesure sur les plans R21 et R25 à R27, non des bornes~; un plan est remesuré par le mode \code{b59} avant la création de sa référence si l'une de ses tables a un $k \ne 1$ hors des couples (échelle, $k$) mesurés, (\code{qx}, $1{,}2$) et (\code{intensite}, $0{,}9$), et de leurs voisins à un ulp (un $k$ égal à~1 à quelques ulp près n'est pas mesuré), ou si, à un âge où $q' \ne q$, $q' < 1$ et $1 - q' < 2{,}9 \cdot 10^{-3}$, seuil qui majore le plus petit écart à~1 de ces âges dans R25 ($2{,}87 \cdot 10^{-3}$, table~F~; dans R26, au moins 0,50~; \emph{constat de mesure}, \code{construire\_table()} sur les deux plans, R~4.3.3, hors plateforme de référence)~; les tables à $k = 1$ en sont exemptes, $q' = q$ au bit près par construction (\code{appliquer\_marge()}). \textbf{Piste ouverte}~: la règle absolue à une échelle déclarée n'est pas déclarable pour les trois écarts de la marge, leur échelle sœur valant~0 au dernier âge d'une table fermée, ce que l'invariant~(viii) de la fonction \code{echelle\_de} de \code{tests/reference/outils\_reference.R} interdit~; admettre une échelle nulle là où la comparaison est exacte toucherait le critère de non-régression et fait l'objet de l'issue~\#542, non décidée~; d'ici là, ces trois clés restent en $10^{-12}$ relative (annotation, (f)). Restent en \code{double}~: l'exposition, même en jours
 entiers~; les attendus et leurs bornes~; les bornes de fluctuation
 exactes, quantiles à valeurs entières~; la colonne hétérogène
 \code{validation/resultat/statistiques/valeur}~; les échos de paramètres,
@@ -3129,8 +3195,9 @@ $10^{-12}$ (mesure rejouée par \code{docwriter} le 10/12/2026 sur
 \emph{constat de mesure}~; ADR 0009, troisième annotation du 09/12/2026,
 (a) et~(d) à~(h)).
 \textbf{Décompte des clés avant l'étape \code{table\_unique}} (le
-décompte courant, 368 clés, est donné plus haut, ainsi que celui de 341
-clés qui précède l'étape \code{comparaison})~:
+décompte courant, 443 clés, est donné plus haut, ainsi que ceux de 368
+clés, qui précède la branche de la marge, et de 341 clés, qui précède
+l'étape \code{comparaison})~:
 291 clés depuis le reclassement de la décision M671, dont 100 exactes, 43
 à $10^{-14}$, 78 à $10^{-12}$, 8 à $10^{-10}$ et 62 \code{optimisation},
 au lieu de 291 avant lui (100, 44, 77, 8 et~62), dont 17 de la procédure
@@ -3170,11 +3237,11 @@ groupe par étape, «~les quatre bornes~» désignant \code{borne\_inf\_exacte},
 \textcolor{financeblue}{\textbf{Grandeurs}} &
 \textcolor{financeblue}{\textbf{Justification}} \\
 \endhead
-exacte & \code{donnees/}~: \code{diagnostics/releves/poids\_exclusions/evenements} (sommes d'entiers, R13~; seule exception à la règle des dénombrements, issue~\#199)~; \code{exposition/}~: \code{resultat/exposition/exposition\_jours}, \code{diagnostics/exposition\_jours}, \code{diagnostics/exposition\_imputee\_jours} (somme de différences de jours entiers, R14), \code{parametres/delai\_declaration}~; \code{brut/}~: \code{parametres/niveau}, \code{parametres/tolerance\_effectif}, \code{niveau}~; \code{positionnement/}~: \code{plage\_ages} et \code{niveau} (paramètres et écho du plan), \code{resultat/cellules/qx\_table} et \code{resultat/table\_positionnee/qx\_reference}~; \code{homogeneite/}~: \code{plage\_ages}, \code{tranches\_age} et \code{replications} (paramètres et écho du plan), \code{resultat/monte\_carlo/replications} et, recopies des constantes du package (issue~\#218), \code{parametres/} \code{niveau\_ecart\_minimal}, \code{puissance\_ecart\_minimal} et \code{seuil\_ecart\_minimal}~; \code{validation/}~: \code{plage\_ages}, \code{tranches\_age}, \code{niveau}, \code{replications} (paramètres et écho du plan), \code{parametres/n\_max\_wilcoxon\_exact}, \code{parametres/n\_max\_runs\_exact}, \code{resultat/cellules/qx\_table} et \code{resultat/monte\_carlo/replications}~; \code{importance\_exclusions/}~: \code{niveau} (paramètre et écho du plan), \code{resultat/retraits/exposition\_jours\_retiree}, \code{resultat/cellules\_niveau\_a} et \code{\_b/exposition\_jours\_retiree}~; \code{fiche/}~: \code{plan/delai\_declaration}, \code{hypotheses\_brut/niveau}, \code{hypotheses\_brut/tolerance\_effectif}~; \code{lissage/}~: \code{plage\_ages}, \code{ordre\_difference}, \code{niveau}, \code{parametre\_lissage} et \code{intervalle\_lissage} (paramètres et écho du plan), \code{parametres/constantes/valeur}~; \code{coherence\_regularite/}~: \code{plage\_ages} et \code{ordres} (paramètres et écho du plan), \code{resultat/regularite/ordre}, \code{resultat/ages/qx}, \code{resultat/ordre\_segments/g\_superieure} et \code{g\_inferieure} (recopies de \code{qx}, lignes des natures \code{finale} et \code{unique} comprises)~; \code{table/sorties/pas}~; \code{fermeture/}~: \code{niveau}, \code{age\_raccordement}, \code{age\_fin\_table}, \code{age\_min\_ajustement}, \code{age\_max\_ajustement} (paramètres et écho du plan), \code{parametres/plage\_table\_construite} (issue~\#430, R18), \code{ages\_sensibilite}, \code{taux\_techniques}, \code{variantes\_age\_fin\_table}, \code{variante\_age\_raccordement}, \code{variante\_age\_fin\_table}, \code{variante\_age\_min\_ajustement}, \code{variante\_age\_max\_ajustement} (paramètres et écho du plan), \code{resultat/sensibilite/taux} (recopie des taux déclarés~; issue~\#432, R18 et R19), \code{age\_terminal}, \code{force\_terminale}, \code{decalage\_debut\_fenetre\_pente}, \code{decalage\_fin\_fenetre\_pente} (paramètres et écho du plan), \code{resultat/segments/force\_terminale} (valeur déclarée recopiée) et \code{resultat/segments/centre\_fenetre\_pente} ($(l + u + 1)/2$, demi-entier exact~; procédure de type Coale-Kisker, issue~\#433, R20)~; \code{table\_unique/}~: \code{poids\_hommes}, \code{age\_depart}, \code{effectif\_depart} et \code{niveau} (paramètres et écho du plan), \code{resultat/tables/poids\_hommes} (poids déclaré recopié) et \code{resultat/tables/ecart\_relatif\_max\_arrondi} (nul par construction sous l'arrondi \code{aucun}~; issues~\#450 et~\#484, R21 et R22)~; \code{comparaison/}~: \code{parametres/} et écho du plan \code{ages\_tarif}, \code{taux\_tarif}, \code{annees\_effet}, \code{ages\_provisions}, \code{taux\_provisions}, \code{annees\_inventaire} et \code{durees}, \code{resultat/qx/qx\_comparaison} ($q$ lus, décalés, ou extremum de la conjonction~: aucune arithmétique) et \code{resultat/}\allowbreak\code{facteurs/taux}, \code{resultat/ecarts/taux} (taux déclaré recopié~; issue~\#524, R23 et R24) & doubles à valeur entière ou déclarée, ou recopiée sans opération d'une table reçue (\code{qx\_table}, \code{qx\_reference})~: aucun bruit possible \\
-$10^{-14}$ & \code{donnees/diagnostics/releves/poids\_exclusions/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (sommes de valeurs reçues, R13)~; \code{exposition/resultat/exposition/exposition\_initiale} (déclarée, sommée par cellule, R13)~; \code{brut/resultat/}~: \code{kaplan\_meier\_sauts/age\_exact}, \code{kaplan\_meier\_sauts/}\allowbreak\code{variance\_log\_survie\_cellule}~; \code{positionnement/diagnostics/exposition\_hors\_plage}~; \code{homogeneite/}~: \code{resultat/segments/} \code{exposition\_centrale}, \code{attendus} et \code{rapport\_observes\_attendus}, \code{diagnostics/exposition\_hors\_plage}~; \code{validation/diagnostics/exposition\_hors\_plage}~; \code{importance\_exclusions/resultat/}~: \code{retraits/exposition\_centrale\_retiree}, \code{cellules\_niveau\_a} et \code{\_b/} \code{exposition\_centrale\_retiree}, \code{smr\_comparateur\_1/} \code{rapport\_variance} et \code{exposition\_centrale\_sans\_exposition\_retenue}, \code{smr\_comparateur\_2/exposition\_centrale\_hors\_plage}~; \code{lissage/diagnostics/}~: \code{exposition\_centrale\_hors\_plage} et \code{exposition\_initiale\_hors\_plage}~; \code{coherence\_regularite/resultat/}~: \code{ages/delta1}, \code{ages/delta2} et \code{ordre\_segments/ecart} (classe de complétude~: leurs éléments sont jugés par la règle absolue, classe \code{abs\_1e-12}~; lignes des natures \code{finale} et \code{unique} comprises)~; \code{fermeture/resultat/}~: \code{segments/exposition\_au\_dela\_fin\_table}, \code{observations\_ages/exposition\_initiale} (expositions sommées, issue~\#430), \code{segments/exposition\_ajustement} (exposition centrale sommée sur la plage d'ajustement de Kannisto~K2, issue~\#431, R19)~; \code{table\_unique/resultat/}~: \code{part\_observee/part\_hommes\_evenements} et, sous \code{structure\_sexe/}, \code{structure\_sexe\_age/} et \code{structure\_sexe\_globale/}, \code{part\_hommes\_evenements} et \code{part\_non\_renseigne\_evenements} (quotients de décomptes entiers), \code{structure\_sexe\_globale/} \code{exposition\_centrale\_hommes}, \code{\_femmes}, \code{\_non\_renseigne}, \code{exposition\_centrale}, \code{part\_hommes\_exposition\_centrale} et \code{part\_non\_renseigne\_exposition\_centrale} (sommes et parts globales), \code{informativite\_sexe/} \code{exposition\_centrale\_non\_renseigne} et \code{exposition\_centrale\_hors\_comparateur} (issues~\#450, \#491 et~\#484, R21 et R22) & arithmétique IEEE de base, ordre des opérations fixé par le code, sauf pour les sommes dont l'ordre des additions suit celui des lignes reçues (\code{rowsum()} par cellule, \code{sum()} des poids des exclusions) et pour les grandeurs qui en dérivent (recopies, sommes sur les âges ou les segments, parts, attendus)~: identiques au bit près à l'ordre nominal, elles n'ont sous permutation des lignes aucune borne démontrée à $10^{-14}$ au-delà de 46~termes par somme~; leur classe y repose sur des constats de mesure d'étendue inégale selon les plans (script commité pour une partie, mesures exploratoires hors dépôt pour d'autres), et sur aucun pour les trois sommes de la recette \code{agregats}, qu'aucune référence n'exerce (une ligne par cellule, aucune exclusion dans R13 et R17)~; dans les sept plans du mode \code{497}, aucune des 34~clés de cette ligne qui y figurent n'a de marge relative inférieure à~10 depuis le reclassement de l'issue~\#509 (au moins 10,9)~; quatre des clés de la liste du script y sont non exercées, de même que \code{fermeture/}\allowbreak\code{resultat/}\allowbreak\code{segments/}\allowbreak\code{exposition\_au\_}\allowbreak\code{dela\_fin\_table}, hors de cette liste, nulle dans R21, R18 et R19, et les trois clés de \code{coherence\_regularite}, jugées par la règle absolue, n'y ont pas de marge relative~; les six autres clés de la ligne n'y figurent pas et ne sont pas mesurées par ce mode (\emph{constat de mesure}~; paragraphe qui précède le tableau) \\
-$10^{-12}$ & \code{exposition/resultat/exposition/}~: \code{exposition\_centrale}, \code{complement\_initial\_cellule} et \code{complement\_initial\_fenetre} (sommes par cellule, et leurs recopies et quotients ci-dessous, reclassés de $10^{-14}$, issue~\#496)~; \code{brut/resultat/}~: \code{poisson/exposition\_centrale}, \code{poisson/taux}, \code{binomial/exposition\_initiale} et \code{binomial/taux} (issue~\#496), \code{poisson/} les quatre bornes, \code{probabilite} et ses quatre bornes (\code{probabilite\_borne\_\ldots}), \code{binomial/} les quatre bornes, \code{kaplan\_meier/} \code{taux}, \code{variance}, \code{borne\_inf\_asymptotique} et \code{borne\_sup\_asymptotique}, \code{kaplan\_meier\_sauts/survie\_cellule}~; \code{positionnement/resultat/}~: \code{smr/} \code{attendus}, \code{smr} et les quatre bornes, \code{cellules/} \code{exposition\_centrale} (recopie de la clé de la validation, issue~\#509), \code{taux\_table} et \code{attendus}, \code{table\_positionnee/} \code{qx} et les quatre bornes~; \code{homogeneite/resultat/tests/}~: \code{p\_monte\_carlo} et \code{erreur\_monte\_carlo}~; \code{validation/resultat/}~: \code{cellules/} \code{exposition\_centrale} et \code{taux\_brut} (issue~\#496), \code{smr\_positionnement} et \code{taux\_positionne} (présentes sous la seule relation \code{positionnee}), \code{probabilite\_brute}, \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance}, \code{fluctuation\_inf\_exacte}, \code{fluctuation\_sup\_exacte}, \code{fluctuation\_inf\_asymptotique} et \code{fluctuation\_sup\_asymptotique}, \code{sous\_groupes/} \code{attendus}, \code{smr}, \code{borne\_inf\_exacte}, \code{borne\_sup\_exacte}, \code{p\_inferieure}, \code{p\_superieure}, \code{p\_centrale}, \code{p\_inferieure\_asymptotique}, \code{p\_superieure\_asymptotique} et \code{p\_centrale\_asymptotique} (approximation normale par \code{pnorm}, issue~\#178~; \code{NA} dans R8 à R10, donc exercées par les seuls tests unitaires), tous les éléments de \code{cellules/} \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance} et \code{fluctuation\_inf\_asymptotique} étant jugés par la règle absolue (classe \code{abs\_1e-10}~; issue~\#385)~; \code{importance\_exclusions/resultat/}~: \code{smr\_comparateur\_1/} et \code{smr\_comparateur\_2/} \code{attendus}, \code{smr} et les quatre bornes, \code{smr\_comparateur\_2/} \code{attendus\_conserves} et \code{smr\_conserves}, \code{cellules\_niveau\_a} et \code{\_b/} \code{exposition\_centrale\_conservee}, \code{taux\_conserves} et \code{attendus\_comparateur\_1} (sommes par cellule, issue~\#509)~; \code{lissage/resultat/}~: \code{table\_lissee/poids} (issue~\#496), \code{segments/critere} (sous~(a) seule, jamais itéré)~; \code{validation/parametres/ddl\_effectifs/}~: \code{ddl\_effectifs} et \code{ddl\_effectifs\_retenus} (option~($\delta$), ci-dessous)~; \code{fermeture/resultat/}~: \code{ajustement\_ages/exposition\_centrale} (exposition centrale sommée par âge de la plage d'ajustement, reclassée de $10^{-14}$ après mesure sous permutation des lignes de l'entrée de R19), \code{observations\_ages/exposition\_centrale} (copie, dans les plans mesurés, de \code{exposition/}\allowbreak\code{resultat/}\allowbreak\code{exposition/}\allowbreak\code{exposition\_centrale}, dont elle prend la classe~; issue~\#509), \code{segments/depart\_ln\_b} et \code{depart\_c} (départ de Kannisto~K2, forme close sur des sommes~; issue~\#431, R19)~; \code{table\_unique/resultat/}~: \code{part\_observee/} \code{exposition\_centrale\_hommes}, \code{exposition\_centrale} et \code{part\_hommes\_exposition\_centrale}, et, sous \code{structure\_sexe/} et \code{structure\_sexe\_age/}, \code{exposition\_centrale\_hommes}, \code{\_femmes}, \code{\_non\_renseigne}, \code{exposition\_centrale}, \code{part\_hommes\_exposition\_centrale} et \code{part\_non\_renseigne\_exposition\_centrale} (sommes d'exposition par âge et leurs rapports, reclassés de $10^{-14}$~: marges de 1,8 à 3,3 seulement à $10^{-14}$ sous vingt-trois permutations des lignes de R21 et R22, \emph{constat de mesure} hors plateforme de référence, rapporté par l'ADR 0009, annotation du 08/12/2026, (e)~; marges à $10^{-12}$ d'au moins 197 par le mode \code{497}, paragraphe qui précède le tableau), \code{informativite\_sexe/} \code{attendus}, \code{rapport\_oa}, \code{borne\_inf} et \code{borne\_sup} (\code{qgamma}~; issues~\#450, \#491 et~\#484, R21 et R22)~; \code{comparaison/resultat/}~: \code{facteurs/} \code{facteur} et \code{survie\_derniere}, \code{ecarts/} \code{facteur\_experience}, \code{facteur\_comparaison}, \code{rapport} et \code{ecart} (ce dernier jugé par la règle absolue, tableau~\ref{tab:echelles-absolues}), \code{esperances/} \code{esperance\_vie\_abregee} et \code{esperance\_vie\_complete} (sommes finies d'ordre fixé de \code{facteur\_rente()}~; décision M899, écart au précédent de la fermeture, paragraphe qui précède le tableau~; issue~\#524, R23 et R24) & sommes d'un grand nombre de termes dont l'ordre suit celui des lignes reçues (\code{rowsum()} par cellule), et leurs recopies et quotients~: bruit du seul ordre des additions IEEE, classe fixée par la règle des dix fois sur un constat de mesure sous permutation des lignes, non par une borne démontrée (paragraphe qui précède le tableau)~; fonctions spéciales (\code{qgamma}, \code{qbeta}) et fonctions mathématiques de la bibliothèque du système (\code{exp}, \code{log}, \code{log1p}, \code{expm1}), dont la variante peut dépendre du processeur (sans écart mesuré sur trois modèles munis de FMA, non mesurée sans FMA~; ADR 0009, annotation du 19/10/2026, conséquence 3)~; pour les sept clés de \code{comparaison/} jugées en relatif, aucune somme ne suit l'ordre des lignes reçues~: l'écart est hérité des $q_x$ de la table finale (recopie de \code{table/valeurs/qx}, écart relatif au plus $9{,}1 \cdot 10^{-14}$ sous permutation des lignes de l'entrée de R23 et R24), puis propagé par des sommes finies d'ordre fixé (\code{cumsum()}, \code{sum()}) et par \code{exp}, \code{expm1} et \code{log1p} de \code{facteur\_rente()} (\emph{constat de mesure}~; ADR 0009, annotation du 11/12/2026, (b)~2 et~3) \\
-$10^{-10}$ & \code{homogeneite/resultat/}~: \code{tests/} \code{statistique}, \code{p\_asymptotique} et \code{p\_exacte} (issue~\#509), \code{segments/z}, \code{ecart\_minimal/} \code{theta\_80\_superieur} et \code{theta\_80\_inferieur} (issue~\#218)~; \code{coherence\_regularite/resultat/regularite/}~: \code{regularite}, \code{r\_estime} et \code{regularite\_r} (issue~\#243)~; \code{validation/resultat/}~: \code{cellules/} \code{taux\_table} et \code{attendus}, \code{statistiques/valeur} (sa ligne \code{smr}/\code{ecart} seule jugée par la règle absolue, classe \code{abs\_1e-10}~; issues~\#385 et~\#509)~; \code{lissage/resultat/segments/fidelite} (sous~(a) seule, jamais itérée~; issue~\#509) & pour \code{coherence\_}\allowbreak\code{regularite}~: agrégats ($S_z$, somme des carrés des différences d'ordre~$z$~; $r$ et $S^r$), non des différences élément par élément, donc sous la règle relative~; écarts relatifs mesurés sous permutation des lignes de l'entrée de R15 jusqu'à $9{,}65 \cdot 10^{-13}$ (vingt-trois permutations, \emph{constat de mesure}), que $10^{-12}$ ne couvrirait que 1,04~fois~: la règle «~dix fois l'écart maximal~» donne $10^{-10}$ (ADR 0009, annotation du 26/11/2026, (d)~1, sur la remesure d'\code{actuary-}\allowbreak\code{approfondi}). Pour \code{homogeneite}~: annulation dans $U = O - A$, différence de deux grandeurs proches (écart relatif de $U$ de l'ordre de $\varepsilon A / |U|$), puis $T = U^{\top}V^{-}U$ par élimination sans soustraction de $V$ réduite (depuis l'issue~\#334, section~\ref{sec:homogeneite}~; jusque-là, résolution d'un système linéaire par \code{solve()}, LAPACK de référence de la plateforme), $z = U/\sqrt{v}$, $v$ formée par sommes hors diagonale, et \code{pchisq()} (décision du mainteneur du 08/11/2026, sur avis d'\code{actuary}~; ADR 0009, seconde annotation du 08/11/2026, (a))~; $\theta_{80}$, racine par \code{uniroot()} en $u = \log\theta$ de $\lambda_s = \lambda_{80}$, $\lambda_s$ étant la même quantité que cette statistique appliquée à $\delta_s(\theta)$, calculée sans soustraction depuis le 19/11/2026 (section~\ref{sec:homogeneite}), reste dans sa classe, avec deux termes d'erreur, tous deux relatifs sur $\theta_{80}$~: (1)~l'erreur de résolution, au plus $(4|\log\theta| + 1)\,\varepsilon$, $\varepsilon$ = \code{.Machine\$double.eps} étant la tolérance de \code{uniroot()} (critère d'arrêt de \code{zeroin}, demi-largeur de l'encadrement au plus $2\varepsilon|u| + \mathrm{tol}/2$, lu dans les sources de R~4.3.3, fichier \code{src/}\allowbreak\code{library/}\allowbreak\code{stats/}\allowbreak\code{src/}\allowbreak\code{zeroin.c}~; la borne suppose l'arrêt sur ce critère et non au nombre maximal d'itérations de \code{uniroot()}~; dans ce dernier cas, la branche est à l'état \code{precision\_}\allowbreak\code{insuffisante}, sans signal ni avertissement, issue~\#339), soit au plus $9{,}1 \cdot 10^{-13}$ sur tout le domaine de la recherche ($|u| \le 1024$)~; (2)~la transmission de l'erreur de $\lambda_s$~: une erreur relative $\varepsilon$ de $\lambda_s$ se transmet à $\theta_{80}$ en $\varepsilon\,|\theta - 1|\,\bigl(1 + \pi(\theta - 1)\bigr)/(2\theta)$ à deux segments en strate unique ($\pi$, part de l'exposition centrale du segment dans la strate~; $\varepsilon\,|\theta - 1|/2$ au premier ordre), la résolution amortissant l'erreur (facteur inférieur à~1 pour toute valeur de $\pi$ dans $[0~; 1]$) si et seulement si $\theta_{80} \in \left]1/3~; 3\right[$, le maximum en $\pi$ étant atteint en $\pi = 1$ sur la branche~$+$ ($(\theta - 1)/2$) et en $\pi = 0$ sur la branche~$-$ ($(1 - \theta)/(2\theta)$)~; hors de cette plage, le facteur croît comme $\pi\theta/2$ quand $\theta \to \infty$ et comme $(1 - \pi)/(2\theta)$ quand $\theta \to 0$~; le calcul sans soustraction réduit l'erreur de $\lambda_s$, non ce facteur~: écart relatif des huit $\theta_{80}$ de R11 et R12 à une référence calculée en précision étendue (80 chiffres), $1{,}0 \cdot 10^{-15}$ au plus avant la correction et $1{,}4 \cdot 10^{-16}$ au plus après (remesure d'\code{actuary} du 20/11/2026 sur les références régénérées, $\lambda_{80}$ prise à sa valeur en double précision~; script hors dépôt, rapporté)~; réexamen si un plan de référence donne $\theta_{80}$ hors de $\left]1/3~; 3\right[$, si la tolérance de \code{uniroot()}, la variable de résolution ou la postcondition (\code{TOLERANCE\_}\allowbreak\code{ECART\_}\allowbreak\code{MINIMAL}) change, ou si un plan de référence porte un segment à l'état \code{precision\_}\allowbreak\code{insuffisante} (avis d'\code{actuary} du 19/11/2026~; ADR 0009, annotation du 19/11/2026, seconde annotation du 19/11/2026, et troisième annotation du 19/11/2026, point~(f)). Pour les cinq clés reclassées de $10^{-12}$ par l'issue~\#509~: marges de 5,87 à~9,23 seulement à $10^{-12}$ sous vingt-trois permutations des lignes de l'entrée des sept plans du mode \code{497} (\emph{constat de mesure} hors plateforme de référence), d'où $10^{-10}$ par la règle des dix fois (paragraphe qui précède le tableau)~; pour \code{p\_exacte}, conditionnement en $\pi = E_g / E_{\text{strate}}$, la différence $O - A$ n'intervenant que dans la frontière, tenue à \code{TOLERANCE\_}\allowbreak\code{RESIDU\_NUL}~$\times A_1$ près, non dans la valeur, donc sans annulation (avis d'\code{actuary} du 08/11/2026~; réexamen~: ADR 0009, troisième annotation du 09/12/2026, (i))~; $10^{-10}$ et non \code{optimisation} pour les chemins de la validation, par décision du mainteneur (M856 pour \code{cellules/} \code{taux\_table} et \code{attendus}~; M857 et M858 pour \code{statistiques/valeur}~; ADR 0009, troisième annotation du 09/12/2026, (b) et~(c)) \\
-\code{optimi}\allowbreak\code{sation} ($10^{-3}$) & \code{lissage/resultat/table\_lissee/}~: \code{qx}, \code{borne\_inf\_credibilite}, \code{borne\_sup\_credibilite}, \code{levier}~; \code{lissage/resultat/segments/}~: \code{parametre\_lissage}, \code{ddl\_effectifs}, \code{regularite}, \code{laml}, \code{deviance\_penalisee}, \code{residu\_conservation\_0}, \code{residu\_conservation\_1} (ces deux résidus~: classe de complétude, leurs éléments étant jugés par la règle absolue, classe \code{abs\_1e-10})~; \code{table/}~: \code{valeurs/qx} (classe la plus large des producteurs, par décision~: M652, R5), \code{valeurs/intensite} (jamais plus stricte que \code{qx}), \code{zone\_fermee/l\_fin\_sur\_l\_raccordement}~; \code{fermeture/resultat/}~: \code{segments/} \code{c\_estime}, \code{r2\_centre}, \code{q\_raccordement}, \code{q\_avant\_raccordement}, \code{discontinuite}, \code{ages\_fermes/qx}, \code{remplacement/} \code{qx\_construite}, \code{qx\_fermee}, \code{rapport}, \code{observations\_ages/} \code{attendus}, \code{rapport\_oa}, \code{observations\_groupes/} \code{attendus}, \code{rapport\_oa}, \code{borne\_inf}, \code{borne\_sup} (grandeurs calculées sur la table construite, lissée sous R18~; issue~\#430)~; Kannisto~K2 (issue~\#431, R19~; \code{c\_estime}, ci-dessus, porte aussi K2 et~K1)~: \code{table/intensite\_analytique/valeur} (jamais plus stricte que \code{ln\_b\_estime} et \code{c\_estime}), \code{fermeture/resultat/segments/} \code{ln\_b\_estime}, \code{erreur\_type\_ln\_b}, \code{erreur\_type\_c}, \code{covariance\_ln\_b\_c}, les quatre bornes des intervalles normaux des paramètres, \code{deviance}, \code{survie\_loi\_fin\_sur\_raccordement}, \code{fermeture/resultat/ajustement\_ages/} \code{force\_cellule} et ses deux bornes, \code{attendus}, \code{residu\_pearson}, \code{residu\_deviance} (grandeurs issues du Newton-Raphson de~K2)~; sensibilité (issue~\#432, R18 et R19)~: \code{fermeture/resultat/sensibilite\_variantes/} \code{c\_estime}, \code{ln\_b\_estime}, \code{l\_fin\_sur\_l\_raccordement}, \code{majorant\_reste\_relatif}, \code{fermeture/resultat/sensibilite/} \code{valeur}, \code{part\_zone\_fermee}, \code{valeur\_table\_finale}, \code{ecart\_relatif} et \code{ecart} (ce dernier~: classe de complétude, ses éléments étant jugés par la règle absolue, classe \code{abs\_1e-12}) (grandeurs calculées sur la table lissée et sur la fermeture ajustée)~; procédure de type Coale-Kisker (issue~\#433, R20)~: \code{fermeture/resultat/segments/} \code{force\_ancrage}, \code{force\_debut\_fenetre\_pente}, \code{force\_fin\_fenetre\_pente}, \code{pente\_pivot} et \code{courbure}, \code{fermeture/resultat/sensibilite\_variantes/} \code{pente\_pivot} et \code{courbure} (forces lues sur la table lissée et grandeurs qui en dérivent~; classe relative fragile pour \code{courbure} près de~0, cas quasi gompertzien, réserve de la spécification)~; table unique (issue~\#450, R21)~: \code{table\_unique/resultat/valeurs\_combinees/} \code{qx}, \code{qx\_sans\_arrondi}, \code{lx}, \code{lx\_avant\_arrondi} et \code{part\_hommes}, \code{table\_unique/resultat/tables\_par\_sexe/qx} (fonctions des $q$ de la table lissée et fermée~; les recopies de $q$ prennent la classe de leur source)~; comparaison (issue~\#524, R23 et R24)~: \code{comparaison/resultat/qx/} \code{qx\_experience} (recopie de \code{table/valeurs/qx}) et \code{ecart} (jugé par la règle absolue, tableau~\ref{tab:echelles-absolues}) & grandeurs issues d'un calcul itératif arrêté sur un critère ou d'une optimisation (Whittaker-Henderson~(b), $\hat\lambda$ argmax d'une LAML plate)~: une perturbation de l'ordre de l'arrondi déplace le point d'arrêt~; valeur fixée par mesure (ci-dessous~; ADR 0017, point~8~; ADR 0009, annotation du 12/11/2026) \\
+exacte & \code{donnees/}~: \code{diagnostics/releves/poids\_exclusions/evenements} (sommes d'entiers, R13~; seule exception à la règle des dénombrements, issue~\#199)~; \code{exposition/}~: \code{resultat/exposition/exposition\_jours}, \code{diagnostics/exposition\_jours}, \code{diagnostics/exposition\_imputee\_jours} (somme de différences de jours entiers, R14), \code{parametres/delai\_declaration}~; \code{brut/}~: \code{parametres/niveau}, \code{parametres/tolerance\_effectif}, \code{niveau}~; \code{positionnement/}~: \code{plage\_ages} et \code{niveau} (paramètres et écho du plan), \code{resultat/cellules/qx\_table} et \code{resultat/table\_positionnee/qx\_reference}~; \code{homogeneite/}~: \code{plage\_ages}, \code{tranches\_age} et \code{replications} (paramètres et écho du plan), \code{resultat/monte\_carlo/replications} et, recopies des constantes du package (issue~\#218), \code{parametres/} \code{niveau\_ecart\_minimal}, \code{puissance\_ecart\_minimal} et \code{seuil\_ecart\_minimal}~; \code{validation/}~: \code{plage\_ages}, \code{tranches\_age}, \code{niveau}, \code{replications} (paramètres et écho du plan), \code{parametres/n\_max\_wilcoxon\_exact}, \code{parametres/n\_max\_runs\_exact}, \code{resultat/cellules/qx\_table} et \code{resultat/monte\_carlo/replications}~; \code{importance\_exclusions/}~: \code{niveau} (paramètre et écho du plan), \code{resultat/retraits/exposition\_jours\_retiree}, \code{resultat/cellules\_niveau\_a} et \code{\_b/exposition\_jours\_retiree}~; \code{fiche/}~: \code{plan/delai\_declaration}, \code{hypotheses\_brut/niveau}, \code{hypotheses\_brut/tolerance\_effectif}~; \code{lissage/}~: \code{plage\_ages}, \code{ordre\_difference}, \code{niveau}, \code{parametre\_lissage} et \code{intervalle\_lissage} (paramètres et écho du plan), \code{parametres/constantes/valeur}~; \code{coherence\_regularite/}~: \code{plage\_ages} et \code{ordres} (paramètres et écho du plan), \code{resultat/regularite/ordre}, \code{resultat/ages/qx}, \code{resultat/ordre\_segments/g\_superieure} et \code{g\_inferieure} (recopies de \code{qx}, lignes des natures \code{finale} et \code{unique} comprises)~; \code{table/sorties/pas}~; \code{table/marge/facteur\_marge} (facteur déclaré recopié par table~; issue~\#530, R25 à R27)~; \code{fermeture/}~: \code{niveau}, \code{age\_raccordement}, \code{age\_fin\_table}, \code{age\_min\_ajustement}, \code{age\_max\_ajustement} (paramètres et écho du plan), \code{parametres/plage\_table\_construite} (issue~\#430, R18), \code{ages\_sensibilite}, \code{taux\_techniques}, \code{variantes\_age\_fin\_table}, \code{variante\_age\_raccordement}, \code{variante\_age\_fin\_table}, \code{variante\_age\_min\_ajustement}, \code{variante\_age\_max\_ajustement} (paramètres et écho du plan), \code{resultat/sensibilite/taux} (recopie des taux déclarés~; issue~\#432, R18 et R19), \code{age\_terminal}, \code{force\_terminale}, \code{decalage\_debut\_fenetre\_pente}, \code{decalage\_fin\_fenetre\_pente} (paramètres et écho du plan), \code{resultat/segments/force\_terminale} (valeur déclarée recopiée) et \code{resultat/segments/centre\_fenetre\_pente} ($(l + u + 1)/2$, demi-entier exact~; procédure de type Coale-Kisker, issue~\#433, R20)~; \code{table\_unique/}~: \code{poids\_hommes}, \code{age\_depart}, \code{effectif\_depart} et \code{niveau} (paramètres et écho du plan), \code{resultat/tables/poids\_hommes} (poids déclaré recopié) et \code{resultat/tables/ecart\_relatif\_max\_arrondi} (nul par construction sous l'arrondi \code{aucun}~; issues~\#450 et~\#484, R21 et R22), \code{structure\_age}, \code{structure\_effectif\_hommes}, \code{structure\_effectif\_femmes} et \code{structure\_taux} (paramètres, écho du plan et écho dans \code{parametres}), \code{resultat/effet\_structure\_valeur/} et \code{resultat/effet\_structure\_valeur\_ages/} \code{taux}, \code{effectif\_hommes} et \code{effectif\_femmes} (taux et effectifs déclarés recopiés ou sommés~; issue~\#485, R26)~; \code{marge/}~: \code{facteur} et \code{taux\_techniques} (paramètres et écho du plan), \code{resultat/tables/facteur\_marge} et \code{resultat/facteurs/taux} (recopies~; issue~\#530, R25 à R27)~; \code{comparaison/}~: \code{parametres/} et écho du plan \code{ages\_tarif}, \code{taux\_tarif}, \code{annees\_effet}, \code{ages\_provisions}, \code{taux\_provisions}, \code{annees\_inventaire} et \code{durees}, \code{resultat/}\allowbreak\code{facteurs/taux}, \code{resultat/ecarts/taux} (taux déclaré recopié~; issue~\#524, R23 et R24), \code{fermeture\_age\_raccordement}, \code{fermeture\_age\_fin\_table}, \code{fermeture\_age\_min\_ajustement} et \code{fermeture\_age\_max\_ajustement} (paramètres et écho du plan), \code{resultat/fermetures/} \code{force\_terminale} (valeur recopiée, sans élément fini sous Kannisto~K1) et \code{q\_avant\_raccordement} ($q$ imprimé recopié~; issue~\#529, R27) & doubles à valeur entière ou déclarée, ou recopiée sans opération d'une table reçue (\code{qx\_table}, \code{qx\_reference})~: aucun bruit possible \\
+$10^{-14}$ & \code{donnees/diagnostics/releves/poids\_exclusions/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (sommes de valeurs reçues, R13)~; \code{exposition/resultat/exposition/exposition\_initiale} (déclarée, sommée par cellule, R13)~; \code{brut/resultat/}~: \code{kaplan\_meier\_sauts/age\_exact}, \code{kaplan\_meier\_sauts/}\allowbreak\code{variance\_log\_survie\_cellule}~; \code{positionnement/diagnostics/exposition\_hors\_plage}~; \code{homogeneite/}~: \code{resultat/segments/} \code{exposition\_centrale}, \code{attendus} et \code{rapport\_observes\_attendus}, \code{diagnostics/exposition\_hors\_plage}~; \code{validation/diagnostics/exposition\_hors\_plage}~; \code{importance\_exclusions/resultat/}~: \code{retraits/exposition\_centrale\_retiree}, \code{cellules\_niveau\_a} et \code{\_b/} \code{exposition\_centrale\_retiree}, \code{smr\_comparateur\_1/} \code{rapport\_variance} et \code{exposition\_centrale\_sans\_exposition\_retenue}, \code{smr\_comparateur\_2/exposition\_centrale\_hors\_plage}~; \code{lissage/diagnostics/}~: \code{exposition\_centrale\_hors\_plage} et \code{exposition\_initiale\_hors\_plage}~; \code{coherence\_regularite/resultat/}~: \code{ages/delta1}, \code{ages/delta2} et \code{ordre\_segments/ecart} (classe de complétude~: leurs éléments sont jugés par la règle absolue, classe \code{abs\_1e-12}~; lignes des natures \code{finale} et \code{unique} comprises)~; \code{fermeture/resultat/}~: \code{segments/exposition\_au\_dela\_fin\_table}, \code{observations\_ages/exposition\_initiale} (expositions sommées, issue~\#430), \code{segments/exposition\_ajustement} (exposition centrale sommée sur la plage d'ajustement de Kannisto~K2, issue~\#431, R19)~; \code{table\_unique/resultat/}~: \code{part\_observee/part\_hommes\_evenements} et, sous \code{structure\_sexe/}, \code{structure\_sexe\_age/} et \code{structure\_sexe\_globale/}, \code{part\_hommes\_evenements} et \code{part\_non\_renseigne\_evenements} (quotients de décomptes entiers), \code{structure\_sexe\_globale/} \code{exposition\_centrale\_hommes}, \code{\_femmes}, \code{\_non\_renseigne}, \code{exposition\_centrale}, \code{part\_hommes\_exposition\_centrale} et \code{part\_non\_renseigne\_exposition\_centrale} (sommes et parts globales), \code{informativite\_sexe/} \code{exposition\_centrale\_non\_renseigne} et \code{exposition\_centrale\_hors\_comparateur} (issues~\#450, \#491 et~\#484, R21 et R22), \code{effet\_structure\_valeur\_ages/part\_hommes\_declaree} (quotient d'effectifs déclarés~; issue~\#485, R26) & arithmétique IEEE de base, ordre des opérations fixé par le code, sauf pour les sommes dont l'ordre des additions suit celui des lignes reçues (\code{rowsum()} par cellule, \code{sum()} des poids des exclusions) et pour les grandeurs qui en dérivent (recopies, sommes sur les âges ou les segments, parts, attendus)~: identiques au bit près à l'ordre nominal, elles n'ont sous permutation des lignes aucune borne démontrée à $10^{-14}$ au-delà de 46~termes par somme~; leur classe y repose sur des constats de mesure d'étendue inégale selon les plans (script commité pour une partie, mesures exploratoires hors dépôt pour d'autres), et sur aucun pour les trois sommes de la recette \code{agregats}, qu'aucune référence n'exerce (une ligne par cellule, aucune exclusion dans R13 et R17)~; dans les sept plans du mode \code{497}, aucune des 34~clés de cette ligne qui y figurent n'a de marge relative inférieure à~10 depuis le reclassement de l'issue~\#509 (au moins 10,9)~; quatre des clés de la liste du script y sont non exercées, de même que \code{fermeture/}\allowbreak\code{resultat/}\allowbreak\code{segments/}\allowbreak\code{exposition\_au\_}\allowbreak\code{dela\_fin\_table}, hors de cette liste, nulle dans R21, R18 et R19, et les trois clés de \code{coherence\_regularite}, jugées par la règle absolue, n'y ont pas de marge relative~; les six autres clés de la ligne n'y figurent pas et ne sont pas mesurées par ce mode (\emph{constat de mesure}~; paragraphe qui précède le tableau) \\
+$10^{-12}$ & \code{exposition/resultat/exposition/}~: \code{exposition\_centrale}, \code{complement\_initial\_cellule} et \code{complement\_initial\_fenetre} (sommes par cellule, et leurs recopies et quotients ci-dessous, reclassés de $10^{-14}$, issue~\#496)~; \code{brut/resultat/}~: \code{poisson/exposition\_centrale}, \code{poisson/taux}, \code{binomial/exposition\_initiale} et \code{binomial/taux} (issue~\#496), \code{poisson/} les quatre bornes, \code{probabilite} et ses quatre bornes (\code{probabilite\_borne\_\ldots}), \code{binomial/} les quatre bornes, \code{kaplan\_meier/} \code{taux}, \code{variance}, \code{borne\_inf\_asymptotique} et \code{borne\_sup\_asymptotique}, \code{kaplan\_meier\_sauts/survie\_cellule}~; \code{positionnement/resultat/}~: \code{smr/} \code{attendus}, \code{smr} et les quatre bornes, \code{cellules/} \code{exposition\_centrale} (recopie de la clé de la validation, issue~\#509), \code{taux\_table} et \code{attendus}, \code{table\_positionnee/} \code{qx} et les quatre bornes~; \code{homogeneite/resultat/tests/}~: \code{p\_monte\_carlo} et \code{erreur\_monte\_carlo}~; \code{validation/resultat/}~: \code{cellules/} \code{exposition\_centrale} et \code{taux\_brut} (issue~\#496), \code{smr\_positionnement} et \code{taux\_positionne} (présentes sous la seule relation \code{positionnee}), \code{probabilite\_brute}, \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance}, \code{fluctuation\_inf\_exacte}, \code{fluctuation\_sup\_exacte}, \code{fluctuation\_inf\_asymptotique} et \code{fluctuation\_sup\_asymptotique}, \code{sous\_groupes/} \code{attendus}, \code{smr}, \code{borne\_inf\_exacte}, \code{borne\_sup\_exacte}, \code{p\_inferieure}, \code{p\_superieure}, \code{p\_centrale}, \code{p\_inferieure\_asymptotique}, \code{p\_superieure\_asymptotique} et \code{p\_centrale\_asymptotique} (approximation normale par \code{pnorm}, issue~\#178~; \code{NA} dans R8 à R10, donc exercées par les seuls tests unitaires), tous les éléments de \code{cellules/} \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance} et \code{fluctuation\_inf\_asymptotique} étant jugés par la règle absolue (classe \code{abs\_1e-10}~; issue~\#385)~; \code{importance\_exclusions/resultat/}~: \code{smr\_comparateur\_1/} et \code{smr\_comparateur\_2/} \code{attendus}, \code{smr} et les quatre bornes, \code{smr\_comparateur\_2/} \code{attendus\_conserves} et \code{smr\_conserves}, \code{cellules\_niveau\_a} et \code{\_b/} \code{exposition\_centrale\_conservee}, \code{taux\_conserves} et \code{attendus\_comparateur\_1} (sommes par cellule, issue~\#509)~; \code{lissage/resultat/}~: \code{table\_lissee/poids} (issue~\#496), \code{segments/critere} (sous~(a) seule, jamais itéré)~; \code{validation/parametres/ddl\_effectifs/}~: \code{ddl\_effectifs} et \code{ddl\_effectifs\_retenus} (option~($\delta$), ci-dessous)~; \code{fermeture/resultat/}~: \code{ajustement\_ages/exposition\_centrale} (exposition centrale sommée par âge de la plage d'ajustement, reclassée de $10^{-14}$ après mesure sous permutation des lignes de l'entrée de R19), \code{observations\_ages/exposition\_centrale} (copie, dans les plans mesurés, de \code{exposition/}\allowbreak\code{resultat/}\allowbreak\code{exposition/}\allowbreak\code{exposition\_centrale}, dont elle prend la classe~; issue~\#509), \code{segments/depart\_ln\_b} et \code{depart\_c} (départ de Kannisto~K2, forme close sur des sommes~; issue~\#431, R19)~; \code{table\_unique/resultat/}~: \code{part\_observee/} \code{exposition\_centrale\_hommes}, \code{exposition\_centrale} et \code{part\_hommes\_exposition\_centrale}, et, sous \code{structure\_sexe/} et \code{structure\_sexe\_age/}, \code{exposition\_centrale\_hommes}, \code{\_femmes}, \code{\_non\_renseigne}, \code{exposition\_centrale}, \code{part\_hommes\_exposition\_centrale} et \code{part\_non\_renseigne\_exposition\_centrale} (sommes d'exposition par âge et leurs rapports, reclassés de $10^{-14}$~: marges de 1,8 à 3,3 seulement à $10^{-14}$ sous vingt-trois permutations des lignes de R21 et R22, \emph{constat de mesure} hors plateforme de référence, rapporté par l'ADR 0009, annotation du 08/12/2026, (e)~; marges à $10^{-12}$ d'au moins 197 par le mode \code{497}, paragraphe qui précède le tableau), \code{informativite\_sexe/} \code{attendus}, \code{rapport\_oa}, \code{borne\_inf} et \code{borne\_sup} (\code{qgamma}~; issues~\#450, \#491 et~\#484, R21 et R22)~; \code{comparaison/resultat/}~: \code{facteurs/} \code{facteur} et \code{survie\_derniere}, \code{ecarts/} \code{facteur\_experience}, \code{facteur\_comparaison}, \code{rapport} et \code{ecart} (ce dernier jugé par la règle absolue, tableau~\ref{tab:echelles-absolues}), \code{esperances/} \code{esperance\_vie\_abregee} et \code{esperance\_vie\_complete} (sommes finies d'ordre fixé de \code{facteur\_rente()}~; décision M899, écart au précédent de la fermeture, paragraphe qui précède le tableau~; issue~\#524, R23 et R24), \code{qx/qx\_comparaison} ($q$ calculés de la lecture fermée~; lignes recopiées gardées exactes par \code{garde\_qx\_imprimes}, paragraphe qui précède le tableau~; issue~\#529, Q-A1), \code{fermetures/} \code{ln\_b\_estime}, \code{c\_estime}, \code{q\_raccordement}, \code{discontinuite} et \code{survie\_loi\_fin\_sur\_raccordement} (Kannisto~K1 en forme close, sans itération) et \code{r2\_centre}, \code{pente\_pivot} et \code{courbure} (sans élément fini sous Kannisto~K1, classe de complétude~; issue~\#529, R27)~; \code{table\_unique/resultat/}~: \code{effet\_structure\_valeur/} \code{valeur\_unique}, \code{valeur\_par\_sexe} et \code{rapport}, \code{effet\_structure\_valeur\_ages/} \code{facteur\_unique}, \code{facteur\_hommes}, \code{facteur\_femmes}, \code{survie\_derniere\_unique}, \code{\_hommes}, \code{\_femmes} et \code{rapport} (facteurs de rente de \code{facteur\_rente()} et leurs sommes pondérées et rapports, décision M899~; issue~\#485, R26)~; \code{marge/resultat/}~: \code{valeurs\_marge/} \code{esperance\_vie\_abregee\_avant}, \code{esperance\_vie\_complete\_avant}, \code{survie\_derniere\_avant}, \code{survie\_derniere\_apres}, \code{ecart\_esperance\_vie\_abregee} et \code{ecart\_esperance\_vie\_complete}, \code{facteurs/} \code{facteur\_avant}, \code{facteur\_apres}, \code{rapport} et \code{ecart} (les trois écarts après~$-$~avant en règle relative, la règle absolue n'y étant pas déclarable, paragraphe qui précède le tableau~; issue~\#530, R25 à R27) & sommes d'un grand nombre de termes dont l'ordre suit celui des lignes reçues (\code{rowsum()} par cellule), et leurs recopies et quotients~: bruit du seul ordre des additions IEEE, classe fixée par la règle des dix fois sur un constat de mesure sous permutation des lignes, non par une borne démontrée (paragraphe qui précède le tableau)~; fonctions spéciales (\code{qgamma}, \code{qbeta}) et fonctions mathématiques de la bibliothèque du système (\code{exp}, \code{log}, \code{log1p}, \code{expm1}), dont la variante peut dépendre du processeur (sans écart mesuré sur trois modèles munis de FMA, non mesurée sans FMA~; ADR 0009, annotation du 19/10/2026, conséquence 3)~; pour les sept clés de \code{comparaison/} jugées en relatif, aucune somme ne suit l'ordre des lignes reçues~: l'écart est hérité des $q_x$ de la table finale (recopie de \code{table/valeurs/qx}, écart relatif au plus $9{,}1 \cdot 10^{-14}$ sous permutation des lignes de l'entrée de R23 et R24), puis propagé par des sommes finies d'ordre fixé (\code{cumsum()}, \code{sum()}) et par \code{exp}, \code{expm1} et \code{log1p} de \code{facteur\_rente()} (\emph{constat de mesure}~; ADR 0009, annotation du 11/12/2026, (b)~2 et~3) \\
+$10^{-10}$ & \code{homogeneite/resultat/}~: \code{tests/} \code{statistique}, \code{p\_asymptotique} et \code{p\_exacte} (issue~\#509), \code{segments/z}, \code{ecart\_minimal/} \code{theta\_80\_superieur} et \code{theta\_80\_inferieur} (issue~\#218)~; \code{coherence\_regularite/resultat/regularite/}~: \code{regularite}, \code{r\_estime} et \code{regularite\_r} (issue~\#243)~; \code{validation/resultat/}~: \code{cellules/} \code{taux\_table} et \code{attendus}, \code{statistiques/valeur} (sa ligne \code{smr}/\code{ecart} seule jugée par la règle absolue, classe \code{abs\_1e-10}~; issues~\#385 et~\#509)~; \code{lissage/resultat/segments/fidelite} (sous~(a) seule, jamais itérée~; issue~\#509)~; \code{table\_unique/resultat/}~: \code{effet\_structure\_attendus/} et \code{effet\_structure\_attendus\_ages/} \code{attendus\_unique}, \code{attendus\_par\_sexe} et \code{rapport\_attendus} (sommes d'exposition centrale pondérées par les intensités de la table unique et des tables par sexe, et leur rapport~; issue~\#485, R21 et R26)~; \code{marge/resultat/valeurs\_marge/} \code{esperance\_vie\_abregee\_apres} et \code{esperance\_vie\_complete\_apres} (issue~\#530, R25 à R27) & pour \code{coherence\_}\allowbreak\code{regularite}~: agrégats ($S_z$, somme des carrés des différences d'ordre~$z$~; $r$ et $S^r$), non des différences élément par élément, donc sous la règle relative~; écarts relatifs mesurés sous permutation des lignes de l'entrée de R15 jusqu'à $9{,}65 \cdot 10^{-13}$ (vingt-trois permutations, \emph{constat de mesure}), que $10^{-12}$ ne couvrirait que 1,04~fois~: la règle «~dix fois l'écart maximal~» donne $10^{-10}$ (ADR 0009, annotation du 26/11/2026, (d)~1, sur la remesure d'\code{actuary-}\allowbreak\code{approfondi}). Pour \code{homogeneite}~: annulation dans $U = O - A$, différence de deux grandeurs proches (écart relatif de $U$ de l'ordre de $\varepsilon A / |U|$), puis $T = U^{\top}V^{-}U$ par élimination sans soustraction de $V$ réduite (depuis l'issue~\#334, section~\ref{sec:homogeneite}~; jusque-là, résolution d'un système linéaire par \code{solve()}, LAPACK de référence de la plateforme), $z = U/\sqrt{v}$, $v$ formée par sommes hors diagonale, et \code{pchisq()} (décision du mainteneur du 08/11/2026, sur avis d'\code{actuary}~; ADR 0009, seconde annotation du 08/11/2026, (a))~; $\theta_{80}$, racine par \code{uniroot()} en $u = \log\theta$ de $\lambda_s = \lambda_{80}$, $\lambda_s$ étant la même quantité que cette statistique appliquée à $\delta_s(\theta)$, calculée sans soustraction depuis le 19/11/2026 (section~\ref{sec:homogeneite}), reste dans sa classe, avec deux termes d'erreur, tous deux relatifs sur $\theta_{80}$~: (1)~l'erreur de résolution, au plus $(4|\log\theta| + 1)\,\varepsilon$, $\varepsilon$ = \code{.Machine\$double.eps} étant la tolérance de \code{uniroot()} (critère d'arrêt de \code{zeroin}, demi-largeur de l'encadrement au plus $2\varepsilon|u| + \mathrm{tol}/2$, lu dans les sources de R~4.3.3, fichier \code{src/}\allowbreak\code{library/}\allowbreak\code{stats/}\allowbreak\code{src/}\allowbreak\code{zeroin.c}~; la borne suppose l'arrêt sur ce critère et non au nombre maximal d'itérations de \code{uniroot()}~; dans ce dernier cas, la branche est à l'état \code{precision\_}\allowbreak\code{insuffisante}, sans signal ni avertissement, issue~\#339), soit au plus $9{,}1 \cdot 10^{-13}$ sur tout le domaine de la recherche ($|u| \le 1024$)~; (2)~la transmission de l'erreur de $\lambda_s$~: une erreur relative $\varepsilon$ de $\lambda_s$ se transmet à $\theta_{80}$ en $\varepsilon\,|\theta - 1|\,\bigl(1 + \pi(\theta - 1)\bigr)/(2\theta)$ à deux segments en strate unique ($\pi$, part de l'exposition centrale du segment dans la strate~; $\varepsilon\,|\theta - 1|/2$ au premier ordre), la résolution amortissant l'erreur (facteur inférieur à~1 pour toute valeur de $\pi$ dans $[0~; 1]$) si et seulement si $\theta_{80} \in \left]1/3~; 3\right[$, le maximum en $\pi$ étant atteint en $\pi = 1$ sur la branche~$+$ ($(\theta - 1)/2$) et en $\pi = 0$ sur la branche~$-$ ($(1 - \theta)/(2\theta)$)~; hors de cette plage, le facteur croît comme $\pi\theta/2$ quand $\theta \to \infty$ et comme $(1 - \pi)/(2\theta)$ quand $\theta \to 0$~; le calcul sans soustraction réduit l'erreur de $\lambda_s$, non ce facteur~: écart relatif des huit $\theta_{80}$ de R11 et R12 à une référence calculée en précision étendue (80 chiffres), $1{,}0 \cdot 10^{-15}$ au plus avant la correction et $1{,}4 \cdot 10^{-16}$ au plus après (remesure d'\code{actuary} du 20/11/2026 sur les références régénérées, $\lambda_{80}$ prise à sa valeur en double précision~; script hors dépôt, rapporté)~; réexamen si un plan de référence donne $\theta_{80}$ hors de $\left]1/3~; 3\right[$, si la tolérance de \code{uniroot()}, la variable de résolution ou la postcondition (\code{TOLERANCE\_}\allowbreak\code{ECART\_}\allowbreak\code{MINIMAL}) change, ou si un plan de référence porte un segment à l'état \code{precision\_}\allowbreak\code{insuffisante} (avis d'\code{actuary} du 19/11/2026~; ADR 0009, annotation du 19/11/2026, seconde annotation du 19/11/2026, et troisième annotation du 19/11/2026, point~(f)). Pour les cinq clés reclassées de $10^{-12}$ par l'issue~\#509~: marges de 5,87 à~9,23 seulement à $10^{-12}$ sous vingt-trois permutations des lignes de l'entrée des sept plans du mode \code{497} (\emph{constat de mesure} hors plateforme de référence), d'où $10^{-10}$ par la règle des dix fois (paragraphe qui précède le tableau)~; pour \code{p\_exacte}, conditionnement en $\pi = E_g / E_{\text{strate}}$, la différence $O - A$ n'intervenant que dans la frontière, tenue à \code{TOLERANCE\_}\allowbreak\code{RESIDU\_NUL}~$\times A_1$ près, non dans la valeur, donc sans annulation (avis d'\code{actuary} du 08/11/2026~; réexamen~: ADR 0009, troisième annotation du 09/12/2026, (i))~; $10^{-10}$ et non \code{optimisation} pour les chemins de la validation, par décision du mainteneur (M856 pour \code{cellules/} \code{taux\_table} et \code{attendus}~; M857 et M858 pour \code{statistiques/valeur}~; ADR 0009, troisième annotation du 09/12/2026, (b) et~(c)). Pour les six clés des attendus de l'effet de structure et les deux espérances de vie après la marge~: classe fixée par la règle des dix fois sur les constats de mesure du mode \code{b59} (paragraphe qui précède le tableau~; ADR 0009, annotation du 13/12/2026, (d) et~(e)), sommes en double de grandeurs calculées sur des $q$ eux-mêmes en classe \code{optimisation}, marge insuffisante à $10^{-12}$ \\
+\code{optimi}\allowbreak\code{sation} ($10^{-3}$) & \code{lissage/resultat/table\_lissee/}~: \code{qx}, \code{borne\_inf\_credibilite}, \code{borne\_sup\_credibilite}, \code{levier}~; \code{lissage/resultat/segments/}~: \code{parametre\_lissage}, \code{ddl\_effectifs}, \code{regularite}, \code{laml}, \code{deviance\_penalisee}, \code{residu\_conservation\_0}, \code{residu\_conservation\_1} (ces deux résidus~: classe de complétude, leurs éléments étant jugés par la règle absolue, classe \code{abs\_1e-10})~; \code{table/}~: \code{valeurs/qx} (classe la plus large des producteurs, par décision~: M652, R5), \code{valeurs/intensite} (jamais plus stricte que \code{qx}), \code{zone\_fermee/l\_fin\_sur\_l\_raccordement}~; \code{fermeture/resultat/}~: \code{segments/} \code{c\_estime}, \code{r2\_centre}, \code{q\_raccordement}, \code{q\_avant\_raccordement}, \code{discontinuite}, \code{ages\_fermes/qx}, \code{remplacement/} \code{qx\_construite}, \code{qx\_fermee}, \code{rapport}, \code{observations\_ages/} \code{attendus}, \code{rapport\_oa}, \code{observations\_groupes/} \code{attendus}, \code{rapport\_oa}, \code{borne\_inf}, \code{borne\_sup} (grandeurs calculées sur la table construite, lissée sous R18~; issue~\#430)~; Kannisto~K2 (issue~\#431, R19~; \code{c\_estime}, ci-dessus, porte aussi K2 et~K1)~: \code{table/intensite\_analytique/valeur} (jamais plus stricte que \code{ln\_b\_estime} et \code{c\_estime}), \code{fermeture/resultat/segments/} \code{ln\_b\_estime}, \code{erreur\_type\_ln\_b}, \code{erreur\_type\_c}, \code{covariance\_ln\_b\_c}, les quatre bornes des intervalles normaux des paramètres, \code{deviance}, \code{survie\_loi\_fin\_sur\_raccordement}, \code{fermeture/resultat/ajustement\_ages/} \code{force\_cellule} et ses deux bornes, \code{attendus}, \code{residu\_pearson}, \code{residu\_deviance} (grandeurs issues du Newton-Raphson de~K2)~; sensibilité (issue~\#432, R18 et R19)~: \code{fermeture/resultat/sensibilite\_variantes/} \code{c\_estime}, \code{ln\_b\_estime}, \code{l\_fin\_sur\_l\_raccordement}, \code{majorant\_reste\_relatif}, \code{fermeture/resultat/sensibilite/} \code{valeur}, \code{part\_zone\_fermee}, \code{valeur\_table\_finale}, \code{ecart\_relatif} et \code{ecart} (ce dernier~: classe de complétude, ses éléments étant jugés par la règle absolue, classe \code{abs\_1e-12}) (grandeurs calculées sur la table lissée et sur la fermeture ajustée)~; procédure de type Coale-Kisker (issue~\#433, R20)~: \code{fermeture/resultat/segments/} \code{force\_ancrage}, \code{force\_debut\_fenetre\_pente}, \code{force\_fin\_fenetre\_pente}, \code{pente\_pivot} et \code{courbure}, \code{fermeture/resultat/sensibilite\_variantes/} \code{pente\_pivot} et \code{courbure} (forces lues sur la table lissée et grandeurs qui en dérivent~; classe relative fragile pour \code{courbure} près de~0, cas quasi gompertzien, réserve de la spécification)~; table unique (issue~\#450, R21)~: \code{table\_unique/resultat/valeurs\_combinees/} \code{qx}, \code{qx\_sans\_arrondi}, \code{lx}, \code{lx\_avant\_arrondi} et \code{part\_hommes}, \code{table\_unique/resultat/tables\_par\_sexe/qx} (fonctions des $q$ de la table lissée et fermée~; les recopies de $q$ prennent la classe de leur source), \code{table\_unique/}\allowbreak\code{resultat/}\allowbreak\code{effet\_structure\_valeur\_ages/}\allowbreak\code{part\_hommes\_implicite} ($\pi_x$, fonction des mêmes $q$~; issue~\#485, R26)~; marge (issue~\#530, R25 à R27)~: \code{marge/resultat/valeurs\_marge/} \code{qx\_avant} (recopie de la table avant marge) et \code{qx\_apres}, \code{marge/resultat/tables/} \code{survie\_zone\_avant}, \code{survie\_zone\_apres}, \code{survie\_porte\_a\_un\_avant} et \code{survie\_porte\_a\_un\_apres} (produits de $1 - q$ sur la zone fermée ou jusqu'au premier âge porté à~1, qui gardent la classe de leur source)~; comparaison (issue~\#524, R23 et R24)~: \code{comparaison/resultat/qx/} \code{qx\_experience} (recopie de \code{table/valeurs/qx}) et \code{ecart} (jugé par la règle absolue, tableau~\ref{tab:echelles-absolues}) & grandeurs issues d'un calcul itératif arrêté sur un critère ou d'une optimisation (Whittaker-Henderson~(b), $\hat\lambda$ argmax d'une LAML plate)~: une perturbation de l'ordre de l'arrondi déplace le point d'arrêt~; valeur fixée par mesure (ci-dessous~; ADR 0017, point~8~; ADR 0009, annotation du 12/11/2026) \\
 \end{longtable}
 }
 
@@ -3613,11 +3680,13 @@ configure pas).\par}
 \medskip
 \noindent
 {\sloppy\emph{Portée, par plan}~: la table
-\code{CONSTATS\_HORS\_PLATEFORME}, de quarante-deux lignes (plan, chemin
+\code{CONSTATS\_HORS\_PLATEFORME}, de cinquante lignes (plan, chemin
 complet exact, sans préfixe)~: pour R15, et pour R18, R19 et R20, plans de
-R15 avec une fermeture, et R21, plan de R19 avec une table unique (mêmes
-chemins en écart sous permutation des lignes, ADR 0009, annotations du
-02/12/2026 et du 08/12/2026, (h)~; issues~\#430, \#431, \#433 et~\#450),
+R15 avec une fermeture, R21, plan de R19 avec une table unique, R25, plan
+de R18 avec une marge, et R26, plan de R21 avec une structure déclarée et
+une marge (mêmes chemins en écart sous permutation des lignes, ADR 0009,
+annotations du 02/12/2026, du 08/12/2026, (h), et du 13/12/2026, (d)~;
+issues~\#430, \#431, \#433, \#450 et~\#530),
 les quatre recopies exactes de
 $q$ (\code{etapes/coherence\_regularite/resultat/}\allowbreak\code{ages/qx},
 \code{\ldots/ordre\_segments/g\_superieure} et
@@ -3641,9 +3710,10 @@ est soit déclaré, soit l'un des onze chemins indépendants de la table
 lissée de \code{VALIDATION\_HORS\_TABLE\_LISSEE} (six échos du plan,
 exposition hors plage, \code{exposition\_centrale}, \code{taux\_brut} et
 \code{probabilite\_brute} des cellules, nombre de réplications)~; les
-plans déclarés et les nombres de lignes (4, 11, 11, 4, 4, 4 et~4) sont fixés
-par un test. R22 n'y figure pas~: son plan n'a ni validation ni
-cohérence, donc aucune recopie de $q$.\par}
+plans déclarés et les nombres de lignes (4, 11, 11, 4, 4, 4, 4, 4 et~4,
+pour R15 à R21, R25 et R26) sont fixés par un test. R22, R23, R24 et R27
+n'y figurent pas~: leur plan n'a ni validation ni cohérence, donc aucune
+recopie de $q$.\par}
 
 \medskip
 \noindent
@@ -4323,6 +4393,48 @@ chemins \code{character} ajoutés (\code{sexe\_table} et
 l'empreinte du résultat consignée en en-tête~; aucune valeur existante, aucune table finale
 ni aucun verdict ne changent. La transition est close dans le même
 commit, et \code{TRANSITIONS\_EN\_COURS} est de nouveau vide.
+\textbf{Étape~(R) de la branche de la marge} (issues~\#530, \#529
+et~\#485~; ADR 0009, annotation du 13/12/2026, (a)~; ADR 0024,
+annotations du 13/12/2026). Les douze références qui portent une table
+finale (R10, R13 et R15 à R24) ont été \textbf{régénérées} le
+12/12/2026 (exécution 49018429238 du workflow, mode
+\code{regeneration}, calcul sur \code{1362b6e}, commit \code{602e87a}),
+sur la plateforme de référence (image \code{rocker/r-ver:4.3.3} épinglée
+par empreinte, BLAS et LAPACK de référence~3.10.0,
+\code{OPENBLAS\_NUM\_THREADS} et \code{OMP\_NUM\_THREADS} à~1,
+Ubuntu~22.04.5), fichiers repris sans modification de l'artefact
+(\code{MD5SUMS} vérifié), visa du mainteneur (M929)~: empreinte des
+données identique~; écarts de structure seulement (septième élément
+\code{marge} de \code{x\$table}, \code{NULL} dans ces plans~; gouvernant
+\code{effet\_structure} = \code{aucune} et son écho dans R21 et R22~;
+éléments de l'effet de structure de R21~; gouvernant
+\code{methode\_fermeture\_comparaison} = \code{aucune}, élément
+\code{fermetures}, colonnes \code{lecture} et \code{etat\_comparaison}
+et renommage de deux colonnes dans R23 et R24), hors une seule grandeur en
+écart, le nombre de lignes des statuts (R21, de 8 à~10~; R23 et R24, de
+6 à~7), les lignes anciennes restant identiques~; aucune valeur double
+existante, aucune table finale ni aucun verdict ne change. Les transitions
+\code{\#530}, \code{\#529} et \code{\#485} sont closes dans le même
+commit. R25, R26 et R27 ont ensuite été \textbf{créées} (exécution
+49026773398, mode \code{creation}, calcul sur \code{602e87a}, commit
+\code{0981e7f}), visa du mainteneur (M944) sur leurs valeurs présentées
+avant versement~; R1 à R24 en comparaison réussie, non recopiées~;
+\code{SANS\_REFERENCE} redevient vide. Leurs lignes \code{table/} et des
+étapes \code{donnees}, \code{exposition}, \code{brut}, \code{lissage} et
+\code{fermeture} communes avec celles de leur plan parent sont au nombre
+de 352 pour R25 et R18, 377 pour R26 et R21, 390 pour R27 et R23
+(\emph{constat} sur les fichiers commités, \code{comm -12} des lignes
+triées). Une transition \code{\#530} a ensuite été déclarée sur R25 à R27
+pour les textes de statut de la marge (ADR 0024, seconde annotation du
+13/12/2026~; section~\ref{sec:marge}), et R25 à R27 ont été
+\textbf{régénérées} le 13/12/2026 (exécution 49097959382, mode
+\code{regeneration}, calcul sur \code{e0a4c5f}, commit \code{cf9d6a9}),
+visa du mainteneur (M946)~: chaînes seules (statuts de l'étape
+\code{marge}, statuts de \code{table/sorties}, message de
+l'avertissement \code{marge\_usage\_best\_estimate}), mêmes chemins dans
+le même ordre, aucune valeur numérique changée~; R1 à R24 en comparaison
+réussie, non recopiées. La transition est close dans le même commit, et
+\code{TRANSITIONS\_EN\_COURS} est vide.
 
 \begin{encadre}
 \small
@@ -4418,7 +4530,15 @@ commit, et \code{TRANSITIONS\_EN\_COURS} est de nouveau vide.
     sont couverts que par les tests unitaires
     (\code{tests/unitaires/test\_table\_unique.R}), l'arrondi \code{unite}
     l'étant en outre par le témoin «~table unique 2024~», à 0~écart sur
-    des entiers (section~\ref{sec:table-unique}).
+    des entiers (section~\ref{sec:table-unique}). L'effet de structure
+    n'est figé que par R21 (effet sur le portefeuille observé, sous
+    \code{effet\_structure = "aucune"}) et par R26 (structure déclarée sans
+    segment, convention \code{a\_echoir}, sur une table unique fermée en
+    $l_x$ sans arrondi)~: la convention \code{echu}, une table non fermée
+    (troncature sous la convention~R1), la combinaison en $q_x$ et l'arrondi
+    \code{unite} sous une structure déclarée, un segment, l'état
+    \code{exposition\_centrale\_absente} et les refus ne sont couverts que
+    par les tests unitaires (\code{tests/unitaires/test\_effet\_structure.R}).
   \item La voie~B de la table unique n'est figée que par R22~: recette
     \code{lignes\_dates\_completes}, sans segmentation ni
     \code{par\_annee}, rôle \code{sexe} déclaré, lignes sans sexe gardées.
@@ -4432,6 +4552,23 @@ commit, et \code{TRANSITIONS\_EN\_COURS} est de nouveau vide.
     (\code{tests/unitaires/test\_table\_unique.R},
     \code{tests/unitaires/test\_importance\_exclusions.R}~;
     section~\ref{sec:table-unique}).
+  \item L'étape \code{marge} n'est figée que par R25 (échelle \code{qx},
+    $k = 1$ et $1{,}2$ sur les tables finales par sexe, convention
+    \code{a\_echoir}, avertissement \code{marge\_usage\_best\_estimate}),
+    R26 (échelle \code{intensite}, $k = 0{,}9$ sur une table unique,
+    convention \code{continu}) et R27 (marge neutre), toutes sur des tables
+    fermées et sans segment~: une table non fermée (mention
+    \code{marge\_r1}), l'état \code{arrondie\_un} et l'avertissement
+    \code{marge\_qx\_arrondi\_un}, la convention \code{echu}, un segment et
+    les refus ne sont couverts que par les tests unitaires
+    (\code{tests/unitaires/test\_marge.R}~; section~\ref{sec:marge}).
+  \item La fermeture déclarée d'une table de comparaison n'est figée que par
+    R27~: Kannisto~K1 sur deux tables du moment lues pour les hommes, l'une
+    embarquée et citée par deux lignes de comparaison, avec et sans ses
+    décalages d'âge, l'autre importée. Les méthodes de Denuit-Goderniaux et
+    de type Coale-Kisker et les refus ne sont couverts que par les tests
+    unitaires (\code{tests/unitaires/test\_comparaison\_fermee.R}~;
+    section~\ref{sec:comparaison}).
   \item L'entrée n'exerce pas la fusion des contrats par tête~: elle est
     tirée en mode \code{uniforme}, une tête par contrat
     (section~\ref{sec:simulation}). La fusion n'est couverte que par les
@@ -4683,7 +4820,7 @@ Windows. La batterie unitaire garde en outre un échantillon de l'écriture
 recoupée par \code{ecriture\_doubles.R} et les témoins T1 à T3 de
 \code{ecriture\_doubles\_texte.R}, que la CI exécute en entier
 (section~\ref{sec:verifications-rapport}). Pour
-\code{locale\_c.R}, dont l'exécution complète (deux installations, vingt-quatre plans et trois constructions synthétiques)
+\code{locale\_c.R}, dont l'exécution complète (deux installations, vingt-sept plans et trois constructions synthétiques)
 est une étape de la CI, la batterie ne rejoue que le chemin d'échec bon
 marché~: une racine sans package sort en échec et nomme l'installation
 sous \code{LC\_ALL=C}. Elle charge en outre le script sans le lancer
@@ -5265,7 +5402,7 @@ ADR 0008, points 3 à 5 \\
 \code{locale\_c.R} & \code{tablexp} installé dans deux bibliothèques
 temporaires, l'une sous \code{LC\_ALL=C}, l'autre sous la première locale
 UTF-8 disponible, et exécuté dans un sous-processus sous la locale de son
-installation, qui vérifie d'abord la locale effective~; pour R1 à R24,
+installation, qui vérifie d'abord la locale effective~; pour R1 à R27,
 fiche et plan écrits, relus \code{identical()} et réécrits à l'identique,
 rapport figé écrit, et, pour R1, bilan du rejeu outillé (chaînes non ASCII
 marquées UTF-8), complété des bilans à nom, classe des données ou fichier
@@ -5381,7 +5518,7 @@ l'issue~\#290~; M859 \\
 temporaires, l'une sous \code{fr\_FR.ISO-8859-1}, générée par
 \code{localedef} (échec, jamais de saut, si elle ne peut pas l'être), l'autre
 sous la première locale UTF-8 disponible, et exécuté sous la locale de son
-installation, vérifiée d'abord~; pour R1 à R24 et quatre jeux de segments non
+installation, vérifiée d'abord~; pour R1 à R27 et quatre jeux de segments non
 ASCII (natifs, latin-1, UTF-8, mêlés), fiche, plan et rapport figé écrits,
 ordre des segments écrit et comparé à un ordre par octets UTF-8~; noms
 de \code{decalages\_embarques()} vérifiés marqués UTF-8 aux octets
@@ -5768,7 +5905,11 @@ productrice au plan (section~\ref{sec:fermeture-etape}) \\
 désignateur des tables uniques, poids des hommes et sa provenance, et,
 en $l_x$, âge et effectif de départ et règle d'arrondi~; sous la
 population regroupée, \code{niveau} (intervalle du diagnostic des lignes
-sans sexe~; issue~\#484)~; étape
+sans sexe~; issue~\#484)~; \code{effet\_structure}~: \code{aucune} ou
+\code{structure\_declaree} (sous la combinaison seulement), second
+gouvernant, et, sous \code{structure\_declaree}, structure par sexe
+déclarée en vecteurs parallèles (paramètres \code{structure\_*}~;
+issue~\#485)~; étape
 productrice au plan (section~\ref{sec:table-unique}) \\
 \code{marge} & \code{calculer\_marge()} & \code{donnees},
 \code{exposition} &
@@ -6000,9 +6141,16 @@ paramètres propres de la méthode selon \code{methode}, et ceux de la
 variante de méthode de la sensibilité selon un second gouvernant,
 \code{variante\_methode}, requis sous une méthode et interdits sous
 \code{aucune} (section~\ref{sec:fermeture-etape})~; à l'étape
-\code{table\_unique}, tous les paramètres autres que \code{voie} selon ce
-gouvernant unique, qui déclare ensemble la voie et la grandeur combinée
-(section~\ref{sec:table-unique}). La valeur du gouvernant ne dépend pas
+\code{table\_unique}, les paramètres de la combinaison et \code{niveau}
+selon \code{voie}, gouvernant qui déclare ensemble la voie et la grandeur
+combinée, et les sept paramètres de la structure par sexe déclarée selon
+un second gouvernant, \code{effet\_structure}, requis sous toute voie
+(section~\ref{sec:table-unique}~; issue~\#485)~; à l'étape
+\code{comparaison}, les grilles des cellules de tarif selon
+\code{cellules\_tarif}, celles des cellules de provisions selon
+\code{cellules\_provisions}, et les paramètres des couples fermés selon
+\code{methode\_fermeture\_comparaison} (section~\ref{sec:comparaison}~;
+issues~\#524 et~\#529). La valeur du gouvernant ne dépend pas
 des rôles~: la présence de ces paramètres est contrôlée dès
 \code{valider\_plan()}, par \code{controler\_parametres\_condition()}
 (refus \code{parametre\_manquant} et \code{parametre\_inattendu}, module
@@ -6103,8 +6251,10 @@ section~\ref{sec:fermeture-etape}~; issue~\#461~; pour l'étape
 \code{table\_unique}, de même, le refus de domaine
 \code{table\_unique\_transition\_contrat}, puis
 \code{controler\_voie\_table\_unique()}, qui contrôle le gouvernant
-\code{voie} et son accord avec la segmentation du plan~;
-section~\ref{sec:table-unique}~; issue~\#450~; pour l'étape
+\code{voie} et son accord avec la segmentation du plan, puis
+\code{controler\_effet\_structure()}, qui contrôle le gouvernant
+\code{effet\_structure} et son accord avec \code{voie}~;
+section~\ref{sec:table-unique}~; issues~\#450 et~\#485~; pour l'étape
 \code{marge}, le refus de domaine \code{marge\_transition\_hors\_deces}
 (module \code{construire\_table}, \code{controler\_domaine\_marge()}),
 même critère, même place que pour l'étape \code{comparaison}~;
@@ -6115,8 +6265,11 @@ section~\ref{sec:marge}~; issue~\#530~; pour l'étape
 l'état d'arrivée de la transition du plan, lu dans la colonne
 \code{arrivee} de \code{TRANSITIONS}, n'est pas \code{deces}, puis
 \code{controler\_gouvernants\_comparaison()}, qui contrôle les deux
-gouvernants des cellules~; section~\ref{sec:comparaison}~;
-issue~\#524)~; (2)~la présence des paramètres conditionnels à la valeur
+gouvernants des cellules, puis
+\code{controler\_methode\_fermeture\_comparaison()}, qui contrôle le
+gouvernant de la fermeture des tables de comparaison~;
+section~\ref{sec:comparaison}~;
+issues~\#524 et~\#529)~; (2)~la présence des paramètres conditionnels à la valeur
 d'un gouvernant (\code{controler\_parametres\_condition()})~; (3)~les
 valeurs, par la fonction de contrôle du module. Un gouvernant hors de son
 domaine, seul ou croisé avec un autre, est donc refusé sous son motif de
@@ -21527,8 +21680,9 @@ n'arrivant pas au décès entre au catalogue, ce qui rouvre ce domaine
 \medskip
 {\sloppy\noindent
 \textbf{Paramètres} (\code{PARAMETRES\_ETAPES\$table\_unique}, tous sans
-défaut~; ADR 0022, points~2.1 à~2.3, décision M801). \code{voie} est le
-\textbf{seul gouvernant}~: une chaîne unique qui déclare \emph{ensemble}
+défaut~; ADR 0022, points~2.1 à~2.3, décision M801~; ADR 0024,
+point~7.2, pour l'effet de structure). \code{voie} est le
+\textbf{gouvernant de la voie}~: une chaîne unique qui déclare \emph{ensemble}
 la voie et la grandeur combinée d'E2.10 (\code{combinaison\_qx},
 \code{combinaison\_lx}, \code{population\_regroupee}~;
 \code{VOIES\_TABLE\_UNIQUE}), que l'étape restitue en deux grandeurs
@@ -21536,8 +21690,17 @@ la voie et la grandeur combinée d'E2.10 (\code{combinaison\_qx},
 gouvernants «~\code{voie} puis \code{grandeur}~» demanderait un gouvernant
 conditionnel, que la règle des gouvernants du plan exclut (un gouvernant
 est sans condition, chaîne unique~; ADR 0017, point~3.2~;
-section~\ref{sec:plan})~; E2.10 est amendée en ce sens. Les paramètres
-de la voie~A suivent la convention des paramètres par segment de
+section~\ref{sec:plan})~; E2.10 est amendée en ce sens. Un
+\textbf{second gouvernant}, \code{effet\_structure}, sans condition, donc
+requis dans tout plan qui porte l'étape, déclare l'effet de structure
+(issue~\#485~; ci-dessous, «~Fiche de méthode~: effet de structure~»)~:
+\code{aucune}, valeur explicite et non un défaut, ou
+\code{structure\_declaree}, sous laquelle sept paramètres déclarent une
+structure par sexe (tableau~\ref{tab:parametres-table-unique})~; les
+deux gouvernants sont indépendants, la règle de profondeur~1 étant tenue
+(aucun gouvernant n'est conditionnel), et leur accord est un contrôle
+croisé de domaine (ci-dessous, «~Refus avant exécution~»). Les paramètres
+de la combinaison (voie~A) suivent la convention des paramètres par segment de
 l'étape \code{fermeture} (section~\ref{sec:fermeture-etape}), avec un seul
 désignateur, \code{cle\_segment}~: un élément par \emph{table unique}
 déclarée, \code{character} de longueur $k$ quand \code{segment} figure
@@ -21577,6 +21740,14 @@ $k$~: nombre de tables uniques déclarées.}
 \code{effectif\_depart} & \code{double} & idem & $L_0$, nombre unique, fini, $> 0$~; sous \code{arrondi = "unite"}, entier et inférieur à $2^{52}$ \\
 \code{arrondi} & \code{character} & idem & \code{aucun} ou \code{unite} (demi vers le haut, $\lfloor l + 0{,}5 \rfloor$)~; chaîne unique \\
 \code{niveau} & \code{double} & \code{voie} = \code{population\_}\allowbreak\code{regroupee} & niveau de l'intervalle exact de Poisson du rapport observés / attendus des lignes sans sexe de la voie~B (issue~\#484)~; nombre unique, fini, $0 < \text{niveau} \le 1 - 2^{-52}$ (\code{niveau\_admis()})~; requis même sans rôle \code{sexe}, où il est sans effet \\
+\code{effet\_structure} & \code{character} & toujours & \code{aucune} (valeur explicite~: effet de structure sur le portefeuille observé seul) ou \code{structure\_declaree} (rapport des valeurs actuelles sous une structure par sexe déclarée, sous la combinaison seulement)~; chaîne unique, second gouvernant (issue~\#485) \\
+\code{structure\_cle\_}\allowbreak\code{segment} & \code{character} & \code{effet\_structure} = \code{structure\_}\allowbreak\code{declaree} & modalité du rôle \code{segment} de la table unique de chaque ligne déclarée, si \code{segment} est dans la segmentation~; \code{character(0)} explicite sinon \\
+\code{structure\_age} & \code{double} & idem & $x$, âge entier de chaque ligne déclarée, présent dans la table unique et dans les deux tables finales par sexe~; chaque (table unique, âge) une seule fois \\
+\code{structure\_effectif\_}\allowbreak\code{hommes} & \code{double} & idem & $N^H_x$, effectif déclaré des hommes de chaque ligne, fini, positif ou nul \\
+\code{structure\_effectif\_}\allowbreak\code{femmes} & \code{double} & idem & $N^F_x$, effectif déclaré des femmes de chaque ligne, fini, positif ou nul~; $N^H_x + N^F_x > 0$ \\
+\code{structure\_}\allowbreak\code{provenance} & \code{character} & idem & texte libre obligatoire, chaîne unique, ni \code{NA}, ni vide, ni fait de seuls blancs~; restitué tel quel \\
+\code{structure\_taux} & \code{double} & idem & taux techniques finis, positifs ou nuls, strictement croissants, au moins un \\
+\code{structure\_}\allowbreak\code{convention\_}\allowbreak\code{paiement} & \code{character} & idem & \code{a\_echoir} ou \code{echu} (\code{CONVENTIONS\_PAIEMENT\_}\allowbreak\code{EFFET\_STRUCTURE})~; chaîne unique~; \code{continu} refusé (décision M924) \\
 \end{longtable}
 }
 
@@ -21598,9 +21769,24 @@ autre que~1, de type autre que \code{character} ou munie d'un attribut),
 \code{combinaison\_sans\_sexe} (voie~A sans \code{sexe} dans la
 segmentation du plan) et, sous la voie~B, \code{regroupee\_avec\_sexe}
 (\code{sexe} dans la segmentation du plan~; ci-dessous, «~Voie~B~»)~;
-puis la présence des paramètres selon le gouvernant
+puis \code{controler\_effet\_structure()} (issue~\#485~; ADR 0024,
+point~7.2), avant la présence des paramètres~:
+\code{effet\_structure\_invalide} (valeur absente de
+\code{EFFETS\_STRUCTURE}, \code{NA}, de longueur autre que~1, de type
+autre que \code{character} ou munie d'un attribut) et
+\code{effet\_structure\_hors\_combinaison} (\code{structure\_declaree}
+sous \code{population\_regroupee}, où les tables finales par sexe
+n'existent pas), contrôle croisé de domaine qui précède le contrôle de
+présence (ADR 0017, point~3.2, complément du 11/11/2026), si bien
+qu'une structure déclarée sous la voie~B est refusée sous ce motif, et
+non sous \code{parametre\_manquant} ou \code{parametre\_inattendu}~;
+puis la présence des paramètres selon les deux gouvernants
 (\code{parametre\_manquant}, \code{parametre\_inattendu}, module
-\code{construire\_table})~; puis, par
+\code{construire\_table})~; un \code{effet\_structure} absent est
+refusé plus tôt, \code{parametre\_manquant}, par le contrôle des noms
+des paramètres de \code{valider\_plan()}, qui précède la phase des
+valeurs et exige tout paramètre sans condition, sous toute voie~: son absence n'est jamais lue comme \code{aucune} (décision
+M923, E~(a))~; puis, par
 \code{controler\_parametres\_table\_unique()}, qui reçoit la segmentation,
 la \code{plage\_ages} de l'étape productrice et, si elle est au plan, les
 paramètres de l'étape \code{fermeture}, dans cet ordre~:
@@ -21623,7 +21809,26 @@ ou $\le 0$, ou, sous \code{unite}, non entier ou au moins égal à $2^{52}$,
 sexes d'une table unique différents, connus du plan)~; sous
 \code{population\_regroupee}, seulement \code{niveau\_table\_unique\_invalide}
 (\code{niveau} hors du domaine de \code{niveau\_admis()}, \code{details}
-valant \code{list(niveau = niveau)}~; issue~\#484). Tous ces refus sont
+valant \code{list(niveau = niveau)}~; issue~\#484)~; enfin, sous la
+combinaison et \code{structure\_declaree} seulement, après tous les
+contrôles précédents, \code{controler\_structure\_declaree()} (ADR 0024,
+point~11), qui lève au premier défaut, dans cet ordre,
+\code{structure\_declaree\_invalide}~: désignateur
+\code{structure\_cle\_segment} mal formé (type, \code{NA}, élément vide)
+ou non vide sans \code{segment} dans la segmentation~; longueurs
+inégales des vecteurs parallèles (désignateur compris sous un segment)~;
+âges non entiers, de type \code{integer} ou négatifs~; ligne déclarée
+deux fois pour une même clé naturelle (\code{CLE\_STRUCTURE\_DECLAREE}~:
+\code{structure\_cle\_segment} s'il y a un segment, \code{structure\_age})~;
+effectifs non \code{double}, \code{NA}, non finis ou négatifs~; somme
+$N^H_x + N^F_x$ non finie en double précision~; effectifs des hommes et
+des femmes tous deux nuls à une même ligne (part des hommes non définie)~;
+provenance absente, vide ou faite de seuls blancs~; taux non
+\code{double}, vides, non finis, négatifs ou non strictement croissants~;
+convention hors de \code{CONVENTIONS\_PAIEMENT\_EFFET\_STRUCTURE} et
+autre que \code{continu}~; puis, pour \code{continu} seulement,
+\code{effet\_structure\_convention\_continue} (décision M924~; raison~:
+ci-dessous, «~Fiche de méthode~: effet de structure~»). Tous ces refus sont
 du module \code{fermeture}, hors les deux refus de structure et de domaine
 et ceux de présence, du module \code{construire\_table}.\par}
 
@@ -21636,7 +21841,10 @@ construite~: \code{segments\_table\_unique\_discordants} (les tables uniques
 déclarées par \code{cle\_segment} doivent être exactement les modalités de
 \code{segment} des tables finales par sexe~; non déclarées et absentes
 citées)~; \code{segment\_sans\_deux\_sexes} (une table unique sans l'un des
-deux sexes de \code{MODALITES\_SEXE})~; en $q_x$,
+deux sexes de \code{MODALITES\_SEXE})~; sous \code{structure\_declaree},
+\code{structure\_declaree\_discordante} (table unique déclarée par
+\code{structure\_cle\_segment} absente des tables uniques, ou table unique
+sans ligne déclarée~; issue~\#485)~; puis, table unique par table unique, en $q_x$,
 \code{ages\_differents\_combinaison\_qx} (tables par sexe d'âges
 différents)~; en $l_x$, \code{effectif\_nul\_age\_depart} ($l$ d'un sexe nul
 en $x_0$, possible sans fermeture quand ce sexe vaut $q = 1$ plus tôt),
@@ -21651,7 +21859,15 @@ plus grand~; sous \code{unite},
 l'annulation par l'arrondi relève de \code{arrondi\_lx\_nul\_avant\_fin}),
 \code{lx\_unique\_nul\_avant\_fin} ($l^U$ nul à un âge de la table, les deux
 sexes valant $q = 1$ avant son dernier âge~: $q^U$ n'y est pas défini) et
-\code{arrondi\_lx\_nul\_avant\_fin} (ci-dessous, «~Arrondi~»). Les âges
+\code{arrondi\_lx\_nul\_avant\_fin} (ci-dessous, «~Arrondi~»)~; enfin,
+sous \code{structure\_declaree}, \code{structure\_declaree\_discordante}
+(âge déclaré absent de la table unique ou de l'une des tables finales par
+sexe, où le facteur de rente n'est pas défini~; le message cite les âges
+des trois tables) et \code{structure\_declaree\_invalide} (sommes
+$\sum N_x\, \ddot a_x$ du rapport global non finies en double précision,
+pour des effectifs finis trop grands~; le message invite à réduire leur
+échelle, seules leurs proportions comptant dans les rapports~; ADR 0024,
+annotation du 12/12/2026, (d)). Les âges
 fautifs sont cités, cinq au plus, puis leur nombre
 (\code{ages\_cites\_table\_unique()}). Aucune donnée n'est corrigée et
 aucune table n'est tronquée en silence.\par}
@@ -21908,7 +22124,12 @@ restituée (\code{combinaison}), la grandeur (\code{qx} ou \code{lx}),
 déclarée, sous \code{combinaison\_lx} \code{age\_depart},
 \code{effectif\_depart} et \code{arrondi}, la règle nommée
 (\code{REGLES\_TABLE\_UNIQUE}~: \code{combinaison\_qx},
-\code{combinaison\_lx\_aucun}, \code{combinaison\_lx\_unite}), et
+\code{combinaison\_lx\_aucun}, \code{combinaison\_lx\_unite}), le
+gouvernant \code{effet\_structure}, toujours, puis, sous
+\code{structure\_declaree} seulement, les sept paramètres
+\code{structure\_*} dans l'ordre du catalogue, tels que déclarés (écho des
+paramètres effectifs, ADR 0007, point~6.1~; décision du mainteneur du
+12/12/2026, M942~; issue~\#485), et
 \code{statuts} (\code{STATUTS\_TABLE\_UNIQUE}, toutes les lignes)~;
 \textbf{\code{resultat}}~: \code{valeurs\_combinees}, une ligne par
 (table unique, âge)~: clés restantes, \code{age}, \code{qx}, \code{etat},
@@ -21933,11 +22154,235 @@ d'exposition (calcul en flottant), sommée sur les années sous une table
 par année, avec son état (\code{ETATS\_PART\_OBSERVEE}~:
 \code{produite}, ou \code{denominateur\_nul}, part \code{NA}, quand le
 total de l'âge est nul), restituée à côté de $w$ et de $\pi_x$ pour que
-l'utilisateur juge sa pondération (décision M783)~;
+l'utilisateur juge sa pondération (décision M783)~; puis les quatre
+éléments de l'effet de structure (issue~\#485~; ci-dessous, «~Fiche de
+méthode~: effet de structure~»), \code{effet\_structure\_attendus},
+\code{effet\_structure\_attendus\_ages}, toujours, et
+\code{effet\_structure\_valeur}, \code{effet\_structure\_valeur\_ages},
+\code{NULL} sous \code{effet\_structure = "aucune"}, leur nom gardé~;
 \textbf{\code{diagnostics}}~: nombre de tables uniques, nombre d'âges et
-nombre total d'âges où l'arrondi rend $q^U = 0$. Aucun avertissement.
-L'effet de structure (attendus sous la table unique et sous les tables
-par sexe) est hors de la v1 (issue~\#485, décision M783).\par}
+nombre total d'âges où l'arrondi rend $q^U = 0$. Aucun avertissement.\par}
+
+\medskip
+\noindent
+\textbf{Fiche de méthode~: effet de structure (voie~A~; issue~\#485).}
+\begin{itemize}[leftmargin=*, itemsep=2pt]\sloppy
+  \item \textbf{Objet} (ADR 0024, accepté le 11/12/2026, points~7, 9.1,
+    11 et~16, et ses annotations du 12/12/2026~; décisions M918, M923,
+    M924 et M928~; spécification d'\code{actuary-approfondi},
+    commentaire 7625843914 de l'issue~\#485~; lecture de
+    \code{regulatory-approfondi}, commentaire 7625844362). L'\emph{effet
+    de structure} est la mesure, sans intervalle ni verdict, de ce que la
+    table unique construite par l'outil change par rapport aux tables
+    finales par sexe dont elle est issue (\code{CONTEXT.md}, «~Effet de
+    structure~»). Deux grandeurs, jamais confondues~: (i)~l'\emph{effet
+    sur le portefeuille observé}, rapport $A^U / A^S$ des décès attendus
+    sous la table unique et sous les tables par sexe, calculé sous la
+    combinaison sans paramètre~; (ii)~le \emph{rapport des valeurs
+    actuelles} sous une \emph{structure par sexe déclarée}, calculé sous
+    \code{effet\_structure = "structure\_declaree"} seulement. La structure
+    est déclarée, comme le poids $w$~: le moteur ne la tire jamais des
+    données (ADR 0005, point~4).
+  \item \textbf{Tables lues}~: la table unique \emph{avant marge}
+    (valeurs combinées, $q^U$) et les tables finales par sexe ($q^H$,
+    $q^F$, valeur du premier passage de \code{table\_finale()}), que
+    l'étape reçoit déjà~; l'étape précède \code{marge}, et l'effet mesure
+    la combinaison, non la marge (ADR 0024, point~7.4)~: sous une étape
+    \code{marge}, \code{etapes\$table\_unique} est \code{identical()} à
+    celle du même plan sans elle (test~ES18, ci-dessous). L'étape ne lit
+    pas \code{etapes\$comparaison\$resultat}.
+  \item \textbf{Effet sur le portefeuille observé}
+    (\code{effet\_structure\_attendus\_ages}, une ligne par (table unique,
+    âge), et \code{effet\_structure\_attendus}, une ligne par table
+    unique). Pour chaque âge $x$ de la table d'exposition du segment de la
+    table unique (âges croissants~; ce grain n'est pas celui de
+    \code{part\_observee}, qui suit les âges de la table unique), sur ses
+    cellules des deux sexes, années sommées~:
+    \[
+      A^U_x = \sum_{c} E^c_c\, m^U_x, \qquad
+      A^S_x = \sum_{c} E^c_c\, m^{s(c)}_x, \qquad
+      m^T_x = -\ln(1 - q^T_x),
+    \]
+    où $s(c)$ est le sexe de la cellule $c$ et $m$ la règle unique de
+    l'intensité du moteur (force constante sur l'âge entier, calculée
+    \code{-log1p(-q)})~; $D_x$ est le nombre d'événements de ces cellules
+    (décompte exact) et le rapport $A^U_x / A^S_x$, \code{NA} là où
+    $A^S_x = 0$ (\code{rapport\_facteurs()}). L'élément global somme $D$,
+    $A^U$ et $A^S$ sur les âges retenus, dans l'ordre des âges, et forme
+    leur rapport. \emph{Âges exclus}~: un âge absent de la table unique ou
+    de l'une des tables finales par sexe (état \code{age\_hors\_table}~;
+    par exemple, sans fermeture, un âge de la table d'exposition au-delà
+    du dernier âge de la plage), ou un âge où $q = 1$ dans l'une des trois
+    tables, quel que soit le sexe exposé (état \code{q\_un}~: intensité
+    infinie)~; leurs attendus valent \code{NA}, et l'élément global en
+    restitue le nombre (\code{ages\_exclus}) et les événements
+    (\code{evenements\_ages\_exclus}), à part de $D$. Colonnes~: clés,
+    puis, par âge, \code{age}, \code{evenements}, \code{attendus\_unique},
+    \code{attendus\_par\_sexe}, \code{rapport\_attendus}, \code{etat}~;
+    globalement, \code{evenements}, \code{ages\_exclus},
+    \code{evenements\_ages\_exclus}, \code{attendus\_unique},
+    \code{attendus\_par\_sexe}, \code{rapport\_attendus}, \code{etat}.
+  \item \textbf{Lecture du rapport des attendus} (résultat exact,
+    algèbre). Comme $A^S_x = E^{c,H}_x m^H_x + E^{c,F}_x m^F_x$,
+    \[
+      \frac{A^U_x}{A^S_x} = \frac{m^U_x}{\sigma_x\, m^H_x + (1 - \sigma_x)\, m^F_x},
+      \qquad \sigma_x = \frac{E^{c,H}_x}{E^c_x}~,
+    \]
+    $\sigma_x$ étant la part observée des hommes dans l'exposition
+    centrale à l'âge~$x$ (colonne \code{part\_hommes\_exposition\_centrale}
+    de \code{part\_observee}). Sans arrondi, $q^U_x = \pi_x q^H_x + (1 -
+    \pi_x) q^F_x$ (identité de la part implicite, ci-dessus~; $\pi_x = w$
+    en $q_x$)~; $q \mapsto -\ln(1 - q)$ étant convexe, $m^U_x \le \pi_x
+    m^H_x + (1 - \pi_x) m^F_x$, avec égalité si et seulement si $q^H_x =
+    q^F_x$~: quand $\sigma_x = \pi_x$, le rapport par âge est au plus~1,
+    et voisin de~1 aux faibles taux, où $m \approx q$. Il s'écarte de~1
+    avec l'écart entre $\sigma_x$ et $\pi_x$~: un rapport supérieur à~1
+    signifie que la table unique attribue au portefeuille observé plus de
+    décès que les tables par sexe. Le rapport global agrège de plus la
+    répartition de l'exposition par âge.
+  \item \textbf{États} (\code{ETATS\_EFFET\_STRUCTURE\_AGE}, dans l'ordre
+    de priorité)~: \code{age\_hors\_table}, \code{q\_un} (âges exclus),
+    \code{exposition\_centrale\_absente} (table d'exposition sans
+    exposition centrale, recette \code{agregats} à exposition initiale
+    seule~: aucun attendu calculé, \textbf{aucun attendu binomial
+    substitué}, comme pour la fermeture, E2.27, (3)~(e), et pour le
+    diagnostic de l'informativité de l'absence du sexe, ci-dessous),
+    \code{attendus\_nuls} ($A^S_x = 0$~: rapport non défini),
+    \code{produite}. États de l'élément global
+    (\code{ETATS\_EFFET\_STRUCTURE})~: \code{exposition\_centrale\_absente},
+    \code{attendus\_nuls} ($A^S = 0$ sur les âges retenus, aucun âge
+    retenu compris), \code{produite}~; les âges exclus restent comptés
+    sans exposition centrale.
+  \item \textbf{Rapport des valeurs actuelles}
+    (\code{effet\_structure\_valeur\_ages}, une ligne par (table unique,
+    âge déclaré, taux), et \code{effet\_structure\_valeur}, une ligne par
+    (table unique, taux)). À chaque âge déclaré $x$ (âges croissants) et à
+    chaque taux déclaré, $\ddot a^U_x$, $\ddot a^H_x$ et $\ddot a^F_x$ sont
+    les facteurs de rente de \code{facteur\_rente()}
+    (section~\ref{sec:fermeture-sensibilite}), sous la convention déclarée
+    (\code{a\_echoir} ou \code{echu}), sur la table unique et sur les
+    tables finales par sexe~; avec les effectifs déclarés $N^H_x$ et
+    $N^F_x$ et $s_x = N^H_x / (N^H_x + N^F_x)$~:
+    \[
+      R_x = \frac{(N^H_x + N^F_x)\, \ddot a^U_x}{N^H_x\, \ddot a^H_x + N^F_x\, \ddot a^F_x}
+          = \frac{\ddot a^U_x}{s_x\, \ddot a^H_x + (1 - s_x)\, \ddot a^F_x},
+      \qquad
+      G = \frac{\sum_x (N^H_x + N^F_x)\, \ddot a^U_x}{\sum_x (N^H_x\, \ddot a^H_x + N^F_x\, \ddot a^F_x)}~,
+    \]
+    sommes sur les âges déclarés, \code{NA} là où le dénominateur est nul
+    (\code{rapport\_facteurs()}). $G$ est le \emph{rapport des sommes}
+    (ADR 0024, point~7.1, correction~2 de l'examen
+    d'\code{actuary-approfondi})~: rapport des valeurs actuelles totales du
+    portefeuille déclaré sous la table unique et sous les tables par sexe,
+    c'est-à-dire la moyenne des $R_x$ pondérée par leurs dénominateurs,
+    non leur moyenne simple, qui donnerait le même poids à un âge peu
+    peuplé ou de faible valeur actuelle. Colonnes~: clés, puis, par âge,
+    \code{age}, \code{taux}, \code{effectif\_hommes},
+    \code{effectif\_femmes}, \code{part\_hommes\_declaree} ($s_x$),
+    \code{part\_hommes\_implicite} ($\pi_x$, sur les $l$ non arrondis),
+    \code{facteur\_unique}, \code{facteur\_hommes}, \code{facteur\_femmes},
+    \code{survie\_derniere\_unique}, \code{survie\_derniere\_hommes},
+    \code{survie\_derniere\_femmes}, \code{rapport}~; globalement,
+    \code{taux}, \code{convention\_paiement}, \code{structure\_provenance}
+    (recopie du paramètre), \code{ages\_declares} (nombre d'âges de la
+    structure déclarée, non de la table), \code{effectif\_hommes} et
+    \code{effectif\_femmes} (sommes), \code{valeur\_unique} et
+    \code{valeur\_par\_sexe} (numérateur et dénominateur de $G$),
+    \code{rapport}, \code{troncature}.
+  \item \textbf{Identité exacte et sa portée} (algèbre~; ADR 0024,
+    points~7.1 et~7.2, annotation du 12/12/2026, (a)). Sous
+    \code{combinaison\_lx} sans arrondi, les facteurs à paiements annuels
+    de la table unique sont les moyennes $\pi_x$-pondérées de ceux des
+    tables par sexe (ci-dessus, «~Part implicite des hommes et identité
+    exacte~»)~: $\ddot a^U_x = \pi_x \ddot a^H_x + (1 - \pi_x) \ddot
+    a^F_x$, donc $s_x = \pi_x$ à chaque âge déclaré donne $R_x = 1$ et
+    $G = 1$ exactement~; en double précision, approximation numérique
+    (test~ES13). Sous \code{arrondi = "unite"}, $q^U$ est lu sur les $l^U$
+    arrondis et $\pi_x$ sur les $l$ non arrondis~: l'écart à~1 quand $s_x
+    = \pi_x$ mesure l'arrondi. Sous \code{combinaison\_qx}, la table unique
+    n'est pas le mélange des survies par sexe et $\pi_x = w$ à tout âge~:
+    $R_x$ s'écarte de~1 même quand $s_x = w$, et mêle l'effet de la règle
+    de combinaison à celui de la structure déclarée~; rien n'est refusé,
+    une mention du rapport figé le dit (ci-dessous). \emph{Pourquoi
+    \code{continu} est refusé} (décision M924, qui précise M918)~: sous
+    \code{continu}, \code{facteur\_rente()} interpole à force constante,
+    table par table, entre deux âges entiers, ce qui n'est pas linéaire en
+    $l$~; l'identité est rompue, et le rapport ne mesurerait plus seulement
+    l'effet de structure.
+  \item \textbf{Table non fermée} (ADR 0024, annotation du 12/12/2026,
+    (b)~; avis d'\code{actuary}, forme~(i), sans refus). Sur une table
+    non fermée, \code{facteur\_rente()} applique la convention~R1
+    (section~\ref{sec:comparaison-r1})~: les facteurs sont ceux de rentes
+    temporaires jusqu'à l'âge qui suit le dernier âge de la table, non de
+    rentes viagères. La survie à cet âge est restituée par table et par
+    âge déclaré (colonnes \code{survie\_derniere\_*}, nulles pour une table
+    fermée), et \code{troncature} est vraie dès que l'une d'elles est
+    positive. Sans fermeture, les trois tables s'arrêtent au même âge, le
+    dernier de la plage de la table construite, si bien que l'identité
+    ci-dessus tient aussi pour ces rentes tronquées.
+  \item \textbf{Clés naturelles} (\code{CLES\_NATURELLES\_EFFET\_STRUCTURE},
+    \code{cle\_naturelle\_effet\_structure()}~; ADR 0024, point~9.1)~: les
+    colonnes de \code{x\$table\$cles} sous la combinaison
+    (\code{transition} et les clés de segmentation hors \code{sexe}),
+    complétées de \code{age} (attendus par âge), de \code{taux} (valeur
+    globale) ou de \code{age} et \code{taux} (valeur par âge)~; clé de la
+    structure déclarée du plan~: \code{CLE\_STRUCTURE\_DECLAREE}. Chaque
+    grandeur est rendue en deux éléments, global et par âge, pour
+    qu'aucune clé ne porte de \code{NA} «~total~»~; des colonnes hors clé
+    homonymes entre l'élément global et l'élément par âge
+    (\code{evenements}, \code{rapport}\ldots) y sont admises (décision
+    M938).
+  \item \textbf{Sous la voie~B}, aucun de ces éléments n'existe~:
+    \code{resultat} garde ses noms (ADR 0024, point~7.3, écart~(viii)
+    accepté). \code{effet\_structure} y est pourtant requis, avec la seule
+    valeur \code{aucune} (refus \code{effet\_structure\_hors\_combinaison}
+    pour \code{structure\_declaree}). \emph{Raison} (décision M928~; ADR
+    0024, annotation du 12/12/2026, qui rouvre pour ce seul gouvernant le
+    point~2.6~(b) de l'ADR 0022)~: un \code{effet\_structure} non requis
+    sous la voie~B ferait dépendre sa présence de \code{voie}, forme d'un
+    gouvernant conditionnel que la règle de profondeur~1 exclut (ADR 0024,
+    point~7.5~(e)), ou ferait lire son absence comme \code{aucune}, défaut
+    implicite qu'exclut l'ADR 0007, point~5.1. La règle retenue est
+    uniforme~: le gouvernant est présent dans tout plan qui porte l'étape,
+    et \code{aucune} y reste une déclaration lisible dans la fiche. La
+    règle de l'ADR 0022, point~2.6~(b) («~un paramètre requis dont la
+    seule valeur admise est fixée par un autre est un paramètre sans
+    effet~»), reste en vigueur pour \code{grandeur}.
+  \item \textbf{Statut} (E2.20~; lignes \code{effet\_structure\_attendus}
+    et \code{effet\_structure\_valeur} de \code{STATUTS\_TABLE\_UNIQUE},
+    présentes sous la combinaison quelle que soit la valeur du gouvernant,
+    absentes sous la voie~B~; section~\ref{sec:statuts}). Calcul
+    déterministe à tables fixées. $D$~: décompte exact. $A^U$, $A^S$~:
+    sommes en double (approximation numérique)~; ils portent sur des
+    tables estimées et ne sont pas des attendus sous la loi vraie~: le
+    rapport \textbf{n'est pas un test d'ajustement}. $R_x$ et $G$~:
+    formules exactes, valeurs en double~; les facteurs sont viagers sur
+    une table fermée, temporaires sous la convention~R1 sinon. La structure
+    déclarée et le poids $w$ sont des conventions de l'utilisateur.
+    \textbf{Aucun intervalle, aucun verdict}~; aucune de ces grandeurs
+    n'est un constat de simulation.
+  \item \textbf{Calcul}~: \code{effet\_structure\_attendus\_table()} et
+    \code{effet\_structure\_valeur\_table()}, appelées par
+    \code{calculer\_table\_unique()} table unique par table unique, juste
+    après la combinaison~; facteurs par \code{facteur\_rente()} seule
+    (aucune somme de survie nouvelle), rapports par
+    \code{rapport\_facteurs()}.
+  \item \textbf{Options écartées} (ADR 0024, point~7.5)~: un bloc du plan
+    hors des étapes (un bloc porte une déclaration qu'aucune étape ne
+    calcule, et un champ de premier niveau requis toucherait tout plan)~;
+    une étape nouvelle (une étape pour un rapport que seule
+    \code{table\_unique} peut former, puisqu'elle seule reçoit les tables
+    finales par sexe)~; des paramètres de l'étape \code{comparaison}, qui
+    ne compare pas les tables finales par sexe~; sept vecteurs vides en
+    guise de non-déclaration (un gouvernant le dit en une valeur)~; un
+    \code{effet\_structure} conditionnel à \code{voie} (profondeur~1).
+  \item \textbf{Références}~: ADR 0024 et ses annotations~; spécification
+    d'\code{actuary-approfondi} (commentaire 7625843914 de
+    l'issue~\#485)~; la définition des deux rapports est propre au
+    projet, sans source de méthode citée au-delà~; aucun texte n'impose
+    cette mesure ni n'en fixe la forme (mention
+    \code{table\_unique\_effet\_structure\_valeur}, ci-dessous).
+\end{itemize}
 
 \medskip
 {\sloppy\noindent
@@ -21972,7 +22417,10 @@ invite à déclarer \code{combinaison\_qx} ou \code{combinaison\_lx} pour
 combiner des tables par sexe. Aucun paramètre de la combinaison n'y est
 admis (\code{parametre\_inattendu}, gouvernant \code{voie}~; décision
 M804, qui écarte un paramètre déclaré de ce comportement), et
-\code{controler\_parametres\_table\_unique()} n'y contrôle aucun d'eux~; le
+\code{controler\_parametres\_table\_unique()} n'y contrôle aucun d'eux~; outre
+le gouvernant \code{effet\_structure}, requis à la seule valeur
+\code{aucune} (issue~\#485~; raison~: «~Fiche de méthode~: effet de
+structure~», ci-dessus), le
 seul paramètre de la voie~B est \code{niveau}
 (tableau~\ref{tab:parametres-table-unique}~; issue~\#484), niveau de
 l'intervalle du diagnostic de l'informativité de l'absence du sexe
@@ -22099,7 +22547,8 @@ mesurable (ci-dessous). Les refus de la voie~A à l'exécution
     \code{informativite\_sexe\_bornes} et \code{etat\_informativite}).
     Sous la voie~B, la ligne \code{grandeur} est \emph{sans objet}~:
     aucune grandeur combinée n'existe, et \code{parametres} ne porte que
-    la voie et le niveau.
+    la voie, le niveau, le gouvernant \code{effet\_structure} et les
+    statuts.
   \item \textbf{Références}~: E2.10~; spécification
     d'\code{actuary-approfondi} (commentaire 7405257799 de
     l'issue~\#450, §~3 et~§~9)~; ADR 0022. L'identité est une égalité
@@ -22113,7 +22562,7 @@ M809, réponse~(g)). \code{x\$table} est la table finale du plan.
 \code{etapes\$table\_unique} porte~: \textbf{\code{parametres}}~: la voie
 restituée (\code{population\_regroupee}~;
 \code{VOIE\_RESTITUEE\_TABLE\_UNIQUE}), sans grandeur, \code{niveau}
-(issue~\#484) et \code{statuts}
+(issue~\#484), \code{effet\_structure} (\code{aucune}~; issue~\#485) et \code{statuts}
 (\code{STATUTS\_TABLE\_UNIQUE\_REGROUPEE})~; \textbf{\code{resultat}}~:
 \code{etat\_structure\_sexe} (\code{ETATS\_STRUCTURE\_SEXE}~:
 \code{mesuree} sous le rôle \code{sexe},
@@ -22410,7 +22859,48 @@ réunion de celles des sexes qui contribuent à chaque âge~; sous
 \code{arrondi = "aucun"} seulement, la mention
 \code{table\_unique\_effectif\_sans\_effet} (l'effectif de départ est
 exactement sans effet sur les $q_x$ et ne fixe que l'échelle des $l_x$
-restitués). Dans la section \code{table\_finale}, chaque ligne de
+restitués). Viennent ensuite les mentions de l'effet de structure
+(issue~\#485~; ADR 0024, points~7.4 et~10.3), choisies par lecture de
+l'objet, sans calcul~: toujours, la mention
+\code{table\_unique\_effet\_structure}, au texte d'\code{actuary}, qui dit
+que l'effet sur le portefeuille observé est une mesure informative, sans
+intervalle ni verdict, hors des âges exclus, qu'un rapport supérieur à~1
+signifie que la table unique attribue au portefeuille observé plus de
+décès que les tables par sexe, qu'il est voisin de~1 quand la part
+observée des hommes est voisine de la part implicite, que ce n'est pas un
+test d'ajustement et qu'il est mesuré avant marge (elle contient des
+exposants et n'est pas citable sous la règle des citations contrôlées)~;
+puis, quand \code{etapes/table\_unique/resultat/effet\_structure\_valeur}
+n'est pas \code{NULL}, la mention tirée de la lecture de
+\code{regulatory-approfondi} (commentaire 7625844362 de l'issue~\#485),
+reproduite mot pour mot~:
+% citation : MENTIONS_RAPPORT["table_unique_effet_structure_valeur"]
+«~Mesure informative, sans verdict~: rapport des valeurs actuelles (R\_x
+par âge, G global) calculées avec la table unique construite par l'outil
+et avec les tables finales par sexe, sous la structure par sexe déclarée
+(provenance~: etapes/table\_unique/resultat/effet\_structure\_valeur,
+colonne structure\_provenance). Aucun texte n'impose cette mesure ni n'en
+fixe la forme~; elle ne constitue ni le contrôle de la règle des rentes
+viagères (A132-18, neuvième alinéa) ni celui de la règle de la table
+unique (A132-18, septième alinéa). Elle ne fixe ni primes ni
+prestations.~»~; puis, quand une ligne de cet élément porte
+\code{troncature} vraie, la mention, au texte d'\code{actuary}~:
+% citation : MENTIONS_RAPPORT["table_unique_effet_structure_troncature"]
+«~Les tables ne sont pas fermées~: les facteurs de l'effet de structure
+sont ceux de rentes temporaires jusqu'à l'âge qui suit le dernier âge de
+la table (convention R1), non de rentes viagères~; la survie à cet âge
+est restituée par table et par âge déclaré
+(etapes/table\_unique/resultat/effet\_structure\_valeur\_ages, colonnes
+survie\_derniere\_*). Le rapport mesure l'effet de structure sur ces
+rentes temporaires.~»~; puis, sous la règle \code{combinaison\_qx} (lue
+dans \code{etapes/table\_unique/parametres/regle}), la mention, au texte
+d'\code{actuary}~:
+% citation : MENTIONS_RAPPORT["table_unique_effet_structure_qx"]
+«~Sous la combinaison en q\_x, la table unique n'est pas le mélange des
+survies par sexe, et la part implicite des hommes vaut le poids w à tout
+âge~: le rapport des valeurs actuelles s'écarte de 1 même quand la
+structure déclarée égale ce poids~; il mesure alors ensemble la règle de
+combinaison et la structure déclarée.~» Dans la section \code{table\_finale}, chaque ligne de
 \code{zone\_fermee} est rendue comme la zone fermée de la table finale
 d'un sexe, source de la table unique (section~\ref{sec:rapport-fige}).
 Le titre de la section est commun aux deux voies
@@ -22451,8 +22941,9 @@ mention \code{table\_unique\_niveau\_sans\_intervalle}, au texte
 d'\code{actuary}~: le niveau déclaré y est dit sans effet, le diagnostic
 n'étant à l'état «~produite~» pour aucun segment, et aucun intervalle
 n'étant donc calculé (cette mention contient des guillemets et n'est pas
-citable sous la règle des citations contrôlées). Ni (M-a)
-ni \code{table\_unique\_par\_sexe} ne s'impriment sous la voie~B. Le choix
+citable sous la règle des citations contrôlées). Ni (M-a),
+ni \code{table\_unique\_par\_sexe}, ni les mentions de l'effet de
+structure ne s'impriment sous la voie~B. Le choix
 d'un texte par une valeur lue dans l'objet n'est pas un calcul (ADR 0012,
 point~2.2).\par}
 
@@ -22463,7 +22954,18 @@ nouveau~: les paramètres de l'étape, provenance du poids comprise, sont
 dans \code{fiche\$plan}, et \code{VERSION\_FICHE} n'a pas été incrémentée par l'étape, la version restant à~6 jusqu'à l'issue~\#523 (mesuré~: mêmes
 champs avec et sans l'étape, sous chacune des deux voies). Le rejeu d'une fiche à table unique est
 \code{identical()} hors \code{execution}~; une telle fiche rejouée par un
-code antérieur à l'issue~\#450 est refusée par \code{etape\_inconnue}.\par}
+code antérieur à l'issue~\#450 est refusée par \code{etape\_inconnue}.
+L'effet de structure n'ajoute pas non plus de champ (ADR 0024,
+point~12.1, décision M923, D~(a))~: ses paramètres sont dans
+\code{fiche\$plan}, et \code{VERSION\_FICHE} vaut 7. Une fiche de
+version~7 produite avant l'issue~\#485 avec l'étape \code{table\_unique},
+dont le plan ne déclare donc pas \code{effet\_structure}, est refusée au
+rejeu par \code{parametre\_manquant} de \code{valider\_plan()}, dont le
+message nomme l'étape et le paramètre (test~ES22~; ADR 0024,
+point~12.2)~: l'absence n'est pas lue comme \code{aucune}, et
+\code{version\_fiche}, qui ne numérote pas le catalogue des paramètres,
+n'a rien à distinguer~; l'empreinte du code et la version du package
+inscrites dans la fiche disent l'écart.\par}
 
 \medskip
 {\sloppy\noindent
@@ -22621,6 +23123,53 @@ y sont les lignes retirées)~; la borne inférieure dépasse~1 et l'état est
 seule réplication, dont aucune puissance n'est tirée~; mutation~:
 comparateur pris sur toutes les lignes).\par}
 
+\medskip
+{\sloppy\noindent
+\textbf{Vérifications de l'effet de structure}
+(\code{tests/unitaires/test\_effet\_structure.R}, tests ES1 à ES27~;
+issue~\#485~; chacun nomme la nature de son attendu et la mutation qui le
+fait échouer). Plan~: gouvernant absent refusé
+\code{parametre\_manquant} sous les deux voies (ES1, mutation~: défaut
+implicite \code{aucune}), hors domaine refusé
+\code{effet\_structure\_invalide} (ES2), \code{structure\_declaree} sous
+la voie~B refusé \code{effet\_structure\_hors\_combinaison} avant le
+contrôle de présence, paramètres de la structure absents ou présents
+(ES3), paramètres conditionnels absents ou en trop (ES4), un témoin par
+cause de \code{structure\_declaree\_invalide} (ES5), \code{continu}
+refusé (ES6), clé naturelle de la structure déclarée, deux lignes de même
+âge sur deux segments admises (ES7), et, à l'exécution,
+\code{structure\_declaree\_discordante} pour un âge absent de la table
+unique ou de la table des hommes, un segment absent et une table unique
+sans ligne (ES8), et \code{structure\_declaree\_invalide} pour des sommes
+$\sum N_x \ddot a_x$ non finies (ES26). Calcul~: attendus recoupés par
+calcul direct à $10^{-12}$ près en relatif sous une fermeture (ES9,
+mutation~: intensité du sexe prise sur la table unique), âges hors table
+sans fermeture (ES10), états et leur ordre de priorité, sans exposition
+centrale compris (ES11)~; facteurs, $R_x$ et $G$ recoupés par
+\code{cumprod(1 - q)} à $10^{-12}$ près sous \code{a\_echoir} et
+\code{echu} (ES12, mutation~: $G$ pris comme moyenne simple des
+$R_x$)~; identité $R_x = G = 1$ quand $s_x = \pi_x$ sous
+\code{combinaison\_lx}, tolérance $10^{-12}$ (approximation numérique de
+l'identité exacte), aucune identité sous \code{combinaison\_qx}, écart
+non nul et borné sous \code{unite} (ES13)~; cas limites écrits à la main
+(ES14)~; valeurs du corps de l'issue et de la spécification sur TGH05
+et TGF05, génération 1960, $w = 0{,}6$, remesurées aux arrondis qu'elles
+donnent (ES15)~; clés
+naturelles des quatre éléments, collision sur chaque clé amputée
+(ES16)~; troncature sous la convention~R1, identité tenue sur les rentes
+tronquées et mention présente une fois, absente sous une fermeture
+(ES24). Contrat~: éléments de la valeur \code{NULL} sous \code{aucune},
+le reste \code{identical()} sous les deux valeurs (ES17)~; effet mesuré
+avant marge (ES18)~; aucun élément sous la voie~B et lignes de statuts
+sous la combinaison seulement (ES19)~; écho des paramètres effectifs
+dans \code{parametres} (ES27). Rapport figé~: mentions de l'effet de
+structure et de la structure déclarée (ES20), de la combinaison en
+$q_x$ (ES25). Plan sérialisé et rejeu \code{identical()} hors
+\code{execution} (ES21)~; rejeu d'une fiche de version~7 sans le
+gouvernant refusé \code{parametre\_manquant} (ES22)~; critères
+mécaniques (une définition de chaque fonction de l'effet de structure,
+facteurs par \code{facteur\_rente()} seule~; ES23).\par}
+
 \subsubsection*{Plan de référence R21}
 
 {\sloppy\noindent
@@ -22646,7 +23195,16 @@ entrées, ce qu'aucune classe de tolérance ne couvre, et \code{unite}
 serait refusé sur ce plan sous $L_0 = 100\,000$ (ci-dessus, «~Arrondi~»)~;
 le témoin «~table unique 2024~», en entiers et à 0~écart, en tient lieu.
 Les valeurs sont illustratives, non calibrées~: R21 n'est pas une
-pondération recommandée.\par}
+pondération recommandée. Depuis l'issue~\#485 (régénération du
+12/12/2026, ADR 0009, annotation du 13/12/2026), le plan déclare
+\code{effet\_structure = "aucune"}, et R21 fige l'effet sur le
+portefeuille observé (\code{effet\_structure\_attendus} et
+\code{effet\_structure\_attendus\_ages}, sous une fermeture, aucun âge
+exclu), les deux éléments de la valeur valant \code{NULL}~; R22 déclare
+de même \code{aucune} sous la voie~B. Le rapport des valeurs actuelles
+sous une structure déclarée est figé par R26 (plan de R21 avec une
+structure par sexe déclarée et une marge~; section~\ref{sec:non-regression},
+«~Plans R25 à R27~»).\par}
 
 \subsubsection*{Plan de référence R22}
 
@@ -24092,7 +24650,7 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{sommes\_zone\_fermee()} & interne & table d'exposition, clés des lignes, segment, âges & décès et expositions par âge, sommés sur toutes les lignes du segment, années comprises~; 0 pour un âge sans ligne \\
 \catalogue{fonctions-fermeture}{observations\_zone\_fermee()} & interne & clés, âges fermés, sommes, niveau & observations par âge et par groupe d'un segment, avec leurs états \\
 \catalogue{fonctions-fermeture}{facteur\_rente()} & interne & $q$, premier âge, âges, taux, paiement, durée (\code{NULL}~: rente viagère) & fonction unique du facteur de rente et des espérances de vie (section~\ref{sec:fermeture-sensibilite})~; sous une durée, rente temporaire et indicateur \code{tronquee} (issue~\#524)~; entrée invalide~: erreur de programmation \\
-\catalogue{fonctions-fermeture}{rapport\_facteurs()} & interne & deux facteurs $a$ et $b$ & rapport $a/b$, \code{NA} là où $b$ est nul (constat~C3 de l'audit)~; définition unique, appelée par \code{calculer\_marge()} (colonne \code{rapport} de \code{facteurs} de l'étape \code{marge}) et par le module \code{validation} (colonne \code{rapport} de \code{ecarts} de l'étape \code{comparaison}) \\
+\catalogue{fonctions-fermeture}{rapport\_facteurs()} & interne & deux facteurs $a$ et $b$ & rapport $a/b$, \code{NA} là où $b$ est nul (constat~C3 de l'audit)~; définition unique, appelée par \code{calculer\_marge()} (colonne \code{rapport} de \code{facteurs} de l'étape \code{marge}), par les deux fonctions de calcul de l'effet de structure (issue~\#485) et par le module \code{validation} (colonne \code{rapport} de \code{ecarts} de l'étape \code{comparaison}) \\
 \catalogue{fonctions-fermeture}{grandeurs\_sensibilite()} & interne & $q$, premier âge, âges, taux, convention & espérances de vie, facteurs de rente et survie au dernier âge d'une table \\
 \catalogue{fonctions-fermeture}{ajuster\_methode\_fermeture()} & interne & table construite et segments, méthode, âges par segment, table d'exposition, variante, paramètres de la procédure & refus d'exécution de la méthode (dont \code{fermeture\_apres\_}\allowbreak\code{q\_un}, \code{etat\_producteur\_}\allowbreak\code{exclu}, \code{denuit\_goderniaux\_}\allowbreak\code{taux\_hors\_domaine}), tous les cas fautifs cités, puis ajustement par segment~; partagée par la fermeture principale et la variante de méthode \\
 \catalogue{fonctions-fermeture}{valeurs\_zone\_fermee()} & interne & méthode, ajustement, âges $x_r$ à $\omega$, $\omega$, segment, variante & $q$ de la zone fermée d'un segment, $q_\omega$ littéral 1 \\
@@ -24109,8 +24667,15 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{ARRONDIS\_TABLE\_UNIQUE} & constante & --- & règles d'arrondi des $l^U$~: \code{aucun}, \code{unite} (demi vers le haut, $\lfloor l + 0{,}5 \rfloor$) \\
 \catalogue{fonctions-fermeture}{BORNE\_ARRONDI\_TABLE\_UNIQUE} & constante & --- & $2^{52}$~: borne de $L_0$ au plan et de $L_0\,\nu_x$ à l'exécution sous \code{unite} \\
 \catalogue{fonctions-fermeture}{REGLES\_TABLE\_UNIQUE} & constante & --- & règles nommées de la table unique, clés des textes de \code{sorties}~: \code{combinaison\_qx}, \code{combinaison\_lx\_aucun}, \code{combinaison\_lx\_unite} \\
+\catalogue{fonctions-fermeture}{EFFETS\_STRUCTURE} & constante & --- & valeurs du gouvernant \code{effet\_structure} de l'étape \code{table\_unique}, vecteur nommé par sa valeur, lu par nom~: \code{aucune}, \code{structure\_declaree}~; seule \code{aucune} sous la voie~B (issue~\#485~; section~\ref{sec:table-unique}) \\
+\catalogue{fonctions-fermeture}{CONVENTIONS\_PAIEMENT\_EFFET\_STRUCTURE} & constante & --- & \code{a\_echoir}, \code{echu}~: conventions admises du rapport des valeurs actuelles~; \code{continu} refusé (décision M924) \\
+\catalogue{fonctions-fermeture}{ETATS\_EFFET\_STRUCTURE\_AGE} & constante & --- & états d'un âge de l'effet sur le portefeuille observé, dans l'ordre de priorité~: \code{age\_hors\_table}, \code{q\_un} (âges exclus), \code{exposition\_centrale\_}\allowbreak\code{absente}, \code{attendus\_nuls}, \code{produite} \\
+\catalogue{fonctions-fermeture}{ETATS\_EFFET\_STRUCTURE} & constante & --- & états de l'élément global~: \code{exposition\_centrale\_}\allowbreak\code{absente}, \code{attendus\_nuls}, \code{produite} \\
+\catalogue{fonctions-fermeture}{CLES\_NATURELLES\_EFFET\_STRUCTURE} & constante & --- & colonnes ajoutées à celles de \code{x\$table\$cles} pour la clé naturelle de chacun des quatre éléments~: aucune, \code{age}, \code{taux}, \code{age} et \code{taux} (ADR 0024, point~9.1) \\
+\catalogue{fonctions-fermeture}{CLE\_STRUCTURE\_DECLAREE} & constante & --- & clé naturelle de la structure déclarée du plan~: \code{structure\_cle\_segment} (s'il y a un segment), \code{structure\_age} \\
+\catalogue{fonctions-fermeture}{cle\_naturelle\_effet\_structure()} & interne & élément, clés de \code{x\$table} & noms des colonnes de la clé naturelle de l'élément \\
 \catalogue{fonctions-fermeture}{SORTIES\_TABLE\_UNIQUE} & constante & --- & sorties \code{qx} et \code{intensite} de la table unique, un jeu par règle~: mêmes natures, pas et règles que \code{SORTIES\_TABLE\_FINALE}, domaine et statut propres («~table unique construite par l'outil~»)~; aucune troisième ligne \\
-\catalogue{fonctions-fermeture}{STATUTS\_TABLE\_UNIQUE} & constante & --- & \code{data.frame} (\code{grandeur}, \code{statut})~: statuts des grandeurs de l'étape sous la voie~A (E2.20), toujours toutes les lignes \\
+\catalogue{fonctions-fermeture}{STATUTS\_TABLE\_UNIQUE} & constante & --- & \code{data.frame} (\code{grandeur}, \code{statut})~: statuts des grandeurs de l'étape sous la voie~A (E2.20), toujours toutes les lignes, dont, depuis l'issue~\#485, \code{effet\_structure\_}\allowbreak\code{attendus} et \code{effet\_structure\_}\allowbreak\code{valeur} (section~\ref{sec:table-unique}) \\
 \catalogue{fonctions-fermeture}{ETATS\_PART\_OBSERVEE} & constante & --- & états d'une part observée~: \code{produite}, \code{denominateur\_nul} (part \code{NA})~; valent aussi pour les parts de la structure par sexe de la voie~B \\
 \catalogue{fonctions-fermeture}{ETATS\_STRUCTURE\_SEXE} & constante & --- & état de la structure par sexe de la voie~B~: \code{mesuree} (rôle \code{sexe} déclaré), \code{structure\_sexe\_}\allowbreak\code{non\_mesurable} (non déclaré, aucun décompte~; décision M782) \\
 \catalogue{fonctions-fermeture}{ETATS\_INFORMATIVITE\_SEXE} & constante & --- & états du diagnostic de l'informativité de l'absence du sexe (voie~B, rôle \code{sexe} déclaré~; issue~\#484)~: \code{produite}, \code{aucune\_ligne\_}\allowbreak\code{non\_renseignee}, \code{comparateur\_absent}, \code{attendus\_nuls}, \code{exposition\_centrale\_}\allowbreak\code{absente} (section~\ref{sec:table-unique}, «~Lignes sans sexe~») \\
@@ -24118,11 +24683,15 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{voie\_population\_regroupee()} & interne & paramètres de l'étape \code{table\_unique} du plan, \code{NULL} si elle est absente & prédicat unique de la voie~B, lu par l'orchestration, qui en passe la valeur à \code{preparer\_donnees()} (variante~(E-3) de \code{role\_non\_employe}) \\
 \catalogue{fonctions-fermeture}{libelle\_table\_unique()} & interne & clés restantes, valeur du désignateur & libellé d'une table unique dans un message, «~unique (sans segmentation)~» sans segment, formé comme celui d'un segment de la fermeture \\
 \catalogue{fonctions-fermeture}{controler\_voie\_table\_unique()} & interne & voie, segmentation du plan & \code{TRUE} invisible, ou refus \code{voie\_table\_unique\_}\allowbreak\code{invalide}, \code{combinaison\_sans\_sexe} ou \code{regroupee\_avec\_sexe}~; appelée par le validateur du plan avant la présence des paramètres (section~\ref{sec:table-unique}) \\
-\catalogue{fonctions-fermeture}{controler\_parametres\_table\_unique()} & interne & paramètres de l'étape (\code{niveau} compris), segmentation, plage de la table construite, paramètres de la fermeture (\code{NULL} par défaut) & \code{TRUE} invisible, ou le premier refus dans l'ordre de la section~\ref{sec:table-unique}~; sous la voie~B, \code{niveau\_table\_unique\_}\allowbreak\code{invalide} seul (\code{niveau\_admis()}~; issue~\#484)~; appelée par \code{valider\_plan()} seule \\
+\catalogue{fonctions-fermeture}{controler\_effet\_structure()} & interne & gouvernant \code{effet\_structure}, voie & \code{TRUE} invisible, ou refus \code{effet\_structure\_}\allowbreak\code{invalide} ou \code{effet\_structure\_}\allowbreak\code{hors\_combinaison}~; appelée par \code{valider\_plan()} avant la présence des paramètres (issue~\#485) \\
+\catalogue{fonctions-fermeture}{controler\_parametres\_table\_unique()} & interne & paramètres de l'étape (\code{niveau} compris), segmentation, plage de la table construite, paramètres de la fermeture (\code{NULL} par défaut) & \code{TRUE} invisible, ou le premier refus dans l'ordre de la section~\ref{sec:table-unique}~; sous la voie~B, \code{niveau\_table\_unique\_}\allowbreak\code{invalide} seul (\code{niveau\_admis()}~; issue~\#484)~; sous la combinaison et \code{structure\_declaree}, en dernier, le contrôle de la structure déclarée (issue~\#485)~; appelée par \code{valider\_plan()} seule \\
+\catalogue{fonctions-fermeture}{controler\_structure\_declaree()} & interne & sept paramètres de la structure déclarée, présence d'un segment dans la segmentation & \code{TRUE} invisible, ou, au premier défaut, refus \code{structure\_declaree\_}\allowbreak\code{invalide}, puis \code{effet\_structure\_}\allowbreak\code{convention\_}\allowbreak\code{continu} (section~\ref{sec:table-unique}) \\
 \catalogue{fonctions-fermeture}{ages\_cites\_table\_unique()} & interne & âges & âges cités dans un message, cinq au plus, puis leur nombre \\
 \catalogue{fonctions-fermeture}{combiner\_tables\_sexe()} & interne & âges, $q$ et états de chaque sexe, grandeur, $w$, $x_0$, $L_0$, arrondi, segment & règle unique de la combinaison, fonction pure~: âge, \code{qx}, état, $\pi_x$ et, en $l_x$, $l^U$ avant et après arrondi et $q^U$ sans arrondi~; refus d'exécution de la combinaison (section~\ref{sec:table-unique}) \\
 \catalogue{fonctions-fermeture}{structure\_par\_sexe()} & interne & observations, table d'exposition du plan, segmentation, valeurs validées, paramètres de l'étape \code{exposition}, niveau & structure par sexe de la voie~B~: seconde table d'exposition par \code{calculer\_exposition()} (seul appel au module \code{exposition}), trois groupes (hommes, femmes, sexe non renseigné) calculés directement, au grain de la table d'exposition du plan, par âge et globale~; diagnostic de l'informativité de l'absence du sexe par segment, intervalle par la fonction d'intervalle exact de Poisson de ce module (section~\ref{sec:table-unique}) \\
-\catalogue{fonctions-fermeture}{calculer\_table\_unique()} & interne & tables finales par sexe, table d'exposition, segmentation, paramètres de l'étape (\code{niveau} sous la voie~B)~; sous la voie~B, observations et valeurs validées & fonction d'étape \code{table\_unique}~: paramètres, résultat, diagnostics, avertissements (section~\ref{sec:table-unique}) \\
+\catalogue{fonctions-fermeture}{effet\_structure\_attendus\_table()} & interne & clés de la table unique, table d'exposition et ses lignes du segment, âges et $q$ de la table unique et des deux tables finales par sexe & effet sur le portefeuille observé d'une table unique~: par âge et global, $D$, $A^U$, $A^S$, rapport et état, âges exclus et leurs événements à part \\
+\catalogue{fonctions-fermeture}{effet\_structure\_valeur\_table()} & interne & clés, âges et effectifs déclarés, taux, convention, provenance, table unique et $\pi_x$, tables par sexe & rapport des valeurs actuelles sous la structure déclarée~: par (âge, taux) et global par taux, facteurs par \code{facteur\_rente()}, survies au dernier âge et indicateur de troncature (convention~R1) \\
+\catalogue{fonctions-fermeture}{calculer\_table\_unique()} & interne & tables finales par sexe, table d'exposition, segmentation, paramètres de l'étape (\code{niveau} sous la voie~B)~; sous la voie~B, observations et valeurs validées & fonction d'étape \code{table\_unique}~: paramètres (écho de \code{effet\_structure} et, sous \code{structure\_declaree}, des paramètres \code{structure\_*}), résultat (sous la combinaison, quatre éléments de l'effet de structure~; issue~\#485), diagnostics, avertissements (section~\ref{sec:table-unique}) \\
 \catalogue{fonctions-fermeture}{ECHELLES\_MARGE} & constante & --- & échelles de l'étape \code{marge}~: \code{qx} ($q' = \min(k\,q, 1)$) et \code{intensite} ($\mu' = k\,\mu$)~; valeurs du paramètre \code{echelle}, sans défaut (section~\ref{sec:marge}) \\
 \catalogue{fonctions-fermeture}{REGLE\_PLAFONNEMENT\_MARGE} & constante & --- & règle de plafonnement par échelle~: \code{plafonnement\_un} sous \code{qx}, \code{NA} sous \code{intensite}~; colonne \code{regle\_plafonnement} de l'élément \code{marge} \\
 \catalogue{fonctions-fermeture}{ETATS\_MARGE} & constante & --- & états de marge d'un âge, dans l'ordre de priorité~: \code{inchangee}, \code{un\_conserve}, \code{plafonnee}, \code{arrondie\_un}, \code{transformee}~; lus par leur nom, aucun littéral d'état ailleurs \\
@@ -33441,7 +34010,7 @@ restituée en entier, y compris ce qu'elle recopie d'une étape.
 \code{etape\_lissage} & Étape lissage~: lissage de Whittaker-Henderson et table lissée & etape & étape \code{lissage}~: \code{etapes/lissage}, précédée de mentions fixes selon la méthode (ci-dessous~; section~\ref{sec:lissage}) \\
 \code{etape\_}\allowbreak\code{positionnement} & Étape positionnement~: positionnement par SMR sur une table de référence et table positionnée & etape & étape \code{positionnement}~: \code{etapes/}\allowbreak\code{positionnement}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:positionnement-etape}) \\
 \code{etape\_fermeture} & Étape fermeture~: âge de raccordement, âge de fin de table, zone fermée, observations en zone fermée et sensibilité des espérances de vie et des facteurs de rente (variantes de fermeture) & etape & étape \code{fermeture}~: \code{etapes/fermeture}, précédée d'un paragraphe fixe de portée (ci-dessous~; section~\ref{sec:fermeture}) \\
-\code{etape\_table\_}\allowbreak\code{unique} & Étape table\_unique~: table unique construite par l'outil (combinaison des tables finales par sexe ou estimation sur la population regroupée), part implicite des hommes, part observée et structure par sexe & etape & étape \code{table\_unique}~: \code{etapes/table\_unique}, précédée de mentions fixes choisies par la voie lue dans l'objet (ci-dessous~; section~\ref{sec:table-unique}) \\
+\code{etape\_table\_}\allowbreak\code{unique} & Étape table\_unique~: table unique construite par l'outil (combinaison des tables finales par sexe ou estimation sur la population regroupée), part implicite des hommes, part observée et structure par sexe & etape & étape \code{table\_unique}~: \code{etapes/table\_unique}, précédée de mentions fixes choisies par la voie lue dans l'objet et, sous la combinaison, par les éléments de l'effet de structure (ci-dessous~; section~\ref{sec:table-unique}) \\
 \code{etape\_marge} & Étape marge~: abattement ou majoration déclarés des taux de la table finale, effet sur les q\_x, les espérances de vie résiduelles et les facteurs de rente (E2.16) & etape & étape \code{marge}~: \code{etapes/marge}, les quatre éléments du \code{resultat} en entier, précédée de la mention fixe \code{marge\_usage}, de la règle de l'échelle et, pour une table non fermée, de la mention \code{marge\_r1} (section~\ref{sec:marge}) \\
 \code{etape\_}\allowbreak\code{homogeneite} & Étape homogeneite~: test d'homogénéité entre segments (tests du score conditionnels aux décès de chaque strate)~; sous une transition du contrat, «~aux événements de la transition de chaque strate~» (mention \code{titre\_homogeneite}, issue~\#479) & etape & étape \code{homogeneite}~: \code{etapes/homogeneite}, précédée d'une mention fixe (ci-dessous~; section~\ref{sec:homogeneite}) \\
 \code{etape\_coherence\_}\allowbreak\code{regularite} & Étape coherence\_regularite~: cohérence des taux et régularité de la table construite et des tables de référence déclarées, cohérence des taux de la table finale sous une fermeture et de la table unique sous une combinaison (Lignes directrices, chap.~4, II et III.1) & etape & étape \code{coherence\_regularite}~: \code{etapes/}\allowbreak\code{coherence\_regularite}, précédée de mentions fixes, dont, sous l'étape \code{marge}, la mention \code{coherence\_marge} (ci-dessous~; sections~\ref{sec:coherence-regularite} et~\ref{sec:marge}) \\
@@ -37917,7 +38486,7 @@ E2.6 & troncature à gauche, censure à droite, censure non informative nommée 
 E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
 E2.8 & pondération par les montants~: rôle refusé tant que ses intervalles ne sont pas spécifiés & \ref{sec:catalogue-roles} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
-E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige} \\
+E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
 E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
 E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; la fonction de suivi sur de nouvelles observations viendra avec sa branche) & \ref{sec:validation-statistiques} \\
