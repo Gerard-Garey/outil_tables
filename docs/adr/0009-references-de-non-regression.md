@@ -2114,3 +2114,17 @@ Issues : #530, #529, #485. Décisions M929, M930, M934, M938, M941 à M944. Comm
 **(b) Rectification de (e).** « constat de simulation sur les plans R21 et R25 à R27, pas une borne » se lit : **constat de mesure (hors plateforme de référence), pas une borne** (`CONTEXT.md`, « Constat de mesure » ; annotation du 01/12/2026 ; l'avis d'`actuary-approfondi`, (k), corrige sa confirmation antérieure). Les classes viennent de permutations et de perturbations à l'arrondi, non d'un tirage sous une loi vraie. Commentaires de `outils_reference.R` alignés au commit `5c1812a`. Conditions (i) et (ii) inchangées.
 
 Issues : #530. Décisions M946, M947. Commits `e0a4c5f`, `cf9d6a9`, `5c1812a`. Branche `claude/marge`, PR #537.
+
+## Annotation du 13 décembre 2026 (troisième) — point 9.3 et invariant (viii) : échelle nulle admise ligne par ligne pour les trois clés de la marge, là seulement où la référence est nulle (#542)
+
+*Rédigée par `architect` (fiche de base, sans Fable) le 13/12/2026, en cours de B60 (`claude/marge-suites`, PR #548, tête `380bdc5`), dans l'arbre de travail, sans commit. Rien de ce qui précède n'est réécrit. Sources : décisions du mainteneur du 13/12/2026, M958 à M966 (*rapportées*, commentaires 7679101678 et 7679273325 de la PR #548) ; commentaires cités ci-dessous (*vérifiés* par `gh api`).*
+
+**(a) Décision (B3, M960).** Sous la règle absolue, une échelle S = 0 est admise **ligne par ligne** dans `ECHELLES_ABSOLUES`, pour les **trois clés de la marge** seulement (`ecart_esperance_vie_abregee`, `ecart_esperance_vie_complete` et `facteurs/ecart`, *rapporté* de l'avis d'`actuary`), et **là seulement où la valeur de référence est nulle** (±0 confondus, comme à la l. 395) : la comparaison y exige l'égalité exacte, ce qu'elle fait déjà (norme infinie dès que a ≠ b, `tests/reference/outils_reference.R:2491-2493`, *rapporté*). Ailleurs, S = 0 reste une **déclaration d'échelle invalide**, sans repli.
+
+**(b) Invariant (viii) non amendé en général.** L'invariant (viii) de l'annotation du 26/11/2026 (« S_i finie et strictement positive pour tout élément couvert dont la valeur de référence est finie ») reste la règle ; l'admission de (a) en est une exception déclarée par ligne, non une révision. Motif (avis d'`actuary-approfondi`, commentaire 7677419694 de #542) : un amendement général changerait le sens de deux attendus existants (l. 1713 et l. 1857, (e) 3). Les zéros visés sont structurels (q_ω = 1 conservé exactement, donc l_{ω+1} = 0, espérance et facteur nuls à ω avant comme après marge).
+
+**(c) Mesure et témoins.** Mode `b59` de `tests/mesures/regle_absolue_permutation.R`, sur un clone isolé de `b9efcb8` : marge minimale 14,3 à 1e-12, aucun élément S = 0 différent (constat de mesure hors plateforme de référence, LAPACK 3.12.0, *rapporté*). Témoins supplémentaires : S = 0 sur une ligne non déclarée (invalide) ; a = 0 et b = −0 (accepté) ; a = 0 et b = 5e-324 (relevé) ; les trois clés en `abs_1e-12`. Réserve d'`actuary` : l'échelle `*_avant` suppose |après| du même ordre que |avant| ; remesure si le rapport après / avant dépasse 10 à un âge.
+
+**Effet sur les résultats** : aucun (critère de comparaison des références ; aucune référence régénérée par #542).
+
+Issue : #542. Décision M960.
