@@ -22233,7 +22233,7 @@ nombre total d'âges où l'arrondi rend $q^U = 0$. Aucun avertissement.\par}
     de \code{part\_observee}). Sans arrondi, $q^U_x = \pi_x q^H_x + (1 -
     \pi_x) q^F_x$ (identité de la part implicite, ci-dessus~; $\pi_x = w$
     en $q_x$)~; $q \mapsto -\ln(1 - q)$ étant convexe, $m^U_x \le \pi_x
-    m^H_x + (1 - \pi_x) m^F_x$, avec égalité si et seulement si $q^H_x =
+    m^H_x + (1 - \pi_x) m^F_x$, avec égalité, pour $0 < \pi_x < 1$, si et seulement si $q^H_x =
     q^F_x$~: quand $\sigma_x = \pi_x$, le rapport par âge est au plus~1,
     et voisin de~1 aux faibles taux, où $m \approx q$. Il s'écarte de~1
     avec l'écart entre $\sigma_x$ et $\pi_x$~: un rapport supérieur à~1
@@ -23488,7 +23488,14 @@ ni pour l'usage déclaré (E2.16~: «~sans refuser~»).\par}
     avant marge, sous une fermeture d'une table par segment, c'est la
     grandeur $l_\omega / l_{x_r}$ que restitue aussi
     \code{l\_fin\_sur\_l\_raccordement} de \code{zone\_fermee}, égale
-    en arithmétique exacte~; après, elle vaut~0 si un âge de la zone,
+    en arithmétique exacte~; sous la table unique par combinaison, le
+    début de la zone est le premier âge de la combinaison qui n'est pas à
+    l'état \code{estimee} (le premier âge où l'une des tables par sexe
+    qui y contribuent ne l'est plus), la survie est celle de la table
+    unique de cet âge à son âge de fin, et l'identité ne vaut pas,
+    \code{zone\_fermee} décrivant les tables par sexe (R26~: début 86,
+    raccordement de~H, survie $1{,}48 \cdot 10^{-7}$, contre
+    $1{,}98 \cdot 10^{-5}$ pour~H et $4{,}08 \cdot 10^{-7}$ pour~F)~; après, elle vaut~0 si un âge de la zone,
     $\omega$ exclu, est porté à~1)~; la survie du premier âge de la table
     au premier âge porté à~1, avant et après (\code{NA} sans âge porté
     à~1). Ces survies sont lues dans la survie que rend
@@ -23804,8 +23811,8 @@ précision, prend q'\_x = 1 (état de marge plafonnee~; nombre et bornes de
 ces âges dans etapes/marge/resultat/tables et table/marge), sans refus ni
 avertissement~; q\_x = 1 est conservé (état un\_conserve)~; k = 1 rend la
 table à l'identique, par copie (état inchangee).~»~; sous
-\code{intensite}, la mention \code{marge\_echelle\_intensite} ($\mu'_x =
-k\,\mu_x$, formule de calcul, aucun plafonnement nécessaire, $q = 1$
+\code{intensite}, la mention \code{marge\_echelle\_intensite} ($m'_x = k\,m_x$ dans la mention, soit $\mu'_x =
+k\,\mu_x$ ci-dessus, formule de calcul, aucun plafonnement nécessaire, $q = 1$
 conservé, état \code{arrondie\_un} et avertissement
 \code{marge\_qx\_arrondi\_un}, copie à $k = 1$~; non citable, elle
 contient le caractère d'exposant)~; enfin, si une table est à l'état
@@ -30004,7 +30011,7 @@ fermés.}
 \code{methode\_fermeture\_}\allowbreak\code{comparaison} & \code{character} & toujours & \code{aucune} (aucune table de comparaison fermée, valeur explicite), \code{denuit\_goderniaux}, \code{kannisto\_k1} ou \code{coale\_kisker}~; chaîne unique, méthode de toutes les tables de comparaison fermées (\code{kannisto\_k2} refusé, M917)~; tables du moment seules (issue~\#529) \\
 \code{fermeture\_table} & \code{character} & \code{methode\_fermeture\_}\allowbreak\code{comparaison} $\ne$ \code{aucune} & clé de la table de comparaison fermée, citée par une ligne de comparaison~; $F$ éléments \\
 \code{fermeture\_sexe\_table} & \code{character} & idem & sexe lu dans la table fermée (\code{SEXES\_TABLE}), un par couple fermé \\
-\code{fermeture\_age\_}\allowbreak\code{raccordement} & \code{double} & idem & $x_r$, entier, au plus le dernier âge imprimé plus un, un par couple fermé \\
+\code{fermeture\_age\_}\allowbreak\code{raccordement} & \code{double} & idem & $x_r$, entier, au plus le dernier âge imprimé plus un~; sous la procédure de type Coale-Kisker, $x_r - 1$ au moins le premier âge imprimé (ancrage)~; un par couple fermé \\
 \code{fermeture\_age\_fin\_table} & \code{double} & idem & âge de fin ($q = 1$ écrit), entier, supérieur au dernier âge imprimé et à $x_r$, au plus 130 (\code{AGE\_ABERRANT}), un par couple fermé \\
 \code{fermeture\_provenance\_}\allowbreak\code{age\_fin\_table} & \code{character} & idem & provenance de l'âge de fin, texte libre obligatoire (\code{NA}, vide ou fait de blancs refusé), un par couple fermé \\
 \code{fermeture\_age\_min\_}\allowbreak\code{ajustement}, \code{fermeture\_age\_max\_}\allowbreak\code{ajustement} & \code{double} & \code{methode\_fermeture\_}\allowbreak\code{comparaison} $\in$ \{\code{denuit\_}\allowbreak\code{goderniaux}, \code{kannisto\_k1}\} & $x^*$ et $x_{\max}$, entiers, dans les âges imprimés, $x^* < x_{\max}$, $x^* \le x_r$, un par couple fermé \\
@@ -30178,7 +30185,13 @@ l'agrégat des états de la fenêtre (\code{agreger\_etats\_ordre()}~:
 du 10/12/2026 de l'ADR 0023). \emph{Conjonction} (plusieurs lignes
 d'une même comparaison, sous la seule lecture \code{imprimee}~: aucune
 conjonction n'est formée sous la lecture \code{fermee}, ADR 0024,
-point~8.4~; \code{PORTEURS\_COMPARAISON}~:
+point~8.4~; raison (avis d'\code{actuary}, validation de fin de B59)~:
+la conjonction (M871) lit des tables imprimées sous~R1, où se mesure la
+règle des rentes~; un extremum de lectures fermées serait un extremum
+d'hypothèses de l'utilisateur, sans rôle réglementaire, qui pourrait
+passer pour la conjonction sous~R1, contre E2.17 (M873)~; et seuls les
+couples déclarés étant fermés, il mêlerait des lectures fermées et
+imprimées de tables différentes~; \code{PORTEURS\_COMPARAISON}~:
 \code{table\_experience}, \code{table\_comparaison}, \code{conjonction})~:
 facteur et espérances, extremum des valeurs des tables, cellule par
 cellule, dans le sens de la nature (maximum sous les natures en cas de
@@ -30823,7 +30836,14 @@ fermeture est \textbf{déclarée} par le plan, jamais implicite~: gouvernant
 valeur explicite \code{aucune} sans fermeture
 (section~\ref{sec:comparaison}, «~Plan~»). \emph{Portée} (M917)~: tables du
 moment seules, une table à axe de génération étant refusée
-(\code{comparaison\_fermeture\_table\_generation})~; méthodes de
+(\code{comparaison\_fermeture\_table\_generation})~; décision de
+périmètre (M917), sans motif de méthode consigné~: une table de
+génération porte une suite par génération, de dernier âge imprimé
+variable (TGH05~: 113 à 120~ans, ci-dessus, «~Tables embarquées~:
+dernier âge à valeur~»), et sa fermeture demanderait un raccordement,
+une plage et un âge de fin par génération, ou une règle commune, que le
+plan ne déclare pas dans cette version (avis d'\code{actuary},
+validation de fin de B59)~; méthodes de
 Denuit-Goderniaux, de Kannisto~K1 et de type Coale-Kisker, celles de
 l'étape \code{fermeture} (sections~\ref{sec:fermeture},
 \ref{sec:fermeture-kannisto} et~\ref{sec:fermeture-coale-kisker}), une
@@ -30841,8 +30861,12 @@ sexe lu) les fonctions d'ajustement et de valeurs de l'étape
 l'âge de fin $L_B$ (\code{fin\_de\_table})~; les paramètres ajustés
 décrivent la forme des $q_x$ imprimés, sans observation ni intervalle.
 \emph{Ordre de la fermeture et du décalage} (M917)~: on ferme la table
-imprimée, puis on la lit avec ses décalages d'âge, les décalages de
-A132-19 portant sur les $q_x$ de la table (E2.26~;
+imprimée, puis on la lit avec ses décalages d'âge~: A132-19 fait
+correspondre au taux d'un âge le taux de l'âge décalé dans la table
+appropriée, le décalage est donc une lecture de la table, et une
+fermeture, qui prolonge la table, la précède (interprétation retenue par
+M917~; A132-19 ne vise que la table homologuée et ne dit rien d'une table
+prolongée~; E2.26~;
 section~\ref{sec:table-reference}, décalages d'âge de TH~00-02, où les
 deux ordres sont comparés et ne coïncident pas en général). La fermeture est ainsi propre au couple (table, sexe
 lu) et ne dépend pas des décalages~: une même table fermée sert aux
@@ -34622,8 +34646,9 @@ certifiés~»), et citer l'art.~22 sans condition rattacherait au régime
 prudentiel une table d'un autre usage (motifs de \code{regulatory},
 rapportés par l'ADR~0020, point~16.10~; A132-18 relu sur le fac-similé
 du JO n\textsuperscript{o}~301 du 29/12/2015, texte~35, p.~5, et rapport 2015 relu sur
-l'image de la p.~17 par \code{regulatory} le 02/12/2026~; art.~22 non
-relu).
+l'image de la p.~17 par \code{regulatory} le 02/12/2026~; art.~22 relu sur l'extrait
+versé \code{docs/sources/}\allowbreak\code{joue\_2015-01-17\_L12\_rd-2015-35\_art22.pdf},
+p.~L~12/32, par \code{regulatory} le 13/12/2026).
 L'omission n'est un écart qu'à la lettre de la décision M647~; la mention
 conditionnelle, sur le modèle d'E2.16, reste à rétablir. Sans étape
 \code{marge}, le
