@@ -25,6 +25,8 @@ date: 2026-12-11
 
 ***13/12/2026 (M946 à M948)*** : *points 3.6 (statut des sorties sous une marge non neutre) et 16 (ligne `facteurs_esperances_ecarts`) écartés ; voir l'annotation du 13/12/2026 (seconde), en fin d'ADR.*
 
+***13/12/2026, revue finale*** : *point 7.1 (motif de G) rectifié, points 8 et 8.4 précisés, risque (i) clos ; voir l'annotation du 13/12/2026 (troisième), en fin d'ADR.*
+
 ## Contexte
 
 ### Ce que les décisions antérieures fixent
@@ -495,3 +497,17 @@ Issues : #530, #529, #485. Décisions M929, M941, M942, M944. Commits `03cde6c`,
 **Effet sur les résultats** : textes de `table/sorties` et des statuts de la marge de R25 à R27, mentions et avertissement du rapport figé (`MD5_MENTIONS_RAPPORT` à mesurer) ; aucune valeur numérique, aucune table finale, aucun verdict ; R1 à R24 sans étape `marge` : *hypothèse*, à mesurer au commit. R25 à R27 recréées sur la CI, diff présenté au mainteneur avant versement (M946).
 
 Issues : #530, #543. Décisions M946 à M948. Commits `86f0f94`, `0981e7f`. Branche `claude/marge`, PR #537.
+
+## Annotation du 13 décembre 2026 (troisième) — revue finale de B59 : points 7.1, 8.4 et ordre fermeture puis décalage ; risque (i) clos
+
+*Rédigée par `architect` (fiche de base, sans Fable) le 13/12/2026, consignation de fin de B59 (`claude/marge`, PR #537), dans l'arbre de travail, sans commit. Rien de ce qui précède n'est réécrit. Sources : avis d'`actuary-approfondi` et de `regulatory-approfondi` de la revue finale (règle 10), *rapportés* ; commits `docs:` `cf531eb` et `7187dcd` (*vérifiés*, `git log`).*
+
+**(a) Point 7.1 — motif de G.** La phrase « Une moyenne simple des R_x n'a pas cette propriété » est **inexacte** : sous s_x = π_x, R_x = 1 à tout âge déclaré, et la moyenne simple vaut aussi 1. G se motive comme **rapport des valeurs actuelles totales du portefeuille déclaré** (Σ des effectifs × facteurs sous la table unique, rapportée à la même somme sous les tables par sexe), non par cette propriété. Les deux valeurs rapportées (0,987687 et 0,978381) portent sur un cas où s ≠ π. La définition de G (rapport des sommes) est inchangée.
+
+**(b) Point 8.4 — aucune conjonction sous `fermee`.** Le motif, avis d'`actuary`, est écrit dans la documentation (`cf531eb`, reformulé en `7187dcd` : R1 est une convention de l'outil, et la conjonction en relève ; la lecture fermée est une hypothèse de l'utilisateur qui s'y ajoute). Forme inchangée.
+
+**(c) Point 8, ordre fermeture puis décalage.** Cet ordre (fermer la table imprimée, puis la lire décalée) est présenté comme l'**interprétation retenue par M917** ; `regulatory-approfondi` décrit deux lectures, la lecture non retenue (décaler puis fermer) est nommée dans la documentation (`7187dcd`). M917 inchangée.
+
+**(d) Risque (i) des « Conséquences » (comparaison d'une table plafonnée en cours de table) : clos.** La lecture est gardée : les âges portés à 1 par la marge sont des ruptures réelles de la table (règle R-a), restituées comme telles ; témoin M13b (`tests/unitaires/test_marge.R:446`, *vérifié* par lecture).
+
+Issues : #530, #529, #485. Décision M917. Commits `cf531eb`, `7187dcd`. Branche `claude/marge`, PR #537.

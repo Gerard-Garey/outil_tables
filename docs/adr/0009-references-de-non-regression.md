@@ -2104,3 +2104,13 @@ Les tables à k = 1 en sont exemptes : q′ = q au bit près par construction (`
 **Effet sur les résultats** : aucun du fait de la présente annotation ; R25 à R27 nouvelles (visa du mainteneur, M944) ; douze références régénérées sans table finale ni verdict changés (M943). **Contrat partagé touché** : critère de non-régression, par (b) à (f) ; sous le seuil « macro ». **Documentation** ((5) de B59) : liste des plans (R25 à R27), décomptes de `TOLERANCES` (443), `CONSTATS_HORS_PLATEFORME` (50). `CONTEXT.md` : aucun terme nouveau.
 
 Issues : #530, #529, #485. Décisions M929, M930, M934, M938, M941 à M944. Commits `704c888`, `03cde6c`, `1362b6e`, `602e87a`, `0981e7f` ; exécutions 49018429238 et 49026773398. Branche `claude/marge`, PR #537.
+
+## Annotation du 13 décembre 2026 (seconde) — régénération de R25 à R27 (constat C2 de la revue finale de B59) ; rectification de (e) de l'annotation précédente
+
+*Rédigée par `architect` (fiche de base, sans Fable) le 13/12/2026, consignation de fin de B59 (`claude/marge`, PR #537), dans l'arbre de travail, sans commit. Rien de ce qui précède n'est réécrit. Source : message de `cf9d6a9` (`git show -s`, *vérifié*) ; avis d'`actuary-approfondi` de la revue finale, (k) (*rapporté*).*
+
+**(a) Régénération de R25, R26 et R27** (constat C2 d'`audit`, revue finale). Workflow « Références de non-régression », **exécution 49097959382**, mode `regeneration`, plans R25 à R27, sur `e0a4c5f` (corrections de #530, M946, M947), le 13/12/2026 ; commit **`cf9d6a9`**. Chaînes seules, mêmes chemins dans le même ordre, **aucune valeur numérique** : `etapes/marge/resultat/statuts/statut` (textes propres à la marge), `table/sorties/statut` de R25 et R26 (statut après marge suivi de celui de la table avant marge, option a), message de l'avertissement `marge_usage_best_estimate` de R25 (M947). Transition #530 close, `TRANSITIONS_EN_COURS` vide ; R1 à R24 en « comparaison réussie », non reversées. Diff visé par le mainteneur (M946). Les en-têtes de R25 à R27 citent désormais `e0a4c5f` et l'exécution 49097959382, non plus `602e87a` et 49026773398 ((a) de l'annotation précédente).
+
+**(b) Rectification de (e).** « constat de simulation sur les plans R21 et R25 à R27, pas une borne » se lit : **constat de mesure (hors plateforme de référence), pas une borne** (`CONTEXT.md`, « Constat de mesure » ; annotation du 01/12/2026 ; l'avis d'`actuary-approfondi`, (k), corrige sa confirmation antérieure). Les classes viennent de permutations et de perturbations à l'arrondi, non d'un tirage sous une loi vraie. Commentaires de `outils_reference.R` alignés au commit `5c1812a`. Conditions (i) et (ii) inchangées.
+
+Issues : #530. Décisions M946, M947. Commits `e0a4c5f`, `cf9d6a9`, `5c1812a`. Branche `claude/marge`, PR #537.
