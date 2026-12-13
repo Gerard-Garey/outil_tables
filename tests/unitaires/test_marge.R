@@ -9,7 +9,10 @@
 #  marge_usage, section etape_marge du rapport figé, clés naturelles
 #  (spécification d'actuary-approfondi, commentaire 7625841567 de #530,
 #  témoins T1 à T11 ; arbitrage, commentaire 7626722408, témoins T5a à T5e ;
-#  lecture de regulatory-approfondi, commentaire 7625841973, texte A).
+#  lecture de regulatory-approfondi, commentaire 7625841973, texte A) ;
+#  revue finale de B59 : facteur de l'avertissement rendu sans perte
+#  (M16b), comparaison d'une table après marge à âges intérieurs portés à 1
+#  (M13b).
 #
 #  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
 #  - valeur calculée à la main : motifs et ordre des refus, états de marge,
@@ -431,6 +434,41 @@ verifier("M13 (valeur calculée à la main) effet : qx_avant identical() au qx d
               "convention_r1" %in% nf$etapes$marge$parametres$regles$regle &&
               grepl(esc(tablexp:::MENTIONS_RAPPORT[["marge_r1"]]), section(html(nf), "etape_marge"), fixed = TRUE)))
 })
+# Comparaison (étape comparaison, #524) d'une table après marge qui porte des
+# âges intérieurs à 1 : échelle qx, k = 3 sur les deux tables (H plafonnée dès
+# 94 ans, omega 110), table de comparaison T_HF (q < 1 jusqu'à 120 ans),
+# âges d'entrée de part et d'autre du premier âge porté à 1 (revue finale de
+# B59, question Q1 de l'audit, scénario e9 sur R27 ramené à ce jeu).
+CMP_M <- list(comparaison = "H_rente", cle_sexe = "H", cle_segment = character(0), nature = "rente_viagere",
+              domaine = "tarif", table = "tv", sexe_table = "H", decalages = "aucun", cellules_tarif = "ages",
+              ages_tarif = c(60, 96, 100, 104, 108), taux_tarif = c(0, 0.02), cellules_provisions = "aucune",
+              convention_paiement = "a_echoir", durees = numeric(0), methode_fermeture_comparaison = "aucune")
+verifier("M13b (valeur calculée à la main) comparaison d'une table après marge à âges intérieurs portés à 1 (échelle qx, k = 3, H : premier âge porté à 1 avant omega) : aucun NaN dans facteurs ni dans les colonnes numériques d'ecarts ; etat_ordre rupture à tout âge où qx_experience = 1 et qx_comparaison < 1, sans marque R1 (r1_implicite_experience FALSE : table fermée) ; aux âges d'entrée qui suivent le premier âge porté à 1, facteur de la table d'expérience égal à 1 à échoir et à 0 en échu, aux deux taux ; à 60 ans, facteur > 1 (mutation : âges qui suivent le premier q' = 1 sautés)", {
+  xs <- lapply(c(a_echoir = "a_echoir", echu = "echu"), function(pm) {
+    p <- plan_m(marge = mg(facteur = c(3, 3)))
+    p$etapes$comparaison <- modifier(CMP_M, convention_paiement = pm)
+    construire(p)
+  })
+  a_star <- xs$a_echoir$table$marge$age_min_porte_a_un[xs$a_echoir$table$marge$sexe == "H"]
+  omega <- max(xs$a_echoir$table$valeurs$age[xs$a_echoir$table$valeurs$sexe == "H"])
+  ok <- lapply(xs, function(x) {
+    r <- x$etapes$comparaison$resultat
+    q <- r$qx[r$qx$porteur == "table_comparaison", , drop = FALSE]
+    un <- q$qx_experience %in% 1 & !is.na(q$qx_comparaison) & q$qx_comparaison < 1
+    fx <- r$facteurs[r$facteurs$porteur == "table_experience", , drop = FALSE]
+    list(nan = !any(is.nan(r$facteurs$facteur)) &&
+           !any(vapply(r$ecarts, function(v) is.numeric(v) && any(is.nan(v)), NA)),
+         rupture = sum(un) >= omega - a_star + 1L && all(q$etat_ordre[un] == "rupture") &&
+           identical(q$r1_implicite_experience[un], rep(FALSE, sum(un))),
+         apres = fx[fx$age > a_star, , drop = FALSE], avant = fx$facteur[fx$age == 60])
+  })
+  ap <- ok$a_echoir$apres; ae <- ok$echu$apres
+  tous(list(interieur = a_star < 96 && omega == 110L,
+            nan = ok$a_echoir$nan && ok$echu$nan, rupture = ok$a_echoir$rupture && ok$echu$rupture,
+            ages = identical(sort(unique(ap$age)), c(96L, 100L, 104L, 108L)) && nrow(ap) == 8L && nrow(ae) == 8L,
+            a_echoir = all(ap$facteur == 1), echu = all(ae$facteur == 0),
+            soixante = all(ok$a_echoir$avant > 1) && all(ok$echu$avant > 0)))
+})
 verifier("M14 (identité exacte) statuts de l'étape : clé grandeur, cinq lignes, textes identical() à STATUTS_MARGE (après texte_moteur()) ; textes propres à la marge (décision du mainteneur du 13/12/2026 sur #530) : facteurs_esperances_ecarts distinct de la ligne de même nom de STATUTS_COMPARAISON et renvoyant aux statuts de qx_avant et qx_apres ; qx_avant renvoie à table/sorties ; qx_apres dit l'incertitude transmise sans être quantifiée ; convention_r1 identical() à celle de STATUTS_COMPARAISON, inchangée (mutation : texte de comparaison recopié)", {
   s <- RQ$statuts; sc <- tablexp:::STATUTS_COMPARAISON
   st <- function(g) s$statut[s$grandeur == g]
@@ -498,6 +536,16 @@ verifier("M16 (citation) avertissement marge_usage_best_estimate : texte A de re
             fin = endsWith(norm(msg), paste("L'outil ne calcule pas la marge de risque. L'outil ne juge pas si la table après",
                                             "la marge repose sur des hypothèses réalistes : cette appréciation relève de",
                                             "l'entreprise."))))
+})
+verifier("M16b (valeur calculée à la main) avertissement marge_usage_best_estimate, facteur rendu sans perte (premier rendu parmi %.15g, %.16g et %.17g qui redonne k) : k = 1 + 2^-52 sur F (sens majoration) -> « facteur 1.0000000000000002 (table sexe = « F ») », jamais « facteur 1 » pour une table non neutre ; k = 1 sur H -> « facteur 1 » ; k = 1,2 (XQ) -> « facteur 1.2 » (mutation : rendu %.15g seul)", {
+  xu <- construire(plan_m(marge = mg(facteur = c(1, 1 + 2^-52)), usage = "best_estimate"))
+  mu <- xu$avertissements$message[xu$avertissements$code == "marge_usage_best_estimate"]
+  mq <- XQ$avertissements$message[XQ$avertissements$code == "marge_usage_best_estimate"]
+  tm <- xu$table$marge
+  tous(list(une = length(mu) == 1L && length(mq) == 1L,
+            sens = identical(tm$sens[tm$sexe == "F"], "majoration") && identical(tm$sens[tm$sexe == "H"], "neutre"),
+            ulp = grepl("facteur 1.0000000000000002 (table sexe = « F »), facteur 1 (table sexe = « H »)", mu, fixed = TRUE),
+            douze = grepl("facteur 1.2 (table sexe = « F »)", mq, fixed = TRUE)))
 })
 verifier("M17 (valeur calculée à la main) avertissement marge_qx_arrondi_un : échelle intensite, k = 30 sur les deux tables, âges où q < 1 et q' = 1 en double (état arrondie_un) dénombrés, une ligne, nombre égal au total d'âges arrondie_un et à la somme de ages_portes_a_un, âges cités ; aucun sous l'échelle qx au même facteur (mutation : dénombrement par table)", {
   xi <- construire(plan_m(marge = mg(echelle = "intensite", facteur = c(30, 30))))

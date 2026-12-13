@@ -4473,9 +4473,18 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
   non_neutres <- sum(tables$facteur_marge != 1)
   if (non_neutres > 0L && usage_comprend_best_estimate(usage_declare)) {
     cle_t <- cle_de(tables)
-    parametre <- paste(vapply(seq_len(nrow(tables)), function(i)
-      formuler("facteur %.15g (table %s)", tables$facteur_marge[i], libelle_segment_fermeture(valeurs_table_marge(roles, cle_t[i]))), ""),
-      collapse = ", ")
+    # Facteur rendu sans perte : premier rendu parmi %.15g, %.16g et %.17g
+    # que as.numeric() relit égal à k (le plus court ; %.17g sinon) ; un k
+    # différent de 1 n'est jamais écrit « 1 » (1 + 2^-52 ->
+    # 1.0000000000000002 ; 1,2 -> 1.2). Texte d'un message, pas d'une
+    # empreinte (ADR 0011, point 2.6 (iii)). Gabarits constants sous
+    # formuler() (tests/controles/messages_refus.R, règles 1 et 2).
+    parametre <- paste(vapply(seq_len(nrow(tables)), function(i) {
+      k <- tables$facteur_marge[i]
+      rendu_k <- if (as.numeric(sprintf("%.15g", k)) == k) formuler("%.15g", k)
+                 else if (as.numeric(sprintf("%.16g", k)) == k) formuler("%.16g", k) else formuler("%.17g", k)
+      formuler("facteur %s (table %s)", rendu_k, libelle_segment_fermeture(valeurs_table_marge(roles, cle_t[i])))
+    }, ""), collapse = ", ")
     avert <- avertir(avert, "marge", "marge_usage_best_estimate",
                      formuler(paste(
                        "Marge non neutre (forme : \u00e9chelle \u00ab %s \u00bb ; param\u00e8tre : %s) et usage d\u00e9clar\u00e9",
