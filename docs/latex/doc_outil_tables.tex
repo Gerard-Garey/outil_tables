@@ -5812,6 +5812,11 @@ lignes de comparaison en huit vecteurs parallèles (\code{comparaison},
 \code{decalages})~; gouvernants des cellules \code{cellules\_tarif} et
 \code{cellules\_provisions} et grilles conditionnelles (âges, taux,
 générations, années)~; \code{convention\_paiement}~; \code{durees}~;
+gouvernant \code{methode\_}\allowbreak\code{fermeture\_}\allowbreak\code{comparaison}
+(\code{aucune} ou méthode de fermeture déclarée des tables de
+comparaison) et, sous une
+méthode, couples fermés en vecteurs parallèles (paramètres
+\code{fermeture\_*}~; issue~\#529)~;
 étape productrice au plan, transition d'état d'arrivée \code{deces}
 (section~\ref{sec:comparaison}) \\
 \end{longtable}
@@ -13253,8 +13258,10 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
         tableaux), et un tel taux demandé est refusé (\code{decalages\_age\_hors\_bande}~; E6~($\alpha$))~; $q'_x$
         existe si et seulement si $x$ est dans une bande et la table porte
         un $q_x$ à l'âge $x + d(x)$, toute fermeture au-delà devant être
-        déclarée (E7~($\alpha$)), ce qui n'est pas mis en œuvre pour une
-        table de comparaison (issue~\#529). Le moteur n'extrapole ni ne prolonge. Trois propriétés de
+        déclarée (E7~($\alpha$)), ce que permet, pour une table de
+        comparaison, la fermeture déclarée de l'étape \code{comparaison}
+        (issue~\#529~; section~\ref{sec:comparaison-r1}). Le moteur
+        n'extrapole ni ne prolonge sans déclaration. Trois propriétés de
         cette règle, sur TH~00-02 et ses décalages (spécification
         d'\code{actuary}, commentaire~B sur l'issue~\#273~; remesurées le
         14/11/2026 par sélection des $q_x$ de \code{table\_embarquee()}
@@ -13267,11 +13274,9 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
         \textbf{dépasse} celui de TH~00-02 (0 à~109) de trois âges, 110
         à~112~: l'étape \code{comparaison} lit donc la table décalée sous
         la convention~R1 avec un dernier âge à valeur de 113~ans (ADR 0023,
-        point~7.3)~; une fermeture déclarée, non mise en œuvre pour une
-        table de comparaison (issue~\#529~; section~\ref{sec:comparaison-r1}),
-        commencerait à 113, alors qu'une fermeture de
-        TH~00-02 suivie du décalage porterait sur les $q$ de la table à
-        partir de 110. La raison est que les paramètres d'une fermeture
+        point~7.3)~; une fermeture de la table décalée commencerait
+        à 113, alors qu'une fermeture de TH~00-02 suivie du décalage
+        porte sur les $q$ de la table à partir de 110. La raison est que les paramètres d'une fermeture
         (âge de raccord, fenêtre, âge ultime) se lisent sur deux échelles
         d'âge différentes selon l'ordre~: fermer TH~00-02 avec
         $q_{120} = 1$, puis décaler, place $q'_{123} = 1$, alors que fermer
@@ -13281,7 +13286,10 @@ contrôlée~; il ne fait que lire des lignes et appeler le constructeur.
         fermeture ne lit ni ne modifie aucun âge hors de cette bande (âges
         décalés de 75~ans et plus, soit les âges $75 - 3 = 72$ et plus de la
         table). L'ordre entre fermeture et décalage doit donc être
-        déclaré~; (b)~les âges 0 à~2,
+        fixé~: la fermeture déclarée d'une table de comparaison ferme la
+        table imprimée, puis la lit avec ses décalages (décision M917~;
+        issue~\#529~; section~\ref{sec:comparaison-r1}, «~Règle de lecture
+        d'une table de comparaison fermée~»)~; (b)~les âges 0 à~2,
         26 à~31, 56, 59, 60 et~71 de la table ne sont jamais atteints, les
         sauts aux changements de bande étant l'effet de la règle et non un
         défaut de la table~; (c)~un décalage négatif n'entraîne pas
@@ -24088,6 +24096,9 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{grandeurs\_sensibilite()} & interne & $q$, premier âge, âges, taux, convention & espérances de vie, facteurs de rente et survie au dernier âge d'une table \\
 \catalogue{fonctions-fermeture}{ajuster\_methode\_fermeture()} & interne & table construite et segments, méthode, âges par segment, table d'exposition, variante, paramètres de la procédure & refus d'exécution de la méthode (dont \code{fermeture\_apres\_}\allowbreak\code{q\_un}, \code{etat\_producteur\_}\allowbreak\code{exclu}, \code{denuit\_goderniaux\_}\allowbreak\code{taux\_hors\_domaine}), tous les cas fautifs cités, puis ajustement par segment~; partagée par la fermeture principale et la variante de méthode \\
 \catalogue{fonctions-fermeture}{valeurs\_zone\_fermee()} & interne & méthode, ajustement, âges $x_r$ à $\omega$, $\omega$, segment, variante & $q$ de la zone fermée d'un segment, $q_\omega$ littéral 1 \\
+\catalogue{fonctions-fermeture}{METHODES\_FERMETURE\_SUITE} & constante & --- & \code{denuit\_goderniaux}, \code{kannisto\_k1}, \code{coale\_kisker}~: méthodes admises pour fermer une table de comparaison, Kannisto~K2 exclu (M917~; section~\ref{sec:comparaison-r1}~; issue~\#529) \\
+\catalogue{fonctions-fermeture}{ETATS\_SUITE\_FERMEE} & constante & --- & états par âge d'une suite de $q_x$ fermée~: \code{imprimee}, \code{remplacee}, \code{extrapolee}, \code{fin\_de\_table}, vecteur nommé par sa valeur, lu par nom (colonne \code{etat\_comparaison} de l'étape \code{comparaison}) \\
+\catalogue{fonctions-fermeture}{fermer\_suite\_qx()} & interne & âges et $q_x$ imprimés d'un couple (table, sexe lu), méthode, $x_r$, âge de fin, plage d'ajustement ou paramètres de la procédure, identifiant & suite fermée (âges, $q$, états), ajustement et dernier âge imprimé~; une seule implémentation par méthode, celle de l'étape \code{fermeture}, sans table construite~; méthode hors de la liste~: erreur de programmation~; appelée par le module \code{validation} (issue~\#529) \\
 \catalogue{fonctions-fermeture}{serie\_kannisto\_non\_tronquee()} & interne & table et loi ajustée, âges, taux, convention, minorants & grandeurs de la variante non tronquée de Kannisto, âge de troncature et majorant du reste \\
 \catalogue{fonctions-fermeture}{sensibilite\_fermeture()} & interne & table construite, fermeture principale, paramètres de la sensibilité & restitutions de la sensibilité, en lecture seule après la fermeture principale \\
 \catalogue{fonctions-fermeture}{restitutions\_kannisto\_k2()} & interne & âges, décès, expositions, point estimé, inverse de l'information, quantile & erreurs types, intervalles et restitutions par âge de Kannisto~K2 \\
@@ -29355,7 +29366,32 @@ d'application~»). La convention de paiement
 \code{echu}, \code{continu}) vaut pour tous les facteurs~; les durées des
 rentes temporaires ne se déclarent que si une comparaison de nature
 \code{rente\_viagere} porte sur le domaine \code{tarif}, \code{numeric(0)}
-explicite déclarant les seules rentes viagères (M885). Tous les
+explicite déclarant les seules rentes viagères (M885). La
+\textbf{fermeture déclarée des tables de comparaison} (issue~\#529~;
+ADR 0024, point~8.1~; décisions M917 et M923) est gouvernée par
+\code{methode\_fermeture\_comparaison}, chaîne unique sans condition,
+donc requise dans tout plan qui porte l'étape~: \code{aucune}
+(\code{METHODE\_FERMETURE\_COMPARAISON\_AUCUNE}, aucune table de
+comparaison fermée, valeur explicite et non défaut), ou l'une des
+méthodes de \code{METHODES\_FERMETURE\_SUITE} (module \code{fermeture})~:
+\code{denuit\_goderniaux}, \code{kannisto\_k1}, \code{coale\_kisker}~;
+une seule méthode par plan, pour toutes les tables fermées. Sous une
+méthode, les couples (table, sexe lu) fermés se déclarent en vecteurs
+parallèles de même longueur $F \ge 1$, sans recyclage, un élément par
+couple, unique sur (\code{fermeture\_table}, \code{fermeture\_sexe\_table})
+(\code{CLE\_FERMETURE\_COMPARAISON})~: clé de la table, sexe lu, âge de
+raccordement $x_r$, âge de fin (\code{fermeture\_age\_fin\_table}, jamais
+noté $\omega$, réservé à la table d'expérience~; M873, M935) et sa
+provenance, en texte libre obligatoire~; s'y ajoutent la plage
+d'ajustement sous Denuit-Goderniaux et Kannisto~K1, et les cinq
+paramètres de la procédure sous celle de type Coale-Kisker, aux noms
+calqués sur ceux de l'étape \code{fermeture}
+(section~\ref{sec:fermeture}). Chaque couple déclaré est cité par au
+moins une ligne de comparaison (même clé de table, même sexe lu)~; un
+couple cité et non déclaré n'est lu que tel qu'imprimé. La règle de
+lecture d'une table fermée est fixée à la
+section~\ref{sec:comparaison-r1} («~Fermeture d'une table de
+comparaison~»). Tous les
 paramètres sont sans défaut~; les entiers sont des \code{double} à
 valeur entière, un \code{integer} étant refusé (M246, M257).\par}
 
@@ -29364,7 +29400,8 @@ valeur entière, un \code{integer} étant refusé (M246, M257).\par}
 \begin{longtable}{@{}p{3.9cm}p{1.8cm}p{3.3cm}p{5.6cm}@{}}
 \caption{Paramètres de l'étape \code{comparaison}
 (\code{PARAMETRES\_ETAPES\$comparaison}), dans l'ordre du catalogue~;
-$T$~: nombre de lignes.}
+$T$~: nombre de lignes~; $F$~: nombre de couples (table, sexe lu)
+fermés.}
 \label{tab:parametres-comparaison}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Paramètre}} &
@@ -29395,6 +29432,17 @@ $T$~: nombre de lignes.}
 \code{annees\_inventaire} & \code{double} & \code{cellules\_}\allowbreak\code{provisions} = \code{ages\_annees\_}\allowbreak\code{inventaire} & années d'inventaire entières, strictement croissantes~; génération lue $g = t - x$ \\
 \code{convention\_paiement} & \code{character} & toujours & \code{a\_echoir}, \code{echu} ou \code{continu}~; chaîne unique \\
 \code{durees} & \code{double} & toujours & durées entières $\ge 1$, strictement croissantes, des rentes temporaires des comparaisons de nature \code{rente\_viagere} du domaine \code{tarif}~; \code{numeric(0)} explicite~: rentes viagères seules \\
+\code{methode\_fermeture\_}\allowbreak\code{comparaison} & \code{character} & toujours & \code{aucune} (aucune table de comparaison fermée, valeur explicite), \code{denuit\_goderniaux}, \code{kannisto\_k1} ou \code{coale\_kisker}~; chaîne unique, méthode de toutes les tables de comparaison fermées (\code{kannisto\_k2} refusé, M917)~; tables du moment seules (issue~\#529) \\
+\code{fermeture\_table} & \code{character} & \code{methode\_fermeture\_}\allowbreak\code{comparaison} $\ne$ \code{aucune} & clé de la table de comparaison fermée, citée par une ligne de comparaison~; $F$ éléments \\
+\code{fermeture\_sexe\_table} & \code{character} & idem & sexe lu dans la table fermée (\code{SEXES\_TABLE}), un par couple fermé \\
+\code{fermeture\_age\_}\allowbreak\code{raccordement} & \code{double} & idem & $x_r$, entier, au plus le dernier âge imprimé plus un, un par couple fermé \\
+\code{fermeture\_age\_fin\_table} & \code{double} & idem & âge de fin ($q = 1$ écrit), entier, supérieur au dernier âge imprimé et à $x_r$, au plus 130 (\code{AGE\_ABERRANT}), un par couple fermé \\
+\code{fermeture\_provenance\_}\allowbreak\code{age\_fin\_table} & \code{character} & idem & provenance de l'âge de fin, texte libre obligatoire (\code{NA}, vide ou fait de blancs refusé), un par couple fermé \\
+\code{fermeture\_age\_min\_}\allowbreak\code{ajustement}, \code{fermeture\_age\_max\_}\allowbreak\code{ajustement} & \code{double} & \code{methode\_fermeture\_}\allowbreak\code{comparaison} $\in$ \{\code{denuit\_}\allowbreak\code{goderniaux}, \code{kannisto\_k1}\} & $x^*$ et $x_{\max}$, entiers, dans les âges imprimés, $x^* < x_{\max}$, $x^* \le x_r$, un par couple fermé \\
+\code{fermeture\_age\_terminal} & \code{double} & \code{methode\_fermeture\_}\allowbreak\code{comparaison} = \code{coale\_kisker} & $x_T$, âge terminal, entier, $x_r < x_T <$ âge de fin, un par couple fermé \\
+\code{fermeture\_force\_}\allowbreak\code{terminale} & \code{double} & idem & $m_{x_T}$, force terminale déclarée, finie, $m > 0$ et $1 - e^{-m} < 1$ en double précision, une par couple fermé \\
+\code{fermeture\_provenance\_}\allowbreak\code{force\_terminale} & \code{character} & idem & provenance de la force terminale, texte libre obligatoire, une par couple fermé \\
+\code{fermeture\_decalage\_}\allowbreak\code{debut\_fenetre\_pente}, \code{fermeture\_decalage\_}\allowbreak\code{fin\_fenetre\_pente} & \code{double} & idem & $d_l < d_u$, entiers, début et fin de la fenêtre de pente relatifs à $x_r$~; fenêtre $[x_r + d_l, x_r + d_u]$ dans les âges imprimés, un par couple fermé \\
 \end{longtable}
 }
 
@@ -29405,7 +29453,12 @@ codes du module \code{validation} sauf mention). \emph{Au plan}, par
 (\code{comparaison\_transition\_hors\_deces}, module
 \code{construire\_table}), puis la forme et le domaine des deux
 gouvernants (\code{comparaison\_cellules\_invalides},
-\code{controler\_gouvernants\_comparaison()}), la présence des paramètres
+\code{controler\_gouvernants\_comparaison()}), puis celle du gouvernant
+de la fermeture déclarée (\code{comparaison\_fermeture\_methode\_non\_admise},
+\code{controler\_methode\_fermeture\_comparaison()}~: valeur hors de
+\code{aucune} et des trois méthodes~; pour \code{kannisto\_k2}, le message
+dit que Kannisto~K2 est un maximum de vraisemblance sur les décès et
+l'exposition, qu'une table de comparaison ne porte pas), la présence des paramètres
 qui en dépendent (\code{parametre\_manquant},
 \code{parametre\_inattendu}, section~\ref{sec:plan}), puis, par
 \code{controler\_parametres\_comparaison()}, dans cet ordre, chaque
@@ -29424,6 +29477,12 @@ autre nature que \code{autre\_cas\_de\_vie}~; M874)~;
 (âges, taux, générations et années des domaines employés, entiers bornés
 par le plus grand entier de R, génération lue $g = t - x$ comprise)~;
 \code{comparaison\_convention\_invalide}~; \code{comparaison\_duree\_invalide}~;
+\code{comparaison\_fermeture\_lignes\_invalides}, sous une méthode autre
+que \code{aucune} (\code{controler\_lignes\_fermeture\_comparaison()},
+tous les défauts cités~: forme des vecteurs, longueurs inégales ou nulles,
+sexe lu hors de \code{SEXES\_TABLE}, couple en double sur
+\code{CLE\_FERMETURE\_COMPARAISON}, couple cité par aucune ligne de
+comparaison, provenance \code{NA}, vide ou faite de blancs)~;
 enfin les désignateurs face aux clés de la table finale déduites du plan,
 \code{c("transition", segmentation)} sans \code{sexe} sous l'étape
 \code{table\_unique} (\code{comparaison\_lignes\_invalides},
@@ -29448,7 +29507,33 @@ hors \code{rente\_viagere}~: A223-8-1 et A932-3-12 ne dérogent que pour
 \code{comparaison\_cellule\_hors\_table} (cellule sans $q_x$ dans sa table
 de comparaison, âges au moins égaux au dernier âge à valeur compris~:
 aucune table n'est prolongée, M879~; dix cellules citées au plus,
-\code{NB\_CELLULES\_CITEES}, liste complète dans les \code{details}).
+\code{NB\_CELLULES\_CITEES}, liste complète dans les \code{details})~;
+en dernier, sans effet sous \code{aucune}, les fermetures déclarées, par
+\code{controler\_fermetures\_comparaison()} (ADR 0024, points~8.2 et~11)~:
+\code{comparaison\_fermeture\_table\_generation} (table à axe
+\code{generation} déclarée pour une fermeture~: seules les tables du
+moment se ferment, M917~; une table de génération reste comparée telle
+qu'imprimée, sous la convention~R1), puis
+\code{comparaison\_fermeture\_hors\_domaine}, couple par couple dans
+l'ordre déclaré, au premier couple en défaut, tous ses défauts cités~:
+$a_0$ et $L$ étant le premier et le dernier âge imprimés du sexe lu,
+raccordement au-delà de $L + 1$~; âge de fin non supérieur à $L$ ou à
+$x_r$, ou supérieur à \code{AGE\_ABERRANT}~; sous Denuit-Goderniaux et
+Kannisto~K1, plage d'ajustement hors de $[a_0, L]$ ou de moins de deux
+âges, raccordement avant elle~; sous la procédure de type Coale-Kisker,
+âge terminal non supérieur au raccordement, âge de fin non supérieur à
+l'âge terminal, ancrage $x_r - 1$ sous $a_0$, fenêtre de pente vide ou
+hors de $[a_0, L]$~; $q = 1$ imprimé avant le raccordement~; puis
+domaine de la méthode sur les $q_x$ imprimés qu'elle lit ($0 < q_x <
+1$~; sous Kannisto~K1, $0 < m_x < 1$ et pente $\hat c$ strictement
+positive)~; enfin un refus de valeur dégénérée des fonctions de valeurs
+du module \code{fermeture} (ou, sous Kannisto~K1, une survie de la loi
+ajustée non finie ou nulle entre $x_r$ et l'âge de fin), relayé sous ce
+motif dans le vocabulaire de la comparaison (couple, âge, valeur,
+\code{fermeture\_age\_fin\_table}, sans «~segment~» ni $\omega$), le
+motif, le message et les détails d'origine restant dans les
+\code{details}. Tous ces refus ne dépendent que du plan et des tables
+reçues et sont levés avant la première étape (ADR 0024, point~8.2).
 \emph{À l'exécution}, par \code{calculer\_comparaison()}~:
 \code{comparaison\_segment\_inconnu} (modalité déclarée absente de la
 table finale) et \code{comparaison\_age\_hors\_table\_finale} (âge d'une
@@ -29475,7 +29560,25 @@ de génération (\code{serie\_table()}), une seule pour une table du moment
 (\code{series\_comparaison()})~; sous des décalages, les $q'_x$ de
 \code{qx\_decales()} du plus petit âge des cellules jusqu'à l'âge qui
 précède le premier âge sans $q'_x$, qui devient le dernier âge à valeur
-de la table décalée (ADR 0023, point~7.3). \emph{Facteurs et espérances
+de la table décalée (ADR 0023, point~7.3). \emph{Lecture fermée}
+(issue~\#529~; ADR 0024, points~8.2 à~8.4~; règle à la
+section~\ref{sec:comparaison-r1})~: sous une méthode autre que
+\code{aucune}, chaque couple (table, sexe lu) déclaré est fermé une fois,
+dans l'ordre déclaré, par \code{fermer\_suite\_qx()} (module
+\code{fermeture}, appelée par \code{suites\_fermees\_comparaison()})~;
+les tables citées par une fermeture en reçoivent une vue fermée par clé
+(\code{vues\_fermees\_comparaison()}), qui n'est pas un objet
+\code{table\_reference}~; chaque ligne du plan dont le couple est fermé est
+lue aussi sous la lecture \code{fermee}
+(\code{series\_fermees\_comparaison()})~: la suite fermée du premier âge
+imprimé à l'âge de fin, ou, sous des décalages, ses $q'_x$ par
+\code{qx\_decales()} (table fermée, puis lecture décalée, M917) jusqu'au
+dernier âge dont l'âge lu porte une valeur, l'état de chaque âge étant
+celui de son âge lu. Une suite fermée qui ne s'achève pas sur l'état
+\code{fin\_de\_table} arrête le calcul par une erreur de programmation.
+La fermeture n'étend pas les cellules~: une cellule doit avoir un $q_x$
+dans la table telle qu'imprimée (refus
+\code{comparaison\_cellule\_hors\_table}, ci-dessus). \emph{Facteurs et espérances
 de vie}~: tous par \code{facteur\_rente()} (module \code{fermeture},
 fonction unique~; section~\ref{sec:fermeture-sensibilite})~: facteur à
 la convention de paiement déclarée, viager et, sous une comparaison de
@@ -29492,7 +29595,11 @@ au-delà du plus petit des deux derniers âges porteurs d'un état
 (\code{ETATS\_ORDRE\_COMPARAISON}~: \code{ordre}, \code{rupture},
 \code{sans\_valeur})~; marques \code{r1\_implicite\_experience} et
 \code{r1\_implicite\_comparaison} à l'âge où l'état lit un $q = 1$
-implicite. \emph{Fenêtre d'ordre} d'une cellule (âge $x$, durée $n$)~:
+implicite~; sous la lecture \code{fermee}, $L_B$ est l'âge de fin
+déclaré, lu sur l'axe des cellules, où $q = 1$ est écrit, les âges vont
+de l'âge minimal des cellules de la génération à $\max(L_A, L_B)$, et
+\code{r1\_implicite\_comparaison} vaut \code{FALSE} à tout âge.
+\emph{Fenêtre d'ordre} d'une cellule (âge $x$, durée $n$)~:
 de $x$ à $L = \min(L_A, L_B)$ pour une rente viagère, à
 $\min(x + n - 2, L)$ à échoir et à $\min(x + n - 1, L)$ en échu et en
 continu pour une rente temporaire~; son état (\code{ordre\_fenetre}) est
@@ -29500,7 +29607,9 @@ l'agrégat des états de la fenêtre (\code{agreger\_etats\_ordre()}~:
 \code{rupture} si l'un l'est, sinon \code{ordre} si l'un l'est, sinon
 \code{sans\_valeur}, fenêtre vide comprise~; règle~(c) de l'annotation
 du 10/12/2026 de l'ADR 0023). \emph{Conjonction} (plusieurs lignes
-d'une même comparaison~; \code{PORTEURS\_COMPARAISON}~:
+d'une même comparaison, sous la seule lecture \code{imprimee}~: aucune
+conjonction n'est formée sous la lecture \code{fermee}, ADR 0024,
+point~8.4~; \code{PORTEURS\_COMPARAISON}~:
 \code{table\_experience}, \code{table\_comparaison}, \code{conjonction})~:
 facteur et espérances, extremum des valeurs des tables, cellule par
 cellule, dans le sens de la nature (maximum sous les natures en cas de
@@ -29528,8 +29637,8 @@ est tronquée par la convention~R1 avec une survie non nulle au dernier
 \noindent
 {\sloppy\textbf{Résultat} (\code{etapes\$comparaison}~; ADR 0023,
 point~8.1). \code{parametres}~: les paramètres du plan canonique et la
-convention d'âge retenue (\code{convention\_age}). \code{resultat}, dix
-éléments~:
+convention d'âge retenue (\code{convention\_age}). \code{resultat}, onze
+éléments (dix avant l'issue~\#529, qui ajoute \code{fermetures})~:
 \code{comparaisons} (une ligne par comparaison~: identifiant, clés du
 segment, nature, domaine, sens, nombre de tables, conjonction, cellules,
 conventions de paiement et d'âge, \code{etat\_experience},
@@ -29537,18 +29646,57 @@ conventions de paiement et d'âge, \code{etat\_experience},
 ou dernier âge à valeur de la table d'expérience)~;
 \code{tables} (une ligne par ligne du plan~: identité de la table, recopiée
 de \code{fiche\$tables\_reference}, axe temporel, décalages et
-\code{decalages\_appliques}, \code{lecture}
-«~\code{telle\_qu\_imprimee\_convention\_r1}~», propriétés
+\code{decalages\_appliques}, \code{regle\_lecture\_imprimee}, règle de
+la lecture \code{imprimee}, de valeur constante
+«~\code{telle\_qu\_imprimee\_convention\_r1}~»
+(\code{REGLE\_LECTURE\_IMPRIMEE}), \code{lue\_fermee}, vrai si la ligne
+est aussi lue sous la lecture \code{fermee} (issue~\#529), propriétés
 \code{regle\_comparaison} et \code{designation\_sexe} du catalogue,
 \code{sexe\_concordant}, vrai si le sexe du segment et le sexe lu sont
 tous deux \code{H} ou \code{F} et égaux, faux s'ils diffèrent, manquant
 sinon, en particulier pour une table d'expérience sans distinction de
-sexe)~;
+sexe~; la colonne s'appelait \code{lecture} avant la correction de forme
+du 12/12/2026 (décision M934~; ADR 0024, annotation du même jour, (e))~:
+renommée pour que le nom \code{lecture} ne désigne plus que la colonne
+de clé des cinq éléments en format long, l'homonymie faisant d'une
+jointure naturelle de \code{tables} et de \code{qx} une jointure vide,
+les deux vocabulaires étant disjoints~; \code{tables} et \code{qx}
+n'ont plus en commun que les colonnes de \code{CLE\_LIGNE\_COMPARAISON})~;
 \code{decalages} (une ligne par bande des décalages nommés, noms triés
 par octets, avec leur identité de fiche~; \code{NULL} sans décalage)~;
-\code{qx} (une ligne par porteur, ligne de comparaison, génération et âge~:
+\code{fermetures} (issue~\#529~; ADR 0024, point~8.4~; \code{NULL} sous
+\code{aucune}~; sinon une ligne par couple fermé, dans l'ordre déclaré,
+clé (\code{table}, \code{sexe\_table})~:
+\code{element\_fermetures\_comparaison()})~: identité de la table
+(\code{nom}, \code{statut}, lus dans \code{fiche\$tables\_reference}),
+\code{methode}, \code{age\_raccordement}, \code{age\_fin\_table} et
+\code{provenance\_age\_fin\_table} (âge de fin déclaré, au repère de la
+table), \code{premier\_age\_imprime} et \code{dernier\_age\_imprime},
+ajustement (\code{age\_min\_ajustement}, \code{age\_max\_ajustement},
+\code{ages\_ajustement}, \code{ln\_b\_estime} sous Kannisto~K1,
+\code{c\_estime}, \code{r2\_centre} et \code{etat\_r2} sous
+Denuit-Goderniaux), \code{survie\_loi\_fin\_sur\_raccordement} (sous
+Kannisto~K1, $S(\text{âge de fin})/S(x_r)$ de la loi ajustée, comme dans
+l'étape \code{fermeture}), paramètres de la procédure de type
+Coale-Kisker (\code{age\_terminal}, \code{force\_terminale} et sa
+provenance, bornes de la fenêtre de pente, \code{pente\_pivot},
+\code{courbure}, \code{ages\_pente\_negative}, nombre d'âges de
+$[x_p, x_T]$ à pente négative, sans avertissement), discontinuité au
+raccordement (\code{q\_raccordement}, \code{q\_avant\_raccordement},
+\code{discontinuite} $= q_{x_r}/q_{x_r - 1}$ et \code{etat\_discontinuite}~:
+\code{produite}, \code{q\_avant\_nul}, ou \code{premier\_age\_plage}
+quand $x_r$ est le premier âge imprimé), nombres d'âges remplacés et
+extrapolés~; colonnes fixes, \code{NA} hors de leur méthode)~;
+\code{qx} (une ligne par porteur, ligne de comparaison, lecture,
+génération et âge~:
 $q$ des deux tables, état de la table d'expérience, âge lu sous
-décalage, écart, état de l'ordre, marques~R1, ligne de l'extremum,
+décalage, \code{etat\_comparaison}, état de chaque âge côté comparaison
+(\code{ETATS\_SUITE\_FERMEE}~: \code{imprimee} à tout âge à valeur sous
+la lecture \code{imprimee}~; sous la lecture \code{fermee},
+\code{imprimee}, \code{remplacee}, \code{extrapolee} ou
+\code{fin\_de\_table}, état de l'âge lu sous décalage~; \code{NA} aux
+âges sans valeur et sous le porteur \code{conjonction}~; \code{qx} ne
+porte aucune ligne du porteur \code{table\_experience}), écart, état de l'ordre, marques~R1, ligne de l'extremum,
 \code{table\_extremum}, \code{sexe\_table\_extremum} et
 \code{decalages\_extremum})~;
 \code{ordre\_synthese} (une ligne par porteur, ligne de comparaison et
@@ -29571,25 +29719,41 @@ de \code{x\$table\$zone\_fermee} du segment, recopiée~: \code{comparaison},
 \code{sexe}, \code{methode}, \code{age\_raccordement},
 \code{age\_fin\_table}~; \code{NULL} si aucune comparaison ne porte
 sur une table fermée~; section~\ref{sec:comparaison-r1})~;
-\code{facteurs} (une ligne par porteur, cellule, durée et taux~: facteur,
-dernier âge à valeur, âge de fin de table, survie au dernier âge à valeur,
-\code{tronquee})~;
-\code{esperances} (une ligne par porteur et cellule~: $e_x$ et
+\code{facteurs} (une ligne par porteur, lecture, cellule, durée et taux~: facteur,
+dernier âge à valeur (\code{dernier\_age\_valeur}, sous la
+convention~R1, \code{NA} sinon), \code{age\_fin\_cellules}, âge de fin,
+sur l'axe d'âge des cellules, d'une suite lue fermée ($\omega$ de la
+table d'expérience fermée sous le porteur \code{table\_experience}~;
+âge de fin de la lecture \code{fermee}, décalage appliqué, sous le
+porteur \code{table\_comparaison}~; \code{NA} sous la convention~R1),
+survie au dernier âge à valeur, \code{tronquee}~; sous un décalage,
+\code{age\_fin\_cellules} diffère de \code{age\_fin\_table} de
+\code{fermetures}, au repère de la table~: sous la lecture fermée de
+TH~00-02, d'âge de fin déclaré 120~ans, avec ses décalages, dont la
+dernière bande vaut $-3$, \code{age\_fin\_cellules} vaut 123~ans~; la colonne s'appelait
+\code{age\_fin\_table} avant la correction de forme du 12/12/2026,
+renommée parce qu'elle portait sous ce nom une autre grandeur que la
+colonne homonyme de \code{fermetures}, décision M935)~;
+\code{esperances} (une ligne par porteur, lecture et cellule~: $e_x$ et
 $\mathring e_x$)~;
-\code{ecarts} (une ligne par ligne de comparaison ou conjonction, cellule, durée et
+\code{ecarts} (une ligne par ligne de comparaison ou conjonction, lecture, cellule, durée et
 taux~: facteurs des deux côtés, écart, rapport, \code{ordre\_fenetre},
 bornes de la fenêtre~; pour la conjonction, état agrégé des fenêtres
 deux à deux, fin de fenêtre la plus grande et ligne de l'extremum,
 ci-dessus)~;
-\code{statuts} (\code{STATUTS\_COMPARAISON}, six grandeurs~: $q$ de
+\code{statuts} (sept lignes~: les six grandeurs de
+\code{STATUTS\_COMPARAISON}, $q$ de
 comparaison, $q$ d'expérience, facteurs, espérances et écarts,
-convention~R1, ordre des $q_x$, verdict, ci-dessous). Les durées sont
+convention~R1, ordre des $q_x$, verdict, puis \code{lecture\_fermee}
+(\code{STATUT\_LECTURE\_FERMEE}), \textbf{toujours présente}, sous
+\code{aucune} comprise, une ligne par grandeur nommée dans la structure
+même quand elle vaut \code{NULL}, décision M936~; ci-dessous). Les durées sont
 \code{NA} pour une rente viagère. \textbf{Clé naturelle d'une ligne de
 comparaison}~: dans \code{qx}, \code{ordre\_synthese}, \code{facteurs},
 \code{esperances} et \code{ecarts}, une ligne est identifiée par
 (\code{porteur}, \code{comparaison}, \code{table}, \code{sexe\_table},
-\code{decalages}), les colonnes \code{sexe\_table} et \code{decalages}
-suivant \code{table}~; sous le porteur \code{table\_comparaison}, elles
+\code{decalages}, \code{lecture}), les colonnes \code{sexe\_table} et \code{decalages}
+suivant \code{table} et précédant \code{lecture}~; sous le porteur \code{table\_comparaison}, elles
 sont recopiées du plan et égales à celles de la ligne de \code{tables} de
 même clé, \code{aucun} compris~; sous les porteurs
 \code{table\_experience} et \code{conjonction}, elles valent \code{NA}.
@@ -29601,7 +29765,16 @@ par le sexe lu ou les décalages (cas de M871~: une table importée lue
 aux deux sexes), et que la clé de table seule ne les distinguerait pas
 (constat~F1 de la revue finale de B58, voie spécifiée par
 \code{actuary-approfondi}~; refuser une clé de table répétée aurait
-contredit M885). \code{diagnostics}~: nombres de
+contredit M885). La colonne de clé \code{lecture} (\code{LECTURES\_COMPARAISON}~;
+issue~\#529~; ADR 0024, points~8.4 et~9.1), toujours présente, vaut
+\code{imprimee} ou \code{fermee} sous le porteur
+\code{table\_comparaison}, \code{imprimee} sous le porteur
+\code{conjonction} et \code{NA} sous le porteur \code{table\_experience},
+lue sous aucune des deux lectures (aucune valeur sentinelle)~; la clé
+entière de chaque élément, colonnes de génération, d'âge, de durée et de
+taux comprises, et celle de \code{fermetures}, sont portées par
+\code{CLES\_NATURELLES\_COMPARAISON} et testées par unicité~; la
+colonne \code{etat\_comparaison} n'en fait pas partie. \code{diagnostics}~: nombres de
 comparaisons, de lignes et de cellules de chaque domaine. L'élément
 \code{qx}, dont le détail âge par âge croît avec les âges, est cité par
 le rapport figé en structure seule (\code{CHEMINS\_STRUCTURE\_SEULE}~;
@@ -29624,17 +29797,52 @@ estimation~; ordre des $q_x$~: condition suffisante (résultat exact) de
 l'inégalité des facteurs à tout taux et à tout âge d'entrée de la
 génération, non nécessaire aux taux déclarés, l'état au dernier âge à
 valeur étant lu sous~R1, comparaison exacte sans tolérance~; verdict~:
-aucun.\par}
+aucun~; lecture fermée (\code{STATUT\_LECTURE\_FERMEE}~; issue~\#529~;
+ADR 0024, point~16~; texte de la reprise de l'issue, sur les avis
+d'\code{actuary}, point~6, et de \code{regulatory}, Q4~(b), et préfixe
+«~sous une fermeture déclarée~», qui le garde juste sous \code{aucune},
+visé par \code{actuary}~; M936), sous une fermeture
+déclarée, sans objet sous \code{aucune} (aucune ligne de lecture
+\code{fermee}, \code{fermetures} \code{NULL})~: les $q$ de comparaison
+des lignes de lecture \code{fermee}, et les facteurs, espérances et
+écarts qui en dérivent, sont une \textbf{hypothèse de l'utilisateur},
+non la table reçue (imprimée, importée ou synthétique)~: $q_x$ de la
+table telle que reçue avant l'âge de raccordement, valeurs de la méthode
+déclarée au-delà~; fonction déterministe des $q_x$ de la table et des
+paramètres déclarés (pente, et ordonnée sous Kannisto~K1, ajustées par
+moindres carrés sur la plage déclarée sous Denuit-Goderniaux et
+Kannisto~K1~; force terminale déclarée sous la procédure de type
+Coale-Kisker)~: résultat exact en arithmétique exacte, approximation
+numérique en double précision~; les paramètres ajustés décrivent la
+forme des $q_x$ de la table, ce ne sont pas des estimateurs (aucune
+observation, aucun intervalle)~; $q = 1$ écrit à l'âge de fin déclaré,
+aucune convention~R1~; la ligne \code{qx\_comparaison} ne vaut que pour
+la lecture \code{imprimee}, que la lecture fermée ne remplace
+pas.\par}
 
 \medskip
 \noindent
 {\sloppy\textbf{Fiche, rejeu et rapport.} Les décalages nommés sont
 identifiés par \code{fiche\$decalages\_age} (section~\ref{sec:fiche},
 «~Décalages d'âge~») et contrôlés au rejeu (contrôle~7~ter,
-section~\ref{sec:rejeu}). La section \emph{etape\_comparaison} du rapport
+section~\ref{sec:rejeu}). La fermeture déclarée d'une table de
+comparaison n'ajoute aucun champ à la fiche (\code{version\_fiche}
+inchangée~; ADR 0024, points~8.3 et~12.1)~: ses paramètres vivent dans
+\code{fiche\$plan}, et la table fermée n'a pas d'identité propre,
+l'empreinte de \code{fiche\$tables\_reference} restant celle de la
+table reçue, prise avant toute transformation. Le gouvernant
+\code{methode\_fermeture\_comparaison} étant requis, un plan antérieur
+à l'issue~\#529 qui porte l'étape est refusé \code{parametre\_manquant},
+le message nommant l'étape et le paramètre (ADR 0024, point~12.2~;
+décision M923, E~(a)~; test~P1 du même fichier~; \emph{constat de mesure} du 13/12/2026 sur
+le plan de R23 privé du gouvernant, R~4.3.3, Linux), et de même au rejeu
+d'une fiche antérieure, \code{rejouer\_fiche()} appelant
+\code{construire\_table()} (test~T13 de
+\code{tests/unitaires/test\_comparaison\_fermee.R})~: l'absence n'est jamais lue comme
+\code{aucune}. La section \emph{etape\_comparaison} du rapport
 figé restitue l'étape, précédée de mentions fixes choisies par lecture
-des valeurs du résultat, jamais par un nom de table
-(section~\ref{sec:rapport-fige}).\par}
+des valeurs du résultat, jamais par un nom de table, dont celles d'une
+fermeture déclarée (section~\ref{sec:rapport-fige}).\par}
 
 \medskip
 \noindent
@@ -29665,7 +29873,11 @@ par \code{table\_embarquee()} et passées à la construction~; le rejeu
 n'en reçoit aucune et les relit dans le package (ADR 0009, annotation
 du 11/12/2026, (g)). R23 et R24 déclarent \code{usage\_declare} dans un
 ordre non canonique, exprès, pour épingler sa canonisation (même
-annotation, (f)).\par}
+annotation, (f)). Depuis l'issue~\#529, ils déclarent
+\code{methode\_fermeture\_comparaison = "aucune"}~: leurs tables de
+comparaison ne sont lues que sous la lecture \code{imprimee},
+\code{fermetures} vaut \code{NULL}, et la ligne \code{lecture\_fermee}
+des statuts y figure, sans objet.\par}
 
 \medskip
 \noindent
@@ -29686,7 +29898,22 @@ TH~00-02 décalée et la table unique 2024 génération 1930, égales à
 celles de \code{facteur\_rente()} à $10^{-12}$ en relatif~; $\mathring
 e_x$ et la convention \code{continu} ne sont pas couverts par ce
 package, dont la règle infra-annuelle n'est pas établie comme la force
-constante du moteur (écart consigné dans l'en-tête du script). Les
+constante du moteur (écart consigné dans l'en-tête du script). \code{tests/unitaires/test\_comparaison\_fermee.R} (issue~\#529) couvre
+la fermeture déclarée~: refus dans leur ordre (P1 à P8, dont le relais
+d'une valeur dégénérée dans le vocabulaire de la comparaison)~; lignes
+de lecture \code{imprimee} \code{identical()} à celles du même plan sous
+\code{aucune}, sous les trois méthodes (T1)~; règle de lecture d'une
+table fermée~: $q = 1$ écrit à l'âge de fin, aucune marque~R1, aucun âge
+au-delà de $\max(L_A, L_B)$, états par âge (T3, T3b)~; recoupements
+par calcul direct (fonctions \code{lm.fit()} et \code{cumprod()}, à
+$10^{-12}$ en relatif) des paramètres et des valeurs de Kannisto~K1 et de
+Denuit-Goderniaux, de $S(\text{âge de fin})/S(x_r)$ et des facteurs (T4,
+T4b, T5), force terminale de la procédure de type Coale-Kisker (T6)~;
+empreinte de la table reçue et fiche sans champ nouveau (T7)~; fermeture
+puis lecture décalée (T8)~; unicité des clés naturelles, avec un cas
+adverse qui entre en collision sur la clé privée de \code{lecture} (T9,
+T10)~; mentions du rapport figé (T11, T11b)~; aller-retour du plan et
+rejeu (T12, T13)~; \code{fermer\_suite\_qx()} (T14). Les
 références R23 et R24 figent le résultat de bout en bout
 (section~\ref{sec:non-regression}).\par}
 
@@ -29728,10 +29955,14 @@ $l^T_{L_T}$ est connue (\code{CONTEXT.md}, «~Dernier âge à valeur~»),
 par (sexe, génération) pour une table de génération. \textbf{Vocabulaire}
 (M873, M878, M885)~: $\omega$, l'âge de fin de table, est réservé à la
 table d'expérience \emph{quand elle est fermée} (section~\ref{sec:fermeture})~;
-une table de comparaison n'a pas d'âge de fin de table, même quand son
-dernier $q$ vaut~1 (un $q$ calculé à l'âge qui précède un $l$ nul imprimé,
-ci-dessous), et une table d'expérience non fermée n'a, elle aussi, qu'un
-dernier âge à valeur.\par}
+une table de comparaison lue telle qu'imprimée n'a pas d'âge de fin de
+table, même quand son dernier $q$ vaut~1 (un $q$ calculé à l'âge qui
+précède un $l$ nul imprimé, ci-dessous), et une table d'expérience non
+fermée n'a, elle aussi, qu'un dernier âge à valeur. Sous une fermeture
+déclarée (ci-dessous, «~Fermeture d'une table de comparaison~»), la
+lecture fermée d'une table de comparaison a un \emph{âge de fin}
+déclaré, noté $L_B$ et jamais $\omega$ (paramètre
+\code{fermeture\_age\_fin\_table}~; M873, M935).\par}
 
 \medskip
 {\sloppy\noindent
@@ -29776,11 +30007,13 @@ et~2~: \emph{non trouvé} dans A132-18, A132-19, A132-18-1, les arrêtés du
 20/12/2005 et du 01/08/2006, le règlement ANC 2015-11, art.~142-3
 et~142-4, les Lignes directrices mortalité (2006) et le rapport 2015 de la
 Commission d'agrément~; constat repris par la lecture amont du
-10/12/2026, étape (0$'$) de B58, \emph{rapportée}). Les conventions~R2
-(fermeture de la table de comparaison) et~R3 (rentes temporaires
-jusqu'au dernier âge commun, restitution informative facultative) de la
-décision M647 ne sont pas mises en œuvre (ci-dessous, «~Fermeture d'une
-table de comparaison~»). Une table d'expérience non fermée est lue de
+10/12/2026, étape (0$'$) de B58, \emph{rapportée}). La convention~R2
+(fermeture de la table de comparaison) de la décision M647 n'est mise en
+œuvre que sous la forme d'une fermeture \emph{déclarée}, restituée en
+complément de la lecture sous~R1, jamais à sa place (issue~\#529~;
+ci-dessous, «~Fermeture d'une table de comparaison~»)~; la
+convention~R3 (rentes temporaires jusqu'au dernier âge commun,
+restitution informative facultative) n'est pas mise en œuvre. Une table d'expérience non fermée est lue de
 même, sous la convention~R1, avec mention (M878~; colonne
 \code{etat\_experience} de \code{etapes\$comparaison\$resultat\$comparaisons},
 section~\ref{sec:comparaison}). Pour elle,
@@ -29996,10 +30229,11 @@ homologuée~» (lecture de \code{regulatory}). M873 et E2.17 amendée
 (corrections intégrées par M885, 10/12/2026) la précisent ainsi~: \textbf{aucune fermeture implicite
 d'une table homologuée}~; la comparaison sous la convention~R1 à la
 table \textbf{imprimée} est \textbf{toujours} restituée~; une fermeture
-déclarée d'une table de comparaison \textbf{n'est pas mise en œuvre}
-(issue~\#529) et, si elle l'était, elle ne remplacerait jamais, pour la
-règle des rentes viagères, la comparaison sous~R1 à la table imprimée, et
-se restituerait comme \textbf{hypothèse de l'utilisateur}. Motif~: la
+déclarée d'une table de comparaison, mise en œuvre par l'issue~\#529
+(ADR 0024, point~8~; décision M917~; règle ci-dessous), ne remplace
+jamais, pour la règle des rentes viagères, la comparaison sous~R1 à la
+table imprimée, et se restitue comme \textbf{hypothèse de
+l'utilisateur}. Motif~: la
 règle des rentes viagères (E2.17) oppose la table d'expérience aux tables
 appropriées mentionnées au a (tables homologuées~; table unique 2024 sous
 la seule lecture finaliste, E2.17)~; une fermeture de la table de
@@ -30010,6 +30244,86 @@ valeur, identité ci-dessus).\par}
 
 \medskip
 {\sloppy\noindent
+\textbf{Règle de lecture d'une table de comparaison fermée} (issue~\#529~;
+ADR 0024, points~8.1 à~8.4, et annotations des 12/12/2026~; décisions
+M917, M923, M934 à M936~; spécification d'\code{actuary-approfondi},
+commentaire 7625843146 de l'issue, et lecture de
+\code{regulatory-approfondi}, commentaire 7625843526). La
+fermeture est \textbf{déclarée} par le plan, jamais implicite~: gouvernant
+\code{methode\_fermeture\_comparaison} de l'étape \code{comparaison},
+valeur explicite \code{aucune} sans fermeture
+(section~\ref{sec:comparaison}, «~Plan~»). \emph{Portée} (M917)~: tables du
+moment seules, une table à axe de génération étant refusée
+(\code{comparaison\_fermeture\_table\_generation})~; méthodes de
+Denuit-Goderniaux, de Kannisto~K1 et de type Coale-Kisker, celles de
+l'étape \code{fermeture} (sections~\ref{sec:fermeture},
+\ref{sec:fermeture-kannisto} et~\ref{sec:fermeture-coale-kisker}), une
+par plan~; Kannisto~K2 est refusé, parce qu'il est un maximum de
+vraisemblance sur les décès et l'exposition, qu'une table de comparaison
+ne porte pas~; les méthodes n'opèrent que sur les $q_x$ imprimés.
+\emph{Une seule implémentation par méthode}~: \code{fermer\_suite\_qx()}
+(module \code{fermeture}) applique aux $q_x$ imprimés du couple (table,
+sexe lu) les fonctions d'ajustement et de valeurs de l'étape
+\code{fermeture} (\code{ajuster\_denuit\_goderniaux()},
+\code{ajuster\_kannisto\_k1()}, \code{parametres\_coale\_kisker()},
+\code{valeurs\_zone\_fermee()})~: $q$ imprimé aux âges $< x_r$ (état
+\code{imprimee}), valeur de la méthode de $x_r$ au dernier âge imprimé
+(\code{remplacee}) puis au-delà (\code{extrapolee}), et $q = 1$ écrit à
+l'âge de fin $L_B$ (\code{fin\_de\_table})~; les paramètres ajustés
+décrivent la forme des $q_x$ imprimés, sans observation ni intervalle.
+\emph{Ordre de la fermeture et du décalage} (M917)~: on ferme la table
+imprimée, puis on la lit avec ses décalages d'âge, les décalages de
+A132-19 portant sur les $q_x$ de la table (E2.26~;
+section~\ref{sec:table-reference}, décalages d'âge de TH~00-02, où les
+deux ordres sont comparés et ne coïncident pas en général). La fermeture est ainsi propre au couple (table, sexe
+lu) et ne dépend pas des décalages~: une même table fermée sert aux
+lignes qui la lisent avec et sans décalages, et ses paramètres (âge de
+raccordement, plage, âge de fin) se lisent sur l'échelle d'âge de la
+table imprimée. Sous un décalage, l'état de chaque âge est celui de son
+âge lu, et l'âge de fin se lit sur l'axe des cellules
+(\code{age\_fin\_cellules} de \code{facteurs})~: la lecture fermée de
+TH~00-02, d'âge de fin déclaré 120~ans, avec ses décalages (dernière
+bande $-3$), place $q'_{123} = 1$~; l'âge déclaré reste dans \code{age\_fin\_table} de
+\code{fermetures}. \emph{Lecture} (ADR 0024, point~8.4)~: sous la lecture
+\code{fermee}, $L_B$ est l'âge de fin~; $q^B_{L_B} = 1$ est une valeur de
+la table fermée, non une convention, si bien qu'aucun $q$ implicite
+n'est posé en $L_B + 1$ et qu'aucune marque «~$q = 1$ implicite (R1)~»
+n'est portée (\code{r1\_implicite\_comparaison} vaut \code{FALSE} à tout
+âge)~; l'état de l'ordre vaut \code{sans\_valeur} au-delà de
+$\min(L_A, L_B)$ et les âges vont de l'âge minimal des cellules à
+$\max(L_A, L_B)$. Sans cette règle, la table fermée serait lue comme une
+table imprimée, et un 1 implicite marqué~R1 serait ajouté en $L_B + 1$.
+Les facteurs de la lecture fermée sont ceux de la table complète, sans
+troncature~: \code{facteur\_rente()} lit la suite sous la convention~R1,
+dont le terme qui suit $L_B$ est nul, la survie y étant nulle
+($q^B_{L_B} = 1$)~; la démonstration de la suffisance (ci-dessus,
+«~Portée du critère d'ordre~») vaut avec $\tilde q^B = q^B$, comme pour
+une table d'expérience fermée (\emph{résultat exact}). Une colonne
+\code{etat\_comparaison} restitue l'état de chaque âge, et une colonne
+de clé \code{lecture} distingue les lignes \code{imprimee} et
+\code{fermee} (section~\ref{sec:comparaison}, «~Résultat~»).
+\emph{Restitution} (E2.17~; M873)~: la lecture \code{imprimee} est
+toujours restituée, et ses lignes sont \code{identical()} à celles du
+même plan sous \code{aucune}, hors l'élément \code{fermetures} et les
+colonnes \code{lue\_fermee} de \code{tables} (test~T1 de
+\code{tests/unitaires/test\_comparaison\_fermee.R})~; la lecture
+\code{fermee} s'y ajoute, sans conjonction, libellée «~hypothèse de
+l'utilisateur~» dans le rapport figé, en trois textes selon le statut de
+la table (embarquée, importée, synthétique~; section~\ref{sec:rapport-fige}).
+Une table de comparaison fermée n'a ni identité ni empreinte propres~:
+l'empreinte reste celle de la table reçue (ADR 0024, point~8.3).
+\emph{Options écartées} (ADR 0024, point~8.5)~: fermer l'objet
+\code{table\_reference} hors du moteur (la table fermée deviendrait une
+table importée d'empreinte propre, et la comparaison à la table imprimée
+ne serait plus garantie à côté)~; étendre l'étape \code{fermeture}, qui
+ferme la table d'expérience, précède la comparaison et ne reçoit aucune
+table de référence~; des lignes \code{fermee} à la place des lignes
+\code{imprimee} (contraire à E2.17)~; une lecture déclarée par ligne de
+comparaison (la même table fermée dans une ligne et imprimée dans une
+autre rendrait deux suites de $q_x$ sous un même nom).\par}
+
+\medskip
+{\sloppy\noindent
 \textbf{Statut.} Convention~R1~: convention de l'outil, non estimation~;
 elle rend exactement les facteurs d'une table où $q$ vaudrait~1 au
 dernier âge à valeur, et $l_L/l_x$ mesure la troncature. Facteurs et
@@ -30017,8 +30331,14 @@ espérances de vie~: somme finie, résultat exact en arithmétique exacte,
 approximation numérique en double précision, qui hérite du statut des
 $q$ (section~\ref{sec:fermeture-sensibilite}). Critère d'ordre~:
 condition suffisante, résultat exact, non nécessaire aux taux déclarés.
-Les textes de statut de l'étape sont ceux de l'ADR 0023, point~11, visés
-par \code{actuary}, rendus par \code{STATUTS\_COMPARAISON}
+Lecture fermée d'une table de comparaison~: hypothèse de l'utilisateur,
+non la table reçue~; transformation déterministe des $q_x$ imprimés et
+des paramètres déclarés, résultat exact en arithmétique exacte,
+approximation numérique en double précision, sans estimation. Les textes
+de statut de l'étape sont ceux de l'ADR 0023, point~11, visés
+par \code{actuary}, rendus par \code{STATUTS\_COMPARAISON}, complétés
+de la ligne \code{lecture\_fermee} (\code{STATUT\_LECTURE\_FERMEE}~;
+ADR 0024, point~16)
 (section~\ref{sec:comparaison}, «~Statuts~»).\par}
 
 \subsection{Vérifications}
@@ -30431,17 +30751,30 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{PORTEURS\_COMPARAISON} & constante & --- & porteurs des lignes du résultat~: \code{table\_experience}, \code{table\_comparaison}, \code{conjonction} \\
 \catalogue{fonctions-validation}{SENS\_COMPARAISON} & constante & --- & sens de l'inégalité par nature~: \code{inferieur\_ou\_egal} sous les deux natures en cas de vie, \code{superieur\_ou\_egal} sous le décès \\
 \catalogue{fonctions-validation}{NB\_CELLULES\_CITEES} & constante & --- & \code{10L}, nombre de cellules citées dans le message de \code{comparaison\_cellule\_}\allowbreak\code{hors\_table} \\
-\catalogue{fonctions-validation}{STATUTS\_COMPARAISON} & constante & --- & statuts (E2.20) des six grandeurs de l'étape, \code{data.frame} \code{grandeur}, \code{statut} (section~\ref{sec:comparaison}, «~Statuts~») \\
+\catalogue{fonctions-validation}{METHODE\_FERMETURE\_COMPARAISON\_AUCUNE} & constante & --- & \code{"aucune"}~: valeur explicite du gouvernant \code{methode\_fermeture\_}\allowbreak\code{comparaison} sans fermeture (issue~\#529) \\
+\catalogue{fonctions-validation}{LECTURES\_COMPARAISON} & constante & --- & valeurs de la colonne de clé \code{lecture}~: \code{imprimee}, \code{fermee}, vecteur nommé par sa valeur, lu par nom \\
+\catalogue{fonctions-validation}{REGLE\_LECTURE\_IMPRIMEE} & constante & --- & \code{"telle\_qu\_imprimee\_}\allowbreak\code{convention\_r1"}, valeur constante de la colonne \code{regle\_lecture\_}\allowbreak\code{imprimee} de \code{tables} (M934) \\
+\catalogue{fonctions-validation}{CLE\_FERMETURE\_COMPARAISON} & constante & --- & clé d'un couple fermé du plan~: \code{fermeture\_table}, \code{fermeture\_}\allowbreak\code{sexe\_table} \\
+\catalogue{fonctions-validation}{CLES\_NATURELLES\_COMPARAISON} & constante & --- & clés naturelles des cinq éléments en format long (six colonnes communes, \code{lecture} comprise, puis génération, âge, durée, taux selon l'élément) et de \code{fermetures} (\code{table}, \code{sexe\_table}), testées par unicité \\
+\catalogue{fonctions-validation}{STATUTS\_COMPARAISON} & constante & --- & statuts (E2.20) des six grandeurs de l'étape d'avant l'issue~\#529, \code{data.frame} \code{grandeur}, \code{statut} (section~\ref{sec:comparaison}, «~Statuts~») \\
+\catalogue{fonctions-validation}{STATUT\_LECTURE\_FERMEE} & constante & --- & statut de la grandeur \code{lecture\_fermee}, même forme, ligne ajoutée aux six précédentes dans tout résultat de l'étape (M936) \\
 \catalogue{fonctions-validation}{controler\_gouvernants\_comparaison()} & interne & \code{cellules\_}\allowbreak\code{tarif}, \code{cellules\_}\allowbreak\code{provisions} & \code{TRUE} invisible, ou refus \code{comparaison\_}\allowbreak\code{cellules\_invalides}, les gouvernants en défaut cités~; appelée par \code{valider\_plan()} avant la présence des paramètres qui en dépendent \\
-\catalogue{fonctions-validation}{controler\_parametres\_comparaison()} & interne & paramètres de l'étape (absents~: manquants) & \code{TRUE} invisible, ou, dans l'ordre, l'un des neuf refus au plan de la section~\ref{sec:comparaison} (\code{decalages\_inconnus} par la fonction du module \code{donnees}) \\
+\catalogue{fonctions-validation}{controler\_methode\_fermeture\_comparaison()} & interne & gouvernant de la fermeture & \code{TRUE} invisible, ou refus \code{comparaison\_}\allowbreak\code{fermeture\_methode\_}\allowbreak\code{non\_admise} (message propre à \code{kannisto\_k2})~; appelée par \code{valider\_plan()} avant la présence des paramètres qui en dépendent \\
+\catalogue{fonctions-validation}{controler\_lignes\_fermeture\_comparaison()} & interne & paramètres \code{fermeture\_*}, tables et sexes lus des lignes & \code{TRUE} invisible, ou refus \code{comparaison\_}\allowbreak\code{fermeture\_lignes\_}\allowbreak\code{invalides}, tous les défauts cités~; appelée en dernier par la fonction de la ligne suivante \\
+\catalogue{fonctions-validation}{controler\_parametres\_comparaison()} & interne & paramètres de l'étape (absents~: manquants) & \code{TRUE} invisible, ou, dans l'ordre, l'un des dix refus au plan de la section~\ref{sec:comparaison} (\code{decalages\_inconnus} par la fonction du module \code{donnees}, \code{comparaison\_}\allowbreak\code{fermeture\_lignes\_}\allowbreak\code{invalides} par la fonction de la ligne précédente) \\
 \catalogue{fonctions-validation}{controler\_designateurs\_comparaison()} & interne & identifiants, désignateurs, clés de la table finale déduites du plan & \code{TRUE} invisible, ou refus \code{comparaison\_lignes\_}\allowbreak\code{invalides} d'un désignateur discordant des clés (réserve~R4) \\
 \catalogue{fonctions-validation}{cellules\_comparaison()} & interne & gouvernant, âges, générations, années & cellules d'un domaine, \code{data.frame} (\code{age}, \code{generation}, \code{annee}) en \code{integer}, dans l'ordre de la grille~; zéro ligne sous \code{aucune} \\
 \catalogue{fonctions-validation}{cellules\_domaines()} & interne & paramètres de l'étape & cellules des deux domaines, liste nommée \code{tarif}, \code{provisions} \\
 \catalogue{fonctions-validation}{serie\_table()} & interne & table, sexe, génération & premier âge et $q$ du groupe le long de la génération (génération ignorée sans axe), ou \code{NULL} si le groupe n'a aucune ligne \\
 \catalogue{fonctions-validation}{series\_comparaison()} & interne & paramètres, tables, décalages, cellules & suites des $q$ de comparaison de chaque ligne par génération des cellules~; sous des décalages, $q'_x$ et âge lu jusqu'au dernier âge à valeur de la table décalée \\
-\catalogue{fonctions-validation}{controler\_entrees\_comparaison()} & interne & paramètres, tables par clé, décalages par nom & \code{TRUE} invisible, ou, dans l'ordre, l'un des refus d'avant toute étape (section~\ref{sec:comparaison})~; appelée par \code{controler\_entrees()} \\
+\catalogue{fonctions-validation}{controler\_entrees\_comparaison()} & interne & paramètres, tables par clé, décalages par nom & \code{TRUE} invisible, ou, dans l'ordre, l'un des refus d'avant toute étape (section~\ref{sec:comparaison}), ceux des fermetures déclarées en dernier, par la fonction de la ligne suivante~; appelée par \code{controler\_entrees()} \\
+\catalogue{fonctions-validation}{controler\_fermetures\_comparaison()} & interne & paramètres, tables par clé & \code{TRUE} invisible (sans effet sous \code{aucune}), ou refus \code{comparaison\_}\allowbreak\code{fermeture\_table\_}\allowbreak\code{generation}, puis \code{comparaison\_}\allowbreak\code{fermeture\_hors\_}\allowbreak\code{domaine} au premier couple en défaut, dont le relais d'une valeur dégénérée du module \code{fermeture} (issue~\#529) \\
 \catalogue{fonctions-validation}{agreger\_etats\_ordre()} & interne & états de l'ordre & \code{rupture} si l'un l'est, sinon \code{ordre} si l'un l'est, sinon \code{sans\_valeur} (ensemble vide compris) \\
-\catalogue{fonctions-validation}{calculer\_comparaison()} & interne & table finale en valeur, tables, décalages, identités de fiche des tables et des décalages, paramètres, convention retenue & fonction d'étape \code{comparaison}~: paramètres, résultat (dix éléments), diagnostics, avertissements vides~; refus \code{comparaison\_segment\_}\allowbreak\code{inconnu}, \code{comparaison\_age\_hors\_}\allowbreak\code{table\_finale}~; erreur de programmation si un segment fermé n'a pas de ligne de zone fermée (section~\ref{sec:comparaison-r1}~; issues~\#524 et~\#434) \\
+\catalogue{fonctions-validation}{suites\_fermees\_comparaison()} & interne & paramètres, tables par clé & suites fermées des couples déclarés, dans l'ordre déclaré, par la fonction de fermeture du module \code{fermeture}~; liste vide sous \code{aucune} \\
+\catalogue{fonctions-validation}{vues\_fermees\_comparaison()} & interne & paramètres, tables, suites fermées & vues fermées des tables citées par une fermeture, par clé (\code{age}, \code{sexe}, \code{qx}, \code{etat}, nom et statut recopiés)~; ce ne sont pas des objets \code{table\_reference} \\
+\catalogue{fonctions-validation}{series\_fermees\_comparaison()} & interne & paramètres, vues fermées, décalages, cellules, lignes fermées & suites des $q$ de chaque ligne sous la lecture \code{fermee} (\code{NULL} pour une ligne non fermée), décalage appliqué après la fermeture, état de l'âge lu~; erreur de programmation si la suite ne s'achève pas sur l'âge de fin \\
+\catalogue{fonctions-validation}{element\_fermetures\_comparaison()} & interne & paramètres, tables, identités de fiche, suites fermées & élément \code{fermetures} du résultat (\code{NULL} sous \code{aucune}), une ligne par couple fermé, colonnes fixes (section~\ref{sec:comparaison}, «~Résultat~») \\
+\catalogue{fonctions-validation}{calculer\_comparaison()} & interne & table finale en valeur, tables, décalages, identités de fiche des tables et des décalages, paramètres, convention retenue & fonction d'étape \code{comparaison}~: paramètres, résultat (onze éléments), diagnostics, avertissements vides~; refus \code{comparaison\_segment\_}\allowbreak\code{inconnu}, \code{comparaison\_age\_hors\_}\allowbreak\code{table\_finale}~; erreur de programmation si un segment fermé n'a pas de ligne de zone fermée (section~\ref{sec:comparaison-r1}~; issues~\#524 et~\#434) \\
 \end{longtable}
 }
 
@@ -33755,7 +34088,10 @@ lecture de valeurs de \code{etapes/comparaison/resultat} (colonnes
 \code{regle\_comparaison}, \code{decalages\_appliques},
 \code{designation\_sexe} et \code{sexe\_concordant} de \code{tables}, et,
 pour les mentions de ligne, \code{comparaison}, \code{table},
-\code{sexe\_table} et \code{decalages} de \code{tables}),
+\code{sexe\_table} et \code{decalages} de \code{tables}~; pour les
+mentions de fermeture, la présence de l'élément \code{fermetures} et ses
+colonnes \code{table}, \code{sexe\_table}, \code{statut},
+\code{methode}, \code{age\_raccordement} et \code{age\_fin\_table}),
 jamais par un calcul ni par un nom de table (un test vérifie qu'aucun nom
 de table du catalogue n'est écrit dans \code{R/validation.R} ni dans
 \code{R/rapport.R}). Dans cet ordre~: (1)~la portée
@@ -33824,7 +34160,50 @@ assurés de l'autre sexe, arrêté du 20/12/2005, art.~5~; sans
 désignation~:
 % citation : MENTIONS_RAPPORT["comparaison_sexe_sans_designation"]
 «~table de comparaison déclarée d'un autre sexe que le segment~»)~;
-(14)~le renvoi aux statuts (\code{comparaison\_statuts}), toujours. Une
+(14)~si l'élément \code{fermetures} n'est pas \code{NULL} (fermeture
+déclarée d'une table de comparaison, issue~\#529~; ADR 0024, point~8.4~;
+décision M917~; textes de la table embarquée et de la table importée
+tirés de la lecture de \code{regulatory-approfondi}, commentaire
+7625843526 de l'issue, celui de la table synthétique de la réponse de
+\code{regulatory} à la reprise de l'issue, Q1), par
+\code{mentions\_fermetures\_comparaison()}, la mention fixe
+\code{comparaison\_fermee\_r1}, puis, par ligne de \code{fermetures} dans
+son ordre, le libellé «~hypothèse de l'utilisateur~» de la table
+embarquée, importée ou synthétique, choisi par la colonne \code{statut}
+(toute autre valeur est une erreur de programmation, aucune branche par
+défaut), qui cite la clé, le sexe lu, la méthode, l'âge de raccordement
+et l'âge de fin écrits par l'écrivain, entre les pièces
+\code{comparaison\_fermee\_1\_<statut>},
+\code{comparaison\_fermee\_methode},
+\code{comparaison\_fermee\_raccordement},
+\code{comparaison\_fermee\_age\_fin} et
+\code{comparaison\_fermee\_2\_<statut>} (dix entrées en tout)~; la mention fixe~:
+% citation : MENTIONS_RAPPORT["comparaison_fermee_r1"]
+«~Lecture fermée d'une table de comparaison (lignes de lecture fermee de
+etapes/comparaison/resultat/qx, ordre\_synthese, facteurs, esperances et
+ecarts~; fermetures déclarées dans
+etapes/comparaison/resultat/fermetures)~: hypothèse de l'utilisateur.
+Elle ne remplace pas, pour la règle des rentes viagères, la comparaison à
+la table imprimée sous R1, restituée sous la lecture imprimee~; les q\_x
+de la table y sont remplacés à partir de l'âge de raccordement (colonne
+etat\_comparaison de etapes/comparaison/resultat/qx~: remplacee,
+extrapolee, fin\_de\_table)~; aucune conjonction n'est formée sous la
+lecture fermee~; q = 1 y est écrit à l'âge de fin de table, sans marque
+R1.~»~; pour une table embarquée, la seconde pièce, mot pour mot~:
+% citation : MENTIONS_RAPPORT["comparaison_fermee_2_embarquee"]
+«~), appliquée par l'outil sur déclaration de l'utilisateur. La table
+ainsi fermée n'est pas la table telle qu'imprimée au Journal officiel~;
+aucun texte ne prévoit sa fermeture. Pour la règle des rentes viagères
+(A132-18, neuvième alinéa, et règles de même objet de A223-8 du code de
+la mutualité et de A932-3-11 du code de la sécurité sociale), la
+comparaison de référence reste celle de la table telle qu'imprimée, sous
+la convention R1, restituée par ailleurs~; la présente comparaison est
+un complément informatif, non recommandé pour cette règle.~»~; pour une
+table importée ou synthétique, la seconde pièce dit seulement que la
+fermeture est appliquée sur déclaration de l'utilisateur et que la
+comparaison sous la convention~R1 à la table telle qu'importée, ou telle
+que reçue, est restituée par ailleurs~;
+(15)~le renvoi aux statuts (\code{comparaison\_statuts}), toujours. Une
 mention de ligne (11 à~13) commence par «~Comparaison~», l'identifiant
 et la clé de la table écrits par l'écrivain, puis le sexe lu
 (\code{comparaison\_ligne\_sexe}, «~sexe lu dans la table~», toujours)
@@ -33836,9 +34215,10 @@ et deux lignes de même clé de table restent distinctes dans le rapport. Vienne
 racines de \code{etapes/comparaison}, l'élément \code{qx} cité en
 structure seule (\code{CHEMINS\_STRUCTURE\_SEULE}~; ADR 0023, point~8.1,
 M885), ses valeurs restant dans l'objet, et les autres éléments en
-entier, dont les tables \code{ordre\_synthese}, \code{ecarts} et
+entier, dont les tables \code{ordre\_synthese}, \code{ecarts},
 \code{zone\_fermee\_experience} (ligne \code{NULL} sans table
-d'expérience fermée~; issue~\#434). La mention de
+d'expérience fermée~; issue~\#434) et \code{fermetures} (ligne
+\code{NULL} sous \code{aucune}~; issue~\#529). La mention de
 lecture \code{lecture\_5} le dit. L'ajout de la section a changé les
 octets du rapport figé de toute construction (une entrée de sommaire et
 une section «~non demandée par le plan~», à la place de la mention des
@@ -34394,7 +34774,8 @@ présent sous la tête seulement.\par}
 \catalogue{fonctions-rapport}{element\_liste()} & interne & textes & élément de liste HTML, texte échappé \\
 \catalogue{fonctions-rapport}{corps\_section()} & interne & objet, rang de la section, mentions \code{m} & corps HTML d'une section de \code{SECTIONS\_RAPPORT}, la section \code{table\_finale} étant rendue par la fonction suivante~; erreur de programmation pour une section sans rendu, une relation de l'étape \code{validation}, une méthode de positionnement, une voie de la table unique ou une échelle de la marge sans mentions \\
 \catalogue{fonctions-rapport}{corps\_table\_finale()} & interne & objet, racines de la section, mentions \code{m} & corps HTML de la section \code{table\_finale}~: mention de la table absente, de la table non fermée, ou, par ligne de \code{table/zone\_fermee}, mention de la zone fermée puis phrase neutre (sous une table unique, libellées par table finale d'un sexe~; section~\ref{sec:table-unique}), valeurs écrites par l'écrivain, sans calcul~; sous l'étape \code{marge} (\code{table/marge} non \code{NULL}), mention \code{table\_apres\_marge}~; puis les racines~; la mention des comparaisons non produites en est retirée par l'issue~\#524 (section~\ref{sec:rapport-fige}) \\
-\catalogue{fonctions-rapport}{mentions\_comparaison()} & interne & objet, mentions \code{m} & paragraphes des mentions fixes de la section \code{etape\_comparaison}, choisis par lecture des colonnes \code{nature}, \code{domaine}, \code{etat\_experience}, \code{conjonction}, \code{statut}, \code{regle\_comparaison}, \code{decalages\_appliques}, \code{designation\_sexe} et \code{sexe\_concordant} du résultat, sans calcul ni nom de table~; mentions de ligne par ligne de \code{tables}, citant sa clé naturelle~: comparaison, clé de table, sexe lu (\code{sexe\_table}, toujours) et décalages (\code{decalages}, si \code{decalages\_appliques} vaut \code{TRUE}~; constat~F1 de la revue finale de B58) (section~\ref{sec:rapport-fige}~; issue~\#524) \\
+\catalogue{fonctions-rapport}{mentions\_comparaison()} & interne & objet, mentions \code{m} & paragraphes des mentions fixes de la section \code{etape\_comparaison}, choisis par lecture des colonnes \code{nature}, \code{domaine}, \code{etat\_experience}, \code{conjonction}, \code{statut}, \code{regle\_comparaison}, \code{decalages\_appliques}, \code{designation\_sexe} et \code{sexe\_concordant} du résultat, sans calcul ni nom de table~; mentions de ligne par ligne de \code{tables}, citant sa clé naturelle~: comparaison, clé de table, sexe lu (\code{sexe\_table}, toujours) et décalages (\code{decalages}, si \code{decalages\_appliques} vaut \code{TRUE}~; constat~F1 de la revue finale de B58)~; puis les mentions des fermetures déclarées, par la fonction de la ligne suivante (section~\ref{sec:rapport-fige}~; issues~\#524 et~\#529) \\
+\catalogue{fonctions-rapport}{mentions\_fermetures\_comparaison()} & interne & résultat de l'étape, mentions \code{m} & rien si \code{fermetures} vaut \code{NULL}~; sinon la mention fixe \code{comparaison\_fermee\_r1}, puis, par ligne de \code{fermetures}, le libellé «~hypothèse de l'utilisateur~» de la table embarquée, importée ou synthétique (colonne \code{statut}~; tout autre statut~: erreur de programmation), citant clé, sexe lu, méthode, âges de raccordement et de fin, sans calcul (issue~\#529) \\
 \catalogue{fonctions-rapport}{relation\_lue()} & interne & valeur lue & la relation de l'étape \code{validation} si c'est une chaîne unique non manquante, \code{""} sinon (valeur sans mentions, erreur de programmation des \code{switch} qui la lisent) \\
 \catalogue{fonctions-rapport}{titre\_section()} & interne & objet, rang de la section, mentions \code{m} & titre de la section~: celui de \code{SECTIONS\_RAPPORT}, sauf \code{etape\_homogeneite}, dont le titre est la mention \code{titre\_homogeneite} de \code{m} (issue~\#479), et \code{etape\_validation} d'un objet qui porte l'étape, dont le titre suit la relation (quatre valeurs, erreur de programmation par défaut~; issues~\#167 et~\#224) \\
 \catalogue{fonctions-rapport}{ecrire\_rapport()} & exportée & objet \code{construction} & octets UTF-8 du rapport figé HTML, après \code{controler\_rapport()}~; mentions de l'élément de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE} choisi une fois par \code{etat\_de\_rapport()} et passé à chaque rendu (issue~\#479)~; aucun calcul, aucune date~; objet lu sans dispatch, par elle et par les fonctions du rendu (issue~\#313~; section~\ref{sec:rapport-fige}) \\
@@ -37543,7 +37924,7 @@ E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-gr
 E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut (le bootstrap par têtes viendra avec les tables lissées et positionnées) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; largeur des intervalles «~non produite par cette version~») & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:rapport-fige} \\
 E2.16 & marge, étape déclarée du plan (\code{marge}), refusée sous une transition dont l'état d'arrivée n'est pas \code{deces} (en partie~: abattement ou majoration par un facteur de marge déclaré par table, avec sa provenance, sur l'échelle \code{qx}, règle \code{plafonnement\_un}, ou \code{intensite}~; $q = 1$ conservé~; \code{x\$table} table après marge, élément \code{marge}~; effet restitué sur les $q_x$, les espérances de vie et les facteurs de rente avant et après, quel que soit l'usage~; avertissement \code{marge\_usage\_best\_estimate} sous un usage déclaré qui comprend le best estimate et une marge non neutre, sans refus~; mention fixe \code{marge\_usage}~; la forme par quantile de l'incertitude du bootstrap par têtes, issue~\#531, n'est pas mise en œuvre) & \ref{sec:marge}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige} \\
-E2.17 & comparaison de deux tables~: étape \code{comparaison} (issue~\#524)~: $q_x$, espérances de vie et facteurs de rente purs, viagers et temporaires, aux cellules déclarées par domaine (\code{tarif}, \code{provisions}), par la fonction unique du moteur, en convention~R1~; état de l'ordre des $q_x$ le long de chaque génération (règle~R-a), condition suffisante~; conjonction~; décalages d'âge de TH~00-02 sous la seule nature \code{autre\_cas\_de\_vie}~; table unique 2024 au seul domaine des tarifs~; mentions du rapport figé~; aucun verdict (en partie~: fermeture déclarée d'une table de comparaison non mise en œuvre, issue~\#529) & \ref{sec:comparaison}, \ref{sec:comparaison-r1}, \ref{sec:fermeture-sensibilite}, \ref{sec:rapport-fige} \\
+E2.17 & comparaison de deux tables~: étape \code{comparaison} (issue~\#524)~: $q_x$, espérances de vie et facteurs de rente purs, viagers et temporaires, aux cellules déclarées par domaine (\code{tarif}, \code{provisions}), par la fonction unique du moteur, en convention~R1~; état de l'ordre des $q_x$ le long de chaque génération (règle~R-a), condition suffisante~; conjonction~; décalages d'âge de TH~00-02 sous la seule nature \code{autre\_cas\_de\_vie}~; table unique 2024 au seul domaine des tarifs~; mentions du rapport figé~; aucun verdict~; fermeture déclarée d'une table de comparaison (tables du moment, Denuit-Goderniaux, Kannisto~K1 ou procédure de type Coale-Kisker), lecture fermée restituée en complément de la lecture imprimée, comme hypothèse de l'utilisateur, jamais à sa place (issue~\#529) & \ref{sec:comparaison}, \ref{sec:comparaison-r1}, \ref{sec:fermeture-sensibilite}, \ref{sec:rapport-fige} \\
 E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts et par le positionnement (constat hors CI) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications} \\
 E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:table-unique} \\
 E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; quatre extraits DILA de la base LEGI versés le 10/12/2026 (L111-7 du Code des assurances, loi n\textsuperscript{o}~2023-973, art.~35, A223-8 du code de la mutualité et A932-3-11 du code de la sécurité sociale~; M883~; \code{docs/sources/README.md}, section «~Extraits DILA~»)~; textes cités non versés~: règlement ANC 2015-11, art.~142-4, arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4 et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:rapport-fige} \\
