@@ -225,6 +225,20 @@ verifier("P8 (valeur calculée à la main) valeur dégénérée de la méthode r
     details = !is.null(r) && identical(r$details$motif_methode, "denuit_goderniaux_valeur_degeneree") &&
       grepl("segment", r$details$message_methode, fixed = TRUE) && identical(r$details$details_methode$age, 100L)))
 })
+verifier("P8b (valeur calculée à la main) survie dégénérée de Kannisto K1 relayée (survie_kannisto remplacée dans l'espace de noms par une fonction rendant 0, le temps d'un appel, puis restaurée ; garde inatteignable depuis un plan valide) : comparaison_fermeture_hors_domaine, branche « survie » du relais (détails sans champ age, mais age_raccordement et age_fin_table : la branche se choisit sur le champ age, lu par dt[[ ]] au nom exact ; avec deux champs age_*, dt$age rendrait aussi NULL, si bien que ce test ne distingue pas les deux lectures), message cite le raccordement 100 et l'âge de fin 115 ; motif d'origine kannisto_valeur_degeneree dans les détails [mutation : branches du relais interverties (choix sur la présence du champ survie, ou sur l'absence du champ age)]", {
+  ns <- asNamespace("tablexp"); nom <- "survie_kannisto"
+  ancienne <- get(nom, envir = ns)
+  unlockBinding(nom, ns); assign(nom, function(ln_b, c, x_r, omega) 0, envir = ns)
+  r <- tryCatch(rc(plan_c(K1)), finally = { assign(nom, ancienne, envir = ns); lockBinding(nom, ns) })
+  dm <- if (!is.null(r)) r$details$details_methode
+  tous(list(
+    restaure = identical(get(nom, envir = ns), ancienne) && bindingIsLocked(nom, ns),
+    refus = controle(r, "comparaison_fermeture_hors_domaine",
+                     fragment = c("couple (table \u00ab cmp \u00bb, sexe lu \u00ab H \u00bb)",
+                                  "la survie de la loi ajust\u00e9e entre l'\u00e2ge de raccordement", "(100)", "(115) vaut 0,")),
+    details = !is.null(r) && identical(r$details$motif_methode, "kannisto_valeur_degeneree") &&
+      !("age" %in% names(dm)) && identical(dm$age_raccordement, 100L) && identical(dm$age_fin_table, 115L)))
+})
 
 # --- B. restitution : la lecture imprimee demeure, la lecture fermee s'ajoute ------
 

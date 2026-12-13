@@ -3652,9 +3652,14 @@ effet_structure_attendus_table <- function(cles, exposition, lignes, age_u, qx_u
     }
   }
   E <- ETATS_EFFET_STRUCTURE_AGE
-  etat <- ifelse(hors, E[["age_hors_table"]], ifelse(un, E[["q_un"]],
-                 ifelse(!centrale, E[["exposition_centrale_absente"]],
-                        ifelse(as_ == 0, E[["attendus_nuls"]], E[["produite"]]))))
+  # Affectations successives, de la priorité la plus basse à la plus haute
+  # (centrale est un scalaire : pas d'ifelse() imbriqué, qui rendrait une
+  # valeur de longueur 1 recopiée à tous les âges).
+  etat <- rep(E[["produite"]], n)
+  etat[!is.na(as_) & as_ == 0] <- E[["attendus_nuls"]]
+  if (!centrale) etat[] <- E[["exposition_centrale_absente"]]
+  etat[un] <- E[["q_un"]]
+  etat[hors] <- E[["age_hors_table"]]
   par_age <- cles[rep(1L, n), , drop = FALSE]
   rownames(par_age) <- NULL
   par_age$age <- as.integer(ages)

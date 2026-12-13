@@ -307,6 +307,28 @@ verifier("ES11 (valeur calculée à la main) effet_structure_attendus_table(), �
       identical(nc$global$etat, "exposition_centrale_absente") && is.na(nc$global$attendus_unique) &&
       identical(nc$global$ages_exclus, 1L)))
 })
+verifier("ES11b (valeur calculée à la main) effet_structure_attendus_table(), état attribué âge par âge (jamais une valeur unique recopiée) : exposition 59 à 61, tables 60 et 61, q = 0 à 60 -> age_hors_table, attendus_nuls, produite (A^S_61 > 0) ; sans l'âge 59 -> attendus_nuls, produite ; sans exposition centrale, âges 59 à 62, q = 1 à 62 (H) -> age_hors_table, puis exposition_centrale_absente aux âges non exclus, q_un à 62 ; mélange des cinq états (58 hors table, 59 q_un, 60 attendus nuls, 61 produite, 62 hors table) [mutation : ifelse() imbriqué sur le scalaire centrale (code de f15f1d7)]", {
+  f <- tablexp:::effet_structure_attendus_table
+  cl <- data.frame(transition = "t", stringsAsFactors = FALSE)
+  ex <- function(ages, centrale = TRUE) {
+    e <- data.frame(sexe = rep(c("H", "F"), length(ages)), age = rep(as.integer(ages), each = 2L),
+                    exposition_centrale = rep(c(10, 20), length(ages)), evenements = rep(c(1L, 0L), length(ages)),
+                    stringsAsFactors = FALSE)
+    if (centrale) e else e[c("sexe", "age", "evenements")]
+  }
+  q <- c(0, 0.01)
+  a <- f(cl, ex(59:61), 1:6, 60:61, q, 60:61, c(0, 0.02), 60:61, q)
+  b <- f(cl, ex(60:61), 1:4, 60:61, q, 60:61, c(0, 0.02), 60:61, q)
+  nc <- f(cl, ex(59:62, FALSE), 1:8, 60:62, c(0, 0.01, 0.2), 60:62, c(0, 0.02, 1), 60:62, c(0, 0.01, 0.1))
+  m <- f(cl, ex(58:62), 1:10, 59:61, c(0.1, 0, 0.01), 59:61, c(1, 0, 0.02), 59:61, c(0.05, 0, 0.01))
+  E <- c("age_hors_table", "q_un", "exposition_centrale_absente", "attendus_nuls", "produite")
+  tous(list(
+    a = identical(a$ages$etat, E[c(1L, 4L, 5L)]) && identical(a$ages$age, 59:61) && a$ages$attendus_par_sexe[3L] > 0,
+    b = identical(b$ages$etat, E[c(4L, 5L)]) && identical(b$global$etat, "produite"),
+    sans_ec = identical(nc$ages$etat, E[c(1L, 3L, 3L, 2L)]) && identical(nc$global$etat, "exposition_centrale_absente"),
+    melange = identical(m$ages$etat, E[c(1L, 2L, 4L, 5L, 1L)]) && identical(m$global$ages_exclus, 3L) &&
+      is.na(m$ages$rapport_attendus[3L]) && !is.na(m$ages$rapport_attendus[4L])))
+})
 
 # --- C. rapport des valeurs actuelles sous une structure déclarée (point 7.1 (ii)) ---
 

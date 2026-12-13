@@ -5143,7 +5143,7 @@ controler_fermetures_comparaison <- function(p, tables) {
     refus_tablexp = function(r) {
       dt <- r$details
       refuser("validation", "comparaison_fermeture_hors_domaine",
-              if (!is.null(dt$age))
+              if (!is.null(dt[["age"]]))
                 formuler(paste("Comparaison, fermeture d\u00e9clar\u00e9e du couple (table \u00ab %s \u00bb, sexe lu \u00ab %s \u00bb) :",
                                "la m\u00e9thode \u00ab %s \u00bb rend \u00e0 l'\u00e2ge %s la valeur %s, hors de ]0, 1[ en double",
                                "pr\u00e9cision (\u00e2ge de fin de table fermeture_age_fin_table = %.0f) ; changer la plage",
