@@ -23759,6 +23759,14 @@ table employée, avec sa marge~: interprétation de
 \code{regulatory-approfondi} rapportée par l'ADR 0024, point~1.6, et
 retenue par la décision M916~;
 section~\ref{sec:comparaison})~; le rapport figé~; l'export à venir.
+Sous une marge qui porte un âge à~1 en cours de table, l'étape
+\code{comparaison} juge l'ordre âge par âge sur la table après marge~;
+aux âges portés à~1, une table de comparaison de $q$ inférieur à~1 est
+en \code{rupture} en cas de vie, rupture réelle des facteurs
+conditionnels (règle~R-a, nécessité sous le double quantificateur~:
+section~\ref{sec:comparaison-r1}, «~Portée du critère d'ordre~»)~; les
+âges portés à~1 se lisent dans
+\code{etapes/marge/resultat/valeurs\_marge} (\code{etat\_marge}).
 \emph{Avant marge}~: \code{coherence\_regularite}, dont les natures
 \code{finale} et \code{unique} reçoivent les valeurs des deux premiers
 passages (section~\ref{sec:coherence-regularite})~; l'effet de structure
@@ -30186,8 +30194,10 @@ du 10/12/2026 de l'ADR 0023). \emph{Conjonction} (plusieurs lignes
 d'une même comparaison, sous la seule lecture \code{imprimee}~: aucune
 conjonction n'est formée sous la lecture \code{fermee}, ADR 0024,
 point~8.4~; raison (avis d'\code{actuary}, validation de fin de B59)~:
-la conjonction (M871) lit des tables imprimées sous~R1, où se mesure la
-règle des rentes~; un extremum de lectures fermées serait un extremum
+la conjonction (M871), restitution du projet sans verdict, se forme sur
+les lectures imprimées sous~R1 (convention de l'outil, aucun texte ne la
+fixe~; M647, I4), celles que l'outil restitue comme pièce du contrôle de
+la règle des rentes (A132-18, neuvième alinéa~; E2.17)~; un extremum de lectures fermées serait un extremum
 d'hypothèses de l'utilisateur, sans rôle réglementaire, qui pourrait
 passer pour la conjonction sous~R1, contre E2.17 (M873)~; et seuls les
 couples déclarés étant fermés, il mêlerait des lectures fermées et
@@ -30862,13 +30872,15 @@ l'âge de fin $L_B$ (\code{fin\_de\_table})~; les paramètres ajustés
 décrivent la forme des $q_x$ imprimés, sans observation ni intervalle.
 \emph{Ordre de la fermeture et du décalage} (M917)~: on ferme la table
 imprimée, puis on la lit avec ses décalages d'âge~: A132-19 fait
-correspondre au taux d'un âge le taux de l'âge décalé dans la table
-appropriée, le décalage est donc une lecture de la table, et une
-fermeture, qui prolonge la table, la précède (interprétation retenue par
-M917~; A132-19 ne vise que la table homologuée et ne dit rien d'une table
-prolongée~; E2.26~;
-section~\ref{sec:table-reference}, décalages d'âge de TH~00-02, où les
-deux ordres sont comparés et ne coïncident pas en général). La fermeture est ainsi propre au couple (table, sexe
+correspondre au taux d'un âge le taux de l'âge décalé «~dans la table
+appropriée~», table mentionnée au 2\textsuperscript{o},~a) de A132-18 (décalages
+prévus au huitième alinéa)~: le décalage est une lecture de la table. Le texte ne dit rien
+d'une table prolongée~; que la fermeture précède le décalage est une
+interprétation, retenue par M917 (lecture non retenue~: décaler la table
+imprimée, seule visée par le texte, puis fermer la suite décalée)~; voir
+E2.26 et la section~\ref{sec:table-reference}, décalages d'âge de
+TH~00-02, où les deux ordres sont comparés et ne coïncident pas en
+général. La fermeture est ainsi propre au couple (table, sexe
 lu) et ne dépend pas des décalages~: une même table fermée sert aux
 lignes qui la lisent avec et sans décalages, et ses paramètres (âge de
 raccordement, plage, âge de fin) se lisent sur l'échelle d'âge de la
