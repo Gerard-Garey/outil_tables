@@ -872,9 +872,13 @@ TOLERANCES <- c(
   # (M899) : écart maximal 6,19e-13 (abrégée) et 1,04e-13 (complète) sous
   # permutation, marge 1,6 et 9,6 à 1e-12, 162 et 962 à 1e-10 (élément le
   # plus sensible : espérance de quelques centièmes d'année près du q porté
-  # à 1 de R25). Condition de remesure (avis d'actuary, P4 de B59) : plan
-  # dont un q après la marge, inférieur à 1, est plus proche de 1 que sous
-  # R25 (1 - q' = 2,9e-3), ou dont |k - 1| < 0,1.
+  # à 1 de R25). Cette classe est un constat de simulation sur les plans R21
+  # et R25 à R27, pas une borne (ADR 0009, annotation du 13/12/2026, (e)).
+  # Un plan est remesuré par le mode b59 de tests/mesures/
+  # regle_absolue_permutation.R avant la création de sa référence si, à un
+  # âge où q' != q, on a q' < 1 et 1 - q' < 2,9e-3 (minimum mesuré : 2,87e-3,
+  # R25, table F). Les tables à k = 1 en sont exemptes : q' = q au bit près
+  # par construction.
   "marge/resultat/valeurs_marge/esperance_vie_abregee_apres" = 1e-10,
   "marge/resultat/valeurs_marge/esperance_vie_complete_apres" = 1e-10,
   # optimisation : survies en zone fermée et jusqu'au premier âge porté à 1
@@ -899,11 +903,16 @@ TOLERANCES <- c(
   # sous perturbation de k != 1 (marge 25) ; écarts exactement nuls sous
   # marge neutre (k = 1 sur q : q_apres = q_avant au bit près, constaté sous
   # R25), des deux côtés ; k = 1 + 1 ulp les rend non nuls (changement de
-  # modèle, exclu de la mesure). Condition de remesure (avis d'actuary) :
-  # |k - 1| < 0,1 (annulation de la différence) ou q' < 1 plus proche de 1
-  # que sous R25 (1 - q' = 2,9e-3). Piste pour l'annotation de l'ADR 0009 à
-  # l'étape (R) : règle absolue admettant une échelle nulle si la
-  # comparaison est exacte aux éléments où S = 0.
+  # modèle, exclu de la mesure). Classe : constat de simulation sur R21 et
+  # R25 à R27, pas une borne (ADR 0009, annotation du 13/12/2026, (e)). Un
+  # plan est remesuré (mode b59, comme ci-dessus) avant la création de sa
+  # référence si (i) une de ses tables a un k != 1 hors des couples
+  # (échelle, k) mesurés, (qx, 1,2) et (intensite, 0,9), et de leurs voisins
+  # à 1 ulp ; un k = 1 +- quelques ulp n'est pas mesuré ; (ii) ou si la
+  # condition sur q' des espérances après la marge est remplie (1 - q' <
+  # 2,9e-3 à un âge où q' != q). Piste ouverte (ADR 0009, annotation du
+  # 13/12/2026, (f) ; #542) : règle absolue admettant une échelle nulle si
+  # la comparaison est exacte aux éléments où S = 0.
   "marge/resultat/valeurs_marge/ecart_esperance_vie_abregee" = 1e-12,
   "marge/resultat/valeurs_marge/ecart_esperance_vie_complete" = 1e-12,
   "marge/resultat/facteurs/ecart" = 1e-12)

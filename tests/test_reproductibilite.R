@@ -1598,8 +1598,8 @@ controler_violations_table_construite <- function(x, segmentation) {
 }
 aplatis <- list()
 # Objets construits des plans des invariants entre références de B59 (R25 à
-# R27 contre leurs parents ; après T79), gardés tels quels : R25 à R27 n'ont
-# pas encore de fichier (SANS_REFERENCE).
+# R27 contre leurs parents ; après T79), gardés tels quels : écrits quand R25
+# à R27 étaient dans SANS_REFERENCE.
 PLANS_INVARIANTS_B59 <- c("R18", "R21", "R23", "R25", "R26", "R27")
 objets_b59 <- list()
 # Relevé de la plateforme d'exécution, une fois (ADR 0009, annotation du
