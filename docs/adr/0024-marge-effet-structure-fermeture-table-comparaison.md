@@ -21,6 +21,8 @@ date: 2026-12-11
 
 ***12/12/2026 (M930 à M936)*** : *noms de colonnes et de paramètres corrigés après l'audit structurel (A) (points 3.5, 5.1, 5.2, 7.3, 8.1, 8.4, 9.1, 13.1 et 16) ; voir l'annotation du 12/12/2026 (correction de forme), en fin d'ADR.*
 
+***13/12/2026 (M941 à M944)*** : *écarts des plans de R25 à R27 au point 13.3 et écho de `parametres` de `table_unique` au point 13.1 ; voir l'annotation du 13/12/2026, en fin d'ADR.*
+
 ## Contexte
 
 ### Ce que les décisions antérieures fixent
@@ -460,3 +462,18 @@ La colonne de clé `lecture` (point 9.1) et la colonne `lue_fermee` de `tables` 
 **Reste ouvert** : la question (Q2) de l'annotation précédente (asymétrie de `AGE_ABERRANT`), sans décision.
 
 Issues : #530, #529, #485. Décisions M929 à M936. Commits `99af2da`, `73c5ba2` ; tête `586e0ed`. ADR 0009 (invariants (b), (d), (e) ; annotation à (R)) ; ADR 0023 (annotation du 12/12/2026). Branche `claude/marge` (B59), PR #537.
+
+## Annotation du 13 décembre 2026 — étape (R) : point 13.3 (quatre écarts des plans de R25 à R27) et point 13.1 (écho de `parametres` de `table_unique`, #485)
+
+*Rédigée par `architect` (fiche de base, sans Fable) le 13/12/2026, sur `claude/marge` (B59, PR brouillon #537, tête `0981e7f`), dans l'arbre de travail, sans commit. Rien de ce qui précède n'est réécrit. Sources : messages de `03cde6c`, `1362b6e`, `602e87a` et `0981e7f` (*vérifiés*, `git show -s`) ; plans à `tests/reference/outils_reference.R`, `plans_reference()` (*vérifiés* par lecture).*
+
+**(a) Point 13.3 — plans définitifs** (`actuary-approfondi`, étape (R) ; visés par le mainteneur avec leurs écarts, M941 (a)). R25 est conforme au point 13.3. Quatre écarts, motivés dans les commentaires des plans :
+1. **R26, taux de l'effet de la marge** : 0 et 1,5 % (non fixés par le point 13.3), distincts de ceux de la sensibilité (0 et 2,5 %) et de la structure (0 et 2 %) ;
+2. **R26, convention de la marge** : `continu` au lieu de `echu`, première référence qui l'exerce (la structure reste `a_echoir`, `continu` y étant refusé, point I) ;
+3. **R26, usage** : `provisions_comptes_sociaux` au lieu d'aucun bloc `validite_usage` (marge non neutre sans best estimate : aucun avertissement) ;
+4. **R27** : âge de fin de `tv` porté de 120 à **125** (dernier âge de la table d'expérience H), et **marge neutre** (k = 1, `intensite`, taux 0 et 1 %, `continu`) sous un usage qui comprend le best estimate : seule référence à marge neutre ; six premiers éléments de `x$table` identiques à R23.
+Créées par `0981e7f` ; ancrage et valeurs : ADR 0009, annotation du 13/12/2026, (a).
+
+**(b) Point 13.1 — écho de `parametres` (#485, `1362b6e`).** `calculer_table_unique()` restitue dans `etapes$table_unique$parametres` le gouvernant `effet_structure`, toujours (avant `statuts`), et les sept paramètres `structure_*` sous `structure_declaree` seulement, dans l'ordre du catalogue (paramètres effectifs, ADR 0007, point 6.1 ; ADR 0022, point 5.1) ; décision du mainteneur du 12/12/2026 de corriger avant (R) (M942). Le tableau du point 13.1 se complète : R21 et R22, `etapes/table_unique/parametres/@noms` + `effet_structure` (« aucune ») ; R26 porte en plus les sept `structure_*`. Aucune valeur calculée ne change (objets `identical()` hors noms ajoutés et empreintes) ; octets du rapport figé de R21, R22, R26 changés par les seules lignes d'écho ; quatre clés exactes `table_unique/parametres/structure_*` (ADR 0009, annotation du 13/12/2026, (d)). Régénération : `602e87a`.
+
+Issues : #530, #529, #485. Décisions M929, M941, M942, M944. Commits `03cde6c`, `1362b6e`, `602e87a`, `0981e7f`. Branche `claude/marge`, PR #537.
