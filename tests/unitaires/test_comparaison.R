@@ -121,7 +121,7 @@ COMP <- list(comparaison = c("H_rente", "F_rente"), cle_sexe = c("H", "F"), cle_
              nature = c("rente_viagere", "rente_viagere"), domaine = c("tarif", "tarif"), table = c("cmp", "cmp"),
              sexe_table = c("H", "F"), decalages = c("aucun", "aucun"), cellules_tarif = "ages",
              ages_tarif = c(60, 65), taux_tarif = c(0, 0.02), cellules_provisions = "aucune",
-             convention_paiement = "a_echoir", durees = c(1, 10))
+             convention_paiement = "a_echoir", durees = c(1, 10), methode_fermeture_comparaison = "aucune")
 plan_c <- function(comparaison = COMP, fermeture = NULL, transition = c("vivant", "deces")) {
   e <- list(donnees = list(exclusions = character(0)),
             exposition = list(convention = "dernier_anniversaire", par_annee = FALSE), positionnement = POS)
@@ -160,7 +160,7 @@ p_fab <- function(tables, nature = "rente_viagere", ages = 60, taux = 0, paiemen
        nature = rep(nature, length(tables)), domaine = rep("tarif", length(tables)), table = tables,
        sexe_table = rep("H", length(tables)), decalages = rep("aucun", length(tables)), cellules_tarif = "ages",
        ages_tarif = ages, taux_tarif = taux, cellules_provisions = "aucune", convention_paiement = paiement,
-       durees = durees)
+       durees = durees, methode_fermeture_comparaison = "aucune")
 cc <- function(finale, tables, ...) {
   p <- p_fab(names(tables), ...)
   ident <- lapply(tables, tablexp:::element_table_fiche)
@@ -269,13 +269,13 @@ verifier("T1 (valeur calculée à la main) règle R-a sous le sens >= (deces) : 
       identical(r2$qx$r1_implicite_comparaison, c(FALSE, TRUE, FALSE, FALSE)) &&
       identical(r2$ordre_synthese$rupture_r1, TRUE)))
 })
-verifier("T2 (valeur calculée à la main) table d'expérience fermée (omega = 62, q_omega = 1 lu) : 62 en rupture sans marque (q^B = 0,5 < 1), 63 sans_valeur, aucun q implicite en omega + 1, aucune marque ; colonnes age_fin_table 62 et dernier_age_valeur NA (annotation du 10/12/2026, (a))", {
+verifier("T2 (valeur calculée à la main) table d'expérience fermée (omega = 62, q_omega = 1 lu) : 62 en rupture sans marque (q^B = 0,5 < 1), 63 sans_valeur, aucun q implicite en omega + 1, aucune marque ; colonnes age_fin_cellules 62 et dernier_age_valeur NA (annotation du 10/12/2026, (a))", {
   r <- cc(finale_fab(c(0.1, 0.2, 1), 60, fermee = TRUE), list(b = table_fab(c(0.1, 0.3, 0.5, 0.6), 60, "B")))
   q <- r$qx; f <- r$facteurs[r$facteurs$porteur == "table_experience", ]
   tous(list(
     etats = identical(q$etat_ordre, c("ordre", "ordre", "rupture", "sans_valeur", "sans_valeur")),
     marques = !any(q$r1_implicite_experience) && !any(q$r1_implicite_comparaison),
-    colonnes = identical(f$age_fin_table, 62L) && identical(f$dernier_age_valeur, NA_integer_) &&
+    colonnes = identical(f$age_fin_cellules, 62L) && identical(f$dernier_age_valeur, NA_integer_) &&
       identical(f$survie_derniere, 0),
     comparaisons = identical(r$comparaisons$etat_experience, "fermee"),
     synthese = identical(r$ordre_synthese$rupture_r1, FALSE)))
@@ -424,11 +424,12 @@ verifier("T10 (identité exacte) un plan sans l'étape comparaison rend l'objet 
     identical(a$fiche$tables_reference$tv, b$fiche$tables_reference$tv)
 })
 R1_ <- X1$etapes$comparaison$resultat
-verifier("objet : éléments du résultat dans l'ordre (comparaisons, tables, decalages, qx, ordre_synthese, zone_fermee_experience, facteurs, esperances, ecarts, statuts) ; decalages NULL sans décalage ; zone_fermee_experience NULL sans fermeture (#434) ; parametres = plan + convention_age ; diagnostics", {
+verifier("objet : éléments du résultat dans l'ordre (comparaisons, tables, decalages, fermetures, qx, ordre_synthese, zone_fermee_experience, facteurs, esperances, ecarts, statuts) ; decalages NULL sans décalage ; fermetures NULL sous « aucune » (#529) ; zone_fermee_experience NULL sans fermeture (#434) ; parametres = plan + convention_age ; diagnostics ; statuts : ligne lecture_fermee présente sans fermeture déclarée (D-A6)", {
   tous(list(
-    noms = identical(names(R1_), c("comparaisons", "tables", "decalages", "qx", "ordre_synthese",
+    noms = identical(names(R1_), c("comparaisons", "tables", "decalages", "fermetures", "qx", "ordre_synthese",
                                    "zone_fermee_experience", "facteurs", "esperances", "ecarts", "statuts")),
     decalages = is.null(R1_$decalages),
+    fermetures = "fermetures" %in% names(R1_) && is.null(R1_$fermetures),
     zone_fermee = "zone_fermee_experience" %in% names(R1_) && is.null(R1_$zone_fermee_experience),
     synthese_nf = identical(R1_$ordre_synthese$age_debut_zone_fermee, rep(NA_integer_, 2L)) &&
       identical(R1_$ordre_synthese$age_fin_table_experience, rep(NA_integer_, 2L)),
@@ -437,9 +438,14 @@ verifier("objet : éléments du résultat dans l'ordre (comparaisons, tables, de
     diagnostics = identical(X1$etapes$comparaison$diagnostics,
                             list(nombre_comparaisons = 2L, nombre_lignes = 2L, nombre_cellules_tarif = 2L,
                                  nombre_cellules_provisions = 0L)),
-    statuts = identical(R1_$statuts, tablexp:::STATUTS_COMPARAISON),
+    statuts = identical(R1_$statuts, rbind(tablexp:::STATUTS_COMPARAISON, tablexp:::STATUT_LECTURE_FERMEE)),
     etat = identical(R1_$comparaisons$etat_experience, rep("non_fermee_convention_r1", 2L)) &&
       identical(R1_$comparaisons$dernier_age_valeur_experience, c(91L, 91L))))
+})
+verifier("colonnes communes à tables et à chacun des cinq éléments en format long (qx, ordre_synthese, facteurs, esperances, ecarts) : exactement CLE_LIGNE_COMPARAISON, dans cet ordre (merge() joint sur la clé de ligne ; D-A2) [mutation : colonne regle_lecture_imprimee de tables renommée lecture]", {
+  ok <- vapply(c("qx", "ordre_synthese", "facteurs", "esperances", "ecarts"), function(el)
+    identical(intersect(names(R1_$tables), names(R1_[[el]])), tablexp:::CLE_LIGNE_COMPARAISON), NA)
+  if (all(ok)) TRUE else paste(names(ok)[!ok], collapse = ", ")
 })
 verifier("recoupement direct (somme directe, 1e-13 en relatif) : facteurs viagers et temporaires de la table d'expérience non fermée (R1) et de la table de comparaison, à échoir, deux taux, deux âges", {
   f <- R1_$facteurs
@@ -491,7 +497,8 @@ COMP_EMB <- list(comparaison = c("H_rente", "H_rente", "F_vie"), cle_sexe = c("H
                  nature = c("rente_viagere", "rente_viagere", "autre_cas_de_vie"), domaine = rep("tarif", 3L),
                  table = c("tgh", "tgf", "th"), sexe_table = c("H", "F", "H"), decalages = c("aucun", "aucun", DEC_TH),
                  cellules_tarif = "ages_annees_effet", ages_tarif = c(60, 65), taux_tarif = 0.02, annees_effet = 2025,
-                 cellules_provisions = "aucune", convention_paiement = "echu", durees = 10)
+                 cellules_provisions = "aucune", convention_paiement = "echu", durees = 10,
+                 methode_fermeture_comparaison = "aucune")
 XE <- construire(plan_c(COMP_EMB), tables = EMB[c("tv", "tgh", "tgf", "th")])
 RE <- XE$etapes$comparaison$resultat
 verifier("T5 construction : décalages de TH 00-02 sous autre_cas_de_vie ; fiche$decalages_age (table, source, representation, empreinte) ; resultat$decalages, cinq bandes ; générations g = t - x (1965, 1960) ; conjonction de TGH05 et TGF05 (segment H) ; sexe_concordant FALSE pour TGF05 et TH 00-02 sur F", {
@@ -590,7 +597,8 @@ verifier("T8 ter longueur des désignateurs contrôlée au plan contre les clés
     e <- p$etapes
     p$etapes <- c(e[setdiff(names(e), "comparaison")],
                   list(table_unique = list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.6,
-                                           provenance_poids_hommes = "choix de l'entreprise")),
+                                           provenance_poids_hommes = "choix de l'entreprise",
+                                           effet_structure = "aucune")),
                   e["comparaison"])
     p
   }
@@ -898,7 +906,8 @@ verifier("mentions de ligne rente viagère (M897), une comparaison par table (se
             nature = rep("rente_viagere", 6L), domaine = rep("tarif", 6L), table = cles,
             sexe_table = c("ensemble", "H", "H", "ensemble", "H", "H"), decalages = rep("aucun", 6L),
             cellules_tarif = "ages_annees_effet", ages_tarif = c(60, 65), taux_tarif = 0.02, annees_effet = 2025,
-            cellules_provisions = "aucune", convention_paiement = "echu", durees = 10)
+            cellules_provisions = "aucune", convention_paiement = "echu", durees = 10,
+            methode_fermeture_comparaison = "aucune")
   tb <- c(EMB[c("tv", "tu", "tgh", "th")], list(td = table_embarquee("TD 88-90"), cmp = T_CMP, syn = t_syn))
   x <- construire(plan_c(k), tables = tb)
   if (inherits(x, "refus_tablexp")) return(conditionMessage(x))
@@ -940,12 +949,13 @@ verifier("mentions rente viagère (M891) : table d'expérience sans distinction 
   k <- list(comparaison = "u", cle_sexe = character(0), cle_segment = character(0), nature = "rente_viagere",
             domaine = "tarif", table = "tgh", sexe_table = "H", decalages = "aucun", cellules_tarif = "ages_annees_effet",
             ages_tarif = c(60, 65), taux_tarif = 0.02, annees_effet = 2025, cellules_provisions = "aucune",
-            convention_paiement = "echu", durees = 10)
+            convention_paiement = "echu", durees = 10, methode_fermeture_comparaison = "aucune")
   p <- plan_c(k, fermeture = modifier(FERM, age_fin_table = c(110, 110)))
   e <- p$etapes
   p$etapes <- c(e[setdiff(names(e), "comparaison")],
                 list(table_unique = list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.6,
-                                         provenance_poids_hommes = "choix de l'entreprise")),
+                                         provenance_poids_hommes = "choix de l'entreprise",
+                                         effet_structure = "aucune")),
                 e["comparaison"])
   x <- tryCatch(construire(p, tables = EMB[c("tv", "tgh")]), refus_tablexp = function(r) r)
   if (inherits(x, "refus_tablexp")) return(paste("plan refusé :", conditionMessage(x)))
@@ -965,24 +975,25 @@ verifier("mentions rente viagère (M891) : table d'expérience sans distinction 
 # decalages_extremum (spécification d'actuary-approfondi, voie (a)).
 ELEMENTS_LIGNE <- c("qx", "ordre_synthese", "facteurs", "esperances", "ecarts")
 ORDRES_F1 <- list(
-  qx = c("porteur", "comparaison", "table", "sexe_table", "decalages", "generation", "age", "qx_experience",
-         "etat_experience", "qx_comparaison", "age_lu", "ecart", "etat_ordre", "r1_implicite_experience",
-         "r1_implicite_comparaison", "table_extremum", "sexe_table_extremum", "decalages_extremum", "ex_aequo"),
-  ordre_synthese = c("porteur", "comparaison", "table", "sexe_table", "decalages", "generation", "age_debut",
+  qx = c("porteur", "comparaison", "table", "sexe_table", "decalages", "lecture", "generation", "age", "qx_experience",
+         "etat_experience", "qx_comparaison", "age_lu", "etat_comparaison", "ecart", "etat_ordre",
+         "r1_implicite_experience", "r1_implicite_comparaison", "table_extremum", "sexe_table_extremum",
+         "decalages_extremum", "ex_aequo"),
+  ordre_synthese = c("porteur", "comparaison", "table", "sexe_table", "decalages", "lecture", "generation", "age_debut",
                      "dernier_age_ordre", "nombre_ruptures", "premier_age_defaut", "dernier_age_defaut",
                      "age_debut_zone_fermee", "age_fin_table_experience", "ordre_tenu_a_partir_de", "rupture_r1"),
-  facteurs = c("porteur", "comparaison", "table", "sexe_table", "decalages", "generation", "annee", "age", "duree",
-               "taux", "facteur", "dernier_age_valeur", "age_fin_table", "survie_derniere", "tronquee"),
-  esperances = c("porteur", "comparaison", "table", "sexe_table", "decalages", "generation", "annee", "age",
+  facteurs = c("porteur", "comparaison", "table", "sexe_table", "decalages", "lecture", "generation", "annee", "age",
+               "duree", "taux", "facteur", "dernier_age_valeur", "age_fin_cellules", "survie_derniere", "tronquee"),
+  esperances = c("porteur", "comparaison", "table", "sexe_table", "decalages", "lecture", "generation", "annee", "age",
                  "esperance_vie_abregee", "esperance_vie_complete"),
-  ecarts = c("porteur", "comparaison", "table", "sexe_table", "decalages", "generation", "annee", "age", "duree",
-             "taux", "facteur_experience", "facteur_comparaison", "ecart", "rapport", "ordre_fenetre", "fenetre_debut",
-             "fenetre_fin", "table_extremum", "sexe_table_extremum", "decalages_extremum", "ex_aequo"))
+  ecarts = c("porteur", "comparaison", "table", "sexe_table", "decalages", "lecture", "generation", "annee", "age",
+             "duree", "taux", "facteur_experience", "facteur_comparaison", "ecart", "rapport", "ordre_fenetre",
+             "fenetre_debut", "fenetre_fin", "table_extremum", "sexe_table_extremum", "decalages_extremum", "ex_aequo"))
 # Colonnes d'identification d'une ligne de chaque élément (clé naturelle et
-# cellule ou âge).
-ID_F1 <- list(qx = c(ORDRES_F1$qx[1:6], "age"), ordre_synthese = ORDRES_F1$ordre_synthese[1:6],
-              facteurs = ORDRES_F1$facteurs[1:10], esperances = ORDRES_F1$esperances[1:8],
-              ecarts = ORDRES_F1$ecarts[1:10])
+# cellule ou âge ; colonne de clé lecture, #529, ADR 0024, point 9.1).
+ID_F1 <- list(qx = c(ORDRES_F1$qx[1:7], "age"), ordre_synthese = ORDRES_F1$ordre_synthese[1:7],
+              facteurs = ORDRES_F1$facteurs[1:11], esperances = ORDRES_F1$esperances[1:9],
+              ecarts = ORDRES_F1$ecarts[1:11])
 # Même table TH 00-02, même sexe lu, sans puis avec décalages (segment F,
 # autre_cas_de_vie) ; chaque ligne exécutée seule.
 TH_F1 <- list(tv = T_HF, th = T_TH)
@@ -1036,12 +1047,14 @@ verifier("F1-b (valeur calculée à la main, cas M871) table d'expérience sans 
   k <- list(comparaison = c("u", "u"), cle_sexe = character(0), cle_segment = character(0),
             nature = rep("rente_viagere", 2L), domaine = rep("tarif", 2L), table = c("cmp", "cmp"),
             sexe_table = c("H", "F"), decalages = rep("aucun", 2L), cellules_tarif = "ages", ages_tarif = c(60, 65),
-            taux_tarif = 0.02, cellules_provisions = "aucune", convention_paiement = "echu", durees = 10)
+            taux_tarif = 0.02, cellules_provisions = "aucune", convention_paiement = "echu", durees = 10,
+            methode_fermeture_comparaison = "aucune")
   p <- plan_c(k, fermeture = modifier(FERM, age_fin_table = c(110, 110)))
   e <- p$etapes
   p$etapes <- c(e[setdiff(names(e), "comparaison")],
                 list(table_unique = list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.6,
-                                         provenance_poids_hommes = "choix de l'entreprise")),
+                                         provenance_poids_hommes = "choix de l'entreprise",
+                                         effet_structure = "aucune")),
                 e["comparaison"])
   x <- tryCatch(construire(p), refus_tablexp = function(r) r)
   if (inherits(x, "refus_tablexp")) return(paste("plan refusé :", conditionMessage(x)))
@@ -1103,10 +1116,10 @@ verifier("F1-d (invariants de type et de NA) sexe_table et decalages character d
   tous(list(xe = un(RE, "XE"), f1 = un(X_F1$etapes$comparaison$resultat, "X_F1"), x1 = un(R1_, "X1"),
             aucun = "aucun" %in% RE$qx$decalages && DEC_TH %in% RE$qx$decalages))
 })
-verifier("F1-e (valeur écrite à la main) ordre exact des colonnes de qx (19), ordre_synthese (15), facteurs (15), esperances (10) et ecarts (21) : sexe_table et decalages juste après table ; colonnes d'extremum après table_extremum", {
+verifier("F1-e (valeur écrite à la main) ordre exact des colonnes de qx (21), ordre_synthese (16), facteurs (16), esperances (11) et ecarts (22) : sexe_table et decalages juste après table, lecture juste après decalages (#529) ; etat_comparaison après age_lu (qx) ; colonnes d'extremum après table_extremum", {
   k <- vapply(ELEMENTS_LIGNE, function(el) identical(names(RE[[el]]), ORDRES_F1[[el]]), NA)
   tous(list(ordres = if (all(k)) TRUE else paste("ordre différent :", paste(ELEMENTS_LIGNE[!k], collapse = ", ")),
-            longueurs = identical(lengths(ORDRES_F1, use.names = FALSE), c(19L, 15L, 15L, 10L, 21L))))
+            longueurs = identical(lengths(ORDRES_F1, use.names = FALSE), c(21L, 16L, 16L, 11L, 22L))))
 })
 verifier("T11 aucun nom de table du catalogue écrit dans R/validation.R ni R/rapport.R (grep des noms de DECLARATIONS_TABLES_EMBARQUEES et DECLARATIONS_DECALAGES_EMBARQUES ; ADR 0023, point 12)", {
   noms <- c(tablexp:::DECLARATIONS_TABLES_EMBARQUEES$nom, tablexp:::DECLARATIONS_DECALAGES_EMBARQUES$nom)

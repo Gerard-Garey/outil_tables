@@ -1,67 +1,80 @@
-# Handoff — claude/comparaison-tables (11/12/2026, fin de branche)
+# Handoff — claude/marge (13/12/2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `bbbabc6` (parent de ce commit), égale à `origin/claude/comparaison-tables` ; PR #528, encore en brouillon à la rédaction.
+> *Rédigé par la session principale (IA).* État mesuré : tête `1e09f6d` (parent de ce commit), égale à `origin/claude/marge` ; PR brouillon #537.
 >
-> **CI** sur `bbbabc6` : les sept contrôles sont `success` (*vérifié*, `gh api …/commits/bbbabc6/check-runs`), dont « Batteries (R 4.3.3, C.UTF-8) », « Batteries (R 4.3.3, locale C) », « Locales et écritures », « Absence de Java » et l'agrégateur « Tests (R 4.3.3) ». Après la poussée de ce handoff, c'est la CI du commit du handoff qui fait foi.
+> **Batteries** (conteneur, `LC_ALL=C.UTF-8`) :
+> - unitaires : 7230 / 0 / 0, session, sur `1e09f6d` ;
+> - reproductibilité : 916 / 0 / 0, session, sur `1e09f6d` ;
+> - concordance `--strict` : 794 / 0 / 0, mesurée par `audit` sur `f15f1d7` + le diff de `1e09f6d`.
 >
-> **Batteries**, mesurées dans cette session sur le dernier état du code, sous `LC_ALL=C.UTF-8` :
-> - unitaire : 6948 tests, 0 échec (`88587f6`, coder-approfondi) ;
-> - reproductibilité : 852 tests, 0 échec, 0 attendu (`68b56b2`, session principale ; remesurée par `audit` sur une copie) ;
-> - concordance `--strict` : 758 tests, 0 échec, 0 attendu (`68b56b2`, audit ; `tests/concordance_attente.csv` réduit à son en-tête).
->
-> Depuis `68b56b2`, les seuls commits sont de domaine `docs:` (`0124d15`, `bbbabc6`).
+> **CI de `1e09f6d`** : en cours à la rédaction. Documentation, Absence de Java et Contrôles du dépôt sont en `success` ; les deux jobs de batteries et Locales et écritures tournent encore. La CI qui fait foi est celle du commit de ce handoff.
 
 ## 1. Suite prévue
 
-B58 est terminée : (0) à (8), références et revue finale (règle 10), avec toutes ses corrections revues sur leur diff. Restent, dans l'ordre (`docs/agents/handoff.md`, « Sortir du brouillon ») :
+B59 est terminée. Revue finale complète faite (règle 10), corrections revues sur leur diff, consignation de fin faite par `architect` (`fb81e03`). Reste à faire :
+1. le contrôle `controle_handoff.sh` ;
+2. la CI verte sur ce commit ;
+3. la sortie du brouillon par la session.
 
-1. `bash .claude/outils/controle_handoff.sh origin/claude/comparaison-tables` au statut 0, puis `bash .claude/outils/controle_bilan_journal.sh 528` au statut 0. Le bilan est dans le commentaire 7621881969 de la PR (`bilan_journal.sh --depuis 2026-12-10`).
-2. Cocher les cases « Contrôles » de la PR, avec les sorties des deux scripts.
-3. CI verte sur le commit du handoff, puis sortie du brouillon : `gh api -X POST repos/Gerard-Garey/outil_tables/pulls/528/ccr/ready_for_review`.
-4. Fusion par le mainteneur (commit de fusion). Ensuite, vérifier que #434, #514, #523 et #524 sont fermées, puis faire le point d'étape d'`architect` (M688).
+La session de ce handoff s'en charge. Si elle est interrompue avant, la prochaine session :
+- vérifie la CI de ce commit (`gh api repos/Gerard-Garey/outil_tables/commits/<SHA>/check-runs`, quatre jobs de `.github/workflows/ci.yml`) ;
+- puis sort la PR du brouillon : `gh api -X POST repos/Gerard-Garey/outil_tables/pulls/537/ccr/ready_for_review`.
 
-Ces étapes sont faites par la session qui rédige ce handoff, dans la foulée, si elle le peut. Tout commit postérieur périme ce handoff.
+Après la fusion par le mainteneur, il faudra vérifier que #530, #529 et #485 sont fermées, puis faire le point d'étape d'`architect`.
 
 ## 2. En cours, et pourquoi
 
-Rien de non commité. Points qui ne figurent nulle part ailleurs :
+Rien de non commité. Points qui ne figurent dans aucun autre document :
 
-- **Revue finale (règle 10)** :
-  - `audit`, effort `high`, a conclu « non conforme » sur F1. F1 est corrigé par la voie (a) (`977a21a`). La voie (b), qui refusait une clé de table répétée, est écartée parce qu'elle contredit M885.
-  - `/code-review` (effort medium) a écarté par mesure deux candidats :
-    - non-monotonie des décalages : le catalogue est seulement embarqué, et x + d(x) est strictement croissant sur TH 00-02 ;
-    - `rang_ext` sans garde NA : le cas est inatteignable.
-  - `regulatory-approfondi` n'a pas fait de passage distinct sur le code de F1 : aucun texte cité n'y est ajouté. Son contrôle de fin de branche (mentions et documentation) date d'avant F1.
-- **En-têtes de R23 et R24 régénérées** : le runner a changé (Intel Xeon 8573C, `avx512f` oui). R1 à R22 gardent AMD EPYC 7763. Même image, même BLAS de référence, valeurs identiques au bit près. Le changement est consigné au corps de la PR (constat m1 d'audit sur `68b56b2`).
-- **Observation non instruite** : `docwriter` a vu échouer sous `LC_ALL=C`, avec un script de mesure à lui, la construction de R23 (refus des décalages, nom accentué). `locale_c.R`, qui reconstruit R23 sous C, est vert, et la CI aussi. Cause probable : l'encodage du littéral dans ce script, à vérifier (*supposé*).
-- **Facultatifs non faits** :
-  - précision d'`actuary` vers la ligne 28706 de `docs/latex/doc_outil_tables.tex` : colonnes d'extremum NA à un âge où aucune table n'a de valeur ;
-  - énumération des transitions closes du § non-régression, arrêtée à la onzième régénération (signalée par `docwriter`).
+- **Commits postérieurs à la consignation de fin `fb81e03`**, absents du § 1.62, qui les annonce comme « à suivre » :
+  - `f15f1d7` : constat C1 de l'audit `high`. Le facteur de `marge_usage_best_estimate` est rendu sans perte. Témoins M16b et M13b (Q1, risque (i) de l'ADR 0024).
+  - `1e09f6d` : correctif `/code-review`. L'état de l'effet de structure était faux âge par âge (`ifelse()` sur un scalaire, `effet_structure_attendus_table()`). Les références R21 et R26 sont inchangées, leurs 75 âges étant réellement `produite` (mesuré). S'y ajoute `dt[["age"]]` dans `controler_fermetures_comparaison()`.
+  - Le point d'étape suivant les consignera.
+- **Constat mineur M2 de l'audit, non corrigé.** Une `exposition_centrale` NA à un âge retenu ferait échouer l'état global de l'effet de structure. Le cas est jugé inatteignable (exposition manquante en défaut, `R/donnees.R`). Non vérifié jusqu'à `construire_table()`.
+- **Décompte de reproductibilité.** Un audit a compté 915 tests sur sa copie, et la session 916 sur la tête. L'écart vient de la copie (environnement), pas du code.
+- **Fichiers parasites.** `/r.out`, `/c.out`, `/m.out` et `/g.out` sont des journaux de batterie écrits par erreur par un agent à la racine du conteneur, hors dépôt et sans effet.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #528**, après sa sortie du brouillon.
-- **Issues proposées, non créées** (corps au § 3 de `docs/feuille-de-route.md`, bloc « Fin de branche de B58 », et blocs précédents) :
-  - E1 : versement de l'extrait JORF de la loi n° 2023-973, art. 35, et de la version antérieure de L111-7 ; compléter les « Limites » de `docs/sources/README.md` (réserve R1 de `regulatory`) ;
-  - E2 : contrôle par script des littéraux de `R/` hors ASCII. Elle fusionne la proposition d'`audit` sur les neuf messages de `R/donnees.R` et l'incident de `977a21a`. Sa portée est à trancher au regard de M229 ;
-  - E3 (facultative) : croissance stricte de x + d(x) pour les décalages embarqués ;
-  - L1, L2 (point d'étape après B57) ;
-  - documentaire (`docwriter`) : énumération des transitions closes à compléter.
-- **Facultatif** (non recommandé par `regulatory` ni par `actuary`) : refuser TD/TV 88-90 sous la nature rente viagère.
+- **Issues proposées, non créées** :
+  - « moteur : fermeture déclarée d'une table de comparaison de génération (suite de #529, M917) », par `actuary-approfondi` (validation de fin de B59, point (e)), libellés `enhancement` et `needs-triage`. Le corps est en annexe : il n'est écrit nulle part ailleurs.
+  - Pente négative Coale-Kisker (§ 3 de la feuille de route, bloc « B59, #529 ») : toujours sans réponse.
+- **Pour information, aucune action demandée** :
+  - O1 de `regulatory-approfondi` : `comparaison_fermee_2_embarquee` pourrait laisser croire qu'une table du moment imprimée est la référence de la règle des rentes. La phrase reste vraie.
+  - I1 : « utilisateur / certificateur » contre « entreprise » ; texte arbitré par M919.
+- **Toujours ouverts** :
+  - issue à rédiger sur la couche texte des extraits du JOUE ;
+  - question (Q2) de l'ADR 0024 (`AGE_ABERRANT`) ;
+  - lieu hétérogène des statuts (hors B59) ;
+  - retouche facultative du commentaire de `dernier_age_valeur` (`R/validation.R`, vers la ligne 5486 ; actuary : juste, retouche facultative).
+- **Issues créées dans cette session** : #542 (règle absolue à échelle nulle) et #543 (statuts de la comparaison sous une marge non neutre, M948).
 
 ## 4. Renvois
 
-- **PR #528** : corps (avancement, résultats modifiés, escalades) ; commentaire 7621881969 (bilan du journal).
-- **Commits de cette session** (après `02b1818`, handoff précédent) :
-  - documentation : `d052bb8`, `f2a29cf`, `b182cc6`, `f6a35c3`, puis `1bb5595`, `3aad4f6`, `0124d15` ;
-  - code : `eaa7a24`, `99d8f65`, `c13fae3`, `977a21a`, `88587f6` ;
-  - références : `68b56b2` (exécution 48789919161) ;
-  - consignation : `bbbabc6`.
-- **Feuille de route** : § 1.61 (état de fin) ; § 4 : M901, M902 ; prochain numéro libre **M903**.
-- **ADR** : 0023 (annotation du 11/12/2026) ; 0009 (annotation du 11/12/2026) ; `CONTEXT.md` (« Conjonction », « Rejeu »).
-- **Issues** : périmètre #434, #514, #523, #524 (`Closes`, une par ligne) ; #529 (fermeture déclarée des tables de comparaison) reste ouverte.
+- PR #537 ; commentaires de bilan du journal 7630748587 (11/12) et 7675024079 (13/12).
+- Commits de la session, de `0981e7f` à `1e09f6d` (`git log --oneline d3231f0..HEAD`, 18 commits). Les messages portent les tableaux avant / après et les surfaces d'impact.
+- Exécutions de la CI de références :
+  - création 49026773398 (R25 à R27, sur `602e87a`), versée en `0981e7f` ;
+  - régénération 49097959382 (R25 à R27, sur `e0a4c5f`), versée en `cf9d6a9`.
+- Décisions : M941 à M948, au § 4 de `docs/feuille-de-route.md` (prochain numéro libre M949) ; § 1.62.
+- ADR 0009 et 0024 : annotations du 13/12/2026 (plusieurs pour chacun).
+- `docs/exigences.md`, E2.17, amendement de forme du 13/12/2026.
 
 ## 5. Skills, agents et workflows suggérés
 
-- Après la fusion : `architect-approfondi` pour le point d'étape et le plan de B59 (M688), avec le rattachement de E1 à E3, L1 et L2.
-- Fable : 1/3 consommé pour B58 ; aucune consultation dans cette session.
+- Après la fusion : `architect` pour le point d'étape, avec consignation de `f15f1d7` et `1e09f6d` et l'ouverture de la branche suivante (#542, #543 et l'issue de génération, selon la décision).
+- Fable : 2 consultations sur 3 consommées pour B59, aucune dans cette session.
+
+## Annexe — issue proposée par actuary-approfondi (non créée)
+
+**Titre** : moteur : fermeture déclarée d'une table de comparaison de génération (suite de #529, M917). **Libellés** : `enhancement`, `needs-triage`.
+
+> *Rédigé par l'agent actuary (IA).*
+>
+> **Contexte.** #529 ferme les seules tables de comparaison du moment (M917) ; une table à axe `generation` déclarée pour une fermeture est refusée `comparaison_fermeture_table_generation` et reste lue telle qu'imprimée sous R1. La spécification 7625843146 annonçait une issue de suite ; l'ADR 0024 range ce cas dans « Ce que l'ADR ne règle pas ».
+> **Enjeu.** Survie à 65 ans au-delà du dernier âge à valeur, génération 1960 (spécification, *rapporté*) : TGH05 2,1·10⁻⁵, TGF05 1,8·10⁻⁴, table unique 2024 8,4·10⁻⁵. Faible sur les tables embarquées ; réel pour une table de génération importée qui s'arrête tôt.
+> **Transition** : vivant → deces, étape `comparaison`, table B de génération.
+> **Questions à trancher** : déclaration par (table, sexe lu, génération) ou règle commune sur l'axe d'âge ; dernier âge imprimé variable selon la génération (TGH05 : 113 à 120) ; générations 1900 à 1940 de la table unique 2024, dont le dernier q imprimé vaut 1 par calcul (artefact d'arrondi, M873) : refus ou sans objet ; les méthodes Denuit-Goderniaux, Kannisto K1 et Coale-Kisker ajustées sur les âges élevés d'une colonne de génération mêlent des années calendaires, à justifier avant tout choix.
+> **Validation** : lignes `imprimee` `identical()` à celles du même plan sous `aucune` ; recoupement direct des paramètres et des facteurs (comme T4 et T5 de `tests/unitaires/test_comparaison_fermee.R`) ; `q = 1` écrit à l'âge de fin par génération.
+> **Hors périmètre** : Kannisto K2 ; tout remplacement de la lecture sous R1.
+> **Impact** : aucun sur les références existantes (plans sous `aucune` ou tables du moment).

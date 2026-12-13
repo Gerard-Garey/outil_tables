@@ -422,14 +422,14 @@ verifier("etape_prealable_manquante : brut seul, préalables donnees et expositi
     identical(r$details, list(etape = "brut", prealable = c("donnees", "exposition"),
                                  prealables_par_etape = list(brut = c("donnees", "exposition"))))
 })
-verifier("ETAPES : colonne prealable en liste (donnees : aucun ; exposition : donnees ; brut : donnees, exposition ; lissage : donnees, exposition, brut ; positionnement : donnees, exposition ; fermeture : donnees, exposition (#430) ; table_unique : donnees, exposition (#450) ; homogeneite : donnees, exposition ; coherence_regularite : donnees, exposition (#144) ; validation : donnees, exposition ; importance_exclusions : donnees, exposition ; comparaison : donnees, exposition (#524))",
+verifier("ETAPES : colonne prealable en liste (donnees : aucun ; exposition : donnees ; brut : donnees, exposition ; lissage : donnees, exposition, brut ; positionnement : donnees, exposition ; fermeture : donnees, exposition (#430) ; table_unique : donnees, exposition (#450) ; marge : donnees, exposition (#530) ; homogeneite : donnees, exposition ; coherence_regularite : donnees, exposition (#144) ; validation : donnees, exposition ; importance_exclusions : donnees, exposition ; comparaison : donnees, exposition (#524))",
          identical(unclass(tablexp:::ETAPES$prealable), list(character(0), "donnees", c("donnees", "exposition"),
                                                             c("donnees", "exposition", "brut"),
                                                             c("donnees", "exposition"), c("donnees", "exposition"),
                                                             c("donnees", "exposition"),
                                                             c("donnees", "exposition"), c("donnees", "exposition"),
                                                             c("donnees", "exposition"), c("donnees", "exposition"),
-                                                            c("donnees", "exposition"))))
+                                                            c("donnees", "exposition"), c("donnees", "exposition"))))
 
 # --- 6. forme, statuts, fiche, invariance ------------------------------------
 
