@@ -292,16 +292,22 @@ verifier("M8 T3 et T4 (valeur calculée à la main) échelle qx, k = 1,2 sur F (
     etats = identical(v[c("etat", "etat_construite")], va[c("etat", "etat_construite")]),
     sans_avert = !any(XQ$avertissements$code == "marge_qx_arrondi_un")))
 })
-verifier("M9 T10 (identité exacte) autres éléments sous une marge non neutre : sorties à deux lignes (qx, intensite), statut « après marge » de l'échelle ; zone_fermee identical() à celle de la table avant marge ; sous Kannisto K1, intensite_analytique non NULL sans l'étape et sous une marge neutre (identical()), NULL sous une marge non neutre, table de facteur 1 comprise (écart (v)) (mutation : intensite_analytique gardée)", {
+verifier("M9 T10 (identité exacte) autres éléments sous une marge non neutre : sorties à deux lignes (qx, intensite), statut « après marge » de l'échelle suivi de « ; statut de la table avant marge : » et du statut de la même sortie de la table avant marge (décision du mainteneur du 13/12/2026 sur #530, option a) ; sous une marge neutre, sorties identical() à celles de la table avant marge ; zone_fermee identical() à celle de la table avant marge ; sous Kannisto K1, intensite_analytique non NULL sans l'étape et sous une marge neutre (identical()), NULL sous une marge non neutre, table de facteur 1 comprise (écart (v)) (mutation : intensite_analytique gardée)", {
   fk <- fe(methode = "kannisto_k1")
   k0 <- construire(plan_m(marge = NULL, fermeture = fk))
   kn <- construire(plan_m(marge = mg(facteur = c(1, 1)), fermeture = fk))
   kq <- construire(plan_m(fermeture = fk))
   so <- XQ$table$sorties
   sm <- tablexp:::SORTIES_TABLE_APRES_MARGE
-  tous(list(sorties = identical(so$sortie, c("qx", "intensite")) && identical(so, tablexp:::texte_moteur(sm$qx)) &&
-              identical(XI$table$sorties, tablexp:::texte_moteur(sm$intensite)) &&
+  avec_avant <- function(s, avant) {
+    s$statut <- paste0(s$statut, " ; statut de la table avant marge : ", avant$statut[match(s$sortie, avant$sortie)])
+    tablexp:::texte_moteur(s)
+  }
+  xn <- construire(plan_m(marge = mg(facteur = c(1, 1))))
+  tous(list(sorties = identical(so$sortie, c("qx", "intensite")) && identical(so, avec_avant(sm$qx, X0$table$sorties)) &&
+              identical(XI$table$sorties, avec_avant(sm$intensite, X0$table$sorties)) &&
               grepl("table après marge, échelle qx", so$statut[1L], fixed = TRUE),
+            neutre = identical(xn$table$sorties, X0$table$sorties),
             zone = identical(XQ$table$zone_fermee, X0$table$zone_fermee) && identical(XI$table$zone_fermee, X0$table$zone_fermee),
             k1 = !is.null(k0$table$intensite_analytique) && identical(kn$table$intensite_analytique, k0$table$intensite_analytique) &&
               is.null(kq$table$intensite_analytique) && nrow(kq$table$sorties) == 2L))
@@ -314,6 +320,27 @@ verifier("M10 T9 (identité exacte) table unique (combinaison en l_x) : cle_sexe
               nrow(u$table$marge) == 1L && identical(u$table$marge$sens, "abattement"),
             recalcul = identical(u$table, TF(u)), avant = identical(TF(u, NULL), u0$table),
             cles = identical(u$table$cles, "transition")))
+})
+verifier("M10b (identité exacte) table/sorties sous une marge non neutre reprend le statut de la table avant marge (décision du mainteneur du 13/12/2026 sur #530, option a) : table unique (combinaison en l_x, comme R26), le statut de la ligne qx contient « combinaison en l_x » (texte de la table unique, absent du statut après marge) et chaque statut finit par le statut de la même sortie de la table unique sans l'étape ; table finale fermée sans table unique (comme R25), chaque statut finit par le statut de la même sortie de la table finale sans l'étape (mutation : statut avant marge omis)", {
+  u0 <- construire(plan_m(marge = NULL, table_unique = TU))
+  u <- construire(plan_m(marge = mg(echelle = "intensite", cle_sexe = character(0), facteur = 0.9,
+                                    provenance_facteur = "abattement déclaré"), table_unique = TU))
+  su <- u$table$sorties; sq <- XQ$table$sorties
+  fin <- function(s, avant) all(endsWith(s$statut, paste0(" ; statut de la table avant marge : ",
+                                                         avant$statut[match(s$sortie, avant$sortie)])))
+  tous(list(unique = grepl("combinaison en l_x", su$statut[su$sortie == "qx"], fixed = TRUE) && fin(su, u0$table$sorties) &&
+              !any(grepl("combinaison en l_x", tablexp:::SORTIES_TABLE_APRES_MARGE$intensite$statut, fixed = TRUE)),
+            finale = fin(sq, X0$table$sorties) && !any(grepl("combinaison en l_x", sq$statut, fixed = TRUE))))
+})
+
+verifier("M10c (identité exacte) noms des sorties de la table après marge inclus dans ceux de chaque jeu de sorties d'une table avant marge (SORTIES_TABLE_FINALE, chaque jeu de SORTIES_TABLE_UNIQUE) : le match() du troisième passage de table_finale() ne rend jamais NA, sans quoi le statut composé finirait par « NA » (constat m1 de l'audit léger du 13/12/2026 sur #530) (mutation : sortie après marge absente d'un jeu avant marge)", {
+  jeux <- function(o) if (is.data.frame(o)) list(o) else if (is.list(o)) do.call(c, lapply(o, jeux)) else list()
+  avant <- c(list(tablexp:::SORTIES_TABLE_FINALE), jeux(tablexp:::SORTIES_TABLE_UNIQUE))
+  apres <- jeux(tablexp:::SORTIES_TABLE_APRES_MARGE)
+  inclus <- function(a, b) all(a$sortie %in% b$sortie)
+  length(avant) >= 2L && length(apres) == 2L &&
+    all(vapply(apres, function(a) all(vapply(avant, function(b) inclus(a, b), TRUE)), TRUE)) &&
+    !inclus(data.frame(sortie = c("qx", "absente")), avant[[1L]])
 })
 
 # --- D. contrôles des contrats (point 4) --------------------------------------------
@@ -404,11 +431,17 @@ verifier("M13 (valeur calculée à la main) effet : qx_avant identical() au qx d
               "convention_r1" %in% nf$etapes$marge$parametres$regles$regle &&
               grepl(esc(tablexp:::MENTIONS_RAPPORT[["marge_r1"]]), section(html(nf), "etape_marge"), fixed = TRUE)))
 })
-verifier("M14 (identité exacte) statuts de l'étape : clé grandeur, cinq lignes ; facteurs_esperances_ecarts et convention_r1 identical() aux lignes de même nom de STATUTS_COMPARAISON (textes de l'étape comparaison, ADR 0024, point 16 ; mutation : texte recopié puis modifié)", {
+verifier("M14 (identité exacte) statuts de l'étape : clé grandeur, cinq lignes, textes identical() à STATUTS_MARGE (après texte_moteur()) ; textes propres à la marge (décision du mainteneur du 13/12/2026 sur #530) : facteurs_esperances_ecarts distinct de la ligne de même nom de STATUTS_COMPARAISON et renvoyant aux statuts de qx_avant et qx_apres ; qx_avant renvoie à table/sorties ; qx_apres dit l'incertitude transmise sans être quantifiée ; convention_r1 identical() à celle de STATUTS_COMPARAISON, inchangée (mutation : texte de comparaison recopié)", {
   s <- RQ$statuts; sc <- tablexp:::STATUTS_COMPARAISON
-  g <- c("facteurs_esperances_ecarts", "convention_r1")
-  tous(list(cle = identical(s$grandeur, c("facteur_marge", "qx_avant", "qx_apres", g)),
-            textes = identical(s$statut[match(g, s$grandeur)], sc$statut[match(g, sc$grandeur)])))
+  st <- function(g) s$statut[s$grandeur == g]
+  tous(list(cle = identical(s$grandeur, c("facteur_marge", "qx_avant", "qx_apres", "facteurs_esperances_ecarts", "convention_r1")),
+            textes = identical(s, tablexp:::texte_moteur(tablexp:::STATUTS_MARGE)),
+            propre = !identical(st("facteurs_esperances_ecarts"), sc$statut[sc$grandeur == "facteurs_esperances_ecarts"]) &&
+              grepl("grandeurs avant marge : statut de qx_avant ; grandeurs après marge : statut de qx_apres",
+                    st("facteurs_esperances_ecarts"), fixed = TRUE),
+            avant = grepl("celui de table/sorties sous une marge neutre", st("qx_avant"), fixed = TRUE),
+            apres = endsWith(st("qx_apres"), "se transmet aux q après marge, sans être quantifiée (aucun intervalle)"),
+            r1 = identical(st("convention_r1"), sc$statut[sc$grandeur == "convention_r1"])))
 })
 
 # --- F. avertissements et mention (point 6 ; T5a à T5e) ------------------------------
@@ -460,7 +493,7 @@ verifier("M16 (citation) avertissement marge_usage_best_estimate : texte A de re
             debut = startsWith(norm(msg), paste0("Marge non neutre (forme : échelle « qx » ; paramètre : ",
                                                  "facteur 1.2 (table sexe = « F »), facteur 1 (table sexe = « H »))")),
             art77_2 = grepl(paste0("article 77, paragraphe 2, deuxième alinéa : « ", p2, " […] »"), norm(msg), fixed = TRUE),
-            art77_1 = grepl(paste0("Article 77, paragraphe 1 : « ", p1, " »"), norm(msg), fixed = TRUE),
+            art77_1 = grepl(paste0("Directive 2009/138/CE, article 77, paragraphe 1 : « ", p1, " »"), norm(msg), fixed = TRUE),
             art22 = grepl("règlement délégué (UE) 2015/35, article 22, paragraphe 1.", msg, fixed = TRUE),
             fin = endsWith(norm(msg), paste("L'outil ne calcule pas la marge de risque. L'outil ne juge pas si la table après",
                                             "la marge repose sur des hypothèses réalistes : cette appréciation relève de",

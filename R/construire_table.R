@@ -829,9 +829,10 @@ controler_domaine_marge <- function(transition, transitions = TRANSITIONS) {
   if (!identical(l$arrivee, "deces"))
     refuser("construire_table", "marge_transition_hors_deces",
             formuler(paste("Marge sous la transition \u00ab %s \u00bb -> \u00ab %s \u00bb, dont l'\u00e9tat",
-                           "d'arriv\u00e9e n'est pas le d\u00e9c\u00e8s : refus\u00e9e. La marge est sp\u00e9cifi\u00e9e",
-                           "pour la mortalit\u00e9 (E2.16) ; l'\u00e9tape marge n'est admise que sous une transition",
-                           "d'\u00e9tat d'arriv\u00e9e deces (sa marge sous une autre transition n'est pas sp\u00e9cifi\u00e9e)."),
+                           "d'arriv\u00e9e n'est pas le d\u00e9c\u00e8s : refus\u00e9e. La marge (E2.16)",
+                           "n'est sp\u00e9cifi\u00e9e que pour la mortalit\u00e9 (ADR 0024, point 1.4) ; l'\u00e9tape marge",
+                           "n'est admise que sous une transition d'\u00e9tat d'arriv\u00e9e deces (sa marge sous une autre",
+                           "transition n'est pas sp\u00e9cifi\u00e9e)."),
                      citer(transition[["depart"]]), citer(transition[["arrivee"]])),
             list(etape = "marge", transition = transition))
   invisible(NULL)

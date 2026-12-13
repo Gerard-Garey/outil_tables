@@ -163,9 +163,14 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #  - reporté à #530 (décision du mainteneur du 12/12/2026, vocabulaire de
 #    M931) : table_apres_marge dit « facteur de marge » au lieu de « facteur » ;
 #    les 157 autres entrées inchangées (MD5 avec le texte d'avant
-#    a8259bcecc8dcafef5aa57fc1241247e) : 7967f2ad004101119f56a78f29081456.
+#    a8259bcecc8dcafef5aa57fc1241247e) : 7967f2ad004101119f56a78f29081456 ;
+#    puis, aux décisions du mainteneur du 13/12/2026 sur #530 (convention
+#    R1), marge_r1 remplacée (somme arrêtée au dernier âge à valeur, terme
+#    compris ; effet de la marge au-delà non mesuré) ; les 157 autres entrées
+#    inchangées (MD5 avec le texte d'avant 7967f2ad004101119f56a78f29081456) :
+#    69163bfc371463f3c6b37923d33ed5f7.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "7967f2ad004101119f56a78f29081456"
+MD5_MENTIONS_RAPPORT <- "69163bfc371463f3c6b37923d33ed5f7"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

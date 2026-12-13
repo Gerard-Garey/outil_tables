@@ -2928,9 +2928,11 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "marge_qx_arrondi_un ; k = 1 rend la table \u00e0 l'identique, par copie (\u00e9tat inchangee)."),
   marge_r1 = paste(
     "Table non ferm\u00e9e (etapes/marge/resultat/tables, colonne etat_table) : esp\u00e9rances de vie et",
-    "facteurs de rente lus sous la convention R1 (somme arr\u00eat\u00e9e au dernier \u00e2ge \u00e0",
-    "valeur, q tenu pour 1 au-del\u00e0), avant comme apr\u00e8s la marge ; la survie au dernier \u00e2ge",
-    "\u00e0 valeur (survie_derniere_avant, survie_derniere_apres) mesure la troncature."),
+    "facteurs de rente lus sous la convention R1, avant comme apr\u00e8s la marge (somme arr\u00eat\u00e9e au",
+    "dernier \u00e2ge \u00e0 valeur, \u00e2ge qui suit le dernier q_x, terme compris, sans terme au-del\u00e0, soit",
+    "exactement les grandeurs d'une table o\u00f9 q vaudrait 1 \u00e0 cet \u00e2ge) ; l'effet de la marge au-del\u00e0",
+    "de cet \u00e2ge n'est pas mesur\u00e9 ; la survie au dernier \u00e2ge \u00e0 valeur (survie_derniere_avant,",
+    "survie_derniere_apres) mesure la troncature."),
   table_apres_marge = paste(
     "Table apr\u00e8s marge : les valeurs de table/valeurs sont celles de la table apr\u00e8s la marge",
     "d\u00e9clar\u00e9e (table/marge : \u00e9chelle, facteur de marge, provenance et \u00e2ges",

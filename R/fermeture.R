@@ -4068,16 +4068,20 @@ cle_naturelle_marge <- function(element, cles) {
 # Sorties de la table après marge (ADR 0024, point 3.6) : mêmes sorties,
 # natures, pas et règles de passage que SORTIES_TABLE_FINALE ; domaine et
 # statut propres, un jeu par échelle (« après marge ») ; aucune troisième
-# ligne (intensite_analytique NULL sous une marge non neutre). Textes à viser
-# par actuary.
+# ligne (intensite_analytique NULL sous une marge non neutre). Le statut de
+# chaque ligne est complété dans table_finale(), troisième passage, par celui
+# de la même sortie de la table avant marge (décision du mainteneur du
+# 13/12/2026 sur #530, option a) ; sous une marge neutre, table/sorties est
+# celle de la table avant marge, inchangée.
 SORTIES_TABLE_APRES_MARGE <- local({
   domaine <- "\u00e2ges entiers de la table apr\u00e8s marge : ceux de la table avant marge, inchang\u00e9s"
   commun <- paste("transformation d\u00e9terministe de la table avant marge (etapes/marge/resultat/valeurs_marge,",
                   "colonne qx_avant) : r\u00e9sultat exact en arithm\u00e9tique exacte, approximation num\u00e9rique en double",
                   "pr\u00e9cision ; ce n'est plus une estimation de la loi de la transition, mais un \u00e9cart d\u00e9clar\u00e9 \u00e0",
                   "cette estimation, k \u00e9tant une convention de l'utilisateur (table/marge) ; la colonne etat dit",
-                  "d'o\u00f9 vient la valeur avant marge (estim\u00e9e, remplac\u00e9e, extrapol\u00e9e, fin de table) ; aucun",
-                  "intervalle")
+                  "d'o\u00f9 vient la valeur avant marge (estim\u00e9e, remplac\u00e9e, extrapol\u00e9e, fin de table) ;",
+                  "l'incertitude d'estimation de la table avant marge se transmet \u00e0 q'_x, sans \u00eatre quantifi\u00e9e",
+                  "(aucun intervalle)")
   statut_qx <- c(
     qx = paste("table apr\u00e8s marge, \u00e9chelle qx : q'_x = min(k q_x, 1), k facteur d\u00e9clar\u00e9 de la table ; r\u00e8gle",
                "plafonnement_un (\u00e2ge o\u00f9 k q_x >= 1 en double pr\u00e9cision : q'_x = 1, \u00e9tat de marge plafonnee) ;",
@@ -4118,30 +4122,36 @@ REGLES_MARGE <- c(
   copie_facteur_un = paste("k = 1 exactement : q'_x est une copie de q_x, sans calcul (\u00e9tat de marge inchangee \u00e0",
                            "tous les \u00e2ges) ; la marge est neutre si et seulement si tous les facteurs valent 1"),
   convention_r1 = paste("table non ferm\u00e9e (derni\u00e8re ligne qui n'est pas \u00e0 l'\u00e9tat fin_de_table) : esp\u00e9rances de vie",
-                        "et facteurs de rente lus sous la convention R1 de facteur_rente() (somme arr\u00eat\u00e9e au",
-                        "dernier \u00e2ge \u00e0 valeur, q tenu pour 1 au-del\u00e0) ; survie au dernier \u00e2ge restitu\u00e9e",
-                        "(survie_derniere_avant, survie_derniere_apres)"))
+                        "et facteurs de rente lus sous la convention R1 de facteur_rente(), avant comme apr\u00e8s la marge",
+                        "(somme arr\u00eat\u00e9e au dernier \u00e2ge \u00e0 valeur, \u00e2ge qui suit le dernier q_x, terme compris, sans terme",
+                        "au-del\u00e0, soit exactement les grandeurs d'une table o\u00f9 q vaudrait 1 \u00e0 cet \u00e2ge) ; survie au dernier",
+                        "\u00e2ge restitu\u00e9e (survie_derniere_avant, survie_derniere_apres)"))
 
 # Statuts (E2.20) des grandeurs de l'étape (ADR 0024, point 16) : textes du
-# module ; les deux dernières lignes reprennent mot pour mot celles de
-# l'étape comparaison (STATUTS_COMPARAISON, module validation, égalité gardée
-# par test : validation suit fermeture dans l'ordre des modules, sa constante
-# n'est pas lisible ici). Textes à viser par actuary.
+# module, propres à la marge (décision du mainteneur du 13/12/2026 sur #530 :
+# ils ne reprennent plus mot pour mot STATUTS_COMPARAISON, sauf convention_r1,
+# inchangée) ; qx_avant renvoie au statut de la table avant marge, repris
+# dans table/sorties (table_finale(), troisième passage).
 STATUTS_MARGE <- local({
   l <- list(
     c("facteur_marge", paste("k, facteur de marge de la table : convention de l'utilisateur, d\u00e9clar\u00e9e",
                              "dans le plan avec sa provenance (provenance_facteur), sans statut statistique")),
     c("qx_avant", paste("copie de la table avant marge (table finale que rendrait le m\u00eame plan sans l'\u00e9tape",
-                        "marge), avec son statut (\u00e9tape productrice, fermeture, table unique) ; recopie exacte")),
+                        "marge) ; recopie exacte ; son statut (\u00e9tape productrice, fermeture, table unique) est celui",
+                        "de table/sorties sous une marge neutre, et y est repris \u00e0 la suite du statut de la marge",
+                        "sous une marge non neutre")),
     c("qx_apres", paste("transformation d\u00e9terministe de la table avant marge par la r\u00e8gle de l'\u00e9chelle d\u00e9clar\u00e9e :",
                         "r\u00e9sultat exact en arithm\u00e9tique exacte, approximation num\u00e9rique en double pr\u00e9cision ; ce",
                         "n'est plus une estimation de la loi de la transition, mais un \u00e9cart d\u00e9clar\u00e9 \u00e0 cette",
-                        "estimation")),
+                        "estimation ; l'incertitude d'estimation de la table avant marge se transmet aux q apr\u00e8s",
+                        "marge, sans \u00eatre quantifi\u00e9e (aucun intervalle)")),
     c("facteurs_esperances_ecarts", paste(
-      "calcul d\u00e9terministe \u00e0 partir des q_x (somme finie) : r\u00e9sultat exact en arithm\u00e9tique exacte, approximation",
-      "num\u00e9rique en double pr\u00e9cision ; h\u00e9rite du statut des q_x (estimation sans intervalle pour la table",
-      "d'exp\u00e9rience) ; convention continu et e\u030a_x : force constante sur chaque \u00e2ge entier, hypoth\u00e8se et non",
-      "estimation")),
+      "calcul d\u00e9terministe \u00e0 partir des q_x avant et apr\u00e8s marge (somme finie, facteur_rente()) : r\u00e9sultat",
+      "exact en arithm\u00e9tique exacte, approximation num\u00e9rique en double pr\u00e9cision ; grandeurs avant marge :",
+      "statut de qx_avant ; grandeurs apr\u00e8s marge : statut de qx_apres (\u00e9cart d\u00e9clar\u00e9 \u00e0 l'estimation, non",
+      "estimation) ; \u00e9carts (apr\u00e8s \u2212 avant) et rapports (apr\u00e8s / avant, NA si l'avant vaut 0) : effet de la",
+      "marge d\u00e9clar\u00e9e sur la table avant marge, non estimation d'un effet ; aucun intervalle ; convention",
+      "continu et e\u030a_x : force constante sur chaque \u00e2ge entier, hypoth\u00e8se et non estimation")),
     c("convention_r1", paste("convention de l'outil, non estimation ; rend exactement les facteurs d'une table o\u00f9 q",
                              "vaudrait 1 au dernier \u00e2ge \u00e0 valeur ; l_L/l_x mesure la troncature")))
   data.frame(grandeur = vapply(l, `[`, "", 1L), statut = vapply(l, `[`, "", 2L), stringsAsFactors = FALSE)
@@ -4473,10 +4483,10 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
                        "alin\u00e9a : \u00ab Le calcul de la meilleure estimation est fond\u00e9 sur des informations",
                        "actualis\u00e9es et cr\u00e9dibles et des hypoth\u00e8ses r\u00e9alistes [\u2026] \u00bb. Les conditions auxquelles",
                        "des hypoth\u00e8ses sont consid\u00e9r\u00e9es comme r\u00e9alistes sont fix\u00e9es par le r\u00e8glement d\u00e9l\u00e9gu\u00e9 (UE)",
-                       "2015/35, article 22, paragraphe 1. Article 77, paragraphe 1 : \u00ab La valeur des provisions",
-                       "techniques est \u00e9gale \u00e0 la somme de la meilleure estimation et de la marge de risque",
-                       "respectivement d\u00e9crites aux paragraphes 2 et 3. \u00bb L'outil ne calcule pas la marge de",
-                       "risque. L'outil ne juge pas si la table apr\u00e8s la marge repose sur des hypoth\u00e8ses r\u00e9alistes :",
+                       "2015/35, article 22, paragraphe 1. Directive 2009/138/CE, article 77, paragraphe 1 : \u00ab La",
+                       "valeur des provisions techniques est \u00e9gale \u00e0 la somme de la meilleure estimation et de",
+                       "la marge de risque respectivement d\u00e9crites aux paragraphes 2 et 3. \u00bb L'outil ne calcule",
+                       "pas la marge de risque. L'outil ne juge pas si la table apr\u00e8s la marge repose sur des hypoth\u00e8ses r\u00e9alistes :",
                        "cette appr\u00e9ciation rel\u00e8ve de l'entreprise."),
                        citer(echelle), parametre),
                      non_neutres)
@@ -4649,7 +4659,13 @@ table_finale <- function(construite, plage_ages, fermeture, transition, segmenta
   v <- avant$valeurs
   v$qx <- marge$valeurs_marge$qx_apres
   v$intensite <- -log1p(-v$qx)
+  # Statut de chaque sortie (décision du mainteneur du 13/12/2026 sur #530,
+  # option a) : statut après marge de l'échelle, suivi du statut de la même
+  # sortie de la table avant marge (lignes qx et intensite, lues par nom).
+  sorties <- SORTIES_TABLE_APRES_MARGE[[tb$echelle[1L]]]
+  sorties$statut <- paste0(sorties$statut, " ; statut de la table avant marge : ",
+                           avant$sorties$statut[match(sorties$sortie, avant$sorties$sortie)])
   list(axes = avant$axes, cles = avant$cles, valeurs = v,
-       sorties = texte_moteur(SORTIES_TABLE_APRES_MARGE[[tb$echelle[1L]]]), intensite_analytique = NULL,
+       sorties = texte_moteur(sorties), intensite_analytique = NULL,
        zone_fermee = avant$zone_fermee, marge = element)
 }
