@@ -442,6 +442,31 @@ verifier("objet : éléments du résultat dans l'ordre (comparaisons, tables, de
     etat = identical(R1_$comparaisons$etat_experience, rep("non_fermee_convention_r1", 2L)) &&
       identical(R1_$comparaisons$dernier_age_valeur_experience, c(91L, 91L))))
 })
+verifier("statuts (valeur calculée à la main, littéraux ; #543, textes visés par actuary-approfondi, B60, étape (0′)(ii)) : lignes qx_experience et facteurs_esperances_ecarts de STATUTS_COMPARAISON égales aux textes visés ; les quatre autres lignes (qx_comparaison, convention_r1, ordre_qx, verdict) inchangées, mot pour mot, dans cet ordre [mutation : texte d'avant #543 rétabli]", {
+  S <- tablexp:::STATUTS_COMPARAISON
+  attendu <- c(
+    qx_comparaison = paste0("copie, ou copie \u00e0 l'\u00e2ge x + d(x), des q_x de l'objet table_reference cit\u00e9, sans calcul ",
+                            "(transformation exacte) ; leur statut propre est celui de la table cit\u00e9e"),
+    qx_experience = paste0("copie des q_x de x$table, sans calcul ; leur statut est celui de la sortie qx de x$table ",
+                           "(table/sorties : \u00e9tape productrice, fermeture, table unique, marge)"),
+    facteurs_esperances_ecarts = paste0(
+      "calcul d\u00e9terministe \u00e0 partir des q_x (somme finie) : r\u00e9sultat exact en arithm\u00e9tique exacte, ",
+      "approximation num\u00e9rique en double pr\u00e9cision ; h\u00e9rite du statut des q_x somm\u00e9s : pour la table ",
+      "d'exp\u00e9rience, celui de la sortie qx de x$table (table/sorties ; sous une marge non neutre, \u00e9cart ",
+      "d\u00e9clar\u00e9 \u00e0 l'estimation, non estimation ; sous une table unique, pond\u00e9ration conventionnelle) ; ",
+      "pour une table de comparaison, celui de qx_comparaison, et de lecture_fermee sous la lecture ferm\u00e9e ; ",
+      "\u00e9carts et rapports : diff\u00e9rence et rapport de deux grandeurs de ces statuts, aucun intervalle ; ",
+      "convention continu et e\u030a_x : force constante sur chaque \u00e2ge entier, hypoth\u00e8se et non estimation"),
+    convention_r1 = paste0("convention de l'outil, non estimation ; rend exactement les facteurs d'une table o\u00f9 q ",
+                           "vaudrait 1 au dernier \u00e2ge \u00e0 valeur ; l_L/l_x mesure la troncature"),
+    ordre_qx = paste0(
+      "condition suffisante (r\u00e9sultat exact) de l'in\u00e9galit\u00e9 des facteurs \u00e0 tout taux et \u00e0 tout \u00e2ge ",
+      "d'entr\u00e9e de la g\u00e9n\u00e9ration, non n\u00e9cessaire aux taux d\u00e9clar\u00e9s, l'\u00e9tat au dernier \u00e2ge \u00e0 valeur ",
+      "\u00e9tant lu sous R1 ; comparaison exacte des q_x, sans tol\u00e9rance"),
+    verdict = "aucun : l'\u00e9tape ne conclut ni \u00e0 la conformit\u00e9 ni \u00e0 la non-conformit\u00e9")
+  ok <- vapply(names(attendu), function(g) identical(S$statut[S$grandeur == g], attendu[[g]]), NA)
+  if (identical(S$grandeur, names(attendu)) && all(ok)) TRUE else paste(c(names(ok)[!ok], "grandeur"[!identical(S$grandeur, names(attendu))]), collapse = ", ")
+})
 verifier("colonnes communes à tables et à chacun des cinq éléments en format long (qx, ordre_synthese, facteurs, esperances, ecarts) : exactement CLE_LIGNE_COMPARAISON, dans cet ordre (merge() joint sur la clé de ligne ; D-A2) [mutation : colonne regle_lecture_imprimee de tables renommée lecture]", {
   ok <- vapply(c("qx", "ordre_synthese", "facteurs", "esperances", "ecarts"), function(el)
     identical(intersect(names(R1_$tables), names(R1_[[el]])), tablexp:::CLE_LIGNE_COMPARAISON), NA)

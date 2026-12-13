@@ -4446,12 +4446,17 @@ STATUTS_COMPARAISON <- local({
   l <- list(
     c("qx_comparaison", paste("copie, ou copie à l'âge x + d(x), des q_x de l'objet table_reference cité, sans calcul",
                               "(transformation exacte) ; leur statut propre est celui de la table citée")),
-    c("qx_experience", "ceux de x$table, avec leur statut (étape productrice, fermeture)"),
+    c("qx_experience", paste(
+      "copie des q_x de x$table, sans calcul ; leur statut est celui de la sortie qx de x$table (table/sorties :",
+      "\u00e9tape productrice, fermeture, table unique, marge)")),
     c("facteurs_esperances_ecarts", paste(
       "calcul d\u00e9terministe \u00e0 partir des q_x (somme finie) : r\u00e9sultat exact en arithm\u00e9tique exacte, approximation",
-      "num\u00e9rique en double pr\u00e9cision ; h\u00e9rite du statut des q_x (estimation sans intervalle pour la table",
-      "d'exp\u00e9rience) ; convention continu et e\u030a_x : force constante sur chaque \u00e2ge entier, hypoth\u00e8se et non",
-      "estimation")),
+      "num\u00e9rique en double pr\u00e9cision ; h\u00e9rite du statut des q_x somm\u00e9s : pour la table d'exp\u00e9rience, celui",
+      "de la sortie qx de x$table (table/sorties ; sous une marge non neutre, \u00e9cart d\u00e9clar\u00e9 \u00e0 l'estimation, non",
+      "estimation ; sous une table unique, pond\u00e9ration conventionnelle) ; pour une table de comparaison, celui de",
+      "qx_comparaison, et de lecture_fermee sous la lecture ferm\u00e9e ; \u00e9carts et rapports : diff\u00e9rence et rapport de",
+      "deux grandeurs de ces statuts, aucun intervalle ; convention continu et e\u030a_x : force constante sur chaque",
+      "\u00e2ge entier, hypoth\u00e8se et non estimation")),
     c("convention_r1", paste("convention de l'outil, non estimation ; rend exactement les facteurs d'une table où q",
                              "vaudrait 1 au dernier âge à valeur ; l_L/l_x mesure la troncature")),
     c("ordre_qx", paste(
@@ -5482,9 +5487,12 @@ calculer_comparaison <- function(finale, tables, decalages, identites_tables, id
     }
     fA <- facteurs_suite(qA, a_min_A, cel$age)
     # Tables de comparaison : facteurs par génération des cellules, sous la
-    # lecture imprimee (`sr` : series) ou fermee (series_f) ; L : premier âge
-    # sans q_x sous la lecture imprimee (q = 1 implicite, R1), dernier âge (q
-    # = 1 écrit) sous la lecture fermee.
+    # lecture imprimee (`sr` : series) ou fermee (series_f) ; L : sous la
+    # lecture imprimee, dernier âge à valeur au sens de R1, c'est-à-dire
+    # premier âge sans q_x (âge qui suit le dernier q_x, q = 1 implicite),
+    # restitué dans facteurs$dernier_age_valeur ; sous la lecture fermee,
+    # dernier âge de la suite (q = 1 écrit), restitué dans
+    # facteurs$age_fin_cellules, dernier_age_valeur valant NA (M954).
     cle_g <- function(sr) if (identical(names(sr), "NA")) rep("NA", n_c) else as.character(cel$generation)
     facteurs_ligne <- function(sr, ecrite) {
       kg <- cle_g(sr)

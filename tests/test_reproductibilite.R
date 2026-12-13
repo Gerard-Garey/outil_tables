@@ -592,7 +592,39 @@ CHEMINS_199 <- list(
 # citation de la directive) close par la régénération de R25 à R27
 # (exécution 49097959382, sur e0a4c5f) : transition_530m(), substituer_530()
 # et les constantes *_530M retirées.
-TRANSITIONS_EN_COURS <- list()
+# Transition #543 (B60, claude/marge-suites ; textes visés par
+# actuary-approfondi, B60, étape (0′)(ii) sur #543) : textes seuls, sur les
+# trois références à étape comparaison (R23, R24, R27), en « valeur de
+# chaîne » aux positions 2 et 3 de etapes/comparaison/resultat/statuts/statut
+# (qx_experience, facteurs_esperances_ecarts de STATUTS_COMPARAISON) ; valeurs
+# écrites en littéraux (TEXTES_543), non lues dans le moteur ; positions 1 et
+# 4 à 7 (qx_comparaison, convention_r1, ordre_qx, verdict, lecture_fermee)
+# non déclarées, donc comparées à la référence commitée. Contrôle de forme :
+# grandeur de la référence égale aux sept grandeurs attendues, sinon arrêt.
+# Aucune valeur numérique, aucune table finale, aucun verdict. Close par la
+# régénération de R23, R24 et R27 sur la CI, avec transition_543(),
+# GRANDEURS_543 et TEXTES_543.
+GRANDEURS_543 <- c("qx_comparaison", "qx_experience", "facteurs_esperances_ecarts", "convention_r1", "ordre_qx",
+                   "verdict", "lecture_fermee")
+TEXTES_543 <- c(
+  paste0("copie des q_x de x$table, sans calcul ; leur statut est celui de la sortie qx de x$table ",
+         "(table/sorties : \u00e9tape productrice, fermeture, table unique, marge)"),
+  paste0("calcul d\u00e9terministe \u00e0 partir des q_x (somme finie) : r\u00e9sultat exact en arithm\u00e9tique exacte, ",
+         "approximation num\u00e9rique en double pr\u00e9cision ; h\u00e9rite du statut des q_x somm\u00e9s : pour la table ",
+         "d'exp\u00e9rience, celui de la sortie qx de x$table (table/sorties ; sous une marge non neutre, \u00e9cart ",
+         "d\u00e9clar\u00e9 \u00e0 l'estimation, non estimation ; sous une table unique, pond\u00e9ration conventionnelle) ; ",
+         "pour une table de comparaison, celui de qx_comparaison, et de lecture_fermee sous la lecture ferm\u00e9e ; ",
+         "\u00e9carts et rapports : diff\u00e9rence et rapport de deux grandeurs de ces statuts, aucun intervalle ; ",
+         "convention continu et e\u030a_x : force constante sur chaque \u00e2ge entier, hypoth\u00e8se et non estimation"))
+transition_543 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  if (!identical(ref[["etapes/comparaison/resultat/statuts/grandeur"]], GRANDEURS_543))
+    stop(sprintf("transition_543(%s) : forme de la référence inattendue (statuts/grandeur)", id))
+  list(issue = "#543", plans = id,
+       changements = list(list(chemin = "etapes/comparaison/resultat/statuts/statut", nature = "valeur de chaîne",
+                               valeurs = TEXTES_543, positions = 2:3)))
+}
+TRANSITIONS_EN_COURS <- lapply(c("R23", "R24", "R27"), transition_543)
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
