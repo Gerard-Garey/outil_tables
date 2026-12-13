@@ -23,6 +23,8 @@ date: 2026-12-11
 
 ***13/12/2026 (M941 à M944)*** : *écarts des plans de R25 à R27 au point 13.3 et écho de `parametres` de `table_unique` au point 13.1 ; voir l'annotation du 13/12/2026, en fin d'ADR.*
 
+***13/12/2026 (M946 à M948)*** : *points 3.6 (statut des sorties sous une marge non neutre) et 16 (ligne `facteurs_esperances_ecarts`) écartés ; voir l'annotation du 13/12/2026 (seconde), en fin d'ADR.*
+
 ## Contexte
 
 ### Ce que les décisions antérieures fixent
@@ -477,3 +479,19 @@ Créées par `0981e7f` ; ancrage et valeurs : ADR 0009, annotation du 13/12/2026
 **(b) Point 13.1 — écho de `parametres` (#485, `1362b6e`).** `calculer_table_unique()` restitue dans `etapes$table_unique$parametres` le gouvernant `effet_structure`, toujours (avant `statuts`), et les sept paramètres `structure_*` sous `structure_declaree` seulement, dans l'ordre du catalogue (paramètres effectifs, ADR 0007, point 6.1 ; ADR 0022, point 5.1) ; décision du mainteneur du 12/12/2026 de corriger avant (R) (M942). Le tableau du point 13.1 se complète : R21 et R22, `etapes/table_unique/parametres/@noms` + `effet_structure` (« aucune ») ; R26 porte en plus les sept `structure_*`. Aucune valeur calculée ne change (objets `identical()` hors noms ajoutés et empreintes) ; octets du rapport figé de R21, R22, R26 changés par les seules lignes d'écho ; quatre clés exactes `table_unique/parametres/structure_*` (ADR 0009, annotation du 13/12/2026, (d)). Régénération : `602e87a`.
 
 Issues : #530, #529, #485. Décisions M929, M941, M942, M944. Commits `03cde6c`, `1362b6e`, `602e87a`, `0981e7f`. Branche `claude/marge`, PR #537.
+
+## Annotation du 13 décembre 2026 (seconde) — points 3.6 et 16 : statuts sous une marge non neutre, après les revues d'`actuary-approfondi` et de `regulatory` sur #530 (M946 à M948)
+
+*Rédigée par `architect` (fiche de base, sans Fable) le 13/12/2026, sur `claude/marge` (B59, PR brouillon #537, tête `5db424c`), dans l'arbre de travail, sans commit ; elle complète l'annotation du 13/12/2026 (commit `86f0f94`), sans la réécrire. Sources : avis d'`actuary-approfondi` et de `regulatory` sur #530, décisions du mainteneur du 13/12/2026 (*rapportés* par la session) ; emplacements de R26 cités par la session, non relus ici. Mise en œuvre par `coder-approfondi` (circuit 1), en cours.*
+
+**(a) Point 3.6, ligne `sorties` — écart (M946, option a).** Sous une marge non neutre, `table/sorties` perdait le statut de la table avant marge : R26 ne porte plus le texte « combinaison en l_x » de la table unique, R25 plus le statut de la table finale, et le renvoi de `table_unique` (`tests/reference/R26.tsv:455`) ne désigne plus rien. **Désormais**, le statut de chaque sortie s'écrit « <statut après marge de l'échelle> ; statut de la table avant marge : <statut de la même sortie dans `avant$sorties`> », composé par `table_finale()` au troisième passage. Le point 3.6 (« textes fixes du module, par échelle ») est **écarté** : le préfixe reste un texte fixe par échelle, la suite est une recopie. Marge neutre : inchangée (point 3.7).
+
+**(b) Point 16 — écart (M946, option a).** La ligne `facteurs_esperances_ecarts` de `STATUTS_MARGE` reprenait mot pour mot le texte de la comparaison (« estimation sans intervalle pour la table d'expérience »), faux pour des grandeurs après marge : elle est **réécrite** (texte visé par `actuary`). La règle « textes de l'étape `comparaison` (ADR 0023, point 11) » du point 16 ne vaut plus pour ces grandeurs. Les lignes `qx_avant` et `qx_apres` sont précisées ; `convention_r1` est inchangée.
+
+**(c) Sans écart à l'ADR.** Convention R1 reformulée dans `REGLES_MARGE` et dans la mention `marge_r1` ; le refus `marge_transition_hors_deces` renvoie à l'ADR 0024, point 1.4, et non plus à E2.16 seule ; avertissement `marge_usage_best_estimate` : « Directive 2009/138/CE, article 77, paragraphe 1 » (O1 de `regulatory`, aucun écart relevé sur 12 points ; M947).
+
+**(d) Hors B59.** Les statuts de l'étape `comparaison` sous une marge non neutre relèvent de l'issue #543 (M948).
+
+**Effet sur les résultats** : textes de `table/sorties` et des statuts de la marge de R25 à R27, mentions et avertissement du rapport figé (`MD5_MENTIONS_RAPPORT` à mesurer) ; aucune valeur numérique, aucune table finale, aucun verdict ; R1 à R24 sans étape `marge` : *hypothèse*, à mesurer au commit. R25 à R27 recréées sur la CI, diff présenté au mainteneur avant versement (M946).
+
+Issues : #530, #543. Décisions M946 à M948. Commits `86f0f94`, `0981e7f`. Branche `claude/marge`, PR #537.
