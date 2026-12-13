@@ -521,10 +521,11 @@ TOLERANCES <- c(
   # doubles que R21 porte sous « aucune » (règle de complétude, point 3.4).
   # 1e-10 (étape P4 de B59 ; classe provisoire « optimisation » de 73c5ba2
   # resserrée selon la méthode d'actuary : 1e-10 si la marge y est >= 10) :
-  # attendus (somme de E^c q) et leur rapport, fonctions des q de x$table et
-  # des tables par sexe ; écart relatif maximal mesuré 4,92e-13 (23
-  # permutations de R21 et du plan provisoire de R26, perturbations à 1 ulp
-  # sans effet ; tests/mesures/regle_absolue_permutation.R b59, hors
+  # attendus (somme de E^c m, m = -log1p(-q)) et leur rapport, fonctions des
+  # q de x$table et des tables par sexe ; écart relatif maximal mesuré
+  # 4,92e-13 (23 permutations de R21 et du plan provisoire de R26,
+  # perturbations à 1 ulp sans effet ;
+  # tests/mesures/regle_absolue_permutation.R b59, hors
   # plateforme de référence : constat de mesure, pas borne démontrée) :
   # marge 203 à 1e-10, 2,03 à 1e-12.
   "table_unique/resultat/effet_structure_attendus/attendus_unique" = 1e-10,
@@ -872,8 +873,9 @@ TOLERANCES <- c(
   # (M899) : écart maximal 6,19e-13 (abrégée) et 1,04e-13 (complète) sous
   # permutation, marge 1,6 et 9,6 à 1e-12, 162 et 962 à 1e-10 (élément le
   # plus sensible : espérance de quelques centièmes d'année près du q porté
-  # à 1 de R25). Cette classe est un constat de simulation sur les plans R21
-  # et R25 à R27, pas une borne (ADR 0009, annotation du 13/12/2026, (e)).
+  # à 1 de R25). Cette classe est un constat de mesure (hors plateforme de
+  # référence) sur les plans R21 et R25 à R27, pas une borne (ADR 0009,
+  # annotation du 13/12/2026, (e)).
   # Un plan est remesuré par le mode b59 de tests/mesures/
   # regle_absolue_permutation.R avant la création de sa référence si, à un
   # âge où q' != q, on a q' < 1 et 1 - q' < 2,9e-3 (minimum mesuré : 2,87e-3,
@@ -903,9 +905,10 @@ TOLERANCES <- c(
   # sous perturbation de k != 1 (marge 25) ; écarts exactement nuls sous
   # marge neutre (k = 1 sur q : q_apres = q_avant au bit près, constaté sous
   # R25), des deux côtés ; k = 1 + 1 ulp les rend non nuls (changement de
-  # modèle, exclu de la mesure). Classe : constat de simulation sur R21 et
-  # R25 à R27, pas une borne (ADR 0009, annotation du 13/12/2026, (e)). Un
-  # plan est remesuré (mode b59, comme ci-dessus) avant la création de sa
+  # modèle, exclu de la mesure). Classe : constat de mesure (hors plateforme
+  # de référence) sur R21 et R25 à R27, pas une borne (ADR 0009, annotation
+  # du 13/12/2026, (e)). Un plan est remesuré (mode b59, comme ci-dessus)
+  # avant la création de sa
   # référence si (i) une de ses tables a un k != 1 hors des couples
   # (échelle, k) mesurés, (qx, 1,2) et (intensite, 0,9), et de leurs voisins
   # à 1 ulp ; un k = 1 +- quelques ulp n'est pas mesuré ; (ii) ou si la

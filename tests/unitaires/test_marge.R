@@ -481,7 +481,7 @@ verifier("M15 T5d, T5e (identité exacte) x$table et etapes$marge identical() d'
               !("usage_declare" %in% names(XQ$etapes$marge$parametres)),
             rejeu = identical(sans_execution(r$construction), sans_execution(XQ))))
 })
-verifier("M16 (citation) avertissement marge_usage_best_estimate : texte A de regulatory-approfondi, forme (échelle) et paramètre (facteur de chaque table) renseignés ; les deux passages de l'article 77 de la directive 2009/138/CE cités au mot près, comparés à leur transcription de l'extrait versé (JO L 335 du 17.12.2009, p. 46, art. 77, § 1, et § 2, deuxième alinéa ; apostrophes normalisées) ; renvoi à l'article 22, paragraphe 1, du règlement délégué (UE) 2015/35 (mutation : passage cité retouché)", {
+verifier("M16 (citation) avertissement marge_usage_best_estimate : texte A de regulatory-approfondi, forme (échelle) et paramètre (facteur de chaque table) renseignés ; les deux passages de l'article 77 de la directive 2009/138/CE cités au mot près, comparés à leur transcription de l'extrait versé (JO L 335 du 17.12.2009, p. L 335/45 (art. 77, § 1) et L 335/46 (§ 2, deuxième alinéa) ; apostrophes normalisées) ; renvoi à l'article 22, paragraphe 1, du règlement délégué (UE) 2015/35 (mutation : passage cité retouché)", {
   msg <- XQ$avertissements$message[XQ$avertissements$code == "marge_usage_best_estimate"]
   norm <- function(s) gsub("’", "'", s, fixed = TRUE)
   # Transcriptions de l'extrait versé (relevé de la couche texte, hors
