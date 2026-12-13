@@ -27,6 +27,8 @@ date: 2026-12-11
 
 ***13/12/2026, revue finale*** : *point 7.1 (motif de G) rectifié, points 8 et 8.4 précisés, risque (i) clos ; voir l'annotation du 13/12/2026 (troisième), en fin d'ADR.*
 
+***13/12/2026, point d'étape après B59 (M952, M953)*** : *commits `f15f1d7` et `1e09f6d` consignés ; constat M2 renvoyé à une mesure (M952) ; question (Q2) rattachée à #545 (M953) ; issues #544 à #547 ; voir l'annotation du 13/12/2026 (quatrième), en fin d'ADR.*
+
 ## Contexte
 
 ### Ce que les décisions antérieures fixent
@@ -511,3 +513,21 @@ Issues : #530, #543. Décisions M946 à M948. Commits `86f0f94`, `0981e7f`. Bran
 **(d) Risque (i) des « Conséquences » (comparaison d'une table plafonnée en cours de table) : clos.** La lecture est gardée : les âges portés à 1 par la marge sont des ruptures réelles de la table (règle R-a), restituées comme telles ; témoin M13b (`tests/unitaires/test_marge.R:446`, *vérifié* par lecture).
 
 Issues : #530, #529, #485. Décision M917. Commits `cf531eb`, `7187dcd`. Branche `claude/marge`, PR #537.
+
+## Annotation du 13 décembre 2026 (quatrième) — point d'étape après B59 : corrections postérieures à la consignation de fin (`f15f1d7`, `1e09f6d`), constat M2, question (Q2) et suites
+
+*Rédigée par `architect` (fiche de base, sans Fable) le 13/12/2026, au point d'étape après la fusion de la PR #537 (`e36955a`), sur la branche `claude/marge-suites` (B60), dans l'arbre de travail, sans commit ; elle prend effet avec le premier commit de B60. Rien de ce qui précède n'est réécrit. Sources : messages des commits `f15f1d7` et `1e09f6d` (`git show -s`, *vérifiés*) ; handoff `d47f295`, § 2 et § 3 ; décisions du mainteneur du 13/12/2026, M949 à M957 (*rapportées* par la session) ; issues #544 à #547 (*vérifiées*, `gh api`). Les mesures citées sont celles des messages de commit (*rapportées*).*
+
+**(a) Point 6.1 et risque (iii) — facteur de l'avertissement (`f15f1d7`, constat C1 de la revue finale).** Sous k = 1 + 2⁻⁵², l'avertissement `marge_usage_best_estimate` écrivait « facteur 1 » pour une table de sens « majoration ». Le facteur est désormais rendu par le premier gabarit parmi `%.15g`, `%.16g` et `%.17g` que `as.numeric()` relit égal à k ; témoins M16b et M13b. Forme de l'avertissement inchangée (point 6.1) ; rapport figé de R25 identique hors empreinte du code. Le risque (iii) reste couvert par M16, dont les transcriptions sont écrites en dur : le relevé figé de la couche texte des extraits du JOUE est l'objet de **#544** (N1 ; B60, étape (2)), préalable de #541.
+
+**(b) Points 7.3 et 16 — état de l'effet de structure âge par âge (`1e09f6d`, `/code-review` de la revue finale).** Dans `effet_structure_attendus_table()`, un `ifelse()` sur un scalaire rendait une valeur de longueur 1, recopiée à tous les âges non exclus. Les états de `effet_structure_attendus_ages` sont désormais affectés âge par âge, de la priorité la plus basse à la plus haute (ordre de `ETATS_EFFET_STRUCTURE_AGE`, inchangé) ; témoin ES11b. R21 et R26 inchangées, leurs 75 âges étant réellement `produite`. Le même commit lit `dt[["age"]]` au lieu de `dt$age` dans `controler_fermetures_comparaison()` (point 8 ; témoin P8b). Leçon retenue (M956) : scénario adverse « états mélangés par âge » pour toute affectation d'état vectorisée.
+
+**(c) Constat mineur M2 de l'audit (point 7.4), non corrigé en B59.** Une `exposition_centrale` `NA` à un âge retenu ferait échouer l'état global de l'effet de structure ; le cas est jugé inatteignable (exposition manquante en défaut à la validation des données, `R/donnees.R`), sans vérification jusqu'à `construire_table()`. **M952** : mesure par `audit` à l'étape (0′)(iv) de B60 ; atteignable : issue `bug` proposée, ajoutée à B60 sur accord du mainteneur ; sinon : une ligne de commentaire dans le premier commit `moteur:` de B60 qui touche `R/fermeture.R`.
+
+**(d) Question (Q2) de l'annotation du 12/12/2026 (asymétrie de `AGE_ABERRANT`).** Rattachée à **#545** (M953), dont elle rejoint le périmètre : la fermeture déclarée d'une table de comparaison de génération reprend le contrôle de l'âge de fin dans l'étape `comparaison`. Aucune décision de fond ; le point 8.2 reste respecté.
+
+**(e) « Ce que l'ADR ne règle pas » — issues.** La fermeture d'une table de comparaison de génération = **#545** (ligne `claude/comparaison-suites`, M951) ; l'avertissement de pente négative Coale-Kisker dans l'étape `comparaison` (asymétrie relevée par l'annotation du 12/12/2026, (c)) = **#546** (même ligne) ; le lieu hétérogène des statuts (`parametres$statuts` contre `resultat$statuts`, point 5.1 annoté, M933) = **#547** (hors plan, avant la branche de l'application). #540 (point 10.3) et #541 (point 6.4 (ii), G) sont au périmètre de B60 (M950), avec #543 (seconde annotation du 13/12/2026, (d)) et #542.
+
+**Effet sur les résultats** : aucun pour la présente annotation ; ceux de `f15f1d7` et `1e09f6d` sont déclarés par leurs tableaux avant / après (aucune référence changée ; `EMPREINTE_CODE` changée, non comparée).
+
+Issues : #530, #529, #485, #544, #545, #546, #547. Décisions M951 à M953, M956. Commits `f15f1d7`, `1e09f6d`. Branche `claude/marge` (B59), PR #537, fusion `e36955a` ; B60 `claude/marge-suites`.
