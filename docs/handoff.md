@@ -1,191 +1,80 @@
-# Handoff — claude/marge (12/12/2026, cours de branche)
+# Handoff — claude/marge (13/12/2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `602e87a` (parent de ce commit), égale à `origin/claude/marge`, arbre propre ; PR brouillon #537.
+> *Rédigé par la session principale (IA).* État mesuré : tête `1e09f6d` (parent de ce commit), égale à `origin/claude/marge` ; PR brouillon #537.
 >
-> **Batteries** sous `LC_ALL=C.UTF-8`, sur l'arbre de `602e87a`, mesurées par `coder-approfondi` puis par `audit` sur un clone isolé ; non relancées par la session :
-> - unitaires : 7224 / 0 / 0 ;
-> - reproductibilité : 916 / 0 / 3 échecs attendus (R25, R26, R27 : « fichier de référence absent ») ;
-> - concordance `--strict` : 962 / 0 / 51.
+> **Batteries** (conteneur, `LC_ALL=C.UTF-8`) :
+> - unitaires : 7230 / 0 / 0, session, sur `1e09f6d` ;
+> - reproductibilité : 916 / 0 / 0, session, sur `1e09f6d` ;
+> - concordance `--strict` : 794 / 0 / 0, mesurée par `audit` sur `f15f1d7` + le diff de `1e09f6d`.
 >
-> **CI** :
-> - `1362b6e` : les huit contrôles du push sont `success`. Le contrôle « Références (R 4.3.3) » en `failure` est l'exécution de régénération 49018429238, dont l'échec était attendu (R25 à R27 sans fichier).
-> - `602e87a` : pas encore vérifiée.
-> - Exécution de **création** 49026773398 (mode `creation`, R25, R26, R27, sur `602e87a`) : lancée à 21:11 UTC, en cours à la rédaction.
+> **CI de `1e09f6d`** : en cours à la rédaction. Documentation, Absence de Java et Contrôles du dépôt sont en `success` ; les deux jobs de batteries et Locales et écritures tournent encore. La CI qui fait foi est celle du commit de ce handoff.
 
 ## 1. Suite prévue
 
-(R) est en cours, après le visa du mainteneur (M929) :
+B59 est terminée. Revue finale complète faite (règle 10), corrections revues sur leur diff, consignation de fin faite par `architect` (`fb81e03`). Reste à faire :
+1. le contrôle `controle_handoff.sh` ;
+2. la CI verte sur ce commit ;
+3. la sortie du brouillon par la session.
 
-| Étape | Commit | Contenu |
-|---|---|---|
-| plans | `03cde6c` | plans R25 à R27 |
-| correction #485 | `1362b6e` | écho de `effet_structure` et des `structure_*` |
-| régénération | `602e87a` | 12 références R10, R13, R15 à R24 régénérées, transitions closes |
+La session de ce handoff s'en charge. Si elle est interrompue avant, la prochaine session :
+- vérifie la CI de ce commit (`gh api repos/Gerard-Garey/outil_tables/commits/<SHA>/check-runs`, quatre jobs de `.github/workflows/ci.yml`) ;
+- puis sort la PR du brouillon : `gh api -X POST repos/Gerard-Garey/outil_tables/pulls/537/ccr/ready_for_review`.
 
-**Prochaine action** : récupérer l'artefact de l'exécution 49026773398 :
-- `gh api repos/Gerard-Garey/outil_tables/actions/runs/49026773398/artifacts`, puis `…/actions/artifacts/<id>/zip` ;
-- vérifier `md5sum -c MD5SUMS` ;
-- lire `execution.txt` et `ecarts.txt` : R25 à R27 en « création », et les 24 autres en « comparaison réussie ».
-
-**Présenter au mainteneur les valeurs de R25 à R27 avant de les verser** : c'est sa demande (« Viser, CI ensuite » : diff réel présenté avant versement). En particulier :
-- les tables finales de R25 (F majorée et plafonnée) et de R26 (table unique abattue) ;
-- l'effet de structure de R26 (`actuary-approfondi` a mesuré G = 0,98676 à 0 % et 0,98769 à 2 %) ;
-- l'avertissement `marge_usage_best_estimate` de R25.
-
-Après son accord, commit `tests:` sur le précédent `ca65006` (B58) :
-- copier R25.tsv, R26.tsv et R27.tsv, puis contrôler par `cmp` ;
-- `SANS_REFERENCE <- character(0)`, avec le commentaire « vide depuis la création de R25 à R27… » ;
-- les 8 lignes de `CONSTATS_HORS_PLATEFORME` de R25 et R26 sont alors contrôlées contre les fichiers ;
-- batteries attendues : 0 échec attendu en reproductibilité.
-
-Passer ensuite par un audit léger, puis demander à `architect` :
-- d'annoter l'ADR 0009 : règle d'homonymie bornée aux colonnes de clé (M938), Q-A1 en 1e-12 avec garde exacte, 69 classes nouvelles (65 + 4 clés exactes `table_unique/parametres/structure_*`), conditions de remesure reformulées, règle absolue à échelle nulle en piste ouverte avec une issue proposée (`enhancement`, `needs-triage` ; créée par la session, accord du mainteneur du 12/12/2026) ;
-- d'annoter l'ADR 0024 : point 13.3 (quatre écarts de plan) et point 13.1 (écho de `parametres`) ;
-- de consigner (R) au § 1.62 et la décision « corriger l'écho #485 avant (R) » au § 4 (prochain numéro libre **M941**).
-
-Puis (5) `docwriter`, (6) revue finale complète, (7) consignation de fin, handoff et sortie du brouillon (§ 1.62, ordre des étapes).
+Après la fusion par le mainteneur, il faudra vérifier que #530, #529 et #485 sont fermées, puis faire le point d'étape d'`architect`.
 
 ## 2. En cours, et pourquoi
 
-Rien de non commité. Points absents des autres documents :
+Rien de non commité. Points qui ne figurent dans aucun autre document :
 
-- **Garde #529** (`tests/test_reproductibilite.R`) : elle ne compare plus les colonnes renommées à l'ancienne référence, chemins absents depuis la régénération. L'équivalence des renommages a été vérifiée une fois, par deux scripts de classement du diff (coder, audit) : type, longueur et valeurs identiques.
-- **Questions de coder confirmées par `actuary`** :
-  - `SANS_REFERENCE` : R26 → #485 (protège aussi #530) ;
-  - ordre non canonique de `usage_declare` dans R25 et R27 : voulu, exception de canonisation, aucune valeur n'en dépend (mesuré).
-- **Régénération 49018429238** : le processeur consigné de R23 et R24 passe de Intel Xeon à AMD EPYC (consigné sans contrôle).
-- **Reste ouvert** :
-  - l'observation d'`actuary` sur `dernier_age_valeur` (lecture `imprimee`) ;
-  - TeX Live à installer avant (5).
-- **Scratchpad** : l'ancien répertoire `/tmp/claude-0/s/991722556247/scratchpad/` (artefact `regen/`, scripts de classement et d'audit) a survécu au redémarrage du conteneur, sans garantie. Le nouveau est `/tmp/claude-0/s/350259135538/scratchpad/`.
+- **Commits postérieurs à la consignation de fin `fb81e03`**, absents du § 1.62, qui les annonce comme « à suivre » :
+  - `f15f1d7` : constat C1 de l'audit `high`. Le facteur de `marge_usage_best_estimate` est rendu sans perte. Témoins M16b et M13b (Q1, risque (i) de l'ADR 0024).
+  - `1e09f6d` : correctif `/code-review`. L'état de l'effet de structure était faux âge par âge (`ifelse()` sur un scalaire, `effet_structure_attendus_table()`). Les références R21 et R26 sont inchangées, leurs 75 âges étant réellement `produite` (mesuré). S'y ajoute `dt[["age"]]` dans `controler_fermetures_comparaison()`.
+  - Le point d'étape suivant les consignera.
+- **Constat mineur M2 de l'audit, non corrigé.** Une `exposition_centrale` NA à un âge retenu ferait échouer l'état global de l'effet de structure. Le cas est jugé inatteignable (exposition manquante en défaut, `R/donnees.R`). Non vérifié jusqu'à `construire_table()`.
+- **Décompte de reproductibilité.** Un audit a compté 915 tests sur sa copie, et la session 916 sur la tête. L'écart vient de la copie (environnement), pas du code.
+- **Fichiers parasites.** `/r.out`, `/c.out`, `/m.out` et `/g.out` sont des journaux de batterie écrits par erreur par un agent à la racine du conteneur, hors dépôt et sans effet.
 
 ## 3. En attente du mainteneur
 
-- **Accord sur les valeurs de R25 à R27** produites par l'exécution 49026773398, avant leur versement (§ 1).
+- **Issues proposées, non créées** :
+  - « moteur : fermeture déclarée d'une table de comparaison de génération (suite de #529, M917) », par `actuary-approfondi` (validation de fin de B59, point (e)), libellés `enhancement` et `needs-triage`. Le corps est en annexe : il n'est écrit nulle part ailleurs.
+  - Pente négative Coale-Kisker (§ 3 de la feuille de route, bloc « B59, #529 ») : toujours sans réponse.
+- **Pour information, aucune action demandée** :
+  - O1 de `regulatory-approfondi` : `comparaison_fermee_2_embarquee` pourrait laisser croire qu'une table du moment imprimée est la référence de la règle des rentes. La phrase reste vraie.
+  - I1 : « utilisateur / certificateur » contre « entreprise » ; texte arbitré par M919.
 - **Toujours ouverts** :
-  - issue proposée sur la pente négative Coale-Kisker ;
   - issue à rédiger sur la couche texte des extraits du JOUE ;
-  - question (Q2) de l'ADR 0024 ;
-  - lieu des statuts (hors B59) ;
-  - questions sur les textes de #530, avant (5).
+  - question (Q2) de l'ADR 0024 (`AGE_ABERRANT`) ;
+  - lieu hétérogène des statuts (hors B59) ;
+  - retouche facultative du commentaire de `dernier_age_valeur` (`R/validation.R`, vers la ligne 5486 ; actuary : juste, retouche facultative).
+- **Issues créées dans cette session** : #542 (règle absolue à échelle nulle) et #543 (statuts de la comparaison sous une marge non neutre, M948).
 
 ## 4. Renvois
 
-- PR #537.
-- Commits de cette session après le handoff `d699d37` : `03cde6c` (plans), `1362b6e` (#485, écho), `602e87a` (régénération) ; leurs messages portent les tableaux avant / après et les surfaces d'impact documentaire.
-- Exécutions : régénération 49018429238, création 49026773398.
-- Décisions du mainteneur du 12/12/2026, non encore numérotées, à consigner :
-  - visa de (R) : plans avec écarts, création sur la CI après présentation, constats hors plateforme, graine, règle absolue en piste avec issue ;
-  - correction de l'écho #485 avant (R) ;
-  - versement des 12 références régénérées après présentation du diff.
-- Feuille de route § 1.62, M930 à M940 ; ADR 0024 et 0009.
+- PR #537 ; commentaires de bilan du journal 7630748587 (11/12) et 7675024079 (13/12).
+- Commits de la session, de `0981e7f` à `1e09f6d` (`git log --oneline d3231f0..HEAD`, 18 commits). Les messages portent les tableaux avant / après et les surfaces d'impact.
+- Exécutions de la CI de références :
+  - création 49026773398 (R25 à R27, sur `602e87a`), versée en `0981e7f` ;
+  - régénération 49097959382 (R25 à R27, sur `e0a4c5f`), versée en `cf9d6a9`.
+- Décisions : M941 à M948, au § 4 de `docs/feuille-de-route.md` (prochain numéro libre M949) ; § 1.62.
+- ADR 0009 et 0024 : annotations du 13/12/2026 (plusieurs pour chacun).
+- `docs/exigences.md`, E2.17, amendement de forme du 13/12/2026.
 
 ## 5. Skills, agents et workflows suggérés
 
-- La session pour la création sur la CI et le commit de référence (jamais un agent) ; `coder-approfondi` pour le vidage de `SANS_REFERENCE` ; `audit` léger.
-- `architect` pour les annotations des ADR 0009 et 0024 et la consignation.
-- Ensuite : `docwriter` (#530, #529, #485), `actuary-approfondi`, `regulatory-approfondi`, `audit` effort `high` et `/code-review` à (6).
-- Fable : 2 consultations sur 3 consommées pour B59.
+- Après la fusion : `architect` pour le point d'étape, avec consignation de `f15f1d7` et `1e09f6d` et l'ouverture de la branche suivante (#542, #543 et l'issue de génération, selon la décision).
+- Fable : 2 consultations sur 3 consommées pour B59, aucune dans cette session.
 
-## Annexe — diff des plans définitifs de R25 à R27 (versé au commit `03cde6c`, gardé pour mémoire) (`tests/reference/outils_reference.R`, base `ca629d3`, sortie de `diff`)
+## Annexe — issue proposée par actuary-approfondi (non créée)
 
-```
-1338c1338
-<                            comparaison = NULL, validite_usage = NULL) {
----
->                            marge = NULL, comparaison = NULL, validite_usage = NULL) {
-1346a1347
->   if (!is.null(marge)) etapes$marge <- marge
-1516a1518,1581
->   # R25 (#530 ; ADR 0024, point 13.3 ; plan définitif d'actuary-approfondi,
->   # étape (R) de B59) : plan de R18 avec l'étape marge sur l'échelle qx ;
->   # désignateurs dans l'ordre H, F, inverse de celui de x$table (comme R18) ;
->   # k = 1 pour H (table neutre sous une marge non neutre : intensite_analytique
->   # NULL pour toutes les tables, point 17 (v)) et k = 1,2 pour F (q' plafonnés
->   # à 1 de 120 à 129 ans, règle plafonnement_un ; inversion F > H de 116 à
->   # 124 ans ; égalité à 125 ans, dernier âge de H) ; effet restitué aux taux 0
->   # et 2 % (distincts de ceux de la sensibilité, 0 et 2,5 %), à échoir (la
->   # convention échue porterait facteur_apres et rapport en classe 1e-10 :
->   # facteur de quelques millièmes à 119 ans, q' = 0,9971 ; mesure du mode b59,
->   # étape (R) de B59) ; usage déclaré tarification et best estimate
->   # (avertissement marge_usage_best_estimate) ; valeurs illustratives, non
->   # calibrées.
->   marge_r25 <- list(echelle = "qx", cle_sexe = c("H", "F"), cle_segment = character(0), facteur = c(1, 1.2),
->                     provenance_facteur = c("facteur illustratif de la référence R25 (marge neutre sur la table H), jeu simulé, non calibré",
->                                            "facteur illustratif de la référence R25 (majoration de 20 % des q_x de la table F), jeu simulé, non calibré"),
->                     taux_techniques = c(0, 0.02), convention_paiement = "a_echoir")
->   validite_usage_r25 <- list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)),
->                              usage_declare = c("tarification", "best_estimate"))
->   # R26 (#530, #485 ; ADR 0024, points 7 et 13.3 ; plan définitif
->   # d'actuary-approfondi, étape (R) de B59) : plan de R21 avec une structure
->   # par sexe déclarée (âges 60 à 95 au pas de 5, effectifs du point 13.3,
->   # taux 0 et 2 %, à échoir) et l'étape marge sur l'échelle intensite, k = 0,9
->   # sur la table unique (abattement ; q = 1 conservé au dernier âge), effet
->   # restitué aux taux 0 et 1,5 % sous la convention continue (taux et
->   # convention distincts de ceux de la sensibilité, 0 et 2,5 % échu, et de la
->   # structure, 0 et 2 % à échoir) ; usage déclaré provisions des comptes
->   # sociaux seul (marge non neutre sans best estimate : aucun avertissement) ;
->   # valeurs illustratives, non calibrées.
->   table_unique_r26 <- c(modifyList(table_unique_r21, list(effet_structure = "structure_declaree")),
->                         list(structure_cle_segment = character(0), structure_age = seq(60, 95, 5),
->                              structure_effectif_hommes = c(600, 550, 500, 420, 330, 230, 130, 50),
->                              structure_effectif_femmes = c(400, 420, 450, 460, 450, 400, 300, 160),
->                              structure_provenance = "structure illustrative de la référence R26 (portefeuille de rentiers fictif), jeu simulé, non calibrée",
->                              structure_taux = c(0, 0.02), structure_convention_paiement = "a_echoir"))
->   marge_r26 <- list(echelle = "intensite", cle_sexe = character(0), cle_segment = character(0), facteur = 0.9,
->                     provenance_facteur = "facteur illustratif de la référence R26 (abattement de 10 % de l'intensité de la table unique), jeu simulé, non calibré",
->                     taux_techniques = c(0, 0.015), convention_paiement = "continu")
->   validite_usage_r26 <- list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)),
->                              usage_declare = "provisions_comptes_sociaux")
->   # R27 (#529, #530 ; ADR 0024, points 8 et 13.3 ; plan définitif
->   # d'actuary-approfondi, étape (R) de B59) : plan de R23 avec la fermeture
->   # de Kannisto K1 de deux tables de comparaison lues pour les hommes : TH
->   # 00-02 (raccordement 100, âges imprimés remplacés de 100 à 109 et
->   # extrapolés de 110 à 119, âge de fin 120 ; lue avec et sans ses décalages
->   # d'âge) et la table importée de R8 (raccordement 91, dernier âge imprimé +
->   # 1, âges extrapolés seuls, âge de fin 125 > 120, dernier âge de la table
->   # d'expérience H) ; et une marge neutre (k = 1 pour H et F, échelle
->   # intensite : copie à k = 1, six premiers éléments de x$table identiques à
->   # ceux de R23) sous un usage qui comprend le best estimate (aucun
->   # avertissement) ; taux et convention de l'effet (0 et 1 %, continue)
->   # distincts de ceux de la sensibilité et de la comparaison ; valeurs
->   # illustratives, non calibrées.
->   comparaison_r27 <- c(modifyList(comparaison_r23, list(methode_fermeture_comparaison = "kannisto_k1")),
->                        list(fermeture_table = c("th0002", "tv"), fermeture_sexe_table = c("H", "H"),
->                             fermeture_age_raccordement = c(100, 91), fermeture_age_fin_table = c(120, 125),
->                             fermeture_provenance_age_fin_table = c("âge de fin illustratif de la référence R27 (TH 00-02), non calibré",
->                                                                    "âge de fin illustratif de la référence R27 (table importée de R8), jeu simulé, non calibré"),
->                             fermeture_age_min_ajustement = c(85, 75), fermeture_age_max_ajustement = c(99, 90)))
->   marge_r27 <- list(echelle = "intensite", cle_sexe = c("H", "F"), cle_segment = character(0), facteur = c(1, 1),
->                     provenance_facteur = c("marge neutre de la référence R27 (table H)", "marge neutre de la référence R27 (table F)"),
->                     taux_techniques = c(0, 0.01), convention_paiement = "continu")
->   validite_usage_r27 <- modifyList(validite_usage_r23,
->                                    list(usage_declare = c("provisions_comptes_sociaux", "tarification", "best_estimate")))
-1673c1738,1761
-<             tables_reference = tables_reference_r23))
----
->             tables_reference = tables_reference_r23),
->     # R25 à R27 (#530, #529, #485 ; ADR 0024, point 13.3 ; plans définitifs
->     # d'actuary-approfondi de l'étape (R) de B59) : même entrée que leurs
->     # parents (jeu_reference()) ; R25 et R26 : réemploi de
->     # GRAINE_MONTE_CARLO_R15 déclaré comme pour R18 à R21 (validation lissée
->     # identique à celle de R18 et de R21 : la marge suit table_unique, la
->     # validation lit la table lissée) ; R27 : aucune étape aléatoire, aucune
->     # graine. Création à l'étape (R) de B59, sur la CI, après visa du
->     # mainteneur (références nouvelles, M929).
->     R25 = p("R25", "plan de R18 avec une marge sur q_x (k = 1 pour H, table neutre ; k = 1,2 pour F, q_x plafonnés à 1 de 120 à 129 ans), effet restitué (q_x, espérances, facteurs de rente aux taux 0 et 2 %, à échoir), usage déclaré tarification et best estimate (avertissement marge_usage_best_estimate)",
->             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
->                            validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r18,
->                            marge = marge_r25, validite_usage = validite_usage_r25),
->             tables_reference = tables_reference_r8),
->     R26 = p("R26", "plan de R21 avec une structure par sexe déclarée (âges 60 à 95, taux 0 et 2 %, à échoir : effet de structure A^U / A^S par âge et global) et une marge sur l'intensité de la table unique (k = 0,9, effet restitué aux taux 0 et 1,5 %, continu), usage déclaré provisions des comptes sociaux (aucun avertissement)",
->             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, coherence = coherence_r15,
->                            validation = validation_lissee, graine = GRAINE_MONTE_CARLO_R15, fermeture = fermeture_r19,
->                            table_unique = table_unique_r26, marge = marge_r26, validite_usage = validite_usage_r26),
->             tables_reference = tables_reference_r8),
->     R27 = p("R27", "plan de R23 avec la fermeture de Kannisto K1 de deux tables de comparaison lues pour les hommes (TH 00-02 : raccordement 100, ajustement 85 à 99, âge de fin 120, lue avec et sans décalages ; table importée de R8 : raccordement 91, ajustement 75 à 90, âge de fin 125), lectures imprimée et fermée, et une marge neutre (k = 1, intensité, taux 0 et 1 %, continu) sous un usage qui comprend le best estimate (aucun avertissement)",
->             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, fermeture = fermeture_r19,
->                            marge = marge_r27, comparaison = comparaison_r27, validite_usage = validite_usage_r27),
->             tables_reference = tables_reference_r23)
-> )
-```
+**Titre** : moteur : fermeture déclarée d'une table de comparaison de génération (suite de #529, M917). **Libellés** : `enhancement`, `needs-triage`.
+
+> *Rédigé par l'agent actuary (IA).*
+>
+> **Contexte.** #529 ferme les seules tables de comparaison du moment (M917) ; une table à axe `generation` déclarée pour une fermeture est refusée `comparaison_fermeture_table_generation` et reste lue telle qu'imprimée sous R1. La spécification 7625843146 annonçait une issue de suite ; l'ADR 0024 range ce cas dans « Ce que l'ADR ne règle pas ».
+> **Enjeu.** Survie à 65 ans au-delà du dernier âge à valeur, génération 1960 (spécification, *rapporté*) : TGH05 2,1·10⁻⁵, TGF05 1,8·10⁻⁴, table unique 2024 8,4·10⁻⁵. Faible sur les tables embarquées ; réel pour une table de génération importée qui s'arrête tôt.
+> **Transition** : vivant → deces, étape `comparaison`, table B de génération.
+> **Questions à trancher** : déclaration par (table, sexe lu, génération) ou règle commune sur l'axe d'âge ; dernier âge imprimé variable selon la génération (TGH05 : 113 à 120) ; générations 1900 à 1940 de la table unique 2024, dont le dernier q imprimé vaut 1 par calcul (artefact d'arrondi, M873) : refus ou sans objet ; les méthodes Denuit-Goderniaux, Kannisto K1 et Coale-Kisker ajustées sur les âges élevés d'une colonne de génération mêlent des années calendaires, à justifier avant tout choix.
+> **Validation** : lignes `imprimee` `identical()` à celles du même plan sous `aucune` ; recoupement direct des paramètres et des facteurs (comme T4 et T5 de `tests/unitaires/test_comparaison_fermee.R`) ; `q = 1` écrit à l'âge de fin par génération.
+> **Hors périmètre** : Kannisto K2 ; tout remplacement de la lecture sous R1.
+> **Impact** : aucun sur les références existantes (plans sous `aucune` ou tables du moment).
