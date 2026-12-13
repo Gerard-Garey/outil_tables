@@ -21,10 +21,11 @@
 #  stocks_reference() pour R14), aplatis, aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : R25 (#530), R26 (#485) et R27 (#529), jusqu'à leur création
-#  à l'étape (R) de B59, sur la CI, après visa du mainteneur (M929) ; R10,
-#  R13 et R15 à R24 régénérés le 12/12/2026, exécution 49018429238 sur
-#  1362b6e, #530, #529, #485 ; vide
+#  SANS_REFERENCE vide depuis la création de R25 (#530), R26 (#485) et R27
+#  (#529) à l'étape (R) de B59, sur la CI, exécution 49026773398 sur
+#  602e87a, après visa du mainteneur (M929) ; R10, R13 et R15 à R24
+#  régénérés le 12/12/2026, exécution 49018429238 sur 1362b6e, #530, #529,
+#  #485 ; vide aussi
 #  de la création de R23 et R24 (#524) à l'étape
 #  (R) de B58, le 11/12/2026, exécution 48684220799 sur 408f725, visa du
 #  mainteneur ; vide aussi de la création de R21 et R22 (étape (R) de B53,
@@ -434,9 +435,9 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # comparaison) pour R27 ; création à l'étape (R) de B59, sur la CI, après la
 # régénération de R10, R13 et R15 à R24 (transitions #530, #529, #485,
 # closes par l'exécution 49018429238 sur 1362b6e, M929) ; le commit de
-# référence de la création les retire d'ici.
-# R26 : #485 (protège aussi #530).
-SANS_REFERENCE <- c(R25 = "#530", R26 = "#485", R27 = "#529")
+# référence de la création les a retirés d'ici : vide depuis la création de
+# R25 à R27 (exécution 49026773398 sur 602e87a, visa du mainteneur).
+SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
@@ -2650,7 +2651,7 @@ verifier("T79 : R20 et R15, grandeurs de etapes/ hors fermeture, coherence_regul
 # Invariants entre références de B59 (#530, #485, #529 ; plans définitifs
 # d'actuary-approfondi de l'étape (R) de B59, visa du mainteneur du
 # 12/12/2026, M929) : sur les objets construits (objets_b59), non sur les
-# fichiers (R25 à R27 sont dans SANS_REFERENCE). L'étape marge suit
+# fichiers (écrits quand R25 à R27 étaient dans SANS_REFERENCE). L'étape marge suit
 # table_unique et n'est lue par aucune étape ultérieure (la validation lit
 # la table lissée) : hors l'étape marge et x$table, les étapes de R25 et de
 # R26 sont celles de leur parent ; R27 porte une marge neutre (k = 1).
