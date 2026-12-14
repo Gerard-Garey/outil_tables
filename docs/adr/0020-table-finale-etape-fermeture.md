@@ -651,3 +651,17 @@ Issues : #530, #485 ; #437 (lecteur à venir de `x$table`, à qui la règle de l
 **Effet sur les résultats** : aucun par la présente annotation ; par #541 : octets du rapport figé des constructions fermées sous un usage best estimate, et lignes de fiche de R1 à R27 (fiche 8, M965), sans table finale ni verdict.
 
 Issues : #541, #544. Décisions M961 à M965. Commentaires 7677320539, 7677419481 et 7679286036 de #541.
+
+## Annotation du 14 décembre 2026 — point 11.3 : constat de mise en œuvre de #541
+
+*Rédigée par `architect` (fiche de base, sans Fable) le 14/12/2026, consignation de fin de B60 (`claude/marge-suites`, PR brouillon #548, tête `fee425c`), dans l'arbre de travail, sans commit. Rien de ce qui précède n'est réécrit. Sources : messages des commits cités (`git show -s`, *vérifiés*) ; conclusions des vérificateurs *rapportées* par la session.*
+
+**(a) Mise en œuvre** (`8ea868c`, circuit 2 ; documentation `fb97afd`, `fee425c`) : conforme à l'annotation du 13/12/2026, (a) et (b). Texte de la mention `zone_fermee_best_estimate` identique au commentaire 7679286036 de #541 (MD5 `3b46d9b6db86eaf58667d6b5d9374045`), contrôle de conformité de `regulatory` (onze points ; C1 à C3 lues sur le fac-similé, JO L 12 du 17.1.2015, p. L 12/32), visa d'`actuary`. Le drapeau `fiche/validite_usage/mention_best_estimate_zone_fermee` (cinquième élément, `VERSION_FICHE` 8) est calculé par `fiche_validite_usage()` (module `rapport`) à partir de `usage_comprend_best_estimate()` (module `donnees`) et de la présence d'une zone fermée transmise par l'orchestration (`assembler_fiche(zone_fermee =)`) ; il vaut `TRUE` pour R25 et R27 seulement. Restriction « sans plage d'ajustement » sous Coale-Kisker précisée dans la documentation (`regulatory`, F1 de la revue finale).
+
+**(b) Lecture des critères 1 et 2 de #541** (demande (a) d'`actuary`, commentaire 7691290448 de la PR #548) : « rapport figé inchangé » et « octets changés seulement dans ce cas » se lisent **au niveau de la section `table_finale`** : par l'effet de M965, la ligne du drapeau ajoute **+162 octets à la section `validite_usage` de tous les rapports figés** ; la mention n'ajoute d'octets que sous `TRUE` (R25, R27 : +2524 au total) ; test M24.
+
+**(c) Commentaire de `fiche_validite_usage()`** corrigé par `58675e1` (audit, C4) : `usage_comprend_best_estimate()` est le seul lecteur du code `best_estimate`, non de tous les codes d'usage — le drapeau `mention_l111_7` lit encore `"tarification"` directement (#523 ; issue proposée (v) de la fin de B60 ; ADR 0024, point 6.2).
+
+**Effet sur les résultats** : aucun par la présente annotation ; ceux de #541 sont à `8ea868c` et `2ca56f6`.
+
+Issues : #541, #544, #523. Décisions M961 à M965.
