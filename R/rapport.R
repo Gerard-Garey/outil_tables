@@ -2811,8 +2811,8 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   # 0022, points 4.5 et 8.3, M803 ; textes à viser par actuary) : une ligne de
   # table/zone_fermee par table finale par sexe, libellée par les clés
   # restantes et le sexe, entre parenthèses.
-  zone_1_par_sexe = "Zone ferm\u00e9e de la table finale d'un sexe, source de la table unique (",
-  hypothese_1_par_sexe = "Table finale d'un sexe, source de la table unique (",
+  zone_1_par_sexe = "Zone ferm\u00e9e de la table finale d'un sexe, source de la table unique construite par l'outil (",
+  hypothese_1_par_sexe = "Table finale d'un sexe, source de la table unique construite par l'outil (",
   par_sexe_fin = ")",
   # Section etape_table_unique (#450 ; ADR 0022, point 8.2) : mention (M-a)
   # sous la voie A, forme corrigée visée par regulatory-approfondi (M808,
@@ -2850,7 +2850,8 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "portefeuille observ\u00e9, calcul\u00e9s avec la table unique construite par l'outil (A^U) et avec les tables",
     "finales par sexe (A^S), global et par \u00e2ge, hors des \u00e2ges exclus (\u00e2ge absent de l'une des trois",
     "tables, ou q = 1 dans l'une d'elles), dont les \u00e9v\u00e9nements sont restitu\u00e9s \u00e0 part. Un rapport",
-    "sup\u00e9rieur \u00e0 1 signifie que la table unique attribue au portefeuille observ\u00e9 plus de d\u00e9c\u00e8s que les",
+    "sup\u00e9rieur \u00e0 1 signifie que la table unique construite par l'outil attribue au portefeuille observ\u00e9",
+    "plus de d\u00e9c\u00e8s que les",
     "tables par sexe. \u00c0 chaque \u00e2ge, il est voisin de 1 quand la part observ\u00e9e des hommes (part_observee)",
     "est voisine de la part implicite \u03c0_x, et s'en \u00e9carte avec elles. Ce n'est pas un test d'ajustement :",
     "les deux attendus portent sur des tables estim\u00e9es. Il est mesur\u00e9 avant marge : il porte sur la",
@@ -2870,7 +2871,8 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "(etapes/table_unique/resultat/effet_structure_valeur_ages, colonnes survie_derniere_*). Le rapport",
     "mesure l'effet de structure sur ces rentes temporaires."),
   table_unique_effet_structure_qx = paste(
-    "Sous la combinaison en q_x, la table unique n'est pas le m\u00e9lange des survies par sexe, et la part",
+    "Sous la combinaison en q_x, la table unique construite par l'outil n'est pas le m\u00e9lange des survies",
+    "par sexe, et la part",
     "implicite des hommes vaut le poids w \u00e0 tout \u00e2ge : le rapport des valeurs actuelles s'\u00e9carte de 1",
     "m\u00eame quand la structure d\u00e9clar\u00e9e \u00e9gale ce poids ; il mesure alors ensemble la r\u00e8gle de combinaison",
     "et la structure d\u00e9clar\u00e9e."),

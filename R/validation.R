@@ -3038,8 +3038,8 @@ NOM_TABLE_FINALE <- texte_moteur("table finale (x$table), zone ferm\u00e9e compr
 # par sexe, x$table étant la table unique ; nom et statut de la colonne etat
 # de la nature finale choisis par la présence de l'argument `unique`.
 NOM_TABLE_FINALE_PAR_SEXE <- texte_moteur(paste(
-  "tables finales par sexe (recalcul\u00e9es depuis les \u00e9tapes ; x$table est la table unique), zone ferm\u00e9e",
-  "comprise"))
+  "tables finales par sexe (recalcul\u00e9es depuis les \u00e9tapes ; x$table est la table unique construite par",
+  "l'outil), zone ferm\u00e9e comprise"))
 STATUT_ETAT_FINALE_PAR_SEXE <- texte_moteur(paste(
   "\u00e9tat de l'\u00e2ge dans la table finale du sexe (estimee, remplacee, extrapolee, fin_de_table), recopi\u00e9 des",
   "tables finales par sexe ; NA sur les lignes des natures construite et reference ; sur les lignes de nature unique,",

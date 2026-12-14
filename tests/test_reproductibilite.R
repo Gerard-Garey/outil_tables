@@ -686,7 +686,40 @@ transition_550 <- function(id) {
          vchaine("nature", c(r_("nature"), "apres_marge", "apres_marge")),
          vchaine("statut", c(st, T45_550))))
 }
-TRANSITIONS_EN_COURS <- lapply(c("R21", "R25", "R26"), transition_550)
+# Transition #549 (B61, claude/marge-textes, étape (5) ; règle A2 sous la
+# lecture intermédiaire, M982 ; refus hors champ, M983) : « construite par
+# l'outil » ajouté après chaque « table unique » des textes restitués, sur les
+# deux références où ils figurent. Sous etapes/table_unique/parametres/statuts/
+# statut de R21 et de R26 (STATUTS_TABLE_UNIQUE), positions 5 (etat), 7
+# (part_observee), 8 (effet_structure_attendus, deux fois), 9
+# (effet_structure_valeur, deux fois) et 10 (intervalle) ; sous
+# etapes/coherence_regularite/parametres/tables/nom de R21 seule, position 2
+# (NOM_TABLE_FINALE_PAR_SEXE, texte (h1) ; R26 porte la variante avant marge,
+# déjà conforme). Valeurs nouvelles dérivées de la référence lue par la seule
+# insertion (INSERER_549), le nombre d'insertions de chaque position contrôlé
+# (INSERTIONS_549), sinon arrêt ; aucun texte lu dans le moteur. Chemins
+# disjoints de ceux de #550 (statuts de coherence_regularite) : les deux
+# transitions se cumulent sur R21 et R26. Aucune valeur numérique, aucune
+# table finale, aucun verdict. Close par l'étape de références unique (R) de
+# B61 sur la CI, avec transition_549() et les constantes *_549.
+INSERTIONS_549 <- list(
+  "etapes/table_unique/parametres/statuts/statut" = c(`5` = 1L, `7` = 1L, `8` = 2L, `9` = 2L, `10` = 1L),
+  "etapes/coherence_regularite/parametres/tables/nom" = c(`2` = 1L))
+MOTIF_549 <- "table unique(?! construite par l'outil)"
+INSERER_549 <- function(v) gsub(MOTIF_549, "table unique construite par l'outil", v, perl = TRUE)
+transition_549 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  chemins <- if (identical(id, "R21")) names(INSERTIONS_549) else names(INSERTIONS_549)[1L]
+  list(issue = "#549", plans = id, changements = lapply(chemins, function(ch) {
+    pos <- as.integer(names(INSERTIONS_549[[ch]]))
+    v <- ref[[ch]][pos]
+    n <- lengths(regmatches(v, gregexpr(MOTIF_549, v, perl = TRUE)))
+    if (anyNA(v) || !identical(n, unname(INSERTIONS_549[[ch]])))
+      stop(sprintf("transition_549(%s) : forme de la référence inattendue (%s)", id, ch))
+    list(chemin = ch, nature = "valeur de chaîne", valeurs = INSERER_549(v), positions = pos)
+  }))
+}
+TRANSITIONS_EN_COURS <- c(lapply(c("R21", "R25", "R26"), transition_550), lapply(c("R21", "R26"), transition_549))
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
@@ -1173,7 +1206,7 @@ controler_rapport_fige <- function(x, l, id) {
       !any(grepl(if (is.null(x$table)) "<p>Table finale : non produite, le plan ne contient aucune"
                  else if (is.null(x$table$zone_fermee)) "<p>Table finale non ferm\u00e9e : "
                  else if ("sexe" %in% names(x$table$zone_fermee) && !("sexe" %in% x$table$cles))
-                   "<p>Zone ferm\u00e9e de la table finale d'un sexe, source de la table unique ("
+                   "<p>Zone ferm\u00e9e de la table finale d'un sexe, source de la table unique construite par l'outil ("
                  else "<p>Zone ferm\u00e9e du segment ", l, fixed = TRUE))) e <- c(e, "U21 : sections 12 et 13")
   legende <- function(sec, chemin) any(startsWith(section_de(sec), paste0("<caption><code>", chemin, "</code>")))
   if (valid && !(legende("etape_validation", "etapes/validation/resultat/cellules") &&

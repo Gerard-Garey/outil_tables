@@ -181,9 +181,15 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    puis « (table/valeurs) » au lieu de « (x$table) » dans coherence_marge
 #    (visa d'actuary : citation mot pour mot dans docs/latex/) ; les 158
 #    autres entrées inchangées (MD5 avec « (x$table) »
-#    8e4ce12f94677e7c1ef1163be5557949) : 726a56ea580fcd4ae9443acc5200f07b.
+#    8e4ce12f94677e7c1ef1163be5557949) : 726a56ea580fcd4ae9443acc5200f07b ;
+#  - reporté à #549 (règle A2, lecture intermédiaire, M982 : « construite par
+#    l'outil » ajouté après « table unique » dans zone_1_par_sexe,
+#    hypothese_1_par_sexe, table_unique_effet_structure et
+#    table_unique_effet_structure_qx) ; les 155 autres entrées inchangées
+#    (MD5 avec les textes d'avant 726a56ea580fcd4ae9443acc5200f07b) :
+#    27439feb04614f8c0fbb6a0aae4be76f.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "726a56ea580fcd4ae9443acc5200f07b"
+MD5_MENTIONS_RAPPORT <- "27439feb04614f8c0fbb6a0aae4be76f"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :
