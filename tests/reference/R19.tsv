@@ -18,7 +18,7 @@
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : 1362b6e95d46eb90351200059677d32ea1aa7466
+# plateforme consignée : GITHUB_SHA                    : cd563575c44c9e4451d92845344fa11a6d89e498
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
@@ -27,13 +27,13 @@
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : 5d1b0545b659e68b867e0deccca7fa91
-# fiche$empreintes/code : 2b584c9145a3e8abdd0f27ccce7206ea
-# commit : 1362b6e95d46eb90351200059677d32ea1aa7466
-# execution : 49018429238
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/49018429238
+# fiche$empreintes/resultat : 02b9f1abe9e51339769d6d04da089682
+# fiche$empreintes/code : 7371554834ab48d23d24876a39a52c03
+# commit : cd563575c44c9e4451d92845344fa11a6d89e498
+# execution : 49275196585
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/49275196585
 # mode : regeneration
-# date : 2026-12-12 19:49:38 UTC
+# date : 2026-12-14 11:25:27 UTC
 # empreinte des données : 35ca55371e72f0f0103993d70e3a64d3
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
@@ -633,7 +633,7 @@ avertissements/code	character	1	"fenetres_vides"
 avertissements/message	character	1	"Relevé : 12079 observation(s) sans intersection avec la période d'observation."
 avertissements/nombre	integer	1	12079
 fiche/@noms	character	25	"version_fiche"	"roles"	"provenance"	"provenance_mention"	"empreintes"	"tables_reference"	"decalages_age"	"plan"	"validite_usage"	"transition_code"	"fin_effective"	"unite_observation"	"recette"	"convention"	"unite_exposition"	"par_annee"	"exclusions"	"nombre_lignes_exclues"	"avertissement_unite"	"hypothese_censure"	"hypotheses_brut"	"graine"	"graine_mention"	"generateur"	"avertissements"
-fiche/version_fiche	integer	1	7
+fiche/version_fiche	integer	1	8
 fiche/roles/@noms	character	7	"id_contrat"	"id_tete"	"sexe"	"date_naissance"	"date_entree"	"date_sortie"	"cause_sortie"
 fiche/roles	character	7	"id_contrat"	"id_tete"	"sexe"	"date_naissance"	"date_entree"	"date_sortie"	"cause_sortie"
 fiche/provenance	NULL	0
@@ -716,11 +716,12 @@ fiche/plan/etapes/validation/plage_ages	double	2	20	90
 fiche/plan/etapes/validation/tranches_age	double	3	20	50	70
 fiche/plan/etapes/validation/niveau	double	1	0.94999999999999996
 fiche/plan/etapes/validation/replications	double	1	999
-fiche/validite_usage/@noms	character	4	"date_certification"	"echeance_validite"	"usage_declare"	"mention_l111_7"
+fiche/validite_usage/@noms	character	5	"date_certification"	"echeance_validite"	"usage_declare"	"mention_l111_7"	"mention_best_estimate_zone_fermee"
 fiche/validite_usage/date_certification	character	1	"non déclaré"
 fiche/validite_usage/echeance_validite	character	1	"non déclaré"
 fiche/validite_usage/usage_declare	character	1	"non déclaré"
 fiche/validite_usage/mention_l111_7	logical	1	FALSE
+fiche/validite_usage/mention_best_estimate_zone_fermee	logical	1	FALSE
 fiche/transition_code	character	1	"vivant_decede"
 fiche/fin_effective	Date	1	2024-12-31
 fiche/unite_observation	character	1	"tete"

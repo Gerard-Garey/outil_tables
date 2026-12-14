@@ -595,246 +595,24 @@ CHEMINS_199 <- list(
 # citation de la directive) close par la régénération de R25 à R27
 # (exécution 49097959382, sur e0a4c5f) : transition_530m(), substituer_530()
 # et les constantes *_530M retirées.
-# Transition #543 (B60, claude/marge-suites ; textes visés par
-# actuary-approfondi, B60, étape (0′)(ii) sur #543) : textes seuls, sur les
-# trois références à étape comparaison (R23, R24, R27), en « valeur de
-# chaîne » aux positions 2 et 3 de etapes/comparaison/resultat/statuts/statut
-# (qx_experience, facteurs_esperances_ecarts de STATUTS_COMPARAISON) ; valeurs
-# écrites en littéraux (TEXTES_543), non lues dans le moteur ; positions 1 et
-# 4 à 7 (qx_comparaison, convention_r1, ordre_qx, verdict, lecture_fermee)
-# non déclarées, donc comparées à la référence commitée. Contrôle de forme :
-# grandeur de la référence égale aux sept grandeurs attendues, sinon arrêt.
-# Aucune valeur numérique, aucune table finale, aucun verdict. Close par la
-# régénération de R23, R24 et R27 sur la CI, avec transition_543(),
-# GRANDEURS_543 et TEXTES_543.
-# Suite A2 de #543 (B60 ; décision du mainteneur du 13/12/2026, A2 (a) ;
-# textes d'actuary-approfondi, voies A et B) : TEXTES_543 porte les textes
-# étendus (positions 2 et 3, inchangées) ; second changement, en « valeur de
-# chaîne » à la position 2 de etapes/marge/resultat/statuts/statut (qx_avant
-# de STATUTS_MARGE), sur les trois références à étape marge (R25, R26, R27),
-# valeur écrite en littéral (TEXTE_QX_AVANT_543) ; positions 1 et 3 à 5
-# (facteur_marge, qx_apres, facteurs_esperances_ecarts, convention_r1) non
-# déclarées. Une issue ne portant qu'une transition par plan (ADR 0009,
-# quatrième annotation du 19/10/2026, (b)), transition_543() rend, par plan,
-# les changements de celles des deux étapes que la référence contient (R27 :
-# les deux). Contrôle de forme : grandeur de la référence égale aux cinq
-# grandeurs attendues (GRANDEURS_MARGE_543), sinon arrêt. Close avec les
-# précédentes par la régénération de R23 à R27 sur la CI, avec
-# GRANDEURS_MARGE_543 et TEXTE_QX_AVANT_543.
-GRANDEURS_543 <- c("qx_comparaison", "qx_experience", "facteurs_esperances_ecarts", "convention_r1", "ordre_qx",
-                   "verdict", "lecture_fermee")
-TEXTES_543 <- c(
-  paste0("copie des q_x de x$table, sans calcul ; leur statut est celui de la sortie qx de x$table ",
-         "(table/sorties : \u00e9tape productrice, fermeture, table unique construite par l'outil par ",
-         "combinaison des tables finales par sexe (voie A), marge) ; sous une table unique construite ",
-         "par l'outil sur la population regroup\u00e9e (voie B), table/sorties porte le statut de ",
-         "l'\u00e9tape productrice et de la fermeture, la population regroup\u00e9e \u00e9tant d\u00e9crite par ",
-         "le statut \u00ab table \u00bb de etapes/table_unique/parametres"),
-  paste0("calcul d\u00e9terministe \u00e0 partir des q_x (somme finie) : r\u00e9sultat exact en arithm\u00e9tique exacte, ",
-         "approximation num\u00e9rique en double pr\u00e9cision ; h\u00e9rite du statut des q_x somm\u00e9s : pour la table ",
-         "d'exp\u00e9rience, celui de la sortie qx de x$table (table/sorties ; sous une marge non neutre, \u00e9cart ",
-         "d\u00e9clar\u00e9 \u00e0 l'estimation, non estimation ; sous une table unique construite par l'outil par ",
-         "combinaison des tables finales par sexe (voie A), pond\u00e9ration conventionnelle d\u00e9clar\u00e9e ; sur la ",
-         "population regroup\u00e9e (voie B), aucune pond\u00e9ration d\u00e9clar\u00e9e, la table embarquant la structure ",
-         "par sexe du portefeuille observ\u00e9 (etapes/table_unique/parametres, statut \u00ab table \u00bb)) ; ",
-         "pour une table de comparaison, celui de qx_comparaison, et de lecture_fermee sous la lecture ferm\u00e9e ; ",
-         "\u00e9carts et rapports : diff\u00e9rence et rapport de deux grandeurs de ces statuts, aucun intervalle ; ",
-         "convention continu et e\u030a_x : force constante sur chaque \u00e2ge entier, hypoth\u00e8se et non estimation"))
-GRANDEURS_MARGE_543 <- c("facteur_marge", "qx_avant", "qx_apres", "facteurs_esperances_ecarts", "convention_r1")
-TEXTE_QX_AVANT_543 <- paste0(
-  "copie de la table avant marge (table finale que rendrait le m\u00eame plan sans l'\u00e9tape marge) ; recopie ",
-  "exacte ; son statut (\u00e9tape productrice, fermeture ; sous la voie A, table unique construite par l'outil par ",
-  "combinaison des tables finales par sexe) est celui de table/sorties sous une marge neutre, et y est repris \u00e0 ",
-  "la suite du statut de la marge sous une marge non neutre ; sur la population regroup\u00e9e (voie B), ce statut ",
-  "est celui de l'\u00e9tape productrice et de la fermeture, la population regroup\u00e9e \u00e9tant d\u00e9crite par le ",
-  "statut \u00ab table \u00bb de etapes/table_unique/parametres")
-transition_543 <- function(id) {
-  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  changements <- list()
-  if (id %in% c("R23", "R24", "R27")) {
-    if (!identical(ref[["etapes/comparaison/resultat/statuts/grandeur"]], GRANDEURS_543))
-      stop(sprintf("transition_543(%s) : forme de la référence inattendue (statuts/grandeur)", id))
-    changements <- c(changements, list(list(chemin = "etapes/comparaison/resultat/statuts/statut",
-                                            nature = "valeur de chaîne", valeurs = TEXTES_543, positions = 2:3)))
-  }
-  if (id %in% c("R25", "R26", "R27")) {
-    if (!identical(ref[["etapes/marge/resultat/statuts/grandeur"]], GRANDEURS_MARGE_543))
-      stop(sprintf("transition_543(%s) : forme de la référence inattendue (marge/statuts/grandeur)", id))
-    changements <- c(changements, list(list(chemin = "etapes/marge/resultat/statuts/statut",
-                                            nature = "valeur de chaîne", valeurs = TEXTE_QX_AVANT_543, positions = 2L)))
-  }
-  list(issue = "#543", plans = id, changements = changements)
-}
-# Transition #541 (B60, claude/marge-suites, étape (3) ; ADR 0020, point
-# 11.3 ; décision B8 (a) du mainteneur du 13/12/2026, M965) : fiche 8,
-# drapeau mention_best_estimate_zone_fermee de validite_usage, R1 à R27,
-# fiche seule : fiche/version_fiche 7 -> 8 ; fiche/validite_usage/@noms,
-# « mention_best_estimate_zone_fermee » ajouté en fin ; ajout de la ligne
-# fiche/validite_usage/mention_best_estimate_zone_fermee (logical, longueur
-# 1). Vecteur @noms lu dans la référence commitée de chaque plan (une
-# transition par plan) ; forme de la référence contrôlée. Sur R23 à R27, elle
-# s'ajoute à la transition #543 du même plan (issues différentes, chemins
-# disjoints) : changements_du_plan() réunit les changements des deux. Aucune
-# table finale, aucun verdict, aucune autre grandeur ; l'empreinte du
-# résultat n'est pas comparée (jeton, ADR 0009). La valeur du drapeau, que
-# l'ajout n'aligne que sur sa structure et son type, est exigée par la garde
-# #541 de la boucle des plans. Close par l'étape de références unique (R) de
-# B60, avec transition_541() et la garde.
-transition_541 <- function(id) {
-  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  noms <- ref[["fiche/validite_usage/@noms"]]
-  if (!identical(ref[["fiche/version_fiche"]], 7L) ||
-      !identical(noms, c("date_certification", "echeance_validite", "usage_declare", "mention_l111_7")) ||
-      "fiche/validite_usage/mention_best_estimate_zone_fermee" %in% names(ref))
-    stop(sprintf("transition_541(%s) : forme de la référence inattendue", id))
-  list(issue = "#541", plans = id, changements = list(
-    list(chemin = "fiche/version_fiche", nature = "valeur", valeurs = 8L),
-    list(chemin = "fiche/validite_usage/@noms", nature = "valeur de chaîne",
-         valeurs = c(noms, "mention_best_estimate_zone_fermee")),
-    list(chemin = "fiche/validite_usage/mention_best_estimate_zone_fermee", nature = "ajout", type = "logical",
-         longueur = 1)))
-}
-# Transition #540 (B60, claude/marge-suites, étape (4) ; ADR 0024,
-# annotation du 13/12/2026 (cinquième), (b) et (c) ; spécification
-# d'actuary-approfondi, commentaire 7677419103 de #540 ; B1 (a), B2 (a),
-# M958, M959) : nature apres_marge de coherence_regularite, sur les deux
-# références à étapes marge et coherence_regularite (R25, R26 ; R27 n'a pas
-# coherence_regularite). Changements, sous etapes/coherence_regularite/ :
-# ligne apres_marge de parametres/tables avant les tables de référence (nom
-# littéral NOM_APRES_MARGE_540, convention de la table construite), noms des
-# natures finale et unique en variante « avant marge » (NOMS_AVANT_MARGE_540,
-# correction Q2 d'actuary) ; ligne de
-# statut en fin de parametres/statuts (texte littéral STATUT_APRES_MARGE_540,
-# point 5 de la spécification) ; ligne de resultat/ordre_segments_synthese
-# avant les tables de référence ; quatre diagnostics apres_marge_* ajoutés en
-# fin (DIAGNOSTICS_540, integer, longueur 1). R25 (ordre sur sexe, marge H 1
-# et F 1,2) : lignes apres_marge de resultat/ordre_segments avant les tables
-# de référence, une par âge commun de la nature finale de la référence, q des
-# deux segments lus dans etapes/marge/resultat/valeurs_marge/qx_apres de la
-# référence (table après marge), écart et inégalité recalculés ici, états
-# recopiés des lignes finale (la marge ne change pas les états, invariant
-# (m-iii)) ; synthèse produite, âges en défaut contrôlés égaux à 116 à 124
-# (point 10 de la spécification), sinon arrêt. R26 (table unique sans sexe
-# dans les clés) : synthèse sans_objet, recopie de la ligne unique de la
-# référence, aucune ligne de ordre_segments. Colonne logique
-# inegalite_verifiee de R25 déclarée en « valeur » à valeurs logiques
-# (extension de la nature, voir aligner_reference()). Aucune valeur
-# existante, aucune table finale, aucun verdict. Close par l'étape de
-# références unique (R) de B60, avec transition_540() et les constantes *_540.
-NOM_APRES_MARGE_540 <- "table apr\u00e8s marge (x$table)"
-# Correction Q2 d'actuary (même commit) : noms des natures finale et unique
-# de parametres/tables sous la marge (R25 : position 2 ; R26 : positions 2
-# et 3), déclarés dans le vecteur entier de parametres/tables/nom (un seul
-# changement par chemin : vecteur entier, ligne apres_marge comprise).
-NOMS_AVANT_MARGE_540 <- list(
-  R25 = "table finale avant marge (x$table est la table apr\u00e8s marge), zone ferm\u00e9e comprise",
-  R26 = c(paste("tables finales par sexe (recalcul\u00e9es depuis les \u00e9tapes ; x$table est la table unique construite",
-                "par l'outil apr\u00e8s marge), zone ferm\u00e9e comprise"),
-          paste("table unique construite par l'outil avant marge (x$table est la table apr\u00e8s marge), combinaison",
-                "des tables finales par sexe")))
-STATUT_APRES_MARGE_540 <- paste(
-  "r\u00e9sultat exact sur les valeurs enregistr\u00e9es de la table apr\u00e8s marge (x$table), \u00e0",
-  "tables fix\u00e9es : in\u00e9galit\u00e9 g_x(a) >= g_x(b) pour l'ordre d\u00e9clar\u00e9 (Lignes",
-  "directrices, chap. 4, II.3), aux \u00e2ges communs aux deux segments ; la table apr\u00e8s marge est",
-  "un \u00e9cart d\u00e9clar\u00e9 \u00e0 l'estimation (table/marge) ; sous des facteurs \u00e9gaux,",
-  "l'ordre de la table avant marge est conserv\u00e9 au sens large (transformation croissante commune :",
-  "exact en double pr\u00e9cision sous l'\u00e9chelle qx, l'arrondi correct de la multiplication",
-  "\u00e9tant monotone ; en arithm\u00e9tique exacte sous l'\u00e9chelle intensite, la monotonie de",
-  "log1p et expm1 en double pr\u00e9cision n'\u00e9tant pas garantie par la norme IEEE 754), des",
-  "\u00e9galit\u00e9s \u00e9tant possibles aux \u00e2ges port\u00e9s \u00e0 1 ; sous des facteurs",
-  "diff\u00e9rents, une inversion est possible ; croissance, diff\u00e9rences et r\u00e9gularit\u00e9",
-  "non r\u00e9\u00e9valu\u00e9es apr\u00e8s marge ; aucun verdict")
-DIAGNOSTICS_540 <- c("apres_marge_ordre_segments_en_defaut", "apres_marge_inversions", "apres_marge_defauts_leves",
-                     "apres_marge_ordre_segments_sans_objet")
-ETAPE_540 <- "etapes/coherence_regularite/"
-transition_540 <- function(id) {
-  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  r_ <- function(ch) ref[[paste0(ETAPE_540, ch)]]
-  forme <- function(quoi) stop(sprintf("transition_540(%s) : forme de la référence inattendue (%s)", id, quoi))
-  natures_t <- list(R25 = c("construite", "finale", "reference"), R26 = c("construite", "finale", "unique", "reference"))
-  if (!identical(r_("parametres/tables/nature"), natures_t[[id]])) forme("parametres/tables/nature")
-  if (!identical(r_("resultat/ordre_segments_synthese/nature"), natures_t[[id]]))
-    forme("resultat/ordre_segments_synthese/nature")
-  if (any(DIAGNOSTICS_540 %in% r_("diagnostics/@noms")) || "apres_marge" %in% r_("parametres/statuts/nature"))
-    forme("nature apres_marge d\u00e9j\u00e0 pr\u00e9sente")
-  vchaine <- function(ch, valeurs) list(chemin = paste0(ETAPE_540, ch), nature = "valeur de chaîne", valeurs = valeurs)
-  vnum <- function(ch, valeurs) list(chemin = paste0(ETAPE_540, ch), nature = "valeur", valeurs = valeurs)
-  # Insertion avant les lignes des tables de référence (dernières lignes).
-  inserer <- function(ch, x, natures) append(r_(ch), x, after = sum(natures != "reference"))
-  nt <- r_("parametres/tables/nature")
-  tb <- "parametres/tables/"
-  lignes_t <- list(nature = "apres_marge", cle = NA_character_, nom = NOM_APRES_MARGE_540, statut = NA_character_,
-                   source = NA_character_, convention_age = r_(paste0(tb, "convention_age"))[1L], sexes = NA_character_)
-  st <- "parametres/statuts/"
-  ligne_s <- c(table = "ordre_segments", grandeur = "inegalite_verifiee", nature = "apres_marge",
-               statut = STATUT_APRES_MARGE_540)
-  sy <- "resultat/ordre_segments_synthese/"
-  ns <- r_(paste0(sy, "nature"))
-  changements <- c(
-    list(vnum(paste0(tb, "@lignes"), r_(paste0(tb, "@lignes")) + 1L)),
-    lapply(names(lignes_t), function(cl) {
-      v <- inserer(paste0(tb, cl), lignes_t[[cl]], nt)
-      if (cl == "nom") v[1L + seq_along(NOMS_AVANT_MARGE_540[[id]])] <- NOMS_AVANT_MARGE_540[[id]]
-      vchaine(paste0(tb, cl), v)
-    }),
-    list(vnum(paste0(st, "@lignes"), r_(paste0(st, "@lignes")) + 1L)),
-    lapply(names(ligne_s), function(cl) vchaine(paste0(st, cl), c(r_(paste0(st, cl)), ligne_s[[cl]]))),
-    list(vchaine("diagnostics/@noms", c(r_("diagnostics/@noms"), DIAGNOSTICS_540))),
-    lapply(DIAGNOSTICS_540, function(d)
-      list(chemin = paste0(ETAPE_540, "diagnostics/", d), nature = "ajout", type = "integer", longueur = 1)))
-  if (id == "R26") {
-    # Synthèse sans_objet : recopie de la ligne de nature unique.
-    u <- which(ns == "unique")
-    if (!identical(r_(paste0(sy, "etat"))[u], "sans_objet")) forme("synth\u00e8se unique")
-    ligne_y <- lapply(c(cle = "cle", variable = "variable", superieure = "superieure", inferieure = "inferieure",
-                        autres = "autres", ages_examines = "ages_examines", ages_en_defaut = "ages_en_defaut",
-                        liste_ages_en_defaut = "liste_ages_en_defaut", etat = "etat"), function(cl) r_(paste0(sy, cl))[u])
-  } else {
-    # Lignes apres_marge de ordre_segments : âges et états des lignes finale,
-    # q de la table après marge (valeurs_marge/qx_apres de la référence).
-    os <- "resultat/ordre_segments/"
-    no <- r_(paste0(os, "nature"))
-    f <- which(no == "finale")
-    vm <- function(cl) ref[[paste0("etapes/marge/resultat/valeurs_marge/", cl)]]
-    if (!identical(unique(r_(paste0(os, "variable"))[f]), "sexe") || !identical(unique(r_(paste0(os, "superieure"))[f]), "H") ||
-        !identical(unique(r_(paste0(os, "inferieure"))[f]), "F")) forme("ordre sexe H > F")
-    ages <- r_(paste0(os, "age"))[f]
-    q_apres <- function(s) vm("qx_apres")[match(paste(s, ages), paste(vm("sexe"), vm("age")))]
-    gs <- q_apres("H"); gi <- q_apres("F")
-    if (anyNA(gs) || anyNA(gi)) forme("valeurs_marge")
-    ok <- gs >= gi
-    if (!identical(ages[!ok], 116:124)) forme("\u00e2ges en d\u00e9faut apr\u00e8s marge autres que 116 \u00e0 124")
-    nouvelles <- list(nature = rep("apres_marge", length(f)), cle = r_(paste0(os, "cle"))[f],
-                      variable = r_(paste0(os, "variable"))[f], superieure = r_(paste0(os, "superieure"))[f],
-                      inferieure = r_(paste0(os, "inferieure"))[f], autres = r_(paste0(os, "autres"))[f], age = ages,
-                      g_superieure = gs, g_inferieure = gi, ecart = gs - gi, inegalite_verifiee = ok,
-                      etat_superieure = r_(paste0(os, "etat_superieure"))[f],
-                      etat_inferieure = r_(paste0(os, "etat_inferieure"))[f])
-    if (!identical(r_(paste0(os, "@colonnes")), names(nouvelles))) forme("ordre_segments/@colonnes")
-    changements <- c(changements,
-      list(vnum(paste0(os, "@lignes"), r_(paste0(os, "@lignes")) + length(f))),
-      lapply(names(nouvelles), function(cl) {
-        v <- inserer(paste0(os, cl), nouvelles[[cl]], no)
-        if (is.character(v)) vchaine(paste0(os, cl), v) else vnum(paste0(os, cl), v)
-      }))
-    fy <- which(ns == "finale")
-    ligne_y <- list(cle = NA_character_, variable = "sexe", superieure = "H", inferieure = "F",
-                    autres = r_(paste0(sy, "autres"))[fy], ages_examines = length(f), ages_en_defaut = sum(!ok),
-                    liste_ages_en_defaut = paste(ages[!ok], collapse = ", "), etat = "produite")
-  }
-  ligne_y <- c(list(nature = "apres_marge"), ligne_y)
-  if (!identical(r_(paste0(sy, "@colonnes")), names(ligne_y))) forme("ordre_segments_synthese/@colonnes")
-  changements <- c(changements,
-    list(vnum(paste0(sy, "@lignes"), r_(paste0(sy, "@lignes")) + 1L)),
-    lapply(names(ligne_y), function(cl) {
-      v <- inserer(paste0(sy, cl), ligne_y[[cl]], ns)
-      if (is.character(v)) vchaine(paste0(sy, cl), v) else vnum(paste0(sy, cl), v)
-    }))
-  list(issue = "#540", plans = id, changements = changements)
-}
-TRANSITIONS_EN_COURS <- c(lapply(c("R23", "R24", "R25", "R26", "R27"), transition_543),
-                          lapply(sprintf("R%d", 1:27), transition_541),
-                          lapply(c("R25", "R26"), transition_540))
+# Transitions #543 (textes de statut de l'étape comparaison, R23, R24, R27, et
+# de qx_avant de l'étape marge, R25 à R27 ; actuary-approfondi, B60, étape
+# (0'), A2 (a) du 13/12/2026), #541 (fiche 8, drapeau
+# mention_best_estimate_zone_fermee de validite_usage, R1 à R27 ; ADR 0020,
+# point 11.3 ; M965) et #540 (nature apres_marge de coherence_regularite, R25
+# et R26 ; ADR 0024, cinquième annotation du 13/12/2026 ; M958, M959) de B60,
+# closes par la régénération de R1 à R27 de l'étape (R) de B60 sur la CI
+# (exécution 49275196585, sur cd56357) ; transition_543(), transition_541(),
+# transition_540(), GRANDEURS_543, TEXTES_543, GRANDEURS_MARGE_543,
+# TEXTE_QX_AVANT_543, NOM_APRES_MARGE_540, NOMS_AVANT_MARGE_540,
+# STATUT_APRES_MARGE_540, DIAGNOSTICS_540 et ETAPE_540 retirées. La garde #541
+# de la boucle des plans est recâblée sur la référence (la valeur du drapeau
+# est désormais comparée à la référence régénérée ; le rendu de la mention
+# dans le rapport figé, que la référence ne porte pas, reste contrôlé). Le
+# témoin de la nature « valeur » à valeurs logiques (outillage général), les
+# invariants R25 / R18 et R26 / R21 et sans_apres_marge() restent : la nature
+# apres_marge et les noms « avant marge » demeurent dans R25 et R26.
+TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
@@ -1902,24 +1680,24 @@ for (p in plans_reference()) {
     Encoding(l) <- "UTF-8"
     controler_rapport_fige(x_ref, l, id)
   })
-  # Garde #541 (B60 ; ADR 0020, point 11.3 ; M965), sur l'objet construit :
-  # la transition #541 n'aligne la ligne ajoutée
-  # fiche/validite_usage/mention_best_estimate_zone_fermee que sur sa
-  # structure et son type ; sa valeur est exigée ici, plan par plan (valeur
-  # calculée à la main sur les plans de tests/reference/outils_reference.R :
-  # TRUE pour R25 et R27, seuls plans dont l'usage déclaré comprend
-  # best_estimate, tous deux à table finale fermée ; FALSE ailleurs), avec la
-  # mention zone_fermee_best_estimate du rapport figé, une fois sous TRUE,
-  # absente sous FALSE. Retirée avec transition_541() à l'étape (R) de B60.
-  verifier(sprintf("%s : garde #541 : drapeau mention_best_estimate_zone_fermee (TRUE pour R25 et R27, FALSE ailleurs) et mention de la section table_finale du rapport figé (une fois sous TRUE, absente sous FALSE)", id), {
-    attendu <- id %in% c("R25", "R27")
+  # Mention zone_fermee_best_estimate du rapport figé (#541 ; ADR 0020, point
+  # 11.3 ; M965), sur l'objet construit : la valeur du drapeau
+  # fiche/validite_usage/mention_best_estimate_zone_fermee est comparée à la
+  # référence régénérée (R1 à R27 : TRUE pour R25 et R27, seuls plans dont
+  # l'usage déclaré comprend best_estimate, tous deux à table finale fermée ;
+  # FALSE ailleurs) ; la référence ne porte pas le rapport : la mention de la
+  # section table_finale est exigée ici, une fois sous le drapeau TRUE lu dans
+  # la référence commitée, absente sous FALSE (garde recâblée sur la référence
+  # à la clôture de la transition, étape (R) de B60).
+  verifier(sprintf("%s : mention zone_fermee_best_estimate du rapport figé (#541) : une fois sous le drapeau TRUE de la référence (R25, R27 ; zone fermée présente), absente sous FALSE", id), {
+    attendu <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs[["fiche/validite_usage/mention_best_estimate_zone_fermee"]]
     l <- strsplit(rawToChar(o_rapport), "\n", fixed = TRUE)[[1L]]
     Encoding(l) <- "UTF-8"
     m <- paste0("<p>", tablexp:::echapper_html(tablexp:::MENTIONS_RAPPORT[["zone_fermee_best_estimate"]]), "</p>")
     ecarts <- c(
-      if (!identical(x_ref$fiche$validite_usage$mention_best_estimate_zone_fermee, attendu)) "drapeau",
-      if (attendu && is.null(x_ref$table$zone_fermee)) "zone fermée absente",
-      if (sum(l == m) != as.integer(attendu)) sprintf("mention écrite %d fois", sum(l == m)))
+      if (!identical(attendu, id %in% c("R25", "R27"))) "drapeau de la référence",
+      if (isTRUE(attendu) && is.null(x_ref$table$zone_fermee)) "zone fermée absente",
+      if (sum(l == m) != as.integer(isTRUE(attendu))) sprintf("mention écrite %d fois", sum(l == m)))
     if (length(ecarts)) paste(ecarts, collapse = ", ") else TRUE
   })
   verifier(sprintf("%s : ligne « # rejeu » de la fiche écrite égale à TEXTE_REJEU_FICHE (U25)", id), {
