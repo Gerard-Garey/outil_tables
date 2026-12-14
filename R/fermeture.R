@@ -3677,6 +3677,7 @@ effet_structure_attendus_table <- function(cles, exposition, lignes, age_u, qx_u
   g$attendus_unique <- if (centrale) sum(au[!exclu]) else NA_real_
   g$attendus_par_sexe <- if (centrale) sum(as_[!exclu]) else NA_real_
   g$rapport_attendus <- rapport_facteurs(g$attendus_unique, g$attendus_par_sexe)
+  # attendus_par_sexe n'est jamais NA ni NaN par construire_table() : une exposition manquante ou non finie est refusée ou exclue (exposition_manquante, exposition_non_finie, R/donnees.R:1692-1693), une cellule exclue est absente de la table d'exposition (exposition_cellules(), aucune complétion), le total est borné (exposition_hors_plage, R/exposition.R:774) et m est fini et >= 0 aux âges retenus (q dans [0, 1], âges hors table et q = 1 exclus) ; mesuré au § 1.63 (0')(iv) de B60.
   g$etat <- if (!centrale) E[["exposition_centrale_absente"]] else
     if (!(g$attendus_par_sexe > 0)) E[["attendus_nuls"]] else E[["produite"]]
   list(global = g, ages = par_age)

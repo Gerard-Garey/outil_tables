@@ -172,9 +172,18 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #  - reporté à #541 (mention de la zone fermée sous un usage best estimate :
 #    zone_fermee_best_estimate ajoutée, soit 159 entrées ; les 158 autres
 #    inchangées, MD5 sans l'ajout 69163bfc371463f3c6b37923d33ed5f7) :
-#    f3ba668ac0335b4a1b82b16cd2381be5.
+#    f3ba668ac0335b4a1b82b16cd2381be5 ;
+#  - reporté à #540 (nature apres_marge de coherence_regularite :
+#    coherence_marge révisée, texte du point 6 de la spécification
+#    d'actuary-approfondi, commentaire 7677419103 de #540) ; les 158 autres
+#    entrées inchangées (MD5 avec le texte d'avant
+#    f3ba668ac0335b4a1b82b16cd2381be5) : 8e4ce12f94677e7c1ef1163be5557949 ;
+#    puis « (table/valeurs) » au lieu de « (x$table) » dans coherence_marge
+#    (visa d'actuary : citation mot pour mot dans docs/latex/) ; les 158
+#    autres entrées inchangées (MD5 avec « (x$table) »
+#    8e4ce12f94677e7c1ef1163be5557949) : 726a56ea580fcd4ae9443acc5200f07b.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "f3ba668ac0335b4a1b82b16cd2381be5"
+MD5_MENTIONS_RAPPORT <- "726a56ea580fcd4ae9443acc5200f07b"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

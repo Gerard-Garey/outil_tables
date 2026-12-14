@@ -3109,6 +3109,54 @@ STATUTS_FINALE_COHERENCE <- local({
                           stringsAsFactors = FALSE))
 })
 
+# Nature apres_marge (#540 ; ADR 0024, points 1.6 et 10.3, annotation du
+# 13/12/2026 (cinquième), (b) ; spécification d'actuary-approfondi,
+# commentaire 7677419103 de #540 ; B1, B2, M958, M959) : nom restitué de la
+# table après marge (x$table), reçue en valeur avec la table avant marge.
+NOM_TABLE_APRES_MARGE <- texte_moteur("table apr\u00e8s marge (x$table)")
+
+# Noms des natures finale et unique sous la marge (#540 ; correction Q2
+# d'actuary) : elles lisent la table avant marge, x$table étant la table
+# après marge ; choisis à la même condition que la nature apres_marge
+# (marge_tables non NULL), noms d'origine sans marge.
+NOM_TABLE_FINALE_AVANT_MARGE <- texte_moteur(
+  "table finale avant marge (x$table est la table apr\u00e8s marge), zone ferm\u00e9e comprise")
+NOM_TABLE_FINALE_PAR_SEXE_AVANT_MARGE <- texte_moteur(paste(
+  "tables finales par sexe (recalcul\u00e9es depuis les \u00e9tapes ; x$table est la table unique construite par l'outil",
+  "apr\u00e8s marge), zone ferm\u00e9e comprise"))
+NOM_TABLE_UNIQUE_AVANT_MARGE <- texte_moteur(paste(
+  "table unique construite par l'outil avant marge (x$table est la table apr\u00e8s marge), combinaison des tables",
+  "finales par sexe"))
+
+# Statut (E2.20) propre à la nature apres_marge (texte du point 5 de la
+# spécification, à viser), ajouté après ceux des natures finale et unique
+# quand la nature apres_marge est évaluée ; mêmes colonnes.
+STATUTS_APRES_MARGE_COHERENCE <- texte_moteur(data.frame(
+  table = "ordre_segments", grandeur = "inegalite_verifiee", nature = "apres_marge",
+  statut = paste(
+    "r\u00e9sultat exact sur les valeurs enregistr\u00e9es de la table apr\u00e8s marge (x$table), \u00e0",
+    "tables fix\u00e9es : in\u00e9galit\u00e9 g_x(a) >= g_x(b) pour l'ordre d\u00e9clar\u00e9 (Lignes",
+    "directrices, chap. 4, II.3), aux \u00e2ges communs aux deux segments ; la table apr\u00e8s marge est",
+    "un \u00e9cart d\u00e9clar\u00e9 \u00e0 l'estimation (table/marge) ; sous des facteurs \u00e9gaux,",
+    "l'ordre de la table avant marge est conserv\u00e9 au sens large (transformation croissante commune :",
+    "exact en double pr\u00e9cision sous l'\u00e9chelle qx, l'arrondi correct de la multiplication",
+    "\u00e9tant monotone ; en arithm\u00e9tique exacte sous l'\u00e9chelle intensite, la monotonie de",
+    "log1p et expm1 en double pr\u00e9cision n'\u00e9tant pas garantie par la norme IEEE 754), des",
+    "\u00e9galit\u00e9s \u00e9tant possibles aux \u00e2ges port\u00e9s \u00e0 1 ; sous des facteurs",
+    "diff\u00e9rents, une inversion est possible ; croissance, diff\u00e9rences et r\u00e9gularit\u00e9",
+    "non r\u00e9\u00e9valu\u00e9es apr\u00e8s marge ; aucun verdict"),
+  stringsAsFactors = FALSE))
+
+# Clés naturelles de resultat$ordre_segments et de
+# resultat$ordre_segments_synthese (#540 ; ADR 0024, point 9.1, annotation
+# du 13/12/2026 (cinquième), (c)), testées par anyDuplicated() (un NA compte
+# comme une valeur). `autres` est un libellé (« v = m », joints par « ; ») :
+# injectif tant qu'une seule autre variable entre dans la combinaison, ce que
+# garantit la segmentation du plan (sous-ensemble de sexe et segment).
+CLES_NATURELLES_COHERENCE <- list(
+  ordre_segments = c("nature", "cle", "variable", "superieure", "inferieure", "autres", "age"),
+  ordre_segments_synthese = c("nature", "cle", "variable", "superieure", "inferieure", "autres"))
+
 # États d'une ligne de resultat$regularite (critère C5) : produite ;
 # differences_nulles (somme des b_x^2 nulle : r et S^r non définis, NA) ;
 # r_hors_domaine (r <= -1 : r restitué, S^r NA).
@@ -3306,7 +3354,17 @@ controler_entrees_coherence_regularite <- function(table, cle, plage_ages) {
 #   unique           : table unique par combinaison (x$table, liste ; #492 ;
 #                      ADR 0022, points 7.1 et 7.2), NULL sinon ; segments lus
 #                      par unique$cles (ADR 0020, point 3.2), valeurs par nom
-#                      de colonne dans unique$valeurs.
+#                      de colonne dans unique$valeurs ;
+#   marge_tables     : list(avant, apres) (#540 ; ADR 0024, points 1.6 et
+#                      10.3, annotation du 13/12/2026 (cinquième), (b)) : table
+#                      avant marge et table après marge (x$table), listes,
+#                      reçues en valeur dès que x$table porte un élément marge
+#                      non NULL (marge neutre comprise), NULL sinon ; segments
+#                      lus par apres$cles, valeurs par nom de colonne dans
+#                      apres$valeurs et avant$valeurs (mêmes clés, âges et
+#                      ordre des lignes, invariant (m-iii) de
+#                      controler_table_apres_marge()) ; aucune lecture de
+#                      etapes.
 # Sans `finale`, sortie identique à celle de la version sans l'argument,
 # structure comprise (ADR 0020, point 16.1). Avec `finale` : séries de nature
 # finale après la table construite (un segment par segment de la table
@@ -3328,6 +3386,23 @@ controler_entrees_coherence_regularite <- function(table, cle, plage_ages) {
 # leur variante (NOM_TABLE_FINALE_PAR_SEXE, STATUT_ETAT_FINALE_PAR_SEXE) ;
 # statuts STATUTS_UNIQUE_COHERENCE ; décomptes unique_* ajoutés. Sans
 # `unique`, sortie identique à celle de la version sans l'argument.
+# Avec `marge_tables` (#540) : nature apres_marge, C3 seulement (aucune ligne
+# dans ages, coherence ni regularite) : une série par table de apres (clés de
+# apres$cles hors transition), dans l'ordre de ses lignes, étendue propre,
+# états lus âge par âge dans apres$valeurs$etat ; aux âges communs aux deux
+# segments, pour un ordre sur une variable des clés de apres ; ligne de
+# synthèse sans_objet sinon ; lignes après celles des natures finale et
+# unique, avant celles des tables de référence ; à chaque âge examiné,
+# l'inégalité est aussi évaluée sur les valeurs de avant aux mêmes clés et
+# âges : inversion créée (vraie avant, fausse après) ou défaut levé (fausse
+# avant, vraie après) ; colonnes etat_superieure et etat_inferieure
+# présentes dans ordre_segments ; ligne apres_marge dans parametres$tables
+# après les natures finale et unique, dont les noms prennent alors leur
+# variante « avant marge » (NOM_TABLE_FINALE_AVANT_MARGE,
+# NOM_TABLE_FINALE_PAR_SEXE_AVANT_MARGE, NOM_TABLE_UNIQUE_AVANT_MARGE) ;
+# statut STATUTS_APRES_MARGE_COHERENCE ;
+# décomptes apres_marge_* ajoutés. Sans `marge_tables`, sortie identique à
+# celle de la version sans l'argument.
 # Tables évaluées dans l'ordre : la table construite (segments dans l'ordre
 # de ses lignes), puis les tables de référence dans l'ordre reçu (segments :
 # sexes dans l'ordre de SEXES_TABLE). Sur la plage : C1 (delta1_x =
@@ -3346,7 +3421,8 @@ controler_entrees_coherence_regularite <- function(table, cle, plage_ages) {
 # ordre_segments, ordre_segments_synthese, regularite), diagnostics,
 # avertissements).
 calculer_coherence_regularite <- function(construite, tables, segmentation, plage_ages, ordres, ordre_variable,
-                                          ordre_superieur, ordre_inferieur, convention, finale = NULL, unique = NULL) {
+                                          ordre_superieur, ordre_inferieur, convention, finale = NULL, unique = NULL,
+                                          marge_tables = NULL) {
   if (!is.data.frame(construite) || !all(c(segmentation, "age", "qx") %in% names(construite)))
     stop("calculer_coherence_regularite() : table construite absente ou incomplète (erreur de programmation).",
          call. = FALSE)
@@ -3422,6 +3498,29 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
                                             ages = uv$age[l], etat = uv$etat[l])
     }
   }
+  # Nature apres_marge (#540) : une série par table de la table après marge
+  # (clés de apres$cles hors transition), dans l'ordre de ses lignes,
+  # étendue propre ; g_avant : q de la table avant marge aux mêmes lignes
+  # (clés, âges et ordre identiques, invariant (m-iii)).
+  avec_marge <- !is.null(marge_tables)
+  avec_etat_d <- avec_etat || avec_marge
+  if (avec_marge) {
+    mv <- marge_tables$apres$valeurs
+    mv_avant <- marge_tables$avant$valeurs
+    seg_m <- setdiff(marge_tables$apres$cles, "transition")
+    if (!is.data.frame(mv) || !is.data.frame(mv_avant) || nrow(mv) != nrow(mv_avant) ||
+        !identical(lapply(mv[c(seg_m, "age")], identity), lapply(mv_avant[c(seg_m, "age")], identity)))
+      stop(paste("calculer_coherence_regularite() : tables avant et apr\u00e8s marge aux cl\u00e9s ou aux \u00e2ges",
+                 "diff\u00e9rents (erreur de programmation)."), call. = FALSE)
+    cle_m <- if (length(seg_m))
+      do.call(paste, c(unname(lapply(mv[seg_m], as.character)), list(sep = "\r"))) else rep("", nrow(mv))
+    for (u in base::unique(cle_m)) {
+      l <- which(cle_m == u)
+      valeurs <- vapply(seg_m, function(v) as.character(mv[[v]][l[1L]]), "")
+      series[[length(series) + 1L]] <- list(nature = "apres_marge", cle = NA_character_, valeurs = valeurs,
+                                            g = mv$qx[l], ages = mv$age[l], etat = mv$etat[l], g_avant = mv_avant$qx[l])
+    }
+  }
   for (k in names(tables)) {
     t <- tables[[k]]
     for (s in SEXES_TABLE[SEXES_TABLE %in% t$sexe]) {
@@ -3441,6 +3540,8 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
   # C1 et C2, par série.
   ages_l <- coherence_l <- regularite_l <- vector("list", length(series))
   for (j in seq_along(series)) {
+    # Nature apres_marge : C3 seulement (#540).
+    if (identical(nature[j], "apres_marge")) next
     g <- series[[j]]$g
     ages_j <- series[[j]]$ages
     n_j <- length(ages_j)
@@ -3493,14 +3594,14 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
                          superieure = character(0), inferieure = character(0), autres = character(0),
                          ages_examines = integer(0), ages_en_defaut = integer(0), liste_ages_en_defaut = character(0),
                          etat = character(0), stringsAsFactors = FALSE)
-  if (avec_etat) {
+  if (avec_etat_d) {
     detail$etat_superieure <- character(0)
     detail$etat_inferieure <- character(0)
   }
   # Paire de séries aux âges `ages_p` (vecteur propre à la paire sous les
   # natures finale et unique : âges communs ; plage sinon) ; états des deux
-  # séries (colonnes présentes seulement si la nature finale ou la nature
-  # unique est évaluée).
+  # séries (colonnes présentes seulement si la nature finale, la nature
+  # unique ou la nature apres_marge est évaluée).
   paire <- function(nat, k, v, a, b, autres, ga, gb, ages_p = ages, ea = NULL, eb = NULL) {
     n_p <- length(ages_p)
     ok <- ga >= gb
@@ -3509,7 +3610,7 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
                     superieure = rep(a, n_p), inferieure = rep(b, n_p), autres = rep(autres, n_p),
                     age = ages_p, g_superieure = ga, g_inferieure = gb, ecart = ga - gb,
                     inegalite_verifiee = ok, stringsAsFactors = FALSE)
-    if (avec_etat) {
+    if (avec_etat_d) {
       d$etat_superieure <- if (is.null(ea)) rep(NA_character_, n_p) else ea
       d$etat_inferieure <- if (is.null(eb)) rep(NA_character_, n_p) else eb
     }
@@ -3523,14 +3624,18 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
     data.frame(nature = nat, cle = k, variable = v, superieure = a, inferieure = b, autres = NA_character_,
                ages_examines = 0L, ages_en_defaut = NA_integer_, liste_ages_en_defaut = NA_character_,
                etat = "sans_objet", stringsAsFactors = FALSE)
-  for (nat_c in c("construite", if (avec_finale) "finale", if (avec_unique) "unique")) {
+  # Inversions créées et défauts levés par la marge (nature apres_marge).
+  inversions_marge <- 0L
+  defauts_leves_marge <- 0L
+  for (nat_c in c("construite", if (avec_finale) "finale", if (avec_unique) "unique", if (avec_marge) "apres_marge")) {
     construites <- which(nature == nat_c)
-    seg_c <- if (identical(nat_c, "unique")) seg_u else segmentation
+    seg_c <- switch(nat_c, unique = seg_u, apres_marge = seg_m, segmentation)
     for (i in seq_along(ordre_variable)) {
       v <- ordre_variable[i]; a <- ordre_superieur[i]; b <- ordre_inferieur[i]
-      # Nature unique : ordre sur une variable absente de ses clés (sexe),
-      # sans objet (ADR 0022, point 7.3).
-      if (identical(nat_c, "unique") && !(v %in% seg_c)) {
+      # Natures unique et apres_marge : ordre sur une variable absente de
+      # leurs clés (sexe sous une table unique), sans objet (ADR 0022, point
+      # 7.3 ; #540).
+      if (nat_c %in% c("unique", "apres_marge") && !(v %in% seg_c)) {
         synthese <- rbind(synthese, sans_objet(NA_character_, v, a, b, nat_c))
         next
       }
@@ -3549,6 +3654,12 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
           communs <- intersect(sa$ages, sb$ages)
           ia <- match(communs, sa$ages); ib <- match(communs, sb$ages)
           paire(nat_c, NA_character_, v, a, b, autres, sa$g[ia], sb$g[ib], communs, sa$etat[ia], sb$etat[ib])
+        }
+        if (identical(nat_c, "apres_marge")) {
+          ok_avant <- sa$g_avant[ia] >= sb$g_avant[ib]
+          ok_apres <- p$detail$inegalite_verifiee
+          inversions_marge <- inversions_marge + sum(ok_avant & !ok_apres)
+          defauts_leves_marge <- defauts_leves_marge + sum(!ok_avant & ok_apres)
         }
         detail <- rbind(detail, p$detail)
         synthese <- rbind(synthese, p$synthese)
@@ -3585,9 +3696,14 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
   ligne_t <- function(nat, nom)
     data.frame(nature = nat, cle = NA_character_, nom = nom, statut = NA_character_, source = NA_character_,
                convention_age = convention, sexes = NA_character_, stringsAsFactors = FALSE)
-  if (avec_finale || avec_unique) {
-    lignes <- rbind(if (avec_finale) ligne_t("finale", if (avec_unique) NOM_TABLE_FINALE_PAR_SEXE else NOM_TABLE_FINALE),
-                    if (avec_unique) ligne_t("unique", NOM_TABLE_UNIQUE))
+  if (avec_finale || avec_unique || avec_marge) {
+    # Sous la marge (#540, Q2) : noms des natures finale et unique en variante
+    # « avant marge ».
+    nom_f <- if (avec_unique) { if (avec_marge) NOM_TABLE_FINALE_PAR_SEXE_AVANT_MARGE else NOM_TABLE_FINALE_PAR_SEXE }
+             else if (avec_marge) NOM_TABLE_FINALE_AVANT_MARGE else NOM_TABLE_FINALE
+    lignes <- rbind(if (avec_finale) ligne_t("finale", nom_f),
+                    if (avec_unique) ligne_t("unique", if (avec_marge) NOM_TABLE_UNIQUE_AVANT_MARGE else NOM_TABLE_UNIQUE),
+                    if (avec_marge) ligne_t("apres_marge", NOM_TABLE_APRES_MARGE))
     tables_df <- rbind(tables_df[1L, , drop = FALSE], lignes, tables_df[-1L, , drop = FALSE])
     rownames(tables_df) <- NULL
   }
@@ -3597,6 +3713,7 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
     statuts <- rbind(statuts, sf)
   }
   if (avec_unique) statuts <- rbind(statuts, STATUTS_UNIQUE_COHERENCE)
+  if (avec_marge) statuts <- rbind(statuts, STATUTS_APRES_MARGE_COHERENCE)
   # Diagnostics existants sur les natures construite et reference seules
   # (valeurs inchangées par les natures finale et unique).
   hf_c <- coherence$nature %in% c("construite", "reference")
@@ -3627,6 +3744,14 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
                           unique_differences_en_defaut = sum(coherence$differences_en_defaut[coherence$nature == "unique"]),
                           unique_ordre_segments_en_defaut = sum(!detail$inegalite_verifiee[detail$nature == "unique"]),
                           unique_ordre_segments_sans_objet = sum(synthese$etat[synthese$nature == "unique"] == "sans_objet")))
+  if (avec_marge)
+    diagnostics <- c(diagnostics,
+                     list(apres_marge_ordre_segments_en_defaut =
+                            sum(!detail$inegalite_verifiee[detail$nature == "apres_marge"]),
+                          apres_marge_inversions = inversions_marge,
+                          apres_marge_defauts_leves = defauts_leves_marge,
+                          apres_marge_ordre_segments_sans_objet =
+                            sum(synthese$etat[synthese$nature == "apres_marge"] == "sans_objet")))
 
   list(parametres = list(tables_reference = names(tables), plage_ages = plage_ages, ordres = ordres,
                          ordre_variable = ordre_variable, ordre_superieur = ordre_superieur,

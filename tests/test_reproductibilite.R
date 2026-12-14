@@ -453,7 +453,10 @@ SANS_REFERENCE <- character(0)
 #       du type `de` ; seconde conversion admise, logical -> character
 #       (#177), d'un vecteur vide seulement (logical(0) -> character(0)) ;
 #   list(chemin = , nature = "valeur", valeurs = , positions = )
-#       valeurs numériques nouvelles. Sans `positions`, `valeurs` remplace
+#       valeurs numériques nouvelles (ou logiques, sur une référence
+#       logical seulement : lignes ajoutées à un data.frame à colonne
+#       logical, #540 ; à consigner par annotation de l'ADR 0009, troisième
+#       annotation du 19/10/2026, (b)). Sans `positions`, `valeurs` remplace
 #       tout le vecteur, de n'importe quelle longueur (changement de
 #       longueur compris : il n'y a pas de nature « longueur ») et diffère de
 #       la référence ; avec `positions` (rangs à partir de 1), la longueur
@@ -691,8 +694,147 @@ transition_541 <- function(id) {
     list(chemin = "fiche/validite_usage/mention_best_estimate_zone_fermee", nature = "ajout", type = "logical",
          longueur = 1)))
 }
+# Transition #540 (B60, claude/marge-suites, étape (4) ; ADR 0024,
+# annotation du 13/12/2026 (cinquième), (b) et (c) ; spécification
+# d'actuary-approfondi, commentaire 7677419103 de #540 ; B1 (a), B2 (a),
+# M958, M959) : nature apres_marge de coherence_regularite, sur les deux
+# références à étapes marge et coherence_regularite (R25, R26 ; R27 n'a pas
+# coherence_regularite). Changements, sous etapes/coherence_regularite/ :
+# ligne apres_marge de parametres/tables avant les tables de référence (nom
+# littéral NOM_APRES_MARGE_540, convention de la table construite), noms des
+# natures finale et unique en variante « avant marge » (NOMS_AVANT_MARGE_540,
+# correction Q2 d'actuary) ; ligne de
+# statut en fin de parametres/statuts (texte littéral STATUT_APRES_MARGE_540,
+# point 5 de la spécification) ; ligne de resultat/ordre_segments_synthese
+# avant les tables de référence ; quatre diagnostics apres_marge_* ajoutés en
+# fin (DIAGNOSTICS_540, integer, longueur 1). R25 (ordre sur sexe, marge H 1
+# et F 1,2) : lignes apres_marge de resultat/ordre_segments avant les tables
+# de référence, une par âge commun de la nature finale de la référence, q des
+# deux segments lus dans etapes/marge/resultat/valeurs_marge/qx_apres de la
+# référence (table après marge), écart et inégalité recalculés ici, états
+# recopiés des lignes finale (la marge ne change pas les états, invariant
+# (m-iii)) ; synthèse produite, âges en défaut contrôlés égaux à 116 à 124
+# (point 10 de la spécification), sinon arrêt. R26 (table unique sans sexe
+# dans les clés) : synthèse sans_objet, recopie de la ligne unique de la
+# référence, aucune ligne de ordre_segments. Colonne logique
+# inegalite_verifiee de R25 déclarée en « valeur » à valeurs logiques
+# (extension de la nature, voir aligner_reference()). Aucune valeur
+# existante, aucune table finale, aucun verdict. Close par l'étape de
+# références unique (R) de B60, avec transition_540() et les constantes *_540.
+NOM_APRES_MARGE_540 <- "table apr\u00e8s marge (x$table)"
+# Correction Q2 d'actuary (même commit) : noms des natures finale et unique
+# de parametres/tables sous la marge (R25 : position 2 ; R26 : positions 2
+# et 3), déclarés dans le vecteur entier de parametres/tables/nom (un seul
+# changement par chemin : vecteur entier, ligne apres_marge comprise).
+NOMS_AVANT_MARGE_540 <- list(
+  R25 = "table finale avant marge (x$table est la table apr\u00e8s marge), zone ferm\u00e9e comprise",
+  R26 = c(paste("tables finales par sexe (recalcul\u00e9es depuis les \u00e9tapes ; x$table est la table unique construite",
+                "par l'outil apr\u00e8s marge), zone ferm\u00e9e comprise"),
+          paste("table unique construite par l'outil avant marge (x$table est la table apr\u00e8s marge), combinaison",
+                "des tables finales par sexe")))
+STATUT_APRES_MARGE_540 <- paste(
+  "r\u00e9sultat exact sur les valeurs enregistr\u00e9es de la table apr\u00e8s marge (x$table), \u00e0",
+  "tables fix\u00e9es : in\u00e9galit\u00e9 g_x(a) >= g_x(b) pour l'ordre d\u00e9clar\u00e9 (Lignes",
+  "directrices, chap. 4, II.3), aux \u00e2ges communs aux deux segments ; la table apr\u00e8s marge est",
+  "un \u00e9cart d\u00e9clar\u00e9 \u00e0 l'estimation (table/marge) ; sous des facteurs \u00e9gaux,",
+  "l'ordre de la table avant marge est conserv\u00e9 au sens large (transformation croissante commune :",
+  "exact en double pr\u00e9cision sous l'\u00e9chelle qx, l'arrondi correct de la multiplication",
+  "\u00e9tant monotone ; en arithm\u00e9tique exacte sous l'\u00e9chelle intensite, la monotonie de",
+  "log1p et expm1 en double pr\u00e9cision n'\u00e9tant pas garantie par la norme IEEE 754), des",
+  "\u00e9galit\u00e9s \u00e9tant possibles aux \u00e2ges port\u00e9s \u00e0 1 ; sous des facteurs",
+  "diff\u00e9rents, une inversion est possible ; croissance, diff\u00e9rences et r\u00e9gularit\u00e9",
+  "non r\u00e9\u00e9valu\u00e9es apr\u00e8s marge ; aucun verdict")
+DIAGNOSTICS_540 <- c("apres_marge_ordre_segments_en_defaut", "apres_marge_inversions", "apres_marge_defauts_leves",
+                     "apres_marge_ordre_segments_sans_objet")
+ETAPE_540 <- "etapes/coherence_regularite/"
+transition_540 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  r_ <- function(ch) ref[[paste0(ETAPE_540, ch)]]
+  forme <- function(quoi) stop(sprintf("transition_540(%s) : forme de la référence inattendue (%s)", id, quoi))
+  natures_t <- list(R25 = c("construite", "finale", "reference"), R26 = c("construite", "finale", "unique", "reference"))
+  if (!identical(r_("parametres/tables/nature"), natures_t[[id]])) forme("parametres/tables/nature")
+  if (!identical(r_("resultat/ordre_segments_synthese/nature"), natures_t[[id]]))
+    forme("resultat/ordre_segments_synthese/nature")
+  if (any(DIAGNOSTICS_540 %in% r_("diagnostics/@noms")) || "apres_marge" %in% r_("parametres/statuts/nature"))
+    forme("nature apres_marge d\u00e9j\u00e0 pr\u00e9sente")
+  vchaine <- function(ch, valeurs) list(chemin = paste0(ETAPE_540, ch), nature = "valeur de chaîne", valeurs = valeurs)
+  vnum <- function(ch, valeurs) list(chemin = paste0(ETAPE_540, ch), nature = "valeur", valeurs = valeurs)
+  # Insertion avant les lignes des tables de référence (dernières lignes).
+  inserer <- function(ch, x, natures) append(r_(ch), x, after = sum(natures != "reference"))
+  nt <- r_("parametres/tables/nature")
+  tb <- "parametres/tables/"
+  lignes_t <- list(nature = "apres_marge", cle = NA_character_, nom = NOM_APRES_MARGE_540, statut = NA_character_,
+                   source = NA_character_, convention_age = r_(paste0(tb, "convention_age"))[1L], sexes = NA_character_)
+  st <- "parametres/statuts/"
+  ligne_s <- c(table = "ordre_segments", grandeur = "inegalite_verifiee", nature = "apres_marge",
+               statut = STATUT_APRES_MARGE_540)
+  sy <- "resultat/ordre_segments_synthese/"
+  ns <- r_(paste0(sy, "nature"))
+  changements <- c(
+    list(vnum(paste0(tb, "@lignes"), r_(paste0(tb, "@lignes")) + 1L)),
+    lapply(names(lignes_t), function(cl) {
+      v <- inserer(paste0(tb, cl), lignes_t[[cl]], nt)
+      if (cl == "nom") v[1L + seq_along(NOMS_AVANT_MARGE_540[[id]])] <- NOMS_AVANT_MARGE_540[[id]]
+      vchaine(paste0(tb, cl), v)
+    }),
+    list(vnum(paste0(st, "@lignes"), r_(paste0(st, "@lignes")) + 1L)),
+    lapply(names(ligne_s), function(cl) vchaine(paste0(st, cl), c(r_(paste0(st, cl)), ligne_s[[cl]]))),
+    list(vchaine("diagnostics/@noms", c(r_("diagnostics/@noms"), DIAGNOSTICS_540))),
+    lapply(DIAGNOSTICS_540, function(d)
+      list(chemin = paste0(ETAPE_540, "diagnostics/", d), nature = "ajout", type = "integer", longueur = 1)))
+  if (id == "R26") {
+    # Synthèse sans_objet : recopie de la ligne de nature unique.
+    u <- which(ns == "unique")
+    if (!identical(r_(paste0(sy, "etat"))[u], "sans_objet")) forme("synth\u00e8se unique")
+    ligne_y <- lapply(c(cle = "cle", variable = "variable", superieure = "superieure", inferieure = "inferieure",
+                        autres = "autres", ages_examines = "ages_examines", ages_en_defaut = "ages_en_defaut",
+                        liste_ages_en_defaut = "liste_ages_en_defaut", etat = "etat"), function(cl) r_(paste0(sy, cl))[u])
+  } else {
+    # Lignes apres_marge de ordre_segments : âges et états des lignes finale,
+    # q de la table après marge (valeurs_marge/qx_apres de la référence).
+    os <- "resultat/ordre_segments/"
+    no <- r_(paste0(os, "nature"))
+    f <- which(no == "finale")
+    vm <- function(cl) ref[[paste0("etapes/marge/resultat/valeurs_marge/", cl)]]
+    if (!identical(unique(r_(paste0(os, "variable"))[f]), "sexe") || !identical(unique(r_(paste0(os, "superieure"))[f]), "H") ||
+        !identical(unique(r_(paste0(os, "inferieure"))[f]), "F")) forme("ordre sexe H > F")
+    ages <- r_(paste0(os, "age"))[f]
+    q_apres <- function(s) vm("qx_apres")[match(paste(s, ages), paste(vm("sexe"), vm("age")))]
+    gs <- q_apres("H"); gi <- q_apres("F")
+    if (anyNA(gs) || anyNA(gi)) forme("valeurs_marge")
+    ok <- gs >= gi
+    if (!identical(ages[!ok], 116:124)) forme("\u00e2ges en d\u00e9faut apr\u00e8s marge autres que 116 \u00e0 124")
+    nouvelles <- list(nature = rep("apres_marge", length(f)), cle = r_(paste0(os, "cle"))[f],
+                      variable = r_(paste0(os, "variable"))[f], superieure = r_(paste0(os, "superieure"))[f],
+                      inferieure = r_(paste0(os, "inferieure"))[f], autres = r_(paste0(os, "autres"))[f], age = ages,
+                      g_superieure = gs, g_inferieure = gi, ecart = gs - gi, inegalite_verifiee = ok,
+                      etat_superieure = r_(paste0(os, "etat_superieure"))[f],
+                      etat_inferieure = r_(paste0(os, "etat_inferieure"))[f])
+    if (!identical(r_(paste0(os, "@colonnes")), names(nouvelles))) forme("ordre_segments/@colonnes")
+    changements <- c(changements,
+      list(vnum(paste0(os, "@lignes"), r_(paste0(os, "@lignes")) + length(f))),
+      lapply(names(nouvelles), function(cl) {
+        v <- inserer(paste0(os, cl), nouvelles[[cl]], no)
+        if (is.character(v)) vchaine(paste0(os, cl), v) else vnum(paste0(os, cl), v)
+      }))
+    fy <- which(ns == "finale")
+    ligne_y <- list(cle = NA_character_, variable = "sexe", superieure = "H", inferieure = "F",
+                    autres = r_(paste0(sy, "autres"))[fy], ages_examines = length(f), ages_en_defaut = sum(!ok),
+                    liste_ages_en_defaut = paste(ages[!ok], collapse = ", "), etat = "produite")
+  }
+  ligne_y <- c(list(nature = "apres_marge"), ligne_y)
+  if (!identical(r_(paste0(sy, "@colonnes")), names(ligne_y))) forme("ordre_segments_synthese/@colonnes")
+  changements <- c(changements,
+    list(vnum(paste0(sy, "@lignes"), r_(paste0(sy, "@lignes")) + 1L)),
+    lapply(names(ligne_y), function(cl) {
+      v <- inserer(paste0(sy, cl), ligne_y[[cl]], ns)
+      if (is.character(v)) vchaine(paste0(sy, cl), v) else vnum(paste0(sy, cl), v)
+    }))
+  list(issue = "#540", plans = id, changements = changements)
+}
 TRANSITIONS_EN_COURS <- c(lapply(c("R23", "R24", "R25", "R26", "R27"), transition_543),
-                          lapply(sprintf("R%d", 1:27), transition_541))
+                          lapply(sprintf("R%d", 1:27), transition_541),
+                          lapply(c("R25", "R26"), transition_540))
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
@@ -858,8 +1000,9 @@ valider_transitions <- function(transitions, plans = names(plans_reference())) {
           p <- c(p, paste0(e2, "longueur : entier >= 0 exigé"))
       }
       if (ch$nature %in% c("valeur", "valeur de chaîne")) {
-        ok_v <- if (ch$nature == "valeur") is.numeric(ch$valeurs) && !is.object(ch$valeurs) else is.character(ch$valeurs)
-        if (!ok_v || !length(ch$valeurs)) p <- c(p, paste0(e2, "valeurs ", if (ch$nature == "valeur") "numériques" else "de type character", " non vides exigées"))
+        ok_v <- if (ch$nature == "valeur") (is.numeric(ch$valeurs) || is.logical(ch$valeurs)) && !is.object(ch$valeurs)
+                else is.character(ch$valeurs)
+        if (!ok_v || !length(ch$valeurs)) p <- c(p, paste0(e2, "valeurs ", if (ch$nature == "valeur") "numériques ou logiques" else "de type character", " non vides exigées"))
         else if (!is.null(ch$positions) && !(is.numeric(ch$positions) && length(ch$positions) == length(ch$valeurs) &&
                                               !anyNA(ch$positions) && all(ch$positions >= 1 & ch$positions == floor(ch$positions)) &&
                                               !anyDuplicated(ch$positions)))
@@ -938,8 +1081,12 @@ aligner_reference <- function(ref, g, changements) {
       ref$types[[c_]] <- ch$vers; ref$valeurs[[c_]] <- w
     } else if (ch$nature %in% c("valeur", "valeur de chaîne")) {
       t <- ref$types[[c_]]; v0 <- ref_t$valeurs[[c_]]
-      if (!t %in% (if (ch$nature == "valeur") c("double", "integer") else "character"))
+      if (!t %in% (if (ch$nature == "valeur") c("double", "integer", "logical") else "character"))
         stop(sprintf("%s : type %s de la référence incompatible avec la nature « %s »", c_, t, ch$nature))
+      # Valeurs logiques sur une référence logical seulement, et réciproquement
+      # (#540) : aucune conversion entre logique et numérique.
+      if (ch$nature == "valeur" && !identical(t == "logical", is.logical(ch$valeurs)))
+        stop(sprintf("%s : valeurs %s déclarées pour une référence %s", c_, if (is.logical(ch$valeurs)) "logiques" else "numériques", t))
       nouveau <- switch(t, double = as.double(ch$valeurs), integer = as.integer(ch$valeurs), ch$valeurs)
       if (t == "integer" && !identical(as.double(nouveau), as.double(ch$valeurs))) stop(sprintf("%s : valeurs non entières pour un chemin integer", c_))
       if (is.null(ch$positions)) {
@@ -2780,9 +2927,32 @@ verifier("T79 : R20 et R15, grandeurs de etapes/ hors fermeture, coherence_regul
 # table_unique et n'est lue par aucune étape ultérieure (la validation lit
 # la table lissée) : hors l'étape marge et x$table, les étapes de R25 et de
 # R26 sont celles de leur parent ; R27 porte une marge neutre (k = 1).
-# `etapes_sans(x, sans)` : x$etapes sans les étapes nommées.
-etapes_sans <- function(x, sans) x$etapes[setdiff(names(x$etapes), sans)]
-verifier("R25 et R18 : x$etapes identical() hors l'étape marge (plan de R18 avec une marge sur q_x : même jeu, même plan hors marge, même graine ; x$table non comparée ; #530)", {
+# `etapes_sans(x, sans)` : x$etapes sans les étapes nommées, et, dans
+# coherence_regularite, sans la nature apres_marge (#540 : lignes de
+# ordre_segments, ordre_segments_synthese, parametres/tables et
+# parametres/statuts, diagnostics apres_marge_*), seule partie de l'étape
+# qui lit la table après marge, et avec les noms sans marge des natures
+# finale et unique ; le reste de l'étape est comparé tel quel.
+sans_apres_marge <- function(e) {
+  if (is.null(e)) return(e)
+  hors <- function(d) { d <- d[d$nature != "apres_marge", , drop = FALSE]; rownames(d) <- NULL; d }
+  for (el in c("ordre_segments", "ordre_segments_synthese")) e$resultat[[el]] <- hors(e$resultat[[el]])
+  for (el in c("tables", "statuts")) e$parametres[[el]] <- hors(e$parametres[[el]])
+  # Noms « avant marge » des natures finale et unique (#540, correction Q2)
+  # ramenés à leur nom sans marge, seule autre différence admise.
+  nm <- e$parametres$tables$nom
+  for (k in c("NOM_TABLE_FINALE", "NOM_TABLE_FINALE_PAR_SEXE", "NOM_TABLE_UNIQUE"))
+    nm[nm %in% getFromNamespace(paste0(k, "_AVANT_MARGE"), "tablexp")] <- getFromNamespace(k, "tablexp")
+  e$parametres$tables$nom <- nm
+  e$diagnostics <- e$diagnostics[!startsWith(names(e$diagnostics), "apres_marge_")]
+  e
+}
+etapes_sans <- function(x, sans) {
+  e <- x$etapes[setdiff(names(x$etapes), sans)]
+  if (!is.null(e$coherence_regularite)) e$coherence_regularite <- sans_apres_marge(e$coherence_regularite)
+  e
+}
+verifier("R25 et R18 : x$etapes identical() hors l'étape marge et hors la nature apres_marge de coherence_regularite (#540) (plan de R18 avec une marge sur q_x : même jeu, même plan hors marge, même graine ; x$table non comparée ; #530)", {
   a <- objets_b59[["R18"]]; b <- objets_b59[["R25"]]
   if (is.null(a) || is.null(b)) return("R18 ou R25 non construit")
   if (is.null(b$etapes$marge)) return("R25 sans étape marge")
@@ -2790,7 +2960,7 @@ verifier("R25 et R18 : x$etapes identical() hors l'étape marge (plan de R18 ave
   else if (!identical(etapes_sans(a, "marge"), etapes_sans(b, "marge"))) "étapes hors marge différentes"
   else TRUE
 })
-verifier("R26 et R21 : x$etapes identical() hors l'étape marge, hors table_unique/resultat/effet_structure_valeur et effet_structure_valeur_ages (non NULL dans R26 : structure par sexe déclarée) et hors l'écho table_unique/parametres/effet_structure et structure_* (structure_declaree dans R26, #485) (plan de R21 avec une structure déclarée et une marge sur l'intensité ; x$table non comparée ; #530, #485)", {
+verifier("R26 et R21 : x$etapes identical() hors l'étape marge, hors la nature apres_marge de coherence_regularite (#540), hors table_unique/resultat/effet_structure_valeur et effet_structure_valeur_ages (non NULL dans R26 : structure par sexe déclarée) et hors l'écho table_unique/parametres/effet_structure et structure_* (structure_declaree dans R26, #485) (plan de R21 avec une structure déclarée et une marge sur l'intensité ; x$table non comparée ; #530, #485)", {
   a <- objets_b59[["R21"]]; b <- objets_b59[["R26"]]
   if (is.null(a) || is.null(b)) return("R21 ou R26 non construit")
   if (is.null(b$etapes$marge)) return("R26 sans étape marge")
@@ -3941,6 +4111,24 @@ local({
     else if (!length(valider_transitions(list(tr("#901", "R1", modifyList(ch_etat, list(vers = "integer"))))))) "logical -> integer accepté"
     else if (!length(valider_transitions(list(tr("#901", "R1", modifyList(ch_etat, list(de = "character", vers = "logical"))))))) "character -> logical accepté"
     else TRUE
+  })
+  # Nature « valeur » à valeurs logiques (#540) : lignes ajoutées à un
+  # data.frame à colonne logical, sur une référence logical seulement.
+  verifier("témoin 9.5, valeur à valeurs logiques (#540) : ligne ajoutée à un vecteur logical, la comparaison stricte échoue, le seul écart déclaré passe ; valeurs logiques différentes de l'objet, écart non déclaré en plus, valeurs numériques sur une référence logical et valeurs logiques sur une référence integer refusés ; valider_transitions() accepte des valeurs logiques non vides, refuse logical(0)", {
+    nl <- nouveau; nl$types[["s/ok"]] <- "logical"; nl$valeurs[["s/ok"]] <- c(TRUE, FALSE, TRUE)
+    ol <- nl; ol$valeurs[["s/ok"]] <- c(TRUE, FALSE)
+    ch_l <- list(chemin = "s/ok", nature = "valeur", valeurs = c(TRUE, FALSE, TRUE))
+    r_num <- seul_ecart(ol, nl, fixe(modifyList(ch_l, list(valeurs = c(1, 0, 1)))))
+    r_int <- seul_ecart({ o <- nl; o$valeurs[["s/n"]] <- c(1L, 2L); o }, nl,
+                        fixe(list(chemin = "s/n", nature = "valeur", valeurs = c(TRUE, TRUE, FALSE))))
+    tous_l <- c(strict = !comparer_references(ol, nl)$ok, passe = isTRUE(seul_ecart(ol, nl, fixe(ch_l))),
+                differente = is.character(seul_ecart(ol, nl, fixe(modifyList(ch_l, list(valeurs = c(TRUE, TRUE, TRUE)))))),
+                derive = is.character(seul_ecart(derive(ol), nl, fixe(ch_l))),
+                numeriques = is.character(r_num) && grepl("valeurs numériques déclarées pour une référence logical", r_num, fixed = TRUE, useBytes = TRUE),
+                logiques = is.character(r_int) && grepl("valeurs logiques déclarées pour une référence integer", r_int, fixed = TRUE, useBytes = TRUE),
+                forme = !length(valider_transitions(list(tr("#901", "R1", ch_l)))) &&
+                  length(valider_transitions(list(tr("#901", "R1", modifyList(ch_l, list(valeurs = logical(0))))))) > 0L)
+    if (all(tous_l)) TRUE else paste(names(tous_l)[!tous_l], collapse = ", ")
   })
   verifier("témoin 9.5, type : type de la référence autre que le type déclaré refusé",
            mauvais(def_type(nouveau), modifyList(ch$type, list(chemin = "fiche/version")), "type character de la référence"))

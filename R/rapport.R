@@ -2913,7 +2913,11 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   # l'échelle (choisie par lecture de etapes/marge/parametres/echelle) ;
   # convention R1 (une table à l'état non_fermee_convention_r1) ; mention de
   # la table après marge (section table_finale) et mention d'ordre de la
-  # section etape_coherence_regularite (table/marge non NULL). Textes en
+  # section etape_coherence_regularite (table/marge non NULL ; révisée par
+  # #540, texte du point 6 de la spécification d'actuary-approfondi,
+  # commentaire 7677419103 de #540 : nature apres_marge ; « (table/valeurs) »
+  # au lieu de « (x$table) », visa d'actuary : le « $ » interdit la citation
+  # mot pour mot dans docs/latex/). Textes en
   # échappements (incident de 977a21a) ; textes autres que marge_usage à viser
   # par actuary.
   marge_usage = paste(
@@ -2993,10 +2997,12 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "restitu\u00e9s dans la section \u00c9tape marge (etapes/marge)."),
   coherence_marge = paste(
     "Marge au plan (table/marge) : les natures finale et unique de cette \u00e9tape portent sur la table",
-    "avant marge. L'ordre entre segments (Lignes directrices, chap. 4, II.3) est \u00e9valu\u00e9 sur la",
-    "table avant marge ; sous des facteurs \u00e9gaux, il est conserv\u00e9 au sens large apr\u00e8s la",
-    "marge, des \u00e9galit\u00e9s \u00e9tant possibles aux \u00e2ges port\u00e9s \u00e0 1 ; sous des",
-    "facteurs diff\u00e9rents, une inversion est possible apr\u00e8s la marge."),
+    "avant marge ; la nature apres_marge \u00e9value l'ordre entre segments (Lignes directrices, chap. 4,",
+    "II.3) sur la table apr\u00e8s marge (table/valeurs) et d\u00e9nombre les inversions cr\u00e9\u00e9es et",
+    "les d\u00e9fauts lev\u00e9s par la marge. Sous des facteurs \u00e9gaux, l'ordre est conserv\u00e9 au",
+    "sens large, des \u00e9galit\u00e9s \u00e9tant possibles aux \u00e2ges port\u00e9s \u00e0 1 ; sous",
+    "des facteurs diff\u00e9rents, une inversion est possible. La croissance, les diff\u00e9rences et la",
+    "r\u00e9gularit\u00e9 ne sont pas r\u00e9\u00e9valu\u00e9es apr\u00e8s la marge."),
   largeur = "Largeur des intervalles : non produite par cette version.",
   racine_absente = "absent de l'objet",
   structure_seule = "non reproduites (volume croissant avec la base)",
