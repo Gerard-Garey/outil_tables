@@ -275,14 +275,15 @@ verifier("M6 (identité exacte) septième élément marge : NULL sous un plan sa
             recalcul_qx = identical(XQ$table, TF(XQ)), recalcul_int = identical(XI$table, TF(XI)),
             avant = identical(TF(XQ, NULL), X0$table) && identical(TF(XI, NULL), X0$table)))
 })
-verifier("M7 T2 (identité exacte) marge neutre (tous les facteurs à 1), échelles qx et intensite, usage best estimate : les six premiers éléments de x$table identical() à ceux du plan sans l'étape ; élément marge présent, sens neutre ; qx_apres identical() à qx_avant, états inchangee ; écarts nuls ; aucun avertissement de la marge (mutation : calcul à k = 1)", {
+verifier("M7 T2 (identité exacte) marge neutre (tous les facteurs à 1), échelles qx et intensite, usage best estimate : les six premiers éléments de x$table identical() à ceux du plan sans l'étape ; élément marge présent, sens neutre ; qx_apres identical() à qx_avant, états inchangee ; trois écarts (espérances abrégée et complète, facteurs) identical() à 0 ; aucun avertissement de la marge (mutation : calcul à k = 1)", {
   r <- lapply(c("qx", "intensite"), function(e)
     construire(plan_m(marge = mg(echelle = e, facteur = c(1, 1)), usage = "best_estimate")))
   ok <- function(x) {
     vm <- x$etapes$marge$resultat$valeurs_marge
     identical(x$table[1:6], X0$table[1:6]) && identical(x$table$marge$sens, c("neutre", "neutre")) &&
       identical(vm$qx_apres, vm$qx_avant) && all(vm$etat_marge == E[["inchangee"]]) &&
-      all(vm$ecart_esperance_vie_abregee == 0) && all(x$etapes$marge$resultat$facteurs$ecart == 0) &&
+      identical(vm$ecart_esperance_vie_abregee, rep(0, nrow(vm))) && identical(vm$ecart_esperance_vie_complete, rep(0, nrow(vm))) &&
+      identical(x$etapes$marge$resultat$facteurs$ecart, rep(0, nrow(x$etapes$marge$resultat$facteurs))) &&
       !any(x$avertissements$etape == "marge")
   }
   tous(list(qx = ok(r[[1L]]), intensite = ok(r[[2L]])))

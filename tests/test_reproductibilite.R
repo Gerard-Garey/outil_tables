@@ -1631,9 +1631,12 @@ CLES_ECHELLES_ATTENDUES <- c("lissage/resultat/segments/residu_conservation_0", 
                              "validation/resultat/cellules/residu_reponse", "validation/resultat/cellules/residu_pearson",
                              "validation/resultat/cellules/residu_deviance", "validation/resultat/cellules/fluctuation_inf_asymptotique",
                              "fermeture/resultat/sensibilite/ecart", "comparaison/resultat/ecarts/ecart",
-                             "comparaison/resultat/qx/ecart")
-FACTEURS_ECHELLES_ATTENDUS <- c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2)
-CLASSES_ECHELLES_ATTENDUES <- c(rep("abs_1e-10", 3L), rep("abs_1e-12", 3L), rep("abs_1e-10", 4L), rep("abs_1e-12", 3L))
+                             "comparaison/resultat/qx/ecart", "marge/resultat/valeurs_marge/ecart_esperance_vie_abregee",
+                             "marge/resultat/valeurs_marge/ecart_esperance_vie_complete", "marge/resultat/facteurs/ecart")
+FACTEURS_ECHELLES_ATTENDUS <- c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2, 2, 2, 2)
+CLASSES_ECHELLES_ATTENDUES <- c(rep("abs_1e-10", 3L), rep("abs_1e-12", 3L), rep("abs_1e-10", 4L), rep("abs_1e-12", 6L))
+# Échelle nulle admise (annotation du 13/12/2026, B3 (a) ; #542) : les trois écarts de la marge, seuls.
+NULLES_ECHELLES_ATTENDUES <- c(rep(FALSE, 13L), rep(TRUE, 3L))
 verifier("ECHELLES_ABSOLUES : invariants (i) à (v) de la déclaration (clés de TOLERANCES, classes de CLASSES_ABSOLUES, facteurs finis > 0, couples (cle, selection) uniques et grammaire, aucune déclaration morte) (ADR 0009, annotation du 26/11/2026, (b) 4)", {
   d <- defauts_echelles()
   if (length(d)) d else TRUE
@@ -1646,26 +1649,35 @@ verifier("ECHELLES_ABSOLUES : invariants (i) à (v) de la déclaration (clés de
 # treize lignes, comparaison/resultat/ecarts/ecart (échelle
 # facteur_experience) et comparaison/resultat/qx/ecart (échelle
 # qx_experience), facteur 2, abs_1e-12 ; plan d'actuary-approfondi de l'étape
-# (R) de B58, § 2, #524) : TRUE ou la raison.
+# (R) de B58, § 2, #524 ; puis à l'étape (5) de B60 : seize lignes, les trois
+# écarts de la marge (échelles soeurs esperance_vie_abregee_avant,
+# esperance_vie_complete_avant, facteur_avant), facteur 2, abs_1e-12, seules à
+# admettre l'échelle nulle (`echelle_nulle`), annotation du 13/12/2026, B3 (a),
+# #542) : TRUE ou la raison.
 defaut_vi <- function(echelles = ECHELLES_ABSOLUES, classes = CLASSES_ABSOLUES) {
-  if (nrow(echelles) != 13L || !identical(sort(echelles$cle), sort(CLES_ECHELLES_ATTENDUES)))
+  if (nrow(echelles) != 16L || !identical(sort(echelles$cle), sort(CLES_ECHELLES_ATTENDUES)))
     sprintf("%d ligne(s), clés : %s", nrow(echelles), paste(echelles$cle, collapse = ", "))
   else if (!identical(classes, c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12))) "CLASSES_ABSOLUES différente de la déclaration"
   else if (any(names(classes) %in% names(CLASSES_TOLERANCE))) "nom de classe absolue commun avec CLASSES_TOLERANCE"
   else if (!identical(echelles$facteur[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], FACTEURS_ECHELLES_ATTENDUS) ||
            !identical(echelles$classe[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], CLASSES_ECHELLES_ATTENDUES))
-    "facteurs ou classes différents des annotations du 26/11/2026, (b) 2, et du 29/11/2026, (b), de (R2) de B46 et de (R) de B58"
+    "facteurs ou classes différents des annotations du 26/11/2026, (b) 2, et du 29/11/2026, (b), de (R2) de B46, de (R) de B58 et de l'étape (5) de B60"
+  else if (!identical(echelles$echelle_nulle[match(CLES_ECHELLES_ATTENDUES, echelles$cle)], NULLES_ECHELLES_ATTENDUES))
+    "echelle_nulle différente de l'annotation du 13/12/2026, B3 (a) : TRUE pour les trois écarts de la marge seuls"
   else TRUE
 }
-verifier("ECHELLES_ABSOLUES : (vi) treize lignes, clés, facteurs et classes fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, et du 29/11/2026, (b) 5 ; (R2) de B46 : fermeture/resultat/sensibilite/ecart ; (R) de B58 : comparaison/resultat/ecarts/ecart et qx/ecart, #524)",
+verifier("ECHELLES_ABSOLUES : (vi) seize lignes, clés, facteurs, classes et échelle nulle admise fixés ; CLASSES_ABSOLUES : deux classes, abs_1e-10 = 1e-10 et abs_1e-12 = 1e-12, distinctes de CLASSES_TOLERANCE (ADR 0009, annotations du 26/11/2026, (b) 1 et 4, du 29/11/2026, (b) 5 et du 13/12/2026, B3 (a) ; (R2) de B46 : fermeture/resultat/sensibilite/ecart ; (R) de B58 : comparaison/resultat/ecarts/ecart et qx/ecart, #524 ; étape (5) de B60 : les trois écarts de la marge, #542)",
          defaut_vi())
-verifier("témoin (vi) : ECHELLES_ABSOLUES amputée d'une des quatre lignes des résidus (annotation du 29/11/2026), ou facteur 6 de residu_pearson ou de residu_deviance changé en 1 -> le test de (vi) échoue", {
+verifier("témoin (vi) : ECHELLES_ABSOLUES amputée d'une des quatre lignes des résidus (annotation du 29/11/2026), ou facteur 6 de residu_pearson ou de residu_deviance changé en 1, ou echelle_nulle TRUE sur une ligne hors marge (residu_conservation_0), ou FALSE sur une des trois clés de la marge (annotation du 13/12/2026, B3 (a)) -> le test de (vi) échoue", {
   e <- ECHELLES_ABSOLUES
   cles <- CLES_ECHELLES_ATTENDUES[7:10]
   amputees <- vapply(cles, function(k) is.character(defaut_vi(e[e$cle != k, , drop = FALSE])), NA)
   changes <- vapply(cles[2:3], function(k) { x <- e; x$facteur[x$cle == k] <- 1; is.character(defaut_vi(x)) }, NA)
-  if (all(amputees) && all(changes)) TRUE else
-    sprintf("défaut non relevé : %s", paste(c(names(amputees)[!amputees], paste(names(changes)[!changes], "(facteur 1)")), collapse = ", "))
+  hors_marge <- { x <- e; x$echelle_nulle[x$cle == CLES_ECHELLES_ATTENDUES[1L]] <- TRUE; is.character(defaut_vi(x)) }
+  retirees <- vapply(CLES_ECHELLES_ATTENDUES[14:16], function(k) { x <- e; x$echelle_nulle[x$cle == k] <- FALSE; is.character(defaut_vi(x)) }, NA)
+  if (all(amputees) && all(changes) && hors_marge && all(retirees)) TRUE else
+    sprintf("défaut non relevé : %s", paste(c(names(amputees)[!amputees], paste(names(changes)[!changes], "(facteur 1)"),
+                                              if (!hors_marge) "echelle_nulle TRUE hors marge", paste(CLES_ECHELLES_ATTENDUES[14:16][!retirees], "(echelle_nulle FALSE)")), collapse = ", "))
 })
 verifier("ECHELLES_ABSOLUES : (b) 5, échelles valides du côté de la référence dans chaque fichier commité qui porte un chemin couvert (aucune déclaration d'échelle invalide)", {
   inv <- unlist(lapply(names(REFERENCES_LUES), function(id) {
@@ -3239,7 +3251,7 @@ verifier("témoin (règle absolue) : plage_ages du lissage à 120 -> déclaratio
 verifier("témoin (invariants de la déclaration) : clé absente de TOLERANCES (i), classe inconnue (ii), facteur nul (iii), couple répété et grammaire (iv), déclaration morte (v) -> défauts", {
   e <- ECHELLES_ABSOLUES
   e_i <- rbind(e, data.frame(cle = "lissage/resultat/segments/inexistante", selection = NA_character_, echelle = "evenements",
-                             facteur = 1, classe = "abs_1e-10", stringsAsFactors = FALSE))
+                             facteur = 1, classe = "abs_1e-10", echelle_nulle = FALSE, stringsAsFactors = FALSE))
   e_ii <- e; e_ii$classe[1L] <- "abs_1e-11"
   e_iii <- e; e_iii$facteur[2L] <- 0
   e_iv <- rbind(e, e[1L, ])
@@ -3249,7 +3261,118 @@ verifier("témoin (invariants de la déclaration) : clé absente de TOLERANCES (
   d_v <- defauts_echelles(references = REFERENCES_LUES["R1"])
   any(grepl("(i)", d_i, fixed = TRUE)) && any(grepl("(ii)", d_ii, fixed = TRUE)) && any(grepl("(iii)", d_iii, fixed = TRUE)) &&
     any(grepl("répété", d_iv, fixed = TRUE, useBytes = TRUE)) && any(grepl("grammaire", d_g, fixed = TRUE)) &&
-    length(d_v) == 13L && all(grepl("(v)", d_v, fixed = TRUE)) && !length(defauts_echelles())
+    length(d_v) == 16L && all(grepl("(v)", d_v, fixed = TRUE)) && !length(defauts_echelles())
+})
+# Échelle nulle admise, ligne par ligne (annotation du 13/12/2026, B3 (a) ; #542) :
+# les trois écarts de la marge, là où S = 0 sous une valeur de référence nulle
+# (±0 confondus), comparaison exacte ; S = 0 ailleurs, ou sous une valeur non
+# nulle, reste une déclaration invalide, sans repli. Témoins sur R26 (un ou deux
+# éléments S = 0 par clé, valeur de référence nulle).
+REF26 <- copie_reference("R26")
+CLES_MARGE_NULLE <- ECHELLES_ABSOLUES$cle[ECHELLES_ABSOLUES$echelle_nulle]
+CH_MARGE <- paste0("etapes/", CLES_MARGE_NULLE)
+soeur_marge <- function(ch) joindre(dirname_chemin(ch), ECHELLES_ABSOLUES$echelle[match(sub("^etapes/", "", ch), ECHELLES_ABSOLUES$cle)])
+indices_nuls <- function(ref, ch) which(ref$valeurs[[soeur_marge(ch)]] == 0)
+modifier_soeur <- function(ref, ch, i, valeur) { ref$valeurs[[soeur_marge(ch)]][i] <- valeur; ref }
+# Même déclaration, `echelle_nulle` forcée pour la ligne `cle`.
+avec_nulle <- function(cle, valeur) { e <- ECHELLES_ABSOLUES; e$echelle_nulle[e$cle == cle] <- valeur; e }
+verifier("témoin (échelle nulle) : les trois écarts de la marge (échelle nulle admise) en abs_1e-12, facteur 2, échelle soeur ; R26 : déclaration valide, chaque clé porte au moins un élément S = 0 de valeur nulle, éléments couverts, classe abs_1e-12", {
+  l <- ECHELLES_ABSOLUES[ECHELLES_ABSOLUES$echelle_nulle, ]
+  ok_l <- identical(l$cle, c("marge/resultat/valeurs_marge/ecart_esperance_vie_abregee", "marge/resultat/valeurs_marge/ecart_esperance_vie_complete",
+                             "marge/resultat/facteurs/ecart")) &&
+    identical(l$echelle, c("esperance_vie_abregee_avant", "esperance_vie_complete_avant", "facteur_avant")) &&
+    all(l$classe == "abs_1e-12") && all(l$facteur == 2) && all(is.na(l$selection))
+  par_chemin <- vapply(CH_MARGE, function(ch) {
+    e <- echelle_de(ch, REF26); i <- indices_nuls(REF26, ch)
+    !length(e$invalide) && length(i) > 0L && all(REF26$valeurs[[ch]][i] == 0) && all(e$couvert) &&
+      all(e$classe == "abs_1e-12") && all(e$S[i] == 0) && all(e$facteur == 2)
+  }, NA)
+  if (ok_l && all(par_chemin)) TRUE else sprintf("lignes : %s ; clés non conformes : %s", ok_l, paste(CH_MARGE[!par_chemin], collapse = ", "))
+})
+verifier("témoin (échelle nulle) : S = 0 avec a = b (référence nulle, ligne déclarée) -> accepté (identique) ; un élément S > 0 altéré de la moitié de sa borne -> « sous tolérance », plan accepté", {
+  r0 <- comparer_references(REF26, REF26)
+  id <- all(vapply(CH_MARGE, function(ch) identical(verdict(r0, ch), "identique"), NA)) && isTRUE(r0$ok) && !length(r0$echelles_invalides)
+  sous <- vapply(CH_MARGE, function(ch) {
+    j <- which(REF26$valeurs[[soeur_marge(ch)]] > 0)[1L]
+    borne <- 1e-12 * 2 * REF26$valeurs[[soeur_marge(ch)]][j]
+    r <- comparer_references(REF26, par_fichier(modifier(REF26, ch, j, REF26$valeurs[[ch]][j] + 0.5 * borne)))
+    isTRUE(attendu(r, TRUE, ch, "sous tolérance"))
+  }, NA)
+  if (id && all(sous)) TRUE else sprintf("identique : %s ; sous tolérance : %s", id, paste(CH_MARGE[!sous], collapse = ", "))
+})
+verifier("témoin (échelle nulle) : S = 0, a = 0 et b = 5e-324 (un ulp de zéro), 1e-30 ou -5e-324 -> « écart » (comparaison exacte, norme infinie), plan en échec, position et valeurs relevées ; un S > 0 altéré de la moitié de sa borne dans le même vecteur n'y change rien", {
+  res <- unlist(lapply(CH_MARGE, function(ch) lapply(c(5e-324, 1e-30, -5e-324), function(b) {
+    i <- indices_nuls(REF26, ch)[1L]
+    r <- comparer_references(REF26, par_fichier(modifier(REF26, ch, i, b)))
+    g <- r$grandeurs[r$grandeurs$chemin == ch, ]
+    isTRUE(attendu(r, FALSE, ch, "écart")) && identical(g$position, i) && is.infinite(g$ecart_absolu_max) && identical(g$echelle, 0) &&
+      !length(r$echelles_invalides)
+  })))
+  mixte <- vapply(CH_MARGE, function(ch) {
+    i <- indices_nuls(REF26, ch)[1L]; j <- which(REF26$valeurs[[soeur_marge(ch)]] > 0)[1L]
+    g <- modifier(modifier(REF26, ch, i, 5e-324), ch, j, REF26$valeurs[[ch]][j] + 0.5e-12 * 2 * REF26$valeurs[[soeur_marge(ch)]][j])
+    r <- comparer_references(REF26, par_fichier(g))
+    isTRUE(attendu(r, FALSE, ch, "écart")) && identical(r$grandeurs$position[r$grandeurs$chemin == ch], i)
+  }, NA)
+  if (all(res) && all(mixte)) TRUE else sprintf("valeurs : %d échec(s) sur %d ; mixte : %s", sum(!res), length(res), paste(CH_MARGE[!mixte], collapse = ", "))
+})
+verifier("témoin (échelle nulle) : a = 0 et b = -0 (obtenu), puis a = -0 (référence) et b = 0, puis S = -0 -> accepté (±0 confondus : identique)", {
+  r1 <- vapply(CH_MARGE, function(ch) {
+    i <- indices_nuls(REF26, ch)[1L]
+    r <- comparer_references(REF26, par_fichier(modifier(REF26, ch, i, -0)))
+    ref_m0 <- modifier(REF26, ch, i, -0)
+    r2 <- comparer_references(ref_m0, par_fichier(REF26))
+    ref_s <- modifier_soeur(REF26, ch, i, -0)
+    r3 <- comparer_references(ref_s, par_fichier(modifier(ref_s, ch, i, -0)))
+    isTRUE(attendu(r, TRUE, ch, "identique")) && isTRUE(attendu(r2, TRUE, ch, "identique")) && isTRUE(attendu(r3, TRUE, ch, "identique")) &&
+      !length(r$echelles_invalides) && !length(r2$echelles_invalides) && !length(r3$echelles_invalides) &&
+      !length(echelle_de(ch, ref_m0)$invalide) && !length(echelle_de(ch, ref_s)$invalide)
+  }, NA)
+  if (all(r1)) TRUE else paste(CH_MARGE[!r1], collapse = ", ")
+})
+verifier("témoin (échelle nulle) : S = 0 sous une valeur de référence non nulle (1e-3, puis 5e-324), ligne déclarée -> « déclaration d'échelle invalide », plan en échec, même vecteur identique, sans repli", {
+  res <- unlist(lapply(CH_MARGE, function(ch) lapply(c(1e-3, 5e-324), function(v) {
+    ref <- modifier(REF26, ch, indices_nuls(REF26, ch)[1L], v)
+    r <- comparer_references(ref, ref)
+    isTRUE(invalide_attendu(r, ch)) && any(grepl("nulle sous une valeur de référence non nulle", r$echelles_invalides, fixed = TRUE, useBytes = TRUE)) &&
+      sum(r$grandeurs$verdict == VERDICT_ECHELLE_INVALIDE) == 1L
+  })))
+  if (all(res)) TRUE else sprintf("%d échec(s) sur %d", sum(!res), length(res))
+})
+verifier("témoin (échelle nulle) : S = 0 sur une ligne non déclarée (echelle_nulle = FALSE) -> « déclaration d'échelle invalide » (les trois lignes de la marge, valeur de référence nulle ; residu_conservation_0 sous evenements nul et résidu nul) ; la même ligne déclarée l'accepte : l'admission est ligne par ligne", {
+  nd <- vapply(seq_along(CLES_MARGE_NULLE), function(k) {
+    ch <- CH_MARGE[k]; r <- comparer_references(REF26, REF26, echelles = avec_nulle(CLES_MARGE_NULLE[k], FALSE))
+    isTRUE(invalide_attendu(r, ch)) && any(grepl("non finie ou non strictement positive", r$echelles_invalides, fixed = TRUE, useBytes = TRUE))
+  }, NA)
+  ref_r0 <- modifier(modifier(REF16, CH_EVEN, 1L, 0L), CH_R0, 1L, 0)
+  inv <- comparer_references(ref_r0, ref_r0)
+  nulle_r0 <- avec_nulle(CLE_R0, TRUE)
+  ok_r0 <- comparer_references(ref_r0, ref_r0, echelles = nulle_r0)
+  # (residu_conservation_1, même échelle evenements, reste invalide : sa valeur de référence n'est pas nulle.)
+  valide_r0 <- identical(verdict(ok_r0, CH_R0), "identique") && !any(startsWith(ok_r0$echelles_invalides, paste0(CH_R0, " : ")))
+  if (all(nd) && isTRUE(invalide_attendu(inv, CH_R0)) && valide_r0) TRUE
+  else sprintf("marge : %s ; residu_conservation_0 non déclarée invalide : %s ; déclarée valide : %s", paste(nd, collapse = "/"),
+               isTRUE(invalide_attendu(inv, CH_R0)), valide_r0)
+})
+verifier("témoin (échelle nulle) : sur une ligne déclarée, S négative, NA, Inf ou NaN sous une valeur finie reste invalide (viii inchangé) ; S non finie sous une valeur non finie reste sans objet", {
+  res <- unlist(lapply(CH_MARGE, function(ch) lapply(list(-1, NA_real_, Inf, NaN, -5e-324), function(v) {
+    ref <- modifier_soeur(REF26, ch, indices_nuls(REF26, ch)[1L], v)
+    r <- comparer_references(ref, ref)
+    isTRUE(invalide_attendu(r, ch)) && any(grepl("non finie ou non strictement positive", r$echelles_invalides, fixed = TRUE, useBytes = TRUE))
+  })))
+  i <- indices_nuls(REF26, CH_MARGE[1L])[1L]
+  ref_nf <- modifier_soeur(modifier(REF26, CH_MARGE[1L], i, NaN), CH_MARGE[1L], i, NaN)
+  r_nf <- comparer_references(ref_nf, ref_nf)
+  if (all(res) && !length(echelle_de(CH_MARGE[1L], ref_nf)$invalide) && isTRUE(r_nf$ok)) TRUE
+  else sprintf("%d échec(s) sur %d ; non fini sous non fini : %s", sum(!res), length(res), !length(echelle_de(CH_MARGE[1L], ref_nf)$invalide))
+})
+verifier("témoin (échelle nulle) : forme de la déclaration -> echelle_nulle manquante (NA) ou d'un autre type (character) = défaut ; colonne absente = défaut de table (invariants de forme)", {
+  e_na <- ECHELLES_ABSOLUES; e_na$echelle_nulle[1L] <- NA
+  e_ch <- ECHELLES_ABSOLUES; e_ch$echelle_nulle <- as.character(e_ch$echelle_nulle)
+  e_sans <- ECHELLES_ABSOLUES[, setdiff(names(ECHELLES_ABSOLUES), "echelle_nulle")]
+  d_na <- defauts_forme_echelles(e_na); d_ch <- defauts_forme_echelles(e_ch); d_sans <- defauts_forme_echelles(e_sans)
+  any(grepl("echelle_nulle manquante", d_na, fixed = TRUE)) && startsWith(d_ch[1L], "table :") && startsWith(d_sans[1L], "table :") &&
+    !length(defauts_forme_echelles(ECHELLES_ABSOLUES))
 })
 verifier("témoin (impression) : grandeur jugée par la règle absolue imprimée avec S, facteur et classe ; ligne de sa classe absolue non nulle", {
   cas <- CAS_ABSOLUS[[1L]]
