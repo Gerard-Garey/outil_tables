@@ -330,10 +330,13 @@ unlink(c(d, csv_vide_213), recursive = TRUE)
 
 verifier("ordre des modules : passe sur R/ du dépôt", passe(controle("graphe_modules.R")))
 verifier("graines : passe sur l'arbre du dépôt (réemplois admis, héritage figé ; #176)", passe(controle("graines.R")))
+# Fichiers écrits en octets UTF-8 : en locale C, writeLines() d'une chaîne
+# marquée UTF-8 (les littéraux des tests le sont, analyser_fichier()) écrit le
+# texte « <U+00A0> » à la place du caractère (mesuré sous LC_ALL=C, R 4.3.3).
 modules_temoins <- function(fichiers) {
   d <- tempfile("R_temoin_")
   dir.create(d)
-  for (n in names(fichiers)) writeLines(fichiers[[n]], file.path(d, paste0(n, ".R")))
+  for (n in names(fichiers)) writeLines(enc2utf8(fichiers[[n]]), file.path(d, paste0(n, ".R")), useBytes = TRUE)
   d
 }
 for (cas in list(

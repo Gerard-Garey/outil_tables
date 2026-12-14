@@ -158,6 +158,13 @@ textes <- function(ex) {
   do.call(rbind, r)
 }
 
+# Texte en octets UTF-8, sans marque de codage (comme octets_bruts() de
+# tests/controles/locale_c.R) : les messages du contrôle, dont les guillemets
+# « » sont des octets lus en locale native, mêlent ces octets et des textes
+# lus en UTF-8 ; sous LC_ALL=C, sprintf() d'une chaîne marquée UTF-8 traduit
+# vers le natif les octets non marqués du format en « <c3><a9> » (mesuré, R 4.3.3).
+octets_bruts <- function(x) { Encoding(x) <- "unknown"; x }
+
 # Occurrences du MOTIF dans un texte : data.frame(debut, fin) (caractères).
 # Relais de refuser() appelés dans une analyse syntaxique `ex` (noms de
 # RELAIS_REFUSER).
@@ -236,8 +243,8 @@ analyser <- function(dossier, exceptions) {
                      vapply(exceptions$extrait, function(e) couverte_par(tx$texte[g], o$debut[k], o$fin[k], e), NA))
         if (length(i)) { exceptions$employee[i] <- TRUE; n_couvertes <- n_couvertes + 1L; next }
         ecarts <- c(ecarts, sprintf("%s:%d : « %s » sans « construite par l'outil », dans %s : « %s » : écrire « table unique construite par l'outil » (règle A2, M982), ou, hors champ, une ligne de table_unique_admises.csv",
-                                    f, tx$ligne[g], substr(tx$texte[g], o$debut[k], o$fin[k]), tx$fonction[g],
-                                    substr(tx$texte[g], max(1L, o$debut[k] - 40L), o$fin[k] + 40L)))
+                                    f, tx$ligne[g], octets_bruts(substr(tx$texte[g], o$debut[k], o$fin[k])), tx$fonction[g],
+                                    octets_bruts(substr(tx$texte[g], max(1L, o$debut[k] - 40L), o$fin[k] + 40L))))
       }
     }
   }
@@ -250,7 +257,7 @@ analyser <- function(dossier, exceptions) {
   }
   for (i in which(!exceptions$employee))
     ecarts <- c(ecarts, sprintf("exception périmée (aucune occurrence couverte) : %s, %s, « %s »", exceptions$fichier[i],
-                                exceptions$fonction[i], exceptions$extrait[i]))
+                                exceptions$fonction[i], octets_bruts(exceptions$extrait[i])))
   list(ecarts = ecarts, fichiers = fichiers, occurrences = n_occ, couvertes = n_couvertes)
 }
 
