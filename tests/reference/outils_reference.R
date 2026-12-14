@@ -1010,10 +1010,14 @@ CLASSES_ABSOLUES <- c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12)
 # non bornes) : marge minimale 14,3 (R25, ecart_esperance_vie_abregee), 4,31e3
 # (R26, même clé), 72,7 et 4,6e3 (ecart_esperance_vie_complete, R25 et R26),
 # 1,74e3 et 4,18e3 (facteurs/ecart, R25 et R26) ; aucun élément S = 0
-# différent. Réserve (actuary) : l'échelle `*_avant` suppose
-# |après| du même ordre que |avant| ; condition de remesure : tout plan où
-# |après| / |avant| dépasse 10 à un âge (le mode b59 imprime ce rapport sur
-# les plans nominaux). Toute modification est
+# différent. Réserve (actuary) : l'échelle `*_avant` suppose |après| du même
+# ordre que |avant|. Condition de remesure (iii) de #542, exécutable depuis
+# #553 dans tests/test_reproductibilite.R (rapports_remesure_iii(),
+# RAPPORT_REMESURE_MAXIMAL = 10) : dans toute référence lue qui porte l'une de
+# ces trois clés, un rapport |après| / |avant| supérieur à 10 en un élément où
+# « avant » est fini et strictement positif fait échouer la batterie. La règle
+# absolue est alors à remesurer (mode b59 de
+# tests/mesures/regle_absolue_permutation.R). Toute modification est
 # annotée dans l'ADR 0009, datée, avec l'avis d'actuary (point 9.3).
 ECHELLES_ABSOLUES <- data.frame(
   cle = c("lissage/resultat/segments/residu_conservation_0",
