@@ -1371,7 +1371,8 @@ MENTION_NON_DECLARE <- "non déclaré"
 # déclarés dans l'ordre canonique, ou MENTION_NON_DECLARE), mention_l111_7 et
 # mention_best_estimate_zone_fermee (logical unique chacun). Le drapeau
 # mention_l111_7 vaut TRUE si et seulement si l'usage déclaré comprend
-# « tarification » et les clés de la table finale (`cles`, NULL sans table
+# la tarification (prédicat usage_comprend_tarification() du module donnees,
+# #554) et les clés de la table finale (`cles`, NULL sans table
 # finale : FALSE) contiennent « sexe » (E3.8 amendée) ; le drapeau
 # mention_best_estimate_zone_fermee (#541 ; ADR 0020, point 11.3 ; B8 (a),
 # M965) vaut TRUE si et seulement si l'usage déclaré comprend le best
@@ -1393,7 +1394,7 @@ fiche_validite_usage <- function(vu, cles, zone_fermee = FALSE) {
        # ne lit que la présence du nom « sexe » parmi les clés de x$table
        # (`cles`), jamais les valeurs de la table ni les segments ; une table
        # unique, dont « sexe » n'est pas une clé, donne FALSE.
-       mention_l111_7 = "tarification" %in% usage && "sexe" %in% cles,
+       mention_l111_7 = usage_comprend_tarification(usage) && "sexe" %in% cles,
        mention_best_estimate_zone_fermee = usage_comprend_best_estimate(usage) && isTRUE(zone_fermee))
 }
 

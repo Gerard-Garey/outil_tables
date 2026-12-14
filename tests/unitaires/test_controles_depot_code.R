@@ -5,7 +5,7 @@
 #  Java, lecture de R/ en UTF-8, ordre des modules, unicité des graines,
 #  messages de refus, comparaisons de messages non ASCII, appels à git dans
 #  tests/mesures/ (#486), décodage de ~+~ dans les chemins de script (#515), axe
-#  temporel hors de donnees.R (#282). Première part de
+#  temporel hors de donnees.R (#282), codes d'usage hors de donnees.R (#554). Première part de
 #  l'ancien test_controles.R (#478) ; chaque script est exécuté comme en CI,
 #  dans un sous-processus Rscript, et jugé sur son code de sortie.
 #  Nature des attendus : valeurs exactes (codes de sortie, écarts relevés).
@@ -1448,3 +1448,73 @@ verifier("axe temporel hors de donnees : sous LC_ALL=C, un fichier à chaîne no
 unlink(d_, recursive = TRUE)
 unlink(axe_vide_)
 rm(axe_lancer_, axe_annotation_, axe_vide_)
+
+# --- codes d'usage hors de donnees.R (#554, garde du point 6.2 de l'ADR 0024 ; A7 de B61) ---
+# Témoins : dossier R/ forgé (modules_temoins()). Chaque témoin est éprouvé avec
+# et sans GITHUB_ACTIONS=true, posé explicitement dans le sous-processus (M832).
+usage_lancer_ <- function(d, ga, env = NULL)
+  executer_rscript(file.path(CONTROLES, "codes_usage_hors_donnees.R"), shQuote(d), env = c(paste0("GITHUB_ACTIONS=", ga), env))
+usage_annotation_ <- function(r, ga) {
+  a <- any(grepl("::error title=Codes d'usage hors de donnees.R::", r$sortie, fixed = TRUE, useBytes = TRUE))
+  if (identical(ga, "true")) a else !a
+}
+verifier("codes d'usage hors de donnees : passe sur R/ du dépôt (aucune occurrence hors donnees.R)", {
+  r_ <- controle("codes_usage_hors_donnees.R")
+  if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+  else paste(r_$sortie, collapse = " | ")
+})
+for (ga_ in c("false", "true")) {
+  # Témoin muté : un littéral exact de chacun des trois codes, en guillemets
+  # doubles, simples et en chaîne brute : échec, fichier, ligne et code cités.
+  for (cas_ in list(
+    list(nom = "tarification, guillemets doubles", code = "\"tarification\" %in% usage", motif = "« tarification »"),
+    list(nom = "best_estimate, guillemets doubles", code = "usage == \"best_estimate\"", motif = "« best_estimate »"),
+    list(nom = "provisions_comptes_sociaux, argument d'appel", code = "match.arg(u, c(\"x\", \"provisions_comptes_sociaux\"))", motif = "« provisions_comptes_sociaux »"),
+    list(nom = "guillemets simples", code = "'tarification' %in% usage", motif = "« tarification »"),
+    list(nom = "chaîne brute", code = "r\"(best_estimate)\" %in% usage", motif = "« best_estimate »")
+  )) {
+    d_ <- modules_temoins(list(rapport = c("f <- function(usage) {", paste0("  ", cas_$code), "}")))
+    r_ <- usage_lancer_(d_, ga_)
+    verifier(sprintf("codes d'usage hors de donnees : témoin muté (%s) : échec, motif cité (GITHUB_ACTIONS=%s)", cas_$nom, ga_),
+             if (isTRUE(echoue(r_, "rapport.R:2 : littéral de code d'usage")) && isTRUE(echoue(r_, cas_$motif)) &&
+                 isTRUE(echoue(r_, "1 occurrence(s) relevée(s)")) && usage_annotation_(r_, ga_)) TRUE
+             else paste(r_$sortie, collapse = " | "))
+    unlink(d_, recursive = TRUE)
+  }
+  # Témoin positif : rien de relevé (commentaire, identifiant marge_usage_best_estimate,
+  # chaîne qui contient un code parmi d'autres, appel du prédicat, donnees.R lui-même).
+  d_ <- modules_temoins(list(
+    donnees = c("USAGES_DECLARES <- c(\"best_estimate\", \"tarification\", \"provisions_comptes_sociaux\")",
+                "usage_comprend_tarification <- function(usage) \"tarification\" %in% usage"),
+    fermeture = c("# \"best_estimate\" : commentaire",
+                  "f <- function(usage) {",
+                  "  a <- \"marge_usage_best_estimate\"",
+                  "  m <- \"usage best_estimate, tarification\"",
+                  "  usage_comprend_best_estimate(usage)",
+                  "}")))
+  r_ <- usage_lancer_(d_, ga_)
+  verifier(sprintf("codes d'usage hors de donnees : témoin positif (commentaire, marge_usage_best_estimate, chaîne composée, prédicat, donnees.R) : aucun écart (GITHUB_ACTIONS=%s)", ga_),
+           if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE)) &&
+               !any(grepl("::error", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+           else paste(r_$sortie, collapse = " | "))
+  unlink(d_, recursive = TRUE)
+}
+# Contrôle vide (donnees.R seul), dossier absent, fichier qui ne s'analyse pas, locale C.
+d_ <- modules_temoins(list(donnees = "f <- function(u) \"tarification\" %in% u"))
+verifier("codes d'usage hors de donnees : dossier réduit à donnees.R : contrôle vide, échec",
+         echoue(usage_lancer_(d_, "false"), "aucun fichier R lu"))
+unlink(d_, recursive = TRUE)
+verifier("codes d'usage hors de donnees : dossier absent : échec",
+         echoue(usage_lancer_(tempfile("R_absent_"), "false"), "dossier absent"))
+d_ <- modules_temoins(list(casse = "x <- (1"))
+verifier("codes d'usage hors de donnees : fichier qui ne s'analyse pas : échec nommé (lecture impossible)",
+         echoue(usage_lancer_(d_, "false"), "casse.R : lecture impossible"))
+unlink(d_, recursive = TRUE)
+d_ <- modules_temoins(list(rapport = c("m <- \"Tête consignée : état\"", "if (\"tarification\" %in% m) 1")))
+r_ <- usage_lancer_(d_, "false", env = "LC_ALL=C")
+verifier("codes d'usage hors de donnees : sous LC_ALL=C, un fichier à chaîne non ASCII est lu et l'occurrence relevée, sans avertissement",
+         if (r_$statut == 1L && any(grepl("rapport.R:2 :", r_$sortie, fixed = TRUE, useBytes = TRUE)) &&
+             !any(grepl("Warning|Avertissement|unable to translate", r_$sortie, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
+rm(usage_lancer_, usage_annotation_)

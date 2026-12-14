@@ -1,1 +1,2 @@
 type,nom,issue,motif
+entree,fonctions-donnees:usage_comprend_tarification,#554,prédicat ajouté au module donnees ; entrée de catalogue à écrire par docwriter (règle 9)
