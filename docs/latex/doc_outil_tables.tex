@@ -23738,8 +23738,11 @@ appréciation relève de l'entreprise.~» Passages cités par le message,
 relus sur le fac-similé versé
 \code{docs/sources/joue\_2009-12-17\_L335\_directive-2009-138\_art76-77.pdf}
 (JO L~335 du 17/12/2009~; image des p.~L~335/45 et~L~335/46 relue pour
-la présente documentation le 13/12/2026), et comparés à leur
-transcription par le test M16~:
+la présente documentation le 13/12/2026), et comparés par le test M16,
+au mot près après normalisation des apostrophes (U+2019 en U+0027), au
+relevé figé de la couche texte des deux extraits versés
+(\code{tests/contre\_verification/}\allowbreak\code{releve\_couche\_texte\_joue.csv},
+issue~\#544), lu à l'exécution~:
 \reglement{Directive 2009/138/CE, article~77, paragraphe~1 (JO L~335,
 p.~L~335/45)}{La valeur des provisions techniques est égale à la somme de
 la meilleure estimation et de la marge de risque respectivement décrites
@@ -23751,7 +23754,40 @@ crédibles et des hypothèses réalistes [\ldots]}
 \noindent L'article~22 du règlement délégué (UE) 2015/35 commence à la
 p.~L~12/32 du JO L~12 du 17/01/2015
 (\code{docs/sources/joue\_2015-01-17\_L12\_rd-2015-35\_art22.pdf})~; le
-message n'en cite aucun passage. \textbf{Aucun second avertissement}~:
+message n'en cite aucun passage. \textbf{Relevé figé de la couche texte}
+(issue~\#544~; décision M964)~: le script hors CI
+\code{tests/contre\_verification/}\allowbreak\code{releve\_couche\_texte\_joue.R}
+relève, par \code{pdftotext} en mode par défaut (jamais
+\code{-layout}), une page à la fois, les onze passages cités par le code
+et par E2.16~: directive 2009/138/CE, article~76, paragraphe~4,
+article~77, paragraphe~1, et paragraphe~2, deuxième alinéa~; règlement
+délégué (UE) 2015/35, article~22, paragraphe~1 en entier (introduction,
+points~a) à~e), alinéa final) et paragraphe~2~; l'article~21, cité par
+renvoi seulement, n'est pas relevé. Règles de relevé~: lignes jointes
+par une espace, trait d'union conditionnel (U+00AD) de fin de ligne
+retiré sans espace, apostrophes laissées telles que la couche texte les
+rend (U+2019 pour la directive, U+0027 pour le règlement délégué, alors
+que l'image imprime U+2019 dans les deux pièces~: limite de la couche
+texte, consignée), espaces doubles réduites (aucune dans le relevé
+versé), numéros de paragraphe et étiquettes de point rangés en colonnes,
+hors du texte. L'en-tête consigne la version de R et de
+\code{pdftotext} (24.02.0, poppler), la date, la commande, ces règles et
+le SHA-256 de chacun des deux extraits~; tout écart (locale, empreinte,
+bornes d'un passage, folio, U+00AD restant) arrête le script. Le
+test M16 contrôle à chaque exécution le SHA-256 des deux PDF versés
+(par \code{sha256sum}, ou, à défaut, par l'implémentation en R de base
+\code{tests/contre\_verification/tables/}\allowbreak\code{sha256\_r\_base.R},
+l'outil employé étant écrit sur la sortie). Statut~: la couche texte ne
+sert qu'à la comparaison, jamais de source (règle posée par E2.26 pour
+les tables homologuées, reprise par l'en-tête du relevé~;
+section~\ref{sec:table-reference})~; le contrôle contre l'image relève
+de \code{regulatory}, qui a jugé les onze passages identiques, au mot près, à
+l'image du JO rendue à 220~dpi (bornes, folios, ponctuation,
+césure «~pru-dente~»), l'écart d'apostrophe du règlement délégué étant
+consigné (contrôle rapporté par le commit du relevé, \code{380bdc5}~;
+\emph{non remesuré} pour la présente documentation, qui a seulement
+rejoué le script~: corps du relevé identique à celui qui est versé).
+\textbf{Aucun second avertissement}~:
 sous un usage vide, aucun avertissement de la marge n'est inscrit, et ni
 «~2009/138~» ni «~2015/35~» n'apparaissent dans la section de l'étape ni
 dans les avertissements (test M15)~; c'est la mention fixe
@@ -23931,7 +23967,9 @@ somme $\sum v^k\,{}_kp_x$), $10^{-12}$ en relatif, identité exacte sous
 statuts (M14)~; avertissement \code{marge\_usage\_best\_estimate} dans
 huit cas d'usage et de neutralité, mention \code{marge\_usage} aux mêmes
 octets, \code{x\$table} et \code{etapes\$marge} indépendants de l'usage,
-rejeu (M15)~; passages cités de la directive (M16)~;
+rejeu (M15)~; passages cités de la directive, comparés au relevé figé
+de la couche texte, et SHA-256 des deux extraits versés (M16~;
+issue~\#544)~;
 \code{marge\_qx\_arrondi\_un} et son dénombrement (M17)~; rapport figé
 (M18)~; clés naturelles (M19)~; fiche et aller-retour du plan (M20)~;
 critères mécaniques~: une définition de \code{table\_finale},
