@@ -560,11 +560,11 @@ Issues : #540, #541, #543, #549. Décisions M958, M959, M965, M966. Commentaires
 3. **Noms fixés** (indicatifs au 13/12/2026) : `marge_tables`, `NOM_TABLE_APRES_MARGE`, `STATUTS_APRES_MARGE_COHERENCE`, `CLES_NATURELLES_COHERENCE`, diagnostics `apres_marge_ordre_segments_en_defaut`, `apres_marge_inversions`, `apres_marge_defauts_leves`, `apres_marge_ordre_segments_sans_objet`.
 Réserve de (c) sur `autres` : **levée** — collision inatteignable par `construire_table()`, une troisième variable de segmentation étant refusée (cas adverse M36, avis d'`actuary` : rien à traiter). Décomptes `NA` des diagnostics `apres_marge_*` inatteignables par `construire_table()` (invariant (v) de `controler_table_finale()`, mesuré par `audit`) : laissés sans garde. Constat R25 : 9 inversions aux âges 116 à 124 (q^H_x < min(1,2 q^F_x, 1)), égalité à 125 ; R26 : `sans_objet`. Précondition de `calculer_coherence_regularite()` sur les deux tables (colonnes clés, `age`, `qx`) complétée par `58675e1` (/code-review, audit), témoin M29 des deux côtés (`e177051`).
 
-**(b) Point 6.2 — #541 mis en œuvre** (`8ea868c`) : second appelant du prédicat conforme à la cinquième annotation, (a) ; aucune lecture de l'usage dans `etapes$marge` ni `x$table`. Écart relevé par l'audit (A), antérieur à B60 : `fiche_validite_usage()` lit encore le code `"tarification"` (#523) hors d'un prédicat de `donnees` ; issue proposée (v) de la fin de B60.
+**(b) Point 6.2 — #541 mis en œuvre** (`8ea868c`) : second appelant du prédicat conforme à la cinquième annotation, (a) ; aucune lecture de l'usage dans `etapes$marge` ni `x$table`. Écart relevé par l'audit (A), antérieur à B60 : `fiche_validite_usage()` lit encore le code `"tarification"` (#523) hors d'un prédicat de `donnees` ; issue proposée (v) de la fin de B60 (#554).
 
 **(c) Ligne de commentaire de M952** : entrée par `e217e1a` au-dessus de la garde d'`effet_structure_attendus_table()` (`R/fermeture.R`), reformulée sans numéros de ligne par `58675e1` ; suite de la quatrième annotation du 13/12/2026, (c), soldée.
 
-**(d) Restes** : statuts E2.20 de la colonne `etat` de la nature finale (« recopié de x$table », inexact sous la marge) et des colonnes d'état des lignes `apres_marge`, titre de la section `etape_coherence_regularite` : issues proposées (i) et (ii) de la fin de B60.
+**(d) Restes** : statuts E2.20 de la colonne `etat` de la nature finale (« recopié de x$table », inexact sous la marge) et des colonnes d'état des lignes `apres_marge`, titre de la section `etape_coherence_regularite` : issues proposées (i) et (ii) de la fin de B60 (#550, #551).
 
 **Effet sur les résultats** : aucun par la présente annotation ; ceux de #540 et #541 sont à `e217e1a`, `8ea868c` et `2ca56f6`.
 

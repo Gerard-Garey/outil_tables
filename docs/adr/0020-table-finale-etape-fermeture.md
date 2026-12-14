@@ -660,7 +660,7 @@ Issues : #541, #544. Décisions M961 à M965. Commentaires 7677320539, 767741948
 
 **(b) Lecture des critères 1 et 2 de #541** (demande (a) d'`actuary`, commentaire 7691290448 de la PR #548) : « rapport figé inchangé » et « octets changés seulement dans ce cas » se lisent **au niveau de la section `table_finale`** : par l'effet de M965, la ligne du drapeau ajoute **+162 octets à la section `validite_usage` de tous les rapports figés** ; la mention n'ajoute d'octets que sous `TRUE` (R25, R27 : +2524 au total) ; test M24.
 
-**(c) Commentaire de `fiche_validite_usage()`** corrigé par `58675e1` (audit, C4) : `usage_comprend_best_estimate()` est le seul lecteur du code `best_estimate`, non de tous les codes d'usage — le drapeau `mention_l111_7` lit encore `"tarification"` directement (#523 ; issue proposée (v) de la fin de B60 ; ADR 0024, point 6.2).
+**(c) Commentaire de `fiche_validite_usage()`** corrigé par `58675e1` (audit, C4) : `usage_comprend_best_estimate()` est le seul lecteur du code `best_estimate`, non de tous les codes d'usage — le drapeau `mention_l111_7` lit encore `"tarification"` directement (#523 ; issue proposée (v) de la fin de B60 (#554) ; ADR 0024, point 6.2).
 
 **Effet sur les résultats** : aucun par la présente annotation ; ceux de #541 sont à `8ea868c` et `2ca56f6`.
 
