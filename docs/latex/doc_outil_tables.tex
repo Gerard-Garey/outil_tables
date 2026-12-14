@@ -23520,9 +23520,15 @@ ni pour l'usage déclaré (E2.16~: «~sans refuser~»).\par}
     $k$~: «~convention de l'utilisateur, déclarée dans le plan avec sa
     provenance (provenance\_facteur), sans statut statistique~». $q$
     avant marge~: recopie exacte de la table avant marge, dont le statut
-    (étape productrice, fermeture, table unique) est celui de
-    \code{table/sorties} sous une marge neutre, et y est repris à la
-    suite du statut de la marge sous une marge non neutre. $q$ après marge~:
+    (étape productrice, fermeture~; sous la voie~A, table unique
+    construite par l'outil par combinaison des tables finales par sexe)
+    est celui de \code{table/sorties} sous une marge neutre, et y est
+    repris à la suite du statut de la marge sous une marge non neutre~;
+    sur la population regroupée (voie~B), ce statut est celui de l'étape
+    productrice et de la fermeture, la population regroupée étant décrite
+    par le statut «~table~» de \code{etapes/table\_unique/parametres}
+    (texte d'\code{actuary}, commentaire 7679273325 de la PR~\#548~;
+    issue~\#543, décision M966). $q$ après marge~:
     \textbf{transformation déterministe} de la table avant marge,
     résultat exact en arithmétique exacte, approximation numérique en
     double précision~; «~ce n'est plus une estimation de la loi de la
@@ -23544,10 +23550,12 @@ ni pour l'usage déclaré (E2.16~: «~sans refuser~»).\par}
     (\code{facteur\_marge}, \code{qx\_avant}, \code{qx\_apres},
     \code{facteurs\_esperances\_ecarts}, \code{convention\_r1}) sont
     propres à la marge depuis la décision M946~: la ligne
-    \code{facteurs\_esperances\_ecarts} ne reprend plus le texte de
-    l'étape \code{comparaison} («~estimation sans intervalle pour la
-    table d'expérience~»), faux pour des grandeurs après marge (ADR 0024,
-    seconde annotation du 13/12/2026, (b)).
+    \code{facteurs\_esperances\_ecarts} ne reprend plus le texte qu'avait
+    alors l'étape \code{comparaison} («~estimation sans intervalle pour
+    la table d'expérience~»), faux pour des grandeurs après marge (ADR 0024,
+    seconde annotation du 13/12/2026, (b))~; ce texte a depuis été
+    remplacé dans l'étape \code{comparaison} elle-même (issue~\#543~;
+    section~\ref{sec:comparaison}, «~Statuts~»).
   \item \textbf{Références}~: E2.16~; ADR 0024~; spécification
     d'\code{actuary-approfondi} (commentaire 7625841567 de
     l'issue~\#530) et son arbitrage (commentaire 7626722408)~; pour les
@@ -23783,12 +23791,14 @@ qui majore de 20~\% la seule table~F, est construit pour l'exercer~:
 ADR 0024, point~13.3)~; l'ordre est évalué sur la table avant
 marge, ce que dit la mention \code{coherence\_marge}~; une nature «~après
 marge~» de \code{coherence\_regularite} est hors de cette version.
-\textbf{Limite connue} (issue~\#543, décision M948)~: sous une marge non
-neutre, les statuts de l'étape \code{comparaison}
-(\code{STATUTS\_COMPARAISON}, ligne \code{facteurs\_esperances\_ecarts})
-décrivent encore les grandeurs de la table d'expérience comme une
-«~estimation sans intervalle~»~; le statut exact de ces grandeurs est
-celui de \code{table/sorties}, qui porte le statut après marge.\par}
+\textbf{Statuts de la comparaison sous la marge} (issue~\#543,
+décisions M948 et M966)~: les lignes \code{qx\_experience} et
+\code{facteurs\_esperances\_ecarts} de \code{STATUTS\_COMPARAISON}
+renvoient, pour la table d'expérience, au statut de la sortie \code{qx}
+de \code{table/sorties}, qui porte le statut après marge~: sous une
+marge non neutre, «~écart déclaré à l'estimation, non estimation~», et
+non plus «~estimation sans intervalle~» (section~\ref{sec:comparaison},
+«~Statuts~»).\par}
 
 \medskip
 {\sloppy\noindent
@@ -29893,10 +29903,10 @@ les tables de comparaison sont des tables de mortalité (réserve~R-d
 d'\code{actuary-approfondi}). Sous l'étape \code{marge}, la table
 d'expérience comparée est la \emph{table après marge}, que l'étape reçoit
 sans changement de son code (ADR 0024, point~1.6~; décision M916~;
-section~\ref{sec:marge})~; sous une marge non neutre, les statuts de
-l'étape (\code{STATUTS\_COMPARAISON}) disent encore ses grandeurs
-«~estimation sans intervalle~», alors que \code{table/sorties} porte le
-statut après marge~: limite connue, issue~\#543 (décision M948). La fonction d'étape
+section~\ref{sec:marge})~; les statuts de l'étape
+(\code{STATUTS\_COMPARAISON}) renvoient, pour ses grandeurs, au statut
+de la sortie \code{qx} de \code{table/sorties}, qui porte le statut
+après marge (issue~\#543~; «~Statuts~», ci-dessous). La fonction d'étape
 \code{calculer\_comparaison()} reçoit la table finale en valeur, lue par
 ses noms (\code{cles}, \code{valeurs}, \code{zone\_fermee}), sans
 supposer \code{sexe} parmi ses clés, les tables de comparaison par clé,
@@ -30377,16 +30387,34 @@ ADR 0023, point~8.1, M885~; section~\ref{sec:rapport-fige}).\par}
 \medskip
 \noindent
 {\sloppy\textbf{Statuts} (E2.20~; \code{STATUTS\_COMPARAISON}~; ADR 0023,
-point~11~; réserve~R-c d'\code{actuary-approfondi}). $q$ de
+point~11, et annotation du 13/12/2026, (c)~; réserve~R-c
+d'\code{actuary-approfondi}~; textes de \code{qx\_experience} et de
+\code{facteurs\_esperances\_ecarts} d'\code{actuary}, commentaire
+7679273325 de la PR~\#548, issue~\#543, décision M966). $q$ de
 comparaison~: copie, ou copie à l'âge $x + d(x)$, des $q_x$ de la table
 citée, sans calcul (transformation exacte), au statut de la table
-citée~; $q$ d'expérience~: ceux de \code{x\$table}, avec leur statut
-(étape productrice, fermeture)~; facteurs, espérances et écarts~: somme
-finie, résultat exact en arithmétique exacte, approximation numérique en
-double précision, qui hérite du statut des $q_x$ (estimation sans
-intervalle pour la table d'expérience), la convention \code{continu} et
-$\mathring e_x$ reposant sur la force constante sur chaque âge entier,
-hypothèse et non estimation~; convention~R1~: convention de l'outil, non
+citée~; $q$ d'expérience~: copie des $q_x$ de \code{x\$table}, sans
+calcul, au statut de la sortie \code{qx} de \code{x\$table}
+(\code{table/sorties}~: étape productrice, fermeture, table unique
+construite par l'outil par combinaison des tables finales par sexe
+(voie~A), marge)~; sous une table unique construite par l'outil sur la
+population regroupée (voie~B), \code{table/sorties} porte le statut de
+l'étape productrice et de la fermeture, la population regroupée étant
+décrite par le statut «~table~» de
+\code{etapes/table\_unique/parametres}~; facteurs, espérances et
+écarts~: somme finie, résultat exact en arithmétique exacte,
+approximation numérique en double précision, qui hérite du statut des
+$q_x$ sommés~: pour la table d'expérience, celui de la sortie \code{qx}
+de \code{x\$table} (sous une marge non neutre, écart déclaré à
+l'estimation, non estimation~; sous la voie~A, pondération
+conventionnelle déclarée~; sur la population regroupée (voie~B), aucune
+pondération déclarée, la table embarquant la structure par sexe du
+portefeuille observé), pour une table de comparaison, celui de son $q$
+de comparaison, et de la lecture fermée sous celle-ci~; écarts et
+rapports~: différence et rapport de deux grandeurs de ces statuts, aucun
+intervalle~; la convention \code{continu} et $\mathring e_x$ reposent
+sur la force constante sur chaque âge entier, hypothèse et non
+estimation~; convention~R1~: convention de l'outil, non
 estimation~; ordre des $q_x$~: condition suffisante (résultat exact) de
 l'inégalité des facteurs à tout taux et à tout âge d'entrée de la
 génération, non nécessaire aux taux déclarés, l'état au dernier âge à
@@ -30943,7 +30971,10 @@ non la table reçue~; transformation déterministe des $q_x$ imprimés et
 des paramètres déclarés, résultat exact en arithmétique exacte,
 approximation numérique en double précision, sans estimation. Les textes
 de statut de l'étape sont ceux de l'ADR 0023, point~11, visés
-par \code{actuary}, rendus par \code{STATUTS\_COMPARAISON}, complétés
+par \code{actuary}, ceux de \code{qx\_experience} et de
+\code{facteurs\_esperances\_ecarts} remplacés par l'issue~\#543 (même
+ADR, annotation du 13/12/2026, (c)), rendus par
+\code{STATUTS\_COMPARAISON}, complétés
 de la ligne \code{lecture\_fermee} (\code{STATUT\_LECTURE\_FERMEE}~;
 ADR 0024, point~16)
 (section~\ref{sec:comparaison}, «~Statuts~»).\par}
