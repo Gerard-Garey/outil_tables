@@ -3660,9 +3660,10 @@ grandeur avant marge de la même ligne (\code{esperance\_vie\_abregee\_avant},
 \code{esperance\_vie\_complete\_avant}, \code{facteur\_avant}), facteur~2,
 classe \code{abs\_1e-12}. Ces échelles valent~0 au dernier âge d'une
 table fermée ($q_\omega = 1$ conservé exactement par la marge, donc
-espérance et facteur nuls à~$\omega$ avant comme après~; aussi à
-$\omega$ pour \code{facteur\_avant} sous la convention \code{echu}), où
-l'écart est nul lui aussi~: ce sont les seules lignes où
+espérances abrégée et complète nulles à~$\omega$ avant comme après,
+et facteur nul à~$\omega$ sous les conventions \code{echu} et
+\code{continu}~; sous \code{a\_echoir}, le facteur vaut~1 à~$\omega$,
+premier paiement, et l'échelle n'y est pas nulle), où l'écart est nul lui aussi~: ce sont les seules lignes où
 \code{echelle\_nulle} est vraie, et la comparaison y est exacte
 (ci-dessus). \emph{Mesure} (mode \code{b59} du script hors CI
 \code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R},
@@ -3687,9 +3688,14 @@ absolue ne les juge plus au bit près~: un $|b| \le 2 \cdot 10^{-12}
 \code{table\_finale} de \code{fermeture/resultat/sensibilite/ecart}
 (ci-dessus). L'identité n'est pas gardée par la tolérance, mais par les
 tests unitaires M1 (copie de $q$ à $k = 1$) et M7 (marge neutre~: les
-trois écarts \code{identical()} à~0), et par l'invariant~(m-viii) de
+trois écarts \code{identical()} à~0)~; pour une table de facteur~1
+sous une marge non neutre (table~H de R25), par M1 seul, les écarts
+étant formés par la même fonction sur des $q$ identiques
+(\emph{constat de mesure}~: écarts de la table~H de R25
+\code{identical()} à~0)~; et par l'invariant~(m-viii) de
 \code{controler\_table\_apres\_marge()}, qui exige, sous une marge
-neutre, \code{x\$table} \code{identical()} à la table avant marge
+neutre, les six premiers éléments de \code{x\$table}
+\code{identical()} à ceux de la table avant marge
 (section~\ref{sec:marge}). Les trois clés gardent leur classe relative
 $10^{-12}$ dans \code{TOLERANCES}, pour la complétude seulement.
 Témoins de la batterie~: $S = 0$ avec $a = b$ accepté, $a = 0$ et $b$ à
@@ -29187,7 +29193,7 @@ exacte. Sous des
 \textbf{facteurs différents}, une inversion est possible~: sous R25
 ($k_H = 1$, $k_F = 1{,}2$, échelle \code{qx}), neuf inversions créées,
 aux âges 116 à~124, toutes en zone fermée (âges à l'état
-\code{extrapolee} des deux tables), où $q^H_x < 1{,}2\,q^F_x$, et une
+\code{extrapolee} des deux tables), où $q^H_x < \min(1{,}2\,q^F_x, 1)$, et une
 égalité à l'âge~125, $\omega_H$, où $q^H = 1$ (\code{fin\_de\_table}) et
 $q^F$ est porté à~1~; aucun défaut levé, et aucun défaut de la nature
 \code{finale}, avant marge (\emph{constat de mesure}, sur la plateforme
@@ -35097,13 +35103,17 @@ citations de l'article~22, et des accolades (dans l'écriture en texte
 brut de $l_\omega/l_{x_r}$), qui le rendent non citable sous la règle du
 contrôle~7 de la concordance (\code{docs/latex/CONVENTIONS.md},
 §~3.5, «~Limites~»), et il est épinglé par son MD5 dans le test~M25 de
-\code{tests/unitaires/test\_marge.R}. Il dit, dans cet ordre~: que les
+\code{tests/unitaires/test\_marge.R}. Il dit, dans cet ordre~: en
+une phrase d'en-tête, que la table finale porte une zone fermée et que
+l'usage déclaré comprend le best estimate, en renvoyant au champ
+\code{fiche/}\allowbreak\code{validite\_usage/}\allowbreak\code{usage\_declare}~; que les
 valeurs de la zone fermée reposent sur des hypothèses de construction
 et ne sont pas des estimations directes de l'observation, en nommant
 ces hypothèses et l'élément qui les restitue (méthode de fermeture,
 plage d'ajustement, âge de fin de table $\omega$ et sa provenance,
-\code{table/zone\_fermee}~; sous la procédure de type Coale-Kisker, âge
-terminal, force terminale et sa provenance, fenêtre de la pente,
+\code{table/zone\_fermee}~; sous la procédure de type Coale-Kisker, sans
+plage d'ajustement, âge terminal, force terminale et sa provenance,
+fenêtre de la pente,
 \code{etapes/fermeture}~; sous une marge non neutre, le facteur de marge
 et l'échelle, \code{table/marge})~; puis cite le règlement délégué (UE)
 2015/35, article~22, paragraphe~1~: la phrase introductive et les
