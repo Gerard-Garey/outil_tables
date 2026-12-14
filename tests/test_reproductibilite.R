@@ -1454,8 +1454,9 @@ verifier("témoin (vi) : ECHELLES_ABSOLUES amputée d'une des quatre lignes des 
   hors_marge <- { x <- e; x$echelle_nulle[x$cle == CLES_ECHELLES_ATTENDUES[1L]] <- TRUE; is.character(defaut_vi(x)) }
   retirees <- vapply(CLES_ECHELLES_ATTENDUES[14:16], function(k) { x <- e; x$echelle_nulle[x$cle == k] <- FALSE; is.character(defaut_vi(x)) }, NA)
   if (all(amputees) && all(changes) && hors_marge && all(retirees)) TRUE else
-    sprintf("défaut non relevé : %s", paste(c(names(amputees)[!amputees], paste(names(changes)[!changes], "(facteur 1)"),
-                                              if (!hors_marge) "echelle_nulle TRUE hors marge", paste(CLES_ECHELLES_ATTENDUES[14:16][!retirees], "(echelle_nulle FALSE)")), collapse = ", "))
+    sprintf("défaut non relevé : %s", paste(c(names(amputees)[!amputees], sprintf("%s (facteur 1)", names(changes)[!changes]),
+                                              if (!hors_marge) "echelle_nulle TRUE hors marge",
+                                              sprintf("%s (echelle_nulle FALSE)", CLES_ECHELLES_ATTENDUES[14:16][!retirees])), collapse = ", "))
 })
 verifier("ECHELLES_ABSOLUES : (b) 5, échelles valides du côté de la référence dans chaque fichier commité qui porte un chemin couvert (aucune déclaration d'échelle invalide)", {
   inv <- unlist(lapply(names(REFERENCES_LUES), function(id) {
@@ -1687,10 +1688,11 @@ for (p in plans_reference()) {
   # l'usage déclaré comprend best_estimate, tous deux à table finale fermée ;
   # FALSE ailleurs) ; la référence ne porte pas le rapport : la mention de la
   # section table_finale est exigée ici, une fois sous le drapeau TRUE lu dans
-  # la référence commitée, absente sous FALSE (garde recâblée sur la référence
-  # à la clôture de la transition, étape (R) de B60).
+  # la référence commitée (REFERENCES_LUES, lue une fois en tête de batterie),
+  # absente sous FALSE (garde recâblée sur la référence à la clôture de la
+  # transition, étape (R) de B60).
   verifier(sprintf("%s : mention zone_fermee_best_estimate du rapport figé (#541) : une fois sous le drapeau TRUE de la référence (R25, R27 ; zone fermée présente), absente sous FALSE", id), {
-    attendu <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs[["fiche/validite_usage/mention_best_estimate_zone_fermee"]]
+    attendu <- REFERENCES_LUES[[id]]$valeurs[["fiche/validite_usage/mention_best_estimate_zone_fermee"]]
     l <- strsplit(rawToChar(o_rapport), "\n", fixed = TRUE)[[1L]]
     Encoding(l) <- "UTF-8"
     m <- paste0("<p>", tablexp:::echapper_html(tablexp:::MENTIONS_RAPPORT[["zone_fermee_best_estimate"]]), "</p>")

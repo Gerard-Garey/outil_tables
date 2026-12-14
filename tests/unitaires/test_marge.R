@@ -873,9 +873,23 @@ verifier("M28 T6 (valeur calculée à la main) états mélangés par âge (M956)
             etats = identical(d$etat_superieure, eh) && identical(d$etat_inferieure, ef),
             q = identical(d$g_superieure, qh) && identical(d$g_inferieure, qf * 1.1) && identical(d$age, 60:63)))
 })
-verifier("M29 (erreur de programmation) tables avant et après marge aux âges différents : arrêt préfixé (mutation : contrôle des clés retiré)", {
-  e <- erreur_de(cm(table_hf(c(0.1, 0.2), c(0.05, 0.1)), table_hf(c(0.1, 0.2), c(0.05, 0.1), ages = 61:62)))
-  !is.null(e) && grepl("calculer_coherence_regularite() : tables avant et apr", conditionMessage(e), fixed = TRUE)
+verifier("M29 (erreur de programmation) tables avant et après marge aux âges différents, table après marge ou table avant marge sans colonne age ou sans colonne qx, valeurs NULL : arrêt préfixé dans chaque cas (mutation : contrôle des clés retiré ; présence des colonnes testée sur un seul des deux côtés, ou après le sous-ensemble)", {
+  av <- table_hf(c(0.1, 0.2), c(0.05, 0.1))
+  sans <- function(col) { x <- av; x$valeurs[[col]] <- NULL; x }
+  # Table de travail tirée de la table intacte (cm() la tire de la table avant marge).
+  appel <- function(avant, apres) {
+    tc <- av$valeurs[c("sexe", "age", "qx")]
+    tablexp:::calculer_coherence_regularite(tc, list(), "sexe", as.double(range(tc$age)), 1, "sexe", "H", "F",
+                                            "dernier_anniversaire", marge_tables = list(avant = avant, apres = apres))
+  }
+  cas <- list(ages = list(av, table_hf(c(0.1, 0.2), c(0.05, 0.1), ages = 61:62)), sans_age = list(av, sans("age")),
+              sans_qx = list(av, sans("qx")), valeurs_nulles = list(av, list(cles = av$cles, valeurs = NULL)),
+              avant_sans_age = list(sans("age"), av), avant_sans_qx = list(sans("qx"), av))
+  ok <- vapply(cas, function(k) {
+    e <- erreur_de(appel(k[[1L]], k[[2L]]))
+    !is.null(e) && grepl("calculer_coherence_regularite() : tables avant et apr", conditionMessage(e), fixed = TRUE)
+  }, NA)
+  if (all(ok)) TRUE else sprintf("arrêt non préfixé : %s", paste(names(ok)[!ok], collapse = ", "))
 })
 
 XC0 <- construire(plan_m(marge = NULL, coherence = COH_HF))

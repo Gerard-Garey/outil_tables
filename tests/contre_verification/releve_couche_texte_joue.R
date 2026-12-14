@@ -8,9 +8,11 @@
 #  HORS CI ET HORS BATTERIE : lancé à la main, depuis la racine du dépôt, sur
 #  un poste muni de pdftotext (poppler) ; la CI n'a pas cet outil et lit le
 #  relevé versé (tests/contre_verification/releve_couche_texte_joue.csv), après
-#  avoir contrôlé en R base l'empreinte des deux PDF. La couche texte ne sert
-#  qu'à la comparaison (E2.26) : elle n'est pas une source ; la lecture de
-#  référence est l'image du fac-similé (pdftoppm), contrôlée par regulatory.
+#  avoir contrôlé l'empreinte des deux PDF par sha256sum, repli en R base en
+#  son absence (M16 de tests/unitaires/test_marge.R, sha256_joue()). La couche
+#  texte ne sert qu'à la comparaison (E2.26) : elle n'est pas une source ; la
+#  lecture de référence est l'image du fac-similé (pdftoppm), contrôlée par
+#  regulatory.
 #
 #  Pièces (docs/sources/, SHA-256 contrôlés en R base avant lecture ; ce sont
 #  ceux de docs/sources/README.md) :
