@@ -62,7 +62,9 @@
 #    3.1), valeurs élément par élément (point 3.3 ; seconde annotation, (c)) ;
 #    un double sans classe est un échec (point 3.4) ; éléments couverts par
 #    ECHELLES_ABSOLUES jugés par la règle absolue |a - b| <= tau x facteur x S
-#    (S lue côté référence ; déclaration invalide : échec, jamais de repli),
+#    (S lue côté référence ; déclaration invalide : échec, jamais de repli ;
+#    S = 0 admise, sous une référence nulle et comparaison exacte, aux seules
+#    lignes à `echelle_nulle` ; #542),
 #    et, si `constats` (chemins du plan, passés par la batterie seule en
 #    régime de constat) n'est pas vide, requalification en « constat hors
 #    plateforme de référence » sous condition de cause (ADR 0009, annotation
@@ -895,17 +897,26 @@ TOLERANCES <- c(
   "marge/resultat/tables/survie_zone_avant" = 1e-3, "marge/resultat/tables/survie_zone_apres" = 1e-3,
   "marge/resultat/tables/survie_porte_a_un_avant" = 1e-3,
   "marge/resultat/tables/survie_porte_a_un_apres" = 1e-3,
-  # 1e-12, règle relative : écarts après - avant (espérances, facteurs).
-  # Règle absolue a priori (abs_1e-12, facteur 2, échelle soeur ; précédent
-  # comparaison/resultat/ecarts/ecart) non déclarable : l'échelle soeur
-  # (esperance_vie_abregee_avant, esperance_vie_complete_avant,
-  # facteur_avant) vaut 0 au dernier âge d'une table fermée (et facteur_avant
-  # sous « echu »), invariant (viii) d'echelle_de() ; aucune ligne dans
-  # ECHELLES_ABSOLUES. Écart relatif maximal 3,98e-14 sous permutation, 1,9e-14
-  # sous perturbation de k != 1 (marge 25) ; écarts exactement nuls sous
-  # marge neutre (k = 1 sur q : q_apres = q_avant au bit près, constaté sous
-  # R25), des deux côtés ; k = 1 + 1 ulp les rend non nuls (changement de
-  # modèle, exclu de la mesure). Classe : constat de mesure (hors plateforme
+  # 1e-12 : écarts après - avant (espérances, facteurs), jugés par la règle
+  # absolue d'ECHELLES_ABSOLUES (abs_1e-12, facteur 2, échelle soeur ;
+  # précédent comparaison/resultat/ecarts/ecart), qui admet l'échelle nulle
+  # sur ces trois lignes (#542 ; l'échelle soeur esperance_vie_abregee_avant,
+  # esperance_vie_complete_avant, facteur_avant vaut 0 au dernier âge d'une
+  # table fermée, et facteur_avant sous « echu ») ; la classe relative ci-dessous
+  # ne sert plus qu'à la complétude (point 3.4), jamais de repli pour un
+  # élément couvert. Historique de la classe relative (704c888, règle
+  # relative faute de ligne déclarable) : écart relatif maximal 3,98e-14 sous
+  # permutation, 1,9e-14 sous perturbation de k != 1 (marge 25). Sous une
+  # table à k = 1, l'écart est nul par construction (appliquer_marge() rend
+  # qx sans calcul, puis grandeurs_marge() s'applique au même vecteur avant
+  # et après ; R25 table H, R27 entière) ; la règle absolue ne le juge plus
+  # au bit près : |b| <= 2e-12 x S y est « sous tolérance » (effet en bandes,
+  # comme à M671 pour sensibilite/ecart). L'identité est gardée par les tests
+  # unitaires M1 (appliquer_marge(), k = 1 : qx identical()) et M7 T2 (marge
+  # neutre : écarts nuls) de tests/unitaires/test_marge.R et par l'invariant
+  # (m-viii) de controler_table_apres_marge(), non par cette tolérance ; k = 1
+  # + 1 ulp les rend non nuls (changement de modèle, exclu de la mesure).
+  # Classe : constat de mesure (hors plateforme
   # de référence) sur R21 et R25 à R27, pas une borne (ADR 0009, annotation
   # du 13/12/2026, (e)). Un plan est remesuré (mode b59, comme ci-dessus)
   # avant la création de sa
@@ -913,9 +924,8 @@ TOLERANCES <- c(
   # (échelle, k) mesurés, (qx, 1,2) et (intensite, 0,9), et de leurs voisins
   # à 1 ulp ; un k = 1 +- quelques ulp n'est pas mesuré ; (ii) ou si la
   # condition sur q' des espérances après la marge est remplie (1 - q' <
-  # 2,9e-3 à un âge où q' != q). Piste ouverte (ADR 0009, annotation du
-  # 13/12/2026, (f) ; #542) : règle absolue admettant une échelle nulle si
-  # la comparaison est exacte aux éléments où S = 0.
+  # 2,9e-3 à un âge où q' != q) ; (iii) ou si |après| / |avant| dépasse 10 à
+  # un âge (réserve d'actuary sur l'échelle `*_avant`, #542).
   "marge/resultat/valeurs_marge/ecart_esperance_vie_abregee" = 1e-12,
   "marge/resultat/valeurs_marge/ecart_esperance_vie_complete" = 1e-12,
   "marge/resultat/facteurs/ecart" = 1e-12)
@@ -981,7 +991,29 @@ CLASSES_ABSOLUES <- c("abs_1e-10" = 1e-10, "abs_1e-12" = 1e-12)
 # vingt-trois permutations : marges 210 et 217 (ecarts/ecart, R23 et R24), 22
 # et 22,1 (qx/ecart) ; lignes ajoutées au commit de création de R23 et R24
 # (exécution 48684220799, sur 408f725, le 11/12/2026, visa du mainteneur ;
-# précédent a65b850). Toute modification est
+# précédent a65b850). Écarts « après - avant » de la marge (#542 ; R25, R26,
+# R27) : marge/resultat/valeurs_marge/ecart_esperance_vie_abregee et
+# ecart_esperance_vie_complete (échelles soeurs esperance_vie_abregee_avant et
+# esperance_vie_complete_avant) et marge/resultat/facteurs/ecart (échelle
+# facteur_avant), facteur 2, abs_1e-12, même forme que ecarts/ecart. Ces trois
+# lignes seules portent `echelle_nulle` = TRUE : l'échelle soeur est nulle au
+# dernier âge d'une table fermée (facteur_avant aussi sous la convention
+# « echu »), où l'écart l'est aussi (q_omega = 1 conservé exactement) ; S = 0
+# y est admise là où la valeur de référence est nulle (±0 confondus), et la
+# comparaison y est exacte (|a - b| <= tau x facteur x 0 : norme infinie dès
+# que a != b, aucun repli). Partout ailleurs, S = 0 reste une déclaration
+# invalide (invariant (viii) d'echelle_de(), non amendé en général : décision
+# B3 (a) du mainteneur, M960 ; annotation du 13/12/2026 de l'ADR 0009 ; avis
+# d'actuary-approfondi, commentaire 7677419694 de #542). Marges (mode b59 de
+# tests/mesures/regle_absolue_permutation.R, vingt-trois permutations et
+# perturbations à 1 ulp, hors plateforme de référence : constats de mesure,
+# non bornes) : marge minimale 14,3 (R25, ecart_esperance_vie_abregee), 4,31e3
+# (R26, même clé), 72,7 et 4,6e3 (ecart_esperance_vie_complete, R25 et R26),
+# 1,74e3 et 4,18e3 (facteurs/ecart, R25 et R26) ; aucun élément S = 0
+# différent. Réserve (actuary) : l'échelle `*_avant` suppose
+# |après| du même ordre que |avant| ; condition de remesure : tout plan où
+# |après| / |avant| dépasse 10 à un âge (le mode b59 imprime ce rapport sur
+# les plans nominaux). Toute modification est
 # annotée dans l'ADR 0009, datée, avec l'avis d'actuary (point 9.3).
 ECHELLES_ABSOLUES <- data.frame(
   cle = c("lissage/resultat/segments/residu_conservation_0",
@@ -996,14 +1028,20 @@ ECHELLES_ABSOLUES <- data.frame(
           "validation/resultat/cellules/fluctuation_inf_asymptotique",
           "fermeture/resultat/sensibilite/ecart",
           "comparaison/resultat/ecarts/ecart",
-          "comparaison/resultat/qx/ecart"),
-  selection = c(NA, NA, "statistique=smr;grandeur=ecart", NA, NA, NA, NA, NA, NA, NA, NA, NA, NA),
+          "comparaison/resultat/qx/ecart",
+          "marge/resultat/valeurs_marge/ecart_esperance_vie_abregee",
+          "marge/resultat/valeurs_marge/ecart_esperance_vie_complete",
+          "marge/resultat/facteurs/ecart"),
+  selection = c(NA, NA, "statistique=smr;grandeur=ecart", rep(NA, 13L)),
   echelle = c("evenements", "evenements", "statistique=smr;grandeur=observes", "qx", "qx", "g_superieure",
               "attendus", "attendus", "attendus", "fluctuation_sup_asymptotique", "valeur_table_finale",
-              "facteur_experience", "qx_experience"),
-  facteur = c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2),
+              "facteur_experience", "qx_experience",
+              "esperance_vie_abregee_avant", "esperance_vie_complete_avant", "facteur_avant"),
+  facteur = c(1, 120, 1, 2, 4, 2, 1, 6, 6, 1, 2, 2, 2, 2, 2, 2),
   classe = c("abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12", "abs_1e-12", "abs_1e-12",
-             "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12", "abs_1e-12", "abs_1e-12"),
+             "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-10", "abs_1e-12", "abs_1e-12", "abs_1e-12",
+             "abs_1e-12", "abs_1e-12", "abs_1e-12"),
+  echelle_nulle = c(rep(FALSE, 13L), rep(TRUE, 3L)),
   stringsAsFactors = FALSE)
 # Invariant (x) : le facteur 120 de la clé CLE_MOMENT_AGE n'est une borne que
 # si la plage d'âges du lissage (CHEMIN_PLAGE_LISSAGE, lue dans la référence)
@@ -2213,16 +2251,20 @@ nom_colonne_valide <- function(x) is.character(x) && length(x) == 1L && !is.na(x
 # Défauts de forme d'une table de déclarations (invariants (ii) à (iv) ; la
 # couverture (v) et l'appartenance à TOLERANCES (i) sont contrôlées par la
 # batterie, qui connaît les fichiers) ; character(0) si la table est conforme.
+# `echelle_nulle` (logical, ni NA) : admission d'une échelle nulle, ligne par
+# ligne, là où la valeur de référence est elle-même nulle (invariant (viii),
+# annotation du 13/12/2026, B3 (a) ; #542).
 defauts_forme_echelles <- function(echelles, classes = CLASSES_ABSOLUES) {
   colonnes <- c(cle = "character", selection = "character", echelle = "character", facteur = "double",
-                classe = "character")
+                classe = "character", echelle_nulle = "logical")
   if (!is.data.frame(echelles) || !identical(names(echelles), names(colonnes)) ||
       !identical(vapply(echelles, typeof, ""), colonnes))
-    return("table : data.frame de colonnes cle, selection, echelle, classe (character) et facteur (double) exigé, dans cet ordre")
+    return("table : data.frame de colonnes cle, selection, echelle, classe (character), facteur (double) et echelle_nulle (logical) exigé, dans cet ordre")
   d <- character(0)
   for (i in seq_len(nrow(echelles))) {
     e <- echelles[i, ]; n <- sprintf("ligne %d (%s)", i, e$cle)
     if (is.na(e$cle) || !nzchar(e$cle)) d <- c(d, paste(n, ": cle vide"))
+    if (is.na(e$echelle_nulle)) d <- c(d, paste(n, ": echelle_nulle manquante (viii)"))
     if (!(e$classe %in% names(classes))) d <- c(d, sprintf("%s : classe %s inconnue (ii)", n, e$classe))
     if (!is.finite(e$facteur) || e$facteur <= 0) d <- c(d, sprintf("%s : facteur %s non fini ou non strictement positif (iii)", n, format(e$facteur)))
     if (is.na(e$selection)) {
@@ -2339,8 +2381,19 @@ echelle_de <- function(chemin, reference, echelles = ECHELLES_ABSOLUES, classes 
     if (any(r$couvert[i])) { invalide(sprintf("élément couvert par deux déclarations (%s)", e$cle)); next }
     Si <- if (length(S) == 1L) rep(S, length(i)) else S[i]
     a_finie <- is.finite(a[i])
-    if (any(a_finie & !(is.finite(Si) & Si > 0))) {
+    # (viii) : S finie et strictement positive pour tout élément couvert de
+    # valeur finie ; seule exception, une ligne qui déclare `echelle_nulle`
+    # (annotation du 13/12/2026, B3 (a) ; #542) admet S = 0 (±0 confondus)
+    # là où la valeur de référence est nulle (±0 confondus) ; la comparaison y
+    # est alors exacte (|a - b| <= 0). S nulle ailleurs, négative ou non
+    # finie : déclaration invalide, jamais de repli.
+    nulle_admise <- isTRUE(e$echelle_nulle)
+    mauvaise <- a_finie & !(is.finite(Si) & (Si > 0 | (nulle_admise & Si == 0)))
+    if (any(mauvaise)) {
       invalide(sprintf("échelle %s non finie ou non strictement positive pour un élément couvert de valeur finie (viii)", etiquette)); next
+    }
+    if (any(a_finie & !is.na(Si) & Si == 0 & a[i] != 0)) {
+      invalide(sprintf("échelle %s nulle sous une valeur de référence non nulle, y compris sur une ligne qui admet l'échelle nulle (viii)", etiquette)); next
     }
     if (cle_couvre(CLE_MOMENT_AGE, chemin)) {
       p <- reference$valeurs[[CHEMIN_PLAGE_LISSAGE]]
@@ -2484,6 +2537,9 @@ comparer_references <- function(reference, obtenu, tolerances = TOLERANCES, eche
     # Éléments couverts : |a - b| <= tau x facteur x S_i, quels que soient les
     # signes et la présence d'un zéro ; la classe relative n'est jamais un
     # repli. Éléments non couverts : règle relative 3.3, inchangée.
+    # S = 0 (ligne qui admet l'échelle nulle, sous une référence nulle) :
+    # |a - b| / 0 = Inf dès que a != b, donc « écart » ; a = b (±0
+    # confondus) est déjà « identique » ci-dessus.
     dc <- diff[couvert[diff]]; dr <- diff[!couvert[diff]]
     rel <- if (t_r == "double" && length(dr))
       abs(va[dr] - vb[dr]) / pmax(abs(va[dr]), abs(vb[dr])) else numeric(0)

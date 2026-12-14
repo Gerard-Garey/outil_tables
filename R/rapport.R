@@ -94,7 +94,10 @@
 # confondrait avec « non déclaré » (point 4.4). Le champ decalages_age (#524)
 # entre dans la même version 7, qui numérote l'état fusionné de B58 (ADR
 # 0011, annotation du 10/12/2026, (b) ; M880).
-VERSION_FICHE <- 7L
+# Fiche 8 : drapeau mention_best_estimate_zone_fermee de validite_usage,
+# toujours présent (ADR 0020, point 11.3 ; décision B8 (a) du mainteneur du
+# 13/12/2026, M965 ; #541) ; une fiche 7 est refusée au rejeu.
+VERSION_FICHE <- 8L
 # Versions de fiche admises au rejeu outillé (rejouer_fiche(), ADR 0012,
 # point 3.5 ; #86) : la version courante seule ; ici, et non dans
 # R/construire_table.R, évalué avant ce fichier. Élargir demande, version par
@@ -1287,11 +1290,15 @@ bibliotheque_c <- function(versions = extSoftVersion()) {
 # controler_tables_reference() (ADR 0015, point 3.1). `cles_table` : clés de la
 # table finale (x$table$cles), NULL sans table finale ; lues pour le seul
 # drapeau mention_l111_7 de validite_usage (fiche_validite_usage()).
+# `zone_fermee` : TRUE si et seulement si la table finale porte une zone
+# fermée (x$table$zone_fermee non NULL), évalué par l'orchestration ; lu pour
+# le seul drapeau mention_best_estimate_zone_fermee de validite_usage (#541).
 # `decalages_age` : valeur du champ de même nom (ADR 0023, point 4.2 ; #524),
 # NULL ou liste par nom triée formée par fiche_decalages() (module
 # construire_table), toujours présent.
 assembler_fiche <- function(roles, plan, recette, etapes, avertissements, empreintes, provenance,
-                            tables_reference = NULL, cles_table = NULL, decalages_age = NULL) {
+                            tables_reference = NULL, cles_table = NULL, decalages_age = NULL,
+                            zone_fermee = FALSE) {
   pd <- etapes[["donnees"]][["parametres"]]
   pe <- etapes[["exposition"]][["parametres"]]
   unite <- pd$unite_observation
@@ -1303,7 +1310,7 @@ assembler_fiche <- function(roles, plan, recette, etapes, avertissements, emprei
                       lapack = La_library(), bibliotheque_c = bibliotheque_c()),
     roles = roles[order(match(names(roles), CATALOGUE_ROLES$role))],
     plan = plan,
-    validite_usage = fiche_validite_usage(plan[["validite_usage"]], cles_table),
+    validite_usage = fiche_validite_usage(plan[["validite_usage"]], cles_table, zone_fermee),
     transition_code = pd$transition,
     fin_effective = pd$fin_effective,
     unite_observation = unite,
@@ -1358,18 +1365,24 @@ MENTION_NON_DECLARE <- "non déclaré"
 
 # Champ fiche$validite_usage (E3.8 ; ADR 0023, point 4.1 ; M885 ; #523) :
 # restitution du bloc validite_usage du plan canonique (`vu`, contrôlé par
-# valider_plan()), toujours présente, liste de quatre éléments dans cet
+# valider_plan()), toujours présente, liste de cinq éléments dans cet
 # ordre : date_certification et echeance_validite (chaîne unique : la date en
 # ISO 8601 par texte_date(), ou MENTION_NON_DECLARE), usage_declare (codes
-# déclarés dans l'ordre canonique, ou MENTION_NON_DECLARE), mention_l111_7
-# (logical unique). Le drapeau vaut TRUE si et seulement si l'usage déclaré
-# comprend « tarification » et les clés de la table finale (`cles`, NULL sans
-# table finale : FALSE) contiennent « sexe » (E3.8 amendée) ; il est évalué
-# ici, une fois : le rapport figé et l'application le lisent, sans rien
-# évaluer (ADR 0012, annotation du 10/12/2026, (d)). Rien n'est calculé ni
-# déduit des dates (ni échéance tirée d'une durée, ni comparaison à la date du
-# jour).
-fiche_validite_usage <- function(vu, cles) {
+# déclarés dans l'ordre canonique, ou MENTION_NON_DECLARE), mention_l111_7 et
+# mention_best_estimate_zone_fermee (logical unique chacun). Le drapeau
+# mention_l111_7 vaut TRUE si et seulement si l'usage déclaré comprend
+# « tarification » et les clés de la table finale (`cles`, NULL sans table
+# finale : FALSE) contiennent « sexe » (E3.8 amendée) ; le drapeau
+# mention_best_estimate_zone_fermee (#541 ; ADR 0020, point 11.3 ; B8 (a),
+# M965) vaut TRUE si et seulement si l'usage déclaré comprend le best
+# estimate (prédicat usage_comprend_best_estimate() du module donnees, seul
+# lecteur du code best_estimate) et la table finale porte une zone fermée
+# (`zone_fermee`, logical unique évalué par l'orchestration ; FALSE sans table
+# finale). Les deux drapeaux sont évalués ici, une fois : le rapport figé et
+# l'application les lisent, sans rien évaluer (ADR 0012, annotation du
+# 10/12/2026, (d)). Rien n'est calculé ni déduit des dates (ni échéance tirée
+# d'une durée, ni comparaison à la date du jour).
+fiche_validite_usage <- function(vu, cles, zone_fermee = FALSE) {
   non_declare <- texte_moteur(MENTION_NON_DECLARE)
   date_fiche <- function(d) if (length(d)) texte_date(unclass(d)) else non_declare
   usage <- vu[["usage_declare"]]
@@ -1380,7 +1393,8 @@ fiche_validite_usage <- function(vu, cles) {
        # ne lit que la présence du nom « sexe » parmi les clés de x$table
        # (`cles`), jamais les valeurs de la table ni les segments ; une table
        # unique, dont « sexe » n'est pas une clé, donne FALSE.
-       mention_l111_7 = "tarification" %in% usage && "sexe" %in% cles)
+       mention_l111_7 = "tarification" %in% usage && "sexe" %in% cles,
+       mention_best_estimate_zone_fermee = usage_comprend_best_estimate(usage) && isTRUE(zone_fermee))
 }
 
 # Réordonne `fiche` selon `ordre`, intersecté avec les champs présents
@@ -2899,7 +2913,11 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   # l'échelle (choisie par lecture de etapes/marge/parametres/echelle) ;
   # convention R1 (une table à l'état non_fermee_convention_r1) ; mention de
   # la table après marge (section table_finale) et mention d'ordre de la
-  # section etape_coherence_regularite (table/marge non NULL). Textes en
+  # section etape_coherence_regularite (table/marge non NULL ; révisée par
+  # #540, texte du point 6 de la spécification d'actuary-approfondi,
+  # commentaire 7677419103 de #540 : nature apres_marge ; « (table/valeurs) »
+  # au lieu de « (x$table) », visa d'actuary : le « $ » interdit la citation
+  # mot pour mot dans docs/latex/). Textes en
   # échappements (incident de 977a21a) ; textes autres que marge_usage à viser
   # par actuary.
   marge_usage = paste(
@@ -2933,6 +2951,44 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "exactement les grandeurs d'une table o\u00f9 q vaudrait 1 \u00e0 cet \u00e2ge) ; l'effet de la marge au-del\u00e0",
     "de cet \u00e2ge n'est pas mesur\u00e9 ; la survie au dernier \u00e2ge \u00e0 valeur (survie_derniere_avant,",
     "survie_derniere_apres) mesure la troncature."),
+  # Section table_finale, zone fermée sous un usage déclaré comprenant le
+  # best estimate (#541 ; ADR 0020, point 11.3 ; décision B8 (a) du mainteneur
+  # du 13/12/2026, M965) : mention écrite si et seulement si
+  # fiche/validite_usage/mention_best_estimate_zone_fermee vaut TRUE, une fois
+  # pour la section ; texte final de regulatory-approfondi (commentaire
+  # 7679286036 de #541), mot pour mot ; trois citations (C1 à C3) de l'article
+  # 22, paragraphe 1, du règlement délégué (UE) 2015/35, comparées par un test
+  # au relevé figé de la couche texte de l'extrait versé (#544).
+  zone_fermee_best_estimate = paste(
+    "Zone ferm\u00e9e et usage d\u00e9clar\u00e9 comprenant le best estimate",
+    "(fiche/validite_usage/usage_declare). Les valeurs de la zone ferm\u00e9e reposent sur des",
+    "hypoth\u00e8ses de construction et ne sont pas des estimations directes de l'observation :",
+    "m\u00e9thode de fermeture, plage d'ajustement, \u00e2ge de fin de table \u03c9 et sa provenance",
+    "(table/zone_fermee) ; sous la proc\u00e9dure de type Coale-Kisker, sans plage d'ajustement, \u00e2ge",
+    "terminal, force terminale et sa provenance, fen\u00eatre de la pente (etapes/fermeture) ; sous une",
+    "marge non neutre, elles portent en plus le facteur de marge d\u00e9clar\u00e9, appliqu\u00e9 selon",
+    "l'\u00e9chelle d\u00e9clar\u00e9e (table/marge). R\u00e8glement d\u00e9l\u00e9gu\u00e9 (UE) 2015/35,",
+    "article 22, paragraphe 1 : \u00ab Des hypoth\u00e8ses ne sont consid\u00e9r\u00e9es comme",
+    "r\u00e9alistes, aux fins de l'article 77, paragraphe 2, de la directive 2009/138/CE, que",
+    "lorsqu'elles remplissent l'ensemble des conditions suivantes \u00bb, dont, au point a), \u00ab l'entreprise",
+    "d'assurance ou de r\u00e9assurance est en mesure d'expliquer et de justifier chacune des",
+    "hypoth\u00e8ses utilis\u00e9es, compte tenu de l'importance de l'hypoth\u00e8se",
+    "consid\u00e9r\u00e9e, de l'incertitude qui lui est li\u00e9e et des autres hypoth\u00e8ses",
+    "pertinentes existantes \u00bb et, au point b), \u00ab les circonstances dans lesquelles les",
+    "hypoth\u00e8ses retenues seraient consid\u00e9r\u00e9es comme fausses peuvent \u00eatre clairement",
+    "identifi\u00e9es \u00bb ; les points c) \u00e0 e) du m\u00eame paragraphe compl\u00e8tent ces",
+    "conditions. L'article 21 du m\u00eame r\u00e8glement encadre l'utilisation d'approximations pour le",
+    "calcul de la meilleure estimation. L'outil restitue des \u00e9l\u00e9ments utiles \u00e0 cette",
+    "justification, sans la faire : outre ces hypoth\u00e8ses, l_\u03c9/l_{x_r} (table/zone_fermee), les",
+    "param\u00e8tres de la m\u00e9thode de fermeture et, quand elle en produit, leurs intervalles, les",
+    "observations aux \u00e2ges de la zone ferm\u00e9e et la discontinuit\u00e9 au raccordement, avec",
+    "leur \u00e9tat (etapes/fermeture). Aucun intervalle n'est restitu\u00e9 sur les q_x de la zone",
+    "ferm\u00e9e, hormis, sous Kannisto K2, l'intervalle asymptotique de la force de cellule,",
+    "conditionnel \u00e0 la forme de la loi et limit\u00e9 aux \u00e2ges de la plage d'ajustement :",
+    "l'incertitude de l'extrapolation n'est pas quantifi\u00e9e. L'outil ne qualifie pas la fermeture au",
+    "regard de ces articles et ne juge pas si les hypoth\u00e8ses de la zone ferm\u00e9e sont",
+    "r\u00e9alistes : cette appr\u00e9ciation incombe \u00e0 l'entreprise d'assurance ou de",
+    "r\u00e9assurance."),
   table_apres_marge = paste(
     "Table apr\u00e8s marge : les valeurs de table/valeurs sont celles de la table apr\u00e8s la marge",
     "d\u00e9clar\u00e9e (table/marge : \u00e9chelle, facteur de marge, provenance et \u00e2ges",
@@ -2941,10 +2997,12 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "restitu\u00e9s dans la section \u00c9tape marge (etapes/marge)."),
   coherence_marge = paste(
     "Marge au plan (table/marge) : les natures finale et unique de cette \u00e9tape portent sur la table",
-    "avant marge. L'ordre entre segments (Lignes directrices, chap. 4, II.3) est \u00e9valu\u00e9 sur la",
-    "table avant marge ; sous des facteurs \u00e9gaux, il est conserv\u00e9 au sens large apr\u00e8s la",
-    "marge, des \u00e9galit\u00e9s \u00e9tant possibles aux \u00e2ges port\u00e9s \u00e0 1 ; sous des",
-    "facteurs diff\u00e9rents, une inversion est possible apr\u00e8s la marge."),
+    "avant marge ; la nature apres_marge \u00e9value l'ordre entre segments (Lignes directrices, chap. 4,",
+    "II.3) sur la table apr\u00e8s marge (table/valeurs) et d\u00e9nombre les inversions cr\u00e9\u00e9es et",
+    "les d\u00e9fauts lev\u00e9s par la marge. Sous des facteurs \u00e9gaux, l'ordre est conserv\u00e9 au",
+    "sens large, des \u00e9galit\u00e9s \u00e9tant possibles aux \u00e2ges port\u00e9s \u00e0 1 ; sous",
+    "des facteurs diff\u00e9rents, une inversion est possible. La croissance, les diff\u00e9rences et la",
+    "r\u00e9gularit\u00e9 ne sont pas r\u00e9\u00e9valu\u00e9es apr\u00e8s la marge."),
   largeur = "Largeur des intervalles : non produite par cette version.",
   racine_absente = "absent de l'objet",
   structure_seule = "non reproduites (volume croissant avec la base)",
@@ -3381,7 +3439,7 @@ corps_section <- function(x, k, m) {
       any(vapply(tr, function(e) is.list(e) && identical(lire_champ(e, "statut"), "synthetique"), NA))
     return(c(lignes_racines(x, racines, m), if (synthetique) paragraphe(m[["tables_reference_parametres"]])))
   }
-  # Section validite_usage (#523 ; ADR 0023, point 8.3) : les quatre éléments
+  # Section validite_usage (#523 ; ADR 0023, point 8.3) : les cinq éléments
   # de fiche/validite_usage, puis la mention L111-7 d'E3.8 si et seulement si
   # le drapeau mention_l111_7, évalué par assembler_fiche(), vaut TRUE (lu,
   # jamais évalué ici ; ADR 0012, annotation du 10/12/2026, (d)).
@@ -3678,8 +3736,11 @@ mentions_fermetures_comparaison <- function(r, m) {
 # table NULL : mention table_finale_absente ; sans zone fermée : mention de la
 # table non fermée ; avec zone fermée : par segment (ligne de
 # table/zone_fermee), mention de zone fermée (A9, ensembles vides compris)
-# puis phrase neutre (H) ; sous l'étape marge (table/marge non NULL ; #530),
-# mention table_apres_marge ; puis les racines. La mention des comparaisons
+# puis phrase neutre (H) ; si le drapeau
+# fiche/validite_usage/mention_best_estimate_zone_fermee vaut TRUE (#541 ;
+# évalué par fiche_validite_usage(), lu ici sans rien évaluer), mention
+# zone_fermee_best_estimate, une fois pour la section ; sous l'étape marge
+# (table/marge non NULL ; #530), mention table_apres_marge ; puis les racines. La mention des comparaisons
 # « non produites » est retirée par #524 (ADR 0023, point 8.2) : la section
 # etape_comparaison les restitue ou dit « non demandée par le plan ». Valeurs lues dans table/zone_fermee, écrites par l'écrivain
 # (texte_valeurs()), échappées par paragraphe() ; aucun calcul.
@@ -3724,10 +3785,16 @@ corps_table_finale <- function(x, racines, m) {
                    ecrit("age_fin_table", i), m[["hypothese_4"]]))
     }), use.names = FALSE)
   }
+  # Zone fermée sous un usage best estimate (#541 ; ADR 0020, point 11.3 ;
+  # B8 (a), M965) : mention fixe, choisie par lecture du drapeau de la fiche,
+  # après les mentions de zone fermée (phrase neutre comprise) et avant
+  # table_apres_marge.
+  drapeau_be <- lire_chemin(x, c("fiche", "validite_usage", "mention_best_estimate_zone_fermee"))$valeur
+  best_estimate <- if (isTRUE(drapeau_be)) paragraphe(m[["zone_fermee_best_estimate"]])
   # Table après marge (#530 ; ADR 0024, point 10.2) : mention fixe, choisie
   # par lecture de table/marge (non NULL), après les mentions de zone fermée.
   apres_marge <- if (!is.null(lire_champ(tb, "marge"))) paragraphe(m[["table_apres_marge"]])
-  c(mentions, apres_marge, lignes_racines(x, racines, m))
+  c(mentions, best_estimate, apres_marge, lignes_racines(x, racines, m))
 }
 
 # Relation de l'étape validation lue dans l'objet : la chaîne si elle est

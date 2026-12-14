@@ -641,3 +641,13 @@ Rédigée par `architect` (fiche de base, sans Fable) le 11/12/2026, à l'accept
 **Effet sur les résultats** : aucun par la présente annotation. Par B59 : octets du rapport figé de **toute** construction changés (section `etape_marge`, élément `marge`), décompte de `MENTIONS_RAPPORT` changé (138 à `94f1ff3`, ADR 0024, « Contexte ») ; ce n'est pas une grandeur de référence ; tableau avant / après des chaînes, visa d'`actuary` ; mentions et avertissement qui citent un texte, visa de `regulatory` (points 6.1 et 6.3).
 
 Issues : #530, #529, #485. Décisions M917, M919, M923. ADR 0024 ; ADR 0007, 0015 et 0022 (annotations du même jour). Branche `claude/marge` (B59), PR #537.
+
+## Annotation du 13 décembre 2026 — constat sur l'annotation du 10/12/2026, (d) : la mention best estimate de la zone fermée est choisie par un drapeau de la fiche (#541)
+
+*Rédigée par `architect` (fiche de base, sans Fable) le 13/12/2026, en cours de B60 (`claude/marge-suites`, PR #548, tête `380bdc5`), dans l'arbre de travail, sans commit. Rien de ce qui précède n'est réécrit. Sources : décisions du mainteneur du 13/12/2026, M958 à M966 (*rapportées*, commentaires 7679101678 et 7679273325 de la PR #548) ; commentaires cités ci-dessous (*vérifiés* par `gh api`).*
+
+**Constat.** Sous B8 (a) (M965), la mention best estimate de la zone fermée (ADR 0020, annotation du même jour) est choisie par le rendu sur le seul drapeau `fiche/validite_usage/mention_best_estimate_zone_fermee`, calculé dans `fiche_validite_usage()` (`R/rapport.R:1372`) — sur le modèle de `mention_l111_7` — à partir de l'usage déclaré du plan (prédicat `usage_comprend_best_estimate()`, module `donnees`, `R/donnees.R:1366`) et de la présence d'une zone fermée. Le rendu **lit** le drapeau ; il n'évalue ni l'usage ni la zone fermée. Le point (d) de l'annotation du 10/12/2026 (« le rendu n'évalue aucune condition de métier ») **n'est pas percé**, et le point 2.2 (mentions choisies par lecture de l'objet) est respecté. Option écartée : évaluer la condition dans le rendu sur `fiche/validite_usage/usage_declare` — elle percerait (d), et lirait une valeur de restitution (« non déclaré » sous l'usage vide) au lieu de la valeur du plan (point d'attention de `regulatory`, 7677320539 de #541, point 5).
+
+**Effet sur les résultats** : aucun par la présente annotation (forme de choix de la mention).
+
+Issue : #541. Décision M965.

@@ -711,9 +711,9 @@ verifier("T34 ETAPES : fermeture au rang 6, après positionnement et avant table
     identical(m$recette, c("lignes_dates_completes", "agregats", "stocks_successifs")) && all(m$admis == "oui") &&
     all(is.na(m$role_requis)) && all(is.na(m$motif)) && all(is.na(m$estimateur))
 })
-verifier("T35 fiche : mêmes champs avec et sans fermeture, VERSION_FICHE = 7 (ADR 0020, point 12.1 ; #523)",
-         identical(names(X$fiche), names(X0$fiche)) && identical(tablexp:::VERSION_FICHE, 7L) &&
-           identical(X$fiche$version_fiche, 7L))
+verifier("T35 fiche : mêmes champs avec et sans fermeture, VERSION_FICHE = 8 (ADR 0020, point 12.1 ; #541)",
+         identical(names(X$fiche), names(X0$fiche)) && identical(tablexp:::VERSION_FICHE, 8L) &&
+           identical(X$fiche$version_fiche, 8L))
 verifier("T36 rejouer_fiche() sur une construction fermée : résultat identical() hors execution", {
   r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(X$fiche)), tables_reference = list(tv = T_HF))
   identical(sans_execution(r$construction), sans_execution(X))
@@ -1232,9 +1232,9 @@ verifier("T64 (N) A6 : survie_loi_fin_sur_raccordement contre l_fin_sur_l_raccor
   sv <- tablexp:::survie_kannisto(-10, 0.1, 100, 101)
   pr(XK2) && pr(XK1) && abs(sv / exp(log1p(-(-expm1(-FC(-10, 0.1, 100))))) - 1) <= 1e-12
 })
-verifier("T65 fiche sous K2 : mêmes champs que sans fermeture (lissage), VERSION_FICHE = 7 (#523) ; rejouer_fiche() identical() hors execution", {
+verifier("T65 fiche sous K2 : mêmes champs que sans fermeture (lissage), VERSION_FICHE = 8 (#541) ; rejouer_fiche() identical() hors execution", {
   r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(XK2$fiche)))
-  identical(names(XK2$fiche), names(XL$fiche)) && identical(XK2$fiche$version_fiche, 7L) &&
+  identical(names(XK2$fiche), names(XL$fiche)) && identical(XK2$fiche$version_fiche, 8L) &&
     identical(sans_execution(r$construction), sans_execution(XK2))
 })
 verifier("T66 (P) rapport sous K2 : FORME_KANNISTO mot pour mot, phrase H avec la méthode kannisto_k2, intensite_analytique rendue ; ni « art. 22 » ni « best estimate » ; octets identiques sur deux constructions", {

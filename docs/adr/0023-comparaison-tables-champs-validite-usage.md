@@ -409,3 +409,17 @@ Issues : #530, #485, #529 ; #437. Décisions M916 à M919 ; acceptation de l'ADR
 **Effet sur les résultats** : R23 et R24 : structure seule (deux noms de colonne, une ligne de `statuts`, empreinte du résultat) ; aucune valeur, aucun verdict changé (*hypothèse*, à mesurer au commit P1).
 
 Issues : #529. Décisions M934 à M936. ADR 0024, annotation du 12/12/2026 (correction de forme). Branche `claude/marge` (B59), PR #537.
+
+## Annotation du 13 décembre 2026 — points 4.1 et 4.3 : cinquième élément de `fiche$validite_usage`, fiche en version 8 (#541) ; point 11 : textes de statut de la comparaison (#543 et suite A2)
+
+*Rédigée par `architect` (fiche de base, sans Fable) le 13/12/2026, en cours de B60 (`claude/marge-suites`, PR #548, tête `380bdc5`), dans l'arbre de travail, sans commit. Rien de ce qui précède n'est réécrit. Sources : décisions du mainteneur du 13/12/2026, M958 à M966 (*rapportées*, commentaires 7679101678 et 7679273325 de la PR #548) ; commentaires cités ci-dessous (*vérifiés* par `gh api`).*
+
+**(a) Point 4.1.** `fiche$validite_usage` porte un **cinquième élément**, après `mention_l111_7` : `mention_best_estimate_zone_fermee` (`logical`, valeur unique), `TRUE` si et seulement si l'usage déclaré **du plan** comprend le best estimate (`usage_comprend_best_estimate()`, module `donnees`) et que la table finale a une zone fermée ; `FALSE` sans table finale. Comme `mention_l111_7`, il est évalué **une fois**, par `fiche_validite_usage()` (`R/rapport.R:1372`) appelée par `assembler_fiche()`, et lu par le rendu (B8, M965 ; ADR 0012 et ADR 0020, annotations du même jour). Le nom est fixé par M965.
+
+**(b) Point 4.3.** **`VERSION_FICHE` 7 → 8**, un seul incrément, porté par le commit de #541 (ADR 0011, point 10, (a) et (c)) ; `VERSIONS_FICHE_REJEU` suit par expression : une fiche 7 est refusée au rejeu. Le champ est dans le périmètre de l'empreinte du résultat. R1 à R27 changent sur leurs lignes de fiche, sans table finale ni verdict ; l'étape (R) de B60 s'étend à R1–R27.
+
+**(c) Point 11.** Les textes `qx_experience` et `facteurs_esperances_ecarts` de `STATUTS_COMPARAISON` ont été remplacés par `9655805` (#543 ; textes visés d'`actuary`, commentaire 7677419283 de #543) : `qx_experience` est une copie des q_x de `x$table`, au statut de la sortie qx de `x$table` (`table/sorties`) ; `facteurs_esperances_ecarts` hérite du statut des q_x sommés, distingué pour la table d'expérience et pour une table de comparaison. Sous A2 (M966), un commit de suite de #543 les corrige à nouveau, avec `qx_avant` (ADR 0024, cinquième annotation du même jour, (d)), selon les textes d'`actuary` (commentaire 7679273325 de la PR #548) : « table unique construite par l'outil par combinaison des tables finales par sexe (voie A) » au lieu de « table unique » seul, et la voie B (population regroupée) dite explicitement. Les textes du rapport figé (`R/rapport.R:2797-2798`) et la portée de la règle A2 relèvent de **#549**.
+
+**Effet sur les résultats** : aucun par la présente annotation ; par `9655805` et la suite A2 : chaînes `etapes/comparaison/resultat/statuts/statut` de R23, R24 et R27 (transition #543) ; par #541 : fiche 8.
+
+Issues : #541, #543, #549. Décisions M965, M966. Commit `9655805`.

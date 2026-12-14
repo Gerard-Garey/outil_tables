@@ -1,0 +1,27 @@
+# relevé figé de la couche texte des extraits du JOUE (issue #544)
+# script : tests/contre_verification/releve_couche_texte_joue.R (hors CI)
+# date : 2026-12-13 20:37:51 UTC
+# R : R version 4.3.3 (2024-02-29)
+# pdftotext : version 24.02.0 (poppler)
+# commande : pdftotext -f <page> -l <page> <pièce> - (mode par défaut, jamais -layout), une page à la fois
+# pièce : joue_2009-12-17_L335_directive-2009-138_art76-77.pdf ; SHA-256 3a7c0cad9bf9b01ead6a1ffff773c9fd38918130c1133bb33cb7612bd004070a
+# pièce : joue_2015-01-17_L12_rd-2015-35_art22.pdf ; SHA-256 349bd9b97b39198be4b86fc8ef9664019d748577a8fa8f41a6357a6f471fc662
+# règles : lignes jointes par une espace ; U+00AD de fin de ligne retiré sans espace ; apostrophes brutes
+#   (U+2019 pour la directive, U+0027 pour le règlement délégué ; l'image imprime U+2019 dans les deux pièces,
+#   limite connue de la couche texte) ; espaces doubles réduites ; numéro de paragraphe et étiquette de point
+#   hors du texte (colonnes) ; aucune autre normalisation (la normalisation des apostrophes est déclarée par le test)
+# espaces doubles réduites : 0
+# statut : la couche texte ne sert qu'à la comparaison (E2.26) ; contrôle contre l'image : regulatory
+# lecture : les lignes « # » sont à ignorer ; le texte est entre guillemets, un guillemet est doublé
+piece,sha256,page_extrait,folio_jo,article,paragraphe,alinea_ou_point,texte
+joue_2009-12-17_L335_directive-2009-138_art76-77.pdf,3a7c0cad9bf9b01ead6a1ffff773c9fd38918130c1133bb33cb7612bd004070a,2,L 335/45,76,4,unique,"Les provisions techniques sont calculées d’une manière prudente, fiable et objective."
+joue_2009-12-17_L335_directive-2009-138_art76-77.pdf,3a7c0cad9bf9b01ead6a1ffff773c9fd38918130c1133bb33cb7612bd004070a,2,L 335/45,77,1,unique,"La valeur des provisions techniques est égale à la somme de la meilleure estimation et de la marge de risque respectivement décrites aux paragraphes 2 et 3."
+joue_2009-12-17_L335_directive-2009-138_art76-77.pdf,3a7c0cad9bf9b01ead6a1ffff773c9fd38918130c1133bb33cb7612bd004070a,3,L 335/46,77,2,alinea_2,"Le calcul de la meilleure estimation est fondé sur des informations actualisées et crédibles et des hypothèses réalistes et il fait appel à des méthodes actuarielles et statistiques adéquates, applicables et pertinentes."
+joue_2015-01-17_L12_rd-2015-35_art22.pdf,349bd9b97b39198be4b86fc8ef9664019d748577a8fa8f41a6357a6f471fc662,2,L 12/32,22,1,introduction,"Des hypothèses ne sont considérées comme réalistes, aux fins de l'article 77, paragraphe 2, de la directive 2009/138/CE, que lorsqu'elles remplissent l'ensemble des conditions suivantes:"
+joue_2015-01-17_L12_rd-2015-35_art22.pdf,349bd9b97b39198be4b86fc8ef9664019d748577a8fa8f41a6357a6f471fc662,2,L 12/32,22,1,point_a,"l'entreprise d'assurance ou de réassurance est en mesure d'expliquer et de justifier chacune des hypothèses utilisées, compte tenu de l'importance de l'hypothèse considérée, de l'incertitude qui lui est liée et des autres hypothèses pertinentes existantes;"
+joue_2015-01-17_L12_rd-2015-35_art22.pdf,349bd9b97b39198be4b86fc8ef9664019d748577a8fa8f41a6357a6f471fc662,2,L 12/32,22,1,point_b,"les circonstances dans lesquelles les hypothèses retenues seraient considérées comme fausses peuvent être clairement identifiées;"
+joue_2015-01-17_L12_rd-2015-35_art22.pdf,349bd9b97b39198be4b86fc8ef9664019d748577a8fa8f41a6357a6f471fc662,2,L 12/32,22,1,point_c,"sauf disposition contraire du présent chapitre, les hypothèses sont fondées sur les caractéristiques du portefeuille d'engagements d'assurance ou de réassurance, si possible sans tenir compte de l'entreprise d'assurance ou de réassurance détenant le portefeuille;"
+joue_2015-01-17_L12_rd-2015-35_art22.pdf,349bd9b97b39198be4b86fc8ef9664019d748577a8fa8f41a6357a6f471fc662,2,L 12/32,22,1,point_d,"l'entreprise d'assurance ou de réassurance utilise les hypothèses de manière cohérente dans la durée, à l'intérieur de groupes de risques et de lignes d'activité homogènes, sans changements arbitraires;"
+joue_2015-01-17_L12_rd-2015-35_art22.pdf,349bd9b97b39198be4b86fc8ef9664019d748577a8fa8f41a6357a6f471fc662,2,L 12/32,22,1,point_e,"les hypothèses tiennent compte de manière appropriée de toute incertitude relative aux flux de trésorerie."
+joue_2015-01-17_L12_rd-2015-35_art22.pdf,349bd9b97b39198be4b86fc8ef9664019d748577a8fa8f41a6357a6f471fc662,2,L 12/32,22,1,alinea_final,"Aux fins du point c), l'entreprise d'assurance ou de réassurance ne recourt à des informations qui lui sont spécifiques, y compris des informations sur la gestion des sinistres et les charges, que lorsque ces informations reflètent mieux les caractéristiques de son portefeuille d'engagements d'assurance ou de réassurance que des informations qui ne se limitent pas à l'entreprise, ou qu'il n'est pas possible de calculer les provisions techniques d'une manière prudente, fiable et objective sans utiliser ces informations."
+joue_2015-01-17_L12_rd-2015-35_art22.pdf,349bd9b97b39198be4b86fc8ef9664019d748577a8fa8f41a6357a6f471fc662,2,L 12/32,22,2,unique,"Seules des hypothèses conformes au paragraphe 1 du présent article peuvent être utilisées aux fins de l'article 77, paragraphe 3, de la directive 2009/138/CE."

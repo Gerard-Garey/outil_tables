@@ -12,7 +12,18 @@
 #  lecture de regulatory-approfondi, commentaire 7625841973, texte A) ;
 #  revue finale de B59 : facteur de l'avertissement rendu sans perte
 #  (M16b), comparaison d'une table après marge à âges intérieurs portés à 1
-#  (M13b).
+#  (M13b). Section J : mention de la zone fermée sous un usage déclaré
+#  comprenant le best estimate, section table_finale (issue #541 ; ADR 0020,
+#  point 11.3 ; décision B8 (a) du mainteneur, M965 ; texte de
+#  regulatory-approfondi, commentaire 7679286036 de #541) : drapeau
+#  fiche/validite_usage/mention_best_estimate_zone_fermee, rendu, citations
+#  comparées au relevé figé (M22 à M25). Section K : nature apres_marge de
+#  coherence_regularite (issue #540 ; ADR 0024, annotation du 13/12/2026
+#  (cinquième) ; spécification d'actuary-approfondi, commentaire 7677419103
+#  de #540, témoins T1 à T8 ; décisions B1 (a) et B2 (a), M958, M959) :
+#  inversions créées et défauts levés, états mélangés par âge (M956), clés
+#  naturelles CLES_NATURELLES_COHERENCE et réserve sur autres, textes visés
+#  (M26 à M37) ; noms « avant marge » des natures finale et unique (M38).
 #
 #  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
 #  - valeur calculée à la main : motifs et ordre des refus, états de marge,
@@ -24,10 +35,16 @@
 #    1 - (1 - q)^k, e_x et facteurs contre cumprod(1 - q), à 1e-12 en
 #    relatif (T6) ;
 #  - citation : passages de la directive 2009/138/CE cités par
-#    l'avertissement, comparés à leur transcription de l'extrait versé
-#    docs/sources/joue_2009-12-17_L335_directive-2009-138_art76-77.pdf
-#    (apostrophes normalisées ; la transcription est relevée hors des
-#    batteries, la couche texte d'un PDF n'étant pas lisible en R de base).
+#    l'avertissement, comparés au relevé figé de la couche texte de l'extrait
+#    versé docs/sources/joue_2009-12-17_L335_directive-2009-138_art76-77.pdf
+#    (tests/contre_verification/releve_couche_texte_joue.csv, lu à
+#    l'exécution ; #544) ; le test contrôle le SHA-256 des deux PDF versés,
+#    inscrit dans le relevé (par sha256sum quand l'outil est présent, sinon
+#    par sha256_r_base.R, repli en R base, une soixantaine de secondes ; l'outil
+#    employé est écrit sur la sortie du fichier), et normalise les apostrophes
+#    (U+2019 en U+0027, décision B5) ; le relevé est produit hors batteries par
+#    tests/contre_verification/releve_couche_texte_joue.R, la couche texte
+#    d'un PDF n'étant pas lisible en R de base.
 #  Jeux : ceux de tests/unitaires/test_table_unique.R (agrégats écrits à la
 #  main, loi de Gompertz-Makeham, table de référence écrite à la main),
 #  recopiés ici ; aucune étape aléatoire. Témoins de mutation : chaque test
@@ -258,14 +275,15 @@ verifier("M6 (identité exacte) septième élément marge : NULL sous un plan sa
             recalcul_qx = identical(XQ$table, TF(XQ)), recalcul_int = identical(XI$table, TF(XI)),
             avant = identical(TF(XQ, NULL), X0$table) && identical(TF(XI, NULL), X0$table)))
 })
-verifier("M7 T2 (identité exacte) marge neutre (tous les facteurs à 1), échelles qx et intensite, usage best estimate : les six premiers éléments de x$table identical() à ceux du plan sans l'étape ; élément marge présent, sens neutre ; qx_apres identical() à qx_avant, états inchangee ; écarts nuls ; aucun avertissement de la marge (mutation : calcul à k = 1)", {
+verifier("M7 T2 (identité exacte) marge neutre (tous les facteurs à 1), échelles qx et intensite, usage best estimate : les six premiers éléments de x$table identical() à ceux du plan sans l'étape ; élément marge présent, sens neutre ; qx_apres identical() à qx_avant, états inchangee ; trois écarts (espérances abrégée et complète, facteurs) identical() à 0 ; aucun avertissement de la marge (mutation : calcul à k = 1)", {
   r <- lapply(c("qx", "intensite"), function(e)
     construire(plan_m(marge = mg(echelle = e, facteur = c(1, 1)), usage = "best_estimate")))
   ok <- function(x) {
     vm <- x$etapes$marge$resultat$valeurs_marge
     identical(x$table[1:6], X0$table[1:6]) && identical(x$table$marge$sens, c("neutre", "neutre")) &&
       identical(vm$qx_apres, vm$qx_avant) && all(vm$etat_marge == E[["inchangee"]]) &&
-      all(vm$ecart_esperance_vie_abregee == 0) && all(x$etapes$marge$resultat$facteurs$ecart == 0) &&
+      identical(vm$ecart_esperance_vie_abregee, rep(0, nrow(vm))) && identical(vm$ecart_esperance_vie_complete, rep(0, nrow(vm))) &&
+      identical(x$etapes$marge$resultat$facteurs$ecart, rep(0, nrow(x$etapes$marge$resultat$facteurs))) &&
       !any(x$avertissements$etape == "marge")
   }
   tous(list(qx = ok(r[[1L]]), intensite = ok(r[[2L]])))
@@ -481,6 +499,16 @@ verifier("M14 (identité exacte) statuts de l'étape : clé grandeur, cinq ligne
             apres = endsWith(st("qx_apres"), "se transmet aux q après marge, sans être quantifiée (aucun intervalle)"),
             r1 = identical(st("convention_r1"), sc$statut[sc$grandeur == "convention_r1"])))
 })
+verifier("M14b (valeur calculée à la main, littéral ; #543, suite A2, voies A et B, décision du mainteneur du 13/12/2026) : statut qx_avant de l'étape égal au texte visé par actuary-approfondi (voie A : table unique par combinaison des tables finales par sexe ; voie B : population regroupée décrite par le statut « table » de etapes/table_unique/parametres) [mutation : texte d'avant la suite A2 rétabli]", {
+  attendu <- paste0(
+    "copie de la table avant marge (table finale que rendrait le m\u00eame plan sans l'\u00e9tape marge) ; recopie ",
+    "exacte ; son statut (\u00e9tape productrice, fermeture ; sous la voie A, table unique construite par l'outil par ",
+    "combinaison des tables finales par sexe) est celui de table/sorties sous une marge neutre, et y est repris \u00e0 ",
+    "la suite du statut de la marge sous une marge non neutre ; sur la population regroup\u00e9e (voie B), ce statut ",
+    "est celui de l'\u00e9tape productrice et de la fermeture, la population regroup\u00e9e \u00e9tant d\u00e9crite par le ",
+    "statut \u00ab table \u00bb de etapes/table_unique/parametres")
+  identical(RQ$statuts$statut[RQ$statuts$grandeur == "qx_avant"], attendu)
+})
 
 # --- F. avertissements et mention (point 6 ; T5a à T5e) ------------------------------
 
@@ -519,19 +547,76 @@ verifier("M15 T5d, T5e (identité exacte) x$table et etapes$marge identical() d'
               !("usage_declare" %in% names(XQ$etapes$marge$parametres)),
             rejeu = identical(sans_execution(r$construction), sans_execution(XQ))))
 })
-verifier("M16 (citation) avertissement marge_usage_best_estimate : texte A de regulatory-approfondi, forme (échelle) et paramètre (facteur de chaque table) renseignés ; les deux passages de l'article 77 de la directive 2009/138/CE cités au mot près, comparés à leur transcription de l'extrait versé (JO L 335 du 17.12.2009, p. L 335/45 (art. 77, § 1) et L 335/46 (§ 2, deuxième alinéa) ; apostrophes normalisées) ; renvoi à l'article 22, paragraphe 1, du règlement délégué (UE) 2015/35 (mutation : passage cité retouché)", {
+# Relevé figé de la couche texte des extraits du JOUE (#544), produit hors
+# batteries par tests/contre_verification/releve_couche_texte_joue.R : lignes
+# « # » d'en-tête, ligne de titres, puis une ligne par passage (pièce, SHA-256,
+# page de l'extrait, folio JO, article, paragraphe, alinéa ou point, texte entre
+# guillemets). Lu ici à l'exécution ; la couche texte ne sert qu'à la
+# comparaison (E2.26).
+RELEVE_JOUE <- file.path(RACINE, "tests", "contre_verification", "releve_couche_texte_joue.csv")
+lire_releve_joue <- function(f) {
+  l <- readLines(f, encoding = "UTF-8", warn = FALSE)
+  entete <- l[startsWith(l, "#")]
+  l <- l[!startsWith(l, "#")]
+  m <- regmatches(l[-1L], regexec("^([^,]*),([^,]*),([^,]*),([^,]*),([^,]*),([^,]*),([^,]*),\"(.*)\"$", l[-1L]))
+  col <- function(k) { v <- vapply(m, function(x) if (length(x)) x[k + 1L] else NA_character_, ""); Encoding(v) <- "UTF-8"; v }
+  r <- data.frame(piece = col(1L), sha256 = col(2L), page = col(3L), folio = col(4L), article = col(5L),
+                  paragraphe = col(6L), alinea = col(7L), stringsAsFactors = FALSE)
+  r$texte <- gsub("\"\"", "\"", col(8L), fixed = TRUE)
+  list(titres = l[1L], lignes = r, entete = entete)
+}
+# SHA-256 d'un fichier : par sha256sum quand l'outil est présent (précédent :
+# tests/controles/tables_embarquees.R), sinon par sha256_r_base.R, qui sert ici
+# de repli (R base, exemplaire unique, lent : une soixantaine de secondes pour
+# les deux PDF). Le repli, sourcé seulement s'il sert, est dans un environnement
+# à part ; NA si l'outil échoue.
+SHA256SUM_JOUE <- Sys.which("sha256sum")
+sha256_joue <- if (nzchar(SHA256SUM_JOUE)) {
+  function(f) {
+    s <- suppressWarnings(system2(SHA256SUM_JOUE, shQuote(f), stdout = TRUE, stderr = FALSE))
+    if (length(s) == 1L && is.null(attr(s, "status"))) substr(s, 1L, 64L) else NA_character_
+  }
+} else local({
+  e <- new.env()
+  sys.source(file.path(RACINE, "tests", "contre_verification", "tables", "sha256_r_base.R"), envir = e)
+  function(f) e$sha256(readBin(f, "raw", file.size(f)))
+})
+cat(sprintf("  (M16 : SHA-256 des PDF par %s)\n", if (nzchar(SHA256SUM_JOUE)) "sha256sum" else "sha256_r_base.R, repli en R base"))
+verifier("M16 (citation) avertissement marge_usage_best_estimate : texte A de regulatory-approfondi, forme (échelle) et paramètre (facteur de chaque table) renseignés ; les deux passages de l'article 77 de la directive 2009/138/CE cités au mot près, comparés au relevé figé de la couche texte de l'extrait versé (JO L 335 du 17.12.2009, p. L 335/45 (art. 77, § 1) et L 335/46 (§ 2, deuxième alinéa) ; relevé lu à l'exécution, SHA-256 des deux PDF versés contrôlé (sha256sum, repli en R base), apostrophes normalisées) ; renvoi à l'article 22, paragraphe 1, du règlement délégué (UE) 2015/35 (mutation : mot altéré dans le relevé ou dans le texte du moteur)", {
   msg <- XQ$avertissements$message[XQ$avertissements$code == "marge_usage_best_estimate"]
-  norm <- function(s) gsub("’", "'", s, fixed = TRUE)
-  # Transcriptions de l'extrait versé (relevé de la couche texte, hors
-  # batteries, pdftotext, le 11/12/2026 : passages trouvés tels quels).
-  p2 <- "Le calcul de la meilleure estimation est fondé sur des informations actualisées et crédibles et des hypothèses réalistes"
-  p1 <- paste("La valeur des provisions techniques est égale à la somme de la meilleure estimation et de la marge",
-              "de risque respectivement décrites aux paragraphes 2 et 3.")
+  # Normalisation déclarée (décision B5) : la couche texte de la directive rend
+  # l'apostrophe typographique U+2019, le texte du moteur l'apostrophe U+0027 ;
+  # les deux côtés de chaque comparaison passent par norm().
+  norm <- function(s) gsub("\u2019", "'", s, fixed = TRUE)
+  rj <- lire_releve_joue(RELEVE_JOUE)
+  r <- rj$lignes
+  passage <- function(article, paragraphe, alinea) {
+    t <- r$texte[r$article == article & r$paragraphe == paragraphe & r$alinea == alinea &
+                   grepl("art76-77", r$piece, fixed = TRUE)]
+    if (length(t) == 1L) norm(t) else NA_character_
+  }
+  # Le relevé est celui de l'extrait versé : les deux pièces, leurs empreintes
+  # (celles de l'en-tête et celles des PDF versés, mesurées par sha256_joue()).
+  pieces <- unique(r[c("piece", "sha256")])
+  empreintes <- nrow(pieces) == 2L && all(vapply(seq_len(nrow(pieces)), function(i) {
+    f <- file.path(RACINE, "docs", "sources", pieces$piece[i])
+    file.exists(f) && identical(sha256_joue(f), pieces$sha256[i]) &&
+      any(grepl(pieces$sha256[i], rj$entete, fixed = TRUE))
+  }, NA))
+  # Passages cités : § 1 en entier ; § 2, deuxième alinéa, jusqu'à « réalistes ».
+  p1 <- passage("77", "1", "unique")
+  a2 <- passage("77", "2", "alinea_2")
+  p2 <- if (is.na(a2)) NA_character_ else substr(a2, 1L, regexpr("réalistes", a2, fixed = TRUE) + nchar("réalistes") - 1L)
   tous(list(une = length(msg) == 1L,
+            releve = identical(rj$titres, "piece,sha256,page_extrait,folio_jo,article,paragraphe,alinea_ou_point,texte") &&
+              nrow(r) == 11L && !anyNA(r) && !anyDuplicated(r[c("article", "paragraphe", "alinea", "piece")]) &&
+              identical(unique(r$folio[grepl("art76-77", r$piece, fixed = TRUE)]), c("L 335/45", "L 335/46")),
+            empreintes = empreintes,
             debut = startsWith(norm(msg), paste0("Marge non neutre (forme : échelle « qx » ; paramètre : ",
                                                  "facteur 1.2 (table sexe = « F »), facteur 1 (table sexe = « H »))")),
-            art77_2 = grepl(paste0("article 77, paragraphe 2, deuxième alinéa : « ", p2, " […] »"), norm(msg), fixed = TRUE),
-            art77_1 = grepl(paste0("Directive 2009/138/CE, article 77, paragraphe 1 : « ", p1, " »"), norm(msg), fixed = TRUE),
+            art77_2 = !is.na(p2) && grepl("réalistes$", p2) &&
+              grepl(paste0("article 77, paragraphe 2, deuxième alinéa : « ", p2, " […] »"), norm(msg), fixed = TRUE),
+            art77_1 = !is.na(p1) && grepl(paste0("Directive 2009/138/CE, article 77, paragraphe 1 : « ", p1, " »"), norm(msg), fixed = TRUE),
             art22 = grepl("règlement délégué (UE) 2015/35, article 22, paragraphe 1.", msg, fixed = TRUE),
             fin = endsWith(norm(msg), paste("L'outil ne calcule pas la marge de risque. L'outil ne juge pas si la table après",
                                             "la marge repose sur des hypothèses réalistes : cette appréciation relève de",
@@ -610,9 +695,9 @@ verifier("M19 T11 (valeur calculée à la main) clés naturelles (ADR 0024, poin
 
 # --- I. fiche, aller-retour, critères mécaniques (points 12 et 15) ------------------------
 
-verifier("M20 (identité exacte) fiche : VERSION_FICHE 7, aucun champ nouveau (noms de la fiche identiques avec et sans l'étape) ; paramètres de la marge dans fiche$plan ; aller-retour lire_plan(ecrire_plan()) du plan à marge (provenance accentuée), sous la locale courante (mutation : champ de fiche ajouté)", {
+verifier("M20 (identité exacte) fiche : VERSION_FICHE 8, aucun champ nouveau (noms de la fiche identiques avec et sans l'étape) ; paramètres de la marge dans fiche$plan ; aller-retour lire_plan(ecrire_plan()) du plan à marge (provenance accentuée), sous la locale courante (mutation : champ de fiche ajouté)", {
   p <- XQ$fiche$plan
-  tous(list(version = identical(XQ$fiche$version_fiche, 7L) && identical(names(XQ$fiche), names(X0$fiche)),
+  tous(list(version = identical(XQ$fiche$version_fiche, 8L) && identical(names(XQ$fiche), names(X0$fiche)),
             plan = identical(p$etapes$marge$facteur, c(1, 1.2)) && identical(names(p$etapes)[5L], "marge"),
             aller_retour = identical(lire_plan(ecrire_plan(p)), p)))
 })
@@ -632,4 +717,329 @@ verifier("M21 (valeur calculée à la main) critères mécaniques (ADR 0024, poi
             appels = identical(appels, rep("construire_table.R", 3L)),
             usage = !any(grepl("\"best_estimate\"", code[["fermeture.R"]], fixed = TRUE)),
             expression = sum(vapply(code, function(l) sum(grepl("setdiff(segmentation, if (\"table_unique\" %in% noms) \"sexe\")", l, fixed = TRUE)), 0L)) == 1L))
+})
+
+# --- J. mention de la zone fermée sous un usage best estimate (#541) ---------------------
+
+# Constructions de la section : best estimate déclaré, table fermée (XB) ;
+# même plan sous un autre usage (XP), sous l'usage vide (X0, section A) ;
+# best estimate sans fermeture (XBN) ; autre usage sans fermeture (XPN) ;
+# best estimate sans table finale (XBT : ni positionnement, ni fermeture) ;
+# table unique par combinaison, best estimate (XBU) ; best estimate et
+# tarification, marge non neutre (XQ, section A).
+XB <- construire(plan_m(marge = NULL, usage = "best_estimate"))
+XP <- construire(plan_m(marge = NULL, usage = "provisions_comptes_sociaux"))
+XBN <- construire(plan_m(marge = NULL, fermeture = NULL, usage = "best_estimate"))
+XPN <- construire(plan_m(marge = NULL, fermeture = NULL, usage = "tarification"))
+XBT <- construire(plan_m(marge = NULL, fermeture = NULL, pos = NULL, usage = "best_estimate"))
+XBU <- construire(plan_m(marge = NULL, table_unique = TU, usage = "best_estimate"))
+drapeau_be <- function(x) x$fiche$validite_usage$mention_best_estimate_zone_fermee
+MENTION_541 <- unname(tablexp:::MENTIONS_RAPPORT[["zone_fermee_best_estimate"]])
+P_541 <- paste0("<p>", esc(MENTION_541), "</p>")
+# Lignes du document (une par élément HTML, LF seul) et sections par
+# identifiant.
+lignes_doc <- function(x) strsplit(html(x), "\n", fixed = TRUE)[[1L]]
+sections_doc <- function(l) {
+  d <- grepl("^<section id=", l)
+  ids <- sub("^<section id=\"([^\"]*)\">$", "\\1", l[d])
+  split(l, factor(c("avant", ids)[cumsum(d) + 1L], levels = c("avant", ids)))
+}
+
+verifier("M22 (valeur calculée à la main) drapeau mention_best_estimate_zone_fermee (#541) : TRUE si et seulement si l'usage déclaré comprend best_estimate et x$table porte une zone fermée ; quatre cas (best estimate oui / non x zone fermée oui / non), sans table finale, usage vide, table unique par combinaison (zone_fermee à colonne sexe, cles sans sexe), best estimate avec tarification et marge ; logical unique, cinquième et dernier élément de fiche/validite_usage, après mention_l111_7 (mutation : condition sur le seul usage, ou sur la seule zone fermée)", tous(list(
+  "best estimate, fermée" = isTRUE(drapeau_be(XB)) && !is.null(XB$table$zone_fermee),
+  "best estimate, non fermée" = identical(drapeau_be(XBN), FALSE) && !is.null(XBN$table) && is.null(XBN$table$zone_fermee),
+  "autre usage, fermée" = identical(drapeau_be(XP), FALSE) && !is.null(XP$table$zone_fermee),
+  "autre usage, non fermée" = identical(drapeau_be(XPN), FALSE) && !is.null(XPN$table) && is.null(XPN$table$zone_fermee),
+  "sans table finale" = identical(drapeau_be(XBT), FALSE) && is.null(XBT$table),
+  "usage vide, fermée" = identical(drapeau_be(X0), FALSE) && !is.null(X0$table$zone_fermee) &&
+    identical(X0$fiche$plan$validite_usage$usage_declare, character(0)),
+  "table unique" = isTRUE(drapeau_be(XBU)) && "sexe" %in% names(XBU$table$zone_fermee) && !("sexe" %in% XBU$table$cles),
+  "marge, tarification" = isTRUE(drapeau_be(XQ)) && !is.null(XQ$table$marge),
+  forme = identical(names(XB$fiche$validite_usage), c("date_certification", "echeance_validite", "usage_declare",
+                                                      "mention_l111_7", "mention_best_estimate_zone_fermee")))))
+verifier("M23 (valeur calculée à la main) rendu (#541) : mention zone_fermee_best_estimate une seule fois dans le rapport figé, dans la section table_finale, après la dernière mention de zone fermée (phrase neutre, qui reste) et avant table_apres_marge, sous la table unique (deux lignes de zone_fermee) comme sous des tables par sexe ; absente dans les six autres cas ; drapeau restitué dans la section validite_usage ; aucun avertissement ni refus nouveau : avertissements, x$table et étapes identical() d'un usage à l'autre (mutation : mention par segment, ou choisie par lecture de l'usage dans le rendu)", {
+  une <- function(x) {
+    l <- lignes_doc(x); s <- sections_doc(l)$table_finale
+    k <- which(s == P_541); h <- which(startsWith(s, "<p>Segment ") | startsWith(s, "<p>Table finale d'un sexe"))
+    am <- which(s == paste0("<p>", esc(tablexp:::MENTIONS_RAPPORT[["table_apres_marge"]]), "</p>"))
+    sum(l == P_541) == 1L && length(k) == 1L && length(h) >= 2L && max(h) < k && (!length(am) || k < am)
+  }
+  absente <- function(x) !grepl("Zone fermée et usage déclaré", html(x), fixed = TRUE)
+  tous(list(
+    presente = une(XB) && une(XBU) && une(XQ) && nrow(XBU$table$zone_fermee) == 2L,
+    avant_marge = any(sections_doc(lignes_doc(XQ))$table_finale ==
+                        paste0("<p>", esc(tablexp:::MENTIONS_RAPPORT[["table_apres_marge"]]), "</p>")),
+    absente = all(vapply(list(XP, XBN, XPN, XBT, X0, XU0 = construire(plan_m(marge = NULL, table_unique = TU))),
+                         absente, NA)),
+    restitue = grepl("fiche/validite_usage/mention_best_estimate_zone_fermee",
+                     section(html(XB), "validite_usage"), fixed = TRUE),
+    avertissements = identical(XB$avertissements, XP$avertissements) && identical(XB$avertissements, X0$avertissements),
+    calcul = identical(XB$table, XP$table) && identical(XB$etapes, XP$etapes)))
+})
+verifier("M24 (identité exacte) octets du rapport figé (#541) : sous le best estimate et une table fermée, la section table_finale est celle du même plan sous un autre usage, plus la seule ligne de la mention ; les autres sections sont identiques octet pour octet, hormis celles qui restituent le plan, la fiche et l'empreinte du résultat (identification, plan, validite_usage) ; même constat sous la table unique (mutation : mention ajoutée ailleurs, ou autre texte de la section modifié)", {
+  compare <- function(xb, xp) {
+    sb <- sections_doc(lignes_doc(xb)); sp <- sections_doc(lignes_doc(xp))
+    tf <- sb$table_finale
+    differentes <- names(sb)[!vapply(names(sb), function(n) identical(sb[[n]], sp[[n]]), NA)]
+    identical(names(sb), names(sp)) && identical(tf[tf != P_541], sp$table_finale) && sum(tf == P_541) == 1L &&
+      identical(differentes, c("identification", "plan", "validite_usage", "table_finale"))
+  }
+  tous(list(tables_par_sexe = compare(XB, XP),
+            table_unique = compare(XBU, construire(plan_m(marge = NULL, table_unique = TU,
+                                                          usage = "provisions_comptes_sociaux")))))
+})
+verifier("M25 (citation) mention zone_fermee_best_estimate (#541) : texte de regulatory-approfondi (commentaire 7679286036 de #541) au mot près, épinglé par son MD5 (3b46d9b6db86eaf58667d6b5d9374045, octets UTF-8 du texte du commentaire, mesuré à l'implémentation) ; apostrophes droites seules, guillemets U+00AB et U+00BB à espace ordinaire intérieure, exactement trois paires (C1 à C3) ; C1 sous-chaîne de l'introduction, C2 du point a), C3 du point b) de l'article 22, paragraphe 1, du règlement délégué (UE) 2015/35, dans le relevé figé de la couche texte de l'extrait versé (JO L 12 du 17.1.2015), après normalisation (U+2019 en U+0027 ; toute suite de blancs en une espace) ; paragraphe 1 complet dans le relevé (introduction, points a) à e), alinéa final, une ligne chacun, texte non vide) ; identique sous les deux états de départ (mutation : mot altéré dans le relevé ou dans le texte du moteur ; citation tronquée hors du relevé)", {
+  f <- tempfile(); writeBin(charToRaw(enc2utf8(MENTION_541)), f)
+  md5 <- unname(tools::md5sum(f)); unlink(f)
+  norm <- function(t) gsub("[[:space:]]+", " ", gsub("’", "'", t, fixed = TRUE))
+  u <- utf8ToInt(MENTION_541)
+  ouv <- which(u == 0xABL); fer <- which(u == 0xBBL)
+  citations <- if (length(ouv) == length(fer) && all(ouv < fer))
+    vapply(seq_along(ouv), function(i) intToUtf8(u[(ouv[i] + 2L):(fer[i] - 2L)]), "") else character(0)
+  r <- lire_releve_joue(RELEVE_JOUE)$lignes
+  a22 <- r[r$article == "22" & r$paragraphe == "1" & grepl("rd-2015-35_art22", r$piece, fixed = TRUE), , drop = FALSE]
+  parties <- c("introduction", "point_a", "point_b", "point_c", "point_d", "point_e", "alinea_final")
+  texte <- function(a) { t <- a22$texte[a22$alinea == a]; if (length(t) == 1L) norm(t) else NA_character_ }
+  dans <- function(c, a) !is.na(texte(a)) && grepl(norm(c), texte(a), fixed = TRUE)
+  tous(list(
+    md5 = identical(md5, "3b46d9b6db86eaf58667d6b5d9374045"),
+    apostrophes = !any(u %in% c(0x2019L, 0x2018L, 0x00A0L, 0x202FL)),
+    guillemets = length(ouv) == 3L && length(fer) == 3L && all(u[ouv + 1L] == 32L) && all(u[fer - 1L] == 32L) &&
+      length(citations) == 3L,
+    complet = identical(sort(a22$alinea), sort(parties)) && !anyDuplicated(a22$alinea) && all(nzchar(a22$texte)),
+    c1 = length(citations) == 3L && dans(citations[1L], "introduction") &&
+      startsWith(citations[1L], "Des hypothèses ne sont considérées comme réalistes"),
+    c2 = length(citations) == 3L && dans(citations[2L], "point_a"),
+    c3 = length(citations) == 3L && dans(citations[3L], "point_b"),
+    etats = identical(unname(tablexp:::selon_etat_de(tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE, "contrat")[["zone_fermee_best_estimate"]]),
+                      MENTION_541)))
+})
+
+# --- K. nature apres_marge de coherence_regularite (#540) --------------------------------
+#
+# Spécification d'actuary-approfondi (commentaire 7677419103 de #540,
+# témoins T1 à T8) ; décisions B1 (a) et B2 (a) du mainteneur (M958, M959) ;
+# ADR 0024, annotation du 13/12/2026 (cinquième), (b) et (c). Appels directs
+# de calculer_coherence_regularite() sur des tables écrites à la main
+# (valeurs décimales simples, comparaisons sans ambiguïté d'arrondi), et
+# constructions par construire_table() sur le jeu de la section A.
+
+COH_HF <- list(tables_reference = character(0), plage_ages = c(40, 90), ordres = 1, ordre_variable = "sexe",
+               ordre_superieur = "H", ordre_inferieur = "F")
+# Table (liste axes, cles, valeurs) à deux segments H et F, âges `ages`,
+# états par âge ; lignes entrelacées (H, F, H, F, ...) si `entrelace`.
+table_hf <- function(qh, qf, eh = rep("estimee", length(qh)), ef = rep("estimee", length(qf)), ages = 60 + seq_along(qh) - 1,
+                     entrelace = FALSE) {
+  v <- data.frame(transition = "vivant_deces", sexe = rep(c("H", "F"), each = length(ages)), age = as.integer(c(ages, ages)),
+                  qx = c(qh, qf), etat = c(eh, ef), stringsAsFactors = FALSE)
+  if (entrelace) v <- v[order(v$age, v$sexe == "F"), ]
+  rownames(v) <- NULL
+  list(cles = c("transition", "sexe"), valeurs = v)
+}
+# Appel direct : table construite = table avant marge sur la plage.
+cm <- function(avant, apres, variable = "sexe", sup = "H", inf = "F") {
+  tc <- avant$valeurs[c("sexe", "age", "qx")]
+  tablexp:::calculer_coherence_regularite(tc, list(), "sexe", as.double(range(tc$age)), 1, variable, sup, inf,
+                                          "dernier_anniversaire", marge_tables = list(avant = avant, apres = apres))
+}
+am_lignes <- function(r) r$resultat$ordre_segments[r$resultat$ordre_segments$nature == "apres_marge", , drop = FALSE]
+dg <- function(r) unlist(r$diagnostics[c("apres_marge_ordre_segments_en_defaut", "apres_marge_inversions",
+                                         "apres_marge_defauts_leves", "apres_marge_ordre_segments_sans_objet")])
+
+verifier("M26 T3 (valeur calculée à la main) inversion construite à un âge : avant H = (0,10 ; 0,20 ; 0,30), F = (0,05 ; 0,15 ; 0,25) (H >= F partout) ; après F x 1,25 = (0,0625 ; 0,1875 ; 0,3125) : seul l'âge 62 en défaut, une inversion, aucun défaut levé ; synthèse produite, 3 âges examinés, « 62 » ; aucune ligne apres_marge dans ages, coherence ni regularite (mutation : inégalité évaluée sur la table avant marge)", {
+  r <- cm(table_hf(c(0.10, 0.20, 0.30), c(0.05, 0.15, 0.25)), table_hf(c(0.10, 0.20, 0.30), c(0.0625, 0.1875, 0.3125)))
+  d <- am_lignes(r); s <- r$resultat$ordre_segments_synthese
+  s <- s[s$nature == "apres_marge", ]
+  tous(list(lignes = identical(d$age, 60:62) && identical(d$inegalite_verifiee, c(TRUE, TRUE, FALSE)),
+            g = identical(d$g_inferieure, c(0.0625, 0.1875, 0.3125)) && identical(d$g_superieure, c(0.10, 0.20, 0.30)),
+            synthese = nrow(s) == 1L && identical(s$ages_examines, 3L) && identical(s$ages_en_defaut, 1L) &&
+              identical(s$liste_ages_en_defaut, "62") && identical(s$etat, "produite"),
+            diagnostics = identical(dg(r), c(apres_marge_ordre_segments_en_defaut = 1L, apres_marge_inversions = 1L,
+                                             apres_marge_defauts_leves = 0L, apres_marge_ordre_segments_sans_objet = 0L)),
+            c3_seul = !any(c(r$resultat$ages$nature, r$resultat$coherence$nature, r$resultat$regularite$nature) == "apres_marge")))
+})
+verifier("M27 T4 (valeur calculée à la main) défaut levé : avant H = (0,10 ; 0,20), F = (0,12 ; 0,15) (défaut à 60) ; après F x 0,8 = (0,096 ; 0,12) : aucun âge en défaut, un défaut levé, aucune inversion (mutation : décomptes inversion et levée échangés)", {
+  r <- cm(table_hf(c(0.10, 0.20), c(0.12, 0.15)), table_hf(c(0.10, 0.20), c(0.12, 0.15) * 0.8))
+  tous(list(lignes = identical(am_lignes(r)$inegalite_verifiee, c(TRUE, TRUE)),
+            diagnostics = identical(dg(r), c(apres_marge_ordre_segments_en_defaut = 0L, apres_marge_inversions = 0L,
+                                             apres_marge_defauts_leves = 1L, apres_marge_ordre_segments_sans_objet = 0L))))
+})
+verifier("M28 T6 (valeur calculée à la main) états mélangés par âge (M956) : lignes entrelacées (H, F par âge), états différents d'un âge à l'autre et d'un segment à l'autre : etat_superieure et etat_inferieure de chaque ligne apres_marge égaux à l'état du segment à cet âge, q de même (mutation : état du premier âge recyclé ; lignes lues dans l'ordre sans regroupement par segment)", {
+  eh <- c("estimee", "remplacee", "extrapolee", "fin_de_table"); ef <- c("estimee", "estimee", "remplacee", "extrapolee")
+  qh <- c(0.10, 0.20, 0.40, 1); qf <- c(0.05, 0.25, 0.30, 0.90)
+  av <- table_hf(qh, qf, eh, ef, entrelace = TRUE); ap <- table_hf(qh, qf * 1.1, eh, ef, entrelace = TRUE)
+  d <- am_lignes(cm(av, ap))
+  tous(list(entrelace = identical(av$valeurs$sexe[1:2], c("H", "F")),
+            etats = identical(d$etat_superieure, eh) && identical(d$etat_inferieure, ef),
+            q = identical(d$g_superieure, qh) && identical(d$g_inferieure, qf * 1.1) && identical(d$age, 60:63)))
+})
+verifier("M29 (erreur de programmation) tables avant et après marge aux âges différents, table après marge ou table avant marge sans colonne age ou sans colonne qx, valeurs NULL : arrêt préfixé dans chaque cas (mutation : contrôle des clés retiré ; présence des colonnes testée sur un seul des deux côtés, ou après le sous-ensemble)", {
+  av <- table_hf(c(0.1, 0.2), c(0.05, 0.1))
+  sans <- function(col) { x <- av; x$valeurs[[col]] <- NULL; x }
+  # Table de travail tirée de la table intacte (cm() la tire de la table avant marge).
+  appel <- function(avant, apres) {
+    tc <- av$valeurs[c("sexe", "age", "qx")]
+    tablexp:::calculer_coherence_regularite(tc, list(), "sexe", as.double(range(tc$age)), 1, "sexe", "H", "F",
+                                            "dernier_anniversaire", marge_tables = list(avant = avant, apres = apres))
+  }
+  cas <- list(ages = list(av, table_hf(c(0.1, 0.2), c(0.05, 0.1), ages = 61:62)), sans_age = list(av, sans("age")),
+              sans_qx = list(av, sans("qx")), valeurs_nulles = list(av, list(cles = av$cles, valeurs = NULL)),
+              avant_sans_age = list(sans("age"), av), avant_sans_qx = list(sans("qx"), av))
+  ok <- vapply(cas, function(k) {
+    e <- erreur_de(appel(k[[1L]], k[[2L]]))
+    !is.null(e) && grepl("calculer_coherence_regularite() : tables avant et apr", conditionMessage(e), fixed = TRUE)
+  }, NA)
+  if (all(ok)) TRUE else sprintf("arrêt non préfixé : %s", paste(names(ok)[!ok], collapse = ", "))
+})
+
+XC0 <- construire(plan_m(marge = NULL, coherence = COH_HF))
+XCN <- construire(plan_m(marge = mg(facteur = c(1, 1)), coherence = COH_HF))
+XCQ <- construire(plan_m(coherence = COH_HF))
+verifier("M30 T1 et T8 (identité exacte) marge neutre : nature apres_marge présente (B2), lignes de ordre_segments identical() à celles de la nature finale hors colonne nature, aucune inversion ni défaut levé ; sans l'étape marge : aucune nature apres_marge, ni ligne de parametres/tables, ni statut, ni diagnostic apres_marge_* ; ordre_segments de la nature finale identique avec et sans marge neutre ; appel direct sans marge_tables identical() à l'appel avec marge_tables = NULL (mutation : nature déclenchée par une marge non neutre seulement)", {
+  c0 <- XC0$etapes$coherence_regularite; cn <- XCN$etapes$coherence_regularite
+  d <- cn$resultat$ordre_segments
+  fi <- d[d$nature == "finale", ]; ap <- d[d$nature == "apres_marge", ]
+  rownames(fi) <- rownames(ap) <- NULL; ap$nature <- "finale"
+  tc <- XCQ$etapes$positionnement$resultat$table_positionnee
+  direct <- function(...) tablexp:::calculer_coherence_regularite(tc, list(), "sexe", c(40, 90), 1, "sexe", "H", "F",
+                                                                 "dernier_anniversaire", finale = XC0$table, ...)
+  tous(list(presente = nrow(ap) > 0L && identical(ap, fi),
+            decomptes = identical(unname(dg(cn)), c(sum(!fi$inegalite_verifiee), 0L, 0L, 0L)),
+            sans = !any(c(c0$resultat$ordre_segments$nature, c0$resultat$ordre_segments_synthese$nature,
+                          c0$parametres$tables$nature, c0$parametres$statuts$nature) == "apres_marge") &&
+              !any(startsWith(names(c0$diagnostics), "apres_marge")),
+            finale = identical(c0$resultat$ordre_segments, `rownames<-`(d[d$nature != "apres_marge", ], NULL)),
+            direct = identical(direct(), direct(marge_tables = NULL))))
+})
+verifier("M31 T2 (valeur calculée à la main) facteurs égaux avec plafonnement (échelle qx, k = 4 sur H et F) : aucune inversion ; aux âges où les deux q sont portés à 1, écart nul et inégalité vérifiée (égalités) ; au moins un tel âge (mutation : comparaison stricte >)", {
+  x <- construire(plan_m(marge = mg(facteur = c(4, 4)), coherence = COH_HF))
+  cc <- x$etapes$coherence_regularite
+  d <- am_lignes(cc)
+  un <- d$g_superieure == 1 & d$g_inferieure == 1
+  tous(list(inversions = identical(cc$diagnostics$apres_marge_inversions, 0L), plafonnes = any(un),
+            egalites = all(d$ecart[un] == 0) && all(d$inegalite_verifiee[un])))
+})
+verifier("M32 (valeur calculée à la main) plan de R25 sur ce jeu (H x 1, F x 1,2, échelle qx) : lignes apres_marge = âges communs de la nature finale ; q lus dans x$table (après marge) ; inégalité recalculée ; inversions = âges vrais avant (nature finale) et faux après, défauts levés = l'inverse ; ligne apres_marge de parametres/tables (nom NOM_TABLE_APRES_MARGE) après la nature finale ; statut de nature apres_marge en dernier (mutation : q lus dans la table avant marge)", {
+  cc <- XCQ$etapes$coherence_regularite
+  d <- cc$resultat$ordre_segments
+  fi <- d[d$nature == "finale", ]; ap <- d[d$nature == "apres_marge", ]
+  v <- XCQ$table$valeurs
+  q <- function(s, a) v$qx[match(paste(s, a), paste(v$sexe, v$age))]
+  tous(list(ages = identical(ap$age, fi$age),
+            q = identical(ap$g_superieure, q("H", ap$age)) && identical(ap$g_inferieure, q("F", ap$age)),
+            inegalite = identical(ap$inegalite_verifiee, ap$g_superieure >= ap$g_inferieure),
+            decomptes = identical(cc$diagnostics$apres_marge_inversions, sum(fi$inegalite_verifiee & !ap$inegalite_verifiee)) &&
+              identical(cc$diagnostics$apres_marge_defauts_leves, sum(!fi$inegalite_verifiee & ap$inegalite_verifiee)),
+            tables = identical(cc$parametres$tables$nature, c("construite", "finale", "apres_marge")) &&
+              identical(cc$parametres$tables$nom[3L], tablexp:::NOM_TABLE_APRES_MARGE),
+            statut = identical(unlist(cc$parametres$statuts[nrow(cc$parametres$statuts), ]),
+                               unlist(tablexp:::STATUTS_APRES_MARGE_COHERENCE[1L, ]))))
+})
+verifier("M33 T5 (valeur calculée à la main) table unique (combinaison en l_x, clés sans sexe) : ordre sur sexe -> ligne de synthèse apres_marge sans_objet, aucune ligne apres_marge dans ordre_segments, diagnostic apres_marge_ordre_segments_sans_objet = 1 ; ligne apres_marge de parametres/tables après la nature unique (mutation : ordre sur sexe évalué sur la table unique)", {
+  x <- construire(plan_m(marge = mg(echelle = "intensite", cle_sexe = character(0), facteur = 0.9,
+                                    provenance_facteur = "abattement déclaré"), table_unique = TU, coherence = COH_HF))
+  cc <- x$etapes$coherence_regularite
+  s <- cc$resultat$ordre_segments_synthese
+  tous(list(synthese = identical(s$etat[s$nature == "apres_marge"], "sans_objet"),
+            detail = !any(cc$resultat$ordre_segments$nature == "apres_marge"),
+            diagnostics = identical(unname(dg(cc)), c(0L, 0L, 0L, 1L)),
+            tables = identical(cc$parametres$tables$nature, c("construite", "finale", "unique", "apres_marge"))))
+})
+verifier("M34 (identité exacte) marge sans fermeture : colonnes etat_superieure et etat_inferieure dans ordre_segments (états de x$table), aucune colonne etat dans ages (C3 seulement) ; sans marge ni fermeture, ordre_segments sans colonne d'état (mutation : colonnes d'état de ages ajoutées par la nature apres_marge)", {
+  x <- construire(plan_m(fermeture = NULL, coherence = COH_HF))
+  x0 <- construire(plan_m(marge = NULL, fermeture = NULL, coherence = COH_HF))
+  r <- x$etapes$coherence_regularite$resultat; r0 <- x0$etapes$coherence_regularite$resultat
+  ap <- r$ordre_segments[r$ordre_segments$nature == "apres_marge", ]
+  tous(list(etat = all(c("etat_superieure", "etat_inferieure") %in% names(r$ordre_segments)) &&
+              all(ap$etat_superieure == "estimee") && all(is.na(r$ordre_segments$etat_superieure[r$ordre_segments$nature == "construite"])),
+            ages = !("etat" %in% names(r$ages)) && identical(r$ages, r0$ages),
+            sans = !any(c("etat_superieure", "etat_inferieure") %in% names(r0$ordre_segments))))
+})
+
+# T7 : clés naturelles (ADR 0024, point 9.1, annotation du 13/12/2026
+# (cinquième), (c)) et réserve d'actuary sur `autres` (libellé).
+XC4 <- construire(plan_m(marge = mg(cle_sexe = c("H", "F", "H", "F"), cle_segment = c("a", "a", "b", "b"),
+                                    facteur = c(1, 1.1, 0.9, 1.2), provenance_facteur = rep("choix", 4L)),
+                         fermeture = FS, segmentation = c("sexe", "segment"),
+                         coherence = modifier(COH_HF, ordre_variable = c("sexe", "segment"), ordre_superieur = c("H", "a"),
+                                              ordre_inferieur = c("F", "b"))), JEU_S, ROLES_S)
+verifier("M35 T7 (valeur calculée à la main) clés naturelles CLES_NATURELLES_COHERENCE : unicité (anyDuplicated() nul) de ordre_segments et de ordre_segments_synthese sous R25 sur ce jeu, sous la marge neutre, sous la table unique et sous un plan à sexe et segment (quatre tables, deux ordres) ; cas adverse : la clé amputée de autres ou de nature entre en collision sur le plan à sexe et segment (témoin)", {
+  K <- tablexp:::CLES_NATURELLES_COHERENCE
+  un <- function(x) { r <- x$etapes$coherence_regularite$resultat
+    anyDuplicated(r$ordre_segments[K$ordre_segments]) == 0L &&
+      anyDuplicated(r$ordre_segments_synthese[K$ordre_segments_synthese]) == 0L }
+  r <- XC4$etapes$coherence_regularite$resultat
+  ampute <- function(sans) anyDuplicated(r$ordre_segments[setdiff(K$ordre_segments, sans)]) > 0L
+  tous(list(cles = identical(K$ordre_segments_synthese, setdiff(K$ordre_segments, "age")),
+            unicite = un(XCQ) && un(XCN) && un(XC4),
+            quatre = all(c("finale", "apres_marge") %in% r$ordre_segments_synthese$nature) &&
+              sum(r$ordre_segments_synthese$nature == "apres_marge") == 4L,
+            temoin = ampute("autres") && ampute("nature")))
+})
+verifier("M36 T7 (valeur calculée à la main, cas adverse) réserve d'actuary sur autres : modalités de segment contenant « ; » et « = » (« a ; sexe = H » et « a ») : aucune collision de clé par construire_table(), la segmentation du plan (sexe, segment) ne laissant qu'une autre variable dans le libellé ; collision mesurée par appel direct de la fonction d'étape sous une segmentation à trois variables, que valider_plan() refuse (motif segmentation_invalide) (mutation : libellé de autres sans le nom de la variable)", {
+  j <- JEU_S; j$segment[j$segment == "b"] <- "a ; sexe = H"
+  p <- plan_m(marge = mg(cle_sexe = c("H", "F", "H", "F"), cle_segment = c("a", "a", "a ; sexe = H", "a ; sexe = H"),
+                         facteur = c(1, 1.1, 0.9, 1.2), provenance_facteur = rep("choix", 4L)),
+              fermeture = modifier(FS, cle_segment = c("a", "a", "a ; sexe = H", "a ; sexe = H")),
+              segmentation = c("sexe", "segment"), coherence = COH_HF)
+  x <- construire(p, j, ROLES_S)
+  K <- tablexp:::CLES_NATURELLES_COHERENCE
+  r <- x$etapes$coherence_regularite$resultat
+  # Trois variables (hors plan) : v1 = « m ; v2 = n », v2 = « o » et v1 = « m », v2 = « n ; v2 = o » donnent le
+  # même libellé « v1 = m ; v2 = n ; v2 = o ».
+  t3 <- data.frame(s = rep(c("H", "F"), each = 4L), v1 = rep(c("m ; v2 = n", "m"), each = 2L, times = 2L),
+                   v2 = rep(c("o", "n ; v2 = o"), each = 2L, times = 2L), age = rep(60:61, 4L),
+                   qx = c(0.2, 0.3, 0.2, 0.3, 0.1, 0.2, 0.1, 0.2), stringsAsFactors = FALSE)
+  r3 <- tablexp:::calculer_coherence_regularite(t3, list(), c("s", "v1", "v2"), c(60, 61), 1, "s", "H", "F",
+                                                "dernier_anniversaire")$resultat
+  pr <- refus_de(valider_plan(modifier(plan_m(), segmentation = c("sexe", "segment", "v1"))))
+  tous(list(autres = all(c("segment = a", "segment = a ; sexe = H") %in% r$ordre_segments$autres),
+            unicite = anyDuplicated(r$ordre_segments[K$ordre_segments]) == 0L &&
+              anyDuplicated(r$ordre_segments_synthese[K$ordre_segments_synthese]) == 0L,
+            collision_hors_plan = length(unique(r3$ordre_segments_synthese$autres)) == 1L &&
+              anyDuplicated(r3$ordre_segments_synthese[K$ordre_segments_synthese]) > 0L,
+            refus = !is.null(pr) && identical(pr$motif, "segmentation_invalide")))
+})
+verifier("M37 (valeur calculée à la main, littéral) textes visés : mention coherence_marge et statut de nature apres_marge au mot près (points 6 et 5 de la spécification d'actuary-approfondi, commentaire 7677419103 de #540), mention révisée sur un mot (« (table/valeurs) » au lieu de « (x$table) », visa d'actuary) ; mention présente une fois dans la section etape_coherence_regularite sous la marge (mutation : texte de B59 conservé)", {
+  mention <- paste(
+    "Marge au plan (table/marge) : les natures finale et unique de cette étape portent sur la table avant marge ;",
+    "la nature apres_marge évalue l'ordre entre segments (Lignes directrices, chap. 4, II.3) sur la table après",
+    "marge (table/valeurs) et dénombre les inversions créées et les défauts levés par la marge. Sous des facteurs",
+    "égaux, l'ordre est conservé au sens large, des égalités étant possibles aux âges portés à 1 ; sous des",
+    "facteurs différents, une inversion est possible. La croissance, les différences et la régularité ne sont",
+    "pas réévaluées après la marge.")
+  statut <- paste(
+    "résultat exact sur les valeurs enregistrées de la table après marge (x$table), à tables fixées : inégalité",
+    "g_x(a) >= g_x(b) pour l'ordre déclaré (Lignes directrices, chap. 4, II.3), aux âges communs aux deux",
+    "segments ; la table après marge est un écart déclaré à l'estimation (table/marge) ; sous des facteurs égaux,",
+    "l'ordre de la table avant marge est conservé au sens large (transformation croissante commune : exact en",
+    "double précision sous l'échelle qx, l'arrondi correct de la multiplication étant monotone ; en arithmétique",
+    "exacte sous l'échelle intensite, la monotonie de log1p et expm1 en double précision n'étant pas garantie par",
+    "la norme IEEE 754), des égalités étant possibles aux âges portés à 1 ; sous des facteurs différents, une",
+    "inversion est possible ; croissance, différences et régularité non réévaluées après marge ; aucun verdict")
+  m <- tablexp:::MENTIONS_RAPPORT[["coherence_marge"]]
+  h <- section(html(XCQ), "etape_coherence_regularite")
+  tous(list(mention = identical(enc2utf8(m), enc2utf8(mention)),
+            statut = identical(enc2utf8(tablexp:::STATUTS_APRES_MARGE_COHERENCE$statut), enc2utf8(statut)),
+            rendu = compter(esc(m), h) == 1L))
+})
+verifier("M38 (identité exacte ; correction Q2 d'actuary) noms de parametres/tables sous la marge : nature finale -> NOM_TABLE_FINALE_AVANT_MARGE (plan de R25 sur ce jeu, marge neutre comprise) ; sous la table unique, natures finale et unique -> NOM_TABLE_FINALE_PAR_SEXE_AVANT_MARGE et NOM_TABLE_UNIQUE_AVANT_MARGE ; sans marge, NOM_TABLE_FINALE et NOM_TABLE_UNIQUE inchangés ; textes au mot près (mutation : noms d'origine conservés sous la marge)", {
+  nom <- function(x) x$etapes$coherence_regularite$parametres$tables$nom
+  u <- construire(plan_m(marge = mg(echelle = "intensite", cle_sexe = character(0), facteur = 0.9,
+                                    provenance_facteur = "abattement déclaré"), table_unique = TU, coherence = COH_HF))
+  u0 <- construire(plan_m(marge = NULL, table_unique = TU, coherence = COH_HF))
+  V <- function(n) enc2utf8(getFromNamespace(n, "tablexp"))
+  tous(list(r25 = identical(nom(XCQ)[2L], tablexp:::NOM_TABLE_FINALE_AVANT_MARGE) &&
+              identical(nom(XCN)[2L], tablexp:::NOM_TABLE_FINALE_AVANT_MARGE),
+            unique = identical(nom(u)[2:3], c(tablexp:::NOM_TABLE_FINALE_PAR_SEXE_AVANT_MARGE, tablexp:::NOM_TABLE_UNIQUE_AVANT_MARGE)),
+            sans = identical(nom(XC0)[2L], tablexp:::NOM_TABLE_FINALE) &&
+              identical(nom(u0)[2:3], c(tablexp:::NOM_TABLE_FINALE_PAR_SEXE, tablexp:::NOM_TABLE_UNIQUE)),
+            textes = identical(V("NOM_TABLE_FINALE_AVANT_MARGE"),
+                               enc2utf8("table finale avant marge (x$table est la table après marge), zone fermée comprise")) &&
+              identical(V("NOM_TABLE_FINALE_PAR_SEXE_AVANT_MARGE"), enc2utf8(paste(
+                "tables finales par sexe (recalculées depuis les étapes ; x$table est la table unique construite par l'outil",
+                "après marge), zone fermée comprise"))) &&
+              identical(V("NOM_TABLE_UNIQUE_AVANT_MARGE"), enc2utf8(paste(
+                "table unique construite par l'outil avant marge (x$table est la table après marge), combinaison des tables",
+                "finales par sexe")))))
 })

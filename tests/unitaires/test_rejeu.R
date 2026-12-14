@@ -168,9 +168,22 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    R1), marge_r1 remplacée (somme arrêtée au dernier âge à valeur, terme
 #    compris ; effet de la marge au-delà non mesuré) ; les 157 autres entrées
 #    inchangées (MD5 avec le texte d'avant 7967f2ad004101119f56a78f29081456) :
-#    69163bfc371463f3c6b37923d33ed5f7.
+#    69163bfc371463f3c6b37923d33ed5f7 ;
+#  - reporté à #541 (mention de la zone fermée sous un usage best estimate :
+#    zone_fermee_best_estimate ajoutée, soit 159 entrées ; les 158 autres
+#    inchangées, MD5 sans l'ajout 69163bfc371463f3c6b37923d33ed5f7) :
+#    f3ba668ac0335b4a1b82b16cd2381be5 ;
+#  - reporté à #540 (nature apres_marge de coherence_regularite :
+#    coherence_marge révisée, texte du point 6 de la spécification
+#    d'actuary-approfondi, commentaire 7677419103 de #540) ; les 158 autres
+#    entrées inchangées (MD5 avec le texte d'avant
+#    f3ba668ac0335b4a1b82b16cd2381be5) : 8e4ce12f94677e7c1ef1163be5557949 ;
+#    puis « (table/valeurs) » au lieu de « (x$table) » dans coherence_marge
+#    (visa d'actuary : citation mot pour mot dans docs/latex/) ; les 158
+#    autres entrées inchangées (MD5 avec « (x$table) »
+#    8e4ce12f94677e7c1ef1163be5557949) : 726a56ea580fcd4ae9443acc5200f07b.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "69163bfc371463f3c6b37923d33ed5f7"
+MD5_MENTIONS_RAPPORT <- "726a56ea580fcd4ae9443acc5200f07b"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :
@@ -242,9 +255,9 @@ verifier("T1 rejouer_fiche : exportée, arguments (donnees, fiche, tables_refere
          "rejouer_fiche" %in% getNamespaceExports("tablexp") &&
            identical(names(formals(rejouer_fiche)), c("donnees", "fiche", "tables_reference")) &&
            is.null(formals(rejouer_fiche)$tables_reference))
-verifier("T1 VERSIONS_FICHE_REJEU : integer sans attribut ni NA, identical() à VERSION_FICHE (7L, #73, #169, #523)", {
+verifier("T1 VERSIONS_FICHE_REJEU : integer sans attribut ni NA, identical() à VERSION_FICHE (8L, #73, #169, #523, #541)", {
   v <- tablexp:::VERSIONS_FICHE_REJEU
-  is.integer(v) && is.null(attributes(v)) && !anyNA(v) && identical(v, tablexp:::VERSION_FICHE) && identical(v, 7L)
+  is.integer(v) && is.null(attributes(v)) && !anyNA(v) && identical(v, tablexp:::VERSION_FICHE) && identical(v, 8L)
 })
 
 # --- T2 : structure d'un rejeu réussi (valeur calculée à la main ; identité exacte)
@@ -262,9 +275,9 @@ verifier("T2 bilan : verdicts (1 à 8 « conforme », 9 « sans objet (fiche$dec
 verifier("T2 bilan : attendu et lu des lignes 3, 4, 5, 7, 10 et 14 égaux aux constantes et aux valeurs de la fiche", {
   b <- R0$bilan; e <- FICHE$empreintes
   identical(b$attendu[c(3, 4, 5, 7, 10, 14)],
-            c("7", "md5", "tablexp canonique 2", tablexp:::empreinte_donnees(BASE, ROLES), EMPREINTE_CODE,
+            c("8", "md5", "tablexp canonique 2", tablexp:::empreinte_donnees(BASE, ROLES), EMPREINTE_CODE,
               R0$construction$fiche$empreintes$resultat)) &&
-    identical(b$lu[c(3, 4, 5, 7, 10, 14)], c("7", e$algorithme, e$representation, e$donnees, e$code, e$resultat))
+    identical(b$lu[c(3, 4, 5, 7, 10, 14)], c("8", e$algorithme, e$representation, e$donnees, e$code, e$resultat))
 })
 verifier("T2 bilan : lignes 1, 2, 6, 8, 13 et 15 (textes fixes et composés ; ligne 6 : controler_matrice_recette() citée, #169)", {
   b <- R0$bilan
@@ -311,7 +324,7 @@ CAS_REFUS <- list(
   list(nom = "étape 1 : données « donnees.csv »", d = "donnees.csv", module = "donnees", motif = "donnees_mal_formees",
        details = list(classe = "character")),
   list(nom = "étape 2 : version_fiche double 3 (texte édité puis relu)",
-       f = fiche_texte("version_fiche\tinteger\t1\t7", "version_fiche\tdouble\t1\t3"),
+       f = fiche_texte("version_fiche\tinteger\t1\t8", "version_fiche\tdouble\t1\t3"),
        module = "construire_table", motif = "fiche_non_conforme",
        details = list(champ = "version_fiche", lu = "double de longueur 1",
                       attendu = "integer de longueur 1, non NA, sans attribut"),
@@ -355,9 +368,9 @@ CAS_REFUS <- list(
        details = list(champ = "provenance", lu = "champ absent", attendu = "champ présent (NULL admis)")),
   list(nom = "étape 3 : version_fiche 99", f = fiche_modifiee(version_fiche = 99L),
        module = "construire_table", motif = "version_fiche_non_admise",
-       details = list(lu = 99L, admises = 7L, tablexp = FICHE$versions$tablexp, code = FICHE$empreintes$code,
+       details = list(lu = 99L, admises = 8L, tablexp = FICHE$versions$tablexp, code = FICHE$empreintes$code,
                       code_installe = EMPREINTE_CODE),
-       contient = c("version_fiche 99 lue", "admise(s) par ce code : 7.",
+       contient = c("version_fiche 99 lue", "admise(s) par ce code : 8.",
                     sprintf("Fiche produite par tablexp %s, empreinte du code %s", FICHE$versions$tablexp,
                             FICHE$empreintes$code),
                     sprintf("empreinte du code %s. Aucune", EMPREINTE_CODE), "Aucune conversion de fiche n'est faite")),
@@ -532,7 +545,7 @@ verifier("T8 fiche de version 3 fabriquée d'une fiche 6 écrite : lue sans refu
   noms6 <- TEXTE[startsWith(TEXTE, "plateforme/@noms\t")]
   noms5 <- sub("\t\"bibliotheque_c\"$", "", sub("^plateforme/@noms\tcharacter\t6\t", "plateforme/@noms\tcharacter\t5\t", noms6))
   l <- TEXTE[!startsWith(TEXTE, "plateforme/bibliotheque_c\t")]
-  l[l == "version_fiche\tinteger\t1\t7"] <- "version_fiche\tinteger\t1\t3"
+  l[l == "version_fiche\tinteger\t1\t8"] <- "version_fiche\tinteger\t1\t3"
   l[l == noms6] <- noms5
   f3 <- tryCatch(lire_fiche(octets(l)), error = function(e) e)
   !inherits(f3, "error") && identical(f3$version_fiche, 3L) && !("bibliotheque_c" %in% names(f3$plateforme)) &&
@@ -1459,7 +1472,7 @@ local({
                 paste0("différente : tables_reference/", CLE_CITEE, "/source, tables_reference/", CLE_CITEE, "/forme_origine")) &&
       identical(r$bilan$verdict[16L], r$bilan$verdict[13L])
   })
-  verifier("T13 D9 fiche de version 7 à clé « / », intacte (texte écrit par ecrire_fiche(), que #298 ne touche pas) : se rejoue sans refus ; seuls les textes des lignes 8 et 16 portent la clé citée ; les autres cellules lu et attendu sont celles d'une clé ordinaire (hors ligne 14, empreinte du résultat : le plan cite une autre clé)", {
+  verifier("T13 D9 fiche de version 8 à clé « / », intacte (texte écrit par ecrire_fiche(), que #298 ne touche pas) : se rejoue sans refus ; seuls les textes des lignes 8 et 16 portent la clé citée ; les autres cellules lu et attendu sont celles d'une clé ordinaire (hors ligne 14, empreinte du résultat : le plan cite une autre clé)", {
     r <- attrape(rejouer_fiche(BASE, FICHE_K))
     inherits(r, "rejeu") && identical(r$bilan$verdict, VERDICTS_SUCCES) && identical(r$bilan$statut[1:15], STATUTS[1:15]) &&
       identical(r$bilan$lu[-c(8L, 14L, 16L)], R_TV$bilan$lu[-c(8L, 14L, 16L)]) &&

@@ -225,6 +225,12 @@
 #  clé exacte hors périmètre en écart (recopies de q de R25 et R26 jugées
 #  sous leurs constats hors plateforme déclarés, ceux de R18 et R21).
 #  Hors plateforme de référence : constats de mesure, non bornes démontrées.
+#  Étape (5) de B60 (#542) : les trois écarts de la marge sont déclarés dans
+#  ECHELLES_ABSOLUES (échelle nulle admise, annotation du 13/12/2026 de l'ADR
+#  0009, B3 (a)) ; la section « Écarts » éprouve ces lignes (plus d'hypothèse
+#  ajoutée en mémoire) et imprime, par plan et par clé, le rapport maximal
+#  |après| / |avant| du nominal (condition de remesure de la réserve
+#  d'actuary : plus de 10 à un âge).
 #
 #  Usage (depuis la racine du dépôt, locale UTF-8 recommandée) :
 #      LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R [n | 385 | 430 | 431 | 433 | 497 [m] | b59]
@@ -660,17 +666,27 @@ if (MODE_B59) {
     cat(sprintf("  %-55s écart %-10.3g marges : 1e-12 %-10s 1e-10 %-10s 1e-3 %-10s %s\n", cle, e,
                 texte_marge_classe(e, 1e-12, FALSE), texte_marge_classe(e, 1e-10, FALSE), texte_marge_classe(e, 1e-3, FALSE), z$motif))
   }
-  # Écarts : règle absolue a priori ; déclaration éprouvée sur le nominal (echelle_de()), puis norme |a - b| / (2 S).
-  cat("\nÉcarts : règle absolue a priori (abs_1e-12, facteur 2, échelle soeur) éprouvée par echelle_de() sur le nominal\n")
+  # Écarts : règle absolue d'ECHELLES_ABSOLUES (lignes de #542, échelle nulle admise) ; déclaration éprouvée sur le
+  # nominal (echelle_de()), puis norme |a - b| / (2 S), S > 0. Éléments S = 0 : valeur nominale nulle exigée par
+  # echelle_de(), comparaison exacte (colonne « éléments S = 0 différents » : 0 attendu). Réserve d'actuary : rapport
+  # |après| / |avant| maximal (nominal), condition de remesure s'il dépasse 10 à un âge.
+  cat("\nÉcarts : règle absolue d'ECHELLES_ABSOLUES (abs_1e-12, facteur 2, échelle soeur, échelle nulle admise) éprouvée par echelle_de() sur le nominal\n")
+  APRES_AVANT <- c("marge/resultat/valeurs_marge/ecart_esperance_vie_abregee" = "esperance_vie_abregee_apres",
+                   "marge/resultat/valeurs_marge/ecart_esperance_vie_complete" = "esperance_vie_complete_apres",
+                   "marge/resultat/facteurs/ecart" = "facteur_apres")
   for (cle in names(ECHELLES_ECARTS)) {
-    hyp <- rbind(ECHELLES_ABSOLUES, data.frame(cle = cle, selection = NA, echelle = ECHELLES_ECARTS[[cle]], facteur = 2,
-                                               classe = "abs_1e-12", stringsAsFactors = FALSE))
+    l <- ECHELLES_ABSOLUES[ECHELLES_ABSOLUES$cle == cle, ]
+    stopifnot(nrow(l) == 1L, identical(l$echelle, ECHELLES_ECARTS[[cle]]), l$facteur == 2, l$classe == "abs_1e-12", isTRUE(l$echelle_nulle))
     for (id in c("R25", "R26")) {
-      ech <- echelle_de(paste0("etapes/", cle), NOM[[id]], hyp)
+      c_ <- paste0("etapes/", cle)
+      ech <- echelle_de(c_, NOM[[id]])
       z <- ecarts_abs[ecarts_abs$cle == cle & ecarts_abs$plan == id, ]
-      cat(sprintf("  %s, %-55s échelle %-28s déclaration : %s ; max |a - b| / (2 S) (S > 0) : %.3g, marge à 1e-12 : %s ; éléments S = 0 différents : %d\n",
+      S <- NOM[[id]]$valeurs[[joindre(dirname_chemin(c_), ECHELLES_ECARTS[[cle]])]]
+      ap <- NOM[[id]]$valeurs[[joindre(dirname_chemin(c_), APRES_AVANT[[cle]])]]
+      cat(sprintf("  %s, %-55s échelle %-28s déclaration : %s ; max |a - b| / (2 S) (S > 0) : %.3g, marge à 1e-12 : %s ; éléments S = 0 : %d, différents : %d ; max |après| / |avant| : %.3g\n",
                   id, cle, ECHELLES_ECARTS[[cle]], if (length(ech$invalide)) paste("INVALIDE :", paste(ech$invalide, collapse = " ; ")) else "valide",
-                  maxi(z$norme), texte_marge_classe(maxi(z$norme), 1e-12, FALSE), sum(z$nuls_differents)))
+                  maxi(z$norme), texte_marge_classe(maxi(z$norme), 1e-12, FALSE), sum(S == 0), sum(z$nuls_differents),
+                  max(c(0, abs(ap[S > 0]) / abs(S[S > 0])))))
     }
   }
   # Q-A1 : qx_comparaison de R27 par lecture (perturbation : écho pour la lecture imprimee).

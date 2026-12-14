@@ -1261,3 +1261,13 @@ Rédigée par `architect-approfondi` le 10/12/2026, à l'acceptation de l'ADR 00
 **Effet sur les résultats** : aucun par la présente annotation ; par B58 : `fiche/version_fiche`, `fiche/@noms`, lignes des deux champs et du bloc du plan dans R1 à R22, sans table finale ni verdict changés (ADR 0023, point 4.5).
 
 Issues : #523, #524. Décisions M885 à M889 ; M870 à M884. ADR 0023. Branche `claude/comparaison-tables` (B58), PR #528.
+
+## Annotation du 13 décembre 2026 — point 10 (c) : `version_fiche` 7 → 8 (#541)
+
+*Rédigée par `architect` (fiche de base, sans Fable) le 13/12/2026, en cours de B60 (`claude/marge-suites`, PR #548, tête `380bdc5`), dans l'arbre de travail, sans commit. Rien de ce qui précède n'est réécrit. Sources : décisions du mainteneur du 13/12/2026, M958 à M966 (*rapportées*, commentaires 7679101678 et 7679273325 de la PR #548) ; commentaires cités ci-dessous (*vérifiés* par `gh api`).*
+
+**Point 10 (c) : fiche 8.** Un élément toujours présent s'ajoute au champ `fiche$validite_usage` : `mention_best_estimate_zone_fermee` (`logical`, valeur unique ; ADR 0023, annotation du même jour, (a)). La définition de la fiche change : **`VERSION_FICHE` passe de 7 à 8** (`R/rapport.R:97`), un seul incrément dans B60, porté par le commit de #541, premier commit de la branche qui change la définition (règle (a)) ; `VERSIONS_FICHE_REJEU` (`R/rapport.R:103`) suit par expression, de sorte qu'une fiche 7 est refusée au rejeu. Aucun autre champ ne change ; l'écriture canonique est inchangée.
+
+**Effet sur les résultats** : aucun par la présente annotation ; par #541 : `fiche/version_fiche` et lignes de `fiche/validite_usage` dans R1 à R27, empreinte du résultat, sans table finale ni verdict ; régénération à l'étape (R) de B60, étendue à R1–R27 (M965).
+
+Issue : #541. Décision M965.

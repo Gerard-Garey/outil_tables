@@ -3677,6 +3677,13 @@ effet_structure_attendus_table <- function(cles, exposition, lignes, age_u, qx_u
   g$attendus_unique <- if (centrale) sum(au[!exclu]) else NA_real_
   g$attendus_par_sexe <- if (centrale) sum(as_[!exclu]) else NA_real_
   g$rapport_attendus <- rapport_facteurs(g$attendus_unique, g$attendus_par_sexe)
+  # attendus_par_sexe n'est jamais NA ni NaN par construire_table() : une
+  # exposition manquante ou non finie est refusée ou exclue
+  # (exposition_manquante, exposition_non_finie, module donnees), une cellule
+  # exclue est absente de la table d'exposition (exposition_cellules(), aucune
+  # complétion), le total est borné (exposition_hors_plage, module exposition)
+  # et m est fini et >= 0 aux âges retenus (q dans [0, 1], âges hors table et
+  # q = 1 exclus) ; mesuré au § 1.63 (0')(iv) de B60.
   g$etat <- if (!centrale) E[["exposition_centrale_absente"]] else
     if (!(g$attendus_par_sexe > 0)) E[["attendus_nuls"]] else E[["produite"]]
   list(global = g, ages = par_age)
@@ -4142,9 +4149,12 @@ STATUTS_MARGE <- local({
     c("facteur_marge", paste("k, facteur de marge de la table : convention de l'utilisateur, d\u00e9clar\u00e9e",
                              "dans le plan avec sa provenance (provenance_facteur), sans statut statistique")),
     c("qx_avant", paste("copie de la table avant marge (table finale que rendrait le m\u00eame plan sans l'\u00e9tape",
-                        "marge) ; recopie exacte ; son statut (\u00e9tape productrice, fermeture, table unique) est celui",
-                        "de table/sorties sous une marge neutre, et y est repris \u00e0 la suite du statut de la marge",
-                        "sous une marge non neutre")),
+                        "marge) ; recopie exacte ; son statut (\u00e9tape productrice, fermeture ; sous la voie A, table",
+                        "unique construite par l'outil par combinaison des tables finales par sexe) est celui de",
+                        "table/sorties sous une marge neutre, et y est repris \u00e0 la suite du statut de la marge sous une",
+                        "marge non neutre ; sur la population regroup\u00e9e (voie B), ce statut est celui de l'\u00e9tape",
+                        "productrice et de la fermeture, la population regroup\u00e9e \u00e9tant d\u00e9crite par le statut",
+                        "\u00ab table \u00bb de etapes/table_unique/parametres")),
     c("qx_apres", paste("transformation d\u00e9terministe de la table avant marge par la r\u00e8gle de l'\u00e9chelle d\u00e9clar\u00e9e :",
                         "r\u00e9sultat exact en arithm\u00e9tique exacte, approximation num\u00e9rique en double pr\u00e9cision ; ce",
                         "n'est plus une estimation de la loi de la transition, mais un \u00e9cart d\u00e9clar\u00e9 \u00e0 cette",

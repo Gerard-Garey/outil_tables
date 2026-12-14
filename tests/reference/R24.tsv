@@ -18,7 +18,7 @@
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : 1362b6e95d46eb90351200059677d32ea1aa7466
+# plateforme consignée : GITHUB_SHA                    : cd563575c44c9e4451d92845344fa11a6d89e498
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
@@ -27,13 +27,13 @@
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : b07723a677dd9c13863d9da6677c9ebf
-# fiche$empreintes/code : 2b584c9145a3e8abdd0f27ccce7206ea
-# commit : 1362b6e95d46eb90351200059677d32ea1aa7466
-# execution : 49018429238
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/49018429238
+# fiche$empreintes/resultat : 63f78325a1d0e8aecce4183768394640
+# fiche$empreintes/code : 7371554834ab48d23d24876a39a52c03
+# commit : cd563575c44c9e4451d92845344fa11a6d89e498
+# execution : 49275196585
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/49275196585
 # mode : regeneration
-# date : 2026-12-12 19:49:38 UTC
+# date : 2026-12-14 11:25:27 UTC
 # empreinte des données : 35ca55371e72f0f0103993d70e3a64d3
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
@@ -425,7 +425,7 @@ etapes/comparaison/resultat/ecarts/ex_aequo	logical	70	NA	NA	NA	NA	NA	NA	NA	NA	N
 etapes/comparaison/resultat/statuts/@colonnes	character	2	"grandeur"	"statut"
 etapes/comparaison/resultat/statuts/@lignes	integer	1	7
 etapes/comparaison/resultat/statuts/grandeur	character	7	"qx_comparaison"	"qx_experience"	"facteurs_esperances_ecarts"	"convention_r1"	"ordre_qx"	"verdict"	"lecture_fermee"
-etapes/comparaison/resultat/statuts/statut	character	7	"copie, ou copie à l'âge x + d(x), des q_x de l'objet table_reference cité, sans calcul (transformation exacte) ; leur statut propre est celui de la table citée"	"ceux de x$table, avec leur statut (étape productrice, fermeture)"	"calcul déterministe à partir des q_x (somme finie) : résultat exact en arithmétique exacte, approximation numérique en double précision ; hérite du statut des q_x (estimation sans intervalle pour la table d'expérience) ; convention continu et e̊_x : force constante sur chaque âge entier, hypothèse et non estimation"	"convention de l'outil, non estimation ; rend exactement les facteurs d'une table où q vaudrait 1 au dernier âge à valeur ; l_L/l_x mesure la troncature"	"condition suffisante (résultat exact) de l'inégalité des facteurs à tout taux et à tout âge d'entrée de la génération, non nécessaire aux taux déclarés, l'état au dernier âge à valeur étant lu sous R1 ; comparaison exacte des q_x, sans tolérance"	"aucun : l'étape ne conclut ni à la conformité ni à la non-conformité"	"sous une fermeture déclarée (methode_fermeture_comparaison autre que « aucune » ; sans objet sous « aucune » : aucune ligne de lecture fermee, fermetures NULL) : hypothèse de l'utilisateur, non la table reçue (imprimée, importée ou synthétique) : qx_comparaison des lignes de lecture fermee, et facteurs, espérances et écarts qui en dérivent ; q_x de la table telle que reçue avant l'âge de raccordement, valeurs de la méthode déclarée au-delà (etapes/comparaison/resultat/fermetures) ; fonction déterministe des q_x de la table et des paramètres déclarés (méthode, âges et plage d'ajustement ; pente, et ordonnée sous Kannisto K1, ajustées par moindres carrés sur la plage déclarée sous Denuit-Goderniaux et Kannisto K1 ; force terminale déclarée sous la procédure de type Coale-Kisker) : résultat exact en arithmétique exacte, approximation numérique en double précision ; les paramètres ajustés décrivent la forme des q_x de la table, ce ne sont pas des estimateurs (aucune observation, aucun intervalle) ; q = 1 écrit à l'âge de fin déclaré, aucune convention R1 ; la ligne qx_comparaison vaut pour la lecture imprimee seule ; ne remplace pas la lecture imprimee sous R1"
+etapes/comparaison/resultat/statuts/statut	character	7	"copie, ou copie à l'âge x + d(x), des q_x de l'objet table_reference cité, sans calcul (transformation exacte) ; leur statut propre est celui de la table citée"	"copie des q_x de x$table, sans calcul ; leur statut est celui de la sortie qx de x$table (table/sorties : étape productrice, fermeture, table unique construite par l'outil par combinaison des tables finales par sexe (voie A), marge) ; sous une table unique construite par l'outil sur la population regroupée (voie B), table/sorties porte le statut de l'étape productrice et de la fermeture, la population regroupée étant décrite par le statut « table » de etapes/table_unique/parametres"	"calcul déterministe à partir des q_x (somme finie) : résultat exact en arithmétique exacte, approximation numérique en double précision ; hérite du statut des q_x sommés : pour la table d'expérience, celui de la sortie qx de x$table (table/sorties ; sous une marge non neutre, écart déclaré à l'estimation, non estimation ; sous une table unique construite par l'outil par combinaison des tables finales par sexe (voie A), pondération conventionnelle déclarée ; sur la population regroupée (voie B), aucune pondération déclarée, la table embarquant la structure par sexe du portefeuille observé (etapes/table_unique/parametres, statut « table »)) ; pour une table de comparaison, celui de qx_comparaison, et de lecture_fermee sous la lecture fermée ; écarts et rapports : différence et rapport de deux grandeurs de ces statuts, aucun intervalle ; convention continu et e̊_x : force constante sur chaque âge entier, hypothèse et non estimation"	"convention de l'outil, non estimation ; rend exactement les facteurs d'une table où q vaudrait 1 au dernier âge à valeur ; l_L/l_x mesure la troncature"	"condition suffisante (résultat exact) de l'inégalité des facteurs à tout taux et à tout âge d'entrée de la génération, non nécessaire aux taux déclarés, l'état au dernier âge à valeur étant lu sous R1 ; comparaison exacte des q_x, sans tolérance"	"aucun : l'étape ne conclut ni à la conformité ni à la non-conformité"	"sous une fermeture déclarée (methode_fermeture_comparaison autre que « aucune » ; sans objet sous « aucune » : aucune ligne de lecture fermee, fermetures NULL) : hypothèse de l'utilisateur, non la table reçue (imprimée, importée ou synthétique) : qx_comparaison des lignes de lecture fermee, et facteurs, espérances et écarts qui en dérivent ; q_x de la table telle que reçue avant l'âge de raccordement, valeurs de la méthode déclarée au-delà (etapes/comparaison/resultat/fermetures) ; fonction déterministe des q_x de la table et des paramètres déclarés (méthode, âges et plage d'ajustement ; pente, et ordonnée sous Kannisto K1, ajustées par moindres carrés sur la plage déclarée sous Denuit-Goderniaux et Kannisto K1 ; force terminale déclarée sous la procédure de type Coale-Kisker) : résultat exact en arithmétique exacte, approximation numérique en double précision ; les paramètres ajustés décrivent la forme des q_x de la table, ce ne sont pas des estimateurs (aucune observation, aucun intervalle) ; q = 1 écrit à l'âge de fin déclaré, aucune convention R1 ; la ligne qx_comparaison vaut pour la lecture imprimee seule ; ne remplace pas la lecture imprimee sous R1"
 etapes/comparaison/diagnostics/@noms	character	4	"nombre_comparaisons"	"nombre_lignes"	"nombre_cellules_tarif"	"nombre_cellules_provisions"
 etapes/comparaison/diagnostics/nombre_comparaisons	integer	1	7
 etapes/comparaison/diagnostics/nombre_lignes	integer	1	8
@@ -438,7 +438,7 @@ avertissements/code	character	1	"fenetres_vides"
 avertissements/message	character	1	"Relevé : 12079 observation(s) sans intersection avec la période d'observation."
 avertissements/nombre	integer	1	12079
 fiche/@noms	character	25	"version_fiche"	"roles"	"provenance"	"provenance_mention"	"empreintes"	"tables_reference"	"decalages_age"	"plan"	"validite_usage"	"transition_code"	"fin_effective"	"unite_observation"	"recette"	"convention"	"unite_exposition"	"par_annee"	"exclusions"	"nombre_lignes_exclues"	"avertissement_unite"	"hypothese_censure"	"hypotheses_brut"	"graine"	"graine_mention"	"generateur"	"avertissements"
-fiche/version_fiche	integer	1	7
+fiche/version_fiche	integer	1	8
 fiche/roles/@noms	character	7	"id_contrat"	"id_tete"	"sexe"	"date_naissance"	"date_entree"	"date_sortie"	"cause_sortie"
 fiche/roles	character	7	"id_contrat"	"id_tete"	"sexe"	"date_naissance"	"date_entree"	"date_sortie"	"cause_sortie"
 fiche/provenance	NULL	0
@@ -549,11 +549,12 @@ fiche/plan/etapes/comparaison/annees_inventaire	double	1	2024
 fiche/plan/etapes/comparaison/convention_paiement	character	1	"a_echoir"
 fiche/plan/etapes/comparaison/durees	double	1	10
 fiche/plan/etapes/comparaison/methode_fermeture_comparaison	character	1	"aucune"
-fiche/validite_usage/@noms	character	4	"date_certification"	"echeance_validite"	"usage_declare"	"mention_l111_7"
+fiche/validite_usage/@noms	character	5	"date_certification"	"echeance_validite"	"usage_declare"	"mention_l111_7"	"mention_best_estimate_zone_fermee"
 fiche/validite_usage/date_certification	character	1	"2025-06-30"
 fiche/validite_usage/echeance_validite	character	1	"2030-06-30"
 fiche/validite_usage/usage_declare	character	2	"tarification"	"provisions_comptes_sociaux"
 fiche/validite_usage/mention_l111_7	logical	1	TRUE
+fiche/validite_usage/mention_best_estimate_zone_fermee	logical	1	FALSE
 fiche/transition_code	character	1	"vivant_decede"
 fiche/fin_effective	Date	1	2024-12-31
 fiche/unite_observation	character	1	"tete"
