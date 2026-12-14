@@ -743,9 +743,9 @@ verifier("fiche : plan canonique (plan reçu, déjà canonique, inchangé), rôl
                                         retenue = "dernier_anniversaire", forcee = FALSE)) &&
            identical(f$unite_observation, "tete") && is.na(f$avertissement_unite) &&
            identical(f$transition_code, "vivant_decede") && identical(f$fin_effective, D("2024-12-31")))
-verifier("fiche : graine absente (NA, « aucune étape aléatoire »), générateur consigné, version 7 (#57, #77, #73, #169, #523)",
+verifier("fiche : graine absente (NA, « aucune étape aléatoire »), générateur consigné, version 8 (#57, #77, #73, #169, #523, #541)",
          identical(f$graine, NA_integer_) && identical(f$graine_mention, "aucune étape aléatoire") &&
-           identical(f$generateur, tablexp:::GENERATEUR) && identical(f$version_fiche, 7L))
+           identical(f$generateur, tablexp:::GENERATEUR) && identical(f$version_fiche, 8L))
 verifier("fiche : provenance NULL, mention « aucun fichier », empreinte du fichier NA",
          "provenance" %in% names(f) && is.null(f$provenance) && startsWith(f$provenance_mention, "aucun fichier") &&
            is.na(f$empreintes$fichier))
@@ -967,7 +967,7 @@ verifier("empreinte du résultat : fiche$plateforme$bibliotheque_c ajouté, chan
   identical(names(p), c("sysname", "release", "machine", "blas", "lapack", "bibliotheque_c")) &&
     identical(empreinte_resultat(sans), x$fiche$empreintes$resultat) &&
     identical(empreinte_resultat(autre), x$fiche$empreintes$resultat) &&
-    identical(x$fiche$version_fiche, tablexp:::VERSION_FICHE) && identical(tablexp:::VERSION_FICHE, 7L) &&
+    identical(x$fiche$version_fiche, tablexp:::VERSION_FICHE) && identical(tablexp:::VERSION_FICHE, 8L) &&
     !identical(empreinte_resultat(v3), x$fiche$empreintes$resultat)
 })
 verifier("empreinte du résultat (témoin) : changée par un ulp d'un double du périmètre (exposition_jours[1]), et par la représentation", {
@@ -1995,8 +1995,8 @@ local({
   verifier("construire_table : rejeu de la fiche (rôles, plan canonique, provenance) identical() hors execution",
            identical(sans_execution(construire_table(BASE, y$fiche$roles, y$fiche$plan, y$fiche$provenance)), x0) &&
              identical(y$fiche$plan, pb))
-  verifier("fiche : version 7, aucune copie du plan au premier niveau (transition, periode, delai_declaration, segmentation)",
-           identical(x0$fiche$version_fiche, 7L) &&
+  verifier("fiche : version 8, aucune copie du plan au premier niveau (transition, periode, delai_declaration, segmentation)",
+           identical(x0$fiche$version_fiche, 8L) &&
              !any(c("transition", "periode", "delai_declaration", "segmentation") %in% names(x0$fiche)))
 
   # Ordre canonique des valeurs de segmentation, exclusions et estimateurs (#63 ;

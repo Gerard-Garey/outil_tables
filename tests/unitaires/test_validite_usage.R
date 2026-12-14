@@ -6,8 +6,9 @@
 #  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
 #  - valeur calculée à la main : motifs, modules et ordre des refus, liste
 #    fermée des usages, forme canonique du bloc, champ fiche$validite_usage
-#    (« non déclaré », dates ISO 8601, drapeau mention_l111_7), version de la
-#    fiche, place du champ et de la section ;
+#    (« non déclaré », dates ISO 8601, drapeaux mention_l111_7 et
+#    mention_best_estimate_zone_fermee, #541), version de la fiche, place du
+#    champ et de la section ;
 #  - identité exacte (identical()) : aller-retour lire_plan(ecrire_plan()) et
 #    lire_fiche(ecrire_fiche()), rejeu hors `execution`, table finale et
 #    étapes inchangées par le bloc ; mention du rapport comparée au mot près
@@ -175,7 +176,7 @@ verifier("B4 (identité exacte) aller-retour lire_plan(ecrire_plan()) du bloc vi
   if (all(ok)) TRUE else paste(names(ok)[!ok], collapse = ", ")
 })
 
-# --- C. Fiche (version 7, champ validite_usage, drapeau) --------------------------
+# --- C. Fiche (version 8, champ validite_usage, drapeaux ; #523, #541) --------------
 
 X_VIDE <- construire_table(JEU, ROLES, plan_v())
 X_PLEIN <- construire_table(JEU, ROLES, plan_v(vu(D_("2025-06-30"), D_("2030-06-30"),
@@ -186,26 +187,28 @@ X_SANS_TARIF <- construire_table(JEU, ROLES, plan_v(vu(usage = c("best_estimate"
 X_SANS_TARIF_SANS_SEXE <- construire_table(JEU_H, ROLES_H, plan_v(vu(usage = "best_estimate"), segmentation = character(0)))
 ND <- "non déclaré"
 
-verifier("C1 (valeur calculée à la main) VERSION_FICHE = 7, fiche$version_fiche = 7L ; validite_usage après plan dans ORDRE_CHAMPS_FICHE, dans names(fiche) et dans le bloc de lecture « calculé »", tous(list(
-  version = identical(tablexp:::VERSION_FICHE, 7L) && identical(X_VIDE$fiche$version_fiche, 7L),
-  admises = identical(tablexp:::VERSIONS_FICHE_REJEU, 7L),
+verifier("C1 (valeur calculée à la main) VERSION_FICHE = 8 (#541), fiche$version_fiche = 8L ; validite_usage après plan dans ORDRE_CHAMPS_FICHE, dans names(fiche) et dans le bloc de lecture « calculé »", tous(list(
+  version = identical(tablexp:::VERSION_FICHE, 8L) && identical(X_VIDE$fiche$version_fiche, 8L),
+  admises = identical(tablexp:::VERSIONS_FICHE_REJEU, 8L),
   ordre = identical(match("validite_usage", tablexp:::ORDRE_CHAMPS_FICHE), match("plan", tablexp:::ORDRE_CHAMPS_FICHE) + 1L),
   fiche = identical(match("validite_usage", names(X_VIDE$fiche)), match("plan", names(X_VIDE$fiche)) + 1L),
   bloc = identical(tablexp:::BLOCS_LECTURE_FICHE[[1L]][1:2], c("plan", "validite_usage")))))
-verifier("C2 (valeur calculée à la main) bloc vide : chaque élément écrit « non déclaré », drapeau FALSE ; fiche$plan porte le vide explicite", {
-  attendu <- list(date_certification = ND, echeance_validite = ND, usage_declare = ND, mention_l111_7 = FALSE)
+verifier("C2 (valeur calculée à la main) bloc vide : chaque élément écrit « non déclaré », drapeaux FALSE ; fiche$plan porte le vide explicite", {
+  attendu <- list(date_certification = ND, echeance_validite = ND, usage_declare = ND, mention_l111_7 = FALSE,
+                  mention_best_estimate_zone_fermee = FALSE)
   identical(X_VIDE$fiche$validite_usage, attendu) && identical(X_VIDE$fiche$plan$validite_usage, VU0) &&
     identical(Encoding(X_VIDE$fiche$validite_usage$usage_declare), "UTF-8")
 })
-verifier("C3 (valeur calculée à la main) bloc plein, valeurs multiples : dates ISO 8601 telles que déclarées, usages dans l'ordre canonique, drapeau TRUE (tarification, clés avec sexe)", {
+verifier("C3 (valeur calculée à la main) bloc plein, valeurs multiples : dates ISO 8601 telles que déclarées, usages dans l'ordre canonique, drapeau mention_l111_7 TRUE (tarification, clés avec sexe) ; drapeau mention_best_estimate_zone_fermee FALSE (best estimate déclaré, table non fermée)", {
   attendu <- list(date_certification = "2025-06-30", echeance_validite = "2030-06-30",
-                  usage_declare = c("best_estimate", "tarification"), mention_l111_7 = TRUE)
+                  usage_declare = c("best_estimate", "tarification"), mention_l111_7 = TRUE,
+                  mention_best_estimate_zone_fermee = FALSE)
   identical(X_PLEIN$fiche$validite_usage, attendu) && "sexe" %in% X_PLEIN$table$cles
 })
 verifier("C4 (valeur calculée à la main) mixte : seule l'échéance déclarée, date de certification « non déclaré » (rien n'est déduit)", {
   x <- construire_table(JEU, ROLES, plan_v(vu(echeance = D_("0999-01-02"))))
   identical(x$fiche$validite_usage, list(date_certification = ND, echeance_validite = "0999-01-02", usage_declare = ND,
-                                         mention_l111_7 = FALSE))
+                                         mention_l111_7 = FALSE, mention_best_estimate_zone_fermee = FALSE))
 })
 verifier("C5 (valeur calculée à la main) drapeau mention_l111_7 dans ses quatre cas et sans table finale", tous(list(
   "tarification, clés avec sexe" = isTRUE(X_PLEIN$fiche$validite_usage$mention_l111_7),
@@ -226,13 +229,16 @@ verifier("C7 (identité exacte) aller-retour lire_fiche(ecrire_fiche()) du bloc 
 
 # --- D. Rejeu -----------------------------------------------------------------------
 
-verifier("D1 (identité exacte) rejeu d'une fiche 7 au bloc déclaré : construction identical() hors execution", {
+verifier("D1 (identité exacte) rejeu d'une fiche 8 au bloc déclaré : construction identical() hors execution", {
   r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(X_PLEIN$fiche)))
   identical(sans_execution(r$construction), sans_execution(X_PLEIN))
 })
-verifier("D2 (valeur calculée à la main) fiche de version 6 refusée au rejeu, version_fiche_non_admise (module construire_table), sans migration", {
-  f <- lire_fiche(ecrire_fiche(X_VIDE$fiche)); f$version_fiche <- 6L
-  controle(refus_de(rejouer_fiche(JEU, f)), "version_fiche_non_admise", "construire_table")
+verifier("D2 (valeur calculée à la main) fiches de version 6 et 7 refusées au rejeu, version_fiche_non_admise (module construire_table), sans migration ; la fiche 7, sans le drapeau mention_best_estimate_zone_fermee (#541), est refusée sur sa version avant toute lecture du bloc", {
+  f6 <- lire_fiche(ecrire_fiche(X_VIDE$fiche)); f6$version_fiche <- 6L
+  f7 <- lire_fiche(ecrire_fiche(X_VIDE$fiche)); f7$version_fiche <- 7L
+  f7$validite_usage$mention_best_estimate_zone_fermee <- NULL
+  tous(list("6" = controle(refus_de(rejouer_fiche(JEU, f6)), "version_fiche_non_admise", "construire_table"),
+            "7" = controle(refus_de(rejouer_fiche(JEU, f7)), "version_fiche_non_admise", "construire_table")))
 })
 
 # --- E. Rapport figé : section validite_usage et mention L111-7 -----------------------

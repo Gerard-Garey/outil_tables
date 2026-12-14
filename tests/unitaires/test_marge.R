@@ -12,7 +12,12 @@
 #  lecture de regulatory-approfondi, commentaire 7625841973, texte A) ;
 #  revue finale de B59 : facteur de l'avertissement rendu sans perte
 #  (M16b), comparaison d'une table après marge à âges intérieurs portés à 1
-#  (M13b).
+#  (M13b). Section J : mention de la zone fermée sous un usage déclaré
+#  comprenant le best estimate, section table_finale (issue #541 ; ADR 0020,
+#  point 11.3 ; décision B8 (a) du mainteneur, M965 ; texte de
+#  regulatory-approfondi, commentaire 7679286036 de #541) : drapeau
+#  fiche/validite_usage/mention_best_estimate_zone_fermee, rendu, citations
+#  comparées au relevé figé (M22 à M25).
 #
 #  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
 #  - valeur calculée à la main : motifs et ordre des refus, états de marge,
@@ -683,9 +688,9 @@ verifier("M19 T11 (valeur calculée à la main) clés naturelles (ADR 0024, poin
 
 # --- I. fiche, aller-retour, critères mécaniques (points 12 et 15) ------------------------
 
-verifier("M20 (identité exacte) fiche : VERSION_FICHE 7, aucun champ nouveau (noms de la fiche identiques avec et sans l'étape) ; paramètres de la marge dans fiche$plan ; aller-retour lire_plan(ecrire_plan()) du plan à marge (provenance accentuée), sous la locale courante (mutation : champ de fiche ajouté)", {
+verifier("M20 (identité exacte) fiche : VERSION_FICHE 8, aucun champ nouveau (noms de la fiche identiques avec et sans l'étape) ; paramètres de la marge dans fiche$plan ; aller-retour lire_plan(ecrire_plan()) du plan à marge (provenance accentuée), sous la locale courante (mutation : champ de fiche ajouté)", {
   p <- XQ$fiche$plan
-  tous(list(version = identical(XQ$fiche$version_fiche, 7L) && identical(names(XQ$fiche), names(X0$fiche)),
+  tous(list(version = identical(XQ$fiche$version_fiche, 8L) && identical(names(XQ$fiche), names(X0$fiche)),
             plan = identical(p$etapes$marge$facteur, c(1, 1.2)) && identical(names(p$etapes)[5L], "marge"),
             aller_retour = identical(lire_plan(ecrire_plan(p)), p)))
 })
@@ -705,4 +710,100 @@ verifier("M21 (valeur calculée à la main) critères mécaniques (ADR 0024, poi
             appels = identical(appels, rep("construire_table.R", 3L)),
             usage = !any(grepl("\"best_estimate\"", code[["fermeture.R"]], fixed = TRUE)),
             expression = sum(vapply(code, function(l) sum(grepl("setdiff(segmentation, if (\"table_unique\" %in% noms) \"sexe\")", l, fixed = TRUE)), 0L)) == 1L))
+})
+
+# --- J. mention de la zone fermée sous un usage best estimate (#541) ---------------------
+
+# Constructions de la section : best estimate déclaré, table fermée (XB) ;
+# même plan sous un autre usage (XP), sous l'usage vide (X0, section A) ;
+# best estimate sans fermeture (XBN) ; autre usage sans fermeture (XPN) ;
+# best estimate sans table finale (XBT : ni positionnement, ni fermeture) ;
+# table unique par combinaison, best estimate (XBU) ; best estimate et
+# tarification, marge non neutre (XQ, section A).
+XB <- construire(plan_m(marge = NULL, usage = "best_estimate"))
+XP <- construire(plan_m(marge = NULL, usage = "provisions_comptes_sociaux"))
+XBN <- construire(plan_m(marge = NULL, fermeture = NULL, usage = "best_estimate"))
+XPN <- construire(plan_m(marge = NULL, fermeture = NULL, usage = "tarification"))
+XBT <- construire(plan_m(marge = NULL, fermeture = NULL, pos = NULL, usage = "best_estimate"))
+XBU <- construire(plan_m(marge = NULL, table_unique = TU, usage = "best_estimate"))
+drapeau_be <- function(x) x$fiche$validite_usage$mention_best_estimate_zone_fermee
+MENTION_541 <- unname(tablexp:::MENTIONS_RAPPORT[["zone_fermee_best_estimate"]])
+P_541 <- paste0("<p>", esc(MENTION_541), "</p>")
+# Lignes du document (une par élément HTML, LF seul) et sections par
+# identifiant.
+lignes_doc <- function(x) strsplit(html(x), "\n", fixed = TRUE)[[1L]]
+sections_doc <- function(l) {
+  d <- grepl("^<section id=", l)
+  ids <- sub("^<section id=\"([^\"]*)\">$", "\\1", l[d])
+  split(l, factor(c("avant", ids)[cumsum(d) + 1L], levels = c("avant", ids)))
+}
+
+verifier("M22 (valeur calculée à la main) drapeau mention_best_estimate_zone_fermee (#541) : TRUE si et seulement si l'usage déclaré comprend best_estimate et x$table porte une zone fermée ; quatre cas (best estimate oui / non x zone fermée oui / non), sans table finale, usage vide, table unique par combinaison (zone_fermee à colonne sexe, cles sans sexe), best estimate avec tarification et marge ; logical unique, cinquième et dernier élément de fiche/validite_usage, après mention_l111_7 (mutation : condition sur le seul usage, ou sur la seule zone fermée)", tous(list(
+  "best estimate, fermée" = isTRUE(drapeau_be(XB)) && !is.null(XB$table$zone_fermee),
+  "best estimate, non fermée" = identical(drapeau_be(XBN), FALSE) && !is.null(XBN$table) && is.null(XBN$table$zone_fermee),
+  "autre usage, fermée" = identical(drapeau_be(XP), FALSE) && !is.null(XP$table$zone_fermee),
+  "autre usage, non fermée" = identical(drapeau_be(XPN), FALSE) && !is.null(XPN$table) && is.null(XPN$table$zone_fermee),
+  "sans table finale" = identical(drapeau_be(XBT), FALSE) && is.null(XBT$table),
+  "usage vide, fermée" = identical(drapeau_be(X0), FALSE) && !is.null(X0$table$zone_fermee) &&
+    identical(X0$fiche$plan$validite_usage$usage_declare, character(0)),
+  "table unique" = isTRUE(drapeau_be(XBU)) && "sexe" %in% names(XBU$table$zone_fermee) && !("sexe" %in% XBU$table$cles),
+  "marge, tarification" = isTRUE(drapeau_be(XQ)) && !is.null(XQ$table$marge),
+  forme = identical(names(XB$fiche$validite_usage), c("date_certification", "echeance_validite", "usage_declare",
+                                                      "mention_l111_7", "mention_best_estimate_zone_fermee")))))
+verifier("M23 (valeur calculée à la main) rendu (#541) : mention zone_fermee_best_estimate une seule fois dans le rapport figé, dans la section table_finale, après la dernière mention de zone fermée (phrase neutre, qui reste) et avant table_apres_marge, sous la table unique (deux lignes de zone_fermee) comme sous des tables par sexe ; absente dans les six autres cas ; drapeau restitué dans la section validite_usage ; aucun avertissement ni refus nouveau : avertissements, x$table et étapes identical() d'un usage à l'autre (mutation : mention par segment, ou choisie par lecture de l'usage dans le rendu)", {
+  une <- function(x) {
+    l <- lignes_doc(x); s <- sections_doc(l)$table_finale
+    k <- which(s == P_541); h <- which(startsWith(s, "<p>Segment ") | startsWith(s, "<p>Table finale d'un sexe"))
+    am <- which(s == paste0("<p>", esc(tablexp:::MENTIONS_RAPPORT[["table_apres_marge"]]), "</p>"))
+    sum(l == P_541) == 1L && length(k) == 1L && length(h) >= 2L && max(h) < k && (!length(am) || k < am)
+  }
+  absente <- function(x) !grepl("Zone fermée et usage déclaré", html(x), fixed = TRUE)
+  tous(list(
+    presente = une(XB) && une(XBU) && une(XQ) && nrow(XBU$table$zone_fermee) == 2L,
+    avant_marge = any(sections_doc(lignes_doc(XQ))$table_finale ==
+                        paste0("<p>", esc(tablexp:::MENTIONS_RAPPORT[["table_apres_marge"]]), "</p>")),
+    absente = all(vapply(list(XP, XBN, XPN, XBT, X0, XU0 = construire(plan_m(marge = NULL, table_unique = TU))),
+                         absente, NA)),
+    restitue = grepl("fiche/validite_usage/mention_best_estimate_zone_fermee",
+                     section(html(XB), "validite_usage"), fixed = TRUE),
+    avertissements = identical(XB$avertissements, XP$avertissements) && identical(XB$avertissements, X0$avertissements),
+    calcul = identical(XB$table, XP$table) && identical(XB$etapes, XP$etapes)))
+})
+verifier("M24 (identité exacte) octets du rapport figé (#541) : sous le best estimate et une table fermée, la section table_finale est celle du même plan sous un autre usage, plus la seule ligne de la mention ; les autres sections sont identiques octet pour octet, hormis celles qui restituent le plan, la fiche et l'empreinte du résultat (identification, plan, validite_usage) ; même constat sous la table unique (mutation : mention ajoutée ailleurs, ou autre texte de la section modifié)", {
+  compare <- function(xb, xp) {
+    sb <- sections_doc(lignes_doc(xb)); sp <- sections_doc(lignes_doc(xp))
+    tf <- sb$table_finale
+    differentes <- names(sb)[!vapply(names(sb), function(n) identical(sb[[n]], sp[[n]]), NA)]
+    identical(names(sb), names(sp)) && identical(tf[tf != P_541], sp$table_finale) && sum(tf == P_541) == 1L &&
+      identical(differentes, c("identification", "plan", "validite_usage", "table_finale"))
+  }
+  tous(list(tables_par_sexe = compare(XB, XP),
+            table_unique = compare(XBU, construire(plan_m(marge = NULL, table_unique = TU,
+                                                          usage = "provisions_comptes_sociaux")))))
+})
+verifier("M25 (citation) mention zone_fermee_best_estimate (#541) : texte de regulatory-approfondi (commentaire 7679286036 de #541) au mot près, épinglé par son MD5 (3b46d9b6db86eaf58667d6b5d9374045, octets UTF-8 du texte du commentaire, mesuré à l'implémentation) ; apostrophes droites seules, guillemets U+00AB et U+00BB à espace ordinaire intérieure, exactement trois paires (C1 à C3) ; C1 sous-chaîne de l'introduction, C2 du point a), C3 du point b) de l'article 22, paragraphe 1, du règlement délégué (UE) 2015/35, dans le relevé figé de la couche texte de l'extrait versé (JO L 12 du 17.1.2015), après normalisation (U+2019 en U+0027 ; toute suite de blancs en une espace) ; paragraphe 1 complet dans le relevé (introduction, points a) à e), alinéa final, une ligne chacun, texte non vide) ; identique sous les deux états de départ (mutation : mot altéré dans le relevé ou dans le texte du moteur ; citation tronquée hors du relevé)", {
+  f <- tempfile(); writeBin(charToRaw(enc2utf8(MENTION_541)), f)
+  md5 <- unname(tools::md5sum(f)); unlink(f)
+  norm <- function(t) gsub("[[:space:]]+", " ", gsub("’", "'", t, fixed = TRUE))
+  u <- utf8ToInt(MENTION_541)
+  ouv <- which(u == 0xABL); fer <- which(u == 0xBBL)
+  citations <- if (length(ouv) == length(fer) && all(ouv < fer))
+    vapply(seq_along(ouv), function(i) intToUtf8(u[(ouv[i] + 2L):(fer[i] - 2L)]), "") else character(0)
+  r <- lire_releve_joue(RELEVE_JOUE)$lignes
+  a22 <- r[r$article == "22" & r$paragraphe == "1" & grepl("rd-2015-35_art22", r$piece, fixed = TRUE), , drop = FALSE]
+  parties <- c("introduction", "point_a", "point_b", "point_c", "point_d", "point_e", "alinea_final")
+  texte <- function(a) { t <- a22$texte[a22$alinea == a]; if (length(t) == 1L) norm(t) else NA_character_ }
+  dans <- function(c, a) !is.na(texte(a)) && grepl(norm(c), texte(a), fixed = TRUE)
+  tous(list(
+    md5 = identical(md5, "3b46d9b6db86eaf58667d6b5d9374045"),
+    apostrophes = !any(u %in% c(0x2019L, 0x2018L, 0x00A0L, 0x202FL)),
+    guillemets = length(ouv) == 3L && length(fer) == 3L && all(u[ouv + 1L] == 32L) && all(u[fer - 1L] == 32L) &&
+      length(citations) == 3L,
+    complet = identical(sort(a22$alinea), sort(parties)) && !anyDuplicated(a22$alinea) && all(nzchar(a22$texte)),
+    c1 = length(citations) == 3L && dans(citations[1L], "introduction") &&
+      startsWith(citations[1L], "Des hypothèses ne sont considérées comme réalistes"),
+    c2 = length(citations) == 3L && dans(citations[2L], "point_a"),
+    c3 = length(citations) == 3L && dans(citations[3L], "point_b"),
+    etats = identical(unname(tablexp:::selon_etat_de(tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE, "contrat")[["zone_fermee_best_estimate"]]),
+                      MENTION_541)))
 })

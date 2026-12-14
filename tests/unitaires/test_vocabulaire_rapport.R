@@ -126,7 +126,10 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   # #485 (ADR 0024, points 7.4 et 10.3) : section
                   # etape_table_unique, mêmes règles.
                   "table_unique_effet_structure", "table_unique_effet_structure_valeur",
-                  "table_unique_effet_structure_troncature", "table_unique_effet_structure_qx")
+                  "table_unique_effet_structure_troncature", "table_unique_effet_structure_qx",
+                  # #541 (ADR 0020, point 11.3 ; B8 (a), M965) : section
+                  # table_finale, mêmes règles (aucun mot de la transition).
+                  "zone_fermee_best_estimate")
 # Entrée d'avant #479 modifiée depuis (#524 : lecture_5, détail des q_x de
 # l'étape comparaison en structure seule ; ADR 0023, point 8.1, M885) : hors
 # du témoin d'empreinte des entrées, épinglée à part ; MD5 de lecture_5 avant
@@ -153,8 +156,9 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # entrées comparaison_fermee_* de la fermeture déclarée d'une table de
     # comparaison (#529, dont deux pour la table synthétique) ; 158 et 60 :
     # quatre entrées de l'effet de structure (#485, dont deux de sa reprise :
-    # troncature et combinaison en q_x).
-    nombre = length(MT) == 158L && sum(!k) == 60L && all(MENTIONS_450 %in% names(MT)) &&
+    # troncature et combinaison en q_x) ; 159 et 61 : mention de la zone
+    # fermée sous un usage best estimate (#541).
+    nombre = length(MT) == 159L && sum(!k) == 61L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })

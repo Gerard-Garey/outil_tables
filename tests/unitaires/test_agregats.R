@@ -143,7 +143,7 @@ verifier("C9 fiche (valeur écrite à la main) : recette agregats, convention d�
     startsWith(f$avertissement_unite, "Unité d'observation : non déterminée (agrégats") &&
     identical(f$unite_exposition, "déclarée : années de la convention déclarée, définition des jours non vérifiable") &&
     identical(f$hypothese_censure, "traitement des sorties concurrentes fait par le producteur, non vérifiable") &&
-    identical(f$version_fiche, 7L)
+    identical(f$version_fiche, 8L)
 })
 verifier("C9 hypotheses_recette : champ présent sous les agrégats, entre hypothese_censure et hypotheses_brut, data.frame (code, enonce, nature, statut), statut « hypothèse déclarée, non vérifiable par le moteur » ; absent sous les lignes (champ conditionnel)", {
   f <- XA$fiche; h <- f$hypotheses_recette; n <- names(f)

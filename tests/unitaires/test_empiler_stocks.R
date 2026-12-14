@@ -629,8 +629,12 @@ verifier("provenance k = 2 (valeur écrite à la main) : rapport figé rendu ; l
 # sous C et C.UTF-8 : ec40eb8d66b8012e41e99757ecf7840c. Reporté à #524
 # (champ decalages_age de la même fiche 7 : ligne « # lecture » (bloc
 # rejeu), @noms, ligne decalages_age NULL 0 ; trois lignes, grammaire
-# inchangée), sous C et C.UTF-8 : cfe7160422febeef9f45c1948a3b9446.
-verifier("provenance k = 1 (valeur écrite à la main) : MD5 de la fiche écrite hors versions, plateforme, empreintes/code, resultat et statut_resultat_code (fiche 7, #523, #524)", {
+# inchangée), sous C et C.UTF-8 : cfe7160422febeef9f45c1948a3b9446. Reporté à
+# #541 (fiche 8 : ligne « # version_fiche » du commentaire d'en-tête,
+# version_fiche 7 -> 8, validite_usage/@noms, ligne
+# validite_usage/mention_best_estimate_zone_fermee FALSE ; quatre lignes,
+# grammaire inchangée), sous C et C.UTF-8 : efdff89e913318cae1e691ab2a4afdbb.
+verifier("provenance k = 1 (valeur écrite à la main) : MD5 de la fiche écrite hors versions, plateforme, empreintes/code, resultat et statut_resultat_code (fiche 8, #523, #524, #541)", {
   base <- data.frame(contrat = c("C1", "C2", "C3", "C4"), tete = c("T1", "T2", "T3", "T3"), sexe = c("H", "F", "H", "H"),
                      naissance = D(c("1950-03-15", "1960-07-01", "1945-06-06", "1945-06-06")),
                      entree = D(c("2016-01-01", "2020-03-01", "2016-01-01", "2019-01-01")),
@@ -649,5 +653,5 @@ verifier("provenance k = 1 (valeur écrite à la main) : MD5 de la fiche écrite
   l <- l[!grepl("^(versions|plateforme|empreintes/(code|resultat|statut_resultat_code))(/|\t)", l)]
   f <- tempfile(); on.exit(unlink(f))
   writeBin(charToRaw(paste0(paste(l, collapse = "\n"), "\n")), f)
-  identical(unname(tools::md5sum(f)), "cfe7160422febeef9f45c1948a3b9446")
+  identical(unname(tools::md5sum(f)), "efdff89e913318cae1e691ab2a4afdbb")
 })

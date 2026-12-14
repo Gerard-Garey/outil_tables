@@ -2462,7 +2462,11 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
     list(table = table_x, etapes = etapes, avertissements = avertissements,
          fiche = assembler_fiche(roles, plan, recette, etapes, avertissements, empreintes, provenance,
                                  entrees$tables_fiche, cles_table = table_x$cles,
-                                 decalages_age = entrees$decalages_fiche)),
+                                 decalages_age = entrees$decalages_fiche,
+                                 # Présence d'une zone fermée dans x$table
+                                 # (NULL sans table finale : FALSE), pour le
+                                 # seul drapeau de #541 (fiche_validite_usage()).
+                                 zone_fermee = !is.null(table_x[["zone_fermee"]]))),
     class = "construction")
   # Empreinte du résultat sur l'objet assemblé, avant execution, hors de son
   # périmètre (ADR 0011, point 11.1 ; #67).

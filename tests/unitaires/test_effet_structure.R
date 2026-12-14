@@ -553,11 +553,11 @@ verifier("ES21 (identité exacte) aller-retour lire_plan(ecrire_plan()) du plan 
   tous(list(plan = identical(lire_plan(ecrire_plan(p)), p),
             rejeu = identical(sans_execution(r$construction), sans_execution(XS))))
 })
-verifier("ES22 (valeur calculée à la main) rejeu d'une fiche de version 7 sans le gouvernant (fiche antérieure à #485, ADR 0024, point 12.2) : refus parametre_manquant (module construire_table) de valider_plan(), message nommant l'étape et le paramètre ; version_fiche 7 inchangée [mutation : absence lue comme « aucune »]", {
+verifier("ES22 (valeur calculée à la main) rejeu d'une fiche de version courante (8, #541) privée du gouvernant (cas de forme, ADR 0024, point 12.2 ; une fiche réellement antérieure à #485 est refusée sur sa version, D2 de test_validite_usage.R) : refus parametre_manquant (module construire_table) de valider_plan(), message nommant l'étape et le paramètre ; version_fiche 8 inchangée [mutation : absence lue comme « aucune »]", {
   f <- X$fiche
   f$plan$etapes$table_unique$effet_structure <- NULL
   f <- lire_fiche(ecrire_fiche(f))
-  tous(list(version = identical(f$version_fiche, 7L),
+  tous(list(version = identical(f$version_fiche, 8L),
             refus = controle(refus_de(rejouer_fiche(JEU, f, tables_reference = list(tv = T_HF))), "parametre_manquant",
                              "construire_table", c("table_unique", "effet_structure"))))
 })

@@ -662,7 +662,37 @@ transition_543 <- function(id) {
   }
   list(issue = "#543", plans = id, changements = changements)
 }
-TRANSITIONS_EN_COURS <- lapply(c("R23", "R24", "R25", "R26", "R27"), transition_543)
+# Transition #541 (B60, claude/marge-suites, étape (3) ; ADR 0020, point
+# 11.3 ; décision B8 (a) du mainteneur du 13/12/2026, M965) : fiche 8,
+# drapeau mention_best_estimate_zone_fermee de validite_usage, R1 à R27,
+# fiche seule : fiche/version_fiche 7 -> 8 ; fiche/validite_usage/@noms,
+# « mention_best_estimate_zone_fermee » ajouté en fin ; ajout de la ligne
+# fiche/validite_usage/mention_best_estimate_zone_fermee (logical, longueur
+# 1). Vecteur @noms lu dans la référence commitée de chaque plan (une
+# transition par plan) ; forme de la référence contrôlée. Sur R23 à R27, elle
+# s'ajoute à la transition #543 du même plan (issues différentes, chemins
+# disjoints) : changements_du_plan() réunit les changements des deux. Aucune
+# table finale, aucun verdict, aucune autre grandeur ; l'empreinte du
+# résultat n'est pas comparée (jeton, ADR 0009). La valeur du drapeau, que
+# l'ajout n'aligne que sur sa structure et son type, est exigée par la garde
+# #541 de la boucle des plans. Close par l'étape de références unique (R) de
+# B60, avec transition_541() et la garde.
+transition_541 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  noms <- ref[["fiche/validite_usage/@noms"]]
+  if (!identical(ref[["fiche/version_fiche"]], 7L) ||
+      !identical(noms, c("date_certification", "echeance_validite", "usage_declare", "mention_l111_7")) ||
+      "fiche/validite_usage/mention_best_estimate_zone_fermee" %in% names(ref))
+    stop(sprintf("transition_541(%s) : forme de la référence inattendue", id))
+  list(issue = "#541", plans = id, changements = list(
+    list(chemin = "fiche/version_fiche", nature = "valeur", valeurs = 8L),
+    list(chemin = "fiche/validite_usage/@noms", nature = "valeur de chaîne",
+         valeurs = c(noms, "mention_best_estimate_zone_fermee")),
+    list(chemin = "fiche/validite_usage/mention_best_estimate_zone_fermee", nature = "ajout", type = "logical",
+         longueur = 1)))
+}
+TRANSITIONS_EN_COURS <- c(lapply(c("R23", "R24", "R25", "R26", "R27"), transition_543),
+                          lapply(sprintf("R%d", 1:27), transition_541))
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
@@ -1712,6 +1742,26 @@ for (p in plans_reference()) {
     l <- strsplit(rawToChar(o_rapport), "\n", fixed = TRUE)[[1L]]
     Encoding(l) <- "UTF-8"
     controler_rapport_fige(x_ref, l, id)
+  })
+  # Garde #541 (B60 ; ADR 0020, point 11.3 ; M965), sur l'objet construit :
+  # la transition #541 n'aligne la ligne ajoutée
+  # fiche/validite_usage/mention_best_estimate_zone_fermee que sur sa
+  # structure et son type ; sa valeur est exigée ici, plan par plan (valeur
+  # calculée à la main sur les plans de tests/reference/outils_reference.R :
+  # TRUE pour R25 et R27, seuls plans dont l'usage déclaré comprend
+  # best_estimate, tous deux à table finale fermée ; FALSE ailleurs), avec la
+  # mention zone_fermee_best_estimate du rapport figé, une fois sous TRUE,
+  # absente sous FALSE. Retirée avec transition_541() à l'étape (R) de B60.
+  verifier(sprintf("%s : garde #541 : drapeau mention_best_estimate_zone_fermee (TRUE pour R25 et R27, FALSE ailleurs) et mention de la section table_finale du rapport figé (une fois sous TRUE, absente sous FALSE)", id), {
+    attendu <- id %in% c("R25", "R27")
+    l <- strsplit(rawToChar(o_rapport), "\n", fixed = TRUE)[[1L]]
+    Encoding(l) <- "UTF-8"
+    m <- paste0("<p>", tablexp:::echapper_html(tablexp:::MENTIONS_RAPPORT[["zone_fermee_best_estimate"]]), "</p>")
+    ecarts <- c(
+      if (!identical(x_ref$fiche$validite_usage$mention_best_estimate_zone_fermee, attendu)) "drapeau",
+      if (attendu && is.null(x_ref$table$zone_fermee)) "zone fermée absente",
+      if (sum(l == m) != as.integer(attendu)) sprintf("mention écrite %d fois", sum(l == m)))
+    if (length(ecarts)) paste(ecarts, collapse = ", ") else TRUE
   })
   verifier(sprintf("%s : ligne « # rejeu » de la fiche écrite égale à TEXTE_REJEU_FICHE (U25)", id), {
     l <- strsplit(rawToChar(ecrire_fiche(x_ref$fiche)), "\n", fixed = TRUE)[[1L]]

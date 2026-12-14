@@ -374,11 +374,11 @@ verifier("T6 (valeur calculée à la main) procédure de type Coale-Kisker : for
     avertissements = identical(X_CK$avertissements, X0$avertissements),
     memes_colonnes = identical(names(fe), names(RK$fermetures))))
 })
-verifier("T7 (identité exacte) empreinte de la table prise avant la transformation (ADR 0024, point 8.3) : fiche$tables_reference et colonne empreinte de tables identical() sous « aucune » et sous une fermeture ; la fiche ne gagne aucun champ, version_fiche 7 [mutation : empreinte prise sur la table fermée]", {
+verifier("T7 (identité exacte) empreinte de la table prise avant la transformation (ADR 0024, point 8.3) : fiche$tables_reference et colonne empreinte de tables identical() sous « aucune » et sous une fermeture ; la fiche ne gagne aucun champ, version_fiche 8 [mutation : empreinte prise sur la table fermée]", {
   tous(list(
     fiche = identical(X_K1$fiche$tables_reference, X0$fiche$tables_reference),
     tables = identical(RK$tables$empreinte, R0$tables$empreinte),
-    champs = identical(names(X_K1$fiche), names(X0$fiche)) && identical(X_K1$fiche$version_fiche, 7L)))
+    champs = identical(names(X_K1$fiche), names(X0$fiche)) && identical(X_K1$fiche$version_fiche, 8L)))
 })
 verifier("T8 (valeur calculée à la main) fermeture puis lecture décalée (M917 ; A132-19) : TH 00-02 (H) fermée par Kannisto K1 (raccordement 105, âge de fin 115, plage 90 à 104), lue avec ses décalages d'âge sous autre_cas_de_vie : sous la lecture fermee, q_comparaison(y) égal à la valeur fermée à l'âge lu age_lu(y), état celui de l'âge lu, q = 1 au dernier âge (âge lu 115) ; la ligne sans décalages fermée aussi ; deux lignes fermées de même table ne différant que par les décalages : clés naturelles uniques (anyDuplicated()), collision sans decalages (audit m3) ; mention de la table embarquée [mutation : décalage appliqué avant la fermeture]", {
   k <- modifier(COMP, comparaison = c("F_vie", "F_vie"), cle_sexe = c("F", "F"), nature = rep("autre_cas_de_vie", 2L),
@@ -479,11 +479,11 @@ verifier("T12 (identité exacte) aller-retour lire_plan(ecrire_plan()) du plan �
   }
   tous(list(k1 = ok(X_K1), ck = ok(X_CK)))
 })
-verifier("T13 (valeur calculée à la main) rejeu d'une fiche de version 7 sans le gouvernant (fiche antérieure à #529, ADR 0024, point 12.2, hypothèse mesurée) : refus parametre_manquant (module construire_table) de valider_plan(), message nommant l'étape et le paramètre ; version_fiche 7 inchangée [mutation : absence lue comme « aucune »]", {
+verifier("T13 (valeur calculée à la main) rejeu d'une fiche de version courante (8, #541) privée du gouvernant (cas de forme, ADR 0024, point 12.2 ; une fiche réellement antérieure à #529 est refusée sur sa version, D2 de test_validite_usage.R) : refus parametre_manquant (module construire_table) de valider_plan(), message nommant l'étape et le paramètre ; version_fiche 8 inchangée [mutation : absence lue comme « aucune »]", {
   f <- X0$fiche
   f$plan$etapes$comparaison$methode_fermeture_comparaison <- NULL
   f <- lire_fiche(ecrire_fiche(f))
-  tous(list(version = identical(f$version_fiche, 7L),
+  tous(list(version = identical(f$version_fiche, 8L),
             refus = controle(refus_de(rejouer_fiche(JEU, f, tables_reference = TABLES)), "parametre_manquant",
                              "construire_table", c("comparaison", "methode_fermeture_comparaison"))))
 })

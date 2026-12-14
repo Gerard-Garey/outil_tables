@@ -611,10 +611,10 @@ verifier("TU8 ETAPES : table_unique au rang 7, après fermeture et avant marge (
               is.na(pe$selon[9L]) &&
               identical(names(tablexp:::PARAMETRES_ETAPES), e$etape)))
 })
-verifier("TU8 fiche (ADR 0022, point 9.1) : mêmes champs avec et sans l'étape, VERSION_FICHE = 7 (#523) ; rejouer_fiche() identical() hors execution", {
+verifier("TU8 fiche (ADR 0022, point 9.1) : mêmes champs avec et sans l'étape, VERSION_FICHE = 8 (#541) ; rejouer_fiche() identical() hors execution", {
   r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(X$fiche)), tables_reference = list(tv = T_HF))
-  tous(list(champs = identical(names(X$fiche), names(X0$fiche)) && identical(X$fiche$version_fiche, 7L) &&
-              identical(tablexp:::VERSION_FICHE, 7L),
+  tous(list(champs = identical(names(X$fiche), names(X0$fiche)) && identical(X$fiche$version_fiche, 8L) &&
+              identical(tablexp:::VERSION_FICHE, 8L),
             rejeu = identical(sans_execution(r$construction), sans_execution(X))))
 })
 
@@ -1072,9 +1072,9 @@ verifier("TU11 (P) rapport, voie B (ADR 0022, points 8.1 et 8.2) : titre commun 
               !grepl(esc(mb), html(X), fixed = TRUE),
             octets = identical(ecrire_rapport(XB), ecrire_rapport(construire_b(plan_b())))))
 })
-verifier("TU11 fiche sous la voie B (ADR 0022, point 9.1) : mêmes champs avec et sans l'étape, VERSION_FICHE = 7 (#523) ; rejouer_fiche() identical() hors execution", {
+verifier("TU11 fiche sous la voie B (ADR 0022, point 9.1) : mêmes champs avec et sans l'étape, VERSION_FICHE = 8 (#541) ; rejouer_fiche() identical() hors execution", {
   r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(XB$fiche)), tables_reference = list(tv = T_E))
-  tous(list(champs = identical(names(XB$fiche), names(XB0$fiche)) && identical(XB$fiche$version_fiche, 7L),
+  tous(list(champs = identical(names(XB$fiche), names(XB0$fiche)) && identical(XB$fiche$version_fiche, 8L),
             rejeu = identical(sans_execution(r$construction), sans_execution(XB))))
 })
 
