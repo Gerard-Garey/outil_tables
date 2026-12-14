@@ -7295,7 +7295,11 @@ structure et le même sens. Une fiche de version~3, relue sans refus par
 l'issue~\#523, dont le plan n'a pas de bloc \code{validite\_usage}~:
 l'absence du bloc se confondrait sinon avec «~non déclaré~» (ADR 0023,
 point~4.4~; section~\ref{sec:fiche}, «~Champs déclarés de validité et
-d'usage~»).
+d'usage~»)~; de même encore une fiche de version~7, antérieure à
+l'issue~\#541, dont \code{validite\_usage} n'a pas le drapeau
+\code{mention\_best\_estimate\_zone\_fermee}~: elle est refusée sur sa
+version, sans migration, avant toute lecture du bloc (décision M965~;
+test~D2 de \code{tests/unitaires/test\_validite\_usage.R}).
 
 \medskip
 \noindent
@@ -13700,7 +13704,7 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{controler\_transition\_periode()} & interne & transition, période, délai & refus de la transition, de la période (dont \code{date\_hors\_domaine} pour ses bornes), du délai et de la période vide (début postérieur à la fin effective de \code{fin\_effective()}, issue~\#308), dans cet ordre~; rend \code{NULL}, invisible (issue~\#186)~; appelée par le seul contrôle des paramètres de l'étape \code{donnees} (issues~\#22 et~\#82) \\
 \catalogue{fonctions-donnees}{controler\_parametres\_donnees()} & interne & transition, période, délai, segmentation, exclusions & refus de la transition, de la période et du délai par le contrôle de la ligne précédente, puis de la segmentation et des exclusions~; rend \code{NULL}, invisible (issue~\#186) \\
 \catalogue{fonctions-donnees}{USAGES\_DECLARES} & constante & --- & liste fermée des usages déclarés, dans l'ordre canonique de \code{validite\_usage/}\allowbreak\code{usage\_declare}~: \code{best\_estimate}, \code{tarification}, \code{provisions\_}\allowbreak\code{comptes\_sociaux}~; la certification n'est pas un usage (E3.8~; section~\ref{sec:plan}) \\
-\catalogue{fonctions-donnees}{usage\_comprend\_best\_estimate()} & interne & usage déclaré du plan, contrôlé & \code{TRUE} si \code{best\_estimate} en fait partie, \code{FALSE} sinon~; prédicat unique, lu par \code{calculer\_marge()} (module \code{fermeture}) pour l'avertissement \code{marge\_usage\_}\allowbreak\code{best\_estimate}, sans qu'aucun code d'usage soit écrit dans \code{R/fermeture.R} (section~\ref{sec:marge}~; issue~\#530) \\
+\catalogue{fonctions-donnees}{usage\_comprend\_best\_estimate()} & interne & usage déclaré du plan, contrôlé & \code{TRUE} si \code{best\_estimate} en fait partie, \code{FALSE} sinon~; prédicat unique, lu par \code{calculer\_marge()} (module \code{fermeture}) pour l'avertissement \code{marge\_usage\_}\allowbreak\code{best\_estimate}, sans qu'aucun code d'usage soit écrit dans \code{R/fermeture.R} (section~\ref{sec:marge}~; issue~\#530), et par \code{fiche\_validite\_usage()} (module \code{rapport}) pour le drapeau \code{mention\_best\_}\allowbreak\code{estimate\_zone\_fermee} (section~\ref{sec:fiche}~; issue~\#541) \\
 \catalogue{fonctions-donnees}{ELEMENTS\_VALIDITE\_USAGE} & constante & --- & les trois éléments du bloc \code{validite\_usage} du plan, dans l'ordre canonique~: \code{date\_certification}, \code{echeance\_validite}, \code{usage\_declare} \\
 \catalogue{fonctions-donnees}{date\_declaree()} & interne & valeur reçue pour une date du bloc \code{validite\_usage} & \code{TRUE} si et seulement si la valeur est de classe \code{Date} exacte (stockage \code{double} ou \code{integer}, seul attribut la classe), de longueur~0 (vide explicite~: non déclarée) ou~1, et, de longueur~1, non manquante, en jours entiers finis, hors de \code{dates\_hors\_domaine()}~; jamais \code{NA} \\
 \catalogue{fonctions-donnees}{date\_iso()} & interne & jours depuis 1970-01-01, entiers, finis, dans le domaine & écriture ISO~8601 AAAA-MM-JJ, année sur quatre chiffres, par \code{composantes\_date()} (\code{format()} écrirait «~999-01-02~» pour l'an 999)~; définition unique de cette écriture, appelée par les messages du refus \code{echeance\_anterieure\_}\allowbreak\code{certification} et par \code{texte\_date()} du module \code{rapport}, qui la délègue (le module \code{rapport} peut appeler \code{donnees}, l'inverse est interdit~; ADR 0007, point~2.1) \\
@@ -22957,10 +22961,15 @@ champs avec et sans l'étape, sous chacune des deux voies). Le rejeu d'une fiche
 code antérieur à l'issue~\#450 est refusée par \code{etape\_inconnue}.
 L'effet de structure n'ajoute pas non plus de champ (ADR 0024,
 point~12.1, décision M923, D~(a))~: ses paramètres sont dans
-\code{fiche\$plan}, et \code{VERSION\_FICHE} vaut 7. Une fiche de
-version~7 produite avant l'issue~\#485 avec l'étape \code{table\_unique},
-dont le plan ne déclare donc pas \code{effet\_structure}, est refusée au
-rejeu par \code{parametre\_manquant} de \code{valider\_plan()}, dont le
+\code{fiche\$plan}, et \code{version\_fiche} n'a pas été incrémentée
+par l'issue (elle l'a été depuis par l'issue~\#541, de 7 à~8). Une fiche
+réellement antérieure à l'issue~\#485 est désormais refusée au rejeu sur
+sa version (\code{version\_fiche\_non\_admise}, test~D2 de
+\code{tests/unitaires/test\_validite\_usage.R}~;
+section~\ref{sec:rejeu}, «~Versions admises~»). Une fiche de la version
+courante dont le plan, à l'étape \code{table\_unique}, ne déclare pas
+\code{effet\_structure} (cas de forme) est refusée au rejeu par
+\code{parametre\_manquant} de \code{valider\_plan()}, dont le
 message nomme l'étape et le paramètre (test~ES22~; ADR 0024,
 point~12.2)~: l'absence n'est pas lue comme \code{aucune}, et
 \code{version\_fiche}, qui ne numérote pas le catalogue des paramètres,
@@ -23165,8 +23174,9 @@ sous la combinaison seulement (ES19)~; écho des paramètres effectifs
 dans \code{parametres} (ES27). Rapport figé~: mentions de l'effet de
 structure et de la structure déclarée (ES20), de la combinaison en
 $q_x$ (ES25). Plan sérialisé et rejeu \code{identical()} hors
-\code{execution} (ES21)~; rejeu d'une fiche de version~7 sans le
-gouvernant refusé \code{parametre\_manquant} (ES22)~; critères
+\code{execution} (ES21)~; rejeu d'une fiche de la version courante
+privée du gouvernant (cas de forme) refusé \code{parametre\_manquant}
+(ES22)~; critères
 mécaniques (une définition de chaque fonction de l'effet de structure,
 facteurs par \code{facteur\_rente()} seule~; ES23).\par}
 
@@ -23904,9 +23914,11 @@ au sens large, des égalités étant possibles aux âges portés à 1~; sous
 des facteurs différents, une inversion est possible. La croissance, les
 différences et la régularité ne sont pas réévaluées après la marge.~» Ces textes sont
 en échappements dans le code. La mention «~best estimate~» de la zone
-fermée, conditionnée à l'usage déclaré, n'est pas rétablie dans cette
-version (décision M925, ADR 0024, point~6.4~(ii)~;
-section~\ref{sec:rapport-fige}).\par}
+fermée, conditionnée à l'usage déclaré, reportée par la décision M925
+(ADR 0024, point~6.4~(ii)), est rétablie par l'issue~\#541 dans la
+section \emph{table finale}, et non dans la section de l'étape~: elle
+porte, sous une marge non neutre, le facteur de marge déclaré et son
+échelle (section~\ref{sec:rapport-fige}).\par}
 
 \medskip
 {\sloppy\noindent
@@ -30496,10 +30508,13 @@ table reçue, prise avant toute transformation. Le gouvernant
 le message nommant l'étape et le paramètre (ADR 0024, point~12.2~;
 décision M923, E~(a)~; test~P1 du même fichier~; \emph{constat de mesure} du 13/12/2026 sur
 le plan de R23 privé du gouvernant, R~4.3.3, Linux), et de même au rejeu
-d'une fiche antérieure, \code{rejouer\_fiche()} appelant
-\code{construire\_table()} (test~T13 de
-\code{tests/unitaires/test\_comparaison\_fermee.R})~: l'absence n'est jamais lue comme
-\code{aucune}. La section \emph{etape\_comparaison} du rapport
+d'une fiche de la version courante privée du gouvernant (cas de forme),
+\code{rejouer\_fiche()} appelant \code{construire\_table()} (test~T13
+de \code{tests/unitaires/test\_comparaison\_fermee.R})~: l'absence n'est
+jamais lue comme \code{aucune}~; une fiche réellement antérieure à
+l'issue~\#529 est refusée plus tôt, sur sa version
+(\code{version\_fiche\_non\_admise}, depuis la version~8 de la fiche,
+issue~\#541~; section~\ref{sec:rejeu}, «~Versions admises~»). La section \emph{etape\_comparaison} du rapport
 figé restitue l'étape, précédée de mentions fixes choisies par lecture
 des valeurs du résultat, jamais par un nom de table, dont celles d'une
 fermeture déclarée (section~\ref{sec:rapport-fige}).\par}
@@ -31495,7 +31510,7 @@ identiques. Ses champs, dans cet ordre, en huit blocs~:
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \textbf{identification}~: \code{version\_fiche}
-    (\code{VERSION\_FICHE}, 7)~; \code{versions}
+    (\code{VERSION\_FICHE}, 8)~; \code{versions}
     (\code{tablexp}, lue dans la description du package installé, et
     \code{R.version.string})~; \code{plateforme}, dans l'ordre
     \code{sysname}, \code{release} et \code{machine} (système, version,
@@ -31524,8 +31539,9 @@ identiques. Ses champs, dans cet ordre, en huit blocs~:
   \item \textbf{plan}~: \code{plan}, le \textbf{plan canonique}
     (ci-dessous)~; \code{validite\_usage}, restitution des champs déclarés
     de validité et d'usage du plan, «~non déclaré~» pour un élément vide,
-    et drapeau \code{mention\_l111\_7} (ci-dessous, «~Champs déclarés de
-    validité et d'usage~»~; issue~\#523)~;
+    et drapeaux \code{mention\_l111\_7} et
+    \code{mention\_best\_estimate\_zone\_fermee} (ci-dessous, «~Champs
+    déclarés de validité et d'usage~»~; issues~\#523 et~\#541)~;
   \item \sloppy\hbadness=10000 \textbf{paramètres retenus}, dans l'ordre du
     calcul~: \code{transition\_code}, code interne de la transition
     retenue~; \code{fin\_effective}~; \code{unite\_observation}~;
@@ -31785,12 +31801,13 @@ présent, placé juste après \code{plan}, est la restitution qu'E3.8 demande
 déclaré~» pour un champ vide~; ce qui se rejoue reste le bloc
 \code{fiche\$plan\$validite\_usage} du plan canonique
 (section~\ref{sec:plan}). Formé par \code{fiche\_validite\_usage()}, c'est
-une liste de quatre éléments, dans cet ordre~: \code{date\_certification}
+une liste de cinq éléments, dans cet ordre~: \code{date\_certification}
 et \code{echeance\_validite}, chacune une chaîne unique, la date en
 ISO~8601 (\code{texte\_date()}) ou, si l'élément du plan est vide, le
 texte du moteur «~non déclaré~» (\code{MENTION\_NON\_DECLARE})~;
 \code{usage\_declare}, les codes déclarés dans l'ordre canonique de
-\code{USAGES\_DECLARES}, ou «~non déclaré~»~; \code{mention\_l111\_7},
+\code{USAGES\_DECLARES}, ou «~non déclaré~»~; \code{mention\_l111\_7} et
+\code{mention\_best\_estimate\_zone\_fermee} (issue~\#541), chacun
 \code{logical} unique. Rien n'est calculé ni déduit des dates (ni échéance
 tirée d'une durée, ni comparaison à la date du jour). Le drapeau
 \code{mention\_l111\_7} vaut \code{TRUE} si et seulement si l'usage déclaré
@@ -31833,6 +31850,37 @@ l'absence du bloc dans une fiche~6 se confondrait avec «~non déclaré~»
 dans le périmètre de l'empreinte du résultat (\code{CHEMINS\_HORS\_RESULTAT}
 inchangé). Le changement a été visé par \code{actuary-approfondi} le
 10/12/2026~; aucune table finale, aucun taux ni aucun verdict ne change.
+
+\medskip
+\noindent
+\textbf{Drapeau de la zone fermée sous le best estimate} (issue~\#541~;
+ADR 0020, point~11.3, annotation du 13/12/2026~; ADR 0023, annotation
+du même jour~; décision M965). Le cinquième élément,
+\code{mention\_best\_estimate\_zone\_fermee}, vaut \code{TRUE} si et
+seulement si l'usage déclaré comprend \code{best\_estimate} (prédicat
+\code{usage\_comprend\_best\_estimate()} du module \code{donnees}, le
+même que lit l'étape \code{marge}) et la table finale porte une zone
+fermée (\code{x\$table\$zone\_fermee} non \code{NULL}). Comme
+\code{mention\_l111\_7}, il est évalué une seule fois, par
+\code{fiche\_validite\_usage()}, appelée par \code{assembler\_fiche()},
+qui reçoit de l'orchestration la présence de la zone fermée (argument
+\code{zone\_fermee}, \code{FALSE} sans table finale)~; le rapport figé le
+lit sans rien évaluer (section~\ref{sec:rapport-fige}, section
+\emph{table finale}). Il ne lit ni les valeurs de la table, ni la
+méthode de fermeture, ni l'étape \code{marge}~; sous la voie~A de la
+table unique, la zone fermée de la table unique (une ligne par sexe)
+suffit. Aucun avertissement ni refus n'en dépend. \emph{Constat} sur
+les références régénérées (\code{2ca56f6})~: \code{TRUE} pour R25 et
+R27 (usage déclaré comprenant \code{best\_estimate}, table fermée),
+\code{FALSE} pour les vingt-cinq autres plans, dont R26 (usage
+\code{provisions\_comptes\_sociaux}). Son ajout change l'ensemble des
+noms de la fiche et fait passer \code{version\_fiche} de~7 à~8, par le
+commit de l'issue~\#541 (décision M965~; ADR 0011, point~10~(c))~; une
+fiche de version~7 est refusée au rejeu, sans migration, sous
+\code{version\_fiche\_non\_admise} (section~\ref{sec:rejeu}, «~Versions
+admises~»). Le drapeau est dans le périmètre de l'empreinte du
+résultat~; aucune table finale, aucun verdict ni aucune valeur de table
+homologuée ne change (visa d'\code{actuary}).
 
 \medskip
 \begingroup\sloppy
@@ -33416,9 +33464,13 @@ branche de l'étape \code{marge}~: dix de l'issue~\#529, quatre de
 l'issue~\#485 et six de l'issue~\#530 (\code{marge\_usage},
 \code{marge\_echelle\_qx}, \code{marge\_echelle\_intensite},
 \code{marge\_r1}, \code{table\_apres\_marge} et
-\code{coherence\_marge}~; section~\ref{sec:marge}),
+\code{coherence\_marge}~; section~\ref{sec:marge}), puis 159 avec la
+mention \code{zone\_fermee\_best\_estimate} de l'issue~\#541 (section
+\emph{table finale}, ci-dessous), placée entre \code{marge\_r1} et
+\code{table\_apres\_marge},
 aux mêmes noms dans le même ordre, ces onze entrées,
-\code{validite\_usage\_l111\_7} et ces vingt entrées étant identiques
+\code{validite\_usage\_l111\_7}, ces vingt entrées et
+\code{zone\_fermee\_best\_estimate} étant identiques
 sous les deux éléments. Sous \code{tete}, des 99~mentions d'avant
 l'issue~\#479, 97 sont restées identiques au bit, \code{table\_comparaisons}
 ayant été retirée et \code{lecture\_5} modifiée par l'issue~\#524 (détail âge par âge des
@@ -33426,7 +33478,8 @@ $q_x$ comparés cité en structure seule~; ADR 0023, point~8.1, M885)~;
 s'y ajoutent \code{titre\_homogeneite}, titre de la section \code{etape\_homogeneite},
 égal à celui de \code{SECTIONS\_RAPPORT}, ces onze entrées,
 \code{validite\_usage\_l111\_7}, les vingt-sept mentions de la
-comparaison et les vingt entrées de la branche de l'étape \code{marge}~;
+comparaison, les vingt entrées de la branche de l'étape \code{marge} et
+\code{zone\_fermee\_best\_estimate}~;
 \code{MENTIONS\_RAPPORT}
 est cet élément \code{tete}, que lisent le présent document et les tests,
 et qu'aucun rendu ne lit. Sous \code{contrat}, douze entrées diffèrent,
@@ -34107,7 +34160,7 @@ restituée en entier, y compris ce qu'elle recopie d'une étape.
 \code{alea} & Graine et générateur & objet & \code{fiche/graine}, \code{fiche/graine\_mention}, \code{fiche/generateur} \\
 \code{donnees\_recues} & Rôles, provenance, recette et unité d'observation & objet & \code{fiche/roles}, \code{fiche/provenance}, \code{fiche/provenance\_mention}, \code{fiche/tables\_reference}, \code{fiche/decalages\_age} (issue~\#524), \code{fiche/recette}, \code{fiche/unite\_observation}, \code{fiche/avertissement\_unite}~; puis, si au moins une table de \code{fiche/tables\_reference} est de statut \code{synthetique}, la mention \code{tables\_reference\_parametres}, une seule fois (ci-dessous~; issue~\#163) \\
 \code{plan} & Plan de construction (plan canonique), transition et fin effective de la période & objet & \code{fiche/plan}, \code{fiche/transition\_code}, \code{fiche/fin\_effective} \\
-\code{validite\_usage} & Validité et usage déclarés & objet & \code{fiche/validite\_usage} (quatre éléments, «~non déclaré~» pour un champ vide)~; puis, si et seulement si \code{fiche/}\allowbreak\code{validite\_usage/}\allowbreak\code{mention\_l111\_7} vaut \code{TRUE}, la mention \code{validite\_usage\_l111\_7} (ci-dessous~; issue~\#523) \\
+\code{validite\_usage} & Validité et usage déclarés & objet & \code{fiche/validite\_usage} (cinq éléments, «~non déclaré~» pour un champ vide, dont les deux drapeaux)~; puis, si et seulement si \code{fiche/}\allowbreak\code{validite\_usage/}\allowbreak\code{mention\_l111\_7} vaut \code{TRUE}, la mention \code{validite\_usage\_l111\_7} (ci-dessous~; issue~\#523) \\
 \code{fiche\_hypotheses} & Paramètres retenus et hypothèses consignés dans la fiche & objet & \code{fiche/convention}, \code{fiche/unite\_exposition}, \code{fiche/par\_annee}, \code{fiche/exclusions}, \code{fiche/nombre\_lignes\_exclues}, \code{fiche/hypothese\_censure}, \code{fiche/hypotheses\_recette}, \code{fiche/hypotheses\_brut}, \code{fiche/avertissements} \\
 \code{etape\_donnees} & Étape donnees~: exclusions, unité d'observation et relevés & etape & étape \code{donnees}~: \code{etapes/donnees}, sous-arbre entier \\
 \code{etape\_exposition} & Étape exposition~: convention d'âge, exposition et événements par cellule & etape & étape \code{exposition}~: \code{etapes/exposition} \\
@@ -34123,7 +34176,7 @@ restituée en entier, y compris ce qu'elle recopie d'une étape.
 \code{etape\_coherence\_}\allowbreak\code{regularite} & Étape coherence\_regularite~: cohérence des taux et régularité de la table construite et des tables de référence déclarées, cohérence des taux de la table finale sous une fermeture et de la table unique sous une combinaison (Lignes directrices, chap.~4, II et III.1) & etape & étape \code{coherence\_regularite}~: \code{etapes/}\allowbreak\code{coherence\_regularite}, précédée de mentions fixes, dont, sous l'étape \code{marge}, la mention \code{coherence\_marge} (ci-dessous~; sections~\ref{sec:coherence-regularite} et~\ref{sec:marge}) \\
 \code{etape\_validation} & Étape validation~: statistiques de validation de la table de référence prise telle quelle (titre propre à la relation sous \code{ajustee\_hors\_outil}, \code{positionnee} et \code{lissee}, ci-dessous) & etape & étape \code{validation}~: \code{etapes/validation}, précédée de mentions fixes (ci-dessous) \\
 \code{etape\_importance\_}\allowbreak\code{exclusions} & Étape importance\_exclusions~: importance des exclusions (volumes, événements, exposition et SMR des lignes exclues) & etape & étape \code{importance\_exclusions}~: \code{etapes/}\allowbreak\code{importance\_exclusions}, précédée de mentions fixes (ci-dessous~; section~\ref{sec:importance-exclusions}) \\
-\code{table\_finale} & Table finale & objet & \code{table}~: mention de la table absente, ou de la table non fermée, ou, par segment fermé (sous la voie~A de la table unique, par table finale par sexe), mention de la zone fermée et phrase neutre~; sous l'étape \code{marge}, mention \code{table\_apres\_marge}~; puis la table finale en entier, élément \code{marge} compris (ci-dessous~; sections~\ref{sec:table-finale} et~\ref{sec:marge}) \\
+\code{table\_finale} & Table finale & objet & \code{table}~: mention de la table absente, ou de la table non fermée, ou, par segment fermé (sous la voie~A de la table unique, par table finale par sexe), mention de la zone fermée et phrase neutre~; si \code{fiche/}\allowbreak\code{validite\_usage/}\allowbreak\code{mention\_best\_}\allowbreak\code{estimate\_zone\_fermee} vaut \code{TRUE}, la mention \code{zone\_fermee\_}\allowbreak\code{best\_estimate}, une seule fois (issue~\#541)~; sous l'étape \code{marge}, mention \code{table\_apres\_marge}~; puis la table finale en entier, élément \code{marge} compris (ci-dessous~; sections~\ref{sec:table-finale} et~\ref{sec:marge}) \\
 \code{etape\_}\allowbreak\code{comparaison} & Étape comparaison~: comparaison de la table finale à des tables de comparaison ($q_x$, espérances de vie résiduelles et facteurs de rente purs~; E2.17) & etape & étape \code{comparaison}~: \code{etapes/comparaison}, précédée de mentions fixes choisies par lecture du résultat (ci-dessous~; section~\ref{sec:comparaison})~; \code{etapes/comparaison/}\allowbreak\code{resultat/qx} en structure seule \\
 \code{rejeu} & Rejeu & texte & ligne \code{\# rejeu} de la fiche (\code{TEXTE\_REJEU\_FICHE}) et textes du rejeu outillé (ci-dessous) \\
 \end{longtable}
@@ -34295,9 +34348,13 @@ synthétique~»)~; sans table synthétique, la section est inchangée.
 \noindent
 La section \emph{validite\_usage} (nature \code{objet}, racine
 \code{fiche/validite\_usage}, juste après la section \emph{plan}~; ADR
-0023, point~8.3~; issue~\#523) restitue les quatre éléments du champ, les
+0023, point~8.3~; issue~\#523) restitue les cinq éléments du champ, les
 dates en ISO~8601 ou «~non déclaré~», l'usage déclaré en codes ou «~non
-déclaré~», et le drapeau. Puis, si et seulement si
+déclaré~», et les deux drapeaux, \code{mention\_l111\_7} et
+\code{mention\_best\_estimate\_zone\_fermee} (issue~\#541), ce dernier
+lu par la section \emph{table finale} (ci-dessous)~; la ligne du second
+drapeau change les octets de la section \emph{validite\_usage} de tout
+rapport figé. Puis, si et seulement si
 \code{fiche/validite\_usage/}\allowbreak\code{mention\_l111\_7} vaut
 \code{TRUE}, lu dans l'objet et jamais évalué par le rendu (ADR 0012,
 annotation du 10/12/2026, (d)), elle porte la mention informative
@@ -34681,7 +34738,63 @@ d'un sexe, source de la table unique~» (mentions
 \code{zone\_1\_par\_sexe}, \code{hypothese\_1\_par\_sexe} et
 \code{par\_sexe\_fin})~: pour chaque table unique, une mention de zone
 fermée et une phrase neutre par sexe, au lieu des mentions indistinctes
-qu'un libellé par \code{cles} seul aurait rendues. Sous l'étape
+qu'un libellé par \code{cles} seul aurait rendues. Si et seulement si
+\code{fiche/}\allowbreak\code{validite\_usage/}\allowbreak\code{mention\_best\_estimate\_zone\_fermee}
+vaut \code{TRUE} (usage déclaré comprenant le best estimate et table
+finale fermée~; section~\ref{sec:fiche}), lu dans l'objet et jamais
+évalué par le rendu, la mention \code{zone\_fermee\_best\_estimate} suit
+ces mentions, \textbf{une seule fois pour la section}, non par segment
+fermé, et la phrase neutre reste, aux mêmes octets, par segment
+(issue~\#541~; ADR 0020, point~11.3, annotation du 13/12/2026, (a)~;
+décisions M961 à M965). Texte final de \code{regulatory-approfondi}
+(commentaire 7679286036 de l'issue~\#541), complété de trois éléments
+d'\code{actuary-approfondi} et visé par les deux agents~; il n'est pas
+reproduit ici~: il contient des guillemets français, qui encadrent les
+citations de l'article~22, et des accolades (dans l'écriture en texte
+brut de $l_\omega/l_{x_r}$), qui le rendent non citable sous la règle du
+contrôle~7 de la concordance (\code{docs/latex/CONVENTIONS.md},
+§~3.5, «~Limites~»), et il est épinglé par son MD5 dans le test~M25 de
+\code{tests/unitaires/test\_marge.R}. Il dit, dans cet ordre~: que les
+valeurs de la zone fermée reposent sur des hypothèses de construction
+et ne sont pas des estimations directes de l'observation, en nommant
+ces hypothèses et l'élément qui les restitue (méthode de fermeture,
+plage d'ajustement, âge de fin de table $\omega$ et sa provenance,
+\code{table/zone\_fermee}~; sous la procédure de type Coale-Kisker, âge
+terminal, force terminale et sa provenance, fenêtre de la pente,
+\code{etapes/fermeture}~; sous une marge non neutre, le facteur de marge
+et l'échelle, \code{table/marge})~; puis cite le règlement délégué (UE)
+2015/35, article~22, paragraphe~1~: la phrase introductive et les
+points~a) et~b), littéralement, les points~c) à~e) par renvoi
+(décision M961)~; renvoie à l'article~21 du même règlement, qui encadre
+l'utilisation d'approximations pour le calcul de la meilleure
+estimation, sans le citer (décision M964)~; énumère les éléments que
+l'outil restitue pour la justification, sans la faire ($l_\omega /
+l_{x_r}$, paramètres de la méthode de fermeture et, quand elle en
+produit, leurs intervalles, observations aux âges de la zone fermée,
+discontinuité au raccordement, avec leur état)~; dit qu'aucun intervalle
+n'est restitué sur les $q_x$ de la zone fermée, hormis, sous Kannisto~K2,
+l'intervalle asymptotique de la force de cellule, conditionnel à la
+forme de la loi et limité aux âges de la plage d'ajustement, si bien que
+l'incertitude de l'extrapolation n'est pas quantifiée~; et finit en
+disant que l'outil ne qualifie pas la fermeture au regard de ces
+articles ni ne juge si ses hypothèses sont réalistes, appréciation qui
+incombe à l'entreprise d'assurance ou de réassurance. Les trois passages
+cités sont comparés par le test~M25, en sous-chaînes, au relevé figé de
+la couche texte de l'extrait versé
+(\code{tests/contre\_verification/}\allowbreak\code{releve\_couche\_texte\_joue.csv},
+issue~\#544~; section~\ref{sec:marge}), après normalisation déclarée
+(U+2019 en U+0027, décision M962~; toute suite de blancs en une
+espace)~; le texte est le même sous les deux porteurs de l'état de
+départ. Dans le cas visé, la mention change les octets de la seule
+section \emph{table finale}~; les autres sections sont identiques octet
+pour octet à celles du même plan sous un autre usage, hormis celles qui
+restituent le plan, la fiche et l'empreinte du résultat
+(\emph{identification}, \emph{plan}, \emph{validite\_usage}~; test~M24
+et lecture des critères d'acceptation de l'issue par la décision M965).
+\emph{Constat} de mesure (\code{construire\_table()} sur les plans de
+R25 et de R18, R~4.3.3, Linux)~: la mention figure une fois dans le
+rapport figé de R25 (usage tarification et best estimate, table fermée)
+et aucune fois dans celui de R18 (aucun usage déclaré). Sous l'étape
 \code{marge} (\code{table/marge} non \code{NULL}, marge neutre comprise),
 la mention \code{table\_apres\_marge} suit ces mentions~: les valeurs
 sont celles de la table après marge, et \code{table/zone\_fermee} décrit
@@ -34701,50 +34814,57 @@ désormais «~Table finale~».\par}
 
 \medskip
 {\sloppy\noindent
-\textbf{Écart documenté~: pas de mention «~best estimate~»} (décision
-M652, point~H~; ADR 0020, points~11.3 et~16.10). La lecture amont
-d'A9 (décision M647) prévoyait, par segment fermé, une mention qui
-dépende de l'usage déclaré de la table, dont le \emph{best estimate}.
-Lorsque cet écart a été décidé, le moteur ne portait pas l'usage déclaré.
-Depuis l'issue~\#523, le plan le porte (bloc \code{validite\_usage},
-section~\ref{sec:plan}), mais aucune mention de la section
-\emph{table finale} n'en dépend~: le bloc a deux lecteurs, la fiche et,
-depuis l'issue~\#530, l'étape \code{marge}, qui en reçoit le seul usage
-déclaré pour son avertissement \code{marge\_usage\_best\_estimate}
-(E2.16~; ADR 0024, point~6.2, qui annote l'ADR 0023, point~3.4~;
-section~\ref{sec:marge}). La mention conditionnelle de la zone fermée
-n'est pas rétablie dans cette version~: le seul motif du report est le
-volume de la branche, l'usage déclaré étant désormais porté par le plan
-(décision M925~; ADR 0024, point~6.4~(ii)~; issue à proposer, rattachée
-à la v1). Elle reste donc
-omise, et la phrase neutre ci-dessus, valable pour tout usage et
-sans citation de texte, en tient lieu~: aucun texte n'impose une telle
-mention dans un rapport de construction (le règlement délégué (UE)
-2015/35, art.~22, §~1, s'adresse à l'entreprise qui calcule la meilleure
-estimation~; A132-18, 2\textsuperscript{o}, b), soumet la table d'expérience à la
-certification d'un actuaire indépendant agréé, et le rapport 2015 de la
-Commission d'agrément (p.~17~; section~\ref{sec:references}) demande au certificateur de «~définir
-précisément les conditions d'application et de validité des éléments
-certifiés~»), et citer l'art.~22 sans condition rattacherait au régime
-prudentiel une table d'un autre usage (motifs de \code{regulatory},
-rapportés par l'ADR~0020, point~16.10~; A132-18 relu sur le fac-similé
-du JO n\textsuperscript{o}~301 du 29/12/2015, texte~35, p.~5, et rapport 2015 relu sur
-l'image de la p.~17 par \code{regulatory} le 02/12/2026~; art.~22 relu sur l'extrait
-versé \code{docs/sources/}\allowbreak\code{joue\_2015-01-17\_L12\_rd-2015-35\_art22.pdf},
-p.~L~12/32, par \code{regulatory} le 13/12/2026).
-L'omission n'est un écart qu'à la lettre de la décision M647~; la mention
-conditionnelle, sur le modèle d'E2.16, reste à rétablir. Sans étape
-\code{marge}, le
-rapport ne contient ni «~art.~22~» ni «~best estimate~» (tests T39 et
-T66 de \code{tests/unitaires/test\_fermeture.R})~; sous l'étape
-\code{marge}, la mention fixe \code{marge\_usage} de la section
-\emph{etape\_marge} nomme le best estimate, et l'avertissement
-\code{marge\_usage\_best\_estimate}, s'il est inscrit, cite le
-règlement délégué (UE) 2015/35, article~22, paragraphe~1
-(section~\ref{sec:marge})~; sans étape \code{marge}, le code
-\code{best\_estimate} d'un usage déclaré y figure seulement tel quel,
-dans les sections \emph{plan} et \emph{validite\_usage} (\emph{constat}
-de mesure).\par}
+\textbf{Mention «~best estimate~» de la zone fermée~: écart levé}
+(décision M652, point~H~; ADR 0020, points~11.3 et~16.10, et annotation
+du 13/12/2026, (a) et~(b)~; issue~\#541~; décisions M961 à M965). La
+lecture amont d'A9 (décision M647) prévoyait une mention qui dépende de
+l'usage déclaré de la table, dont le \emph{best estimate}. Elle a d'abord
+été omise (M652, H), parce que le moteur ne portait pas l'usage déclaré~;
+la phrase neutre ci-dessus, valable pour tout usage et sans citation de
+texte, en tenait lieu, et M652, H, excluait toute citation de l'art.~22
+du règlement délégué (UE) 2015/35 dans le rapport. Depuis l'issue~\#523,
+le plan porte l'usage déclaré (bloc \code{validite\_usage},
+section~\ref{sec:plan})~; le report de la mention dans la branche de
+l'étape \code{marge} ne tenait qu'au volume de cette branche (décision
+M925~; ADR 0024, point~6.4~(ii)). L'issue~\#541 la rétablit,
+conditionnée par le drapeau
+\code{fiche/}\allowbreak\code{validite\_usage/}\allowbreak\code{mention\_best\_estimate\_zone\_fermee}
+(ci-dessus), et la clause de M652, H, sur l'art.~22 est \textbf{levée
+pour cette seule mention}~: le grief de \code{regulatory} contre une
+citation \emph{sans condition} (rattacher au régime prudentiel une table
+d'un autre usage) tombe dès lors que la mention n'est écrite que sous un
+usage déclaré qui comprend le best estimate (ADR 0020, annotation du
+13/12/2026, (b)). Les motifs du point~16.10 restent vrais~: aucun texte
+n'impose une telle mention dans un rapport de construction (le
+règlement délégué (UE) 2015/35, art.~22, §~1, s'adresse à l'entreprise
+qui calcule la meilleure estimation~; A132-18, 2\textsuperscript{o}, b),
+soumet la table d'expérience à la certification d'un actuaire
+indépendant agréé, et le rapport 2015 de la Commission d'agrément
+(p.~17~; section~\ref{sec:references}) demande au certificateur de
+«~définir précisément les conditions d'application et de validité des
+éléments certifiés~»~; A132-18 relu sur le fac-similé du JO
+n\textsuperscript{o}~301 du 29/12/2015, texte~35, p.~5, et rapport 2015
+relu sur l'image de la p.~17 par \code{regulatory} le 02/12/2026~;
+art.~22 relu sur l'extrait versé
+\code{docs/sources/}\allowbreak\code{joue\_2015-01-17\_L12\_rd-2015-35\_art22.pdf},
+p.~L~12/32, par \code{regulatory} le 13/12/2026)~: la mention est un
+\textbf{choix du projet} (M647, A9~; M925), sans qualification de la
+fermeture au regard des art.~21 et~22 et sans jugement du caractère
+réaliste des hypothèses, et les deux textes, phrase neutre et mention,
+coexistent sous un usage best estimate. Hors de ce cas et sans étape
+\code{marge}, le rapport ne contient ni «~art.~22~» ni «~best
+estimate~» (tests T39 et T66 de \code{tests/unitaires/test\_fermeture.R},
+sur des plans sans usage déclaré)~; sous l'étape \code{marge}, la
+mention fixe \code{marge\_usage} de la section \emph{etape\_marge} nomme
+le best estimate, et l'avertissement \code{marge\_usage\_best\_estimate},
+s'il est inscrit, renvoie au règlement délégué (UE) 2015/35, article~22,
+paragraphe~1 (section~\ref{sec:marge})~; sans étape \code{marge} et sans
+zone fermée, le code \code{best\_estimate} d'un usage déclaré y figure
+seulement tel quel, dans les sections \emph{plan} et
+\emph{validite\_usage} (\emph{constat} de mesure~; remesuré pour
+l'issue~\#541 sur le plan de R15, table non fermée, sous l'usage
+\code{best\_estimate} seul, R~4.3.3, Linux~: drapeau \code{FALSE}, ni
+«~best estimate~» ni «~art.~22~» dans le rapport figé).\par}
 
 \medskip
 {\sloppy\noindent
@@ -35358,7 +35478,7 @@ présent sous la tête seulement.\par}
 \textcolor{financeblue}{\textbf{Entrées}} &
 \textcolor{financeblue}{\textbf{Sortie et rôle}} \\
 \endhead
-\catalogue{fonctions-rapport}{VERSION\_FICHE} & constante & --- & version de la fiche (7) \\
+\catalogue{fonctions-rapport}{VERSION\_FICHE} & constante & --- & version de la fiche (8) \\
 \catalogue{fonctions-rapport}{VERSIONS\_FICHE\_REJEU} & constante & --- & versions de fiche admises au rejeu outillé~: \code{VERSION\_FICHE}, la version courante seule (section~\ref{sec:rejeu}) \\
 \catalogue{fonctions-rapport}{ENTETE\_CANONIQUE} & constante & --- & \code{"tablexp canonique 2"}, première ligne du texte empreinté et \code{fiche\$empreintes\$}\allowbreak\code{representation} (version de la représentation canonique) \\
 \catalogue{fonctions-rapport}{ALGORITHME\_EMPREINTE} & constante & --- & \code{"md5"} \\
@@ -35409,9 +35529,9 @@ présent sous la tête seulement.\par}
 \catalogue{fonctions-rapport}{canoniser\_plan()} & interne & plan validé, champs, paramètres d'étape, ordres & plan canonique (ADR~0011, point~5.1)~: champs dans l'ordre de \code{CHAMPS\_PLAN}, \code{transition} en (\code{depart}, \code{arrivee}), \code{periode} en (\code{debut}, \code{fin}) à bornes \code{Date} stockées en double, grille d'inventaires en \code{Date} stockée en double, dans l'ordre reçu, bloc \code{validite\_usage} (E3.8~; ADR~0023, point~3.3~; issue~\#523) aux éléments dans l'ordre (\code{date\_certification}, \code{echeance\_validite}, \code{usage\_declare}), ses deux dates, de longueur 0 ou~1, en \code{Date} stockée en double, délai en double, graine admise par \code{forme\_graine()} rendue en integer (issue~\#61), paramètres d'étape dans l'ordre de \code{PARAMETRES\_ETAPES}, restreint aux présents (un paramètre conditionnel, à la recette ou à la valeur d'un gouvernant, peut manquer~; ADR 0017, point~3.2), valeurs de \code{segmentation}, \code{validite\_usage\$}\allowbreak\code{usage\_declare}, \code{exclusions} et \code{estimateurs} dans l'ordre des vecteurs de \code{ordres} (issues~\#63 et~\#523), et de \code{ordres} de \code{coherence\_regularite} par tri croissant (\code{TRI\_NUMERIQUE}, issue~\#144)~; idempotente~; erreur de programmation sur un stockage non prévu, un bloc \code{validite\_usage} mal formé (autre qu'une liste aux trois noms attendus, ou date de longueur supérieure à~1), un nom d'étape ou de paramètre en double, une étape sans l'un de ses paramètres sans condition, ou, dans un champ ensemble, une valeur hors du vecteur d'ordre, un doublon, un \code{NA}, un attribut ou un type autre que \code{character}~; appelée une fois par \code{construire\_table()} après \code{valider\_plan()}, et une fois par \code{rejouer\_fiche()} sur le plan de la fiche, à l'étape~6 du rejeu, avant son appel de \code{construire\_table()} (section~\ref{sec:rejeu}) \\
 \catalogue{fonctions-rapport}{MENTION\_BIBLIOTHEQUE\_C\_NON\_RELEVEE} & constante & --- & mention «~non relevée~» de \code{fiche\$plateforme\$}\allowbreak\code{bibliotheque\_c}, quand la valeur lue est absente, \code{NA}, vide ou faite de blancs, ou n'est pas un texte (section~\ref{sec:fiche}) \\
 \catalogue{fonctions-rapport}{bibliotheque\_c()} & interne & versions des bibliothèques (par défaut celles de R~; paramètre pour les tests) & élément \code{iconv}, tel quel («~unknown~» compris), sinon la mention «~non relevée~» (constante ci-dessus)~; n'identifie la glibc que si la valeur commence par «~glibc~» (section~\ref{sec:fiche}) \\
-\catalogue{fonctions-rapport}{assembler\_fiche()} & interne & rôles, plan, recette, étapes, avertissements, empreintes, provenance, tables de référence (défaut \code{NULL}), clés de la table finale \code{cles\_table} (\code{x\$table\$cles}, défaut \code{NULL}~: sans table finale) & fiche de construction~: plan canonique, rôles dans l'ordre du catalogue, provenance dans l'ordre (\code{fichier}, \code{empreinte}, \code{algorithme}), \code{tables\_reference} reçu du contrôle des tables (\code{NULL} gardé comme élément)~; champ \code{validite\_usage} formé par \code{fiche\_validite\_usage()} sur le bloc du plan canonique et \code{cles\_table} (issue~\#523)~; champ \code{hypotheses\_brut} si l'étape \code{brut} est exécutée~; champs réordonnés par \code{ordonner\_fiche()} selon \code{ORDRE\_CHAMPS\_FICHE} \\
+\catalogue{fonctions-rapport}{assembler\_fiche()} & interne & rôles, plan, recette, étapes, avertissements, empreintes, provenance, tables de référence (défaut \code{NULL}), clés de la table finale \code{cles\_table} (\code{x\$table\$cles}, défaut \code{NULL}~: sans table finale), présence d'une zone fermée \code{zone\_fermee} (\code{logical} unique évalué par l'orchestration, défaut \code{FALSE}~; issue~\#541) & fiche de construction~: plan canonique, rôles dans l'ordre du catalogue, provenance dans l'ordre (\code{fichier}, \code{empreinte}, \code{algorithme}), \code{tables\_reference} reçu du contrôle des tables (\code{NULL} gardé comme élément)~; champ \code{validite\_usage} formé par \code{fiche\_validite\_usage()} sur le bloc du plan canonique, \code{cles\_table} et \code{zone\_fermee} (issues~\#523 et~\#541)~; champ \code{hypotheses\_brut} si l'étape \code{brut} est exécutée~; champs réordonnés par \code{ordonner\_fiche()} selon \code{ORDRE\_CHAMPS\_FICHE} \\
 \catalogue{fonctions-rapport}{MENTION\_NON\_DECLARE} & constante & --- & «~non déclaré~», texte du moteur écrit dans \code{fiche\$validite\_usage} pour un élément déclaré vide (E3.8~; section~\ref{sec:fiche}) \\
-\catalogue{fonctions-rapport}{fiche\_validite\_usage()} & interne & bloc \code{validite\_usage} du plan canonique, clés de la table finale (\code{NULL} sans table finale) & champ \code{fiche\$validite\_usage}, liste de quatre éléments~: \code{date\_certification} et \code{echeance\_validite} (date en ISO~8601 par \code{texte\_date()}, ou \code{MENTION\_NON\_DECLARE}), \code{usage\_declare} (codes dans l'ordre canonique, ou \code{MENTION\_NON\_DECLARE}), \code{mention\_l111\_7} (\code{TRUE} si et seulement si l'usage comprend \code{tarification} et les clés contiennent \code{sexe}~; seul point d'évaluation du drapeau, qui ne lit que les noms des clés)~; rien n'est calculé ni déduit des dates (section~\ref{sec:fiche}) \\
+\catalogue{fonctions-rapport}{fiche\_validite\_usage()} & interne & bloc \code{validite\_usage} du plan canonique, clés de la table finale (\code{NULL} sans table finale), présence d'une zone fermée (\code{zone\_fermee}, défaut \code{FALSE}) & champ \code{fiche\$validite\_usage}, liste de cinq éléments~: \code{date\_certification} et \code{echeance\_validite} (date en ISO~8601 par \code{texte\_date()}, ou \code{MENTION\_NON\_DECLARE}), \code{usage\_declare} (codes dans l'ordre canonique, ou \code{MENTION\_NON\_DECLARE}), \code{mention\_l111\_7} (\code{TRUE} si et seulement si l'usage comprend \code{tarification} et les clés contiennent \code{sexe}~; seul point d'évaluation du drapeau, qui ne lit que les noms des clés), \code{mention\_best\_}\allowbreak\code{estimate\_zone\_fermee} (\code{TRUE} si et seulement si l'usage comprend \code{best\_estimate}, par le prédicat du module \code{donnees}, et \code{zone\_fermee} vaut \code{TRUE}~; seul point d'évaluation de ce drapeau~; issue~\#541)~; rien n'est calculé ni déduit des dates (section~\ref{sec:fiche}) \\
 \catalogue{fonctions-rapport}{ordonner\_fiche()} & interne & fiche, ordre & fiche réordonnée selon l'ordre, réduit aux champs présents (\code{hypotheses\_brut} absent sans étape \code{brut})~; erreur de programmation sur un champ présent hors de l'ordre, jamais retiré en silence \\
 \catalogue{fonctions-rapport}{ORDRE\_CHAMPS\_FICHE} & constante & --- & ordre des champs de la fiche en huit blocs (identification, données, plan, paramètres retenus, exclusions, hypothèses, aléa, avertissements)~; source unique de l'ordre du corps de la fiche écrite \\
 \catalogue{fonctions-rapport}{informations\_execution()} & interne & instant de début & champ \code{execution}, hors comparaison \\
@@ -35434,8 +35554,8 @@ présent sous la tête seulement.\par}
 \catalogue{fonctions-rapport}{lire\_fiche()} & exportée & octets & fiche relue, dont le rejeu est \code{construire\_table(donnees, f\$roles, f\$plan, f\$provenance, tables\_reference)}, outillé par \code{rejouer\_fiche()}~; ne contrôle pas \code{version\_fiche} \\
 \catalogue{fonctions-rapport}{SECTIONS\_RAPPORT} & constante & --- & les sections du rapport figé, dans l'ordre~: identifiant, titre, nature, étape, racines, renvois (tableau~\ref{tab:sections-rapport}) \\
 \catalogue{fonctions-rapport}{CHEMINS\_STRUCTURE\_SEULE} & constante & --- & tables dont le volume croît avec la base, et détail âge par âge des $q_x$ de l'étape \code{comparaison} (issue~\#524), citées par chemin, type et dimension, sans leurs valeurs \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 158~entrées par élément (99 des 100 de l'issue~\#479, \code{table\_comparaisons} ayant été retirée par l'issue~\#524, ADR 0023, point~8.2~; onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-sept de l'étape \code{comparaison}, issue~\#524, dont \code{comparaison\_}\allowbreak\code{ligne\_sexe} et \code{comparaison\_}\allowbreak\code{ligne\_decalages} du constat~F1 de la revue finale de B58~; puis vingt de la branche de l'étape \code{marge}, dix de l'issue~\#529, quatre de l'issue~\#485 et six de l'issue~\#530~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, douze entrées au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite}~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 158~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 159~entrées par élément (99 des 100 de l'issue~\#479, \code{table\_comparaisons} ayant été retirée par l'issue~\#524, ADR 0023, point~8.2~; onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-sept de l'étape \code{comparaison}, issue~\#524, dont \code{comparaison\_}\allowbreak\code{ligne\_sexe} et \code{comparaison\_}\allowbreak\code{ligne\_decalages} du constat~F1 de la revue finale de B58~; puis vingt de la branche de l'étape \code{marge}, dix de l'issue~\#529, quatre de l'issue~\#485 et six de l'issue~\#530~; puis une de l'issue~\#541, \code{zone\_fermee\_}\allowbreak\code{best\_estimate}~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, douze entrées au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite}~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 159~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{STYLE\_RAPPORT} & constante & --- & feuille de style en ligne de l'en-tête du document \\
 \catalogue{fonctions-rapport}{echapper\_html()} & interne & textes & \code{\&}, puis \code{<}, \code{>}, \code{"} remplacés par leurs entités~; marque UTF-8 conservée \\
 \catalogue{fonctions-rapport}{texte\_valeurs()} & interne & valeurs, chemin & type et texte de l'écrivain unique en forme \code{"texte"}, une valeur par ligne, marqué UTF-8 \\
@@ -35450,7 +35570,7 @@ présent sous la tête seulement.\par}
 \catalogue{fonctions-rapport}{paragraphe()} & interne & textes & paragraphe HTML, texte échappé \\
 \catalogue{fonctions-rapport}{element\_liste()} & interne & textes & élément de liste HTML, texte échappé \\
 \catalogue{fonctions-rapport}{corps\_section()} & interne & objet, rang de la section, mentions \code{m} & corps HTML d'une section de \code{SECTIONS\_RAPPORT}, la section \code{table\_finale} étant rendue par la fonction suivante~; erreur de programmation pour une section sans rendu, une relation de l'étape \code{validation}, une méthode de positionnement, une voie de la table unique ou une échelle de la marge sans mentions \\
-\catalogue{fonctions-rapport}{corps\_table\_finale()} & interne & objet, racines de la section, mentions \code{m} & corps HTML de la section \code{table\_finale}~: mention de la table absente, de la table non fermée, ou, par ligne de \code{table/zone\_fermee}, mention de la zone fermée puis phrase neutre (sous une table unique, libellées par table finale d'un sexe~; section~\ref{sec:table-unique}), valeurs écrites par l'écrivain, sans calcul~; sous l'étape \code{marge} (\code{table/marge} non \code{NULL}), mention \code{table\_apres\_marge}~; puis les racines~; la mention des comparaisons non produites en est retirée par l'issue~\#524 (section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{corps\_table\_finale()} & interne & objet, racines de la section, mentions \code{m} & corps HTML de la section \code{table\_finale}~: mention de la table absente, de la table non fermée, ou, par ligne de \code{table/zone\_fermee}, mention de la zone fermée puis phrase neutre (sous une table unique, libellées par table finale d'un sexe~; section~\ref{sec:table-unique}), valeurs écrites par l'écrivain, sans calcul~; si le drapeau \code{fiche/validite\_usage/}\allowbreak\code{mention\_best\_}\allowbreak\code{estimate\_zone\_fermee} vaut \code{TRUE}, lu sans rien évaluer, mention \code{zone\_fermee\_}\allowbreak\code{best\_estimate}, une fois pour la section (issue~\#541)~; sous l'étape \code{marge} (\code{table/marge} non \code{NULL}), mention \code{table\_apres\_marge}~; puis les racines~; la mention des comparaisons non produites en est retirée par l'issue~\#524 (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{mentions\_comparaison()} & interne & objet, mentions \code{m} & paragraphes des mentions fixes de la section \code{etape\_comparaison}, choisis par lecture des colonnes \code{nature}, \code{domaine}, \code{etat\_experience}, \code{conjonction}, \code{statut}, \code{regle\_comparaison}, \code{decalages\_appliques}, \code{designation\_sexe} et \code{sexe\_concordant} du résultat, sans calcul ni nom de table~; mentions de ligne par ligne de \code{tables}, citant sa clé naturelle~: comparaison, clé de table, sexe lu (\code{sexe\_table}, toujours) et décalages (\code{decalages}, si \code{decalages\_appliques} vaut \code{TRUE}~; constat~F1 de la revue finale de B58)~; puis les mentions des fermetures déclarées, par la fonction de la ligne suivante (section~\ref{sec:rapport-fige}~; issues~\#524 et~\#529) \\
 \catalogue{fonctions-rapport}{mentions\_fermetures\_comparaison()} & interne & résultat de l'étape, mentions \code{m} & rien si \code{fermetures} vaut \code{NULL}~; sinon la mention fixe \code{comparaison\_fermee\_r1}, puis, par ligne de \code{fermetures}, le libellé «~hypothèse de l'utilisateur~» de la table embarquée, importée ou synthétique (colonne \code{statut}~; tout autre statut~: erreur de programmation), citant clé, sexe lu, méthode, âges de raccordement et de fin, sans calcul (issue~\#529) \\
 \catalogue{fonctions-rapport}{relation\_lue()} & interne & valeur lue & la relation de l'étape \code{validation} si c'est une chaîne unique non manquante, \code{""} sinon (valeur sans mentions, erreur de programmation des \code{switch} qui la lisent) \\
@@ -38614,7 +38734,7 @@ E3.4 & aucun chiffre issu d'une exécution & Objet du document \\
 E3.5 & rapport figé HTML autonome et fiche de construction (en partie~: les tables CSV et xlsx à en-tête, reportées par la décision M93, font l'objet d'une issue propre, décision M653) & \ref{sec:fiche}, \ref{sec:rapport-fige} \\
 E3.6 & restitution sans recalcul par le rapport figé~; empreintes des données reçues, du fichier, du résultat et du code~; dépendance de l'empreinte du résultat à la plateforme~; champs déclarés de validité et d'usage, section \emph{validite\_usage} (issue~\#523)~; comparaisons de la table finale, section \emph{etape\_comparaison} (issue~\#524) (en partie~: largeur des intervalles «~non produite par cette version~») & \ref{sec:empreinte}, \ref{sec:empreinte-resultat}, \ref{sec:rapport-fige} \\
 E3.7 & relecture sans le code, rejeu à partir de la fiche, rejeu outillé, empreinte de chaque table de référence (note de lecture du 06/11/2026) & \ref{sec:fiche}, \ref{sec:serialisation}, \ref{sec:rejeu} \\
-E3.8 & champs déclarés de validité et d'usage~: date de certification, échéance de validité et usage déclaré (liste fermée, plusieurs valeurs, sans défaut), bloc \code{validite\_usage} requis du plan, jamais calculés ni déduits, sans effet sur le calcul~; reportés tels quels dans la fiche (\code{fiche\$validite\_usage}, «~non déclaré~» pour un champ vide) et le rapport figé~; mention informative L111-7 si et seulement si l'usage comprend la tarification et les clés de la table finale contiennent \code{sexe} (issue~\#523) & \ref{sec:plan}, \ref{sec:fiche}, \ref{sec:rapport-fige} \\
+E3.8 & champs déclarés de validité et d'usage~: date de certification, échéance de validité et usage déclaré (liste fermée, plusieurs valeurs, sans défaut), bloc \code{validite\_usage} requis du plan, jamais calculés ni déduits, sans effet sur le calcul~; reportés tels quels dans la fiche (\code{fiche\$validite\_usage}, «~non déclaré~» pour un champ vide) et le rapport figé~; mention informative L111-7 si et seulement si l'usage comprend la tarification et les clés de la table finale contiennent \code{sexe} (issue~\#523)~; drapeau \code{mention\_best\_estimate\_zone\_fermee}, \code{TRUE} si et seulement si l'usage comprend le best estimate et la table finale porte une zone fermée, qui conditionne la mention \code{zone\_fermee\_best\_estimate} de la section \emph{table finale} (A9, ADR 0020, point~11.3~; issue~\#541) & \ref{sec:plan}, \ref{sec:fiche}, \ref{sec:rapport-fige} \\
 E4.1 & R 4.3.3, package \code{tablexp}, point d'entrée unique, modules~; rapport figé écrit par le module \code{rapport} (note de lecture du 24/10/2026) & \ref{sec:fichiers-package}, \ref{sec:construction}, \ref{sec:rapport-fige} \\
 E4.2 & packages de priorité \code{base}~; aucune dépendance à Java & \ref{sec:scripts-controle}, \ref{sec:absence-java} \\
 E4.3 & frontière calcul / affichage~; contrôles de saisie dans le package & \ref{sec:separation}, \ref{sec:plan} \\
