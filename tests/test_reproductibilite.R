@@ -612,7 +612,81 @@ CHEMINS_199 <- list(
 # témoin de la nature « valeur » à valeurs logiques (outillage général), les
 # invariants R25 / R18 et R26 / R21 et sans_apres_marge() restent : la nature
 # apres_marge et les noms « avant marge » demeurent dans R25 et R26.
-TRANSITIONS_EN_COURS <- list()
+# Transition #550 (B61, claude/marge-textes, étape (3) ; textes T1 à T5
+# d'actuary-approfondi, commentaire 7705406959 de #550 ; T2 sous la lecture
+# intermédiaire de la règle A2, M982 ; T3, M984 ; aucune ligne d'état de
+# nature unique, M980, #557) : statuts E2.20 de coherence_regularite, textes
+# seuls, sur les trois références où ils changent. Sous
+# etapes/coherence_regularite/parametres/statuts/ : R21 (table unique sans
+# marge), statut de etat de nature finale (position 8) remplacé par T2 ; R25
+# (marge sans table unique), statut de etat de nature finale (position 8)
+# remplacé par T1, et deux lignes ajoutées en fin (ordre_segments,
+# etat_superieure puis etat_inferieure, nature apres_marge, textes T4 et
+# T5) ; R26 (table unique et marge), position 8 remplacée par T2, position
+# 12 (etat de nature unique) par T3, et les deux mêmes lignes ajoutées en
+# fin. Textes écrits en littéraux (*_550), non lus dans le moteur ; vecteurs
+# entiers de table, grandeur, nature et statut de R25 et R26 recomposés à
+# partir de la référence lue (changement de longueur). Contrôle de forme :
+# grandeurs et natures de la référence égales aux formes attendues (voir
+# FORMES_550), sinon arrêt. R15 et R18 à R20 (sans marge ni table unique)
+# inchangées. Aucune valeur numérique, aucune table finale, aucun verdict.
+# Close par l'étape de références unique (R) de B61 sur la CI, avec
+# transition_550() et les constantes *_550.
+T1_550 <- paste(
+  "\u00e9tat de l'\u00e2ge dans la table finale avant marge (estimee, remplacee, extrapolee, fin_de_table), recopi\u00e9",
+  "de cette table (x$table est la table apr\u00e8s marge ; la marge ne change que qx et intensite, la colonne etat",
+  "est identique dans les deux tables) ; NA sur les lignes des natures construite et reference")
+T2_550 <- paste(
+  "\u00e9tat de l'\u00e2ge dans la table finale du sexe (estimee, remplacee, extrapolee, fin_de_table), recopi\u00e9 des",
+  "tables finales par sexe ; NA sur les lignes des natures construite et reference ; sur les lignes de nature unique,",
+  "\u00e9tat de la table unique construite par l'outil (statut de nature unique)")
+T3_550 <- paste(
+  "\u00e9tat de l'\u00e2ge dans la table unique construite par l'outil avant marge, recopi\u00e9 de cette table",
+  "(x$table est la table apr\u00e8s marge ; la marge ne change que qx et intensite, la colonne etat est identique",
+  "dans les deux tables) : fin_de_table au plus grand \u03c9 ; sinon l'\u00e9tat le plus \u00e9loign\u00e9 de",
+  "l'observation parmi les sexes qui contribuent \u00e0 l'\u00e2ge ; estimee : la valeur ne d\u00e9pend que de valeurs",
+  "\u00e0 l'\u00e9tat estimee des tables finales par sexe ; NA sur les lignes des natures construite et reference")
+T45_550 <- vapply(c("superieure", "inferieure"), function(col) paste0(
+  "\u00e9tat de l'\u00e2ge (estimee, remplacee, extrapolee, fin_de_table) dans la table apr\u00e8s marge (x$table), ",
+  "pour le segment de la modalit\u00e9 de la colonne ", col, ", lu \u00e2ge par \u00e2ge dans sa colonne etat, ",
+  "identique \u00e0 celle de la table avant marge (la marge ne change que qx et intensite) ; l'\u00e9tat de marge ",
+  "de l'\u00e2ge (inchangee, un_conserve, plafonnee, arrondie_un, transformee) n'y figure pas : il est restitu\u00e9 ",
+  "par l'\u00e9tape marge (etapes/marge/resultat/valeurs_marge, colonne etat_marge)"), "", USE.NAMES = FALSE)
+CHEMIN_550 <- "etapes/coherence_regularite/parametres/statuts/"
+# Formes attendues des références (grandeur et nature de parametres/statuts,
+# mesurées sur les références commitées à 88b30a9).
+FORMES_550 <- local({
+  g0 <- c("croissance", "differences_croissantes", "inegalite_verifiee", "inegalite_verifiee", "regularite", "r_estime",
+          "regularite_r", "etat", "differences_croissantes", "inegalite_verifiee", "regularite")
+  n0 <- c("toutes", "toutes", "construite", "reference", "toutes", "toutes", "toutes", rep("finale", 4L))
+  gu <- c("etat", "croissance", "differences_croissantes", "qx", "inegalite_verifiee", "regularite")
+  list(R21 = list(grandeur = c(g0, gu), nature = c(n0, rep("unique", 6L))),
+       R25 = list(grandeur = c(g0, "inegalite_verifiee"), nature = c(n0, "apres_marge")),
+       R26 = list(grandeur = c(g0, gu, "inegalite_verifiee"), nature = c(n0, rep("unique", 6L), "apres_marge")))
+})
+transition_550 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  r_ <- function(ch) ref[[paste0(CHEMIN_550, ch)]]
+  for (col in c("grandeur", "nature"))
+    if (!identical(r_(col), FORMES_550[[id]][[col]]))
+      stop(sprintf("transition_550(%s) : forme de la r\u00e9f\u00e9rence inattendue (statuts/%s)", id, col))
+  vchaine <- function(ch, valeurs, positions = NULL)
+    c(list(chemin = paste0(CHEMIN_550, ch), nature = "valeur de chaîne", valeurs = valeurs),
+      if (!is.null(positions)) list(positions = positions))
+  if (identical(id, "R21"))
+    return(list(issue = "#550", plans = id, changements = list(vchaine("statut", T2_550, 8L))))
+  st <- r_("statut")
+  st[8L] <- if (identical(id, "R25")) T1_550 else T2_550
+  if (identical(id, "R26")) st[12L] <- T3_550
+  list(issue = "#550", plans = id,
+       changements = list(
+         list(chemin = paste0(CHEMIN_550, "@lignes"), nature = "valeur", valeurs = r_("@lignes") + 2L),
+         vchaine("table", c(r_("table"), "ordre_segments", "ordre_segments")),
+         vchaine("grandeur", c(r_("grandeur"), "etat_superieure", "etat_inferieure")),
+         vchaine("nature", c(r_("nature"), "apres_marge", "apres_marge")),
+         vchaine("statut", c(st, T45_550))))
+}
+TRANSITIONS_EN_COURS <- lapply(c("R21", "R25", "R26"), transition_550)
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
@@ -2830,8 +2904,9 @@ verifier("T79 : R20 et R15, grandeurs de etapes/ hors fermeture, coherence_regul
 # coherence_regularite, sans la nature apres_marge (#540 : lignes de
 # ordre_segments, ordre_segments_synthese, parametres/tables et
 # parametres/statuts, diagnostics apres_marge_*), seule partie de l'étape
-# qui lit la table après marge, et avec les noms sans marge des natures
-# finale et unique ; le reste de l'étape est comparé tel quel.
+# qui lit la table après marge, et avec les noms et les statuts de la
+# colonne etat sans marge des natures finale et unique (#550) ; le reste de
+# l'étape est comparé tel quel.
 sans_apres_marge <- function(e) {
   if (is.null(e)) return(e)
   hors <- function(d) { d <- d[d$nature != "apres_marge", , drop = FALSE]; rownames(d) <- NULL; d }
@@ -2843,6 +2918,16 @@ sans_apres_marge <- function(e) {
   for (k in c("NOM_TABLE_FINALE", "NOM_TABLE_FINALE_PAR_SEXE", "NOM_TABLE_UNIQUE"))
     nm[nm %in% getFromNamespace(paste0(k, "_AVANT_MARGE"), "tablexp")] <- getFromNamespace(k, "tablexp")
   e$parametres$tables$nom <- nm
+  # Statuts de la colonne etat des natures finale (sans table unique) et
+  # unique sous la marge (#550, textes T1 et T3) ramenés à leur texte sans
+  # marge, de même.
+  st <- e$parametres$statuts$statut
+  for (n in c("finale", "unique")) {
+    s0 <- getFromNamespace(if (n == "finale") "STATUTS_FINALE_COHERENCE" else "STATUTS_UNIQUE_COHERENCE", "tablexp")
+    st[st %in% getFromNamespace(sprintf("STATUT_ETAT_%s_AVANT_MARGE", toupper(n)), "tablexp")] <-
+      s0$statut[s0$table == "ages" & s0$grandeur == "etat"]
+  }
+  e$parametres$statuts$statut <- st
   e$diagnostics <- e$diagnostics[!startsWith(names(e$diagnostics), "apres_marge_")]
   e
 }

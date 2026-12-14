@@ -660,12 +660,13 @@ verifier("TU9 (P) rapport, voie A : mention (h4) (table_unique_par_sexe) seuleme
 
 # --- G. Cohérence de nature unique (#492 ; ADR 0022, points 7.1 à 7.4 et 15.3) ------------
 
-# Textes (h1) et (h2) d'actuary-approfondi (ADR 0022, point 15.3), mot pour mot.
+# Textes (h1) et (h2) d'actuary-approfondi (ADR 0022, point 15.3), mot pour mot ; H2_FINALE : texte T2 de #550
+# (commentaire 7705406959 ; lecture intermédiaire de la règle A2, M982).
 H1_FINALE <- "tables finales par sexe (recalculées depuis les étapes ; x$table est la table unique), zone fermée comprise"
 H1_UNIQUE <- "table unique construite par l'outil (x$table), combinaison des tables finales par sexe"
 H2_FINALE <- paste("état de l'âge dans la table finale du sexe (estimee, remplacee, extrapolee, fin_de_table), recopié des",
                    "tables finales par sexe ; NA sur les lignes des natures construite et reference ; sur les lignes de",
-                   "nature unique, état de la table unique (statut de nature unique)")
+                   "nature unique, état de la table unique construite par l'outil (statut de nature unique)")
 H2_UNIQUE <- paste("état de l'âge dans la table unique construite par l'outil, recopié de x$table : fin_de_table au plus",
                    "grand ω ; sinon l'état le plus éloigné de l'observation parmi les sexes qui contribuent à l'âge ;",
                    "estimee : la valeur ne dépend que de valeurs à l'état estimee des tables finales par sexe ; NA sur",
