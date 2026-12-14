@@ -1376,7 +1376,7 @@ MENTION_NON_DECLARE <- "non déclaré"
 # mention_best_estimate_zone_fermee (#541 ; ADR 0020, point 11.3 ; B8 (a),
 # M965) vaut TRUE si et seulement si l'usage déclaré comprend le best
 # estimate (prédicat usage_comprend_best_estimate() du module donnees, seul
-# lecteur des codes d'usage) et la table finale porte une zone fermée
+# lecteur du code best_estimate) et la table finale porte une zone fermée
 # (`zone_fermee`, logical unique évalué par l'orchestration ; FALSE sans table
 # finale). Les deux drapeaux sont évalués ici, une fois : le rapport figé et
 # l'application les lisent, sans rien évaluer (ADR 0012, annotation du

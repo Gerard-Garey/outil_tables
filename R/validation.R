@@ -3508,7 +3508,9 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
     mv <- marge_tables$apres$valeurs
     mv_avant <- marge_tables$avant$valeurs
     seg_m <- setdiff(marge_tables$apres$cles, "transition")
-    if (!is.data.frame(mv) || !is.data.frame(mv_avant) || nrow(mv) != nrow(mv_avant) ||
+    if (!is.data.frame(mv) || !is.data.frame(mv_avant) ||
+        !all(c(seg_m, "age", "qx") %in% names(mv)) || !all(c(seg_m, "age", "qx") %in% names(mv_avant)) ||
+        nrow(mv) != nrow(mv_avant) ||
         !identical(lapply(mv[c(seg_m, "age")], identity), lapply(mv_avant[c(seg_m, "age")], identity)))
       stop(paste("calculer_coherence_regularite() : tables avant et apr\u00e8s marge aux cl\u00e9s ou aux \u00e2ges",
                  "diff\u00e9rents (erreur de programmation)."), call. = FALSE)
