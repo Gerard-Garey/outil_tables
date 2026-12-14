@@ -1,5 +1,4 @@
 type,nom,issue,motif
-fiche,VERSION_FICHE,#541,fiche 8 (drapeau mention_best_estimate_zone_fermee de validite_usage) : docwriter en fin de branche (règle 9)
 entree,fonctions-validation:CLES_NATURELLES_COHERENCE,#540,clés naturelles de ordre_segments et ordre_segments_synthese (nature apres_marge) : docwriter en fin de branche (règle 9)
 entree,fonctions-validation:NOM_TABLE_APRES_MARGE,#540,nom de la table après marge (nature apres_marge de coherence_regularite) : docwriter en fin de branche (règle 9)
 entree,fonctions-validation:STATUTS_APRES_MARGE_COHERENCE,#540,statut E2.20 de la nature apres_marge de coherence_regularite : docwriter en fin de branche (règle 9)
