@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{13/12/2026}
+\newcommand{\datedoc}{14/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -4435,6 +4435,48 @@ l'avertissement \code{marge\_usage\_best\_estimate}), mêmes chemins dans
 le même ordre, aucune valeur numérique changée~; R1 à R24 en comparaison
 réussie, non recopiées. La transition est close dans le même commit, et
 \code{TRANSITIONS\_EN\_COURS} est vide.
+\textbf{Étape~(R) de la branche des suites de la marge} (issues~\#543,
+\#541 et~\#540~; décision M965). Les transitions \code{\#543} (R23 à~R27~;
+textes de statut de la comparaison et du \code{qx\_avant} de la marge,
+section~\ref{sec:comparaison}), \code{\#541} (R1 à~R27~; fiche de
+version~8, drapeau
+\code{fiche/validite\_usage/mention\_best\_estimate\_zone\_fermee},
+section~\ref{sec:rapport-fige}) et \code{\#540} (R25 et R26~; nature
+\code{apres\_marge}, section~\ref{sec:coherence-regularite}) ayant été
+déclarées, les 27 références ont été \textbf{régénérées} le 14/12/2026
+(exécution 49275196585 du workflow, mode \code{regeneration}, tous les
+plans, calcul sur \code{cd56357}, commit \code{2ca56f6}), sur la
+plateforme de référence (\code{rocker/r-ver} 4.3.3, BLAS et LAPACK de
+référence~3.10.0, un thread), fichiers repris sans modification de
+l'artefact (\code{MD5SUMS} vérifié), avec le visa d'\code{actuary} sur
+le tableau avant / après~; aucune table finale, aucun verdict, aucune
+valeur de table homologuée embarquée ne change, et aucun visa du
+mainteneur n'était requis. Écarts~: \code{fiche/version\_fiche} et un
+nom ajouté en fin de \code{fiche/validite\_usage} avec le drapeau
+(\code{TRUE} pour R25 et R27, \code{FALSE} ailleurs) dans les 27 plans~;
+chaînes de statut seules dans R23 à~R27~; dans R25 et R26, structure de
+\code{coherence\_regularite} seule (ligne de nature \code{apres\_marge}
+et noms «~avant marge~» de \code{parametres/tables}, ligne de statut,
+lignes de \code{ordre\_segments}, dont neuf inégalités non vérifiées aux
+âges 116 à~124 sous R25, et de sa synthèse, \code{sans\_objet} sous R26,
+quatre diagnostics)~; aucune valeur existante ne change (contrôle
+d'\code{audit}~: les transitions appliquées aux références d'avant
+redonnent exactement les nouvelles, grandeurs \code{double} identiques
+au bit près, \emph{rapporté} par le commit). Les trois transitions sont
+closes dans le même commit, leurs contrôles propres retirés de la
+batterie, et \code{TRANSITIONS\_EN\_COURS} est vide. Restent~: la garde
+de l'issue~\#541, recâblée sur la référence, qui lit le drapeau dans la
+référence, l'égale à la valeur calculée à la main (vrai pour R25 et R27
+seules, seuls plans dont l'usage déclaré comprend le best estimate, tous
+deux à table finale fermée) et vérifie, sur la construction, que la
+mention \code{zone\_fermee\_best\_estimate} figure une fois dans le
+rapport figé sous \code{TRUE} et n'y figure pas sous \code{FALSE}, la
+référence ne portant pas le rapport figé (écart assumé au précédent de
+l'issue~\#523, \code{408f725})~; les invariants de R25 et R26 relativement
+à R18 et R21, comparés hors nature \code{apres\_marge} et noms «~avant
+marge~», qui demeurent dans R25 et R26~; et le témoin de la nature
+«~valeur~» à valeurs logiques, outillage général (ci-dessous,
+«~Transition d'un changement de résultat annoncé~»).
 
 \begin{encadre}
 \small
@@ -4631,7 +4673,14 @@ fermée de cinq et déclarée exactement~:
     aucune autre paire de types n'est admise~; la référence est du type de
     départ déclaré~;
   \item \textbf{valeur}~: valeurs numériques nouvelles d'une grandeur
-    \code{double} ou \code{integer}, avec ou sans positions. Avec positions,
+    \code{double} ou \code{integer}, avec ou sans positions, ou, depuis
+    l'issue~\#540, valeurs logiques nouvelles d'une grandeur
+    \code{logical}, et d'elle seule (des valeurs logiques sur une
+    référence numérique, ou numériques sur une référence \code{logical},
+    sont refusées~; témoin de la batterie)~: des lignes ajoutées à un
+    \code{data.frame} allongent ses colonnes \code{logical}, comme la
+    colonne \code{inegalite\_verifiee} de \code{ordre\_segments} sous R25,
+    qu'aucune des cinq natures ne déclarait autrement. Avec positions,
     la longueur est conservée et chaque position déclarée change~; sans
     positions, le vecteur déclaré remplace le vecteur entier. C'est ainsi, et
     seulement ainsi, que se déclare un changement de longueur~: une nature
@@ -6578,8 +6627,15 @@ après l'étape, si et seulement si son \code{resultat} porte l'élément
 \code{valeurs\_marge} (propriété du résultat, aucun nom d'étape testé),
 assemble la table après marge, que \code{controler\_table\_apres\_marge()}
 contrôle avant tout lecteur et qui est rangée dans \code{x\$table}~; les
-valeurs passées à \code{coherence\_regularite} restent celles des deux
-premiers passages, avant marge (section~\ref{sec:marge}).
+valeurs passées à \code{coherence\_regularite} pour ses natures
+\code{finale} et \code{unique} restent celles des deux premiers
+passages, avant marge (section~\ref{sec:marge}). La table avant marge
+est conservée~: dès que \code{x\$table} porte un élément \code{marge}
+non \code{NULL}, marge neutre comprise (propriété de la table, aucun nom
+d'étape testé), elle est passée en valeur avec \code{x\$table} à
+\code{coherence\_regularite} (argument \code{marge\_tables}~: nature
+\code{apres\_marge}, issue~\#540~;
+section~\ref{sec:coherence-regularite}).
 L'objet assemblé, \code{construire\_table()}
 calcule l'empreinte du résultat sur cet objet (\code{empreinte\_resultat()},
 section~\ref{sec:empreinte-resultat}), la range dans
@@ -20890,7 +20946,10 @@ voie~A, où l'objet reçoit la valeur du second passage, passée aussi en
 valeur à \code{coherence\_regularite} (nature \code{unique},
 section~\ref{sec:coherence-regularite}~; issue~\#492), et sauf sous
 l'étape \code{marge}, où l'objet reçoit la valeur du troisième passage,
-les lecteurs antérieurs gardant celles des deux premiers.
+les lecteurs antérieurs gardant celles des deux premiers~; sous l'étape
+\code{marge}, \code{coherence\_regularite} reçoit en outre la valeur du
+troisième passage avec la table avant marge (nature \code{apres\_marge},
+section~\ref{sec:coherence-regularite}).
 \code{x\$table} se recalcule à partir de \code{x\$etapes}~: les valeurs de
 la zone fermée sont dans \code{etapes\$fermeture\$resultat\$ages\_fermes},
 les valeurs combinées dans
@@ -23292,7 +23351,9 @@ changement. La \emph{table après marge} en est la transformation par le
 facteur déclaré de chaque table. \textbf{Sous un plan qui déclare
 l'étape, \code{x\$table} est la table après marge}~: c'est elle que
 lisent l'étape \code{comparaison} (section~\ref{sec:comparaison}), le
-rapport figé et, à venir, l'export~; la cohérence des taux
+rapport figé, à venir, l'export, et la nature \code{apres\_marge} de
+\code{coherence\_regularite} (ordre entre segments), qui la reçoit avec
+la table avant marge~; la cohérence des taux
 (\code{coherence\_regularite}, natures \code{finale} et \code{unique})
 et l'effet de structure de l'étape \code{table\_unique} lisent la table
 avant marge (ci-dessous, «~Lecteurs~»). Un \emph{âge porté à~1} est un
@@ -23812,7 +23873,12 @@ changement de son code (la règle de A132-18, neuvième alinéa, porte sur la
 table employée, avec sa marge~: interprétation de
 \code{regulatory-approfondi} rapportée par l'ADR 0024, point~1.6, et
 retenue par la décision M916~;
-section~\ref{sec:comparaison})~; le rapport figé~; l'export à venir.
+section~\ref{sec:comparaison})~; le rapport figé~; l'export à venir~;
+la nature \code{apres\_marge} de \code{coherence\_regularite}, qui
+évalue l'ordre entre segments sur \code{x\$table}, reçue en valeur avec
+la table avant marge conservée par l'orchestration (issue~\#540~;
+ADR 0024, cinquième annotation du 13/12/2026, (b)~;
+section~\ref{sec:coherence-regularite}).
 Sous une marge qui porte un âge à~1 en cours de table, l'étape
 \code{comparaison} juge l'ordre âge par âge sur la table après marge~;
 aux âges portés à~1, une table de comparaison de $q$ inférieur à~1 est
@@ -23835,8 +23901,13 @@ large (égalités possibles aux âges portés à~1)~; sous des facteurs
 différents, une inversion est possible (le plan de la référence R25,
 qui majore de 20~\% la seule table~F, est construit pour l'exercer~:
 ADR 0024, point~13.3)~; l'ordre est évalué sur la table avant
-marge, ce que dit la mention \code{coherence\_marge}~; une nature «~après
-marge~» de \code{coherence\_regularite} est hors de cette version.
+marge par les natures \code{finale} et \code{unique}, et sur la table
+après marge par la nature \code{apres\_marge} de
+\code{coherence\_regularite}, présente dès que l'étape est au plan,
+marge neutre comprise, qui dénombre les inversions créées et les
+défauts levés par la marge (issue~\#540~; sous R25, neuf inversions
+créées, aux âges 116 à~124~; section~\ref{sec:coherence-regularite}),
+ce que dit la mention \code{coherence\_marge}.
 \textbf{Statuts de la comparaison sous la marge} (issue~\#543,
 décisions M948 et M966)~: les lignes \code{qx\_experience} et
 \code{facteurs\_esperances\_ecarts} de \code{STATUTS\_COMPARAISON}
@@ -23992,7 +24063,12 @@ tous dans \code{R/construire\_table.R}, aucun code d'usage dans
 \code{R/fermeture.R} (M21). Les références R25 (marge sur \code{qx},
 $k = 1$ pour~H et $1{,}2$ pour~F, usage best estimate), R26 (marge sur
 \code{intensite}, $k = 0{,}9$ sur une table unique, convention
-\code{continu}) et R27 (marge neutre) figent l'étape de bout en bout.\par}
+\code{continu}) et R27 (marge neutre) figent l'étape de bout en bout.
+Les tests M22 à~M25 (issue~\#541) vérifient le drapeau
+\code{mention\_best\_estimate\_zone\_fermee} et la mention
+\code{zone\_fermee\_best\_estimate} (section~\ref{sec:rapport-fige}), les tests M26 à~M38 la nature
+\code{apres\_marge} de \code{coherence\_regularite}
+(section~\ref{sec:coherence-regularite}).\par}
 
 \subsection{Vérifications}
 \label{sec:fermeture-verifications}
@@ -28824,7 +28900,9 @@ L'étape lit $g_x$ = \code{qx} de chaque table, sur la plage déclarée.
 S'y ajoutent, entre la table construite et les tables de référence, la
 table de nature \code{finale} sous une fermeture et la table de nature
 \code{unique} sous une table unique par combinaison, évaluées sur toute
-leur étendue (ci-dessous).
+leur étendue, puis, sous l'étape \code{marge}, la table de nature
+\code{apres\_marge}, évaluée pour l'ordre entre segments seulement
+(ci-dessous).
 
 \medskip
 {\sloppy\noindent
@@ -28955,6 +29033,100 @@ structure comprise, à celle de l'étape sans l'argument \code{unique}.\par}
 
 \medskip
 {\sloppy\noindent
+\textbf{Table de nature \code{apres\_marge}} (issue~\#540~; E2.12,
+E2.16~; ADR 0024, points~1.6, 9.1 et~10.3, cinquième annotation du
+13/12/2026, (b) et~(c)~; spécification d'\code{actuary-approfondi},
+commentaire 7677419103 de l'issue~\#540~; décisions B1~(a) et B2~(a) du
+mainteneur, M958 et M959). Sous l'étape \code{marge}, les natures
+\code{finale} et \code{unique} évaluent la table avant marge, et
+\code{x\$table} est la table après marge (section~\ref{sec:marge}).
+\emph{Motif}~: sous le plan R25, qui majore de 20~\% la seule table~F, la
+table après marge viole l'ordre déclaré $q^H_x \ge q^F_x$ à neuf âges
+sans qu'aucune nature ne le signale (ci-dessous). \textbf{Si et seulement
+si \code{x\$table} porte un élément \code{marge} non \code{NULL}},
+\textbf{marge neutre comprise} (décision B2~(a)~: la présence de la nature
+ne dépend pas des facteurs déclarés), l'orchestration passe en valeur à
+\code{calculer\_coherence\_regularite()} la table avant marge, qu'elle a
+conservée (même objet que la valeur passée à \code{finale} ou à
+\code{unique}, sans copie), et la table après marge, \code{x\$table}
+(argument \code{marge\_tables = list(avant, apres)}, \code{NULL} sinon).
+Le déclenchement teste cette propriété de la table, jamais un nom
+d'étape~; l'étape ne lit pas \code{etapes\$marge}, et aucune arête du
+graphe d'appels n'est créée (ADR 0007). Les deux tables ont les mêmes
+clés, les mêmes âges et le même ordre des lignes (invariant~(m-iii) de la
+table après marge, section~\ref{sec:marge})~; l'étape le vérifie et
+s'arrête sur une erreur de programmation sinon. La nature
+\code{apres\_marge} est évaluée après les natures \code{finale} et
+\code{unique} et avant les tables de référence, une série par table de
+\code{x\$table} (clés lues dans \code{apres\$cles}, hors
+\code{transition}), dans l'ordre de ses lignes, \textbf{sur toute son
+étendue}, quelle que soit la \code{plage\_ages}~; valeurs et états sont
+lus par nom de colonne dans \code{apres\$valeurs}, âge par âge. Y est
+restitué~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{C3 seulement} (II.3)~: pour chaque triplet dont la
+    variable est une clé de la table après marge, aux âges communs aux
+    deux segments, $e_x = g_x(a) - g_x(b)$ et l'inégalité $g_x(a) \ge
+    g_x(b)$ sur les valeurs de la table après marge, avec les états des
+    deux séries à cet âge (colonnes \code{etat\_superieure} et
+    \code{etat\_inferieure})~; un triplet dont la variable n'est pas une
+    clé (\code{sexe} sous une table unique) donne une ligne de synthèse à
+    l'état \code{sans\_objet}, \code{cle} et \code{autres} à \code{NA},
+    aucun âge examiné, sans refus, comme sur la nature \code{unique}~;
+  \item \textbf{inversions créées et défauts levés}~: à chaque âge
+    examiné, l'inégalité est aussi évaluée sur les valeurs de la table
+    avant marge, aux mêmes clés et au même âge~; une \emph{inversion
+    créée} est un âge où elle est vraie avant marge et fausse après, un
+    \emph{défaut levé} un âge où elle est fausse avant et vraie après.
+    Seuls leurs décomptes sont restitués (diagnostics, ci-dessous)~;
+    l'état avant marge âge par âge se lit sur les lignes de nature
+    \code{finale} (ou \code{unique}) de même clé, ou sur
+    \code{etapes/marge/resultat/valeurs\_marge} (\code{qx\_avant})~;
+  \item \textbf{ni croissance, ni différences, ni régularité}~: aucune
+    ligne de nature \code{apres\_marge} dans \code{ages},
+    \code{coherence} ni \code{regularite}~; la croissance, les
+    différences et la régularité ne sont pas réévaluées après la marge, ce
+    que disent le statut et la mention \code{coherence\_marge}.
+\end{itemize}
+\textbf{Ce que la marge peut faire à l'ordre} (résultats exacts, sauf la
+réserve sur l'échelle \code{intensite}). La marge est, table par table,
+une transformation croissante de $q$~: $q' = \min(kq, 1)$ sous l'échelle
+\code{qx}, $q' = 1 - (1-q)^k$ sous l'échelle \code{intensite}
+(section~\ref{sec:marge}). Sous des \textbf{facteurs égaux} pour les deux
+segments d'un triplet, la même transformation croissante s'applique aux
+deux~: si $g_x(a) \ge g_x(b)$ avant marge, l'inégalité est conservée au
+sens large après, des égalités étant possibles aux âges portés à~1~; une
+inversion créée est donc impossible, sous la réserve qui suit. Cette conservation vaut en double
+précision sous l'échelle \code{qx}, l'arrondi correct de la
+multiplication (norme IEEE~754) étant monotone~; sous l'échelle
+\code{intensite}, le calcul passe par \code{log1p} et \code{expm1}, dont
+la norme ne garantit pas la monotonie en double précision (statut de la
+nature, ci-dessous, «~Statuts~»). Sous des facteurs égaux, un défaut
+levé ne traduit pas une correction de l'ordre~: il ne peut résulter que
+d'une égalité créée par la transformation commune (âges portés à~1, ou
+arrondi de la multiplication en double précision sous l'échelle
+\code{qx})~; sous l'échelle \code{intensite}, la monotonie en double
+précision n'étant pas garantie, la propriété ne vaut qu'en arithmétique
+exacte. Sous des
+\textbf{facteurs différents}, une inversion est possible~: sous R25
+($k_H = 1$, $k_F = 1{,}2$, échelle \code{qx}), neuf inversions créées,
+aux âges 116 à~124, toutes en zone fermée (âges à l'état
+\code{extrapolee} des deux tables), où $q^H_x < 1{,}2\,q^F_x$, et une
+égalité à l'âge~125, $\omega_H$, où $q^H = 1$ (\code{fin\_de\_table}) et
+$q^F$ est porté à~1~; aucun défaut levé, et aucun défaut de la nature
+\code{finale}, avant marge (\emph{constat de mesure}, sur la plateforme
+du conteneur de la session, R~4.3.3, même valeur dans la référence R25
+régénérée sur la plateforme de référence). Sous R26 (table unique,
+clés sans sexe, un triplet sur \code{sexe}), la nature n'a aucune ligne
+dans \code{ordre\_segments} et une ligne de synthèse \code{sans\_objet}.
+Aucun verdict, aucun avertissement~: comme sur les autres natures, un
+défaut appelle une explication, l'appréciation revenant à l'actuaire,
+qui a déclaré la marge. Sans élément \code{marge}, la sortie est
+identique, structure comprise, à celle de l'étape sans l'argument
+\code{marge\_tables} (test~M30).\par}
+
+\medskip
+{\sloppy\noindent
 \textbf{Paramètres} (\code{PARAMETRES\_ETAPES}), tous requis, sans
 défaut~: \code{tables\_reference}, vecteur de $k \ge 0$ clés, sans
 \code{NA}, non vides, sans doublon, dans l'ordre reçu, vide explicite
@@ -29029,7 +29201,10 @@ x_{\sup}]$~:
     appelle une explication. Sur les natures \code{finale} et
     \code{unique}, aux âges communs aux deux segments (ci-dessus)~;
     sur la nature \code{unique}, triplets sur \code{segment} seulement,
-    par choix de l'outil~;
+    par choix de l'outil~; sur la nature \code{apres\_marge}, aux âges
+    communs aux deux segments de la table après marge, pour les triplets
+    dont la variable est une de ses clés, seul critère évalué sur cette
+    nature~;
   \item \textbf{C4, régularité} (III.1)~: $S_z = \sum_{x = x_{\inf}}^{x_{\sup}
     - z} (\Delta^z g_x)^2$, sans poids, sur $m_z = x_{\sup} - x_{\inf} - z
     + 1$ termes (colonne \code{termes}), pour chaque $z$ de \code{ordres},
@@ -29063,9 +29238,11 @@ les paramètres du plan, \code{tables} (une ligne par table évaluée~:
 de la table construite, seulement si l'étape \code{fermeture} est au plan),
 \code{unique} (ligne qui suit celle de nature \code{finale}, ou celle de
 la table construite sans fermeture, seulement sous une table unique par
-combinaison)
+combinaison), \code{apres\_marge} (ligne qui suit celles des natures
+\code{finale} et \code{unique}, ou celle de la table construite sans
+elles, seulement sous l'étape \code{marge})
 ou \code{reference}, \code{cle},
-\code{NA} pour les natures construite, finale et unique, \code{nom},
+\code{NA} pour les natures construite, finale, unique et apres\_marge, \code{nom},
 \code{NOM\_TABLE\_CONSTRUITE} pour la table construite,
 \code{NOM\_TABLE\_FINALE} pour la table finale, remplacé sous une table
 unique par \code{NOM\_TABLE\_FINALE\_PAR\_SEXE} («~tables finales par
@@ -29073,7 +29250,20 @@ sexe (recalculées depuis les étapes~; x\$table est la table unique), zone
 fermée comprise~»), \code{NOM\_TABLE\_UNIQUE} pour la nature
 \code{unique} («~table unique construite par l'outil (x\$table),
 combinaison des tables finales par sexe~»~; textes (h1), ADR 0022,
-point~15.3), \code{statut}, \code{source},
+point~15.3), et, sous l'étape \code{marge}, \code{NOM\_TABLE\_APRES\_MARGE}
+pour la nature \code{apres\_marge} («~table après marge (x\$table)~»),
+les natures \code{finale} et \code{unique} prenant alors une variante
+«~avant marge~» de leur nom, puisqu'elles lisent la table avant marge et
+non \code{x\$table} (correction~Q2 d'\code{actuary}, issue~\#540)~:
+\code{NOM\_TABLE\_FINALE\_AVANT\_MARGE} («~table finale avant marge
+(x\$table est la table après marge), zone fermée comprise~»),
+\code{NOM\_TABLE\_FINALE\_PAR\_SEXE\_AVANT\_MARGE} («~tables finales par
+sexe (recalculées depuis les étapes~; x\$table est la table unique
+construite par l'outil après marge), zone fermée comprise~») et
+\code{NOM\_TABLE\_UNIQUE\_AVANT\_MARGE} («~table unique construite par
+l'outil avant marge (x\$table est la table après marge), combinaison des
+tables finales par sexe~»)~; sans l'étape, les noms sont inchangés,
+\code{statut}, \code{source},
 \code{convention\_age}, la convention retenue pour la table construite et
 \code{MENTION\_CONVENTION\_TABLE\_REFERENCE} pour une table de référence,
 l'objet n'en portant pas, \code{sexes}), la référence de méthode
@@ -29081,7 +29271,9 @@ l'objet n'en portant pas, \code{sexes}), la référence de méthode
 (\code{STATUTS\_COHERENCE\_REGULARITE}, suivis de
 \code{STATUTS\_FINALE\_COHERENCE} quand la nature \code{finale} est
 évaluée, puis de \code{STATUTS\_UNIQUE\_COHERENCE} quand la nature
-\code{unique} l'est~: 7, 11 ou 17 lignes sur R15, R18 et R21).
+\code{unique} l'est, puis de \code{STATUTS\_APRES\_MARGE\_COHERENCE}
+quand la nature \code{apres\_marge} l'est~: 7, 11, 17, 12 ou 18 lignes
+sur R15, R18, R21, R25 et R26).
 \code{resultat}~: \code{ages}
 (par table, segment et âge~: $g$, $\delta_1$, $\delta_2$ et les deux
 inégalités), \code{coherence} (synthèse par table et segment~: paires
@@ -29095,14 +29287,44 @@ avertissement. Quand la nature \code{finale} ou la nature \code{unique}
 est évaluée, et seulement alors, \code{ages} gagne une colonne \code{etat}
 (état de l'âge dans la table finale, dans la table finale du sexe sous une
 table unique, ou dans la table unique~; \code{NA} sur les lignes des
-natures \code{construite} et \code{reference}) et \code{ordre\_segments}
-deux colonnes \code{etat\_superieure} et \code{etat\_inferieure}~; les
+natures \code{construite} et \code{reference})~; quand l'une des natures
+\code{finale}, \code{unique} ou \code{apres\_marge} est évaluée, et
+seulement alors, \code{ordre\_segments} gagne deux colonnes
+\code{etat\_superieure} et \code{etat\_inferieure} (sur les lignes de
+nature \code{apres\_marge}, états de \code{x\$table}, table après marge~;
+sous une marge sans fermeture ni table unique, ces deux colonnes sont
+présentes et \code{ages} n'a pas de colonne \code{etat}, test~M34)~; les
 diagnostics existants restent calculés sur les natures \code{construite}
 et \code{reference} seules, et des décomptes propres aux natures
 \code{finale} (préfixe \code{finale\_}~: segments, âges, défauts de C1,
 de C2 et de C3) et \code{unique} (préfixe \code{unique\_}~: les mêmes,
 plus \code{unique\_ordre\_segments\_sans\_objet}, nombre de triplets sans
-objet sur la nature \code{unique}) s'y ajoutent. La colonne
+objet sur la nature \code{unique}) s'y ajoutent~; sous l'étape
+\code{marge}, quatre décomptes de la nature \code{apres\_marge} les
+suivent~: \code{apres\_marge\_ordre\_segments\_en\_defaut} (âges où
+l'inégalité de C3 n'est pas vérifiée sur la table après marge),
+\code{apres\_marge\_inversions} (inversions créées),
+\code{apres\_marge\_defauts\_leves} (défauts levés) et
+\code{apres\_marge\_ordre\_segments\_sans\_objet} (triplets sans objet)~;
+sur R25, 9, 9, 0 et~0, sur R26, 0, 0, 0 et~1 (\emph{constat de mesure},
+ci-dessus). Les lignes de nature \code{apres\_marge} de
+\code{ordre\_segments} et de sa synthèse suivent celles des natures
+\code{finale} et \code{unique} et précèdent celles des tables de
+référence. \textbf{Clés naturelles} (\code{CLES\_NATURELLES\_COHERENCE}~;
+ADR 0024, point~9.1, cinquième annotation du 13/12/2026, (c))~:
+(\code{nature}, \code{cle}, \code{variable}, \code{superieure},
+\code{inferieure}, \code{autres}, \code{age}) pour
+\code{ordre\_segments}, la même sans \code{age} pour
+\code{ordre\_segments\_synthese}, testées par unicité
+(\code{anyDuplicated()}, \code{NA} compté comme une valeur), avec un cas
+adverse où la clé amputée de \code{autres} ou de \code{nature} entre en
+collision (test~M35). \code{autres} est un libellé («~v = m~», joints par
+«~;~»)~: il n'est injectif que tant qu'une seule autre variable entre
+dans la combinaison, ce que garantit la segmentation du plan, partie de
+\code{sexe} et \code{segment}~; une collision construite avec une
+troisième variable de segmentation n'est atteignable que par un appel
+direct de la fonction d'étape, \code{valider\_plan()} refusant une telle
+segmentation (test~M36). La colonne
 \code{segment} de \code{ages} et de \code{coherence}, libellé des clés
 de la série, ne porte sur les lignes de nature \code{unique} que les clés
 de la table unique, sans le sexe~: «~segment = \ldots~», ou «~sans
@@ -29155,7 +29377,24 @@ lignes des natures construite, reference et unique~», alors que la
 colonne \code{etat} est renseignée sur les lignes de nature
 \code{unique}, par l'état de la table unique (constaté sur R21)~; le
 texte retenu le dit~; pour la nature \code{unique}, (h2) est complété de
-«~NA sur les lignes des natures construite et reference~».
+«~NA sur les lignes des natures construite et reference~». Nature
+\code{apres\_marge} (\code{STATUTS\_APRES\_MARGE\_COHERENCE}, une ligne,
+grandeur \code{inegalite\_verifiee} de \code{ordre\_segments}, ajoutée
+après les statuts des natures \code{finale} et \code{unique}~; texte du
+point~5 de la spécification d'\code{actuary-approfondi}, visé, ici
+résumé)~: résultat exact sur les valeurs enregistrées de la table après
+marge, à tables fixées, pour l'inégalité de l'ordre déclaré (II.3) aux
+âges communs aux deux segments~; la table après marge est un écart
+déclaré à l'estimation (\code{table/marge}), non une estimation~; sous
+des facteurs égaux, l'ordre de la table avant marge est conservé au sens
+large (transformation croissante commune~: exact en double précision
+sous l'échelle \code{qx}, l'arrondi correct de la multiplication étant
+monotone~; en arithmétique exacte sous l'échelle \code{intensite}, la
+monotonie de \code{log1p} et \code{expm1} en double précision n'étant
+pas garantie par la norme IEEE~754), des égalités étant possibles aux
+âges portés à~1~; sous des facteurs différents, une inversion est
+possible~; croissance, différences et régularité non réévaluées après
+marge~; aucun verdict.
 
 \medskip
 \noindent
@@ -29214,7 +29453,26 @@ sous \code{combinaison\_qx} et ordre sur \code{segment} aux âges communs.
 TU7 vérifie que la nature \code{finale} lit, sous la voie~A, les tables
 finales par sexe. Le plan de référence R21 (section~\ref{sec:table-unique})
 fige les natures \code{finale} et \code{unique} sur une construction
-fermée par Kannisto~K2 à $\omega$ distincts.\par}
+fermée par Kannisto~K2 à $\omega$ distincts. La nature \code{apres\_marge}
+est vérifiée dans \code{tests/unitaires/test\_marge.R} (tests M26 à~M38,
+chacun avec sa mutation)~: inversion construite à un âge et défaut levé,
+sur valeurs calculées à la main, aucune ligne de la nature dans
+\code{ages}, \code{coherence} ni \code{regularite} (M26, M27)~; états
+mélangés par âge, lignes entrelacées, chaque ligne portant l'état et le
+$q$ de son segment à son âge (M28)~; arrêt sur des tables avant et après
+marge aux âges différents (M29)~; marge neutre, nature présente et
+lignes \code{identical()} à celles de la nature \code{finale} hors
+colonne \code{nature}, aucune nature sans l'étape et sortie identique à
+l'appel sans l'argument (M30)~; facteurs égaux avec plafonnement, aucune
+inversion et égalités aux âges portés à~1 (M31)~; plan de R25 sur un jeu
+de test, $q$ lus dans \code{x\$table}, décomptes recalculés (M32)~;
+table unique, triplet sur \code{sexe} sans objet (M33)~; colonnes d'état
+sous une marge sans fermeture (M34)~; clés naturelles et cas adverses
+(M35, M36)~; textes de la mention \code{coherence\_marge} et du statut au
+mot près (M37)~; noms «~avant marge~» des natures \code{finale} et
+\code{unique} (M38). Les références R25 et R26 figent la nature, avec ses
+inversions créées sous R25 et sa synthèse \code{sans\_objet} sous
+R26.\par}
 
 \subsection{Étape \code{importance\_exclusions}}
 \label{sec:importance-exclusions}
@@ -31405,12 +31663,18 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{NOM\_TABLE\_UNIQUE} & constante & --- & nom restitué de la table de nature \code{unique}~: la table unique construite par l'outil (\code{x\$table}), combinaison des tables finales par sexe (texte (h1)~; issue~\#492) \\
 \catalogue{fonctions-validation}{STATUTS\_UNIQUE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: six statuts propres à la nature \code{unique} (état, croissance, différences croissantes, $\omega$ distincts, ordre entre segments par choix de l'outil, régularité non évaluée~; textes (h2) et (h3)), ajoutés après ceux de la nature \code{finale} quand elle est évaluée (section~\ref{sec:coherence-regularite}~; issue~\#492) \\
 \catalogue{fonctions-validation}{STATUTS\_FINALE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: quatre statuts propres à la nature \code{finale} (état, différences croissantes, ordre entre segments, régularité non évaluée), ajoutés à \code{STATUTS\_COHERENCE\_}\allowbreak\code{REGULARITE} quand elle est évaluée~; sous une table unique, statut de l'état remplacé par sa variante (entrée ci-dessus) \\
+\catalogue{fonctions-validation}{NOM\_TABLE\_APRES\_MARGE} & constante & --- & nom restitué de la table de nature \code{apres\_marge}~: «~table après marge (x\$table)~», évaluée seulement si \code{x\$table} porte un élément \code{marge} (section~\ref{sec:coherence-regularite}~; issue~\#540) \\
+\catalogue{fonctions-validation}{NOM\_TABLE\_FINALE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» du nom de la nature \code{finale} sous l'étape \code{marge}, choisie par la présence de l'argument \code{marge\_tables}~: la table finale lue est la table avant marge, \code{x\$table} étant la table après marge (correction~Q2 d'\code{actuary}~; issue~\#540) \\
+\catalogue{fonctions-validation}{NOM\_TABLE\_FINALE\_PAR\_SEXE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» du nom de la nature \code{finale} sous une table unique par combinaison et l'étape \code{marge}~: les tables finales par sexe, \code{x\$table} étant la table unique après marge (issue~\#540) \\
+\catalogue{fonctions-validation}{NOM\_TABLE\_UNIQUE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» du nom de la nature \code{unique} sous l'étape \code{marge}~: la table unique construite par l'outil avant marge, \code{x\$table} étant la table après marge (issue~\#540) \\
+\catalogue{fonctions-validation}{STATUTS\_APRES\_MARGE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: un statut propre à la nature \code{apres\_marge} (inégalité de l'ordre entre segments sur la table après marge, résultat exact à tables fixées~; conservation au sens large sous des facteurs égaux, inversion possible sous des facteurs différents~; aucun verdict), ajouté après ceux des natures \code{finale} et \code{unique} quand elle est évaluée (section~\ref{sec:coherence-regularite}~; issue~\#540) \\
+\catalogue{fonctions-validation}{CLES\_NATURELLES\_COHERENCE} & constante & --- & clés naturelles de \code{ordre\_segments} (\code{nature}, \code{cle}, \code{variable}, \code{superieure}, \code{inferieure}, \code{autres}, \code{age}) et de \code{ordre\_segments\_synthese} (les mêmes sans \code{age}), testées par unicité (ADR 0024, point~9.1~; issue~\#540) \\
 \catalogue{fonctions-validation}{ETATS\_REGULARITE} & constante & --- & états d'une ligne de régularité (C5)~: \code{produite}, \code{differences\_nulles}, \code{r\_hors\_domaine} \\
 \catalogue{fonctions-validation}{ETATS\_ORDRE\_SEGMENTS} & constante & --- & états d'une ligne de synthèse de l'ordre entre segments~: \code{produite}, \code{sans\_objet} \\
 \catalogue{fonctions-validation}{STATUTS\_COHERENCE\_REGULARITE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: statuts de C1 à C5 (section~\ref{sec:coherence-regularite}) \\
 \catalogue{fonctions-validation}{controler\_parametres\_coherence\_regularite()} & interne & paramètres de l'étape, segmentation, plage de l'étape productrice (\code{NULL} sans elle) & \code{TRUE} invisible, ou le premier des six refus de valeur, dans l'ordre~; appelée par \code{valider\_plan()} seule \\
 \catalogue{fonctions-validation}{controler\_entrees\_coherence\_regularite()} & interne & table, clé, plage & \code{TRUE} invisible, ou refus \code{table\_annee\_}\allowbreak\code{non\_admise}, \code{table\_generation\_}\allowbreak\code{non\_admise} puis \code{plage\_ages\_}\allowbreak\code{hors\_table}~; appelée par \code{controler\_entrees()} pour chaque clé \\
-\catalogue{fonctions-validation}{calculer\_coherence\_regularite()} & interne & table construite, tables citées, segmentation, paramètres, convention retenue, table finale (\code{NULL} sans fermeture~; tables finales par sexe sous une table unique), table unique par combinaison (\code{unique}, \code{NULL} sinon~; issue~\#492) & fonction d'étape \code{coherence\_regularite}~: C1 à C5, nature \code{finale} sous une fermeture (C1 à C3 sur toute son étendue, sans régularité), nature \code{unique} sous une table unique par combinaison (C1 et C2 sur toute son étendue, C3 sur \code{segment}, sans régularité), paramètres, résultat, diagnostics, aucun avertissement~; refus \code{ordre\_modalite\_}\allowbreak\code{absente} \\
+\catalogue{fonctions-validation}{calculer\_coherence\_regularite()} & interne & table construite, tables citées, segmentation, paramètres, convention retenue, table finale (\code{NULL} sans fermeture~; tables finales par sexe sous une table unique), table unique par combinaison (\code{unique}, \code{NULL} sinon~; issue~\#492), tables avant et après marge (\code{marge\_tables}, \code{NULL} sans élément \code{marge}~; issue~\#540) & fonction d'étape \code{coherence\_regularite}~: C1 à C5, nature \code{finale} sous une fermeture (C1 à C3 sur toute son étendue, sans régularité), nature \code{unique} sous une table unique par combinaison (C1 et C2 sur toute son étendue, C3 sur \code{segment}, sans régularité), nature \code{apres\_marge} sous l'étape \code{marge} (C3 seul, inversions créées et défauts levés), paramètres, résultat, diagnostics, aucun avertissement~; refus \code{ordre\_modalite\_}\allowbreak\code{absente} \\
 \catalogue{fonctions-validation}{MOTIFS\_MESURABLES\_IMPORTANCE} & constante & --- & motifs mesurables~: \code{id\_contrat\_manquant}, \code{contrat\_duplique} (ce dernier en unité tête seulement~; section~\ref{sec:importance-exclusions}) \\
 \catalogue{fonctions-validation}{CLES\_MOTIFS\_IMPORTANCE} & constante & --- & motif $\to$ clé de cellule qu'il rend manquante~: \code{sexe} pour \code{sexe\_manquant} et \code{sexe\_hors\_modalites}, \code{segment} pour \code{segment\_manquant} \\
 \catalogue{fonctions-validation}{ETATS\_EVENEMENTS\_EXCLUS} & constante & --- & les cinq états des déclarations d'une ligne exclue \\
@@ -34537,8 +34801,11 @@ directrices.~»~; et la convention d'âge de chaque table évaluée (colonne
 pour une table de référence, non portée par l'objet, à vérifier dans sa
 source)~; sous l'étape \code{marge} (\code{table/marge} non \code{NULL}),
 s'y ajoute la mention \code{coherence\_marge}, qui dit que les natures
-\code{finale} et \code{unique} portent sur la table avant marge
-(section~\ref{sec:marge}). La section \emph{étape validation},
+\code{finale} et \code{unique} portent sur la table avant marge, que la
+nature \code{apres\_marge} évalue l'ordre entre segments sur la table
+après marge et dénombre les inversions créées et les défauts levés, et
+que la croissance, les différences et la régularité ne sont pas
+réévaluées après la marge (texte cité à la section~\ref{sec:marge}). La section \emph{étape validation},
 quand l'étape est au plan, porte un titre qui suit la relation déclarée
 (\code{titre\_section()}, lu dans l'objet, erreur de programmation pour
 une autre valeur~; ADR 0012, annotation du 07/11/2026, (b)~2)~: celui du
@@ -38716,11 +38983,11 @@ E2.8 & pondération par les montants~: rôle refusé tant que ses intervalles ne
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
-E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
+E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492), et ordre entre segments (II.3) sur la table après marge sous l'étape \code{marge}, avec les inversions créées et les défauts levés (nature \code{apres\_marge}~; issue~\#540)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
 E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; la fonction de suivi sur de nouvelles observations viendra avec sa branche) & \ref{sec:validation-statistiques} \\
 E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut (le bootstrap par têtes viendra avec les tables lissées et positionnées) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; largeur des intervalles «~non produite par cette version~») & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:rapport-fige} \\
-E2.16 & marge, étape déclarée du plan (\code{marge}), refusée sous une transition dont l'état d'arrivée n'est pas \code{deces} (en partie~: abattement ou majoration par un facteur de marge déclaré par table, avec sa provenance, sur l'échelle \code{qx}, règle \code{plafonnement\_un}, ou \code{intensite}~; $q = 1$ conservé~; \code{x\$table} table après marge, élément \code{marge}~; effet restitué sur les $q_x$, les espérances de vie et les facteurs de rente avant et après, quel que soit l'usage~; avertissement \code{marge\_usage\_best\_estimate} sous un usage déclaré qui comprend le best estimate et une marge non neutre, sans refus~; mention fixe \code{marge\_usage}~; la forme par quantile de l'incertitude du bootstrap par têtes, issue~\#531, n'est pas mise en œuvre) & \ref{sec:marge}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige} \\
+E2.16 & marge, étape déclarée du plan (\code{marge}), refusée sous une transition dont l'état d'arrivée n'est pas \code{deces} (en partie~: abattement ou majoration par un facteur de marge déclaré par table, avec sa provenance, sur l'échelle \code{qx}, règle \code{plafonnement\_un}, ou \code{intensite}~; $q = 1$ conservé~; \code{x\$table} table après marge, élément \code{marge}~; effet restitué sur les $q_x$, les espérances de vie et les facteurs de rente avant et après, quel que soit l'usage~; avertissement \code{marge\_usage\_best\_estimate} sous un usage déclaré qui comprend le best estimate et une marge non neutre, sans refus~; mention fixe \code{marge\_usage}~; ordre entre segments évalué sur la table après marge, nature \code{apres\_marge} de \code{coherence\_regularite}, issue~\#540~; la forme par quantile de l'incertitude du bootstrap par têtes, issue~\#531, n'est pas mise en œuvre) & \ref{sec:marge}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
 E2.17 & comparaison de deux tables~: étape \code{comparaison} (issue~\#524)~: $q_x$, espérances de vie et facteurs de rente purs, viagers et temporaires, aux cellules déclarées par domaine (\code{tarif}, \code{provisions}), par la fonction unique du moteur, en convention~R1~; état de l'ordre des $q_x$ le long de chaque génération (règle~R-a), condition suffisante~; conjonction~; décalages d'âge de TH~00-02 sous la seule nature \code{autre\_cas\_de\_vie}~; table unique 2024 au seul domaine des tarifs~; mentions du rapport figé~; aucun verdict~; fermeture déclarée d'une table de comparaison (tables du moment, Denuit-Goderniaux, Kannisto~K1 ou procédure de type Coale-Kisker), lecture fermée restituée en complément de la lecture imprimée, comme hypothèse de l'utilisateur, jamais à sa place (issue~\#529) & \ref{sec:comparaison}, \ref{sec:comparaison-r1}, \ref{sec:fermeture-sensibilite}, \ref{sec:rapport-fige} \\
 E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts et par le positionnement (constat hors CI) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications} \\
 E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:table-unique} \\
