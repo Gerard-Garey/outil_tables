@@ -612,6 +612,15 @@ CHEMINS_199 <- list(
 # témoin de la nature « valeur » à valeurs logiques (outillage général), les
 # invariants R25 / R18 et R26 / R21 et sans_apres_marge() restent : la nature
 # apres_marge et les noms « avant marge » demeurent dans R25 et R26.
+# Transitions #550 (statuts E2.20 de la colonne etat de coherence_regularite,
+# R21, R25, R26 ; textes T1 à T5 d'actuary-approfondi, M982, M984) et #549
+# (« table unique construite par l'outil » dans les textes restitués, R21 et
+# R26 ; M982, M983) de B61, closes par la régénération de R21, R25 et R26 de
+# l'étape (R) de B61 sur la CI (exécution 49475838770, sur 47574fa) ;
+# transition_550(), transition_549(), T1_550, T2_550, T3_550, T45_550,
+# CHEMIN_550, FORMES_550, INSERTIONS_549, MOTIF_549 et INSERER_549 retirées.
+# sans_apres_marge() garde la normalisation des statuts T1 et T3 (#550) : les
+# invariants R25 / R18 et R26 / R21 restent.
 TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
@@ -1099,7 +1108,7 @@ controler_rapport_fige <- function(x, l, id) {
       !any(grepl(if (is.null(x$table)) "<p>Table finale : non produite, le plan ne contient aucune"
                  else if (is.null(x$table$zone_fermee)) "<p>Table finale non ferm\u00e9e : "
                  else if ("sexe" %in% names(x$table$zone_fermee) && !("sexe" %in% x$table$cles))
-                   "<p>Zone ferm\u00e9e de la table finale d'un sexe, source de la table unique ("
+                   "<p>Zone ferm\u00e9e de la table finale d'un sexe, source de la table unique construite par l'outil ("
                  else "<p>Zone ferm\u00e9e du segment ", l, fixed = TRUE))) e <- c(e, "U21 : sections 12 et 13")
   legende <- function(sec, chemin) any(startsWith(section_de(sec), paste0("<caption><code>", chemin, "</code>")))
   if (valid && !(legende("etape_validation", "etapes/validation/resultat/cellules") &&
@@ -1465,6 +1474,113 @@ verifier("ECHELLES_ABSOLUES : (b) 5, échelles valides du côté de la référen
     unlist(lapply(ch, function(c_) { e <- echelle_de(c_, r); if (!is.null(e) && length(e$invalide)) paste(id, c_, e$invalide) }))
   }))
   if (length(inv)) inv else TRUE
+})
+# Condition de remesure (iii) de #542 (avis d'actuary, commentaire 7677419694
+# de #542 ; ADR 0009, annotation du 13/12/2026, (e)) : l'échelle `*_avant` des
+# trois lignes à `echelle_nulle` suppose |après| du même ordre que |avant|.
+# Pour chaque référence qui contient l'une de ces clés, rapport maximal
+# |après| / |avant| sur les éléments de `*_avant` finie > 0 (S > 0 ; aux
+# éléments S = 0 la comparaison est exacte), `*_apres` étant la colonne soeur
+# de même nom ; au-delà de RAPPORT_REMESURE_MAXIMAL, la règle absolue est à
+# remesurer (mode b59 de tests/mesures/regle_absolue_permutation.R).
+RAPPORT_REMESURE_MAXIMAL <- 10
+# data.frame (plan, cle, chemin, rapport, position) : une ligne par chemin
+# double couvert par une clé à échelle nulle ; `position` : rang (1 = premier
+# élément) du rapport maximal, NA s'il n'y a aucun élément S > 0 ; `defaut` :
+# raison si la paire (avant, après) est illisible (sinon NA). Un après non
+# fini sous un avant fini > 0 vaut un rapport infini.
+rapports_remesure_iii <- function(echelles = ECHELLES_ABSOLUES, references = REFERENCES_LUES) {
+  lignes <- list()
+  for (k in which(echelles$echelle_nulle)) {
+    cle <- echelles$cle[k]; avant <- echelles$echelle[k]; apres <- sub("_avant$", "_apres", avant)
+    for (id in names(references)) {
+      r <- references[[id]]
+      for (chemin in names(r$types)[r$types == "double" & cle_couvre(cle, names(r$types))]) {
+        ch_avant <- joindre(dirname_chemin(chemin), avant); ch_apres <- joindre(dirname_chemin(chemin), apres)
+        a <- r$valeurs[[ch_avant]]; p <- r$valeurs[[ch_apres]]
+        defaut <- if (identical(apres, avant)) sprintf("échelle %s sans suffixe _avant", avant)
+                  else if (!is.double(a) || !is.double(p) || length(a) != length(p) || length(a) != length(r$valeurs[[chemin]]))
+                    sprintf("colonnes %s et %s : doubles de la longueur de %s exigés", ch_avant, ch_apres, chemin)
+                  else NA_character_
+        rap <- 0; pos <- NA_integer_
+        if (is.na(defaut)) {
+          i <- which(is.finite(a) & a > 0)
+          if (length(i)) {
+            q <- abs(p[i]) / abs(a[i]); q[!is.finite(q)] <- Inf
+            j <- which.max(q); rap <- q[j]; pos <- i[j]
+          }
+        }
+        lignes[[length(lignes) + 1L]] <- data.frame(plan = id, cle = cle, chemin = chemin, rapport = rap,
+                                                    position = pos, defaut = defaut, stringsAsFactors = FALSE)
+      }
+    }
+  }
+  if (length(lignes)) do.call(rbind, lignes)
+  else data.frame(plan = character(0), cle = character(0), chemin = character(0), rapport = double(0),
+                  position = integer(0), defaut = character(0), stringsAsFactors = FALSE)
+}
+defauts_remesure_iii <- function(echelles = ECHELLES_ABSOLUES, references = REFERENCES_LUES, maximal = RAPPORT_REMESURE_MAXIMAL) {
+  x <- rapports_remesure_iii(echelles, references)
+  illisibles <- !is.na(x$defaut)
+  trop <- !illisibles & x$rapport > maximal
+  c(sprintf("condition de remesure (iii) de #542 : %s (%s dans %s)", x$defaut[illisibles], x$cle[illisibles], x$plan[illisibles]),
+    sprintf("condition de remesure (iii) de #542 : rapport %.6g à la position %d de %s dans %s",
+            x$rapport[trop], x$position[trop], x$cle[trop], x$plan[trop]))
+}
+verifier("ECHELLES_ABSOLUES : condition de remesure (iii) de #542, max |après| / |avant| <= 10 sur les éléments S > 0 des trois clés à échelle nulle, dans chaque référence lue (avis d'actuary, commentaire 7677419694 de #542)", {
+  d <- defauts_remesure_iii()
+  if (length(d)) d else TRUE
+})
+verifier("témoin (iii) : le contrôle porte sur chacune des trois clés à échelle nulle dans au moins deux références (non vacuité), aucune paire illisible", {
+  x <- rapports_remesure_iii()
+  cles <- ECHELLES_ABSOLUES$cle[ECHELLES_ABSOLUES$echelle_nulle]
+  n <- vapply(cles, function(k) length(unique(x$plan[x$cle == k])), 1L)
+  if (length(cles) != 3L || any(n < 2L) || anyNA(x$position) || any(!is.na(x$defaut))) sprintf("clés %d ; plans par clé : %s", length(cles), paste(n, collapse = ", "))
+  else TRUE
+})
+verifier("témoin muté (iii) : après portée à 11 fois avant (ou à -11 fois avant) en un élément S > 0 de chacune des trois clés (R25, R26), au rang 5 puis au dernier élément S > 0 -> échec avec le message exact « condition de remesure (iii) de #542 : rapport 11 à la position <i> de <clé> dans <plan> » ; rapport 9 et rapport exactement 10 acceptés, rapport 10,04 relevé comme tel ; après non fini -> rapport Inf ; colonne soeur absente -> défaut", {
+  cles <- ECHELLES_ABSOLUES$cle[ECHELLES_ABSOLUES$echelle_nulle]
+  # Copie de la référence `id` où, à l'élément S > 0 de rang `rang` (NA : le dernier), après vaut `rapport` x avant ;
+  # `unitaire` : avant est d'abord porté à 1, de sorte que le rapport calculé soit exactement `rapport`.
+  muter <- function(id, cle, rapport, rang = 5L, valeur = NULL, unitaire = FALSE) {
+    refs <- REFERENCES_LUES[id]; r <- refs[[id]]
+    ch <- names(r$types)[r$types == "double" & cle_couvre(cle, names(r$types))]
+    av <- joindre(dirname_chemin(ch), ECHELLES_ABSOLUES$echelle[ECHELLES_ABSOLUES$cle == cle])
+    ap <- sub("_avant$", "_apres", av)
+    i <- if (is.na(rang)) max(which(r$valeurs[[av]] > 0)) else which(r$valeurs[[av]] > 0)[rang]
+    rang_s_positive <- sum(r$valeurs[[av]][seq_len(i)] > 0)
+    if (unitaire) r$valeurs[[av]][i] <- 1
+    r$valeurs[[ap]][i] <- if (is.null(valeur)) rapport * r$valeurs[[av]][i] else valeur
+    refs[[id]] <- r
+    list(refs = refs, i = i, decale = rang_s_positive != i)
+  }
+  message_attendu <- function(rapport, i, cle, id)
+    sprintf("condition de remesure (iii) de #542 : rapport %s à la position %d de %s dans %s", rapport, i, cle, id)
+  ecarts <- character(0); decales <- 0L
+  for (id in c("R25", "R26")) for (cle in cles) {
+    cas <- list(list(r = 11, txt = "11", rang = 5L), list(r = 11, txt = "11", rang = NA_integer_),
+                list(r = -11, txt = "11", rang = 5L), list(r = 10.04, txt = "10.04", rang = 5L, u = TRUE))
+    for (k in cas) {
+      m <- muter(id, cle, k$r, k$rang, unitaire = isTRUE(k$u))
+      decales <- decales + m$decale
+      d <- defauts_remesure_iii(references = m$refs)
+      if (!identical(d, message_attendu(k$txt, m$i, cle, id)))
+        ecarts <- c(ecarts, sprintf("%s, %s, rapport %g, rang %s : %s", id, cle, k$r, k$rang, paste(d, collapse = " | ")))
+    }
+    for (k in list(list(r = 9), list(r = 10, u = TRUE)))
+      if (length(defauts_remesure_iii(references = muter(id, cle, k$r, unitaire = isTRUE(k$u))$refs)))
+        ecarts <- c(ecarts, sprintf("%s, %s : rapport %g refusé", id, cle, k$r))
+  }
+  # Le rang dans le vecteur doit différer du rang parmi les éléments S > 0 pour au moins un cas (sinon la position
+  # rapportée ne distinguerait pas le vecteur du sous-ensemble S > 0).
+  if (decales == 0L) ecarts <- c(ecarts, "aucun cas où le rang dans le vecteur diffère du rang parmi les éléments S > 0")
+  inf <- defauts_remesure_iii(references = muter("R25", cles[1L], NULL, valeur = NA_real_)$refs)
+  if (length(inf) != 1L || !grepl("rapport Inf à la position", inf, fixed = TRUE)) ecarts <- c(ecarts, "après NA non relevé comme rapport Inf")
+  sans <- REFERENCES_LUES["R25"]; av <- joindre(dirname_chemin(rapports_remesure_iii(references = sans)$chemin[1L]), "esperance_vie_abregee_apres")
+  sans[["R25"]]$valeurs[[av]] <- NULL; sans[["R25"]]$types <- sans[["R25"]]$types[names(sans[["R25"]]$types) != av]
+  sa <- defauts_remesure_iii(references = sans)
+  if (length(sa) != 1L || !grepl("doubles de la longueur", sa, fixed = TRUE)) ecarts <- c(ecarts, "colonne soeur absente non relevée")
+  if (length(ecarts)) ecarts else TRUE
 })
 # Constat hors plateforme de référence (annotation du 26/11/2026, (f) 2) :
 # invariants de CONSTATS_HORS_PLATEFORME, dont la complétude pour R16 et R17.
@@ -2723,8 +2839,9 @@ verifier("T79 : R20 et R15, grandeurs de etapes/ hors fermeture, coherence_regul
 # coherence_regularite, sans la nature apres_marge (#540 : lignes de
 # ordre_segments, ordre_segments_synthese, parametres/tables et
 # parametres/statuts, diagnostics apres_marge_*), seule partie de l'étape
-# qui lit la table après marge, et avec les noms sans marge des natures
-# finale et unique ; le reste de l'étape est comparé tel quel.
+# qui lit la table après marge, et avec les noms et les statuts de la
+# colonne etat sans marge des natures finale et unique (#550) ; le reste de
+# l'étape est comparé tel quel.
 sans_apres_marge <- function(e) {
   if (is.null(e)) return(e)
   hors <- function(d) { d <- d[d$nature != "apres_marge", , drop = FALSE]; rownames(d) <- NULL; d }
@@ -2736,6 +2853,16 @@ sans_apres_marge <- function(e) {
   for (k in c("NOM_TABLE_FINALE", "NOM_TABLE_FINALE_PAR_SEXE", "NOM_TABLE_UNIQUE"))
     nm[nm %in% getFromNamespace(paste0(k, "_AVANT_MARGE"), "tablexp")] <- getFromNamespace(k, "tablexp")
   e$parametres$tables$nom <- nm
+  # Statuts de la colonne etat des natures finale (sans table unique) et
+  # unique sous la marge (#550, textes T1 et T3) ramenés à leur texte sans
+  # marge, de même.
+  st <- e$parametres$statuts$statut
+  for (n in c("finale", "unique")) {
+    s0 <- getFromNamespace(if (n == "finale") "STATUTS_FINALE_COHERENCE" else "STATUTS_UNIQUE_COHERENCE", "tablexp")
+    st[st %in% getFromNamespace(sprintf("STATUT_ETAT_%s_AVANT_MARGE", toupper(n)), "tablexp")] <-
+      s0$statut[s0$table == "ages" & s0$grandeur == "etat"]
+  }
+  e$parametres$statuts$statut <- st
   e$diagnostics <- e$diagnostics[!startsWith(names(e$diagnostics), "apres_marge_")]
   e
 }

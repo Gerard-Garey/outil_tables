@@ -53,6 +53,8 @@
 #    déclarés et contrôle du bloc validite_usage du plan (E3.8 ; ADR 0023,
 #    point 3.3 ; #523), appelé par valider_plan() ; usage_comprend_best_estimate() :
 #    prédicat lu par l'étape marge (#530 ; ADR 0024, point 6.2) ;
+#    usage_comprend_tarification() : prédicat lu par fiche_validite_usage()
+#    (#554) ;
 #  - regle_comparaison_table() et designation_sexe_table() : propriétés
 #    déclarées au catalogue des tables embarquées, lues pour l'étape
 #    comparaison (ADR 0023, point 8.4 ; ADR 0018, annotation du 10/12/2026,
@@ -1364,6 +1366,13 @@ USAGES_DECLARES <- c("best_estimate", "tarification", "provisions_comptes_sociau
 # écrit dans R/fermeture.R. `usage` : usage_declare du plan, contrôlé
 # (controler_validite_usage()). Rend TRUE ou FALSE.
 usage_comprend_best_estimate <- function(usage) "best_estimate" %in% usage
+# Prédicat unique de l'appartenance de la tarification à l'usage déclaré (#554 ;
+# ADR 0024, point 6.2) : lu par fiche_validite_usage() (module rapport) pour
+# le drapeau mention_l111_7, sans qu'aucun code d'usage soit écrit dans
+# R/rapport.R (contrôle : tests/controles/codes_usage_hors_donnees.R).
+# `usage` : usage_declare du plan, contrôlé (controler_validite_usage()). Rend
+# TRUE ou FALSE.
+usage_comprend_tarification <- function(usage) "tarification" %in% usage
 # Éléments du bloc validite_usage du plan, dans l'ordre canonique (ADR 0023,
 # point 3.1).
 ELEMENTS_VALIDITE_USAGE <- c("date_certification", "echeance_validite", "usage_declare")

@@ -1265,14 +1265,17 @@ MENTION_443_ZONE_FIN_2 <- paste(
   "domaine d'âges de la table, zone fermée comprise, est une lecture de l'outil.")
 TITRE_443 <- paste("Étape coherence_regularite : cohérence des taux et régularité de la table construite et des tables de",
                    "référence déclarées, cohérence des taux de la table finale sous une fermeture et de la table unique",
-                   "sous une combinaison (Lignes directrices, chap. 4, II et III.1)")
-verifier("#443 (N) : MENTIONS_RAPPORT$zone_fin_2 et le titre de la section etape_coherence_regularite égalent mot pour mot les textes arrêtés (marqués UTF-8) ; « dont son domaine » absent (mutation : ancienne phrase « Les conditions d'application et de validité de la table, dont son domaine d'âges, sont définies par le certificateur »)", {
+                   "construite par l'outil sous une combinaison (avant marge sous une marge), ordre entre segments de la",
+                   "table après marge (Lignes directrices, chap. 4, II et III.1)")
+verifier("#443 (N) : MENTIONS_RAPPORT$zone_fin_2 et le titre de la section etape_coherence_regularite égalent mot pour mot les textes arrêtés (marqués UTF-8) ; « dont son domaine » absent (mutation : ancienne phrase « Les conditions d'application et de validité de la table, dont son domaine d'âges, sont définies par le certificateur » ; #551, témoin : ancien titre « de la table unique sous une combinaison » absent, motif A2 sans occurrence)", {
   m <- unname(tablexp:::MENTIONS_RAPPORT[["zone_fin_2"]])
   s <- tablexp:::SECTIONS_RAPPORT
   t <- s$titre[s$section == "etape_coherence_regularite"]
   identical(m, MENTION_443_ZONE_FIN_2) && identical(Encoding(m), "UTF-8") &&
     identical(t, TITRE_443) && identical(Encoding(t), "UTF-8") &&
-    !grepl("dont son domaine", m, fixed = TRUE)
+    !grepl("dont son domaine", m, fixed = TRUE) &&
+    !grepl("de la table unique sous une combinaison", t, fixed = TRUE) &&
+    !grepl("table unique(?! construite par l'outil)(?! 2024)(?! pour tous)", t, perl = TRUE)
 })
 
 # --- #313 : lecture sans dispatch de l'écrivain, des contrôles et du rendu (identité exacte) ---

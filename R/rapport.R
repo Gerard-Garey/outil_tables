@@ -1371,7 +1371,8 @@ MENTION_NON_DECLARE <- "non déclaré"
 # déclarés dans l'ordre canonique, ou MENTION_NON_DECLARE), mention_l111_7 et
 # mention_best_estimate_zone_fermee (logical unique chacun). Le drapeau
 # mention_l111_7 vaut TRUE si et seulement si l'usage déclaré comprend
-# « tarification » et les clés de la table finale (`cles`, NULL sans table
+# la tarification (prédicat usage_comprend_tarification() du module donnees,
+# #554) et les clés de la table finale (`cles`, NULL sans table
 # finale : FALSE) contiennent « sexe » (E3.8 amendée) ; le drapeau
 # mention_best_estimate_zone_fermee (#541 ; ADR 0020, point 11.3 ; B8 (a),
 # M965) vaut TRUE si et seulement si l'usage déclaré comprend le best
@@ -1393,7 +1394,7 @@ fiche_validite_usage <- function(vu, cles, zone_fermee = FALSE) {
        # ne lit que la présence du nom « sexe » parmi les clés de x$table
        # (`cles`), jamais les valeurs de la table ni les segments ; une table
        # unique, dont « sexe » n'est pas une clé, donne FALSE.
-       mention_l111_7 = "tarification" %in% usage && "sexe" %in% cles,
+       mention_l111_7 = usage_comprend_tarification(usage) && "sexe" %in% cles,
        mention_best_estimate_zone_fermee = usage_comprend_best_estimate(usage) && isTRUE(zone_fermee))
 }
 
@@ -2112,8 +2113,9 @@ SECTIONS_RAPPORT <- data.frame(
           "les esp\u00e9rances de vie r\u00e9siduelles et les facteurs de rente (E2.16)"),
     "Étape homogeneite : test d'homogénéité entre segments (tests du score conditionnels aux décès de chaque strate)",
     paste("Étape coherence_regularite : cohérence des taux et régularité de la table construite et des tables de",
-          "référence déclarées, cohérence des taux de la table finale sous une fermeture et de la table unique sous",
-          "une combinaison (Lignes directrices, chap. 4, II et III.1)"),
+          "référence déclarées, cohérence des taux de la table finale sous une fermeture et de la table unique",
+          "construite par l'outil sous une combinaison (avant marge sous une marge), ordre entre segments de la table",
+          "après marge (Lignes directrices, chap. 4, II et III.1)"),
     "Étape validation : statistiques de validation de la table de référence prise telle quelle",
     "Étape importance_exclusions : importance des exclusions (volumes, événements, exposition et SMR des lignes exclues)",
     "Table finale",
@@ -2809,8 +2811,8 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   # 0022, points 4.5 et 8.3, M803 ; textes à viser par actuary) : une ligne de
   # table/zone_fermee par table finale par sexe, libellée par les clés
   # restantes et le sexe, entre parenthèses.
-  zone_1_par_sexe = "Zone ferm\u00e9e de la table finale d'un sexe, source de la table unique (",
-  hypothese_1_par_sexe = "Table finale d'un sexe, source de la table unique (",
+  zone_1_par_sexe = "Zone ferm\u00e9e de la table finale d'un sexe, source de la table unique construite par l'outil (",
+  hypothese_1_par_sexe = "Table finale d'un sexe, source de la table unique construite par l'outil (",
   par_sexe_fin = ")",
   # Section etape_table_unique (#450 ; ADR 0022, point 8.2) : mention (M-a)
   # sous la voie A, forme corrigée visée par regulatory-approfondi (M808,
@@ -2848,7 +2850,8 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "portefeuille observ\u00e9, calcul\u00e9s avec la table unique construite par l'outil (A^U) et avec les tables",
     "finales par sexe (A^S), global et par \u00e2ge, hors des \u00e2ges exclus (\u00e2ge absent de l'une des trois",
     "tables, ou q = 1 dans l'une d'elles), dont les \u00e9v\u00e9nements sont restitu\u00e9s \u00e0 part. Un rapport",
-    "sup\u00e9rieur \u00e0 1 signifie que la table unique attribue au portefeuille observ\u00e9 plus de d\u00e9c\u00e8s que les",
+    "sup\u00e9rieur \u00e0 1 signifie que la table unique construite par l'outil attribue au portefeuille observ\u00e9",
+    "plus de d\u00e9c\u00e8s que les",
     "tables par sexe. \u00c0 chaque \u00e2ge, il est voisin de 1 quand la part observ\u00e9e des hommes (part_observee)",
     "est voisine de la part implicite \u03c0_x, et s'en \u00e9carte avec elles. Ce n'est pas un test d'ajustement :",
     "les deux attendus portent sur des tables estim\u00e9es. Il est mesur\u00e9 avant marge : il porte sur la",
@@ -2868,7 +2871,8 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "(etapes/table_unique/resultat/effet_structure_valeur_ages, colonnes survie_derniere_*). Le rapport",
     "mesure l'effet de structure sur ces rentes temporaires."),
   table_unique_effet_structure_qx = paste(
-    "Sous la combinaison en q_x, la table unique n'est pas le m\u00e9lange des survies par sexe, et la part",
+    "Sous la combinaison en q_x, la table unique construite par l'outil n'est pas le m\u00e9lange des survies",
+    "par sexe, et la part",
     "implicite des hommes vaut le poids w \u00e0 tout \u00e2ge : le rapport des valeurs actuelles s'\u00e9carte de 1",
     "m\u00eame quand la structure d\u00e9clar\u00e9e \u00e9gale ce poids ; il mesure alors ensemble la r\u00e8gle de combinaison",
     "et la structure d\u00e9clar\u00e9e."),

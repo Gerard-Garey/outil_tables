@@ -620,7 +620,7 @@ verifier("TU8 fiche (ADR 0022, point 9.1) : mêmes champs avec et sans l'étape,
 
 # --- F. Rapport figé (ADR 0022, point 8) ------------------------------------------------
 
-verifier("TU9 (P) rapport, voie A : section etape_table_unique après etape_fermeture, mention (M-a) mot pour mot (forme corrigée, M808), mention (h4), mention de l'effectif de départ sous aucun seulement ; zone fermée : deux paragraphes, un par sexe, « Zone fermée de la table finale d'un sexe, source de la table unique (sexe = \"F\") » et « (sexe = \"H\") », phrase neutre par sexe ; aucune « Zone fermée du segment unique » (mutation : libellé par cles seul) ; sans l'étape : « Étape « table_unique » : non demandée par le plan » ; octets identiques sur deux constructions identiques", {
+verifier("TU9 (P) rapport, voie A : section etape_table_unique après etape_fermeture, mention (M-a) mot pour mot (forme corrigée, M808), mention (h4), mention de l'effectif de départ sous aucun seulement ; zone fermée : deux paragraphes, un par sexe, « Zone fermée de la table finale d'un sexe, source de la table unique construite par l'outil (sexe = \"F\") » et « (sexe = \"H\") », phrase neutre par sexe ; aucune « Zone fermée du segment unique » (mutation : libellé par cles seul) ; sans l'étape : « Étape « table_unique » : non demandée par le plan » ; octets identiques sur deux constructions identiques", {
   m <- tablexp:::MENTIONS_RAPPORT
   s <- tablexp:::SECTIONS_RAPPORT
   h <- html(X); h0 <- html(X0)
@@ -636,11 +636,11 @@ verifier("TU9 (P) rapport, voie A : section etape_table_unique après etape_ferm
             aucun = grepl(esc(m[["table_unique_effectif_sans_effet"]]), h, fixed = TRUE) &&
               !grepl(esc(m[["table_unique_effectif_sans_effet"]]), hu, fixed = TRUE) &&
               grepl(esc(ma), hu, fixed = TRUE),
-            zone = grepl("Zone fermée de la table finale d'un sexe, source de la table unique (sexe = &quot;F&quot;) : âges 88 à 115",
+            zone = grepl("Zone fermée de la table finale d'un sexe, source de la table unique construite par l'outil (sexe = &quot;F&quot;) : âges 88 à 115",
                          h, fixed = TRUE) &&
-              grepl("Zone fermée de la table finale d'un sexe, source de la table unique (sexe = &quot;H&quot;) : âges 86 à 110",
+              grepl("Zone fermée de la table finale d'un sexe, source de la table unique construite par l'outil (sexe = &quot;H&quot;) : âges 86 à 110",
                     h, fixed = TRUE) &&
-              grepl("Table finale d'un sexe, source de la table unique (sexe = &quot;H&quot;) : Les valeurs de la zone fermée",
+              grepl("Table finale d'un sexe, source de la table unique construite par l'outil (sexe = &quot;H&quot;) : Les valeurs de la zone fermée",
                     h, fixed = TRUE) &&
               !grepl("segment unique", h, fixed = TRUE),
             absente = grepl("Étape « table_unique » : non demandée par le plan (chemin etapes/table_unique absent de l'objet).",
@@ -660,12 +660,15 @@ verifier("TU9 (P) rapport, voie A : mention (h4) (table_unique_par_sexe) seuleme
 
 # --- G. Cohérence de nature unique (#492 ; ADR 0022, points 7.1 à 7.4 et 15.3) ------------
 
-# Textes (h1) et (h2) d'actuary-approfondi (ADR 0022, point 15.3), mot pour mot.
-H1_FINALE <- "tables finales par sexe (recalculées depuis les étapes ; x$table est la table unique), zone fermée comprise"
+# Textes (h1) et (h2) d'actuary-approfondi (ADR 0022, point 15.3), mot pour mot ; H2_FINALE : texte T2 de #550
+# (commentaire 7705406959 ; lecture intermédiaire de la règle A2, M982) ; H1_FINALE : « construite par l'outil »
+# ajouté par #549 (règle A2, M982).
+H1_FINALE <- paste("tables finales par sexe (recalculées depuis les étapes ; x$table est la table unique construite",
+                   "par l'outil), zone fermée comprise")
 H1_UNIQUE <- "table unique construite par l'outil (x$table), combinaison des tables finales par sexe"
 H2_FINALE <- paste("état de l'âge dans la table finale du sexe (estimee, remplacee, extrapolee, fin_de_table), recopié des",
                    "tables finales par sexe ; NA sur les lignes des natures construite et reference ; sur les lignes de",
-                   "nature unique, état de la table unique (statut de nature unique)")
+                   "nature unique, état de la table unique construite par l'outil (statut de nature unique)")
 H2_UNIQUE <- paste("état de l'âge dans la table unique construite par l'outil, recopié de x$table : fin_de_table au plus",
                    "grand ω ; sinon l'état le plus éloigné de l'observation parmi les sexes qui contribuent à l'âge ;",
                    "estimee : la valeur ne dépend que de valeurs à l'état estimee des tables finales par sexe ; NA sur",

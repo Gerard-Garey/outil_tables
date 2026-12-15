@@ -150,6 +150,17 @@ verifier("B1 (valeur calculée à la main) liste fermée USAGES_DECLARES et plac
   champs = identical(tablexp:::CHAMPS_PLAN, c("transition", "periode", "delai_declaration", "inventaires",
                                               "segmentation", "graine", "validite_usage", "etapes")),
   requis = "validite_usage" %in% tablexp:::CHAMPS_PLAN_REQUIS)))
+verifier("B1b (valeur calculée à la main) prédicats usage_comprend_tarification() (#554) et usage_comprend_best_estimate() : TRUE si et seulement si le code est dans l'usage déclaré, FALSE pour l'usage vide, un autre code ou un code voisin, jamais NA (mutation : test sur le dernier code ou sur le seul premier)", tous(list(
+  vide = identical(tablexp:::usage_comprend_tarification(character(0)), FALSE),
+  tarification = identical(tablexp:::usage_comprend_tarification("tarification"), TRUE),
+  deux_codes = identical(tablexp:::usage_comprend_tarification(c("best_estimate", "tarification")), TRUE) &&
+    identical(tablexp:::usage_comprend_tarification(c("tarification", "provisions_comptes_sociaux")), TRUE),
+  autres_codes = identical(tablexp:::usage_comprend_tarification(c("best_estimate", "provisions_comptes_sociaux")), FALSE),
+  code_voisin = identical(tablexp:::usage_comprend_tarification("Tarification"), FALSE) &&
+    identical(tablexp:::usage_comprend_tarification("tarification "), FALSE),
+  best_estimate = identical(tablexp:::usage_comprend_best_estimate(c("tarification", "best_estimate")), TRUE) &&
+    identical(tablexp:::usage_comprend_best_estimate(c("tarification", "provisions_comptes_sociaux")), FALSE) &&
+    identical(tablexp:::usage_comprend_best_estimate(character(0)), FALSE))))
 cn <- function(p) tablexp:::canoniser_plan(p, tablexp:::CHAMPS_PLAN, tablexp:::PARAMETRES_ETAPES,
                                            tablexp:::ordres_canoniques())
 verifier("B2 (valeur calculée à la main) canonisation : éléments dans l'ordre (date_certification, echeance_validite, usage_declare), usages dans l'ordre de la liste fermée, Date integer -> double", {

@@ -919,7 +919,7 @@ verifier("M31 T2 (valeur calculée à la main) facteurs égaux avec plafonnement
   tous(list(inversions = identical(cc$diagnostics$apres_marge_inversions, 0L), plafonnes = any(un),
             egalites = all(d$ecart[un] == 0) && all(d$inegalite_verifiee[un])))
 })
-verifier("M32 (valeur calculée à la main) plan de R25 sur ce jeu (H x 1, F x 1,2, échelle qx) : lignes apres_marge = âges communs de la nature finale ; q lus dans x$table (après marge) ; inégalité recalculée ; inversions = âges vrais avant (nature finale) et faux après, défauts levés = l'inverse ; ligne apres_marge de parametres/tables (nom NOM_TABLE_APRES_MARGE) après la nature finale ; statut de nature apres_marge en dernier (mutation : q lus dans la table avant marge)", {
+verifier("M32 (valeur calculée à la main) plan de R25 sur ce jeu (H x 1, F x 1,2, échelle qx) : lignes apres_marge = âges communs de la nature finale ; q lus dans x$table (après marge) ; inégalité recalculée ; inversions = âges vrais avant (nature finale) et faux après, défauts levés = l'inverse ; ligne apres_marge de parametres/tables (nom NOM_TABLE_APRES_MARGE) après la nature finale ; statuts de nature apres_marge en dernier (inegalite_verifiee, puis etat_superieure et etat_inferieure, #550) (mutation : q lus dans la table avant marge)", {
   cc <- XCQ$etapes$coherence_regularite
   d <- cc$resultat$ordre_segments
   fi <- d[d$nature == "finale", ]; ap <- d[d$nature == "apres_marge", ]
@@ -932,8 +932,8 @@ verifier("M32 (valeur calculée à la main) plan de R25 sur ce jeu (H x 1, F x 1
               identical(cc$diagnostics$apres_marge_defauts_leves, sum(!fi$inegalite_verifiee & ap$inegalite_verifiee)),
             tables = identical(cc$parametres$tables$nature, c("construite", "finale", "apres_marge")) &&
               identical(cc$parametres$tables$nom[3L], tablexp:::NOM_TABLE_APRES_MARGE),
-            statut = identical(unlist(cc$parametres$statuts[nrow(cc$parametres$statuts), ]),
-                               unlist(tablexp:::STATUTS_APRES_MARGE_COHERENCE[1L, ]))))
+            statut = identical(`rownames<-`(utils::tail(cc$parametres$statuts, 3L), NULL),
+                               tablexp:::STATUTS_APRES_MARGE_COHERENCE)))
 })
 verifier("M33 T5 (valeur calculée à la main) table unique (combinaison en l_x, clés sans sexe) : ordre sur sexe -> ligne de synthèse apres_marge sans_objet, aucune ligne apres_marge dans ordre_segments, diagnostic apres_marge_ordre_segments_sans_objet = 1 ; ligne apres_marge de parametres/tables après la nature unique (mutation : ordre sur sexe évalué sur la table unique)", {
   x <- construire(plan_m(marge = mg(echelle = "intensite", cle_sexe = character(0), facteur = 0.9,
@@ -1000,7 +1000,7 @@ verifier("M36 T7 (valeur calculée à la main, cas adverse) réserve d'actuary s
               anyDuplicated(r3$ordre_segments_synthese[K$ordre_segments_synthese]) > 0L,
             refus = !is.null(pr) && identical(pr$motif, "segmentation_invalide")))
 })
-verifier("M37 (valeur calculée à la main, littéral) textes visés : mention coherence_marge et statut de nature apres_marge au mot près (points 6 et 5 de la spécification d'actuary-approfondi, commentaire 7677419103 de #540), mention révisée sur un mot (« (table/valeurs) » au lieu de « (x$table) », visa d'actuary) ; mention présente une fois dans la section etape_coherence_regularite sous la marge (mutation : texte de B59 conservé)", {
+verifier("M37 (valeur calculée à la main, littéral) textes visés : mention coherence_marge et statut de inegalite_verifiee de nature apres_marge au mot près (points 6 et 5 de la spécification d'actuary-approfondi, commentaire 7677419103 de #540), mention révisée sur un mot (« (table/valeurs) » au lieu de « (x$table) », visa d'actuary) ; mention présente une fois dans la section etape_coherence_regularite sous la marge (mutation : texte de B59 conservé)", {
   mention <- paste(
     "Marge au plan (table/marge) : les natures finale et unique de cette étape portent sur la table avant marge ;",
     "la nature apres_marge évalue l'ordre entre segments (Lignes directrices, chap. 4, II.3) sur la table après",
@@ -1020,7 +1020,7 @@ verifier("M37 (valeur calculée à la main, littéral) textes visés : mention c
   m <- tablexp:::MENTIONS_RAPPORT[["coherence_marge"]]
   h <- section(html(XCQ), "etape_coherence_regularite")
   tous(list(mention = identical(enc2utf8(m), enc2utf8(mention)),
-            statut = identical(enc2utf8(tablexp:::STATUTS_APRES_MARGE_COHERENCE$statut), enc2utf8(statut)),
+            statut = identical(enc2utf8(tablexp:::STATUTS_APRES_MARGE_COHERENCE$statut[1L]), enc2utf8(statut)),
             rendu = compter(esc(m), h) == 1L))
 })
 verifier("M38 (identité exacte ; correction Q2 d'actuary) noms de parametres/tables sous la marge : nature finale -> NOM_TABLE_FINALE_AVANT_MARGE (plan de R25 sur ce jeu, marge neutre comprise) ; sous la table unique, natures finale et unique -> NOM_TABLE_FINALE_PAR_SEXE_AVANT_MARGE et NOM_TABLE_UNIQUE_AVANT_MARGE ; sans marge, NOM_TABLE_FINALE et NOM_TABLE_UNIQUE inchangés ; textes au mot près (mutation : noms d'origine conservés sous la marge)", {
@@ -1042,4 +1042,71 @@ verifier("M38 (identité exacte ; correction Q2 d'actuary) noms de parametres/ta
               identical(V("NOM_TABLE_UNIQUE_AVANT_MARGE"), enc2utf8(paste(
                 "table unique construite par l'outil avant marge (x$table est la table après marge), combinaison des tables",
                 "finales par sexe")))))
+})
+
+# T8 : statuts E2.20 des colonnes d'état sous la marge (#550 ; textes T1 à T5
+# d'actuary-approfondi, commentaire 7705406959 de #550, mot pour mot ; T2 sous
+# la lecture intermédiaire de la règle A2, M982 ; T3, M984 ; aucune ligne
+# etat_superieure ni etat_inferieure de nature unique, M980, #557).
+T1_550 <- paste("état de l'âge dans la table finale avant marge (estimee, remplacee, extrapolee, fin_de_table), recopié de",
+                "cette table (x$table est la table après marge ; la marge ne change que qx et intensite, la colonne etat",
+                "est identique dans les deux tables) ; NA sur les lignes des natures construite et reference")
+T2_550 <- paste("état de l'âge dans la table finale du sexe (estimee, remplacee, extrapolee, fin_de_table), recopié des",
+                "tables finales par sexe ; NA sur les lignes des natures construite et reference ; sur les lignes de",
+                "nature unique, état de la table unique construite par l'outil (statut de nature unique)")
+T3_550 <- paste("état de l'âge dans la table unique construite par l'outil avant marge, recopié de cette table (x$table est",
+                "la table après marge ; la marge ne change que qx et intensite, la colonne etat est identique dans les",
+                "deux tables) : fin_de_table au plus grand ω ; sinon l'état le plus éloigné de l'observation parmi les",
+                "sexes qui contribuent à l'âge ; estimee : la valeur ne dépend que de valeurs à l'état estimee des",
+                "tables finales par sexe ; NA sur les lignes des natures construite et reference")
+T45_550 <- function(col) paste0(
+  "état de l'âge (estimee, remplacee, extrapolee, fin_de_table) dans la table après marge (x$table), pour le ",
+  "segment de la modalité de la colonne ", col, ", lu âge par âge dans sa colonne etat, identique à celle de la ",
+  "table avant marge (la marge ne change que qx et intensite) ; l'état de marge de l'âge (inchangee, un_conserve, ",
+  "plafonnee, arrondie_un, transformee) n'y figure pas : il est restitué par l'étape marge ",
+  "(etapes/marge/resultat/valeurs_marge, colonne etat_marge)")
+st_ <- function(x, tb, gr, nat) {
+  s <- x$etapes$coherence_regularite$parametres$statuts
+  s$statut[s$table == tb & s$grandeur == gr & s$nature == nat]
+}
+XCU <- construire(plan_m(marge = mg(echelle = "intensite", cle_sexe = character(0), facteur = 0.9,
+                                    provenance_facteur = "abattement déclaré"), table_unique = TU, coherence = COH_HF))
+XCU0 <- construire(plan_m(marge = NULL, table_unique = TU, coherence = COH_HF))
+verifier("M39 T8 (littéral) textes T1 à T5 de #550 au mot près : sous la marge sans table unique (plan de R25 sur ce jeu, marge neutre comprise), etat de nature finale = T1 ; sous la table unique et la marge, etat de nature finale = T2, etat de nature unique = T3 ; lignes etat_superieure (T4) puis etat_inferieure (T5) de nature apres_marge juste après inegalite_verifiee, une fois chacune ; aucune ligne d'état de nature unique pour ordre_segments (M980) (mutation : texte d'origine conservé sous la marge ; colonnes inversées)", {
+  U <- function(x) enc2utf8(x)
+  sa <- function(x) { s <- x$etapes$coherence_regularite$parametres$statuts; s[s$nature == "apres_marge", ] }
+  ordre_am <- function(x) identical(sa(x)$grandeur, c("inegalite_verifiee", "etat_superieure", "etat_inferieure"))
+  tous(list(t1 = identical(U(st_(XCQ, "ages", "etat", "finale")), U(T1_550)) &&
+              identical(U(st_(XCN, "ages", "etat", "finale")), U(T1_550)),
+            t2 = identical(U(st_(XCU, "ages", "etat", "finale")), U(T2_550)) &&
+              identical(U(tablexp:::STATUT_ETAT_FINALE_PAR_SEXE), U(T2_550)),
+            t3 = identical(U(st_(XCU, "ages", "etat", "unique")), U(T3_550)),
+            t4 = identical(U(st_(XCQ, "ordre_segments", "etat_superieure", "apres_marge")), U(T45_550("superieure"))) &&
+              identical(U(st_(XCU, "ordre_segments", "etat_superieure", "apres_marge")), U(T45_550("superieure"))),
+            t5 = identical(U(st_(XCQ, "ordre_segments", "etat_inferieure", "apres_marge")), U(T45_550("inferieure"))),
+            ordre = ordre_am(XCQ) && ordre_am(XCN) && ordre_am(XCU),
+            sans_unique = !any(XCU$etapes$coherence_regularite$parametres$statuts$grandeur[
+              XCU$etapes$coherence_regularite$parametres$statuts$nature == "unique"] %in% c("etat_superieure", "etat_inferieure"))))
+})
+verifier("M40 T8 (identité exacte) sans marge, statuts inchangés par #550 : sans table unique, parametres/statuts = STATUTS_COHERENCE_REGULARITE puis STATUTS_FINALE_COHERENCE (texte d'origine de etat, « recopié de x$table ») ; sous la table unique, etat de nature unique = texte d'origine de STATUTS_UNIQUE_COHERENCE ; aucune ligne etat_superieure ni etat_inferieure ; sous la marge, seules les lignes etat de natures finale (sans table unique) et unique diffèrent, et les trois lignes apres_marge s'ajoutent (mutation : variante « avant marge » choisie sans marge)", {
+  s <- function(x) x$etapes$coherence_regularite$parametres$statuts
+  base <- rbind(tablexp:::STATUTS_COHERENCE_REGULARITE, tablexp:::STATUTS_FINALE_COHERENCE)
+  su0 <- tablexp:::STATUTS_UNIQUE_COHERENCE
+  hors_etat <- function(a) a[!(a$table == "ages" & a$grandeur == "etat"), ]
+  sq <- s(XCQ); su <- s(XCU); s0u <- s(XCU0)
+  tous(list(sans = identical(s(XC0), base),
+            unique = identical(st_(XCU0, "ages", "etat", "unique"), su0$statut[su0$table == "ages" & su0$grandeur == "etat"]) &&
+              !any(s0u$grandeur %in% c("etat_superieure", "etat_inferieure")),
+            marge = identical(`rownames<-`(hors_etat(sq[sq$nature != "apres_marge", ]), NULL), `rownames<-`(hors_etat(base), NULL)) &&
+              identical(`rownames<-`(hors_etat(su[su$nature != "apres_marge", ]), NULL), `rownames<-`(hors_etat(s0u), NULL)) &&
+              nrow(sq) == nrow(base) + 3L && nrow(su) == nrow(s0u) + 3L))
+})
+verifier("M41 T8 (identité exacte) états mélangés par âge sous le plan de R25 sur ce jeu (les colonnes que décrivent T4 et T5) : etat_superieure et etat_inferieure de chaque ligne apres_marge égaux à la colonne etat de x$table (après marge) au segment et à l'âge, et à la colonne etat de la table finale avant marge (lignes de nature finale de même âge) ; au moins deux états distincts sur chaque colonne (mutation : état du premier âge recyclé)", {
+  d <- XCQ$etapes$coherence_regularite$resultat$ordre_segments
+  ap <- d[d$nature == "apres_marge", ]; fi <- d[d$nature == "finale", ]
+  v <- XCQ$table$valeurs
+  e <- function(s, a) v$etat[match(paste(s, a), paste(v$sexe, v$age))]
+  tous(list(apres = identical(ap$etat_superieure, e("H", ap$age)) && identical(ap$etat_inferieure, e("F", ap$age)),
+            avant = identical(ap$etat_superieure, fi$etat_superieure) && identical(ap$etat_inferieure, fi$etat_inferieure),
+            melanges = length(unique(ap$etat_superieure)) >= 2L && length(unique(ap$etat_inferieure)) >= 2L))
 })
