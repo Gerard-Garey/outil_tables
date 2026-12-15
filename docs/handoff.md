@@ -1,86 +1,80 @@
-# Handoff — claude/marge-textes (14/12/2026, cours de branche)
+# Handoff — claude/marge-textes (15/12/2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `4a239ce` (parent de ce commit) ; PR brouillon #555. Ce handoff remplace celui de B60 (`7a19ad5`).
+> *Rédigé par la session principale (IA).* État mesuré : tête `9d97170` (parent de ce commit) ; PR #555, encore en brouillon à l'écriture. Ce handoff remplace celui de cours de branche (`fdee07a`).
 >
-> **Batteries** (conteneur, `LC_ALL=C.UTF-8`, session, sur `4a239ce`) :
+> **Batteries** (conteneur, `LC_ALL=C.UTF-8`) :
 >
-> | Batterie | Tests | Échecs | Échecs attendus | Sortie |
+> | Batterie | Tests | Échecs | Échecs attendus | Mesure |
 > |---|---|---|---|---|
-> | Unitaires | 7307 | 0 | 0 | 0 |
-> | Reproductibilité | 958 | 0 | 3 (transitions #550 et #549 : R21, R25, R26) | 0 |
-> | Concordance `--strict` | 806 | 0 | 3 (`usage_comprend_tarification`, #554 ; `STATUT_ETAT_FINALE_AVANT_MARGE` et `STATUT_ETAT_UNIQUE_AVANT_MARGE`, #550) | 0 |
+> | Unitaires | 7308 | 0 | 0 | `coder`, sur l'arbre de `c53d8fc`, aussi sous `LC_ALL=C` ; `audit` : 7307 / 0 sur `ac34648`, avant le témoin ajouté |
+> | Reproductibilité | 955 | 0 | 0 | session sur `0368b87` ; `audit` sur `ac34648` |
+> | Concordance `--strict` | 795 | 0 | 0 | session sur `cdc1ad1` |
 >
-> Unitaires 7307 / 0 aussi sous `LC_ALL=C` (audit). La locale par défaut du conteneur n'est pas UTF-8 : la reproductibilité y compte 957 (T1 sauté). Lancer les batteries avec `LC_ALL=C.UTF-8`.
+> Depuis, seuls `docs/latex/doc_outil_tables.pdf` (`9d97170`) et le correctif `tests:` `c53d8fc` ont changé ; `c53d8fc` est couvert par la mesure unitaire de `coder` et par l'audit léger. La liste d'attente `tests/concordance_attente.csv` est réduite à son en-tête.
 >
 > **CI** :
-> - `4a239ce` : six contrôles en `success`, dont « Batteries (R 4.3.3, locale C) », et « Batteries (R 4.3.3, C.UTF-8) » en cours à l'écriture (*vérifié*, `gh api …/commits/4a239ce/check-runs`).
-> - `82ff826` : « Batteries (R 4.3.3, locale C) » en échec ; c'est ce que corrige `4a239ce`.
+> - `ac34648` : sept contrôles en `success` (*vérifié* par `architect-approfondi`).
+> - `c53d8fc` : jobs de batteries `cancelled` par la poussée suivante (`cancel-in-progress`), « Tests (R 4.3.3) » en `failure` par voie de conséquence ; « Documentation » en `success`.
+> - `9d97170` : en cours à l'écriture.
 >
 > La CI qui fait foi est celle du commit de ce handoff.
 
 ## 1. Suite prévue
 
-Les étapes (0) à (5) du plan de B61 sont faites (§ 1.64 de `docs/feuille-de-route.md` et commentaire 7715166067 de la PR #555). Dans l'ordre :
+Toutes les étapes du plan de B61 sont faites (§ 1.64 de `docs/feuille-de-route.md`, « Avancement au 15/12/2026 »). Reste la sortie du brouillon (`docs/agents/handoff.md`, « Sortir du brouillon », étapes 3 à 5) :
 
-1. **Fusionner `main` dans `claude/marge-textes`.** La PR #556 (correctif rapide `claude:` de M974, matrice de `docs/agents/routage.md`, § 3) a été fusionnée le 14/12/2026 à 17:41:03 UTC, en `232cf9c` (*vérifié*, `gh api …/pulls/556`). Le mainteneur a demandé de ne pas la fusionner dans cette session : c'est la première tâche de la suivante. Fusion par commit de fusion ; un conflit sur `docs/handoff.md` se résout en gardant la version de la branche. La fusion périme ce handoff.
-2. **(R)** Régénérer R21, R25 et R26 par le workflow « Références de non-régression » (`.github/workflows/references.yml`) :
-   - mode `regeneration`, plans `R21,R25,R26`, motif `#550, #549` ;
-   - visas d'`actuary` déjà obtenus, pas de visa du mainteneur (aucune table finale, aucun verdict) ;
-   - procédure de B60 : message de `2ca56f6` (MD5SUMS de l'artefact vérifiés, copie par `cmp`, contrôle d'`audit` que les transitions appliquées aux références d'avant donnent exactement les nouvelles) ;
-   - fermer les transitions #550 et #549 (`TRANSITIONS_EN_COURS` vide, `transition_550()`, `transition_549()` et leurs constantes retirées, reproductibilité 958 → 955 attendu, *supposé*).
-3. **(6)** Passage unique de `docwriter` : un commit `docs:` par issue, dans l'ordre #554, #553, #550, #551, #549. Les surfaces d'impact sont dans les messages de commit. Le PDF `docs/latex/doc_outil_tables.pdf` n'a pas été recompilé depuis `82ff826` (pdflatex absent du conteneur) : le recompiler, ou reprendre l'artefact du job « Documentation ».
-4. **(7)** Revue finale complète (règle 10) : `audit` en effort `high` et `/code-review` ; `regulatory` sur #549 ; validation de fin d'`actuary`.
-5. **(8)** Consignation de fin par `architect-approfondi` (M974). Annotations à porter : `CONTEXT.md:44`, ADR 0022 (points 4.1 et 15.3, (h1), (h6)), E2.10 de `docs/exigences.md` (texte proposé par `actuary-approfondi`, commentaire 7705407886 de #549), ADR 0024 (point 6.2), ADR 0009 (condition (iii) exécutable, A8).
-6. Handoff de fin de branche, puis sortie du brouillon (`docs/agents/handoff.md`).
+1. `bash .claude/outils/controle_handoff.sh origin/claude/marge-textes` au statut 0, sortie citée au corps de la PR, case « Handoff à jour » cochée. Le contrôle du bilan est déjà au statut 0 (`controle_bilan_journal.sh 555` ; commentaires 7716793784 et 7728047907).
+2. CI verte sur le commit de ce handoff (les jobs de `.github/workflows/ci.yml`).
+3. Sortie du brouillon : `gh api -X POST repos/Gerard-Garey/outil_tables/pulls/555/ccr/ready_for_review`, commande citée au corps de la PR.
+
+Si la session qui a écrit ce handoff a fait ces trois étapes, la PR attend la fusion du mainteneur (commit de fusion). Après la fusion, vérifier que #554, #553, #550, #551 et #549 sont fermées.
 
 ## 2. En cours, et pourquoi
 
-Rien de non commité. Points qui ne sont écrits nulle part ailleurs, ou seulement en partie :
+Rien de non commité. Points qui ne sont écrits qu'ici :
 
-- **Constats mineurs laissés ouverts**, à trancher à la revue finale (7), corriger ou proposer en issue :
-  - **R1** (audit, reprise de #549) : la garde des relais de `tests/controles/table_unique_construite.R` (`relais_definis()`) n'examine que la dernière instruction d'un bloc `{ }`. Sans risque actuel : `refus_plan` n'a pas de bloc (`R/construire_table.R:867-868`).
-  - **C1** (audit, correctif de locale C) : le message « exception périmée » (`tests/controles/table_unique_construite.R`, vers 259-260) laisse `exceptions$fichier` et `exceptions$fonction` marqués UTF-8 ; le libellé est abîmé sous `LC_ALL=C` si un nom n'est pas en ASCII. Même remarque pour `tx$fonction[g]` (vers 245).
-  - **C2** (audit, même correctif) : `arbre_graines()` (`tests/unitaires/test_controles_depot_code.R:444-448`) écrit sans `enc2utf8()` ni `useBytes`, comme `modules_temoins()` avant `4a239ce`. Un futur témoin non ASCII y serait faussé sous `LC_ALL=C`.
-- **Divergence sur les décomptes** : `regulatory` comptait 23 occurrences dans le champ intermédiaire de A2, `actuary-approfondi` 17. M983 a tranché pour 17 (refus en cours d'étape hors champ).
-- **Bilan hors branche** : le rapport de point d'étape d'`architect` (fiche de base, écart de routage) a été rendu avant la création de la branche (15:27:31 UTC). Son bilan hors branche n'a pas été relevé avant la création : écart à consigner en (8).
-- **Fichiers parasites hors du dépôt** : `/b_r.log` et `/b_c.log`, créés par erreur à la racine du conteneur par une commande de la session. Leur suppression a été refusée par la vérification de sécurité. Sans effet sur le dépôt.
-- **Scratchpad** : les copies d'audit et les scripts de mesure des agents sont sous `/tmp/claude-0/s/601098880573/scratchpad/`. Ils disparaissent avec le conteneur ; tout ce qui sert est publié en commentaire de PR ou d'issue.
+- **PDF** : `pdflatex` est absent du conteneur. Le PDF de `9d97170` est celui de l'artefact « doc_outil_tables » de l'exécution 49493550011, sur `c53d8fc`, copié sans modification.
+- **E2.10 de `docs/exigences.md`** : `architect-approfondi` a jugé ce fichier hors de son domaine d'écriture et a rédigé le texte. La session l'a écrit, puis a repris mot pour mot la version corrigée de `regulatory`. Celle-ci ajoute la voie B (M808), la configuration du plan et « A132-18, septième alinéa ». La session a aussi repris, dans l'ADR 0022, l'attribution du hors champ à « M982, M983 ; avis d'`actuary-approfondi` » (observation O1 de `regulatory`).
+- **Constats mineurs de la revue finale non corrigés**, à verser dans les issues proposées (a) et (b) (rubrique 3) :
+  - R1 d'`audit` ;
+  - les six remarques de `/code-review`, toutes sur `tests/controles/table_unique_construite.R` et `codes_usage_hors_donnees.R` ;
+  - C2 d'`audit` (`arbre_graines()`, antérieur à B61) ;
+  - le renvoi « annotation du 13/12/2026, (e) » de `tests/test_reproductibilite.R:1478-1479` (il faut « troisième annotation, (c) »).
+- **Fichiers parasites** `/b_r.log` et `/b_c.log` de la session précédente : ils étaient dans l'ancien conteneur, sans objet ici.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de `main` dans la branche** : demandée pour la session suivante (rubrique 1).
-- Aucune décision en attente. Décisions de la session : M969 à M985 (§ 4 de `docs/feuille-de-route.md` ; prochain numéro libre M986). Issue créée : #557 (M985).
-- **Toujours ouverts, hors plan** : #545, #546 (`claude/comparaison-suites`) ; #547 ; #552 avec #519 (M972) ; #557 (après B61).
+- **Fusion de la PR #555**, une fois sortie du brouillon.
+- **Création des issues proposées** (a) et (b), rédigées par `architect-approfondi`, texte au § 1.64 de `docs/feuille-de-route.md`. Pour (b) : issue ordinaire ou correctif rapide.
+- **Suite après B61**, proposée et non décidée (§ 1.64) : (a) B62 `claude/export-table-finale` (#437, rang 13 *quinquies*, M973), puis une branche de suites (#557, (a), (b), #552 avec #519) ; ou (b) les suites d'abord.
+- **Règle proposée** pour l'écart de routage : relever le bilan hors branche d'un point d'étape avant de créer la branche.
+- **Aucune décision nouvelle** dans cette session ; prochain numéro libre : M986.
 
 ## 4. Renvois
 
-- **PR #555**, commentaires de la session :
-  - 7715166067 : avancement des étapes (0) à (5), escalades, points à suivre ;
-  - 7716793784 : bilan du journal (`controle_bilan_journal.sh 555` au statut 0).
-- **Avis de (0′)** :
-  - `regulatory` : 7705154931 et 7705163744 de #549 ;
-  - `actuary-approfondi` : 7705406959 de #550, 7705407432 de #551, 7705407886 de #549.
-- **Commits** (tableaux avant / après, visas et surfaces d'impact dans les messages) :
+- **PR #555** : corps (rubrique « Session du 15/12/2026 ») ; commentaire 7728047907 (bilan du journal de cette session).
+- **Commits de cette session** :
 
   | Étape | Commit(s) |
   |---|---|
-  | (0) point d'étape | `8010be5` |
-  | (0′) et M982 à M985 | `0d0a167` |
-  | (1) #554 | `70ab552` |
-  | (2) #553 | `88b30a9` |
-  | (3) #550 | `27533c6` |
-  | (4) #551 | `fb6b5d8` |
-  | (5) #549 | `c5e5f62`, `82ff826` (`docs:` minimal, A6) |
-  | correctif de la locale C | `4a239ce` |
+  | fusion de `main` (PR #556) | `47574fa` |
+  | (R) R21, R25, R26 ; transitions #550, #549 closes | `0368b87` |
+  | (6) #554 | `8bad3d3`, `28a419a` |
+  | (6) #553 | `61a0280` |
+  | (6) #550 | `085287f`, `68fcaea` |
+  | (6) #551 | `a4a5939` |
+  | (6) #549 | `ac34648` |
+  | (7) corrections d'`actuary` (C1, C2) | `fdd61f7` |
+  | (8) consignation, E2.10 | `cdc1ad1` |
+  | (7) C1 d'`audit` | `c53d8fc` |
+  | PDF | `9d97170` |
 
-- **PR #556** : fusionnée en `232cf9c`.
-- **Feuille de route** : § 1.64 (plan de B61) ; § 4, M969 à M985.
+- **ADR annotés le 15/12/2026** : 0009, 0022, 0024. **`CONTEXT.md:44`**.
+- **Feuille de route** : § 1.64.
 
 ## 5. Skills, agents et workflows suggérés
 
-- **(R)** : la session seule (`gh api -X POST repos/Gerard-Garey/outil_tables/actions/workflows/references.yml/dispatches`, *supposé*, à vérifier), puis `audit` pour le contrôle des transitions.
-- **(6)** : `docwriter`, une consultation par issue.
-- **(7)** : `audit` (effort `high`), `/code-review`, `regulatory`, `actuary` ; mesures sur copie (`git archive`), jamais par `checkout` dans l'arbre.
-- **(8)** : `architect-approfondi`.
-- Lancer les batteries et briefer les agents avec `LC_ALL=C.UTF-8` ; donner à chaque agent un dossier `mktemp -d` propre.
-- **Fable** : 0/3 consommé pour B61.
+- **Sortie du brouillon** : la session seule (scripts de la rubrique 1).
+- **Issues (a) et (b)**, une fois créées : circuit 3 (`coder` → `audit`), ou le workflow `circuit-technique` sur commande du mainteneur. Consulter `regulatory` si l'exemption « pour tous » de `MOTIF` change.
+- **Point d'étape après la fusion** : `architect`, ou `architect-approfondi` selon la matrice de `docs/agents/routage.md` (§ 3 ; M974). Relever le bilan hors branche avant de créer la branche suivante.
+- Lancer les batteries avec `LC_ALL=C.UTF-8`. Fable : 0/3 consommé pour B61.
