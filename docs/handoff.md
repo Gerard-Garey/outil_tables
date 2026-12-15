@@ -1,64 +1,65 @@
 # Handoff — claude/marge-textes-suites (15/12/2026, fin de branche, avant la sortie du brouillon)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `ae831d8` (parent de ce commit).
+> *Rédigé par la session principale (IA).* État mesuré : tête `a64eabc` (parent de ce commit).
 >
-> **Batteries** (sous `LC_ALL=C.UTF-8`, sauf mention) :
+> **Batteries** : non relancées dans cette session. Depuis `05f42ff`, seuls ont changé `docs/feuille-de-route.md` (`ae831d8`), `docs/handoff.md` et `docs/latex/doc_outil_tables.pdf` (`a64eabc`) : aucun fichier lu par les batteries. Dernières mesures, sur `05f42ff`, sous `LC_ALL=C.UTF-8` : unitaires 7371 tests, reproductibilité 955, concordance `--strict` 796, 0 échec (handoff précédent, `6e8a5e9`).
 >
-> | Batterie | Tests | Échecs | Mesure |
-> |---|---|---|---|
-> | Unitaires | 7371 | 0 | `audit`, sous `C.UTF-8` et sous `C`, sur le diff de `caac5ec` et `c4c3079` ; `architect-approfondi` sur `05f42ff` |
-> | Reproductibilité | 955 | 0 | `audit`, même diff ; donne 954 hors UTF-8, car un test y est sauté |
-> | Concordance `--strict` | 796 | 0 | `actuary-approfondi` et `architect-approfondi`, sur `05f42ff` |
->
-> Depuis `05f42ff`, seuls `docs/feuille-de-route.md` (`ae831d8`) et ce fichier ont changé. Les batteries n'ont pas été relancées sur `ae831d8`.
->
-> **CI** :
-> - `05f42ff` : sept contrôles en `success`, dont « Tests (R 4.3.3) » et « Documentation » (*vérifié*, `gh api …/commits/05f42ff/check-runs`) ;
-> - `ae831d8` : en cours au moment de l'écriture ; la poussée de ce handoff l'annule.
->
-> La CI qui fait foi est celle du commit de ce handoff.
+> **CI** : `05f42ff`, sept contrôles `success` (exécution 49636178989). Pour `a64eabc`, la CI est annulée par la poussée de ce handoff. La CI qui fait foi est celle du commit de ce handoff.
 
 ## 1. Suite prévue
 
-B62 n'est **pas** sortie du brouillon. Le mainteneur a demandé d'arrêter là : « ne lance aucune autre tâche, commit et rédige le handoff ». Il reste à faire, dans l'ordre :
+Il reste trois étapes avant de sortir la PR #561 du brouillon :
 
-1. **Contrôle de `regulatory-approfondi` (M999 (a), écart (iii) de la consignation de fin).** Il porte sur `git diff 5680070 ae831d8 -- tests/controles/table_unique_construite.R README.md` et sur la ligne `table_unique_construite.R` du tableau `tab:scripts-controle`. Lancé puis **arrêté sans résultat** sur la consigne du mainteneur : à relancer. Points demandés :
-   - la conformité à M982, M983 et au classement 7705154931 de #549, y compris l'exemption de la graphie « assures » sans accent ;
-   - l'exactitude des citations, sur le fac-similé `docs/sources/jo_2024-11-22_n276_texte17.pdf`, lu en image ;
-   - le septième alinéa de l'art. A132-18, cité dans les Limites du script : peut-il être vérifié sur une source du dépôt ?
-   - le contrôle sur `R/` laisse-t-il passer un texte non conforme ?
-2. **Correctif rapide PR #564** (M999 (c)) : attend la fusion du mainteneur. Ensuite, fusionner `main` dans B62. Cette fusion périme ce handoff : le réécrire.
-3. **PDF** : `docs/latex/doc_outil_tables.pdf` n'est pas à jour, car `pdflatex` est absent du conteneur. Le reprendre de l'artefact « doc_outil_tables » de la CI sur la dernière tête qui touche `docs/latex/` (aujourd'hui `05f42ff`, exécution 49636178989, verte), puis commiter.
-4. **Corps de la PR #561 à compléter.** C'est l'écart (i) de la consignation, et rien de tout cela n'est encore fait. Y porter :
-   - « Résultats modifiés » (R18 à R21, R25, R26 : renvoi à `526eef7` et `a498b8c`) ;
-   - l'« Avancement » jusqu'à `ae831d8` ;
-   - les lignes d'escalade, de reprise et d'arrêt de la rubrique 2 ;
-   - la ligne `/code-review` sous la fiche `general-purpose` (M708) ;
-   - la création de #562 et #563 ;
-   - le bilan du journal (rubrique 4), suivi de `bash .claude/outils/controle_bilan_journal.sh 561`, qui doit rendre le statut 0.
-5. Handoff réécrit, `bash .claude/outils/controle_handoff.sh origin/claude/marge-textes-suites` au statut 0, CI verte, puis sortie du brouillon (`gh api -X POST repos/Gerard-Garey/outil_tables/pulls/561/ccr/ready_for_review`).
+1. **Fusion de la PR #564 par le mainteneur** (correctif rapide `claude:`, M999 (c)). Elle est toujours ouverte (*vérifié*, `gh api …/pulls/564` : `open`, non fusionnée). Après la fusion :
+   - fusionner `main` dans B62 (`git fetch origin main && git merge --no-edit origin/main`) ;
+   - réécrire ce handoff, qui sera alors périmé.
+2. **Décision du mainteneur sur le constat 1 de `regulatory-approfondi`** (rubrique 3). Selon la décision :
+   - soit une correction dans B62 (circuit 2 réduit : `coder` → `audit` → `regulatory`, puis une revue sur le diff) ;
+   - soit une issue, si le mainteneur la renvoie hors branche.
+3. **Contrôles, puis sortie du brouillon** :
+   - `bash .claude/outils/controle_handoff.sh origin/claude/marge-textes-suites` au statut 0 ;
+   - CI verte sur le commit du handoff ;
+   - cocher les cases de la PR et citer les sorties des contrôles ;
+   - `gh api -X POST repos/Gerard-Garey/outil_tables/pulls/561/ccr/ready_for_review`.
 
-## 2. En cours, et pourquoi
+## 2. Fait dans cette session
 
-Aucun travail non commité. Points qui ne sont écrits qu'ici :
-
-- **Spécification de #557 par `actuary-approfondi`** (étape (0′)) : elle était dans le bloc-notes du conteneur, qui disparaît avec lui. Le code (`526eef7`) et la documentation (`aaf94ed`) en reprennent les textes F0 à U1 mot pour mot, et le message de `526eef7` porte le tableau avant / après et le visa.
-- **Avis de `regulatory` sur la fiche de base** (constat 6 de #558, option (b)) : non publié ailleurs que dans le message de `2c1188e`. La lettre « une table unique pour tous les assurés » a été lue sur le fac-similé, p. 1, art. 1er, 1°.
-- **Arrêts et reprises, à porter au corps de la PR** :
-  - #558 : une reprise de `coder-approfondi`, après C1 d'`audit` et l'avis de `regulatory` ;
-  - corrections de la revue finale : une reprise de `coder`, après M1 majeur d'`audit` ; N1 a été inscrit en limite (`caac5ec`) et versé dans #563 ;
-  - contrôle de `regulatory-approfondi` : arrêté sur consigne du mainteneur.
-- **#552 et #519** : le critère mesuré est « aucune cellule Nom en Overfull » (33 → 0), sur le journal de la CI de `130f073`, exécution 49613016579. Les 37 Overfull qui restent sur des lignes `\catalogue` viennent des colonnes Entrées et Sortie : ils relèvent de #562.
+- **Contrôle de conformité de `regulatory-approfondi`** (M999 (a), écart (iii)), sur `git diff 5680070 ae831d8 -- tests/controles/table_unique_construite.R README.md` et sur la ligne de `tab:scripts-controle` : `complet`.
+  - Conforme sur le fond à M982, M983 et au classement 7705154931.
+  - Citations exactes, vérifiées sur le fac-similé du JO de 2024 lu en image.
+  - Le septième alinéa de l'art. A132-18 est vérifié dans sa rédaction de 2015 (JO n° 301 du 29/12/2015, texte 35, p. 5). La version en vigueur (arrêté du 14/08/2017) n'est pas versée sous `docs/sources/`.
+  - Aucun texte non conforme ne passe aujourd'hui sur `R/` : 6 occurrences, toutes couvertes.
+  - **Six constats mineurs**, aucun bloquant ni majeur :
+    1. exemption de la graphie « assures » sans accent, hors de la lettre de A132-18-1 ;
+    2. espaces Unicode non lus par `\s` ;
+    3. `stop` et `refuser` écartés sur leur seul nom ;
+    4. garde de `hors` reconnue par la seule syntaxe ;
+    5. « ou cette table avant marge » absent du README et de la documentation ;
+    6. cas « table unique 2024 » absent des Limites.
+  - Les cas adverses ont été exécutés sous `C` et `C.UTF-8`. Les scripts sont dans le bloc-notes du conteneur et disparaissent avec lui. Le rapport complet est repris dans la rubrique 3 et au corps de la PR.
+- **PDF** : `a64eabc`, repris de l'artefact de la CI (exécution 49636178989, sur `05f42ff`) ; 0 erreur, 75 Overfull.
+- **Corps de la PR #561 complété** (écart (i)) : résultats modifiés, avancement, escalades et reprises, `/code-review`, #562 et #563, contrôle de `regulatory-approfondi`, bilan du journal. `bash .claude/outils/controle_bilan_journal.sh 561` rend le statut 0 (« Bilan du journal present (PR #561) : corps de la PR. »).
+- La branche assignée à la session cloud (`claude/bold-cannon-oqwuvy`) n'existait plus sur le dépôt.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #564** (correctif rapide `claude:`, M999 (c)).
-- Décisions prises le 15/12/2026 et consignées dans `ae831d8` : M989 à M999. Prochain numéro libre : M1000.
-- Aucune issue proposée en attente : #562 et #563 sont créées (M998).
+- **Fusion de la PR #564.**
+- **Constat 1 de `regulatory-approfondi`** : la classe `assur[eE\x{e9}\x{c9}]s` (`tests/controles/table_unique_construite.R:121`) exempte aussi « pour tous les assures » sans accent.
+  - Cette forme n'est ni la lettre de A132-18-1, ni celle du classement 7705154931, et aucun témoin ne la couvre.
+  - `README.md:46` et `doc_outil_tables.tex:5776-5779` l'affirment, en la rattachant à l'avis de `regulatory`.
+  - Options :
+    - (a), recommandée : réduire la classe à `[\x{e9}\x{c9}]`, ajouter un témoin « assures » relevé et retirer la mention ;
+    - (b) : garder la forme sans accent, en motivant la décision, avec un témoin.
+- **Issue proposée par `regulatory-approfondi`, non créée.**
+  - Titre : « tests : contrôle table_unique_construite.R — exemption « assures » sans accent, espaces Unicode, garde de stop()/refuser(), Limites (« table unique 2024 », avant marge) ».
+  - Libellés : `bug`, `needs-triage`.
+  - Corps : les cinq points des constats 1 à 6 ci-dessus. Critères : un témoin muté par point retenu, sortie sur `R/` inchangée, aucun résultat du moteur changé.
+- **Question** : faut-il verser sous `docs/sources/` la version en vigueur de A132-18 (LEGIARTI000035514715, JO n° 208 du 06/09/2017, texte 8) ?
+- Prochain numéro de décision libre : M1000.
 
 ## 4. Renvois
 
-- **PR #561** (brouillon), **PR #560** (fusionnée en `725ac09`), **PR #564** (ouverte).
+- **PR #561** (brouillon), **PR #564** (ouverte), **PR #560** (fusionnée en `725ac09`) ; issues **#562** et **#563**.
 - **Plan et fin de branche** : `docs/feuille-de-route.md`, § 1.65 (bloc « Fin de branche de B62 »), § 3, § 4 (M989 à M999).
 - **Commits** :
 
@@ -73,10 +74,12 @@ Aucun travail non commité. Points qui ne sont écrits qu'ici :
   | (5) documentation | `0ad2833`, `aaf94ed`, `f80c631`, `130f073` |
   | corrections de la revue finale | `caac5ec`, `c4c3079`, `05f42ff` |
   | consignation de fin | `ae831d8` |
+  | PDF | `a64eabc` |
 
-- **Bilan du journal des agents**, relevé avant ce handoff. Commande : `bash .claude/outils/bilan_journal.sh --depuis 2026-12-15T10:01:47Z`. Sortie :
+- **Bilan du journal des agents**, relevé après le contrôle de `regulatory-approfondi` (aussi collé au corps de la PR) :
 
   ```
+  $ bash .claude/outils/bilan_journal.sh --depuis 2026-12-15T10:01:47Z
   agent                    modele(s) servi(s)               n reprises  appels    ctx moyen      ctx max duree moy
   actuary-approfondi       claude-opus-5-5                  2        2     152       191036       248000    12590s
   architect-approfondi     claude-opus-5-5                  2        1     140       220396       254338     4282s
@@ -86,14 +89,13 @@ Aucun travail non commité. Points qui ne sont écrits qu'ici :
   docwriter                claude-opus-5-5                  2        2     101       155845       219149     1044s
   general-purpose          claude-opus-5-5                  1        0      40       237296       237296      414s
   regulatory               claude-opus-5-5                  1        0      21        59784        59784      211s
+  regulatory-approfondi    claude-opus-5-5                  1        0      55       134215       134215      408s
   periode : lignes datees a partir de 2026-12-15T10:01:47Z (UTC) ; lignes sans date exclues : 0
-  evenements SubagentStop sans transcript au moment du hook (hors tableau) : 27
+  evenements SubagentStop sans transcript au moment du hook (hors tableau) : 29
   ```
-
-  Le `regulatory-approfondi` arrêté n'y figure pas. Le `general-purpose` est `/code-review` de la revue finale. Ce bilan est à coller au corps de la PR #561 : le journal disparaît avec le conteneur.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `regulatory-approfondi` pour le point 1 de la rubrique 1. Si un constat demande une correction : circuit 2 réduit (`coder` → `audit`, puis contrôle de conformité), et une nouvelle revue sur le diff de cette correction.
-- La session seule pour les points 2 à 5. Lancer les batteries sous `LC_ALL=C.UTF-8`. Donner à chaque agent un sous-dossier propre du bloc-notes (règle de la PR #564).
+- La session seule pour la fusion de `main`, le handoff et la sortie du brouillon. Lancer les batteries sous `LC_ALL=C.UTF-8` après la fusion de `main`.
+- Si le mainteneur retient l'option (a) dans B62 : `coder` → `audit` sur le diff → `regulatory` (contrôle de conformité), puis `docwriter` pour le README et la documentation. Chaque agent travaille dans un sous-dossier propre du bloc-notes (PR #564).
 - Fable : 0/3 consommé pour B62.
