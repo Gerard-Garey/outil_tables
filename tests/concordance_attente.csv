@@ -1,1 +1,6 @@
 type,nom,issue,motif
+entree,fonctions-validation:STATUT_ORDRE_FINALE,#557,statuts E2.20 des colonnes etat_superieure et etat_inferieure de la nature finale (texte F0) : docwriter en fin de branche (règle 9)
+entree,fonctions-validation:STATUT_ORDRE_FINALE_AVANT_MARGE,#557,statuts E2.20 des colonnes etat_superieure et etat_inferieure de la nature finale sous la marge (texte F1) : docwriter en fin de branche (règle 9)
+entree,fonctions-validation:STATUT_ORDRE_FINALE_PAR_SEXE,#557,statuts E2.20 des colonnes etat_superieure et etat_inferieure de la nature finale sous une table unique (texte F2) : docwriter en fin de branche (règle 9)
+entree,fonctions-validation:STATUT_ORDRE_UNIQUE,#557,statuts E2.20 des colonnes etat_superieure et etat_inferieure de la nature unique (texte U0) : docwriter en fin de branche (règle 9)
+entree,fonctions-validation:STATUT_ORDRE_UNIQUE_AVANT_MARGE,#557,statuts E2.20 des colonnes etat_superieure et etat_inferieure de la nature unique sous la marge (texte U1) : docwriter en fin de branche (règle 9)

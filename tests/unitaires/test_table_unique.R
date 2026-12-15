@@ -680,6 +680,19 @@ H5_DIFFERENCES <- paste("en zone fermée des tables finales par sexe, des diffé
                         "part implicite des hommes et la fin de table du sexe dont ω est le plus petit ; aucun verdict")
 H3_REGULARITE <- paste("S_z non évalué sur la table de nature unique : les sauts en ω, et à l'âge de fin de table du sexe",
                        "dont ω est le plus petit, y domineraient")
+# Statuts des colonnes etat_superieure et etat_inferieure de ordre_segments
+# sous une table unique sans marge (#557 ; textes F2 et U0 de la
+# spécification d'actuary-approfondi, étape (0′) de B62, mot pour mot).
+F2_557 <- sprintf(paste("état de l'âge (estimee, remplacee, extrapolee, fin_de_table) dans la table finale du sexe, pour",
+                        "le segment de la modalité de la colonne %s, lu âge par âge dans la colonne etat des tables",
+                        "finales par sexe (recalculées depuis les étapes) ; NA sur les lignes des natures construite et",
+                        "reference"), c("superieure", "inferieure"))
+U0_557 <- sprintf(paste("état de l'âge (estimee, remplacee, extrapolee, fin_de_table) dans la table unique construite par",
+                        "l'outil (x$table), pour le segment de la modalité de la colonne %s, lu âge par âge dans sa",
+                        "colonne etat (règle de l'état : statut de la colonne etat de nature unique, table ages) ; lignes",
+                        "présentes seulement pour un ordre déclaré sur la variable segment (ordre déclaré sur sexe :",
+                        "ligne de synthèse sans_objet, aucune ligne) ; NA sur les lignes des natures construite et",
+                        "reference"), c("superieure", "inferieure"))
 statut_de <- function(cr, table, grandeur, nature) {
   st <- cr$parametres$statuts
   st$statut[st$table == table & st$grandeur == grandeur & st$nature == nature]
@@ -703,12 +716,14 @@ fin_de <- function(l) do.call(rbind, lapply(names(l), function(k) {
              etat = c(rep("estimee", length(l[[k]]) - 1L), "fin_de_table"), stringsAsFactors = FALSE)
 }))
 
-verifier("TU10 (P) voie A, nature unique (ADR 0022, points 7.1 à 7.3) : séries recopiées de x$table (qx et etat identical()), étendue 40 à 115, après la nature finale ; aucune ligne de régularité de nature unique ; parametres$tables : construite, finale, unique, noms (h1) mot pour mot ; statuts = STATUTS_COHERENCE_REGULARITE, puis ceux de la nature finale avec le statut d'etat (h2), puis STATUTS_UNIQUE_COHERENCE (etat (h2), différences premières, S_z (h3) mot pour mot ; textes visés par actuary) ; ordre sur sexe : synthèse sans_objet sur la nature unique ; décomptes unique_* ; aucun avertissement de l'étape ; rapport figé : nom de la nature unique restitué (valeurs calculées à la main ; mutation : nature unique non évaluée)", {
+verifier("TU10 (P) voie A, nature unique (ADR 0022, points 7.1 à 7.3) : séries recopiées de x$table (qx et etat identical()), étendue 40 à 115, après la nature finale ; aucune ligne de régularité de nature unique ; parametres$tables : construite, finale, unique, noms (h1) mot pour mot ; statuts = STATUTS_COHERENCE_REGULARITE, puis ceux de la nature finale avec le statut d'etat (h2) et ceux d'etat_superieure et d'etat_inferieure (F2, #557), puis STATUTS_UNIQUE_COHERENCE (etat (h2), etat_superieure et etat_inferieure (U0, #557), différences premières, S_z (h3) mot pour mot ; textes visés par actuary) ; ordre sur sexe : synthèse sans_objet sur la nature unique ; décomptes unique_* ; aucun avertissement de l'étape ; rapport figé : nom de la nature unique restitué (valeurs calculées à la main ; mutation : nature unique non évaluée)", {
   cr <- XC$etapes$coherence_regularite
   a <- cr$resultat$ages; u <- a$nature == "unique"
   syn <- cr$resultat$ordre_segments_synthese
   sf <- tablexp:::STATUTS_FINALE_COHERENCE
   sf$statut[sf$table == "ages" & sf$grandeur == "etat"] <- tablexp:::texte_moteur(H2_FINALE)
+  sf$statut[sf$table == "ordre_segments" & sf$grandeur %in% c("etat_superieure", "etat_inferieure")] <-
+    tablexp:::texte_moteur(F2_557)
   tous(list(series = identical(a$qx[u], XC$table$valeurs$qx) && identical(a$etat[u], XC$table$valeurs$etat) &&
               identical(a$age[u], 40:115) && identical(unique(a$nature), c("construite", "finale", "unique")) &&
               all(a$segment[u] == "sans segmentation"),
@@ -720,6 +735,10 @@ verifier("TU10 (P) voie A, nature unique (ADR 0022, points 7.1 à 7.3) : séries
                                                              tablexp:::STATUTS_UNIQUE_COHERENCE)) &&
               identical(statut_de(cr, "ages", "etat", "finale"), H2_FINALE) &&
               identical(statut_de(cr, "ages", "etat", "unique"), H2_UNIQUE) &&
+              identical(statut_de(cr, "ordre_segments", "etat_superieure", "finale"), F2_557[1L]) &&
+              identical(statut_de(cr, "ordre_segments", "etat_inferieure", "finale"), F2_557[2L]) &&
+              identical(statut_de(cr, "ordre_segments", "etat_superieure", "unique"), U0_557[1L]) &&
+              identical(statut_de(cr, "ordre_segments", "etat_inferieure", "unique"), U0_557[2L]) &&
               identical(statut_de(cr, "ages", "differences_croissantes", "unique"), H5_DIFFERENCES) &&
               identical(statut_de(cr, "regularite", "regularite", "unique"), H3_REGULARITE),
             sexe = identical(syn$etat[syn$nature == "unique"], "sans_objet") &&
@@ -824,6 +843,55 @@ verifier("TU10 (P) II.1 sous combinaison_qx (F (d), ADR 0022, point 7.3) : la na
               identical(su$ages_examines[2L], 51L) &&
               identical(unique(xs$etapes$coherence_regularite$resultat$ages$segment[
                 xs$etapes$coherence_regularite$resultat$ages$nature == "unique"]), c("segment = a", "segment = b"))))
+})
+
+# Témoins W1 et W2 de #557 (spécification d'actuary-approfondi, étape (0′) de
+# B62) : construction segmentée (sexe, segment) avec fermeture par segment,
+# table unique par segment, ordre déclaré sur sexe (H > F) et sur segment
+# (a > b) ; W2 : même plan sous une marge par segment (échelle intensite,
+# facteur 0,9 pour a et b).
+COH_S557 <- modifier(COH, ordre_variable = c("sexe", "segment"), ordre_superieur = c("H", "a"),
+                     ordre_inferieur = c("F", "b"))
+P_W1 <- plan_u(TS(83), fermeture = FS, segmentation = c("sexe", "segment"), coherence = COH_S557)
+P_W2 <- local({
+  p <- P_W1
+  p$etapes$marge <- list(echelle = "intensite", cle_sexe = character(0), cle_segment = c("a", "b"), facteur = c(0.9, 0.9),
+                         provenance_facteur = c("abattement déclaré", "abattement déclaré"), taux_techniques = c(0, 0.02),
+                         convention_paiement = "a_echoir")
+  p$etapes <- p$etapes[c(setdiff(names(p$etapes), c("marge", "coherence_regularite")), "marge", "coherence_regularite")]
+  p
+})
+XW1 <- construire(P_W1, JEU_S, ROLES_S)
+XW2 <- construire(P_W2, JEU_S, ROLES_S)
+# Lignes de nature unique de ordre_segments, états de x$table au segment et à
+# l'âge, statuts etat_superieure et etat_inferieure d'une nature.
+os_u <- function(x) { d <- x$etapes$coherence_regularite$resultat$ordre_segments; d[d$nature == "unique", ] }
+etat_tu <- function(x, s, a) x$table$valeurs$etat[match(paste(s, a), paste(x$table$valeurs$segment, x$table$valeurs$age))]
+st_os <- function(x, nat) c(statut_de(x$etapes$coherence_regularite, "ordre_segments", "etat_superieure", nat),
+                            statut_de(x$etapes$coherence_regularite, "ordre_segments", "etat_inferieure", nat))
+verifier("TU10 (P) W1 (#557) : construction segmentée (sexe, segment) avec fermeture et table unique, ordre sur segment a > b : 69 lignes de nature unique dans ordre_segments, etat_superieure et etat_inferieure égaux, âge par âge, à la colonne etat de x$table aux segments a et b ; au moins deux états distincts sur chaque colonne ; statuts etat_superieure et etat_inferieure de nature unique = U0, de nature finale = F2 (littéraux) (valeurs mesurées ; mutations : F0 sous la table unique ; variante « avant marge » sans marge)", {
+  du <- os_u(XW1)
+  tous(list(lignes = identical(nrow(du), 69L) && all(du$variable == "segment"),
+            etats = identical(du$etat_superieure, etat_tu(XW1, "a", du$age)) &&
+              identical(du$etat_inferieure, etat_tu(XW1, "b", du$age)),
+            melanges = length(unique(du$etat_superieure)) >= 2L && length(unique(du$etat_inferieure)) >= 2L,
+            u0 = identical(st_os(XW1, "unique"), U0_557),
+            f2 = identical(st_os(XW1, "finale"), F2_557)))
+})
+verifier("TU10 (P) W2 (#557) : même plan sous une marge par segment : lignes de nature unique de ordre_segments identical() à celles de W1, etat_superieure et etat_inferieure égaux à la colonne etat de x$table après marge aux segments a et b ; statuts etat_superieure et etat_inferieure de nature unique = U1, de nature finale = F2 (littéraux) (valeurs mesurées ; mutations : U0 sous la marge ; F1 sous la table unique)", {
+  du <- os_u(XW2)
+  U1 <- sprintf(paste("état de l'âge (estimee, remplacee, extrapolee, fin_de_table) dans la table unique construite par",
+                      "l'outil avant marge, pour le segment de la modalité de la colonne %s, lu âge par âge dans sa",
+                      "colonne etat (x$table est la table après marge ; la marge ne change que qx et intensite, la",
+                      "colonne etat est identique dans les deux tables ; règle de l'état : statut de la colonne etat",
+                      "de nature unique, table ages) ; lignes présentes seulement pour un ordre déclaré sur la variable",
+                      "segment (ordre déclaré sur sexe : ligne de synthèse sans_objet, aucune ligne) ; NA sur les",
+                      "lignes des natures construite et reference"), c("superieure", "inferieure"))
+  tous(list(lignes = identical(du, os_u(XW1)),
+            etats = identical(du$etat_superieure, etat_tu(XW2, "a", du$age)) &&
+              identical(du$etat_inferieure, etat_tu(XW2, "b", du$age)),
+            u1 = identical(st_os(XW2, "unique"), U1),
+            f2 = identical(st_os(XW2, "finale"), F2_557)))
 })
 
 # --- H. Voie B : population regroupée, structure par sexe (#491 ; ADR 0022, points 2.2, 2.4, 5.2, 5.3, 6.4 (E-3), 8.2
