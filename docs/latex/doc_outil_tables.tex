@@ -5687,24 +5687,35 @@ code d'usage (\code{best\_estimate}, \code{tarification},
 \code{R/donnees.R}, qui porte la liste fermée \code{USAGES\_DECLARES} et
 les prédicats \code{usage\_comprend\_best\_estimate()} et
 \code{usage\_comprend\_tarification()} que les modules appellent
-(section~\ref{sec:fiche}~; section~\ref{sec:marge})~: fichiers lus par
+(section~\ref{sec:fiche}~; section~\ref{sec:marge})~: la liste des
+codes est lue dans \code{R/donnees.R}, jamais recopiée dans le script
+(issue~\#558)~: affectation de premier niveau de \code{USAGES\_DECLARES}
+(en \code{<-} ou en \code{=}), unique, dont la valeur est un appel de
+\code{c()} à chaînes constantes, sinon écart (liste introuvable, en
+double ou non littérale)~; fichiers lus par
 \code{parse()}, en UTF-8 quelle que soit la locale, sans charger
 \code{tablexp}~; seules les chaînes constantes du code sont relevées
 (jamais un commentaire), en guillemets doubles, simples ou chaîne brute, et
-l'une d'elles est un écart si sa valeur est exactement l'un des trois
-codes~; aucune exception~; un dossier où aucun fichier n'est lu est un
-écart. \textbf{Limites}, écrites dans l'en-tête du script~: un code
+l'une d'elles est un écart si sa valeur est exactement l'un des codes
+lus (trois sur le code de cette version)~; aucune exception~; un dossier
+où aucun fichier n'est lu est un écart. \textbf{Limites}, écrites dans l'en-tête du script~: un code
 construit à l'exécution, lu dans une variable ou une constante, écrit
 comme nom d'argument ou d'élément (\code{switch(u, best\_estimate = 1)},
 \code{c(tarification = \ldots)}), une chaîne qui contient un code parmi
 d'autres (dont l'identifiant d'avertissement
 \code{marge\_usage\_}\allowbreak\code{best\_estimate}, qui n'est pas un
-code d'usage) et les fichiers hors de \code{R/} lui échappent. Appelé
+code d'usage) et les fichiers hors de \code{R/} lui échappent~;
+\code{USAGES\_DECLARES} affectée en \code{->}, en \code{<{}<-} ou par
+\code{assign()} n'est pas lue (écart~: liste introuvable). Appelé
 par la batterie unitaire (\code{test\_controles\_depot\_code.R}), avec
 témoins (littéral de chacun des trois codes et de chaque forme de
 chaîne, témoin positif, contrôle vide, dossier absent, fichier qui ne
-s'analyse pas, locale~C)~; pas d'étape propre de la CI & ADR 0024,
-point~6.2~; issues~\#530 et~\#554 \\
+s'analyse pas, locale~C, sortie sur \code{R/} identique sous
+\code{LC\_ALL=C} et \code{LC\_ALL=C.UTF-8}~; code ajouté à la liste et
+écrit hors de \code{R/donnees.R}, relevé~; liste affectée en \code{=},
+lue~; liste introuvable, faute de fichier ou d'affectation de premier
+niveau, en double ou non littérale, quatre échecs nommés)~; pas d'étape
+propre de la CI & ADR 0024, point~6.2~; issues~\#530, \#554 et~\#558 \\
 \code{table\_unique\_}\newline\code{construite.R} & règle~A2~: dans
 \code{R/}, tout texte restitué qui désigne la table unique rendue la
 nomme «~table unique construite par l'outil~»
@@ -5712,20 +5723,47 @@ nomme «~table unique construite par l'outil~»
 restitués~»)~: fichiers lus par \code{parse()}, en UTF-8 quelle que
 soit la locale, sans charger \code{tablexp}~; chaînes constantes du code
 évaluées (jamais un commentaire) et regroupées par appel, les morceaux
-d'un \code{paste()} joints par une espace, ceux d'un \code{paste0()}
-sans séparateur, de sorte qu'un texte coupé entre deux chaînes est lu
-entier~; espaces insécables U+00A0 et U+202F lues comme des espaces~;
-est une occurrence «~table unique~», «~tables uniques~» ou «~table(s)
-unique(s)~», en toute casse, sauf suivie de «~construite(s) par
-l'outil~», de «~2024~» ou de «~pour tous~» (lettre de l'article
-A132-18-1)~; hors champ, écartées mécaniquement (décision M983)~: les
-chaînes placées sous un appel à \code{refuser()}, \code{stop()} ou
-\code{hors}, auxiliaire local des invariants, à toute profondeur, ou à
-un relais de \code{refuser()} déclaré au script (\code{refus\_plan},
-auxiliaire local de \code{valider\_plan()}), et celles de \code{PARAMETRES\_ETAPES}~;
-garde des relais~: un relais appelé doit être défini comme une fonction
-dont le corps est un appel de \code{refuser()} (corps nu ou dernière
-instruction d'un bloc), sinon écart~; exceptions motivées dans
+d'un \code{paste()} joints par la valeur de son argument \code{sep}, une
+espace par défaut, ceux d'un \code{paste0()} sans séparateur, un argument
+nommé autre que \code{sep}, \code{collapse} et \code{recycle0} étant un
+morceau, comme dans R (issue~\#558), de sorte qu'un texte coupé entre deux
+chaînes est lu entier~; espaces insécables U+00A0 et U+202F lues comme des
+espaces~; est une occurrence «~table unique~», «~tables uniques~» ou
+«~table(s) unique(s)~», en toute casse, entre deux frontières de mot (ni
+lettre, accents compris, ni chiffre, ni souligné, de part et d'autre,
+sous \code{LC\_ALL=C} comme sous \code{C.UTF-8}~: «~portable unique~»,
+«~étable unique~» ne sont pas relevées~; issue~\#558), sauf suivie de
+«~construite(s) par l'outil~», de «~2024~» (Table unique 2024) ou de
+«~pour tous les assurés~», lettre de l'article A132-18-1 (avis de
+\code{regulatory}, issue~\#558~; graphie sans accent «~assures~»
+comprise), chacune suivie d'une frontière de mot («~l'outillage~»,
+«~20245~» relevés~; «~2024-bis~» admis, le tiret n'étant pas une
+lettre)~; hors champ, écartées mécaniquement (décision M983)~: les
+chaînes placées, à toute profondeur, sous un appel à \code{refuser()} ou
+\code{stop()} (préfixe \code{base::} admis), à \code{hors} qui se résout
+sur un auxiliaire d'erreur de programmation (auxiliaires locaux des
+invariants de \code{controler\_table\_finale()} et de
+\code{controler\_table\_apres\_marge()}), ou à un relais de
+\code{refuser()} déclaré au script (\code{refus\_plan}, auxiliaire local
+de \code{valider\_plan()}), et celles de l'affectation de premier niveau,
+en \code{<-} ou en \code{=}, de \code{PARAMETRES\_ETAPES}~; garde
+(issue~\#558)~: est un auxiliaire de refus (relais, \code{hors}) une
+fonction dont le corps est un seul appel, nu ou seul dans un bloc
+\code{\{ \}}, de \code{refuser()} (relais), de \code{stop()} ou de
+\code{refuser()} (\code{hors})~; une fonction appelée qui n'est pas un
+symbole (fonction entre parenthèses ou rendue par un appel) n'en fait pas
+un, et n'arrête pas le contrôle~; un relais appelé doit être défini en
+auxiliaire de refus à chacune de ses définitions, sinon écart~; un appel
+à \code{hors} se résout par la portée lexicale~: liaisons de \code{hors}
+(affectation en \code{<-} ou en \code{=}, de toute valeur, ou argument
+formel) de la fonction englobante la plus proche qui en contient, sinon
+du premier niveau de tout le dossier~; ses chaînes ne sont écartées que
+si ces liaisons existent et sont toutes des définitions d'auxiliaires de
+refus, de sorte qu'une liaison locale qui n'est pas une expression de
+fonction (\code{hors <- identity}) ou un argument formel \code{hors}
+masque le \code{hors} garde englobant~; sinon elles sont lues (le
+\code{hors} local de \code{R/validation.R}, fonction de probabilité,
+n'écarte rien)~; exceptions motivées dans
 \code{table\_unique\_admises.csv} (fichier, fonction, extrait, classe,
 motif, décision~: six lignes, une désignation de la configuration du
 plan, le renvoi à la règle de l'article A132-18, la mention de la
@@ -5734,18 +5772,37 @@ variable avant d'être transmis à \code{refuser()}, M983)~; une exception
 sans occurrence couverte, en double, ou sans extrait, motif ou décision
 est un écart, de même qu'un dossier où aucun fichier n'est lu. \textbf{Limites},
 écrites dans l'en-tête du script~: un texte construit à l'exécution à
-partir de variables ou réparti entre deux appels imbriqués, un message de
-refus formé hors de l'appel à \code{refuser()} (il entre au CSV), une
+partir de variables ou réparti entre deux appels imbriqués, un
+\code{paste()} dont l'argument \code{sep} n'est pas une chaîne constante
+(morceaux joints par une espace), un message de refus formé hors de
+l'appel à \code{refuser()} ou transmis par un auxiliaire absent du script
+(il entre au CSV), un relais déclaré qui n'est plus appelé (non signalé,
+il n'écarte rien), une affectation écrite en \code{->}, en \code{<{}<-} ou
+par \code{assign()} (lue ni comme une définition de \code{hors} ni comme
+celle de \code{PARAMETRES\_ETAPES}), une variable de boucle \code{for}
+(\code{hors in \ldots}, non lue comme une liaison de \code{hors}), une
 exception dont l'extrait contient une espace insécable, et les fichiers
-hors de \code{R/} lui échappent~; deux chaînes voisines d'un même appel
+hors de \code{R/} lui échappent~; un texte qui appellerait la table
+rendue «~table unique pour tous les assurés~» resterait exempté, cette
+lettre, celle de l'article A132-18-1, n'étant pas distinctive (avis de
+\code{regulatory}, issue~\#558)~; deux chaînes voisines d'un même appel
 sans lien sont concaténées (faux positif possible). Appelé par la
 batterie unitaire (\code{test\_controles\_depot\_code.R}), avec témoins
 (dix formes mutées, dont le pluriel, la casse, les deux espaces
 insécables et la coupure dans \code{paste()} et \code{paste0()}, sous
-les deux valeurs de \code{GITHUB\_ACTIONS}~; témoin positif~; garde des
-relais~; exceptions~; contrôle vide, dossier absent, fichier qui ne
+les deux valeurs de \code{GITHUB\_ACTIONS}~; témoin positif~; sortie sur
+\code{R/} identique sous \code{LC\_ALL=C} et \code{LC\_ALL=C.UTF-8}~;
+garde des relais, cinq définitions refusées et une admise~; fonctions
+appelées qui ne sont pas des symboles~; garde de \code{hors}, six
+résolutions relevées, dont la portée la plus proche, un témoin positif
+et deux masquages~; séparateur de \code{paste()}, trois cas relevés et
+un admis~; affectation de premier niveau en \code{=}, trois cas~;
+frontière de mot à gauche, sous \code{LC\_ALL=C} et \code{C.UTF-8}, et
+ponctuation~; exemptions, huit cas, trois admis et cinq relevés, sous
+les deux locales~; composition des statuts de l'issue~\#557, trois
+cas~; exceptions~; contrôle vide, dossier absent, fichier qui ne
 s'analyse pas, locale~C)~; pas d'étape propre de la CI & ADR 0022,
-point~4.1~; M982, M983~; issue~\#549 \\
+point~4.1~; M982, M983~; issues~\#549 et~\#558 \\
 \code{decodage\_chemin\_}\newline\code{script.R} & tout chemin de script
 lu dans l'argument \code{-{}-file=} de \code{Rscript} est décodé de
 \code{\textasciitilde{}+\textasciitilde{}}~: le lanceur de R y remplace
