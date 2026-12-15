@@ -13,7 +13,7 @@ HARNAIS <- file.path(RACINE, "tests", "harnais.R")
 temoin <- function(corps, env = character(0)) {
   f <- tempfile("temoin_harnais_", fileext = ".R")
   on.exit(unlink(f))
-  writeLines(c(sprintf("source(%s)", deparse(HARNAIS)), corps), f)
+  writeLines(enc2utf8(c(sprintf("source(%s)", deparse(HARNAIS)), corps)), f, useBytes = TRUE)
   executer_rscript(f, env = env)
 }
 ligne_bilan <- function(r) grep("^Bilan : ", r$sortie, value = TRUE)
@@ -100,7 +100,7 @@ verifier("témoin : fin de script sans bilan() -> code non nul", r$statut != 0L)
 LANCEUR <- file.path(RACINE, "tests", "test_unitaires.R")
 dossier_temoin <- function(fichiers) {
   d <- tempfile("unitaires_temoin_"); dir.create(d)
-  for (n in names(fichiers)) writeLines(fichiers[[n]], file.path(d, n))
+  for (n in names(fichiers)) writeLines(enc2utf8(fichiers[[n]]), file.path(d, n), useBytes = TRUE)
   d
 }
 for (cas in list(

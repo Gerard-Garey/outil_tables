@@ -444,10 +444,10 @@ arbre_graines <- function(fichiers, admises = character(0), csv = TRUE) {
   for (n in names(fichiers)) {
     p <- file.path(d, n)
     dir.create(dirname(p), recursive = TRUE, showWarnings = FALSE)
-    writeLines(fichiers[[n]], p)
+    writeLines(enc2utf8(fichiers[[n]]), p, useBytes = TRUE)
   }
-  if (csv) writeLines(c("valeur,etendue,classe,fichiers,motif,decision", admises),
-                      file.path(d, "tests", "controles", "graines_admises.csv"))
+  if (csv) writeLines(enc2utf8(c("valeur,etendue,classe,fichiers,motif,decision", admises)),
+                      file.path(d, "tests", "controles", "graines_admises.csv"), useBytes = TRUE)
   d
 }
 graines <- function(fichiers, admises = character(0), csv = TRUE) {
@@ -464,6 +464,33 @@ d <- arbre_graines(list("tests/a.R" = "x <- 1"), csv = FALSE)
 verifier("graines : témoin « liste blanche introuvable » sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
          annotation_ci("graines.R", shQuote(d), "--sans-heritage"))
 unlink(d, recursive = TRUE)
+
+# arbre_graines() sous LC_ALL=C (#559) : fichiers et CSV écrits en octets
+# UTF-8, comme modules_temoins() (4a239ce). Le sous-processus redéfinit
+# arbre_graines() par son texte (script ASCII), construit des chaînes marquées
+# UTF-8 par intToUtf8(), le script restant entièrement ASCII, et
+# compare les octets écrits à des octets attendus écrits en dur ;
+# avant, writeLines() écrivait « <U+00E9> » à la place de l'accent (mesuré,
+# R 4.3.3).
+verifier("graines : arbre_graines() écrit, sous LC_ALL=C, les fichiers et le CSV non ASCII en octets UTF-8 (#559)", {
+  f <- tempfile(fileext = ".R")
+  writeLines(c("arbre_graines <-", deparse(arbre_graines),
+               'e_ <- intToUtf8(0xe9)',
+               'l_ <- c(paste0("x <- \\"", e_, "\\""), paste0("# ", intToUtf8(c(0x65e5, 0x672c))))',
+               'h_ <- "valeur,etendue,classe,fichiers,motif,decision"',
+               'a_ <- paste0("1,1,a,\\"tests/a.R\\",motif du t", e_, "moin,d", e_, "cision")',
+               'd_ <- arbre_graines(list("tests/a.R" = l_), admises = a_)',
+               'oct_ <- function(p) readBin(p, "raw", 1e4)',
+               'e2_ <- as.raw(c(0xc3, 0xa9))',
+               'cat("UTF8", l10n_info()[["UTF-8"]], Encoding(e_), "\\n")',
+               'cat("FICHIER", identical(oct_(file.path(d_, "tests", "a.R")),',
+               '  c(charToRaw("x <- \\""), e2_, charToRaw("\\"\\n# "), as.raw(c(0xe6, 0x97, 0xa5, 0xe6, 0x9c, 0xac, 0x0a)))), "\\n")',
+               'cat("CSV", identical(oct_(file.path(d_, "tests", "controles", "graines_admises.csv")),',
+               '  c(charToRaw(paste0(h_, "\\n1,1,a,\\"tests/a.R\\",motif du t")), e2_, charToRaw("moin,d"), e2_, charToRaw("cision\\n"))), "\\n")'), f)
+  r <- executer_rscript(f, env = "LC_ALL=C")
+  unlink(f)
+  if (identical(r$sortie, c("UTF8 FALSE UTF-8 ", "FICHIER TRUE ", "CSV TRUE "))) TRUE else paste(r$sortie, collapse = " | ")
+})
 
 # graines.R sous LC_ALL=C : même lecture en UTF-8 que messages_refus.R (#213) ;
 # avant, un fichier de tests/, R/ ou inst/ qui n'est pas de l'UTF-8 valide

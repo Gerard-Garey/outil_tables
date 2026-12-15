@@ -1475,14 +1475,14 @@ verifier("ECHELLES_ABSOLUES : (b) 5, échelles valides du côté de la référen
   }))
   if (length(inv)) inv else TRUE
 })
-# Condition de remesure (iii) de #542 (avis d'actuary, commentaire 7677419694
-# de #542 ; ADR 0009, annotation du 13/12/2026, (e)) : l'échelle `*_avant` des
-# trois lignes à `echelle_nulle` suppose |après| du même ordre que |avant|.
-# Pour chaque référence qui contient l'une de ces clés, rapport maximal
-# |après| / |avant| sur les éléments de `*_avant` finie > 0 (S > 0 ; aux
-# éléments S = 0 la comparaison est exacte), `*_apres` étant la colonne soeur
-# de même nom ; au-delà de RAPPORT_REMESURE_MAXIMAL, la règle absolue est à
-# remesurer (mode b59 de tests/mesures/regle_absolue_permutation.R).
+# Condition de remesure (iii) de #542 (avis d'actuary, commentaire 7677419694 de
+# #542 ; ADR 0009, troisième annotation du 13/12/2026, (c)) : l'échelle `*_avant`
+# des trois lignes à `echelle_nulle` suppose |après| du même ordre que |avant|.
+# Pour chaque référence qui contient l'une de ces clés, rapport maximal |après| /
+# |avant| sur les éléments de `*_avant` finie > 0 (S > 0 ; aux éléments S = 0 la
+# comparaison est exacte), `*_apres` étant la colonne soeur de même nom ; au-delà
+# de RAPPORT_REMESURE_MAXIMAL, la règle absolue est à remesurer (mode b59 de
+# tests/mesures/regle_absolue_permutation.R).
 RAPPORT_REMESURE_MAXIMAL <- 10
 # data.frame (plan, cle, chemin, rapport, position) : une ligne par chemin
 # double couvert par une clé à échelle nulle ; `position` : rang (1 = premier
