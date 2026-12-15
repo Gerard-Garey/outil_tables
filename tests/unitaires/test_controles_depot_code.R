@@ -1822,15 +1822,19 @@ unlink(d_, recursive = TRUE)
 # Exemptions suivies d'une frontière de mot, et « pour tous » restreinte à la
 # lettre de l'art. A132-18-1, « pour tous les assurés » (#558 : avis de
 # regulatory, option (b) ; ajout au périmètre, accord du mainteneur du
-# 15/12/2026). Avant : « pour tous » seul, « l'outillage », « 20245 »
-# exemptés (mesuré). Sous LC_ALL=C comme sous C.UTF-8 (MOTIF écrit par
-# échappements PCRE \x{e9}, \x{c9}).
+# 15/12/2026), forme accentuée seule : « assures » sans accent relevé
+# (option (a) du constat 1 du contrôle de conformité de regulatory, décision
+# du mainteneur du 15/12/2026). Avant : « pour tous » seul, « l'outillage »,
+# « 20245 », « assures », « ASSURES » exemptés (mesuré). Sous LC_ALL=C comme
+# sous C.UTF-8 (MOTIF écrit par échappements PCRE \x{e9}, \x{c9}).
 for (loc_ in c("C", "C.UTF-8")) {
   for (cas_ in list(
     list(nom = "« pour tous les assurés annexée »", texte = "la table unique pour tous les assurés annexée", n = 0L),
     list(nom = "« TABLE UNIQUE POUR TOUS LES ASSURÉS »", texte = "TABLE UNIQUE POUR TOUS LES ASSURÉS", n = 0L),
     list(nom = "« 2024-bis » (tiret : frontière)", texte = "la table unique 2024-bis", n = 0L),
     list(nom = "« pour tous les assurées »", texte = "la table unique pour tous les assurées", n = 1L),
+    list(nom = "« pour tous les assures » (sans accent)", texte = "la table unique pour tous les assures", n = 1L),
+    list(nom = "« TABLE UNIQUE POUR TOUS LES ASSURES » (sans accent)", texte = "TABLE UNIQUE POUR TOUS LES ASSURES", n = 1L),
     list(nom = "« pour tous les contrats »", texte = "la table unique pour tous les contrats", n = 1L),
     list(nom = "« pour tous »", texte = "la table unique pour tous", n = 1L),
     list(nom = "« construite par l'outillage »", texte = "la table unique construite par l'outillage", n = 1L),

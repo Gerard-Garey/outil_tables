@@ -28,8 +28,11 @@
 #  frontières de mot : ni lettre, ni chiffre, ni souligné, accents compris, de
 #  part et d'autre, #558) est une occurrence, sauf s'il est suivi de
 #  « construite(s) par l'outil », de « 2024 » (Table unique 2024) ou de
-#  « pour tous les assurés » (lettre de l'art. A132-18-1 ; avis de
-#  regulatory, #558), chacune suivie d'une frontière de mot (#558 :
+#  « pour tous les assurés », forme accentuée seule, en toute casse (lettre
+#  de l'art. A132-18-1, JO n° 276 du 22/11/2024, texte 17, p. 1 ; avis de
+#  regulatory, #558 ; « assures » sans accent relevé : constat 1 du contrôle
+#  de conformité de fin de B62, option (a), décision du mainteneur du
+#  15/12/2026), chacune suivie d'une frontière de mot (#558 :
 #  « l'outillage », « 20245 » relevés ; « 2024-bis » admis, le tiret n'étant
 #  pas une lettre). « assurés » est écrit dans MOTIF par des échappements
 #  PCRE (\x{e9}, \x{c9}), jamais en lettre accentuée : sous LC_ALL=C, le
@@ -118,7 +121,7 @@
 # l'ASCII (« étable unique » relevé, mesuré, R 4.3.3, #558).
 MOTIF <- paste0("(?i)(?<![\\p{L}\\p{N}_])(?>table\\(s\\)\\s+unique\\(s\\)|tables?\\s+uniques?)(?![\\p{L}\\p{N}_])",
                 "(?!\\s+construite(?:s|\\(s\\))?\\s+par\\s+l'outil(?![\\p{L}\\p{N}_]))(?!\\s+2024(?![\\p{L}\\p{N}_]))",
-                "(?!\\s+pour\\s+tous\\s+les\\s+assur[eE\\x{e9}\\x{c9}]s(?![\\p{L}\\p{N}_]))")
+                "(?!\\s+pour\\s+tous\\s+les\\s+assur[\\x{e9}\\x{c9}]s(?![\\p{L}\\p{N}_]))")
 RELAIS_REFUSER <- "refus_plan"
 APPELS_HORS_CHAMP <- c("refuser", "stop", RELAIS_REFUSER)
 # Auxiliaire d'erreur de programmation, écarté s'il se résout sur une
