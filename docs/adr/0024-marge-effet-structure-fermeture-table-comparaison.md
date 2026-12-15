@@ -569,3 +569,15 @@ Réserve de (c) sur `autres` : **levée** — collision inatteignable par `const
 **Effet sur les résultats** : aucun par la présente annotation ; ceux de #540 et #541 sont à `e217e1a`, `8ea868c` et `2ca56f6`.
 
 Issues : #540, #541, #523. Décisions M958, M959, M965.
+
+## Annotation du 15 décembre 2026 — point 6.2 : prédicat `usage_comprend_tarification()` et contrôle permanent des codes d'usage (#554) ; restes (d) de l'annotation du 14/12/2026 soldés (#550, #551)
+
+*Rédigée par `architect-approfondi` (fiche de jugement, M974 ; sans Fable) le 15/12/2026, consignation de fin de `claude/marge-textes` (B61, PR brouillon #555, tête `fdd61f7`), dans l'arbre de travail, sans commit. Rien de ce qui précède n'est réécrit. Sources : messages des commits cités (`git show -s`, *vérifiés*) ; code lu à `fdd61f7` (`grep -n`, *vérifié*) ; conclusions des vérificateurs *rapportées* par la session.*
+
+**(a) Point 6.2 — seam des codes d'usage.** L'écart relevé à l'annotation du 14/12/2026, (b) (`fiche_validite_usage()` lisait le code `"tarification"` hors d'un prédicat de `donnees`, #523), est corrigé par `70ab552` (#554, circuit 3, `EMPREINTE_CODE` seul changé) : un troisième prédicat, **`usage_comprend_tarification()`** (`R/donnees.R:1375`, à côté d'`USAGES_DECLARES`, `:1362`, et d'`usage_comprend_best_estimate()`, `:1368`), est appelé par `fiche_validite_usage()` pour `mention_l111_7` (`R/rapport.R:1397`). Le critère « aucun code d'usage n'est écrit dans `R/fermeture.R` (`grep`) » du point 6.2 est **élargi et devient un contrôle permanent** (A7 de B61, principe 7) : `tests/controles/codes_usage_hors_donnees.R` échoue si un jeton `STR_CONST` de `R/`, hors de `R/donnees.R`, vaut exactement l'un des trois codes ; témoins mutés et positif dans `tests/unitaires/test_controles_depot_code.R`. Limites écrites en en-tête du script (code construit à l'exécution, lu dans une variable, posé comme nom d'argument ou d'élément, jeton `SYMBOL_SUB`). **Réserve** (/code-review, revue finale de B61) : la liste `CODES_USAGE` du script est une copie manuelle d'`USAGES_DECLARES` ; un code ajouté à la liste fermée ne serait pas contrôlé tant que la copie n'est pas mise à jour (issue proposée (a) de la fin de B61, non créée). Le reste du point 6.2 (usage hors de `etapes$marge` et de `x$table`, T5d) et le point 6.5 (b) sont inchangés.
+
+**(b) Restes (d) de l'annotation du 14/12/2026.** Statuts E2.20 de la colonne `etat` sous la marge et des colonnes d'état des lignes `apres_marge` : `27533c6` (#550, textes T1 à T5 d'`actuary-approfondi`, M982, M984) ; titre de la section `etape_coherence_regularite` : `fb6b5d8` (#551 ; ADR 0022, annotation du 15/12/2026, (c)). Points 1.6 et 10.3 appliqués sans autre annotation. Reste ouvert : statuts des colonnes `etat_superieure` et `etat_inferieure` des lignes de nature `unique`, et leur absence sous la nature `finale` (#557, M980, M985 ; après B61).
+
+**Effet sur les résultats** : aucun par la présente annotation ; ceux de #554, #550 et #551 sont à `70ab552`, `27533c6`, `fb6b5d8` et `0368b87`.
+
+Issues : #554, #550, #551, #557 ; #523. Décisions M971, M980, M982, M984, M985. Branche `claude/marge-textes` (B61), PR #555.
