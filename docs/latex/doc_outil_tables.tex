@@ -102,7 +102,16 @@
 % (tests/concordance_doc_moteur.R ; docs/latex/CONVENTIONS.md, section 3.2) :
 % #1 = nom du catalogue (exports, fonctions-<fichier>, roles, recettes...),
 % non imprime ; #2 = nom tel qu'il s'ecrit dans le code, compose comme \code.
-\newcommand{\catalogue}[2]{\code{#2}}
+% Coupure au rendu (issues #552 et #519 ; decision M992) : dans #2, et la
+% seulement, \_ compose le souligne de la fonte (\textunderscore), puis admet
+% une coupure de ligne (\allowbreak) ; le ressort 0pt plus 1fil place avant
+% la coupure laisse en fer a gauche la ligne coupee (pas d'Underfull), et
+% son oppose, place apres, est supprime en debut de ligne si la coupure a
+% lieu, et annule le premier sinon. Ni caractere ajoute, ni cesure
+% (\allowbreak est une penalite), ni marque dans la source : le motif du
+% controle 4 et le controle 6 de tests/concordance_doc_moteur.R sont
+% inchanges.
+\newcommand{\catalogue}[2]{{\def\_{\textunderscore\hspace{0pt plus 1fil}\allowbreak\hspace{0pt plus -1fil}}\code{#2}}}
 
 % Encadre de citation d'un texte qui fait foi : filet vertical bleu en marge.
 \newcommand{\reglement}[2]{%
