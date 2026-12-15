@@ -1,3 +1,1 @@
 type,nom,issue,motif
-entree,fonctions-validation:STATUT_ETAT_FINALE_AVANT_MARGE,#550,statut E2.20 de la colonne etat de la nature finale sous la marge (texte T1) : docwriter en fin de branche (règle 9)
-entree,fonctions-validation:STATUT_ETAT_UNIQUE_AVANT_MARGE,#550,statut E2.20 de la colonne etat de la nature unique sous la marge (texte T3) : docwriter en fin de branche (règle 9)
