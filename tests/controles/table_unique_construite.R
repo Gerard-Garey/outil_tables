@@ -243,7 +243,8 @@ analyser <- function(dossier, exceptions) {
                      vapply(exceptions$extrait, function(e) couverte_par(tx$texte[g], o$debut[k], o$fin[k], e), NA))
         if (length(i)) { exceptions$employee[i] <- TRUE; n_couvertes <- n_couvertes + 1L; next }
         ecarts <- c(ecarts, sprintf("%s:%d : « %s » sans « construite par l'outil », dans %s : « %s » : écrire « table unique construite par l'outil » (règle A2, M982), ou, hors champ, une ligne de table_unique_admises.csv",
-                                    f, tx$ligne[g], octets_bruts(substr(tx$texte[g], o$debut[k], o$fin[k])), tx$fonction[g],
+                                    octets_bruts(f), tx$ligne[g], octets_bruts(substr(tx$texte[g], o$debut[k], o$fin[k])),
+                                    octets_bruts(tx$fonction[g]),
                                     octets_bruts(substr(tx$texte[g], max(1L, o$debut[k] - 40L), o$fin[k] + 40L))))
       }
     }
@@ -256,8 +257,9 @@ analyser <- function(dossier, exceptions) {
                                      else paste("défini autrement que comme un appel de refuser() :", paste(d[d != "relais"], collapse = ", "))))
   }
   for (i in which(!exceptions$employee))
-    ecarts <- c(ecarts, sprintf("exception périmée (aucune occurrence couverte) : %s, %s, « %s »", exceptions$fichier[i],
-                                exceptions$fonction[i], octets_bruts(exceptions$extrait[i])))
+    ecarts <- c(ecarts, sprintf("exception périmée (aucune occurrence couverte) : %s, %s, « %s »",
+                                octets_bruts(exceptions$fichier[i]), octets_bruts(exceptions$fonction[i]),
+                                octets_bruts(exceptions$extrait[i])))
   list(ecarts = ecarts, fichiers = fichiers, occurrences = n_occ, couvertes = n_couvertes)
 }
 

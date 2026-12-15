@@ -1658,5 +1658,18 @@ verifier("table unique construite par l'outil : sous LC_ALL=C, un fichier à cha
          if (r_$statut == 1L && any(grepl("rapport.R:2 :", r_$sortie, fixed = TRUE, useBytes = TRUE)) &&
              !any(grepl("Warning|Avertissement|unable to translate", r_$sortie, useBytes = TRUE))) TRUE
          else paste(r_$sortie, collapse = " | "))
-unlink(c(d_, tu_vide_), recursive = TRUE)
+unlink(d_, recursive = TRUE)
+# Message d'une exception périmée sous LC_ALL=C : la fonction non ASCII (CSV lu en
+# UTF-8, marqué) est écrite en clair (octets UTF-8), non traduite en « <U+00E9> »
+# par sprintf() ; comparaison en octets.
+d_ <- modules_temoins(list(rapport = "x <- 1"))
+e_ <- tu_exceptions_("rapport.R,générer,un extrait,configuration,voie A,décision")
+r_ <- tu_lancer_(d_, "false", e_, env = "LC_ALL=C")
+verifier("table unique construite par l'outil : sous LC_ALL=C, le message d'une exception périmée à fonction non ASCII est écrit en clair (octets UTF-8), sans avertissement",
+         if (r_$statut == 1L &&
+             any(grepl(enc2utf8("exception périmée (aucune occurrence couverte) : rapport.R, générer, "),
+                       r_$sortie, fixed = TRUE, useBytes = TRUE)) &&
+             !any(grepl("<U+|<c3>|Warning|Avertissement|unable to translate", r_$sortie, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(c(d_, e_, tu_vide_), recursive = TRUE)
 rm(tu_exceptions_, tu_vide_, tu_lancer_, tu_annotation_)
