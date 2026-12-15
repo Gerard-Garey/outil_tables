@@ -5702,6 +5702,47 @@ témoins (littéral de chacun des trois codes et de chaque forme de
 chaîne, témoin positif, contrôle vide, dossier absent, fichier qui ne
 s'analyse pas, locale~C)~; pas d'étape propre de la CI & ADR 0024,
 point~6.2~; issues~\#530 et~\#554 \\
+\code{table\_unique\_}\newline\code{construite.R} & règle~A2~: dans
+\code{R/}, tout texte restitué qui désigne la table unique rendue la
+nomme «~table unique construite par l'outil~»
+(section~\ref{sec:table-unique}, «~Nom de la table rendue dans les textes
+restitués~»)~: fichiers lus par \code{parse()}, en UTF-8 quelle que
+soit la locale, sans charger \code{tablexp}~; chaînes constantes du code
+évaluées (jamais un commentaire) et regroupées par appel, les morceaux
+d'un \code{paste()} joints par une espace, ceux d'un \code{paste0()}
+sans séparateur, de sorte qu'un texte coupé entre deux chaînes est lu
+entier~; espaces insécables U+00A0 et U+202F lues comme des espaces~;
+est une occurrence «~table unique~», «~tables uniques~» ou «~table(s)
+unique(s)~», en toute casse, sauf suivie de «~construite(s) par
+l'outil~», de «~2024~» ou de «~pour tous~» (lettre de l'article
+A132-18-1)~; hors champ, écartées mécaniquement (décision M983)~: les
+chaînes placées sous un appel à \code{refuser()}, \code{stop()} ou
+\code{hors}, auxiliaire local des invariants, à toute profondeur, ou à
+un relais de \code{refuser()} déclaré au script (\code{refus\_plan},
+auxiliaire local de \code{valider\_plan()}), et celles de \code{PARAMETRES\_ETAPES}~;
+garde des relais~: un relais appelé doit être défini comme une fonction
+dont le corps est un appel de \code{refuser()} (corps nu ou dernière
+instruction d'un bloc), sinon écart~; exceptions motivées dans
+\code{table\_unique\_admises.csv} (fichier, fonction, extrait, classe,
+motif, décision~: six lignes, une désignation de la configuration du
+plan, le renvoi à la règle de l'article A132-18, la mention de la
+voie~B, décision M808, et trois messages de refus formés dans une
+variable avant d'être transmis à \code{refuser()}, M983)~; une exception
+sans occurrence couverte, en double, ou sans extrait, motif ou décision
+est un écart, de même qu'un dossier où aucun fichier n'est lu. \textbf{Limites},
+écrites dans l'en-tête du script~: un texte construit à l'exécution à
+partir de variables ou réparti entre deux appels imbriqués, un message de
+refus formé hors de l'appel à \code{refuser()} (il entre au CSV), une
+exception dont l'extrait contient une espace insécable, et les fichiers
+hors de \code{R/} lui échappent~; deux chaînes voisines d'un même appel
+sans lien sont concaténées (faux positif possible). Appelé par la
+batterie unitaire (\code{test\_controles\_depot\_code.R}), avec témoins
+(dix formes mutées, dont le pluriel, la casse, les deux espaces
+insécables et la coupure dans \code{paste()} et \code{paste0()}, sous
+les deux valeurs de \code{GITHUB\_ACTIONS}~; témoin positif~; garde des
+relais~; exceptions~; contrôle vide, dossier absent, fichier qui ne
+s'analyse pas, locale~C)~; pas d'étape propre de la CI & ADR 0022,
+point~4.1~; M982, M983~; issue~\#549 \\
 \code{decodage\_chemin\_}\newline\code{script.R} & tout chemin de script
 lu dans l'argument \code{-{}-file=} de \code{Rscript} est décodé de
 \code{\textasciitilde{}+\textasciitilde{}}~: le lanceur de R y remplace
@@ -22356,8 +22397,8 @@ aucune table n'est tronquée en silence.\par}
 \medskip
 {\sloppy\noindent
 \textbf{Restitutions de l'étape} (voie~A~; ADR 0022, point~5.1).
-\code{x\$table} est la table unique (section~\ref{sec:table-finale}),
-transformée par la marge sous l'étape \code{marge} (section~\ref{sec:marge})~;
+\code{x\$table} est la table unique construite par l'outil
+(section~\ref{sec:table-finale}), transformée par la marge sous l'étape \code{marge} (section~\ref{sec:marge})~;
 \code{etapes\$table\_unique} porte~: \textbf{\code{parametres}}~: la voie
 restituée (\code{combinaison}), la grandeur (\code{qx} ou \code{lx}),
 \code{cle\_segment}, \code{poids\_hommes} et sa provenance telle que
@@ -22388,7 +22429,8 @@ segmentation du plan, \code{age}, \code{qx}, \code{etat},
 \code{etat\_construite}), gardée par un test d'identité, qui satisfait la
 condition de \code{regulatory} sur la décision M781 (tables par sexe
 restituées par le rapport figé)~; \code{part\_observee}, \emph{part
-observée} des hommes par âge, aux âges de la table unique, dans les
+observée} des hommes par âge, aux âges de la table unique construite
+par l'outil, dans les
 événements (décomptes exacts) et dans chaque exposition que porte la table
 d'exposition (calcul en flottant), sommée sur les années sous une table
 par année, avec son état (\code{ETATS\_PART\_OBSERVEE}~:
@@ -22449,8 +22491,8 @@ nombre total d'âges où l'arrondi rend $q^U = 0$. Aucun avertissement.\par}
     (décompte exact) et le rapport $A^U_x / A^S_x$, \code{NA} là où
     $A^S_x = 0$ (\code{rapport\_facteurs()}). L'élément global somme $D$,
     $A^U$ et $A^S$ sur les âges retenus, dans l'ordre des âges, et forme
-    leur rapport. \emph{Âges exclus}~: un âge absent de la table unique ou
-    de l'une des tables finales par sexe (état \code{age\_hors\_table}~;
+    leur rapport. \emph{Âges exclus}~: un âge absent de la table unique
+    construite par l'outil ou de l'une des tables finales par sexe (état \code{age\_hors\_table}~;
     par exemple, sans fermeture, un âge de la table d'exposition au-delà
     du dernier âge de la plage), ou un âge où $q = 1$ dans l'une des trois
     tables, quel que soit le sexe exposé (état \code{q\_un}~: intensité
@@ -22477,8 +22519,8 @@ nombre total d'âges où l'arrondi rend $q^U = 0$. Aucun avertissement.\par}
     q^F_x$~: quand $\sigma_x = \pi_x$, le rapport par âge est au plus~1,
     et voisin de~1 aux faibles taux, où $m \approx q$. Il s'écarte de~1
     avec l'écart entre $\sigma_x$ et $\pi_x$~: un rapport supérieur à~1
-    signifie que la table unique attribue au portefeuille observé plus de
-    décès que les tables par sexe. Le rapport global agrège de plus la
+    signifie que la table unique construite par l'outil attribue au
+    portefeuille observé plus de décès que les tables par sexe. Le rapport global agrège de plus la
     répartition de l'exposition par âge.
   \item \textbf{États} (\code{ETATS\_EFFET\_STRUCTURE\_AGE}, dans l'ordre
     de priorité)~: \code{age\_hors\_table}, \code{q\_un} (âges exclus),
@@ -22540,7 +22582,7 @@ nombre total d'âges où l'arrondi rend $q^U = 0$. Aucun avertissement.\par}
     (test~ES13). Sous \code{arrondi = "unite"}, $q^U$ est lu sur les $l^U$
     arrondis et $\pi_x$ sur les $l$ non arrondis~: l'écart à~1 quand $s_x
     = \pi_x$ mesure l'arrondi. Sous \code{combinaison\_qx}, la table unique
-    n'est pas le mélange des survies par sexe et $\pi_x = w$ à tout âge~:
+    construite par l'outil n'est pas le mélange des survies par sexe et $\pi_x = w$ à tout âge~:
     $R_x$ s'écarte de~1 même quand $s_x = w$, et mêle l'effet de la règle
     de combinaison à celui de la structure déclarée~; rien n'est refusé,
     une mention du rapport figé le dit (ci-dessous). \emph{Pourquoi
@@ -23094,7 +23136,8 @@ hommes et de 0,4 pour les femmes.~»~; puis, si l'étape \code{fermeture}
 est au plan (clé lue dans les étapes de l'objet), la mention
 \code{table\_unique\_par\_sexe}, qui dit que les restitutions de l'étape
 \code{fermeture} et la cohérence de nature \code{finale} portent sur les
-tables finales par sexe, et que la zone fermée de la table unique est la
+tables finales par sexe, et que la table finale (\code{x\$table}) est la
+table unique construite par l'outil, dont la zone fermée est la
 réunion de celles des sexes qui contribuent à chaque âge~; sous
 \code{arrondi = "aucun"} seulement, la mention
 \code{table\_unique\_effectif\_sans\_effet} (l'effectif de départ est
@@ -23105,8 +23148,8 @@ l'objet, sans calcul~: toujours, la mention
 \code{table\_unique\_effet\_structure}, au texte d'\code{actuary}, qui dit
 que l'effet sur le portefeuille observé est une mesure informative, sans
 intervalle ni verdict, hors des âges exclus, qu'un rapport supérieur à~1
-signifie que la table unique attribue au portefeuille observé plus de
-décès que les tables par sexe, qu'il est voisin de~1 quand la part
+signifie que la table unique construite par l'outil attribue au
+portefeuille observé plus de décès que les tables par sexe, qu'il est voisin de~1 quand la part
 observée des hommes est voisine de la part implicite, que ce n'est pas un
 test d'ajustement et qu'il est mesuré avant marge (elle contient des
 exposants et n'est pas citable sous la règle des citations contrôlées)~;
@@ -23137,12 +23180,14 @@ dans \code{etapes/table\_unique/parametres/regle}), la mention, au texte
 d'\code{actuary}~:
 % citation : MENTIONS_RAPPORT["table_unique_effet_structure_qx"]
 «~Sous la combinaison en q\_x, la table unique construite par l'outil
-n'est pas le mélange des survies par sexe, et la part implicite des hommes vaut le poids w à tout
-âge~: le rapport des valeurs actuelles s'écarte de 1 même quand la
-structure déclarée égale ce poids~; il mesure alors ensemble la règle de
-combinaison et la structure déclarée.~» Dans la section \code{table\_finale}, chaque ligne de
+n'est pas le mélange des survies par sexe, et la part implicite des
+hommes vaut le poids w à tout âge~: le rapport des valeurs actuelles
+s'écarte de 1 même quand la structure déclarée égale ce poids~; il
+mesure alors ensemble la règle de combinaison et la structure
+déclarée.~» Dans la section \code{table\_finale}, chaque ligne de
 \code{zone\_fermee} est rendue comme la zone fermée de la table finale
-d'un sexe, source de la table unique (section~\ref{sec:rapport-fige}).
+d'un sexe, source de la table unique construite par l'outil
+(section~\ref{sec:rapport-fige}).
 Le titre de la section est commun aux deux voies
 (tableau~\ref{tab:sections-rapport}). Sous la voie~B, elle porte, choisie
 de même par la voie lue dans l'objet, la variante de la voie~B, visée par
@@ -23186,6 +23231,48 @@ ni \code{table\_unique\_par\_sexe}, ni les mentions de l'effet de
 structure ne s'impriment sous la voie~B. Le choix
 d'un texte par une valeur lue dans l'objet n'est pas un calcul (ADR 0012,
 point~2.2).\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Nom de la table rendue dans les textes restitués} (règle~A2~;
+\code{CONTEXT.md}, «~Table unique construite par l'outil~»~; ADR 0022,
+points~4.1 et~15.2~; décisions M808, M982 et M983~; issue~\#549). Deux
+tables uniques peuvent figurer dans une même construction~: celle qu'elle
+rend (voie~A~: \code{x\$table}, combinaison des tables finales par
+sexe~; voie~B~: table finale de la population regroupée) et la table
+unique 2024 annexée à l'article A132-18-1, embarquée
+(\code{tables\_embarquees()}~; section~\ref{sec:table-reference}) et
+lisible comme table de comparaison (étape \code{comparaison}, références
+R23, R24 et R27). Pour que le lecteur ne les confonde pas, les textes
+\emph{restitués} par une construction --- statuts
+(\code{STATUTS\_TABLE\_UNIQUE}), noms des natures de la cohérence
+(\code{NOM\_TABLE\_FINALE\_PAR\_SEXE}, \code{NOM\_TABLE\_UNIQUE} et leurs
+variantes «~avant marge~», section~\ref{sec:coherence-regularite}),
+mentions et titres du rapport figé --- qui désignent la table rendue, ou
+cette table avant marge, la nomment «~table unique construite par
+l'outil~», jamais «~table unique~» seul (\emph{lecture intermédiaire}
+de la règle, décision M982, sur l'avis d'\code{actuary-approfondi},
+commentaire 7705407886 de l'issue~\#549, et le classement de
+\code{regulatory}, commentaires 7705154931 et 7705163744). Sont hors
+du champ~: les refus et les erreurs de programmation, y compris les refus
+émis en cours d'étape, qui interrompent la construction sans rendre de
+table, et dont le préfixe «~Table unique~:~» désigne l'étape (décision
+M983)~; les noms d'étape et de paramètre et les domaines du schéma du
+plan (\code{PARAMETRES\_ETAPES})~; la désignation de la configuration du
+plan dans la mention \code{table\_unique\_par\_sexe} («~Sous une table
+unique par combinaison~»), qui nomme ensuite la table rendue «~la table
+unique construite par l'outil~»~; les renvois à la table unique 2024 et
+à la règle de la table unique de l'article A132-18 (septième alinéa~;
+mention \code{table\_unique\_effet\_structure\_valeur}, citée plus
+haut)~; la mention de la voie~B, «~Table unique estimée par
+l'outil~», déjà qualifiée, au texte visé par
+\code{regulatory-approfondi} (décision M808). Statut~:
+règle de rédaction du projet~; aucun texte qui fait foi ne prescrit ce
+libellé. Le script \code{tests/controles/}\allowbreak\code{table\_unique\_construite.R}
+(tableau~\ref{tab:scripts-controle}) relève dans \code{R/} toute autre
+désignation~; sur le code de cette version, il relève six occurrences,
+toutes admises par une exception motivée de
+\code{table\_unique\_admises.csv} (\emph{constat de mesure}).\par}
 
 \medskip
 {\sloppy\noindent
@@ -29119,7 +29206,8 @@ structure comprise, à celle de l'étape sans cet argument. Sous la voie~A
 de la table unique (section~\ref{sec:table-unique}~; ADR 0022,
 point~7.2), la valeur passée à \code{finale} est celle du premier passage
 de \code{table\_finale()}, les \emph{tables finales par sexe}, et non
-\code{x\$table}, qui est la table unique~: la nature \code{finale} les
+\code{x\$table}, qui est la table unique construite par l'outil~: la
+nature \code{finale} les
 évalue sans qu'une ligne de son calcul change (mesuré sur le plan R21~:
 \code{ages}, \code{coherence}, \code{ordre\_segments},
 \code{ordre\_segments\_synthese} et \code{regularite}, lignes de nature
@@ -29427,11 +29515,12 @@ ou \code{reference}, \code{cle},
 \code{NOM\_TABLE\_CONSTRUITE} pour la table construite,
 \code{NOM\_TABLE\_FINALE} pour la table finale, remplacé sous une table
 unique par \code{NOM\_TABLE\_FINALE\_PAR\_SEXE} («~tables finales par
-sexe (recalculées depuis les étapes~; x\$table est la table unique), zone
-fermée comprise~»), \code{NOM\_TABLE\_UNIQUE} pour la nature
+sexe (recalculées depuis les étapes~; x\$table est la table unique
+construite par l'outil), zone fermée comprise~»), \code{NOM\_TABLE\_UNIQUE} pour la nature
 \code{unique} («~table unique construite par l'outil (x\$table),
 combinaison des tables finales par sexe~»~; textes (h1), ADR 0022,
-point~15.3), et, sous l'étape \code{marge}, \code{NOM\_TABLE\_APRES\_MARGE}
+point~15.3, le premier complété de «~construite par l'outil~» par
+l'issue~\#549, règle~A2, section~\ref{sec:table-unique}), et, sous l'étape \code{marge}, \code{NOM\_TABLE\_APRES\_MARGE}
 pour la nature \code{apres\_marge} («~table après marge (x\$table)~»),
 les natures \code{finale} et \code{unique} prenant alors une variante
 «~avant marge~» de leur nom, puisqu'elles lisent la table avant marge et
@@ -31881,7 +31970,7 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{MENTION\_CONVENTION\_TABLE\_REFERENCE} & constante & --- & convention d'âge restituée pour une table de référence évaluée~: «~non portée par la table de référence~» \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_CONSTRUITE} & constante & --- & nom restitué de la table construite, sans nom d'étape productrice \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_FINALE} & constante & --- & nom restitué de la table de nature \code{finale} (table finale \code{x\$table}, zone fermée comprise), évaluée seulement si l'étape \code{fermeture} est au plan (section~\ref{sec:coherence-regularite}) \\
-\catalogue{fonctions-validation}{NOM\_TABLE\_FINALE\_PAR\_SEXE} & constante & --- & variante du nom précédent sous une table unique par combinaison, choisie par la présence de l'argument \code{unique}~: les tables finales par sexe, \code{x\$table} étant la table unique (texte (h1), ADR 0022, point~15.3~; issue~\#492) \\
+\catalogue{fonctions-validation}{NOM\_TABLE\_FINALE\_PAR\_SEXE} & constante & --- & variante du nom précédent sous une table unique par combinaison, choisie par la présence de l'argument \code{unique}~: les tables finales par sexe, \code{x\$table} étant la table unique construite par l'outil (texte (h1), ADR 0022, point~15.3~; issue~\#492~; «~construite par l'outil~» ajouté par l'issue~\#549, règle~A2) \\
 \catalogue{fonctions-validation}{STATUT\_ETAT\_FINALE\_PAR\_SEXE} & constante & --- & variante du statut de la colonne \code{etat} de la nature \code{finale} sous une table unique~: état de la table finale du sexe, \code{NA} sur les natures construite et de référence, état de la table unique construite par l'outil sur les lignes de nature \code{unique} (texte (h2) amendé, section~\ref{sec:coherence-regularite}~; issue~\#492~; texte T2, issue~\#550)~; gardée sous l'étape \code{marge} \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_UNIQUE} & constante & --- & nom restitué de la table de nature \code{unique}~: la table unique construite par l'outil (\code{x\$table}), combinaison des tables finales par sexe (texte (h1)~; issue~\#492) \\
 \catalogue{fonctions-validation}{STATUTS\_UNIQUE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: six statuts propres à la nature \code{unique} (état, croissance, différences croissantes, $\omega$ distincts, ordre entre segments par choix de l'outil, régularité non évaluée~; textes (h2) et (h3)), ajoutés après ceux de la nature \code{finale} quand elle est évaluée~; sous l'étape \code{marge}, statut de l'état remplacé par sa variante «~avant marge~» (entrée ci-dessous) (section~\ref{sec:coherence-regularite}~; issue~\#492) \\
@@ -32313,7 +32402,8 @@ annotation du 10/12/2026, (d)). Il ne lit que la \textbf{présence du nom
 \code{sexe} parmi les clés} de \code{x\$table}, jamais les valeurs de la
 table ni les segments~: sans table finale (plan sans étape productrice),
 les clés sont \code{NULL} et il vaut \code{FALSE}~; sous la voie~A de la
-table unique, \code{x\$table} est la table unique, dont les clés sont
+table unique, \code{x\$table} est la table unique construite par
+l'outil, dont les clés sont
 \code{transition} et les rôles de segmentation autres que \code{sexe}
 (\code{transition} seule sous R21~; invariant (ii') de
 \code{controler\_table\_finale()}), et il vaut \code{FALSE}, bien que les tables finales
@@ -35229,8 +35319,9 @@ rendu applique la règle de lecture de \code{zone\_fermee}
 colonne \code{sexe} que \code{cles} ne nomme pas, chaque ligne est
 libellée par ses colonnes d'identification, clés restantes et sexe, entre
 parenthèses, et ses deux paragraphes commencent par «~Zone fermée de la
-table finale d'un sexe, source de la table unique~» et «~Table finale
-d'un sexe, source de la table unique~» (mentions
+table finale d'un sexe, source de la table unique construite par
+l'outil~» et «~Table finale d'un sexe, source de la table unique
+construite par l'outil~» (mentions
 \code{zone\_1\_par\_sexe}, \code{hypothese\_1\_par\_sexe} et
 \code{par\_sexe\_fin})~: pour chaque table unique, une mention de zone
 fermée et une phrase neutre par sexe, au lieu des mentions indistinctes
@@ -39214,7 +39305,7 @@ E2.6 & troncature à gauche, censure à droite, censure non informative nommée 
 E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
 E2.8 & pondération par les montants~: rôle refusé tant que ses intervalles ne sont pas spécifiés & \ref{sec:catalogue-roles} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
-E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige} \\
+E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, textes restitués (statuts, noms, mentions et titres du rapport figé) qui désignent la table rendue la nommant «~table unique construite par l'outil~» (règle~A2, lecture intermédiaire, M982~; refus hors champ, M983~; contrôlée par script~; issue~\#549), effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige}, \ref{sec:scripts-controle} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
 E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492), et ordre entre segments (II.3) sur la table après marge sous l'étape \code{marge}, avec les inversions créées et les défauts levés (nature \code{apres\_marge}~; issue~\#540)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
 E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; la fonction de suivi sur de nouvelles observations viendra avec sa branche) & \ref{sec:validation-statistiques} \\
