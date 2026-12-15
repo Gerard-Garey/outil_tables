@@ -2744,8 +2744,12 @@ A1 de \code{tests/controles/graines\_admises.csv})~: la validation y lit
 la même table lissée~; R27 n'a aucune étape aléatoire, donc aucune graine.
 \emph{Invariants entre références} (\code{tests/test\_reproductibilite.R},
 sur les objets construits, non sur les fichiers)~: R25 et R18 ont des
-\code{x\$etapes} \code{identical()} hors l'étape \code{marge}~; R26 et
-R21, hors l'étape \code{marge}, hors \code{effet\_structure\_valeur} et
+\code{x\$etapes} \code{identical()} hors l'étape \code{marge} et, dans
+\code{coherence\_regularite}, hors la nature \code{apres\_marge}, les
+noms «~avant marge~» et les statuts «~avant marge~» de la colonne
+\code{etat}, ramenés à leur texte sans marge (issues~\#540 et~\#550,
+section~\ref{sec:coherence-regularite})~; R26 et
+R21, de même, hors l'étape \code{marge}, hors \code{effet\_structure\_valeur} et
 \code{effet\_structure\_valeur\_ages} et hors l'écho de
 \code{effet\_structure} et des paramètres \code{structure\_*}~; R27 et
 R23 ont les six premiers éléments de \code{x\$table} \code{identical()}
@@ -2753,7 +2757,9 @@ R23 ont les six premiers éléments de \code{x\$table} \code{identical()}
 \code{etapes/comparaison/resultat/qx} de R27, sous les deux lectures,
 sont \code{identical()} à la ligne de R23 de même clé. Raison~: dans R25
 et R26, la marge suit \code{table\_unique}, et aucune étape ultérieure ne
-lit la table après marge (la validation lit la table lissée). Créations
+lit la table après marge (la validation lit la table lissée), hormis la
+nature \code{apres\_marge} de \code{coherence\_regularite}, exclue de la
+comparaison avec les noms et statuts «~avant marge~». Créations
 et régénération~: ci-dessous, «~Batterie, production et commit~».\par}
 
 \subsubsection*{Format des fichiers}
@@ -4596,9 +4602,33 @@ rapport figé sous \code{TRUE} et n'y figure pas sous \code{FALSE}, la
 référence ne portant pas le rapport figé (écart assumé au précédent de
 l'issue~\#523, \code{408f725})~; les invariants de R25 et R26 relativement
 à R18 et R21, comparés hors nature \code{apres\_marge} et noms «~avant
-marge~», qui demeurent dans R25 et R26~; et le témoin de la nature
+marge~», qui demeurent dans R25 et R26 (et, depuis l'issue~\#550, hors
+statuts «~avant marge~» de la colonne \code{etat})~; et le témoin de la nature
 «~valeur~» à valeurs logiques, outillage général (ci-dessous,
 «~Transition d'un changement de résultat annoncé~»).
+\textbf{Étape~(R) de la branche des textes de la marge} (issues~\#550
+et~\#549). Les transitions \code{\#550} (R21, R25 et R26~; statuts de la
+colonne \code{etat} sous la marge et sous une table unique, deux lignes
+de statut des colonnes \code{etat\_superieure} et \code{etat\_inferieure}
+de la nature \code{apres\_marge}, section~\ref{sec:coherence-regularite})
+et \code{\#549} (R21 et R26~; «~table unique construite par l'outil~»
+dans les textes restitués) ayant été déclarées, R21, R25 et R26 ont été
+\textbf{régénérées} le 15/12/2026 (exécution 49475838770 du workflow,
+mode \code{regeneration}, plans R21, R25 et R26, calcul sur
+\code{47574fa}, commit \code{0368b87}), sur la plateforme de référence
+(\code{rocker/r-ver} 4.3.3, BLAS et LAPACK de référence~3.10.0, un
+thread), fichiers repris sans modification de l'artefact
+(\code{MD5SUMS} vérifié), avec le visa d'\code{actuary}~; aucune table
+finale, aucun verdict, aucune valeur de table homologuée embarquée ne
+change, et aucun visa du mainteneur n'était requis. Écarts~: chaînes de
+statut et de nom seules, et, dans R25 et R26, deux lignes de plus de
+\code{etapes/coherence\_regularite/parametres/statuts}~; aucune valeur
+\code{double} ne change (contrôle d'\code{audit}~: les transitions
+appliquées aux références d'avant redonnent exactement les nouvelles,
+\emph{rapporté} par le commit)~; les 24 autres plans ne diffèrent des
+fichiers commités que par l'en-tête, non recopiés. Les deux transitions sont closes dans le même
+commit, leurs contrôles propres retirés de la batterie, et
+\code{TRANSITIONS\_EN\_COURS} est vide.
 
 \begin{encadre}
 \small
@@ -29423,8 +29453,10 @@ l'objet n'en portant pas, \code{sexes}), la référence de méthode
 \code{STATUTS\_FINALE\_COHERENCE} quand la nature \code{finale} est
 évaluée, puis de \code{STATUTS\_UNIQUE\_COHERENCE} quand la nature
 \code{unique} l'est, puis de \code{STATUTS\_APRES\_MARGE\_COHERENCE}
-quand la nature \code{apres\_marge} l'est~: 7, 11, 17, 12 ou 18 lignes
-sur R15, R18, R21, R25 et R26).
+quand la nature \code{apres\_marge} l'est~: 7, 11, 17, 14 ou 20 lignes
+sur R15, R18, R21, R25 et R26~; sous l'étape \code{marge}, le statut de
+la colonne \code{etat} des natures \code{finale}, hors table unique, et
+\code{unique} prend sa variante «~avant marge~», ci-dessous, «~Statuts~»).
 \code{resultat}~: \code{ages}
 (par table, segment et âge~: $g$, $\delta_1$, $\delta_2$ et les deux
 inégalités), \code{coherence} (synthèse par table et segment~: paires
@@ -29437,7 +29469,13 @@ décomptes des tables, segments, âges, défauts et états. Aucun
 avertissement. Quand la nature \code{finale} ou la nature \code{unique}
 est évaluée, et seulement alors, \code{ages} gagne une colonne \code{etat}
 (état de l'âge dans la table finale, dans la table finale du sexe sous une
-table unique, ou dans la table unique~; \code{NA} sur les lignes des
+table unique, ou dans la table unique~; sous l'étape \code{marge}, la
+table finale hors table unique et la table unique sont lues avant marge,
+leur colonne \code{etat} étant \code{identical()} à celle de
+\code{x\$table}, table après marge, puisque la marge ne change que
+\code{qx} et \code{intensite} (invariant~(m-iii),
+section~\ref{sec:marge}), et les tables finales par sexe ne sont pas
+touchées par la marge~; \code{NA} sur les lignes des
 natures \code{construite} et \code{reference})~; quand l'une des natures
 \code{finale}, \code{unique} ou \code{apres\_marge} est évaluée, et
 seulement alors, \code{ordre\_segments} gagne deux colonnes
@@ -29503,8 +29541,20 @@ de la nature \code{finale} est remplacé par
 \code{STATUT\_ETAT\_FINALE\_PAR\_SEXE}~: état de l'âge dans la table
 finale du sexe, recopié des tables finales par sexe~; \code{NA} sur les
 lignes des natures \code{construite} et \code{reference}~; sur les lignes
-de nature \code{unique}, état de la table unique (texte (h2), ADR 0022,
-point~15.3, complété au commit de l'issue~\#492, ci-dessous). Nature
+de nature \code{unique}, état de la table unique construite par l'outil,
+dont le statut est celui de la nature \code{unique} (texte (h2), ADR 0022, point~15.3,
+complété au commit de l'issue~\#492, ci-dessous~; table unique nommée
+«~construite par l'outil~» par le texte T2 d'\code{actuary-approfondi},
+commentaire 7705406959 de l'issue~\#550, décision M982 du mainteneur)~;
+ce statut vaut aussi sous l'étape \code{marge}, les tables finales par
+sexe n'étant pas touchées par la marge. Sous l'étape \code{marge}, hors
+table unique, le statut de la colonne \code{etat} de la nature
+\code{finale} est remplacé par \code{STATUT\_ETAT\_FINALE\_AVANT\_MARGE}
+(texte T1, issue~\#550)~: état de l'âge dans la table finale avant marge,
+recopié de cette table, \code{x\$table} étant la table après marge~; la
+marge ne change que \code{qx} et \code{intensite}, et la colonne
+\code{etat} est identique dans les deux tables~; \code{NA} sur les lignes
+des natures \code{construite} et \code{reference}. Nature
 \code{unique} (\code{STATUTS\_UNIQUE\_COHERENCE}, six lignes, textes (h2)
 et (h3), ADR 0022, point~15.3)~: état de l'âge recopié de \code{x\$table}
 (\code{fin\_de\_table} au plus grand $\omega$, sinon l'état le plus
@@ -29520,7 +29570,16 @@ de la loi de fermeture et, en $l_x$, la variation de la part implicite
 des hommes et la fin de table du sexe dont $\omega$ est le plus petit~;
 $\omega$ distincts (décroissance possible de $q^U$ après le plus petit
 $\omega$)~; ordre sur \code{segment} évalué par choix de l'outil, ordre
-sur \code{sexe} sans objet~; $S_z$ non évalué~; aucun verdict.
+sur \code{sexe} sans objet~; $S_z$ non évalué~; aucun verdict. Sous
+l'étape \code{marge}, le statut de la colonne \code{etat} de la nature
+\code{unique} est remplacé par \code{STATUT\_ETAT\_UNIQUE\_AVANT\_MARGE}
+(texte T3, issue~\#550, décision M984)~: même texte, l'état étant lu dans
+la table unique construite par l'outil avant marge, recopié de cette
+table, \code{x\$table} étant la table après marge, à colonne \code{etat}
+identique. Les colonnes \code{etat\_superieure} et
+\code{etat\_inferieure} des lignes de natures \code{finale} et
+\code{unique} de \code{ordre\_segments} n'ont pas de ligne de statut
+propre (issue~\#557, ouverte~; décision M980).
 \emph{Écarts aux textes (h2) proposés} (ADR 0022, point~15.3, textes non
 visés par l'acceptation~; visa d'\code{actuary} au commit de
 l'issue~\#492)~: pour la nature \code{finale}, (h2) disait «~NA sur les
@@ -29529,11 +29588,13 @@ colonne \code{etat} est renseignée sur les lignes de nature
 \code{unique}, par l'état de la table unique (constaté sur R21)~; le
 texte retenu le dit~; pour la nature \code{unique}, (h2) est complété de
 «~NA sur les lignes des natures construite et reference~». Nature
-\code{apres\_marge} (\code{STATUTS\_APRES\_MARGE\_COHERENCE}, une ligne,
-grandeur \code{inegalite\_verifiee} de \code{ordre\_segments}, ajoutée
-après les statuts des natures \code{finale} et \code{unique}~; texte du
-point~5 de la spécification d'\code{actuary-approfondi}, visé, ici
-résumé)~: résultat exact sur les valeurs enregistrées de la table après
+\code{apres\_marge} (\code{STATUTS\_APRES\_MARGE\_COHERENCE}, trois
+lignes de \code{ordre\_segments}, grandeurs \code{inegalite\_verifiee},
+\code{etat\_superieure} et \code{etat\_inferieure}, ajoutées après les
+statuts des natures \code{finale} et \code{unique}~; textes du
+point~5 de la spécification d'\code{actuary-approfondi} et T4, T5 du
+commentaire 7705406959 de l'issue~\#550, visés, ici
+résumés). Inégalité~: résultat exact sur les valeurs enregistrées de la table après
 marge, à tables fixées, pour l'inégalité de l'ordre déclaré (II.3) aux
 âges communs aux deux segments~; la table après marge est un écart
 déclaré à l'estimation (\code{table/marge}), non une estimation~; sous
@@ -29545,7 +29606,18 @@ monotonie de \code{log1p} et \code{expm1} en double précision n'étant
 pas garantie par la norme IEEE~754), des égalités étant possibles aux
 âges portés à~1~; sous des facteurs différents, une inversion est
 possible~; croissance, différences et régularité non réévaluées après
-marge~; aucun verdict.
+marge~; aucun verdict. Colonnes \code{etat\_superieure} et
+\code{etat\_inferieure} (textes T4 et T5, issue~\#550)~: état de l'âge
+(\code{estimee}, \code{remplacee}, \code{extrapolee},
+\code{fin\_de\_table}) dans la table après marge (\code{x\$table}), pour
+le segment de la modalité de la colonne \code{superieure}, respectivement
+\code{inferieure}, lu âge par âge dans sa colonne \code{etat}, identique
+à celle de la table avant marge (la marge ne change que \code{qx} et
+\code{intensite})~; l'état de marge de l'âge (\code{inchangee},
+\code{un\_conserve}, \code{plafonnee}, \code{arrondie\_un},
+\code{transformee}) n'y figure pas~: il est restitué par l'étape
+\code{marge} (\code{etapes/marge/resultat/valeurs\_marge}, colonne
+\code{etat\_marge}).
 
 \medskip
 \noindent
@@ -31810,15 +31882,17 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{NOM\_TABLE\_CONSTRUITE} & constante & --- & nom restitué de la table construite, sans nom d'étape productrice \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_FINALE} & constante & --- & nom restitué de la table de nature \code{finale} (table finale \code{x\$table}, zone fermée comprise), évaluée seulement si l'étape \code{fermeture} est au plan (section~\ref{sec:coherence-regularite}) \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_FINALE\_PAR\_SEXE} & constante & --- & variante du nom précédent sous une table unique par combinaison, choisie par la présence de l'argument \code{unique}~: les tables finales par sexe, \code{x\$table} étant la table unique (texte (h1), ADR 0022, point~15.3~; issue~\#492) \\
-\catalogue{fonctions-validation}{STATUT\_ETAT\_FINALE\_PAR\_SEXE} & constante & --- & variante du statut de la colonne \code{etat} de la nature \code{finale} sous une table unique~: état de la table finale du sexe, \code{NA} sur les natures construite et de référence, état de la table unique sur les lignes de nature \code{unique} (texte (h2) amendé, section~\ref{sec:coherence-regularite}~; issue~\#492) \\
+\catalogue{fonctions-validation}{STATUT\_ETAT\_FINALE\_PAR\_SEXE} & constante & --- & variante du statut de la colonne \code{etat} de la nature \code{finale} sous une table unique~: état de la table finale du sexe, \code{NA} sur les natures construite et de référence, état de la table unique construite par l'outil sur les lignes de nature \code{unique} (texte (h2) amendé, section~\ref{sec:coherence-regularite}~; issue~\#492~; texte T2, issue~\#550)~; gardée sous l'étape \code{marge} \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_UNIQUE} & constante & --- & nom restitué de la table de nature \code{unique}~: la table unique construite par l'outil (\code{x\$table}), combinaison des tables finales par sexe (texte (h1)~; issue~\#492) \\
-\catalogue{fonctions-validation}{STATUTS\_UNIQUE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: six statuts propres à la nature \code{unique} (état, croissance, différences croissantes, $\omega$ distincts, ordre entre segments par choix de l'outil, régularité non évaluée~; textes (h2) et (h3)), ajoutés après ceux de la nature \code{finale} quand elle est évaluée (section~\ref{sec:coherence-regularite}~; issue~\#492) \\
-\catalogue{fonctions-validation}{STATUTS\_FINALE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: quatre statuts propres à la nature \code{finale} (état, différences croissantes, ordre entre segments, régularité non évaluée), ajoutés à \code{STATUTS\_COHERENCE\_}\allowbreak\code{REGULARITE} quand elle est évaluée~; sous une table unique, statut de l'état remplacé par sa variante (entrée ci-dessus) \\
+\catalogue{fonctions-validation}{STATUTS\_UNIQUE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: six statuts propres à la nature \code{unique} (état, croissance, différences croissantes, $\omega$ distincts, ordre entre segments par choix de l'outil, régularité non évaluée~; textes (h2) et (h3)), ajoutés après ceux de la nature \code{finale} quand elle est évaluée~; sous l'étape \code{marge}, statut de l'état remplacé par sa variante «~avant marge~» (entrée ci-dessous) (section~\ref{sec:coherence-regularite}~; issue~\#492) \\
+\catalogue{fonctions-validation}{STATUTS\_FINALE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: quatre statuts propres à la nature \code{finale} (état, différences croissantes, ordre entre segments, régularité non évaluée), ajoutés à \code{STATUTS\_COHERENCE\_}\allowbreak\code{REGULARITE} quand elle est évaluée~; sous une table unique, statut de l'état remplacé par sa variante (entrée ci-dessus), sous l'étape \code{marge} hors table unique, par sa variante «~avant marge~» (entrées ci-dessous) \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_APRES\_MARGE} & constante & --- & nom restitué de la table de nature \code{apres\_marge}~: «~table après marge (x\$table)~», évaluée seulement si \code{x\$table} porte un élément \code{marge} (section~\ref{sec:coherence-regularite}~; issue~\#540) \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_FINALE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» du nom de la nature \code{finale} sous l'étape \code{marge}, choisie par la présence de l'argument \code{marge\_tables}~: la table finale lue est la table avant marge, \code{x\$table} étant la table après marge (correction~Q2 d'\code{actuary}~; issue~\#540) \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_FINALE\_PAR\_SEXE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» du nom de la nature \code{finale} sous une table unique par combinaison et l'étape \code{marge}~: les tables finales par sexe, \code{x\$table} étant la table unique après marge (issue~\#540) \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_UNIQUE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» du nom de la nature \code{unique} sous l'étape \code{marge}~: la table unique construite par l'outil avant marge, \code{x\$table} étant la table après marge (issue~\#540) \\
-\catalogue{fonctions-validation}{STATUTS\_APRES\_MARGE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: un statut propre à la nature \code{apres\_marge} (inégalité de l'ordre entre segments sur la table après marge, résultat exact à tables fixées~; conservation au sens large sous des facteurs égaux, inversion possible sous des facteurs différents~; aucun verdict), ajouté après ceux des natures \code{finale} et \code{unique} quand elle est évaluée (section~\ref{sec:coherence-regularite}~; issue~\#540) \\
+\catalogue{fonctions-validation}{STATUT\_ETAT\_FINALE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» du statut de la colonne \code{etat} de la nature \code{finale} sous l'étape \code{marge}, hors table unique, choisie à la même condition que les noms «~avant marge~»~: état recopié de la table finale avant marge, \code{x\$table} étant la table après marge, colonne \code{etat} identique dans les deux tables (texte T1, section~\ref{sec:coherence-regularite}~; issue~\#550) \\
+\catalogue{fonctions-validation}{STATUT\_ETAT\_UNIQUE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» du statut de la colonne \code{etat} de la nature \code{unique} sous l'étape \code{marge}~: état recopié de la table unique construite par l'outil avant marge, \code{x\$table} étant la table après marge, colonne \code{etat} identique dans les deux tables (texte T3, section~\ref{sec:coherence-regularite}~; issue~\#550) \\
+\catalogue{fonctions-validation}{STATUTS\_APRES\_MARGE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: trois statuts propres à la nature \code{apres\_marge}, sur \code{ordre\_segments}~: inégalité de l'ordre entre segments sur la table après marge (résultat exact à tables fixées~; conservation au sens large sous des facteurs égaux, inversion possible sous des facteurs différents~; aucun verdict~; issue~\#540), puis colonnes \code{etat\_superieure} et \code{etat\_inferieure} (état de l'âge dans la table après marge, sans l'état de marge~; textes T4 et T5, issue~\#550), ajoutés après ceux des natures \code{finale} et \code{unique} quand elle est évaluée (section~\ref{sec:coherence-regularite}) \\
 \catalogue{fonctions-validation}{CLES\_NATURELLES\_COHERENCE} & constante & --- & clés naturelles de \code{ordre\_segments} (\code{nature}, \code{cle}, \code{variable}, \code{superieure}, \code{inferieure}, \code{autres}, \code{age}) et de \code{ordre\_segments\_synthese} (les mêmes sans \code{age}), testées par unicité (ADR 0024, point~9.1~; issue~\#540) \\
 \catalogue{fonctions-validation}{ETATS\_REGULARITE} & constante & --- & états d'une ligne de régularité (C5)~: \code{produite}, \code{differences\_nulles}, \code{r\_hors\_domaine} \\
 \catalogue{fonctions-validation}{ETATS\_ORDRE\_SEGMENTS} & constante & --- & états d'une ligne de synthèse de l'ordre entre segments~: \code{produite}, \code{sans\_objet} \\
