@@ -17,25 +17,46 @@
 #  UTF-8 quelle que soit la locale (analyser_fichier(), #213) ; les jetons
 #  STR_CONST de getParseData() sont évalués (seul le code est lu, jamais un
 #  commentaire) et regroupés par appel (parent de leur expression : les
-#  morceaux d'un paste() sont concaténés avec une espace, ceux d'un paste0()
-#  sans séparateur), de sorte qu'un texte coupé entre deux chaînes est lu
-#  entier. Dans chaque texte, les espaces insécables (U+00A0, U+202F) sont
-#  d'abord lus comme des espaces (normaliser_espaces(), un caractère pour un
-#  caractère : positions inchangées), puis le MOTIF (singulier, pluriel,
-#  « table(s) unique(s) », espaces quelconques, casse quelconque, « TABLE
-#  UNIQUE » compris) est une occurrence, sauf s'il est suivi de « construite(s) par l'outil », de
-#  « 2024 » (Table unique 2024) ou de « pour tous » (lettre de l'art.
-#  A132-18-1).
+#  morceaux d'un paste() sont joints par la valeur de son argument sep, une
+#  espace par défaut, ceux d'un paste0() sans séparateur ; un argument nommé
+#  autre que sep, collapse et recycle0 est un morceau, comme dans R, #558), de
+#  sorte qu'un texte coupé entre deux chaînes est lu entier. Dans chaque texte,
+#  les espaces insécables (U+00A0, U+202F) sont d'abord lus comme des espaces
+#  (normaliser_espaces(), un caractère pour un caractère : positions
+#  inchangées), puis le MOTIF (singulier, pluriel, « table(s) unique(s) »,
+#  espaces quelconques, casse quelconque, « TABLE UNIQUE » compris, entre deux
+#  frontières de mot : ni lettre, ni chiffre, ni souligné, accents compris, de
+#  part et d'autre, #558) est une occurrence, sauf s'il est suivi de
+#  « construite(s) par l'outil », de « 2024 » (Table unique 2024) ou de
+#  « pour tous les assurés » (lettre de l'art. A132-18-1 ; avis de
+#  regulatory, #558), chacune suivie d'une frontière de mot (#558 :
+#  « l'outillage », « 20245 » relevés ; « 2024-bis » admis, le tiret n'étant
+#  pas une lettre). « assurés » est écrit dans MOTIF par des échappements
+#  PCRE (\x{e9}, \x{c9}), jamais en lettre accentuée : sous LC_ALL=C, le
+#  script s'arrêterait (mesuré par regulatory, #558).
 #  Hors champ, écartés mécaniquement (M983) : les chaînes placées sous un
-#  appel à refuser(), stop() ou hors() (refus et erreurs de programmation, à
-#  toute profondeur, préfixe base:: admis), ou à un relais de refuser() de
-#  RELAIS_REFUSER (refus_plan(), auxiliaire local de valider_plan()), et
-#  celles de l'affectation de premier niveau de PARAMETRES_ETAPES (noms
-#  d'étape et de paramètre, domaines du schéma du plan). Garde des relais :
-#  un relais appelé dans le dossier doit y être défini, à chacune de ses
-#  définitions, comme une fonction dont le corps est un appel de refuser()
-#  (corps nu ou dernière instruction d'un bloc { }) ; sinon écart (un nom de
-#  RELAIS_REFUSER qui ne relaierait plus refuser() n'écarte rien en silence).
+#  appel à refuser() ou stop() (refus et erreurs de programmation, à toute
+#  profondeur, préfixe base:: admis), sous un appel à hors() qui se résout sur
+#  un auxiliaire d'erreur de programmation, ou sous un appel à un relais de
+#  refuser() de RELAIS_REFUSER (refus_plan(), auxiliaire local de
+#  valider_plan()), et celles de l'affectation de premier niveau (en <- ou en
+#  =, #558) de PARAMETRES_ETAPES (noms d'étape et de paramètre, domaines du
+#  schéma du plan). Garde : est un auxiliaire de refus (relais, hors) une
+#  fonction dont le corps est un seul appel, nu ou seul dans un bloc { }
+#  (#558), de refuser() (relais), de stop() ou de refuser() (hors) ; une
+#  fonction appelée qui n'est pas un symbole ((g)(m), f()(m)) n'en fait pas
+#  un, et n'arrête pas le contrôle (#558). Un relais appelé dans le dossier
+#  doit y être défini en auxiliaire de refus à chacune de ses définitions ;
+#  sinon écart (un nom de RELAIS_REFUSER qui ne relaierait plus refuser()
+#  n'écarte rien en silence). Un appel à hors() se résout par la portée
+#  lexicale (#558) : liaisons de hors (affectation en <- ou =, de toute
+#  valeur, ou argument formel) de la fonction englobante la plus proche qui
+#  en contient, sinon du premier niveau de tout le dossier ; ses chaînes ne
+#  sont écartées que si ces liaisons existent et sont toutes des définitions
+#  d'auxiliaires de refus (une valeur qui n'est pas une expression de
+#  fonction, hors <- identity, ou un argument formel ne l'est pas) ; sinon
+#  elles sont lues (hors de R/validation.R, fonction de probabilité,
+#  n'écarte rien).
 #
 #  Exceptions : une occurrence admise l'est par une ligne de
 #  table_unique_admises.csv (colonnes fichier, fonction, extrait, classe,
@@ -49,15 +70,23 @@
 #  Limites (faux négatifs, écartés avec leur raison) : un texte construit à
 #  l'exécution à partir de variables (paste(a, "unique") où a vaut « table »),
 #  ou réparti entre deux appels imbriqués (paste(paste("la table"),
-#  "unique")) ; un message de refus formé hors de l'appel à refuser() puis
-#  transmis par une variable (defaut <- formuler(...)), ou par un auxiliaire
-#  absent de RELAIS_REFUSER, n'est pas écarté mécaniquement : il entre au
-#  CSV (classe refus, M983) ; un relais de RELAIS_REFUSER qui n'est plus
-#  appelé n'est pas signalé (il n'écarte rien) ; une exception dont
-#  l'extrait contient une espace insécable ne couvre rien (l'extrait est
-#  cherché dans le texte normalisé) ; les fichiers hors de R/ (tests/, app/) ; à
-#  l'inverse (faux positif possible), deux chaînes voisines d'un même appel
-#  sans lien (deux éléments d'une liste) sont concaténées.
+#  "unique")) ; un paste() dont l'argument sep n'est pas une chaîne constante
+#  (morceaux joints par une espace) ; un message de refus formé hors de
+#  l'appel à refuser() puis transmis par une variable (defaut <-
+#  formuler(...)), ou par un auxiliaire absent de RELAIS_REFUSER, n'est pas
+#  écarté mécaniquement : il entre au CSV (classe refus, M983) ; un relais de
+#  RELAIS_REFUSER qui n'est plus appelé n'est pas signalé (il n'écarte rien) ;
+#  une affectation écrite en ->, en <<- ou par assign() n'est pas lue comme
+#  une définition de hors ni comme celle de PARAMETRES_ETAPES, ni une
+#  variable de boucle for (hors in ...) comme une liaison de hors ; une exception
+#  dont l'extrait contient une espace insécable ne couvre rien (l'extrait est
+#  cherché dans le texte normalisé) ; les fichiers hors de R/ (tests/, app/) ;
+#  un texte qui appellerait la table rendue « table unique pour tous les
+#  assurés », au sens du septième alinéa de l'art. A132-18, resterait
+#  exempté (cette lettre, celle de l'art. A132-18-1, n'est pas distinctive ;
+#  avis de regulatory, #558) ; à l'inverse (faux positif possible), deux
+#  chaînes voisines d'un même appel sans lien (deux éléments d'une liste) sont
+#  concaténées.
 #
 #  Usage : Rscript tests/controles/table_unique_construite.R [dossier R/ [exceptions]]
 #  Sans argument : R/ à la racine du dépôt et table_unique_admises.csv à côté
@@ -67,11 +96,21 @@
 #  fonctions.
 # -----------------------------------------------------------------------------
 
-MOTIF <- paste0("(?i)(?>table\\(s\\)\\s+unique\\(s\\)|tables?\\s+uniques?)(?!\\w)",
-                "(?!\\s+construite(?:s|\\(s\\))?\\s+par\\s+l'outil)(?!\\s+2024)(?!\\s+pour\\s+tous)")
+# Frontière de mot : ni lettre, ni chiffre (classes Unicode, accents compris,
+# sous LC_ALL=C comme sous C.UTF-8), ni souligné ; \w de PCRE ne lit que
+# l'ASCII (« étable unique » relevé, mesuré, R 4.3.3, #558).
+MOTIF <- paste0("(?i)(?<![\\p{L}\\p{N}_])(?>table\\(s\\)\\s+unique\\(s\\)|tables?\\s+uniques?)(?![\\p{L}\\p{N}_])",
+                "(?!\\s+construite(?:s|\\(s\\))?\\s+par\\s+l'outil(?![\\p{L}\\p{N}_]))(?!\\s+2024(?![\\p{L}\\p{N}_]))",
+                "(?!\\s+pour\\s+tous\\s+les\\s+assur[eE\\x{e9}\\x{c9}]s(?![\\p{L}\\p{N}_]))")
 RELAIS_REFUSER <- "refus_plan"
-APPELS_HORS_CHAMP <- c("refuser", "stop", "hors", RELAIS_REFUSER)
+APPELS_HORS_CHAMP <- c("refuser", "stop", RELAIS_REFUSER)
+# Auxiliaire d'erreur de programmation, écarté s'il se résout sur une
+# définition qui appelle l'une de ces fonctions (#558).
+AUXILIAIRE_HORS <- "hors"
+APPELS_AUXILIAIRE_HORS <- c("stop", "refuser")
 AFFECTATIONS_HORS_CHAMP <- "PARAMETRES_ETAPES"
+# Arguments de paste() et de paste0() qui ne sont pas des morceaux (#558).
+ARGUMENTS_RESERVES <- list(paste = c("sep", "collapse", "recycle0"), paste0 = c("collapse", "recycle0"))
 COLONNES <- c("fichier", "fonction", "extrait", "classe", "motif", "decision")
 
 # Lecture d'un fichier R en UTF-8 quelle que soit la locale (#206, #213) :
@@ -88,23 +127,103 @@ local({
   sys.source(p[1L], envir = parent.env(environment()))
 })
 
+# Arbre d'une analyse syntaxique `ex` (parse(keep.source = TRUE)) : list(pd
+# (getParseData(), lignes dans l'ordre du source), pere (indice de ligne du
+# parent de chaque noeud, NA à la racine), enfants (indices des enfants de
+# chaque noeud, dans l'ordre du source)) ; NULL sans données d'analyse.
+arbre <- function(ex) {
+  pd <- utils::getParseData(ex)
+  if (is.null(pd)) return(NULL)
+  pd <- pd[order(pd$line1, pd$col1), , drop = FALSE]
+  pere <- match(pd$parent, pd$id)
+  list(pd = pd, pere = pere, enfants = split(seq_len(nrow(pd)), factor(pere, levels = seq_len(nrow(pd)))))
+}
+
+# Vrai si le noeud `i` de l'arbre `a` est une expression de fonction
+# (function(...) ou \(...)).
+est_fonction <- function(a, i) {
+  e <- a$enfants[[i]]
+  length(e) > 0L && a$pd$token[e[1L]] %in% c("FUNCTION", "'\\\\'")
+}
+
+# Définitions par affectation (<- ou =, à tout niveau) du symbole `nom` dans
+# l'arbre `a` : data.frame(affectation, valeur (indices de ligne des noeuds),
+# ligne).
+definitions <- function(a, nom) {
+  aff <- integer(0); val <- integer(0)
+  if (!is.null(a)) for (i in which(a$pd$token == "SYMBOL" & a$pd$text == nom)) {
+    e <- a$pere[i]
+    g <- if (is.na(e)) NA_integer_ else a$pere[e]
+    if (is.na(g)) next
+    f <- a$enfants[[g]]
+    if (length(f) == 3L && f[1L] == e && a$pd$token[f[2L]] %in% c("LEFT_ASSIGN", "EQ_ASSIGN")) {
+      aff <- c(aff, g); val <- c(val, f[3L])
+    }
+  }
+  data.frame(affectation = aff, valeur = val, ligne = if (is.null(a)) integer(0) else a$pd$line1[aff])
+}
+
+# Vrai si le noeud `v` de l'arbre `a` est un auxiliaire de refus : une
+# fonction dont le corps est un seul appel (corps nu, ou seule instruction
+# d'un bloc { }) de l'une des fonctions `appels` (préfixe pkg:: ou pkg:::
+# admis). Faux sinon, y compris quand la fonction appelée n'est pas un
+# symbole ((g)(m), f()(m)), sans erreur (#558).
+est_auxiliaire_refus <- function(a, v, appels) {
+  x <- tryCatch(parse(text = utils::getParseText(a$pd, a$pd$id[v]), keep.source = FALSE, encoding = "UTF-8")[[1L]],
+                error = function(err) NULL)
+  if (!is.call(x) || !identical(x[[1L]], as.name("function"))) return(FALSE)
+  corps <- x[[3L]]
+  if (is.call(corps) && identical(corps[[1L]], as.name("{"))) {
+    if (length(corps) != 2L) return(FALSE)
+    corps <- corps[[2L]]
+  }
+  if (!is.call(corps)) return(FALSE)
+  f <- corps[[1L]]
+  if (is.call(f) && length(f) == 3L && (identical(f[[1L]], as.name("::")) || identical(f[[1L]], as.name(":::"))))
+    f <- f[[3L]]
+  is.name(f) && as.character(f) %in% appels
+}
+
+# Liaisons de AUXILIAIRE_HORS dans l'arbre `a` : data.frame(portee (indice
+# de ligne de la fonction englobante la plus proche, 0 au premier niveau),
+# garde (auxiliaire de refus)). Toute affectation (<- ou =) compte, y compris
+# d'une valeur qui n'est pas une expression de fonction (hors <- identity :
+# non garde), ainsi qu'un argument formel hors (jeton SYMBOL_FORMALS, portée
+# de sa fonction, non garde) : une liaison locale masque les définitions des
+# portées englobantes (audit, C1, #558).
+definitions_hors <- function(a) {
+  d <- definitions(a, AUXILIAIRE_HORS)
+  f <- if (is.null(a)) integer(0) else which(a$pd$token == "SYMBOL_FORMALS" & a$pd$text == AUXILIAIRE_HORS)
+  data.frame(portee = c(vapply(d$affectation, function(i) portee(a, i), 0L), as.integer(a$pere[f])),
+             garde = c(vapply(d$valeur, function(v) est_fonction(a, v) && est_auxiliaire_refus(a, v, APPELS_AUXILIAIRE_HORS), NA),
+                       rep(FALSE, length(f))))
+}
+
+# Fonction englobante la plus proche du noeud `i` (indice de ligne), 0 au
+# premier niveau.
+portee <- function(a, i) {
+  repeat {
+    i <- a$pere[i]
+    if (is.na(i)) return(0L)
+    if (est_fonction(a, i)) return(i)
+  }
+}
+
 # Textes d'une analyse syntaxique `ex` (parse(keep.source = TRUE)), regroupés
 # par appel : data.frame(ligne (première ligne du groupe), fonction (nom
 # affecté au premier niveau, "(premier niveau)" sinon), texte, ecartes (nombre
 # de chaînes du groupe hors champ)). Seules les chaînes dans le champ sont
-# concaténées (texte vide si toutes sont hors champ).
-textes <- function(ex) {
+# concaténées (texte vide si toutes sont hors champ). `hors_paquet` : gardes
+# des définitions de premier niveau de AUXILIAIRE_HORS dans tout le dossier.
+textes <- function(ex, hors_paquet = logical(0)) {
   vide <- data.frame(ligne = integer(0), fonction = character(0), texte = character(0), ecartes = integer(0),
                      stringsAsFactors = FALSE)
-  pd <- utils::getParseData(ex)
-  if (is.null(pd) || !any(pd$token == "STR_CONST")) return(vide)
-  pd <- pd[order(pd$line1, pd$col1), , drop = FALSE]
-  # Indices de ligne de pd : parent de chaque noeud (NA à la racine) et
-  # enfants de chaque noeud, dans l'ordre du source.
-  pere <- match(pd$parent, pd$id)
-  enfants <- split(seq_len(nrow(pd)), factor(pere, levels = seq_len(nrow(pd))))
-  # Nom de la fonction appelée par le noeud d'appel i ("" sinon) : premier
-  # enfant expr, dont un enfant est SYMBOL_FUNCTION_CALL (préfixe base:: admis).
+  a <- arbre(ex)
+  if (is.null(a) || !any(a$pd$token == "STR_CONST")) return(vide)
+  pd <- a$pd; pere <- a$pere; enfants <- a$enfants
+  # Nom de la fonction appelée par le noeud d'appel i ("" sinon, dont une
+  # fonction appelée qui n'est pas un symbole) : premier enfant expr, dont un
+  # enfant est SYMBOL_FUNCTION_CALL (préfixe base:: admis).
   nom_appel <- function(i) {
     e <- enfants[[i]]
     if (!length(e) || pd$token[e[1L]] != "expr") return("")
@@ -112,12 +231,28 @@ textes <- function(ex) {
     t <- pd$text[f][pd$token[f] == "SYMBOL_FUNCTION_CALL"]
     if (length(t) == 1L) t else ""
   }
-  # Noeuds hors champ : l'expression d'appel de refuser(), stop(), hors()
-  # (SYMBOL_FUNCTION_CALL -> expr de la fonction -> expr de l'appel) ;
+  # Nom de l'argument de l'expression e dans l'appel g ("" s'il n'est pas nommé).
+  nom_argument <- function(e, g) {
+    f <- enfants[[g]]; k <- match(e, f)
+    if (k > 2L && pd$token[f[k - 1L]] == "EQ_SUB") pd$text[f[k - 2L]] else ""
+  }
+  # Noeuds hors champ : l'expression d'appel de refuser(), stop(), d'un relais
+  # (SYMBOL_FUNCTION_CALL -> expr de la fonction -> expr de l'appel) ; celle
+  # d'un appel de hors() résolu sur des auxiliaires de refus ;
   # l'affectation de premier niveau de PARAMETRES_ETAPES.
   fc <- which(pd$token == "SYMBOL_FUNCTION_CALL" & pd$text %in% APPELS_HORS_CHAMP)
   hors_champ <- pere[pere[fc]]
-  racines <- which(is.na(pere) & pd$token == "expr")
+  dh <- definitions_hors(a)
+  for (i in pere[pere[which(pd$token == "SYMBOL_FUNCTION_CALL" & pd$text == AUXILIAIRE_HORS)]]) {
+    p <- i
+    repeat {
+      p <- portee(a, p)
+      g <- if (p == 0L) hors_paquet else dh$garde[dh$portee == p]
+      if (length(g) || p == 0L) break
+    }
+    if (length(g) && all(g)) hors_champ <- c(hors_champ, i)
+  }
+  racines <- which(is.na(pere) & pd$token %in% c("expr", "expr_or_assign_or_help", "equal_assign"))
   nom_racine <- rep("(premier niveau)", nrow(pd))
   for (r in racines) {
     e <- enfants[[r]]
@@ -133,26 +268,41 @@ textes <- function(ex) {
   ancetres <- lapply(s, function(i) { a <- integer(0); repeat { i <- pere[i]; if (is.na(i)) break; a <- c(a, i) }; a })
   ecartee <- vapply(ancetres, function(a) any(a %in% hors_champ), NA)
   racine <- vapply(ancetres, function(a) a[length(a)], 0L)
-  valeur <- vapply(pd$text[s], function(t) {
+  evaluer <- function(t) {
     v <- tryCatch(eval(parse(text = t, keep.source = FALSE, encoding = "UTF-8")[[1L]]), error = function(e) NA_character_)
     if (is.character(v) && length(v) == 1L && !is.na(v)) enc2utf8(v) else ""
-  }, "", USE.NAMES = FALSE)
+  }
+  valeur <- vapply(pd$text[s], evaluer, "", USE.NAMES = FALSE)
   # Groupe d'une chaîne : l'appel paste() ou paste0() dont elle est un
-  # argument non nommé (texte coupé entre plusieurs chaînes), elle seule
-  # sinon (deux éléments d'une liste ne sont pas concaténés).
+  # morceau (argument non nommé, ou nommé hors de ARGUMENTS_RESERVES : texte
+  # coupé entre plusieurs chaînes), elle seule sinon (deux éléments d'une
+  # liste ne sont pas concaténés).
   expr_chaine <- pere[s]
   appel <- pere[expr_chaine]
-  nomme <- function(e, g) { f <- enfants[[g]]; k <- match(e, f); k > 1L && pd$token[f[k - 1L]] == "EQ_SUB" }
-  colle <- vapply(seq_along(s), function(j) !is.na(appel[j]) && nom_appel(appel[j]) %in% c("paste", "paste0") &&
-                    !nomme(expr_chaine[j], appel[j]), NA)
+  colle <- vapply(seq_along(s), function(j) {
+    if (is.na(appel[j])) return(FALSE)
+    n <- nom_appel(appel[j])
+    n %in% names(ARGUMENTS_RESERVES) && !nom_argument(expr_chaine[j], appel[j]) %in% ARGUMENTS_RESERVES[[n]]
+  }, NA)
   groupe <- ifelse(colle, appel, -s)
+  # Séparateur d'un groupe : "" pour paste0() ; pour paste(), la valeur de
+  # sep si c'est une chaîne constante, une espace sinon (défaut de paste() ;
+  # sep non constant : limite).
+  separateur <- function(g) {
+    if (g < 0L) return(" ")
+    if (nom_appel(g) == "paste0") return("")
+    f <- enfants[[g]]
+    k <- which(pd$token[f] == "SYMBOL_SUB" & pd$text[f] == "sep")
+    if (length(k) != 1L || k + 2L > length(f) || pd$token[f[k + 1L]] != "EQ_SUB") return(" ")
+    v <- enfants[[f[k + 2L]]]
+    if (length(v) == 1L && pd$token[v] == "STR_CONST") evaluer(pd$text[v]) else " "
+  }
   r <- list()
   for (g in unique(groupe)) {
     k <- which(groupe == g)
     garde <- k[!ecartee[k]]
-    sep <- if (g > 0L && nom_appel(g) == "paste0") "" else " "
     r[[length(r) + 1L]] <- data.frame(ligne = min(pd$line1[s[k]]), fonction = nom_racine[racine[k[1L]]],
-                                      texte = if (length(garde)) paste(valeur[garde], collapse = sep) else "",
+                                      texte = if (length(garde)) paste(valeur[garde], collapse = separateur(g)) else "",
                                       ecartes = sum(ecartee[k]), stringsAsFactors = FALSE)
   }
   do.call(rbind, r)
@@ -165,40 +315,27 @@ textes <- function(ex) {
 # vers le natif les octets non marqués du format en « <c3><a9> » (mesuré, R 4.3.3).
 octets_bruts <- function(x) { Encoding(x) <- "unknown"; x }
 
-# Occurrences du MOTIF dans un texte : data.frame(debut, fin) (caractères).
 # Relais de refuser() appelés dans une analyse syntaxique `ex` (noms de
 # RELAIS_REFUSER).
 relais_appeles <- function(ex) {
   pd <- utils::getParseData(ex)
   if (is.null(pd)) character(0) else unique(pd$text[pd$token == "SYMBOL_FUNCTION_CALL" & pd$text %in% RELAIS_REFUSER])
 }
-# Définitions du relais `r` dans `ex` (fichier `f`) : "relais" pour une
-# fonction dont le corps est un appel de refuser() (corps nu, ou dernière
-# instruction d'un bloc { }), "<f>:<ligne>" pour toute autre définition.
+# Définitions du relais `r` dans `ex` (fichier `f`) : "relais" pour un
+# auxiliaire de refus qui appelle refuser() (corps fait d'un seul appel de
+# refuser(), nu ou seul dans un bloc { }), "<f>:<ligne>" pour toute autre
+# définition.
 relais_definis <- function(ex, r, f) {
-  pd <- utils::getParseData(ex)
-  if (is.null(pd)) return(character(0))
-  sym <- pd[pd$token == "SYMBOL" & pd$text == r, , drop = FALSE]
-  res <- character(0)
-  for (k in seq_len(nrow(sym))) {
-    e <- pd$parent[pd$id == sym$parent[k]]
-    if (!length(e) || e == 0L) next
-    enf <- pd[pd$parent == e, , drop = FALSE]
-    enf <- enf[order(enf$line1, enf$col1), , drop = FALSE]
-    if (nrow(enf) < 3L || enf$id[1L] != sym$parent[k] || !enf$token[2L] %in% c("LEFT_ASSIGN", "EQ_ASSIGN")) next
-    v <- tryCatch(parse(text = utils::getParseText(pd, enf$id[3L]), keep.source = FALSE)[[1L]], error = function(err) NULL)
-    corps <- if (is.call(v) && identical(v[[1L]], as.name("function"))) v[[3L]] else NULL
-    if (is.call(corps) && identical(corps[[1L]], as.name("{")) && length(corps) > 1L) corps <- corps[[length(corps)]]
-    ok <- is.call(corps) && (identical(corps[[1L]], as.name("refuser")) ||
-                               (is.call(corps[[1L]]) && identical(corps[[1L]][[3L]], as.name("refuser"))))
-    res <- c(res, if (ok) "relais" else sprintf("%s:%d", f, sym$line1[k]))
-  }
-  res
+  a <- arbre(ex)
+  d <- definitions(a, r)
+  vapply(seq_len(nrow(d)), function(k) if (est_auxiliaire_refus(a, d$valeur[k], "refuser")) "relais"
+                                       else sprintf("%s:%d", f, d$ligne[k]), "")
 }
 
 # Espaces insécables (U+00A0, U+202F) lues comme des espaces.
 normaliser_espaces <- function(x) gsub("[\u00a0\u202f]", " ", x)
 
+# Occurrences du MOTIF dans un texte : data.frame(debut, fin) (caractères).
 occurrences_motif <- function(x) {
   m <- gregexpr(MOTIF, x, perl = TRUE)[[1L]]
   if (m[1L] < 0L) return(data.frame(debut = integer(0), fin = integer(0)))
@@ -225,13 +362,22 @@ analyser <- function(dossier, exceptions) {
   n_occ <- 0L; n_couvertes <- 0L
   appels_relais <- character(0)
   definitions_relais <- stats::setNames(rep(list(character(0)), length(RELAIS_REFUSER)), RELAIS_REFUSER)
+  # Première passe : analyse de chaque fichier ; définitions de premier
+  # niveau de AUXILIAIRE_HORS dans tout le dossier (portée du paquet).
+  analyses <- list()
   for (f in fichiers) {
     ex <- tryCatch(analyser_fichier(file.path(dossier, f), keep.source = TRUE), error = function(e) e)
     if (inherits(ex, "error")) {
       ecarts <- c(ecarts, sprintf("%s : lecture impossible : %s", f, conditionMessage(ex)))
       next
     }
-    tx <- textes(ex)
+    analyses[[f]] <- ex
+  }
+  hors_paquet <- unlist(lapply(analyses, function(ex) { d <- definitions_hors(arbre(ex)); d$garde[d$portee == 0L] }),
+                        use.names = FALSE)
+  for (f in names(analyses)) {
+    ex <- analyses[[f]]
+    tx <- textes(ex, as.logical(hors_paquet))
     tx$texte <- normaliser_espaces(tx$texte)
     appels_relais <- union(appels_relais, relais_appeles(ex))
     for (r in names(definitions_relais)) definitions_relais[[r]] <- c(definitions_relais[[r]], relais_definis(ex, r, f))
