@@ -4658,8 +4658,12 @@ valeur de table homologuée embarquée ne change, et aucun visa du
 mainteneur n'était requis. Écarts~: lignes ajoutées à
 \code{etapes/coherence\_regularite/parametres/statuts} seules, deux dans
 R18, R19, R20 et R25 (13, 13, 13 et 16 lignes), quatre dans R21 et R26
-(21 et 24 lignes), aucune autre position modifiée, et les empreintes de
-l'en-tête~; aucune valeur \code{double} ne change (contrôle
+(21 et 24 lignes), aucune autre position modifiée, et l'en-tête
+(empreintes de la fiche et provenance de l'exécution~: \code{commit},
+\code{execution}, \code{adresse}, \code{date}, processeur et
+\code{GITHUB\_SHA} de la plateforme consignée, et, dans R21, R25 et R26,
+le drapeau \code{avx512f}, passé de «~oui~» à «~non~», le processeur de
+la machine d'exécution ayant changé)~; aucune valeur \code{double} ne change (contrôle
 d'\code{audit}~: les transitions appliquées aux références d'avant
 redonnent exactement les nouvelles, \emph{rapporté} par le commit)~; les
 21 autres plans ne diffèrent des fichiers commités que par l'en-tête,
@@ -5793,7 +5797,15 @@ auxiliaire de refus à chacune de ses définitions, sinon écart~; un appel
 à \code{hors} se résout par la portée lexicale~: liaisons de \code{hors}
 (affectation en \code{<-} ou en \code{=}, de toute valeur, ou argument
 formel) de la fonction englobante la plus proche qui en contient, sinon
-du premier niveau de tout le dossier~; ses chaînes ne sont écartées que
+du premier niveau de tout le dossier~; dans la portée immédiate de
+l'appel (la fonction qui le contient), seules comptent les liaisons qui
+le précèdent dans l'ordre du source (ligne, colonne), sauf si l'appel est
+dans une boucle (\code{for}, \code{while}, \code{repeat}) de cette
+portée, où elles comptent toutes (une liaison postérieure est atteinte à
+l'itération suivante), et sauf les arguments formels, toujours liés
+(valeur par défaut évaluée paresseusement)~; dans les portées
+englobantes, toutes les liaisons comptent (une fonction imbriquée
+s'exécute quand elle est appelée, non où elle est écrite)~; ses chaînes ne sont écartées que
 si ces liaisons existent et sont toutes des définitions d'auxiliaires de
 refus, de sorte qu'une liaison locale qui n'est pas une expression de
 fonction (\code{hors <- identity}) ou un argument formel \code{hors}
@@ -5814,11 +5826,22 @@ partir de variables ou réparti entre deux appels imbriqués, un
 l'appel à \code{refuser()} ou transmis par un auxiliaire absent du script
 (il entre au CSV), un relais déclaré qui n'est plus appelé (non signalé,
 il n'écarte rien), une affectation écrite en \code{->}, en \code{<{}<-} ou
-par \code{assign()} (lue ni comme une définition de \code{hors} ni comme
-celle de \code{PARAMETRES\_ETAPES}), une variable de boucle \code{for}
+par \code{assign()} (lue ni comme une définition de \code{hors}, ni
+comme celle d'un relais, ni comme celle de \code{PARAMETRES\_ETAPES}~:
+R lexe \code{<{}<-} comme \code{<-}, et seul le texte \code{<-} est lu,
+avec \code{=}), une variable de boucle \code{for}
 (\code{hors in \ldots}, non lue comme une liaison de \code{hors}), une
 exception dont l'extrait contient une espace insécable, et les fichiers
-hors de \code{R/} lui échappent~; un texte qui appellerait la table
+hors de \code{R/} lui échappent~; une liaison de \code{hors} écrite dans
+une branche qui peut ne pas s'exécuter (\code{if (c) hors <- \ldots})
+compte comme si elle s'exécutait, et, dans une boucle ou depuis une
+fonction imbriquée, quand aucune liaison ne précède l'appel dans le
+source, les liaisons postérieures de la portée comptent et l'appel n'est
+jamais résolu plus haut, alors qu'au premier tour (ou à un appel de la
+fonction imbriquée fait avant la liaison) R le résout sur le premier
+niveau (faux négatifs~: une chaîne sous un tel appel est écartée~; le
+second, relevé à la revue finale de la branche, fait l'objet de
+l'issue~\#563)~; un texte qui appellerait la table
 rendue «~table unique pour tous les assurés~» resterait exempté, cette
 lettre, celle de l'article A132-18-1, n'étant pas distinctive (avis de
 \code{regulatory}, issue~\#558)~; deux chaînes voisines d'un même appel
@@ -5831,7 +5854,15 @@ les deux valeurs de \code{GITHUB\_ACTIONS}~; témoin positif~; sortie sur
 garde des relais, cinq définitions refusées et une admise~; fonctions
 appelées qui ne sont pas des symboles~; garde de \code{hors}, six
 résolutions relevées, dont la portée la plus proche, un témoin positif
-et deux masquages~; séparateur de \code{paste()}, trois cas relevés et
+et deux masquages~; affectation en \code{<{}<-}, trois cas
+(\code{hors}, \code{PARAMETRES\_ETAPES}, relais \code{refus\_plan}),
+non lus comme des définitions~; ordre du source, six résolutions
+relevées (liaison garde postérieure à l'appel, sur une autre ligne et sur
+la même ligne~; fonction imbriquée~; boucles \code{for} et
+\code{while}~; argument formel déclaré après la valeur par défaut qui
+appelle \code{hors}) et un témoin positif, trois appels écartés (liaison
+garde qui précède sur la même ligne, dans la fonction englobante, dans
+une boucle)~; séparateur de \code{paste()}, trois cas relevés et
 un admis~; affectation de premier niveau en \code{=}, trois cas~;
 frontière de mot à gauche, sous \code{LC\_ALL=C} et \code{C.UTF-8}, et
 ponctuation~; exemptions, huit cas, trois admis et cinq relevés, sous
