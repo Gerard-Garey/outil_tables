@@ -3708,8 +3708,11 @@ fait pas~: la règle absolue est alors à remesurer par le mode
 \code{b59}. Il ne porte pas sur les éléments où la grandeur avant marge
 vaut~0, où la comparaison est exacte (ci-dessus~; pas de contrôle
 complémentaire, avis d'\code{actuary}), et il lit les références
-commitées~: une référence qui franchit le seuil fait échouer la batterie
-dès le commit qui la crée ou la régénère. Rapports maximaux sur les
+commitées~: il ne remplace pas la remesure préalable à la création
+(troisième condition de remesure de la marge, ci-dessus~; ADR 0009,
+troisième annotation du 13/12/2026, (c)), mais, si elle a été omise,
+une référence qui franchit le seuil fait échouer la batterie dès le
+commit qui la crée ou la régénère. Rapports maximaux sur les
 références actuelles (\emph{constat de mesure}, R~4.3.3, lecture
 directe des fichiers de R25 à R27 par \code{lire\_reference} de
 \code{tests/reference/outils\_reference.R}, hors plateforme de
@@ -29666,9 +29669,10 @@ l'étape \code{marge}, le statut de la colonne \code{etat} de la nature
 la table unique construite par l'outil avant marge, recopié de cette
 table, \code{x\$table} étant la table après marge, à colonne \code{etat}
 identique. Les colonnes \code{etat\_superieure} et
-\code{etat\_inferieure} des lignes de natures \code{finale} et
-\code{unique} de \code{ordre\_segments} n'ont pas de ligne de statut
-propre (issue~\#557, ouverte~; décision M980).
+\code{etat\_inferieure} des lignes de nature \code{unique} de
+\code{ordre\_segments} n'ont pas de ligne de statut propre (décision
+M980~; issue~\#557, ouverte), non plus que celles de nature
+\code{finale} (question posée par la même issue).
 \emph{Écarts aux textes (h2) proposés} (ADR 0022, point~15.3, textes non
 visés par l'acceptation~; visa d'\code{actuary} au commit de
 l'issue~\#492)~: pour la nature \code{finale}, (h2) disait «~NA sur les
