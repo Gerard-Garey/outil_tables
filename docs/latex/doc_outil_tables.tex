@@ -5607,6 +5607,30 @@ unitaire (\code{test\_controles\_depot\_code.R}), avec témoins
 (occurrence injectée, formes relevées, exceptions, locale~C)~; pas
 d'étape propre de la CI & ADR 0019, point~2.2~; issues~\#272, \#282
 et~\#288 \\
+\code{codes\_usage\_}\newline\code{hors\_donnees.R} & aucun littéral de
+code d'usage (\code{best\_estimate}, \code{tarification},
+\code{provisions\_comptes\_sociaux}) dans \code{R/} hors de
+\code{R/donnees.R}, qui porte la liste fermée \code{USAGES\_DECLARES} et
+les prédicats \code{usage\_comprend\_best\_estimate()} et
+\code{usage\_comprend\_tarification()} que les modules appellent
+(section~\ref{sec:fiche}~; section~\ref{sec:marge})~: fichiers lus par
+\code{parse()}, en UTF-8 quelle que soit la locale, sans charger
+\code{tablexp}~; seules les chaînes constantes du code sont relevées
+(jamais un commentaire), en guillemets doubles, simples ou chaîne brute, et
+l'une d'elles est un écart si sa valeur est exactement l'un des trois
+codes~; aucune exception~; un dossier où aucun fichier n'est lu est un
+écart. \textbf{Limites}, écrites dans l'en-tête du script~: un code
+construit à l'exécution, lu dans une variable ou une constante, écrit
+comme nom d'argument ou d'élément (\code{switch(u, best\_estimate = 1)},
+\code{c(tarification = \ldots)}), une chaîne qui contient un code parmi
+d'autres (dont l'identifiant d'avertissement
+\code{marge\_usage\_}\allowbreak\code{best\_estimate}, qui n'est pas un
+code d'usage) et les fichiers hors de \code{R/} lui échappent. Appelé
+par la batterie unitaire (\code{test\_controles\_depot\_code.R}), avec
+témoins (littéral de chacun des trois codes et de chaque forme de
+chaîne, témoin positif, contrôle vide, dossier absent, fichier qui ne
+s'analyse pas, locale~C)~; pas d'étape propre de la CI & ADR 0024,
+point~6.2~; issues~\#530 et~\#554 \\
 \code{decodage\_chemin\_}\newline\code{script.R} & tout chemin de script
 lu dans l'argument \code{-{}-file=} de \code{Rscript} est décodé de
 \code{\textasciitilde{}+\textasciitilde{}}~: le lanceur de R y remplace
@@ -13842,6 +13866,7 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{controler\_parametres\_donnees()} & interne & transition, période, délai, segmentation, exclusions & refus de la transition, de la période et du délai par le contrôle de la ligne précédente, puis de la segmentation et des exclusions~; rend \code{NULL}, invisible (issue~\#186) \\
 \catalogue{fonctions-donnees}{USAGES\_DECLARES} & constante & --- & liste fermée des usages déclarés, dans l'ordre canonique de \code{validite\_usage/}\allowbreak\code{usage\_declare}~: \code{best\_estimate}, \code{tarification}, \code{provisions\_}\allowbreak\code{comptes\_sociaux}~; la certification n'est pas un usage (E3.8~; section~\ref{sec:plan}) \\
 \catalogue{fonctions-donnees}{usage\_comprend\_best\_estimate()} & interne & usage déclaré du plan, contrôlé & \code{TRUE} si \code{best\_estimate} en fait partie, \code{FALSE} sinon~; prédicat unique, lu par \code{calculer\_marge()} (module \code{fermeture}) pour l'avertissement \code{marge\_usage\_}\allowbreak\code{best\_estimate}, sans qu'aucun code d'usage soit écrit dans \code{R/fermeture.R} (section~\ref{sec:marge}~; issue~\#530), et par \code{fiche\_validite\_usage()} (module \code{rapport}) pour le drapeau \code{mention\_best\_}\allowbreak\code{estimate\_zone\_fermee} (section~\ref{sec:fiche}~; issue~\#541) \\
+\catalogue{fonctions-donnees}{usage\_comprend\_tarification()} & interne & usage déclaré du plan, contrôlé & \code{TRUE} si \code{tarification} en fait partie, \code{FALSE} sinon~; prédicat unique, lu par \code{fiche\_validite\_usage()} (module \code{rapport}) pour le drapeau \code{mention\_l111\_7}, sans qu'aucun code d'usage soit écrit dans \code{R/rapport.R} (section~\ref{sec:fiche}~; issue~\#554~; contrôle \code{codes\_usage\_}\allowbreak\code{hors\_donnees.R}, tableau~\ref{tab:scripts-controle}) \\
 \catalogue{fonctions-donnees}{ELEMENTS\_VALIDITE\_USAGE} & constante & --- & les trois éléments du bloc \code{validite\_usage} du plan, dans l'ordre canonique~: \code{date\_certification}, \code{echeance\_validite}, \code{usage\_declare} \\
 \catalogue{fonctions-donnees}{date\_declaree()} & interne & valeur reçue pour une date du bloc \code{validite\_usage} & \code{TRUE} si et seulement si la valeur est de classe \code{Date} exacte (stockage \code{double} ou \code{integer}, seul attribut la classe), de longueur~0 (vide explicite~: non déclarée) ou~1, et, de longueur~1, non manquante, en jours entiers finis, hors de \code{dates\_hors\_domaine()}~; jamais \code{NA} \\
 \catalogue{fonctions-donnees}{date\_iso()} & interne & jours depuis 1970-01-01, entiers, finis, dans le domaine & écriture ISO~8601 AAAA-MM-JJ, année sur quatre chiffres, par \code{composantes\_date()} (\code{format()} écrirait «~999-01-02~» pour l'an 999)~; définition unique de cette écriture, appelée par les messages du refus \code{echeance\_anterieure\_}\allowbreak\code{certification} et par \code{texte\_date()} du module \code{rapport}, qui la délègue (le module \code{rapport} peut appeler \code{donnees}, l'inverse est interdit~; ADR 0007, point~2.1) \\
@@ -23873,7 +23898,10 @@ seulement si} l'usage déclaré du plan comprend \code{best\_estimate}
 tables dont le facteur diffère de~1. L'appartenance se lit par le seul
 prédicat \code{usage\_comprend\_best\_estimate()} du module
 \code{donnees}, à côté de \code{USAGES\_DECLARES}~: aucun code d'usage
-n'est écrit dans \code{R/fermeture.R}. L'usage n'entre ni dans
+n'est écrit dans \code{R/fermeture.R}, ni, plus généralement, dans
+\code{R/} hors de \code{R/donnees.R} (contrôle
+\code{codes\_usage\_}\allowbreak\code{hors\_donnees.R},
+tableau~\ref{tab:scripts-controle}~; issue~\#554). L'usage n'entre ni dans
 \code{etapes\$marge}, ni dans \code{x\$table}~: deux constructions qui ne
 diffèrent que par l'usage ont ces deux éléments \code{identical()} et ne
 diffèrent que par \code{x\$avertissements}, la fiche et l'empreinte du
@@ -32157,9 +32185,13 @@ texte du moteur «~non déclaré~» (\code{MENTION\_NON\_DECLARE})~;
 \code{logical} unique. Rien n'est calculé ni déduit des dates (ni échéance
 tirée d'une durée, ni comparaison à la date du jour). Le drapeau
 \code{mention\_l111\_7} vaut \code{TRUE} si et seulement si l'usage déclaré
-comprend \code{tarification} et les clés de la table finale
+comprend \code{tarification} (prédicat
+\code{usage\_comprend\_tarification()} du module \code{donnees}, à côté
+de \code{USAGES\_DECLARES}~: aucun code d'usage n'est écrit dans
+\code{R/rapport.R}~; issue~\#554) et les clés de la table finale
 (\code{x\$table\$cles}) contiennent \code{sexe} (E3.8)~; il est évalué une
-seule fois, par \code{assembler\_fiche()}, qui reçoit ces clés
+seule fois, par \code{fiche\_validite\_usage()}, appelée par
+\code{assembler\_fiche()}, qui reçoit ces clés
 (argument \code{cles\_table}), et le rapport figé le lit sans rien évaluer
 (section~\ref{sec:rapport-fige}, section \emph{validite\_usage}~; ADR 0012,
 annotation du 10/12/2026, (d)). Il ne lit que la \textbf{présence du nom
@@ -35884,7 +35916,7 @@ présent sous la tête seulement.\par}
 \catalogue{fonctions-rapport}{bibliotheque\_c()} & interne & versions des bibliothèques (par défaut celles de R~; paramètre pour les tests) & élément \code{iconv}, tel quel («~unknown~» compris), sinon la mention «~non relevée~» (constante ci-dessus)~; n'identifie la glibc que si la valeur commence par «~glibc~» (section~\ref{sec:fiche}) \\
 \catalogue{fonctions-rapport}{assembler\_fiche()} & interne & rôles, plan, recette, étapes, avertissements, empreintes, provenance, tables de référence (défaut \code{NULL}), clés de la table finale \code{cles\_table} (\code{x\$table\$cles}, défaut \code{NULL}~: sans table finale), présence d'une zone fermée \code{zone\_fermee} (\code{logical} unique évalué par l'orchestration, défaut \code{FALSE}~; issue~\#541) & fiche de construction~: plan canonique, rôles dans l'ordre du catalogue, provenance dans l'ordre (\code{fichier}, \code{empreinte}, \code{algorithme}), \code{tables\_reference} reçu du contrôle des tables (\code{NULL} gardé comme élément)~; champ \code{validite\_usage} formé par \code{fiche\_validite\_usage()} sur le bloc du plan canonique, \code{cles\_table} et \code{zone\_fermee} (issues~\#523 et~\#541)~; champ \code{hypotheses\_brut} si l'étape \code{brut} est exécutée~; champs réordonnés par \code{ordonner\_fiche()} selon \code{ORDRE\_CHAMPS\_FICHE} \\
 \catalogue{fonctions-rapport}{MENTION\_NON\_DECLARE} & constante & --- & «~non déclaré~», texte du moteur écrit dans \code{fiche\$validite\_usage} pour un élément déclaré vide (E3.8~; section~\ref{sec:fiche}) \\
-\catalogue{fonctions-rapport}{fiche\_validite\_usage()} & interne & bloc \code{validite\_usage} du plan canonique, clés de la table finale (\code{NULL} sans table finale), présence d'une zone fermée (\code{zone\_fermee}, défaut \code{FALSE}) & champ \code{fiche\$validite\_usage}, liste de cinq éléments~: \code{date\_certification} et \code{echeance\_validite} (date en ISO~8601 par \code{texte\_date()}, ou \code{MENTION\_NON\_DECLARE}), \code{usage\_declare} (codes dans l'ordre canonique, ou \code{MENTION\_NON\_DECLARE}), \code{mention\_l111\_7} (\code{TRUE} si et seulement si l'usage comprend \code{tarification} et les clés contiennent \code{sexe}~; seul point d'évaluation du drapeau, qui ne lit que les noms des clés), \code{mention\_best\_}\allowbreak\code{estimate\_zone\_fermee} (\code{TRUE} si et seulement si l'usage comprend \code{best\_estimate}, par le prédicat du module \code{donnees}, et \code{zone\_fermee} vaut \code{TRUE}~; seul point d'évaluation de ce drapeau~; issue~\#541)~; rien n'est calculé ni déduit des dates (section~\ref{sec:fiche}) \\
+\catalogue{fonctions-rapport}{fiche\_validite\_usage()} & interne & bloc \code{validite\_usage} du plan canonique, clés de la table finale (\code{NULL} sans table finale), présence d'une zone fermée (\code{zone\_fermee}, défaut \code{FALSE}) & champ \code{fiche\$validite\_usage}, liste de cinq éléments~: \code{date\_certification} et \code{echeance\_validite} (date en ISO~8601 par \code{texte\_date()}, ou \code{MENTION\_NON\_DECLARE}), \code{usage\_declare} (codes dans l'ordre canonique, ou \code{MENTION\_NON\_DECLARE}), \code{mention\_l111\_7} (\code{TRUE} si et seulement si l'usage comprend \code{tarification}, par le prédicat du module \code{donnees} (issue~\#554), et les clés contiennent \code{sexe}~; seul point d'évaluation du drapeau, qui ne lit que les noms des clés), \code{mention\_best\_}\allowbreak\code{estimate\_zone\_fermee} (\code{TRUE} si et seulement si l'usage comprend \code{best\_estimate}, par le prédicat du module \code{donnees}, et \code{zone\_fermee} vaut \code{TRUE}~; seul point d'évaluation de ce drapeau~; issue~\#541)~; rien n'est calculé ni déduit des dates (section~\ref{sec:fiche}) \\
 \catalogue{fonctions-rapport}{ordonner\_fiche()} & interne & fiche, ordre & fiche réordonnée selon l'ordre, réduit aux champs présents (\code{hypotheses\_brut} absent sans étape \code{brut})~; erreur de programmation sur un champ présent hors de l'ordre, jamais retiré en silence \\
 \catalogue{fonctions-rapport}{ORDRE\_CHAMPS\_FICHE} & constante & --- & ordre des champs de la fiche en huit blocs (identification, données, plan, paramètres retenus, exclusions, hypothèses, aléa, avertissements)~; source unique de l'ordre du corps de la fiche écrite \\
 \catalogue{fonctions-rapport}{informations\_execution()} & interne & instant de début & champ \code{execution}, hors comparaison \\
