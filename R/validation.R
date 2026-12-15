@@ -3811,7 +3811,8 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
   i_os <- c("etat_superieure", "etat_inferieure")
   if (avec_finale) {
     sf <- STATUTS_FINALE_COHERENCE
-    j_os <- match(i_os, sf$grandeur)
+    j_os <- match(paste("ordre_segments", i_os), paste(sf$table, sf$grandeur))
+    stopifnot(!anyNA(j_os))
     if (avec_unique) {
       sf$statut[sf$table == "ages" & sf$grandeur == "etat"] <- STATUT_ETAT_FINALE_PAR_SEXE
       sf$statut[j_os] <- STATUT_ORDRE_FINALE_PAR_SEXE
@@ -3825,7 +3826,9 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
     su <- STATUTS_UNIQUE_COHERENCE
     if (avec_marge) {
       su$statut[su$table == "ages" & su$grandeur == "etat"] <- STATUT_ETAT_UNIQUE_AVANT_MARGE
-      su$statut[match(i_os, su$grandeur)] <- STATUT_ORDRE_UNIQUE_AVANT_MARGE
+      j_su <- match(paste("ordre_segments", i_os), paste(su$table, su$grandeur))
+      stopifnot(!anyNA(j_su))
+      su$statut[j_su] <- STATUT_ORDRE_UNIQUE_AVANT_MARGE
     }
     statuts <- rbind(statuts, su)
   }
