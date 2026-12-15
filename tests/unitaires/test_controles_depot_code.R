@@ -1866,6 +1866,80 @@ for (cas_ in list(
            echoue_tous(tu_lancer_(d_, "false"), c(cas_$motif, "1 occurrence(s) relevée(s)")))
   unlink(d_, recursive = TRUE)
 }
+# Affectation en <<- (revue finale de B62, /code-review, constat 1) : R lexe
+# <<- en LEFT_ASSIGN ; le contrôle ne lit que <- et = (limite documentée). Une
+# définition en <<- de hors, d'un relais ou de PARAMETRES_ETAPES n'est pas lue
+# comme telle : chaîne relevée, ou relais non défini (avant : lue comme une
+# définition, chaînes écartées, code de sortie 0, mesuré).
+for (cas_ in list(
+  list(nom = "hors <<- function(q) stop(q) dans une fonction",
+       fichiers = list(validation = c("f <- function(x) {", "  hors <<- function(q) stop(q)", "  hors(\"la table unique\")", "}")),
+       motif = "validation.R:3 : « table unique »"),
+  list(nom = "PARAMETRES_ETAPES <<- list(...)",
+       fichiers = list(construire_table = "PARAMETRES_ETAPES <<- list(table_unique = list(poids = \"un double par table unique\"))"),
+       motif = "construire_table.R:1 : « table unique » sans « construite par l'outil », dans (premier niveau) :"),
+  list(nom = "refus_plan <<- function(...) refuser(...) (relais)",
+       fichiers = list(construire_table = c("refus_plan <<- function(motif, message) refuser(\"construire_table\", motif, message)",
+                                            "f <- function() refus_plan(\"m\", \"la table unique\")")),
+       motif = "relais refus_plan() appelé mais non défini dans le dossier")
+)) {
+  d_ <- modules_temoins(cas_$fichiers)
+  r_ <- tu_lancer_(d_, "false")
+  verifier(sprintf("table unique construite par l'outil : affectation en <<- (%s) : non lue comme définition, échec (revue de B62, constat 1)", cas_$nom),
+           if (isTRUE(echoue(r_, cas_$motif)) && !any(grepl("^Error|Execution halted", r_$sortie, useBytes = TRUE))) TRUE
+           else paste(r_$sortie, collapse = " | "))
+  unlink(d_, recursive = TRUE)
+}
+# Ordre du source dans la portée de hors() (revue finale de B62, /code-review,
+# constat 2) : seules les liaisons qui précèdent l'appel comptent. Une liaison
+# de hors écrite après l'appel, dans la fonction englobante, ne le résout pas :
+# l'appel se résout sur le premier niveau du dossier (ici non garde) ; avant :
+# la liaison postérieure comptait, chaîne écartée, code de sortie 0 (mesuré).
+for (cas_ in list(
+  list(nom = "liaison garde après l'appel, lignes différentes",
+       fichiers = list(outils = "hors <- function(q) q",
+                       validation = c("f <- function() {", "  x <- hors(\"la table unique\")", "  hors <- function(q) stop(q)", "  x", "}")),
+       motif = "validation.R:2 : « table unique »"),
+  list(nom = "liaison garde après l'appel, même ligne",
+       fichiers = list(outils = "hors <- function(q) q",
+                       validation = c("f <- function() {", "  x <- hors(\"la table unique\"); hors <- function(q) stop(q)", "  x", "}")),
+       motif = "validation.R:2 : « table unique »"),
+  # Reprise (audit, M1) : le filtre d'ordre ne vaut que dans la portée immédiate
+  # de l'appel, hors boucle ; avant la reprise : chaînes écartées, code 0 (mesuré).
+  list(nom = "fonction imbriquée qui appelle hors(), liaison non garde après dans la fonction englobante (cas A)",
+       fichiers = list(outils = "hors <- function(q) stop(q)",
+                       validation = c("f <- function() {", "  g <- function() hors(\"la table unique\")", "  hors <- identity", "  g()", "}")),
+       motif = "validation.R:2 : « table unique »"),
+  list(nom = "appel dans une boucle for, liaison non garde après (cas B)",
+       fichiers = list(outils = "hors <- function(q) stop(q)",
+                       validation = c("f <- function() {", "  for (i in 1:2) {", "    x <- hors(\"la table unique\")", "    hors <- identity", "  }", "}")),
+       motif = "validation.R:3 : « table unique »"),
+  list(nom = "appel dans une boucle while, liaison non garde après",
+       fichiers = list(outils = "hors <- function(q) stop(q)",
+                       validation = c("f <- function() {", "  while (TRUE) {", "    x <- hors(\"la table unique\")", "    hors <- identity", "  }", "}")),
+       motif = "validation.R:3 : « table unique »"),
+  list(nom = "appel dans la valeur par défaut d'un argument formel hors déclaré après",
+       fichiers = list(outils = "hors <- function(q) stop(q)",
+                       validation = c("f <- function(x = hors(\"la table unique\"), hors) x")),
+       motif = "validation.R:1 : « table unique »")
+)) {
+  d_ <- modules_temoins(cas_$fichiers)
+  verifier(sprintf("table unique construite par l'outil : garde de hors() (%s) : chaîne relevée, échec (revue de B62, constat 2)", cas_$nom),
+           echoue_tous(tu_lancer_(d_, "false"), c(cas_$motif, "1 occurrence(s) relevée(s)")))
+  unlink(d_, recursive = TRUE)
+}
+# Positif : liaison garde qui précède l'appel sur la même ligne (colonne), ou
+# dans la fonction englobante avant une fonction imbriquée qui appelle hors().
+d_ <- modules_temoins(list(
+  outils = "hors <- function(q) q",
+  validation = c("f <- function() {", "  hors <- function(q) stop(q); hors(\"la table unique\")", "}",
+                 "g <- function() {", "  hors <- function(q) stop(q)", "  h <- function() hors(\"tables uniques\")", "}",
+                 "k <- function() {", "  for (i in 1:2) {", "    hors <- function(q) stop(q)", "    hors(\"la table unique\")", "  }", "}")))
+r_ <- tu_lancer_(d_, "false")
+verifier("table unique construite par l'outil : garde de hors() : liaison garde qui précède l'appel (même ligne, ou fonction englobante) : chaînes écartées, succès (revue de B62, constat 2)",
+         if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
 # Composition des textes de statut de #557 (contrainte de l'étape (3) de B62) :
 # texte_moteur(sprintf(paste(...), c("superieure", "inferieure"))), le groupe
 # « table unique construite par l'outil » jamais coupé entre deux chaînes :

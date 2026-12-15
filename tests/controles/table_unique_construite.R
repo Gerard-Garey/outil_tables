@@ -51,7 +51,15 @@
 #  n'écarte rien en silence). Un appel à hors() se résout par la portée
 #  lexicale (#558) : liaisons de hors (affectation en <- ou =, de toute
 #  valeur, ou argument formel) de la fonction englobante la plus proche qui
-#  en contient, sinon du premier niveau de tout le dossier ; ses chaînes ne
+#  en contient, sinon du premier niveau de tout le dossier ; dans la portée
+#  immédiate de l'appel (la fonction qui le contient), seules les liaisons qui
+#  le précèdent dans l'ordre du source (ligne, colonne) comptent, sauf si
+#  l'appel est dans une boucle (for, while, repeat) de cette portée, où elles
+#  comptent toutes (une liaison postérieure est atteinte à l'itération
+#  suivante), et sauf les arguments formels, toujours liés (valeur par défaut
+#  évaluée paresseusement) ; dans les portées englobantes, toutes les liaisons
+#  comptent (une fonction imbriquée s'exécute quand elle est appelée, non où
+#  elle est écrite) ; ses chaînes ne
 #  sont écartées que si ces liaisons existent et sont toutes des définitions
 #  d'auxiliaires de refus (une valeur qui n'est pas une expression de
 #  fonction, hors <- identity, ou un argument formel ne l'est pas) ; sinon
@@ -77,9 +85,18 @@
 #  écarté mécaniquement : il entre au CSV (classe refus, M983) ; un relais de
 #  RELAIS_REFUSER qui n'est plus appelé n'est pas signalé (il n'écarte rien) ;
 #  une affectation écrite en ->, en <<- ou par assign() n'est pas lue comme
-#  une définition de hors ni comme celle de PARAMETRES_ETAPES, ni une
-#  variable de boucle for (hors in ...) comme une liaison de hors ; une exception
-#  dont l'extrait contient une espace insécable ne couvre rien (l'extrait est
+#  une définition de hors, d'un relais ni de PARAMETRES_ETAPES (R lexe <<- en
+#  LEFT_ASSIGN : seul le texte <- l'est, avec =), ni une variable de boucle
+#  for (hors in ...) comme une liaison de hors ; une liaison de hors écrite
+#  dans une branche qui peut ne pas s'exécuter (if (c) hors <- ...) compte
+#  comme si elle s'exécutait (faux négatif : une chaîne sous un appel de hors()
+#  qui se résout en fait sur le premier niveau est alors écartée) ; de même,
+#  dans une boucle ou depuis une fonction imbriquée, quand aucune liaison ne
+#  précède l'appel dans le source, les liaisons postérieures de la portée
+#  comptent et l'appel n'est jamais résolu plus haut, alors qu'au premier
+#  tour (ou à un appel de la fonction imbriquée fait avant la liaison) R le
+#  résout sur le premier niveau (faux négatif, revue finale de B62, N1) ; une
+#  exception dont l'extrait contient une espace insécable ne couvre rien (l'extrait est
 #  cherché dans le texte normalisé) ; les fichiers hors de R/ (tests/, app/) ;
 #  un texte qui appellerait la table rendue « table unique pour tous les
 #  assurés », au sens du septième alinéa de l'art. A132-18, resterait
@@ -146,6 +163,12 @@ est_fonction <- function(a, i) {
   length(e) > 0L && a$pd$token[e[1L]] %in% c("FUNCTION", "'\\\\'")
 }
 
+# Vrai si le jeton `k` de l'arbre `a` est un opérateur d'affectation lu par
+# ce contrôle : `<-` ou `=` (EQ_ASSIGN). R lexe aussi `<<-` et `:=` en
+# LEFT_ASSIGN : seul le texte `<-` est retenu (limite documentée).
+est_affectation <- function(a, k)
+  a$pd$token[k] == "EQ_ASSIGN" | (a$pd$token[k] == "LEFT_ASSIGN" & a$pd$text[k] == "<-")
+
 # Définitions par affectation (<- ou =, à tout niveau) du symbole `nom` dans
 # l'arbre `a` : data.frame(affectation, valeur (indices de ligne des noeuds),
 # ligne).
@@ -156,7 +179,7 @@ definitions <- function(a, nom) {
     g <- if (is.na(e)) NA_integer_ else a$pere[e]
     if (is.na(g)) next
     f <- a$enfants[[g]]
-    if (length(f) == 3L && f[1L] == e && a$pd$token[f[2L]] %in% c("LEFT_ASSIGN", "EQ_ASSIGN")) {
+    if (length(f) == 3L && f[1L] == e && est_affectation(a, f[2L])) {
       aff <- c(aff, g); val <- c(val, f[3L])
     }
   }
@@ -186,7 +209,10 @@ est_auxiliaire_refus <- function(a, v, appels) {
 
 # Liaisons de AUXILIAIRE_HORS dans l'arbre `a` : data.frame(portee (indice
 # de ligne de la fonction englobante la plus proche, 0 au premier niveau),
-# garde (auxiliaire de refus)). Toute affectation (<- ou =) compte, y compris
+# garde (auxiliaire de refus), ligne et colonne (début de l'affectation ; 0
+# pour un argument formel, toujours lié) : dans la portée immédiate d'un
+# appel hors boucle, une liaison ne compte que si elle le précède dans le
+# source). Toute affectation (<- ou =) compte, y compris
 # d'une valeur qui n'est pas une expression de fonction (hors <- identity :
 # non garde), ainsi qu'un argument formel hors (jeton SYMBOL_FORMALS, portée
 # de sa fonction, non garde) : une liaison locale masque les définitions des
@@ -196,7 +222,9 @@ definitions_hors <- function(a) {
   f <- if (is.null(a)) integer(0) else which(a$pd$token == "SYMBOL_FORMALS" & a$pd$text == AUXILIAIRE_HORS)
   data.frame(portee = c(vapply(d$affectation, function(i) portee(a, i), 0L), as.integer(a$pere[f])),
              garde = c(vapply(d$valeur, function(v) est_fonction(a, v) && est_auxiliaire_refus(a, v, APPELS_AUXILIAIRE_HORS), NA),
-                       rep(FALSE, length(f))))
+                       rep(FALSE, length(f))),
+             ligne = c(if (is.null(a)) integer(0) else a$pd$line1[d$affectation], rep(0L, length(f))),
+             colonne = c(if (is.null(a)) integer(0) else a$pd$col1[d$affectation], rep(0L, length(f))))
 }
 
 # Fonction englobante la plus proche du noeud `i` (indice de ligne), 0 au
@@ -236,6 +264,17 @@ textes <- function(ex, hors_paquet = logical(0)) {
     f <- enfants[[g]]; k <- match(e, f)
     if (k > 2L && pd$token[f[k - 1L]] == "EQ_SUB") pd$text[f[k - 2L]] else ""
   }
+  # Vrai si le noeud k est dans une boucle (for, while, repeat) de la fonction
+  # p : un ancêtre de k, en deçà de p, dont le premier enfant est FOR, WHILE ou
+  # REPEAT.
+  dans_boucle <- function(k, p) {
+    i <- pere[k]
+    while (!is.na(i) && i != p) {
+      if (pd$token[enfants[[i]][1L]] %in% c("FOR", "WHILE", "REPEAT")) return(TRUE)
+      i <- pere[i]
+    }
+    FALSE
+  }
   # Noeuds hors champ : l'expression d'appel de refuser(), stop(), d'un relais
   # (SYMBOL_FUNCTION_CALL -> expr de la fonction -> expr de l'appel) ; celle
   # d'un appel de hors() résolu sur des auxiliaires de refus ;
@@ -243,11 +282,25 @@ textes <- function(ex, hors_paquet = logical(0)) {
   fc <- which(pd$token == "SYMBOL_FUNCTION_CALL" & pd$text %in% APPELS_HORS_CHAMP)
   hors_champ <- pere[pere[fc]]
   dh <- definitions_hors(a)
-  for (i in pere[pere[which(pd$token == "SYMBOL_FUNCTION_CALL" & pd$text == AUXILIAIRE_HORS)]]) {
+  # Liaisons retenues pour l'appel (jeton k) : au premier niveau, tout le
+  # dossier ; dans une fonction, celles qui précèdent l'appel dans l'ordre du
+  # source si c'est sa portée immédiate et que l'appel n'est pas dans une
+  # boucle de cette portée, toutes sinon (portée englobante : une fonction
+  # imbriquée s'exécute quand elle est appelée).
+  for (k in which(pd$token == "SYMBOL_FUNCTION_CALL" & pd$text == AUXILIAIRE_HORS)) {
+    i <- pere[pere[k]]
     p <- i
+    immediate <- TRUE
     repeat {
       p <- portee(a, p)
-      g <- if (p == 0L) hors_paquet else dh$garde[dh$portee == p]
+      if (p == 0L) g <- hors_paquet
+      else {
+        l <- dh$portee == p
+        if (immediate && !dans_boucle(k, p))
+          l <- l & (dh$ligne < pd$line1[k] | (dh$ligne == pd$line1[k] & dh$colonne < pd$col1[k]))
+        g <- dh$garde[l]
+      }
+      immediate <- FALSE
       if (length(g) || p == 0L) break
     }
     if (length(g) && all(g)) hors_champ <- c(hors_champ, i)
@@ -256,7 +309,7 @@ textes <- function(ex, hors_paquet = logical(0)) {
   nom_racine <- rep("(premier niveau)", nrow(pd))
   for (r in racines) {
     e <- enfants[[r]]
-    if (length(e) >= 3L && pd$token[e[2L]] %in% c("LEFT_ASSIGN", "EQ_ASSIGN") && pd$token[e[1L]] == "expr") {
+    if (length(e) >= 3L && est_affectation(a, e[2L]) && pd$token[e[1L]] == "expr") {
       f <- enfants[[e[1L]]]
       if (length(f) == 1L && pd$token[f] == "SYMBOL") {
         nom_racine[r] <- pd$text[f]
