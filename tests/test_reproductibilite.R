@@ -621,89 +621,15 @@ CHEMINS_199 <- list(
 # CHEMIN_550, FORMES_550, INSERTIONS_549, MOTIF_549 et INSERER_549 retirées.
 # sans_apres_marge() garde la normalisation des statuts T1 et T3 (#550) : les
 # invariants R25 / R18 et R26 / R21 restent.
-# Transition #557 (B62, claude/marge-textes-suites, étape (3) ; textes F0,
-# F1, F2, U0 et U1 de la spécification d'actuary-approfondi, étape (0′) de
-# B62 ; D3 (a) : natures finale et unique) : statuts E2.20 des colonnes
-# etat_superieure et etat_inferieure de ordre_segments, textes seuls, sur les
-# six références où la nature finale ou unique est évaluée. Sous
-# etapes/coherence_regularite/parametres/statuts/ : deux lignes
-# (ordre_segments, etat_superieure puis etat_inferieure) insérées juste après
-# la ligne inegalite_verifiee de nature finale (positions 11 et 12) ; et, sous
-# une table unique (R21, R26), deux lignes de nature unique juste après la
-# ligne inegalite_verifiee de nature unique (positions 19 et 20 après la
-# première insertion). Textes : F0 (R18 à R20, fermeture sans marge ni table
-# unique), F1 (R25, marge sans table unique), F2 (R21 et R26, nature finale
-# sous une table unique) ; U0 (R21), U1 (R26, sous la marge). Textes écrits
-# en littéraux (*_557), non lus dans le moteur ; vecteurs entiers de table,
-# grandeur, nature et statut recomposés à partir de la référence lue
-# (changement de longueur). Contrôle de forme : grandeurs et natures de la
-# référence égales aux formes attendues (FORMES_557, mesurées sur les
-# références commitées à 2c1188e), sinon arrêt. R15 (sans fermeture) et les
-# autres plans inchangés. Aucune valeur numérique, aucune table finale,
-# aucun verdict. Close par l'étape de références unique (R) de B62 sur la CI,
-# avec transition_557() et les constantes *_557.
-TEXTE_557 <- function(table, lecture) vapply(c("superieure", "inferieure"), function(col) paste0(
-  "\u00e9tat de l'\u00e2ge (estimee, remplacee, extrapolee, fin_de_table) dans ", table, ", pour le segment de la ",
-  "modalit\u00e9 de la colonne ", col, ", lu \u00e2ge par \u00e2ge dans ", lecture,
-  " ; NA sur les lignes des natures construite et reference"), "", USE.NAMES = FALSE)
-REGLE_557 <- paste0(
-  "r\u00e8gle de l'\u00e9tat : statut de la colonne etat de nature unique, table ages) ; lignes pr\u00e9sentes ",
-  "seulement pour un ordre d\u00e9clar\u00e9 sur la variable segment (ordre d\u00e9clar\u00e9 sur sexe : ligne de ",
-  "synth\u00e8se sans_objet, aucune ligne)")
-MARGE_557 <- paste0(
-  "x$table est la table apr\u00e8s marge ; la marge ne change que qx et intensite, la colonne etat est identique ",
-  "dans les deux tables")
-F0_557 <- TEXTE_557("la table finale (x$table)", "sa colonne etat")
-F1_557 <- TEXTE_557("la table finale avant marge", paste0("sa colonne etat (", MARGE_557, ")"))
-F2_557 <- TEXTE_557("la table finale du sexe",
-                    "la colonne etat des tables finales par sexe (recalcul\u00e9es depuis les \u00e9tapes)")
-U0_557 <- TEXTE_557("la table unique construite par l'outil (x$table)", paste0("sa colonne etat (", REGLE_557))
-U1_557 <- TEXTE_557("la table unique construite par l'outil avant marge",
-                    paste0("sa colonne etat (", MARGE_557, " ; ", REGLE_557))
-CHEMIN_557 <- "etapes/coherence_regularite/parametres/statuts/"
-# Formes attendues des références (grandeur et nature de parametres/statuts,
-# mesurées sur les références commitées à 2c1188e).
-FORMES_557 <- local({
-  g0 <- c("croissance", "differences_croissantes", "inegalite_verifiee", "inegalite_verifiee", "regularite", "r_estime",
-          "regularite_r", "etat", "differences_croissantes", "inegalite_verifiee", "regularite")
-  n0 <- c("toutes", "toutes", "construite", "reference", "toutes", "toutes", "toutes", rep("finale", 4L))
-  gu <- c("etat", "croissance", "differences_croissantes", "qx", "inegalite_verifiee", "regularite")
-  ga <- c("inegalite_verifiee", "etat_superieure", "etat_inferieure")
-  f <- list(grandeur = g0, nature = n0)
-  list(R18 = f, R19 = f, R20 = f,
-       R21 = list(grandeur = c(g0, gu), nature = c(n0, rep("unique", 6L))),
-       R25 = list(grandeur = c(g0, ga), nature = c(n0, rep("apres_marge", 3L))),
-       R26 = list(grandeur = c(g0, gu, ga), nature = c(n0, rep("unique", 6L), rep("apres_marge", 3L))))
-})
-transition_557 <- function(id) {
-  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
-  r_ <- function(ch) ref[[paste0(CHEMIN_557, ch)]]
-  for (col in c("grandeur", "nature"))
-    if (!identical(r_(col), FORMES_557[[id]][[col]]))
-      stop(sprintf("transition_557(%s) : forme de la r\u00e9f\u00e9rence inattendue (statuts/%s)", id, col))
-  unique_ <- id %in% c("R21", "R26")
-  tf <- switch(id, R21 = , R26 = F2_557, R25 = F1_557, F0_557)
-  # Insertions après la ligne inegalite_verifiee de nature finale (position
-  # 10 de la référence) et, sous une table unique, de nature unique
-  # (position 16 de la référence).
-  ins <- function(v, finale, unique = NULL) {
-    v <- append(v, finale, after = 10L)
-    if (unique_) v <- append(v, unique, after = 18L)
-    v
-  }
-  vchaine <- function(ch, valeurs)
-    list(chemin = paste0(CHEMIN_557, ch), nature = "valeur de chaîne", valeurs = valeurs)
-  os <- c("ordre_segments", "ordre_segments"); ge <- c("etat_superieure", "etat_inferieure")
-  list(issue = "#557", plans = id,
-       changements = list(
-         list(chemin = paste0(CHEMIN_557, "@lignes"), nature = "valeur",
-              valeurs = r_("@lignes") + if (unique_) 4L else 2L),
-         vchaine("table", ins(r_("table"), os, os)),
-         vchaine("grandeur", ins(r_("grandeur"), ge, ge)),
-         vchaine("nature", ins(r_("nature"), c("finale", "finale"), c("unique", "unique"))),
-         vchaine("statut", ins(r_("statut"), tf, if (identical(id, "R26")) U1_557 else U0_557))))
-}
-TRANSITIONS_EN_COURS <- lapply(c("R18", "R19", "R20", "R21", "R25", "R26"), transition_557)
+# Transition #557 (statuts E2.20 des colonnes etat_superieure et
+# etat_inferieure d'ordre_segments, natures finale et unique ; textes F0, F1,
+# F2, U0 et U1 d'actuary-approfondi, étape (0′) de B62 ; D3 (a), M991) de
+# B62, close par la régénération de R18 à R21, R25 et R26 de l'étape (R) de
+# B62 sur la CI (exécution 49601866447, sur 526eef7) ; transition_557(),
+# TEXTE_557, REGLE_557, MARGE_557, F0_557 à U1_557, CHEMIN_557 et FORMES_557
+# retirées. sans_apres_marge() garde la normalisation des statuts F1 et U1
+# (#557), lue dans le moteur : les invariants R25 / R18 et R26 / R21 restent.
+TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
