@@ -1997,6 +1997,105 @@ verifier("table unique construite par l'outil : garde de hors() : liaisons garde
          if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
          else paste(r_$sortie, collapse = " | "))
 unlink(d_, recursive = TRUE)
+# Espaces Unicode (#565, point 1) : séparateurs \p{Z} autres que U+00A0 et
+# U+202F (U+2002, U+2007, U+2009, U+3000) et caractères de format \p{Cf}
+# (U+200B, U+00AD) entre « table » et « unique » : lus comme des espaces,
+# occurrence relevée (avant : 0 occurrence, code de sortie 0, mesuré sous
+# LC_ALL=C et C.UTF-8) ; l'exemption « construite par l'outil » reste lue à
+# travers ces caractères.
+for (loc_ in c("C", "C.UTF-8")) {
+  for (cas_ in list(list(nom = "U+2002", code = " "), list(nom = "U+2007", code = " "),
+                    list(nom = "U+2009", code = " "), list(nom = "U+3000", code = "　"),
+                    list(nom = "U+200B", code = "​"), list(nom = "U+00AD", code = "­"))) {
+    d_ <- modules_temoins(list(rapport = paste0("MENTIONS <- list(a = \"la table", cas_$code, "unique rendue\")")))
+    verifier(sprintf("table unique construite par l'outil : espace Unicode %s entre les mots : relevée, échec, LC_ALL=%s (#565)", cas_$nom, loc_),
+             echoue_tous(tu_lancer_(d_, "false", env = paste0("LC_ALL=", loc_)),
+                         c("rapport.R:1 : « table unique »", "1 occurrence(s) relevée(s)")))
+    unlink(d_, recursive = TRUE)
+  }
+  d_ <- modules_temoins(list(rapport = "MENTIONS <- list(a = \"la table unique　construite par l'outil\")"))
+  verifier(sprintf("table unique construite par l'outil : exemption « construite par l'outil » à travers U+2009 et U+3000 : aucune occurrence, LC_ALL=%s (#565)", loc_),
+           passe(tu_lancer_(d_, "false", env = paste0("LC_ALL=", loc_))))
+  unlink(d_, recursive = TRUE)
+}
+# Préfixe des appels hors champ (#565, point 2) : seuls stop(), refuser(),
+# hors() et les relais appelés sans préfixe, et stop() sous base:: ou base:::,
+# écartent leurs chaînes ; pkg::stop(), x$stop(), pkg::refuser(), x$hors(),
+# x$refus_plan(), et une définition de hors dont le corps appelle pkg::stop()
+# n'écartent rien (avant : 0 occurrence, code de sortie 0, mesuré).
+for (cas_ in list(
+  list(nom = "x$stop()", fichiers = list(validation = "f <- function(obj) obj$stop(\"la table unique\")")),
+  list(nom = "pkg::stop()", fichiers = list(validation = "f <- function() foo::stop(\"la table unique\")")),
+  list(nom = "pkg::refuser()", fichiers = list(validation = "f <- function() foo::refuser(\"m\", \"m\", \"la table unique\")")),
+  list(nom = "x$hors() sous un hors garde", fichiers = list(outils = "hors <- function(m) stop(m)",
+                                                            validation = "f <- function(obj) obj$hors(\"la table unique\")")),
+  list(nom = "hors défini par pkg::stop()", fichiers = list(outils = "hors <- function(m) foo::stop(m)",
+                                                            validation = "f <- function() hors(\"la table unique\")")),
+  list(nom = "x$refus_plan()", fichiers = list(validation = c("v <- function(obj) {", "  refus_plan <- function(motif, message) refuser(\"c\", motif, message)",
+                                                              "  obj$refus_plan(\"m\", \"la table unique\")", "}")))
+)) {
+  d_ <- modules_temoins(cas_$fichiers)
+  verifier(sprintf("table unique construite par l'outil : préfixe (%s) : chaîne relevée, échec (#565)", cas_$nom),
+           echoue_tous(tu_lancer_(d_, "false"), c("« table unique »", "1 occurrence(s) relevée(s)")))
+  unlink(d_, recursive = TRUE)
+}
+# Liaison de stop ou de refuser (#565, point 2) : affectation locale ou de
+# premier niveau de stop, argument formel stop, affectation locale de refuser :
+# écart nommé (fichier, ligne, nom), sans erreur R (avant : chaînes écartées,
+# code de sortie 0, mesuré).
+for (cas_ in list(
+  list(nom = "stop local", code = c("f <- function() {", "  stop <- function(m) m", "  stop(\"la table unique\")", "}"), motif = "validation.R:2 (stop) : liaison de stop ou de refuser"),
+  list(nom = "stop = au premier niveau", code = c("stop = function(m) m", "f <- function() stop(\"la table unique\")"), motif = "validation.R:1 (stop) : liaison de stop ou de refuser"),
+  list(nom = "argument formel stop", code = "f <- function(stop) stop(\"la table unique\")", motif = "validation.R:1 (stop) : liaison de stop ou de refuser"),
+  list(nom = "refuser local", code = c("f <- function() {", "  refuser <- function(...) ..3", "  refuser(\"m\", \"m\", \"la table unique\")", "}"),
+       motif = "validation.R:2 (refuser) : liaison de stop ou de refuser")
+)) {
+  d_ <- modules_temoins(list(validation = cas_$code))
+  r_ <- tu_lancer_(d_, "false")
+  verifier(sprintf("table unique construite par l'outil : liaison de stop ou de refuser (%s) : échec nommé, sans erreur R (#565)", cas_$nom),
+           if (isTRUE(echoue(r_, cas_$motif)) && !any(grepl("^Error|Execution halted", r_$sortie, useBytes = TRUE))) TRUE
+           else paste(r_$sortie, collapse = " | "))
+  unlink(d_, recursive = TRUE)
+}
+# Définition de refuser (#565, reprise après l'audit, constat 1) : une seule
+# affectation de premier niveau, dans outils.R ; une affectation de premier
+# niveau dans un autre fichier, ou une seconde dans outils.R : écart nommé
+# (avant la reprise : chaînes écartées, code de sortie 0, mesuré).
+for (cas_ in list(
+  list(nom = "premier niveau d'un autre fichier",
+       fichiers = list(outils = "refuser <- function(module, motif, message) stop(message)",
+                       rapport = c("refuser <- function(...) ..3", "M <- refuser(\"m\", \"m\", \"la table unique\")")),
+       motif = "rapport.R:1 (refuser) : liaison de stop ou de refuser"),
+  list(nom = "seconde définition dans outils.R",
+       fichiers = list(outils = c("refuser <- function(module, motif, message) stop(message)", "refuser <- function(...) ..3",
+                                  "M <- refuser(\"m\", \"m\", \"la table unique\")")),
+       motif = "outils.R:2 (refuser) : liaison de stop ou de refuser")
+)) {
+  d_ <- modules_temoins(cas_$fichiers)
+  r_ <- tu_lancer_(d_, "false")
+  verifier(sprintf("table unique construite par l'outil : définition de refuser (%s) : échec nommé, sans erreur R (#565)", cas_$nom),
+           if (isTRUE(echoue(r_, cas_$motif)) && !any(grepl("^Error|Execution halted", r_$sortie, useBytes = TRUE))) TRUE
+           else paste(r_$sortie, collapse = " | "))
+  unlink(d_, recursive = TRUE)
+}
+# Positif : o$stop <- ..., o@stop <- ... et o$refuser = ... ne lient ni stop
+# ni refuser (avant la reprise : o$stop <- 1 relevé, mesuré par l'audit).
+d_ <- modules_temoins(list(validation = c("f <- function(o) {", "  o$stop <- 1", "  o@stop <- 2", "  o$refuser = 3", "  o", "}")))
+verifier("table unique construite par l'outil : o$stop <-, o@stop <-, o$refuser = : aucune liaison relevée, succès (#565)",
+         passe(tu_lancer_(d_, "false")))
+unlink(d_, recursive = TRUE)
+# Positif : base::stop(), base:::stop(), hors défini par base::stop(),
+# refuser() défini au premier niveau et appelé sans préfixe : chaînes écartées,
+# aucune liaison relevée.
+d_ <- modules_temoins(list(
+  outils = "refuser <- function(module, motif, message) base::stop(message)",
+  validation = c("f <- function() {", "  base::stop(\"la table unique\")", "  base:::stop(\"tables uniques\")",
+                 "  refuser(\"m\", \"m\", \"la table unique\")", "  hors <- function(q) base::stop(q)", "  hors(\"table unique\")", "}")))
+r_ <- tu_lancer_(d_, "false")
+verifier("table unique construite par l'outil : préfixe base:: et base::: de stop(), refuser() de premier niveau : chaînes écartées, succès (#565)",
+         if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
 # Composition des textes de statut de #557 (contrainte de l'étape (3) de B62) :
 # texte_moteur(sprintf(paste(...), c("superieure", "inferieure"))), le groupe
 # « table unique construite par l'outil » jamais coupé entre deux chaînes :

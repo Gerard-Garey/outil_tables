@@ -5,8 +5,8 @@
 #  CONTEXT.md, « table unique » ; ADR 0022, point 4.1)
 #
 #  Pourquoi : la table unique que rend une construction (étape table_unique)
-#  ne se confond pas avec la Table unique 2024 annexée à l'art. A132-18-1 du
-#  Code des assurances, embarquée (tables_embarquees()) et utilisable comme
+#  ne se confond pas avec la table unique 2024 (désignation du projet,
+#  CONTEXT.md ; M983) annexée à l'art. A132-18-1 du Code des assurances, embarquée (tables_embarquees()) et utilisable comme
 #  table de comparaison. Les textes restitués (statuts, noms, mentions et
 #  titres du rapport figé) qui désignent la table rendue, ou cette table avant
 #  marge, la nomment « table unique construite par l'outil ». Ce contrôle
@@ -21,13 +21,19 @@
 #  espace par défaut, ceux d'un paste0() sans séparateur ; un argument nommé
 #  autre que sep, collapse et recycle0 est un morceau, comme dans R, #558), de
 #  sorte qu'un texte coupé entre deux chaînes est lu entier. Dans chaque texte,
-#  les espaces insécables (U+00A0, U+202F) sont d'abord lus comme des espaces
-#  (normaliser_espaces(), un caractère pour un caractère : positions
-#  inchangées), puis le MOTIF (singulier, pluriel, « table(s) unique(s) »,
-#  espaces quelconques, casse quelconque, « TABLE UNIQUE » compris, entre deux
-#  frontières de mot : ni lettre, ni chiffre, ni souligné, accents compris, de
-#  part et d'autre, #558) est une occurrence, sauf s'il est suivi de
-#  « construite(s) par l'outil », de « 2024 » (Table unique 2024) ou de
+#  les séparateurs Unicode (\p{Z} : espaces insécables U+00A0 et U+202F, fine
+#  U+2009, idéographique U+3000…) et les caractères de format (\p{Cf} : U+00AD,
+#  U+200B…) sont d'abord lus comme des espaces (normaliser_espaces(), un
+#  caractère pour un caractère : positions inchangées ; #565, point 1), puis
+#  le MOTIF (singulier, pluriel, « table(s) unique(s) », une ou plusieurs
+#  espaces ASCII entre les mots (\s : espace, tabulation, saut de ligne),
+#  casse quelconque, « TABLE UNIQUE » compris, entre deux frontières de mot :
+#  ni lettre, ni chiffre, ni souligné, accents compris, de part et d'autre,
+#  #558) est une occurrence, sauf s'il est suivi de
+#  « construite(s) par l'outil », de « 2024 » (table unique 2024 :
+#  désignation du projet, CONTEXT.md, M983, de la table annexée à l'art.
+#  A132-18-1 par l'arrêté du 18/11/2024, qui ne la nomme pas ainsi, JO n° 276
+#  du 22/11/2024, texte 17, p. 1 et 2) ou de
 #  « pour tous les assurés », forme accentuée seule, en toute casse (lettre
 #  de l'art. A132-18-1, JO n° 276 du 22/11/2024, texte 17, p. 1 ; avis de
 #  regulatory, #558 ; « assures » sans accent relevé : constat 1 du contrôle
@@ -39,16 +45,23 @@
 #  script s'arrêterait (mesuré par regulatory, #558).
 #  Hors champ, écartés mécaniquement (M983) : les chaînes placées sous un
 #  appel à refuser() ou stop() (refus et erreurs de programmation, à toute
-#  profondeur, préfixe base:: admis), sous un appel à hors() qui se résout sur
-#  un auxiliaire d'erreur de programmation, ou sous un appel à un relais de
-#  refuser() de RELAIS_REFUSER (refus_plan(), auxiliaire local de
-#  valider_plan()), et celles de l'affectation de premier niveau (en <- ou en
+#  profondeur ; sans préfixe, ou base::stop() et base:::stop() : un autre
+#  préfixe, pkg::stop(), x$stop(), x@stop(), n'écarte rien ; #565, point 2),
+#  sous un appel sans préfixe à hors() qui se résout sur un auxiliaire d'erreur
+#  de programmation, ou sous un appel sans préfixe à un relais de refuser() de
+#  RELAIS_REFUSER (refus_plan(), auxiliaire local de valider_plan()), et celles de l'affectation de premier niveau (en <- ou en
 #  =, #558) de PARAMETRES_ETAPES (noms d'étape et de paramètre, domaines du
 #  schéma du plan). Garde : est un auxiliaire de refus (relais, hors) une
 #  fonction dont le corps est un seul appel, nu ou seul dans un bloc { }
-#  (#558), de refuser() (relais), de stop() ou de refuser() (hors) ; une
-#  fonction appelée qui n'est pas un symbole ((g)(m), f()(m)) n'en fait pas
-#  un, et n'arrête pas le contrôle (#558). Un relais appelé dans le dossier
+#  (#558), de refuser() (relais), de stop() ou de refuser() (hors), sous les
+#  mêmes préfixes (#565) ; une fonction appelée qui n'est pas un symbole
+#  ((g)(m), f()(m)) n'en fait pas un, et n'arrête pas le contrôle (#558).
+#  stop et refuser étant écartés sur leur nom, toute liaison de ces noms dans
+#  le dossier (affectation en <- ou =, à tout niveau, ou argument formel) est
+#  un écart, sauf une affectation de premier niveau de refuser, unique, dans
+#  outils.R (sa définition, R/outils.R) : une seconde dans outils.R, ou une
+#  dans un autre fichier, est relevée, comme chacune des définitions de
+#  outils.R (#565, point 2) ; o$stop <- ... et o@stop <- ... ne lient pas stop. Un relais appelé dans le dossier
 #  doit y être défini en auxiliaire de refus à chacune de ses définitions ;
 #  sinon écart (un nom de RELAIS_REFUSER qui ne relaierait plus refuser()
 #  n'écarte rien en silence). Un appel à hors() se résout par la portée
@@ -93,9 +106,14 @@
 #  écarté mécaniquement : il entre au CSV (classe refus, M983) ; un relais de
 #  RELAIS_REFUSER qui n'est plus appelé n'est pas signalé (il n'écarte rien) ;
 #  une affectation écrite en ->, en <<- ou par assign() n'est pas lue comme
-#  une définition de hors, d'un relais ni de PARAMETRES_ETAPES (R lexe <<- en
-#  LEFT_ASSIGN : seul le texte <- l'est, avec =), ni une variable de boucle
-#  for (hors in ...) comme une liaison de hors ; une liaison de hors écrite
+#  une définition de hors, d'un relais ni de PARAMETRES_ETAPES, ni comme une
+#  liaison interdite de stop ou de refuser (R lexe <<- en LEFT_ASSIGN : seul
+#  le texte <- l'est, avec =), ni une variable de boucle for (hors in ...),
+#  for (stop in ...) comme une liaison ; le corps de la définition de premier
+#  niveau de refuser n'est pas lu (refuser <- function(...) m l'écarterait) ;
+#  la garde est lue sur la forme du corps, non sur son exécution :
+#  hors <- function(m) stop(return(m)) passe pour une garde alors qu'elle rend
+#  son argument (#565, point 3) ; une liaison de hors écrite
 #  dans une branche ou une boucle qui peut ne pas s'exécuter (if (c) hors <-
 #  ..., for (i in seq_len(0)) hors <- ...), ou dans local({ ... }) (que
 #  portee() confond avec la portée qui l'entoure), compte comme si elle
@@ -103,17 +121,29 @@
 #  hors() qui se résout en fait sur le premier niveau est alors écartée) ;
 #  sans aucune liaison de hors au premier niveau, un appel dont les liaisons
 #  retenues sont toutes des gardes est écarté (R échoue, « could not find
-#  function », avant d'émettre la chaîne sans garde) ; une
-#  exception dont l'extrait contient une espace insécable ne couvre rien (l'extrait est
-#  cherché dans le texte normalisé) ; les fichiers hors de R/ (tests/, app/) ;
-#  un texte qui appellerait la table rendue « table unique pour tous les
-#  assurés », au sens du septième alinéa de l'art. A132-18, resterait
-#  exempté (cette lettre, celle de l'art. A132-18-1, n'est pas distinctive ;
-#  avis de regulatory, #558) ; à l'inverse (faux positifs possibles), deux
-#  chaînes voisines d'un même appel sans lien (deux éléments d'une liste) sont
-#  concaténées, et un appel de hors() dans une fonction imbriquée écrite avant
-#  la liaison garde de la portée englobante, mais appelée seulement après, est
-#  relevé (la remontée de #563 suppose l'appel possible avant la liaison).
+#  function », avant d'émettre la chaîne sans garde) ; une exception dont
+#  l'extrait contient un caractère normalisé (\p{Z} autre que l'espace, \p{Cf})
+#  ne couvre rien (l'extrait est cherché dans le texte normalisé) ; un
+#  caractère de format écrit dans un mot (« ta » U+00AD « ble unique ») le
+#  coupe, et les mots joints par un tiret ou une autre ponctuation
+#  (« table-unique ») ne sont pas lus, ni un caractère de commande (U+0085,
+#  NEL, catégorie Cc) entre les mots (#565, point 1) ; les fichiers hors de R/
+#  (tests/, app/) ; un texte qui appellerait la table rendue « table unique
+#  pour tous les assurés », au sens du septième alinéa de l'art. A132-18, ou
+#  « table unique 2024 » (#565, point 4), resterait exempté (la lettre de
+#  l'art. A132-18-1 n'est pas distinctive, avis de regulatory, #558 ;
+#  « table unique 2024 » est la désignation du projet de la table annexée à
+#  cet article par l'arrêté du 18/11/2024, qui ne la nomme pas ainsi, JO
+#  n° 276 du 22/11/2024, texte 17, p. 1 et 2 ; M983) ; à l'inverse (faux positifs
+#  possibles), deux chaînes voisines d'un même appel sans lien (deux éléments
+#  d'une liste) sont concaténées ; un appel de hors() dans une fonction
+#  imbriquée écrite avant la liaison garde de la portée englobante, mais
+#  appelée seulement après, est relevé (la remontée de #563 suppose l'appel
+#  possible avant la liaison) ; une définition garde de hors écrite en ->, en
+#  <<- ou par assign() n'étant pas lue, la chaîne d'un appel de hors() qu'elle
+#  garde est relevée si l'appel se résout, pour le contrôle, sur une liaison
+#  non garde (hors <- function(q) q au premier niveau), alors que R s'arrête
+#  sur l'erreur avant de l'émettre.
 #
 #  Usage : Rscript tests/controles/table_unique_construite.R [dossier R/ [exceptions]]
 #  Sans argument : R/ à la racine du dépôt et table_unique_admises.csv à côté
@@ -198,9 +228,11 @@ definitions <- function(a, nom) {
 
 # Vrai si le noeud `v` de l'arbre `a` est un auxiliaire de refus : une
 # fonction dont le corps est un seul appel (corps nu, ou seule instruction
-# d'un bloc { }) de l'une des fonctions `appels` (préfixe pkg:: ou pkg:::
-# admis). Faux sinon, y compris quand la fonction appelée n'est pas un
-# symbole ((g)(m), f()(m)), sans erreur (#558).
+# d'un bloc { }) de l'une des fonctions `appels` (sans préfixe, ou stop()
+# préfixé par base:: ou base::: ; #565, point 2). Faux sinon, y compris quand
+# la fonction appelée n'est pas un symbole ((g)(m), f()(m)), sans erreur
+# (#558). Seule la forme est lue, pas l'exécution : stop(return(m)) passe pour
+# une garde (limite, #565, point 3).
 est_auxiliaire_refus <- function(a, v, appels) {
   x <- tryCatch(parse(text = utils::getParseText(a$pd, a$pd$id[v]), keep.source = FALSE, encoding = "UTF-8")[[1L]],
                 error = function(err) NULL)
@@ -212,9 +244,47 @@ est_auxiliaire_refus <- function(a, v, appels) {
   }
   if (!is.call(corps)) return(FALSE)
   f <- corps[[1L]]
-  if (is.call(f) && length(f) == 3L && (identical(f[[1L]], as.name("::")) || identical(f[[1L]], as.name(":::"))))
+  if (is.call(f) && length(f) == 3L && (identical(f[[1L]], as.name("::")) || identical(f[[1L]], as.name(":::")))) {
+    if (!identical(f[[2L]], as.name("base")) || !identical(f[[3L]], as.name("stop"))) return(FALSE)
     f <- f[[3L]]
+  }
   is.name(f) && as.character(f) %in% appels
+}
+
+# Vrai si le jeton SYMBOL_FUNCTION_CALL `k` de l'arbre `a` est appelé sans
+# préfixe (f(...)), ou, pour stop, sous le préfixe base:: ou base::: ; faux
+# pour pkg::f(...) d'un autre paquet, x$f(...) ou x@f(...) : ce n'est pas la
+# fonction de base ou du paquet que le contrôle écarte (#565, point 2).
+appel_sans_prefixe <- function(a, k) {
+  f <- a$enfants[[a$pere[k]]]
+  if (length(f) == 1L) return(TRUE)
+  length(f) == 3L && a$pd$text[k] == "stop" && a$pd$token[f[1L]] == "SYMBOL_PACKAGE" && a$pd$text[f[1L]] == "base" &&
+    a$pd$token[f[2L]] %in% c("NS_GET", "NS_GET_INT")
+}
+
+# Liaisons de stop et de refuser (APPELS_AUXILIAIRE_HORS) dans l'arbre `a` du
+# fichier `f` : "<f>:<ligne> (<nom>)" pour chaque affectation d'un symbole nu
+# (<- ou =, à tout niveau ; o$stop <- et o@stop <- ne lient pas stop) ou
+# argument formel, sauf la définition de refuser : une seule affectation de
+# premier niveau de refuser, dans outils.R (R/outils.R) ; si outils.R en a
+# plusieurs, ou si un autre fichier en a une, chacune est relevée (#565). Une
+# telle liaison ferait écarter sur leur seul nom des chaînes qui ne vont pas à
+# la fonction de base ou du paquet (#565, point 2) : écart.
+liaisons_interdites <- function(a, f) {
+  if (is.null(a)) return(character(0))
+  r <- character(0)
+  for (n in APPELS_AUXILIAIRE_HORS) {
+    d <- definitions(a, n)
+    nu <- vapply(d$affectation, function(i) length(a$enfants[[a$enfants[[i]][1L]]]) == 1L, NA)
+    d <- d[nu, , drop = FALSE]
+    p <- vapply(d$affectation, function(i) portee(a, i), 0L)
+    definition <- n == "refuser" & p == 0L
+    admise <- definition & f == "outils.R" & sum(definition) == 1L
+    l <- d$ligne[!admise]
+    l <- c(l, a$pd$line1[a$pd$token == "SYMBOL_FORMALS" & a$pd$text == n])
+    r <- c(r, sprintf("%s:%d (%s)", f, sort(l), rep(n, length(l))))
+  }
+  r
 }
 
 # Liaisons de AUXILIAIRE_HORS dans l'arbre `a` : data.frame(portee (indice
@@ -261,7 +331,8 @@ textes <- function(ex, hors_paquet = logical(0)) {
   pd <- a$pd; pere <- a$pere; enfants <- a$enfants
   # Nom de la fonction appelée par le noeud d'appel i ("" sinon, dont une
   # fonction appelée qui n'est pas un symbole) : premier enfant expr, dont un
-  # enfant est SYMBOL_FUNCTION_CALL (préfixe base:: admis).
+  # enfant est SYMBOL_FUNCTION_CALL (tout préfixe pkg::, x$, x@ admis : sert au
+  # seul regroupement des morceaux de paste() et de paste0()).
   nom_appel <- function(i) {
     e <- enfants[[i]]
     if (!length(e) || pd$token[e[1L]] != "expr") return("")
@@ -286,10 +357,12 @@ textes <- function(ex, hors_paquet = logical(0)) {
     FALSE
   }
   # Noeuds hors champ : l'expression d'appel de refuser(), stop(), d'un relais
-  # (SYMBOL_FUNCTION_CALL -> expr de la fonction -> expr de l'appel) ; celle
-  # d'un appel de hors() résolu sur des auxiliaires de refus ;
+  # (SYMBOL_FUNCTION_CALL -> expr de la fonction -> expr de l'appel), appelés
+  # sans préfixe (stop() aussi sous base:: ; #565, point 2) ; celle d'un appel
+  # sans préfixe de hors() résolu sur des auxiliaires de refus ;
   # l'affectation de premier niveau de PARAMETRES_ETAPES.
   fc <- which(pd$token == "SYMBOL_FUNCTION_CALL" & pd$text %in% APPELS_HORS_CHAMP)
+  fc <- fc[vapply(fc, function(k) appel_sans_prefixe(a, k), NA)]
   hors_champ <- pere[pere[fc]]
   dh <- definitions_hors(a)
   # Liaisons retenues pour l'appel (jeton k), portée par portée, de la plus
@@ -303,6 +376,7 @@ textes <- function(ex, hors_paquet = logical(0)) {
   # ou à un appel de la fonction imbriquée fait avant la liaison, R résout
   # l'appel plus haut (#563). Au premier niveau, tout le dossier.
   for (k in which(pd$token == "SYMBOL_FUNCTION_CALL" & pd$text == AUXILIAIRE_HORS)) {
+    if (!appel_sans_prefixe(a, k)) next
     i <- pere[pere[k]]
     p <- i
     immediate <- TRUE
@@ -399,8 +473,13 @@ relais_definis <- function(ex, r, f) {
                                        else sprintf("%s:%d", f, d$ligne[k]), "")
 }
 
-# Espaces insécables (U+00A0, U+202F) lues comme des espaces.
-normaliser_espaces <- function(x) gsub("[\u00a0\u202f]", " ", x)
+# Séparateurs Unicode (\p{Z} : espaces insécables U+00A0 et U+202F, fine
+# U+2009, cadratin U+2003, idéographique U+3000…) et caractères de format
+# (\p{Cf} : trait d'union conditionnel U+00AD, espace sans chasse U+200B…)
+# lus comme des espaces, un caractère pour un caractère (#565, point 1 : \s de
+# PCRE ne lit que l'ASCII). Motif écrit en ASCII (classes PCRE), lu sous
+# LC_ALL=C comme sous C.UTF-8 (mesuré, R 4.3.3, #565).
+normaliser_espaces <- function(x) gsub("[\\p{Z}\\p{Cf}]", " ", x, perl = TRUE)
 
 # Occurrences du MOTIF dans un texte : data.frame(debut, fin) (caractères).
 occurrences_motif <- function(x) {
@@ -446,6 +525,8 @@ analyser <- function(dossier, exceptions) {
     ex <- analyses[[f]]
     tx <- textes(ex, as.logical(hors_paquet))
     tx$texte <- normaliser_espaces(tx$texte)
+    ecarts <- c(ecarts, sprintf("%s : liaison de stop ou de refuser (affectation ou argument formel, hors la définition unique de premier niveau de refuser dans outils.R) : les appels de ce nom ne seraient plus écartés à bon droit ; ne pas lier ce nom (#565)",
+                                octets_bruts(liaisons_interdites(arbre(ex), f))))
     appels_relais <- union(appels_relais, relais_appeles(ex))
     for (r in names(definitions_relais)) definitions_relais[[r]] <- c(definitions_relais[[r]], relais_definis(ex, r, f))
     for (g in seq_len(nrow(tx))) {
