@@ -5757,8 +5757,9 @@ lue~; liste introuvable, faute de fichier ou d'affectation de premier
 niveau, en double ou non littérale, quatre échecs nommés)~; pas d'étape
 propre de la CI & ADR 0024, point~6.2~; issues~\#530, \#554 et~\#558 \\
 \code{table\_unique\_}\newline\code{construite.R} & règle~A2~: dans
-\code{R/}, tout texte restitué qui désigne la table unique rendue la
-nomme «~table unique construite par l'outil~»
+\code{R/}, tout texte restitué qui désigne la table unique rendue, ou
+cette table avant marge, la nomme «~table unique construite par
+l'outil~» (décision M982)
 (section~\ref{sec:table-unique}, «~Nom de la table rendue dans les textes
 restitués~»)~: fichiers lus par \code{parse()}, en UTF-8 quelle que
 soit la locale, sans charger \code{tablexp}~; chaînes constantes du code
@@ -5767,13 +5768,22 @@ d'un \code{paste()} joints par la valeur de son argument \code{sep}, une
 espace par défaut, ceux d'un \code{paste0()} sans séparateur, un argument
 nommé autre que \code{sep}, \code{collapse} et \code{recycle0} étant un
 morceau, comme dans R (issue~\#558), de sorte qu'un texte coupé entre deux
-chaînes est lu entier~; espaces insécables U+00A0 et U+202F lues comme des
-espaces~; est une occurrence «~table unique~», «~tables uniques~» ou
-«~table(s) unique(s)~», en toute casse, entre deux frontières de mot (ni
+chaînes est lu entier~; dans chaque texte, les séparateurs Unicode
+(catégorie \code{\textbackslash p\{Z\}}~: espaces insécables U+00A0 et
+U+202F, fine U+2009, idéographique U+3000\ldots) et les caractères de
+format (\code{\textbackslash p\{Cf\}}~: U+00AD, U+200B\ldots) sont
+d'abord lus chacun comme une espace, positions inchangées
+(issue~\#565)~; est une occurrence «~table unique~», «~tables uniques~»
+ou «~table(s) unique(s)~», mots séparés par une ou plusieurs espaces
+(espace, tabulation, saut de ligne), en toute casse, entre deux frontières de mot (ni
 lettre, accents compris, ni chiffre, ni souligné, de part et d'autre,
 sous \code{LC\_ALL=C} comme sous \code{C.UTF-8}~: «~portable unique~»,
 «~étable unique~» ne sont pas relevées~; issue~\#558), sauf suivie de
-«~construite(s) par l'outil~», de «~2024~» (Table unique 2024) ou de
+«~construite(s) par l'outil~», de «~2024~» (table unique 2024~:
+désignation du projet, \code{CONTEXT.md}, de la table annexée à
+l'article A132-18-1 par l'arrêté du 18/11/2024, qui ne la nomme pas
+ainsi, JO n\textsuperscript{o}~276 du 22/11/2024, texte~17, p.~1 et~2~;
+renvoi hors de la règle, décision M983) ou de
 «~pour tous les assurés~», lettre de l'article A132-18-1 (JO
 n\textsuperscript{o}~276 du 22/11/2024, texte~17, p.~1~; avis de
 \code{regulatory}, issue~\#558), forme accentuée seule, en toute casse
@@ -5782,19 +5792,30 @@ n\textsuperscript{o}~276 du 22/11/2024, texte~17, p.~1~; avis de
 «~20245~» relevés~; «~2024-bis~» admis, le tiret n'étant pas une
 lettre)~; hors champ, écartées mécaniquement (décision M983)~: les
 chaînes placées, à toute profondeur, sous un appel à \code{refuser()} ou
-\code{stop()} (préfixe \code{base::} admis), à \code{hors} qui se résout
+\code{stop()}, sans préfixe, ou \code{base::stop()} et
+\code{base:::stop()} (un autre préfixe, \code{pkg::stop} d'un autre package,
+\code{x\$stop()}, \code{x@stop()}, n'écarte rien~; issue~\#565), sous un
+appel sans préfixe à \code{hors} qui se résout
 sur un auxiliaire d'erreur de programmation (auxiliaires locaux des
 invariants de \code{controler\_table\_finale()} et de
-\code{controler\_table\_apres\_marge()}), ou à un relais de
-\code{refuser()} déclaré au script (\code{refus\_plan}, auxiliaire local
+\code{controler\_table\_apres\_marge()}), ou sous un appel sans préfixe
+à un relais de \code{refuser()} déclaré au script (\code{refus\_plan}, auxiliaire local
 de \code{valider\_plan()}), et celles de l'affectation de premier niveau,
 en \code{<-} ou en \code{=}, de \code{PARAMETRES\_ETAPES}~; garde
 (issue~\#558)~: est un auxiliaire de refus (relais, \code{hors}) une
 fonction dont le corps est un seul appel, nu ou seul dans un bloc
 \code{\{ \}}, de \code{refuser()} (relais), de \code{stop()} ou de
-\code{refuser()} (\code{hors})~; une fonction appelée qui n'est pas un
-symbole (fonction entre parenthèses ou rendue par un appel) n'en fait pas
-un, et n'arrête pas le contrôle~; un relais appelé doit être défini en
+\code{refuser()} (\code{hors}), sous les mêmes préfixes~; une fonction
+appelée qui n'est pas un symbole (fonction entre parenthèses ou rendue
+par un appel) n'en fait pas un, et n'arrête pas le contrôle~;
+\code{stop} et \code{refuser} étant écartés sur leur nom, toute liaison
+de ces noms dans le dossier (affectation en \code{<-} ou en \code{=}, à
+tout niveau, ou argument formel) est un écart nommé, sauf une
+affectation de premier niveau de \code{refuser}, unique, dans
+\code{R/outils.R} (sa définition)~: une affectation de premier niveau
+dans un autre fichier est relevée, et, s'il y en a deux dans
+\code{R/outils.R}, chacune l'est~; \code{o\$stop <- \ldots} et \code{o@stop <- \ldots} ne
+lient pas \code{stop} (issue~\#565)~; un relais appelé doit être défini en
 auxiliaire de refus à chacune de ses définitions, sinon écart~; un appel
 à \code{hors} se résout par la portée lexicale~: liaisons de \code{hors}
 (affectation en \code{<-} ou en \code{=}, de toute valeur, ou argument
@@ -5835,12 +5856,23 @@ l'appel à \code{refuser()} ou transmis par un auxiliaire absent du script
 (il entre au CSV), un relais déclaré qui n'est plus appelé (non signalé,
 il n'écarte rien), une affectation écrite en \code{->}, en \code{<{}<-} ou
 par \code{assign()} (lue ni comme une définition de \code{hors}, ni
-comme celle d'un relais, ni comme celle de \code{PARAMETRES\_ETAPES}~:
+comme celle d'un relais, ni comme celle de \code{PARAMETRES\_ETAPES}, ni
+comme une liaison interdite de \code{stop} ou de \code{refuser}~:
 R lexe \code{<{}<-} comme \code{<-}, et seul le texte \code{<-} est lu,
 avec \code{=}), une variable de boucle \code{for}
-(\code{hors in \ldots}, non lue comme une liaison de \code{hors}), une
-exception dont l'extrait contient une espace insécable, et les fichiers
-hors de \code{R/} lui échappent~; une liaison de \code{hors} écrite dans
+(\code{hors in \ldots}, \code{stop in \ldots}, non lue comme une
+liaison), le corps de la définition de premier niveau de \code{refuser},
+qui n'est pas lu (\code{refuser <- function(\ldots) m} écarterait ses
+chaînes), une garde lue sur la forme de son corps, non sur son exécution
+(\code{hors <- function(m) stop(return(m))} passe pour une garde alors
+qu'elle rend son argument~; issue~\#565), une exception dont l'extrait
+contient un caractère normalisé (\code{\textbackslash p\{Z\}} autre que
+l'espace, \code{\textbackslash p\{Cf\}}), qui ne couvre rien, l'extrait
+étant cherché dans le texte normalisé, un caractère de format écrit dans
+un mot («~ta~» U+00AD «~ble unique~»), qui le coupe, des mots joints par
+un tiret ou une autre ponctuation («~table-unique~») ou séparés par un
+caractère de commande (U+0085, catégorie \code{Cc}), qui ne sont pas lus
+(issue~\#565), et les fichiers hors de \code{R/} lui échappent~; une liaison de \code{hors} écrite dans
 une branche ou une boucle qui peut ne pas s'exécuter
 (\code{if (c) hors <- \ldots}, \code{for (i in seq\_len(0)) hors <- \ldots}),
 ou dans \code{local(\{ \ldots{} \})}, que le script confond avec la portée
@@ -5850,13 +5882,20 @@ fait sur le premier niveau est alors écartée)~; sans aucune liaison de
 \code{hors} au premier niveau, un appel dont les liaisons retenues sont
 toutes des gardes est écarté (R s'arrête, faute de trouver la fonction,
 avant d'émettre la chaîne sans garde)~; un texte qui appellerait la table
-rendue «~table unique pour tous les assurés~» resterait exempté, cette
-lettre, celle de l'article A132-18-1, n'étant pas distinctive (avis de
-\code{regulatory}, issue~\#558)~; deux chaînes voisines d'un même appel
+rendue «~table unique pour tous les assurés~», ou «~table unique
+2024~», resterait exempté, la lettre de l'article A132-18-1 n'étant pas
+distinctive (avis de \code{regulatory}, issue~\#558) et «~table unique
+2024~» étant la désignation du projet de la table annexée à cet article
+(issue~\#565)~; deux chaînes voisines d'un même appel
 sans lien sont concaténées, et un appel de \code{hors} dans une fonction
 imbriquée écrite avant la liaison garde de la portée englobante, mais
 appelée seulement après, est relevé, la remontée de l'issue~\#563
-supposant l'appel possible avant la liaison (faux positifs possibles). Appelé par la
+supposant l'appel possible avant la liaison~; une définition garde de
+\code{hors} écrite en \code{->}, en \code{<{}<-} ou par \code{assign()}
+n'étant pas lue, la chaîne d'un appel de \code{hors} qu'elle garde est
+relevée si l'appel se résout, pour le contrôle, sur une liaison qui n'est
+pas une garde (\code{hors <- function(q) q} au premier niveau), alors
+que R s'arrête sur l'erreur avant de l'émettre (faux positifs possibles). Appelé par la
 batterie unitaire (\code{test\_controles\_depot\_code.R}), avec témoins
 (dix formes mutées, dont le pluriel, la casse, les deux espaces
 insécables et la coupure dans \code{paste()} et \code{paste0()}, sous
@@ -5879,14 +5918,29 @@ n'étant pas une garde (boucle \code{for} dont la liaison garde suit l'appel, fo
 imbriquée appelée avant la liaison garde de la fonction englobante,
 boucle dans une fonction imbriquée) et deux témoins positifs (liaison
 garde avant l'appel, dans la boucle ou dans la fonction englobante~;
-liaisons gardes après l'appel et au premier niveau)~; séparateur de \code{paste()}, trois cas relevés et
+liaisons gardes après l'appel et au premier niveau)~; normalisation
+des espaces (issue~\#565), sous \code{LC\_ALL=C} et \code{C.UTF-8},
+six caractères entre les mots relevés (U+2002, U+2007, U+2009, U+3000,
+U+200B, U+00AD) et l'exemption «~construite par l'outil~» lue à travers
+U+2009 et U+3000~; préfixes, six appels relevés (\code{x\$stop()},
+\code{pkg::stop} et \code{pkg::refuser} d'un autre package,
+\code{x\$hors()} sous un \code{hors} garde, \code{hors} défini par un
+appel \code{pkg::stop},
+\code{x\$refus\_plan()}) et un témoin positif (\code{base::stop()},
+\code{base:::stop()}, \code{hors} défini par \code{base::stop()},
+\code{refuser()} de premier niveau)~; liaisons de \code{stop} ou de
+\code{refuser}, six écarts nommés, sans erreur R (\code{stop} local, en
+\code{=} au premier niveau, argument formel~; \code{refuser} local, de
+premier niveau dans un autre fichier, seconde définition dans
+\code{R/outils.R}) et un témoin positif (\code{o\$stop <-},
+\code{o@stop <-}, \code{o\$refuser =})~; séparateur de \code{paste()}, trois cas relevés et
 un admis~; affectation de premier niveau en \code{=}, trois cas~;
 frontière de mot à gauche, sous \code{LC\_ALL=C} et \code{C.UTF-8}, et
 ponctuation~; exemptions, huit cas, trois admis et cinq relevés, sous
 les deux locales~; composition des statuts de l'issue~\#557, trois
 cas~; exceptions~; contrôle vide, dossier absent, fichier qui ne
 s'analyse pas, locale~C)~; pas d'étape propre de la CI & ADR 0022,
-point~4.1~; M982, M983~; issues~\#549, \#558 et~\#563 \\
+point~4.1~; M982, M983~; issues~\#549, \#558, \#563 et~\#565 \\
 \code{decodage\_chemin\_}\newline\code{script.R} & tout chemin de script
 lu dans l'argument \code{-{}-file=} de \code{Rscript} est décodé de
 \code{\textasciitilde{}+\textasciitilde{}}~: le lanceur de R y remplace
