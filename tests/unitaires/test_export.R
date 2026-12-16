@@ -551,7 +551,7 @@ verifier("T12 (valeur calcul\u00e9e \u00e0 la main) : chaque export porte la lig
 
 verifier("T12 (identit\u00e9 exacte) : les lignes de texte doubles, corps, export et etats figurent chacune une seule fois dans l'en-t\u00eate de chaque export (constructions de r\u00e9f\u00e9rence \u00e0 table finale et construction \u00e0 modalit\u00e9s adverses), leur texte identical() \u00e0 l'\u00e9l\u00e9ment de MENTIONS_EXPORT (doubles, corps, chemins_export, etats), dans l'ordre doubles, corps, export, puis etats (C1 d'audit ; visa d'actuary-approfondi, Q2)", {
   me <- tablexp:::MENTIONS_EXPORT
-  # cl\u00e9 de la ligne de texte -> \u00e9l\u00e9ment de MENTIONS_EXPORT
+  # clé de la ligne de texte -> élément de MENTIONS_EXPORT
   lignes <- c(doubles = "doubles", corps = "corps", export = "chemins_export", etats = "etats")
   e <- character(0)
   for (id in c(names(X), "adverses")) {
