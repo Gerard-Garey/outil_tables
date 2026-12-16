@@ -1944,6 +1944,59 @@ verifier("table unique construite par l'outil : garde de hors() : liaison garde 
          if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
          else paste(r_$sortie, collapse = " | "))
 unlink(d_, recursive = TRUE)
+# Remontée au-delà d'une portée sans liaison antérieure à l'appel (#563 ;
+# revue finale de B62, N1) : dans une boucle, ou depuis une fonction
+# imbriquée, quand aucune liaison de la portée ne précède l'appel dans le
+# source, ses liaisons s'ajoutent à celles des portées suivantes, jusqu'au
+# premier niveau ; avant : la remontée s'arrêtait à cette portée, chaînes
+# écartées, code de sortie 0 (mesuré par mutation).
+for (cas_ in list(
+  list(nom = "boucle for, liaison garde après l'appel, premier niveau non garde (L3)",
+       fichiers = list(outils = "hors <- function(q) q",
+                       validation = c("f <- function(n = 1) {", "  for (i in seq_len(n)) {", "    x <- hors(\"la table unique\")",
+                                      "    hors <- function(q) stop(q)", "  }", "  x", "}")),
+       motif = "validation.R:3 : « table unique »"),
+  list(nom = "fonction imbriquée appelée avant la liaison garde de la fonction englobante, premier niveau non garde (N1)",
+       fichiers = list(outils = "hors <- function(q) q",
+                       validation = c("f <- function() {", "  g <- function() hors(\"la table unique\")", "  x <- g()",
+                                      "  hors <- function(q) stop(q)", "  x", "}")),
+       motif = "validation.R:2 : « table unique »"),
+  list(nom = "boucle dans une fonction imbriquée, liaisons gardes après dans les deux portées, premier niveau non garde",
+       fichiers = list(outils = "hors <- function(q) q",
+                       validation = c("f <- function() {", "  g <- function() {", "    for (i in 1:2) {", "      x <- hors(\"la table unique\")",
+                                      "      hors <- function(q) stop(q)", "    }", "  }", "  g()", "  hors <- function(q) stop(q)", "}")),
+       motif = "validation.R:4 : « table unique »")
+)) {
+  d_ <- modules_temoins(cas_$fichiers)
+  verifier(sprintf("table unique construite par l'outil : garde de hors() (%s) : chaîne relevée, échec (#563)", cas_$nom),
+           echoue_tous(tu_lancer_(d_, "false"), c(cas_$motif, "1 occurrence(s) relevée(s)")))
+  unlink(d_, recursive = TRUE)
+}
+# Positif : liaison garde écrite avant l'appel dans la boucle, ou dans la
+# fonction englobante avant la fonction imbriquée (la remontée s'arrête là,
+# premier niveau non garde) ; liaisons gardes après l'appel dans la boucle
+# et au premier niveau (toutes gardes).
+d_ <- modules_temoins(list(
+  outils = "hors <- function(q) q",
+  validation = c("f <- function(n = 1) {", "  for (i in seq_len(n)) {", "    hors <- function(q) stop(q)",
+                 "    x <- hors(\"la table unique\")", "  }", "  x", "}",
+                 "g <- function() {", "  hors <- function(q) stop(q)", "  h <- function() hors(\"tables uniques\")",
+                 "  x <- h()", "  hors <- function(q) refuser(\"m\", \"m\", q)", "  x", "}")))
+r_ <- tu_lancer_(d_, "false")
+verifier("table unique construite par l'outil : garde de hors() : liaison garde avant l'appel dans la boucle, ou dans la fonction englobante avant la fonction imbriquée : chaînes écartées, succès (#563)",
+         if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
+d_ <- modules_temoins(list(
+  outils = "hors <- function(q) stop(q)",
+  validation = c("f <- function() {", "  for (i in 1:2) {", "    x <- hors(\"la table unique\")",
+                 "    hors <- function(q) stop(q)", "  }", "}",
+                 "g <- function() {", "  h <- function() hors(\"tables uniques\")", "  h()", "  hors <- function(q) stop(q)", "}")))
+r_ <- tu_lancer_(d_, "false")
+verifier("table unique construite par l'outil : garde de hors() : liaisons gardes après l'appel (boucle, fonction englobante) et au premier niveau : chaînes écartées, succès (#563)",
+         if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
 # Composition des textes de statut de #557 (contrainte de l'étape (3) de B62) :
 # texte_moteur(sprintf(paste(...), c("superieure", "inferieure"))), le groupe
 # « table unique construite par l'outil » jamais coupé entre deux chaînes :

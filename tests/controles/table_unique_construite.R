@@ -62,7 +62,12 @@
 #  suivante), et sauf les arguments formels, toujours liés (valeur par défaut
 #  évaluée paresseusement) ; dans les portées englobantes, toutes les liaisons
 #  comptent (une fonction imbriquée s'exécute quand elle est appelée, non où
-#  elle est écrite) ; ses chaînes ne
+#  elle est écrite) ; une portée dont aucune liaison ne précède l'appel dans
+#  le source (boucle, fonction imbriquée) ajoute ses liaisons à celles des
+#  portées suivantes, jusqu'à la première qui a une liaison antérieure à
+#  l'appel, sinon jusqu'au premier niveau (au premier tour de la boucle, ou à
+#  un appel de la fonction imbriquée fait avant la liaison, R résout l'appel
+#  plus haut ; #563) ; ses chaînes ne
 #  sont écartées que si ces liaisons existent et sont toutes des définitions
 #  d'auxiliaires de refus (une valeur qui n'est pas une expression de
 #  fonction, hors <- identity, ou un argument formel ne l'est pas) ; sinon
@@ -91,22 +96,24 @@
 #  une définition de hors, d'un relais ni de PARAMETRES_ETAPES (R lexe <<- en
 #  LEFT_ASSIGN : seul le texte <- l'est, avec =), ni une variable de boucle
 #  for (hors in ...) comme une liaison de hors ; une liaison de hors écrite
-#  dans une branche qui peut ne pas s'exécuter (if (c) hors <- ...) compte
-#  comme si elle s'exécutait (faux négatif : une chaîne sous un appel de hors()
-#  qui se résout en fait sur le premier niveau est alors écartée) ; de même,
-#  dans une boucle ou depuis une fonction imbriquée, quand aucune liaison ne
-#  précède l'appel dans le source, les liaisons postérieures de la portée
-#  comptent et l'appel n'est jamais résolu plus haut, alors qu'au premier
-#  tour (ou à un appel de la fonction imbriquée fait avant la liaison) R le
-#  résout sur le premier niveau (faux négatif, revue finale de B62, N1) ; une
+#  dans une branche ou une boucle qui peut ne pas s'exécuter (if (c) hors <-
+#  ..., for (i in seq_len(0)) hors <- ...), ou dans local({ ... }) (que
+#  portee() confond avec la portée qui l'entoure), compte comme si elle
+#  liait hors dans cette portée (faux négatif : une chaîne sous un appel de
+#  hors() qui se résout en fait sur le premier niveau est alors écartée) ;
+#  sans aucune liaison de hors au premier niveau, un appel dont les liaisons
+#  retenues sont toutes des gardes est écarté (R échoue, « could not find
+#  function », avant d'émettre la chaîne sans garde) ; une
 #  exception dont l'extrait contient une espace insécable ne couvre rien (l'extrait est
 #  cherché dans le texte normalisé) ; les fichiers hors de R/ (tests/, app/) ;
 #  un texte qui appellerait la table rendue « table unique pour tous les
 #  assurés », au sens du septième alinéa de l'art. A132-18, resterait
 #  exempté (cette lettre, celle de l'art. A132-18-1, n'est pas distinctive ;
-#  avis de regulatory, #558) ; à l'inverse (faux positif possible), deux
+#  avis de regulatory, #558) ; à l'inverse (faux positifs possibles), deux
 #  chaînes voisines d'un même appel sans lien (deux éléments d'une liste) sont
-#  concaténées.
+#  concaténées, et un appel de hors() dans une fonction imbriquée écrite avant
+#  la liaison garde de la portée englobante, mais appelée seulement après, est
+#  relevé (la remontée de #563 suppose l'appel possible avant la liaison).
 #
 #  Usage : Rscript tests/controles/table_unique_construite.R [dossier R/ [exceptions]]
 #  Sans argument : R/ à la racine du dépôt et table_unique_admises.csv à côté
@@ -285,26 +292,30 @@ textes <- function(ex, hors_paquet = logical(0)) {
   fc <- which(pd$token == "SYMBOL_FUNCTION_CALL" & pd$text %in% APPELS_HORS_CHAMP)
   hors_champ <- pere[pere[fc]]
   dh <- definitions_hors(a)
-  # Liaisons retenues pour l'appel (jeton k) : au premier niveau, tout le
-  # dossier ; dans une fonction, celles qui précèdent l'appel dans l'ordre du
-  # source si c'est sa portée immédiate et que l'appel n'est pas dans une
-  # boucle de cette portée, toutes sinon (portée englobante : une fonction
-  # imbriquée s'exécute quand elle est appelée).
+  # Liaisons retenues pour l'appel (jeton k), portée par portée, de la plus
+  # proche au premier niveau : dans une fonction, celles qui précèdent l'appel
+  # dans l'ordre du source si c'est sa portée immédiate et que l'appel n'est
+  # pas dans une boucle de cette portée, toutes sinon (portée englobante : une
+  # fonction imbriquée s'exécute quand elle est appelée). La remontée s'arrête
+  # à la première portée dont une liaison précède l'appel dans le source
+  # (argument formel compris) ; une portée qui n'en a pas ajoute ses liaisons
+  # retenues (postérieures) et laisse remonter : au premier tour d'une boucle,
+  # ou à un appel de la fonction imbriquée fait avant la liaison, R résout
+  # l'appel plus haut (#563). Au premier niveau, tout le dossier.
   for (k in which(pd$token == "SYMBOL_FUNCTION_CALL" & pd$text == AUXILIAIRE_HORS)) {
     i <- pere[pere[k]]
     p <- i
     immediate <- TRUE
+    g <- logical(0)
     repeat {
       p <- portee(a, p)
-      if (p == 0L) g <- hors_paquet
-      else {
-        l <- dh$portee == p
-        if (immediate && !dans_boucle(k, p))
-          l <- l & (dh$ligne < pd$line1[k] | (dh$ligne == pd$line1[k] & dh$colonne < pd$col1[k]))
-        g <- dh$garde[l]
-      }
+      if (p == 0L) { g <- c(g, hors_paquet); break }
+      l <- dh$portee == p
+      avant <- l & (dh$ligne < pd$line1[k] | (dh$ligne == pd$line1[k] & dh$colonne < pd$col1[k]))
+      if (immediate && !dans_boucle(k, p)) l <- avant
+      g <- c(g, dh$garde[l])
       immediate <- FALSE
-      if (length(g) || p == 0L) break
+      if (any(avant)) break
     }
     if (length(g) && all(g)) hors_champ <- c(hors_champ, i)
   }
