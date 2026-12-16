@@ -549,6 +549,24 @@ verifier("T12 (valeur calcul\u00e9e \u00e0 la main) : chaque export porte la lig
   ecarts_ou_vrai(e)
 })
 
+verifier("T12 (identit\u00e9 exacte) : les lignes de texte doubles, corps, export et etats figurent chacune une seule fois dans l'en-t\u00eate de chaque export (constructions de r\u00e9f\u00e9rence \u00e0 table finale et construction \u00e0 modalit\u00e9s adverses), leur texte identical() \u00e0 l'\u00e9l\u00e9ment de MENTIONS_EXPORT (doubles, corps, chemins_export, etats), dans l'ordre doubles, corps, export, puis etats (C1 d'audit ; visa d'actuary-approfondi, Q2)", {
+  me <- tablexp:::MENTIONS_EXPORT
+  # cl\u00e9 de la ligne de texte -> \u00e9l\u00e9ment de MENTIONS_EXPORT
+  lignes <- c(doubles = "doubles", corps = "corps", export = "chemins_export", etats = "etats")
+  e <- character(0)
+  for (id in c(names(X), "adverses")) {
+    t <- if (identical(id, "adverses")) lire_export(FA)$textes else LUS[[id]]$textes
+    k <- sub(" : .*$", "", t)
+    v <- substring(t, nchar(k) + 4L)
+    for (cle in names(lignes)) {
+      if (sum(k == cle) != 1L) e <- c(e, sprintf("%s : ligne %s pr\u00e9sente %d fois", id, cle, sum(k == cle)))
+      else if (!identical(v[k == cle], me[[lignes[[cle]]]])) e <- c(e, sprintf("%s : ligne %s diff\u00e9rente de MENTIONS_EXPORT[[%s]]", id, cle, lignes[[cle]]))
+    }
+    if (!identical(match(names(lignes), k), sort(match(names(lignes), k)))) e <- c(e, paste(id, ": ordre doubles, corps, export, etats"))
+  }
+  ecarts_ou_vrai(e)
+})
+
 verifier("T12 (valeur calcul\u00e9e \u00e0 la main) : chaque \u00e9tat de ETATS_TABLE_LISSEE et de ETATS_TABLE_POSITIONNEE figure dans le texte N5 (etats ; visa, R-a)", {
   n5 <- tablexp:::MENTIONS_EXPORT[["etats"]]
   manquants <- c(tablexp:::ETATS_TABLE_LISSEE, tablexp:::ETATS_TABLE_POSITIONNEE)
