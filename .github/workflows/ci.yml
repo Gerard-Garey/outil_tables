@@ -297,6 +297,17 @@ jobs:
       - name: Locale C (installation et exécution)
         if: ${{ !cancelled() }}
         run: Rscript tests/controles/locale_c.R
+      # Issue #572 (et #533, point (a)) : sous une installation C, un
+      # littéral non ASCII écrit mêlé à un échappement \u, dans une même
+      # chaîne ou dans les arguments d'un même paste(), sprintf(), stop()
+      # ou gabarit du moteur (formuler(), paragraphe(), element_liste()),
+      # est altéré ; les batteries, qui installent sous UTF-8, ne le voient
+      # pas. Contrôle statique de R/ (getParseData(), sans installer
+      # tablexp), témoins dans la batterie unitaire. Hors liste des
+      # batteries de CLAUDE.md.
+      - name: Littéraux non ASCII écrits et échappés mêlés
+        if: ${{ !cancelled() }}
+        run: Rscript tests/controles/litteraux_mixtes.R
       # Issue #115 : la branche latin-1 d'octets_chaines() et de l'ordre des
       # segments (segments_observations()) ne s'exécute dans aucune batterie.
       # Ce contrôle génère la locale fr_FR.ISO-8859-1 par localedef (sans

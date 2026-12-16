@@ -111,6 +111,7 @@ ETAPES_ATTENDUES <- list(
     "BLAS et LAPACK de r\u00e9f\u00e9rence",
     "Plateforme (mode strict)",
     "Locale C (installation et ex\u00e9cution)",
+    "Litt\u00e9raux non ASCII \u00e9crits et \u00e9chapp\u00e9s m\u00eal\u00e9s",
     "Locale latin-1 (installation et ex\u00e9cution)",
     "\u00c9criture %.17g des doubles (juges glibc et Python)",
     "Tables embarqu\u00e9es (ADR 0018)",
