@@ -665,3 +665,17 @@ Issues : #541, #544. Décisions M961 à M965. Commentaires 7677320539, 767741948
 **Effet sur les résultats** : aucun par la présente annotation ; ceux de #541 sont à `8ea868c` et `2ca56f6`.
 
 Issues : #541, #544, #523. Décisions M961 à M965.
+
+## Annotation du 16 décembre 2026 — point 16.11 : forme de l'export fixée par l'ADR 0025 ; contenu minimal complété ; xlsx à la branche de l'application (#437 ; M1011, M1012)
+
+*Rédigée par `architect-approfondi` (sans Fable) le 16/12/2026, à l'acceptation de l'ADR 0025 (M1011 à M1015), étape (0″) de `claude/export-table-finale` (B63, PR brouillon #567, tête `c211a8e`), dans l'arbre de travail, sans commit ; elle prend effet à cette date. Annotation de **constat** ; rien de ce qui précède n'est réécrit ; noms indicatifs, le nom de l'objet fait foi (M77, (b)) ; numéros de ligne relevés à `c5dd96e` (`R/` identique à `c211a8e`). Sources : ADR 0025 accepté ; décisions du mainteneur du 16/12/2026 (*rapportées* par la session).*
+
+(a) **Forme.** L'export de la table finale qu'appelait le point 16.11 (M653) est fixé par l'ADR 0025 : `ecrire_table_finale(x)`, module `rapport`, octets d'un **fichier CSV unique** — en-tête de métadonnées en lignes `#` (textes de lecture, mentions, champs retenus de la fiche et éléments de `x$table` hors `valeurs`, dans la grammaire 1), corps `x$table$valeurs` en format long (le format large reste écarté, point 3.7, (c)). L'export lit `x$table` et `x$fiche`, rien sous `etapes` (ADR 0025, point 1.1 ; contrat autoporteur du point 3.6).
+
+(b) **Contenu minimal complété.** Le contenu minimal du point 16.11 (colonnes `etat` et `etat_construite`, intensité avec le jeton `Inf`, `zone_fermee` avec la provenance de ω et l_ω/l_{x_r}, statuts de `sorties`, mention de la table non fermée) est repris en entier ; il est complété par la spécification d'`actuary-approfondi` du 16/12/2026 (étape (0′) de B63) : éléments `intensite_analytique` et `marge` (ADR 0024), `NULL` écrit et non omis, mentions de la table unique construite par l'outil (ADR 0022) et de la marge, champs de validité et d'usage (ADR 0023), version de la fiche et empreinte du résultat. Un élément ajouté à `x$table` entre dans l'en-tête sans retouche (lecture par `names(x$table)`).
+
+(c) **xlsx.** Sous A (a) (M1012), l'xlsx est une vue à cellules numériques, transcrite des octets du CSV, écrite par `openxlsx` à la branche de l'application (issue #571) ; le CSV fait foi. La phrase « Forme (ADR 0002, point 7 ; …) : `openxlsx` admis dans l'application, jamais dans `tablexp` ; le CSV passe par R de base » du point 16.11 est confirmée.
+
+**Effet sur les résultats** : aucun par la présente annotation ; par #437, celui de l'ADR 0025, point 15.
+
+Issue : #437. Décisions M653, M1011, M1012. ADR 0025 ; ADR 0007, 0011, 0012 et 0024 (annotations du même jour). Branche `claude/export-table-finale` (B63), PR #567.

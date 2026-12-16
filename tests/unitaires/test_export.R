@@ -1,0 +1,580 @@
+# -----------------------------------------------------------------------------
+#  tests/unitaires/test_export.R : export de la table finale,
+#  ecrire_table_finale() (issue #437 ; E3.5 ; ADR 0025, accepté le 16/12/2026,
+#  M1011 à M1015, tests T1 à T12 du point 14)
+#
+#  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
+#  - valeur calculée à la main : forme des octets (première ligne, préfixes,
+#    LF, ni CR ni BOM), motifs, modules et messages des refus, partition des
+#    champs de la fiche, mentions attendues par construction de référence,
+#    liste déclarée des mentions qui citent une source (T11), ordre des
+#    lignes de texte, liste des noms interdits du contrôle statique ;
+#  - identité exacte (identical()) : aller-retour du corps par le lecteur de
+#    référence (utils::read.csv() paramétré, ADR 0025, point 8.1) et de
+#    l'en-tête par lire_texte(), sous LC_ALL=C et sous LC_ALL=C.UTF-8 (sous-
+#    processus) ; octets de deux rendus, sous d'autres options, sous une autre
+#    locale, de deux constructions identiques hors `execution` ; mentions
+#    reprises égales à l'élément de leur constante.
+#
+#  Jeux : constructions de référence de tests/reference/outils_reference.R dont
+#  le plan porte une étape productrice (lissage ou positionnement), donc une
+#  table finale (ADR 0020, point 1) ; une construction sur l'entrée de R15 à
+#  clé de segmentation de modalités adverses (guillemet, virgule, point-virgule,
+#  #, apostrophe, tabulation, espaces de bord, "NA", non ASCII), avec une marge
+#  par table pour que les modalités figurent aussi dans l'en-tête
+#  (table/marge) ; trois constructions à modalité vide, à LF et à CR
+#  (refusées par l'export, acceptées par construire_table()) ; une
+#  construction sans étape productrice.
+# -----------------------------------------------------------------------------
+
+refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
+controle <- function(r, motif, module = "rapport") {
+  if (is.null(r)) return("aucun refus lev\u00e9")
+  if (!identical(r$module, module)) return(sprintf("module \u00ab %s \u00bb (motif %s)", r$module, r$motif))
+  if (!identical(r$motif, motif)) return(sprintf("motif \u00ab %s \u00bb au lieu de \u00ab %s \u00bb", r$motif, motif))
+  TRUE
+}
+tous <- function(l) { k <- vapply(l, isTRUE, NA); if (all(k)) TRUE else paste(names(l)[!k], unlist(l[!k]), collapse = " ; ") }
+ecarts_ou_vrai <- function(e) if (length(e)) paste(e, collapse = " ; ") else TRUE
+html <- function(s) {
+  for (r in list(c("&", "&amp;"), c("<", "&lt;"), c(">", "&gt;"), c("\"", "&quot;"))) s <- gsub(r[1L], r[2L], s, fixed = TRUE)
+  s
+}
+texte_de <- function(o) { s <- rawToChar(o); Encoding(s) <- "UTF-8"; s }
+
+# Lecture d'un export écrit dans le fichier f, sans tablexp hors lire_texte()
+# (AR3) : lignes en octets ; en-tête = lignes qui commencent par « # » ; lignes
+# de la grammaire 1 = celles qui portent une tabulation ; corps relu par le
+# lecteur de référence (ADR 0025, point 8.1), types tirés d'export/types.
+# Recopiée dans le script des sous-processus (T1).
+LECTEUR <- '
+lire_export <- function(f) {
+  o <- readBin(f, "raw", file.size(f))
+  lf <- which(o == as.raw(10L))
+  debut <- c(1L, lf[-length(lf)] + 1L)
+  lignes <- lapply(seq_along(lf), function(i) if (debut[i] < lf[i]) o[debut[i]:(lf[i] - 1L)] else raw(0))
+  diese <- vapply(lignes, function(r) length(r) >= 2L && r[1L] == as.raw(0x23) && r[2L] == as.raw(0x20), NA)
+  tab <- vapply(lignes, function(r) any(r == as.raw(9L)), NA)
+  gram <- which(diese & tab)
+  sans_prefixe <- function(r) c(r[-(1:2)], as.raw(10L))
+  h <- c(sans_prefixe(lignes[[1L]]), unlist(lapply(lignes[gram], sans_prefixe), use.names = FALSE))
+  objet <- tablexp:::lire_texte(h, "tablexp export 1", "export")
+  classes <- c(double = "numeric", integer = "integer", logical = "logical", character = "character",
+               Date = "Date", factor = "character")[objet$export$types]
+  valeurs <- utils::read.csv(f, comment.char = "#", quote = "\\"", na.strings = "", colClasses = unname(classes),
+                             check.names = FALSE, encoding = "UTF-8", strip.white = FALSE, fill = FALSE)
+  textes <- vapply(lignes[setdiff(which(diese & !tab), 1L)], function(r) { s <- rawToChar(r[-(1:2)]); Encoding(s) <- "UTF-8"; s }, "")
+  list(octets = o, objet = objet, valeurs = valeurs, textes = textes, entete = sum(diese),
+       premiere = rawToChar(lignes[[1L]]), diese = diese)
+}
+# Objet de l en-tete attendu pour la construction x (point 5.4).
+objet_attendu <- function(x) {
+  f <- x$fiche
+  v <- x$table$valeurs
+  list(fiche = f[intersect(intersect(tablexp:::ORDRE_CHAMPS_FICHE, tablexp:::CHAMPS_FICHE_EXPORT), names(f))],
+       table = x$table[names(x$table) != "valeurs"],
+       export = list(colonnes = names(v), types = unname(vapply(v, function(k) tablexp:::ecrire_valeurs(k, "texte", "t")$type, "")),
+                     lignes = nrow(v)))
+}
+# Écarts d aller-retour (AR1 à AR3) d un export f de la construction x.
+ecarts_aller_retour <- function(id, x, f) {
+  e <- character(0)
+  r <- lire_export(f)
+  if (!identical(r$premiere, "# tablexp export 1")) e <- c(e, paste(id, ": premiere ligne"))
+  if (!identical(r$objet, objet_attendu(x))) e <- c(e, paste(id, ": en-tete relu par lire_texte() non identical (AR3)"))
+  v <- x$table$valeurs
+  if (!identical(nrow(r$valeurs), r$objet$export$lignes)) e <- c(e, paste(id, ": nombre de lignes relues different de export/lignes"))
+  for (k in c("qx", "intensite")) if (!identical(r$valeurs[[k]], v[[k]])) e <- c(e, paste(id, ": colonne", k, "non identical (AR1)"))
+  if (!identical(sum(r$valeurs$intensite == Inf), sum(v$qx == 1))) e <- c(e, paste(id, ": nombre de Inf relus"))
+  if (!identical(r$valeurs, v)) e <- c(e, paste(id, ": data.frame relu non identical a x$table$valeurs (AR2)"))
+  e
+}
+'
+eval(parse(text = LECTEUR, keep.source = FALSE))
+
+# --- constructions ------------------------------------------------------------
+
+REF <- new.env()
+for (e_ in parse(file.path(RACINE, "tests", "reference", "outils_reference.R"), encoding = "UTF-8", keep.source = FALSE))
+  eval(e_, REF)
+rm(e_)
+PLANS <- REF$plans_reference()
+# Plans à étape productrice : table finale non NULL (ADR 0020, point 1).
+PLANS_TABLE <- PLANS[vapply(PLANS, function(p) any(c("lissage", "positionnement") %in% names(p$plan$etapes)), NA)]
+ENTREES <- REF$entrees_des_plans(PLANS_TABLE)
+construire <- function(p, donnees = NULL, roles = NULL, plan = p$plan, tables = REF$tables_du_plan(p)) {
+  e <- ENTREES[[p$entree]]
+  suppressWarnings(construire_table(if (is.null(donnees)) e$donnees else donnees,
+                                    if (is.null(roles)) e$roles else roles, plan, tables_reference = tables))
+}
+X <- lapply(PLANS_TABLE, construire)
+O <- lapply(X, ecrire_table_finale)
+RAPPORTS <- lapply(X, function(x) texte_de(ecrire_rapport(x)))
+MENTIONS <- lapply(X, function(x) tablexp:::selon_etat_de(tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE, tablexp:::etat_de_rapport(x)))
+DOSSIER <- tempfile("export_")
+dir.create(DOSSIER)
+FICHIERS <- vapply(names(O), function(id) { f <- file.path(DOSSIER, paste0(id, ".csv")); writeBin(O[[id]], f); f }, "")
+LUS <- lapply(FICHIERS, lire_export)
+
+verifier(sprintf("jeu : %d plans de r\u00e9f\u00e9rence \u00e0 \u00e9tape productrice (%s), table finale non NULL pour chacun ; R15 et R18 \u00e0 R27 en font partie",
+                 length(X), paste(names(X), collapse = ", ")),
+         all(!vapply(X, function(x) is.null(x$table), NA)) && all(c("R15", sprintf("R%d", 18:27)) %in% names(X)))
+
+# Construction à modalités adverses (entrée de R15, clé segment ; marge par
+# table, sans fermeture, pour que la clé figure dans table/marge).
+P15 <- PLANS_TABLE$R15
+ADVERSES <- c("a\"b", "c,d;e", "#f", "g'h", "i\tj", " k ", "NA", "\u00e9t\u00e9 \u00ab x \u00bb")
+avec_segment <- function(mods, marge = FALSE) {
+  d <- ENTREES[[P15$entree]]$donnees
+  d$segment <- mods[match(d$id_tete, unique(d$id_tete)) %% length(mods) + 1L]
+  plan <- P15$plan
+  plan$segmentation <- c("sexe", "segment")
+  plan$etapes$lissage$plage_ages <- c(55, 90)
+  plan$etapes <- plan$etapes[c("donnees", "exposition", "brut", "lissage")]
+  plan$graine <- NULL
+  if (marge) plan$etapes$marge <- list(echelle = "qx", cle_sexe = rep(c("H", "F"), each = length(mods)),
+                                       cle_segment = rep(mods, 2L), facteur = rep(c(1, 1.2), each = length(mods)),
+                                       provenance_facteur = rep("facteur du test", 2L * length(mods)),
+                                       taux_techniques = c(0, 0.02), convention_paiement = "a_echoir")
+  construire(P15, donnees = d, roles = c(ENTREES[[P15$entree]]$roles, segment = "segment"), plan = plan, tables = NULL)
+}
+XA <- avec_segment(ADVERSES, marge = TRUE)
+OA <- ecrire_table_finale(XA)
+FA <- file.path(DOSSIER, "adverses.csv")
+writeBin(OA, FA)
+
+# --- T1 : aller-retour (AR1 à AR4), sous les deux locales ---------------------
+
+verifier("T1 AR1-AR3 (identit\u00e9 exacte), session des tests : chaque export relu par le lecteur de r\u00e9f\u00e9rence redonne x$table$valeurs (identical(), attributs compris ; qx et intensite, jeton Inf compris ; autant de Inf que de qx \u00e9gaux \u00e0 1) et son nombre de lignes \u00e9gal \u00e0 export/lignes ; l'en-t\u00eate relu par lire_texte() redonne l'objet list(fiche, table, export)",
+         ecarts_ou_vrai(c(unlist(lapply(names(X), function(id) ecarts_aller_retour(id, X[[id]], FICHIERS[[id]]))),
+                          ecarts_aller_retour("adverses", XA, FA))))
+
+verifier("T1 AR4 (valeur calcul\u00e9e \u00e0 la main) : octets bruts, UTF-8 valide, ni BOM ni CR, LF final, premi\u00e8re ligne \u00ab # tablexp export 1 \u00bb", {
+  e <- character(0)
+  for (id in c(names(O), "adverses")) {
+    o <- if (identical(id, "adverses")) OA else O[[id]]
+    if (!is.raw(o)) e <- c(e, paste(id, ": pas raw"))
+    if (any(o == as.raw(0x0d))) e <- c(e, paste(id, ": CR"))
+    if (identical(o[1:3], as.raw(c(0xef, 0xbb, 0xbf)))) e <- c(e, paste(id, ": BOM"))
+    if (!identical(o[length(o)], as.raw(0x0a))) e <- c(e, paste(id, ": pas de LF final"))
+    if (!validUTF8(rawToChar(o))) e <- c(e, paste(id, ": UTF-8 invalide"))
+    if (!identical(o[1:19], charToRaw("# tablexp export 1\n"))) e <- c(e, paste(id, ": premi\u00e8re ligne"))
+  }
+  ecarts_ou_vrai(e)
+})
+
+verifier("T1 AR4 (identit\u00e9 exacte) : deux rendus du m\u00eame objet, et un rendu sous options(OutDec = \",\", scipen = 100, digits = 3) : m\u00eames octets ; deux constructions de R15 identiques hors execution : m\u00eames octets", {
+  a <- ecrire_table_finale(X$R15)
+  ancien <- options(OutDec = ",", scipen = 100, digits = 3)
+  b <- tryCatch(ecrire_table_finale(X$R15), finally = options(ancien))
+  c2 <- ecrire_table_finale(construire(P15))
+  tous(list(rendus = identical(a, O$R15), options = identical(b, O$R15), constructions = identical(c2, O$R15)))
+})
+
+# Sous-processus sous LC_ALL=C et LC_ALL=C.UTF-8 : relecture (AR1 à AR3) et
+# octets réécrits depuis les objets (AR4, locale).
+saveRDS(c(X, list(adverses = XA)), file.path(DOSSIER, "objets.rds"))
+SCRIPT <- tempfile(fileext = ".R")
+writeLines(c("library(tablexp, lib.loc = Sys.getenv(\"TABLEXP_BIBLIOTHEQUE\"))", LECTEUR,
+             "dossier <- commandArgs(TRUE)[1L]",
+             "X <- readRDS(file.path(dossier, 'objets.rds'))",
+             "e <- character(0)",
+             "for (id in names(X)) {",
+             "  f <- file.path(dossier, paste0(id, '.csv'))",
+             "  e <- c(e, ecarts_aller_retour(id, X[[id]], f))",
+             "  if (!identical(ecrire_table_finale(X[[id]]), readBin(f, 'raw', file.size(f)))) e <- c(e, paste(id, ': octets differents (AR4)'))",
+             "}",
+             "cat('LOCALE', Sys.getlocale('LC_CTYPE'), '\\n')",
+             "cat('ECARTS', length(e), paste(e, collapse = ' ; '), '\\n')"), SCRIPT)
+for (loc in c("C", "C.UTF-8")) {
+  r <- executer_rscript(SCRIPT, shQuote(DOSSIER), env = paste0("LC_ALL=", loc))
+  verifier(sprintf("T1 AR1-AR4 (identit\u00e9 exacte), sous-processus LC_ALL=%s : relecture identical() du corps et de l'en-t\u00eate, octets r\u00e9\u00e9crits identiques, pour %d constructions et celle \u00e0 modalit\u00e9s adverses", loc, length(X)), {
+    l <- trimws(sub("^LOCALE ", "", grep("^LOCALE ", r$sortie, value = TRUE)))
+    ec <- trimws(sub("^ECARTS ", "", grep("^ECARTS ", r$sortie, value = TRUE)))
+    if (r$statut == 0L && identical(l, loc) && identical(ec, "0")) TRUE
+    else paste("statut", r$statut, ":", paste(r$sortie, collapse = " | "))
+  })
+}
+unlink(SCRIPT)
+
+verifier("T1 (valeur calcul\u00e9e \u00e0 la main) : lecteur de r\u00e9f\u00e9rence (fill = FALSE) : une ligne tronqu\u00e9e est refus\u00e9e ; un fichier coup\u00e9 \u00e0 une fin de ligne est relu avec une ligne de moins que export/lignes", {
+  s <- strsplit(texte_de(O$R15), "\n", fixed = TRUE)[[1L]]
+  n <- length(s)
+  tronque <- tempfile(fileext = ".csv")
+  writeLines(c(s[-n], sub(",[^,]*$", "", s[n])), tronque, useBytes = TRUE)
+  coupe <- tempfile(fileext = ".csv")
+  writeLines(s[-n], coupe, useBytes = TRUE)
+  a <- tryCatch({ lire_export(tronque); "relu sans erreur" }, error = function(e) TRUE)
+  b <- lire_export(coupe)
+  unlink(c(tronque, coupe))
+  tous(list(tronquee = a, coupe = identical(nrow(b$valeurs) + 1L, b$objet$export$lignes)))
+})
+
+# --- T2 : construction fermée et non fermée (critère de #437) -----------------
+
+verifier("T2 (valeur calcul\u00e9e \u00e0 la main) : R15 (non ferm\u00e9e) et R18 (ferm\u00e9e) : colonnes etat, etat_construite, qx, intensite dans le corps ; textes de table/sorties dans l'en-t\u00eate ; R18 : table/zone_fermee avec provenance_age_fin_table et l_fin_sur_l_raccordement ; R15 : table/zone_fermee \u00e9crite NULL et mention table_non_fermee ; R18 : sans elle", {
+  l15 <- strsplit(texte_de(O$R15), "\n", fixed = TRUE)[[1L]]
+  l18 <- strsplit(texte_de(O$R18), "\n", fixed = TRUE)[[1L]]
+  colonnes <- function(r) all(c("etat", "etat_construite", "qx", "intensite") %in% names(r$valeurs))
+  tous(list(
+    colonnes = colonnes(LUS$R15) && colonnes(LUS$R18),
+    sorties = any(startsWith(l15, "# table/sorties/statut\tcharacter\t")) &&
+              any(startsWith(l18, "# table/sorties/regle\tcharacter\t")),
+    zone_r18 = any(startsWith(l18, "# table/zone_fermee/provenance_age_fin_table\tcharacter\t2\t")) &&
+               any(startsWith(l18, "# table/zone_fermee/l_fin_sur_l_raccordement\tdouble\t2\t")),
+    null_r15 = "# table/zone_fermee\tNULL\t0" %in% l15 && "# table/marge\tNULL\t0" %in% l15,
+    mention_r15 = identical(LUS$R15$textes[startsWith(LUS$R15$textes, "table_non_fermee : ")],
+                            paste0("table_non_fermee : ", MENTIONS$R15[["table_non_fermee"]])),
+    sans_mention_r18 = !any(startsWith(LUS$R18$textes, "table_non_fermee : "))))
+})
+
+# --- T3 : mentions attendues par construction --------------------------------
+
+cles_textes <- function(r) sub(" : .*$", "", r$textes)
+ATTENDUES <- list(
+  table_non_fermee = c("R10", "R13", "R15", "R16", "R17", "R22", "R24"),
+  zone_fermee = c("R18", "R19", "R20", "R21", "R23", "R25", "R26", "R27"),
+  zone_fermee_best_estimate = c("R25", "R27"),
+  table_apres_marge = c("R25", "R26", "R27"),
+  marge_usage = c("R25", "R26", "R27"),
+  validite_usage_l111_7 = c("R23", "R24", "R25", "R27"),
+  table_unique_mention_b = "R22",
+  table_unique_rappel_b = "R22")
+verifier("T3 (valeur calcul\u00e9e \u00e0 la main) : mentions pr\u00e9sentes dans les constructions attendues, absentes des autres (non ferm\u00e9e, zone ferm\u00e9e, best estimate, marge, L111-7, voie B), dans les plans R10 \u00e0 R27 \u00e0 table finale", {
+  e <- character(0)
+  for (k in names(ATTENDUES)) for (id in names(X)) {
+    present <- k %in% cles_textes(LUS[[id]])
+    if (!identical(present, id %in% ATTENDUES[[k]])) e <- c(e, sprintf("%s : %s %s", id, k, if (present) "inattendue" else "absente"))
+  }
+  ecarts_ou_vrai(e)
+})
+
+verifier("T3 (valeur calcul\u00e9e \u00e0 la main) : une ligne zone_fermee et une ligne hypothese_zone_fermee par ligne de table/zone_fermee ; R21 (voie A) : libell\u00e9 \u00ab table finale d'un sexe \u00bb ; R25 : 12 jetons Inf dans intensite, chacun \u00e0 un qx \u00e9gal \u00e0 1 ; R19 et R27 : table/intensite_analytique \u00e9crite ; R21, R25, R26 : \u00e9crite NULL ; R20 : param\u00e8tres de Coale-Kisker sous fiche/plan/etapes/fermeture", {
+  e <- character(0)
+  for (id in names(X)) {
+    z <- X[[id]]$table$zone_fermee
+    n <- if (is.null(z)) 0L else nrow(z)
+    k <- cles_textes(LUS[[id]])
+    if (sum(k == "zone_fermee") != n || sum(k == "hypothese_zone_fermee") != n) e <- c(e, paste(id, ": lignes de zone ferm\u00e9e"))
+  }
+  t21 <- LUS$R21$textes[cles_textes(LUS$R21) == "zone_fermee"]
+  if (!all(startsWith(t21, paste0("zone_fermee : ", MENTIONS$R21[["zone_1_par_sexe"]])))) e <- c(e, "R21 : libell\u00e9 par sexe")
+  v25 <- LUS$R25$valeurs
+  if (sum(v25$intensite == Inf) != 12L || !all(v25$qx[v25$intensite == Inf] == 1)) e <- c(e, "R25 : jetons Inf")
+  l <- function(id) strsplit(texte_de(O[[id]]), "\n", fixed = TRUE)[[1L]]
+  for (id in c("R19", "R27")) if (!any(startsWith(l(id), "# table/intensite_analytique/@colonnes\t"))) e <- c(e, paste(id, ": intensite_analytique"))
+  for (id in c("R21", "R25", "R26")) if (!("# table/intensite_analytique\tNULL\t0" %in% l(id))) e <- c(e, paste(id, ": intensite_analytique NULL"))
+  if (!any(startsWith(l("R20"), "# fiche/plan/etapes/fermeture/"))) e <- c(e, "R20 : fiche/plan/etapes/fermeture")
+  ecarts_ou_vrai(e)
+})
+
+# --- T4 : intégrité, refus ----------------------------------------------------
+
+verifier("T4 (valeur calcul\u00e9e \u00e0 la main) : refus de l'export, module rapport, messages \u00ab Export de la table finale : \u00bb : objet alt\u00e9r\u00e9 d'un ulp (objet_modifie), classe (rapport_objet_invalide), version de fiche (version_fiche_non_admise), table finale absente (export_table_absente) ; ecrire_rapport() refuse le m\u00eame objet alt\u00e9r\u00e9 avec son message d'avant #437", {
+  x <- X$R15
+  x1 <- x; x1$table$valeurs$qx[1L] <- x1$table$valeurs$qx[1L] * (1 + 2^-52)
+  x3 <- x; x3$fiche$version_fiche <- 7L
+  p0 <- P15$plan
+  p0$etapes <- p0$etapes[c("donnees", "exposition", "brut")]
+  p0$graine <- NULL
+  x0 <- construire(P15, plan = p0, tables = NULL)
+  r1 <- refus_de(ecrire_table_finale(x1))
+  r1r <- refus_de(ecrire_rapport(x1))
+  r2 <- refus_de(ecrire_table_finale(structure(list(), class = "autre")))
+  r3 <- refus_de(ecrire_table_finale(x3))
+  r0 <- refus_de(ecrire_table_finale(x0))
+  debut <- function(r) !is.null(r) && startsWith(conditionMessage(r), "Export de la table finale : ")
+  tous(list(
+    ulp = controle(r1, "objet_modifie"), ulp_message = debut(r1) &&
+      endsWith(conditionMessage(r1), "L'export n'\u00e9crit un objet que tel que construire_table() l'a rendu."),
+    rapport = controle(r1r, "objet_modifie"),
+    rapport_message = !is.null(r1r) && startsWith(conditionMessage(r1r), "Rapport fig\u00e9 : objet modifi\u00e9 apr\u00e8s sa construction : ") &&
+      endsWith(conditionMessage(r1r), "Le rapport ne restitue un objet que tel que construire_table() l'a rendu."),
+    classe = controle(r2, "rapport_objet_invalide"), classe_message = debut(r2),
+    version = controle(r3, "version_fiche_non_admise"), version_message = debut(r3) &&
+      endsWith(conditionMessage(r3), "l'export d'un objet d'une autre version s'\u00e9crit avec le code qui l'a construit."),
+    table_absente = controle(r0, "export_table_absente"), table_absente_message = debut(r0) && is.null(x0$table),
+    rapport_sans_table = is.raw(ecrire_rapport(x0))))
+})
+
+verifier("T4 (valeur calcul\u00e9e \u00e0 la main) : etat_de_rapport(x, \"export\") nomme l'export ; etat_de_rapport(x) garde le message d'avant #437", {
+  x <- X$R15; x$fiche$transition_code <- "inconnu"
+  a <- refus_de(tablexp:::etat_de_rapport(x, "export"))
+  b <- refus_de(tablexp:::etat_de_rapport(x))
+  tous(list(export = controle(a, "rapport_objet_invalide"),
+            export_message = grepl("^Export de la table finale : .*l'\u00e9tat de d\u00e9part, qui choisit les mentions de l'export, n'est pas d\u00e9termin\u00e9\\.$", conditionMessage(a)),
+            rapport_message = grepl("^Rapport fig\u00e9 : .*l'\u00e9tat de d\u00e9part, qui choisit les mentions du rapport, n'est pas d\u00e9termin\u00e9\\.$", conditionMessage(b))))
+})
+
+verifier("T4 (identit\u00e9 exacte) : message objet_modifie des lignes conserv\u00e9es remplac\u00e9es par une liste (lignes_conservees <- list(1), R15) : texte attendu, \u00e0 l'octet, pour ecrire_rapport() et pour ecrire_table_finale() (package install\u00e9 sous UTF-8 par la batterie ; une installation sous C n'est pas \u00e9prouv\u00e9e ici)", {
+  x <- X$R15
+  x$etapes$donnees$resultat$lignes_conservees <- list(1)
+  milieu <- paste("objet modifi\u00e9 apr\u00e8s sa construction : etapes/donnees/resultat/lignes_conservees (copie de",
+                  "l'entr\u00e9e, hors de l'empreinte du r\u00e9sultat) n'est pas un data.frame (liste de classe",
+                  "data.frame) ; valeur lue : objet de type list, de classe list.")
+  a <- refus_de(ecrire_rapport(x))
+  b <- refus_de(ecrire_table_finale(x))
+  attendu_a <- paste("Rapport fig\u00e9 :", milieu, "Le rapport ne restitue un objet que tel que construire_table() l'a rendu.")
+  attendu_b <- paste("Export de la table finale :", milieu,
+                     "L'export n'\u00e9crit un objet que tel que construire_table() l'a rendu.")
+  tous(list(rapport = controle(a, "objet_modifie"), export = controle(b, "objet_modifie"),
+            rapport_texte = identical(charToRaw(conditionMessage(a)), charToRaw(enc2utf8(attendu_a))),
+            export_texte = identical(charToRaw(conditionMessage(b)), charToRaw(enc2utf8(attendu_b)))))
+})
+
+# --- T5 : partition des champs de la fiche -----------------------------------
+
+verifier("T5 (valeur calcul\u00e9e \u00e0 la main) : CHAMPS_FICHE_EXPORT et CHAMPS_FICHE_HORS_EXPORT partitionnent ORDRE_CHAMPS_FICHE (25 et 3, sans doublon ni recouvrement) ; roles et avertissement_unite retenus ; hypotheses_brut, hypotheses_recette, generateur renvoy\u00e9s ; chaque \u00e9l\u00e9ment de x$table hors valeurs est dans l'en-t\u00eate", {
+  a <- tablexp:::CHAMPS_FICHE_EXPORT
+  b <- tablexp:::CHAMPS_FICHE_HORS_EXPORT
+  o <- tablexp:::ORDRE_CHAMPS_FICHE
+  e <- character(0)
+  for (id in names(X)) {
+    l <- strsplit(texte_de(O[[id]]), "\n", fixed = TRUE)[[1L]]
+    for (k in setdiff(names(X[[id]]$table), "valeurs"))
+      if (!any(startsWith(l, paste0("# table/", k, "\t")) | startsWith(l, paste0("# table/", k, "/")))) e <- c(e, paste(id, k))
+  }
+  tous(list(
+    partition = setequal(c(a, b), o) && !length(intersect(a, b)) && !anyDuplicated(a) && !anyDuplicated(b) &&
+      length(a) == 25L && length(b) == 3L,
+    ordre = identical(a, o[o %in% a]),
+    retenus = all(c("roles", "avertissement_unite") %in% a),
+    renvoyes = setequal(b, c("hypotheses_brut", "hypotheses_recette", "generateur")),
+    table = ecarts_ou_vrai(e)))
+})
+
+# --- T6 : mentions reprises par référence (règle 7.1) -------------------------
+
+verifier("T6 (identit\u00e9 exacte) : chaque ligne de texte dont la cl\u00e9 est une mention de MENTIONS_RAPPORT_PAR_ETAT_DE (jeu de l'\u00e9tat de d\u00e9part) est identical() \u00e0 l'\u00e9l\u00e9ment de la constante, et figure, \u00e9chapp\u00e9e, dans ecrire_rapport() du m\u00eame objet ; lignes zone_fermee et hypothese_zone_fermee : en paragraphe du rapport ; conventions : \u00e9gales aux lignes de CONVENTIONS_TEXTE (sauf doubles) ; ligne code : compos\u00e9e de lecture_7_fin et de l'empreinte du code", {
+  e <- character(0)
+  conv <- tablexp:::CONVENTIONS_TEXTE
+  me <- tablexp:::MENTIONS_EXPORT
+  for (id in c(names(X))) {
+    m <- MENTIONS[[id]]
+    t <- LUS[[id]]$textes
+    k <- sub(" : .*$", "", t)
+    v <- substring(t, nchar(k) + 4L)
+    for (i in seq_along(t)) {
+      if (k[i] %in% names(m)) {
+        if (!identical(v[i], m[[k[i]]])) e <- c(e, paste(id, k[i], ": texte diff\u00e9rent de la constante"))
+        if (!grepl(html(v[i]), RAPPORTS[[id]], fixed = TRUE)) e <- c(e, paste(id, k[i], ": absent du rapport"))
+      }
+      if (k[i] %in% c("zone_fermee", "hypothese_zone_fermee") &&
+          !grepl(paste0("<p>", html(v[i]), "</p>"), RAPPORTS[[id]], fixed = TRUE))
+        e <- c(e, paste(id, k[i], ": paragraphe absent du rapport"))
+    }
+    n_conv <- setdiff(names(conv), "doubles")
+    libelles <- ifelse(n_conv == "cha\u00eenes", me[["chaines_entete"]], n_conv)
+    if (!identical(unname(v[match(libelles, k)]), unname(conv[n_conv]))) e <- c(e, paste(id, ": conventions"))
+    code <- paste0(me[["code"]], "\"", tablexp:::EMPREINTE_CODE, "\"", m[["lecture_7_fin"]])
+    if (!identical(v[k == "code"], code)) e <- c(e, paste(id, ": ligne code"))
+    if ("doubles" %in% k && identical(v[k == "doubles"], conv[["doubles"]])) e <- c(e, paste(id, ": ligne doubles de CONVENTIONS_TEXTE reprise"))
+  }
+  ecarts_ou_vrai(e)
+})
+
+verifier("T6 (valeur calcul\u00e9e \u00e0 la main) : le contr\u00f4le de la r\u00e8gle A2 (tests/controles/table_unique_construite.R) passe sur l'arbre", {
+  r <- executer_rscript(file.path(RACINE, "tests", "controles", "table_unique_construite.R"))
+  if (r$statut == 0L) TRUE else paste(r$sortie, collapse = " | ")
+})
+
+# --- T7 : sélecteurs de la voie B ---------------------------------------------
+
+verifier("T7 (identit\u00e9 exacte) : sur chaque construction, voie_population_regroupee(fiche/plan/etapes/table_unique) vaut TRUE si et seulement si etapes/table_unique/parametres/voie vaut population_regroupee ; table_unique_mention_b est dans l'export si et seulement si elle est dans le rapport fig\u00e9 du m\u00eame objet", {
+  e <- character(0)
+  for (id in names(X)) {
+    x <- X[[id]]
+    a <- tablexp:::voie_population_regroupee(x$fiche$plan$etapes$table_unique)
+    b <- identical(x$etapes$table_unique$parametres$voie, "population_regroupee")
+    if (!identical(a, b)) e <- c(e, paste(id, ": s\u00e9lecteurs en d\u00e9saccord"))
+    m <- MENTIONS[[id]]
+    dans_export <- "table_unique_mention_b" %in% cles_textes(LUS[[id]])
+    dans_rapport <- grepl(paste0("<p>", html(m[["table_unique_mention_b"]]), "</p>"), RAPPORTS[[id]], fixed = TRUE)
+    if (!identical(dans_export, dans_rapport)) e <- c(e, paste(id, ": M8 export", dans_export, "rapport", dans_rapport))
+  }
+  if (!any(vapply(X, function(x) identical(x$etapes$table_unique$parametres$voie, "population_regroupee"), NA))) e <- c(e, "aucune voie B")
+  ecarts_ou_vrai(e)
+})
+
+# --- T8 : cas adverses du corps -----------------------------------------------
+
+verifier("T8 (identit\u00e9 exacte) : modalit\u00e9s de segment \u00e0 guillemet, virgule, point-virgule, #, apostrophe, tabulation, espaces de bord, \"NA\" et non ASCII : relues \u00e0 l'identique dans le corps (lecteur de r\u00e9f\u00e9rence) et dans l'en-t\u00eate (table/marge/segment, lire_texte()) ; \"NA\" reste une cha\u00eene", {
+  r <- lire_export(FA)
+  tous(list(corps = identical(r$valeurs, XA$table$valeurs),
+            modalites = setequal(unique(r$valeurs$segment), ADVERSES) && !anyNA(r$valeurs$segment),
+            entete = identical(r$objet$table$marge$segment, XA$table$marge$segment) &&
+              setequal(r$objet$table$marge$segment, ADVERSES)))
+})
+
+verifier("T8 (valeur calcul\u00e9e \u00e0 la main) : modalit\u00e9 vide, \u00e0 LF, \u00e0 CR : construire_table() l'accepte, ecrire_table_finale() la refuse (export_chaine_vide, export_caractere_de_controle), colonne cit\u00e9e", {
+  cas <- list(vide = c("", "b"), lf = c("a\nb", "b"), cr = c("a\rb", "b"))
+  motifs <- c(vide = "export_chaine_vide", lf = "export_caractere_de_controle", cr = "export_caractere_de_controle")
+  tous(lapply(stats::setNames(names(cas), names(cas)), function(k) {
+    x <- avec_segment(cas[[k]])
+    r <- refus_de(ecrire_table_finale(x))
+    c1 <- controle(r, motifs[[k]])
+    if (!isTRUE(c1)) return(c1)
+    if (!identical(r$details$chemin, "table/valeurs/segment")) return("chemin")
+    if (!startsWith(conditionMessage(r), "Export de la table finale : ") ||
+        !endsWith(conditionMessage(r), "L'export ne r\u00e9\u00e9crit aucune valeur de l'objet."))
+      return("message")
+    is.raw(ecrire_rapport(x))
+  }))
+})
+
+verifier("T8 (identit\u00e9 exacte) : champs_csv() sur des colonnes Date, logical et factor : relues par le lecteur de r\u00e9f\u00e9rence (Date, logical ; factor relu en character \u00e9gal \u00e0 ses libell\u00e9s), NA en champ vide, NaN distinct de NA", {
+  d <- data.frame(a = as.Date(c("2020-01-31", NA, "1999-12-31")), b = c(TRUE, NA, FALSE),
+                  f = factor(c("x\"y", NA, "\u00e9")), n = c(NaN, NA, 1.5), stringsAsFactors = FALSE)
+  k <- lapply(names(d), function(n) tablexp:::champs_csv(d[[n]], n))
+  types <- vapply(k, function(c) c$type, "")
+  f <- tempfile(fileext = ".csv")
+  writeBin(charToRaw(enc2utf8(paste0(c(paste0("\"", names(d), "\"", collapse = ","),
+                                       do.call(paste, c(lapply(k, function(c) c$champs), sep = ","))), "\n", collapse = ""))), f)
+  cl <- c(double = "numeric", integer = "integer", logical = "logical", character = "character", Date = "Date",
+          factor = "character")[types]
+  v <- utils::read.csv(f, comment.char = "#", quote = "\"", na.strings = "", colClasses = unname(cl),
+                       check.names = FALSE, encoding = "UTF-8", strip.white = FALSE, fill = FALSE)
+  unlink(f)
+  attendu <- d
+  attendu$f <- levels(d$f)[unclass(d$f)]
+  tous(list(types = identical(types, c("Date", "logical", "factor", "double")), relu = identical(v, attendu),
+            nan = is.nan(v$n[1L]) && is.na(v$n[2L]) && !is.nan(v$n[2L])))
+})
+
+# --- T9 : rapport figé inchangé (mesuré au commit, voir le tableau avant / après) ---
+# Les octets du rapport figé des constructions de référence sont comparés
+# avant et après #437 hors du dépôt (deux bibliothèques ; seule la ligne
+# lecture_7 diffère, par l'empreinte du code) ; ici, la composition des
+# mentions de la section table_finale par mentions_table_finale() :
+
+verifier("T9 (identit\u00e9 exacte) : la section table_finale du rapport fig\u00e9 porte, en t\u00eate, un paragraphe par mention de mentions_table_finale(), dans l'ordre", {
+  e <- character(0)
+  for (id in names(X)) {
+    l <- strsplit(RAPPORTS[[id]], "\n", fixed = TRUE)[[1L]]
+    d <- match("<section id=\"table_finale\">", l)
+    t <- tablexp:::mentions_table_finale(X[[id]], MENTIONS[[id]])
+    if (!identical(l[d + 1L + seq_along(t)], paste0("<p>", html(unname(t)), "</p>"))) e <- c(e, id)
+  }
+  ecarts_ou_vrai(e)
+})
+
+# --- T10 : contrôle statique de la section de l'export ------------------------
+
+MARQUEUR_EXPORT <- "# --- Export de la table finale (ADR 0025 ; #437) ---"
+INTERDITS_EXPORT <- c("format", "formatC", "prettyNum", "format.Date", "format.POSIXct", "strftime", "as.character",
+                      "as.vector", "toString", "sprintf", "gettextf", "cat", "print", "message", "deparse", "dput",
+                      "encodeString", "writeLines", "writeBin", "file", "Sys.time", "Sys.Date", "date", "Sys.getenv",
+                      "Sys.info", "sessionInfo", "round", "signif", "sum", "cumsum", "mean")
+verifier("T10 (valeur calcul\u00e9e \u00e0 la main) : R/rapport.R : marqueur de la section de l'export une seule fois, en dernier ; apr\u00e8s lui, des d\u00e9finitions de premier niveau seulement, aucun nom interdit (format, sprintf, as.character, round, sum...) ; ecrire_valeurs() appel\u00e9e par champs_csv()", {
+  l <- readLines(file.path(RACINE, "R", "rapport.R"), encoding = "UTF-8", warn = FALSE)
+  k <- which(l == MARQUEUR_EXPORT)
+  if (length(k) != 1L) return(sprintf("marqueur trouv\u00e9 %d fois", length(k)))
+  ex <- parse(text = l[(k + 1L):length(l)], keep.source = FALSE, encoding = "UTF-8")
+  definitions <- vapply(ex, function(e) is.call(e) && identical(e[[1L]], as.name("<-")) && is.symbol(e[[2L]]), NA)
+  n <- intersect(unique(unlist(lapply(ex, all.names))), INTERDITS_EXPORT)
+  noms <- vapply(ex[definitions], function(e) as.character(e[[2L]]), "")
+  champs <- ex[definitions][[match("champs_csv", noms)]]
+  e <- c(if (!all(definitions)) "expression de premier niveau qui n'est pas une d\u00e9finition",
+         if (length(n)) paste("noms interdits :", paste(n, collapse = ", ")),
+         if (!all(c("ecrire_table_finale", "champs_csv", "textes_export", "MENTIONS_EXPORT") %in% noms)) "d\u00e9finitions hors de la section",
+         if (!("ecrire_valeurs" %in% all.names(champs))) "champs_csv() n'appelle pas ecrire_valeurs()")
+  if (length(e)) e else TRUE
+})
+
+# --- T11 : inventaire des mentions qui citent une source ----------------------
+
+# Liste déclarée (ADR 0025, point 7.5.4), lue par regulatory : clés des
+# mentions reprises par l'export qui citent une source, dans
+# MENTIONS_RAPPORT_PAR_ETAT_DE (M2, M3, M7, M8) ; aucun texte de
+# MENTIONS_EXPORT ni de CONVENTIONS_TEXTE n'en cite. Motifs d'inv.R de
+# regulatory-approfondi.
+SOURCES_DECLAREES <- c("zone_fin_2", "zone_fermee_best_estimate", "validite_usage_l111_7", "table_unique_mention_b")
+MOTIF_SOURCE <- "article|A1[0-9][0-9]-|L111|r\u00e8glement|directive|Commission d'agr|Lignes directrices|ANC|arr\u00eat\u00e9 du|II1291"
+verifier("T11 (valeur calcul\u00e9e \u00e0 la main) : cl\u00e9s de mention qui citent une source (motifs d'inv.R) et figurent dans les lignes de texte d'au moins un export = liste d\u00e9clar\u00e9e (zone_fin_2, zone_fermee_best_estimate, validite_usage_l111_7, table_unique_mention_b) ; aucun texte de MENTIONS_EXPORT ni de CONVENTIONS_TEXTE ne r\u00e9pond aux motifs", {
+  trouvees <- character(0)
+  for (id in names(X)) {
+    m <- MENTIONS[[id]]
+    cite <- names(m)[grepl(enc2utf8(MOTIF_SOURCE), enc2utf8(unname(m)), useBytes = TRUE)]
+    t <- paste(LUS[[id]]$textes, collapse = "\n")
+    trouvees <- c(trouvees, cite[vapply(cite, function(k) grepl(m[[k]], t, fixed = TRUE), NA)])
+  }
+  autres <- c(tablexp:::MENTIONS_EXPORT, tablexp:::CONVENTIONS_TEXTE)
+  tous(list(liste = if (setequal(unique(trouvees), SOURCES_DECLAREES)) TRUE else paste("trouv\u00e9es :", paste(sort(unique(trouvees)), collapse = ", ")),
+            propres = !any(grepl(enc2utf8(MOTIF_SOURCE), enc2utf8(unname(autres)), useBytes = TRUE))))
+})
+
+# --- T12 : textes de l'export, composition et ordre ---------------------------
+
+verifier("T12 (valeur calcul\u00e9e \u00e0 la main) : premi\u00e8re ligne de texte N1 (lecture), suivie de N2, N4, N3 ; N3 cite chaque chemin de CHEMINS_HORS_EXPORT (CHEMINS_HORS_RESULTAT hors fiche/empreintes/resultat) ; N6 (validite_usage) avant toute mention de la table finale, M3 et M7 ; aucune mention tronqu\u00e9e (longueur \u00e9gale \u00e0 celle de l'\u00e9l\u00e9ment de la constante) ; M3 et M7 dans l'export si et seulement si dans le rapport fig\u00e9 du m\u00eame objet", {
+  e <- character(0)
+  me <- tablexp:::MENTIONS_EXPORT
+  chemins <- tablexp:::CHEMINS_HORS_EXPORT
+  for (id in names(X)) {
+    t <- LUS[[id]]$textes
+    k <- sub(" : .*$", "", t)
+    v <- substring(t, nchar(k) + 4L)
+    m <- MENTIONS[[id]]
+    if (!identical(k[1:4], c("lecture", "sans_date", "code", "controle_integrite"))) e <- c(e, paste(id, ": ordre N1, N2, N4, N3"))
+    if (!identical(v[1L], me[["lecture"]])) e <- c(e, paste(id, ": N1"))
+    if (!identical(v[k == "controle_integrite"], paste0(me[["integrite_1"]], paste(chemins, collapse = ", "), me[["integrite_2"]])))
+      e <- c(e, paste(id, ": N3"))
+    n6 <- match("validite_usage", k)
+    mentions <- which(k %in% c("table_non_fermee", "zone_fermee", "hypothese_zone_fermee", "zone_fermee_best_estimate",
+                               "table_apres_marge", "marge_usage", "validite_usage_l111_7", "table_unique_mention_b",
+                               "table_unique_rappel_b"))
+    if (is.na(n6) || !length(mentions) || any(mentions < n6)) e <- c(e, paste(id, ": N6 apr\u00e8s une mention"))
+    for (i in which(k %in% names(m))) if (nchar(v[i]) != nchar(m[[k[i]]])) e <- c(e, paste(id, k[i], ": tronqu\u00e9e"))
+    for (cle in c("zone_fermee_best_estimate", "validite_usage_l111_7")) {
+      a <- cle %in% k
+      b <- grepl(paste0("<p>", html(m[[cle]]), "</p>"), RAPPORTS[[id]], fixed = TRUE)
+      if (!identical(a, b)) e <- c(e, paste(id, cle, ": export", a, "rapport", b))
+    }
+  }
+  ecarts_ou_vrai(e)
+})
+
+verifier("T12 (valeur calcul\u00e9e \u00e0 la main) : CHEMINS_HORS_EXPORT, chemins cit\u00e9s par N3 (visa d'actuary-approfondi, C2) : six chemins, execution en t\u00eate, fiche/empreintes/resultat exclu",
+         identical(tablexp:::CHEMINS_HORS_EXPORT,
+                   c("execution", "fiche/versions", "fiche/plateforme", "fiche/empreintes/code",
+                     "fiche/empreintes/statut_resultat_code", "etapes/donnees/resultat/lignes_conservees")))
+
+verifier("T12 (valeur calcul\u00e9e \u00e0 la main) : chaque export porte la ligne \u00ab cha\u00eenes (lignes d'en-t\u00eate) : \u00bb suivie du texte de la ligne cha\u00eenes de CONVENTIONS_TEXTE, et aucune ligne \u00ab cha\u00eenes : \u00bb (libell\u00e9 appliqu\u00e9 sous toute locale ; visa, C1)", {
+  conv <- tablexp:::CONVENTIONS_TEXTE
+  attendu <- paste0("cha\u00eenes (lignes d'en-t\u00eate) : ", conv[[match("cha\u00eenes", names(conv))]])
+  e <- character(0)
+  for (id in c(names(X), "adverses")) {
+    t <- if (identical(id, "adverses")) lire_export(FA)$textes else LUS[[id]]$textes
+    if (sum(t == attendu) != 1L || any(startsWith(t, "cha\u00eenes : "))) e <- c(e, id)
+  }
+  ecarts_ou_vrai(e)
+})
+
+verifier("T12 (identit\u00e9 exacte) : les lignes de texte doubles, corps, export et etats figurent chacune une seule fois dans l'en-t\u00eate de chaque export (constructions de r\u00e9f\u00e9rence \u00e0 table finale et construction \u00e0 modalit\u00e9s adverses), leur texte identical() \u00e0 l'\u00e9l\u00e9ment de MENTIONS_EXPORT (doubles, corps, chemins_export, etats), dans l'ordre doubles, corps, export, puis etats (C1 d'audit ; visa d'actuary-approfondi, Q2)", {
+  me <- tablexp:::MENTIONS_EXPORT
+  # clé de la ligne de texte -> élément de MENTIONS_EXPORT
+  lignes <- c(doubles = "doubles", corps = "corps", export = "chemins_export", etats = "etats")
+  e <- character(0)
+  for (id in c(names(X), "adverses")) {
+    t <- if (identical(id, "adverses")) lire_export(FA)$textes else LUS[[id]]$textes
+    k <- sub(" : .*$", "", t)
+    v <- substring(t, nchar(k) + 4L)
+    for (cle in names(lignes)) {
+      if (sum(k == cle) != 1L) e <- c(e, sprintf("%s : ligne %s pr\u00e9sente %d fois", id, cle, sum(k == cle)))
+      else if (!identical(v[k == cle], me[[lignes[[cle]]]])) e <- c(e, sprintf("%s : ligne %s diff\u00e9rente de MENTIONS_EXPORT[[%s]]", id, cle, lignes[[cle]]))
+    }
+    if (!identical(match(names(lignes), k), sort(match(names(lignes), k)))) e <- c(e, paste(id, ": ordre doubles, corps, export, etats"))
+  }
+  ecarts_ou_vrai(e)
+})
+
+verifier("T12 (valeur calcul\u00e9e \u00e0 la main) : chaque \u00e9tat de ETATS_TABLE_LISSEE et de ETATS_TABLE_POSITIONNEE figure dans le texte N5 (etats ; visa, R-a)", {
+  n5 <- tablexp:::MENTIONS_EXPORT[["etats"]]
+  manquants <- c(tablexp:::ETATS_TABLE_LISSEE, tablexp:::ETATS_TABLE_POSITIONNEE)
+  manquants <- manquants[!vapply(manquants, function(k) grepl(k, n5, fixed = TRUE), NA)]
+  if (length(manquants)) paste("absents :", paste(manquants, collapse = ", ")) else TRUE
+})
+
+verifier("Q8 (ii) (valeur calcul\u00e9e \u00e0 la main) : ecrire_rapport() r\u00e9ussit sur chaque objet dont l'export r\u00e9ussit (constructions de r\u00e9f\u00e9rence \u00e0 table finale et construction \u00e0 modalit\u00e9s adverses)",
+         all(vapply(RAPPORTS, nzchar, NA)) && length(RAPPORTS) == length(O) && is.raw(ecrire_rapport(XA)))
+
+unlink(DOSSIER, recursive = TRUE)

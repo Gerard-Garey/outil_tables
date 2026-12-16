@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{15/12/2026}
+\newcommand{\datedoc}{16/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -311,7 +311,8 @@ et~\ref{sec:table-reference}).
 validation des données, recettes d'exposition, estimation, lissage,
 positionnement, prospective, fermeture, validation, simulation, quantités des
 rapports et empreintes, écriture du rapport figé en octets HTML, sans calcul
-(section~\ref{sec:rapport-fige}) & toute primitive Shiny (\code{input\$},
+(section~\ref{sec:rapport-fige}), et de l'export de la table finale en octets
+CSV, sans calcul (section~\ref{sec:export-table-finale}) & toute primitive Shiny (\code{input\$},
 \code{reactive}, \code{render*})~; tout package hors priorité \code{base}
 sans ADR de méthode~; toute dépendance à Java \\
 \code{app/app.R} (à venir) & déclaration des rôles, édition du plan, appel du
@@ -349,7 +350,7 @@ Le package \code{tablexp} est à la racine du dépôt (ADR 0007, point 1.1)~:
     points d'entrée et les fonctions que l'application appelle (contrôles de
     saisie à sens métier, constructeurs d'objets partagés) ou qu'un tiers
     appelle hors de l'application (rejeu outillé, rapport figé~; ADR 0012,
-    points~2.8 et~3.10~; accesseurs des tables embarquées, appelés aussi par
+    points~2.8 et~3.10~; export de la table finale, ADR 0025, point~12.4~; accesseurs des tables embarquées, appelés aussi par
     l'application~; ADR 0015, point~6.2~; ADR 0018, point~8.4~; accesseur des
 décalages d'âge embarqués, ADR 0019, point~6.5), recensées dans
     l'index (section~\ref{sec:index-exports})~; aucune méthode S3 n'est
@@ -418,8 +419,8 @@ exclusions~; comparaison de la table finale à des tables de comparaison
 (étape \code{comparaison}, issue~\#524)~; suivi d'expérience à venir
 (section~\ref{sec:validation}) & présent \\
 \code{R/rapport.R} & quantités des rapports, fiche de construction, empreintes,
-texte du plan et de la fiche, rapport figé en octets HTML, sans calcul
-(section~\ref{sec:rapport}) & présent \\
+texte du plan et de la fiche, rapport figé en octets HTML et export de la
+table finale en octets CSV, sans calcul (section~\ref{sec:rapport}) & présent \\
 \code{R/simulation.R} & simulateur (section~\ref{sec:simulation})~; hors de la
 chaîne du moteur & présent \\
 \code{R/construire\_table.R} & point d'entrée unique, validation du plan,
@@ -457,6 +458,18 @@ code. Une seule exception à la lecture «~en aval seulement~» est assumée~:
 positionnement est un lissage de la table du moment avec dérive de la
 référence (E2.12)~; le sens inverse est interdit, \code{lissage} n'appelant
 jamais \code{positionnement}.
+
+\medskip
+Une arête autorisée peut n'être employée par aucune fonction. L'arête
+\code{rapport}~$\to$~\code{fermeture} l'est depuis l'issue~\#437, pour un
+seul symbole~: le prédicat \code{voie\_population\_regroupee()}, que
+l'export de la table finale applique à l'étape \code{table\_unique} du plan
+consigné dans la fiche pour choisir les mentions de la voie~B
+(section~\ref{sec:export-table-finale})~; ni la figure ni le tableau
+ci-dessous n'en sont changés (ADR 0007, annotation du 16/12/2026~; ADR 0025, points~1.2.1
+et~12.1). Le script de contrôle (ci-dessous) relève cette arête sous la
+définition \code{textes\_export()}, et nulle autre de \code{rapport} vers
+\code{fermeture}.
 
 \begin{figure}[H]
 \centering
@@ -5757,8 +5770,9 @@ lue~; liste introuvable, faute de fichier ou d'affectation de premier
 niveau, en double ou non littérale, quatre échecs nommés)~; pas d'étape
 propre de la CI & ADR 0024, point~6.2~; issues~\#530, \#554 et~\#558 \\
 \code{table\_unique\_}\newline\code{construite.R} & règle~A2~: dans
-\code{R/}, tout texte restitué qui désigne la table unique rendue la
-nomme «~table unique construite par l'outil~»
+\code{R/}, tout texte restitué qui désigne la table unique rendue, ou
+cette table avant marge, la nomme «~table unique construite par
+l'outil~» (décision M982)
 (section~\ref{sec:table-unique}, «~Nom de la table rendue dans les textes
 restitués~»)~: fichiers lus par \code{parse()}, en UTF-8 quelle que
 soit la locale, sans charger \code{tablexp}~; chaînes constantes du code
@@ -5767,13 +5781,22 @@ d'un \code{paste()} joints par la valeur de son argument \code{sep}, une
 espace par défaut, ceux d'un \code{paste0()} sans séparateur, un argument
 nommé autre que \code{sep}, \code{collapse} et \code{recycle0} étant un
 morceau, comme dans R (issue~\#558), de sorte qu'un texte coupé entre deux
-chaînes est lu entier~; espaces insécables U+00A0 et U+202F lues comme des
-espaces~; est une occurrence «~table unique~», «~tables uniques~» ou
-«~table(s) unique(s)~», en toute casse, entre deux frontières de mot (ni
+chaînes est lu entier~; dans chaque texte, les séparateurs Unicode
+(catégorie \code{\textbackslash p\{Z\}}~: espaces insécables U+00A0 et
+U+202F, fine U+2009, idéographique U+3000\ldots) et les caractères de
+format (\code{\textbackslash p\{Cf\}}~: U+00AD, U+200B\ldots) sont
+d'abord lus chacun comme une espace, positions inchangées
+(issue~\#565)~; est une occurrence «~table unique~», «~tables uniques~»
+ou «~table(s) unique(s)~», mots séparés par une ou plusieurs espaces
+(espace, tabulation, saut de ligne), en toute casse, entre deux frontières de mot (ni
 lettre, accents compris, ni chiffre, ni souligné, de part et d'autre,
 sous \code{LC\_ALL=C} comme sous \code{C.UTF-8}~: «~portable unique~»,
 «~étable unique~» ne sont pas relevées~; issue~\#558), sauf suivie de
-«~construite(s) par l'outil~», de «~2024~» (Table unique 2024) ou de
+«~construite(s) par l'outil~», de «~2024~» (table unique 2024~:
+désignation du projet, \code{CONTEXT.md}, de la table annexée à
+l'article A132-18-1 par l'arrêté du 18/11/2024, qui ne la nomme pas
+ainsi, JO n\textsuperscript{o}~276 du 22/11/2024, texte~17, p.~1 et~2~;
+renvoi hors de la règle, décision M983) ou de
 «~pour tous les assurés~», lettre de l'article A132-18-1 (JO
 n\textsuperscript{o}~276 du 22/11/2024, texte~17, p.~1~; avis de
 \code{regulatory}, issue~\#558), forme accentuée seule, en toute casse
@@ -5782,19 +5805,30 @@ n\textsuperscript{o}~276 du 22/11/2024, texte~17, p.~1~; avis de
 «~20245~» relevés~; «~2024-bis~» admis, le tiret n'étant pas une
 lettre)~; hors champ, écartées mécaniquement (décision M983)~: les
 chaînes placées, à toute profondeur, sous un appel à \code{refuser()} ou
-\code{stop()} (préfixe \code{base::} admis), à \code{hors} qui se résout
+\code{stop()}, sans préfixe, ou \code{base::stop()} et
+\code{base:::stop()} (un autre préfixe, \code{pkg::stop} d'un autre package,
+\code{x\$stop()}, \code{x@stop()}, n'écarte rien~; issue~\#565), sous un
+appel sans préfixe à \code{hors} qui se résout
 sur un auxiliaire d'erreur de programmation (auxiliaires locaux des
 invariants de \code{controler\_table\_finale()} et de
-\code{controler\_table\_apres\_marge()}), ou à un relais de
-\code{refuser()} déclaré au script (\code{refus\_plan}, auxiliaire local
+\code{controler\_table\_apres\_marge()}), ou sous un appel sans préfixe
+à un relais de \code{refuser()} déclaré au script (\code{refus\_plan}, auxiliaire local
 de \code{valider\_plan()}), et celles de l'affectation de premier niveau,
 en \code{<-} ou en \code{=}, de \code{PARAMETRES\_ETAPES}~; garde
 (issue~\#558)~: est un auxiliaire de refus (relais, \code{hors}) une
 fonction dont le corps est un seul appel, nu ou seul dans un bloc
 \code{\{ \}}, de \code{refuser()} (relais), de \code{stop()} ou de
-\code{refuser()} (\code{hors})~; une fonction appelée qui n'est pas un
-symbole (fonction entre parenthèses ou rendue par un appel) n'en fait pas
-un, et n'arrête pas le contrôle~; un relais appelé doit être défini en
+\code{refuser()} (\code{hors}), sous les mêmes préfixes~; une fonction
+appelée qui n'est pas un symbole (fonction entre parenthèses ou rendue
+par un appel) n'en fait pas un, et n'arrête pas le contrôle~;
+\code{stop} et \code{refuser} étant écartés sur leur nom, toute liaison
+de ces noms dans le dossier (affectation en \code{<-} ou en \code{=}, à
+tout niveau, ou argument formel) est un écart nommé, sauf une
+affectation de premier niveau de \code{refuser}, unique, dans
+\code{R/outils.R} (sa définition)~: une affectation de premier niveau
+dans un autre fichier est relevée, et, s'il y en a deux dans
+\code{R/outils.R}, chacune l'est~; \code{o\$stop <- \ldots} et \code{o@stop <- \ldots} ne
+lient pas \code{stop} (issue~\#565)~; un relais appelé doit être défini en
 auxiliaire de refus à chacune de ses définitions, sinon écart~; un appel
 à \code{hors} se résout par la portée lexicale~: liaisons de \code{hors}
 (affectation en \code{<-} ou en \code{=}, de toute valeur, ou argument
@@ -5807,7 +5841,13 @@ portée, où elles comptent toutes (une liaison postérieure est atteinte à
 l'itération suivante), et sauf les arguments formels, toujours liés
 (valeur par défaut évaluée paresseusement)~; dans les portées
 englobantes, toutes les liaisons comptent (une fonction imbriquée
-s'exécute quand elle est appelée, non où elle est écrite)~; ses chaînes ne sont écartées que
+s'exécute quand elle est appelée, non où elle est écrite)~; une portée
+dont aucune liaison ne précède l'appel dans le source (boucle, fonction
+imbriquée) ajoute ses liaisons retenues à celles des portées suivantes,
+jusqu'à la première qui a une liaison antérieure à l'appel (argument
+formel compris), sinon jusqu'au premier niveau, car au premier tour de la
+boucle, ou à un appel de la fonction imbriquée fait avant la liaison, R
+résout l'appel plus haut (issue~\#563)~; ses chaînes ne sont écartées que
 si ces liaisons existent et sont toutes des définitions d'auxiliaires de
 refus, de sorte qu'une liaison locale qui n'est pas une expression de
 fonction (\code{hors <- identity}) ou un argument formel \code{hors}
@@ -5829,25 +5869,46 @@ l'appel à \code{refuser()} ou transmis par un auxiliaire absent du script
 (il entre au CSV), un relais déclaré qui n'est plus appelé (non signalé,
 il n'écarte rien), une affectation écrite en \code{->}, en \code{<{}<-} ou
 par \code{assign()} (lue ni comme une définition de \code{hors}, ni
-comme celle d'un relais, ni comme celle de \code{PARAMETRES\_ETAPES}~:
+comme celle d'un relais, ni comme celle de \code{PARAMETRES\_ETAPES}, ni
+comme une liaison interdite de \code{stop} ou de \code{refuser}~:
 R lexe \code{<{}<-} comme \code{<-}, et seul le texte \code{<-} est lu,
 avec \code{=}), une variable de boucle \code{for}
-(\code{hors in \ldots}, non lue comme une liaison de \code{hors}), une
-exception dont l'extrait contient une espace insécable, et les fichiers
-hors de \code{R/} lui échappent~; une liaison de \code{hors} écrite dans
-une branche qui peut ne pas s'exécuter (\code{if (c) hors <- \ldots})
-compte comme si elle s'exécutait, et, dans une boucle ou depuis une
-fonction imbriquée, quand aucune liaison ne précède l'appel dans le
-source, les liaisons postérieures de la portée comptent et l'appel n'est
-jamais résolu plus haut, alors qu'au premier tour (ou à un appel de la
-fonction imbriquée fait avant la liaison) R le résout sur le premier
-niveau (faux négatifs~: une chaîne sous un tel appel est écartée~; le
-second, relevé à la revue finale de la branche, fait l'objet de
-l'issue~\#563)~; un texte qui appellerait la table
-rendue «~table unique pour tous les assurés~» resterait exempté, cette
-lettre, celle de l'article A132-18-1, n'étant pas distinctive (avis de
-\code{regulatory}, issue~\#558)~; deux chaînes voisines d'un même appel
-sans lien sont concaténées (faux positif possible). Appelé par la
+(\code{hors in \ldots}, \code{stop in \ldots}, non lue comme une
+liaison), le corps de la définition de premier niveau de \code{refuser},
+qui n'est pas lu (\code{refuser <- function(\ldots) m} écarterait ses
+chaînes), une garde lue sur la forme de son corps, non sur son exécution
+(\code{hors <- function(m) stop(return(m))} passe pour une garde alors
+qu'elle rend son argument~; issue~\#565), une exception dont l'extrait
+contient un caractère normalisé (\code{\textbackslash p\{Z\}} autre que
+l'espace, \code{\textbackslash p\{Cf\}}), qui ne couvre rien, l'extrait
+étant cherché dans le texte normalisé, un caractère de format écrit dans
+un mot («~ta~» U+00AD «~ble unique~»), qui le coupe, des mots joints par
+un tiret ou une autre ponctuation («~table-unique~») ou séparés par un
+caractère de commande (U+0085, catégorie \code{Cc}), qui ne sont pas lus
+(issue~\#565), et les fichiers hors de \code{R/} lui échappent~; une liaison de \code{hors} écrite dans
+une branche ou une boucle qui peut ne pas s'exécuter
+(\code{if (c) hors <- \ldots}, \code{for (i in seq\_len(0)) hors <- \ldots}),
+ou dans \code{local(\{ \ldots{} \})}, que le script confond avec la portée
+qui l'entoure, compte comme si elle liait \code{hors} dans cette portée
+(faux négatif~: une chaîne sous un appel de \code{hors} qui se résout en
+fait sur le premier niveau est alors écartée)~; sans aucune liaison de
+\code{hors} au premier niveau, un appel dont les liaisons retenues sont
+toutes des gardes est écarté (R s'arrête, faute de trouver la fonction,
+avant d'émettre la chaîne sans garde)~; un texte qui appellerait la table
+rendue «~table unique pour tous les assurés~», ou «~table unique
+2024~», resterait exempté, la lettre de l'article A132-18-1 n'étant pas
+distinctive (avis de \code{regulatory}, issue~\#558) et «~table unique
+2024~» étant la désignation du projet de la table annexée à cet article
+(issue~\#565)~; deux chaînes voisines d'un même appel
+sans lien sont concaténées, et un appel de \code{hors} dans une fonction
+imbriquée écrite avant la liaison garde de la portée englobante, mais
+appelée seulement après, est relevé, la remontée de l'issue~\#563
+supposant l'appel possible avant la liaison~; une définition garde de
+\code{hors} écrite en \code{->}, en \code{<{}<-} ou par \code{assign()}
+n'étant pas lue, la chaîne d'un appel de \code{hors} qu'elle garde est
+relevée si l'appel se résout, pour le contrôle, sur une liaison qui n'est
+pas une garde (\code{hors <- function(q) q} au premier niveau), alors
+que R s'arrête sur l'erreur avant de l'émettre (faux positifs possibles). Appelé par la
 batterie unitaire (\code{test\_controles\_depot\_code.R}), avec témoins
 (dix formes mutées, dont le pluriel, la casse, les deux espaces
 insécables et la coupure dans \code{paste()} et \code{paste0()}, sous
@@ -5864,14 +5925,35 @@ la même ligne~; fonction imbriquée~; boucles \code{for} et
 \code{while}~; argument formel déclaré après la valeur par défaut qui
 appelle \code{hors}) et un témoin positif, trois appels écartés (liaison
 garde qui précède sur la même ligne, dans la fonction englobante, dans
-une boucle)~; séparateur de \code{paste()}, trois cas relevés et
+une boucle)~; remontée au-delà d'une portée sans liaison antérieure à
+l'appel (issue~\#563), trois résolutions relevées, le premier niveau
+n'étant pas une garde (boucle \code{for} dont la liaison garde suit l'appel, fonction
+imbriquée appelée avant la liaison garde de la fonction englobante,
+boucle dans une fonction imbriquée) et deux témoins positifs (liaison
+garde avant l'appel, dans la boucle ou dans la fonction englobante~;
+liaisons gardes après l'appel et au premier niveau)~; normalisation
+des espaces (issue~\#565), sous \code{LC\_ALL=C} et \code{C.UTF-8},
+six caractères entre les mots relevés (U+2002, U+2007, U+2009, U+3000,
+U+200B, U+00AD) et l'exemption «~construite par l'outil~» lue à travers
+U+2009 et U+3000~; préfixes, six appels relevés (\code{x\$stop()},
+\code{pkg::stop} et \code{pkg::refuser} d'un autre package,
+\code{x\$hors()} sous un \code{hors} garde, \code{hors} défini par un
+appel \code{pkg::stop},
+\code{x\$refus\_plan()}) et un témoin positif (\code{base::stop()},
+\code{base:::stop()}, \code{hors} défini par \code{base::stop()},
+\code{refuser()} de premier niveau)~; liaisons de \code{stop} ou de
+\code{refuser}, six écarts nommés, sans erreur R (\code{stop} local, en
+\code{=} au premier niveau, argument formel~; \code{refuser} local, de
+premier niveau dans un autre fichier, seconde définition dans
+\code{R/outils.R}) et un témoin positif (\code{o\$stop <-},
+\code{o@stop <-}, \code{o\$refuser =})~; séparateur de \code{paste()}, trois cas relevés et
 un admis~; affectation de premier niveau en \code{=}, trois cas~;
 frontière de mot à gauche, sous \code{LC\_ALL=C} et \code{C.UTF-8}, et
 ponctuation~; exemptions, huit cas, trois admis et cinq relevés, sous
 les deux locales~; composition des statuts de l'issue~\#557, trois
 cas~; exceptions~; contrôle vide, dossier absent, fichier qui ne
 s'analyse pas, locale~C)~; pas d'étape propre de la CI & ADR 0022,
-point~4.1~; M982, M983~; issues~\#549 et~\#558 \\
+point~4.1~; M982, M983~; issues~\#549, \#558, \#563 et~\#565 \\
 \code{decodage\_chemin\_}\newline\code{script.R} & tout chemin de script
 lu dans l'argument \code{-{}-file=} de \code{Rscript} est décodé de
 \code{\textasciitilde{}+\textasciitilde{}}~: le lanceur de R y remplace
@@ -25230,7 +25312,7 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{ETATS\_STRUCTURE\_SEXE} & constante & --- & état de la structure par sexe de la voie~B~: \code{mesuree} (rôle \code{sexe} déclaré), \code{structure\_sexe\_}\allowbreak\code{non\_mesurable} (non déclaré, aucun décompte~; décision M782) \\
 \catalogue{fonctions-fermeture}{ETATS\_INFORMATIVITE\_SEXE} & constante & --- & états du diagnostic de l'informativité de l'absence du sexe (voie~B, rôle \code{sexe} déclaré~; issue~\#484)~: \code{produite}, \code{aucune\_ligne\_}\allowbreak\code{non\_renseignee}, \code{comparateur\_absent}, \code{attendus\_nuls}, \code{exposition\_centrale\_}\allowbreak\code{absente} (section~\ref{sec:table-unique}, «~Lignes sans sexe~») \\
 \catalogue{fonctions-fermeture}{STATUTS\_TABLE\_UNIQUE\_REGROUPEE} & constante & --- & \code{data.frame} (\code{grandeur}, \code{statut})~: statuts des grandeurs de l'étape sous la voie~B (E2.20), toujours toutes les lignes, dont \code{grandeur}, sans objet, et, depuis l'issue~\#484, \code{informativite\_sexe}, \code{informativite\_sexe\_}\allowbreak\code{bornes}, \code{etat\_informativite} et \code{niveau} (section~\ref{sec:table-unique}) \\
-\catalogue{fonctions-fermeture}{voie\_population\_regroupee()} & interne & paramètres de l'étape \code{table\_unique} du plan, \code{NULL} si elle est absente & prédicat unique de la voie~B, lu par l'orchestration, qui en passe la valeur à \code{preparer\_donnees()} (variante~(E-3) de \code{role\_non\_employe}) \\
+\catalogue{fonctions-fermeture}{voie\_population\_regroupee()} & interne & paramètres de l'étape \code{table\_unique} du plan, \code{NULL} si elle est absente & prédicat unique de la voie~B, lu par l'orchestration, qui en passe la valeur à \code{preparer\_donnees()} (variante~(E-3) de \code{role\_non\_employe}), et par l'export de la table finale, sur l'étape du plan consigné dans la fiche, pour les mentions de la voie~B (module \code{rapport}, seule arête de \code{rapport} vers \code{fermeture}~; issue~\#437, section~\ref{sec:export-table-finale}) \\
 \catalogue{fonctions-fermeture}{libelle\_table\_unique()} & interne & clés restantes, valeur du désignateur & libellé d'une table unique dans un message, «~unique (sans segmentation)~» sans segment, formé comme celui d'un segment de la fermeture \\
 \catalogue{fonctions-fermeture}{controler\_voie\_table\_unique()} & interne & voie, segmentation du plan & \code{TRUE} invisible, ou refus \code{voie\_table\_unique\_}\allowbreak\code{invalide}, \code{combinaison\_sans\_sexe} ou \code{regroupee\_avec\_sexe}~; appelée par le validateur du plan avant la présence des paramètres (section~\ref{sec:table-unique}) \\
 \catalogue{fonctions-fermeture}{controler\_effet\_structure()} & interne & gouvernant \code{effet\_structure}, voie & \code{TRUE} invisible, ou refus \code{effet\_structure\_}\allowbreak\code{invalide} ou \code{effet\_structure\_}\allowbreak\code{hors\_combinaison}~; appelée par \code{valider\_plan()} avant la présence des paramètres (issue~\#485) \\
@@ -32274,10 +32356,13 @@ point~8.2). Le rejeu
 outillé, avec le contrôle de \code{version\_fiche}, est dans
 \code{R/construire\_table.R}, le module \code{rapport} ne pouvant pas
 appeler \code{construire\_table()} (section~\ref{sec:rejeu}~; ADR 0012,
-point~3). L'écriture des tables CSV et xlsx à en-tête, que la décision
-M93 reportait à la première branche qui produit une table finale, fait
-l'objet d'une issue propre, hors de cette branche (décision M653, qui
-amende M93~; section~\ref{sec:rapport-fige}, «~Limites~»).
+point~3). Il écrit enfin l'export de la table finale, fichier CSV unique à
+en-tête de métadonnées, en octets, sans calcul
+(section~\ref{sec:export-table-finale}~; issue~\#437, qui porte l'écriture
+des tables que la décision M93 reportait à la première branche qui produit
+une table finale, décision M653, qui amende M93~; ADR 0025)~; l'xlsx de
+la table, vue transcrite des octets du CSV, est écrit hors du package, à
+la branche de l'application (issue~\#571~; décision M1012).
 
 \subsection{Fiche de construction}
 \label{sec:fiche}
@@ -34161,9 +34246,15 @@ méthodologiques, texte du moteur, sont cités par le présent document, et
 chaque citation marquée est contrôlée par la batterie de concordance
 (section~\ref{sec:trois-batteries}~; issue~\#130)~; enfin ses contrôles ont un sens
 métier et vont dans le package (E4.3), et le document n'a aucune dépendance
-à Shiny. Aucun module nouveau n'est créé pour un seul rendu~: un module
-dédié ne sera décidé qu'à l'arrivée d'un second (tables CSV et xlsx à
-en-tête, rapport du suivi d'expérience~; ADR 0012, point~1.4).
+à Shiny. Aucun module nouveau n'a été créé pour ce rendu, ni à l'arrivée du
+second, l'export de la table finale (section~\ref{sec:export-table-finale}),
+qui partage avec le rapport le contrôle d'intégrité, le choix des mentions
+par l'état de départ et l'écrivain, et vit donc dans le même module~; un
+module \code{rendu} ne serait rouvert que pour un rendu qui ne partagerait
+ni ce contrôle ni ces mentions (rapport du suivi d'expérience, construit
+sur un autre objet), ou pour un rendu xlsx dans le package (ADR 0012,
+point~1.4, et son annotation du 16/12/2026~; ADR 0025, point~2.4~; note
+de lecture d'E4.1 du 16/12/2026, décision M1014).
 
 \medskip
 \noindent
@@ -34300,7 +34391,15 @@ mentions dans la présente section sont celles de l'élément \code{tete}.
 point~2.5, seconde annotation du 24/10/2026, (b)~3 et~4, et seconde
 annotation du 16/11/2026, (a) et~(b)). Dans cet ordre, le premier
 refus arrête tout, et rien n'est écrit~; les refus sont levés sous le
-module \code{rapport} (tableau~\ref{tab:refus-rapport})~:
+module \code{rapport} (tableau~\ref{tab:refus-rapport}). Les mêmes
+contrôles, dans le même ordre, précèdent l'export de la table finale~:
+\code{controler\_rapport()} reçoit le nom du livrable qui l'appelle
+(argument \code{livrable}, clé de \code{LIVRABLES\_CONTROLE}~:
+\code{"rapport"} par défaut, \code{"export"} pour l'export), qui ne
+change que les textes des messages~; sous \code{"rapport"}, ce sont ceux
+du tableau~\ref{tab:refus-rapport}, inchangés par l'issue~\#437
+(\emph{constat} des tests du rapport, inchangés, et de ceux de l'export,
+dont un message comparé octet à octet~; section~\ref{sec:export-table-finale})~:
 \begin{enumerate}[leftmargin=*, itemsep=2pt]
   \item \textbf{objet}~: une liste de classe exactement \code{construction},
     dont la fiche est une liste~;
@@ -35476,6 +35575,14 @@ package comme grandeur du résultat.
 La section \emph{table finale} (nature \code{objet}, racine
 \code{table}~; \code{corps\_table\_finale()}~; issue~\#430~; ADR 0020,
 points~11.2 et~11.3) lit la règle de présence dans l'objet, sans calcul.
+Ses mentions, hors celle de la table absente, sont choisies par une seule
+fonction, \code{mentions\_table\_finale()}, qui rend des textes nus
+nommés par leur clé, que \code{corps\_table\_finale()} met en paragraphes
+et que l'export de la table finale écrit en lignes d'en-tête
+(section~\ref{sec:export-table-finale}~; ADR 0025, point~2.5~;
+issue~\#437~; octets du rapport figé inchangés hors les lignes qui
+portent l'empreinte du code, d'après le tableau avant / après du commit
+\code{c50343b}).
 \code{table} \code{NULL}~:
 % citation : MENTIONS_RAPPORT["table_finale_absente"]
 «~Table finale~: non produite, le plan ne contient aucune étape
@@ -35852,18 +35959,491 @@ d'inclure une image dans le fichier.
 
 \medskip
 \noindent
-\textbf{Limites.} Le rapport figé est le seul livrable qui porte les valeurs
-exactes~: la fiche ne contient ni exposition ni taux, et les tables CSV et
-xlsx à en-tête, que la décision M93 reportait à la première branche qui
-produit une table finale, font l'objet d'une issue propre, hors de cette
-branche (décision M653, qui amende M93~; contenu minimal~: ADR 0020,
-point~16.11). Il ne porte ni vue arrondie, ni numéros des lignes
+\textbf{Limites.} Le rapport figé est le seul livrable qui porte toutes les
+valeurs exactes de l'objet~: la fiche ne contient ni exposition ni taux, et
+l'export de la table finale (section~\ref{sec:export-table-finale}~;
+décisions M93 et M653~; contenu minimal~: ADR 0020, point~16.11~; forme~:
+ADR 0025) ne porte que la table finale, les champs retenus de la fiche et
+ses mentions, rien de ce qui est sous \code{etapes}~; l'xlsx de la table,
+vue à cellules numériques écrite hors du package, n'est pas une référence
+(issue~\#571). Le rapport figé ne porte ni vue arrondie, ni numéros des lignes
 exclues, ni tracé, ni bilan de rejeu~; la largeur des intervalles est
 «~non produite par cette version~»~; les comparaisons de la table finale
 (E2.17) sont restituées par la section \emph{etape\_comparaison} depuis
 l'issue~\#524. Sa
 taille et sa durée d'écriture sur les plans de référence sont des constats
 de mesure, consignés dans le message du commit \code{5135667}, sans seuil.\par
+\endgroup
+
+\subsection{Export de la table finale}
+\label{sec:export-table-finale}
+\begingroup\sloppy
+
+L'\emph{export de la table finale} est le fichier CSV unique et
+autoporteur qui porte la table finale d'une construction (E3.5~; ADR 0025,
+accepté le 16/12/2026, décisions M1011 à M1015~; issue~\#437). Il est
+écrit par la fonction exportée \code{ecrire\_table\_finale(x)}, qui reçoit
+l'objet \code{construction} et rend un vecteur \code{raw}~: les octets
+UTF-8 du fichier, lignes terminées par LF, LF final, sans CR ni marque
+d'ordre des octets. L'appelant écrit le fichier
+(\code{writeBin(ecrire\_table\_finale(x), "table.csv")})~; le package n'en
+ouvre aucun et n'en fixe pas le nom. La fonction n'a pas d'option (ni
+séparateur, ni arrondi, ni choix de colonnes)~: une variante serait une
+seconde définition de la même table (ADR 0025, points~2.1 et~2.2). Un
+appel donne un fichier, qui porte toutes les tables de la construction.
+L'export d'un rejeu s'écrit en lui passant l'élément \code{construction}
+du résultat de \code{rejouer\_fiche()} (section~\ref{sec:rejeu}), comme
+pour le rapport figé. \textbf{Le CSV fait foi}~; l'xlsx de la table en
+sera une vue à cellules numériques, transcrite des octets du CSV et écrite
+hors du package, à la branche de l'application (issue~\#571~; décision
+M1012)~: jusqu'à cette branche, E3.5 n'est satisfaite que pour le CSV
+(note de lecture d'E3.5 du 16/12/2026).
+
+\medskip
+\noindent
+\textbf{Lieu~: le module \code{rapport}} (ADR 0025, points~2.3 et~2.4~;
+note de lecture d'E4.1 du 16/12/2026, décision M1014). La fonction vit
+dans la section «~Export de la table finale~» de \code{R/rapport.R}, après
+celle du rapport figé, pour les raisons qui y ont placé le rapport figé
+(section~\ref{sec:rapport-fige}, «~Lieu~»)~: un relecteur qui n'a que le
+package installé doit pouvoir écrire l'export de son rejeu~; l'écrivain
+unique, \code{empreinte\_resultat()} et les constantes de mention sont
+internes~; les textes de l'export sont du texte du moteur, soumis à la
+concordance et au contrôle de la règle~A2
+(\code{tests/controles/table\_unique\_construite.R}, qui ne lit que
+\code{R/})~; le contrôle d'intégrité a un sens métier. Aucun module
+\code{rendu} n'est créé~: ce que les deux rendus partagent (contrôle
+d'intégrité, choix des mentions par l'état de départ, écrivain) est déjà
+dans \code{rapport}.
+
+\medskip
+\noindent
+\textbf{Ce que l'export lit} (ADR 0025, point~1). L'export lit
+\code{x\$table} et \code{x\$fiche}, et rien d'autre~: ni \code{etapes},
+ni \code{execution}, ni \code{x\$avertissements} (copie de
+\code{fiche\$avertissements}). Trois faits viennent du plan consigné dans
+la fiche (\code{fiche/plan})~: l'étape productrice, les paramètres de la
+procédure de type Coale-Kisker et la voie de la table unique. La voie~B
+est lue par le prédicat \code{voie\_population\_regroupee()} du module
+\code{fermeture}, appliqué à \code{fiche/plan/etapes/table\_unique}, et
+non par un littéral~: c'est la seule arête de \code{rapport} vers
+\code{fermeture} (section~\ref{sec:graphe}). Le rapport figé garde son
+propre sélecteur, la voie lue dans les paramètres de l'étape
+\code{table\_unique}~; les deux s'accordent sur chaque construction de
+référence (\emph{constat} des tests, ci-dessous). \textbf{Aucun calcul}~:
+chaque valeur est lue dans l'objet et écrite par l'écrivain unique, dans
+l'ordre de l'objet, sans somme, tri, arrondi ni pivot~; une valeur que
+l'objet ne porte pas n'est pas recalculée. Les $q_x$ avant marge et le
+rapport $l_\omega / l_{x_r}$ après marge, qui sont sous \code{etapes},
+restent hors de l'export (ADR 0024, point~3.9~(h)).
+
+\medskip
+\noindent
+\textbf{Contrôles avant l'écriture} (ADR 0025, point~3). Dans cet ordre,
+le premier refus arrêtant tout et rien n'étant écrit~:
+\begin{enumerate}[leftmargin=*, itemsep=2pt]
+  \item les sept contrôles du rapport figé, les mêmes, dans le même ordre,
+    par \code{controler\_rapport(x, "export")}
+    (section~\ref{sec:rapport-fige}, «~Contrôles avant l'écriture~»)~;
+    motifs et \code{details} du tableau~\ref{tab:refus-rapport}, messages
+    dont le début est «~Export de la table finale~:~» au lieu de «~Rapport
+    figé~:~» et dont les phrases propres au livrable sont celles de
+    l'élément \code{export} de \code{LIVRABLES\_CONTROLE} (par exemple
+    «~L'export n'écrit un objet que tel que construire\_table() l'a
+    rendu.~»)~;
+  \item la présence de la table finale~: \code{x\$table} vaut \code{NULL}
+    quand le plan ne contient aucune étape productrice (ADR 0020,
+    point~1), et l'export est alors refusé (\code{export\_table\_absente}),
+    plutôt qu'écrit sans table~;
+  \item les chaînes du corps, colonne par colonne, avant toute écriture~:
+    les refus de codage de l'écrivain (section~\ref{sec:empreinte}), puis
+    une chaîne vide (\code{export\_chaine\_vide}), qu'un lecteur relirait
+    comme une valeur manquante, et une chaîne qui porte un LF ou un CR
+    (\code{export\_caractere\_de\_controle}), qui romprait la règle d'une
+    ligne par enregistrement (un CR n'est d'ailleurs pas relu à
+    l'identique). L'export ne réécrit aucune valeur, ni dans le corps ni
+    dans les lignes de la grammaire~1, pour la faire tenir dans un CSV.
+\end{enumerate}
+
+\noindent
+\textbf{Une modalité dans une ligne de texte de l'en-tête.} Dans les
+lignes de texte de l'en-tête, et là seulement, un caractère de commande
+C0 autre que LF, CR et TAB (ces trois-là sont échappés en \code{\textbackslash n},
+\code{\textbackslash r} et \code{\textbackslash t} par l'écrivain
+unique, \code{texte\_valeurs()}), ou le caractère DEL (U+007F), est écrit
+comme une espace par l'écrivain des lignes d'en-tête (\code{texte\_objet()},
+fonction locale \code{propre}, antérieure à l'export~;
+section~\ref{sec:refus}). Une modalité citée par une mention, celle de la
+zone fermée par exemple, peut donc y avoir un libellé qui coïncide avec
+celui d'une autre modalité~: la modalité \code{"c\textbackslash 001d"} de
+la clé \code{segment} est écrite \code{segment = "c d"} dans la ligne
+\code{\# zone\_fermee~:}~\ldots, tandis que le corps et la ligne de la
+grammaire~1 qui la portent sont relus identiques à l'objet. La valeur fait
+foi dans la grammaire~1 et dans le corps, jamais dans le libellé d'une
+mention (\emph{constat de mesure}~: \code{audit}, revue finale de B63,
+export entier~; remesure de la seule ligne d'en-tête et de la ligne de la
+grammaire~1, \code{texte\_valeurs()} puis \code{texte\_objet()} sur les
+modalités \code{"c\textbackslash 001d"}, \code{"c\textbackslash 177d"},
+\code{"c\textbackslash nd"}, \code{"c\textbackslash td"},
+\code{"c\textbackslash rd"}, R~4.3.3). Le refus d'une telle modalité en
+amont fera l'objet d'une issue.
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{4.7cm}p{7.3cm}p{2.6cm}@{}}
+\caption{Refus propres à l'export de la table finale (module \code{rapport}).}
+\label{tab:refus-export}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif et contrôle}} &
+\textcolor{financeblue}{\textbf{Message}} &
+\textcolor{financeblue}{\textbf{\code{details}}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Motif et contrôle}} &
+\textcolor{financeblue}{\textbf{Message}} &
+\textcolor{financeblue}{\textbf{\code{details}}} \\
+\endhead
+\code{export\_table\_absente}, table finale & «~Export de la table finale~: table finale absente (table vaut NULL)~: le plan ne contient aucune étape productrice (lissage ou positionnement)~; rien n'est exporté. Le rapport figé de l'objet (ecrire\_rapport()) restitue la construction.~» & \code{chemin} «~table~» \\
+\code{export\_chaine\_vide}, chaînes du corps & «~Export de la table finale~: chaîne vide dans [chemin de la colonne] (ligne [première ligne] de table/valeurs)~; le lecteur de référence la relirait comme une valeur manquante (NA). L'export ne réécrit aucune valeur de l'objet.~» & \code{chemin} (\code{table/valeurs/}\emph{colonne}), \code{lignes} (toutes) \\
+\code{export\_caractere\_}\allowbreak\code{de\_controle}, chaînes du corps & «~Export de la table finale~: fin de ligne (LF ou CR) dans une chaîne de [chemin de la colonne] (ligne [première ligne] de table/valeurs)~; elle romprait la règle d'une ligne par enregistrement du corps, et un CR n'est pas relu à l'identique par le lecteur de référence. L'export ne réécrit aucune valeur de l'objet.~» & \code{chemin}, \code{lignes} (toutes) \\
+\end{longtable}
+}
+
+\noindent
+Les deux refus des chaînes sont une seconde barrière~:
+\code{construire\_table()} admet aujourd'hui une modalité de clé
+\code{segment} vide, ou qui porte un LF ou un CR (les modalités de
+\code{sexe} forment une liste fermée), et le rapport figé de l'objet s'écrit (\emph{constat} des tests,
+ci-dessous)~; l'admission de la modalité vide en amont, alors que
+\code{NA} y est refusé, est un défaut du module \code{donnees}, objet de
+l'issue~\#569 (décision M1015). \textbf{Règle d'exportabilité} (ADR 0025,
+point~3.1, amendé)~: un objet est exportable si et seulement si son
+rapport figé peut être écrit, qu'il porte une table finale et que les
+chaînes de son corps ne sont ni vides ni porteuses d'un LF ou d'un CR. Le
+code n'en établit pas les deux sens~: l'export applique les contrôles du
+rapport puis ses propres refus, mais le rapport rend ensuite toutes ses
+sections, qui lisent sous \code{etapes} ce que l'export ne lit pas, si bien
+que rien dans le code n'assure qu'un objet exporté ait un rapport
+écrivable. Ce sens est un \emph{constat} des tests (le rapport s'écrit pour
+chaque objet dont l'export réussit, sur les quinze constructions de
+référence à table finale, R10, R13 et R15 à R27, et sur la construction à
+modalités adverses), non une garantie (ADR 0025, annotation du 16/12/2026,
+(e)). L'autre sens (rapport écrivable, table présente et chaînes
+admises, donc export écrit) est de même constaté sur ces objets, sans
+être démontré. Le
+contrôle d'intégrité garantit ce qu'il garantit pour le rapport
+(section~\ref{sec:rapport-fige}, «~Ce que garantit le contrôle
+d'intégrité~»)~: rien de plus, et l'empreinte qu'il vérifie ne se
+recalcule pas à partir du seul fichier exporté (ci-dessous, «~Ce que
+l'export ne fait pas~»).
+
+\medskip
+\noindent
+\textbf{Forme du fichier} (ADR 0025, points~4 à~6). Un en-tête de
+métadonnées, fait des lignes de tête qui commencent par \code{\#}, puis le
+corps. Aucune ligne du corps ne commence par \code{\#}~: la première
+colonne, \code{transition}, est une chaîne, toujours entre guillemets.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{première ligne}~: \code{\# tablexp export 1}
+    (\code{PREMIERE\_LIGNE\_EXPORT}), version de la forme de l'export,
+    huitième identifiant de version au sens de l'ADR 0011, point~10
+    (annotation du 16/12/2026, (d)), sans effet sur les sept autres ni sur
+    \code{version\_fiche}. Elle change quand la grammaire de l'en-tête, les
+    conventions du corps ou la règle des colonnes changent~; ni un texte de
+    mention retouché, ni un champ de fiche de plus, lu par son nom, ne la
+    changent~;
+  \item \textbf{lignes de texte}, \code{\# <clé> : <texte>}, sans
+    tabulation, dans cet ordre (\code{textes\_export()})~:
+    \code{lecture} (lecture de l'export, qui dit que les valeurs sont lues
+    dans l'objet et écrites sans calcul ni arrondi de présentation, que les
+    chemins cités désignent l'objet, que les éléments sous
+    \code{etapes/} ne sont pas exportés et sont restitués par le rapport
+    figé de la même construction, et que les paramètres déclarés d'une
+    étape figurent sous \code{fiche/plan/etapes/}\emph{étape})~;
+    \code{sans\_date}~; \code{code} (fonction qui a écrit l'export et
+    empreinte du code de \code{tablexp} qui l'a écrit,
+    \code{EMPREINTE\_CODE}, suivie de la fin de la mention
+    \code{lecture\_7\_fin} du rapport figé)~; \code{controle\_integrite}
+    (ci-dessous)~; les quatre mentions du rapport figé sur les empreintes et
+    leur dépendance à la plateforme (\code{CLES\_EMPREINTES\_EXPORT})~; les lignes de
+    \code{CONVENTIONS\_TEXTE} sauf \code{doubles} (\code{grammaire},
+    \code{dates}, la ligne des chaînes, qui ne vaut que pour les lignes
+    d'en-tête, sous le libellé «~chaînes (lignes d'en-tête)~»,
+    \code{délais}, \code{codage})~; \code{doubles} et \code{corps}, conventions propres
+    à l'export (la ligne \code{doubles} de \code{CONVENTIONS\_TEXTE} n'est
+    pas reprise, sa phrase sur l'import ne valant que pour
+    \code{lire\_plan()} et \code{lire\_fiche()})~; \code{export}, qui
+    décrit la première ligne de l'en-tête, les deux sortes de lignes qui la
+    suivent et les chemins
+    \code{export/}\ldots~; \code{etats}, lecture des colonnes \code{etat}
+    et \code{etat\_construite}, qui nomme la table unique «~table unique
+    construite par l'outil~» (règle~A2)~; \code{validite\_usage}, lecture
+    de \code{fiche/validite\_usage} (E3.8~: champs déclarés reportés tels
+    quels, drapeaux évalués par l'outil, aucune certification attestée)~;
+    puis les mentions de la table finale (ci-dessous). Les textes propres
+    à l'export sont ceux de \code{MENTIONS\_EXPORT}, proposés par
+    \code{actuary-approfondi} et visés sur le diff de l'issue~\#437, un seul
+    jeu, aucun ne parlant du décès~; les autres sont lus dans leur
+    constante~;
+  \item \textbf{lignes de la grammaire~1}, \code{\# chemin<TAB>type<TAB>longueur<TAB>valeurs},
+    écrites par \code{texte\_objet()}, le même écrivain que la fiche
+    (section~\ref{sec:serialisation}), chacune préfixée de \code{\#} et
+    d'une espace~: l'objet \code{list(fiche, table, export)}, où
+    \code{fiche} porte les champs de la fiche retenus pour l'export, dans
+    l'ordre de \code{ORDRE\_CHAMPS\_FICHE}, chacun en entier~;
+    \code{table}, tous les éléments de \code{x\$table} autres que
+    \code{valeurs}, lus par leurs noms, dans l'ordre de l'objet
+    (\code{axes}, \code{cles}, \code{sorties},
+    \code{intensite\_analytique}, \code{zone\_fermee}, \code{marge}), un
+    élément \code{NULL} étant écrit, non omis (\code{chemin<TAB>NULL<TAB>0})~;
+    \code{export}, la description du corps~: \code{export/colonnes} (noms
+    des colonnes de \code{x\$table\$valeurs}, dans l'ordre),
+    \code{export/types} (type de chacune dans le vocabulaire de
+    l'écrivain~: \code{double}, \code{integer}, \code{logical},
+    \code{character}, \code{Date}, \code{factor}), \code{export/lignes}
+    (nombre de lignes du corps, ligne des noms non comprise). Les chemins
+    \code{export/}\ldots{} ne désignent pas un élément de l'objet~: ce sont
+    des lectures (noms, type, nombre de lignes), non des calculs. Un tiers
+    lit une telle ligne en la coupant sur les tabulations~; l'en-tête,
+    privé du préfixe, se relit aussi par le lecteur strict de la
+    grammaire~1 (ci-dessous, critère~AR3)~;
+  \item \textbf{corps}~: une ligne de noms de colonnes, puis une ligne par
+    ligne de \code{x\$table\$valeurs}, dans l'ordre de l'objet, en format
+    long, toutes les tables ensemble, identifiées par les colonnes que
+    nomme \code{table/cles}, sans pivot (format large écarté~: ADR 0020,
+    point~3.7, (c)). Séparateur
+    virgule, séparateur décimal point, champs selon la RFC~4180, avec deux
+    écarts nommés~: fin de ligne LF seul (la RFC écrit CRLF) et lignes
+    \code{\#} de l'en-tête. Doubles en \code{\%.17g} par l'écrivain
+    unique (section~\ref{sec:empreinte}), sans arrondi ni guillemets,
+    jetons \code{NaN}, \code{Inf}, \code{-Inf}~; entiers en décimal~;
+    logiques \code{TRUE}, \code{FALSE}~; dates AAAA-MM-JJ~; chaînes, noms
+    de colonnes compris, entre guillemets droits, guillemet intérieur
+    doublé, sans autre échappement~; facteur écrit par ses libellés, entre
+    guillemets. \textbf{Valeur manquante~: champ vide, pour tous les
+    types}~: la chaîne \code{"NA"}, modalité plausible d'une clé de
+    segmentation, reste ainsi une chaîne à la relecture, ce que le jeton
+    \code{NA} ne permettrait pas. L'en-tête garde la convention de la
+    grammaire~1 (jeton \code{NA}, échappements par barre oblique
+    inverse)~: les deux conventions de chaînes sont rappelées chacune par
+    sa ligne de texte.
+\end{itemize}
+
+\noindent
+\textbf{Champs de la fiche~: une partition} (ADR 0025, point~5.6, décision
+M1011). \code{CHAMPS\_FICHE\_EXPORT} et
+\code{CHAMPS\_FICHE\_HORS\_EXPORT} partagent les vingt-huit champs de
+\code{ORDRE\_CHAMPS\_FICHE}~: vingt-cinq sont retenus, dont \code{roles}
+(nécessaire au rejeu et à l'identification), \code{avertissement\_unite}
+(qui qualifie ce que mesure \code{qx}), \code{plan}, \code{empreintes},
+\code{validite\_usage} et \code{avertissements}~; trois sont renvoyés à la
+fiche, \code{hypotheses\_recette}, \code{hypotheses\_brut} et
+\code{generateur}. Critère, applicable à tout champ ajouté~: un champ
+n'est renvoyé à la fiche que s'il ne décrit ni la table, ni l'identité
+de la construction, ni ses déclarations. Un test échoue si un champ de
+l'ordre n'est dans aucune des deux listes, ou dans les deux~: un champ
+ajouté à la fiche ne peut entrer dans l'export ni en rester dehors par
+oubli. \code{fiche/version\_fiche} et \code{fiche/empreintes/resultat}
+sont donc des lignes de l'en-tête.
+
+\medskip
+\noindent
+\textbf{Contrôle d'intégrité dit par l'en-tête.} La ligne
+\code{controle\_integrite} dit que l'empreinte du résultat a été
+recalculée sur l'objet avant l'écriture et trouvée égale à
+\code{fiche/empreintes/resultat}~; qu'elle porte sur l'objet entier,
+étapes comprises, hors des chemins de \code{CHEMINS\_HORS\_EXPORT},
+qu'elle énumère et que le contrôle ne couvre donc pas~: les six chemins de
+\code{CHEMINS\_HORS\_RESULTAT} autres que
+\code{fiche/empreintes/resultat}, qui est la valeur comparée
+(\code{execution} en tête, puis \code{fiche/versions},
+\code{fiche/plateforme}, \code{fiche/empreintes/code},
+\code{fiche/empreintes/}\allowbreak\code{statut\_resultat\_code} et
+\code{etapes/donnees/resultat/}\allowbreak\code{lignes\_conservees})~;
+que les lignes de l'en-tête qui reproduisent ces chemins sont lues sans
+vérification de leur origine, leur forme seule étant contrôlée~; que
+l'empreinte ne peut pas être recalculée à partir du seul export~; et
+qu'elle n'est un témoin d'identité que sur la même machine. La liste est
+composée à l'écriture depuis la constante, jamais recopiée (ADR 0025,
+annotation du 16/12/2026, (c)~; le rapport figé garde sa propre phrase,
+section~\ref{sec:rapport-fige}).
+
+\medskip
+\noindent
+\textbf{Mentions de la table finale} (ADR 0025, point~7~; décision
+M1013). Toute mention que l'export partage avec le rapport figé est
+\textbf{lue dans la constante qui la porte}, jamais recopiée~: l'élément
+de \code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} choisi par l'état de départ de
+la transition de l'objet (\code{etat\_de\_rapport(x, "export")}), le même
+que celui du rapport, et \code{CONVENTIONS\_TEXTE}. Un texte visé ne se
+retouche ainsi qu'à un endroit, et les exceptions de la règle~A2,
+rattachées au nom \code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE}, restent
+couvertes. Les mentions de la table finale viennent de
+\code{mentions\_table\_finale()}, la fonction qui les choisit aussi pour
+la section \emph{table finale} du rapport (section~\ref{sec:rapport-fige}),
+par lecture de l'objet, sans calcul~: table non fermée, ou, par ligne de
+\code{table/zone\_fermee}, mention de la zone fermée et phrase neutre~;
+\code{zone\_fermee\_best\_estimate} si le drapeau
+\code{fiche/validite\_usage/}\allowbreak\code{mention\_best\_}\allowbreak\code{estimate\_zone\_fermee}
+vaut \code{TRUE}~; \code{table\_apres\_marge} si \code{table/marge}
+n'est pas \code{NULL}. Suivent \code{marge\_usage} sous une marge,
+\code{validite\_usage\_l111\_7} si le drapeau
+\code{fiche/validite\_usage/}\allowbreak\code{mention\_l111\_7} vaut
+\code{TRUE}, et, sous la voie~B lue dans le plan,
+\code{table\_unique\_mention\_b} et \code{table\_unique\_rappel\_b}. Les
+drapeaux sont lus, non réévalués. La lecture de l'export précède toute
+mention~; la ligne \code{validite\_usage} précède les mentions qu'elle
+annonce~; aucune mention n'est tronquée. Les mentions de l'en-tête qui
+citent une source sont celles de la liste déclarée lue par
+\code{regulatory} (mention de la zone fermée, qui cite le rapport~2015 de
+la Commission d'agrément~; \code{zone\_fermee\_best\_estimate}~;
+\code{validite\_usage\_l111\_7}~; \code{table\_unique\_mention\_b}), et,
+dans les données, le message de l'avertissement
+\code{marge\_usage\_best\_estimate}, recopié avec
+\code{fiche/avertissements}~; un test tire ces clés par motifs et les
+compare à la liste (ADR 0025, point~7.5.4). Les motifs ne prouvent pas
+l'exhaustivité~: la liste fait foi, le motif en détecte l'oubli.
+
+\medskip
+\noindent
+\textbf{Lecteur de référence et critère d'aller-retour} (ADR 0025,
+point~8~; décision M1011). Le corps se relit par la fonction
+\code{utils::read.csv()} de R de base, paramétrée~:
+\code{comment.char = "\#"}, \code{quote} égal au guillemet droit, \code{na.strings = ""},
+\code{colClasses} tirés de \code{export/types} (\code{double} lu
+\code{"numeric"}, \code{factor} lu \code{"character"}, les autres types
+sous leur nom), \code{check.names = FALSE}, \code{encoding = "UTF-8"},
+\code{strip.white = FALSE}, \code{fill = FALSE}, le nombre de lignes lues
+étant comparé à \code{export/lignes}. Les types ne sont pas facultatifs~:
+sans \code{colClasses}, une colonne qui ne porte que \code{"F"} est relue
+\code{logical} (\emph{constat} de mesure, R~4.3.3, glibc). Sous
+\code{fill = TRUE}, défaut de la fonction, une ligne tronquée serait
+complétée par \code{NA} sans erreur~; sous \code{fill = FALSE} elle est
+refusée, et un fichier coupé à une fin de ligne est relu avec une ligne de
+moins que \code{export/lignes}. La ligne \code{corps} de l'en-tête énonce
+cette lecture~: le fichier seul suffit. \code{tablexp} n'exporte aucun
+lecteur de l'export~: le fichier est fait pour être lu sans le package,
+et un lecteur du package ne prouverait que la relecture de son propre
+dialecte~; il viendra si une table exportée redevient une entrée (ADR
+0025, point~8.2). Le critère d'aller-retour, sur chaque construction de
+référence à table finale, après écriture dans un fichier temporaire~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{AR1} (doubles)~: \code{qx} et \code{intensite} relus
+    \code{identical()}, jeton \code{Inf} compris, autant d'\code{Inf}
+    relus que de \code{qx} égaux à~1, sous \code{LC\_ALL=C} et sous
+    \code{LC\_ALL=C.UTF-8}~;
+  \item \textbf{AR2} (autres colonnes)~: \code{identical()} colonne par
+    colonne, chaînes non ASCII comprises, sous les deux locales~; une
+    colonne \code{factor} relue en \code{character}, égale à ses
+    libellés~; mêmes noms, même ordre, nombre de lignes égal à
+    \code{export/lignes}~;
+  \item \textbf{AR3} (en-tête)~: les lignes de la grammaire~1, préfixe
+    retiré, relues par le lecteur strict de la grammaire~1 du package
+    (\code{lire\_texte()}), redonnent \code{identical()} l'objet
+    \code{list(fiche, table, export)}~;
+  \item \textbf{AR4} (octets)~: identiques sous les deux locales, sous
+    d'autres valeurs de \code{OutDec}, \code{scipen} et \code{digits},
+    pour deux rendus du même objet et pour deux constructions identiques
+    hors \code{execution}~; ni CR ni marque d'ordre des octets, LF final.
+\end{itemize}
+
+\noindent
+\textbf{Statut} (ADR 0025, points~8.4 et~8.5~; section~\ref{sec:statuts}).
+L'\emph{écriture} d'un double est exacte (arrondi correct de la forme
+\code{\%.17g}, issue~\#104~; section~\ref{sec:empreinte}). Sa
+\emph{relecture au bit près} par \code{utils::read.csv()} est un
+\emph{constat de mesure} sous glibc (R~4.3.3, plateforme des batteries),
+non garanti ailleurs~: R ne garantit pas de rendre le double le plus
+proche d'une écriture décimale (\code{?NumericConstants}, R~4.3.3~: «~one
+of the nearest representable numbers~», «~The same code is used by
+scan~»)~; sous Windows, elle est \emph{non mesurée} pour cette fonction
+(issue~\#49), quoique la conversion de \code{as.numeric()}, qui emploie la
+même fonction de conversion, y soit constatée (section~\ref{sec:empreinte}).
+D'après les sources de R~4.3.3 (étiquette \code{R-4-3-3} du dépôt
+Subversion de R, relue le 16/12/2026), \code{as.numeric()} sur une chaîne
+passe par la fonction C \code{RealFromString}, qui appelle
+\code{R\_strtod}
+(\url{https://svn.r-project.org/R/tags/R-4-3-3/src/main/coerce.c},
+l.~215)~; \code{read.table()}, donc \code{utils::read.csv()}, confie à
+\code{scan()} les colonnes déclarées \code{"numeric"} par
+\code{colClasses}, et \code{scan()} les convertit par \code{Strtod}, qui
+appelle \code{R\_strtod4}
+(\url{https://svn.r-project.org/R/tags/R-4-3-3/src/main/scan.c},
+l.~164 à~167, appel l.~525)~; \code{R\_strtod} et \code{R\_strtod4}
+appellent toutes deux \code{R\_strtod5} avec le même dernier argument,
+\code{exact} faux
+(\url{https://svn.r-project.org/R/tags/R-4-3-3/src/main/util.c},
+l.~2176 à~2184). La relecture sous Windows par \code{utils::read.csv()}
+est donc plausible, non mesurée. La relecture
+des autres colonnes est une identité constatée (AR2), sous la condition
+du lecteur paramétré. Les lecteurs tiers sont hors critère~: la
+bibliothèque standard de Python relit les doubles sans écart, et
+\code{pandas} ne les relit au bit près qu'avec l'option
+\code{float\_precision="round\_trip"} et lit \code{"NA"} comme manquant
+par défaut (constats \emph{rapportés} par l'ADR 0025, point~8.4, non
+rejoués par le dépôt)~; l'outil ne garantit pas le lecteur d'un tiers. Le
+statut de la \emph{valeur} exportée, ce qu'elle estime, se distingue de
+celui de son écriture (tableau~\ref{tab:statuts-export}).
+
+{\footnotesize
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{4.4cm}p{10.2cm}@{}}
+\caption{Statut de chaque grandeur de l'export (E2.20~; ADR 0025, point~8.5).}
+\label{tab:statuts-export}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Grandeur}} &
+\textcolor{financeblue}{\textbf{Statut}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Grandeur}} &
+\textcolor{financeblue}{\textbf{Statut}} \\
+\endhead
+\code{transition}, clés, \code{age}, \code{etat}, \code{etat\_construite} & exacts (valeurs lues et écrites sans perte) \\
+\code{qx} & écriture exacte, relecture constatée sous glibc~; statut de la valeur, âge par âge, selon \code{etat}, donné par \code{table/sorties}~; aux âges \code{estimee}, il renvoie aux statuts de l'étape productrice, sous \code{etapes}, \textbf{non exportés} (limite dite par la ligne \code{lecture}~; section~\ref{sec:table-finale}) \\
+\code{intensite} & approximation numérique, image de $q_x$~; $+\infty$ si et seulement si $q_x = 1$ (section~\ref{sec:table-finale}) \\
+\code{table/sorties} & exact (textes et statuts lus) \\
+\code{table/}\allowbreak\code{intensite\_analytique} & Kannisto~K2~: estimation asymptotique, obtenue par approximation numérique~; K1~: calcul déterministe, sans intervalle~; \code{NULL} hors Kannisto, sous la voie~A de la table unique et sous une marge non neutre (section~\ref{sec:fermeture-kannisto}) \\
+\code{table/zone\_fermee} & exact~; \code{l\_fin\_sur\_l\_raccordement}~: approximation numérique, sur la table avant marge \\
+\code{table/marge} & exact \\
+\code{fiche/validite\_usage} & trois champs déclarés, reportés tels quels~; deux drapeaux évalués par l'outil à la construction (\code{fiche\_validite\_usage()}~; section~\ref{sec:fiche}) \\
+\end{longtable}
+}
+
+\noindent
+\textbf{Déterminisme} (ADR 0025, point~10). L'export ne lit rien dans
+\code{execution} et ne porte aucune date (ligne \code{sans\_date})~: deux
+constructions identiques hors \code{execution} donnent les mêmes octets,
+et un export se compare par son MD5, \textbf{à code égal}, l'en-tête citant
+l'empreinte du code qui l'a écrit. Les octets ne dépendent ni de la locale
+ni des options \code{OutDec}, \code{scipen} et \code{digits}~: c'est un
+\emph{constat} des tests (AR4, ci-dessus), non une propriété démontrée,
+pour un package installé sous une locale UTF-8, comme le font les
+batteries~; sous un package installé sous la locale C, l'identité des
+octets est constatée hors batterie (audit de l'issue, message du commit
+\code{c50343b}), et les batteries ne l'éprouvent pas (issue~\#572). Sans marque
+d'ordre des octets~: avec elle, la première ligne \code{\#} n'est plus
+reconnue par le lecteur de référence (\emph{constat} rapporté par l'ADR
+0025, point~10.2).
+
+\begin{encadre}
+\small
+\textbf{Ce que l'export ne fait pas} (ADR 0025, «~Conséquences~»,
+«~Ce que l'ADR ne règle pas~»). Il ne porte aucune empreinte propre de la
+table~: \code{fiche/empreintes/resultat} couvre l'objet entier et ne se
+recalcule pas à partir du fichier, si bien que \textbf{qui ne détient que
+le CSV ne peut pas établir que son corps est celui de la construction que
+l'en-tête identifie} (une empreinte de \code{x\$table} consignée dans la
+fiche est l'objet de l'issue~\#568, hors de cette version). Il ne porte
+ni les étapes, ni les $q_x$ avant marge, ni les statuts de l'étape
+productrice~: le rapport figé de la même construction les restitue. Il
+n'écrit pas l'xlsx (issue~\#571). L'ouverture directe du CSV par un
+tableur réglé en français, l'affichage des accents sans marque d'ordre
+des octets sous Excel et la relecture sous Windows sont \emph{non
+vérifiés} (issue~\#49)~; aucun n'est un critère. Il ne reprend pas la
+mention \code{table\_unique\_mention\_a} de la voie~A, absente de la
+spécification~; la reprendre serait un ajout de fond.
+\end{encadre}
+\par
 \endgroup
 
 \subsection{Vérifications}
@@ -36252,6 +36832,92 @@ identiques au bit sous la tête à ceux de \code{0bfd986}, substitués sous
 le contrat, sans «~décès~» ni «~mortalit~», le remède «~ou les fermer~»
 présent sous la tête seulement.\par}
 
+\medskip
+{\sloppy \textbf{Export de la table finale}
+(section~\ref{sec:export-table-finale}~; issue~\#437~; ADR 0025,
+point~14). \code{tests/unitaires/test\_export.R} construit les quinze
+constructions de référence à table finale (plans de référence à étape
+productrice~: R10, R13 et R15 à R27), une construction sur l'entrée de
+R15 dont la clé \code{segment} porte des modalités adverses (guillemet,
+virgule, point-virgule, \code{\#}, apostrophe, tabulation, espaces de
+bord, \code{"NA"}, texte non ASCII), avec une marge par table pour que
+ces modalités figurent aussi dans l'en-tête, et vérifie~: le critère
+d'aller-retour AR1 à AR3 sur chaque export écrit dans un fichier puis
+relu par le lecteur de référence et par \code{lire\_texte()}, en session
+et dans deux sous-processus sous \code{LC\_ALL=C} et
+\code{LC\_ALL=C.UTF-8}, qui vérifient aussi que les octets réécrits sont
+identiques (AR4)~; la forme des octets (UTF-8 valide, ni marque d'ordre
+ni CR, LF final, première ligne \code{\# tablexp export 1})~; leur
+identité pour deux rendus du même objet, sous d'autres valeurs de
+\code{OutDec}, \code{scipen} et \code{digits}, et pour deux constructions
+de R15 identiques hors \code{execution}~; le refus, par le lecteur
+paramétré, d'une ligne tronquée, et la ligne de moins d'un fichier coupé
+à une fin de ligne (T1)~; sur R15 (table non fermée) et R18 (fermée), les
+colonnes du corps, les textes de \code{table/sorties}, la zone fermée et
+sa provenance dans l'en-tête, \code{table/zone\_fermee} écrite
+\code{NULL} et la mention de table non fermée pour R15 seulement (T2)~;
+la présence des mentions dans les constructions attendues et leur absence
+ailleurs (table non fermée, zone fermée, best estimate, marge, L111-7,
+voie~B), une mention de zone fermée et une phrase neutre par ligne de
+\code{table/zone\_fermee}, le libellé par sexe sous la voie~A (R21), les
+jetons \code{Inf} de \code{intensite} aux seuls $q_x$ égaux à~1 (R25),
+\code{table/intensite\_analytique} écrite ou écrite \code{NULL} selon la
+méthode, et les paramètres de la procédure de type Coale-Kisker sous
+\code{fiche/plan/etapes/fermeture} (R20) (T3)~; les refus de l'export,
+module \code{rapport}, messages qui commencent par «~Export de la table
+finale~:~» (objet altéré d'un ulp, classe, version de fiche, table
+finale absente), le message de l'état de départ indéterminé sous
+\code{etat\_de\_rapport(x, "export")}, les messages du rapport figé
+inchangés pour l'objet altéré et pour l'état de départ, et le message d'une copie \code{lignes\_conservees}
+altérée comparé octet à octet pour les deux livrables, sous un package
+installé sous une locale UTF-8 (T4~; issue~\#572 pour l'installation sous
+la locale C)~; la partition des champs de la fiche (vingt-cinq et trois,
+sans doublon ni recouvrement) et la présence dans l'en-tête de chaque
+élément de \code{x\$table} autre que \code{valeurs} (T5)~; l'égalité de
+chaque mention reprise à l'élément de sa constante et sa présence,
+échappée, dans le rapport figé du même objet, les conventions égales aux
+lignes de \code{CONVENTIONS\_TEXTE} hors \code{doubles}, et le passage du
+contrôle de la règle~A2 sur l'arbre (T6)~; l'accord des deux sélecteurs
+de la voie~B et la présence de la mention de la voie~B dans l'export si
+et seulement si elle est dans le rapport (T7)~; la relecture à
+l'identique des modalités adverses, dans le corps et dans l'en-tête, la
+chaîne \code{"NA"} restant une chaîne~; une modalité vide, à LF ou à CR
+admise par \code{construire\_table()}, dont le rapport s'écrit, refusée
+par l'export sous son motif, colonne citée~; les colonnes \code{Date},
+\code{logical} et \code{factor}, \code{NA} en champ vide et \code{NaN}
+distinct de \code{NA} (T8)~; un paragraphe de la section \emph{table
+finale} du rapport par mention de \code{mentions\_table\_finale()}, dans
+l'ordre (T9)~; le contrôle statique de la section de l'export (aucun nom
+interdit, définitions de premier niveau seulement, l'écrivain appelé pour
+les valeurs du corps~; T10)~; l'inventaire des mentions qui citent une
+source, égal à la liste déclarée (T11)~; l'ordre des premières lignes de
+texte, les six chemins cités par la ligne \code{controle\_integrite}, la
+ligne \code{validite\_usage} avant les mentions, aucune mention tronquée,
+les mentions de la zone fermée sous un usage best estimate et de
+l'article L111-7 dans l'export si et seulement si elles sont dans le
+rapport, le libellé de la ligne des chaînes, les lignes \code{doubles},
+\code{corps}, \code{export} et \code{etats}, présentes chacune une seule
+fois, dans cet ordre, leur texte égal (\code{identical()}) à l'élément de
+\code{MENTIONS\_EXPORT} (\code{doubles}, \code{corps},
+\code{chemins\_export}, \code{etats}), sur les constructions de référence
+à table finale et sur la construction à modalités adverses, et chaque état
+des tables lissée et positionnée cité par la ligne \code{etats} (T12)~; enfin, que
+le rapport figé s'écrit pour chaque objet dont l'export réussit (Q8~(ii)).
+Aucune référence d'octets de l'export n'est versée~: l'export est une
+fonction de l'objet, lui-même protégé par les références R1 à R27, et le
+critère d'aller-retour en est l'oracle (ADR 0025, point~14).
+\code{tests/test\_reproductibilite.R} n'a pas de bloc propre à l'export
+(ADR 0025, annotation du 16/12/2026, (f)). L'annotation du 16/12/2026,
+(d), de l'ADR 0025 constatait qu'aucun test ne vérifiait la ligne
+\code{export} ni son égalité à l'élément de \code{MENTIONS\_EXPORT}, ni de
+même les lignes \code{doubles} et \code{corps}, la ligne \code{etats} ne
+l'étant que par les états qu'elle cite~; le contrôle de T12 sur ces quatre
+lignes, décrit ci-dessus, a levé ce constat (constat~C1 de la revue finale
+d'\code{audit}). Restent non comparés à l'élément de \code{MENTIONS\_EXPORT}
+les textes des lignes \code{sans\_date} et \code{validite\_usage}, dont
+seules la présence et la place sont vérifiées (\emph{constat} de lecture
+des tests).\par}
+
 \subsection{Fonctions du module}
 \label{sec:fonctions-rapport}
 
@@ -36316,7 +36982,8 @@ présent sous la tête seulement.\par}
 \catalogue{fonctions-rapport}{empreinte\_resultat()} & interne & objet \code{construction} & MD5 du texte de l'objet privé de \code{CHEMINS\_HORS\_RESULTAT}, en forme \code{"empreinte"}, de première ligne \code{REPRESENTATION\_RESULTAT}, sans en-tête~; classe de la racine vérifiée~; erreur de programmation sur un attribut ou une valeur sans écriture~; une liste de classe ou de nom d'encodage \code{bytes} n'est pas descendue au retrait des chemins exclus~: l'écrivain la refuse, refus converti en cette erreur de programmation, que \code{controler\_rapport()} cite sous \code{objet\_modifie} (issue~\#128) \\
 \catalogue{fonctions-rapport}{CHEMINS\_FORME\_HORS\_RESULTAT} & constante & --- & chemins de \code{CHEMINS\_HORS\_RESULTAT} dont la forme est contrôlée avant l'écriture du rapport figé, tous sauf la copie de l'entrée \code{lignes\_conservees} (issue~\#141~; M499) \\
 \catalogue{fonctions-rapport}{controler\_forme\_hors\_resultat()} & interne & objet \code{construction} & contrôle~5 de \code{controler\_rapport()}~: chaque sous-arbre présent aux chemins de la constante précédente, sous son chemin, passé à \code{texte\_objet()} en mode \code{canonique}, sortie jetée~; refus \code{type\_non\_canonique} (rôle~: le chemin) et, sous \code{fiche/}, refus de codage de l'écrivain~; \code{execution} en forme seule (\code{valeurs = FALSE}), le champ que \code{FORME\_EXECUTION} déclare \code{POSIXct} (\code{debut}), \code{POSIXct} nu, contrôlé sans sa classe~; chemins parcourus par \code{lire\_chemin()}~: tout ancêtre liste traversé, de classe quelconque, \code{bytes} comprise, le sous-arbre seul jugé (issue~\#301)~; sous-arbre absent ou \code{NULL} sauté~; ni la présence ni la structure d'\code{execution} exigées (admission documentée, issue~\#297)~; lecture sans dispatch (issue~\#313)~; nom vide, \code{NA}, en double ou qui n'est pas un segment, sous \code{fiche/versions} et \code{fiche/plateforme}, admis et restitué par \code{@noms} et \code{[i]} (admission documentée, issue~\#302)~; rend \code{TRUE}, invisible (issue~\#141, section~\ref{sec:rapport-fige}) \\
-\catalogue{fonctions-rapport}{controler\_lignes\_conservees()} & interne & objet \code{construction} & contrôle~6 de \code{controler\_rapport()}~: copie de l'entrée \code{lignes\_conservees}, hors de l'empreinte, rapprochée de \code{numeros\_conserves} et de \code{fiche/roles}, qui sont dans son périmètre~; refus \code{objet\_modifie}, chemin cité, d'une valeur qui n'est pas un \code{data.frame}, d'un nombre de lignes autre que la longueur de \code{numeros\_conserves} ou illisible, d'une colonne de rôle manquante, d'une absence alors que \code{numeros\_conserves} est présent~; lecture sans dispatch (\code{lire\_chemin()}, \code{a\_classe()}, \code{attr()}, \code{.row\_names\_info()})~; ni type ni valeurs des colonnes contrôlés (limite acceptée, M522~; issue~\#311 close sans suite, M526), ni leur longueur (sans objet pour un objet construit par le moteur~; issues~\#312 et~\#319)~; rend \code{TRUE}, invisible (issue~\#294, section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{LIVRABLES\_CONTROLE} & constante & --- & textes des messages des contrôles avant l'écriture, par livrable qui les appelle~: \code{rapport} (textes d'avant l'issue~\#437, inchangés) et \code{export}~; pour chacun, début du message, phrase finale d'un objet modifié, fin du refus de version, fin du refus d'un élément hors des sections, incise du refus de l'état de départ~; texte du moteur marqué UTF-8 (ADR 0025, point~3.2~; section~\ref{sec:export-table-finale}) \\
+\catalogue{fonctions-rapport}{controler\_lignes\_conservees()} & interne & objet \code{construction}, \code{livrable} (\code{"rapport"} par défaut, ou \code{"export"}) & contrôle~6 de \code{controler\_rapport()}, messages au nom du livrable~: copie de l'entrée \code{lignes\_conservees}, hors de l'empreinte, rapprochée de \code{numeros\_conserves} et de \code{fiche/roles}, qui sont dans son périmètre~; refus \code{objet\_modifie}, chemin cité, d'une valeur qui n'est pas un \code{data.frame}, d'un nombre de lignes autre que la longueur de \code{numeros\_conserves} ou illisible, d'une colonne de rôle manquante, d'une absence alors que \code{numeros\_conserves} est présent~; lecture sans dispatch (\code{lire\_chemin()}, \code{a\_classe()}, \code{attr()}, \code{.row\_names\_info()})~; ni type ni valeurs des colonnes contrôlés (limite acceptée, M522~; issue~\#311 close sans suite, M526), ni leur longueur (sans objet pour un objet construit par le moteur~; issues~\#312 et~\#319)~; rend \code{TRUE}, invisible (issue~\#294, section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{empreinte\_sources()} & interne & racine des sources & MD5 du relevé des MD5 de \code{R/*.R}, noms filtrés et triés en octets, même valeur sous toute locale (issue~\#131), égal à \code{LC\_ALL=C md5sum -t R/*.R | md5sum} pour des noms sans barre oblique inverse ni saut de ligne (décision M532~(c))~; \code{NA} si la racine n'est pas celle de \code{tablexp} ou si un fichier est illisible \\
 \catalogue{fonctions-rapport}{EMPREINTE\_CODE} & constante & --- & empreinte du code, \code{empreinte\_sources(".")} évaluée une fois par \code{R CMD INSTALL} depuis la racine des sources~; \code{NA} si elles sont introuvables \\
 \catalogue{fonctions-rapport}{TRI\_NUMERIQUE} & constante & --- & \code{"tri\_numerique"}~: marque de l'interface de \code{canoniser\_plan()}, tri croissant d'un champ ensemble d'entiers en \code{double} (\code{ordres} de \code{coherence\_regularite}~; section~\ref{sec:fiche}) \\
@@ -36356,20 +37023,30 @@ présent sous la tête seulement.\par}
 \catalogue{fonctions-rapport}{texte\_entier()} & interne & entier, chemin & dimension (\code{.row\_names\_info()}, \code{longueur\_lue()}) écrite par l'écrivain \\
 \catalogue{fonctions-rapport}{decrire\_valeur()} & interne & valeur & valeur décrite pour un refus~: écriture et type d'un atomique de longueur~1 sans attribut, sinon type et classes~; \code{NULL} pour \code{NULL} \\
 \catalogue{fonctions-rapport}{valeur\_message()} & interne & valeur & la chaîne elle-même si elle est unique et sans caractère de contrôle, «~absente~» si \code{NULL}, sinon \code{decrire\_valeur()}~: message sur une ligne \\
-\catalogue{fonctions-rapport}{controler\_rapport()} & interne & objet & les sept contrôles avant l'écriture et leurs refus nommés (tableau~\ref{tab:refus-rapport}), le cinquième par \code{controler\_forme\_hors\_resultat()} (issue~\#141), le sixième, sur les lignes conservées, par la fonction de ce tableau qui leur est consacrée (issue~\#294), le septième, sur l'état de départ, par \code{etat\_de\_rapport()} (issue~\#479)~; champs de la fiche lus par \code{lire\_champ()} (contrôles~2 et~3), si bien qu'une classe ou un nom d'encodage \code{bytes} dans le périmètre de l'empreinte du résultat donne \code{objet\_modifie} au lieu d'une erreur R (issue~\#128)~; racines «~non produites~» du contrôle~4 lues par \code{lire\_chemin()} (issue~\#301)~; lecture sans dispatch dans les sept contrôles (issue~\#313, section~\ref{sec:rapport-fige}) \\
-\catalogue{fonctions-rapport}{etat\_de\_rapport()} & interne & objet & contrôle~7 de \code{controler\_rapport()}~: \code{fiche/transition\_code}, lu par \code{lire\_chemin()}, chaîne unique non \code{NA} présente une seule fois dans \code{TRANSITIONS\$code}~; rend l'\code{etat\_de} de sa ligne (\code{"tete"} ou \code{"contrat"}), qui choisit l'élément de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~; sinon refus \code{rapport\_objet\_invalide}, \code{details} \code{chemin}, \code{lu}, \code{attendu} (codes)~; colonnes de \code{TRANSITIONS} lues par \code{.subset2()}~; aucun calcul (issue~\#479, section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{controler\_rapport()} & interne & objet, \code{livrable} (\code{"rapport"} par défaut, ou \code{"export"}) & les sept contrôles avant l'écriture et leurs refus nommés (tableau~\ref{tab:refus-rapport}), partagés par le rapport figé et l'export de la table finale, messages au nom du livrable, clé de \code{LIVRABLES\_CONTROLE} (issue~\#437, section~\ref{sec:export-table-finale}), le cinquième par \code{controler\_forme\_hors\_resultat()} (issue~\#141), le sixième, sur les lignes conservées, par la fonction de ce tableau qui leur est consacrée (issue~\#294), le septième, sur l'état de départ, par \code{etat\_de\_rapport()} (issue~\#479)~; champs de la fiche lus par \code{lire\_champ()} (contrôles~2 et~3), si bien qu'une classe ou un nom d'encodage \code{bytes} dans le périmètre de l'empreinte du résultat donne \code{objet\_modifie} au lieu d'une erreur R (issue~\#128)~; racines «~non produites~» du contrôle~4 lues par \code{lire\_chemin()} (issue~\#301)~; lecture sans dispatch dans les sept contrôles (issue~\#313, section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{etat\_de\_rapport()} & interne & objet, \code{livrable} (comme ci-dessus) & contrôle~7 de \code{controler\_rapport()}, message au nom du livrable~: \code{fiche/transition\_code}, lu par \code{lire\_chemin()}, chaîne unique non \code{NA} présente une seule fois dans \code{TRANSITIONS\$code}~; rend l'\code{etat\_de} de sa ligne (\code{"tete"} ou \code{"contrat"}), qui choisit l'élément de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~; sinon refus \code{rapport\_objet\_invalide}, \code{details} \code{chemin}, \code{lu}, \code{attendu} (codes)~; colonnes de \code{TRANSITIONS} lues par \code{.subset2()}~; aucun calcul (issue~\#479, section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{table\_colonnes()} & interne & \code{data.frame}, chemin & table de colonnes HTML~: légende, en-tête (nom, type), une ligne par ligne de l'objet~; nombre de lignes, noms et colonnes lus sans dispatch (issue~\#313) \\
 \catalogue{fonctions-rapport}{lignes\_racines()} & interne & objet, racines, mentions \code{m}, insertions & tables de lignes et de colonnes des racines, dans l'ordre de l'objet~; structure seule pour \code{CHEMINS\_STRUCTURE\_SEULE}, nombre de lignes et noms d'un \code{data.frame} lus sans dispatch (issue~\#294), comme tout l'objet depuis l'issue~\#313~; «~absent de l'objet~»~; valeur de classe d'encodage \code{bytes} passée à l'écrivain, qui la refuse (\code{type\_non\_canonique}~; issue~\#128) \\
 \catalogue{fonctions-rapport}{mention\_unite()} & interne & objet, mentions \code{m} & mention d'unité des sections des étapes \code{positionnement}, \code{homogeneite}, \code{validation} et \code{importance\_exclusions}, si \code{fiche/avertissement\_unite} est une chaîne unique non manquante~: \code{validation\_unite\_contrat} sous l'unité d'observation \code{contrat}, \code{validation\_unite\_}\allowbreak\code{non\_determinee} sous \code{non\_determinee}~; rien sinon \\
 \catalogue{fonctions-rapport}{paragraphe()} & interne & textes & paragraphe HTML, texte échappé \\
 \catalogue{fonctions-rapport}{element\_liste()} & interne & textes & élément de liste HTML, texte échappé \\
 \catalogue{fonctions-rapport}{corps\_section()} & interne & objet, rang de la section, mentions \code{m} & corps HTML d'une section de \code{SECTIONS\_RAPPORT}, la section \code{table\_finale} étant rendue par la fonction suivante~; erreur de programmation pour une section sans rendu, une relation de l'étape \code{validation}, une méthode de positionnement, une voie de la table unique ou une échelle de la marge sans mentions \\
-\catalogue{fonctions-rapport}{corps\_table\_finale()} & interne & objet, racines de la section, mentions \code{m} & corps HTML de la section \code{table\_finale}~: mention de la table absente, de la table non fermée, ou, par ligne de \code{table/zone\_fermee}, mention de la zone fermée puis phrase neutre (sous une table unique, libellées par table finale d'un sexe~; section~\ref{sec:table-unique}), valeurs écrites par l'écrivain, sans calcul~; si le drapeau \code{fiche/validite\_usage/}\allowbreak\code{mention\_best\_}\allowbreak\code{estimate\_zone\_fermee} vaut \code{TRUE}, lu sans rien évaluer, mention \code{zone\_fermee\_}\allowbreak\code{best\_estimate}, une fois pour la section (issue~\#541)~; sous l'étape \code{marge} (\code{table/marge} non \code{NULL}), mention \code{table\_apres\_marge}~; puis les racines~; la mention des comparaisons non produites en est retirée par l'issue~\#524 (section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{mentions\_table\_finale()} & interne & objet contrôlé à table finale non \code{NULL}, mentions \code{m} & textes nus des mentions de la table finale, nommés par leur clé, dans l'ordre~: table non fermée, ou, par ligne de \code{table/zone\_fermee}, mention de la zone fermée puis phrase neutre (sous une table unique, libellées par table finale d'un sexe~; section~\ref{sec:table-unique})~; mention de la zone fermée sous un usage best estimate si le drapeau de \code{fiche/validite\_usage} vaut \code{TRUE}, lu sans rien évaluer (issue~\#541)~; mention de la table après marge si \code{table/marge} n'est pas \code{NULL}~; valeurs écrites par l'écrivain, sans calcul~; seule fonction qui choisit ces mentions, pour le rapport figé et pour l'export (ADR 0025, point~2.5~; issue~\#437) \\
+\catalogue{fonctions-rapport}{corps\_table\_finale()} & interne & objet, racines de la section, mentions \code{m} & corps HTML de la section \code{table\_finale}~: mention de la table absente~; sinon, une par paragraphe, les mentions rendues par la fonction de la ligne précédente (table non fermée, ou zone fermée et phrase neutre par ligne de \code{table/zone\_fermee}~; \code{zone\_fermee\_}\allowbreak\code{best\_estimate}, une fois pour la section, issue~\#541~; \code{table\_apres\_marge} sous l'étape \code{marge})~; puis les racines~; la mention des comparaisons non produites en est retirée par l'issue~\#524 (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{mentions\_comparaison()} & interne & objet, mentions \code{m} & paragraphes des mentions fixes de la section \code{etape\_comparaison}, choisis par lecture des colonnes \code{nature}, \code{domaine}, \code{etat\_experience}, \code{conjonction}, \code{statut}, \code{regle\_comparaison}, \code{decalages\_appliques}, \code{designation\_sexe} et \code{sexe\_concordant} du résultat, sans calcul ni nom de table~; mentions de ligne par ligne de \code{tables}, citant sa clé naturelle~: comparaison, clé de table, sexe lu (\code{sexe\_table}, toujours) et décalages (\code{decalages}, si \code{decalages\_appliques} vaut \code{TRUE}~; constat~F1 de la revue finale de B58)~; puis les mentions des fermetures déclarées, par la fonction de la ligne suivante (section~\ref{sec:rapport-fige}~; issues~\#524 et~\#529) \\
 \catalogue{fonctions-rapport}{mentions\_fermetures\_comparaison()} & interne & résultat de l'étape, mentions \code{m} & rien si \code{fermetures} vaut \code{NULL}~; sinon la mention fixe \code{comparaison\_fermee\_r1}, puis, par ligne de \code{fermetures}, le libellé «~hypothèse de l'utilisateur~» de la table embarquée, importée ou synthétique (colonne \code{statut}~; tout autre statut~: erreur de programmation), citant clé, sexe lu, méthode, âges de raccordement et de fin, sans calcul (issue~\#529) \\
 \catalogue{fonctions-rapport}{relation\_lue()} & interne & valeur lue & la relation de l'étape \code{validation} si c'est une chaîne unique non manquante, \code{""} sinon (valeur sans mentions, erreur de programmation des \code{switch} qui la lisent) \\
 \catalogue{fonctions-rapport}{titre\_section()} & interne & objet, rang de la section, mentions \code{m} & titre de la section~: celui de \code{SECTIONS\_RAPPORT}, sauf \code{etape\_homogeneite}, dont le titre est la mention \code{titre\_homogeneite} de \code{m} (issue~\#479), et \code{etape\_validation} d'un objet qui porte l'étape, dont le titre suit la relation (quatre valeurs, erreur de programmation par défaut~; issues~\#167 et~\#224) \\
 \catalogue{fonctions-rapport}{ecrire\_rapport()} & exportée & objet \code{construction} & octets UTF-8 du rapport figé HTML, après \code{controler\_rapport()}~; mentions de l'élément de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE} choisi une fois par \code{etat\_de\_rapport()} et passé à chaque rendu (issue~\#479)~; aucun calcul, aucune date~; objet lu sans dispatch, par elle et par les fonctions du rendu (issue~\#313~; section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{PREMIERE\_LIGNE\_EXPORT} & constante & --- & \code{"tablexp export 1"}, première ligne de l'export de la table finale (version de sa forme~; section~\ref{sec:export-table-finale}) \\
+\catalogue{fonctions-rapport}{CHAMPS\_FICHE\_EXPORT} & constante & --- & les vingt-cinq champs de la fiche écrits dans l'en-tête de l'export, partie d'une partition de \code{ORDRE\_CHAMPS\_FICHE} contrôlée par un test (ADR 0025, point~5.6) \\
+\catalogue{fonctions-rapport}{CHAMPS\_FICHE\_HORS\_EXPORT} & constante & --- & les trois champs renvoyés à la fiche~: \code{hypotheses\_recette}, \code{hypotheses\_brut}, \code{generateur} \\
+\catalogue{fonctions-rapport}{CHEMINS\_HORS\_EXPORT} & constante & --- & \code{CHEMINS\_HORS\_RESULTAT} sans \code{fiche/empreintes/}\allowbreak\code{resultat}~: les six chemins que la ligne \code{controle\_integrite} de l'export cite comme non couverts par le contrôle, \code{execution} en tête \\
+\catalogue{fonctions-rapport}{CLES\_EMPREINTES\_EXPORT} & constante & --- & clés des quatre mentions du rapport figé sur les empreintes et la plateforme, reprises dans l'en-tête de l'export, dans cet ordre \\
+\catalogue{fonctions-rapport}{MENTIONS\_EXPORT} & constante & --- & textes propres à l'export (onze éléments~: lecture, absence de date, début de la ligne du code, deux fragments de la ligne du contrôle d'intégrité, états, validité et usage, doubles, corps, lignes de l'en-tête, libellé de la ligne des chaînes)~; un seul jeu~; texte du moteur marqué UTF-8, caractères non ASCII en échappement \\
+\catalogue{fonctions-rapport}{champs\_csv()} & interne & colonne, chemin & type canonique de l'écrivain et un champ CSV par valeur~: valeur par \code{ecrire\_valeurs()} en forme \code{"texte"} (refus de codage compris), jeton \code{NA} rendu en champ vide~; chaîne ou libellé de facteur entre guillemets droits, guillemet doublé~; refus \code{export\_chaine\_vide} et \code{export\_caractere\_de\_controle} (tableau~\ref{tab:refus-export}) \\
+\catalogue{fonctions-rapport}{textes\_export()} & interne & objet contrôlé à table finale non \code{NULL}, mentions \code{m} & lignes de texte de l'en-tête, nommées par leur clé, dans l'ordre de la section~\ref{sec:export-table-finale}~; mentions lues dans leur constante~; voie~B lue dans le plan par le prédicat du module \code{fermeture}~; lectures et choix, aucun calcul \\
+\catalogue{fonctions-rapport}{ecrire\_table\_finale()} & exportée & objet \code{construction} & octets UTF-8 de l'export de la table finale (fichier CSV unique, en-tête \code{\#} puis corps), après les contrôles du rapport figé et le refus \code{export\_table\_absente}~; mentions de l'élément de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE} de l'état de départ~; aucun calcul, aucune date, aucune option (section~\ref{sec:export-table-finale}~; ADR 0025) \\
 \end{longtable}
 }
 
@@ -39467,6 +40144,7 @@ fonctions de leur module.
 \catalogue{exports}{tables\_embarquees()} & \code{rapport} & état du catalogue des tables embarquées (une ligne par table~: axe temporel, état, motif de refus, empreinte de table), appelé par l'application (liste de choix) et par le tiers qui compare l'empreinte au fichier de provenance (ADR 0018, point~8) & \ref{sec:table-reference} \\
 \catalogue{exports}{decalages\_embarques()} & \code{rapport} & décalages d'âge embarqués, une ligne par bande avec l'empreinte des décalages, appelé par le contrôle de la CI, par le tiers qui compare l'empreinte au fichier de provenance et par l'application (ADR 0019, point~6.5) & \ref{sec:table-reference} \\
 \catalogue{exports}{ecrire\_rapport()} & \code{rapport} & rapport figé HTML en octets UTF-8, sans calcul (E3.5, E3.6)~; l'appelant écrit le fichier & \ref{sec:rapport-fige} \\
+\catalogue{exports}{ecrire\_table\_finale()} & \code{rapport} & export de la table finale~: fichier CSV unique à en-tête de métadonnées, en octets UTF-8, sans calcul (E3.5)~; l'appelant écrit le fichier & \ref{sec:export-table-finale} \\
 \end{longtable}
 }
 
@@ -39525,11 +40203,11 @@ E3.1 & document LaTeX unique, une partie par module, charte d'\code{outil\_USP},
 E3.2 & fiche de chaque méthode~: objet, hypothèses, estimateur, fonction, statut, références~; fiche de chaque vérification & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:validation-verifications}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-coale-kisker}, \ref{sec:table-unique}, \ref{sec:fermeture-verifications} \\
 E3.3 & test de concordance entre la documentation et le code & \ref{sec:trois-batteries} \\
 E3.4 & aucun chiffre issu d'une exécution & Objet du document \\
-E3.5 & rapport figé HTML autonome et fiche de construction (en partie~: les tables CSV et xlsx à en-tête, reportées par la décision M93, font l'objet d'une issue propre, décision M653) & \ref{sec:fiche}, \ref{sec:rapport-fige} \\
+E3.5 & rapport figé HTML autonome, fiche de construction et export de la table finale en CSV, fichier unique à en-tête de métadonnées qui porte toutes les tables (issue~\#437~; décisions M93 et M653~; ADR 0025) (en partie~: l'xlsx, vue à cellules numériques transcrite des octets du CSV, est porté par l'issue~\#571, à la branche de l'application~; note de lecture du 16/12/2026, M1012) & \ref{sec:fiche}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
 E3.6 & restitution sans recalcul par le rapport figé~; empreintes des données reçues, du fichier, du résultat et du code~; dépendance de l'empreinte du résultat à la plateforme~; champs déclarés de validité et d'usage, section \emph{validite\_usage} (issue~\#523)~; comparaisons de la table finale, section \emph{etape\_comparaison} (issue~\#524) (en partie~: largeur des intervalles «~non produite par cette version~») & \ref{sec:empreinte}, \ref{sec:empreinte-resultat}, \ref{sec:rapport-fige} \\
 E3.7 & relecture sans le code, rejeu à partir de la fiche, rejeu outillé, empreinte de chaque table de référence (note de lecture du 06/11/2026) & \ref{sec:fiche}, \ref{sec:serialisation}, \ref{sec:rejeu} \\
-E3.8 & champs déclarés de validité et d'usage~: date de certification, échéance de validité et usage déclaré (liste fermée, plusieurs valeurs, sans défaut), bloc \code{validite\_usage} requis du plan, jamais calculés ni déduits, sans effet sur le calcul~; reportés tels quels dans la fiche (\code{fiche\$validite\_usage}, «~non déclaré~» pour un champ vide) et le rapport figé~; mention informative L111-7 si et seulement si l'usage comprend la tarification et les clés de la table finale contiennent \code{sexe} (issue~\#523)~; drapeau \code{mention\_best\_estimate\_zone\_fermee}, \code{TRUE} si et seulement si l'usage comprend le best estimate et la table finale porte une zone fermée, qui conditionne la mention \code{zone\_fermee\_best\_estimate} de la section \emph{table finale} (A9, ADR 0020, point~11.3~; issue~\#541) & \ref{sec:plan}, \ref{sec:fiche}, \ref{sec:rapport-fige} \\
-E4.1 & R 4.3.3, package \code{tablexp}, point d'entrée unique, modules~; rapport figé écrit par le module \code{rapport} (note de lecture du 24/10/2026) & \ref{sec:fichiers-package}, \ref{sec:construction}, \ref{sec:rapport-fige} \\
+E3.8 & champs déclarés de validité et d'usage~: date de certification, échéance de validité et usage déclaré (liste fermée, plusieurs valeurs, sans défaut), bloc \code{validite\_usage} requis du plan, jamais calculés ni déduits, sans effet sur le calcul~; reportés tels quels dans la fiche (\code{fiche\$validite\_usage}, «~non déclaré~» pour un champ vide), le rapport figé et l'export de la table finale~; mention informative L111-7 si et seulement si l'usage comprend la tarification et les clés de la table finale contiennent \code{sexe} (issue~\#523)~; drapeau \code{mention\_best\_estimate\_zone\_fermee}, \code{TRUE} si et seulement si l'usage comprend le best estimate et la table finale porte une zone fermée, qui conditionne la mention \code{zone\_fermee\_best\_estimate} de la section \emph{table finale} (A9, ADR 0020, point~11.3~; issue~\#541), reprise par l'export sous le même drapeau (décision M1013) & \ref{sec:plan}, \ref{sec:fiche}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
+E4.1 & R 4.3.3, package \code{tablexp}, point d'entrée unique, modules~; rapport figé écrit par le module \code{rapport} (note de lecture du 24/10/2026)~; export de la table finale écrit par le même module, aucun module \code{rendu} (note de lecture du 16/12/2026) & \ref{sec:fichiers-package}, \ref{sec:construction}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
 E4.2 & packages de priorité \code{base}~; aucune dépendance à Java & \ref{sec:scripts-controle}, \ref{sec:absence-java} \\
 E4.3 & frontière calcul / affichage~; contrôles de saisie dans le package & \ref{sec:separation}, \ref{sec:plan} \\
 E4.4 & le moteur reçoit un \code{data.frame} et des rôles, refuse un type incompatible~; une table de référence entre en objet \code{table\_reference}, une table embarquée a son contenu dans une constante du package, lue à l'installation, l'objet étant construit à l'appel (note de lecture du 06/11/2026~; ADR 0018, point~1) & \ref{sec:separation}, \ref{sec:catalogue-roles}, \ref{sec:tables-reference-recues}, \ref{sec:table-reference} \\

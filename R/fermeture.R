@@ -77,7 +77,8 @@
 #    structure_par_sexe() : structure par sexe de l'exposition et des
 #    événements, par une seconde table d'exposition (calculer_exposition(),
 #    module exposition) ; voie_population_regroupee() : prédicat unique de la
-#    voie B, lu par l'orchestration ;
+#    voie B, lu par l'orchestration et par l'export de la table finale
+#    (textes_export(), module rapport ; ADR 0025, point 1.2.1) ;
 #  - facteur_rente() : fonction unique du facteur de rente, de e_x et de e̊_x,
 #    table fermée ou convention R1 (#432 ; ADR 0020, point 10 et troisième
 #    annotation du 02/12/2026, (e)) ; ajuster_methode_fermeture() :
@@ -2901,8 +2902,10 @@ STATUTS_TABLE_UNIQUE_REGROUPEE <- local({
 #   etape : paramètres de l'étape table_unique du plan (validés), NULL si elle
 #   est absente.
 # Lu par l'orchestration, qui en passe la valeur à preparer_donnees() (texte
-# de l'avertissement role_non_employe) : les noms des voies ne sont écrits
-# que dans ce module.
+# de l'avertissement role_non_employe), et par l'export de la table finale
+# (textes_export(), module rapport ; ADR 0025, point 1.2.1), sur l'étape
+# table_unique du plan de la fiche : les noms des voies ne sont écrits que
+# dans ce module.
 voie_population_regroupee <- function(etape) is.list(etape) && identical(etape[["voie"]], "population_regroupee")
 
 # Libellé d'une table unique dans un message : « segment = « a » », ou

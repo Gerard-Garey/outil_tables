@@ -1229,3 +1229,15 @@ Rédigée par `architect` (fiche de base, sans Fable) le 11/12/2026, à l'accept
 **Effet sur les résultats** : aucun par la présente annotation ; par B59, celui de l'ADR 0024, point 13.1.
 
 Issues : #530, #529, #485. Décisions M913, M914, M917, M918, M920, M923, M924, M926. ADR 0024 ; ADR 0012, 0015 et 0022 (annotations du même jour). Branche `claude/marge` (B59), PR #537.
+
+## Annotation du 16 décembre 2026 — point 2.1 : première arête `rapport` → `fermeture` employée ; point 3.4 : export `ecrire_table_finale()` ; tableau inchangé (ADR 0025, accepté le 16/12/2026 ; #437 ; M1011)
+
+*Rédigée par `architect-approfondi` (sans Fable) le 16/12/2026, à l'acceptation de l'ADR 0025 (M1011 à M1015), étape (0″) de `claude/export-table-finale` (B63, PR brouillon #567, tête `c211a8e`), dans l'arbre de travail, sans commit ; elle prend effet à cette date. Annotation de **constat** ; rien de ce qui précède n'est réécrit ; noms indicatifs, le nom de l'objet fait foi (M77, (b)) ; numéros de ligne relevés à `c5dd96e` (`R/` identique à `c211a8e`). Sources : ADR 0025 accepté ; décisions du mainteneur du 16/12/2026 (*rapportées* par la session).*
+
+(a) **Point 2.1 : tableau inchangé, une arête autorisée employée pour la première fois.** L'export de la table finale (`ecrire_table_finale()`, module `rapport`) choisit la mention de la voie B par le prédicat `voie_population_regroupee()` du module `fermeture` (`R/fermeture.R:2906`), appliqué à `fiche/plan/etapes/table_unique` (ADR 0025, point 1.2.1). L'arête `rapport` → `fermeture` est autorisée par le tableau (« `rapport` : tous les modules ci-dessus ») et n'était employée par aucun symbole à `c5dd96e` (*vérifié* par l'ADR 0025 : 62 fonctions de premier niveau dans `R/fermeture.R`, aucune citée dans `R/rapport.R`). `ORDRE_MODULES` et `APPELS_AUTORISES` (`tests/controles/graphe_modules.R`) ne changent pas ; aucun module n'est créé, le module `rendu` étant écarté (ADR 0025, point 2.4 ; ADR 0012, annotation du même jour).
+
+(b) **Point 3.4 : un `export()` de plus.** `export(ecrire_table_finale)`, motivé par ses appelants hors du package (application, tests, tiers qui rejouent une construction), cité dans `docs/latex/` par `docwriter` à l'étape (5) de B63 ou inscrit d'ici là dans `tests/concordance_attente.csv` avec renvoi à #437 (ADR 0025, point 12.4). Contrat partagé touché : une fonction exportée nouvelle et sa signature (un seul argument, l'objet de classe `construction` ; rend un vecteur `raw`) ; la signature de `construire_table()`, le format du plan et de la fiche et l'objet résultat sont inchangés.
+
+**Effet sur les résultats** : aucun par la présente annotation ; par #437, celui de l'ADR 0025, point 15 (`EMPREINTE_CODE`, `NAMESPACE`, octets du rapport figé par la seule valeur de l'empreinte du code).
+
+Issue : #437. Décisions M1011, M1012. ADR 0025 ; ADR 0011, 0012, 0020 et 0024 (annotations du même jour). Branche `claude/export-table-finale` (B63), PR #567.

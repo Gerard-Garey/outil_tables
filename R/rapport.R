@@ -63,7 +63,12 @@
 #    exportées (E5.4, E3.7) ; lire_plan() ne valide pas le plan (point 9.2) ;
 #  - ecrire_rapport() : rapport figé HTML en octets, sans calcul, après
 #    contrôle d'intégrité de l'objet (ADR 0012, point 2 ; #87) ; exportée ;
-#    section « Rapport figé » en fin de fichier.
+#    section « Rapport figé » ;
+#  - ecrire_table_finale() : export de la table finale, octets d'un fichier
+#    CSV unique (en-tête de métadonnées en lignes « # », corps
+#    x$table$valeurs), sans calcul, après le contrôle d'intégrité du rapport
+#    figé (ADR 0025 ; #437) ; exportée ; section « Export de la table
+#    finale », en fin de fichier.
 #
 #  Ce module n'appelle que les modules qui le précèdent (ADR 0007, point 2.1).
 # -----------------------------------------------------------------------------
@@ -1007,6 +1012,33 @@ controler_forme_hors_resultat <- function(x) {
   invisible(TRUE)
 }
 
+# Textes des messages des contrôles d'intégrité (controler_rapport(),
+# controler_lignes_conservees(), etat_de_rapport()), par livrable qui les
+# appelle (ADR 0025, point 3.2 ; #437) : rapport (ecrire_rapport() ; textes
+# d'avant #437, à l'octet) et export (ecrire_table_finale()). nom : début de
+# chaque message ; restitue : phrase finale d'un objet modifié ; version :
+# fin du refus de version de fiche ; sections : fin du refus d'un élément
+# hors des sections du rapport figé ; mentions : incise du refus de l'état de
+# départ. Textes du moteur marqués UTF-8, caractères non ASCII en
+# échappement (incident de 977a21a) ; textes de l'export à viser par actuary.
+LIVRABLES_CONTROLE <- texte_moteur(list(
+  rapport = c(
+    nom = "Rapport fig\u00e9",
+    restitue = "Le rapport ne restitue un objet que tel que construire_table() l'a rendu.",
+    version = "le rapport d'un objet d'une autre version s'\u00e9crit avec le code qui l'a construit.",
+    sections = paste(
+      "non pr\u00e9vu par les sections de ce rapport ; un objet de cette version de fiche n'en porte pas, et le",
+      "rapport n'omet aucun \u00e9l\u00e9ment en silence."),
+    mentions = "qui choisit les mentions du rapport"),
+  export = c(
+    nom = "Export de la table finale",
+    restitue = "L'export n'\u00e9crit un objet que tel que construire_table() l'a rendu.",
+    version = "l'export d'un objet d'une autre version s'\u00e9crit avec le code qui l'a construit.",
+    sections = paste(
+      "non pr\u00e9vu par les sections du rapport fig\u00e9, dont cet export partage le contr\u00f4le",
+      "d'int\u00e9grit\u00e9 ; un objet de cette version de fiche n'en porte pas."),
+    mentions = "qui choisit les mentions de l'export")))
+
 # Lignes conservées rapprochées du périmètre de l'empreinte (#294 ; ADR 0012,
 # seconde annotation du 16/11/2026, (b), « exception ancrée » ; décision du
 # mainteneur du 17/11/2026, M522) : lignes_conservees est hors de l'empreinte du
@@ -1042,8 +1074,11 @@ controler_forme_hors_resultat <- function(x) {
 # refuse, donnees_mal_formees), et ce contrôle ne lit pas la longueur des
 # colonnes. Un chemin numeros_conserves absent ou NULL ou un fiche/roles
 # qui n'est pas un vecteur de chaînes n'est pas contrôlé (même règle que le
-# contrôle 5). Rend TRUE.
-controler_lignes_conservees <- function(x) {
+# contrôle 5). `livrable` : clé de LIVRABLES_CONTROLE, livrable qui appelle le
+# contrôle (messages). Rend TRUE.
+controler_lignes_conservees <- function(x, livrable = "rapport") {
+  nom <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["nom"]])
+  restitue <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["restitue"]])
   # Copie de l'entrée (hors empreinte) et les deux chemins du périmètre de
   # l'empreinte qui l'ancrent : lignes conservées et colonnes de rôle.
   chemin_lignes <- "etapes/donnees/resultat/lignes_conservees"
@@ -1056,10 +1091,9 @@ controler_lignes_conservees <- function(x) {
     # Absence : refusée si numeros_conserves est présent (M522).
     if (!is.null(n))
       refuser("rapport", "objet_modifie",
-              formuler(paste("Rapport figé : objet modifié après sa construction : %s (copie de l'entrée, hors de",
-                             "l'empreinte du résultat) est absente, alors que %s établit %d ligne(s) conservée(s). Le",
-                             "rapport ne restitue un objet que tel que construire_table() l'a rendu."),
-                       chemin_lignes, chemin_numeros, longueur_lue(n)),
+              formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : %s (copie de l'entr\u00e9e, hors de",
+                             "l'empreinte du r\u00e9sultat) est absente, alors que %s \u00e9tablit %d ligne(s) conserv\u00e9e(s). %s"),
+                       nom, chemin_lignes, chemin_numeros, longueur_lue(n), restitue),
               list(chemin = chemin_lignes, lu = "absente", attendu = "data.frame"))
     return(invisible(TRUE))
   }
@@ -1067,10 +1101,10 @@ controler_lignes_conservees <- function(x) {
   if (!a_classe(v, "data.frame") || !is.list(v)) {
     d <- decrire_valeur(v)
     refuser("rapport", "objet_modifie",
-            formuler(paste("Rapport figé : objet modifié après sa construction : %s (copie de l'entrée, hors de",
-                           "l'empreinte du résultat) n'est pas un data.frame (liste de classe data.frame) ; valeur",
-                           "lue : %s. Le rapport ne restitue un objet que tel que construire_table() l'a rendu."),
-                     chemin_lignes, if (is.null(d)) "NULL" else d),
+            formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : %s (copie de l'entr\u00e9e, hors de",
+                           "l'empreinte du r\u00e9sultat) n'est pas un data.frame (liste de classe data.frame) ; valeur",
+                           "lue : %s. %s"),
+                     nom, chemin_lignes, if (is.null(d)) "NULL" else d, restitue),
             list(chemin = chemin_lignes, lu = class(v), attendu = "data.frame"))
   }
   if (!is.null(n)) {
@@ -1078,10 +1112,9 @@ controler_lignes_conservees <- function(x) {
     lu <- .row_names_info(v, 2L)
     if (is.na(lu) || lu != attendu)
       refuser("rapport", "objet_modifie",
-              formuler(paste("Rapport figé : objet modifié après sa construction : %s (copie de l'entrée, hors de",
-                             "l'empreinte du résultat) compte %d ligne(s) au lieu de %d, longueur de %s. Le rapport",
-                             "ne restitue un objet que tel que construire_table() l'a rendu."),
-                       chemin_lignes, lu, attendu, chemin_numeros),
+              formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : %s (copie de l'entr\u00e9e, hors de",
+                             "l'empreinte du r\u00e9sultat) compte %d ligne(s) au lieu de %d, longueur de %s. %s"),
+                       nom, chemin_lignes, lu, attendu, chemin_numeros, restitue),
               list(chemin = chemin_lignes, lu = lu, attendu = attendu))
   }
   r <- lire(chemin_roles)$valeur
@@ -1090,10 +1123,9 @@ controler_lignes_conservees <- function(x) {
     manquantes <- colonnes[!(colonnes %in% attr(v, "names", exact = TRUE))]
     if (length(manquantes))
       refuser("rapport", "objet_modifie",
-              formuler(paste("Rapport figé : objet modifié après sa construction : %s (copie de l'entrée, hors de",
-                             "l'empreinte du résultat) ne porte pas la ou les colonne(s) %s, déclarée(s) par %s. Le",
-                             "rapport ne restitue un objet que tel que construire_table() l'a rendu."),
-                       chemin_lignes, liste_guillemets(manquantes), chemin_roles),
+              formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : %s (copie de l'entr\u00e9e, hors de",
+                             "l'empreinte du r\u00e9sultat) ne porte pas la ou les colonne(s) %s, d\u00e9clar\u00e9e(s) par %s. %s"),
+                       nom, chemin_lignes, liste_guillemets(manquantes), chemin_roles, restitue),
               list(chemin = chemin_lignes, colonnes = manquantes))
   }
   invisible(TRUE)
@@ -1414,7 +1446,9 @@ ordonner_fiche <- function(fiche, ordre) {
 # identification ; données (rôles, provenance, empreintes) ; plan ; paramètres
 # retenus, dans l'ordre du calcul ; exclusions ; hypothèses ; aléa ;
 # avertissements en dernier. Source unique de l'ordre du corps de la fiche
-# écrite (ecrire_fiche()) ; BLOCS_LECTURE_FICHE en est une partition.
+# écrite (ecrire_fiche()) ; BLOCS_LECTURE_FICHE en est une partition, comme
+# le couple CHAMPS_FICHE_EXPORT, CHAMPS_FICHE_HORS_EXPORT (export de la table
+# finale, ADR 0025, point 5.6 ; #437).
 ORDRE_CHAMPS_FICHE <- c(
   "version_fiche", "versions", "plateforme",
   "roles", "provenance", "provenance_mention", "empreintes", "tables_reference", "decalages_age",
@@ -3132,21 +3166,26 @@ valeur_message <- function(v) {
 
 # Contrôles avant le rendu (ADR 0012, point 2.5, et seconde annotation du
 # 24/10/2026, (b) 3 et 4 ; seconde annotation du 16/11/2026, (a) et (b)), dans
-# l'ordre ; au premier refus, rien n'est rendu.
-controler_rapport <- function(x) {
+# l'ordre ; au premier refus, rien n'est rendu. Partagés par les deux rendus
+# (ADR 0025, point 3 ; #437) : `livrable`, clé de LIVRABLES_CONTROLE, nomme
+# dans les messages le livrable qui appelle le contrôle ; sous "rapport"
+# (ecrire_rapport()), messages identiques à l'octet à ceux d'avant #437.
+controler_rapport <- function(x, livrable = "rapport") {
   refus <- function(motif, texte, details) refuser("rapport", motif, texte, details)
+  nom <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["nom"]])
+  restitue <- texte_moteur(LIVRABLES_CONTROLE[[livrable]][["restitue"]])
   # 1. Classe exacte, et fiche qui est une liste ; un objet qui n'est pas une
   #    liste est décrit aussi par son type (classe « construction » posée sur
   #    un vecteur, par exemple).
-  origine <- formuler(" (objet rendu par construire_table(), ou élément construction du résultat de rejouer_fiche()).")
+  origine <- formuler(" (objet rendu par construire_table(), ou \u00e9l\u00e9ment construction du r\u00e9sultat de rejouer_fiche()).")
   if (!is.list(x))
     refus("rapport_objet_invalide",
-          formuler("Rapport figé : objet de type %s au lieu d'une liste de classe « construction »%s", typeof(x), origine),
+          formuler("%s : objet de type %s au lieu d'une liste de classe \u00ab construction \u00bb%s", nom, typeof(x), origine),
           list(lu = class(x), attendu = "construction"))
   if (!identical(class(x), "construction"))
     refus("rapport_objet_invalide",
-          formuler("Rapport figé : objet de classe « %s » au lieu de « construction »%s",
-                   paste(neutraliser_citation(class(x)), collapse = "/"), origine),
+          formuler("%s : objet de classe \u00ab %s \u00bb au lieu de \u00ab construction \u00bb%s",
+                   nom, paste(neutraliser_citation(class(x)), collapse = "/"), origine),
           list(lu = class(x), attendu = "construction"))
   # Un nom d'encodage « bytes » au premier niveau de l'objet : x[["fiche"]]
   # lèverait une erreur R (#114) ; l'empreinte du résultat n'est pas
@@ -3155,10 +3194,10 @@ controler_rapport <- function(x) {
   noms_bytes_refus <- function(o, chemin, nb) {
     no <- attr(o, "names", exact = TRUE)
     refus("objet_modifie",
-          formuler(paste("Rapport figé : objet modifié après sa construction : empreinte du résultat non recalculable",
-                         "(nom de champ d'encodage « bytes » : champ n° %d de %s, cité %s).",
-                         "Le rapport ne restitue un objet que tel que construire_table() l'a rendu."),
-                   nb[1L], if (nzchar(chemin)) "la fiche" else "l'objet", neutraliser_citation(no[nb[1L]])),
+          formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : empreinte du r\u00e9sultat non recalculable",
+                         "(nom de champ d'encodage \u00ab bytes \u00bb : champ n\u00b0 %d de %s, cit\u00e9 %s).", "%s"),
+                   nom, nb[1L], if (nzchar(chemin)) "la fiche" else "l'objet", neutraliser_citation(no[nb[1L]]),
+                   restitue),
           list(chemin = chemin, lignes = nb, lu = no[nb]))
   }
   # Champs de l'objet lus sans dispatch (lire_champ(), attr() ; #313) : une
@@ -3170,8 +3209,8 @@ controler_rapport <- function(x) {
   if (!is.list(f)) {
     d <- decrire_valeur(f)
     refus("rapport_objet_invalide",
-          formuler("Rapport figé : objet de classe « construction » dont la fiche est %s au lieu d'une liste.",
-                   if (is.null(d)) "absente" else d),
+          formuler("%s : objet de classe \u00ab construction \u00bb dont la fiche est %s au lieu d'une liste.",
+                   nom, if (is.null(d)) "absente" else d),
           list(chemin = "fiche", lu = f, attendu = "list"))
   }
   nb <- noms_bytes(f)
@@ -3188,14 +3227,13 @@ controler_rapport <- function(x) {
     em <- lire_champ(f, "empreintes")
     d <- decrire_valeur(v)
     refus("version_fiche_non_admise",
-          formuler(paste("Rapport figé : version de fiche %s au lieu de %s (seule version admise par ce code) ;",
-                         "objet construit par tablexp %s, empreinte du code %s ; code installé : empreinte %s.",
-                         "Aucune conversion n'est faite : le rapport d'un objet d'une autre version",
-                         "s'écrit avec le code qui l'a construit."),
-                   if (is.null(d)) "absente" else d, decrire_valeur(VERSION_FICHE),
+          formuler(paste("%s : version de fiche %s au lieu de %s (seule version admise par ce code) ;",
+                         "objet construit par tablexp %s, empreinte du code %s ; code install\u00e9 : empreinte %s.",
+                         "Aucune conversion n'est faite : %s"),
+                   nom, if (is.null(d)) "absente" else d, decrire_valeur(VERSION_FICHE),
                    valeur_message(if (is.list(ve)) lire_champ(ve, "tablexp")),
                    valeur_message(if (is.list(em)) lire_champ(em, "code")),
-                   valeur_message(EMPREINTE_CODE)),
+                   valeur_message(EMPREINTE_CODE), texte_moteur(LIVRABLES_CONTROLE[[livrable]][["version"]])),
           list(lu = v, attendu = VERSION_FICHE))
   }
   # 3. Intégrité : empreinte du résultat recalculée égale à celle consignée ;
@@ -3206,23 +3244,21 @@ controler_rapport <- function(x) {
   a <- tryCatch(empreinte_resultat(x), error = function(e) e)
   if (inherits(a, "error"))
     refus("objet_modifie",
-          formuler(paste("Rapport figé : objet modifié après sa construction : empreinte du résultat non recalculable",
+          formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : empreinte du r\u00e9sultat non recalculable",
                          "(%s) ; fiche/empreintes/resultat vaut %s."),
-                   neutraliser_citation(conditionMessage(a)), valeur_message(b)),
+                   nom, neutraliser_citation(conditionMessage(a)), valeur_message(b)),
           list(lu = b, attendu = NA_character_))
   if (!identical(a, b))
     refus("objet_modifie",
-          formuler(paste("Rapport figé : objet modifié après sa construction : empreinte du résultat recalculée %s",
-                         "au lieu de %s (fiche/empreintes/resultat). Le rapport ne restitue un objet que tel que",
-                         "construire_table() l'a rendu."),
-                   a, valeur_message(b)),
+          formuler(paste("%s : objet modifi\u00e9 apr\u00e8s sa construction : empreinte du r\u00e9sultat recalcul\u00e9e %s",
+                         "au lieu de %s (fiche/empreintes/resultat). %s"),
+                   nom, a, valeur_message(b), restitue),
           list(lu = b, attendu = a))
   # 4. Aucun élément hors des sections : rien n'est omis en silence.
   non_prevu <- function(chemin)
     refus("rapport_objet_invalide",
-          formuler(paste("Rapport figé : élément « %s » de l'objet non prévu par les sections de ce rapport ; un objet",
-                         "de cette version de fiche n'en porte pas, et le rapport n'omet aucun élément en silence."),
-                   neutraliser_citation(chemin)),
+          formuler("%s : \u00e9l\u00e9ment \u00ab %s \u00bb de l'objet %s",
+                   nom, neutraliser_citation(chemin), texte_moteur(LIVRABLES_CONTROLE[[livrable]][["sections"]])),
           list(chemin = chemin))
   hors <- setdiff(attr(x, "names", exact = TRUE), c("table", "etapes", "avertissements", "fiche", "execution"))
   if (length(hors)) non_prevu(hors[1L])
@@ -3244,11 +3280,11 @@ controler_rapport <- function(x) {
   # 6. Lignes conservées (copie de l'entrée, hors empreinte et hors forme
   #    canonique) rapprochées de numeros_conserves et des colonnes de rôle, qui
   #    sont dans le périmètre de l'empreinte (#294) : objet_modifie.
-  controler_lignes_conservees(x)
+  controler_lignes_conservees(x, livrable)
   # 7. État de départ de la transition (#479, F479) : fiche/transition_code,
   #    dans le périmètre de l'empreinte du résultat, est un code du catalogue
   #    des transitions ; son etat_de choisit les mentions du rapport.
-  etat_de_rapport(x)
+  etat_de_rapport(x, livrable)
   invisible(TRUE)
 }
 
@@ -3259,16 +3295,17 @@ controler_rapport <- function(x) {
 # Lecture d'une clé de la fiche dans un catalogue du moteur, sans calcul
 # (ADR 0012) ; aucune quantité nouvelle dans l'objet. Colonnes de TRANSITIONS
 # lues par .subset2() : une méthode $ de la session sur data.frame ne change
-# pas la lecture (#313).
-etat_de_rapport <- function(x) {
+# pas la lecture (#313). `livrable` : clé de LIVRABLES_CONTROLE (message).
+etat_de_rapport <- function(x, livrable = "rapport") {
   tc <- lire_chemin(x, c("fiche", "transition_code"))$valeur
   codes <- .subset2(TRANSITIONS, "code")
   i <- if (is.character(tc) && length(tc) == 1L && !is.na(tc)) which(codes == tc) else integer(0)
   if (length(i) != 1L)
     refuser("rapport", "rapport_objet_invalide",
-            formuler(paste("Rapport figé : fiche/transition_code vaut %s au lieu d'un code de transition du catalogue",
-                           "(%s) : l'état de départ, qui choisit les mentions du rapport, n'est pas déterminé."),
-                     valeur_message(tc), liste_guillemets(codes)),
+            formuler(paste("%s : fiche/transition_code vaut %s au lieu d'un code de transition du catalogue",
+                           "(%s) : l'\u00e9tat de d\u00e9part, %s, n'est pas d\u00e9termin\u00e9."),
+                     texte_moteur(LIVRABLES_CONTROLE[[livrable]][["nom"]]), valeur_message(tc), liste_guillemets(codes),
+                     texte_moteur(LIVRABLES_CONTROLE[[livrable]][["mentions"]])),
             list(chemin = "fiche/transition_code", lu = tc, attendu = codes))
   .subset2(TRANSITIONS, "etat_de")[i]
 }
@@ -3736,23 +3773,25 @@ mentions_fermetures_comparaison <- function(r, m) {
   c(paragraphe(m[["comparaison_fermee_r1"]]), lignes)
 }
 
-# Corps de la section table_finale (#430 ; ADR 0020, points 11.2 et 11.3) :
-# table NULL : mention table_finale_absente ; sans zone fermée : mention de la
-# table non fermée ; avec zone fermée : par segment (ligne de
-# table/zone_fermee), mention de zone fermée (A9, ensembles vides compris)
-# puis phrase neutre (H) ; si le drapeau
+# Mentions de la section table_finale (#430 ; ADR 0020, points 11.2 et 11.3 ;
+# ADR 0025, point 2.5 ; #437) : seule fonction qui décide des mentions d'une
+# table finale, pour ses deux rendus. Rend des textes nus (character, marqués
+# UTF-8), nommés par leur clé, dans l'ordre du document : sans zone fermée,
+# table_non_fermee ; avec zone fermée, par segment (ligne de
+# table/zone_fermee), zone_fermee (mention de zone fermée, A9, ensembles vides
+# compris) puis hypothese_zone_fermee (phrase neutre, H) ; si le drapeau
 # fiche/validite_usage/mention_best_estimate_zone_fermee vaut TRUE (#541 ;
-# évalué par fiche_validite_usage(), lu ici sans rien évaluer), mention
-# zone_fermee_best_estimate, une fois pour la section ; sous l'étape marge
-# (table/marge non NULL ; #530), mention table_apres_marge ; puis les racines. La mention des comparaisons
-# « non produites » est retirée par #524 (ADR 0023, point 8.2) : la section
-# etape_comparaison les restitue ou dit « non demandée par le plan ». Valeurs lues dans table/zone_fermee, écrites par l'écrivain
-# (texte_valeurs()), échappées par paragraphe() ; aucun calcul.
-corps_table_finale <- function(x, racines, m) {
+# évalué par fiche_validite_usage(), lu ici sans rien évaluer),
+# zone_fermee_best_estimate, une fois ; sous l'étape marge (table/marge non
+# NULL ; #530), table_apres_marge. corps_table_finale() les balise par
+# paragraphe(), ecrire_table_finale() les écrit en lignes d'en-tête. Valeurs
+# lues dans table/zone_fermee, écrites par l'écrivain (texte_valeurs()) ;
+# aucun calcul. `x` : objet contrôlé dont la table finale n'est pas NULL ;
+# `m` : mentions choisies selon l'état de départ (etat_de_rapport()).
+mentions_table_finale <- function(x, m) {
   tb <- lire_champ(x, "table")
-  if (is.null(tb)) return(paragraphe(m[["table_finale_absente"]]))
   z <- lire_champ(tb, "zone_fermee")
-  mentions <- if (is.null(z)) paragraphe(m[["table_non_fermee"]]) else {
+  mentions <- if (is.null(z)) c(table_non_fermee = m[["table_non_fermee"]]) else {
     cles <- lire_champ(tb, "cles")
     segs <- cles[-1L]
     # Règle de lecture par le nom (ADR 0022, point 4.5, M803) : une colonne
@@ -3781,24 +3820,36 @@ corps_table_finale <- function(x, racines, m) {
       debut_zone <- if (par_sexe) m[["zone_1_par_sexe"]] else m[["zone_1"]]
       debut_hyp <- if (par_sexe) m[["hypothese_1_par_sexe"]] else m[["hypothese_1"]]
       if (par_sexe) libelle <- paste0(libelle, m[["par_sexe_fin"]])
-      c(paragraphe(debut_zone, libelle, m[["zone_2"]], ecrit("age_raccordement", i), m[["zone_a"]],
-                   ecrit("age_fin_table", i), m[["zone_3"]], ecrit("methode", i), m[["zone_4"]], remplaces,
-                   m[["zone_4"]], extrapoles, m[["zone_4"]], m[["zone_fin_1"]], ecrit("age_fin_table", i),
-                   m[["zone_fin_2"]]),
-        paragraphe(debut_hyp, libelle, m[["hypothese_2"]], " ", ecrit("methode", i), m[["hypothese_3"]],
-                   ecrit("age_fin_table", i), m[["hypothese_4"]]))
-    }), use.names = FALSE)
+      c(zone_fermee = paste0(debut_zone, libelle, m[["zone_2"]], ecrit("age_raccordement", i), m[["zone_a"]],
+                             ecrit("age_fin_table", i), m[["zone_3"]], ecrit("methode", i), m[["zone_4"]], remplaces,
+                             m[["zone_4"]], extrapoles, m[["zone_4"]], m[["zone_fin_1"]], ecrit("age_fin_table", i),
+                             m[["zone_fin_2"]]),
+        hypothese_zone_fermee = paste0(debut_hyp, libelle, m[["hypothese_2"]], " ", ecrit("methode", i),
+                                       m[["hypothese_3"]], ecrit("age_fin_table", i), m[["hypothese_4"]]))
+    }))
   }
   # Zone fermée sous un usage best estimate (#541 ; ADR 0020, point 11.3 ;
   # B8 (a), M965) : mention fixe, choisie par lecture du drapeau de la fiche,
   # après les mentions de zone fermée (phrase neutre comprise) et avant
   # table_apres_marge.
   drapeau_be <- lire_chemin(x, c("fiche", "validite_usage", "mention_best_estimate_zone_fermee"))$valeur
-  best_estimate <- if (isTRUE(drapeau_be)) paragraphe(m[["zone_fermee_best_estimate"]])
   # Table après marge (#530 ; ADR 0024, point 10.2) : mention fixe, choisie
   # par lecture de table/marge (non NULL), après les mentions de zone fermée.
-  apres_marge <- if (!is.null(lire_champ(tb, "marge"))) paragraphe(m[["table_apres_marge"]])
-  c(mentions, best_estimate, apres_marge, lignes_racines(x, racines, m))
+  c(mentions,
+    if (isTRUE(drapeau_be)) c(zone_fermee_best_estimate = m[["zone_fermee_best_estimate"]]),
+    if (!is.null(lire_champ(tb, "marge"))) c(table_apres_marge = m[["table_apres_marge"]]))
+}
+
+# Corps de la section table_finale (#430 ; ADR 0020, points 11.2 et 11.3) :
+# table NULL : mention table_finale_absente ; sinon, les mentions de
+# mentions_table_finale() (ADR 0025, point 2.5), une par paragraphe, puis les
+# racines. La mention des comparaisons « non produites » est retirée par #524
+# (ADR 0023, point 8.2) : la section etape_comparaison les restitue ou dit
+# « non demandée par le plan ». Textes échappés par paragraphe() ; aucun calcul.
+corps_table_finale <- function(x, racines, m) {
+  tb <- lire_champ(x, "table")
+  if (is.null(tb)) return(paragraphe(m[["table_finale_absente"]]))
+  c(vapply(mentions_table_finale(x, m), paragraphe, "", USE.NAMES = FALSE), lignes_racines(x, racines, m))
 }
 
 # Relation de l'étape validation lue dans l'objet : la chaîne si elle est
@@ -3846,4 +3897,306 @@ ecrire_rapport <- function(x) {
               unlist(sections, use.names = FALSE),
               "</body>", "</html>")
   charToRaw(enc2utf8(paste0(lignes, "\n", collapse = "")))
+}
+
+# --- Export de la table finale (ADR 0025 ; #437) ---
+#
+# ecrire_table_finale(x) : octets UTF-8 d'un fichier CSV unique et
+# autoporteur, l'export de la table finale de l'objet `construction` x
+# (E3.5 ; ADR 0025, points 2 à 8, accepté le 16/12/2026, M1011 à M1015).
+# Le package rend des octets, l'appelant écrit le fichier (writeBin ; ADR
+# 0011, point 8.1) ; LF seul, LF final, sans BOM. Le CSV fait foi ; l'xlsx en
+# est une vue écrite hors du package (#571).
+#
+# Forme (ADR 0025, points 5 et 6) :
+#  - en-tête : lignes commençant par « # » ; première ligne « # tablexp
+#    export 1 » (PREMIERE_LIGNE_EXPORT) ; puis les lignes de texte
+#    « # <clé> : <texte> », sans tabulation (textes_export()), N1 en premier ;
+#    puis, en grammaire 1 (texte_objet(), le même écrivain que la fiche),
+#    chaque ligne préfixée de « # », l'objet list(fiche, table, export) :
+#    champs CHAMPS_FICHE_EXPORT de la fiche, dans l'ordre de
+#    ORDRE_CHAMPS_FICHE ; tous les éléments de x$table autres que valeurs,
+#    lus par leurs noms, NULL écrit ; export/colonnes, export/types et
+#    export/lignes, description du corps (point 5.3.1), non un chemin de
+#    l'objet ;
+#  - corps : une ligne de noms de colonnes, puis une ligne par ligne de
+#    x$table$valeurs, dans l'ordre de l'objet, format long (RFC 4180, virgule,
+#    point décimal, LF) ; chaînes entre guillemets, guillemet doublé ; valeurs
+#    par l'écrivain unique ecrire_valeurs(·, "texte", ·) (doubles en %.17g) ;
+#    NA en champ vide, pour tous les types.
+#
+# Règles (ADR 0012, points 2.1 à 2.5, étendus par l'annotation du 16/12/2026) :
+# contrôle d'intégrité de ecrire_rapport() (controler_rapport(x, "export")),
+# puis refus nommés (module rapport) : export_table_absente (x$table NULL),
+# export_chaine_vide (chaîne vide dans le corps), export_caractere_de_controle
+# (LF ou CR dans une chaîne du corps) ; aucun calcul, chaque valeur est lue
+# dans l'objet (x$table et x$fiche seulement, rien sous etapes ni dans
+# execution) ; aucun horodatage ; mentions reprises par référence à leur
+# constante (MENTIONS_RAPPORT_PAR_ETAT_DE, CONVENTIONS_TEXTE), jamais
+# copiées (point 7.1) ; textes propres à l'export dans MENTIONS_EXPORT. Le
+# contrôle statique de la section « Rapport figé » (aucun format, sprintf,
+# as.character, cat...) couvre cette section, qui la suit.
+
+PREMIERE_LIGNE_EXPORT <- "tablexp export 1"
+
+# Champs de la fiche dans l'en-tête de l'export (ADR 0025, point 5.6 ; F (a),
+# M1011) : partition de ORDRE_CHAMPS_FICHE, contrôlée par les tests (un champ
+# dans aucune des deux listes, ou dans les deux, fait échouer le test).
+# Critère (actuary-approfondi) : un champ n'est renvoyé à la fiche que s'il
+# ne décrit ni la table, ni l'identité de la construction, ni ses
+# déclarations. Vingt-cinq champs retenus, trois renvoyés ; un champ retenu
+# est écrit en entier.
+CHAMPS_FICHE_EXPORT <- c(
+  "version_fiche", "versions", "plateforme",
+  "roles", "provenance", "provenance_mention", "empreintes", "tables_reference", "decalages_age",
+  "plan", "validite_usage",
+  "transition_code", "fin_effective", "unite_observation", "recette", "convention", "unite_exposition", "par_annee",
+  "exclusions", "nombre_lignes_exclues",
+  "avertissement_unite", "hypothese_censure",
+  "graine", "graine_mention",
+  "avertissements")
+CHAMPS_FICHE_HORS_EXPORT <- c("hypotheses_recette", "hypotheses_brut", "generateur")
+
+# Mentions de MENTIONS_RAPPORT_PAR_ETAT_DE reprises par l'export dans son
+# en-tête, hors mentions de la table finale (statut des empreintes, M9 de la
+# spécification d'actuary-approfondi du 16/12/2026), dans cet ordre.
+# Chemins que l'empreinte du résultat ne couvre pas, cités par le texte N3 de
+# l'export (controle_integrite), dans l'ordre de CHEMINS_HORS_RESULTAT
+# (execution en tête) : tous sauf fiche/empreintes/resultat, que N3 nomme
+# comme valeur comparée (visa d'actuary-approfondi, C2). Le rapport figé garde
+# sa propre composition (integrite_hors_1, integrite_hors_2), inchangée.
+CHEMINS_HORS_EXPORT <- setdiff(CHEMINS_HORS_RESULTAT, "fiche/empreintes/resultat")
+
+CLES_EMPREINTES_EXPORT <- c("empreinte_algorithme", "empreinte_donnees", "empreinte_fichier", "plateforme")
+
+# Textes propres à l'export (ADR 0025, point 7.6 ; textes N1 à N6,
+# export_doubles et export_corps proposés par actuary-approfondi et repris au
+# mot près ; visa sur le diff de #437) : lecture (N1, complété de la phrase
+# de B (a), M1013), sans_date (N2), code (N4, début ; suivi de l'empreinte du
+# code et de lecture_7_fin, repris par référence), integrite_1 et
+# integrite_2 (N3 révisé au visa, C2, de part et d'autre des chemins de
+# CHEMINS_HORS_EXPORT), etats (N5, dernière phrase du visa, R-a),
+# validite_usage (N6, retouché sous B (a)), doubles (export_doubles), corps
+# (export_corps, « la ligne des colonnes » lue export/types et export/lignes,
+# point 5.3.1 : ajustement de forme visé), chemins_export (lignes de
+# l'en-tête et chemins export/…, point 5.3.1 ; texte du visa, C3) et
+# chaines_entete (libellé de la ligne chaînes de CONVENTIONS_TEXTE, reprise
+# pour les seules lignes d'en-tête ; visé). Aucun texte ne parle du décès : un seul jeu,
+# sans jeux_par_etat_de(). Caractères non ASCII en échappement (incident de
+# 977a21a).
+MENTIONS_EXPORT <- texte_moteur(c(
+  lecture = paste(
+    "Export de la table finale d'une construction de tablexp (E3.5). Les valeurs sont lues dans l'objet",
+    "rendu par construire_table() \u2014 table finale (table/\u2026) et fiche de construction",
+    "(fiche/\u2026) \u2014 et \u00e9crites sans calcul, dans l'ordre de l'objet, sans arrondi de",
+    "pr\u00e9sentation : chaque double est \u00e9crit \u00e0 17 chiffres significatifs (convention des",
+    "doubles). Les chemins cit\u00e9s (table/\u2026, fiche/\u2026, etapes/\u2026) d\u00e9signent cet",
+    "objet. Les \u00e9l\u00e9ments sous etapes/ ne sont pas export\u00e9s, dont le statut des valeurs",
+    "\u00e0 l'\u00e9tat estimee auquel renvoie table/sorties : ils sont restitu\u00e9s par le rapport",
+    "fig\u00e9 de la m\u00eame construction (m\u00eame fiche/empreintes/resultat), dont les sections sont",
+    "cit\u00e9es par leur titre. Les param\u00e8tres d\u00e9clar\u00e9s d'une \u00e9tape figurent aussi",
+    "dans cet export, sous fiche/plan/etapes/<\u00e9tape>."),
+  sans_date = paste(
+    "Cet export ne porte pas de date ; la construction est identifi\u00e9e par ses empreintes",
+    "(fiche/empreintes)."),
+  code = "\u00c9crit par ecrire_table_finale() ; empreinte du code de tablexp qui a \u00e9crit cet export : ",
+  integrite_1 = paste(
+    "Contr\u00f4le d'int\u00e9grit\u00e9 : avant l'\u00e9criture de cet export, l'empreinte du",
+    "r\u00e9sultat a \u00e9t\u00e9 recalcul\u00e9e sur l'objet et trouv\u00e9e \u00e9gale \u00e0",
+    "fiche/empreintes/resultat (exclue du texte empreint\u00e9, puisqu'elle en est l'empreinte). Elle",
+    "porte sur l'objet entier, \u00e9tapes comprises, hors des chemins suivants, que ce contr\u00f4le ne",
+    "couvre donc pas : "),
+  integrite_2 = paste(
+    " ; les lignes de cet en-t\u00eate qui les reproduisent sont lues dans l'objet, sans",
+    "v\u00e9rification de leur origine, leur forme seule \u00e9tant contr\u00f4l\u00e9e. Elle ne peut pas",
+    "\u00eatre recalcul\u00e9e \u00e0 partir du seul export : qui ne d\u00e9tient que ce fichier ne peut",
+    "pas \u00e9tablir que son corps est celui de la construction que l'en-t\u00eate identifie. Comme",
+    "t\u00e9moin d'identit\u00e9 entre deux constructions, elle ne vaut que sur la m\u00eame machine."),
+  etats = paste(
+    "\u00c9tats (colonnes etat et etat_construite). etat : estimee, valeur de la table construite par",
+    "l'\u00e9tape productrice ; remplacee, \u00e2ge de la plage de la table construite, \u00e0 partir de",
+    "l'\u00e2ge de raccordement, qui porte la valeur de la loi de fermeture ; extrapolee, \u00e2ge",
+    "au-del\u00e0 de cette plage, en de\u00e7\u00e0 de \u03c9, valeur d'une forme suppos\u00e9e ;",
+    "fin_de_table, \u00e2ge \u03c9, o\u00f9 q_\u03c9 = 1 par convention d\u00e9clar\u00e9e de l'outil,",
+    "qu'aucun texte ne prescrit. Les \u00e2ges remplacee, extrapolee et fin_de_table forment la zone",
+    "ferm\u00e9e (table/zone_fermee). Sous une table unique construite par l'outil par combinaison des",
+    "tables finales par sexe, l'\u00e9tat est fin_de_table au plus grand \u03c9, sinon le plus",
+    "\u00e9loign\u00e9 de l'observation parmi les sexes qui contribuent \u00e0 l'\u00e2ge (estimee : la",
+    "valeur ne d\u00e9pend que de valeurs estimee des tables finales par sexe ; un sexe \u00e0 son propre",
+    "\u03c9, en de\u00e7\u00e0 du plus grand, compte comme extrapolee). Sous une marge (table/marge non",
+    "NULL), etat dit d'o\u00f9 vient la valeur avant marge. etat_construite : \u00e9tat de l'\u00e2ge",
+    "dans la table construite, tel que l'\u00e9tape productrice le restitue \u2014 sous un lissage,",
+    "observee (\u00e2ge de poids non nul), interpolee (\u00e2ge sans exposition, valeur interpol\u00e9e",
+    "par le lissage) ou qx_arrondi_un (qx ou une borne de son intervalle \u00e9gal \u00e0 1 par arrondi",
+    "en double pr\u00e9cision) ; sous un positionnement, produite, taux_table_nul (taux de la table de",
+    "r\u00e9f\u00e9rence nul, q = 0), taux_table_egal_un (taux de la table de r\u00e9f\u00e9rence",
+    "\u00e9gal \u00e0 1 \u00e0 un \u00e2ge sans exposition, q = 1) ou qx_arrondi_un ; vide au-del\u00e0",
+    "de la plage de la table construite et sous une table unique construite par l'outil par combinaison,",
+    "o\u00f9 l'\u00e9tat du producteur est sans objet."),
+  validite_usage = paste(
+    "Validit\u00e9 et usage (fiche/validite_usage ; E3.8) : date_certification, echeance_validite et",
+    "usage_declare sont d\u00e9clar\u00e9s par l'utilisateur et report\u00e9s tels quels, \u00ab non",
+    "d\u00e9clar\u00e9 \u00bb pour un champ vide ; l'outil n'en contr\u00f4le que la forme (dates, liste",
+    "ferm\u00e9e des usages) et ne les calcule ni ne les d\u00e9duit. mention_l111_7 et",
+    "mention_best_estimate_zone_fermee sont des drapeaux \u00e9valu\u00e9s par l'outil \u00e0 la",
+    "construction, par lecture de l'usage d\u00e9clar\u00e9, des cl\u00e9s de la table et de la",
+    "pr\u00e9sence d'une zone ferm\u00e9e ; ils commandent des mentions reprises ci-dessous et",
+    "port\u00e9es par le rapport fig\u00e9. Une date de certification d\u00e9clar\u00e9e n'atteste aucune",
+    "certification : l'outil ne certifie aucune table."),
+  doubles = paste(
+    "Doubles, en-t\u00eate et corps : 17 chiffres significatifs (forme %.17g de la norme C), arrondis au",
+    "plus proche, \u00e9galit\u00e9 vers le chiffre pair, calcul\u00e9s par tablexp sans la",
+    "biblioth\u00e8que C, sans arrondi de pr\u00e9sentation (0,95 s'\u00e9crit 0.94999999999999996). Un",
+    "lecteur qui rend le double le plus proche de l'\u00e9criture d\u00e9cimale retrouve le double",
+    "\u00e9crit ; R ne garantit pas le plus proche : relecture au bit pr\u00e8s par utils::read.csv()",
+    "constat\u00e9e sous glibc (R 4.3.3), non mesur\u00e9e sous Windows, non garantie ailleurs."),
+  corps = paste(
+    "Corps, apr\u00e8s la derni\u00e8re ligne commen\u00e7ant par # : CSV (RFC 4180), s\u00e9parateur",
+    "virgule, s\u00e9parateur d\u00e9cimal point, fins de ligne LF ; une ligne de noms de colonnes, puis",
+    "une ligne par ligne de table/valeurs, dans l'ordre de l'objet, les tables \u00e9tant",
+    "identifi\u00e9es par les colonnes que nomme table/cles. Cha\u00eenes entre guillemets droits,",
+    "guillemet int\u00e9rieur doubl\u00e9, sans autre \u00e9chappement ; une cha\u00eene vide n'est",
+    "jamais \u00e9crite. Valeur manquante (NA) : champ vide, pour tous les types ; \"NA\" est une",
+    "cha\u00eene. Doubles sans guillemets, jetons NaN, Inf, -Inf ; entiers en d\u00e9cimal ; logiques",
+    "TRUE, FALSE ; dates AAAA-MM-JJ. Lecture de r\u00e9f\u00e9rence : utils::read.csv(fichier,",
+    "comment.char = \"#\", quote = \"\\\"\", na.strings = \"\", colClasses = <types de export/types,",
+    "double lu numeric, factor lu character>, check.names = FALSE, encoding = \"UTF-8\", strip.white =",
+    "FALSE, fill = FALSE), le nombre de lignes lues compar\u00e9 \u00e0 export/lignes."),
+  chemins_export = paste(
+    "Lignes de l'en-t\u00eate : la premi\u00e8re (tablexp export 1) donne la version de la forme de",
+    "l'export ; une ligne sans tabulation est une ligne de texte, \u00ab # <cl\u00e9> : <texte> \u00bb ;",
+    "une ligne qui porte une tabulation est, apr\u00e8s le pr\u00e9fixe \u00ab # \u00bb, une ligne de la",
+    "grammaire ci-dessus, sous l'un des chemins fiche/\u2026, table/\u2026 ou export/\u2026. Les chemins",
+    "export/\u2026 ne d\u00e9signent pas un \u00e9l\u00e9ment de l'objet rendu par construire_table() :",
+    "ils d\u00e9crivent le corps de ce fichier \u2014 export/colonnes, noms des colonnes de",
+    "table/valeurs, dans l'ordre ; export/types, type de chacune (double, integer, logical, character,",
+    "Date, ou factor, \u00e9crit par ses libell\u00e9s) ; export/lignes, nombre de lignes de valeurs,",
+    "ligne des noms de colonnes non comprise."),
+  chaines_entete = "cha\u00eenes (lignes d'en-t\u00eate)"))
+
+# Valeurs d'une colonne v du corps (chemin : rôle des refus), en champs CSV :
+# type canonique de l'écrivain et un champ par valeur (character). Toute
+# valeur passe par l'écrivain unique (ecrire_valeurs(·, "texte", ·)), qui
+# contrôle aussi le codage des chaînes (motifs d'octets_chaines()) ; double,
+# integer, logical et Date : son écriture, le jeton NA devenant un champ vide
+# (seule écriture « NA » de ces types ; NaN, Inf, -Inf gardent leur jeton) ;
+# character et factor (libellés) : la chaîne convertie en UTF-8 comme par
+# l'écrivain, entre guillemets droits, guillemet intérieur doublé (RFC 4180),
+# NA en champ vide ; une chaîne vide est refusée (export_chaine_vide), un LF
+# ou un CR aussi (export_caractere_de_controle) : aucune modalité n'est
+# réécrite (ADR 0025, point 6.6).
+champs_csv <- function(v, chemin) {
+  w <- ecrire_valeurs(v, "texte", chemin)
+  if (!(w$type %in% c("character", "factor"))) {
+    o <- w$octets
+    s <- if (length(o)) strsplit(rawToChar(o[-length(o)]), "\n", fixed = TRUE)[[1L]] else character(0)
+    s[s == "NA"] <- ""
+    return(list(type = w$type, champs = s))
+  }
+  s <- vers_utf8_locale(if (identical(w$type, "factor")) levels(v)[unclass(v)] else v)
+  vide <- which(!is.na(s) & !nzchar(s))
+  if (length(vide))
+    refuser("rapport", "export_chaine_vide",
+            formuler(paste("Export de la table finale : cha\u00eene vide dans %s (ligne %d de table/valeurs) ; le",
+                           "lecteur de r\u00e9f\u00e9rence la relirait comme une valeur manquante (NA). L'export ne",
+                           "r\u00e9\u00e9crit aucune valeur de l'objet."),
+                     neutraliser_citation(chemin), vide[1L]),
+            list(chemin = chemin, lignes = vide))
+  fin <- which(grepl("\n", s, fixed = TRUE) | grepl("\r", s, fixed = TRUE))
+  if (length(fin))
+    refuser("rapport", "export_caractere_de_controle",
+            formuler(paste("Export de la table finale : fin de ligne (LF ou CR) dans une cha\u00eene de %s (ligne %d de",
+                           "table/valeurs) ; elle romprait la r\u00e8gle d'une ligne par enregistrement du corps, et un",
+                           "CR n'est pas relu \u00e0 l'identique par le lecteur de r\u00e9f\u00e9rence. L'export ne",
+                           "r\u00e9\u00e9crit aucune valeur de l'objet."),
+                     neutraliser_citation(chemin), fin[1L]),
+            list(chemin = chemin, lignes = fin))
+  list(type = w$type, champs = ifelse(is.na(s), "", paste0("\"", gsub("\"", "\"\"", s, fixed = TRUE), "\"")))
+}
+
+# Lignes de texte de l'en-tête de l'export de l'objet x (contrôlé, table
+# finale non NULL), nommées par leur clé, dans l'ordre (ADR 0025, points 5.3,
+# 7 et 7.6 ; B (a), M1013) : N1, N2, N4, N3 ; statut des empreintes
+# (CLES_EMPREINTES_EXPORT) ; conventions de CONVENTIONS_TEXTE sauf doubles,
+# la ligne chaînes sous le libellé chaines_entete ; export_doubles,
+# export_corps, chemins export/… ; N5 ; N6 ; mentions de la table finale
+# (mentions_table_finale() : table non fermée ou zone fermée par ligne,
+# zone_fermee_best_estimate sous son drapeau, table_apres_marge) ;
+# marge_usage si table/marge n'est pas NULL ; validite_usage_l111_7 si le
+# drapeau fiche/validite_usage/mention_l111_7 vaut TRUE ; table_unique_mention_b
+# et table_unique_rappel_b sous la voie B, lue dans le plan
+# (fiche/plan/etapes/table_unique) par le prédicat voie_population_regroupee()
+# du module fermeture (point 1.2.1). N1 précède toute mention, N6 précède M3
+# et M7 ; aucune mention n'est tronquée. Lectures et choix, aucun calcul.
+# `m` : mentions choisies selon l'état de départ (etat_de_rapport()).
+textes_export <- function(x, m) {
+  e <- MENTIONS_EXPORT
+  conventions <- CONVENTIONS_TEXTE[names(CONVENTIONS_TEXTE) != "doubles"]
+  libelles <- names(conventions)
+  libelles[libelles == "cha\u00eenes"] <- e[["chaines_entete"]]
+  names(conventions) <- libelles
+  tb <- lire_champ(x, "table")
+  drapeau_l111 <- lire_chemin(x, c("fiche", "validite_usage", "mention_l111_7"))$valeur
+  voie_b <- voie_population_regroupee(lire_chemin(x, c("fiche", "plan", "etapes", "table_unique"))$valeur)
+  c(lecture = e[["lecture"]], sans_date = e[["sans_date"]],
+    code = paste0(e[["code"]], texte_valeurs(EMPREINTE_CODE, "EMPREINTE_CODE")$texte, m[["lecture_7_fin"]]),
+    controle_integrite = paste0(e[["integrite_1"]],
+                               paste(CHEMINS_HORS_EXPORT, collapse = ", "),
+                               e[["integrite_2"]]),
+    m[CLES_EMPREINTES_EXPORT],
+    conventions,
+    doubles = e[["doubles"]], corps = e[["corps"]], export = e[["chemins_export"]],
+    etats = e[["etats"]], validite_usage = e[["validite_usage"]],
+    mentions_table_finale(x, m),
+    if (!is.null(lire_champ(tb, "marge"))) c(marge_usage = m[["marge_usage"]]),
+    if (isTRUE(drapeau_l111)) c(validite_usage_l111_7 = m[["validite_usage_l111_7"]]),
+    if (voie_b) m[c("table_unique_mention_b", "table_unique_rappel_b")])
+}
+
+# Export de la table finale de l'objet `construction` x (ADR 0025) : contrôles
+# (controler_rapport(x, "export"), puis table finale présente), puis octets
+# UTF-8 du fichier CSV, LF seul, LF final, sans BOM. Aucune option : l'export
+# a une forme. L'appelant écrit le fichier
+# (writeBin(ecrire_table_finale(x), "table.csv")). Mentions : élément de
+# MENTIONS_RAPPORT_PAR_ETAT_DE de l'état de départ de la transition de x, le
+# même que celui du rapport figé.
+ecrire_table_finale <- function(x) {
+  controler_rapport(x, "export")
+  tb <- lire_champ(x, "table")
+  if (is.null(tb))
+    refuser("rapport", "export_table_absente",
+            formuler(paste("Export de la table finale : table finale absente (table vaut NULL) : le plan ne contient",
+                           "aucune \u00e9tape productrice (lissage ou positionnement) ; rien n'est export\u00e9. Le rapport",
+                           "fig\u00e9 de l'objet (ecrire_rapport()) restitue la construction.")),
+            list(chemin = "table"))
+  m <- selon_etat_de(MENTIONS_RAPPORT_PAR_ETAT_DE, etat_de_rapport(x, "export"))
+  # Corps, colonne par colonne (refus éventuels avant toute écriture).
+  v <- lire_champ(tb, "valeurs")
+  noms <- attr(v, "names", exact = TRUE)
+  colonnes <- lapply(seq_along(noms), function(i) champs_csv(.subset2(v, i), joindre_chemin("table/valeurs", noms[i])))
+  entetes <- champs_csv(noms, "table/valeurs/@colonnes")$champs
+  # Objet de l'en-tête en grammaire 1 : champs retenus de la fiche (ordre de
+  # ORDRE_CHAMPS_FICHE), éléments de x$table hors valeurs (ordre de l'objet,
+  # NULL compris), description du corps.
+  f <- lire_champ(x, "fiche")
+  nf <- attr(f, "names", exact = TRUE)
+  nt <- attr(tb, "names", exact = TRUE)
+  objet <- list(fiche = f[intersect(intersect(ORDRE_CHAMPS_FICHE, CHAMPS_FICHE_EXPORT), nf)],
+                table = tb[nt != "valeurs"],
+                export = list(colonnes = noms,
+                              types = vapply(colonnes, function(k) k$type, ""),
+                              lignes = .row_names_info(v, 2L)))
+  textes <- textes_export(x, m)
+  o <- texte_objet(objet, PREMIERE_LIGNE_EXPORT, textes)
+  # Préfixe « # » de la première ligne et des lignes de la grammaire 1 (les
+  # lignes de texte le portent déjà) ; aucune ligne ne contient de LF
+  # (échappé par l'écrivain).
+  lf <- which(o == as.raw(0x0a))
+  debut <- c(1L, lf[-length(lf)] + 1L)
+  prefixe <- seq_along(lf) == 1L | seq_along(lf) > 1L + length(textes)
+  entete <- unlist(lapply(seq_along(lf), function(i) c(if (prefixe[i]) charToRaw("# "), o[debut[i]:lf[i]])),
+                   use.names = FALSE)
+  lignes <- c(paste(entetes, collapse = ","),
+              if (length(colonnes)) do.call(paste, c(lapply(colonnes, function(k) k$champs), sep = ",")))
+  c(entete, charToRaw(enc2utf8(paste0(lignes, "\n", collapse = ""))))
 }
