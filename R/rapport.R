@@ -3957,9 +3957,6 @@ CHAMPS_FICHE_EXPORT <- c(
   "avertissements")
 CHAMPS_FICHE_HORS_EXPORT <- c("hypotheses_recette", "hypotheses_brut", "generateur")
 
-# Mentions de MENTIONS_RAPPORT_PAR_ETAT_DE reprises par l'export dans son
-# en-tête, hors mentions de la table finale (statut des empreintes, M9 de la
-# spécification d'actuary-approfondi du 16/12/2026), dans cet ordre.
 # Chemins que l'empreinte du résultat ne couvre pas, cités par le texte N3 de
 # l'export (controle_integrite), dans l'ordre de CHEMINS_HORS_RESULTAT
 # (execution en tête) : tous sauf fiche/empreintes/resultat, que N3 nomme
@@ -3967,6 +3964,13 @@ CHAMPS_FICHE_HORS_EXPORT <- c("hypotheses_recette", "hypotheses_brut", "generate
 # sa propre composition (integrite_hors_1, integrite_hors_2), inchangée.
 CHEMINS_HORS_EXPORT <- setdiff(CHEMINS_HORS_RESULTAT, "fiche/empreintes/resultat")
 
+# Clés des mentions de MENTIONS_RAPPORT_PAR_ETAT_DE (celles de `m`, choisies
+# selon l'état de départ) que textes_export() reprend telles quelles dans
+# l'en-tête de l'export, après la ligne de contrôle d'intégrité : statut des
+# empreintes (algorithme, données, fichier) puis mention de plateforme, dans cet
+# ordre. Hors mentions de la table finale (M9 de la spécification
+# d'actuary-approfondi du 16/12/2026), qui viennent plus loin ; la clé
+# empreinte_resultat_code n'y figure pas.
 CLES_EMPREINTES_EXPORT <- c("empreinte_algorithme", "empreinte_donnees", "empreinte_fichier", "plateforme")
 
 # Textes propres à l'export (ADR 0025, point 7.6 ; textes N1 à N6,
