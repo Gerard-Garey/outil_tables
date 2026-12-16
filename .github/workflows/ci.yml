@@ -68,6 +68,12 @@ jobs:
       # (docs/agents/handoff.md, « Sortir du brouillon », étape 3), non lancé ici.
       - name: Témoins du contrôle du bilan du journal
         run: bash .claude/outils/controle_bilan_journal_temoins.sh
+      # Issue #585 : témoins de .claude/outils/controle_escalades.sh (#582).
+      # Même forme que l'étape précédente (gh factice, réponses simulées,
+      # python3 de l'exécuteur). Le contrôle lui-même reste un contrôle de
+      # session (docs/agents/handoff.md, « Sortir du brouillon », étape 3).
+      - name: Témoins du contrôle des lignes d'escalade
+        run: bash .claude/outils/controle_escalades_temoins.sh
       - name: Aucun fichier sensible versionné
         run: |
           set -euo pipefail
