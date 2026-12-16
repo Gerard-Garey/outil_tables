@@ -2,7 +2,8 @@
 #  tests/unitaires/test_export.R : export de la table finale,
 #  ecrire_table_finale() (issue #437 ; E3.5 ; ADR 0025, accepté le 16/12/2026,
 #  M1011 à M1015, tests T1 à T12 du point 14 ; #577 : mention de la voie A,
-#  troisième annotation du 16/12/2026, (b))
+#  troisième annotation du 16/12/2026, (b) ; #581 : lignes sans_date et
+#  validite_usage, export d'une construction à transition contrat)
 #
 #  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
 #  - valeur calculée à la main : forme des octets (première ligne, préfixes,
@@ -26,7 +27,10 @@
 #  (table/marge) ; trois constructions à modalité vide, à LF et à CR
 #  (refusées par l'export, acceptées par construire_table()) ; une
 #  construction sans étape productrice ; une construction de voie A en q_x à la
-#  pondération 0,5 (plan de R21 modifié, #577).
+#  pondération 0,5 (plan de R21 modifié, #577) ; une construction à transition
+#  contrat (en_cours -> rachat, unité contrat), plan de R5 avec l'étape lissage
+#  de R15 (#581 : aucun plan de référence à table finale n'a un état de départ
+#  contrat, R5 et R12 n'ont pas d'étape productrice).
 # -----------------------------------------------------------------------------
 
 refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
@@ -145,11 +149,23 @@ OA <- ecrire_table_finale(XA)
 FA <- file.path(DOSSIER, "adverses.csv")
 writeBin(OA, FA)
 
+# Construction à transition contrat (#581) : plan de R5 (en_cours -> rachat,
+# unité contrat, aucune étape productrice parmi les références) avec l'étape
+# lissage de R15 (Whittaker-Henderson quadratique, 20-90) : fixture, non
+# référence. Fichier nommé contrat.csv : repris par le sous-processus de T1.
+P5 <- PLANS$R5
+plan_contrat <- P5$plan
+plan_contrat$etapes$lissage <- P15$plan$etapes$lissage
+XR <- construire(P5, plan = plan_contrat, tables = NULL)
+OR <- ecrire_table_finale(XR)
+FR <- file.path(DOSSIER, "contrat.csv")
+writeBin(OR, FR)
+
 # --- T1 : aller-retour (AR1 à AR4), sous les deux locales ---------------------
 
 verifier("T1 AR1-AR3 (identit\u00e9 exacte), session des tests : chaque export relu par le lecteur de r\u00e9f\u00e9rence redonne x$table$valeurs (identical(), attributs compris ; qx et intensite, jeton Inf compris ; autant de Inf que de qx \u00e9gaux \u00e0 1) et son nombre de lignes \u00e9gal \u00e0 export/lignes ; l'en-t\u00eate relu par lire_texte() redonne l'objet list(fiche, table, export)",
          ecarts_ou_vrai(c(unlist(lapply(names(X), function(id) ecarts_aller_retour(id, X[[id]], FICHIERS[[id]]))),
-                          ecarts_aller_retour("adverses", XA, FA))))
+                          ecarts_aller_retour("adverses", XA, FA), ecarts_aller_retour("contrat", XR, FR))))
 
 verifier("T1 AR4 (valeur calcul\u00e9e \u00e0 la main) : octets bruts, UTF-8 valide, ni BOM ni CR, LF final, premi\u00e8re ligne \u00ab # tablexp export 1 \u00bb", {
   e <- character(0)
@@ -175,7 +191,7 @@ verifier("T1 AR4 (identit\u00e9 exacte) : deux rendus du m\u00eame objet, et un 
 
 # Sous-processus sous LC_ALL=C et LC_ALL=C.UTF-8 : relecture (AR1 à AR3) et
 # octets réécrits depuis les objets (AR4, locale).
-saveRDS(c(X, list(adverses = XA)), file.path(DOSSIER, "objets.rds"))
+saveRDS(c(X, list(adverses = XA, contrat = XR)), file.path(DOSSIER, "objets.rds"))
 SCRIPT <- tempfile(fileext = ".R")
 writeLines(c("library(tablexp, lib.loc = Sys.getenv(\"TABLEXP_BIBLIOTHEQUE\"))", LECTEUR,
              "dossier <- commandArgs(TRUE)[1L]",
@@ -190,7 +206,7 @@ writeLines(c("library(tablexp, lib.loc = Sys.getenv(\"TABLEXP_BIBLIOTHEQUE\"))",
              "cat('ECARTS', length(e), paste(e, collapse = ' ; '), '\\n')"), SCRIPT)
 for (loc in c("C", "C.UTF-8")) {
   r <- executer_rscript(SCRIPT, shQuote(DOSSIER), env = paste0("LC_ALL=", loc))
-  verifier(sprintf("T1 AR1-AR4 (identit\u00e9 exacte), sous-processus LC_ALL=%s : relecture identical() du corps et de l'en-t\u00eate, octets r\u00e9\u00e9crits identiques, pour %d constructions et celle \u00e0 modalit\u00e9s adverses", loc, length(X)), {
+  verifier(sprintf("T1 AR1-AR4 (identit\u00e9 exacte), sous-processus LC_ALL=%s : relecture identical() du corps et de l'en-t\u00eate, octets r\u00e9\u00e9crits identiques, pour %d constructions, celle \u00e0 modalit\u00e9s adverses et celle \u00e0 transition contrat", loc, length(X)), {
     l <- trimws(sub("^LOCALE ", "", grep("^LOCALE ", r$sortie, value = TRUE)))
     ec <- trimws(sub("^ECARTS ", "", grep("^ECARTS ", r$sortie, value = TRUE)))
     if (r$statut == 0L && identical(l, loc) && identical(ec, "0")) TRUE
@@ -686,6 +702,173 @@ verifier("T12 (valeur calcul\u00e9e \u00e0 la main) : chaque \u00e9tat de ETATS_
   manquants <- c(tablexp:::ETATS_TABLE_LISSEE, tablexp:::ETATS_TABLE_POSITIONNEE)
   manquants <- manquants[!vapply(manquants, function(k) grepl(k, n5, fixed = TRUE), NA)]
   if (length(manquants)) paste("absents :", paste(manquants, collapse = ", ")) else TRUE
+})
+
+# --- #581 : lignes sans_date et validite_usage ; construction à transition contrat ---
+
+# Écarts d'une ligne de texte de clé `cle` dans les lignes de texte `t` d'un
+# export : présente une seule fois, de texte identical() à `attendu` (élément
+# de MENTIONS_EXPORT dont elle provient).
+ecarts_ligne_constante <- function(t, cle, attendu) {
+  k <- sub(" : .*$", "", t)
+  v <- substring(t, nchar(k) + 4L)
+  n <- sum(k == cle)
+  if (n != 1L) return(sprintf("ligne %s pr\u00e9sente %d fois", cle, n))
+  if (!identical(v[k == cle], unname(attendu))) return(sprintf("ligne %s diff\u00e9rente de sa constante", cle))
+  character(0)
+}
+# Lignes de texte de l'export de `o` (octets d'un export) dont
+# les lignes de texte de clé `cle` (« # <cle> : … ») sont remplacées par
+# f(ligne) : relues par lire_export() sur un fichier écrit à cet effet.
+muter_export <- function(o, cle, f) {
+  l <- strsplit(texte_de(o), "\n", fixed = TRUE)[[1L]]
+  i <- which(startsWith(l, paste0("# ", cle, " : ")))
+  u <- if (length(i) == 1L) c(l[seq_len(i - 1L)], f(l[i]), l[-seq_len(i)]) else l
+  fichier <- tempfile(fileext = ".csv")
+  writeBin(charToRaw(enc2utf8(paste0(paste(u, collapse = "\n"), "\n"))), fichier)
+  r <- lire_export(fichier)$textes
+  unlink(fichier)
+  r
+}
+
+LIGNES_581 <- c("sans_date", "validite_usage")
+verifier("T12 (identit\u00e9 exacte ; #581) : les lignes de texte sans_date et validite_usage figurent chacune une seule fois dans l'en-t\u00eate de chaque export (constructions de r\u00e9f\u00e9rence \u00e0 table finale, modalit\u00e9s adverses, voie A en q_x, transition contrat), leur texte identical() \u00e0 l'\u00e9l\u00e9ment de MENTIONS_EXPORT de m\u00eame nom ; sans_date est la deuxi\u00e8me ligne de texte", {
+  me <- tablexp:::MENTIONS_EXPORT
+  e <- character(0)
+  lus <- c(LUS, list(adverses = lire_export(FA), voie_a_qx = lire_export(FQ), contrat = lire_export(FR)))
+  for (id in names(lus)) {
+    t <- lus[[id]]$textes
+    for (cle in LIGNES_581) {
+      r <- ecarts_ligne_constante(t, cle, me[[cle]])
+      if (length(r)) e <- c(e, paste(id, ":", r))
+    }
+    if (!identical(sub(" : .*$", "", t[2L]), "sans_date")) e <- c(e, paste(id, ": sans_date pas en deuxi\u00e8me ligne de texte"))
+  }
+  ecarts_ou_vrai(e)
+})
+
+verifier("T12 (valeur calcul\u00e9e \u00e0 la main ; #581) : t\u00e9moins en \u00e9chec du contr\u00f4le des lignes sans_date et validite_usage, sur l'export de R15 r\u00e9\u00e9crit puis relu par lire_export() : pour chacune, ligne retir\u00e9e, dupliqu\u00e9e, texte alt\u00e9r\u00e9 (un caract\u00e8re de moins), texte de l'autre ligne sous sa cl\u00e9 ; \u00e9tat de r\u00e9f\u00e9rence conforme", {
+  me <- tablexp:::MENTIONS_EXPORT
+  r <- list()
+  for (cle in LIGNES_581) {
+    attendu <- me[[cle]]
+    autre <- me[[setdiff(LIGNES_581, cle)]]
+    if (length(ecarts_ligne_constante(muter_export(O$R15, cle, identity), cle, attendu))) { r[[cle]] <- "\u00e9tat de r\u00e9f\u00e9rence non conforme"; next }
+    mutations <- list(retiree = function(l) character(0), dupliquee = function(l) c(l, l),
+                      alteree = function(l) substr(l, 1L, nchar(l) - 1L),
+                      croisee = function(l) paste0("# ", cle, " : ", autre))
+    for (m in names(mutations))
+      r[[paste(cle, m)]] <- if (length(ecarts_ligne_constante(muter_export(O$R15, cle, mutations[[m]]), cle, attendu))) TRUE
+                            else "mutation non d\u00e9tect\u00e9e"
+  }
+  tous(r)
+})
+
+# Constat (non testé) : aucune des constructions de référence à table finale
+# n'a l'état de départ contrat (relevé au codage de #581) ; si une référence
+# contrat est ajoutée, la fixture XR devient redondante.
+# Mentions choisies pour la construction à transition contrat (état de départ
+# de fiche/transition_code, etat_de_rapport()), sans réécrire le choix.
+ETAT_R <- tablexp:::etat_de_rapport(XR)
+MENTIONS_R <- tablexp:::selon_etat_de(tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE, ETAT_R)
+LU_R <- lire_export(FR)
+
+verifier("T12 (valeur calcul\u00e9e \u00e0 la main ; #581) : la construction de la fixture est \u00e0 transition contrat : fiche/transition_code vaut en_cours_rachete, etat_de_rapport() vaut contrat, table finale non NULL de transition en_cours_rachete, plan sans \u00e9tape de fermeture ni de marge",
+         tous(list(code = identical(XR$fiche$transition_code, "en_cours_rachete"), etat = identical(ETAT_R, "contrat"),
+                   table = !is.null(XR$table) && identical(unique(XR$table$valeurs$transition), "en_cours_rachete"),
+                   etapes = identical(names(XR$fiche$plan$etapes), c("donnees", "exposition", "brut", "lissage")))))
+
+verifier("T12 (identit\u00e9 exacte ; #581) : export de la construction \u00e0 transition contrat : toute ligne de texte dont la cl\u00e9 est une mention du jeu de l'\u00e9tat contrat (MENTIONS_RAPPORT_PAR_ETAT_DE) est identical() \u00e0 l'\u00e9l\u00e9ment de ce jeu et figure, \u00e9chapp\u00e9e, dans ecrire_rapport() du m\u00eame objet ; ligne code compos\u00e9e de lecture_7_fin ; conventions \u00e9gales \u00e0 CONVENTIONS_TEXTE (sauf doubles) ; lignes doubles, corps, export et etats \u00e9gales \u00e0 MENTIONS_EXPORT, dans l'ordre", {
+  e <- character(0)
+  me <- tablexp:::MENTIONS_EXPORT
+  conv <- tablexp:::CONVENTIONS_TEXTE
+  t <- LU_R$textes
+  k <- sub(" : .*$", "", t)
+  v <- substring(t, nchar(k) + 4L)
+  rapport <- texte_de(ecrire_rapport(XR))
+  for (i in seq_along(t)) if (k[i] %in% names(MENTIONS_R)) {
+    if (!identical(v[i], MENTIONS_R[[k[i]]])) e <- c(e, paste(k[i], ": texte diff\u00e9rent de la constante"))
+    if (!grepl(html(v[i]), rapport, fixed = TRUE)) e <- c(e, paste(k[i], ": absent du rapport"))
+  }
+  n_conv <- setdiff(names(conv), "doubles")
+  libelles <- ifelse(n_conv == "cha\u00eenes", me[["chaines_entete"]], n_conv)
+  if (!identical(unname(v[match(libelles, k)]), unname(conv[n_conv]))) e <- c(e, "conventions")
+  if (!identical(v[k == "code"], paste0(me[["code"]], "\"", tablexp:::EMPREINTE_CODE, "\"", MENTIONS_R[["lecture_7_fin"]]))) e <- c(e, "ligne code")
+  lignes <- c(doubles = "doubles", corps = "corps", export = "chemins_export", etats = "etats")
+  for (cle in names(lignes)) e <- c(e, ecarts_ligne_constante(t, cle, me[[lignes[[cle]]]]))
+  if (!identical(match(names(lignes), k), sort(match(names(lignes), k)))) e <- c(e, "ordre doubles, corps, export, etats")
+  ecarts_ou_vrai(e)
+})
+
+verifier("T12 (valeur calcul\u00e9e \u00e0 la main ; #581) : export de la construction \u00e0 transition contrat : mentions attendues (table_non_fermee ; ni zone_fermee, ni marge, ni L111-7, ni voie de table unique), aucune ligne de texte ne parle du d\u00e9c\u00e8s ni de la mortalit\u00e9 ; corps : colonnes transition, sexe, age, qx, intensite, etat, etat_construite, transition \u00e9gale \u00e0 en_cours_rachete sur toutes les lignes, aucun qx \u00e9gal \u00e0 1 ; une mention alt\u00e9r\u00e9e (table_non_fermee, un caract\u00e8re de moins) est d\u00e9tect\u00e9e par la comparaison \u00e0 la constante", {
+  t <- LU_R$textes
+  k <- sub(" : .*$", "", t)
+  v <- LU_R$valeurs
+  interdits <- enc2utf8(c("d\u00e9c\u00e8s", "mortalit\u00e9"))
+  parle_du_deces <- vapply(interdits, function(w) any(grepl(w, enc2utf8(t), fixed = TRUE, useBytes = TRUE, ignore.case = FALSE)), NA)
+  alteree <- muter_export(OR, "table_non_fermee", function(l) substr(l, 1L, nchar(l) - 1L))
+  tous(list(
+    mentions = identical(sort(intersect(k, names(ATTENDUES))), "table_non_fermee"),
+    sans_deces = if (any(parle_du_deces)) paste("lignes de texte avec :", paste(interdits[parle_du_deces], collapse = ", ")) else TRUE,
+    colonnes = identical(names(v), c("transition", "sexe", "age", "qx", "intensite", "etat", "etat_construite")),
+    transition = all(v$transition == "en_cours_rachete") && !any(v$qx == 1),
+    temoin = if (length(ecarts_ligne_constante(alteree, "table_non_fermee", MENTIONS_R[["table_non_fermee"]]))) TRUE else "mutation non d\u00e9tect\u00e9e"))
+})
+
+# Sélection du jeu de mentions par l'état de départ (#581 ; avis d'actuary) :
+# l'export garde la sélection (ecrire_table_finale() lit
+# selon_etat_de(MENTIONS_RAPPORT_PAR_ETAT_DE, etat_de_rapport(x, "export"))),
+# mais aucun texte qu'il écrit ne diffère aujourd'hui entre les jeux tete et
+# contrat. Forcer le jeu tete dans ecrire_table_finale() est donc un mutant
+# équivalent (mesuré au codage de #581 : aucun échec) : aucun test ne le
+# « détecte ». Les deux tests suivants gardent cette équivalence. Un échec de
+# (b), ou de (a) sur « clés divergentes écrites », veut dire qu'un texte de
+# l'export dépend désormais de l'état de départ : il faut alors remplacer le
+# test (b) par un test qui discrimine le jeu contrat, non mettre une
+# référence à jour. Un échec de (a) sur « clé inconnue » signale une ligne
+# nouvelle de l'export : l'ajouter à HORS_JEU_581 si elle n'est la clé
+# d'aucun jeu de mentions.
+J581 <- tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE
+JEU_TETE <- tablexp:::selon_etat_de(J581, "tete")
+JEU_CONTRAT <- tablexp:::selon_etat_de(J581, "contrat")
+CONSTRUCTIONS_581 <- c(X, list(adverses = XA, voie_a_qx = XQ, contrat = XR))
+LUS_581 <- c(LUS, list(adverses = lire_export(FA), voie_a_qx = lire_export(FQ), contrat = LU_R))
+# Lignes de l'en-tête dont la clé n'est pas une clé d'un jeu de mentions : N1 à
+# N4, conventions (libellé de la ligne chaînes compris), doubles, corps, export,
+# etats, validite_usage, et les lignes composées de mentions_table_finale().
+HORS_JEU_581 <- local({
+  conv <- setdiff(names(tablexp:::CONVENTIONS_TEXTE), "doubles")
+  c("lecture", "sans_date", "code", "controle_integrite",
+    ifelse(conv == "cha\u00eenes", tablexp:::MENTIONS_EXPORT[["chaines_entete"]], conv),
+    "doubles", "corps", "export", "etats", "validite_usage", "zone_fermee", "hypothese_zone_fermee")
+})
+
+verifier("T12 (identit\u00e9 exacte ; #581 ; a) : disjonction des jeux de mentions : les cl\u00e9s qui diff\u00e8rent entre les jeux tete et contrat de MENTIONS_RAPPORT_PAR_ETAT_DE (calcul\u00e9es \u00e0 l'ex\u00e9cution) ne sont la cl\u00e9 d'aucune ligne de texte d'aucun export (r\u00e9f\u00e9rences \u00e0 table finale, modalit\u00e9s adverses, voie A en q_x, transition contrat) ; au pr\u00e9alable, chaque ligne porte le nom de sa cl\u00e9 de mention et son texte est identical() \u00e0 l'\u00e9l\u00e9ment du jeu de son \u00e9tat de d\u00e9part, ou sa cl\u00e9 est celle d'une ligne propre \u00e0 l'export ou compos\u00e9e par mentions_table_finale() (zone_fermee, hypothese_zone_fermee ; leur composition est couverte par (b)). Un \u00e9chec sur \u00ab cl\u00e9s divergentes \u00e9crites \u00bb (comme un \u00e9chec de (b)) signifie qu'un texte de l'export d\u00e9pend d\u00e9sormais de l'\u00e9tat de d\u00e9part : remplacer (b) par un test qui discrimine le jeu contrat, ne pas mettre une r\u00e9f\u00e9rence \u00e0 jour ; un \u00e9chec sur \u00ab cl\u00e9 inconnue \u00bb signale une ligne nouvelle de l'export : l'ajouter \u00e0 HORS_JEU_581 si elle n'est la cl\u00e9 d'aucun jeu", {
+  differentes <- names(JEU_TETE)[!mapply(identical, JEU_TETE, JEU_CONTRAT[names(JEU_TETE)])]
+  e <- character(0)
+  if (!identical(names(JEU_TETE), names(JEU_CONTRAT))) e <- c(e, "les deux jeux n'ont pas les m\u00eames cl\u00e9s")
+  for (id in names(CONSTRUCTIONS_581)) {
+    t <- LUS_581[[id]]$textes
+    k <- sub(" : .*$", "", t)
+    v <- substring(t, nchar(k) + 4L)
+    m <- tablexp:::selon_etat_de(J581, tablexp:::etat_de_rapport(CONSTRUCTIONS_581[[id]]))
+    for (i in seq_along(t)) {
+      if (k[i] %in% names(m)) {
+        if (!identical(v[i], m[[k[i]]])) e <- c(e, sprintf("%s : ligne %s diff\u00e9rente de l'\u00e9l\u00e9ment de m\u00eame cl\u00e9", id, k[i]))
+      } else if (!(k[i] %in% HORS_JEU_581)) e <- c(e, sprintf("%s : ligne %s de cl\u00e9 inconnue", id, k[i]))
+    }
+    if (length(c_ <- intersect(differentes, k))) e <- c(e, sprintf("%s : cl\u00e9s divergentes \u00e9crites : %s", id, paste(c_, collapse = ", ")))
+  }
+  if (length(c_ <- intersect(differentes, HORS_JEU_581))) e <- c(e, paste("cl\u00e9s divergentes parmi les lignes propres :", paste(c_, collapse = ", ")))
+  ecarts_ou_vrai(e)
+})
+
+verifier("T12 (identit\u00e9 exacte ; #581 ; b) : fil-pi\u00e8ge : textes_export() rend les m\u00eames lignes avec le jeu tete et avec le jeu contrat de MENTIONS_RAPPORT_PAR_ETAT_DE, pour la construction \u00e0 transition contrat et pour chaque autre construction du fichier (compos\u00e9es de la zone ferm\u00e9e comprises). L'\u00e9chec de (a) ou de (b) signifie qu'un texte de l'export d\u00e9pend d\u00e9sormais de l'\u00e9tat de d\u00e9part : remplacer (b) par un test qui discrimine le jeu contrat, ne pas mettre une r\u00e9f\u00e9rence \u00e0 jour", {
+  e <- character(0)
+  for (id in names(CONSTRUCTIONS_581))
+    if (!identical(tablexp:::textes_export(CONSTRUCTIONS_581[[id]], JEU_TETE), tablexp:::textes_export(CONSTRUCTIONS_581[[id]], JEU_CONTRAT)))
+      e <- c(e, paste(id, ": lignes de l'export diff\u00e9rentes entre les jeux tete et contrat"))
+  ecarts_ou_vrai(e)
 })
 
 verifier("Q8 (ii) (valeur calcul\u00e9e \u00e0 la main) : ecrire_rapport() r\u00e9ussit sur chaque objet dont l'export r\u00e9ussit (constructions de r\u00e9f\u00e9rence \u00e0 table finale et construction \u00e0 modalit\u00e9s adverses)",
