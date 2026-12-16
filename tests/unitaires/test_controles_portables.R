@@ -279,9 +279,9 @@ for (script_ in c("locale_c.R", "locale_latin1.R")) {
   file.copy(file.path(CONTROLES_, c(script_, "orchestration_locale.R")), file.path(d_, "controles"))
   writeLines('installer <- function(...) "FAUX"', file.path(d_, "orchestration_locale.R"))
   lanceur_ <- file.path(d_, "lanceur.R")
-  writeLines(c("setwd(tempdir())  # hors du dépôt : pas de repli sur tests/controles du répertoire courant",
-               sprintf('e <- new.env(); for (x in parse(file.path(dirname(gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)), "controles", "%s"), encoding = "UTF-8")) eval(x, e)', script_),
-               'cat("installer:", names(formals(e$installer)), "\n")'), lanceur_)
+  writeLines(enc2utf8(c("setwd(tempdir())  # hors du dépôt : pas de repli sur tests/controles du répertoire courant",
+                           sprintf('e <- new.env(); for (x in parse(file.path(dirname(gsub("~+~", " ", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)), fixed = TRUE)), "controles", "%s"), encoding = "UTF-8")) eval(x, e)', script_),
+                           'cat("installer:", names(formals(e$installer)), "\n")')), lanceur_, useBytes = TRUE)
   r_ <- executer_rscript(lanceur_)
   verifier(sprintf("%s : homonyme à côté du script lanceur non chargé (installer à env, pas « FAUX »)", script_),
            identical(r_$statut, 0L) && any(r_$sortie == "installer: racine lib env "))
@@ -481,10 +481,11 @@ for (script_ in c("ecriture_doubles.R", "ecriture_doubles_texte.R")) {
   debut_ <- grep("^for \\(e_ in parse\\(", l_); fin_ <- grep("^rm\\(e_\\)", l_)
   d_ <- tempfile("homonyme_py_"); dir.create(file.path(d_, "controles"), recursive = TRUE)
   file.copy(file.path(CONTROLES_, "orchestration_locale.R"), file.path(d_, "controles"))
-  writeLines("# contrôle factice", file.path(d_, "controles", script_))
+  writeLines(enc2utf8("# contrôle factice"), file.path(d_, "controles", script_), useBytes = TRUE)
   writeLines('trouver_python <- function(...) "FAUX"', file.path(d_, "orchestration_locale.R"))
   lanceur_ <- file.path(d_, "lanceur.R")
-  writeLines(c("setwd(tempdir())", l_[debut_:fin_], 'cat("trouver_python:", names(formals(trouver_python)), "\n")'), lanceur_)
+  writeLines(enc2utf8(c("setwd(tempdir())", l_[debut_:fin_], 'cat("trouver_python:", names(formals(trouver_python)), "\n")')),
+             lanceur_, useBytes = TRUE)
   verifier(sprintf("%s : bloc de chargement unique (une seule fois dans le fichier)", script_),
            length(debut_) == 1L && length(fin_) == 1L && fin_ > debut_)
   r_ <- executer_rscript(lanceur_)

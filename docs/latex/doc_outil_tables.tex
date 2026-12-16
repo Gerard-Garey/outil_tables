@@ -102,7 +102,16 @@
 % (tests/concordance_doc_moteur.R ; docs/latex/CONVENTIONS.md, section 3.2) :
 % #1 = nom du catalogue (exports, fonctions-<fichier>, roles, recettes...),
 % non imprime ; #2 = nom tel qu'il s'ecrit dans le code, compose comme \code.
-\newcommand{\catalogue}[2]{\code{#2}}
+% Coupure au rendu (issues #552 et #519 ; decision M992) : dans #2, et la
+% seulement, \_ compose le souligne de la fonte (\textunderscore), puis admet
+% une coupure de ligne (\allowbreak) ; le ressort 0pt plus 1fil place avant
+% la coupure laisse en fer a gauche la ligne coupee (pas d'Underfull), et
+% son oppose, place apres, est supprime en debut de ligne si la coupure a
+% lieu, et annule le premier sinon. Ni caractere ajoute, ni cesure
+% (\allowbreak est une penalite), ni marque dans la source : le motif du
+% controle 4 et le controle 6 de tests/concordance_doc_moteur.R sont
+% inchanges.
+\newcommand{\catalogue}[2]{{\def\_{\textunderscore\hspace{0pt plus 1fil}\allowbreak\hspace{0pt plus -1fil}}\code{#2}}}
 
 % Encadre de citation d'un texte qui fait foi : filet vertical bleu en marge.
 \newcommand{\reglement}[2]{%
@@ -4632,6 +4641,37 @@ appliquées aux références d'avant redonnent exactement les nouvelles,
 fichiers commités que par l'en-tête, non recopiés. Les deux transitions sont closes dans le même
 commit, leurs contrôles propres retirés de la batterie, et
 \code{TRANSITIONS\_EN\_COURS} est vide.
+\textbf{Étape~(R) de la branche des suites des textes de la marge}
+(issue~\#557). La transition \code{\#557} (R18 à~R21, R25 et R26~;
+lignes de statut des colonnes \code{etat\_superieure} et
+\code{etat\_inferieure} de \code{ordre\_segments} pour les natures
+\code{finale} et \code{unique}, section~\ref{sec:coherence-regularite}),
+ouverte au commit du moteur (\code{526eef7}), ayant été déclarée, ces six
+références ont été \textbf{régénérées} le 15/12/2026 (exécution
+49601866447 du workflow, mode \code{regeneration}, plans R18 à~R21, R25
+et R26, calcul sur \code{526eef7}, commit \code{a498b8c}), sur la
+plateforme de référence (\code{rocker/r-ver} 4.3.3, BLAS et LAPACK de
+référence~3.10.0, un thread), fichiers repris sans modification de
+l'artefact (\code{MD5SUMS} vérifié), avec le visa
+d'\code{actuary-approfondi}~; aucune table finale, aucun verdict, aucune
+valeur de table homologuée embarquée ne change, et aucun visa du
+mainteneur n'était requis. Écarts~: lignes ajoutées à
+\code{etapes/coherence\_regularite/parametres/statuts} seules, deux dans
+R18, R19, R20 et R25 (13, 13, 13 et 16 lignes), quatre dans R21 et R26
+(21 et 24 lignes), aucune autre position modifiée, et l'en-tête
+(empreintes de la fiche et provenance de l'exécution~: \code{commit},
+\code{execution}, \code{adresse}, \code{date}, processeur et
+\code{GITHUB\_SHA} de la plateforme consignée, et, dans R21, R25 et R26,
+le drapeau \code{avx512f}, passé de «~oui~» à «~non~», le processeur de
+la machine d'exécution ayant changé)~; aucune valeur \code{double} ne change (contrôle
+d'\code{audit}~: les transitions appliquées aux références d'avant
+redonnent exactement les nouvelles, \emph{rapporté} par le commit)~; les
+21 autres plans ne diffèrent des fichiers commités que par l'en-tête,
+non recopiés. La transition est close dans le même commit, ses contrôles
+propres retirés de la batterie, et \code{TRANSITIONS\_EN\_COURS} est
+vide~; l'invariant de R25 et R26 relativement à R18 et R21 est comparé
+aussi hors des statuts «~avant marge~» des deux colonnes d'état (F1 et
+U1, ramenés à F0 et U0).
 
 \begin{encadre}
 \small
@@ -5687,24 +5727,35 @@ code d'usage (\code{best\_estimate}, \code{tarification},
 \code{R/donnees.R}, qui porte la liste fermée \code{USAGES\_DECLARES} et
 les prédicats \code{usage\_comprend\_best\_estimate()} et
 \code{usage\_comprend\_tarification()} que les modules appellent
-(section~\ref{sec:fiche}~; section~\ref{sec:marge})~: fichiers lus par
+(section~\ref{sec:fiche}~; section~\ref{sec:marge})~: la liste des
+codes est lue dans \code{R/donnees.R}, jamais recopiée dans le script
+(issue~\#558)~: affectation de premier niveau de \code{USAGES\_DECLARES}
+(en \code{<-} ou en \code{=}), unique, dont la valeur est un appel de
+\code{c()} à chaînes constantes, sinon écart (liste introuvable, en
+double ou non littérale)~; fichiers lus par
 \code{parse()}, en UTF-8 quelle que soit la locale, sans charger
 \code{tablexp}~; seules les chaînes constantes du code sont relevées
 (jamais un commentaire), en guillemets doubles, simples ou chaîne brute, et
-l'une d'elles est un écart si sa valeur est exactement l'un des trois
-codes~; aucune exception~; un dossier où aucun fichier n'est lu est un
-écart. \textbf{Limites}, écrites dans l'en-tête du script~: un code
+l'une d'elles est un écart si sa valeur est exactement l'un des codes
+lus (trois sur le code de cette version)~; aucune exception~; un dossier
+où aucun fichier n'est lu est un écart. \textbf{Limites}, écrites dans l'en-tête du script~: un code
 construit à l'exécution, lu dans une variable ou une constante, écrit
 comme nom d'argument ou d'élément (\code{switch(u, best\_estimate = 1)},
 \code{c(tarification = \ldots)}), une chaîne qui contient un code parmi
 d'autres (dont l'identifiant d'avertissement
 \code{marge\_usage\_}\allowbreak\code{best\_estimate}, qui n'est pas un
-code d'usage) et les fichiers hors de \code{R/} lui échappent. Appelé
+code d'usage) et les fichiers hors de \code{R/} lui échappent~;
+\code{USAGES\_DECLARES} affectée en \code{->}, en \code{<{}<-} ou par
+\code{assign()} n'est pas lue (écart~: liste introuvable). Appelé
 par la batterie unitaire (\code{test\_controles\_depot\_code.R}), avec
 témoins (littéral de chacun des trois codes et de chaque forme de
 chaîne, témoin positif, contrôle vide, dossier absent, fichier qui ne
-s'analyse pas, locale~C)~; pas d'étape propre de la CI & ADR 0024,
-point~6.2~; issues~\#530 et~\#554 \\
+s'analyse pas, locale~C, sortie sur \code{R/} identique sous
+\code{LC\_ALL=C} et \code{LC\_ALL=C.UTF-8}~; code ajouté à la liste et
+écrit hors de \code{R/donnees.R}, relevé~; liste affectée en \code{=},
+lue~; liste introuvable, faute de fichier ou d'affectation de premier
+niveau, en double ou non littérale, quatre échecs nommés)~; pas d'étape
+propre de la CI & ADR 0024, point~6.2~; issues~\#530, \#554 et~\#558 \\
 \code{table\_unique\_}\newline\code{construite.R} & règle~A2~: dans
 \code{R/}, tout texte restitué qui désigne la table unique rendue la
 nomme «~table unique construite par l'outil~»
@@ -5712,20 +5763,57 @@ nomme «~table unique construite par l'outil~»
 restitués~»)~: fichiers lus par \code{parse()}, en UTF-8 quelle que
 soit la locale, sans charger \code{tablexp}~; chaînes constantes du code
 évaluées (jamais un commentaire) et regroupées par appel, les morceaux
-d'un \code{paste()} joints par une espace, ceux d'un \code{paste0()}
-sans séparateur, de sorte qu'un texte coupé entre deux chaînes est lu
-entier~; espaces insécables U+00A0 et U+202F lues comme des espaces~;
-est une occurrence «~table unique~», «~tables uniques~» ou «~table(s)
-unique(s)~», en toute casse, sauf suivie de «~construite(s) par
-l'outil~», de «~2024~» ou de «~pour tous~» (lettre de l'article
-A132-18-1)~; hors champ, écartées mécaniquement (décision M983)~: les
-chaînes placées sous un appel à \code{refuser()}, \code{stop()} ou
-\code{hors}, auxiliaire local des invariants, à toute profondeur, ou à
-un relais de \code{refuser()} déclaré au script (\code{refus\_plan},
-auxiliaire local de \code{valider\_plan()}), et celles de \code{PARAMETRES\_ETAPES}~;
-garde des relais~: un relais appelé doit être défini comme une fonction
-dont le corps est un appel de \code{refuser()} (corps nu ou dernière
-instruction d'un bloc), sinon écart~; exceptions motivées dans
+d'un \code{paste()} joints par la valeur de son argument \code{sep}, une
+espace par défaut, ceux d'un \code{paste0()} sans séparateur, un argument
+nommé autre que \code{sep}, \code{collapse} et \code{recycle0} étant un
+morceau, comme dans R (issue~\#558), de sorte qu'un texte coupé entre deux
+chaînes est lu entier~; espaces insécables U+00A0 et U+202F lues comme des
+espaces~; est une occurrence «~table unique~», «~tables uniques~» ou
+«~table(s) unique(s)~», en toute casse, entre deux frontières de mot (ni
+lettre, accents compris, ni chiffre, ni souligné, de part et d'autre,
+sous \code{LC\_ALL=C} comme sous \code{C.UTF-8}~: «~portable unique~»,
+«~étable unique~» ne sont pas relevées~; issue~\#558), sauf suivie de
+«~construite(s) par l'outil~», de «~2024~» (Table unique 2024) ou de
+«~pour tous les assurés~», lettre de l'article A132-18-1 (JO
+n\textsuperscript{o}~276 du 22/11/2024, texte~17, p.~1~; avis de
+\code{regulatory}, issue~\#558), forme accentuée seule, en toute casse
+(graphie sans accent «~assures~» relevée~; décision du mainteneur du
+15/12/2026), chacune suivie d'une frontière de mot («~l'outillage~»,
+«~20245~» relevés~; «~2024-bis~» admis, le tiret n'étant pas une
+lettre)~; hors champ, écartées mécaniquement (décision M983)~: les
+chaînes placées, à toute profondeur, sous un appel à \code{refuser()} ou
+\code{stop()} (préfixe \code{base::} admis), à \code{hors} qui se résout
+sur un auxiliaire d'erreur de programmation (auxiliaires locaux des
+invariants de \code{controler\_table\_finale()} et de
+\code{controler\_table\_apres\_marge()}), ou à un relais de
+\code{refuser()} déclaré au script (\code{refus\_plan}, auxiliaire local
+de \code{valider\_plan()}), et celles de l'affectation de premier niveau,
+en \code{<-} ou en \code{=}, de \code{PARAMETRES\_ETAPES}~; garde
+(issue~\#558)~: est un auxiliaire de refus (relais, \code{hors}) une
+fonction dont le corps est un seul appel, nu ou seul dans un bloc
+\code{\{ \}}, de \code{refuser()} (relais), de \code{stop()} ou de
+\code{refuser()} (\code{hors})~; une fonction appelée qui n'est pas un
+symbole (fonction entre parenthèses ou rendue par un appel) n'en fait pas
+un, et n'arrête pas le contrôle~; un relais appelé doit être défini en
+auxiliaire de refus à chacune de ses définitions, sinon écart~; un appel
+à \code{hors} se résout par la portée lexicale~: liaisons de \code{hors}
+(affectation en \code{<-} ou en \code{=}, de toute valeur, ou argument
+formel) de la fonction englobante la plus proche qui en contient, sinon
+du premier niveau de tout le dossier~; dans la portée immédiate de
+l'appel (la fonction qui le contient), seules comptent les liaisons qui
+le précèdent dans l'ordre du source (ligne, colonne), sauf si l'appel est
+dans une boucle (\code{for}, \code{while}, \code{repeat}) de cette
+portée, où elles comptent toutes (une liaison postérieure est atteinte à
+l'itération suivante), et sauf les arguments formels, toujours liés
+(valeur par défaut évaluée paresseusement)~; dans les portées
+englobantes, toutes les liaisons comptent (une fonction imbriquée
+s'exécute quand elle est appelée, non où elle est écrite)~; ses chaînes ne sont écartées que
+si ces liaisons existent et sont toutes des définitions d'auxiliaires de
+refus, de sorte qu'une liaison locale qui n'est pas une expression de
+fonction (\code{hors <- identity}) ou un argument formel \code{hors}
+masque le \code{hors} garde englobant~; sinon elles sont lues (le
+\code{hors} local de \code{R/validation.R}, fonction de probabilité,
+n'écarte rien)~; exceptions motivées dans
 \code{table\_unique\_admises.csv} (fichier, fonction, extrait, classe,
 motif, décision~: six lignes, une désignation de la configuration du
 plan, le renvoi à la règle de l'article A132-18, la mention de la
@@ -5734,18 +5822,56 @@ variable avant d'être transmis à \code{refuser()}, M983)~; une exception
 sans occurrence couverte, en double, ou sans extrait, motif ou décision
 est un écart, de même qu'un dossier où aucun fichier n'est lu. \textbf{Limites},
 écrites dans l'en-tête du script~: un texte construit à l'exécution à
-partir de variables ou réparti entre deux appels imbriqués, un message de
-refus formé hors de l'appel à \code{refuser()} (il entre au CSV), une
+partir de variables ou réparti entre deux appels imbriqués, un
+\code{paste()} dont l'argument \code{sep} n'est pas une chaîne constante
+(morceaux joints par une espace), un message de refus formé hors de
+l'appel à \code{refuser()} ou transmis par un auxiliaire absent du script
+(il entre au CSV), un relais déclaré qui n'est plus appelé (non signalé,
+il n'écarte rien), une affectation écrite en \code{->}, en \code{<{}<-} ou
+par \code{assign()} (lue ni comme une définition de \code{hors}, ni
+comme celle d'un relais, ni comme celle de \code{PARAMETRES\_ETAPES}~:
+R lexe \code{<{}<-} comme \code{<-}, et seul le texte \code{<-} est lu,
+avec \code{=}), une variable de boucle \code{for}
+(\code{hors in \ldots}, non lue comme une liaison de \code{hors}), une
 exception dont l'extrait contient une espace insécable, et les fichiers
-hors de \code{R/} lui échappent~; deux chaînes voisines d'un même appel
+hors de \code{R/} lui échappent~; une liaison de \code{hors} écrite dans
+une branche qui peut ne pas s'exécuter (\code{if (c) hors <- \ldots})
+compte comme si elle s'exécutait, et, dans une boucle ou depuis une
+fonction imbriquée, quand aucune liaison ne précède l'appel dans le
+source, les liaisons postérieures de la portée comptent et l'appel n'est
+jamais résolu plus haut, alors qu'au premier tour (ou à un appel de la
+fonction imbriquée fait avant la liaison) R le résout sur le premier
+niveau (faux négatifs~: une chaîne sous un tel appel est écartée~; le
+second, relevé à la revue finale de la branche, fait l'objet de
+l'issue~\#563)~; un texte qui appellerait la table
+rendue «~table unique pour tous les assurés~» resterait exempté, cette
+lettre, celle de l'article A132-18-1, n'étant pas distinctive (avis de
+\code{regulatory}, issue~\#558)~; deux chaînes voisines d'un même appel
 sans lien sont concaténées (faux positif possible). Appelé par la
 batterie unitaire (\code{test\_controles\_depot\_code.R}), avec témoins
 (dix formes mutées, dont le pluriel, la casse, les deux espaces
 insécables et la coupure dans \code{paste()} et \code{paste0()}, sous
-les deux valeurs de \code{GITHUB\_ACTIONS}~; témoin positif~; garde des
-relais~; exceptions~; contrôle vide, dossier absent, fichier qui ne
+les deux valeurs de \code{GITHUB\_ACTIONS}~; témoin positif~; sortie sur
+\code{R/} identique sous \code{LC\_ALL=C} et \code{LC\_ALL=C.UTF-8}~;
+garde des relais, cinq définitions refusées et une admise~; fonctions
+appelées qui ne sont pas des symboles~; garde de \code{hors}, six
+résolutions relevées, dont la portée la plus proche, un témoin positif
+et deux masquages~; affectation en \code{<{}<-}, trois cas
+(\code{hors}, \code{PARAMETRES\_ETAPES}, relais \code{refus\_plan}),
+non lus comme des définitions~; ordre du source, six résolutions
+relevées (liaison garde postérieure à l'appel, sur une autre ligne et sur
+la même ligne~; fonction imbriquée~; boucles \code{for} et
+\code{while}~; argument formel déclaré après la valeur par défaut qui
+appelle \code{hors}) et un témoin positif, trois appels écartés (liaison
+garde qui précède sur la même ligne, dans la fonction englobante, dans
+une boucle)~; séparateur de \code{paste()}, trois cas relevés et
+un admis~; affectation de premier niveau en \code{=}, trois cas~;
+frontière de mot à gauche, sous \code{LC\_ALL=C} et \code{C.UTF-8}, et
+ponctuation~; exemptions, huit cas, trois admis et cinq relevés, sous
+les deux locales~; composition des statuts de l'issue~\#557, trois
+cas~; exceptions~; contrôle vide, dossier absent, fichier qui ne
 s'analyse pas, locale~C)~; pas d'étape propre de la CI & ADR 0022,
-point~4.1~; M982, M983~; issue~\#549 \\
+point~4.1~; M982, M983~; issues~\#549 et~\#558 \\
 \code{decodage\_chemin\_}\newline\code{script.R} & tout chemin de script
 lu dans l'argument \code{-{}-file=} de \code{Rscript} est décodé de
 \code{\textasciitilde{}+\textasciitilde{}}~: le lanceur de R y remplace
@@ -29625,9 +29751,11 @@ $u = 2^{-53}$, plus l'erreur de construction~; C3 sur une table de
 référence~: choix de l'outil, non prescrit par II.3~; C4, descriptif,
 sans loi ni seuil~; C5, résultat exact à $g$ fixé, arithmétique
 flottante. Nature \code{finale} (\code{STATUTS\_FINALE\_COHERENCE},
-quatre lignes)~: état de l'âge recopié de \code{x\$table}~; différences
+six lignes)~: état de l'âge recopié de \code{x\$table}~; différences
 premières non croissantes attendues par la forme en zone fermée~; ordre
-déclaré aux âges communs aux deux segments~; régularité non évaluée~;
+déclaré aux âges communs aux deux segments~; états des deux segments
+comparés, colonnes \code{etat\_superieure} et \code{etat\_inferieure} de
+\code{ordre\_segments} (texte F0, ci-dessous)~; régularité non évaluée~;
 aucun verdict. Sous une table unique, le statut de la colonne \code{etat}
 de la nature \code{finale} est remplacé par
 \code{STATUT\_ETAT\_FINALE\_PAR\_SEXE}~: état de l'âge dans la table
@@ -29647,8 +29775,8 @@ recopié de cette table, \code{x\$table} étant la table après marge~; la
 marge ne change que \code{qx} et \code{intensite}, et la colonne
 \code{etat} est identique dans les deux tables~; \code{NA} sur les lignes
 des natures \code{construite} et \code{reference}. Nature
-\code{unique} (\code{STATUTS\_UNIQUE\_COHERENCE}, six lignes, textes (h2)
-et (h3), ADR 0022, point~15.3)~: état de l'âge recopié de \code{x\$table}
+\code{unique} (\code{STATUTS\_UNIQUE\_COHERENCE}, huit lignes, textes (h2)
+et (h3), ADR 0022, point~15.3, et texte U0, ci-dessous)~: état de l'âge recopié de \code{x\$table}
 (\code{fin\_de\_table} au plus grand $\omega$, sinon l'état le plus
 éloigné de l'observation parmi les sexes qui contribuent à l'âge~;
 \code{estimee}~: la valeur ne dépend que de valeurs à l'état
@@ -29662,17 +29790,83 @@ de la loi de fermeture et, en $l_x$, la variation de la part implicite
 des hommes et la fin de table du sexe dont $\omega$ est le plus petit~;
 $\omega$ distincts (décroissance possible de $q^U$ après le plus petit
 $\omega$)~; ordre sur \code{segment} évalué par choix de l'outil, ordre
-sur \code{sexe} sans objet~; $S_z$ non évalué~; aucun verdict. Sous
+sur \code{sexe} sans objet~; états des deux segments comparés (texte
+U0, ci-dessous)~; $S_z$ non évalué~; aucun verdict. Sous
 l'étape \code{marge}, le statut de la colonne \code{etat} de la nature
 \code{unique} est remplacé par \code{STATUT\_ETAT\_UNIQUE\_AVANT\_MARGE}
 (texte T3, issue~\#550, décision M984)~: même texte, l'état étant lu dans
 la table unique construite par l'outil avant marge, recopié de cette
 table, \code{x\$table} étant la table après marge, à colonne \code{etat}
-identique. Les colonnes \code{etat\_superieure} et
-\code{etat\_inferieure} des lignes de nature \code{unique} de
-\code{ordre\_segments} n'ont pas de ligne de statut propre (décision
-M980~; issue~\#557, ouverte), non plus que celles de nature
-\code{finale} (question posée par la même issue).
+identique.
+
+\medskip
+{\sloppy\noindent
+\textbf{Statuts des colonnes \code{etat\_superieure} et
+\code{etat\_inferieure} des natures \code{finale} et \code{unique}}
+(issue~\#557, ouverte sur la décision M980, qui n'étendait pas
+l'issue~\#550 à ces colonnes~; textes F0, F1, F2, U0 et U1 de la
+spécification d'\code{actuary-approfondi}, étape~(0') de la branche,
+visés~; étendue aux deux natures, décision M991). Jusqu'à cette issue,
+ces colonnes n'avaient pas de ligne de statut propre. Chacune des deux natures porte deux
+lignes de statut sur \code{ordre\_segments}, \code{etat\_superieure} puis
+\code{etat\_inferieure}, placées juste après sa ligne
+\code{inegalite\_verifiee}~; ce sont des lignes \textbf{statiques},
+présentes dès que la nature est évaluée, y compris quand l'ordre est
+déclaré sur \code{sexe} et que la nature \code{unique} n'a aucune ligne
+de \code{ordre\_segments} (constaté sur R21~: ligne de synthèse
+\code{sans\_objet}, deux lignes de statut de nature \code{unique}).
+Chaque texte est un vecteur de deux chaînes, la seconde ne différant de
+la première que par «~inferieure~» à la place de «~superieure~»~; on cite
+ci-dessous la première, entière, telle que la restitue le moteur. Texte
+de base de la nature \code{finale}, \code{STATUT\_ORDRE\_FINALE}
+(F0)~: «~état de l'âge (estimee, remplacee, extrapolee, fin\_de\_table)
+dans la table finale (x\$table), pour le segment de la modalité de la
+colonne superieure, lu âge par âge dans sa colonne etat~; NA sur les
+lignes des natures construite et reference~». Sous une table unique,
+avec ou sans l'étape \code{marge}, \code{STATUT\_ORDRE\_FINALE\_PAR\_SEXE}
+(F2)~: «~état de l'âge (estimee, remplacee, extrapolee, fin\_de\_table)
+dans la table finale du sexe, pour le segment de la modalité de la
+colonne superieure, lu âge par âge dans la colonne etat des tables
+finales par sexe (recalculées depuis les étapes)~; NA sur les lignes des
+natures construite et reference~». Sous l'étape \code{marge}, hors
+table unique, \code{STATUT\_ORDRE\_FINALE\_AVANT\_MARGE} (F1)~: «~état
+de l'âge (estimee, remplacee, extrapolee, fin\_de\_table) dans la table
+finale avant marge, pour le segment de la modalité de la colonne
+superieure, lu âge par âge dans sa colonne etat (x\$table est la table
+après marge~; la marge ne change que qx et intensite, la colonne etat
+est identique dans les deux tables)~; NA sur les lignes des natures
+construite et reference~». Texte de base de la nature \code{unique},
+\code{STATUT\_ORDRE\_UNIQUE} (U0)~: «~état de l'âge (estimee, remplacee,
+extrapolee, fin\_de\_table) dans la table unique construite par l'outil
+(x\$table), pour le segment de la modalité de la colonne superieure, lu
+âge par âge dans sa colonne etat (règle de l'état~: statut de la
+colonne etat de nature unique, table ages)~; lignes présentes seulement
+pour un ordre déclaré sur la variable segment (ordre déclaré sur
+sexe~: ligne de synthèse sans\_objet, aucune ligne)~; NA sur les lignes
+des natures construite et reference~». Sous l'étape \code{marge},
+\code{STATUT\_ORDRE\_UNIQUE\_AVANT\_MARGE} (U1)~: «~état de l'âge
+(estimee, remplacee, extrapolee, fin\_de\_table) dans la table unique
+construite par l'outil avant marge, pour le segment de la modalité de la
+colonne superieure, lu âge par âge dans sa colonne etat (x\$table est la
+table après marge~; la marge ne change que qx et intensite, la colonne
+etat est identique dans les deux tables~; règle de l'état~: statut de la
+colonne etat de nature unique, table ages)~; lignes présentes seulement
+pour un ordre déclaré sur la variable segment (ordre déclaré sur
+sexe~: ligne de synthèse sans\_objet, aucune ligne)~; NA sur les lignes
+des natures construite et reference~». Les «~lignes présentes
+seulement…~» de U0 et U1 sont les lignes de \code{ordre\_segments}, non
+les lignes de statut. \emph{Règle de choix}, la même que pour le statut
+de la colonne \code{etat} (issue~\#550)~: pour la nature \code{finale},
+F2 sous une table unique, avec ou sans marge (les tables finales par
+sexe ne sont pas touchées par la marge), sinon F1 sous la marge, sinon
+F0~; pour la nature \code{unique}, U1 sous la marge, sinon U0. Sur les
+références, la nature \code{finale} porte F0 dans R18 à~R20, F1 dans
+R25 et F2 dans R21 et R26~; la nature \code{unique} porte U0 dans R21 et
+U1 dans R26 (lignes 11-12 et 19-20 de
+\code{etapes/coherence\_regularite/parametres/statuts}).\par}
+
+\medskip
+\noindent
 \emph{Écarts aux textes (h2) proposés} (ADR 0022, point~15.3, textes non
 visés par l'acceptation~; visa d'\code{actuary} au commit de
 l'issue~\#492)~: pour la nature \code{finale}, (h2) disait «~NA sur les
@@ -31977,14 +32171,19 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{NOM\_TABLE\_FINALE\_PAR\_SEXE} & constante & --- & variante du nom précédent sous une table unique par combinaison, choisie par la présence de l'argument \code{unique}~: les tables finales par sexe, \code{x\$table} étant la table unique construite par l'outil (texte (h1), ADR 0022, point~15.3~; issue~\#492~; «~construite par l'outil~» ajouté par l'issue~\#549, règle~A2) \\
 \catalogue{fonctions-validation}{STATUT\_ETAT\_FINALE\_PAR\_SEXE} & constante & --- & variante du statut de la colonne \code{etat} de la nature \code{finale} sous une table unique~: état de la table finale du sexe, \code{NA} sur les natures construite et de référence, état de la table unique construite par l'outil sur les lignes de nature \code{unique} (texte (h2) amendé, section~\ref{sec:coherence-regularite}~; issue~\#492~; texte T2, issue~\#550)~; gardée sous l'étape \code{marge} \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_UNIQUE} & constante & --- & nom restitué de la table de nature \code{unique}~: la table unique construite par l'outil (\code{x\$table}), combinaison des tables finales par sexe (texte (h1)~; issue~\#492) \\
-\catalogue{fonctions-validation}{STATUTS\_UNIQUE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: six statuts propres à la nature \code{unique} (état, croissance, différences croissantes, $\omega$ distincts, ordre entre segments par choix de l'outil, régularité non évaluée~; textes (h2) et (h3)), ajoutés après ceux de la nature \code{finale} quand elle est évaluée~; sous l'étape \code{marge}, statut de l'état remplacé par sa variante «~avant marge~» (entrée ci-dessous) (section~\ref{sec:coherence-regularite}~; issue~\#492) \\
-\catalogue{fonctions-validation}{STATUTS\_FINALE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: quatre statuts propres à la nature \code{finale} (état, différences croissantes, ordre entre segments, régularité non évaluée), ajoutés à \code{STATUTS\_COHERENCE\_}\allowbreak\code{REGULARITE} quand elle est évaluée~; sous une table unique, statut de l'état remplacé par sa variante (entrée ci-dessus), sous l'étape \code{marge} hors table unique, par sa variante «~avant marge~» (entrées ci-dessous) \\
+\catalogue{fonctions-validation}{STATUT\_ORDRE\_FINALE} & constante & --- & vecteur de deux chaînes (\code{etat\_superieure}, \code{etat\_inferieure})~: statuts des colonnes d'état de \code{ordre\_segments} de la nature \code{finale}~: état de l'âge dans la table finale (\code{x\$table}), pour le segment de la modalité supérieure, respectivement inférieure, lu âge par âge dans sa colonne \code{etat}~; \code{NA} sur les natures construite et de référence (texte F0, section~\ref{sec:coherence-regularite}~; issue~\#557) \\
+\catalogue{fonctions-validation}{STATUT\_ORDRE\_FINALE\_PAR\_SEXE} & constante & --- & variante du précédent sous une table unique, avec ou sans marge~: état lu dans la colonne \code{etat} des tables finales par sexe, recalculées depuis les étapes (texte F2~; issue~\#557) \\
+\catalogue{fonctions-validation}{STATUT\_ORDRE\_UNIQUE} & constante & --- & vecteur de deux chaînes (\code{etat\_superieure}, \code{etat\_inferieure})~: statuts des colonnes d'état de \code{ordre\_segments} de la nature \code{unique}~: état de l'âge dans la table unique construite par l'outil (\code{x\$table}), règle de l'état de la nature \code{unique}~; lignes de \code{ordre\_segments} présentes seulement pour un ordre déclaré sur \code{segment}~; \code{NA} sur les natures construite et de référence (texte U0, section~\ref{sec:coherence-regularite}~; issue~\#557) \\
+\catalogue{fonctions-validation}{STATUTS\_UNIQUE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: huit statuts propres à la nature \code{unique} (état, croissance, différences croissantes, $\omega$ distincts, ordre entre segments par choix de l'outil, puis colonnes \code{etat\_superieure} et \code{etat\_inferieure} de \code{ordre\_segments}, texte U0, régularité non évaluée~; textes (h2) et (h3)), ajoutés après ceux de la nature \code{finale} quand elle est évaluée~; sous l'étape \code{marge}, statuts de l'état et des deux colonnes d'état remplacés par leurs variantes «~avant marge~» (entrées ci-dessous) (section~\ref{sec:coherence-regularite}~; issues~\#492 et~\#557) \\
+\catalogue{fonctions-validation}{STATUTS\_FINALE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: six statuts propres à la nature \code{finale} (état, différences croissantes, ordre entre segments, puis colonnes \code{etat\_superieure} et \code{etat\_inferieure} de \code{ordre\_segments}, texte F0, régularité non évaluée), ajoutés à \code{STATUTS\_COHERENCE\_}\allowbreak\code{REGULARITE} quand elle est évaluée~; sous une table unique, avec ou sans marge, statuts de l'état et des deux colonnes d'état remplacés par leurs variantes par sexe (entrées ci-dessus), sous l'étape \code{marge} hors table unique, par leurs variantes «~avant marge~» (entrées ci-dessous)~; issue~\#557 pour les deux colonnes d'état \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_APRES\_MARGE} & constante & --- & nom restitué de la table de nature \code{apres\_marge}~: «~table après marge (x\$table)~», évaluée seulement si \code{x\$table} porte un élément \code{marge} (section~\ref{sec:coherence-regularite}~; issue~\#540) \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_FINALE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» du nom de la nature \code{finale} sous l'étape \code{marge}, choisie par la présence de l'argument \code{marge\_tables}~: la table finale lue est la table avant marge, \code{x\$table} étant la table après marge (correction~Q2 d'\code{actuary}~; issue~\#540) \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_FINALE\_PAR\_SEXE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» du nom de la nature \code{finale} sous une table unique par combinaison et l'étape \code{marge}~: les tables finales par sexe, \code{x\$table} étant la table unique après marge (issue~\#540) \\
 \catalogue{fonctions-validation}{NOM\_TABLE\_UNIQUE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» du nom de la nature \code{unique} sous l'étape \code{marge}~: la table unique construite par l'outil avant marge, \code{x\$table} étant la table après marge (issue~\#540) \\
 \catalogue{fonctions-validation}{STATUT\_ETAT\_FINALE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» du statut de la colonne \code{etat} de la nature \code{finale} sous l'étape \code{marge}, hors table unique, choisie à la même condition que les noms «~avant marge~»~: état recopié de la table finale avant marge, \code{x\$table} étant la table après marge, colonne \code{etat} identique dans les deux tables (texte T1, section~\ref{sec:coherence-regularite}~; issue~\#550) \\
 \catalogue{fonctions-validation}{STATUT\_ETAT\_UNIQUE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» du statut de la colonne \code{etat} de la nature \code{unique} sous l'étape \code{marge}~: état recopié de la table unique construite par l'outil avant marge, \code{x\$table} étant la table après marge, colonne \code{etat} identique dans les deux tables (texte T3, section~\ref{sec:coherence-regularite}~; issue~\#550) \\
+\catalogue{fonctions-validation}{STATUT\_ORDRE\_FINALE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» de \code{STATUT\_ORDRE\_FINALE} sous l'étape \code{marge}, hors table unique, choisie à la même condition que les statuts de l'état «~avant marge~»~: état lu dans la table finale avant marge, \code{x\$table} étant la table après marge, colonne \code{etat} identique dans les deux tables (texte F1, section~\ref{sec:coherence-regularite}~; issue~\#557) \\
+\catalogue{fonctions-validation}{STATUT\_ORDRE\_UNIQUE\_AVANT\_MARGE} & constante & --- & variante «~avant marge~» de \code{STATUT\_ORDRE\_UNIQUE} sous l'étape \code{marge}~: état lu dans la table unique construite par l'outil avant marge, \code{x\$table} étant la table après marge, colonne \code{etat} identique dans les deux tables (texte U1, section~\ref{sec:coherence-regularite}~; issue~\#557) \\
 \catalogue{fonctions-validation}{STATUTS\_APRES\_MARGE\_COHERENCE} & constante & --- & \code{data.frame} (\code{table}, \code{grandeur}, \code{nature}, \code{statut})~: trois statuts propres à la nature \code{apres\_marge}, sur \code{ordre\_segments}~: inégalité de l'ordre entre segments sur la table après marge (résultat exact à tables fixées~; conservation au sens large sous des facteurs égaux, inversion possible sous des facteurs différents~; aucun verdict~; issue~\#540), puis colonnes \code{etat\_superieure} et \code{etat\_inferieure} (état de l'âge dans la table après marge, sans l'état de marge~; textes T4 et T5, issue~\#550), ajoutés après ceux des natures \code{finale} et \code{unique} quand elle est évaluée (section~\ref{sec:coherence-regularite}) \\
 \catalogue{fonctions-validation}{CLES\_NATURELLES\_COHERENCE} & constante & --- & clés naturelles de \code{ordre\_segments} (\code{nature}, \code{cle}, \code{variable}, \code{superieure}, \code{inferieure}, \code{autres}, \code{age}) et de \code{ordre\_segments\_synthese} (les mêmes sans \code{age}), testées par unicité (ADR 0024, point~9.1~; issue~\#540) \\
 \catalogue{fonctions-validation}{ETATS\_REGULARITE} & constante & --- & états d'une ligne de régularité (C5)~: \code{produite}, \code{differences\_nulles}, \code{r\_hors\_domaine} \\

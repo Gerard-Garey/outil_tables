@@ -444,10 +444,10 @@ arbre_graines <- function(fichiers, admises = character(0), csv = TRUE) {
   for (n in names(fichiers)) {
     p <- file.path(d, n)
     dir.create(dirname(p), recursive = TRUE, showWarnings = FALSE)
-    writeLines(fichiers[[n]], p)
+    writeLines(enc2utf8(fichiers[[n]]), p, useBytes = TRUE)
   }
-  if (csv) writeLines(c("valeur,etendue,classe,fichiers,motif,decision", admises),
-                      file.path(d, "tests", "controles", "graines_admises.csv"))
+  if (csv) writeLines(enc2utf8(c("valeur,etendue,classe,fichiers,motif,decision", admises)),
+                      file.path(d, "tests", "controles", "graines_admises.csv"), useBytes = TRUE)
   d
 }
 graines <- function(fichiers, admises = character(0), csv = TRUE) {
@@ -464,6 +464,33 @@ d <- arbre_graines(list("tests/a.R" = "x <- 1"), csv = FALSE)
 verifier("graines : témoin « liste blanche introuvable » sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
          annotation_ci("graines.R", shQuote(d), "--sans-heritage"))
 unlink(d, recursive = TRUE)
+
+# arbre_graines() sous LC_ALL=C (#559) : fichiers et CSV écrits en octets
+# UTF-8, comme modules_temoins() (4a239ce). Le sous-processus redéfinit
+# arbre_graines() par son texte (script ASCII), construit des chaînes marquées
+# UTF-8 par intToUtf8(), le script restant entièrement ASCII, et
+# compare les octets écrits à des octets attendus écrits en dur ;
+# avant, writeLines() écrivait « <U+00E9> » à la place de l'accent (mesuré,
+# R 4.3.3).
+verifier("graines : arbre_graines() écrit, sous LC_ALL=C, les fichiers et le CSV non ASCII en octets UTF-8 (#559)", {
+  f <- tempfile(fileext = ".R")
+  writeLines(c("arbre_graines <-", deparse(arbre_graines),
+               'e_ <- intToUtf8(0xe9)',
+               'l_ <- c(paste0("x <- \\"", e_, "\\""), paste0("# ", intToUtf8(c(0x65e5, 0x672c))))',
+               'h_ <- "valeur,etendue,classe,fichiers,motif,decision"',
+               'a_ <- paste0("1,1,a,\\"tests/a.R\\",motif du t", e_, "moin,d", e_, "cision")',
+               'd_ <- arbre_graines(list("tests/a.R" = l_), admises = a_)',
+               'oct_ <- function(p) readBin(p, "raw", 1e4)',
+               'e2_ <- as.raw(c(0xc3, 0xa9))',
+               'cat("UTF8", l10n_info()[["UTF-8"]], Encoding(e_), "\\n")',
+               'cat("FICHIER", identical(oct_(file.path(d_, "tests", "a.R")),',
+               '  c(charToRaw("x <- \\""), e2_, charToRaw("\\"\\n# "), as.raw(c(0xe6, 0x97, 0xa5, 0xe6, 0x9c, 0xac, 0x0a)))), "\\n")',
+               'cat("CSV", identical(oct_(file.path(d_, "tests", "controles", "graines_admises.csv")),',
+               '  c(charToRaw(paste0(h_, "\\n1,1,a,\\"tests/a.R\\",motif du t")), e2_, charToRaw("moin,d"), e2_, charToRaw("cision\\n"))), "\\n")'), f)
+  r <- executer_rscript(f, env = "LC_ALL=C")
+  unlink(f)
+  if (identical(r$sortie, c("UTF8 FALSE UTF-8 ", "FICHIER TRUE ", "CSV TRUE "))) TRUE else paste(r$sortie, collapse = " | ")
+})
 
 # graines.R sous LC_ALL=C : même lecture en UTF-8 que messages_refus.R (#213) ;
 # avant, un fichier de tests/, R/ ou inst/ qui n'est pas de l'UTF-8 valide
@@ -1453,18 +1480,30 @@ unlink(axe_vide_)
 rm(axe_lancer_, axe_annotation_, axe_vide_)
 
 # --- codes d'usage hors de donnees.R (#554, garde du point 6.2 de l'ADR 0024 ; A7 de B61) ---
-# Témoins : dossier R/ forgé (modules_temoins()). Chaque témoin est éprouvé avec
-# et sans GITHUB_ACTIONS=true, posé explicitement dans le sous-processus (M832).
+# Témoins : dossier R/ forgé (modules_temoins()), avec un donnees.R qui porte la
+# liste fermée USAGES_DECLARES, lue par le contrôle (#558 ; usage_temoins_(),
+# sauf donnees.R fourni). Chaque témoin est éprouvé avec et sans
+# GITHUB_ACTIONS=true, posé explicitement dans le sous-processus (M832).
+usage_donnees_ <- "USAGES_DECLARES <- c(\"best_estimate\", \"tarification\", \"provisions_comptes_sociaux\")"
+usage_temoins_ <- function(fichiers)
+  modules_temoins(c(fichiers, if (is.null(fichiers$donnees)) list(donnees = usage_donnees_)))
 usage_lancer_ <- function(d, ga, env = NULL)
   executer_rscript(file.path(CONTROLES, "codes_usage_hors_donnees.R"), shQuote(d), env = c(paste0("GITHUB_ACTIONS=", ga), env))
 usage_annotation_ <- function(r, ga) {
   a <- any(grepl("::error title=Codes d'usage hors de donnees.R::", r$sortie, fixed = TRUE, useBytes = TRUE))
   if (identical(ga, "true")) a else !a
 }
-verifier("codes d'usage hors de donnees : passe sur R/ du dépôt (aucune occurrence hors donnees.R)", {
+verifier("codes d'usage hors de donnees : passe sur R/ du dépôt (trois codes lus dans USAGES_DECLARES, aucune occurrence hors donnees.R)", {
   r_ <- controle("codes_usage_hors_donnees.R")
-  if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+  if (r_$statut == 0L && any(grepl("3 code(s) d'usage lu(s) dans USAGES_DECLARES ; 0 occurrence(s) relevée(s)",
+                                   r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
   else paste(r_$sortie, collapse = " | ")
+})
+# Sortie sur R/ du dépôt identique sous LC_ALL=C et LC_ALL=C.UTF-8 (#558).
+verifier("codes d'usage hors de donnees : sortie sur R/ du dépôt identique sous LC_ALL=C et LC_ALL=C.UTF-8 (#558)", {
+  r1_ <- controle("codes_usage_hors_donnees.R", env = c(ENV_CONTROLES, "LC_ALL=C"))
+  r2_ <- controle("codes_usage_hors_donnees.R", env = c(ENV_CONTROLES, "LC_ALL=C.UTF-8"))
+  if (r1_$statut == 0L && identical(r1_, r2_)) TRUE else paste(c(r1_$sortie, "||", r2_$sortie), collapse = " | ")
 })
 for (ga_ in c("false", "true")) {
   # Témoin muté : un littéral exact de chacun des trois codes, en guillemets
@@ -1476,7 +1515,7 @@ for (ga_ in c("false", "true")) {
     list(nom = "guillemets simples", code = "'tarification' %in% usage", motif = "« tarification »"),
     list(nom = "chaîne brute", code = "r\"(best_estimate)\" %in% usage", motif = "« best_estimate »")
   )) {
-    d_ <- modules_temoins(list(rapport = c("f <- function(usage) {", paste0("  ", cas_$code), "}")))
+    d_ <- usage_temoins_(list(rapport = c("f <- function(usage) {", paste0("  ", cas_$code), "}")))
     r_ <- usage_lancer_(d_, ga_)
     verifier(sprintf("codes d'usage hors de donnees : témoin muté (%s) : échec, motif cité (GITHUB_ACTIONS=%s)", cas_$nom, ga_),
              if (isTRUE(echoue(r_, "rapport.R:2 : littéral de code d'usage")) && isTRUE(echoue(r_, cas_$motif)) &&
@@ -1509,18 +1548,52 @@ verifier("codes d'usage hors de donnees : dossier réduit à donnees.R : contrô
 unlink(d_, recursive = TRUE)
 verifier("codes d'usage hors de donnees : dossier absent : échec",
          echoue(usage_lancer_(tempfile("R_absent_"), "false"), "dossier absent"))
-d_ <- modules_temoins(list(casse = "x <- (1"))
+d_ <- usage_temoins_(list(casse = "x <- (1"))
 verifier("codes d'usage hors de donnees : fichier qui ne s'analyse pas : échec nommé (lecture impossible)",
          echoue(usage_lancer_(d_, "false"), "casse.R : lecture impossible"))
 unlink(d_, recursive = TRUE)
-d_ <- modules_temoins(list(rapport = c("m <- \"Tête consignée : état\"", "if (\"tarification\" %in% m) 1")))
+d_ <- usage_temoins_(list(rapport = c("m <- \"Tête consignée : état\"", "if (\"tarification\" %in% m) 1")))
 r_ <- usage_lancer_(d_, "false", env = "LC_ALL=C")
 verifier("codes d'usage hors de donnees : sous LC_ALL=C, un fichier à chaîne non ASCII est lu et l'occurrence relevée, sans avertissement",
          if (r_$statut == 1L && any(grepl("rapport.R:2 :", r_$sortie, fixed = TRUE, useBytes = TRUE)) &&
              !any(grepl("Warning|Avertissement|unable to translate", r_$sortie, useBytes = TRUE))) TRUE
          else paste(r_$sortie, collapse = " | "))
 unlink(d_, recursive = TRUE)
-rm(usage_lancer_, usage_annotation_)
+# Liste fermée lue dans donnees.R, jamais recopiée (#558, constat 7) : un code
+# ajouté à USAGES_DECLARES est contrôlé (avant : liste recopiée dans le
+# script, code ajouté non relevé, code de sortie 0, mesuré) ; affectation en
+# = admise ; liste introuvable, en double ou non littérale : échec nommé.
+d_ <- usage_temoins_(list(donnees = "USAGES_DECLARES <- c(\"best_estimate\", \"tarification\", \"provisions_comptes_sociaux\", \"usage_ajoute\")",
+                          rapport = c("f <- function(usage) {", "  \"usage_ajoute\" %in% usage", "}")))
+verifier("codes d'usage hors de donnees : témoin muté (code ajouté à USAGES_DECLARES, écrit dans rapport.R) : échec, code cité (#558)",
+         echoue_tous(usage_lancer_(d_, "false"), c("rapport.R:2 : littéral de code d'usage « usage_ajoute »",
+                                                    "4 code(s) d'usage lu(s) dans USAGES_DECLARES ; 1 occurrence(s) relevée(s)")))
+unlink(d_, recursive = TRUE)
+d_ <- usage_temoins_(list(donnees = "USAGES_DECLARES = c(\"best_estimate\", \"tarification\")",
+                          rapport = c("f <- function(usage) {", "  \"provisions_comptes_sociaux\" %in% usage", "}")))
+verifier("codes d'usage hors de donnees : USAGES_DECLARES affectée en = est lue (deux codes ; un code absent de la liste n'est pas relevé) (#558)", {
+  r_ <- usage_lancer_(d_, "false")
+  if (r_$statut == 0L && any(grepl("2 code(s) d'usage lu(s) dans USAGES_DECLARES ; 0 occurrence(s) relevée(s)",
+                                   r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+  else paste(r_$sortie, collapse = " | ")
+})
+unlink(d_, recursive = TRUE)
+for (cas_ in list(
+  list(nom = "donnees.R absent", donnees = NULL, motif = "donnees.R : USAGES_DECLARES : liste fermée introuvable (fichier absent)"),
+  list(nom = "sans affectation de premier niveau", donnees = "f <- function() USAGES_DECLARES <- c(\"a\")",
+       motif = "liste fermée introuvable (aucune affectation de premier niveau)"),
+  list(nom = "en double", donnees = c("USAGES_DECLARES <- c(\"a\")", "USAGES_DECLARES <- c(\"b\")"),
+       motif = "2 affectations de premier niveau (une attendue)"),
+  list(nom = "non littérale", donnees = c("A <- \"tarification\"", "USAGES_DECLARES <- c(\"best_estimate\", A)"),
+       motif = "valeur autre qu'un appel de c() à chaînes constantes non vides")
+)) {
+  d_ <- if (is.null(cas_$donnees)) modules_temoins(list(rapport = "x <- 1"))
+        else usage_temoins_(list(donnees = cas_$donnees, rapport = "x <- 1"))
+  verifier(sprintf("codes d'usage hors de donnees : liste fermée %s : échec nommé (#558)", cas_$nom),
+           echoue(usage_lancer_(d_, "false"), cas_$motif))
+  unlink(d_, recursive = TRUE)
+}
+rm(usage_donnees_, usage_temoins_, usage_lancer_, usage_annotation_)
 
 # --- table unique construite par l'outil (#549, règle A2, lecture intermédiaire M982 ; M983) ---
 # Témoins : dossier R/ forgé (modules_temoins()), liste d'exceptions propre à la
@@ -1545,6 +1618,12 @@ verifier("table unique construite par l'outil : passe sur R/ du dépôt (six occ
   if (r_$statut == 0L && any(grepl("6 occurrence(s) relevée(s), dont 6 couverte(s) par une exception ; 6 exception(s)",
                                    r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
   else paste(r_$sortie, collapse = " | ")
+})
+# Sortie sur R/ du dépôt identique sous LC_ALL=C et LC_ALL=C.UTF-8 (#558).
+verifier("table unique construite par l'outil : sortie sur R/ du dépôt identique sous LC_ALL=C et LC_ALL=C.UTF-8 (#558)", {
+  r1_ <- controle("table_unique_construite.R", env = c(ENV_CONTROLES, "LC_ALL=C"))
+  r2_ <- controle("table_unique_construite.R", env = c(ENV_CONTROLES, "LC_ALL=C.UTF-8"))
+  if (r1_$statut == 0L && identical(r1_, r2_)) TRUE else paste(c(r1_$sortie, "||", r2_$sortie), collapse = " | ")
 })
 for (ga_ in c("false", "true")) {
   # Témoin muté : désignation sans « construite par l'outil », au singulier, au
@@ -1602,24 +1681,305 @@ for (ga_ in c("false", "true")) {
   unlink(d_, recursive = TRUE)
 }
 # Garde des relais de refuser() (RELAIS_REFUSER) : relais appelé mais non
-# défini, ou défini autrement que comme un appel de refuser() : échec nommé
-# (ses chaînes ne sont pas écartées en silence) ; relais défini par un bloc
-# { } dont la dernière instruction est refuser() : admis.
+# défini, ou défini autrement que comme un seul appel de refuser() : échec
+# nommé (ses chaînes ne sont pas écartées en silence). Bloc { } qui fait autre
+# chose avant refuser() (#558, constat 1 ; avant : admis, seule la dernière
+# instruction était lue, mesuré) ; fonction appelée qui n'est pas un symbole,
+# (g)(m) ou f()(m) (#558, constat 2 ; avant : arrêt du script sur « Error in
+# corps[[1L]][[3L]] : subscript out of bounds », mesuré) : échec nommé, sans
+# erreur R.
 for (cas_ in list(
   list(nom = "appelé, non défini", code = c("f <- function() refus_plan(\"m\", \"x\")"), motif = "relais refus_plan() appelé mais non défini dans le dossier"),
   list(nom = "défini autrement", code = c("refus_plan <- function(motif, message) stop(message)", "f <- function() refus_plan(\"m\", \"x\")"),
+       motif = "relais refus_plan() appelé mais défini autrement que comme un appel de refuser() : construire_table.R:1"),
+  list(nom = "bloc { } qui fait autre chose avant refuser(), #558",
+       code = c("refus_plan <- function(motif, message) {", "  message(message)", "  refuser(\"construire_table\", motif, message)", "}",
+                "f <- function() refus_plan(\"m\", \"la table unique\")"),
+       motif = "relais refus_plan() appelé mais défini autrement que comme un appel de refuser() : construire_table.R:1"),
+  list(nom = "corps (g)(m), #558", code = c("refus_plan <- function(motif, message) (g)(message)", "f <- function() refus_plan(\"m\", \"x\")"),
+       motif = "relais refus_plan() appelé mais défini autrement que comme un appel de refuser() : construire_table.R:1"),
+  list(nom = "corps f()(m), #558", code = c("refus_plan <- function(motif, message) f()(message)", "g <- function() refus_plan(\"m\", \"x\")"),
        motif = "relais refus_plan() appelé mais défini autrement que comme un appel de refuser() : construire_table.R:1")
 )) {
   d_ <- modules_temoins(list(construire_table = cas_$code))
-  verifier(sprintf("table unique construite par l'outil : garde des relais (%s) : échec nommé", cas_$nom),
-           echoue(tu_lancer_(d_, "false"), cas_$motif))
+  r_ <- tu_lancer_(d_, "false")
+  verifier(sprintf("table unique construite par l'outil : garde des relais (%s) : échec nommé, sans erreur R", cas_$nom),
+           if (isTRUE(echoue(r_, cas_$motif)) && !any(grepl("^Error|Execution halted", r_$sortie, useBytes = TRUE))) TRUE
+           else paste(r_$sortie, collapse = " | "))
   unlink(d_, recursive = TRUE)
 }
-d_ <- modules_temoins(list(construire_table = c("refus_plan <- function(motif, message) {", "  m <- message", "  refuser(\"construire_table\", motif, m)", "}",
+d_ <- modules_temoins(list(construire_table = c("refus_plan <- function(motif, message) {", "  refuser(\"construire_table\", motif, message)", "}",
                                                 "f <- function() refus_plan(\"m\", \"la table unique\")")))
-verifier("table unique construite par l'outil : garde des relais : relais défini en bloc { } finissant par refuser() : chaîne écartée, succès",
+verifier("table unique construite par l'outil : garde des relais : relais défini en bloc { } d'un seul appel de refuser() : chaîne écartée, succès",
          passe(tu_lancer_(d_, "false")))
 unlink(d_, recursive = TRUE)
+# Fonction appelée qui n'est pas un symbole, hors d'un relais (#558, constat
+# 2) : (g)(...) et f()(...) lus comme tout appel, chaîne relevée, sans erreur R.
+d_ <- modules_temoins(list(rapport = c("f <- function(m) {", "  (g)(m)", "  f()(m)", "  x <- (g)(\"la table unique\")", "  y <- h()(\"tables uniques\")", "}")))
+r_ <- tu_lancer_(d_, "false")
+verifier("table unique construite par l'outil : appels (g)(...) et f()(...) : chaînes relevées, sans erreur R (#558)",
+         if (isTRUE(echoue_tous(r_, c("rapport.R:4 : « table unique »", "rapport.R:5 : « tables uniques »", "2 occurrence(s) relevée(s)"))) &&
+             !any(grepl("^Error|Execution halted", r_$sortie, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
+# Garde de hors() (#558, constat 3) : un appel de hors() n'écarte ses chaînes
+# que s'il se résout (fonction englobante la plus proche qui définit hors,
+# sinon premier niveau du dossier) sur des définitions qui sont toutes un seul
+# appel de stop() ou de refuser(). Avant : chaînes écartées sur le seul nom
+# (témoins mutés : code de sortie 0, mesuré).
+for (cas_ in list(
+  list(nom = "hors local, fonction de probabilité (comme R/validation.R)",
+       fichiers = list(validation = c("f <- function(x) {", "  hors <- function(l, u) l + u", "  hors(\"la table unique\", 1)", "}")),
+       motif = "validation.R:3 : « table unique »"),
+  list(nom = "hors local en bloc { } qui fait autre chose avant stop()",
+       fichiers = list(validation = c("f <- function(x) {", "  hors <- function(q) {", "    message(q)", "    stop(q)", "  }",
+                                      "  hors(\"la table unique\")", "}")),
+       motif = "validation.R:6 : « table unique »"),
+  list(nom = "hors local qui appelle (g)(q)",
+       fichiers = list(validation = c("f <- function(x) {", "  hors <- function(q) (g)(q)", "  hors(\"la table unique\")", "}")),
+       motif = "validation.R:3 : « table unique »"),
+  list(nom = "hors appelé sans définition",
+       fichiers = list(validation = c("f <- function(x) hors(\"la table unique\")")),
+       motif = "validation.R:1 : « table unique »"),
+  list(nom = "hors de premier niveau, non garde, dans un autre fichier",
+       fichiers = list(outils = "hors <- function(q) q",
+                       validation = c("f <- function(x) hors(\"la table unique\")")),
+       motif = "validation.R:1 : « table unique »"),
+  list(nom = "hors local non garde, sous une fonction qui définit un hors garde (portée la plus proche)",
+       fichiers = list(validation = c("f <- function(x) {", "  hors <- function(q) stop(q)",
+                                      "  g <- function() {", "    hors <- function(q) q", "    hors(\"la table unique\")", "  }", "}")),
+       motif = "validation.R:5 : « table unique »")
+)) {
+  d_ <- modules_temoins(cas_$fichiers)
+  verifier(sprintf("table unique construite par l'outil : garde de hors() (%s) : chaîne relevée, échec (#558)", cas_$nom),
+           echoue_tous(tu_lancer_(d_, "false"), c(cas_$motif, "1 occurrence(s) relevée(s)")))
+  unlink(d_, recursive = TRUE)
+}
+# Positif : hors garde de premier niveau dans un autre fichier, en lambda,
+# en bloc { } d'un seul stop(), préfixe base::, ou définie en = ; un hors non
+# garde d'une autre fonction ne retire rien au hors garde de sa propre portée.
+d_ <- modules_temoins(list(
+  outils = "hors <- function(q) base::stop(q, call. = FALSE)",
+  construire_table = c("f <- function(x) hors(\"la table unique\")",
+                       "g <- function(x) {", "  hors <- \\(q) { stop(q) }", "  hors(\"tables uniques\")", "}",
+                       "h <- function(x) {", "  hors = function(q) refuser(\"m\", \"m\", q)", "  hors(\"la table unique\")", "}"),
+  validation = c("p <- function(x) {", "  hors <- function(l, u) l + u", "  hors(1, 2)", "}")))
+r_ <- tu_lancer_(d_, "false")
+verifier("table unique construite par l'outil : garde de hors() : définitions gardes (premier niveau d'un autre fichier, lambda, bloc d'un seul stop(), base::, =) : chaînes écartées, succès (#558)",
+         if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
+# Séparateur de paste() (#558, constat 4) : morceaux joints par la valeur de
+# sep (avant : par une espace, « la table uni que rendue », code de sortie 0,
+# mesuré) ; argument nommé sep d'un paste0() : un morceau, comme dans R
+# (avant : écarté du texte, code de sortie 0, mesuré).
+for (cas_ in list(
+  list(nom = "paste(..., sep = \"\") coupé au milieu d'un mot", code = "paste(\"la table uni\", \"que rendue\", sep = \"\")"),
+  list(nom = "paste(..., sep = \" unique \")", code = "paste(\"la table\", \"rendue\", sep = \" unique \")"),
+  list(nom = "paste0(..., sep = \" unique\") : sep est un morceau", code = "paste0(\"la table\", sep = \" unique\")")
+)) {
+  d_ <- modules_temoins(list(rapport = c("MENTIONS <- list(", paste0("  a = ", cas_$code), ")")))
+  verifier(sprintf("table unique construite par l'outil : séparateur (%s) : chaîne relevée, échec (#558)", cas_$nom),
+           echoue_tous(tu_lancer_(d_, "false"), c("rapport.R:2 : « table unique »", "1 occurrence(s) relevée(s)")))
+  unlink(d_, recursive = TRUE)
+}
+d_ <- modules_temoins(list(rapport = c("MENTIONS <- list(a = paste(\"la table\", \"unique\", sep = \"_\"),",
+                                       "                 b = paste(\"la table\", \"unique\", collapse = \"\", sep = \"\"))")))
+verifier("table unique construite par l'outil : séparateur : paste(sep = \"_\") et paste(sep = \"\") : textes « la table_unique » et « la tableunique », aucune occurrence (#558)",
+         passe(tu_lancer_(d_, "false")))
+unlink(d_, recursive = TRUE)
+# Affectation de premier niveau en = (#558, constat 5) : nom de la fonction
+# des exceptions et exclusion de PARAMETRES_ETAPES (avant : fonction lue
+# « (premier niveau) », PARAMETRES_ETAPES non écartée, mesuré).
+d_ <- modules_temoins(list(rapport = "MENTIONS = list(a = \"la table unique\")"))
+verifier("table unique construite par l'outil : affectation de premier niveau en = : fonction citée (MENTIONS) (#558)",
+         echoue(tu_lancer_(d_, "false"), "rapport.R:1 : « table unique » sans « construite par l'outil », dans MENTIONS :"))
+e_ <- tu_exceptions_("rapport.R,MENTIONS,la table unique,configuration,témoin,décision")
+verifier("table unique construite par l'outil : affectation de premier niveau en = : l'exception de la fonction MENTIONS couvre l'occurrence (#558)",
+         passe(tu_lancer_(d_, "false", e_)))
+unlink(c(d_, e_), recursive = TRUE)
+d_ <- modules_temoins(list(construire_table = "PARAMETRES_ETAPES = list(table_unique = list(poids = \"un double par table unique\"))"))
+verifier("table unique construite par l'outil : PARAMETRES_ETAPES affectée en = : écartée, succès (#558)",
+         passe(tu_lancer_(d_, "false")))
+unlink(d_, recursive = TRUE)
+# Frontière de mot à gauche (#558, constat 6) : « portable unique »,
+# « étable unique » (lettre accentuée, sous LC_ALL=C comme sous C.UTF-8),
+# « 1table unique » ne sont pas des occurrences (avant : relevées, mesuré) ;
+# une ponctuation (« (table unique », « x$table unique ») reste une frontière.
+for (loc_ in c("C", "C.UTF-8")) {
+  d_ <- modules_temoins(list(rapport = c("MENTIONS <- list(a = \"un portable unique\", b = \"une étable unique\", c = \"1table unique\",",
+                                         "                 d = \"PORTABLE UNIQUE\")")))
+  r_ <- tu_lancer_(d_, "false", env = paste0("LC_ALL=", loc_))
+  verifier(sprintf("table unique construite par l'outil : frontière de mot à gauche (portable, étable, 1table) : aucune occurrence, LC_ALL=%s (#558)", loc_),
+           if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+           else paste(r_$sortie, collapse = " | "))
+  unlink(d_, recursive = TRUE)
+}
+d_ <- modules_temoins(list(rapport = "MENTIONS <- list(a = \"(table unique)\", b = \"x$table unique\")"))
+verifier("table unique construite par l'outil : frontière de mot : ponctuation avant « table unique » : occurrences relevées (#558)",
+         echoue(tu_lancer_(d_, "false"), "2 occurrence(s) relevée(s)"))
+unlink(d_, recursive = TRUE)
+# Exemptions suivies d'une frontière de mot, et « pour tous » restreinte à la
+# lettre de l'art. A132-18-1, « pour tous les assurés » (#558 : avis de
+# regulatory, option (b) ; ajout au périmètre, accord du mainteneur du
+# 15/12/2026), forme accentuée seule : « assures » sans accent relevé
+# (option (a) du constat 1 du contrôle de conformité de regulatory, décision
+# du mainteneur du 15/12/2026). Avant : « pour tous » seul, « l'outillage »,
+# « 20245 », « assures », « ASSURES » exemptés (mesuré). Sous LC_ALL=C comme
+# sous C.UTF-8 (MOTIF écrit par échappements PCRE \x{e9}, \x{c9}).
+for (loc_ in c("C", "C.UTF-8")) {
+  for (cas_ in list(
+    list(nom = "« pour tous les assurés annexée »", texte = "la table unique pour tous les assurés annexée", n = 0L),
+    list(nom = "« TABLE UNIQUE POUR TOUS LES ASSURÉS »", texte = "TABLE UNIQUE POUR TOUS LES ASSURÉS", n = 0L),
+    list(nom = "« 2024-bis » (tiret : frontière)", texte = "la table unique 2024-bis", n = 0L),
+    list(nom = "« pour tous les assurées »", texte = "la table unique pour tous les assurées", n = 1L),
+    list(nom = "« pour tous les assures » (sans accent)", texte = "la table unique pour tous les assures", n = 1L),
+    list(nom = "« TABLE UNIQUE POUR TOUS LES ASSURES » (sans accent)", texte = "TABLE UNIQUE POUR TOUS LES ASSURES", n = 1L),
+    list(nom = "« pour tous les contrats »", texte = "la table unique pour tous les contrats", n = 1L),
+    list(nom = "« pour tous »", texte = "la table unique pour tous", n = 1L),
+    list(nom = "« construite par l'outillage »", texte = "la table unique construite par l'outillage", n = 1L),
+    list(nom = "« table unique 20245 »", texte = "la table unique 20245", n = 1L)
+  )) {
+    d_ <- modules_temoins(list(rapport = paste0("MENTIONS <- list(a = \"", cas_$texte, "\")")))
+    r_ <- tu_lancer_(d_, "false", env = paste0("LC_ALL=", loc_))
+    attendu_ <- sprintf("%d occurrence(s) relevée(s)", cas_$n)
+    verifier(sprintf("table unique construite par l'outil : exemption %s : %s, LC_ALL=%s (#558)", cas_$nom,
+                     if (cas_$n) "relevée, échec" else "admise, succès", loc_),
+             if (r_$statut == as.integer(cas_$n > 0L) && any(grepl(attendu_, r_$sortie, fixed = TRUE, useBytes = TRUE)) &&
+                 !any(grepl("^Error|Execution halted|Warning", r_$sortie, useBytes = TRUE))) TRUE
+             else paste(r_$sortie, collapse = " | "))
+    unlink(d_, recursive = TRUE)
+  }
+}
+# Masquage de hors (audit, C1, #558) : une liaison locale de hors qui n'est
+# pas une expression de fonction, ou un argument formel hors, masque le hors
+# garde de premier niveau ; la chaîne est lue (avant : écartée, 0
+# occurrence, mesuré par audit).
+for (cas_ in list(
+  list(nom = "hors <- identity dans la fonction",
+       fichiers = list(outils = "hors <- function(q) stop(q)",
+                       validation = c("f <- function(x) {", "  hors <- identity", "  hors(\"la table unique\")", "}")),
+       motif = "validation.R:3 : « table unique »"),
+  list(nom = "argument formel hors",
+       fichiers = list(outils = "hors <- function(q) stop(q)",
+                       validation = "f <- function(hors) hors(\"la table unique\")"),
+       motif = "validation.R:1 : « table unique »")
+)) {
+  d_ <- modules_temoins(cas_$fichiers)
+  verifier(sprintf("table unique construite par l'outil : garde de hors() (%s) : chaîne relevée, échec (#558, C1)", cas_$nom),
+           echoue_tous(tu_lancer_(d_, "false"), c(cas_$motif, "1 occurrence(s) relevée(s)")))
+  unlink(d_, recursive = TRUE)
+}
+# Affectation en <<- (revue finale de B62, /code-review, constat 1) : R lexe
+# <<- en LEFT_ASSIGN ; le contrôle ne lit que <- et = (limite documentée). Une
+# définition en <<- de hors, d'un relais ou de PARAMETRES_ETAPES n'est pas lue
+# comme telle : chaîne relevée, ou relais non défini (avant : lue comme une
+# définition, chaînes écartées, code de sortie 0, mesuré).
+for (cas_ in list(
+  list(nom = "hors <<- function(q) stop(q) dans une fonction",
+       fichiers = list(validation = c("f <- function(x) {", "  hors <<- function(q) stop(q)", "  hors(\"la table unique\")", "}")),
+       motif = "validation.R:3 : « table unique »"),
+  list(nom = "PARAMETRES_ETAPES <<- list(...)",
+       fichiers = list(construire_table = "PARAMETRES_ETAPES <<- list(table_unique = list(poids = \"un double par table unique\"))"),
+       motif = "construire_table.R:1 : « table unique » sans « construite par l'outil », dans (premier niveau) :"),
+  list(nom = "refus_plan <<- function(...) refuser(...) (relais)",
+       fichiers = list(construire_table = c("refus_plan <<- function(motif, message) refuser(\"construire_table\", motif, message)",
+                                            "f <- function() refus_plan(\"m\", \"la table unique\")")),
+       motif = "relais refus_plan() appelé mais non défini dans le dossier")
+)) {
+  d_ <- modules_temoins(cas_$fichiers)
+  r_ <- tu_lancer_(d_, "false")
+  verifier(sprintf("table unique construite par l'outil : affectation en <<- (%s) : non lue comme définition, échec (revue de B62, constat 1)", cas_$nom),
+           if (isTRUE(echoue(r_, cas_$motif)) && !any(grepl("^Error|Execution halted", r_$sortie, useBytes = TRUE))) TRUE
+           else paste(r_$sortie, collapse = " | "))
+  unlink(d_, recursive = TRUE)
+}
+# Ordre du source dans la portée de hors() (revue finale de B62, /code-review,
+# constat 2) : seules les liaisons qui précèdent l'appel comptent. Une liaison
+# de hors écrite après l'appel, dans la fonction englobante, ne le résout pas :
+# l'appel se résout sur le premier niveau du dossier (ici non garde) ; avant :
+# la liaison postérieure comptait, chaîne écartée, code de sortie 0 (mesuré).
+for (cas_ in list(
+  list(nom = "liaison garde après l'appel, lignes différentes",
+       fichiers = list(outils = "hors <- function(q) q",
+                       validation = c("f <- function() {", "  x <- hors(\"la table unique\")", "  hors <- function(q) stop(q)", "  x", "}")),
+       motif = "validation.R:2 : « table unique »"),
+  list(nom = "liaison garde après l'appel, même ligne",
+       fichiers = list(outils = "hors <- function(q) q",
+                       validation = c("f <- function() {", "  x <- hors(\"la table unique\"); hors <- function(q) stop(q)", "  x", "}")),
+       motif = "validation.R:2 : « table unique »"),
+  # Reprise (audit, M1) : le filtre d'ordre ne vaut que dans la portée immédiate
+  # de l'appel, hors boucle ; avant la reprise : chaînes écartées, code 0 (mesuré).
+  list(nom = "fonction imbriquée qui appelle hors(), liaison non garde après dans la fonction englobante (cas A)",
+       fichiers = list(outils = "hors <- function(q) stop(q)",
+                       validation = c("f <- function() {", "  g <- function() hors(\"la table unique\")", "  hors <- identity", "  g()", "}")),
+       motif = "validation.R:2 : « table unique »"),
+  list(nom = "appel dans une boucle for, liaison non garde après (cas B)",
+       fichiers = list(outils = "hors <- function(q) stop(q)",
+                       validation = c("f <- function() {", "  for (i in 1:2) {", "    x <- hors(\"la table unique\")", "    hors <- identity", "  }", "}")),
+       motif = "validation.R:3 : « table unique »"),
+  list(nom = "appel dans une boucle while, liaison non garde après",
+       fichiers = list(outils = "hors <- function(q) stop(q)",
+                       validation = c("f <- function() {", "  while (TRUE) {", "    x <- hors(\"la table unique\")", "    hors <- identity", "  }", "}")),
+       motif = "validation.R:3 : « table unique »"),
+  list(nom = "appel dans la valeur par défaut d'un argument formel hors déclaré après",
+       fichiers = list(outils = "hors <- function(q) stop(q)",
+                       validation = c("f <- function(x = hors(\"la table unique\"), hors) x")),
+       motif = "validation.R:1 : « table unique »")
+)) {
+  d_ <- modules_temoins(cas_$fichiers)
+  verifier(sprintf("table unique construite par l'outil : garde de hors() (%s) : chaîne relevée, échec (revue de B62, constat 2)", cas_$nom),
+           echoue_tous(tu_lancer_(d_, "false"), c(cas_$motif, "1 occurrence(s) relevée(s)")))
+  unlink(d_, recursive = TRUE)
+}
+# Positif : liaison garde qui précède l'appel sur la même ligne (colonne), ou
+# dans la fonction englobante avant une fonction imbriquée qui appelle hors().
+d_ <- modules_temoins(list(
+  outils = "hors <- function(q) q",
+  validation = c("f <- function() {", "  hors <- function(q) stop(q); hors(\"la table unique\")", "}",
+                 "g <- function() {", "  hors <- function(q) stop(q)", "  h <- function() hors(\"tables uniques\")", "}",
+                 "k <- function() {", "  for (i in 1:2) {", "    hors <- function(q) stop(q)", "    hors(\"la table unique\")", "  }", "}")))
+r_ <- tu_lancer_(d_, "false")
+verifier("table unique construite par l'outil : garde de hors() : liaison garde qui précède l'appel (même ligne, ou fonction englobante) : chaînes écartées, succès (revue de B62, constat 2)",
+         if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
+# Composition des textes de statut de #557 (contrainte de l'étape (3) de B62) :
+# texte_moteur(sprintf(paste(...), c("superieure", "inferieure"))), le groupe
+# « table unique construite par l'outil » jamais coupé entre deux chaînes :
+# admis ; la même composition avec « table unique » seul : relevée.
+statut_ <- function(designation)
+  c("STATUTS_UNIQUE_COHERENCE <- list(",
+    "  U0 = texte_moteur(sprintf(paste(\"Âge où la table est %s à la table de comparaison,\",",
+    paste0("                                   \"dans la ", designation, " (x$table), pour le segment\"),"),
+    "                             c(\"superieure\", \"inferieure\"))))")
+d_ <- modules_temoins(list(validation = statut_("table unique construite par l'outil")))
+verifier("table unique construite par l'outil : composition texte_moteur(sprintf(paste(...), c(...))) avec « table unique construite par l'outil » : aucune occurrence (#557, #558)", {
+  r_ <- tu_lancer_(d_, "false")
+  if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+  else paste(r_$sortie, collapse = " | ")
+})
+unlink(d_, recursive = TRUE)
+d_ <- modules_temoins(list(validation = statut_("table unique")))
+verifier("table unique construite par l'outil : même composition avec « table unique » seul : relevée, échec (#557, #558)",
+         echoue_tous(tu_lancer_(d_, "false"), c("validation.R:2 : « table unique » sans « construite par l'outil », dans STATUTS_UNIQUE_COHERENCE",
+                                                 "1 occurrence(s) relevée(s)")))
+unlink(d_, recursive = TRUE)
+# Même composition, « table unique » et « construite par l'outil » coupés
+# entre deux morceaux joints par l'espace de paste() : admise (suggestion
+# d'audit, #558).
+d_ <- modules_temoins(list(validation = c(
+  "STATUTS_UNIQUE_COHERENCE <- list(",
+  "  U0 = texte_moteur(sprintf(paste(\"Âge où la table est %s à la table de comparaison, dans la table unique\",",
+  "                                   \"construite par l'outil (x$table), pour le segment\"),",
+  "                             c(\"superieure\", \"inferieure\"))))")))
+verifier("table unique construite par l'outil : composition coupée entre « table unique » et « construite par l'outil » (espace de paste()) : aucune occurrence (#557, #558)", {
+  r_ <- tu_lancer_(d_, "false")
+  if (r_$statut == 0L && any(grepl("0 occurrence(s) relevée(s)", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+  else paste(r_$sortie, collapse = " | ")
+})
+unlink(d_, recursive = TRUE)
+rm(statut_)
 # Exceptions : couverture par extrait, extrait qui ne contient pas l'occurrence,
 # autre fonction (périmée), ligne en double, ligne sans décision.
 d_ <- modules_temoins(list(rapport = c("MENTIONS <- list(a = paste(\"Sous une table unique par\", \"combinaison, la table unique\"))")))

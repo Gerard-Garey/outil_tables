@@ -3049,9 +3049,36 @@ STATUT_ETAT_FINALE_PAR_SEXE <- texte_moteur(paste(
 # 15.3, (h1)) : la table unique par combinaison, x$table, reçue en valeur.
 NOM_TABLE_UNIQUE <- texte_moteur("table unique construite par l'outil (x$table), combinaison des tables finales par sexe")
 
+# Statuts des colonnes etat_superieure et etat_inferieure de ordre_segments
+# des natures finale et unique (#557 ; textes F0, F2 et U0 de la
+# spécification d'actuary-approfondi, étape (0′) de B62) : vecteurs de
+# longueur 2 (etat_superieure, etat_inferieure), lus dans
+# STATUTS_FINALE_COHERENCE et STATUTS_UNIQUE_COHERENCE (F0, U0) ; F2
+# remplace F0 sous une table unique (tables finales par sexe, que la marge
+# ne touche pas). Variantes sous la marge : STATUT_ORDRE_FINALE_AVANT_MARGE
+# et STATUT_ORDRE_UNIQUE_AVANT_MARGE.
+STATUT_ORDRE_FINALE <- texte_moteur(sprintf(paste(
+  "\u00e9tat de l'\u00e2ge (estimee, remplacee, extrapolee, fin_de_table) dans la table finale (x$table), pour le",
+  "segment de la modalit\u00e9 de la colonne %s, lu \u00e2ge par \u00e2ge dans sa colonne etat ; NA sur les lignes des",
+  "natures construite et reference"), c("superieure", "inferieure")))
+STATUT_ORDRE_FINALE_PAR_SEXE <- texte_moteur(sprintf(paste(
+  "\u00e9tat de l'\u00e2ge (estimee, remplacee, extrapolee, fin_de_table) dans la table finale du sexe, pour le",
+  "segment de la modalit\u00e9 de la colonne %s, lu \u00e2ge par \u00e2ge dans la colonne etat des tables finales par",
+  "sexe (recalcul\u00e9es depuis les \u00e9tapes) ; NA sur les lignes des natures construite et reference"),
+  c("superieure", "inferieure")))
+STATUT_ORDRE_UNIQUE <- texte_moteur(sprintf(paste(
+  "\u00e9tat de l'\u00e2ge (estimee, remplacee, extrapolee, fin_de_table) dans la table unique construite par l'outil",
+  "(x$table), pour le segment de la modalit\u00e9 de la colonne %s, lu \u00e2ge par \u00e2ge dans sa colonne etat",
+  "(r\u00e8gle de l'\u00e9tat : statut de la colonne etat de nature unique, table ages) ; lignes pr\u00e9sentes",
+  "seulement pour un ordre d\u00e9clar\u00e9 sur la variable segment (ordre d\u00e9clar\u00e9 sur sexe : ligne de",
+  "synth\u00e8se sans_objet, aucune ligne) ; NA sur les lignes des natures construite et reference"),
+  c("superieure", "inferieure")))
+
 # Statuts (E2.20) propres à la nature unique (#492 ; ADR 0022, points 7.3 et
-# 15.3, (h2) et (h3)), ajoutés après ceux de la nature finale quand la nature
-# unique est évaluée ; mêmes colonnes.
+# 15.3, (h2) et (h3) ; #557 : etat_superieure et etat_inferieure de
+# ordre_segments, STATUT_ORDRE_UNIQUE, après inegalite_verifiee), ajoutés
+# après ceux de la nature finale quand la nature unique est évaluée ; mêmes
+# colonnes.
 STATUTS_UNIQUE_COHERENCE <- local({
   l <- list(
     c("ages", "etat", "unique",
@@ -3078,6 +3105,8 @@ STATUTS_UNIQUE_COHERENCE <- local({
             "segments : l'ordre entre segments n'est pas h\u00e9rit\u00e9 des tables finales par sexe d\u00e8s que les poids",
             "d\u00e9clar\u00e9s ou les parts implicites des hommes diff\u00e8rent d'un segment \u00e0 l'autre ; ordre d\u00e9clar\u00e9 sur",
             "sexe sans objet sur cette nature (aucune colonne sexe : ligne de synth\u00e8se sans_objet) ; aucun verdict")),
+    c("ordre_segments", "etat_superieure", "unique", STATUT_ORDRE_UNIQUE[1L]),
+    c("ordre_segments", "etat_inferieure", "unique", STATUT_ORDRE_UNIQUE[2L]),
     c("regularite", "regularite", "unique",
       paste("S_z non \u00e9valu\u00e9 sur la table de nature unique : les sauts en \u03c9, et \u00e0 l'\u00e2ge de fin de table du",
             "sexe dont \u03c9 est le plus petit, y domineraient")))
@@ -3087,7 +3116,9 @@ STATUTS_UNIQUE_COHERENCE <- local({
 })
 
 # Statuts (E2.20) propres à la nature finale (#430 ; ADR 0020, points 9.3 et
-# 16.1 ; spécification d'actuary-approfondi, § 1.8), ajoutés à
+# 16.1 ; spécification d'actuary-approfondi, § 1.8 ; #557 : etat_superieure
+# et etat_inferieure de ordre_segments, STATUT_ORDRE_FINALE, après
+# inegalite_verifiee), ajoutés à
 # STATUTS_COHERENCE_REGULARITE quand la nature finale est évaluée ; mêmes
 # colonnes.
 STATUTS_FINALE_COHERENCE <- local({
@@ -3101,6 +3132,8 @@ STATUTS_FINALE_COHERENCE <- local({
     c("ordre_segments", "inegalite_verifiee", "finale",
       paste("ordre d\u00e9clar\u00e9 aux \u00e2ges communs aux deux segments, du premier \u00e2ge au plus petit \u03c9 ; l'\u00e2ge \u03c9 d'un segment",
             "compar\u00e9 \u00e0 un \u00e2ge non final de l'autre figure avec ses deux \u00e9tats ; aucun verdict")),
+    c("ordre_segments", "etat_superieure", "finale", STATUT_ORDRE_FINALE[1L]),
+    c("ordre_segments", "etat_inferieure", "finale", STATUT_ORDRE_FINALE[2L]),
     c("regularite", "regularite", "finale",
       paste("S_z non \u00e9valu\u00e9 sur la table de nature finale : le saut en \u03c9 y dominerait ; la discontinuit\u00e9 au",
             "raccordement est restitu\u00e9e par l'\u00e9tape `fermeture`")))
@@ -3146,6 +3179,27 @@ STATUT_ETAT_UNIQUE_AVANT_MARGE <- texte_moteur(paste(
   "dans les deux tables) : fin_de_table au plus grand \u03c9 ; sinon l'\u00e9tat le plus \u00e9loign\u00e9 de",
   "l'observation parmi les sexes qui contribuent \u00e0 l'\u00e2ge ; estimee : la valeur ne d\u00e9pend que de valeurs",
   "\u00e0 l'\u00e9tat estimee des tables finales par sexe ; NA sur les lignes des natures construite et reference"))
+
+# Statuts des colonnes etat_superieure et etat_inferieure de ordre_segments
+# des natures finale (sans table unique) et unique sous la marge (#557 ;
+# textes F1 et U1 de la spécification d'actuary-approfondi, étape (0′) de
+# B62) : variantes « avant marge » de STATUT_ORDRE_FINALE et
+# STATUT_ORDRE_UNIQUE, choisies à la même condition que les statuts etat
+# « avant marge » (#550) ; sous une table unique, la nature finale garde
+# STATUT_ORDRE_FINALE_PAR_SEXE.
+STATUT_ORDRE_FINALE_AVANT_MARGE <- texte_moteur(sprintf(paste(
+  "\u00e9tat de l'\u00e2ge (estimee, remplacee, extrapolee, fin_de_table) dans la table finale avant marge, pour le",
+  "segment de la modalit\u00e9 de la colonne %s, lu \u00e2ge par \u00e2ge dans sa colonne etat (x$table est la table",
+  "apr\u00e8s marge ; la marge ne change que qx et intensite, la colonne etat est identique dans les deux tables) ;",
+  "NA sur les lignes des natures construite et reference"), c("superieure", "inferieure")))
+STATUT_ORDRE_UNIQUE_AVANT_MARGE <- texte_moteur(sprintf(paste(
+  "\u00e9tat de l'\u00e2ge (estimee, remplacee, extrapolee, fin_de_table) dans la table unique construite par l'outil",
+  "avant marge, pour le segment de la modalit\u00e9 de la colonne %s, lu \u00e2ge par \u00e2ge dans sa colonne etat",
+  "(x$table est la table apr\u00e8s marge ; la marge ne change que qx et intensite, la colonne etat est identique",
+  "dans les deux tables ; r\u00e8gle de l'\u00e9tat : statut de la colonne etat de nature unique, table ages) ; lignes",
+  "pr\u00e9sentes seulement pour un ordre d\u00e9clar\u00e9 sur la variable segment (ordre d\u00e9clar\u00e9 sur sexe :",
+  "ligne de synth\u00e8se sans_objet, aucune ligne) ; NA sur les lignes des natures construite et reference"),
+  c("superieure", "inferieure")))
 
 # Statuts (E2.20) propres à la nature apres_marge (ligne 1 : texte du point 5
 # de la spécification, visé ; lignes 2 et 3 : textes T4 et T5, #550, visés),
@@ -3402,7 +3456,8 @@ controler_entrees_coherence_regularite <- function(table, cle, plage_ages) {
 # finale), C3 aux âges communs aux deux segments avec colonnes
 # etat_superieure et etat_inferieure, aucune ligne de régularité, ligne
 # finale dans parametres$tables après la table construite, statuts
-# STATUTS_FINALE_COHERENCE ; diagnostics existants calculés sur les natures
+# STATUTS_FINALE_COHERENCE (dont etat_superieure et etat_inferieure,
+# STATUT_ORDRE_FINALE ; #557) ; diagnostics existants calculés sur les natures
 # construite et reference seules, décomptes finale_* ajoutés.
 # Avec `unique` (#492 ; ADR 0022, point 7.3) : séries de nature unique après
 # celles de nature finale (une par table unique, dans l'ordre de ses lignes,
@@ -3411,9 +3466,12 @@ controler_entrees_coherence_regularite <- function(table, cle, plage_ages) {
 # communs aux deux segments pour un ordre sur une variable des clés de la
 # table unique (segment), ligne de synthèse sans_objet sinon (sexe) ; ligne
 # unique dans parametres$tables après la nature finale (ou la table construite
-# sans fermeture) ; nom et statut d'etat de la nature finale remplacés par
-# leur variante (NOM_TABLE_FINALE_PAR_SEXE, STATUT_ETAT_FINALE_PAR_SEXE) ;
-# statuts STATUTS_UNIQUE_COHERENCE ; décomptes unique_* ajoutés. Sans
+# sans fermeture) ; nom et statuts d'etat, d'etat_superieure et
+# d'etat_inferieure de la nature finale remplacés par leur variante
+# (NOM_TABLE_FINALE_PAR_SEXE, STATUT_ETAT_FINALE_PAR_SEXE,
+# STATUT_ORDRE_FINALE_PAR_SEXE, avec ou sans marge ; #557) ; statuts
+# STATUTS_UNIQUE_COHERENCE (dont etat_superieure et etat_inferieure,
+# STATUT_ORDRE_UNIQUE ; #557) ; décomptes unique_* ajoutés. Sans
 # `unique`, sortie identique à celle de la version sans l'argument.
 # Avec `marge_tables` (#540) : nature apres_marge, C3 seulement (aucune ligne
 # dans ages, coherence ni regularite) : une série par table de apres (clés de
@@ -3430,7 +3488,10 @@ controler_entrees_coherence_regularite <- function(table, cle, plage_ages) {
 # variante « avant marge » (NOM_TABLE_FINALE_AVANT_MARGE,
 # NOM_TABLE_FINALE_PAR_SEXE_AVANT_MARGE, NOM_TABLE_UNIQUE_AVANT_MARGE),
 # de même que le statut de leur colonne etat (STATUT_ETAT_FINALE_AVANT_MARGE
-# sans table unique, STATUT_ETAT_UNIQUE_AVANT_MARGE ; #550) ; statuts
+# sans table unique, STATUT_ETAT_UNIQUE_AVANT_MARGE ; #550) et de leurs
+# colonnes etat_superieure et etat_inferieure de ordre_segments
+# (STATUT_ORDRE_FINALE_AVANT_MARGE sans table unique,
+# STATUT_ORDRE_UNIQUE_AVANT_MARGE ; #557) ; statuts
 # STATUTS_APRES_MARGE_COHERENCE (inegalite_verifiee, etat_superieure,
 # etat_inferieure) ;
 # décomptes apres_marge_* ajoutés. Sans `marge_tables`, sortie identique à
@@ -3742,16 +3803,33 @@ calculer_coherence_regularite <- function(construite, tables, segmentation, plag
     rownames(tables_df) <- NULL
   }
   # Sous la marge (#550) : statut de la colonne etat des natures finale (sans
-  # table unique) et unique en variante « avant marge ».
+  # table unique) et unique en variante « avant marge ». Colonnes
+  # etat_superieure et etat_inferieure de ordre_segments (#557) : variante
+  # par sexe de la nature finale sous une table unique, avec ou sans marge,
+  # sinon variante « avant marge » sous la marge ; variante « avant marge »
+  # de la nature unique sous la marge.
+  i_os <- c("etat_superieure", "etat_inferieure")
   if (avec_finale) {
     sf <- STATUTS_FINALE_COHERENCE
-    if (avec_unique) sf$statut[sf$table == "ages" & sf$grandeur == "etat"] <- STATUT_ETAT_FINALE_PAR_SEXE
-    else if (avec_marge) sf$statut[sf$table == "ages" & sf$grandeur == "etat"] <- STATUT_ETAT_FINALE_AVANT_MARGE
+    j_os <- match(paste("ordre_segments", i_os), paste(sf$table, sf$grandeur))
+    stopifnot(!anyNA(j_os))
+    if (avec_unique) {
+      sf$statut[sf$table == "ages" & sf$grandeur == "etat"] <- STATUT_ETAT_FINALE_PAR_SEXE
+      sf$statut[j_os] <- STATUT_ORDRE_FINALE_PAR_SEXE
+    } else if (avec_marge) {
+      sf$statut[sf$table == "ages" & sf$grandeur == "etat"] <- STATUT_ETAT_FINALE_AVANT_MARGE
+      sf$statut[j_os] <- STATUT_ORDRE_FINALE_AVANT_MARGE
+    }
     statuts <- rbind(statuts, sf)
   }
   if (avec_unique) {
     su <- STATUTS_UNIQUE_COHERENCE
-    if (avec_marge) su$statut[su$table == "ages" & su$grandeur == "etat"] <- STATUT_ETAT_UNIQUE_AVANT_MARGE
+    if (avec_marge) {
+      su$statut[su$table == "ages" & su$grandeur == "etat"] <- STATUT_ETAT_UNIQUE_AVANT_MARGE
+      j_su <- match(paste("ordre_segments", i_os), paste(su$table, su$grandeur))
+      stopifnot(!anyNA(j_su))
+      su$statut[j_su] <- STATUT_ORDRE_UNIQUE_AVANT_MARGE
+    }
     statuts <- rbind(statuts, su)
   }
   if (avec_marge) statuts <- rbind(statuts, STATUTS_APRES_MARGE_COHERENCE)

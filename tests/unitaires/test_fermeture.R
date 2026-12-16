@@ -656,7 +656,7 @@ verifier("T31 (N) finale = NULL : sortie identical() à l'appel sans l'argument 
     ncol(a$resultat$ages) == 9L && ncol(a$resultat$ordre_segments) == 11L &&
     identical(a$parametres$statuts, tablexp:::STATUTS_COHERENCE_REGULARITE)
 })
-verifier("T32 (P) avec fermeture : lignes finale du premier âge à omega par segment, colonne etat (NA ailleurs), etat_superieure et etat_inferieure, paires finale aux âges communs, aucune régularité finale, 4 statuts, ligne finale en 2e position de parametres$tables, diagnostics existants identical() à ceux sans finale", {
+verifier("T32 (P) avec fermeture : lignes finale du premier âge à omega par segment, colonne etat (NA ailleurs), etat_superieure et etat_inferieure, paires finale aux âges communs, aucune régularité finale, 6 statuts (dont etat_superieure et etat_inferieure, texte F0 de #557), ligne finale en 2e position de parametres$tables, diagnostics existants identical() à ceux sans finale", {
   cr <- XC$etapes$coherence_regularite; cr0 <- XC0$etapes$coherence_regularite
   a <- cr$resultat$ages
   af <- a[a$nature == "finale", ]
@@ -673,7 +673,12 @@ verifier("T32 (P) avec fermeture : lignes finale du premier âge à omega par se
       identical(os$etat_inferieure[os$nature == "finale" & os$age == 110L], "extrapolee"),
     regularite = !any(cr$resultat$regularite$nature == "finale"),
     statuts = identical(cr$parametres$statuts, rbind(tablexp:::STATUTS_COHERENCE_REGULARITE, tablexp:::STATUTS_FINALE_COHERENCE)) &&
-      nrow(tablexp:::STATUTS_FINALE_COHERENCE) == 4L,
+      nrow(tablexp:::STATUTS_FINALE_COHERENCE) == 6L &&
+      identical(tablexp:::STATUTS_FINALE_COHERENCE$grandeur[4:5], c("etat_superieure", "etat_inferieure")) &&
+      identical(tablexp:::STATUTS_FINALE_COHERENCE$statut[4:5], sprintf(paste(
+        "\u00e9tat de l'\u00e2ge (estimee, remplacee, extrapolee, fin_de_table) dans la table finale (x$table), pour le",
+        "segment de la modalit\u00e9 de la colonne %s, lu \u00e2ge par \u00e2ge dans sa colonne etat ; NA sur les lignes",
+        "des natures construite et reference"), c("superieure", "inferieure"))),
     tables = identical(cr$parametres$tables$nature, c("construite", "finale")) &&
       identical(cr$parametres$tables$nom[2L], tablexp:::NOM_TABLE_FINALE),
     synthese = identical(names(cr$resultat$ordre_segments_synthese), names(cr0$resultat$ordre_segments_synthese)) &&

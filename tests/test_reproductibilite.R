@@ -621,6 +621,14 @@ CHEMINS_199 <- list(
 # CHEMIN_550, FORMES_550, INSERTIONS_549, MOTIF_549 et INSERER_549 retirées.
 # sans_apres_marge() garde la normalisation des statuts T1 et T3 (#550) : les
 # invariants R25 / R18 et R26 / R21 restent.
+# Transition #557 (statuts E2.20 des colonnes etat_superieure et
+# etat_inferieure d'ordre_segments, natures finale et unique ; textes F0, F1,
+# F2, U0 et U1 d'actuary-approfondi, étape (0′) de B62 ; D3 (a), M991) de
+# B62, close par la régénération de R18 à R21, R25 et R26 de l'étape (R) de
+# B62 sur la CI (exécution 49601866447, sur 526eef7) ; transition_557(),
+# TEXTE_557, REGLE_557, MARGE_557, F0_557 à U1_557, CHEMIN_557 et FORMES_557
+# retirées. sans_apres_marge() garde la normalisation des statuts F1 et U1
+# (#557), lue dans le moteur : les invariants R25 / R18 et R26 / R21 restent.
 TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
@@ -1475,14 +1483,14 @@ verifier("ECHELLES_ABSOLUES : (b) 5, échelles valides du côté de la référen
   }))
   if (length(inv)) inv else TRUE
 })
-# Condition de remesure (iii) de #542 (avis d'actuary, commentaire 7677419694
-# de #542 ; ADR 0009, annotation du 13/12/2026, (e)) : l'échelle `*_avant` des
-# trois lignes à `echelle_nulle` suppose |après| du même ordre que |avant|.
-# Pour chaque référence qui contient l'une de ces clés, rapport maximal
-# |après| / |avant| sur les éléments de `*_avant` finie > 0 (S > 0 ; aux
-# éléments S = 0 la comparaison est exacte), `*_apres` étant la colonne soeur
-# de même nom ; au-delà de RAPPORT_REMESURE_MAXIMAL, la règle absolue est à
-# remesurer (mode b59 de tests/mesures/regle_absolue_permutation.R).
+# Condition de remesure (iii) de #542 (avis d'actuary, commentaire 7677419694 de
+# #542 ; ADR 0009, troisième annotation du 13/12/2026, (c)) : l'échelle `*_avant`
+# des trois lignes à `echelle_nulle` suppose |après| du même ordre que |avant|.
+# Pour chaque référence qui contient l'une de ces clés, rapport maximal |après| /
+# |avant| sur les éléments de `*_avant` finie > 0 (S > 0 ; aux éléments S = 0 la
+# comparaison est exacte), `*_apres` étant la colonne soeur de même nom ; au-delà
+# de RAPPORT_REMESURE_MAXIMAL, la règle absolue est à remesurer (mode b59 de
+# tests/mesures/regle_absolue_permutation.R).
 RAPPORT_REMESURE_MAXIMAL <- 10
 # data.frame (plan, cle, chemin, rapport, position) : une ligne par chemin
 # double couvert par une clé à échelle nulle ; `position` : rang (1 = premier
@@ -2840,8 +2848,9 @@ verifier("T79 : R20 et R15, grandeurs de etapes/ hors fermeture, coherence_regul
 # ordre_segments, ordre_segments_synthese, parametres/tables et
 # parametres/statuts, diagnostics apres_marge_*), seule partie de l'étape
 # qui lit la table après marge, et avec les noms et les statuts de la
-# colonne etat sans marge des natures finale et unique (#550) ; le reste de
-# l'étape est comparé tel quel.
+# colonne etat (#550) et des colonnes etat_superieure et etat_inferieure
+# (#557) sans marge des natures finale et unique ; le reste de l'étape est
+# comparé tel quel.
 sans_apres_marge <- function(e) {
   if (is.null(e)) return(e)
   hors <- function(d) { d <- d[d$nature != "apres_marge", , drop = FALSE]; rownames(d) <- NULL; d }
@@ -2861,6 +2870,14 @@ sans_apres_marge <- function(e) {
     s0 <- getFromNamespace(if (n == "finale") "STATUTS_FINALE_COHERENCE" else "STATUTS_UNIQUE_COHERENCE", "tablexp")
     st[st %in% getFromNamespace(sprintf("STATUT_ETAT_%s_AVANT_MARGE", toupper(n)), "tablexp")] <-
       s0$statut[s0$table == "ages" & s0$grandeur == "etat"]
+  }
+  # Statuts des colonnes etat_superieure et etat_inferieure des natures
+  # finale (sans table unique) et unique sous la marge (#557, textes F1 et
+  # U1) ramenés à leur texte sans marge (F0, U0), élément par élément.
+  for (n in c("FINALE", "UNIQUE")) {
+    am <- getFromNamespace(sprintf("STATUT_ORDRE_%s_AVANT_MARGE", n), "tablexp")
+    s0 <- getFromNamespace(sprintf("STATUT_ORDRE_%s", n), "tablexp")
+    for (j in seq_along(am)) st[st %in% am[j]] <- s0[j]
   }
   e$parametres$statuts$statut <- st
   e$diagnostics <- e$diagnostics[!startsWith(names(e$diagnostics), "apres_marge_")]
