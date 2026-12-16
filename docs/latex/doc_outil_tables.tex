@@ -36061,9 +36061,32 @@ le premier refus arrêtant tout et rien n'étant écrit~:
     comme une valeur manquante, et une chaîne qui porte un LF ou un CR
     (\code{export\_caractere\_de\_controle}), qui romprait la règle d'une
     ligne par enregistrement (un CR n'est d'ailleurs pas relu à
-    l'identique). L'export ne réécrit aucune modalité pour la faire tenir
-    dans un CSV.
+    l'identique). L'export ne réécrit aucune valeur, ni dans le corps ni
+    dans les lignes de la grammaire~1, pour la faire tenir dans un CSV.
 \end{enumerate}
+
+\noindent
+\textbf{Une modalité dans une ligne de texte de l'en-tête.} Dans les
+lignes de texte de l'en-tête, et là seulement, un caractère de commande
+C0 autre que LF, CR et TAB (ces trois-là sont échappés en \code{\textbackslash n},
+\code{\textbackslash r} et \code{\textbackslash t} par l'écrivain
+unique, \code{texte\_valeurs()}), ou le caractère DEL (U+007F), est écrit
+comme une espace par l'écrivain des lignes d'en-tête (\code{texte\_objet()},
+fonction locale \code{propre}, antérieure à l'export~;
+section~\ref{sec:refus}). Une modalité citée par une mention, celle de la
+zone fermée par exemple, peut donc y avoir un libellé qui coïncide avec
+celui d'une autre modalité~: la modalité \code{"c\textbackslash 001d"} de
+la clé \code{segment} est écrite \code{segment = "c d"} dans la ligne
+\code{\# zone\_fermee~:}~\ldots, tandis que le corps et la ligne de la
+grammaire~1 qui la portent sont relus identiques à l'objet. La valeur fait
+foi dans la grammaire~1 et dans le corps, jamais dans le libellé d'une
+mention (\emph{constat de mesure}~: \code{audit}, revue finale de B63,
+export entier~; remesure de la seule ligne d'en-tête et de la ligne de la
+grammaire~1, \code{texte\_valeurs()} puis \code{texte\_objet()} sur les
+modalités \code{"c\textbackslash 001d"}, \code{"c\textbackslash 177d"},
+\code{"c\textbackslash nd"}, \code{"c\textbackslash td"},
+\code{"c\textbackslash rd"}, R~4.3.3). Le refus d'une telle modalité en
+amont fera l'objet d'une issue.
 
 {\footnotesize
 \rowcolors{2}{tablerow}{white}
@@ -36150,7 +36173,8 @@ colonne, \code{transition}, est une chaîne, toujours entre guillemets.
     à l'export (la ligne \code{doubles} de \code{CONVENTIONS\_TEXTE} n'est
     pas reprise, sa phrase sur l'import ne valant que pour
     \code{lire\_plan()} et \code{lire\_fiche()})~; \code{export}, qui
-    décrit les deux sortes de lignes de l'en-tête et les chemins
+    décrit la première ligne de l'en-tête, les deux sortes de lignes qui la
+    suivent et les chemins
     \code{export/}\ldots~; \code{etats}, lecture des colonnes \code{etat}
     et \code{etat\_construite}, qui nomme la table unique «~table unique
     construite par l'outil~» (règle~A2)~; \code{validite\_usage}, lecture
@@ -36333,8 +36357,24 @@ non garanti ailleurs~: R ne garantit pas de rendre le double le plus
 proche d'une écriture décimale (\code{?NumericConstants}, R~4.3.3~: «~one
 of the nearest representable numbers~», «~The same code is used by
 scan~»)~; sous Windows, elle est \emph{non mesurée} pour cette fonction
-(issue~\#49), quoique la conversion de \code{as.numeric()}, qui emploie le
-même code, y soit constatée (section~\ref{sec:empreinte}). La relecture
+(issue~\#49), quoique la conversion de \code{as.numeric()}, qui emploie la
+même fonction de conversion, y soit constatée (section~\ref{sec:empreinte}).
+D'après les sources de R~4.3.3 (étiquette \code{R-4-3-3} du dépôt
+Subversion de R, relue le 16/12/2026), \code{as.numeric()} sur une chaîne
+passe par la fonction C \code{RealFromString}, qui appelle
+\code{R\_strtod}
+(\url{https://svn.r-project.org/R/tags/R-4-3-3/src/main/coerce.c},
+l.~215)~; \code{read.table()}, donc \code{utils::read.csv()}, confie à
+\code{scan()} les colonnes déclarées \code{"numeric"} par
+\code{colClasses}, et \code{scan()} les convertit par \code{Strtod}, qui
+appelle \code{R\_strtod4}
+(\url{https://svn.r-project.org/R/tags/R-4-3-3/src/main/scan.c},
+l.~164 à~167, appel l.~525)~; \code{R\_strtod} et \code{R\_strtod4}
+appellent toutes deux \code{R\_strtod5} avec le même dernier argument,
+\code{exact} faux
+(\url{https://svn.r-project.org/R/tags/R-4-3-3/src/main/util.c},
+l.~2176 à~2184). La relecture sous Windows par \code{utils::read.csv()}
+est donc plausible, non mesurée. La relecture
 des autres colonnes est une identité constatée (AR2), sous la condition
 du lecteur paramétré. Les lecteurs tiers sont hors critère~: la
 bibliothèque standard de Python relit les doubles sans écart, et
@@ -36855,20 +36895,28 @@ texte, les six chemins cités par la ligne \code{controle\_integrite}, la
 ligne \code{validite\_usage} avant les mentions, aucune mention tronquée,
 les mentions de la zone fermée sous un usage best estimate et de
 l'article L111-7 dans l'export si et seulement si elles sont dans le
-rapport, le libellé de la ligne des chaînes, et chaque état des tables
-lissée et positionnée cité par la ligne \code{etats} (T12)~; enfin, que
+rapport, le libellé de la ligne des chaînes, les lignes \code{doubles},
+\code{corps}, \code{export} et \code{etats}, présentes chacune une seule
+fois, dans cet ordre, leur texte égal (\code{identical()}) à l'élément de
+\code{MENTIONS\_EXPORT} (\code{doubles}, \code{corps},
+\code{chemins\_export}, \code{etats}), sur les constructions de référence
+à table finale et sur la construction à modalités adverses, et chaque état
+des tables lissée et positionnée cité par la ligne \code{etats} (T12)~; enfin, que
 le rapport figé s'écrit pour chaque objet dont l'export réussit (Q8~(ii)).
 Aucune référence d'octets de l'export n'est versée~: l'export est une
 fonction de l'objet, lui-même protégé par les références R1 à R27, et le
 critère d'aller-retour en est l'oracle (ADR 0025, point~14).
 \code{tests/test\_reproductibilite.R} n'a pas de bloc propre à l'export
-(ADR 0025, annotation du 16/12/2026, (f)). Les présences et absences de
-lignes de texte, hors mentions et conventions, ne sont pas toutes
-testées~: rien ne vérifie la ligne \code{export} ni son égalité à
-l'élément de \code{MENTIONS\_EXPORT}, ni de même les lignes \code{doubles}
-et \code{corps}, la ligne \code{etats} ne l'étant que par les états
-qu'elle cite (\emph{constat} de lecture des tests, même annotation,
-(d)).\par}
+(ADR 0025, annotation du 16/12/2026, (f)). L'annotation du 16/12/2026,
+(d), de l'ADR 0025 constatait qu'aucun test ne vérifiait la ligne
+\code{export} ni son égalité à l'élément de \code{MENTIONS\_EXPORT}, ni de
+même les lignes \code{doubles} et \code{corps}, la ligne \code{etats} ne
+l'étant que par les états qu'elle cite~; le contrôle de T12 sur ces quatre
+lignes, décrit ci-dessus, a levé ce constat (constat~C1 de la revue finale
+d'\code{audit}). Restent non comparés à l'élément de \code{MENTIONS\_EXPORT}
+les textes des lignes \code{sans\_date} et \code{validite\_usage}, dont
+seules la présence et la place sont vérifiées (\emph{constat} de lecture
+des tests).\par}
 
 \subsection{Fonctions du module}
 \label{sec:fonctions-rapport}
