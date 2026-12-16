@@ -581,3 +581,15 @@ Issues : #540, #541, #523. Décisions M958, M959, M965.
 **Effet sur les résultats** : aucun par la présente annotation ; ceux de #554, #550 et #551 sont à `70ab552`, `27533c6`, `fb6b5d8` et `0368b87`.
 
 Issues : #554, #550, #551, #557 ; #523. Décisions M971, M980, M982, M984, M985. Branche `claude/marge-textes` (B61), PR #555.
+
+## Annotation du 16 décembre 2026 — « Conséquences », ligne « Export (#437) », et point 3.9, (a) : confirmés par l'ADR 0025 (#437 ; M1011, M1013)
+
+*Rédigée par `architect-approfondi` (sans Fable) le 16/12/2026, à l'acceptation de l'ADR 0025 (M1011 à M1015), étape (0″) de `claude/export-table-finale` (B63, PR brouillon #567, tête `c211a8e`), dans l'arbre de travail, sans commit ; elle prend effet à cette date. Annotation de **constat** ; rien de ce qui précède n'est réécrit ; noms indicatifs, le nom de l'objet fait foi (M77, (b)) ; numéros de ligne relevés à `c5dd96e` (`R/` identique à `c211a8e`). Sources : ADR 0025 accepté ; décisions du mainteneur du 16/12/2026 (*rapportées* par la session).*
+
+(a) **Ligne « Export (#437) » des « Conséquences » : confirmée.** L'export lit `x$table`, donc la table après marge, et porte l'élément `marge` dans son en-tête (`table/marge`, `NULL` écrit et non omis) ; la colonne `qx` avant marge, dans `etapes$marge$resultat$valeurs_marge`, n'est pas exportée, par décision (point 3.8 ; C (a) de l'acceptation ; ADR 0025, points 1.1 et 1.3) : l'export ne lit rien sous `etapes`.
+
+(b) **Point 3.9, (a) : défaut rendu impossible dans l'export.** « Une table exportée ou affichée sans rien qui dise qu'elle porte une marge, sous un usage best estimate » : le fichier qui porte les q_x porte aussi `table/marge`, la mention de la table après marge, l'avertissement `marge_usage_best_estimate` recopié par `fiche/avertissements` (M6) et, sous B (a) (M1013), la mention best estimate de la zone fermée (M3), sous son drapeau (ADR 0025, points 4.2 et 7.5.3).
+
+**Effet sur les résultats** : aucun par la présente annotation ; par #437, celui de l'ADR 0025, point 15.
+
+Issue : #437. Décisions M1011, M1013. ADR 0025 ; ADR 0007, 0011, 0012 et 0020 (annotations du même jour). Branche `claude/export-table-finale` (B63), PR #567.

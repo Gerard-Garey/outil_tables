@@ -1271,3 +1271,19 @@ Issues : #523, #524. Décisions M885 à M889 ; M870 à M884. ADR 0023. Branche `
 **Effet sur les résultats** : aucun par la présente annotation ; par #541 : `fiche/version_fiche` et lignes de `fiche/validite_usage` dans R1 à R27, empreinte du résultat, sans table finale ni verdict ; régénération à l'étape (R) de B60, étendue à R1–R27 (M965).
 
 Issue : #541. Décision M965.
+
+## Annotation du 16 décembre 2026 — points 3.1, 8.1, 9.4 et 10 : export de la table finale, quatrième livrable en octets, consommateur de l'écrivain en forme « texte », huitième version `tablexp export 1` (ADR 0025, accepté le 16/12/2026 ; #437 ; M1011)
+
+*Rédigée par `architect-approfondi` (sans Fable) le 16/12/2026, à l'acceptation de l'ADR 0025 (M1011 à M1015), étape (0″) de `claude/export-table-finale` (B63, PR brouillon #567, tête `c211a8e`), dans l'arbre de travail, sans commit ; elle prend effet à cette date. Annotation de **constat** ; rien de ce qui précède n'est réécrit ; noms indicatifs, le nom de l'objet fait foi (M77, (b)) ; numéros de ligne relevés à `c5dd96e` (`R/` identique à `c211a8e`). Sources : ADR 0025 accepté ; décisions du mainteneur du 16/12/2026 (*rapportées* par la session).*
+
+(a) **Point 8.1 : quatrième livrable en octets.** Après le plan (`ecrire_plan()`), la fiche (`ecrire_fiche()`) et le rapport figé (`ecrire_rapport()`, ADR 0012, point 2.1), l'export de la table finale est rendu en octets par `ecrire_table_finale(x)` : UTF-8, LF, LF final, aucun CR, aucune marque d'ordre des octets ; le fichier est écrit par l'appelant (ADR 0025, points 2.1, 6.1 et 10.2). Le package n'ouvre toujours aucun fichier.
+
+(b) **Point 3.1 : un consommateur de plus de l'écrivain unique en forme « texte ».** Toute valeur de l'en-tête et tout double, entier, logique et date du corps passent par `ecrire_valeurs(·, "texte")` (doubles en `%.17g` correctement arrondi). L'en-tête est écrit par `texte_objet()`, comme la fiche. Deux conventions sont **propres au corps du CSV** et ne changent pas l'écrivain : la citation des chaînes selon la RFC 4180 (guillemet doublé, sans barre oblique d'échappement) et le champ vide pour `NA` (ADR 0025, points 6.4 et 6.5). Rang : l'annotation du 24/10/2026, (c), fait du rapport figé le cinquième consommateur en forme « texte » ; l'annotation du 05/11/2026, (b) 4, fait de la représentation des tables de référence un « sixième consommateur » (forme « empreinte »). La rédaction d'origine de l'ADR 0025 appelait l'export « sixième consommateur » : décompte corrigé à son acceptation, sans effet sur la règle.
+
+(c) **Point 9.4 et annotation du 24/10/2026, (b) : condition de réouverture d'un module nouveau.** L'export est le second rendu attendu : il va dans `R/rapport.R`, section « Export de la table finale », sans module `rendu` ni `serialisation` ; la condition de réouverture est reformulée par l'ADR 0025, point 2.4 (un rendu qui ne partage ni le contrôle d'intégrité ni les mentions de `rapport`, ou un rendu xlsx dans le package).
+
+(d) **Point 10 : huitième version.** `tablexp export 1`, première ligne de l'export (`# tablexp export 1`), numérote la **forme de l'export** : grammaire de l'en-tête, conventions du corps, règle des colonnes ; elle ne change ni pour un texte de mention retouché ni pour un champ de fiche de plus, lu par son nom (ADR 0025, point 5.2). C'est la huitième version du tableau (septième : `tablexp decalages 1`, annotation du 13/11/2026 (seconde), (d)) ; la rédaction d'origine de l'ADR 0025 disait « cinquième identifiant de version », décompte corrigé à son acceptation. Créée à 1, sans effet sur les sept autres ; `VERSION_FICHE` reste 8.
+
+**Effet sur les résultats** : aucun par la présente annotation ; par #437, celui de l'ADR 0025, point 15.
+
+Issue : #437. Décision M1011. ADR 0025 ; ADR 0007, 0012, 0020 et 0024 (annotations du même jour). Branche `claude/export-table-finale` (B63), PR #567.
