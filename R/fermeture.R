@@ -79,6 +79,8 @@
 #    module exposition) ; voie_population_regroupee() : prédicat unique de la
 #    voie B, lu par l'orchestration et par l'export de la table finale
 #    (textes_export(), module rapport ; ADR 0025, point 1.2.1) ;
+#    voie_combinaison() : son jumeau pour la voie A, lu par l'export de la
+#    table finale (#577 ; ADR 0025, troisième annotation du 16/12/2026, (b)) ;
 #  - facteur_rente() : fonction unique du facteur de rente, de e_x et de e̊_x,
 #    table fermée ou convention R1 (#432 ; ADR 0020, point 10 et troisième
 #    annotation du 02/12/2026, (e)) ; ajuster_methode_fermeture() :
@@ -2907,6 +2909,21 @@ STATUTS_TABLE_UNIQUE_REGROUPEE <- local({
 # table_unique du plan de la fiche : les noms des voies ne sont écrits que
 # dans ce module.
 voie_population_regroupee <- function(etape) is.list(etape) && identical(etape[["voie"]], "population_regroupee")
+
+# Prédicat unique de la voie A (#577 ; ADR 0022, point 2.1 ; ADR 0025, point
+# 1.2.1 et troisième annotation du 16/12/2026, (b)), jumeau de
+# voie_population_regroupee() : TRUE si et seulement si l'étape table_unique
+# est au plan sous une voie de combinaison (voies de GRANDEUR_TABLE_UNIQUE,
+# combinaison_qx ou combinaison_lx), quelle que soit la pondération ; FALSE
+# sous la voie B, sans étape (NULL) et pour toute valeur hors de ces voies.
+#   etape : paramètres de l'étape table_unique du plan (validés), NULL si elle
+#   est absente.
+# Lu par l'export de la table finale (textes_export(), module rapport), sur
+# l'étape table_unique du plan de la fiche : les noms des voies ne sont écrits
+# que dans ce module.
+voie_combinaison <- function(etape) {
+  is.list(etape) && chaine_unique(etape[["voie"]]) && etape[["voie"]] %in% names(GRANDEUR_TABLE_UNIQUE)
+}
 
 # Libellé d'une table unique dans un message : « segment = « a » », ou
 # « unique (sans segmentation) » sans segment (libelle_segment_fermeture()).

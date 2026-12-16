@@ -1,1 +1,2 @@
 type,nom,issue,motif
+entree,fonctions-fermeture:voie_combinaison,#577,prédicat de la voie A lu par textes_export() (jumeau de voie_population_regroupee()) : docwriter en fin de branche (règle 9)

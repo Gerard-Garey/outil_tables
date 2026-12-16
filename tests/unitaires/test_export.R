@@ -1,7 +1,8 @@
 # -----------------------------------------------------------------------------
 #  tests/unitaires/test_export.R : export de la table finale,
 #  ecrire_table_finale() (issue #437 ; E3.5 ; ADR 0025, accepté le 16/12/2026,
-#  M1011 à M1015, tests T1 à T12 du point 14)
+#  M1011 à M1015, tests T1 à T12 du point 14 ; #577 : mention de la voie A,
+#  troisième annotation du 16/12/2026, (b))
 #
 #  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
 #  - valeur calculée à la main : forme des octets (première ligne, préfixes,
@@ -24,7 +25,8 @@
 #  par table pour que les modalités figurent aussi dans l'en-tête
 #  (table/marge) ; trois constructions à modalité vide, à LF et à CR
 #  (refusées par l'export, acceptées par construire_table()) ; une
-#  construction sans étape productrice.
+#  construction sans étape productrice ; une construction de voie A en q_x à la
+#  pondération 0,5 (plan de R21 modifié, #577).
 # -----------------------------------------------------------------------------
 
 refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
@@ -238,9 +240,10 @@ ATTENDUES <- list(
   table_apres_marge = c("R25", "R26", "R27"),
   marge_usage = c("R25", "R26", "R27"),
   validite_usage_l111_7 = c("R23", "R24", "R25", "R27"),
+  table_unique_mention_a = c("R21", "R26"),
   table_unique_mention_b = "R22",
   table_unique_rappel_b = "R22")
-verifier("T3 (valeur calcul\u00e9e \u00e0 la main) : mentions pr\u00e9sentes dans les constructions attendues, absentes des autres (non ferm\u00e9e, zone ferm\u00e9e, best estimate, marge, L111-7, voie B), dans les plans R10 \u00e0 R27 \u00e0 table finale", {
+verifier("T3 (valeur calcul\u00e9e \u00e0 la main) : mentions pr\u00e9sentes dans les constructions attendues, absentes des autres (non ferm\u00e9e, zone ferm\u00e9e, best estimate, marge, L111-7, voie A, voie B), dans les plans R10 \u00e0 R27 \u00e0 table finale", {
   e <- character(0)
   for (k in names(ATTENDUES)) for (id in names(X)) {
     present <- k %in% cles_textes(LUS[[id]])
@@ -378,7 +381,7 @@ verifier("T6 (valeur calcul\u00e9e \u00e0 la main) : le contr\u00f4le de la r\u0
   if (r$statut == 0L) TRUE else paste(r$sortie, collapse = " | ")
 })
 
-# --- T7 : sélecteurs de la voie B ---------------------------------------------
+# --- T7 : sélecteurs de la voie B et de la voie A (#577) ----------------------
 
 verifier("T7 (identit\u00e9 exacte) : sur chaque construction, voie_population_regroupee(fiche/plan/etapes/table_unique) vaut TRUE si et seulement si etapes/table_unique/parametres/voie vaut population_regroupee ; table_unique_mention_b est dans l'export si et seulement si elle est dans le rapport fig\u00e9 du m\u00eame objet", {
   e <- character(0)
@@ -394,6 +397,115 @@ verifier("T7 (identit\u00e9 exacte) : sur chaque construction, voie_population_r
   }
   if (!any(vapply(X, function(x) identical(x$etapes$table_unique$parametres$voie, "population_regroupee"), NA))) e <- c(e, "aucune voie B")
   ecarts_ou_vrai(e)
+})
+
+verifier("T7 (identit\u00e9 exacte ; #577) : sur chaque construction, voie_combinaison(fiche/plan/etapes/table_unique) vaut TRUE si et seulement si etapes/table_unique/parametres/voie vaut combinaison (s\u00e9lecteur du rapport fig\u00e9) ; table_unique_mention_a est dans l'export si et seulement si elle est dans le rapport fig\u00e9 du m\u00eame objet ; au moins une voie A", {
+  e <- character(0)
+  for (id in names(X)) {
+    x <- X[[id]]
+    a <- tablexp:::voie_combinaison(x$fiche$plan$etapes$table_unique)
+    b <- identical(x$etapes$table_unique$parametres$voie, "combinaison")
+    if (!identical(a, b)) e <- c(e, paste(id, ": s\u00e9lecteurs en d\u00e9saccord"))
+    m <- MENTIONS[[id]]
+    dans_export <- "table_unique_mention_a" %in% cles_textes(LUS[[id]])
+    dans_rapport <- grepl(paste0("<p>", html(m[["table_unique_mention_a"]]), "</p>"), RAPPORTS[[id]], fixed = TRUE)
+    if (!identical(dans_export, dans_rapport)) e <- c(e, paste(id, ": mention A export", dans_export, "rapport", dans_rapport))
+  }
+  if (!any(vapply(X, function(x) identical(x$etapes$table_unique$parametres$voie, "combinaison"), NA))) e <- c(e, "aucune voie A")
+  ecarts_ou_vrai(e)
+})
+
+verifier("T7 (valeur calcul\u00e9e \u00e0 la main ; #577) : voie_combinaison() vaut TRUE sous combinaison_qx et combinaison_lx, FALSE sous population_regroupee, sans \u00e9tape (NULL) et pour toute valeur non canonique (combinaison, majuscule, deux voies, NA, cha\u00eene vide, voie nomm\u00e9e, voie absente, facteur, vecteur hors liste) ; jumeau de voie_population_regroupee() : sur chaque voie de VOIES_TABLE_UNIQUE, exactement un des deux pr\u00e9dicats vaut TRUE", {
+  vc <- tablexp:::voie_combinaison
+  vb <- tablexp:::voie_population_regroupee
+  et <- function(v) list(voie = v, cle_segment = character(0))
+  cas <- list(qx = list(et("combinaison_qx"), TRUE), lx = list(et("combinaison_lx"), TRUE),
+              b = list(et("population_regroupee"), FALSE), null = list(NULL, FALSE),
+              combinaison = list(et("combinaison"), FALSE), majuscule = list(et("Combinaison_qx"), FALSE),
+              deux = list(et(c("combinaison_qx", "combinaison_lx")), FALSE), na = list(et(NA_character_), FALSE),
+              vide = list(et(""), FALSE), nommee = list(et(c(v = "combinaison_qx")), FALSE),
+              absente = list(list(cle_segment = character(0)), FALSE), facteur = list(et(factor("combinaison_qx")), FALSE),
+              hors_liste = list(c(voie = "combinaison_qx"), FALSE))
+  r <- lapply(cas, function(k) { v <- vc(k[[1L]]); if (identical(v, k[[2L]])) TRUE else paste("vaut", format(v)) })
+  voies <- tablexp:::VOIES_TABLE_UNIQUE
+  jumeau <- vapply(voies, function(v) vc(et(v)) + vb(et(v)) == 1L, NA)
+  tous(c(r, list(jumeau = if (all(jumeau)) TRUE else paste(voies[!jumeau], collapse = ", "))))
+})
+
+verifier("T7 (valeur calcul\u00e9e \u00e0 la main ; #577 ; ADR 0025, point 1.2.1) : textes_export() n'\u00e9crit aucun nom de voie (aucune cha\u00eene de son corps dans VOIES_TABLE_UNIQUE ni VOIE_RESTITUEE_TABLE_UNIQUE) et appelle les deux pr\u00e9dicats voie_population_regroupee() et voie_combinaison()", {
+  b <- body(tablexp:::textes_export)
+  chaines <- character(0)
+  visiter <- function(z) {
+    if (is.character(z)) chaines <<- c(chaines, z)
+    else if (is.call(z) || is.pairlist(z)) for (i in seq_along(z)) if (!identical(z[[i]], quote(expr = ))) visiter(z[[i]])
+  }
+  visiter(b)
+  voies <- unique(c(tablexp:::VOIES_TABLE_UNIQUE, unname(tablexp:::VOIE_RESTITUEE_TABLE_UNIQUE)))
+  tous(list(litteraux = if (length(k <- intersect(chaines, voies))) paste("noms de voie :", paste(k, collapse = ", ")) else TRUE,
+            predicats = all(c("voie_population_regroupee", "voie_combinaison") %in% all.names(b))))
+})
+
+# Écarts de la ligne table_unique_mention_a dans les lignes de texte `t` d'un
+# export (clé, texte) : sous la voie A (`voie_a`), une seule ligne, en dernière
+# ligne de texte, texte identical() à `mention` ; hors voie A, aucune. Aucune
+# autre mention de la voie A (par sa clé ou par son texte), sous aucune voie.
+ecarts_mention_a <- function(t, m, voie_a) {
+  k <- sub(" : .*$", "", t)
+  v <- substring(t, nchar(k) + 4L)
+  n <- sum(k == "table_unique_mention_a")
+  e <- character(0)
+  if (voie_a) {
+    if (n != 1L) e <- c(e, sprintf("ligne pr\u00e9sente %d fois", n))
+    else {
+      if (!identical(k[length(k)], "table_unique_mention_a")) e <- c(e, "pas en fin d'en-t\u00eate")
+      if (!identical(v[k == "table_unique_mention_a"], unname(m[["table_unique_mention_a"]]))) e <- c(e, "texte diff\u00e9rent de la constante")
+    }
+  } else if (n) e <- c(e, "ligne hors voie A")
+  autres <- grep("^table_unique_(par_sexe|effectif_sans_effet|effet_structure)", names(m), value = TRUE)
+  if (length(autres) != 6L) e <- c(e, sprintf("%d mentions de la voie A hors export dans la constante au lieu de 6", length(autres)))
+  for (a in autres) if (a %in% k || any(grepl(m[[a]], t, fixed = TRUE))) e <- c(e, paste(a, "dans l'export"))
+  e
+}
+
+# Construction de voie A en q_x, à la pondération 0,5 (fixture, non
+# référence) : plan de R21, voie combinaison_qx (âges de fin de table rendus
+# communs, la combinaison en q_x l'exigeant).
+P21 <- PLANS_TABLE$R21
+plan_qx <- P21$plan
+plan_qx$etapes$table_unique <- list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.5,
+                                    provenance_poids_hommes = "pond\u00e9ration de la fixture du test, non calibr\u00e9e",
+                                    effet_structure = "aucune")
+plan_qx$etapes$fermeture$age_fin_table <- rep(max(plan_qx$etapes$fermeture$age_fin_table), 2L)
+XQ <- construire(P21, plan = plan_qx)
+FQ <- file.path(DOSSIER, "voie_a_qx.csv")
+writeBin(ecrire_table_finale(XQ), FQ)
+
+verifier("T7 (identit\u00e9 exacte ; #577) : table_unique_mention_a une seule fois, en derni\u00e8re ligne de texte de l'en-t\u00eate, texte identical() \u00e0 l'\u00e9l\u00e9ment de MENTIONS_RAPPORT_PAR_ETAT_DE, sous la voie A (R21, R26 en combinaison_lx \u00e0 0,6 ; fixture en combinaison_qx \u00e0 0,5) ; absente ailleurs ; table_unique_par_sexe, table_unique_effectif_sans_effet et les mentions de l'effet de structure absentes de tout export", {
+  e <- character(0)
+  for (id in names(X)) {
+    r <- ecarts_mention_a(LUS[[id]]$textes, MENTIONS[[id]], tablexp:::voie_combinaison(X[[id]]$fiche$plan$etapes$table_unique))
+    if (length(r)) e <- c(e, paste(id, ":", r))
+  }
+  mq <- tablexp:::selon_etat_de(tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE, tablexp:::etat_de_rapport(XQ))
+  rq <- ecarts_mention_a(lire_export(FQ)$textes, mq, TRUE)
+  if (!identical(XQ$fiche$plan$etapes$table_unique$poids_hommes, 0.5) ||
+      !identical(XQ$etapes$table_unique$parametres$voie, "combinaison")) rq <- c(rq, "fixture hors de sa voie ou de sa pond\u00e9ration")
+  ecarts_ou_vrai(c(e, if (length(rq)) paste("fixture q_x :", rq)))
+})
+
+verifier("T7 (valeur calcul\u00e9e \u00e0 la main ; #577) : t\u00e9moins en \u00e9chec du contr\u00f4le de la ligne table_unique_mention_a sur l'en-t\u00eate de R21 mut\u00e9 : ligne retir\u00e9e, dupliqu\u00e9e, d\u00e9plac\u00e9e avant la ligne pr\u00e9c\u00e9dente, texte alt\u00e9r\u00e9 (un caract\u00e8re de moins) ; ligne pr\u00e9sente hors voie A ; mention table_unique_par_sexe ajout\u00e9e", {
+  t <- LUS$R21$textes
+  m <- MENTIONS$R21
+  k <- which(startsWith(t, "table_unique_mention_a : "))
+  if (length(k) != 1L || !identical(ecarts_mention_a(t, m, TRUE), character(0))) return("\u00e9tat de r\u00e9f\u00e9rence non conforme")
+  n <- length(t)
+  mutations <- list(retiree = t[-k], dupliquee = c(t, t[k]), deplacee = c(t[seq_len(k - 2L)], t[k], t[k - 1L], t[-seq_len(k)]),
+                    alteree = replace(t, k, substr(t[k], 1L, nchar(t[k]) - 1L)),
+                    par_sexe = c(t, paste0("table_unique_par_sexe : ", m[["table_unique_par_sexe"]])))
+  r <- lapply(mutations, function(u) if (length(ecarts_mention_a(u, m, TRUE))) TRUE else "mutation non d\u00e9tect\u00e9e")
+  r$hors_voie_a <- if (length(ecarts_mention_a(t, m, FALSE))) TRUE else "mutation non d\u00e9tect\u00e9e"
+  r$position <- if (identical(k, n)) TRUE else "R21 : mention pas en derni\u00e8re ligne de texte"
+  tous(r)
 })
 
 # --- T8 : cas adverses du corps -----------------------------------------------
@@ -485,12 +597,14 @@ verifier("T10 (valeur calcul\u00e9e \u00e0 la main) : R/rapport.R : marqueur de 
 
 # Liste déclarée (ADR 0025, point 7.5.4), lue par regulatory : clés des
 # mentions reprises par l'export qui citent une source, dans
-# MENTIONS_RAPPORT_PAR_ETAT_DE (M2, M3, M7, M8) ; aucun texte de
+# MENTIONS_RAPPORT_PAR_ETAT_DE (M2, M3, M7, M8 ; table_unique_mention_a, #577,
+# qui cite l'article A132-18-1 et l'arrêté du 18 novembre 2024) ; aucun texte de
 # MENTIONS_EXPORT ni de CONVENTIONS_TEXTE n'en cite. Motifs d'inv.R de
 # regulatory-approfondi.
-SOURCES_DECLAREES <- c("zone_fin_2", "zone_fermee_best_estimate", "validite_usage_l111_7", "table_unique_mention_b")
+SOURCES_DECLAREES <- c("zone_fin_2", "zone_fermee_best_estimate", "validite_usage_l111_7", "table_unique_mention_a",
+                       "table_unique_mention_b")
 MOTIF_SOURCE <- "article|A1[0-9][0-9]-|L111|r\u00e8glement|directive|Commission d'agr|Lignes directrices|ANC|arr\u00eat\u00e9 du|II1291"
-verifier("T11 (valeur calcul\u00e9e \u00e0 la main) : cl\u00e9s de mention qui citent une source (motifs d'inv.R) et figurent dans les lignes de texte d'au moins un export = liste d\u00e9clar\u00e9e (zone_fin_2, zone_fermee_best_estimate, validite_usage_l111_7, table_unique_mention_b) ; aucun texte de MENTIONS_EXPORT ni de CONVENTIONS_TEXTE ne r\u00e9pond aux motifs", {
+verifier("T11 (valeur calcul\u00e9e \u00e0 la main) : cl\u00e9s de mention qui citent une source (motifs d'inv.R) et figurent dans les lignes de texte d'au moins un export = liste d\u00e9clar\u00e9e (zone_fin_2, zone_fermee_best_estimate, validite_usage_l111_7, table_unique_mention_a, table_unique_mention_b) ; aucun texte de MENTIONS_EXPORT ni de CONVENTIONS_TEXTE ne r\u00e9pond aux motifs", {
   trouvees <- character(0)
   for (id in names(X)) {
     m <- MENTIONS[[id]]
@@ -521,7 +635,7 @@ verifier("T12 (valeur calcul\u00e9e \u00e0 la main) : premi\u00e8re ligne de tex
     n6 <- match("validite_usage", k)
     mentions <- which(k %in% c("table_non_fermee", "zone_fermee", "hypothese_zone_fermee", "zone_fermee_best_estimate",
                                "table_apres_marge", "marge_usage", "validite_usage_l111_7", "table_unique_mention_b",
-                               "table_unique_rappel_b"))
+                               "table_unique_rappel_b", "table_unique_mention_a"))
     if (is.na(n6) || !length(mentions) || any(mentions < n6)) e <- c(e, paste(id, ": N6 apr\u00e8s une mention"))
     for (i in which(k %in% names(m))) if (nchar(v[i]) != nchar(m[[k[i]]])) e <- c(e, paste(id, k[i], ": tronqu\u00e9e"))
     for (cle in c("zone_fermee_best_estimate", "validite_usage_l111_7")) {

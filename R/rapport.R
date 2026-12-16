@@ -4127,11 +4127,16 @@ champs_csv <- function(v, chemin) {
 # (mentions_table_finale() : table non fermée ou zone fermée par ligne,
 # zone_fermee_best_estimate sous son drapeau, table_apres_marge) ;
 # marge_usage si table/marge n'est pas NULL ; validite_usage_l111_7 si le
-# drapeau fiche/validite_usage/mention_l111_7 vaut TRUE ; table_unique_mention_b
-# et table_unique_rappel_b sous la voie B, lue dans le plan
-# (fiche/plan/etapes/table_unique) par le prédicat voie_population_regroupee()
-# du module fermeture (point 1.2.1). N1 précède toute mention, N6 précède M3
-# et M7 ; aucune mention n'est tronquée. Lectures et choix, aucun calcul.
+# drapeau fiche/validite_usage/mention_l111_7 vaut TRUE ; en fin d'en-tête,
+# table_unique_mention_b et table_unique_rappel_b sous la voie B, ou
+# table_unique_mention_a sous la voie A, quelle que soit la pondération (#577 ;
+# troisième annotation du 16/12/2026, (b)), la voie lue dans le plan
+# (fiche/plan/etapes/table_unique) par les prédicats voie_population_regroupee()
+# et voie_combinaison() du module fermeture (point 1.2.1 : aucun nom de voie
+# écrit ici). Les autres mentions de la voie A (table_unique_par_sexe,
+# table_unique_effectif_sans_effet, effet de structure) restent hors de
+# l'export. N1 précède toute mention, N6 précède M3 et M7 ; aucune mention
+# n'est tronquée. Lectures et choix, aucun calcul.
 # `m` : mentions choisies selon l'état de départ (etat_de_rapport()).
 textes_export <- function(x, m) {
   e <- MENTIONS_EXPORT
@@ -4141,7 +4146,9 @@ textes_export <- function(x, m) {
   names(conventions) <- libelles
   tb <- lire_champ(x, "table")
   drapeau_l111 <- lire_chemin(x, c("fiche", "validite_usage", "mention_l111_7"))$valeur
-  voie_b <- voie_population_regroupee(lire_chemin(x, c("fiche", "plan", "etapes", "table_unique"))$valeur)
+  etape_tu <- lire_chemin(x, c("fiche", "plan", "etapes", "table_unique"))$valeur
+  voie_b <- voie_population_regroupee(etape_tu)
+  voie_a <- voie_combinaison(etape_tu)
   c(lecture = e[["lecture"]], sans_date = e[["sans_date"]],
     code = paste0(e[["code"]], texte_valeurs(EMPREINTE_CODE, "EMPREINTE_CODE")$texte, m[["lecture_7_fin"]]),
     controle_integrite = paste0(e[["integrite_1"]],
@@ -4154,7 +4161,8 @@ textes_export <- function(x, m) {
     mentions_table_finale(x, m),
     if (!is.null(lire_champ(tb, "marge"))) c(marge_usage = m[["marge_usage"]]),
     if (isTRUE(drapeau_l111)) c(validite_usage_l111_7 = m[["validite_usage_l111_7"]]),
-    if (voie_b) m[c("table_unique_mention_b", "table_unique_rappel_b")])
+    if (voie_b) m[c("table_unique_mention_b", "table_unique_rappel_b")],
+    if (voie_a) m["table_unique_mention_a"])
 }
 
 # Export de la table finale de l'objet `construction` x (ADR 0025) : contrôles
