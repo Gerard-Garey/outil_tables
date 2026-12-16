@@ -5807,7 +5807,13 @@ portée, où elles comptent toutes (une liaison postérieure est atteinte à
 l'itération suivante), et sauf les arguments formels, toujours liés
 (valeur par défaut évaluée paresseusement)~; dans les portées
 englobantes, toutes les liaisons comptent (une fonction imbriquée
-s'exécute quand elle est appelée, non où elle est écrite)~; ses chaînes ne sont écartées que
+s'exécute quand elle est appelée, non où elle est écrite)~; une portée
+dont aucune liaison ne précède l'appel dans le source (boucle, fonction
+imbriquée) ajoute ses liaisons retenues à celles des portées suivantes,
+jusqu'à la première qui a une liaison antérieure à l'appel (argument
+formel compris), sinon jusqu'au premier niveau, car au premier tour de la
+boucle, ou à un appel de la fonction imbriquée fait avant la liaison, R
+résout l'appel plus haut (issue~\#563)~; ses chaînes ne sont écartées que
 si ces liaisons existent et sont toutes des définitions d'auxiliaires de
 refus, de sorte qu'une liaison locale qui n'est pas une expression de
 fonction (\code{hors <- identity}) ou un argument formel \code{hors}
@@ -5835,19 +5841,22 @@ avec \code{=}), une variable de boucle \code{for}
 (\code{hors in \ldots}, non lue comme une liaison de \code{hors}), une
 exception dont l'extrait contient une espace insécable, et les fichiers
 hors de \code{R/} lui échappent~; une liaison de \code{hors} écrite dans
-une branche qui peut ne pas s'exécuter (\code{if (c) hors <- \ldots})
-compte comme si elle s'exécutait, et, dans une boucle ou depuis une
-fonction imbriquée, quand aucune liaison ne précède l'appel dans le
-source, les liaisons postérieures de la portée comptent et l'appel n'est
-jamais résolu plus haut, alors qu'au premier tour (ou à un appel de la
-fonction imbriquée fait avant la liaison) R le résout sur le premier
-niveau (faux négatifs~: une chaîne sous un tel appel est écartée~; le
-second, relevé à la revue finale de la branche, fait l'objet de
-l'issue~\#563)~; un texte qui appellerait la table
+une branche ou une boucle qui peut ne pas s'exécuter
+(\code{if (c) hors <- \ldots}, \code{for (i in seq\_len(0)) hors <- \ldots}),
+ou dans \code{local(\{ \ldots{} \})}, que le script confond avec la portée
+qui l'entoure, compte comme si elle liait \code{hors} dans cette portée
+(faux négatif~: une chaîne sous un appel de \code{hors} qui se résout en
+fait sur le premier niveau est alors écartée)~; sans aucune liaison de
+\code{hors} au premier niveau, un appel dont les liaisons retenues sont
+toutes des gardes est écarté (R s'arrête, faute de trouver la fonction,
+avant d'émettre la chaîne sans garde)~; un texte qui appellerait la table
 rendue «~table unique pour tous les assurés~» resterait exempté, cette
 lettre, celle de l'article A132-18-1, n'étant pas distinctive (avis de
 \code{regulatory}, issue~\#558)~; deux chaînes voisines d'un même appel
-sans lien sont concaténées (faux positif possible). Appelé par la
+sans lien sont concaténées, et un appel de \code{hors} dans une fonction
+imbriquée écrite avant la liaison garde de la portée englobante, mais
+appelée seulement après, est relevé, la remontée de l'issue~\#563
+supposant l'appel possible avant la liaison (faux positifs possibles). Appelé par la
 batterie unitaire (\code{test\_controles\_depot\_code.R}), avec témoins
 (dix formes mutées, dont le pluriel, la casse, les deux espaces
 insécables et la coupure dans \code{paste()} et \code{paste0()}, sous
@@ -5864,14 +5873,20 @@ la même ligne~; fonction imbriquée~; boucles \code{for} et
 \code{while}~; argument formel déclaré après la valeur par défaut qui
 appelle \code{hors}) et un témoin positif, trois appels écartés (liaison
 garde qui précède sur la même ligne, dans la fonction englobante, dans
-une boucle)~; séparateur de \code{paste()}, trois cas relevés et
+une boucle)~; remontée au-delà d'une portée sans liaison antérieure à
+l'appel (issue~\#563), trois résolutions relevées, le premier niveau
+n'étant pas une garde (boucle \code{for} dont la liaison garde suit l'appel, fonction
+imbriquée appelée avant la liaison garde de la fonction englobante,
+boucle dans une fonction imbriquée) et deux témoins positifs (liaison
+garde avant l'appel, dans la boucle ou dans la fonction englobante~;
+liaisons gardes après l'appel et au premier niveau)~; séparateur de \code{paste()}, trois cas relevés et
 un admis~; affectation de premier niveau en \code{=}, trois cas~;
 frontière de mot à gauche, sous \code{LC\_ALL=C} et \code{C.UTF-8}, et
 ponctuation~; exemptions, huit cas, trois admis et cinq relevés, sous
 les deux locales~; composition des statuts de l'issue~\#557, trois
 cas~; exceptions~; contrôle vide, dossier absent, fichier qui ne
 s'analyse pas, locale~C)~; pas d'étape propre de la CI & ADR 0022,
-point~4.1~; M982, M983~; issues~\#549 et~\#558 \\
+point~4.1~; M982, M983~; issues~\#549, \#558 et~\#563 \\
 \code{decodage\_chemin\_}\newline\code{script.R} & tout chemin de script
 lu dans l'argument \code{-{}-file=} de \code{Rscript} est décodé de
 \code{\textasciitilde{}+\textasciitilde{}}~: le lanceur de R y remplace
