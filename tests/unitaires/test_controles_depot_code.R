@@ -5,7 +5,8 @@
 #  Java, lecture de R/ en UTF-8, ordre des modules, unicité des graines,
 #  messages de refus, comparaisons de messages non ASCII, appels à git dans
 #  tests/mesures/ (#486), décodage de ~+~ dans les chemins de script (#515), axe
-#  temporel hors de donnees.R (#282), codes d'usage hors de donnees.R (#554). Première part de
+#  temporel hors de donnees.R (#282), codes d'usage hors de donnees.R (#554),
+#  littéraux non ASCII écrits et échappés mêlés (#572). Première part de
 #  l'ancien test_controles.R (#478) ; chaque script est exécuté comme en CI,
 #  dans un sous-processus Rscript, et jugé sur son code de sortie.
 #  Nature des attendus : valeurs exactes (codes de sortie, écarts relevés).
@@ -2185,3 +2186,61 @@ verifier("table unique construite par l'outil : sous LC_ALL=C, le message d'une 
          else paste(r_$sortie, collapse = " | "))
 unlink(c(d_, e_, tu_vide_), recursive = TRUE)
 rm(tu_exceptions_, tu_vide_, tu_lancer_, tu_annotation_)
+
+# --- littéraux non ASCII écrits et échappés mêlés (#572 ; #533, point (a)) -----
+# Témoins écrits en ASCII : « @ » devient « é » écrit (octets UTF-8) à
+# l'écriture du fichier, « \\u00e8 » est l'échappement \u00e8 du source.
+lm_temoins_ <- function(fichiers) modules_temoins(lapply(fichiers, function(l) gsub("@", "\u00e9", l, fixed = TRUE)))
+verifier("littéraux mêlés : passe sur R/ du dépôt",
+         passe(controle("litteraux_mixtes.R")))
+r_ <- controle("litteraux_mixtes.R", env = c(ENV_CONTROLES, "LC_ALL=C"))
+verifier("littéraux mêlés : passe sur R/ du dépôt sous LC_ALL=C, sans avertissement, mêmes décomptes qu'en UTF-8",
+         if (r_$statut == 0L && !any(grepl("Warning|Avertissement|unable to translate", r_$sortie, useBytes = TRUE)) &&
+             identical(r_$sortie[2L], controle("litteraux_mixtes.R")$sortie[2L])) TRUE
+         else paste(r_$sortie, collapse = " | "))
+lm_ecarts_ <- list(
+  a_chaine = c("x <- 1", "m <- \"@\\u00e8\""),
+  b_paste = c("m <- paste(\"%s : objet modifi\\u00e9\",", "           \"l'empreinte du r@sultat\")"),
+  b_paste0_if = "m <- paste0(\"\\u00e8\", if (k) \"@\" else \"\")",
+  b_c = "m <- paste(c(\"@\", (\"\\u00e8\")), collapse = \" \")",
+  b_sprintf = "m <- sprintf(\"@ %s\", \"\\u00e8\")",
+  b_formuler = "m <- formuler(\"\\u00e8 %s\", \"@\")",
+  b_stop = "f <- function() stop(\"@\", \"\\u00e8\", call. = FALSE)",
+  b_paragraphe = "p <- paragraphe(\"@\", \"\\u00e8\")",
+  b_gettextf = "m <- gettextf(\"@ %s\", \"\\u00e8\")",
+  b_warning = "f <- function() warning(\"@\", \"\\u00e8\", call. = FALSE)",
+  b_message = "f <- function() message(\"@\", \"\\u00e8\")",
+  b_element_liste = "e <- element_liste(\"@\", \"\\u00e8\")",
+  a_dans_paste = "m <- paste(\"a\", \"@\\u00e8\")")
+lm_lignes_ <- c(a_chaine = "a_chaine.R:2 : (a)", b_paste = "b_paste.R:2 : (b)", b_paste0_if = "b_paste0_if.R:1 : (b)",
+                b_c = "b_c.R:1 : (b)", b_sprintf = "b_sprintf.R:1 : (b) appel qui joint une cha\u00eene non ASCII \u00e9crite et une cha\u00eene \u00e9chapp\u00e9e, sprintf()",
+                b_formuler = "b_formuler.R:1 : (b)", b_stop = "b_stop.R:1 : (b)", b_paragraphe = "b_paragraphe.R:1 : (b)",
+                b_gettextf = "b_gettextf.R:1 : (b)", b_warning = "b_warning.R:1 : (b)", b_message = "b_message.R:1 : (b)",
+                b_element_liste = "b_element_liste.R:1 : (b)", a_dans_paste = "a_dans_paste.R:1 : (a)")
+d_ <- lm_temoins_(lm_ecarts_)
+for (env_ in list(ENV_CONTROLES, c(ENV_CONTROLES, "LC_ALL=C")))
+  verifier(sprintf("littéraux mêlés : chaque motif témoin relevé à sa ligne, %d écarts (chaîne unique, seule ou dans paste() et relevée une fois ; paste(), paste0() à travers if, c() à travers ( ), sprintf(), gettextf(), formuler(), stop(), warning(), message(), paragraphe(), element_liste())%s",
+                   length(lm_ecarts_), if (length(env_) > length(ENV_CONTROLES)) ", sous LC_ALL=C" else ""),
+           { r_ <- controle("litteraux_mixtes.R", shQuote(d_), env = env_)
+             e_ <- echoue_tous(r_, enc2utf8(unname(lm_lignes_)))
+             if (!isTRUE(e_)) e_ else if (sum(startsWith(r_$sortie, "  ECHEC : ")) != length(lm_ecarts_))
+               paste("nombre d'écarts :", paste(r_$sortie, collapse = " | ")) else TRUE })
+verifier("littéraux mêlés : témoin sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("litteraux_mixtes.R", shQuote(d_)))
+unlink(d_, recursive = TRUE)
+d_ <- lm_temoins_(list(
+  ecrits = "m <- paste(\"@ %s\", \"@\")",
+  echappes = "m <- paste(\"\\u00e9\", \"\\u00e8\")",
+  imbrique = "m <- formuler(paste(\"@ %s\"), formuler(\"\\u00e8\"))",
+  barre_doublee = "m <- paste(\"@\", \"\\\\u00e8\")",
+  brute = "m <- paste(\"@\", r\"(\\u00e8)\")",
+  commentaire = c("# @ \\u00e8", "m <- paste(\"@\") # \\u00e8"),
+  hors_jointes = "m <- list(\"@\", \"\\u00e8\")"))
+verifier("littéraux mêlés : passe sur les cas propres (tout écrit, tout échappé, formuler() imbriqué, barre oblique doublée, chaîne brute, commentaire, list())",
+         passe(controle("litteraux_mixtes.R", shQuote(d_))))
+unlink(d_, recursive = TRUE)
+d_ <- tempfile("R_vide_"); dir.create(d_)
+verifier("littéraux mêlés : dossier sans fichier R : contrôle vide, échec",
+         echoue(controle("litteraux_mixtes.R", shQuote(d_)), "contrôle vide"))
+unlink(d_, recursive = TRUE)
+rm(lm_temoins_, lm_ecarts_, lm_lignes_, r_)

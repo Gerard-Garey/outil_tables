@@ -40,21 +40,25 @@
 #       trois refus de lire_texte() et deux type_incompatible sur un rôle
 #       date (libellé « entières » de TYPES_ADMIS), et le refus
 #       fermeture_transition_contrat (gabarit non ASCII, #461) : marqués UTF-8, sans
-#       octet « <xx> » (#127) ; TYPES_ADMIS, LIBELLES_MOTIFS,
-#       catalogue_roles()$type_admis et details$type_attendu marqués UTF-8
-#       (#151) ; puis, sur l'entrée de R1, une construction (positionnement par
-#       SMR, sans segmentation) qui lit chacune des trois tables synthétiques
-#       (Gompertz-Makeham, logistique, constante ; #156, M500), dont le nom
-#       et la source doivent être marqués UTF-8 (sinon refus
+#       octet « <xx> » (#127) ; pour R15 (table finale), refus d'intégrité
+#       d'ecrire_rapport() et d'ecrire_table_finale() : lignes conservées
+#       absentes, en liste, tronquées, privées d'une colonne de rôle
+#       (objet_modifie), version de fiche autre (#572) ; TYPES_ADMIS,
+#       LIBELLES_MOTIFS, catalogue_roles()$type_admis et
+#       details$type_attendu marqués UTF-8 (#151) ; puis, sur l'entrée de
+#       R1, une construction (positionnement par SMR, sans segmentation)
+#       qui lit chacune des trois tables synthétiques (Gompertz-Makeham,
+#       logistique, constante ; #156, M500), dont le nom et la source
+#       doivent être marqués UTF-8 (sinon refus
 #       chaine_codage_indetermine à l'écriture de la fiche) : fiche, plan
 #       et rapport figé, comme pour tous les plans de plans_reference() ;
 #    3. les textes (fiche, plan et rapport figé de tous les plans de
 #       plans_reference() et des trois constructions synthétiques, bilan du
-#       rejeu et messages de refus de R1, messages de refus par module)
-#       écrits sous C et sous UTF-8 sont comparés octet à octet. Aucune
-#       différence n'est admise : à entrées, rôles, plan et graine identiques
-#       sur la même machine, la locale ne change aucun octet de la fiche, du
-#       plan ni du rapport, empreinte du
+#       rejeu et messages de refus de R1, refus d'intégrité de R15, messages
+#       de refus par module) écrits sous C et sous UTF-8 sont comparés
+#       octet à octet. Aucune différence n'est admise : à entrées, rôles,
+#       plan et graine identiques sur la même machine, la locale ne change
+#       aucun octet de la fiche, du plan ni du rapport, empreinte du
 #       code (MD5 du relevé des MD5 de R/*.R, fait à l'installation :
 #       indépendant de la locale) et empreinte du résultat (« même machine »)
 #       comprises.
@@ -436,6 +440,45 @@ travailleur <- function(args) {
           writeBin(unlist(lapply(m, function(s) c(charToRaw(s), as.raw(10L)))), file.path(sortie, "R1.refus.txt"))
         }
       }
+      # Refus des contrôles d'intégrité partagés par ecrire_rapport() et
+      # ecrire_table_finale() (#572, point 1 ; ADR 0025, point 3.2) sur R15,
+      # construction à table finale : copie lignes_conservees absente,
+      # remplacée par une liste, tronquée d'une ligne, privée d'une colonne
+      # de rôle (objet_modifie), et version de fiche autre
+      # (version_fiche_non_admise), pour chacun des deux livrables. Gabarits
+      # non ASCII du moteur : sous une installation C, un littéral écrit joint
+      # par paste() à un littéral échappé s'écrit « <c3><a9> » (reprise de
+      # #437, R/rapport.R:1105, 336 octets au lieu de 330). Messages marqués
+      # UTF-8, sur une ligne, sans octet écrit « <xx> » ; octets comparés
+      # ensuite entre les deux installations.
+      if (identical(id, "R15")) {
+        refus_motif <- function(expr) tryCatch({ force(expr); NA_character_ },
+                                               refus_tablexp = function(r) c(r$motif, conditionMessage(r)))
+        lc <- x$etapes$donnees$resultat$lignes_conservees
+        alterations <- list(
+          absente = function(y) { y$etapes$donnees$resultat$lignes_conservees <- NULL; y },
+          liste = function(y) { y$etapes$donnees$resultat$lignes_conservees <- list(1); y },
+          tronquee = function(y) { y$etapes$donnees$resultat$lignes_conservees <- lc[-1L, , drop = FALSE]; y },
+          colonne = function(y) { y$etapes$donnees$resultat$lignes_conservees[[unname(y$fiche$roles)[1L]]] <- NULL; y },
+          version = function(y) { y$fiche$version_fiche <- y$fiche$version_fiche - 1L; y })
+        livrables <- list(rapport = ecrire_rapport, export = ecrire_table_finale)
+        m <- character(0)
+        for (a_ in names(alterations)) for (l_ in names(livrables)) {
+          r_ <- refus_motif(livrables[[l_]](alterations[[a_]](x)))
+          nom <- sprintf("refus %s, %s", l_, a_)
+          attendu_ <- if (a_ == "version") "version_fiche_non_admise" else "objet_modifie"
+          if (anyNA(r_)) { d(sprintf("%s : refus attendu non levé", nom)); next }
+          if (!identical(r_[1L], attendu_)) d(sprintf("%s : refus de motif « %s » au lieu de « %s »", nom, r_[1L], attendu_))
+          s_ <- r_[2L]
+          # Message en octets bruts dans le diagnostic : joint tel quel au gabarit
+          # natif, sa marque UTF-8 ferait traduire le gabarit en « <xx> » sous C.
+          if (!identical(Encoding(s_), "UTF-8")) d(sprintf("%s : message non marqué UTF-8", nom))
+          if (grepl("<[0-9a-f]{2}>", s_, useBytes = TRUE)) d(sprintf("%s : octets écrits <xx> : %s", nom, octets_bruts(s_)))
+          if (grepl("[\n\v\f]", s_, useBytes = TRUE)) d(sprintf("%s : message sur plusieurs lignes", nom))
+          m <- c(m, s_)
+        }
+        writeBin(unlist(lapply(m, function(s) c(charToRaw(s), as.raw(10L)))), file.path(sortie, "R15.refus.txt"))
+      }
       NULL
     }, error = function(e) e)
     if (inherits(r, "error")) d(sprintf("erreur [%s] : %s", paste(class(r)[1L], collapse = "/"), conditionMessage(r)))
@@ -618,7 +661,7 @@ travailleur <- function(args) {
     }
     for (i in seq_along(msgs)) {
       if (!identical(Encoding(msgs[i]), "UTF-8")) d(sprintf("%s : message non marqué UTF-8", noms[i]))
-      if (grepl("<[0-9a-f]{2}>", msgs[i], useBytes = TRUE)) d(sprintf("%s : octets écrits <xx> : %s", noms[i], msgs[i]))
+      if (grepl("<[0-9a-f]{2}>", msgs[i], useBytes = TRUE)) d(sprintf("%s : octets écrits <xx> : %s", noms[i], octets_bruts(msgs[i])))
       if (grepl("[\n\v\f]", msgs[i], useBytes = TRUE)) d(sprintf("%s : message sur plusieurs lignes", noms[i]))
     }
     writeBin(unlist(lapply(msgs, function(s) c(charToRaw(s), as.raw(10L)))), file.path(sortie, "modules.refus.txt"))
@@ -700,6 +743,15 @@ principal <- function(args = commandArgs(trailingOnly = TRUE)) {
     if (!length(a) || !identical(a, b))
       defauts <- c(defauts, sprintf("R1.refus.txt : messages de refus sous C différents de ceux sous %s (%s)", utf8, ecart_octets(a, b)))
   }
+  # Refus d'intégrité d'ecrire_rapport() et d'ecrire_table_finale() sur R15 (#572).
+  f <- file.path(vapply(cas, `[[`, "", "sortie"), "R15.refus.txt")
+  if (!all(file.exists(f))) defauts <- c(defauts, "R15.refus.txt : messages de refus d'intégrité absents") else {
+    a <- readBin(f[1L], "raw", file.size(f[1L])); b <- readBin(f[2L], "raw", file.size(f[2L]))
+    n_comparees <- n_comparees + 1L
+    if (!length(a) || !identical(a, b))
+      defauts <- c(defauts, sprintf("R15.refus.txt : refus d'intégrité du rapport et de l'export sous C différents de ceux sous %s (%s)",
+                                    utf8, ecart_octets(a, b)))
+  }
   # Messages de refus par module et de lire_texte() (#127, critère 2).
   f <- file.path(vapply(cas, `[[`, "", "sortie"), "modules.refus.txt")
   if (!all(file.exists(f))) defauts <- c(defauts, "modules.refus.txt : messages de refus par module absents") else {
@@ -709,9 +761,9 @@ principal <- function(args = commandArgs(trailingOnly = TRUE)) {
       defauts <- c(defauts, sprintf("modules.refus.txt : messages de refus par module sous C différents de ceux sous %s (%s)",
                                     utf8, ecart_octets(a, b)))
   }
-  if (n_comparees != 3L * (length(IDENTIFIANTS) + length(IDENTIFIANTS_SYNTHETIQUES)) + 3L && !length(defauts)) defauts <- "nombre de textes comparés inattendu"
+  if (n_comparees != 3L * (length(IDENTIFIANTS) + length(IDENTIFIANTS_SYNTHETIQUES)) + 4L && !length(defauts)) defauts <- "nombre de textes comparés inattendu"
   if (length(defauts)) echec()
-  cat(sprintf("  OK : %d textes (fiche, plan et rapport figé de %s, bilan du rejeu et messages de refus de R1, messages de refus par module) identiques octet à octet sous C et sous %s ; aller-retour identical() ; durée totale %s.\n",
+  cat(sprintf("  OK : %d textes (fiche, plan et rapport figé de %s, bilan du rejeu et messages de refus de R1, refus d'intégrité du rapport et de l'export sur R15, messages de refus par module) identiques octet à octet sous C et sous %s ; aller-retour identical() ; durée totale %s.\n",
               n_comparees, paste(c(IDENTIFIANTS, IDENTIFIANTS_SYNTHETIQUES), collapse = ", "), utf8, duree(t_debut)))
   invisible(TRUE)
 }
