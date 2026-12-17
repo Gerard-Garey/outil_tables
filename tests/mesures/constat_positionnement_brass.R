@@ -40,13 +40,26 @@
 #  le data.frame réduit à la plage (age, evenements, exposition_centrale),
 #  forme que reçoivent les jeux (sinon il sort en échec).
 #
-#  Critère L1 (note, § 3.2 ; écart documenté au sens de M80, non repris
-#  par le moteur, M1049) : min sur (alpha, beta) de somme_x |E_x (q^_x -
-#  expit(alpha + beta logit q~_x))|, q^_x = 1 - exp(-D_x / E_x) (E = E^c,
-#  le sens de E n'étant pas précisé par la note) ; stats::optim
-#  (Nelder-Mead, reltol L1_RELTOL, maxit L1_MAXIT) depuis deux départs,
-#  (0, 1) et le maximum de vraisemblance du jeu ; retenu : le critère le
-#  plus bas ; écart entre les deux départs restitué (reproductibilité).
+#  Critère L1 (note II1291-12 v1.7, docs/sources/II1291-12_v1.7.pdf, § 3.2,
+#  p. 5/13 ; écart documenté au sens de M80, non repris par le moteur,
+#  M1049) : min sur (alpha, beta) de somme_x |E_x (q^_x - expit(alpha +
+#  beta logit q~_x))|. La note définit q^_x = D_x / E_x (estimateur de
+#  Hoem, § 2.2, p. 2/13) et E_x = somme des temps d'observation tau_i
+#  (§ 2.3, p. 3/13), soit l'exposition centrale E^c. Deux variantes :
+#    - littérale : q^_x = D_x / E^c_x, critère de la note ;
+#    - favorable : q^_x = 1 - exp(-D_x / E^c_x), même modèle mais q^ cohérent
+#      avec la force constante du moteur (non tirée de la note).
+#  Chacune : stats::optim (Nelder-Mead, reltol L1_RELTOL, maxit L1_MAXIT)
+#  depuis deux départs, (0, 1) et le maximum de vraisemblance du jeu ;
+#  retenu : le critère le plus bas ; écart entre les deux départs restitué
+#  (dépendance au départ). Aucun tirage : les jeux sont ceux du passage
+#  consigné (graines et ordre des tirages inchangés).
+#
+#  Fin de sortie : nombre de proportions testées (lignes de taux à cible),
+#  nombre de sorties « hors » de l'intervalle cible ± 3 e.t., et nombre
+#  attendu sous la cible nominale, somme exacte des probabilités
+#  binomiales Bin(R, cible) de sortir de l'intervalle (même règle que le
+#  verdict).
 #
 #  Graines : portefeuille GRAINE_PORTEFEUILLE ; jeu r du niveau N sous
 #  GRAINE_JEUX + 10000 (k - 1) + r, k = rang de N dans NIVEAUX_DEFAUT (400,
@@ -62,7 +75,8 @@
 #  30,35,60,85,90).
 #  Durée mesurée (17/12/2026, conteneur de la session, un cœur, R 4.3.3) :
 #  environ 0,005 à 0,010 s par jeu selon la charge (critère L1 compris) ;
-#  R = 1000 : 16 s de jeux, 28 s au total avec l'installation de tablexp.
+#  R = 1000 : environ 22 s de jeux (deux variantes du critère L1, mesure
+#  de l'audit du 17/12/2026), 28 à 35 s au total avec l'installation.
 # -----------------------------------------------------------------------------
 
 local({
@@ -174,28 +188,42 @@ un_jeu <- function(k, r, E) {
   res <- ajuster(expo)$resultat
   co <- res$coefficients
   tp <- res$table_positionnee
-  qh <- -expm1(-d / E)
-  l1 <- lapply(list(c(0, 1), co$estimation), function(p0)
-    stats::optim(p0, critere_l1, E = E, qh = qh, lq = lq, method = "Nelder-Mead",
-                 control = list(reltol = L1_RELTOL, maxit = L1_MAXIT)))
-  b <- which.min(vapply(l1, `[[`, 0, "value"))
+  # Variante favorable (q^ = 1 - exp(-D / E^c)) puis littérale (q^ = D / E^c).
+  ajuster_l1 <- function(qh) {
+    l1 <- lapply(list(c(0, 1), co$estimation), function(p0)
+      stats::optim(p0, critere_l1, E = E, qh = qh, lq = lq, method = "Nelder-Mead",
+                   control = list(reltol = L1_RELTOL, maxit = L1_MAXIT)))
+    b <- which.min(vapply(l1, `[[`, 0, "value"))
+    c(alpha = l1[[b]]$par[1L], beta = l1[[b]]$par[2L],
+      setNames(stats::plogis(l1[[b]]$par[1L] + l1[[b]]$par[2L] * lq[iA]), paste0("q_", AGES_SUIVIS)),
+      convergence = max(l1[[1L]]$convergence, l1[[2L]]$convergence),
+      ecart_departs = max(abs(l1[[1L]]$par - l1[[2L]]$par)))
+  }
+  fav <- ajuster_l1(-expm1(-d / E))
+  lit <- ajuster_l1(d / E)
   c(O = sum(d), alpha = co$estimation[1L], beta = co$estimation[2L], se_alpha = co$erreur_type[1L],
     se_beta = co$erreur_type[2L], iterations = res$ajustement$iterations,
     setNames(tp$qx[iA], paste0("q_", AGES_SUIVIS)),
     setNames(tp$borne_inf_asymptotique[iA], paste0("inf_", AGES_SUIVIS)),
     setNames(tp$borne_sup_asymptotique[iA], paste0("sup_", AGES_SUIVIS)),
-    l1_alpha = l1[[b]]$par[1L], l1_beta = l1[[b]]$par[2L],
-    setNames(stats::plogis(l1[[b]]$par[1L] + l1[[b]]$par[2L] * lq[iA]), paste0("l1q_", AGES_SUIVIS)),
-    l1_convergence = max(l1[[1L]]$convergence, l1[[2L]]$convergence),
-    l1_ecart_departs = max(abs(l1[[1L]]$par - l1[[2L]]$par)))
+    setNames(fav, paste0("l1_", names(fav))), setNames(lit, paste0("l1l_", names(lit))))
 }
 
 # --- présentation ------------------------------------------------------------------
+# Ligne de taux ; chaque ligne à cible est comptée dans BILAN_TAUX (sortie
+# « hors » ou non, probabilité exacte de sortie sous Bin(R, cible), même
+# règle |x / R - cible| > 3 e.t. que le verdict).
+BILAN_TAUX <- new.env(); BILAN_TAUX$n <- 0L; BILAN_TAUX$hors <- 0L; BILAN_TAUX$attendu <- 0
 ligne_taux <- function(mesure, p0, succes) {
   R <- length(succes); p <- mean(succes); e0 <- sqrt(p0 * (1 - p0) / R)
+  hors <- !(abs(p - p0) <= 3 * e0)
+  x <- 0:R
+  BILAN_TAUX$n <- BILAN_TAUX$n + 1L
+  BILAN_TAUX$hors <- BILAN_TAUX$hors + hors
+  BILAN_TAUX$attendu <- BILAN_TAUX$attendu + sum(stats::dbinom(x, R, p0)[!(abs(x / R - p0) <= 3 * e0)])
   data.frame(mesure = mesure, cible = p0, R = R, taux = round(p, 4), et_nominale = round(e0, 4),
              intervalle = sprintf("[%.4f ; %.4f]", p0 - 3 * e0, p0 + 3 * e0),
-             verdict = if (abs(p - p0) <= 3 * e0) "dans l'intervalle" else if (p > p0) "hors (au-dessus)" else "hors (au-dessous)",
+             verdict = if (!hors) "dans l'intervalle" else if (p > p0) "hors (au-dessus)" else "hors (au-dessous)",
              stringsAsFactors = FALSE)
 }
 ligne_biais <- function(grandeur, vrai, est, se = NULL) {
@@ -224,6 +252,7 @@ ligne_l1 <- function(grandeur, vrai, ml, l1, relatif) {
   a <- rmse(em); b <- rmse(el); R <- length(ml); pm <- mean(abs(em) < abs(el))
   data.frame(grandeur = grandeur, echelle = if (relatif) "relative" else "absolue",
              biais_ml = signif(mean(em), 4), biais_l1 = signif(mean(el), 4),
+             et_mc_biais_l1 = signif(sd(el) / sqrt(R), 3),
              rmse_ml = signif(a[["rmse"]], 4), et_mc_ml = signif(a[["et_mc"]], 3),
              rmse_l1 = signif(b[["rmse"]], 4), et_mc_l1 = signif(b[["et_mc"]], 3),
              rapport_l1_ml = signif(b[["rmse"]] / a[["rmse"]], 4),
@@ -298,22 +327,30 @@ for (N in NIVEAUX) {
                                                 NIVEAU, inf <= qv & qv <= sup)
     lignes[[length(lignes) + 1L]] <- ligne_taux(sprintf("  dont q vrai sous la borne inférieure, âge %d", a),
                                                 (1 - NIVEAU) / 2, qv < inf)
+    lignes[[length(lignes) + 1L]] <- ligne_taux(sprintf("  dont q vrai au-dessus de la borne supérieure, âge %d", a),
+                                                (1 - NIVEAU) / 2, qv > sup)
   }
   cat("\nCouvertures (constats de simulation ; e.t. nominale = sqrt(cible (1 - cible) / R), intervalle = cible ± 3 e.t.) :\n")
   imprimer(do.call(rbind, lignes))
 
-  cat(sprintf("\nMaximum de vraisemblance (ML) contre critère L1 de la note (erreur = estimation - vraie ; relative pour q ; part_ml_plus_proche = part des jeux où |erreur ML| < |erreur L1| ; et_mc_rapport : erreur Monte-Carlo de rapport_l1_ml, méthode delta appariée) ; L1 : code de convergence de optim() non nul pour au moins un des deux départs dans %d jeu(x), écart entre départs > %g dans %d jeu(x) (max %.3g) :\n",
-              sum(m[, "l1_convergence"] != 0), ECART_DEPARTS, sum(m[, "l1_ecart_departs"] > ECART_DEPARTS),
-              max(m[, "l1_ecart_departs"])))
-  l <- list(ligne_l1("alpha", VRAI[["alpha"]], m[, "alpha"], m[, "l1_alpha"], FALSE),
-            ligne_l1("beta", VRAI[["beta"]], m[, "beta"], m[, "l1_beta"], FALSE))
-  for (j in seq_along(AGES_SUIVIS)) {
-    a <- AGES_SUIVIS[j]
-    l[[length(l) + 1L]] <- ligne_l1(sprintf("q_%d", a), q_vrai[iA[j]], m[, paste0("q_", a)], m[, paste0("l1q_", a)], TRUE)
+  for (v in c("l1", "l1l")) {
+    cat(sprintf("\nMaximum de vraisemblance (ML) contre critère L1 de la note, variante %s (erreur = estimation - vraie ; relative pour q ; et_mc_biais_l1 = sd / sqrt(R) ; part_ml_plus_proche = part des jeux où |erreur ML| < |erreur L1| ; et_mc_rapport : erreur Monte-Carlo de rapport_l1_ml, méthode delta appariée) ; L1 : code de convergence de optim() non nul pour au moins un des deux départs dans %d jeu(x), écart entre départs > %g dans %d jeu(x) (max %.3g) :\n",
+                if (v == "l1") "favorable (q^ = 1 - exp(-D / E^c))" else "littérale (q^ = D / E^c, note § 2.2 et § 3.2)",
+                sum(m[, paste0(v, "_convergence")] != 0), ECART_DEPARTS,
+                sum(m[, paste0(v, "_ecart_departs")] > ECART_DEPARTS), max(m[, paste0(v, "_ecart_departs")])))
+    l <- list(ligne_l1("alpha", VRAI[["alpha"]], m[, "alpha"], m[, paste0(v, "_alpha")], FALSE),
+              ligne_l1("beta", VRAI[["beta"]], m[, "beta"], m[, paste0(v, "_beta")], FALSE))
+    for (j in seq_along(AGES_SUIVIS)) {
+      a <- AGES_SUIVIS[j]
+      l[[length(l) + 1L]] <- ligne_l1(sprintf("q_%d", a), q_vrai[iA[j]], m[, paste0("q_", a)],
+                                      m[, paste0(v, "_q_", a)], TRUE)
+    }
+    imprimer(do.call(rbind, l))
   }
-  imprimer(do.call(rbind, l))
   verifier(sprintf("niveau %d : %d jeux exécutés", k, Rk), Rk > 0L)
 }
 
+cat(sprintf("\nProportions testées (lignes de taux à cible, tous niveaux) : %d ; sorties « hors » de cible ± 3 e.t. : %d ; nombre attendu sous la cible nominale (somme exacte des probabilités binomiales de sortie) : %.3f\n",
+            BILAN_TAUX$n, BILAN_TAUX$hors, BILAN_TAUX$attendu))
 cat(sprintf("\nDurée totale des jeux : %.1f s\n", proc.time()[["elapsed"]] - t_debut))
 bilan()
