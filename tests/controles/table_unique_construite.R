@@ -6,12 +6,13 @@
 #
 #  Pourquoi : la table unique que rend une construction (étape table_unique)
 #  ne se confond pas avec la table unique 2024 (désignation du projet,
-#  CONTEXT.md ; M983) annexée à l'art. A132-18-1 du Code des assurances, embarquée (tables_embarquees()) et utilisable comme
-#  table de comparaison. Les textes restitués (statuts, noms, mentions et
-#  titres du rapport figé) qui désignent la table rendue, ou cette table avant
-#  marge, la nomment « table unique construite par l'outil ». Ce contrôle
-#  relève toute autre désignation (principe 7 des workflows : un contrôle
-#  récurrent est un script).
+#  CONTEXT.md ; M211) annexée à l'art. A132-18-1 du Code des assurances,
+#  embarquée (tables_embarquees()) et utilisable comme table de comparaison.
+#  Les textes restitués (statuts, noms, mentions et titres du rapport figé)
+#  qui désignent la table rendue, ou cette table avant marge, la nomment
+#  « table unique construite par l'outil ». Ce contrôle relève toute autre
+#  désignation (principe 7 des workflows : un contrôle récurrent est un
+#  script).
 #
 #  Méthode : chaque *.R du dossier R/ est lu par parse(keep.source = TRUE), en
 #  UTF-8 quelle que soit la locale (analyser_fichier(), #213) ; les jetons
@@ -31,7 +32,7 @@
 #  ni lettre, ni chiffre, ni souligné, accents compris, de part et d'autre,
 #  #558) est une occurrence, sauf s'il est suivi de
 #  « construite(s) par l'outil », de « 2024 » (table unique 2024 :
-#  désignation du projet, CONTEXT.md, M983, de la table annexée à l'art.
+#  désignation du projet, CONTEXT.md, M211, de la table annexée à l'art.
 #  A132-18-1 par l'arrêté du 18/11/2024, qui ne la nomme pas ainsi, JO n° 276
 #  du 22/11/2024, texte 17, p. 1 et 2) ou de
 #  « pour tous les assurés », forme accentuée seule, en toute casse (lettre
@@ -142,11 +143,11 @@
 #  l'art. A132-18-1 n'est pas distinctive, avis de regulatory, #558 ;
 #  « table unique 2024 » est la désignation du projet de la table annexée à
 #  cet article par l'arrêté du 18/11/2024, qui ne la nomme pas ainsi, JO
-#  n° 276 du 22/11/2024, texte 17, p. 1 et 2 ; M983) ; à l'inverse (faux positifs
-#  possibles), deux chaînes voisines d'un même appel sans lien (deux éléments
-#  d'une liste) sont concaténées ; un appel de hors() dans une fonction
-#  imbriquée écrite avant la liaison garde de la portée englobante, mais
-#  appelée seulement après, est relevé (la remontée de #563 suppose l'appel
+#  n° 276 du 22/11/2024, texte 17, p. 1 et 2 ; M982) ; à l'inverse (faux
+#  positifs possibles), deux chaînes voisines d'un même appel sans lien (deux
+#  éléments d'une liste) sont concaténées ; un appel de hors() dans une
+#  fonction imbriquée écrite avant la liaison garde de la portée englobante,
+#  mais appelée seulement après, est relevé (la remontée de #563 suppose l'appel
 #  possible avant la liaison) ; une définition garde de hors écrite en ->, en
 #  <<- ou par assign() n'étant pas lue, la chaîne d'un appel de hors() qu'elle
 #  garde est relevée si l'appel se résout, pour le contrôle, sur une liaison
