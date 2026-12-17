@@ -1241,3 +1241,13 @@ Issues : #530, #529, #485. Décisions M913, M914, M917, M918, M920, M923, M924, 
 **Effet sur les résultats** : aucun par la présente annotation ; par #437, celui de l'ADR 0025, point 15 (`EMPREINTE_CODE`, `NAMESPACE`, octets du rapport figé par la seule valeur de l'empreinte du code).
 
 Issue : #437. Décisions M1011, M1012. ADR 0025 ; ADR 0011, 0012, 0020 et 0024 (annotations du même jour). Branche `claude/export-table-finale` (B63), PR #567.
+
+## Annotation du 17 décembre 2026 — point 2.1 : l'arête `rapport` → `fermeture` sert deux symboles (#577 ; M1039)
+
+*Rédigée par `architect-approfondi` (fiche de jugement, consignation de fin de B64, M974 ; sans Fable) le 17/12/2026, sur `claude/export-suites` (B64, PR brouillon #583, tête `cac8d62`), dans l'arbre de travail, sans commit. Annotation de **constat** ; l'annotation du 16/12/2026 n'est pas réécrite. Question Q2 de `coder-approfondi` à l'étape (2 bis) de B64.*
+
+(a) **« Le prédicat `voie_population_regroupee()` » de l'annotation du 16/12/2026, (a), se lit désormais « les prédicats `voie_population_regroupee()` et `voie_combinaison()` ».** Depuis `5254190` (#577), l'export de la table finale choisit aussi la mention de la voie A, par le prédicat `voie_combinaison()` du module `fermeture` (`R/fermeture.R:2924`, jumeau de `voie_population_regroupee()`, `:2911`), appliqué à `fiche/plan/etapes/table_unique` (ADR 0025, point 1.2.1 ; annotation (troisième) du 16/12/2026, (b)). Mesure (*vérifiée*, `Rscript tests/controles/graphe_modules.R` sur une copie `git archive` de `cac8d62`, `LC_ALL=C.UTF-8`, sortie 0, « OK : graphe d'appels conforme à l'ADR 0007 ») : deux arêtes relevées de `rapport` vers `fermeture`, `textes_export -> voie_population_regroupee` et `textes_export -> voie_combinaison`, et nulle autre. L'arête reste autorisée par le tableau 2.1 ; `ORDRE_MODULES`, `APPELS_AUTORISES` et le tableau ne changent pas. La documentation le dit déjà (`docs/latex/doc_outil_tables.tex:463-473`, `80aeecd`).
+
+**Effet sur les résultats** : aucun.
+
+Issue : #577. Décisions M1039, M1040. ADR 0025, annotation du 17/12/2026, (b). Branche `claude/export-suites` (B64), PR #583.
