@@ -122,9 +122,9 @@ dir.create(DOSSIER)
 FICHIERS <- vapply(names(O), function(id) { f <- file.path(DOSSIER, paste0(id, ".csv")); writeBin(O[[id]], f); f }, "")
 LUS <- lapply(FICHIERS, lire_export)
 
-verifier(sprintf("jeu : %d plans de r\u00e9f\u00e9rence \u00e0 \u00e9tape productrice (%s), table finale non NULL pour chacun ; R15 et R18 \u00e0 R27 en font partie",
+verifier(sprintf("jeu : %d plans de r\u00e9f\u00e9rence \u00e0 \u00e9tape productrice (%s), table finale non NULL pour chacun ; R15 et R18 \u00e0 R29 en font partie",
                  length(X), paste(names(X), collapse = ", ")),
-         all(!vapply(X, function(x) is.null(x$table), NA)) && all(c("R15", sprintf("R%d", 18:27)) %in% names(X)))
+         all(!vapply(X, function(x) is.null(x$table), NA)) && all(c("R15", sprintf("R%d", 18:29)) %in% names(X)))
 
 # Construction à modalités adverses (entrée de R15, clé segment ; marge par
 # table, sans fermeture, pour que la clé figure dans table/marge).
@@ -250,7 +250,7 @@ verifier("T2 (valeur calcul\u00e9e \u00e0 la main) : R15 (non ferm\u00e9e) et R1
 
 cles_textes <- function(r) sub(" : .*$", "", r$textes)
 ATTENDUES <- list(
-  table_non_fermee = c("R10", "R13", "R15", "R16", "R17", "R22", "R24"),
+  table_non_fermee = c("R10", "R13", "R15", "R16", "R17", "R22", "R24", "R28", "R29"),
   zone_fermee = c("R18", "R19", "R20", "R21", "R23", "R25", "R26", "R27"),
   zone_fermee_best_estimate = c("R25", "R27"),
   table_apres_marge = c("R25", "R26", "R27"),
@@ -259,7 +259,7 @@ ATTENDUES <- list(
   table_unique_mention_a = c("R21", "R26"),
   table_unique_mention_b = "R22",
   table_unique_rappel_b = "R22")
-verifier("T3 (valeur calcul\u00e9e \u00e0 la main) : mentions pr\u00e9sentes dans les constructions attendues, absentes des autres (non ferm\u00e9e, zone ferm\u00e9e, best estimate, marge, L111-7, voie A, voie B), dans les plans R10 \u00e0 R27 \u00e0 table finale", {
+verifier("T3 (valeur calcul\u00e9e \u00e0 la main) : mentions pr\u00e9sentes dans les constructions attendues, absentes des autres (non ferm\u00e9e, zone ferm\u00e9e, best estimate, marge, L111-7, voie A, voie B), dans les plans R10 \u00e0 R29 \u00e0 table finale", {
   e <- character(0)
   for (k in names(ATTENDUES)) for (id in names(X)) {
     present <- k %in% cles_textes(LUS[[id]])
