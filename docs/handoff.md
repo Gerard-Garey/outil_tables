@@ -1,51 +1,62 @@
-# Handoff — claude/export-table-finale (16/12/2026, fin de branche)
+# Handoff — claude/export-suites (17/12/2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `ff7a906` (dernier commit avant celui-ci).
+> *Rédigé par la session principale (IA).* État mesuré : tête `96744af` (dernier commit avant celui-ci).
 >
-> **Batteries** sur `ff7a906`, copie `git archive`, `LC_ALL=C.UTF-8` : unitaires 7437, reproductibilité 955, concordance `--strict` 806 ; 0 échec, 0 échec attendu, 0 succès inattendu (code de sortie 0 pour chacune).
+> **Batteries** sur l'arbre de `96744af`, `LC_ALL=C.UTF-8`, R 4.3.3 : unitaires 7466 tests, 0 échec ; reproductibilité 955, 0 échec ; concordance `--strict` 811, 0 échec, 0 échec attendu (l'entrée `{#577}` de `tests/concordance_attente.csv` est retirée par `80aeecd`) ; code 0 pour les trois.
 >
-> **CI** de `ff7a906` (relevé du 16/12/2026, `gh api …/commits/ff7a906/check-runs`) : Documentation, Absence de Java, Contrôles du dépôt, Locales et écritures `success` ; les deux jobs de batteries en cours au relevé, annulés par la poussée de ce handoff. La CI qui fait foi est celle du commit de ce handoff.
+> **CI** (relevé du 17/12/2026, `gh api …/commits/<SHA>/check-runs`) : `96744af` : les sept jobs `success`, dont « Tests (R 4.3.3) ». `99cb66c` et `cac8d62` : batteries `cancelled`, donc agrégateur en `failure`, parce que la poussée suivante les a annulées (`cancel-in-progress`) ; aucune batterie n'a échoué. La CI qui fait foi est celle du commit du présent handoff.
 
 ## 1. Suite prévue
 
-B63 est terminée : revue finale faite, corrections revues, consignation de fin faite, PDF recompilé. La PR #567 sort du brouillon une fois la CI verte sur le commit de ce handoff, puis attend la **fusion par le mainteneur** (commit de fusion).
+B64 est terminée : toutes les étapes du plan (§ 1.67 de `docs/feuille-de-route.md`) sont faites, ainsi que la revue finale et la consignation de fin (bloc « Fin de branche de B64 »). La session sort la PR #583 du brouillon une fois que la CI de ce commit est verte, puis rend la main au mainteneur pour la fusion (commit de fusion).
 
-Après la fusion : vérifier que #563, #565, #566 et #437 sont fermées ; puis point d'étape d'`architect-approfondi` (M688), qui rattache les issues créées hors B63 (#568 à #573, #575) et celles que le mainteneur aura créées parmi P1 à P7.
+Après la fusion :
+- vérifier que les sept issues annoncées sont fermées (#572, #579, #581, #573, #580, #577, #570) ;
+- tenir le point d'étape après B64 (`architect-approfondi`). La suite proposée, non décidée, est au § 1.67 : B65 = rang 14 `claude/positionnement-brass-glm`.
 
 ## 2. En cours, et pourquoi
 
 Rien de non commité.
 
-Ce que les commits ne disent pas :
-- **Phrase de la documentation à compléter** : `195adb9` écrit que le refus en amont d'une modalité porteuse d'un caractère C0 ou DEL « fera l'objet d'une issue » (C3 d'`actuary-approfondi`, mineur). À la création de P1, porter son numéro dans cette phrase (commit `docs:` d'une branche ultérieure).
-- **#566** : se ferme par la PR, sans commit `docs:` propre. Son corps décrit mal la provenance (« seulement rapporté ») : à rectifier dans le commentaire de clôture, pas dans le corps.
-- **Écart (iv) de la consignation** : le handoff `cd6397d` disait que la suppression de `Gerard-Garey-tempo-1` restait à faire par le mainteneur. Elle est déjà faite (`head_ref_deleted`, 12:28:17 UTC ; M1020 ; `f5beeec` reste accessible par `refs/pull/574/head`).
-- **Mentions « M3, M6, M7, M8 »** du handoff `cd6397d` : ce sont les identifiants des mentions de l'ADR 0025, point 7.5.1, pas des décisions du § 4 (remarque de `regulatory-approfondi`).
-- **Branche assignée de la session** (`claude/amazing-keller-h8ww1q`, poussée sur `origin`) : sa suppression, prescrite par `CLAUDE.md`, a été refusée par le classifieur de permissions. Elle reste à supprimer.
+Ce que les commits ne disent pas, ou pas en un seul endroit :
+- **Fichiers parasites hors dépôt** : `/r.log`, `/c.log` et `/mut.log`, à la racine du conteneur. Ce sont des journaux de batterie écrits par erreur par `coder-approfondi` pendant la correction C1. Le contrôle de sécurité a refusé leur suppression à l'agent, et la session ne l'a pas faite à sa place. Ils sont sans effet et disparaissent avec le conteneur.
+- **Décision de la session sur #573** (écart (ii) du § 1.67) : la forme `` `stop` <- `` est traitée dans #573 ; l'argument formel ``function(`stop`)`` est seulement inscrit aux Limites du script.
+- **C1 de la revue finale** : `litteraux_mixtes.R` ne lisait pas un `paste()` passé en argument direct. C'est corrigé dans B64 (`99cb66c`, puis la documentation `871d22e`), conformément au risque (v) du plan.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #567.**
-- **Création des issues P1 à P7** (corps rédigés au § 3 de `docs/feuille-de-route.md`, bloc « Fin de B63, en attente » ; résumé dans le corps de la PR) ; **P2** (reprise de `table_unique_mention_a` sous la voie A) demande en outre une décision de fond.
-- **Commentaire proposé sur #572** : `R/rapport.R:344`, littéral non ASCII de même classe.
-- **Suppression de la branche `claude/amazing-keller-h8ww1q`** (rubrique 2).
+- **M1047** (Q-585 réglée en (a) par la fusion de la PR #586) : à confirmer comme décision numérotée.
+- **Issues proposées, non créées** (§ 3 de la feuille de route, bloc « Fin de B64 ») :
+  - (a) octets de l'export comparés sous une installation C et une installation UTF-8 (rédigée par `docwriter`) ;
+  - (b) argument formel entre accents graves non lu par `table_unique_construite.R`, à créer seulement si le mainteneur le veut.
+- **Sort des réserves R1 à R3 (`regulatory`) et A1 (`actuary`)** sur la note d'E3.8.
+- **Règle d'imputation** de la consultation du point d'étape (bilan hors branche ; calibration (ii) du § 1.67).
+- **Au point d'étape après B64** :
+  - décisions Q1 et Q4 à Q8 sur les méthodes 2 et 3 ;
+  - création des issues A et B (`docs/recherche/2026-12-16-positionnement-methodes-2-3-reponses-m371.md`) ;
+  - avis de forme d'`architect` (Q9, noms, ADR 0002 A9) ;
+  - plan de B65.
 
 ## 4. Renvois
 
-- **PR** : #567 (corps à jour : escalades de fin de branche, bilan du journal, contrôles).
-- **Fin de branche** : `docs/feuille-de-route.md`, § 1.66, « Fin de branche de B63 » ; § 3, P1 à P7 ; § 4, M1016 complété, M1018 à M1020 (prochain numéro libre **M1021**).
-- **ADR** : 0025, seconde annotation du 16/12/2026 (points 6.6, 8.4, 8.5, T9 ; (d) levé).
-- **Commits de cette session** :
+- **PR** : #583 (corps à jour : `Closes`, escalades jusqu'à (9), bilan du journal du 17/12/2026, contrôles).
+- **Feuille de route** : § 1.67 (plan, « Fin de branche de B64 ») ; § 4 jusqu'à M1047 ; prochain numéro libre **M1048**.
+- **ADR** : 0025 (annotation du 17/12/2026) ; 0007 (annotation du 17/12/2026, arête `rapport` → `fermeture` à deux symboles) ; `CONTEXT.md:46`.
+- **Commits de cette session (17/12/2026)** :
 
   | Objet | Commit |
   |---|---|
-  | Test T12 des lignes `doubles`, `corps`, `export`, `etats` (C1 d'audit) | `beef853`, `9cd2d22` |
-  | Retouches de la documentation (C1, C2 d'actuary ; Q1 (c) ; Q2) | `195adb9` |
-  | Consignation de fin ; ADR 0025 ; `CONTEXT.md` | `3e8acf7` |
-  | PDF (artefact CI, exécution 49819737980, sur `195adb9`) | `ff7a906` |
+  | (4) #573 : liaison écrite en chaîne ou entre accents graves | `ade9366` |
+  | (5) #580 : renvois M211 et M982 | `f646253` |
+  | (6) `docwriter` : #572, #577, #581, #580, renvoi #576 | `5219d30`, `80aeecd`, `00f922e`, `3ade97e`, `899b0e8` |
+  | (7) correction C1 (#572) ; documentation et réserves m1 à m4 | `99cb66c` ; `871d22e` |
+  | PDF de l'état final | `cac8d62` |
+  | (9) consignation de fin | `96744af` |
+
+- **Handoff précédent** : `ac4ded2` (`git log -p -- docs/handoff.md`).
 
 ## 5. Skills, agents et workflows suggérés
 
-- Après la fusion : `architect-approfondi` pour le point d'étape (M688) et le plan de la branche suivante.
-- P2 : `actuary` (spécification), `regulatory` (lecture), si le mainteneur la retient.
-- Fable : 1/3 consommé pour B63 (aucun report sur la branche suivante).
+- **Avant la sortie du brouillon** : `controle_handoff.sh origin/claude/export-suites`, `controle_bilan_journal.sh 583` et `controle_escalades.sh 583`. Les deux derniers étaient au statut 0 sur le corps de la PR le 17/12/2026.
+- **Point d'étape après B64** : `architect-approfondi` (M974), puis les décisions du mainteneur.
+- **Fable** : 0/3 pour B64 (M1037).

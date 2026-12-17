@@ -4540,7 +4540,8 @@ qx_decales <- function(table, decalages, sexe, ages) {
   sous <- unique(ages[ages < premier])
   if (length(sous))
     refuser("donnees", "decalages_age_hors_bande",
-            formuler(paste("Décalages d'âge « %s » : âge(s) %s sous la première bande (%s) ; aucun décalage n'y est",
+            formuler(paste("D\u00e9calages d'\u00e2ge \u00ab %s \u00bb : \u00e2ge(s) %s sous la premi\u00e8re bande (%s) ;",
+                           "aucun d\u00e9calage n'y est",
                            "d\u00e9fini et aucun n'est suppos\u00e9 (E6 (\u03b1) : le texte est muet sous cet \u00e2ge)."),
                      citer(nom_d), paste(formuler("%d", utils::head(sous, NB_LIGNES_CITEES)), collapse = ", "),
                      bandes_citees(premier, decalages$age_max[1L])),
@@ -4552,8 +4553,9 @@ qx_decales <- function(table, decalages, sexe, ages) {
   dessous <- unique(ages[age_lu < min(a_s)])
   if (length(dessous))
     refuser("donnees", "decalages_hors_domaine",
-            formuler(paste("Décalages d'âge « %s » appliqués à la table « %s » (sexe %s) : âge(s) %s dont l'âge décalé",
-                           "est sous le premier âge de la table (%d) ; aucun q_x n'y est lu et aucun n'est extrapolé",
+            formuler(paste("D\u00e9calages d'\u00e2ge \u00ab %s \u00bb appliqu\u00e9s \u00e0 la table \u00ab %s \u00bb (sexe %s) :",
+                           "\u00e2ge(s) %s dont l'\u00e2ge d\u00e9cal\u00e9 est sous le premier \u00e2ge de la table (%d) ;",
+                           "aucun q_x n'y est lu et aucun n'est extrapol\u00e9",
                            "(E7 (\u03b1))."),
                      citer(nom_d), citer(nom_t), citer(sexe),
                      paste(formuler("%d", utils::head(dessous, NB_LIGNES_CITEES)), collapse = ", "), min(a_s)),

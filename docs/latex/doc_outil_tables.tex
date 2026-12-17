@@ -461,15 +461,16 @@ jamais \code{positionnement}.
 
 \medskip
 Une arête autorisée peut n'être employée par aucune fonction. L'arête
-\code{rapport}~$\to$~\code{fermeture} l'est depuis l'issue~\#437, pour un
-seul symbole~: le prédicat \code{voie\_population\_regroupee()}, que
+\code{rapport}~$\to$~\code{fermeture} l'est depuis l'issue~\#437, pour
+deux symboles depuis l'issue~\#577~: les prédicats
+\code{voie\_population\_regroupee()} et \code{voie\_combinaison()}, que
 l'export de la table finale applique à l'étape \code{table\_unique} du plan
-consigné dans la fiche pour choisir les mentions de la voie~B
-(section~\ref{sec:export-table-finale})~; ni la figure ni le tableau
+consigné dans la fiche pour choisir les mentions de la voie~B et celle de
+la voie~A (section~\ref{sec:export-table-finale})~; ni la figure ni le tableau
 ci-dessous n'en sont changés (ADR 0007, annotation du 16/12/2026~; ADR 0025, points~1.2.1
-et~12.1). Le script de contrôle (ci-dessous) relève cette arête sous la
-définition \code{textes\_export()}, et nulle autre de \code{rapport} vers
-\code{fermeture}.
+et~12.1, et troisième annotation du 16/12/2026, (b)). Le script de contrôle (ci-dessous) relève cette arête sous la
+définition \code{textes\_export()}, pour ces deux symboles et nul autre, et
+nulle part ailleurs de \code{rapport} vers \code{fermeture}.
 
 \begin{figure}[H]
 \centering
@@ -775,7 +776,9 @@ rôle date (colonne \code{character}, et classe formée d'une chaîne
 d'encodage \code{bytes} et de \code{Date}), et sur le refus
 \code{fermeture\_transition\_contrat}, dont le gabarit, non ASCII, cite
 des états du catalogue, tous ASCII (octets UTF-8 de «~âges~» et de
-«~q\_$\omega$~» exigés~; issue~\#461), non une propriété
+«~q\_$\omega$~» exigés~; issue~\#461), et sur les dix refus
+d'intégrité du rapport figé et de l'export de la table finale levés sur
+R15 (issue~\#572), non une propriété
 démontrée. \textbf{La garantie
 ne couvre pas une installation exécutée sous une locale latin-1}~: paquet
 installé et exécuté sous \code{fr\_FR.ISO-8859-1} (locale générée par
@@ -827,6 +830,51 @@ défauts, cellules des lignes~10 et~14 comparées à leur texte attendu), la
 batterie de reproductibilité passant (\emph{constat} sur un mutant,
 17/11/2026~; issue~\#299)~; il reconnaît un relais ou une
 aide de message par son nom.
+
+\medskip
+\noindent
+\textbf{Littéraux écrits et littéraux échappés} (issue~\#572~; issue~\#533,
+point~(a)). Un caractère non ASCII d'un littéral de \code{R/} s'écrit
+soit tel quel (\emph{littéral écrit}), soit par un échappement
+\code{\textbackslash uXXXX} (\emph{littéral échappé}). Sous un package
+installé sous la locale C, un littéral écrit est lu en codage natif, non
+marqué, et un littéral échappé est marqué UTF-8~; les deux sortes ne se
+mêlent donc ni dans une même chaîne ni dans les arguments d'un même
+appel qui les joint. \emph{Constat de mesure} (R~4.3.3, paquet d'essai
+installé et exécuté sous \code{LC\_ALL=C})~: la chaîne
+\code{"é\textbackslash u00e8"} donne deux caractères de remplacement
+U+FFFD suivis de «~è~», et \code{paste("é", "\textbackslash u00e8")}
+donne le texte ASCII «~<c3><a9>~», une espace, puis «~è~»~; les mêmes
+appels, installés et exécutés sous C.UTF-8, donnent «~éè~» et «~é è~», et
+\code{paste("é", "è")}, tout écrit, a les mêmes octets sous les deux
+installations, non marqués sous l'une comme sous l'autre. Les batteries installant toujours
+\code{tablexp} sous une locale UTF-8 (section~\ref{sec:harnais}), un tel
+mélange n'y fait échouer aucun test. Les gabarits des refus
+\code{decalages\_age\_hors\_bande} et \code{decalages\_hors\_domaine}
+de \code{qx\_decales()} en étaient~: sous une installation C, leurs
+messages comptaient 244 et 317~octets au lieu de 202 et 233 (message du
+commit \code{a127c65}~; texte inchangé sous une installation UTF-8)~;
+leurs littéraux sont depuis tous échappés. \textbf{Contrôle}~:
+\code{tests/controles/litteraux\_mixtes.R}
+(tableau~\ref{tab:scripts-controle}) relève, dans \code{R/}, toute
+chaîne à la fois écrite non ASCII et échappée, et tout appel de
+\code{paste()}, \code{paste0()}, \code{sprintf()}, \code{gettextf()},
+\code{stop()}, \code{warning()}, \code{message()}, \code{formuler()},
+\code{paragraphe()} ou \code{element\_liste()} dont les arguments directs
+comptent une chaîne de chaque sorte, hors chaînes déjà relevées comme
+mêlées à elles seules, un argument direct étant lu à travers les
+parenthèses, les deux branches d'un \code{if} et les arguments de
+\code{c()}, \code{paste()} et \code{paste0()}~; un \code{paste()} ou
+\code{paste0()} intérieur dont les arguments mêlent déjà les deux sortes
+est relevé une fois, pour lui-même, et non une seconde fois par l'appel
+qui l'englobe~: un mélange qui ne passe que par cet appel extérieur
+n'apparaît qu'après la correction du \code{paste()} intérieur. Un
+littéral joint par une variable, une constante ou le résultat d'un autre
+appel que \code{c()}, \code{paste()} ou \code{paste0()} lui échappe, et
+relève de la comparaison des textes écrits sous les deux installations
+(\code{tests/controles/locale\_c.R}). Un message de \code{stop()} tout
+écrit n'est pas un mélange~: ses octets sont identiques sous les deux
+installations (\emph{constat} de l'issue~\#572), et il reste écrit.
 
 \medskip
 \noindent
@@ -1922,7 +1970,16 @@ illisible) et deux refus \code{type\_incompatible} sur un rôle date
 \code{bytes} et de \code{Date}~; le libellé «~entières~» de
 \code{TYPES\_ADMIS} y est exigé en octets UTF-8), messages qui doivent en outre ne contenir aucun octet écrit
 «~<xx>~» et garder la valeur citée en octets UTF-8 (issue~\#127~;
-section~\ref{sec:refus}, «~Règle de rédaction des messages~»)~; il
+section~\ref{sec:refus}, «~Règle de rédaction des messages~»)~; sur
+R15, construction à table finale, il lève de plus, pour le rapport figé
+(\code{ecrire\_rapport()}) comme pour l'export de la table finale
+(\code{ecrire\_table\_finale()}), cinq refus de leurs contrôles
+d'intégrité partagés (section~\ref{sec:export-table-finale})~: copie
+\code{lignes\_conservees} absente, remplacée par une liste, tronquée
+d'une ligne ou privée d'une colonne de rôle (\code{objet\_modifie}), et
+version de fiche autre (\code{version\_fiche\_non\_admise}), soit dix
+messages, chacun levé sous son motif attendu, soumis aux mêmes exigences
+(issue~\#572)~; il
 vérifie aussi, sous chacune des deux locales, que le champ
 \code{details\$type\_attendu} de ces deux refus et toute chaîne non ASCII
 de \code{TYPES\_ADMIS}, de \code{LIBELLES\_MOTIFS} et de la colonne
@@ -2233,7 +2290,8 @@ unitaire et de reproductibilité relancées sous la locale C stricte,
 installation restant sous C.UTF-8 (section~\ref{sec:harnais}) \\
 «~Locales et écritures (R 4.3.3)~» (\code{tests\_locales}) & même
 conteneur & même bascule et même script de plateforme~; contrôle sous la
-locale C (installation et exécution)~; contrôle sous une locale latin-1
+locale C (installation et exécution)~; littéraux non ASCII écrits et
+échappés mêlés~; contrôle sous une locale latin-1
 (installation et exécution)~; écriture «~texte~» des doubles recoupée
 par les juges glibc et Python~; tables embarquées et leur provenance,
 puis le témoin d'échec de ce contrôle
@@ -5679,15 +5737,70 @@ plan, de deux refus \code{type\_incompatible} sur un rôle date et du
 refus \code{fermeture\_transition\_contrat} (gabarit non ASCII~;
 issue~\#461), 33~messages en tout
 (marqués UTF-8, sur une ligne, sans octet écrit
-«~<xx>~»~; issue~\#127)~; marque UTF-8 de \code{details\$type\_attendu}
+«~<xx>~»~; issue~\#127)~; pour R15, dix refus d'intégrité
+d'\code{ecrire\_rapport()} et d'\code{ecrire\_table\_finale()}
+(copie \code{lignes\_conservees} absente, en liste, tronquée, privée d'une
+colonne de rôle, version de fiche autre), chacun sous son motif attendu,
+mêmes exigences (issue~\#572)~; marque UTF-8 de \code{details\$type\_attendu}
 de ces deux refus et des chaînes non ASCII de \code{TYPES\_ADMIS}, de
 \code{LIBELLES\_MOTIFS} et de \code{catalogue\_roles()\$type\_admis},
 avec témoin (issue~\#151)~; puis ces textes (trois par plan et par construction synthétique, le bilan, les messages
-de R1 et les messages par module, soit $3 \times (20 + 3) + 3 = 72$, nombre exigé par le script et écrit par sa sortie), comparés
+de R1, les refus d'intégrité de R15 et les messages par module, soit $3 \times (27 + 3) + 4 = 94$, nombre exigé par le script et écrit par sa sortie), comparés
 octet à octet entre C et UTF-8, sans écart admis (section~\ref{sec:harnais})~; étape bloquante «~Locale C
 (installation et exécution)~» du job «~Locales et écritures (R 4.3.3)~», hors liste des
 batteries & ADR 0007, point 11 et annotation du 05/11/2026, (f)~; M54~;
-issues~\#66, \#127, \#142, \#151, \#156, \#295, \#296, \#298, \#307 et~\#461 \\
+issues~\#66, \#127, \#142, \#151, \#156, \#295, \#296, \#298, \#307, \#461 et~\#572 \\
+\code{litteraux\_mixtes.R} & aucun littéral non ASCII écrit mêlé à un
+littéral échappé (section~\ref{sec:refus}, «~Littéraux écrits et
+littéraux échappés~»)~: fichiers de \code{R/} lus en octets UTF-8 quelle
+que soit la locale, chaque caractère non ASCII remplacé par un marqueur
+ASCII avant l'analyse par \code{parse()}, sans charger \code{tablexp}~;
+seules les chaînes constantes du code sont lues (jamais un
+commentaire)~; une chaîne est \emph{écrite non ASCII} si elle contient
+le marqueur, \emph{échappée} si, hors chaîne brute, elle contient un
+échappement \code{\textbackslash u} ou \code{\textbackslash U} (une barre
+oblique inverse doublée n'en étant pas un)~; deux écarts, au fichier et
+à la ligne~: (a)~une chaîne écrite non ASCII et échappée à la fois
+(issue~\#533, point~(a))~; (b)~un appel de \code{paste()},
+\code{paste0()}, \code{sprintf()}, \code{gettextf()}, \code{stop()},
+\code{warning()}, \code{message()}, ou des fonctions de gabarit du moteur
+\code{formuler()}, \code{paragraphe()} et \code{element\_liste()}, dont
+les arguments directs comptent une chaîne de chaque sorte, hors chaînes
+déjà relevées en~(a), un argument direct étant lu à travers les
+parenthèses, les deux branches d'un \code{if} et les arguments de
+\code{c()}, \code{paste()} et \code{paste0()}, un \code{paste()} ou
+\code{paste0()} intérieur déjà mêlé à lui seul étant relevé une fois,
+pour lui-même (un mélange qui ne passe que par l'appel extérieur
+n'apparaît qu'après sa correction)~; aucune exception~; un dossier où
+aucun fichier n'est lu est un écart. \textbf{Limites}, écrites dans
+l'en-tête du script~: un littéral joint par une variable, une constante
+ou le résultat d'un autre appel que \code{c()}, \code{paste()} ou
+\code{paste0()} (affaire de \code{locale\_c.R})~; une autre fonction qui joint des
+chaînes (\code{cat()}, \code{file.path()}\ldots) ou une fonction de
+gabarit nouvelle non ajoutée à la liste~; un échappement \code{\textbackslash x}
+ou octal, compté dans aucune des deux sortes~; un appel nommé par une
+chaîne, par \code{do.call()}, préfixé (\code{base::paste}) ou fait par le
+pipe natif. Appelé par la batterie unitaire
+(\code{test\_controles\_depot\_code.R}), avec témoins (dix-huit
+fichiers d'écart, dix-neuf lignes d'écart attendues, chacune à sa ligne
+de source, et leur nombre vérifié~: une chaîne
+mêlée seule ou dans \code{paste()}~; un appel de chacune des dix
+fonctions, \code{paste0()} à travers un \code{if}~; \code{paste()} à
+travers \code{c()} et des parenthèses~; un \code{paste()} ou
+\code{paste0()} intérieur comparé aux autres arguments de
+\code{formuler()}, de \code{stop()} et de \code{sprintf()}~; un
+\code{paste()} intérieur mêlé à lui seul, relevé une fois~; une chaîne
+mêlée dans un \code{paste()} intérieur, relevée en~(a) et écartée avant
+la comparaison de l'appel extérieur, relevé en~(b), seul témoin à deux
+lignes~; sous \code{LC\_ALL=C.UTF-8} et
+\code{LC\_ALL=C}~; sept cas propres~: tout écrit, tout échappé,
+\code{formuler()} imbriqué, barre oblique doublée, chaîne brute,
+commentaire, \code{list()}~; sortie sur \code{R/} identique sous les deux
+locales~; annotation de la CI~; contrôle vide)~; étape
+«~Littéraux non ASCII écrits et échappés mêlés~» du job «~Locales et
+écritures (R 4.3.3)~», après l'étape «~Locale C~», hors liste des
+batteries & ADR 0007, annotation du 05/11/2026, (b)~; M1029~; issues~\#533
+(point~(a)) et~\#572 \\
 \code{messages\_refus.R} & règle de rédaction des messages de refus
 (section~\ref{sec:refus})~: fichiers de \code{R/} lus par \code{parse()},
 sans charger \code{tablexp}~; gabarit de \code{formuler()} constant, aux
@@ -5793,10 +5906,10 @@ lettre, accents compris, ni chiffre, ni souligné, de part et d'autre,
 sous \code{LC\_ALL=C} comme sous \code{C.UTF-8}~: «~portable unique~»,
 «~étable unique~» ne sont pas relevées~; issue~\#558), sauf suivie de
 «~construite(s) par l'outil~», de «~2024~» (table unique 2024~:
-désignation du projet, \code{CONTEXT.md}, de la table annexée à
-l'article A132-18-1 par l'arrêté du 18/11/2024, qui ne la nomme pas
-ainsi, JO n\textsuperscript{o}~276 du 22/11/2024, texte~17, p.~1 et~2~;
-renvoi hors de la règle, décision M983) ou de
+désignation du projet, \code{CONTEXT.md}, décision M211, de la table
+annexée à l'article A132-18-1 par l'arrêté du 18/11/2024, qui ne la
+nomme pas ainsi, JO n\textsuperscript{o}~276 du 22/11/2024, texte~17,
+p.~1 et~2~; renvoi hors de la règle, décision M982) ou de
 «~pour tous les assurés~», lettre de l'article A132-18-1 (JO
 n\textsuperscript{o}~276 du 22/11/2024, texte~17, p.~1~; avis de
 \code{regulatory}, issue~\#558), forme accentuée seule, en toute casse
@@ -23343,7 +23456,9 @@ sexe de cette construction, selon la voie, la grandeur et la pondération
 déclarées au plan. Elle n'est pas la table unique pour tous les assurés
 annexée à l'article A132-18-1 du Code des assurances (arrêté du 18
 novembre 2024), même construite avec une pondération de 0,6 pour les
-hommes et de 0,4 pour les femmes.~»~; puis, si l'étape \code{fermeture}
+hommes et de 0,4 pour les femmes.~» (seule des mentions de la voie~A
+reprise aussi en fin d'en-tête de l'export de la table finale~;
+issue~\#577, section~\ref{sec:export-table-finale})~; puis, si l'étape \code{fermeture}
 est au plan (clé lue dans les étapes de l'objet), la mention
 \code{table\_unique\_par\_sexe}, qui dit que les restitutions de l'étape
 \code{fermeture} et la cohérence de nature \code{finale} portent sur les
@@ -25312,7 +25427,8 @@ procédure de type Coale-Kisker, seul le biais de forme est établi
 \catalogue{fonctions-fermeture}{ETATS\_STRUCTURE\_SEXE} & constante & --- & état de la structure par sexe de la voie~B~: \code{mesuree} (rôle \code{sexe} déclaré), \code{structure\_sexe\_}\allowbreak\code{non\_mesurable} (non déclaré, aucun décompte~; décision M782) \\
 \catalogue{fonctions-fermeture}{ETATS\_INFORMATIVITE\_SEXE} & constante & --- & états du diagnostic de l'informativité de l'absence du sexe (voie~B, rôle \code{sexe} déclaré~; issue~\#484)~: \code{produite}, \code{aucune\_ligne\_}\allowbreak\code{non\_renseignee}, \code{comparateur\_absent}, \code{attendus\_nuls}, \code{exposition\_centrale\_}\allowbreak\code{absente} (section~\ref{sec:table-unique}, «~Lignes sans sexe~») \\
 \catalogue{fonctions-fermeture}{STATUTS\_TABLE\_UNIQUE\_REGROUPEE} & constante & --- & \code{data.frame} (\code{grandeur}, \code{statut})~: statuts des grandeurs de l'étape sous la voie~B (E2.20), toujours toutes les lignes, dont \code{grandeur}, sans objet, et, depuis l'issue~\#484, \code{informativite\_sexe}, \code{informativite\_sexe\_}\allowbreak\code{bornes}, \code{etat\_informativite} et \code{niveau} (section~\ref{sec:table-unique}) \\
-\catalogue{fonctions-fermeture}{voie\_population\_regroupee()} & interne & paramètres de l'étape \code{table\_unique} du plan, \code{NULL} si elle est absente & prédicat unique de la voie~B, lu par l'orchestration, qui en passe la valeur à \code{preparer\_donnees()} (variante~(E-3) de \code{role\_non\_employe}), et par l'export de la table finale, sur l'étape du plan consigné dans la fiche, pour les mentions de la voie~B (module \code{rapport}, seule arête de \code{rapport} vers \code{fermeture}~; issue~\#437, section~\ref{sec:export-table-finale}) \\
+\catalogue{fonctions-fermeture}{voie\_population\_regroupee()} & interne & paramètres de l'étape \code{table\_unique} du plan, \code{NULL} si elle est absente & prédicat unique de la voie~B, lu par l'orchestration, qui en passe la valeur à \code{preparer\_donnees()} (variante~(E-3) de \code{role\_non\_employe}), et par l'export de la table finale, sur l'étape du plan consigné dans la fiche, pour les mentions de la voie~B (module \code{rapport}, arête de \code{rapport} vers \code{fermeture}, avec \code{voie\_combinaison()}~; issue~\#437, section~\ref{sec:export-table-finale}) \\
+\catalogue{fonctions-fermeture}{voie\_combinaison()} & interne & paramètres de l'étape \code{table\_unique} du plan, \code{NULL} si elle est absente & prédicat unique de la voie~A, jumeau de celui de la voie~B (entrée précédente)~: \code{TRUE} si et seulement si la voie est l'une des voies de combinaison (noms de \code{GRANDEUR\_TABLE\_UNIQUE}), quelle que soit la pondération, \code{FALSE} sous la voie~B, sans étape et pour toute autre valeur~; lu par l'export de la table finale, sur l'étape du plan consigné dans la fiche, pour la mention \code{table\_unique\_mention\_a} (module \code{rapport}~; issue~\#577, section~\ref{sec:export-table-finale}) \\
 \catalogue{fonctions-fermeture}{libelle\_table\_unique()} & interne & clés restantes, valeur du désignateur & libellé d'une table unique dans un message, «~unique (sans segmentation)~» sans segment, formé comme celui d'un segment de la fermeture \\
 \catalogue{fonctions-fermeture}{controler\_voie\_table\_unique()} & interne & voie, segmentation du plan & \code{TRUE} invisible, ou refus \code{voie\_table\_unique\_}\allowbreak\code{invalide}, \code{combinaison\_sans\_sexe} ou \code{regroupee\_avec\_sexe}~; appelée par le validateur du plan avant la présence des paramètres (section~\ref{sec:table-unique}) \\
 \catalogue{fonctions-fermeture}{controler\_effet\_structure()} & interne & gouvernant \code{effet\_structure}, voie & \code{TRUE} invisible, ou refus \code{effet\_structure\_}\allowbreak\code{invalide} ou \code{effet\_structure\_}\allowbreak\code{hors\_combinaison}~; appelée par \code{valider\_plan()} avant la présence des paramètres (issue~\#485) \\
@@ -34309,8 +34425,8 @@ le texte du moteur, marque posée sur la sortie de l'écrivain), et
 l'échappement ne retire pas cette marque~: les octets ne dépendent ni de la
 locale ni des options \code{OutDec}, \code{scipen} et \code{digits}. C'est
 un \emph{constat} des batteries (tests unitaires sous plusieurs options et
-locales~; contrôle \code{tests/controles/locale\_c.R}, rapports des six
-plans de référence identiques octet à octet sous la locale C et sous une
+locales~; contrôle \code{tests/controles/locale\_c.R}, rapports des
+vingt-sept plans de référence identiques octet à octet sous la locale C et sous une
 locale UTF-8), non une propriété démontrée.
 
 \medskip
@@ -36025,11 +36141,20 @@ ni \code{execution}, ni \code{x\$avertissements} (copie de
 la fiche (\code{fiche/plan})~: l'étape productrice, les paramètres de la
 procédure de type Coale-Kisker et la voie de la table unique. La voie~B
 est lue par le prédicat \code{voie\_population\_regroupee()} du module
-\code{fermeture}, appliqué à \code{fiche/plan/etapes/table\_unique}, et
-non par un littéral~: c'est la seule arête de \code{rapport} vers
-\code{fermeture} (section~\ref{sec:graphe}). Le rapport figé garde son
+\code{fermeture}, la voie~A par son jumeau \code{voie\_combinaison()}
+(issue~\#577), tous deux appliqués à \code{fiche/plan/etapes/table\_unique},
+et non par un littéral~: aucun nom de voie n'est écrit dans
+\code{textes\_export()}, et ces deux prédicats sont les seuls symboles de
+l'arête de \code{rapport} vers \code{fermeture} (section~\ref{sec:graphe}).
+\code{voie\_combinaison()} vaut \code{TRUE} si et seulement si la voie
+déclarée est l'une des voies de combinaison (\code{combinaison\_qx},
+\code{combinaison\_lx}, noms de \code{GRANDEUR\_TABLE\_UNIQUE}), quelle
+que soit la pondération~; \code{FALSE} sous la voie~B, sans étape
+\code{table\_unique} et pour toute autre valeur~; sur chaque voie de
+\code{VOIES\_TABLE\_UNIQUE}, exactement un des deux prédicats vaut
+\code{TRUE}. Le rapport figé garde son
 propre sélecteur, la voie lue dans les paramètres de l'étape
-\code{table\_unique}~; les deux s'accordent sur chaque construction de
+\code{table\_unique}~; les deux s'accordent, pour chacune des deux voies, sur chaque construction de
 référence (\emph{constat} des tests, ci-dessous). \textbf{Aucun calcul}~:
 chaque valeur est lue dans l'objet et écrite par l'écrivain unique, dans
 l'ordre de l'objet, sans somme, tri, arrondi ni pivot~; une valeur que
@@ -36086,7 +36211,10 @@ grammaire~1, \code{texte\_valeurs()} puis \code{texte\_objet()} sur les
 modalités \code{"c\textbackslash 001d"}, \code{"c\textbackslash 177d"},
 \code{"c\textbackslash nd"}, \code{"c\textbackslash td"},
 \code{"c\textbackslash rd"}, R~4.3.3). Le refus d'une telle modalité en
-amont fera l'objet d'une issue.
+amont, dans le module \code{donnees}, comme ligne invalide soumise à la
+règle d'exclusion déclarée de l'exigence E2.7, sans réécriture, est
+proposé par l'issue~\#576 (ouverte), dont le motif, le texte et la place
+restent à spécifier.
 
 {\footnotesize
 \rowcolors{2}{tablerow}{white}
@@ -36289,15 +36417,30 @@ vaut \code{TRUE}~; \code{table\_apres\_marge} si \code{table/marge}
 n'est pas \code{NULL}. Suivent \code{marge\_usage} sous une marge,
 \code{validite\_usage\_l111\_7} si le drapeau
 \code{fiche/validite\_usage/}\allowbreak\code{mention\_l111\_7} vaut
-\code{TRUE}, et, sous la voie~B lue dans le plan,
-\code{table\_unique\_mention\_b} et \code{table\_unique\_rappel\_b}. Les
+\code{TRUE}, et, en fin d'en-tête, la mention de la table unique selon
+la voie lue dans le plan~: \code{table\_unique\_mention\_b} et
+\code{table\_unique\_rappel\_b} sous la voie~B~; sous la voie~A, quelle
+que soit la pondération, \code{table\_unique\_mention\_a}, une seule fois,
+dernière ligne de texte de l'en-tête (issue~\#577~; ADR 0025, troisième
+annotation du 16/12/2026, (b)~; décision M1039), la même que celle du
+rapport figé (section~\ref{sec:table-unique}, «~Rapport figé~»), qui dit
+que la table unique construite par l'outil n'est pas la table unique
+annexée à l'article A132-18-1 du Code des assurances, même construite à
+la pondération de 0,6 pour les hommes et de 0,4 pour les femmes. Les
+autres mentions de la voie~A (\code{table\_unique\_par\_sexe},
+\code{table\_unique\_effectif\_sans\_effet}, mentions de l'effet de
+structure) restent hors de l'export, déjà portées par lui ou renvoyant à
+\code{etapes/}, hors du périmètre de lecture (ci-dessus, «~Ce que
+l'export lit~»~; même annotation, avis d'\code{actuary-approfondi}). Les
 drapeaux sont lus, non réévalués. La lecture de l'export précède toute
 mention~; la ligne \code{validite\_usage} précède les mentions qu'elle
 annonce~; aucune mention n'est tronquée. Les mentions de l'en-tête qui
 citent une source sont celles de la liste déclarée lue par
 \code{regulatory} (mention de la zone fermée, qui cite le rapport~2015 de
 la Commission d'agrément~; \code{zone\_fermee\_best\_estimate}~;
-\code{validite\_usage\_l111\_7}~; \code{table\_unique\_mention\_b}), et,
+\code{validite\_usage\_l111\_7}~; \code{table\_unique\_mention\_a}, qui
+cite l'article A132-18-1 et l'arrêté du 18 novembre 2024~;
+\code{table\_unique\_mention\_b}), et,
 dans les données, le message de l'avertissement
 \code{marge\_usage\_best\_estimate}, recopié avec
 \code{fiche/avertissements}~; un test tire ces clés par motifs et les
@@ -36420,7 +36563,11 @@ ni des options \code{OutDec}, \code{scipen} et \code{digits}~: c'est un
 pour un package installé sous une locale UTF-8, comme le font les
 batteries~; sous un package installé sous la locale C, l'identité des
 octets est constatée hors batterie (audit de l'issue, message du commit
-\code{c50343b}), et les batteries ne l'éprouvent pas (issue~\#572). Sans marque
+\code{c50343b}), et ni les batteries ni le contrôle
+\code{tests/controles/locale\_c.R} ne l'éprouvent~: ce contrôle ne
+compare entre les deux installations que les messages des refus
+d'intégrité de l'export levés sur R15 (issue~\#572~;
+section~\ref{sec:harnais}), non les octets d'un export écrit. Sans marque
 d'ordre des octets~: avec elle, la première ligne \code{\#} n'est plus
 reconnue par le lecteur de référence (\emph{constat} rapporté par l'ADR
 0025, point~10.2).
@@ -36439,9 +36586,13 @@ productrice~: le rapport figé de la même construction les restitue. Il
 n'écrit pas l'xlsx (issue~\#571). L'ouverture directe du CSV par un
 tableur réglé en français, l'affichage des accents sans marque d'ordre
 des octets sous Excel et la relecture sous Windows sont \emph{non
-vérifiés} (issue~\#49)~; aucun n'est un critère. Il ne reprend pas la
-mention \code{table\_unique\_mention\_a} de la voie~A, absente de la
-spécification~; la reprendre serait un ajout de fond.
+vérifiés} (issue~\#49)~; aucun n'est un critère. Sous la voie~A, il
+reprend la mention \code{table\_unique\_mention\_a}, qui distingue la
+table unique construite par l'outil de la table de l'article A132-18-1
+(issue~\#577~; décision M1039), mais aucune autre mention de la voie~A
+(\code{table\_unique\_par\_sexe}, \code{table\_unique\_effectif\_sans\_effet},
+mentions de l'effet de structure)~: le rapport figé de la même
+construction les restitue.
 \end{encadre}
 \par
 \endgroup
@@ -36841,8 +36992,18 @@ productrice~: R10, R13 et R15 à R27), une construction sur l'entrée de
 R15 dont la clé \code{segment} porte des modalités adverses (guillemet,
 virgule, point-virgule, \code{\#}, apostrophe, tabulation, espaces de
 bord, \code{"NA"}, texte non ASCII), avec une marge par table pour que
-ces modalités figurent aussi dans l'en-tête, et vérifie~: le critère
-d'aller-retour AR1 à AR3 sur chaque export écrit dans un fichier puis
+ces modalités figurent aussi dans l'en-tête, une construction témoin de
+voie~A en $q_x$ (plan de R21 sous \code{combinaison\_qx}, pondération des
+hommes de 0,5, âges de fin de table rendus communs, que la combinaison en
+$q_x$ exige~; issue~\#577), une construction à transition
+\code{contrat} (\code{en\_cours\_rachete}, unité contrat~: plan de R5
+complété de l'étape de lissage de R15, aucun plan de référence à table
+finale n'ayant l'état de départ \code{contrat}, et R5 et R12, les deux
+plans de référence sous le rachat, n'ayant pas d'étape productrice~;
+issue~\#581), et vérifie~: le critère
+d'aller-retour AR1 à AR3 sur l'export de chaque construction de
+référence, de la construction à modalités adverses et de celle à
+transition \code{contrat}, écrit dans un fichier puis
 relu par le lecteur de référence et par \code{lire\_texte()}, en session
 et dans deux sous-processus sous \code{LC\_ALL=C} et
 \code{LC\_ALL=C.UTF-8}, qui vérifient aussi que les octets réécrits sont
@@ -36858,7 +37019,7 @@ sa provenance dans l'en-tête, \code{table/zone\_fermee} écrite
 \code{NULL} et la mention de table non fermée pour R15 seulement (T2)~;
 la présence des mentions dans les constructions attendues et leur absence
 ailleurs (table non fermée, zone fermée, best estimate, marge, L111-7,
-voie~B), une mention de zone fermée et une phrase neutre par ligne de
+voie~A, présente dans R21 et R26, voie~B), une mention de zone fermée et une phrase neutre par ligne de
 \code{table/zone\_fermee}, le libellé par sexe sous la voie~A (R21), les
 jetons \code{Inf} de \code{intensite} aux seuls $q_x$ égaux à~1 (R25),
 \code{table/intensite\_analytique} écrite ou écrite \code{NULL} selon la
@@ -36870,8 +37031,10 @@ finale absente), le message de l'état de départ indéterminé sous
 \code{etat\_de\_rapport(x, "export")}, les messages du rapport figé
 inchangés pour l'objet altéré et pour l'état de départ, et le message d'une copie \code{lignes\_conservees}
 altérée comparé octet à octet pour les deux livrables, sous un package
-installé sous une locale UTF-8 (T4~; issue~\#572 pour l'installation sous
-la locale C)~; la partition des champs de la fiche (vingt-cinq et trois,
+installé sous une locale UTF-8 (T4~; sous un package installé sous la
+locale C, ce message et ceux des autres refus d'intégrité des deux
+livrables sont comparés à ceux d'une installation UTF-8 par
+\code{tests/controles/locale\_c.R}, issue~\#572)~; la partition des champs de la fiche (vingt-cinq et trois,
 sans doublon ni recouvrement) et la présence dans l'en-tête de chaque
 élément de \code{x\$table} autre que \code{valeurs} (T5)~; l'égalité de
 chaque mention reprise à l'élément de sa constante et sa présence,
@@ -36879,7 +37042,30 @@ chaque mention reprise à l'élément de sa constante et sa présence,
 lignes de \code{CONVENTIONS\_TEXTE} hors \code{doubles}, et le passage du
 contrôle de la règle~A2 sur l'arbre (T6)~; l'accord des deux sélecteurs
 de la voie~B et la présence de la mention de la voie~B dans l'export si
-et seulement si elle est dans le rapport (T7)~; la relecture à
+et seulement si elle est dans le rapport, puis, pour la voie~A
+(issue~\#577), l'accord de \code{voie\_combinaison()} avec le sélecteur
+du rapport figé sur chaque construction de référence, dont au moins une
+de voie~A, et la présence de \code{table\_unique\_mention\_a} dans
+l'export si et seulement si elle est dans le rapport~; la table de vérité
+de \code{voie\_combinaison()} (\code{TRUE} sous \code{combinaison\_qx}
+et \code{combinaison\_lx}, \code{FALSE} sous la voie~B, sans étape et
+pour neuf valeurs non canoniques~: \code{"combinaison"}, majuscule, deux
+voies, \code{NA}, chaîne vide, voie nommée, voie absente, facteur,
+vecteur au lieu d'une liste) et son jumelage avec
+\code{voie\_population\_regroupee()}, exactement un des deux valant
+\code{TRUE} sur chaque voie de \code{VOIES\_TABLE\_UNIQUE}~; l'absence
+de tout nom de voie parmi les chaînes du corps de \code{textes\_export()}
+et l'appel des deux prédicats~; la ligne \code{table\_unique\_mention\_a}
+présente une seule fois, en dernière ligne de texte, texte égal
+(\code{identical()}) à l'élément de
+\code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE}, sous la voie~A (R21 et R26,
+\code{combinaison\_lx} à 0,6~; construction témoin en $q_x$ à 0,5),
+absente ailleurs, et les autres mentions de la voie~A absentes de tout
+export~; enfin des témoins de mutation sur l'en-tête de R21 (ligne
+retirée, dupliquée, déplacée avant la précédente, texte privé d'un
+caractère, ligne présente hors voie~A, mention
+\code{table\_unique\_par\_sexe} ajoutée), chacun détecté par le
+contrôle (T7)~; la relecture à
 l'identique des modalités adverses, dans le corps et dans l'en-tête, la
 chaîne \code{"NA"} restant une chaîne~; une modalité vide, à LF ou à CR
 admise par \code{construire\_table()}, dont le rapport s'écrit, refusée
@@ -36890,7 +37076,8 @@ finale} du rapport par mention de \code{mentions\_table\_finale()}, dans
 l'ordre (T9)~; le contrôle statique de la section de l'export (aucun nom
 interdit, définitions de premier niveau seulement, l'écrivain appelé pour
 les valeurs du corps~; T10)~; l'inventaire des mentions qui citent une
-source, égal à la liste déclarée (T11)~; l'ordre des premières lignes de
+source, égal à la liste déclarée, de cinq clés depuis l'ajout de
+\code{table\_unique\_mention\_a} (issue~\#577) (T11)~; l'ordre des premières lignes de
 texte, les six chemins cités par la ligne \code{controle\_integrite}, la
 ligne \code{validite\_usage} avant les mentions, aucune mention tronquée,
 les mentions de la zone fermée sous un usage best estimate et de
@@ -36901,7 +37088,41 @@ fois, dans cet ordre, leur texte égal (\code{identical()}) à l'élément de
 \code{MENTIONS\_EXPORT} (\code{doubles}, \code{corps},
 \code{chemins\_export}, \code{etats}), sur les constructions de référence
 à table finale et sur la construction à modalités adverses, et chaque état
-des tables lissée et positionnée cité par la ligne \code{etats} (T12)~; enfin, que
+des tables lissée et positionnée cité par la ligne \code{etats}~; les
+lignes \code{sans\_date} et \code{validite\_usage}, présentes chacune une
+seule fois, \code{sans\_date} en deuxième ligne de texte, leur texte égal
+(\code{identical()}) à l'élément de même nom de \code{MENTIONS\_EXPORT},
+sur les constructions de référence à table finale, la construction à
+modalités adverses, la construction témoin de voie~A en $q_x$ et celle à
+transition \code{contrat}, avec des témoins de mutation sur l'export de R15
+réécrit (pour chacune des deux lignes~: ligne retirée, dupliquée, texte
+privé d'un caractère, texte de l'autre ligne sous sa clé), chacun détecté
+(issue~\#581)~; sur la construction à transition \code{contrat}~: l'état
+de départ \code{contrat} rendu par \code{etat\_de\_rapport()}, chaque
+ligne de texte dont la clé est une mention du jeu \code{contrat} de
+\code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} égale à l'élément de ce jeu et
+présente, échappée, dans le rapport figé du même objet, la ligne
+\code{code}, les conventions, les lignes \code{doubles}, \code{corps},
+\code{export} et \code{etats} égales à \code{MENTIONS\_EXPORT}, dans cet
+ordre, la seule mention de table non fermée parmi les mentions de la table
+finale, aucune ligne de texte contenant «~décès~» ni «~mortalité~», les
+colonnes du corps et la transition \code{en\_cours\_rachete} sur toutes
+ses lignes, et un témoin de mutation (mention de table non fermée privée
+d'un caractère) détecté~; enfin deux gardes de la sélection du jeu de
+mentions par l'état de départ, sur toutes les constructions du fichier
+dont l'export s'écrit~:
+(a) les clés dont le texte diffère entre les jeux \code{tete} et
+\code{contrat} ne sont la clé d'aucune ligne de texte d'aucun export,
+chaque ligne étant au préalable soit une mention égale à l'élément du jeu
+de son état de départ, soit une ligne propre à l'export ou composée par
+\code{mentions\_table\_finale()} (inventaire fermé)~; (b)
+\code{textes\_export()} rend les mêmes lignes sous les deux jeux.
+Aucun texte qu'écrit aujourd'hui l'export ne différant entre les deux
+jeux, forcer le jeu \code{tete} dans \code{ecrire\_table\_finale()} ne
+change aucun octet et n'est détectable par aucun test~; les gardes (a) et
+(b) échouent dès qu'un texte de l'export dépend de l'état de départ, et
+appellent alors un test qui discrimine le jeu \code{contrat}, non une
+référence mise à jour (avis d'\code{actuary}~; issue~\#581) (T12)~; enfin, que
 le rapport figé s'écrit pour chaque objet dont l'export réussit (Q8~(ii)).
 Aucune référence d'octets de l'export n'est versée~: l'export est une
 fonction de l'objet, lui-même protégé par les références R1 à R27, et le
@@ -36913,10 +37134,10 @@ critère d'aller-retour en est l'oracle (ADR 0025, point~14).
 même les lignes \code{doubles} et \code{corps}, la ligne \code{etats} ne
 l'étant que par les états qu'elle cite~; le contrôle de T12 sur ces quatre
 lignes, décrit ci-dessus, a levé ce constat (constat~C1 de la revue finale
-d'\code{audit}). Restent non comparés à l'élément de \code{MENTIONS\_EXPORT}
-les textes des lignes \code{sans\_date} et \code{validite\_usage}, dont
-seules la présence et la place sont vérifiées (\emph{constat} de lecture
-des tests).\par}
+d'\code{audit}). Les textes des lignes \code{sans\_date} et
+\code{validite\_usage}, dont seules la présence et la place étaient
+vérifiées, sont à leur tour comparés à l'élément de
+\code{MENTIONS\_EXPORT} depuis l'issue~\#581 (T12, ci-dessus).\par}
 
 \subsection{Fonctions du module}
 \label{sec:fonctions-rapport}
@@ -37045,7 +37266,7 @@ des tests).\par}
 \catalogue{fonctions-rapport}{CLES\_EMPREINTES\_EXPORT} & constante & --- & clés des quatre mentions du rapport figé sur les empreintes et la plateforme, reprises dans l'en-tête de l'export, dans cet ordre \\
 \catalogue{fonctions-rapport}{MENTIONS\_EXPORT} & constante & --- & textes propres à l'export (onze éléments~: lecture, absence de date, début de la ligne du code, deux fragments de la ligne du contrôle d'intégrité, états, validité et usage, doubles, corps, lignes de l'en-tête, libellé de la ligne des chaînes)~; un seul jeu~; texte du moteur marqué UTF-8, caractères non ASCII en échappement \\
 \catalogue{fonctions-rapport}{champs\_csv()} & interne & colonne, chemin & type canonique de l'écrivain et un champ CSV par valeur~: valeur par \code{ecrire\_valeurs()} en forme \code{"texte"} (refus de codage compris), jeton \code{NA} rendu en champ vide~; chaîne ou libellé de facteur entre guillemets droits, guillemet doublé~; refus \code{export\_chaine\_vide} et \code{export\_caractere\_de\_controle} (tableau~\ref{tab:refus-export}) \\
-\catalogue{fonctions-rapport}{textes\_export()} & interne & objet contrôlé à table finale non \code{NULL}, mentions \code{m} & lignes de texte de l'en-tête, nommées par leur clé, dans l'ordre de la section~\ref{sec:export-table-finale}~; mentions lues dans leur constante~; voie~B lue dans le plan par le prédicat du module \code{fermeture}~; lectures et choix, aucun calcul \\
+\catalogue{fonctions-rapport}{textes\_export()} & interne & objet contrôlé à table finale non \code{NULL}, mentions \code{m} & lignes de texte de l'en-tête, nommées par leur clé, dans l'ordre de la section~\ref{sec:export-table-finale}~; mentions lues dans leur constante~; voie~B et voie~A lues dans le plan par les deux prédicats du module \code{fermeture} (\code{voie\_combinaison()} et son jumeau de la voie~B, section~\ref{sec:export-table-finale}), aucun nom de voie écrit~; en fin d'en-tête, mentions de la voie~B, ou \code{table\_unique\_mention\_a} sous la voie~A (issue~\#577)~; lectures et choix, aucun calcul \\
 \catalogue{fonctions-rapport}{ecrire\_table\_finale()} & exportée & objet \code{construction} & octets UTF-8 de l'export de la table finale (fichier CSV unique, en-tête \code{\#} puis corps), après les contrôles du rapport figé et le refus \code{export\_table\_absente}~; mentions de l'élément de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE} de l'état de départ~; aucun calcul, aucune date, aucune option (section~\ref{sec:export-table-finale}~; ADR 0025) \\
 \end{longtable}
 }

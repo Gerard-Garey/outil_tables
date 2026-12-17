@@ -5,7 +5,8 @@
 #  Java, lecture de R/ en UTF-8, ordre des modules, unicité des graines,
 #  messages de refus, comparaisons de messages non ASCII, appels à git dans
 #  tests/mesures/ (#486), décodage de ~+~ dans les chemins de script (#515), axe
-#  temporel hors de donnees.R (#282), codes d'usage hors de donnees.R (#554). Première part de
+#  temporel hors de donnees.R (#282), codes d'usage hors de donnees.R (#554),
+#  littéraux non ASCII écrits et échappés mêlés (#572). Première part de
 #  l'ancien test_controles.R (#478) ; chaque script est exécuté comme en CI,
 #  dans un sous-processus Rscript, et jugé sur son code de sortie.
 #  Nature des attendus : valeurs exactes (codes de sortie, écarts relevés).
@@ -2057,6 +2058,64 @@ for (cas_ in list(
            else paste(r_$sortie, collapse = " | "))
   unlink(d_, recursive = TRUE)
 }
+# Nom écrit en chaîne en membre gauche (#573) : "stop" <- ..., 'refuser' = ...,
+# "\x73top" <- ... (échappement), `stop` <- ... (accents graves, constat 3
+# de l'audit) lient le nom comme le symbole : écart nommé
+# (avant : « 0 occurrence(s) relevée(s) … OK », code de sortie 0, mesuré) ;
+# "hors" <- identity et `hors` <- identity masquent le hors garde de premier
+# niveau : chaîne relevée
+# (avant : écartée, 0 occurrence, code de sortie 0, mesuré) ; "refus_plan" <-
+# function(...) stop(...) est une définition du relais, autre qu'un appel de
+# refuser() : écart nommé, avec sa ligne (avant : « appelé mais non défini »,
+# mesuré).
+for (cas_ in list(
+  list(nom = "\"stop\" <- local", fichiers = list(validation = c("f <- function() {", "  \"stop\" <- function(...) 1", "  stop(\"la table unique\")", "}")),
+       motif = "validation.R:2 (stop) : liaison de stop ou de refuser"),
+  list(nom = "'refuser' = au premier niveau", fichiers = list(validation = c("'refuser' = function(...) ..3", "f <- function() refuser(\"m\", \"m\", \"la table unique\")")),
+       motif = "validation.R:1 (refuser) : liaison de stop ou de refuser"),
+  list(nom = "\"\\x73top\" <- local", fichiers = list(validation = c("f <- function() {", "  \"\\x73top\" <- function(...) 1", "  stop(\"la table unique\")", "}")),
+       motif = "validation.R:2 (stop) : liaison de stop ou de refuser"),
+  list(nom = "\"hors\" <- identity dans la fonction",
+       fichiers = list(outils = "hors <- function(q) stop(q)",
+                       validation = c("f <- function(x) {", "  \"hors\" <- identity", "  hors(\"la table unique\")", "}")),
+       motif = "validation.R:3 : « table unique »"),
+  list(nom = "`stop` <- local", fichiers = list(validation = c("f <- function() {", "  `stop` <- function(...) 1", "  stop(\"la table unique\")", "}")),
+       motif = "validation.R:2 (stop) : liaison de stop ou de refuser"),
+  list(nom = "`hors` <- identity dans la fonction",
+       fichiers = list(outils = "hors <- function(q) stop(q)",
+                       validation = c("f <- function(x) {", "  `hors` <- identity", "  hors(\"la table unique\")", "}")),
+       motif = "validation.R:3 : « table unique »"),
+  list(nom = "\"refus_plan\" <- défini autrement",
+       fichiers = list(construire_table = c("\"refus_plan\" <- function(motif, message) stop(message)", "f <- function() refus_plan(\"m\", \"x\")")),
+       motif = "relais refus_plan() appelé mais défini autrement que comme un appel de refuser() : construire_table.R:1")
+)) {
+  d_ <- modules_temoins(cas_$fichiers)
+  r_ <- tu_lancer_(d_, "false")
+  verifier(sprintf("table unique construite par l'outil : nom écrit en chaîne ou entre accents graves (%s) : échec nommé, sans erreur R (#573)", cas_$nom),
+           if (isTRUE(echoue(r_, cas_$motif)) && !any(grepl("^Error|Execution halted", r_$sortie, useBytes = TRUE))) TRUE
+           else paste(r_$sortie, collapse = " | "))
+  unlink(d_, recursive = TRUE)
+}
+# Négatifs (#573, audit de la reprise, constat 1) : une chaîne d'une autre
+# valeur en membre gauche ne lie pas le nom suivi. "autre" <- ... : aucune
+# liaison relevée, succès ; "autre" <- function(motif, message) refuser(...)
+# ne définit pas refus_plan : « appelé mais non défini ». Sans la comparaison
+# de la valeur au nom, les deux témoins échouent (mutation tuée, mesuré).
+d_ <- modules_temoins(list(validation = c("f <- function() {", "  \"autre\" <- function(...) 1",
+                                          "  refuser(\"m\", \"m\", \"la table unique construite par l'outil\")", "}")))
+r_ <- tu_lancer_(d_, "false")
+verifier("table unique construite par l'outil : chaîne d'une autre valeur en membre gauche (\"autre\" <- ...) : aucune liaison relevée, succès (#573)",
+         if (isTRUE(passe(r_)) && !any(grepl("liaison de stop ou de refuser", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
+d_ <- modules_temoins(list(construire_table = c("\"autre\" <- function(motif, message) refuser(motif, message)",
+                                                "f <- function() refus_plan(\"m\", \"x\")")))
+r_ <- tu_lancer_(d_, "false")
+verifier("table unique construite par l'outil : \"autre\" <- function(...) refuser(...) ne définit pas refus_plan : « appelé mais non défini », sans erreur R (#573)",
+         if (isTRUE(echoue(r_, "relais refus_plan() appelé mais non défini dans le dossier")) &&
+             !any(grepl("^Error|Execution halted", r_$sortie, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
 # Définition de refuser (#565, reprise après l'audit, constat 1) : une seule
 # affectation de premier niveau, dans outils.R ; une affectation de premier
 # niveau dans un autre fichier, ou une seconde dans outils.R : écart nommé
@@ -2185,3 +2244,73 @@ verifier("table unique construite par l'outil : sous LC_ALL=C, le message d'une 
          else paste(r_$sortie, collapse = " | "))
 unlink(c(d_, e_, tu_vide_), recursive = TRUE)
 rm(tu_exceptions_, tu_vide_, tu_lancer_, tu_annotation_)
+
+# --- littéraux non ASCII écrits et échappés mêlés (#572 ; #533, point (a)) -----
+# Témoins écrits en ASCII : « @ » devient « é » écrit (octets UTF-8) à
+# l'écriture du fichier, « \\u00e8 » est l'échappement \u00e8 du source.
+lm_temoins_ <- function(fichiers) modules_temoins(lapply(fichiers, function(l) gsub("@", "\u00e9", l, fixed = TRUE)))
+verifier("littéraux mêlés : passe sur R/ du dépôt",
+         passe(controle("litteraux_mixtes.R")))
+r_ <- controle("litteraux_mixtes.R", env = c(ENV_CONTROLES, "LC_ALL=C"))
+verifier("littéraux mêlés : passe sur R/ du dépôt sous LC_ALL=C, sans avertissement, mêmes décomptes qu'en UTF-8",
+         if (r_$statut == 0L && !any(grepl("Warning|Avertissement|unable to translate", r_$sortie, useBytes = TRUE)) &&
+             identical(r_$sortie[2L], controle("litteraux_mixtes.R")$sortie[2L])) TRUE
+         else paste(r_$sortie, collapse = " | "))
+lm_ecarts_ <- list(
+  a_chaine = c("x <- 1", "m <- \"@\\u00e8\""),
+  b_paste = c("m <- paste(\"%s : objet modifi\\u00e9\",", "           \"l'empreinte du r@sultat\")"),
+  b_paste0_if = "m <- paste0(\"\\u00e8\", if (k) \"@\" else \"\")",
+  b_c = "m <- paste(c(\"@\", (\"\\u00e8\")), collapse = \" \")",
+  b_sprintf = "m <- sprintf(\"@ %s\", \"\\u00e8\")",
+  b_formuler = "m <- formuler(\"\\u00e8 %s\", \"@\")",
+  b_stop = "f <- function() stop(\"@\", \"\\u00e8\", call. = FALSE)",
+  b_paragraphe = "p <- paragraphe(\"@\", \"\\u00e8\")",
+  b_gettextf = "m <- gettextf(\"@ %s\", \"\\u00e8\")",
+  b_warning = "f <- function() warning(\"@\", \"\\u00e8\", call. = FALSE)",
+  b_message = "f <- function() message(\"@\", \"\\u00e8\")",
+  b_element_liste = "e <- element_liste(\"@\", \"\\u00e8\")",
+  a_dans_paste = "m <- paste(\"a\", \"@\\u00e8\")",
+  b_formuler_paste = "m <- formuler(paste(\"\\u00e8 %s\"), \"@\")",
+  b_stop_paste = "f <- function() stop(paste(\"@\"), \"\\u00e8\", call. = FALSE)",
+  b_sprintf_paste0 = "m <- sprintf(paste0(\"\\u00e8 %s\"), \"@\")",
+  b_paste_une_fois = "m <- formuler(paste(\"\\u00e8 %s\", \"@\"), \"@\")",
+  ab_paste_a = "m <- formuler(paste(\"@\\u00e8\", \"\\u00e8 %s\"), \"@\")")
+lm_lignes_ <- c(a_chaine = "a_chaine.R:2 : (a)", b_paste = "b_paste.R:2 : (b)", b_paste0_if = "b_paste0_if.R:1 : (b)",
+                b_c = "b_c.R:1 : (b)", b_sprintf = "b_sprintf.R:1 : (b) appel qui joint une cha\u00eene non ASCII \u00e9crite et une cha\u00eene \u00e9chapp\u00e9e, sprintf()",
+                b_formuler = "b_formuler.R:1 : (b)", b_stop = "b_stop.R:1 : (b)", b_paragraphe = "b_paragraphe.R:1 : (b)",
+                b_gettextf = "b_gettextf.R:1 : (b)", b_warning = "b_warning.R:1 : (b)", b_message = "b_message.R:1 : (b)",
+                b_element_liste = "b_element_liste.R:1 : (b)", a_dans_paste = "a_dans_paste.R:1 : (a)",
+                b_formuler_paste = "b_formuler_paste.R:1 : (b) appel qui joint une cha\u00eene non ASCII \u00e9crite et une cha\u00eene \u00e9chapp\u00e9e, formuler()",
+                b_stop_paste = "b_stop_paste.R:1 : (b) appel qui joint une cha\u00eene non ASCII \u00e9crite et une cha\u00eene \u00e9chapp\u00e9e, stop()",
+                b_sprintf_paste0 = "b_sprintf_paste0.R:1 : (b) appel qui joint une cha\u00eene non ASCII \u00e9crite et une cha\u00eene \u00e9chapp\u00e9e, sprintf()",
+                b_paste_une_fois = "b_paste_une_fois.R:1 : (b) appel qui joint une cha\u00eene non ASCII \u00e9crite et une cha\u00eene \u00e9chapp\u00e9e, paste()",
+                ab_paste_a_a = "ab_paste_a.R:1 : (a)",
+                ab_paste_a_b = "ab_paste_a.R:1 : (b) appel qui joint une cha\u00eene non ASCII \u00e9crite et une cha\u00eene \u00e9chapp\u00e9e, formuler()")
+# Une ligne attendue par écart : ab_paste_a en produit deux, (a) et (b).
+d_ <- lm_temoins_(lm_ecarts_)
+for (env_ in list(ENV_CONTROLES, c(ENV_CONTROLES, "LC_ALL=C")))
+  verifier(sprintf("littéraux mêlés : chaque motif témoin relevé à sa ligne, %d écarts (chaîne unique, seule ou dans paste() et relevée une fois ; paste(), paste0() à travers if, c() à travers ( ), sprintf(), gettextf(), formuler(), stop(), warning(), message(), paragraphe(), element_liste() ; paste() ou paste0() intérieur comparé aux autres arguments de formuler(), stop(), sprintf(), et relevé une fois s'il est mêlé à lui seul, sa chaîne relevée en (a) écartée avant)%s",
+                   length(lm_lignes_), if (length(env_) > length(ENV_CONTROLES)) ", sous LC_ALL=C" else ""),
+           { r_ <- controle("litteraux_mixtes.R", shQuote(d_), env = env_)
+             e_ <- echoue_tous(r_, enc2utf8(unname(lm_lignes_)))
+             if (!isTRUE(e_)) e_ else if (sum(startsWith(r_$sortie, "  ECHEC : ")) != length(lm_lignes_))
+               paste("nombre d'écarts :", paste(r_$sortie, collapse = " | ")) else TRUE })
+verifier("littéraux mêlés : témoin sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
+         annotation_ci("litteraux_mixtes.R", shQuote(d_)))
+unlink(d_, recursive = TRUE)
+d_ <- lm_temoins_(list(
+  ecrits = "m <- paste(\"@ %s\", \"@\")",
+  echappes = "m <- paste(\"\\u00e9\", \"\\u00e8\")",
+  imbrique = "m <- formuler(paste(\"@ %s\"), formuler(\"\\u00e8\"))",
+  barre_doublee = "m <- paste(\"@\", \"\\\\u00e8\")",
+  brute = "m <- paste(\"@\", r\"(\\u00e8)\")",
+  commentaire = c("# @ \\u00e8", "m <- paste(\"@\") # \\u00e8"),
+  hors_jointes = "m <- list(\"@\", \"\\u00e8\")"))
+verifier("littéraux mêlés : passe sur les cas propres (tout écrit, tout échappé, formuler() imbriqué, barre oblique doublée, chaîne brute, commentaire, list())",
+         passe(controle("litteraux_mixtes.R", shQuote(d_))))
+unlink(d_, recursive = TRUE)
+d_ <- tempfile("R_vide_"); dir.create(d_)
+verifier("littéraux mêlés : dossier sans fichier R : contrôle vide, échec",
+         echoue(controle("litteraux_mixtes.R", shQuote(d_)), "contrôle vide"))
+unlink(d_, recursive = TRUE)
+rm(lm_temoins_, lm_ecarts_, lm_lignes_, r_)

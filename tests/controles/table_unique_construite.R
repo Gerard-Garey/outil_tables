@@ -6,12 +6,13 @@
 #
 #  Pourquoi : la table unique que rend une construction (étape table_unique)
 #  ne se confond pas avec la table unique 2024 (désignation du projet,
-#  CONTEXT.md ; M983) annexée à l'art. A132-18-1 du Code des assurances, embarquée (tables_embarquees()) et utilisable comme
-#  table de comparaison. Les textes restitués (statuts, noms, mentions et
-#  titres du rapport figé) qui désignent la table rendue, ou cette table avant
-#  marge, la nomment « table unique construite par l'outil ». Ce contrôle
-#  relève toute autre désignation (principe 7 des workflows : un contrôle
-#  récurrent est un script).
+#  CONTEXT.md ; M211) annexée à l'art. A132-18-1 du Code des assurances,
+#  embarquée (tables_embarquees()) et utilisable comme table de comparaison.
+#  Les textes restitués (statuts, noms, mentions et titres du rapport figé)
+#  qui désignent la table rendue, ou cette table avant marge, la nomment
+#  « table unique construite par l'outil ». Ce contrôle relève toute autre
+#  désignation (principe 7 des workflows : un contrôle récurrent est un
+#  script).
 #
 #  Méthode : chaque *.R du dossier R/ est lu par parse(keep.source = TRUE), en
 #  UTF-8 quelle que soit la locale (analyser_fichier(), #213) ; les jetons
@@ -31,7 +32,7 @@
 #  ni lettre, ni chiffre, ni souligné, accents compris, de part et d'autre,
 #  #558) est une occurrence, sauf s'il est suivi de
 #  « construite(s) par l'outil », de « 2024 » (table unique 2024 :
-#  désignation du projet, CONTEXT.md, M983, de la table annexée à l'art.
+#  désignation du projet, CONTEXT.md, M211, de la table annexée à l'art.
 #  A132-18-1 par l'arrêté du 18/11/2024, qui ne la nomme pas ainsi, JO n° 276
 #  du 22/11/2024, texte 17, p. 1 et 2) ou de
 #  « pour tous les assurés », forme accentuée seule, en toute casse (lettre
@@ -108,9 +109,17 @@
 #  une affectation écrite en ->, en <<- ou par assign() n'est pas lue comme
 #  une définition de hors, d'un relais ni de PARAMETRES_ETAPES, ni comme une
 #  liaison interdite de stop ou de refuser (R lexe <<- en LEFT_ASSIGN : seul
-#  le texte <- l'est, avec =), ni une variable de boucle for (hors in ...),
-#  for (stop in ...) comme une liaison ; le corps de la définition de premier
-#  niveau de refuser n'est pas lu (refuser <- function(...) m l'écarterait) ;
+#  le texte <- l'est, avec = ; un nom écrit en chaîne, "stop" <- ..., ou
+#  entre accents graves, `stop` <- ..., est lu comme le symbole pour hors,
+#  les relais, stop et refuser, #573, mais pas pour PARAMETRES_ETAPES, dont
+#  les chaînes sont alors lues, ni pour le nom de fonction rapporté et
+#  cherché dans les exceptions : "f" <- function() ... est rapporté
+#  « (premier niveau) »), ni une variable de boucle for (hors in ...),
+#  for (stop in ...) comme une liaison ; un argument formel écrit entre
+#  accents graves, function(`stop`), n'est pas lu comme une liaison de stop,
+#  de refuser ni de hors (jeton SYMBOL_FORMALS comparé à son texte) ; le
+#  corps de la définition de premier niveau de refuser n'est pas lu
+#  (refuser <- function(...) m l'écarterait) ;
 #  la garde est lue sur la forme du corps, non sur son exécution :
 #  hors <- function(m) stop(return(m)) passe pour une garde alors qu'elle rend
 #  son argument (#565, point 3) ; une liaison de hors écrite
@@ -134,11 +143,11 @@
 #  l'art. A132-18-1 n'est pas distinctive, avis de regulatory, #558 ;
 #  « table unique 2024 » est la désignation du projet de la table annexée à
 #  cet article par l'arrêté du 18/11/2024, qui ne la nomme pas ainsi, JO
-#  n° 276 du 22/11/2024, texte 17, p. 1 et 2 ; M983) ; à l'inverse (faux positifs
-#  possibles), deux chaînes voisines d'un même appel sans lien (deux éléments
-#  d'une liste) sont concaténées ; un appel de hors() dans une fonction
-#  imbriquée écrite avant la liaison garde de la portée englobante, mais
-#  appelée seulement après, est relevé (la remontée de #563 suppose l'appel
+#  n° 276 du 22/11/2024, texte 17, p. 1 et 2 ; M982) ; à l'inverse (faux
+#  positifs possibles), deux chaînes voisines d'un même appel sans lien (deux
+#  éléments d'une liste) sont concaténées ; un appel de hors() dans une
+#  fonction imbriquée écrite avant la liaison garde de la portée englobante,
+#  mais appelée seulement après, est relevé (la remontée de #563 suppose l'appel
 #  possible avant la liaison) ; une définition garde de hors écrite en ->, en
 #  <<- ou par assign() n'étant pas lue, la chaîne d'un appel de hors() qu'elle
 #  garde est relevée si l'appel se résout, pour le contrôle, sur une liaison
@@ -209,17 +218,33 @@ est_fonction <- function(a, i) {
 est_affectation <- function(a, k)
   a$pd$token[k] == "EQ_ASSIGN" | (a$pd$token[k] == "LEFT_ASSIGN" & a$pd$text[k] == "<-")
 
-# Définitions par affectation (<- ou =, à tout niveau) du symbole `nom` dans
+# Nom que lie le jeton `i` (SYMBOL ou STR_CONST) de l'arbre `a` écrit en
+# membre gauche : le texte d'un symbole nu ; la valeur d'une chaîne constante
+# ("stop", 'hors', "\x73top") ou d'un symbole entre accents graves (`stop`,
+# échappements compris), que R lie comme le symbole (#573) ; NA sinon.
+nom_lie <- function(a, i) {
+  t <- a$pd$text[i]
+  if (a$pd$token[i] == "SYMBOL" && !startsWith(t, "`")) return(t)
+  v <- tryCatch(eval(call("quote", parse(text = t, keep.source = FALSE, encoding = "UTF-8")[[1L]])),
+                error = function(err) NULL)
+  if (is.name(v)) v <- as.character(v)
+  if (is.character(v) && length(v) == 1L && !is.na(v)) enc2utf8(v) else NA_character_
+}
+
+# Définitions par affectation (<- ou =, à tout niveau) du nom `nom` dans
 # l'arbre `a` : data.frame(affectation, valeur (indices de ligne des noeuds),
-# ligne).
+# ligne). Le membre gauche est le symbole `nom`, nu ou entre accents graves
+# (`stop` <- ...), ou une chaîne constante de valeur `nom` ("stop" <- ...,
+# 'hors' = ...), échappements compris : R les lie comme le symbole (#573).
 definitions <- function(a, nom) {
   aff <- integer(0); val <- integer(0)
-  if (!is.null(a)) for (i in which(a$pd$token == "SYMBOL" & a$pd$text == nom)) {
+  if (!is.null(a)) for (i in which((a$pd$token == "SYMBOL" & (a$pd$text == nom | startsWith(a$pd$text, "`"))) | a$pd$token == "STR_CONST")) {
     e <- a$pere[i]
     g <- if (is.na(e)) NA_integer_ else a$pere[e]
     if (is.na(g)) next
     f <- a$enfants[[g]]
     if (length(f) == 3L && f[1L] == e && est_affectation(a, f[2L])) {
+      if (!identical(nom_lie(a, i), nom)) next
       aff <- c(aff, g); val <- c(val, f[3L])
     }
   }
