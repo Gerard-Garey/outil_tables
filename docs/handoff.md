@@ -1,62 +1,63 @@
-# Handoff — claude/export-suites (17/12/2026, fin de branche)
+# Handoff — claude/positionnement-brass-glm (17/12/2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `96744af` (dernier commit avant celui-ci).
+> *Rédigé par la session principale (IA).* État mesuré : tête `f62c56e` (dernier commit avant celui-ci).
 >
-> **Batteries** sur l'arbre de `96744af`, `LC_ALL=C.UTF-8`, R 4.3.3 : unitaires 7466 tests, 0 échec ; reproductibilité 955, 0 échec ; concordance `--strict` 811, 0 échec, 0 échec attendu (l'entrée `{#577}` de `tests/concordance_attente.csv` est retirée par `80aeecd`) ; code 0 pour les trois.
+> **Batteries** sur l'arbre de `f62c56e` (`git archive`), `LC_ALL=C.UTF-8`, R 4.3.3 : unitaires 7561 tests, 0 échec ; reproductibilité 955, 0 échec ; concordance `--strict` 895, 0 échec, **21 échecs attendus** (15 de #588, 6 de #589 : entrées de catalogue en attente du passage de `docwriter`, `tests/concordance_attente.csv`) ; code 0 pour les trois.
 >
-> **CI** (relevé du 17/12/2026, `gh api …/commits/<SHA>/check-runs`) : `96744af` : les sept jobs `success`, dont « Tests (R 4.3.3) ». `99cb66c` et `cac8d62` : batteries `cancelled`, donc agrégateur en `failure`, parce que la poussée suivante les a annulées (`cancel-in-progress`) ; aucune batterie n'a échoué. La CI qui fait foi est celle du commit du présent handoff.
+> **CI** (relevé du 17/12/2026, `gh api …/commits/<SHA>/check-runs`) : `294f905` (#588) : sept contrôles `success`. `f62c56e` : six terminés `success`, « Batteries (R 4.3.3, C.UTF-8) » `in_progress` au relevé ; la poussée du présent handoff l'annule, la CI qui fait foi est celle de ce commit.
 
 ## 1. Suite prévue
 
-B64 est terminée : toutes les étapes du plan (§ 1.67 de `docs/feuille-de-route.md`) sont faites, ainsi que la revue finale et la consignation de fin (bloc « Fin de branche de B64 »). La session sort la PR #583 du brouillon une fois que la CI de ce commit est verte, puis rend la main au mainteneur pour la fusion (commit de fusion).
+B65 (PR brouillon #587) : #588 (méthode 2, Brass, et socle) et #589 (méthode 3, `glm_reference`) sont **commitées**, auditées et validées sur le fond. Restent, dans l'ordre du plan (§ 1.68 de `docs/feuille-de-route.md`) :
 
-Après la fusion :
-- vérifier que les sept issues annoncées sont fermées (#572, #579, #581, #573, #580, #577, #570) ;
-- tenir le point d'étape après B64 (`architect-approfondi`). La suite proposée, non décidée, est au § 1.67 : B65 = rang 14 `claude/positionnement-brass-glm`.
+1. **Consignation par `architect`** (fiche de routine) de **M1067** : acceptation des points P1 à P8 de l'avis de forme (0″) par le mainteneur, le 17/12/2026 (*rapporté* au corps de la PR #587, non encore au § 4) ; noter au § 1.68 l'avancement des étapes (1) et (2) et les réserves ci-dessous. Prochain numéro libre : M1067.
+2. **(S)** constats de simulation hors CI, `tests/mesures/constat_positionnement_*.R`, et **(C)** contre-vérification `MortalityLaws` hors CI (R ≥ 4.5.0, donc poste du mainteneur ou report ; M1059). Spécification de (S) pour la méthode 3 : avis d'`actuary-approfondi` (rapporté au corps de la PR #587) — trois niveaux ≈ 400, 4 000, 40 000 décès sur la construction TD 88-90 ; lois H0 (méthode 1) et H1 (μ/μ̃ variant d'au moins 30 %) ; R ≥ 1 000 ; biais, sd contre erreurs types, couverture de Wald aux âges 35, 60, 85 et aux bornes, niveau et puissance du rapport de vraisemblance, CV de q̂ ; erreur Monte-Carlo à part. Pour la méthode 2 : biais, couverture, maximum de vraisemblance contre L1 (#588, critère 6).
+3. **(R)** références R28 et R29 : plan à ajouter à `tests/reference/produire_references.R`, **visa du mainteneur** (M1060), régénération sur la CI seule par la session.
+4. **(4)** `docwriter`, une consultation par issue (#588 puis #589), un commit `docs:` par issue ; surface d'impact dans les comptes rendus de `coder-approfondi` (résumée aux messages des commits `6daab78` et `84f3470`) ; il retire les 21 lignes de `tests/concordance_attente.csv`.
+5. **(5)** revue finale complète (règle 10), **(6)** consignation de fin (`architect-approfondi` ; ADR 0015 annoté), **(7)** handoff de fin.
+
+Première action : la consignation de M1067 (point 1), puis demander au mainteneur l'ordre entre (S), (C) et (R).
 
 ## 2. En cours, et pourquoi
 
 Rien de non commité.
 
-Ce que les commits ne disent pas, ou pas en un seul endroit :
-- **Fichiers parasites hors dépôt** : `/r.log`, `/c.log` et `/mut.log`, à la racine du conteneur. Ce sont des journaux de batterie écrits par erreur par `coder-approfondi` pendant la correction C1. Le contrôle de sécurité a refusé leur suppression à l'agent, et la session ne l'a pas faite à sa place. Ils sont sans effet et disparaissent avec le conteneur.
-- **Décision de la session sur #573** (écart (ii) du § 1.67) : la forme `` `stop` <- `` est traitée dans #573 ; l'argument formel ``function(`stop`)`` est seulement inscrit aux Limites du script.
-- **C1 de la revue finale** : `litteraux_mixtes.R` ne lisait pas un `paste()` passé en argument direct. C'est corrigé dans B64 (`99cb66c`, puis la documentation `871d22e`), conformément au risque (v) du plan.
+Ce que les commits ne disent pas :
+- **Réserves mineures non corrigées** (listées au corps de la PR #587) : #588 — n4 (refus `demi_pas` quand une cellule exposée a η̂ < −709,78 alors que l'estimateur existe), Q-b (seuil d'acceptation sans terme +0,1), c1 (phrase finale de l'avertissement `qx_arrondi_un` muette sur les zéros) ; #589 — m3 (commentaire de décompte de `tests/unitaires/test_vocabulaire_rapport.R:184` : « dont une » au lieu de « dont deux »), rang QR pris sur le plan brut (seuil dépendant de l'origine de l'âge ; 0 cas trompeur sur 3000 tirages, `audit`). À corriger dans un commit de suite revu sur son diff, ou à proposer en issue à la consignation de fin.
+- **Note II1291-12 v1.7** (SHA-256 `93537ddb…6dce`) : vérifiée sur le PDF par `actuary-approfondi` (§ 3.2 p. 5/13, § 3.3 p. 6-7/13), citée par deux constantes du package, **non versée** sous `docs/sources/` (ADR 0018).
+- **Tomas et Planchet** : deux références discordantes dans les rapports de recherche (EAJ 2014, doi:10.1007/s13385-014-0095-y ; IME 63 (2015) 169-190), aucune lue ; `docwriter` doit citer les deux, « non lu ».
+- Fichiers de travail des agents sous le bloc-notes de la session (`/tmp/claude-0/s/678899587586/scratchpad/`) : perdus avec le conteneur ; les chiffres cités ci-dessus sont *rapportés* par les agents.
 
 ## 3. En attente du mainteneur
 
-- **M1047** (Q-585 réglée en (a) par la fusion de la PR #586) : à confirmer comme décision numérotée.
-- **Issues proposées, non créées** (§ 3 de la feuille de route, bloc « Fin de B64 ») :
-  - (a) octets de l'export comparés sous une installation C et une installation UTF-8 (rédigée par `docwriter`) ;
-  - (b) argument formel entre accents graves non lu par `table_unique_construite.R`, à créer seulement si le mainteneur le veut.
-- **Sort des réserves R1 à R3 (`regulatory`) et A1 (`actuary`)** sur la note d'E3.8.
-- **Règle d'imputation** de la consultation du point d'étape (bilan hors branche ; calibration (ii) du § 1.67).
-- **Au point d'étape après B64** :
-  - décisions Q1 et Q4 à Q8 sur les méthodes 2 et 3 ;
-  - création des issues A et B (`docs/recherche/2026-12-16-positionnement-methodes-2-3-reponses-m371.md`) ;
-  - avis de forme d'`architect` (Q9, noms, ADR 0002 A9) ;
-  - plan de B65.
+- **Option (b) d'`actuary-approfondi`** (#588) : probabilité de Brass par `-expm1(-inverse(eta))` (cohérence avec q = 1 − e^{−μ} ; change une grandeur calculée dans les cas extrêmes) : issue ou non.
+- **Issue proposée, non rédigée** (`actuary-approfondi`, #588) : avertir ou restituer l'étendue des âges exposés quand la table positionnée est produite à des âges de la plage sans cellule retenue (extrapolation de la relation de Brass ou du GLM).
+- Versement de la note II1291-12 v1.7 sous `docs/sources/`.
+- Ordre de (S), (C) et (R) ; poste pour (C) (R ≥ 4.5.0).
+- Visa des références R28 et R29 (M1060), à l'étape (R).
 
 ## 4. Renvois
 
-- **PR** : #583 (corps à jour : `Closes`, escalades jusqu'à (9), bilan du journal du 17/12/2026, contrôles).
-- **Feuille de route** : § 1.67 (plan, « Fin de branche de B64 ») ; § 4 jusqu'à M1047 ; prochain numéro libre **M1048**.
-- **ADR** : 0025 (annotation du 17/12/2026) ; 0007 (annotation du 17/12/2026, arête `rapport` → `fermeture` à deux symboles) ; `CONTEXT.md:46`.
+- **PR** : #587 (brouillon ; corps à jour : `Closes #588`, `Closes #589`, escalades et réserves, bilan du journal du 17/12/2026 ; `controle_bilan_journal.sh 587` et `controle_escalades.sh 587` au statut 0 le 17/12/2026).
+- **Feuille de route** : § 1.68 (plan, avis (0″) G1 à G9, P1 à P8) ; § 4 jusqu'à M1066.
+- **ADR** : 0002 (sixième annotation, A17 à A19, `f358957`) ; `docs/agents/routage.md` § 7 aligné sur M1064 (`0e74425`).
+- **Issues** : #588, #589 (critère 3 de #588 amendé par commentaire) ; #590 (hors plan, `claude/constantes-utf8`) ; #5 (commentaire, sans `Closes`).
 - **Commits de cette session (17/12/2026)** :
 
   | Objet | Commit |
   |---|---|
-  | (4) #573 : liaison écrite en chaîne ou entre accents graves | `ade9366` |
-  | (5) #580 : renvois M211 et M982 | `f646253` |
-  | (6) `docwriter` : #572, #577, #581, #580, renvoi #576 | `5219d30`, `80aeecd`, `00f922e`, `3ade97e`, `899b0e8` |
-  | (7) correction C1 (#572) ; documentation et réserves m1 à m4 | `99cb66c` ; `871d22e` |
-  | PDF de l'état final | `cac8d62` |
-  | (9) consignation de fin | `96744af` |
+  | Point d'étape après B64 | `1923773` |
+  | Consignation (0′), M1048 à M1066 ; ADR 0002 ; routage § 7 | `05ef339`, `f358957`, `0e74425` |
+  | Avis de forme (0″) | `d2b1465` |
+  | #588 : `moteur:` ; `tests:` | `6daab78` ; `294f905` |
+  | #589 : `moteur:` ; `tests:` | `84f3470` ; `f62c56e` |
 
-- **Handoff précédent** : `ac4ded2` (`git log -p -- docs/handoff.md`).
+- **Handoff précédent** : `c53807b` (fin de B64 ; `git log -p -- docs/handoff.md`).
 
 ## 5. Skills, agents et workflows suggérés
 
-- **Avant la sortie du brouillon** : `controle_handoff.sh origin/claude/export-suites`, `controle_bilan_journal.sh 583` et `controle_escalades.sh 583`. Les deux derniers étaient au statut 0 sur le corps de la PR le 17/12/2026.
-- **Point d'étape après B64** : `architect-approfondi` (M974), puis les décisions du mainteneur.
-- **Fable** : 0/3 pour B64 (M1037).
+- **Consignation de M1067** : `architect` (fiche de routine) ; les deux consultations `architect` de cette session ont atteint leur limite de tours (relance ciblée à chaque fois) : brief court et ciblé.
+- **(S)** : `coder-approfondi` pour les scripts, `actuary-approfondi` pour le statut de constat de simulation ; **(R)** : session principale, workflow de régénération sur la CI, après visa.
+- **(4)** : `docwriter`, puis validation du diff de la documentation par `actuary-approfondi` (règle 9).
+- **(5)** : `audit` effort `high` et `/code-review` (règle 10), mesures sur `git archive`.
+- **Fable** : 0/3 pour B65 (M1065).
