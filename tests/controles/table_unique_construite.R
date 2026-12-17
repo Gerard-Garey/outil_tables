@@ -108,9 +108,17 @@
 #  une affectation écrite en ->, en <<- ou par assign() n'est pas lue comme
 #  une définition de hors, d'un relais ni de PARAMETRES_ETAPES, ni comme une
 #  liaison interdite de stop ou de refuser (R lexe <<- en LEFT_ASSIGN : seul
-#  le texte <- l'est, avec =), ni une variable de boucle for (hors in ...),
-#  for (stop in ...) comme une liaison ; le corps de la définition de premier
-#  niveau de refuser n'est pas lu (refuser <- function(...) m l'écarterait) ;
+#  le texte <- l'est, avec = ; un nom écrit en chaîne, "stop" <- ..., ou
+#  entre accents graves, `stop` <- ..., est lu comme le symbole pour hors,
+#  les relais, stop et refuser, #573, mais pas pour PARAMETRES_ETAPES, dont
+#  les chaînes sont alors lues, ni pour le nom de fonction rapporté et
+#  cherché dans les exceptions : "f" <- function() ... est rapporté
+#  « (premier niveau) »), ni une variable de boucle for (hors in ...),
+#  for (stop in ...) comme une liaison ; un argument formel écrit entre
+#  accents graves, function(`stop`), n'est pas lu comme une liaison de stop,
+#  de refuser ni de hors (jeton SYMBOL_FORMALS comparé à son texte) ; le
+#  corps de la définition de premier niveau de refuser n'est pas lu
+#  (refuser <- function(...) m l'écarterait) ;
 #  la garde est lue sur la forme du corps, non sur son exécution :
 #  hors <- function(m) stop(return(m)) passe pour une garde alors qu'elle rend
 #  son argument (#565, point 3) ; une liaison de hors écrite
@@ -209,17 +217,33 @@ est_fonction <- function(a, i) {
 est_affectation <- function(a, k)
   a$pd$token[k] == "EQ_ASSIGN" | (a$pd$token[k] == "LEFT_ASSIGN" & a$pd$text[k] == "<-")
 
-# Définitions par affectation (<- ou =, à tout niveau) du symbole `nom` dans
+# Nom que lie le jeton `i` (SYMBOL ou STR_CONST) de l'arbre `a` écrit en
+# membre gauche : le texte d'un symbole nu ; la valeur d'une chaîne constante
+# ("stop", 'hors', "\x73top") ou d'un symbole entre accents graves (`stop`,
+# échappements compris), que R lie comme le symbole (#573) ; NA sinon.
+nom_lie <- function(a, i) {
+  t <- a$pd$text[i]
+  if (a$pd$token[i] == "SYMBOL" && !startsWith(t, "`")) return(t)
+  v <- tryCatch(eval(call("quote", parse(text = t, keep.source = FALSE, encoding = "UTF-8")[[1L]])),
+                error = function(err) NULL)
+  if (is.name(v)) v <- as.character(v)
+  if (is.character(v) && length(v) == 1L && !is.na(v)) enc2utf8(v) else NA_character_
+}
+
+# Définitions par affectation (<- ou =, à tout niveau) du nom `nom` dans
 # l'arbre `a` : data.frame(affectation, valeur (indices de ligne des noeuds),
-# ligne).
+# ligne). Le membre gauche est le symbole `nom`, nu ou entre accents graves
+# (`stop` <- ...), ou une chaîne constante de valeur `nom` ("stop" <- ...,
+# 'hors' = ...), échappements compris : R les lie comme le symbole (#573).
 definitions <- function(a, nom) {
   aff <- integer(0); val <- integer(0)
-  if (!is.null(a)) for (i in which(a$pd$token == "SYMBOL" & a$pd$text == nom)) {
+  if (!is.null(a)) for (i in which((a$pd$token == "SYMBOL" & (a$pd$text == nom | startsWith(a$pd$text, "`"))) | a$pd$token == "STR_CONST")) {
     e <- a$pere[i]
     g <- if (is.na(e)) NA_integer_ else a$pere[e]
     if (is.na(g)) next
     f <- a$enfants[[g]]
     if (length(f) == 3L && f[1L] == e && est_affectation(a, f[2L])) {
+      if (!identical(nom_lie(a, i), nom)) next
       aff <- c(aff, g); val <- c(val, f[3L])
     }
   }

@@ -2058,6 +2058,64 @@ for (cas_ in list(
            else paste(r_$sortie, collapse = " | "))
   unlink(d_, recursive = TRUE)
 }
+# Nom écrit en chaîne en membre gauche (#573) : "stop" <- ..., 'refuser' = ...,
+# "\x73top" <- ... (échappement), `stop` <- ... (accents graves, constat 3
+# de l'audit) lient le nom comme le symbole : écart nommé
+# (avant : « 0 occurrence(s) relevée(s) … OK », code de sortie 0, mesuré) ;
+# "hors" <- identity et `hors` <- identity masquent le hors garde de premier
+# niveau : chaîne relevée
+# (avant : écartée, 0 occurrence, code de sortie 0, mesuré) ; "refus_plan" <-
+# function(...) stop(...) est une définition du relais, autre qu'un appel de
+# refuser() : écart nommé, avec sa ligne (avant : « appelé mais non défini »,
+# mesuré).
+for (cas_ in list(
+  list(nom = "\"stop\" <- local", fichiers = list(validation = c("f <- function() {", "  \"stop\" <- function(...) 1", "  stop(\"la table unique\")", "}")),
+       motif = "validation.R:2 (stop) : liaison de stop ou de refuser"),
+  list(nom = "'refuser' = au premier niveau", fichiers = list(validation = c("'refuser' = function(...) ..3", "f <- function() refuser(\"m\", \"m\", \"la table unique\")")),
+       motif = "validation.R:1 (refuser) : liaison de stop ou de refuser"),
+  list(nom = "\"\\x73top\" <- local", fichiers = list(validation = c("f <- function() {", "  \"\\x73top\" <- function(...) 1", "  stop(\"la table unique\")", "}")),
+       motif = "validation.R:2 (stop) : liaison de stop ou de refuser"),
+  list(nom = "\"hors\" <- identity dans la fonction",
+       fichiers = list(outils = "hors <- function(q) stop(q)",
+                       validation = c("f <- function(x) {", "  \"hors\" <- identity", "  hors(\"la table unique\")", "}")),
+       motif = "validation.R:3 : « table unique »"),
+  list(nom = "`stop` <- local", fichiers = list(validation = c("f <- function() {", "  `stop` <- function(...) 1", "  stop(\"la table unique\")", "}")),
+       motif = "validation.R:2 (stop) : liaison de stop ou de refuser"),
+  list(nom = "`hors` <- identity dans la fonction",
+       fichiers = list(outils = "hors <- function(q) stop(q)",
+                       validation = c("f <- function(x) {", "  `hors` <- identity", "  hors(\"la table unique\")", "}")),
+       motif = "validation.R:3 : « table unique »"),
+  list(nom = "\"refus_plan\" <- défini autrement",
+       fichiers = list(construire_table = c("\"refus_plan\" <- function(motif, message) stop(message)", "f <- function() refus_plan(\"m\", \"x\")")),
+       motif = "relais refus_plan() appelé mais défini autrement que comme un appel de refuser() : construire_table.R:1")
+)) {
+  d_ <- modules_temoins(cas_$fichiers)
+  r_ <- tu_lancer_(d_, "false")
+  verifier(sprintf("table unique construite par l'outil : nom écrit en chaîne ou entre accents graves (%s) : échec nommé, sans erreur R (#573)", cas_$nom),
+           if (isTRUE(echoue(r_, cas_$motif)) && !any(grepl("^Error|Execution halted", r_$sortie, useBytes = TRUE))) TRUE
+           else paste(r_$sortie, collapse = " | "))
+  unlink(d_, recursive = TRUE)
+}
+# Négatifs (#573, audit de la reprise, constat 1) : une chaîne d'une autre
+# valeur en membre gauche ne lie pas le nom suivi. "autre" <- ... : aucune
+# liaison relevée, succès ; "autre" <- function(motif, message) refuser(...)
+# ne définit pas refus_plan : « appelé mais non défini ». Sans la comparaison
+# de la valeur au nom, les deux témoins échouent (mutation tuée, mesuré).
+d_ <- modules_temoins(list(validation = c("f <- function() {", "  \"autre\" <- function(...) 1",
+                                          "  refuser(\"m\", \"m\", \"la table unique construite par l'outil\")", "}")))
+r_ <- tu_lancer_(d_, "false")
+verifier("table unique construite par l'outil : chaîne d'une autre valeur en membre gauche (\"autre\" <- ...) : aucune liaison relevée, succès (#573)",
+         if (isTRUE(passe(r_)) && !any(grepl("liaison de stop ou de refuser", r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
+d_ <- modules_temoins(list(construire_table = c("\"autre\" <- function(motif, message) refuser(motif, message)",
+                                                "f <- function() refus_plan(\"m\", \"x\")")))
+r_ <- tu_lancer_(d_, "false")
+verifier("table unique construite par l'outil : \"autre\" <- function(...) refuser(...) ne définit pas refus_plan : « appelé mais non défini », sans erreur R (#573)",
+         if (isTRUE(echoue(r_, "relais refus_plan() appelé mais non défini dans le dossier")) &&
+             !any(grepl("^Error|Execution halted", r_$sortie, useBytes = TRUE))) TRUE
+         else paste(r_$sortie, collapse = " | "))
+unlink(d_, recursive = TRUE)
 # Définition de refuser (#565, reprise après l'audit, constat 1) : une seule
 # affectation de premier niveau, dans outils.R ; une affectation de premier
 # niveau dans un autre fichier, ou une seconde dans outils.R : écart nommé
