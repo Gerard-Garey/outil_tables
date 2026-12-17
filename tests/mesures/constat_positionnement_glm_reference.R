@@ -15,13 +15,20 @@
 #  plage », constat de simulation).
 #
 #  Hors des batteries : aucun seuil, verifier() ne contrôle que l'exécution.
+#  Fin de sortie : nombre de proportions testées (lignes de taux à cible),
+#  nombre de sorties « hors » de l'intervalle cible ± 3 e.t., et nombre
+#  attendu sous la cible nominale, somme exacte des probabilités
+#  binomiales Bin(R, cible) de sortir de l'intervalle (même règle que le
+#  verdict).
 #  Statut de chaque grandeur : constat de simulation. Son erreur de
 #  Monte-Carlo (nombre R de jeux) est restituée à part : sqrt(p (1 - p) / R)
 #  pour un taux, sd / sqrt(R) pour un biais ou une moyenne, sd / sqrt(2 (R -
 #  1)) pour un écart-type (et CV / sqrt(2 (R - 1)) pour un CV, approximation
 #  normale) ; pour le rapport sd empirique / erreur type moyenne,
 #  écart-type des fonctions d'influence de la méthode delta divisé par
-#  sqrt(R) (et_mc_rapport(), sans tirage) ; elle ne se confond pas avec
+#  sqrt(R) (et_mc_rapport(), sans tirage) ; pour la variance de la
+#  statistique du rapport de vraisemblance, sd((x - moyenne)^2 - s^2) /
+#  sqrt(R) (fonction d'influence de la variance) ; elle ne se confond pas avec
 #  l'erreur d'estimation de chaque
 #  jeu (exposition et décès par niveau, résumés à part, et erreurs types
 #  restituées par le moteur).
@@ -198,8 +205,18 @@ un_jeu <- function(graine, E, mu) {
 # --- présentation ------------------------------------------------------------------
 # Ligne de taux ; cible p0 NA (puissance) : ni e.t. nominale, ni intervalle,
 # verdict « sans cible ».
+# Chaque ligne à cible est comptée dans BILAN_TAUX (sortie « hors » ou non,
+# probabilité exacte de sortie sous Bin(R, cible), même règle |x / R -
+# cible| > 3 e.t. que le verdict) ; une ligne sans cible n'est pas comptée.
+BILAN_TAUX <- new.env(); BILAN_TAUX$n <- 0L; BILAN_TAUX$hors <- 0L; BILAN_TAUX$attendu <- 0
 ligne_taux <- function(mesure, p0, succes) {
   R <- length(succes); p <- mean(succes); e0 <- sqrt(p0 * (1 - p0) / R)
+  if (!is.na(p0)) {
+    x <- 0:R
+    BILAN_TAUX$n <- BILAN_TAUX$n + 1L
+    BILAN_TAUX$hors <- BILAN_TAUX$hors + !(abs(p - p0) <= 3 * e0)
+    BILAN_TAUX$attendu <- BILAN_TAUX$attendu + sum(stats::dbinom(x, R, p0)[!(abs(x / R - p0) <= 3 * e0)])
+  }
   data.frame(mesure = mesure, cible = p0, R = R, taux = round(p, 4), et_nominale = round(e0, 4),
              intervalle = if (is.na(p0)) "" else sprintf("[%.4f ; %.4f]", p0 - 3 * e0, p0 + 3 * e0),
              verdict = if (is.na(p0)) "sans cible" else if (abs(p - p0) <= 3 * e0) "dans l'intervalle"
@@ -296,6 +313,8 @@ for (h in LOIS) for (N in NIVEAUX) {
                                                 NIVEAU, inf <= qv & qv <= sup)
     lignes[[length(lignes) + 1L]] <- ligne_taux(sprintf("  dont q vrai sous la borne inférieure, âge %d", a),
                                                 (1 - NIVEAU) / 2, qv < inf)
+    lignes[[length(lignes) + 1L]] <- ligne_taux(sprintf("  dont q vrai au-dessus de la borne supérieure, âge %d", a),
+                                                (1 - NIVEAU) / 2, qv > sup)
   }
   rejet <- m[, "p_rv"] <= ALPHA
   lignes[[length(lignes) + 1L]] <- if (h == "H0")
@@ -304,8 +323,10 @@ for (h in LOIS) for (N in NIVEAUX) {
     ligne_taux("puissance du rapport de vraisemblance méthode 1 contre 3 (p asymptotique <= 0,05, H1 vraie)", NA_real_, rejet)
   cat("\nTaux (constats de simulation ; e.t. nominale = sqrt(cible (1 - cible) / R), intervalle = cible ± 3 e.t. ; et_observee = sqrt(taux (1 - taux) / R)) :\n")
   imprimer(do.call(rbind, lignes))
-  cat(sprintf("Statistique du rapport de vraisemblance 2 (l3 - l1) : moyenne %.4f (e.t. MC %.4f ; 2 sous la loi khi-deux à 2 ddl), variance %.4f (4 sous la même loi)\n",
-              mean(m[, "rv"]), sd(m[, "rv"]) / sqrt(Rk), stats::var(m[, "rv"])))
+  # e.t. MC de la variance : sd des influences (x - mean x)^2 - s^2 sur sqrt(R).
+  cat(sprintf("Statistique du rapport de vraisemblance 2 (l3 - l1) : moyenne %.4f (e.t. MC %.4f ; 2 sous la loi khi-deux à 2 ddl), variance %.4f (e.t. MC %.4f ; 4 sous la même loi)\n",
+              mean(m[, "rv"]), sd(m[, "rv"]) / sqrt(Rk), stats::var(m[, "rv"]),
+              sd((m[, "rv"] - mean(m[, "rv"]))^2 - stats::var(m[, "rv"])) / sqrt(Rk)))
 
   # Stabilité : coefficients contre valeurs ajustées sur toute la plage.
   qm <- m[, paste0("q_", AGES), drop = FALSE]
@@ -321,5 +342,7 @@ for (h in LOIS) for (N in NIVEAUX) {
   verifier(sprintf("cas %d : %d jeux exécutés", cas, Rk), Rk > 0L)
 }
 
+cat(sprintf("\nProportions testées (lignes de taux à cible, tous cas) : %d ; sorties « hors » de cible ± 3 e.t. : %d ; nombre attendu sous la cible nominale (somme exacte des probabilités binomiales de sortie) : %.3f\n",
+            BILAN_TAUX$n, BILAN_TAUX$hors, BILAN_TAUX$attendu))
 cat(sprintf("\nDurée totale des jeux : %.1f s\n", proc.time()[["elapsed"]] - t_debut))
 bilan()
