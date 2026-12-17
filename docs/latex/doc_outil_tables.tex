@@ -36971,8 +36971,15 @@ bord, \code{"NA"}, texte non ASCII), avec une marge par table pour que
 ces modalités figurent aussi dans l'en-tête, une construction témoin de
 voie~A en $q_x$ (plan de R21 sous \code{combinaison\_qx}, pondération des
 hommes de 0,5, âges de fin de table rendus communs, que la combinaison en
-$q_x$ exige~; issue~\#577), et vérifie~: le critère
-d'aller-retour AR1 à AR3 sur chaque export écrit dans un fichier puis
+$q_x$ exige~; issue~\#577), une construction à transition
+\code{contrat} (\code{en\_cours\_rachete}, unité contrat~: plan de R5
+complété de l'étape de lissage de R15, aucun plan de référence à table
+finale n'ayant l'état de départ \code{contrat}, et R5 et R12, les deux
+plans de référence sous le rachat, n'ayant pas d'étape productrice~;
+issue~\#581), et vérifie~: le critère
+d'aller-retour AR1 à AR3 sur l'export de chaque construction de
+référence, de la construction à modalités adverses et de celle à
+transition \code{contrat}, écrit dans un fichier puis
 relu par le lecteur de référence et par \code{lire\_texte()}, en session
 et dans deux sous-processus sous \code{LC\_ALL=C} et
 \code{LC\_ALL=C.UTF-8}, qui vérifient aussi que les octets réécrits sont
@@ -37057,7 +37064,40 @@ fois, dans cet ordre, leur texte égal (\code{identical()}) à l'élément de
 \code{MENTIONS\_EXPORT} (\code{doubles}, \code{corps},
 \code{chemins\_export}, \code{etats}), sur les constructions de référence
 à table finale et sur la construction à modalités adverses, et chaque état
-des tables lissée et positionnée cité par la ligne \code{etats} (T12)~; enfin, que
+des tables lissée et positionnée cité par la ligne \code{etats}~; les
+lignes \code{sans\_date} et \code{validite\_usage}, présentes chacune une
+seule fois, \code{sans\_date} en deuxième ligne de texte, leur texte égal
+(\code{identical()}) à l'élément de même nom de \code{MENTIONS\_EXPORT},
+sur les constructions de référence à table finale, la construction à
+modalités adverses, la construction témoin de voie~A en $q_x$ et celle à
+transition \code{contrat}, avec des témoins de mutation sur l'export de R15
+réécrit (pour chacune des deux lignes~: ligne retirée, dupliquée, texte
+privé d'un caractère, texte de l'autre ligne sous sa clé), chacun détecté
+(issue~\#581)~; sur la construction à transition \code{contrat}~: l'état
+de départ \code{contrat} rendu par \code{etat\_de\_rapport()}, chaque
+ligne de texte dont la clé est une mention du jeu \code{contrat} de
+\code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} égale à l'élément de ce jeu et
+présente, échappée, dans le rapport figé du même objet, la ligne
+\code{code}, les conventions, les lignes \code{doubles}, \code{corps},
+\code{export} et \code{etats} égales à \code{MENTIONS\_EXPORT}, dans cet
+ordre, la seule mention de table non fermée parmi les mentions de la table
+finale, aucune ligne de texte contenant «~décès~» ni «~mortalité~», les
+colonnes du corps et la transition \code{en\_cours\_rachete} sur toutes
+ses lignes, et un témoin de mutation (mention de table non fermée privée
+d'un caractère) détecté~; enfin deux gardes de la sélection du jeu de
+mentions par l'état de départ, sur toutes les constructions du fichier~:
+(a) les clés dont le texte diffère entre les jeux \code{tete} et
+\code{contrat} ne sont la clé d'aucune ligne de texte d'aucun export,
+chaque ligne étant au préalable soit une mention égale à l'élément du jeu
+de son état de départ, soit une ligne propre à l'export ou composée par
+\code{mentions\_table\_finale()} (inventaire fermé)~; (b)
+\code{textes\_export()} rend les mêmes lignes sous les deux jeux.
+Aucun texte qu'écrit aujourd'hui l'export ne différant entre les deux
+jeux, forcer le jeu \code{tete} dans \code{ecrire\_table\_finale()} ne
+change aucun octet et n'est détectable par aucun test~; les gardes (a) et
+(b) échouent dès qu'un texte de l'export dépend de l'état de départ, et
+appellent alors un test qui discrimine le jeu \code{contrat}, non une
+référence mise à jour (avis d'\code{actuary}~; issue~\#581) (T12)~; enfin, que
 le rapport figé s'écrit pour chaque objet dont l'export réussit (Q8~(ii)).
 Aucune référence d'octets de l'export n'est versée~: l'export est une
 fonction de l'objet, lui-même protégé par les références R1 à R27, et le
@@ -37069,10 +37109,10 @@ critère d'aller-retour en est l'oracle (ADR 0025, point~14).
 même les lignes \code{doubles} et \code{corps}, la ligne \code{etats} ne
 l'étant que par les états qu'elle cite~; le contrôle de T12 sur ces quatre
 lignes, décrit ci-dessus, a levé ce constat (constat~C1 de la revue finale
-d'\code{audit}). Restent non comparés à l'élément de \code{MENTIONS\_EXPORT}
-les textes des lignes \code{sans\_date} et \code{validite\_usage}, dont
-seules la présence et la place sont vérifiées (\emph{constat} de lecture
-des tests).\par}
+d'\code{audit}). Les textes des lignes \code{sans\_date} et
+\code{validite\_usage}, dont seules la présence et la place étaient
+vérifiées, sont à leur tour comparés à l'élément de
+\code{MENTIONS\_EXPORT} depuis l'issue~\#581 (T12, ci-dessus).\par}
 
 \subsection{Fonctions du module}
 \label{sec:fonctions-rapport}
