@@ -198,11 +198,51 @@ verifier("B témoin exact : départ à l'optimum -> convergence en une itératio
   f3 <- ajuster(XS, S$E, S$D, LIEN, FS$coefficients)
   isTRUE(f3$convergence) && identical(f3$iterations, 1L) && isTRUE(proche(f3$coefficients, FS$coefficients, 1e-10, 0))
 })
-verifier("B témoin des demi-pas : départ (5, 3) -> demi-pas effectués (demi_pas > 0), convergence, mêmes estimations qu'au départ (0, 1) à 1e-10 près en relatif (mesure de l'audit : 8 itérations, 2 demi-pas)", {
-  f <- ajuster(XS, S$E, S$D, LIEN, c(5, 3))
-  tous(conv = if (isTRUE(f$convergence)) TRUE else paste("motif", f$motif),
-       demi = if (isTRUE(f$demi_pas > 0L)) TRUE else paste("demi_pas", f$demi_pas),
+verifier("B témoin des demi-pas (vraie hausse) : départ (5, 3) -> le premier pas complet, recalculé ici par qr.coef(), fait croître la déviance d'au moins EPSILON_DEVIANCE_POSITIONNEMENT (|dev_n| + 0,1) (hausse relative mesurée 0,9976) ; demi-pas effectués : 8 itérations, 2 demi-pas (valeurs mesurées ; sans aucun demi-pas : 11 itérations), convergence, mêmes estimations qu'au départ (0, 1) à 1e-10 près en relatif", {
+  b <- c(5, 3)
+  eta <- drop(XS %*% b); mu <- LIEN$inverse(eta); d1 <- LIEN$derivee(eta)
+  w <- S$E * d1^2 / mu; z <- eta + (S$D / S$E - mu) / d1
+  n <- as.numeric(qr.coef(qr(sqrt(w) * XS, tol = tablexp:::TOLERANCE_RANG_POSITIONNEMENT), sqrt(w) * z))
+  dv <- function(m) 2 * sum(S$D * log(S$D / m) - (S$D - m))
+  d0 <- dv(S$E * mu); dn <- dv(S$E * LIEN$inverse(drop(XS %*% n)))
+  f <- ajuster(XS, S$E, S$D, LIEN, b)
+  tous(hausse = if (is.finite(dn) && dn - d0 >= tablexp:::EPSILON_DEVIANCE_POSITIONNEMENT * (abs(dn) + 0.1)) TRUE
+                else paste("hausse", dn - d0),
+       conv = if (isTRUE(f$convergence)) TRUE else paste("motif", f$motif),
+       compte = if (identical(f$iterations, 8L) && identical(f$demi_pas, 2L)) TRUE
+                else paste("itérations", f$iterations, "demi_pas", f$demi_pas),
        coef = proche(f$coefficients, FS$coefficients, 1e-10, 0))
+})
+# Règle des demi-pas (P0 de B65, #588) : le pas n'est divisé que si la
+# déviance n'est pas finie ou croît d'au moins EPSILON_DEVIANCE_POSITIONNEMENT
+# en relatif ; une hausse d'arrondi près de l'optimum ne coupe plus le pas.
+# Valeurs sous l'ancienne règle (dev_n > dev), mesurées : ordre ci-dessous,
+# 4 itérations, 30 demi-pas, écart 9,67e-9 ; 44 permutations sur 110 avec
+# demi-pas ; plan saturé, 12 demi-pas (de même sans le terme + 0,1).
+verifier("B règle des demi-pas, bruit d'arrondi : jeu S dans l'ordre (2, 4, 6, 8, 10, 1, 3, 5, 7, 9), départ (0, 1) -> aucun demi-pas, 5 itérations, mêmes estimations qu'en ordre naturel à 1e-13 près en relatif (valeurs mesurées)", {
+  o <- c(2, 4, 6, 8, 10, 1, 3, 5, 7, 9)
+  f <- ajuster(XS[o, ], S$E[o], S$D[o], LIEN, c(0, 1))
+  tous(conv = if (isTRUE(f$convergence)) TRUE else paste("motif", f$motif),
+       compte = if (identical(f$demi_pas, 0L) && identical(f$iterations, 5L)) TRUE
+                else paste("itérations", f$iterations, "demi_pas", f$demi_pas),
+       coef = proche(f$coefficients, FS$coefficients, 1e-13, 0))
+})
+verifier("B règle des demi-pas, invariance par permutation : 110 permutations déterministes order((k (1:10) + j) mod 11), k = 1..10, j = 0..10, départ (0, 1) -> aucun demi-pas, mêmes estimations qu'en ordre naturel à 1e-13 près en relatif", {
+  r <- NULL
+  for (k in 1:10) for (j in 0:10) {
+    o <- order((k * (1:10) + j) %% 11)
+    f <- ajuster(XS[o, ], S$E[o], S$D[o], LIEN, c(0, 1))
+    if (!isTRUE(f$convergence) || !identical(f$demi_pas, 0L) || !isTRUE(proche(f$coefficients, FS$coefficients, 1e-13, 0)))
+      r <- c(r, sprintf("(k %d, j %d) demi_pas %s", k, j, f$demi_pas))
+  }
+  if (is.null(r)) TRUE else paste(length(r), "permutation(s) :", paste(head(r, 5L), collapse = " ; "))
+})
+verifier("B règle des demi-pas, terme + 0,1 de la mesure relative : plan saturé (cellules 3 et 8 de S, D = (2, 5)), départ (0, 1), déviance tendant vers 0 -> aucun demi-pas, attendus = D à 1e-12 près en relatif", {
+  i <- c(3L, 8L)
+  f <- ajuster(XS[i, ], S$E[i], c(2, 5), LIEN, c(0, 1))
+  tous(conv = if (isTRUE(f$convergence)) TRUE else paste("motif", f$motif),
+       demi = if (identical(f$demi_pas, 0L)) TRUE else paste("demi_pas", f$demi_pas),
+       attendus = proche(f$attendus, c(2, 5), 1e-12, 0))
 })
 # Lien de Brass substitué : exact au premier appel (déviance de départ),
 # force multipliée par k ensuite (tout pas candidat fait croître la
@@ -352,13 +392,13 @@ verifier("C statuts : une ligne par colonne double de coefficients, covariance e
        table = if (identical(g("table_positionnee"), doubles(r$table_positionnee))) TRUE else "table_positionnee",
        cellules = if (identical(g("cellules"), c("taux_positionne", "attendus_positionnes"))) TRUE else "cellules")
 })
-verifier("C témoin exact : par_annee empilé ≡ agrégé (exposition et décès répartis sur deux années) -> mêmes estimations, mêmes qx, à 1e-7 près en relatif (maximiseurs égaux en arithmétique exacte, deux ajustements arrêtés chacun à 1e-10 en déviance relative ; écart mesuré 1e-8) ; déviance de l'empilé au moins celle de l'agrégé", {
+verifier("C témoin exact : par_annee empilé ≡ agrégé (exposition et décès répartis sur deux années) -> mêmes estimations, mêmes qx, à 1e-12 près en relatif (maximiseurs égaux en arithmétique exacte, deux ajustements arrêtés chacun à 1e-10 en déviance relative ; écart mesuré 2e-15 sous la règle des demi-pas de #588, 1e-8 avant) ; déviance de l'empilé au moins celle de l'agrégé", {
   e2 <- rbind(transform(EXPO_S, annee = 2020L, exposition_centrale = 0.4 * S$E, evenements = as.integer(S$D %/% 2)),
               transform(EXPO_S, annee = 2021L, exposition_centrale = 0.6 * S$E,
                         evenements = as.integer(S$D - S$D %/% 2)))
   r2 <- pb(expo = e2, par_annee = TRUE)
-  tous(coef = proche(r2$resultat$coefficients$estimation, RS$resultat$coefficients$estimation, 1e-7, 0),
-       qx = proche(r2$resultat$table_positionnee$qx, RS$resultat$table_positionnee$qx, 1e-7, 0),
+  tous(coef = proche(r2$resultat$coefficients$estimation, RS$resultat$coefficients$estimation, 1e-12, 0),
+       qx = proche(r2$resultat$table_positionnee$qx, RS$resultat$table_positionnee$qx, 1e-12, 0),
        lignes = if (nrow(r2$resultat$table_positionnee) == 10L && nrow(r2$resultat$cellules) == 20L) TRUE else "lignes",
        deviance = if (r2$resultat$ajustement$deviance >= RS$resultat$ajustement$deviance) TRUE else "déviance")
 })
@@ -507,7 +547,7 @@ cv_sat <- function(expo, segmentation) {
   list(p = p, v = tablexp:::calculer_validation(expo, segmentation, FALSE, "dernier_anniversaire", T_S, "t", "positionnee",
                                                 c(50, 59), c(50, 52), 0.95, 99, 7L, p, NULL, NULL, "tete"))
 }
-verifier("F segment saturé (n_s = p = 2) : ajustement H interpolant (attendus = D à 1e-8 près, ddl 0, état dispersion_non_definie) ; SMR global non_etabli_sous_positionnement (segment F non saturé) ; sous-groupes : segment H et segment_tranche H x [50, 51] contraint_par_positionnement, segment F, tranches mêlant F et H non_etabli_sous_positionnement", {
+verifier("F segment saturé (n_s = p = 2) : ajustement H interpolant (attendus = D à 1e-8 près, ddl 0, état dispersion_non_definie, aucun demi-pas dans les deux segments : règle des demi-pas de #588, 18 demi-pas sur H avant) ; SMR global non_etabli_sous_positionnement (segment F non saturé) ; sous-groupes : segment H et segment_tranche H x [50, 51] contraint_par_positionnement, segment F, tranches mêlant F et H non_etabli_sous_positionnement", {
   r <- cv_sat(EXPO_SAT, "sexe")
   aj <- r$p$resultat$ajustement
   ce <- r$p$resultat$cellules
@@ -518,6 +558,7 @@ verifier("F segment saturé (n_s = p = 2) : ajustement H interpolant (attendus =
                                             (is.na(debut) | sg$tranche_debut %in% debut)]
   h <- ce$sexe == "H" & ce$etat == "retenue"
   tous(interpole = proche(ce$attendus_positionnes[h], as.numeric(ce$evenements[h]), 1e-8, 0),
+       demi = if (identical(aj$demi_pas, c(0L, 0L))) TRUE else paste("demi_pas", paste(aj$demi_pas, collapse = " ")),
        ajustement = if (identical(aj$ddl, c(8L, 0L)) && identical(aj$etat, c("produite", "dispersion_non_definie")))
                       TRUE else "ajustement",
        smr = if (identical(et("smr/p_centrale"), "non_etabli_sous_positionnement")) TRUE else et("smr/p_centrale"),

@@ -457,7 +457,7 @@ cv_g <- function(expo, segmentation, tranches = c(50, 52)) {
                                                 c(50, 59), tranches, 0.95, 99, 7L, p, NULL, NULL, "tete"))
 }
 R_SAT <- cv_g(EXPO_SAT, "sexe")
-verifier("F segment saturé (n_s = p = 3) : ajustement H interpolant (attendus = D à 1e-8 près, ddl 0, état dispersion_non_definie) ; SMR global : O = A à 1e-10 près, grandeurs sous H0 contraint_par_positionnement ; p = 3 lu du positionnement, ddl = n - 3 S", {
+verifier("F segment saturé (n_s = p = 3) : ajustement H interpolant (attendus = D à 1e-8 près, ddl 0, état dispersion_non_definie, aucun demi-pas dans les deux segments : règle des demi-pas de #588, 8 demi-pas sur H avant) ; SMR global : O = A à 1e-10 près, grandeurs sous H0 contraint_par_positionnement ; p = 3 lu du positionnement, ddl = n - 3 S", {
   aj <- R_SAT$p$resultat$ajustement
   ce <- R_SAT$p$resultat$cellules
   st <- R_SAT$v$resultat$statistiques
@@ -467,6 +467,7 @@ verifier("F segment saturé (n_s = p = 3) : ajustement H interpolant (attendus =
   k <- c("smr/borne_inf_exacte", "smr/borne_sup_exacte", "smr/p_inferieure", "smr/p_superieure", "smr/p_centrale",
          "smr/z_racine_cubique", "smr/p_racine_cubique")
   tous(interpole = proche(ce$attendus_positionnes[h], as.numeric(ce$evenements[h]), 1e-8, 0),
+       demi = if (identical(aj$demi_pas, c(0L, 0L))) TRUE else paste("demi_pas", paste(aj$demi_pas, collapse = " ")),
        ajustement = if (identical(aj$ddl, c(7L, 0L)) && identical(aj$etat, c("produite", "dispersion_non_definie")))
                       TRUE else "ajustement",
        somme = proche(val("smr/attendus"), val("smr/observes"), 1e-10, 0),
