@@ -36,9 +36,15 @@
 #        (nommés ou non) comptent au moins une chaîne écrite non ASCII et une
 #        chaîne échappée, hors chaînes déjà relevées en (a) (une chaîne mêlée
 #        unique passée à paste() n'est relevée qu'une fois). Un argument direct est lu à travers les
-#        parenthèses, les deux branches d'un if et les arguments de c() ; tout
-#        autre appel l'arrête (son résultat n'est pas un littéral : formuler()
-#        imbriqué, constante, variable).
+#        parenthèses, les deux branches d'un if et les arguments de c(),
+#        paste() et paste0() (formuler(paste("\u00e8 %s"), "é") est relevé) ;
+#        un paste() ou paste0() intérieur déjà mêlé à lui seul est relevé
+#        pour lui-même et ne l'est pas une seconde fois par l'appel extérieur :
+#        un mélange qui ne passe que par l'appel extérieur
+#        (formuler(paste("\u00e8 %s", "é"), "à") : « à » et le gabarit)
+#        n'apparaît qu'après correction du paste() intérieur.
+#        Tout autre appel l'arrête (son résultat n'est pas un littéral :
+#        formuler() imbriqué, constante, variable).
 #  JOINTES : fonctions de R qui joignent leurs arguments en une chaîne
 #  (paste(), paste0(), sprintf(), gettextf(), et stop(), warning(),
 #  message(), qui les collent par .makeMessage()) et fonctions de gabarit du
@@ -46,12 +52,15 @@
 #  marqué et de ses arguments ; un argument écrit natif inséré dans un gabarit
 #  échappé est traduit), paragraphe() et element_liste() (R/rapport.R :
 #  paste0(...) de leurs arguments). Un gabarit formuler(paste(...)) est lu
-#  par le paste() intérieur (ses littéraux sont ses arguments directs).
+#  deux fois : par le paste() intérieur (ses littéraux sont ses arguments
+#  directs) et par formuler(), qui compare ces littéraux à ses autres
+#  arguments.
 #
 #  Limites :
 #    L1 : un littéral joint par une variable, une constante (MENTIONS_*) ou le
-#         résultat d'un autre appel n'est pas vu (paste("é", m[["x"]]),
-#         paste0("é", formuler("\u00e9"))) : c'est l'affaire de
+#         résultat d'un autre appel que c(), paste() ou paste0() n'est pas vu
+#         (paste("é", m[["x"]]), paste0("é", formuler("\u00e9")),
+#         paste("é", toupper("\u00e9"))) : c'est l'affaire de
 #         tests/controles/locale_c.R, qui compare les textes écrits sous les
 #         deux installations ;
 #    L2 : une autre fonction qui joint des chaînes (cat(), file.path(),
@@ -144,7 +153,13 @@ analyser_arbre <- function(a) {
     if (length(g) == 1L && pd$token[g] == "SYMBOL_FUNCTION_CALL") pd$text[g] else NA_character_
   }
   arguments <- function(i) { f <- enfants(i); f[pd$token[f] == "expr"][-1L] }
-  # Jetons STR_CONST d'un argument direct, à travers ( ), if / else et c().
+  # Chaînes d'arguments directs, hors chaînes relevées en (a) ; mêlées ou non.
+  hors_a <- function(m) m[!(non_ascii[m] & echap[m])]
+  mele <- function(m) any(non_ascii[m]) && any(echap[m])
+  # Jetons STR_CONST d'un argument direct, à travers ( ), if / else, c(),
+  # paste() et paste0(). Un paste() ou paste0() intérieur dont les arguments
+  # sont déjà mêlés est relevé seul (il est dans JOINTES) : il ne rend aucune
+  # chaîne à l'appel extérieur, qui n'est pas relevé une seconde fois pour lui.
   morceaux <- function(i) {
     f <- enfants(i)
     if (length(f) == 1L && pd$token[f] == "STR_CONST") return(f)
@@ -153,7 +168,12 @@ analyser_arbre <- function(a) {
       b <- f[pd$token[f] == "expr"][-1L]       # branches, condition exclue
       return(unlist(lapply(b, morceaux)))
     }
-    if (identical(nom_appel(i), "c")) return(unlist(lapply(arguments(i), morceaux)))
+    n <- nom_appel(i)
+    if (identical(n, "c")) return(unlist(lapply(arguments(i), morceaux)))
+    if (n %in% c("paste", "paste0")) {
+      m <- hors_a(unlist(lapply(arguments(i), morceaux)))
+      return(if (mele(m)) integer(0) else m)
+    }
     integer(0)
   }
   appels <- 0L
@@ -161,9 +181,8 @@ analyser_arbre <- function(a) {
     n <- nom_appel(i)
     if (is.na(n) || !(n %in% JOINTES)) next
     appels <- appels + 1L
-    m <- unlist(lapply(arguments(i), morceaux))
-    m <- m[!(non_ascii[m] & echap[m])]          # déjà relevées en (a)
-    if (any(non_ascii[m]) && any(echap[m])) {
+    m <- hors_a(unlist(lapply(arguments(i), morceaux)))  # (a) déjà relevées
+    if (mele(m)) {
       k <- m[non_ascii[m]][1L]; e <- m[echap[m]][1L]
       sig[nrow(sig) + 1L, ] <- list(pd$line1[k], "b", sprintf("%s() : %s ; %s", n, extrait(k), extrait(e)))
     }

@@ -2269,19 +2269,31 @@ lm_ecarts_ <- list(
   b_warning = "f <- function() warning(\"@\", \"\\u00e8\", call. = FALSE)",
   b_message = "f <- function() message(\"@\", \"\\u00e8\")",
   b_element_liste = "e <- element_liste(\"@\", \"\\u00e8\")",
-  a_dans_paste = "m <- paste(\"a\", \"@\\u00e8\")")
+  a_dans_paste = "m <- paste(\"a\", \"@\\u00e8\")",
+  b_formuler_paste = "m <- formuler(paste(\"\\u00e8 %s\"), \"@\")",
+  b_stop_paste = "f <- function() stop(paste(\"@\"), \"\\u00e8\", call. = FALSE)",
+  b_sprintf_paste0 = "m <- sprintf(paste0(\"\\u00e8 %s\"), \"@\")",
+  b_paste_une_fois = "m <- formuler(paste(\"\\u00e8 %s\", \"@\"), \"@\")",
+  ab_paste_a = "m <- formuler(paste(\"@\\u00e8\", \"\\u00e8 %s\"), \"@\")")
 lm_lignes_ <- c(a_chaine = "a_chaine.R:2 : (a)", b_paste = "b_paste.R:2 : (b)", b_paste0_if = "b_paste0_if.R:1 : (b)",
                 b_c = "b_c.R:1 : (b)", b_sprintf = "b_sprintf.R:1 : (b) appel qui joint une cha\u00eene non ASCII \u00e9crite et une cha\u00eene \u00e9chapp\u00e9e, sprintf()",
                 b_formuler = "b_formuler.R:1 : (b)", b_stop = "b_stop.R:1 : (b)", b_paragraphe = "b_paragraphe.R:1 : (b)",
                 b_gettextf = "b_gettextf.R:1 : (b)", b_warning = "b_warning.R:1 : (b)", b_message = "b_message.R:1 : (b)",
-                b_element_liste = "b_element_liste.R:1 : (b)", a_dans_paste = "a_dans_paste.R:1 : (a)")
+                b_element_liste = "b_element_liste.R:1 : (b)", a_dans_paste = "a_dans_paste.R:1 : (a)",
+                b_formuler_paste = "b_formuler_paste.R:1 : (b) appel qui joint une cha\u00eene non ASCII \u00e9crite et une cha\u00eene \u00e9chapp\u00e9e, formuler()",
+                b_stop_paste = "b_stop_paste.R:1 : (b) appel qui joint une cha\u00eene non ASCII \u00e9crite et une cha\u00eene \u00e9chapp\u00e9e, stop()",
+                b_sprintf_paste0 = "b_sprintf_paste0.R:1 : (b) appel qui joint une cha\u00eene non ASCII \u00e9crite et une cha\u00eene \u00e9chapp\u00e9e, sprintf()",
+                b_paste_une_fois = "b_paste_une_fois.R:1 : (b) appel qui joint une cha\u00eene non ASCII \u00e9crite et une cha\u00eene \u00e9chapp\u00e9e, paste()",
+                ab_paste_a_a = "ab_paste_a.R:1 : (a)",
+                ab_paste_a_b = "ab_paste_a.R:1 : (b) appel qui joint une cha\u00eene non ASCII \u00e9crite et une cha\u00eene \u00e9chapp\u00e9e, formuler()")
+# Une ligne attendue par écart : ab_paste_a en produit deux, (a) et (b).
 d_ <- lm_temoins_(lm_ecarts_)
 for (env_ in list(ENV_CONTROLES, c(ENV_CONTROLES, "LC_ALL=C")))
-  verifier(sprintf("littéraux mêlés : chaque motif témoin relevé à sa ligne, %d écarts (chaîne unique, seule ou dans paste() et relevée une fois ; paste(), paste0() à travers if, c() à travers ( ), sprintf(), gettextf(), formuler(), stop(), warning(), message(), paragraphe(), element_liste())%s",
-                   length(lm_ecarts_), if (length(env_) > length(ENV_CONTROLES)) ", sous LC_ALL=C" else ""),
+  verifier(sprintf("littéraux mêlés : chaque motif témoin relevé à sa ligne, %d écarts (chaîne unique, seule ou dans paste() et relevée une fois ; paste(), paste0() à travers if, c() à travers ( ), sprintf(), gettextf(), formuler(), stop(), warning(), message(), paragraphe(), element_liste() ; paste() ou paste0() intérieur comparé aux autres arguments de formuler(), stop(), sprintf(), et relevé une fois s'il est mêlé à lui seul, sa chaîne relevée en (a) écartée avant)%s",
+                   length(lm_lignes_), if (length(env_) > length(ENV_CONTROLES)) ", sous LC_ALL=C" else ""),
            { r_ <- controle("litteraux_mixtes.R", shQuote(d_), env = env_)
              e_ <- echoue_tous(r_, enc2utf8(unname(lm_lignes_)))
-             if (!isTRUE(e_)) e_ else if (sum(startsWith(r_$sortie, "  ECHEC : ")) != length(lm_ecarts_))
+             if (!isTRUE(e_)) e_ else if (sum(startsWith(r_$sortie, "  ECHEC : ")) != length(lm_lignes_))
                paste("nombre d'écarts :", paste(r_$sortie, collapse = " | ")) else TRUE })
 verifier("littéraux mêlés : témoin sous GITHUB_ACTIONS=true : ligne ::error présente, mêmes lignes ECHEC (#507)",
          annotation_ci("litteraux_mixtes.R", shQuote(d_)))
