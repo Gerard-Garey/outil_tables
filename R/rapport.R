@@ -2403,12 +2403,12 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "gonflés par la dispersion restituée (etapes/positionnement/resultat/ajustement, colonne dispersion). Aucun",
     "verdict ni seuil."),
   positionnement_glm_reference_ecart_note = paste(
-    "Écart à la note de méthode (etapes/positionnement/parametres/reference_methode, référence de place) : la",
-    "note écrit le modèle sur mu_x (mu_x = beta0 + beta1 log q~_x + beta2 x + beta3 t + beta4 x t) et en tire q_x =",
-    "exp(beta0 + beta1 log q~_x + …) ; l'outil modélise ln mu_x (lien log, décalage ln E^c sur l'exposition",
-    "centrale), prend pour covariable de la référence ln mu~_x et non log q~_x, en déduit q_x = 1 - exp(-mu_x), ne",
-    "retient aucun terme en temps ni en âge × temps et ne produit rien hors de la plage, la fermeture relevant",
-    "d'une étape propre."),
+    "\u00c9cart \u00e0 la note de m\u00e9thode (etapes/positionnement/parametres/reference_methode, r\u00e9f\u00e9rence de place) : la",
+    "note \u00e9crit le mod\u00e8le sur mu_x (mu_x = beta0 + beta1 log q~_x + beta2 x + beta3 t + beta4 x t) et en tire q_x =",
+    "exp(beta0 + beta1 log q~_x + \u2026) ; l'outil mod\u00e9lise ln mu_x (lien log, d\u00e9calage ln E^c sur l'exposition",
+    "centrale), prend pour covariable de la r\u00e9f\u00e9rence ln mu~_x et non log q~_x, en d\u00e9duit q_x = 1 - exp(-mu_x), ne",
+    "retient aucun terme en temps ni en \u00e2ge \u00d7 temps et ne produit rien hors de la plage, la fermeture relevant",
+    "d'une \u00e9tape propre."),
   # Section etape_homogeneite (#168 ; spécification d'actuary-approfondi, § 6,
   # texte proposé) ; la mention validation_unite_contrat y est reprise sous
   # la même condition (avis de forme (0''), F10). Phrases de l'écart minimal
