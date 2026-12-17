@@ -24,8 +24,12 @@ D <- as.Date
 refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
 erreur_de <- function(expr) tryCatch({ force(expr); NULL }, error = function(e) e)
 # Porteur de l'état de départ "tete" (sous le décès ; #403) : jeu de statuts
-# du décès, textes antérieurs à #403.
-sv <- function(...) tablexp:::statistiques_validation(..., etat_de = "tete")
+# du décès, textes antérieurs à #403. Méthode du positionnement (#588, G3 :
+# argument obligatoire) : smr et p = 1 sous positionnee, NULL ailleurs.
+sv <- function(D, Ec, qx, mu, A, etat, sequence, age, niveau, relation_table, ...)
+  tablexp:::statistiques_validation(D, Ec, qx, mu, A, etat, sequence, age, niveau, relation_table, ..., etat_de = "tete",
+                                    methode_positionnement = if (identical(relation_table, "positionnee")) "smr",
+                                    parametres_estimes = if (identical(relation_table, "positionnee")) 1L)
 valeur <- function(s, cle) s$valeur[match(cle, paste(s$statistique, s$grandeur, sep = "/"))]
 etat_de <- function(s, cle) s$etat[match(cle, paste(s$statistique, s$grandeur, sep = "/"))]
 controle <- function(r, module, motif) {
@@ -49,10 +53,11 @@ loi_bin <- function(n, p) choose(n, 0:n) * p^(0:n) * (1 - p)^(n - 0:n)
 
 # --- A. Constantes et statuts (valeur calculée à la main) ---------------------------
 
-verifier("A RELATIONS_TABLE : positionnee = 1L (un paramètre par segment positionné), égal à PARAMETRES_ESTIMES_POSITIONNEMENT ; N_MAX_PRODUITS_CONVOLUTION = 1e8", {
+verifier("A RELATIONS_TABLE : positionnee = NA_integer_ (p lu du positionnement, #588, P2), un paramètre par segment positionné sous smr (PARAMETRES_ESTIMES_POSITIONNEMENT[[\"smr\"]] = 1L, sans nom) ; N_MAX_PRODUITS_CONVOLUTION = 1e8", {
   r <- tablexp:::RELATIONS_TABLE
-  identical(names(r), c("independante", "ajustee_hors_outil", "positionnee", "lissee")) && identical(r[["positionnee"]], 1L) &&
-    identical(tablexp:::PARAMETRES_ESTIMES_POSITIONNEMENT, r[["positionnee"]]) &&
+  identical(names(r), c("independante", "ajustee_hors_outil", "positionnee", "lissee")) &&
+    identical(r[["positionnee"]], NA_integer_) &&
+    identical(tablexp:::PARAMETRES_ESTIMES_POSITIONNEMENT[["smr"]], 1L) &&
     identical(tablexp:::N_MAX_PRODUITS_CONVOLUTION, 1e8) &&
     "convolution_au_dela_n_max" %in% tablexp:::ETATS_SOUS_GROUPES_VALIDATION &&
     "contraint_par_positionnement" %in% tablexp:::ETATS_GRANDEUR_VALIDATION
@@ -140,11 +145,11 @@ verifier("A élément tete de STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE (M309) 
                    else "STATUTS_VALIDATION modifié")
 })
 verifier("A statuts_validation() : switch à trois valeurs, erreur de programmation par défaut", tous(
-  i = if (identical(tablexp:::statuts_validation("independante", etat_de = "tete"), tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"))) TRUE else "independante",
-  a = if (identical(tablexp:::statuts_validation("ajustee_hors_outil", etat_de = "tete"), tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"))) TRUE else "ajustee",
-  p = if (identical(tablexp:::statuts_validation("positionnee", etat_de = "tete"), tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete"))) TRUE
+  i = if (identical(tablexp:::statuts_validation("independante", etat_de = "tete", NULL), tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"))) TRUE else "independante",
+  a = if (identical(tablexp:::statuts_validation("ajustee_hors_outil", etat_de = "tete", NULL), tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_PAR_ETAT_DE, "tete"))) TRUE else "ajustee",
+  p = if (identical(tablexp:::statuts_validation("positionnee", etat_de = "tete", "smr"), tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, "tete"))) TRUE
       else "positionnee",
-  d = programmation(erreur_de(tablexp:::statuts_validation("autre", etat_de = "tete")))))
+  d = programmation(erreur_de(tablexp:::statuts_validation("autre", etat_de = "tete", NULL)))))
 
 # --- B. J1 positionné (valeur calculée à la main) ------------------------------------
 # J1 (test_validation.R) : E^c = (128, 256, 512, 64), mu~ = (1/256, 1/128,
@@ -1014,7 +1019,7 @@ verifier("K (#201) : sous_groupes_positionnee() sans groupe (n_g = 0) -> smr dou
 verifier("K (#201) : sous_groupes_validation() sans groupe (tranches vides), sous les trois relations -> 0 ligne, smr double et etat character", {
   v <- function(rel) tablexp:::sous_groupes_validation(data.frame(age = integer(0)), integer(0), data.frame(), integer(0),
                                                        numeric(0), c(20, 90), numeric(0), numeric(0), logical(0), FALSE,
-                                                       0.95, rel)
+                                                       0.95, rel, if (identical(rel, "positionnee")) "smr")
   rels <- c("independante", "ajustee_hors_outil", "positionnee")
   r <- lapply(stats::setNames(rels, rels), v)
   do.call(tous, lapply(r, function(x)
@@ -1060,11 +1065,12 @@ verifier("L (#199) : sous_groupes_validation() sans groupe -> observes integer(0
   rels <- c("independante", "ajustee_hors_outil", "positionnee")
   vide <- vapply(rels, function(rel) typeof(tablexp:::sous_groupes_validation(
     data.frame(age = integer(0)), integer(0), data.frame(), integer(0), numeric(0), c(20, 90), numeric(0), numeric(0),
-    logical(0), FALSE, 0.95, rel)$observes), "")
+    logical(0), FALSE, 0.95, rel, if (identical(rel, "positionnee")) "smr")$observes), "")
   # Deux cellules retenues d'une tranche, 1,5e9 décès chacune (integer valides).
   gros <- lapply(rels, function(rel) tryCatch({
     tablexp:::sous_groupes_validation(data.frame(age = c(50L, 51L)), c(1L, 1L), data.frame(row.names = 1L), c(1L, 1L),
-                                      20, c(20, 90), c(1500000000L, 1500000000L), c(1, 1), c(TRUE, TRUE), FALSE, 0.95, rel)
+                                      20, c(20, 90), c(1500000000L, 1500000000L), c(1, 1), c(TRUE, TRUE), FALSE, 0.95, rel,
+                                      if (identical(rel, "positionnee")) "smr")
     NULL }, refus_tablexp = function(r) r))
   ok <- vapply(gros, function(r) !is.null(r) && identical(c(r$module, r$motif), c("validation", "denombrement_hors_plage")) &&
                  identical(r$details$grandeur, "sous_groupes/observes") && identical(r$details$valeur, 3e9), NA)

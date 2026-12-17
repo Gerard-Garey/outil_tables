@@ -129,7 +129,21 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   "table_unique_effet_structure_troncature", "table_unique_effet_structure_qx",
                   # #541 (ADR 0020, point 11.3 ; B8 (a), M965) : section
                   # table_finale, mêmes règles (aucun mot de la transition).
-                  "zone_fermee_best_estimate")
+                  "zone_fermee_best_estimate",
+                  # #588 (avis de forme (0'') de B65, G5) : méthode brass du
+                  # positionnement et validation positionnee après un
+                  # positionnement ajusté, mêmes règles (aucun mot de la
+                  # transition ; positionnement_brass, qui en porte un, est
+                  # dans MENTIONS_588_VOCABULAIRE).
+                  "positionnement_brass_forme", "positionnement_brass_ecart_note",
+                  "validation_positionnee_ajustee", "validation_h0_positionnee_ajustee",
+                  "validation_hypotheses_tests_positionnee_ajustee", "validation_monte_carlo_positionnee_ajustee",
+                  "titre_positionnement_brass")
+# Entrée ajoutée par #588 qui porte le vocabulaire de la transition
+# (vt("force"), comme positionnement_methode ; avis d'actuary-approfondi,
+# Q7) : hors du témoin d'empreinte, comptée à part, contrôlée par
+# SUBST_RAPPORT (T3).
+MENTIONS_588_VOCABULAIRE <- "positionnement_brass"
 # Entrée d'avant #479 modifiée depuis (#524 : lecture_5, détail des q_x de
 # l'étape comparaison en structure seule ; ADR 0023, point 8.1, M885) : hors
 # du témoin d'empreinte des entrées, épinglée à part ; MD5 de lecture_5 avant
@@ -138,7 +152,7 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
 # bbfdde3cf7e66f6fdd7b9dd065c63315.
 MODIFIEES_APRES_479 <- "lecture_5"
 verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des 98 entrées d'avant, de leurs noms et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
-  k <- names(MT) != "titre_homogeneite" & !(names(MT) %in% MENTIONS_450)
+  k <- names(MT) != "titre_homogeneite" & !(names(MT) %in% c(MENTIONS_450, MENTIONS_588_VOCABULAIRE))
   k2 <- k & !(names(MT) %in% MODIFIEES_APRES_479)
   tous(list(
     jeu = is.list(J) && identical(names(J), tablexp:::ETATS_DE_MENTION),
@@ -157,8 +171,10 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # comparaison (#529, dont deux pour la table synthétique) ; 158 et 60 :
     # quatre entrées de l'effet de structure (#485, dont deux de sa reprise :
     # troncature et combinaison en q_x) ; 159 et 61 : mention de la zone
-    # fermée sous un usage best estimate (#541).
-    nombre = length(MT) == 159L && sum(!k) == 61L && all(MENTIONS_450 %in% names(MT)) &&
+    # fermée sous un usage best estimate (#541) ; 167 et 69 : huit entrées
+    # de la méthode brass (#588), dont une au vocabulaire de la transition
+    # (MENTIONS_588_VOCABULAIRE).
+    nombre = length(MT) == 167L && sum(!k) == 69L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })
@@ -173,6 +189,8 @@ SUBST_RAPPORT <- list(
     c("multiplie par theta la force de mortalité de la référence",
       "multiplie par theta l'intensité de transition de la référence")),
   positionnement_forme = list(c("suppose que la mortalité du segment a", "suppose que l'intensité de transition du segment a")),
+  # #588 (Q7) : force de la référence, comme positionnement_methode.
+  positionnement_brass = list(c("soit la force de mortalité mu_x", "soit l'intensité de transition mu_x")),
   positionnement_ecart_note = list(
     c("multiplie les probabilités de décès (q_x", "multiplie les probabilités de transition (q_x"),
     c("l'outil multiplie la force de mortalité et", "l'outil multiplie l'intensité de transition et")),

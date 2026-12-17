@@ -235,12 +235,12 @@ PARAMETRES_ETAPES <- list(
     valeurs = I(list(character(0), character(0), character(0), character(0), "wh_quadratique", "wh_poisson",
                      "declare", "laml")),
     stringsAsFactors = FALSE),
-  # Méthode requise, sans défaut (M293) ; plage_ages à valeur entière en
-  # double (M246, M257).
+  # Méthode requise, sans défaut (M293 ; brass, #588) ; plage_ages à valeur
+  # entière en double (M246, M257).
   positionnement = data.frame(
     parametre = c("methode", "table_reference", "plage_ages", "niveau"),
     type = c("character", "character", "double", "double"),
-    domaine = c("smr (méthode 1, seule mise en oeuvre)",
+    domaine = c("smr (méthode 1), brass (méthode 2)",
                 "clé de la table dans l'argument tables_reference, chaîne unique non vide",
                 "deux valeurs entières, 0 <= min <= max, couvertes par la table",
                 "nombre double unique, fini, 0 < niveau \u2264 1 \u2212 2\u207b\u2075\u00b2"),
