@@ -847,7 +847,7 @@ U+FFFD suivis de «~è~», et \code{paste("é", "\textbackslash u00e8")}
 donne le texte ASCII «~<c3><a9>~», une espace, puis «~è~»~; les mêmes
 appels, installés et exécutés sous C.UTF-8, donnent «~éè~» et «~é è~», et
 \code{paste("é", "è")}, tout écrit, a les mêmes octets sous les deux
-installations, non marqués sous C. Les batteries installant toujours
+installations, non marqués sous l'une comme sous l'autre. Les batteries installant toujours
 \code{tablexp} sous une locale UTF-8 (section~\ref{sec:harnais}), un tel
 mélange n'y fait échouer aucun test. Les gabarits des refus
 \code{decalages\_age\_hors\_bande} et \code{decalages\_hors\_domaine}
@@ -861,8 +861,16 @@ chaîne à la fois écrite non ASCII et échappée, et tout appel de
 \code{paste()}, \code{paste0()}, \code{sprintf()}, \code{gettextf()},
 \code{stop()}, \code{warning()}, \code{message()}, \code{formuler()},
 \code{paragraphe()} ou \code{element\_liste()} dont les arguments directs
-comptent une chaîne de chaque sorte~; un littéral joint par une
-variable, une constante ou le résultat d'un autre appel lui échappe, et
+comptent une chaîne de chaque sorte, hors chaînes déjà relevées comme
+mêlées à elles seules, un argument direct étant lu à travers les
+parenthèses, les deux branches d'un \code{if} et les arguments de
+\code{c()}, \code{paste()} et \code{paste0()}~; un \code{paste()} ou
+\code{paste0()} intérieur dont les arguments mêlent déjà les deux sortes
+est relevé une fois, pour lui-même, et non une seconde fois par l'appel
+qui l'englobe~: un mélange qui ne passe que par cet appel extérieur
+n'apparaît qu'après la correction du \code{paste()} intérieur. Un
+littéral joint par une variable, une constante ou le résultat d'un autre
+appel que \code{c()}, \code{paste()} ou \code{paste0()} lui échappe, et
 relève de la comparaison des textes écrits sous les deux installations
 (\code{tests/controles/locale\_c.R}). Un message de \code{stop()} tout
 écrit n'est pas un mélange~: ses octets sont identiques sous les deux
@@ -5760,18 +5768,31 @@ oblique inverse doublée n'en étant pas un)~; deux écarts, au fichier et
 les arguments directs comptent une chaîne de chaque sorte, hors chaînes
 déjà relevées en~(a), un argument direct étant lu à travers les
 parenthèses, les deux branches d'un \code{if} et les arguments de
-\code{c()}~; aucune exception~; un dossier où aucun fichier n'est lu est
-un écart. \textbf{Limites}, écrites dans l'en-tête du script~: un
-littéral joint par une variable, une constante ou le résultat d'un autre
-appel (affaire de \code{locale\_c.R})~; une autre fonction qui joint des
+\code{c()}, \code{paste()} et \code{paste0()}, un \code{paste()} ou
+\code{paste0()} intérieur déjà mêlé à lui seul étant relevé une fois,
+pour lui-même (un mélange qui ne passe que par l'appel extérieur
+n'apparaît qu'après sa correction)~; aucune exception~; un dossier où
+aucun fichier n'est lu est un écart. \textbf{Limites}, écrites dans
+l'en-tête du script~: un littéral joint par une variable, une constante
+ou le résultat d'un autre appel que \code{c()}, \code{paste()} ou
+\code{paste0()} (affaire de \code{locale\_c.R})~; une autre fonction qui joint des
 chaînes (\code{cat()}, \code{file.path()}\ldots) ou une fonction de
 gabarit nouvelle non ajoutée à la liste~; un échappement \code{\textbackslash x}
 ou octal, compté dans aucune des deux sortes~; un appel nommé par une
 chaîne, par \code{do.call()}, préfixé (\code{base::paste}) ou fait par le
 pipe natif. Appelé par la batterie unitaire
-(\code{test\_controles\_depot\_code.R}), avec témoins (treize écarts
-relevés à leur ligne, une chaîne mêlée seule ou dans \code{paste()} et
-un appel de chacune des dix fonctions, sous \code{LC\_ALL=C.UTF-8} et
+(\code{test\_controles\_depot\_code.R}), avec témoins (dix-huit
+fichiers d'écart, dix-neuf lignes d'écart attendues, chacune à sa ligne
+de source, et leur nombre vérifié~: une chaîne
+mêlée seule ou dans \code{paste()}~; un appel de chacune des dix
+fonctions, \code{paste0()} à travers un \code{if}~; \code{paste()} à
+travers \code{c()} et des parenthèses~; un \code{paste()} ou
+\code{paste0()} intérieur comparé aux autres arguments de
+\code{formuler()}, de \code{stop()} et de \code{sprintf()}~; un
+\code{paste()} intérieur mêlé à lui seul, relevé une fois~; une chaîne
+mêlée dans un \code{paste()} intérieur, relevée en~(a) et écartée avant
+la comparaison de l'appel extérieur, relevé en~(b), seul témoin à deux
+lignes~; sous \code{LC\_ALL=C.UTF-8} et
 \code{LC\_ALL=C}~; sept cas propres~: tout écrit, tout échappé,
 \code{formuler()} imbriqué, barre oblique doublée, chaîne brute,
 commentaire, \code{list()}~; sortie sur \code{R/} identique sous les deux
@@ -36192,7 +36213,8 @@ modalités \code{"c\textbackslash 001d"}, \code{"c\textbackslash 177d"},
 \code{"c\textbackslash rd"}, R~4.3.3). Le refus d'une telle modalité en
 amont, dans le module \code{donnees}, comme ligne invalide soumise à la
 règle d'exclusion déclarée de l'exigence E2.7, sans réécriture, est
-l'objet de l'issue~\#576 (ouverte).
+proposé par l'issue~\#576 (ouverte), dont le motif, le texte et la place
+restent à spécifier.
 
 {\footnotesize
 \rowcolors{2}{tablerow}{white}
@@ -37087,7 +37109,8 @@ finale, aucune ligne de texte contenant «~décès~» ni «~mortalité~», les
 colonnes du corps et la transition \code{en\_cours\_rachete} sur toutes
 ses lignes, et un témoin de mutation (mention de table non fermée privée
 d'un caractère) détecté~; enfin deux gardes de la sélection du jeu de
-mentions par l'état de départ, sur toutes les constructions du fichier~:
+mentions par l'état de départ, sur toutes les constructions du fichier
+dont l'export s'écrit~:
 (a) les clés dont le texte diffère entre les jeux \code{tete} et
 \code{contrat} ne sont la clé d'aucune ligne de texte d'aucun export,
 chaque ligne étant au préalable soit une mention égale à l'élément du jeu
