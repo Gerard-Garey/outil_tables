@@ -689,8 +689,19 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
 # (qr() à TOLERANCE_RANG_POSITIONNEMENT, puis qr.coef() : calcul de
 # qr.solve()) ; déviance dev = 2 somme [D ln(D / m) - (D - m)], m = E mu
 # (terme D ln(D / m) nul si D = 0). Demi-pas : tant que la déviance du pas
-# n'est pas finie ou croît, le pas est divisé par deux, au plus
-# DEMI_PAS_MAX_POSITIONNEMENT fois ; à leur épuisement (règle de l'outil,
+# n'est pas finie ou croît d'au moins EPSILON_DEVIANCE_POSITIONNEMENT en
+# relatif (même mesure que le critère d'arrêt, signée : (dev_n - dev) /
+# (|dev_n| + 0,1)), le pas est divisé par deux, au plus
+# DEMI_PAS_MAX_POSITIONNEMENT fois (P0 de B65, décision du mainteneur du
+# 17/12/2026 ; spécification d'actuary-approfondi). Invariant : un pas
+# accepté en hausse arrête l'algorithme (hausse dans [0, EPSILON[, donc
+# variation < EPSILON). Une hausse d'arrondi de la déviance près de
+# l'optimum ne coupe donc plus le pas (stats::glm.fit, lui, ne coupe jamais
+# sur une hausse) ; limite : ce bruit peut dépasser le seuil sur de très
+# grandes bases, selon le jeu (constat de simulation d'actuary-approfondi
+# sur un jeu de 60 cellules : vers somme D ~ 1e9 par segment ; non
+# reproduit par audit sur 20 cellules jusqu'à somme D ~ 2e9), la règle
+# d'épuisement s'applique alors. À l'épuisement des demi-pas (règle de l'outil,
 # celle du lissage wh_poisson ; avis d'actuary-approfondi, Q4), arrêt au
 # dernier itéré, pas refusé, si le décrément de Newton delta = d' I d (d
 # pas de Fisher complet depuis le dernier itéré, I = X' W X au dernier
@@ -725,7 +736,8 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
     t_[D == 0] <- 0
     2 * sum(t_ - (D - m))
   }
-  variation <- function(dev_n, dev) abs(dev_n - dev) / (abs(dev_n) + 0.1)
+  hausse <- function(dev_n, dev) (dev_n - dev) / (abs(dev_n) + 0.1)
+  variation <- function(dev_n, dev) abs(hausse(dev_n, dev))
   echec <- function(motif, k, j) list(convergence = FALSE, motif = motif, iterations = k, demi_pas = j)
   beta <- as.numeric(depart)
   eta <- drop(X %*% beta)
@@ -748,7 +760,7 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
     dev_n <- deviance_de(E * lien$inverse(drop(X %*% nouveau)))
     j <- 0L
     numerique <- FALSE
-    while (!is.finite(dev_n) || dev_n > dev) {
+    while (!is.finite(dev_n) || hausse(dev_n, dev) >= EPSILON_DEVIANCE_POSITIONNEMENT) {
       if (j >= DEMI_PAS_MAX_POSITIONNEMENT) {
         # Décrément de Newton du pas complet, information au dernier itéré.
         d_ <- complet - beta
