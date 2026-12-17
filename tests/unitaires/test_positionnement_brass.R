@@ -88,16 +88,17 @@ verifier("A REFERENCE_METHODE_POSITIONNEMENT_BRASS : note II1291-12 v1.7, SHA-25
     grepl("§ 3.2, p. 5/13", r, fixed = TRUE) && grepl("référence de place", r, fixed = TRUE) &&
     identical(Encoding(r), "UTF-8") && grepl("§ 3.1, p. 3/13", tablexp:::REFERENCE_METHODE_POSITIONNEMENT, fixed = TRUE)
 })
-verifier("A PARAMETRES_ETAPES$positionnement : domaine de methode « smr (méthode 1), brass (méthode 2) » ; valider_plan() admet methode = brass", {
+verifier("A PARAMETRES_ETAPES$positionnement : domaine de methode « smr (méthode 1), brass (méthode 2), glm_reference (méthode 3) » (#589) ; valider_plan() admet methode = brass", {
   p <- tablexp:::PARAMETRES_ETAPES$positionnement
-  identical(p$domaine[p$parametre == "methode"], "smr (méthode 1), brass (méthode 2)")
+  identical(p$domaine[p$parametre == "methode"], "smr (méthode 1), brass (méthode 2), glm_reference (méthode 3)")
 })
 verifier("A refus methode_invalide (valeur hors de METHODES_POSITIONNEMENT) : message nouveau (G1), sans la mention « seule mise en oeuvre »", {
-  r <- refus_de(tablexp:::controler_parametres_positionnement("glm_reference", "t", c(50, 60), 0.95))
+  r <- refus_de(tablexp:::controler_parametres_positionnement("glm_poisson", "t", c(50, 60), 0.95))
   ok <- controle(r, "positionnement", "methode_invalide")
   if (!isTRUE(ok)) ok
   else if (!identical(conditionMessage(r), paste("La méthode de positionnement (methode) doit être une chaîne unique, sans",
-                                                  "attribut, prise dans « smr », « brass », sans défaut (E2.12).")))
+                                                  "attribut, prise dans « smr », « brass », « glm_reference », sans défaut",
+                                                  "(E2.12).")))
     paste("message :", conditionMessage(r))
   else if (!is.null(refus_de(tablexp:::controler_parametres_positionnement("brass", "t", c(50, 60), 0.95)))) "brass refusé"
   else TRUE
@@ -167,7 +168,7 @@ verifier("A statuts_validation() sous positionnee : brass -> élément de STATUT
        absent = programmation(erreur_de(sv("positionnee", "tete"))),
        nul = programmation(erreur_de(sv("positionnee", "tete", NULL))),
        hors = programmation(erreur_de(sv("independante", "tete", "smr"))),
-       inconnue = programmation(erreur_de(sv("positionnee", "tete", "glm_reference"))))
+       inconnue = programmation(erreur_de(sv("positionnee", "tete", "glm_poisson"))))
 })
 
 # --- B. Socle ajuster_poisson_lien() (témoins exacts, critère 2) --------------------

@@ -370,13 +370,13 @@ occurrences_jeux_403 <- function(dossier) {
   }
   fautes
 }
-verifier("#403 F403 (d) garde sur le code : dans R/*.R, chaque symbole de jeu (suffixe _PAR_ETAT_DE) est sa définition de premier niveau par jeux_par_etat_de() ou le premier argument de selon_etat_de() ; dix-sept définitions (neuf de #403, quatre de #460 : STATUTS_VALIDATION_LISSEE, HYPOTHESE_VALIDATION_LISSEE, STATUTS_LISSAGE, HYPOTHESE_LISSAGE_POISSON ; une de #479 : MENTIONS_RAPPORT ; trois de #588 : STATUTS_POSITIONNEMENT_BRASS, STATUTS_VALIDATION_POSITIONNEE_BRASS, HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE)",
+verifier("#403 F403 (d) garde sur le code : dans R/*.R, chaque symbole de jeu (suffixe _PAR_ETAT_DE) est sa définition de premier niveau par jeux_par_etat_de() ou le premier argument de selon_etat_de() ; dix-neuf définitions (neuf de #403, quatre de #460 : STATUTS_VALIDATION_LISSEE, HYPOTHESE_VALIDATION_LISSEE, STATUTS_LISSAGE, HYPOTHESE_LISSAGE_POISSON ; une de #479 : MENTIONS_RAPPORT ; trois de #588 : STATUTS_POSITIONNEMENT_BRASS, STATUTS_VALIDATION_POSITIONNEE_BRASS, HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE ; deux de #589 : STATUTS_POSITIONNEMENT_GLM_REFERENCE, STATUTS_VALIDATION_POSITIONNEE_GLM_REFERENCE)",
   {
     o <- occurrences_jeux_403(file.path(RACINE, "R"))
     defs <- unlist(lapply(list.files(file.path(RACINE, "R"), pattern = "\\.[Rr]$", full.names = TRUE), function(f)
       grep("^[A-Z_]+_PAR_ETAT_DE <- jeux_par_etat_de\\(", readLines(f, encoding = "UTF-8", warn = FALSE), value = TRUE)))
     if (length(o)) paste("occurrences hors règle :", paste(o, collapse = ", "))
-    else if (length(defs) != 17L) sprintf("%d définitions au lieu de 17", length(defs))
+    else if (length(defs) != 19L) sprintf("%d définitions au lieu de 19", length(defs))
     else TRUE
   })
 verifier("#403 F403 (d) garde sur le code, témoin (valeur calculée à la main) : copie de R/ où positionnement.R lit un jeu par [[ et validation.R le passe en second argument du sélecteur, où lissage.R le lit par [[ comme premier argument du sélecteur (la virgule suivante manque) et brut.R définit un jeu en retrait dans une fonction (hors premier niveau) -> quatre occurrences signalées, une par fichier", {
@@ -405,16 +405,18 @@ verifier("#403 F403 (d) garde sur le code, témoin (valeur calculée à la main)
 textes_403 <- function(x) {
   if (is.list(x)) unlist(lapply(x, textes_403), use.names = FALSE) else if (is.character(x)) enc2utf8(x) else character(0)
 }
-verifier("#403 F403 (c) recensement (identité exacte) : dans l'espace de noms, la cause « les décès sont sur-dispersés » n'est portée que par l'élément tete des neuf jeux et des trois jeux de la méthode brass (STATUTS_POSITIONNEMENT_BRASS, STATUTS_VALIDATION_POSITIONNEE_BRASS et HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE, #588) et par les six constantes de la fermeture (MENTION_INTERVALLE_FERMETURE, STATUTS_FERMETURE, STATUTS_KANNISTO_K1, STATUTS_KANNISTO_K2, STATUTS_COALE_KISKER, STATUTS_TABLE_UNIQUE_REGROUPEE, #484) ; jamais par l'élément contrat", {
+verifier("#403 F403 (c) recensement (identité exacte) : dans l'espace de noms, la cause « les décès sont sur-dispersés » n'est portée que par l'élément tete des neuf jeux, des trois jeux de la méthode brass (STATUTS_POSITIONNEMENT_BRASS, STATUTS_VALIDATION_POSITIONNEE_BRASS et HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE, #588) et des deux jeux de la méthode glm_reference (STATUTS_POSITIONNEMENT_GLM_REFERENCE, STATUTS_VALIDATION_POSITIONNEE_GLM_REFERENCE, #589) et par les six constantes de la fermeture (MENTION_INTERVALLE_FERMETURE, STATUTS_FERMETURE, STATUTS_KANNISTO_K1, STATUTS_KANNISTO_K2, STATUTS_COALE_KISKER, STATUTS_TABLE_UNIQUE_REGROUPEE, #484) ; jamais par l'élément contrat", {
   ns <- asNamespace("tablexp")
   noms <- ls(ns, all.names = TRUE)
   porte <- vapply(noms, function(n) {
     v <- get(n, envir = ns)
     !is.function(v) && !is.environment(v) && any(grepl(CAUSE_DECES_403, textes_403(v), fixed = TRUE))
   }, NA)
-  # Jeux de la méthode brass (#588), mêmes règles que les neuf jeux de #403.
+  # Jeux des méthodes brass (#588) et glm_reference (#589), mêmes règles que
+  # les neuf jeux de #403.
   jeux <- c(JEUX_403, "STATUTS_POSITIONNEMENT_BRASS", "STATUTS_VALIDATION_POSITIONNEE_BRASS",
-            "HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE")
+            "HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE", "STATUTS_POSITIONNEMENT_GLM_REFERENCE",
+            "STATUTS_VALIDATION_POSITIONNEE_GLM_REFERENCE")
   att <- sort(c(paste0(jeux, "_PAR_ETAT_DE"), "MENTION_INTERVALLE_FERMETURE", "STATUTS_FERMETURE",
                 "STATUTS_KANNISTO_K1", "STATUTS_KANNISTO_K2", "STATUTS_COALE_KISKER", "STATUTS_TABLE_UNIQUE_REGROUPEE"))
   contrat <- vapply(jeux, function(n)

@@ -197,9 +197,17 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    ajoutées, soit 167 entrées ; les 159 autres inchangées, MD5 sans les
 #    ajouts 27439feb04614f8c0fbb6a0aae4be76f) :
 #    9f30488b558d748d373acb88c4cd33d6 (textes repris après l'avis
-#    d'actuary-approfondi, Q3 et Q7, avant tout commit).
+#    d'actuary-approfondi, Q3 et Q7, avant tout commit) ;
+#  - reporté à #589 (méthode 3 du positionnement : positionnement_glm_reference,
+#    positionnement_glm_reference_forme,
+#    positionnement_glm_reference_ecart_note,
+#    titre_positionnement_glm_reference et
+#    validation_positionnee_glm_reference ajoutées, soit 172 entrées ; les
+#    167 autres inchangées, MD5 sans les ajouts
+#    9f30488b558d748d373acb88c4cd33d6) : 1f879edecf9f5f1bd45c6a8b52cac98e
+#    (textes repris après l'avis d'actuary-approfondi, C3 à C6).
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "9f30488b558d748d373acb88c4cd33d6"
+MD5_MENTIONS_RAPPORT <- "1f879edecf9f5f1bd45c6a8b52cac98e"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

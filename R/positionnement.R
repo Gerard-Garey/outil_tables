@@ -26,11 +26,18 @@
 #  - ajuster_poisson_lien() : socle d'ajustement de Poisson à lien donné
 #    (#588 ; avis de forme (0'') de B65, G1, G4), adapters de lien
 #    LIENS_POSITIONNEMENT, constantes du solveur ;
+#  - ajuster_glm_reference(), plan_glm_reference(), depart_glm_reference() :
+#    ajustement de la méthode 3 sur le socle (plan centré et réduit,
+#    coefficients ramenés à la paramétrisation de la note), plan aux
+#    valeurs (z, x), départ restitué (#589) ;
 #  - calculer_positionnement() : fonction d'étape `positionnement`, méthodes
-#    smr (méthode 1) et brass (méthode 2, #588).
+#    smr (méthode 1), brass (méthode 2, #588) et glm_reference (méthode 3,
+#    #589).
 #
 #  Notations : celles de R/validation.R (M217) ; theta = O / A par segment
-#  (smr) ; eta = alpha + beta logit q~, mu = ln(1 + e^eta) (brass).
+#  (smr) ; eta = alpha + beta logit q~, mu = ln(1 + e^eta) (brass) ; eta =
+#  beta0 + beta1 z + beta2 x, z = ln mu~, x âge, mu = e^eta, q = 1 - e^-mu
+#  (glm_reference).
 #  Les refus des briques partagées prennent le module de l'étape appelante
 #  (`etape`, positionnement ou validation) et le préfixe de son message ; les
 #  refus de `validation` sont inchangés en motif, module, details et message
@@ -312,11 +319,11 @@ smr_poisson <- function(O, A, niveau) {
 
 # Méthodes de positionnement admises, dans l'ordre d'E2.12 (M293 : paramètre
 # requis sans défaut ; #588, avis de forme (0'') de B65, G1 : brass, méthode
-# 2).
-METHODES_POSITIONNEMENT <- c("smr", "brass")
+# 2 ; #589 : glm_reference, méthode 3).
+METHODES_POSITIONNEMENT <- c("smr", "brass", "glm_reference")
 # Nombre de paramètres estimés par segment positionné, par méthode (F5, F7 ;
 # G1), lu par [[methode]] : 1L sans nom sous smr.
-PARAMETRES_ESTIMES_POSITIONNEMENT <- c(smr = 1L, brass = 2L)
+PARAMETRES_ESTIMES_POSITIONNEMENT <- c(smr = 1L, brass = 2L, glm_reference = 3L)
 # États d'une ligne de la table positionnée (§ 4 de la spécification) :
 # produite ; taux_table_nul (q~ = 0, image exacte q = 0) ; taux_table_egal_un
 # (q~ = 1 sur une cellule sans exposition, image exacte q = 1 ; avec
@@ -325,12 +332,14 @@ PARAMETRES_ESTIMES_POSITIONNEMENT <- c(smr = 1L, brass = 2L)
 # précision : theta mu~ >= 54 ln 2, environ 37,43 ; ni refus ni plafonnement,
 # avis d'actuary du 07/11/2026). taux_table_nul et taux_table_egal_un
 # l'emportent. « produite » est aussi la seule valeur de smr$etat sous M289
-# (O = 0 et A = 0 refusés). qx_arrondi_zero (sous brass seulement, #588 ;
-# décision d'actuary-approfondi sur le constat m1 de l'audit) : q~ dans ]0,
-# 1[ et qx ou une borne asymptotique vaut 0 en double précision, de valeur
-# exacte positive inférieure à 1e-308 (plogis(eta) = 0 dès eta <
-# -ln(.Machine$double.xmax), environ -709,78, par dépassement de e^-eta ; la
-# force taux_positionne de la cellule peut rester sous-normale > 0) ; ni
+# (O = 0 et A = 0 refusés). qx_arrondi_zero (sous brass et glm_reference,
+# #588, #589 ; décision d'actuary-approfondi sur le constat m1 de l'audit) :
+# q~ dans ]0, 1[ et qx ou une borne asymptotique vaut 0 en double précision,
+# de valeur exacte positive inférieure à 1e-308 (brass : plogis(eta) = 0 dès
+# eta < -ln(.Machine$double.xmax), environ -709,78, par dépassement de
+# e^-eta, la force taux_positionne de la cellule pouvant rester sous-normale
+# > 0 ; glm_reference : exp(eta) = 0 dès eta < ln(2^-1075), environ
+# -745,13, par sous-dépassement, la force valant alors 0 elle aussi) ; ni
 # refus ni plancher ; qx_arrondi_un l'emporte sur lui (l'avertissement
 # qx_arrondi_un cite alors aussi les colonnes égales à 0).
 ETATS_TABLE_POSITIONNEE <- c("produite", "taux_table_nul", "taux_table_egal_un", "qx_arrondi_un", "qx_arrondi_zero")
@@ -354,6 +363,13 @@ REFERENCE_METHODE_POSITIONNEMENT_BRASS <- texte_moteur(paste(
   "note II1291-12 v1.7, « Méthodes de positionnement : aspects méthodologiques », fichier II1291-12_v1.7.pdf",
   "(jeu ISFA), SHA-256 93537ddb13bf3c989f186b3d7676976e8759d5b6ca106910c8ab66cd0e4e6dce, § 3.2, p. 5/13 ;",
   "référence de place, écarts documentés"))
+# Identité de la note pour la méthode 3 (#589 ; G1, P8 : constante
+# distincte ; paragraphe et pages rapportés par le corps de #589, à relire
+# sur le PDF par actuary).
+REFERENCE_METHODE_POSITIONNEMENT_GLM_REFERENCE <- texte_moteur(paste(
+  "note II1291-12 v1.7, « Méthodes de positionnement : aspects méthodologiques », fichier II1291-12_v1.7.pdf",
+  "(jeu ISFA), SHA-256 93537ddb13bf3c989f186b3d7676976e8759d5b6ca106910c8ab66cd0e4e6dce, § 3.3, p. 6-7/13 ;",
+  "référence de place, écarts documentés"))
 
 # Constantes du solveur des méthodes 2 et 3 (#588 ; avis de forme (0'') de
 # B65, G4, P5 ; choix de l'outil, non tirés de la source) : seuil relatif
@@ -363,7 +379,7 @@ REFERENCE_METHODE_POSITIONNEMENT_BRASS <- texte_moteur(paste(
 # itération (comme le lissage wh_poisson) ; tolérance de rang de qr()
 # (valeur par défaut de qr()), seul critère d'identifiabilité et
 # d'existence. Restituées dans etapes/positionnement/parametres/constantes
-# sous brass.
+# sous brass et glm_reference.
 EPSILON_DEVIANCE_POSITIONNEMENT <- 1e-10
 ITERATIONS_MAX_POSITIONNEMENT <- 100L
 DEMI_PAS_MAX_POSITIONNEMENT <- 30L
@@ -382,9 +398,8 @@ CONSTANTES_POSITIONNEMENT <- data.frame(
 # (dmu/deta), probabilite (q = 1 - exp(-mu) de eta, forme exacte propre au
 # lien). brass : mu = ln(1 + e^eta), forme stable max(eta, 0) + ln(1 +
 # e^-|eta|) (aucun débordement de exp), dmu/deta = expit(eta), q = expit(eta)
-# (identité exacte 1 - 1 / (1 + e^eta)) ; glm_reference (lien log, réservé à
-# la méthode 3, #589 ; exercé ici par les seuls témoins du socle) : mu =
-# e^eta, dmu/deta = e^eta, q = -expm1(-e^eta).
+# (identité exacte 1 - 1 / (1 + e^eta)) ; glm_reference (lien log, méthode
+# 3, #589) : mu = e^eta, dmu/deta = e^eta, q = -expm1(-e^eta).
 LIENS_POSITIONNEMENT <- list(
   brass = list(inverse = function(eta) pmax(eta, 0) + log1p(exp(-abs(eta))),
                derivee = function(eta) stats::plogis(eta),
@@ -514,6 +529,123 @@ STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     c("cellules", "taux_positionne",
       paste("force de la table positionnée dans la cellule, mu^_c = ln(1 + exp(eta^_c)), image de l'estimation ;",
             "définie sur toute la grille de la plage ; log1p, exp, approximation numérique")),
+    c("cellules", "attendus_positionnes",
+      "descriptif : E^c_c mu^_c, attendus de la table positionnée (0 si E^c = 0), lus par l'étape validation"))
+  texte_moteur(data.frame(table = vapply(l, `[`, "", 1L), grandeur = vapply(l, `[`, "", 2L),
+                          statut = vapply(l, `[`, "", 3L), stringsAsFactors = FALSE))
+})
+
+# Statuts (E2.20) sous la méthode glm_reference (#589 ; avis de forme (0'')
+# de B65, G2, G4), une ligne par (table, grandeur) restituée, dans l'ordre
+# des colonnes de resultat$coefficients, resultat$covariance,
+# resultat$ajustement, resultat$colinearite, resultat$rapport_vraisemblance,
+# resultat$table_positionnee et des colonnes propres de resultat$cellules ;
+# chaque statut qui porte sur une loi se termine par la mention
+# d'indépendance des unités (M278). Formules sans attribution (M200). Un jeu
+# par porteur de l'état de départ (jeux_par_etat_de(), R/brut.R).
+STATUTS_POSITIONNEMENT_GLM_REFERENCE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
+  modele <- paste("modèle D_c ~ Poisson(E^c_c mu_c) indépendants sur les cellules retenues C+_s du segment, ln mu_c =",
+                  "beta0_s + beta1_s z_c + beta2_s x_c, z_c = ln mu~_c, x_c âge de la cellule (lien log, décalage ln",
+                  "E^c)")
+  solveur <- paste("algorithme de Fisher (scores) à demi-pas, arrêt et plafonds dans",
+                   "etapes/positionnement/parametres/constantes, approximation numérique")
+  asym <- paste("asymptotique (attendus -> infini) : inverse de l'information de Fisher X'WX, W = E^c mu (lien",
+                "canonique : information attendue et observée égales), évaluée en l'estimation, calculée sur les",
+                "colonnes z et x centrées et réduites sur C+_s puis ramenée à la paramétrisation (1, z, x) par le",
+                "changement de variables linéaire ; non gonflée par la dispersion phi^ ; chol2inv, approximation",
+                "numérique ;")
+  wald <- paste("asymptotique (attendus -> infini) : intervalle de Wald ponctuel de eta_x = beta0_s + beta1_s z_x +",
+                "beta2_s x, eta^_x -+ u se(eta^_x), se^2 = x' V x, x = (1, z_x, x), V covariance asymptotique de",
+                "(beta0^_s, beta1^_s, beta2^_s), u = Phi^-1(1 - alpha/2), calculé sur les colonnes centrées et",
+                "réduites ; image par q = 1 - exp(-e^eta), fonction croissante (transformation exacte) ; à chaque âge",
+                "séparément, sans couverture simultanée ; non gonflé par phi^ ; ne couvre pas l'écart de forme ; exp,",
+                "expm1, approximation numérique ; vaut 1 par arrondi dès e^eta >= 54 ln 2 (environ 37,43 ; eta >=",
+                "3,6225 environ), 0 en double précision en deçà de eta = ln(2^-1075), environ -745,13 (e^eta arrondi",
+                "à 0), de valeur exacte positive inférieure à 1e-308 (états qx_arrondi_un, qx_arrondi_zero) ;")
+  indep <- mention_independance("intervalle", etat_de = etat_de)
+  l <- list(
+    c("coefficients", "estimation",
+      paste("maximum de vraisemblance de (beta0_s, beta1_s, beta2_s) dans le", modele, "; existence : rang 3 du plan",
+            "(1, z, x) sur les cellules de C+_s à D > 0, condition suffisante, contrôlée ; unicité : concavité",
+            "stricte de la log-vraisemblance (lien canonique), rang 3 du plan sur C+_s, contrôlé ; résultats exacts ;",
+            solveur, "; départ (ln theta^_s, 1, 0), solution de la méthode smr sur les mêmes cellules ; colonnes z",
+            "et x centrées et réduites en interne, coefficients restitués dans la paramétrisation (1, z, x) ;",
+            "estimation, son erreur d'estimation est décrite par l'erreur type ; colinéarité de z et x décrite par",
+            "resultat/colinearite, sans seuil")),
+    c("coefficients", "erreur_type",
+      paste(asym, "racine de l'élément diagonal ;",
+            mention_independance("variance", "la variance de l'estimation", etat_de = etat_de))),
+    c("covariance", "covariance",
+      paste(asym, "élément hors diagonale ;",
+            mention_independance("variance", "la covariance de l'estimation", etat_de = etat_de))),
+    c("covariance", "correlation",
+      paste("asymptotique : covariance divisée par le produit des erreurs types ; descriptif de la colinéarité",
+            "des estimations, sans seuil ;", mention_independance("variance", "la covariance dont elle dérive",
+                                                                  etat_de = etat_de),
+            "; effet sur la corrélation nul sous un facteur de sur-dispersion commun aux cellules, de sens non",
+            "établi en général")),
+    c("ajustement", "observes", "descriptif : O = somme de D sur C+_s"),
+    c("ajustement", "attendus",
+      paste("somme sur C+_s de m^_c = E^c_c mu^_c ; égale à O par l'équation du score de beta0 (lien canonique,",
+            "constante dans le plan) : résultat exact au maximum de vraisemblance, à la convergence de",
+            "l'algorithme près (arithmétique flottante)")),
+    c("ajustement", "log_vraisemblance",
+      paste("descriptif : somme sur C+_s de ln P(D_c) sous la loi de Poisson d'espérance m^_c, constante",
+            "comprise (dpois) ; comparable entre méthodes sur les mêmes cellules")),
+    c("ajustement", "deviance",
+      "descriptif : 2 somme sur C+_s de [D ln(D / m^) - (D - m^)], terme D ln(D / m^) nul si D = 0"),
+    c("ajustement", "khi2_pearson", "descriptif : somme sur C+_s de (D - m^)^2 / m^"),
+    c("ajustement", "ddl", "descriptif : n_s - 3, n_s cellules retenues du segment, 3 paramètres estimés"),
+    c("ajustement", "dispersion",
+      paste("descriptif : phi^ = X2 / (n_s - 3), restituée sans gonfler les erreurs types ni les bornes ; NA si",
+            "n_s = 3 (état dispersion_non_definie)")),
+    c("ajustement", "iterations", "descriptif : nombre d'itérations de l'algorithme de Fisher"),
+    c("ajustement", "demi_pas", "descriptif : nombre total de divisions du pas par deux"),
+    c("colinearite", "conditionnement",
+      paste("descriptif, sans seuil ni verdict : rapport de la plus grande à la plus petite valeur singulière de",
+            "la matrice W^1/2 X, X = (1, z, x) sur C+_s, W = m^ (poids de Fisher en l'estimation), chaque colonne",
+            "ramenée à la norme euclidienne 1, colonnes non centrées : il décrit la quasi-dépendance des trois",
+            "colonnes, constante comprise, dans la paramétrisation (1, z, x) des coefficients restitués, et dépend",
+            "de l'origine de l'âge et du niveau de la référence (z + c sous mu~ multiplié par e^c) ; la colinéarité de",
+            "z et x seule est décrite par vif_z_x ; svd, approximation numérique")),
+    c("colinearite", "vif_z_x",
+      paste("descriptif, sans seuil ni verdict : facteur d'inflation de la variance 1 / (1 - r^2), r corrélation",
+            "de z et x pondérée par W = m^ sur C+_s (coefficient de détermination de la régression pondérée de z",
+            "sur (1, x)) ; égal à 1 / (1 - rho^2), rho = correlation_beta1_beta2 = -r (identité exacte, même W) :",
+            "inflation des variances asymptotiques de beta1^ et beta2^ due à la colinéarité ; invariant par",
+            "translation et changement d'échelle de z et x")),
+    c("colinearite", "correlation_beta1_beta2",
+      paste("asymptotique : corrélation de beta1^ et beta2^, même valeur que dans resultat/covariance ; sans seuil",
+            "ni verdict ;", mention_independance("variance", "la covariance dont elle dérive", etat_de = etat_de))),
+    c("rapport_vraisemblance", "log_vraisemblance_smr",
+      paste("descriptif : l^_1, somme sur C+_s de ln P(D_c) sous la loi de Poisson d'espérance theta^_s A_c,",
+            "theta^_s = O_s / A_s, A_c = E^c_c mu~_c (méthode smr sur les mêmes cellules : sous-modèle exact beta1 =",
+            "1, beta2 = 0), constante comprise (dpois)")),
+    c("rapport_vraisemblance", "log_vraisemblance_glm_reference",
+      "descriptif : l^_3, recopie de la colonne log_vraisemblance de resultat/ajustement"),
+    c("rapport_vraisemblance", "statistique",
+      paste("descriptif : 2 (l^_3 - l^_1) ; positive ou nulle en arithmétique exacte (sous-modèle exact, solveur",
+            "parti de sa solution, déviance non croissante), à l'arithmétique flottante près")),
+    c("rapport_vraisemblance", "ddl", "descriptif : 2, différence des nombres de paramètres estimés (3 - 1)"),
+    c("rapport_vraisemblance", "p_asymptotique",
+      paste("asymptotique (attendus -> infini) : queue supérieure de la loi du khi-deux à 2 degrés de liberté,",
+            "sous l'hypothèse que le sous-modèle de la méthode smr (beta1 = 1, beta2 = 0) est vrai ; sans verdict",
+            "ni seuil ; niveau réel à exposition finie non établi ;", mention_independance("tests", etat_de = etat_de))),
+    c("table_positionnee", "qx_reference", "recopie de q~, valeur de la table de référence à l'âge x"),
+    c("table_positionnee", "qx",
+      paste("image de (beta0^_s, beta1^_s, beta2^_s) par q = 1 - exp(-exp(beta0 + beta1 z_x + beta2 x)) (invariance",
+            "du maximum de vraisemblance : maximum de vraisemblance de q dans le modèle de forme imposée, force mu",
+            "constante sur [x, x+1)) ; estimation de q_x, erreur d'estimation décrite par les bornes asymptotiques ;",
+            solveur, "; exp, expm1 ; vaut 1 par arrondi si e^eta^ >= 54 ln 2, environ 37,43 (état qx_arrondi_un),",
+            "0 en double précision si eta^ < ln(2^-1075), environ -745,13, de valeur exacte positive inférieure à",
+            "1e-308 (état qx_arrondi_zero)")),
+    c("table_positionnee", "borne_inf_exacte", "sans objet : aucune borne exacte sous la méthode glm_reference ; NA"),
+    c("table_positionnee", "borne_sup_exacte", "sans objet : aucune borne exacte sous la méthode glm_reference ; NA"),
+    c("table_positionnee", "borne_inf_asymptotique", paste("borne inférieure :", wald, indep)),
+    c("table_positionnee", "borne_sup_asymptotique", paste("borne supérieure :", wald, indep)),
+    c("cellules", "taux_positionne",
+      paste("force de la table positionnée dans la cellule, mu^_c = exp(eta^_c), image de l'estimation ; définie",
+            "sur toute la grille de la plage ; exp, approximation numérique")),
     c("cellules", "attendus_positionnes",
       "descriptif : E^c_c mu^_c, attendus de la table positionnée (0 si E^c = 0), lus par l'étape validation"))
   texte_moteur(data.frame(table = vapply(l, `[`, "", 1L), grandeur = vapply(l, `[`, "", 2L),
@@ -658,6 +790,55 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
 # etapes/positionnement/parametres/depart.
 DEPART_BRASS_POSITIONNEMENT <- c(alpha = 0, beta = 1)
 
+# Ajustement de la méthode glm_reference sur les cellules retenues d'un
+# segment (#589 ; avis de forme (0'') de B65, G4) : plan (1, z, x), z = ln
+# mu~, x âge ; pour le socle, colonnes z et x centrées et réduites (moyenne
+# c et écart type s, stats::sd, sur ces cellules ; s > 0 sous le rang 3
+# contrôlé par l'appelant), départ (ln theta, 1, 0) de la paramétrisation de
+# la note (theta = O_s / A_s, solution de la méthode smr), soit (ln theta +
+# c_z, s_z, 0) dans ces coordonnées ; à la convergence, coefficients et
+# covariance ramenés à la paramétrisation (1, z, x) : beta = T b, V = T V* T',
+# T = [1, -c_z / s_z, -c_x / s_x ; 0, 1 / s_z, 0 ; 0, 0, 1 / s_x]. Rend
+# l'ajustement du socle (eta, mu, attendus, vraisemblance, déviance, X2,
+# inchangés par le changement de variables ; information et score restent
+# dans les coordonnées internes), coefficients et covariance ainsi ramenés,
+# plus coefficients_internes, covariance_interne, centre (c_z, c_x) et
+# echelle (s_z, s_x) ; un échec du socle est rendu tel quel.
+ajuster_glm_reference <- function(z, x, exposition, evenements, theta) {
+  x <- as.numeric(x)
+  centre <- c(mean(z), mean(x))
+  echelle <- c(stats::sd(z), stats::sd(x))
+  X <- cbind(1, (z - centre[1L]) / echelle[1L], (x - centre[2L]) / echelle[2L])
+  f <- ajuster_poisson_lien(X, exposition, evenements, LIENS_POSITIONNEMENT$glm_reference,
+                            c(log(theta) + centre[1L], echelle[1L], 0))
+  if (!isTRUE(f$convergence)) return(f)
+  T_ <- rbind(c(1, -centre[1L] / echelle[1L], -centre[2L] / echelle[2L]), c(0, 1 / echelle[1L], 0),
+              c(0, 0, 1 / echelle[2L]))
+  f$coefficients_internes <- f$coefficients
+  f$covariance_interne <- f$covariance
+  f$coefficients <- drop(T_ %*% f$coefficients)
+  f$covariance <- T_ %*% f$covariance %*% t(T_)
+  f$centre <- centre
+  f$echelle <- echelle
+  f
+}
+
+# Départ du solveur sous glm_reference (G4), restitué dans
+# etapes/positionnement/parametres/depart : clés des segments, beta0 = ln(O_s
+# / A_s) (theta^_s de la méthode smr), beta1 = 1, beta2 = 0.
+depart_glm_reference <- function(segs, O, A) {
+  d <- segs
+  d$beta0 <- log(O / A)
+  d$beta1 <- rep(1, length(O))
+  d$beta2 <- rep(0, length(O))
+  d
+}
+
+# Plan centré et réduit de la méthode glm_reference aux valeurs (z, x), sur
+# les centre et échelle d'un ajustement f (ajuster_glm_reference()).
+plan_glm_reference <- function(z, x, f)
+  cbind(1, (z - f$centre[1L]) / f$echelle[1L], (as.numeric(x) - f$centre[2L]) / f$echelle[2L])
+
 # Tables de resultat des méthodes ajustées (G2) à partir des ajustements
 # convergés `fits` (ajuster_poisson_lien(), un par segment, dans l'ordre de
 # `segs`, clés des segments) ; noms : noms des p paramètres ; retenues :
@@ -703,8 +884,8 @@ tables_ajustement <- function(fits, segs, noms, retenues, O) {
   list(coefficients = co, covariance = cv, ajustement = aj)
 }
 
-# Fonction d'étape `positionnement` (#167), méthodes `smr` et `brass`
-# (#588 ; avis de forme (0'') de B65, G1 à G4).
+# Fonction d'étape `positionnement` (#167), méthodes `smr`, `brass` (#588)
+# et `glm_reference` (#589) (avis de forme (0'') de B65, G1 à G4).
 #   exposition       : table de l'étape `exposition` (cellules) ;
 #   segmentation, par_annee, convention : segmentation du plan, par_annee et
 #                      convention retenue de l'étape `exposition` ;
@@ -719,27 +900,31 @@ tables_ajustement <- function(fits, segs, noms, retenues, O) {
 # (controler_entrees_validation(), étape positionnement) une fois, dans
 # controler_entrees(). Refus en cours d'étape, dans l'ordre :
 # cellule_sans_valeur_table, taux_table_egal_un, attendus_hors_plage (#360)
-# (apparier_table(), attendus_cellules()) ; sous brass seulement,
-# taux_table_hors_domaine (q~ = 0 ou 1 sur une cellule de la grille de la
-# plage, exposée ou non : logit q~ non fini) ; positionnement_sans_attendu
-# (A_s = 0 : aucune cellule retenue), puis positionnement_sans_deces (O_s = 0 : theta = 0
-# donnerait une table à mortalité nulle ; sous brass, maximum de
-# vraisemblance inexistant) (M289, Q2) ; sous brass seulement,
-# positionnement_non_identifiable (rang QR de la matrice du plan (1, logit
-# q~) sur C+_s inférieur à 2, à TOLERANCE_RANG_POSITIONNEMENT),
+# (apparier_table(), attendus_cellules()) ; sous brass et glm_reference
+# seulement, taux_table_hors_domaine (q~ = 0 ou 1 sur une cellule de la
+# grille de la plage, exposée ou non : logit q~ ou ln mu~ non fini) ;
+# positionnement_sans_attendu (A_s = 0 : aucune cellule retenue), puis
+# positionnement_sans_deces (O_s = 0 : theta = 0 donnerait une table à
+# mortalité nulle ; sous brass et glm_reference, maximum de vraisemblance
+# inexistant) (M289, Q2) ; sous brass et glm_reference seulement,
+# positionnement_non_identifiable (rang QR de la matrice du plan, (1, logit
+# q~) sous brass, (1, ln mu~, x) sous glm_reference, sur C+_s inférieur à p
+# = parametres_estimes, à TOLERANCE_RANG_POSITIONNEMENT),
 # positionnement_existence_non_etablie (même rang sur les cellules de C+_s
 # à D > 0), positionnement_non_convergence (ajuster_poisson_lien() ;
 # details$motif, plafond ou demi_pas, un par segment cité) ; chacun citant
 # tous les segments en défaut. Rend list(parametres, resultat, diagnostics,
 # avertissements) ; resultat : (cellules, smr, table_positionnee) sous smr,
 # (cellules, coefficients, covariance, ajustement, table_positionnee) sous
-# brass, cellules portant alors taux_positionne (mu^_c, toute la grille) et
-# attendus_positionnes (E^c mu^_c), lues par l'étape validation (G3).
+# brass, (cellules, coefficients, covariance, ajustement, colinearite,
+# rapport_vraisemblance, table_positionnee) sous glm_reference, cellules
+# portant sous ces deux méthodes taux_positionne (mu^_c, toute la grille)
+# et attendus_positionnes (E^c mu^_c), lues par l'étape validation (G3).
 # Aucune copie de la table de référence (ADR 0015, point 5) :
 # table_positionnee est un data.frame nu (ADR 0015, point 5.2 ; F7), une
 # ligne par segment x âge de la plage, même sous par_annee (q~ ne dépend pas
-# de l'année), mêmes colonnes sous les deux méthodes (bornes exactes NA sous
-# brass, F4).
+# de l'année), mêmes colonnes sous les trois méthodes (bornes exactes NA
+# sous brass et glm_reference, F4).
 calculer_positionnement <- function(exposition, segmentation, par_annee, convention, table, table_reference, methode,
                                     plage_ages, niveau, etat_de) {
   if (missing(etat_de))
@@ -753,8 +938,9 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
     stop(sprintf("calculer_positionnement() : colonne(s) %s absente(s) de la table d'exposition (erreur de programmation).",
                  paste(manquantes, collapse = ", ")), call. = FALSE)
   smr_m <- switch(if (is.character(methode) && length(methode) == 1L && !is.na(methode)) methode else "",
-                  smr = TRUE, brass = FALSE,
+                  smr = TRUE, brass = FALSE, glm_reference = FALSE,
                   stop("calculer_positionnement() : méthode non mise en oeuvre (erreur de programmation).", call. = FALSE))
+  glm_m <- identical(methode, "glm_reference")
   ap <- apparier_table(exposition, segmentation, par_annee, table, plage_ages, table_reference, "positionnement")
   cel <- ap$cellules
   at <- attendus_cellules(cel$exposition_centrale, cel$evenements, cel$qx_table, table_reference, "positionnement")
@@ -763,16 +949,24 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
   cel$etat <- at$etat
   # Sous brass, logit q~ doit être fini sur toute la grille de la plage
   # (cellules exposées ou non : la table positionnée est produite à chaque
-  # âge de la plage).
+  # âge de la plage) ; sous glm_reference, z = ln mu~ = ln(-ln(1 - q~)),
+  # fini pour les mêmes q~ (#589).
   if (!smr_m) {
     hors_dom <- cel$qx_table == 0 | cel$qx_table == 1
     if (any(hors_dom))
       refuser("positionnement", "taux_table_hors_domaine",
-              formuler(paste("Positionnement (méthode brass) : %d cellule(s) de la plage où la table de clé « %s »",
-                             "donne q_x = 0 ou q_x = 1 (âge(s) %s) : logit q~ n'est pas fini, le modèle relationnel",
-                             "de Brass ne s'applique pas ; le positionnement est refusé."),
-                       sum(hors_dom), citer(table_reference),
-                       liste_guillemets(as.character(sort(unique(cel$age[hors_dom]))))),
+              if (glm_m)
+                formuler(paste("Positionnement (méthode glm_reference) : %d cellule(s) de la plage où la table de clé",
+                               "« %s » donne q_x = 0 ou q_x = 1 (âge(s) %s) : ln mu~ = ln(-ln(1 - q~)) n'est pas fini,",
+                               "le modèle de Poisson avec référence ne s'applique pas ; le positionnement est refusé."),
+                         sum(hors_dom), citer(table_reference),
+                         liste_guillemets(as.character(sort(unique(cel$age[hors_dom])))))
+              else
+                formuler(paste("Positionnement (méthode brass) : %d cellule(s) de la plage où la table de clé « %s »",
+                               "donne q_x = 0 ou q_x = 1 (âge(s) %s) : logit q~ n'est pas fini, le modèle relationnel",
+                               "de Brass ne s'applique pas ; le positionnement est refusé."),
+                         sum(hors_dom), citer(table_reference),
+                         liste_guillemets(as.character(sort(unique(cel$age[hors_dom]))))),
               list(cle = table_reference, cellules = sum(hors_dom), ages = sort(unique(cel$age[hors_dom]))))
   }
   ret <- at$etat == "retenue"
@@ -805,6 +999,12 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                              "période d'observation) : aucun segment à positionner sur la plage d'âges %d à %d. Le",
                              "facteur theta = O / A n'est pas défini : aucune table positionnée n'est produite."),
                        as.integer(plage_ages[1L]), as.integer(plage_ages[2L]))
+            else if (glm_m)
+              formuler(paste("Positionnement (méthode glm_reference) : la table d'exposition ne compte aucune cellule",
+                             "(aucune exposition sur la période d'observation) : aucun segment à positionner sur la",
+                             "plage d'âges %d à %d. beta0, beta1 et beta2 ne sont pas estimables : aucune table",
+                             "positionnée n'est produite."),
+                       as.integer(plage_ages[1L]), as.integer(plage_ages[2L]))
             else
               formuler(paste("Positionnement (méthode brass) : la table d'exposition ne compte aucune cellule (aucune",
                              "exposition sur la période d'observation) : aucun segment à positionner sur la plage",
@@ -818,6 +1018,12 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
               formuler(paste("Positionnement : %d segment(s) sans cellule retenue sur la plage d'âges %d à %d (aucune",
                              "cellule exposée où la table de clé « %s » donne q_x > 0 : attendus A = 0) : %s. Le facteur",
                              "theta = O / A n'est pas défini : aucune table positionnée n'est produite."),
+                       length(sans_a), as.integer(plage_ages[1L]), as.integer(plage_ages[2L]), citer(table_reference),
+                       segments_cites(sans_a))
+            else if (glm_m)
+              formuler(paste("Positionnement (méthode glm_reference) : %d segment(s) sans cellule retenue sur la plage",
+                             "d'âges %d à %d (aucune cellule exposée, table de clé « %s » : attendus A = 0) : %s. beta0,",
+                             "beta1 et beta2 ne sont pas estimables : aucune table positionnée n'est produite."),
                        length(sans_a), as.integer(plage_ages[1L]), as.integer(plage_ages[2L]), citer(table_reference),
                        segments_cites(sans_a))
             else
@@ -835,6 +1041,14 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                              "d'âges %d à %d : %s. theta = O / A = 0 donnerait une table à %s : le",
                              "positionnement est refusé. L'étape validation (relation independante) donne, sur ces",
                              "données, le SMR et sa borne supérieure exacte -ln(alpha/2) / A."),
+                       length(sans_o), mot_transition("singulier", etat_de), as.integer(plage_ages[1L]),
+                       as.integer(plage_ages[2L]), segments_cites(sans_o), mot_transition("mortalite_nulle", etat_de))
+            else if (glm_m)
+              formuler(paste("Positionnement (méthode glm_reference) : %d segment(s) sans %s observé sur les cellules",
+                             "retenues de la plage d'âges %d à %d : %s. Le maximum de vraisemblance de (beta0, beta1,",
+                             "beta2) n'existe pas (la vraisemblance croît quand beta0 tend vers -infini, vers une table",
+                             "à %s) : le positionnement est refusé. L'étape validation (relation independante) donne,",
+                             "sur ces données, le SMR et sa borne supérieure exacte -ln(alpha/2) / A."),
                        length(sans_o), mot_transition("singulier", etat_de), as.integer(plage_ages[1L]),
                        as.integer(plage_ages[2L]), segments_cites(sans_o), mot_transition("mortalite_nulle", etat_de))
             else
@@ -885,75 +1099,113 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
     valeur_ligne <- sm$smr[gk]
     resultat <- list(cellules = cel, smr = smr, table_positionnee = tp)
   } else {
-    # Méthode brass (#588) : rang de la matrice du plan (1, logit q~) sur
-    # C+_s (identifiabilité), puis sur les cellules de C+_s à D > 0
-    # (existence, condition suffisante), qr() à TOLERANCE_RANG_POSITIONNEMENT.
-    lien <- LIENS_POSITIONNEMENT$brass
-    lc <- stats::qlogis(cel$qx_table)
-    rang <- function(i) if (length(i)) qr(cbind(1, lc[i]), tol = TOLERANCE_RANG_POSITIONNEMENT)$rank else 0L
-    non_id <- which(vapply(par_segment, rang, 0L, USE.NAMES = FALSE) < 2L)
+    # Méthodes brass (#588) et glm_reference (#589) : rang de la matrice du
+    # plan, (1, logit q~) sous brass, (1, z, x), z = ln mu~, x âge, sous
+    # glm_reference, sur C+_s (identifiabilité), puis sur les cellules de
+    # C+_s à D > 0 (existence, condition suffisante), qr() à
+    # TOLERANCE_RANG_POSITIONNEMENT, rang exigé p = parametres_estimes.
+    lien <- LIENS_POSITIONNEMENT[[methode]]
+    p_ <- PARAMETRES_ESTIMES_POSITIONNEMENT[[methode]]
+    lc <- if (glm_m) log(at$taux_table) else stats::qlogis(cel$qx_table)
+    plan <- if (glm_m) function(i) cbind(1, lc[i], as.numeric(cel$age[i])) else function(i) cbind(1, lc[i])
+    rang <- function(i) if (length(i)) qr(plan(i), tol = TOLERANCE_RANG_POSITIONNEMENT)$rank else 0L
+    non_id <- which(vapply(par_segment, rang, 0L, USE.NAMES = FALSE) < p_)
     if (length(non_id))
       refuser("positionnement", "positionnement_non_identifiable",
-              formuler(paste("Positionnement (méthode brass) : %d segment(s) où la matrice du plan (1, logit q~) des",
-                             "cellules retenues de la plage d'âges %d à %d est de rang inférieur à 2 (q~ constant sur",
-                             "ces cellules, table de clé « %s ») : %s. alpha et beta ne sont pas identifiables : le",
-                             "positionnement est refusé."),
-                       length(non_id), as.integer(plage_ages[1L]), as.integer(plage_ages[2L]), citer(table_reference),
-                       segments_cites(non_id)),
+              if (glm_m)
+                formuler(paste("Positionnement (méthode glm_reference) : %d segment(s) où la matrice du plan (1, ln",
+                               "mu~, x) des cellules retenues de la plage d'âges %d à %d est de rang inférieur à 3",
+                               "(moins de trois âges, ou ln mu~ fonction affine de l'âge sur ces cellules, comme sous",
+                               "une loi de Gompertz ; table de clé « %s ») : %s. beta0, beta1 et beta2 ne sont pas",
+                               "identifiables : le positionnement est refusé."),
+                         length(non_id), as.integer(plage_ages[1L]), as.integer(plage_ages[2L]),
+                         citer(table_reference), segments_cites(non_id))
+              else
+                formuler(paste("Positionnement (méthode brass) : %d segment(s) où la matrice du plan (1, logit q~) des",
+                               "cellules retenues de la plage d'âges %d à %d est de rang inférieur à 2 (q~ constant sur",
+                               "ces cellules, table de clé « %s ») : %s. alpha et beta ne sont pas identifiables : le",
+                               "positionnement est refusé."),
+                         length(non_id), as.integer(plage_ages[1L]), as.integer(plage_ages[2L]),
+                         citer(table_reference), segments_cites(non_id)),
               list(cle = table_reference, plage_ages = plage_ages, segments = segs[non_id, , drop = FALSE],
                    attendus = A[non_id]))
-    non_ex <- which(vapply(par_segment, function(i) rang(i[cel$evenements[i] > 0]), 0L, USE.NAMES = FALSE) < 2L)
+    non_ex <- which(vapply(par_segment, function(i) rang(i[cel$evenements[i] > 0]), 0L, USE.NAMES = FALSE) < p_)
     if (length(non_ex))
       refuser("positionnement", "positionnement_existence_non_etablie",
-              formuler(paste("Positionnement (méthode brass) : %d segment(s) où les cellules retenues à %s observé",
-                             "de la plage d'âges %d à %d ne portent pas deux valeurs distinctes de q~ (matrice du plan",
-                             "(1, logit q~) de rang inférieur à 2, table de clé « %s ») : %s. L'existence du maximum",
-                             "de vraisemblance de (alpha, beta) n'est pas établie : le positionnement est refusé."),
-                       length(non_ex), mot_transition("singulier", etat_de), as.integer(plage_ages[1L]),
-                       as.integer(plage_ages[2L]), citer(table_reference), segments_cites(non_ex)),
+              if (glm_m)
+                formuler(paste("Positionnement (méthode glm_reference) : %d segment(s) où la matrice du plan (1, ln",
+                               "mu~, x) des cellules retenues à %s observé de la plage d'âges %d à %d est de rang",
+                               "inférieur à 3 (table de clé « %s ») : %s. L'existence du maximum de vraisemblance de",
+                               "(beta0, beta1, beta2) n'est pas établie : le positionnement est refusé."),
+                         length(non_ex), mot_transition("singulier", etat_de), as.integer(plage_ages[1L]),
+                         as.integer(plage_ages[2L]), citer(table_reference), segments_cites(non_ex))
+              else
+                formuler(paste("Positionnement (méthode brass) : %d segment(s) où les cellules retenues à %s observé",
+                               "de la plage d'âges %d à %d ne portent pas deux valeurs distinctes de q~ (matrice du plan",
+                               "(1, logit q~) de rang inférieur à 2, table de clé « %s ») : %s. L'existence du maximum",
+                               "de vraisemblance de (alpha, beta) n'est pas établie : le positionnement est refusé."),
+                         length(non_ex), mot_transition("singulier", etat_de), as.integer(plage_ages[1L]),
+                         as.integer(plage_ages[2L]), citer(table_reference), segments_cites(non_ex)),
               list(cle = table_reference, plage_ages = plage_ages, segments = segs[non_ex, , drop = FALSE],
                    attendus = A[non_ex]))
-    fits <- lapply(par_segment, function(i)
-      ajuster_poisson_lien(cbind(1, lc[i]), cel$exposition_centrale[i], cel$evenements[i], lien,
-                           DEPART_BRASS_POSITIONNEMENT))
+    fits <- if (glm_m)
+              # Départ (ln theta^_s, 1, 0), theta^_s = O_s / A_s (méthode smr).
+              Map(function(i, s_) ajuster_glm_reference(lc[i], cel$age[i], cel$exposition_centrale[i],
+                                                        cel$evenements[i], O[s_] / A[s_]),
+                  par_segment, seq_len(n_seg))
+            else
+              lapply(par_segment, function(i)
+                ajuster_poisson_lien(cbind(1, lc[i]), cel$exposition_centrale[i], cel$evenements[i], lien,
+                                     DEPART_BRASS_POSITIONNEMENT))
     non_conv <- which(!vapply(fits, `[[`, NA, "convergence"))
     if (length(non_conv)) {
       motifs <- vapply(fits[non_conv], `[[`, "", "motif")
       refuser("positionnement", "positionnement_non_convergence",
-              formuler(paste("Positionnement (méthode brass) : %d segment(s) où l'algorithme de Fisher n'a pas convergé",
+              formuler(paste("Positionnement (méthode %s) : %d segment(s) où l'algorithme de Fisher n'a pas convergé",
                              "sur la plage d'âges %d à %d (motif plafond : ITERATIONS_MAX_POSITIONNEMENT itérations",
                              "atteintes ; motif demi_pas : DEMI_PAS_MAX_POSITIONNEMENT divisions du pas par deux sans",
                              "décroissance de la déviance, ou pas non défini) : %s ; motif(s) %s. Aucune table",
                              "positionnée n'est produite."),
-                       length(non_conv), as.integer(plage_ages[1L]), as.integer(plage_ages[2L]),
-                       segments_cites(non_conv), liste_guillemets(motifs)),
+                       if (glm_m) "glm_reference" else "brass", length(non_conv), as.integer(plage_ages[1L]),
+                       as.integer(plage_ages[2L]), segments_cites(non_conv), liste_guillemets(motifs)),
               list(cle = table_reference, plage_ages = plage_ages, segments = segs[non_conv, , drop = FALSE],
                    attendus = A[non_conv], motif = unname(motifs)))
     }
-    aj <- tables_ajustement(fits, segs, c("alpha", "beta"), lengths(par_segment, use.names = FALSE), O)
+    aj <- tables_ajustement(fits, segs, if (glm_m) c("beta0", "beta1", "beta2") else c("alpha", "beta"),
+                            lengths(par_segment, use.names = FALSE), O)
     # Force et attendus de la table positionnée sur toute la grille : ceux de
     # l'ajustement sur C+_s (mêmes valeurs, même calcul), lien appliqué à
-    # eta = (1, logit q~) beta^ ailleurs (cellules sans exposition).
+    # eta = (1, logit q~) beta^ ailleurs (cellules sans exposition) ; sous
+    # glm_reference, eta par le plan centré et réduit de l'ajustement.
     taux <- numeric(nrow(cel))
     for (s_ in seq_len(n_seg)) {
       i <- which(g == s_)
-      taux[i] <- lien$inverse(drop(cbind(1, lc[i]) %*% fits[[s_]]$coefficients))
+      taux[i] <- if (glm_m) lien$inverse(drop(plan_glm_reference(lc[i], cel$age[i], fits[[s_]]) %*%
+                                                fits[[s_]]$coefficients_internes))
+                 else lien$inverse(drop(cbind(1, lc[i]) %*% fits[[s_]]$coefficients))
       taux[par_segment[[s_]]] <- fits[[s_]]$mu
     }
     attendus_p <- numeric(nrow(cel))
     for (s_ in seq_len(n_seg)) attendus_p[par_segment[[s_]]] <- fits[[s_]]$attendus
     cel$taux_positionne <- taux
     cel$attendus_positionnes <- attendus_p
-    # Table positionnée : eta^_x = (1, logit q~_x) beta^, bornes de Wald
-    # ponctuelles eta^ -+ z se, se^2 = x' V x, images par expit.
-    xk <- cbind(1, stats::qlogis(q))
+    # Table positionnée : eta^_x = (1, logit q~_x) beta^ (brass), (1, z_x, x)
+    # beta^ (glm_reference, calculé sur le plan centré et réduit), bornes de
+    # Wald ponctuelles eta^ -+ z se, se^2 = x' V x, images par le lien.
+    xk <- if (glm_m) NULL else cbind(1, stats::qlogis(q))
     eta <- numeric(length(q))
     v <- numeric(length(q))
     for (s_ in seq_len(n_seg)) {
       i <- which(gk == s_)
-      xs <- xk[i, , drop = FALSE]
-      eta[i] <- drop(xs %*% fits[[s_]]$coefficients)
-      v[i] <- rowSums((xs %*% fits[[s_]]$covariance) * xs)
+      if (glm_m) {
+        xs <- plan_glm_reference(lc[k][i], cel$age[k][i], fits[[s_]])
+        eta[i] <- drop(xs %*% fits[[s_]]$coefficients_internes)
+        v[i] <- rowSums((xs %*% fits[[s_]]$covariance_interne) * xs)
+      } else {
+        xs <- xk[i, , drop = FALSE]
+        eta[i] <- drop(xs %*% fits[[s_]]$coefficients)
+        v[i] <- rowSums((xs %*% fits[[s_]]$covariance) * xs)
+      }
     }
     se <- sqrt(v)
     z <- stats::qnorm((1 - niveau) / 2, lower.tail = FALSE)
@@ -965,16 +1217,51 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
     valeur_ligne <- eta
     resultat <- list(cellules = cel, coefficients = aj$coefficients, covariance = aj$covariance,
                      ajustement = aj$ajustement, table_positionnee = tp)
+    if (glm_m) {
+      # Diagnostics de colinéarité (sans seuil ni verdict) et rapport de
+      # vraisemblance de la méthode smr (sous-modèle exact beta1 = 1, beta2 =
+      # 0) contre glm_reference, par segment, sur les cellules retenues (G2).
+      co <- segs
+      rv <- segs
+      cond <- vif <- cor12 <- l1 <- numeric(n_seg)
+      for (s_ in seq_len(n_seg)) {
+        i <- par_segment[[s_]]
+        f <- fits[[s_]]
+        w <- f$attendus
+        m_ <- sqrt(w) * plan(i)
+        m_ <- m_ / rep(sqrt(colSums(m_^2)), each = nrow(m_))
+        dv <- svd(m_, 0L, 0L)$d
+        cond[s_] <- max(dv) / min(dv)
+        zc <- lc[i] - sum(w * lc[i]) / sum(w)
+        xc <- as.numeric(cel$age[i]) - sum(w * cel$age[i]) / sum(w)
+        vif[s_] <- 1 / (1 - sum(w * zc * xc)^2 / (sum(w * zc^2) * sum(w * xc^2)))
+        cor12[s_] <- f$covariance[2L, 3L] / sqrt(diag(f$covariance)[2L] * diag(f$covariance)[3L])
+        l1[s_] <- sum(stats::dpois(as.numeric(cel$evenements[i]), (O[s_] / A[s_]) * at$attendus[i], log = TRUE))
+      }
+      co$conditionnement <- cond
+      co$vif_z_x <- vif
+      co$correlation_beta1_beta2 <- cor12
+      l3 <- aj$ajustement$log_vraisemblance
+      rv$log_vraisemblance_smr <- l1
+      rv$log_vraisemblance_glm_reference <- l3
+      rv$statistique <- 2 * (l3 - l1)
+      rv$ddl <- rep(2L, n_seg)
+      rv$p_asymptotique <- stats::pchisq(2 * (l3 - l1), 2, lower.tail = FALSE)
+      resultat <- list(cellules = cel, coefficients = aj$coefficients, covariance = aj$covariance,
+                       ajustement = aj$ajustement, colinearite = co, rapport_vraisemblance = rv, table_positionnee = tp)
+    }
   }
   # Valeurs arrondies à 1 (smr : theta mu~ >= 54 ln 2 ; brass : eta^ >= 53
-  # ln 2) : état qx_arrondi_un, si q~ < 1 (q~ = 0 donne 0 ; q~ = 1, état
-  # taux_table_egal_un). Bornes exactes NA sous brass : na.rm (identique sans
-  # NA ; avis (0'') de B65, G2).
+  # ln 2 ; glm_reference : e^eta^ >= 54 ln 2) : état qx_arrondi_un, si q~ <
+  # 1 (q~ = 0 donne 0 ; q~ = 1, état taux_table_egal_un). Bornes exactes NA
+  # sous brass et glm_reference : na.rm (identique sans NA ; avis (0'') de
+  # B65, G2).
   un <- as.matrix(tp[colonnes_q]) == 1
   arrondi <- q > 0 & q < 1 & rowSums(un, na.rm = TRUE) > 0
-  # Sous brass seulement : valeurs égales à 0 en double précision (eta <
-  # -709,78 environ),
-  # état qx_arrondi_zero si q~ dans ]0, 1[ et pas qx_arrondi_un.
+  # Sous brass et glm_reference : valeurs égales à 0 en double précision
+  # (brass : eta < -709,78 environ ; glm_reference : eta < ln(2^-1075),
+  # environ -745,13), état qx_arrondi_zero si q~ dans ]0, 1[ et pas
+  # qx_arrondi_un.
   nul <- as.matrix(tp[colonnes_q]) == 0
   zero <- !smr_m & q > 0 & q < 1 & !arrondi & rowSums(nul, na.rm = TRUE) > 0
   tp$etat <- ETATS_TABLE_POSITIONNEE[ifelse(q == 0, 2L, ifelse(q == 1, 3L, ifelse(arrondi, 4L,
@@ -1025,6 +1312,12 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                                       "(1 - q~)^theta, inférieure à 2^-54, est arrondie à 1 en double précision (état",
                                       "qx_arrondi_un ; ni refus, ni plafonnement)."),
                                 sum(arrondi), detail)
+                     else if (glm_m)
+                       formuler(paste("Positionnement (méthode glm_reference) : %d ligne(s) de la table positionnée où",
+                                      "une valeur vaut 1 par arrondi : %s. e^eta >= 54 ln 2 (environ 37,43 ; eta >= 3,6225",
+                                      "environ) : la survie exp(-e^eta), au plus 2^-54, est négligée devant 1 en double",
+                                      "précision (état qx_arrondi_un ; ni refus, ni plafonnement)."),
+                                sum(arrondi), detail)
                      else
                        formuler(paste("Positionnement (méthode brass) : %d ligne(s) de la table positionnée où une",
                                       "valeur vaut 1 par arrondi : %s. eta >= 53 ln 2 (environ 36,74) : la survie",
@@ -1034,7 +1327,8 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                      sum(arrondi))
   }
   if (any(zero)) {
-    # Détail par ligne (clés, âge, eta^, colonnes égales à 0).
+    # Détail par ligne (clés, âge, eta^, colonnes égales à 0) ; brass et
+    # glm_reference.
     detail_zero <- paste(vapply(which(zero), function(i) {
       cles <- paste(vapply(segmentation, function(v)
         formuler("%s = « %s », ", citer(v), citer(as.character(tp[[v]][i]))), ""), collapse = "")
@@ -1042,13 +1336,22 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                liste_guillemets(colonnes_q[which(nul[i, ])]))
     }, ""), collapse = " ; ")
     avert <- avertir(avert, "positionnement", "qx_arrondi_zero",
-                     formuler(paste("Positionnement (méthode brass) : %d ligne(s) de la table positionnée où 0 < q~ < 1",
-                                    "et une valeur vaut 0 en double précision : %s. eta < -ln(.Machine$double.xmax)",
-                                    "(environ -709,78) : expit(eta) = 1 / (1 + e^-eta), e^-eta dépassant le plus grand",
-                                    "double, vaut 0 en double précision (valeur exacte positive inférieure à 1e-308) ;",
-                                    "la force de la cellule (taux_positionne) peut",
-                                    "rester sous-normale positive (état qx_arrondi_zero ; ni refus, ni plancher)."),
-                              sum(zero), detail_zero),
+                     if (glm_m)
+                       formuler(paste("Positionnement (méthode glm_reference) : %d ligne(s) de la table positionnée où",
+                                      "0 < q~ < 1 et une valeur vaut 0 en double précision : %s. eta < ln(2^-1075)",
+                                      "(environ -745,13) : e^eta, inférieur à la moitié du plus petit double positif, vaut",
+                                      "0 en double précision (valeur exacte positive inférieure à 1e-308) ; la force de",
+                                      "la cellule (taux_positionne) vaut alors 0 si qx vaut 0 (état qx_arrondi_zero ; ni",
+                                      "refus, ni plancher)."),
+                                sum(zero), detail_zero)
+                     else
+                       formuler(paste("Positionnement (méthode brass) : %d ligne(s) de la table positionnée où 0 < q~ < 1",
+                                      "et une valeur vaut 0 en double précision : %s. eta < -ln(.Machine$double.xmax)",
+                                      "(environ -709,78) : expit(eta) = 1 / (1 + e^-eta), e^-eta dépassant le plus grand",
+                                      "double, vaut 0 en double précision (valeur exacte positive inférieure à 1e-308) ;",
+                                      "la force de la cellule (taux_positionne) peut",
+                                      "rester sous-normale positive (état qx_arrondi_zero ; ni refus, ni plancher)."),
+                                sum(zero), detail_zero),
                      sum(zero))
   }
   etats <- ETATS_CELLULE_POSITIONNEMENT
@@ -1063,10 +1366,17 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                        convention = convention, appariement_sexe = ap$appariement_sexe,
                        parametres_estimes = PARAMETRES_ESTIMES_POSITIONNEMENT[[methode]],
                        statuts = if (smr_m) selon_etat_de(STATUTS_POSITIONNEMENT_PAR_ETAT_DE, etat_de)
+                                 else if (glm_m) selon_etat_de(STATUTS_POSITIONNEMENT_GLM_REFERENCE_PAR_ETAT_DE, etat_de)
                                  else selon_etat_de(STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE, etat_de),
                        reference_methode = if (smr_m) REFERENCE_METHODE_POSITIONNEMENT
+                                           else if (glm_m) REFERENCE_METHODE_POSITIONNEMENT_GLM_REFERENCE
                                            else REFERENCE_METHODE_POSITIONNEMENT_BRASS),
-                  if (!smr_m) list(constantes = texte_moteur(CONSTANTES_POSITIONNEMENT), depart = DEPART_BRASS_POSITIONNEMENT))
+                  # Départ du solveur : (0, 1) sous brass ; par segment, (ln
+                  # theta^_s, 1, 0) dans la paramétrisation de la note sous
+                  # glm_reference (G4).
+                  if (!smr_m) list(constantes = texte_moteur(CONSTANTES_POSITIONNEMENT),
+                                   depart = if (glm_m) depart_glm_reference(segs, O, A)
+                                            else DEPART_BRASS_POSITIONNEMENT))
   list(parametres = parametres,
        resultat = resultat,
        diagnostics = list(cellules = nrow(cel), cellules_retenues = sum(ret), etats = etats,

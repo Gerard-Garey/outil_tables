@@ -138,12 +138,19 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   "positionnement_brass_forme", "positionnement_brass_ecart_note",
                   "validation_positionnee_ajustee", "validation_h0_positionnee_ajustee",
                   "validation_hypotheses_tests_positionnee_ajustee", "validation_monte_carlo_positionnee_ajustee",
-                  "titre_positionnement_brass")
-# Entrée ajoutée par #588 qui porte le vocabulaire de la transition
-# (vt("force"), comme positionnement_methode ; avis d'actuary-approfondi,
-# Q7) : hors du témoin d'empreinte, comptée à part, contrôlée par
-# SUBST_RAPPORT (T3).
-MENTIONS_588_VOCABULAIRE <- "positionnement_brass"
+                  "titre_positionnement_brass",
+                  # #589 : méthode glm_reference du positionnement, mêmes
+                  # règles (positionnement_glm_reference, qui porte un mot de
+                  # la transition, et positionnement_glm_reference_forme, qui
+                  # cite les tables de mortalité sous tete seulement, sont dans
+                  # MENTIONS_588_VOCABULAIRE).
+                  "positionnement_glm_reference_ecart_note",
+                  "titre_positionnement_glm_reference", "validation_positionnee_glm_reference")
+# Entrées ajoutées par #588 et #589 qui portent le vocabulaire de la
+# transition (vt("force"), comme positionnement_methode ; avis
+# d'actuary-approfondi, Q7) : hors du témoin d'empreinte, comptées à part,
+# contrôlées par SUBST_RAPPORT (T3).
+MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_reference", "positionnement_glm_reference_forme")
 # Entrée d'avant #479 modifiée depuis (#524 : lecture_5, détail des q_x de
 # l'étape comparaison en structure seule ; ADR 0023, point 8.1, M885) : hors
 # du témoin d'empreinte des entrées, épinglée à part ; MD5 de lecture_5 avant
@@ -173,8 +180,9 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # troncature et combinaison en q_x) ; 159 et 61 : mention de la zone
     # fermée sous un usage best estimate (#541) ; 167 et 69 : huit entrées
     # de la méthode brass (#588), dont une au vocabulaire de la transition
-    # (MENTIONS_588_VOCABULAIRE).
-    nombre = length(MT) == 167L && sum(!k) == 69L && all(MENTIONS_450 %in% names(MT)) &&
+    # (MENTIONS_588_VOCABULAIRE) ; 172 et 74 : cinq entrées de la méthode
+    # glm_reference (#589), dont une au vocabulaire de la transition.
+    nombre = length(MT) == 172L && sum(!k) == 74L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })
@@ -191,6 +199,14 @@ SUBST_RAPPORT <- list(
   positionnement_forme = list(c("suppose que la mortalité du segment a", "suppose que l'intensité de transition du segment a")),
   # #588 (Q7) : force de la référence, comme positionnement_methode.
   positionnement_brass = list(c("soit la force de mortalité mu_x", "soit l'intensité de transition mu_x")),
+  # #589 : force de la référence, comme positionnement_brass.
+  positionnement_glm_reference = list(c("est la force de mortalité de la référence",
+                                        "est l'intensité de transition de la référence")),
+  # #589 (C3) : exemple des tables de mortalité omis sous le contrat
+  # (précédent de validation_unite_non_determinee, M772).
+  positionnement_glm_reference_forme = list(c(
+    "(cas des tables de mortalité usuelles aux âges adultes, de forme proche de celle de Gompertz ;",
+    "(cas d'une référence de forme proche de celle de Gompertz ;")),
   positionnement_ecart_note = list(
     c("multiplie les probabilités de décès (q_x", "multiplie les probabilités de transition (q_x"),
     c("l'outil multiplie la force de mortalité et", "l'outil multiplie l'intensité de transition et")),

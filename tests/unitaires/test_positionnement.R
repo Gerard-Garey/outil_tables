@@ -48,9 +48,9 @@ verifier("A PARAMETRES_ETAPES$positionnement : methode, table_reference, plage_a
   identical(p$parametre, c("methode", "table_reference", "plage_ages", "niveau")) &&
     identical(p$type, c("character", "character", "double", "double"))
 })
-verifier("A constantes : METHODES_POSITIONNEMENT « smr », « brass » (#588), PARAMETRES_ESTIMES_POSITIONNEMENT nommé par méthode (1L sous smr, 2L sous brass), états (qx_arrondi_zero, #588), PARAMETRES_CLE_TABLE cite la clé du positionnement", {
-  identical(tablexp:::METHODES_POSITIONNEMENT, c("smr", "brass")) &&
-    identical(tablexp:::PARAMETRES_ESTIMES_POSITIONNEMENT, c(smr = 1L, brass = 2L)) &&
+verifier("A constantes : METHODES_POSITIONNEMENT « smr », « brass » (#588), « glm_reference » (#589), PARAMETRES_ESTIMES_POSITIONNEMENT nommé par méthode (1L sous smr, 2L sous brass, 3L sous glm_reference), états (qx_arrondi_zero, #588), PARAMETRES_CLE_TABLE cite la clé du positionnement", {
+  identical(tablexp:::METHODES_POSITIONNEMENT, c("smr", "brass", "glm_reference")) &&
+    identical(tablexp:::PARAMETRES_ESTIMES_POSITIONNEMENT, c(smr = 1L, brass = 2L, glm_reference = 3L)) &&
     identical(tablexp:::ETATS_TABLE_POSITIONNEE, c("produite", "taux_table_nul", "taux_table_egal_un", "qx_arrondi_un",
                                                    "qx_arrondi_zero")) &&
     identical(tablexp:::ETATS_CELLULE_POSITIONNEMENT, tablexp:::ETATS_CELLULE_VALIDATION) &&
