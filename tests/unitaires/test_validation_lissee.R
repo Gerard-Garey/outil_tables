@@ -87,13 +87,15 @@ CV <- V$resultat$cellules
 
 # --- A. Constantes, statuts et catalogue (valeur calculée à la main) -----------------
 
-verifier("A RELATIONS_TABLE : lissee = NA_integer_, après les trois relations existantes, vecteur integer (ADR 0017, point 5.1)",
+verifier("A RELATIONS_TABLE : lissee = NA_integer_, après les trois relations existantes, vecteur integer (ADR 0017, point 5.1 ; positionnee = NA_integer_, lu du positionnement, #588, P2)",
          identical(tablexp:::RELATIONS_TABLE,
-                   c(independante = 0L, ajustee_hors_outil = NA_integer_, positionnee = 1L, lissee = NA_integer_)))
-verifier("A états nouveaux à la fin : contraint_par_lissage puis non_etabli_sous_lissage (ETATS_GRANDEUR_VALIDATION, ETATS_SOUS_GROUPES_VALIDATION)", {
+                   c(independante = 0L, ajustee_hors_outil = NA_integer_, positionnee = NA_integer_, lissee = NA_integer_)))
+verifier("A états nouveaux à la fin : contraint_par_lissage puis non_etabli_sous_lissage (ETATS_GRANDEUR_VALIDATION, ETATS_SOUS_GROUPES_VALIDATION), suivis de non_etabli_sous_positionnement (#588, G3)", {
   g <- tablexp:::ETATS_GRANDEUR_VALIDATION; s <- tablexp:::ETATS_SOUS_GROUPES_VALIDATION
-  identical(utils::tail(g, 3L), c("contraint_par_positionnement", "contraint_par_lissage", "non_etabli_sous_lissage")) &&
-    identical(utils::tail(s, 3L), c("convolution_au_dela_n_max", "contraint_par_lissage", "non_etabli_sous_lissage"))
+  identical(utils::tail(g, 4L), c("contraint_par_positionnement", "contraint_par_lissage", "non_etabli_sous_lissage",
+                                  "non_etabli_sous_positionnement")) &&
+    identical(utils::tail(s, 4L), c("convolution_au_dela_n_max", "contraint_par_lissage", "non_etabli_sous_lissage",
+                                    "non_etabli_sous_positionnement"))
 })
 # Éléments tete des jeux de la relation lissee (#460 : un jeu par porteur de
 # l'état de départ, élément tete inchangé ; élément contrat contrôlé dans
@@ -109,7 +111,7 @@ verifier("A élément tete de STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE : mêmes (st
               "n'est établie ; état non_etabli_sous_lissage")
   tous(list(
     lignes = identical(a[c("statistique", "grandeur", "sous_h0")], b[c("statistique", "grandeur", "sous_h0")]),
-    statuts = identical(tablexp:::statuts_validation("lissee", etat_de = "tete"), b),
+    statuts = identical(tablexp:::statuts_validation("lissee", etat_de = "tete", methode_positionnement = NULL), b),
     ddl = all(vapply(c("khi2_pearson", "deviance"), function(s) startsWith(k(s, "ddl"), paste(
       "n - somme sur les cellules retenues des éléments diagonaux de la matrice de lissage (leviers, colonne levier de",
       "la table lissée ; = n - somme des nu_s quand toute cellule pondérée par le lissage est retenue, en arithmétique",
@@ -445,7 +447,8 @@ verifier("C1 SMR sous pondération exposition (type B) : O - A égal à l'écart
 verifier("C n - somme des nu_s <= 0 : p asymptotiques de X2 et G2 NA, état contraint_par_lissage (statistiques_validation(), cellules fabriquées)", {
   s <- tablexp:::statistiques_validation(c(3, 5, 2), c(100, 100, 100), rep(0.03, 3), rep(-log1p(-0.03), 3),
                                          100 * rep(-log1p(-0.03), 3), rep("retenue", 3), rep(1L, 3), 40:42, 0.95,
-                                         "lissee", 9, 1L, NULL, 3, etat_de = "tete")$statistiques
+                                         "lissee", 9, 1L, NULL, 3, etat_de = "tete",
+                                         methode_positionnement = NULL)$statistiques
   identical(valeur(s, "khi2_pearson/ddl"), 0) &&
     identical(etat_de(s, c("khi2_pearson/p_asymptotique", "deviance/p_asymptotique")),
               c("contraint_par_lissage", "contraint_par_lissage")) &&
@@ -454,7 +457,8 @@ verifier("C n - somme des nu_s <= 0 : p asymptotiques de X2 et G2 NA, état cont
 verifier("C statistiques_validation() : somme_ddl requise sous la seule relation lissee (erreur de programmation)", {
   sv <- function(rel, somme) tablexp:::statistiques_validation(c(3, 5), c(100, 100), rep(0.03, 2), rep(-log1p(-0.03), 2),
                                                                100 * rep(-log1p(-0.03), 2), rep("retenue", 2), rep(1L, 2),
-                                                               40:41, 0.95, rel, 9, 1L, NULL, somme, etat_de = "tete")
+                                                               40:41, 0.95, rel, 9, 1L, NULL, somme, etat_de = "tete",
+                                                               methode_positionnement = NULL)
   erreur_programmation(sv("lissee", NULL)) && erreur_programmation(sv("independante", 1))
 })
 

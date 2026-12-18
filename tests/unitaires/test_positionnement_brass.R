@@ -1,0 +1,742 @@
+# -----------------------------------------------------------------------------
+#  tests/unitaires/test_positionnement_brass.R : étape `positionnement`,
+#  méthode 2 (modèle relationnel de Brass, maximum de vraisemblance de
+#  Poisson sur l'exposition centrale) et socle d'ajustement de Poisson à lien
+#  donné (issue #588 ; décisions M1049 à M1056 ; avis de forme (0'') de B65,
+#  G1 à G9, accepté par le mainteneur le 17/12/2026, P1 à P8 ;
+#  docs/feuille-de-route.md, § 1.68), et validation de la table positionnée
+#  sous la relation `positionnee` après un positionnement brass (G3)
+#
+#  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
+#  - valeur calculée à la main : constantes, catalogue, motifs et ordre des
+#    refus, états, forme de l'objet, mentions du rapport ;
+#  - identité exacte : qx = expit(eta^), force et attendus de la table
+#    positionnée lus tels quels par la validation, hypothèse nulle recopiée
+#    dans R/rapport.R, reproductibilité de deux exécutions, rejeu ;
+#  - témoin exact du socle (critère 2 de #588) : score nul à l'optimum,
+#    second départ, lien log sur une constante (mu^ = somme D / somme E^c en
+#    forme close), par_annee empilé égal à l'agrégé (vraisemblances égales à
+#    une constante près) ;
+#  - recoupement indépendant par `stats` (priorité base, en CI ; critère 3
+#    de #588, amendé par le commentaire de la session, avis (0''), G7, P4) :
+#    stats::glm, réponse D / E^c, poids E^c, famille quasipoisson au lien de
+#    Brass, erreurs types de summary(dispersion = 1) ;
+#  - référence réaliste (critère 4 de #588) : TD 88-90 embarquée, portefeuille
+#    simulé sous la loi vraie logit q = alpha + beta logit q_TD (alpha =
+#    -0,3, beta = 0,95), graine réservée 22311217 (portefeuille) et 22311218
+#    (plan) ; constat sur un jeu (statistique de Wald jointe de (alpha^,
+#    beta^) contre la loi vraie inférieure à qchisq(0,999 ; 2)), sans
+#    référence de non-régression (étape (R) de B65).
+# -----------------------------------------------------------------------------
+
+D <- as.Date
+refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
+erreur_de <- function(expr) tryCatch({ force(expr); NULL }, error = function(e) e)
+controle <- function(r, module, motif) {
+  if (is.null(r)) return("aucun refus levé")
+  if (!identical(r$module, module)) return(sprintf("module « %s » au lieu de « %s »", r$module, module))
+  if (!identical(r$motif, motif)) return(sprintf("motif « %s » au lieu de « %s »", r$motif, motif))
+  TRUE
+}
+tous <- function(...) {
+  l <- list(...)
+  for (n in names(l)) if (!isTRUE(l[[n]])) return(paste(n, ":", l[[n]]))
+  TRUE
+}
+programmation <- function(e) {
+  if (!is.null(e) && !inherits(e, "refus_tablexp") && grepl("erreur de programmation", conditionMessage(e), fixed = TRUE))
+    TRUE
+  else "pas d'erreur de programmation"
+}
+# Lien de Brass pour stats::glm (recoupement, G7) : mu = ln(1 + e^eta),
+# eta = ln(e^mu - 1), dmu/deta = expit(eta).
+LIEN_BRASS_GLM <- structure(list(linkfun = function(mu) log(expm1(mu)),
+                                 linkinv = function(eta) pmax(eta, 0) + log1p(exp(-abs(eta))),
+                                 mu.eta = function(eta) stats::plogis(eta), valideta = function(eta) TRUE,
+                                 name = "brass"), class = "link-glm")
+recoupement_glm <- function(D, E, q) {
+  g <- suppressWarnings(stats::glm(D / E ~ stats::qlogis(q), weights = E,
+                                   family = stats::quasipoisson(link = LIEN_BRASS_GLM),
+                                   control = stats::glm.control(epsilon = 1e-14, maxit = 100)))
+  list(coefficients = unname(stats::coef(g)),
+       erreur_type = unname(sqrt(diag(summary(g, dispersion = 1)$cov.scaled))),
+       covariance = summary(g, dispersion = 1)$cov.scaled[1L, 2L], deviance = stats::deviance(g),
+       attendus = unname(stats::fitted(g)) * E)
+}
+LIEN <- tablexp:::LIENS_POSITIONNEMENT$brass
+ajuster <- tablexp:::ajuster_poisson_lien
+
+# --- A. Constantes, catalogue, statuts (valeur calculée à la main) ----------------
+
+verifier("A constantes du solveur (G4, P5) : EPSILON_DEVIANCE_POSITIONNEMENT 1e-10, ITERATIONS_MAX_POSITIONNEMENT 100L, DEMI_PAS_MAX_POSITIONNEMENT 30L, TOLERANCE_RANG_POSITIONNEMENT 1e-7 ; CONSTANTES_POSITIONNEMENT les restitue dans cet ordre, origine « non tirée de la source » ; départ (alpha, beta) = (0, 1)", {
+  k <- tablexp:::CONSTANTES_POSITIONNEMENT
+  tous(valeurs = if (identical(tablexp:::EPSILON_DEVIANCE_POSITIONNEMENT, 1e-10) &&
+                     identical(tablexp:::ITERATIONS_MAX_POSITIONNEMENT, 100L) &&
+                     identical(tablexp:::DEMI_PAS_MAX_POSITIONNEMENT, 30L) &&
+                     identical(tablexp:::TOLERANCE_RANG_POSITIONNEMENT, 1e-7)) TRUE else "valeurs",
+       table = if (identical(names(k), c("constante", "valeur", "origine")) &&
+                   identical(k$constante, c("EPSILON_DEVIANCE_POSITIONNEMENT", "ITERATIONS_MAX_POSITIONNEMENT",
+                                            "DEMI_PAS_MAX_POSITIONNEMENT", "TOLERANCE_RANG_POSITIONNEMENT")) &&
+                   identical(k$valeur, c(1e-10, 100, 30, 1e-7)) && all(startsWith(k$origine, "non tirée de la source")))
+                TRUE else "CONSTANTES_POSITIONNEMENT",
+       depart = if (identical(tablexp:::DEPART_BRASS_POSITIONNEMENT, c(alpha = 0, beta = 1))) TRUE else "départ")
+})
+verifier("A REFERENCE_METHODE_POSITIONNEMENT_BRASS : note II1291-12 v1.7, SHA-256, § 3.2, p. 5/13, référence de place, marquée UTF-8 ; REFERENCE_METHODE_POSITIONNEMENT inchangée (§ 3.1, P8)", {
+  r <- tablexp:::REFERENCE_METHODE_POSITIONNEMENT_BRASS
+  grepl("II1291-12 v1.7", r, fixed = TRUE) &&
+    grepl("93537ddb13bf3c989f186b3d7676976e8759d5b6ca106910c8ab66cd0e4e6dce", r, fixed = TRUE) &&
+    grepl("§ 3.2, p. 5/13", r, fixed = TRUE) && grepl("référence de place", r, fixed = TRUE) &&
+    identical(Encoding(r), "UTF-8") && grepl("§ 3.1, p. 3/13", tablexp:::REFERENCE_METHODE_POSITIONNEMENT, fixed = TRUE)
+})
+verifier("A PARAMETRES_ETAPES$positionnement : domaine de methode « smr (méthode 1), brass (méthode 2), glm_reference (méthode 3) » (#589) ; valider_plan() admet methode = brass", {
+  p <- tablexp:::PARAMETRES_ETAPES$positionnement
+  identical(p$domaine[p$parametre == "methode"], "smr (méthode 1), brass (méthode 2), glm_reference (méthode 3)")
+})
+verifier("A refus methode_invalide (valeur hors de METHODES_POSITIONNEMENT) : message nouveau (G1), sans la mention « seule mise en oeuvre »", {
+  r <- refus_de(tablexp:::controler_parametres_positionnement("glm_poisson", "t", c(50, 60), 0.95))
+  ok <- controle(r, "positionnement", "methode_invalide")
+  if (!isTRUE(ok)) ok
+  else if (!identical(conditionMessage(r), paste("La méthode de positionnement (methode) doit être une chaîne unique, sans",
+                                                  "attribut, prise dans « smr », « brass », « glm_reference », sans défaut",
+                                                  "(E2.12).")))
+    paste("message :", conditionMessage(r))
+  else if (!is.null(refus_de(tablexp:::controler_parametres_positionnement("brass", "t", c(50, 60), 0.95)))) "brass refusé"
+  else TRUE
+})
+verifier("A adapter de lien brass : mu = ln(1 + e^eta) fini aux extrêmes (eta = -800 : 0 ; eta = 800 : 800), q = 1 - exp(-mu) = expit(eta) à 1e-15 près sur [-30, 30], dmu/deta = expit(eta) ; adapter log : mu = e^eta, q = -expm1(-e^eta)", {
+  e <- seq(-30, 30, by = 0.25)
+  lg <- tablexp:::LIENS_POSITIONNEMENT$glm_reference
+  tous(extremes = if (identical(LIEN$inverse(c(-800, 800)), c(0, 800))) TRUE else "extrêmes",
+       identite = proche(-expm1(-LIEN$inverse(e)), stats::plogis(e), 1e-15, 0),
+       probabilite = if (identical(LIEN$probabilite(e), stats::plogis(e)) && identical(LIEN$derivee(e), stats::plogis(e)))
+                       TRUE else "probabilite ou derivee",
+       log = if (identical(lg$inverse(e), exp(e)) && identical(lg$probabilite(e), -expm1(-exp(e)))) TRUE else "log")
+})
+SB <- tablexp:::selon_etat_de(tablexp:::STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE, "tete")
+verifier("A élément tete de STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE : (table, grandeur) uniques ; mention d'indépendance (intervalle) sur les deux bornes asymptotiques (M278) ; bornes exactes « sans objet » ; estimation : maximum de vraisemblance, approximation numérique ; aucune attribution d'auteur (M200) ; élément contrat sans « décès »", {
+  st <- function(t, g) SB$statut[SB$table == t & SB$grandeur == g]
+  mention <- paste("unités d'observation indépendantes ; sous l'unité contrat, les décès sont sur-dispersés et",
+                   "l'intervalle est trop étroit à attendus grands (résultat asymptotique), l'écart de couverture étant",
+                   "de sens non établi en général à petits attendus")
+  sc <- tablexp:::selon_etat_de(tablexp:::STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE, "contrat")
+  tous(uniques = if (!anyDuplicated(paste(SB$table, SB$grandeur)) && all(nzchar(SB$statut))) TRUE else "doublons",
+       bornes = if (all(endsWith(c(st("table_positionnee", "borne_inf_asymptotique"),
+                                   st("table_positionnee", "borne_sup_asymptotique")), mention))) TRUE else "mention",
+       sans_objet = if (all(startsWith(c(st("table_positionnee", "borne_inf_exacte"),
+                                         st("table_positionnee", "borne_sup_exacte")), "sans objet"))) TRUE
+                    else "sans objet",
+       estimation = if (startsWith(st("coefficients", "estimation"), "maximum de vraisemblance") &&
+                        grepl("approximation numérique", st("coefficients", "estimation"), fixed = TRUE)) TRUE
+                    else "estimation",
+       auteur = if (!any(grepl("Liddell|Garwood|Byar|Wilson|Hilferty|Brass", SB$statut))) TRUE else "attribution",
+       contrat = if (!any(grepl("décès", sc$statut, fixed = TRUE)) && identical(sc[1:2], SB[1:2])) TRUE else "contrat")
+})
+verifier("A HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE_PAR_ETAT_DE : chaque élément porte une fois la parenthèse d'unité de son etat_de (parenthese_unite_validation(), comme sous smr) et, sans elle, égale la mention validation_h0_positionnee_ajustee de l'élément de même etat_de de MENTIONS_RAPPORT_PAR_ETAT_DE (copie de R/rapport.R, G5) ; X2 et G2 asymptotiques (Q3)", {
+  j <- tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE
+  h <- tablexp:::HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE_PAR_ETAT_DE
+  all(vapply(tablexp:::ETATS_DE_MENTION, function(e) {
+    x <- tablexp:::selon_etat_de(h, e)
+    par <- paste0(" ", tablexp:::parenthese_unite_validation(e))
+    lengths(regmatches(x, gregexpr(par, x, fixed = TRUE))) == 1L &&
+      identical(sub(par, "", x, fixed = TRUE),
+                unname(tablexp:::selon_etat_de(j, e)[["validation_h0_positionnee_ajustee"]]))
+  }, NA)) &&
+    grepl("X2 et G2 : loi du khi-deux à n - p S degrés de liberté, asymptotique", tablexp:::selon_etat_de(h, "tete"),
+          fixed = TRUE)
+})
+verifier("A statuts de validation sous brass (Q3, Q2, m2) : p asymptotiques de X2 et G2 au statut asymptotique (khi-deux à n - p S), avec la mention d'indépendance des tests ; SMR : identité exacte O - A = somme (D - A)(1 - q^/mu^) ; segments saturés contraint_par_positionnement dans les statuts smr/* et sous_groupes/*", {
+  b <- tablexp:::statuts_validation("positionnee", "tete", "brass")
+  st <- function(s_, g) b$statut[b$statistique == s_ & b$grandeur == g]
+  m <- tablexp:::mention_independance("tests", etat_de = "tete")
+  sat <- "sauf segments saturés, n_s = p : D_c = A_c dans chaque cellule, à la convergence près, état contraint_par_positionnement"
+  tous(p = if (all(vapply(c("khi2_pearson", "deviance"), function(s_)
+                 startsWith(st(s_, "p_asymptotique"), "asymptotique : loi du khi-deux à n - p S degrés de liberté") &&
+                   endsWith(st(s_, "p_asymptotique"), m), NA))) TRUE else "p asymptotiques",
+       smr = if (grepl("O - A = somme sur C+ de (D_c - A_c)(1 - q^_c / mu^_c)", st("smr", "ecart"), fixed = TRUE)) TRUE
+             else "identité",
+       sature = if (grepl(sat, st("smr", "p_centrale"), fixed = TRUE) && grepl(sat, st("sous_groupes", "smr"), fixed = TRUE) &&
+                    grepl(sat, st("sous_groupes", "p_valeurs"), fixed = TRUE)) TRUE else "segments saturés")
+})
+verifier("A statuts_validation() sous positionnee : brass -> élément de STATUTS_VALIDATION_POSITIONNEE_BRASS_PAR_ETAT_DE, mêmes (statistique, grandeur, sous_h0) que la relation independante ; methode_positionnement absent, NULL sous positionnee, non NULL hors positionnee, hors de METHODES_POSITIONNEMENT -> erreur de programmation", {
+  sv <- tablexp:::statuts_validation
+  b <- sv("positionnee", "tete", "brass")
+  a <- sv("independante", "tete", NULL)
+  tous(brass = if (identical(b, tablexp:::selon_etat_de(tablexp:::STATUTS_VALIDATION_POSITIONNEE_BRASS_PAR_ETAT_DE, "tete")))
+                 TRUE else "brass",
+       lignes = if (identical(a[c("statistique", "grandeur", "sous_h0")], b[c("statistique", "grandeur", "sous_h0")])) TRUE
+                else "lignes",
+       absent = programmation(erreur_de(sv("positionnee", "tete"))),
+       nul = programmation(erreur_de(sv("positionnee", "tete", NULL))),
+       hors = programmation(erreur_de(sv("independante", "tete", "smr"))),
+       inconnue = programmation(erreur_de(sv("positionnee", "tete", "glm_poisson"))))
+})
+
+# --- B. Socle ajuster_poisson_lien() (témoins exacts, critère 2) --------------------
+# Jeu S, écrit à la main : âges 50 à 59, E^c, D, q~ = expit(-9 + 0,09 x).
+
+S <- data.frame(age = 50:59, E = c(800, 900, 1000, 1100, 1200, 1150, 1050, 950, 850, 750),
+                D = c(5, 7, 6, 10, 12, 14, 13, 16, 15, 17))
+S$q <- stats::plogis(-9 + 0.09 * S$age)
+XS <- cbind(1, stats::qlogis(S$q))
+FS <- ajuster(XS, S$E, S$D, LIEN, c(0, 1))
+verifier("B socle, jeu S : convergence, aucun motif, itérations au plus 100, demi-pas restitués (integer)", {
+  identical(FS$convergence, TRUE) && is.na(FS$motif) && is.integer(FS$iterations) && FS$iterations <= 100L &&
+    is.integer(FS$demi_pas)
+})
+verifier("B témoin exact : score nul à l'optimum (|X'(D - m) (dmu/deta) / mu| <= 1e-8 somme D, critère d'arrêt 1e-10 en déviance relative)", {
+  s <- FS$score
+  d1 <- LIEN$derivee(FS$eta)
+  s2 <- drop(crossprod(XS, (S$D - FS$attendus) * d1 / FS$mu))
+  tous(score = if (all(abs(s) <= 1e-8 * sum(S$D))) TRUE else paste("score", paste(s, collapse = " ")),
+       recalcul = proche(s, s2, 0, 0))
+})
+verifier("B témoin exact : second départ (alpha, beta) = (-1, 0,5) -> mêmes estimations à 1e-8 près en relatif", {
+  f2 <- ajuster(XS, S$E, S$D, LIEN, c(-1, 0.5))
+  isTRUE(f2$convergence) && isTRUE(proche(f2$coefficients, FS$coefficients, 1e-8, 0))
+})
+verifier("B témoin exact : départ à l'optimum -> convergence en une itération, mêmes estimations à 1e-10 près en relatif (un pas de Fisher de plus que le premier ajustement ; écart mesuré 2,2e-12)", {
+  f3 <- ajuster(XS, S$E, S$D, LIEN, FS$coefficients)
+  isTRUE(f3$convergence) && identical(f3$iterations, 1L) && isTRUE(proche(f3$coefficients, FS$coefficients, 1e-10, 0))
+})
+verifier("B témoin des demi-pas (vraie hausse) : départ (5, 3) -> le premier pas complet, recalculé ici par qr.coef(), fait croître la déviance d'au moins EPSILON_DEVIANCE_POSITIONNEMENT (|dev_n| + 0,1) (hausse relative mesurée 0,9976) ; demi-pas effectués : 8 itérations, 2 demi-pas (valeurs mesurées ; sans aucun demi-pas : 11 itérations), convergence, mêmes estimations qu'au départ (0, 1) à 1e-10 près en relatif", {
+  b <- c(5, 3)
+  eta <- drop(XS %*% b); mu <- LIEN$inverse(eta); d1 <- LIEN$derivee(eta)
+  w <- S$E * d1^2 / mu; z <- eta + (S$D / S$E - mu) / d1
+  n <- as.numeric(qr.coef(qr(sqrt(w) * XS, tol = tablexp:::TOLERANCE_RANG_POSITIONNEMENT), sqrt(w) * z))
+  dv <- function(m) 2 * sum(S$D * log(S$D / m) - (S$D - m))
+  d0 <- dv(S$E * mu); dn <- dv(S$E * LIEN$inverse(drop(XS %*% n)))
+  f <- ajuster(XS, S$E, S$D, LIEN, b)
+  tous(hausse = if (is.finite(dn) && dn - d0 >= tablexp:::EPSILON_DEVIANCE_POSITIONNEMENT * (abs(dn) + 0.1)) TRUE
+                else paste("hausse", dn - d0),
+       conv = if (isTRUE(f$convergence)) TRUE else paste("motif", f$motif),
+       compte = if (identical(f$iterations, 8L) && identical(f$demi_pas, 2L)) TRUE
+                else paste("itérations", f$iterations, "demi_pas", f$demi_pas),
+       coef = proche(f$coefficients, FS$coefficients, 1e-10, 0))
+})
+# Règle des demi-pas (P0 de B65, #588) : le pas n'est divisé que si la
+# déviance n'est pas finie ou croît d'au moins EPSILON_DEVIANCE_POSITIONNEMENT
+# en relatif ; une hausse d'arrondi près de l'optimum ne coupe plus le pas.
+# Valeurs sous l'ancienne règle (dev_n > dev), mesurées : ordre ci-dessous,
+# 4 itérations, 30 demi-pas, écart 9,67e-9 ; 44 permutations sur 110 avec
+# demi-pas ; plan saturé, 12 demi-pas (de même sans le terme + 0,1).
+verifier("B règle des demi-pas, bruit d'arrondi : jeu S dans l'ordre (2, 4, 6, 8, 10, 1, 3, 5, 7, 9), départ (0, 1) -> aucun demi-pas, 5 itérations, mêmes estimations qu'en ordre naturel à 1e-13 près en relatif (valeurs mesurées)", {
+  o <- c(2, 4, 6, 8, 10, 1, 3, 5, 7, 9)
+  f <- ajuster(XS[o, ], S$E[o], S$D[o], LIEN, c(0, 1))
+  tous(conv = if (isTRUE(f$convergence)) TRUE else paste("motif", f$motif),
+       compte = if (identical(f$demi_pas, 0L) && identical(f$iterations, 5L)) TRUE
+                else paste("itérations", f$iterations, "demi_pas", f$demi_pas),
+       coef = proche(f$coefficients, FS$coefficients, 1e-13, 0))
+})
+verifier("B règle des demi-pas, invariance par permutation : 110 permutations déterministes order((k (1:10) + j) mod 11), k = 1..10, j = 0..10, départ (0, 1) -> aucun demi-pas, mêmes estimations qu'en ordre naturel à 1e-13 près en relatif", {
+  r <- NULL
+  for (k in 1:10) for (j in 0:10) {
+    o <- order((k * (1:10) + j) %% 11)
+    f <- ajuster(XS[o, ], S$E[o], S$D[o], LIEN, c(0, 1))
+    if (!isTRUE(f$convergence) || !identical(f$demi_pas, 0L) || !isTRUE(proche(f$coefficients, FS$coefficients, 1e-13, 0)))
+      r <- c(r, sprintf("(k %d, j %d) demi_pas %s", k, j, f$demi_pas))
+  }
+  if (is.null(r)) TRUE else paste(length(r), "permutation(s) :", paste(head(r, 5L), collapse = " ; "))
+})
+verifier("B règle des demi-pas, terme + 0,1 de la mesure relative : plan saturé (cellules 3 et 8 de S, D = (2, 5)), départ (0, 1), déviance tendant vers 0 -> aucun demi-pas, attendus = D à 1e-12 près en relatif", {
+  i <- c(3L, 8L)
+  f <- ajuster(XS[i, ], S$E[i], c(2, 5), LIEN, c(0, 1))
+  tous(conv = if (isTRUE(f$convergence)) TRUE else paste("motif", f$motif),
+       demi = if (identical(f$demi_pas, 0L)) TRUE else paste("demi_pas", f$demi_pas),
+       attendus = proche(f$attendus, c(2, 5), 1e-12, 0))
+})
+# Lien de Brass substitué : exact au premier appel (déviance de départ),
+# force multipliée par k ensuite (tout pas candidat fait croître la
+# déviance) : les demi-pas s'épuisent ; règle de l'outil (avis
+# d'actuary-approfondi, Q4).
+lien_bruite <- function(k) {
+  n <- 0L
+  list(inverse = function(eta) { n <<- n + 1L; m <- LIEN$inverse(eta); if (n == 1L) m else m * k },
+       derivee = LIEN$derivee, probabilite = LIEN$probabilite)
+}
+verifier("B règle d'acceptation (Q4) : demi-pas épuisés depuis l'optimum (lien substitué, k = 1,01) -> décrément de Newton du pas complet sous EPSILON_DEVIANCE_POSITIONNEMENT |dev| + epsilon machine somme D : convergence numérique au dernier itéré (estimations identical() au départ), 0 itération, 30 demi-pas ; depuis (0, 1) (k = 1000) -> décrément au-dessus : non-convergence, motif demi_pas, 30 demi-pas", {
+  a <- ajuster(XS, S$E, S$D, lien_bruite(1.01), FS$coefficients)
+  r <- ajuster(XS, S$E, S$D, lien_bruite(1000), c(0, 1))
+  tous(accepte = if (isTRUE(a$convergence) && identical(a$coefficients, FS$coefficients) && identical(a$iterations, 0L) &&
+                     identical(a$demi_pas, 30L)) TRUE else paste("acceptation :", a$convergence, a$iterations, a$demi_pas),
+       refuse = if (identical(r$convergence, FALSE) && identical(r$motif, "demi_pas") && identical(r$demi_pas, 30L)) TRUE
+                else paste("refus :", r$convergence, r$motif, r$demi_pas))
+})
+# Échelle du seuil de la règle d'acceptation (n2 de l'audit) : départ
+# beta^ + (0, t), même lien substitué (k = 1,01) ; décrément de Newton
+# recalculé ici par le pas de Fisher d = I^-1 U (même pas, en arithmétique
+# exacte, que celui du socle par QR) et rapporté au seuil
+# EPSILON_DEVIANCE_POSITIONNEMENT |dev| + epsilon machine somme D : rapport
+# 0,80 à t = 2e-7 (acceptation), 1,80 à t = 3e-7 (refus) (valeurs mesurées).
+rapport_seuil <- function(b) {
+  eta <- drop(XS %*% b); mu <- LIEN$inverse(eta); d1 <- LIEN$derivee(eta); m <- S$E * mu
+  w <- S$E * d1^2 / mu; I <- crossprod(XS, w * XS); U <- crossprod(XS, (S$D - m) * d1 / mu)
+  d <- solve(I, U)
+  t_ <- S$D * log(S$D / m); t_[S$D == 0] <- 0
+  sum(d * (I %*% d)) / (tablexp:::EPSILON_DEVIANCE_POSITIONNEMENT * abs(2 * sum(t_ - (S$D - m))) +
+                          .Machine$double.eps * sum(S$D))
+}
+verifier("B échelle du seuil de la règle d'acceptation (n2) : demi-pas épuisés, décrément de Newton à 0,8 fois le seuil (départ beta^ + (0 ; 2e-7)) -> convergence numérique au départ ; à 1,8 fois le seuil (départ beta^ + (0 ; 3e-7)) -> non-convergence, motif demi_pas", {
+  b1 <- FS$coefficients + c(0, 2e-7); b2 <- FS$coefficients + c(0, 3e-7)
+  r1 <- rapport_seuil(b1); r2 <- rapport_seuil(b2)
+  a <- ajuster(XS, S$E, S$D, lien_bruite(1.01), b1)
+  r <- ajuster(XS, S$E, S$D, lien_bruite(1.01), b2)
+  tous(rapports = if (r1 > 0.5 && r1 < 1 && r2 > 1 && r2 < 2) TRUE else paste("rapports", signif(r1, 4), signif(r2, 4)),
+       sous = if (isTRUE(a$convergence) && identical(a$coefficients, b1) && identical(a$demi_pas, 30L)) TRUE
+              else paste("sous le seuil :", a$convergence, a$motif),
+       dessus = if (identical(r$convergence, FALSE) && identical(r$motif, "demi_pas") && identical(r$demi_pas, 30L)) TRUE
+                else paste("au-dessus du seuil :", r$convergence, r$motif))
+})
+# Arrêt après un pas raccourci (#588, règle R2a d'actuary-approfondi ;
+# règle du lissage wh_poisson, arret_pirls()) : une variation relative sous
+# EPSILON_DEVIANCE_POSITIONNEMENT après des demi-pas n'arrête que si le
+# décrément de Newton du pas complet depuis l'itéré passe le seuil de la
+# règle d'épuisement. Distance à l'optimum mesurée par sqrt(U' I^-1 U)
+# (score U, information de Fisher I au point rendu).
+distance_optimum <- function(X, E, D, b) {
+  eta <- drop(X %*% b); mu <- LIEN$inverse(eta); d1 <- LIEN$derivee(eta); m <- E * mu
+  I <- crossprod(X, (E * d1^2 / mu) * X); U <- crossprod(X, (D - m) * d1 / mu)
+  sqrt(sum(U * solve(I, U)))
+}
+verifier("B arrêt après un pas raccourci, jeu pathologique (9 cellules, une à D = 1e7 pour E^c = 41,4) : pas raccourci à variation relative sous le seuil mais décrément de Newton au-dessus -> l'algorithme poursuit : non-convergence, motif plafond (avant la règle : convergence déclarée en 2 itérations, 31 demi-pas, sqrt(U' I^-1 U) = 2357 ; valeurs mesurées)", local({
+  q <- c(0.00724883, 0.0564605, 0.0448034, 0.00850552, 0.337538, 0.417143, 0.382522, 0.0442576, 0.159014)
+  E <- c(927.618, 30757.3, 886.073, 0.00273973, 14558.4, 11063.9, 41.4157, 0.0682414, 67781.7)
+  D <- c(4, 1317, 0, 0, 3521, 34192, 1e7, 0, 32)
+  f <- ajuster(cbind(1, stats::qlogis(q)), E, D, LIEN, c(0, 1))
+  if (identical(f$convergence, FALSE) && identical(f$motif, "plafond")) TRUE
+  else paste("convergence", f$convergence, "motif", f$motif, "itérations", f$iterations, "demi_pas", f$demi_pas)
+}))
+verifier("B arrêt après un pas raccourci, bruit d'arrondi près de l'optimum (60 cellules, E^c ~ 1e8, somme D = 2,7e8) : demi-pas effectués, décrément sous le seuil -> convergence, sqrt(U' I^-1 U) <= 1e-5 au point rendu (mesuré 4,6e-7 ; 5 itérations, 14 demi-pas, compteurs non contrôlés)", local({
+  a <- 30:89
+  qr_ <- stats::plogis(-9 + 0.09 * a)
+  qt <- stats::plogis(-0.3 + 1.05 * stats::qlogis(qr_))
+  E <- 1e8 * (1 + 0.5 * sin(a))
+  m <- -E * log1p(-qt)
+  D <- round(m + sqrt(m) * sin(7 * a))
+  X <- cbind(1, stats::qlogis(qr_))
+  f <- ajuster(X, E, D, LIEN, c(0, 1))
+  if (!isTRUE(f$convergence)) paste("motif", f$motif)
+  else {
+    r <- distance_optimum(X, E, D, f$coefficients)
+    tous(demi = if (f$demi_pas > 0L) TRUE else "aucun demi-pas : le cas ne teste plus la règle",
+         optimum = if (is.finite(r) && r <= 1e-5) TRUE else paste("sqrt(U' I^-1 U)", signif(r, 4)))
+  }
+}))
+verifier("B témoin exact : lien log sur une constante -> e^beta^ = somme D / somme E^c (forme close) à 1e-12 près ; information somme m^ ; covariance 1 / somme D", {
+  f <- ajuster(matrix(1, nrow(S), 1L), S$E, S$D, tablexp:::LIENS_POSITIONNEMENT$glm_reference, 0)
+  tous(conv = isTRUE(f$convergence),
+       mu = proche(exp(f$coefficients), sum(S$D) / sum(S$E), 1e-12, 0),
+       info = proche(f$information[1L, 1L], sum(S$D), 1e-10, 0),
+       cov = proche(f$covariance[1L, 1L], 1 / sum(S$D), 1e-10, 0))
+})
+verifier("B témoin : déviance de départ non finie (eta = -1000 : m = 0 où D > 0) -> non-convergence, motif demi_pas, aucune estimation", {
+  f <- ajuster(XS, S$E, S$D, LIEN, c(-1000, 0))
+  identical(f$convergence, FALSE) && identical(f$motif, "demi_pas") && is.null(f$coefficients)
+})
+verifier("B socle : entrées hors domaine (exposition nulle, décès non entier, départ de mauvaise longueur, X entier) -> erreur de programmation", tous(
+  e = programmation(erreur_de(ajuster(XS, replace(S$E, 1L, 0), S$D, LIEN, c(0, 1)))),
+  d = programmation(erreur_de(ajuster(XS, S$E, replace(S$D, 1L, 1.5), LIEN, c(0, 1)))),
+  p = programmation(erreur_de(ajuster(XS, S$E, S$D, LIEN, 0))),
+  x = programmation(erreur_de(ajuster(matrix(1L, nrow(S), 2L), S$E, S$D, LIEN, c(0, 1))))))
+verifier("B recoupement par stats::glm (critère 3 amendé, G7) : réponse D / E^c, poids E^c, quasipoisson au lien de Brass -> estimations à 1e-8, erreurs types (dispersion = 1) et covariance à 1e-6, déviance à 1e-10, attendus à 1e-8 près", {
+  g <- recoupement_glm(S$D, S$E, S$q)
+  tous(coef = proche(FS$coefficients, g$coefficients, 1e-8, 0),
+       se = proche(sqrt(diag(FS$covariance)), g$erreur_type, 1e-6, 0),
+       cov = proche(FS$covariance[1L, 2L], g$covariance, 1e-6, 0),
+       dev = proche(FS$deviance, g$deviance, 1e-10, 0),
+       m = proche(FS$attendus, g$attendus, 1e-8, 0))
+})
+
+# --- C. Étape positionnement, méthode brass (appel direct) -------------------------
+
+EXPO_S <- data.frame(age = S$age, exposition_jours = 0, exposition_centrale = S$E, evenements = as.integer(S$D),
+                     sorties_concurrentes = 0L)
+T_S <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = stats::plogis(-9 + 0.09 * (40:70))),
+                       "S", "importee", "test")
+pb <- function(expo = EXPO_S, table = T_S, plage = c(50, 59), segmentation = character(0), par_annee = FALSE, ...) {
+  a <- list(exposition = expo, segmentation = segmentation, par_annee = par_annee, convention = "dernier_anniversaire",
+            table = table, table_reference = "t", methode = "brass", plage_ages = plage, niveau = 0.95,
+            etat_de = "tete")
+  m <- list(...)
+  a[names(m)] <- m
+  do.call(tablexp:::calculer_positionnement, a)
+}
+RS <- pb()
+verifier("C forme de l'objet (G2) : resultat (cellules, coefficients, covariance, ajustement, table_positionnee), sans smr ; parametres (… , parametres_estimes 2L, statuts, reference_methode, constantes, depart)", {
+  p <- RS$parametres
+  tous(resultat = if (identical(names(RS$resultat), c("cellules", "coefficients", "covariance", "ajustement",
+                                                    "table_positionnee"))) TRUE else paste(names(RS$resultat), collapse = " "),
+       parametres = if (identical(names(p), c("methode", "table_reference", "table_nom", "plage_ages", "niveau",
+                                              "convention", "appariement_sexe", "parametres_estimes", "statuts",
+                                              "reference_methode", "constantes", "depart"))) TRUE else "noms",
+       valeurs = if (identical(p$methode, "brass") && identical(p$parametres_estimes, 2L) && identical(p$statuts, SB) &&
+                     identical(p$reference_methode, tablexp:::REFERENCE_METHODE_POSITIONNEMENT_BRASS) &&
+                     identical(p$constantes, tablexp:::CONSTANTES_POSITIONNEMENT) &&
+                     identical(p$depart, c(alpha = 0, beta = 1))) TRUE else "valeurs")
+})
+verifier("C coefficients, covariance, ajustement égaux au socle sur les cellules retenues (identité exacte) ; colonnes dans l'ordre de G2 ; ddl = n - 2 integer, dispersion X2 / ddl, état produite", {
+  co <- RS$resultat$coefficients; cv <- RS$resultat$covariance; aj <- RS$resultat$ajustement
+  tous(colonnes = if (identical(names(co), c("parametre", "estimation", "erreur_type")) &&
+                      identical(names(cv), c("parametre_1", "parametre_2", "covariance", "correlation")) &&
+                      identical(names(aj), c("cellules_retenues", "observes", "attendus", "log_vraisemblance", "deviance",
+                                             "khi2_pearson", "ddl", "dispersion", "iterations", "demi_pas", "etat")))
+                   TRUE else "colonnes",
+       coef = if (identical(co$parametre, c("alpha", "beta")) && identical(co$estimation, FS$coefficients) &&
+                  identical(co$erreur_type, sqrt(diag(FS$covariance)))) TRUE else "coefficients",
+       cov = if (identical(cv$covariance, FS$covariance[1L, 2L]) &&
+                 identical(cv$correlation, FS$covariance[1L, 2L] / sqrt(FS$covariance[1L, 1L] * FS$covariance[2L, 2L])))
+               TRUE else "covariance",
+       aj = if (identical(aj$cellules_retenues, 10L) && identical(aj$observes, as.integer(sum(S$D))) &&
+                identical(aj$attendus, sum(FS$attendus)) && identical(aj$deviance, FS$deviance) &&
+                identical(aj$log_vraisemblance, FS$log_vraisemblance) && identical(aj$khi2_pearson, FS$khi2_pearson) &&
+                identical(aj$ddl, 8L) && identical(aj$dispersion, FS$khi2_pearson / 8) &&
+                identical(aj$iterations, FS$iterations) && identical(aj$etat, "produite")) TRUE else "ajustement")
+})
+verifier("C table positionnée (F4) : mêmes colonnes que sous smr ; qx = expit(alpha^ + beta^ logit q~) à 1e-15 près ; bornes exactes NA_real_ ; bornes asymptotiques = expit(eta^ -+ z se), se^2 = x'Vx, à 1e-14 près ; ordre borne_inf < qx < borne_sup ; état produite (jamais NA)", {
+  tp <- RS$resultat$table_positionnee
+  a <- FS$coefficients
+  l <- stats::qlogis(tp$qx_reference)
+  eta <- a[1L] + a[2L] * l
+  vc <- FS$covariance
+  se <- sqrt(vc[1L, 1L] + 2 * l * vc[1L, 2L] + l^2 * vc[2L, 2L])
+  z <- stats::qnorm(0.975)
+  tous(colonnes = if (identical(names(tp), c("age", "qx_reference", "qx", "borne_inf_exacte", "borne_sup_exacte",
+                                             "borne_inf_asymptotique", "borne_sup_asymptotique", "etat"))) TRUE
+                  else "colonnes",
+       qx = proche(tp$qx, stats::plogis(eta), 1e-15, 0),
+       exactes = if (identical(tp$borne_inf_exacte, rep(NA_real_, 10L)) && identical(tp$borne_sup_exacte, rep(NA_real_, 10L)))
+                   TRUE else "bornes exactes",
+       inf = proche(tp$borne_inf_asymptotique, stats::plogis(eta - z * se), 1e-14, 0),
+       sup = proche(tp$borne_sup_asymptotique, stats::plogis(eta + z * se), 1e-14, 0),
+       ordre = if (all(tp$borne_inf_asymptotique < tp$qx & tp$qx < tp$borne_sup_asymptotique)) TRUE else "ordre",
+       etat = if (identical(tp$etat, rep("produite", 10L))) TRUE else paste(tp$etat, collapse = " "))
+})
+verifier("C cellules (G3) : taux_positionne = ln(1 + e^eta^) et attendus_positionnes = E^c taux_positionne sur les cellules retenues (identité avec le socle) ; somme des attendus positionnés = ajustement$attendus", {
+  ce <- RS$resultat$cellules
+  tous(taux = if (identical(ce$taux_positionne, FS$mu)) TRUE else "taux",
+       attendus = if (identical(ce$attendus_positionnes, FS$attendus)) TRUE else "attendus",
+       somme = if (identical(sum(ce$attendus_positionnes), RS$resultat$ajustement$attendus)) TRUE else "somme")
+})
+verifier("C statuts : une ligne par colonne double de coefficients, covariance et table_positionnee, par colonne d'ajustement hors cellules_retenues et etat, et pour taux_positionne et attendus_positionnes de cellules, dans l'ordre", {
+  doubles <- function(t) names(t)[vapply(t, is.double, NA) | names(t) == "observes"]
+  g <- function(t) SB$grandeur[SB$table == t]
+  r <- RS$resultat
+  tous(coefficients = if (identical(g("coefficients"), doubles(r$coefficients))) TRUE else "coefficients",
+       covariance = if (identical(g("covariance"), doubles(r$covariance))) TRUE else "covariance",
+       ajustement = if (identical(g("ajustement"), setdiff(names(r$ajustement), c("cellules_retenues", "etat")))) TRUE
+                    else paste(g("ajustement"), collapse = " "),
+       table = if (identical(g("table_positionnee"), doubles(r$table_positionnee))) TRUE else "table_positionnee",
+       cellules = if (identical(g("cellules"), c("taux_positionne", "attendus_positionnes"))) TRUE else "cellules")
+})
+verifier("C témoin exact : par_annee empilé ≡ agrégé (exposition et décès répartis sur deux années) -> mêmes estimations, mêmes qx, à 1e-12 près en relatif (maximiseurs égaux en arithmétique exacte, deux ajustements arrêtés chacun à 1e-10 en déviance relative ; écart mesuré 2e-15 sous la règle des demi-pas de #588, 1e-8 avant) ; déviance de l'empilé au moins celle de l'agrégé", {
+  e2 <- rbind(transform(EXPO_S, annee = 2020L, exposition_centrale = 0.4 * S$E, evenements = as.integer(S$D %/% 2)),
+              transform(EXPO_S, annee = 2021L, exposition_centrale = 0.6 * S$E,
+                        evenements = as.integer(S$D - S$D %/% 2)))
+  r2 <- pb(expo = e2, par_annee = TRUE)
+  tous(coef = proche(r2$resultat$coefficients$estimation, RS$resultat$coefficients$estimation, 1e-12, 0),
+       qx = proche(r2$resultat$table_positionnee$qx, RS$resultat$table_positionnee$qx, 1e-12, 0),
+       lignes = if (nrow(r2$resultat$table_positionnee) == 10L && nrow(r2$resultat$cellules) == 20L) TRUE else "lignes",
+       deviance = if (r2$resultat$ajustement$deviance >= RS$resultat$ajustement$deviance) TRUE else "déviance")
+})
+verifier("C reproductibilité : deux exécutions identical()", identical(pb(), RS))
+verifier("C segmentation par sexe, table ensemble : un ajustement par segment, égal à l'ajustement du segment seul (identité exacte)", {
+  e <- rbind(transform(EXPO_S, sexe = "F"), transform(EXPO_S, sexe = "H", evenements = EXPO_S$evenements + 2L))
+  r <- pb(expo = e, segmentation = "sexe")
+  rh <- pb(expo = transform(EXPO_S, evenements = EXPO_S$evenements + 2L))
+  tous(segments = if (identical(r$resultat$ajustement$sexe, c("F", "H")) &&
+                      identical(r$resultat$coefficients$sexe, c("F", "F", "H", "H"))) TRUE else "segments",
+       f = if (identical(r$resultat$coefficients$estimation[1:2], RS$resultat$coefficients$estimation)) TRUE else "F",
+       h = if (identical(r$resultat$coefficients$estimation[3:4], rh$resultat$coefficients$estimation)) TRUE else "H")
+})
+verifier("C piège de G2 : q~ voisin de 1 à un âge non exposé (1 - 1e-15) -> qx, bornes asymptotiques arrondies à 1, état qx_arrondi_un (bornes exactes NA comptées par na.rm), avertissement qx_arrondi_un citant eta^", {
+  t_ <- table_reference(data.frame(age = 40:70, sexe = "ensemble",
+                                   qx = c(rep(0.005, 10), 0.01, 0.02, 0.04, 1 - 1e-15, rep(0.5, 17))), "A", "importee", "test")
+  e <- data.frame(age = 50:52, exposition_jours = 0, exposition_centrale = 1000, evenements = c(5L, 25L, 90L),
+                  sorties_concurrentes = 0L)
+  r <- pb(expo = e, table = t_, plage = c(50, 53))
+  tp <- r$resultat$table_positionnee
+  a <- r$avertissements
+  tous(etat = if (identical(tp$etat, c("produite", "produite", "produite", "qx_arrondi_un"))) TRUE else paste(tp$etat, collapse = " "),
+       un = if (identical(c(tp$qx[4L], tp$borne_inf_asymptotique[4L], tp$borne_sup_asymptotique[4L]), c(1, 1, 1))) TRUE
+            else "valeurs",
+       avert = if (identical(a$code, "qx_arrondi_un") &&
+                   startsWith(a$message, "Positionnement (méthode brass) : 1 ligne(s) de la table positionnée où une") &&
+                   grepl("âge 53, eta^ = ", a$message, fixed = TRUE) &&
+                   grepl("« qx », « borne_inf_asymptotique », « borne_sup_asymptotique »", a$message, fixed = TRUE))
+                 TRUE else "avertissement")
+})
+
+verifier("C état qx_arrondi_zero (m1, décision d'actuary-approfondi) : q~ = e^-369 à un âge non exposé -> eta^ < -709,78 : qx et borne inférieure asymptotique arrondies à 0, état qx_arrondi_zero, avertissement de même code citant eta^ ; la force taux_positionne de la cellule reste sous-normale positive", {
+  t_ <- table_reference(data.frame(age = 40:70, sexe = "ensemble",
+                                   qx = c(rep(0.005, 10), 0.01, 0.02, 0.04, exp(-369), rep(0.5, 17))), "Z", "importee", "test")
+  e <- data.frame(age = 50:52, exposition_jours = 0, exposition_centrale = 1000, evenements = c(5L, 25L, 90L),
+                  sorties_concurrentes = 0L)
+  r <- pb(expo = e, table = t_, plage = c(50, 53))
+  tp <- r$resultat$table_positionnee
+  ce <- r$resultat$cellules
+  a <- r$avertissements
+  tous(etat = if (identical(tp$etat, c("produite", "produite", "produite", "qx_arrondi_zero"))) TRUE
+              else paste(tp$etat, collapse = " "),
+       zero = if (identical(tp$qx[4L], 0) && identical(tp$borne_inf_asymptotique[4L], 0)) TRUE else "valeurs",
+       sous_normale = if (ce$taux_positionne[4L] > 0 && ce$taux_positionne[4L] < .Machine$double.xmin) TRUE
+                      else paste("taux", ce$taux_positionne[4L]),
+       avert = if (identical(a$code, "qx_arrondi_zero") &&
+                   startsWith(a$message, "Positionnement (méthode brass) : 1 ligne(s) de la table positionnée où 0 < q~ < 1") &&
+                   grepl("âge 53, eta^ = -", a$message, fixed = TRUE) &&
+                   grepl("valeur(s) égale(s) à 0 : « qx », « borne_inf_asymptotique »", a$message, fixed = TRUE))
+                 TRUE else paste(a$code, collapse = " "))
+})
+verifier("C priorité de qx_arrondi_un et qx publié à 0 (n1 de l'audit) : jeu de 3 cellules (E^c = 100 ; D = 0, 1, 3) et q~ = e^-369 non exposé -> eta^ = -786,48 environ, qx = 0, borne inférieure 0, borne supérieure 1 : état qx_arrondi_un, et l'avertissement qx_arrondi_un cite aussi les colonnes égales à 0 ; aucun avertissement qx_arrondi_zero", {
+  t_ <- table_reference(data.frame(age = 40:70, sexe = "ensemble",
+                                   qx = c(rep(0.005, 10), 0.01, 0.02, 0.04, exp(-369), rep(0.5, 17))), "Z", "importee", "test")
+  e <- data.frame(age = 50:52, exposition_jours = 0, exposition_centrale = 100, evenements = c(0L, 1L, 3L),
+                  sorties_concurrentes = 0L)
+  r <- pb(expo = e, table = t_, plage = c(50, 53))
+  tp <- r$resultat$table_positionnee
+  a <- r$avertissements
+  tous(ligne = if (identical(tp$etat[4L], "qx_arrondi_un") && identical(tp$qx[4L], 0) &&
+                   identical(tp$borne_inf_asymptotique[4L], 0) && identical(tp$borne_sup_asymptotique[4L], 1)) TRUE
+               else paste(tp$etat[4L], tp$qx[4L]),
+       avert = if (identical(a$code, "qx_arrondi_un") &&
+                   grepl("valeur(s) égale(s) à 1 : « borne_sup_asymptotique » ; valeur(s) égale(s) à 0 : « qx », « borne_inf_asymptotique »",
+                         a$message, fixed = TRUE)) TRUE else paste(a$code, collapse = " "))
+})
+verifier("C constantes restituées marquées UTF-8 (texte_moteur(), comme le lissage) : parametres$constantes égal à texte_moteur(CONSTANTES_POSITIONNEMENT), origines non ASCII de codage UTF-8", {
+  k <- RS$parametres$constantes
+  na <- grepl("[^\001-\177]", k$origine, useBytes = TRUE)
+  identical(k, tablexp:::texte_moteur(tablexp:::CONSTANTES_POSITIONNEMENT)) && any(na) && all(Encoding(k$origine[na]) == "UTF-8")
+})
+
+# --- D. Refus de l'étape sous brass (valeur calculée à la main) ---------------------
+
+verifier("D table constante sur la plage -> positionnement_non_identifiable (rang 1), segment cité", {
+  t_ <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = 0.01), "K", "importee", "test")
+  r <- refus_de(pb(table = t_))
+  ok <- controle(r, "positionnement", "positionnement_non_identifiable")
+  if (!isTRUE(ok)) ok else if (!grepl("sans segmentation (A = ", conditionMessage(r), fixed = TRUE)) "segment" else TRUE
+})
+verifier("D décès dans une seule cellule -> positionnement_existence_non_etablie", {
+  e <- EXPO_S; e$evenements <- c(rep(0L, 9L), 17L)
+  controle(refus_de(pb(expo = e)), "positionnement", "positionnement_existence_non_etablie")
+})
+verifier("D q~ = 0 à un âge de la plage (cellule exposée) -> taux_table_hors_domaine, âge cité ; q~ = 1 à un âge non exposé -> taux_table_hors_domaine ; q~ = 1 à un âge exposé -> taux_table_egal_un (ordre inchangé)", {
+  q0 <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = replace(T_S$qx, 13L, 0)), "Z", "importee", "test")
+  # Âge 60 (ligne 21) hors de l'exposition (âges 50 à 59), dans la plage 50 à
+  # 60 ; âge 59 (ligne 20) exposé.
+  q1 <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = replace(T_S$qx, 21L, 1)), "U", "importee", "test")
+  r0 <- refus_de(pb(table = q0))
+  r1 <- refus_de(pb(table = q1, plage = c(50, 60)))
+  q1e <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = replace(T_S$qx, 20L, 1)), "V", "importee", "test")
+  tous(zero = controle(r0, "positionnement", "taux_table_hors_domaine"),
+       age = if (!is.null(r0) && grepl("(âge(s) « 52 »)", conditionMessage(r0), fixed = TRUE) &&
+                 identical(r0$details$ages, 52L)) TRUE else "âge",
+       un = controle(r1, "positionnement", "taux_table_hors_domaine"),
+       expose = controle(refus_de(pb(table = q1e)), "positionnement", "taux_table_egal_un"))
+})
+verifier("D aucun décès -> positionnement_sans_deces, message propre à brass (sans « theta = O / A »)", {
+  e <- EXPO_S; e$evenements <- 0L
+  r <- refus_de(pb(expo = e))
+  ok <- controle(r, "positionnement", "positionnement_sans_deces")
+  if (!isTRUE(ok)) ok
+  else if (grepl("theta = O / A", conditionMessage(r), fixed = TRUE) ||
+           !startsWith(conditionMessage(r), "Positionnement (méthode brass)")) conditionMessage(r)
+  else TRUE
+})
+verifier("D segment sans cellule exposée -> positionnement_sans_attendu, message propre à brass", {
+  e <- rbind(transform(EXPO_S, sexe = "F"), transform(EXPO_S, sexe = "H", exposition_centrale = 0, evenements = 0L))
+  r <- refus_de(pb(expo = e, segmentation = "sexe"))
+  ok <- controle(r, "positionnement", "positionnement_sans_attendu")
+  if (!isTRUE(ok)) ok
+  else if (grepl("theta = O / A", conditionMessage(r), fixed = TRUE) ||
+           !grepl("sexe = « H » (A = 0)", conditionMessage(r), fixed = TRUE)) conditionMessage(r)
+  else TRUE
+})
+verifier("D non-convergence du socle réel (arrêt après un pas raccourci, #588) : 14 âges, une cellule à D = 1e7 pour E^c = 1,61 -> positionnement_non_convergence, motif plafond (avant la règle : table positionnée produite, alpha^ = -2625 ; valeur mesurée)", local({
+  q <- c(0.00244965, 0.00271095, 0.00301582, 0.00331763, 0.00368808, 0.00404169, 0.00448048, 0.00496275, 0.00549251,
+         0.00610648, 0.0067008, 0.00745832, 0.00818078, 0.00906863)
+  E <- c(41046.3, 0.00132871, 1.6104, 356.432, 0.0232733, 32885.7, 0.760111, 3.11617, 0.375062, 0.00399291, 0.0936403,
+         0.0302388, 0.179212, 68.3092)
+  D <- c(27635, 0, 1e7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 157)
+  t_ <- table_reference(data.frame(age = 50:63, sexe = "ensemble", qx = q), "P", "importee", "test")
+  e <- data.frame(age = 50:63, exposition_jours = 0, exposition_centrale = E, evenements = as.integer(D),
+                  sorties_concurrentes = 0L)
+  r <- refus_de(pb(expo = e, table = t_, plage = c(50, 63)))
+  ok <- controle(r, "positionnement", "positionnement_non_convergence")
+  if (!isTRUE(ok)) ok else if (!identical(r$details$motif, "plafond")) paste("motif", r$details$motif) else TRUE
+}))
+verifier("D non-convergence (socle substitué dans une copie de calculer_positionnement(), motifs plafond et demi_pas) -> positionnement_non_convergence, segments et motifs cités, details$motif par segment", {
+  f <- tablexp:::calculer_positionnement
+  env <- new.env(parent = asNamespace("tablexp"))
+  motifs <- c("plafond", "demi_pas")
+  k <- 0L
+  env$ajuster_poisson_lien <- function(...) {
+    k <<- k + 1L
+    list(convergence = FALSE, motif = motifs[k], iterations = 100L, demi_pas = 0L)
+  }
+  environment(f) <- env
+  e <- rbind(transform(EXPO_S, sexe = "F"), transform(EXPO_S, sexe = "H"))
+  r <- refus_de(f(e, "sexe", FALSE, "dernier_anniversaire", T_S, "t", "brass", c(50, 59), 0.95, "tete"))
+  ok <- controle(r, "positionnement", "positionnement_non_convergence")
+  if (!isTRUE(ok)) ok
+  else if (!identical(r$details$motif, c("plafond", "demi_pas")) ||
+           !grepl("motif(s) « plafond », « demi_pas »", conditionMessage(r), fixed = TRUE) ||
+           !grepl("2 segment(s)", conditionMessage(r), fixed = TRUE)) conditionMessage(r)
+  else TRUE
+})
+
+# --- F. Segments saturés sous la validation positionnee (m2, décision d'actuary-approfondi) ---
+# Segment F : jeu S (10 cellules retenues) ; segment H : deux cellules
+# retenues (âges 50 et 51), n_s = p = 2 : D_c = A_c à la convergence près.
+
+EXPO_SAT <- rbind(transform(EXPO_S, sexe = "F"),
+                  transform(EXPO_S, sexe = "H", exposition_centrale = c(1000, 1000, rep(0, 8)),
+                            evenements = c(8L, 20L, rep(0L, 8))))
+cv_sat <- function(expo, segmentation) {
+  p <- pb(expo = expo, segmentation = segmentation)
+  list(p = p, v = tablexp:::calculer_validation(expo, segmentation, FALSE, "dernier_anniversaire", T_S, "t", "positionnee",
+                                                c(50, 59), c(50, 52), 0.95, 99, 7L, p, NULL, NULL, "tete"))
+}
+verifier("F segment saturé (n_s = p = 2) : ajustement H interpolant (attendus = D à 1e-8 près, ddl 0, état dispersion_non_definie, aucun demi-pas dans les deux segments : règle des demi-pas de #588, 18 demi-pas sur H avant) ; SMR global non_etabli_sous_positionnement (segment F non saturé) ; sous-groupes : segment H et segment_tranche H x [50, 51] contraint_par_positionnement, segment F, tranches mêlant F et H non_etabli_sous_positionnement", {
+  r <- cv_sat(EXPO_SAT, "sexe")
+  aj <- r$p$resultat$ajustement
+  ce <- r$p$resultat$cellules
+  st <- r$v$resultat$statistiques
+  et <- function(k) st$etat[match(k, paste(st$statistique, st$grandeur, sep = "/"))]
+  sg <- r$v$resultat$sous_groupes
+  e_ <- function(reg, sexe, debut) sg$etat[sg$regroupement == reg & (is.na(sexe) | sg$sexe %in% sexe) &
+                                            (is.na(debut) | sg$tranche_debut %in% debut)]
+  h <- ce$sexe == "H" & ce$etat == "retenue"
+  tous(interpole = proche(ce$attendus_positionnes[h], as.numeric(ce$evenements[h]), 1e-8, 0),
+       demi = if (identical(aj$demi_pas, c(0L, 0L))) TRUE else paste("demi_pas", paste(aj$demi_pas, collapse = " ")),
+       ajustement = if (identical(aj$ddl, c(8L, 0L)) && identical(aj$etat, c("produite", "dispersion_non_definie")))
+                      TRUE else "ajustement",
+       smr = if (identical(et("smr/p_centrale"), "non_etabli_sous_positionnement")) TRUE else et("smr/p_centrale"),
+       seg_h = if (identical(e_("segment", "H", NA), "contraint_par_positionnement")) TRUE else e_("segment", "H", NA),
+       seg_f = if (identical(e_("segment", "F", NA), "non_etabli_sous_positionnement")) TRUE else e_("segment", "F", NA),
+       st_h = if (identical(e_("segment_tranche", "H", 50), "contraint_par_positionnement")) TRUE
+              else e_("segment_tranche", "H", 50),
+       tranche = if (identical(e_("tranche", NA, 50), "non_etabli_sous_positionnement")) TRUE else e_("tranche", NA, 50))
+})
+verifier("F tous les segments saturés (ddl = n - p S = 0) : grandeurs sous H0 du SMR global et p asymptotiques de X2 et G2 contraint_par_positionnement (priorité de la règle ddl = 0), aucun tirage", {
+  e <- EXPO_SAT[EXPO_SAT$sexe == "H", setdiff(names(EXPO_SAT), "sexe")]
+  r <- cv_sat(e, character(0))
+  st <- r$v$resultat$statistiques
+  et <- function(k) st$etat[match(k, paste(st$statistique, st$grandeur, sep = "/"))]
+  k <- c("smr/borne_inf_exacte", "smr/p_centrale", "smr/p_racine_cubique", "khi2_pearson/p_asymptotique",
+         "deviance/p_asymptotique")
+  tous(etats = if (all(et(k) == "contraint_par_positionnement")) TRUE else paste(et(k), collapse = " "),
+       ddl = if (identical(st$valeur[st$statistique == "khi2_pearson" & st$grandeur == "ddl"], 0)) TRUE else "ddl",
+       tirages = if (identical(r$v$resultat$monte_carlo$tirages_effectues, 0L)) TRUE else "tirages")
+})
+
+# --- E. Construction : TD 88-90, portefeuille simulé, validation positionnee ----------
+# Loi vraie : logit q = -0,3 + 0,95 logit q_TD (statut importee : table
+# calculée ici, non embarquée).
+
+TD <- table_embarquee("TD 88-90")
+ALPHA_V <- -0.3
+BETA_V <- 0.95
+T_V <- table_reference(data.frame(age = TD$age, sexe = TD$sexe, qx = stats::plogis(ALPHA_V + BETA_V * stats::qlogis(TD$qx))),
+                       "Brass sur TD 88-90", "importee", "loi vraie du test de #588")
+PERIODE <- list(debut = D("2015-01-01"), fin = D("2024-12-31"))
+JEU <- local({
+  ra <- tablexp:::table_constante(0.05, 0:120, "rachat constant 5 %")
+  loi <- list(deces = list(table = T_V, facteurs = c(H = 1, F = 1)), rachat = list(table = ra, facteurs = c(H = 1, F = 1)))
+  pf <- list(mode = "uniforme", n = 20000, proportion_hommes = 0.5, age_min = 30, age_max = 75, origine = D("2005-01-01"))
+  simuler_portefeuille(loi, pf, PERIODE, 22311217L)
+})
+ROLES <- c(id_contrat = "id_contrat", id_tete = "id_tete", sexe = "sexe", date_naissance = "date_naissance",
+           date_entree = "date_entree", date_sortie = "date_sortie", cause_sortie = "cause_sortie")
+POS <- list(methode = "brass", table_reference = "td", plage_ages = c(35, 85), niveau = 0.95)
+VAL <- list(table_reference = "td", relation_table = "positionnee", plage_ages = c(35, 85),
+            tranches_age = c(35, 55, 70), niveau = 0.95, replications = 99)
+PLAN <- list(transition = list(depart = "vivant", arrivee = "deces"), periode = PERIODE, delai_declaration = 0,
+             segmentation = character(0), graine = 22311218L,
+             validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)),
+                                   usage_declare = character(0)),
+             etapes = list(donnees = list(exclusions = character(0)),
+                           exposition = list(convention = "plus_fine", par_annee = FALSE),
+                           positionnement = POS, validation = VAL))
+X <- construire_table(JEU, ROLES, PLAN, tables_reference = list(td = TD))
+P <- X$etapes$positionnement
+V <- X$etapes$validation
+verifier("E valider_plan() admet methode = brass ; construction produite, table construite = table positionnée (51 âges, états produite)", {
+  tp <- P$resultat$table_positionnee
+  is.null(refus_de(valider_plan(PLAN))) && identical(tp$age, 35:85) && all(tp$etat == "produite") &&
+    identical(P$parametres$methode, "brass")
+})
+verifier("E référence réaliste (constat sur un jeu, graine 22311217) : statistique de Wald jointe de (alpha^, beta^) contre la loi vraie (-0,3 ; 0,95), covariance asymptotique restituée, inférieure à qchisq(0,999 ; 2)", {
+  co <- P$resultat$coefficients
+  cv <- P$resultat$covariance
+  vw <- matrix(c(co$erreur_type[1L]^2, cv$covariance, cv$covariance, co$erreur_type[2L]^2), 2L)
+  d <- co$estimation - c(ALPHA_V, BETA_V)
+  w <- drop(t(d) %*% solve(vw, d))
+  if (w < stats::qchisq(0.999, 2)) TRUE else paste("Wald :", signif(w, 4))
+})
+verifier("E recoupement par stats::glm sur les cellules retenues de la construction (critère 3 amendé) : estimations à 1e-8, erreurs types à 1e-6, déviance à 1e-10 près", {
+  ce <- P$resultat$cellules
+  r <- ce$etat == "retenue"
+  g <- recoupement_glm(ce$evenements[r], ce$exposition_centrale[r], ce$qx_table[r])
+  tous(coef = proche(P$resultat$coefficients$estimation, g$coefficients, 1e-8, 0),
+       se = proche(P$resultat$coefficients$erreur_type, g$erreur_type, 1e-6, 0),
+       dev = proche(P$resultat$ajustement$deviance, g$deviance, 1e-10, 0))
+})
+verifier("E validation positionnee (G3) : p = 2 lu du positionnement, ddl = n - 2 ; attendus et taux lus tels quels (identité exacte) ; smr_positionnement absent ; p asymptotiques de X2 et G2 = pchisq(., n - 2) ; aucun tirage", {
+  st <- V$resultat$statistiques
+  val <- function(k) st$valeur[match(k, paste(st$statistique, st$grandeur, sep = "/"))]
+  cv <- V$resultat$cellules
+  pc <- P$resultat$cellules
+  n <- sum(cv$etat == "retenue")
+  tous(p = if (identical(V$parametres$parametres_estimes, 2L)) TRUE else "parametres_estimes",
+       ddl = if (identical(val("khi2_pearson/ddl"), n - 2) && identical(val("deviance/ddl"), n - 2)) TRUE else "ddl",
+       taux = if (identical(cv$taux_positionne, pc$taux_positionne)) TRUE else "taux",
+       attendus = if (identical(cv$attendus, pc$attendus_positionnes)) TRUE else "attendus",
+       sans_smr = if (!("smr_positionnement" %in% names(cv))) TRUE else "smr_positionnement présent",
+       p_x2 = proche(val("khi2_pearson/p_asymptotique"),
+                     stats::pchisq(val("khi2_pearson/statistique"), n - 2, lower.tail = FALSE), 0, 0),
+       p_g2 = proche(val("deviance/p_asymptotique"),
+                     stats::pchisq(val("deviance/statistique"), n - 2, lower.tail = FALSE), 0, 0),
+       tirages = if (identical(V$resultat$monte_carlo$tirages_effectues, 0L)) TRUE else "tirages")
+})
+verifier("E validation positionnee, états (G3) : non_etabli_sous_positionnement pour les espérances sous H0, variance_h0, fluctuation, Monte-Carlo et grandeurs sous H0 du SMR (brass) ; signes, suites, Wilcoxon produits ; sous-groupes à cellule retenue non_etabli_sous_positionnement ; hypothèse nulle et statuts de la méthode", {
+  st <- V$resultat$statistiques
+  et <- function(k) st$etat[match(k, paste(st$statistique, st$grandeur, sep = "/"))]
+  ne <- c("residus/esperance_au_dela_2", "residus/esperance_au_dela_3", "khi2_pearson/variance_h0",
+          "khi2_pearson/p_monte_carlo", "deviance/erreur_monte_carlo", "signes/esperance_positifs_h0",
+          "runs/p_monte_carlo", "wilcoxon/erreur_monte_carlo", "fluctuation/hors_intervalle_exact",
+          "fluctuation/esperance_hors_intervalle_asymptotique", "smr/borne_inf_exacte", "smr/p_racine_cubique")
+  pr <- c("khi2_pearson/p_asymptotique", "deviance/p_asymptotique", "signes/p_exacte", "runs/p_asymptotique",
+          "wilcoxon/statistique", "smr/smr")
+  sg <- V$resultat$sous_groupes
+  tous(non_etablies = if (all(et(ne) == "non_etabli_sous_positionnement")) TRUE else paste(ne[et(ne) != "non_etabli_sous_positionnement"], collapse = " "),
+       produites = if (all(et(pr) == "produite")) TRUE else paste(pr[et(pr) != "produite"], collapse = " "),
+       sous_groupes = if (all(sg$etat[sg$cellules_retenues > 0L] == "non_etabli_sous_positionnement") &&
+                          all(is.na(sg$p_centrale)) && !anyNA(sg$smr[sg$cellules_retenues > 0L])) TRUE else "sous-groupes",
+       h0 = if (identical(V$parametres$hypothese_nulle,
+                          tablexp:::selon_etat_de(tablexp:::HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE_PAR_ETAT_DE, "tete")))
+              TRUE else "hypothèse nulle",
+       statuts = if (identical(st$statut, tablexp:::statuts_validation("positionnee", "tete", "brass")$statut[
+         tablexp:::statuts_validation("positionnee", "tete", "brass")$statistique != "sous_groupes"])) TRUE else "statuts")
+})
+verifier("E rapport figé (G5) : titre titre_positionnement_brass, mentions positionnement_brass, _forme, _ecart_note ; validation : validation_positionnee_ajustee, validation_h0_positionnee_ajustee, validation_hypotheses_tests_positionnee_ajustee, validation_monte_carlo_positionnee_ajustee ; aucune mention smr du positionnement ni de la validation positionnee multinomiale", {
+  h <- rawToChar(ecrire_rapport(X)); Encoding(h) <- "UTF-8"
+  m <- tablexp:::MENTIONS_RAPPORT
+  e <- tablexp:::echapper_html
+  present <- c("titre_positionnement_brass", "positionnement_brass", "positionnement_brass_forme",
+               "positionnement_brass_ecart_note", "validation_positionnee_ajustee", "validation_h0_positionnee_ajustee",
+               "validation_hypotheses_tests_positionnee_ajustee", "validation_monte_carlo_positionnee_ajustee")
+  absent <- c("positionnement_methode", "positionnement_forme", "positionnement_ecart_note", "validation_positionnee",
+              "validation_h0_positionnee", "validation_monte_carlo_positionnee", "validation_hypotheses_tests")
+  p <- vapply(present, function(k) grepl(e(m[[k]]), h, fixed = TRUE), NA)
+  a <- vapply(absent, function(k) grepl(e(m[[k]]), h, fixed = TRUE), NA)
+  tous(presentes = if (all(p)) TRUE else paste(present[!p], collapse = " "),
+       absentes = if (!any(a)) TRUE else paste(absent[a], collapse = " "),
+       titre_smr = if (!grepl("positionnement par SMR sur une table", h, fixed = TRUE)) TRUE else "titre smr")
+})
+verifier("E reproductibilité et rejeu : deux constructions identical() hors execution ; rejouer_fiche() sur la fiche écrite puis relue (TD 88-90 relue par son nom dans le package) rend la même construction hors execution, huit premières lignes du bilan conformes", {
+  x2 <- construire_table(JEU, ROLES, PLAN, tables_reference = list(td = TD))
+  r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(X$fiche)))
+  sans <- function(x) { x$execution <- NULL; x }
+  tous(deux = if (identical(sans(x2), sans(X))) TRUE else "deux exécutions",
+       rejeu = if (identical(sans(r$construction), sans(X)) && all(r$bilan$verdict[1:8] == "conforme")) TRUE
+               else "rejeu")
+})

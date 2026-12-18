@@ -232,8 +232,30 @@
 #  |après| / |avant| du nominal (condition de remesure de la réserve
 #  d'actuary : plus de 10 à un âge).
 #
+#  Extension B65 (étape (R) ; #588, #589 ; P3 et P4 acceptés par le
+#  mainteneur le 17/12/2026, plan d'actuary-approfondi) : mode `b65`, règle
+#  des dix fois (ADR 0009, annotation du 11/11/2026, (b)) sur les 23 clés
+#  nouvelles des méthodes brass et glm_reference (CLES_B65) et sur les deux
+#  bornes asymptotiques de la table positionnée passées de 1e-12 à 1e-10
+#  (CLES_B65_ELARGIES), avant la création de R28 et R29. Plans R28 et R29 lus
+#  dans plans_reference() ; objets nominaux recalculés (aucun fichier),
+#  contrôlés reproductibles ; vingt-trois permutations des lignes de l'entrée
+#  `reference` par graine, graines GRAINES_497 (22301201 à 22301223, déjà
+#  déclarées dans tests/controles/graines_admises.csv), même permuter().
+#  Restitution : par clé mesurée, classe en vigueur (TOLERANCES de l'arbre),
+#  écart relatif maximal |a - b| / max(|a|, |b|) sur les permutations et les
+#  deux plans, marge = classe / écart (et, pour les deux clés élargies, marge
+#  à l'ancienne classe 1e-12) ; balayage des autres clés des deux plans
+#  (marge < 20 ou hors classe). Contrôles (code de sortie non nul sinon) :
+#  nominaux reproductibles, aucun double sans classe, chaque clé mesurée
+#  portée par un chemin au moins, aucune différence de structure, chaque clé
+#  mesurée dans sa classe à marge >= 10 (clé exacte : aucun écart), balayage
+#  sans clé hors périmètre à marge < 10 ou hors classe, aucune clé exacte hors
+#  périmètre en écart. Hors plateforme de référence : constats de mesure, non
+#  bornes démontrées.
+#
 #  Usage (depuis la racine du dépôt, locale UTF-8 recommandée) :
-#      LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R [n | 385 | 430 | 431 | 433 | 497 [m] | b59]
+#      LC_ALL=C.UTF-8 Rscript tests/mesures/regle_absolue_permutation.R [n | 385 | 430 | 431 | 433 | 497 [m] | b59 | b65]
 #  n (facultatif) : nombre de graines lues dans GRAINES_PERMUTATION, dans
 #  l'ordre (défaut : les vingt-trois), plans R15 et R16 ; `385` : mode de la
 #  mesure (f) 3 de l'annotation du 29/11/2026 ; `430`, `431`, `433` : plan
@@ -241,7 +263,8 @@
 #  plans R21, R22, R9, R10, R11, R18 et R19, clés `table_unique/`, dix clés de #496
 #  et clés de #509, vingt-trois graines (extensions #497 et #509) ; m (facultatif, mode `497` seulement) : nombre de
 #  graines lues dans l'ordre, de 1 à 23 (essai ; la mesure citée est celle des
-#  vingt-trois) ; `b59` : extension B59 ci-dessus, vingt-trois graines.
+#  vingt-trois) ; `b59` : extension B59 ci-dessus, vingt-trois graines ;
+#  `b65` : extension B65 ci-dessus, vingt-trois graines (GRAINES_497).
 # -----------------------------------------------------------------------------
 
 local({
@@ -303,6 +326,7 @@ args <- commandArgs(trailingOnly = TRUE)
 MODE_385 <- length(args) && identical(args[1L], "385")
 MODE_497 <- length(args) && identical(args[1L], "497")
 MODE_B59 <- length(args) && identical(args[1L], "b59")
+MODE_B65 <- length(args) && identical(args[1L], "b65")
 # Modes des plans à fermeture : issue -> plan.
 MODES_FERMETURE <- c("430" = "R18", "431" = "R19", "433" = "R20")
 MODE_430 <- length(args) && args[1L] %in% names(MODES_FERMETURE)
@@ -318,6 +342,9 @@ if (MODE_385) {
 } else if (MODE_B59) {
   stopifnot(length(args) == 1L)
   graines <- GRAINES_PERMUTATION
+} else if (MODE_B65) {
+  stopifnot(length(args) == 1L)
+  graines <- GRAINES_497
 } else if (MODE_430) {
   graines <- GRAINES_PERMUTATION
 } else {
@@ -339,10 +366,11 @@ cat("Mode :", if (MODE_385) "385 (annotation du 29/11/2026, (f) 3)"
     else if (MODE_497) sprintf("497 (plans %s, clés table_unique/, dix clés de #496 et clés de #509 ; annotation du 08/12/2026, (b) à (f) et (i) ; #509)", paste(PLANS_497, collapse = ", "))
     else if (MODE_430) sprintf("%s (plan %s, lignes finale de coherence_regularite)", args[1L], PLAN_F)
     else if (MODE_B59) "b59 (classes de tolérance des doubles nouveaux de R25 à R27 et des six clés provisoires de R21 ; étape P4 de B59)"
+    else if (MODE_B65) "b65 (règle des dix fois sur les 23 clés nouvelles de brass et glm_reference et les deux bornes asymptotiques élargies, plans R28 et R29 ; étape (R) de B65)"
     else "(g) 4 de l'annotation du 26/11/2026", "\n")
 cat("Graines de permutation :", paste(graines, collapse = ", "), "\n")
 cat("Générateur des permutations : set.seed(graine, \"Mersenne-Twister\", \"Inversion\", \"Rejection\"), sample.int()\n")
-if (MODE_497 || MODE_B59) {
+if (MODE_497 || MODE_B59 || MODE_B65) {
   # T0 (M760, M770) : état de l'arbre par etat_arbre() (tests/mesures/outils_etat_arbre.R, #481) ;
   # arbre non consigné : arrêt avant tout calcul (bilan(), code de sortie non nul).
   sys.source(file.path(RACINE, "tests", "mesures", "outils_etat_arbre.R"), envir = globalenv())
@@ -733,6 +761,90 @@ if (MODE_B59) {
            else paste(sprintf("%s : %s au lieu de %s", res$cle, res$en_vigueur, res$proposee)[res$en_vigueur != res$proposee], collapse = " ; "))
   verifier("b59 : balayage, aucune clé hors périmètre mesuré à marge < 10 ou hors classe", if (!nrow(hors_p)) TRUE else paste(hors_p$cle, collapse = ", "))
   verifier("b59 : aucune clé de classe exacte hors périmètre mesuré en écart", if (!length(exactes)) TRUE else paste(exactes, collapse = ", "))
+  bilan()
+  quit(save = "no", status = 0L)
+}
+
+# --- mode b65 : règle des dix fois sur les clés de brass et glm_reference (étape (R) de B65) --------
+
+if (MODE_B65) {
+  sys.source(file.path(RACINE, "tests", "mesures", "outils_restitution_permutation.R"), envir = globalenv())
+  PR <- plans_reference()
+  PLANS_B65 <- PR[c("R28", "R29")]
+  stopifnot(all(vapply(PLANS_B65, function(p) identical(p$entree, "reference"), NA)))
+  ENTREE <- jeu_reference()
+  # 23 clés nouvelles (P3) et deux clés élargies de 1e-12 à 1e-10 (P4), toutes dans TOLERANCES de l'arbre.
+  CLES_B65 <- paste0("positionnement/", c(
+    "parametres/constantes/valeur", "parametres/depart", "parametres/depart/beta1", "parametres/depart/beta2",
+    "parametres/depart/beta0", "resultat/cellules/taux_positionne", "resultat/cellules/attendus_positionnes",
+    "resultat/coefficients/estimation", "resultat/covariance/correlation", "resultat/ajustement/attendus",
+    "resultat/ajustement/log_vraisemblance", "resultat/ajustement/deviance", "resultat/ajustement/khi2_pearson",
+    "resultat/ajustement/dispersion", "resultat/colinearite/correlation_beta1_beta2",
+    "resultat/rapport_vraisemblance/log_vraisemblance_smr", "resultat/rapport_vraisemblance/log_vraisemblance_glm_reference",
+    "resultat/coefficients/erreur_type", "resultat/covariance/covariance", "resultat/colinearite/conditionnement",
+    "resultat/colinearite/vif_z_x", "resultat/rapport_vraisemblance/statistique", "resultat/rapport_vraisemblance/p_asymptotique"))
+  CLES_B65_ELARGIES <- paste0("positionnement/resultat/table_positionnee/", c("borne_inf_asymptotique", "borne_sup_asymptotique"))
+  CLES_MESUREES <- c(CLES_B65, CLES_B65_ELARGIES)
+  stopifnot(length(CLES_B65) == 23L, !anyDuplicated(CLES_MESUREES), all(CLES_MESUREES %in% names(TOLERANCES)))
+  cat(sprintf("Plans : %s ; clés mesurées : %d nouvelles, %d élargies\n", paste(names(PLANS_B65), collapse = ", "),
+              length(CLES_B65), length(CLES_B65_ELARGIES)))
+
+  aplatir_b65 <- function(p, donnees = ENTREE$donnees)
+    aplatir_construction(construire_table(donnees, ENTREE$roles, p$plan, tables_reference = tables_du_plan(p)))
+  NOM <- lapply(PLANS_B65, aplatir_b65)
+  verifier("b65 : objets nominaux reproductibles (seconde construction identique, chemins, types et valeurs)",
+           all(vapply(names(PLANS_B65), function(id) identical(NOM[[id]], aplatir_b65(PLANS_B65[[id]])), NA)))
+  sans <- lapply(NOM, doubles_sans_tolerance)
+  cat(sprintf("Doubles sans classe sous TOLERANCES (arbre) : %s\n", paste(names(sans), lengths(sans), collapse = ", ")))
+  verifier("b65 : aucun double sans classe de tolérance dans R28 et R29 (TOLERANCES de l'arbre)", !length(unlist(sans)))
+
+  rangs <- list(); n_structure <- 0L
+  cat(sprintf("\nPermutations : %d graines (GRAINES_497), plans %s\n", length(graines), paste(names(PLANS_B65), collapse = ", ")))
+  for (id in names(PLANS_B65)) for (graine in graines) {
+    g <- neutraliser(aplatir_b65(PLANS_B65[[id]], donnees = permuter(ENTREE, graine)$donnees), NOM[[id]])
+    r <- comparer_references(NOM[[id]], g)
+    n_structure <- n_structure + length(r$structure)
+    gr <- r$grandeurs[r$grandeurs$type == "double", , drop = FALSE]
+    rangs[[length(rangs) + 1L]] <- data.frame(plan = id, graine = graine, chemin = gr$chemin,
+      cle = vapply(gr$chemin, function(c_) { k <- tolerance_de(c_)$cle; if (is.null(k) || is.na(k)) NA_character_ else k }, ""),
+      tolerance = gr$tolerance, ecart = gr$ecart_relatif_max, position = gr$position, avant = gr$avant,
+      verdict = gr$verdict, stringsAsFactors = FALSE)
+  }
+  tab <- do.call(rbind, rangs); rownames(tab) <- NULL
+
+  # Tableau par clé mesurée : chemins, classe en vigueur, écart max (permutations, deux plans), marge, position du maximum.
+  cat("\nRègle des dix fois (écart relatif max |a - b| / max(|a|, |b|) sur les permutations ; marge = classe en vigueur / écart) :\n")
+  cat(sprintf("%-3s %-80s %-8s %-8s %-10s %-22s %-10s %s\n", "n", "clé", "chemins", "classe", "écart", "marge", "à 1e-12", "maximum"))
+  res <- do.call(rbind, lapply(seq_along(CLES_MESUREES), function(i) {
+    cle <- CLES_MESUREES[i]
+    x <- tab[tab$cle %in% cle, , drop = FALSE]
+    tol <- unname(TOLERANCES[[cle]])
+    rs <- if (nrow(x)) resumer_cle(x, tol) else NULL
+    ou <- if (nrow(x) && !is.na(rs$ecart) && rs$ecart > 0)
+      sprintf("%s, graine %d, %s[%d] = %s", x$plan[rs$j], x$graine[rs$j], x$chemin[rs$j], x$position[rs$j], x$avant[rs$j]) else "-"
+    cat(sprintf("%-3d %-80s %-8d %-8s %-10s %-22s %-10s %s\n", i, cle, nrow(unique(x[, c("plan", "chemin")])), nom_classe(tol),
+                if (is.null(rs)) "-" else rs$ecart_texte, if (is.null(rs)) "AUCUN CHEMIN !" else rs$marge_texte,
+                if (cle %in% CLES_B65_ELARGIES && !is.null(rs)) texte_marge_classe(rs$ecart, 1e-12, FALSE) else "", ou))
+    data.frame(cle = cle, chemins = nrow(x), tol = tol, ecart = if (is.null(rs)) NA_real_ else rs$ecart,
+               hors = if (is.null(rs)) NA else rs$hors, marge = if (is.null(rs)) NA_real_ else rs$marge, stringsAsFactors = FALSE)
+  }))
+  # Balayage : toutes les clés de TOLERANCES des deux plans, hors périmètre mesuré (marge < 20 ou hors classe).
+  bal <- balayage_marges(tab, 20)
+  cat(sprintf("\nBalayage (toutes clés de TOLERANCES de classe non exacte de R28 et R29 ; marge < 20 ou hors classe) : %d\n", nrow(bal)))
+  for (i in seq_len(nrow(bal)))
+    cat(sprintf("  %-12s %-10.3g %-14s %-9s %-6s %-10d %s\n", nom_classe(bal$tol[i]), bal$ecart[i],
+                if (bal$hors[i]) "HORS CLASSE !" else sprintf("%.3g%s", bal$marge[i], if (bal$marge[i] < 10) " <10 !" else ""),
+                if (bal$cle[i] %in% CLES_MESUREES) "mesurée" else "HORS", bal$plan[i], bal$graine[i], bal$cle[i]))
+  exactes <- cles_exactes_en_ecart(tab, CLES_MESUREES)
+  hors_p <- bal[!(bal$cle %in% CLES_MESUREES) & (bal$hors | bal$marge < 10), , drop = FALSE]
+  insuffisantes <- res$cle[is.na(res$hors) | res$hors | (res$tol > 0 & !is.na(res$marge) & res$marge < 10)]
+
+  verifier("b65 : chaque clé mesurée portée par un chemin au moins de R28 ou R29", all(res$chemins > 0L))
+  verifier("b65 : différences de structure sous permutation = 0", n_structure == 0L)
+  verifier("b65 : chaque clé mesurée dans sa classe en vigueur, à marge >= 10 (clé exacte : aucun écart)",
+           if (!length(insuffisantes)) TRUE else paste(insuffisantes, collapse = ", "))
+  verifier("b65 : balayage, aucune clé hors périmètre mesuré à marge < 10 ou hors classe", if (!nrow(hors_p)) TRUE else paste(hors_p$cle, collapse = ", "))
+  verifier("b65 : aucune clé de classe exacte hors périmètre mesuré en écart", if (!length(exactes)) TRUE else paste(exactes, collapse = ", "))
   bilan()
   quit(save = "no", status = 0L)
 }

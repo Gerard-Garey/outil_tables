@@ -24,8 +24,12 @@
 D <- as.Date
 refus_de <- function(expr) tryCatch({ force(expr); NULL }, refus_tablexp = function(r) r)
 # Porteur de l'état de départ "tete" (sous le décès ; #403) : jeu de statuts
-# du décès, textes antérieurs à #403.
-sv <- function(...) tablexp:::statistiques_validation(..., etat_de = "tete")
+# du décès, textes antérieurs à #403. Méthode du positionnement (#588, G3 :
+# argument obligatoire) : smr et p = 1 sous positionnee, NULL ailleurs.
+sv <- function(D, Ec, qx, mu, A, etat, sequence, age, niveau, relation_table, ...)
+  tablexp:::statistiques_validation(D, Ec, qx, mu, A, etat, sequence, age, niveau, relation_table, ..., etat_de = "tete",
+                                    methode_positionnement = if (identical(relation_table, "positionnee")) "smr",
+                                    parametres_estimes = if (identical(relation_table, "positionnee")) 1L)
 valeur <- function(s, cle) s$valeur[match(cle, paste(s$statistique, s$grandeur, sep = "/"))]
 etat_de <- function(s, cle) s$etat[match(cle, paste(s$statistique, s$grandeur, sep = "/"))]
 # Refus attendu : module, motif ; TRUE ou le texte de l'écart.
@@ -44,9 +48,9 @@ tous <- function(...) {
 
 # --- A. Constantes et catalogue (valeur calculée à la main) -----------------------
 
-verifier("A constantes : RELATIONS_TABLE (positionnee = 1L, #167, F5 ; lissee = NA_integer_, #224), CONVENTIONS_VALIDATION, N_MAX_WILCOXON_EXACT = 1000, N_MAX_RUNS_EXACT = 10000, TOLERANCE_RESIDU_NUL = 1e-10, PARAMETRES_CLE_TABLE (positionnement, coherence_regularite (#144) puis validation, #167, puis comparaison, #524)",
-         identical(tablexp:::RELATIONS_TABLE, c(independante = 0L, ajustee_hors_outil = NA_integer_, positionnee = 1L,
-                                                  lissee = NA_integer_)) &&
+verifier("A constantes : RELATIONS_TABLE (positionnee = NA_integer_, lu du positionnement, #588, P2 ; lissee = NA_integer_, #224), CONVENTIONS_VALIDATION, N_MAX_WILCOXON_EXACT = 1000, N_MAX_RUNS_EXACT = 10000, TOLERANCE_RESIDU_NUL = 1e-10, PARAMETRES_CLE_TABLE (positionnement, coherence_regularite (#144) puis validation, #167, puis comparaison, #524)",
+         identical(tablexp:::RELATIONS_TABLE, c(independante = 0L, ajustee_hors_outil = NA_integer_,
+                                                  positionnee = NA_integer_, lissee = NA_integer_)) &&
            identical(tablexp:::CONVENTIONS_VALIDATION, "dernier_anniversaire") &&
            identical(tablexp:::N_MAX_WILCOXON_EXACT, 1000) && identical(tablexp:::N_MAX_RUNS_EXACT, 10000) &&
            identical(tablexp:::TOLERANCE_RESIDU_NUL, 1e-10) &&

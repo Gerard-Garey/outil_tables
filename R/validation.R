@@ -90,12 +90,17 @@
 #  paramètres estimés sur ces données : 0 (`independante`) ;
 #  `ajustee_hors_outil` : p non établi, aucune grandeur
 #  sous H0 produite, aucun tirage (M254) ; `positionnee` : table positionnée
-#  de l'étape `positionnement` de la même construction, A_c = theta^_s E^c
-#  mu~_c (force de la référence multipliée par theta^_s, jamais relue dans
-#  table_positionnee$qx), p = 1 par segment positionné, ddl = n - S, lois
-#  sous H0 prises conditionnellement aux décès O_s de chaque segment
-#  (D_c | O_s ~ Bin(O_s, pi_c), pi_c = A_c / A_s ; multinomiale (O_s ; pi_c)
-#  pour les réplications), libres de theta ; `lissee` (#224 ; ADR 0017,
+#  de l'étape `positionnement` de la même construction ; sous la méthode
+#  smr, A_c = theta^_s E^c mu~_c (force de la référence multipliée par
+#  theta^_s, jamais relue dans table_positionnee$qx), p = 1 par segment
+#  positionné, ddl = n - S, lois sous H0 prises conditionnellement aux décès
+#  O_s de chaque segment (D_c | O_s ~ Bin(O_s, pi_c), pi_c = A_c / A_s ;
+#  multinomiale (O_s ; pi_c) pour les réplications), libres de theta ; sous
+#  les méthodes brass (#588) et glm_reference (#589), A_c = E^c mu^_c lu
+#  dans la colonne attendus_positionnes du positionnement, p = 2 ou 3 par
+#  segment (lu du positionnement), ddl = n - p S, aucune loi exacte : p asymptotiques de
+#  X2 et G2 (khi-deux à n - p S), p des signes, des suites et de Wilcoxon
+#  sous leurs hypothèses propres, aucun tirage ; `lissee` (#224 ; ADR 0017,
 #  points 1.5, 5 et 10.2) : table lissée de l'étape `lissage` de la même
 #  construction, reçue en valeur (table construite), A_c = E^c mu_c, mu_c =
 #  -ln(1 - g_c), ddl = n - somme des leviers des cellules retenues (= n -
@@ -127,14 +132,17 @@
 # Relation entre la table et les observations (ADR 0015, point 7.1 ; M237,
 # M253 ; #167, F5, M289 ; #224, ADR 0017, point 5.1) -> nombre de paramètres
 # estimés sur ces données : 0 (table prise telle quelle), NA (non établi,
-# ddl_non_etabli) ou 1 par segment positionné (table positionnée de la
-# construction : ddl = n - S) ; sous `lissee` (table lissée de la
+# ddl_non_etabli) ; sous `positionnee` (table positionnée de la
+# construction), NA signifie « lu du positionnement » (#588 ; avis de forme
+# (0'') de B65, G3, P2) : p par segment positionné, lu dans
+# etapes$positionnement$parametres$parametres_estimes (1 sous smr, 2 sous
+# brass, 3 sous glm_reference), ddl = n - p S ; sous `lissee` (table lissée de la
 # construction), NA signifie « non entier, lu par segment » (degrés de
 # liberté effectifs nu_s de l'étape lissage, ddl = n - somme des leviers
 # des cellules retenues) : le
 # sens du NA est porté par le nom de la relation, sur lequel branchent tous
 # les switch du module (erreur de programmation par défaut).
-RELATIONS_TABLE <- c(independante = 0L, ajustee_hors_outil = NA_integer_, positionnee = 1L, lissee = NA_integer_)
+RELATIONS_TABLE <- c(independante = 0L, ajustee_hors_outil = NA_integer_, positionnee = NA_integer_, lissee = NA_integer_)
 # Effectif maximal de la loi exacte de Wilcoxon par psignrank() (M256) :
 # finie jusqu'à n = 1038 sur l'hôte de mesure, hypothèse non mesurée ailleurs.
 N_MAX_WILCOXON_EXACT <- 1000
@@ -208,6 +216,23 @@ HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_d
   "multinomiale (O_s ; pi_c), pi_c = A~_c / A~_s (= A_c / A_s), libre de theta_s ; exacte avec E^c tenue pour fixe,",
   "asymptotique sous le modèle de survie (E^c aléatoire) ; unités d'observation indépendantes",
   parenthese_unite_validation(etat_de), "; cellule [x, x+1) de la convention dernier_anniversaire.")))
+# Hypothèse nulle sous la relation positionnee et une méthode ajustée par
+# maximum de vraisemblance (brass, #588 ; avis de forme (0'') de B65, G3,
+# G5) : aucune loi exacte. Texte commun aux méthodes 2 et 3, sans mot de la
+# transition (identique sous les deux porteurs) ; recopié dans R/rapport.R
+# (validation_h0_positionnee_ajustee), égalité gardée par
+# tests/unitaires/test_positionnement_brass.R.
+# Le texte du rapport est celui-ci sans la parenthèse d'unité
+# (parenthese_unite_validation(), précédée d'une espace), que le rapport
+# remplace par sa mention d'unité.
+HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) texte_moteur(paste(
+  "H0 : D_c ~ Poisson(E^c_c mu_c) indépendants, mu_c de la forme du positionnement",
+  "(etapes/positionnement/parametres/methode), p paramètres inconnus par segment",
+  "(etapes/positionnement/parametres/parametres_estimes) estimés par maximum de vraisemblance sur ces mêmes",
+  "cellules ; A_c = E^c_c mu^_c (colonne taux_positionne de etapes/positionnement/resultat/cellules) ; aucune loi",
+  "exacte ; X2 et G2 : loi du khi-deux à n - p S degrés de liberté, asymptotique ; signes, suites, Wilcoxon : sous",
+  "leurs hypothèses propres, niveau non établi ; unités d'observation indépendantes",
+  parenthese_unite_validation(etat_de), "; cellule [x, x+1) de la convention dernier_anniversaire.")))
 # Hypothèse nulle sous la relation lissee (#224, spécification de forme,
 # § 2) : aucune loi exacte. Un jeu par porteur de l'état de départ
 # (jeux_par_etat_de(), R/brut.R), qui ne diffère que par le vocabulaire des
@@ -239,10 +264,16 @@ ETATS_CELLULE_VALIDATION <- c("retenue", "sans_exposition", "taux_table_nul", "e
 # et G2 quand n - somme des leviers retenus <= 0) ; non_etabli_sous_lissage
 # (espérances sous H0, variance_h0, intervalles de fluctuation, p et erreurs
 # de Monte-Carlo : A_c dépend des décès, aucun tirage).
+# Sous la relation positionnee et une méthode ajustée (brass, #588 ; avis
+# de forme (0'') de B65, G3) : non_etabli_sous_positionnement (mêmes
+# grandeurs que non_etabli_sous_lissage ; grandeurs sous H0 du SMR global
+# sous brass, lien non canonique) ; contraint_par_positionnement l'emporte
+# quand ddl = n - p S = 0, et pour les grandeurs sous H0 du SMR global sous
+# glm_reference (#589 : O = A à la convergence près, lien canonique).
 ETATS_GRANDEUR_VALIDATION <- c("produite", "ddl_non_etabli", "aucune_cellule_retenue", "aucun_residu_non_nul",
                                "variance_nulle", "ex_aequo", "effectif_au_dela_n_max", "aucun_deces",
                                "variance_observee_nulle", "contraint_par_positionnement", "contraint_par_lissage",
-                               "non_etabli_sous_lissage")
+                               "non_etabli_sous_lissage", "non_etabli_sous_positionnement")
 # États d'une ligne de resultat$sous_groupes : produite ; ddl_non_etabli
 # (ajustee_hors_outil) ; aucune_cellule_retenue ; sous la relation
 # positionnee : contraint_par_positionnement (regroupement segment, et tout
@@ -257,10 +288,17 @@ ETATS_GRANDEUR_VALIDATION <- c("produite", "ddl_non_etabli", "aucune_cellule_ret
 # p-valeurs NA ; contraint_par_lissage (regroupement segment, et tout
 # sous-groupe qui contient, pour chaque segment qu'il touche, toutes les
 # cellules retenues de ce segment), non_etabli_sous_lissage (autres
-# sous-groupes). Les colonnes p_*_asymptotique sont NA dans tout autre état.
+# sous-groupes). Sous la relation positionnee et la méthode brass (#588,
+# G3) : SMR descriptif, bornes et p-valeurs NA, non_etabli_sous_positionnement
+# pour tout sous-groupe à cellule retenue (regroupement segment compris).
+# Sous la méthode glm_reference (#589) : contraint_par_positionnement pour
+# le regroupement segment et tout sous-groupe dont chaque segment touché est
+# entier dans le groupe ou saturé (règle C1), non_etabli_sous_positionnement
+# pour les autres.
+# Les colonnes p_*_asymptotique sont NA dans tout autre état.
 ETATS_SOUS_GROUPES_VALIDATION <- c("produite", "ddl_non_etabli", "aucune_cellule_retenue",
                                    "contraint_par_positionnement", "bornes_non_definies", "convolution_au_dela_n_max",
-                                   "contraint_par_lissage", "non_etabli_sous_lissage")
+                                   "contraint_par_lissage", "non_etabli_sous_lissage", "non_etabli_sous_positionnement")
 
 # Phrases des statuts des p asymptotiques sur attendus faibles (#179, #200),
 # posées une fois pour STATUTS_VALIDATION_PAR_ETAT_DE et
@@ -728,21 +766,190 @@ statuts_validation_lissee_depuis <- function(s, etat_de) {
 STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de)
   statuts_validation_lissee_depuis(selon_etat_de(STATUTS_VALIDATION_PAR_ETAT_DE, etat_de), etat_de))
 
+# Statuts sous la relation positionnee et une méthode ajustée par maximum de
+# vraisemblance (#588 ; avis de forme (0'') de B65, G3) : mêmes lignes
+# (statistique, grandeur, sous_h0) que l'élément de
+# STATUTS_VALIDATION_PAR_ETAT_DE de même etat_de, dérivées par remplacement
+# sur une copie (le jeu reste inchangé), comme sous lissee ; A_c désigne
+# les attendus de la table positionnée, A_c = E^c mu^_c (colonne
+# attendus_positionnes du positionnement). La loi multinomiale
+# conditionnelle de smr ne vaut plus : espérances sous H0, variance_h0,
+# fluctuation, p et erreurs de Monte-Carlo non produits
+# (non_etabli_sous_positionnement), aucun tirage ; p asymptotiques de X2 et
+# G2 à n - p S ; signes, suites, Wilcoxon au statut d'approximation non
+# établie. `methode` : brass (SMR global et sous-groupes non établis, lien
+# non canonique) ; glm_reference (#589 : lien canonique avec constante, O_s
+# = A_s dans chaque segment à la convergence près, d'où SMR global et
+# sous-groupes formés de segments entiers contraint_par_positionnement,
+# autres sous-groupes non établis). Un jeu par porteur de l'état de départ,
+# par methode.
+statuts_validation_positionnee_ajustee_depuis <- function(s, etat_de, methode) {
+  if (!(identical(methode, "brass") || identical(methode, "glm_reference")))
+    stop("statuts_validation_positionnee_ajustee_depuis() : méthode inconnue (erreur de programmation).", call. = FALSE)
+  glm <- identical(methode, "glm_reference")
+  pos <- if (glm) "A_c attendus de la table positionnée, A_c = E^c mu^_c, mu^_c taux ajusté (méthode glm_reference)"
+         else "A_c attendus de la table positionnée, A_c = E^c mu^_c, mu^_c taux ajusté (méthode brass)"
+  ne <- paste("non produit : A_c dépend des observations par l'ajustement du positionnement (maximum de",
+              "vraisemblance sur ces données), aucune loi de D_c sous une hypothèse nulle n'est établie ; état",
+              "non_etabli_sous_positionnement")
+  cpl <- texte_moteur(paste(" ; table positionnée ajustée sur ces données (p paramètres par segment) : résidus",
+                            "contraints par l'ajustement, niveau non établi"))
+  mc <- paste("non produite : aucune réplication sous la relation positionnee après un positionnement ajusté (la",
+              "table devrait être réajustée sur chaque réplique, hors du périmètre) ; état",
+              "non_etabli_sous_positionnement ; aucun tirage")
+  ddl <- paste("n - p S : n cellules retenues, p paramètres estimés sur ces données par segment positionné",
+               if (glm) "(etapes/positionnement/parametres/parametres_estimes ; 3 sous glm_reference), S segments ; si"
+               else "(etapes/positionnement/parametres/parametres_estimes ; 2 sous brass), S segments ; si",
+               "n - p S = 0 : aucun test défini, aucun tirage (état contraint_par_positionnement)")
+  # p asymptotiques de X2 et G2 : statut asymptotique établi (khi-deux à
+  # n - p S, comme sous smr ; avis d'actuary-approfondi, Q3).
+  p_asym <- paste("asymptotique : loi du khi-deux à n - p S degrés de liberté (A_c -> infini dans chaque cellule",
+                  "retenue), p paramètres par segment estimés par maximum de vraisemblance sur ces cellules ; queue",
+                  "supérieure ;", PHRASES_ATTENDUS_FAIBLES$petits, "; niveau réel à exposition finie non établi",
+                  "(aucune p de Monte-Carlo sous cette relation) ; si n - p S = 0 : non produite (état",
+                  "contraint_par_positionnement) ;", mention_independance("tests", etat_de = etat_de))
+  sature <- paste("sauf segments saturés, n_s = p : D_c = A_c dans chaque cellule, à la convergence près, état",
+                  "contraint_par_positionnement")
+  non <- if (glm)
+           paste("non produit : SMR = 1 par construction, O_s = A_s dans chaque segment à la convergence près",
+                 "(équation du score de beta0 : lien canonique, constante dans le plan) ; état",
+                 "contraint_par_positionnement")
+         else
+           paste("non produit : table positionnée ajustée sur ces données ; sous brass (lien non canonique), aucune",
+                 "équation du score n'impose O = A et aucune loi du SMR sous une hypothèse nulle n'est établie ; état",
+                 "non_etabli_sous_positionnement,", sature, "(ddl = n - p S = 0 : tous les segments saturés)")
+  # Identité exacte sous brass (équation du score de alpha : somme de (D_c -
+  # A_c) q^_c / mu^_c nulle, dmu/deta = q) ; avis d'actuary-approfondi, Q2.
+  # Sous glm_reference, équation du score de beta0 : somme de (D_c - A_c)
+  # nulle dans chaque segment.
+  identite <- if (glm)
+                paste("sous glm_reference, O - A = 0 à la convergence près : somme sur C+_s de (D_c - A_c) nulle dans",
+                      "chaque segment (équation du score de beta0, lien canonique, constante dans le plan)")
+              else
+                paste("sous brass, O - A = somme sur C+ de (D_c - A_c)(1 - q^_c / mu^_c), q^_c = 1 - exp(-mu^_c), à",
+                      "la convergence près (équation du score de alpha) : voisin de 0 aux faibles taux, 1 - q / mu = mu",
+                      "/ 2 + O(mu^2)")
+  zero <- "; zéro : |D - A| <= 1e-10 A"
+  remplacer <- function(stat, gr, texte) {
+    k <- which(s$statistique == stat & s$grandeur == gr)
+    if (length(k) != 1L)
+      stop("statuts_validation_positionnee_ajustee_depuis() : ligne inconnue (erreur de programmation).", call. = FALSE)
+    s$statut[k] <<- texte
+  }
+  completer <- function(stat, gr) remplacer(stat, gr, paste0(s$statut[s$statistique == stat & s$grandeur == gr], cpl))
+  for (k in 2:3) remplacer("residus", paste0("esperance_au_dela_", k), ne)
+  remplacer("khi2_pearson", "variance_h0", ne)
+  remplacer("signes", "esperance_positifs_h0", ne)
+  for (g in c("hors_intervalle_exact", "esperance_hors_intervalle_exact", "hors_intervalle_asymptotique",
+              "esperance_hors_intervalle_asymptotique"))
+    remplacer("fluctuation", g, ne)
+  for (st in c("khi2_pearson", "deviance", "signes", "runs", "wilcoxon")) {
+    remplacer(st, "p_monte_carlo", mc)
+    remplacer(st, "erreur_monte_carlo", mc)
+  }
+  for (st in c("khi2_pearson", "deviance")) {
+    remplacer(st, "ddl", ddl)
+    remplacer(st, "p_asymptotique", p_asym)
+  }
+  remplacer("smr", "attendus", paste("descriptif : A = somme de A_c sur C+,", pos))
+  remplacer("smr", "smr", paste("descriptif : O / A ;", identite))
+  remplacer("smr", "ecart", paste("descriptif : O - A ;", identite))
+  for (g in c("borne_inf_exacte", "borne_sup_exacte", "p_inferieure", "p_superieure", "p_centrale", "z_racine_cubique",
+              "p_racine_cubique"))
+    remplacer("smr", g, non)
+  for (g in c("statistique", "p_asymptotique", "p_exacte")) completer("signes", g)
+  for (g in c("esperance", "variance", "statistique", "p_asymptotique", "p_exacte")) completer("runs", g)
+  for (g in c("variance", "statistique", "p_asymptotique", "p_exacte")) completer("wilcoxon", g)
+  # Différences, R2 et distance sur la table positionnée (mu_pos = mu^,
+  # q_pos = 1 - exp(-mu^) ; M309).
+  remplacer("wilcoxon", "effectif",
+            paste("descriptif : n = nombre de cellules retenues où la différence d = D / E^c - mu_pos (= mu^ - mu_pos),",
+                  "mu_pos taux de la table positionnée (colonne taux_positionne), est non nulle", zero))
+  remplacer("wilcoxon", "groupes_ex_aequo", "descriptif : nombre de groupes de |mu^ - mu_pos| égaux (taille >= 2)")
+  remplacer("wilcoxon", "w_plus", "descriptif : somme des rangs moyens de |mu^ - mu_pos| des différences positives")
+  remplacer("r2", "valeur",
+            paste("descriptif, fragile : 1 - somme (mu^ - mu_pos)^2 / somme (mu^ - moyenne de mu^)^2 sur C+,",
+                  "mu_pos taux de la table positionnée ; peut être négatif"))
+  remplacer("distance_probabilites", "valeur",
+            paste("descriptif : somme sur C+ de |q^ - q_pos|, q^ = 1 - exp(-mu^), q_pos = 1 - exp(-mu_pos) (table",
+                  "positionnée ; échelle des probabilités)"))
+  # Sous glm_reference (#589), règle C1 : O_b = A_b à la convergence près
+  # pour un sous-groupe qui contient, pour chaque segment qu'il touche,
+  # toutes les cellules retenues de ce segment ou dont ce segment est saturé.
+  complet <- paste("regroupement segment, et tout sous-groupe qui contient, pour chaque segment qu'il touche, toutes",
+                   "les cellules retenues de ce segment ou dont ce segment est saturé (n_s = p) : O = A à la",
+                   "convergence près (équation du score de beta0), état contraint_par_positionnement ; autres",
+                   "sous-groupes à cellule retenue : état non_etabli_sous_positionnement")
+  remplacer("sous_groupes", "smr",
+            if (glm)
+              paste("descriptif : O / A du sous-groupe (cellules retenues), A attendus de la table positionnée ;",
+                    complet)
+            else
+              paste("descriptif : O / A du sous-groupe (cellules retenues), A attendus de la table positionnée ; tout",
+                    "sous-groupe à cellule retenue, regroupement segment compris : état non_etabli_sous_positionnement,",
+                    sature, "si toutes ses cellules retenues sont dans des segments saturés"))
+  sg <- if (glm)
+          paste("relation positionnee, méthode glm_reference : non produites, table positionnée ajustée sur ces",
+                "données, aucune loi du sous-groupe établie ;", complet, "; colonnes NA")
+        else
+          paste("relation positionnee, méthode brass : non produites, table positionnée ajustée sur ces données,",
+                "aucune loi du sous-groupe établie (état non_etabli_sous_positionnement,", sature,
+                "si toutes ses cellules retenues sont dans des segments saturés) ; colonnes NA")
+  for (g in c("bornes_exactes", "p_valeurs", "p_valeurs_asymptotiques")) remplacer("sous_groupes", g, sg)
+  texte_moteur(s)
+}
+STATUTS_VALIDATION_POSITIONNEE_BRASS_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de)
+  statuts_validation_positionnee_ajustee_depuis(selon_etat_de(STATUTS_VALIDATION_PAR_ETAT_DE, etat_de), etat_de,
+                                                "brass"))
+STATUTS_VALIDATION_POSITIONNEE_GLM_REFERENCE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de)
+  statuts_validation_positionnee_ajustee_depuis(selon_etat_de(STATUTS_VALIDATION_PAR_ETAT_DE, etat_de), etat_de,
+                                                "glm_reference"))
+
 # Statuts des grandeurs selon la relation (switch explicite, F5), puis selon
 # le porteur de l'état de départ etat_de (#403, F403 (d) ; sous lissee,
 # vocabulaire des événements seul, #460 ; contrôlé à l'entrée sous toute
-# relation, comme dans les fonctions d'étape).
-statuts_validation <- function(relation_table, etat_de) {
+# relation, comme dans les fonctions d'étape) ; sous positionnee, selon la
+# méthode du positionnement methode_positionnement (#588 ; avis de forme
+# (0'') de B65, G3) : obligatoire, sans défaut, NULL hors positionnee, une
+# valeur de METHODES_POSITIONNEMENT sous positionnee (erreur de
+# programmation sinon).
+statuts_validation <- function(relation_table, etat_de, methode_positionnement) {
   if (missing(etat_de))
     stop("statuts_validation() : etat_de absent (erreur de programmation).", call. = FALSE)
   if (!etat_de_mention_admis(etat_de))
     stop(paste("statuts_validation() : etat_de hors de la forme admise (character de longueur 1 sans attribut,",
                "valeur de ETATS_DE_MENTION) (erreur de programmation)."), call. = FALSE)
+  methode <- methode_positionnement_admise(relation_table, methode_positionnement, "statuts_validation()")
   switch(relation_table,
          independante = , ajustee_hors_outil = selon_etat_de(STATUTS_VALIDATION_PAR_ETAT_DE, etat_de),
-         positionnee = selon_etat_de(STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, etat_de),
+         positionnee = switch(methode,
+                              smr = selon_etat_de(STATUTS_VALIDATION_POSITIONNEE_PAR_ETAT_DE, etat_de),
+                              brass = selon_etat_de(STATUTS_VALIDATION_POSITIONNEE_BRASS_PAR_ETAT_DE, etat_de),
+                              glm_reference =
+                                selon_etat_de(STATUTS_VALIDATION_POSITIONNEE_GLM_REFERENCE_PAR_ETAT_DE, etat_de)),
          lissee = selon_etat_de(STATUTS_VALIDATION_LISSEE_PAR_ETAT_DE, etat_de),
          stop("statuts_validation() : relation inconnue (erreur de programmation).", call. = FALSE))
+}
+
+# Méthode du positionnement lue sous la relation positionnee (#588, G3) :
+# methode_positionnement obligatoire (absent : erreur de programmation),
+# NULL hors positionnee, chaîne de METHODES_POSITIONNEMENT sous positionnee ;
+# `appelant` préfixe le message. Rend la méthode (chaîne) sous positionnee,
+# NULL sinon.
+methode_positionnement_admise <- function(relation_table, methode_positionnement, appelant) {
+  if (missing(methode_positionnement))
+    stop(sprintf("%s : methode_positionnement absent (erreur de programmation).", appelant), call. = FALSE)
+  if (identical(relation_table, "positionnee")) {
+    if (!is.character(methode_positionnement) || length(methode_positionnement) != 1L ||
+        !(methode_positionnement %in% METHODES_POSITIONNEMENT))
+      stop(sprintf(paste("%s : methode_positionnement hors de METHODES_POSITIONNEMENT sous la relation positionnee",
+                         "(erreur de programmation)."), appelant), call. = FALSE)
+    return(methode_positionnement)
+  }
+  if (!is.null(methode_positionnement))
+    stop(sprintf("%s : methode_positionnement non NULL hors de la relation positionnee (erreur de programmation).",
+                 appelant), call. = FALSE)
+  NULL
 }
 
 # Forme des tranches d'âge (tranches_age_invalides) et du nombre de
@@ -1220,25 +1427,45 @@ pvaleur_monte_carlo <- function(t, t_rep, sens) {
 #   lissee, qx, mu et A sont ceux de la table lissée (#224) ;
 #   etat_de : obligatoire, sans défaut, contrôlé par statuts_validation() : porteur de l'état de départ
 #   (calculer_validation() ; #403), qui choisit le jeu de statuts
-#   (statuts_validation()).
+#   (statuts_validation()) ;
+#   methode_positionnement : obligatoire, sans défaut, contrôlé par
+#   statuts_validation() : NULL hors positionnee, méthode du positionnement
+#   sous positionnee (#588 ; avis de forme (0'') de B65, G3) ;
+#   parametres_estimes : relation positionnee seule, p par segment lu dans
+#   etapes$positionnement$parametres$parametres_estimes (NULL sinon). Sous
+#   positionnee et une méthode ajustée (brass), aucune loi conditionnelle :
+#   espérances sous H0, variance_h0, fluctuation, p et erreurs de Monte-Carlo
+#   non_etabli_sous_positionnement, aucun tirage ; p asymptotiques de X2 et
+#   G2 à n - p S ; grandeurs sous H0 du SMR global
+#   non_etabli_sous_positionnement (brass), contraint_par_positionnement
+#   (glm_reference, #589) ; ddl = 0 : contraint_par_positionnement l'emporte.
 # Rend list(statistiques (format long, une ligne par ligne des statuts de la
 # relation hors sous_groupes : statistique, grandeur, valeur, etat, statut),
 # cellules (colonnes calculées par cellule), sequences (n+, n-, R par
 # séquence, dans l'ordre des séquences), tirages_effectues).
 statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, niveau, relation_table,
-                                    replications, graine, segment = NULL, somme_ddl = NULL, etat_de) {
+                                    replications, graine, segment = NULL, somme_ddl = NULL, etat_de,
+                                    methode_positionnement, parametres_estimes = NULL) {
   alpha <- 1 - niveau
   zq <- stats::qnorm(alpha / 2, lower.tail = FALSE)
   nc <- length(D)
   ret <- etat == "retenue"
-  statuts <- statuts_validation(relation_table, etat_de)
+  statuts <- statuts_validation(relation_table, etat_de, methode_positionnement)
   ajustee <- switch(relation_table, independante = FALSE, ajustee_hors_outil = TRUE, positionnee = FALSE, lissee = FALSE,
                     stop("statistiques_validation() : relation inconnue (erreur de programmation).", call. = FALSE))
   positionnee <- identical(relation_table, "positionnee")
   lissee <- identical(relation_table, "lissee")
+  # Positionnement ajusté par maximum de vraisemblance (brass,
+  # glm_reference) : aucune loi conditionnelle établie (#588, #589, G3).
+  pos_ajuste <- positionnee && !identical(methode_positionnement, "smr")
   if (positionnee != !is.null(segment))
     stop("statistiques_validation() : segment requis sous la seule relation positionnee (erreur de programmation).",
          call. = FALSE)
+  if (positionnee != !is.null(parametres_estimes) ||
+      (positionnee && (!is.integer(parametres_estimes) || length(parametres_estimes) != 1L ||
+                       is.na(parametres_estimes) || parametres_estimes < 1L)))
+    stop(paste("statistiques_validation() : parametres_estimes (integer unique >= 1) requis sous la seule relation",
+               "positionnee (erreur de programmation)."), call. = FALSE)
   if (lissee != !is.null(somme_ddl))
     stop("statistiques_validation() : somme_ddl requise sous la seule relation lissee (erreur de programmation).",
          call. = FALSE)
@@ -1284,8 +1511,11 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
     cl$residu_pearson[o] <- rr / sqrt(Ar)
     cl$residu_deviance[o] <- sign(rr) * sqrt(pmax(0, 2 * dev))
     # Probabilité hors de [l, u] sous la loi de la relation : Poisson(A_c)
-    # (p = 0), binomiale conditionnelle Bin(O_s, pi_c) (positionnee).
-    hors <- function(l, u) if (positionnee) probabilite_hors_binomiale(nr, pic, l, u) else probabilite_hors(Ar, l, u)
+    # (p = 0), binomiale conditionnelle Bin(O_s, pi_c) (positionnee, smr) ;
+    # sous un positionnement ajusté, valeurs remplacées plus bas
+    # (non_etabli_sous_positionnement).
+    hors <- function(l, u)
+      if (positionnee && !pos_ajuste) probabilite_hors_binomiale(nr, pic, l, u) else probabilite_hors(Ar, l, u)
     # S1 : décomptes au-delà de 2 et 3 (bornes A -+ k sqrt(A)) et espérances.
     for (k in 2:3) {
       lo <- Ar - k * sqrt(Ar); hi <- Ar + k * sqrt(Ar)
@@ -1300,12 +1530,13 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
     # ddl_non_etabli).
     ddl <- switch(relation_table, independante = n - RELATIONS_TABLE[["independante"]],
                   ajustee_hors_outil = n - RELATIONS_TABLE[["ajustee_hors_outil"]],
-                  positionnee = n - length(Os) * RELATIONS_TABLE[["positionnee"]],
+                  positionnee = n - length(Os) * parametres_estimes,
                   lissee = n - somme_ddl,
                   stop("statistiques_validation() : relation inconnue (erreur de programmation).", call. = FALSE))
     # Relation positionnee, ddl = n - S = 0 (une cellule retenue par segment,
     # D_c = O_s : loi conditionnelle dégénérée ; audit A1) : branchement
-    # explicite sur le décompte, aucun test défini, aucun tirage.
+    # explicite sur le décompte, aucun test défini, aucun tirage ; de même
+    # sous un positionnement ajusté, ddl = n - p S = 0 (#588, G3).
     degenere <- positionnee && ddl == 0
     pose("khi2_pearson", "statistique", t_obs$khi2)
     pose("khi2_pearson", "ddl", ddl)
@@ -1319,7 +1550,7 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
     pose("khi2_pearson", "variance_h0", switch(relation_table,
       independante = sum(2 + 1 / Ar),
       ajustee_hors_outil = , lissee = NA_real_,
-      positionnee = {
+      positionnee = if (pos_ajuste) NA_real_ else {
         n_s <- tabulate(gr, nbins = length(Os))
         # nr * pic = O_s pi_c, l'espérance conditionnelle A_c = O_s pi_c que
         # nomment le statut et la documentation ; non remplacé par Ar =
@@ -1345,11 +1576,17 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
     sm <- smr_poisson(O, At, niveau)
     pose("smr", "observes", O); pose("smr", "attendus", At); pose("smr", "smr", sm$smr); pose("smr", "ecart", O - At)
     if (positionnee) {
-      # SMR de la table positionnée : 1 par construction (theta estimé sur ces
-      # cellules) ; aucune grandeur sous H0.
+      # SMR de la table positionnée : 1 par construction sous smr (theta
+      # estimé sur ces cellules) ; aucune grandeur sous H0. Sous brass (lien
+      # non canonique), aucune loi établie (#588, G3), sauf ddl = 0 (tous les
+      # segments saturés, n_s = p : D_c = A_c à la convergence près) :
+      # contraint_par_positionnement, même priorité que les tests. Sous
+      # glm_reference (#589), 1 par construction à la convergence près
+      # (équation du score de beta0) : contraint_par_positionnement.
       for (g in c("borne_inf_exacte", "borne_sup_exacte", "p_inferieure", "p_superieure", "p_centrale",
                   "z_racine_cubique", "p_racine_cubique"))
-        pose("smr", g, NA_real_, "contraint_par_positionnement")
+        pose("smr", g, NA_real_, if (identical(methode_positionnement, "brass") && !degenere)
+                                   "non_etabli_sous_positionnement" else "contraint_par_positionnement")
     } else if (lissee) {
       # Table lissée ajustée sur ces décès : aucune grandeur sous H0 du SMR.
       for (g in c("borne_inf_exacte", "borne_sup_exacte", "p_inferieure", "p_superieure", "p_centrale",
@@ -1367,7 +1604,8 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
     pose("signes", "positifs", np); pose("signes", "negatifs", nm); pose("signes", "nuls", n - ns)
     pose("signes", "effectif", ns)
     pose("signes", "esperance_positifs_h0",
-         sum(if (positionnee) stats::pbinom(floor(Ar * (1 + TOLERANCE_RESIDU_NUL)), nr, pic, lower.tail = FALSE)
+         sum(if (positionnee && !pos_ajuste)
+               stats::pbinom(floor(Ar * (1 + TOLERANCE_RESIDU_NUL)), nr, pic, lower.tail = FALSE)
              else stats::ppois(floor(Ar * (1 + TOLERANCE_RESIDU_NUL)), Ar, lower.tail = FALSE)))
     if (ns) {
       xi <- (abs(np - nm) - 1) / sqrt(ns)
@@ -1435,8 +1673,9 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
     pose("distance_probabilites", "valeur", sum(abs(-expm1(-mh) - qx[o])))
     # S12 : intervalles de fluctuation, exact et asymptotique : Poisson(A_c)
     # (p = 0) ; binomiale Bin(O_s, pi_c), variance A_c (1 - pi_c)
-    # (positionnee).
-    if (positionnee) {
+    # (positionnee, smr ; sous un positionnement ajusté, Poisson puis
+    # remplacées plus bas, non_etabli_sous_positionnement).
+    if (positionnee && !pos_ajuste) {
       L <- stats::qbinom(alpha / 2, nr, pic); U <- stats::qbinom(alpha / 2, nr, pic, lower.tail = FALSE)
       la <- Ar - zq * sqrt(Ar * (1 - pic)); ua <- Ar + zq * sqrt(Ar * (1 - pic))
     } else {
@@ -1451,8 +1690,9 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
     pose("fluctuation", "esperance_hors_intervalle_asymptotique", sum(hors(la, ua)))
     # Monte-Carlo : un seul jeu de B réplications, Poisson(A_c) (p = 0) ou
     # multinomiales (O_s ; pi_c) par segment (positionnee), sauf relation
-    # ajustee_hors_outil (aucun tirage, M254) et lissee (aucun tirage, #224).
-    if (!ajustee && !degenere && !lissee) {
+    # ajustee_hors_outil (aucun tirage, M254), lissee (aucun tirage, #224) et
+    # positionnee sous un positionnement ajusté (aucun tirage, #588, G3).
+    if (!ajustee && !degenere && !lissee && !pos_ajuste) {
       f_stat <- function(Dm) statistiques_test(Dm, Ar, Er, mur, debut)
       t_rep <- switch(relation_table,
                       independante = replications_poisson(Ar, replications, graine, f_stat),
@@ -1476,6 +1716,21 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
       mc("signes", t_obs$signes, t_rep$signes, "centrale")
       mc("runs", t_obs$runs, t_rep$runs, "inferieure")
       mc("wilcoxon", t_obs$wilcoxon, t_rep$wilcoxon, "centrale")
+    }
+    # Positionnement ajusté (brass, #588, G3) : mêmes grandeurs non établies
+    # que sous lissee (non_etabli_sous_positionnement), colonnes fluctuation_*
+    # NA, aucun tirage ; avant la règle ddl = 0, qui l'emporte.
+    if (pos_ajuste) {
+      mc_ <- c("p_monte_carlo", "erreur_monte_carlo")
+      non_etablies <- list(residus = c("esperance_au_dela_2", "esperance_au_dela_3"),
+                           khi2_pearson = c("variance_h0", mc_), deviance = mc_,
+                           signes = c("esperance_positifs_h0", mc_), runs = mc_, wilcoxon = mc_,
+                           fluctuation = c("hors_intervalle_exact", "esperance_hors_intervalle_exact",
+                                           "hors_intervalle_asymptotique", "esperance_hors_intervalle_asymptotique"))
+      for (st in names(non_etablies)) for (g in non_etablies[[st]])
+        pose(st, g, NA_real_, "non_etabli_sous_positionnement")
+      cl[c("fluctuation_inf_exacte", "fluctuation_sup_exacte", "fluctuation_inf_asymptotique",
+           "fluctuation_sup_asymptotique")] <- list(rep_na())
     }
     if (degenere) {
       mc_ <- c("p_monte_carlo", "erreur_monte_carlo")
@@ -1546,9 +1801,24 @@ annees_groupe <- function(an_g, n_g) {
 # retenues de chaque segment qu'il touche (segments_complets(), même
 # détection par décompte que la règle C1 de positionnee),
 # non_etabli_sous_lissage sinon ; groupe sans cellule retenue : état
-# aucune_cellule_retenue.
+# aucune_cellule_retenue. Sous positionnee, methode_positionnement (méthode
+# du positionnement, requise ; NULL sous les autres relations, #588, G3) :
+# smr, sous_groupes_positionnee() ; brass, SMR descriptif, bornes et
+# p-valeurs NA, état non_etabli_sous_positionnement pour tout groupe à
+# cellule retenue (regroupement segment compris), sauf groupe dont toutes
+# les cellules retenues sont dans des segments saturés (nombre de cellules
+# retenues du segment égal à parametres_estimes, p ; D_c = A_c à la
+# convergence près) : contraint_par_positionnement ; glm_reference (#589),
+# de même, contraint_par_positionnement aussi pour un groupe dont chaque
+# segment touché est entier dans le groupe (segments_complets() ; O_s = A_s
+# à la convergence près). parametres_estimes :
+# requis sous positionnee et une méthode autre que smr.
 sous_groupes_validation <- function(cellules, segment, segments_cles, tranche, tranches, plage_ages, D, A, ret,
-                                    par_annee, niveau, relation_table) {
+                                    par_annee, niveau, relation_table, methode_positionnement = NULL,
+                                    parametres_estimes = NULL) {
+  if (identical(relation_table, "positionnee") != !is.null(methode_positionnement))
+    stop(paste("sous_groupes_validation() : methode_positionnement requise sous la seule relation positionnee",
+               "(erreur de programmation)."), call. = FALSE)
   fin_tranche <- c(tranches[-1L] - 1, plage_ages[2L])
   n_seg <- nrow(segments_cles)
   Dr <- ifelse(ret, as.numeric(D), 0); Ar <- ifelse(ret, A, 0); nr <- as.integer(ret)
@@ -1565,9 +1835,39 @@ sous_groupes_validation <- function(cellules, segment, segments_cles, tranche, t
     d$observes <- denombrement_entier(O, "validation", "sous_groupes/observes")  # integer (#199) ; O reste double
     d$attendus <- At
     ok <- At > 0
-    if (identical(relation_table, "positionnee")) {
+    if (identical(relation_table, "positionnee") && identical(methode_positionnement, "smr")) {
       v <- sous_groupes_positionnee(nom, cle, n_g, segment, ret, Dr, Ar, O, At, niveau)
       for (c_ in names(v)) d[[c_]] <- v[[c_]]
+      return(d)
+    }
+    if (identical(relation_table, "positionnee")) {
+      # Positionnement ajusté (brass, #588, G3) : aucune loi du sous-groupe
+      # établie, regroupement segment compris ; smr (double) et etat
+      # (character) même sans groupe (#201). Sous glm_reference (#589),
+      # règle C1 : O_b = A_b à la convergence près si chaque segment touché
+      # est entier dans le groupe (équation du score de beta0) ou saturé.
+      if (!(identical(methode_positionnement, "brass") || identical(methode_positionnement, "glm_reference")) ||
+          !is.integer(parametres_estimes) || length(parametres_estimes) != 1L || is.na(parametres_estimes))
+        stop(paste("sous_groupes_validation() : méthode de positionnement inconnue ou parametres_estimes absent",
+                   "(erreur de programmation)."), call. = FALSE)
+      na_g <- rep(NA_real_, n_g)
+      smr <- na_g; smr[ok] <- (O / At)[ok]
+      etat <- rep("aucune_cellule_retenue", n_g); etat[ok] <- "non_etabli_sous_positionnement"
+      # Segments saturés : n_s cellules retenues = p (décompte, jamais un test
+      # flottant D = A) ; segments entiers : segments_complets() (décompte).
+      satures <- which(tabulate(segment[ret], nbins = n_seg) == parametres_estimes)
+      glm <- identical(methode_positionnement, "glm_reference")
+      for (k in which(ok)) {
+        if (glm) {
+          sc <- segments_complets(ret & cle == k, segment, ret)
+          if (all(sc$complet | sc$segments %in% satures)) etat[k] <- "contraint_par_positionnement"
+        } else if (all(segment[ret & cle == k] %in% satures)) etat[k] <- "contraint_par_positionnement"
+      }
+      d$smr <- smr
+      for (c_ in c("borne_inf_exacte", "borne_sup_exacte", "p_inferieure", "p_superieure", "p_centrale",
+                   "p_inferieure_asymptotique", "p_superieure_asymptotique", "p_centrale_asymptotique"))
+        d[[c_]] <- na_g
+      d$etat <- etat
       return(d)
     }
     if (identical(relation_table, "lissee")) {
@@ -1738,9 +2038,13 @@ segments_complets <- function(dans, segment, ret) {
 #   graine           : graine du plan (étape aléatoire, ADR 0015, point 7.2) ;
 #   positionnement   : etapes$positionnement de la construction (parametres,
 #                      resultat), ou NULL si l'étape n'est pas au plan ; lu
-#                      sous la seule relation positionnee (F5) : theta^ par
-#                      segment (resultat$smr), jamais table_positionnee$qx ;
-#                      ignoré sous les autres relations ;
+#                      sous la seule relation positionnee (F5) : méthode et
+#                      p (parametres$methode, parametres$parametres_estimes ;
+#                      #588, G3) ; sous smr, theta^ par segment
+#                      (resultat$smr), sous brass, colonnes taux_positionne
+#                      et attendus_positionnes de resultat$cellules, jamais
+#                      table_positionnee$qx ; ignoré sous les autres
+#                      relations ;
 #   construite, ddl_effectifs : table construite de l'étape productrice du
 #                      plan (colonne levier exigée sous lissee) et ddl
 #                      effectifs par segment (clés, ddl_effectifs,
@@ -1799,10 +2103,14 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
   positionnee <- switch(relation_table, independante = , ajustee_hors_outil = , lissee = FALSE, positionnee = TRUE,
                         stop("calculer_validation() : relation inconnue (erreur de programmation).", call. = FALSE))
   lissee <- identical(relation_table, "lissee")
-  pe <- RELATIONS_TABLE[[relation_table]]
   if (positionnee && is.null(positionnement))
     stop("calculer_validation() : étape positionnement requise sous la relation positionnee (erreur de programmation).",
          call. = FALSE)
+  # p : constante de la relation, ou, sous positionnee, lu du positionnement
+  # (RELATIONS_TABLE[["positionnee"]] NA : « lu du positionnement » ; #588,
+  # G3, P2).
+  methode_pos <- if (positionnee) positionnement$parametres$methode
+  pe <- if (positionnee) positionnement$parametres$parametres_estimes else RELATIONS_TABLE[[relation_table]]
   if (lissee && (is.null(construite) || is.null(ddl_effectifs) || !("levier" %in% names(construite)) ||
                  !forme_exacte(construite[["ponderee"]], "logical") || anyNA(construite[["ponderee"]]) ||
                  !forme_exacte(ddl_effectifs[["dimension_non_penalisee"]], "integer") ||
@@ -1876,16 +2184,25 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
   if (positionnee) {
     pc <- positionnement$resultat$cellules
     colonnes <- c(segmentation, "age", if (isTRUE(par_annee)) "annee", "exposition_centrale", "evenements", "qx_table")
-    sm <- positionnement$resultat$smr
+    smr_m <- identical(methode_pos, "smr")
+    # Table des segments du positionnement : smr sous smr, ajustement sous
+    # brass et glm_reference (#588, #589, G2).
+    sm <- if (smr_m) positionnement$resultat$smr else positionnement$resultat$ajustement
     seg_cles <- cel[!duplicated(ap$segment), segmentation, drop = FALSE]
     rownames(seg_cles) <- NULL
     if (!identical(cel[colonnes], pc[colonnes]) || !identical(at$etat, pc$etat) ||
         !identical(seg_cles, sm[segmentation]) || !identical(positionnement$parametres$plage_ages, plage_ages))
       stop("calculer_validation() : grille différente de celle du positionnement (erreur de programmation).",
            call. = FALSE)
-    theta <- sm$smr[ap$segment]
-    mu_v <- theta * at$taux_table
-    A_v <- theta * at$attendus
+    if (smr_m) {
+      theta <- sm$smr[ap$segment]
+      mu_v <- theta * at$taux_table
+      A_v <- theta * at$attendus
+    } else {
+      # Taux ajusté et attendus lus tels quels (G3).
+      mu_v <- pc$taux_positionne
+      A_v <- pc$attendus_positionnes
+    }
     qx_v <- -expm1(-mu_v)
   }
   # Décomptes d'événements en double, puis rangement en integer (#199 ; ADR
@@ -1910,11 +2227,14 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
               else ap$segment
   s <- statistiques_validation(cel$evenements, cel$exposition_centrale, qx_v, mu_v, A_v,
                                at$etat, sequence, cel$age, niveau, relation_table, replications, graine,
-                               if (positionnee) ap$segment, if (lissee) sum(retenus), etat_de = etat_de)
+                               if (positionnee) ap$segment, if (lissee) sum(retenus), etat_de = etat_de,
+                               methode_positionnement = methode_pos, parametres_estimes = if (positionnee) pe)
   tranche <- findInterval(cel$age, tranches_age)
   cel$taux_table <- at$taux_table
+  # smr_positionnement sous smr seulement ; taux_positionne sous les deux
+  # méthodes (#588, G3).
   if (positionnee) {
-    cel$smr_positionnement <- theta
+    if (smr_m) cel$smr_positionnement <- theta
     cel$taux_positionne <- mu_v
   }
   for (k in names(s$cellules)) cel[[k]] <- s$cellules[[k]]
@@ -1923,7 +2243,8 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
   segments_cles <- cel[!duplicated(ap$segment), segmentation, drop = FALSE]
   rownames(segments_cles) <- NULL
   sg <- sous_groupes_validation(cel, ap$segment, segments_cles, tranche, tranches_age, plage_ages, cel$evenements,
-                                A_v, ret, isTRUE(par_annee), niveau, relation_table)
+                                A_v, ret, isTRUE(par_annee), niveau, relation_table, methode_pos,
+                                if (positionnee && !smr_m) pe)
   # Séquences : clés du segment (et année).
   seq_cles <- cel[match(s$sequences$sequence, sequence), c(segmentation, if (isTRUE(par_annee)) "annee"), drop = FALSE]
   rownames(seq_cles) <- NULL
@@ -1974,14 +2295,18 @@ calculer_validation <- function(exposition, segmentation, par_annee, convention,
                                                 independante = , ajustee_hors_outil =
                                                   selon_etat_de(HYPOTHESE_VALIDATION_PAR_ETAT_DE, etat_de),
                                                 positionnee =
-                                                  selon_etat_de(HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE, etat_de),
+                                                  if (smr_m)
+                                                    selon_etat_de(HYPOTHESE_VALIDATION_POSITIONNEE_PAR_ETAT_DE, etat_de)
+                                                  else
+                                                    selon_etat_de(HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE_PAR_ETAT_DE,
+                                                                  etat_de),
                                                 lissee =
                                                   selon_etat_de(HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE, etat_de),
                                                 stop("calculer_validation() : relation inconnue (erreur de programmation).",
                                                      call. = FALSE)),
                        reference_methode = REFERENCE_METHODE_VALIDATION,
-                       statuts_sous_groupes = texte_moteur(statuts_validation(relation_table, etat_de)[
-                         statuts_validation(relation_table, etat_de)$statistique == "sous_groupes",
+                       statuts_sous_groupes = texte_moteur(statuts_validation(relation_table, etat_de, methode_pos)[
+                         statuts_validation(relation_table, etat_de, methode_pos)$statistique == "sous_groupes",
                          c("grandeur", "statut")])))
   rownames(parametres$statuts_sous_groupes) <- NULL
   list(parametres = parametres,

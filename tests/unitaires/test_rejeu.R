@@ -187,9 +187,27 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    hypothese_1_par_sexe, table_unique_effet_structure et
 #    table_unique_effet_structure_qx) ; les 155 autres entrées inchangées
 #    (MD5 avec les textes d'avant 726a56ea580fcd4ae9443acc5200f07b) :
-#    27439feb04614f8c0fbb6a0aae4be76f.
+#    27439feb04614f8c0fbb6a0aae4be76f ;
+#  - reporté à #588 (méthode 2 du positionnement, avis de forme (0'') de
+#    B65, G5 : positionnement_brass, positionnement_brass_forme,
+#    positionnement_brass_ecart_note, validation_positionnee_ajustee,
+#    validation_h0_positionnee_ajustee,
+#    validation_hypotheses_tests_positionnee_ajustee,
+#    validation_monte_carlo_positionnee_ajustee et titre_positionnement_brass
+#    ajoutées, soit 167 entrées ; les 159 autres inchangées, MD5 sans les
+#    ajouts 27439feb04614f8c0fbb6a0aae4be76f) :
+#    9f30488b558d748d373acb88c4cd33d6 (textes repris après l'avis
+#    d'actuary-approfondi, Q3 et Q7, avant tout commit) ;
+#  - reporté à #589 (méthode 3 du positionnement : positionnement_glm_reference,
+#    positionnement_glm_reference_forme,
+#    positionnement_glm_reference_ecart_note,
+#    titre_positionnement_glm_reference et
+#    validation_positionnee_glm_reference ajoutées, soit 172 entrées ; les
+#    167 autres inchangées, MD5 sans les ajouts
+#    9f30488b558d748d373acb88c4cd33d6) : 1f879edecf9f5f1bd45c6a8b52cac98e
+#    (textes repris après l'avis d'actuary-approfondi, C3 à C6).
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "27439feb04614f8c0fbb6a0aae4be76f"
+MD5_MENTIONS_RAPPORT <- "1f879edecf9f5f1bd45c6a8b52cac98e"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

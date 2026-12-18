@@ -36,7 +36,9 @@
 #    R26 : #530 et #485, le plan de R21 avec une structure par sexe déclarée
 #    et une marge sur l'intensité ; R27 : #529 et #530, le plan de R23 avec
 #    la fermeture de Kannisto K1 de deux tables de comparaison et une marge
-#    neutre ; plans de méthode, point 5.2) ;
+#    neutre ; R28 : #588, le plan de R10 sous la méthode brass, sur TD 88-90
+#    embarquée (clé td, tables_reference_td()) ; R29 : #589, le plan de R28
+#    sous la méthode glm_reference ; plans de méthode, point 5.2) ;
 #  - tirer_entree(nom), entrees_des_plans(plans) : tirage de l'entrée d'un
 #    plan, chaque entrée distincte une seule fois ;
 #  - aplatir_construction(x) : objet `construction` -> grandeurs (chemin,
@@ -325,8 +327,48 @@ TOLERANCES <- c(
   "positionnement/resultat/table_positionnee/qx" = 1e-12,
   "positionnement/resultat/table_positionnee/borne_inf_exacte" = 1e-12,
   "positionnement/resultat/table_positionnee/borne_sup_exacte" = 1e-12,
-  "positionnement/resultat/table_positionnee/borne_inf_asymptotique" = 1e-12,
-  "positionnement/resultat/table_positionnee/borne_sup_asymptotique" = 1e-12,
+  # 1e-10 : bornes asymptotiques de la table positionnée (règle des dix fois
+  # sur R29, marge 6,8 à 1e-12, ADR 0009 annotation du 11/11/2026 (b) ; visa du
+  # mainteneur du 17/12/2026 ; étape (R) de B65, P4 ; relâche aussi R10 et
+  # R13 ; tests/mesures/regle_absolue_permutation.R b65).
+  "positionnement/resultat/table_positionnee/borne_inf_asymptotique" = 1e-10,
+  "positionnement/resultat/table_positionnee/borne_sup_asymptotique" = 1e-10,
+  # Méthodes brass (#588) et glm_reference (#589) : 23 clés posées avant la
+  # création de R28 et R29 (étape (R) de B65 ; P3 et P4 acceptés par le
+  # mainteneur le 17/12/2026 ; plan d'actuary-approfondi ; marges de la règle
+  # des dix fois mesurées par tests/mesures/regle_absolue_permutation.R b65,
+  # 23 permutations, plans R28 et R29).
+  # exacte : constantes du moteur recopiées, valeurs de départ déclarées
+  # (brass : alpha = 0, beta = 1 ; glm_reference : beta1 = 1, beta2 = 0).
+  "positionnement/parametres/constantes/valeur" = 0,
+  "positionnement/parametres/depart" = 0,
+  "positionnement/parametres/depart/beta1" = 0,
+  "positionnement/parametres/depart/beta2" = 0,
+  # 1e-12 : départ beta0 (log d'un rapport de sommes), taux et attendus
+  # positionnés, estimations, corrélations, grandeurs d'ajustement et
+  # log-vraisemblances (sommes par cellule, log, exp).
+  "positionnement/parametres/depart/beta0" = 1e-12,
+  "positionnement/resultat/cellules/taux_positionne" = 1e-12,
+  "positionnement/resultat/cellules/attendus_positionnes" = 1e-12,
+  "positionnement/resultat/coefficients/estimation" = 1e-12,
+  "positionnement/resultat/covariance/correlation" = 1e-12,
+  "positionnement/resultat/ajustement/attendus" = 1e-12,
+  "positionnement/resultat/ajustement/log_vraisemblance" = 1e-12,
+  "positionnement/resultat/ajustement/deviance" = 1e-12,
+  "positionnement/resultat/ajustement/khi2_pearson" = 1e-12,
+  "positionnement/resultat/ajustement/dispersion" = 1e-12,
+  "positionnement/resultat/colinearite/correlation_beta1_beta2" = 1e-12,
+  "positionnement/resultat/rapport_vraisemblance/log_vraisemblance_smr" = 1e-12,
+  "positionnement/resultat/rapport_vraisemblance/log_vraisemblance_glm_reference" = 1e-12,
+  # 1e-10 : inverse de l'information de Fisher (erreurs types, covariance),
+  # conditionnement et VIF, statistique du rapport de vraisemblance
+  # (différence de log-vraisemblances voisines) et sa p asymptotique.
+  "positionnement/resultat/coefficients/erreur_type" = 1e-10,
+  "positionnement/resultat/covariance/covariance" = 1e-10,
+  "positionnement/resultat/colinearite/conditionnement" = 1e-10,
+  "positionnement/resultat/colinearite/vif_z_x" = 1e-10,
+  "positionnement/resultat/rapport_vraisemblance/statistique" = 1e-10,
+  "positionnement/resultat/rapport_vraisemblance/p_asymptotique" = 1e-10,
   # Homogénéité entre segments (#168), préparées pour le plan de méthode de
   # (R), sur le modèle de `validation` : paramètres déclarés, dénombrements
   # et sommes d'entiers exacts ; sommes, produits et quotients IEEE à 1e-14 ;
@@ -1214,6 +1256,10 @@ GRAINE_MONTE_CARLO_R8 <- 20261107L  # Monte-Carlo de la validation de R8 et de R
 # en_cours -> rachat, facteurs de rachat H = F = 1 dans simuler_reference()),
 # où les p de Monte-Carlo ne sont pas au plancher et épinglent le flux des
 # réplications ; graine propre, absente du dépôt au 07/11/2026 (20261115).
+# R28 (#588) et R29 (#589) (étape (R) de B65 ; plan d'actuary-approfondi) :
+# réemploi inerte de GRAINE_MONTE_CARLO_R10 (plan de R10, méthodes brass et
+# glm_reference) : aucun tirage sous ces méthodes (monte_carlo$tirages_effectues
+# = 0, contrôlé par tests/test_reproductibilite.R) ; un seul littéral.
 GRAINE_MONTE_CARLO_R10 <- 20261113L
 GRAINE_MONTE_CARLO_R11 <- 20261114L
 GRAINE_MONTE_CARLO_R12 <- 20261115L
@@ -1446,6 +1492,11 @@ tables_reference_r23 <- function()
                                 tu2024 = tablexp::table_embarquee("Table unique 2024"),
                                 th0002 = tablexp::table_embarquee("TH 00-02")))
 
+# Table de R28 et R29 (#588, #589 ; étape (R) de B65) : TD 88-90 embarquée,
+# seule, sous la clé td (positionnement et validation de la table
+# positionnée), lue par table_embarquee() (constante du package, ADR 0015).
+tables_reference_td <- function() list(td = tablexp::table_embarquee("TD 88-90"))
+
 # Tables lues par un plan : NULL, ou une fonction sans argument qui rend la
 # liste nommée des objets `table_reference` (argument `tables_reference` de
 # construire_table() et de rejouer_fiche(), ADR 0015). Fonction et non liste :
@@ -1455,8 +1506,8 @@ tables_reference_r23 <- function()
 tables_du_plan <- function(p) if (is.null(p$tables_reference)) NULL else p$tables_reference()
 # Tables à passer à rejouer_fiche() : celles du plan moins les tables de statut
 # embarquee, relues par leur nom dans le package installé et dont la réception
-# est refusée au rejeu (table_reference_inattendue, ADR 0015 ; R23 et R24,
-# #524) ; NULL si aucune ne reste.
+# est refusée au rejeu (table_reference_inattendue, ADR 0015 ; R23, R24 et
+# R27, #524 ; R28 et R29, #588, #589) ; NULL si aucune ne reste.
 tables_du_rejeu <- function(p) {
   t <- tables_du_plan(p)
   t <- t[!vapply(t, function(e) identical(attr(e, "statut"), "embarquee"), NA)]
@@ -1465,7 +1516,7 @@ tables_du_rejeu <- function(p) {
 
 # Un identifiant n'est jamais réemployé (point 4.3). `entree` : nom de
 # l'entrée du plan (tirer_entree()), `reference` pour R1 à R8, R10 à R12, R15,
-# R16, R18 à R21, R23 et R24. R9 et R22 : `reference_defauts` ; R13 (#169) et R17 (#225) :
+# R16, R18 à R21, R23 à R29. R9 et R22 : `reference_defauts` ; R13 (#169) et R17 (#225) :
 # `agregats_reference` ; R14 (#180) : `stocks_reference`.
 plans_reference <- function() {
   p <- function(id, description, plan, tables_reference = NULL, entree = "reference")
@@ -1482,6 +1533,13 @@ plans_reference <- function() {
   positionnement <- list(methode = "smr", table_reference = "tv", plage_ages = c(20, 90), niveau = 0.95)
   validation_positionnee <- validation
   validation_positionnee$relation_table <- "positionnee"
+  # R28 (#588) et R29 (#589) : plan de R10, méthodes 2 et 3, sur TD 88-90
+  # embarquée (clé td), au positionnement et à la validation (relation
+  # positionnee) ; graine de R10, aucun tirage sous ces méthodes (plan
+  # d'actuary-approfondi, étape (R) de B65).
+  positionnement_r28 <- modifyList(positionnement, list(methode = "brass", table_reference = "td"))
+  positionnement_r29 <- modifyList(positionnement_r28, list(methode = "glm_reference"))
+  validation_positionnee_td <- modifyList(validation_positionnee, list(table_reference = "td"))
   # R11 (#168) et R12 (#168, M307) : test d'homogénéité entre segments (sexe), sous H0 fausse (R1) et vraie (R5).
   homogeneite <- list(plage_ages = c(20, 90), tranches_age = c(20, 50, 70), replications = 999)
   # R15 à R17 (B19) : étapes lissage et coherence_regularite ; validation de
@@ -1829,7 +1887,22 @@ plans_reference <- function() {
     R27 = p("R27", "plan de R23 avec la fermeture de Kannisto K1 de deux tables de comparaison lues pour les hommes (TH 00-02 : raccordement 100, ajustement 85 à 99, âge de fin 120, lue avec et sans décalages ; table importée de R8 : raccordement 91, ajustement 75 à 90, âge de fin 125), lectures imprimée et fermée, et une marge neutre (k = 1, intensité, taux 0 et 1 %, continu) sous un usage qui comprend le best estimate (aucun avertissement)",
             plan_reference(convention = "dernier_anniversaire", lissage = lissage_r15, fermeture = fermeture_r19,
                            marge = marge_r27, comparaison = comparaison_r27, validite_usage = validite_usage_r27),
-            tables_reference = tables_reference_r23)
+            tables_reference = tables_reference_r23),
+    # R28 (#588) et R29 (#589) (étape (R) de B65 ; plans d'actuary-approfondi,
+    # P1 et P2 acceptés par le mainteneur le 17/12/2026) : entrée de R10
+    # (jeu_reference()), positionnement par les méthodes 2 et 3 sur TD 88-90
+    # embarquée ; graine de R10, inerte. Création sur la CI, après visa du
+    # mainteneur (références nouvelles).
+    R28 = p("R28", "positionnement par le modèle relationnel de Brass (méthode 2, maximum de vraisemblance de Poisson) sur TD 88-90 et validation de la table positionnée (plan de R10, table de référence TD 88-90 embarquée, clé td, au positionnement et à la validation ; relation positionnee, p = 2, aucun tirage ; exclusions déclarées, sans ligne touchée par l'entrée de référence)",
+            plan_reference(exclusions = c("entree_manquante", "sexe_manquant"), positionnement = positionnement_r28,
+                           validation = validation_positionnee_td, importance = importance,
+                           graine = GRAINE_MONTE_CARLO_R10),
+            tables_reference = tables_reference_td),
+    R29 = p("R29", "positionnement par le GLM de Poisson avec référence (méthode 3, lien log, ln mu~ et âge ; diagnostics de colinéarité et rapport de vraisemblance contre la méthode 1) sur TD 88-90 et validation de la table positionnée (plan de R28, méthode glm_reference ; relation positionnee, p = 3, aucun tirage)",
+            plan_reference(exclusions = c("entree_manquante", "sexe_manquant"), positionnement = positionnement_r29,
+                           validation = validation_positionnee_td, importance = importance,
+                           graine = GRAINE_MONTE_CARLO_R10),
+            tables_reference = tables_reference_td)
 )
 }
 

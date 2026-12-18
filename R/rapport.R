@@ -2341,6 +2341,74 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "note multiplie les", vt("probabilites"), "(q_x = SMR q~_x) et prend pour attendus la somme des E q~ ;",
     "l'outil multiplie", vt("force"), "et prend les attendus sur l'exposition centrale, comme l'étape",
     "validation. Les deux tables diffèrent d'autant plus que q~_x est grand."),
+  # Méthode 2, modèle relationnel de Brass (#588 ; avis de forme (0'') de
+  # B65, G5 ; textes à viser par actuary-approfondi) ; positionnement_brass
+  # emploie le vocabulaire de la transition (vt("force"), comme la méthode
+  # 1), les deux autres sont identiques sous les deux porteurs.
+  positionnement_brass = paste(
+    "Positionnement par le modèle relationnel de Brass (etapes/positionnement/parametres/methode = brass) : pour",
+    "chaque segment, logit q_x = alpha + beta logit q~_x aux âges de la plage d'âges déclarée",
+    "(etapes/positionnement/parametres/plage_ages), soit", vt("force"), "mu_x = ln(1 + exp(alpha + beta logit",
+    "q~_x)), supposée constante sur chaque année d'âge. alpha et beta sont estimés par maximum de vraisemblance de Poisson",
+    "(D_c de loi de Poisson d'espérance E^c_c mu_c, sur l'exposition centrale des cellules retenues de la plage),",
+    "par un algorithme itératif de Fisher à demi-pas, partant de la référence elle-même (alpha = 0, beta = 1) ;",
+    "constantes d'arrêt, plafonds et tolérance de rang dans etapes/positionnement/parametres/constantes, itérations",
+    "dans etapes/positionnement/resultat/ajustement. Les bornes de la table positionnée sont les images des",
+    "intervalles de Wald ponctuels de alpha + beta logit q~_x ; aucune borne exacte. Hors de la plage, rien n'est",
+    "produit."),
+  positionnement_brass_forme = paste(
+    "La méthode suppose que le logit des taux du segment est, sur la plage, une fonction affine du logit des taux",
+    "de la référence. Les intervalles ne couvrent que l'incertitude sur alpha et beta, à chaque âge séparément,",
+    "non l'écart de forme, que mesure l'étape validation ; ils ne sont pas gonflés par la dispersion restituée",
+    "(etapes/positionnement/resultat/ajustement, colonne dispersion). Aucun verdict ni seuil."),
+  positionnement_brass_ecart_note = paste(
+    "Écart à la note de méthode (etapes/positionnement/parametres/reference_methode, référence de place) :",
+    "l'outil estime alpha et beta par maximum de vraisemblance de Poisson sur l'exposition centrale, et non par le",
+    "critère de la note ; il ne retient aucun terme en temps et ne produit rien hors de la plage, la fermeture",
+    "relevant d'une étape propre."),
+  # Méthode 3, GLM de Poisson avec référence (#589 ; avis de forme (0'') de
+  # B65, G5 ; textes visés par actuary-approfondi, C3 à C5) ;
+  # positionnement_glm_reference emploie le vocabulaire de la transition
+  # (vt("force"), comme les méthodes 1 et 2), positionnement_glm_reference_forme
+  # omet sous le contrat l'exemple des tables de mortalité ; _ecart_note est
+  # identique sous les deux porteurs.
+  positionnement_glm_reference = paste(
+    "Positionnement par un modèle de Poisson avec référence (etapes/positionnement/parametres/methode =",
+    "glm_reference) : pour chaque segment, ln mu_x = beta0 + beta1 ln mu~_x + beta2 x aux âges de la plage d'âges",
+    "déclarée (etapes/positionnement/parametres/plage_ages), où mu~_x = -ln(1 - q~_x) est", vt("force"),
+    "de la référence et mu_x celle du segment, supposées constantes sur chaque année d'âge, et q_x = 1 -",
+    "exp(-mu_x). beta0, beta1 et beta2 sont estimés par maximum de vraisemblance de Poisson (D_c de loi de",
+    "Poisson d'espérance E^c_c mu_c, sur l'exposition centrale des cellules retenues de la plage), par un",
+    "algorithme itératif de Fisher à demi-pas, partant de la solution de la méthode smr (beta0 = ln theta, theta",
+    "= O / A, rapport des observés aux attendus de la référence sur ces cellules, beta1 = 1, beta2 = 0) ; constantes d'arrêt, plafonds et tolérance de rang dans",
+    "etapes/positionnement/parametres/constantes, itérations dans etapes/positionnement/resultat/ajustement. La",
+    "méthode smr est le cas beta1 = 1, beta2 = 0 : etapes/positionnement/resultat/rapport_vraisemblance compare",
+    "les deux ajustements sur les mêmes cellules (2 degrés de liberté, p asymptotique), sans verdict. Les bornes",
+    "de la table positionnée sont les images des intervalles de Wald ponctuels de beta0 + beta1 ln mu~_x + beta2",
+    "x ; aucune borne exacte. Hors de la plage, rien n'est produit."),
+  positionnement_glm_reference_forme = paste(
+    "La méthode suppose que le logarithme des taux instantanés du segment est, sur la plage, une fonction affine",
+    "du logarithme de ceux de la référence et de l'âge. Quand ln mu~_x est presque une fonction affine de l'âge",
+    # Sous une transition du contrat, sans l'exemple des tables de mortalité
+    # (précédent de validation_unite_non_determinee, M772 ; texte de la
+    # variante à viser par actuary-approfondi).
+    if (identical(etat_de, "tete"))
+      "sur la plage (cas des tables de mortalité usuelles aux âges adultes, de forme proche de celle de Gompertz ;"
+    else "sur la plage (cas d'une référence de forme proche de celle de Gompertz ;",
+    "affine exactement, la méthode est refusée), les coefficients pris isolément sont mal déterminés, sans que les",
+    "valeurs ajustées le soient nécessairement (bornes de la table positionnée) ;",
+    "etapes/positionnement/resultat/colinearite le décrit (conditionnement, facteur d'inflation de la variance,",
+    "corrélation de beta1 et beta2), sans seuil ni verdict. Les intervalles ne couvrent que l'incertitude sur les",
+    "coefficients, à chaque âge séparément, non l'écart de forme, que mesure l'étape validation ; ils ne sont pas",
+    "gonflés par la dispersion restituée (etapes/positionnement/resultat/ajustement, colonne dispersion). Aucun",
+    "verdict ni seuil."),
+  positionnement_glm_reference_ecart_note = paste(
+    "\u00c9cart \u00e0 la note de m\u00e9thode (etapes/positionnement/parametres/reference_methode, r\u00e9f\u00e9rence de place) : la",
+    "note \u00e9crit le mod\u00e8le sur mu_x (mu_x = beta0 + beta1 log q~_x + beta2 x + beta3 t + beta4 x t) et en tire q_x =",
+    "exp(beta0 + beta1 log q~_x + \u2026) ; l'outil mod\u00e9lise ln mu_x (lien log, d\u00e9calage ln E^c sur l'exposition",
+    "centrale), prend pour covariable de la r\u00e9f\u00e9rence ln mu~_x et non log q~_x, en d\u00e9duit q_x = 1 - exp(-mu_x), ne",
+    "retient aucun terme en temps ni en \u00e2ge \u00d7 temps et ne produit rien hors de la plage, la fermeture relevant",
+    "d'une \u00e9tape propre."),
   # Section etape_homogeneite (#168 ; spécification d'actuary-approfondi, § 6,
   # texte proposé) ; la mention validation_unite_contrat y est reprise sous
   # la même condition (avis de forme (0''), F10). Phrases de l'écart minimal
@@ -2442,6 +2510,50 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "des cellules retenues du segment suivent la loi multinomiale (O_s ; pi_c), pi_c = A_c / A_s, libre de",
     "theta_s : exacte avec l'exposition centrale E^c tenue pour fixe, asymptotique sous le modèle de survie (E^c",
     "aléatoire)."),
+  # Relation positionnee après un positionnement ajusté par maximum de
+  # vraisemblance (brass, #588 ; avis de forme (0'') de B65, G5), communes
+  # aux méthodes 2 et 3, sans mot de la transition ; l'hypothèse nulle est
+  # le texte de HYPOTHESE_VALIDATION_POSITIONNEE_AJUSTEE_PAR_ETAT_DE (module
+  # validation), sans sa parenthèse d'unité (le rapport porte sa mention
+  # d'unité), recopié ici (R/rapport.R est évalué avant R/validation.R à
+  # l'installation) ; égalité gardée par
+  # tests/unitaires/test_positionnement_brass.R.
+  validation_positionnee_ajustee = paste(
+    "Relation « positionnee » : la table validée est la table positionnée de cette construction",
+    "(etapes/positionnement), ajustée sur ces mêmes cellules par maximum de vraisemblance (p paramètres par",
+    "segment, etapes/positionnement/parametres/parametres_estimes ; ddl = n - p S). Aucune loi exacte sous",
+    "hypothèse nulle n'est établie : le SMR et les sous-groupes sont descriptifs, aucune espérance ni variance",
+    "sous H0, aucun intervalle de fluctuation n'est produit ; si le ddl vaut 0, aucune p n'est produite",
+    "(contraint_par_positionnement)."),
+  validation_h0_positionnee_ajustee = paste(
+    "H0 : D_c ~ Poisson(E^c_c mu_c) indépendants, mu_c de la forme du positionnement",
+    "(etapes/positionnement/parametres/methode), p paramètres inconnus par segment",
+    "(etapes/positionnement/parametres/parametres_estimes) estimés par maximum de vraisemblance sur ces mêmes",
+    "cellules ; A_c = E^c_c mu^_c (colonne taux_positionne de etapes/positionnement/resultat/cellules) ; aucune loi",
+    "exacte ; X2 et G2 : loi du khi-deux à n - p S degrés de liberté, asymptotique ; signes, suites, Wilcoxon : sous",
+    "leurs hypothèses propres, niveau non établi ; unités d'observation indépendantes",
+    "; cellule [x, x+1) de la convention dernier_anniversaire."),
+  validation_hypotheses_tests_positionnee_ajustee = paste(
+    "Sous la relation « positionnee » après un positionnement ajusté par maximum de vraisemblance, les p-valeurs",
+    "de X² et G² sont asymptotiques (loi du khi-deux à n - p S degrés de liberté), leur niveau réel à exposition",
+    "finie n'étant pas établi ; les p-valeurs asymptotiques et exactes des signes, des suites et de Wilcoxon,",
+    "calculées sous leurs hypothèses propres (colonne statut), n'ont pas de niveau établi, la table étant ajustée",
+    "sur ces mêmes cellules ; aucune p-valeur de Monte-Carlo n'est produite."),
+  validation_monte_carlo_positionnee_ajustee = paste(
+    "Aucune p-valeur de Monte-Carlo : après un positionnement ajusté par maximum de vraisemblance, une réplication",
+    "devrait réajuster la table positionnée ; aucun tirage n'est effectué",
+    "(etapes/validation/resultat/monte_carlo/tirages_effectues = 0)."),
+  # Complément sous la méthode glm_reference (#589 ; avis
+  # d'actuary-approfondi, C6), émis après validation_positionnee_ajustee
+  # (texte commun aux méthodes 2 et 3, inchangé) ; aucun mot de la
+  # transition.
+  validation_positionnee_glm_reference = paste(
+    "Sous la méthode glm_reference, la constante du modèle impose O = A dans chaque segment, à la convergence de",
+    "l'algorithme près (équation du score de beta0) : le SMR global, et celui de tout sous-groupe qui contient,",
+    "pour chaque segment qu'il touche, toutes les cellules retenues de ce segment ou dont ce segment est saturé",
+    "(n_s = p), vaut 1 par construction (état contraint_par_positionnement) et ne renseigne pas sur l'adéquation",
+    "de la table positionnée ; les autres sous-groupes restent descriptifs (état",
+    "non_etabli_sous_positionnement)."),
   # Hypothèse nulle sous la relation lissee : texte de l'élément de même
   # etat_de de HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE (module validation ;
   # #224, spécification de forme, § 4 ; élément contrat, #479), recopié ici
@@ -2535,6 +2647,16 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "Étape validation : statistiques de validation de la table positionnée de cette construction"),
   titre_validation_lissee = paste(
     "Étape validation : statistiques de validation de la table lissée de cette construction"),
+  # Titre de la section etape_positionnement sous la méthode brass (#588) :
+  # celui de SECTIONS_RAPPORT nomme le SMR (méthode 1).
+  titre_positionnement_brass = paste(
+    "Étape positionnement : positionnement par le modèle relationnel de Brass sur une table de référence et table",
+    "positionnée"),
+  # Titre de la section etape_positionnement sous la méthode glm_reference
+  # (#589).
+  titre_positionnement_glm_reference = paste(
+    "Étape positionnement : positionnement par un modèle de Poisson avec référence sur une table de référence et",
+    "table positionnée"),
   # Titre de la section etape_homogeneite (#479, spécification, § 2.1) : sous
   # "tete", celui de SECTIONS_RAPPORT ; lu par titre_section().
   titre_homogeneite = paste(
@@ -3505,6 +3627,26 @@ corps_section <- function(x, k, m) {
       # positionnement (décision du mainteneur du 08/11/2026). Sous lissee,
       # hypothèses des tests par validation_hypotheses_tests_lissee (#245, b).
       pv <- lire_chemin(x, c("etapes", "validation", "parametres"))$valeur
+      # Sous positionnee, mentions selon la méthode du positionnement, lue
+      # dans l'objet (#588 ; avis de forme (0'') de B65, G5) : smr, mentions
+      # inchangées ; brass et glm_reference (#589), déclinaisons _ajustee,
+      # plus, sous glm_reference, validation_positionnee_glm_reference après
+      # la relation (C6) ; autre valeur : erreur de programmation.
+      positionnee_lue <- function() {
+        mp <- lire_chemin(x, c("etapes", "positionnement", "parametres", "methode"))$valeur
+        switch(if (is.character(mp) && length(mp) == 1L && !is.na(mp)) mp else "",
+          smr = list(verdict = paragraphe(m[["validation_sans_verdict"]]), relation = "validation_positionnee",
+                     h0 = "validation_h0_positionnee", tests = TRUE, hyp = "validation_hypotheses_tests",
+                     mc = "validation_monte_carlo_positionnee"),
+          brass = , glm_reference =
+            list(verdict = paragraphe(m[["validation_sans_verdict"]]),
+                 relation = "validation_positionnee_ajustee", h0 = "validation_h0_positionnee_ajustee",
+                 tests = TRUE, hyp = "validation_hypotheses_tests_positionnee_ajustee",
+                 mc = "validation_monte_carlo_positionnee_ajustee",
+                 complement = if (identical(mp, "glm_reference")) "validation_positionnee_glm_reference"),
+          stop("corps_section() : méthode de positionnement sans mentions de validation (erreur de programmation).",
+               call. = FALSE))
+      }
       table_prise <- if ("positionnement" %in% etapes) "validation_sans_verdict_table_positionnement"
                      else "validation_sans_verdict_table"
       sans_verdict <- paragraphe(m[[table_prise]], " ", m[["validation_sans_verdict"]])
@@ -3513,15 +3655,14 @@ corps_section <- function(x, k, m) {
                             tests = TRUE, hyp = "validation_hypotheses_tests", mc = "validation_monte_carlo"),
         ajustee_hors_outil = list(verdict = sans_verdict, relation = "validation_ajustee", h0 = "validation_h0",
                                   tests = FALSE, mc = NULL),
-        positionnee = list(verdict = paragraphe(m[["validation_sans_verdict"]]), relation = "validation_positionnee",
-                           h0 = "validation_h0_positionnee", tests = TRUE, hyp = "validation_hypotheses_tests",
-                           mc = "validation_monte_carlo_positionnee"),
+        positionnee = positionnee_lue(),
         lissee = list(verdict = paragraphe(m[["validation_sans_verdict"]]), relation = "validation_lissee",
                       h0 = "validation_h0_lissee", tests = TRUE, hyp = "validation_hypotheses_tests_lissee",
                       mc = "validation_monte_carlo_lissee"),
         stop("corps_section() : relation de l'étape validation sans mentions (erreur de programmation).", call. = FALSE))
       return(c(r$verdict,
                paragraphe(m[[r$relation]]),
+               if (!is.null(r$complement)) paragraphe(m[[r$complement]]),
                paragraphe(m[[r$h0]]),
                if (r$tests) paragraphe(m[[r$hyp]]),
                mention_unite(x, m),
@@ -3548,12 +3689,18 @@ corps_section <- function(x, k, m) {
     if (identical(e, "positionnement")) {
       # Étape positionnement : mentions fixes (#167, M289, Q7), puis mention
       # d'unité contrat sous la même condition que l'étape validation.
-      # Mentions de la méthode SMR, seule mise en oeuvre (M293) ; une autre
+      # Mentions de la méthode : smr (M293), brass (#588, G5), glm_reference
+      # (#589) ; une autre
       # valeur est une erreur de programmation (avis d'actuary du 07/11/2026).
       methode <- lire_chemin(x, c("etapes", "positionnement", "parametres", "methode"))$valeur
       mentions <- switch(if (is.character(methode) && length(methode) == 1L && !is.na(methode)) methode else "",
         smr = c(paragraphe(m[["positionnement_methode"]]), paragraphe(m[["positionnement_forme"]]),
                 paragraphe(m[["positionnement_ecart_note"]])),
+        brass = c(paragraphe(m[["positionnement_brass"]]), paragraphe(m[["positionnement_brass_forme"]]),
+                  paragraphe(m[["positionnement_brass_ecart_note"]])),
+        glm_reference = c(paragraphe(m[["positionnement_glm_reference"]]),
+                          paragraphe(m[["positionnement_glm_reference_forme"]]),
+                          paragraphe(m[["positionnement_glm_reference_ecart_note"]])),
         stop("corps_section() : méthode de positionnement sans mentions (erreur de programmation).", call. = FALSE))
       return(c(mentions,
                mention_unite(x, m),
@@ -3862,10 +4009,18 @@ relation_lue <- function(r) if (is.character(r) && length(r) == 1L && !is.na(r))
 # de `m` (#479 : vocabulaire selon l'état de départ), et la section
 # etape_validation d'un objet qui porte l'étape, dont le titre suit la
 # relation (#167 ; critère d'actuary du 07/11/2026 : trois valeurs, erreur de
-# programmation par défaut).
+# programmation par défaut), et la section etape_positionnement d'un objet
+# dont la méthode lue est brass (#588 : titre titre_positionnement_brass) ou
+# glm_reference (#589 : titre titre_positionnement_glm_reference).
 titre_section <- function(x, k, m) {
   t <- .subset2(SECTIONS_RAPPORT, "titre")[k]
   if (identical(.subset2(SECTIONS_RAPPORT, "section")[k], "etape_homogeneite")) return(m[["titre_homogeneite"]])
+  if (identical(.subset2(SECTIONS_RAPPORT, "section")[k], "etape_positionnement") &&
+      "positionnement" %in% attr(lire_champ(x, "etapes"), "names", exact = TRUE)) {
+    mp <- lire_chemin(x, c("etapes", "positionnement", "parametres", "methode"))$valeur
+    if (identical(mp, "brass")) return(m[["titre_positionnement_brass"]])
+    if (identical(mp, "glm_reference")) return(m[["titre_positionnement_glm_reference"]])
+  }
   if (!identical(.subset2(SECTIONS_RAPPORT, "section")[k], "etape_validation") ||
       !("validation" %in% attr(lire_champ(x, "etapes"), "names", exact = TRUE)))
     return(t)
@@ -4034,7 +4189,9 @@ MENTIONS_EXPORT <- texte_moteur(c(
     "par le lissage) ou qx_arrondi_un (qx ou une borne de son intervalle \u00e9gal \u00e0 1 par arrondi",
     "en double pr\u00e9cision) ; sous un positionnement, produite, taux_table_nul (taux de la table de",
     "r\u00e9f\u00e9rence nul, q = 0), taux_table_egal_un (taux de la table de r\u00e9f\u00e9rence",
-    "\u00e9gal \u00e0 1 \u00e0 un \u00e2ge sans exposition, q = 1) ou qx_arrondi_un ; vide au-del\u00e0",
+    "\u00e9gal \u00e0 1 \u00e0 un \u00e2ge sans exposition, q = 1), qx_arrondi_un ou, sous les m\u00e9thodes",
+    "brass et glm_reference, qx_arrondi_zero (qx ou une borne asymptotique \u00e9gal \u00e0 0 en double pr\u00e9cision, de",
+    "valeur exacte positive inf\u00e9rieure \u00e0 1e-308) ; vide au-del\u00e0",
     "de la plage de la table construite et sous une table unique construite par l'outil par combinaison,",
     "o\u00f9 l'\u00e9tat du producteur est sans objet."),
   validite_usage = paste(
