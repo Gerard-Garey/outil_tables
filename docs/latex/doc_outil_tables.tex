@@ -4908,7 +4908,18 @@ bornes asymptotiques inférieure et supérieure de la table positionnée,
 60 et 65~valeurs, de deux unités au plus ($2{,}33$ et $2{,}28 \cdot
 10^{-16}$)~; soit 119~valeurs de la table finale (décompte remesuré par
 comparaison, clé par clé, des fichiers R28 d'avant et d'après le commit
-\code{f54686a}, tous deux produits sur la plateforme de référence). Les 25 autres plans ne diffèrent des fichiers commités que
+\code{f54686a}, tous deux produits sur la plateforme de référence).
+Pour l'issue~\#592 (section~\ref{sec:positionnement-etape}, «~Étendue
+des âges retenus~»), aucune valeur \code{double}, aucune table, aucun
+avertissement ne change~: R10, R13, R28 et R29 gagnent le composant
+\code{etapes/positionnement/resultat/etendue\_ages}, en dernier de
+\code{resultat/@noms} (huit chemins~: pour F et pour H, âges retenus de
+20 à~90, 71~âges, aucun sans cellule retenue ni extrapolé), et cinq
+lignes de statut (\code{statuts/@lignes} de 13 à~18 dans R10 et R13~;
+de 21 à~27 dans R28 et de 29 à~35 dans R29, ligne de la colonne
+\code{algorithme} de l'issue~\#597 comprise), le statut de
+\code{table\_positionnee}/\code{qx} prenant la clause d'extrapolation
+(décomptes remesurés par la même comparaison). Les 25 autres plans ne diffèrent des fichiers commités que
 par l'en-tête, non recopiés. Les transitions sont closes dans le même
 commit, leurs contrôles propres retirés de la batterie, et
 \code{TRANSITIONS\_EN\_COURS} est vide.
@@ -5064,6 +5075,16 @@ commit, leurs contrôles propres retirés de la batterie, et
     d'une référence de Gompertz et les autres refus propres à la méthode
     ne sont couverts que par les tests unitaires
     (\code{tests/unitaires/test\_positionnement\_glm\_reference.R}~;
+    section~\ref{sec:positionnement-verifications}).
+  \item L'étendue des âges retenus (issue~\#592) n'est figée par R10, R13,
+    R28 et R29 que sur une couverture complète~: pour F et pour H, âges
+    retenus de 20 à~90, 71~âges, aucun âge sans cellule retenue ni
+    extrapolé, et aucun avertissement
+    \code{positionnement\_ages\_sans\_cellule\_retenue}~; l'avertissement,
+    les âges extrapolés et intérieurs et l'exclusion des états
+    \code{taux\_table\_nul} et \code{taux\_table\_egal\_un} ne sont
+    couverts que par les tests unitaires
+    (\code{tests/unitaires/test\_positionnement\_etendue.R}~;
     section~\ref{sec:positionnement-verifications}).
   \item L'entrée n'exerce pas la fusion des contrats par tête~: elle est
     tirée en mode \code{uniforme}, une tête par contrat
@@ -19482,7 +19503,11 @@ passent les premières.
     question d'un $q$ positionné supérieur ou égal à 1 ne se pose pas
     hors de l'arrondi (ci-dessous). Hors de la plage, rien n'est produit~:
     une extrapolation aux âges élevés relève de la fermeture, étape
-    distincte et déclarée.
+    distincte et déclarée. Dans la plage, la table est produite à chaque
+    âge, y compris à un âge sans cellule retenue, où $\hat\theta_s$,
+    estimé sur les autres âges, est appliqué sous la seule hypothèse de
+    forme (paragraphe «~Étendue des âges retenus~» ci-dessous~;
+    issue~\#592).
   \item \textbf{Arrondi en double précision} (avis d'\code{actuary} du
     07/11/2026, sur un constat de l'audit). La survie $e^{-\hat\theta_s
     \tilde\mu_x}$, inférieure à $2^{-54}$ dès que $\hat\theta_s \tilde\mu_x
@@ -19506,7 +19531,9 @@ passent les premières.
     rendu dans \code{etapes\$positionnement\$parametres\$statuts}, une
     ligne par grandeur statistique de \code{resultat\$smr} et de
     \code{resultat\$table\_positionnee}, hors clés de segment, âge, état
-    et nombre de cellules retenues, qui fait foi)~: $O_s$, somme des
+    et nombre de cellules retenues, puis une ligne par colonne de
+    \code{resultat\$etendue\_ages}, hors clés de segment (issue~\#592~;
+    paragraphe «~Étendue des âges retenus~» ci-dessous), qui fait foi)~: $O_s$, somme des
     décès des cellules retenues du segment, rangée en \code{integer}
     (issue~\#199), et $A_s$, en arithmétique flottante, descriptifs~;
     $\hat\theta_s$, résultat exact
@@ -19527,7 +19554,9 @@ passent les premières.
     (section~\ref{sec:brut-poisson})~; il reste une estimation de $q_x$,
     dont l'erreur d'estimation est décrite par les bornes, «~estimation~»
     n'étant pas un statut au sens d'E2.20 (issue~\#185)~;
-    \code{log1p()} et \code{expm1()} en approximation numérique~; bornes de $q_{\mathrm{pos}}$,
+    \code{log1p()} et \code{expm1()} en approximation numérique~; à la
+    fin de son statut, la clause d'extrapolation (paragraphe «~Étendue
+    des âges retenus~» ci-dessous~; issue~\#592)~; bornes de $q_{\mathrm{pos}}$,
     images des bornes de $\theta_s$ par une fonction croissante de
     $\theta$ (transformation exacte), de même statut que l'intervalle dont
     elles sont l'image~: comme un seul $\theta_s$ détermine toute la table
@@ -19674,7 +19703,10 @@ colonnes s'écartent de la lettre de l'ADR 0015, point~5.2 («~colonnes de
 2.2~»), un segment n'étant pas un sexe, la règle durable étant tenue
 (\code{data.frame} nu, sans métadonnée, identité de la référence dans la
 fiche~; annotation du 07/11/2026, (c)). Elle est tenue pour une table
-finale au sens du visa (décision M287). \code{diagnostics}~: nombre de
+finale au sens du visa (décision M287). Enfin, sous les trois méthodes,
+\code{etendue\_ages}, dernier composant de \code{resultat}, une ligne
+par segment (paragraphe «~Étendue des âges retenus~» ci-dessous~;
+issue~\#592). \code{diagnostics}~: nombre de
 cellules et de cellules retenues, tableau des états, décès sans attendu,
 cellules, décès et exposition hors plage, total des décès de la table
 d'exposition. L'étape ne change pas la définition de la fiche~: les
@@ -20054,7 +20086,10 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     asymptotiques, résultat asymptotique, ponctuelles, sans couverture de
     l'écart de forme~; bornes exactes, sans objet~; \code{taux\_positionne},
     image de l'estimation en approximation numérique~;
-    \code{attendus\_positionnes}, descriptifs. Chaque statut qui porte sur
+    \code{attendus\_positionnes}, descriptifs~; colonnes de
+    \code{etendue\_ages}, descriptives, et clause d'extrapolation à la fin
+    du statut de $q_{\mathrm{pos}}$ (paragraphe «~Étendue des âges
+    retenus~» ci-dessous~; issue~\#592). Chaque statut qui porte sur
     une loi se termine par la mention d'indépendance (décision M278).
     \textbf{Aucun verdict, aucun seuil.}
   \item \textbf{Références}~: note de travail II1291-12 v1.7, §~3.2,
@@ -20203,7 +20238,8 @@ l'intérieur de la bande que fixe la tolérance, est refusé
 ou \code{newton\_observee}, passage qui a convergé, issue~\#597,
 \code{etat}~: \code{produite} ou
 \code{dispersion\_non\_definie}) et \code{table\_positionnee}
-(\code{tables\_ajustement()}). Un segment \emph{saturé} ($n_s = 2$)
+(\code{tables\_ajustement()}), puis \code{etendue\_ages} (paragraphe
+«~Étendue des âges retenus~» ci-dessous). Un segment \emph{saturé} ($n_s = 2$)
 interpole ses deux cellules ($\hat m_c = D_c$ à la convergence près)~;
 l'étape \code{validation} en tient compte (section~\ref{sec:validation-statistiques}).
 Le rapport figé titre la section «~Étape positionnement~: positionnement
@@ -20436,7 +20472,10 @@ constante sur l'année d'âge.
     vraisemblance)~; bornes asymptotiques, résultat asymptotique,
     ponctuelles, sans couverture de l'écart de forme~; bornes exactes, sans
     objet~; \code{taux\_positionne}, image de l'estimation en approximation
-    numérique~; \code{attendus\_positionnes}, descriptifs. Chaque statut
+    numérique~; \code{attendus\_positionnes}, descriptifs~; colonnes de
+    \code{etendue\_ages}, descriptives, et clause d'extrapolation à la fin
+    du statut de $q_{\mathrm{pos}}$ (paragraphe «~Étendue des âges
+    retenus~» ci-dessous~; issue~\#592). Chaque statut
     qui porte sur une loi se termine par la mention d'indépendance
     (décision M278). La propriété «~coefficients instables, valeurs
     ajustées stables dans la plage~» n'est pas un statut du moteur~: c'est
@@ -20530,13 +20569,113 @@ et \code{attendus\_positionnes}), \code{coefficients} (\code{parametre}
 \code{colinearite} (clés, \code{conditionnement}, \code{vif\_z\_x},
 \code{correlation\_beta1\_beta2}), \code{rapport\_vraisemblance} (clés,
 \code{log\_vraisemblance\_smr}, \code{log\_vraisemblance\_glm\_reference},
-\code{statistique}, \code{ddl} en \code{integer}, \code{p\_asymptotique})
-et \code{table\_positionnee}. Un segment saturé ($n_s = 3$) interpole ses
+\code{statistique}, \code{ddl} en \code{integer}, \code{p\_asymptotique}),
+\code{table\_positionnee} et \code{etendue\_ages} (paragraphe
+«~Étendue des âges retenus~» ci-dessous). Un segment saturé ($n_s = 3$) interpole ses
 trois cellules ($\hat m_c = D_c$ à la convergence près). Le rapport figé
 titre la section «~Étape positionnement~: positionnement par un modèle de
 Poisson avec référence sur une table de référence et table positionnée~»
 et la fait précéder de trois mentions propres à la méthode
 (section~\ref{sec:rapport-fige}).\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Étendue des âges retenus} (issue~\#592, sous les trois
+méthodes~; spécification d'\code{actuary-approfondi} et avis de
+forme~(0'') de la branche des suites du positionnement, points P6, P7
+et Q1 à~Q3, acceptés par le mainteneur le 18/12/2026, décision M1090).
+La table positionnée est produite à chaque âge de la plage, y compris à
+un âge sans exposition centrale, dont aucune cellule n'est donc
+retenue~: sa valeur y est celle de la relation ajustée sur
+les autres âges, que cet âge n'informe pas. Hors de l'étendue des âges
+retenus, c'est une \emph{extrapolation} de cette relation~; à
+l'intérieur, une \emph{interpolation}. Sous \code{smr}, la relation est
+la proportionnalité des forces, de facteur $\hat\theta_s$ constant~;
+l'extrapolation y est immédiate, mais repose sur la même hypothèse de
+forme, invérifiable à ces âges. L'outil le signale sans rien changer à
+la table~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Composant} \code{resultat\$etendue\_ages}, dernier de
+    \code{resultat}, une ligne par segment, dans l'ordre des segments
+    de la table positionnée (clés de segmentation, puis cinq colonnes
+    \code{integer})~: \code{age\_min\_retenu} et \code{age\_max\_retenu},
+    plus petit et plus grand âge de la plage qui compte au moins une
+    cellule retenue du segment, $D = 0$ compris (un âge est \emph{retenu}
+    dès qu'une de ses cellules l'est~; sous \code{par\_annee}, à une
+    année au moins)~; \code{ages\_plage}, nombre d'âges de la plage,
+    lignes du segment dans la table positionnée~;
+    \code{ages\_sans\_cellule\_retenue}, nombre d'âges de la plage sans
+    cellule retenue~; \code{ages\_extrapoles}, nombre de ceux d'entre eux
+    hors de l'étendue $[\code{age\_min\_retenu}, \code{age\_max\_retenu}]$,
+    la différence des deux comptant les âges intérieurs sans cellule
+    retenue. Tout segment a au moins une cellule retenue (sinon refus
+    \code{positionnement\_sans\_attendu}, ci-dessus)~: l'étendue est
+    toujours définie.
+  \item \textbf{Âges exclus des décomptes}~: ceux des états
+    \code{taux\_table\_nul} et \code{taux\_table\_egal\_un} de la table
+    positionnée, où $q$ vaut $\tilde q$ exactement (0 ou~1), sans dépendre
+    de l'ajustement~; ils n'entrent ni dans les deux décomptes ni dans
+    l'avertissement, et l'étendue n'en dépend pas (avis
+    d'\code{actuary-approfondi}, sur un constat de l'audit, Q1). Ces états
+    ne se rencontrent que sous \code{smr}~: $\tilde q \in \{0, 1\}$ est
+    refusé sous \code{brass} et \code{glm\_reference}
+    (\code{taux\_table\_hors\_domaine}).
+  \item \textbf{Avertissement} \code{positionnement\_ages\_sans\_cellule\_retenue}
+    (module \code{positionnement}), émis si et seulement si un âge de la
+    plage d'un segment est sans cellule retenue, hors des deux états
+    ci-dessus~; son nombre compte les couples (segment, âge) concernés.
+    Il cite, pour chaque segment en cause, ses clés (ou «~sans
+    segmentation~»), l'étendue des âges retenus, les âges extrapolés et
+    les âges intérieurs sans cellule retenue~; il nomme la relation
+    ajustée par une phrase propre à la méthode (forces proportionnelles à
+    celles de la référence, de facteur $\hat\theta$ constant sous
+    \code{smr}~; $\operatorname{logit} q$ affine en
+    $\operatorname{logit}\tilde q$ sous \code{brass}~; $\ln\mu$ affine en
+    $\ln\tilde\mu$ et en l'âge sous \code{glm\_reference}), son préfixe
+    nommant la méthode sous ces deux dernières seulement, comme leurs
+    messages de refus~; il dit que la valeur n'y vaut que sous cette
+    hypothèse de forme, que ces âges ne permettent pas de vérifier, et
+    que l'état de la table est inchangé, sans refus ni retrait de ces
+    âges (texte visé par \code{actuary-approfondi}, le code faisant foi).
+  \item \textbf{Ni refus, ni retrait, ni état nouveau}~:
+    \code{table\_positionnee}, ses états, \code{x\$table} et le corps de
+    l'export sont identiques au bit près avec et sans le signal (témoin
+    des vérifications, ci-dessous). L'avertissement figure, comme tout
+    avertissement, dans \code{x\$avertissements} et
+    \code{fiche\$avertissements}, donc dans l'en-tête de l'export
+    (\code{fiche/avertissements}~; section~\ref{sec:export-table-finale})~;
+    le rapport figé restitue \code{etendue\_ages} parmi les composants
+    de l'étape, sans mention fixe nouvelle.
+  \item \textbf{Statuts} (E2.20)~: les cinq colonnes sont
+    \emph{descriptives} (dénombrements exacts)~; leurs cinq lignes
+    (\code{STATUTS\_ETENDUE\_AGES\_POSITIONNEMENT}) terminent chacun des
+    trois jeux de statuts. La clause \code{CLAUSE\_ETENDUE\_QX\_POSITIONNEMENT},
+    ajoutée à la fin du statut de \code{table\_positionnee}/\code{qx} sous
+    les trois méthodes, dit qu'aux âges hors de l'étendue des âges
+    retenus, sauf aux deux états ci-dessus, la table extrapole la relation
+    ajustée, et que le statut ne vaut que sous l'hypothèse de forme de la
+    méthode, non vérifiable sur ces âges. Le statut de
+    $q_{\mathrm{pos}}$ (maximum de vraisemblance dans le modèle de forme
+    imposée) n'est pas changé~: la clause en borne la portée.
+  \item \textbf{Ordre des segments}~: celui de l'exposition reçue, que
+    l'étape \code{exposition} ordonne (précondition de
+    \code{calculer\_positionnement()}, Q3)~; en appel direct, il suit la
+    première ligne de chaque segment dans l'exposition, comme les tables
+    \code{smr} et \code{table\_positionnee} (constat de mesure,
+    \code{8855331}, R~4.3.3, hôte de la session, hors plateforme de
+    référence), et le résultat est invariant par permutation des lignes
+    à l'intérieur de chaque segment (témoin des vérifications).
+  \item \textbf{Appui de place}~: la note II1291-12 avertit que «~la
+    table construite par positionnement ne sera valide que sur la plage
+    d'âges retenue~» (§~3.1, p.~3/13 au folio imprimé, quatrième page du
+    fichier versé \code{docs/sources/II1291-12\_v1.7.pdf}, SHA-256
+    ci-dessus~; passage relu sur l'image à la rédaction de ce paragraphe).
+    La plage retenue de la note est celle du calcul du SMR~; que la
+    validité s'arrête, à l'intérieur de la plage déclarée, à l'étendue
+    des âges retenus est une \emph{lecture de l'outil},
+    non un énoncé de la note~: l'outil la signale sans refuser, la plage
+    restant celle que déclare le plan.
+\end{itemize}\par}
 
 \subsection{Vérifications}
 \label{sec:positionnement-verifications}
@@ -21067,6 +21206,40 @@ référence R29 fige la méthode sur l'entrée de référence
 (section~\ref{sec:non-regression}, «~Plan R29~»).\par}
 
 \medskip
+{\sloppy\noindent
+\textbf{Étendue des âges retenus.}
+\code{tests/unitaires/test\_positionnement\_etendue.R} (issue~\#592)
+vérifie, sous les trois méthodes, par des valeurs calculées à la main,
+des valeurs mesurées et des identités exactes~: (A)~en appel direct, sur
+un jeu construit (âges 40 à~60, $D = 0$ à 40~ans, âge~50 sans exposition
+dans un second jeu), la forme de \code{etendue\_ages} (dernier
+composant, cinq colonnes \code{integer}) et, à couverture complète,
+l'absence d'avertissement~; une lacune intérieure et quatre âges
+extrapolés (plage 38 à~62~: étendue 40 à~60, cinq âges sans cellule
+retenue, dont quatre extrapolés et un intérieur), avec le nombre de
+l'avertissement et les âges cités par nature~; le texte de
+l'avertissement (méthode nommée sous \code{brass} et
+\code{glm\_reference}, phrase de forme propre à chaque méthode)~; sous
+\code{smr}, deux âges à $\tilde q = 0$ (état \code{taux\_table\_nul}),
+l'un hors de l'étendue, l'autre intérieur, absents des décomptes et de
+l'avertissement (une mutation du code qui retire l'exclusion est
+attrapée~: \emph{rapporté} par le commentaire du test)~; deux segments (clés en tête, un seul segment cité)~;
+l'invariance par trois permutations des lignes à l'intérieur de chaque
+segment~; les cinq lignes «~descriptif~» en fin de chaque jeu de
+statuts et la clause à la fin du statut de \code{qx}~; (B)~en
+construction complète, les plans de R28 (\code{brass}), de R29
+(\code{glm\_reference}) et de R28 sous \code{smr}, plage portée à 15
+à~95~ans~: étendue de 20 à~94~ans pour F et de 20 à~93~ans pour H, six
+et sept âges extrapolés (15 à~19 et~95~; 15 à~19, 94 et~95), aucun
+intérieur, avertissement de nombre~13 (valeurs mesurées, remesurées à
+la rédaction de ce paragraphe sur \code{8855331}, R~4.3.3, hôte de la
+session)~; l'avertissement dans l'en-tête de l'export~; enfin
+\code{table\_positionnee}, \code{x\$table} et le corps de l'export
+\code{identical()} avec et sans le signal (copie de
+\code{calculer\_positionnement()} qui le retire, substituée dans
+l'espace de noms le temps d'une construction).\par}
+
+\medskip
 \noindent
 \textbf{Constat de simulation hors CI~: méthode~3} (fiche de
 vérification~; issue~\#589, critère~6~; décision M1059~; lecture
@@ -21237,9 +21410,11 @@ liront le relevé une fois versé (règle de la décision M682~(iii)).\par}
 \catalogue{fonctions-positionnement}{TOLERANCE\_RANG\_POSITIONNEMENT} & constante & --- & $10^{-7}$~: tolérance de rang de \code{qr()} (sa valeur par défaut) dans le pas du socle et dans le rang en deux temps, où elle fixe aussi le seuil relatif d'une colonne centrée nulle~; seul critère d'identifiabilité et d'existence \\
 \catalogue{fonctions-positionnement}{CONSTANTES\_POSITIONNEMENT} & constante & --- & \code{data.frame} (\code{constante}, \code{valeur}, \code{origine}) des quatre constantes précédentes, origine «~non tirée de la source~»~; restitué, marqué UTF-8, dans \code{parametres\$constantes} sous \code{brass} et \code{glm\_reference} \\
 \catalogue{fonctions-positionnement}{LIENS\_POSITIONNEMENT} & constante & --- & adaptateurs de lien du socle (\code{inverse}~: force $\mu$ de $\eta$~; \code{derivee}~: $\mathrm{d}\mu/\mathrm{d}\eta$~; \code{derivee\_seconde}~: $\mathrm{d}^2\mu/\mathrm{d}\eta^2$~; \code{probabilite}~: $q = 1 - e^{-\mu}$ sous une forme exacte propre au lien~; \code{canonique}~: lien canonique de la loi de Poisson, sans second passage, ou non~; issue~\#597)~; élément \code{brass}, non canonique~: $\mu = \max(\eta, 0) + \ln(1 + e^{-|\eta|})$, dérivée $\operatorname{expit}\eta$, calculée $e^{\eta}$ sous $\eta < -709$, dérivée seconde $\operatorname{expit}\eta\, \operatorname{expit}(-\eta)$, probabilité $-\operatorname{expm1}(-\mu)$ calculée sur la force rendue par \code{inverse} (fonction nommée une fois~; égale à $\operatorname{expit}\eta$ en arithmétique exacte, issue~\#593)~; élément \code{glm\_reference} de la méthode~3 (issue~\#589), canonique~: $\mu = e^{\eta}$, dérivées première et seconde $e^{\eta}$, probabilité $1 - e^{-e^{\eta}}$ \\
-\catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur statistique de \code{smr} et de \code{table\_positionnee} (E2.20), $O_s$ (\code{observes}, en \code{integer}, issue~\#199) compris, mention d'indépendance comprise \\
-\catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_BRASS\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur restituée sous \code{brass} (coefficients, covariance, ajustement, table positionnée, colonnes propres des cellules~; E2.20), mention d'indépendance comprise \\
-\catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_GLM\_REFERENCE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur restituée sous \code{glm\_reference} (coefficients, covariance, ajustement, colinéarité, rapport de vraisemblance, table positionnée, colonnes propres des cellules~; E2.20), mention d'indépendance comprise \\
+\catalogue{fonctions-positionnement}{STATUTS\_ETENDUE\_AGES\_POSITIONNEMENT} & constante & --- & liste de cinq triplets (\code{table}, \code{grandeur}, \code{statut})~: lignes «~descriptif~» des colonnes \code{age\_min\_retenu}, \code{age\_max\_retenu}, \code{ages\_plage}, \code{ages\_sans\_cellule\_retenue} et \code{ages\_extrapoles} de \code{resultat\$etendue\_ages}, communes aux trois méthodes, ajoutées en fin de chacun des trois jeux de statuts (issue~\#592~; section~\ref{sec:positionnement-etape}, «~Étendue des âges retenus~») \\
+\catalogue{fonctions-positionnement}{CLAUSE\_ETENDUE\_QX\_POSITIONNEMENT} & constante & --- & chaîne ajoutée à la fin du statut de \code{table\_positionnee}/\code{qx} sous les trois méthodes~: aux âges hors de l'étendue des âges retenus, sauf aux états \code{taux\_table\_nul} et \code{taux\_table\_egal\_un}, extrapolation de la relation ajustée, statut valable sous la seule hypothèse de forme de la méthode, non vérifiable sur ces âges (issue~\#592) \\
+\catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur statistique de \code{smr} et de \code{table\_positionnee} (E2.20), $O_s$ (\code{observes}, en \code{integer}, issue~\#199) compris, mention d'indépendance comprise, puis des colonnes de \code{etendue\_ages} (\code{STATUTS\_ETENDUE\_}\allowbreak\code{AGES\_}\allowbreak\code{POSITIONNEMENT}~; issue~\#592) \\
+\catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_BRASS\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur restituée sous \code{brass} (coefficients, covariance, ajustement, table positionnée, colonnes propres des cellules, colonnes de \code{etendue\_ages}~; E2.20), mention d'indépendance comprise \\
+\catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_GLM\_REFERENCE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur restituée sous \code{glm\_reference} (coefficients, covariance, ajustement, colinéarité, rapport de vraisemblance, table positionnée, colonnes propres des cellules, colonnes de \code{etendue\_ages}~; E2.20), mention d'indépendance comprise \\
 \catalogue{fonctions-positionnement}{controler\_parametres\_positionnement()} & interne & méthode, clé, plage, niveau & \code{TRUE} invisible, ou le premier refus dans l'ordre du catalogue (module \code{positionnement})~; appelée par \code{valider\_plan()} seule \\
 \catalogue{fonctions-positionnement}{ajuster\_poisson\_lien()} & interne & matrice du plan $X$ (\code{double}, $n \ge p$), $E > 0$, $D$ entiers, adaptateur de lien, départ & socle des méthodes~2 et~3~: maximum de vraisemblance de $D_i \sim \mathcal{P}(E_i \mu_i)$ par l'algorithme de Fisher à demi-pas, cellules à $D = 0$ de poids nul neutralisées, puis, sous un lien non canonique et s'il échoue, par un second passage de Newton-Raphson sur l'information observée depuis le même départ (section~\ref{sec:positionnement-etape}, «~Méthode~2~»~; issue~\#597)~; rend la convergence, le motif (\code{plafond}, \code{demi\_pas}~; en cas d'échec, celui du dernier passage), les itérations et les demi-pas du passage rendu, \code{motif\_fisher} dès que l'algorithme de Fisher a échoué et, à la convergence, l'algorithme (\code{fisher} ou \code{newton\_observee}), coefficients, $\eta$, $\mu$, attendus, information attendue, covariance, score, log-vraisemblance, déviance, $X^2$~; information finale non finie ou non définie positive~: échec, motif \code{demi\_pas}~; aucun refus (l'appelant refuse)~; entrées hors domaine~: erreur de programmation \\
 \catalogue{fonctions-positionnement}{rang\_plan\_positionnement()} & interne & matrice du plan (première colonne constante) & rang en deux temps (colonne centrée nulle à la tolérance près, puis \code{qr()} sur la constante et les colonnes centrées et normées), invariant par changement d'échelle des colonnes et, dans la limite de la tolérance, par translation~; \code{integer}, 0 sans ligne~; identifiabilité et existence sous \code{brass} et \code{glm\_reference} (issue~\#597) \\
@@ -21248,7 +21423,7 @@ liront le relevé une fois versé (règle de la décision M682~(iii)).\par}
 \catalogue{fonctions-positionnement}{depart\_glm\_reference()} & interne & clés des segments, $O_s$, $A_s$ & départ restitué dans \code{parametres\$depart} sous \code{glm\_reference}~: une ligne par segment, \code{beta0} $= \ln(O_s/A_s)$, \code{beta1} $= 1$, \code{beta2} $= 0$ \\
 \catalogue{fonctions-positionnement}{plan\_glm\_reference()} & interne & $z$, âges, ajustement & matrice du plan $(1, z, x)$ centrée et réduite sur le centre et l'échelle de l'ajustement, pour calculer $\hat\eta$ et ses bornes aux âges de la table positionnée et aux cellules non retenues \\
 \catalogue{fonctions-positionnement}{tables\_ajustement()} & interne & ajustements convergés (un par segment), clés des segments, noms des $p$ paramètres, cellules retenues et $O$ par segment & tables \code{coefficients}, \code{covariance} (une ligne par couple de paramètres) et \code{ajustement} (\code{ddl} $= n_s - p$ et \code{observes} en \code{integer}, dispersion $X^2/\text{ddl}$ ou \code{NA}, \code{algorithme} du passage qui a convergé, état \code{produite} ou \code{dispersion\_non\_definie}) des méthodes ajustées \\
-\catalogue{fonctions-positionnement}{calculer\_positionnement()} & interne & table d'exposition, segmentation, découpage, convention, table, clé, méthode, plage, niveau, \code{etat\_de} & fonction d'étape \code{positionnement}~: paramètres, résultat (sous \code{smr}~: \code{cellules}, \code{smr}, \code{table\_positionnee}~; sous \code{brass}~: \code{cellules}, \code{coefficients}, \code{covariance}, \code{ajustement}, \code{table\_positionnee}~; sous \code{glm\_reference}, en outre \code{colinearite} et \code{rapport\_vraisemblance}), diagnostics, avertissements~; sous \code{brass} et \code{glm\_reference}, refus du domaine de $\tilde q$, de rang et de non-convergence, ajustement par segment par le socle~; ne contrôle aucun paramètre (issue~\#82), hormis \code{etat\_de}, contrôlé à l'entrée (absent ou hors de la forme admise~: erreur de programmation), qui choisit les statuts (issue~\#403) \\
+\catalogue{fonctions-positionnement}{calculer\_positionnement()} & interne & table d'exposition, segmentation, découpage, convention, table, clé, méthode, plage, niveau, \code{etat\_de} & fonction d'étape \code{positionnement}~: paramètres, résultat (sous \code{smr}~: \code{cellules}, \code{smr}, \code{table\_positionnee}~; sous \code{brass}~: \code{cellules}, \code{coefficients}, \code{covariance}, \code{ajustement}, \code{table\_positionnee}~; sous \code{glm\_reference}, en outre \code{colinearite} et \code{rapport\_vraisemblance}~; puis, sous les trois, \code{etendue\_ages}, issue~\#592), diagnostics, avertissements (dont \code{positionnement\_ages\_}\allowbreak\code{sans\_cellule\_}\allowbreak\code{retenue})~; segments dans l'ordre de l'exposition reçue, que l'étape \code{exposition} ordonne (précondition~; issue~\#592)~; sous \code{brass} et \code{glm\_reference}, refus du domaine de $\tilde q$, de rang et de non-convergence, ajustement par segment par le socle~; ne contrôle aucun paramètre (issue~\#82), hormis \code{etat\_de}, contrôlé à l'entrée (absent ou hors de la forme admise~: erreur de programmation), qui choisit les statuts (issue~\#403) \\
 \end{longtable}
 }
 
