@@ -597,7 +597,11 @@ verifier("C priorité de qx_arrondi_un et qx publié à 0 (n1 de l'audit) : jeu 
                    grepl("valeur(s) égale(s) à 1 : « borne_sup_asymptotique » ; valeur(s) égale(s) à 0 : « qx », « borne_inf_asymptotique »",
                          a$message, fixed = TRUE)) TRUE else paste(a$code, collapse = " "),
        # Phrase des zéros (#597, point 6 ; avis d'actuary-approfondi).
-       phrase = if (grepl("qx_arrondi_un l'emporte", a$message, fixed = TRUE)) TRUE else "phrase des zéros absente")
+       phrase = if (grepl("qx_arrondi_un l'emporte", a$message, fixed = TRUE)) TRUE else "phrase des zéros absente",
+       # La phrase sur eta >= 54 ln 2 ne porte que sur les valeurs égales à 1
+       # (#593 ; ici qx = 0 est calculé en eta^ = -786,48).
+       chaine = if (grepl("Chaque valeur égale à 1 citée est calculée en un eta", a$message, fixed = TRUE) &&
+                    !grepl("Chaque valeur citée", a$message, fixed = TRUE)) TRUE else "phrase des valeurs égales à 1")
 })
 verifier("C constantes restituées marquées UTF-8 (texte_moteur(), comme le lissage) : parametres$constantes égal à texte_moteur(CONSTANTES_POSITIONNEMENT), origines non ASCII de codage UTF-8", {
   k <- RS$parametres$constantes

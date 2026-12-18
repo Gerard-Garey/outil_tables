@@ -1620,7 +1620,7 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                      else
                        formuler(paste("Positionnement (méthode brass) : %d ligne(s) de la table positionnée où une",
                                       "valeur vaut 1 par arrondi : %s.",
-                                      "Chaque valeur citée est calculée en un eta (eta^ pour qx, borne de l'intervalle asymptotique de eta pour",
+                                      "Chaque valeur égale à 1 citée est calculée en un eta (eta^ pour qx, borne de l'intervalle asymptotique de eta pour",
                                       "une borne asymptotique) au moins égal à 54 ln 2 (environ 37,43) : la survie",
                                       "1 / (1 + e^eta) = exp(-ln(1 + e^eta)), au plus 2^-54, est négligée devant 1 en",
                                       "double précision (état qx_arrondi_un ; ni refus, ni plafonnement). Les valeurs",
