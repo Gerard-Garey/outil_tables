@@ -19711,9 +19711,13 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     nombre de demi-pas, de 0 à~8, et les estimations, à $1{,}2 \cdot
     10^{-9}$ près en relatif, dépendaient de l'ordre des lignes du plan
     R28~; \emph{constat de mesure} \emph{rapporté} par le commit du
-    moteur, \code{ea717cb}). \emph{Invariant}~: un pas accepté en hausse a
-    une variation relative inférieure à \code{EPSILON\_DEVIANCE\_POSITIONNEMENT}
-    et arrête donc l'algorithme. La fonction \code{glm.fit()} de
+    moteur, \code{ea717cb}). \emph{Invariant}~: tout pas accepté a une
+    hausse relative inférieure à \code{EPSILON\_DEVIANCE\_POSITIONNEMENT}~;
+    un pas complet, accepté sans division, arrête l'algorithme dès que sa
+    variation relative est inférieure à ce seuil, un pas raccourci
+    seulement si, en outre, le décrément de Newton du pas complet passe le
+    seuil de la règle d'épuisement, l'algorithme poursuivant sinon depuis
+    le pas acquis (\emph{Arrêt}, ci-dessous). La fonction \code{glm.fit()} de
     \code{stats}, elle, ne divise le pas que pour une déviance non finie ou
     des valeurs hors domaine, jamais sur une hausse (\emph{constat} sur sa
     source, R~4.3.3). \emph{Limite}~: ce bruit d'arrondi peut dépasser le
@@ -19721,12 +19725,33 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     d'\code{actuary-approfondi} sur un jeu de 60~cellules, vers $\sum D
     \approx 10^9$ par segment, non reproduite par \code{audit} sur
     20~cellules jusqu'à $\sum D \approx 2 \cdot 10^9$~; \emph{rapporté} par
-    le même commit)~; la règle d'épuisement s'applique alors.
+    le même commit)~; les coupes dues à ce bruit près de l'optimum se
+    terminent en convergence, le décrément de Newton y étant sous le seuil
+    de la règle d'arrêt (témoin~T2 des vérifications, autre jeu de
+    60~cellules, où de telles coupes surviennent dès $\sum D \approx 2{,}7
+    \cdot 10^{8}$~; section~\ref{sec:positionnement-verifications}), la
+    règle d'épuisement s'appliquant sinon.
     \emph{Arrêt}~: $|\mathrm{dev} - \mathrm{dev}_{\text{préc}}| / (|\mathrm{dev}|
     + 0{,}1) < \code{EPSILON\_DEVIANCE\_POSITIONNEMENT}$ après une
-    itération (forme du critère de \code{glm.control()} de \code{stats})~;
-    plafond \code{ITERATIONS\_MAX\_POSITIONNEMENT} (100) itérations, motif
-    \code{plafond}. \emph{Épuisement des demi-pas} (règle de l'outil, celle
+    itération (forme du critère de \code{glm.control()} de \code{stats})
+    et, si le pas de l'itération a été raccourci (au moins une division
+    par deux), si de plus le décrément de Newton $\delta = d^{\top} I d$ du
+    pas complet $d$ depuis l'itéré précédent ($I = X^{\top} W X$ en ce
+    point) est fini et au plus le seuil de la règle d'épuisement
+    ci-dessous, $\code{EPSILON\_DEVIANCE\_POSITIONNEMENT}\,
+    |\mathrm{dev}_{\text{préc}}| + \varepsilon_{\text{machine}} \sum D$~;
+    sinon, le pas raccourci est acquis et l'algorithme poursuit (règle de
+    l'outil, celle du lissage \code{wh\_poisson}, \code{arret\_pirls()},
+    section~\ref{sec:lissage-poisson}~; issue~\#249, point~2~; ADR 0017,
+    point~9.5~; règle R2a d'\code{actuary-approfondi}, issue~\#588). Une
+    variation qui passe sous le seuil après des demi-pas n'arrête donc
+    l'algorithme que si le pas complet ne prédit plus de diminution
+    résoluble~; le décrément est un développement de Taylor au second
+    ordre de la déviance, valable localement (\emph{approximation
+    numérique}). Plafond \code{ITERATIONS\_MAX\_POSITIONNEMENT} (100)
+    itérations, motif \code{plafond}, atteint aussi par une suite de pas
+    raccourcis dont aucun ne passe le contrôle du décrément.
+    \emph{Épuisement des demi-pas} (règle de l'outil, celle
     du lissage \code{wh\_poisson}~; avis d'\code{actuary-approfondi}, Q4)~:
     arrêt au dernier itéré, le pas étant refusé, si le décrément de Newton
     $\delta = d^{\top} I d$ ($d$ pas de Fisher complet depuis le dernier
@@ -20405,7 +20430,7 @@ de 5~\%, de $G^2$ au-dessous).
 \medskip
 {\sloppy\noindent
 \textbf{Méthode~2 et socle.} \code{tests/unitaires/test\_positionnement\_brass.R}
-vérifie, en quatre groupes, par des valeurs calculées à la main, des
+vérifie, en six groupes, par des valeurs calculées à la main, des
 identités exactes et des recoupements~:
 (A)~les constantes du solveur et leur restitution, le départ $(0, 1)$, la
 référence de méthode (§~3.2, p.~5/13, celle de la méthode~1 inchangée),
@@ -20427,7 +20452,20 @@ $10^{-13}$ près), ni la déviance tendant vers~0 d'un plan saturé (terme
 $+0{,}1$ de la mesure relative) --- dont des mutations du code ont
 été mesurées par \code{audit}~; la règle d'épuisement des demi-pas et
 l'échelle de son seuil (décrément de Newton à 0,8 et 1,8~fois le seuil~:
-convergence numérique, puis non-convergence)~;
+convergence numérique, puis non-convergence)~; la règle d'arrêt après un
+pas raccourci (issue~\#588) par deux témoins~: T1, jeu pathologique de
+9~cellules (une cellule à $D = 10^{7}$ pour $E^c \approx 41$), où un pas
+raccourci passe sous le seuil de variation sans que le décrément de
+Newton passe le sien~: l'algorithme poursuit, jusqu'au refus, motif
+\code{plafond} (avant la règle~: convergence déclarée loin de
+l'optimum)~; T2, bruit d'arrondi près de l'optimum (60~cellules, $E^c$
+de l'ordre de $10^{8}$, $\sum D \approx 2{,}7 \cdot 10^{8}$)~: demi-pas
+effectués, décrément sous le seuil, convergence, et $\sqrt{U^{\top}
+I^{-1} U} \le 10^{-5}$ au point rendu ($U$ score, $I$ information de
+Fisher)~; mutations du code mesurées par \code{coder-approfondi}
+(\emph{rapporté} par le commit du moteur, \code{ad3da42})~: sans le
+contrôle du décrément, T1 échoue~; avec un arrêt réservé aux pas
+complets, T2 échoue~;
 (C)~l'étape en appel direct~: forme de l'objet, identités avec le socle,
 table positionnée ($q = \operatorname{expit}\hat\eta$ à $10^{-15}$ près,
 bornes de Wald recalculées à $10^{-14}$ près, ordre strict des bornes),
@@ -20435,7 +20473,11 @@ cellules, statuts, \code{par\_annee} empilé égal à l'agrégé à
 $10^{-12}$ près, reproductibilité, segmentation, états
 \code{qx\_arrondi\_un}, \code{qx\_arrondi\_zero} et leur priorité,
 constantes restituées marquées UTF-8~;
-(D)~chaque refus propre à la méthode~;
+(D)~chaque refus propre à la méthode, dont un témoin par l'étape de
+l'arrêt après un pas raccourci (14~âges, une cellule à $D = 10^{7}$ pour
+$E^c \approx 1{,}6$)~: refus \code{positionnement\_non\_convergence},
+motif \code{plafond}, là où une table positionnée était produite avant
+la règle (issue~\#588)~;
 (E et~F)~une construction complète sur TD~88-90 embarquée~: validation
 \code{positionnee} à $p = 2$ (ddl, attendus lus tels quels, p
 asymptotiques recalculées par \code{pchisq()}, aucun tirage, états
@@ -20536,7 +20578,7 @@ d'\code{actuary-approfondi}).
     vraisemblance à chaque niveau, le maximum de vraisemblance étant le
     plus proche de la loi vraie dans une majorité des jeux~; sous
     l'hypothèse d'une variance en $1/\text{exposition}$ et d'un biais
-    négligeable à 40\,000~décès, le critère~L1 demanderait davantage
+    négligeable à 40\,000~décès, la variante favorable demanderait davantage
     d'exposition pour la même précision (ordre de grandeur~: carré du
     rapport des racines des erreurs quadratiques moyennes du commentaire
     7821930153). À 400~décès, la variante favorable montre un
@@ -20788,7 +20830,7 @@ liront le relevé une fois versé (règle de la décision M682~(iii)).\par}
 \catalogue{fonctions-positionnement}{REFERENCE\_METHODE\_POSITIONNEMENT} & constante & --- & identité de la note II1291-12 v1.7 (titre, fichier, SHA-256 complet, §~3.1, statut de référence de place) \\
 \catalogue{fonctions-positionnement}{REFERENCE\_METHODE\_POSITIONNEMENT\_BRASS} & constante & --- & identité de la note II1291-12 v1.7 pour la méthode~2 (titre, fichier, SHA-256 complet, §~3.2, p.~5/13, statut de référence de place), distincte de celle de la méthode~1 \\
 \catalogue{fonctions-positionnement}{REFERENCE\_METHODE\_POSITIONNEMENT\_GLM\_REFERENCE} & constante & --- & identité de la note II1291-12 v1.7 pour la méthode~3 (titre, fichier, SHA-256 complet, §~3.3, p.~6-7/13, statut de référence de place), distincte de celles des méthodes~1 et~2 \\
-\catalogue{fonctions-positionnement}{EPSILON\_DEVIANCE\_POSITIONNEMENT} & constante & --- & $10^{-10}$~: seuil relatif d'arrêt du socle sur la déviance, $|\mathrm{dev} - \mathrm{dev}_{\text{préc}}| / (|\mathrm{dev}| + 0{,}1)$, et seuil de hausse qui déclenche un demi-pas~; choix de l'outil (forme du critère de \code{glm.control()}) \\
+\catalogue{fonctions-positionnement}{EPSILON\_DEVIANCE\_POSITIONNEMENT} & constante & --- & $10^{-10}$~: seuil relatif d'arrêt du socle sur la déviance, $|\mathrm{dev} - \mathrm{dev}_{\text{préc}}| / (|\mathrm{dev}| + 0{,}1)$, et seuil de hausse qui déclenche un demi-pas~; facteur de $|\mathrm{dev}|$ dans le seuil du décrément de Newton, commun à la règle d'épuisement et à l'arrêt après un pas raccourci (issue~\#588)~; choix de l'outil (forme du critère de \code{glm.control()}) \\
 \catalogue{fonctions-positionnement}{ITERATIONS\_MAX\_POSITIONNEMENT} & constante & --- & 100~: plafond d'itérations de l'algorithme de Fisher (motif \code{plafond}) \\
 \catalogue{fonctions-positionnement}{DEMI\_PAS\_MAX\_POSITIONNEMENT} & constante & --- & 30~: divisions du pas par deux au plus par itération, comme le lissage \code{wh\_poisson} \\
 \catalogue{fonctions-positionnement}{TOLERANCE\_RANG\_POSITIONNEMENT} & constante & --- & $10^{-7}$~: tolérance de rang de \code{qr()} (sa valeur par défaut), seul critère d'identifiabilité et d'existence \\
