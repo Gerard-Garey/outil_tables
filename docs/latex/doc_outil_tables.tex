@@ -4895,7 +4895,20 @@ celles d'avant l'issue (constat de batterie entre deux installations sur
 le même hôte, \emph{rapporté} par le commit du moteur, \code{572b81a}~;
 sur la plateforme de référence, les écarts du produit aux références
 d'avant se limitent aux chemins déclarés et, dans R28, aux valeurs
-changées par l'issue~\#593, \emph{rapporté} par le commit \code{f54686a}). Les 25 autres plans ne diffèrent des fichiers commités que
+changées par l'issue~\#593, \emph{rapporté} par le commit \code{f54686a}).
+Pour l'issue~\#593 (probabilité de Brass calculée par
+$-\operatorname{expm1}(-\mu)$ sur la force au lieu de \code{plogis()}~;
+section~\ref{sec:positionnement-etape}, «~Méthode~2~»), seules changent,
+dans R28, 304~valeurs \code{double}, toutes sous tolérance~:
+\code{table/valeurs/qx} et \code{table\_positionnee/qx}, 60~valeurs
+sur~142 chacune, d'une unité au dernier rang au plus (écart relatif au
+plus $2{,}17 \cdot 10^{-16}$)~; \code{table/valeurs/intensite},
+59~valeurs, de deux unités au plus ($3{,}93 \cdot 10^{-16}$)~; les
+bornes asymptotiques inférieure et supérieure de la table positionnée,
+60 et 65~valeurs, de deux unités au plus ($2{,}33$ et $2{,}28 \cdot
+10^{-16}$)~; soit 119~valeurs de la table finale (décompte remesuré par
+comparaison, clé par clé, des fichiers R28 d'avant et d'après le commit
+\code{f54686a}, tous deux produits sur la plateforme de référence). Les 25 autres plans ne diffèrent des fichiers commités que
 par l'en-tête, non recopiés. Les transitions sont closes dans le même
 commit, leurs contrôles propres retirés de la batterie, et
 \code{TRANSITIONS\_EN\_COURS} est vide.
@@ -19943,10 +19956,27 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     \code{borne\_sup\_exacte} de la table positionnée valent \code{NA}.
   \item \textbf{Table positionnée}~: $q_{\mathrm{pos},x} =
     \operatorname{expit}(\hat\alpha_s + \hat\beta_s \operatorname{logit}
-    \tilde q_x)$ (\code{plogis()}), aux seuls âges de la plage, exposés ou
+    \tilde q_x)$, aux seuls âges de la plage, exposés ou
     non, une ligne par segment et par âge, même sous \code{par\_annee}~;
     par invariance du maximum de vraisemblance, c'est le maximum de
-    vraisemblance de $q_x$ dans le modèle de forme imposée. Les cellules
+    vraisemblance de $q_x$ dans le modèle de forme imposée. Elle est
+    calculée $q = -\operatorname{expm1}(-\mu)$ sur la force $\mu = \ln(1 +
+    e^{\eta})$ elle-même, évaluée sous la forme sans débordement du
+    \emph{Calcul} (adaptateur \code{probabilite}, qui appelle la fonction
+    même de l'adaptateur \code{inverse}~; \code{log1p()}, \code{exp()},
+    \code{expm1()}~; issue~\#593, point~P3 de la spécification
+    d'\code{actuary-approfondi}, option~(a) acceptée par le mainteneur le
+    18/12/2026)~: $1 - e^{-\ln(1 + e^{\eta})} = e^{\eta}/(1 + e^{\eta}) =
+    \operatorname{expit}\eta$ est une identité exacte en arithmétique
+    réelle, et ce calcul garde, en double précision, la cohérence de
+    \code{qx} avec la force \code{taux\_positionne}, lue par la même
+    fonction, et avec la convention $q = 1 - e^{-\mu}$ de la table finale.
+    Avant l'issue, $q$ était calculé par \code{plogis()}~: même valeur
+    exacte, autre arrondi (au plus une unité au dernier rang sur
+    \code{qx} de R28~; section~\ref{sec:non-regression}, étape~(R1) de
+    la branche des suites du positionnement). Les bornes
+    asymptotiques sont calculées par la même fonction, en $\hat\eta_x \mp
+    z\, \widehat{\mathrm{se}}(\hat\eta_x)$. Les cellules
     portent en outre \code{taux\_positionne}, $\hat\mu_c = \ln(1 +
     e^{\hat\eta_c})$, sur toute la grille de la plage, et
     \code{attendus\_positionnes}, $E^c_c \hat\mu_c$ (0 si $E^c_c = 0$),
@@ -19958,26 +19988,45 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     \sum_{C^{+}_s} (D_c - \hat m_c)(1 - \hat q_c/\hat\mu_c)$, voisin de~0
     aux faibles taux ($1 - q/\mu = \mu/2 + O(\mu^2)$).
   \item \textbf{Arrondi en double précision} (décision
-    d'\code{actuary-approfondi} sur un constat de l'audit). $\hat q =
-    \operatorname{expit}\hat\eta$ vaut~1 dès que $\hat\eta \ge 53 \ln 2$
-    (environ 36,74~; seuil mesuré par bissection sur \code{plogis()},
-    36,7368005696771, \emph{constat de mesure}, R~4.3.3, hors plateforme
-    de référence)~: état \code{qx\_arrondi\_un}, comme sous \code{smr}. Il
-    vaut~0 en double précision dès que $\hat\eta < -\ln(\code{.Machine\$double.xmax})$
-    (environ $-709{,}78$, $e^{-\hat\eta}$ dépassant le plus grand double),
-    sa valeur exacte étant positive et inférieure à $10^{-308}$~: état
-    \code{qx\_arrondi\_zero} si $0 < \tilde q_x < 1$ et si \code{qx} ou une
-    borne asymptotique vaut~0, la force \code{taux\_positionne} de la
-    cellule pouvant rester sous-normale positive~; avertissement de même
-    code (module \code{positionnement}), qui cite le segment, l'âge et
-    $\hat\eta$~; ni refus ni plancher. \code{qx\_arrondi\_un} l'emporte~:
-    son avertissement cite alors aussi les colonnes égales à~0 de la ligne,
-    et sa dernière phrase dit que ces valeurs nulles le sont par
-    sous-dépassement en double précision et que l'état
-    \code{qx\_arrondi\_zero} n'est pas attribué, \code{qx\_arrondi\_un}
-    l'emportant (issue~\#597, point~6~; texte visé par
-    \code{actuary-approfondi}~; sous \code{smr}, l'avertissement n'a pas
-    cette phrase).
+    d'\code{actuary-approfondi} sur un constat de l'audit~; seuils
+    alignés par l'issue~\#593). $\hat q = -\operatorname{expm1}(-\ln(1 +
+    e^{\hat\eta}))$ vaut~1 dès que $\hat\eta \ge 54 \ln 2$ (environ
+    37,43), la survie $1/(1 + e^{\hat\eta}) = e^{-\ln(1 + e^{\hat\eta})}$,
+    au plus $2^{-54}$, étant négligée devant~1~: état
+    \code{qx\_arrondi\_un}, comme sous \code{smr}. Il vaut~0 en double
+    précision dès que $\hat\eta < \ln 2^{-1075}$ (environ $-745{,}13$)~:
+    $e^{\hat\eta}$, inférieur à la moitié du plus petit double positif,
+    vaut alors~0 en double précision, et avec lui la force $\ln(1 +
+    e^{\hat\eta})$ et $\hat q$, dont la valeur exacte est positive et
+    inférieure à $10^{-308}$. Les deux seuils sont des \emph{constats de
+    mesure} (bissection sur l'adaptateur \code{probabilite}~: le plus petit
+    double où $q$ vaut~1 est le double le plus proche de $54 \ln 2$,
+    37,429947750237048, et $q$ vaut~0 au double le plus proche de $\ln
+    2^{-1075}$, $-745{,}13321910194122$, et est positif au double
+    suivant~; R~4.3.3, hôte de la session, hors plateforme de référence~;
+    seuils éprouvés par la batterie unitaire à $\eta = 37{,}42$ et
+    $37{,}43$, $-745{,}1$ et $-745{,}2$, chacun à $\pm 2$ unités au
+    dernier rang près)~; avant l'issue~\#593, le calcul par
+    \code{plogis()} plaçait ces seuils vers $53 \ln 2$ (36,74 environ) et
+    $-709{,}78$ environ. État \code{qx\_arrondi\_zero} si $0 < \tilde
+    q_x < 1$ et si \code{qx} ou une borne asymptotique vaut~0~: la force
+    \code{taux\_positionne} de la cellule vaut alors~0 elle aussi si
+    \code{qx} vaut~0~; quand seule une borne vaut~0, calculée en $\hat\eta
+    - z\,\widehat{\mathrm{se}}$ sous le seuil alors que $\hat\eta$ est
+    au-dessus, \code{qx} et la force restent positifs, sous-normaux.
+    Avertissement de même code (module \code{positionnement}), qui cite le
+    segment, l'âge, $\hat\eta$ et les colonnes égales à~0, et dit que
+    chaque valeur citée est calculée en un $\eta$ ($\hat\eta$ pour
+    \code{qx}, borne de l'intervalle asymptotique de $\eta$ pour une borne
+    asymptotique) inférieur à $\ln 2^{-1075}$~; ni refus ni plancher.
+    \code{qx\_arrondi\_un} l'emporte~: son avertissement dit que chaque
+    valeur citée est calculée en un $\eta$ au moins égal à $54 \ln 2$,
+    cite alors aussi les colonnes égales à~0 de la ligne, et sa dernière
+    phrase dit que ces valeurs nulles le sont par sous-dépassement ($\eta <
+    \ln 2^{-1075}$) et que l'état \code{qx\_arrondi\_zero} n'est pas
+    attribué, \code{qx\_arrondi\_un} l'emportant (issue~\#597, point~6,
+    et issue~\#593~; textes visés par \code{actuary-approfondi}~; sous
+    \code{smr}, l'avertissement n'a pas cette phrase).
   \item \textbf{Statut} (E2.20~; élément sous l'\code{etat\_de} de la
     construction du jeu \code{STATUTS\_POSITIONNEMENT\_BRASS\_PAR\_ETAT\_DE},
     rendu dans \code{etapes\$positionnement\$parametres\$statuts}, une
@@ -20344,9 +20393,14 @@ constante sur l'année d'âge.
     inférieure à $10^{-308}$~: état \code{qx\_arrondi\_zero} si $0 <
     \tilde q_x < 1$ et si \code{qx} ou une borne asymptotique vaut~0, la
     force \code{taux\_positionne} de la cellule valant alors~0 elle aussi
-    (à la différence de la méthode~2)~; avertissement de même code, propre
-    à la méthode, qui cite le segment, l'âge et $\hat\eta$~; ni refus, ni
-    plafonnement, ni plancher~; \code{qx\_arrondi\_un} l'emporte, et son
+    si \code{qx} vaut~0 (comme sous la méthode~2 depuis l'issue~\#593)~;
+    quand seule une borne vaut~0, \code{qx} peut rester positif,
+    sous-normal~; avertissement de même code, propre à la méthode, qui
+    cite le segment, l'âge, $\hat\eta$ et les colonnes égales à~0, et dit
+    que chaque valeur citée est calculée en un $\eta$ ($\hat\eta$ pour
+    \code{qx}, borne de l'intervalle asymptotique de $\eta$ pour une borne
+    asymptotique) inférieur à $\ln 2^{-1075}$ (texte de l'issue~\#593)~;
+    ni refus, ni plafonnement, ni plancher~; \code{qx\_arrondi\_un} l'emporte, et son
     avertissement dit alors que les valeurs égales à~0 citées sur ses
     lignes le sont par sous-dépassement ($\hat\eta < \ln 2^{-1075}$) et
     que l'état \code{qx\_arrondi\_zero} n'est pas attribué (issue~\#597,
@@ -20658,7 +20712,13 @@ identités exactes et des recoupements~:
 référence de méthode (§~3.2, p.~5/13, celle de la méthode~1 inchangée),
 le domaine de \code{methode} et le message de \code{methode\_invalide},
 l'adaptateur de lien (force finie aux extrêmes, $1 - e^{-\mu} =
-\operatorname{expit}\eta$ à $10^{-15}$ près sur $[-30, 30]$), les statuts
+\operatorname{expit}\eta$ à $10^{-15}$ près sur $[-30, 30]$,
+probabilité égale au bit à $-\operatorname{expm1}(-\mu)$ calculé sur la
+force de l'adaptateur, sur $[-800, 800]$ au pas de $0{,}125$~;
+issue~\#593), les seuils de la probabilité ($q < 1$ à $\eta =
+37{,}42$, $q = 1$ à $37{,}43$, $q > 0$ à $-745{,}1$, $q = 0$ à
+$-745{,}2$, chacun éprouvé de $-2$ à $+2$ unités au dernier rang de sa
+valeur~; issue~\#593), les statuts
 (unicité, mention d'indépendance, aucune attribution d'auteur, bornes
 exactes «~sans objet~»), l'hypothèse nulle et les statuts de la
 validation sous \code{brass}, égaux aux mentions du rapport, et le
@@ -20703,7 +20763,12 @@ bornes de Wald recalculées à $10^{-14}$ près, ordre strict des bornes),
 cellules, statuts, \code{par\_annee} empilé égal à l'agrégé à
 $10^{-12}$ près, reproductibilité, segmentation, états
 \code{qx\_arrondi\_un}, \code{qx\_arrondi\_zero} et leur priorité
-(avec la phrase des valeurs nulles de l'avertissement),
+(avec la phrase des valeurs nulles de l'avertissement~; sous $\tilde q =
+e^{-390}$ à un âge non exposé, \code{qx}, borne inférieure et force
+\code{taux\_positionne} nulles~; sous $\tilde q = e^{-369}$, la seule
+borne inférieure nulle, \code{qx} et la force positifs, état
+\code{qx\_arrondi\_zero} et avertissement qui ne cite que cette
+borne~; issue~\#593),
 constantes restituées marquées UTF-8, colonne \code{algorithme} de
 l'ajustement (\code{fisher} sur le jeu du test)~;
 (D)~chaque refus propre à la méthode, avec, pour
@@ -21171,7 +21236,7 @@ liront le relevé une fois versé (règle de la décision M682~(iii)).\par}
 \catalogue{fonctions-positionnement}{DEMI\_PAS\_MAX\_POSITIONNEMENT} & constante & --- & 30~: divisions du pas par deux au plus par itération, comme le lissage \code{wh\_poisson} \\
 \catalogue{fonctions-positionnement}{TOLERANCE\_RANG\_POSITIONNEMENT} & constante & --- & $10^{-7}$~: tolérance de rang de \code{qr()} (sa valeur par défaut) dans le pas du socle et dans le rang en deux temps, où elle fixe aussi le seuil relatif d'une colonne centrée nulle~; seul critère d'identifiabilité et d'existence \\
 \catalogue{fonctions-positionnement}{CONSTANTES\_POSITIONNEMENT} & constante & --- & \code{data.frame} (\code{constante}, \code{valeur}, \code{origine}) des quatre constantes précédentes, origine «~non tirée de la source~»~; restitué, marqué UTF-8, dans \code{parametres\$constantes} sous \code{brass} et \code{glm\_reference} \\
-\catalogue{fonctions-positionnement}{LIENS\_POSITIONNEMENT} & constante & --- & adaptateurs de lien du socle (\code{inverse}~: force $\mu$ de $\eta$~; \code{derivee}~: $\mathrm{d}\mu/\mathrm{d}\eta$~; \code{derivee\_seconde}~: $\mathrm{d}^2\mu/\mathrm{d}\eta^2$~; \code{probabilite}~: $q = 1 - e^{-\mu}$ sous une forme exacte propre au lien~; \code{canonique}~: lien canonique de la loi de Poisson, sans second passage, ou non~; issue~\#597)~; élément \code{brass}, non canonique~: $\mu = \max(\eta, 0) + \ln(1 + e^{-|\eta|})$, dérivée $\operatorname{expit}\eta$, calculée $e^{\eta}$ sous $\eta < -709$, dérivée seconde $\operatorname{expit}\eta\, \operatorname{expit}(-\eta)$, probabilité $\operatorname{expit}\eta$~; élément \code{glm\_reference} de la méthode~3 (issue~\#589), canonique~: $\mu = e^{\eta}$, dérivées première et seconde $e^{\eta}$, probabilité $1 - e^{-e^{\eta}}$ \\
+\catalogue{fonctions-positionnement}{LIENS\_POSITIONNEMENT} & constante & --- & adaptateurs de lien du socle (\code{inverse}~: force $\mu$ de $\eta$~; \code{derivee}~: $\mathrm{d}\mu/\mathrm{d}\eta$~; \code{derivee\_seconde}~: $\mathrm{d}^2\mu/\mathrm{d}\eta^2$~; \code{probabilite}~: $q = 1 - e^{-\mu}$ sous une forme exacte propre au lien~; \code{canonique}~: lien canonique de la loi de Poisson, sans second passage, ou non~; issue~\#597)~; élément \code{brass}, non canonique~: $\mu = \max(\eta, 0) + \ln(1 + e^{-|\eta|})$, dérivée $\operatorname{expit}\eta$, calculée $e^{\eta}$ sous $\eta < -709$, dérivée seconde $\operatorname{expit}\eta\, \operatorname{expit}(-\eta)$, probabilité $-\operatorname{expm1}(-\mu)$ calculée sur la force rendue par \code{inverse} (fonction nommée une fois~; égale à $\operatorname{expit}\eta$ en arithmétique exacte, issue~\#593)~; élément \code{glm\_reference} de la méthode~3 (issue~\#589), canonique~: $\mu = e^{\eta}$, dérivées première et seconde $e^{\eta}$, probabilité $1 - e^{-e^{\eta}}$ \\
 \catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur statistique de \code{smr} et de \code{table\_positionnee} (E2.20), $O_s$ (\code{observes}, en \code{integer}, issue~\#199) compris, mention d'indépendance comprise \\
 \catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_BRASS\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur restituée sous \code{brass} (coefficients, covariance, ajustement, table positionnée, colonnes propres des cellules~; E2.20), mention d'indépendance comprise \\
 \catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_GLM\_REFERENCE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur restituée sous \code{glm\_reference} (coefficients, covariance, ajustement, colinéarité, rapport de vraisemblance, table positionnée, colonnes propres des cellules~; E2.20), mention d'indépendance comprise \\
@@ -23160,9 +23225,9 @@ estimation propre, dont le statut hérite de celui de $q_x$ âge par âge
 1~: à $\omega$, par convention~; sans fermeture, aussi à un âge où la
 table construite vaut 1 (état \code{taux\_table\_egal\_un}, image exacte
 d'un taux de référence égal à 1, ou \code{qx\_arrondi\_un}, arrondi en
-double précision d'une intensité exacte finie, au moins $54 \ln 2$, ou,
-sous la méthode \code{brass} du positionnement, au moins $53 \ln 2$ environ~;
-section~\ref{sec:positionnement-etape}),
+double précision d'une intensité exacte finie, au moins $54 \ln 2$,
+sous la méthode \code{brass} du positionnement aussi depuis
+l'issue~\#593~; section~\ref{sec:positionnement-etape}),
 cas qu'une fermeture refuse en deçà de $x_r$
 (\code{fermeture\_apres\_q\_un})~; sur une table unique, là où $q^U$
 vaut~1 (section~\ref{sec:table-unique}). Cette règle de lecture peut différer de
