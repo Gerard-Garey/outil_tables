@@ -1,81 +1,107 @@
 # Handoff — claude/positionnement-suites (18/12/2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `ec0db8d` (dernier commit avant celui-ci).
+> *Rédigé par la session principale (IA).* État mesuré : tête `23ff37c` (dernier commit avant celui-ci).
 >
-> **Batteries** (arbre identique à `ec0db8d`, R 4.3.3, hôte de la session ; *vérifié* : `diff` de l'arbre contre le patch audité) :
-> - unitaires : 7593 tests, 0 échec, sous C et sous C.UTF-8 (`coder-approfondi`, puis `audit` sur une copie) ;
-> - reproductibilité : 1003 tests, 4 échecs attendus (R10, R13, R28, R29 ; transitions #592, #593, #597) ;
-> - concordance `--strict` : 848 tests, 5 échecs attendus (entrées en attente de `docwriter`, `tests/concordance_attente.csv`) ; mesurée par la session.
+> **Batteries** (arbre `23ff37c`, R 4.3.3, hôte de la session, `LC_ALL=C.UTF-8`) :
+> - reproductibilité : 999 tests, 0 échec, 0 échec attendu (mesure de la session) ;
+> - concordance `--strict` : 832 tests, 0 échec, 0 échec attendu (mesure de la session) ;
+> - unitaires : 7607 tests, 0 échec, sous C.UTF-8 et sous C. Mesure de `coder-approfondi` et d'`audit` sur l'arbre corrigé, identique à `23ff37c` (*vérifié* : patch audité = `a5ac471` + `23ff37c`) ; non relancée par la session.
 >
-> **CI** : `d58fb37` et `bb17e18` ont leurs sept contrôles en `success`. `572b81a` et `4d99219` n'ont pas de CI (annulée par la poussée suivante). `ec0db8d` était en file au relevé. La CI qui fait foi est celle du présent commit.
+> **CI** : `1affe33` a ses sept contrôles en `success`. Sur `23ff37c`, au relevé, « Absence de Java », « Contrôles du dépôt » et « Documentation » étaient en `success`, les batteries encore en cours. La CI qui fait foi est celle du présent commit.
 
 ## 1. Suite prévue
 
-B66 n'est **pas terminée**. Le mainteneur a demandé de terminer #592 puis d'écrire ce handoff. Les étapes (0) à (3) sont faites. Il reste, dans l'ordre du § 1.69 de `docs/feuille-de-route.md` (H7, M1093) :
+B66 n'est **pas terminée**. Toutes les issues du périmètre ont leur code, leurs références et une première documentation. Il reste, dans l'ordre :
 
-1. **(R1)** régénération de R10, R13, R28 et R29 sur la CI : workflow `.github/workflows/references.yml`, plans `R10,R13,R28,R29`, motif `#597, #593, #592`. Visas déjà obtenus :
-   - R28, table finale : visa du mainteneur du 18/12/2026, sur le tableau du commit `4d99219` ;
-   - structure et chaînes de R10, R13, R28 et R29 : `actuary-approfondi`.
+1. **Documentation des corrections et réserves** : nouvelle consultation de `docwriter`, en exception documentée à la règle 9 (corrections postérieures au passage unique). Un commit `docs:` par issue. Points à traiter :
+   - #597, surface d'impact de `a5ac471` :
+     - X2 du positionnement et de la validation : convention du terme nul où D = A = 0 ;
+     - définition de C+ (doc vers la ligne 27564) ;
+     - état des sous-groupes ;
+     - constantes du solveur ;
+     - décompte des unitaires 7602 → 7607.
+   - #597, avis d'`actuary` : T1 non représentable en double. Le maximum existe, mais une intensité ajustée y vaut environ e^-1070. Texte proposé par `actuary`, vers la ligne 21078.
+   - #593 :
+     - « chaque valeur égale à 1 citée » (doc vers les lignes 20216-20217) ;
+     - précision de l'égalité au bit entre `qx` et `-expm1(-taux_positionne)`, l'intensité −log1p(−q) pouvant différer d'une unité au dernier rang : vers les lignes 20165-20167.
+   - #592 : une phrase sur l'asymétrie de `CLAUSE_ETENDUE_QX_POSITIONNEMENT`. L'interpolation intérieure est encadrée par des âges retenus ; la clause ne s'y applique pas, mais l'avertissement signale ces âges.
+   - #598 :
+     - « exposition actuarielle » est un « Ne pas dire » de `CONTEXT.md:36`. Il faut écrire « exposition initiale $E^i$ » aux 4 occurrences : lignes 19757, 20295-20296, 20338 et 20733 à `1affe33` ;
+     - option : « à $\theta$ donné » pour (ii).
 
-   Ensuite, retirer les transitions `transition_597()`, `apres_593()` et `transition_592()` de `tests/test_reproductibilite.R`, avec les échecs attendus. Commit de référence par la session seule ; plateforme consignée dans le message.
-2. **(4-0)** script de mesure de #591 sous `tests/mesures/` (protocole `a4.R` de la spécification), puis **(4a)/(4b)** #591 (`coder-approfondi`, circuit 1).
-   - Le diff porte sur `lisser_poisson()` (`R/lissage.R`, vers les lignes 634, 637 et 650), qui doit utiliser `hausse_relative()` et `seuil_decrement()`, présentes dans `R/outils.R` depuis `572b81a`. Il porte aussi sur le texte `hypothese`, qui doit cesser de dire « reprise du code de WH 2.0.0 ».
-   - **R16 change** : table finale ≤ 1,18e-6 en relatif, validation hors tolérance, verdicts identiques ; mesure de la spécification. Visa du mainteneur à demander sur le tableau mesuré, dont le principe est accepté (M1094).
-   - R17 ne change qu'en chaîne.
-3. **(R2)** régénération de R16 et R17.
-4. **(5)** `docwriter`, passage unique, une consultation et un commit `docs:` par issue : #597, #593, #592, #591, #598. La surface d'impact est dans le message de chaque commit `moteur:`. Pour #598 : P11 ; la note II1291-11 v1.4 est citée par lien (`docs/sources/README.md:90`). `regulatory` relit les citations. Retirer les entrées en attente de `tests/concordance_attente.csv`.
-5. **(6)** validation d'`actuary`, **(7)** revue finale complète (`audit` en `effort: "high"`, plus `/code-review`), consignation de fin (`architect`), **(8)** handoff de fin, contrôles, sortie du brouillon.
+   Ensuite, `actuary` valide ce diff.
+2. **Commentaire de `R/validation.R:249`** (« retenue (A > 0, dans C+) ») : il contredit désormais `:1863`. À corriger par `coder` (commit `moteur:` sans effet sur les résultats), puis audit léger.
+3. **Questions à `actuary`**, non tranchées :
+   - Un sous-groupe dont toutes les cellules retenues ont A = 0 garde un SMR NA. Peut-il être `contraint_par_positionnement` (segment saturé sous brass), ou faut-il `non_etabli_sous_positionnement` ? Question d'`audit`.
+   - Faut-il dire la convention 0/0 dans les textes de statut (`R/positionnement.R:576` et `:672`, `R/validation.R:371`) ? Cela changerait les statuts de R28 et R29, donc une régénération : branche ou issue, décision du mainteneur.
+4. **Consignation de fin** par `architect` (étape (7)). Décisions du mainteneur du 18/12/2026 à numéroter à partir de M1095 :
+   - visa de R28 (#593) ;
+   - visa de R16 (#591) ;
+   - graine 22591001 acceptée ;
+   - création des issues #600 à #604 ;
+   - A2 traité hors de B66 (#603).
 
-Première action : lancer (R1) (`gh api -X POST repos/Gerard-Garey/outil_tables/actions/workflows/references.yml/dispatches` avec les entrées du workflow ; lire ses entrées avant).
+   Autres points pour `architect` :
+   - le § 1.69 compte « 102 appels de `lisser_poisson()` » pour R16 : c'est 91 sous la règle alignée, 102 sous l'ancienne ;
+   - ADR 0009 : la classe `optimisation` est fondée sur 3,88e-5 sans mention de #591 (annotation à envisager) ;
+   - `CONTEXT.md` : « étendue des âges retenus ».
+5. **Fin de branche** :
+   - revue des corrections postérieures sur leur diff ;
+   - handoff de fin ;
+   - nouveau bilan du journal : `bilan_journal.sh --depuis 2026-12-18T12:50:02Z`. Celui du corps de la PR ne compte pas les agents de cette session (`docwriter`, `regulatory`, `actuary`) ; remplacer le bloc, puis `controle_bilan_journal.sh 596` et `controle_escalades.sh 596` ;
+   - `controle_handoff.sh`, CI verte, sortie du brouillon.
+
+Première action : lancer `docwriter` sur le point 1, une consultation par issue.
 
 ## 2. En cours, et pourquoi
 
 Rien de non commité. Ce que les commits ne disent pas :
 
-- **Mesures hors dépôt, perdues avec le conteneur.** La spécification (0″) et ses 22 scripts sont versés en commentaires de la PR #596 (7841846299, 7841846629), ainsi que l'avis de forme (7842115813). Les autres scripts (`c1c/`, `audit*/`, `b593/`, `t592/`, `actscripts/`) étaient dans le bloc-notes. Leurs résultats sont dans les messages des commits.
-- **Écarts de plateforme de l'hôte.** Avec le code inchangé de `28c29a7`, R4, R5, R12 et R26 s'écartent déjà de leurs références au dernier bit, sous tolérance (mesure de la session). Les tableaux avant / après se mesurent donc entre deux installations sur le même hôte, jamais contre les références commitées (H0).
-- **Témoins sensibles aux arrondis.** En (1c), des témoins qui affirmaient le passage emprunté par le solveur ont été retirés (audit, constat majeur). Seules les issues stables sous ±2 ulp de l'exposition sont affirmées.
-  - Jeu 2381 : critère H9 amendé, refus `demi_pas` ou optimum confirmé par BFGS (commentaire 7846382306 de #597).
-  - La colonne `algorithme` peut dépendre des arrondis quand Fisher est à la limite de l'échec. C'est dit dans son statut ; sans effet sur R28 et R29, qui convergent largement par Fisher.
-- **Écart de forme au plan.** La reprise de (1c) écrit J = D (dμ/dη / μ)² − … dans le second passage seulement, ce qui lève le refus du témoin à 14 âges (avis d'`actuary-approfondi`). La règle « arrêt seulement après un pas de Newton » n'a plus de témoin naturel : son témoin est une dérivée seconde substituée.
-- **Témoin facultatif non écrit** : branche « J finie mais non définie positive » du second passage (avis d'`actuary-approfondi`), à signaler à la revue finale.
-- **Remarque de forme non tranchée** : dans le message `qx_arrondi_un` sous brass, « Chaque valeur citée » couvre à la lettre les valeurs égales à 0 de la même ligne (audit de la reprise de #593). À porter à `actuary` en (6).
-- **Numéro M** : le visa de R28 accordé le 18/12/2026 n'a pas encore de numéro M (prochain libre : M1095, § 4). À consigner en (7), avec la création éventuelle de l'issue de Q2.
+- **Avis non versés, perdus avec le conteneur.** Les deux consultations d'`actuary` de l'étape (6) et le rapport de la revue finale ne sont résumés qu'ici et dans les messages de `a5ac471` et `23ff37c`. Les textes proposés pour la documentation (point 1) sont repris ci-dessus.
+- **A3 de `/code-review` écarté.** Le contrôle de z avant la branche de Newton (`R/positionnement.R:903`) est inatteignable selon `actuary-approfondi`. Mesure : balayage de 1 327 734 points où z n'est pas fini, aucun avec une déviance finie, car `D log(D/m)` déborde au même seuil. Aucune issue.
+- **#591 garde son visa avec une réserve** : A2 est ouvert côté « hausse », dans une fenêtre de largeur relative d'environ 1e-8 en λ. Il est traité par #603.
+- **Points laissés ouverts par `coder`, jugés non atteignables par `audit`** :
+  - `variance_h0` (`R/validation.R:1559`) ;
+  - le résidu de Pearson de Kannisto (`R/fermeture.R:2328`, refus préalable par `information_definie_positive`).
+- **Écart de mesure** : `audit` a compté 998 tests de reproductibilité sur sa copie, contre 999 pour la session et `coder` sur la même base. Non expliqué ; sans échec dans les deux cas.
+- **Branche assignée** `claude/optimistic-fermi-imsnd4` : sa suppression a été refusée par la permission automatique. Le mainteneur indique qu'elle n'est pas sur GitHub : rien à faire.
 
 ## 3. En attente du mainteneur
 
-- **Issue proposée, non créée** : convergence de l'algorithme de Fisher loin de l'optimum sur les segments à très forte déviance (Q2 de (1c), défaut antérieur à la branche, hors périmètre, sans effet sur R1 à R29). Corps complet dans le commentaire 7845480517 de la PR #596.
-- **Visa de R16** (#591), au commit (4a), sur le tableau mesuré.
-- **Classement de #591** en « Rep » au § 2 de la feuille de route : proposé par `architect`, non examiné par `actuary`.
+- Décision sur les textes de statut (convention 0/0) : point 3 de la rubrique 1.
+- Admission au périmètre de la nouvelle consultation de `docwriter` (point 1), qui déroge au passage unique (règle 9) ; supposé admis au titre des corrections de fin de branche.
 
 ## 4. Renvois
 
-- **PR** : #596 (brouillon). **Issues** : #597, #593, #592, #591, #598 (`Closes`) ; #599 (hors plan) ; #594 amendée, #533 fermée ; commentaire de fin sur #5.
-- **Décisions** : M1079 à M1094 (`docs/feuille-de-route.md`, § 4) ; § 1.69 (plan, avis (0″), corrections H0).
-- **Commentaires de la PR #596** :
-  - spécification : 7841846299 ;
-  - scripts : 7841846629 ;
-  - avis de forme : 7842115813 ;
-  - issue proposée Q2 : 7845480517.
-- **Critères amendés** : #597 (7842254212, 7846382306), #593 (7842254565), #592 (7842254884), #591 (7842255226), #598 (7842255572, 7841345924).
+- **PR** #596 (brouillon). Section « Escalades » complétée ; `controle_escalades.sh 596` au statut 0 sur l'ancien bilan.
+- **Issues du périmètre** : #597, #593, #592, #591, #598.
+- **Issues créées le 18/12/2026, sur accord du mainteneur** :
+  - #600 : Fisher loin de l'optimum, déviance forte ;
+  - #601 : appuis de II1291-12, méthode 1 ;
+  - #602 : rapport figé sous brass, second passage ;
+  - #603 : arrêt à j = 0 sans contrôle du décrément ;
+  - #604 : origine de `DEMI_PAS_MAX_LISSAGE`.
+- **Commentaires de la PR #596** : 7853906435 (patch et tableau de #591, visé) ; ceux du handoff précédent (`922c557`).
 - **Commits de cette session** :
 
   | Objet | Commit |
   |---|---|
-  | Point d'étape après B65 | `28c29a7` |
-  | Consignations (0′), (0″) | `fd115ea`, `46e5e61` |
-  | #597 (1a)/(1b) | `c3c1516`, `00d57c3` |
-  | #597 (1c)/(1d) | `572b81a`, `d58fb37` |
-  | #593 (2a)/(2b), visa R28 | `4d99219`, `bb17e18` |
-  | #592 (3a)/(3b) | `334b8fe`, `ec0db8d` |
+  | (R1) R10, R13, R28, R29 | `f54686a` (exécution 50376174231) |
+  | docs #597 | `26152e6`, `de6b581` |
+  | docs #593 | `8855331` |
+  | docs #592 | `da2eda3`, `c272e8b` |
+  | docs #598 | `c348e53` |
+  | #591 (4-0), (4a), (4b) | `2ad41f6`, `357b9f6`, `91e8820` |
+  | (R2) R16, R17 | `ddc0a2a` (exécution 50397078127) |
+  | docs #591 | `1affe33` |
+  | corrections de fin #597, #593 | `a5ac471`, `23ff37c` |
 
-- **Bilan du journal** : `--depuis 2026-12-18T12:50:02Z`, collé au corps de la PR. `controle_bilan_journal.sh 596` et `controle_escalades.sh 596` sont au statut 0.
-- **Handoff précédent** : `edd4d2b` (fin de B65).
+- **Handoff précédent** : `922c557`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- (R1), (R2) : la session seule, workflow `references.yml` sur la CI (jamais d'agent).
-- #591 : `coder-approfondi` d'office (circuit 1), puis `audit` (léger), `actuary-approfondi` sur les textes.
-- (5) : `docwriter` (une consultation par issue), `regulatory` pour les citations de #598, `actuary` pour la validation du diff de la documentation.
-- (7) : `audit` en `effort: "high"`, `/code-review`, puis `architect` pour la consignation de fin.
+- Point 1 : `docwriter`, une consultation par issue, puis `actuary` (validation du diff de la documentation).
+- Point 2 : `coder` ou `coder-approfondi` (circuit 1), puis `audit` en léger.
+- Point 3 : `actuary`, puis le mainteneur.
+- Point 4 : `architect` (consignation de fin).
 - Fable : 0/3 pour B66.
