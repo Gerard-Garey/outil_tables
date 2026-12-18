@@ -19726,11 +19726,17 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     \approx 10^9$ par segment, non reproduite par \code{audit} sur
     20~cellules jusqu'à $\sum D \approx 2 \cdot 10^9$~; \emph{rapporté} par
     le même commit)~; les coupes dues à ce bruit près de l'optimum se
-    terminent en convergence, le décrément de Newton y étant sous le seuil
-    de la règle d'arrêt (témoin~T2 des vérifications, autre jeu de
+    sont terminées en convergence sur les jeux examinés, ce qui est un
+    \emph{constat de mesure} (section~\ref{sec:statuts}) et non une
+    garantie générale~: témoin~T2 des vérifications (autre jeu de
     60~cellules, où de telles coupes surviennent dès $\sum D \approx 2{,}7
-    \cdot 10^{8}$~; section~\ref{sec:positionnement-verifications}), la
-    règle d'épuisement s'appliquant sinon.
+    \cdot 10^{8}$~; section~\ref{sec:positionnement-verifications}) et
+    jeux de grandes bases ($\sum D$ de $10^{8}$ à $10^{12}$, données
+    tirées sous le modèle de Brass ou sous le GLM) mesurés par
+    \code{actuary-approfondi}, \emph{rapporté}, non versés au dépôt. La
+    raison en est que, près de l'optimum, le décrément de Newton est
+    voisin de l'excès de déviance de l'itéré sur le minimum, très inférieur
+    au seuil de la règle d'arrêt~; la règle d'épuisement s'applique sinon.
     \emph{Arrêt}~: $|\mathrm{dev} - \mathrm{dev}_{\text{préc}}| / (|\mathrm{dev}|
     + 0{,}1) < \code{EPSILON\_DEVIANCE\_POSITIONNEMENT}$ après une
     itération (forme du critère de \code{glm.control()} de \code{stats})
@@ -19746,9 +19752,11 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     point~9.5~; règle R2a d'\code{actuary-approfondi}, issue~\#588). Une
     variation qui passe sous le seuil après des demi-pas n'arrête donc
     l'algorithme que si le pas complet ne prédit plus de diminution
-    résoluble~; le décrément est un développement de Taylor au second
-    ordre de la déviance, valable localement (\emph{approximation
-    numérique}). Plafond \code{ITERATIONS\_MAX\_POSITIONNEMENT} (100)
+    résoluble~; le décrément estime l'excès de déviance de l'itéré sur le
+    minimum par le modèle quadratique de l'algorithme de Fisher
+    (information attendue, égale à l'information observée sous le lien
+    $\log$ seulement)~; cette lecture ne vaut que localement~: critère
+    d'arrêt, \emph{approximation numérique}. Plafond \code{ITERATIONS\_MAX\_POSITIONNEMENT} (100)
     itérations, motif \code{plafond}, atteint aussi par une suite de pas
     raccourcis dont aucun ne passe le contrôle du décrément.
     \emph{Épuisement des demi-pas} (règle de l'outil, celle
