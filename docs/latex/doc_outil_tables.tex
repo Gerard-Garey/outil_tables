@@ -2515,6 +2515,7 @@ R25 & R18 avec une marge sur $q_x$ ($k = 1$ pour~H, $1{,}2$ pour~F), usage décl
 R26 & R21 avec une structure par sexe déclarée (effet de structure) et une marge sur l'intensité de la table unique ($k = 0{,}9$), usage déclaré provisions des comptes sociaux (issues~\#485 et~\#530) & \code{sexe} & 0 & \code{dernier\_}\allowbreak\code{anniversaire} & non & Poisson, binomial~; 0,95 \\
 R27 & R23 avec la fermeture de Kannisto~K1 de deux tables de comparaison lues pour les hommes et une marge neutre (issues~\#529 et~\#530) & \code{sexe} & 0 & \code{dernier\_}\allowbreak\code{anniversaire} & non & Poisson, binomial~; 0,95 \\
 R28 & R10 sous la méthode~2 du positionnement (\code{brass}), sur TD~88-90 embarquée au positionnement et à la validation (issue~\#588) & \code{sexe} & 0 & \code{plus\_fine} & non & Poisson, binomial~; 0,95 \\
+R29 & R28 sous la méthode~3 du positionnement (\code{glm\_reference}), sur TD~88-90 embarquée au positionnement et à la validation (issue~\#589) & \code{sexe} & 0 & \code{plus\_fine} & non & Poisson, binomial~; 0,95 \\
 \end{longtable}
 }
 
@@ -2755,8 +2756,9 @@ R22, sans étape aléatoire, n'a pas de graine)~; les plans R23 et R24,
 qui portent l'étape \code{comparaison}, sans étape aléatoire ni graine,
 le sont avec elle (section~\ref{sec:comparaison}, «~Plans de référence
 R23 et R24~»)~; les plans R25 à R27, qui portent l'étape \code{marge},
-sont décrits ci-dessous («~Plans R25 à R27~»), comme le plan R28, qui porte
-la méthode~2 du positionnement («~Plan R28~»).
+sont décrits ci-dessous («~Plans R25 à R27~»), comme les plans R28 et R29,
+qui portent les méthodes~2 et~3 du positionnement («~Plan R28~» et «~Plan
+R29~»).
 \textbf{Extension sous le même identifiant} (issue~\#432~; décision
 M667~; ADR 0009, seconde annotation du 02/12/2026, point~4.3~; ADR 0020,
 troisième annotation du 02/12/2026, (g)). Les paramètres de la
@@ -2879,6 +2881,33 @@ du positionnement \code{identical()}~; la table finale de R28 a les
 \code{qx} de sa table positionnée, la validation lit le
 \code{taux\_positionne} du positionnement tel quel, et aucun tirage n'est
 fait.\par}
+
+{\sloppy\textbf{Plan R29} (issue~\#589~; même plan d'\code{actuary-approfondi},
+points P1 à~P4 acceptés par le mainteneur le 17/12/2026~; création visée
+par lui le 18/12/2026, visa P6, décision M1060~: table finale nouvelle).
+R29 est le plan de R28 sous la méthode \code{glm\_reference}~: même
+entrée, mêmes exclusions, même table TD~88-90 embarquée sous la clé
+\code{td}, au positionnement et à la validation, même graine de R10,
+inerte (aucun tirage)~; un ajustement par sexe, $p = 3$. C'est la seule
+référence qui fige les coefficients $(\hat\beta_0, \hat\beta_1,
+\hat\beta_2)$, les diagnostics de colinéarité, le rapport de
+vraisemblance de la méthode~1 contre la méthode~3 et la validation sous
+$p = 3$, dont le SMR global contraint (section~\ref{sec:validation-statistiques}).
+Comme dans R28, la loi vraie de l'entrée (Gompertz-Makeham) n'appartient
+pas au modèle de la méthode~: la non-régression compare R29 à elle-même,
+sans rien dire de l'adéquation. \emph{Invariants entre références}
+(\code{tests/test\_reproductibilite.R}, sur les objets construits)~: R29
+et R10 ont les mêmes éléments \code{identical()} que R28 et R10
+(ci-dessus)~; R28 et R29 ont les cellules du positionnement
+\code{identical()} hors \code{taux\_positionne} et
+\code{attendus\_positionnes}, et les colonnes \code{sexe}, \code{age} et
+\code{qx\_reference} de la table positionnée \code{identical()}~; la table
+finale de R29 a les \code{qx} de sa table positionnée, la validation lit
+le \code{taux\_positionne} du positionnement tel quel, aucun tirage n'est
+fait~; et, par segment, la somme des attendus positionnés des cellules
+retenues est égale aux décès observés à $10^{-10}$ près en relatif
+(équation du score de $\beta_0$, section~\ref{sec:positionnement-etape},
+«~Méthode~3~»).\par}
 
 \subsubsection*{Format des fichiers}
 
@@ -4964,6 +4993,16 @@ recopiées~; \code{SANS\_REFERENCE} redevient vide.
     et \code{qx\_arrondi\_zero}, les segments saturés, la non-convergence
     et les refus propres à la méthode ne sont couverts que par les tests
     unitaires (\code{tests/unitaires/test\_positionnement\_brass.R}~;
+    section~\ref{sec:positionnement-verifications}).
+  \item La méthode~3 du positionnement (\code{glm\_reference}) n'est figée
+    que par R29, dans les mêmes conditions que R28 (TD~88-90 embarquée
+    appliquée aux deux sexes, plage 20 à 90~ans, sans segment saturé, sans
+    demi-pas)~; les états \code{qx\_arrondi\_un} et
+    \code{qx\_arrondi\_zero}, les segments saturés et les sous-groupes
+    qu'ils contraignent, la non-convergence, le refus
+    d'une référence de Gompertz et les autres refus propres à la méthode
+    ne sont couverts que par les tests unitaires
+    (\code{tests/unitaires/test\_positionnement\_glm\_reference.R}~;
     section~\ref{sec:positionnement-verifications}).
   \item L'entrée n'exerce pas la fusion des contrats par tête~: elle est
     tirée en mode \code{uniforme}, une tête par contrat
@@ -19210,7 +19249,7 @@ vers \code{exposition} (\code{grille\_plage()}), pour que l'étape
 \code{positionnement} du plan, méthode~1 (SMR, décision M293), méthode~2
 (modèle relationnel de Brass, ajusté par maximum de vraisemblance de
 Poisson~; issue~\#588, décision M1049) et méthode~3 (modèle de Poisson avec
-référence~; issue~\#589), ces deux dernières sur un \emph{socle
+référence, lien log~; issue~\#589, décisions M1050 à M1052), ces deux dernières sur un \emph{socle
 d'ajustement de Poisson à lien donné} commun (\code{ajuster\_poisson\_lien()})~:
 en v1, la crédibilité se limite au positionnement par SMR avec son
 intervalle de confiance (E2.15), les méthodes~2 et~3 n'introduisant aucune
@@ -19237,7 +19276,11 @@ de la décision M293 (paramètre \code{methode}). L'ADR 0015 (annotation du
 tranchées par le mainteneur le 17/12/2026 (décisions M1049 pour
 l'estimateur, M1053 pour la validation, M1054 pour les intervalles, M1055
 pour la sur-dispersion), et la forme de l'avis de forme~(0'') de la
-branche (points P1 à~P8 acceptés, décision M1067)~; la règle des
+branche (points P1 à~P8 acceptés, décision M1067)~; pour la méthode~3
+(issue~\#589), des mêmes réponses, tranchées le même jour (décisions
+M1050 pour le membre de gauche et le lien, M1051 pour la covariable de
+la référence, M1052 pour les termes en temps, M1053 à M1055 comme
+ci-dessus), et du même avis de forme~; la règle des
 demi-pas du socle est la décision P0 du mainteneur du 17/12/2026, sur
 la spécification d'\code{actuary-approfondi}~; l'ADR 0002 (sixième
 annotation du 17/12/2026, A17 à~A19) fixe le statut des recoupements et
@@ -19516,7 +19559,8 @@ valent sous les trois méthodes, les deux derniers avec un message propre
 \code{brass} et \code{glm\_reference}, le refus
 \code{taux\_table\_hors\_domaine} s'insère avant
 \code{positionnement\_sans\_attendu}, et trois refus suivent
-\code{positionnement\_sans\_deces} (paragraphe «~Méthode~2~» ci-dessous).
+\code{positionnement\_sans\_deces} (paragraphe «~Refus propres aux
+méthodes~2 et~3~» ci-dessous).
 
 \medskip
 \noindent
@@ -19536,8 +19580,8 @@ la table positionnée est dans l'un des états de
 \code{taux\_table\_egal\_un} ($\tilde q_x = 1$ sur une cellule sans
 exposition, image exacte $q = 1$~; avec exposition, l'étape refuse)~;
 \code{qx\_arrondi\_un} (ci-dessus)~; \code{qx\_arrondi\_zero}, sous les
-méthodes \code{brass} et \code{glm\_reference} seulement (paragraphe
-«~Méthode~2~» ci-dessous)~; les deux états de la table de
+méthodes \code{brass} et \code{glm\_reference} seulement (paragraphes
+«~Méthode~2~» et «~Méthode~3~» ci-dessous, seuils propres à chacune)~; les deux états de la table de
 référence l'emportent, puis \code{qx\_arrondi\_un} sur
 \code{qx\_arrondi\_zero}. La table \code{smr} n'a que l'état
 \code{produite}, les segments sans attendu ou sans décès étant refusés.
@@ -19549,8 +19593,8 @@ convention retenue, \code{appariement\_sexe}, \code{parametres\_estimes}
 (nombre de paramètres estimés par segment, élément de la méthode dans
 \code{PARAMETRES\_ESTIMES\_POSITIONNEMENT}~: 1 sous \code{smr}), les statuts et
 la référence de méthode~; sous \code{brass} et \code{glm\_reference},
-s'y ajoutent les constantes du solveur et son départ (paragraphe
-«~Méthode~2~» ci-dessous). Sous \code{smr}, \code{resultat}~: \code{cellules} (clés de
+s'y ajoutent les constantes du solveur et son départ (paragraphes
+«~Méthode~2~» et «~Méthode~3~» ci-dessous). Sous \code{smr}, \code{resultat}~: \code{cellules} (clés de
 segmentation, \code{age}, \code{annee} sous \code{par\_annee}, $E^c$, $D$,
 \code{qx\_table}, \code{taux\_table} pour $\tilde\mu$, \code{attendus},
 \code{etat})~; \code{smr}, une ligne par segment (clés,
@@ -19831,14 +19875,20 @@ les mêmes attendus $E^c \hat\mu$.\par}
 d'étape~: \code{taux\_table\_hors\_domaine}, après les refus des briques
 partagées et avant \code{positionnement\_sans\_attendu} ($\tilde q_x$
 égal à 0 ou à~1 dans une cellule de la grille de la plage, exposée ou
-non~: $\operatorname{logit}\tilde q$ n'est pas fini~; message qui cite les
-âges)~; puis, après \code{positionnement\_sans\_deces} (dont le message
-dit, sous \code{brass}, que le maximum de vraisemblance n'existe pas, la
-vraisemblance croissant quand $\alpha \to -\infty$), dans cet ordre,
-\code{positionnement\_non\_identifiable} (matrice du plan $(1,
-\operatorname{logit}\tilde q)$ de $C^{+}_s$ de rang inférieur à~2 par
-\code{qr()} à \code{TOLERANCE\_RANG\_POSITIONNEMENT}~: $\tilde q$
-constant sur ces cellules), \code{positionnement\_existence\_non\_etablie}
+non~: $\operatorname{logit}\tilde q$ sous \code{brass}, $\ln\tilde\mu =
+\ln(-\ln(1 - \tilde q))$ sous \code{glm\_reference}, n'est pas fini~;
+message qui cite les âges)~; puis, après
+\code{positionnement\_sans\_deces} (dont le message dit, sous \code{brass}
+et \code{glm\_reference}, que le maximum de vraisemblance n'existe pas, la
+vraisemblance croissant quand $\alpha$, ou $\beta_0$, tend vers
+$-\infty$), dans cet ordre, \code{positionnement\_non\_identifiable}
+(matrice du plan de $C^{+}_s$, $(1, \operatorname{logit}\tilde q)$ sous
+\code{brass}, $(1, \ln\tilde\mu, x)$ non centrée sous
+\code{glm\_reference}, de rang inférieur à $p$, 2 ou~3, par \code{qr()}
+à \code{TOLERANCE\_RANG\_POSITIONNEMENT}~: sous \code{brass}, $\tilde q$
+constant sur ces cellules~; sous \code{glm\_reference}, moins de trois
+âges, ou $\ln\tilde\mu$ fonction affine de l'âge sur ces cellules, comme
+sous une loi de Gompertz), \code{positionnement\_existence\_non\_etablie}
 (même rang sur les cellules de $C^{+}_s$ à $D > 0$~: condition
 d'existence ci-dessus non remplie) et
 \code{positionnement\_non\_convergence} (socle non convergé~;
@@ -19863,6 +19913,301 @@ l'étape \code{validation} en tient compte (section~\ref{sec:validation-statisti
 Le rapport figé titre la section «~Étape positionnement~: positionnement
 par le modèle relationnel de Brass sur une table de référence et table
 positionnée~» et la fait précéder de trois mentions propres à la méthode
+(section~\ref{sec:rapport-fige}).\par}
+
+\medskip
+{\sloppy\textbf{Méthode~3~: modèle de Poisson avec référence} (issue~\#589~;
+membre de gauche et lien décidés par le mainteneur, décision M1050,
+covariable de la référence, décision M1051, termes en temps, décision
+M1052~; forme de l'avis de forme~(0''), décision M1067). Notations de la
+méthode~2~; pour une cellule $c$ d'âge $x_c$, $z_c = \ln\tilde\mu_c$,
+$\tilde\mu_c = -\ln(1 - \tilde q_c)$ la force de la référence, supposée
+constante sur l'année d'âge.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Objet}~: par segment $s$, les trois paramètres
+    $(\beta_{0,s}, \beta_{1,s}, \beta_{2,s})$ du modèle
+    $\ln\mu_x = \beta_{0,s} + \beta_{1,s} \ln\tilde\mu_x + \beta_{2,s}\, x$
+    sur la plage d'âges, puis la table positionnée qui en résulte~;
+    méthode \code{glm\_reference}, trois paramètres par segment
+    (\code{PARAMETRES\_ESTIMES\_POSITIONNEMENT}).
+  \item \textbf{Hypothèses}~: par segment, $D_c \sim \mathcal{P}(E^c_c
+    \mu_c)$ indépendants sur $C^{+}_s$, de force constante sur la cellule
+    $[x, x+1)$ (convention \code{dernier\_anniversaire})
+    \[
+      \ln\mu_c = \eta_c = \beta_{0,s} + \beta_{1,s} z_c + \beta_{2,s}\, x_c,
+      \qquad q_c = 1 - e^{-\mu_c},
+    \]
+    soit un modèle linéaire généralisé de Poisson à lien log et décalage
+    $\ln E^c_c$~; unités d'observation indépendantes (décision M278). La
+    méthode suppose que le logarithme de la force du segment est, sur la
+    plage, une fonction affine du logarithme de la force de la référence
+    et de l'âge~: l'incertitude restituée est celle des trois coefficients
+    seule, jamais l'écart de forme, que mesure l'étape \code{validation}
+    sous la relation \code{positionnee}. La méthode~1 en est le
+    sous-modèle exact $\beta_1 = 1$, $\beta_2 = 0$ ($\mu = e^{\beta_0}
+    \tilde\mu$, soit $\theta = e^{\beta_0}$), ce qui fonde le départ et le
+    rapport de vraisemblance ci-dessous. $\ln\tilde\mu$ doit être fini sur
+    toute la grille de la plage, exposée ou non ($0 < \tilde q < 1$~; refus
+    \code{taux\_table\_hors\_domaine}).
+  \item \textbf{Estimateur}~: maximum de vraisemblance de Poisson sur
+    l'exposition centrale,
+    \[
+      \hat\beta_s = \arg\max_{\beta}
+      \sum_{c \in C^{+}_s} \bigl[D_c\, \eta_c - E^c_c e^{\eta_c}\bigr]
+    \]
+    (log-vraisemblance à une constante près).
+  \item \textbf{Existence et unicité} (résultats exacts). Le lien log est
+    le lien canonique de la loi de Poisson~: la matrice hessienne de la
+    log-vraisemblance vaut $-X^{\top} \operatorname{diag}(E^c e^{\eta}) X$,
+    $X$ la matrice du plan $(1, z_c, x_c)_{c \in C^{+}_s}$, définie
+    négative dès que $X$ est de rang~3~: la log-vraisemblance est alors
+    strictement concave, ce qui donne l'unicité. Existence~: si la matrice
+    du plan restreinte aux cellules de $C^{+}_s$ à $D_c > 0$ est de rang~3,
+    toute direction $d \ne 0$ des paramètres fait varier linéairement
+    l'$\eta$ d'une telle cellule~; s'il décroît, $D_c \eta_c \to -\infty$~;
+    s'il croît, $-E^c_c e^{\eta_c} \to -\infty$ plus vite que $D_c\eta_c$
+    ne croît~: la log-vraisemblance tend vers $-\infty$ dans toute direction
+    et atteint son maximum. C'est une condition \emph{suffisante}, comme
+    sous la méthode~2~: le moteur refuse quand elle n'est pas remplie
+    (\code{positionnement\_existence\_non\_etablie}). \emph{Quasi-colinéarité}
+    (E2.12)~: quand $\ln\tilde\mu$ est presque une fonction affine de l'âge
+    sur la plage, ce qui est le cas des tables de mortalité usuelles aux
+    âges adultes, de forme proche de celle de Gompertz, $X$ est presque de
+    rang~2~; le maximum reste unique, mais $\beta_1$ et $\beta_2$ sont mal
+    déterminés pris isolément, la direction mal déterminée faisant peu
+    varier $\eta$ sur la plage (explication, non démonstration~; le constat
+    de simulation ci-dessous mesure les deux effets). Une référence dont
+    $\ln\tilde\mu$ est exactement affine en l'âge (loi de Gompertz) rend $X$
+    de rang~2~: refus \code{positionnement\_non\_identifiable}.
+  \item \textbf{Équation du score de $\beta_0$} (identité exacte). Le lien
+    étant canonique et le plan ayant une constante, la composante de
+    $\beta_0$ du score est $\sum_{C^{+}_s} (D_c - \hat m_c)$, $\hat m_c =
+    E^c_c \hat\mu_c$~: au maximum, la somme des attendus de la table
+    positionnée sur les cellules retenues vaut exactement $O_s$, à la
+    convergence de l'algorithme près. L'étape \code{validation} en tient
+    compte (SMR global contraint, section~\ref{sec:validation-statistiques}).
+  \item \textbf{Calcul} (\code{ajuster\_glm\_reference()}, sur le socle
+    \code{ajuster\_poisson\_lien()}, adaptateur \code{glm\_reference} de
+    \code{LIENS\_POSITIONNEMENT}~: $\mu = e^{\eta}$,
+    $\mathrm{d}\mu/\mathrm{d}\eta = e^{\eta}$, $q = 1 - e^{-e^{\eta}}$ par
+    \code{-expm1(-exp(eta))}). Algorithme de Fisher du socle, de poids
+    $W_c = E^c_c \mu_c = m_c$ et de réponse de travail $\eta_c + (D_c/E^c_c
+    - \mu_c)/\mu_c$, avec les règles de demi-pas, d'arrêt, de plafond et
+    d'épuisement et les constantes de la méthode~2. Pour le socle, les
+    colonnes $z$ et $x$ sont centrées et réduites sur $C^{+}_s$ (moyennes
+    $c_z$, $c_x$, écarts types $s_z$, $s_x$ par \code{stats::sd()},
+    positifs sous le rang~3 contrôlé)~: changement de variables linéaire,
+    sans effet sur $\eta$, $\mu$, les attendus, la vraisemblance, la
+    déviance et $X^2$, choisi pour le conditionnement numérique. Départ
+    $(\ln\hat\theta_s, 1, 0)$ dans la paramétrisation de la note, soit
+    $(\ln\hat\theta_s + c_z, s_z, 0)$ dans les coordonnées internes, où
+    $\hat\theta_s = O_s/A_s$ est la solution de la méthode~1 sur les mêmes
+    cellules (\code{depart\_glm\_reference()}, restitué par segment dans
+    \code{parametres\$depart}, colonnes \code{beta0}, \code{beta1},
+    \code{beta2})~; la log-vraisemblance au maximum est au moins celle de
+    la méthode~1 (sous-modèle exact), et le solveur, parti de la solution
+    de celle-ci, ne la perd pas au-delà de la tolérance d'arrêt (règle des
+    demi-pas de la méthode~2). À la convergence, coefficients et covariance sont ramenés
+    à la paramétrisation $(1, z, x)$, $\hat\beta = T \hat b$ et $V = T V^{*}
+    T^{\top}$,
+    \[
+      T = \begin{pmatrix} 1 & -c_z/s_z & -c_x/s_x \\ 0 & 1/s_z & 0 \\
+      0 & 0 & 1/s_x \end{pmatrix},
+    \]
+    $\hat b$ et $V^{*}$ étant ceux des coordonnées internes~; covariance
+    asymptotique $V^{*} = I^{-1}$, $I = X^{*\top} W X^{*}$ (\code{chol2inv()}),
+    information attendue égale à l'information observée sous le lien
+    canonique. Les contrôles de rang
+    (\code{positionnement\_non\_identifiable},
+    \code{positionnement\_existence\_non\_etablie}) portent sur la matrice
+    du plan $(1, z, x)$ non centrée (\code{plan\_glm\_reference()} donne
+    la matrice centrée et réduite aux valeurs $(z, x)$ d'un ajustement,
+    pour les âges de la table positionnée).
+  \item \textbf{Diagnostics de colinéarité} (\code{resultat\$colinearite},
+    une ligne par segment, sans seuil ni verdict~; décision M1051 et
+    E2.12). \code{conditionnement}~: rapport de la plus grande à la plus
+    petite valeur singulière de $W^{1/2} X$, $X = (1, z, x)$ sur
+    $C^{+}_s$, $W = \hat m$, chaque colonne ramenée à la norme euclidienne~1,
+    colonnes non centrées (\code{svd()}, approximation numérique)~: il
+    décrit la quasi-dépendance des trois colonnes, constante comprise,
+    dans la paramétrisation des coefficients restitués, et dépend de
+    l'origine de l'âge et du niveau de la référence. \code{vif\_z\_x}~:
+    facteur d'inflation de la variance $1/(1 - r^2)$, $r$ corrélation de
+    $z$ et $x$ pondérée par $W$ sur $C^{+}_s$~; il est égal à $1/(1 -
+    \rho^2)$, $\rho$ corrélation asymptotique de $\hat\beta_1$ et
+    $\hat\beta_2$, puisque $\rho = -r$ (identité exacte~: le bloc de
+    $(\beta_1, \beta_2)$ de $(X^{\top} W X)^{-1}$ est l'inverse de la
+    matrice $2 \times 2$ des moments pondérés centrés de $z$ et $x$),
+    invariant par translation et changement d'échelle de $z$ et $x$.
+    \code{correlation\_beta1\_beta2}~: $\rho$, même valeur que dans
+    \code{resultat\$covariance}.
+  \item \textbf{Rapport de vraisemblance, méthode~1 contre méthode~3}
+    (\code{resultat\$rapport\_vraisemblance}, une ligne par segment, sans
+    seuil ni verdict). $\hat\ell_1 = \sum_{C^{+}_s} \ln P(D_c)$ sous la loi
+    de Poisson d'espérance $\hat\theta_s A_c$ (méthode~1 sur les mêmes
+    cellules, constante comprise, \code{dpois()})~; $\hat\ell_3$, la
+    log-vraisemblance de l'ajustement~; statistique $2(\hat\ell_3 -
+    \hat\ell_1)$, positive ou nulle en arithmétique exacte (sous-modèle
+    exact), à l'arithmétique flottante près~; 2~degrés de liberté~; p-valeur
+    asymptotique, queue supérieure de la loi du khi-deux à 2~degrés de
+    liberté sous l'hypothèse que le sous-modèle de la méthode~1 est vrai
+    (\code{pchisq()}), \textbf{résultat asymptotique}, de niveau réel à
+    exposition finie non établi par le moteur (constat de simulation
+    ci-dessous).
+  \item \textbf{Intervalle asymptotique} (décision M1054)~: intervalle de
+    Wald \emph{ponctuel} de $\eta_x = \beta_{0,s} + \beta_{1,s} z_x +
+    \beta_{2,s}\, x$, $\hat\eta_x \mp u\, \widehat{\mathrm{se}}(\hat\eta_x)$,
+    $\widehat{\mathrm{se}}^2 = \mathbf{x}^{\top} V \mathbf{x}$, $\mathbf{x}
+    = (1, z_x, x)$, $u = \Phi^{-1}(1 - \alpha/2)$, calculé dans les
+    coordonnées internes (même valeur en arithmétique exacte), image par
+    $\eta \mapsto 1 - e^{-e^{\eta}}$, fonction croissante (transformation
+    exacte)~: à chaque âge séparément, sans couverture simultanée, non
+    gonflé par la dispersion restituée (décision M1055). \textbf{Aucun
+    intervalle exact}~: les colonnes \code{borne\_inf\_exacte} et
+    \code{borne\_sup\_exacte} valent \code{NA}.
+  \item \textbf{Table positionnée}~: $q_{\mathrm{pos},x} = 1 -
+    \exp\bigl(-e^{\hat\eta_x}\bigr)$, aux seuls âges de la plage, exposés
+    ou non, une ligne par segment et par âge, même sous \code{par\_annee}~;
+    par invariance du maximum de vraisemblance, c'est le maximum de
+    vraisemblance de $q_x$ dans le modèle de forme imposée. Les cellules
+    portent \code{taux\_positionne}, $\hat\mu_c = e^{\hat\eta_c}$, sur
+    toute la grille de la plage, et \code{attendus\_positionnes}, $E^c_c
+    \hat\mu_c$ (0 si $E^c_c = 0$), égaux sur $C^{+}_s$ aux valeurs de
+    l'ajustement~; l'étape \code{validation} les lit tels quels~; leur
+    somme sur $C^{+}_s$ vaut $O_s$ (équation du score ci-dessus).
+  \item \textbf{Arrondi en double précision}. $q_{\mathrm{pos}}$ vaut~1 dès
+    que $e^{\hat\eta} \ge 54 \ln 2$ (environ 37,43~; $\hat\eta \ge 3{,}6225$
+    environ), la survie $e^{-e^{\hat\eta}}$, au plus $2^{-54}$, étant
+    négligée devant~1~: état \code{qx\_arrondi\_un}, comme sous \code{smr}.
+    Il vaut~0 dès que $\hat\eta < \ln 2^{-1075}$ (environ $-745{,}13$),
+    $e^{\hat\eta}$, inférieur à la moitié du plus petit double positif,
+    valant~0 en double précision, la valeur exacte étant positive et
+    inférieure à $10^{-308}$~: état \code{qx\_arrondi\_zero} si $0 <
+    \tilde q_x < 1$ et si \code{qx} ou une borne asymptotique vaut~0, la
+    force \code{taux\_positionne} de la cellule valant alors~0 elle aussi
+    (à la différence de la méthode~2)~; avertissement de même code, propre
+    à la méthode, qui cite le segment, l'âge et $\hat\eta$~; ni refus, ni
+    plafonnement, ni plancher~; \code{qx\_arrondi\_un} l'emporte. Les deux
+    seuils sont des constats de mesure (\code{-expm1(-exp(eta))} et
+    \code{exp()} évalués de part et d'autre, R~4.3.3, hors plateforme de
+    référence).
+  \item \textbf{Statut} (E2.20~; élément sous l'\code{etat\_de} de la
+    construction du jeu
+    \code{STATUTS\_POSITIONNEMENT\_GLM\_REFERENCE\_PAR\_ETAT\_DE}, rendu
+    dans \code{etapes\$positionnement\$parametres\$statuts}, une ligne par
+    grandeur restituée, qui fait foi)~: estimations de $(\beta_0, \beta_1,
+    \beta_2)$, maximum de vraisemblance, existence et unicité exactes sous
+    les conditions de rang contrôlées, solveur en approximation numérique,
+    leur erreur d'estimation étant décrite par l'erreur type et leur
+    colinéarité par \code{resultat\$colinearite}~; erreurs types et
+    covariance, résultat asymptotique (attendus $\to \infty$), inverse de
+    l'information de Fisher, calculées sur les colonnes centrées et
+    réduites puis ramenées par le changement de variables, non gonflées
+    par la dispersion~; corrélations, asymptotiques, descriptives, sans
+    seuil~; \code{ajustement/attendus}, égaux à $O_s$ au maximum de
+    vraisemblance (résultat exact, à la convergence près)~; autres
+    grandeurs d'ajustement (\code{ddl} $= n_s - 3$, \code{dispersion}
+    $\hat\varphi = X^2/(n_s - 3)$, \code{NA} si $n_s = 3$, état
+    \code{dispersion\_non\_definie}), descriptives~; conditionnement et
+    facteur d'inflation de la variance, descriptifs, le premier par
+    \code{svd()} en approximation numérique~; log-vraisemblances,
+    statistique et ddl du rapport de vraisemblance, descriptifs, sa
+    p-valeur, résultat asymptotique, de niveau réel non établi~;
+    $q_{\mathrm{pos}}$, image de l'estimation (invariance du maximum de
+    vraisemblance)~; bornes asymptotiques, résultat asymptotique,
+    ponctuelles, sans couverture de l'écart de forme~; bornes exactes, sans
+    objet~; \code{taux\_positionne}, image de l'estimation en approximation
+    numérique~; \code{attendus\_positionnes}, descriptifs. Chaque statut
+    qui porte sur une loi se termine par la mention d'indépendance
+    (décision M278). La propriété «~coefficients instables, valeurs
+    ajustées stables dans la plage~» n'est pas un statut du moteur~: c'est
+    un \emph{constat de simulation} (ci-dessous). \textbf{Aucun verdict,
+    aucun seuil.}
+  \item \textbf{Références}~: note de travail II1291-12 v1.7, §~3.3,
+    p.~6/13 et~7/13, \emph{référence de place} (décision M80), versée sous
+    \code{docs/sources/II1291-12\_v1.7.pdf} (SHA-256 ci-dessus)~; son
+    identité est rangée dans \code{parametres\$reference\_methode}
+    (constante \code{REFERENCE\_METHODE\_POSITIONNEMENT\_GLM\_REFERENCE},
+    distincte de celles des méthodes~1 et~2). La note renvoie à J.~Tomas
+    et F.~Planchet, \emph{Prospective mortality tables~: taking
+    heterogeneity into account}, \emph{Cahiers de recherche de l'ISFA},
+    2013(5), p.~1--33 (bibliographie de la note, p.~12/13)~: cité par la
+    note, \textbf{non lu}~; formules données sans attribution d'auteur
+    (décision M200).
+\end{itemize}\par}
+
+\medskip
+{\sloppy\textbf{Écart à la note II1291-12, méthode~3} (décisions M80,
+M1050 à M1052). La note (§~3.3, p.~6/13~; passages lus sur l'image
+par \code{actuary-approfondi}, réponses du 16/12/2026, Q3, et relus sur
+le fac-similé versé par la rédaction de ce paragraphe le 18/12/2026)
+suppose $D_{x^*,t^*} \sim \mathcal{P}\bigl(E_{x^*,t^*}\,
+\mu_{x^*}(t^*)\bigr)$, «~avec~» $\mu_{x^*}(t^*) = \beta_0 + \beta_1 \log
+q^{\text{réf}}_{x^*}(t^*) + \beta_2 x^* + \beta_3 t^* + \beta_4 x^* t^*$,
+$q^{\text{réf}}$ étant les probabilités de décès de la référence~; elle
+en tire (p.~7/13) $\tilde q_x(t) = \exp\bigl(\hat\beta_0 + \hat\beta_1
+\log q^{\text{réf}}_x(t) + \hat\beta_2 x + \hat\beta_3 t + \hat\beta_4 x
+t\bigr)$ aux âges 30 à~130 et aux années 2012 à~2060, ferme la table par
+la procédure de Denuit-Goderniaux, et n'inclut pas, dans son
+illustration, les interactions avec l'année, faute d'au moins dix ans
+d'historique commun avec la référence (p.~7/13). L'outil s'en écarte sur
+cinq points (mention \code{positionnement\_glm\_reference\_ecart\_note} du
+rapport figé)~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Lien log} (décision M1050). Le membre de gauche imprimé,
+    $\mu$, est affine en les coefficients, et rien n'y garantit $\mu > 0$~;
+    la prévision de la p.~7/13, une exponentielle du même prédicteur, se
+    lit comme un modèle sur $\ln\mu$. L'outil modélise $\ln\mu$, avec
+    $\ln E^c$ en décalage~: c'est le modèle linéaire généralisé de Poisson
+    usuel, de lien canonique.
+  \item \emph{Probabilité} (même décision). La note identifie la
+    probabilité au prédicteur exponentié, donc à la force~; l'outil en
+    déduit $q_x = 1 - e^{-\mu_x}$ (force constante sur l'année d'âge).
+    L'écart relatif $\mu/q - 1 = -\ln(1 - q)/q - 1$ est positif pour $0 <
+    q < 1$ et croît avec $q$ (argument exact du paragraphe «~Écart à la
+    note II1291-12, méthode~2~»).
+  \item \emph{Covariable de la référence} (décision M1051). L'outil prend
+    $\ln\tilde\mu$ et non $\log\tilde q$~: la méthode~1 devient le
+    sous-modèle exact $\beta_1 = 1$, $\beta_2 = 0$, ce qui donne
+    $\hat\ell_3 \ge \hat\ell_1$ et le rapport de vraisemblance de la
+    méthode~1 contre la méthode~3~; une référence de Gompertz, exactement
+    colinéaire à l'âge sous cette covariable, est refusée.
+  \item \emph{Termes en temps} (décision M1052)~: ni $\beta_3 t$ ni
+    $\beta_4 x t$ en v1 (renvoyés en v2 ou à la méthode~4)~; la table
+    positionnée est une table du moment.
+  \item \emph{Plage}~: rien n'est produit hors de la plage, la fermeture
+    relevant d'une étape propre.
+\end{itemize}
+\emph{Lecture de $E$}. La note pose $D \sim \mathcal{P}(E\mu)$ (§~3.3)
+avec le $E$ du §~2.3, $E_{x,t} = \sum_i \tau_i$, $\tau_i$ «~le temps
+durant lequel l'individu $i$ est observé~» (p.~3/13). Sous la lecture $E
+= E^c$, qui est une lecture du §~2.3 (paragraphe «~Écart à la note
+II1291-12, méthode~2~»), c'est exactement le modèle de Poisson de
+l'outil~; sous la seconde lecture (exposition actuarielle), non mesurée,
+ce ne le serait pas. Les constats de simulation ci-dessous ne simulent
+pas la forme de la note ($\mu$ affine en $\log\tilde q$, termes en
+temps)~: l'écart que décrit le rapport figé n'y est pas chiffré.\par}
+
+\medskip
+{\sloppy\noindent
+\textbf{Résultat sous \code{glm\_reference}}~: \code{parametres} porte
+\code{parametres\_estimes} égal à~3, \code{constantes} et \code{depart}
+(une ligne par segment~: clés, \code{beta0}, \code{beta1},
+\code{beta2})~; \code{resultat} n'a pas de table \code{smr}, mais
+\code{cellules} (colonnes de la méthode~1, plus \code{taux\_positionne}
+et \code{attendus\_positionnes}), \code{coefficients} (\code{parametre}
+--- \code{beta0}, \code{beta1}, \code{beta2} ---, \code{estimation},
+\code{erreur\_type}), \code{covariance} (trois couples de paramètres),
+\code{ajustement} (colonnes de la méthode~2, \code{ddl} $= n_s - 3$),
+\code{colinearite} (clés, \code{conditionnement}, \code{vif\_z\_x},
+\code{correlation\_beta1\_beta2}), \code{rapport\_vraisemblance} (clés,
+\code{log\_vraisemblance\_smr}, \code{log\_vraisemblance\_glm\_reference},
+\code{statistique}, \code{ddl} en \code{integer}, \code{p\_asymptotique})
+et \code{table\_positionnee}. Un segment saturé ($n_s = 3$) interpole ses
+trois cellules ($\hat m_c = D_c$ à la convergence près). Le rapport figé
+titre la section «~Étape positionnement~: positionnement par un modèle de
+Poisson avec référence sur une table de référence et table positionnée~»
+et la fait précéder de trois mentions propres à la méthode
 (section~\ref{sec:rapport-fige}).\par}
 
 \subsection{Vérifications}
@@ -20189,6 +20534,171 @@ dans les commentaires 7821591532 et 7821930153 de l'issue~\#588.
 
 \medskip
 {\sloppy\noindent
+\textbf{Méthode~3.} \code{tests/unitaires/test\_positionnement\_glm\_reference.R}
+vérifie, par des valeurs calculées à la main, des identités exactes, des
+témoins exacts et des recoupements~:
+(A)~les constantes (\code{METHODES\_POSITIONNEMENT},
+\code{PARAMETRES\_ESTIMES\_POSITIONNEMENT}), la référence de méthode
+(§~3.3, p.~6-7/13, celles des méthodes~1 et~2 inchangées), le domaine de
+\code{methode} et le message de \code{methode\_invalide}, les statuts
+(unicité, mention d'indépendance de nature \code{intervalle} sur les
+bornes asymptotiques et \code{tests} sur la p-valeur du rapport de
+vraisemblance, bornes exactes «~sans objet~», somme des attendus égale à
+$O$, aucune attribution d'auteur, élément \code{contrat} sans le mot
+«~décès~») et les statuts de la validation sous \code{glm\_reference}~;
+(B)~l'ajustement~: témoins exacts du score nul à l'optimum, de $\sum D =
+\sum \hat m$ à $10^{-10}$ près en relatif, de $\hat\ell_3 \ge
+\hat\ell_1$, du départ (données exactement proportionnelles à la
+référence, $\theta = 1{,}3$~: convergence en une itération, coefficients
+$(\ln 1{,}3~; 1~; 0)$), d'un second départ et d'un départ qui exige des
+demi-pas (mêmes estimations), du changement de variables ($\hat\beta = T
+\hat b$, $V = T V^{*} T^{\top}$ recalculés à $10^{-14}$ près en
+relatif)~; recoupement par la fonction \code{stats::glm()} de Poisson à
+décalage $\ln E^c$ (estimations et attendus à $10^{-8}$, erreurs types et
+covariance à $10^{-6}$, déviance et log-vraisemblance à $10^{-10}$ près
+en relatif)~;
+(C)~l'étape en appel direct~: forme de l'objet, identités avec
+l'ajustement, diagnostics de colinéarité recoupés par \code{stats::lm()}
+pondérée et \code{kappa()} exact à $10^{-10}$ près, rapport de
+vraisemblance recoupé ($\hat\ell_1$ par \code{stats::glm()} à décalage
+$\ln A_c$), table positionnée ($q$ à $10^{-12}$ près, bornes de Wald
+recalculées à $10^{-9}$ près dans la paramétrisation de la note, ordre
+strict des bornes), cellules, statuts, \code{par\_annee} empilé égal à
+l'agrégé à $10^{-7}$ près en relatif, reproductibilité, segmentation,
+états \code{qx\_arrondi\_un} et \code{qx\_arrondi\_zero}~;
+(D)~chaque refus propre à la méthode, dont une référence de Gompertz
+($\ln\tilde\mu$ affine en l'âge~: \code{positionnement\_non\_identifiable},
+\code{stats::glm()} rendant alors un coefficient \code{NA}) et la
+non-convergence (socle substitué dans une copie de la fonction)~;
+(F)~la validation \code{positionnee}~: segment saturé ($n_s = 3$,
+ajustement interpolant), SMR global égal à~1 à $10^{-10}$ près et
+contraint, sous-groupes sous la règle des segments entiers ou saturés,
+tous les segments saturés (ddl nul)~;
+(E)~deux constructions complètes, sur TD~88-90 embarquée (sans
+segmentation) et sur TH~00-02 embarquée (segment~H), plage 35 à 85~ans,
+sous la loi vraie $\ln\mu = -1 + 0{,}8 \ln\tilde\mu + 0{,}008\,x$, hors
+du sous-modèle de la méthode~1 ($\mu/\tilde\mu$ varie d'un facteur au
+moins 1,3 sur la plage, calcul sur les tables), graines 22311219
+et~22311220 (TD~88-90), 22311221 et~22311222 (TH~00-02)~: la
+\textbf{référence réaliste} d'E2.12 n'est qu'un constat sur un jeu (la
+statistique de Wald jointe des trois coefficients contre la loi vraie y
+est inférieure au quantile 0,999 de la loi du khi-deux à trois degrés
+de liberté)~; la quasi-colinéarité de $\ln\tilde\mu$ et de l'âge y est
+restituée (facteur d'inflation de la variance supérieur à~10,
+$|\rho|$ supérieur à 0,9~: constat sur les deux tables réelles, sans
+seuil dans le moteur)~; recoupement par \code{stats::glm()}, validation
+à $p = 3$ (SMR égal à~1 à $10^{-10}$ près, aucun tirage), rapport figé
+(titre et mentions propres, aucune mention des méthodes~1 et~2 dans la
+section du positionnement), reproductibilité et rejeu. Le plan de
+référence R29 fige la méthode sur l'entrée de référence
+(section~\ref{sec:non-regression}, «~Plan R29~»).\par}
+
+\medskip
+\noindent
+\textbf{Constat de simulation hors CI~: méthode~3} (fiche de
+vérification~; issue~\#589, critère~6~; décision M1059~; lecture
+d'\code{actuary-approfondi}).
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Script et exécution}~:
+    \code{tests/mesures/constat\_positionnement\_glm\_reference.R}, dans les
+    conditions du constat de la méthode~2 (hors des batteries, sans seuil,
+    locale UTF-8 requise, clé \code{jeux=}$R$)~; sorties consignées en
+    commentaires de l'issue~\#589, pour $R = 1\,000$ (commentaire
+    7821592040) et $R = 5\,000$ (commentaire 7821930495), exécution sur une
+    copie (\code{git archive}) de \code{4959fed}, et, pour la seule loi
+    $H_0$ prolongée à $R = 9\,999$ (commentaire 7835583735), sur une copie
+    de \code{34fd36a}, R~4.3.3, hors de la plateforme de référence~; entre
+    ces deux commits, seuls des textes de \code{R/rapport.R} ont changé
+    dans \code{R/}.
+  \item \emph{Jeux}~: deux lois vraies, toutes deux dans le modèle de la
+    méthode, $\tilde q$ la TD~88-90 embarquée, plage 30 à 90~ans, sans
+    segmentation~: $H_0$, $\mu = 0{,}8\,\tilde\mu$ ($\beta = (\ln 0{,}8,
+    1, 0)$), sous-modèle exact de la méthode~1~; $H_1$, $\ln\mu = -1 +
+    0{,}8 \ln\tilde\mu + 0{,}008\,x$, sous laquelle $\mu/\tilde\mu$ va de
+    1,0115 (90~ans) à 1,6809 (32~ans) sur la plage (calcul exact sur la
+    table, en arithmétique flottante). Exposition~: profil d'exposition
+    centrale de la construction d'un portefeuille simulé sous $H_1$
+    (20\,000~têtes, graine 22311302, rachat constant 5~\%, période
+    2015--2024), fixe d'un jeu à l'autre, mis à l'échelle de 400, 4\,000
+    et 40\,000~décès attendus sur la plage pour chaque loi. Tirage,
+    ajustement par la fonction d'étape et contrôle \code{identical()}
+    préalable~: comme pour la méthode~2.
+  \item \emph{Graines}~: jeu $r$ du cas $c$ sous la graine $22\,400\,000 +
+    10\,000\,(c - 1) + r$, $c = 3(l - 1) + k$, $l$ rang de la loi
+    ($H_0$, $H_1$), $k$ rang du niveau, $R < 10\,000$ (plage déclarée
+    dans \code{tests/controles/}\allowbreak\code{graines\_admises.csv}). Les passages à $R =
+    5\,000$ et $R = 9\,999$ prolongent celui à $R = 1\,000$ (mêmes premiers
+    jeux)~: ils n'en sont pas des réplications indépendantes.
+  \item \emph{Grandeurs}~: biais des coefficients et biais relatif de
+    $\hat q_x$ aux âges suivis (30, 35, 60, 85 et 90~ans)~; rapport de
+    l'écart-type empirique à la moyenne des erreurs types du moteur~;
+    couvertures de Wald (niveau 0,95) des coefficients et de $q_x$, deux
+    queues lues séparément~; niveau sous $H_0$ et puissance sous $H_1$ du
+    rapport de vraisemblance de la méthode~1 contre la méthode~3 (p
+    asymptotique au plus 0,05), moyenne et variance de sa statistique,
+    contre 2 et~4 sous la loi du khi-deux à deux degrés de liberté~;
+    coefficient de variation de $\hat q_x$~; corrélation empirique de
+    $(\hat\beta_1, \hat\beta_2)$ contre celle que restitue le moteur,
+    facteur d'inflation de la variance et conditionnement. Erreur de
+    Monte-Carlo, due au nombre $R$ de jeux, comme pour la méthode~2, et
+    pour la variance de la statistique, écart-type de sa fonction
+    d'influence divisé par $\sqrt{R}$~; elle est distincte de l'erreur
+    d'estimation de chaque jeu.
+  \item \emph{Coefficients presque colinéaires, valeurs ajustées stables
+    dans la plage}~: sous $H_0$, les coefficients pris isolément ont une
+    forte dispersion empirique, et la corrélation empirique de
+    $(\hat\beta_1, \hat\beta_2)$, voisine de $-1$, concorde avec la moyenne
+    de celle que restitue le moteur~;
+    le coefficient de variation de $\hat q_x$ reste modéré sur la plage,
+    plus grand au bord inférieur (30~ans), et décroît avec l'exposition
+    comme l'inverse de sa racine carrée~; même structure sous $H_1$. Le
+    facteur d'inflation de la variance et le conditionnement sont des
+    approximations numériques (\code{svd()}), les autres grandeurs des
+    constats de simulation.
+  \item \emph{Erreurs types du moteur}~: rapports écart-type empirique~/
+    erreur type compatibles avec~1 à l'erreur de Monte-Carlo près, sous les
+    deux lois et aux trois niveaux.
+  \item \emph{Biais}~: à 400~décès sous $H_1$, les biais des coefficients
+    dépassent leur erreur de Monte-Carlo mais restent faibles devant leur
+    dispersion~; le biais relatif de $\hat q_x$, maximal au bord inférieur
+    de la plage, décroît avec l'exposition, jusqu'à l'ordre de l'erreur de
+    Monte-Carlo à 40\,000~décès.
+  \item \emph{Couvertures de Wald}~: les sorties de la région cible $\pm 3$
+    erreurs de Monte-Carlo relevées au premier passage reviennent dans
+    leur région au second, sauf la queue inférieure de $q_{90}$ sous $H_0$
+    à 4\,000~décès~; sur les jeux 1\,001 à 5\,000, seuls indépendants du
+    premier passage, cette queue reste au-dessus de 0,025~; prolongée à $R
+    = 9\,999$, elle rentre dans sa région ($[0{,}0203~; 0{,}0297]$ à ce
+    $R$, calcul exact) et, sur les jeux 1\,001 à 9\,999, \textbf{l'excès
+    n'est pas confirmé}. Le nombre de sorties attendu sous les cibles
+    nominales (somme exacte des probabilités binomiales de sortie) est
+    inférieur à~1 aux passages $R = 1\,000$ et $R = 5\,000$. Suite (niveau de 100~décès, queues des
+    deux côtés, loi hors des deux modèles)~: issue~\#595.
+  \item \emph{Rapport de vraisemblance}~: sous $H_0$, niveau dans sa région
+    ($[0{,}0408~; 0{,}0592]$ à $R = 5\,000$, calcul exact) aux trois
+    niveaux, et encore à $R = 9\,999$~; moyenne et variance de la
+    statistique compatibles avec 2 et~4 à l'erreur de Monte-Carlo près.
+    Sous $H_1$, la puissance est loin de~1 à 400~décès~: l'écart de $H_1$
+    à la méthode~1 ($\mu/\tilde\mu$ de 1,01 à 1,68 sur la plage) n'y est
+    pas détecté de façon fiable~; elle vaut~1, à l'erreur de Monte-Carlo
+    près, à 4\,000 et 40\,000~décès.
+  \item \emph{Écart à la note}~: les jeux ne simulent pas la forme de la
+    note ($\mu$ affine en $\log\tilde q$, termes en temps)~; l'écart décrit
+    par le rapport figé n'est pas chiffré ici~; sous la lecture $E = E^c$,
+    le modèle de Poisson de la note est celui des jeux, et la seconde
+    lecture n'est pas mesurée.
+  \item \emph{Lecture et statut}~: comme pour la méthode~2~: constats de
+    simulation lus par rapport à leur cible $\pm 3$ erreurs de
+    Monte-Carlo, sans seuil ni verdict, aucune fausse alarme contrôlée
+    sur l'ensemble des taux~; intervalles de Wald, erreurs types du moteur
+    et p-valeur du rapport de vraisemblance, asymptotiques.
+\end{itemize}
+Les valeurs observées ne sont pas reproduites ici (E3.4)~; elles sont
+dans les commentaires 7821592040, 7821930495 et 7835583735 de
+l'issue~\#589.
+
+\medskip
+{\sloppy\noindent
 \textbf{Contre-vérification hors CI des méthodes~2 et~3} (ADR 0002, sixième
 annotation du 17/12/2026, A18~; décision M1059). Le script
 \code{tests/contre\_verification/positionnement\_mortalitylaws.R} est versé,
@@ -20242,19 +20752,24 @@ liront le relevé une fois versé (règle de la décision M682~(iii)).\par}
 \catalogue{fonctions-positionnement}{ETATS\_CELLULE\_POSITIONNEMENT} & constante & --- & états d'une cellule, mêmes valeurs dans le même ordre que ceux de l'étape \code{validation} \\
 \catalogue{fonctions-positionnement}{REFERENCE\_METHODE\_POSITIONNEMENT} & constante & --- & identité de la note II1291-12 v1.7 (titre, fichier, SHA-256 complet, §~3.1, statut de référence de place) \\
 \catalogue{fonctions-positionnement}{REFERENCE\_METHODE\_POSITIONNEMENT\_BRASS} & constante & --- & identité de la note II1291-12 v1.7 pour la méthode~2 (titre, fichier, SHA-256 complet, §~3.2, p.~5/13, statut de référence de place), distincte de celle de la méthode~1 \\
+\catalogue{fonctions-positionnement}{REFERENCE\_METHODE\_POSITIONNEMENT\_GLM\_REFERENCE} & constante & --- & identité de la note II1291-12 v1.7 pour la méthode~3 (titre, fichier, SHA-256 complet, §~3.3, p.~6-7/13, statut de référence de place), distincte de celles des méthodes~1 et~2 \\
 \catalogue{fonctions-positionnement}{EPSILON\_DEVIANCE\_POSITIONNEMENT} & constante & --- & $10^{-10}$~: seuil relatif d'arrêt du socle sur la déviance, $|\mathrm{dev} - \mathrm{dev}_{\text{préc}}| / (|\mathrm{dev}| + 0{,}1)$, et seuil de hausse qui déclenche un demi-pas~; choix de l'outil (forme du critère de \code{glm.control()}) \\
 \catalogue{fonctions-positionnement}{ITERATIONS\_MAX\_POSITIONNEMENT} & constante & --- & 100~: plafond d'itérations de l'algorithme de Fisher (motif \code{plafond}) \\
 \catalogue{fonctions-positionnement}{DEMI\_PAS\_MAX\_POSITIONNEMENT} & constante & --- & 30~: divisions du pas par deux au plus par itération, comme le lissage \code{wh\_poisson} \\
 \catalogue{fonctions-positionnement}{TOLERANCE\_RANG\_POSITIONNEMENT} & constante & --- & $10^{-7}$~: tolérance de rang de \code{qr()} (sa valeur par défaut), seul critère d'identifiabilité et d'existence \\
 \catalogue{fonctions-positionnement}{CONSTANTES\_POSITIONNEMENT} & constante & --- & \code{data.frame} (\code{constante}, \code{valeur}, \code{origine}) des quatre constantes précédentes, origine «~non tirée de la source~»~; restitué, marqué UTF-8, dans \code{parametres\$constantes} sous \code{brass} et \code{glm\_reference} \\
-\catalogue{fonctions-positionnement}{LIENS\_POSITIONNEMENT} & constante & --- & adaptateurs de lien du socle (\code{inverse}~: force $\mu$ de $\eta$~; \code{derivee}~: $\mathrm{d}\mu/\mathrm{d}\eta$~; \code{probabilite}~: $q = 1 - e^{-\mu}$ sous une forme exacte propre au lien)~; élément \code{brass}~: $\mu = \max(\eta, 0) + \ln(1 + e^{-|\eta|})$, dérivée et probabilité $\operatorname{expit}\eta$~; élément \code{glm\_reference} de la méthode~3 (issue~\#589) \\
+\catalogue{fonctions-positionnement}{LIENS\_POSITIONNEMENT} & constante & --- & adaptateurs de lien du socle (\code{inverse}~: force $\mu$ de $\eta$~; \code{derivee}~: $\mathrm{d}\mu/\mathrm{d}\eta$~; \code{probabilite}~: $q = 1 - e^{-\mu}$ sous une forme exacte propre au lien)~; élément \code{brass}~: $\mu = \max(\eta, 0) + \ln(1 + e^{-|\eta|})$, dérivée et probabilité $\operatorname{expit}\eta$~; élément \code{glm\_reference} de la méthode~3 (issue~\#589)~: $\mu = e^{\eta}$, dérivée $e^{\eta}$, probabilité $1 - e^{-e^{\eta}}$ \\
 \catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur statistique de \code{smr} et de \code{table\_positionnee} (E2.20), $O_s$ (\code{observes}, en \code{integer}, issue~\#199) compris, mention d'indépendance comprise \\
 \catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_BRASS\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur restituée sous \code{brass} (coefficients, covariance, ajustement, table positionnée, colonnes propres des cellules~; E2.20), mention d'indépendance comprise \\
+\catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_GLM\_REFERENCE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur restituée sous \code{glm\_reference} (coefficients, covariance, ajustement, colinéarité, rapport de vraisemblance, table positionnée, colonnes propres des cellules~; E2.20), mention d'indépendance comprise \\
 \catalogue{fonctions-positionnement}{controler\_parametres\_positionnement()} & interne & méthode, clé, plage, niveau & \code{TRUE} invisible, ou le premier refus dans l'ordre du catalogue (module \code{positionnement})~; appelée par \code{valider\_plan()} seule \\
 \catalogue{fonctions-positionnement}{ajuster\_poisson\_lien()} & interne & matrice du plan $X$ (\code{double}, $n \ge p$), $E > 0$, $D$ entiers, adaptateur de lien, départ & socle des méthodes~2 et~3~: maximum de vraisemblance de $D_i \sim \mathcal{P}(E_i \mu_i)$ par l'algorithme de Fisher à demi-pas (section~\ref{sec:positionnement-etape}, «~Méthode~2~»)~; rend la convergence, le motif (\code{plafond}, \code{demi\_pas}), les itérations, les demi-pas et, à la convergence, coefficients, $\eta$, $\mu$, attendus, information, covariance, score, log-vraisemblance, déviance, $X^2$~; aucun refus (l'appelant refuse)~; entrées hors domaine~: erreur de programmation \\
 \catalogue{fonctions-positionnement}{DEPART\_BRASS\_POSITIONNEMENT} & constante & --- & $(\alpha, \beta) = (0, 1)$~: départ du socle sous \code{brass}, la référence elle-même~; restitué dans \code{parametres\$depart} \\
+\catalogue{fonctions-positionnement}{ajuster\_glm\_reference()} & interne & $z = \ln\tilde\mu$, âges, $E^c$, $D$ des cellules retenues d'un segment, $\hat\theta_s$ de la méthode~1 & ajustement de la méthode~3 par le socle sur le plan $(1, z, x)$, colonnes $z$ et $x$ centrées et réduites en interne, départ $(\ln\hat\theta_s, 1, 0)$~; à la convergence, coefficients et covariance ramenés à la paramétrisation de la note ($\hat\beta = T\hat b$, $V = T V^{*} T^{\top}$), grandeurs internes, centre et échelle en sus~; un échec du socle rendu tel quel (section~\ref{sec:positionnement-etape}, «~Méthode~3~») \\
+\catalogue{fonctions-positionnement}{depart\_glm\_reference()} & interne & clés des segments, $O_s$, $A_s$ & départ restitué dans \code{parametres\$depart} sous \code{glm\_reference}~: une ligne par segment, \code{beta0} $= \ln(O_s/A_s)$, \code{beta1} $= 1$, \code{beta2} $= 0$ \\
+\catalogue{fonctions-positionnement}{plan\_glm\_reference()} & interne & $z$, âges, ajustement & matrice du plan $(1, z, x)$ centrée et réduite sur le centre et l'échelle de l'ajustement, pour calculer $\hat\eta$ et ses bornes aux âges de la table positionnée et aux cellules non retenues \\
 \catalogue{fonctions-positionnement}{tables\_ajustement()} & interne & ajustements convergés (un par segment), clés des segments, noms des $p$ paramètres, cellules retenues et $O$ par segment & tables \code{coefficients}, \code{covariance} (une ligne par couple de paramètres) et \code{ajustement} (\code{ddl} $= n_s - p$ et \code{observes} en \code{integer}, dispersion $X^2/\text{ddl}$ ou \code{NA}, état \code{produite} ou \code{dispersion\_non\_definie}) des méthodes ajustées \\
-\catalogue{fonctions-positionnement}{calculer\_positionnement()} & interne & table d'exposition, segmentation, découpage, convention, table, clé, méthode, plage, niveau, \code{etat\_de} & fonction d'étape \code{positionnement}~: paramètres, résultat (sous \code{smr}~: \code{cellules}, \code{smr}, \code{table\_positionnee}~; sous \code{brass}~: \code{cellules}, \code{coefficients}, \code{covariance}, \code{ajustement}, \code{table\_positionnee}), diagnostics, avertissements~; sous \code{brass} et \code{glm\_reference}, refus du domaine de $\tilde q$, de rang et de non-convergence, ajustement par segment par le socle~; ne contrôle aucun paramètre (issue~\#82), hormis \code{etat\_de}, contrôlé à l'entrée (absent ou hors de la forme admise~: erreur de programmation), qui choisit les statuts (issue~\#403) \\
+\catalogue{fonctions-positionnement}{calculer\_positionnement()} & interne & table d'exposition, segmentation, découpage, convention, table, clé, méthode, plage, niveau, \code{etat\_de} & fonction d'étape \code{positionnement}~: paramètres, résultat (sous \code{smr}~: \code{cellules}, \code{smr}, \code{table\_positionnee}~; sous \code{brass}~: \code{cellules}, \code{coefficients}, \code{covariance}, \code{ajustement}, \code{table\_positionnee}~; sous \code{glm\_reference}, en outre \code{colinearite} et \code{rapport\_vraisemblance}), diagnostics, avertissements~; sous \code{brass} et \code{glm\_reference}, refus du domaine de $\tilde q$, de rang et de non-convergence, ajustement par segment par le socle~; ne contrôle aucun paramètre (issue~\#82), hormis \code{etat\_de}, contrôlé à l'entrée (absent ou hors de la forme admise~: erreur de programmation), qui choisit les statuts (issue~\#403) \\
 \end{longtable}
 }
 
@@ -26346,23 +26861,26 @@ paramètres estimés sur ces données~:
     \code{positionnement} de la même construction, section~\ref{sec:positionnement-etape}~;
     issue~\#167, décision M289)~: $p$ \emph{par segment positionné}, lu
     dans \code{etapes\$positionnement\$parametres\$}\allowbreak\code{parametres\_estimes}
-    (1 sous la méthode \code{smr}, 2 sous \code{brass}~; issue~\#588,
-    avis de forme~(0''), point~P2)~: $p$ vaut \code{NA} dans
+    (1 sous la méthode \code{smr}, 2 sous \code{brass}, 3 sous
+    \code{glm\_reference}~; issues~\#588 et~\#589, avis de forme~(0''),
+    point~P2)~: $p$ vaut \code{NA} dans
     \code{RELATIONS\_TABLE}, au sens «~lu du positionnement~», le sens du
     \code{NA} étant porté par le nom de la relation, comme sous
     \code{lissee}~; d'où \textbf{ddl $= n - pS$}, $S$ étant le nombre de
     segments positionnés (lignes de la table des segments du
     positionnement, \code{resultat\$smr} sous \code{smr},
-    \code{resultat\$ajustement} sous \code{brass}, chacune d'attendus
+    \code{resultat\$ajustement} sous \code{brass} et
+    \code{glm\_reference}, chacune d'attendus
     positifs, le positionnement refusant sinon), soit $n - S$ sous
     \code{smr}. La décision M237 («~$p = 1$~») est ainsi précisée~: elle
     n'est exacte que pour une construction non segmentée positionnée par
-    SMR. Sous \code{brass}, les attendus et les taux de la table validée
+    SMR. Sous \code{brass} et \code{glm\_reference}, les attendus et les taux de la table validée
     sont lus tels quels dans les colonnes \code{attendus\_positionnes} et
     \code{taux\_positionne} des cellules du positionnement, et la
     colonne \code{smr\_positionnement} des cellules de la validation est
-    absente (paragraphe «~Sous la relation \code{positionnee} après la
-    méthode \code{brass}~», section~\ref{sec:validation-statistiques}).
+    absente (paragraphes «~Sous la relation \code{positionnee} après la
+    méthode \code{brass}~» et «~\ldots{} après la méthode
+    \code{glm\_reference}~», section~\ref{sec:validation-statistiques}).
     Sous \code{smr}, la table validée a pour attendus $A_c =
     \hat\theta_s E^c_c \tilde\mu_c$, calculés sur la force à partir de
     $\hat\theta_s$ (\code{resultat\$smr}), \textbf{jamais relus} dans
@@ -27471,9 +27989,10 @@ soit $\theta$, asymptotiques sous le modèle de survie. Par grandeur~:
     sous-groupe forment \code{ETATS\_SOUS\_GROUPES\_VALIDATION}~:
     \code{produite}, \code{ddl\_non\_etabli}, \code{aucune\_cellule\_retenue}
     et, sous \code{positionnee} seulement, les trois états ci-dessus et,
-    après la méthode \code{brass}, \code{non\_etabli\_sous\_positionnement}
-    (paragraphe «~Sous la relation \code{positionnee} après la méthode
-    \code{brass}~» ci-dessous)~;
+    après les méthodes \code{brass} et \code{glm\_reference},
+    \code{non\_etabli\_sous\_positionnement} (paragraphes «~Sous la
+    relation \code{positionnee} après la méthode \code{brass}~» et «~\ldots{}
+    après la méthode \code{glm\_reference}~» ci-dessous)~;
     sous \code{lissee} seulement, \code{contraint\_par\_lissage} et
     \code{non\_etabli\_sous\_lissage} (paragraphe «~Sous la relation
     \code{lissee}~» ci-dessous).
@@ -27625,6 +28144,40 @@ de vraisemblance sur ces cellules. Par grandeur~:\par}
 \end{itemize}
 Le rapport figé le dit par quatre mentions propres
 (section~\ref{sec:rapport-fige}).
+
+\medskip
+{\sloppy\noindent
+\textbf{Sous la relation \code{positionnee} après la méthode
+\code{glm\_reference}} (issue~\#589~; décision M1053~; avis
+d'\code{actuary-approfondi} sur la reprise de l'issue, C1 et~C6~; jeu
+\code{STATUTS\_VALIDATION\_POSITIONNEE\_GLM\_REFERENCE\_}\allowbreak\code{PAR\_ETAT\_DE},
+dérivé comme celui de la méthode~2 par
+\code{statuts\_validation\_positionnee\_ajustee\_depuis()}, même
+hypothèse nulle). Tout ce qui précède vaut, avec $p = 3$ paramètres par
+segment (ddl $= n - 3S$), sauf deux points, qui tiennent à l'équation du
+score de $\beta_0$ (lien canonique, constante dans le plan~;
+section~\ref{sec:positionnement-etape}, «~Méthode~3~»)~: dans chaque
+segment, $O_s = A_s$ à la convergence près.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{S4, SMR global}~: $O = A$, le SMR vaut~1 par
+    construction, à la convergence près, et ne renseigne pas sur
+    l'adéquation de la table positionnée~; bornes, p-valeurs, $z$ et p de
+    la racine cubique ne sont pas produits, état
+    \code{contraint\_par\_positionnement}, que tous les segments soient
+    saturés ou non.
+  \item \textbf{S5, sous-groupes}~: SMR descriptif $O / A$~; bornes et
+    p-valeurs non produites~; état \code{contraint\_par\_positionnement}
+    pour le regroupement \code{segment} et pour tout sous-groupe qui
+    contient, pour chaque segment qu'il touche, toutes les cellules
+    retenues de ce segment, ou dont ce segment est saturé ($O_b = A_b$ à
+    la convergence près~: condition suffisante, reconnue par décompte,
+    \code{segments\_complets()} et nombre de cellules retenues égal à $p$,
+    jamais par un test flottant), \code{non\_etabli\_sous\_positionnement}
+    pour les autres sous-groupes à cellule retenue.
+\end{itemize}
+Le rapport figé ajoute aux quatre mentions communes une mention propre,
+\code{validation\_positionnee\_glm\_reference}
+(section~\ref{sec:rapport-fige}).\par}
 
 \medskip
 {\sloppy\noindent
@@ -27799,12 +28352,15 @@ par le lissage)~; sous \code{positionnee} après la méthode \code{brass},
 \code{non\_etabli\_sous\_positionnement} (mêmes grandeurs que
 \code{non\_etabli\_sous\_lissage}, et grandeurs sous $H_0$ du SMR
 global~: $A_c$ dépend des décès par l'ajustement), \code{contraint\_par\_}\allowbreak\code{positionnement}
-l'emportant quand $n - pS = 0$.\par}
+l'emportant quand $n - pS = 0$~; après la méthode \code{glm\_reference},
+de même, sauf les grandeurs sous $H_0$ du SMR global, toujours
+\code{contraint\_par\_}\allowbreak\code{positionnement} ($O = A$ à la
+convergence près).\par}
 
 {\footnotesize
 \rowcolors{2}{tablerow}{white}
 \begin{longtable}{@{}p{2.6cm}p{5.0cm}p{2.0cm}p{5.0cm}@{}}
-\caption{Statistiques de l'étape \code{validation} et statut de leurs grandeurs (\code{STATUTS\_VALIDATION}, qui fait foi grandeur par grandeur~; sous \code{ajustee\_hors\_outil}, les grandeurs définies par $H_0$ ne sont pas produites~; sous \code{positionnee}, \code{STATUTS\_VALIDATION\_POSITIONNEE} après la méthode \code{smr} et \code{STATUTS\_VALIDATION\_POSITIONNEE\_BRASS\_PAR\_ETAT\_DE} après la méthode \code{brass}, mêmes lignes, statuts remplacés comme le disent les paragraphes «~Sous la relation \code{positionnee}~»~; sous \code{lissee}, de même \code{STATUTS\_VALIDATION\_LISSEE}, paragraphe «~Sous la relation \code{lissee}~»).}
+\caption{Statistiques de l'étape \code{validation} et statut de leurs grandeurs (\code{STATUTS\_VALIDATION}, qui fait foi grandeur par grandeur~; sous \code{ajustee\_hors\_outil}, les grandeurs définies par $H_0$ ne sont pas produites~; sous \code{positionnee}, \code{STATUTS\_VALIDATION\_POSITIONNEE} après la méthode \code{smr} et \code{STATUTS\_VALIDATION\_POSITIONNEE\_BRASS\_PAR\_ETAT\_DE} après la méthode \code{brass} et \code{STATUTS\_VALIDATION\_POSITIONNEE\_GLM\_REFERENCE\_PAR\_ETAT\_DE} après la méthode \code{glm\_reference}, mêmes lignes, statuts remplacés comme le disent les paragraphes «~Sous la relation \code{positionnee}~»~; sous \code{lissee}, de même \code{STATUTS\_VALIDATION\_LISSEE}, paragraphe «~Sous la relation \code{lissee}~»).}
 \label{tab:statistiques-validation}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Statistique}} &
@@ -33013,6 +33569,7 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_LISSEE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#460)~; chaque élément, mêmes lignes que l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE}, dont il est dérivé par la fonction de la ligne précédente sous cet \code{etat\_de}, statuts remplacés sous \code{lissee} (grandeurs sous $H_0$ non établies, ddl effectifs, approximation non établie, table lissée)~; aucune ligne ne porte la mention d'indépendance~; les deux éléments ne diffèrent que par le vocabulaire des événements (20 lignes) \\
 \catalogue{fonctions-validation}{statuts\_validation\_positionnee\_ajustee\_depuis()} & interne & une table de statuts de la validation (forme d'un élément du jeu de la relation \code{independante}), \code{etat\_de}, méthode (\code{brass} ou \code{glm\_reference}~; autre valeur~: erreur de programmation) & la même table, statuts remplacés sur une copie sous \code{positionnee} après une méthode ajustée (grandeurs sous $H_0$ non établies, ddl $n - pS$, p asymptotiques de $X^2$ et $G^2$, SMR descriptif et son identité, segments saturés, table positionnée), marquée UTF-8 \\
 \catalogue{fonctions-validation}{STATUTS\_VALIDATION\_POSITIONNEE\_BRASS\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, dérivé de l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE} par la fonction de la ligne précédente sous la méthode \code{brass} \\
+\catalogue{fonctions-validation}{STATUTS\_VALIDATION\_POSITIONNEE\_GLM\_REFERENCE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#589)~; chaque élément, dérivé de l'élément de même \code{etat\_de} de \code{STATUTS\_VALIDATION\_}\allowbreak\code{PAR\_ETAT\_DE} par la même fonction sous la méthode \code{glm\_reference}~: $p = 3$, SMR global contraint, sous-groupes formés de segments entiers ou saturés contraints \\
 \catalogue{fonctions-validation}{statuts\_validation()} & interne & relation, \code{etat\_de}, méthode du positionnement (obligatoire, \code{NULL} hors \code{positionnee}) & statuts de la relation (\code{switch} à quatre valeurs, erreur de programmation par défaut), sous \code{positionnee} selon la méthode (\code{smr}, \code{brass}, \code{glm\_reference}), puis élément du jeu sous \code{etat\_de} (sous \code{lissee}, vocabulaire des événements seul, issue~\#460)~; \code{etat\_de} absent ou hors de la forme admise~: erreur de programmation, contrôlée à l'entrée sous toute relation (issue~\#403) \\
 \catalogue{fonctions-validation}{methode\_positionnement\_admise()} & interne & relation, méthode du positionnement, nom de l'appelant & la méthode sous \code{positionnee} (valeur de \code{METHODES\_POSITIONNEMENT}), \code{NULL} sinon~; argument absent, valeur hors de cette constante sous \code{positionnee} ou non \code{NULL} hors d'elle~: erreur de programmation préfixée du nom de l'appelant (issue~\#588) \\
 \catalogue{fonctions-validation}{ETAPES\_TRANCHES\_REPLICATIONS} & constante & --- & étapes admises par les briques de forme des tranches d'âge et des réplications~: \code{validation}, \code{homogeneite} \\
@@ -33036,7 +33593,7 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{pvaleur\_monte\_carlo()} & interne & observé, répliques, sens & $p_{MC}$ et erreur de Monte-Carlo \\
 \catalogue{fonctions-validation}{statistiques\_validation()} & interne & cellules ($D$, $E^c$, $\tilde q$, $\tilde\mu$, $A$, état, séquence, âge), niveau, relation, $B$, graine, segment (sous \code{positionnee} seulement), somme des leviers retenus (sous \code{lissee} seulement), \code{etat\_de} et méthode du positionnement (transmis à la fonction des statuts de la relation, qui les contrôle), $p$ (\code{integer} unique au moins égal à~1 sous \code{positionnee} seulement, erreur de programmation sinon) & S1 à S4 et S6 à S12 au format long, colonnes par cellule, suites par séquence, nombre de tirages~; cœur partagé (ADR 0015, point~7.5) \\
 \catalogue{fonctions-validation}{annees\_groupe()} & interne & années, nombre de groupes $n_g$ & colonne \code{annee} d'un regroupement de S5~: \code{integer(0)} si $n_g = 0$, les années en \code{integer} si leur longueur vaut $n_g$, erreur de programmation sinon, sans recyclage (issue~\#217) \\
-\catalogue{fonctions-validation}{sous\_groupes\_validation()} & interne & cellules, regroupements, niveau, relation, méthode du positionnement (requise sous la seule relation \code{positionnee}), $p$ (sous une méthode ajustée) & S5~: table des sous-groupes~; sous \code{positionnee} et \code{smr}, par la fonction de la ligne suivante~; sous \code{positionnee} et \code{brass}, SMR descriptif, bornes et p-valeurs \code{NA}, état \code{non\_etabli\_}\allowbreak\code{sous\_positionnement} ou, segments saturés, \code{contraint\_par\_}\allowbreak\code{positionnement}~; sous \code{lissee}, SMR descriptif et états \\
+\catalogue{fonctions-validation}{sous\_groupes\_validation()} & interne & cellules, regroupements, niveau, relation, méthode du positionnement (requise sous la seule relation \code{positionnee}), $p$ (sous une méthode ajustée) & S5~: table des sous-groupes~; sous \code{positionnee} et \code{smr}, par la fonction de la ligne suivante~; sous \code{positionnee} et \code{brass}, SMR descriptif, bornes et p-valeurs \code{NA}, état \code{non\_etabli\_}\allowbreak\code{sous\_positionnement} ou, segments saturés, \code{contraint\_par\_}\allowbreak\code{positionnement}~; sous \code{positionnee} et \code{glm\_reference}, de même, \code{contraint\_par\_}\allowbreak\code{positionnement} aussi quand chaque segment touché est entier dans le sous-groupe (décompte des cellules retenues)~; sous \code{lissee}, SMR descriptif et états \\
 \catalogue{fonctions-validation}{sous\_groupes\_positionnee()} & interne & regroupement, cellules, segments, $D$, $A$, $O$, niveau, plafond de convolution (\code{n\_max}, par défaut \code{N\_MAX\_}\allowbreak\code{PRODUITS\_}\allowbreak\code{CONVOLUTION}~; autre valeur pour les seuls tests) & S5 sous \code{positionnee}~: p-valeurs binomiales ou de somme de binomiales, exactes ou, au-delà du plafond, asymptotiques, bornes d'un segment, états \\
 \catalogue{fonctions-validation}{segments\_complets()} & interne & cellules du sous-groupe, segment, cellules retenues & segments touchés et, pour chacun, si le sous-groupe contient toutes ses cellules retenues (décompte, jamais un test flottant)~; partagée par les relations \code{positionnee} et \code{lissee} \\
 \catalogue{fonctions-validation}{calculer\_validation()} & interne & table d'exposition, segmentation, découpage, convention, table (\code{NULL} sous \code{lissee}), paramètres, graine, étape \code{positionnement}, table construite et ddl effectifs avec la dimension de l'espace non pénalisé (lus sous \code{lissee}~; aucun paramètre du lisseur, issue~\#242), \code{etat\_de} & fonction d'étape \code{validation}~: paramètres, résultat, diagnostics, avertissements~; \code{etat\_de} contrôlé à l'entrée (absent ou hors de la forme admise~: erreur de programmation~; issue~\#403), puis statuts et hypothèse nulle choisis par lui et, sous \code{positionnee}, par la méthode du positionnement, dont $p$ est lu (issue~\#588)~; décomptes d'événements rangés en \code{integer} avant tout tirage (refus \code{denombrement\_hors\_plage}, issue~\#348)~; ne contrôle rien d'autre (issue~\#82) \\
@@ -35168,7 +35725,11 @@ du positionnement (issue~\#588~: \code{positionnement\_brass},
 \code{validation\_hypotheses\_tests\_positionnee\_ajustee},
 \code{validation\_monte\_carlo\_positionnee\_ajustee} et
 \code{titre\_positionnement\_brass}) et les cinq de la méthode~3
-(issue~\#589),
+(issue~\#589~: \code{positionnement\_glm\_reference},
+\code{positionnement\_glm\_reference\_forme},
+\code{positionnement\_glm\_reference\_ecart\_note},
+\code{validation\_positionnee\_glm\_reference} et
+\code{titre\_positionnement\_glm\_reference}),
 aux mêmes noms dans le même ordre, ces onze entrées,
 \code{validite\_usage\_l111\_7}, ces vingt entrées et
 \code{zone\_fermee\_best\_estimate} étant identiques
@@ -35190,7 +35751,8 @@ et qu'aucun rendu ne lit. Sous \code{contrat}, quinze entrées diffèrent,
 qui parlaient du décès ou de la mortalité~: \code{lissage\_conservation},
 \code{positionnement\_methode}, \code{positionnement\_forme},
 \code{positionnement\_ecart\_note}, \code{positionnement\_brass}
-(issue~\#588), deux entrées de la méthode~3 (issue~\#589),
+(issue~\#588), \code{positionnement\_glm\_reference} et
+\code{positionnement\_glm\_reference\_forme} (issue~\#589),
 \code{homogeneite\_portee},
 \code{validation\_positionnee}, \code{validation\_h0\_positionnee},
 \code{validation\_h0\_lissee}, \code{validation\_hypotheses\_tests\_lissee},
@@ -36234,8 +36796,36 @@ verdict ni seuil.~»~; et \code{positionnement\_brass\_ecart\_note},
 place)~: l'outil estime alpha et beta par maximum de vraisemblance de
 Poisson sur l'exposition centrale, et non par le critère de la note~; il
 ne retient aucun terme en temps et ne produit rien hors de la plage, la
-fermeture relevant d'une étape propre.~»~; sous \code{glm\_reference},
-celles de la méthode~3 (issue~\#589)~;
+fermeture relevant d'une étape propre.~»~; sous \code{glm\_reference}
+(issue~\#589~; avis de forme~(0''), point~G5~; textes visés par
+\code{actuary-approfondi}), la section porte le titre «~Étape
+positionnement~: positionnement par un modèle de Poisson avec référence
+sur une table de référence et table positionnée~» (\code{titre\_section()},
+mention \code{titre\_positionnement\_glm\_reference}) et ses trois
+mentions sont \code{positionnement\_glm\_reference}, qui énonce le
+modèle ($\ln\mu_x = \beta_0 + \beta_1 \ln\tilde\mu_x + \beta_2\, x$
+sur la plage déclarée, forces de la référence et du segment constantes
+sur chaque année d'âge, $q_x = 1 - e^{-\mu_x}$), l'estimation par
+maximum de vraisemblance de Poisson sur l'exposition centrale des
+cellules retenues, par l'algorithme de Fisher à demi-pas parti de la
+solution de la méthode \code{smr}, les chemins des constantes et des
+itérations, le rapport de vraisemblance de la méthode \code{smr}, cas
+$\beta_1 = 1$, $\beta_2 = 0$, contre la méthode~3, sans verdict, des
+bornes images des intervalles de Wald ponctuels, sans borne exacte, et
+que rien n'est produit hors de la plage~;
+\code{positionnement\_glm\_reference\_forme}, qui énonce l'hypothèse de
+forme, la quasi-colinéarité de $\ln\tilde\mu$ et de l'âge (coefficients
+mal déterminés pris isolément, sans que les valeurs ajustées le soient
+nécessairement~; référence exactement affine refusée), décrite par
+\code{etapes/}\allowbreak\code{positionnement/}\allowbreak\code{resultat/}\allowbreak\code{colinearite}
+sans seuil ni verdict, et la portée des intervalles, comme sous
+\code{brass}~; et \code{positionnement\_glm\_reference\_ecart\_note},
+qui résume l'écart à la note (paragraphe «~Écart à la note II1291-12,
+méthode~3~», section~\ref{sec:positionnement-etape}). Sous \code{contrat},
+les deux premières diffèrent~: la force est nommée dans le vocabulaire
+de la transition, et la mention de forme omet l'exemple des tables de
+mortalité («~cas d'une référence de forme proche de celle de
+Gompertz~»)~;
 puis, sous la même condition que pour l'étape validation, la mention
 d'unité. La section \emph{étape fermeture}, quand l'étape est au plan,
 fait précéder ses tables d'un paragraphe fixe de portée, sans mention
@@ -36327,15 +36917,26 @@ la table positionnée vaut 1 par construction~: ni intervalle ni p-valeur
 ne sont produits pour lui. Les lois sous H0 sont prises conditionnellement
 aux décès observés de chaque segment (binomiale par cellule ou sous-groupe,
 multinomiale pour les réplications de Monte-Carlo), qui ne dépendent pas de
-theta.~»~; après la méthode \code{brass} (issue~\#588~; avis de forme~(0''),
-point~G5), la mention \code{validation\_positionnee\_ajustee}, commune aux
+theta.~»~; après les méthodes \code{brass} et \code{glm\_reference}
+(issues~\#588 et~\#589~; avis de forme~(0''), point~G5), la mention \code{validation\_positionnee\_ajustee}, commune aux
 méthodes~2 et~3 (la méthode~3 y ajoute une mention propre, issue~\#589)~:
 la table validée est la table positionnée, ajustée sur ces mêmes cellules
 par maximum de vraisemblance ($p$ paramètres par segment, ddl $= n - pS$)~;
 aucune loi exacte sous hypothèse nulle n'est établie~: le SMR et les
 sous-groupes sont descriptifs, aucune espérance ni variance sous $H_0$,
 aucun intervalle de fluctuation n'est produit, et, si le ddl vaut~0,
-aucune p-valeur~; sous \code{lissee}, la mention \code{validation\_lissee}~: la
+aucune p-valeur~; après la méthode \code{glm\_reference}, elle est
+suivie de la mention \code{validation\_positionnee\_glm\_reference}
+(avis d'\code{actuary-approfondi}, C6),
+% citation : MENTIONS_RAPPORT["validation_positionnee_glm_reference"]
+«~Sous la méthode glm\_reference, la constante du modèle impose O = A
+dans chaque segment, à la convergence de l'algorithme près (équation du
+score de beta0)~: le SMR global, et celui de tout sous-groupe qui
+contient, pour chaque segment qu'il touche, toutes les cellules retenues
+de ce segment ou dont ce segment est saturé (n\_s = p), vaut 1 par
+construction (état contraint\_par\_positionnement) et ne renseigne pas
+sur l'adéquation de la table positionnée~; les autres sous-groupes
+restent descriptifs (état non\_etabli\_sous\_positionnement).~»~; sous \code{lissee}, la mention \code{validation\_lissee}~: la
 table validée est la table lissée de cette construction, estimée sur ces
 mêmes cellules, ses degrés de liberté effectifs ne sont en général pas
 entiers, les p-valeurs asymptotiques de $X^2$ et $G^2$ sont calculées à $n$
@@ -36352,8 +36953,8 @@ pondérées (colonne \code{interpolation\_exacte}), et que les p ne sont
 pas produites si le ddl vaut~0 (\code{contraint\_par\_lissage})~; l'hypothèse nulle de Poisson, exacte avec $E^c$
 tenue pour fixe, asymptotique sous le modèle de survie, et, sous
 \code{positionnee}, sa forme à $\theta_s$ inconnu, conditionnelle aux décès
-de chaque segment (mention \code{validation\_h0\_positionnee}), après la
-méthode \code{brass}, le texte de l'élément de même \code{etat\_de} de
+de chaque segment (mention \code{validation\_h0\_positionnee}), après les
+méthodes \code{brass} et \code{glm\_reference}, le texte de l'élément de même \code{etat\_de} de
 \code{HYPOTHESE\_VALIDATION\_POSITIONNEE\_AJUSTEE\_}\allowbreak\code{PAR\_ETAT\_DE}
 sans sa parenthèse d'unité (mention
 \code{validation\_h0\_positionnee\_ajustee}, copie gardée égale par un test,
@@ -36375,7 +36976,7 @@ table étant ajustée sur ces mêmes décès~: ni les p-valeurs asymptotiques
 de X² et G², ni les p-valeurs asymptotiques et exactes des signes, des
 suites et de Wilcoxon, calculées sous leurs hypothèses propres (colonne
 statut)~; aucune p-valeur de Monte-Carlo n'est produite.~», et, après
-la méthode \code{brass}, à sa place (mention
+les méthodes \code{brass} et \code{glm\_reference}, à sa place (mention
 \code{validation\_hypotheses\_tests\_}\allowbreak\code{positionnee\_ajustee}), que les
 p-valeurs de $X^2$ et $G^2$ sont asymptotiques, à $n - pS$ degrés de
 liberté, de niveau réel non établi à exposition finie, que celles des
@@ -36406,11 +37007,11 @@ Wilcoxon n'existent pas~; il ne les y cite que par négation et y reste
 donc juste (avis d'\code{actuary} sur l'issue~\#361)~; si l'appariement est
 \code{ensemble\_par\_sexe}, la table \code{ensemble} appliquée à chaque
 sexe~; sous \code{independante}, \code{positionnee} et \code{lissee}, l'absence de correction de
-multiplicité, puis, hors de \code{lissee} et de \code{positionnee} après la méthode \code{brass}, la formule des p-valeurs de Monte-Carlo, le chemin du
+multiplicité, puis, hors de \code{lissee} et de \code{positionnee} après les méthodes \code{brass} et \code{glm\_reference}, la formule des p-valeurs de Monte-Carlo, le chemin du
 nombre de tirages et l'erreur de Monte-Carlo, la mention précisant sous
 \code{positionnee} le tirage multinomial par segment et le niveau exact
 conditionnellement aux $O_s$ (mention
-\code{validation\_monte\_carlo\_positionnee}~; à leur place, après la méthode \code{brass},
+\code{validation\_monte\_carlo\_positionnee}~; à leur place, après les méthodes \code{brass} et \code{glm\_reference},
 la mention \code{validation\_monte\_carlo\_}\allowbreak\code{positionnee\_ajustee}, de même
 forme que celle de \code{lissee}, la table positionnée devant être
 réajustée à chaque réplication~; sous \code{lissee}, la
@@ -41178,7 +41779,7 @@ E2.8 & pondération par les montants~: rôle refusé tant que ses intervalles ne
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, textes restitués (statuts, noms, mentions et titres du rapport figé) qui désignent la table rendue la nommant «~table unique construite par l'outil~» (règle~A2, lecture intermédiaire, M982~; refus hors champ, M983~; contrôlée par script~; issue~\#549), effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige}, \ref{sec:scripts-controle} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
-E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1) et par le modèle relationnel de Brass, ajusté par maximum de vraisemblance de Poisson sur l'exposition centrale (méthode~2~; issue~\#588), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492), et ordre entre segments (II.3) sur la table après marge sous l'étape \code{marge}, avec les inversions créées et les défauts levés (nature \code{apres\_marge}~; issue~\#540)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
+E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1) et par le modèle relationnel de Brass, ajusté par maximum de vraisemblance de Poisson sur l'exposition centrale (méthode~2~; issue~\#588), et par un modèle linéaire généralisé de Poisson avec référence, lien log, covariables $\ln\tilde\mu$ et âge, sans terme en temps, quasi-colinéarité restituée sans seuil et éprouvée sur deux références réalistes (méthode~3~; issue~\#589), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492), et ordre entre segments (II.3) sur la table après marge sous l'étape \code{marge}, avec les inversions créées et les défauts levés (nature \code{apres\_marge}~; issue~\#540)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
 E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; la fonction de suivi sur de nouvelles observations viendra avec sa branche) & \ref{sec:validation-statistiques} \\
 E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut (le bootstrap par têtes viendra avec les tables lissées et positionnées) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; largeur des intervalles «~non produite par cette version~») & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:rapport-fige} \\
