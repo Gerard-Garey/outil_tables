@@ -286,6 +286,41 @@ verifier("B échelle du seuil de la règle d'acceptation (n2) : demi-pas épuis�
        dessus = if (identical(r$convergence, FALSE) && identical(r$motif, "demi_pas") && identical(r$demi_pas, 30L)) TRUE
                 else paste("au-dessus du seuil :", r$convergence, r$motif))
 })
+# Arrêt après un pas raccourci (#588, règle R2a d'actuary-approfondi ;
+# règle du lissage wh_poisson, arret_pirls()) : une variation relative sous
+# EPSILON_DEVIANCE_POSITIONNEMENT après des demi-pas n'arrête que si le
+# décrément de Newton du pas complet depuis l'itéré passe le seuil de la
+# règle d'épuisement. Distance à l'optimum mesurée par sqrt(U' I^-1 U)
+# (score U, information de Fisher I au point rendu).
+distance_optimum <- function(X, E, D, b) {
+  eta <- drop(X %*% b); mu <- LIEN$inverse(eta); d1 <- LIEN$derivee(eta); m <- E * mu
+  I <- crossprod(X, (E * d1^2 / mu) * X); U <- crossprod(X, (D - m) * d1 / mu)
+  sqrt(sum(U * solve(I, U)))
+}
+verifier("B arrêt après un pas raccourci, jeu pathologique (9 cellules, une à D = 1e7 pour E^c = 41,4) : pas raccourci à variation relative sous le seuil mais décrément de Newton au-dessus -> l'algorithme poursuit : non-convergence, motif plafond (avant la règle : convergence déclarée en 2 itérations, 31 demi-pas, sqrt(U' I^-1 U) = 2357 ; valeurs mesurées)", local({
+  q <- c(0.00724883, 0.0564605, 0.0448034, 0.00850552, 0.337538, 0.417143, 0.382522, 0.0442576, 0.159014)
+  E <- c(927.618, 30757.3, 886.073, 0.00273973, 14558.4, 11063.9, 41.4157, 0.0682414, 67781.7)
+  D <- c(4, 1317, 0, 0, 3521, 34192, 1e7, 0, 32)
+  f <- ajuster(cbind(1, stats::qlogis(q)), E, D, LIEN, c(0, 1))
+  if (identical(f$convergence, FALSE) && identical(f$motif, "plafond")) TRUE
+  else paste("convergence", f$convergence, "motif", f$motif, "itérations", f$iterations, "demi_pas", f$demi_pas)
+}))
+verifier("B arrêt après un pas raccourci, bruit d'arrondi près de l'optimum (60 cellules, E^c ~ 1e8, somme D = 2,7e8) : demi-pas effectués, décrément sous le seuil -> convergence, sqrt(U' I^-1 U) <= 1e-5 au point rendu (mesuré 4,6e-7 ; 5 itérations, 14 demi-pas, compteurs non contrôlés)", local({
+  a <- 30:89
+  qr_ <- stats::plogis(-9 + 0.09 * a)
+  qt <- stats::plogis(-0.3 + 1.05 * stats::qlogis(qr_))
+  E <- 1e8 * (1 + 0.5 * sin(a))
+  m <- -E * log1p(-qt)
+  D <- round(m + sqrt(m) * sin(7 * a))
+  X <- cbind(1, stats::qlogis(qr_))
+  f <- ajuster(X, E, D, LIEN, c(0, 1))
+  if (!isTRUE(f$convergence)) paste("motif", f$motif)
+  else {
+    r <- distance_optimum(X, E, D, f$coefficients)
+    tous(demi = if (f$demi_pas > 0L) TRUE else "aucun demi-pas : le cas ne teste plus la règle",
+         optimum = if (is.finite(r) && r <= 1e-5) TRUE else paste("sqrt(U' I^-1 U)", signif(r, 4)))
+  }
+}))
 verifier("B témoin exact : lien log sur une constante -> e^beta^ = somme D / somme E^c (forme close) à 1e-12 près ; information somme m^ ; covariance 1 / somme D", {
   f <- ajuster(matrix(1, nrow(S), 1L), S$E, S$D, tablexp:::LIENS_POSITIONNEMENT$glm_reference, 0)
   tous(conv = isTRUE(f$convergence),
@@ -515,6 +550,19 @@ verifier("D segment sans cellule exposée -> positionnement_sans_attendu, messag
            !grepl("sexe = « H » (A = 0)", conditionMessage(r), fixed = TRUE)) conditionMessage(r)
   else TRUE
 })
+verifier("D non-convergence du socle réel (arrêt après un pas raccourci, #588) : 14 âges, une cellule à D = 1e7 pour E^c = 1,61 -> positionnement_non_convergence, motif plafond (avant la règle : table positionnée produite, alpha^ = -2625 ; valeur mesurée)", local({
+  q <- c(0.00244965, 0.00271095, 0.00301582, 0.00331763, 0.00368808, 0.00404169, 0.00448048, 0.00496275, 0.00549251,
+         0.00610648, 0.0067008, 0.00745832, 0.00818078, 0.00906863)
+  E <- c(41046.3, 0.00132871, 1.6104, 356.432, 0.0232733, 32885.7, 0.760111, 3.11617, 0.375062, 0.00399291, 0.0936403,
+         0.0302388, 0.179212, 68.3092)
+  D <- c(27635, 0, 1e7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 157)
+  t_ <- table_reference(data.frame(age = 50:63, sexe = "ensemble", qx = q), "P", "importee", "test")
+  e <- data.frame(age = 50:63, exposition_jours = 0, exposition_centrale = E, evenements = as.integer(D),
+                  sorties_concurrentes = 0L)
+  r <- refus_de(pb(expo = e, table = t_, plage = c(50, 63)))
+  ok <- controle(r, "positionnement", "positionnement_non_convergence")
+  if (!isTRUE(ok)) ok else if (!identical(r$details$motif, "plafond")) paste("motif", r$details$motif) else TRUE
+}))
 verifier("D non-convergence (socle substitué dans une copie de calculer_positionnement(), motifs plafond et demi_pas) -> positionnement_non_convergence, segments et motifs cités, details$motif par segment", {
   f <- tablexp:::calculer_positionnement
   env <- new.env(parent = asNamespace("tablexp"))

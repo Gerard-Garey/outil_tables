@@ -2971,7 +2971,7 @@ verifier("R27 et R23 : six premiers éléments de x$table identical() (marge neu
 # Invariants entre références de B65 (#588, #589 ; plans d'actuary-approfondi
 # de l'étape (R) de B65, P1 et P2 acceptés par le mainteneur le 17/12/2026) :
 # sur les objets construits (objets_b65), non sur les fichiers (R28 et R29
-# dans SANS_REFERENCE). R28 et R29 reprennent le plan de R10 (même entrée,
+# étaient dans SANS_REFERENCE). R28 et R29 reprennent le plan de R10 (même entrée,
 # mêmes exclusions, même graine) ; seuls la méthode et la table de référence
 # (TD 88-90 embarquée, clé td, au lieu de la table importée de R8) changent :
 # les étapes en amont du positionnement, l'importance des exclusions (qui ne
