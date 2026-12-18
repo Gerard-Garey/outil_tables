@@ -693,15 +693,21 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
 # relatif (même mesure que le critère d'arrêt, signée : (dev_n - dev) /
 # (|dev_n| + 0,1)), le pas est divisé par deux, au plus
 # DEMI_PAS_MAX_POSITIONNEMENT fois (P0 de B65, décision du mainteneur du
-# 17/12/2026 ; spécification d'actuary-approfondi). Invariant : un pas
-# accepté en hausse arrête l'algorithme (hausse dans [0, EPSILON[, donc
-# variation < EPSILON). Une hausse d'arrondi de la déviance près de
-# l'optimum ne coupe donc plus le pas (stats::glm.fit, lui, ne coupe jamais
-# sur une hausse) ; limite : ce bruit peut dépasser le seuil sur de très
-# grandes bases, selon le jeu (constat de simulation d'actuary-approfondi
-# sur un jeu de 60 cellules : vers somme D ~ 1e9 par segment ; non
-# reproduit par audit sur 20 cellules jusqu'à somme D ~ 2e9), la règle
-# d'épuisement s'applique alors. À l'épuisement des demi-pas (règle de l'outil,
+# 17/12/2026 ; spécification d'actuary-approfondi). Tout pas accepté a une
+# hausse relative < EPSILON ; un pas complet arrête l'algorithme dès que sa
+# variation est < EPSILON ; un pas raccourci ne l'arrête que si, en plus,
+# le décrément de Newton du pas complet depuis l'itéré passe le seuil de la
+# règle d'épuisement ci-dessous, sinon l'algorithme poursuit (règle du
+# lissage wh_poisson, arret_pirls(), R/lissage.R ; #249, point 2 ; ADR 0017,
+# point 9.5 ; #588, règle R2a d'actuary-approfondi). Une hausse d'arrondi
+# de la déviance près de l'optimum ne coupe donc plus le pas
+# (stats::glm.fit, lui, ne coupe jamais sur une hausse) ; limite : ce bruit
+# peut dépasser le seuil sur de très grandes bases, selon le jeu (constat
+# de simulation d'actuary-approfondi sur un jeu de 60 cellules : vers somme
+# D ~ 1e9 par segment ; non reproduit par audit sur 20 cellules jusqu'à
+# somme D ~ 2e9) ; les coupes dues à ce bruit près de l'optimum se
+# terminent en convergence (décrément sous le seuil), la règle
+# d'épuisement s'appliquant sinon. À l'épuisement des demi-pas (règle de l'outil,
 # celle du lissage wh_poisson ; avis d'actuary-approfondi, Q4), arrêt au
 # dernier itéré, pas refusé, si le décrément de Newton delta = d' I d (d
 # pas de Fisher complet depuis le dernier itéré, I = X' W X au dernier
@@ -710,7 +716,9 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
 # numérique), sinon non-convergence, motif demi_pas. Le motif demi_pas
 # couvre aussi un pas non défini (rang de sqrt(W) X inférieur à p, poids ou
 # réponse de travail non finis) et une déviance de départ non finie. Arrêt : |dev - dev_prec| / (|dev| +
-# 0,1) < EPSILON_DEVIANCE_POSITIONNEMENT après une itération ; plafond
+# 0,1) < EPSILON_DEVIANCE_POSITIONNEMENT après une itération, et, si le pas
+# de l'itération a été raccourci, décrément de Newton du pas complet depuis
+# l'itéré précédent fini et au plus le seuil d'épuisement ; plafond
 # ITERATIONS_MAX_POSITIONNEMENT itérations, motif plafond. À la
 # convergence : information de Fisher attendue I = X' W X en beta^,
 # covariance asymptotique chol2inv(chol(I)), score X' (D - m) (dmu/deta) /
@@ -739,6 +747,13 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
   hausse <- function(dev_n, dev) (dev_n - dev) / (abs(dev_n) + 0.1)
   variation <- function(dev_n, dev) abs(hausse(dev_n, dev))
   echec <- function(motif, k, j) list(convergence = FALSE, motif = motif, iterations = k, demi_pas = j)
+  # Décrément de Newton du pas complet, information à l'itéré beta ; seuil
+  # de la règle d'épuisement (aussi celui de l'arrêt après un pas raccourci).
+  decrement_de <- function(complet, beta, w) {
+    d_ <- complet - beta
+    sum(d_ * drop(crossprod(X, w * X) %*% d_))
+  }
+  seuil_de <- function(dev) EPSILON_DEVIANCE_POSITIONNEMENT * abs(dev) + .Machine$double.eps * sum(D)
   beta <- as.numeric(depart)
   eta <- drop(X %*% beta)
   mu <- lien$inverse(eta)
@@ -763,10 +778,8 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
     while (!is.finite(dev_n) || hausse(dev_n, dev) >= EPSILON_DEVIANCE_POSITIONNEMENT) {
       if (j >= DEMI_PAS_MAX_POSITIONNEMENT) {
         # Décrément de Newton du pas complet, information au dernier itéré.
-        d_ <- complet - beta
-        decrement <- sum(d_ * drop(crossprod(X, w * X) %*% d_))
-        if (is.finite(decrement) && decrement <= EPSILON_DEVIANCE_POSITIONNEMENT * abs(dev) +
-            .Machine$double.eps * sum(D)) {
+        decrement <- decrement_de(complet, beta, w)
+        if (is.finite(decrement) && decrement <= seuil_de(dev)) {
           numerique <- TRUE
           break
         }
@@ -780,7 +793,13 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
     # Convergence numérique : arrêt au dernier itéré (pas refusé).
     if (numerique) break
     k <- k + 1L
-    arret <- variation(dev_n, dev) < EPSILON_DEVIANCE_POSITIONNEMENT
+    # Après un pas raccourci, l'arrêt demande aussi un décrément de Newton du
+    # pas complet (depuis l'itéré précédent) sous le seuil d'épuisement.
+    arret <- variation(dev_n, dev) < EPSILON_DEVIANCE_POSITIONNEMENT &&
+      (j == 0L || {
+        dd <- decrement_de(complet, beta, w)
+        is.finite(dd) && dd <= seuil_de(dev)
+      })
     beta <- nouveau
     eta <- drop(X %*% beta)
     mu <- lien$inverse(eta)
