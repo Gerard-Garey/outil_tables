@@ -113,6 +113,21 @@ verifier("A adapter de lien brass : mu = ln(1 + e^eta) fini aux extrêmes (eta =
                        TRUE else "probabilite ou derivee",
        log = if (identical(lg$inverse(e), exp(e)) && identical(lg$probabilite(e), -expm1(-exp(e)))) TRUE else "log")
 })
+# Témoins aux seuils de q = -expm1(-inverse_brass(eta)) (#593, P3, P4 ;
+# valeurs calculées à la main) : q = 1 par arrondi dès eta >= 54 ln 2
+# (37,4299477502370 environ, seuil mesuré par bissection), q = 0 dès eta <
+# ln(2^-1075) (-745,133219101941 environ) ; chaque témoin est éprouvé à -2,
+# -1, 0, +1 et +2 ulp de sa valeur, pour ne pas dépendre d'un arrondi.
+ulp_voisins <- function(x) x + (-2:2) * 2^(floor(log2(abs(x))) - 52)
+verifier("A brass, seuils de la probabilité (#593) : eta = 37,42 -> q < 1 ; 37,43 -> q = 1 (54 ln 2) ; -745,1 -> q > 0 ; -745,2 -> q = 0 (ln 2^-1075), chacun stable à +-2 ulp ; accord probabilite = -expm1(-inverse) au bit sur [-800, 800]", {
+  p <- LIEN$probabilite
+  e <- c(seq(-800, 800, by = 0.125), ulp_voisins(37.42), ulp_voisins(37.43), ulp_voisins(-745.1), ulp_voisins(-745.2))
+  tous(sous_un = if (all(p(ulp_voisins(37.42)) < 1)) TRUE else "37,42",
+       un = if (all(p(ulp_voisins(37.43)) == 1)) TRUE else "37,43",
+       positif = if (all(p(ulp_voisins(-745.1)) > 0)) TRUE else "-745,1",
+       zero = if (all(p(ulp_voisins(-745.2)) == 0)) TRUE else "-745,2",
+       accord = if (identical(p(e), -expm1(-LIEN$inverse(e)))) TRUE else "accord")
+})
 SB <- tablexp:::selon_etat_de(tablexp:::STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE, "tete")
 verifier("A élément tete de STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE : (table, grandeur) uniques ; mention d'indépendance (intervalle) sur les deux bornes asymptotiques (M278) ; bornes exactes « sans objet » ; estimation : maximum de vraisemblance, approximation numérique ; aucune attribution d'auteur (M200) ; élément contrat sans « décès »", {
   st <- function(t, g) SB$statut[SB$table == t & SB$grandeur == g]
