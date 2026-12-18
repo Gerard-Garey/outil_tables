@@ -705,9 +705,12 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
 # peut dépasser le seuil sur de très grandes bases, selon le jeu (constat
 # de simulation d'actuary-approfondi sur un jeu de 60 cellules : vers somme
 # D ~ 1e9 par segment ; non reproduit par audit sur 20 cellules jusqu'à
-# somme D ~ 2e9) ; les coupes dues à ce bruit près de l'optimum se
-# terminent en convergence (décrément sous le seuil), la règle
-# d'épuisement s'appliquant sinon. À l'épuisement des demi-pas (règle de l'outil,
+# somme D ~ 2e9) ; constat de mesure, non garantie générale (témoin T2
+# de tests/unitaires/test_positionnement_brass.R, bloc B, et grandes bases
+# mesurées hors dépôt par actuary-approfondi) : les coupes dues à ce bruit
+# près de l'optimum s'y sont terminées en convergence, le décrément de
+# Newton y étant voisin de l'excès de déviance, très inférieur au seuil ;
+# la règle d'épuisement s'applique sinon. À l'épuisement des demi-pas (règle de l'outil,
 # celle du lissage wh_poisson ; avis d'actuary-approfondi, Q4), arrêt au
 # dernier itéré, pas refusé, si le décrément de Newton delta = d' I d (d
 # pas de Fisher complet depuis le dernier itéré, I = X' W X au dernier
