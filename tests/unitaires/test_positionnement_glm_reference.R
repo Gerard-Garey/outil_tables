@@ -516,6 +516,33 @@ verifier("F tous les segments saturés (ddl = n - p S = 0) : p asymptotiques de 
   tous(etats = if (all(et(k) == "contraint_par_positionnement")) TRUE else paste(et(k), collapse = " "),
        tirages = if (identical(r$v$resultat$monte_carlo$tirages_effectues, 0L)) TRUE else "tirages")
 })
+# Cellule retenue à m^ = 0 (#597, A1 ; cas d'étape d'actuary-approfondi,
+# script a1c.R) : jeu S des expositions, q~(50) = 1e-97, D tirés sous beta1
+# = 4 (arrondis de E^c exp(beta0 + 4 z), D(50) = 0) ; eta^(50) <
+# ln(2^-1075), attendus_positionnes(50) = 0, cellule retenue. Avant
+# (1affe33) : X2 et dispersion NaN au positionnement, résidu de Pearson,
+# statistique et p asymptotique de X2 NaN à la validation, sans
+# avertissement.
+verifier("F cellule retenue à m^ = 0 (#597, A1) : âge 50 (q~ = 1e-97, D = 0) -> X2 et dispersion du positionnement finis ; validation positionnee : X2 et p asymptotique finies, résidu de Pearson nul à l'âge 50, aucun NaN dans les statistiques ni les résidus", {
+  q <- qs(40:70); q[11L] <- 1e-97
+  t_ <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = q), "S", "importee", "test")
+  e <- transform(EXPO_S, evenements = c(0L, 3L, 5L, 7L, 10L, 13L, 16L, 21L, 26L, 33L))
+  p <- pg(expo = e, table = t_)
+  v <- tablexp:::calculer_validation(e, character(0), FALSE, "dernier_anniversaire", t_, "t", "positionnee",
+                                     c(50, 59), 50, 0.95, 99, 5L, p, NULL, NULL, "tete")
+  aj <- p$resultat$ajustement
+  ce <- p$resultat$cellules
+  st <- v$resultat$statistiques
+  cl <- v$resultat$cellules
+  k <- match(c("khi2_pearson/statistique", "khi2_pearson/p_asymptotique"), paste(st$statistique, st$grandeur, sep = "/"))
+  tous(cellule = if (identical(ce$etat[1L], "retenue") && identical(ce$attendus_positionnes[1L], 0)) TRUE
+                 else paste(ce$etat[1L], ce$attendus_positionnes[1L]),
+       ajustement = if (is.finite(aj$khi2_pearson) && is.finite(aj$dispersion)) TRUE
+                    else paste("X2", aj$khi2_pearson, "dispersion", aj$dispersion),
+       khi2 = if (all(is.finite(st$valeur[k]))) TRUE else paste(st$valeur[k], collapse = " "),
+       residu = if (identical(cl$residu_pearson[1L], 0)) TRUE else paste("résidu", cl$residu_pearson[1L]),
+       nan = if (!any(is.nan(st$valeur)) && !any(is.nan(cl$residu_pearson))) TRUE else "NaN")
+})
 
 # --- E. Constructions : TD 88-90 (ensemble) et TH 00-02 (segment H), portefeuilles simulés ---
 # Loi vraie : ln mu = beta0 + beta1 ln mu~ + beta2 x, (beta0, beta1, beta2) =

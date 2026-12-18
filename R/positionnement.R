@@ -381,12 +381,14 @@ REFERENCE_METHODE_POSITIONNEMENT_GLM_REFERENCE <- texte_moteur(paste(
 # Constantes du solveur des méthodes 2 et 3 (#588 ; avis de forme (0'') de
 # B65, G4, P5 ; choix de l'outil, non tirés de la source) : seuil relatif
 # d'arrêt |dev - dev_prec| / (|dev| + 0,1) < EPSILON_DEVIANCE_POSITIONNEMENT
-# (forme du critère de glm.control de stats) ; plafond d'itérations de
-# l'algorithme de Fisher ; plafond de divisions du pas par deux par
-# itération (comme le lissage wh_poisson) ; tolérance de rang de qr()
-# (valeur par défaut de qr()), seul critère d'identifiabilité et
-# d'existence. Restituées dans etapes/positionnement/parametres/constantes
-# sous brass et glm_reference.
+# (forme du critère de glm.control de stats) ; plafond d'itérations par
+# passage du socle (algorithme de Fisher, puis second passage de
+# Newton-Raphson s'il a lieu, chacun compté depuis 0) ; plafond de
+# divisions du pas par deux par itération (comme le lissage wh_poisson) ;
+# tolérance de rang de qr() (valeur par défaut de qr()), seul critère
+# d'identifiabilité et d'existence, qui sert aussi au test de colonne
+# centrée nulle de rang_plan_positionnement(). Restituées dans
+# etapes/positionnement/parametres/constantes sous brass et glm_reference.
 EPSILON_DEVIANCE_POSITIONNEMENT <- 1e-10
 ITERATIONS_MAX_POSITIONNEMENT <- 100L
 DEMI_PAS_MAX_POSITIONNEMENT <- 30L
@@ -839,7 +841,8 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
 # convergence (quel que soit le passage) : information de Fisher attendue I
 # = X' W X en beta^, covariance asymptotique chol2inv(chol(I)), score X' (D
 # - m) (dmu/deta) / mu, log-vraisemblance somme de ln dpois(D, m) (constante
-# comprise), déviance, X2 de Pearson somme (D - m)^2 / m. Aucun refus :
+# comprise), déviance, X2 de Pearson somme (D - m)^2 / m (terme 0 où D = m =
+# 0, #597, A1). Aucun refus :
 # l'appelant refuse (positionnement_non_convergence). Rend list(convergence
 # (logique), motif (NA, plafond ou demi_pas ; en cas d'échec, celui du
 # dernier passage), iterations, demi_pas (nombre total de divisions du pas)
@@ -976,11 +979,16 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
     if (is.null(facteur)) return(echec("demi_pas", k, demi))
     sc <- (D - m) * pw$d1 / mu
     sc[pw$nul] <- 0
+    # X2 : cellule où m = 0 (eta < ln(2^-1075), sous-dépassement) et D = 0,
+    # terme 0/0 mis à sa limite exacte, m, soit 0 (#597, A1) ; les autres
+    # termes inchangés.
+    t_ <- (D - m)^2 / m
+    t_[D == 0 & m == 0] <- 0
     list(convergence = TRUE, motif = NA_character_, iterations = k, demi_pas = demi,
          algorithme = if (newton) "newton_observee" else "fisher", coefficients = beta, eta = eta, mu = mu,
          attendus = m, information = info, covariance = chol2inv(facteur), score = drop(crossprod(X, sc)),
          log_vraisemblance = sum(stats::dpois(D, m, log = TRUE)), deviance = dev,
-         khi2_pearson = sum((D - m)^2 / m))
+         khi2_pearson = sum(t_))
   }
   f <- passe(FALSE)
   if (isTRUE(f$convergence)) return(f)

@@ -1177,7 +1177,11 @@ statistiques_test <- function(Dm, A, Ec, mu, debut) {
   nouveau <- sg != 0 & (!valide | sg_prec != sg)
   d <- Dm / Ec - mu
   d[sg == 0] <- 0
-  list(khi2 = colSums(r^2 / A), deviance = 2 * colSums(l - r), signes = signes, runs = colSums(nouveau),
+  # Terme de X2 0/0 (A = 0 par sous-dépassement sous un positionnement
+  # ajusté, D = 0) mis à sa limite exacte, A, soit 0 (#597, A1).
+  x2 <- r^2 / A
+  x2[Dm == 0 & A == 0] <- 0
+  list(khi2 = colSums(x2), deviance = 2 * colSums(l - r), signes = signes, runs = colSums(nouveau),
        wilcoxon = vapply(seq_len(ncol(d)), function(j) wilcoxon_rangs(d[, j])$z, 0))
 }
 
@@ -1508,7 +1512,11 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
     dev <- Dr * log(Dr / Ar); dev[Dr == 0] <- 0
     dev <- dev - rr
     cl$residu_reponse[o] <- rr
-    cl$residu_pearson[o] <- rr / sqrt(Ar)
+    rp <- rr / sqrt(Ar)
+    # Résidu 0/0 (A = 0 par sous-dépassement, D = 0) mis à sa limite, 0
+    # (#597, A1), comme le terme de X2 dans statistiques_test().
+    rp[Ar == 0 & Dr == 0] <- 0
+    cl$residu_pearson[o] <- rp
     cl$residu_deviance[o] <- sign(rr) * sqrt(pmax(0, 2 * dev))
     # Probabilité hors de [l, u] sous la loi de la relation : Poisson(A_c)
     # (p = 0), binomiale conditionnelle Bin(O_s, pi_c) (positionnee, smr) ;
@@ -1852,12 +1860,16 @@ sous_groupes_validation <- function(cellules, segment, segments_cles, tranche, t
                    "(erreur de programmation)."), call. = FALSE)
       na_g <- rep(NA_real_, n_g)
       smr <- na_g; smr[ok] <- (O / At)[ok]
-      etat <- rep("aucune_cellule_retenue", n_g); etat[ok] <- "non_etabli_sous_positionnement"
+      # État sur le décompte des cellules retenues, jamais sur A > 0 : un
+      # groupe dont toutes les cellules retenues ont A = 0 (sous-dépassement,
+      # D = 0) a des cellules retenues (#597, A1) ; son SMR, 0/0, reste NA.
+      a_cellule <- nb > 0L
+      etat <- rep("aucune_cellule_retenue", n_g); etat[a_cellule] <- "non_etabli_sous_positionnement"
       # Segments saturés : n_s cellules retenues = p (décompte, jamais un test
       # flottant D = A) ; segments entiers : segments_complets() (décompte).
       satures <- which(tabulate(segment[ret], nbins = n_seg) == parametres_estimes)
       glm <- identical(methode_positionnement, "glm_reference")
-      for (k in which(ok)) {
+      for (k in which(a_cellule)) {
         if (glm) {
           sc <- segments_complets(ret & cle == k, segment, ret)
           if (all(sc$complet | sc$segments %in% satures)) etat[k] <- "contraint_par_positionnement"

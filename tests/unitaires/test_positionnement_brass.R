@@ -301,6 +301,32 @@ verifier("B garde de chol2inv(chol(I)) (#597, point 5) : socle appelé directeme
                     else if (is.character(f)) f else paste("convergence", f$convergence, "motif", f$motif)
   tous(nulle = ok(r[[1L]]), non_finie = ok(r[[2L]]))
 })
+# Garde de chol(H) au second passage (#597, m1 de la revue finale d'audit) :
+# plan (1, (0, 1, 2)), E^c = 100, D = (5, 0, 0), départ (0, -800), lien de
+# Brass : au premier itéré du second passage, J est finie mais non définie
+# positive (chol() en échec, une fois ; instrumentation par un chol()
+# substitué dans l'environnement d'une copie du socle), repli sur le pas de
+# Fisher, qui échoue (motif demi_pas). Sans le tryCatch, chol() lève une
+# erreur (mutation mesurée).
+verifier("B garde de chol(H) au second passage (#597, m1) : X = (1, (0, 1, 2)), E^c = 100, D = (5, 0, 0), départ (0, -800), brass -> aucune erreur, non-convergence, motif demi_pas, motif_fisher demi_pas ; chol() en échec une fois, aucun chol() réussi", {
+  n_ok <- 0L; n_err <- 0L
+  env <- new.env(parent = environment(ajuster))
+  env$chol <- function(x, ...) {
+    r <- tryCatch(base::chol(x, ...), error = function(e) e)
+    if (inherits(r, "error")) { n_err <<- n_err + 1L; stop(r) }
+    n_ok <<- n_ok + 1L
+    r
+  }
+  f_ <- ajuster
+  environment(f_) <- env
+  f <- tryCatch(f_(cbind(1, c(0, 1, 2)), rep(100, 3), c(5, 0, 0), LIEN, c(0, -800)),
+                error = function(e) paste("erreur :", conditionMessage(e)))
+  if (is.character(f)) f
+  else tous(issue = if (identical(f$convergence, FALSE) && identical(f$motif, "demi_pas") &&
+                        identical(f$motif_fisher, "demi_pas")) TRUE
+                    else paste(f$convergence, f$motif, f$motif_fisher),
+            chol = if (identical(c(n_ok, n_err), c(0L, 1L))) TRUE else paste("chol réussis", n_ok, "en échec", n_err))
+})
 # Échelle du seuil de la règle d'acceptation (n2 de l'audit) : départ
 # beta^ + (0, t), même lien substitué (k = 1,01) ; décrément de Newton
 # recalculé ici par le pas de Fisher d = I^-1 U (même pas, en arithmétique
@@ -913,6 +939,22 @@ verifier("G n4 (P8) sous glm_reference : même mécanisme (e^eta = 0 sous -745) 
             neutralise = if (min(f$eta) < -745) TRUE else paste("eta min", min(f$eta)),
             optimum = optimum_confirme(f, N4$Xg, N4$E, N4$D, L3))
 })
+# X2 de Pearson à une cellule neutralisée (#597, A1) : sur n4, m^ = 0 en
+# double aux deux cellules à D = 0 (eta^ < ln(2^-1075)) ; le terme 0/0 est
+# mis à sa limite exacte, 0 (avant : X2 NaN sous brass et glm_reference,
+# mesuré sur 1affe33).
+verifier("G n4 (#597, A1) : X2 de Pearson fini sous brass et glm_reference, égal au bit à la somme de (D - m^)^2 / m^ sur les cellules où m^ > 0 (deux cellules à m^ = 0 et D = 0)", {
+  x2 <- function(X, lien) {
+    f <- ajuster(X, N4$E, N4$D, lien, c(0, 1))
+    m <- f$attendus
+    k <- m > 0
+    if (!isTRUE(f$convergence)) paste("motif", f$motif)
+    else if (!identical(sum(!k), 2L) || !all(N4$D[!k] == 0)) paste("cellules à m^ = 0 :", sum(!k))
+    else if (is.finite(f$khi2_pearson) && identical(f$khi2_pearson, sum((N4$D[k] - m[k])^2 / m[k]))) TRUE
+    else paste("X2", f$khi2_pearson)
+  }
+  tous(brass = x2(N4$X, LIEN), glm_reference = x2(N4$Xg, tablexp:::LIENS_POSITIONNEMENT$glm_reference))
+})
 verifier("G refus maintenu (P8) : cellule à D > 0 de force nulle en double (départ (0, 100), eta = -1200 où D = 1) -> déviance non finie, aucune neutralisation : non-convergence, motif demi_pas aux deux passages sous brass ; motif_fisher = motif sous glm_reference (un seul passage)", {
   D <- c(1, 0, 1, 30, 900)
   f <- ajuster(N4$X, N4$E, D, LIEN, c(0, 100))
@@ -922,6 +964,37 @@ verifier("G refus maintenu (P8) : cellule à D > 0 de force nulle en double (dé
                else paste("brass :", f$convergence, f$motif, f$motif_fisher),
        glm = if (identical(g$convergence, FALSE) && identical(g$motif, "demi_pas") && identical(g$motif_fisher, "demi_pas"))
                TRUE else paste("glm_reference :", g$convergence, g$motif, g$motif_fisher))
+})
+# Même jeu à l'étape (cas de la revue finale d'audit de B66) : âges 50 à 54,
+# q~ = expit(logit q~ de n4), E^c = 1e4 ; m^ = 0 en double aux âges 50 et
+# 51 (retenus, D = 0). Avant (1affe33) : X2 NaN à l'étape et à la
+# validation, résidus de Pearson NaN, sous-groupe tranche [50, 51] étiqueté
+# aucune_cellule_retenue (A = 0) alors que ses cellules sont retenues.
+verifier("G n4 à l'étape (#597, A1) : brass -> X2 et dispersion finis ; validation positionnee : X2 et sa p asymptotique finies (état produite), résidus de Pearson nuls aux âges 50 et 51, aucun NaN dans les statistiques ; sous-groupe tranche [50, 51] non_etabli_sous_positionnement, SMR NA (0/0)", {
+  t_ <- table_reference(data.frame(age = 50:54, sexe = "ensemble", qx = stats::plogis(N4$X[, 2L])), "N", "importee", "test")
+  e <- data.frame(age = 50:54, exposition_jours = 0, exposition_centrale = N4$E, evenements = as.integer(N4$D),
+                  sorties_concurrentes = 0L)
+  p <- pb(expo = e, table = t_, plage = c(50, 54))
+  v <- tablexp:::calculer_validation(e, character(0), FALSE, "dernier_anniversaire", t_, "t", "positionnee",
+                                     c(50, 54), c(50, 52), 0.95, 99, 7L, p, NULL, NULL, "tete")
+  aj <- p$resultat$ajustement
+  st <- v$resultat$statistiques
+  cl <- v$resultat$cellules
+  sg <- v$resultat$sous_groupes
+  ligne <- function(k) match(k, paste(st$statistique, st$grandeur, sep = "/"))
+  t1 <- sg$regroupement == "tranche" & sg$tranche_debut == 50L
+  tous(attendus = if (identical(cl$attendus[1:2] == 0, c(TRUE, TRUE)) && identical(cl$etat[1:2], c("retenue", "retenue"))) TRUE
+                  else paste("attendus", paste(cl$attendus[1:2], collapse = " ")),
+       ajustement = if (is.finite(aj$khi2_pearson) && is.finite(aj$dispersion)) TRUE
+                    else paste("X2", aj$khi2_pearson, "dispersion", aj$dispersion),
+       khi2 = if (all(is.finite(st$valeur[ligne(c("khi2_pearson/statistique", "khi2_pearson/p_asymptotique"))])) &&
+                  all(st$etat[ligne(c("khi2_pearson/statistique", "khi2_pearson/p_asymptotique"))] == "produite")) TRUE
+              else "khi2_pearson",
+       nan = if (!any(is.nan(st$valeur))) TRUE else paste("NaN :", paste(st$statistique[is.nan(st$valeur)], collapse = " ")),
+       residus = if (identical(cl$residu_pearson[1:2], c(0, 0))) TRUE else paste("résidus", paste(cl$residu_pearson[1:2], collapse = " ")),
+       sous_groupe = if (sum(t1) == 1L && identical(sg$etat[t1], "non_etabli_sous_positionnement") && is.na(sg$smr[t1]) &&
+                         identical(sg$cellules_retenues[t1], 2L)) TRUE
+                     else paste("sous-groupe", paste(sg$etat[t1], collapse = " ")))
 })
 # Corpus C1 (c1.R de la spécification ; générateur repris de
 # tests/mesures/constat_refus_evitables_positionnement.R) : jeux 1 à n sous
@@ -1011,6 +1084,16 @@ etape_c1 <- function(s) {
                   sorties_concurrentes = 0L)
   pb(expo = e, table = t_, plage = c(50, 49 + n))
 }
+verifier("G corpus C1 (#597, A1) : jeu 1616 porté à l'étape (eta^ min < -745, D = 0, m^ = 0 en double) -> ajustement$khi2_pearson et ajustement$dispersion finis (avant : NaN, mesuré sur 1affe33)", {
+  r <- tryCatch(etape_c1(1616L), refus_tablexp = function(e) e)
+  if (inherits(r, "condition")) conditionMessage(r)
+  else {
+    aj <- r$resultat$ajustement
+    if (min(r$resultat$cellules$attendus_positionnes) == 0 && is.finite(aj$khi2_pearson) && is.finite(aj$dispersion)) TRUE
+    else paste("attendus min", min(r$resultat$cellules$attendus_positionnes), "X2", aj$khi2_pearson,
+               "dispersion", aj$dispersion)
+  }
+})
 verifier("G étape (P9, colonne algorithme) : jeu 437 du corpus -> table positionnée produite, ajustement$algorithme newton_observee (stable sur 40 tirages à +-2 ulp de l'exposition)", {
   r <- tryCatch(etape_c1(437L), refus_tablexp = function(e) e)
   if (inherits(r, "condition")) conditionMessage(r)
