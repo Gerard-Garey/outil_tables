@@ -19676,8 +19676,13 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     $C^{+}_s$ à $D_c > 0$ est de rang~2, toute direction $d \ne 0$ des
     paramètres fait varier linéairement l'$\eta$ d'une telle cellule~;
     s'il décroît, $D_c \ln s(\eta_c) \to -\infty$ ($\ln s(\eta) \sim \eta$
-    en $-\infty$)~; s'il croît, $-E^c_c s(\eta_c) \to -\infty$~: $\ell$
-    tend vers $-\infty$ dans toute direction et atteint son maximum.
+    en $-\infty$)~; s'il croît, $D_c \ln s(\eta_c) - E^c_c s(\eta_c) \to
+    -\infty$ ($s(\eta) \sim \eta$ en $+\infty$)~; chaque autre terme étant
+    majoré, $\ell$ tend vers $-\infty$ le long de toute demi-droite. $\ell$
+    étant concave et continue, l'ensemble $\{\ell \ge \ell(\theta_0)\}$ est
+    convexe et fermé~; non borné, il contiendrait une demi-droite issue de
+    $\theta_0$ le long de laquelle $\ell \ge \ell(\theta_0)$~: il est donc
+    compact, et $\ell$ y atteint son maximum.
     C'est une condition \emph{suffisante}~: le moteur refuse quand elle
     n'est pas remplie (\code{positionnement\_existence\_non\_etablie}),
     même si le maximum pouvait exister.
@@ -19815,10 +19820,16 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     \code{docs/sources/II1291-12\_v1.7.pdf} (SHA-256 ci-dessus)~; son
     identité est rangée dans \code{parametres\$reference\_methode}
     (constante \code{REFERENCE\_METHODE\_POSITIONNEMENT\_BRASS}, distincte
-    de celle de la méthode~1). La note attribue le modèle à Brass (1971)
-    et renvoie à Planchet et Thérond (2011, ch.~7)~: cités par la
-    note, \textbf{non lus}, initiales et titres non relevés~; formules données sans attribution d'auteur
-    (décision M200).
+    de celle de la méthode~1). La note présente la méthode comme une
+    «~variante semi-paramétrique du modèle de Brass (1971)~» (§~1,
+    p.~2/13, et §~3.2, p.~5/13) et renvoie à Planchet et Thérond (2011,
+    ch.~7)~; sa bibliographie (p.~12/13) donne W.~Brass, «~On the scale
+    of mortality~», dans W.~Brass (éd.), \emph{Biological aspects of
+    demography}, Londres, Taylor \& Francis, 1971, et F.~Planchet et
+    P.~Thérond, \emph{Modélisation statistique des phénomènes de durée --
+    Applications actuarielles}, Paris, Economica, coll. Assurance Audit
+    Actuariat, 2011~: cités par la note, \textbf{non lus}~; formules
+    données sans attribution d'auteur (décision M200).
 \end{itemize}\par}
 
 \medskip
@@ -19843,8 +19854,10 @@ rapport figé). Motifs~:
     l'exposition centrale $E^c$~: c'est une \emph{lecture} du texte, non
     un écart. Une seconde lecture est possible~: la note appelant $D/E$ un
     estimateur de la probabilité $q$, son $E$ serait une exposition
-    actuarielle. La note II1291-11 v1.4, à laquelle elle renvoie, n'est ni
-    versée ni lue.
+    actuarielle. La note II1291-11 v1.4, à laquelle elle renvoie, n'est pas
+    versée~; seul son §~2.5 (fermeture) a été lu
+    (section~\ref{sec:fermeture-denuit-goderniaux}), et rien de ce qu'elle
+    dit de l'exposition n'est lu.
   \item \emph{Sous la lecture $E = E^c$, argument exact}~: sous le modèle
     de Poisson, $E[D_x / E^c_x] = \mu_x$, et non $q_x$~; le critère pris à
     la lettre compare donc un taux central à une probabilité. L'écart
@@ -19855,9 +19868,11 @@ rapport figé). Motifs~:
     flottante).
   \item \emph{Constat de simulation} (section~\ref{sec:positionnement-verifications},
     «~Constat de simulation hors CI~: méthode~2~»)~: pris à la lettre, le
-    critère garde un biais qui ne décroît pas avec l'exposition, et le
-    maximum de vraisemblance est plus proche de la loi vraie dans la quasi-totalité
-    des jeux~; une variante favorable, non tirée de la note, $\hat q =
+    critère garde un biais qui ne s'efface pas avec l'exposition (il tend
+    vers une limite non nulle, de signe variable selon l'âge), et, à
+    40\,000~décès, le maximum de vraisemblance est plus proche de la loi
+    vraie dans la quasi-totalité des jeux pour $\alpha$ et pour $q_x$ aux
+    grands âges~; une variante favorable, non tirée de la note, $\hat q =
     1 - e^{-D/E^c}$, cohérente avec la force constante sur l'année d'âge,
     a des biais qui s'effacent avec l'exposition, mais elle est moins
     efficace que le maximum de vraisemblance et demanderait davantage
@@ -19865,10 +19880,14 @@ rapport figé). Motifs~:
   \item \emph{Sous la seconde lecture} (exposition actuarielle), l'écart
     n'est pas mesuré~: les jeux ne simulent que l'exposition centrale.
 \end{itemize}
-Le maximum de vraisemblance a aussi pour lui d'être l'estimateur de même
-nature que celui de la méthode~1 (SMR, maximum de vraisemblance du même
-modèle de Poisson) et de la validation, qui juge la table positionnée sur
-les mêmes attendus $E^c \hat\mu$.\par}
+Le maximum de vraisemblance est en outre cohérent avec la méthode~1, dont
+le SMR est le maximum de vraisemblance du même modèle de Poisson sur
+l'exposition centrale, et avec l'étape \code{validation}~: la
+log-vraisemblance de Poisson ne différant de $-G^2/2$ que par une constante
+des seules données, l'estimateur minimise, dans chaque segment, la déviance
+$G^2$ que l'étape \code{validation} calcule sur les mêmes cellules retenues
+et les mêmes attendus $E^c \hat\mu$ (identité exacte). C'est un argument
+de cohérence, non d'optimalité.\par}
 
 \medskip
 {\sloppy\textbf{Refus propres aux méthodes~2 et~3}, levés en cours
@@ -19966,8 +19985,9 @@ constante sur l'année d'âge.
     toute direction $d \ne 0$ des paramètres fait varier linéairement
     l'$\eta$ d'une telle cellule~; s'il décroît, $D_c \eta_c \to -\infty$~;
     s'il croît, $-E^c_c e^{\eta_c} \to -\infty$ plus vite que $D_c\eta_c$
-    ne croît~: la log-vraisemblance tend vers $-\infty$ dans toute direction
-    et atteint son maximum. C'est une condition \emph{suffisante}, comme
+    ne croît~: la log-vraisemblance, dont chaque autre terme est majoré,
+    tend vers $-\infty$ le long de toute demi-droite et, concave, atteint
+    son maximum (même argument que sous la méthode~2). C'est une condition \emph{suffisante}, comme
     sous la méthode~2~: le moteur refuse quand elle n'est pas remplie
     (\code{positionnement\_existence\_non\_etablie}). \emph{Quasi-colinéarité}
     (E2.12)~: quand $\ln\tilde\mu$ est presque une fonction affine de l'âge
@@ -20128,7 +20148,8 @@ constante sur l'année d'âge.
     \code{docs/sources/II1291-12\_v1.7.pdf} (SHA-256 ci-dessus)~; son
     identité est rangée dans \code{parametres\$reference\_methode}
     (constante \code{REFERENCE\_METHODE\_POSITIONNEMENT\_GLM\_REFERENCE},
-    distincte de celles des méthodes~1 et~2). La note renvoie à J.~Tomas
+    distincte de celles des méthodes~1 et~2). La note renvoie (§~1,
+    p.~2/13) à J.~Tomas
     et F.~Planchet, \emph{Prospective mortality tables~: taking
     heterogeneity into account}, \emph{Cahiers de recherche de l'ISFA},
     2013(5), p.~1--33 (bibliographie de la note, p.~12/13)~: cité par la
@@ -20159,7 +20180,13 @@ rapport figé)~:
     la prévision de la p.~7/13, une exponentielle du même prédicteur, se
     lit comme un modèle sur $\ln\mu$. L'outil modélise $\ln\mu$, avec
     $\ln E^c$ en décalage~: c'est le modèle linéaire généralisé de Poisson
-    usuel, de lien canonique.
+    usuel, de lien canonique. Avec les estimations que la note imprime
+    pour la population masculine (table~3, p.~7/13~: $\hat\beta_0 =
+    -3{,}5791$, $\hat\beta_1 = 0{,}5959 > 0$, $\hat\beta_2 = 0{,}0271$),
+    la forme affine donnerait $\mu < \hat\beta_0 + \hat\beta_2 x < 0$
+    pour tout $x \le 132$ et toute référence ($\log q^{\text{réf}} <
+    0$)~: seule la lecture sur $\ln\mu$ est compatible avec les
+    estimations publiées.
   \item \emph{Probabilité} (même décision). La note identifie la
     probabilité au prédicteur exponentié, donc à la force~; l'outil en
     déduit $q_x = 1 - e^{-\mu_x}$ (force constante sur l'année d'âge).
@@ -20182,8 +20209,9 @@ rapport figé)~:
 avec le $E$ du §~2.3, $E_{x,t} = \sum_i \tau_i$, $\tau_i$ «~le temps
 durant lequel l'individu $i$ est observé~» (p.~3/13). Sous la lecture $E
 = E^c$, qui est une lecture du §~2.3 (paragraphe «~Écart à la note
-II1291-12, méthode~2~»), c'est exactement le modèle de Poisson de
-l'outil~; sous la seconde lecture (exposition actuarielle), non mesurée,
+II1291-12, méthode~2~»), c'est exactement l'hypothèse de Poisson de
+l'outil, $D \sim \mathcal{P}(E^c\mu)$, la forme de $\mu$ mise à part
+(points ci-dessus)~; sous la seconde lecture (exposition actuarielle), non mesurée,
 ce ne le serait pas. Les constats de simulation ci-dessous ne simulent
 pas la forme de la note ($\mu$ affine en $\log\tilde q$, termes en
 temps)~: l'écart que décrit le rapport figé n'y est pas chiffré.\par}
@@ -20495,7 +20523,8 @@ d'\code{actuary-approfondi}).
     paragraphe «~Écart à la note II1291-12, méthode~2~»), en tête, et la
     \emph{favorable}, $\hat q_x = 1 - e^{-D_x/E^c_x}$, non tirée de la
     note, en complément. Variante littérale~: biais de $\hat\alpha$ et des
-    $\hat q_x$ qui ne décroissent pas avec l'exposition, de signe et
+    $\hat q_x$ qui ne s'effacent pas avec l'exposition (ils tendent vers une limite
+    non nulle), de signe et
     d'ampleur variables selon l'âge, et erreur quadratique moyenne de
     $\hat\alpha$ et de $\hat q_{85}$ plusieurs fois celle du maximum de
     vraisemblance à 40\,000~décès, le maximum de vraisemblance étant le
@@ -20510,9 +20539,10 @@ d'\code{actuary-approfondi}).
     négligeable à 40\,000~décès, le critère~L1 demanderait davantage
     d'exposition pour la même précision (ordre de grandeur~: carré du
     rapport des racines des erreurs quadratiques moyennes du commentaire
-    7821930153). À 400~décès, le critère~L1 montre un biais
-    de petit échantillon aux jeunes âges, nettement plus fort que celui
-    du maximum de vraisemblance.
+    7821930153). À 400~décès, la variante favorable montre un
+    biais de petit échantillon, négatif aux âges suivis de 30 à 60~ans,
+    nettement plus fort que celui du maximum de vraisemblance aux mêmes
+    âges.
   \item \emph{Minimisation du critère~L1} (approximation numérique)~:
     \code{optim()}, Nelder-Mead, \code{reltol} $10^{-12}$, \code{maxit}
     5\,000, deux départs, $(0, 1)$ et le maximum de vraisemblance du jeu,
@@ -20649,12 +20679,14 @@ d'\code{actuary-approfondi}).
     forte dispersion empirique, et la corrélation empirique de
     $(\hat\beta_1, \hat\beta_2)$, voisine de $-1$, concorde avec la moyenne
     de celle que restitue le moteur~;
-    le coefficient de variation de $\hat q_x$ reste modéré sur la plage,
-    plus grand au bord inférieur (30~ans), et décroît avec l'exposition
-    comme l'inverse de sa racine carrée~; même structure sous $H_1$. Le
-    facteur d'inflation de la variance et le conditionnement sont des
-    approximations numériques (\code{svd()}), les autres grandeurs des
-    constats de simulation.
+    le coefficient de variation de $\hat q_x$, sans commune mesure avec la
+    dispersion des coefficients pris isolément, est le plus grand au bord
+    inférieur de la plage (30~ans) et décroît avec l'exposition comme
+    l'inverse de sa racine carrée~; même structure sous $H_1$. Le
+    conditionnement est calculé par \code{svd()} (approximation
+    numérique), le facteur d'inflation de la variance en forme close sur
+    les moments pondérés~; leurs moyennes sur les jeux, comme les autres
+    grandeurs, sont des constats de simulation.
   \item \emph{Erreurs types du moteur}~: rapports écart-type empirique~/
     erreur type compatibles avec~1 à l'erreur de Monte-Carlo près, sous les
     deux lois et aux trois niveaux.
@@ -20667,12 +20699,15 @@ d'\code{actuary-approfondi}).
     erreurs de Monte-Carlo relevées au premier passage reviennent dans
     leur région au second, sauf la queue inférieure de $q_{90}$ sous $H_0$
     à 4\,000~décès~; sur les jeux 1\,001 à 5\,000, seuls indépendants du
-    premier passage, cette queue reste au-dessus de 0,025~; prolongée à $R
+    premier passage, cette queue reste au-dessus de 0,025, mais dans sa région, à moins de
+    deux erreurs de Monte-Carlo~; prolongée à $R
     = 9\,999$, elle rentre dans sa région ($[0{,}0203~; 0{,}0297]$ à ce
     $R$, calcul exact) et, sur les jeux 1\,001 à 9\,999, \textbf{l'excès
     n'est pas confirmé}. Le nombre de sorties attendu sous les cibles
     nominales (somme exacte des probabilités binomiales de sortie) est
-    inférieur à~1 aux passages $R = 1\,000$ et $R = 5\,000$. Suite (niveau de 100~décès, queues des
+    inférieur à~1 aux passages $R = 1\,000$ et $R = 5\,000$~: le premier
+    passage en relève trois, le second une seule, celle de la queue
+    ci-dessus. Suite (niveau de 100~décès, queues des
     deux côtés, loi hors des deux modèles)~: issue~\#595.
   \item \emph{Rapport de vraisemblance}~: sous $H_0$, niveau dans sa région
     ($[0{,}0408~; 0{,}0592]$ à $R = 5\,000$, calcul exact) aux trois
@@ -20685,7 +20720,7 @@ d'\code{actuary-approfondi}).
   \item \emph{Écart à la note}~: les jeux ne simulent pas la forme de la
     note ($\mu$ affine en $\log\tilde q$, termes en temps)~; l'écart décrit
     par le rapport figé n'est pas chiffré ici~; sous la lecture $E = E^c$,
-    le modèle de Poisson de la note est celui des jeux, et la seconde
+    l'hypothèse de Poisson de la note est celle des jeux, et la seconde
     lecture n'est pas mesurée.
   \item \emph{Lecture et statut}~: comme pour la méthode~2~: constats de
     simulation lus par rapport à leur cible $\pm 3$ erreurs de
@@ -33547,7 +33582,7 @@ reproduites ici, E3.4).
 \textcolor{financeblue}{\textbf{Entrées}} &
 \textcolor{financeblue}{\textbf{Sortie et rôle}} \\
 \endhead
-\catalogue{fonctions-validation}{RELATIONS\_TABLE} & constante & --- & \code{independante} $\to$ \code{0L}, \code{ajustee\_hors\_outil} $\to$ \code{NA}, \code{positionnee} $\to$ \code{NA} («~lu du positionnement~»~: $p$ de \code{parametres\_estimes}, 1 sous \code{smr}, 2 sous \code{brass}~; issue~\#588), \code{lissee} $\to$ \code{NA} («~non entier, lu par segment~») (nombre de paramètres estimés~; ddl $= n - pS$ sous \code{positionnee}, $n$ moins la somme des leviers retenus sous \code{lissee}) \\
+\catalogue{fonctions-validation}{RELATIONS\_TABLE} & constante & --- & \code{independante} $\to$ \code{0L}, \code{ajustee\_hors\_outil} $\to$ \code{NA}, \code{positionnee} $\to$ \code{NA} («~lu du positionnement~»~: $p$ de \code{parametres\_estimes}, 1 sous \code{smr}, 2 sous \code{brass}, 3 sous \code{glm\_reference}~; issues~\#588 et~\#589), \code{lissee} $\to$ \code{NA} («~non entier, lu par segment~») (nombre de paramètres estimés~; ddl $= n - pS$ sous \code{positionnee}, $n$ moins la somme des leviers retenus sous \code{lissee}) \\
 \catalogue{fonctions-validation}{N\_MAX\_WILCOXON\_EXACT} & constante & --- & 1000~: effectif maximal de la p-valeur exacte de Wilcoxon (décision M256) \\
 \catalogue{fonctions-validation}{N\_MAX\_RUNS\_EXACT} & constante & --- & 10000~: somme maximale des effectifs de la loi exacte des suites \\
 \catalogue{fonctions-validation}{TOLERANCE\_RESIDU\_NUL} & constante & --- & $10^{-10}$~: tolérance relative d'un résidu nul \\
@@ -38607,7 +38642,7 @@ vérifiées, sont à leur tour comparés à l'élément de
 \catalogue{fonctions-rapport}{SECTIONS\_RAPPORT} & constante & --- & les sections du rapport figé, dans l'ordre~: identifiant, titre, nature, étape, racines, renvois (tableau~\ref{tab:sections-rapport}) \\
 \catalogue{fonctions-rapport}{CHEMINS\_STRUCTURE\_SEULE} & constante & --- & tables dont le volume croît avec la base, et détail âge par âge des $q_x$ de l'étape \code{comparaison} (issue~\#524), citées par chemin, type et dimension, sans leurs valeurs \\
 \catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 172~entrées par élément (99 des 100 de l'issue~\#479, \code{table\_comparaisons} ayant été retirée par l'issue~\#524, ADR 0023, point~8.2~; onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-sept de l'étape \code{comparaison}, issue~\#524, dont \code{comparaison\_}\allowbreak\code{ligne\_sexe} et \code{comparaison\_}\allowbreak\code{ligne\_decalages} du constat~F1 de la revue finale de B58~; puis vingt de la branche de l'étape \code{marge}, dix de l'issue~\#529, quatre de l'issue~\#485 et six de l'issue~\#530~; puis une de l'issue~\#541, \code{zone\_fermee\_}\allowbreak\code{best\_estimate}~; puis huit de la méthode~2 du positionnement, issue~\#588, et cinq de la méthode~3, issue~\#589~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, quinze entrées au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite}~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 159~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 172~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{STYLE\_RAPPORT} & constante & --- & feuille de style en ligne de l'en-tête du document \\
 \catalogue{fonctions-rapport}{echapper\_html()} & interne & textes & \code{\&}, puis \code{<}, \code{>}, \code{"} remplacés par leurs entités~; marque UTF-8 conservée \\
 \catalogue{fonctions-rapport}{texte\_valeurs()} & interne & valeurs, chemin & type et texte de l'écrivain unique en forme \code{"texte"}, une valeur par ligne, marqué UTF-8 \\
