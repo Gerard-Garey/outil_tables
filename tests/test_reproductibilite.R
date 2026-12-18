@@ -735,18 +735,113 @@ transition_597 <- function(id) {
     statut[12:13] <- STATUTS_BRASS_597[c("iterations", "demi_pas")]
     statut <- apres_593(statut)
   }
+  # Lignes de statut de #592 (apres_592()) sur les vecteurs de #597 : une
+  # seule déclaration de vecteur entier par chemin (aligner_reference()).
+  st <- apres_592(append(r_("table"), "ajustement", after = 13L), append(r_("grandeur"), "algorithme", after = 13L),
+                  append(statut, if (brass) STATUTS_BRASS_597[["algorithme"]] else STATUT_GLM_597, after = 13L), id)
   vchaine <- function(ch, valeurs) list(chemin = paste0(CHEMIN_STATUTS_597, ch), nature = "valeur de chaîne",
                                         valeurs = valeurs)
   list(issue = "#597", plans = id, changements = list(
-    list(chemin = paste0(CHEMIN_STATUTS_597, "@lignes"), nature = "valeur", valeurs = r_("@lignes") + 1L),
-    vchaine("table", append(r_("table"), "ajustement", after = 13L)),
-    vchaine("grandeur", append(r_("grandeur"), "algorithme", after = 13L)),
-    vchaine("statut", append(statut, if (brass) STATUTS_BRASS_597[["algorithme"]] else STATUT_GLM_597, after = 13L)),
+    list(chemin = paste0(CHEMIN_STATUTS_597, "@lignes"), nature = "valeur",
+         valeurs = r_("@lignes") + 1L + length(STATUTS_ETENDUE_592)),
+    vchaine("table", st$table),
+    vchaine("grandeur", st$grandeur),
+    vchaine("statut", st$statut),
     list(chemin = paste0(CHEMIN_AJUSTEMENT_597, "@colonnes"), nature = "valeur de chaîne",
          valeurs = append(colonnes, "algorithme", after = 11L)),
     list(chemin = paste0(CHEMIN_AJUSTEMENT_597, "algorithme"), nature = "ajout", type = "character", longueur = 2)))
 }
-TRANSITIONS_EN_COURS <- lapply(c("R28", "R29"), transition_597)
+# Transition #592 (B66, étape (3a) ; étendue des âges retenus, P6, P7, Q1 à
+# Q3 (a), M1090 ; avis de forme (0'') de B66, H1) sur R10, R13 (smr), R28
+# (brass) et R29 (glm_reference) : composant
+# etapes/positionnement/resultat/etendue_ages ajouté en dernier (@noms ;
+# colonnes sexe, age_min_retenu, age_max_retenu, ages_plage,
+# ages_sans_cellule_retenue, ages_extrapoles, deux segments, aucun âge sans
+# cellule retenue, donc aucun avertissement) ; cinq lignes de statut
+# « descriptif » en fin de etapes/positionnement/parametres/statuts et une
+# clause à la fin du statut de table_positionnee/qx (textes de la reprise de
+# (3a) : âges aux états taux_table_nul et taux_table_egal_un exclus des
+# décomptes, Q1 et Q2 du visa d'actuary-approfondi). Sur R28 et R29, les
+# vecteurs de statuts sont déjà déclarés par transition_597() : les lignes de
+# #592 y sont portées par apres_592() (un même chemin entier ne se déclare
+# qu'une fois) ; transition_592() n'y déclare que @noms et les ajouts. Aucune
+# valeur double, aucune table finale, aucun verdict (tableau avant / après de
+# (3a), deux installations sur le même hôte : R1 à R9, R11, R12, R14 à R27
+# identiques). Contrôle de forme : grandeurs des statuts et noms du résultat
+# de la référence égaux aux formes attendues (mesurées sur les références
+# commitées à bb17e18), une seule ligne table_positionnee/qx, sinon arrêt.
+# Close par la régénération (R1) de B66, avec transition_592(), apres_592()
+# et les constantes *_592.
+CHEMIN_RESULTAT_592 <- "etapes/positionnement/resultat/"
+CLAUSE_QX_592 <- paste(
+  "; aux \u00e2ges hors de l'\u00e9tendue des \u00e2ges retenus (etendue_ages), sauf aux \u00e9tats taux_table_nul et",
+  "taux_table_egal_un (q = q~ exactement), extrapolation de la relation ajust\u00e9e : le statut ne vaut que sous",
+  "l'hypoth\u00e8se de forme de la m\u00e9thode (avertissement positionnement_ages_sans_cellule_retenue), non",
+  "v\u00e9rifiable sur ces \u00e2ges")
+STATUTS_ETENDUE_592 <- c(
+  age_min_retenu = paste("descriptif : plus petit \u00e2ge de la plage qui compte au moins une cellule retenue du",
+                         "segment (D = 0 compris)"),
+  age_max_retenu = paste("descriptif : plus grand \u00e2ge de la plage qui compte au moins une cellule retenue du",
+                         "segment (D = 0 compris)"),
+  ages_plage = "descriptif : nombre d'\u00e2ges de la plage, lignes du segment dans table_positionnee",
+  ages_sans_cellule_retenue = paste(
+    "descriptif : nombre d'\u00e2ges de la plage sans cellule retenue du segment, hors \u00e2ges aux \u00e9tats",
+    "taux_table_nul et taux_table_egal_un de table_positionnee (q = q~ exactement, sans d\u00e9pendre de",
+    "l'ajustement) (avertissement positionnement_ages_sans_cellule_retenue), hors de l'\u00e9tendue",
+    "[age_min_retenu, age_max_retenu] ou int\u00e9rieurs \u00e0 elle"),
+  ages_extrapoles = paste(
+    "descriptif : nombre d'\u00e2ges de la plage hors de l'\u00e9tendue [age_min_retenu, age_max_retenu], hors",
+    "\u00e2ges aux \u00e9tats taux_table_nul et taux_table_egal_un, o\u00f9 la table positionn\u00e9e extrapole la",
+    "relation ajust\u00e9e ; ages_sans_cellule_retenue - ages_extrapoles \u00e2ges int\u00e9rieurs sans cellule",
+    "retenue, o\u00f9 elle l'interpole"))
+COLONNES_ETENDUE_592 <- c(sexe = "character", age_min_retenu = "integer", age_max_retenu = "integer",
+                          ages_plage = "integer", ages_sans_cellule_retenue = "integer", ages_extrapoles = "integer")
+# Formes attendues des références (mesurées sur les références commitées à
+# bb17e18).
+FORMES_592 <- list(
+  smr = c("observes", "attendus", "smr", "borne_inf_exacte", "borne_sup_exacte", "borne_inf_asymptotique",
+          "borne_sup_asymptotique", "qx_reference", "qx", "borne_inf_exacte", "borne_sup_exacte",
+          "borne_inf_asymptotique", "borne_sup_asymptotique"),
+  noms = list(R10 = c("cellules", "smr", "table_positionnee"), R13 = c("cellules", "smr", "table_positionnee"),
+              R28 = c("cellules", "coefficients", "covariance", "ajustement", "table_positionnee"),
+              R29 = c("cellules", "coefficients", "covariance", "ajustement", "colinearite", "rapport_vraisemblance",
+                      "table_positionnee")))
+apres_592 <- function(table, grandeur, statut, id) {
+  i <- which(table == "table_positionnee" & grandeur == "qx")
+  if (length(i) != 1L) stop(sprintf("apres_592(%s) : forme de la r\u00e9f\u00e9rence inattendue", id))
+  statut[i] <- paste(statut[i], CLAUSE_QX_592)
+  list(table = c(table, rep("etendue_ages", length(STATUTS_ETENDUE_592))),
+       grandeur = c(grandeur, names(STATUTS_ETENDUE_592)), statut = c(statut, unname(STATUTS_ETENDUE_592)))
+}
+transition_592 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  noms <- ref[[paste0(CHEMIN_RESULTAT_592, "@noms")]]
+  smr <- id %in% c("R10", "R13")
+  if (!identical(noms, FORMES_592$noms[[id]]) ||
+      (smr && !identical(ref[[paste0(CHEMIN_STATUTS_597, "grandeur")]], FORMES_592$smr)))
+    stop(sprintf("transition_592(%s) : forme de la r\u00e9f\u00e9rence inattendue", id))
+  et <- paste0(CHEMIN_RESULTAT_592, "etendue_ages/")
+  changements <- c(
+    list(list(chemin = paste0(CHEMIN_RESULTAT_592, "@noms"), nature = "valeur de chaîne",
+              valeurs = c(noms, "etendue_ages")),
+         list(chemin = paste0(et, "@colonnes"), nature = "ajout", type = "character",
+              longueur = length(COLONNES_ETENDUE_592)),
+         list(chemin = paste0(et, "@lignes"), nature = "ajout", type = "integer", longueur = 1)),
+    lapply(names(COLONNES_ETENDUE_592), function(v)
+      list(chemin = paste0(et, v), nature = "ajout", type = COLONNES_ETENDUE_592[[v]], longueur = 2)))
+  if (smr) {
+    r_ <- function(ch) ref[[paste0(CHEMIN_STATUTS_597, ch)]]
+    st <- apres_592(r_("table"), r_("grandeur"), r_("statut"), id)
+    changements <- c(changements, list(
+      list(chemin = paste0(CHEMIN_STATUTS_597, "@lignes"), nature = "valeur",
+           valeurs = r_("@lignes") + length(STATUTS_ETENDUE_592)),
+      list(chemin = paste0(CHEMIN_STATUTS_597, "table"), nature = "valeur de chaîne", valeurs = st$table),
+      list(chemin = paste0(CHEMIN_STATUTS_597, "grandeur"), nature = "valeur de chaîne", valeurs = st$grandeur),
+      list(chemin = paste0(CHEMIN_STATUTS_597, "statut"), nature = "valeur de chaîne", valeurs = st$statut)))
+  }
+  list(issue = "#592", plans = id, changements = changements)
+}
+TRANSITIONS_EN_COURS <- c(lapply(c("R28", "R29"), transition_597), lapply(c("R10", "R13", "R28", "R29"), transition_592))
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et

@@ -402,10 +402,19 @@ pb <- function(expo = EXPO_S, table = T_S, plage = c(50, 59), segmentation = cha
   do.call(tablexp:::calculer_positionnement, a)
 }
 RS <- pb()
-verifier("C forme de l'objet (G2) : resultat (cellules, coefficients, covariance, ajustement, table_positionnee), sans smr ; parametres (… , parametres_estimes 2L, statuts, reference_methode, constantes, depart)", {
+# Avertissements hors positionnement_ages_sans_cellule_retenue (#592), émis
+# une fois, de nombre `nombre` (âges de la plage sans cellule retenue) ; sinon
+# tous les avertissements, que le test compare alors à ses attendus et rejette.
+hors_etendue <- function(r, nombre) {
+  av <- r$avertissements
+  i <- av$code == "positionnement_ages_sans_cellule_retenue"
+  if (sum(i) != 1L || !identical(av$nombre[i], as.integer(nombre))) return(av)
+  av[!i, , drop = FALSE]
+}
+verifier("C forme de l'objet (G2) : resultat (cellules, coefficients, covariance, ajustement, table_positionnee, etendue_ages (#592)), sans smr ; parametres (… , parametres_estimes 2L, statuts, reference_methode, constantes, depart)", {
   p <- RS$parametres
   tous(resultat = if (identical(names(RS$resultat), c("cellules", "coefficients", "covariance", "ajustement",
-                                                    "table_positionnee"))) TRUE else paste(names(RS$resultat), collapse = " "),
+                                                    "table_positionnee", "etendue_ages"))) TRUE else paste(names(RS$resultat), collapse = " "),
        parametres = if (identical(names(p), c("methode", "table_reference", "table_nom", "plage_ages", "niveau",
                                               "convention", "appariement_sexe", "parametres_estimes", "statuts",
                                               "reference_methode", "constantes", "depart"))) TRUE else "noms",
@@ -497,7 +506,7 @@ verifier("C piège de G2 : q~ voisin de 1 à un âge non exposé (1 - 1e-15) -> 
                   sorties_concurrentes = 0L)
   r <- pb(expo = e, table = t_, plage = c(50, 53))
   tp <- r$resultat$table_positionnee
-  a <- r$avertissements
+  a <- hors_etendue(r, 1L)  # âge 53 extrapolé (#592)
   tous(etat = if (identical(tp$etat, c("produite", "produite", "produite", "qx_arrondi_un"))) TRUE else paste(tp$etat, collapse = " "),
        un = if (identical(c(tp$qx[4L], tp$borne_inf_asymptotique[4L], tp$borne_sup_asymptotique[4L]), c(1, 1, 1))) TRUE
             else "valeurs",
@@ -516,7 +525,7 @@ verifier("C état qx_arrondi_zero (m1, décision d'actuary-approfondi ; #593) : 
   r <- pb(expo = e, table = t_, plage = c(50, 53))
   tp <- r$resultat$table_positionnee
   ce <- r$resultat$cellules
-  a <- r$avertissements
+  a <- hors_etendue(r, 1L)  # âge 53 extrapolé (#592)
   tous(etat = if (identical(tp$etat, c("produite", "produite", "produite", "qx_arrondi_zero"))) TRUE
               else paste(tp$etat, collapse = " "),
        zero = if (identical(tp$qx[4L], 0) && identical(tp$borne_inf_asymptotique[4L], 0)) TRUE else "valeurs",
@@ -536,7 +545,7 @@ verifier("C état qx_arrondi_zero par la seule borne inférieure (#593 ; avis d'
   r <- pb(expo = e, table = t_, plage = c(50, 53))
   tp <- r$resultat$table_positionnee
   ce <- r$resultat$cellules
-  a <- r$avertissements
+  a <- hors_etendue(r, 1L)  # âge 53 extrapolé (#592)
   tous(qx = if (tp$qx[4L] > 0 && tp$qx[4L] < .Machine$double.xmin) TRUE else paste("qx", tp$qx[4L]),
        force = if (ce$taux_positionne[4L] > 0) TRUE else paste("taux", ce$taux_positionne[4L]),
        borne = if (identical(tp$borne_inf_asymptotique[4L], 0)) TRUE else paste("borne", tp$borne_inf_asymptotique[4L]),
@@ -554,7 +563,7 @@ verifier("C priorité de qx_arrondi_un et qx publié à 0 (n1 de l'audit) : jeu 
                   sorties_concurrentes = 0L)
   r <- pb(expo = e, table = t_, plage = c(50, 53))
   tp <- r$resultat$table_positionnee
-  a <- r$avertissements
+  a <- hors_etendue(r, 1L)  # âge 53 extrapolé (#592)
   tous(ligne = if (identical(tp$etat[4L], "qx_arrondi_un") && identical(tp$qx[4L], 0) &&
                    identical(tp$borne_inf_asymptotique[4L], 0) && identical(tp$borne_sup_asymptotique[4L], 1)) TRUE
                else paste(tp$etat[4L], tp$qx[4L]),

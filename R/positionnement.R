@@ -36,7 +36,8 @@
 #    valeurs (z, x), départ restitué (#589) ;
 #  - calculer_positionnement() : fonction d'étape `positionnement`, méthodes
 #    smr (méthode 1), brass (méthode 2, #588) et glm_reference (méthode 3,
-#    #589).
+#    #589) ; étendue des âges retenus par segment (resultat$etendue_ages,
+#    avertissement positionnement_ages_sans_cellule_retenue ; #592).
 #
 #  Notations : celles de R/validation.R (M217) ; theta = O / A par segment
 #  (smr) ; eta = alpha + beta logit q~, mu = ln(1 + e^eta) (brass) ; eta =
@@ -439,8 +440,35 @@ LIENS_POSITIONNEMENT <- local({
                          canonique = TRUE))
 })
 
-# Statuts (E2.20) des grandeurs de resultat$smr et resultat$table_positionnee
-# (spécification, § 5), une ligne par (table, grandeur), dans l'ordre des
+# Lignes de statut de resultat$etendue_ages (#592 ; avis de forme (0'') de
+# B66, H1 ; M1090), communes aux trois méthodes, en fin de chaque jeu de
+# statuts (dernier composant de resultat), et clause ajoutée au statut de
+# table_positionnee/qx.
+STATUTS_ETENDUE_AGES_POSITIONNEMENT <- list(
+  c("etendue_ages", "age_min_retenu",
+    paste("descriptif : plus petit âge de la plage qui compte au moins une cellule retenue du segment (D = 0",
+          "compris)")),
+  c("etendue_ages", "age_max_retenu",
+    paste("descriptif : plus grand âge de la plage qui compte au moins une cellule retenue du segment (D = 0",
+          "compris)")),
+  c("etendue_ages", "ages_plage", "descriptif : nombre d'âges de la plage, lignes du segment dans table_positionnee"),
+  c("etendue_ages", "ages_sans_cellule_retenue",
+    paste("descriptif : nombre d'âges de la plage sans cellule retenue du segment, hors âges aux états taux_table_nul",
+          "et taux_table_egal_un de table_positionnee (q = q~ exactement, sans dépendre de l'ajustement)",
+          "(avertissement positionnement_ages_sans_cellule_retenue), hors de l'étendue [age_min_retenu,",
+          "age_max_retenu] ou intérieurs à elle")),
+  c("etendue_ages", "ages_extrapoles",
+    paste("descriptif : nombre d'âges de la plage hors de l'étendue [age_min_retenu, age_max_retenu], hors âges aux",
+          "états taux_table_nul et taux_table_egal_un, où la table positionnée extrapole la relation ajustée ;",
+          "ages_sans_cellule_retenue - ages_extrapoles âges intérieurs sans cellule retenue, où elle l'interpole")))
+CLAUSE_ETENDUE_QX_POSITIONNEMENT <- paste(
+  "; aux âges hors de l'étendue des âges retenus (etendue_ages), sauf aux états taux_table_nul et",
+  "taux_table_egal_un (q = q~ exactement), extrapolation de la relation ajustée : le statut ne vaut que sous",
+  "l'hypothèse de forme de la méthode (avertissement positionnement_ages_sans_cellule_retenue), non vérifiable sur",
+  "ces âges")
+
+# Statuts (E2.20) des grandeurs de resultat$smr, resultat$table_positionnee
+# et resultat$etendue_ages (spécification, § 5 ; #592), une ligne par (table, grandeur), dans l'ordre des
 # colonnes ; chaque statut qui porte sur une loi se termine par la mention
 # d'indépendance des unités (M278, #159). Formules sans attribution (M200).
 # Un jeu par porteur de l'état de départ (jeux_par_etat_de(), R/brut.R ;
@@ -475,13 +503,14 @@ STATUTS_POSITIONNEMENT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
             "(invariance du maximum de vraisemblance : maximum de vraisemblance de q dans le modèle de forme",
             "imposée, force theta mu~ constante sur [x, x+1)) ; estimation de q_x, erreur d'estimation décrite",
             "par les bornes ; -expm1(theta^ log1p(-q~)), approximation numérique ; vaut 1 par arrondi si theta^",
-            "mu~ >= 54 ln 2 (état qx_arrondi_un)")),
+            "mu~ >= 54 ln 2 (état qx_arrondi_un)", CLAUSE_ETENDUE_QX_POSITIONNEMENT)),
     c("table_positionnee", "borne_inf_exacte", paste("image de la borne inférieure exacte de theta", image, indep)),
     c("table_positionnee", "borne_sup_exacte", paste("image de la borne supérieure exacte de theta", image, indep)),
     c("table_positionnee", "borne_inf_asymptotique",
       paste("image de la borne inférieure asymptotique de theta", image, indep)),
     c("table_positionnee", "borne_sup_asymptotique",
       paste("image de la borne supérieure asymptotique de theta", image, indep)))
+  l <- c(l, STATUTS_ETENDUE_AGES_POSITIONNEMENT)
   texte_moteur(data.frame(table = vapply(l, `[`, "", 1L), grandeur = vapply(l, `[`, "", 2L),
                           statut = vapply(l, `[`, "", 3L), stringsAsFactors = FALSE))
 })
@@ -489,10 +518,11 @@ STATUTS_POSITIONNEMENT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
 # Statuts (E2.20) sous la méthode brass (#588 ; avis de forme (0'') de B65,
 # G4), une ligne par (table, grandeur) restituée, dans l'ordre des colonnes
 # de resultat$coefficients, resultat$covariance, resultat$ajustement,
-# resultat$table_positionnee et des colonnes propres de resultat$cellules ;
-# chaque statut qui porte sur une loi se termine par la mention
-# d'indépendance des unités (M278). Formules sans attribution (M200). Un jeu
-# par porteur de l'état de départ (jeux_par_etat_de(), R/brut.R).
+# resultat$table_positionnee, des colonnes propres de resultat$cellules et
+# de resultat$etendue_ages (#592) ; chaque statut qui porte sur une loi se
+# termine par la mention d'indépendance des unités (M278). Formules sans
+# attribution (M200). Un jeu par porteur de l'état de départ
+# (jeux_par_etat_de(), R/brut.R).
 STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   modele <- paste("modèle D_c ~ Poisson(E^c_c mu_c) indépendants sur les cellules retenues C+_s du segment, mu_c =",
                   "ln(1 + exp(alpha_s + beta_s logit q~_c))")
@@ -562,7 +592,7 @@ STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
             "sur [x, x+1)) ; estimation de q_x, erreur d'estimation décrite par les bornes asymptotiques ;", solveur,
             "; log1p, expm1 ; vaut 1 par arrondi si eta^ >= 54 ln 2, environ 37,43 (état qx_arrondi_un), 0 en double",
             "précision si eta^ < ln(2^-1075), environ -745,13, de valeur exacte positive inférieure",
-            "à 1e-308 (état qx_arrondi_zero)")),
+            "à 1e-308 (état qx_arrondi_zero)", CLAUSE_ETENDUE_QX_POSITIONNEMENT)),
     c("table_positionnee", "borne_inf_exacte", "sans objet : aucune borne exacte sous la méthode brass ; NA"),
     c("table_positionnee", "borne_sup_exacte", "sans objet : aucune borne exacte sous la méthode brass ; NA"),
     c("table_positionnee", "borne_inf_asymptotique", paste("borne inférieure :", wald, indep)),
@@ -572,6 +602,7 @@ STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
             "définie sur toute la grille de la plage ; log1p, exp, approximation numérique")),
     c("cellules", "attendus_positionnes",
       "descriptif : E^c_c mu^_c, attendus de la table positionnée (0 si E^c = 0), lus par l'étape validation"))
+  l <- c(l, STATUTS_ETENDUE_AGES_POSITIONNEMENT)
   texte_moteur(data.frame(table = vapply(l, `[`, "", 1L), grandeur = vapply(l, `[`, "", 2L),
                           statut = vapply(l, `[`, "", 3L), stringsAsFactors = FALSE))
 })
@@ -580,10 +611,11 @@ STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
 # de B65, G2, G4), une ligne par (table, grandeur) restituée, dans l'ordre
 # des colonnes de resultat$coefficients, resultat$covariance,
 # resultat$ajustement, resultat$colinearite, resultat$rapport_vraisemblance,
-# resultat$table_positionnee et des colonnes propres de resultat$cellules ;
-# chaque statut qui porte sur une loi se termine par la mention
-# d'indépendance des unités (M278). Formules sans attribution (M200). Un jeu
-# par porteur de l'état de départ (jeux_par_etat_de(), R/brut.R).
+# resultat$table_positionnee, des colonnes propres de resultat$cellules et
+# de resultat$etendue_ages (#592) ; chaque statut qui porte sur une loi se
+# termine par la mention d'indépendance des unités (M278). Formules sans
+# attribution (M200). Un jeu par porteur de l'état de départ
+# (jeux_par_etat_de(), R/brut.R).
 STATUTS_POSITIONNEMENT_GLM_REFERENCE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   modele <- paste("modèle D_c ~ Poisson(E^c_c mu_c) indépendants sur les cellules retenues C+_s du segment, ln mu_c =",
                   "beta0_s + beta1_s z_c + beta2_s x_c, z_c = ln mu~_c, x_c âge de la cellule (lien log, décalage ln",
@@ -682,7 +714,7 @@ STATUTS_POSITIONNEMENT_GLM_REFERENCE_PAR_ETAT_DE <- jeux_par_etat_de(function(et
             "constante sur [x, x+1)) ; estimation de q_x, erreur d'estimation décrite par les bornes asymptotiques ;",
             solveur, "; exp, expm1 ; vaut 1 par arrondi si e^eta^ >= 54 ln 2, environ 37,43 (état qx_arrondi_un),",
             "0 en double précision si eta^ < ln(2^-1075), environ -745,13, de valeur exacte positive inférieure à",
-            "1e-308 (état qx_arrondi_zero)")),
+            "1e-308 (état qx_arrondi_zero)", CLAUSE_ETENDUE_QX_POSITIONNEMENT)),
     c("table_positionnee", "borne_inf_exacte", "sans objet : aucune borne exacte sous la méthode glm_reference ; NA"),
     c("table_positionnee", "borne_sup_exacte", "sans objet : aucune borne exacte sous la méthode glm_reference ; NA"),
     c("table_positionnee", "borne_inf_asymptotique", paste("borne inférieure :", wald, indep)),
@@ -692,6 +724,7 @@ STATUTS_POSITIONNEMENT_GLM_REFERENCE_PAR_ETAT_DE <- jeux_par_etat_de(function(et
             "sur toute la grille de la plage ; exp, approximation numérique")),
     c("cellules", "attendus_positionnes",
       "descriptif : E^c_c mu^_c, attendus de la table positionnée (0 si E^c = 0), lus par l'étape validation"))
+  l <- c(l, STATUTS_ETENDUE_AGES_POSITIONNEMENT)
   texte_moteur(data.frame(table = vapply(l, `[`, "", 1L), grandeur = vapply(l, `[`, "", 2L),
                           statut = vapply(l, `[`, "", 3L), stringsAsFactors = FALSE))
 })
@@ -1084,7 +1117,9 @@ tables_ajustement <- function(fits, segs, noms, retenues, O) {
 
 # Fonction d'étape `positionnement` (#167), méthodes `smr`, `brass` (#588)
 # et `glm_reference` (#589) (avis de forme (0'') de B65, G1 à G4).
-#   exposition       : table de l'étape `exposition` (cellules) ;
+#   exposition       : table de l'étape `exposition` (cellules) ; segments
+#                      dans l'ordre de l'exposition reçue, ordonnée par
+#                      l'étape exposition (précondition ; #592, Q3) ;
 #   segmentation, par_annee, convention : segmentation du plan, par_annee et
 #                      convention retenue de l'étape `exposition` ;
 #   table            : objet table_reference de la clé citée (argument
@@ -1118,7 +1153,8 @@ tables_ajustement <- function(fits, segs, noms, retenues, O) {
 # avertissements) ; resultat : (cellules, smr, table_positionnee) sous smr,
 # (cellules, coefficients, covariance, ajustement, table_positionnee) sous
 # brass, (cellules, coefficients, covariance, ajustement, colinearite,
-# rapport_vraisemblance, table_positionnee) sous glm_reference, cellules
+# rapport_vraisemblance, table_positionnee) sous glm_reference, suivis de
+# etendue_ages sous les trois méthodes (#592), cellules
 # portant sous ces deux méthodes taux_positionne (mu^_c, toute la grille)
 # et attendus_positionnes (E^c mu^_c), lues par l'étape validation (G3).
 # Aucune copie de la table de référence (ADR 0015, point 5) :
@@ -1485,6 +1521,41 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
   tp$etat <- ETATS_TABLE_POSITIONNEE[ifelse(q == 0, 2L, ifelse(q == 1, 3L, ifelse(arrondi, 4L,
                                                                                  ifelse(zero, 5L, 1L))))]
   resultat$table_positionnee <- tp
+  # Étendue des âges retenus par segment (#592 ; spécification
+  # d'actuary-approfondi de B66, P6, P7 ; avis de forme (0'') de B66, H1 ;
+  # M1090), sous les trois méthodes, dernier composant de resultat : un âge
+  # est retenu s'il a au moins une cellule retenue (D = 0 compris).
+  # ages_sans_cellule_retenue compte les âges de la plage sans cellule
+  # retenue, ages_extrapoles ceux d'entre eux hors de [age_min_retenu,
+  # age_max_retenu] (extrapolation de la relation ajustée) ; les autres sont
+  # intérieurs (interpolation). Les âges aux états taux_table_nul et
+  # taux_table_egal_un de table_positionnee (q = q~ exactement, sans
+  # dépendre de l'ajustement ; smr seulement, q~ dans {0, 1} étant refusé
+  # sous brass et glm_reference) n'entrent dans aucun des deux décomptes ni
+  # dans l'avertissement ; l'étendue n'en dépend pas (avis
+  # d'actuary-approfondi et m1 de l'audit sur (3a) de B66, Q1). Tout segment
+  # a au moins une cellule retenue
+  # (A > 0, refus positionnement_sans_attendu plus haut). table_positionnee
+  # est inchangée : le signal est porté par ce composant, l'avertissement
+  # positionnement_ages_sans_cellule_retenue et le statut de qx.
+  a0 <- min(cel$age)
+  largeur <- max(cel$age) - a0 + 1
+  cle_age <- function(s, a) (s - 1) * largeur + (a - a0)
+  tp_retenu <- cle_age(gk, tp$age) %in% cle_age(g[ret], cel$age[ret])
+  f_tp <- factor(gk, levels = seq_len(n_seg))
+  ages_tp <- split(as.integer(tp$age), f_tp)
+  ages_ret <- split(as.integer(tp$age[tp_retenu]), factor(gk[tp_retenu], levels = seq_len(n_seg)))
+  et <- segs
+  et$age_min_retenu <- vapply(ages_ret, min, 0L, USE.NAMES = FALSE)
+  et$age_max_retenu <- vapply(ages_ret, max, 0L, USE.NAMES = FALSE)
+  tp_exacte <- tp$etat %in% c("taux_table_nul", "taux_table_egal_un")
+  tp_sans <- !tp_retenu & !tp_exacte
+  tp_extrapole <- (tp$age < et$age_min_retenu[gk] | tp$age > et$age_max_retenu[gk]) & !tp_exacte
+  tp_interieur <- tp_sans & !tp_extrapole
+  et$ages_plage <- lengths(ages_tp, use.names = FALSE)
+  et$ages_sans_cellule_retenue <- vapply(split(tp_sans, f_tp), sum, 0L, USE.NAMES = FALSE)
+  et$ages_extrapoles <- vapply(split(tp_extrapole, f_tp), sum, 0L, USE.NAMES = FALSE)
+  resultat$etendue_ages <- et
 
   # Décomptes et identité des événements (comme `validation`, M253, point 5).
   sans_attendu <- at$etat %in% c("evenement_sans_exposition", "evenement_sous_taux_nul")
@@ -1582,6 +1653,47 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                                       "plancher)."),
                                 sum(zero), detail_zero),
                      sum(zero))
+  }
+  if (any(tp_sans)) {
+    # Âges de la plage sans cellule retenue (#592) : détail par segment
+    # (clés, étendue des âges retenus, âges extrapolés, âges intérieurs) ;
+    # nombre : lignes segment x âge sans cellule retenue, hors états
+    # taux_table_nul et taux_table_egal_un.
+    detail_etendue <- paste(vapply(which(et$ages_sans_cellule_retenue > 0L), function(s_) {
+      cles <- if (length(segmentation))
+                paste(vapply(segmentation, function(v)
+                  formuler("%s = « %s », ", citer(v), citer(as.character(segs[[v]][s_]))), ""), collapse = "")
+              else formuler("sans segmentation, ")
+      i <- which(gk == s_)
+      ext <- sort(as.integer(tp$age[i][tp_extrapole[i]]))
+      int <- sort(as.integer(tp$age[i][tp_interieur[i]]))
+      formuler("%sâges retenus de %d à %d, %d âge(s) extrapolé(s) : %s, %d âge(s) intérieur(s) sans cellule retenue : %s",
+               cles, et$age_min_retenu[s_], et$age_max_retenu[s_], et$ages_extrapoles[s_],
+               if (length(ext)) liste_guillemets(as.character(ext)) else formuler("aucun"),
+               et$ages_sans_cellule_retenue[s_] - et$ages_extrapoles[s_],
+               if (length(int)) liste_guillemets(as.character(int)) else formuler("aucun"))
+    }, ""), collapse = " ; ")
+    avert <- avertir(avert, "positionnement", "positionnement_ages_sans_cellule_retenue",
+                     formuler(paste("Positionnement%s : %d âge(s) de la table positionnée, comptés par segment,",
+                                    "sans cellule retenue (aucune cellule de l'âge à l'état retenue ; âges aux états",
+                                    "taux_table_nul et taux_table_egal_un non comptés, q y valant q~ exactement) : %s.",
+                                    "À ces âges, la table positionnée est produite, sans cellule retenue, par la",
+                                    "relation ajustée sur les âges retenus (%s) : hors de l'étendue des âges retenus du",
+                                    "segment (age_min_retenu à age_max_retenu, etapes/positionnement/resultat/etendue_ages),",
+                                    "par extrapolation ; à l'intérieur de cette étendue, par interpolation. Sa valeur n'y",
+                                    "vaut que sous cette hypothèse de forme, que ces âges ne permettent pas de vérifier",
+                                    "(état de la table positionnée inchangé ; ni refus, ni retrait de ces âges)."),
+                              if (smr_m) "" else if (glm_m) formuler(" (méthode glm_reference)")
+                              else formuler(" (méthode brass)"),
+                              sum(tp_sans), detail_etendue,
+                              if (smr_m)
+                                formuler(paste("forces proportionnelles à celles de la table de référence, de facteur",
+                                               "theta^ constant sur la plage"))
+                              else if (glm_m)
+                                formuler(paste("ln mu fonction affine de ln mu~ et de l'âge, ln mu = beta0^ + beta1^",
+                                               "ln mu~ + beta2^ x"))
+                              else formuler("logit q fonction affine de logit q~, q = expit(alpha^ + beta^ logit q~)")),
+                     sum(tp_sans))
   }
   etats <- ETATS_CELLULE_POSITIONNEMENT
   etats <- data.frame(etat = etats,
