@@ -358,14 +358,16 @@ REFERENCE_METHODE_POSITIONNEMENT <- texte_moteur(paste(
   "référence de place, écarts documentés"))
 # Identité de la note pour la méthode 2 (#588 ; G1, P8 : constante distincte,
 # REFERENCE_METHODE_POSITIONNEMENT inchangée, #483 non touchée ; paragraphe et
-# page rapportés par le corps de #588, à relire sur le PDF par actuary).
+# page relus sur le PDF, docs/sources/II1291-12_v1.7.pdf : en-tête du § 3.2
+# en page 5/13 ; validation de 7774c91 ; #597, point 8).
 REFERENCE_METHODE_POSITIONNEMENT_BRASS <- texte_moteur(paste(
   "note II1291-12 v1.7, « Méthodes de positionnement : aspects méthodologiques », fichier II1291-12_v1.7.pdf",
   "(jeu ISFA), SHA-256 93537ddb13bf3c989f186b3d7676976e8759d5b6ca106910c8ab66cd0e4e6dce, § 3.2, p. 5/13 ;",
   "référence de place, écarts documentés"))
 # Identité de la note pour la méthode 3 (#589 ; G1, P8 : constante
-# distincte ; paragraphe et pages rapportés par le corps de #589, à relire
-# sur le PDF par actuary).
+# distincte ; paragraphe et pages relus sur le PDF,
+# docs/sources/II1291-12_v1.7.pdf : § 3.3 en pages 6/13 et 7/13 ;
+# validation de 7774c91 ; #597, point 8).
 REFERENCE_METHODE_POSITIONNEMENT_GLM_REFERENCE <- texte_moteur(paste(
   "note II1291-12 v1.7, « Méthodes de positionnement : aspects méthodologiques », fichier II1291-12_v1.7.pdf",
   "(jeu ISFA), SHA-256 93537ddb13bf3c989f186b3d7676976e8759d5b6ca106910c8ab66cd0e4e6dce, § 3.3, p. 6-7/13 ;",
@@ -703,12 +705,15 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
 # de la déviance près de l'optimum ne coupe donc plus le pas
 # (stats::glm.fit, lui, ne coupe jamais sur une hausse) ; limite : ce bruit
 # peut dépasser le seuil sur de très grandes bases, selon le jeu (constat
-# de simulation d'actuary-approfondi sur un jeu de 60 cellules : vers somme
-# D ~ 1e9 par segment ; non reproduit par audit sur 20 cellules jusqu'à
-# somme D ~ 2e9) ; constat de mesure, non garantie générale (témoin T2
-# de tests/unitaires/test_positionnement_brass.R, bloc B, et grandes bases
-# mesurées hors dépôt par actuary-approfondi) : les coupes dues à ce bruit
-# près de l'optimum s'y sont terminées en convergence, le décrément de
+# de mesure d'actuary-approfondi sur un jeu de 60 cellules, rapporté : vers
+# somme D ~ 1e9 par segment ; non reproduit par audit sur 20 cellules
+# jusqu'à somme D ~ 2e9 ; #597, point 9) ; constat de mesure, non garantie
+# générale (témoin T2 de tests/unitaires/test_positionnement_brass.R, bloc
+# B, et grandes bases mesurées hors dépôt par actuary-approfondi ;
+# plateforme de ces mesures, non consignée dans les commits, rapportée par
+# la réserve d'actuary-approfondi sur 118c906 (#597, point 10) : R 4.3.3,
+# hôte de la session, hors plateforme de référence) : les coupes dues à ce
+# bruit près de l'optimum s'y sont terminées en convergence, le décrément de
 # Newton y étant voisin de l'excès de déviance, très inférieur au seuil ;
 # la règle d'épuisement s'applique sinon. À l'épuisement des demi-pas (règle de l'outil,
 # celle du lissage wh_poisson ; avis d'actuary-approfondi, Q4), arrêt au
@@ -718,7 +723,9 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
 # .Machine$double.eps somme D (diminution non résoluble : convergence
 # numérique), sinon non-convergence, motif demi_pas. Le motif demi_pas
 # couvre aussi un pas non défini (rang de sqrt(W) X inférieur à p, poids ou
-# réponse de travail non finis) et une déviance de départ non finie. Arrêt : |dev - dev_prec| / (|dev| +
+# réponse de travail non finis), une déviance de départ non finie et une
+# information finale non finie ou non définie positive (chol() en échec ;
+# garde défensive, #597, point 5). Arrêt : |dev - dev_prec| / (|dev| +
 # 0,1) < EPSILON_DEVIANCE_POSITIONNEMENT après une itération, et, si le pas
 # de l'itération a été raccourci, décrément de Newton du pas complet depuis
 # l'itéré précédent fini et au plus le seuil d'épuisement ; plafond
@@ -813,8 +820,13 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
   d1 <- lien$derivee(eta)
   w <- E * d1^2 / mu
   info <- crossprod(X, w * X)
+  # Garde défensive (#597, point 5) : information finale non finie ou non
+  # définie positive (chol() en échec), non atteinte par le moteur (rang
+  # contrôlé à chaque itération), atteinte par le socle appelé directement.
+  facteur <- if (all(is.finite(info))) tryCatch(chol(info), error = function(e) NULL)
+  if (is.null(facteur)) return(echec("demi_pas", k, demi))
   list(convergence = TRUE, motif = NA_character_, iterations = k, demi_pas = demi, coefficients = beta, eta = eta,
-       mu = mu, attendus = m, information = info, covariance = chol2inv(chol(info)),
+       mu = mu, attendus = m, information = info, covariance = chol2inv(facteur),
        score = drop(crossprod(X, (D - m) * d1 / mu)),
        log_vraisemblance = sum(stats::dpois(D, m, log = TRUE)), deviance = dev, khi2_pearson = sum((D - m)^2 / m))
 }
@@ -1350,13 +1362,17 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                        formuler(paste("Positionnement (méthode glm_reference) : %d ligne(s) de la table positionnée où",
                                       "une valeur vaut 1 par arrondi : %s. e^eta >= 54 ln 2 (environ 37,43 ; eta >= 3,6225",
                                       "environ) : la survie exp(-e^eta), au plus 2^-54, est négligée devant 1 en double",
-                                      "précision (état qx_arrondi_un ; ni refus, ni plafonnement)."),
+                                      "précision (état qx_arrondi_un ; ni refus, ni plafonnement). Les valeurs égales à 0",
+                                      "citées sur ces lignes le sont par sous-dépassement (eta < ln(2^-1075), environ",
+                                      "-745,13) ; état qx_arrondi_zero non attribué : qx_arrondi_un l'emporte."),
                                 sum(arrondi), detail)
                      else
                        formuler(paste("Positionnement (méthode brass) : %d ligne(s) de la table positionnée où une",
                                       "valeur vaut 1 par arrondi : %s. eta >= 53 ln 2 (environ 36,74) : la survie",
                                       "1 / (1 + e^eta), inférieure à 2^-53, est négligée devant 1 en double précision",
-                                      "(état qx_arrondi_un ; ni refus, ni plafonnement)."),
+                                      "(état qx_arrondi_un ; ni refus, ni plafonnement). Les valeurs égales à 0 citées sur",
+                                      "ces lignes le sont par dépassement de e^-eta (eta < -ln(.Machine$double.xmax),",
+                                      "environ -709,78) ; état qx_arrondi_zero non attribué : qx_arrondi_un l'emporte."),
                                 sum(arrondi), detail),
                      sum(arrondi))
   }
