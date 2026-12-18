@@ -103,12 +103,13 @@ verifier("A refus methode_invalide (valeur hors de METHODES_POSITIONNEMENT) : me
   else if (!is.null(refus_de(tablexp:::controler_parametres_positionnement("brass", "t", c(50, 60), 0.95)))) "brass refusé"
   else TRUE
 })
-verifier("A adapter de lien brass : mu = ln(1 + e^eta) fini aux extrêmes (eta = -800 : 0 ; eta = 800 : 800), q = 1 - exp(-mu) = expit(eta) à 1e-15 près sur [-30, 30], dmu/deta = expit(eta) ; adapter log : mu = e^eta, q = -expm1(-e^eta)", {
+verifier("A adapter de lien brass : mu = ln(1 + e^eta) fini aux extrêmes (eta = -800 : 0 ; eta = 800 : 800), q = 1 - exp(-mu) = expit(eta) à 1e-15 près sur [-30, 30], probabilite = -expm1(-inverse) au bit (#593), dmu/deta = expit(eta) ; adapter log : mu = e^eta, q = -expm1(-e^eta)", {
   e <- seq(-30, 30, by = 0.25)
   lg <- tablexp:::LIENS_POSITIONNEMENT$glm_reference
   tous(extremes = if (identical(LIEN$inverse(c(-800, 800)), c(0, 800))) TRUE else "extrêmes",
        identite = proche(-expm1(-LIEN$inverse(e)), stats::plogis(e), 1e-15, 0),
-       probabilite = if (identical(LIEN$probabilite(e), stats::plogis(e)) && identical(LIEN$derivee(e), stats::plogis(e)))
+       probabilite = if (identical(LIEN$probabilite(e), -expm1(-LIEN$inverse(e))) &&
+                         identical(LIEN$derivee(e), stats::plogis(e)))
                        TRUE else "probabilite ou derivee",
        log = if (identical(lg$inverse(e), exp(e)) && identical(lg$probabilite(e), -expm1(-exp(e)))) TRUE else "log")
 })
@@ -492,9 +493,9 @@ verifier("C piège de G2 : q~ voisin de 1 à un âge non exposé (1 - 1e-15) -> 
                  TRUE else "avertissement")
 })
 
-verifier("C état qx_arrondi_zero (m1, décision d'actuary-approfondi) : q~ = e^-369 à un âge non exposé -> eta^ < -709,78 : qx et borne inférieure asymptotique arrondies à 0, état qx_arrondi_zero, avertissement de même code citant eta^ ; la force taux_positionne de la cellule reste sous-normale positive", {
+verifier("C état qx_arrondi_zero (m1, décision d'actuary-approfondi ; #593) : q~ = e^-390 à un âge non exposé -> eta^ < ln(2^-1075), environ -745,13 (-760,9 mesuré) : qx et borne inférieure asymptotique arrondies à 0, état qx_arrondi_zero, avertissement de même code citant eta^ et le seuil ; la force taux_positionne de la cellule vaut 0 elle aussi", {
   t_ <- table_reference(data.frame(age = 40:70, sexe = "ensemble",
-                                   qx = c(rep(0.005, 10), 0.01, 0.02, 0.04, exp(-369), rep(0.5, 17))), "Z", "importee", "test")
+                                   qx = c(rep(0.005, 10), 0.01, 0.02, 0.04, exp(-390), rep(0.5, 17))), "Z", "importee", "test")
   e <- data.frame(age = 50:52, exposition_jours = 0, exposition_centrale = 1000, evenements = c(5L, 25L, 90L),
                   sorties_concurrentes = 0L)
   r <- pb(expo = e, table = t_, plage = c(50, 53))
@@ -504,12 +505,31 @@ verifier("C état qx_arrondi_zero (m1, décision d'actuary-approfondi) : q~ = e^
   tous(etat = if (identical(tp$etat, c("produite", "produite", "produite", "qx_arrondi_zero"))) TRUE
               else paste(tp$etat, collapse = " "),
        zero = if (identical(tp$qx[4L], 0) && identical(tp$borne_inf_asymptotique[4L], 0)) TRUE else "valeurs",
-       sous_normale = if (ce$taux_positionne[4L] > 0 && ce$taux_positionne[4L] < .Machine$double.xmin) TRUE
-                      else paste("taux", ce$taux_positionne[4L]),
+       force = if (identical(ce$taux_positionne[4L], 0)) TRUE else paste("taux", ce$taux_positionne[4L]),
        avert = if (identical(a$code, "qx_arrondi_zero") &&
                    startsWith(a$message, "Positionnement (méthode brass) : 1 ligne(s) de la table positionnée où 0 < q~ < 1") &&
+                   grepl("inférieur à ln(2^-1075) (environ -745,13)", a$message, fixed = TRUE) &&
                    grepl("âge 53, eta^ = -", a$message, fixed = TRUE) &&
                    grepl("valeur(s) égale(s) à 0 : « qx », « borne_inf_asymptotique »", a$message, fixed = TRUE))
+                 TRUE else paste(a$code, collapse = " "))
+})
+verifier("C état qx_arrondi_zero par la seule borne inférieure (#593 ; avis d'actuary-approfondi, m1 de l'audit) : q~ = e^-369 à un âge non exposé -> eta^ environ -719,7, au-dessus de ln(2^-1075) : qx positif sous-normal, force taux_positionne positive, borne inférieure asymptotique 0 ; état qx_arrondi_zero (un état calculé sur qx seul rendrait « produite ») ; l'avertissement ne cite que « borne_inf_asymptotique »", {
+  t_ <- table_reference(data.frame(age = 40:70, sexe = "ensemble",
+                                   qx = c(rep(0.005, 10), 0.01, 0.02, 0.04, exp(-369), rep(0.5, 17))), "Z", "importee", "test")
+  e <- data.frame(age = 50:52, exposition_jours = 0, exposition_centrale = 1000, evenements = c(5L, 25L, 90L),
+                  sorties_concurrentes = 0L)
+  r <- pb(expo = e, table = t_, plage = c(50, 53))
+  tp <- r$resultat$table_positionnee
+  ce <- r$resultat$cellules
+  a <- r$avertissements
+  tous(qx = if (tp$qx[4L] > 0 && tp$qx[4L] < .Machine$double.xmin) TRUE else paste("qx", tp$qx[4L]),
+       force = if (ce$taux_positionne[4L] > 0) TRUE else paste("taux", ce$taux_positionne[4L]),
+       borne = if (identical(tp$borne_inf_asymptotique[4L], 0)) TRUE else paste("borne", tp$borne_inf_asymptotique[4L]),
+       etat = if (identical(tp$etat, c("produite", "produite", "produite", "qx_arrondi_zero"))) TRUE
+              else paste(tp$etat, collapse = " "),
+       avert = if (identical(a$code, "qx_arrondi_zero") &&
+                   grepl("valeur(s) égale(s) à 0 : « borne_inf_asymptotique ».", a$message, fixed = TRUE) &&
+                   !grepl("« qx »", a$message, fixed = TRUE))
                  TRUE else paste(a$code, collapse = " "))
 })
 verifier("C priorité de qx_arrondi_un et qx publié à 0 (n1 de l'audit) : jeu de 3 cellules (E^c = 100 ; D = 0, 1, 3) et q~ = e^-369 non exposé -> eta^ = -786,48 environ, qx = 0, borne inférieure 0, borne supérieure 1 : état qx_arrondi_un, et l'avertissement qx_arrondi_un cite aussi les colonnes égales à 0 ; aucun avertissement qx_arrondi_zero", {

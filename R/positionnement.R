@@ -339,11 +339,11 @@ PARAMETRES_ESTIMES_POSITIONNEMENT <- c(smr = 1L, brass = 2L, glm_reference = 3L)
 # (O = 0 et A = 0 refusés). qx_arrondi_zero (sous brass et glm_reference,
 # #588, #589 ; décision d'actuary-approfondi sur le constat m1 de l'audit) :
 # q~ dans ]0, 1[ et qx ou une borne asymptotique vaut 0 en double précision,
-# de valeur exacte positive inférieure à 1e-308 (brass : plogis(eta) = 0 dès
-# eta < -ln(.Machine$double.xmax), environ -709,78, par dépassement de
-# e^-eta, la force taux_positionne de la cellule pouvant rester sous-normale
-# > 0 ; glm_reference : exp(eta) = 0 dès eta < ln(2^-1075), environ
-# -745,13, par sous-dépassement, la force valant alors 0 elle aussi) ; ni
+# de valeur exacte positive inférieure à 1e-308 (brass : -expm1(-ln(1 +
+# e^eta)) = 0 dès eta < ln(2^-1075), environ -745,13, e^eta arrondi à 0 par
+# sous-dépassement ; glm_reference : exp(eta) = 0 dès le même seuil ; la
+# force valant 0 elle aussi si qx vaut 0 ; si seule une borne vaut 0, qx et
+# la force restent positifs, sous-normaux ; #593) ; ni
 # refus ni plancher ; qx_arrondi_un l'emporte sur lui (l'avertissement
 # qx_arrondi_un cite alors aussi les colonnes égales à 0).
 ETATS_TABLE_POSITIONNEE <- c("produite", "taux_table_nul", "taux_table_egal_un", "qx_arrondi_un", "qx_arrondi_zero")
@@ -409,11 +409,17 @@ CONSTANTES_POSITIONNEMENT <- data.frame(
 # e^-|eta|) (aucun débordement de exp), dmu/deta = expit(eta), calculée
 # e^eta sous eta < -709 (plogis() y rend 0 alors que la valeur exacte,
 # e^eta / (1 + e^eta), est sous-normale positive ou nulle en double ; #597,
-# P8, Q8), d2mu/deta2 = expit(eta) expit(-eta), q = expit(eta) (identité
-# exacte 1 - 1 / (1 + e^eta)), non canonique ; glm_reference (lien log,
+# P8, Q8), d2mu/deta2 = expit(eta) expit(-eta), q = -expm1(-mu) calculé
+# sur la force inverse_brass(eta) elle-même (égal à expit(eta) en
+# arithmétique exacte ; cohérence numérique avec inverse, #593, P3 :
+# q = 1 par arrondi dès eta >= 54 ln 2, environ 37,43, q = 0 dès
+# eta < ln(2^-1075), environ -745,13), non canonique ; glm_reference (lien log,
 # méthode 3, #589) : mu = e^eta, dmu/deta = d2mu/deta2 = e^eta, q =
 # -expm1(-e^eta), canonique.
 LIENS_POSITIONNEMENT <- local({
+  # Force du lien de Brass, nommée une fois (#593, P3), lue par inverse et
+  # probabilite.
+  inverse_brass <- function(eta) pmax(eta, 0) + log1p(exp(-abs(eta)))
   derivee_brass <- function(eta) {
     d <- stats::plogis(eta)
     bas <- eta < -709
@@ -421,10 +427,10 @@ LIENS_POSITIONNEMENT <- local({
     d
   }
   list(
-    brass = list(inverse = function(eta) pmax(eta, 0) + log1p(exp(-abs(eta))),
+    brass = list(inverse = inverse_brass,
                  derivee = derivee_brass,
                  derivee_seconde = function(eta) derivee_brass(eta) * stats::plogis(-eta),
-                 probabilite = function(eta) stats::plogis(eta),
+                 probabilite = function(eta) -expm1(-inverse_brass(eta)),
                  canonique = FALSE),
     glm_reference = list(inverse = function(eta) exp(eta),
                          derivee = function(eta) exp(eta),
@@ -504,8 +510,8 @@ STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
                 "q~_x, eta^_x -+ z se(eta^_x), se^2 = x' V x, x = (1, logit q~_x), V covariance asymptotique de",
                 "(alpha^_s, beta^_s), z = Phi^-1(1 - alpha/2), image par q = expit(eta), fonction croissante",
                 "(transformation exacte) ; à chaque âge séparément, sans couverture simultanée ; non gonflé par",
-                "phi^ ; ne couvre pas l'écart de forme ; plogis, approximation numérique ; vaut 1 par arrondi au-delà",
-                "de 53 ln 2 (environ 36,74), 0 en double précision en deçà de -709,78 environ, de valeur exacte",
+                "phi^ ; ne couvre pas l'écart de forme ; log1p, expm1, approximation numérique ; vaut 1 par arrondi au-delà",
+                "de 54 ln 2 (environ 37,43), 0 en double précision en deçà de -745,13 environ, de valeur exacte",
                 "positive inférieure à 1e-308 (états qx_arrondi_un, qx_arrondi_zero) ;")
   indep <- mention_independance("intervalle", etat_de = etat_de)
   l <- list(
@@ -554,8 +560,8 @@ STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
       paste("image de (alpha^_s, beta^_s) par q = expit(alpha + beta logit q~) (invariance du maximum de",
             "vraisemblance : maximum de vraisemblance de q dans le modèle de forme imposée, force mu constante",
             "sur [x, x+1)) ; estimation de q_x, erreur d'estimation décrite par les bornes asymptotiques ;", solveur,
-            "; plogis ; vaut 1 par arrondi si eta^ >= 53 ln 2, environ 36,74 (état qx_arrondi_un), 0 en double",
-            "précision si eta^ < -ln(.Machine$double.xmax), environ -709,78, de valeur exacte positive inférieure",
+            "; log1p, expm1 ; vaut 1 par arrondi si eta^ >= 54 ln 2, environ 37,43 (état qx_arrondi_un), 0 en double",
+            "précision si eta^ < ln(2^-1075), environ -745,13, de valeur exacte positive inférieure",
             "à 1e-308 (état qx_arrondi_zero)")),
     c("table_positionnee", "borne_inf_exacte", "sans objet : aucune borne exacte sous la méthode brass ; NA"),
     c("table_positionnee", "borne_sup_exacte", "sans objet : aucune borne exacte sous la méthode brass ; NA"),
@@ -1464,7 +1470,7 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                        ajustement = aj$ajustement, colinearite = co, rapport_vraisemblance = rv, table_positionnee = tp)
     }
   }
-  # Valeurs arrondies à 1 (smr : theta mu~ >= 54 ln 2 ; brass : eta^ >= 53
+  # Valeurs arrondies à 1 (smr : theta mu~ >= 54 ln 2 ; brass : eta^ >= 54
   # ln 2 ; glm_reference : e^eta^ >= 54 ln 2) : état qx_arrondi_un, si q~ <
   # 1 (q~ = 0 donne 0 ; q~ = 1, état taux_table_egal_un). Bornes exactes NA
   # sous brass et glm_reference : na.rm (identique sans NA ; avis (0'') de
@@ -1472,8 +1478,7 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
   un <- as.matrix(tp[colonnes_q]) == 1
   arrondi <- q > 0 & q < 1 & rowSums(un, na.rm = TRUE) > 0
   # Sous brass et glm_reference : valeurs égales à 0 en double précision
-  # (brass : eta < -709,78 environ ; glm_reference : eta < ln(2^-1075),
-  # environ -745,13), état qx_arrondi_zero si q~ dans ]0, 1[ et pas
+  # (brass et glm_reference : eta < ln(2^-1075), environ -745,13), état qx_arrondi_zero si q~ dans ]0, 1[ et pas
   # qx_arrondi_un.
   nul <- as.matrix(tp[colonnes_q]) == 0
   zero <- !smr_m & q > 0 & q < 1 & !arrondi & rowSums(nul, na.rm = TRUE) > 0
@@ -1535,11 +1540,13 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                                 sum(arrondi), detail)
                      else
                        formuler(paste("Positionnement (méthode brass) : %d ligne(s) de la table positionnée où une",
-                                      "valeur vaut 1 par arrondi : %s. eta >= 53 ln 2 (environ 36,74) : la survie",
-                                      "1 / (1 + e^eta), inférieure à 2^-53, est négligée devant 1 en double précision",
-                                      "(état qx_arrondi_un ; ni refus, ni plafonnement). Les valeurs égales à 0 citées sur",
-                                      "ces lignes le sont par dépassement de e^-eta (eta < -ln(.Machine$double.xmax),",
-                                      "environ -709,78) ; état qx_arrondi_zero non attribué : qx_arrondi_un l'emporte."),
+                                      "valeur vaut 1 par arrondi : %s.",
+                                      "Chaque valeur citée est calculée en un eta (eta^ pour qx, borne de l'intervalle asymptotique de eta pour",
+                                      "une borne asymptotique) au moins égal à 54 ln 2 (environ 37,43) : la survie",
+                                      "1 / (1 + e^eta) = exp(-ln(1 + e^eta)), au plus 2^-54, est négligée devant 1 en",
+                                      "double précision (état qx_arrondi_un ; ni refus, ni plafonnement). Les valeurs",
+                                      "égales à 0 citées sur ces lignes le sont par sous-dépassement (eta < ln(2^-1075),",
+                                      "environ -745,13) ; état qx_arrondi_zero non attribué : qx_arrondi_un l'emporte."),
                                 sum(arrondi), detail),
                      sum(arrondi))
   }
@@ -1555,19 +1562,24 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
     avert <- avertir(avert, "positionnement", "qx_arrondi_zero",
                      if (glm_m)
                        formuler(paste("Positionnement (méthode glm_reference) : %d ligne(s) de la table positionnée où",
-                                      "0 < q~ < 1 et une valeur vaut 0 en double précision : %s. eta < ln(2^-1075)",
-                                      "(environ -745,13) : e^eta, inférieur à la moitié du plus petit double positif, vaut",
-                                      "0 en double précision (valeur exacte positive inférieure à 1e-308) ; la force de",
-                                      "la cellule (taux_positionne) vaut alors 0 si qx vaut 0 (état qx_arrondi_zero ; ni",
-                                      "refus, ni plancher)."),
+                                      "0 < q~ < 1 et une valeur vaut 0 en double précision : %s.",
+                                      "Chaque valeur citée est calculée en un eta (eta^ pour qx, borne de l'intervalle asymptotique de eta pour",
+                                      "une borne asymptotique) inférieur à ln(2^-1075) (environ -745,13) : e^eta,",
+                                      "inférieur à la moitié du plus petit double positif, vaut 0 en double précision",
+                                      "(valeur exacte positive inférieure à 1e-308) ; quand seule une borne vaut 0, qx",
+                                      "peut rester positif, sous-normal ; la force de la cellule (taux_positionne) vaut",
+                                      "0 si qx vaut 0 (état qx_arrondi_zero ; ni refus, ni plancher)."),
                                 sum(zero), detail_zero)
                      else
                        formuler(paste("Positionnement (méthode brass) : %d ligne(s) de la table positionnée où 0 < q~ < 1",
-                                      "et une valeur vaut 0 en double précision : %s. eta < -ln(.Machine$double.xmax)",
-                                      "(environ -709,78) : expit(eta) = 1 / (1 + e^-eta), e^-eta dépassant le plus grand",
-                                      "double, vaut 0 en double précision (valeur exacte positive inférieure à 1e-308) ;",
-                                      "la force de la cellule (taux_positionne) peut",
-                                      "rester sous-normale positive (état qx_arrondi_zero ; ni refus, ni plancher)."),
+                                      "et une valeur vaut 0 en double précision : %s.",
+                                      "Chaque valeur citée est calculée en un eta (eta^ pour qx, borne de l'intervalle asymptotique de eta pour",
+                                      "une borne asymptotique) inférieur à ln(2^-1075) (environ -745,13) : e^eta,",
+                                      "inférieur à la moitié du plus petit double positif, vaut 0 en double précision, et",
+                                      "avec lui q = -expm1(-ln(1 + e^eta)) (valeur exacte positive inférieure à 1e-308) ;",
+                                      "quand seule une borne vaut 0, qx peut rester positif, sous-normal ; la force de la",
+                                      "cellule (taux_positionne) vaut 0 si qx vaut 0 (état qx_arrondi_zero ; ni refus, ni",
+                                      "plancher)."),
                                 sum(zero), detail_zero),
                      sum(zero))
   }

@@ -657,6 +657,39 @@ CHEMINS_199 <- list(
 # à R27 identiques, R28 et R29 identiques hors ces chemins). Close par la
 # régénération (R1) de B66 (Q6 (a), M1093), avec transition_597() et les
 # constantes *_597.
+# Transition #593 (B66, étape (2a) ; probabilité de Brass par
+# -expm1(-inverse_brass(eta)), P3 (a), P5, M1089, M1094), portée par
+# apres_593() dans le vecteur de statuts de R28 que déclare transition_597()
+# (une seule déclaration de vecteur entier par chemin, aligner_reference()) :
+# statuts de table_positionnee/qx (une substitution) et des deux bornes
+# asymptotiques (une chacune) sous brass (seuils 54 ln 2 et ln(2^-1075),
+# fonctions log1p, expm1). Les valeurs numériques changées (304 valeurs de
+# R28, dont 119 de la table finale, au plus 2 ulp, écart relatif au plus
+# 3,93e-16, mesurés entre deux installations sur le même hôte) restent sous
+# la tolérance de leur chemin : non déclarées, elles passent par la
+# comparaison à tolérance. Aucun verdict. Contrôle de forme : nombre
+# d'occurrences de chaque texte avant égal à celui de la référence commitée
+# à d58fb37, sinon arrêt. Close par la régénération (R1) de B66, avec
+# apres_593() et SUBST_593.
+SUBST_593 <- list(
+  list(avant = paste("; plogis ; vaut 1 par arrondi si eta^ >= 53 ln 2, environ 36,74 (\u00e9tat qx_arrondi_un), 0 en double",
+                     "pr\u00e9cision si eta^ < -ln(.Machine$double.xmax), environ -709,78, de valeur exacte"),
+       apres = paste("; log1p, expm1 ; vaut 1 par arrondi si eta^ >= 54 ln 2, environ 37,43 (\u00e9tat qx_arrondi_un), 0 en",
+                     "double pr\u00e9cision si eta^ < ln(2^-1075), environ -745,13, de valeur exacte"),
+       occurrences = 1L),
+  list(avant = paste("plogis, approximation num\u00e9rique ; vaut 1 par arrondi au-del\u00e0 de 53 ln 2 (environ 36,74), 0 en",
+                     "double pr\u00e9cision en de\u00e7\u00e0 de -709,78 environ"),
+       apres = paste("log1p, expm1, approximation num\u00e9rique ; vaut 1 par arrondi au-del\u00e0 de 54 ln 2 (environ 37,43),",
+                     "0 en double pr\u00e9cision en de\u00e7\u00e0 de -745,13 environ"),
+       occurrences = 2L))
+apres_593 <- function(statut) {
+  for (s_ in SUBST_593) {
+    if (sum(lengths(regmatches(statut, gregexpr(s_$avant, statut, fixed = TRUE)))) != s_$occurrences)
+      stop("apres_593(R28) : forme de la r\u00e9f\u00e9rence inattendue")
+    statut <- gsub(s_$avant, s_$apres, statut, fixed = TRUE)
+  }
+  statut
+}
 CHEMIN_STATUTS_597 <- "etapes/positionnement/parametres/statuts/"
 CHEMIN_AJUSTEMENT_597 <- "etapes/positionnement/resultat/ajustement/"
 SOLVEUR_AVANT_597 <- "algorithme de Fisher (scores) \u00e0 demi-pas, arr\u00eat et plafonds dans"
@@ -700,6 +733,7 @@ transition_597 <- function(id) {
   if (brass) {
     statut <- gsub(SOLVEUR_AVANT_597, SOLVEUR_APRES_597, statut, fixed = TRUE)
     statut[12:13] <- STATUTS_BRASS_597[c("iterations", "demi_pas")]
+    statut <- apres_593(statut)
   }
   vchaine <- function(ch, valeurs) list(chemin = paste0(CHEMIN_STATUTS_597, ch), nature = "valeur de chaîne",
                                         valeurs = valeurs)
