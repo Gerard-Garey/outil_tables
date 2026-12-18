@@ -1132,6 +1132,223 @@ verifier("H rapport figé : section etape_lissage sous wh_poisson (mentions liss
             grepl("etapes/lissage/resultat/table_lissee", h, fixed = TRUE)))
 })
 
+# --- J. Règle d'acceptation des pas (#591 ; B66, étape (4b)) ---------------------
+#
+# lisser_poisson() divise le pas tant que la déviance pénalisée du candidat
+# n'est pas finie ou que sa hausse relative signée sur celle de l'itéré
+# (hausse_relative(), R/outils.R) est au moins EPSILON_DEVIANCE_LISSAGE,
+# règle du socle du positionnement (M1088). Copie de lisser_poisson() au
+# corps du package, dont seuls deviance_penalisee() et iteration_pirls()
+# sont enveloppés (environnement de la copie, parent l'espace de noms) :
+# décompte des demi-pas = appels de deviance_penalisee() - 1 (départ) -
+# appels d'iteration_pirls() (aucun échec d'itération sur ces jeux) ; près
+# de la convergence (valeur vraie au-dessus de (1 - 1e-6) fois la valeur
+# rendue au précédent appel), la valeur rendue est la précédente
+# multipliée par (1 + delta) : hausse imposée, de l'ordre de l'arrondi
+# (delta = 4 epsilon machine) ou réelle (delta >= 2e-8). `regle_stricte` :
+# condition « dev_n > dev » d'avant #591 substituée dans le corps (mutation
+# témoin, aucune autre modification ; la substitution doit porter sur une
+# occurrence exactement).
+copie_lisser_poisson <- function(regle_stricte = FALSE) {
+  ns <- asNamespace("tablexp")
+  f <- ns$lisser_poisson
+  if (regle_stricte) {
+    n <- 0L
+    aller <- function(x) {
+      if (identical(x, quote(hausse_relative(dev_n, dev) >= EPSILON_DEVIANCE_LISSAGE))) { n <<- n + 1L; return(quote(dev_n > dev)) }
+      if (is.call(x)) for (i in seq_along(x)) if (!is.null(x[[i]])) x[[i]] <- aller(x[[i]])
+      x
+    }
+    body(f) <- aller(body(f))
+    if (n != 1L) stop(sprintf("copie_lisser_poisson() : %d occurrence(s) de la condition des demi-pas", n))
+  }
+  f
+}
+lp_hausse <- function(delta, z = 3, lambda = 1e3, regle_stricte = FALSE) {
+  ns <- asNamespace("tablexp")
+  n <- new.env(); n$dev <- 0L; n$it <- 0L; n$imposees <- 0L; n$derniere <- NA_real_
+  env <- new.env(parent = ns)
+  env$deviance_penalisee <- function(...) {
+    v <- ns$deviance_penalisee(...)
+    n$dev <- n$dev + 1L
+    if (!is.na(delta) && n$dev > 1L && v > (1 - 1e-6) * n$derniere) {
+      v <- n$derniere * (1 + delta)
+      n$imposees <- n$imposees + 1L
+    }
+    n$derniere <- v
+    v
+  }
+  env$iteration_pirls <- function(...) { n$it <- n$it + 1L; ns$iteration_pirls(...) }
+  f <- copie_lisser_poisson(regle_stricte)
+  environment(f) <- env
+  r <- f(D, E, lambda, z, X, ldp(N, z))
+  list(statut = r$statut, theta = r$theta, demi_pas = n$dev - 1L - n$it, imposees = n$imposees)
+}
+verifier("J #591 copie enveloppée sans hausse imposée : theta identical() à lisser_poisson() du package, aucun demi-pas (jeu plein, z = 3, lambda = 1e3) (identité exacte)", {
+  r <- lp_hausse(NA)
+  identical(r$theta, lp(D, E, 1e3, 3, X, ldp(N, 3))$theta) && r$demi_pas == 0L && r$imposees == 0L
+})
+verifier("J #591 hausse de l'ordre de l'arrondi (delta = 4 epsilon machine) et hausse sous EPSILON_DEVIANCE_LISSAGE (delta = 5e-9) imposées près de la convergence : aucun demi-pas, statut produite, z = 1 à 4, lambda = 1, 1e3, 1e6, 1e9 (valeur calculée à la main)", {
+  res <- list()
+  for (d in c(4 * .Machine$double.eps, 5e-9)) for (z in 1:4) for (l in c(1, 1e3, 1e6, 1e9)) {
+    r <- lp_hausse(d, z, l)
+    res[[length(res) + 1L]] <- if (r$imposees >= 1L && r$demi_pas == 0L && identical(r$statut, "produite")) TRUE
+      else sprintf("delta %g, z %d, lambda %g : %s, %d demi-pas, %d hausse(s) imposée(s)", d, z, l, r$statut, r$demi_pas,
+                   r$imposees)
+  }
+  tous(res)
+})
+verifier("J #591 hausse réelle (delta = 2e-8 et 1e-7, au-dessus d'EPSILON_DEVIANCE_LISSAGE) imposée près de la convergence : candidat rejeté, au moins un demi-pas, z = 1 à 4, lambda = 1, 1e3, 1e6, 1e9 (valeur calculée à la main)", {
+  res <- list()
+  for (d in c(2e-8, 1e-7)) for (z in 1:4) for (l in c(1, 1e3, 1e6, 1e9)) {
+    r <- lp_hausse(d, z, l)
+    res[[length(res) + 1L]] <- if (r$demi_pas >= 1L) TRUE else sprintf("delta %g, z %d, lambda %g : aucun demi-pas", d, z, l)
+  }
+  tous(res)
+})
+verifier("J #591 témoin de mutation : sous la condition stricte d'avant #591 (dev_n > dev), la même hausse de l'ordre de l'arrondi (delta = 4 epsilon machine) déclenche des demi-pas (jeu plein, z = 3, lambda = 1e3) (valeur calculée à la main)", {
+  r <- lp_hausse(4 * .Machine$double.eps, regle_stricte = TRUE)
+  if (r$demi_pas >= 1L) TRUE else "aucun demi-pas sous la condition stricte : la hausse imposée n'atteint pas la règle"
+})
+
+# Seuil du décrément de Newton (#591 ; constat C1 de l'audit léger de (4a)) :
+# seuil_decrement(EPSILON_DEVIANCE_LISSAGE, dev, sum(D)) =
+# EPSILON_DEVIANCE_LISSAGE (|dev| + 0,1) + epsilon machine x somme des D, aux
+# deux sites (épuisement des demi-pas, arrêt après un pas raccourci), au lieu
+# de EPSILON_DEVIANCE_LISSAGE |dev| + epsilon machine x somme des D d'avant
+# #591. Les deux seuils ne diffèrent que de EPSILON_DEVIANCE_LISSAGE x 0,1 :
+# cas construit où le décrément tombe entre eux. Copie de lisser_poisson() au
+# corps du package (ou mutant : seuil d'avant #591 substitué aux deux sites),
+# deviance_penalisee() et iteration_pirls() enveloppées : déviance pénalisée
+# rendue DEV0 = 0,05 au départ ; à chaque itération, le pas complet rendu
+# HAUT = 1 (hausse relative 0,86, rejeté), puis, selon `cas`, chaque demi-pas
+# HAUT (« epuisement » : demi-pas épuisés à la première itération, règle
+# d'épuisement) ou le premier demi-pas DEV0 (« raccourci » : pas raccourci
+# accepté, j = 1, arrêt selon arret_pirls()) ; pas de Newton de
+# iteration_pirls() remis à l'échelle pour que le décrément d'(W + P)d vaille
+# le milieu des deux seuils (EPSILON_DEVIANCE_LISSAGE (DEV0 + 0,05) + epsilon
+# machine x somme des D). Seuil de #591 : décrément au plus le seuil
+# (convergence numérique : produite, 0 itération ; arrêt : produite,
+# 1 itération) ; seuil d'avant #591 : décrément au-dessus (non_convergent ;
+# poursuite jusqu'au plafond : non_convergent).
+copie_seuil <- function(seuil_ancien) {
+  f <- asNamespace("tablexp")$lisser_poisson
+  if (seuil_ancien) {
+    n <- 0L
+    aller <- function(x) {
+      if (identical(x, quote(seuil_decrement(EPSILON_DEVIANCE_LISSAGE, dev, sum(D))))) {
+        n <<- n + 1L
+        return(quote(EPSILON_DEVIANCE_LISSAGE * abs(dev) + .Machine$double.eps * sum(D)))
+      }
+      if (is.call(x)) for (i in seq_along(x)) if (!is.null(x[[i]])) x[[i]] <- aller(x[[i]])
+      x
+    }
+    body(f) <- aller(body(f))
+    if (n != 2L) stop(sprintf("copie_seuil() : %d occurrence(s) du seuil du décrément", n))
+  }
+  f
+}
+lp_seuil <- function(cas, seuil_ancien = FALSE, z = 3, lambda = 1e3) {
+  ns <- asNamespace("tablexp")
+  DEV0 <- 0.05; HAUT <- 1
+  cible <- tablexp:::EPSILON_DEVIANCE_LISSAGE * (DEV0 + 0.05) + .Machine$double.eps * sum(D)
+  n <- new.env(); n$appel <- 0L; n$decrements <- numeric(0)
+  env <- new.env(parent = ns)
+  env$deviance_penalisee <- function(...) {
+    n$appel <- n$appel + 1L
+    if (n$appel == 1L) DEV0 else if (n$appel == 2L || identical(cas, "epuisement")) HAUT else DEV0
+  }
+  env$iteration_pirls <- function(theta, D, Ec, pond, A) {
+    n$appel <- 0L + (n$appel > 0L)  # 1 : prochain appel de deviance_penalisee() = pas complet
+    it <- ns$iteration_pirls(theta, D, Ec, pond, A)
+    pas <- it$theta - theta
+    d0 <- sum((it$racine_m * pas)^2) + lambda * ns$somme_differences_carrees(pas, z)
+    it$theta <- theta + sqrt(cible / d0) * pas
+    pas <- it$theta - theta
+    n$decrements <- c(n$decrements, sum((it$racine_m * pas)^2) + lambda * ns$somme_differences_carrees(pas, z))
+    it
+  }
+  f <- copie_seuil(seuil_ancien)
+  environment(f) <- env
+  r <- f(D, E, lambda, z, X, ldp(N, z))
+  list(statut = r$statut, iterations = r$iterations, decrement = n$decrements[1L], dev = DEV0, total = sum(D))
+}
+verifier("J #591 seuil du décrément : le corps de lisser_poisson() porte exactement deux appels seuil_decrement(EPSILON_DEVIANCE_LISSAGE, dev, sum(D)) et aucune occurrence de EPSILON_DEVIANCE_LISSAGE * abs(dev) (identité exacte)", {
+  b <- paste(deparse(body(tablexp:::lisser_poisson), width.cutoff = 500L), collapse = "\n")
+  nb <- function(s) lengths(regmatches(b, gregexpr(s, b, fixed = TRUE)))
+  tous(list(seuil_decrement = nb("seuil_decrement(EPSILON_DEVIANCE_LISSAGE, dev, sum(D))") == 2L,
+            ancien = nb("EPSILON_DEVIANCE_LISSAGE * abs(dev)") == 0L))
+})
+verifier("J #591 seuil du décrément, cas construit (déviance pénalisée 0,05, décrément au milieu des seuils d'avant et d'après #591) : décrément strictement entre EPSILON_DEVIANCE_LISSAGE |dev| + eps somme D et EPSILON_DEVIANCE_LISSAGE (|dev| + 0,1) + eps somme D ; épuisement des demi-pas : produite, 0 itération (convergence numérique) ; pas raccourci : produite, 1 itération (arrêt) (valeur calculée à la main)", {
+  e <- lp_seuil("epuisement"); r <- lp_seuil("raccourci")
+  eps <- tablexp:::EPSILON_DEVIANCE_LISSAGE
+  tous(list(entre = e$decrement > eps * e$dev + .Machine$double.eps * e$total &&
+                    e$decrement <= tablexp:::seuil_decrement(eps, e$dev, e$total),
+            epuisement = identical(e$statut, "produite") && identical(e$iterations, 0L),
+            raccourci = identical(r$statut, "produite") && identical(r$iterations, 1L)))
+})
+verifier("J #591 témoin de mutation du seuil du décrément : sous le seuil d'avant #591 (EPSILON_DEVIANCE_LISSAGE |dev| + eps somme D) substitué aux deux sites, le même cas construit ne converge pas (épuisement : non_convergent ; pas raccourci : poursuite jusqu'au plafond, non_convergent) (valeur calculée à la main)", {
+  e <- lp_seuil("epuisement", TRUE); r <- lp_seuil("raccourci", TRUE)
+  tous(list(epuisement = identical(e$statut, "non_convergent"), raccourci = identical(r$statut, "non_convergent")))
+})
+
+# Entrée de référence sous le plan de R16 (seul plan de référence, avec R17 à
+# lambda déclaré, qui appelle lisser_poisson() ; mesure de
+# tests/mesures/demi_pas_lissage_permutation.R) : nominal et deux
+# permutations déterministes des lignes (inverse, pairs puis impairs). Sous
+# la règle stricte (f54686a, même hôte, même décompte par trace()) : 43, 13
+# et 7 demi-pas, dus à des hausses de la déviance pénalisée de l'ordre de
+# l'arrondi ; sous la règle alignée : aucun. Décompte par trace() dans
+# l'espace de noms installé (lisser_poisson(), deviance_penalisee(),
+# iteration_pirls()) : demi-pas = appels de deviance_penalisee() - appels
+# de lisser_poisson() - appels d'iteration_pirls().
+REF_591 <- new.env()
+for (e_ in parse(file.path(RACINE, "tests", "reference", "outils_reference.R"), encoding = "UTF-8", keep.source = FALSE))
+  eval(e_, REF_591)
+rm(e_)
+compter_demi_pas <- function(expr) {
+  ns <- asNamespace("tablexp")
+  n <- new.env(); n$lp <- 0L; n$dev <- 0L; n$it <- 0L
+  fonctions <- c(lp = "lisser_poisson", dev = "deviance_penalisee", it = "iteration_pirls")
+  for (k in names(fonctions))
+    suppressMessages(trace(fonctions[[k]], bquote(assign(.(k), get(.(k), envir = .(n)) + 1L, envir = .(n))), where = ns,
+                           print = FALSE))
+  on.exit(for (f in fonctions) suppressMessages(untrace(f, where = ns)))
+  x <- expr
+  list(x = x, appels = n$lp, demi_pas = n$dev - n$lp - n$it)
+}
+verifier("J #591 entrée de référence sous le plan de R16, nominal et deux permutations des lignes (inverse ; pairs puis impairs) : aucun demi-pas ; les permutations déplacent lambda^ (sommes dans un autre ordre), le nombre d'appels de lisser_poisson() est au moins 2 x 31 (constat de mesure, R 4.3.3)", {
+  p <- REF_591$plans_reference()[["R16"]]
+  j <- REF_591$jeu_reference()
+  n <- nrow(j$donnees)
+  ordres <- list(nominal = seq_len(n), inverse = rev(seq_len(n)), alterne = c(seq(2L, n, 2L), seq(1L, n, 2L)))
+  r <- lapply(ordres, function(o) {
+    d <- j$donnees[o, , drop = FALSE]
+    rownames(d) <- NULL
+    compter_demi_pas(construire_table(d, j$roles, p$plan))
+  })
+  lambda <- lapply(r, function(x) x$x$etapes$lissage$resultat$segments$parametre_lissage)
+  dp <- vapply(r, `[[`, 0L, "demi_pas")
+  tous(list(demi_pas = if (all(dp == 0L)) TRUE else paste(names(dp), dp, collapse = ", "),
+            appels = all(vapply(r, `[[`, 0L, "appels") >= 62L),
+            permutation = !identical(lambda$inverse, lambda$nominal) && !identical(lambda$alterne, lambda$nominal)))
+})
+verifier("J #591 texte restitué etapes$lissage$parametres$hypothese (wh_poisson) : règle d'acceptation des pas par la hausse relative signée, écart au code de WH 2.0.0 nommé, seuil du décrément EPSILON_DEVIANCE_LISSAGE (|dev_P| + 0,1) + epsilon machine x somme des D (deux fois) ; l'ancienne règle « tant que la déviance pénalisée croît » n'est plus parmi les règles reprises de WH 2.0.0 (littéral de la spécification)", {
+  h <- XL$etapes$lissage$parametres$hypothese
+  nb <- function(s) lengths(regmatches(h, gregexpr(s, h, fixed = TRUE)))
+  tous(list(
+    hausse = nb(paste("R\u00e8gles de l'outil, non tir\u00e9es de la source : divisions du pas par deux tant que la",
+                      "d\u00e9viance p\u00e9nalis\u00e9e n'est pas finie ou que sa hausse relative sign\u00e9e",
+                      "(dev_P nouvelle - dev_P ancienne) / (|dev_P nouvelle| + 0,1) est au moins EPSILON_DEVIANCE_LISSAGE")) == 1L,
+    ecart_wh = nb(paste("\u00e9cart au code de WH 2.0.0, qui divise le pas d\u00e8s que la d\u00e9viance p\u00e9nalis\u00e9e",
+                        "cro\u00eet : une hausse de l'ordre de l'arrondi ne divise plus le pas")) == 1L,
+    seuil = nb("EPSILON_DEVIANCE_LISSAGE (|dev_P| + 0,1) + epsilon machine x somme des D") == 2L,
+    ancien_seuil = nb("EPSILON_DEVIANCE_LISSAGE |dev_P|") == 0L,
+    ancienne_regle = nb("tant que la d\u00e9viance p\u00e9nalis\u00e9e cro\u00eet ou n'est pas finie") == 0L,
+    reprises_wh = nb(paste("reprises du code de WH 2.0.0 : valeur epsilon = EPSILON_DEPART_LISSAGE et theta_0 = 0 aux",
+                           "cellules sans exposition ; r\u00e9ponse de travail z = theta aux cellules sans exposition.")) == 1L))
+})
+
 # --- I. Contre-vérification C1 et C2 (WH::WH() de WH 2.0.0, hors CI) ----------------
 #
 # Valeurs écrites par tests/contre_verification/wh_lissage_poisson.R (hors
