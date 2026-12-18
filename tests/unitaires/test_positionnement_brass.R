@@ -823,3 +823,215 @@ verifier("E reproductibilité et rejeu : deux constructions identical() hors exe
        rejeu = if (identical(sans(r$construction), sans(X)) && all(r$bilan$verdict[1:8] == "conforme")) TRUE
                else "rejeu")
 })
+
+# --- G. Refus évitables du socle (#597, P8 à P10 ; spécification d'actuary-approfondi de B66, M1091) ---
+# Natures : témoin exact (optimum confirmé par stats::optim, méthode BFGS,
+# depuis plusieurs départs : -log-vraisemblance du socle au plus le meilleur
+# minimum BFGS à 1e-10 près en relatif) ; valeur calculée à la main (motifs,
+# algorithme, rangs) ; valeurs mesurées sur l'arbre de (1c) (itérations,
+# demi-pas, état antérieur mesuré sur 00d57c3).
+nll_lien <- function(b, X, E, D, lien) {
+  m <- E * lien$inverse(drop(X %*% b))
+  -sum(ifelse(D > 0, D * log(m), 0) - m)
+}
+optimum_confirme <- function(f, X, E, D, lien, departs = list(c(0, 1), c(-5, 0.2), c(5, 3), c(0, -1))) {
+  best <- Inf
+  for (st in c(departs, list(f$coefficients + c(0.3, 0.3)))) {
+    o <- tryCatch(stats::optim(st, nll_lien, X = X, E = E, D = D, lien = lien, method = "BFGS",
+                               control = list(reltol = 1e-15, maxit = 1e4)), error = function(e) NULL)
+    if (!is.null(o) && is.finite(o$value)) best <- min(best, o$value)
+  }
+  v <- nll_lien(f$coefficients, X, E, D, lien)
+  if (is.finite(best) && v <= best + 1e-10 * abs(best)) TRUE
+  else sprintf("-l socle %.15g, meilleur BFGS %.15g", v, best)
+}
+# Jeu n4 (d4.R de la spécification) : deux cellules à D = 0 poussées vers eta
+# < -709, où le poids de Fisher vaut 0 ou NaN en double ; avant P8 (mesuré
+# sur 00d57c3) : non-convergence, motif demi_pas, sous brass et sous
+# glm_reference.
+N4 <- list(E = rep(1e4, 5), D = c(0, 0, 1, 30, 900), X = cbind(1, c(-12, -11.8, -1, -0.95, -0.9)),
+           Xg = cbind(1, c(-30, -29, -2, -1.9, -1.8)))
+verifier("G n4 (P8) sous brass : cellules à D = 0 de poids nul neutralisées -> convergence par l'algorithme de Fisher (11 itérations, 0 demi-pas ; valeurs mesurées), eta^ < -709 sur au moins une cellule, optimum confirmé par BFGS ; score fini", {
+  f <- ajuster(N4$X, N4$E, N4$D, LIEN, c(0, 1))
+  if (!isTRUE(f$convergence)) paste("motif", f$motif)
+  else tous(algorithme = if (identical(f$algorithme, "fisher") && is.null(f$motif_fisher)) TRUE else "algorithme",
+            compte = if (identical(f$iterations, 11L) && identical(f$demi_pas, 0L)) TRUE
+                     else paste("itérations", f$iterations, "demi_pas", f$demi_pas),
+            neutralise = if (min(f$eta) < -709) TRUE else paste("eta min", min(f$eta)),
+            score = if (all(is.finite(f$score)) && all(is.finite(f$covariance))) TRUE else "score",
+            optimum = optimum_confirme(f, N4$X, N4$E, N4$D, LIEN))
+})
+verifier("G n4 (P8) sous glm_reference : même mécanisme (e^eta = 0 sous -745) -> convergence par l'algorithme de Fisher, optimum confirmé par BFGS", {
+  L3 <- tablexp:::LIENS_POSITIONNEMENT$glm_reference
+  f <- ajuster(N4$Xg, N4$E, N4$D, L3, c(0, 1))
+  if (!isTRUE(f$convergence)) paste("motif", f$motif)
+  else tous(algorithme = if (identical(f$algorithme, "fisher")) TRUE else "algorithme",
+            neutralise = if (min(f$eta) < -745) TRUE else paste("eta min", min(f$eta)),
+            optimum = optimum_confirme(f, N4$Xg, N4$E, N4$D, L3))
+})
+verifier("G refus maintenu (P8) : cellule à D > 0 de force nulle en double (départ (0, 100), eta = -1200 où D = 1) -> déviance non finie, aucune neutralisation : non-convergence, motif demi_pas aux deux passages sous brass ; motif_fisher = motif sous glm_reference (un seul passage)", {
+  D <- c(1, 0, 1, 30, 900)
+  f <- ajuster(N4$X, N4$E, D, LIEN, c(0, 100))
+  g <- ajuster(N4$Xg, N4$E, D, tablexp:::LIENS_POSITIONNEMENT$glm_reference, c(0, 100))
+  tous(brass = if (identical(f$convergence, FALSE) && identical(f$motif, "demi_pas") &&
+                   identical(f$motif_fisher, "demi_pas") && is.null(f$coefficients)) TRUE
+               else paste("brass :", f$convergence, f$motif, f$motif_fisher),
+       glm = if (identical(g$convergence, FALSE) && identical(g$motif, "demi_pas") && identical(g$motif_fisher, "demi_pas"))
+               TRUE else paste("glm_reference :", g$convergence, g$motif, g$motif_fisher))
+})
+# Corpus C1 (c1.R de la spécification ; générateur repris de
+# tests/mesures/constat_refus_evitables_positionnement.R) : jeux 1 à n sous
+# la graine 42, générateur fixé ; 41 échecs de l'algorithme de Fisher sur
+# 3 000 jeux avant (1c) (mesure de la spécification, sur 28c29a7), dont
+# 1616 levé par P8 au premier passage, 39 par le second passage et 2381
+# encore refusé (mesures de (1c)).
+corpus_c1 <- function(n) tablexp:::sous_graine(42L, {
+  jeux <- vector("list", n)
+  for (s in seq_len(n)) {
+    m <- sample(c(3, 5, 10, 30, 60), 1)
+    ty <- sample(1:4, 1)
+    lq <- sort(runif(m, -10, 0))
+    E <- 10^runif(m, 0, 7)
+    qv <- switch(ty,
+                 plogis(rnorm(1, 0, 3) + rnorm(1, 1, 2) * lq),
+                 plogis(-8 + 4 * sin(lq * runif(1, 0.5, 3))),
+                 rev(plogis(lq)),
+                 plogis(lq) * runif(m, 0.01, 100))
+    qv <- pmin(pmax(qv, 1e-12), 1 - 1e-12)
+    D <- rpois(m, E * -log1p(-qv))
+    if (sum(D > 0) < 2 || length(unique(lq[D > 0])) < 2) D[c(1, m)] <- D[c(1, m)] + 1
+    jeux[[s]] <- list(lq = lq, E = E, D = D)
+  }
+  jeux
+})
+C1 <- corpus_c1(2381L)
+LIEN_FISHER <- c(LIEN[setdiff(names(LIEN), "canonique")], list(canonique = TRUE))  # premier passage seul
+# Robustesse des témoins à la plateforme (constat C1 de l'audit léger de
+# (1c)) : chaque issue et chaque compte affirmés ci-dessous tiennent sur 40
+# tirages où chaque exposition est perturbée de -2 à +2 ulp (script
+# fragile.R de l'audit, repris par la session de codage) ; les issues qui
+# n'y tiennent pas ne sont pas affirmées (jeu 234 : échec de l'algorithme
+# de Fisher dans 39 tirages sur 40 ; jeu 2381 : refus dans 39 tirages sur
+# 40 au socle, 38 sur 40 à l'étape).
+verifier("G corpus C1 (P9) : jeux 1352 (motif demi_pas) et 437 (motif plafond) de l'algorithme de Fisher seul -> levés par le second passage (newton_observee, motif_fisher restitué), optimum confirmé par BFGS (issues stables sur 40 tirages à +-2 ulp de l'exposition)", {
+  r <- list()
+  for (s in c(1352L, 437L)) {
+    j <- C1[[s]]
+    X <- cbind(1, j$lq)
+    f0 <- ajuster(X, j$E, j$D, LIEN_FISHER, c(0, 1))
+    f <- ajuster(X, j$E, j$D, LIEN, c(0, 1))
+    attendu <- if (s == 1352L) "demi_pas" else "plafond"
+    r[[paste0("jeu_", s)]] <-
+      if (!identical(f0$convergence, FALSE) || !identical(f0$motif, attendu)) paste("Fisher seul :", f0$convergence, f0$motif)
+      else if (!isTRUE(f$convergence) || !identical(f$algorithme, "newton_observee") || !identical(f$motif_fisher, attendu))
+        paste("second passage :", f$convergence, f$motif, f$algorithme)
+      else optimum_confirme(f, X, j$E, j$D, LIEN)
+  }
+  do.call(tous, r)
+})
+verifier("G corpus C1 : jeu 234 (échec de l'algorithme de Fisher sensible à l'ulp) -> convergence, optimum confirmé par BFGS, quel que soit le passage", {
+  j <- C1[[234L]]
+  X <- cbind(1, j$lq)
+  f <- ajuster(X, j$E, j$D, LIEN, c(0, 1))
+  if (!isTRUE(f$convergence)) paste("motif", f$motif) else optimum_confirme(f, X, j$E, j$D, LIEN)
+})
+verifier("G corpus C1 (P8) : jeu 1616 (3 cellules, D = 0 à la dernière) -> levé dès l'algorithme de Fisher (cellule neutralisée, eta^ < -709), optimum confirmé par BFGS (avant (1c) : motif demi_pas, mesuré sur 00d57c3)", {
+  j <- C1[[1616L]]
+  X <- cbind(1, j$lq)
+  f <- ajuster(X, j$E, j$D, LIEN, c(0, 1))
+  if (!isTRUE(f$convergence) || !identical(f$algorithme, "fisher")) paste(f$convergence, f$motif, f$algorithme)
+  else tous(neutralise = if (min(f$eta) < -709 && any(j$D == 0)) TRUE else paste("eta min", min(f$eta)),
+            optimum = optimum_confirme(f, X, j$E, j$D, LIEN))
+})
+# Jeu 2381 : refusé sur l'hôte de la mesure (motif demi_pas aux deux passages)
+# et dans le constat hors CI, mais l'issue n'est pas stable à l'ulp ; quand
+# l'algorithme de Fisher converge (1 tirage sur 40), c'est à l'optimum
+# (U' I^-1 U = 1,6e-13, -log-vraisemblance égale au minimum BFGS) : seul ce
+# qui ne dépend pas de la plateforme est affirmé.
+verifier("G corpus C1 : jeu 2381 (3 cellules, somme D = 63 098 147) -> soit non-convergence aux deux passages, motifs demi_pas (issue de l'hôte de la mesure), soit convergence à l'optimum confirmé par BFGS ; jamais une convergence hors de l'optimum", {
+  j <- C1[[2381L]]
+  X <- cbind(1, j$lq)
+  f <- ajuster(X, j$E, j$D, LIEN, c(0, 1))
+  if (identical(f$convergence, FALSE))
+    if (identical(f$motif, "demi_pas") && identical(f$motif_fisher, "demi_pas")) TRUE else paste(f$motif, f$motif_fisher)
+  else optimum_confirme(f, X, j$E, j$D, LIEN)
+})
+# Jeux du corpus portés à l'étape : âges 50 à 49 + n, q~ = expit(logit q~ du
+# jeu), sans segmentation.
+etape_c1 <- function(s) {
+  j <- C1[[s]]
+  n <- length(j$D)
+  t_ <- table_reference(data.frame(age = 50:(49 + n), sexe = "ensemble", qx = stats::plogis(j$lq)), "C1", "importee",
+                        "test")
+  e <- data.frame(age = 50:(49 + n), exposition_jours = 0, exposition_centrale = j$E, evenements = as.integer(j$D),
+                  sorties_concurrentes = 0L)
+  pb(expo = e, table = t_, plage = c(50, 49 + n))
+}
+verifier("G étape (P9, colonne algorithme) : jeu 437 du corpus -> table positionnée produite, ajustement$algorithme newton_observee (stable sur 40 tirages à +-2 ulp de l'exposition)", {
+  r <- tryCatch(etape_c1(437L), refus_tablexp = function(e) e)
+  if (inherits(r, "condition")) conditionMessage(r)
+  else if (identical(r$resultat$ajustement$algorithme, "newton_observee")) TRUE
+  else paste("algorithme", r$resultat$ajustement$algorithme)
+})
+# L'échec de l'algorithme de Fisher sur ce jeu dépend de l'ordre des lignes
+# et de l'ulp (arrondis) ; l'estimation, elle, n'en dépend pas (écart
+# relatif maximal mesuré 3,8e-10).
+verifier("G invariance sous permutation des lignes (P9) : jeu 234, 20 permutations order((k (1:5) + j) mod 7), k = 1..4, j = 0..4 -> convergence à chaque fois, mêmes estimations qu'en ordre naturel à 1e-8 près en relatif", {
+  j <- C1[[234L]]
+  X <- cbind(1, j$lq)
+  f <- ajuster(X, j$E, j$D, LIEN, c(0, 1))
+  r <- NULL
+  for (k in 1:4) for (h in 0:4) {
+    o <- order((k * (1:5) + h) %% 7)
+    g <- ajuster(X[o, ], j$E[o], j$D[o], LIEN, c(0, 1))
+    if (!isTRUE(g$convergence) || !isTRUE(proche(g$coefficients, f$coefficients, 1e-8, 0)))
+      r <- c(r, sprintf("(k %d, j %d) %s %s", k, h, g$convergence, g$motif))
+  }
+  if (is.null(r)) TRUE else paste(length(r), "permutation(s) :", paste(head(r, 5L), collapse = " ; "))
+})
+# Témoin du terme + 0,1 du seuil du décrément (Q5 d'actuary-approfondi ;
+# script q5b.R) : plan saturé (cellules 3 et 8 du jeu S, D = (2, 5)), départ
+# beta^ + (0 ; 1e-7), lien substitué lien_bruite(1,01) : déviance et
+# décrément voisins de 1,1e-12 ; nouveau seuil seuil_decrement(1e-10, dev,
+# somme D) = 1,0e-11 (+ epsilon machine somme D), ancien seuil 1e-10 |dev| +
+# epsilon machine somme D = 1,55e-15 (refus demi_pas sous l'ancienne règle,
+# mesuré par q5b.R) ; issue stable sur 40 tirages à +-2 ulp de l'exposition.
+verifier("G terme + 0,1 du seuil du décrément (Q5) : seuil_decrement(1e-10, 0, somme D) = 1e-11 + epsilon machine somme D ; plan saturé, départ beta^ + (0 ; 1e-7), lien_bruite(1,01) -> décrément entre l'ancien seuil (1e-10 |dev| + epsilon machine somme D) et le nouveau ; convergence numérique au départ, 0 itération, 30 demi-pas", {
+  i <- c(3L, 8L)
+  X <- XS[i, ]; E <- S$E[i]; D <- c(2, 5)
+  b <- ajuster(X, E, D, LIEN, c(0, 1))$coefficients + c(0, 1e-7)
+  eta <- drop(X %*% b); mu <- LIEN$inverse(eta); d1 <- LIEN$derivee(eta); m <- E * mu
+  I <- crossprod(X, (E * d1^2 / mu) * X); U <- crossprod(X, (D - m) * d1 / mu)
+  dec <- sum(U * solve(I, U))
+  dev <- 2 * sum(D * log(D / m) - (D - m))
+  ancien <- tablexp:::EPSILON_DEVIANCE_POSITIONNEMENT * abs(dev) + .Machine$double.eps * sum(D)
+  nouveau <- tablexp:::seuil_decrement(tablexp:::EPSILON_DEVIANCE_POSITIONNEMENT, dev, sum(D))
+  a <- ajuster(X, E, D, lien_bruite(1.01), b)
+  tous(seuil = if (identical(tablexp:::seuil_decrement(1e-10, 0, 7), 1e-10 * 0.1 + .Machine$double.eps * 7)) TRUE
+               else "seuil_decrement(1e-10, 0, 7)",
+       encadrement = if (dec > ancien && dec < nouveau) TRUE
+                     else sprintf("décrément %.3g, ancien seuil %.3g, nouveau %.3g", dec, ancien, nouveau),
+       convergence = if (isTRUE(a$convergence) && identical(a$coefficients, b) && identical(a$iterations, 0L) &&
+                         identical(a$demi_pas, 30L)) TRUE else paste(a$convergence, a$motif, a$iterations, a$demi_pas))
+})
+# Rang en deux temps (P10) : plan (1, z, x) de la méthode glm_reference, z =
+# -10 + 0,1 x + epsilon (x - 75)^2, x de 60 à 90 (bande de d5.R).
+rang <- tablexp:::rang_plan_positionnement
+rang_brut <- function(M) qr(M, tol = tablexp:::TOLERANCE_RANG_POSITIONNEMENT)$rank
+X_BANDE <- 60:90
+plan_bande <- function(eps, decalage = 0) cbind(1, -10 + 0.1 * X_BANDE + eps * (X_BANDE - 75)^2, X_BANDE + decalage)
+verifier("G rang (P10) invariant par translation de l'âge : bande epsilon = 1e-8 -> rang 3 pour x, x + 1000 et x - 60 (rang de qr() sur le plan brut : 2, 2 et 3, dépendant de l'origine ; valeurs mesurées) ; epsilon = 1e-7 -> 3 (brut x + 1000 : 2)", {
+  tous(deux_temps = if (identical(vapply(c(0, 1000, -60), function(d) rang(plan_bande(1e-8, d)), 0L), c(3L, 3L, 3L))) TRUE
+                    else "rang en deux temps",
+       brut = if (identical(vapply(c(0, 1000, -60), function(d) rang_brut(plan_bande(1e-8, d)), 0L), c(2L, 2L, 3L))) TRUE
+              else "le témoin ne distingue plus les deux règles",
+       eps7 = if (identical(rang(plan_bande(1e-7, 1000)), 3L) && identical(rang_brut(plan_bande(1e-7, 1000)), 2L)) TRUE
+              else "epsilon 1e-7")
+})
+verifier("G rang (P10) : z exactement affine en x (Gompertz) -> 2 ; epsilon = 1e-10 -> 2 ; colonne constante ou nulle sous brass -> 1 ; une ligne -> 1 ; invariant sous permutation des lignes", {
+  tous(gompertz = if (identical(rang(plan_bande(0)), 2L) && identical(rang(plan_bande(1e-10, 1000)), 2L)) TRUE else "affine",
+       constante = if (identical(rang(cbind(1, rep(-4.2, 5))), 1L) && identical(rang(cbind(1, rep(0, 5))), 1L)) TRUE
+                   else "colonne constante",
+       ligne = if (identical(rang(cbind(1, 0.3, 50)), 1L)) TRUE else "une ligne",
+       permutation = if (identical(rang(plan_bande(1e-8)[order((7 * seq_along(X_BANDE)) %% 31), ]), 3L)) TRUE else "permutation")
+})
