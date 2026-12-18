@@ -230,7 +230,9 @@ verifier("T1 : avertissement qx_arrondi_un (module positionnement, 1 ligne) qui 
   k <- a$code == "qx_arrondi_un"
   sum(k) == 1L && identical(a$etape[k], "positionnement") && identical(a$nombre[k], 1L) &&
     grepl("âge 52, theta^ = ", a$message[k], fixed = TRUE) && grepl("54 ln 2", a$message[k], fixed = TRUE) &&
-    !grepl("âge 50", a$message[k], fixed = TRUE)
+    !grepl("âge 50", a$message[k], fixed = TRUE) &&
+    # Sous smr, aucune phrase des zéros (#597, point 6 ; avis d'actuary-approfondi).
+    !grepl("hors de ce décompte", a$message[k], fixed = TRUE)
 })
 # T2 : invariant des états sur une table positionnée.
 invariant_etats <- function(tp) {

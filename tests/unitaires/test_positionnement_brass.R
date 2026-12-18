@@ -261,6 +261,27 @@ verifier("B règle d'acceptation (Q4) : demi-pas épuisés depuis l'optimum (lie
        refuse = if (identical(r$convergence, FALSE) && identical(r$motif, "demi_pas") && identical(r$demi_pas, 30L)) TRUE
                 else paste("refus :", r$convergence, r$motif, r$demi_pas))
 })
+# Garde de la covariance finale (#597, point 5) : lien de Brass substitué,
+# exact sauf au dernier appel de la dérivée (information finale, après la
+# convergence sur le jeu S en FS$iterations itérations), où elle est
+# multipliée par v : v = 0 donne une information nulle (chol() en échec),
+# v = Inf une information non finie. Sans la garde, chol() levait une
+# erreur (« the leading minor of order 1 (v = 0), 2 (v = Inf) is not
+# positive », valeurs mesurées sur 46e5e61).
+lien_final <- function(n_final, v) {
+  n <- 0L
+  list(inverse = LIEN$inverse, probabilite = LIEN$probabilite,
+       derivee = function(eta) { n <<- n + 1L; d <- LIEN$derivee(eta); if (n == n_final) d * v else d })
+}
+verifier("B garde de chol2inv(chol(I)) (#597, point 5) : socle appelé directement, information finale non définie positive (dérivée nulle au dernier appel) ou non finie (dérivée infinie) -> aucune erreur, non-convergence, motif demi_pas, itérations et demi-pas du jeu S", {
+  r <- lapply(c(0, Inf), function(v)
+    tryCatch(ajuster(XS, S$E, S$D, lien_final(FS$iterations + 1L, v), c(0, 1)),
+             error = function(e) paste("erreur :", conditionMessage(e))))
+  ok <- function(f) if (is.list(f) && identical(f$convergence, FALSE) && identical(f$motif, "demi_pas") &&
+                          identical(f$iterations, FS$iterations) && identical(f$demi_pas, FS$demi_pas)) TRUE
+                    else if (is.character(f)) f else paste("convergence", f$convergence, "motif", f$motif)
+  tous(nulle = ok(r[[1L]]), non_finie = ok(r[[2L]]))
+})
 # Échelle du seuil de la règle d'acceptation (n2 de l'audit) : départ
 # beta^ + (0, t), même lien substitué (k = 1,01) ; décrément de Newton
 # recalculé ici par le pas de Fisher d = I^-1 U (même pas, en arithmétique
@@ -498,7 +519,9 @@ verifier("C priorité de qx_arrondi_un et qx publié à 0 (n1 de l'audit) : jeu 
                else paste(tp$etat[4L], tp$qx[4L]),
        avert = if (identical(a$code, "qx_arrondi_un") &&
                    grepl("valeur(s) égale(s) à 1 : « borne_sup_asymptotique » ; valeur(s) égale(s) à 0 : « qx », « borne_inf_asymptotique »",
-                         a$message, fixed = TRUE)) TRUE else paste(a$code, collapse = " "))
+                         a$message, fixed = TRUE)) TRUE else paste(a$code, collapse = " "),
+       # Phrase des zéros (#597, point 6 ; avis d'actuary-approfondi).
+       phrase = if (grepl("qx_arrondi_un l'emporte", a$message, fixed = TRUE)) TRUE else "phrase des zéros absente")
 })
 verifier("C constantes restituées marquées UTF-8 (texte_moteur(), comme le lissage) : parametres$constantes égal à texte_moteur(CONSTANTES_POSITIONNEMENT), origines non ASCII de codage UTF-8", {
   k <- RS$parametres$constantes

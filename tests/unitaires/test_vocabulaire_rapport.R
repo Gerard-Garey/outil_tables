@@ -181,7 +181,10 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # fermée sous un usage best estimate (#541) ; 167 et 69 : huit entrées
     # de la méthode brass (#588), dont une au vocabulaire de la transition
     # (MENTIONS_588_VOCABULAIRE) ; 172 et 74 : cinq entrées de la méthode
-    # glm_reference (#589), dont une au vocabulaire de la transition.
+    # glm_reference (#589), dont deux dans MENTIONS_588_VOCABULAIRE : une
+    # au vocabulaire de la transition (positionnement_glm_reference), une qui
+    # cite les tables de mortalité sous tete seulement
+    # (positionnement_glm_reference_forme) ; décompte remesuré (#597, point 7).
     nombre = length(MT) == 172L && sum(!k) == 74L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))

@@ -347,7 +347,9 @@ verifier("C état qx_arrondi_un : q~ = 1 - 1e-15 à un âge non exposé de la pl
        avert = if (identical(a$code, "qx_arrondi_un") &&
                    startsWith(a$message, "Positionnement (méthode glm_reference) : 1 ligne(s) de la table positionnée où") &&
                    grepl("âge 60, eta^ = ", a$message, fixed = TRUE) && grepl("e^eta >= 54 ln 2", a$message, fixed = TRUE))
-                 TRUE else "avertissement")
+                 TRUE else "avertissement",
+       # Phrase des zéros (#597, point 6 ; avis d'actuary-approfondi).
+       phrase = if (grepl("qx_arrondi_un l'emporte", a$message, fixed = TRUE)) TRUE else "phrase des zéros absente")
 })
 verifier("C état qx_arrondi_zero : décès et expositions du jeu S multipliés par 100, q~ = 1e-300 à un âge non exposé -> eta^ < ln(2^-1075) (environ -745,13) : qx et les deux bornes asymptotiques valent 0 en double précision, état qx_arrondi_zero, force taux_positionne nulle, avertissement de même code citant eta^", {
   t_ <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = replace(qs(40:70), 21L, 1e-300)), "Z",
