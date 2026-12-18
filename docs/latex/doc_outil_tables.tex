@@ -19588,23 +19588,32 @@ passent les premières.
 {\sloppy\refl{Institut des actuaires, \emph{Méthodes de positionnement~:
 aspects méthodologiques}, note de travail II1291-12 v1.7, fichier
 \code{II1291-12\_v1.7.pdf} de la page du groupe de travail mortalité de
-l'ISFA (jeu retenu par la décision M191), §~2.3 et §~3.1, p.~3/13, et
-p.~4/13~; \url{https://www.ressources-actuarielles.net/gtmortalite},
+l'ISFA (jeu retenu par la décision M191), §~2.2, p.~2/13, §~2.3 et
+§~3.1, p.~3/13, et p.~4/13~; \url{https://www.ressources-actuarielles.net/gtmortalite},
 consulté le 07/11/2026~; SHA-256
 \code{93537ddb13bf3c989f186b3d7676976e}\allowbreak\code{8759d5b6ca106910c8ab66cd0e4e6dce}
 (\code{docs/recherche/}\allowbreak\code{2026-11-05-sources-v1.md}, §~2.1~;
 auteurs non relevés dans ce fichier). Passages lus sur l'image par
 \code{actuary-approfondi} (spécification, en-tête), relus sur l'image par
-\code{actuary} le 08/11/2026 (p.~2/13 à 4/13), non relus par la rédaction
-de ce document.}\par}
+\code{actuary} le 08/11/2026 (p.~2/13 à 4/13), puis relus sur le rendu
+des pages de la pièce versée \code{docs/sources/}\allowbreak\code{II1291-12\_v1.7.pdf}
+(même SHA-256) par la rédaction de ce document~: §~3.1, p.~3/13
+(issue~\#592), puis §~2.2, p.~2/13, §~2.3 et §~3.1, p.~3/13, et
+p.~4/13, le 18/12/2026 (issue~\#598).}\par}
 
 \medskip
 \textbf{Écart à la note II1291-12} (décisions M288, M80 et M192). La note
 pose $\tilde q_x^{\mathrm{pos}} = \mathrm{SMR} \times q_x^{\text{réf}}$,
 avec $\mathrm{SMR} = \sum D / \sum E\, q^{\text{réf}}$ sur «~la plage
-d'âges et période d'observation communes avec la référence~», $E$ étant le
-temps d'observation des individus (§~2.3 et §~3.1, p.~3/13), donc une
-exposition centrale. L'outil
+d'âges et période d'observation communes avec la référence~» (§~3.1,
+p.~3/13), le $E$ de cette somme étant celui du §~2.3 (p.~3/13), $E_{x,t}
+= \sum_i \tau_i$, $\tau_i$ «~le temps durant lequel l'individu $i$ est
+observé~». L'outil lit ce $E$ comme l'exposition centrale $E^c$~: c'est
+une \emph{lecture} du texte, non un fait de la note, la même que sous les
+méthodes~2 et~3~; la seconde lecture (exposition actuarielle, la note
+appelant $D/E$ un estimateur de la probabilité $q$, §~2.2, p.~2/13) et
+les appuis de la première sont donnés au paragraphe «~Écart à la note
+II1291-12, méthode~2~» ci-dessous. L'outil
 multiplie la \emph{force} et prend les attendus sur l'exposition
 centrale, comme l'étape \code{validation}. Deux conséquences, exactes~:
 (i)~pour $0 < \tilde q < 1$, $\tilde\mu = -\ln(1 - \tilde q) > \tilde q$,
@@ -19618,7 +19627,14 @@ Bernoulli, $1 - (1 - \tilde q)^{\theta} \le \theta \tilde q$ pour
 $\theta \ge 1$ et $\ge \theta \tilde q$ pour $0 < \theta \le 1$, l'écart
 étant d'ordre $\tilde q^2$ pour $\tilde q$ petit et croissant avec
 $\tilde q$~; la règle de la note peut enfin donner $\theta \tilde q \ge 1$,
-ce que la formule de l'outil exclut en arithmétique exacte. La note avertit
+ce que la formule de l'outil exclut en arithmétique exacte. La
+comparaison du SMR de la note à $\hat\theta$ dans~(i) suppose la lecture
+$E = E^c$~; sous la seconde lecture, le dénominateur de la note serait
+$\sum E\,\tilde q$ sur une exposition qui fait de $D/E$ un estimateur de
+$q$, l'inégalité $\sum E^c \tilde q < \sum E^c \tilde\mu$, toujours
+exacte, ne comparerait plus les deux facteurs, et l'écart entre le SMR de
+la note et $\hat\theta$ n'est ni établi ni mesuré~; (ii), qui porte sur la forme (facteur sur
+$q$ ou sur la force), ne dépend pas de la lecture. La note avertit
 elle-même que, si la mortalité de l'organisme s'éloigne trop de la
 référence, «~les probabilités de décès aux âges élevés n'auront pas de
 sens~» (p.~4/13), et que la table construite «~ne sera valide que sur la
@@ -20131,10 +20147,29 @@ rapport figé). Motifs~:
     l'exposition centrale $E^c$~: c'est une \emph{lecture} du texte, non
     un écart. Une seconde lecture est possible~: la note appelant $D/E$ un
     estimateur de la probabilité $q$, son $E$ serait une exposition
-    actuarielle. La note II1291-11 v1.4, à laquelle elle renvoie, n'est pas
-    versée~; seul son §~2.5 (fermeture) a été lu
-    (section~\ref{sec:fermeture-denuit-goderniaux}), et rien de ce qu'elle
-    dit de l'exposition n'est lu.
+    actuarielle. La note II1291-11 v1.4, à laquelle la note II1291-12
+    renvoie pour la référence de place et pour «~les aspects techniques
+    des méthodologies proposées~» (§~1 et §~2.1, p.~2/13), est citée par
+    lien avec son empreinte (adresse et SHA-256 complet à la
+    bibliographie, section~\ref{sec:references}). Elle \emph{appuie} la
+    lecture $E = E^c$ sans trancher le texte de II1291-12~: son §~2.1
+    (p.~2/37) dit de l'exposition au risque $E_{x,t}$ qu'elle «~mesure le
+    temps durant lequel les individus sont exposés au risque de décès~»
+    et qu'«~il s'agit de la durée totale vécue par ces individus durant la
+    période d'observation~»~; son §~2.5 écrit, sous l'hypothèse de forces
+    constantes par morceaux, la log-vraisemblance $\ell(\varphi_x) = -E_x
+    \varphi_x + D_x \log \varphi_x$ (p.~6/37), dont le maximum
+    $\hat\varphi_x = D_x/E_x$ «~coïncide avec le taux central de mortalité
+    $\hat m_x$~» et qui est proportionnelle à celle du modèle $D_x \sim$
+    Poisson$(E_x \varphi_x)$ (p.~7/37)~; son annexe~A.4 (p.~29/37) écrit
+    la déviance de Poisson et le SMR, $\sum D_{x,t} / \sum E_{x,t}\,
+    \hat\varphi_x(t)$, sur la force $\varphi$. Ces passages fixent le $E$
+    de II1291-11, non celui de II1291-12, dont le §~2.2 appelle $D/E$
+    «~l'estimateur de Hoem~» de la probabilité $\hat q_x(t)$
+    (p.~2/13)~: la seconde lecture reste possible. Passages lus sur le
+    rendu des pages du fichier retéléchargé le 18/12/2026 depuis
+    l'adresse de la bibliographie (7\,258\,203~octets, SHA-256
+    identique~; issue~\#598).
   \item \emph{Sous la lecture $E = E^c$, argument exact}~: sous le modèle
     de Poisson, $E[D_x / E^c_x] = \mu_x$, et non $q_x$~; le critère pris à
     la lettre compare donc un taux central à une probabilité. L'écart
@@ -42444,7 +42479,7 @@ E2.16 & marge, étape déclarée du plan (\code{marge}), refusée sous une trans
 E2.17 & comparaison de deux tables~: étape \code{comparaison} (issue~\#524)~: $q_x$, espérances de vie et facteurs de rente purs, viagers et temporaires, aux cellules déclarées par domaine (\code{tarif}, \code{provisions}), par la fonction unique du moteur, en convention~R1~; état de l'ordre des $q_x$ le long de chaque génération (règle~R-a), condition suffisante~; conjonction~; décalages d'âge de TH~00-02 sous la seule nature \code{autre\_cas\_de\_vie}~; table unique 2024 au seul domaine des tarifs~; mentions du rapport figé~; aucun verdict~; fermeture déclarée d'une table de comparaison (tables du moment, Denuit-Goderniaux, Kannisto~K1 ou procédure de type Coale-Kisker), lecture fermée restituée en complément de la lecture imprimée, comme hypothèse de l'utilisateur, jamais à sa place (issue~\#529) & \ref{sec:comparaison}, \ref{sec:comparaison-r1}, \ref{sec:fermeture-sensibilite}, \ref{sec:rapport-fige} \\
 E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts et par le positionnement (constat hors CI) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications} \\
 E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:table-unique} \\
-E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; quatre extraits DILA de la base LEGI versés le 10/12/2026 (L111-7 du Code des assurances, loi n\textsuperscript{o}~2023-973, art.~35, A223-8 du code de la mutualité et A932-3-11 du code de la sécurité sociale~; M883~; \code{docs/sources/README.md}, section «~Extraits DILA~»)~; textes cités non versés~: règlement ANC 2015-11, art.~142-4, arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4 et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:rapport-fige} \\
+E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; quatre extraits DILA de la base LEGI versés le 10/12/2026 (L111-7 du Code des assurances, loi n\textsuperscript{o}~2023-973, art.~35, A223-8 du code de la mutualité et A932-3-11 du code de la sécurité sociale~; M883~; \code{docs/sources/README.md}, section «~Extraits DILA~»)~; textes cités non versés~: règlement ANC 2015-11, art.~142-4, arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4, citée aussi pour la lecture de l'exposition du positionnement, \#598, et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:positionnement}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:rapport-fige} \\
 E2.26 & tables de référence embarquées, avec leur provenance (en partie~: catalogue déclaré, contenu lu à l'installation et table construite à l'appel~; fichier de provenance à deux identités, SHA-256 du fichier transcrit et empreinte de table, et contre-vérification rejouée par un contrôle de la CI~; table refusée par le moteur gardée au catalogue~; nom d'une table embarquée réservé~; TD~88-90 et TV~88-90 transcrites du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, de modalité \code{ensemble}, avec leur acte d'homologation, leurs porteurs par régime et leur statut, et leur contre-vérification~; TH~00-02 (\code{H}, lignes 111 et~112 imprimées sans valeur, non transcrites) et TF~00-02 (\code{F}) transcrites du fac-similé du JO n\textsuperscript{o}~301 du 29/12/2015 (annexe à l'article A132-18), avec leur acte d'homologation, leurs porteurs (et, pour les comptes sociaux, leur usage) par régime et leur statut, et leur contre-vérification, TF~00-02 telle qu'imprimée, ses trois valeurs fautives (âges 11, 23 et~62) signalées avec celles du BO Santé 2007-1, seconde source citée sans correction, et refusée par le moteur (état \code{refusee})~; décalages d'âge de TH et TF~00-02 embarqués en objet propre (\code{decalages\_age}, format~3, empreinte \code{tablexp decalages 1}, accesseur \code{decalages\_embarques()}), avec leur provenance et leur contre-vérification, leur application aux $q_x$ (A132-19) décidée mais non mise en œuvre~; TGF05 (\code{F}) et TGH05 (\code{H}), tables de génération au format~2, transcrites du même fac-similé, avec leur acte d'homologation (arrêté du 1\textsuperscript{er}~août 2006), leurs porteurs par régime et leur statut, leur comparaison à l'acte (JO de 2006) et leur seconde source (BO Santé 2007-1, annexe~II), les anomalies A1 et A2 de TGF05 traitées selon M466~; table unique 2024 (\code{ensemble}), table de génération au format~2, prescrite et non homologuée, transcrite du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024 (annexe à l'article A132-18-1) par deux transcriptions aveugles identiques, avec ses porteurs par régime et leur statut (lectures L1 et L2, M486), contrôlée par son identité avec TGH05 et TGF05 en lieu de seconde source (0~écart sur 12\,826 cellules, A2 confirmée) et par la couche texte~; entrée d'une table transcrite en $l_x$, convertie en $q_x$, et refus de toute table de référence aux $l_x$ non décroissants, en citant les paires d'âges consécutifs, sans correction~; $l_x$ nuls terminaux admis, le premier clôturant le groupe~; table de génération (colonne \code{generation}, exclusive d'\code{annee}), lue par aucune étape de cette version, et format~2 du fichier de table, grille âge $\times$ génération telle qu'imprimée, cellule sans valeur «~-~») & \ref{sec:table-reference}, \ref{sec:tables-reference-recues}, \ref{sec:scripts-controle} \\
 E2.27 & deux sorties (probabilités de transition discrètes, intensité constante par morceaux de pas annuel), table finale \code{x\$table} présente si et seulement si le plan contient une étape productrice, table finale non fermée, zone fermée marquée dans la table, la fiche (par son plan) et le rapport figé~; étape \code{fermeture} déclarée, refus, restitutions et observations en zone fermée~; cohérence des taux sur toute la table finale (sur les tables finales par sexe sous la voie~A de la table unique, la table unique étant évaluée à part~; (3)~(f))~; intensité analytique sous Kannisto~; sensibilité des espérances de vie et des facteurs de rente à la fermeture (part de la zone fermée, variantes d'âge de fin de table et de méthode, variante non tronquée sous Kannisto~; (3)~(g))~; jugement d'une fermeture paramétrique sur jeu simulé contre la loi vraie, dans \code{tests/} seulement ((4))~; sous la voie~A de la table unique, table finale à clés sans le sexe, zone fermée par table finale par sexe, états de la combinaison ((2), amendée) (en partie~: sous la procédure de type Coale-Kisker, biais de forme établi par le test T78, mais aucune sortie consignée du constat hors CI de l'erreur d'estimation) & \ref{sec:fermeture}, \ref{sec:fermeture-etape}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-observations}, \ref{sec:fermeture-sensibilite}, \ref{sec:table-finale}, \ref{sec:table-unique}, \ref{sec:fermeture-verifications}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
 E3.1 & document LaTeX unique, une partie par module, charte d'\code{outil\_USP}, tableaux de fonctions & ensemble du document \\
@@ -42586,7 +42621,13 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     \code{docs/recherche/}\allowbreak\code{2026-11-05-sources-v1.md}),
     §~2.5, p.~9/37, et note~2 de la même page (passages relus le
     02/12/2026 sur le texte extrait du même PDF)~; référence de place
-    (décision M80)~; section~\ref{sec:fermeture-denuit-goderniaux}.
+    (décision M80)~; section~\ref{sec:fermeture-denuit-goderniaux}~;
+    §~2.1, p.~2/37, §~2.5, p.~6/37 et~7/37, et annexe~A.4, p.~29/37
+    (passages lus sur le rendu des pages du fichier retéléchargé le
+    18/12/2026, SHA-256 identique), cités pour la lecture de
+    l'exposition de la note II1291-12 (paragraphe «~Écart à la note
+    II1291-12, méthode~2~», section~\ref{sec:positionnement}~;
+    issue~\#598).
     Elle décrit la fermeture d'après M.~Denuit, A.\,C.~Goderniaux,
     \emph{Closing and projecting life tables using log-linear models},
     \emph{Bulletin of the Swiss Association of Actuaries}, (1), 2005,
