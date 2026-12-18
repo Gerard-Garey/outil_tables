@@ -423,13 +423,13 @@ verifier("D aucun décès -> positionnement_sans_deces, message propre à glm_re
        message2 = if (!is.null(r2) && startsWith(conditionMessage(r2), "Positionnement (méthode glm_reference)") &&
                       grepl("sexe = « H » (A = 0)", conditionMessage(r2), fixed = TRUE)) TRUE else "message")
 })
-verifier("D non-convergence (socle substitué dans une copie de calculer_positionnement() et de ajuster_glm_reference(), motifs plafond et demi_pas) -> positionnement_non_convergence, message « (méthode glm_reference) », segments et motifs cités, details$motif par segment", {
+verifier("D non-convergence (socle substitué dans une copie de calculer_positionnement() et de ajuster_glm_reference(), motifs plafond et demi_pas) -> positionnement_non_convergence, message « (méthode glm_reference) », segments et motifs cités, details$motif et details$motif_fisher (égaux, lien canonique : un seul passage ; #597, P9) par segment, aucun second passage cité", {
   env <- new.env(parent = asNamespace("tablexp"))
   motifs <- c("plafond", "demi_pas")
   k <- 0L
   env$ajuster_poisson_lien <- function(...) {
     k <<- k + 1L
-    list(convergence = FALSE, motif = motifs[k], iterations = 100L, demi_pas = 0L)
+    list(convergence = FALSE, motif = motifs[k], iterations = 100L, demi_pas = 0L, motif_fisher = motifs[k])
   }
   f <- tablexp:::calculer_positionnement
   a <- tablexp:::ajuster_glm_reference
@@ -441,8 +441,11 @@ verifier("D non-convergence (socle substitué dans une copie de calculer_positio
   ok <- controle(r, "positionnement", "positionnement_non_convergence")
   if (!isTRUE(ok)) ok
   else if (!identical(r$details$motif, c("plafond", "demi_pas")) ||
+           !identical(r$details$motif_fisher, c("plafond", "demi_pas")) ||
            !startsWith(conditionMessage(r), "Positionnement (méthode glm_reference) : 2 segment(s)") ||
-           !grepl("motif(s) « plafond », « demi_pas »", conditionMessage(r), fixed = TRUE)) conditionMessage(r)
+           !grepl("motif(s) « plafond », « demi_pas ». Aucune", conditionMessage(r), fixed = TRUE) ||
+           !grepl("information finale non définie positive", conditionMessage(r), fixed = TRUE) ||
+           grepl("second passage", conditionMessage(r), fixed = TRUE)) conditionMessage(r)
   else TRUE
 })
 

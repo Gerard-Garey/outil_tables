@@ -36,6 +36,11 @@
 #  - niveau_admis() : prédicat du domaine du niveau de confiance (0 < niveau
 #    <= 1 - .Machine$double.eps), écrit une seule fois pour les six sites de
 #    cinq modules (#449, M739) ;
+#  - hausse_relative() et seuil_decrement() : règle d'acceptation des pas des
+#    algorithmes itératifs à demi-pas (hausse relative signée d'une déviance,
+#    seuil du décrément de Newton), comparaisons numériques sans contenu
+#    métier, écrites une seule fois (#597, P1 ; avis de forme (0'') de B66,
+#    H5, Q5) ;
 #  - valeurs_entieres_double() : forme des paramètres à valeur entière en
 #    double (déplacée depuis le module positionnement, ADR 0017, point 10.1 ;
 #    corps inchangé) ;
@@ -161,6 +166,25 @@ date_unique <- function(x) forme_exacte(x, c("double", "integer"), "class") &&
 # constante de plateforme, sans contenu métier. Rend TRUE ou FALSE, jamais NA.
 niveau_admis <- function(niveau) forme_exacte(niveau, "double") && length(niveau) == 1L &&
   is.finite(niveau) && niveau > 0 && niveau <= 1 - .Machine$double.eps
+
+# Règle d'acceptation des pas commune aux algorithmes itératifs à demi-pas
+# (#597, P1 ; avis de forme (0'') de B66, H5, Q5 ; décision du mainteneur
+# du 18/12/2026, M1087). Comparaisons numériques sans contenu métier ; le
+# seuil epsilon est propre à chaque solveur et passé par l'appelant.
+# hausse_relative() : hausse relative signée (nouvelle - ancienne) /
+# (|nouvelle| + 0,1) d'une déviance (forme du critère d'arrêt de
+# glm.control, stats) ; un pas dont la déviance n'est pas finie ou dont la
+# hausse relative est au moins epsilon est divisé par deux ; sa valeur
+# absolue est la variation relative du critère d'arrêt.
+hausse_relative <- function(nouvelle, ancienne) (nouvelle - ancienne) / (abs(nouvelle) + 0.1)
+
+# seuil_decrement() : seuil du décrément de Newton d' H d d'un pas complet
+# (règle d'épuisement des demi-pas et arrêt après un pas raccourci),
+# epsilon (|deviance| + 0,1) + .Machine$double.eps total, total étant la
+# somme des événements (diminution de la déviance non résoluble en double
+# précision : convergence numérique).
+seuil_decrement <- function(epsilon, deviance, total)
+  epsilon * (abs(deviance) + 0.1) + .Machine$double.eps * total
 
 # Entier unique de type double, fini, à valeur entière (paramètres à valeur
 # entière, M246, M257 : un integer est refusé sous le motif du paramètre).

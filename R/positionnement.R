@@ -24,8 +24,12 @@
 #  - controler_parametres_positionnement() : paramètres de l'étape ; appelée
 #    par valider_plan() seule (#82) ;
 #  - ajuster_poisson_lien() : socle d'ajustement de Poisson à lien donné
-#    (#588 ; avis de forme (0'') de B65, G1, G4), adapters de lien
-#    LIENS_POSITIONNEMENT, constantes du solveur ;
+#    (#588 ; avis de forme (0'') de B65, G1, G4), second passage de
+#    Newton-Raphson sur l'information observée sous un lien non canonique
+#    (#597, P9), adapters de lien LIENS_POSITIONNEMENT,
+#    constantes du solveur ;
+#  - rang_plan_positionnement() : rang de la matrice du plan, colonnes
+#    centrées et normées (identifiabilité et existence ; #597, P10) ;
 #  - ajuster_glm_reference(), plan_glm_reference(), depart_glm_reference() :
 #    ajustement de la méthode 3 sur le socle (plan centré et réduit,
 #    coefficients ramenés à la paramétrisation de la note), plan aux
@@ -397,18 +401,37 @@ CONSTANTES_POSITIONNEMENT <- data.frame(
   stringsAsFactors = FALSE)
 
 # Adapters de lien du socle (G1, F2) : inverse (force mu de eta), derivee
-# (dmu/deta), probabilite (q = 1 - exp(-mu) de eta, forme exacte propre au
-# lien). brass : mu = ln(1 + e^eta), forme stable max(eta, 0) + ln(1 +
-# e^-|eta|) (aucun débordement de exp), dmu/deta = expit(eta), q = expit(eta)
-# (identité exacte 1 - 1 / (1 + e^eta)) ; glm_reference (lien log, méthode
-# 3, #589) : mu = e^eta, dmu/deta = e^eta, q = -expm1(-e^eta).
-LIENS_POSITIONNEMENT <- list(
-  brass = list(inverse = function(eta) pmax(eta, 0) + log1p(exp(-abs(eta))),
-               derivee = function(eta) stats::plogis(eta),
-               probabilite = function(eta) stats::plogis(eta)),
-  glm_reference = list(inverse = function(eta) exp(eta),
-                       derivee = function(eta) exp(eta),
-                       probabilite = function(eta) -expm1(-exp(eta))))
+# (dmu/deta), derivee_seconde (d2mu/deta2), probabilite (q = 1 - exp(-mu) de
+# eta, forme exacte propre au lien), canonique (lien canonique de la loi de
+# Poisson : information observée et attendue égales ; sinon, second passage
+# de Newton-Raphson sur l'information observée, ajuster_poisson_lien() ;
+# #597, P9). brass : mu = ln(1 + e^eta), forme stable max(eta, 0) + ln(1 +
+# e^-|eta|) (aucun débordement de exp), dmu/deta = expit(eta), calculée
+# e^eta sous eta < -709 (plogis() y rend 0 alors que la valeur exacte,
+# e^eta / (1 + e^eta), est sous-normale positive ou nulle en double ; #597,
+# P8, Q8), d2mu/deta2 = expit(eta) expit(-eta), q = expit(eta) (identité
+# exacte 1 - 1 / (1 + e^eta)), non canonique ; glm_reference (lien log,
+# méthode 3, #589) : mu = e^eta, dmu/deta = d2mu/deta2 = e^eta, q =
+# -expm1(-e^eta), canonique.
+LIENS_POSITIONNEMENT <- local({
+  derivee_brass <- function(eta) {
+    d <- stats::plogis(eta)
+    bas <- eta < -709
+    d[bas] <- exp(eta[bas])
+    d
+  }
+  list(
+    brass = list(inverse = function(eta) pmax(eta, 0) + log1p(exp(-abs(eta))),
+                 derivee = derivee_brass,
+                 derivee_seconde = function(eta) derivee_brass(eta) * stats::plogis(-eta),
+                 probabilite = function(eta) stats::plogis(eta),
+                 canonique = FALSE),
+    glm_reference = list(inverse = function(eta) exp(eta),
+                         derivee = function(eta) exp(eta),
+                         derivee_seconde = function(eta) exp(eta),
+                         probabilite = function(eta) -expm1(-exp(eta)),
+                         canonique = TRUE))
+})
 
 # Statuts (E2.20) des grandeurs de resultat$smr et resultat$table_positionnee
 # (spécification, § 5), une ligne par (table, grandeur), dans l'ordre des
@@ -467,7 +490,10 @@ STATUTS_POSITIONNEMENT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
 STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   modele <- paste("modèle D_c ~ Poisson(E^c_c mu_c) indépendants sur les cellules retenues C+_s du segment, mu_c =",
                   "ln(1 + exp(alpha_s + beta_s logit q~_c))")
-  solveur <- paste("algorithme de Fisher (scores) à demi-pas, arrêt et plafonds dans",
+  solveur <- paste("algorithme de Fisher (scores) à demi-pas, puis, s'il échoue, second passage depuis le même",
+                   "départ par l'algorithme de Newton-Raphson sur l'information observée (repli sur le pas de Fisher",
+                   "là où le pas de Newton-Raphson n'est pas défini : information observée non finie ou non définie",
+                   "positive, ou pas non fini ; colonne algorithme de ajustement), arrêt et plafonds dans",
                    "etapes/positionnement/parametres/constantes, approximation numérique")
   asym <- paste("asymptotique (attendus -> infini) : inverse de l'information de Fisher attendue X'WX, W = E^c",
                 "(dmu/deta)^2 / mu, évaluée en l'estimation (lien non canonique : information attendue, non",
@@ -514,8 +540,15 @@ STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     c("ajustement", "dispersion",
       paste("descriptif : phi^ = X2 / (n_s - 2), restituée sans gonfler les erreurs types ni les bornes ; NA si",
             "n_s = 2 (état dispersion_non_definie)")),
-    c("ajustement", "iterations", "descriptif : nombre d'itérations de l'algorithme de Fisher"),
-    c("ajustement", "demi_pas", "descriptif : nombre total de divisions du pas par deux"),
+    c("ajustement", "iterations",
+      "descriptif : nombre d'itérations du passage qui a convergé (colonne algorithme)"),
+    c("ajustement", "demi_pas", "descriptif : nombre total de divisions du pas par deux du passage qui a convergé"),
+    c("ajustement", "algorithme",
+      paste("descriptif : passage qui a convergé, fisher (algorithme de Fisher) ou newton_observee (second passage,",
+            "algorithme de Newton-Raphson sur l'information observée, après un échec de l'algorithme de Fisher) ;",
+            "erreurs types et covariance tirées de l'information de Fisher attendue dans les deux cas ; dépend des",
+            "arrondis (ordre des sommes, plateforme) quand l'algorithme de Fisher est à la limite de l'échec ;",
+            "l'estimation n'en dépend qu'à la précision de convergence près")),
     c("table_positionnee", "qx_reference", "recopie de q~, valeur de la table de référence à l'âge x"),
     c("table_positionnee", "qx",
       paste("image de (alpha^_s, beta^_s) par q = expit(alpha + beta logit q~) (invariance du maximum de",
@@ -603,6 +636,9 @@ STATUTS_POSITIONNEMENT_GLM_REFERENCE_PAR_ETAT_DE <- jeux_par_etat_de(function(et
             "n_s = 3 (état dispersion_non_definie)")),
     c("ajustement", "iterations", "descriptif : nombre d'itérations de l'algorithme de Fisher"),
     c("ajustement", "demi_pas", "descriptif : nombre total de divisions du pas par deux"),
+    c("ajustement", "algorithme",
+      paste("descriptif : fisher (algorithme de Fisher ; lien canonique : information observée et attendue",
+            "égales, aucun second passage)")),
     c("colinearite", "conditionnement",
       paste("descriptif, sans seuil ni verdict : rapport de la plus grande à la plus petite valeur singulière de",
             "la matrice W^1/2 X, X = (1, z, x) sur C+_s, W = m^ (poids de Fisher en l'estimation), chaque colonne",
@@ -683,68 +719,103 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
 # B65, G1, G4 ; F2) : maximum de vraisemblance de beta dans le modèle D_i ~
 # Poisson(E_i mu_i) indépendants, mu_i = lien$inverse(eta_i), eta = X beta.
 #   X : matrice du plan (double, n x p, n >= p) ; exposition : E_i > 0 ;
-#   evenements : D_i entiers >= 0 ; lien : élément de LIENS_POSITIONNEMENT ;
-#   depart : beta de départ (longueur p).
+#   evenements : D_i entiers >= 0 ; lien : élément de LIENS_POSITIONNEMENT
+#   (inverse, derivee, canonique ; derivee_seconde sous un lien non
+#   canonique) ; depart : beta de départ (longueur p).
 # Algorithme de Fisher (scores), sous forme de moindres carrés pondérés
 # itérés : W = E (dmu/deta)^2 / mu, réponse de travail z = eta + (D / E -
 # mu) / (dmu/deta), pas beta' = coefficients QR de (sqrt(W) X, sqrt(W) z)
 # (qr() à TOLERANCE_RANG_POSITIONNEMENT, puis qr.coef() : calcul de
 # qr.solve()) ; déviance dev = 2 somme [D ln(D / m) - (D - m)], m = E mu
-# (terme D ln(D / m) nul si D = 0). Demi-pas : tant que la déviance du pas
-# n'est pas finie ou croît d'au moins EPSILON_DEVIANCE_POSITIONNEMENT en
-# relatif (même mesure que le critère d'arrêt, signée : (dev_n - dev) /
-# (|dev_n| + 0,1)), le pas est divisé par deux, au plus
+# (terme D ln(D / m) nul si D = 0). Cellules neutralisées (#597, P8 ;
+# spécification d'actuary-approfondi de B66, témoin n4) : une cellule à D =
+# 0 dont le poids W, en double, est nul ou non défini (dmu/deta nulle ou
+# sous-normale au carré, mu nulle : eta très négatif) reçoit le poids 0, la
+# réponse de travail eta et un score nul, dans chaque itération,
+# l'information et le score finaux (limites exactes de ses termes quand
+# eta tend vers -infini) ; une cellule à D > 0 n'est jamais neutralisée.
+# Demi-pas : tant que la déviance du pas n'est pas finie ou que sa hausse
+# relative signée, hausse_relative() (R/outils.R ; (dev_n - dev) / (|dev_n|
+# + 0,1), même mesure que le critère d'arrêt), est au moins
+# EPSILON_DEVIANCE_POSITIONNEMENT, le pas est divisé par deux, au plus
 # DEMI_PAS_MAX_POSITIONNEMENT fois (P0 de B65, décision du mainteneur du
-# 17/12/2026 ; spécification d'actuary-approfondi). Tout pas accepté a une
-# hausse relative < EPSILON ; un pas complet arrête l'algorithme dès que sa
-# variation est < EPSILON ; un pas raccourci ne l'arrête que si, en plus,
-# le décrément de Newton du pas complet depuis l'itéré passe le seuil de la
-# règle d'épuisement ci-dessous, sinon l'algorithme poursuit (règle du
-# lissage wh_poisson, arret_pirls(), R/lissage.R ; #249, point 2 ; ADR 0017,
-# point 9.5 ; #588, règle R2a d'actuary-approfondi). Une hausse d'arrondi
-# de la déviance près de l'optimum ne coupe donc plus le pas
-# (stats::glm.fit, lui, ne coupe jamais sur une hausse) ; limite : ce bruit
-# peut dépasser le seuil sur de très grandes bases, selon le jeu (constat
-# de mesure d'actuary-approfondi sur un jeu de 60 cellules, rapporté : vers
-# somme D ~ 1e9 par segment ; non reproduit par audit sur 20 cellules
-# jusqu'à somme D ~ 2e9 ; #597, point 9) ; constat de mesure, non garantie
-# générale (témoin T2 de tests/unitaires/test_positionnement_brass.R, bloc
-# B, et grandes bases mesurées hors dépôt par actuary-approfondi ;
-# plateforme de ces mesures, non consignée dans les commits, rapportée par
-# la réserve d'actuary-approfondi sur 118c906 (#597, point 10) : R 4.3.3,
-# hôte de la session, hors plateforme de référence) : les coupes dues à ce
-# bruit près de l'optimum s'y sont terminées en convergence, le décrément de
-# Newton y étant voisin de l'excès de déviance, très inférieur au seuil ;
-# la règle d'épuisement s'applique sinon. À l'épuisement des demi-pas (règle de l'outil,
-# celle du lissage wh_poisson ; avis d'actuary-approfondi, Q4), arrêt au
-# dernier itéré, pas refusé, si le décrément de Newton delta = d' I d (d
-# pas de Fisher complet depuis le dernier itéré, I = X' W X au dernier
-# itéré) est fini et au plus EPSILON_DEVIANCE_POSITIONNEMENT |dev| +
-# .Machine$double.eps somme D (diminution non résoluble : convergence
-# numérique), sinon non-convergence, motif demi_pas. Le motif demi_pas
-# couvre aussi un pas non défini (rang de sqrt(W) X inférieur à p, poids ou
-# réponse de travail non finis), une déviance de départ non finie et une
-# information finale non finie ou non définie positive (chol() en échec ;
-# garde défensive, #597, point 5). Arrêt : |dev - dev_prec| / (|dev| +
-# 0,1) < EPSILON_DEVIANCE_POSITIONNEMENT après une itération, et, si le pas
-# de l'itération a été raccourci, décrément de Newton du pas complet depuis
+# 17/12/2026 ; règle commune au lissage wh_poisson, #597, P1, M1087).
+# Tout pas accepté a une hausse relative < EPSILON ; un pas complet arrête
+# l'algorithme dès que sa variation est < EPSILON ; un pas raccourci ne
+# l'arrête que si, en plus, le décrément de Newton du pas complet depuis
+# l'itéré passe le seuil de la règle d'épuisement ci-dessous, sinon
+# l'algorithme poursuit (règle du lissage wh_poisson, arret_pirls(),
+# R/lissage.R ; #249, point 2 ; ADR 0017, point 9.5 ; #588, règle R2a
+# d'actuary-approfondi). Une hausse d'arrondi de la déviance près de
+# l'optimum ne coupe donc plus le pas (stats::glm.fit, lui, ne coupe jamais
+# sur une hausse) ; limite : ce bruit peut dépasser le seuil sur de très
+# grandes bases, selon le jeu (constat de mesure d'actuary-approfondi sur un
+# jeu de 60 cellules, rapporté : vers somme D ~ 1e9 par segment ; non
+# reproduit par audit sur 20 cellules jusqu'à somme D ~ 2e9 ; #597, point
+# 9) ; constat de mesure, non garantie générale (témoin T2 de
+# tests/unitaires/test_positionnement_brass.R, bloc B, et grandes bases
+# mesurées hors dépôt par actuary-approfondi ; plateforme de ces mesures,
+# non consignée dans les commits, rapportée par la réserve
+# d'actuary-approfondi sur 118c906 (#597, point 10) : R 4.3.3, hôte de la
+# session, hors plateforme de référence) : les coupes dues à ce bruit près
+# de l'optimum s'y sont terminées en convergence, le décrément de Newton y
+# étant voisin de l'excès de déviance, très inférieur au seuil ; la règle
+# d'épuisement s'applique sinon. À l'épuisement des demi-pas (règle de
+# l'outil, celle du lissage wh_poisson ; avis d'actuary-approfondi, Q4),
+# arrêt au dernier itéré, pas refusé, si le décrément de Newton delta = d' H
+# d (d pas complet depuis le dernier itéré, H matrice qui l'a donné au
+# dernier itéré : I = X' W X, ou J ci-dessous) est fini et au plus
+# seuil_decrement() (R/outils.R), EPSILON_DEVIANCE_POSITIONNEMENT (|dev| +
+# 0,1) + .Machine$double.eps somme D (diminution non résoluble :
+# convergence numérique ; #597, P1), sinon non-convergence, motif demi_pas.
+# Le motif demi_pas couvre aussi un pas non défini (rang de sqrt(W) X
+# inférieur à p, poids ou réponse de travail non finis hors des cellules
+# neutralisées), une déviance de départ non finie et une information finale
+# non finie ou non définie positive (chol() en échec ; garde défensive,
+# #597, point 5). Arrêt : |dev - dev_prec| / (|dev| + 0,1) <
+# EPSILON_DEVIANCE_POSITIONNEMENT après une itération, et, si le pas de
+# l'itération a été raccourci, décrément de Newton du pas complet depuis
 # l'itéré précédent fini et au plus le seuil d'épuisement ; plafond
-# ITERATIONS_MAX_POSITIONNEMENT itérations, motif plafond. À la
-# convergence : information de Fisher attendue I = X' W X en beta^,
-# covariance asymptotique chol2inv(chol(I)), score X' (D - m) (dmu/deta) /
-# mu, log-vraisemblance somme de ln dpois(D, m) (constante comprise),
-# déviance, X2 de Pearson somme (D - m)^2 / m. Aucun refus : l'appelant
-# refuse (positionnement_non_convergence). Rend list(convergence (logique),
-# motif (NA, plafond ou demi_pas), iterations, demi_pas (nombre total de
-# divisions du pas), et, à la convergence, coefficients, eta, mu, attendus
-# (m), information, covariance, score, log_vraisemblance, deviance,
-# khi2_pearson).
+# ITERATIONS_MAX_POSITIONNEMENT itérations, motif plafond.
+# Second passage (#597, P9 ; avis de forme (0'') de B66, H2, Q4 ; précédent
+# K2, ADR 0020) : sous un lien non canonique (lien$canonique FALSE, brass),
+# si l'algorithme de Fisher échoue (plafond ou demi_pas), l'ajustement est
+# repris depuis le même départ par l'algorithme de Newton-Raphson sur
+# l'information observée J = X' diag(D (dmu/deta)^2 / mu^2 - (D / mu - E)
+# d2mu/deta2) X (score X' (D - E mu) (dmu/deta) / mu ; cellules neutralisées
+# : termes nuls), pas beta + J^-1 score par chol() ; à chaque itération où
+# J n'est pas définie positive (chol() en échec) ou n'est pas finie, ou dont
+# le pas n'est pas fini, le pas de Fisher est employé (repli). Mêmes
+# constantes, mêmes demi-pas, même arrêt, mêmes motifs d'échec, à une
+# condition près : l'arrêt (critère d'arrêt ou règle d'épuisement) n'est
+# admis qu'à une itération dont le pas est un pas de Newton-Raphson (J
+# définie positive à l'itéré ; précédent K2) ; après un pas de repli,
+# l'algorithme poursuit, ou échoue (motif demi_pas) à l'épuisement des
+# demi-pas (sans cette condition, sur le jeu pathologique à 14 âges, D =
+# 1e7 pour E^c = 1,61, des pas de Fisher de repli à variation relative sous
+# le seuil s'arrêtaient loin de l'optimum, sqrt(U' I^-1 U) = 19,8 ; mesure
+# de la session de codage de (1c), 18/12/2026, avant l'écriture D (d1 /
+# mu)^2 de J qui supprime ces replis sur ce jeu). Sous un
+# lien canonique (glm_reference), J = I : aucun second passage. À la
+# convergence (quel que soit le passage) : information de Fisher attendue I
+# = X' W X en beta^, covariance asymptotique chol2inv(chol(I)), score X' (D
+# - m) (dmu/deta) / mu, log-vraisemblance somme de ln dpois(D, m) (constante
+# comprise), déviance, X2 de Pearson somme (D - m)^2 / m. Aucun refus :
+# l'appelant refuse (positionnement_non_convergence). Rend list(convergence
+# (logique), motif (NA, plafond ou demi_pas ; en cas d'échec, celui du
+# dernier passage), iterations, demi_pas (nombre total de divisions du pas)
+# du passage rendu, et, dès que l'algorithme de Fisher a échoué,
+# motif_fisher (son motif ; égal à motif sans second passage) ; à la
+# convergence, algorithme (fisher ou newton_observee), coefficients, eta,
+# mu, attendus (m), information, covariance, score, log_vraisemblance,
+# deviance, khi2_pearson).
 ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
   if (!is.matrix(X) || !is.double(X) || nrow(X) != length(exposition) || length(evenements) != nrow(X) ||
       length(depart) != ncol(X) || nrow(X) < ncol(X) || !all(is.finite(X)) || !all(exposition > 0) ||
       !all(is.finite(exposition)) || !all(is.finite(evenements)) || any(evenements < 0) ||
       any(evenements != round(evenements)) || !all(is.finite(depart)) ||
-      !is.list(lien) || !all(c("inverse", "derivee") %in% names(lien)))
+      !is.list(lien) || !all(c("inverse", "derivee", "canonique") %in% names(lien)) ||
+      !(isTRUE(lien$canonique) || (isFALSE(lien$canonique) && is.function(lien$derivee_seconde))))
     stop("ajuster_poisson_lien() : entrées hors du domaine du socle (erreur de programmation).", call. = FALSE)
   E <- as.numeric(exposition)
   D <- as.numeric(evenements)
@@ -754,81 +825,154 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
     t_[D == 0] <- 0
     2 * sum(t_ - (D - m))
   }
-  hausse <- function(dev_n, dev) (dev_n - dev) / (abs(dev_n) + 0.1)
-  variation <- function(dev_n, dev) abs(hausse(dev_n, dev))
   echec <- function(motif, k, j) list(convergence = FALSE, motif = motif, iterations = k, demi_pas = j)
-  # Décrément de Newton du pas complet, information à l'itéré beta ; seuil
-  # de la règle d'épuisement (aussi celui de l'arrêt après un pas raccourci).
-  decrement_de <- function(complet, beta, w) {
+  # Décrément de Newton du pas complet, matrice H à l'itéré beta ; seuil de
+  # la règle d'épuisement (aussi celui de l'arrêt après un pas raccourci).
+  decrement_de <- function(complet, beta, H) {
     d_ <- complet - beta
-    sum(d_ * drop(crossprod(X, w * X) %*% d_))
+    sum(d_ * drop(H %*% d_))
   }
-  seuil_de <- function(dev) EPSILON_DEVIANCE_POSITIONNEMENT * abs(dev) + .Machine$double.eps * sum(D)
-  beta <- as.numeric(depart)
-  eta <- drop(X %*% beta)
-  mu <- lien$inverse(eta)
-  dev <- deviance_de(E * mu)
-  k <- 0L
-  demi <- 0L
-  if (!is.finite(dev)) return(echec("demi_pas", k, demi))
-  repeat {
-    if (k >= ITERATIONS_MAX_POSITIONNEMENT) return(echec("plafond", k, demi))
+  seuil_de <- function(dev) seuil_decrement(EPSILON_DEVIANCE_POSITIONNEMENT, dev, sum(D))
+  # Dérivée, poids de Fisher et cellules neutralisées (D = 0, poids nul ou
+  # non défini) au point eta.
+  poids_de <- function(eta, mu) {
     d1 <- lien$derivee(eta)
     w <- E * d1^2 / mu
-    z <- eta + (D / E - mu) / d1
-    rw <- sqrt(w)
-    if (!all(is.finite(rw)) || !all(is.finite(z))) return(echec("demi_pas", k, demi))
-    q <- qr(rw * X, tol = TOLERANCE_RANG_POSITIONNEMENT)
-    if (q$rank < p) return(echec("demi_pas", k, demi))
-    nouveau <- as.numeric(qr.coef(q, rw * z))
-    complet <- nouveau
-    dev_n <- deviance_de(E * lien$inverse(drop(X %*% nouveau)))
-    j <- 0L
-    numerique <- FALSE
-    while (!is.finite(dev_n) || hausse(dev_n, dev) >= EPSILON_DEVIANCE_POSITIONNEMENT) {
-      if (j >= DEMI_PAS_MAX_POSITIONNEMENT) {
-        # Décrément de Newton du pas complet, information au dernier itéré.
-        decrement <- decrement_de(complet, beta, w)
-        if (is.finite(decrement) && decrement <= seuil_de(dev)) {
-          numerique <- TRUE
-          break
-        }
-        return(echec("demi_pas", k, demi + j))
-      }
-      nouveau <- (beta + nouveau) / 2
-      dev_n <- deviance_de(E * lien$inverse(drop(X %*% nouveau)))
-      j <- j + 1L
-    }
-    demi <- demi + j
-    # Convergence numérique : arrêt au dernier itéré (pas refusé).
-    if (numerique) break
-    k <- k + 1L
-    # Après un pas raccourci, l'arrêt demande aussi un décrément de Newton du
-    # pas complet (depuis l'itéré précédent) sous le seuil d'épuisement.
-    arret <- variation(dev_n, dev) < EPSILON_DEVIANCE_POSITIONNEMENT &&
-      (j == 0L || {
-        dd <- decrement_de(complet, beta, w)
-        is.finite(dd) && dd <= seuil_de(dev)
-      })
-    beta <- nouveau
+    nul <- (w == 0 | is.nan(w)) & D == 0
+    w[nul] <- 0
+    list(d1 = d1, w = w, nul = nul)
+  }
+  # Un passage depuis depart : algorithme de Fisher (newton FALSE) ou de
+  # Newton-Raphson sur l'information observée, repli sur le pas de Fisher
+  # (newton TRUE).
+  passe <- function(newton) {
+    beta <- as.numeric(depart)
     eta <- drop(X %*% beta)
     mu <- lien$inverse(eta)
-    dev <- dev_n
-    if (arret) break
+    dev <- deviance_de(E * mu)
+    k <- 0L
+    demi <- 0L
+    if (!is.finite(dev)) return(echec("demi_pas", k, demi))
+    repeat {
+      if (k >= ITERATIONS_MAX_POSITIONNEMENT) return(echec("plafond", k, demi))
+      pw <- poids_de(eta, mu)
+      d1 <- pw$d1
+      w <- pw$w
+      z <- eta + (D / E - mu) / d1
+      z[pw$nul] <- eta[pw$nul]
+      rw <- sqrt(w)
+      if (!all(is.finite(rw)) || !all(is.finite(z))) return(echec("demi_pas", k, demi))
+      complet <- NULL
+      # Pas de Newton-Raphson (J définie positive) : seul admis à l'arrêt du
+      # second passage (précédent K2, ajuster_kannisto_k2(), R/fermeture.R).
+      pas_newton <- FALSE
+      if (newton) {
+        # D (d1 / mu)^2 et non D d1^2 / mu^2 : fini quand d1 et mu sont
+        # tous deux sous-normaux ou nuls à D > 0 (eta très négatif ; d1^2 et
+        # mu^2 nuls donneraient 0 / 0 ; avis d'actuary-approfondi sur Q1 de
+        # l'audit de (1c), témoin à 14 âges). Le poids de Fisher w garde sa
+        # forme (références inchangées au bit près).
+        jo <- D * (d1 / mu)^2 - (D / mu - E) * lien$derivee_seconde(eta)
+        jo[pw$nul] <- 0
+        u <- (D - E * mu) * d1 / mu
+        u[pw$nul] <- 0
+        H <- crossprod(X, jo * X)
+        R <- if (all(is.finite(H)) && all(is.finite(u))) tryCatch(chol(H), error = function(e) NULL)
+        if (!is.null(R)) {
+          pas <- backsolve(R, forwardsolve(t(R), drop(crossprod(X, u))))
+          if (all(is.finite(pas))) {
+            complet <- beta + pas
+            pas_newton <- TRUE
+          }
+        }
+      }
+      if (is.null(complet)) {
+        q <- qr(rw * X, tol = TOLERANCE_RANG_POSITIONNEMENT)
+        if (q$rank < p) return(echec("demi_pas", k, demi))
+        complet <- as.numeric(qr.coef(q, rw * z))
+        H <- crossprod(X, w * X)
+      }
+      nouveau <- complet
+      dev_n <- deviance_de(E * lien$inverse(drop(X %*% nouveau)))
+      j <- 0L
+      numerique <- FALSE
+      while (!is.finite(dev_n) || hausse_relative(dev_n, dev) >= EPSILON_DEVIANCE_POSITIONNEMENT) {
+        if (j >= DEMI_PAS_MAX_POSITIONNEMENT) {
+          # Décrément de Newton du pas complet, matrice H au dernier itéré.
+          decrement <- decrement_de(complet, beta, H)
+          if ((!newton || pas_newton) && is.finite(decrement) && decrement <= seuil_de(dev)) {
+            numerique <- TRUE
+            break
+          }
+          return(echec("demi_pas", k, demi + j))
+        }
+        nouveau <- (beta + nouveau) / 2
+        dev_n <- deviance_de(E * lien$inverse(drop(X %*% nouveau)))
+        j <- j + 1L
+      }
+      demi <- demi + j
+      # Convergence numérique : arrêt au dernier itéré (pas refusé).
+      if (numerique) break
+      k <- k + 1L
+      # Après un pas raccourci, l'arrêt demande aussi un décrément de Newton
+      # du pas complet (depuis l'itéré précédent) sous le seuil d'épuisement.
+      arret <- (!newton || pas_newton) && abs(hausse_relative(dev_n, dev)) < EPSILON_DEVIANCE_POSITIONNEMENT &&
+        (j == 0L || {
+          dd <- decrement_de(complet, beta, H)
+          is.finite(dd) && dd <= seuil_de(dev)
+        })
+      beta <- nouveau
+      eta <- drop(X %*% beta)
+      mu <- lien$inverse(eta)
+      dev <- dev_n
+      if (arret) break
+    }
+    m <- E * mu
+    pw <- poids_de(eta, mu)
+    info <- crossprod(X, pw$w * X)
+    # Garde défensive (#597, point 5) : information finale non finie ou non
+    # définie positive (chol() en échec), non atteinte par le moteur (rang
+    # contrôlé à chaque itération), atteinte par le socle appelé directement.
+    facteur <- if (all(is.finite(info))) tryCatch(chol(info), error = function(e) NULL)
+    if (is.null(facteur)) return(echec("demi_pas", k, demi))
+    sc <- (D - m) * pw$d1 / mu
+    sc[pw$nul] <- 0
+    list(convergence = TRUE, motif = NA_character_, iterations = k, demi_pas = demi,
+         algorithme = if (newton) "newton_observee" else "fisher", coefficients = beta, eta = eta, mu = mu,
+         attendus = m, information = info, covariance = chol2inv(facteur), score = drop(crossprod(X, sc)),
+         log_vraisemblance = sum(stats::dpois(D, m, log = TRUE)), deviance = dev,
+         khi2_pearson = sum((D - m)^2 / m))
   }
-  m <- E * mu
-  d1 <- lien$derivee(eta)
-  w <- E * d1^2 / mu
-  info <- crossprod(X, w * X)
-  # Garde défensive (#597, point 5) : information finale non finie ou non
-  # définie positive (chol() en échec), non atteinte par le moteur (rang
-  # contrôlé à chaque itération), atteinte par le socle appelé directement.
-  facteur <- if (all(is.finite(info))) tryCatch(chol(info), error = function(e) NULL)
-  if (is.null(facteur)) return(echec("demi_pas", k, demi))
-  list(convergence = TRUE, motif = NA_character_, iterations = k, demi_pas = demi, coefficients = beta, eta = eta,
-       mu = mu, attendus = m, information = info, covariance = chol2inv(facteur),
-       score = drop(crossprod(X, (D - m) * d1 / mu)),
-       log_vraisemblance = sum(stats::dpois(D, m, log = TRUE)), deviance = dev, khi2_pearson = sum((D - m)^2 / m))
+  f <- passe(FALSE)
+  if (isTRUE(f$convergence)) return(f)
+  if (isTRUE(lien$canonique)) return(c(f, list(motif_fisher = f$motif)))
+  c(passe(TRUE), list(motif_fisher = f$motif))
+}
+
+# Rang de la matrice du plan M (n x p, première colonne : constante 1) des
+# méthodes brass et glm_reference (#597, P10 ; spécification
+# d'actuary-approfondi de B66 ; avis de forme (0'') de B66, H4), en deux
+# temps : (i) une colonne hors constante est nulle si la norme euclidienne
+# de la colonne centrée (moyenne sur les n lignes) est au plus
+# TOLERANCE_RANG_POSITIONNEMENT fois sa norme brute (colonne constante,
+# donc colinéaire à la constante, aux arrondis près) ; (ii) qr() à
+# TOLERANCE_RANG_POSITIONNEMENT sur la constante et les colonnes centrées et
+# normées (colonnes nulles mises à 0). Rang invariant par changement
+# d'échelle de chaque colonne (unité de ln mu~) ; invariance par translation
+# (origine de l'âge) tant que la norme centrée de chaque colonne dépasse
+# TOLERANCE_RANG_POSITIONNEMENT fois sa norme brute (âges 60 à 90 : rang 3
+# mesuré jusqu'à un décalage de 1e6, 2 à 1e8), alors que le rang de M brute
+# dépend de l'origine dès les translations usuelles.
+# Rend un integer ; 0 si n = 0.
+rang_plan_positionnement <- function(M) {
+  if (!nrow(M)) return(0L)
+  B <- M[, -1L, drop = FALSE]
+  C <- sweep(B, 2L, colMeans(B))
+  norme_c <- sqrt(colSums(C^2))
+  nulle <- norme_c <= TOLERANCE_RANG_POSITIONNEMENT * sqrt(colSums(B^2))
+  C[, nulle] <- 0
+  C <- sweep(C, 2L, ifelse(nulle, 1, norme_c), "/")
+  qr(cbind(1, C), tol = TOLERANCE_RANG_POSITIONNEMENT)$rank
 }
 
 # Départ du solveur sous brass (G4) : (alpha, beta) = (0, 1), la référence
@@ -895,7 +1039,8 @@ plan_glm_reference <- function(z, x, f)
 # distincts, dans l'ordre de la matrice), ajustement (clés,
 # cellules_retenues, observes (integer), attendus, log_vraisemblance,
 # deviance, khi2_pearson, ddl (integer, n_s - p), dispersion (X2 / ddl, NA si
-# ddl = 0), iterations, demi_pas, etat (produite ou dispersion_non_definie))).
+# ddl = 0), iterations, demi_pas, algorithme (fisher ou newton_observee ;
+# #597, P9), etat (produite ou dispersion_non_definie))).
 tables_ajustement <- function(fits, segs, noms, retenues, O) {
   n_seg <- length(fits)
   p <- length(noms)
@@ -926,6 +1071,7 @@ tables_ajustement <- function(fits, segs, noms, retenues, O) {
   aj$dispersion <- ifelse(aj$ddl > 0L, aj$khi2_pearson / pmax(aj$ddl, 1L), NA_real_)
   aj$iterations <- vapply(fits, `[[`, 0L, "iterations", USE.NAMES = FALSE)
   aj$demi_pas <- vapply(fits, `[[`, 0L, "demi_pas", USE.NAMES = FALSE)
+  aj$algorithme <- vapply(fits, `[[`, "", "algorithme", USE.NAMES = FALSE)
   aj$etat <- ifelse(aj$ddl > 0L, "produite", "dispersion_non_definie")
   list(coefficients = co, covariance = cv, ajustement = aj)
 }
@@ -954,11 +1100,14 @@ tables_ajustement <- function(fits, segs, noms, retenues, O) {
 # mortalité nulle ; sous brass et glm_reference, maximum de vraisemblance
 # inexistant) (M289, Q2) ; sous brass et glm_reference seulement,
 # positionnement_non_identifiable (rang QR de la matrice du plan, (1, logit
-# q~) sous brass, (1, ln mu~, x) sous glm_reference, sur C+_s inférieur à p
-# = parametres_estimes, à TOLERANCE_RANG_POSITIONNEMENT),
+# q~) sous brass, (1, ln mu~, x) sous glm_reference, sur C+_s, colonnes
+# centrées et normées (rang_plan_positionnement()), inférieur à p =
+# parametres_estimes),
 # positionnement_existence_non_etablie (même rang sur les cellules de C+_s
 # à D > 0), positionnement_non_convergence (ajuster_poisson_lien() ;
-# details$motif, plafond ou demi_pas, un par segment cité) ; chacun citant
+# details$motif, plafond ou demi_pas, un par segment cité, celui du second
+# passage sous brass ; details$motif_fisher, celui de l'algorithme de
+# Fisher, égal à details$motif sous glm_reference ; #597, P9) ; chacun citant
 # tous les segments en défaut. Rend list(parametres, resultat, diagnostics,
 # avertissements) ; resultat : (cellules, smr, table_positionnee) sous smr,
 # (cellules, coefficients, covariance, ajustement, table_positionnee) sous
@@ -1148,19 +1297,21 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
     # Méthodes brass (#588) et glm_reference (#589) : rang de la matrice du
     # plan, (1, logit q~) sous brass, (1, z, x), z = ln mu~, x âge, sous
     # glm_reference, sur C+_s (identifiabilité), puis sur les cellules de
-    # C+_s à D > 0 (existence, condition suffisante), qr() à
-    # TOLERANCE_RANG_POSITIONNEMENT, rang exigé p = parametres_estimes.
+    # C+_s à D > 0 (existence, condition suffisante), colonnes centrées et
+    # normées (rang_plan_positionnement() ; #597, P10), rang exigé p =
+    # parametres_estimes.
     lien <- LIENS_POSITIONNEMENT[[methode]]
     p_ <- PARAMETRES_ESTIMES_POSITIONNEMENT[[methode]]
     lc <- if (glm_m) log(at$taux_table) else stats::qlogis(cel$qx_table)
     plan <- if (glm_m) function(i) cbind(1, lc[i], as.numeric(cel$age[i])) else function(i) cbind(1, lc[i])
-    rang <- function(i) if (length(i)) qr(plan(i), tol = TOLERANCE_RANG_POSITIONNEMENT)$rank else 0L
+    rang <- function(i) if (length(i)) rang_plan_positionnement(plan(i)) else 0L
     non_id <- which(vapply(par_segment, rang, 0L, USE.NAMES = FALSE) < p_)
     if (length(non_id))
       refuser("positionnement", "positionnement_non_identifiable",
               if (glm_m)
                 formuler(paste("Positionnement (méthode glm_reference) : %d segment(s) où la matrice du plan (1, ln",
-                               "mu~, x) des cellules retenues de la plage d'âges %d à %d est de rang inférieur à 3",
+                               "mu~, x) des cellules retenues de la plage d'âges %d à %d est de rang (colonnes centrées et normées)",
+                               "inférieur à 3",
                                "(moins de trois âges, ou ln mu~ fonction affine de l'âge sur ces cellules, comme sous",
                                "une loi de Gompertz ; table de clé « %s ») : %s. beta0, beta1 et beta2 ne sont pas",
                                "identifiables : le positionnement est refusé."),
@@ -1168,7 +1319,8 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                          citer(table_reference), segments_cites(non_id))
               else
                 formuler(paste("Positionnement (méthode brass) : %d segment(s) où la matrice du plan (1, logit q~) des",
-                               "cellules retenues de la plage d'âges %d à %d est de rang inférieur à 2 (q~ constant sur",
+                               "cellules retenues de la plage d'âges %d à %d est de rang (colonnes centrées et normées)",
+                               "inférieur à 2 (q~ constant sur",
                                "ces cellules, table de clé « %s ») : %s. alpha et beta ne sont pas identifiables : le",
                                "positionnement est refusé."),
                          length(non_id), as.integer(plage_ages[1L]), as.integer(plage_ages[2L]),
@@ -1181,14 +1333,14 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
               if (glm_m)
                 formuler(paste("Positionnement (méthode glm_reference) : %d segment(s) où la matrice du plan (1, ln",
                                "mu~, x) des cellules retenues à %s observé de la plage d'âges %d à %d est de rang",
-                               "inférieur à 3 (table de clé « %s ») : %s. L'existence du maximum de vraisemblance de",
+                               "(colonnes centrées et normées) inférieur à 3 (table de clé « %s ») : %s. L'existence du maximum de vraisemblance de",
                                "(beta0, beta1, beta2) n'est pas établie : le positionnement est refusé."),
                          length(non_ex), mot_transition("singulier", etat_de), as.integer(plage_ages[1L]),
                          as.integer(plage_ages[2L]), citer(table_reference), segments_cites(non_ex))
               else
                 formuler(paste("Positionnement (méthode brass) : %d segment(s) où les cellules retenues à %s observé",
                                "de la plage d'âges %d à %d ne portent pas deux valeurs distinctes de q~ (matrice du plan",
-                               "(1, logit q~) de rang inférieur à 2, table de clé « %s ») : %s. L'existence du maximum",
+                               "(1, logit q~) de rang (colonnes centrées et normées) inférieur à 2, table de clé « %s ») : %s. L'existence du maximum",
                                "de vraisemblance de (alpha, beta) n'est pas établie : le positionnement est refusé."),
                          length(non_ex), mot_transition("singulier", etat_de), as.integer(plage_ages[1L]),
                          as.integer(plage_ages[2L]), citer(table_reference), segments_cites(non_ex)),
@@ -1206,16 +1358,31 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
     non_conv <- which(!vapply(fits, `[[`, NA, "convergence"))
     if (length(non_conv)) {
       motifs <- vapply(fits[non_conv], `[[`, "", "motif")
+      motifs_fisher <- vapply(fits[non_conv], `[[`, "", "motif_fisher")
+      # Motifs (#597, P9) : plafond ; demi_pas, qui couvre aussi un pas non
+      # défini et une information finale non définie positive.
       refuser("positionnement", "positionnement_non_convergence",
-              formuler(paste("Positionnement (méthode %s) : %d segment(s) où l'algorithme de Fisher n'a pas convergé",
-                             "sur la plage d'âges %d à %d (motif plafond : ITERATIONS_MAX_POSITIONNEMENT itérations",
-                             "atteintes ; motif demi_pas : DEMI_PAS_MAX_POSITIONNEMENT divisions du pas par deux sans",
-                             "décroissance de la déviance, ou pas non défini) : %s ; motif(s) %s. Aucune table",
-                             "positionnée n'est produite."),
-                       if (glm_m) "glm_reference" else "brass", length(non_conv), as.integer(plage_ages[1L]),
-                       as.integer(plage_ages[2L]), segments_cites(non_conv), liste_guillemets(motifs)),
+              if (glm_m)
+                formuler(paste("Positionnement (méthode glm_reference) : %d segment(s) où l'algorithme de Fisher n'a",
+                               "pas convergé sur la plage d'âges %d à %d (motif plafond : ITERATIONS_MAX_POSITIONNEMENT",
+                               "itérations atteintes ; motif demi_pas : DEMI_PAS_MAX_POSITIONNEMENT divisions du pas",
+                               "par deux sans décroissance de la déviance, pas non défini, ou information finale non",
+                               "définie positive) : %s ; motif(s) %s. Aucune table positionnée n'est produite."),
+                         length(non_conv), as.integer(plage_ages[1L]), as.integer(plage_ages[2L]),
+                         segments_cites(non_conv), liste_guillemets(motifs))
+              else
+                formuler(paste("Positionnement (méthode brass) : %d segment(s) où ni l'algorithme de Fisher, ni, en",
+                               "second passage depuis le même départ, l'algorithme de Newton-Raphson sur l'information",
+                               "observée n'ont convergé sur la plage d'âges %d à %d (motif plafond :",
+                               "ITERATIONS_MAX_POSITIONNEMENT itérations atteintes ; motif demi_pas :",
+                               "DEMI_PAS_MAX_POSITIONNEMENT divisions du pas par deux sans décroissance de la",
+                               "déviance, pas non défini, ou information finale non définie positive) : %s ; motif(s)",
+                               "%s du second passage ; motif(s) %s de l'algorithme de Fisher. Aucune table",
+                               "positionnée n'est produite."),
+                         length(non_conv), as.integer(plage_ages[1L]), as.integer(plage_ages[2L]),
+                         segments_cites(non_conv), liste_guillemets(motifs), liste_guillemets(motifs_fisher)),
               list(cle = table_reference, plage_ages = plage_ages, segments = segs[non_conv, , drop = FALSE],
-                   attendus = A[non_conv], motif = unname(motifs)))
+                   attendus = A[non_conv], motif = unname(motifs), motif_fisher = unname(motifs_fisher)))
     }
     aj <- tables_ajustement(fits, segs, if (glm_m) c("beta0", "beta1", "beta2") else c("alpha", "beta"),
                             lengths(par_segment, use.names = FALSE), O)

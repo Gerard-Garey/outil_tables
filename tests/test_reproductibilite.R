@@ -640,7 +640,79 @@ CHEMINS_199 <- list(
 # TEXTE_557, REGLE_557, MARGE_557, F0_557 à U1_557, CHEMIN_557 et FORMES_557
 # retirées. sans_apres_marge() garde la normalisation des statuts F1 et U1
 # (#557), lue dans le moteur : les invariants R25 / R18 et R26 / R21 restent.
-TRANSITIONS_EN_COURS <- list()
+# Transition #597 (B66, étape (1c) ; second passage de Newton-Raphson sur
+# l'information observée, P9, Q4 (a), M1091 ; avis de forme (0'') de B66,
+# H2) : colonne algorithme de resultat/ajustement, insérée après demi_pas,
+# et sa ligne de statut (descriptif), insérée après celle de demi_pas
+# (position 14), sous brass (R28) et glm_reference (R29) ; sous brass
+# seulement, texte du solveur amendé dans les statuts de
+# coefficients/estimation et de table_positionnee/qx, et statuts de
+# ajustement/iterations et ajustement/demi_pas réécrits (passage qui a
+# convergé). Ajout de la colonne etapes/positionnement/resultat/ajustement/
+# algorithme (character, un élément par segment, 2). Contrôle de forme :
+# grandeurs des statuts et colonnes d'ajustement de la référence égales aux
+# formes attendues (mesurées sur les références commitées à 00d57c3), sinon
+# arrêt. Aucune valeur numérique, aucune table finale, aucun verdict
+# (tableau avant / après de (1c), deux installations sur le même hôte : R1
+# à R27 identiques, R28 et R29 identiques hors ces chemins). Close par la
+# régénération (R1) de B66 (Q6 (a), M1093), avec transition_597() et les
+# constantes *_597.
+CHEMIN_STATUTS_597 <- "etapes/positionnement/parametres/statuts/"
+CHEMIN_AJUSTEMENT_597 <- "etapes/positionnement/resultat/ajustement/"
+SOLVEUR_AVANT_597 <- "algorithme de Fisher (scores) \u00e0 demi-pas, arr\u00eat et plafonds dans"
+SOLVEUR_APRES_597 <- paste(
+  "algorithme de Fisher (scores) \u00e0 demi-pas, puis, s'il \u00e9choue, second passage depuis le m\u00eame",
+  "d\u00e9part par l'algorithme de Newton-Raphson sur l'information observ\u00e9e (repli sur le pas de Fisher",
+  "l\u00e0 o\u00f9 le pas de Newton-Raphson n'est pas d\u00e9fini : information observ\u00e9e non finie ou non d\u00e9finie",
+  "positive, ou pas non fini ; colonne algorithme de ajustement), arr\u00eat et plafonds dans")
+STATUTS_BRASS_597 <- c(
+  iterations = "descriptif : nombre d'it\u00e9rations du passage qui a converg\u00e9 (colonne algorithme)",
+  demi_pas = "descriptif : nombre total de divisions du pas par deux du passage qui a converg\u00e9",
+  algorithme = paste(
+    "descriptif : passage qui a converg\u00e9, fisher (algorithme de Fisher) ou newton_observee (second passage,",
+    "algorithme de Newton-Raphson sur l'information observ\u00e9e, apr\u00e8s un \u00e9chec de l'algorithme de Fisher) ;",
+    "erreurs types et covariance tir\u00e9es de l'information de Fisher attendue dans les deux cas ; d\u00e9pend des",
+    "arrondis (ordre des sommes, plateforme) quand l'algorithme de Fisher est \u00e0 la limite de l'\u00e9chec ;",
+    "l'estimation n'en d\u00e9pend qu'\u00e0 la pr\u00e9cision de convergence pr\u00e8s"))
+STATUT_GLM_597 <- paste("descriptif : fisher (algorithme de Fisher ; lien canonique : information observ\u00e9e et",
+                        "attendue \u00e9gales, aucun second passage)")
+# Formes attendues des références (mesurées sur les références commitées à
+# 00d57c3).
+FORMES_597 <- local({
+  aj <- c("observes", "attendus", "log_vraisemblance", "deviance", "khi2_pearson", "ddl", "dispersion", "iterations",
+          "demi_pas")
+  tp <- c("qx_reference", "qx", "borne_inf_exacte", "borne_sup_exacte", "borne_inf_asymptotique",
+          "borne_sup_asymptotique", "taux_positionne", "attendus_positionnes")
+  co <- c("estimation", "erreur_type", "covariance", "correlation")
+  list(R28 = c(co, aj, tp),
+       R29 = c(co, aj, "conditionnement", "vif_z_x", "correlation_beta1_beta2", "log_vraisemblance_smr",
+               "log_vraisemblance_glm_reference", "statistique", "ddl", "p_asymptotique", tp),
+       colonnes = c("sexe", "cellules_retenues", aj, "etat"))
+})
+transition_597 <- function(id) {
+  ref <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  r_ <- function(ch) ref[[paste0(CHEMIN_STATUTS_597, ch)]]
+  colonnes <- ref[[paste0(CHEMIN_AJUSTEMENT_597, "@colonnes")]]
+  if (!identical(r_("grandeur"), FORMES_597[[id]]) || !identical(colonnes, FORMES_597$colonnes))
+    stop(sprintf("transition_597(%s) : forme de la r\u00e9f\u00e9rence inattendue", id))
+  brass <- identical(id, "R28")
+  statut <- r_("statut")
+  if (brass) {
+    statut <- gsub(SOLVEUR_AVANT_597, SOLVEUR_APRES_597, statut, fixed = TRUE)
+    statut[12:13] <- STATUTS_BRASS_597[c("iterations", "demi_pas")]
+  }
+  vchaine <- function(ch, valeurs) list(chemin = paste0(CHEMIN_STATUTS_597, ch), nature = "valeur de chaîne",
+                                        valeurs = valeurs)
+  list(issue = "#597", plans = id, changements = list(
+    list(chemin = paste0(CHEMIN_STATUTS_597, "@lignes"), nature = "valeur", valeurs = r_("@lignes") + 1L),
+    vchaine("table", append(r_("table"), "ajustement", after = 13L)),
+    vchaine("grandeur", append(r_("grandeur"), "algorithme", after = 13L)),
+    vchaine("statut", append(statut, if (brass) STATUTS_BRASS_597[["algorithme"]] else STATUT_GLM_597, after = 13L)),
+    list(chemin = paste0(CHEMIN_AJUSTEMENT_597, "@colonnes"), nature = "valeur de chaîne",
+         valeurs = append(colonnes, "algorithme", after = 11L)),
+    list(chemin = paste0(CHEMIN_AJUSTEMENT_597, "algorithme"), nature = "ajout", type = "character", longueur = 2)))
+}
+TRANSITIONS_EN_COURS <- lapply(c("R28", "R29"), transition_597)
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et

@@ -1,1 +1,4 @@
 type,nom,issue,motif
+entree,fonctions-outils:hausse_relative,#597,règle d'acceptation des pas commune (hausse relative signée d'une déviance ; P1 de B66) : docwriter en fin de branche (règle 9)
+entree,fonctions-outils:seuil_decrement,#597,règle d'acceptation des pas commune (seuil du décrément de Newton ; P1 de B66) : docwriter en fin de branche (règle 9)
+entree,fonctions-positionnement:rang_plan_positionnement,#597,rang du plan en deux temps sur les colonnes centrées et normées (P10 de B66) : docwriter en fin de branche (règle 9)

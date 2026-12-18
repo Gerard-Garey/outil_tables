@@ -247,13 +247,15 @@ verifier("B règle des demi-pas, terme + 0,1 de la mesure relative : plan satur�
 # Lien de Brass substitué : exact au premier appel (déviance de départ),
 # force multipliée par k ensuite (tout pas candidat fait croître la
 # déviance) : les demi-pas s'épuisent ; règle de l'outil (avis
-# d'actuary-approfondi, Q4).
+# d'actuary-approfondi, Q4). Déclaré canonique (canonique = TRUE) : un seul
+# passage, l'algorithme de Fisher, objet du témoin (second passage de
+# Newton-Raphson exclu ; #597, P9).
 lien_bruite <- function(k) {
   n <- 0L
   list(inverse = function(eta) { n <<- n + 1L; m <- LIEN$inverse(eta); if (n == 1L) m else m * k },
-       derivee = LIEN$derivee, probabilite = LIEN$probabilite)
+       derivee = LIEN$derivee, probabilite = LIEN$probabilite, canonique = TRUE)
 }
-verifier("B règle d'acceptation (Q4) : demi-pas épuisés depuis l'optimum (lien substitué, k = 1,01) -> décrément de Newton du pas complet sous EPSILON_DEVIANCE_POSITIONNEMENT |dev| + epsilon machine somme D : convergence numérique au dernier itéré (estimations identical() au départ), 0 itération, 30 demi-pas ; depuis (0, 1) (k = 1000) -> décrément au-dessus : non-convergence, motif demi_pas, 30 demi-pas", {
+verifier("B règle d'acceptation (Q4) : demi-pas épuisés depuis l'optimum (lien substitué, k = 1,01) -> décrément de Newton du pas complet sous EPSILON_DEVIANCE_POSITIONNEMENT (|dev| + 0,1) + epsilon machine somme D (seuil_decrement()) : convergence numérique au dernier itéré (estimations identical() au départ), 0 itération, 30 demi-pas ; depuis (0, 1) (k = 1000) -> décrément au-dessus : non-convergence, motif demi_pas, 30 demi-pas", {
   a <- ajuster(XS, S$E, S$D, lien_bruite(1.01), FS$coefficients)
   r <- ajuster(XS, S$E, S$D, lien_bruite(1000), c(0, 1))
   tous(accepte = if (isTRUE(a$convergence) && identical(a$coefficients, FS$coefficients) && identical(a$iterations, 0L) &&
@@ -267,10 +269,11 @@ verifier("B règle d'acceptation (Q4) : demi-pas épuisés depuis l'optimum (lie
 # multipliée par v : v = 0 donne une information nulle (chol() en échec),
 # v = Inf une information non finie. Sans la garde, chol() levait une
 # erreur (« the leading minor of order 1 (v = 0), 2 (v = Inf) is not
-# positive », valeurs mesurées sur 46e5e61).
+# positive », valeurs mesurées sur 46e5e61). Déclaré canonique : un seul
+# passage (algorithme de Fisher), comme lien_bruite().
 lien_final <- function(n_final, v) {
   n <- 0L
-  list(inverse = LIEN$inverse, probabilite = LIEN$probabilite,
+  list(inverse = LIEN$inverse, probabilite = LIEN$probabilite, canonique = TRUE,
        derivee = function(eta) { n <<- n + 1L; d <- LIEN$derivee(eta); if (n == n_final) d * v else d })
 }
 verifier("B garde de chol2inv(chol(I)) (#597, point 5) : socle appelé directement, information finale non définie positive (dérivée nulle au dernier appel) ou non finie (dérivée infinie) -> aucune erreur, non-convergence, motif demi_pas, itérations et demi-pas du jeu S", {
@@ -286,14 +289,15 @@ verifier("B garde de chol2inv(chol(I)) (#597, point 5) : socle appelé directeme
 # beta^ + (0, t), même lien substitué (k = 1,01) ; décrément de Newton
 # recalculé ici par le pas de Fisher d = I^-1 U (même pas, en arithmétique
 # exacte, que celui du socle par QR) et rapporté au seuil
-# EPSILON_DEVIANCE_POSITIONNEMENT |dev| + epsilon machine somme D : rapport
+# seuil_decrement(), EPSILON_DEVIANCE_POSITIONNEMENT (|dev| + 0,1) +
+# epsilon machine somme D (#597, P1) : rapport
 # 0,80 à t = 2e-7 (acceptation), 1,80 à t = 3e-7 (refus) (valeurs mesurées).
 rapport_seuil <- function(b) {
   eta <- drop(XS %*% b); mu <- LIEN$inverse(eta); d1 <- LIEN$derivee(eta); m <- S$E * mu
   w <- S$E * d1^2 / mu; I <- crossprod(XS, w * XS); U <- crossprod(XS, (S$D - m) * d1 / mu)
   d <- solve(I, U)
   t_ <- S$D * log(S$D / m); t_[S$D == 0] <- 0
-  sum(d * (I %*% d)) / (tablexp:::EPSILON_DEVIANCE_POSITIONNEMENT * abs(2 * sum(t_ - (S$D - m))) +
+  sum(d * (I %*% d)) / (tablexp:::EPSILON_DEVIANCE_POSITIONNEMENT * (abs(2 * sum(t_ - (S$D - m))) + 0.1) +
                           .Machine$double.eps * sum(S$D))
 }
 verifier("B échelle du seuil de la règle d'acceptation (n2) : demi-pas épuisés, décrément de Newton à 0,8 fois le seuil (départ beta^ + (0 ; 2e-7)) -> convergence numérique au départ ; à 1,8 fois le seuil (départ beta^ + (0 ; 3e-7)) -> non-convergence, motif demi_pas", {
@@ -399,7 +403,8 @@ verifier("C coefficients, covariance, ajustement égaux au socle sur les cellule
   tous(colonnes = if (identical(names(co), c("parametre", "estimation", "erreur_type")) &&
                       identical(names(cv), c("parametre_1", "parametre_2", "covariance", "correlation")) &&
                       identical(names(aj), c("cellules_retenues", "observes", "attendus", "log_vraisemblance", "deviance",
-                                             "khi2_pearson", "ddl", "dispersion", "iterations", "demi_pas", "etat")))
+                                             "khi2_pearson", "ddl", "dispersion", "iterations", "demi_pas", "algorithme",
+                                             "etat")))
                    TRUE else "colonnes",
        coef = if (identical(co$parametre, c("alpha", "beta")) && identical(co$estimation, FS$coefficients) &&
                   identical(co$erreur_type, sqrt(diag(FS$covariance)))) TRUE else "coefficients",
@@ -410,7 +415,8 @@ verifier("C coefficients, covariance, ajustement égaux au socle sur les cellule
                 identical(aj$attendus, sum(FS$attendus)) && identical(aj$deviance, FS$deviance) &&
                 identical(aj$log_vraisemblance, FS$log_vraisemblance) && identical(aj$khi2_pearson, FS$khi2_pearson) &&
                 identical(aj$ddl, 8L) && identical(aj$dispersion, FS$khi2_pearson / 8) &&
-                identical(aj$iterations, FS$iterations) && identical(aj$etat, "produite")) TRUE else "ajustement")
+                identical(aj$iterations, FS$iterations) && identical(aj$algorithme, "fisher") &&
+                identical(FS$algorithme, "fisher") && identical(aj$etat, "produite")) TRUE else "ajustement")
 })
 verifier("C table positionnée (F4) : mêmes colonnes que sous smr ; qx = expit(alpha^ + beta^ logit q~) à 1e-15 près ; bornes exactes NA_real_ ; bornes asymptotiques = expit(eta^ -+ z se), se^2 = x'Vx, à 1e-14 près ; ordre borne_inf < qx < borne_sup ; état produite (jamais NA)", {
   tp <- RS$resultat$table_positionnee
@@ -531,15 +537,21 @@ verifier("C constantes restituées marquées UTF-8 (texte_moteur(), comme le lis
 
 # --- D. Refus de l'étape sous brass (valeur calculée à la main) ---------------------
 
-verifier("D table constante sur la plage -> positionnement_non_identifiable (rang 1), segment cité", {
+verifier("D table constante sur la plage -> positionnement_non_identifiable (rang 1), segment cité, rang « (colonnes centrées et normées) » (#597, P10)", {
   t_ <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = 0.01), "K", "importee", "test")
   r <- refus_de(pb(table = t_))
   ok <- controle(r, "positionnement", "positionnement_non_identifiable")
-  if (!isTRUE(ok)) ok else if (!grepl("sans segmentation (A = ", conditionMessage(r), fixed = TRUE)) "segment" else TRUE
+  if (!isTRUE(ok)) ok else if (!grepl("sans segmentation (A = ", conditionMessage(r), fixed = TRUE)) "segment"
+  else if (!grepl("de rang (colonnes centrées et normées) inférieur à 2", conditionMessage(r), fixed = TRUE)) "rang (#597, P10)"
+  else TRUE
 })
-verifier("D décès dans une seule cellule -> positionnement_existence_non_etablie", {
+verifier("D décès dans une seule cellule -> positionnement_existence_non_etablie, rang « (colonnes centrées et normées) » (#597, P10)", {
   e <- EXPO_S; e$evenements <- c(rep(0L, 9L), 17L)
-  controle(refus_de(pb(expo = e)), "positionnement", "positionnement_existence_non_etablie")
+  r <- refus_de(pb(expo = e))
+  ok <- controle(r, "positionnement", "positionnement_existence_non_etablie")
+  if (!isTRUE(ok)) ok
+  else if (!grepl("de rang (colonnes centrées et normées) inférieur à 2", conditionMessage(r), fixed = TRUE)) conditionMessage(r)
+  else TRUE
 })
 verifier("D q~ = 0 à un âge de la plage (cellule exposée) -> taux_table_hors_domaine, âge cité ; q~ = 1 à un âge non exposé -> taux_table_hors_domaine ; q~ = 1 à un âge exposé -> taux_table_egal_un (ordre inchangé)", {
   q0 <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = replace(T_S$qx, 13L, 0)), "Z", "importee", "test")
@@ -573,27 +585,70 @@ verifier("D segment sans cellule exposée -> positionnement_sans_attendu, messag
            !grepl("sexe = « H » (A = 0)", conditionMessage(r), fixed = TRUE)) conditionMessage(r)
   else TRUE
 })
-verifier("D non-convergence du socle réel (arrêt après un pas raccourci, #588) : 14 âges, une cellule à D = 1e7 pour E^c = 1,61 -> positionnement_non_convergence, motif plafond (avant la règle : table positionnée produite, alpha^ = -2625 ; valeur mesurée)", local({
-  q <- c(0.00244965, 0.00271095, 0.00301582, 0.00331763, 0.00368808, 0.00404169, 0.00448048, 0.00496275, 0.00549251,
+# Jeu pathologique à 14 âges (une cellule à D = 1e7 pour E^c = 1,61) :
+# avant la règle R2a de #588, table produite à alpha^ = -2625 ; sous R2a
+# (00d57c3), refus plafond ; second passage (#597, P9), information observée
+# écrite D (dmu/deta / mu)^2 (avis d'actuary-approfondi sur Q1 de l'audit de
+# (1c)) : convergence (newton_observee, 15 itérations, 93 demi-pas sur le
+# socle, motif_fisher plafond ; issue stable sur 40 tirages à +-2 ulp de
+# l'exposition), optimum confirmé par BFGS (-l = -44697700,7478966).
+nll_brass <- function(b, X, E, D) {
+  m <- E * LIEN$inverse(drop(X %*% b))
+  -sum(ifelse(D > 0, D * log(m), 0) - m)
+}
+Q14 <- c(0.00244965, 0.00271095, 0.00301582, 0.00331763, 0.00368808, 0.00404169, 0.00448048, 0.00496275, 0.00549251,
          0.00610648, 0.0067008, 0.00745832, 0.00818078, 0.00906863)
-  E <- c(41046.3, 0.00132871, 1.6104, 356.432, 0.0232733, 32885.7, 0.760111, 3.11617, 0.375062, 0.00399291, 0.0936403,
+E14 <- c(41046.3, 0.00132871, 1.6104, 356.432, 0.0232733, 32885.7, 0.760111, 3.11617, 0.375062, 0.00399291, 0.0936403,
          0.0302388, 0.179212, 68.3092)
-  D <- c(27635, 0, 1e7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 157)
-  t_ <- table_reference(data.frame(age = 50:63, sexe = "ensemble", qx = q), "P", "importee", "test")
-  e <- data.frame(age = 50:63, exposition_jours = 0, exposition_centrale = E, evenements = as.integer(D),
+D14 <- c(27635, 0, 1e7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 157)
+verifier("D refus levé par le second passage (#597, P9) : 14 âges, une cellule à D = 1e7 pour E^c = 1,61 -> table positionnée produite, ajustement$algorithme newton_observee, optimum confirmé par BFGS (avant : positionnement_non_convergence, motif plafond, sur 00d57c3)", local({
+  t_ <- table_reference(data.frame(age = 50:63, sexe = "ensemble", qx = Q14), "P", "importee", "test")
+  e <- data.frame(age = 50:63, exposition_jours = 0, exposition_centrale = E14, evenements = as.integer(D14),
                   sorties_concurrentes = 0L)
-  r <- refus_de(pb(expo = e, table = t_, plage = c(50, 63)))
-  ok <- controle(r, "positionnement", "positionnement_non_convergence")
-  if (!isTRUE(ok)) ok else if (!identical(r$details$motif, "plafond")) paste("motif", r$details$motif) else TRUE
+  r <- tryCatch(pb(expo = e, table = t_, plage = c(50, 63)), refus_tablexp = function(e) e)
+  if (inherits(r, "condition")) return(conditionMessage(r))
+  X <- cbind(1, stats::qlogis(Q14))
+  b <- r$resultat$coefficients$estimation
+  v <- nll_brass(b, X, E14, D14)
+  best <- Inf
+  for (st in list(b, b + c(1e-3, 0), b + c(0, 1e-3), b + c(1, 0.2))) {
+    o <- tryCatch(stats::optim(st, nll_brass, X = X, E = E14, D = D14, method = "BFGS",
+                               control = list(reltol = 1e-15, maxit = 1e4)), error = function(e) NULL)
+    if (!is.null(o) && is.finite(o$value)) best <- min(best, o$value)
+  }
+  tous(algorithme = if (identical(r$resultat$ajustement$algorithme, "newton_observee")) TRUE
+                    else paste("algorithme", r$resultat$ajustement$algorithme),
+       optimum = if (is.finite(best) && v <= best + 1e-10 * abs(best)) TRUE
+                 else sprintf("-l %.15g, BFGS %.15g", v, best))
 }))
-verifier("D non-convergence (socle substitué dans une copie de calculer_positionnement(), motifs plafond et demi_pas) -> positionnement_non_convergence, segments et motifs cités, details$motif par segment", {
+# Arrêt réservé aux pas de Newton-Raphson dans le second passage (précédent
+# K2) : dérivée seconde substituée, NaN là où dmu/deta et mu ont un carré nul
+# en double (information observée NaN, comme sous l'écriture D (dmu/deta)^2 /
+# mu^2 antérieure à l'avis sur Q1) : chaque pas est alors un repli de Fisher.
+# Avec la règle : refus, motif plafond aux deux passages ; sans la règle
+# (copie du socle mesurée par la session de codage) : convergence déclarée
+# en 33 itérations loin de l'optimum, sqrt(U' I^-1 U) = 19,8. Issue stable
+# sur 40 tirages à +-2 ulp de l'exposition (avec la règle : 40 refus ; sans
+# la règle : 40 convergences à sqrt(U' I^-1 U) voisin de 20).
+verifier("B second passage, repli de Fisher forcé (information observée NaN, dérivée seconde substituée), jeu à 14 âges -> aucun arrêt sur un pas de repli : non-convergence, motif plafond, motif_fisher plafond", local({
+  l <- LIEN
+  l$derivee_seconde <- function(eta) {
+    d <- LIEN$derivee_seconde(eta)
+    d[LIEN$derivee(eta)^2 == 0 & LIEN$inverse(eta)^2 == 0] <- NaN
+    d
+  }
+  f <- ajuster(cbind(1, stats::qlogis(Q14)), E14, D14, l, c(0, 1))
+  if (identical(f$convergence, FALSE) && identical(f$motif, "plafond") && identical(f$motif_fisher, "plafond")) TRUE
+  else paste("convergence", f$convergence, "motif", f$motif, "motif_fisher", f$motif_fisher)
+}))
+verifier("D non-convergence (socle substitué dans une copie de calculer_positionnement(), motifs plafond et demi_pas) -> positionnement_non_convergence, deux passages cités, segments et motifs des deux passages cités, details$motif (second passage) et details$motif_fisher par segment (#597, P9)", {
   f <- tablexp:::calculer_positionnement
   env <- new.env(parent = asNamespace("tablexp"))
   motifs <- c("plafond", "demi_pas")
   k <- 0L
   env$ajuster_poisson_lien <- function(...) {
     k <<- k + 1L
-    list(convergence = FALSE, motif = motifs[k], iterations = 100L, demi_pas = 0L)
+    list(convergence = FALSE, motif = motifs[k], iterations = 100L, demi_pas = 0L, motif_fisher = rev(motifs)[k])
   }
   environment(f) <- env
   e <- rbind(transform(EXPO_S, sexe = "F"), transform(EXPO_S, sexe = "H"))
@@ -601,7 +656,12 @@ verifier("D non-convergence (socle substitué dans une copie de calculer_positio
   ok <- controle(r, "positionnement", "positionnement_non_convergence")
   if (!isTRUE(ok)) ok
   else if (!identical(r$details$motif, c("plafond", "demi_pas")) ||
-           !grepl("motif(s) « plafond », « demi_pas »", conditionMessage(r), fixed = TRUE) ||
+           !identical(r$details$motif_fisher, c("demi_pas", "plafond")) ||
+           !grepl("motif(s) « plafond », « demi_pas » du second passage ; motif(s) « demi_pas », « plafond » de l'algorithme de Fisher",
+                  conditionMessage(r), fixed = TRUE) ||
+           !grepl("ni l'algorithme de Fisher, ni, en second passage depuis le même départ, l'algorithme de Newton-Raphson",
+                  conditionMessage(r), fixed = TRUE) ||
+           !grepl("information finale non définie positive", conditionMessage(r), fixed = TRUE) ||
            !grepl("2 segment(s)", conditionMessage(r), fixed = TRUE)) conditionMessage(r)
   else TRUE
 })
