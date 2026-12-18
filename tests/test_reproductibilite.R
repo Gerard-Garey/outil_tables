@@ -21,8 +21,9 @@
 #  stocks_reference() pour R14), aplatis, aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : R28 (#588) et R29 (#589), jusqu'à leur création à
-#  l'étape (R) de B65, sur la CI, après visa du mainteneur ; vide de la
+#  SANS_REFERENCE vide depuis la création de R28 (#588) et R29 (#589) à
+#  l'étape (R) de B65, sur la CI, exécution 50174071711 sur 51be404, après
+#  visa P6 du mainteneur du 18/12/2026 ; vide aussi de la
 #  création de R25 (#530), R26 (#485) et R27
 #  (#529) à l'étape (R) de B59, sur la CI, exécution 49026773398 sur
 #  602e87a, après visa du mainteneur (M929) ; R10, R13 et R15 à R24
@@ -444,8 +445,10 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # mainteneur le 17/12/2026) : plan de R10 sous les méthodes brass et
 # glm_reference, sur TD 88-90 embarquée (clé td) ; création à l'étape (R) de
 # B65, sur la CI, après visa du mainteneur (références nouvelles) ; le commit
-# de référence de la création les retire d'ici.
-SANS_REFERENCE <- c(R28 = "#588", R29 = "#589")
+# de référence de la création les a retirés d'ici : vide depuis la création
+# de R28 et R29 (exécution 50174071711 sur 51be404, visa P6 du mainteneur du
+# 18/12/2026).
+SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
@@ -1786,7 +1789,7 @@ aplatis <- list()
 PLANS_INVARIANTS_B59 <- c("R18", "R21", "R23", "R25", "R26", "R27")
 objets_b59 <- list()
 # Objets construits des plans des invariants entre références de B65 (R28 et
-# R29 contre R10 et entre eux ; #588, #589), écrits quand R28 et R29 sont
+# R29 contre R10 et entre eux ; #588, #589), écrits quand R28 et R29 étaient
 # dans SANS_REFERENCE.
 PLANS_INVARIANTS_B65 <- c("R10", "R28", "R29")
 objets_b65 <- list()
