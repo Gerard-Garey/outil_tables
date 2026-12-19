@@ -20107,8 +20107,8 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     témoin reproduit en la forçant~: sur une copie du socle privée de la
     condition, convergence déclarée en 33~itérations à $\sqrt{U^{\top}
     I^{-1} U} \approx 19{,}8$, $U$ score et $I$ information de Fisher au
-    point rendu, là où le socle refuse, motif \code{plafond} aux deux
-    passages~; constat de mesure de la session de codage, remesuré à la
+    point rendu, là où le socle échoue, motif \code{plafond} aux deux
+    passages (refus de l'appelant, \code{positionnement\_non\_convergence})~; constat de mesure de la session de codage, remesuré à la
     rédaction de ce paragraphe sur \code{f54686a}, R~4.3.3, hôte de la
     session, hors plateforme de référence). Le second passage ne change pas l'estimateur~: la
     log-vraisemblance étant strictement concave sous les conditions de
@@ -20137,9 +20137,12 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     très négatif, cas que la neutralisation des cellules à $D_c = 0$,
     ci-dessus, rend atteignable) est posé à~0 (issue~\#597)~:
     quand $D_c = 0$, le terme vaut $(0 - \hat m_c)^2 / \hat m_c = \hat
-    m_c$, dont la valeur exacte, positive, est sous le seuil de
-    représentation (inférieure à $E^c_c\, 2^{-1075}$ quand la force elle-même
-    vaut~0 en double)~: 0 en est une \emph{approximation numérique}, là où
+    m_c$, valeur exacte positive que le calcul en double rend nulle (au
+    plus $E^c_c\, 2^{-1075}$ quand la force elle-même vaut~0 en double,
+    borne qui dépasse le plus petit sous-normal, $2^{-1074}$, dès que
+    $E^c_c > 2$~; de l'ordre de $2^{-1075}$ quand la force est sous-normale
+    et que le produit s'arrondit à~0)~: 0 en est une \emph{approximation
+    numérique}, d'erreur absolue au plus cette borne, là où
     la division $0/0$ rendait \code{NaN} (\code{khi2\_pearson}
     et \code{dispersion} \code{NaN} sur une table positionnée à l'état
     \code{produite}, avant l'issue~\#597). Le lien n'étant pas canonique, l'information
@@ -28587,9 +28590,13 @@ dans la colonne \code{statut} du résultat.
     \code{glm\_reference}, paragraphe de cette relation ci-dessous), le
     terme $0/0$ de $X^2$ est posé à~0, pour la statistique observée comme
     pour les répliques de Monte-Carlo (\emph{approximation numérique}~: le
-    terme exact, égal à l'attendu exact quand $D_c = 0$, est positif et
-    sous le seuil de représentation, inférieur à $E^c_c\, 2^{-1075}$ quand
-    la force vaut~0 en double), et le résidu de Pearson de S1 est publié
+    terme exact, égal à l'attendu exact quand $D_c = 0$, est une valeur
+    positive que le calcul en double rend nulle~: au plus $E^c_c\,
+    2^{-1075}$ quand la force vaut~0 en double, borne qui dépasse le plus
+    petit sous-normal, $2^{-1074}$, dès que $E^c_c > 2$~; de l'ordre de
+    $2^{-1075}$ quand la force est sous-normale et que le produit
+    s'arrondit à~0~; 0 en approche la valeur exacte à cette borne près en
+    absolu), et le résidu de Pearson de S1 est publié
     à~0, sa limite quand $A_c \to 0$ (sa valeur exacte, $-\sqrt{A_c}$, est
     négligeable mais non nulle~; issue~\#597)~; variance exacte
     de $X^2$ sous $H_0$~(i), $\sum_{C^{+}} (2 + 1/A_c)$ (grandeur
@@ -29014,10 +29021,11 @@ l'ajustement, section~\ref{sec:positionnement-etape}, «~Méthode~2~»~; la
 force positionnée y vaut par exemple~0 en double, état
 \code{qx\_arrondi\_zero} de la table positionnée)~; elle reste retenue
 et compte dans $n$ (issue~\#597). Pour ces cellules, les valeurs
-publiées sont des conventions sur des valeurs exactes non
-représentables~: (a)~terme de $X^2$ nul, \emph{approximation numérique}
-(S2 ci-dessus~; valeur exacte positive, inférieure à $E^c_c\,
-2^{-1075}$ quand la force vaut~0 en double)~; (b)~résidu de Pearson
+publiées sont des conventions sur des valeurs exactes que le calcul en
+double rend nulles~: (a)~terme de $X^2$ nul, \emph{approximation
+numérique} (S2 ci-dessus~; valeur exacte positive, au plus $E^c_c\,
+2^{-1075}$ quand la force vaut~0 en double, borne qui dépasse le plus
+petit sous-normal dès que $E^c_c > 2$)~; (b)~résidu de Pearson
 publié à~0, sa limite quand $A_c \to 0$, sa valeur exacte $-\sqrt{A_c}$
 étant négligeable mais non nulle~; (c)~SMR d'un sous-groupe dont toutes
 les cellules retenues sont dans ce cas~: \code{NA} ($0/0$ en double, de
@@ -29076,7 +29084,7 @@ de vraisemblance sur ces cellules. Par grandeur~:\par}
     (\code{cellules\_retenues} $> 0$), jamais à $A > 0$~: un sous-groupe
     dont toutes les cellules retenues ont $A_c = 0$ en double (à $D_c = 0$,
     une cellule à $D_c > 0$ d'attendu nul rendant la déviance infinie, ce
-    que le socle refuse) a l'état \code{non\_etabli\_sous\_positionnement}
+    que le positionnement refuse) a l'état \code{non\_etabli\_sous\_positionnement}
     (aucun de ses segments n'étant saturé, point~(c) ci-dessus), et son
     SMR, $0/0$ en double, vaut \code{NA}~; l'état \code{aucune\_cellule\_retenue}, que le moteur lui
     donnait avant l'issue~\#597, est réservé au sous-groupe sans cellule
