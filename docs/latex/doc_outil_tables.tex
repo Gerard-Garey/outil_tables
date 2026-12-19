@@ -20175,6 +20175,20 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     réelle, et ce calcul garde, en double précision, la cohérence de
     \code{qx} avec la force \code{taux\_positionne}, lue par la même
     fonction, et avec la convention $q = 1 - e^{-\mu}$ de la table finale.
+    L'égalité au bit vaut dans ce sens~: \code{qx} est égal à
+    $-\operatorname{expm1}(-\mu)$ calculé sur \code{taux\_positionne}
+    (identité de l'adaptateur par construction~; constat de mesure sur le
+    jeu de dix cellules, âges 50 à~59, de la batterie unitaire de la
+    méthode, plages 50 à~59 et 45 à~65, à chaque âge contre la cellule de
+    même âge). L'intensité recalculée sur \code{qx},
+    $-\operatorname{log1p}(-q)$, peut en revanche différer de
+    \code{taux\_positionne} au dernier rang~: d'une unité au plus pour
+    $\eta \le 0$ ($q \le 1/2$), davantage au-delà, ce calcul inverse
+    perdant de la précision quand $q$ approche~1 (au plus 9~unités pour $2
+    \le \eta \le 5$, 685 pour $5 \le \eta \le 10$~; constats de mesure
+    sur 400\,000~valeurs de $\eta$ par intervalle, R~4.3.3, hôte de la
+    session, hors plateforme de référence~; sur ce jeu, une seule ligne
+    diffère, d'une unité, sous chacune des deux plages).
     Avant l'issue, $q$ était calculé par \code{plogis()}~: même valeur
     exacte, autre arrondi (au plus une unité au dernier rang sur
     \code{qx} de R28~; section~\ref{sec:non-regression}, étape~(R1) de
@@ -20224,7 +20238,8 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     \code{qx}, borne de l'intervalle asymptotique de $\eta$ pour une borne
     asymptotique) inférieur à $\ln 2^{-1075}$~; ni refus ni plancher.
     \code{qx\_arrondi\_un} l'emporte~: son avertissement dit que chaque
-    valeur citée est calculée en un $\eta$ au moins égal à $54 \ln 2$,
+    valeur égale à~1 citée est calculée en un $\eta$ au moins égal à $54
+    \ln 2$,
     cite alors aussi les colonnes égales à~0 de la ligne, et sa dernière
     phrase dit que ces valeurs nulles le sont par sous-dépassement ($\eta <
     \ln 2^{-1075}$) et que l'état \code{qx\_arrondi\_zero} n'est pas
