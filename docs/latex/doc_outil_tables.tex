@@ -19754,7 +19754,7 @@ p.~3/13), le $E$ de cette somme étant celui du §~2.3 (p.~3/13), $E_{x,t}
 = \sum_i \tau_i$, $\tau_i$ «~le temps durant lequel l'individu $i$ est
 observé~». L'outil lit ce $E$ comme l'exposition centrale $E^c$~: c'est
 une \emph{lecture} du texte, non un fait de la note, la même que sous les
-méthodes~2 et~3~; la seconde lecture (exposition actuarielle, la note
+méthodes~2 et~3~; la seconde lecture (exposition initiale $E^i$, la note
 appelant $D/E$ un estimateur de la probabilité $q$, §~2.2, p.~2/13) et
 les appuis de la première sont donnés au paragraphe «~Écart à la note
 II1291-12, méthode~2~» ci-dessous. L'outil
@@ -19777,7 +19777,7 @@ $E = E^c$~; sous la seconde lecture, le dénominateur de la note serait
 $\sum E\,\tilde q$ sur une exposition qui fait de $D/E$ un estimateur de
 $q$, l'inégalité $\sum E^c \tilde q < \sum E^c \tilde\mu$, toujours
 exacte, ne comparerait plus les deux facteurs, et l'écart entre le SMR de
-la note et $\hat\theta$ n'est ni établi ni mesuré~; (ii), qui porte sur la forme (facteur sur
+la note et $\hat\theta$ n'est ni établi ni mesuré~; (ii), qui porte, à $\theta$ donné, sur la forme (facteur sur
 $q$ ou sur la force), ne dépend pas de la lecture. La note avertit
 elle-même que, si la mortalité de l'organisme s'éloigne trop de la
 référence, «~les probabilités de décès aux âges élevés n'auront pas de
@@ -20317,8 +20317,8 @@ rapport figé). Motifs~:
   \item \emph{Lecture de $E$}. L'outil lit le $E$ du §~2.3 comme
     l'exposition centrale $E^c$~: c'est une \emph{lecture} du texte, non
     un écart. Une seconde lecture est possible~: la note appelant $D/E$ un
-    estimateur de la probabilité $q$, son $E$ serait une exposition
-    actuarielle. La note II1291-11 v1.4, à laquelle la note II1291-12
+    estimateur de la probabilité $q$, son $E$ serait l'exposition
+    initiale $E^i$. La note II1291-11 v1.4, à laquelle la note II1291-12
     renvoie pour la référence de place et pour «~les aspects techniques
     des méthodologies proposées~» (§~1 et §~2.1, p.~2/13), est citée par
     lien avec son empreinte (adresse et SHA-256 complet à la
@@ -20360,7 +20360,7 @@ rapport figé). Motifs~:
     a des biais qui s'effacent avec l'exposition, mais elle est moins
     efficace que le maximum de vraisemblance et demanderait davantage
     d'exposition pour la même précision.
-  \item \emph{Sous la seconde lecture} (exposition actuarielle), l'écart
+  \item \emph{Sous la seconde lecture} (exposition initiale $E^i$), l'écart
     n'est pas mesuré~: les jeux ne simulent que l'exposition centrale.
 \end{itemize}
 Le maximum de vraisemblance est en outre cohérent avec la méthode~1, dont
@@ -20755,7 +20755,7 @@ durant lequel l'individu $i$ est observé~» (p.~3/13). Sous la lecture $E
 = E^c$, qui est une lecture du §~2.3 (paragraphe «~Écart à la note
 II1291-12, méthode~2~»), c'est exactement l'hypothèse de Poisson de
 l'outil, $D \sim \mathcal{P}(E^c\mu)$, la forme de $\mu$ mise à part
-(points ci-dessus)~; sous la seconde lecture (exposition actuarielle), non mesurée,
+(points ci-dessus)~; sous la seconde lecture (exposition initiale $E^i$), non mesurée,
 ce ne le serait pas. Les constats de simulation ci-dessous ne simulent
 pas la forme de la note ($\mu$ affine en $\log\tilde q$, termes en
 temps)~: l'écart que décrit le rapport figé n'y est pas chiffré.\par}
@@ -21323,7 +21323,7 @@ d'\code{actuary-approfondi}).
     et aucune fausse alarme n'est contrôlée sur l'ensemble des taux. Les
     intervalles de Wald et les erreurs types du moteur sont
     asymptotiques. Le constat ne couvre que la lecture $E = E^c$~: sous la
-    lecture actuarielle de $E$, l'écart à la note n'est pas mesuré.
+    lecture $E = E^i$, l'écart à la note n'est pas mesuré.
 \end{itemize}
 Les valeurs observées ne sont pas reproduites ici (E3.4)~; elles sont
 dans les commentaires 7821591532 et 7821930153 de l'issue~\#588.
