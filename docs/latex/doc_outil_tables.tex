@@ -20185,12 +20185,17 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     méthode, plages 50 à~59 et 45 à~65, à chaque âge contre la cellule de
     même âge). L'intensité recalculée sur \code{qx},
     $-\operatorname{log1p}(-q)$, peut en revanche différer de
-    \code{taux\_positionne} au dernier rang~: d'une unité au plus pour
-    $\eta \le 0$ ($q \le 1/2$), davantage au-delà, ce calcul inverse
-    perdant de la précision quand $q$ approche~1 (au plus 9~unités pour $2
-    \le \eta \le 5$, 685 pour $5 \le \eta \le 10$~; constats de mesure
-    sur 400\,000~valeurs de $\eta$ par intervalle, R~4.3.3, hôte de la
-    session, hors plateforme de référence~; sur ce jeu, une seule ligne
+    \code{taux\_positionne} au dernier rang, les écarts observés croissant avec $\eta$,
+    ce calcul inverse perdant de la précision quand $q$ approche~1~:
+    constats de mesure, d'une unité au plus pour $-800 \le \eta \le 0$ ($q \le
+    1/2$~; sept sous-intervalles de bornes $-800$, $-745$, $-709$, $-100$,
+    $-40$, $-10$, $-1$ et~0, aucun écart sous $\eta = -40$), 2~unités au
+    plus pour $0 \le \eta \le 2$ (deux sous-intervalles, de borne
+    intermédiaire~1), 9 pour $2 \le \eta \le 5$, 685 pour $5
+    \le \eta \le 10$ (400\,000~valeurs de $\eta$ régulièrement espacées
+    par sous-intervalle, R~4.3.3, hôte de la session, hors plateforme de
+    référence~; ce sont les maxima observés sur ces grilles, non des
+    bornes établies)~; sur ce jeu, une seule ligne
     diffère, d'une unité, sous chacune des deux plages).
     Avant l'issue, $q$ était calculé par \code{plogis()}~: même valeur
     exacte, autre arrondi (au plus une unité au dernier rang sur
