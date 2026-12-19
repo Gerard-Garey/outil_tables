@@ -89,12 +89,18 @@ empreinte <- function(x) {
   writeBin(charToRaw(s), f)
   unname(tools::md5sum(f))
 }
+# HYPOTHESE_LISSAGE_POISSON : empreinte remesurée après #591 (règle
+# d'acceptation des pas de lisser_poisson() alignée sur le socle du
+# positionnement, texte de l'hypothèse changé ; B66, étape (4a)), sous les
+# installations C.UTF-8 et C, chargement sous C.UTF-8 et C (valeurs égales) ;
+# la même mesure sur f54686a redonne 4fd595f2b41a684fa1787c9a823d60b4, la
+# valeur de b48d566.
 EMPREINTES_TETE <- c(STATUTS_HOMOGENEITE = "be64e0e502d5a4a9b5192628e6f82166",
                      STATUTS_VALIDATION_POSITIONNEE = "cc3502a368e085cd5918f9c012d67a71",
                      STATUTS_VALIDATION_LISSEE = "20bf1a86a747799401fa24c1f1a4c1e4",
                      HYPOTHESE_VALIDATION_LISSEE = "9bfeb1e10e4313b71e94d9da90b7f4e7",
                      STATUTS_LISSAGE = "1987e0768a4acdd19764864a027ac35b",
-                     HYPOTHESE_LISSAGE_POISSON = "4fd595f2b41a684fa1787c9a823d60b4")
+                     HYPOTHESE_LISSAGE_POISSON = "3c6baad1e1a090a2a32b032eba53b556")
 EMPREINTES_CONTRAT_AVANT <- c(EMPREINTES_TETE[c("STATUTS_VALIDATION_LISSEE", "HYPOTHESE_VALIDATION_LISSEE", "STATUTS_LISSAGE",
                                                 "HYPOTHESE_LISSAGE_POISSON")],
                               STATUTS_HOMOGENEITE = "aacea32f60f77af12cf2df254ed79089",

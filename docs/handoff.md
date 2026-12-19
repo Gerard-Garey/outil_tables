@@ -1,64 +1,63 @@
-# Handoff — claude/positionnement-brass-glm (18/12/2026, fin de branche)
+# Handoff — claude/positionnement-suites (19/12/2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `0f25760` (dernier commit avant celui-ci).
+> *Rédigé par la session principale (IA).* État mesuré : tête `0c92a85` (dernier commit avant celui-ci).
 >
-> **Batteries.** Le code de `R/` n'a pas changé depuis `84a5889`, qui ne touche que des commentaires (AST identique, mesuré par `audit`).
-> - Sur une copie de `118c906` (`audit`) : reproductibilité 999 tests, 0 échec, 29 verdicts OK, R28 572/572 et R29 590/590 au bit ; concordance `--strict` 828 tests, 0 échec.
-> - Sur `d026f31` (`audit` et `coder-approfondi`) : unitaires 7567 tests, 0 échec.
-> - Les commits suivants ne touchent que `docs/`, `CONTEXT.md` et des commentaires.
+> **Batteries** (arbre `0c92a85`, R 4.3.3, hôte de la session, `LC_ALL=C.UTF-8`, mesure de la session) : unitaires 7607 tests, 0 échec ; reproductibilité 999 tests, 0 échec ; concordance `--strict` 832 tests, 0 échec ; trois codes de sortie 0.
 >
-> **CI.** Sur `7774c91` (exécution 50269865294) : tous les jobs `success`. Sur `0f25760` au relevé de 12:15 UTC : « Documentation », « Contrôles du dépôt » et « Absence de Java » `success`, batteries et « Locales et écritures » `in_progress`. Sur `118c906`, les batteries ont été annulées par la poussée suivante. La CI qui fait foi est celle du présent commit.
+> **CI de `0c92a85`**, au relevé (`gh api …/commits/0c92a85/check-runs`) : « Contrôles du dépôt », « Locales et écritures », « Documentation », « Absence de Java », « Batteries (locale C) » en `success` ; « Batteries (C.UTF-8) » en cours. La poussée de ce handoff l'annule : la CI qui fait foi est celle du présent commit.
 
 ## 1. Suite prévue
 
-B65 est **terminée**. La PR #587 sort du brouillon une fois que le présent commit est poussé, que les contrôles de sortie passent (`controle_handoff.sh`, `controle_bilan_journal.sh`, `controle_escalades.sh`) et que la CI est verte. Il reste ensuite la fusion par le mainteneur (commit de fusion).
+B66 est **terminée** côté session : toutes les étapes du handoff `9c4c357` sont faites. La session sort la PR #596 du brouillon après ce commit, une fois `controle_handoff.sh` au statut 0 et la CI de ce commit verte. Ensuite :
 
-Après la fusion :
-- vérifier que #588 et #589 sont fermées ;
-- point d'étape d'`architect` (feuille de route, § 1.68, « Reste, étape (7) »).
+1. Le **mainteneur** fusionne la PR #596 par un commit de fusion.
+2. Après la fusion, la session suivante vérifie que #597, #593, #592, #591 et #598 sont fermées.
+3. Point d'étape après B66 : `architect`.
 
 ## 2. En cours, et pourquoi
 
 Rien de non commité. Ce que les commits ne disent pas :
 
-- **Règle d'arrêt R2a** (`ad3da42`).
-  - Origine : la revue finale (`/code-review`) a remonté un constat, mesuré comme **majeur** par `audit` : après un pas raccourci, le socle déclarait la convergence sans contrôler le décrément, ce qui produisait des tables loin de l'optimum, sans signal.
-  - La correction (1) d'`audit` (`j == 0L` seul) a été écartée : elle refusait à tort 45 grandes bases sur 200 qui étaient à l'optimum (mesure d'`actuary-approfondi`, *rapportée*, non versée).
-  - R2b (décrément au point rendu) a été déconseillée : aucun gain sur le pire cas.
-- **Mesures hors dépôt, perdues avec le conteneur** : fuzz d'`audit` (3 000 jeux pathologiques, 1 500 réalistes) et grandes bases d'`actuary-approfondi`. Leurs résultats sont dans le corps de la PR et dans les messages de `ad3da42` et `d026f31`.
-- **Constat (B) de `/code-review`** (`chol2inv(chol(info))` sans garde) : jamais atteint par le moteur, seulement par le socle appelé directement. Versé à l'issue (i).
-- **Contre-vérification MortalityLaws** : non exécutée (R ≥ 4.5.0 requis). Recommandation de métrique à l'issue (iii).
+- **Q1 et Q2 du handoff précédent : tranchées par `actuary-approfondi`.**
+  - Q1 : le code est juste. Un sous-groupe dont toutes les cellules retenues ont A = D = 0 reçoit `non_etabli_sous_positionnement`. `contraint_par_positionnement` serait faux (SMR exact 0, pas 1) et ne peut pas se produire.
+  - Q2 : énoncer la convention dans les textes de statut est souhaitable mais pas nécessaire. Ce point sort de B66 : voir l'issue proposée en rubrique 3.
+- **Correctif m4 fait par la session.** Il s'agit du commentaire du terme 0/0 de X2, dans `R/positionnement.R` et `R/validation.R`. La reprise unique de `coder-approfondi` était épuisée et le constat ne portait que sur un commentaire : la session l'a corrigé selon la formulation d'`audit`, qui l'a contrôlé (conforme).
+- **Mesure de m4 (`audit`).** Une force rendue nulle en double peut donner un attendu exact non nul après arrondi dès E^c > 1, et non E^c > 2. La documentation (`de3bb5d`) donne la borne E^c·2^-1075 et dit qu'elle « dépasse le plus petit sous-normal dès que E^c > 2 » : c'est un énoncé sur la borne, exact, validé par `actuary`.
+- **Ligne `general-purpose` du bilan du journal.** Elle vient de la session du 18/12/2026, qui n'en a pas consigné la mission. La PR la note comme *supposée* : sous-agent de `/code-review`.
+- **Point de `docwriter` sur Hoem, non sourcé.** Dans une partie de la littérature, l'estimateur de Hoem prendrait E = durée observée. `actuary` le renvoie à #601 comme piste. La lecture du support Planchet demande d'autoriser `clarolineconnect.univ-lyon1.fr` dans le réseau de la session.
 
 ## 3. En attente du mainteneur
 
-- **Fusion** de la PR #587, une fois sortie du brouillon.
-- **Issues proposées, non créées** : (i) suites des réserves du positionnement, (ii) méthode 1 et lecture de E, (iii) MortalityLaws. Corps complets en commentaire de la PR : https://github.com/Gerard-Garey/outil_tables/pull/587#issuecomment-7839958499. Le commentaire de fin sur #5 y est aussi, à déposer une fois (iii) créée.
-- **Rattachement de #594** à `claude/constantes-utf8`, proposé par `architect-approfondi`.
-- **Pour information**, le mainteneur peut rouvrir :
-  - R2a (feuille de route, § 4, note du 18/12/2026) ;
-  - la lecture E = E^c de la note II1291-12 (deux lectures documentées). Le versement de la note II1291-11 v1.4 pourrait la trancher.
+- **Fusion de la PR #596.**
+- **Issue proposée, non créée** : « Cellules retenues d'attendu nul en double sous `positionnee` (brass, glm_reference) : convention 0/0, classement des résidus (signes, suites, Wilcoxon), part dans les ddl, textes de statut ».
+  - Corps complet : commentaire 7864833417 de la PR #596.
+  - Consignée au § 3 de `docs/feuille-de-route.md`.
+- **Seconde consultation de `docwriter`**, qui déroge au passage unique (règle 9) : admission à confirmer. Elle est notée « à confirmer » dans la consignation `0c92a85`.
 
 ## 4. Renvois
 
-- **PR** : #587. **Issues** : #588, #589 (`Closes`) ; #594, #595 créées le 18/12/2026 (M1078) ; #591 à #593 (M1072) ; #5 (commentaire de fin à venir).
-- **Décisions** : M1068 à M1078, et note du 18/12/2026 au § 4 de `docs/feuille-de-route.md` ; § 1.68 (consignation de fin) ; ADR 0009 et 0015 annotés (`0f25760`).
+- **PR** : #596. Corps mis à jour le 19/12/2026 : escalades de la session et bilan du journal remplacé. Contrôles exécutés par la session :
+  - `controle_bilan_journal.sh 596` : statut 0 ;
+  - `controle_escalades.sh 596` : statut 0.
 - **Commits de cette session** :
 
   | Objet | Commit |
   |---|---|
-  | Références R28 et R29 (visa P6, M1076) | `505f56a` |
-  | Documentation de #588 | `0ef60dd`, `ced2f87` |
-  | Documentation de #589 | `ac91d37`, `88375a7` |
-  | Réserves de la validation et des citations | `7774c91` |
-  | Correction R2a | `ad3da42`, `d026f31` |
-  | Documentation de R2a | `a7e15e0` |
-  | Libellés m1 et m2 | `84a5889`, `118c906` |
-  | Consignation de fin | `0f25760` |
+  | docs #597 (corrections de fin, avis d'`actuary`) | `137df3d` |
+  | docs #593 | `452f442` |
+  | docs #592 | `44053ac` |
+  | docs #598 | `1893af0` |
+  | docs, réserves R1 et R3 (#597) | `de3bb5d` |
+  | docs, réserve R2 (#593) | `536fa3d` |
+  | moteur, commentaires de C+ et des termes 0/0 (#597) | `d2de424` |
+  | consignation de fin (7), M1095 à M1099 | `0c92a85` |
 
-- **Constats consignés** : commentaire 7835583735 de #589 (H0 à R = 9 999).
-- **Handoff précédent** : `34fd36a`.
+- **Feuille de route** : § 1.69, bloc « Consignation de fin du 19/12/2026 » ; § 3 (#600 à #604, issue proposée) ; § 4 (M1095 à M1099 ; prochain numéro libre : M1100).
+- **ADR annotés** : 0009, 0017 (point 9.5), 0007 (point 1.2). **`CONTEXT.md`** : « Étendue des âges retenus ».
+- **Handoff précédent** : `9c4c357`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- **Point d'étape après la fusion** : `architect` (fiche de base, ou `-approfondi` si un plan de branche est à fixer). La prochaine branche du rang suivant est à choisir. Le module `positionnement` a trois suites en attente : (i), #592, #593.
-- **Fable** : 0/3 pour B65.
+- Après la fusion : `architect`, pour le point d'étape après B66 et le plan de B67.
+- Si le mainteneur crée l'issue proposée : `actuary-approfondi` pour la spécification (options des ddl, simulation hors CI).
+- Fable : 0/3 pour B66.

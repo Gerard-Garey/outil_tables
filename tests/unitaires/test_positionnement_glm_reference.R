@@ -222,10 +222,19 @@ pg <- function(expo = EXPO_S, table = T_S, plage = c(50, 59), segmentation = cha
   do.call(tablexp:::calculer_positionnement, a)
 }
 RG <- pg()
-verifier("C forme de l'objet (G2) : resultat (cellules, coefficients, covariance, ajustement, colinearite, rapport_vraisemblance, table_positionnee), sans smr ; parametres (… , parametres_estimes 3L, statuts, reference_methode, constantes, depart)", {
+# Avertissements hors positionnement_ages_sans_cellule_retenue (#592), émis
+# une fois, de nombre `nombre` (âges de la plage sans cellule retenue) ; sinon
+# tous les avertissements, que le test compare alors à ses attendus et rejette.
+hors_etendue <- function(r, nombre) {
+  av <- r$avertissements
+  i <- av$code == "positionnement_ages_sans_cellule_retenue"
+  if (sum(i) != 1L || !identical(av$nombre[i], as.integer(nombre))) return(av)
+  av[!i, , drop = FALSE]
+}
+verifier("C forme de l'objet (G2) : resultat (cellules, coefficients, covariance, ajustement, colinearite, rapport_vraisemblance, table_positionnee, etendue_ages (#592)), sans smr ; parametres (… , parametres_estimes 3L, statuts, reference_methode, constantes, depart)", {
   p <- RG$parametres
   tous(resultat = if (identical(names(RG$resultat), c("cellules", "coefficients", "covariance", "ajustement", "colinearite",
-                                                    "rapport_vraisemblance", "table_positionnee"))) TRUE
+                                                    "rapport_vraisemblance", "table_positionnee", "etendue_ages"))) TRUE
                   else paste(names(RG$resultat), collapse = " "),
        parametres = if (identical(names(p), c("methode", "table_reference", "table_nom", "plage_ages", "niveau",
                                               "convention", "appariement_sexe", "parametres_estimes", "statuts",
@@ -297,7 +306,7 @@ verifier("C cellules (G3) : taux_positionne = exp(eta^) et attendus_positionnes 
        attendus = if (identical(ce$attendus_positionnes, FS$attendus)) TRUE else "attendus",
        somme = if (identical(sum(ce$attendus_positionnes), RG$resultat$ajustement$attendus)) TRUE else "somme")
 })
-verifier("C statuts : une ligne par colonne de coefficients, covariance, colinearite, rapport_vraisemblance et table_positionnee hors clés et etat, par colonne d'ajustement hors cellules_retenues et etat, et pour taux_positionne et attendus_positionnes de cellules, dans l'ordre", {
+verifier("C statuts : une ligne par colonne de coefficients, covariance, colinearite, rapport_vraisemblance et table_positionnee hors clés et etat, par colonne d'ajustement hors cellules_retenues et etat, pour taux_positionne et attendus_positionnes de cellules, et par colonne de etendue_ages hors clés (#592), dans l'ordre", {
   g <- function(t) SG$grandeur[SG$table == t]
   r <- RG$resultat
   sans <- function(t, hors) setdiff(names(r[[t]]), hors)
@@ -308,8 +317,10 @@ verifier("C statuts : une ligne par colonne de coefficients, covariance, colinea
        rapport = if (identical(g("rapport_vraisemblance"), names(r$rapport_vraisemblance))) TRUE else "rapport",
        table = if (identical(g("table_positionnee"), sans("table_positionnee", c("age", "etat")))) TRUE else "table",
        cellules = if (identical(g("cellules"), c("taux_positionne", "attendus_positionnes"))) TRUE else "cellules",
+       etendue = if (identical(g("etendue_ages"), names(r$etendue_ages))) TRUE else "etendue_ages",
        ordre = if (identical(unique(SG$table), c("coefficients", "covariance", "ajustement", "colinearite",
-                                                 "rapport_vraisemblance", "table_positionnee", "cellules"))) TRUE else "ordre")
+                                                 "rapport_vraisemblance", "table_positionnee", "cellules",
+                                                 "etendue_ages"))) TRUE else "ordre")
 })
 verifier("C témoin exact : par_annee empilé ≡ agrégé (exposition et décès répartis sur deux années) -> mêmes estimations, mêmes qx, à 1e-7 près en relatif ; déviance de l'empilé au moins celle de l'agrégé", {
   e2 <- rbind(transform(EXPO_S, annee = 2020L, exposition_centrale = 0.4 * S$E, evenements = as.integer(S$D %/% 2)),
@@ -341,13 +352,15 @@ verifier("C état qx_arrondi_un : q~ = 1 - 1e-15 à un âge non exposé de la pl
                         "importee", "test")
   r <- pg(table = t_, plage = c(50, 60))
   tp <- r$resultat$table_positionnee
-  a <- r$avertissements
+  a <- hors_etendue(r, 1L)  # âge 60 extrapolé (#592)
   tous(etat = if (identical(tp$etat, c(rep("produite", 10L), "qx_arrondi_un"))) TRUE else paste(tp$etat, collapse = " "),
        un = if (identical(c(tp$qx[11L], tp$borne_sup_asymptotique[11L]), c(1, 1))) TRUE else "valeurs",
        avert = if (identical(a$code, "qx_arrondi_un") &&
                    startsWith(a$message, "Positionnement (méthode glm_reference) : 1 ligne(s) de la table positionnée où") &&
                    grepl("âge 60, eta^ = ", a$message, fixed = TRUE) && grepl("e^eta >= 54 ln 2", a$message, fixed = TRUE))
-                 TRUE else "avertissement")
+                 TRUE else "avertissement",
+       # Phrase des zéros (#597, point 6 ; avis d'actuary-approfondi).
+       phrase = if (grepl("qx_arrondi_un l'emporte", a$message, fixed = TRUE)) TRUE else "phrase des zéros absente")
 })
 verifier("C état qx_arrondi_zero : décès et expositions du jeu S multipliés par 100, q~ = 1e-300 à un âge non exposé -> eta^ < ln(2^-1075) (environ -745,13) : qx et les deux bornes asymptotiques valent 0 en double précision, état qx_arrondi_zero, force taux_positionne nulle, avertissement de même code citant eta^", {
   t_ <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = replace(qs(40:70), 21L, 1e-300)), "Z",
@@ -355,7 +368,7 @@ verifier("C état qx_arrondi_zero : décès et expositions du jeu S multipliés 
   e <- transform(EXPO_S, exposition_centrale = 100 * exposition_centrale, evenements = 100L * evenements)
   r <- pg(expo = e, table = t_, plage = c(50, 60))
   tp <- r$resultat$table_positionnee
-  a <- r$avertissements
+  a <- hors_etendue(r, 1L)  # âge 60 extrapolé (#592)
   eta <- sum(c(1, z_de(1e-300), 60) * r$resultat$coefficients$estimation)
   tous(eta = if (eta < log(2^-1074) - log(2)) TRUE else paste("eta", eta),
        etat = if (identical(tp$etat, c(rep("produite", 10L), "qx_arrondi_zero"))) TRUE else paste(tp$etat, collapse = " "),
@@ -421,13 +434,13 @@ verifier("D aucun décès -> positionnement_sans_deces, message propre à glm_re
        message2 = if (!is.null(r2) && startsWith(conditionMessage(r2), "Positionnement (méthode glm_reference)") &&
                       grepl("sexe = « H » (A = 0)", conditionMessage(r2), fixed = TRUE)) TRUE else "message")
 })
-verifier("D non-convergence (socle substitué dans une copie de calculer_positionnement() et de ajuster_glm_reference(), motifs plafond et demi_pas) -> positionnement_non_convergence, message « (méthode glm_reference) », segments et motifs cités, details$motif par segment", {
+verifier("D non-convergence (socle substitué dans une copie de calculer_positionnement() et de ajuster_glm_reference(), motifs plafond et demi_pas) -> positionnement_non_convergence, message « (méthode glm_reference) », segments et motifs cités, details$motif et details$motif_fisher (égaux, lien canonique : un seul passage ; #597, P9) par segment, aucun second passage cité", {
   env <- new.env(parent = asNamespace("tablexp"))
   motifs <- c("plafond", "demi_pas")
   k <- 0L
   env$ajuster_poisson_lien <- function(...) {
     k <<- k + 1L
-    list(convergence = FALSE, motif = motifs[k], iterations = 100L, demi_pas = 0L)
+    list(convergence = FALSE, motif = motifs[k], iterations = 100L, demi_pas = 0L, motif_fisher = motifs[k])
   }
   f <- tablexp:::calculer_positionnement
   a <- tablexp:::ajuster_glm_reference
@@ -439,8 +452,11 @@ verifier("D non-convergence (socle substitué dans une copie de calculer_positio
   ok <- controle(r, "positionnement", "positionnement_non_convergence")
   if (!isTRUE(ok)) ok
   else if (!identical(r$details$motif, c("plafond", "demi_pas")) ||
+           !identical(r$details$motif_fisher, c("plafond", "demi_pas")) ||
            !startsWith(conditionMessage(r), "Positionnement (méthode glm_reference) : 2 segment(s)") ||
-           !grepl("motif(s) « plafond », « demi_pas »", conditionMessage(r), fixed = TRUE)) conditionMessage(r)
+           !grepl("motif(s) « plafond », « demi_pas ». Aucune", conditionMessage(r), fixed = TRUE) ||
+           !grepl("information finale non définie positive", conditionMessage(r), fixed = TRUE) ||
+           grepl("second passage", conditionMessage(r), fixed = TRUE)) conditionMessage(r)
   else TRUE
 })
 
@@ -499,6 +515,33 @@ verifier("F tous les segments saturés (ddl = n - p S = 0) : p asymptotiques de 
   k <- c("smr/p_centrale", "khi2_pearson/p_asymptotique", "deviance/p_asymptotique")
   tous(etats = if (all(et(k) == "contraint_par_positionnement")) TRUE else paste(et(k), collapse = " "),
        tirages = if (identical(r$v$resultat$monte_carlo$tirages_effectues, 0L)) TRUE else "tirages")
+})
+# Cellule retenue à m^ = 0 (#597, A1 ; cas d'étape d'actuary-approfondi,
+# script a1c.R) : jeu S des expositions, q~(50) = 1e-97, D tirés sous beta1
+# = 4 (arrondis de E^c exp(beta0 + 4 z), D(50) = 0) ; eta^(50) <
+# ln(2^-1075), attendus_positionnes(50) = 0, cellule retenue. Avant
+# (1affe33) : X2 et dispersion NaN au positionnement, résidu de Pearson,
+# statistique et p asymptotique de X2 NaN à la validation, sans
+# avertissement.
+verifier("F cellule retenue à m^ = 0 (#597, A1) : âge 50 (q~ = 1e-97, D = 0) -> X2 et dispersion du positionnement finis ; validation positionnee : X2 et p asymptotique finies, résidu de Pearson nul à l'âge 50, aucun NaN dans les statistiques ni les résidus", {
+  q <- qs(40:70); q[11L] <- 1e-97
+  t_ <- table_reference(data.frame(age = 40:70, sexe = "ensemble", qx = q), "S", "importee", "test")
+  e <- transform(EXPO_S, evenements = c(0L, 3L, 5L, 7L, 10L, 13L, 16L, 21L, 26L, 33L))
+  p <- pg(expo = e, table = t_)
+  v <- tablexp:::calculer_validation(e, character(0), FALSE, "dernier_anniversaire", t_, "t", "positionnee",
+                                     c(50, 59), 50, 0.95, 99, 5L, p, NULL, NULL, "tete")
+  aj <- p$resultat$ajustement
+  ce <- p$resultat$cellules
+  st <- v$resultat$statistiques
+  cl <- v$resultat$cellules
+  k <- match(c("khi2_pearson/statistique", "khi2_pearson/p_asymptotique"), paste(st$statistique, st$grandeur, sep = "/"))
+  tous(cellule = if (identical(ce$etat[1L], "retenue") && identical(ce$attendus_positionnes[1L], 0)) TRUE
+                 else paste(ce$etat[1L], ce$attendus_positionnes[1L]),
+       ajustement = if (is.finite(aj$khi2_pearson) && is.finite(aj$dispersion)) TRUE
+                    else paste("X2", aj$khi2_pearson, "dispersion", aj$dispersion),
+       khi2 = if (all(is.finite(st$valeur[k]))) TRUE else paste(st$valeur[k], collapse = " "),
+       residu = if (identical(cl$residu_pearson[1L], 0)) TRUE else paste("résidu", cl$residu_pearson[1L]),
+       nan = if (!any(is.nan(st$valeur)) && !any(is.nan(cl$residu_pearson))) TRUE else "NaN")
 })
 
 # --- E. Constructions : TD 88-90 (ensemble) et TH 00-02 (segment H), portefeuilles simulés ---

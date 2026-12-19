@@ -640,6 +640,26 @@ CHEMINS_199 <- list(
 # TEXTE_557, REGLE_557, MARGE_557, F0_557 à U1_557, CHEMIN_557 et FORMES_557
 # retirées. sans_apres_marge() garde la normalisation des statuts F1 et U1
 # (#557), lue dans le moteur : les invariants R25 / R18 et R26 / R21 restent.
+# Transitions #597 (colonne algorithme de resultat/ajustement et statuts du
+# second passage de Newton-Raphson sur l'information observée, R28 et R29 ;
+# P9, Q4 (a), M1091), #593 (probabilité de Brass par
+# -expm1(-inverse_brass(eta)), statuts de R28 ; P3 (a), P5, M1089, M1094) et
+# #592 (composant etendue_ages, statuts « descriptif » et clause
+# d'extrapolation au statut de qx, R10, R13, R28 et R29 ; P6, P7, M1090) de
+# B66, closes par la régénération de R10, R13, R28 et R29 de l'étape (R1) de
+# B66 sur la CI (exécution 50376174231, sur 922c557) ; transition_597(),
+# apres_593(), transition_592(), apres_592(), SUBST_593, CHEMIN_STATUTS_597,
+# CHEMIN_AJUSTEMENT_597, SOLVEUR_AVANT_597, SOLVEUR_APRES_597,
+# STATUTS_BRASS_597, STATUT_GLM_597, FORMES_597, CHEMIN_RESULTAT_592,
+# CLAUSE_QX_592, STATUTS_ETENDUE_592, COLONNES_ETENDUE_592 et FORMES_592
+# retirées.
+# Transition #591 (règle d'acceptation des pas de lisser_poisson() alignée
+# sur le socle du positionnement, texte hypothese de R16 et R17 ; 11 chemins
+# de la validation de R16 hors tolérance stricte ; M1088, M1094, visa du
+# mainteneur du 18/12/2026) de B66, close par la régénération de R16 et R17
+# de l'étape (R2) de B66 sur la CI (exécution 50397078127, sur 91e8820) ;
+# transition_591(), CHEMIN_HYPOTHESE_591, SUBST_591 et APRES_R16_591
+# retirées.
 TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17

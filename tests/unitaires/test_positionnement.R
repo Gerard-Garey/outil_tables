@@ -84,7 +84,10 @@ verifier("T185.2 élément tete de STATUTS_POSITIONNEMENT_PAR_ETAT_DE : qx « r�
              "(invariance du maximum de vraisemblance : maximum de vraisemblance de q dans le modèle de forme",
              "imposée, force theta mu~ constante sur [x, x+1)) ; estimation de q_x, erreur d'estimation décrite",
              "par les bornes ; -expm1(theta^ log1p(-q~)), approximation numérique ; vaut 1 par arrondi si theta^",
-             "mu~ >= 54 ln 2 (état qx_arrondi_un)")
+             "mu~ >= 54 ln 2 (état qx_arrondi_un) ; aux âges hors de l'étendue des âges retenus (etendue_ages),",
+             "sauf aux états taux_table_nul et taux_table_egal_un (q = q~ exactement), extrapolation de la relation",
+             "ajustée : le statut ne vaut que sous l'hypothèse de forme de la méthode (avertissement",
+             "positionnement_ages_sans_cellule_retenue), non vérifiable sur ces âges")
   t <- st("smr", "smr")
   identical(st("table_positionnee", "qx"), q) && startsWith(st("table_positionnee", "qx"), "résultat exact") &&
     grepl("invariance", st("table_positionnee", "qx"), fixed = TRUE) &&
@@ -141,13 +144,13 @@ verifier("B : table positionnée q = 1 - exp(-theta mu~) aux âges 50 à 52, bor
 })
 verifier("B : sur les cellules retenues, somme de E^c (theta mu~) = O (le facteur reproduit les décès observés)",
          proche(sum(EXPO_B$exposition_centrale * 16 / 13 * MU), RB$resultat$smr$observes, 1e-14, 0))
-verifier("B : paramètres de l'étape (méthode, clé, plage, niveau, convention, appariement, p = 1, statuts, référence)", {
+verifier("B : paramètres de l'étape (méthode, clé, plage, niveau, convention, appariement, p = 1, statuts, référence) ; resultat (cellules, smr, table_positionnee, etendue_ages (#592))", {
   p <- RB$parametres
   identical(names(p), c("methode", "table_reference", "table_nom", "plage_ages", "niveau", "convention",
                         "appariement_sexe", "parametres_estimes", "statuts", "reference_methode")) &&
     identical(p$methode, "smr") && identical(p$table_nom, "B") && identical(p$parametres_estimes, 1L) &&
     identical(p$appariement_sexe, "sans_sexe") && identical(p$statuts, tablexp:::selon_etat_de(tablexp:::STATUTS_POSITIONNEMENT_PAR_ETAT_DE, "tete")) &&
-    identical(names(RB$resultat), c("cellules", "smr", "table_positionnee"))
+    identical(names(RB$resultat), c("cellules", "smr", "table_positionnee", "etendue_ages"))
 })
 # observes, dénombrement rangé en integer depuis #199 (ADR 0009, point 9.6),
 # garde sa ligne de statut (descriptif).
@@ -175,7 +178,7 @@ verifier("états : q~ = 1 sans exposition -> q = 1, état taux_table_egal_un ; q
     identical(tp$qx[1L], 1) && identical(tp$borne_inf_exacte[1L], 1) && identical(tp$qx[3:4], c(0, 0)) &&
     all(tp$qx[-c(1, 3, 4)] > 0 & tp$qx[-c(1, 3, 4)] < 1)
 })
-verifier("états : cellules (sans_exposition, evenement_sans_exposition, taux_table_nul, evenement_sous_taux_nul, retenue) ; O = 4 sur les retenues ; avertissement evenements_sans_attendu ; hors plage", {
+verifier("états : cellules (sans_exposition, evenement_sans_exposition, taux_table_nul, evenement_sous_taux_nul, retenue) ; O = 4 sur les retenues ; avertissement evenements_sans_attendu ; avertissement positionnement_ages_sans_cellule_retenue (#592 : âges 51 et 57 sans cellule retenue, nombre 2 ; âges 50, 52 et 53 aux états taux_table_egal_un et taux_table_nul non comptés) ; hors plage", {
   c_ <- RE$resultat$cellules
   d <- RE$diagnostics
   identical(c_$etat, c("sans_exposition", "evenement_sans_exposition", "taux_table_nul", "evenement_sous_taux_nul",
@@ -183,7 +186,9 @@ verifier("états : cellules (sans_exposition, evenement_sans_exposition, taux_ta
     identical(RE$resultat$smr$observes, 4L) && identical(d$evenements_sans_attendu, 3L) &&
     identical(d$evenements_hors_plage, 4L) && identical(d$cellules_hors_plage, 1L) &&
     identical(d$etats$cellules, c(3L, 2L, 1L, 1L, 1L)) &&
-    identical(RE$avertissements$etape, "positionnement") && identical(RE$avertissements$code, "evenements_sans_attendu")
+    identical(RE$avertissements$etape, rep("positionnement", 2L)) &&
+    identical(RE$avertissements$code, c("evenements_sans_attendu", "positionnement_ages_sans_cellule_retenue")) &&
+    identical(RE$avertissements$nombre[2L], 2L)
 })
 
 # Type des dénombrements (#199 ; ADR 0009, point 9.6) : integer avec ou sans
@@ -230,7 +235,12 @@ verifier("T1 : avertissement qx_arrondi_un (module positionnement, 1 ligne) qui 
   k <- a$code == "qx_arrondi_un"
   sum(k) == 1L && identical(a$etape[k], "positionnement") && identical(a$nombre[k], 1L) &&
     grepl("âge 52, theta^ = ", a$message[k], fixed = TRUE) && grepl("54 ln 2", a$message[k], fixed = TRUE) &&
-    !grepl("âge 50", a$message[k], fixed = TRUE)
+    !grepl("âge 50", a$message[k], fixed = TRUE) &&
+    # Sous smr, aucune phrase des zéros (#597, point 6 ; avis d'actuary-approfondi ;
+    # réserve de l'audit de (1a) : phrase cherchée par son texte sous brass et
+    # glm_reference, « qx_arrondi_un l'emporte »).
+    !grepl("qx_arrondi_un l'emporte", a$message[k], fixed = TRUE) &&
+    !grepl("valeur(s) égale(s) à 0", a$message[k], fixed = TRUE)
 })
 # T2 : invariant des états sur une table positionnée.
 invariant_etats <- function(tp) {
@@ -371,10 +381,10 @@ local({
 
 # --- E. Étape dans construire_table() (identité exacte ; valeur calculée à la main) --
 
-verifier("étape : x$table table finale non fermée (#430, ADR 0020, point 1.2 : q identical() à la table positionnée) ; resultat (cellules, smr, table_positionnee) ; grille sexe x âges 20 à 90 ; table positionnée segment x âge, colonnes de F7", {
+verifier("étape : x$table table finale non fermée (#430, ADR 0020, point 1.2 : q identical() à la table positionnée) ; resultat (cellules, smr, table_positionnee, etendue_ages (#592)) ; grille sexe x âges 20 à 90 ; table positionnée segment x âge, colonnes de F7", {
   tp <- P$resultat$table_positionnee
   identical(X$table$valeurs$qx, tp$qx) && is.null(X$table$zone_fermee) &&
-    identical(names(P$resultat), c("cellules", "smr", "table_positionnee")) &&
+    identical(names(P$resultat), c("cellules", "smr", "table_positionnee", "etendue_ages")) &&
     identical(nrow(P$resultat$cellules), 142L) && identical(P$resultat$smr$sexe, unique(P$resultat$cellules$sexe)) &&
     identical(names(tp), c("sexe", "age", "qx_reference", "qx", "borne_inf_exacte", "borne_sup_exacte",
                            "borne_inf_asymptotique", "borne_sup_asymptotique", "etat")) &&

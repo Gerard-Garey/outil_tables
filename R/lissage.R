@@ -50,7 +50,8 @@
 #  S(theta^) + ln |W + P| - ln |P|+ - z ln(2 pi)] / 2 ; q = 1 - exp(-mu^).
 #  Ce module n'appelle que `outils` (refuser(), formuler(), forme_exacte(),
 #  chaine_unique(), valeurs_entieres_double(), denombrement_entier(),
-#  texte_moteur(), avertissements_vides(), avertir()), `donnees` (citer(),
+#  texte_moteur(), avertissements_vides(), avertir(), hausse_relative(),
+#  seuil_decrement()), `donnees` (citer(),
 #  liste_guillemets()) et `exposition` (controler_plage_ages(),
 #  CONVENTIONS_VALIDATION, grille_plage()) (ADR 0007, point 2.1 ; ADR 0017,
 #  point 10.4).
@@ -122,16 +123,20 @@ HYPOTHESE_LISSAGE_POISSON_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) past
   "poursuivies tant que la déviance pénalisée décroît d'au moins EPSILON_DEVIANCE_LISSAGE en relatif (« < » au",
   "lieu du « <= » de la source, pour arrêter à l'égalité). Règles non tirées de la source, reprises du code de WH",
   "2.0.0 : valeur epsilon = EPSILON_DEPART_LISSAGE et theta_0 = 0 aux cellules sans exposition ; réponse de",
-  "travail z = theta aux cellules sans exposition ; divisions du pas par deux tant que la",
-  "déviance pénalisée croît ou n'est pas finie. Règles de l'outil, non tirées de la source : réponse de",
-  "travail theta - 1 aux cellules exposées sans", vocabulaire_transition("singulier", etat_de = etat_de),
+  "travail z = theta aux cellules sans exposition. Règles de l'outil, non tirées de la source : divisions du",
+  "pas par deux tant que la déviance pénalisée n'est pas finie ou que sa hausse relative signée",
+  "(dev_P nouvelle - dev_P ancienne) / (|dev_P nouvelle| + 0,1) est au moins EPSILON_DEVIANCE_LISSAGE (règle",
+  "d'acceptation des pas commune aux algorithmes itératifs de l'outil, celle du positionnement ; écart au code",
+  "de WH 2.0.0, qui divise le pas dès que la déviance pénalisée croît : une hausse de l'ordre de l'arrondi ne",
+  "divise plus le pas) ; réponse de travail theta - 1 aux cellules exposées sans",
+  vocabulaire_transition("singulier", etat_de = etat_de),
   "(D / m pris nul, valeur exacte pour m > 0, conservée",
   "quand m est arrondi à 0) ; arrêt après un pas raccourci seulement si le décrément de Newton du pas complet",
-  "d'(W + P)d est au plus EPSILON_DEVIANCE_LISSAGE |dev_P| + epsilon machine x somme des D, poursuite sinon ;",
-  "à l'épuisement des divisions du pas, arrêt au dernier itéré si la diminution",
+  "d'(W + P)d est au plus EPSILON_DEVIANCE_LISSAGE (|dev_P| + 0,1) + epsilon machine x somme des D, poursuite",
+  "sinon ; à l'épuisement des divisions du pas, arrêt au dernier itéré si la diminution",
   "de la déviance pénalisée prédite par le pas de Newton (décrément d'(W + P)d) est au plus",
-  "EPSILON_DEVIANCE_LISSAGE |dev_P| + epsilon machine x somme des D, refus lissage_non_convergent sinon ; rang",
-  "numérique du système perdu : refus lissage_systeme_rang_deficient à la première itération ou au maximum,",
+  "EPSILON_DEVIANCE_LISSAGE (|dev_P| + 0,1) + epsilon machine x somme des D, refus lissage_non_convergent sinon ;",
+  "rang numérique du système perdu : refus lissage_systeme_rang_deficient à la première itération ou au maximum,",
   "lissage_non_convergent à une itération suivante ; choix de lambda par la LAML : grille de ln lambda,",
   "extrémités évaluées aux bornes déclarées, puis, si le meilleur point de la grille est intérieur, méthode",
   "de Brent dans son encadrement ; à l'état lambda_a_la_borne, lambda retenu = la borne déclarée, sans",
@@ -566,7 +571,9 @@ suites_bord_sans_deces <- function(D, pondere) {
 # l'outil) : dev, dev_n déviances pénalisées de l'itéré et du candidat
 # accepté ; j nombre de divisions du pas faites ; decrement : décrément de
 # Newton du pas complet d'(W + P)d (lu seulement si j > 0) ; seuil =
-# EPSILON_DEVIANCE_LISSAGE |dev| + .Machine$double.eps x somme des D. Arrêt
+# seuil_decrement(EPSILON_DEVIANCE_LISSAGE, dev, somme des D), soit
+# EPSILON_DEVIANCE_LISSAGE (|dev| + 0,1) + .Machine$double.eps x somme des D
+# (#591). Arrêt
 # si et seulement si dev_n >= (1 - EPSILON_DEVIANCE_LISSAGE) dev et, après
 # un pas raccourci (j > 0), decrement fini et au plus seuil : une
 # déviance qui ne décroît plus après des demi-pas n'arrête que si le pas
@@ -583,12 +590,17 @@ arret_pirls <- function(dev, dev_n, j, decrement, seuil) {
 # epsilon : epsilon de départ (EPSILON_DEPART_LISSAGE ; argument pour le
 # critère A4 de #225). Départ theta_0 = ln(max(D, epsilon) / E^c) où
 # E^c > 0, 0 sinon ; itérations de Newton (iteration_pirls()) ; recherche
-# linéaire : tant que dev_P du candidat est non finie ou supérieure à celle
-# de l'itéré, au plus DEMI_PAS_MAX_LISSAGE divisions du pas par deux ; à leur
-# épuisement, arrêt au dernier itéré si le décrément de Newton d'(W + P)d,
-# d pas complet, est fini et au plus EPSILON_DEVIANCE_LISSAGE |dev_P| +
-# .Machine$double.eps x somme des D (diminution non résoluble : convergence
-# numérique, règle de l'outil), sinon non convergence ; arrêt selon
+# linéaire : tant que dev_P du candidat est non finie ou que sa hausse
+# relative signée sur celle de l'itéré (hausse_relative(), R/outils.R) est
+# au moins EPSILON_DEVIANCE_LISSAGE, au plus DEMI_PAS_MAX_LISSAGE divisions
+# du pas par deux (règle d'acceptation des pas du socle du positionnement,
+# #597, M1087 ; #591, M1088 : une hausse de l'ordre de l'arrondi ne déclenche
+# plus de demi-pas ; écart à la comparaison stricte du code de WH 2.0.0) ; à
+# leur épuisement, arrêt au dernier itéré si le décrément de Newton
+# d'(W + P)d, d pas complet, est fini et au plus seuil_decrement()
+# (EPSILON_DEVIANCE_LISSAGE (|dev_P| + 0,1) + .Machine$double.eps x somme
+# des D ; diminution non résoluble : convergence numérique, règle de
+# l'outil), sinon non convergence ; arrêt selon
 # arret_pirls() (dev_new >= (1 - EPSILON_DEVIANCE_LISSAGE) dev_old et, après
 # des divisions du pas, même condition sur le décrément ; #249, point 2),
 # poursuite sinon ; plafond
@@ -613,7 +625,6 @@ lisser_poisson <- function(D, Ec, lambda, z, x, log_det_p, epsilon = EPSILON_DEP
   theta <- numeric(n)
   theta[pond] <- log(pmax(D[pond], epsilon) / Ec[pond])
   dev <- deviance_penalisee(theta, D, Ec, pond, lambda, z)
-  plancher <- .Machine$double.eps * sum(D)
   echec <- function(statut, k) list(statut = statut, iterations = k)
   # Décrément de Newton du pas complet d'(W + P)d depuis theta (it : itération
   # de Newton depuis theta).
@@ -631,10 +642,10 @@ lisser_poisson <- function(D, Ec, lambda, z, x, log_det_p, epsilon = EPSILON_DEP
     dev_n <- deviance_penalisee(nouveau, D, Ec, pond, lambda, z)
     j <- 0L
     numerique <- FALSE
-    while (!is.finite(dev_n) || dev_n > dev) {
+    while (!is.finite(dev_n) || hausse_relative(dev_n, dev) >= EPSILON_DEVIANCE_LISSAGE) {
       if (j >= DEMI_PAS_MAX_LISSAGE) {
         decrement <- decrement_newton(it, theta)
-        if (is.finite(decrement) && decrement <= EPSILON_DEVIANCE_LISSAGE * abs(dev) + plancher) {
+        if (is.finite(decrement) && decrement <= seuil_decrement(EPSILON_DEVIANCE_LISSAGE, dev, sum(D))) {
           numerique <- TRUE
           break
         }
@@ -647,7 +658,7 @@ lisser_poisson <- function(D, Ec, lambda, z, x, log_det_p, epsilon = EPSILON_DEP
     if (numerique) break
     k <- k + 1L
     arret <- arret_pirls(dev, dev_n, j, if (j > 0L) decrement_newton(it, theta) else NA_real_,
-                         EPSILON_DEVIANCE_LISSAGE * abs(dev) + plancher)
+                         seuil_decrement(EPSILON_DEVIANCE_LISSAGE, dev, sum(D)))
     theta <- nouveau
     dev <- dev_n
     if (arret) break
