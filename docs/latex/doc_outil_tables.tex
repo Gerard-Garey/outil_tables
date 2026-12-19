@@ -20039,7 +20039,7 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     lien $\log$ seulement~; information observée pour un pas du second
     passage, ci-dessous)~; cette lecture ne vaut que localement~: critère
     d'arrêt, \emph{approximation numérique}. Plafond \code{ITERATIONS\_MAX\_POSITIONNEMENT} (100)
-    itérations par passage, motif \code{plafond}, atteint aussi par une suite de pas
+    itérations par passage, chaque passage comptant ses itérations depuis~0, motif \code{plafond}, atteint aussi par une suite de pas
     raccourcis dont aucun ne passe le contrôle du décrément.
     \emph{Épuisement des demi-pas} (règle de l'outil, celle
     du lissage \code{wh\_poisson}, même seuil depuis l'issue~\#591~; avis d'\code{actuary-approfondi}, Q4)~:
@@ -20132,7 +20132,17 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     covariance asymptotique $I^{-1}$ (\code{chol2inv()}), log-vraisemblance
     $\sum \ln P(D_c)$ sous la loi de Poisson d'espérance $\hat m_c$,
     constante comprise (\code{dpois()}), déviance, $X^2 = \sum (D -
-    \hat m)^2 / \hat m$. Le lien n'étant pas canonique, l'information
+    \hat m)^2 / \hat m$, dont le terme d'une cellule où $D_c = 0$ et où
+    l'attendu $\hat m_c$ vaut~0 en double (sous-dépassement~: $\hat\eta_c$
+    très négatif, cas que la neutralisation des cellules à $D_c = 0$,
+    ci-dessus, rend atteignable) est posé à~0 (issue~\#597)~:
+    quand $D_c = 0$, le terme vaut $(0 - \hat m_c)^2 / \hat m_c = \hat
+    m_c$, dont la valeur exacte, positive, est sous le seuil de
+    représentation (inférieure à $E^c_c\, 2^{-1075}$ quand la force elle-même
+    vaut~0 en double)~: 0 en est une \emph{approximation numérique}, là où
+    la division $0/0$ rendait \code{NaN} (\code{khi2\_pearson}
+    et \code{dispersion} \code{NaN} sur une table positionnée à l'état
+    \code{produite}, avant l'issue~\#597). Le lien n'étant pas canonique, l'information
     attendue diffère de l'information observée, à laquelle elle est
     asymptotiquement équivalente~: c'est un choix de l'outil, celui des
     erreurs types de \code{glm()}.
@@ -21059,7 +21069,13 @@ déclaré canonique, qui exclut le second passage~; la garde de
 l'information finale (dérivée substituée, nulle ou infinie au dernier
 appel~: information nulle ou non finie, non-convergence, motif
 \code{demi\_pas}, sans erreur R, là où la factorisation de Cholesky
-levait une erreur)~; le second passage avec repli de Fisher forcé (jeu
+levait une erreur)~;
+la garde de la factorisation de $J$ au second passage (plan $(1, x)$,
+$x = (0, 1, 2)$, $E^c = 100$, $D = (5, 0, 0)$, départ $(0, -800)$~: au
+premier itéré du second passage, $J$ finie mais non définie positive,
+factorisation en échec une fois, repli sur le pas de Fisher~;
+non-convergence, motif \code{demi\_pas} aux deux passages, sans erreur
+R~; issue~\#597)~; le second passage avec repli de Fisher forcé (jeu
 à 14~âges du groupe~(D), information observée rendue non définie par une
 dérivée seconde substituée~: aucun arrêt sur un pas de repli, refus,
 motif \code{plafond} aux deux passages)~; la règle d'arrêt après un
@@ -21076,7 +21092,22 @@ Fisher)~; mutations du code mesurées par \code{coder-approfondi}
 (\emph{rapporté} par le commit du moteur, \code{ad3da42})~: sans le
 contrôle du décrément, T1 échoue~; avec un arrêt réservé aux pas
 complets, T2 échoue~; T1 reste refusé, motif \code{plafond}, le second
-passage n'y convergeant pas non plus~;
+passage n'y convergeant pas non plus. Ce refus n'est pas un refus
+évitable~: le maximum de vraisemblance de T1 existe (\emph{résultat
+exact}, condition d'existence du paragraphe «~Existence et unicité~»
+remplie, la matrice du plan restreinte aux six cellules à $D > 0$ étant de
+rang~2), mais il n'est pas représentable en double~: à l'optimum, la
+cellule de $\tilde q = 0{,}00724883$, où $D = 4$, a $\hat\eta \approx
+-1077$, donc une force ajustée $\hat\mu \approx e^{-1077}$ et un attendu
+$\hat m = E^c \hat\mu \approx e^{-1070}$, sous le plus petit nombre
+sous-normal positif ($2^{-1074} \approx e^{-744{,}4}$)~: $\hat m$ y vaut~0
+en double, la déviance et la log-vraisemblance y sont infinies, et aucun
+algorithme en double ne peut rendre ce point (\emph{constat de mesure}~:
+maximum localisé par \code{optim()}, méthode BFGS puis Nelder-Mead,
+depuis six départs, sur la log-vraisemblance écrite en $\ln\mu$ pour
+éviter le sous-dépassement, tous rendus au même point, $(\hat\alpha,
+\hat\beta) \approx (545{,}45~; 329{,}73)$, R~4.3.3, hôte de la session,
+hors plateforme de référence~; avis d'\code{actuary}, issue~\#597)~;
 (C)~l'étape en appel direct~: forme de l'objet, identités avec le socle,
 table positionnée ($q = \operatorname{expit}\hat\eta$ à $10^{-15}$ près,
 bornes de Wald recalculées à $10^{-14}$ près, ordre strict des bornes),
@@ -21141,8 +21172,18 @@ Fisher par la neutralisation, un levé quel que soit le passage, et le
 jeu resté refusé sur l'hôte de la mesure, pour lequel le témoin admet
 soit un refus, motif \code{demi\_pas} aux deux passages, soit une
 convergence à l'optimum confirmé, et jamais une convergence hors de
-l'optimum (critère amendé par \code{actuary-approfondi})~; la colonne
-\code{algorithme} à l'étape (\code{newton\_observee} sur un jeu du
+l'optimum (critère amendé par \code{actuary-approfondi})~; le terme
+$0/0$ de $X^2$ (issue~\#597)~: sur le jeu à deux cellules à $D = 0$
+poussées sous $\eta = -745$, $X^2$ fini sous \code{brass} et sous
+\code{glm\_reference}, égal au bit près à la somme des termes des
+cellules à $\hat m > 0$~; le même jeu porté à l'étape (âges 50 à~54,
+$E^c = 10^{4}$)~: $X^2$ et dispersion finis, et, à la validation
+\code{positionnee}, $X^2$ et sa p-valeur asymptotique finies, à l'état
+\code{produite}, résidus de Pearson nuls aux deux cellules retenues
+d'attendu nul, sous-groupe de la tranche 50--51 à l'état
+\code{non\_etabli\_sous\_positionnement}, SMR \code{NA}~; et le
+jeu~1616 du corpus porté à l'étape ($X^2$ et dispersion finis)~; la
+colonne \code{algorithme} à l'étape (\code{newton\_observee} sur un jeu du
 corpus)~; l'invariance des estimations sous 20~permutations des lignes
 d'un jeu dont l'échec de l'algorithme de Fisher dépend de l'ordre
 ($10^{-8}$ près en relatif)~; le terme $+0{,}1$ du seuil du décrément
@@ -21366,7 +21407,11 @@ de la méthode~3~;
 (F)~la validation \code{positionnee}~: segment saturé ($n_s = 3$,
 ajustement interpolant), SMR global égal à~1 à $10^{-10}$ près et
 contraint, sous-groupes sous la règle des segments entiers ou saturés,
-tous les segments saturés (ddl nul)~;
+tous les segments saturés (ddl nul), et une cellule retenue d'attendu
+positionné nul en double ($\tilde q = 10^{-97}$ à l'âge~50, $D = 0$~:
+$X^2$ et dispersion du positionnement finis, $X^2$ et sa p-valeur
+asymptotique de la validation finies, résidu de Pearson nul à cet âge~;
+issue~\#597)~;
 (E)~deux constructions complètes, sur TD~88-90 embarquée (sans
 segmentation) et sur TH~00-02 embarquée (segment~H), plage 35 à 85~ans,
 sous la loi vraie $\ln\mu = -1 + 0{,}8 \ln\tilde\mu + 0{,}008\,x$, hors
@@ -21597,7 +21642,7 @@ liront le relevé une fois versé (règle de la décision M682~(iii)).\par}
 \catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_BRASS\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur restituée sous \code{brass} (coefficients, covariance, ajustement, table positionnée, colonnes propres des cellules, colonnes de \code{etendue\_ages}~; E2.20), mention d'indépendance comprise \\
 \catalogue{fonctions-positionnement}{STATUTS\_POSITIONNEMENT\_GLM\_REFERENCE\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()})~; chaque élément, \code{data.frame} (\code{table}, \code{grandeur}, \code{statut})~: statut de chaque grandeur restituée sous \code{glm\_reference} (coefficients, covariance, ajustement, colinéarité, rapport de vraisemblance, table positionnée, colonnes propres des cellules, colonnes de \code{etendue\_ages}~; E2.20), mention d'indépendance comprise \\
 \catalogue{fonctions-positionnement}{controler\_parametres\_positionnement()} & interne & méthode, clé, plage, niveau & \code{TRUE} invisible, ou le premier refus dans l'ordre du catalogue (module \code{positionnement})~; appelée par \code{valider\_plan()} seule \\
-\catalogue{fonctions-positionnement}{ajuster\_poisson\_lien()} & interne & matrice du plan $X$ (\code{double}, $n \ge p$), $E > 0$, $D$ entiers, adaptateur de lien, départ & socle des méthodes~2 et~3~: maximum de vraisemblance de $D_i \sim \mathcal{P}(E_i \mu_i)$ par l'algorithme de Fisher à demi-pas, cellules à $D = 0$ de poids nul neutralisées, puis, sous un lien non canonique et s'il échoue, par un second passage de Newton-Raphson sur l'information observée depuis le même départ (section~\ref{sec:positionnement-etape}, «~Méthode~2~»~; issue~\#597)~; rend la convergence, le motif (\code{plafond}, \code{demi\_pas}~; en cas d'échec, celui du dernier passage), les itérations et les demi-pas du passage rendu, \code{motif\_fisher} dès que l'algorithme de Fisher a échoué et, à la convergence, l'algorithme (\code{fisher} ou \code{newton\_observee}), coefficients, $\eta$, $\mu$, attendus, information attendue, covariance, score, log-vraisemblance, déviance, $X^2$~; information finale non finie ou non définie positive~: échec, motif \code{demi\_pas}~; aucun refus (l'appelant refuse)~; entrées hors domaine~: erreur de programmation \\
+\catalogue{fonctions-positionnement}{ajuster\_poisson\_lien()} & interne & matrice du plan $X$ (\code{double}, $n \ge p$), $E > 0$, $D$ entiers, adaptateur de lien, départ & socle des méthodes~2 et~3~: maximum de vraisemblance de $D_i \sim \mathcal{P}(E_i \mu_i)$ par l'algorithme de Fisher à demi-pas, cellules à $D = 0$ de poids nul neutralisées, puis, sous un lien non canonique et s'il échoue, par un second passage de Newton-Raphson sur l'information observée depuis le même départ (section~\ref{sec:positionnement-etape}, «~Méthode~2~»~; issue~\#597)~; rend la convergence, le motif (\code{plafond}, \code{demi\_pas}~; en cas d'échec, celui du dernier passage), les itérations et les demi-pas du passage rendu, \code{motif\_fisher} dès que l'algorithme de Fisher a échoué et, à la convergence, l'algorithme (\code{fisher} ou \code{newton\_observee}), coefficients, $\eta$, $\mu$, attendus, information attendue, covariance, score, log-vraisemblance, déviance, $X^2$ (terme nul où $D = \hat m = 0$ en double~; issue~\#597)~; information finale non finie ou non définie positive~: échec, motif \code{demi\_pas}~; aucun refus (l'appelant refuse)~; entrées hors domaine~: erreur de programmation \\
 \catalogue{fonctions-positionnement}{rang\_plan\_positionnement()} & interne & matrice du plan (première colonne constante) & rang en deux temps (colonne centrée nulle à la tolérance près, puis \code{qr()} sur la constante et les colonnes centrées et normées), invariant par changement d'échelle des colonnes et, dans la limite de la tolérance, par translation~; \code{integer}, 0 sans ligne~; identifiabilité et existence sous \code{brass} et \code{glm\_reference} (issue~\#597) \\
 \catalogue{fonctions-positionnement}{DEPART\_BRASS\_POSITIONNEMENT} & constante & --- & $(\alpha, \beta) = (0, 1)$~: départ du socle sous \code{brass}, la référence elle-même~; restitué dans \code{parametres\$depart} \\
 \catalogue{fonctions-positionnement}{ajuster\_glm\_reference()} & interne & $z = \ln\tilde\mu$, âges, $E^c$, $D$ des cellules retenues d'un segment, $\hat\theta_s$ de la méthode~1 & ajustement de la méthode~3 par le socle sur le plan $(1, z, x)$, colonnes $z$ et $x$ centrées et réduites en interne, départ $(\ln\hat\theta_s, 1, 0)$~; à la convergence, coefficients et covariance ramenés à la paramétrisation de la note ($\hat\beta = T\hat b$, $V = T V^{*} T^{\top}$), grandeurs internes, centre et échelle en sus~; un échec du socle rendu tel quel (section~\ref{sec:positionnement-etape}, «~Méthode~3~») \\
@@ -27562,7 +27607,14 @@ référence apparié à la cellule~; $\tilde\mu_c = -\ln(1 - \tilde q_c)$
 (calculé par \code{-log1p(-q)})~; $A_c = E^c_c \tilde\mu_c$ l'attendu, posé
 à $0$ quand $E^c_c = 0$, même pour $\tilde q_c = 1$ (pas de produit
 $0 \times \infty$)~; $C^{+} = \{c : A_c > 0\}$ l'ensemble des cellules
-\emph{retenues}, de cardinal $n$~; $r_c = D_c - A_c$ le résidu~;
+\emph{retenues}, de cardinal $n$, l'état d'une cellule se lisant
+toujours sur cet attendu $E^c_c \tilde\mu_c$ (sous la relation
+\code{positionnee}, où l'attendu de la table positionnée prend la place
+de $A_c$ dans les statistiques, $C^{+}$ reste celui de la table de
+référence, et une cellule retenue peut y avoir un attendu positionné nul
+en double après les méthodes \code{brass} et \code{glm\_reference}~:
+paragraphe «~Sous la relation \code{positionnee} après la méthode
+\code{brass}~», section~\ref{sec:validation-statistiques})~; $r_c = D_c - A_c$ le résidu~;
 $\hat\mu_c = D_c / E^c_c$ le taux de Poisson (\code{taux\_poisson()} du
 module \code{brut}, section~\ref{sec:brut-poisson})~; $\hat q_c = 1 -
 e^{-\hat\mu_c}$~; $\alpha = 1 - \text{niveau}$, $z = \Phi^{-1}(1 -
@@ -28507,7 +28559,18 @@ dans la colonne \code{statut} du résultat.
     P(|D_c - A_c| > k\sqrt{A_c})$, calculée par la fonction de répartition
     de Poisson.
   \item \textbf{S2, khi-deux de Pearson} (\code{khi2\_pearson})~: $X^2 =
-    \sum_{C^{+}} r_c^2 / A_c$~; degrés de liberté $n - p$~; variance exacte
+    \sum_{C^{+}} r_c^2 / A_c$~; degrés de liberté $n - p$~; dans une
+    cellule de $C^{+}$ où $D_c = 0$ et où l'attendu de la table validée
+    vaut~0 en double (sous-dépassement, possible sous la seule relation
+    \code{positionnee} après les méthodes \code{brass} et
+    \code{glm\_reference}, paragraphe de cette relation ci-dessous), le
+    terme $0/0$ de $X^2$ est posé à~0, pour la statistique observée comme
+    pour les répliques de Monte-Carlo (\emph{approximation numérique}~: le
+    terme exact, égal à l'attendu exact quand $D_c = 0$, est positif et
+    sous le seuil de représentation, inférieur à $E^c_c\, 2^{-1075}$ quand
+    la force vaut~0 en double), et le résidu de Pearson de S1 est publié
+    à~0, sa limite quand $A_c \to 0$ (sa valeur exacte, $-\sqrt{A_c}$, est
+    négligeable mais non nulle~; issue~\#597)~; variance exacte
     de $X^2$ sous $H_0$~(i), $\sum_{C^{+}} (2 + 1/A_c)$ (grandeur
     \code{variance\_h0}, issue~\#179~; paragraphe «~Attendus faibles~»
     ci-dessous)~; p-valeur asymptotique $P(\chi^2_{n-p} \ge X^2)$ et
@@ -28922,7 +28985,33 @@ par \code{methode\_positionnement\_admise()}). La table validée est
 ajustée sur ces mêmes cellules par maximum de vraisemblance, $p = 2$
 paramètres par segment~: $A_c = E^c_c \hat\mu_c$, lus tels quels
 (\code{attendus\_positionnes}), $\hat\mu_c$ et $\hat q_c = 1 -
-e^{-\hat\mu_c}$ la force et la probabilité de la table positionnée. La
+e^{-\hat\mu_c}$ la force et la probabilité de la table positionnée.
+Les cellules retenues restent celles de $C^{+}$, définies sur l'attendu de
+la table de référence (section~\ref{sec:validation-etape})~: une cellule
+retenue à $D_c = 0$ peut avoir $A_c = 0$ en double (sous-dépassement de
+l'ajustement, section~\ref{sec:positionnement-etape}, «~Méthode~2~»~; la
+force positionnée y vaut par exemple~0 en double, état
+\code{qx\_arrondi\_zero} de la table positionnée)~; elle reste retenue
+et compte dans $n$ (issue~\#597). Pour ces cellules, les valeurs
+publiées sont des conventions sur des valeurs exactes non
+représentables~: (a)~terme de $X^2$ nul, \emph{approximation numérique}
+(S2 ci-dessus~; valeur exacte positive, inférieure à $E^c_c\,
+2^{-1075}$ quand la force vaut~0 en double)~; (b)~résidu de Pearson
+publié à~0, sa limite quand $A_c \to 0$, sa valeur exacte $-\sqrt{A_c}$
+étant négligeable mais non nulle~; (c)~SMR d'un sous-groupe dont toutes
+les cellules retenues sont dans ce cas~: \code{NA} ($0/0$ en double, de
+valeur exacte~0), état \code{non\_etabli\_sous\_positionnement}, jamais
+\code{contraint\_par\_positionnement}, le SMR exact valant~0 et non~1
+(S5 ci-dessous~; un segment saturé n'a aucune cellule à $D_c = 0$, la
+condition d'existence l'excluant, et un segment dont toutes les cellules
+retenues auraient $A_c = 0$ aurait $O_s = 0$, que le positionnement
+refuse)~; (d)~signes et suites (S6, S7)~: la règle du résidu nul,
+$|D_c - A_c| \le 10^{-10} A_c$ (\code{TOLERANCE\_RESIDU\_NUL}), appliquée
+aux valeurs publiées, classe ces cellules parmi les résidus nuls ($0 \le
+0$), alors qu'en valeurs exactes leur résidu, $-A_c$, serait négatif
+(même ensemble de zéros pour les différences de Wilcoxon, S8)~;
+c'est la convention actuelle, dont le choix est renvoyé à une issue
+ultérieure. La
 statistique exhaustive de la méthode~1 n'existe plus~: \textbf{aucune loi
 exacte sous une hypothèse nulle n'est établie}, ni conditionnement qui
 rende les lois libres des paramètres. L'hypothèse nulle est~: $D_c \sim
@@ -28961,7 +29050,16 @@ de vraisemblance sur ces cellules. Par grandeur~:\par}
     toutes les cellules retenues sont dans des segments saturés
     (\code{contraint\_par\_positionnement})~; la saturation se reconnaît
     au décompte des cellules retenues du segment, égal à $p$, jamais à un
-    test flottant $D = A$.
+    test flottant $D = A$. Un sous-groupe «~à cellule retenue~» se
+    reconnaît de même au décompte de ses cellules retenues
+    (\code{cellules\_retenues} $> 0$), jamais à $A > 0$~: un sous-groupe
+    dont toutes les cellules retenues ont $A_c = 0$ en double (à $D_c = 0$,
+    une cellule à $D_c > 0$ d'attendu nul rendant la déviance infinie, ce
+    que le socle refuse) a l'état \code{non\_etabli\_sous\_positionnement}
+    (aucun de ses segments n'étant saturé, point~(c) ci-dessus), et son
+    SMR, $0/0$ en double, vaut \code{NA}~; l'état \code{aucune\_cellule\_retenue}, que le moteur lui
+    donnait avant l'issue~\#597, est réservé au sous-groupe sans cellule
+    retenue. Cette règle vaut aussi après la méthode \code{glm\_reference}.
   \item \textbf{S6, S7 et S8} (signes, suites, Wilcoxon), exactes et
     asymptotiques~: produites, avec le statut de la relation
     \code{independante} complété par «~table positionnée ajustée sur ces
@@ -29008,7 +29106,11 @@ segment, $O_s = A_s$ à la convergence près.
     la convergence près~: condition suffisante, reconnue par décompte,
     \code{segments\_complets()} et nombre de cellules retenues égal à $p$,
     jamais par un test flottant), \code{non\_etabli\_sous\_positionnement}
-    pour les autres sous-groupes à cellule retenue.
+    pour les autres sous-groupes à cellule retenue~; un sous-groupe à
+    cellule retenue se reconnaît au décompte de ses cellules retenues,
+    jamais à $A > 0$, comme après la méthode \code{brass} (SMR \code{NA}
+    quand toutes ses cellules retenues ont $A_c = 0$ en double~;
+    issue~\#597).
 \end{itemize}
 Le rapport figé ajoute aux quatre mentions communes une mention propre,
 \code{validation\_positionnee\_glm\_reference}
@@ -34417,7 +34519,7 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{loi\_runs()} & interne & $n_{+}$, $n_{-}$ par séquence & loi exacte du nombre total de suites, par convolution \\
 \catalogue{fonctions-validation}{wilcoxon\_rangs()} & interne & différences & effectif, nuls, groupes d'ex aequo, $w_{+}$, variance corrigée, $z$ \\
 \catalogue{fonctions-validation}{signe\_residu()} & interne & résidus, attendus & signe à la tolérance~; seul ensemble de zéros \\
-\catalogue{fonctions-validation}{statistiques\_test()} & interne & matrice de décès (une colonne par jeu), attendus, début des séquences & $X^2$, $G^2$, signes, $R$, $z$ de Wilcoxon par colonne~; observé et répliques \\
+\catalogue{fonctions-validation}{statistiques\_test()} & interne & matrice de décès (une colonne par jeu), attendus, début des séquences & $X^2$ (terme nul où $D = A = 0$~; issue~\#597), $G^2$, signes, $R$, $z$ de Wilcoxon par colonne~; observé et répliques \\
 \catalogue{fonctions-validation}{replications\_poisson()} & interne & $A$, $B$, graine, fonction de réduction & statistiques des $B$ réplications, tirées par blocs sous \code{sous\_graine()} \\
 \catalogue{fonctions-validation}{replications\_multinomiales()} & interne & poids, groupe de chaque cellule, effectifs des groupes, $B$, graine, fonction de réduction & statistiques des $B$ réplications multinomiales par groupe, tirées réplique par réplique puis groupe par groupe sous \code{sous\_graine()}, par blocs~; erreur de programmation, avant tout tirage, pour un poids non positif, un groupe hors de~1 à~$G$, un effectif manquant, négatif ou au-delà de \code{.Machine\$integer.max} (issue~\#348~; les appelants rangent le total des événements en \code{integer} avant tout tirage), ou un groupe d'effectif positif sans cellule~; de même pour un poids non fini (\code{NaN} compris) ou une somme de poids d'un groupe non finie (issue~\#353) \\
 \catalogue{fonctions-validation}{support\_binomiale()} & interne & $n$, $p$ & bornes entières $[a, b]$ du support $\{k :{}$ \code{dbinom(k, n, p)} ${}> 0\}$ en double, sans former \code{dbinom(0:n)}~: $[0, 0]$ si $n = 0$ ou $p = 0$, $[n, n]$ si $p = 1$, sinon bisection de chaque côté du mode $\lfloor (n+1)p \rfloor$, en $O(\log n)$ évaluations~; mode de densité nulle~: erreur de programmation (issue~\#350~; contiguïté~: section~\ref{sec:homogeneite}, p-valeur exacte) \\
@@ -34428,7 +34530,7 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{pvaleur\_monte\_carlo()} & interne & observé, répliques, sens & $p_{MC}$ et erreur de Monte-Carlo \\
 \catalogue{fonctions-validation}{statistiques\_validation()} & interne & cellules ($D$, $E^c$, $\tilde q$, $\tilde\mu$, $A$, état, séquence, âge), niveau, relation, $B$, graine, segment (sous \code{positionnee} seulement), somme des leviers retenus (sous \code{lissee} seulement), \code{etat\_de} et méthode du positionnement (transmis à la fonction des statuts de la relation, qui les contrôle), $p$ (\code{integer} unique au moins égal à~1 sous \code{positionnee} seulement, erreur de programmation sinon) & S1 à S4 et S6 à S12 au format long, colonnes par cellule, suites par séquence, nombre de tirages~; cœur partagé (ADR 0015, point~7.5) \\
 \catalogue{fonctions-validation}{annees\_groupe()} & interne & années, nombre de groupes $n_g$ & colonne \code{annee} d'un regroupement de S5~: \code{integer(0)} si $n_g = 0$, les années en \code{integer} si leur longueur vaut $n_g$, erreur de programmation sinon, sans recyclage (issue~\#217) \\
-\catalogue{fonctions-validation}{sous\_groupes\_validation()} & interne & cellules, regroupements, niveau, relation, méthode du positionnement (requise sous la seule relation \code{positionnee}), $p$ (sous une méthode ajustée) & S5~: table des sous-groupes~; sous \code{positionnee} et \code{smr}, par la fonction de la ligne suivante~; sous \code{positionnee} et \code{brass}, SMR descriptif, bornes et p-valeurs \code{NA}, état \code{non\_etabli\_}\allowbreak\code{sous\_positionnement} ou, segments saturés, \code{contraint\_par\_}\allowbreak\code{positionnement}~; sous \code{positionnee} et \code{glm\_reference}, de même, \code{contraint\_par\_}\allowbreak\code{positionnement} aussi quand chaque segment touché est entier dans le sous-groupe (décompte des cellules retenues)~; sous \code{lissee}, SMR descriptif et états \\
+\catalogue{fonctions-validation}{sous\_groupes\_validation()} & interne & cellules, regroupements, niveau, relation, méthode du positionnement (requise sous la seule relation \code{positionnee}), $p$ (sous une méthode ajustée) & S5~: table des sous-groupes~; sous \code{positionnee} et \code{smr}, par la fonction de la ligne suivante~; sous \code{positionnee} et \code{brass}, SMR descriptif, bornes et p-valeurs \code{NA}, état \code{non\_etabli\_}\allowbreak\code{sous\_positionnement} ou, segments saturés, \code{contraint\_par\_}\allowbreak\code{positionnement}~; sous \code{positionnee} et \code{glm\_reference}, de même, \code{contraint\_par\_}\allowbreak\code{positionnement} aussi quand chaque segment touché est entier dans le sous-groupe (décompte des cellules retenues)~; sous ces deux méthodes, sous-groupe à cellule retenue reconnu au décompte de ses cellules retenues, jamais à $A > 0$ (SMR \code{NA} si toutes ont $A = 0$ en double~; issue~\#597)~; sous \code{lissee}, SMR descriptif et états \\
 \catalogue{fonctions-validation}{sous\_groupes\_positionnee()} & interne & regroupement, cellules, segments, $D$, $A$, $O$, niveau, plafond de convolution (\code{n\_max}, par défaut \code{N\_MAX\_}\allowbreak\code{PRODUITS\_}\allowbreak\code{CONVOLUTION}~; autre valeur pour les seuls tests) & S5 sous \code{positionnee}~: p-valeurs binomiales ou de somme de binomiales, exactes ou, au-delà du plafond, asymptotiques, bornes d'un segment, états \\
 \catalogue{fonctions-validation}{segments\_complets()} & interne & cellules du sous-groupe, segment, cellules retenues & segments touchés et, pour chacun, si le sous-groupe contient toutes ses cellules retenues (décompte, jamais un test flottant)~; partagée par les relations \code{positionnee} et \code{lissee} \\
 \catalogue{fonctions-validation}{calculer\_validation()} & interne & table d'exposition, segmentation, découpage, convention, table (\code{NULL} sous \code{lissee}), paramètres, graine, étape \code{positionnement}, table construite et ddl effectifs avec la dimension de l'espace non pénalisé (lus sous \code{lissee}~; aucun paramètre du lisseur, issue~\#242), \code{etat\_de} & fonction d'étape \code{validation}~: paramètres, résultat, diagnostics, avertissements~; \code{etat\_de} contrôlé à l'entrée (absent ou hors de la forme admise~: erreur de programmation~; issue~\#403), puis statuts et hypothèse nulle choisis par lui et, sous \code{positionnee}, par la méthode du positionnement, dont $p$ est lu (issue~\#588)~; décomptes d'événements rangés en \code{integer} avant tout tirage (refus \code{denombrement\_hors\_plage}, issue~\#348)~; ne contrôle rien d'autre (issue~\#82) \\
