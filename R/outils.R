@@ -40,10 +40,10 @@
 #    algorithmes itératifs à demi-pas (hausse relative signée d'une déviance,
 #    seuil du décrément de Newton), comparaisons numériques sans contenu
 #    métier, écrites une seule fois (#597, P1 ; avis de forme (0'') de B66,
-#    H5, Q5) ; decrement_sous_seuil() : prédicat « décrément de Newton fini
-#    et au plus le seuil », lu aux sites d'arrêt et d'épuisement des
-#    demi-pas des deux solveurs (#603 ; avis de forme (0'') de B67, F1 (a),
-#    M1116) ;
+#    H5, Q5), employées aussi par lisser_poisson() (#591) ;
+#    decrement_sous_seuil() : prédicat « décrément de Newton fini et au plus
+#    le seuil », lu aux sites d'arrêt et d'épuisement des demi-pas des deux
+#    solveurs (#603 ; avis de forme (0'') de B67, F1 (a), M1116) ;
 #  - valeurs_entieres_double() : forme des paramètres à valeur entière en
 #    double (déplacée depuis le module positionnement, ADR 0017, point 10.1 ;
 #    corps inchangé) ;
@@ -172,8 +172,9 @@ niveau_admis <- function(niveau) forme_exacte(niveau, "double") && length(niveau
 
 # Règle d'acceptation des pas commune aux algorithmes itératifs à demi-pas
 # (#597, P1 ; avis de forme (0'') de B66, H5, Q5 ; décision du mainteneur
-# du 18/12/2026, M1087). Comparaisons numériques sans contenu métier ; le
-# seuil epsilon est propre à chaque solveur et passé par l'appelant.
+# du 18/12/2026, M1087), employée aussi par lisser_poisson() (#591).
+# Comparaisons numériques sans contenu métier ; le seuil epsilon est propre à
+# chaque solveur et passé par l'appelant.
 # hausse_relative() : hausse relative signée (nouvelle - ancienne) /
 # (|nouvelle| + 0,1) d'une déviance (forme du critère d'arrêt de
 # glm.control, stats) ; un pas dont la déviance n'est pas finie ou dont la

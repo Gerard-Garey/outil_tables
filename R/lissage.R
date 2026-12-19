@@ -295,7 +295,7 @@ CONSTANTES_LISSAGE_POISSON <- data.frame(
   origine = c("non tirée de la source (code de WH 2.0.0, init_y_hat)",
               "tirée de la source (algorithme 1, annexe D, p. 54)",
               "non tirée de la source",
-              "non tirée de la source (recherche linéaire du code de WH 2.0.0)",
+              "non tirée de la source ; règle de l'outil, distincte de celle de WH 2.0.0 (get_valid_beta() : au plus 9 divisions du pas par deux, facteur plafonné à 1024, puis retour à l'itéré)",
               "non tirée de la source ; critere_lissage = laml seulement",
               "non tirée de la source (en ln lambda) ; critere_lissage = laml seulement"),
   stringsAsFactors = FALSE)
