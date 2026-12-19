@@ -20862,7 +20862,13 @@ la table~:
     ajustée, et que le statut ne vaut que sous l'hypothèse de forme de la
     méthode, non vérifiable sur ces âges. Le statut de
     $q_{\mathrm{pos}}$ (maximum de vraisemblance dans le modèle de forme
-    imposée) n'est pas changé~: la clause en borne la portée.
+    imposée) n'est pas changé~: la clause en borne la portée. La clause
+    et l'avertissement ne couvrent pas les mêmes âges~: aux âges
+    intérieurs à l'étendue sans cellule retenue, la table interpole la
+    relation ajustée entre des âges retenus qui l'encadrent~; la clause
+    ne s'y applique pas, mais l'avertissement les signale (décompte
+    \code{ages\_sans\_cellule\_retenue} moins \code{ages\_extrapoles},
+    et liste des âges intérieurs du segment).
   \item \textbf{Ordre des segments}~: celui de l'exposition reçue, que
     l'étape \code{exposition} ordonne (précondition de
     \code{calculer\_positionnement()}, Q3)~; en appel direct, il suit la
