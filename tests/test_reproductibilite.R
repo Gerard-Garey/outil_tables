@@ -689,7 +689,28 @@ transition_603 <- function(id) {
   list(issue = "#603", plans = id,
        changements = list(list(chemin = CHEMIN_HYPOTHESE_603, nature = "valeur de chaîne", valeurs = h)))
 }
-TRANSITIONS_EN_COURS <- lapply(c("R16", "R17"), transition_603)
+# Transition #604 (B67, étape (3) ; origine de DEMI_PAS_MAX_LISSAGE : règle de
+# l'outil, distincte de celle de WH 2.0.0, get_valid_beta() ; texte retenu,
+# M1109 et visa du 19/12/2026) sur R16 et R17 : texte
+# etapes/lissage/parametres/constantes/origine, élément égal au texte avant,
+# seul déclaré. Contrôle de forme : nombre d'éléments égaux au texte avant
+# égal à 1 (quatrième élément dans R16 et R17), sinon arrêt. Close par la
+# régénération (R) de B67, avec transition_604() et SUBST_604.
+CHEMIN_ORIGINE_604 <- "etapes/lissage/parametres/constantes/origine"
+SUBST_604 <- list(
+  avant = "non tir\u00e9e de la source (recherche lin\u00e9aire du code de WH 2.0.0)",
+  apres = paste("non tir\u00e9e de la source ; r\u00e8gle de l'outil, distincte de celle de WH 2.0.0",
+                "(get_valid_beta() : au plus 9 divisions du pas par deux, facteur plafonn\u00e9 \u00e0 1024,",
+                "puis retour \u00e0 l'it\u00e9r\u00e9)"))
+transition_604 <- function(id) {
+  o <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs[[CHEMIN_ORIGINE_604]]
+  k <- which(o == SUBST_604$avant)
+  if (length(k) != 1L) stop(sprintf("transition_604(%s) : forme de la r\u00e9f\u00e9rence inattendue", id))
+  list(issue = "#604", plans = id,
+       changements = list(list(chemin = CHEMIN_ORIGINE_604, nature = "valeur de chaîne",
+                               valeurs = SUBST_604$apres, positions = k)))
+}
+TRANSITIONS_EN_COURS <- c(lapply(c("R16", "R17"), transition_603), lapply(c("R16", "R17"), transition_604))
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
