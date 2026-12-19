@@ -218,9 +218,14 @@ verifier("#603 témoin du socle (jeu S, plan (1, âge centré-réduit), glm_refe
 # (a)) : copie d'ajuster_poisson_lien() où decrement_sous_seuil(...) de
 # l'expression d'arrêt devient (j == 0L || decrement_sous_seuil(...)), règle
 # d'avant #603 ; exactement une substitution exigée, sinon le test échoue.
-# À la mise en œuvre de #600 (confirmation de la convergence au point
-# rendu), ce mutant deviendra équivalent sur ce témoin : l'assertion sera
-# alors convertie en déclaration d'équivalence (spécification (alpha),
+# Depuis #600 (confirmation de la convergence au point rendu ; M1113,
+# glm_reference : poursuite), ce mutant est équivalent sur ce témoin : son
+# arrêt après 1 itération (lambda^2_I / seuil = 7,74e9 au point rendu,
+# mesuré avant #600) n'est pas confirmé, l'algorithme poursuit et rend
+# l'objet du code natif (identical(), mesuré : 6 itérations, déviance
+# 0,910778457946319). Le contrôle du pas complet au site du socle reste une
+# défense en profondeur ; la mutation est attrapée par le témoin du
+# lissage (tests/unitaires/test_lissage_poisson.R ; spécification (alpha),
 # commentaire 7868814274 de la PR #606).
 mutant_603_socle <- function(f) {
   n <- 0L
@@ -239,18 +244,16 @@ mutant_603_socle <- function(f) {
   if (n != 1L) stop(sprintf("mutant_603_socle() : %d substitution(s)", n))
   f
 }
-verifier("#603 témoin de mutation du socle : sous la règle d'avant #603 (j == 0L || réintroduit dans l'expression d'arrêt d'une copie d'ajuster_poisson_lien()), le témoin du socle s'arrête après 1 itération avec lambda^2_I au-dessus du seuil au point rendu (mesuré : déviance 61,310494163311, lambda^2_I / seuil = 7,74e9)", {
+verifier("#603 témoin de mutation du socle, mutant équivalent depuis #600 (défense en profondeur) : sous la règle d'avant #603 (j == 0L || réintroduit dans l'expression d'arrêt d'une copie d'ajuster_poisson_lien()), le témoin du socle rend un objet identical() à celui du code natif (arrêt après 1 itération non confirmé au point rendu, lambda^2_I / seuil = 7,74e9 mesuré avant #600, poursuite)", {
   g <- tryCatch(mutant_603_socle(tablexp:::ajuster_poisson_lien), error = function(e) conditionMessage(e))
   if (is.character(g)) return(g)
+  a <- tablexp:::ajuster_poisson_lien(X603, S$E, S$D, tablexp:::LIENS_POSITIONNEMENT$glm_reference,
+                                      c(-5.1201529068348464, 0))
   f <- g(X603, S$E, S$D, tablexp:::LIENS_POSITIONNEMENT$glm_reference, c(-5.1201529068348464, 0))
-  seuil <- tablexp:::seuil_decrement(tablexp:::EPSILON_DEVIANCE_POSITIONNEMENT, f$deviance, sum(S$D))
-  l2 <- drop(crossprod(f$score, f$covariance %*% f$score))
-  tous(iterations = if (identical(f$iterations, 1L)) TRUE
-                    else sprintf("itérations %d : la mutation n'est pas attrapée", f$iterations),
-       decrement = if (is.finite(l2) && l2 > seuil) TRUE
-                   else sprintf("lambda^2_I %.3g, seuil %.3g : la mutation n'est pas attrapée", l2, seuil))
+  if (identical(f, a)) TRUE
+  else sprintf("mutant différent du natif (itérations %d et %d) : la confirmation n'est plus atteinte", f$iterations, a$iterations)
 })
-verifier("#603 structure de l'arrêt du socle (ajuster_poisson_lien()) : une seule expression d'arrêt, sans symbole j, qui garde la condition (!newton || pas_newton) et lit decrement_sous_seuil() une fois ; decrement_sous_seuil() lu exactement deux fois dans le corps (épuisement des demi-pas, arrêt) (identité exacte)", {
+verifier("#603 structure de l'arrêt du socle (ajuster_poisson_lien()) : une seule expression d'arrêt, sans symbole j, qui garde la condition (!newton || pas_newton) et lit decrement_sous_seuil() une fois ; decrement_sous_seuil() lu exactement trois fois dans le corps (épuisement des demi-pas, arrêt, confirmation au point rendu de #600, confirmee()) (identité exacte)", {
   b <- body(tablexp:::ajuster_poisson_lien)
   a <- list()
   aller <- function(x) if (is.call(x)) {
@@ -263,7 +266,7 @@ verifier("#603 structure de l'arrêt du socle (ajuster_poisson_lien()) : une seu
        sans_j = length(a) == 1L && !("j" %in% all.names(a[[1L]])),
        newton = length(a) == 1L && all(c("newton", "pas_newton") %in% all.names(a[[1L]])),
        predicat = length(a) == 1L && nb(a[[1L]], "decrement_sous_seuil") == 1L,
-       deux_sites = nb(b, "decrement_sous_seuil") == 2L)
+       trois_sites = nb(b, "decrement_sous_seuil") == 3L)
 })
 verifier("B changement de variables (G4) : coefficients = T b*, covariance = T V* T' recalculés à la main depuis les grandeurs internes (identité à 1e-14 près en relatif) ; information interne = X*'WX*", {
   cz <- FS$centre[1L]; cx <- FS$centre[2L]; sz <- FS$echelle[1L]; sx <- FS$echelle[2L]
