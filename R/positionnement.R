@@ -205,7 +205,9 @@ apparier_table <- function(exposition, segmentation, par_annee, table, plage_age
 # 24/11/2026) : [1e-100, 1e100]. Convention de plateforme, sans source
 # chiffrée, justifiée par majoration en double précision, pour D <= 2^31
 # (dénombrements rangés en integer) : (D - A)^2 < 1e201 ; D^2 / A < 5e118 ;
-# sous la relation positionnee, Ar = theta^ A > 4e-210, nombre normal ;
+# sous la relation positionnee et la méthode smr, Ar = theta^ A > 4e-210,
+# nombre normal (sous brass et glm_reference, l'attendu positionné peut
+# valoir 0 en double par sous-dépassement, #597, A1) ;
 # sommes finies sur moins de 2^31 cellules. Hors de la plage : refus
 # attendus_hors_plage (attendus_cellules()).
 PLAGE_ATTENDUS <- c(1e-100, 1e100)
@@ -841,8 +843,8 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
 # convergence (quel que soit le passage) : information de Fisher attendue I
 # = X' W X en beta^, covariance asymptotique chol2inv(chol(I)), score X' (D
 # - m) (dmu/deta) / mu, log-vraisemblance somme de ln dpois(D, m) (constante
-# comprise), déviance, X2 de Pearson somme (D - m)^2 / m (terme 0 où D = m =
-# 0, #597, A1). Aucun refus :
+# comprise), déviance, X2 de Pearson somme (D - m)^2 / m (terme posé à 0 où
+# D = 0 et m = 0 en double, approximation numérique, #597, A1). Aucun refus :
 # l'appelant refuse (positionnement_non_convergence). Rend list(convergence
 # (logique), motif (NA, plafond ou demi_pas ; en cas d'échec, celui du
 # dernier passage), iterations, demi_pas (nombre total de divisions du pas)
@@ -980,8 +982,10 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
     sc <- (D - m) * pw$d1 / mu
     sc[pw$nul] <- 0
     # X2 : cellule où m = 0 (eta < ln(2^-1075), sous-dépassement) et D = 0,
-    # terme 0/0 mis à sa limite exacte, m, soit 0 (#597, A1) ; les autres
-    # termes inchangés.
+    # terme 0/0 posé à 0 : approximation numérique, le terme exact valant m
+    # exact, positif, inférieur à E^c 2^-1075 ; 0 est le produit en double de
+    # E^c par mu arrondi à 0, à au plus de l'ordre du plus petit sous-normal
+    # du terme exact (#597, A1) ; les autres termes inchangés.
     t_ <- (D - m)^2 / m
     t_[D == 0 & m == 0] <- 0
     list(convergence = TRUE, motif = NA_character_, iterations = k, demi_pas = demi,

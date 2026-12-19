@@ -84,10 +84,16 @@
 #
 #  Notations (M217) : D = evenements ; E^c = exposition_centrale ; q~ = q_x
 #  de la table ; mu~ = -log1p(-q~) ; A = E^c mu~ (A = 0 si E^c = 0, même pour
-#  q~ = 1) ; C+ = {A > 0} ; r = D - A ; mu^ = D / E^c (taux_poisson(), module
-#  brut) ; alpha = 1 - niveau. H0 (i) : D_c ~ Poisson(A_c) indépendants ;
-#  exacte avec E^c fixe, asymptotique sous le modèle de survie. p, nombre de
-#  paramètres estimés sur ces données : 0 (`independante`) ;
+#  q~ = 1) ; C+ = {A > 0}, cellules retenues, lu sur cet A = E^c mu~ de la
+#  table passée à attendus_cellules() (référence sous `positionnee`, table
+#  lissée sous `lissee`) ; sous `positionnee`, jamais sur l'attendu
+#  positionné A_c défini plus bas (sous brass et glm_reference, A_c
+#  (attendus_positionnes) peut valoir 0 en double sur C+ par
+#  sous-dépassement, #597) ; r = D - A ; mu^ = D / E^c (taux_poisson(),
+#  module brut) ; alpha = 1 - niveau. H0 (i) : D_c ~ Poisson(A_c)
+#  indépendants ; exacte avec E^c fixe, asymptotique
+#  sous le modèle de survie. p, nombre de paramètres estimés sur ces
+#  données : 0 (`independante`) ;
 #  `ajustee_hors_outil` : p non établi, aucune grandeur
 #  sous H0 produite, aucun tirage (M254) ; `positionnee` : table positionnée
 #  de l'étape `positionnement` de la même construction ; sous la méthode
@@ -246,12 +252,18 @@ HYPOTHESE_VALIDATION_LISSEE_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) te
   "sous leurs hypothèses propres, au statut d'approximation non établie ; unités d'observation",
   "indépendantes ; cellule [x, x+1) de la convention dernier_anniversaire.")))
 
-# États d'une cellule (M253, point 1) : retenue (A > 0, dans C+) ;
+# États d'une cellule (M253, point 1), lus sur A = E^c mu~ de la table
+# passée à attendus_cellules() (référence sous positionnee, table lissée sous
+# lissee) ; sous positionnee, jamais sur l'attendu positionné A_c : retenue
+# (A > 0, dans C+) ;
 # sans_exposition (E^c = 0, D = 0) ; taux_table_nul (A = 0 avec E^c > 0, D =
 # 0) ; evenement_sans_exposition (E^c = 0, D > 0) ; evenement_sous_taux_nul
 # (A = 0 avec E^c > 0, D > 0). A = 0 avec E^c > 0 : q~ = 0 seulement ; un
 # produit E^c mu~ nul (ou infini) en double à q~ > 0 sort de PLAGE_ATTENDUS
-# et est refusé (attendus_hors_plage, attendus_cellules(), #360).
+# et est refusé (attendus_hors_plage, attendus_cellules(), #360). Sous un
+# positionnement ajusté (brass, glm_reference), une cellule retenue peut
+# avoir un attendu positionné A_c (attendus_positionnes) nul en double
+# (sous-dépassement ; #597, A1).
 ETATS_CELLULE_VALIDATION <- c("retenue", "sans_exposition", "taux_table_nul", "evenement_sans_exposition",
                               "evenement_sous_taux_nul")
 # États d'une grandeur (valeur NA hors `produite`).
@@ -1178,7 +1190,10 @@ statistiques_test <- function(Dm, A, Ec, mu, debut) {
   d <- Dm / Ec - mu
   d[sg == 0] <- 0
   # Terme de X2 0/0 (A = 0 par sous-dépassement sous un positionnement
-  # ajusté, D = 0) mis à sa limite exacte, A, soit 0 (#597, A1).
+  # ajusté, D = 0) posé à 0 : approximation numérique, le terme exact valant
+  # l'attendu exact, positif, inférieur à E^c 2^-1075 ; 0 est le produit en
+  # double de E^c par la force arrondie à 0, à au plus de l'ordre du plus
+  # petit sous-normal du terme exact (#597, A1).
   x2 <- r^2 / A
   x2[Dm == 0 & A == 0] <- 0
   list(khi2 = colSums(x2), deviance = 2 * colSums(l - r), signes = signes, runs = colSums(nouveau),
@@ -1513,8 +1528,9 @@ statistiques_validation <- function(D, Ec, qx, mu, A, etat, sequence, age, nivea
     dev <- dev - rr
     cl$residu_reponse[o] <- rr
     rp <- rr / sqrt(Ar)
-    # Résidu 0/0 (A = 0 par sous-dépassement, D = 0) mis à sa limite, 0
-    # (#597, A1), comme le terme de X2 dans statistiques_test().
+    # Résidu 0/0 (A = 0 par sous-dépassement, D = 0) posé à 0, sa limite
+    # quand A tend vers 0 (#597, A1), comme le terme de X2 dans
+    # statistiques_test().
     rp[Ar == 0 & Dr == 0] <- 0
     cl$residu_pearson[o] <- rp
     cl$residu_deviance[o] <- sign(rr) * sqrt(pmax(0, 2 * dev))
