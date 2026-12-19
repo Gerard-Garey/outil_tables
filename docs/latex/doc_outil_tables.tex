@@ -649,7 +649,8 @@ contrôles de forme appuyés sur \code{forme\_exacte()}, celui d'une graine,
 et la conversion des chaînes en UTF-8 selon la locale,
 \code{vers\_utf8\_locale()}. Il porte aussi la règle d'acceptation des pas
 des algorithmes itératifs à demi-pas, \code{hausse\_relative()} et
-\code{seuil\_decrement()}, comparaisons numériques sans contenu métier dont
+\code{seuil\_decrement()}, et le prédicat \code{decrement\_sous\_seuil()}
+(issue~\#603), comparaisons numériques sans contenu métier dont
 le seuil propre à chaque solveur est passé par l'appelant~; le socle
 d'ajustement du positionnement (section~\ref{sec:positionnement-etape},
 «~Méthode~2~»~; issue~\#597, décision M1087) et le lissage
@@ -1297,9 +1298,16 @@ variation du critère d'arrêt~; appelée par le socle du positionnement
 \catalogue{fonctions-outils}{seuil\_decrement()} & interne & $\varepsilon$, déviance, somme des événements &
 seuil $\varepsilon\,(|\mathrm{dev}| + 0{,}1) + \varepsilon_{\text{machine}}
 \sum D$ du décrément de Newton d'un pas complet (règle d'épuisement des
-demi-pas et arrêt après un pas raccourci)~; appelée par le socle du
+demi-pas et règle d'arrêt)~; appelée par le socle du
 positionnement (issue~\#597) et par \code{lisser\_poisson()}
 (issue~\#591) \\
+\catalogue{fonctions-outils}{decrement\_sous\_seuil()} & interne & décrément de Newton, seuil &
+\code{TRUE} si et seulement si le décrément est fini et au plus le seuil
+(\code{FALSE} pour \code{NA}, \code{NaN} et $\pm\infty$, jamais \code{NA}
+sous un seuil fini)~; prédicat de la règle d'arrêt, après un pas complet
+comme après un pas raccourci, et de la règle d'épuisement des demi-pas~;
+appelée par le socle du positionnement et par \code{lisser\_poisson()}
+(issue~\#603) \\
 \catalogue{fonctions-outils}{valeurs\_entieres\_double()} & interne & valeur & \code{TRUE} pour un \code{double} sans attribut, sans \code{NA}, fini, à valeurs entières \\
 \catalogue{fonctions-outils}{vers\_utf8\_locale()} & interne & \code{x}
 (\code{character}) & chaînes converties en UTF-8 selon la locale de la
@@ -4567,7 +4575,8 @@ bruit~; \#249)~; les références de méthode du lissage et de
 seuls écarts numériques, les 22~grandeurs doubles du lissage et de la
 validation de R16, table lissée comprise, égales au bit au tableau avant /
 après visé de \code{66e4c66} (forme close de
-$\ln\lvert K^{\mathsf T}K\rvert_+$ et arrêt \code{arret\_pirls()}, \#249),
+$\ln\lvert K^{\mathsf T}K\rvert_+$ et règle d'arrêt, alors portée par la
+fonction \code{arret\_pirls}, retirée depuis par l'issue~\#603, \#249),
 et \code{segments/laml} de R17 (même cause). R1 à R14 restent identiques,
 en comparaison réussie, sur la plateforme de référence (processeur Intel
 Xeon 6975P-C, consigné sans contrôle). Visa du mainteneur (M607) sur la
@@ -18526,13 +18535,14 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     \code{EPSILON\_DEVIANCE\_LISSAGE} (règle d'acceptation des pas commune
     avec le socle du positionnement, section~\ref{sec:positionnement-etape},
     «~Méthode~2~»~; issue~\#591, décision M1088)~; règle d'arrêt
-    (\code{arret\_pirls()})~: arrêt si et seulement si $\mathrm{dev}_P$ ne
+    (prédicat \code{decrement\_sous\_seuil()}, module \code{outils}~;
+    issue~\#603)~: arrêt si et seulement si $\mathrm{dev}_P$ ne
     décroît plus d'au moins \code{EPSILON\_DEVIANCE\_LISSAGE} en relatif,
     soit $\mathrm{dev}_P^{\text{nouv}} \ge (1 -
     \code{EPSILON\_DEVIANCE\_LISSAGE})\,\mathrm{dev}_P$ («~$<$~» au lieu du
     «~$\le$~» de la source pour la poursuite, pour arrêter à l'égalité),
-    et, si le pas a été raccourci (au moins une division par deux), si de
-    plus le décrément de Newton du pas complet $d$ depuis l'itéré,
+    et, après un pas complet comme après un pas raccourci (issue~\#603),
+    si de plus le décrément de Newton du pas complet $d$ depuis l'itéré,
     $d^{\mathsf T}(W + P)\,d$, est fini et au plus
     $\code{EPSILON\_DEVIANCE\_LISSAGE}\,(\lvert\mathrm{dev}_P\rvert +
     0{,}1) + \varepsilon_{\text{machine}} \sum D$
@@ -18543,8 +18553,10 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     décroît plus après des demi-pas n'arrête donc l'algorithme que si le pas
     complet ne prédit plus de diminution résoluble. La branche «~poursuite
     après un pas raccourci~» n'est exercée par aucun jeu de test~: elle est
-    vérifiée par la table de vérité d'\code{arret\_pirls()}
-    (section~\ref{sec:lissage-verifications}). Après convergence, QR à
+    vérifiée par la table de vérité de \code{decrement\_sous\_seuil()} et
+    par le contrôle de structure de l'expression d'arrêt, qui ne lit pas
+    le nombre de divisions du pas (issue~\#603~;
+    section~\ref{sec:lissage-verifications}). Après convergence, QR à
     $\hat\theta$~: $V = (W + P)^{-1}$ par \code{chol2inv()}, leviers $m_x
     V_{xx}$ (0 exactement aux cellules sans exposition), $\nu$ leur somme,
     $\ln\lvert W + P\rvert$ par la diagonale du facteur triangulaire,
@@ -18577,7 +18589,8 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     demi-pas~»)~; la réponse de travail $\theta - 1$
     aux cellules exposées sans décès ($D/m$ pris nul, valeur exacte pour
     $m > 0$, conservée quand $m$ s'arrondit à~0~; réserve R-a
-    d'\code{actuary-approfondi})~; après un pas raccourci, arrêt seulement
+    d'\code{actuary-approfondi})~; après un pas complet comme après un pas
+    raccourci (issue~\#603), arrêt seulement
     si le décrément de Newton du pas complet $d^{\mathsf T}(W + P)\,d$ est
     au plus $\code{EPSILON\_DEVIANCE\_LISSAGE}\,(\lvert\mathrm{dev}_P\rvert
     + 0{,}1)$ plus l'epsilon machine fois $\sum D$, poursuite sinon
@@ -19192,11 +19205,12 @@ entier exact (élimination de Bareiss en arithmétique modulaire sur deux
 nombres premiers inférieurs à $2^{26}$, restes chinois, contrôle par un
 troisième nombre premier~: l'exponentielle arrondie de la forme close est
 identique à l'entier, à $10^{-14}$ près en relatif sur le logarithme), la
-table de vérité d'\code{arret\_pirls()} (onze cas~: bornes de la
-décroissance relative et décrément égal au seuil inclus, décrément infini,
-\code{NaN} ou \code{NA} après un pas raccourci conduisant à la poursuite, décrément non lu
-sans division du pas~; seule vérification de la branche «~poursuite après
-un pas raccourci~», qu'aucun jeu n'exerce), la règle des demi-pas et le
+règle d'arrêt (issue~\#603~: table de vérité de
+\code{decrement\_sous\_seuil()}, module \code{outils}, décrément égal au
+seuil inclus, décrément infini, \code{NaN} ou \code{NA} exclus~; expression
+d'arrêt unique de \code{lisser\_poisson()}, qui ne lit pas le nombre de
+divisions du pas~; seule vérification de la branche «~poursuite après un
+pas raccourci~», qu'aucun jeu n'exerce), la règle des demi-pas et le
 seuil du décrément (test~J, neuf tests~; issue~\#591~;
 section~\ref{sec:lissage-poisson}, «~Règle des demi-pas~»)~: sur une copie
 de \code{lisser\_poisson()} au corps du package dont la déviance pénalisée
@@ -19420,7 +19434,7 @@ ici (E3.4).
 \catalogue{fonctions-lissage}{STATUTS\_LISSAGE\_POISSON\_PAR\_ETAT\_DE} & constante & --- & jeu par porteur de l'état de départ (liste nommée \code{tete}, \code{contrat}, construite par \code{jeux\_par\_etat\_de()}, lue par \code{selon\_etat\_de()}~; issue~\#403)~; chaque élément~: statut de chaque grandeur sous \code{wh\_poisson} (section~\ref{sec:lissage-poisson}), mention d'indépendance de nature \code{credibilite} comprise sur les deux bornes de crédibilité, sous la cause de son \code{etat\_de} (issues~\#329 et~\#359) \\
 \catalogue{fonctions-lissage}{CONSTANTES\_LISSAGE} & constante & --- & \code{data.frame} (\code{constante}, \code{valeur}, \code{origine}) à zéro ligne~: aucune constante numérique sous \code{wh\_quadratique} \\
 \catalogue{fonctions-lissage}{EPSILON\_DEPART\_LISSAGE} & constante & --- & $10^{-8}$~: valeur de $\varepsilon$, plancher des décès au départ $\theta_0 = \ln(\max(D, \varepsilon)/E^c)$ de l'algorithme de la source, qui ne la fixe pas (règle de \code{WH} 2.0.0~; \code{wh\_poisson}) \\
-\catalogue{fonctions-lissage}{EPSILON\_DEVIANCE\_LISSAGE} & constante & --- & $10^{-8}$~: seuil relatif d'arrêt sur la déviance pénalisée, seuil de hausse relative signée qui déclenche un demi-pas (\code{hausse\_relative()}) et facteur de $\lvert\mathrm{dev}_P\rvert + 0{,}1$ dans le seuil du décrément de Newton (\code{seuil\_decrement()}), commun à la règle d'épuisement et à l'arrêt après un pas raccourci (\code{wh\_poisson}~; issue~\#591) \\
+\catalogue{fonctions-lissage}{EPSILON\_DEVIANCE\_LISSAGE} & constante & --- & $10^{-8}$~: seuil relatif d'arrêt sur la déviance pénalisée, seuil de hausse relative signée qui déclenche un demi-pas (\code{hausse\_relative()}) et facteur de $\lvert\mathrm{dev}_P\rvert + 0{,}1$ dans le seuil du décrément de Newton (\code{seuil\_decrement()}), commun à la règle d'épuisement et à la règle d'arrêt (\code{wh\_poisson}~; issues~\#591 et~\#603) \\
 \catalogue{fonctions-lissage}{ITERATIONS\_MAX\_LISSAGE} & constante & --- & 100 (\code{integer})~: plafond d'itérations (\code{wh\_poisson}) \\
 \catalogue{fonctions-lissage}{DEMI\_PAS\_MAX\_LISSAGE} & constante & --- & 30 (\code{integer})~: plafond de divisions du pas par deux (\code{wh\_poisson}) \\
 \catalogue{fonctions-lissage}{POINTS\_GRILLE\_LISSAGE} & constante & --- & 31 (\code{integer})~: points de la grille de $\ln\lambda$ (\code{wh\_poisson}, critère \code{laml}) \\
@@ -19436,7 +19450,6 @@ ici (E3.4).
 \catalogue{fonctions-lissage}{log\_det\_penalite()} & interne & $n$, $z$ & $\ln \lvert K^{\mathsf T} K \rvert_+$ par la forme close exacte, évaluée par \code{lgamma()} et \code{log()} en $O(z)$ (\code{wh\_poisson}~; issue~\#249) \\
 \catalogue{fonctions-lissage}{decompte\_maximum()} & interne & indicateurs des cellules exposées et des cellules avec décès d'un segment, dans l'ordre des âges & décompte $C$ (\code{integer}) des blocs de cellules exposées avec décès, entier, sans arithmétique flottante~; le maximum de \code{wh\_poisson} existe si et seulement si $C \ge z$ (résultat exact, section~\ref{sec:lissage-poisson}~; issue~\#247) \\
 \catalogue{fonctions-lissage}{suites\_bord\_sans\_deces()} & interne & décès $D$ et indicateurs des cellules exposées ($E^c > 0$) d'un segment, dans l'ordre des âges, avec au moins un décès & indices (\code{integer}) de la suite de bord inférieur et de la suite de bord supérieur sans décès, chacune vide si elle ne compte aucune cellule exposée, sans arithmétique flottante~; lue par l'avertissement \code{lissage\_bord\_sans\_deces} de \code{wh\_poisson} à $z \ge 2$ (section~\ref{sec:lissage-poisson}~; issue~\#408)~; décès non numériques, avec \code{NA} ou négatifs, indicateurs non logiques ou avec \code{NA}, longueurs différentes ou aucun décès~: erreur de programmation (\code{stop()}), jamais un refus, inatteignable par une construction (le refus \code{lissage\_sans\_deces} précède l'appel, et un nombre d'événements négatif d'une base agrégée est écarté en amont par son motif de ligne \code{evenements\_negatifs}, tableau~\ref{tab:motifs-agregats}~; issue~\#436)~; la garde des décès précède celle de l'absence de décès~: un décès négatif n'est jamais rangé dans une suite, ni pris pour une absence de décès (issue~\#467) \\
-\catalogue{fonctions-lissage}{arret\_pirls()} & interne & déviances pénalisées de l'itéré et du candidat, nombre de divisions du pas, décrément de Newton du pas complet, seuil & \code{TRUE} si et seulement si la déviance ne décroît plus de la tolérance relative de \code{wh\_poisson} et, après un pas raccourci, le décrément est fini et au plus le seuil (règle d'arrêt, section~\ref{sec:lissage-poisson}~; issue~\#249) \\
 \catalogue{fonctions-lissage}{lisser\_poisson()} & interne & $D$, $E^c$, $\lambda$, $z$, âges d'un segment & maximum de la vraisemblance de Poisson pénalisée à $\lambda$ fixé (départ, itérations, recherche linéaire, arrêt), puis $\hat\theta$, variances, leviers, $\nu$, LAML, déviance pénalisée, résidus~; ou l'échec (\code{non\_convergent}, \code{rang\_deficient}) (section~\ref{sec:lissage-poisson}) \\
 \catalogue{fonctions-lissage}{choisir\_lambda\_poisson()} & interne & $D$, $E^c$, $z$, âges, intervalle de $\lambda$ & $\hat\lambda$ par la LAML~: grille à froid, extrémités aux bornes déclarées, Brent si le meilleur point est intérieur, la borne sinon~; ajustement retenu et borne atteinte, ou l'échec et son $\lambda$ \\
 \catalogue{fonctions-lissage}{lisser\_segments\_poisson()} & interne & cellules, segments, décomptes, paramètres de l'étape, \code{etat\_de} & suite de \code{calculer\_lissage()} sous \code{wh\_poisson}~: refus, dans l'ordre, \code{lissage\_interpolation\_}\allowbreak\code{deces\_nul}, \code{lissage\_maximum\_}\allowbreak\code{inexistant} (avant toute itération~; issue~\#247), \code{lissage\_systeme\_}\allowbreak\code{rang\_deficient}, \code{lissage\_non\_}\allowbreak\code{convergent}, \code{lissage\_maximum\_}\allowbreak\code{non\_representable} (ajustement retenu~; issue~\#389), puis table lissée et bornes, segments, avertissements \code{lambda\_a\_la\_}\allowbreak\code{borne}, \code{lissage\_bord\_}\allowbreak\code{sans\_deces} ($z \ge 2$~; issue~\#408) et \code{qx\_arrondi\_un}, dans cet ordre \\
@@ -19988,9 +20001,9 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     R28~; \emph{constat de mesure} \emph{rapporté} par le commit du
     moteur, \code{ea717cb}). \emph{Invariant}~: tout pas accepté a une
     hausse relative inférieure à \code{EPSILON\_DEVIANCE\_POSITIONNEMENT}~;
-    un pas complet, accepté sans division, arrête l'algorithme dès que sa
-    variation relative est inférieure à ce seuil, un pas raccourci
-    seulement si, en outre, le décrément de Newton du pas complet passe le
+    un pas accepté, complet comme raccourci, n'arrête l'algorithme que si
+    sa variation relative est inférieure à ce seuil et si, en outre
+    (issue~\#603), le décrément de Newton du pas complet passe le
     seuil de la règle d'épuisement, l'algorithme poursuivant sinon depuis
     le pas acquis (\emph{Arrêt}, ci-dessous). La fonction \code{glm.fit()} de
     \code{stats}, elle, ne divise le pas que pour une déviance non finie ou
@@ -20019,15 +20032,16 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     \emph{Arrêt}~: $|\mathrm{dev} - \mathrm{dev}_{\text{préc}}| / (|\mathrm{dev}|
     + 0{,}1) < \code{EPSILON\_DEVIANCE\_POSITIONNEMENT}$ après une
     itération (forme du critère de \code{glm.control()} de \code{stats})
-    et, si le pas de l'itération a été raccourci (au moins une division
-    par deux), si de plus le décrément de Newton $\delta = d^{\top} I d$ du
+    et, que le pas de l'itération ait été raccourci ou non
+    (issue~\#603), si de plus le décrément de Newton $\delta = d^{\top} I d$ du
     pas complet $d$ depuis l'itéré précédent ($I = X^{\top} W X$ en ce
     point) est fini et au plus le seuil de la règle d'épuisement
     ci-dessous, $\code{EPSILON\_DEVIANCE\_POSITIONNEMENT}\,
     (|\mathrm{dev}_{\text{préc}}| + 0{,}1) + \varepsilon_{\text{machine}} \sum D$
     (\code{seuil\_decrement()}, module \code{outils})~;
-    sinon, le pas raccourci est acquis et l'algorithme poursuit (règle de
-    l'outil, celle du lissage \code{wh\_poisson}, \code{arret\_pirls()},
+    sinon, le pas est acquis et l'algorithme poursuit (règle de
+    l'outil, celle du lissage \code{wh\_poisson}, prédicat
+    \code{decrement\_sous\_seuil()},
     même forme du seuil depuis l'issue~\#591~;
     section~\ref{sec:lissage-poisson}~; issue~\#249, point~2~; ADR 0017,
     point~9.5~; règle R2a d'\code{actuary-approfondi}, issue~\#588). Une
@@ -21659,7 +21673,7 @@ liront le relevé une fois versé (règle de la décision M682~(iii)).\par}
 \catalogue{fonctions-positionnement}{REFERENCE\_METHODE\_POSITIONNEMENT} & constante & --- & identité de la note II1291-12 v1.7 (titre, fichier, SHA-256 complet, §~3.1, statut de référence de place) \\
 \catalogue{fonctions-positionnement}{REFERENCE\_METHODE\_POSITIONNEMENT\_BRASS} & constante & --- & identité de la note II1291-12 v1.7 pour la méthode~2 (titre, fichier, SHA-256 complet, §~3.2, p.~5/13, statut de référence de place), distincte de celle de la méthode~1 \\
 \catalogue{fonctions-positionnement}{REFERENCE\_METHODE\_POSITIONNEMENT\_GLM\_REFERENCE} & constante & --- & identité de la note II1291-12 v1.7 pour la méthode~3 (titre, fichier, SHA-256 complet, §~3.3, p.~6-7/13, statut de référence de place), distincte de celles des méthodes~1 et~2 \\
-\catalogue{fonctions-positionnement}{EPSILON\_DEVIANCE\_POSITIONNEMENT} & constante & --- & $10^{-10}$~: seuil relatif d'arrêt du socle sur la déviance, $|\mathrm{dev} - \mathrm{dev}_{\text{préc}}| / (|\mathrm{dev}| + 0{,}1)$, et seuil de hausse qui déclenche un demi-pas~; facteur de $|\mathrm{dev}| + 0{,}1$ dans le seuil du décrément de Newton (\code{seuil\_decrement()}), commun à la règle d'épuisement et à l'arrêt après un pas raccourci (issues~\#588 et~\#597)~; choix de l'outil (forme du critère de \code{glm.control()})~; mêmes valeurs aux deux passages du socle \\
+\catalogue{fonctions-positionnement}{EPSILON\_DEVIANCE\_POSITIONNEMENT} & constante & --- & $10^{-10}$~: seuil relatif d'arrêt du socle sur la déviance, $|\mathrm{dev} - \mathrm{dev}_{\text{préc}}| / (|\mathrm{dev}| + 0{,}1)$, et seuil de hausse qui déclenche un demi-pas~; facteur de $|\mathrm{dev}| + 0{,}1$ dans le seuil du décrément de Newton (\code{seuil\_decrement()}), commun à la règle d'épuisement et à la règle d'arrêt (issues~\#588, \#597 et~\#603)~; choix de l'outil (forme du critère de \code{glm.control()})~; mêmes valeurs aux deux passages du socle \\
 \catalogue{fonctions-positionnement}{ITERATIONS\_MAX\_POSITIONNEMENT} & constante & --- & 100~: plafond d'itérations de chaque passage du socle, algorithme de Fisher et second passage (motif \code{plafond}) \\
 \catalogue{fonctions-positionnement}{DEMI\_PAS\_MAX\_POSITIONNEMENT} & constante & --- & 30~: divisions du pas par deux au plus par itération, comme le lissage \code{wh\_poisson} \\
 \catalogue{fonctions-positionnement}{TOLERANCE\_RANG\_POSITIONNEMENT} & constante & --- & $10^{-7}$~: tolérance de rang de \code{qr()} (sa valeur par défaut) dans le pas du socle et dans le rang en deux temps, où elle fixe aussi le seuil relatif d'une colonne centrée nulle~; seul critère d'identifiabilité et d'existence \\
