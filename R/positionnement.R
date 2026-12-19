@@ -822,6 +822,18 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
 # ait été raccourci ou non, décrément de Newton du pas complet depuis
 # l'itéré précédent fini et au plus le seuil d'épuisement (#603) ; plafond
 # ITERATIONS_MAX_POSITIONNEMENT itérations, motif plafond.
+# Confirmation au point rendu (#600 ; spécification (0'') de B67, (beta),
+# M1109, M1111 à M1113 ; avis de forme, F2) : à toute convergence d'un
+# passage (arrêt, point beta_{k+1} ; convergence numérique, dernier itéré),
+# lambda^2 = U' H^-1 U au point rendu (U score, H = J information observée
+# sous lien non canonique, H = I sous lien canonique, où J = I) doit être
+# fini et au plus seuil_decrement() de la déviance du point
+# (decrement_sous_seuil()) ; J ou I non finie ou non définie positive :
+# non confirmée. Prédiction locale du second ordre du gain de déviance
+# restant, sans garantie d'optimum global sous brass. Arrêt non confirmé :
+# l'algorithme poursuit sous les mêmes plafonds et motifs ; convergence
+# numérique non confirmée (le pas suivant serait le même) : échec, motif
+# demi_pas (puis, sous brass, second passage).
 # Second passage (#597, P9 ; avis de forme (0'') de B66, H2, Q4 ; précédent
 # K2, ADR 0020) : sous un lien non canonique (lien$canonique FALSE, brass),
 # si l'algorithme de Fisher échoue (plafond ou demi_pas), l'ajustement est
@@ -873,7 +885,8 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
   }
   echec <- function(motif, k, j) list(convergence = FALSE, motif = motif, iterations = k, demi_pas = j)
   # Décrément de Newton du pas complet, matrice H à l'itéré beta ; seuil de
-  # la règle d'épuisement (aussi celui de la règle d'arrêt, #603).
+  # la règle d'épuisement (aussi celui de la règle d'arrêt, #603, et de la
+  # confirmation au point rendu, #600).
   decrement_de <- function(complet, beta, H) {
     d_ <- complet - beta
     sum(d_ * drop(H %*% d_))
@@ -888,6 +901,48 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
     w[nul] <- 0
     list(d1 = d1, w = w, nul = nul)
   }
+  # Score par cellule (D - E mu) (dmu/deta) / mu (cellules neutralisées :
+  # 0) et information observée J = X' diag(D (dmu/deta / mu)^2 - (D / mu -
+  # E) d2mu/deta2) X (lien non canonique ; cellules neutralisées : termes
+  # nuls) au point eta, écrits une seule fois : pas de Newton-Raphson du
+  # second passage et confirmation au point rendu (#600 ; avis de forme
+  # (0'') de B67, F2). D (d1 / mu)^2 et non D d1^2 / mu^2 : fini quand d1 et
+  # mu sont tous deux sous-normaux ou nuls à D > 0 (eta très négatif ; d1^2
+  # et mu^2 nuls donneraient 0 / 0 ; avis d'actuary-approfondi sur Q1 de
+  # l'audit de (1c), témoin à 14 âges). Le poids de Fisher w garde sa forme
+  # (références inchangées au bit près).
+  score_de <- function(mu, pw) {
+    u <- (D - E * mu) * pw$d1 / mu
+    u[pw$nul] <- 0
+    u
+  }
+  observee_de <- function(eta, mu, pw) {
+    jo <- D * (pw$d1 / mu)^2 - (D / mu - E) * lien$derivee_seconde(eta)
+    jo[pw$nul] <- 0
+    crossprod(X, jo * X)
+  }
+  # Point rendu (#600 ; F2), évalué une fois : poids pw (ceux de l'itération
+  # quand ils sont déjà calculés en eta), information de Fisher I = X' W X,
+  # son facteur chol() (NULL si I n'est pas finie ou pas définie positive),
+  # score U = X' u, et lambda^2 = U' H^-1 U = |R^-T U|^2, R = chol(H), H = J
+  # sous lien non canonique, H = I sous lien canonique (J = I ; facteur
+  # réutilisé) ; lambda^2 NA si H n'est pas finie, pas définie positive
+  # (chol() en échec) ou si U n'est pas fini (convergence non confirmée,
+  # M1111).
+  point_de <- function(eta, mu, pw = poids_de(eta, mu)) {
+    info <- crossprod(X, pw$w * X)
+    facteur <- if (all(is.finite(info))) tryCatch(chol(info), error = function(e) NULL)
+    U <- drop(crossprod(X, score_de(mu, pw)))
+    R <- if (isTRUE(lien$canonique)) facteur else {
+      H <- observee_de(eta, mu, pw)
+      if (all(is.finite(H))) tryCatch(chol(H), error = function(e) NULL)
+    }
+    lambda2 <- if (!is.null(R) && all(is.finite(U))) sum(forwardsolve(t(R), U)^2) else NA_real_
+    list(pw = pw, information = info, facteur = facteur, score = U, lambda2 = lambda2)
+  }
+  # Convergence confirmée au point pt de déviance dev (M1109) : lambda^2 fini
+  # et au plus le seuil de la règle d'épuisement.
+  confirmee <- function(pt, dev) decrement_sous_seuil(pt$lambda2, seuil_de(dev))
   # Un passage depuis depart : algorithme de Fisher (newton FALSE) ou de
   # Newton-Raphson sur l'information observée, repli sur le pas de Fisher
   # (newton TRUE).
@@ -913,16 +968,8 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
       # second passage (précédent K2, ajuster_kannisto_k2(), R/fermeture.R).
       pas_newton <- FALSE
       if (newton) {
-        # D (d1 / mu)^2 et non D d1^2 / mu^2 : fini quand d1 et mu sont
-        # tous deux sous-normaux ou nuls à D > 0 (eta très négatif ; d1^2 et
-        # mu^2 nuls donneraient 0 / 0 ; avis d'actuary-approfondi sur Q1 de
-        # l'audit de (1c), témoin à 14 âges). Le poids de Fisher w garde sa
-        # forme (références inchangées au bit près).
-        jo <- D * (d1 / mu)^2 - (D / mu - E) * lien$derivee_seconde(eta)
-        jo[pw$nul] <- 0
-        u <- (D - E * mu) * d1 / mu
-        u[pw$nul] <- 0
-        H <- crossprod(X, jo * X)
+        u <- score_de(mu, pw)
+        H <- observee_de(eta, mu, pw)
         R <- if (all(is.finite(H)) && all(is.finite(u))) tryCatch(chol(H), error = function(e) NULL)
         if (!is.null(R)) {
           pas <- backsolve(R, forwardsolve(t(R), drop(crossprod(X, u))))
@@ -956,8 +1003,14 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
         j <- j + 1L
       }
       demi <- demi + j
-      # Convergence numérique : arrêt au dernier itéré (pas refusé).
-      if (numerique) break
+      # Convergence numérique : arrêt au dernier itéré (pas refusé), si elle
+      # est confirmée au point rendu (poids de l'itération réutilisés ; #600) ;
+      # sinon, le pas suivant étant le même, échec, motif demi_pas.
+      if (numerique) {
+        pt <- point_de(eta, mu, pw)
+        if (confirmee(pt, dev)) break
+        return(echec("demi_pas", k, demi))
+      }
       k <- k + 1L
       # L'arrêt demande aussi, après un pas complet comme après un pas
       # raccourci, un décrément de Newton du pas complet (depuis l'itéré
@@ -968,18 +1021,23 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
       eta <- drop(X %*% beta)
       mu <- lien$inverse(eta)
       dev <- dev_n
-      if (arret) break
+      # Arrêt candidat : convergence confirmée au point rendu (#600), sinon
+      # l'algorithme poursuit sous les plafonds (M1112, M1113).
+      if (arret) {
+        pt <- point_de(eta, mu)
+        if (confirmee(pt, dev)) break
+      }
     }
+    # Grandeurs finales lues sur l'évaluation du point rendu (F2).
     m <- E * mu
-    pw <- poids_de(eta, mu)
-    info <- crossprod(X, pw$w * X)
+    info <- pt$information
     # Garde défensive (#597, point 5) : information finale non finie ou non
     # définie positive (chol() en échec), non atteinte par le moteur (rang
-    # contrôlé à chaque itération), atteinte par le socle appelé directement.
-    facteur <- if (all(is.finite(info))) tryCatch(chol(info), error = function(e) NULL)
+    # contrôlé à chaque itération), atteinte par le socle appelé directement ;
+    # sous lien canonique, la confirmation exige déjà chol(I) réussi (garde
+    # conservée : sous brass, I peut échouer quand J réussit ; F2).
+    facteur <- pt$facteur
     if (is.null(facteur)) return(echec("demi_pas", k, demi))
-    sc <- (D - m) * pw$d1 / mu
-    sc[pw$nul] <- 0
     # X2 : cellule où m = 0 (eta < ln(2^-1075), sous-dépassement) et D = 0,
     # terme 0/0 posé à 0 : approximation numérique, le terme exact valant m
     # exact, positif, inférieur à E^c 2^-1075 ; 0 est le produit en double de
@@ -989,7 +1047,7 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
     t_[D == 0 & m == 0] <- 0
     list(convergence = TRUE, motif = NA_character_, iterations = k, demi_pas = demi,
          algorithme = if (newton) "newton_observee" else "fisher", coefficients = beta, eta = eta, mu = mu,
-         attendus = m, information = info, covariance = chol2inv(facteur), score = drop(crossprod(X, sc)),
+         attendus = m, information = info, covariance = chol2inv(facteur), score = pt$score,
          log_vraisemblance = sum(stats::dpois(D, m, log = TRUE)), deviance = dev,
          khi2_pearson = sum(t_))
   }
