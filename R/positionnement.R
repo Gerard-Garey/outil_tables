@@ -783,13 +783,14 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
 # EPSILON_DEVIANCE_POSITIONNEMENT, le pas est divisé par deux, au plus
 # DEMI_PAS_MAX_POSITIONNEMENT fois (P0 de B65, décision du mainteneur du
 # 17/12/2026 ; règle commune au lissage wh_poisson, #597, P1, M1087).
-# Tout pas accepté a une hausse relative < EPSILON ; un pas complet arrête
-# l'algorithme dès que sa variation est < EPSILON ; un pas raccourci ne
-# l'arrête que si, en plus, le décrément de Newton du pas complet depuis
-# l'itéré passe le seuil de la règle d'épuisement ci-dessous, sinon
-# l'algorithme poursuit (règle du lissage wh_poisson, arret_pirls(),
-# R/lissage.R ; #249, point 2 ; ADR 0017, point 9.5 ; #588, règle R2a
-# d'actuary-approfondi). Une hausse d'arrondi de la déviance près de
+# Tout pas accepté a une hausse relative < EPSILON ; un pas accepté, complet
+# comme raccourci, n'arrête l'algorithme que si sa variation est < EPSILON
+# et si, en plus, le décrément de Newton du pas complet depuis l'itéré passe
+# le seuil de la règle d'épuisement ci-dessous (decrement_sous_seuil(),
+# R/outils.R), sinon l'algorithme poursuit (règle du lissage wh_poisson,
+# lisser_poisson(), R/lissage.R ; #249, point 2 ; ADR 0017, point 9.5 ;
+# #588, règle R2a d'actuary-approfondi ; #603 : contrôle étendu au pas
+# complet, qui peut dépasser l'optimum et retomber sur une déviance voisine). Une hausse d'arrondi de la déviance près de
 # l'optimum ne coupe donc plus le pas (stats::glm.fit, lui, ne coupe jamais
 # sur une hausse) ; limite : ce bruit peut dépasser le seuil sur de très
 # grandes bases, selon le jeu (constat de mesure d'actuary-approfondi sur un
@@ -816,9 +817,10 @@ controler_parametres_positionnement <- function(methode, table_reference, plage_
 # neutralisées), une déviance de départ non finie et une information finale
 # non finie ou non définie positive (chol() en échec ; garde défensive,
 # #597, point 5). Arrêt : |dev - dev_prec| / (|dev| + 0,1) <
-# EPSILON_DEVIANCE_POSITIONNEMENT après une itération, et, si le pas de
-# l'itération a été raccourci, décrément de Newton du pas complet depuis
-# l'itéré précédent fini et au plus le seuil d'épuisement ; plafond
+# EPSILON_DEVIANCE_POSITIONNEMENT après une itération (première condition
+# propre au socle, forme de glm.fit ; M1110), et, que le pas de l'itération
+# ait été raccourci ou non, décrément de Newton du pas complet depuis
+# l'itéré précédent fini et au plus le seuil d'épuisement (#603) ; plafond
 # ITERATIONS_MAX_POSITIONNEMENT itérations, motif plafond.
 # Second passage (#597, P9 ; avis de forme (0'') de B66, H2, Q4 ; précédent
 # K2, ADR 0020) : sous un lien non canonique (lien$canonique FALSE, brass),
@@ -871,7 +873,7 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
   }
   echec <- function(motif, k, j) list(convergence = FALSE, motif = motif, iterations = k, demi_pas = j)
   # Décrément de Newton du pas complet, matrice H à l'itéré beta ; seuil de
-  # la règle d'épuisement (aussi celui de l'arrêt après un pas raccourci).
+  # la règle d'épuisement (aussi celui de la règle d'arrêt, #603).
   decrement_de <- function(complet, beta, H) {
     d_ <- complet - beta
     sum(d_ * drop(H %*% d_))
@@ -943,8 +945,7 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
       while (!is.finite(dev_n) || hausse_relative(dev_n, dev) >= EPSILON_DEVIANCE_POSITIONNEMENT) {
         if (j >= DEMI_PAS_MAX_POSITIONNEMENT) {
           # Décrément de Newton du pas complet, matrice H au dernier itéré.
-          decrement <- decrement_de(complet, beta, H)
-          if ((!newton || pas_newton) && is.finite(decrement) && decrement <= seuil_de(dev)) {
+          if ((!newton || pas_newton) && decrement_sous_seuil(decrement_de(complet, beta, H), seuil_de(dev))) {
             numerique <- TRUE
             break
           }
@@ -958,13 +959,11 @@ ajuster_poisson_lien <- function(X, exposition, evenements, lien, depart) {
       # Convergence numérique : arrêt au dernier itéré (pas refusé).
       if (numerique) break
       k <- k + 1L
-      # Après un pas raccourci, l'arrêt demande aussi un décrément de Newton
-      # du pas complet (depuis l'itéré précédent) sous le seuil d'épuisement.
+      # L'arrêt demande aussi, après un pas complet comme après un pas
+      # raccourci, un décrément de Newton du pas complet (depuis l'itéré
+      # précédent) sous le seuil d'épuisement (#603).
       arret <- (!newton || pas_newton) && abs(hausse_relative(dev_n, dev)) < EPSILON_DEVIANCE_POSITIONNEMENT &&
-        (j == 0L || {
-          dd <- decrement_de(complet, beta, H)
-          is.finite(dd) && dd <= seuil_de(dev)
-        })
+        decrement_sous_seuil(decrement_de(complet, beta, H), seuil_de(dev))
       beta <- nouveau
       eta <- drop(X %*% beta)
       mu <- lien$inverse(eta)
