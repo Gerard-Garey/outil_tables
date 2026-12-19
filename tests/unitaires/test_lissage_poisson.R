@@ -168,30 +168,89 @@ verifier("log_det_penalite() (#249, point 1) : balayage n de z + 1 à 20, z = 1 
   if (premiers && nrow(cas) == 70L && !length(ko)) TRUE
   else paste(c(if (!premiers) "nombre non premier", sprintf("%d couples", nrow(cas)), ko), collapse = " ; ")
 })
-# Règle d'arrêt des itérations de wh_poisson (#249, point 2) : table de
-# vérité d'arret_pirls() (dev = 100, seuil 1e-6 ; borne de déviance
-# (1 - EPSILON_DEVIANCE_LISSAGE) dev incluse, décrément égal au seuil inclus).
-verifier("arret_pirls() (#249, point 2) : table de vérité ; arrêt si et seulement si dev_n >= (1 - EPSILON_DEVIANCE_LISSAGE) dev et (j = 0 ou décrément fini <= seuil) ; décrément non lu sans division du pas (NA admis) (valeur calculée à la main)", {
-  ap <- function(...) tablexp:::arret_pirls(...)
-  b <- (1 - tablexp:::EPSILON_DEVIANCE_LISSAGE) * 100
-  s <- 1e-6
-  cas <- list(
-    list(dev_n = 100, j = 0L, dec = NA_real_, attendu = TRUE),
-    list(dev_n = b, j = 0L, dec = NA_real_, attendu = TRUE),
-    list(dev_n = 99, j = 0L, dec = NA_real_, attendu = FALSE),
-    list(dev_n = 100, j = 3L, dec = 1e-7, attendu = TRUE),
-    list(dev_n = 100, j = 3L, dec = s, attendu = TRUE),
-    list(dev_n = 100, j = 3L, dec = 1e-5, attendu = FALSE),
-    list(dev_n = 100, j = 3L, dec = Inf, attendu = FALSE),
-    list(dev_n = 100, j = 3L, dec = NaN, attendu = FALSE),
-    list(dev_n = 100, j = 3L, dec = NA_real_, attendu = FALSE),
-    list(dev_n = 99, j = 3L, dec = 1e-7, attendu = FALSE),
-    list(dev_n = 99, j = 3L, dec = 1e-5, attendu = FALSE))
-  ko <- Filter(Negate(is.null), lapply(cas, function(c) {
-    r <- ap(100, c$dev_n, c$j, c$dec, s)
-    if (identical(r, c$attendu)) NULL else sprintf("dev_n %.17g, j %d, décrément %g : %s", c$dev_n, c$j, c$dec, format(r))
+# Règle d'arrêt des itérations de wh_poisson (#249, point 2 ; #603, règle
+# V2 de la spécification (0'') de B67, M1109, M1110 ; F1 (a), M1116) : arrêt
+# si et seulement si dev_n >= (1 - EPSILON_DEVIANCE_LISSAGE) dev (première
+# condition propre au lissage) et decrement_sous_seuil() du décrément du pas
+# complet depuis l'itéré, quel que soit le nombre j de divisions du pas (la
+# table de vérité du prédicat est dans test_outils.R). Témoin de #603 :
+# 20 cellules, E^c = 500, z = 2, deux valeurs de lambda (mesuré : hausse
+# relative du premier pas complet 2,89e-9 et -6,37e-9, pas complet accepté,
+# première condition remplie, décrément d'(W + P)d 100,2 pour un seuil de
+# 1,01e-6) ;
+# avant #603, arrêt après 1 itération, dev_P = 100,7068601804 (statut
+# produite). Optimum de référence indépendant (spécification d'actuary-
+# approfondi, BFGS puis Newton, rapporté ; remesuré par coder : BFGS
+# (stats::optim, reltol 1e-16) puis 50 pas de Newton, 4,349638106516 et
+# 4,349638131161 selon lambda).
+T603_D <- c(0, 0, 3, 1, 0, 6, 2, 9, 4, 11, 0, 15, 9, 22, 14, 30, 25, 18, 44, 40)
+T603_LAMBDA <- c(0.01741930440301314, 0.017419304552432416)
+T603_OPTIMUM <- c(4.349638106516, 4.349638131161)
+t603 <- function(f = tablexp:::lisser_poisson)
+  lapply(T603_LAMBDA, function(l) f(T603_D, rep(500, 20L), l, 2L, 1:20, ldp(20L, 2L)))
+verifier("#603 témoin du lissage (20 cellules, E^c = 500, z = 2, deux lambda) : statut produite, dev_P à 1e-8 près en relatif de l'optimum de référence (4,349638106516 ; 4,349638131161), plus d'une itération (avant #603 : 1 itération, dev_P = 100,7068601804) (valeur calculée à la main)", {
+  r <- t603()
+  tous(lapply(seq_along(r), function(i) {
+    a <- r[[i]]
+    if (identical(a$statut, "produite") && a$iterations > 1L &&
+        abs(a$deviance_penalisee - T603_OPTIMUM[i]) <= 1e-8 * T603_OPTIMUM[i]) TRUE
+    else sprintf("lambda %.17g : %s, %d itération(s), dev_P %.13g", T603_LAMBDA[i], a$statut, a$iterations,
+                 if (is.null(a$deviance_penalisee)) NA_real_ else a$deviance_penalisee)
   }))
-  if (!length(ko)) TRUE else paste(unlist(ko), collapse = " ; ")
+})
+# Expression d'arrêt d'un corps de solveur : membre droit de l'unique
+# affectation « arret <- ... » (parcours de l'arbre syntaxique, fonctions
+# locales comprises).
+expressions_arret <- function(b) {
+  trouve <- list()
+  aller <- function(x) {
+    if (is.call(x)) {
+      if (identical(x[[1L]], as.name("<-")) && identical(x[[2L]], as.name("arret"))) trouve[[length(trouve) + 1L]] <<- x[[3L]]
+      for (i in seq_along(x)) if (!is.null(x[[i]])) aller(x[[i]])
+    }
+  }
+  aller(b)
+  trouve
+}
+# Mutation « pas complet dispensé de contrôle » (#603, critère 2) :
+# decrement_sous_seuil(...) de l'expression d'arrêt remplacé par
+# (j == 0L || decrement_sous_seuil(...)), règle d'avant #603 ; exactement
+# une substitution exigée.
+mutant_603 <- function(f) {
+  n <- 0L
+  aller <- function(x, dans_arret) {
+    if (is.call(x)) {
+      if (identical(x[[1L]], as.name("<-")) && identical(x[[2L]], as.name("arret"))) dans_arret <- TRUE
+      if (dans_arret && identical(x[[1L]], as.name("decrement_sous_seuil"))) {
+        n <<- n + 1L
+        return(call("(", call("||", quote(j == 0L), x)))
+      }
+      for (i in seq_along(x)) if (!is.null(x[[i]])) x[[i]] <- aller(x[[i]], dans_arret)
+    }
+    x
+  }
+  body(f) <- aller(body(f), FALSE)
+  if (n != 1L) stop(sprintf("mutant_603() : %d substitution(s)", n))
+  f
+}
+verifier("#603 structure de l'arrêt de lisser_poisson() : une seule expression d'arrêt, sans symbole j, qui lit decrement_sous_seuil() une fois ; decrement_sous_seuil() lu exactement deux fois dans le corps (épuisement des demi-pas, arrêt) ; arret_pirls() n'existe plus dans l'espace de noms (identité exacte)", {
+  b <- body(tablexp:::lisser_poisson)
+  a <- expressions_arret(b)
+  nb <- function(e, s) sum(all.names(e) == s)
+  ok <- c(une = length(a) == 1L,
+          sans_j = length(a) == 1L && !("j" %in% all.names(a[[1L]])),
+          predicat = length(a) == 1L && nb(a[[1L]], "decrement_sous_seuil") == 1L,
+          deux_sites = nb(b, "decrement_sous_seuil") == 2L,
+          supprimee = !exists("arret_pirls", envir = asNamespace("tablexp"), inherits = FALSE))
+  if (all(ok)) TRUE else paste("faux :", paste(names(ok)[!ok], collapse = ", "))
+})
+verifier("#603 témoin de mutation : sous la règle d'avant #603 (pas complet dispensé du contrôle du décrément, j == 0L || réintroduit dans l'expression d'arrêt d'une copie de lisser_poisson()), le témoin du lissage s'arrête après 1 itération loin de l'optimum (dev_P > 100) (valeur calculée à la main)", {
+  r <- t603(mutant_603(tablexp:::lisser_poisson))
+  tous(lapply(seq_along(r), function(i) {
+    a <- r[[i]]
+    if (identical(a$statut, "produite") && identical(a$iterations, 1L) && a$deviance_penalisee > 100) TRUE
+    else sprintf("lambda %.17g : %s, %d itération(s) : la mutation n'est pas attrapée", T603_LAMBDA[i], a$statut, a$iterations)
+  }))
 })
 verifier("A leviers m^_i V_ii : 0 exactement aux cellules sans exposition, > 0 ailleurs ; ddl_effectifs identical() à leur somme ; ddl dans ]z, n+] et décroissants en lambda (identité mathématique)", {
   r <- lp(D0, E0, 1e3, 2, X, ldp(N, 2))
@@ -1214,7 +1273,7 @@ verifier("J #591 témoin de mutation : sous la condition stricte d'avant #591 (d
 # Seuil du décrément de Newton (#591 ; constat C1 de l'audit léger de (4a)) :
 # seuil_decrement(EPSILON_DEVIANCE_LISSAGE, dev, sum(D)) =
 # EPSILON_DEVIANCE_LISSAGE (|dev| + 0,1) + epsilon machine x somme des D, aux
-# deux sites (épuisement des demi-pas, arrêt après un pas raccourci), au lieu
+# deux sites (épuisement des demi-pas, arrêt ; #603), au lieu
 # de EPSILON_DEVIANCE_LISSAGE |dev| + epsilon machine x somme des D d'avant
 # #591. Les deux seuils ne diffèrent que de EPSILON_DEVIANCE_LISSAGE x 0,1 :
 # cas construit où le décrément tombe entre eux. Copie de lisser_poisson() au
@@ -1224,7 +1283,7 @@ verifier("J #591 témoin de mutation : sous la condition stricte d'avant #591 (d
 # HAUT = 1 (hausse relative 0,86, rejeté), puis, selon `cas`, chaque demi-pas
 # HAUT (« epuisement » : demi-pas épuisés à la première itération, règle
 # d'épuisement) ou le premier demi-pas DEV0 (« raccourci » : pas raccourci
-# accepté, j = 1, arrêt selon arret_pirls()) ; pas de Newton de
+# accepté, j = 1, arrêt selon la règle d'arrêt, #603) ; pas de Newton de
 # iteration_pirls() remis à l'échelle pour que le décrément d'(W + P)d vaille
 # le milieu des deux seuils (EPSILON_DEVIANCE_LISSAGE (DEV0 + 0,05) + epsilon
 # machine x somme des D). Seuil de #591 : décrément au plus le seuil

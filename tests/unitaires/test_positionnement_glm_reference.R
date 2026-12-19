@@ -188,6 +188,83 @@ verifier("B témoin des demi-pas : départ interne (-5 ; 2 ; 2) -> demi-pas effe
        demi = if (isTRUE(f$demi_pas > 0L)) TRUE else paste("demi_pas", f$demi_pas),
        coef = proche(f$coefficients, FS$coefficients_internes, 1e-10, 0))
 })
+# Témoin du socle de #603 (règle V2 de la spécification (0'') de B67,
+# M1109, M1110 ; F1 (a), M1116) : jeu S, plan (1, âge centré-réduit), lien
+# glm_reference, départ forcé (-5,1201529068348464 ; 0) ; avant #603, le
+# premier pas complet est accepté, sa variation relative de déviance est
+# sous EPSILON_DEVIANCE_POSITIONNEMENT et la convergence est déclarée après
+# 1 itération, déviance 61,310494163311 (lambda^2_I = 47,5 au point rendu,
+# seuil 6,1e-9). Optimum de référence indépendant : stats::optim(BFGS,
+# reltol 1e-16) de -somme ln P(D ; m), m = E^c exp(X b). Critère : -l^ au
+# plus nll_BFGS + seuil / 2 et lambda^2_I = U' I^-1 U au plus le seuil au
+# point rendu, seuil = seuil_decrement(EPSILON_DEVIANCE_POSITIONNEMENT,
+# déviance rendue, somme D).
+X603 <- cbind(1, (S$age - mean(S$age)) / stats::sd(S$age))
+verifier("#603 témoin du socle (jeu S, plan (1, âge centré-réduit), glm_reference, départ (-5,1201529068348464 ; 0)) : convergence, plus d'une itération, -l^ au plus nll_BFGS + seuil / 2, lambda^2_I au plus le seuil au point rendu (avant #603 : 1 itération, déviance 61,310494163311) (recoupement par stats::optim)", {
+  f <- tablexp:::ajuster_poisson_lien(X603, S$E, S$D, tablexp:::LIENS_POSITIONNEMENT$glm_reference,
+                                      c(-5.1201529068348464, 0))
+  if (!isTRUE(f$convergence)) return(paste("motif", f$motif))
+  nll <- function(b) -sum(stats::dpois(S$D, S$E * exp(drop(X603 %*% b)), log = TRUE))
+  o <- stats::optim(c(-4.5, 0.1), nll, method = "BFGS", control = list(reltol = 1e-16, maxit = 1e5))
+  seuil <- tablexp:::seuil_decrement(tablexp:::EPSILON_DEVIANCE_POSITIONNEMENT, f$deviance, sum(S$D))
+  l2 <- drop(crossprod(f$score, f$covariance %*% f$score))
+  tous(convergence = o$convergence == 0L,
+       iterations = if (f$iterations > 1L) TRUE else paste("itérations", f$iterations),
+       optimum = if (-f$log_vraisemblance <= o$value + seuil / 2) TRUE
+                 else sprintf("-l^ - nll_BFGS = %.3g, seuil %.3g", -f$log_vraisemblance - o$value, seuil),
+       decrement = if (is.finite(l2) && l2 <= seuil) TRUE else sprintf("lambda^2_I %.3g, seuil %.3g", l2, seuil))
+})
+# Pouvoir du témoin du socle (#603 ; réserve R-3 d'actuary-approfondi, Q-b
+# (a)) : copie d'ajuster_poisson_lien() où decrement_sous_seuil(...) de
+# l'expression d'arrêt devient (j == 0L || decrement_sous_seuil(...)), règle
+# d'avant #603 ; exactement une substitution exigée, sinon le test échoue.
+# À la mise en œuvre de #600 (confirmation de la convergence au point
+# rendu), ce mutant deviendra équivalent sur ce témoin : l'assertion sera
+# alors convertie en déclaration d'équivalence (spécification (alpha),
+# commentaire 7868814274 de la PR #606).
+mutant_603_socle <- function(f) {
+  n <- 0L
+  aller <- function(x, dans_arret) {
+    if (is.call(x)) {
+      if (identical(x[[1L]], as.name("<-")) && identical(x[[2L]], as.name("arret"))) dans_arret <- TRUE
+      if (dans_arret && identical(x[[1L]], as.name("decrement_sous_seuil"))) {
+        n <<- n + 1L
+        return(call("(", call("||", quote(j == 0L), x)))
+      }
+      for (i in seq_along(x)) if (!is.null(x[[i]])) x[[i]] <- aller(x[[i]], dans_arret)
+    }
+    x
+  }
+  body(f) <- aller(body(f), FALSE)
+  if (n != 1L) stop(sprintf("mutant_603_socle() : %d substitution(s)", n))
+  f
+}
+verifier("#603 témoin de mutation du socle : sous la règle d'avant #603 (j == 0L || réintroduit dans l'expression d'arrêt d'une copie d'ajuster_poisson_lien()), le témoin du socle s'arrête après 1 itération avec lambda^2_I au-dessus du seuil au point rendu (mesuré : déviance 61,310494163311, lambda^2_I / seuil = 7,74e9)", {
+  g <- tryCatch(mutant_603_socle(tablexp:::ajuster_poisson_lien), error = function(e) conditionMessage(e))
+  if (is.character(g)) return(g)
+  f <- g(X603, S$E, S$D, tablexp:::LIENS_POSITIONNEMENT$glm_reference, c(-5.1201529068348464, 0))
+  seuil <- tablexp:::seuil_decrement(tablexp:::EPSILON_DEVIANCE_POSITIONNEMENT, f$deviance, sum(S$D))
+  l2 <- drop(crossprod(f$score, f$covariance %*% f$score))
+  tous(iterations = if (identical(f$iterations, 1L)) TRUE
+                    else sprintf("itérations %d : la mutation n'est pas attrapée", f$iterations),
+       decrement = if (is.finite(l2) && l2 > seuil) TRUE
+                   else sprintf("lambda^2_I %.3g, seuil %.3g : la mutation n'est pas attrapée", l2, seuil))
+})
+verifier("#603 structure de l'arrêt du socle (ajuster_poisson_lien()) : une seule expression d'arrêt, sans symbole j, qui garde la condition (!newton || pas_newton) et lit decrement_sous_seuil() une fois ; decrement_sous_seuil() lu exactement deux fois dans le corps (épuisement des demi-pas, arrêt) (identité exacte)", {
+  b <- body(tablexp:::ajuster_poisson_lien)
+  a <- list()
+  aller <- function(x) if (is.call(x)) {
+    if (identical(x[[1L]], as.name("<-")) && identical(x[[2L]], as.name("arret"))) a[[length(a) + 1L]] <<- x[[3L]]
+    for (i in seq_along(x)) if (!is.null(x[[i]])) aller(x[[i]])
+  }
+  aller(b)
+  nb <- function(e, s) sum(all.names(e) == s)
+  tous(une = length(a) == 1L,
+       sans_j = length(a) == 1L && !("j" %in% all.names(a[[1L]])),
+       newton = length(a) == 1L && all(c("newton", "pas_newton") %in% all.names(a[[1L]])),
+       predicat = length(a) == 1L && nb(a[[1L]], "decrement_sous_seuil") == 1L,
+       deux_sites = nb(b, "decrement_sous_seuil") == 2L)
+})
 verifier("B changement de variables (G4) : coefficients = T b*, covariance = T V* T' recalculés à la main depuis les grandeurs internes (identité à 1e-14 près en relatif) ; information interne = X*'WX*", {
   cz <- FS$centre[1L]; cx <- FS$centre[2L]; sz <- FS$echelle[1L]; sx <- FS$echelle[2L]
   b <- FS$coefficients_internes

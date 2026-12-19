@@ -35,7 +35,12 @@
 #      « EPSILON_DEVIANCE_LISSAGE * abs(dev) + .Machine$double.eps * sum(D) »
 #      (même valeur, mêmes opérations) d'un côté,
 #      « seuil_decrement(EPSILON_DEVIANCE_LISSAGE, dev, sum(D)) » de l'autre.
-#  Le script se lance donc avant (f54686a) comme après #591. La copie est
+#  Le script se lance donc avant (f54686a) comme après #591, et après #603
+#  (arrêt soumis au décrément de Newton du pas complet quel que soit le
+#  nombre de divisions du pas, decrement_sous_seuil(), R/outils.R : les deux
+#  seuils substitués restent les arguments de seuil de ses deux appels ;
+#  depuis #603, l'autre règle garde ce contrôle de l'arrêt, elle ne
+#  reconstitue donc plus à l'identique le code de f54686a). La copie est
 #  posée à la place de lisser_poisson() dans l'espace de noms le temps
 #  d'une construction, puis l'original est remis. Témoin de
 #  l'instrumentation : sous la règle native, l'objet nominal de R16, mis au
@@ -53,8 +58,19 @@
 #     maximal |a - b| / max(|a|, |b|) sous permutation de lambda^
 #     (parametre_lissage), regularite, qx de la table finale et levier
 #     (a4.R) ; appels de lisser_poisson() par construction.
+#  3. sous la règle alignée, si le code installé porte seuil_decrement()
+#     (depuis #591) : à chaque itération dont la première condition d'arrêt
+#     (dev_n >= (1 - EPSILON_DEVIANCE_LISSAGE) dev) est remplie, rapport
+#     décrément de Newton du pas complet depuis l'itéré / seuil_decrement()
+#     (compteur inséré après « k <- k + 1L », sans effet sur le calcul) ;
+#     nombre de ces itérations, nombre de rapports non finis ou au-dessus
+#     de 1 (arrêts qui basculent sous #603 : arrêt avant, poursuite après)
+#     et rapport maximal, au nominal et sur les permutations (#603,
+#     critère 4).
 #  Témoin (critère de #591) : aucun demi-pas sous la règle alignée, au
-#  nominal et sous chacune des permutations.
+#  nominal et sous chacune des permutations. Témoin (critère 4 de #603) :
+#  aucun arrêt qui bascule sous la règle alignée, au nominal et sous
+#  chacune des permutations.
 #
 #  Graine (GRAINE_PERMUTATIONS) : 22591001, une seule, hors de toute plage
 #  de tests/controles/graines_admises.csv ; les permutations sont tirées à
@@ -105,7 +121,7 @@ cat("Générateur : set.seed(graine, \"Mersenne-Twister\", \"Inversion\", \"Reje
 NS <- asNamespace("tablexp")
 ORIGINAL <- get("lisser_poisson", NS)
 COMPTE <- new.env()
-remettre_a_zero <- function() { COMPTE$appels <- 0L; COMPTE$demi_pas <- 0L; invisible() }
+remettre_a_zero <- function() { COMPTE$appels <- 0L; COMPTE$demi_pas <- 0L; COMPTE$rapports <- numeric(0); invisible() }
 
 # Remplace dans `e` chaque sous-expression identique à `de` par `vers` ; rend
 # list(expr, n) (n : nombre de remplacements).
@@ -134,6 +150,14 @@ NATIVE <- names(CONDITIONS)[vapply(CONDITIONS, function(cnd) remplacer(body(ORIG
 if (length(NATIVE) != 1L)
   stop("instrumentation : condition des demi-pas de lisser_poisson() ni stricte ni alignée (une occurrence exigée)", call. = FALSE)
 cat("Règle native du code installé :", NATIVE, "\n\n")
+# Mesure 3 (#603) : possible depuis #591 (seuil_decrement() dans le corps).
+RAPPORTS <- "seuil_decrement" %in% all.names(body(ORIGINAL))
+RELEVE_RAPPORT <- quote({
+  k <- k + 1L
+  if (dev_n >= (1 - EPSILON_DEVIANCE_LISSAGE) * dev)
+    COMPTE$rapports <- c(COMPTE$rapports,
+                         decrement_newton(it, theta) / seuil_decrement(EPSILON_DEVIANCE_LISSAGE, dev, sum(D)))
+})
 instrumenter <- function(regle) {
   b <- body(ORIGINAL)
   b <- substituer(b, quote(j <- j + 1L), quote({ j <- j + 1L; COMPTE$demi_pas <- COMPTE$demi_pas + 1L }), 1L)
@@ -144,6 +168,7 @@ instrumenter <- function(regle) {
     for (de in SEUILS[[NATIVE]]) { r <- remplacer(b, de, vers); b <- r$expr; n <- n + r$n }
     if (n != 2L) stop(sprintf("instrumentation : %d seuil(s) du décrément de Newton substitué(s), 2 attendus", n), call. = FALSE)
   }
+  if (RAPPORTS && identical(regle, "alignee")) b <- substituer(b, quote(k <- k + 1L), RELEVE_RAPPORT, 1L)
   b <- as.call(c(as.name("{"), quote(COMPTE$appels <- COMPTE$appels + 1L), as.list(b)[-1L]))
   f <- ORIGINAL
   body(f) <- b
@@ -160,7 +185,7 @@ sous_regle <- function(regle, expr) {
   assign("lisser_poisson", instrumenter(regle), NS)
   on.exit({ assign("lisser_poisson", ORIGINAL, NS); lockBinding("lisser_poisson", NS) })
   v <- expr
-  list(valeur = v, appels = COMPTE$appels, demi_pas = COMPTE$demi_pas)
+  list(valeur = v, appels = COMPTE$appels, demi_pas = COMPTE$demi_pas, rapports = COMPTE$rapports)
 }
 
 # --- 1. appels de lisser_poisson() par plan ------------------------------------------
@@ -203,7 +228,7 @@ for (regle in REGLES) {
   g0 <- grandeurs(nominal$valeur)
   perm <- lapply(ORDRES, function(o) {
     r <- sous_regle(regle, construire_plan("R16", permutee(o)))
-    list(g = grandeurs(r$valeur), appels = r$appels, demi_pas = r$demi_pas)
+    list(g = grandeurs(r$valeur), appels = r$appels, demi_pas = r$demi_pas, rapports = r$rapports)
   })
   dp <- vapply(perm, `[[`, 0L, "demi_pas")
   ecarts <- vapply(names(CHEMINS), function(k) max(vapply(perm, function(p) ecart_relatif(p$g[[CHEMINS[[k]]]], g0[[CHEMINS[[k]]]]), 0)), 0)
@@ -215,6 +240,15 @@ for (regle in REGLES) {
   cat(sprintf("   écart relatif max sous permutation : %s\n",
               paste(sprintf("%s %.3e", names(ecarts), ecarts), collapse = " ; ")))
   cat(sprintf("   lambda^ nominal par segment : %s\n\n", paste(format(g0[[CHEMINS[["lambda"]]]], digits = 17), collapse = ", ")))
+  if (RAPPORTS && identical(regle, "alignee")) {
+    rp <- c(list(nominal$rapports), lapply(perm, `[[`, "rapports"))
+    bascule <- vapply(rp, function(x) sum(!is.finite(x) | x > 1), 0L)
+    cat(sprintf("3. Règle %s : itérations à première condition d'arrêt remplie, nominal %d ; par permutation : %s\n",
+                regle, length(rp[[1L]]), paste(lengths(rp[-1L]), collapse = " ")))
+    cat(sprintf("   rapport décrément / seuil maximal : nominal %.5g ; permutations %.5g ; arrêts qui basculent : %s\n\n",
+                max(rp[[1L]]), max(unlist(rp[-1L])), paste(bascule, collapse = " ")))
+    resultats$bascules <- bascule
+  }
   resultats[[regle]] <- list(nominal = nominal$demi_pas, permutations = dp, g0 = g0)
 }
 
@@ -223,4 +257,7 @@ cat(sprintf("Écart relatif entre les deux règles, nominal : %s\n",
               ecart_relatif(resultats$stricte$g0[[ch]], resultats$alignee$g0[[ch]]), 0)), collapse = " ; ")))
 verifier(sprintf("témoin de #591 : aucun demi-pas sous la règle alignée, au nominal et sous %d permutations", PERMUTATIONS),
          resultats$alignee$nominal == 0L && all(resultats$alignee$permutations == 0L))
+if (RAPPORTS)
+  verifier(sprintf("témoin de #603 : aucun arrêt qui bascule sous la règle alignée (rapport décrément / seuil fini et au plus 1 à chaque itération à première condition remplie), au nominal et sous %d permutations", PERMUTATIONS),
+           all(resultats$bascules == 0L))
 bilan()

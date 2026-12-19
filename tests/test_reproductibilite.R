@@ -660,7 +660,36 @@ CHEMINS_199 <- list(
 # de l'étape (R2) de B66 sur la CI (exécution 50397078127, sur 91e8820) ;
 # transition_591(), CHEMIN_HYPOTHESE_591, SUBST_591 et APRES_R16_591
 # retirées.
-TRANSITIONS_EN_COURS <- list()
+# Transition #603 (B67, étape (1) ; arrêt de lisser_poisson() après un pas
+# complet comme après un pas raccourci soumis au décrément de Newton du pas
+# complet, règle V2, M1109, M1110 ; F1 (a), M1116) sur R16 et R17 : texte
+# etapes/lissage/parametres/hypothese seul, déclaré (une occurrence d'un
+# fragment substituée dans le texte de la référence). Valeurs de R1 à R29
+# identiques au bit (aucun arrêt de R16 ni de R17 dont le décrément passe le
+# seuil). Contrôle de forme : nombre d'occurrences du fragment avant égal à
+# celui de la référence commitée à 7243574, sinon arrêt. Close par la
+# régénération (R) de B67, avec transition_603() et SUBST_603.
+CHEMIN_HYPOTHESE_603 <- "etapes/lissage/parametres/hypothese"
+SUBST_603 <- list(
+  list(avant = paste("arr\u00eat apr\u00e8s un pas raccourci seulement si le d\u00e9cr\u00e9ment de Newton du pas complet",
+                     "d'(W + P)d est au plus EPSILON_DEVIANCE_LISSAGE (|dev_P| + 0,1) + epsilon machine x somme des D,",
+                     "poursuite sinon ;"),
+       apres = paste("arr\u00eat, apr\u00e8s un pas complet comme apr\u00e8s un pas raccourci, seulement si, en outre, le",
+                     "d\u00e9cr\u00e9ment de Newton d'(W + P)d du pas complet d depuis l'it\u00e9r\u00e9 est fini et au plus",
+                     "EPSILON_DEVIANCE_LISSAGE (|dev_P| + 0,1) + epsilon machine x somme des D, poursuite sinon ;"),
+       occurrences = 1L))
+transition_603 <- function(id) {
+  h <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs[[CHEMIN_HYPOTHESE_603]]
+  if (length(h) != 1L) stop(sprintf("transition_603(%s) : forme de la r\u00e9f\u00e9rence inattendue", id))
+  for (s_ in SUBST_603) {
+    if (lengths(regmatches(h, gregexpr(s_$avant, h, fixed = TRUE))) != s_$occurrences)
+      stop(sprintf("transition_603(%s) : forme de la r\u00e9f\u00e9rence inattendue", id))
+    h <- gsub(s_$avant, s_$apres, h, fixed = TRUE)
+  }
+  list(issue = "#603", plans = id,
+       changements = list(list(chemin = CHEMIN_HYPOTHESE_603, nature = "valeur de chaîne", valeurs = h)))
+}
+TRANSITIONS_EN_COURS <- lapply(c("R16", "R17"), transition_603)
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et

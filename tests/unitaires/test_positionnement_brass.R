@@ -354,7 +354,8 @@ verifier("B échelle du seuil de la règle d'acceptation (n2) : demi-pas épuis�
                 else paste("au-dessus du seuil :", r$convergence, r$motif))
 })
 # Arrêt après un pas raccourci (#588, règle R2a d'actuary-approfondi ;
-# règle du lissage wh_poisson, arret_pirls()) : une variation relative sous
+# règle du lissage wh_poisson, lisser_poisson() ; étendue au pas complet
+# par #603, decrement_sous_seuil()) : une variation relative sous
 # EPSILON_DEVIANCE_POSITIONNEMENT après des demi-pas n'arrête que si le
 # décrément de Newton du pas complet depuis l'itéré passe le seuil de la
 # règle d'épuisement. Distance à l'optimum mesurée par sqrt(U' I^-1 U)

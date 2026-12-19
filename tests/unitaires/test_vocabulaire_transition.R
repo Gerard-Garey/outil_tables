@@ -94,13 +94,16 @@ empreinte <- function(x) {
 # positionnement, texte de l'hypothèse changé ; B66, étape (4a)), sous les
 # installations C.UTF-8 et C, chargement sous C.UTF-8 et C (valeurs égales) ;
 # la même mesure sur f54686a redonne 4fd595f2b41a684fa1787c9a823d60b4, la
-# valeur de b48d566.
+# valeur de b48d566. Remesurée après #603 (arrêt après un pas complet comme
+# après un pas raccourci soumis au décrément de Newton, texte de l'hypothèse
+# changé ; B67, étape (1)), mêmes quatre combinaisons, valeurs égales ; la
+# même mesure sur 7243574 redonne 3c6baad1e1a090a2a32b032eba53b556.
 EMPREINTES_TETE <- c(STATUTS_HOMOGENEITE = "be64e0e502d5a4a9b5192628e6f82166",
                      STATUTS_VALIDATION_POSITIONNEE = "cc3502a368e085cd5918f9c012d67a71",
                      STATUTS_VALIDATION_LISSEE = "20bf1a86a747799401fa24c1f1a4c1e4",
                      HYPOTHESE_VALIDATION_LISSEE = "9bfeb1e10e4313b71e94d9da90b7f4e7",
                      STATUTS_LISSAGE = "1987e0768a4acdd19764864a027ac35b",
-                     HYPOTHESE_LISSAGE_POISSON = "3c6baad1e1a090a2a32b032eba53b556")
+                     HYPOTHESE_LISSAGE_POISSON = "b8c66c352a4513853deef58b38da5f49")
 EMPREINTES_CONTRAT_AVANT <- c(EMPREINTES_TETE[c("STATUTS_VALIDATION_LISSEE", "HYPOTHESE_VALIDATION_LISSEE", "STATUTS_LISSAGE",
                                                 "HYPOTHESE_LISSAGE_POISSON")],
                               STATUTS_HOMOGENEITE = "aacea32f60f77af12cf2df254ed79089",
