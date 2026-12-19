@@ -2177,3 +2177,26 @@ Issues : #553, #542, #550, #549. Commits `88b30a9`, `0368b87`, `fdd61f7`. Branch
 **Effet sur les résultats** : aucun par la présente annotation. **Contrat partagé** : critère de non-régression (classes de tolérance, (b)) ; sous le seuil « macro ».
 
 Issues : #588, #589. Commits `51be404`, `505f56a`, `ad3da42`. Décisions M1069 à M1071, M1076 ; M1060. Branche `claude/positionnement-brass-glm` (B65), PR #587.
+
+## Annotation du 19 décembre 2026 — étapes (R1) et (R2) de B66 : régénération de R10, R13, R28, R29 (#597, #593, #592) puis de R16, R17 (#591) ; classe `optimisation` remesurée après l'alignement de la règle des demi-pas du lissage (#591), inchangée
+
+*Rédigée par `architect` (fiche de routine, consignation de fin de B66, étape (7), Q7 (a), M1093 ; sans Fable) le 19/12/2026, sur `claude/positionnement-suites` (B66, PR brouillon #596, tête `536fa3d`), dans l'arbre de travail, sans commit. Annotation de **constat** ; l'annotation du 12/11/2026 n'est pas réécrite.*
+
+**(a) (R1), `f54686a`** (*rapporté*, message du commit) : workflow « Références de non-régression », mode `regeneration`, plans R10, R13, R28, R29, **exécution 50376174231**, sur `922c557` (code identique à `ec0db8d`), plateforme de référence ; MD5SUMS vérifiés (29), quatre fichiers copiés sans modification, les 25 autres non reversés (en-tête seul différent). Écarts : exactement les chemins déclarés par les transitions de #597 et #592 (point 9.5 : colonne `algorithme` d'`ajustement`, composant `etendue_ages`, lignes de statut et clause du statut de `qx`) et, pour #593, les écarts numériques de R28 sous tolérance (304 valeurs `double`, dont 119 en table finale, écart relatif maximal 3,927e-16, message de `4d99219`). Visas : table finale de R28, **mainteneur** (M1095) ; structure et chaînes de R10, R13, R28, R29, `actuary-approfondi`. `TRANSITIONS_EN_COURS` vidée (transitions de #597, #593, #592 retirées ; reproductibilité 1003 → 999 tests, échecs attendus 4 → 0).
+
+**(b) (R2), `ddc0a2a`** (*rapporté*, message du commit) : même workflow, plans R16, R17, **exécution 50397078127**, sur `91e8820`, plateforme de référence ; MD5SUMS vérifiés (29), deux fichiers copiés. Écarts : exactement ceux du tableau de `357b9f6` (R16 : 25 chemins, dont la table finale, 71 valeurs de `qx` et d'`intensite` au plus 1,18e-6 en relatif, 13 chemins sous tolérance `optimisation`, 11 chemins de la validation en écart strict ; R16 et R17 : texte `hypothese`). Visa : table finale de R16, **mainteneur** (M1096) ; R17, chaîne seule. `TRANSITIONS_EN_COURS` vidée (transition de #591 retirée). Aucun verdict ne change dans (R1) ni dans (R2).
+
+**(c) Classe `optimisation` après #591.** L'annotation du 12/11/2026 fixe la classe à **1e-3** sur l'écart maximal de **3,88e-5** (`regularite`, 20 permutations des lignes de R16), mesuré sous la règle des demi-pas d'avant #591 ; #591 change cette règle (comparaison stricte `dev_n > dev` remplacée par la hausse relative signée au seuil `EPSILON_DEVIANCE_LISSAGE`, ADR 0017, point 9.5, mention datée du 19/12/2026). La question est donc de savoir si le fondement de la classe tient sous la règle nouvelle. La spécification de l'étape (0″) de B66 a conclu que l'hypothèse de #591 sur la classe n'était pas confirmée, dispersion sous permutation inchangée (λ 2,90e-5, `qx` 1,81e-6 ; protocole `a4.R`, graine 20261218 ; *rapporté*, commentaire https://github.com/Gerard-Garey/outil_tables/issues/591#issuecomment-7842255226 ; M1088 : classe inchangée). Remesure du 19/12/2026 (*vérifiée*) : `LC_ALL=C.UTF-8 Rscript tests/mesures/demi_pas_lissage_permutation.R` sur une copie `git archive 536fa3d`, R 4.3.3, BLAS et LAPACK de référence 3.12.0 (hors plateforme de référence, qui fixe 3.10.0), un thread, 20 permutations sous la graine 22591001 (M1097), écart relatif maximal au nominal :
+
+| Grandeur (R16) | Règle d'avant #591 | Règle alignée |
+|---|---|---|
+| `parametre_lissage` (λ̂) | 1,514e-5 | 1,514e-5 |
+| `regularite` | 2,517e-5 | 2,517e-5 |
+| `qx` | 1,754e-6 | 9,436e-7 |
+| `levier` | 5,152e-6 | 2,975e-6 |
+
+Demi-pas au nominal : 43 sous la règle d'avant, 0 sous la règle alignée (et 0 sous chacune des 20 permutations) ; permutations identiques au bit au nominal : 0 sur 20 sous les deux règles. Lecture : la dispersion de λ̂ et de `regularite` sous permutation est la même sous les deux règles ; elle vient de l'argmax d'une LAML plate (annotation du 12/11/2026, (b) 1), non des demi-pas, que #591 supprime ; la règle alignée réduit la dispersion de `qx` et de `levier`. Le maximum mesuré reste sous 3,88e-5 ; la règle des dix fois donne 2,52e-4, sous 1e-3. **La classe `optimisation` reste 1e-3, et son fondement, l'écart maximal de 3,88e-5 de l'annotation du 12/11/2026, reste valable après #591** ; les tirages des deux mesures diffèrent (graines et protocoles), les maxima ne se comparent donc pas terme à terme. Statut : **constat de mesure** (annotation du 01/12/2026), hors plateforme de référence, sur un nombre fini de permutations, non borne démontrée.
+
+**Effet sur les résultats** : aucun par la présente annotation. **Contrat partagé** : critère de non-régression (classe `optimisation`) ; inchangé.
+
+Issues : #597, #593, #592, #591. Commits `4d99219`, `357b9f6`, `f54686a`, `ddc0a2a`. Décisions M1088, M1093, M1094, M1095, M1096, M1097. Branche `claude/positionnement-suites` (B66), PR #596.

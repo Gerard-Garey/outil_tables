@@ -1251,3 +1251,17 @@ Issue : #437. Décisions M1011, M1012. ADR 0025 ; ADR 0011, 0012, 0020 et 0024 (
 **Effet sur les résultats** : aucun.
 
 Issue : #577. Décisions M1039, M1040. ADR 0025, annotation du 17/12/2026, (b). Branche `claude/export-suites` (B64), PR #583.
+
+## Annotation du 19 décembre 2026 — point 1.2 : `R/outils.R` porte la règle d'acceptation des pas commune aux solveurs itératifs, `hausse_relative()` et `seuil_decrement()` (#597, #591 ; M1087)
+
+*Rédigée par `architect` (fiche de routine, consignation de fin de B66, étape (7), Q7 (a), M1093 ; sans Fable) le 19/12/2026, sur `claude/positionnement-suites` (B66, PR brouillon #596, tête `536fa3d`), dans l'arbre de travail, sans commit. Annotation de **constat** ; le point 1.2 n'est pas réécrit.*
+
+(a) **Contenu nouveau d'`outils`.** Depuis `572b81a` (#597, étape (1c)), `R/outils.R` porte deux fonctions numériques : `hausse_relative(nouvelle, ancienne)` = (nouvelle − ancienne) / (|nouvelle| + 0,1) (`R/outils.R:179`) et `seuil_decrement(epsilon, deviance, total)` (`:186`), soit epsilon (|deviance| + 0,1) + eps × total (*vérifiés* par lecture à `536fa3d`). Elles écrivent une fois la règle d'acceptation des pas et le seuil du décrément de Newton que la décision du mainteneur du 18/12/2026 (**M1087**) rend communs au socle du positionnement, `ajuster_poisson_lien()` (`R/positionnement.R:877`, `:941`, `:961`), et au lissage `wh_poisson`, `lisser_poisson()` (`R/lissage.R:645`, `:648`, `:661` ; depuis `357b9f6`, #591), chaque solveur gardant son ε (`EPSILON_DEVIANCE_POSITIONNEMENT`, 1e-10 ; `EPSILON_DEVIANCE_LISSAGE`, 1e-8).
+
+(b) **Lecture du point 1.2.** Ce sont des règles numériques d'algorithmes itératifs, sans contenu métier (aucune grandeur actuarielle, aucune constante de méthode) : elles entrent dans les « services sans contenu métier partagés par tous les modules ». Le test de suppression le justifie comme pour `sous_graine()` : sans `outils`, la règle serait écrite deux fois, et l'écart entre les deux copies est exactement le défaut que corrige #591. Options écartées par M1087 : un doublon gardé par un test ; la place dans `lissage`. `outils` n'appelle toujours aucun module ; le graphe est conforme (`LC_ALL=C.UTF-8 Rscript tests/controles/graphe_modules.R` sur une copie `git archive 536fa3d` : « OK : graphe d'appels conforme à l'ADR 0007, aucun appel dynamique interdit », *vérifié* le 19/12/2026).
+
+(c) **Fonction ajoutée au module `positionnement`, pour mémoire** : `rang_plan_positionnement()` (`R/positionnement.R:1014`, P10, M1091) reste dans son module (rang du plan centré et normé, propre au positionnement).
+
+**Effet sur les résultats** : aucun par la présente annotation (les changements de R28 et de R16 relèvent de #593 et #591 : M1095, M1096).
+
+Issues : #597, #591. Décisions M1087, M1091, M1093. ADR 0017, point 9.5, mention datée du 19/12/2026. Branche `claude/positionnement-suites` (B66), PR #596.
