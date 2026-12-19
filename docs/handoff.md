@@ -1,63 +1,107 @@
-# Handoff — claude/positionnement-suites (19/12/2026, fin de branche)
+# Handoff — claude/arret-solveurs (19/12/2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `0c92a85` (dernier commit avant celui-ci).
+> *Rédigé par la session principale (IA).* État mesuré : tête `57e9c09` (dernier commit avant celui-ci).
 >
-> **Batteries** (arbre `0c92a85`, R 4.3.3, hôte de la session, `LC_ALL=C.UTF-8`, mesure de la session) : unitaires 7607 tests, 0 échec ; reproductibilité 999 tests, 0 échec ; concordance `--strict` 832 tests, 0 échec ; trois codes de sortie 0.
+> **Batteries** (R 4.3.3, `LC_ALL=C.UTF-8`, hôte de la session, mesures des agents) :
+> - mesurées par `coder` sur l'arbre de `57e9c09` avant commit : unitaires 7620 tests, 0 échec ; reproductibilité 1001 tests, 0 échec, 2 échecs attendus (R16 et R17, {#603}) ; concordance `--strict` 832 tests, 0 échec ;
+> - remesurées par `audit` sur une copie identique (`diff -r` vide) : reproductibilité et concordance ;
+> - les tests unitaires n'ont pas été relancés après la dernière reprise de #604, qui ne touche ni `tests/unitaires/` ni le code hors une chaîne et des commentaires.
 >
-> **CI de `0c92a85`**, au relevé (`gh api …/commits/0c92a85/check-runs`) : « Contrôles du dépôt », « Locales et écritures », « Documentation », « Absence de Java », « Batteries (locale C) » en `success` ; « Batteries (C.UTF-8) » en cours. La poussée de ce handoff l'annule : la CI qui fait foi est celle du présent commit.
+> Sous la locale POSIX de la session, un test T1 de la reproductibilité est sauté (1000 au lieu de 1001) : lancer les batteries sous `LC_ALL=C.UTF-8`.
+>
+> **CI** :
+> - `3742a3e` (#603) et `9d48e60` (#600) : sept contrôles en `success` (*vérifié*, `gh api …/check-runs`) ;
+> - `57e9c09` (#604) : en cours au relevé ; la poussée de ce handoff l'annule, et la CI qui fait foi est celle du présent commit.
 
 ## 1. Suite prévue
 
-B66 est **terminée** côté session : toutes les étapes du handoff `9c4c357` sont faites. La session sort la PR #596 du brouillon après ce commit, une fois `controle_handoff.sh` au statut 0 et la CI de ce commit verte. Ensuite :
+B67 suit le plan du § 1.70 de `docs/feuille-de-route.md`. Les étapes (0) à (3) sont faites : #603, #600, #604. Ensuite :
 
-1. Le **mainteneur** fusionne la PR #596 par un commit de fusion.
-2. Après la fusion, la session suivante vérifie que #597, #593, #592, #591 et #598 sont fermées.
-3. Point d'étape après B66 : `architect`.
+1. **Vérifier la CI** du commit de ce handoff (sept contrôles). R16 et R17 doivent rester les seuls échecs attendus de la reproductibilité.
+2. **Étape (R) : régénération unique de R16 et R17 sur la CI, par la session** (jamais par un agent).
+   - Workflow « Références de non-régression » (`.github/workflows/references.yml`, `workflow_dispatch`) : mode `regeneration`, plans `R16,R17`, motif « #603, #604 (étape (R) de B67) ».
+   - Copier les deux fichiers de l'artefact après contrôle du `MD5SUMS`, sur le modèle du message de `ddc0a2a`.
+   - Retirer de `tests/test_reproductibilite.R` `transition_603()`, `transition_604()`, `SUBST_603`, `SUBST_604`, `CHEMIN_HYPOTHESE_603`, `CHEMIN_ORIGINE_604` et leurs entrées de `TRANSITIONS_EN_COURS`, avec un commentaire de clôture sur le modèle des transitions précédentes.
+   - Visas déjà donnés :
+     - texte `hypothese` (#603) : `actuary-approfondi` ;
+     - texte `origine` (#604) : `actuary`, avec réserve, levée par le choix du mainteneur de la tournure « distincte de celle de WH 2.0.0 ».
+   - Aucune valeur ne change : la régénération ne demande pas le visa du mainteneur.
+3. **Étape (4), #602** (circuit 3) : `coder`, puis `audit`. Texte de la mention `positionnement_brass` dans la spécification (γ) (commentaire 7868814274 de la PR #606), à faire viser par `actuary`. Sous Pβ2 (a), la confirmation n'y figure pas.
+4. **Étape (5)** : passage unique de `docwriter`, une consultation par issue (#603, #600, #604, #602, #601). #601 est relue par `regulatory` (circuit 4). Surface accumulée : rubrique 2.
+5. **Étapes suivantes** :
+   - (6) revue finale complète : `audit` en `effort: "high"`, `/code-review`, `regulatory` sur #601, `actuary-approfondi` sur le diff de la documentation ;
+   - (7) consignation de fin par `architect-approfondi`, avec F3 (ADR 0007 point 1.2, 0017 point 9.5, 0009 ; `CONTEXT.md`) ;
+   - (8) handoff de fin.
+
+Première action : relever la CI de ce commit, puis lancer (R).
 
 ## 2. En cours, et pourquoi
 
-Rien de non commité. Ce que les commits ne disent pas :
+Rien de non commité.
 
-- **Q1 et Q2 du handoff précédent : tranchées par `actuary-approfondi`.**
-  - Q1 : le code est juste. Un sous-groupe dont toutes les cellules retenues ont A = D = 0 reçoit `non_etabli_sous_positionnement`. `contraint_par_positionnement` serait faux (SMR exact 0, pas 1) et ne peut pas se produire.
-  - Q2 : énoncer la convention dans les textes de statut est souhaitable mais pas nécessaire. Ce point sort de B66 : voir l'issue proposée en rubrique 3.
-- **Correctif m4 fait par la session.** Il s'agit du commentaire du terme 0/0 de X2, dans `R/positionnement.R` et `R/validation.R`. La reprise unique de `coder-approfondi` était épuisée et le constat ne portait que sur un commentaire : la session l'a corrigé selon la formulation d'`audit`, qui l'a contrôlé (conforme).
-- **Mesure de m4 (`audit`).** Une force rendue nulle en double peut donner un attendu exact non nul après arrondi dès E^c > 1, et non E^c > 2. La documentation (`de3bb5d`) donne la borne E^c·2^-1075 et dit qu'elle « dépasse le plus petit sous-normal dès que E^c > 2 » : c'est un énoncé sur la borne, exact, validé par `actuary`.
-- **Ligne `general-purpose` du bilan du journal.** Elle vient de la session du 18/12/2026, qui n'en a pas consigné la mission. La PR la note comme *supposée* : sous-agent de `/code-review`.
-- **Point de `docwriter` sur Hoem, non sourcé.** Dans une partie de la littérature, l'estimateur de Hoem prendrait E = durée observée. `actuary` le renvoie à #601 comme piste. La lecture du support Planchet demande d'autoriser `clarolineconnect.univ-lyon1.fr` dans le réseau de la session.
+**Décisions du mainteneur du 19/12/2026, prises en session, non encore consignées au § 4 de la feuille de route.** Elles sont à numéroter à partir de **M1117** à la prochaine consignation : `architect`, routine, ou la consignation de fin.
+
+- **#603, Q-b (a)** : assertion de pouvoir permanente du témoin du socle. Recommandée par `actuary-approfondi`, faite (`352b199`), convertie en déclaration d'équivalence par #600 (`9d48e60`).
+- **#603, Q-c (a)** : la documentation suffit. La chaîne `origine` d'`EPSILON_DEVIANCE_POSITIONNEMENT` ne nomme pas le contrôle du décrément ; seules R28 et R29 la restituent. Issue **#607** créée.
+- **#600, seconde reprise de `coder-approfondi`**, par dérogation à la reprise unique : critères `ecart_fins` à 1e-10 et `socle` de `confirmee_bfgs()`.
+- **#600, commit en l'état** : le constat mineur résiduel d'`audit` (borne par coefficient plus large que la norme J) va à l'issue **#608**.
+- **#604** : tournure « règle de l'outil, distincte de celle de WH 2.0.0 (…) ». Elle remplace le texte de la spécification (M1109), après le visa avec réserve d'`actuary`.
+- **Visa du tableau hors références de #600** : donné par `actuary-approfondi` (option (a) de son avis : aucune table finale ni verdict), noté dans la PR pour information du mainteneur.
+
+**Surface documentaire pour le passage unique de `docwriter`** (en plus de celle des messages de commit `1e29133`, `352b199`, `9fb0cb0`, `9d48e60`, `8606e62`) :
+- R-1 d'`actuary-approfondi` : deux phrases justes mais incomplètes depuis #603 (`doc_outil_tables.tex`, vers les l. 18553 et 20048) ;
+- R-2 : les témoins de #603 et #600 ne sont pas décrits dans les sections de vérification ;
+- observation préexistante : « δ = dᵀ I d (I = XᵀWX) » au paragraphe « Arrêt » du socle (vers la l. 20036) ; sous le second passage, la matrice est J ;
+- #604 : « Règle des demi-pas » (vers les l. 18608-18617) et `DEMI_PAS_MAX_LISSAGE` (vers les l. 18672 et 19439) ; aucune citation de l'ancien texte ;
+- décomptes : unitaires 7607 → 7620 ; PDF à recompiler.
+
+**Ce que les commits ne disent pas.**
+- Le commit `docs:` minimal `3742a3e` est une exception de la règle 9. La recherche d'`arret_pirls` dans le premier avis de forme avait manqué la forme échappée `arret\_pirls` du `.tex`.
+- Les 22 cas de #600 n'ont pas été reproduits : 16 mesurés sur l'état d'avant #603. Après #603, seuls 4 jeux de C1 changent sous #600.
+- Le décrément du témoin de #603 vaut 100,2 depuis θ0, et 49,85 depuis le point rendu par l'ancienne règle, celui que cite l'issue. Les deux sont justes (avis d'`actuary-approfondi`).
+- Une clause de commentaire facultative proposée par `actuary` pour `confirmee_bfgs()` n'a pas été ajoutée. Elle explique le rapport 0,0102 du jeu 437 sous permutations, qui vaut √(λ²_J/seuil). À reprendre avec #608.
+- Les scripts de mesure des agents sont dans le scratchpad de la session, éphémère : `actuary_b67/`, `val603/`, `val600/`, `audit600*/`, `audit604*/`. Rien n'en est à garder hors de ce qui est versé sous `tests/mesures/`.
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #596.**
-- **Issue proposée, non créée** : « Cellules retenues d'attendu nul en double sous `positionnee` (brass, glm_reference) : convention 0/0, classement des résidus (signes, suites, Wilcoxon), part dans les ddl, textes de statut ».
-  - Corps complet : commentaire 7864833417 de la PR #596.
-  - Consignée au § 3 de `docs/feuille-de-route.md`.
-- **Seconde consultation de `docwriter`**, qui déroge au passage unique (règle 9) : admission à confirmer. Elle est notée « à confirmer » dans la consignation `0c92a85`.
+Rien de bloquant. Pour information :
+- les décisions de la rubrique 2, à consigner sous M1117 et suivants ;
+- les issues **#607** et **#608**, créées avec son accord, hors périmètre ;
+- la seconde consultation de `coder-approfondi` sur #600 : dérogation déjà accordée, notée dans la PR.
 
 ## 4. Renvois
 
-- **PR** : #596. Corps mis à jour le 19/12/2026 : escalades de la session et bilan du journal remplacé. Contrôles exécutés par la session :
-  - `controle_bilan_journal.sh 596` : statut 0 ;
-  - `controle_escalades.sh 596` : statut 0.
-- **Commits de cette session** :
+- **PR #606** (brouillon). Corps à jour : résultats modifiés, escalades, bilan du journal (`--depuis 2026-12-19T11:45:13Z`).
+  - `controle_bilan_journal.sh 606` : statut 0.
+  - `controle_escalades.sh 606` : statut 0.
+- **Spécification (0″)** acceptée : commentaire 7868814274 de la PR #606.
+- **Amendement de #603** : commentaire 7866428138.
+- **Commits de la branche** :
 
   | Objet | Commit |
   |---|---|
-  | docs #597 (corrections de fin, avis d'`actuary`) | `137df3d` |
-  | docs #593 | `452f442` |
-  | docs #592 | `44053ac` |
-  | docs #598 | `1893af0` |
-  | docs, réserves R1 et R3 (#597) | `de3bb5d` |
-  | docs, réserve R2 (#593) | `536fa3d` |
-  | moteur, commentaires de C+ et des termes 0/0 (#597) | `d2de424` |
-  | consignation de fin (7), M1095 à M1099 | `0c92a85` |
+  | point d'étape après B66, M1100 à M1108 | `561a6bb` |
+  | spécification acceptée, M1109 à M1115 | `7243574` |
+  | F1 (a), M1116 | `1ab5241` |
+  | #603, `moteur:` | `1e29133` |
+  | #603, `tests:` | `352b199` |
+  | #603, `docs:` minimal | `3742a3e` |
+  | #600, `moteur:` | `9fb0cb0` |
+  | #600, `tests:` | `9d48e60` |
+  | #604, `moteur:` | `8606e62` |
+  | #604, `tests:` | `57e9c09` |
 
-- **Feuille de route** : § 1.69, bloc « Consignation de fin du 19/12/2026 » ; § 3 (#600 à #604, issue proposée) ; § 4 (M1095 à M1099 ; prochain numéro libre : M1100).
-- **ADR annotés** : 0009, 0017 (point 9.5), 0007 (point 1.2). **`CONTEXT.md`** : « Étendue des âges retenus ».
-- **Handoff précédent** : `9c4c357`.
+- **Feuille de route** : § 1.70 (plan, spécification, avis de forme) ; § 4 jusqu'à M1116, prochain numéro libre **M1117**.
+- **Issues** :
+  - créées : #605 (`claude/positionnement-derive`), #607, #608 ;
+  - au périmètre : #603, #600 et #604 faites, à fermer par la fusion ; #602 et #601 à faire.
+- **Handoff précédent** (fin de B66) : `acd1d35`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- Après la fusion : `architect`, pour le point d'étape après B66 et le plan de B67.
-- Si le mainteneur crée l'issue proposée : `actuary-approfondi` pour la spécification (options des ddl, simulation hors CI).
-- Fable : 0/3 pour B66.
+- (R) : la session elle-même, workflow « Références de non-régression » (`gh api -X POST repos/Gerard-Garey/outil_tables/actions/workflows/references.yml/dispatches` avec `ref=claude/arret-solveurs` et les entrées).
+- (4) #602 : `coder`, puis `audit`, puis `actuary` (visa du texte).
+- (5) : `docwriter`, une consultation par issue ; `regulatory` sur #601 ; `actuary-approfondi` pour valider le diff de la documentation.
+- (6) : `audit` avec `effort: "high"`, `/code-review` sur copie `git archive`.
+- (7) : `architect-approfondi`, consignation de fin, avec M1117 et suivants.
+- Fable : 0/3 pour B67.
