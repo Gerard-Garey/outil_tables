@@ -21482,27 +21482,63 @@ rendu au plus le seuil, optimum localisé depuis quatre départs externes
 par \code{stats::optim()}, méthode BFGS, poli par 30~pas de
 Newton-Raphson sur $J$ analytique (elle-même comparée aux différences
 finies centrées du score, à $10^{-8}$ près en relatif), fins polies
-concordantes à $10^{-10}$ près, double de l'écart de log-vraisemblance
-du socle à ces fins au plus le seuil, et, pour chaque coefficient, écart
-relatif de la fin polie au point rendu au plus $\sqrt{\text{seuil}\,
-(J^{-1})_{ii}}/|\hat\beta_i|$~: borne exacte pour la composante du pas
-de Newton $J^{-1} U$ (inégalité de Cauchy-Schwarz, $(J^{-1}U)_i^2 \le
-\lambda^2_J\, (J^{-1})_{ii}$), approximation du second ordre de l'écart
-à l'optimum~; ce critère est une boîte par coefficient, plus large que
-l'ellipse de la norme $J$ quand les coefficients sont presque
-colinéaires~: une erreur commune aux quatre polissages qui les
-arrêterait au même point non optimal, dans la direction anti-corrélée,
-ne serait pas décelée par ce recoupement (constat d'\code{audit},
-issue~\#608, ouverte~; le point rendu par le socle reste contrôlé par
-$\lambda^2_J$)~; le jeu~437 du corpus ($\sum D = 42\,290\,238$)
-sous 20~permutations des lignes (graine 600437), dont le point rendu
-dépendait de l'ordre des lignes avant l'issue ($\lambda^2_J$ jusqu'à
-58,2~fois le seuil, écart relatif des coefficients à l'ordre naturel
-jusqu'à $2{,}8 \cdot 10^{-5}$)~: chaque exécution convergée et
-confirmée par le même recoupement, écart relatif des coefficients à
-l'ordre naturel au plus $2 \sqrt{\text{seuil}\, (J^{-1})_{ii}} /
-|\hat\beta_i|$, $J$ et seuil pris à l'ordre naturel (approximation du
-second ordre, non borne exacte)~; le pouvoir de ces témoins, par trois
+concordantes à $10^{-10}$ près, et deux critères portant sur la fin
+polie retenue $\tilde\beta$ (celle de plus grande log-vraisemblance),
+jugés par la fonction de test \code{juger\_recoupement}, dont le
+verdict nomme toutes les branches en échec (issue~\#608, décision
+M1133)~: \emph{stationnarité}, $\lambda^2_J(\tilde\beta)$, score et $J$
+pris en $\tilde\beta$, au plus le seuil~; \emph{norme~$J$},
+$(\tilde\beta - \hat\beta)^{\top} J(\hat\beta)\, (\tilde\beta -
+\hat\beta)$ au plus le seuil, $\hat\beta$ le point rendu. Le pas de
+Newton $J^{-1}U$ issu de $\hat\beta$ a pour norme~$J$ au carré
+$U^{\top} J^{-1} U = \lambda^2_J$ exactement, au plus le seuil~; la
+norme~$J$ de l'écart de $\hat\beta$ à l'optimum n'en est qu'une
+approximation du second ordre (quadratique locale de $-\ell$), non une
+borne exacte. Ces deux critères remplacent, depuis l'issue~\#608, la
+boîte par coefficient (écart relatif de chaque coefficient de la fin
+polie au point rendu au plus $\sqrt{\text{seuil}\,
+(J^{-1})_{ii}}/|\hat\beta_i|$, borne exacte pour la composante du pas
+de Newton, $(J^{-1}U)_i^2 \le \lambda^2_J\, (J^{-1})_{ii}$ par
+l'inégalité de Cauchy-Schwarz) et le critère à un côté (double de
+l'écart de log-vraisemblance du socle à la fin polie au plus le
+seuil)~: l'ellipse de la norme~$J$ est intérieure à la boîte, mais les
+coefficients sont presque colinéaires (corrélation lue sur $J^{-1}$ de
+0,977 à 0,9997 sur les quatre jeux), et la boîte la déborde largement
+dans la direction anti-corrélée~; une erreur commune aux quatre
+polissages qui les arrêterait au même point non optimal dans cette
+direction n'était pas décelée (constat d'\code{audit})~; le critère à
+un côté, approximation au second ordre de $\lambda^2_J$ rapporté au
+seuil, dépasse~1 (1,04) sur l'un des 40~tirages à $\pm 2$~ulp de
+l'exposition du jeu~649, sans défaut du point rendu (constat de mesure
+«~robustesse du recoupement externe~» ci-dessous). Le pouvoir du
+recoupement est éprouvé par deux témoins~:
+les quatre fins forcées au coin anti-corrélé $\hat\beta + (0{,}99~;
+-0{,}99)\, \sqrt{\text{seuil}\, (J^{-1})_{ii}}$, que l'ancien critère
+jugeait conformes sur les quatre jeux et qui sont à 84,5, 5\,922,
+3\,528 et 310~seuils en norme~$J$ (jeux 467, 649, 2084 et~2273),
+refusées, le verdict nommant la norme~$J$ et la stationnarité~; les
+fins de BFGS non polies (aucun pas de Newton), aux jeux 649 et~2084,
+où le double de l'écart de log-vraisemblance du point rendu à la
+meilleure d'entre elles vaut 506,6 et 3,76~seuils, refusées, le
+verdict nommant la concordance des fins, la stationnarité et la
+norme~$J$. Le recoupement est indépendant de la logique du solveur
+(algorithme de Fisher, second passage, règle d'arrêt, confirmation),
+non de l'adaptateur du lien (inverse, dérivées première et seconde),
+qu'il emploie aussi et qui est éprouvé au groupe~(A) et par la
+comparaison de $J$ aux différences finies~; le jeu~437 du corpus
+($\sum D = 42\,290\,238$) sous 20~permutations des lignes (graine
+600437), dont le point rendu dépendait de l'ordre des lignes avant
+l'issue~\#600 ($\lambda^2_J$ jusqu'à 58,2~fois le seuil, écart relatif
+des coefficients à l'ordre naturel jusqu'à $2{,}8 \cdot 10^{-5}$)~:
+chaque exécution convergée et confirmée par le même recoupement, et
+$(\hat\beta_\pi - \hat\beta)^{\top} J\, (\hat\beta_\pi - \hat\beta)$
+au plus 4~fois le seuil, $\hat\beta_\pi$ le point rendu sous la
+permutation, $\hat\beta$, $J$ et seuil pris à l'ordre naturel (chaque
+point confirmé étant, au second ordre, à une norme~$J$ au plus
+$\sqrt{\text{seuil}}$ de l'optimum, l'inégalité triangulaire donne au
+plus $2\sqrt{\text{seuil}}$ entre deux exécutions~; approximation du
+second ordre, non borne exacte~; décision M1133, qui remplace la boîte
+par coefficient au double rayon)~; le pouvoir de ces témoins, par trois
 copies mutées du socle~: sans confirmation (jeux 467 et~2273 rendus
 avec $\lambda^2_J$ au-dessus du seuil), $I$ à la place de $J$ sous le
 lien de Brass (jeu~2273 accepté à tort, $\lambda^2_I$ valant 0,334~fois
@@ -21741,6 +21777,52 @@ décisions M1109, M1111 à M1114).
     (section~\ref{sec:statuts}) sur des ensembles finis de jeux fixés,
     rapporté à aucune loi, non garantie générale~; les jeux qui changent
     peuvent différer d'une plateforme à l'autre.
+\end{itemize}
+
+\medskip
+\noindent
+\textbf{Constat de mesure hors CI~: robustesse du recoupement externe}
+(issue~\#608, constat d'\code{audit} sur la confirmation au point
+rendu~; décision M1133).
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Script et exécution}~:
+    \code{tests/mesures/}\allowbreak\code{robustesse\_recoupement\_positionnement.R},
+    hors des batteries et sans seuil (le script ne vérifie que son
+    exécution), lancé depuis la racine du dépôt par \code{LC\_ALL=C.UTF-8
+    Rscript tests/mesures/}\allowbreak\code{robustesse\_recoupement\_positionnement.R}~;
+    il lit, sans les recopier, les fonctions de test du recoupement
+    (\code{fins\_externes} et \code{juger\_recoupement}) dans
+    \code{tests/unitaires/test\_positionnement\_brass.R}. Rejoué par
+    \code{docwriter} sur \code{039a89d}, R~4.3.3, LAPACK 3.12.0, hôte de
+    la session, hors plateforme de référence~: 5~tests, 0~échec.
+  \item \emph{Jeux et graines}~: les jeux 467, 649, 2084 et~2273 du
+    corpus (graine~42), au point rendu et sous 40~tirages par jeu où
+    chaque exposition est décalée de $k$~ulp, $k$ uniforme sur $\{-2,
+    \ldots, 2\}$, sous la graine $608\,000 + s$ du jeu~$s$ (plage
+    608\,000 à 610\,273 déclarée dans
+    \code{tests/controles/}\allowbreak\code{graines\_admises.csv})~; le
+    jeu~437 sous les 20~permutations du test (graine 600437, réemploi
+    voulu, déclaré dans le même fichier).
+  \item \emph{Grandeurs}~: en unités de seuil, $\lambda^2_J$ au point
+    rendu, norme~$J$ de la fin polie retenue au point rendu,
+    $\lambda^2_J$ en la fin polie, et, pour information, les deux
+    critères retirés (double de l'écart de log-vraisemblance, écart
+    relatif rapporté à la boîte)~; verdicts du juge du test~; au jeu~437,
+    norme~$J$ de l'écart de chaque point rendu permuté à celui de l'ordre
+    naturel.
+  \item \emph{Conclusion}~: 160~convergences et 160~verdicts conformes
+    sur 160~tirages, 20 et 20 sur les 20~permutations~; norme~$J$ de la
+    fin polie au point rendu au plus $7{,}7 \cdot 10^{-18}$, 0,961, 0,19
+    et 0,841~seuil (jeux 467, 649, 2084 et~2273), $\lambda^2_J$ en la fin
+    polie au plus $1{,}5 \cdot 10^{-16}$~seuil~; le critère à un côté
+    retiré vaut jusqu'à 1,04 au jeu~649 (un tirage sur~40 au-dessus
+    de~1), alors que la norme~$J$ y reste sous~1~; au jeu~437, norme~$J$
+    de l'écart à l'ordre naturel au plus $1{,}04 \cdot 10^{-4}$~seuil,
+    pour la borne de~4 du test.
+  \item \emph{Statut}~: \emph{constat de mesure}
+    (section~\ref{sec:statuts}) sur des jeux et des tirages fixés, non
+    garantie générale~; la norme~$J$ reste une approximation du second
+    ordre de la distance à l'optimum.
 \end{itemize}
 
 \medskip
