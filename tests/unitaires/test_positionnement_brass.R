@@ -1337,7 +1337,9 @@ fins_externes <- function(X, E, D, pas = 30L) {
 }
 # Juge le recoupement : `fins` (matrice de fins_externes(), évaluée après le
 # contrôle de la convergence) contre le point rendu de `f`. Rend TRUE, ou la
-# liste « branche : motif » de toutes les branches en échec.
+# liste « branche : motif » de toutes les branches en échec. `fins` chaîne
+# (polissage en échec, fin non finie) : branche « fins : <motif> », avec
+# lambda2 et J ; stationnarite et normeJ, qui demandent une fin, sont omises.
 juger_recoupement <- function(f, X, E, D, fins) {
   if (!isTRUE(f$convergence)) return(paste("motif", f$motif))
   l <- lambda2_J(f, X, E, D)
@@ -1349,7 +1351,15 @@ juger_recoupement <- function(f, X, E, D, fins) {
   })
   J0 <- score_J(b0, X, E, D)$J
   ecart_J <- max(abs(J_df / J0 - 1))
-  if (is.character(fins)) return(fins)
+  v <- list(lambda2 = if (is.finite(l[["lambda2"]]) && l[["lambda2"]] <= l[["seuil"]]) TRUE
+                      else sprintf("lambda^2_J / seuil %.3g", l[["lambda2"]] / l[["seuil"]]),
+            J = if (is.finite(ecart_J) && ecart_J <= 1e-8) TRUE
+                else sprintf("J analytique contre différences finies : écart relatif %.3g", ecart_J))
+  if (is.character(fins)) {
+    v$fins <- fins
+    echec <- !vapply(v, isTRUE, NA)
+    return(paste(names(v)[echec], ":", unlist(v[echec]), collapse = " ; "))
+  }
   p <- length(b0)
   ecart_fins <- max(apply(fins[, seq_len(p), drop = FALSE], 2L, function(c) (max(c) - min(c)) / abs(mean(c))))
   fin <- fins[which.min(fins[, p + 1L]), seq_len(p)]
@@ -1357,16 +1367,13 @@ juger_recoupement <- function(f, X, E, D, fins) {
   norme_J <- sum(d * drop(J0 %*% d))
   g <- score_J(fin, X, E, D)
   lambda2_fin <- tryCatch(sum(g$U * solve(g$J, g$U)), error = function(e) NA_real_)
-  v <- list(lambda2 = if (is.finite(l[["lambda2"]]) && l[["lambda2"]] <= l[["seuil"]]) TRUE
-                      else sprintf("lambda^2_J / seuil %.3g", l[["lambda2"]] / l[["seuil"]]),
-            J = if (is.finite(ecart_J) && ecart_J <= 1e-8) TRUE
-                else sprintf("J analytique contre différences finies : écart relatif %.3g", ecart_J),
+  v <- c(v, list(
             fins = if (ecart_fins <= 1e-10) TRUE else sprintf("fins polies : écart relatif %.3g", ecart_fins),
             stationnarite = if (is.finite(lambda2_fin) && lambda2_fin <= l[["seuil"]]) TRUE
                             else sprintf("lambda^2_J(fin polie retenue) / seuil %.3g", lambda2_fin / l[["seuil"]]),
             normeJ = if (is.finite(norme_J) && norme_J <= l[["seuil"]]) TRUE
                      else sprintf("(fin polie retenue - point rendu)' J (fin polie retenue - point rendu) / seuil %.3g",
-                                  norme_J / l[["seuil"]]))
+                                  norme_J / l[["seuil"]])))
   echec <- !vapply(v, isTRUE, NA)
   if (!any(echec)) TRUE else paste(names(v)[echec], ":", unlist(v[echec]), collapse = " ; ")
 }
@@ -1419,6 +1426,16 @@ verifier("G pouvoir du recoupement externe (#608, critère 1) : fins forcées au
   })
   names(brutes) <- paste0("sans_newton_", c(649L, 2084L))
   do.call(tous, c(coin, brutes))
+})
+# Polissage en échec (`fins` chaîne, rendue par fins_externes()) : le motif
+# entre dans la liste « branche : motif » sous la branche fins (constat mineur
+# de l'audit de B68 ; avant, le juge rendait le motif seul, sans branche).
+verifier("G recoupement, polissage en échec (`fins` chaîne), jeu 467 de C1 -> « fins : <motif> », lambda2 et J conformes au point rendu", {
+  j <- C1[[467L]]
+  X <- cbind(1, j$lq)
+  motif <- "polissage de Newton en échec depuis un départ externe"
+  v <- juger_recoupement(ajuster(X, j$E, j$D, LIEN, c(0, 1)), X, j$E, j$D, motif)
+  if (identical(v, paste("fins :", motif))) TRUE else paste("verdict :", v)
 })
 # Pouvoir des témoins (#600, critère 5) : copies d'ajuster_poisson_lien()
 # mutées par substitution d'expressions identifiées (nombre exact de
