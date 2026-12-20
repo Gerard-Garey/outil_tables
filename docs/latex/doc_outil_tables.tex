@@ -21367,7 +21367,12 @@ méthode BFGS, depuis plusieurs départs (issue~\#597)~;
 asymptotiques recalculées par \code{pchisq()}, aucun tirage, états
 \code{non\_etabli\_sous\_positionnement}), segments saturés
 (\code{contraint\_par\_positionnement}), rapport figé (titre et mentions
-propres, aucune mention de la méthode~1), reproductibilité et rejeu. La
+propres, aucune mention de la méthode~1~; la mention
+\code{positionnement\_brass} contient le fragment qui nomme le second
+passage et le rapport rendu le porte, échappé, quand la mention
+\code{positionnement\_glm\_reference}, dont le socle n'a pas de second
+passage, ne contient ni «~Newton-Raphson~» ni «~second passage~»~;
+issue~\#602), reproductibilité et rejeu. La
 \textbf{référence réaliste} (loi vraie $(\alpha, \beta) = (-0{,}3~;
 0{,}95)$ sur TD~88-90, graines 22311217 pour le jeu et 22311218 pour le
 plan) n'est qu'un constat sur un jeu~: la statistique de Wald jointe de
@@ -38078,11 +38083,15 @@ q_x$ sur la plage déclarée, force $\ln(1 + e^{\alpha + \beta
 \operatorname{logit}\tilde q_x})$ constante sur chaque année d'âge),
 l'estimation par maximum de vraisemblance de Poisson sur l'exposition
 centrale des cellules retenues, par l'algorithme de Fisher à demi-pas
-parti de la référence elle-même, les chemins des constantes et des
-itérations (la mention ne nomme pas le second passage de Newton-Raphson
-du socle~; le passage qui a convergé se lit dans la colonne
-\code{algorithme} de \code{etapes/positionnement/resultat/ajustement},
-section~\ref{sec:positionnement-etape}~; issue~\#597), des bornes images des intervalles de Wald ponctuels, sans
+parti de la référence elle-même, «~puis, s'il échoue, par un second
+passage depuis le même départ, l'algorithme de Newton-Raphson sur
+l'information observée (passage retenu~:
+etapes/positionnement/resultat/ajustement, colonne algorithme)~»
+(fragment ajouté par l'issue~\#602~; la colonne \code{algorithme} vaut
+\code{fisher} ou \code{newton\_observee}, section~\ref{sec:positionnement-etape}~;
+la confirmation de convergence au point rendu, issue~\#600, n'y est pas
+nommée), les chemins des constantes et des
+itérations, des bornes images des intervalles de Wald ponctuels, sans
 borne exacte, et que rien n'est produit hors de la plage~;
 \code{positionnement\_brass\_forme},
 % citation : MENTIONS_RAPPORT["positionnement_brass_forme"]
