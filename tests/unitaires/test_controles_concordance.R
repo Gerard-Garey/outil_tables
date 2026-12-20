@@ -32,6 +32,23 @@ latex_temoin <- function(lignes) {
   writeLines(lignes, file.path(d, "temoin.tex"), useBytes = TRUE)
   d
 }
+# Témoin dont le marqueur ASCII `@@OCTET@@` est remplacé, dans le fichier écrit,
+# par l'octet brut `octet` (raw de longueur 1). Un octet invalide en UTF-8 ne
+# peut pas passer par une chaîne R : sous LC_ALL=C, paste0() d'une chaîne marquée
+# UTF-8 et d'une chaîne portant un octet brut traduit l'octet en texte « <e9> »
+# (UTF-8 valide) et le témoin perd son défaut. Le remplacement se fait donc sur
+# les octets du fichier, quelle que soit la locale du processus.
+latex_temoin_octet <- function(lignes, octet) {
+  d <- latex_temoin(lignes)
+  f <- file.path(d, "temoin.tex")
+  brut <- readBin(f, "raw", file.size(f))
+  m <- charToRaw("@@OCTET@@")
+  i <- which(brut == m[1L])
+  i <- i[vapply(i, function(k) k + length(m) - 1L <= length(brut) && all(brut[k:(k + length(m) - 1L)] == m), logical(1L))]
+  stopifnot(length(i) == 1L, length(octet) == 1L)
+  writeBin(c(brut[seq_len(i - 1L)], octet, brut[-seq_len(i + length(m) - 1L)]), f)
+  d
+}
 attente_temoin <- function(lignes) {
   f <- tempfile("attente_", fileext = ".csv")
   writeLines(c("type,nom,issue,motif", lignes), f, useBytes = TRUE)
@@ -685,12 +702,14 @@ verifier("concordance #609 : mêmes fragments fautifs sous LC_ALL=C -> même ver
 # (utf8ToInt() rend NA). Sous LC_ALL=C seulement : sous une locale UTF-8, le
 # script s'arrête plus tôt (nchar() du relevé des expressions « mot pour
 # mot »), hors du contrôle du fragment.
-f_non_utf8 <- paste0(substr(frag_602, 1L, 20L), rawToChar(as.raw(0xe9)), substr(frag_602, 21L, 40L))
-# Ligne écrite à la main : sous une locale UTF-8, strwrap() (latex_citation())
-# réécrit l'octet invalide en « <e9> », texte valide.
+# L'octet est posé dans le fichier par latex_temoin_octet() (marqueur ASCII
+# `@@OCTET@@` remplacé au niveau des octets) : voir son commentaire. Ligne écrite à
+# la main : sous une locale UTF-8, strwrap() (latex_citation()) réécrit l'octet
+# invalide en « <e9> », texte valide.
+f_non_utf8 <- paste0(substr(frag_602, 1L, 20L), "@@OCTET@@", substr(frag_602, 21L, 40L))
 lignes_non_utf8 <- fiche_temoin(phrase = bloc_fragment("positionnement_brass", paste0("«~", f_non_utf8, "~»")))
 verifier("concordance #609 : fragment aux octets non UTF-8 valides sous LC_ALL=C -> échec « citation non UTF-8 », sans erreur R",
-         { d <- latex_temoin(lignes_non_utf8); on.exit(unlink(d, recursive = TRUE))
+         { d <- latex_temoin_octet(lignes_non_utf8, as.raw(0xe9)); on.exit(unlink(d, recursive = TRUE))
            echoue_paires(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
                                           env = "LC_ALL=C"),
                          list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
@@ -699,9 +718,9 @@ verifier("concordance #609 : fragment aux octets non UTF-8 valides sous LC_ALL=C
 # Octet 0xC3 isolé (début d'un « é » UTF-8 tronqué) : ses octets figurent dans la
 # valeur de la constante, l'inclusion par octets le jugerait conforme ; le test
 # de validité UTF-8 précède donc l'inclusion.
-lignes_non_utf8_c3 <- fiche_temoin(phrase = bloc_fragment("positionnement_brass", paste0("«~", rawToChar(as.raw(0xc3)), "~»")))
+lignes_non_utf8_c3 <- fiche_temoin(phrase = bloc_fragment("positionnement_brass", "«~@@OCTET@@~»"))
 verifier("concordance #609 : fragment réduit à l'octet 0xC3 (présent dans la constante) sous LC_ALL=C -> échec « citation non UTF-8 », pas de faux succès",
-         { d <- latex_temoin(lignes_non_utf8_c3); on.exit(unlink(d, recursive = TRUE))
+         { d <- latex_temoin_octet(lignes_non_utf8_c3, as.raw(0xc3)); on.exit(unlink(d, recursive = TRUE))
            echoue_paires(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
                                           env = "LC_ALL=C"),
                          list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
