@@ -50,10 +50,11 @@
 #  (M200).
 #  Aucun appel aux ajustements de modèles linéaires généralisés de stats (F7 :
 #  le recoupement des tests par ces fonctions reste indépendant).
-#  Ce module n'appelle que `outils` (refuser(), formuler(), forme_exacte(),
-#  chaine_unique(), avertissements_vides(), avertir(), texte_moteur(),
-#  valeurs_entieres_double()), `donnees` (citer(), liste_guillemets(),
-#  SEXES_TABLE) et `exposition` (CONVENTIONS_VALIDATION,
+#  Ce module n'appelle que `outils` (refuser(), formuler(), chaine_unique(),
+#  niveau_admis(), denombrement_entier(), avertissements_vides(), avertir(),
+#  texte_moteur(), hausse_relative(), seuil_decrement(),
+#  decrement_sous_seuil()), `donnees` (citer(), liste_guillemets(),
+#  refuser_table_avec_axe(), SEXES_TABLE) et `exposition` (CONVENTIONS_VALIDATION,
 #  controler_plage_ages(), grille_plage()) (ADR 0007, point 2.1). Les arêtes
 #  vers donnees::table_reference éventuellement relevées par graphe_modules.R
 #  sont des homonymies de l'argument `table_reference` (clé de la table).
