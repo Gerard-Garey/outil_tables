@@ -18614,8 +18614,10 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     recherche linéaire par divisions du pas, sur la hausse relative signée
     de $\mathrm{dev}_P$ au seuil \code{EPSILON\_DEVIANCE\_LISSAGE}
     (ci-dessus~; issue~\#591, décision M1088), écart au code de \code{WH}
-    2.0.0, qui divise le pas dès que $\mathrm{dev}_P$ croît, et que
-    l'outil reprenait jusqu'à l'issue~\#591 (ci-dessous, «~Règle des
+    2.0.0, qui divise le pas dès que $\mathrm{dev}_P$ croît, comparaison
+    que l'outil reprenait jusqu'à l'issue~\#591, et le plafond de cette recherche,
+    \code{DEMI\_PAS\_MAX\_LISSAGE} divisions, sans retour à l'itéré, qui
+    n'a jamais été celui de \code{WH} 2.0.0 (ci-dessous, «~Règle des
     demi-pas~»)~; la réponse de travail $\theta - 1$
     aux cellules exposées sans décès ($D/m$ pris nul, valeur exacte pour
     $m > 0$, conservée quand $m$ s'arrondit à~0~; réserve R-a
@@ -18646,7 +18648,27 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     \code{docwriter} le 18/12/2026 dans la source de l'archive du CRAN,
     \code{WH\_2.0.0.tar.gz}), si bien qu'une hausse de
     l'ordre de l'arrondi suffisait à le couper, et que le nombre de
-    demi-pas dépendait de l'ordre des lignes de l'entrée. \emph{Mesure}
+    demi-pas dépendait de l'ordre des lignes de l'entrée. Le plafond des
+    divisions, lui, est une règle de l'outil, distincte de celle de
+    \code{WH} 2.0.0 (origine restituée de \code{DEMI\_PAS\_MAX\_LISSAGE},
+    tournure retenue par le mainteneur le 19/12/2026~; issue~\#604)~: dans
+    \code{get\_valid\_beta}, le diviseur du pas, doublé à chaque rejet,
+    est plafonné à 1024 (argument \code{halving\_tr})~; le pas y est donc
+    divisé par deux au plus 9~fois (diviseurs 2 à~512), puis le candidat
+    est l'itéré lui-même, accepté puisque sa déviance pénalisée est celle
+    de l'itéré, et la diminution nulle qui en résulte arrête l'algorithme
+    de \code{WH} sur cet itéré (fonctions \code{get\_valid\_beta} et
+    \code{fit\_WH\_fixed\_lambda\_ml} de son fichier \code{R/main.R},
+    relues par \code{docwriter} le 20/12/2026 dans la même archive)~;
+    l'outil divise le pas au plus \code{DEMI\_PAS\_MAX\_LISSAGE} $= 30$
+    fois, valeur fixée dès l'introduction de \code{wh\_poisson}
+    (issue~\#225), sans retour à l'itéré~: à l'épuisement, il s'arrête au
+    dernier itéré si le décrément de Newton est sous le seuil, et refuse
+    sinon (\code{lissage\_non\_convergent}, «~Règles non tirées de la
+    source~» ci-dessus). Jusqu'au 19/12/2026, l'origine restituée de la
+    constante attribuait à tort ce plafond au code de \code{WH} 2.0.0
+    (mention historique, issue~\#604~; texte des paramètres de R16 et
+    R17, régénérés au commit \code{e3e0bf0}). \emph{Mesure}
     (\code{tests/mesures/}\allowbreak\code{demi\_pas\_lissage\_permutation.R},
     hors CI et hors batteries, sans seuil sur les écarts~; copie
     instrumentée de \code{lisser\_poisson()} lue dans l'espace de noms
@@ -18698,8 +18720,10 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     $\varepsilon$, que l'algorithme~1 ne fixe pas~; non tirée de la
     source, code de \code{WH} 2.0.0)~; \code{EPSILON\_DEVIANCE\_LISSAGE} $= 10^{-8}$
     (tirée de la source, algorithme~1, p.~54)~;
-    \code{ITERATIONS\_MAX\_LISSAGE} $= 100$ et
-    \code{DEMI\_PAS\_MAX\_LISSAGE} $= 30$ (non tirées de la source)~; sous
+    \code{ITERATIONS\_MAX\_LISSAGE} $= 100$ (non tirée de la source)~;
+    \code{DEMI\_PAS\_MAX\_LISSAGE} $= 30$ (non tirée de la source~; règle
+    de l'outil, distincte de celle de \code{WH} 2.0.0, ci-dessus,
+    «~Règle des demi-pas~»)~; sous
     \code{laml} seulement, \code{POINTS\_GRILLE\_LISSAGE} $= 31$ et
     \code{TOLERANCE\_BRENT\_LISSAGE} $= 10^{-6}$ en $\ln\lambda$ (non tirées
     de la source)~; quatre lignes sous \code{declare}, six sous
@@ -19484,7 +19508,7 @@ ici (E3.4).
 \catalogue{fonctions-lissage}{EPSILON\_DEPART\_LISSAGE} & constante & --- & $10^{-8}$~: valeur de $\varepsilon$, plancher des décès au départ $\theta_0 = \ln(\max(D, \varepsilon)/E^c)$ de l'algorithme de la source, qui ne la fixe pas (règle de \code{WH} 2.0.0~; \code{wh\_poisson}) \\
 \catalogue{fonctions-lissage}{EPSILON\_DEVIANCE\_LISSAGE} & constante & --- & $10^{-8}$~: seuil relatif d'arrêt sur la déviance pénalisée, seuil de hausse relative signée qui déclenche un demi-pas (\code{hausse\_relative()}) et facteur de $\lvert\mathrm{dev}_P\rvert + 0{,}1$ dans le seuil du décrément de Newton (\code{seuil\_decrement()}), commun à la règle d'épuisement et à la règle d'arrêt (\code{wh\_poisson}~; issues~\#591 et~\#603) \\
 \catalogue{fonctions-lissage}{ITERATIONS\_MAX\_LISSAGE} & constante & --- & 100 (\code{integer})~: plafond d'itérations (\code{wh\_poisson}) \\
-\catalogue{fonctions-lissage}{DEMI\_PAS\_MAX\_LISSAGE} & constante & --- & 30 (\code{integer})~: plafond de divisions du pas par deux (\code{wh\_poisson}) \\
+\catalogue{fonctions-lissage}{DEMI\_PAS\_MAX\_LISSAGE} & constante & --- & 30 (\code{integer})~: plafond de divisions du pas par deux (\code{wh\_poisson})~; non tirée de la source, règle de l'outil, distincte de celle de \code{WH} 2.0.0 (au plus 9~divisions, puis retour à l'itéré~; section~\ref{sec:lissage-poisson}, «~Règle des demi-pas~»~; issue~\#604) \\
 \catalogue{fonctions-lissage}{POINTS\_GRILLE\_LISSAGE} & constante & --- & 31 (\code{integer})~: points de la grille de $\ln\lambda$ (\code{wh\_poisson}, critère \code{laml}) \\
 \catalogue{fonctions-lissage}{TOLERANCE\_BRENT\_LISSAGE} & constante & --- & $10^{-6}$, en $\ln\lambda$~: tolérance de la méthode de Brent (\code{wh\_poisson}, critère \code{laml}) \\
 \catalogue{fonctions-lissage}{CONSTANTES\_LISSAGE\_POISSON} & constante & --- & \code{data.frame} des six constantes de \code{wh\_poisson}, chacune avec sa valeur et son origine (tirée ou non tirée de la source) \\
