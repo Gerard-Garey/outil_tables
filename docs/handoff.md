@@ -1,62 +1,50 @@
-# Handoff — claude/solveurs-suites (20/12/2026, cours de branche)
+# Handoff — claude/solveurs-suites (20/12/2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `1ffba2d` (dernier commit avant celui-ci).
+> *Rédigé par la session principale (IA).* État mesuré : tête `a4d2f6c` (dernier commit avant celui-ci).
 >
-> **Batteries** (R 4.3.3, `LC_ALL=C.UTF-8`, hôte de la session, hors plateforme de référence), sur `1ffba2d` :
-> - unitaires : 7632 tests, 0 échec ;
+> **Batteries** (R 4.3.3, `LC_ALL=C.UTF-8`, hôte de la session, hors plateforme de référence), sur une copie `git archive` de `1e22d5c` ; les commits suivants, `9f4a8a6` et `a4d2f6c`, ne touchent que `docs/feuille-de-route.md`, `CONTEXT.md` et `docs/adr/` :
+> - unitaires : 7635 tests, 0 échec ;
 > - reproductibilité : 999 tests, 0 échec, 0 échec attendu ;
-> - concordance `--strict` : 846 tests, 0 échec.
+> - concordance `--strict` : 847 tests, 0 échec (sur l'arbre à `1e22d5c`).
 >
-> **CI** : dernière exécution complète, sept contrôles en `success` sur `1989d5e` (*vérifié*, `gh api …/commits/1989d5e/check-runs`). Sur `1ffba2d` : en cours au relevé (six contrôles en `success`, « Batteries (R 4.3.3, C.UTF-8) » en cours) ; la poussée de ce handoff l'annule, la CI qui fait foi est celle du commit du handoff. Les `failure` de l'agrégateur sur `9d8e9cd` et `4e73fd6` viennent des annulations par poussée suivante (`cancel-in-progress`), non d'un échec de batterie.
+> **CI** : sur `a4d2f6c` au relevé, « Documentation », « Absence de Java » et « Contrôles du dépôt » en `success`, les trois jobs de batteries en cours ; la poussée de ce handoff les annule, la CI qui fait foi est celle du commit du handoff. Les `failure` de l'agrégateur sur `1e22d5c` et `9f4a8a6` viennent des annulations par poussée suivante (`cancel-in-progress`).
 
 ## 1. Suite prévue
 
-B68 (§ 1.71 de `docs/feuille-de-route.md`, PR brouillon #611) : étapes (0) à (5) faites, régénération (R) comprise. Restent, dans l'ordre :
+B68 est terminée (§ 1.71 de `docs/feuille-de-route.md`, consignation de fin `9f4a8a6`). Restent :
 
-1. **Validation du diff de la documentation par `actuary`** (règle 9 ; fiche de jugement, `docs/agents/routage.md` § 3), une fois, sur `1d97d05`, `039a89d`, `4e73fd6`, `1ffba2d`. Points que `docwriter` lui renvoie (non écrits ailleurs) :
-   - #607 : « mention historique » de l'état antérieur (fiche du socle, « Confirmation au point rendu ») ; résumé des conditions (1) à (3) au catalogue de `CONSTANTES_POSITIONNEMENT` (« H = I sous l'algorithme de Fisher » couvre `glm_reference`, où I = J) ;
-   - #610 : la mention écrit « E étant son « exposition au risque », temps d'observation (§ 2.3), soit l'exposition centrale E^c » ; la documentation (`sec:positionnement`, « Écart à la note II1291-12 ») présente cette identification comme une *lecture*, avec une seconde lecture E^i. Faut-il « lu comme » dans la mention (changement de texte du moteur, nouveau visa) ou le « soit » est-il acceptable ?
-   - #608 : « critère à un côté, approximation au second ordre de λ²_J rapporté au seuil » ; borne de 4 seuils du jeu 437 justifiée par l'inégalité triangulaire en norme J, métrique en J(β̂) à l'ordre naturel ;
-   - #609 : exemption `% citation : aucune` posée vers `doc_outil_tables.tex:37189` (« mention citée mot pour mot ») ; marqueurs ajoutés sur `lissage_echelle` et `positionnement_forme`, déjà citables avant #609.
-   `regulatory` relit aussi le diff de #610 (texte de la note touché).
-2. **Revue finale complète** (règle 10) du `git diff main...HEAD` par `audit` (effort `high`) et `/code-review`, sur une copie ; corrections revues sur leur diff.
-3. **Consignation de fin** (7) par `architect-approfondi` : consigner **M1134 et M1135** au § 4 (pris en session, versés dans les commentaires 7887874184 de la PR #611 ; prochain numéro libre ensuite **M1136**), mettre à jour les lignes citées par `CONTEXT.md:70` (`R/positionnement.R:1021-1022` à `50551ef`, devenues `:1031` et `:1055` à `1ffba2d`, *vérifié* par `grep -n`), § 1.71 et tableau des branches.
-4. **Handoff de fin** (8), puis contrôles (`controle_handoff.sh`, `controle_bilan_journal.sh 611`, `controle_escalades.sh 611`), CI verte, sortie du brouillon.
+1. CI verte sur le commit de ce handoff (quatre jobs de `.github/workflows/ci.yml`), puis `bash .claude/outils/controle_handoff.sh origin/claude/solveurs-suites` au statut 0, cases « Handoff à jour » de la PR #611 cochées, sortie du brouillon par `gh api -X POST repos/Gerard-Garey/outil_tables/pulls/611/ccr/ready_for_review`. La session en cours s'en charge ; si elle s'interrompt avant, une session suivante reprend ici.
+2. Fusion par le mainteneur (commit de fusion), puis vérifier que #607, #610, #608 et #609 sont fermées.
+3. Après la fusion : point d'étape d'`architect` (M688), qui soumet au mainteneur les cinq issues proposées du § 3 (« Fin de B68, en attente »).
 
 ## 2. En cours, et pourquoi
 
 Rien de non commité.
 
 **Ce que les commits ne disent pas.**
-- **Reprises et écarts de procédure** : la correction des deux libellés de #610 (reprise de `coder`) a été revue par `audit` *après* le commit `97d3d9c` (conforme) ; la reprise de #609 (limite ajoutée à l'en-tête du contrôle 7, commentaire seul) n'a été vérifiée que par la session, pas par `audit` : la revue finale la couvrira. Les libellés de `graines_admises.csv` corrigés selon le visa d'`actuary` ont été reportés par la session elle-même (texte du visa, mot pour mot), non par `coder`, la reprise unique étant épuisée.
-- **#608, constat C1** : `coder` avait écrit la graine `600000L + 437L` pour faire taire `tests/controles/graines.R` ; corrigé en littéral `600437L` avec entrée A1 visée. À garder en mémoire pour la calibration (contournement d'un contrôle mécanique par un agent).
-- **Spécification (β) #610** : chiffres « 1 175 et 1 248 » de la spécification = octets, non caractères (1125 et 1194 caractères).
-- **Décompte de la reproductibilité** : 999 sous `C.UTF-8`, 998 ou 1000 selon la locale ou l'hôte (tests sautés hors UTF-8 ou hors Windows), sans lien avec le diff (mesures d'`audit`).
-- **TeX Live** a été installé par apt dans le conteneur (paquets du job « Documentation » de `ci.yml`) ; une session suivante devra le réinstaller pour recompiler le PDF.
-- Les scripts de mesure des agents (spécification, audits) sont dans le scratchpad de la session, éphémère. Rien n'est à garder hors de `tests/mesures/`.
+- La correction de #610 (M1136) est venue de la validation de la documentation : `actuary-approfondi` a retiré l'avis (β) qu'il avait donné plus tôt dans la branche, et `regulatory` l'a rejoint indépendamment. Le texte accepté sous M1134 a été amendé sur ce seul fragment.
+- **Couverture du contrôle 7 pour `positionnement_ecart_note`** : M1138 a été appliquée par un marqueur sur une seconde citation du passage, dans la mention historique, parce que la forme `(fragment)` lit seulement du premier « au premier » qui suivent. Ce marqueur protège la valeur du moteur ; la ligne de la citation principale (`doc_outil_tables.tex`, vers 38258) reste hors contrôle, ce que signale un commentaire `%`. L'égalité de la citation entière (1142 points de code) n'a été établie que par des mesures ponctuelles (`docwriter`, `actuary`). Une forme de marqueur lisant la citation entière est l'issue proposée (iv).
+- `coder-approfondi` a été appelé d'office pour la reprise de #610 (circuit 2, correction de conformité) ; la reprise de C3 a été confiée à `coder`.
+- Les retouches `1e22d5c` ont été écrites par la session sur le texte même des vérificateurs, puis revues sur leur diff par `actuary`.
+- La suppression de la branche assignée `claude/focused-carson-p5b0mw` (locale et distante) a été refusée par le mode d'autorisation de la session : elle existe encore sur `origin`, à supprimer par le mainteneur.
+- TeX Live a été installé dans le conteneur pour recompiler le PDF (708 pages, 0 erreur, 79 Overfull comme avant).
 
 ## 3. En attente du mainteneur
 
-- **Réserves de `coder` sur #609**, renvoyées par `audit` comme questions : (a) un `^` écrit seul est conservé par la normalisation (égal à `\^{}` ; LaTeX le refuse hors mode mathématique, donc pas de rendu faux silencieux) ; (b) l'inclusion d'un fragment est sans frontière de mot. Garder, ou durcir (issue) ?
-- **Issues proposées par `docwriter`, non créées** (corps à rédiger d'après ces lignes, `> *Rédigé par l'agent docwriter (IA).*`, libellé `needs-triage`) :
-  - historique des régénérations du chapitre de reproductibilité : les paragraphes « Étape (R) » s'arrêtent à (R2) de B66 ; R16 et R17 (B67, `e3e0bf0`) et R28 et R29 (B68, `c02f633`) n'y figurent pas ;
-  - décompte « douze entrées visées » (libellé de T3 de `tests/unitaires/test_vocabulaire_rapport.R` et documentation, vers `doc_outil_tables.tex:39738`) : quinze depuis #588 et #589 (antérieur à B68) ;
-  - contrôle 7 : admettre `MENTIONS_RAPPORT_PAR_ETAT_DE$contrat` dans les marqueurs (citations propres au contrat non contrôlables, dont la phrase « transpose » de #610).
-- La question de #610 « soit E^c » / « lu comme » (rubrique 1) peut remonter au mainteneur si `actuary` propose de changer le texte du moteur.
+- Fusion de la PR #611 après la sortie du brouillon.
+- Cinq issues proposées, non créées (§ 3 de la feuille de route, « Fin de B68, en attente ») : (i) historique des régénérations du chapitre de reproductibilité ; (ii) décompte « douze entrées visées » ; (iii) contrôle 7 admettant la valeur `contrat` ; (iv) marqueur lisant une citation entière à guillemets intérieurs ; (v) concordance arrêtée dans `nchar()` sur une citation non UTF-8 sous une locale UTF-8.
+- Suppression de la branche distante `claude/focused-carson-p5b0mw`.
 
 ## 4. Renvois
 
-- **PR #611** : corps à jour (étapes et commits, résultats modifiés, escalades, bilan `--depuis 2026-12-20T12:53:37Z`) ; `controle_bilan_journal.sh 611` et `controle_escalades.sh 611` : statut 0 au relevé.
-- **Commentaires de la PR #611** : spécification (0″) 7887586605 ; M1132, M1133 7887602145 ; relecture de `regulatory` et avis d'`actuary-approfondi` sur (β) 7887687876 (texte final de la mention) ; M1134, M1135 7887874184.
-- **Commentaire d'amendement de #607** : 7887346005.
-- **Régénération (R)** : exécution 50642298785, sur `97d3d9c`, commit `c02f633`.
-- **Feuille de route** : § 1.71 ; § 4 jusqu'à M1133 (M1134, M1135 à consigner).
-- **Issues** : au périmètre, à fermer par la fusion : #607, #610, #608, #609 ; hors périmètre : #605 (`claude/positionnement-derive`).
-- **Handoff précédent** (fin de B67) : `660a98d`.
+- **PR #611** : corps à jour (étapes (0) à (8), résultats modifiés, escalades, bilan `--depuis 2026-12-20T12:53:37Z`) ; `controle_bilan_journal.sh 611` et `controle_escalades.sh 611` au statut 0.
+- **Décisions** : M1134, M1135 (commentaire 7887874184) ; M1136 à M1139 (commentaire 7893849745) ; consignées au § 4 de la feuille de route ; prochain numéro libre M1140.
+- **Commits de fin** : reprises `2721f4e`, `ff54274`, `26e78d2`, `3f05b01` ; documentation `15e47dd`, `194257e`, `986db0c`, `646e01d`, `1e22d5c` ; consignation `9f4a8a6` ; ADR 0009 annoté `a4d2f6c`.
+- **Issues** fermées par la fusion : #607, #610, #608, #609 ; hors périmètre : #605 (`claude/positionnement-derive`).
+- **Handoff précédent** (cours de B68) : `6795b15`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- `actuary-approfondi` (validation du diff de la documentation, jugement) puis `regulatory` (diff de #610) ; si `actuary` demande un changement de texte du moteur, circuit 3 (`coder` → `audit`) et nouveau visa.
-- `audit` à l'effort `high` et `/code-review` pour la revue finale complète.
-- `architect-approfondi` pour la consignation de fin.
+- `architect-approfondi` pour le point d'étape après la fusion de B68, avec soumission des issues (i) à (v).
+- Les issues (iii), (iv) et (v) touchent toutes `tests/concordance_doc_moteur.R` : une même branche d'outillage, circuit 3 (`circuit-technique`).
 - Fable : 0/3 pour B68.
