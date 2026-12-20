@@ -224,9 +224,13 @@ verifier("#603 témoin du socle (jeu S, plan (1, âge centré-réduit), glm_refe
 # mesuré avant #600) n'est pas confirmé, l'algorithme poursuit et rend
 # l'objet du code natif (identical(), mesuré : 6 itérations, déviance
 # 0,910778457946319). Le contrôle du pas complet au site du socle reste une
-# défense en profondeur ; la mutation est attrapée par le témoin du
-# lissage (tests/unitaires/test_lissage_poisson.R ; spécification (alpha),
-# commentaire 7868814274 de la PR #606).
+# défense en profondeur ; sur le socle, une régression `j == 0L ||` n'est
+# attrapée que par le test de structure « #603 structure de l'arrêt du
+# socle » (`sans_j`). Le témoin du lissage
+# (tests/unitaires/test_lissage_poisson.R ; spécification (alpha),
+# commentaire 7868814274 de la PR #606) n'attrape la mutation qu'au site du
+# lissage : il exerce lisser_poisson(), jamais la copie mutée du socle ;
+# l'équivalence ci-dessus vaut sur ce témoin.
 mutant_603_socle <- function(f) {
   n <- 0L
   aller <- function(x, dans_arret) {
