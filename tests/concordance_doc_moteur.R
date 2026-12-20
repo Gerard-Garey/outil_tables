@@ -136,11 +136,21 @@
 #         marqueur et la fin de son paragraphe (ligne blanche ou marqueur
 #         suivant) ; sinon écart ;
 #       - la citation, normalisée par la règle fermée (\code{x} lu x, ~ lu une
-#         espace, \% lu %, \_ lu _, blancs consécutifs réduits à une espace,
-#         blancs de bord retirés), est égale à la valeur de la constante dans
-#         l'espace de noms de tablexp ; sinon le message donne le libellé, les
-#         lignes et la première position d'écart (points de code du texte
-#         normalisé) ;
+#         espace, \textasciitilde{} lu ~, \^{} lu ^, \% lu %, \_ lu _, blancs
+#         consécutifs réduits à une espace, blancs de bord retirés ; #609), est
+#         égale à la valeur de la constante dans l'espace de noms de tablexp ;
+#         sinon le message donne le libellé, les lignes et la première position
+#         d'écart (points de code du texte normalisé) ;
+#       - forme « fragment » (#609) : le marqueur `% citation : CONSTANTE["libellé"]
+#         (fragment)` (`(fragment)` exact, en minuscules, après le crochet fermant)
+#         demande l'inclusion, et non l'égalité : la citation, normalisée par la
+#         même règle, doit figurer telle quelle (sous-chaîne, casse comprise,
+#         sans exigence de frontière de mot) dans la valeur de la constante ;
+#         sinon le message donne le libellé, les lignes, le nombre de points de
+#         code du plus long préfixe de la citation inclus dans la valeur et la
+#         première position qui en sort. Une citation vide (« » vide ou blanche)
+#         est un écart : le texte vide serait inclus dans toute valeur. La forme
+#         sans `(fragment)` reste l'égalité ;
 #       - toute expression « mot pour mot » du texte (commentaires retirés,
 #         casse et passage à la ligne indifférents ; mots bornés, « mot pour
 #         motiver » n'en est pas une ; blancs, `~` et `\ ` admis entre les
@@ -149,11 +159,17 @@
 #         d'attente (type `citation`, nom `marqueurs`), succès inattendu dès que
 #         tout est marqué.
 #       Limites : un libellé dont la valeur porte une barre oblique inverse,
-#       une accolade, un `~`, un `#`, un `$`, un `&`, un `^`, un « ou un », des
-#       blancs de bord ou deux blancs consécutifs ne se cite pas sous cette
-#       règle fermée (le texte LaTeX correspondant n'est pas l'inverse de la
-#       normalisation) ; une phrase qui cite sans écrire « mot pour mot » n'est
-#       pas vue.
+#       une accolade, un `#`, un `$`, un `&`, un « ou un », des blancs de bord
+#       ou deux blancs consécutifs ne se cite pas sous cette règle fermée (le
+#       texte LaTeX correspondant n'est pas l'inverse de la normalisation) ;
+#       un `~` ou un `^` de la valeur se cite par `\textasciitilde{}` ou `\^{}`
+#       (un `~` écrit seul est une espace insécable, lue comme une espace) ;
+#       `\textasciitilde` ou `\^` sans `{}` ne sont pas lus ; un `^` écrit seul
+#       est conservé tel quel par la règle (LaTeX le refuse hors mode
+#       mathématique, ce contrôle ne le signale pas) ; un \code{} qui contient
+#       `\textasciitilde{}` ou `\^{}` n'est pas décodé (le motif de \code{x}
+#       exclut les accolades et passe avant ces deux règles : faux refus, sens
+#       sûr) ; une phrase qui cite sans écrire « mot pour mot » n'est pas vue.
 #
 #    8. aucun numéro de ligne vers un fichier du dépôt (#187 ; décision D4 (b) du
 #       19/11/2026, feuille de route § 1.32 ; CONVENTIONS.md, section 3.6) : le
@@ -750,11 +766,16 @@ verifier("aucun nom de fonction coupé par \\allowbreak entre deux \\code{} (\\c
 
 fichier_courant("7. citations « mot pour mot » des constantes de R/rapport.R (#130)")
 # Règle de normalisation, fermée (CONVENTIONS.md, section 3.5) : \code{x} lu x,
-# `~` lu une espace, `\%` lu `%`, `\_` lu `_`, blancs consécutifs réduits à une
-# espace, blancs de bord retirés (dans « «~texte~» », le `~` de bord est une espace).
+# `~` lu une espace, `\textasciitilde{}` lu `~`, `\^{}` lu `^` (#609), `\%` lu
+# `%`, `\_` lu `_`, blancs consécutifs réduits à une espace, blancs de bord
+# retirés (dans « «~texte~» », le `~` de bord est une espace). Le `~` seul est lu
+# avant `\textasciitilde{}` : le `~` que produit celui-ci n'est pas relu comme
+# une espace.
 normaliser_citation <- function(x) {
   x <- gsub("\\\\code\\{([^{}]*)\\}", "\\1", x)
   x <- gsub("~", " ", x, fixed = TRUE)
+  x <- gsub("\\textasciitilde{}", "~", x, fixed = TRUE)
+  x <- gsub("\\^{}", "^", x, fixed = TRUE)
   x <- gsub("\\%", "%", x, fixed = TRUE)
   x <- gsub("\\_", "_", x, fixed = TRUE)
   trimws(gsub("[[:space:]]+", " ", x))
@@ -787,13 +808,14 @@ voisinage <- function(x, pos, marge = 15L) {
 # en minuscules au singulier), sinon c'est un marqueur illisible.
 MOTIF_MARQUEUR_APPROCHE <- "^[[:space:]]*%+[[:space:]]*citations?[[:space:]]*:"
 MOTIF_MARQUEUR <- "^[[:space:]]*%[[:space:]]*citation[[:space:]]*:[[:space:]]*"
-MOTIF_MARQUEUR_CONSTANTE <- "^([A-Z_]+)\\[\"([^\"]+)\"\\][[:space:]]*$"
+MOTIF_MARQUEUR_CONSTANTE <- "^([A-Z_]+)\\[\"([^\"]+)\"\\]([[:space:]]*\\(fragment\\))?[[:space:]]*$"
 MOTIF_MARQUEUR_AUCUNE <- "^aucune[[:space:]]*\\([^()[:space:]][^()]*\\)[[:space:]]*$"
 # Expression bornée (ni lettre ASCII, ni chiffre, ni souligné de part et d'autre :
 # « mot pour motiver » n'en est pas une), séparée par des blancs, `~` ou `\ `.
 MOTIF_MOT_POUR_MOT <- "(?<![A-Za-z0-9_])mot(?:[[:space:]~]|\\\\ )+pour(?:[[:space:]~]|\\\\ )+mot(?![A-Za-z0-9_])"
-# Marqueurs : data.frame(fichier, ligne, forme, constante, libelle), `forme`
-# valant constante, aucune ou illisible, lus sur le texte brut.
+# Marqueurs : data.frame(fichier, ligne, forme, constante, libelle, fragment),
+# `forme` valant constante, aucune ou illisible, `fragment` TRUE sous la forme
+# `(fragment)` (#609), lus sur le texte brut.
 lire_marqueurs <- function(lignes) {
   est <- grepl(MOTIF_MARQUEUR_APPROCHE, lignes$brut, ignore.case = TRUE)
   exact <- grepl(MOTIF_MARQUEUR, lignes$brut[est])
@@ -803,6 +825,7 @@ lire_marqueurs <- function(lignes) {
   data.frame(fichier = lignes$fichier[est], ligne = lignes$ligne[est], forme = forme,
              constante = ifelse(forme == "constante", sub(MOTIF_MARQUEUR_CONSTANTE, "\\1", corps), NA_character_),
              libelle = ifelse(forme == "constante", sub(MOTIF_MARQUEUR_CONSTANTE, "\\2", corps), NA_character_),
+             fragment = forme == "constante" & nzchar(sub(MOTIF_MARQUEUR_CONSTANTE, "\\3", corps)),
              stringsAsFactors = FALSE)
 }
 # Citation « » qui suit la ligne `j` d'un fichier (`f` : toutes les lignes du
@@ -827,6 +850,21 @@ citation_apres <- function(f, j) {
   data.frame(texte = substr(reste, 1L, fermante - 1L),
              ligne = f$ligne[zone][which(grepl("«", t, fixed = TRUE))[1L]], stringsAsFactors = FALSE)
 }
+# Écart d'un fragment (forme `(fragment)`, #609) : `doc`, la citation normalisée,
+# doit figurer dans `attendu`, la valeur de la constante. Comparaison par
+# octets (les deux textes sont lus comme des octets UTF-8). Sinon, le plus long
+# préfixe de `doc` inclus dans `attendu` (l'inclusion d'un préfixe se conserve en
+# le raccourcissant) et la première position qui en sort.
+ecart_fragment <- function(doc, attendu, ligne) {
+  if (!nzchar(doc)) return(sprintf("fragment vide (citation ligne %d) : le texte vide est inclus dans toute valeur", ligne))
+  if (grepl(doc, attendu, fixed = TRUE, useBytes = TRUE)) return(TRUE)
+  cp <- utf8ToInt(doc)
+  inclus <- vapply(seq_along(cp), function(k)
+    grepl(intToUtf8(cp[seq_len(k)]), attendu, fixed = TRUE, useBytes = TRUE), logical(1L))
+  k <- if (any(inclus)) max(which(inclus)) else 0L
+  sprintf("fragment non inclus dans la valeur de la constante : le plus long préfixe inclus compte %d point(s) de code sur %d, première position hors de la valeur %d, document %s (citation ligne %d)",
+          k, length(cp), k + 1L, voisinage(doc, k + 1L), ligne)
+}
 # Écart du marqueur `m` (une ligne de lire_marqueurs()) : TRUE ou la description.
 ecart_citation <- function(m, f) {
   if (!(m$constante %in% CONSTANTES_CITABLES))
@@ -838,6 +876,7 @@ ecart_citation <- function(m, f) {
   if (is.character(c_)) return(c_)
   doc <- normaliser_citation(c_$texte)
   attendu <- valeurs[[m$libelle]]
+  if (m$fragment) return(ecart_fragment(doc, attendu, c_$ligne))
   pos <- premiere_difference(doc, attendu)
   if (is.na(pos)) return(TRUE)
   sprintf("première différence à la position %d du texte normalisé : document %s, constante %s (citation ligne %d)",
@@ -869,8 +908,9 @@ verifier("marqueurs `% citation :` tous lisibles (CONSTANTE[\"libellé\"] ou auc
 for (i in which(marqueurs$forme == "constante")) {
   m <- marqueurs[i, , drop = FALSE]
   r <- ecart_citation(m, lignes[lignes$fichier == m$fichier, , drop = FALSE])
-  verifier(sprintf("citation %s[\"%s\"] (%s ligne %d) égale à la valeur de la constante", m$constante, m$libelle,
-                   m$fichier, m$ligne), r)
+  verifier(sprintf("citation %s[\"%s\"]%s (%s ligne %d) %s la valeur de la constante", m$constante, m$libelle,
+                   if (m$fragment) " (fragment)" else "", m$fichier, m$ligne,
+                   if (m$fragment) "incluse dans" else "égale à"), r)
 }
 non_marquees <- expressions[!(paste(expressions$fichier, expressions$ligne + 1L) %in%
                                 paste(marqueurs$fichier, marqueurs$ligne)), , drop = FALSE]

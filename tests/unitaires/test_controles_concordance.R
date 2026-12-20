@@ -399,18 +399,21 @@ unlink(attente_vide)
 # Témoins sur le document minimal du bloc #70 (état juste) auquel on ajoute des
 # marqueurs `% citation : CONSTANTE["libellé"]` suivis de la citation « »,
 # construite ici, indépendamment du script, par l'inverse de la règle de
-# normalisation (% -> \%, _ -> \_, espaces et retours à la ligne), sur les
-# valeurs de CONVENTIONS_TEXTE et de MENTIONS_RAPPORT. Une valeur dont l'écriture
-# LaTeX n'est pas l'inverse de la règle fermée (barre oblique inverse, accolade,
-# ~, #, $, &, ^, « ou » qui borneraient la citation, blancs de bord ou doubles)
-# ne se cite pas : elle est écartée du témoin, et l'écart est compté ci-dessous. Les témoins opèrent sur une copie
+# normalisation (% -> \%, _ -> \_, ~ -> \textasciitilde{}, ^ -> \^{}, espaces et
+# retours à la ligne ; #609), sur les valeurs de CONVENTIONS_TEXTE et de
+# MENTIONS_RAPPORT. Une valeur dont l'écriture LaTeX n'est pas l'inverse de la
+# règle fermée (barre oblique inverse, accolade, #, $, &, « ou » qui borneraient
+# la citation, blancs de bord ou doubles) ne se cite pas : elle est écartée du
+# témoin, et l'écart est compté ci-dessous. Les témoins opèrent sur une copie
 # temporaire, jamais sur docs/latex/.
 attente_vide <- attente_temoin(character(0))
 CITABLES <- list(CONVENTIONS_TEXTE = NS_TABLEXP[["CONVENTIONS_TEXTE"]], MENTIONS_RAPPORT = NS_TABLEXP[["MENTIONS_RAPPORT"]])
-citable <- function(v) !grepl("[\\\\~{}#$&^\u00ab\u00bb]|[[:space:]]{2}|^[[:space:]]|[[:space:]]$", v)
+citable <- function(v) !grepl("[\\\\{}#$&\u00ab\u00bb]|[[:space:]]{2}|^[[:space:]]|[[:space:]]$", v)
 libelles_citables <- lapply(CITABLES, function(v) names(v)[vapply(v, citable, logical(1L)) & !grepl("[^a-z0-9_]", names(v))])
 latex_citation <- function(v) {
-  l <- strwrap(gsub("_", "\\_", gsub("%", "\\%", v, fixed = TRUE), fixed = TRUE), width = 70)
+  for (e in list(c("%", "\\%"), c("_", "\\_"), c("~", "\\textasciitilde{}"), c("^", "\\^{}")))
+    v <- gsub(e[1L], e[2L], v, fixed = TRUE)
+  l <- strwrap(v, width = 70)
   l[1L] <- paste0("«~", l[1L]); l[length(l)] <- paste0(l[length(l)], "~»")
   l
 }
@@ -529,6 +532,173 @@ verifier("concordance citations : `% Citation :`, `%% citation :`, `% citations 
                        c(sprintf("marqueur illisible : %s",
                                  paste(sprintf("temoin.tex ligne %d", match(variantes, lignes_variantes)), collapse = " ; ")),
                          "Marqueurs de citation : 5 ;")) })
+
+# --- #609 : `\textasciitilde{}` et `\^{}` lus par la règle fermée ; forme « fragment » ---
+#
+# Règle fermée étendue : `\textasciitilde{}` lu `~`, `\^{}` lu `^` ; le témoin exact
+# ci-dessus cite désormais toute valeur à `~` ou `^` sans « ou » (latex_citation()
+# écrit l'inverse), ce qui échoue sur la règle d'avant. Forme `(fragment)` : le
+# marqueur demande l'inclusion de la citation normalisée dans la valeur. Chaque
+# écart a son mutant (une citation altérée d'un caractère, un fragment absent de la
+# mention) ; le plus long préfixe inclus est recompté ici par une boucle
+# indépendante de celle du script.
+mention <- function(l) CITABLES$MENTIONS_RAPPORT[[l]]
+marqueur_fragment <- function(constante, libelle) paste(marqueur(constante, libelle), "(fragment)")
+bloc_fragment <- function(libelle, texte_latex, constante = "MENTIONS_RAPPORT")
+  c("", marqueur_fragment(constante, libelle), texte_latex)
+# Première position d'un caractère dans la valeur (points de code) ; fenêtre de
+# 25 caractères de part et d'autre de la première occurrence de `ch`.
+pos1 <- function(v, ch) regexpr(ch, v, fixed = TRUE)[[1L]]
+fenetre <- function(v, ch, marge = 25L) trimws(substr(v, max(1L, pos1(v, ch) - marge), pos1(v, ch) + marge))
+# Écart d'un cas : la sortie contient, sur une ligne unique, l'étiquette `c[1]` (ligne
+# « [ECHEC] citation ... »), et la ligne qui la suit porte le détail `c[2]` ; code de
+# sortie non nul. Lie le message au libellé et à la ligne du marqueur.
+echoue_paires <- function(r, cas) {
+  v <- vapply(cas, function(c) {
+    i <- which(grepl(c[1L], r$sortie, fixed = TRUE, useBytes = TRUE))
+    length(i) == 1L && i < length(r$sortie) && grepl(c[2L], r$sortie[i + 1L], fixed = TRUE, useBytes = TRUE)
+  }, logical(1L))
+  if (r$statut != 0L && all(v)) TRUE
+  else paste("code de sortie", r$statut, "; cas non signalés :", paste(vapply(cas[!v], `[`, "", 1L), collapse = " | "),
+             "| sortie :", paste(r$sortie, collapse = " | "))
+}
+# Plus long préfixe de `f` inclus dans `v`, par essais successifs.
+prefixe_inclus <- function(f, v) {
+  k <- 0L
+  while (k < nchar(f) && grepl(substr(f, 1L, k + 1L), v, fixed = TRUE)) k <- k + 1L
+  k
+}
+verifier("concordance #609 : les mentions à ~ ou ^ des témoins sont des libellés citables (sans « ou »)",
+         all(c("positionnement_methode", "positionnement_brass", "positionnement_glm_reference", "lissage_quadratique",
+               "validation_monte_carlo", "validation_h0", "validation_h0_positionnee", "lissage_conservation",
+               "positionnement_glm_reference_forme") %in% libelles_citables$MENTIONS_RAPPORT) &&
+           !("positionnement_ecart_note" %in% libelles_citables$MENTIONS_RAPPORT) &&
+           all(grepl("~", CITABLES$MENTIONS_RAPPORT[c("positionnement_methode", "positionnement_brass", "validation_monte_carlo")], fixed = TRUE)) &&
+           all(grepl("^", CITABLES$MENTIONS_RAPPORT[c("positionnement_methode", "positionnement_glm_reference", "lissage_quadratique")], fixed = TRUE)))
+verifier("concordance #609 : le témoin exact cite des valeurs à ~ et à ^ (\\textasciitilde{} et \\^{} dans le document)",
+         any(grepl("\\textasciitilde{}", lignes_justes, fixed = TRUE)) && any(grepl("\\^{}", lignes_justes, fixed = TRUE)))
+# Piste 1 : mentions entières à ~ et à ^ (SMR : 2 et 2 ; Brass : 3 et 1), citées avec
+# \textasciitilde{} et \^{} -> code 0 ; échoue sur la règle d'avant.
+lignes_tilde <- fiche_temoin(phrase = c(bloc_citation("MENTIONS_RAPPORT", "positionnement_methode"),
+                                        bloc_citation("MENTIONS_RAPPORT", "positionnement_brass")))
+verifier("concordance #609 : mentions entières à \\textasciitilde{} et \\^{} (positionnement_methode, positionnement_brass) -> code 0",
+         { d <- latex_temoin(lignes_tilde); on.exit(unlink(d, recursive = TRUE))
+           passe(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide))) })
+# Mutants de la piste 1, un libellé chacun : (a) un ~ remplacé par un tiret ; (b) le
+# ~ écrit seul (espace insécable, lue comme une espace : deux chaînes distinctes
+# ne s'égalent pas) ; (c) \^{} supprimé ; (d) \^ sans {} ; (e) \textasciitilde sans {}.
+# Position attendue : première occurrence du caractère altéré dans la valeur.
+mutants_p1 <- list(
+  a = list(l = "positionnement_methode", ch = "~",
+           lignes = function(v) latex_citation(sub("~", "-", v, fixed = TRUE))),
+  b = list(l = "positionnement_brass", ch = "~",
+           lignes = function(v) gsub("\\textasciitilde{}", "~", latex_citation(v), fixed = TRUE)),
+  c = list(l = "positionnement_glm_reference", ch = "^",
+           lignes = function(v) gsub("\\^{}", "", latex_citation(v), fixed = TRUE)),
+  d = list(l = "lissage_quadratique", ch = "^",
+           lignes = function(v) gsub("\\^{}", "\\^", latex_citation(v), fixed = TRUE)),
+  e = list(l = "validation_monte_carlo", ch = "~",
+           lignes = function(v) gsub("\\textasciitilde{}", "\\textasciitilde", latex_citation(v), fixed = TRUE)))
+lignes_mutants_p1 <- fiche_temoin(phrase = unlist(lapply(mutants_p1, function(m)
+  c("", marqueur("MENTIONS_RAPPORT", m$l), m$lignes(mention(m$l)))), use.names = FALSE))
+verifier("concordance #609 : ~ altéré, ~ écrit seul, \\^{} supprimé, \\^ et \\textasciitilde sans {} -> échec, libellé et première position d'écart",
+         { d <- latex_temoin(lignes_mutants_p1); on.exit(unlink(d, recursive = TRUE))
+           echoue_paires(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                         lapply(mutants_p1, function(m)
+                           c(sprintf("citation MENTIONS_RAPPORT[\"%s\"] (temoin.tex ligne %d) égale à la valeur de la constante",
+                                     m$l, which(lignes_mutants_p1 == marqueur("MENTIONS_RAPPORT", m$l))),
+                             sprintf("première différence à la position %d du texte normalisé", pos1(mention(m$l), m$ch))))) })
+# Piste 2, fragments justes : fragment de #602 (puis, s'il échoue ... colonne
+# algorithme)), fragment à ~ et ^ de la mention qui reste non citable entière
+# (positionnement_ecart_note, « » dans la valeur), mention entière sous la forme
+# fragment, début, fin et fragment à souligné ; une expression « mot pour mot »
+# suivie d'un marqueur fragment.
+brass <- mention("positionnement_brass")
+debut_602 <- pos1(brass, "puis, s'il ")
+fin_602 <- pos1(brass, "colonne algorithme)") + nchar("colonne algorithme)") - 1L
+frag_602 <- substr(brass, debut_602, fin_602)
+note <- mention("positionnement_ecart_note")
+frag_note <- substr(note, pos1(note, "q_x = SMR"), pos1(note, "q^") + 1L)
+methode <- mention("positionnement_methode")
+fragments_justes <- list(
+  list("positionnement_brass", frag_602),
+  list("positionnement_ecart_note", frag_note),
+  list("positionnement_brass_ecart_note", mention("positionnement_brass_ecart_note")),
+  list("positionnement_methode", substr(methode, 1L, 40L)),
+  list("validation_h0", substring(mention("validation_h0"), nchar(mention("validation_h0")) - 39L)),
+  list("positionnement_glm_reference", fenetre(mention("positionnement_glm_reference"), "^")),
+  list("positionnement_brass", fenetre(brass, "_")))
+lignes_fragments <- fiche_temoin(phrase = c(
+  unlist(lapply(fragments_justes, function(f) bloc_fragment(f[[1L]], latex_citation(f[[2L]]))), use.names = FALSE),
+  "", "Le rapport écrit, mot pour mot~:", marqueur_fragment("MENTIONS_RAPPORT", "positionnement_brass"),
+  latex_citation(frag_602)))
+verifier("concordance #609 : fragments justes (#602, note SMR à ~ et ^, mention entière, début, fin, à ^ et à _) -> code 0",
+         { d <- latex_temoin(lignes_fragments); on.exit(unlink(d, recursive = TRUE))
+           passe(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide))) })
+verifier("concordance #609 : les fragments justes valent des sous-chaînes strictes, dont un à ~ et ^, un à _ et un sur plusieurs lignes",
+         all(vapply(fragments_justes, function(f) grepl(f[[2L]], mention(f[[1L]]), fixed = TRUE), logical(1L))) &&
+           grepl("~", frag_note, fixed = TRUE) && grepl("^", frag_note, fixed = TRUE) &&
+           nchar(frag_602) > 70L && nchar(frag_602) < nchar(brass) && grepl("_", fragments_justes[[7L]][[2L]], fixed = TRUE))
+# Mutants de la piste 2, un libellé chacun. `doc` : le texte normalisé que lit le
+# script, écrit ici à la main ; l'écart attendu donne le plus long préfixe inclus.
+f_alt <- sub("Newton-Raphson", "Newton-Raphsom", frag_602, fixed = TRUE)
+f_absent <- substr(mention("positionnement_brass_forme"), 1L, 60L)
+w_tilde <- fenetre(mention("positionnement_methode"), "~")
+w_caret <- fenetre(mention("positionnement_glm_reference"), "^")
+w_tilde2 <- fenetre(mention("validation_h0_positionnee"), "~")
+v_mc <- mention("validation_monte_carlo")
+mutants_p2 <- list(
+  alteree = list(l = "positionnement_brass", doc = f_alt, lignes = latex_citation(f_alt)),
+  absente = list(l = "validation_h0", doc = f_absent, lignes = latex_citation(f_absent)),
+  tilde_seul = list(l = "positionnement_methode", doc = gsub("~", " ", w_tilde, fixed = TRUE),
+                    lignes = gsub("\\textasciitilde{}", "~", latex_citation(w_tilde), fixed = TRUE)),
+  accent_supprime = list(l = "positionnement_glm_reference", doc = gsub("^", "", w_caret, fixed = TRUE),
+                         lignes = gsub("\\^{}", "", latex_citation(w_caret), fixed = TRUE)),
+  sans_accolades = list(l = "validation_h0_positionnee", doc = gsub("~", "\\textasciitilde", w_tilde2, fixed = TRUE),
+                        lignes = gsub("\\textasciitilde{}", "\\textasciitilde", latex_citation(w_tilde2), fixed = TRUE)),
+  trop_long = list(l = "validation_monte_carlo", doc = paste(v_mc, "x"), lignes = latex_citation(paste(v_mc, "x"))))
+lignes_mutants_p2 <- fiche_temoin(phrase = c(
+  unlist(lapply(mutants_p2, function(m) bloc_fragment(m$l, m$lignes)), use.names = FALSE),
+  bloc_fragment("lissage_quadratique", "«~~»"), bloc_fragment("lissage_conservation", "« »"),
+  bloc_fragment("libelle_inexistant", latex_citation("texte quelconque"))))
+etiquette_fragment <- function(l) sprintf("citation MENTIONS_RAPPORT[\"%s\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
+                                          l, which(lignes_mutants_p2 == marqueur_fragment("MENTIONS_RAPPORT", l)))
+cas_p2 <- c(
+  lapply(mutants_p2, function(m) {
+    doc <- trimws(gsub("[[:space:]]+", " ", m$doc))
+    k <- prefixe_inclus(doc, mention(m$l))
+    c(etiquette_fragment(m$l),
+      sprintf("fragment non inclus dans la valeur de la constante : le plus long préfixe inclus compte %d point(s) de code sur %d, première position hors de la valeur %d",
+              k, nchar(doc), k + 1L))
+  }),
+  list(c(etiquette_fragment("lissage_quadratique"), "fragment vide"), c(etiquette_fragment("lissage_conservation"), "fragment vide"),
+       c(etiquette_fragment("libelle_inexistant"), "libellé « libelle_inexistant » inexistant dans MENTIONS_RAPPORT")))
+verifier("concordance #609 : fragment altéré, absent, ~ écrit seul, \\^{} supprimé, \\textasciitilde sans {}, trop long, vide, libellé inexistant -> échec, plus long préfixe inclus",
+         { d <- latex_temoin(lignes_mutants_p2); on.exit(unlink(d, recursive = TRUE))
+           echoue_paires(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), cas_p2) })
+verifier("concordance #609 : mêmes fragments fautifs sous LC_ALL=C -> même verdict, préfixe compté en points de code",
+         { d <- latex_temoin(lignes_mutants_p2); on.exit(unlink(d, recursive = TRUE))
+           echoue_paires(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                                          env = "LC_ALL=C"), cas_p2) })
+# Le fragment sans la forme `(fragment)` reste jugé à l'égalité (aucune inclusion
+# silencieuse) ; les variantes du marqueur sont illisibles.
+lignes_egalite <- fiche_temoin(phrase = c("", marqueur("MENTIONS_RAPPORT", "positionnement_brass"), latex_citation(frag_602)))
+verifier("concordance #609 : un fragment sous un marqueur sans `(fragment)` -> échec à l'égalité, première position d'écart",
+         { d <- latex_temoin(lignes_egalite); on.exit(unlink(d, recursive = TRUE))
+           echoue_paires(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                         list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (temoin.tex ligne %d) égale à la valeur de la constante",
+                                        which(lignes_egalite == marqueur("MENTIONS_RAPPORT", "positionnement_brass"))),
+                                "première différence à la position 1 du texte normalisé"))) })
+variantes_fragment <- paste(marqueur("MENTIONS_RAPPORT", "positionnement_brass"),
+                            c("(Fragment)", "(fragments)", "(fragment", "fragment", "(fragment) suite", "()"))
+lignes_variantes_fragment <- fiche_temoin(phrase = c(unlist(lapply(variantes_fragment, function(v) c("", v))),
+                                                      bloc_fragment("positionnement_brass", latex_citation(frag_602))))
+verifier("concordance #609 : `(Fragment)`, `(fragments)`, `(fragment`, `fragment`, `(fragment) suite`, `()` -> marqueurs illisibles, échec",
+         { d <- latex_temoin(lignes_variantes_fragment); on.exit(unlink(d, recursive = TRUE))
+           echoue_tous(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                       c(sprintf("marqueur illisible : %s",
+                                 paste(sprintf("temoin.tex ligne %d", match(variantes_fragment, lignes_variantes_fragment)), collapse = " ; ")),
+                         "Marqueurs de citation : 7 ;")) })
 unlink(c(attente_vide, attente_citation))
 
 # --- concordance : aucun numéro de ligne vers un fichier du dépôt (contrôle 8 ; #187) ---
