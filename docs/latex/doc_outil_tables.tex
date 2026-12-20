@@ -18606,7 +18606,11 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     LAML, non la précision de $\hat\lambda$, une constante ajoutée à la
     LAML ne déplaçant pas son maximiseur en arithmétique exacte.
   \item \textbf{Règles non tirées de la source} (décision D12~; nommées
-    dans l'hypothèse)~: reprises du code de \code{WH} 2.0.0~: la valeur
+    dans l'hypothèse)~: reprises du code de \code{WH} 2.0.0 (fonctions
+    internes \code{init\_y\_hat}, pour le départ, et \code{compute\_z},
+    pour la réponse de travail, de son fichier \code{R/tools.R}, lues par
+    \code{docwriter} le 20/12/2026 dans l'archive du CRAN
+    \code{WH\_2.0.0.tar.gz})~: la valeur
     de $\varepsilon$ dans le départ $\theta_0$ de la source
     (\code{EPSILON\_DEPART\_LISSAGE}) et la valeur 0 de $\theta_0$ aux
     cellules sans exposition, la réponse de
@@ -19855,8 +19859,8 @@ mortalité de la référence validée dans la note II1291-11 v1.4~», et son
 §~3.1 (p.~3/13) comme celle d'un coefficient «~appliqué de manière
 multiplicative aux probabilités conditionnelles de décès de la
 référence~», dont il tire la formule ci-dessus. Le §~1 appuie donc la
-forme retenue par l'outil (facteur sur la force) et l'écart~(ii)
-ci-dessous, qui est un écart au §~3.1, non au §~1. Il ne donne pas la
+forme retenue par l'outil (facteur sur la force) et le côté de l'outil
+dans l'écart~(ii) ci-dessous, qui est un écart au §~3.1, non au §~1. Il ne donne pas la
 formule du SMR («~En pratique ce coefficient est égal au SMR pour la
 population considérée~», même page)~: l'écart~(i), qui porte sur les
 attendus, reste un écart au §~3.1 que le §~1 ne tranche pas. Deux
@@ -20309,8 +20313,9 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     session, hors plateforme de référence). \emph{Statut}~: critère
     d'arrêt, \emph{approximation numérique}~; $\lambda^2$ est une
     prédiction locale du second ordre du gain de déviance restant, exacte
-    si la log-vraisemblance était quadratique, non une borne~: sous le
-    lien de Brass, la log-vraisemblance n'est pas quadratique, et
+    si la log-vraisemblance était quadratique, non une borne~: sous l'un
+    et l'autre lien (Brass et méthode~3), la log-vraisemblance n'est pas
+    quadratique, et
     $\lambda^2 \le$ seuil ne majore pas exactement l'écart du point rendu à
     l'optimum (la concavité stricte établit l'unicité du maximum, non cet
     écart). \emph{Effet} (constat de mesure hors CI, ci-dessous)~: aucune
@@ -21301,8 +21306,8 @@ dégénérée (lien déclaré canonique, dérivée substituée, nulle ou infinie
 partir de l'appel qui évalue le point rendu~: information nulle ou non
 finie, convergence non confirmée, poursuite, puis non-convergence, motif
 \code{demi\_pas}, sans erreur R, là où la factorisation de Cholesky
-levait une erreur avant la garde~; issue~\#600)~; la garde de la
-covariance finale, atteignable sous le seul lien de Brass (jeu~S,
+levait une erreur avant la garde~; issue~\#600)~; la garde de
+l'information finale, atteignable sous le seul lien de Brass (jeu~S,
 factorisation de $I$ forcée en échec une fois, au point rendu du passage
 de Fisher, celle de $J$ réussissant~: convergence confirmée, garde,
 échec de l'algorithme de Fisher, motif \code{demi\_pas}, convergence au
@@ -21702,11 +21707,14 @@ décisions M1109, M1111 à M1114).
     le lien de Brass, quatre jeux changent par l'issue~\#600 (467, 649,
     2084 et~2273~; les deux premiers désormais rendus par le second
     passage), et 36 par les deux issues ensemble, aucun ne changeant de
-    convergence~; pour chacun des 36, la log-vraisemblance rendue
-    augmente, et l'écart de log-vraisemblance à l'optimum recoupé
+    convergence~; pour aucun des 36 la log-vraisemblance rendue ne
+    diminue (hausse minimale $5{,}0 \cdot 10^{-14}$, au jeu~981, sous le
+    bruit d'arrondi), et l'écart de log-vraisemblance à l'optimum recoupé
     (\code{stats::optim()}, méthode BFGS, depuis deux départs, poli par
     des pas de Newton-Raphson sur $J$), rapporté au seuil, qui atteignait
-    17,6, ne dépasse plus 0,421, l'écart des coefficients restant au plus 0,173~erreur
+    17,6, ne dépasse plus 0,421 (jeu~2273), sous la valeur~$\tfrac12$
+    que donnerait $\lambda^2_J \le$ seuil si la log-vraisemblance était
+    quadratique, l'écart des coefficients restant au plus 0,173~erreur
     type (jeu~467)~; sous le lien de la méthode~3, aucun jeu ne change.
     Jeu~437 sous 20~permutations des lignes (graine 600437), ordre
     naturel compris~: 21~exécutions convergées avant et après l'issue,
@@ -21760,8 +21768,11 @@ mutation qui dispense le pas complet du contrôle du décrément à ce site
 (\code{j == 0L ||} réintroduit dans l'expression d'arrêt d'une copie du
 socle) n'est plus attrapée par ce témoin depuis la confirmation de la
 convergence au point rendu (issue~\#600)~: l'objet rendu est
-\code{identical()} à celui du code natif, mutant équivalent déclaré comme
-tel, contrôle gardé en défense en profondeur~; elle l'est par le
+\code{identical()} à celui du code natif, mutant équivalent sur ce
+témoin (non en général~: sous le lien de Brass, le décrément calculé à
+l'itéré précédent, avec $I$, peut dépasser le seuil quand $\lambda^2_J$
+au nouvel itéré confirme la convergence, et le mutant rend alors un autre
+point que le code natif), contrôle gardé en défense en profondeur~; elle l'est par le
 contrôle de structure de l'expression d'arrêt du socle (une seule
 expression, sans le nombre de divisions du pas, qui garde la condition
 propre au second passage et lit \code{decrement\_sous\_seuil()} une
@@ -38116,7 +38127,8 @@ etapes/positionnement/resultat/ajustement, colonne algorithme)~»
 (fragment ajouté par l'issue~\#602~; la colonne \code{algorithme} vaut
 \code{fisher} ou \code{newton\_observee}, section~\ref{sec:positionnement-etape}~;
 la confirmation de convergence au point rendu, issue~\#600, n'y est pas
-nommée), les chemins des constantes et des
+nommée, pas plus que dans le texte du solveur des statuts restitués,
+décision M1115), les chemins des constantes et des
 itérations, des bornes images des intervalles de Wald ponctuels, sans
 borne exacte, et que rien n'est produit hors de la plage~;
 \code{positionnement\_brass\_forme},
