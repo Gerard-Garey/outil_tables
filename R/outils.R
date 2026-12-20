@@ -40,7 +40,10 @@
 #    algorithmes itératifs à demi-pas (hausse relative signée d'une déviance,
 #    seuil du décrément de Newton), comparaisons numériques sans contenu
 #    métier, écrites une seule fois (#597, P1 ; avis de forme (0'') de B66,
-#    H5, Q5) ;
+#    H5, Q5), employées aussi par lisser_poisson() (#591) ;
+#    decrement_sous_seuil() : prédicat « décrément de Newton fini et au plus
+#    le seuil », lu aux sites d'arrêt et d'épuisement des demi-pas des deux
+#    solveurs (#603 ; avis de forme (0'') de B67, F1 (a), M1116) ;
 #  - valeurs_entieres_double() : forme des paramètres à valeur entière en
 #    double (déplacée depuis le module positionnement, ADR 0017, point 10.1 ;
 #    corps inchangé) ;
@@ -169,8 +172,9 @@ niveau_admis <- function(niveau) forme_exacte(niveau, "double") && length(niveau
 
 # Règle d'acceptation des pas commune aux algorithmes itératifs à demi-pas
 # (#597, P1 ; avis de forme (0'') de B66, H5, Q5 ; décision du mainteneur
-# du 18/12/2026, M1087). Comparaisons numériques sans contenu métier ; le
-# seuil epsilon est propre à chaque solveur et passé par l'appelant.
+# du 18/12/2026, M1087), employée aussi par lisser_poisson() (#591).
+# Comparaisons numériques sans contenu métier ; le seuil epsilon est propre à
+# chaque solveur et passé par l'appelant.
 # hausse_relative() : hausse relative signée (nouvelle - ancienne) /
 # (|nouvelle| + 0,1) d'une déviance (forme du critère d'arrêt de
 # glm.control, stats) ; un pas dont la déviance n'est pas finie ou dont la
@@ -179,12 +183,21 @@ niveau_admis <- function(niveau) forme_exacte(niveau, "double") && length(niveau
 hausse_relative <- function(nouvelle, ancienne) (nouvelle - ancienne) / (abs(nouvelle) + 0.1)
 
 # seuil_decrement() : seuil du décrément de Newton d' H d d'un pas complet
-# (règle d'épuisement des demi-pas et arrêt après un pas raccourci),
+# (règle d'épuisement des demi-pas et règle d'arrêt, #603),
 # epsilon (|deviance| + 0,1) + .Machine$double.eps total, total étant la
 # somme des événements (diminution de la déviance non résoluble en double
 # précision : convergence numérique).
 seuil_decrement <- function(epsilon, deviance, total)
   epsilon * (abs(deviance) + 0.1) + .Machine$double.eps * total
+
+# decrement_sous_seuil() : décrément de Newton fini et au plus le seuil
+# (seuil_decrement()) ; TRUE ou FALSE, jamais NA sous un seuil fini (NA,
+# NaN et +-Inf donnent FALSE ; l'égalité au seuil donne TRUE). Prédicat de
+# l'arrêt (après tout pas accepté, complet ou raccourci) et de l'épuisement
+# des demi-pas des algorithmes itératifs (#603 ; F1 (a), M1116) ; la
+# première condition d'arrêt, propre à chaque solveur, reste à son site
+# (M1110).
+decrement_sous_seuil <- function(decrement, seuil) is.finite(decrement) && decrement <= seuil
 
 # Entier unique de type double, fini, à valeur entière (paramètres à valeur
 # entière, M246, M257 : un integer est refusé sous le motif du paramètre).

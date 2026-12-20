@@ -526,3 +526,15 @@ verifier("niveau_admis() (#449) : faux, jamais NA, hors du domaine ou de la form
                c(0.9, 0.95), numeric(0), "0.95", NULL, TRUE)
   all(vapply(hors, function(v) identical(niveau_admis(v), FALSE), NA))
 })
+
+# --- decrement_sous_seuil() (#603 ; avis de forme (0'') de B67, F1 (a), M1116) --
+
+verifier("decrement_sous_seuil() (#603) : table de vérité ; vrai si et seulement si le décrément est fini et au plus le seuil (seuil 1e-6 : 0, 1e-7 et l'égalité au seuil vrais ; 1e-6 + 2^-72, 1e-5, Inf, -Inf, NaN et NA_real_ faux ; TRUE ou FALSE, jamais NA) (valeur calculée à la main)", {
+  ds <- tablexp:::decrement_sous_seuil
+  s <- 1e-6
+  vrai <- c(0, 1e-7, s)
+  faux <- c(s + 2^-72, 1e-5, Inf, -Inf, NaN, NA_real_)
+  (s + 2^-72) > s &&
+    all(vapply(vrai, function(d) identical(ds(d, s), TRUE), NA)) &&
+    all(vapply(faux, function(d) identical(ds(d, s), FALSE), NA))
+})

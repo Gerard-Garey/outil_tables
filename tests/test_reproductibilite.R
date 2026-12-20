@@ -660,6 +660,14 @@ CHEMINS_199 <- list(
 # de l'étape (R2) de B66 sur la CI (exécution 50397078127, sur 91e8820) ;
 # transition_591(), CHEMIN_HYPOTHESE_591, SUBST_591 et APRES_R16_591
 # retirées.
+# Transitions #603 (arrêt de lisser_poisson() après un pas complet comme
+# après un pas raccourci soumis au décrément de Newton du pas complet, règle
+# V2, texte hypothese de R16 et R17 ; M1109, M1110, F1 (a), M1116) et #604
+# (origine de DEMI_PAS_MAX_LISSAGE, règle de l'outil distincte de celle de
+# WH 2.0.0, R16 et R17) de B67, closes par la régénération de R16 et R17 de
+# l'étape (R) de B67 sur la CI (exécution 50605894810, sur 591270c) ;
+# transition_603(), transition_604(), CHEMIN_HYPOTHESE_603, SUBST_603,
+# CHEMIN_ORIGINE_604 et SUBST_604 retirées.
 TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17

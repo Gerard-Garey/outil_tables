@@ -279,20 +279,24 @@ verifier("B règle d'acceptation (Q4) : demi-pas épuisés depuis l'optimum (lie
        refuse = if (identical(r$convergence, FALSE) && identical(r$motif, "demi_pas") && identical(r$demi_pas, 30L)) TRUE
                 else paste("refus :", r$convergence, r$motif, r$demi_pas))
 })
-# Garde de la covariance finale (#597, point 5) : lien de Brass substitué,
-# exact sauf au dernier appel de la dérivée (information finale, après la
-# convergence sur le jeu S en FS$iterations itérations), où elle est
-# multipliée par v : v = 0 donne une information nulle (chol() en échec),
-# v = Inf une information non finie. Sans la garde, chol() levait une
-# erreur (« the leading minor of order 1 (v = 0), 2 (v = Inf) is not
-# positive », valeurs mesurées sur 46e5e61). Déclaré canonique : un seul
-# passage (algorithme de Fisher), comme lien_bruite().
+# Information finale dégénérée (#597, point 5 ; #600) : lien de Brass
+# substitué, exact jusqu'à l'appel de la dérivée qui évalue le point rendu
+# (FS$iterations + 1, après la convergence sur le jeu S en FS$iterations
+# itérations), multipliée par v à partir de cet appel : v = 0 donne une
+# information nulle (chol() en échec), v = Inf une information non finie.
+# Déclaré canonique (un seul passage, l'algorithme de Fisher, comme
+# lien_bruite()) : la confirmation au point rendu (#600, H = I) échoue,
+# l'algorithme poursuit, et l'itération suivante, aux poids nuls ou non
+# finis, échoue (motif demi_pas). Avant #600, la garde de chol2inv()
+# rendait la même issue depuis le seul dernier appel ; sans elle, chol()
+# levait une erreur (« the leading minor of order 1 (v = 0), 2 (v = Inf)
+# is not positive », valeurs mesurées sur 46e5e61).
 lien_final <- function(n_final, v) {
   n <- 0L
   list(inverse = LIEN$inverse, probabilite = LIEN$probabilite, canonique = TRUE,
-       derivee = function(eta) { n <<- n + 1L; d <- LIEN$derivee(eta); if (n == n_final) d * v else d })
+       derivee = function(eta) { n <<- n + 1L; d <- LIEN$derivee(eta); if (n >= n_final) d * v else d })
 }
-verifier("B garde de chol2inv(chol(I)) (#597, point 5) : socle appelé directement, information finale non définie positive (dérivée nulle au dernier appel) ou non finie (dérivée infinie) -> aucune erreur, non-convergence, motif demi_pas, itérations et demi-pas du jeu S", {
+verifier("B information finale non définie positive ou non finie (#597, point 5 ; #600) : socle appelé directement, dérivée nulle ou infinie à partir de l'évaluation du point rendu -> aucune erreur, non-convergence, motif demi_pas, itérations et demi-pas du jeu S", {
   r <- lapply(c(0, Inf), function(v)
     tryCatch(ajuster(XS, S$E, S$D, lien_final(FS$iterations + 1L, v), c(0, 1)),
              error = function(e) paste("erreur :", conditionMessage(e))))
@@ -300,6 +304,105 @@ verifier("B garde de chol2inv(chol(I)) (#597, point 5) : socle appelé directeme
                           identical(f$iterations, FS$iterations) && identical(f$demi_pas, FS$demi_pas)) TRUE
                     else if (is.character(f)) f else paste("convergence", f$convergence, "motif", f$motif)
   tous(nulle = ok(r[[1L]]), non_finie = ok(r[[2L]]))
+})
+# Garde de chol2inv(chol(I)) (#597, point 5), atteignable sous brass
+# seulement (avis de forme (0'') de B67, F2) : sous lien canonique, la
+# confirmation exige chol(I) réussi. chol() substitué dans l'environnement
+# d'une copie du socle, en échec au seul premier appel : au passage de
+# Fisher, le premier chol() est celui de I au point rendu (le pas de Fisher
+# passe par qr()), le second, celui de J, réussit ; convergence confirmée,
+# puis garde : l'algorithme de Fisher échoue (motif demi_pas), le second
+# passage converge. Sans la garde, chol2inv(NULL) lève une erreur.
+verifier("B garde de chol2inv(chol(I)) (#597, point 5 ; F2) : jeu S, brass, chol(I) en échec au point rendu du passage de Fisher, chol(J) réussi -> aucune erreur, motif_fisher demi_pas, convergence au second passage (newton_observee) ; un seul chol() en échec", {
+  n_ok <- 0L; n_err <- 0L
+  env <- new.env(parent = environment(ajuster))
+  env$chol <- function(x, ...) {
+    if (n_ok + n_err == 0L) { n_err <<- 1L; stop("chol() substitué : échec") }
+    n_ok <<- n_ok + 1L
+    base::chol(x, ...)
+  }
+  f_ <- ajuster
+  environment(f_) <- env
+  f <- tryCatch(f_(XS, S$E, S$D, LIEN, c(0, 1)), error = function(e) paste("erreur :", conditionMessage(e)))
+  if (is.character(f)) f
+  else tous(issue = if (isTRUE(f$convergence) && identical(f$motif_fisher, "demi_pas") &&
+                        identical(f$algorithme, "newton_observee")) TRUE
+                    else paste(f$convergence, f$motif, f$motif_fisher, f$algorithme),
+            chol = if (identical(n_err, 1L) && n_ok >= 1L) TRUE else paste("chol réussis", n_ok, "en échec", n_err))
+})
+# Confirmation au point rendu (#600 ; spécification (0'') de B67, (beta) ;
+# M1111) : information observée J non définie positive au point rendu ->
+# convergence non confirmée (jamais de repli sur I). Lien de Brass dont la
+# dérivée seconde est substituée, 2 D (dmu/deta / mu)^2 / (D / mu - E) sur
+# le jeu S : J = -X' diag(D (dmu/deta / mu)^2) X, définie négative en tout
+# point (valeurs propres -0,374 et -1942 en beta^ de FS, mesurées) ; le pas
+# de Fisher n'en dépend pas. Avant #600 : convergence en FS$iterations
+# itérations (mesuré sur 3742a3e) ; après : chaque arrêt candidat est non
+# confirmé, l'algorithme de Fisher atteint le plafond, le second passage
+# (J jamais définie positive : pas de Fisher de repli, aucun arrêt admis)
+# aussi. Témoin : le même lien déclaré canonique (H = I) converge vers FS.
+verifier("B confirmation (#600, M1111) : jeu S, brass à dérivée seconde substituée (J définie négative) -> non-convergence, motif plafond, motif_fisher plafond (avant #600 : convergence) ; le même lien déclaré canonique (H = I) -> convergence, coefficients identical() à FS", {
+  l <- LIEN
+  l$derivee_seconde <- function(eta) {
+    mu <- LIEN$inverse(eta)
+    2 * S$D * (LIEN$derivee(eta) / mu)^2 / (S$D / mu - S$E)
+  }
+  f <- ajuster(XS, S$E, S$D, l, c(0, 1))
+  lc <- l
+  lc$canonique <- TRUE
+  g <- ajuster(XS, S$E, S$D, lc, c(0, 1))
+  tous(non_confirmee = if (identical(f$convergence, FALSE) && identical(f$motif, "plafond") &&
+                           identical(f$motif_fisher, "plafond")) TRUE
+                       else paste(f$convergence, f$motif, f$motif_fisher),
+       canonique = if (isTRUE(g$convergence) && identical(g$coefficients, FS$coefficients)) TRUE
+                   else paste("déclaré canonique :", g$convergence, g$motif))
+})
+# Confirmation à la convergence numérique (#600 ; constat C1 d'audit sur
+# (2) de B67) : jeu S, départ beta^ de FS, lien de Brass non canonique dont
+# la force est bruitée comme lien_bruite(1,01) (exacte au premier appel,
+# multipliée par 1,01 ensuite : les demi-pas s'épuisent, le décrément du
+# pas complet est sous le seuil, convergence numérique candidate au départ)
+# et, si neg, dont la dérivée seconde est substituée comme au test
+# précédent (J définie négative). Mesuré sur l'arbre de (2) : J définie
+# négative -> la convergence numérique n'est pas confirmée, l'algorithme de
+# Fisher échoue (motif demi_pas), le second passage atteint le plafond ;
+# sur 3742a3e (sans confirmation) : convergence, fisher, 0 itération, 30
+# demi-pas. Témoin, la vraie J : convergence, fisher, 0 itération, 30
+# demi-pas. Le pouvoir de ce témoin sur le seul site de la confirmation à
+# la convergence numérique est contrôlé au bloc G (muter_socle()).
+lien_numerique <- function(neg) {
+  n <- 0L
+  list(inverse = function(eta) { n <<- n + 1L; m <- LIEN$inverse(eta); if (n == 1L) m else m * 1.01 },
+       derivee = LIEN$derivee, probabilite = LIEN$probabilite, canonique = FALSE,
+       derivee_seconde = if (neg) function(eta) {
+         mu <- LIEN$inverse(eta)
+         2 * S$D * (LIEN$derivee(eta) / mu)^2 / (S$D / mu - S$E)
+       } else LIEN$derivee_seconde)
+}
+verifier("B confirmation à la convergence numérique (#600, constat C1 d'audit) : jeu S, départ beta^, force bruitée (k = 1,01), lien non canonique ; J définie négative -> non-convergence, motif_fisher demi_pas, motif plafond (3742a3e : convergence, fisher) ; vraie J -> convergence, fisher, 0 itération, 30 demi-pas", {
+  f <- ajuster(XS, S$E, S$D, lien_numerique(TRUE), FS$coefficients)
+  g <- ajuster(XS, S$E, S$D, lien_numerique(FALSE), FS$coefficients)
+  tous(non_confirmee = if (identical(f$convergence, FALSE) && identical(f$motif_fisher, "demi_pas") &&
+                           identical(f$motif, "plafond")) TRUE
+                       else paste(f$convergence, f$motif, format(f$motif_fisher)),
+       vraie_J = if (isTRUE(g$convergence) && identical(g$algorithme, "fisher") && identical(g$iterations, 0L) &&
+                     identical(g$demi_pas, 30L)) TRUE
+                 else paste(g$convergence, g$motif, format(g$algorithme), g$iterations, g$demi_pas))
+})
+# Coût de la confirmation (#600 ; F2) : le point rendu est évalué une fois,
+# le bloc final lit cette évaluation ; sur un passage confirmé à son premier
+# arrêt candidat (jeu S, FS$iterations = 5 itérations), lien$derivee est
+# appelée FS$iterations + 1 fois (inchangé : 6 avant et après #600,
+# mesurés), lien$derivee_seconde une fois (J au point rendu ; 0 avant).
+verifier("B coût de la confirmation (#600, F2) : jeu S, brass -> FS$iterations + 1 appels de lien$derivee, 1 appel de lien$derivee_seconde, résultat identical() à FS", {
+  n1 <- 0L; n2 <- 0L
+  l <- LIEN
+  l$derivee <- function(eta) { n1 <<- n1 + 1L; LIEN$derivee(eta) }
+  l$derivee_seconde <- function(eta) { n2 <<- n2 + 1L; LIEN$derivee_seconde(eta) }
+  f <- ajuster(XS, S$E, S$D, l, c(0, 1))
+  tous(identique = if (identical(f, FS)) TRUE else "résultat différent de FS",
+       derivee = if (identical(n1, FS$iterations + 1L)) TRUE else paste("appels de derivee", n1),
+       derivee_seconde = if (identical(n2, 1L)) TRUE else paste("appels de derivee_seconde", n2))
 })
 # Garde de chol(H) au second passage (#597, m1 de la revue finale d'audit) :
 # plan (1, (0, 1, 2)), E^c = 100, D = (5, 0, 0), départ (0, -800), lien de
@@ -354,7 +457,8 @@ verifier("B échelle du seuil de la règle d'acceptation (n2) : demi-pas épuis�
                 else paste("au-dessus du seuil :", r$convergence, r$motif))
 })
 # Arrêt après un pas raccourci (#588, règle R2a d'actuary-approfondi ;
-# règle du lissage wh_poisson, arret_pirls()) : une variation relative sous
+# règle du lissage wh_poisson, lisser_poisson() ; étendue au pas complet
+# par #603, decrement_sous_seuil()) : une variation relative sous
 # EPSILON_DEVIANCE_POSITIONNEMENT après des demi-pas n'arrête que si le
 # décrément de Newton du pas complet depuis l'itéré passe le seuil de la
 # règle d'épuisement. Distance à l'optimum mesurée par sqrt(U' I^-1 U)
@@ -889,6 +993,18 @@ verifier("E rapport figé (G5) : titre titre_positionnement_brass, mentions posi
        absentes = if (!any(a)) TRUE else paste(absent[a], collapse = " "),
        titre_smr = if (!grepl("positionnement par SMR sur une table", h, fixed = TRUE)) TRUE else "titre smr")
 })
+verifier("E rapport figé (#602) : la mention positionnement_brass nomme le second passage (Newton-Raphson sur l'information observée, depuis le même départ, colonne algorithme de etapes/positionnement/resultat/ajustement) et le rapport figé la porte ; témoin : la mention positionnement_glm_reference (lien canonique, aucun second passage) ne le nomme pas", {
+  h <- rawToChar(ecrire_rapport(X)); Encoding(h) <- "UTF-8"
+  m <- tablexp:::MENTIONS_RAPPORT
+  b <- m[["positionnement_brass"]]
+  g <- m[["positionnement_glm_reference"]]
+  frag <- paste("puis, s'il échoue, par un second passage depuis le même départ, l'algorithme de Newton-Raphson",
+                "sur l'information observée (passage retenu : etapes/positionnement/resultat/ajustement,",
+                "colonne algorithme)")
+  tous(brass = if (grepl(frag, b, fixed = TRUE)) TRUE else "fragment absent de positionnement_brass",
+       rapport = if (grepl(tablexp:::echapper_html(frag), h, fixed = TRUE)) TRUE else "fragment absent du rapport",
+       temoin = if (!grepl("Newton-Raphson|second passage", g)) TRUE else "glm_reference nomme le second passage")
+})
 verifier("E reproductibilité et rejeu : deux constructions identical() hors execution ; rejouer_fiche() sur la fiche écrite puis relue (TD 88-90 relue par son nom dans le package) rend la même construction hors execution, huit premières lignes du bilan conformes", {
   x2 <- construire_table(JEU, ROLES, PLAN, tables_reference = list(td = TD))
   r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(X$fiche)))
@@ -1117,6 +1233,208 @@ verifier("G invariance sous permutation des lignes (P9) : jeu 234, 20 permutatio
     g <- ajuster(X[o, ], j$E[o], j$D[o], LIEN, c(0, 1))
     if (!isTRUE(g$convergence) || !isTRUE(proche(g$coefficients, f$coefficients, 1e-8, 0)))
       r <- c(r, sprintf("(k %d, j %d) %s %s", k, h, g$convergence, g$motif))
+  }
+  if (is.null(r)) TRUE else paste(length(r), "permutation(s) :", paste(head(r, 5L), collapse = " ; "))
+})
+# Confirmation de la convergence au point rendu (#600 ; spécification (0'')
+# de B67, (beta), M1109, M1111 à M1113 ; critères 1, 2 et 5 ; critère 2
+# amendé par actuary sur (2) de B67, Q3). Natures : témoin exact (optimum
+# recoupé hors du socle : quatre départs externes, chacun mené par
+# stats::optim, BFGS, puis poli par 30 pas de Newton-Raphson sur
+# l'information observée J analytique, J vérifiée par différences finies
+# centrées du score au point rendu (pas relatif 1e-6 ; écart relatif
+# mesuré au plus 3,9e-10, exigé au plus 1e-8 : l'arrondi des différences
+# centrées est estimé de l'ordre de 1e-11 (avis d'actuary), et le poids
+# relatif du terme (D/mu - E) g'' dans J, au plus fort des éléments, vaut
+# au moins 3,07e-5 sur les jeux 437, 467, 649, 2084 et 2273 (minimum au
+# jeu 649, mesuré), d'où une omission de ce terme détectée avec une marge
+# d'au moins 3 000) ;
+# les fins polies coïncident (écart relatif mesuré au plus 2,3e-15, exigé
+# au plus 1e-10) et 2 (-l du socle - minimum des fins polies) au plus le
+# seuil, seuil = seuil_decrement(EPSILON_DEVIANCE_POSITIONNEMENT,
+# déviance rendue, somme D) ; lambda^2_J = U' J^-1 U recalculé ici au
+# point rendu, au plus le seuil ; critère socle : la fin polie retenue (au
+# minimum de -l) est, pour chaque coefficient, à un écart relatif au plus
+# sqrt(seuil (J^-1)_ii) / |beta_i| du point rendu, J au point rendu.
+# Statut du critère socle : borne exacte pour le pas de Newton J^-1 U
+# (Cauchy-Schwarz : delta_i^2 <= lambda^2_J (J^-1)_ii <= seuil (J^-1)_ii),
+# approximation du second ordre de la distance à l'optimum ; rapport
+# écart / borne mesuré : jeu 2273 0,882 et 0,904 ; 2084 0,434 et 0,433 ;
+# 467 2,5e-9 ; 649 0 ; jeu 437 sous 20 permutations au plus 0,0102).
+# Les fins de BFGS seules ne suffisent pas : sur le jeu 649,
+# elles restent jusqu'à 4 720 seuils au-dessus du socle (mesuré).
+# Valeurs mesurées sur 3742a3e (avant #600) et sur l'arbre de (2) de B67.
+# Jeux 467, 649, 2084 et 2273 de C1 : les seuls du corpus (3 000 jeux) dont
+# la convergence était rendue avec lambda^2_J au-dessus du seuil avant #600
+# (lambda^2_J / seuil : 5,03 ; 35,3 ; 1,00 ; 2,56 ; lambda^2_I / seuil :
+# 4,63 ; 35,3 ; 10,2 ; 0,334) ; après : 7,2e-18 ; 6,1e-17 ; 0,190 ; 0,841,
+# 2 (-l - fins polies) / seuil : 0 ; 0 ; 0,190 ; 0,841 (égal à lambda^2_J),
+# aucune convergence changée (467 et 649 levés au second passage,
+# motif_fisher plafond). Issues et bornes stables sur 40 tirages à +-2 ulp
+# de l'exposition (mesure de (2)) ; l'algorithme rendu ne l'est pas (jeu
+# 649 : fisher 13 fois sur 40), il n'est pas affirmé.
+score_J <- function(b, X, E, D) {
+  eta <- drop(X %*% b)
+  mu <- LIEN$inverse(eta)
+  d1 <- LIEN$derivee(eta)
+  u <- (D - E * mu) * d1 / mu
+  u[D == 0 & !is.finite(u)] <- 0
+  list(U = drop(crossprod(X, u)),
+       J = crossprod(X, (D * (d1 / mu)^2 - (D / mu - E) * LIEN$derivee_seconde(eta)) * X))
+}
+lambda2_J <- function(f, X, E, D) {
+  sj <- score_J(f$coefficients, X, E, D)
+  c(lambda2 = sum(sj$U * solve(sj$J, sj$U)),
+    seuil = tablexp:::seuil_decrement(tablexp:::EPSILON_DEVIANCE_POSITIONNEMENT, f$deviance, sum(D)))
+}
+confirmee_bfgs <- function(f, X, E, D) {
+  if (!isTRUE(f$convergence)) return(paste("motif", f$motif))
+  l <- lambda2_J(f, X, E, D)
+  b0 <- f$coefficients
+  h <- 1e-6 * abs(b0)
+  J_df <- sapply(seq_along(b0), function(k) {
+    e <- replace(numeric(length(b0)), k, h[k])
+    -(score_J(b0 + e, X, E, D)$U - score_J(b0 - e, X, E, D)$U) / (2 * h[k])
+  })
+  ecart_J <- max(abs(J_df / score_J(b0, X, E, D)$J - 1))
+  fins <- lapply(list(c(0, 1), c(-5, 0.2), c(5, 3), c(0, -1)), function(st) {
+    o <- tryCatch(stats::optim(st, nll_lien, X = X, E = E, D = D, lien = LIEN, method = "BFGS",
+                               control = list(reltol = 1e-15, maxit = 1e4)), error = function(e) NULL)
+    if (is.null(o)) return(NULL)
+    b <- o$par
+    for (i in 1:30) {
+      g <- score_J(b, X, E, D)
+      R <- if (all(is.finite(g$J)) && all(is.finite(g$U))) tryCatch(chol(g$J), error = function(e) NULL)
+      if (is.null(R)) return(NULL)
+      b <- b + backsolve(R, forwardsolve(t(R), g$U))
+    }
+    c(b, nll_lien(b, X, E, D, LIEN))
+  })
+  if (any(vapply(fins, is.null, NA))) return("polissage de Newton en échec depuis un départ externe")
+  M <- do.call(rbind, fins)
+  p <- length(b0)
+  if (!all(is.finite(M))) return("fin polie non finie")
+  ecart_fins <- max(apply(M[, seq_len(p), drop = FALSE], 2L, function(c) (max(c) - min(c)) / abs(mean(c))))
+  v <- nll_lien(b0, X, E, D, LIEN)
+  gain <- 2 * (v - min(M[, p + 1L])) / l[["seuil"]]
+  fin <- M[which.min(M[, p + 1L]), seq_len(p)]
+  borne_socle <- sqrt(l[["seuil"]] * diag(solve(score_J(b0, X, E, D)$J))) / abs(b0)
+  ecart_socle <- abs(fin / b0 - 1)
+  tous(lambda2 = if (is.finite(l[["lambda2"]]) && l[["lambda2"]] <= l[["seuil"]]) TRUE
+                 else sprintf("lambda^2_J / seuil %.3g", l[["lambda2"]] / l[["seuil"]]),
+       J = if (is.finite(ecart_J) && ecart_J <= 1e-8) TRUE
+           else sprintf("J analytique contre différences finies : écart relatif %.3g", ecart_J),
+       fins = if (ecart_fins <= 1e-10) TRUE else sprintf("fins polies : écart relatif %.3g", ecart_fins),
+       optimum = if (is.finite(gain) && gain <= 1) TRUE
+                 else sprintf("2 (-l - fins polies) / seuil %.3g", gain),
+       socle = if (!all(is.finite(borne_socle))) "borne de l'écart au socle non finie"
+               else if (all(ecart_socle <= borne_socle)) TRUE
+               else sprintf("écart relatif au socle %s, borne sqrt(seuil (J^-1)_ii)/|beta_i| %s",
+                            paste(signif(ecart_socle, 3), collapse = ", "), paste(signif(borne_socle, 3), collapse = ", ")))
+}
+JEUX_600 <- c(467L, 649L, 2084L, 2273L)
+verifier("G confirmation au point rendu (#600, critère 1) : jeux 467, 649, 2084, 2273 de C1 (convergence rendue avant #600 avec lambda^2_J / seuil 5,03 ; 35,3 ; 1,00 ; 2,56) -> convergence, lambda^2_J au plus le seuil au point rendu, 2 (-l - minimum des fins polies) au plus le seuil, fin polie retenue à un écart relatif au plus sqrt(seuil (J^-1)_ii) / |beta_i| du point rendu (borne exacte pour le pas de Newton, approximation du second ordre de la distance à l'optimum ; rapport mesuré au jeu 2273 : 0,882 et 0,904) (recoupement : quatre départs externes, stats::optim BFGS poli par Newton-Raphson sur J analytique vérifiée par différences finies à 1e-8, fins polies coïncidentes à 1e-10)", {
+  r <- lapply(JEUX_600, function(s) {
+    j <- C1[[s]]
+    X <- cbind(1, j$lq)
+    confirmee_bfgs(ajuster(X, j$E, j$D, LIEN, c(0, 1)), X, j$E, j$D)
+  })
+  names(r) <- paste0("jeu_", JEUX_600)
+  do.call(tous, r)
+})
+# Pouvoir des témoins (#600, critère 5) : copies d'ajuster_poisson_lien()
+# mutées par substitution d'expressions identifiées (nombre exact de
+# substitutions exigé, sinon le test échoue) : (i) sans confirmation,
+# decrement_sous_seuil(pt$lambda2, ...) -> TRUE dans confirmee() (lue à
+# l'arrêt candidat et à la convergence numérique) : code de 3742a3e, jeux
+# 467 et 2273
+# rendus avec lambda^2_J / seuil 5,03 et 2,56 (stables sur 40 tirages à
+# +-2 ulp ; jeu 649 : de 7,8e-17 à 69,7, non affirmé) ; (ii) I à la place
+# de J, isTRUE(lien$canonique) -> TRUE dans point_de() : jeu 2273 accepté à
+# tort (lambda^2_I / seuil 0,334 au point rendu de 3742a3e, lambda^2_J /
+# seuil 2,56 ; stable sur 40 tirages) ; (iii) sans confirmation à la seule
+# convergence numérique, if (numerique) { ... } -> if (numerique) { pt <-
+# point_de(eta, mu, pw); break } (constat C1 d'audit sur (2) de B67) :
+# témoin de la convergence numérique (bloc B, lien_numerique(TRUE)) rendu
+# convergé (mesuré : fisher, 0 itération, 30 demi-pas, comme sur 3742a3e),
+# et le témoin du bloc B le refuse (mesuré : motif_fisher demi_pas).
+muter_socle <- function(test, vers, dans, attendu) {
+  n <- 0L
+  aller <- function(x, actif) {
+    if (is.call(x)) {
+      if (!is.null(dans) && identical(x[[1L]], as.name("<-")) && identical(x[[2L]], as.name(dans))) actif <- TRUE
+      if (actif && test(x)) { n <<- n + 1L; return(vers) }
+      for (i in seq_along(x)) if (!is.null(x[[i]])) x[[i]] <- aller(x[[i]], actif)
+    }
+    x
+  }
+  f <- ajuster
+  body(f) <- aller(body(f), is.null(dans))
+  if (n != attendu) stop(sprintf("muter_socle() : %d substitution(s), %d attendue(s)", n, attendu))
+  f
+}
+non_confirmee <- function(g, s) {
+  j <- C1[[s]]
+  X <- cbind(1, j$lq)
+  f <- g(X, j$E, j$D, LIEN, c(0, 1))
+  if (!isTRUE(f$convergence)) return(paste("jeu", s, ": motif", f$motif))
+  l <- lambda2_J(f, X, j$E, j$D)
+  if (l[["lambda2"]] > l[["seuil"]]) TRUE
+  else sprintf("jeu %d : lambda^2_J / seuil %.3g, la mutation n'est pas attrapée", s, l[["lambda2"]] / l[["seuil"]])
+}
+verifier("G pouvoir des témoins de #600 (critère 5) : sans confirmation (decrement_sous_seuil(pt$lambda2, ...) -> TRUE dans confirmee(), un site), jeux 467 et 2273 rendus avec lambda^2_J au-dessus du seuil ; I à la place de J dans point_de() (isTRUE(lien$canonique) -> TRUE, un site), jeu 2273 accepté avec lambda^2_J au-dessus du seuil (valeurs mesurées : 5,03 ; 2,56 ; 2,56 fois le seuil) ; sans confirmation à la convergence numérique (if (numerique) { ... }, un site), témoin du bloc B (J définie négative) rendu convergé", {
+  sans <- tryCatch(muter_socle(function(x) identical(x[[1L]], as.name("decrement_sous_seuil")) &&
+                                 identical(x[[2L]], quote(pt$lambda2)), TRUE, "confirmee", 1L),
+                   error = function(e) conditionMessage(e))
+  avec_I <- tryCatch(muter_socle(function(x) identical(x, quote(isTRUE(lien$canonique))), TRUE, "point_de", 1L),
+                     error = function(e) conditionMessage(e))
+  numerique <- tryCatch(muter_socle(function(x) identical(x[[1L]], as.name("if")) && identical(x[[2L]], as.name("numerique")),
+                                    quote(if (numerique) { pt <- point_de(eta, mu, pw); break }), NULL, 1L),
+                        error = function(e) conditionMessage(e))
+  if (is.character(sans)) return(sans)
+  if (is.character(avec_I)) return(avec_I)
+  if (is.character(numerique)) return(numerique)
+  n_ <- numerique(XS, S$E, S$D, lien_numerique(TRUE), FS$coefficients)
+  tous(sans_467 = non_confirmee(sans, 467L), sans_2273 = non_confirmee(sans, 2273L),
+       I_2273 = non_confirmee(avec_I, 2273L),
+       numerique = if (isTRUE(n_$convergence)) TRUE
+                   else paste("convergence numérique sans confirmation :", n_$convergence, n_$motif, "; la mutation n'est pas attrapée"))
+})
+# Jeu 437 de C1 (somme D = 42 290 238 ; #600, critère 2) sous 20
+# permutations des lignes tirées sous la graine 600437 (sous_graine(),
+# sample.int(n) répété ; script jeu437c.R de la spécification) : avant #600
+# (3742a3e), 21 exécutions convergées, lambda^2_J / seuil jusqu'à 58,2,
+# (-l - BFGS) / seuil jusqu'à 28,8, écart relatif des coefficients à
+# l'ordre naturel jusqu'à 2,8e-5 ; après (mesuré) : lambda^2_J / seuil au
+# plus 1,04e-4, 2 (-l - fins polies) / seuil au plus 4,3e-4 (référence de
+# confirmee_bfgs()), écart relatif 3,7e-8. Borne de l'écart des
+# coefficients (amendement d'actuary sur (2) de B67, Q5) : en un point
+# confirmé, lambda^2_J au plus le seuil donne, au second ordre,
+# |delta_i| <= sqrt((J^-1)_ii seuil) de l'optimum ; entre deux exécutions,
+# l'écart relatif au plus 2 sqrt(seuil (J^-1)_ii) / |beta_i|, J et seuil
+# pris à l'ordre naturel (7,3e-6 sur les deux coefficients, seuil
+# 5,52e-4, mesurés). Statut : approximation du second ordre (quadratique
+# locale de -l), non borne exacte.
+verifier("G jeu 437 de C1 sous 20 permutations des lignes (#600, critère 2 ; graine 600437) -> chaque exécution convergée, lambda^2_J au plus le seuil au point rendu, 2 (-l - minimum des fins polies) au plus le seuil ; écart relatif des coefficients à l'ordre naturel au plus 2 sqrt(seuil (J^-1)_ii) / |beta_i| (approximation du second ordre ; avant #600 : 58,2 fois le seuil, écart 2,8e-5 ; mesurés)", {
+  j <- C1[[437L]]
+  n <- length(j$D)
+  ordres <- tablexp:::sous_graine(600437L, lapply(1:20, function(i) sample.int(n)))
+  X <- cbind(1, j$lq)
+  f0 <- ajuster(X, j$E, j$D, LIEN, c(0, 1))
+  l0 <- lambda2_J(f0, X, j$E, j$D)
+  borne <- 2 * sqrt(l0[["seuil"]] * diag(solve(score_J(f0$coefficients, X, j$E, j$D)$J))) / abs(f0$coefficients)
+  if (!all(is.finite(borne))) return("borne de l'écart des coefficients non finie")
+  r <- NULL
+  for (i in seq_along(ordres)) {
+    o <- ordres[[i]]
+    f <- ajuster(X[o, ], j$E[o], j$D[o], LIEN, c(0, 1))
+    v <- confirmee_bfgs(f, X[o, ], j$E[o], j$D[o])
+    if (!isTRUE(v)) r <- c(r, sprintf("permutation %d : %s", i, v))
+    else {
+      ec <- abs(f$coefficients / f0$coefficients - 1)
+      if (!all(ec <= borne)) r <- c(r, sprintf("permutation %d : écart relatif des coefficients %s, borne %s", i,
+                                             paste(signif(ec, 3), collapse = ", "), paste(signif(borne, 3), collapse = ", ")))
+    }
   }
   if (is.null(r)) TRUE else paste(length(r), "permutation(s) :", paste(head(r, 5L), collapse = " ; "))
 })
