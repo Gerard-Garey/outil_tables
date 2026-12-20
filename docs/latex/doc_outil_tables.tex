@@ -1809,13 +1809,16 @@ contrôle d'existence (issue~\#84). Elle contrôle aussi les citations des
 textes du moteur \code{CONVENTIONS\_TEXTE} et \code{MENTIONS\_RAPPORT}
 (\code{R/rapport.R}~; issue~\#130)~: une citation est désignée par un
 marqueur, ligne de commentaire LaTeX qui nomme la constante et le libellé,
-et le texte entre «~» qui le suit, normalisé par une règle fermée, est égal
-à la valeur du package~; toute expression «~mot pour mot~» du document
+et le texte entre «~» qui le suit, normalisé par une règle fermée
+(\code{docs/latex/CONVENTIONS.md}, section~3.5), est égal à la valeur du
+package, ou, sous la forme \code{(fragment)} du marqueur, inclus dans elle
+(issue~\#609)~; toute expression «~mot pour mot~» du document
 % citation : aucune (description du contrôle 7, qui ne cite aucune constante)
 est suivie d'un tel marqueur, ou d'une exemption motivée quand la phrase ne
 cite aucune constante~; un marqueur mal formé est un écart. Le contrôle ne
 voit pas une citation qui n'est ni marquée ni annoncée par cette
-expression. Elle refuse enfin tout renvoi par numéro de ligne vers un
+expression, et, d'une mention citée par fragments, il ne contrôle que les
+passages marqués. Elle refuse enfin tout renvoi par numéro de ligne vers un
 fichier du dépôt (issue~\#187~; décision du mainteneur du 19/11/2026)~: un
 tel numéro dérive à chaque modification du fichier visé, et le renvoi à un
 emplacement du code se fait par le symbole (fonction, constante), avec le
@@ -37182,8 +37185,9 @@ l'issue~\#479, 96 sont restées identiques au bit, \code{table\_comparaisons}
 ayant été retirée, \code{lecture\_5} modifiée par l'issue~\#524 (détail âge par âge des
 $q_x$ comparés cité en structure seule~; ADR 0023, point~8.1, M885)
 et \code{positionnement\_ecart\_note} par l'issue~\#610 (écart à la
-note II1291-12, citée à la lettre, ci-dessous, section
-\emph{étape positionnement})~;
+note II1291-12, mention citée mot pour mot
+% citation : aucune (renvoi à la citation de la section étape positionnement, qui porte les marqueurs)
+ci-dessous, section \emph{étape positionnement})~;
 s'y ajoutent \code{titre\_homogeneite}, titre de la section \code{etape\_homogeneite},
 égal à celui de \code{SECTIONS\_RAPPORT}, ces onze entrées,
 \code{validite\_usage\_l111\_7}, les vingt-sept mentions de la
@@ -38129,7 +38133,9 @@ validité et d'usage~»). La section s'imprime pour toute construction, le
 champ étant toujours présent~: son ajout a changé les octets du rapport
 figé de toute construction, que les références de non-régression ne portent
 pas.
-La section \emph{étape brut} s'ouvre sur la note «~La colonne taux porte une
+La section \emph{étape brut} s'ouvre sur la note
+% citation : MENTIONS_RAPPORT["brut_note"]
+«~La colonne taux porte une
 force de transition pour l'estimateur poisson (D / E\^{}c) et une probabilité
 pour binomial (D / E\^{}i) et kaplan\_meier~; un taux brut se désigne avec son
 estimateur.~» Le tableau \code{etapes/brut/parametres/statuts}, qui précède
@@ -38138,7 +38144,9 @@ la légende «~Les mots «~exact~» et «~asymptotique~» des noms de colonnes
 désignent la formule de l'intervalle, non une couverture garantie~: le
 statut de chaque grandeur et de chaque intervalle est celui du tableau
 ci-dessus (colonnes statut, loi\_supposee et calcul), qui fait foi.~», puis,
-si l'estimateur \code{binomial} est retenu, de «~Intervalles binomiaux
+si l'estimateur \code{binomial} est retenu, de
+% citation : MENTIONS_RAPPORT["brut_binomial"]
+«~Intervalles binomiaux
 (colonnes borne\_inf\_exacte, borne\_sup\_exacte, borne\_inf\_asymptotique et
 borne\_sup\_asymptotique de etapes/brut/resultat/binomial)~: les deux
 formules supposent D~\textasciitilde{}~Bin(E\^{}i, q), ce qui ne vaut que pour
@@ -38153,7 +38161,9 @@ lissage}, quand l'étape est au plan, fait précéder ses tables de mentions
 fixes choisies par la méthode lue dans l'objet
 (\code{etapes/lissage/parametres/methode}~; une méthode sans mentions est
 une erreur de programmation~; spécification de forme de l'issue~\#223,
-§~5)~; sous \code{wh\_quadratique}, trois~: «~Lissage de
+§~5)~; sous \code{wh\_quadratique}, trois~:
+% citation : MENTIONS_RAPPORT["lissage_quadratique"]
+«~Lissage de
 Whittaker-Henderson, critère quadratique
 (etapes/lissage/parametres/methode = wh\_quadratique)~: par segment, g
 minimise M = F + h S, F = somme des w\_x (g\_x - q\^{}\_x)\^{}2, S = somme
@@ -38161,12 +38171,16 @@ des (Delta\^{}z g\_x)\^{}2, sur la plage d'âges déclarée, q\^{} estimateur
 binomial de l'étape brut (Lignes directrices, chap.~3, IV.2.a).
 parametre\_lissage est h, déclaré~; aucun critère de choix de h n'est donné
 par la source. Les cellules de poids nul (état interpolee) sont
-interpolées~; aucune extrapolation hors de la plage.~»~; «~Sous la
+interpolées~; aucune extrapolation hors de la plage.~»~;
+% citation : MENTIONS_RAPPORT["lissage_conservation"]
+«~Sous la
 pondération exposition, somme des E\^{}i g = somme des D exactement, et
 somme des x E\^{}i g = somme des x D pour z >= 2 seulement (la seconde
 identité, énoncée sans condition par les Lignes directrices, p.~32-33, est
 fausse pour z = 1)~; résidus dans etapes/lissage/resultat/segments. Sous la
-pondération uniforme, aucune conservation des décès.~»~; «~parametre\_lissage
+pondération uniforme, aucune conservation des décès.~»~;
+% citation : MENTIONS_RAPPORT["lissage_echelle"]
+«~parametre\_lissage
 est h (pénalité sur q) sous wh\_quadratique et lambda (pénalité sur ln mu)
 sous wh\_poisson~: grandeurs d'échelles différentes, jamais comparables
 d'une méthode à l'autre.~» Aucune mention d'unité sous
@@ -38178,7 +38192,9 @@ sur $\theta = \ln\mu$ (Biessy, §~4.1), l'algorithme de la source complété
 de règles non tirées de la source, $q = 1 - \exp(-\exp(\theta))$, le
 paramètre $\lambda$ déclaré ou choisi comme maximiseur local de la LAML
 sur l'intervalle déclaré (grille, puis Brent, ou la borne à l'état
-\code{lambda\_a\_la\_borne}), les bornes de crédibilité, «~intervalles
+\code{lambda\_a\_la\_borne}), les bornes de crédibilité,
+% citation : MENTIONS_RAPPORT["lissage_poisson"] (fragment)
+«~intervalles
 bayésiens asymptotiques, conditionnels au paramètre de lissage retenu,
 qui ne sont pas des intervalles de confiance (couverture fréquentiste non
 établie)~» (la mention du rapport~; le statut des bornes ajoute
@@ -38186,7 +38202,9 @@ qui ne sont pas des intervalles de confiance (couverture fréquentiste non
 unités, issue~\#329, de nature \code{credibilite} depuis l'issue~\#359,
 section~\ref{sec:lissage-poisson}), l'interpolation des cellules sans exposition et le renvoi aux
 constantes et à l'hypothèse~; la mention
-\code{lissage\_conservation\_poisson}~: «~Somme des E\^{}c mu\^{} = somme
+\code{lissage\_conservation\_poisson}~:
+% citation : MENTIONS_RAPPORT["lissage_conservation_poisson"]
+«~Somme des E\^{}c mu\^{} = somme
 des D (SMR = 1) par l'équation du score, et somme des x E\^{}c mu\^{} =
 somme des x D pour z >= 2, à la convergence de l'algorithme près~;
 résidus dans etapes/lissage/resultat/segments.~»~; et la même mention
@@ -38197,7 +38215,9 @@ trois mentions fixes, choisies par la méthode lue dans l'objet
 \code{smr}, \code{brass} et \code{glm\_reference} est une erreur de
 programmation~; issue~\#167, décision M289,
 Q7~: textes acceptés sans lecture de \code{regulatory}, précédent de la
-décision M258)~; sous \code{smr}~: «~Positionnement par SMR
+décision M258)~; sous \code{smr}~:
+% citation : MENTIONS_RAPPORT["positionnement_methode"]
+«~Positionnement par SMR
 (etapes/positionnement/parametres/methode)~: pour chaque segment, theta =
 O~/ A, où O est le nombre de décès observés et A = somme des E\^{}c\_x
 (-ln(1 - q\textasciitilde{}\_x)) le nombre de décès attendus sous la table de
@@ -38206,25 +38226,35 @@ déclarée (etapes/positionnement/parametres/plage\_ages). La table
 positionnée vaut q\_x = 1 - (1 - q\textasciitilde{}\_x)\^{}theta aux seuls
 âges de cette plage~: elle multiplie par theta la force de mortalité de la
 référence, supposée constante sur chaque année d'âge. Hors de la plage,
-rien n'est produit.~»~; «~La méthode suppose que la mortalité du segment
+rien n'est produit.~»~;
+% citation : MENTIONS_RAPPORT["positionnement_forme"]
+«~La méthode suppose que la mortalité du segment
 a, sur la plage, la forme de la table de référence à un facteur près. Les
 intervalles de theta et de la table positionnée ne couvrent que
 l'incertitude sur ce facteur, non l'écart de forme, que mesure l'étape
-validation. Aucun verdict ni seuil.~»~; «~Écart à la note de méthode
+validation. Aucun verdict ni seuil.~»~;
+% citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
+«~Écart à la note de méthode
 (etapes/positionnement/parametres/reference\_methode, référence de
 place, écrite pour construire «~la table de mortalité propre d'un
 organisme~», §~1, p.~1/13)~: en son §~3.1 (p.~3/13), la note applique le
-SMR «~aux probabilités conditionnelles de décès de la référence~» (q\_x
+SMR
+% citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
+«~aux probabilités conditionnelles de décès de la référence~» (q\_x
 = SMR q\textasciitilde{}\_x dans la notation de l'outil~; la note écrit
 q\textasciitilde{} pour la table positionnée et q\^{}réf pour la
 référence) et prend pour attendus la somme des E q\textasciitilde{}, E
-étant son «~exposition au risque~», temps d'observation (§~2.3,
+étant son
+% citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
+«~exposition au risque~», temps d'observation (§~2.3,
 p.~3/13), soit l'exposition centrale E\^{}c~; l'outil multiplie la force
 de mortalité de la référence et prend pour attendus la somme des
 E\^{}c (-ln(1 - q\textasciitilde{})), comme l'étape validation. Sur les
 mêmes cellules, le SMR du §~3.1 est donc supérieur à theta dès que O >
 0, car q\textasciitilde{} < -ln(1 - q\textasciitilde{}). Le §~1
-(p.~1/13) applique le coefficient «~aux forces de mortalité de la
+(p.~1/13) applique le coefficient
+% citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
+«~aux forces de mortalité de la
 référence~», sans donner la formule du SMR~: l'écart sur la grandeur
 multipliée est un écart au §~3.1 seul, et le §~1 ne tranche pas celui
 des attendus. À coefficient égal c, 1 - (1 - q\textasciitilde{}\_x)\^{}c
@@ -38251,7 +38281,9 @@ q_x$ sur la plage déclarée, force $\ln(1 + e^{\alpha + \beta
 \operatorname{logit}\tilde q_x})$ constante sur chaque année d'âge),
 l'estimation par maximum de vraisemblance de Poisson sur l'exposition
 centrale des cellules retenues, par l'algorithme de Fisher à demi-pas
-parti de la référence elle-même, «~puis, s'il échoue, par un second
+parti de la référence elle-même,
+% citation : MENTIONS_RAPPORT["positionnement_brass"] (fragment)
+«~puis, s'il échoue, par un second
 passage depuis le même départ, l'algorithme de Newton-Raphson sur
 l'information observée (passage retenu~:
 etapes/positionnement/resultat/ajustement, colonne algorithme)~»
