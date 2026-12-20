@@ -680,6 +680,33 @@ verifier("concordance #609 : mêmes fragments fautifs sous LC_ALL=C -> même ver
          { d <- latex_temoin(lignes_mutants_p2); on.exit(unlink(d, recursive = TRUE))
            echoue_paires(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
                                           env = "LC_ALL=C"), cas_p2) })
+# Fragment aux octets non UTF-8 valides (un octet 0xE9 isolé, latin-1) : écart
+# explicite « citation non UTF-8 », plus d'erreur R dans ecart_fragment()
+# (utf8ToInt() rend NA). Sous LC_ALL=C seulement : sous une locale UTF-8, le
+# script s'arrête plus tôt (nchar() du relevé des expressions « mot pour
+# mot »), hors du contrôle du fragment.
+f_non_utf8 <- paste0(substr(frag_602, 1L, 20L), rawToChar(as.raw(0xe9)), substr(frag_602, 21L, 40L))
+# Ligne écrite à la main : sous une locale UTF-8, strwrap() (latex_citation())
+# réécrit l'octet invalide en « <e9> », texte valide.
+lignes_non_utf8 <- fiche_temoin(phrase = bloc_fragment("positionnement_brass", paste0("«~", f_non_utf8, "~»")))
+verifier("concordance #609 : fragment aux octets non UTF-8 valides sous LC_ALL=C -> échec « citation non UTF-8 », sans erreur R",
+         { d <- latex_temoin(lignes_non_utf8); on.exit(unlink(d, recursive = TRUE))
+           echoue_paires(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                                          env = "LC_ALL=C"),
+                         list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
+                                        which(lignes_non_utf8 == marqueur_fragment("MENTIONS_RAPPORT", "positionnement_brass"))),
+                                "citation non UTF-8 : le fragment n'est pas un texte UTF-8 valide"))) })
+# Octet 0xC3 isolé (début d'un « é » UTF-8 tronqué) : ses octets figurent dans la
+# valeur de la constante, l'inclusion par octets le jugerait conforme ; le test
+# de validité UTF-8 précède donc l'inclusion.
+lignes_non_utf8_c3 <- fiche_temoin(phrase = bloc_fragment("positionnement_brass", paste0("«~", rawToChar(as.raw(0xc3)), "~»")))
+verifier("concordance #609 : fragment réduit à l'octet 0xC3 (présent dans la constante) sous LC_ALL=C -> échec « citation non UTF-8 », pas de faux succès",
+         { d <- latex_temoin(lignes_non_utf8_c3); on.exit(unlink(d, recursive = TRUE))
+           echoue_paires(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                                          env = "LC_ALL=C"),
+                         list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
+                                        which(lignes_non_utf8_c3 == marqueur_fragment("MENTIONS_RAPPORT", "positionnement_brass"))),
+                                "citation non UTF-8 : le fragment n'est pas un texte UTF-8 valide"))) })
 # Le fragment sans la forme `(fragment)` reste jugé à l'égalité (aucune inclusion
 # silencieuse) ; les variantes du marqueur sont illisibles.
 lignes_egalite <- fiche_temoin(phrase = c("", marqueur("MENTIONS_RAPPORT", "positionnement_brass"), latex_citation(frag_602)))

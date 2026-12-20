@@ -857,6 +857,10 @@ citation_apres <- function(f, j) {
 # le raccourcissant) et la première position qui en sort.
 ecart_fragment <- function(doc, attendu, ligne) {
   if (!nzchar(doc)) return(sprintf("fragment vide (citation ligne %d) : le texte vide est inclus dans toute valeur", ligne))
+  # Citation aux octets non UTF-8 valides : écart explicite, jugé avant
+  # l'inclusion (un octet isolé, tel 0xC3, figure dans la constante et serait
+  # jugé conforme) et plutôt qu'une erreur R dans utf8ToInt() ou voisinage().
+  if (!validUTF8(doc)) return(sprintf("citation non UTF-8 : le fragment n'est pas un texte UTF-8 valide (citation ligne %d)", ligne))
   if (grepl(doc, attendu, fixed = TRUE, useBytes = TRUE)) return(TRUE)
   cp <- utf8ToInt(doc)
   inclus <- vapply(seq_along(cp), function(k)
