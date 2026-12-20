@@ -54,8 +54,10 @@
 #  niveau_admis(), denombrement_entier(), avertissements_vides(), avertir(),
 #  texte_moteur(), hausse_relative(), seuil_decrement(),
 #  decrement_sous_seuil()), `donnees` (citer(), liste_guillemets(),
-#  refuser_table_avec_axe(), SEXES_TABLE) et `exposition` (CONVENTIONS_VALIDATION,
-#  controler_plage_ages(), grille_plage()) (ADR 0007, point 2.1). Les arêtes
+#  refuser_table_avec_axe(), SEXES_TABLE), `exposition` (CONVENTIONS_VALIDATION,
+#  controler_plage_ages(), grille_plage()) et `brut` (jeux_par_etat_de(),
+#  selon_etat_de(), mention_independance(), etat_de_mention_admis(),
+#  mot_transition()) (ADR 0007, point 2.1). Les arêtes
 #  vers donnees::table_reference éventuellement relevées par graphe_modules.R
 #  sont des homonymies de l'argument `table_reference` (clé de la table).
 # -----------------------------------------------------------------------------
