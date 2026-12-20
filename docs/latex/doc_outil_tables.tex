@@ -21513,7 +21513,16 @@ direction n'était pas décelée (constat d'\code{audit})~; le critère à
 un côté, approximation au second ordre de $\lambda^2_J$ rapporté au
 seuil, dépasse~1 (1,04) sur l'un des 40~tirages à $\pm 2$~ulp de
 l'exposition du jeu~649, sans défaut du point rendu (constat de mesure
-«~robustesse du recoupement externe~» ci-dessous). Le pouvoir du
+«~robustesse du recoupement externe~» ci-dessous)~: l'écart vient de la
+résolution numérique de la différence des log-vraisemblances, non du
+point rendu, la norme~$J$ y égalant $\lambda^2_J(\hat\beta)$ à
+$2 \cdot 10^{-7}$~seuil près ($|\text{norme } J - \lambda^2_J(\hat\beta)|
+\le 2{,}1 \cdot 10^{-7}$~seuil sur les 40~tirages), quand l'arrondi
+de la log-vraisemblance, $2\varepsilon|\ell|$ avec $\varepsilon$ =
+\code{.Machine\$double.eps}, vaut environ 0,15~seuil au jeu~649
+nominal ($\ell \approx 1{,}098 \cdot 10^{7}$ en valeur absolue, seuil
+$3{,}23 \cdot 10^{-8}$~; mesures d'\code{actuary-}\allowbreak\code{approfondi},
+\emph{constat de mesure}). Le pouvoir du
 recoupement est éprouvé par deux témoins~:
 les quatre fins forcées au coin anti-corrélé $\hat\beta + (0{,}99~;
 -0{,}99)\, \sqrt{\text{seuil}\, (J^{-1})_{ii}}$, que l'ancien critère
