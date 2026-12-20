@@ -993,6 +993,18 @@ verifier("E rapport figé (G5) : titre titre_positionnement_brass, mentions posi
        absentes = if (!any(a)) TRUE else paste(absent[a], collapse = " "),
        titre_smr = if (!grepl("positionnement par SMR sur une table", h, fixed = TRUE)) TRUE else "titre smr")
 })
+verifier("E rapport figé (#602) : la mention positionnement_brass nomme le second passage (Newton-Raphson sur l'information observée, depuis le même départ, colonne algorithme de etapes/positionnement/resultat/ajustement) et le rapport figé la porte ; témoin : la mention positionnement_glm_reference (lien canonique, aucun second passage) ne le nomme pas", {
+  h <- rawToChar(ecrire_rapport(X)); Encoding(h) <- "UTF-8"
+  m <- tablexp:::MENTIONS_RAPPORT
+  b <- m[["positionnement_brass"]]
+  g <- m[["positionnement_glm_reference"]]
+  frag <- paste("puis, s'il échoue, par un second passage depuis le même départ, l'algorithme de Newton-Raphson",
+                "sur l'information observée (passage retenu : etapes/positionnement/resultat/ajustement,",
+                "colonne algorithme)")
+  tous(brass = if (grepl(frag, b, fixed = TRUE)) TRUE else "fragment absent de positionnement_brass",
+       rapport = if (grepl(tablexp:::echapper_html(frag), h, fixed = TRUE)) TRUE else "fragment absent du rapport",
+       temoin = if (!grepl("Newton-Raphson|second passage", g)) TRUE else "glm_reference nomme le second passage")
+})
 verifier("E reproductibilité et rejeu : deux constructions identical() hors execution ; rejouer_fiche() sur la fiche écrite puis relue (TD 88-90 relue par son nom dans le package) rend la même construction hors execution, huit premières lignes du bilan conformes", {
   x2 <- construire_table(JEU, ROLES, PLAN, tables_reference = list(td = TD))
   r <- rejouer_fiche(JEU, lire_fiche(ecrire_fiche(X$fiche)))

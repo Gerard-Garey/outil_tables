@@ -205,9 +205,14 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    validation_positionnee_glm_reference ajoutées, soit 172 entrées ; les
 #    167 autres inchangées, MD5 sans les ajouts
 #    9f30488b558d748d373acb88c4cd33d6) : 1f879edecf9f5f1bd45c6a8b52cac98e
-#    (textes repris après l'avis d'actuary-approfondi, C3 à C6).
+#    (textes repris après l'avis d'actuary-approfondi, C3 à C6) ;
+#  - reporté à #602 (positionnement_brass nomme le second passage de
+#    Newton-Raphson sur l'information observée ; les 171 autres entrées
+#    inchangées, MD5 de l'état antérieur reconstitué par substitution du
+#    fragment : 1f879edecf9f5f1bd45c6a8b52cac98e) :
+#    c78e48f1a02f706aadb0b38d0c1a3db7.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "1f879edecf9f5f1bd45c6a8b52cac98e"
+MD5_MENTIONS_RAPPORT <- "c78e48f1a02f706aadb0b38d0c1a3db7"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :
