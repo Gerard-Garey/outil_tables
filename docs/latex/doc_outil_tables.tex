@@ -19807,7 +19807,8 @@ passent les premières.
     attribution d'auteur (décision M200~: la note attribue le SMR à une
     source qui n'est pas lue).
   \item \textbf{Références}~: note de travail II1291-12 v1.7, §~3.1,
-    p.~3/13 (ci-dessous), \emph{référence de place} (décision M80)~; son
+    p.~3/13, et §~1, p.~1/13, pour la forme (ci-dessous), \emph{référence
+    de place} (décision M80)~; son
     identité est rangée dans
     \code{etapes\$positionnement\$parametres\$}\allowbreak\code{reference\_methode}
     (constante \code{REFERENCE\_METHODE\_POSITIONNEMENT}), non dans la
@@ -19817,8 +19818,8 @@ passent les premières.
 {\sloppy\refl{Institut des actuaires, \emph{Méthodes de positionnement~:
 aspects méthodologiques}, note de travail II1291-12 v1.7, fichier
 \code{II1291-12\_v1.7.pdf} de la page du groupe de travail mortalité de
-l'ISFA (jeu retenu par la décision M191), §~2.2, p.~2/13, §~2.3 et
-§~3.1, p.~3/13, et p.~4/13~; \url{https://www.ressources-actuarielles.net/gtmortalite},
+l'ISFA (jeu retenu par la décision M191), §~1, p.~1/13, §~2.2,
+p.~2/13, §~2.3 et §~3.1, p.~3/13, et p.~4/13~; \url{https://www.ressources-actuarielles.net/gtmortalite},
 consulté le 07/11/2026~; SHA-256
 \code{93537ddb13bf3c989f186b3d7676976e}\allowbreak\code{8759d5b6ca106910c8ab66cd0e4e6dce}
 (\code{docs/recherche/}\allowbreak\code{2026-11-05-sources-v1.md}, §~2.1~;
@@ -19828,7 +19829,9 @@ auteurs non relevés dans ce fichier). Passages lus sur l'image par
 des pages de la pièce versée \code{docs/sources/}\allowbreak\code{II1291-12\_v1.7.pdf}
 (même SHA-256) par la rédaction de ce document~: §~3.1, p.~3/13
 (issue~\#592), puis §~2.2, p.~2/13, §~2.3 et §~3.1, p.~3/13, et
-p.~4/13, le 18/12/2026 (issue~\#598).}\par}
+p.~4/13, le 18/12/2026 (issue~\#598), puis §~1, p.~1/13 (deuxième page
+du fichier, la couverture n'étant pas foliotée), et §~3.1, p.~3/13, et
+p.~4/13, le 20/12/2026 (issue~\#601).}\par}
 
 \medskip
 \textbf{Écart à la note II1291-12} (décisions M288, M80 et M192). La note
@@ -19844,7 +19847,20 @@ appelant $D/E$ un estimateur de la probabilité $q$, §~2.2, p.~2/13) et
 les appuis de la première sont donnés au paragraphe «~Écart à la note
 II1291-12, méthode~2~» ci-dessous. L'outil
 multiplie la \emph{force} et prend les attendus sur l'exposition
-centrale, comme l'étape \code{validation}. Deux conséquences, exactes~:
+centrale, comme l'étape \code{validation}. Sur la forme, la note ne
+dit pas la même chose en deux endroits~: son introduction (§~1, p.~1/13)
+présente la méthode~1 comme «~l'application d'un simple coefficient de
+réduction / majoration, appliqué de manière multiplicative aux forces de
+mortalité de la référence validée dans la note II1291-11 v1.4~», et son
+§~3.1 (p.~3/13) comme celle d'un coefficient «~appliqué de manière
+multiplicative aux probabilités conditionnelles de décès de la
+référence~», dont il tire la formule ci-dessus. Le §~1 appuie donc la
+forme retenue par l'outil (facteur sur la force) et l'écart~(ii)
+ci-dessous, qui est un écart au §~3.1, non au §~1. Il ne donne pas la
+formule du SMR («~En pratique ce coefficient est égal au SMR pour la
+population considérée~», même page)~: l'écart~(i), qui porte sur les
+attendus, reste un écart au §~3.1 que le §~1 ne tranche pas. Deux
+conséquences, exactes~:
 (i)~pour $0 < \tilde q < 1$, $\tilde\mu = -\ln(1 - \tilde q) > \tilde q$,
 si bien que $\sum E^c \tilde q < \sum E^c \tilde\mu$ dès qu'une cellule
 retenue a $\tilde q > 0$~: à décès égaux, le SMR de la note dépasse
@@ -19867,7 +19883,17 @@ $q$ ou sur la force), ne dépend pas de la lecture. La note avertit
 elle-même que, si la mortalité de l'organisme s'éloigne trop de la
 référence, «~les probabilités de décès aux âges élevés n'auront pas de
 sens~» (p.~4/13), et que la table construite «~ne sera valide que sur la
-plage d'âges retenue~» (p.~3/13)~: d'où la table limitée à la plage. Le
+plage d'âges retenue~» (p.~3/13). Elle ne limite pas pour autant sa
+table à cette plage~: elle produit $\tilde q_x(t)$ «~pour $x \in
+[30,130]$ et $t \in [2012,2060]$~» (§~3.1, p.~3/13), alors que «~pour
+notre application, nous avons retenu la plage d'âges $30 - 95$~» pour
+le calcul du SMR (même page), puis conserve les $\tilde q_x(t)$ «~pour
+les âges inférieurs à 85 ans~» et les remplace au-delà par la procédure
+de Denuit-Goderniaux (p.~4/13). Limiter la table positionnée à la plage
+déclarée est donc un \emph{choix de l'outil}, non une règle de la note,
+appuyé par ses deux mises en garde~; comme sous la méthode~2,
+l'extrapolation aux âges élevés relève de la fermeture, étape distincte
+et déclarée. Le
 rapport figé restitue cet écart (mention \code{positionnement\_ecart\_note},
 section~\ref{sec:rapport-fige}).
 
