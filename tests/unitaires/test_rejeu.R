@@ -210,9 +210,15 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    Newton-Raphson sur l'information observée ; les 171 autres entrées
 #    inchangées, MD5 de l'état antérieur reconstitué par substitution du
 #    fragment : 1f879edecf9f5f1bd45c6a8b52cac98e) :
-#    c78e48f1a02f706aadb0b38d0c1a3db7.
+#    c78e48f1a02f706aadb0b38d0c1a3db7 ;
+#  - reporté à #610 (positionnement_ecart_note reprise après la relecture de
+#    la note II1291-12 par regulatory : écart sur la grandeur multipliée et sur
+#    les attendus, citations mot pour mot, option « transpose » sous le
+#    contrat, M1134 ; les 171 autres entrées inchangées, MD5 sans cette
+#    entrée 36e7d853275a5dd34f55d5c01c59e5ec) :
+#    004b0d8bab2ac46c65a7ab83bd421ac8.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "c78e48f1a02f706aadb0b38d0c1a3db7"
+MD5_MENTIONS_RAPPORT <- "004b0d8bab2ac46c65a7ab83bd421ac8"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :
