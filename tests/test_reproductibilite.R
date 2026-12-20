@@ -668,7 +668,94 @@ CHEMINS_199 <- list(
 # l'étape (R) de B67 sur la CI (exécution 50605894810, sur 591270c) ;
 # transition_603(), transition_604(), CHEMIN_HYPOTHESE_603, SUBST_603,
 # CHEMIN_ORIGINE_604 et SUBST_604 retirées.
-TRANSITIONS_EN_COURS <- list()
+# Transition #607 (B68, étape (1) ; règle d'arrêt complète du socle, textes
+# acceptés par le mainteneur, M1132 : origine de EPSILON_DEVIANCE_POSITIONNEMENT
+# et variable solveur des statuts sous brass et glm_reference) sur R28 et R29 :
+# textes seuls, aucune valeur numérique. Deux chemins par plan :
+# etapes/positionnement/parametres/constantes/origine (premier élément, égal au
+# texte avant) et etapes/positionnement/parametres/statuts/statut (les deux
+# éléments qui portent le texte avant du solveur, une occurrence chacun :
+# éléments 1 et 16 de R28, 1 et 24 de R29, dont les positions sont lues dans
+# la référence). Contrôle de forme : un élément égal au texte avant de l'origine,
+# deux éléments qui contiennent le texte avant du solveur, sinon arrêt. Close
+# par la régénération (R) de B68, avec transition_607() et les constantes
+# *_607.
+CHEMIN_ORIGINE_607 <- "etapes/positionnement/parametres/constantes/origine"
+CHEMIN_STATUT_607 <- "etapes/positionnement/parametres/statuts/statut"
+AVANT_ORIGINE_607 <- "non tir\u00e9e de la source (forme du crit\u00e8re d'arr\u00eat de glm.control, stats)"
+APRES_ORIGINE_607 <- paste(
+  "non tir\u00e9e de la source ; seuil de la r\u00e8gle d'arr\u00eat du socle (brass, glm_reference), qui",
+  "exige \u00e0 la fois : (1) |dev_(k+1) - dev_k| / (|dev_(k+1)| + 0,1) < EPSILON_DEVIANCE_POSITIONNEMENT",
+  "(forme du crit\u00e8re d'arr\u00eat de glm.control, stats) ; (2) d\u00e9cr\u00e9ment de Newton d' H d, d",
+  "pas complet depuis l'it\u00e9r\u00e9 k, fini et au plus seuil_decrement() =",
+  "EPSILON_DEVIANCE_POSITIONNEMENT (|dev_k| + 0,1) + .Machine$double.eps somme D (H matrice qui a",
+  "donn\u00e9 le pas : information de Fisher I sous l'algorithme de Fisher, information observ\u00e9e J au",
+  "second passage, o\u00f9 seul un pas de Newton-Raphson peut arr\u00eater) ; (3) convergence",
+  "confirm\u00e9e au point rendu beta^ : lambda^2 = U' H^-1 U (U score) fini et au plus seuil_decrement()",
+  "de dev(beta^), H = J sous brass, H = I (\u00e9gale \u00e0 J) sous glm_reference ; \u00e0",
+  "l'\u00e9puisement des demi-pas, arr\u00eat au dernier it\u00e9r\u00e9 sous (2) puis (3) (convergence",
+  "num\u00e9rique) ; un pas dont la d\u00e9viance n'est pas finie ou dont la hausse relative est au moins",
+  "EPSILON_DEVIANCE_POSITIONNEMENT est divis\u00e9 par deux")
+AVANT_SOLVEUR_607_BRASS <- paste(
+  "algorithme de Fisher (scores) \u00e0 demi-pas, puis, s'il \u00e9choue, second passage depuis le",
+  "m\u00eame d\u00e9part par l'algorithme de Newton-Raphson sur l'information observ\u00e9e (repli sur le",
+  "pas de Fisher l\u00e0 o\u00f9 le pas de Newton-Raphson n'est pas d\u00e9fini : information observ\u00e9e",
+  "non finie ou non d\u00e9finie positive, ou pas non fini ; colonne algorithme de ajustement), arr\u00eat",
+  "et plafonds dans etapes/positionnement/parametres/constantes, approximation num\u00e9rique")
+APRES_SOLVEUR_607_BRASS <- paste(
+  "algorithme de Fisher (scores) \u00e0 demi-pas, puis, s'il \u00e9choue, second passage depuis le",
+  "m\u00eame d\u00e9part par l'algorithme de Newton-Raphson sur l'information observ\u00e9e (repli sur le",
+  "pas de Fisher l\u00e0 o\u00f9 le pas de Newton-Raphson n'est pas d\u00e9fini : information observ\u00e9e",
+  "non finie ou non d\u00e9finie positive, ou pas non fini ; colonne algorithme de ajustement) ; arr\u00eat",
+  "apr\u00e8s une it\u00e9ration si (1) |dev_(k+1) - dev_k| / (|dev_(k+1)| + 0,1) <",
+  "EPSILON_DEVIANCE_POSITIONNEMENT (forme du crit\u00e8re d'arr\u00eat de glm.control) et (2) le",
+  "d\u00e9cr\u00e9ment de Newton d' H d du pas complet d depuis l'it\u00e9r\u00e9 pr\u00e9c\u00e9dent est",
+  "fini et au plus seuil_decrement() (H = I, information de Fisher, sous l'algorithme de Fisher ; H = J,",
+  "information observ\u00e9e, au second passage, o\u00f9 seul un pas de Newton-Raphson peut arr\u00eater) ;",
+  "\u00e0 l'\u00e9puisement des demi-pas, arr\u00eat au dernier it\u00e9r\u00e9 si (2) est rempli",
+  "(convergence num\u00e9rique) ; toute convergence n'est retenue que si elle est confirm\u00e9e au point",
+  "rendu : lambda^2 = U' J^-1 U (U score, J information observ\u00e9e en ce point) fini et au plus",
+  "seuil_decrement(), pr\u00e9diction locale du second ordre de la baisse de d\u00e9viance restante, non",
+  "une borne ; sinon l'algorithme poursuit sous les m\u00eames plafonds (arr\u00eat candidat) ou le passage",
+  "\u00e9choue, motif demi_pas (convergence num\u00e9rique) ; seuils et plafonds dans",
+  "etapes/positionnement/parametres/constantes, approximation num\u00e9rique")
+AVANT_SOLVEUR_607_GLM <- paste(
+  "algorithme de Fisher (scores) \u00e0 demi-pas, arr\u00eat et plafonds dans",
+  "etapes/positionnement/parametres/constantes, approximation num\u00e9rique")
+APRES_SOLVEUR_607_GLM <- paste(
+  "algorithme de Fisher (scores) \u00e0 demi-pas ; arr\u00eat apr\u00e8s une it\u00e9ration si (1)",
+  "|dev_(k+1) - dev_k| / (|dev_(k+1)| + 0,1) < EPSILON_DEVIANCE_POSITIONNEMENT (forme du crit\u00e8re",
+  "d'arr\u00eat de glm.control) et (2) le d\u00e9cr\u00e9ment de Newton d' I d du pas complet d depuis",
+  "l'it\u00e9r\u00e9 pr\u00e9c\u00e9dent (I information de Fisher, \u00e9gale \u00e0 l'information",
+  "observ\u00e9e J sous le lien log, canonique) est fini et au plus seuil_decrement() ; \u00e0",
+  "l'\u00e9puisement des demi-pas, arr\u00eat au dernier it\u00e9r\u00e9 si (2) est rempli (convergence",
+  "num\u00e9rique) ; toute convergence n'est retenue que si elle est confirm\u00e9e au point rendu :",
+  "lambda^2 = U' I^-1 U (U score, I en ce point) fini et au plus seuil_decrement(), pr\u00e9diction locale",
+  "du second ordre de la baisse de d\u00e9viance restante, non une borne ; sinon l'algorithme poursuit sous",
+  "les m\u00eames plafonds (arr\u00eat candidat) ou \u00e9choue, motif demi_pas (convergence",
+  "num\u00e9rique) ; seuils et plafonds dans etapes/positionnement/parametres/constantes, approximation",
+  "num\u00e9rique")
+SOLVEUR_607 <- list(
+  R28 = list(avant = AVANT_SOLVEUR_607_BRASS, apres = APRES_SOLVEUR_607_BRASS),
+  R29 = list(avant = AVANT_SOLVEUR_607_GLM, apres = APRES_SOLVEUR_607_GLM))
+transition_607 <- function(id) {
+  v <- lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv")))$valeurs
+  o <- v[[CHEMIN_ORIGINE_607]]
+  k_o <- which(o == AVANT_ORIGINE_607)
+  s <- v[[CHEMIN_STATUT_607]]
+  sv <- SOLVEUR_607[[id]]
+  k_s <- which(grepl(sv$avant, s, fixed = TRUE))
+  if (length(k_o) != 1L || length(k_s) != 2L ||
+      any(lengths(regmatches(s[k_s], gregexpr(sv$avant, s[k_s], fixed = TRUE))) != 1L))
+    stop(sprintf("transition_607(%s) : forme de la r\u00e9f\u00e9rence inattendue", id))
+  list(issue = "#607", plans = id,
+       changements = list(
+         list(chemin = CHEMIN_ORIGINE_607, nature = "valeur de chaîne", valeurs = APRES_ORIGINE_607, positions = k_o),
+         list(chemin = CHEMIN_STATUT_607, nature = "valeur de chaîne",
+              valeurs = vapply(s[k_s], function(x) sub(sv$avant, sv$apres, x, fixed = TRUE), "", USE.NAMES = FALSE),
+              positions = k_s)))
+}
+TRANSITIONS_EN_COURS <- lapply(c("R28", "R29"), transition_607)
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
