@@ -45,7 +45,8 @@
 #  M1049) : min sur (alpha, beta) de somme_x |E_x (q^_x - expit(alpha +
 #  beta logit q~_x))|. La note définit q^_x = D_x / E_x (estimateur de
 #  Hoem, § 2.2, p. 2/13) et E_x = somme des temps d'observation tau_i
-#  (§ 2.3, p. 3/13), soit l'exposition centrale E^c. Deux variantes :
+#  (§ 2.3, p. 3/13), que l'outil lit comme l'exposition centrale E^c
+#  (lecture, M1136). Deux variantes :
 #    - littérale : q^_x = D_x / E^c_x, critère de la note ;
 #    - favorable : q^_x = 1 - exp(-D_x / E^c_x), même modèle mais q^ cohérent
 #      avec la force constante du moteur (non tirée de la note).

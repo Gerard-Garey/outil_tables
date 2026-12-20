@@ -171,7 +171,10 @@ MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_refere
 #    93fee151b9a2de41a66436d3475693e4 ; MD5 des 96 autres entrées (97 avant,
 #    bbfdde3cf7e66f6fdd7b9dd065c63315, avec l'ancienne
 #    positionnement_ecart_note) : 6aeb66862d090b0f23639a3295ddc2c5, mesuré
-#    identique avant et après #610.
+#    identique avant et après #610 ; reprise de #610 (décision du mainteneur
+#    du 20/12/2026 : « , soit l'exposition centrale E^c » devient « , que
+#    l'outil lit comme l'exposition centrale E^c ») : MD5 avant
+#    ebcdb03800b5ad4a43d7b51735f595ff, après 096ed7bb24414d5f13df0243c23c7a51.
 MODIFIEES_APRES_479 <- c("lecture_5", "positionnement_ecart_note")
 verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des entrées d'avant hors MODIFIEES_APRES_479 (96 ; lecture_5 et positionnement_ecart_note, épinglées à part), des noms des 98 et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
   k <- names(MT) != "titre_homogeneite" & !(names(MT) %in% c(MENTIONS_450, MENTIONS_588_VOCABULAIRE))
@@ -180,7 +183,7 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     jeu = is.list(J) && identical(names(J), tablexp:::ETATS_DE_MENTION),
     entrees = identical(empreinte(unname(MT[k2])), "6aeb66862d090b0f23639a3295ddc2c5") &&
       identical(empreinte(unname(MT[["lecture_5"]])), "2eca5ee08326ec574c9ef1b7683801f4") &&
-      identical(empreinte(unname(MT[["positionnement_ecart_note"]])), "ebcdb03800b5ad4a43d7b51735f595ff"),
+      identical(empreinte(unname(MT[["positionnement_ecart_note"]])), "096ed7bb24414d5f13df0243c23c7a51"),
     noms = identical(empreinte(names(MT)[k]), "fc30b4c8449dc2d58392a263979866bd"),
     titre = identical(empreinte(unname(MT[["titre_homogeneite"]])), "046fe3f0b4971022e28e77c88cc93ea0") &&
       identical(unname(MT[["titre_homogeneite"]]), TITRE_SECTION) && identical(empreinte(TITRE_SECTION), "046fe3f0b4971022e28e77c88cc93ea0"),
