@@ -20288,9 +20288,20 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     pas suivant serait le même, le passage échoue, motif \code{demi\_pas},
     et, sous le lien de Brass, l'échec de l'algorithme de Fisher ouvre le
     second passage. Les colonnes \code{iterations} et \code{demi\_pas}
-    comptent les itérations de poursuite~; la confirmation n'est pas
-    nommée dans le texte du solveur des statuts restitués (décision
-    M1115). \emph{Raison}~: $\lambda^2$ est le décrément de Newton au point
+    comptent les itérations de poursuite. Depuis l'issue~\#607
+    (décisions M1124, qui rouvre pour le positionnement la décision
+    M1115, et M1132), la règle d'arrêt est restituée en entier, critère
+    relatif de déviance, décrément de Newton du pas complet au plus
+    \code{seuil\_decrement()} (\emph{Arrêt}, ci-dessus) et confirmation au
+    point rendu, dans le texte du solveur des statuts restitués (lignes
+    \code{coefficients}/\code{estimation} et
+    \code{table\_positionnee}/\code{qx}, $\lambda^2 = U^{\top} J^{-1} U$
+    sous \code{brass}, $U^{\top} I^{-1} U$ sous \code{glm\_reference}) et
+    dans l'origine restituée du seuil d'arrêt
+    (\code{CONSTANTES\_POSITIONNEMENT})~; auparavant, ces textes ne
+    nommaient ni le décrément ni la confirmation (mention historique~;
+    R28 et R29, chaînes seules, régénérées au commit \code{c02f633},
+    aucune valeur ne changeant). \emph{Raison}~: $\lambda^2$ est le décrément de Newton au point
     rendu. Le modèle quadratique de la log-vraisemblance en $\hat\beta$,
     $\ell(\hat\beta + d) \approx \ell(\hat\beta) + U^{\top} d - \frac12
     d^{\top} J d$, est maximal en $d = J^{-1} U$, où il prédit un gain de
@@ -20466,7 +20477,8 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     $(\alpha_s, \beta_s)$, maximum de vraisemblance, existence et unicité
     exactes sous les conditions de rang contrôlées, solveur (algorithme de
     Fisher, puis, s'il échoue, second passage de Newton-Raphson sur
-    l'information observée, avec son repli) en
+    l'information observée, avec son repli~; règle d'arrêt complète,
+    confirmation au point rendu comprise, issue~\#607) en
     approximation numérique, leur erreur d'estimation étant décrite par
     l'erreur type~; erreurs types et covariance, résultat asymptotique
     (attendus $\to \infty$), inverse de l'information attendue quel que
@@ -20871,7 +20883,9 @@ constante sur l'année d'âge.
     dans \code{etapes\$positionnement\$parametres\$statuts}, une ligne par
     grandeur restituée, qui fait foi)~: estimations de $(\beta_0, \beta_1,
     \beta_2)$, maximum de vraisemblance, existence et unicité exactes sous
-    les conditions de rang contrôlées, solveur en approximation numérique,
+    les conditions de rang contrôlées, solveur (algorithme de Fisher à
+    demi-pas~; règle d'arrêt complète, confirmation au point rendu
+    comprise, issue~\#607) en approximation numérique,
     leur erreur d'estimation étant décrite par l'erreur type et leur
     colinéarité par \code{resultat\$colinearite}~; erreurs types et
     covariance, résultat asymptotique (attendus $\to \infty$), inverse de
@@ -22034,7 +22048,7 @@ liront le relevé une fois versé (règle de la décision M682~(iii)).\par}
 \catalogue{fonctions-positionnement}{ITERATIONS\_MAX\_POSITIONNEMENT} & constante & --- & 100~: plafond d'itérations de chaque passage du socle, algorithme de Fisher et second passage (motif \code{plafond}) \\
 \catalogue{fonctions-positionnement}{DEMI\_PAS\_MAX\_POSITIONNEMENT} & constante & --- & 30~: divisions du pas par deux au plus par itération, comme le lissage \code{wh\_poisson} \\
 \catalogue{fonctions-positionnement}{TOLERANCE\_RANG\_POSITIONNEMENT} & constante & --- & $10^{-7}$~: tolérance de rang de \code{qr()} (sa valeur par défaut) dans le pas du socle et dans le rang en deux temps, où elle fixe aussi le seuil relatif d'une colonne centrée nulle~; seul critère d'identifiabilité et d'existence \\
-\catalogue{fonctions-positionnement}{CONSTANTES\_POSITIONNEMENT} & constante & --- & \code{data.frame} (\code{constante}, \code{valeur}, \code{origine}) des quatre constantes précédentes, origine «~non tirée de la source~»~; restitué, marqué UTF-8, dans \code{parametres\$constantes} sous \code{brass} et \code{glm\_reference}~; l'origine restituée de la première, le seuil d'arrêt, «~non tirée de la source (forme du critère d'arrêt de glm.control, stats)~», ne nomme que la première condition d'arrêt, non le contrôle du décrément de Newton du pas complet (issues~\#588 et~\#603), décrit à la section~\ref{sec:positionnement-etape} («~Méthode~2~», \emph{Arrêt})~; complément de la chaîne renvoyé à l'issue~\#607 (décision du mainteneur du 19/12/2026) \\
+\catalogue{fonctions-positionnement}{CONSTANTES\_POSITIONNEMENT} & constante & --- & \code{data.frame} (\code{constante}, \code{valeur}, \code{origine}) des quatre constantes précédentes, origine «~non tirée de la source~»~; restitué, marqué UTF-8, dans \code{parametres\$constantes} sous \code{brass} et \code{glm\_reference}~; l'origine restituée de la première, le seuil d'arrêt, énonce, outre «~non tirée de la source~», la règle d'arrêt complète du socle~: (1) critère relatif de déviance (forme du critère d'arrêt de \code{glm.control()}, \code{stats}), (2) décrément de Newton $d^{\top} H d$ du pas complet fini et au plus \code{seuil\_decrement()} ($H = I$ sous l'algorithme de Fisher, $J$ au second passage), (3) confirmation au point rendu, $\lambda^2 = U^{\top} H^{-1} U$ fini et au plus ce seuil ($H = J$ sous \code{brass}, $I$ sous \code{glm\_reference}), arrêt sous (2) puis (3) à l'épuisement des demi-pas, et la règle des demi-pas (section~\ref{sec:positionnement-etape}, «~Méthode~2~», \emph{Arrêt} et \emph{Confirmation au point rendu}~; issue~\#607, décision M1132~; avant elle, l'origine ne nommait que la condition~(1)) \\
 \catalogue{fonctions-positionnement}{LIENS\_POSITIONNEMENT} & constante & --- & adaptateurs de lien du socle (\code{inverse}~: force $\mu$ de $\eta$~; \code{derivee}~: $\mathrm{d}\mu/\mathrm{d}\eta$~; \code{derivee\_seconde}~: $\mathrm{d}^2\mu/\mathrm{d}\eta^2$~; \code{probabilite}~: $q = 1 - e^{-\mu}$ sous une forme exacte propre au lien~; \code{canonique}~: lien canonique de la loi de Poisson, sans second passage, ou non~; issue~\#597)~; élément \code{brass}, non canonique~: $\mu = \max(\eta, 0) + \ln(1 + e^{-|\eta|})$, dérivée $\operatorname{expit}\eta$, calculée $e^{\eta}$ sous $\eta < -709$, dérivée seconde $\operatorname{expit}\eta\, \operatorname{expit}(-\eta)$, probabilité $-\operatorname{expm1}(-\mu)$ calculée sur la force rendue par \code{inverse} (fonction nommée une fois~; égale à $\operatorname{expit}\eta$ en arithmétique exacte, issue~\#593)~; élément \code{glm\_reference} de la méthode~3 (issue~\#589), canonique~: $\mu = e^{\eta}$, dérivées première et seconde $e^{\eta}$, probabilité $1 - e^{-e^{\eta}}$ \\
 \catalogue{fonctions-positionnement}{STATUTS\_ETENDUE\_AGES\_POSITIONNEMENT} & constante & --- & liste de cinq triplets (\code{table}, \code{grandeur}, \code{statut})~: lignes «~descriptif~» des colonnes \code{age\_min\_retenu}, \code{age\_max\_retenu}, \code{ages\_plage}, \code{ages\_sans\_cellule\_retenue} et \code{ages\_extrapoles} de \code{resultat\$etendue\_ages}, communes aux trois méthodes, ajoutées en fin de chacun des trois jeux de statuts (issue~\#592~; section~\ref{sec:positionnement-etape}, «~Étendue des âges retenus~») \\
 \catalogue{fonctions-positionnement}{CLAUSE\_ETENDUE\_QX\_POSITIONNEMENT} & constante & --- & chaîne ajoutée à la fin du statut de \code{table\_positionnee}/\code{qx} sous les trois méthodes~: aux âges hors de l'étendue des âges retenus, sauf aux états \code{taux\_table\_nul} et \code{taux\_table\_egal\_un}, extrapolation de la relation ajustée, statut valable sous la seule hypothèse de forme de la méthode, non vérifiable sur ces âges (issue~\#592) \\
@@ -38127,8 +38141,9 @@ etapes/positionnement/resultat/ajustement, colonne algorithme)~»
 (fragment ajouté par l'issue~\#602~; la colonne \code{algorithme} vaut
 \code{fisher} ou \code{newton\_observee}, section~\ref{sec:positionnement-etape}~;
 la confirmation de convergence au point rendu, issue~\#600, n'y est pas
-nommée, pas plus que dans le texte du solveur des statuts restitués,
-décision M1115), les chemins des constantes et des
+nommée~; elle l'est, avec la règle d'arrêt complète, dans le texte du
+solveur des statuts restitués et dans l'origine du seuil d'arrêt, que
+le rapport reproduit aussi, issue~\#607), les chemins des constantes et des
 itérations, des bornes images des intervalles de Wald ponctuels, sans
 borne exacte, et que rien n'est produit hors de la plage~;
 \code{positionnement\_brass\_forme},
