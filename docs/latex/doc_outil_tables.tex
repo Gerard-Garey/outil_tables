@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{18/12/2026}
+\newcommand{\datedoc}{20/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -18550,13 +18550,40 @@ ne redonnent pas le total des événements est une erreur de programmation.\par}
     depuis l'issue~\#591)~; poursuite sinon (issue~\#249,
     point~2~; ADR 0017, point~9.5)~; au plus
     \code{ITERATIONS\_MAX\_LISSAGE} itérations. Une déviance qui ne
-    décroît plus après des demi-pas n'arrête donc l'algorithme que si le pas
-    complet ne prédit plus de diminution résoluble. La branche «~poursuite
+    décroît plus, après un pas complet comme après des demi-pas, n'arrête
+    donc l'algorithme que si le pas complet ne prédit plus de diminution
+    résoluble. La première condition seule ne garantit pas la proximité de
+    l'optimum~: loin de lui, un pas complet qui le dépasse peut retomber sur
+    une déviance pénalisée voisine de celle de l'itéré, et l'arrêt sur ce
+    seul critère rendait alors un ajustement \code{produite} loin du
+    maximum. Jusqu'à l'issue~\#603, le décrément n'était contrôlé qu'après
+    un pas raccourci~; sur le témoin de l'issue (20~cellules, premier pas
+    complet accepté sans division, hausse relative signée de
+    $\mathrm{dev}_P$ de $+2{,}9 \cdot 10^{-9}$ ou $-6{,}4 \cdot 10^{-9}$
+    selon $\lambda$, décrément $d^{\mathsf T}(W + P)\,d \approx 100{,}2$
+    pour un seuil de $1{,}01 \cdot 10^{-6}$), l'algorithme s'arrêtait après
+    une itération à $\mathrm{dev}_P \approx 100{,}7$, contre $4{,}35$ à
+    l'optimum (\emph{constat de mesure}, section~\ref{sec:statuts}~;
+    section~\ref{sec:lissage-verifications}). La branche «~poursuite
     après un pas raccourci~» n'est exercée par aucun jeu de test~: elle est
     vérifiée par la table de vérité de \code{decrement\_sous\_seuil()} et
     par le contrôle de structure de l'expression d'arrêt, qui ne lit pas
     le nombre de divisions du pas (issue~\#603~;
-    section~\ref{sec:lissage-verifications}). Après convergence, QR à
+    section~\ref{sec:lissage-verifications})~; la poursuite après un pas
+    complet l'est par ce témoin. Sur les références, la règle ne change
+    aucune valeur numérique (régénération de R16 et R17 sur la plateforme
+    de référence, commit \code{e3e0bf0}~: seules changent des chaînes,
+    dont le texte \code{hypothese}, qui énonce désormais la règle
+    pour tout pas)~; à chaque arrêt de la
+    construction de R16, le
+    décrément reste sous son seuil, au nominal comme sous les
+    20~permutations des lignes de la mesure décrite ci-dessous («~Règle
+    des demi-pas~»), le rapport du décrément au seuil valant au plus
+    0,92698, et aucun arrêt ne devient une poursuite (troisième mesure du
+    script, \emph{constat de mesure}, remesuré par \code{docwriter}, R~4.3.3,
+    BLAS et LAPACK 3.12.0, hôte de la session, hors plateforme de
+    référence~; la marge sous le seuil n'est pas garantie hors de ces
+    entrées). Après convergence, QR à
     $\hat\theta$~: $V = (W + P)^{-1}$ par \code{chol2inv()}, leviers $m_x
     V_{xx}$ (0 exactement aux cellules sans exposition), $\nu$ leur somme,
     $\ln\lvert W + P\rvert$ par la diagonale du facteur triangulaire,
@@ -19210,7 +19237,25 @@ règle d'arrêt (issue~\#603~: table de vérité de
 seuil inclus, décrément infini, \code{NaN} ou \code{NA} exclus~; expression
 d'arrêt unique de \code{lisser\_poisson()}, qui ne lit pas le nombre de
 divisions du pas~; seule vérification de la branche «~poursuite après un
-pas raccourci~», qu'aucun jeu n'exerce), la règle des demi-pas et le
+pas raccourci~», qu'aucun jeu n'exerce~; témoin de l'issue, en appel
+direct de \code{lisser\_poisson()}~: 20~cellules d'exposition centrale
+500, $D = (0, 0, 3, 1, 0, 6, 2, 9, 4, 11, 0, 15, 9, 22, 14, 30, 25, 18,
+44, 40)$, $z = 2$, $\lambda = 0{,}01741930440301314$ et
+$0{,}017419304552432416$, deux valeurs où le premier pas complet est
+accepté sans division et remplit la première condition d'arrêt, son
+décrément étant très au-dessus du seuil~: statut \code{produite}, plus
+d'une itération, $\mathrm{dev}_P$ à $10^{-8}$ près en relatif de
+l'optimum de référence, 4,349638106516 et 4,349638131161, obtenu hors du
+package par \code{stats::optim()} (méthode BFGS) puis des pas de Newton
+(remesuré par \code{docwriter}, R~4.3.3, hôte de la session, hors
+plateforme de référence)~; mutation qui dispense le pas complet du
+contrôle du décrément (\code{j == 0L ||} réintroduit dans l'expression
+d'arrêt d'une copie de \code{lisser\_poisson()}, règle d'avant
+l'issue)~: le témoin s'arrête après une itération à $\mathrm{dev}_P >
+100$~; \emph{constat de mesure} sur le même hôte~: 12~itérations sans
+demi-pas sous la règle actuelle, $\mathrm{dev}_P = 4{,}3496381065$ au
+premier $\lambda$, contre une itération et $100{,}7068601804$ avant
+l'issue), la règle des demi-pas et le
 seuil du décrément (test~J, neuf tests~; issue~\#591~;
 section~\ref{sec:lissage-poisson}, «~Règle des demi-pas~»)~: sur une copie
 de \code{lisser\_poisson()} au corps du package dont la déviance pénalisée
@@ -20045,16 +20090,26 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     même forme du seuil depuis l'issue~\#591~;
     section~\ref{sec:lissage-poisson}~; issue~\#249, point~2~; ADR 0017,
     point~9.5~; règle R2a d'\code{actuary-approfondi}, issue~\#588). Une
-    variation qui passe sous le seuil après des demi-pas n'arrête donc
-    l'algorithme que si le pas complet ne prédit plus de diminution
-    résoluble~; le décrément estime l'excès de déviance de l'itéré sur le
+    variation qui passe sous le seuil, après un pas complet comme après des
+    demi-pas, n'arrête donc l'algorithme que si le pas complet ne prédit
+    plus de diminution résoluble~: loin de l'optimum, un pas complet qui le
+    dépasse peut retomber sur une déviance voisine de celle de l'itéré
+    précédent, et, jusqu'à l'issue~\#603, qui étend au pas complet le
+    contrôle réservé auparavant au pas raccourci, la convergence était
+    alors déclarée loin de l'optimum (témoin de l'issue, jeu~S sous le lien
+    de la méthode~3, depuis un départ imposé~: arrêt après une itération à
+    une déviance de 61,31, contre 0,9108 à l'optimum~; \emph{constat de
+    mesure}~; section~\ref{sec:positionnement-verifications}, «~Méthode~3~»,
+    (B)~; que ce cas soit atteint depuis le départ du moteur n'est pas
+    montré)~; le décrément estime l'excès de déviance de l'itéré sur le
     minimum par le modèle quadratique du pas employé (information
     attendue pour un pas de Fisher, égale à l'information observée sous le
     lien $\log$ seulement~; information observée pour un pas du second
     passage, ci-dessous)~; cette lecture ne vaut que localement~: critère
     d'arrêt, \emph{approximation numérique}. Plafond \code{ITERATIONS\_MAX\_POSITIONNEMENT} (100)
-    itérations par passage, chaque passage comptant ses itérations depuis~0, motif \code{plafond}, atteint aussi par une suite de pas
-    raccourcis dont aucun ne passe le contrôle du décrément.
+    itérations par passage, chaque passage comptant ses itérations depuis~0, motif \code{plafond}, atteint aussi par une suite de pas,
+    raccourcis ou, depuis l'issue~\#603, complets, dont aucun ne passe le
+    contrôle du décrément.
     \emph{Épuisement des demi-pas} (règle de l'outil, celle
     du lissage \code{wh\_poisson}, même seuil depuis l'issue~\#591~; avis d'\code{actuary-approfondi}, Q4)~:
     arrêt au dernier itéré, le pas étant refusé, si le décrément de Newton
@@ -21424,7 +21479,30 @@ référence, $\theta = 1{,}3$~: convergence en une itération, coefficients
 $(\ln 1{,}3~; 1~; 0)$), d'un second départ et d'un départ qui exige des
 demi-pas (mêmes estimations), du changement de variables ($\hat\beta = T
 \hat b$, $V = T V^{*} T^{\top}$ recalculés à $10^{-14}$ près en
-relatif)~; recoupement par la fonction \code{stats::glm()} de Poisson à
+relatif)~; témoin de l'arrêt du socle (issue~\#603~;
+section~\ref{sec:positionnement-etape}, «~Méthode~2~», \emph{Arrêt})~:
+jeu~S du test (âges 50 à~59), plan $(1, x')$, $x'$ âge centré et réduit,
+lien de la méthode~3, en appel direct du socle depuis le départ imposé
+$(-5{,}1201529068348464~; 0)$, où le premier pas complet, accepté sans
+division, a une variation relative de déviance sous
+\code{EPSILON\_DEVIANCE\_POSITIONNEMENT} loin de l'optimum~: convergence,
+plus d'une itération, $-\hat\ell$ au plus le minimum rendu par
+\code{stats::optim()} (méthode BFGS) augmenté de la moitié du seuil
+du décrément, et $U^{\top} I^{-1} U$ au plus ce seuil au point rendu
+(\emph{constat de mesure}, R~4.3.3, hôte de la session, hors plateforme
+de référence~: 6~itérations sans demi-pas, déviance $0{,}910778457946$,
+celle de \code{stats::glm()} aux douze décimales écrites, contre une
+itération et une déviance de $61{,}310494163311$ avant l'issue)~; la
+mutation qui dispense le pas complet du contrôle du décrément à ce site
+(\code{j == 0L ||} réintroduit dans l'expression d'arrêt d'une copie du
+socle) n'est plus attrapée par ce témoin depuis la confirmation de la
+convergence au point rendu (issue~\#600)~: l'objet rendu est
+\code{identical()} à celui du code natif, mutant équivalent déclaré comme
+tel, contrôle gardé en défense en profondeur~; elle l'est par le
+contrôle de structure de l'expression d'arrêt du socle (une seule
+expression, sans le nombre de divisions du pas, qui garde la condition
+propre au second passage et lit \code{decrement\_sous\_seuil()} une
+fois)~; recoupement par la fonction \code{stats::glm()} de Poisson à
 décalage $\ln E^c$ (estimations et attendus à $10^{-8}$, erreurs types et
 covariance à $10^{-6}$, déviance et log-vraisemblance à $10^{-10}$ près
 en relatif)~;
@@ -21677,7 +21755,7 @@ liront le relevé une fois versé (règle de la décision M682~(iii)).\par}
 \catalogue{fonctions-positionnement}{ITERATIONS\_MAX\_POSITIONNEMENT} & constante & --- & 100~: plafond d'itérations de chaque passage du socle, algorithme de Fisher et second passage (motif \code{plafond}) \\
 \catalogue{fonctions-positionnement}{DEMI\_PAS\_MAX\_POSITIONNEMENT} & constante & --- & 30~: divisions du pas par deux au plus par itération, comme le lissage \code{wh\_poisson} \\
 \catalogue{fonctions-positionnement}{TOLERANCE\_RANG\_POSITIONNEMENT} & constante & --- & $10^{-7}$~: tolérance de rang de \code{qr()} (sa valeur par défaut) dans le pas du socle et dans le rang en deux temps, où elle fixe aussi le seuil relatif d'une colonne centrée nulle~; seul critère d'identifiabilité et d'existence \\
-\catalogue{fonctions-positionnement}{CONSTANTES\_POSITIONNEMENT} & constante & --- & \code{data.frame} (\code{constante}, \code{valeur}, \code{origine}) des quatre constantes précédentes, origine «~non tirée de la source~»~; restitué, marqué UTF-8, dans \code{parametres\$constantes} sous \code{brass} et \code{glm\_reference} \\
+\catalogue{fonctions-positionnement}{CONSTANTES\_POSITIONNEMENT} & constante & --- & \code{data.frame} (\code{constante}, \code{valeur}, \code{origine}) des quatre constantes précédentes, origine «~non tirée de la source~»~; restitué, marqué UTF-8, dans \code{parametres\$constantes} sous \code{brass} et \code{glm\_reference}~; l'origine restituée de la première, le seuil d'arrêt, «~non tirée de la source (forme du critère d'arrêt de glm.control, stats)~», ne nomme que la première condition d'arrêt, non le contrôle du décrément de Newton du pas complet (issues~\#588 et~\#603), décrit à la section~\ref{sec:positionnement-etape} («~Méthode~2~», \emph{Arrêt})~; complément de la chaîne renvoyé à l'issue~\#607 (décision du mainteneur du 19/12/2026) \\
 \catalogue{fonctions-positionnement}{LIENS\_POSITIONNEMENT} & constante & --- & adaptateurs de lien du socle (\code{inverse}~: force $\mu$ de $\eta$~; \code{derivee}~: $\mathrm{d}\mu/\mathrm{d}\eta$~; \code{derivee\_seconde}~: $\mathrm{d}^2\mu/\mathrm{d}\eta^2$~; \code{probabilite}~: $q = 1 - e^{-\mu}$ sous une forme exacte propre au lien~; \code{canonique}~: lien canonique de la loi de Poisson, sans second passage, ou non~; issue~\#597)~; élément \code{brass}, non canonique~: $\mu = \max(\eta, 0) + \ln(1 + e^{-|\eta|})$, dérivée $\operatorname{expit}\eta$, calculée $e^{\eta}$ sous $\eta < -709$, dérivée seconde $\operatorname{expit}\eta\, \operatorname{expit}(-\eta)$, probabilité $-\operatorname{expm1}(-\mu)$ calculée sur la force rendue par \code{inverse} (fonction nommée une fois~; égale à $\operatorname{expit}\eta$ en arithmétique exacte, issue~\#593)~; élément \code{glm\_reference} de la méthode~3 (issue~\#589), canonique~: $\mu = e^{\eta}$, dérivées première et seconde $e^{\eta}$, probabilité $1 - e^{-e^{\eta}}$ \\
 \catalogue{fonctions-positionnement}{STATUTS\_ETENDUE\_AGES\_POSITIONNEMENT} & constante & --- & liste de cinq triplets (\code{table}, \code{grandeur}, \code{statut})~: lignes «~descriptif~» des colonnes \code{age\_min\_retenu}, \code{age\_max\_retenu}, \code{ages\_plage}, \code{ages\_sans\_cellule\_retenue} et \code{ages\_extrapoles} de \code{resultat\$etendue\_ages}, communes aux trois méthodes, ajoutées en fin de chacun des trois jeux de statuts (issue~\#592~; section~\ref{sec:positionnement-etape}, «~Étendue des âges retenus~») \\
 \catalogue{fonctions-positionnement}{CLAUSE\_ETENDUE\_QX\_POSITIONNEMENT} & constante & --- & chaîne ajoutée à la fin du statut de \code{table\_positionnee}/\code{qx} sous les trois méthodes~: aux âges hors de l'étendue des âges retenus, sauf aux états \code{taux\_table\_nul} et \code{taux\_table\_egal\_un}, extrapolation de la relation ajustée, statut valable sous la seule hypothèse de forme de la méthode, non vérifiable sur ces âges (issue~\#592) \\
