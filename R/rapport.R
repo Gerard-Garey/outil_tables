@@ -2337,10 +2337,19 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "facteur près. Les intervalles de theta et de la table positionnée ne couvrent que l'incertitude sur ce",
     "facteur, non l'écart de forme, que mesure l'étape validation. Aucun verdict ni seuil."),
   positionnement_ecart_note = paste(
-    "Écart à la note de méthode (etapes/positionnement/parametres/reference_methode, référence de place) : la",
-    "note multiplie les", vt("probabilites"), "(q_x = SMR q~_x) et prend pour attendus la somme des E q~ ;",
-    "l'outil multiplie", vt("force"), "et prend les attendus sur l'exposition centrale, comme l'étape",
-    "validation. Les deux tables diffèrent d'autant plus que q~_x est grand."),
+    "Écart à la note de méthode (etapes/positionnement/parametres/reference_methode, référence de place, écrite",
+    "pour construire « la table de mortalité propre d'un organisme », § 1, p. 1/13) : en son § 3.1 (p. 3/13), la",
+    "note applique le SMR « aux probabilités conditionnelles de décès de la référence » (q_x = SMR q~_x dans la",
+    "notation de l'outil ; la note écrit q~ pour la table positionnée et q^réf pour la référence) et prend pour",
+    "attendus la somme des E q~, E étant son « exposition au risque », temps d'observation (§ 2.3, p. 3/13), soit",
+    "l'exposition centrale E^c ; l'outil multiplie", vt("force"), "de la référence et prend pour attendus la somme",
+    "des E^c (-ln(1 - q~)), comme l'étape validation. Sur les mêmes cellules, le SMR du § 3.1 est donc supérieur à",
+    "theta dès que O > 0, car q~ < -ln(1 - q~). Le § 1 (p. 1/13) applique le coefficient « aux forces de mortalité",
+    "de la référence », sans donner la formule du SMR : l'écart sur la grandeur multipliée est un écart au § 3.1",
+    "seul, et le § 1 ne tranche pas celui des attendus. À coefficient égal c, 1 - (1 - q~_x)^c et c q~_x diffèrent",
+    # Sous une transition du contrat, transposition de la méthode (précédent M772).
+    if (identical(etat_de, "tete")) "d'autant plus que q~_x est grand."
+    else "d'autant plus que q~_x est grand. L'outil transpose à la transition étudiée la méthode de la note."),
   # Méthode 2, modèle relationnel de Brass (#588 ; avis de forme (0'') de
   # B65, G5 ; textes à viser par actuary-approfondi) ; positionnement_brass
   # emploie le vocabulaire de la transition (vt("force"), comme la méthode
