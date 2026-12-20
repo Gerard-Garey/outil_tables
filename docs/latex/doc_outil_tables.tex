@@ -37221,7 +37221,7 @@ la transition~», «~l'intensité de transition~», «~probabilités de
 transition~»), et la mention d'unité non déterminée n'y reprend pas
 l'exemple du décès compté sur chacun des contrats (décision M772)~;
 seule exception, \code{positionnement\_ecart\_note} garde sous le
-contrat ses trois citations littérales de la note II1291-12, qui
+contrat ses trois citations littérales de la note II1291-12 qui
 parlent de décès et de mortalité (décision M1135), et y ajoute une
 phrase qui transpose à la transition étudiée la méthode de la note
 (décision M1134~; issue~\#610). Le
@@ -38256,9 +38256,10 @@ référence) et prend pour attendus la somme des E q\textasciitilde{}, E
 étant son
 % citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
 «~exposition au risque~», temps d'observation (§~2.3,
-p.~3/13), soit l'exposition centrale E\^{}c~; l'outil multiplie la force
-de mortalité de la référence et prend pour attendus la somme des
-E\^{}c (-ln(1 - q\textasciitilde{})), comme l'étape validation. Sur les
+p.~3/13), que l'outil lit comme l'exposition centrale E\^{}c~; l'outil
+multiplie la force de mortalité de la référence et prend pour attendus
+la somme des E\^{}c (-ln(1 - q\textasciitilde{})), comme l'étape
+validation. Sur les
 mêmes cellules, le SMR du §~3.1 est donc supérieur à theta dès que O >
 0, car q\textasciitilde{} < -ln(1 - q\textasciitilde{}). Le §~1
 (p.~1/13) applique le coefficient
@@ -38268,12 +38269,21 @@ référence~», sans donner la formule du SMR~: l'écart sur la grandeur
 multipliée est un écart au §~3.1 seul, et le §~1 ne tranche pas celui
 des attendus. À coefficient égal c, 1 - (1 - q\textasciitilde{}\_x)\^{}c
 et c q\textasciitilde{}\_x diffèrent d'autant plus que
-q\textasciitilde{}\_x est grand.~» (texte de l'issue~\#610, relu par
-\code{regulatory} sur le rendu des folios~1/13 à~3/13 de la note, qui
-remplace une version qui prêtait à la note entière, sans la citer, la
-multiplication des probabilités de décès, sans distinguer le §~1 du
-§~3.1 (mention historique)~; paragraphe
-«~Écart à la note II1291-12~», section~\ref{sec:positionnement-etape}~; sous
+q\textasciitilde{}\_x est grand.~» (texte introduit par l'issue~\#610,
+relu par \code{regulatory} sur le rendu des folios~1/13 à~3/13 de la
+note, qui remplace une version qui prêtait à la note entière, sans la
+citer, la multiplication des probabilités de décès, sans distinguer le
+§~1 du §~3.1 (mention historique)~; amendé par la décision M1136 du
+20/12/2026, sur avis d'\code{actuary-}\allowbreak\code{approfondi} et
+de \code{regulatory}~: le texte de l'issue écrivait «~soit l'exposition
+centrale E\^{}c~», ce qui présentait comme un fait de la note
+l'identification de son exposition à l'exposition centrale (mention
+historique)~; la mention écrit
+% citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
+«~que l'outil lit comme l'exposition centrale E\^{}c~», la note ne
+tranchant pas entre l'exposition centrale et l'exposition initiale~;
+paragraphe «~Écart à la note II1291-12~»,
+section~\ref{sec:positionnement-etape}~; sous
 une transition du contrat, la force y est nommée «~l'intensité de
 transition~», les trois citations de la note, qui parlent de décès et de
 mortalité, restent littérales, décision M1135, et la mention se
@@ -40132,7 +40142,7 @@ vérifiées, sont à leur tour comparés à l'élément de
 \catalogue{fonctions-rapport}{lire\_fiche()} & exportée & octets & fiche relue, dont le rejeu est \code{construire\_table(donnees, f\$roles, f\$plan, f\$provenance, tables\_reference)}, outillé par \code{rejouer\_fiche()}~; ne contrôle pas \code{version\_fiche} \\
 \catalogue{fonctions-rapport}{SECTIONS\_RAPPORT} & constante & --- & les sections du rapport figé, dans l'ordre~: identifiant, titre, nature, étape, racines, renvois (tableau~\ref{tab:sections-rapport}) \\
 \catalogue{fonctions-rapport}{CHEMINS\_STRUCTURE\_SEULE} & constante & --- & tables dont le volume croît avec la base, et détail âge par âge des $q_x$ de l'étape \code{comparaison} (issue~\#524), citées par chemin, type et dimension, sans leurs valeurs \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 172~entrées par élément (99 des 100 de l'issue~\#479, \code{table\_comparaisons} ayant été retirée par l'issue~\#524, ADR 0023, point~8.2~; onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-sept de l'étape \code{comparaison}, issue~\#524, dont \code{comparaison\_}\allowbreak\code{ligne\_sexe} et \code{comparaison\_}\allowbreak\code{ligne\_decalages} du constat~F1 de la revue finale de B58~; puis vingt de la branche de l'étape \code{marge}, dix de l'issue~\#529, quatre de l'issue~\#485 et six de l'issue~\#530~; puis une de l'issue~\#541, \code{zone\_fermee\_}\allowbreak\code{best\_estimate}~; puis huit de la méthode~2 du positionnement, issue~\#588, et cinq de la méthode~3, issue~\#589~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, quinze entrées diffèrent, quatorze au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite} et \code{positionnement\_}\allowbreak\code{ecart\_note}, qui garde ses trois citations littérales de la note II1291-12 et ajoute une phrase de transposition de la méthode de la note (issue~\#610, décisions M1134 et M1135), et la mention de forme de la méthode~3, qui omet l'exemple des tables de mortalité (issue~\#597, point~7)~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 172~entrées par élément (99 des 100 de l'issue~\#479, \code{table\_comparaisons} ayant été retirée par l'issue~\#524, ADR 0023, point~8.2~; onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-sept de l'étape \code{comparaison}, issue~\#524, dont \code{comparaison\_}\allowbreak\code{ligne\_sexe} et \code{comparaison\_}\allowbreak\code{ligne\_decalages} du constat~F1 de la revue finale de B58~; puis vingt de la branche de l'étape \code{marge}, dix de l'issue~\#529, quatre de l'issue~\#485 et six de l'issue~\#530~; puis une de l'issue~\#541, \code{zone\_fermee\_}\allowbreak\code{best\_estimate}~; puis huit de la méthode~2 du positionnement, issue~\#588, et cinq de la méthode~3, issue~\#589~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, quinze entrées diffèrent, quatorze au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite} et \code{positionnement\_}\allowbreak\code{ecart\_note}, qui garde ses trois citations littérales de la note II1291-12 qui parlent de décès et de mortalité et ajoute une phrase de transposition de la méthode de la note (issue~\#610, décisions M1134 et M1135), et la mention de forme de la méthode~3, qui omet l'exemple des tables de mortalité (issue~\#597, point~7)~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
 \catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 172~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{STYLE\_RAPPORT} & constante & --- & feuille de style en ligne de l'en-tête du document \\
 \catalogue{fonctions-rapport}{echapper\_html()} & interne & textes & \code{\&}, puis \code{<}, \code{>}, \code{"} remplacés par leurs entités~; marque UTF-8 conservée \\
