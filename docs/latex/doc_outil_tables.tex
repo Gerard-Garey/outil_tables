@@ -21513,12 +21513,12 @@ direction n'était pas décelée (constat d'\code{audit})~; le critère à
 un côté, approximation au second ordre de $\lambda^2_J$ rapporté au
 seuil, dépasse~1 (1,04) sur l'un des 40~tirages à $\pm 2$~ulp de
 l'exposition du jeu~649, sans défaut du point rendu (constat de mesure
-«~robustesse du recoupement externe~» ci-dessous)~: l'écart vient de la
-résolution numérique de la différence des log-vraisemblances, non du
-point rendu, la norme~$J$ y égalant $\lambda^2_J(\hat\beta)$ à
+«~robustesse du recoupement externe~» ci-dessous)~: l'écart s'explique
+par la résolution numérique de la différence des log-vraisemblances, non
+par le point rendu, la norme~$J$ y égalant $\lambda^2_J(\hat\beta)$ à
 $2 \cdot 10^{-7}$~seuil près ($|\text{norme } J - \lambda^2_J(\hat\beta)|
-\le 2{,}1 \cdot 10^{-7}$~seuil sur les 40~tirages), quand l'arrondi
-de la log-vraisemblance, $2\varepsilon|\ell|$ avec $\varepsilon$ =
+\le 2{,}1 \cdot 10^{-7}$~seuil sur les 40~tirages), quand la résolution
+du critère, $2\varepsilon|\ell|$ avec $\varepsilon$ =
 \code{.Machine\$double.eps}, vaut environ 0,15~seuil au jeu~649
 nominal ($\ell \approx 1{,}098 \cdot 10^{7}$ en valeur absolue, seuil
 $3{,}23 \cdot 10^{-8}$~; mesures d'\code{actuary-}\allowbreak\code{approfondi},
@@ -38257,6 +38257,9 @@ référence) et prend pour attendus la somme des E q\textasciitilde{}, E
 % citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
 «~exposition au risque~», temps d'observation (§~2.3,
 p.~3/13), que l'outil lit comme l'exposition centrale E\^{}c~; l'outil
+% Ligne précédente hors marqueur (fragment) : le contrôle 7 ne la voit pas ;
+% le marqueur complémentaire de M1138 (mention historique, plus bas) ne
+% protège que la valeur du moteur (CONVENTIONS.md, § 3.5).
 multiplie la force de mortalité de la référence et prend pour attendus
 la somme des E\^{}c (-ln(1 - q\textasciitilde{})), comme l'étape
 validation. Sur les
@@ -38285,8 +38288,8 @@ tranchant pas entre l'exposition centrale et l'exposition initiale~;
 paragraphe «~Écart à la note II1291-12~»,
 section~\ref{sec:positionnement-etape}~; sous
 une transition du contrat, la force y est nommée «~l'intensité de
-transition~», les trois citations de la note, qui parlent de décès et de
-mortalité, restent littérales, décision M1135, et la mention se
+transition~», les trois citations de la note qui parlent de décès et de
+mortalité restent littérales, décision M1135, et la mention se
 termine par «~L'outil transpose à la transition étudiée la méthode de la
 note.~», décision M1134, précédent de la décision M772)~;
 sous \code{brass} (issue~\#588~; avis de forme~(0''), point~G5), la
