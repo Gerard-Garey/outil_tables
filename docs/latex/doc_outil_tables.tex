@@ -1834,7 +1834,15 @@ hors du dépôt ou \code{\textbackslash url}) avant lui dans la même phrase,
 comme le fichier C des sources de R~4.3.3 cité en section~\ref{sec:fiche}~;
 sans source nommée avant lui, il est refusé. Un écart transitoire se
 déclare dans la liste d'attente (type \code{renvoi}, nom \code{lignes}). Les
-formes non lues (un renvoi rédigé autrement) relèvent de la relecture. Le format des citations et des catalogues qu'elle lit est fixé par
+formes non lues (un renvoi rédigé autrement) relèvent de la relecture.
+Tous ces contrôles lisent un texte UTF-8 valide (issue~\#612)~: une ligne
+d'un fichier \code{.tex} qui n'est pas de l'UTF-8 valide est un écart, qui
+nomme le fichier, la ligne, la valeur et la position en octets du premier
+octet invalide~; elle n'arrête pas la batterie, chacun de ses octets
+invalides est remplacé par son écriture \code{<xx>} (hexadécimal
+minuscule), et les contrôles suivants portent sur ce texte, au même verdict
+sous la locale C et sous une locale UTF-8. Un octet nul, qui tronque sa
+ligne à la lecture sans avertissement, échappe à ce relevé. Le format des citations et des catalogues qu'elle lit est fixé par
 \code{docs/latex/CONVENTIONS.md} (section~3)~; les tableaux de fonctions de
 chaque module en sont la principale application (E4.9). Sans \code{-{}-strict}, elle
 rend compte des écarts sans échouer.
