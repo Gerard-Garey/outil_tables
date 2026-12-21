@@ -33,19 +33,22 @@ latex_temoin <- function(lignes) {
   d
 }
 # Témoin dont le marqueur ASCII `@@OCTET@@` est remplacé, dans le fichier écrit,
-# par l'octet brut `octet` (raw de longueur 1). Un octet invalide en UTF-8 ne
+# par l'octet brut `octet` (raw ; plusieurs octets admis). Un octet invalide en UTF-8 ne
 # peut pas passer par une chaîne R : sous LC_ALL=C, paste0() d'une chaîne marquée
 # UTF-8 et d'une chaîne portant un octet brut traduit l'octet en texte « <e9> »
 # (UTF-8 valide) et le témoin perd son défaut. Le remplacement se fait donc sur
 # les octets du fichier, quelle que soit la locale du processus.
-latex_temoin_octet <- function(lignes, octet) {
-  d <- latex_temoin(lignes)
+latex_temoin_octet <- function(lignes, octet, marqueur = "@@OCTET@@")
+  latex_remplacer_octet(latex_temoin(lignes), octet, marqueur)
+# Même remplacement, dans le fichier d'un témoin déjà écrit (`d`), pour un
+# second marqueur (`marqueur`, ASCII, présent une seule fois).
+latex_remplacer_octet <- function(d, octet, marqueur) {
   f <- file.path(d, "temoin.tex")
   brut <- readBin(f, "raw", file.size(f))
-  m <- charToRaw("@@OCTET@@")
+  m <- charToRaw(marqueur)
   i <- which(brut == m[1L])
   i <- i[vapply(i, function(k) k + length(m) - 1L <= length(brut) && all(brut[k:(k + length(m) - 1L)] == m), logical(1L))]
-  stopifnot(length(i) == 1L, length(octet) == 1L)
+  stopifnot(length(i) == 1L, length(octet) >= 1L)
   writeBin(c(brut[seq_len(i - 1L)], octet, brut[-seq_len(i + length(m) - 1L)]), f)
   d
 }
@@ -113,7 +116,14 @@ attente_doublon <- attente_temoin(c(lignes_catalogues, lignes_catalogues[1L]))
 attente_ancienne <- tempfile("attente_", fileext = ".csv")
 writeLines(c("nom,issue,motif", "construire_table,#11,en attente"), attente_ancienne)
 
-verifier("concordance : passe sur le dépôt (--strict)", passe(concordance("--strict")))
+r_depot <- concordance("--strict")
+verifier("concordance : passe sur le dépôt (--strict)", passe(r_depot))
+# Sans --latex, le contrôle 8 lit CONTEXT.md (#327, option de #332) : le script le dit, et compte ses renvois.
+verifier("concordance : sur le dépôt, CONTEXT.md est lu par défaut (ligne « Fichier de contexte », 0 renvoi)",
+         { l <- r_depot$sortie[startsWith(r_depot$sortie, "Fichier de contexte : ")]
+           if (length(l) == 1L && grepl(file.path(RACINE, "CONTEXT.md"), l, fixed = TRUE, useBytes = TRUE) &&
+               any(grepl("Renvois par numéro de ligne : 0", r_depot$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+           else paste("ligne de contexte :", paste(l, collapse = " | ")) })
 verifier("concordance : export non cité, en attente -> code 0",
          passe(concordance("--strict", "--latex", shQuote(vide), "--attente", shQuote(attente_ok))))
 verifier("concordance : export non cité, hors attente -> échec",
@@ -495,8 +505,8 @@ verifier("concordance citations : libellé inexistant, constante inconnue, marqu
          { d <- latex_temoin(lignes_ecarts); on.exit(unlink(d, recursive = TRUE))
            echoue_tous(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
                        c("libellé « libelle_inexistant » inexistant dans CONVENTIONS_TEXTE",
-                         "constante CONSTANTES_INCONNUES non citable (admises : CONVENTIONS_TEXTE, MENTIONS_RAPPORT)",
-                         "marqueur illisible : temoin.tex ligne", "aucune citation « » entre le marqueur et la fin de son paragraphe",
+                         "constante CONSTANTES_INCONNUES non citable (admises : CONVENTIONS_TEXTE, MENTIONS_RAPPORT, MENTIONS_RAPPORT_PAR_ETAT_DE$<élément>)",
+                         "marqueur illisible : temoin.tex ligne", "aucune citation « » entre le marqueur et le marqueur suivant ou la fin de son paragraphe",
                          sprintf("première différence à la position %d du texte normalisé", nchar(tronquee) + 1L),
                          "citation MENTIONS_RAPPORT[\"titre_document\"] (temoin.tex ligne")) })
 # Critère 4 : une phrase « mot pour mot » sans marqueur sur la ligne suivante
@@ -697,35 +707,6 @@ verifier("concordance #609 : mêmes fragments fautifs sous LC_ALL=C -> même ver
          { d <- latex_temoin(lignes_mutants_p2); on.exit(unlink(d, recursive = TRUE))
            echoue_paires(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
                                           env = "LC_ALL=C"), cas_p2) })
-# Fragment aux octets non UTF-8 valides (un octet 0xE9 isolé, latin-1) : écart
-# explicite « citation non UTF-8 », plus d'erreur R dans ecart_fragment()
-# (utf8ToInt() rend NA). Sous LC_ALL=C seulement : sous une locale UTF-8, le
-# script s'arrête plus tôt (nchar() du relevé des expressions « mot pour
-# mot »), hors du contrôle du fragment.
-# L'octet est posé dans le fichier par latex_temoin_octet() (marqueur ASCII
-# `@@OCTET@@` remplacé au niveau des octets) : voir son commentaire. Ligne écrite à
-# la main : sous une locale UTF-8, strwrap() (latex_citation()) réécrit l'octet
-# invalide en « <e9> », texte valide.
-f_non_utf8 <- paste0(substr(frag_602, 1L, 20L), "@@OCTET@@", substr(frag_602, 21L, 40L))
-lignes_non_utf8 <- fiche_temoin(phrase = bloc_fragment("positionnement_brass", paste0("«~", f_non_utf8, "~»")))
-verifier("concordance #609 : fragment aux octets non UTF-8 valides sous LC_ALL=C -> échec « citation non UTF-8 », sans erreur R",
-         { d <- latex_temoin_octet(lignes_non_utf8, as.raw(0xe9)); on.exit(unlink(d, recursive = TRUE))
-           echoue_paires(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
-                                          env = "LC_ALL=C"),
-                         list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
-                                        which(lignes_non_utf8 == marqueur_fragment("MENTIONS_RAPPORT", "positionnement_brass"))),
-                                "citation non UTF-8 : le fragment n'est pas un texte UTF-8 valide"))) })
-# Octet 0xC3 isolé (début d'un « é » UTF-8 tronqué) : ses octets figurent dans la
-# valeur de la constante, l'inclusion par octets le jugerait conforme ; le test
-# de validité UTF-8 précède donc l'inclusion.
-lignes_non_utf8_c3 <- fiche_temoin(phrase = bloc_fragment("positionnement_brass", "«~@@OCTET@@~»"))
-verifier("concordance #609 : fragment réduit à l'octet 0xC3 (présent dans la constante) sous LC_ALL=C -> échec « citation non UTF-8 », pas de faux succès",
-         { d <- latex_temoin_octet(lignes_non_utf8_c3, as.raw(0xc3)); on.exit(unlink(d, recursive = TRUE))
-           echoue_paires(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
-                                          env = "LC_ALL=C"),
-                         list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
-                                        which(lignes_non_utf8_c3 == marqueur_fragment("MENTIONS_RAPPORT", "positionnement_brass"))),
-                                "citation non UTF-8 : le fragment n'est pas un texte UTF-8 valide"))) })
 # Le fragment sans la forme `(fragment)` reste jugé à l'égalité (aucune inclusion
 # silencieuse) ; les variantes du marqueur sont illisibles.
 lignes_egalite <- fiche_temoin(phrase = c("", marqueur("MENTIONS_RAPPORT", "positionnement_brass"), latex_citation(frag_602)))
@@ -746,6 +727,328 @@ verifier("concordance #609 : `(Fragment)`, `(fragments)`, `(fragment`, `fragment
                                  paste(sprintf("temoin.tex ligne %d", match(variantes_fragment, lignes_variantes_fragment)), collapse = " ; ")),
                          "Marqueurs de citation : 7 ;")) })
 unlink(c(attente_vide, attente_citation))
+
+# --- #422 : marqueur d'expression `JEU$élément["libellé"]` (jeux par état de départ) ---
+#
+# Grammaire fermée du marqueur : `CONSTANTE["libellé"]` ou
+# `MENTIONS_RAPPORT_PAR_ETAT_DE$élément["libellé"]`, résolue par selon_etat_de()
+# dans l'espace de noms ; `$tete` vaut la forme courte MENTIONS_RAPPORT. Valeurs
+# relues dans le package (MENTIONS_RAPPORT_PAR_ETAT_DE), jamais recopiées ; la
+# phrase « transpose » est la seule citation propre au contrat de docs/latex/
+# (avis de forme d'architect, PR #615). Chaque document est lancé sous la locale C
+# et sous une locale UTF-8, avec le même verdict.
+attente_vide <- attente_temoin(character(0))
+LOCALE_UTF8_422 <- locale_utf8_disponible()
+verifier("concordance #422 : une locale UTF-8 est disponible pour les témoins (CI : C.UTF-8)", nzchar(LOCALE_UTF8_422))
+LOCALES_422 <- c("LC_ALL=C", paste0("LC_ALL=", LOCALE_UTF8_422))
+JEU_422 <- "MENTIONS_RAPPORT_PAR_ETAT_DE"
+MENTIONS_ETAT <- NS_TABLEXP[[JEU_422]]
+jeu_el <- function(element) paste0(JEU_422, "$", element)
+# (a) la phrase « transpose », tirée de la valeur contrat de positionnement_ecart_note
+# (du début de la phrase au premier point qui suit), absente de la valeur tete.
+note_contrat <- MENTIONS_ETAT$contrat[["positionnement_ecart_note"]]
+debut_transpose <- regexpr("L'outil transpose", note_contrat, fixed = TRUE)[[1L]]
+phrase_transpose <- substr(note_contrat, debut_transpose,
+                           debut_transpose + regexpr(".", substring(note_contrat, debut_transpose), fixed = TRUE)[[1L]] - 1L)
+verifier("concordance #422 : la phrase « transpose » est dans la valeur contrat de positionnement_ecart_note, pas dans la valeur tete",
+         identical(phrase_transpose, "L'outil transpose \u00e0 la transition \u00e9tudi\u00e9e la m\u00e9thode de la note.") &&
+           !grepl(phrase_transpose, MENTIONS_ETAT$tete[["positionnement_ecart_note"]], fixed = TRUE))
+# (c) un libellé dont les valeurs tete et contrat diffèrent, citables entières l'une et
+# l'autre : le plus court (le choix suit les valeurs du package).
+differents <- names(MENTIONS_ETAT$tete)[MENTIONS_ETAT$tete != MENTIONS_ETAT$contrat[names(MENTIONS_ETAT$tete)]]
+differents <- differents[vapply(differents, function(l) citable(MENTIONS_ETAT$tete[[l]]) && citable(MENTIONS_ETAT$contrat[[l]]),
+                                logical(1L)) & !grepl("[^a-z0-9_]", differents)]
+verifier("concordance #422 : au moins un libellé citable diffère entre tete et contrat",
+         length(differents) >= 1L && identical(names(MENTIONS_ETAT), c("tete", "contrat")))
+l_422 <- differents[which.min(nchar(MENTIONS_ETAT$contrat[differents]))]
+v_tete <- MENTIONS_ETAT$tete[[l_422]]; v_contrat <- MENTIONS_ETAT$contrat[[l_422]]
+pos_tete_contrat <- local({
+  a <- utf8ToInt(v_tete); b <- utf8ToInt(v_contrat); n <- min(length(a), length(b))
+  i <- which(a[seq_len(n)] != b[seq_len(n)]); if (length(i)) i[1L] else n + 1L
+})
+writeLines(enc2utf8(sprintf("Temoin #422 : libelle %s (tete et contrat differents a la position %d)", l_422, pos_tete_contrat)),
+           useBytes = TRUE)
+# Document juste : (a) la phrase sous `$contrat[...] (fragment)` ; (c) la valeur contrat
+# entière sous `$contrat` ; (d) la valeur tete sous `$tete` et sous la forme courte.
+lignes_justes_422 <- fiche_temoin(phrase = c(
+  bloc_fragment("positionnement_ecart_note", latex_citation(phrase_transpose), constante = jeu_el("contrat")),
+  bloc_citation(jeu_el("contrat"), l_422, v_contrat),
+  bloc_citation(jeu_el("tete"), l_422, v_tete),
+  bloc_citation("MENTIONS_RAPPORT", l_422, v_tete)))
+for (env in LOCALES_422)
+  verifier(sprintf("concordance #422 : phrase « transpose » sous $contrat (fragment), valeur contrat entière sous $contrat, valeur tete sous $tete et sous MENTIONS_RAPPORT sous %s -> code 0", env),
+           { d <- latex_temoin(lignes_justes_422); on.exit(unlink(d, recursive = TRUE))
+             passe(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), env = env)) })
+# Document des écarts : (b) mutation « transpose » -> « transposent » ; la phrase sous
+# la forme courte (valeur tete) ; (c) la valeur tete sous `$contrat` ; (d) une même
+# altération sous `$tete` et sous la forme courte, même position ; (e) les cinq écarts
+# nommés de la résolution (message avec l'expression complète).
+transposent <- sub("transpose", "transposent", phrase_transpose, fixed = TRUE)
+v_tete_x <- paste(v_tete, "x")
+lignes_ecarts_422 <- fiche_temoin(phrase = c(
+  bloc_fragment("positionnement_ecart_note", latex_citation(transposent), constante = jeu_el("contrat")),
+  bloc_fragment("positionnement_ecart_note", latex_citation(phrase_transpose)),
+  bloc_citation(jeu_el("contrat"), l_422, v_tete),
+  bloc_citation(jeu_el("tete"), l_422, v_tete_x),
+  bloc_citation("MENTIONS_RAPPORT", l_422, v_tete_x),
+  bloc_citation("CONSTANTES_INCONNUES$tete", "titre_document", "texte quelconque"),
+  bloc_citation(JEU_422, "titre_document", "texte quelconque"),
+  bloc_citation("MENTIONS_RAPPORT$contrat", "titre_document", "texte quelconque"),
+  bloc_citation(jeu_el("tetes"), "titre_document", "texte quelconque"),
+  bloc_citation(jeu_el("contrat"), "libelle_inexistant", "texte quelconque")))
+ligne_422 <- function(m) which(lignes_ecarts_422 == m)
+etiquette_422 <- function(expr, l, fragment = FALSE)
+  sprintf("citation %s[\"%s\"]%s (temoin.tex ligne %d) %s la valeur de la constante", expr, l,
+          if (fragment) " (fragment)" else "",
+          ligne_422(if (fragment) marqueur_fragment(expr, l) else marqueur(expr, l)),
+          if (fragment) "incluse dans" else "égale à")
+prefixe_fragment <- function(f, v) {
+  k <- prefixe_inclus(f, v)
+  sprintf("fragment non inclus dans la valeur de la constante : le plus long préfixe inclus compte %d point(s) de code sur %d, première position hors de la valeur %d",
+          k, nchar(f), k + 1L)
+}
+cas_422 <- list(
+  b = c(etiquette_422(jeu_el("contrat"), "positionnement_ecart_note", TRUE), prefixe_fragment(transposent, note_contrat)),
+  tete_courte = c(etiquette_422("MENTIONS_RAPPORT", "positionnement_ecart_note", TRUE),
+                  prefixe_fragment(phrase_transpose, MENTIONS_ETAT$tete[["positionnement_ecart_note"]])),
+  c = c(etiquette_422(jeu_el("contrat"), l_422),
+        sprintf("première différence à la position %d du texte normalisé", pos_tete_contrat)),
+  d_tete = c(etiquette_422(jeu_el("tete"), l_422),
+             sprintf("première différence à la position %d du texte normalisé", nchar(v_tete) + 1L)),
+  d_courte = c(etiquette_422("MENTIONS_RAPPORT", l_422),
+               sprintf("première différence à la position %d du texte normalisé", nchar(v_tete) + 1L)),
+  e_constante = c(etiquette_422("CONSTANTES_INCONNUES$tete", "titre_document"),
+                  "constante CONSTANTES_INCONNUES non citable (admises : CONVENTIONS_TEXTE, MENTIONS_RAPPORT, MENTIONS_RAPPORT_PAR_ETAT_DE$<élément>)"),
+  e_requis = c(etiquette_422(JEU_422, "titre_document"),
+               "MENTIONS_RAPPORT_PAR_ETAT_DE est un jeu par porteur de l'état de départ : élément requis ($tete ou $contrat)"),
+  e_refuse = c(etiquette_422("MENTIONS_RAPPORT$contrat", "titre_document"),
+               "MENTIONS_RAPPORT n'est pas un jeu : élément $contrat refusé"),
+  e_hors = c(etiquette_422(jeu_el("tetes"), "titre_document"), "élément $tetes hors de ETATS_DE_MENTION (tete, contrat)"),
+  e_libelle = c(etiquette_422(jeu_el("contrat"), "libelle_inexistant"),
+                "libellé « libelle_inexistant » inexistant dans MENTIONS_RAPPORT_PAR_ETAT_DE$contrat"))
+verifier("concordance #422 : les témoins d'écart sont des écarts (mutation hors de la valeur, tete != contrat au libellé choisi)",
+         !grepl(transposent, note_contrat, fixed = TRUE) && !identical(v_tete, v_contrat) &&
+           "titre_document" %in% names(MENTIONS_ETAT$contrat))
+for (env in LOCALES_422)
+  verifier(sprintf("concordance #422 : « transposent », phrase contrat sous la forme courte, valeur tete sous $contrat, même altération sous $tete et MENTIONS_RAPPORT, cinq écarts de résolution sous %s -> échec, chaque cas nommé", env),
+           { d <- latex_temoin(lignes_ecarts_422); on.exit(unlink(d, recursive = TRUE))
+             echoue_paires(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                                            env = env), cas_422) })
+# (f) hors de la grammaire : texte après la forme, `[[`, blanc avant `[`, élément en
+# majuscules, élément vide, deux éléments -> marqueurs illisibles (comportement des
+# marqueurs illisibles d'avant #422) ; le marqueur juste du même document reste lu.
+variantes_422 <- paste("% citation :", c(paste0(jeu_el("contrat"), "[\"", l_422, "\"] suite"),
+                                         paste0(jeu_el("contrat"), "[[\"", l_422, "\"]]"),
+                                         paste0(jeu_el("contrat"), " [\"", l_422, "\"]"),
+                                         paste0(jeu_el("Contrat"), "[\"", l_422, "\"]"),
+                                         paste0(jeu_el(""), "[\"", l_422, "\"]"),
+                                         paste0(jeu_el("contrat"), "$tete[\"", l_422, "\"]")))
+lignes_variantes_422 <- fiche_temoin(phrase = c(unlist(lapply(variantes_422, function(v) c("", v))),
+                                                bloc_citation(jeu_el("contrat"), l_422, v_contrat)))
+for (env in LOCALES_422)
+  verifier(sprintf("concordance #422 : texte après la forme, `[[`, blanc avant `[`, `$Contrat`, `$` vide, deux éléments sous %s -> marqueurs illisibles, échec", env),
+           { d <- latex_temoin(lignes_variantes_422); on.exit(unlink(d, recursive = TRUE))
+             r <- executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), env = env)
+             v <- echoue_tous(r, c(sprintf("marqueur illisible : %s",
+                                           paste(sprintf("temoin.tex ligne %d", match(variantes_422, lignes_variantes_422)), collapse = " ; ")),
+                                   sprintf("Marqueurs de citation : %d ;", length(variantes_422) + 1L)))
+             # le marqueur juste n'est pas en écart (seule la lisibilité échoue)
+             if (isTRUE(v) && any(grepl(sprintf("[ECHEC] citation %s", jeu_el("contrat")), r$sortie, fixed = TRUE, useBytes = TRUE)))
+               "le marqueur juste est en écart" else v })
+unlink(attente_vide)
+
+# --- concordance : lecture des .tex aux octets non UTF-8 valides (section 0 ; #612) ---
+#
+# Un octet invalide dans un .tex (latin-1, séquence tronquée) arrêtait le script dans
+# nchar() sous une locale UTF-8 (statut 1, « Execution halted », contrôles suivants
+# non exécutés) et, sous la locale C, ne laissait qu'un écart de citation sans
+# diagnostic d'encodage. lignes_latex() relève maintenant chaque ligne invalide
+# (fichier, ligne, premier octet invalide, sa position en octets), la remplace par
+# son texte où l'octet est écrit « <xx> » (la ligne garde sa place), et la section 0
+# porte l'écart nommé « fichiers .tex en UTF-8 valide » ; les contrôles suivants
+# tournent sur le texte assaini. Les octets invalides sont posés dans le fichier par
+# latex_temoin_octet() (marqueur ASCII `@@OCTET@@` remplacé au niveau des octets,
+# jamais par paste0() d'une chaîne marquée : voir son commentaire) ; les lignes
+# sont écrites à la main (sous une locale UTF-8, strwrap() de latex_citation()
+# réécrit l'octet invalide en « <e9> », texte valide). Chaque témoin est lancé sous
+# la locale C et sous une locale UTF-8, avec le même verdict.
+attente_vide <- attente_temoin(character(0))
+LOCALE_UTF8_612 <- locale_utf8_disponible()
+verifier("concordance #612 : une locale UTF-8 est disponible pour les témoins (CI : C.UTF-8)", nzchar(LOCALE_UTF8_612))
+LOCALES_612 <- c("LC_ALL=C", paste0("LC_ALL=", LOCALE_UTF8_612))
+# Écart de lecture attendu : statut non nul, ligne détail de l'écart nommé, aucune
+# erreur R, ligne « Bilan » présente (le script est allé au bout).
+ECART_LECTURE <- "ligne(s) non UTF-8 (octet invalide remplacé par <xx> pour la suite de la lecture) : "
+octet_612 <- function(ligne, marqueur = "@@OCTET@@") regexpr(marqueur, ligne, fixed = TRUE, useBytes = TRUE)[[1L]]
+ecart_lecture <- function(r, cas) {
+  # cas : liste de c(ligne du fichier, position de l'octet, valeur de l'octet) ; la
+  # ligne détail joint les cas par « ; ».
+  detail <- paste0(ECART_LECTURE, paste(vapply(cas, function(k)
+    sprintf("temoin.tex ligne %d, premier octet invalide 0x%02X à l'octet %d", k[1L], k[3L], k[2L]), ""), collapse = " ; "))
+  i <- which(grepl("fichiers .tex en UTF-8 valide", r$sortie, fixed = TRUE, useBytes = TRUE))
+  ecarts <- c(if (r$statut == 0L) "code de sortie 0",
+              if (length(i) != 1L) sprintf("%d ligne(s) « fichiers .tex en UTF-8 valide »", length(i))
+              else if (i == length(r$sortie) || !grepl(detail, r$sortie[i + 1L], fixed = TRUE, useBytes = TRUE))
+                paste("détail attendu :", detail),
+              if (any(grepl("Error|Execution halted", r$sortie, useBytes = TRUE))) "erreur R dans la sortie",
+              if (!any(grepl("^Bilan", r$sortie, useBytes = TRUE))) "pas de ligne « Bilan »")
+  if (length(ecarts)) paste(c(ecarts, "| sortie :", r$sortie), collapse = " ") else TRUE
+}
+lancer_612 <- function(lignes, octet, env) {
+  d <- latex_temoin_octet(lignes, octet); on.exit(unlink(d, recursive = TRUE))
+  executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), env = env)
+}
+# (a) 0xE9 isolé dans une ligne de texte (latin-1 de « café »), après des caractères
+# UTF-8 valides : l'octet est le 8e de la ligne (é en deux octets).
+l_a <- "Un caf\u00e9 pas fait~: caf@@OCTET@@ au lait."
+lignes_a <- fiche_temoin(phrase = c("", l_a, ""))
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #612 : 0xE9 isolé dans une ligne de texte sous %s -> écart de lecture nommé (ligne, octet), sans erreur R, Bilan présent", env),
+           ecart_lecture(lancer_612(lignes_a, as.raw(0xe9), env),
+                         list(c(which(lignes_a == l_a), octet_612(l_a), 0xe9L))))
+# (b) 0xC3 tronqué en fin de ligne (début d'un « é » dont la suite manque).
+l_b <- "Fin de ligne tronqu\u00e9e~: @@OCTET@@"
+lignes_b <- fiche_temoin(phrase = c("", l_b, "Ligne suivante intacte."))
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #612 : 0xC3 tronqué en fin de ligne sous %s -> écart de lecture nommé, sans erreur R, Bilan présent", env),
+           ecart_lecture(lancer_612(lignes_b, as.raw(0xc3), env),
+                         list(c(which(lignes_b == l_b), octet_612(l_b), 0xc3L))))
+# (c) octet dans une citation marquée : écart de lecture, puis écart de citation sur
+# le texte assaini (« <e9> » n'est pas dans la valeur : 20 points de code inclus sur
+# 44, 4 pour « <e9> »), sans erreur R. Même fragment que le témoin de #609.
+f_non_utf8 <- paste0(substr(frag_602, 1L, 20L), "@@OCTET@@", substr(frag_602, 21L, 40L))
+l_c <- paste0("«~", f_non_utf8, "~»")
+lignes_c <- fiche_temoin(phrase = bloc_fragment("positionnement_brass", l_c))
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #612 : 0xE9 dans une citation marquée sous %s -> écart de lecture plus écart de citation, sans erreur R", env),
+           { r <- lancer_612(lignes_c, as.raw(0xe9), env)
+             e1 <- ecart_lecture(r, list(c(which(lignes_c == l_c), octet_612(l_c), 0xe9L)))
+             e2 <- echoue_paires(r, list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
+                                                  which(lignes_c == marqueur_fragment("MENTIONS_RAPPORT", "positionnement_brass"))),
+                                          "le plus long préfixe inclus compte 20 point(s) de code sur 44, première position hors de la valeur 21")))
+             if (isTRUE(e1) && isTRUE(e2)) TRUE else paste(if (!isTRUE(e1)) e1, if (!isTRUE(e2)) e2) })
+# Octet 0xC3 seul dans la citation (début de « é », dont les octets figurent dans la
+# valeur de la constante : un jugement par octets le dirait conforme) : l'écart de
+# lecture le nomme, et la citation lue « <c3> » n'est pas incluse dans la valeur.
+l_c3 <- "«~@@OCTET@@~»"
+lignes_c3 <- fiche_temoin(phrase = bloc_fragment("positionnement_brass", l_c3))
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #612 : citation réduite à l'octet 0xC3 (présent dans la constante) sous %s -> écart de lecture, citation non incluse, pas de faux succès", env),
+           { r <- lancer_612(lignes_c3, as.raw(0xc3), env)
+             e1 <- ecart_lecture(r, list(c(which(lignes_c3 == l_c3), octet_612(l_c3), 0xc3L)))
+             e2 <- echoue_paires(r, list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
+                                                  which(lignes_c3 == marqueur_fragment("MENTIONS_RAPPORT", "positionnement_brass"))),
+                                          "le plus long préfixe inclus compte 0 point(s) de code sur 4, première position hors de la valeur 1")))
+             if (isTRUE(e1) && isTRUE(e2)) TRUE else paste(if (!isTRUE(e1)) e1, if (!isTRUE(e2)) e2) })
+# Séquences au-delà de U+10FFFF (0xF5 0x80 0x80 0x80 ; 0xF4 0x90 0x80 0x80) dans une
+# citation marquée : iconv() de la glibc, d'UTF-8 vers UTF-8, les laisse passer sans
+# remplacement, le texte « assaini » restait invalide et ecart_fragment() s'arrêtait
+# (missing value where TRUE/FALSE needed) sous la locale C. L'assainissement par
+# octets les remplace octet par octet : « <f5><80><80><80> », 16 points de code.
+for (seq_octets in list(f5 = c(0xf5, 0x80, 0x80, 0x80), f4 = c(0xf4, 0x90, 0x80, 0x80))) {
+  for (env in LOCALES_612)
+    verifier(sprintf("concordance #612 : séquence %s dans une citation marquée sous %s -> écart de lecture (premier octet) plus écart de citation, sans erreur R",
+                     paste(sprintf("%02X", seq_octets), collapse = " "), env),
+             { r <- lancer_612(lignes_c, as.raw(seq_octets), env)
+               e1 <- ecart_lecture(r, list(c(which(lignes_c == l_c), octet_612(l_c), as.integer(seq_octets[1L]))))
+               e2 <- echoue_paires(r, list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
+                                                    which(lignes_c == marqueur_fragment("MENTIONS_RAPPORT", "positionnement_brass"))),
+                                            "le plus long préfixe inclus compte 20 point(s) de code sur 56, première position hors de la valeur 21")))
+               if (isTRUE(e1) && isTRUE(e2)) TRUE else paste(if (!isTRUE(e1)) e1, if (!isTRUE(e2)) e2) })
+}
+# Deux lignes invalides dans le même fichier : un seul écart nommé, les deux cas
+# joints par « ; », dans l'ordre du fichier.
+l_e1 <- "Premier~: @@OCTET@@ ici."
+l_e2 <- "Second~: encore un octet @@OCTET2@@"
+lignes_e <- fiche_temoin(phrase = c("", l_e1, "", l_e2))
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #612 : deux lignes invalides sous %s -> un écart nommé qui joint les deux cas par « ; »", env),
+           { d <- latex_temoin_octet(lignes_e, as.raw(0xe9)); on.exit(unlink(d, recursive = TRUE))
+             latex_remplacer_octet(d, as.raw(0xc3), "@@OCTET2@@")
+             ecart_lecture(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), env = env),
+                           list(c(which(lignes_e == l_e1), octet_612(l_e1), 0xe9L),
+                                c(which(lignes_e == l_e2), octet_612(l_e2, "@@OCTET2@@"), 0xc3L))) })
+# (d) fichier valide, accents compris : aucun écart nommé, code 0 (le témoin exact des
+# citations ci-dessus passe déjà ; celui-ci porte des caractères UTF-8 de un, deux et
+# trois octets dans le texte et dans une ligne de commentaire).
+lignes_d <- fiche_temoin(phrase = c("", "Caf\u00e9, na\u00efve, \u20ac et \u00ab guillemets \u00bb valides.",
+                                    "% commentaire accentu\u00e9 \u2014 valide"))
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #612 : fichier UTF-8 valide (accents, euro, tiret long) sous %s -> code 0, aucun écart de lecture", env),
+           { d <- latex_temoin(lignes_d); on.exit(unlink(d, recursive = TRUE))
+             r <- executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), env = env)
+             if (r$statut == 0L && !any(grepl("fichiers .tex en UTF-8 valide|non UTF-8", r$sortie, useBytes = TRUE))) TRUE
+             else paste(r$statut, paste(r$sortie, collapse = " | ")) })
+# premier_octet_invalide() : position (octets) et valeur du premier octet invalide, NA
+# si la chaîne est valide ; chaque cas comparé à validUTF8() (accord) et à la valeur
+# attendue écrite à la main. La fonction est lue dans le script par son nom (le
+# script s'exécute en entier : il ne se charge pas par source()).
+fonctions_script <- local({
+  sys.source(file.path(RACINE, "tests", "controles", "lecture_utf8.R"), envir = environment())
+  ex <- as.list(analyser_fichier(CONCORDANCE, FALSE))
+  env <- new.env(parent = baseenv())
+  for (nom in c("premier_octet_invalide", "assainir_utf8")) {
+    e <- Filter(function(x) is.call(x) && identical(x[[1L]], as.name("<-")) && identical(x[[2L]], as.name(nom)), ex)
+    stopifnot(length(e) == 1L)
+    assign(nom, eval(e[[1L]][[3L]], env), envir = env)
+  }
+  env
+})
+premier_octet_invalide <- fonctions_script$premier_octet_invalide
+assainir_utf8 <- fonctions_script$assainir_utf8
+cas_octets <- list(
+  list("ASCII seul", c(0x61, 0x62), NA_integer_),
+  list("é (2 octets), € (3 octets), emoji (4 octets) valides", c(0xc3, 0xa9, 0xe2, 0x82, 0xac, 0xf0, 0x9f, 0x98, 0x80), NA_integer_),
+  list("0xE9 isolé au milieu", c(0x61, 0xe9, 0x62), c(2L, 0xe9L)),
+  list("0xC3 en fin de ligne", c(0x61, 0xc3), c(2L, 0xc3L)),
+  list("0xC3 suivi d'un octet non continuation", c(0xc3, 0x28), c(1L, 0xc3L)),
+  list("0xC0 0xAF (forme trop longue)", c(0xc0, 0xaf), c(1L, 0xc0L)),
+  list("continuation 0x80 isolée", c(0x62, 0x80), c(2L, 0x80L)),
+  list("séquence de 3 octets tronquée (0xE2 0x82)", c(0xe2, 0x82), c(1L, 0xe2L)),
+  list("séquence de 4 octets tronquée (0xF0 0x9F 0x98)", c(0xf0, 0x9f, 0x98), c(1L, 0xf0L)),
+  list("0xE0 0x80 0x80 (forme trop longue)", c(0xe0, 0x80, 0x80), c(1L, 0xe0L)),
+  list("substitut 0xED 0xA0 0x80", c(0xed, 0xa0, 0x80), c(1L, 0xedL)),
+  list("0xF5 (au-delà de U+10FFFF)", c(0xf5, 0x80, 0x80, 0x80), c(1L, 0xf5L)),
+  list("0xFF", c(0x41, 0xff), c(2L, 0xffL)),
+  list("é valide puis 0xE9 : position en octets, pas en caractères", c(0xc3, 0xa9, 0x41, 0xe9), c(4L, 0xe9L)),
+  list("€ valide puis 0xC3 en fin", c(0xe2, 0x82, 0xac, 0xc3), c(4L, 0xc3L)))
+verifier("concordance #612 : premier_octet_invalide() rend la position (octets) et la valeur du premier octet invalide, NA si valide, en accord avec validUTF8()",
+         { e <- unlist(lapply(cas_octets, function(k) {
+             x <- rawToChar(as.raw(k[[2L]]))
+             r <- premier_octet_invalide(x)
+             c(if (!identical(r, k[[3L]])) sprintf("%s : %s au lieu de %s", k[[1L]], paste(r, collapse = ","), paste(k[[3L]], collapse = ",")),
+               if (is.na(r[1L]) != validUTF8(x)) sprintf("%s : en désaccord avec validUTF8()", k[[1L]]))
+           }))
+           if (length(e)) paste(e, collapse = " ; ") else TRUE })
+# assainir_utf8() : texte valide quel que soit l'octet invalide, octets invalides
+# écrits « <xx> » (hexadécimal minuscule), parties valides inchangées, chaîne valide
+# rendue telle quelle. Sa valeur est celle que lit tout le reste du script : elle
+# doit être valide pour chaque cas du catalogue, pour les séquences au-delà de
+# U+10FFFF que iconv() de la glibc laisse passer (0xF4 0x90.., 0xF5 à 0xF7, 0xF8 et
+# 0xFC), et pour tous les mots de 1 et 2 octets et les 1024 mots de 4 octets de tête
+# 0xF0 à 0xFF suivie de trois octets pris parmi 0x80, 0x8F, 0x90 et 0xBF.
+hex_octets <- function(b) paste0(sprintf("<%02x>", b), collapse = "")
+au_dela <- list(c(0xf4, 0x90, 0x80, 0x80), c(0xf5, 0x80, 0x80, 0x80), c(0xf7, 0xbf, 0xbf, 0xbf),
+                c(0xf8, 0x88, 0x80, 0x80, 0x80), c(0xfc, 0x84, 0x80, 0x80, 0x80, 0x80))
+verifier("concordance #612 : assainir_utf8() rend un texte valide, octets invalides en <xx> minuscule, parties valides intactes, y compris au-delà de U+10FFFF",
+         { sain <- function(b) { x <- rawToChar(as.raw(b)); r <- assainir_utf8(x); list(x = x, r = r) }
+           e <- c(
+             unlist(lapply(c(lapply(cas_octets, `[[`, 2L), au_dela), function(b)
+               if (!validUTF8(sain(b)$r)) sprintf("%s : résultat invalide", paste(sprintf("%02X", b), collapse = " ")))),
+             if (!identical(charToRaw(sain(c(0x61, 0xe9, 0x62))$r), charToRaw("a<e9>b"))) "0xE9 isolé : « a<e9>b » attendu",
+             if (!identical(charToRaw(sain(c(0xc3, 0xa9, 0xff))$r), c(as.raw(c(0xc3, 0xa9)), charToRaw("<ff>")))) "é valide puis 0xFF : é conservé, « <ff> » attendu",
+             unlist(lapply(au_dela, function(b)
+               if (!identical(charToRaw(sain(b)$r), charToRaw(hex_octets(b)))) sprintf("%s : chaque octet attendu en <xx>", paste(sprintf("%02X", b), collapse = " ")))),
+             if (!identical(sain(c(0x41, 0xc3, 0xa9, 0xe2, 0x82, 0xac))$r, sain(c(0x41, 0xc3, 0xa9, 0xe2, 0x82, 0xac))$x)) "chaîne valide modifiée")
+           cont <- c(0x80, 0x8f, 0x90, 0xbf)
+           tetes <- as.matrix(expand.grid(0xf0:0xff, cont, cont, cont))
+           mots <- c(as.list(1:255),
+                     unlist(lapply(1:255, function(a) lapply(1:255, function(b) c(a, b))), recursive = FALSE),
+                     lapply(seq_len(nrow(tetes)), function(i) unname(tetes[i, ])))
+           invalides <- sum(!vapply(mots, function(b) validUTF8(assainir_utf8(rawToChar(as.raw(b)))), logical(1L)))
+           if (invalides) e <- c(e, sprintf("%d mot(s) énuméré(s) dont l'assainissement reste invalide", invalides))
+           if (length(e)) paste(e, collapse = " ; ") else TRUE })
+unlink(attente_vide)
 
 # --- concordance : aucun numéro de ligne vers un fichier du dépôt (contrôle 8 ; #187) ---
 #
@@ -864,3 +1167,484 @@ verifier("concordance renvois : ligne d'attente de type renvoi à nom inconnu ->
                               shQuote(attente_temoin("renvoi,inconnu,#187,x"))), "hors de : lignes") })
 unlink(c(attente_vide, attente_renvoi))
 
+# --- concordance : citation lue par appariement des guillemets (contrôle 7 ; #613) ---
+#
+# La citation « » d'un marqueur n'est plus lue « du premier « au premier » », mais du
+# premier « du paragraphe (jusqu'à la première ligne blanche) au premier retour à zéro
+# de la profondeur (« +1, » -1) : une valeur à guillemets intérieurs appariés se cite
+# entière, forme égalité, et un marqueur intérieur ne coupe plus la citation qui
+# l'englobe. Un « non fermé avant la fin du paragraphe est un écart nommé (nombre,
+# ligne et position de l'ouvrant, en points de code).
+# Les fonctions du script sont lues par leur nom dans son texte, analysé comme le fait
+# Rscript (parse() sans encodage, chaînes non marquées comme à l'exécution du script :
+# analyser_fichier() les marquerait UTF-8, ce que la locale C ne compare pas aux octets
+# lus). L'ancienne lecture, citation_apres_v0, est une copie figée de la fonction du
+# script à la tête 00490f9 : les guillemets littéraux y sont les variables OUV et FER
+# (octets UTF-8 non marqués), seul écart au texte d'origine. Témoin d'identité sur
+# docs/latex/ : conçu pour rester juste quand les marqueurs intérieurs seront retirés
+# (l'identité est exigée sauf pour la mention positionnement_ecart_note, quelle que soit
+# la forme de son marqueur), il ne dépend d'aucun numéro de ligne.
+attente_vide <- attente_temoin(character(0))
+lecteur <- local({
+  env <- new.env(parent = baseenv())
+  noms <- c("MOTIF_MARQUEUR_APPROCHE", "MOTIF_MARQUEUR", "MOTIF_MARQUEUR_CONSTANTE", "MOTIF_MARQUEUR_AUCUNE",
+            "octets_utf8", "retirer_commentaires", "premier_octet_invalide", "assainir_utf8", "lire_lignes_utf8", "lignes_latex",
+            "lire_marqueurs", "normaliser_citation", "citation_apres")
+  for (e in parse(CONCORDANCE, keep.source = FALSE))
+    if (is.call(e) && identical(e[[1L]], as.name("<-")) && is.symbol(e[[2L]]) && as.character(e[[2L]]) %in% noms)
+      assign(as.character(e[[2L]]), eval(e[[3L]], env), envir = env)
+  stopifnot(all(noms %in% ls(env)))
+  env$OUV <- rawToChar(as.raw(c(0xc2, 0xab)))
+  env$FER <- rawToChar(as.raw(c(0xc2, 0xbb)))
+  env
+})
+citation_apres_v0 <- function(f, j) {
+  suite <- seq_len(nrow(f))[seq_len(nrow(f)) > j]
+  arret <- suite[grepl("^[[:space:]]*$", f$brut[suite]) | grepl(MOTIF_MARQUEUR_APPROCHE, f$brut[suite], ignore.case = TRUE)]
+  zone <- if (length(arret)) suite[suite < arret[1L]] else suite
+  if (!length(zone)) return("aucune ligne entre le marqueur et la fin de son paragraphe")
+  t <- f$texte[zone]
+  collee <- t != f$brut[zone]
+  zone_texte <- paste0(t, ifelse(collee, "", " "), collapse = "")
+  ouvrante <- regexpr(OUV, zone_texte, fixed = TRUE)
+  if (ouvrante < 0L) return("aucune citation \u00ab \u00bb entre le marqueur et la fin de son paragraphe")
+  reste <- substring(zone_texte, ouvrante + attr(ouvrante, "match.length"))
+  fermante <- regexpr(FER, reste, fixed = TRUE)
+  if (fermante < 0L) return("citation \u00ab non ferm\u00e9e par \u00bb avant la fin du paragraphe")
+  data.frame(texte = substr(reste, 1L, fermante - 1L),
+             ligne = f$ligne[zone][which(grepl(OUV, t, fixed = TRUE))[1L]], stringsAsFactors = FALSE)
+}
+environment(citation_apres_v0) <- lecteur
+lecteur$citation_apres_v0 <- citation_apres_v0
+# Marqueurs de constante d'un dossier et lecture de chacun par `fonction` (une
+# data.frame d'une ligne, ou la chaîne de l'écart).
+doc_613 <- function(lignes) {
+  m <- lecteur$lire_marqueurs(lignes)
+  list(lignes = lignes, marqueurs = m[m$forme == "constante", , drop = FALSE])
+}
+lectures_613 <- function(fonction, doc)
+  lapply(seq_len(nrow(doc$marqueurs)), function(i) {
+    m <- doc$marqueurs[i, , drop = FALSE]
+    fonction(doc$lignes[doc$lignes$fichier == m$fichier, , drop = FALSE], m$ligne)
+  })
+reel_613 <- doc_613(lecteur$lignes_latex(file.path(RACINE, "docs", "latex")))
+ancien_613 <- lectures_613(lecteur$citation_apres_v0, reel_613)
+nouveau_613 <- lectures_613(lecteur$citation_apres, reel_613)
+note_613 <- "positionnement_ecart_note"
+valeur_note <- lecteur$octets_utf8(CITABLES$MENTIONS_RAPPORT[[note_613]])
+diverge_613 <- !mapply(identical, ancien_613, nouveau_613)
+# Valeur de la constante visée par le marqueur `m` (une ligne de marqueurs), résolue comme
+# le script (constante, ou jeu par état de départ et son élément), en octets non marqués.
+valeur_613 <- function(m) {
+  v <- if (m$constante %in% "MENTIONS_RAPPORT_PAR_ETAT_DE")
+    NS_TABLEXP[["selon_etat_de"]](NS_TABLEXP[[m$constante]], m$element) else NS_TABLEXP[[m$constante]]
+  lecteur$octets_utf8(v)[[m$libelle]]
+}
+# Écarts du témoin d'identité sur `doc` (liste vide : juste). Identité stricte de la
+# lecture ancienne et nouvelle, sauf pour un marqueur dont la lecture change : la
+# nouvelle doit être une citation (non une chaîne d'écart) dont le texte normalisé est
+# égal à la valeur propre du marqueur (forme égalité) ou incluse dans elle (forme
+# fragment) ; une citation légitime à guillemets intérieurs appariés, posée plus tard,
+# n'échoue donc pas. En outre, la mention positionnement_ecart_note doit figurer parmi
+# les lectures changées, entière (égale à sa valeur).
+ecarts_identite_613 <- function(doc) {
+  anc <- lectures_613(lecteur$citation_apres_v0, doc)
+  nou <- lectures_613(lecteur$citation_apres, doc)
+  mq <- doc$marqueurs
+  diverge <- !mapply(identical, anc, nou)
+  juste <- vapply(seq_len(nrow(mq)), function(i) {
+    n <- nou[[i]]
+    if (!is.data.frame(n)) return(FALSE)
+    d <- lecteur$normaliser_citation(n$texte); v <- valeur_613(mq[i, , drop = FALSE])
+    if (mq$fragment[i]) nzchar(d) && grepl(d, v, fixed = TRUE, useBytes = TRUE) else identical(d, v)
+  }, logical(1L))
+  note <- which(diverge & mq$constante == "MENTIONS_RAPPORT" & mq$libelle == note_613)
+  note_entiere <- vapply(note, function(i)
+    is.data.frame(nou[[i]]) && identical(lecteur$normaliser_citation(nou[[i]]$texte), valeur_note), logical(1L))
+  c(if (nrow(mq) < 30L) sprintf("%d marqueurs de constante lus (30 au moins attendus)", nrow(mq)),
+    if (!length(note)) sprintf("la lecture de %s ne change pas (elle devait être lue entière)", note_613)
+    else if (!all(note_entiere)) sprintf("la mention %s n'est pas lue entière (égale à la valeur) par la nouvelle lecture", note_613),
+    if (any(diverge & !juste))
+      sprintf("lecture changée sans citation juste de sa propre valeur : %s",
+              paste(sprintf("ligne %d %s", mq$ligne[diverge & !juste], mq$libelle[diverge & !juste]), collapse = " ; ")),
+    if (sum(!diverge) < 30L) sprintf("%d marqueurs seulement lus à l'identique (30 au moins attendus)", sum(!diverge)))
+}
+verifier("concordance #613 : lecture des marqueurs de docs/latex/ identique à l'ancienne ; si elle change, citation juste de sa propre valeur, dont positionnement_ecart_note, lue entière",
+         { e <- ecarts_identite_613(reel_613); if (length(e)) paste(e, collapse = " ; ") else TRUE })
+verifier("concordance #613 : tout marqueur de forme égalité de docs/latex/ est lu égal à sa valeur résolue (constante ou jeu par état de départ)",
+         { mq <- reel_613$marqueurs
+           ko <- vapply(which(!mq$fragment), function(i)
+             !(is.data.frame(nouveau_613[[i]]) &&
+                 identical(lecteur$normaliser_citation(nouveau_613[[i]]$texte), valeur_613(mq[i, , drop = FALSE]))), logical(1L))
+           if (any(ko)) paste("marqueurs lus différents de leur valeur :", paste(mq$libelle[!mq$fragment][ko], collapse = ", ")) else TRUE })
+# Mutation E^c -> E^i sur la ligne de la citation entre deux marqueurs de la mention
+# (« que l'outil lit comme l'exposition centrale E^c ; l'outil ») : cherchée par son
+# contenu, unique. L'ancienne lecture ne la voit pas (identique avant et après), la
+# nouvelle la voit (la lecture de la mention change, et d'elle seule).
+ligne_mutee <- grep("E\\^{}c~; l'outil", reel_613$lignes$brut, fixed = TRUE, useBytes = TRUE)
+verifier("concordance #613 : la ligne « E\\^{}c~; l'outil » est unique dans docs/latex/ (témoin de mutation)", length(ligne_mutee) == 1L)
+muter <- function(x) sub("E\\^{}c~; l'outil", "E\\^{}i~; l'outil", x, fixed = TRUE, useBytes = TRUE)
+mute_613 <- reel_613
+mute_613$lignes$brut[ligne_mutee] <- muter(mute_613$lignes$brut[ligne_mutee])
+mute_613$lignes$texte[ligne_mutee] <- muter(mute_613$lignes$texte[ligne_mutee])
+verifier("concordance #613 : la mutation E^c -> E^i d'une ligne hors marqueur est invisible à l'ancienne lecture, vue par la nouvelle (la mention seule change)",
+         { ancien_mute <- lectures_613(lecteur$citation_apres_v0, mute_613)
+           nouveau_mute <- lectures_613(lecteur$citation_apres, mute_613)
+           change <- !mapply(identical, nouveau_613, nouveau_mute)
+           ecarts <- c(if (!identical(ancien_613, ancien_mute)) "l'ancienne lecture voit la mutation (la ligne n'est plus hors marqueur)",
+                       if (!any(change)) "la nouvelle lecture ne voit pas la mutation",
+                       if (any(change & reel_613$marqueurs$libelle != note_613)) "la mutation change la lecture d'un autre marqueur")
+           if (length(ecarts)) paste(ecarts, collapse = " ; ") else TRUE })
+# Bout en bout, sous la locale C et sous une locale UTF-8 : la même mutation, dans une
+# copie de docs/latex/doc_outil_tables.tex (le seul .tex du dossier), fait échouer le
+# contrôle de la mention, et d'elle seule.
+copie_mutee <- function() {
+  d <- tempfile("latex_mute_"); dir.create(d)
+  lignes <- readLines(file.path(RACINE, "docs", "latex", "doc_outil_tables.tex"), warn = FALSE)
+  i <- grep("E\\^{}c~; l'outil", lignes, fixed = TRUE, useBytes = TRUE)
+  stopifnot(length(i) == 1L)
+  lignes[i] <- muter(lignes[i])
+  writeLines(lignes, file.path(d, "doc_outil_tables.tex"), useBytes = TRUE)
+  d
+}
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #613 : copie de docs/latex/ mutée (E^c -> E^i hors marqueur) sous %s -> échec de la seule citation de %s", env, note_613),
+           { d <- copie_mutee(); on.exit(unlink(d, recursive = TRUE))
+             r <- executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d)), env = env)
+             echecs <- r$sortie[grepl("^  \\[ECHEC\\] ", r$sortie, useBytes = TRUE)]
+             if (r$statut != 0L && length(echecs) == 1L &&
+                 grepl(sprintf("citation MENTIONS_RAPPORT[\"%s\"]", note_613), echecs, fixed = TRUE, useBytes = TRUE) &&
+                 grepl("(doc_outil_tables.tex ligne ", echecs, fixed = TRUE, useBytes = TRUE)) TRUE
+             else paste("code de sortie", r$statut, "; échecs :", paste(echecs, collapse = " | ")) })
+# --- Témoins synthétiques (document minimal du bloc #70, copie temporaire) ---
+# (a) toute valeur citable à guillemets intérieurs appariés (« et » en nombre égal,
+# profondeur jamais négative), citée entière sous la forme égalité ; (c) la même
+# valeur coupée par un marqueur intérieur (forme fragment), qui ne coupe plus la
+# citation englobante ; un » isolé après la fermeture est sans effet.
+echapper_613 <- function(v) {
+  for (e in list(c("%", "\\%"), c("_", "\\_"), c("~", "\\textasciitilde{}"), c("^", "\\^{}")))
+    v <- gsub(e[1L], e[2L], v, fixed = TRUE)
+  v
+}
+apparie_613 <- function(v) {
+  p <- cumsum(c(1L, -1L)[match(utf8ToInt(v)[utf8ToInt(v) %in% c(0xABL, 0xBBL)], c(0xABL, 0xBBL))])
+  length(p) > 0L && all(p >= 0L) && p[length(p)] == 0L
+}
+citables_613 <- lapply(CITABLES, function(v) names(v)[vapply(v, function(x)
+  !grepl("[\\\\{}#$&]|[[:space:]]{2}|^[[:space:]]|[[:space:]]$", x) && grepl("[\u00ab\u00bb]", x) && apparie_613(x), logical(1L)) &
+  !grepl("[^a-z0-9_]", names(v))])
+verifier("concordance #613 : le témoin cite des valeurs à guillemets intérieurs appariés, dont positionnement_ecart_note (4 paires)",
+         length(citables_613$MENTIONS_RAPPORT) >= 5L && note_613 %in% citables_613$MENTIONS_RAPPORT &&
+           !("etape_absente_1" %in% citables_613$MENTIONS_RAPPORT))
+# Témoin d'identité : une citation légitime ajoutée à docs/latex/ (en mémoire : la lecture
+# est celle du script, sans sous-processus) n'est pas un écart ; la même, altérée, en est un.
+ajout_613 <- function(lignes_ajoutees) {
+  lignes_ajoutees <- lecteur$octets_utf8(lignes_ajoutees)  # octets non marqués, comme readLines() du script
+  l <- reel_613$lignes
+  nouvelles <- data.frame(fichier = l$fichier[nrow(l)], ligne = max(l$ligne[l$fichier == l$fichier[nrow(l)]]) + seq_along(lignes_ajoutees),
+                          brut = lignes_ajoutees, stringsAsFactors = FALSE)
+  nouvelles$texte <- lecteur$retirer_commentaires(nouvelles$brut)
+  doc_613(rbind(l, nouvelles))
+}
+verifier("concordance #613 : le témoin d'identité accepte une citation entière de brut_legende (guillemets intérieurs appariés) ajoutée à docs/latex/ ; altérée, il la refuse",
+         { stopifnot("brut_legende" %in% citables_613$MENTIONS_RAPPORT)
+           v <- CITABLES$MENTIONS_RAPPORT[["brut_legende"]]
+           juste <- ecarts_identite_613(ajout_613(bloc_citation("MENTIONS_RAPPORT", "brut_legende")))
+           alteree <- ecarts_identite_613(ajout_613(bloc_citation("MENTIONS_RAPPORT", "brut_legende", sub(" ", "  X ", v, fixed = TRUE))))
+           e <- c(if (length(juste)) paste("citation juste refusée :", paste(juste, collapse = " ; ")),
+                  if (!any(grepl("brut_legende", alteree, fixed = TRUE))) "citation altérée acceptée")
+           if (length(e)) paste(e, collapse = " ; ") else TRUE })
+# Valeur de positionnement_ecart_note coupée avant son deuxième « (premier « intérieur),
+# et ce « intérieur précédé d'un marqueur (fragment) : le fragment est le « ... » intérieur.
+cp_note <- utf8ToInt(CITABLES$MENTIONS_RAPPORT[[note_613]])
+coupe_613 <- which(cp_note == 0xABL)[2L]
+debut_note <- echapper_613(intToUtf8(cp_note[seq_len(coupe_613 - 1L)]))
+suite_note <- echapper_613(intToUtf8(cp_note[coupe_613:length(cp_note)]))
+l_debut <- strwrap(debut_note, 70); l_suite <- strwrap(suite_note, 70)
+l_debut[1L] <- paste0("\u00ab~", l_debut[1L]); l_suite[length(l_suite)] <- paste0(l_suite[length(l_suite)], "~\u00bb")
+lignes_apparies <- fiche_temoin(phrase = c(
+  unlist(lapply(citables_613$MENTIONS_RAPPORT, function(l) bloc_citation("MENTIONS_RAPPORT", l)), use.names = FALSE),
+  unlist(lapply(citables_613$CONVENTIONS_TEXTE, function(l) bloc_citation("CONVENTIONS_TEXTE", l)), use.names = FALSE),
+  "", marqueur("MENTIONS_RAPPORT", note_613), l_debut, marqueur_fragment("MENTIONS_RAPPORT", note_613), l_suite,
+  "puis un \u00bb isol\u00e9 apr\u00e8s la fermeture, sans effet.",
+  "", marqueur("CONVENTIONS_TEXTE", "dates"), latex_citation(CITABLES$CONVENTIONS_TEXTE[["dates"]]),
+  "puis un \u00bb isol\u00e9 apr\u00e8s la fermeture, sans effet."))
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #613 : valeurs à guillemets intérieurs appariés citées entières, marqueur intérieur dans la citation, » isolé après la fermeture sous %s -> code 0", env),
+           { d <- latex_temoin(lignes_apparies); on.exit(unlink(d, recursive = TRUE))
+             passe(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), env = env)) })
+# (b) guillemets non appariés : un « non fermé (écart nommé : nombre de « ouverts non
+# fermés, ligne et position de l'ouvrant en points de code, après des caractères non
+# ASCII sur la ligne), deux « non fermés (le compte est celui de la profondeur finale),
+# et un marqueur suivant avant tout « (aucune citation pour le premier marqueur ; le
+# second lit la sienne).
+l_un <- "\u00c9crit \u00e0 l'\u00e9diteur~: \u00ab~d\u00e9but de citation \u00ab~int\u00e9rieure~\u00bb jamais ferm\u00e9e."
+l_deux <- "Voici \u00ab~un \u00ab~deux \u00ab~trois~\u00bb et rien d'autre."
+lignes_non_apparies <- fiche_temoin(phrase = c(
+  "", marqueur("CONVENTIONS_TEXTE", "dates"), l_un,
+  "", marqueur("CONVENTIONS_TEXTE", "doubles"), "Sans guillemet sur cette ligne,", l_deux,
+  "", marqueur("MENTIONS_RAPPORT", "titre_document"), "Texte sans guillemet avant le marqueur suivant.",
+  marqueur("MENTIONS_RAPPORT", "titre_document"), latex_citation(CITABLES$MENTIONS_RAPPORT[["titre_document"]])))
+pos_613 <- function(l) which(utf8ToInt(l) == 0xABL)[1L]
+non_apparies <- function(libelle, constante, ligne_texte, n)
+  c(sprintf("citation %s[\"%s\"] (temoin.tex ligne %d) égale à la valeur de la constante", constante, libelle,
+            which(lignes_non_apparies == marqueur(constante, libelle))[1L]),
+    sprintf("guillemet \u00ab non appari\u00e9 : %d \u00ab ouvert(s) non ferm\u00e9(s) avant la fin du paragraphe (ouvrant ligne %d, position %d)",
+            n, which(lignes_non_apparies == ligne_texte), pos_613(ligne_texte)))
+verifier("concordance #613 : « non fermés -> écart nommé (nombre, ligne, position de l'ouvrant en points de code), marqueur suivant avant tout « -> aucune citation, sous les deux locales",
+         { ecarts <- unlist(lapply(LOCALES_612, function(env) {
+             d <- latex_temoin(lignes_non_apparies); on.exit(unlink(d, recursive = TRUE))
+             r <- executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), env = env)
+             v <- echoue_paires(r, list(non_apparies("dates", "CONVENTIONS_TEXTE", l_un, 1L),
+                                        non_apparies("doubles", "CONVENTIONS_TEXTE", l_deux, 2L),
+                                        c(sprintf("citation MENTIONS_RAPPORT[\"titre_document\"] (temoin.tex ligne %d) égale à la valeur de la constante",
+                                                  which(lignes_non_apparies == marqueur("MENTIONS_RAPPORT", "titre_document"))[1L]),
+                                          "aucune citation \u00ab \u00bb entre le marqueur et le marqueur suivant ou la fin de son paragraphe")))
+             if (isTRUE(v)) NULL else sprintf("%s : %s", env, v) }))
+           if (length(ecarts)) paste(ecarts, collapse = " ; ") else TRUE })
+verifier("concordance #613 : la position de l'ouvrant est en points de code, non en octets (trois accents avant le « du témoin ; aucun avant celui de l'autre)",
+         { pos_octets <- function(l) { b <- charToRaw(l); which(b[-length(b)] == as.raw(0xc2) & b[-1L] == as.raw(0xab))[1L] }
+           pos_octets(l_un) == pos_613(l_un) + 3L && pos_octets(l_deux) == pos_613(l_deux) })
+unlink(attente_vide)
+
+# --- concordance : contrôle 8, ancres à colonne et de diff, « d’ » typographique, rattachement durci, CONTEXT.md (#327, option de #332) ---
+#
+# Reprise des constats mineurs de la revue de B29 (M2 et compléments 1, 2, 3) : (a) une
+# ancre à colonne (#L12C3, #L12C3-L14C1) ou de diff de PR (#diff-<hachage>R12, L12-R14) vers
+# le dépôt est un renvoi par numéro de ligne ; (b) « lignes 118 d’ » avec l'apostrophe
+# typographique U+2019 (écrite \u2019) est lu comme « d' » ; (c) un « l. N » est refusé si
+# une source du dépôt le précède dans la même phrase, même quand la plus proche est une
+# source externe. Limites déclarées, constatées ici (en-tête du script, contrôle 8) :
+# une abréviation suivie d'une majuscule, d'une lettre accentuée ou d'une commande
+# (« cf.~\ref », « cf.~Annexe », « M.~Dupont ») est prise pour une fin de phrase, d'où un
+# refus (sens sûr) ; une fin de phrase non vue avant un chiffre fait admettre un « l. N » sans
+# source dans sa propre phrase (sens non sûr).
+# Option de #332 : CONTEXT.md est lu par le contrôle 8 (lignes_markdown()), par défaut ; avec
+# --latex et sans --context, aucun fichier markdown n'est lu ; --context <fichier> le donne ;
+# un fichier absent est un écart, une option sans valeur un échec. Formes à accents graves :
+# `R/x.R:118`, `R/x.R`:118, ``R/x.R``:118, R/x.R#L118 (lien relatif ou chemin nu, avec colonne), « ligne 118 de `R/x.R` », « `R/x.R`, l. 118 » ; une ancre de section (#lissage) n'est pas un renvoi. Le `%` n'est pas un
+# commentaire en markdown. Un octet non UTF-8 est relevé comme pour les .tex (#612).
+# Chaque témoin est lancé sous la locale C et sous une locale UTF-8 (LOCALES_612), avec le même
+# verdict.
+attente_vide <- attente_temoin(character(0))
+HACHAGE_327 <- strrep("0123456789abcdef", 4L)
+DEPOT_327 <- "https://github.com/Gerard-Garey/outil_tables"
+PLATEFORME_327 <- "\\url{https://svn.r-project.org/R/tags/R-4-3-3/src/main/platform.c}"
+url_ancre_327 <- function(ancre) sprintf("\\url{%s/blob/main/R/validation.R%s}", DEPOT_327, ancre)
+url_diff_327 <- function(ancre) sprintf("\\url{%s/pull/615/files#diff-%s%s}", DEPOT_327, HACHAGE_327, ancre)
+# Écrit un fichier CONTEXT.md de témoin (lignes, ou octets bruts) dans son propre dossier.
+contexte_temoin <- function(contenu) {
+  d <- tempfile("contexte_"); dir.create(d)
+  f <- file.path(d, "CONTEXT.md")
+  if (is.raw(contenu)) writeBin(contenu, f) else writeLines(contenu, f, useBytes = TRUE)
+  f
+}
+lancer_327 <- function(lignes_tex, env, contexte = NULL, attente = attente_vide) {
+  d <- latex_temoin(lignes_tex); on.exit(unlink(d, recursive = TRUE))
+  executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente),
+                                  if (!is.null(contexte)) c("--context", shQuote(contexte))), env = env)
+}
+# Verdict d'un témoin sous chaque locale : TRUE, ou la liste des écarts par locale.
+sous_locales_327 <- function(controle) {
+  e <- unlist(lapply(LOCALES_612, function(env) {
+    v <- controle(env)
+    if (isTRUE(v)) NULL else sprintf("%s : %s", env, v) }))
+  if (length(e)) paste(e, collapse = " ; ") else TRUE
+}
+renvoi_327 <- function(lignes, ligne, extrait, vers)
+  sprintf("temoin.tex ligne %d « %s » %s", match(ligne, lignes), extrait, vers)
+
+# (a), (b), (c) et limites de la frontière de phrase : documents LaTeX.
+lignes_refus_327 <- c(
+  paste0("Un~: ", url_ancre_327("#L12C3"), "."),
+  paste0("Deux~: ", url_ancre_327("#L12C3-L14C1"), "."),
+  paste0("Trois~: ", url_diff_327("R12"), "."),
+  paste0("Quatre~: ", url_diff_327("L12-R14"), "."),
+  "Cinq~: lignes~118 d\u2019\\code{R/rapport.R}.",
+  "Six~: lignes~118 d'\\code{R/rapport.R}.",
+  "Sept~: \\code{R/rapport.R} (fonction \\code{f}, voir aussi \\url{https://cran.r-project.org/x.pdf}), l.~118.",
+  paste0("Huit~: ", PLATEFORME_327, ", cf.~\\ref{sec}, l.~118."),
+  paste0("Neuf~: ", PLATEFORME_327, ", cf.~Annexe, l.~118."),
+  paste0("Dix~: ", PLATEFORME_327, ", voir M.~Dupont, l.~118."))
+lignes_refus_tex_327 <- fiche_temoin(phrase = c("", lignes_refus_327))
+SANS_SOURCE_327 <- ": aucune source nommée avant le renvoi dans la phrase"
+motifs_refus_327 <- local({
+  L <- lignes_refus_tex_327
+  extrait <- function(x) substr(x, 1L, 60L)
+  c("aucun renvoi par numéro de ligne vers un fichier du dépôt",
+    "10 renvoi(s) par numéro de ligne vers un fichier du dépôt ou sans source nommée",
+    renvoi_327(L, lignes_refus_327[1L], extrait(url_ancre_327("#L12C3")), paste("vers", paste0(DEPOT_327, "/blob/main/R/validation.R#L12C3"))),
+    renvoi_327(L, lignes_refus_327[2L], extrait(url_ancre_327("#L12C3-L14C1")), paste("vers", paste0(DEPOT_327, "/blob/main/R/validation.R#L12C3-L14C1"))),
+    renvoi_327(L, lignes_refus_327[3L], extrait(url_diff_327("R12")), paste("vers", paste0(DEPOT_327, "/pull/615/files#diff-", HACHAGE_327, "R12"))),
+    renvoi_327(L, lignes_refus_327[4L], extrait(url_diff_327("L12-R14")), paste("vers", paste0(DEPOT_327, "/pull/615/files#diff-", HACHAGE_327, "L12-R14"))),
+    renvoi_327(L, lignes_refus_327[5L], "R/rapport.R}.", "vers R/rapport.R"),
+    renvoi_327(L, lignes_refus_327[6L], "R/rapport.R}.", "vers R/rapport.R"),
+    renvoi_327(L, lignes_refus_327[7L], "l.~118.", "vers R/rapport.R"),
+    renvoi_327(L, lignes_refus_327[8L], "l.~118.", SANS_SOURCE_327),
+    renvoi_327(L, lignes_refus_327[9L], "l.~118.", SANS_SOURCE_327),
+    renvoi_327(L, lignes_refus_327[10L], "l.~118.", SANS_SOURCE_327))
+})
+lignes_justes_tex_327 <- fiche_temoin(phrase = c(
+  "",
+  "Ancre externe~: \\url{https://github.com/r-lib/x/blob/main/R/x.R#L12C3}.",
+  paste0("Diff du dépôt sans numéro de ligne~: \\url{", DEPOT_327, "/pull/615/files#diff-", HACHAGE_327, "}."),
+  "Les lignes~9 et~13 d\u2019un bilan, \\code{R/rapport.R}.",
+  "",
+  "Voir \\code{R/rapport.R}. Source~: \\code{src/main/platform.c}, l.~3592 à~3610.",
+  "",
+  "Limite (sens non sûr)~: voir \\url{https://x.org/a.pdf}. 5 appels, l.~9."))
+# Contexte : formes à accents graves, `%` non commentaire, sources, bilan.
+lignes_refus_ctx_327 <- c(
+  "# T\u00e9moin de contexte", "",
+  "Un : `R/lissage.R:651`.",
+  "Deux : `R/lissage.R`:651.",
+  "Trois : `R/lissage.R`, ligne 651.",
+  "Quatre : voir la ligne 651 de `R/lissage.R`.",
+  "Cinq : voir les lignes 651 \u00e0 653 d\u2019`R/lissage.R`.",
+  "Six : `R/lissage.R`, l. 651.",
+  "Sept : voir l. 3.",
+  "Huit : 50 % puis `R/lissage.R:651`.",
+  "Neuf : voir [`lissage`](R/lissage.R#L651).",
+  "Dix : voir R/lissage.R#L651C3.",
+  "Onze : voir ``R/lissage.R``:651.",
+  "Douze (limite, faux refus du glossaire) : `R/lissage.R` : 12 t\u00e9moins.")
+motifs_refus_ctx_327 <- local({
+  L <- lignes_refus_ctx_327
+  m <- function(i, extrait, vers = "vers R/lissage.R") sprintf("CONTEXT.md ligne %d « %s » %s", i, extrait, vers)
+  c("12 renvoi(s) par numéro de ligne vers un fichier du dépôt ou sans source nommée",
+    m(3L, "R/lissage.R:651`."), m(4L, "R/lissage.R`:651."), m(5L, "R/lissage.R`, ligne 651."),
+    m(6L, "R/lissage.R`."), m(7L, "R/lissage.R`."), m(8L, "l. 651."),
+    m(9L, "l. 3.", SANS_SOURCE_327), m(10L, "R/lissage.R:651`."),
+    m(11L, "R/lissage.R#L651)."), m(12L, "R/lissage.R#L651C3."), m(13L, "R/lissage.R``:651."),
+    m(14L, "R/lissage.R` : 12 t\u00e9moins."))
+})
+lignes_justes_ctx_327 <- c(
+  "# Contexte juste", "",
+  "Chemins cités sans numéro : `R/lissage.R`, `tests/harnais.R`, `CONTEXT.md`.",
+  "Source externe : `src/main/platform.c` de R, l. 3592 \u00e0 3610.",
+  "Les lignes 9 et 13 du bilan, 50 % de la ligne 15 d\u2019un fichier.",
+  "Ancres de section, non de ligne : [x](R/lissage.R#lissage), R/lissage.R#Lissage et R/lissage.R#section-651.",
+  paste0("Lien markdown sans ancre : [source](", DEPOT_327, "/blob/main/R/validation.R)."),
+  paste0("Limite (lien markdown non lu) : [source](", DEPOT_327, "/blob/main/R/validation.R#L118)."))
+verifier("concordance #327 : ancres à colonne et de diff vers le dépôt, « d’ » typographique, source du dépôt plus tôt dans la phrase, limites de la frontière de phrase -> échec, un message par renvoi, sous les deux locales",
+         sous_locales_327(function(env) echoue_tous(lancer_327(lignes_refus_tex_327, env), motifs_refus_327)))
+verifier("concordance #327 : ancre externe, diff du dépôt sans ligne, « d’un bilan », sources externes seules (et fin de phrase non vue avant un chiffre) -> code 0, sous les deux locales",
+         sous_locales_327(function(env) passe(lancer_327(lignes_justes_tex_327, env))))
+verifier("concordance #327 : CONTEXT.md, formes à accents graves (simple, double), ancre #L collée au chemin, « d’ » typographique, `%` non commentaire, « l. » sans source, faux refus du glossaire -> échec, un message par renvoi, sous les deux locales",
+         { f <- contexte_temoin(lignes_refus_ctx_327); on.exit(unlink(dirname(f), recursive = TRUE))
+           sous_locales_327(function(env)
+             echoue_tous(lancer_327(lignes_justes_tex_327, env, contexte = f), motifs_refus_ctx_327)) })
+verifier("concordance #327 : CONTEXT.md juste (sans numéro, source externe, bilan, lien markdown sans ancre ou non lu) -> code 0, sous les deux locales",
+         { f <- contexte_temoin(lignes_justes_ctx_327); on.exit(unlink(dirname(f), recursive = TRUE))
+           sous_locales_327(function(env) passe(lancer_327(lignes_justes_tex_327, env, contexte = f))) })
+# Copie de CONTEXT.md du dépôt avec deux renvois injectés (mesure attendue de l'option de #332).
+verifier("concordance #327 : copie de CONTEXT.md avec `R/lissage.R:651` injecté -> écart nommé (fichier, ligne), sous les deux locales",
+         { reel <- readLines(file.path(RACINE, "CONTEXT.md"), warn = FALSE)
+           inj <- c("", "Renvoi inject\u00e9 un~: `R/lissage.R:651`.", "", "Renvoi inject\u00e9 deux~: voir la ligne 651 de `R/lissage.R`.")
+           f <- contexte_temoin(c(reel, inj)); on.exit(unlink(dirname(f), recursive = TRUE))
+           sous_locales_327(function(env)
+             echoue_tous(lancer_327(lignes_justes_tex_327, env, contexte = f),
+                         c("2 renvoi(s) par numéro de ligne vers un fichier du dépôt ou sans source nommée",
+                           sprintf("CONTEXT.md ligne %d « R/lissage.R:651`. » vers R/lissage.R", length(reel) + 2L),
+                           sprintf("CONTEXT.md ligne %d « R/lissage.R`. » vers R/lissage.R", length(reel) + 4L)))) })
+# Octet non UTF-8 : écart nommé de lecture, ligne assainie, contrôles suivants exécutés (le renvoi de la ligne 2 est relevé).
+verifier("concordance #327 : CONTEXT.md avec un octet 0xE9 isolé -> écart « fichier de contexte en UTF-8 valide » (ligne, octet), renvoi suivant relevé, sans erreur R, sous les deux locales",
+         { f <- contexte_temoin(c(charToRaw("Un caf"), as.raw(0xe9), charToRaw(" au lait.\n"), charToRaw("Renvoi~: `R/lissage.R:651`.\n")))
+           on.exit(unlink(dirname(f), recursive = TRUE))
+           sous_locales_327(function(env) {
+             r <- lancer_327(lignes_justes_tex_327, env, contexte = f)
+             ecarts <- c(if (r$statut == 0L) "code de sortie 0",
+                         if (!any(grepl("fichier de contexte en UTF-8 valide", r$sortie, fixed = TRUE, useBytes = TRUE)))
+                           "écart « fichier de contexte en UTF-8 valide » absent",
+                         if (!any(grepl("CONTEXT.md ligne 1, premier octet invalide 0xE9 à l'octet 7", r$sortie, fixed = TRUE, useBytes = TRUE)))
+                           "détail (ligne 1, 0xE9, octet 7) absent",
+                         if (!any(grepl("CONTEXT.md ligne 2 « R/lissage.R:651`. » vers R/lissage.R", r$sortie, fixed = TRUE, useBytes = TRUE)))
+                           "renvoi de la ligne 2 non relevé",
+                         if (any(grepl("Error|Execution halted", r$sortie, useBytes = TRUE))) "erreur R dans la sortie",
+                         if (!any(grepl("^Bilan", r$sortie, useBytes = TRUE))) "pas de ligne « Bilan »")
+             if (length(ecarts)) paste(c(ecarts, "| sortie :", r$sortie), collapse = " ") else TRUE }) })
+# Fichier absent, option sans valeur, et CONTEXT.md non lu avec --latex seul.
+verifier("concordance #327 : --context vers un fichier absent -> écart « fichier de contexte existant », sans erreur R, sous les deux locales",
+         sous_locales_327(function(env) {
+           absent <- file.path(tempfile("contexte_absent_"), "CONTEXT.md")
+           r <- lancer_327(lignes_justes_tex_327, env, contexte = absent)
+           if (r$statut != 0L && any(grepl("fichier de contexte existant", r$sortie, fixed = TRUE, useBytes = TRUE)) &&
+               any(grepl("fichier introuvable", r$sortie, fixed = TRUE, useBytes = TRUE)) &&
+               !any(grepl("Error|Execution halted", r$sortie, useBytes = TRUE))) TRUE
+           else paste(c("écart attendu non signalé | sortie :", r$sortie), collapse = " ") }))
+verifier("concordance #327 : --context sans valeur -> échec (option sans valeur)",
+         { d <- latex_temoin(lignes_justes_tex_327); on.exit(unlink(d, recursive = TRUE))
+           echoue(concordance("--strict", "--latex", shQuote(d), "--context"), "option --context sans valeur") })
+verifier("concordance #327 : --latex sans --context -> aucun fichier markdown lu (ligne « aucun »), sans mention de CONTEXT.md, sous les deux locales",
+         sous_locales_327(function(env) {
+           r <- lancer_327(lignes_justes_tex_327, env)
+           if (r$statut == 0L && any(grepl("Fichier de contexte : aucun (--latex sans --context)", r$sortie, fixed = TRUE, useBytes = TRUE)) &&
+               !any(grepl("CONTEXT.md", r$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+           else paste(c("code", r$statut, "| sortie :", r$sortie), collapse = " ") }))
+# Liste d'attente (type renvoi, nom lignes) : les renvois de CONTEXT.md s'y déclarent comme ceux des .tex.
+attente_327 <- attente_temoin("renvoi,lignes,#327,contexte en retard")
+verifier("concordance #327 : renvois de CONTEXT.md déclarés en attente (type renvoi) -> code 0",
+         { f <- contexte_temoin(lignes_refus_ctx_327); on.exit(unlink(dirname(f), recursive = TRUE))
+           passe(lancer_327(lignes_justes_tex_327, "LC_ALL=C", contexte = f, attente = attente_327)) })
+verifier("concordance #327 : CONTEXT.md juste et ligne encore en attente -> succès inattendu, échec",
+         { f <- contexte_temoin(lignes_justes_ctx_327); on.exit(unlink(dirname(f), recursive = TRUE))
+           echoue(lancer_327(lignes_justes_tex_327, "LC_ALL=C", contexte = f, attente = attente_327), "succès inattendu") })
+
+# --- concordance : revue finale de B69 (#327) : ancre `\#L` d'un .tex, plages à trait d'union ou tiret ---
+#
+# (C1) Dans un .tex, `#` s'écrit `\#` : « R/x.R\#L118 », « \code{R/x.R\#L118} » et
+# « \code{R/x.R}\#L118 » sont des renvois (CONVENTIONS.md, section 3.6) ; une ancre de
+# section (« \#Lissage », « \#L-installation ») n'en est pas un. (C2) « lignes N-M de
+# <chemin> » et « lignes N–M de <chemin> » (U+2013) se lisent comme « N à M » et « N--M » ;
+# « chemin, lignes N-M » et « chemin:N–M » l'étaient déjà (seul le numéro de tête compte).
+lignes_refus_rev <- c(
+  "Un~: \\code{R/rapport.R\\#L118}.",
+  "Deux~: \\code{R/rapport.R}\\#L118.",
+  "Trois~: R/rapport.R\\#L118.",
+  "Quatre~: lignes~120-122 de \\code{R/lissage.R}.",
+  "Cinq~: lignes 131\u2013133 de \\code{R/lissage.R}.",
+  "Six~: \\code{R/rapport.R}, lignes~118-120.",
+  "Sept~: \\code{R/rapport.R}:120\u2013122.")
+lignes_refus_rev_tex <- fiche_temoin(phrase = c("", lignes_refus_rev))
+motifs_refus_rev <- local({
+  L <- lignes_refus_rev_tex
+  c("aucun renvoi par numéro de ligne vers un fichier du dépôt",
+    "7 renvoi(s) par numéro de ligne vers un fichier du dépôt ou sans source nommée",
+    renvoi_327(L, lignes_refus_rev[1L], "R/rapport.R\\#L118}.", "vers R/rapport.R"),
+    renvoi_327(L, lignes_refus_rev[2L], "R/rapport.R}\\#L118.", "vers R/rapport.R"),
+    renvoi_327(L, lignes_refus_rev[3L], "R/rapport.R\\#L118.", "vers R/rapport.R"),
+    renvoi_327(L, lignes_refus_rev[4L], "R/lissage.R}.", "vers R/lissage.R"),
+    renvoi_327(L, lignes_refus_rev[5L], "R/lissage.R}.", "vers R/lissage.R"),
+    renvoi_327(L, lignes_refus_rev[6L], "R/rapport.R}, lignes~118-120.", "vers R/rapport.R"),
+    renvoi_327(L, lignes_refus_rev[7L], "R/rapport.R}:120\u2013122.", "vers R/rapport.R"))
+})
+lignes_justes_rev_tex <- fiche_temoin(phrase = c(
+  "",
+  "Ancres de section, non de ligne~: R/rapport.R\\#Lissage, \\code{R/rapport.R}\\#L-installation et \\code{R/rapport.R\\#Lexique}.",
+  "Les lignes~9-13 d'un bilan, \\code{R/rapport.R}, et les lignes 15\u201317 du tableau."))
+lignes_refus_rev_ctx <- c(
+  "# T\u00e9moin de contexte", "",
+  "Un : lignes 118-120 de `R/lissage.R`.",
+  "Deux : lignes 131\u2013133 de `R/lissage.R`.",
+  "Trois : `R/lissage.R`, lignes 118-120.",
+  "Quatre : `R/lissage.R`:120\u2013122.")
+motifs_refus_rev_ctx <- c(
+  "4 renvoi(s) par numéro de ligne vers un fichier du dépôt ou sans source nommée",
+  sprintf("CONTEXT.md ligne %d « R/lissage.R`. » vers R/lissage.R", 3:4),
+  sprintf("CONTEXT.md ligne %d « R/lissage.R`, lignes 118-120. » vers R/lissage.R", 5L),
+  sprintf("CONTEXT.md ligne %d « R/lissage.R`:120\u2013122. » vers R/lissage.R", 6L))
+lignes_justes_rev_ctx <- c(
+  "# Contexte juste", "",
+  "Les lignes 9-13 du bilan et les lignes 15\u201317 d\u2019un tableau : `R/lissage.R`.")
+verifier("concordance #327 (revue finale) : ancre `\\#L` d'un .tex (nue, dans \\code{}, après \\code{}), plages « lignes N-M de », « N–M de » (tiret U+2013), « , lignes N-M », « :N–M » -> échec, un message par renvoi, sous les deux locales",
+         sous_locales_327(function(env) echoue_tous(lancer_327(lignes_refus_rev_tex, env), motifs_refus_rev)))
+verifier("concordance #327 (revue finale) : ancres de section `\\#Lissage` et `\\#L-installation`, plages de bilan sans chemin voisin -> code 0, sous les deux locales",
+         sous_locales_327(function(env) passe(lancer_327(lignes_justes_rev_tex, env))))
+verifier("concordance #327 (revue finale) : CONTEXT.md, plages à trait d'union et à tiret U+2013 -> échec, un message par renvoi, sous les deux locales",
+         { f <- contexte_temoin(lignes_refus_rev_ctx); on.exit(unlink(dirname(f), recursive = TRUE))
+           sous_locales_327(function(env)
+             echoue_tous(lancer_327(lignes_justes_tex_327, env, contexte = f), motifs_refus_rev_ctx)) })
+verifier("concordance #327 (revue finale) : CONTEXT.md, plages de bilan à trait d'union et à tiret U+2013 sans chemin voisin -> code 0, sous les deux locales",
+         { f <- contexte_temoin(lignes_justes_rev_ctx); on.exit(unlink(dirname(f), recursive = TRUE))
+           sous_locales_327(function(env) passe(lancer_327(lignes_justes_tex_327, env, contexte = f))) })
+unlink(c(attente_vide, attente_327))

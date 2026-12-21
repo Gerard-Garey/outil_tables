@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{20/12/2026}
+\newcommand{\datedoc}{21/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -1807,9 +1807,14 @@ script~; les blocs de lecture sont ceux de \code{BLOCS\_LECTURE\_FICHE}
 fragment final serait lu comme une fonction et le nom entier échapperait au
 contrôle d'existence (issue~\#84). Elle contrôle aussi les citations des
 textes du moteur \code{CONVENTIONS\_TEXTE} et \code{MENTIONS\_RAPPORT}
-(\code{R/rapport.R}~; issue~\#130)~: une citation est désignée par un
-marqueur, ligne de commentaire LaTeX qui nomme la constante et le libellé,
-et le texte entre «~» qui le suit, normalisé par une règle fermée
+(\code{R/rapport.R}~; issue~\#130), et ceux de chaque élément de
+\code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} (issue~\#422)~: une citation est
+désignée par un marqueur, ligne de commentaire LaTeX qui nomme la constante
+(pour ce jeu, suivie de l'élément, valeur de \code{ETATS\_DE\_MENTION},
+dont \code{selon\_etat\_de()} tire les valeurs, sans évaluation du texte
+du marqueur) et le libellé, et le texte entre «~» qui le suit, lu de son
+guillemet ouvrant au guillemet fermant qui l'apparie, guillemets intérieurs
+compris (issue~\#613), normalisé par une règle fermée
 (\code{docs/latex/CONVENTIONS.md}, section~3.5), est égal à la valeur du
 package, ou, sous la forme \code{(fragment)} du marqueur, inclus dans elle
 (issue~\#609)~; toute expression «~mot pour mot~» du document
@@ -1822,19 +1827,40 @@ passages marqués. Elle refuse enfin tout renvoi par numéro de ligne vers un
 fichier du dépôt (issue~\#187~; décision du mainteneur du 19/11/2026)~: un
 tel numéro dérive à chaque modification du fichier visé, et le renvoi à un
 emplacement du code se fait par le symbole (fonction, constante), avec le
-chemin du fichier. Sont lus, sur le texte sans commentaires, l'abréviation
+chemin du fichier. Sont lus, sur le texte sans commentaires des fichiers
+\code{.tex}, puis sur \code{CONTEXT.md} (issue~\#327, option de
+l'issue~\#332~; décision M564), l'abréviation
 «~l.~» ou «~ll.~» suivie d'un numéro, un chemin suivi d'un deux-points et
-d'un numéro ou d'une virgule et de «~ligne~» avec un numéro, «~ligne~» et un
-numéro suivis de «~de~» et d'un chemin, et une adresse du dépôt sur GitHub
-portant une ancre de ligne~; un chemin est du dépôt si son premier segment
+d'un numéro, d'une virgule et de «~ligne~» avec un numéro, ou d'une ancre de
+ligne collée au chemin (dièse admis seul ou échappé, ce dernier étant la
+forme d'un fichier \code{.tex}~; revue finale de B69), «~ligne~» et un
+numéro, une liste de numéros séparés par des virgules, ou une plage
+écrite avec «~à~», deux traits d'union, un trait d'union ou un tiret
+demi-cadratin, suivis de «~de~», «~du~» ou «~d'~» (apostrophe
+droite ou typographique) et d'un chemin, et une adresse du dépôt sur GitHub
+portant une ancre de ligne, avec ou sans colonnes, ou une ancre de
+différences de pull request~; un chemin est du dépôt si son premier segment
 existe à la racine du dépôt (ou est \code{app}), ou s'il est, sans dossier,
 le nom d'un fichier de l'arbre de travail. Un renvoi par numéro de ligne
 n'est admis que vers une source externe à étiquette fixe, nommée (chemin
 hors du dépôt ou \code{\textbackslash url}) avant lui dans la même phrase,
 comme le fichier C des sources de R~4.3.3 cité en section~\ref{sec:fiche}~;
-sans source nommée avant lui, il est refusé. Un écart transitoire se
+sans source nommée avant lui, ou si une source du dépôt le précède dans la
+phrase, même plus loin qu'une source externe, il est refusé. Dans
+\code{CONTEXT.md}, lu ligne à ligne sans retrait de commentaire, les mêmes
+formes valent aussi sous les accents graves du code markdown~; ce fichier
+passe par la même lecture UTF-8 que les fichiers \code{.tex} (ci-dessous),
+avec un écart nommé «~fichier de contexte en UTF-8 valide~». Un écart transitoire se
 déclare dans la liste d'attente (type \code{renvoi}, nom \code{lignes}). Les
-formes non lues (un renvoi rédigé autrement) relèvent de la relecture. Le format des citations et des catalogues qu'elle lit est fixé par
+formes non lues (un renvoi rédigé autrement) relèvent de la relecture.
+Tous ces contrôles lisent un texte UTF-8 valide (issue~\#612)~: une ligne
+d'un fichier \code{.tex} qui n'est pas de l'UTF-8 valide est un écart, qui
+nomme le fichier, la ligne, la valeur et la position en octets du premier
+octet invalide~; elle n'arrête pas la batterie, chacun de ses octets
+invalides est remplacé par son écriture \code{<xx>} (hexadécimal
+minuscule), et les contrôles suivants portent sur ce texte, au même verdict
+sous la locale C et sous une locale UTF-8. Un octet nul, qui tronque sa
+ligne à la lecture sans avertissement, échappe à ce relevé. Le format des citations et des catalogues qu'elle lit est fixé par
 \code{docs/latex/CONVENTIONS.md} (section~3)~; les tableaux de fonctions de
 chaque module en sont la principale application (E4.9). Sans \code{-{}-strict}, elle
 rend compte des écarts sans échouer.
@@ -37205,7 +37231,8 @@ comparaison, les vingt entrées de la branche de l'étape \code{marge},
 et~3 du positionnement~;
 \code{MENTIONS\_RAPPORT}
 est cet élément \code{tete}, que lisent le présent document et les tests,
-et qu'aucun rendu ne lit. Sous \code{contrat}, quinze entrées diffèrent,
+et qu'aucun rendu ne lit~; l'élément \code{contrat} est cité par un
+marqueur qui le nomme (contrôle~7 de la concordance, issue~\#422). Sous \code{contrat}, quinze entrées diffèrent,
 qui parlaient du décès ou de la mortalité~: \code{lissage\_conservation},
 \code{positionnement\_methode}, \code{positionnement\_forme},
 \code{positionnement\_ecart\_note}, \code{positionnement\_brass}
@@ -38114,7 +38141,9 @@ du 22 octobre 2024 (cité par lien dans
 \code{docs/recherche/}\allowbreak\code{2026-10-14-cadre-tables-experience.md}),
 tant que l'extrait JORF de la loi n'est pas versé. Il s'écrit~:
 % Texte de MENTIONS_RAPPORT["validite_usage_l111_7"], hors de la règle fermée
-% du contrôle 7 de la concordance (guillemets imbriqués) : recopié du package
+% du contrôle 7 de la concordance (le texte LaTeX écrit \textsuperscript{o},
+% que la règle ne lit pas comme le signe degré U+00B0 de la valeur ; les
+% guillemets intérieurs, appariés, ne l'empêchent plus, issue #613) : recopié du package
 % installé le 11/12/2026 et trouvé à l'identique dans E3.8.
 \begin{quote}
 \small
@@ -38242,31 +38271,25 @@ a, sur la plage, la forme de la table de référence à un facteur près. Les
 intervalles de theta et de la table positionnée ne couvrent que
 l'incertitude sur ce facteur, non l'écart de forme, que mesure l'étape
 validation. Aucun verdict ni seuil.~»~;
-% citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
+% citation : MENTIONS_RAPPORT["positionnement_ecart_note"]
 «~Écart à la note de méthode
 (etapes/positionnement/parametres/reference\_methode, référence de
 place, écrite pour construire «~la table de mortalité propre d'un
 organisme~», §~1, p.~1/13)~: en son §~3.1 (p.~3/13), la note applique le
 SMR
-% citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
 «~aux probabilités conditionnelles de décès de la référence~» (q\_x
 = SMR q\textasciitilde{}\_x dans la notation de l'outil~; la note écrit
 q\textasciitilde{} pour la table positionnée et q\^{}réf pour la
 référence) et prend pour attendus la somme des E q\textasciitilde{}, E
 étant son
-% citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
 «~exposition au risque~», temps d'observation (§~2.3,
 p.~3/13), que l'outil lit comme l'exposition centrale E\^{}c~; l'outil
-% Ligne précédente hors marqueur (fragment) : le contrôle 7 ne la voit pas ;
-% le marqueur complémentaire de M1138 (mention historique, plus bas) ne
-% protège que la valeur du moteur (CONVENTIONS.md, § 3.5).
 multiplie la force de mortalité de la référence et prend pour attendus
 la somme des E\^{}c (-ln(1 - q\textasciitilde{})), comme l'étape
 validation. Sur les
 mêmes cellules, le SMR du §~3.1 est donc supérieur à theta dès que O >
 0, car q\textasciitilde{} < -ln(1 - q\textasciitilde{}). Le §~1
 (p.~1/13) applique le coefficient
-% citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
 «~aux forces de mortalité de la
 référence~», sans donner la formule du SMR~: l'écart sur la grandeur
 multipliée est un écart au §~3.1 seul, et le §~1 ne tranche pas celui
@@ -38290,7 +38313,9 @@ section~\ref{sec:positionnement-etape}~; sous
 une transition du contrat, la force y est nommée «~l'intensité de
 transition~», les trois citations de la note qui parlent de décès et de
 mortalité restent littérales, décision M1135, et la mention se
-termine par «~L'outil transpose à la transition étudiée la méthode de la
+termine par
+% citation : MENTIONS_RAPPORT_PAR_ETAT_DE$contrat["positionnement_ecart_note"] (fragment)
+«~L'outil transpose à la transition étudiée la méthode de la
 note.~», décision M1134, précédent de la décision M772)~;
 sous \code{brass} (issue~\#588~; avis de forme~(0''), point~G5), la
 section porte le titre «~Étape positionnement~: positionnement par le
