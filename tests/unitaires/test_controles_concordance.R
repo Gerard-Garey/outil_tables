@@ -1589,4 +1589,62 @@ verifier("concordance #327 : renvois de CONTEXT.md déclarés en attente (type r
 verifier("concordance #327 : CONTEXT.md juste et ligne encore en attente -> succès inattendu, échec",
          { f <- contexte_temoin(lignes_justes_ctx_327); on.exit(unlink(dirname(f), recursive = TRUE))
            echoue(lancer_327(lignes_justes_tex_327, "LC_ALL=C", contexte = f, attente = attente_327), "succès inattendu") })
+
+# --- concordance : revue finale de B69 (#327) : ancre `\#L` d'un .tex, plages à trait d'union ou tiret ---
+#
+# (C1) Dans un .tex, `#` s'écrit `\#` : « R/x.R\#L118 », « \code{R/x.R\#L118} » et
+# « \code{R/x.R}\#L118 » sont des renvois (CONVENTIONS.md, section 3.6) ; une ancre de
+# section (« \#Lissage », « \#L-installation ») n'en est pas un. (C2) « lignes N-M de
+# <chemin> » et « lignes N–M de <chemin> » (U+2013) se lisent comme « N à M » et « N--M » ;
+# « chemin, lignes N-M » et « chemin:N–M » l'étaient déjà (seul le numéro de tête compte).
+lignes_refus_rev <- c(
+  "Un~: \\code{R/rapport.R\\#L118}.",
+  "Deux~: \\code{R/rapport.R}\\#L118.",
+  "Trois~: R/rapport.R\\#L118.",
+  "Quatre~: lignes~120-122 de \\code{R/lissage.R}.",
+  "Cinq~: lignes 131\u2013133 de \\code{R/lissage.R}.",
+  "Six~: \\code{R/rapport.R}, lignes~118-120.",
+  "Sept~: \\code{R/rapport.R}:120\u2013122.")
+lignes_refus_rev_tex <- fiche_temoin(phrase = c("", lignes_refus_rev))
+motifs_refus_rev <- local({
+  L <- lignes_refus_rev_tex
+  c("aucun renvoi par numéro de ligne vers un fichier du dépôt",
+    "7 renvoi(s) par numéro de ligne vers un fichier du dépôt ou sans source nommée",
+    renvoi_327(L, lignes_refus_rev[1L], "R/rapport.R\\#L118}.", "vers R/rapport.R"),
+    renvoi_327(L, lignes_refus_rev[2L], "R/rapport.R}\\#L118.", "vers R/rapport.R"),
+    renvoi_327(L, lignes_refus_rev[3L], "R/rapport.R\\#L118.", "vers R/rapport.R"),
+    renvoi_327(L, lignes_refus_rev[4L], "R/lissage.R}.", "vers R/lissage.R"),
+    renvoi_327(L, lignes_refus_rev[5L], "R/lissage.R}.", "vers R/lissage.R"),
+    renvoi_327(L, lignes_refus_rev[6L], "R/rapport.R}, lignes~118-120.", "vers R/rapport.R"),
+    renvoi_327(L, lignes_refus_rev[7L], "R/rapport.R}:120\u2013122.", "vers R/rapport.R"))
+})
+lignes_justes_rev_tex <- fiche_temoin(phrase = c(
+  "",
+  "Ancres de section, non de ligne~: R/rapport.R\\#Lissage, \\code{R/rapport.R}\\#L-installation et \\code{R/rapport.R\\#Lexique}.",
+  "Les lignes~9-13 d'un bilan, \\code{R/rapport.R}, et les lignes 15\u201317 du tableau."))
+lignes_refus_rev_ctx <- c(
+  "# T\u00e9moin de contexte", "",
+  "Un : lignes 118-120 de `R/lissage.R`.",
+  "Deux : lignes 131\u2013133 de `R/lissage.R`.",
+  "Trois : `R/lissage.R`, lignes 118-120.",
+  "Quatre : `R/lissage.R`:120\u2013122.")
+motifs_refus_rev_ctx <- c(
+  "4 renvoi(s) par numéro de ligne vers un fichier du dépôt ou sans source nommée",
+  sprintf("CONTEXT.md ligne %d « R/lissage.R`. » vers R/lissage.R", 3:4),
+  sprintf("CONTEXT.md ligne %d « R/lissage.R`, lignes 118-120. » vers R/lissage.R", 5L),
+  sprintf("CONTEXT.md ligne %d « R/lissage.R`:120\u2013122. » vers R/lissage.R", 6L))
+lignes_justes_rev_ctx <- c(
+  "# Contexte juste", "",
+  "Les lignes 9-13 du bilan et les lignes 15\u201317 d\u2019un tableau : `R/lissage.R`.")
+verifier("concordance #327 (revue finale) : ancre `\\#L` d'un .tex (nue, dans \\code{}, après \\code{}), plages « lignes N-M de », « N–M de » (tiret U+2013), « , lignes N-M », « :N–M » -> échec, un message par renvoi, sous les deux locales",
+         sous_locales_327(function(env) echoue_tous(lancer_327(lignes_refus_rev_tex, env), motifs_refus_rev)))
+verifier("concordance #327 (revue finale) : ancres de section `\\#Lissage` et `\\#L-installation`, plages de bilan sans chemin voisin -> code 0, sous les deux locales",
+         sous_locales_327(function(env) passe(lancer_327(lignes_justes_rev_tex, env))))
+verifier("concordance #327 (revue finale) : CONTEXT.md, plages à trait d'union et à tiret U+2013 -> échec, un message par renvoi, sous les deux locales",
+         { f <- contexte_temoin(lignes_refus_rev_ctx); on.exit(unlink(dirname(f), recursive = TRUE))
+           sous_locales_327(function(env)
+             echoue_tous(lancer_327(lignes_justes_tex_327, env, contexte = f), motifs_refus_rev_ctx)) })
+verifier("concordance #327 (revue finale) : CONTEXT.md, plages de bilan à trait d'union et à tiret U+2013 sans chemin voisin -> code 0, sous les deux locales",
+         { f <- contexte_temoin(lignes_justes_rev_ctx); on.exit(unlink(dirname(f), recursive = TRUE))
+           sous_locales_327(function(env) passe(lancer_327(lignes_justes_tex_327, env, contexte = f))) })
 unlink(c(attente_vide, attente_327))

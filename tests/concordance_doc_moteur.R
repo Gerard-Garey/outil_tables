@@ -196,7 +196,7 @@
 #       suit le marqueur, où qu'il soit : un « de l'introduction, avant le « de la
 #       citation, est pris pour son ouvrant (la citation lue est fausse, ou l'écart
 #       de non-appariement est signalé). Le code n'est pas changé ; constat du
-#       21/12/2026 : trois des 41 marqueurs de constante de docs/latex/ (libellés
+#       21/12/2026 : trois des marqueurs de constante de docs/latex/ (libellés
 #       plateforme, tables_reference_parametres, homogeneite_portee) ont leur «
 #       après du texte ou sur une ligne suivante, ce qu'une règle « le « de la
 #       première ligne » refuserait.
@@ -224,10 +224,15 @@
 #         d'autre du `:` (« R/x.R:118 », « \code{R/x.R}:~118 »,
 #         « \code{R/x.R}~:~118 », « `R/x.R`:118 », « ``R/x.R``:118 »), ou d'une virgule et de
 #         « ligne(s) N » (« \code{R/x.R}, ligne~118 »), ou d'une ancre de ligne collée au
-#         chemin (« R/x.R#L118 », « [x](R/x.R#L118C3) » ; « #lissage » n'en est pas une) ;
+#         chemin (« R/x.R#L118 », « [x](R/x.R#L118C3) » ; « #lissage » n'en est pas une ;
+#         dans un .tex, le `#` s'écrit `\#` : « R/x.R\#L118 », « \code{R/x.R\#L118} »,
+#         « \code{R/x.R}\#L118 » ; « \#Lissage » et « \#L-installation » n'en sont pas) ;
 #       - « ligne(s) N (à M) de|du|d'|d’ [fichier] <chemin> » (apostrophe ASCII ou
 #         typographique U+2019, #327), initiale majuscule admise
-#         (« Ligne~118 de \code{R/x.R} », « ligne 118 de `R/x.R` ») ;
+#         (« Ligne~118 de \code{R/x.R} », « ligne 118 de `R/x.R` ») ; la plage s'écrit
+#         « N à M », « N--M », « N-M » (trait d'union) ou « N–M » (tiret U+2013), « N, M » ;
+#         pour les autres formes, seul le numéro de tête compte (« chemin, lignes N-M »,
+#         « chemin:N–M ») ;
 #       - une URL du dépôt (ci-dessous) qui porte une ancre de ligne (`\#` admis),
 #         quelle que soit la ref (branche ou SHA) : `#L<n>` ou `#L<n>-L<m>`, avec
 #         colonnes (`#L<n>C<c>`, `#L<n>C<c>-L<m>C<d>`), ou ancre de diff de PR
@@ -1175,14 +1180,18 @@ MOTIF_SOURCE_URL <- "\\\\(?:url|href)\\{[^{}]*\\}"
 MOTIF_RENVOI_L <- sprintf("(?<![A-Za-z0-9_])ll?\\.%s*[0-9]+", BLANC_RENVOI)
 # Fermeture du chemin : `}` d'un \code{} ou accent grave d'un code markdown, un ou deux
 # (CONTEXT.md, #332). Suite : `:N`, `, ligne N`, ou ancre de ligne `#L<n>` collée au chemin
-# (`R/x.R#L118`, `[x](R/x.R#L118C3)` ; une ancre de section `#lissage` n'en est pas une).
-MOTIF_RENVOI_SUFFIXE <- sprintf("^[}`]{0,2}(?:%1$s*(?::|,%1$s*[Ll]ignes?%1$s)%1$s*[0-9]|#L[0-9])", BLANC_RENVOI)
+# (`R/x.R#L118`, `[x](R/x.R#L118C3)` ; une ancre de section `#lissage` n'en est pas une) ;
+# dans un .tex le `#` s'écrit `\#` (`R/x.R\#L118`, `\code{R/x.R}\#L118`), d'où le `\` facultatif.
+MOTIF_RENVOI_SUFFIXE <- sprintf("^[}`]{0,2}(?:%1$s*(?::|,%1$s*[Ll]ignes?%1$s)%1$s*[0-9]|(?:\\\\)?#L[0-9])", BLANC_RENVOI)
 # « d' » écrit avec l'apostrophe ASCII ou typographique (U+2019, #327) ; le motif et le texte
 # lu sont dans le même régime d'octets non marqués (voir octets_utf8()).
 APOSTROPHE_TYPO <- octets_utf8(intToUtf8(0x2019L))
-MOTIF_RENVOI_LIGNE_DE <- sprintf(paste0("(?<![A-Za-z0-9_])[Ll]ignes?%1$s+[0-9]+(?:%1$s*(?:[A-Za-z\\x80-\\xff]{1,2}|--|,)%1$s*[0-9]+)*",
+# Séparateurs d'une plage « lignes N à M », « N--M », « N-M », « N–M » (U+2013, même régime
+# d'octets) et d'une liste « N, M » ; « à » (deux octets en C) passe par la classe de lettres.
+TIRET_DEMI_CADRATIN <- octets_utf8(intToUtf8(0x2013L))
+MOTIF_RENVOI_LIGNE_DE <- sprintf(paste0("(?<![A-Za-z0-9_])[Ll]ignes?%1$s+[0-9]+(?:%1$s*(?:[A-Za-z\\x80-\\xff]{1,2}|--|-|%3$s|,)%1$s*[0-9]+)*",
                                         "%1$s+(?:de|du|d'|d%2$s)%1$s*(?:fichier%1$s+)?(?:\\\\code\\{|`)?$"),
-                                 BLANC_RENVOI, APOSTROPHE_TYPO)
+                                 BLANC_RENVOI, APOSTROPHE_TYPO, TIRET_DEMI_CADRATIN)
 MOTIF_FRONTIERE_PHRASE <- "\\.[[:space:]~]+(?=[A-Z]|[^\\x01-\\x7f]|\\\\[A-Za-z])|\\n[ \\t]*\\n|\\\\item(?![A-Za-z])|\\\\\\\\"
 # URL du dépôt (casse indifférente) et ancre de ligne d'une telle URL.
 MOTIF_URL_DEPOT <- "^(?:https?://)?(?:(?:www\\.)?github\\.com|raw\\.githubusercontent\\.com)/gerard-garey/outil_tables/"
