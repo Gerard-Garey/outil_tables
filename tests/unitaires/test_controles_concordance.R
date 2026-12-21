@@ -498,7 +498,7 @@ verifier("concordance citations : libellé inexistant, constante inconnue, marqu
          { d <- latex_temoin(lignes_ecarts); on.exit(unlink(d, recursive = TRUE))
            echoue_tous(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
                        c("libellé « libelle_inexistant » inexistant dans CONVENTIONS_TEXTE",
-                         "constante CONSTANTES_INCONNUES non citable (admises : CONVENTIONS_TEXTE, MENTIONS_RAPPORT)",
+                         "constante CONSTANTES_INCONNUES non citable (admises : CONVENTIONS_TEXTE, MENTIONS_RAPPORT, MENTIONS_RAPPORT_PAR_ETAT_DE$<élément>)",
                          "marqueur illisible : temoin.tex ligne", "aucune citation « » entre le marqueur et la fin de son paragraphe",
                          sprintf("première différence à la position %d du texte normalisé", nchar(tronquee) + 1L),
                          "citation MENTIONS_RAPPORT[\"titre_document\"] (temoin.tex ligne")) })
@@ -720,6 +720,135 @@ verifier("concordance #609 : `(Fragment)`, `(fragments)`, `(fragment`, `fragment
                                  paste(sprintf("temoin.tex ligne %d", match(variantes_fragment, lignes_variantes_fragment)), collapse = " ; ")),
                          "Marqueurs de citation : 7 ;")) })
 unlink(c(attente_vide, attente_citation))
+
+# --- #422 : marqueur d'expression `JEU$élément["libellé"]` (jeux par état de départ) ---
+#
+# Grammaire fermée du marqueur : `CONSTANTE["libellé"]` ou
+# `MENTIONS_RAPPORT_PAR_ETAT_DE$élément["libellé"]`, résolue par selon_etat_de()
+# dans l'espace de noms ; `$tete` vaut la forme courte MENTIONS_RAPPORT. Valeurs
+# relues dans le package (MENTIONS_RAPPORT_PAR_ETAT_DE), jamais recopiées ; la
+# phrase « transpose » est la seule citation propre au contrat de docs/latex/
+# (avis de forme d'architect, PR #615). Chaque document est lancé sous la locale C
+# et sous une locale UTF-8, avec le même verdict.
+attente_vide <- attente_temoin(character(0))
+LOCALE_UTF8_422 <- locale_utf8_disponible()
+verifier("concordance #422 : une locale UTF-8 est disponible pour les témoins (CI : C.UTF-8)", nzchar(LOCALE_UTF8_422))
+LOCALES_422 <- c("LC_ALL=C", paste0("LC_ALL=", LOCALE_UTF8_422))
+JEU_422 <- "MENTIONS_RAPPORT_PAR_ETAT_DE"
+MENTIONS_ETAT <- NS_TABLEXP[[JEU_422]]
+jeu_el <- function(element) paste0(JEU_422, "$", element)
+# (a) la phrase « transpose », tirée de la valeur contrat de positionnement_ecart_note
+# (du début de la phrase au premier point qui suit), absente de la valeur tete.
+note_contrat <- MENTIONS_ETAT$contrat[["positionnement_ecart_note"]]
+debut_transpose <- regexpr("L'outil transpose", note_contrat, fixed = TRUE)[[1L]]
+phrase_transpose <- substr(note_contrat, debut_transpose,
+                           debut_transpose + regexpr(".", substring(note_contrat, debut_transpose), fixed = TRUE)[[1L]] - 1L)
+verifier("concordance #422 : la phrase « transpose » est dans la valeur contrat de positionnement_ecart_note, pas dans la valeur tete",
+         identical(phrase_transpose, "L'outil transpose \u00e0 la transition \u00e9tudi\u00e9e la m\u00e9thode de la note.") &&
+           !grepl(phrase_transpose, MENTIONS_ETAT$tete[["positionnement_ecart_note"]], fixed = TRUE))
+# (c) un libellé dont les valeurs tete et contrat diffèrent, citables entières l'une et
+# l'autre : le plus court (le choix suit les valeurs du package).
+differents <- names(MENTIONS_ETAT$tete)[MENTIONS_ETAT$tete != MENTIONS_ETAT$contrat[names(MENTIONS_ETAT$tete)]]
+differents <- differents[vapply(differents, function(l) citable(MENTIONS_ETAT$tete[[l]]) && citable(MENTIONS_ETAT$contrat[[l]]),
+                                logical(1L)) & !grepl("[^a-z0-9_]", differents)]
+verifier("concordance #422 : au moins un libellé citable diffère entre tete et contrat",
+         length(differents) >= 1L && identical(names(MENTIONS_ETAT), c("tete", "contrat")))
+l_422 <- differents[which.min(nchar(MENTIONS_ETAT$contrat[differents]))]
+v_tete <- MENTIONS_ETAT$tete[[l_422]]; v_contrat <- MENTIONS_ETAT$contrat[[l_422]]
+pos_tete_contrat <- local({
+  a <- utf8ToInt(v_tete); b <- utf8ToInt(v_contrat); n <- min(length(a), length(b))
+  i <- which(a[seq_len(n)] != b[seq_len(n)]); if (length(i)) i[1L] else n + 1L
+})
+writeLines(enc2utf8(sprintf("Temoin #422 : libelle %s (tete et contrat differents a la position %d)", l_422, pos_tete_contrat)),
+           useBytes = TRUE)
+# Document juste : (a) la phrase sous `$contrat[...] (fragment)` ; (c) la valeur contrat
+# entière sous `$contrat` ; (d) la valeur tete sous `$tete` et sous la forme courte.
+lignes_justes_422 <- fiche_temoin(phrase = c(
+  bloc_fragment("positionnement_ecart_note", latex_citation(phrase_transpose), constante = jeu_el("contrat")),
+  bloc_citation(jeu_el("contrat"), l_422, v_contrat),
+  bloc_citation(jeu_el("tete"), l_422, v_tete),
+  bloc_citation("MENTIONS_RAPPORT", l_422, v_tete)))
+for (env in LOCALES_422)
+  verifier(sprintf("concordance #422 : phrase « transpose » sous $contrat (fragment), valeur contrat entière sous $contrat, valeur tete sous $tete et sous MENTIONS_RAPPORT sous %s -> code 0", env),
+           { d <- latex_temoin(lignes_justes_422); on.exit(unlink(d, recursive = TRUE))
+             passe(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), env = env)) })
+# Document des écarts : (b) mutation « transpose » -> « transposent » ; la phrase sous
+# la forme courte (valeur tete) ; (c) la valeur tete sous `$contrat` ; (d) une même
+# altération sous `$tete` et sous la forme courte, même position ; (e) les cinq écarts
+# nommés de la résolution (message avec l'expression complète).
+transposent <- sub("transpose", "transposent", phrase_transpose, fixed = TRUE)
+v_tete_x <- paste(v_tete, "x")
+lignes_ecarts_422 <- fiche_temoin(phrase = c(
+  bloc_fragment("positionnement_ecart_note", latex_citation(transposent), constante = jeu_el("contrat")),
+  bloc_fragment("positionnement_ecart_note", latex_citation(phrase_transpose)),
+  bloc_citation(jeu_el("contrat"), l_422, v_tete),
+  bloc_citation(jeu_el("tete"), l_422, v_tete_x),
+  bloc_citation("MENTIONS_RAPPORT", l_422, v_tete_x),
+  bloc_citation("CONSTANTES_INCONNUES$tete", "titre_document", "texte quelconque"),
+  bloc_citation(JEU_422, "titre_document", "texte quelconque"),
+  bloc_citation("MENTIONS_RAPPORT$contrat", "titre_document", "texte quelconque"),
+  bloc_citation(jeu_el("tetes"), "titre_document", "texte quelconque"),
+  bloc_citation(jeu_el("contrat"), "libelle_inexistant", "texte quelconque")))
+ligne_422 <- function(m) which(lignes_ecarts_422 == m)
+etiquette_422 <- function(expr, l, fragment = FALSE)
+  sprintf("citation %s[\"%s\"]%s (temoin.tex ligne %d) %s la valeur de la constante", expr, l,
+          if (fragment) " (fragment)" else "",
+          ligne_422(if (fragment) marqueur_fragment(expr, l) else marqueur(expr, l)),
+          if (fragment) "incluse dans" else "égale à")
+prefixe_fragment <- function(f, v) {
+  k <- prefixe_inclus(f, v)
+  sprintf("fragment non inclus dans la valeur de la constante : le plus long préfixe inclus compte %d point(s) de code sur %d, première position hors de la valeur %d",
+          k, nchar(f), k + 1L)
+}
+cas_422 <- list(
+  b = c(etiquette_422(jeu_el("contrat"), "positionnement_ecart_note", TRUE), prefixe_fragment(transposent, note_contrat)),
+  tete_courte = c(etiquette_422("MENTIONS_RAPPORT", "positionnement_ecart_note", TRUE),
+                  prefixe_fragment(phrase_transpose, MENTIONS_ETAT$tete[["positionnement_ecart_note"]])),
+  c = c(etiquette_422(jeu_el("contrat"), l_422),
+        sprintf("première différence à la position %d du texte normalisé", pos_tete_contrat)),
+  d_tete = c(etiquette_422(jeu_el("tete"), l_422),
+             sprintf("première différence à la position %d du texte normalisé", nchar(v_tete) + 1L)),
+  d_courte = c(etiquette_422("MENTIONS_RAPPORT", l_422),
+               sprintf("première différence à la position %d du texte normalisé", nchar(v_tete) + 1L)),
+  e_constante = c(etiquette_422("CONSTANTES_INCONNUES$tete", "titre_document"),
+                  "constante CONSTANTES_INCONNUES non citable (admises : CONVENTIONS_TEXTE, MENTIONS_RAPPORT, MENTIONS_RAPPORT_PAR_ETAT_DE$<élément>)"),
+  e_requis = c(etiquette_422(JEU_422, "titre_document"),
+               "MENTIONS_RAPPORT_PAR_ETAT_DE est un jeu par porteur de l'état de départ : élément requis ($tete ou $contrat)"),
+  e_refuse = c(etiquette_422("MENTIONS_RAPPORT$contrat", "titre_document"),
+               "MENTIONS_RAPPORT n'est pas un jeu : élément $contrat refusé"),
+  e_hors = c(etiquette_422(jeu_el("tetes"), "titre_document"), "élément $tetes hors de ETATS_DE_MENTION (tete, contrat)"),
+  e_libelle = c(etiquette_422(jeu_el("contrat"), "libelle_inexistant"),
+                "libellé « libelle_inexistant » inexistant dans MENTIONS_RAPPORT_PAR_ETAT_DE$contrat"))
+verifier("concordance #422 : les témoins d'écart sont des écarts (mutation hors de la valeur, tete != contrat au libellé choisi)",
+         !grepl(transposent, note_contrat, fixed = TRUE) && !identical(v_tete, v_contrat) &&
+           "titre_document" %in% names(MENTIONS_ETAT$contrat))
+for (env in LOCALES_422)
+  verifier(sprintf("concordance #422 : « transposent », phrase contrat sous la forme courte, valeur tete sous $contrat, même altération sous $tete et MENTIONS_RAPPORT, cinq écarts de résolution sous %s -> échec, chaque cas nommé", env),
+           { d <- latex_temoin(lignes_ecarts_422); on.exit(unlink(d, recursive = TRUE))
+             echoue_paires(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
+                                            env = env), cas_422) })
+# (f) hors de la grammaire : texte après la forme, `[[`, blanc avant `[`, élément en
+# majuscules, élément vide, deux éléments -> marqueurs illisibles (comportement des
+# marqueurs illisibles d'avant #422) ; le marqueur juste du même document reste lu.
+variantes_422 <- paste("% citation :", c(paste0(jeu_el("contrat"), "[\"", l_422, "\"] suite"),
+                                         paste0(jeu_el("contrat"), "[[\"", l_422, "\"]]"),
+                                         paste0(jeu_el("contrat"), " [\"", l_422, "\"]"),
+                                         paste0(jeu_el("Contrat"), "[\"", l_422, "\"]"),
+                                         paste0(jeu_el(""), "[\"", l_422, "\"]"),
+                                         paste0(jeu_el("contrat"), "$tete[\"", l_422, "\"]")))
+lignes_variantes_422 <- fiche_temoin(phrase = c(unlist(lapply(variantes_422, function(v) c("", v))),
+                                                bloc_citation(jeu_el("contrat"), l_422, v_contrat)))
+for (env in LOCALES_422)
+  verifier(sprintf("concordance #422 : texte après la forme, `[[`, blanc avant `[`, `$Contrat`, `$` vide, deux éléments sous %s -> marqueurs illisibles, échec", env),
+           { d <- latex_temoin(lignes_variantes_422); on.exit(unlink(d, recursive = TRUE))
+             r <- executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), env = env)
+             v <- echoue_tous(r, c(sprintf("marqueur illisible : %s",
+                                           paste(sprintf("temoin.tex ligne %d", match(variantes_422, lignes_variantes_422)), collapse = " ; ")),
+                                   sprintf("Marqueurs de citation : %d ;", length(variantes_422) + 1L)))
+             # le marqueur juste n'est pas en écart (seule la lisibilité échoue)
+             if (isTRUE(v) && any(grepl(sprintf("[ECHEC] citation %s", jeu_el("contrat")), r$sortie, fixed = TRUE, useBytes = TRUE)))
+               "le marqueur juste est en écart" else v })
+unlink(attente_vide)
 
 # --- concordance : lecture des .tex aux octets non UTF-8 valides (section 0 ; #612) ---
 #

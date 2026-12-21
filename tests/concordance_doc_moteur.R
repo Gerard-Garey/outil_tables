@@ -126,12 +126,25 @@
 #       brut : les marqueurs sont des commentaires), suivie de la citation entre
 #       « » ; l'exemption, pour une phrase « mot pour mot » qui ne cite aucune
 #       constante, est `% citation : aucune (motif)` :
+#       - expression du marqueur (#422) : grammaire fermée
+#         `CONSTANTE["libellé"]` ou `JEU$élément["libellé"]` (élément en
+#         minuscules ASCII), résolue dans l'espace de noms sans eval(parse()).
+#         Constantes (CONSTANTES_CITABLES) : CONVENTIONS_TEXTE, MENTIONS_RAPPORT,
+#         sans élément ; jeux par porteur de l'état de départ (JEUX_CITABLES) :
+#         MENTIONS_RAPPORT_PAR_ETAT_DE, élément requis, valeur de
+#         ETATS_DE_MENTION lue dans l'espace de noms, résolu par
+#         selon_etat_de() ; `$tete` vaut la forme courte MENTIONS_RAPPORT.
+#         Écarts nommés : constante non citable, jeu sans élément, élément sur
+#         une constante qui n'est pas un jeu, élément hors de ETATS_DE_MENTION,
+#         libellé inexistant (message et étiquette donnent l'expression
+#         complète) ;
 #       - un marqueur illisible est un écart : toute ligne de commentaire de la
 #         forme `^\s*%+\s*citations?\s*:` (casse indifférente) est lue comme
 #         marqueur, valide seulement sous l'une des deux formes ci-dessus,
 #         exactes (`% Citation :`, `%% citation :`, `% citations :` sont
-#         illisibles) ; une constante autre que CONVENTIONS_TEXTE et
-#         MENTIONS_RAPPORT, un motif d'exemption vide en sont aussi ;
+#         illisibles ; de même `[["x"]]`, un blanc avant `[`, un texte après la
+#         forme, un élément hors de [a-z]+ comme `$Contrat`) ; une constante
+#         hors de la liste, un motif d'exemption vide en sont aussi ;
 #       - le libellé existe dans la constante, la citation « » existe entre le
 #         marqueur et la fin de son paragraphe (ligne blanche ou marqueur
 #         suivant) ; sinon écart ;
@@ -278,9 +291,12 @@ TYPES_ATTENTE <- c("export", "catalogue", "entree", "fiche", "citation", "renvoi
 CONSTANTES_VERSION <- c("VERSION_FICHE", "ENTETE_CANONIQUE", "REPRESENTATION_RESULTAT", "REPRESENTATION_TABLE",
                         "REPRESENTATION_DECALAGES", "PREMIERE_LIGNE_PLAN", "PREMIERE_LIGNE_FICHE")
 NOMS_ATTENTE_FICHE <- c(CONSTANTES_VERSION, "champs_fiche", "blocs_lecture")
-# Contrôle 7 : constantes de R/rapport.R dont une citation est contrôlée, et
-# nom de l'écart transitoire admis dans la liste d'attente (type citation).
+# Contrôle 7 : constantes de R/rapport.R dont une citation est contrôlée
+# (vecteurs character nommés), jeux par porteur de l'état de départ (listes
+# indexées par ETATS_DE_MENTION, citées par élément ; #422), et nom de l'écart
+# transitoire admis dans la liste d'attente (type citation).
 CONSTANTES_CITABLES <- c("CONVENTIONS_TEXTE", "MENTIONS_RAPPORT")
+JEUX_CITABLES <- "MENTIONS_RAPPORT_PAR_ETAT_DE"
 NOMS_ATTENTE_CITATION <- "marqueurs"
 # Contrôle 8 : nom de l'écart transitoire admis dans la liste d'attente (type renvoi).
 NOMS_ATTENTE_RENVOI <- "lignes"
@@ -884,26 +900,35 @@ voisinage <- function(x, pos, marge = 15L) {
 # en minuscules au singulier), sinon c'est un marqueur illisible.
 MOTIF_MARQUEUR_APPROCHE <- "^[[:space:]]*%+[[:space:]]*citations?[[:space:]]*:"
 MOTIF_MARQUEUR <- "^[[:space:]]*%[[:space:]]*citation[[:space:]]*:[[:space:]]*"
-MOTIF_MARQUEUR_CONSTANTE <- "^([A-Z_]+)\\[\"([^\"]+)\"\\]([[:space:]]*\\(fragment\\))?[[:space:]]*$"
+# Expression du marqueur (#422), grammaire fermée et ancrée ; groupes : 1
+# constante ou jeu, 2 élément facultatif (`$` suivi de minuscules ASCII), 3
+# libellé, 4 forme `(fragment)`.
+MOTIF_MARQUEUR_CONSTANTE <- "^([A-Z_]+)(?:\\$([a-z]+))?\\[\"([^\"]+)\"\\]([[:space:]]*\\(fragment\\))?[[:space:]]*$"
 MOTIF_MARQUEUR_AUCUNE <- "^aucune[[:space:]]*\\([^()[:space:]][^()]*\\)[[:space:]]*$"
 # Expression bornée (ni lettre ASCII, ni chiffre, ni souligné de part et d'autre :
 # « mot pour motiver » n'en est pas une), séparée par des blancs, `~` ou `\ `.
 MOTIF_MOT_POUR_MOT <- "(?<![A-Za-z0-9_])mot(?:[[:space:]~]|\\\\ )+pour(?:[[:space:]~]|\\\\ )+mot(?![A-Za-z0-9_])"
-# Marqueurs : data.frame(fichier, ligne, forme, constante, libelle, fragment),
-# `forme` valant constante, aucune ou illisible, `fragment` TRUE sous la forme
-# `(fragment)` (#609), lus sur le texte brut.
+# Marqueurs : data.frame(fichier, ligne, forme, constante, element, libelle,
+# fragment), `forme` valant constante, aucune ou illisible, `element` NA sans
+# `$` (#422), `fragment` TRUE sous la forme `(fragment)` (#609), lus sur le
+# texte brut.
 lire_marqueurs <- function(lignes) {
   est <- grepl(MOTIF_MARQUEUR_APPROCHE, lignes$brut, ignore.case = TRUE)
   exact <- grepl(MOTIF_MARQUEUR, lignes$brut[est])
   corps <- sub(MOTIF_MARQUEUR, "", lignes$brut[est])
   forme <- ifelse(exact & grepl(MOTIF_MARQUEUR_CONSTANTE, corps), "constante",
                   ifelse(exact & grepl(MOTIF_MARQUEUR_AUCUNE, corps), "aucune", "illisible"))
+  element <- ifelse(forme == "constante", sub(MOTIF_MARQUEUR_CONSTANTE, "\\2", corps), NA_character_)
   data.frame(fichier = lignes$fichier[est], ligne = lignes$ligne[est], forme = forme,
              constante = ifelse(forme == "constante", sub(MOTIF_MARQUEUR_CONSTANTE, "\\1", corps), NA_character_),
-             libelle = ifelse(forme == "constante", sub(MOTIF_MARQUEUR_CONSTANTE, "\\2", corps), NA_character_),
-             fragment = forme == "constante" & nzchar(sub(MOTIF_MARQUEUR_CONSTANTE, "\\3", corps)),
+             element = ifelse(!is.na(element) & nzchar(element), element, NA_character_),
+             libelle = ifelse(forme == "constante", sub(MOTIF_MARQUEUR_CONSTANTE, "\\3", corps), NA_character_),
+             fragment = forme == "constante" & nzchar(sub(MOTIF_MARQUEUR_CONSTANTE, "\\4", corps)),
              stringsAsFactors = FALSE)
 }
+# Expression complète du marqueur `m` (constante, suivie de `$élément` s'il y en a
+# un), pour les messages et les étiquettes : sans élément, le nom seul (#422).
+expression_marqueur <- function(m) paste0(m$constante, if (!is.na(m$element)) paste0("$", m$element))
 # Citation « » qui suit la ligne `j` d'un fichier (`f` : toutes les lignes du
 # fichier) : data.frame d'une ligne (texte, ligne) ou chaîne qui décrit
 # l'écart. Zone lue : de la ligne suivante à la dernière ligne avant la
@@ -943,12 +968,25 @@ ecart_fragment <- function(doc, attendu, ligne) {
           k, length(cp), k + 1L, voisinage(doc, k + 1L), ligne)
 }
 # Écart du marqueur `m` (une ligne de lire_marqueurs()) : TRUE ou la description.
+# Résolution sans eval(parse()) (#422) : une constante est lue dans l'espace de
+# noms ; un jeu demande un élément de ETATS_DE_MENTION (lu dans l'espace de
+# noms, jamais recopié), puis selon_etat_de() du package en tire le vecteur.
 ecart_citation <- function(m, f) {
-  if (!(m$constante %in% CONSTANTES_CITABLES))
-    return(sprintf("constante %s non citable (admises : %s)", m$constante, paste(CONSTANTES_CITABLES, collapse = ", ")))
-  valeurs <- octets_utf8(NS[[m$constante]])
+  jeu <- m$constante %in% JEUX_CITABLES
+  etats <- NS[["ETATS_DE_MENTION"]]
+  if (!jeu && !(m$constante %in% CONSTANTES_CITABLES))
+    return(sprintf("constante %s non citable (admises : %s)", m$constante,
+                   paste(c(CONSTANTES_CITABLES, paste0(JEUX_CITABLES, "$<élément>")), collapse = ", ")))
+  if (jeu && is.na(m$element))
+    return(sprintf("%s est un jeu par porteur de l'état de départ : élément requis (%s)", m$constante,
+                   paste0("$", etats, collapse = " ou ")))
+  if (!jeu && !is.na(m$element))
+    return(sprintf("%s n'est pas un jeu : élément $%s refusé", m$constante, m$element))
+  if (jeu && !(m$element %in% etats))
+    return(sprintf("élément $%s hors de ETATS_DE_MENTION (%s)", m$element, paste(etats, collapse = ", ")))
+  valeurs <- octets_utf8(if (jeu) NS[["selon_etat_de"]](NS[[m$constante]], m$element) else NS[[m$constante]])
   if (!(m$libelle %in% names(valeurs)))
-    return(sprintf("libellé « %s » inexistant dans %s", m$libelle, m$constante))
+    return(sprintf("libellé « %s » inexistant dans %s", m$libelle, expression_marqueur(m)))
   c_ <- citation_apres(f, m$ligne)
   if (is.character(c_)) return(c_)
   doc <- normaliser_citation(c_$texte)
@@ -985,7 +1023,7 @@ verifier("marqueurs `% citation :` tous lisibles (CONSTANTE[\"libellé\"] ou auc
 for (i in which(marqueurs$forme == "constante")) {
   m <- marqueurs[i, , drop = FALSE]
   r <- ecart_citation(m, lignes[lignes$fichier == m$fichier, , drop = FALSE])
-  verifier(sprintf("citation %s[\"%s\"]%s (%s ligne %d) %s la valeur de la constante", m$constante, m$libelle,
+  verifier(sprintf("citation %s[\"%s\"]%s (%s ligne %d) %s la valeur de la constante", expression_marqueur(m), m$libelle,
                    if (m$fragment) " (fragment)" else "", m$fichier, m$ligne,
                    if (m$fragment) "incluse dans" else "égale à"), r)
 }
