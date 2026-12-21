@@ -19,11 +19,11 @@
 #       l'issue ; s'il est cité, c'est un succès inattendu : la ligne est à
 #       retirer de la liste ;
 #    3. toute ligne de la liste d'attente désigne un export existant (type
-#       `export`), un catalogue requis (type `catalogue`) ou une entrée de
+#       `export`), un catalogue requis (type `catalogue`), une entrée de
 #       catalogue (type `entree`, nom de la forme `<catalogue>:<nom>`, nom
 #       de la source d'un catalogue requis qui n'est pas lui-même en
 #       attente), un écart de citation (type `citation`, nom `marqueurs`, contrôle
-#       7), un écart de renvoi de ligne (type `renvoi`, nom `lignes`, contrôle 8)
+#       7) ou un écart de renvoi de ligne (type `renvoi`, nom `lignes`, contrôle 8),
 #       et porte un renvoi d'issue « #N » ; aucune ligne en double ;
 #    4. entrées \catalogue{<catalogue>}{<nom>} (CONVENTIONS.md, section 3.2 ;
 #       `\_` lu `_`, un `()` final retiré) :
@@ -206,19 +206,33 @@
 #       renvoi à un emplacement du code se fait par le symbole, jamais par un
 #       numéro de ligne, qui dérive à chaque commit du fichier visé. Lu sur le
 #       texte sans commentaires LaTeX des .tex, fichier par fichier (CONVENTIONS.md
-#       n'est pas lu). Trois formes de renvoi, fermées :
+#       n'est pas lu), puis sur CONTEXT.md (#332, option renvoyée par la décision du
+#       mainteneur du point d'étape après B31, M564 ; lignes_markdown(), texte égal à
+#       la ligne lue, sans retrait de commentaire, même lecture UTF-8 que les .tex :
+#       un octet invalide est un écart nommé « fichier de contexte en UTF-8 valide »,
+#       la ligne assainie) avec les mêmes formes et les mêmes motifs, étendus à la
+#       forme markdown à accents graves (`R/x.R`:118, `R/x.R:118`, « ligne 118 de
+#       `R/x.R` »). Les autres .md restent hors du contrôle. Option --context <fichier> :
+#       CONTEXT.md par défaut ; avec --latex et sans --context, aucun fichier markdown
+#       n'est lu (les témoins des tests du script ne dépendent pas de CONTEXT.md) ; le
+#       fichier donné doit exister. Quatre formes de renvoi, fermées :
 #       - `l.` ou `ll.` suivi d'un numéro (« l.~516 », « l. 98 », « l.~350 à~352 »,
 #         « l.~3592--3610 » : le numéro de tête suffit), `l` précédé ni d'une
 #         lettre, ni d'un chiffre, ni d'un souligné ; blancs, `~`, `\ ` et `\,`
 #         admis entre le point et le numéro ;
 #       - un chemin suivi de `:` et d'un numéro, blancs ou `~` admis de part et
 #         d'autre du `:` (« R/x.R:118 », « \code{R/x.R}:~118 »,
-#         « \code{R/x.R}~:~118 »), ou d'une virgule et de « ligne(s) N »
-#         (« \code{R/x.R}, ligne~118 ») ;
-#       - « ligne(s) N (à M) de|du|d' [fichier] <chemin> », initiale majuscule
-#         admise (« Ligne~118 de \code{R/x.R} ») ;
-#       - une URL du dépôt (ci-dessous) qui porte l'ancre `#L<n>` ou
-#         `#L<n>-L<m>` (`\#` admis), quelle que soit la ref (branche ou SHA).
+#         « \code{R/x.R}~:~118 », « `R/x.R`:118 », « ``R/x.R``:118 »), ou d'une virgule et de
+#         « ligne(s) N » (« \code{R/x.R}, ligne~118 »), ou d'une ancre de ligne collée au
+#         chemin (« R/x.R#L118 », « [x](R/x.R#L118C3) » ; « #lissage » n'en est pas une) ;
+#       - « ligne(s) N (à M) de|du|d'|d’ [fichier] <chemin> » (apostrophe ASCII ou
+#         typographique U+2019, #327), initiale majuscule admise
+#         (« Ligne~118 de \code{R/x.R} », « ligne 118 de `R/x.R` ») ;
+#       - une URL du dépôt (ci-dessous) qui porte une ancre de ligne (`\#` admis),
+#         quelle que soit la ref (branche ou SHA) : `#L<n>` ou `#L<n>-L<m>`, avec
+#         colonnes (`#L<n>C<c>`, `#L<n>C<c>-L<m>C<d>`), ou ancre de diff de PR
+#         (`#diff-<hachage hexadécimal minuscule>R<n>` ou `L<n>`, plage `-R<m>` ou
+#         `-L<m>` ; #327, complément 1).
 #       Un chemin est un jeton à extension fermée (R, Rd, Rmd, md, tex, csv, tsv,
 #       yml, yaml, sh, js, json, txt, c, h, cpp, py, html, pdf, cff), souligné
 #       échappé admis, jamais précédé d'un `/`. Critère « fichier du dépôt » : le
@@ -233,29 +247,43 @@
 #       raw.githubusercontent.com et son chemin commence par
 #       Gerard-Garey/outil_tables/ (casse indifférente ; décision d'`actuary`,
 #       précision d'application de D4 (b)). Tout autre chemin, et toute autre URL,
-#       est une source externe. Une forme `l.` est rattachée au chemin ou à l'URL
-#       le plus proche qui la précède dans la même phrase (la phrase commence
-#       après un point suivi de blancs et d'une majuscule, d'une lettre accentuée
-#       ou d'une commande LaTeX `\nom`, une ligne blanche, un \item ou un `\\`
-#       double) : refusée si cette source est du dépôt, admise si elle est
-#       externe (étiquette fixe d'une source externe, « l.~3592--3610 » du
-#       fichier C de R), et refusée si aucune source n'est nommée avant le
-#       renvoi dans la phrase (une source nommée après ne compte pas). Aucune
-#       ancre n'est exigée. Écart transitoire
+#       est une source externe. Rattachement d'une forme `l.` (#327, complément 3) :
+#       elle est refusée si une source du dépôt (chemin ou URL) la précède dans la
+#       même phrase, même quand la source la plus proche est externe (la source du
+#       dépôt la plus proche est nommée dans l'écart) ; admise si les sources qui la
+#       précèdent dans la phrase sont toutes externes (étiquette fixe d'une source
+#       externe, « l.~3592--3610 » du fichier C de R) ; refusée si aucune source
+#       n'est nommée avant elle dans la phrase (une source nommée après ne compte pas).
+#       La phrase commence après un point suivi de blancs et d'une majuscule, d'une
+#       lettre accentuée ou d'une commande LaTeX `\nom`, une ligne blanche, un \item
+#       ou un `\\` double. Aucune ancre n'est exigée. Écart transitoire
 #       déclaré dans la liste d'attente, type `renvoi`, nom `lignes` : échec
 #       attendu, succès inattendu dès qu'aucun renvoi ne reste. Limites : seules
 #       les formes ci-dessus sont lues ; « ligne 118 » sans chemin juste avant
 #       (virgule) ni « de <chemin> » juste après n'est pas vu (les « ligne~9 » du
 #       bilan du rejeu ne sont pas des renvois), ni « ligne 118 » suivi d'autre
-#       chose que « de|du|d' [fichier] » avant le chemin (« ligne~118 dans
+#       chose que « de|du|d'|d’ [fichier] » avant le chemin (« ligne~118 dans
 #       \code{R/x.R} »), ni « l. 118 » écrit « l 118 » ou « l.118 » d'un \code{} ;
-#       inversement « \code{R/x.R}~: 3 fonctions » serait lu comme un renvoi ; un
+#       inversement « \code{R/x.R}~: 3 fonctions » et, dans CONTEXT.md, la forme de
+#       glossaire « `R/x.R` : 12 témoins. » seraient lus comme des renvois (faux refus,
+#       sens sûr) ; un
 #       chemin hors de la liste d'extensions n'est pas reconnu ; une URL écrite
-#       hors de \url et \href (texte nu, \code{}) n'est pas reconnue ; une
-#       frontière de phrase n'est pas vue après une abréviation suivie d'une
-#       minuscule, ni vue à tort après « cf. \ref{} » (sans effet : une source
-#       qui précède est alors simplement ignorée) ; un renvoi à une source
-#       externe sans chemin ni URL avant lui dans la phrase est refusé.
+#       hors de \url et \href (texte nu, \code{} ; dans CONTEXT.md, URL nue ou lien
+#       `[x](url)`) n'est pas reconnue, ni un hachage de diff en majuscules ; un renvoi
+#       à une source externe sans chemin ni URL avant lui dans la phrase est refusé.
+#       Frontière de phrase (#327, M1 ; les abréviations ne sont pas traitées) : le point
+#       d'une abréviation suivi d'une majuscule, d'une lettre accentuée ou d'une commande
+#       est pris pour une fin de phrase (« cf.~\ref{sec} », « cf.~Annexe »,
+#       « M.~Dupont ») ; les sources qui précèdent ce point sont alors ignorées, et un
+#       « l. N » vers une source externe qui le précède est refusé (« aucune source
+#       nommée avant le renvoi dans la phrase ») : faux refus, sens sûr. Une fin de
+#       phrase non vue (point suivi d'un chiffre ou d'une minuscule) laisse les sources
+#       de la phrase précédente au compte de la suivante : une source du dépôt fait
+#       refuser (sens sûr), des sources externes seules font admettre un « l. N » qui
+#       n'a aucune source dans sa propre phrase (sens non sûr). Dans CONTEXT.md, les
+#       puces d'une liste ne sont pas des frontières de phrase : le « l. N » d'une
+#       puce se rattache aux sources des puces précédentes, tant qu'aucune ligne
+#       blanche ne les sépare (même effet).
 #
 #    0. lecture (#612) : une ligne d'un .tex qui n'est pas de l'UTF-8 valide est un
 #       écart nommé « fichiers .tex en UTF-8 valide » (fichier, ligne, valeur et
@@ -265,15 +293,18 @@
 #       ce texte assaini. Sans cela, nchar() s'arrêtait sur la ligne sous une locale
 #       UTF-8 et le verdict divergeait de celui de la locale C. Limite : un octet nul
 #       tronque sa ligne à la lecture (readLines() sans avertissement : mesuré,
-#       « a\0b » lu « a »), sans être signalé.
+#       « a\0b » lu « a »), sans être signalé. Le fichier lu pour le contrôle 8
+#       (CONTEXT.md, #332) passe par la même lecture : écart nommé « fichier de contexte
+#       en UTF-8 valide », même détail, ligne assainie.
 #
-#  docs/latex/ doit exister (LATEX_EXIGE) ; un dossier donné par --latex doit
+#  docs/latex/ doit exister (LATEX_EXIGE) ; un dossier donné par --latex et un
+#  fichier lu comme CONTEXT.md (par défaut ou donné par --context) doivent
 #  exister ; une option sans valeur est un échec.
 #
 #  Usage (depuis la racine du dépôt) :
 #      Rscript tests/concordance_doc_moteur.R --strict   # code 1 si écart
 #      Rscript tests/concordance_doc_moteur.R            # rapport, code 0
-#  Options pour les tests du script : --latex <dossier>, --attente <fichier>.
+#  Options pour les tests du script : --latex <dossier>, --context <fichier>, --attente <fichier>.
 # -----------------------------------------------------------------------------
 
 local({
@@ -298,6 +329,11 @@ option <- function(nom, defaut) {
 STRICT <- "--strict" %in% ARGS
 RACINE <- racine_depot()
 DOSSIER_LATEX <- option("--latex", file.path(RACINE, "docs", "latex"))
+# Fichier markdown lu par le contrôle 8 (#332) : CONTEXT.md par défaut ; avec --latex
+# (témoins des tests du script), aucun, sauf si --context le donne ; un fichier donné
+# doit exister. NULL : aucun fichier lu.
+FICHIER_CONTEXTE <- if ("--context" %in% ARGS) option("--context", NA_character_) else
+  if ("--latex" %in% ARGS) NULL else file.path(RACINE, "CONTEXT.md")
 FICHIER_ATTENTE <- option("--attente", file.path(RACINE, "tests", "concordance_attente.csv"))
 # Le squelette LaTeX existe (#8, point 7) : l'absence du dossier fait échouer
 # la batterie.
@@ -412,22 +448,18 @@ assainir_utf8 <- function(x) {
   }
 }
 
-# Lignes des .tex du dossier : data.frame(fichier, ligne, brut, texte), `fichier`
-# relatif au dossier, `ligne` numérotée dans le fichier, `brut` la ligne lue,
-# `texte` la ligne sans commentaire LaTeX. Les contrôles qui lisent le texte
-# prennent `texte` ; ceux qui lisent les commentaires (marqueurs, contrôle 7) ou
-# qui rapportent un emplacement fichier:ligne prennent `brut`, `fichier`, `ligne`.
-# Une ligne qui n'est pas de l'UTF-8 valide (#612) garde sa place, ses octets
-# invalides remplacés par « <xx> » (assainir_utf8()) : les contrôles suivants
-# lisent un texte valide (nchar() s'arrêtait sur un octet invalide sous une locale
-# UTF-8, regexpr() et grepl() avertissaient). Attribut `non_utf8` : data.frame(fichier,
-# ligne, position, octet) des lignes assainies, signalées par la section 0.
-lignes_latex <- function(dossier) {
-  tex <- if (dir.exists(dossier))
-    list.files(dossier, pattern = "\\.tex$", recursive = TRUE) else character(0)
+# Lecture commune des .tex et des fichiers markdown : data.frame(fichier, ligne,
+# brut) pour les fichiers `chemins` (`noms` : la colonne `fichier`), `ligne` numérotée
+# dans le fichier, `brut` la ligne lue. Une ligne qui n'est pas de l'UTF-8 valide
+# (#612) garde sa place, ses octets invalides remplacés par « <xx> » (assainir_utf8()) :
+# les contrôles suivants lisent un texte valide (nchar() s'arrêtait sur un octet
+# invalide sous une locale UTF-8, regexpr() et grepl() avertissaient). Attribut
+# `non_utf8` : data.frame(fichier, ligne, position, octet) des lignes assainies,
+# signalées par la section 0.
+lire_lignes_utf8 <- function(chemins, noms) {
   # Sans encoding = : chaînes non marquées (voir octets_utf8()).
-  brut <- lapply(tex, function(f) readLines(file.path(dossier, f), warn = FALSE))
-  d <- data.frame(fichier = rep(tex, lengths(brut)), ligne = as.integer(unlist(lapply(lengths(brut), seq_len))),
+  brut <- lapply(chemins, function(f) readLines(f, warn = FALSE))
+  d <- data.frame(fichier = rep(noms, lengths(brut)), ligne = as.integer(unlist(lapply(lengths(brut), seq_len))),
                   brut = as.character(unlist(brut)), stringsAsFactors = FALSE)
   non <- data.frame(fichier = character(0), ligne = integer(0), position = integer(0), octet = integer(0),
                     stringsAsFactors = FALSE)
@@ -439,7 +471,35 @@ lignes_latex <- function(dossier) {
     d$brut[i] <- vapply(d$brut[i], assainir_utf8, "", USE.NAMES = FALSE)
     stopifnot(all(validUTF8(d$brut)))
   }
+  attr(d, "non_utf8") <- non
+  d
+}
+
+# Lignes des .tex du dossier : data.frame(fichier, ligne, brut, texte), `fichier`
+# relatif au dossier, `texte` la ligne sans commentaire LaTeX. Les contrôles qui lisent
+# le texte prennent `texte` ; ceux qui lisent les commentaires (marqueurs, contrôle 7) ou
+# qui rapportent un emplacement fichier:ligne prennent `brut`, `fichier`, `ligne`. Lecture
+# UTF-8 : lire_lignes_utf8() (#612).
+lignes_latex <- function(dossier) {
+  tex <- if (dir.exists(dossier))
+    list.files(dossier, pattern = "\\.tex$", recursive = TRUE) else character(0)
+  d <- lire_lignes_utf8(file.path(dossier, tex), tex)
+  non <- attr(d, "non_utf8")
   d$texte <- if (nrow(d)) retirer_commentaires(d$brut) else character(0)
+  attr(d, "non_utf8") <- non
+  d
+}
+
+# Lignes d'un fichier markdown (#332 : CONTEXT.md) : même table que lignes_latex(),
+# `fichier` le nom du fichier, `texte` égal à `brut` (aucun commentaire à retirer : le
+# `%` n'y est pas un commentaire, et les commentaires HTML ne sont pas retirés). Même lecture
+# UTF-8 que les .tex (écart nommé, ligne assainie, #612). Un fichier absent donne une
+# table vide.
+lignes_markdown <- function(chemin) {
+  d <- if (length(chemin) == 1L && file.exists(chemin) && !dir.exists(chemin))
+         lire_lignes_utf8(chemin, basename(chemin)) else lire_lignes_utf8(character(0), character(0))
+  non <- attr(d, "non_utf8")
+  d$texte <- d$brut
   attr(d, "non_utf8") <- non
   d
 }
@@ -534,6 +594,7 @@ SOURCES_CATALOGUES <- octets_utf8(local({
 avec_fonctions <- function(catalogue) catalogue == "exports" || startsWith(catalogue, "fonctions-")
 
 lignes <- lignes_latex(DOSSIER_LATEX)
+lignes_contexte <- lignes_markdown(FICHIER_CONTEXTE)
 texte <- lignes$texte
 entrees <- entrees_catalogue(texte)
 cites <- sort(unique(c(citations_latex(texte), entrees$nom[entrees$fonction])))
@@ -560,6 +621,8 @@ cat(sprintf("Documentation : %s (%d fonction(s) citée(s), %d entrée(s) de cata
 cat(sprintf("Exports de tablexp : %s\n", paste(exports, collapse = ", ")))
 cat(sprintf("Catalogues requis : %s\n", paste(names(SOURCES_CATALOGUES), collapse = ", ")))
 cat(sprintf("Liste d'attente : %s (%d ligne(s))\n", FICHIER_ATTENTE, nrow(attente)))
+cat(if (is.null(FICHIER_CONTEXTE)) "Fichier de contexte : aucun (--latex sans --context)\n"
+    else sprintf("Fichier de contexte : %s (%d ligne(s))\n", FICHIER_CONTEXTE, nrow(lignes_contexte)))
 
 fichier_courant("0. documentation lue")
 if ("--latex" %in% ARGS || LATEX_EXIGE)
@@ -575,6 +638,18 @@ verifier("fichiers .tex en UTF-8 valide", {
                           nu$fichier, nu$ligne, nu$octet, nu$position), collapse = " ; "))
   else TRUE
 })
+if (!is.null(FICHIER_CONTEXTE)) {
+  verifier(sprintf("fichier de contexte existant : %s", FICHIER_CONTEXTE),
+           if (file.exists(FICHIER_CONTEXTE) && !dir.exists(FICHIER_CONTEXTE)) TRUE else "fichier introuvable")
+  verifier("fichier de contexte en UTF-8 valide", {
+    nu <- attr(lignes_contexte, "non_utf8")
+    if (nrow(nu))
+      sprintf("ligne(s) non UTF-8 (octet invalide remplacé par <xx> pour la suite de la lecture) : %s",
+              paste(sprintf("%s ligne %d, premier octet invalide 0x%02X à l'octet %d",
+                            nu$fichier, nu$ligne, nu$octet, nu$position), collapse = " ; "))
+    else TRUE
+  })
+}
 if (!file.exists(FICHIER_ATTENTE) && "--attente" %in% ARGS)
   verifier(sprintf("liste d'attente existante : %s", FICHIER_ATTENTE), "fichier introuvable")
 
@@ -1098,13 +1173,22 @@ MOTIF_CHEMIN <- sprintf("(?<![A-Za-z0-9_./:\\\\-])%s(?:/%s)*\\.(?:%s)(?![A-Za-z0
                         paste(EXTENSIONS_CHEMIN, collapse = "|"))
 MOTIF_SOURCE_URL <- "\\\\(?:url|href)\\{[^{}]*\\}"
 MOTIF_RENVOI_L <- sprintf("(?<![A-Za-z0-9_])ll?\\.%s*[0-9]+", BLANC_RENVOI)
-MOTIF_RENVOI_SUFFIXE <- sprintf("^\\}?%1$s*(?::|,%1$s*[Ll]ignes?%1$s)%1$s*[0-9]", BLANC_RENVOI)
+# Fermeture du chemin : `}` d'un \code{} ou accent grave d'un code markdown, un ou deux
+# (CONTEXT.md, #332). Suite : `:N`, `, ligne N`, ou ancre de ligne `#L<n>` collée au chemin
+# (`R/x.R#L118`, `[x](R/x.R#L118C3)` ; une ancre de section `#lissage` n'en est pas une).
+MOTIF_RENVOI_SUFFIXE <- sprintf("^[}`]{0,2}(?:%1$s*(?::|,%1$s*[Ll]ignes?%1$s)%1$s*[0-9]|#L[0-9])", BLANC_RENVOI)
+# « d' » écrit avec l'apostrophe ASCII ou typographique (U+2019, #327) ; le motif et le texte
+# lu sont dans le même régime d'octets non marqués (voir octets_utf8()).
+APOSTROPHE_TYPO <- octets_utf8(intToUtf8(0x2019L))
 MOTIF_RENVOI_LIGNE_DE <- sprintf(paste0("(?<![A-Za-z0-9_])[Ll]ignes?%1$s+[0-9]+(?:%1$s*(?:[A-Za-z\\x80-\\xff]{1,2}|--|,)%1$s*[0-9]+)*",
-                                        "%1$s+(?:de|du|d')%1$s*(?:fichier%1$s+)?(?:\\\\code\\{)?$"), BLANC_RENVOI)
+                                        "%1$s+(?:de|du|d'|d%2$s)%1$s*(?:fichier%1$s+)?(?:\\\\code\\{|`)?$"),
+                                 BLANC_RENVOI, APOSTROPHE_TYPO)
 MOTIF_FRONTIERE_PHRASE <- "\\.[[:space:]~]+(?=[A-Z]|[^\\x01-\\x7f]|\\\\[A-Za-z])|\\n[ \\t]*\\n|\\\\item(?![A-Za-z])|\\\\\\\\"
 # URL du dépôt (casse indifférente) et ancre de ligne d'une telle URL.
 MOTIF_URL_DEPOT <- "^(?:https?://)?(?:(?:www\\.)?github\\.com|raw\\.githubusercontent\\.com)/gerard-garey/outil_tables/"
-MOTIF_ANCRE_LIGNE <- "#L[0-9]+(?:-L[0-9]+)?$"
+# Ancres : ligne ou plage de lignes d'un fichier, avec colonnes (#L12C3-L14C1), ou ancre de
+# diff de PR (#diff-<hachage>R118, #diff-<hachage>L12-R14).
+MOTIF_ANCRE_LIGNE <- "#(?:L[0-9]+(?:C[0-9]+)?(?:-L[0-9]+(?:C[0-9]+)?)?|diff-[0-9a-f]+[LR][0-9]+(?:-[LR][0-9]+)?)$"
 SANS_SOURCE <- "aucune source nommée avant le renvoi dans la phrase"
 # Noms des fichiers de l'arbre (hors .git, suivis ou non), calculés à la première demande.
 noms_fichiers_depot <- local({
@@ -1150,14 +1234,14 @@ renvois_de_ligne <- function(f) {
   sources <- rbind(data.frame(debut = ch$debut, fin = ch$fin, depot = ch$depot, chemin = ch$chemin, stringsAsFactors = FALSE),
                    data.frame(debut = ur$debut, fin = ur$fin, depot = ur$depot, chemin = ur$url, stringsAsFactors = FALSE))
   frontieres <- occurrences(MOTIF_FRONTIERE_PHRASE, plein_f)$fin
-  # Renvois « l. N » : source nommée la plus proche dans la même phrase.
+  # Renvois « l. N » : refusés si une source du dépôt précède dans la même phrase (la plus proche est nommée).
   rl <- occurrences(MOTIF_RENVOI_L, plein_f)
   vers <- vapply(rl$debut, function(p) {
     d0 <- max(c(0L, frontieres[frontieres < p]))
     s <- sources[sources$debut > d0 & sources$fin < p, , drop = FALSE]
     if (!nrow(s)) return(SANS_SOURCE)
-    s <- s[which.max(s$debut), ]
-    if (s$depot) s$chemin else NA_character_
+    s <- s[s$depot, , drop = FALSE]
+    if (nrow(s)) s$chemin[which.max(s$debut)] else NA_character_
   }, "")
   # Renvois attachés au chemin : « chemin:N », « chemin, ligne N » et « ligne(s) N de chemin ».
   suffixe <- vapply(seq_len(nrow(ch)), function(i)
@@ -1171,8 +1255,10 @@ renvois_de_ligne <- function(f) {
              texte = tronquer(sous_texte(f$texte[i], debut - debuts[i] + 1L), 60L),
              chemin = chemin, stringsAsFactors = FALSE)[order(debut), , drop = FALSE]
 }
+# Fichiers .tex puis fichier de contexte (#332), chacun lu seul (la phrase ne franchit pas un fichier).
 renvois <- local({
-  r <- lapply(unique(lignes$fichier), function(fi) renvois_de_ligne(lignes[lignes$fichier == fi, , drop = FALSE]))
+  r <- lapply(c(lapply(unique(lignes$fichier), function(fi) lignes[lignes$fichier == fi, , drop = FALSE]),
+                if (nrow(lignes_contexte)) list(lignes_contexte)), renvois_de_ligne)
   if (length(r)) do.call(rbind, r) else data.frame(fichier = character(0), ligne = integer(0), texte = character(0),
                                                     chemin = character(0))
 })

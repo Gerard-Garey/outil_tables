@@ -116,7 +116,14 @@ attente_doublon <- attente_temoin(c(lignes_catalogues, lignes_catalogues[1L]))
 attente_ancienne <- tempfile("attente_", fileext = ".csv")
 writeLines(c("nom,issue,motif", "construire_table,#11,en attente"), attente_ancienne)
 
-verifier("concordance : passe sur le dépôt (--strict)", passe(concordance("--strict")))
+r_depot <- concordance("--strict")
+verifier("concordance : passe sur le dépôt (--strict)", passe(r_depot))
+# Sans --latex, le contrôle 8 lit CONTEXT.md (#327, option de #332) : le script le dit, et compte ses renvois.
+verifier("concordance : sur le dépôt, CONTEXT.md est lu par défaut (ligne « Fichier de contexte », 0 renvoi)",
+         { l <- r_depot$sortie[startsWith(r_depot$sortie, "Fichier de contexte : ")]
+           if (length(l) == 1L && grepl(file.path(RACINE, "CONTEXT.md"), l, fixed = TRUE, useBytes = TRUE) &&
+               any(grepl("Renvois par numéro de ligne : 0", r_depot$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+           else paste("ligne de contexte :", paste(l, collapse = " | ")) })
 verifier("concordance : export non cité, en attente -> code 0",
          passe(concordance("--strict", "--latex", shQuote(vide), "--attente", shQuote(attente_ok))))
 verifier("concordance : export non cité, hors attente -> échec",
@@ -1181,7 +1188,7 @@ attente_vide <- attente_temoin(character(0))
 lecteur <- local({
   env <- new.env(parent = baseenv())
   noms <- c("MOTIF_MARQUEUR_APPROCHE", "MOTIF_MARQUEUR", "MOTIF_MARQUEUR_CONSTANTE", "MOTIF_MARQUEUR_AUCUNE",
-            "octets_utf8", "retirer_commentaires", "premier_octet_invalide", "assainir_utf8", "lignes_latex",
+            "octets_utf8", "retirer_commentaires", "premier_octet_invalide", "assainir_utf8", "lire_lignes_utf8", "lignes_latex",
             "lire_marqueurs", "normaliser_citation", "citation_apres")
   for (e in parse(CONCORDANCE, keep.source = FALSE))
     if (is.call(e) && identical(e[[1L]], as.name("<-")) && is.symbol(e[[2L]]) && as.character(e[[2L]]) %in% noms)
@@ -1399,3 +1406,187 @@ verifier("concordance #613 : la position de l'ouvrant est en points de code, non
          { pos_octets <- function(l) { b <- charToRaw(l); which(b[-length(b)] == as.raw(0xc2) & b[-1L] == as.raw(0xab))[1L] }
            pos_octets(l_un) == pos_613(l_un) + 3L && pos_octets(l_deux) == pos_613(l_deux) })
 unlink(attente_vide)
+
+# --- concordance : contrôle 8, ancres à colonne et de diff, « d’ » typographique, rattachement durci, CONTEXT.md (#327, option de #332) ---
+#
+# Reprise des constats mineurs de la revue de B29 (M2 et compléments 1, 2, 3) : (a) une
+# ancre à colonne (#L12C3, #L12C3-L14C1) ou de diff de PR (#diff-<hachage>R12, L12-R14) vers
+# le dépôt est un renvoi par numéro de ligne ; (b) « lignes 118 d’ » avec l'apostrophe
+# typographique U+2019 (écrite \u2019) est lu comme « d' » ; (c) un « l. N » est refusé si
+# une source du dépôt le précède dans la même phrase, même quand la plus proche est une
+# source externe. Limites déclarées, constatées ici (en-tête du script, contrôle 8) :
+# une abréviation suivie d'une majuscule, d'une lettre accentuée ou d'une commande
+# (« cf.~\ref », « cf.~Annexe », « M.~Dupont ») est prise pour une fin de phrase, d'où un
+# refus (sens sûr) ; une fin de phrase non vue avant un chiffre fait admettre un « l. N » sans
+# source dans sa propre phrase (sens non sûr).
+# Option de #332 : CONTEXT.md est lu par le contrôle 8 (lignes_markdown()), par défaut ; avec
+# --latex et sans --context, aucun fichier markdown n'est lu ; --context <fichier> le donne ;
+# un fichier absent est un écart, une option sans valeur un échec. Formes à accents graves :
+# `R/x.R:118`, `R/x.R`:118, ``R/x.R``:118, R/x.R#L118 (lien relatif ou chemin nu, avec colonne), « ligne 118 de `R/x.R` », « `R/x.R`, l. 118 » ; une ancre de section (#lissage) n'est pas un renvoi. Le `%` n'est pas un
+# commentaire en markdown. Un octet non UTF-8 est relevé comme pour les .tex (#612).
+# Chaque témoin est lancé sous la locale C et sous une locale UTF-8 (LOCALES_612), avec le même
+# verdict.
+attente_vide <- attente_temoin(character(0))
+HACHAGE_327 <- strrep("0123456789abcdef", 4L)
+DEPOT_327 <- "https://github.com/Gerard-Garey/outil_tables"
+PLATEFORME_327 <- "\\url{https://svn.r-project.org/R/tags/R-4-3-3/src/main/platform.c}"
+url_ancre_327 <- function(ancre) sprintf("\\url{%s/blob/main/R/validation.R%s}", DEPOT_327, ancre)
+url_diff_327 <- function(ancre) sprintf("\\url{%s/pull/615/files#diff-%s%s}", DEPOT_327, HACHAGE_327, ancre)
+# Écrit un fichier CONTEXT.md de témoin (lignes, ou octets bruts) dans son propre dossier.
+contexte_temoin <- function(contenu) {
+  d <- tempfile("contexte_"); dir.create(d)
+  f <- file.path(d, "CONTEXT.md")
+  if (is.raw(contenu)) writeBin(contenu, f) else writeLines(contenu, f, useBytes = TRUE)
+  f
+}
+lancer_327 <- function(lignes_tex, env, contexte = NULL, attente = attente_vide) {
+  d <- latex_temoin(lignes_tex); on.exit(unlink(d, recursive = TRUE))
+  executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente),
+                                  if (!is.null(contexte)) c("--context", shQuote(contexte))), env = env)
+}
+# Verdict d'un témoin sous chaque locale : TRUE, ou la liste des écarts par locale.
+sous_locales_327 <- function(controle) {
+  e <- unlist(lapply(LOCALES_612, function(env) {
+    v <- controle(env)
+    if (isTRUE(v)) NULL else sprintf("%s : %s", env, v) }))
+  if (length(e)) paste(e, collapse = " ; ") else TRUE
+}
+renvoi_327 <- function(lignes, ligne, extrait, vers)
+  sprintf("temoin.tex ligne %d « %s » %s", match(ligne, lignes), extrait, vers)
+
+# (a), (b), (c) et limites de la frontière de phrase : documents LaTeX.
+lignes_refus_327 <- c(
+  paste0("Un~: ", url_ancre_327("#L12C3"), "."),
+  paste0("Deux~: ", url_ancre_327("#L12C3-L14C1"), "."),
+  paste0("Trois~: ", url_diff_327("R12"), "."),
+  paste0("Quatre~: ", url_diff_327("L12-R14"), "."),
+  "Cinq~: lignes~118 d\u2019\\code{R/rapport.R}.",
+  "Six~: lignes~118 d'\\code{R/rapport.R}.",
+  "Sept~: \\code{R/rapport.R} (fonction \\code{f}, voir aussi \\url{https://cran.r-project.org/x.pdf}), l.~118.",
+  paste0("Huit~: ", PLATEFORME_327, ", cf.~\\ref{sec}, l.~118."),
+  paste0("Neuf~: ", PLATEFORME_327, ", cf.~Annexe, l.~118."),
+  paste0("Dix~: ", PLATEFORME_327, ", voir M.~Dupont, l.~118."))
+lignes_refus_tex_327 <- fiche_temoin(phrase = c("", lignes_refus_327))
+SANS_SOURCE_327 <- ": aucune source nommée avant le renvoi dans la phrase"
+motifs_refus_327 <- local({
+  L <- lignes_refus_tex_327
+  extrait <- function(x) substr(x, 1L, 60L)
+  c("aucun renvoi par numéro de ligne vers un fichier du dépôt",
+    "10 renvoi(s) par numéro de ligne vers un fichier du dépôt ou sans source nommée",
+    renvoi_327(L, lignes_refus_327[1L], extrait(url_ancre_327("#L12C3")), paste("vers", paste0(DEPOT_327, "/blob/main/R/validation.R#L12C3"))),
+    renvoi_327(L, lignes_refus_327[2L], extrait(url_ancre_327("#L12C3-L14C1")), paste("vers", paste0(DEPOT_327, "/blob/main/R/validation.R#L12C3-L14C1"))),
+    renvoi_327(L, lignes_refus_327[3L], extrait(url_diff_327("R12")), paste("vers", paste0(DEPOT_327, "/pull/615/files#diff-", HACHAGE_327, "R12"))),
+    renvoi_327(L, lignes_refus_327[4L], extrait(url_diff_327("L12-R14")), paste("vers", paste0(DEPOT_327, "/pull/615/files#diff-", HACHAGE_327, "L12-R14"))),
+    renvoi_327(L, lignes_refus_327[5L], "R/rapport.R}.", "vers R/rapport.R"),
+    renvoi_327(L, lignes_refus_327[6L], "R/rapport.R}.", "vers R/rapport.R"),
+    renvoi_327(L, lignes_refus_327[7L], "l.~118.", "vers R/rapport.R"),
+    renvoi_327(L, lignes_refus_327[8L], "l.~118.", SANS_SOURCE_327),
+    renvoi_327(L, lignes_refus_327[9L], "l.~118.", SANS_SOURCE_327),
+    renvoi_327(L, lignes_refus_327[10L], "l.~118.", SANS_SOURCE_327))
+})
+lignes_justes_tex_327 <- fiche_temoin(phrase = c(
+  "",
+  "Ancre externe~: \\url{https://github.com/r-lib/x/blob/main/R/x.R#L12C3}.",
+  paste0("Diff du dépôt sans numéro de ligne~: \\url{", DEPOT_327, "/pull/615/files#diff-", HACHAGE_327, "}."),
+  "Les lignes~9 et~13 d\u2019un bilan, \\code{R/rapport.R}.",
+  "",
+  "Voir \\code{R/rapport.R}. Source~: \\code{src/main/platform.c}, l.~3592 à~3610.",
+  "",
+  "Limite (sens non sûr)~: voir \\url{https://x.org/a.pdf}. 5 appels, l.~9."))
+# Contexte : formes à accents graves, `%` non commentaire, sources, bilan.
+lignes_refus_ctx_327 <- c(
+  "# T\u00e9moin de contexte", "",
+  "Un : `R/lissage.R:651`.",
+  "Deux : `R/lissage.R`:651.",
+  "Trois : `R/lissage.R`, ligne 651.",
+  "Quatre : voir la ligne 651 de `R/lissage.R`.",
+  "Cinq : voir les lignes 651 \u00e0 653 d\u2019`R/lissage.R`.",
+  "Six : `R/lissage.R`, l. 651.",
+  "Sept : voir l. 3.",
+  "Huit : 50 % puis `R/lissage.R:651`.",
+  "Neuf : voir [`lissage`](R/lissage.R#L651).",
+  "Dix : voir R/lissage.R#L651C3.",
+  "Onze : voir ``R/lissage.R``:651.",
+  "Douze (limite, faux refus du glossaire) : `R/lissage.R` : 12 t\u00e9moins.")
+motifs_refus_ctx_327 <- local({
+  L <- lignes_refus_ctx_327
+  m <- function(i, extrait, vers = "vers R/lissage.R") sprintf("CONTEXT.md ligne %d « %s » %s", i, extrait, vers)
+  c("12 renvoi(s) par numéro de ligne vers un fichier du dépôt ou sans source nommée",
+    m(3L, "R/lissage.R:651`."), m(4L, "R/lissage.R`:651."), m(5L, "R/lissage.R`, ligne 651."),
+    m(6L, "R/lissage.R`."), m(7L, "R/lissage.R`."), m(8L, "l. 651."),
+    m(9L, "l. 3.", SANS_SOURCE_327), m(10L, "R/lissage.R:651`."),
+    m(11L, "R/lissage.R#L651)."), m(12L, "R/lissage.R#L651C3."), m(13L, "R/lissage.R``:651."),
+    m(14L, "R/lissage.R` : 12 t\u00e9moins."))
+})
+lignes_justes_ctx_327 <- c(
+  "# Contexte juste", "",
+  "Chemins cités sans numéro : `R/lissage.R`, `tests/harnais.R`, `CONTEXT.md`.",
+  "Source externe : `src/main/platform.c` de R, l. 3592 \u00e0 3610.",
+  "Les lignes 9 et 13 du bilan, 50 % de la ligne 15 d\u2019un fichier.",
+  "Ancres de section, non de ligne : [x](R/lissage.R#lissage), R/lissage.R#Lissage et R/lissage.R#section-651.",
+  paste0("Lien markdown sans ancre : [source](", DEPOT_327, "/blob/main/R/validation.R)."),
+  paste0("Limite (lien markdown non lu) : [source](", DEPOT_327, "/blob/main/R/validation.R#L118)."))
+verifier("concordance #327 : ancres à colonne et de diff vers le dépôt, « d’ » typographique, source du dépôt plus tôt dans la phrase, limites de la frontière de phrase -> échec, un message par renvoi, sous les deux locales",
+         sous_locales_327(function(env) echoue_tous(lancer_327(lignes_refus_tex_327, env), motifs_refus_327)))
+verifier("concordance #327 : ancre externe, diff du dépôt sans ligne, « d’un bilan », sources externes seules (et fin de phrase non vue avant un chiffre) -> code 0, sous les deux locales",
+         sous_locales_327(function(env) passe(lancer_327(lignes_justes_tex_327, env))))
+verifier("concordance #327 : CONTEXT.md, formes à accents graves (simple, double), ancre #L collée au chemin, « d’ » typographique, `%` non commentaire, « l. » sans source, faux refus du glossaire -> échec, un message par renvoi, sous les deux locales",
+         { f <- contexte_temoin(lignes_refus_ctx_327); on.exit(unlink(dirname(f), recursive = TRUE))
+           sous_locales_327(function(env)
+             echoue_tous(lancer_327(lignes_justes_tex_327, env, contexte = f), motifs_refus_ctx_327)) })
+verifier("concordance #327 : CONTEXT.md juste (sans numéro, source externe, bilan, lien markdown sans ancre ou non lu) -> code 0, sous les deux locales",
+         { f <- contexte_temoin(lignes_justes_ctx_327); on.exit(unlink(dirname(f), recursive = TRUE))
+           sous_locales_327(function(env) passe(lancer_327(lignes_justes_tex_327, env, contexte = f))) })
+# Copie de CONTEXT.md du dépôt avec deux renvois injectés (mesure attendue de l'option de #332).
+verifier("concordance #327 : copie de CONTEXT.md avec `R/lissage.R:651` injecté -> écart nommé (fichier, ligne), sous les deux locales",
+         { reel <- readLines(file.path(RACINE, "CONTEXT.md"), warn = FALSE)
+           inj <- c("", "Renvoi inject\u00e9 un~: `R/lissage.R:651`.", "", "Renvoi inject\u00e9 deux~: voir la ligne 651 de `R/lissage.R`.")
+           f <- contexte_temoin(c(reel, inj)); on.exit(unlink(dirname(f), recursive = TRUE))
+           sous_locales_327(function(env)
+             echoue_tous(lancer_327(lignes_justes_tex_327, env, contexte = f),
+                         c("2 renvoi(s) par numéro de ligne vers un fichier du dépôt ou sans source nommée",
+                           sprintf("CONTEXT.md ligne %d « R/lissage.R:651`. » vers R/lissage.R", length(reel) + 2L),
+                           sprintf("CONTEXT.md ligne %d « R/lissage.R`. » vers R/lissage.R", length(reel) + 4L)))) })
+# Octet non UTF-8 : écart nommé de lecture, ligne assainie, contrôles suivants exécutés (le renvoi de la ligne 2 est relevé).
+verifier("concordance #327 : CONTEXT.md avec un octet 0xE9 isolé -> écart « fichier de contexte en UTF-8 valide » (ligne, octet), renvoi suivant relevé, sans erreur R, sous les deux locales",
+         { f <- contexte_temoin(c(charToRaw("Un caf"), as.raw(0xe9), charToRaw(" au lait.\n"), charToRaw("Renvoi~: `R/lissage.R:651`.\n")))
+           on.exit(unlink(dirname(f), recursive = TRUE))
+           sous_locales_327(function(env) {
+             r <- lancer_327(lignes_justes_tex_327, env, contexte = f)
+             ecarts <- c(if (r$statut == 0L) "code de sortie 0",
+                         if (!any(grepl("fichier de contexte en UTF-8 valide", r$sortie, fixed = TRUE, useBytes = TRUE)))
+                           "écart « fichier de contexte en UTF-8 valide » absent",
+                         if (!any(grepl("CONTEXT.md ligne 1, premier octet invalide 0xE9 à l'octet 7", r$sortie, fixed = TRUE, useBytes = TRUE)))
+                           "détail (ligne 1, 0xE9, octet 7) absent",
+                         if (!any(grepl("CONTEXT.md ligne 2 « R/lissage.R:651`. » vers R/lissage.R", r$sortie, fixed = TRUE, useBytes = TRUE)))
+                           "renvoi de la ligne 2 non relevé",
+                         if (any(grepl("Error|Execution halted", r$sortie, useBytes = TRUE))) "erreur R dans la sortie",
+                         if (!any(grepl("^Bilan", r$sortie, useBytes = TRUE))) "pas de ligne « Bilan »")
+             if (length(ecarts)) paste(c(ecarts, "| sortie :", r$sortie), collapse = " ") else TRUE }) })
+# Fichier absent, option sans valeur, et CONTEXT.md non lu avec --latex seul.
+verifier("concordance #327 : --context vers un fichier absent -> écart « fichier de contexte existant », sans erreur R, sous les deux locales",
+         sous_locales_327(function(env) {
+           absent <- file.path(tempfile("contexte_absent_"), "CONTEXT.md")
+           r <- lancer_327(lignes_justes_tex_327, env, contexte = absent)
+           if (r$statut != 0L && any(grepl("fichier de contexte existant", r$sortie, fixed = TRUE, useBytes = TRUE)) &&
+               any(grepl("fichier introuvable", r$sortie, fixed = TRUE, useBytes = TRUE)) &&
+               !any(grepl("Error|Execution halted", r$sortie, useBytes = TRUE))) TRUE
+           else paste(c("écart attendu non signalé | sortie :", r$sortie), collapse = " ") }))
+verifier("concordance #327 : --context sans valeur -> échec (option sans valeur)",
+         { d <- latex_temoin(lignes_justes_tex_327); on.exit(unlink(d, recursive = TRUE))
+           echoue(concordance("--strict", "--latex", shQuote(d), "--context"), "option --context sans valeur") })
+verifier("concordance #327 : --latex sans --context -> aucun fichier markdown lu (ligne « aucun »), sans mention de CONTEXT.md, sous les deux locales",
+         sous_locales_327(function(env) {
+           r <- lancer_327(lignes_justes_tex_327, env)
+           if (r$statut == 0L && any(grepl("Fichier de contexte : aucun (--latex sans --context)", r$sortie, fixed = TRUE, useBytes = TRUE)) &&
+               !any(grepl("CONTEXT.md", r$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
+           else paste(c("code", r$statut, "| sortie :", r$sortie), collapse = " ") }))
+# Liste d'attente (type renvoi, nom lignes) : les renvois de CONTEXT.md s'y déclarent comme ceux des .tex.
+attente_327 <- attente_temoin("renvoi,lignes,#327,contexte en retard")
+verifier("concordance #327 : renvois de CONTEXT.md déclarés en attente (type renvoi) -> code 0",
+         { f <- contexte_temoin(lignes_refus_ctx_327); on.exit(unlink(dirname(f), recursive = TRUE))
+           passe(lancer_327(lignes_justes_tex_327, "LC_ALL=C", contexte = f, attente = attente_327)) })
+verifier("concordance #327 : CONTEXT.md juste et ligne encore en attente -> succès inattendu, échec",
+         { f <- contexte_temoin(lignes_justes_ctx_327); on.exit(unlink(dirname(f), recursive = TRUE))
+           echoue(lancer_327(lignes_justes_tex_327, "LC_ALL=C", contexte = f, attente = attente_327), "succès inattendu") })
+unlink(c(attente_vide, attente_327))
