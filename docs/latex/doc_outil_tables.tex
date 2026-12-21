@@ -1827,17 +1827,27 @@ passages marqués. Elle refuse enfin tout renvoi par numéro de ligne vers un
 fichier du dépôt (issue~\#187~; décision du mainteneur du 19/11/2026)~: un
 tel numéro dérive à chaque modification du fichier visé, et le renvoi à un
 emplacement du code se fait par le symbole (fonction, constante), avec le
-chemin du fichier. Sont lus, sur le texte sans commentaires, l'abréviation
+chemin du fichier. Sont lus, sur le texte sans commentaires des fichiers
+\code{.tex}, puis sur \code{CONTEXT.md} (issue~\#327, option de
+l'issue~\#332~; décision M564), l'abréviation
 «~l.~» ou «~ll.~» suivie d'un numéro, un chemin suivi d'un deux-points et
-d'un numéro ou d'une virgule et de «~ligne~» avec un numéro, «~ligne~» et un
-numéro suivis de «~de~» et d'un chemin, et une adresse du dépôt sur GitHub
-portant une ancre de ligne~; un chemin est du dépôt si son premier segment
+d'un numéro, d'une virgule et de «~ligne~» avec un numéro, ou d'une ancre de
+ligne collée au chemin, «~ligne~» et un
+numéro suivis de «~de~» ou «~d'~» (apostrophe droite ou typographique) et
+d'un chemin, et une adresse du dépôt sur GitHub
+portant une ancre de ligne, avec ou sans colonnes, ou une ancre de
+différences de pull request~; un chemin est du dépôt si son premier segment
 existe à la racine du dépôt (ou est \code{app}), ou s'il est, sans dossier,
 le nom d'un fichier de l'arbre de travail. Un renvoi par numéro de ligne
 n'est admis que vers une source externe à étiquette fixe, nommée (chemin
 hors du dépôt ou \code{\textbackslash url}) avant lui dans la même phrase,
 comme le fichier C des sources de R~4.3.3 cité en section~\ref{sec:fiche}~;
-sans source nommée avant lui, il est refusé. Un écart transitoire se
+sans source nommée avant lui, ou si une source du dépôt le précède dans la
+phrase, même plus loin qu'une source externe, il est refusé. Dans
+\code{CONTEXT.md}, lu ligne à ligne sans retrait de commentaire, les mêmes
+formes valent aussi sous les accents graves du code markdown~; ce fichier
+passe par la même lecture UTF-8 que les fichiers \code{.tex} (ci-dessous),
+avec un écart nommé «~fichier de contexte en UTF-8 valide~». Un écart transitoire se
 déclare dans la liste d'attente (type \code{renvoi}, nom \code{lignes}). Les
 formes non lues (un renvoi rédigé autrement) relèvent de la relecture.
 Tous ces contrôles lisent un texte UTF-8 valide (issue~\#612)~: une ligne
