@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{20/12/2026}
+\newcommand{\datedoc}{21/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -1832,9 +1832,11 @@ chemin du fichier. Sont lus, sur le texte sans commentaires des fichiers
 l'issue~\#332~; décision M564), l'abréviation
 «~l.~» ou «~ll.~» suivie d'un numéro, un chemin suivi d'un deux-points et
 d'un numéro, d'une virgule et de «~ligne~» avec un numéro, ou d'une ancre de
-ligne collée au chemin, «~ligne~» et un
-numéro suivis de «~de~» ou «~d'~» (apostrophe droite ou typographique) et
-d'un chemin, et une adresse du dépôt sur GitHub
+ligne collée au chemin (dièse échappé admis, forme écrite dans un fichier
+\code{.tex}~; revue finale de B69), «~ligne~» et un
+numéro, ou une plage écrite avec «~à~», deux traits d'union, un trait
+d'union ou un tiret demi-cadratin, suivis de «~de~» ou «~d'~» (apostrophe
+droite ou typographique) et d'un chemin, et une adresse du dépôt sur GitHub
 portant une ancre de ligne, avec ou sans colonnes, ou une ancre de
 différences de pull request~; un chemin est du dépôt si son premier segment
 existe à la racine du dépôt (ou est \code{app}), ou s'il est, sans dossier,
