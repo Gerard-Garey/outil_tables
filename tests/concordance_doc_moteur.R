@@ -145,9 +145,17 @@
 #         illisibles ; de même `[["x"]]`, un blanc avant `[`, un texte après la
 #         forme, un élément hors de [a-z]+ comme `$Contrat`) ; une constante
 #         hors de la liste, un motif d'exemption vide en sont aussi ;
-#       - le libellé existe dans la constante, la citation « » existe entre le
-#         marqueur et la fin de son paragraphe (ligne blanche ou marqueur
-#         suivant) ; sinon écart ;
+#       - le libellé existe dans la constante ; la citation « » existe entre le
+#         marqueur et la fin de son paragraphe (la première ligne blanche), avant
+#         le marqueur suivant ; sinon écart ;
+#       - lecture de la citation par appariement des guillemets (#613) : l'ouvrant
+#         est le premier « du paragraphe qui suit le marqueur, la fermeture le
+#         premier retour à zéro de la profondeur (un « ouvre, un » ferme, depuis
+#         l'ouvrant), cherchée dans le reste du paragraphe en traversant les lignes
+#         de marqueur : un marqueur intérieur ne coupe pas la citation qui l'englobe.
+#         Un » après la fermeture est sans effet. Des « non fermés avant la fin du
+#         paragraphe sont un écart nommé « guillemet « non apparié » (nombre de «
+#         ouverts, ligne et position, en points de code, de l'ouvrant) ;
 #       - la citation, normalisée par la règle fermée (\code{x} lu x, ~ lu une
 #         espace, \textasciitilde{} lu ~, \^{} lu ^, \% lu %, \_ lu _, blancs
 #         consécutifs réduits à une espace, blancs de bord retirés ; #609), est
@@ -172,8 +180,9 @@
 #         d'attente (type `citation`, nom `marqueurs`), succès inattendu dès que
 #         tout est marqué.
 #       Limites : un libellé dont la valeur porte une barre oblique inverse,
-#       une accolade, un `#`, un `$`, un `&`, un « ou un », des blancs de bord
-#       ou deux blancs consécutifs ne se cite pas sous cette règle fermée (le
+#       une accolade, un `#`, un `$`, un `&`, des blancs de bord ou deux blancs
+#       consécutifs, ou des « et » non appariés (profondeur négative en cours de
+#       valeur, ou non nulle à la fin), ne se cite pas sous cette règle fermée (le
 #       texte LaTeX correspondant n'est pas l'inverse de la normalisation) ;
 #       un `~` ou un `^` de la valeur se cite par `\textasciitilde{}` ou `\^{}`
 #       (un `~` écrit seul est une espace insécable, lue comme une espace) ;
@@ -183,6 +192,14 @@
 #       `\textasciitilde{}` ou `\^{}` n'est pas décodé (le motif de \code{x}
 #       exclut les accolades et passe avant ces deux règles : faux refus, sens
 #       sûr) ; une phrase qui cite sans écrire « mot pour mot » n'est pas vue.
+#       Limite (#327, complément 4) : l'ouvrant est le premier « du paragraphe qui
+#       suit le marqueur, où qu'il soit : un « de l'introduction, avant le « de la
+#       citation, est pris pour son ouvrant (la citation lue est fausse, ou l'écart
+#       de non-appariement est signalé). Le code n'est pas changé ; constat du
+#       21/12/2026 : trois des 41 marqueurs de constante de docs/latex/ (libellés
+#       plateforme, tables_reference_parametres, homogeneite_portee) ont leur «
+#       après du texte ou sur une ligne suivante, ce qu'une règle « le « de la
+#       première ligne » refuserait.
 #
 #    8. aucun numéro de ligne vers un fichier du dépôt (#187 ; décision D4 (b) du
 #       19/11/2026, feuille de route § 1.32 ; CONVENTIONS.md, section 3.6) : le
@@ -931,25 +948,50 @@ lire_marqueurs <- function(lignes) {
 expression_marqueur <- function(m) paste0(m$constante, if (!is.na(m$element)) paste0("$", m$element))
 # Citation « » qui suit la ligne `j` d'un fichier (`f` : toutes les lignes du
 # fichier) : data.frame d'une ligne (texte, ligne) ou chaîne qui décrit
-# l'écart. Zone lue : de la ligne suivante à la dernière ligne avant la
-# première ligne blanche ou le premier marqueur, texte sans commentaire ; deux
-# lignes se joignent par une espace, sauf si la première portait un commentaire
-# (un `%` de fin de ligne colle les lignes, LaTeX).
+# l'écart (#613). Zone lue : de la ligne suivante à la dernière ligne avant la
+# première ligne blanche (le paragraphe, marqueurs suivants compris), texte sans
+# commentaire ; deux lignes se joignent par une espace, sauf si la première portait
+# un commentaire (un `%` de fin de ligne colle les lignes, LaTeX). Ouvrant : le
+# premier « de la zone, qui doit précéder la ligne du marqueur suivant (sinon ce
+# marqueur est le sien : aucune citation avant lui). Fermant : le premier retour à
+# zéro de la profondeur, un « ouvrant (+1) et un » fermant (-1) depuis l'ouvrant,
+# en traversant les lignes de marqueur (des commentaires entiers, de texte vide) :
+# une valeur à guillemets intérieurs appariés est lue entière, un marqueur
+# intérieur ne la coupe pas. Un » après la fermeture est sans effet ; une zone qui
+# ne revient pas à zéro est un guillemet non apparié, écart nommé (compte des «
+# non fermés, ligne et position, en points de code, de l'ouvrant). Positions par
+# gregexpr(fixed = TRUE) et extraction par substr() : en octets sous la locale C,
+# en caractères sous une locale UTF-8, avec les longueurs de correspondance du même
+# régime (pas de découpe par strsplit(zone, ""), par octets sous la locale C).
 citation_apres <- function(f, j) {
   suite <- seq_len(nrow(f))[seq_len(nrow(f)) > j]
-  arret <- suite[grepl("^[[:space:]]*$", f$brut[suite]) | grepl(MOTIF_MARQUEUR_APPROCHE, f$brut[suite], ignore.case = TRUE)]
-  zone <- if (length(arret)) suite[suite < arret[1L]] else suite
+  blanche <- which(grepl("^[[:space:]]*$", f$brut[suite]))
+  zone <- if (length(blanche)) suite[seq_len(blanche[1L] - 1L)] else suite
   if (!length(zone)) return("aucune ligne entre le marqueur et la fin de son paragraphe")
   t <- f$texte[zone]
   collee <- t != f$brut[zone]
   zone_texte <- paste0(t, ifelse(collee, "", " "), collapse = "")
-  ouvrante <- regexpr("«", zone_texte, fixed = TRUE)
-  if (ouvrante < 0L) return("aucune citation « » entre le marqueur et la fin de son paragraphe")
-  reste <- substring(zone_texte, ouvrante + attr(ouvrante, "match.length"))
-  fermante <- regexpr("»", reste, fixed = TRUE)
-  if (fermante < 0L) return("citation « non fermée par » avant la fin du paragraphe")
-  data.frame(texte = substr(reste, 1L, fermante - 1L),
-             ligne = f$ligne[zone][which(grepl("«", t, fixed = TRUE))[1L]], stringsAsFactors = FALSE)
+  debuts <- cumsum(c(1L, nchar(t) + ifelse(collee, 0L, 1L)))
+  ouvrants <- gregexpr("«", zone_texte, fixed = TRUE)[[1L]]
+  ligne_ouvrant <- if (ouvrants[1L] > 0L) findInterval(ouvrants[1L], debuts) else NA_integer_
+  marqueurs_zone <- grepl(MOTIF_MARQUEUR_APPROCHE, f$brut[zone], ignore.case = TRUE)
+  if (is.na(ligne_ouvrant) || any(marqueurs_zone[seq_len(ligne_ouvrant)]))
+    return("aucune citation « » entre le marqueur et le marqueur suivant ou la fin de son paragraphe")
+  fermants <- gregexpr("»", zone_texte, fixed = TRUE)[[1L]]
+  fermants <- fermants[fermants > 0L]
+  position <- c(ouvrants[ouvrants > 0L], fermants)
+  sens <- c(rep(1L, sum(ouvrants > 0L)), rep(-1L, length(fermants)))
+  o <- order(position)
+  profondeur <- cumsum(sens[o][position[o] >= ouvrants[1L]])
+  position <- position[o][position[o] >= ouvrants[1L]]
+  fin <- which(profondeur == 0L)[1L]
+  if (is.na(fin)) {
+    avant <- substr(t[ligne_ouvrant], 1L, ouvrants[1L] - debuts[ligne_ouvrant])
+    return(sprintf("guillemet « non apparié : %d « ouvert(s) non fermé(s) avant la fin du paragraphe (ouvrant ligne %d, position %d)",
+                   profondeur[length(profondeur)], f$ligne[zone][ligne_ouvrant], length(utf8ToInt(avant)) + 1L))
+  }
+  data.frame(texte = substr(zone_texte, ouvrants[1L] + attr(ouvrants, "match.length")[1L], position[fin] - 1L),
+             ligne = f$ligne[zone][ligne_ouvrant], stringsAsFactors = FALSE)
 }
 # Écart d'un fragment (forme `(fragment)`, #609) : `doc`, la citation normalisée,
 # doit figurer dans `attendu`, la valeur de la constante. Comparaison par

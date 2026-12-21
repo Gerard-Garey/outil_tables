@@ -499,7 +499,7 @@ verifier("concordance citations : libellé inexistant, constante inconnue, marqu
            echoue_tous(concordance("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
                        c("libellé « libelle_inexistant » inexistant dans CONVENTIONS_TEXTE",
                          "constante CONSTANTES_INCONNUES non citable (admises : CONVENTIONS_TEXTE, MENTIONS_RAPPORT, MENTIONS_RAPPORT_PAR_ETAT_DE$<élément>)",
-                         "marqueur illisible : temoin.tex ligne", "aucune citation « » entre le marqueur et la fin de son paragraphe",
+                         "marqueur illisible : temoin.tex ligne", "aucune citation « » entre le marqueur et le marqueur suivant ou la fin de son paragraphe",
                          sprintf("première différence à la position %d du texte normalisé", nchar(tronquee) + 1L),
                          "citation MENTIONS_RAPPORT[\"titre_document\"] (temoin.tex ligne")) })
 # Critère 4 : une phrase « mot pour mot » sans marqueur sur la ligne suivante
@@ -1160,3 +1160,242 @@ verifier("concordance renvois : ligne d'attente de type renvoi à nom inconnu ->
                               shQuote(attente_temoin("renvoi,inconnu,#187,x"))), "hors de : lignes") })
 unlink(c(attente_vide, attente_renvoi))
 
+# --- concordance : citation lue par appariement des guillemets (contrôle 7 ; #613) ---
+#
+# La citation « » d'un marqueur n'est plus lue « du premier « au premier » », mais du
+# premier « du paragraphe (jusqu'à la première ligne blanche) au premier retour à zéro
+# de la profondeur (« +1, » -1) : une valeur à guillemets intérieurs appariés se cite
+# entière, forme égalité, et un marqueur intérieur ne coupe plus la citation qui
+# l'englobe. Un « non fermé avant la fin du paragraphe est un écart nommé (nombre,
+# ligne et position de l'ouvrant, en points de code).
+# Les fonctions du script sont lues par leur nom dans son texte, analysé comme le fait
+# Rscript (parse() sans encodage, chaînes non marquées comme à l'exécution du script :
+# analyser_fichier() les marquerait UTF-8, ce que la locale C ne compare pas aux octets
+# lus). L'ancienne lecture, citation_apres_v0, est une copie figée de la fonction du
+# script à la tête 00490f9 : les guillemets littéraux y sont les variables OUV et FER
+# (octets UTF-8 non marqués), seul écart au texte d'origine. Témoin d'identité sur
+# docs/latex/ : conçu pour rester juste quand les marqueurs intérieurs seront retirés
+# (l'identité est exigée sauf pour la mention positionnement_ecart_note, quelle que soit
+# la forme de son marqueur), il ne dépend d'aucun numéro de ligne.
+attente_vide <- attente_temoin(character(0))
+lecteur <- local({
+  env <- new.env(parent = baseenv())
+  noms <- c("MOTIF_MARQUEUR_APPROCHE", "MOTIF_MARQUEUR", "MOTIF_MARQUEUR_CONSTANTE", "MOTIF_MARQUEUR_AUCUNE",
+            "octets_utf8", "retirer_commentaires", "premier_octet_invalide", "assainir_utf8", "lignes_latex",
+            "lire_marqueurs", "normaliser_citation", "citation_apres")
+  for (e in parse(CONCORDANCE, keep.source = FALSE))
+    if (is.call(e) && identical(e[[1L]], as.name("<-")) && is.symbol(e[[2L]]) && as.character(e[[2L]]) %in% noms)
+      assign(as.character(e[[2L]]), eval(e[[3L]], env), envir = env)
+  stopifnot(all(noms %in% ls(env)))
+  env$OUV <- rawToChar(as.raw(c(0xc2, 0xab)))
+  env$FER <- rawToChar(as.raw(c(0xc2, 0xbb)))
+  env
+})
+citation_apres_v0 <- function(f, j) {
+  suite <- seq_len(nrow(f))[seq_len(nrow(f)) > j]
+  arret <- suite[grepl("^[[:space:]]*$", f$brut[suite]) | grepl(MOTIF_MARQUEUR_APPROCHE, f$brut[suite], ignore.case = TRUE)]
+  zone <- if (length(arret)) suite[suite < arret[1L]] else suite
+  if (!length(zone)) return("aucune ligne entre le marqueur et la fin de son paragraphe")
+  t <- f$texte[zone]
+  collee <- t != f$brut[zone]
+  zone_texte <- paste0(t, ifelse(collee, "", " "), collapse = "")
+  ouvrante <- regexpr(OUV, zone_texte, fixed = TRUE)
+  if (ouvrante < 0L) return("aucune citation \u00ab \u00bb entre le marqueur et la fin de son paragraphe")
+  reste <- substring(zone_texte, ouvrante + attr(ouvrante, "match.length"))
+  fermante <- regexpr(FER, reste, fixed = TRUE)
+  if (fermante < 0L) return("citation \u00ab non ferm\u00e9e par \u00bb avant la fin du paragraphe")
+  data.frame(texte = substr(reste, 1L, fermante - 1L),
+             ligne = f$ligne[zone][which(grepl(OUV, t, fixed = TRUE))[1L]], stringsAsFactors = FALSE)
+}
+environment(citation_apres_v0) <- lecteur
+lecteur$citation_apres_v0 <- citation_apres_v0
+# Marqueurs de constante d'un dossier et lecture de chacun par `fonction` (une
+# data.frame d'une ligne, ou la chaîne de l'écart).
+doc_613 <- function(lignes) {
+  m <- lecteur$lire_marqueurs(lignes)
+  list(lignes = lignes, marqueurs = m[m$forme == "constante", , drop = FALSE])
+}
+lectures_613 <- function(fonction, doc)
+  lapply(seq_len(nrow(doc$marqueurs)), function(i) {
+    m <- doc$marqueurs[i, , drop = FALSE]
+    fonction(doc$lignes[doc$lignes$fichier == m$fichier, , drop = FALSE], m$ligne)
+  })
+reel_613 <- doc_613(lecteur$lignes_latex(file.path(RACINE, "docs", "latex")))
+ancien_613 <- lectures_613(lecteur$citation_apres_v0, reel_613)
+nouveau_613 <- lectures_613(lecteur$citation_apres, reel_613)
+note_613 <- "positionnement_ecart_note"
+valeur_note <- lecteur$octets_utf8(CITABLES$MENTIONS_RAPPORT[[note_613]])
+diverge_613 <- !mapply(identical, ancien_613, nouveau_613)
+# Valeur de la constante visée par le marqueur `m` (une ligne de marqueurs), résolue comme
+# le script (constante, ou jeu par état de départ et son élément), en octets non marqués.
+valeur_613 <- function(m) {
+  v <- if (m$constante %in% "MENTIONS_RAPPORT_PAR_ETAT_DE")
+    NS_TABLEXP[["selon_etat_de"]](NS_TABLEXP[[m$constante]], m$element) else NS_TABLEXP[[m$constante]]
+  lecteur$octets_utf8(v)[[m$libelle]]
+}
+# Écarts du témoin d'identité sur `doc` (liste vide : juste). Identité stricte de la
+# lecture ancienne et nouvelle, sauf pour un marqueur dont la lecture change : la
+# nouvelle doit être une citation (non une chaîne d'écart) dont le texte normalisé est
+# égal à la valeur propre du marqueur (forme égalité) ou incluse dans elle (forme
+# fragment) ; une citation légitime à guillemets intérieurs appariés, posée plus tard,
+# n'échoue donc pas. En outre, la mention positionnement_ecart_note doit figurer parmi
+# les lectures changées, entière (égale à sa valeur).
+ecarts_identite_613 <- function(doc) {
+  anc <- lectures_613(lecteur$citation_apres_v0, doc)
+  nou <- lectures_613(lecteur$citation_apres, doc)
+  mq <- doc$marqueurs
+  diverge <- !mapply(identical, anc, nou)
+  juste <- vapply(seq_len(nrow(mq)), function(i) {
+    n <- nou[[i]]
+    if (!is.data.frame(n)) return(FALSE)
+    d <- lecteur$normaliser_citation(n$texte); v <- valeur_613(mq[i, , drop = FALSE])
+    if (mq$fragment[i]) nzchar(d) && grepl(d, v, fixed = TRUE, useBytes = TRUE) else identical(d, v)
+  }, logical(1L))
+  note <- which(diverge & mq$constante == "MENTIONS_RAPPORT" & mq$libelle == note_613)
+  note_entiere <- vapply(note, function(i)
+    is.data.frame(nou[[i]]) && identical(lecteur$normaliser_citation(nou[[i]]$texte), valeur_note), logical(1L))
+  c(if (nrow(mq) < 30L) sprintf("%d marqueurs de constante lus (30 au moins attendus)", nrow(mq)),
+    if (!length(note)) sprintf("la lecture de %s ne change pas (elle devait être lue entière)", note_613)
+    else if (!all(note_entiere)) sprintf("la mention %s n'est pas lue entière (égale à la valeur) par la nouvelle lecture", note_613),
+    if (any(diverge & !juste))
+      sprintf("lecture changée sans citation juste de sa propre valeur : %s",
+              paste(sprintf("ligne %d %s", mq$ligne[diverge & !juste], mq$libelle[diverge & !juste]), collapse = " ; ")),
+    if (sum(!diverge) < 30L) sprintf("%d marqueurs seulement lus à l'identique (30 au moins attendus)", sum(!diverge)))
+}
+verifier("concordance #613 : lecture des marqueurs de docs/latex/ identique à l'ancienne ; si elle change, citation juste de sa propre valeur, dont positionnement_ecart_note, lue entière",
+         { e <- ecarts_identite_613(reel_613); if (length(e)) paste(e, collapse = " ; ") else TRUE })
+verifier("concordance #613 : tout marqueur de forme égalité de docs/latex/ est lu égal à sa valeur résolue (constante ou jeu par état de départ)",
+         { mq <- reel_613$marqueurs
+           ko <- vapply(which(!mq$fragment), function(i)
+             !(is.data.frame(nouveau_613[[i]]) &&
+                 identical(lecteur$normaliser_citation(nouveau_613[[i]]$texte), valeur_613(mq[i, , drop = FALSE]))), logical(1L))
+           if (any(ko)) paste("marqueurs lus différents de leur valeur :", paste(mq$libelle[!mq$fragment][ko], collapse = ", ")) else TRUE })
+# Mutation E^c -> E^i sur la ligne de la citation entre deux marqueurs de la mention
+# (« que l'outil lit comme l'exposition centrale E^c ; l'outil ») : cherchée par son
+# contenu, unique. L'ancienne lecture ne la voit pas (identique avant et après), la
+# nouvelle la voit (la lecture de la mention change, et d'elle seule).
+ligne_mutee <- grep("E\\^{}c~; l'outil", reel_613$lignes$brut, fixed = TRUE, useBytes = TRUE)
+verifier("concordance #613 : la ligne « E\\^{}c~; l'outil » est unique dans docs/latex/ (témoin de mutation)", length(ligne_mutee) == 1L)
+muter <- function(x) sub("E\\^{}c~; l'outil", "E\\^{}i~; l'outil", x, fixed = TRUE, useBytes = TRUE)
+mute_613 <- reel_613
+mute_613$lignes$brut[ligne_mutee] <- muter(mute_613$lignes$brut[ligne_mutee])
+mute_613$lignes$texte[ligne_mutee] <- muter(mute_613$lignes$texte[ligne_mutee])
+verifier("concordance #613 : la mutation E^c -> E^i d'une ligne hors marqueur est invisible à l'ancienne lecture, vue par la nouvelle (la mention seule change)",
+         { ancien_mute <- lectures_613(lecteur$citation_apres_v0, mute_613)
+           nouveau_mute <- lectures_613(lecteur$citation_apres, mute_613)
+           change <- !mapply(identical, nouveau_613, nouveau_mute)
+           ecarts <- c(if (!identical(ancien_613, ancien_mute)) "l'ancienne lecture voit la mutation (la ligne n'est plus hors marqueur)",
+                       if (!any(change)) "la nouvelle lecture ne voit pas la mutation",
+                       if (any(change & reel_613$marqueurs$libelle != note_613)) "la mutation change la lecture d'un autre marqueur")
+           if (length(ecarts)) paste(ecarts, collapse = " ; ") else TRUE })
+# Bout en bout, sous la locale C et sous une locale UTF-8 : la même mutation, dans une
+# copie de docs/latex/doc_outil_tables.tex (le seul .tex du dossier), fait échouer le
+# contrôle de la mention, et d'elle seule.
+copie_mutee <- function() {
+  d <- tempfile("latex_mute_"); dir.create(d)
+  lignes <- readLines(file.path(RACINE, "docs", "latex", "doc_outil_tables.tex"), warn = FALSE)
+  i <- grep("E\\^{}c~; l'outil", lignes, fixed = TRUE, useBytes = TRUE)
+  stopifnot(length(i) == 1L)
+  lignes[i] <- muter(lignes[i])
+  writeLines(lignes, file.path(d, "doc_outil_tables.tex"), useBytes = TRUE)
+  d
+}
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #613 : copie de docs/latex/ mutée (E^c -> E^i hors marqueur) sous %s -> échec de la seule citation de %s", env, note_613),
+           { d <- copie_mutee(); on.exit(unlink(d, recursive = TRUE))
+             r <- executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d)), env = env)
+             echecs <- r$sortie[grepl("^  \\[ECHEC\\] ", r$sortie, useBytes = TRUE)]
+             if (r$statut != 0L && length(echecs) == 1L &&
+                 grepl(sprintf("citation MENTIONS_RAPPORT[\"%s\"]", note_613), echecs, fixed = TRUE, useBytes = TRUE) &&
+                 grepl("(doc_outil_tables.tex ligne ", echecs, fixed = TRUE, useBytes = TRUE)) TRUE
+             else paste("code de sortie", r$statut, "; échecs :", paste(echecs, collapse = " | ")) })
+# --- Témoins synthétiques (document minimal du bloc #70, copie temporaire) ---
+# (a) toute valeur citable à guillemets intérieurs appariés (« et » en nombre égal,
+# profondeur jamais négative), citée entière sous la forme égalité ; (c) la même
+# valeur coupée par un marqueur intérieur (forme fragment), qui ne coupe plus la
+# citation englobante ; un » isolé après la fermeture est sans effet.
+echapper_613 <- function(v) {
+  for (e in list(c("%", "\\%"), c("_", "\\_"), c("~", "\\textasciitilde{}"), c("^", "\\^{}")))
+    v <- gsub(e[1L], e[2L], v, fixed = TRUE)
+  v
+}
+apparie_613 <- function(v) {
+  p <- cumsum(c(1L, -1L)[match(utf8ToInt(v)[utf8ToInt(v) %in% c(0xABL, 0xBBL)], c(0xABL, 0xBBL))])
+  length(p) > 0L && all(p >= 0L) && p[length(p)] == 0L
+}
+citables_613 <- lapply(CITABLES, function(v) names(v)[vapply(v, function(x)
+  !grepl("[\\\\{}#$&]|[[:space:]]{2}|^[[:space:]]|[[:space:]]$", x) && grepl("[\u00ab\u00bb]", x) && apparie_613(x), logical(1L)) &
+  !grepl("[^a-z0-9_]", names(v))])
+verifier("concordance #613 : le témoin cite des valeurs à guillemets intérieurs appariés, dont positionnement_ecart_note (4 paires)",
+         length(citables_613$MENTIONS_RAPPORT) >= 5L && note_613 %in% citables_613$MENTIONS_RAPPORT &&
+           !("etape_absente_1" %in% citables_613$MENTIONS_RAPPORT))
+# Témoin d'identité : une citation légitime ajoutée à docs/latex/ (en mémoire : la lecture
+# est celle du script, sans sous-processus) n'est pas un écart ; la même, altérée, en est un.
+ajout_613 <- function(lignes_ajoutees) {
+  lignes_ajoutees <- lecteur$octets_utf8(lignes_ajoutees)  # octets non marqués, comme readLines() du script
+  l <- reel_613$lignes
+  nouvelles <- data.frame(fichier = l$fichier[nrow(l)], ligne = max(l$ligne[l$fichier == l$fichier[nrow(l)]]) + seq_along(lignes_ajoutees),
+                          brut = lignes_ajoutees, stringsAsFactors = FALSE)
+  nouvelles$texte <- lecteur$retirer_commentaires(nouvelles$brut)
+  doc_613(rbind(l, nouvelles))
+}
+verifier("concordance #613 : le témoin d'identité accepte une citation entière de brut_legende (guillemets intérieurs appariés) ajoutée à docs/latex/ ; altérée, il la refuse",
+         { stopifnot("brut_legende" %in% citables_613$MENTIONS_RAPPORT)
+           v <- CITABLES$MENTIONS_RAPPORT[["brut_legende"]]
+           juste <- ecarts_identite_613(ajout_613(bloc_citation("MENTIONS_RAPPORT", "brut_legende")))
+           alteree <- ecarts_identite_613(ajout_613(bloc_citation("MENTIONS_RAPPORT", "brut_legende", sub(" ", "  X ", v, fixed = TRUE))))
+           e <- c(if (length(juste)) paste("citation juste refusée :", paste(juste, collapse = " ; ")),
+                  if (!any(grepl("brut_legende", alteree, fixed = TRUE))) "citation altérée acceptée")
+           if (length(e)) paste(e, collapse = " ; ") else TRUE })
+# Valeur de positionnement_ecart_note coupée avant son deuxième « (premier « intérieur),
+# et ce « intérieur précédé d'un marqueur (fragment) : le fragment est le « ... » intérieur.
+cp_note <- utf8ToInt(CITABLES$MENTIONS_RAPPORT[[note_613]])
+coupe_613 <- which(cp_note == 0xABL)[2L]
+debut_note <- echapper_613(intToUtf8(cp_note[seq_len(coupe_613 - 1L)]))
+suite_note <- echapper_613(intToUtf8(cp_note[coupe_613:length(cp_note)]))
+l_debut <- strwrap(debut_note, 70); l_suite <- strwrap(suite_note, 70)
+l_debut[1L] <- paste0("\u00ab~", l_debut[1L]); l_suite[length(l_suite)] <- paste0(l_suite[length(l_suite)], "~\u00bb")
+lignes_apparies <- fiche_temoin(phrase = c(
+  unlist(lapply(citables_613$MENTIONS_RAPPORT, function(l) bloc_citation("MENTIONS_RAPPORT", l)), use.names = FALSE),
+  unlist(lapply(citables_613$CONVENTIONS_TEXTE, function(l) bloc_citation("CONVENTIONS_TEXTE", l)), use.names = FALSE),
+  "", marqueur("MENTIONS_RAPPORT", note_613), l_debut, marqueur_fragment("MENTIONS_RAPPORT", note_613), l_suite,
+  "puis un \u00bb isol\u00e9 apr\u00e8s la fermeture, sans effet.",
+  "", marqueur("CONVENTIONS_TEXTE", "dates"), latex_citation(CITABLES$CONVENTIONS_TEXTE[["dates"]]),
+  "puis un \u00bb isol\u00e9 apr\u00e8s la fermeture, sans effet."))
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #613 : valeurs à guillemets intérieurs appariés citées entières, marqueur intérieur dans la citation, » isolé après la fermeture sous %s -> code 0", env),
+           { d <- latex_temoin(lignes_apparies); on.exit(unlink(d, recursive = TRUE))
+             passe(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), env = env)) })
+# (b) guillemets non appariés : un « non fermé (écart nommé : nombre de « ouverts non
+# fermés, ligne et position de l'ouvrant en points de code, après des caractères non
+# ASCII sur la ligne), deux « non fermés (le compte est celui de la profondeur finale),
+# et un marqueur suivant avant tout « (aucune citation pour le premier marqueur ; le
+# second lit la sienne).
+l_un <- "\u00c9crit \u00e0 l'\u00e9diteur~: \u00ab~d\u00e9but de citation \u00ab~int\u00e9rieure~\u00bb jamais ferm\u00e9e."
+l_deux <- "Voici \u00ab~un \u00ab~deux \u00ab~trois~\u00bb et rien d'autre."
+lignes_non_apparies <- fiche_temoin(phrase = c(
+  "", marqueur("CONVENTIONS_TEXTE", "dates"), l_un,
+  "", marqueur("CONVENTIONS_TEXTE", "doubles"), "Sans guillemet sur cette ligne,", l_deux,
+  "", marqueur("MENTIONS_RAPPORT", "titre_document"), "Texte sans guillemet avant le marqueur suivant.",
+  marqueur("MENTIONS_RAPPORT", "titre_document"), latex_citation(CITABLES$MENTIONS_RAPPORT[["titre_document"]])))
+pos_613 <- function(l) which(utf8ToInt(l) == 0xABL)[1L]
+non_apparies <- function(libelle, constante, ligne_texte, n)
+  c(sprintf("citation %s[\"%s\"] (temoin.tex ligne %d) égale à la valeur de la constante", constante, libelle,
+            which(lignes_non_apparies == marqueur(constante, libelle))[1L]),
+    sprintf("guillemet \u00ab non appari\u00e9 : %d \u00ab ouvert(s) non ferm\u00e9(s) avant la fin du paragraphe (ouvrant ligne %d, position %d)",
+            n, which(lignes_non_apparies == ligne_texte), pos_613(ligne_texte)))
+verifier("concordance #613 : « non fermés -> écart nommé (nombre, ligne, position de l'ouvrant en points de code), marqueur suivant avant tout « -> aucune citation, sous les deux locales",
+         { ecarts <- unlist(lapply(LOCALES_612, function(env) {
+             d <- latex_temoin(lignes_non_apparies); on.exit(unlink(d, recursive = TRUE))
+             r <- executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), env = env)
+             v <- echoue_paires(r, list(non_apparies("dates", "CONVENTIONS_TEXTE", l_un, 1L),
+                                        non_apparies("doubles", "CONVENTIONS_TEXTE", l_deux, 2L),
+                                        c(sprintf("citation MENTIONS_RAPPORT[\"titre_document\"] (temoin.tex ligne %d) égale à la valeur de la constante",
+                                                  which(lignes_non_apparies == marqueur("MENTIONS_RAPPORT", "titre_document"))[1L]),
+                                          "aucune citation \u00ab \u00bb entre le marqueur et le marqueur suivant ou la fin de son paragraphe")))
+             if (isTRUE(v)) NULL else sprintf("%s : %s", env, v) }))
+           if (length(ecarts)) paste(ecarts, collapse = " ; ") else TRUE })
+verifier("concordance #613 : la position de l'ouvrant est en points de code, non en octets (trois accents avant le « du témoin ; aucun avant celui de l'autre)",
+         { pos_octets <- function(l) { b <- charToRaw(l); which(b[-length(b)] == as.raw(0xc2) & b[-1L] == as.raw(0xab))[1L] }
+           pos_octets(l_un) == pos_613(l_un) + 3L && pos_octets(l_deux) == pos_613(l_deux) })
+unlink(attente_vide)
