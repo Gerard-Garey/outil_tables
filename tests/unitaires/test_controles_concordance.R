@@ -33,19 +33,22 @@ latex_temoin <- function(lignes) {
   d
 }
 # Témoin dont le marqueur ASCII `@@OCTET@@` est remplacé, dans le fichier écrit,
-# par l'octet brut `octet` (raw de longueur 1). Un octet invalide en UTF-8 ne
+# par l'octet brut `octet` (raw ; plusieurs octets admis). Un octet invalide en UTF-8 ne
 # peut pas passer par une chaîne R : sous LC_ALL=C, paste0() d'une chaîne marquée
 # UTF-8 et d'une chaîne portant un octet brut traduit l'octet en texte « <e9> »
 # (UTF-8 valide) et le témoin perd son défaut. Le remplacement se fait donc sur
 # les octets du fichier, quelle que soit la locale du processus.
-latex_temoin_octet <- function(lignes, octet) {
-  d <- latex_temoin(lignes)
+latex_temoin_octet <- function(lignes, octet, marqueur = "@@OCTET@@")
+  latex_remplacer_octet(latex_temoin(lignes), octet, marqueur)
+# Même remplacement, dans le fichier d'un témoin déjà écrit (`d`), pour un
+# second marqueur (`marqueur`, ASCII, présent une seule fois).
+latex_remplacer_octet <- function(d, octet, marqueur) {
   f <- file.path(d, "temoin.tex")
   brut <- readBin(f, "raw", file.size(f))
-  m <- charToRaw("@@OCTET@@")
+  m <- charToRaw(marqueur)
   i <- which(brut == m[1L])
   i <- i[vapply(i, function(k) k + length(m) - 1L <= length(brut) && all(brut[k:(k + length(m) - 1L)] == m), logical(1L))]
-  stopifnot(length(i) == 1L, length(octet) == 1L)
+  stopifnot(length(i) == 1L, length(octet) >= 1L)
   writeBin(c(brut[seq_len(i - 1L)], octet, brut[-seq_len(i + length(m) - 1L)]), f)
   d
 }
@@ -697,35 +700,6 @@ verifier("concordance #609 : mêmes fragments fautifs sous LC_ALL=C -> même ver
          { d <- latex_temoin(lignes_mutants_p2); on.exit(unlink(d, recursive = TRUE))
            echoue_paires(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
                                           env = "LC_ALL=C"), cas_p2) })
-# Fragment aux octets non UTF-8 valides (un octet 0xE9 isolé, latin-1) : écart
-# explicite « citation non UTF-8 », plus d'erreur R dans ecart_fragment()
-# (utf8ToInt() rend NA). Sous LC_ALL=C seulement : sous une locale UTF-8, le
-# script s'arrête plus tôt (nchar() du relevé des expressions « mot pour
-# mot »), hors du contrôle du fragment.
-# L'octet est posé dans le fichier par latex_temoin_octet() (marqueur ASCII
-# `@@OCTET@@` remplacé au niveau des octets) : voir son commentaire. Ligne écrite à
-# la main : sous une locale UTF-8, strwrap() (latex_citation()) réécrit l'octet
-# invalide en « <e9> », texte valide.
-f_non_utf8 <- paste0(substr(frag_602, 1L, 20L), "@@OCTET@@", substr(frag_602, 21L, 40L))
-lignes_non_utf8 <- fiche_temoin(phrase = bloc_fragment("positionnement_brass", paste0("«~", f_non_utf8, "~»")))
-verifier("concordance #609 : fragment aux octets non UTF-8 valides sous LC_ALL=C -> échec « citation non UTF-8 », sans erreur R",
-         { d <- latex_temoin_octet(lignes_non_utf8, as.raw(0xe9)); on.exit(unlink(d, recursive = TRUE))
-           echoue_paires(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
-                                          env = "LC_ALL=C"),
-                         list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
-                                        which(lignes_non_utf8 == marqueur_fragment("MENTIONS_RAPPORT", "positionnement_brass"))),
-                                "citation non UTF-8 : le fragment n'est pas un texte UTF-8 valide"))) })
-# Octet 0xC3 isolé (début d'un « é » UTF-8 tronqué) : ses octets figurent dans la
-# valeur de la constante, l'inclusion par octets le jugerait conforme ; le test
-# de validité UTF-8 précède donc l'inclusion.
-lignes_non_utf8_c3 <- fiche_temoin(phrase = bloc_fragment("positionnement_brass", "«~@@OCTET@@~»"))
-verifier("concordance #609 : fragment réduit à l'octet 0xC3 (présent dans la constante) sous LC_ALL=C -> échec « citation non UTF-8 », pas de faux succès",
-         { d <- latex_temoin_octet(lignes_non_utf8_c3, as.raw(0xc3)); on.exit(unlink(d, recursive = TRUE))
-           echoue_paires(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)),
-                                          env = "LC_ALL=C"),
-                         list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
-                                        which(lignes_non_utf8_c3 == marqueur_fragment("MENTIONS_RAPPORT", "positionnement_brass"))),
-                                "citation non UTF-8 : le fragment n'est pas un texte UTF-8 valide"))) })
 # Le fragment sans la forme `(fragment)` reste jugé à l'égalité (aucune inclusion
 # silencieuse) ; les variantes du marqueur sont illisibles.
 lignes_egalite <- fiche_temoin(phrase = c("", marqueur("MENTIONS_RAPPORT", "positionnement_brass"), latex_citation(frag_602)))
@@ -746,6 +720,199 @@ verifier("concordance #609 : `(Fragment)`, `(fragments)`, `(fragment`, `fragment
                                  paste(sprintf("temoin.tex ligne %d", match(variantes_fragment, lignes_variantes_fragment)), collapse = " ; ")),
                          "Marqueurs de citation : 7 ;")) })
 unlink(c(attente_vide, attente_citation))
+
+# --- concordance : lecture des .tex aux octets non UTF-8 valides (section 0 ; #612) ---
+#
+# Un octet invalide dans un .tex (latin-1, séquence tronquée) arrêtait le script dans
+# nchar() sous une locale UTF-8 (statut 1, « Execution halted », contrôles suivants
+# non exécutés) et, sous la locale C, ne laissait qu'un écart de citation sans
+# diagnostic d'encodage. lignes_latex() relève maintenant chaque ligne invalide
+# (fichier, ligne, premier octet invalide, sa position en octets), la remplace par
+# son texte où l'octet est écrit « <xx> » (la ligne garde sa place), et la section 0
+# porte l'écart nommé « fichiers .tex en UTF-8 valide » ; les contrôles suivants
+# tournent sur le texte assaini. Les octets invalides sont posés dans le fichier par
+# latex_temoin_octet() (marqueur ASCII `@@OCTET@@` remplacé au niveau des octets,
+# jamais par paste0() d'une chaîne marquée : voir son commentaire) ; les lignes
+# sont écrites à la main (sous une locale UTF-8, strwrap() de latex_citation()
+# réécrit l'octet invalide en « <e9> », texte valide). Chaque témoin est lancé sous
+# la locale C et sous une locale UTF-8, avec le même verdict.
+attente_vide <- attente_temoin(character(0))
+LOCALE_UTF8_612 <- locale_utf8_disponible()
+verifier("concordance #612 : une locale UTF-8 est disponible pour les témoins (CI : C.UTF-8)", nzchar(LOCALE_UTF8_612))
+LOCALES_612 <- c("LC_ALL=C", paste0("LC_ALL=", LOCALE_UTF8_612))
+# Écart de lecture attendu : statut non nul, ligne détail de l'écart nommé, aucune
+# erreur R, ligne « Bilan » présente (le script est allé au bout).
+ECART_LECTURE <- "ligne(s) non UTF-8 (octet invalide remplacé par <xx> pour la suite de la lecture) : "
+octet_612 <- function(ligne, marqueur = "@@OCTET@@") regexpr(marqueur, ligne, fixed = TRUE, useBytes = TRUE)[[1L]]
+ecart_lecture <- function(r, cas) {
+  # cas : liste de c(ligne du fichier, position de l'octet, valeur de l'octet) ; la
+  # ligne détail joint les cas par « ; ».
+  detail <- paste0(ECART_LECTURE, paste(vapply(cas, function(k)
+    sprintf("temoin.tex ligne %d, premier octet invalide 0x%02X à l'octet %d", k[1L], k[3L], k[2L]), ""), collapse = " ; "))
+  i <- which(grepl("fichiers .tex en UTF-8 valide", r$sortie, fixed = TRUE, useBytes = TRUE))
+  ecarts <- c(if (r$statut == 0L) "code de sortie 0",
+              if (length(i) != 1L) sprintf("%d ligne(s) « fichiers .tex en UTF-8 valide »", length(i))
+              else if (i == length(r$sortie) || !grepl(detail, r$sortie[i + 1L], fixed = TRUE, useBytes = TRUE))
+                paste("détail attendu :", detail),
+              if (any(grepl("Error|Execution halted", r$sortie, useBytes = TRUE))) "erreur R dans la sortie",
+              if (!any(grepl("^Bilan", r$sortie, useBytes = TRUE))) "pas de ligne « Bilan »")
+  if (length(ecarts)) paste(c(ecarts, "| sortie :", r$sortie), collapse = " ") else TRUE
+}
+lancer_612 <- function(lignes, octet, env) {
+  d <- latex_temoin_octet(lignes, octet); on.exit(unlink(d, recursive = TRUE))
+  executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), env = env)
+}
+# (a) 0xE9 isolé dans une ligne de texte (latin-1 de « café »), après des caractères
+# UTF-8 valides : l'octet est le 8e de la ligne (é en deux octets).
+l_a <- "Un caf\u00e9 pas fait~: caf@@OCTET@@ au lait."
+lignes_a <- fiche_temoin(phrase = c("", l_a, ""))
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #612 : 0xE9 isolé dans une ligne de texte sous %s -> écart de lecture nommé (ligne, octet), sans erreur R, Bilan présent", env),
+           ecart_lecture(lancer_612(lignes_a, as.raw(0xe9), env),
+                         list(c(which(lignes_a == l_a), octet_612(l_a), 0xe9L))))
+# (b) 0xC3 tronqué en fin de ligne (début d'un « é » dont la suite manque).
+l_b <- "Fin de ligne tronqu\u00e9e~: @@OCTET@@"
+lignes_b <- fiche_temoin(phrase = c("", l_b, "Ligne suivante intacte."))
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #612 : 0xC3 tronqué en fin de ligne sous %s -> écart de lecture nommé, sans erreur R, Bilan présent", env),
+           ecart_lecture(lancer_612(lignes_b, as.raw(0xc3), env),
+                         list(c(which(lignes_b == l_b), octet_612(l_b), 0xc3L))))
+# (c) octet dans une citation marquée : écart de lecture, puis écart de citation sur
+# le texte assaini (« <e9> » n'est pas dans la valeur : 20 points de code inclus sur
+# 44, 4 pour « <e9> »), sans erreur R. Même fragment que le témoin de #609.
+f_non_utf8 <- paste0(substr(frag_602, 1L, 20L), "@@OCTET@@", substr(frag_602, 21L, 40L))
+l_c <- paste0("«~", f_non_utf8, "~»")
+lignes_c <- fiche_temoin(phrase = bloc_fragment("positionnement_brass", l_c))
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #612 : 0xE9 dans une citation marquée sous %s -> écart de lecture plus écart de citation, sans erreur R", env),
+           { r <- lancer_612(lignes_c, as.raw(0xe9), env)
+             e1 <- ecart_lecture(r, list(c(which(lignes_c == l_c), octet_612(l_c), 0xe9L)))
+             e2 <- echoue_paires(r, list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
+                                                  which(lignes_c == marqueur_fragment("MENTIONS_RAPPORT", "positionnement_brass"))),
+                                          "le plus long préfixe inclus compte 20 point(s) de code sur 44, première position hors de la valeur 21")))
+             if (isTRUE(e1) && isTRUE(e2)) TRUE else paste(if (!isTRUE(e1)) e1, if (!isTRUE(e2)) e2) })
+# Octet 0xC3 seul dans la citation (début de « é », dont les octets figurent dans la
+# valeur de la constante : un jugement par octets le dirait conforme) : l'écart de
+# lecture le nomme, et la citation lue « <c3> » n'est pas incluse dans la valeur.
+l_c3 <- "«~@@OCTET@@~»"
+lignes_c3 <- fiche_temoin(phrase = bloc_fragment("positionnement_brass", l_c3))
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #612 : citation réduite à l'octet 0xC3 (présent dans la constante) sous %s -> écart de lecture, citation non incluse, pas de faux succès", env),
+           { r <- lancer_612(lignes_c3, as.raw(0xc3), env)
+             e1 <- ecart_lecture(r, list(c(which(lignes_c3 == l_c3), octet_612(l_c3), 0xc3L)))
+             e2 <- echoue_paires(r, list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
+                                                  which(lignes_c3 == marqueur_fragment("MENTIONS_RAPPORT", "positionnement_brass"))),
+                                          "le plus long préfixe inclus compte 0 point(s) de code sur 4, première position hors de la valeur 1")))
+             if (isTRUE(e1) && isTRUE(e2)) TRUE else paste(if (!isTRUE(e1)) e1, if (!isTRUE(e2)) e2) })
+# Séquences au-delà de U+10FFFF (0xF5 0x80 0x80 0x80 ; 0xF4 0x90 0x80 0x80) dans une
+# citation marquée : iconv() de la glibc, d'UTF-8 vers UTF-8, les laisse passer sans
+# remplacement, le texte « assaini » restait invalide et ecart_fragment() s'arrêtait
+# (missing value where TRUE/FALSE needed) sous la locale C. L'assainissement par
+# octets les remplace octet par octet : « <f5><80><80><80> », 16 points de code.
+for (seq_octets in list(f5 = c(0xf5, 0x80, 0x80, 0x80), f4 = c(0xf4, 0x90, 0x80, 0x80))) {
+  for (env in LOCALES_612)
+    verifier(sprintf("concordance #612 : séquence %s dans une citation marquée sous %s -> écart de lecture (premier octet) plus écart de citation, sans erreur R",
+                     paste(sprintf("%02X", seq_octets), collapse = " "), env),
+             { r <- lancer_612(lignes_c, as.raw(seq_octets), env)
+               e1 <- ecart_lecture(r, list(c(which(lignes_c == l_c), octet_612(l_c), as.integer(seq_octets[1L]))))
+               e2 <- echoue_paires(r, list(c(sprintf("citation MENTIONS_RAPPORT[\"positionnement_brass\"] (fragment) (temoin.tex ligne %d) incluse dans la valeur de la constante",
+                                                    which(lignes_c == marqueur_fragment("MENTIONS_RAPPORT", "positionnement_brass"))),
+                                            "le plus long préfixe inclus compte 20 point(s) de code sur 56, première position hors de la valeur 21")))
+               if (isTRUE(e1) && isTRUE(e2)) TRUE else paste(if (!isTRUE(e1)) e1, if (!isTRUE(e2)) e2) })
+}
+# Deux lignes invalides dans le même fichier : un seul écart nommé, les deux cas
+# joints par « ; », dans l'ordre du fichier.
+l_e1 <- "Premier~: @@OCTET@@ ici."
+l_e2 <- "Second~: encore un octet @@OCTET2@@"
+lignes_e <- fiche_temoin(phrase = c("", l_e1, "", l_e2))
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #612 : deux lignes invalides sous %s -> un écart nommé qui joint les deux cas par « ; »", env),
+           { d <- latex_temoin_octet(lignes_e, as.raw(0xe9)); on.exit(unlink(d, recursive = TRUE))
+             latex_remplacer_octet(d, as.raw(0xc3), "@@OCTET2@@")
+             ecart_lecture(executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), env = env),
+                           list(c(which(lignes_e == l_e1), octet_612(l_e1), 0xe9L),
+                                c(which(lignes_e == l_e2), octet_612(l_e2, "@@OCTET2@@"), 0xc3L))) })
+# (d) fichier valide, accents compris : aucun écart nommé, code 0 (le témoin exact des
+# citations ci-dessus passe déjà ; celui-ci porte des caractères UTF-8 de un, deux et
+# trois octets dans le texte et dans une ligne de commentaire).
+lignes_d <- fiche_temoin(phrase = c("", "Caf\u00e9, na\u00efve, \u20ac et \u00ab guillemets \u00bb valides.",
+                                    "% commentaire accentu\u00e9 \u2014 valide"))
+for (env in LOCALES_612)
+  verifier(sprintf("concordance #612 : fichier UTF-8 valide (accents, euro, tiret long) sous %s -> code 0, aucun écart de lecture", env),
+           { d <- latex_temoin(lignes_d); on.exit(unlink(d, recursive = TRUE))
+             r <- executer_rscript(CONCORDANCE, c("--strict", "--latex", shQuote(d), "--attente", shQuote(attente_vide)), env = env)
+             if (r$statut == 0L && !any(grepl("fichiers .tex en UTF-8 valide|non UTF-8", r$sortie, useBytes = TRUE))) TRUE
+             else paste(r$statut, paste(r$sortie, collapse = " | ")) })
+# premier_octet_invalide() : position (octets) et valeur du premier octet invalide, NA
+# si la chaîne est valide ; chaque cas comparé à validUTF8() (accord) et à la valeur
+# attendue écrite à la main. La fonction est lue dans le script par son nom (le
+# script s'exécute en entier : il ne se charge pas par source()).
+fonctions_script <- local({
+  sys.source(file.path(RACINE, "tests", "controles", "lecture_utf8.R"), envir = environment())
+  ex <- as.list(analyser_fichier(CONCORDANCE, FALSE))
+  env <- new.env(parent = baseenv())
+  for (nom in c("premier_octet_invalide", "assainir_utf8")) {
+    e <- Filter(function(x) is.call(x) && identical(x[[1L]], as.name("<-")) && identical(x[[2L]], as.name(nom)), ex)
+    stopifnot(length(e) == 1L)
+    assign(nom, eval(e[[1L]][[3L]], env), envir = env)
+  }
+  env
+})
+premier_octet_invalide <- fonctions_script$premier_octet_invalide
+assainir_utf8 <- fonctions_script$assainir_utf8
+cas_octets <- list(
+  list("ASCII seul", c(0x61, 0x62), NA_integer_),
+  list("é (2 octets), € (3 octets), emoji (4 octets) valides", c(0xc3, 0xa9, 0xe2, 0x82, 0xac, 0xf0, 0x9f, 0x98, 0x80), NA_integer_),
+  list("0xE9 isolé au milieu", c(0x61, 0xe9, 0x62), c(2L, 0xe9L)),
+  list("0xC3 en fin de ligne", c(0x61, 0xc3), c(2L, 0xc3L)),
+  list("0xC3 suivi d'un octet non continuation", c(0xc3, 0x28), c(1L, 0xc3L)),
+  list("0xC0 0xAF (forme trop longue)", c(0xc0, 0xaf), c(1L, 0xc0L)),
+  list("continuation 0x80 isolée", c(0x62, 0x80), c(2L, 0x80L)),
+  list("séquence de 3 octets tronquée (0xE2 0x82)", c(0xe2, 0x82), c(1L, 0xe2L)),
+  list("séquence de 4 octets tronquée (0xF0 0x9F 0x98)", c(0xf0, 0x9f, 0x98), c(1L, 0xf0L)),
+  list("0xE0 0x80 0x80 (forme trop longue)", c(0xe0, 0x80, 0x80), c(1L, 0xe0L)),
+  list("substitut 0xED 0xA0 0x80", c(0xed, 0xa0, 0x80), c(1L, 0xedL)),
+  list("0xF5 (au-delà de U+10FFFF)", c(0xf5, 0x80, 0x80, 0x80), c(1L, 0xf5L)),
+  list("0xFF", c(0x41, 0xff), c(2L, 0xffL)),
+  list("é valide puis 0xE9 : position en octets, pas en caractères", c(0xc3, 0xa9, 0x41, 0xe9), c(4L, 0xe9L)),
+  list("€ valide puis 0xC3 en fin", c(0xe2, 0x82, 0xac, 0xc3), c(4L, 0xc3L)))
+verifier("concordance #612 : premier_octet_invalide() rend la position (octets) et la valeur du premier octet invalide, NA si valide, en accord avec validUTF8()",
+         { e <- unlist(lapply(cas_octets, function(k) {
+             x <- rawToChar(as.raw(k[[2L]]))
+             r <- premier_octet_invalide(x)
+             c(if (!identical(r, k[[3L]])) sprintf("%s : %s au lieu de %s", k[[1L]], paste(r, collapse = ","), paste(k[[3L]], collapse = ",")),
+               if (is.na(r[1L]) != validUTF8(x)) sprintf("%s : en désaccord avec validUTF8()", k[[1L]]))
+           }))
+           if (length(e)) paste(e, collapse = " ; ") else TRUE })
+# assainir_utf8() : texte valide quel que soit l'octet invalide, octets invalides
+# écrits « <xx> » (hexadécimal minuscule), parties valides inchangées, chaîne valide
+# rendue telle quelle. Sa valeur est celle que lit tout le reste du script : elle
+# doit être valide pour chaque cas du catalogue, pour les séquences au-delà de
+# U+10FFFF que iconv() de la glibc laisse passer (0xF4 0x90.., 0xF5 à 0xF7, 0xF8 et
+# 0xFC), et pour tous les mots de 1 et 2 octets et les 1024 mots de 4 octets de tête
+# 0xF0 à 0xFF suivie de trois octets pris parmi 0x80, 0x8F, 0x90 et 0xBF.
+hex_octets <- function(b) paste0(sprintf("<%02x>", b), collapse = "")
+au_dela <- list(c(0xf4, 0x90, 0x80, 0x80), c(0xf5, 0x80, 0x80, 0x80), c(0xf7, 0xbf, 0xbf, 0xbf),
+                c(0xf8, 0x88, 0x80, 0x80, 0x80), c(0xfc, 0x84, 0x80, 0x80, 0x80, 0x80))
+verifier("concordance #612 : assainir_utf8() rend un texte valide, octets invalides en <xx> minuscule, parties valides intactes, y compris au-delà de U+10FFFF",
+         { sain <- function(b) { x <- rawToChar(as.raw(b)); r <- assainir_utf8(x); list(x = x, r = r) }
+           e <- c(
+             unlist(lapply(c(lapply(cas_octets, `[[`, 2L), au_dela), function(b)
+               if (!validUTF8(sain(b)$r)) sprintf("%s : résultat invalide", paste(sprintf("%02X", b), collapse = " ")))),
+             if (!identical(charToRaw(sain(c(0x61, 0xe9, 0x62))$r), charToRaw("a<e9>b"))) "0xE9 isolé : « a<e9>b » attendu",
+             if (!identical(charToRaw(sain(c(0xc3, 0xa9, 0xff))$r), c(as.raw(c(0xc3, 0xa9)), charToRaw("<ff>")))) "é valide puis 0xFF : é conservé, « <ff> » attendu",
+             unlist(lapply(au_dela, function(b)
+               if (!identical(charToRaw(sain(b)$r), charToRaw(hex_octets(b)))) sprintf("%s : chaque octet attendu en <xx>", paste(sprintf("%02X", b), collapse = " ")))),
+             if (!identical(sain(c(0x41, 0xc3, 0xa9, 0xe2, 0x82, 0xac))$r, sain(c(0x41, 0xc3, 0xa9, 0xe2, 0x82, 0xac))$x)) "chaîne valide modifiée")
+           cont <- c(0x80, 0x8f, 0x90, 0xbf)
+           tetes <- as.matrix(expand.grid(0xf0:0xff, cont, cont, cont))
+           mots <- c(as.list(1:255),
+                     unlist(lapply(1:255, function(a) lapply(1:255, function(b) c(a, b))), recursive = FALSE),
+                     lapply(seq_len(nrow(tetes)), function(i) unname(tetes[i, ])))
+           invalides <- sum(!vapply(mots, function(b) validUTF8(assainir_utf8(rawToChar(as.raw(b)))), logical(1L)))
+           if (invalides) e <- c(e, sprintf("%d mot(s) énuméré(s) dont l'assainissement reste invalide", invalides))
+           if (length(e)) paste(e, collapse = " ; ") else TRUE })
+unlink(attente_vide)
 
 # --- concordance : aucun numéro de ligne vers un fichier du dépôt (contrôle 8 ; #187) ---
 #

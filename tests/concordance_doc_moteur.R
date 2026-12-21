@@ -227,6 +227,16 @@
 #       qui précède est alors simplement ignorée) ; un renvoi à une source
 #       externe sans chemin ni URL avant lui dans la phrase est refusé.
 #
+#    0. lecture (#612) : une ligne d'un .tex qui n'est pas de l'UTF-8 valide est un
+#       écart nommé « fichiers .tex en UTF-8 valide » (fichier, ligne, valeur et
+#       position en octets du premier octet invalide, par premier_octet_invalide()),
+#       sans arrêt : la ligne garde sa place, ses octets invalides remplacés par
+#       « <xx> » (assainir_utf8()), et tous les contrôles suivants tournent sur
+#       ce texte assaini. Sans cela, nchar() s'arrêtait sur la ligne sous une locale
+#       UTF-8 et le verdict divergeait de celui de la locale C. Limite : un octet nul
+#       tronque sa ligne à la lecture (readLines() sans avertissement : mesuré,
+#       « a\0b » lu « a »), sans être signalé.
+#
 #  docs/latex/ doit exister (LATEX_EXIGE) ; un dossier donné par --latex doit
 #  exister ; une option sans valeur est un échec.
 #
@@ -329,11 +339,56 @@ retirer_commentaires <- function(lignes) {
   ifelse(p > 0L, substr(lignes, 1L, fin - 1L), lignes)
 }
 
+# Position (en octets, de 1 à n) et valeur du premier octet qui n'est pas de
+# l'UTF-8 valide dans `x` (chaîne non marquée, lue comme des octets) : c(position,
+# octet), NA si `x` est valide. Parcours par octet de tête (1 octet sous 0x80 ; 2
+# de 0xC2 à 0xDF ; 3 de 0xE0 à 0xEF ; 4 de 0xF0 à 0xF4 ; autre : invalide), chaque
+# séquence jugée par validUTF8() (continuations, formes trop longues, substituts) ;
+# une séquence tronquée par la fin de la ligne est invalide dès son octet de tête.
+# Indépendant de la locale et de iconv() (dont la sortie « <xx> » ne donne pas la
+# position).
+premier_octet_invalide <- function(x) {
+  b <- charToRaw(x); n <- length(b); i <- 1L
+  while (i <= n) {
+    v <- as.integer(b[i])
+    l <- if (v < 0x80L) 1L else if (v >= 0xC2L && v <= 0xDFL) 2L
+         else if (v >= 0xE0L && v <= 0xEFL) 3L else if (v >= 0xF0L && v <= 0xF4L) 4L else 0L
+    if (l == 0L || i + l - 1L > n) return(c(i, v))
+    if (l > 1L) {
+      s <- b[i:(i + l - 1L)]
+      if (!validUTF8(rawToChar(s))) return(c(i, v))
+    }
+    i <- i + l
+  }
+  NA_integer_
+}
+
+# `x` (chaîne non marquée) dont chaque octet invalide, relevé tour à tour par
+# premier_octet_invalide(), est remplacé par son écriture « <xx> » (hexadécimal
+# minuscule, le format de iconv(sub = "byte")) : le résultat est de l'UTF-8 valide.
+# Pas de iconv() : celui de la glibc, d'UTF-8 vers UTF-8, laisse passer sans
+# remplacement les séquences au-delà de U+10FFFF (0xF4 0x90.., 0xF5 à 0xFD) et le
+# texte « assaini » restait invalide (mesuré, #612). Chaque tour remplace un octet
+# par du texte ASCII : la boucle s'arrête.
+assainir_utf8 <- function(x) {
+  repeat {
+    p <- premier_octet_invalide(x)
+    if (is.na(p[1L])) return(x)
+    b <- charToRaw(x)
+    x <- rawToChar(c(b[seq_len(p[1L] - 1L)], charToRaw(sprintf("<%02x>", p[2L])), b[-seq_len(p[1L])]))
+  }
+}
+
 # Lignes des .tex du dossier : data.frame(fichier, ligne, brut, texte), `fichier`
 # relatif au dossier, `ligne` numérotée dans le fichier, `brut` la ligne lue,
 # `texte` la ligne sans commentaire LaTeX. Les contrôles qui lisent le texte
 # prennent `texte` ; ceux qui lisent les commentaires (marqueurs, contrôle 7) ou
 # qui rapportent un emplacement fichier:ligne prennent `brut`, `fichier`, `ligne`.
+# Une ligne qui n'est pas de l'UTF-8 valide (#612) garde sa place, ses octets
+# invalides remplacés par « <xx> » (assainir_utf8()) : les contrôles suivants
+# lisent un texte valide (nchar() s'arrêtait sur un octet invalide sous une locale
+# UTF-8, regexpr() et grepl() avertissaient). Attribut `non_utf8` : data.frame(fichier,
+# ligne, position, octet) des lignes assainies, signalées par la section 0.
 lignes_latex <- function(dossier) {
   tex <- if (dir.exists(dossier))
     list.files(dossier, pattern = "\\.tex$", recursive = TRUE) else character(0)
@@ -341,7 +396,18 @@ lignes_latex <- function(dossier) {
   brut <- lapply(tex, function(f) readLines(file.path(dossier, f), warn = FALSE))
   d <- data.frame(fichier = rep(tex, lengths(brut)), ligne = as.integer(unlist(lapply(lengths(brut), seq_len))),
                   brut = as.character(unlist(brut)), stringsAsFactors = FALSE)
+  non <- data.frame(fichier = character(0), ligne = integer(0), position = integer(0), octet = integer(0),
+                    stringsAsFactors = FALSE)
+  i <- which(!validUTF8(d$brut))
+  if (length(i)) {
+    p <- vapply(d$brut[i], premier_octet_invalide, integer(2L), USE.NAMES = FALSE)
+    non <- data.frame(fichier = d$fichier[i], ligne = d$ligne[i], position = p[1L, ], octet = p[2L, ],
+                      stringsAsFactors = FALSE)
+    d$brut[i] <- vapply(d$brut[i], assainir_utf8, "", USE.NAMES = FALSE)
+    stopifnot(all(validUTF8(d$brut)))
+  }
   d$texte <- if (nrow(d)) retirer_commentaires(d$brut) else character(0)
+  attr(d, "non_utf8") <- non
   d
 }
 
@@ -466,6 +532,16 @@ fichier_courant("0. documentation lue")
 if ("--latex" %in% ARGS || LATEX_EXIGE)
   verifier(sprintf("dossier de documentation existant : %s", DOSSIER_LATEX),
            if (dir.exists(DOSSIER_LATEX)) TRUE else "dossier introuvable")
+# Écart dur, sans arrêt : les lignes non UTF-8 sont assainies à la lecture
+# (lignes_latex()), tous les contrôles suivants tournent sur le texte assaini.
+verifier("fichiers .tex en UTF-8 valide", {
+  nu <- attr(lignes, "non_utf8")
+  if (nrow(nu))
+    sprintf("ligne(s) non UTF-8 (octet invalide remplacé par <xx> pour la suite de la lecture) : %s",
+            paste(sprintf("%s ligne %d, premier octet invalide 0x%02X à l'octet %d",
+                          nu$fichier, nu$ligne, nu$octet, nu$position), collapse = " ; "))
+  else TRUE
+})
 if (!file.exists(FICHIER_ATTENTE) && "--attente" %in% ARGS)
   verifier(sprintf("liste d'attente existante : %s", FICHIER_ATTENTE), "fichier introuvable")
 
@@ -852,15 +928,12 @@ citation_apres <- function(f, j) {
 }
 # Écart d'un fragment (forme `(fragment)`, #609) : `doc`, la citation normalisée,
 # doit figurer dans `attendu`, la valeur de la constante. Comparaison par
-# octets (les deux textes sont lus comme des octets UTF-8). Sinon, le plus long
+# octets (les deux textes sont lus comme des octets UTF-8 valides : une ligne qui
+# ne l'est pas est assainie à la lecture, lignes_latex(), #612). Sinon, le plus long
 # préfixe de `doc` inclus dans `attendu` (l'inclusion d'un préfixe se conserve en
 # le raccourcissant) et la première position qui en sort.
 ecart_fragment <- function(doc, attendu, ligne) {
   if (!nzchar(doc)) return(sprintf("fragment vide (citation ligne %d) : le texte vide est inclus dans toute valeur", ligne))
-  # Citation aux octets non UTF-8 valides : écart explicite, jugé avant
-  # l'inclusion (un octet isolé, tel 0xC3, figure dans la constante et serait
-  # jugé conforme) et plutôt qu'une erreur R dans utf8ToInt() ou voisinage().
-  if (!validUTF8(doc)) return(sprintf("citation non UTF-8 : le fragment n'est pas un texte UTF-8 valide (citation ligne %d)", ligne))
   if (grepl(doc, attendu, fixed = TRUE, useBytes = TRUE)) return(TRUE)
   cp <- utf8ToInt(doc)
   inclus <- vapply(seq_along(cp), function(k)
