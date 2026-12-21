@@ -668,6 +668,13 @@ CHEMINS_199 <- list(
 # l'étape (R) de B67 sur la CI (exécution 50605894810, sur 591270c) ;
 # transition_603(), transition_604(), CHEMIN_HYPOTHESE_603, SUBST_603,
 # CHEMIN_ORIGINE_604 et SUBST_604 retirées.
+# Transition #607 (B68, étape (1) ; règle d'arrêt complète du socle dans
+# l'origine de EPSILON_DEVIANCE_POSITIONNEMENT et la variable solveur des
+# statuts sous brass et glm_reference, M1124, M1132 ; R28 et R29, chaînes
+# seules), close par la régénération de R28 et R29 de l'étape (R) de B68 sur
+# la CI (exécution 50642298785, sur 97d3d9c) ; transition_607(),
+# CHEMIN_ORIGINE_607, CHEMIN_STATUT_607, AVANT_*_607, APRES_*_607 et
+# SOLVEUR_607 retirées.
 TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17

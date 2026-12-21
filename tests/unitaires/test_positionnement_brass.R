@@ -1238,8 +1238,9 @@ verifier("G invariance sous permutation des lignes (P9) : jeu 234, 20 permutatio
 })
 # Confirmation de la convergence au point rendu (#600 ; spécification (0'')
 # de B67, (beta), M1109, M1111 à M1113 ; critères 1, 2 et 5 ; critère 2
-# amendé par actuary sur (2) de B67, Q3). Natures : témoin exact (optimum
-# recoupé hors du socle : quatre départs externes, chacun mené par
+# amendé par actuary sur (2) de B67, Q3 ; recoupement durci par #608,
+# spécification (0'') de B68, (gamma), M1133). Natures : témoin exact
+# (optimum recoupé hors du socle : quatre départs externes, chacun mené par
 # stats::optim, BFGS, puis poli par 30 pas de Newton-Raphson sur
 # l'information observée J analytique, J vérifiée par différences finies
 # centrées du score au point rendu (pas relatif 1e-6 ; écart relatif
@@ -1250,29 +1251,54 @@ verifier("G invariance sous permutation des lignes (P9) : jeu 234, 20 permutatio
 # jeu 649, mesuré), d'où une omission de ce terme détectée avec une marge
 # d'au moins 3 000) ;
 # les fins polies coïncident (écart relatif mesuré au plus 2,3e-15, exigé
-# au plus 1e-10) et 2 (-l du socle - minimum des fins polies) au plus le
-# seuil, seuil = seuil_decrement(EPSILON_DEVIANCE_POSITIONNEMENT,
-# déviance rendue, somme D) ; lambda^2_J = U' J^-1 U recalculé ici au
-# point rendu, au plus le seuil ; critère socle : la fin polie retenue (au
-# minimum de -l) est, pour chaque coefficient, à un écart relatif au plus
-# sqrt(seuil (J^-1)_ii) / |beta_i| du point rendu, J au point rendu.
-# Statut du critère socle : borne exacte pour le pas de Newton J^-1 U
-# (Cauchy-Schwarz : delta_i^2 <= lambda^2_J (J^-1)_ii <= seuil (J^-1)_ii),
-# approximation du second ordre de la distance à l'optimum ; rapport
-# écart / borne mesuré : jeu 2273 0,882 et 0,904 ; 2084 0,434 et 0,433 ;
-# 467 2,5e-9 ; 649 0 ; jeu 437 sous 20 permutations au plus 0,0102).
-# Les fins de BFGS seules ne suffisent pas : sur le jeu 649,
-# elles restent jusqu'à 4 720 seuils au-dessus du socle (mesuré).
-# Valeurs mesurées sur 3742a3e (avant #600) et sur l'arbre de (2) de B67.
+# au plus 1e-10) ; lambda^2_J = U' J^-1 U recalculé ici au point rendu b0,
+# au plus le seuil, seuil = seuil_decrement(EPSILON_DEVIANCE_POSITIONNEMENT,
+# déviance rendue, somme D). Deux critères portent sur la fin polie
+# retenue (au minimum de -l), jugés par juger_recoupement() sur les fins de
+# fins_externes() : stationnarité, lambda^2_J(fin) au plus le seuil (J en
+# la fin) ; norme J, (fin - b0)' J(b0) (fin - b0) au plus le seuil. Le pas
+# de Newton J^-1 U de b0 a pour norme J lambda^2_J(b0), au plus le seuil :
+# la norme J est la distance au second ordre (quadratique locale de -l) du
+# point rendu à l'optimum, une approximation, non une borne exacte. Le
+# verdict liste toutes les branches en échec (lambda2, J, fins,
+# stationnarite, normeJ).
+# Depuis #608, ces deux critères remplacent la boîte par coefficient
+# (|fin_i / b0_i - 1| au plus sqrt(seuil (J^-1)_ii) / |b0_i|, branche
+# `socle`) et le critère à un côté 2 (-l(b0) + l(fin)) / seuil au plus 1
+# (branche `optimum`). Les coefficients sont presque colinéaires (rho de
+# J^-1 : 0,977 à 0,9997 sur les quatre jeux, mesuré) : la boîte est bien
+# plus large que l'ellipse en norme J dans la direction anti-corrélée, et
+# le coin b0 + (0,99 ; -0,99) sqrt(seuil (J^-1)_ii) était jugé conforme
+# par l'ancien juge (mesuré, quatre jeux) alors qu'il est à 84,5 (467),
+# 5 922 (649), 3 528 (2084) et 310 (2273) seuils en norme J (lambda^2_J :
+# 84,5 ; 5 922 ; 3 524 ; 318) ; `optimum` atteint 1,04 sur un tirage sur 40
+# au jeu 649 (fragile). Témoin T1 ci-dessous (fins forcées au coin).
+# Valeurs mesurées sur c02f633 avec le script
+# tests/mesures/robustesse_recoupement_positionnement.R (R 4.3.3, hôte,
+# hors plateforme de référence), au point rendu, en unités de seuil : norme
+# J de la fin polie retenue 7,1e-18 ; 0 ; 0,19 ; 0,841 (jeux 467, 649, 2084,
+# 2273), lambda^2_J(fin) au plus 6,2e-17 ; sur 40 tirages par jeu où chaque
+# exposition est décalée de -2 à +2 ulp (graine 608000 + jeu) : norme J au
+# plus 7,7e-18 ; 0,961 ; 0,19 ; 0,841, lambda^2_J(fin) au plus 1,5e-16, 160
+# verdicts TRUE sur 160 ; jeu 437 sous 20 permutations : norme J de la fin
+# au plus 1,04e-4. Les fins de BFGS seules ne suffisent pas : sur le jeu
+# 649, 2 (-l(fin BFGS) + l(b0)) / seuil vaut 506,6 ; 4 698 ; 4 716 ; 4 721
+# selon le départ (mesuré).
 # Jeux 467, 649, 2084 et 2273 de C1 : les seuls du corpus (3 000 jeux) dont
 # la convergence était rendue avec lambda^2_J au-dessus du seuil avant #600
 # (lambda^2_J / seuil : 5,03 ; 35,3 ; 1,00 ; 2,56 ; lambda^2_I / seuil :
 # 4,63 ; 35,3 ; 10,2 ; 0,334) ; après : 7,2e-18 ; 6,1e-17 ; 0,190 ; 0,841,
-# 2 (-l - fins polies) / seuil : 0 ; 0 ; 0,190 ; 0,841 (égal à lambda^2_J),
 # aucune convergence changée (467 et 649 levés au second passage,
 # motif_fisher plafond). Issues et bornes stables sur 40 tirages à +-2 ulp
-# de l'exposition (mesure de (2)) ; l'algorithme rendu ne l'est pas (jeu
-# 649 : fisher 13 fois sur 40), il n'est pas affirmé.
+# de l'exposition (mesure de (2) de B67) ; l'algorithme rendu ne l'est pas
+# (jeu 649 : fisher 13 fois sur 40), il n'est pas affirmé.
+# Portée de l'indépendance : le recoupement est indépendant de la logique du
+# solveur (algorithme de Fisher, second passage de Newton-Raphson, règle
+# d'arrêt, confirmation), non des adaptateurs LIENS_POSITIONNEMENT (inverse,
+# derivee, derivee_seconde), dont il se sert aussi ; ceux-ci sont couverts
+# ailleurs : derivee comparée à plogis (bloc A, adapter de lien brass), J
+# analytique aux différences finies (ci-dessus). Protocole de robustesse
+# (hors CI) : tests/mesures/robustesse_recoupement_positionnement.R.
 score_J <- function(b, X, E, D) {
   eta <- drop(X %*% b)
   mu <- LIEN$inverse(eta)
@@ -1287,22 +1313,16 @@ lambda2_J <- function(f, X, E, D) {
   c(lambda2 = sum(sj$U * solve(sj$J, sj$U)),
     seuil = tablexp:::seuil_decrement(tablexp:::EPSILON_DEVIANCE_POSITIONNEMENT, f$deviance, sum(D)))
 }
-confirmee_bfgs <- function(f, X, E, D) {
-  if (!isTRUE(f$convergence)) return(paste("motif", f$motif))
-  l <- lambda2_J(f, X, E, D)
-  b0 <- f$coefficients
-  h <- 1e-6 * abs(b0)
-  J_df <- sapply(seq_along(b0), function(k) {
-    e <- replace(numeric(length(b0)), k, h[k])
-    -(score_J(b0 + e, X, E, D)$U - score_J(b0 - e, X, E, D)$U) / (2 * h[k])
-  })
-  ecart_J <- max(abs(J_df / score_J(b0, X, E, D)$J - 1))
+# Fins externes : quatre départs, chacun mené par stats::optim (BFGS) puis
+# poli par `pas` pas de Newton-Raphson sur J analytique ; rend la matrice des
+# fins (une ligne par départ : les coefficients, puis -l) ou le motif de refus.
+fins_externes <- function(X, E, D, pas = 30L) {
   fins <- lapply(list(c(0, 1), c(-5, 0.2), c(5, 3), c(0, -1)), function(st) {
     o <- tryCatch(stats::optim(st, nll_lien, X = X, E = E, D = D, lien = LIEN, method = "BFGS",
                                control = list(reltol = 1e-15, maxit = 1e4)), error = function(e) NULL)
     if (is.null(o)) return(NULL)
     b <- o$par
-    for (i in 1:30) {
+    for (i in seq_len(pas)) {
       g <- score_J(b, X, E, D)
       R <- if (all(is.finite(g$J)) && all(is.finite(g$U))) tryCatch(chol(g$J), error = function(e) NULL)
       if (is.null(R)) return(NULL)
@@ -1312,28 +1332,54 @@ confirmee_bfgs <- function(f, X, E, D) {
   })
   if (any(vapply(fins, is.null, NA))) return("polissage de Newton en échec depuis un départ externe")
   M <- do.call(rbind, fins)
-  p <- length(b0)
   if (!all(is.finite(M))) return("fin polie non finie")
-  ecart_fins <- max(apply(M[, seq_len(p), drop = FALSE], 2L, function(c) (max(c) - min(c)) / abs(mean(c))))
-  v <- nll_lien(b0, X, E, D, LIEN)
-  gain <- 2 * (v - min(M[, p + 1L])) / l[["seuil"]]
-  fin <- M[which.min(M[, p + 1L]), seq_len(p)]
-  borne_socle <- sqrt(l[["seuil"]] * diag(solve(score_J(b0, X, E, D)$J))) / abs(b0)
-  ecart_socle <- abs(fin / b0 - 1)
-  tous(lambda2 = if (is.finite(l[["lambda2"]]) && l[["lambda2"]] <= l[["seuil"]]) TRUE
-                 else sprintf("lambda^2_J / seuil %.3g", l[["lambda2"]] / l[["seuil"]]),
-       J = if (is.finite(ecart_J) && ecart_J <= 1e-8) TRUE
-           else sprintf("J analytique contre différences finies : écart relatif %.3g", ecart_J),
-       fins = if (ecart_fins <= 1e-10) TRUE else sprintf("fins polies : écart relatif %.3g", ecart_fins),
-       optimum = if (is.finite(gain) && gain <= 1) TRUE
-                 else sprintf("2 (-l - fins polies) / seuil %.3g", gain),
-       socle = if (!all(is.finite(borne_socle))) "borne de l'écart au socle non finie"
-               else if (all(ecart_socle <= borne_socle)) TRUE
-               else sprintf("écart relatif au socle %s, borne sqrt(seuil (J^-1)_ii)/|beta_i| %s",
-                            paste(signif(ecart_socle, 3), collapse = ", "), paste(signif(borne_socle, 3), collapse = ", ")))
+  M
 }
+# Juge le recoupement : `fins` (matrice de fins_externes(), évaluée après le
+# contrôle de la convergence) contre le point rendu de `f`. Rend TRUE, ou la
+# liste « branche : motif » de toutes les branches en échec. `fins` chaîne
+# (polissage en échec, fin non finie) : branche « fins : <motif> », avec
+# lambda2 et J ; stationnarite et normeJ, qui demandent une fin, sont omises.
+juger_recoupement <- function(f, X, E, D, fins) {
+  if (!isTRUE(f$convergence)) return(paste("motif", f$motif))
+  l <- lambda2_J(f, X, E, D)
+  b0 <- f$coefficients
+  h <- 1e-6 * abs(b0)
+  J_df <- sapply(seq_along(b0), function(k) {
+    e <- replace(numeric(length(b0)), k, h[k])
+    -(score_J(b0 + e, X, E, D)$U - score_J(b0 - e, X, E, D)$U) / (2 * h[k])
+  })
+  J0 <- score_J(b0, X, E, D)$J
+  ecart_J <- max(abs(J_df / J0 - 1))
+  v <- list(lambda2 = if (is.finite(l[["lambda2"]]) && l[["lambda2"]] <= l[["seuil"]]) TRUE
+                      else sprintf("lambda^2_J / seuil %.3g", l[["lambda2"]] / l[["seuil"]]),
+            J = if (is.finite(ecart_J) && ecart_J <= 1e-8) TRUE
+                else sprintf("J analytique contre différences finies : écart relatif %.3g", ecart_J))
+  if (is.character(fins)) {
+    v$fins <- fins
+    echec <- !vapply(v, isTRUE, NA)
+    return(paste(names(v)[echec], ":", unlist(v[echec]), collapse = " ; "))
+  }
+  p <- length(b0)
+  ecart_fins <- max(apply(fins[, seq_len(p), drop = FALSE], 2L, function(c) (max(c) - min(c)) / abs(mean(c))))
+  fin <- fins[which.min(fins[, p + 1L]), seq_len(p)]
+  d <- fin - b0
+  norme_J <- sum(d * drop(J0 %*% d))
+  g <- score_J(fin, X, E, D)
+  lambda2_fin <- tryCatch(sum(g$U * solve(g$J, g$U)), error = function(e) NA_real_)
+  v <- c(v, list(
+            fins = if (ecart_fins <= 1e-10) TRUE else sprintf("fins polies : écart relatif %.3g", ecart_fins),
+            stationnarite = if (is.finite(lambda2_fin) && lambda2_fin <= l[["seuil"]]) TRUE
+                            else sprintf("lambda^2_J(fin polie retenue) / seuil %.3g", lambda2_fin / l[["seuil"]]),
+            normeJ = if (is.finite(norme_J) && norme_J <= l[["seuil"]]) TRUE
+                     else sprintf("(fin polie retenue - point rendu)' J (fin polie retenue - point rendu) / seuil %.3g",
+                                  norme_J / l[["seuil"]])))
+  echec <- !vapply(v, isTRUE, NA)
+  if (!any(echec)) TRUE else paste(names(v)[echec], ":", unlist(v[echec]), collapse = " ; ")
+}
+confirmee_bfgs <- function(f, X, E, D) juger_recoupement(f, X, E, D, fins_externes(X, E, D))
 JEUX_600 <- c(467L, 649L, 2084L, 2273L)
-verifier("G confirmation au point rendu (#600, critère 1) : jeux 467, 649, 2084, 2273 de C1 (convergence rendue avant #600 avec lambda^2_J / seuil 5,03 ; 35,3 ; 1,00 ; 2,56) -> convergence, lambda^2_J au plus le seuil au point rendu, 2 (-l - minimum des fins polies) au plus le seuil, fin polie retenue à un écart relatif au plus sqrt(seuil (J^-1)_ii) / |beta_i| du point rendu (borne exacte pour le pas de Newton, approximation du second ordre de la distance à l'optimum ; rapport mesuré au jeu 2273 : 0,882 et 0,904) (recoupement : quatre départs externes, stats::optim BFGS poli par Newton-Raphson sur J analytique vérifiée par différences finies à 1e-8, fins polies coïncidentes à 1e-10)", {
+verifier("G confirmation au point rendu (#600, critère 1 ; #608) : jeux 467, 649, 2084, 2273 de C1 (convergence rendue avant #600 avec lambda^2_J / seuil 5,03 ; 35,3 ; 1,00 ; 2,56) -> convergence, lambda^2_J au plus le seuil au point rendu, fin polie retenue (minimum de -l des fins polies) stationnaire (lambda^2_J(fin) au plus le seuil) et à une norme J (fin - point rendu)' J (fin - point rendu) au plus le seuil du point rendu (distance au second ordre, approximation ; mesuré : 7,1e-18 ; 0 ; 0,19 ; 0,841 seuil) (recoupement : quatre départs externes, stats::optim BFGS poli par Newton-Raphson sur J analytique vérifiée par différences finies à 1e-8, fins polies coïncidentes à 1e-10)", {
   r <- lapply(JEUX_600, function(s) {
     j <- C1[[s]]
     X <- cbind(1, j$lq)
@@ -1341,6 +1387,55 @@ verifier("G confirmation au point rendu (#600, critère 1) : jeux 467, 649, 2084
   })
   names(r) <- paste0("jeu_", JEUX_600)
   do.call(tous, r)
+})
+# Pouvoir du recoupement externe (#608, critère 1 ; T1 et T2 de la
+# spécification (0'') de B68, (gamma)). T1 : les quatre fins sont forcées au
+# coin anti-corrélé b0 + (0,99 ; -0,99) sqrt(seuil (J^-1)_ii) (point rendu
+# b0, J et seuil en b0) : à l'intérieur de la boîte par coefficient de
+# l'ancien juge, qui rendait TRUE sur les quatre jeux (mesuré sur c02f633,
+# fins forcées dans le juge d'avant #608), mais à 84,5 ; 5 922 ; 3 528 et 310
+# seuils en norme J (jeux 467, 649, 2084, 2273) ; le juge nomme `normeJ` et
+# `stationnarite`. T2 : fins de BFGS non polies (0 pas de Newton) aux jeux
+# 649 et 2084, où elles sont à 506,6 et 3,76 seuils de l'optimum en -l
+# (2 (-l(fin) + l(b0)) / seuil, minimum des quatre départs ; mesuré) :
+# le juge nomme `fins` (écart relatif des fins 1,2e-5 et 7,5e-5, mesuré),
+# `stationnarite` (lambda^2_J(fin) 507 et 3,95 seuils) et `normeJ` (507 et
+# 5,86 seuils).
+nomme <- function(v, branches) {
+  if (isTRUE(v)) return("verdict TRUE")
+  manquantes <- branches[!vapply(branches, function(b) grepl(paste0("(^| ; )", b, " : "), v), NA)]
+  if (length(manquantes)) paste("branche(s) non nommée(s) :", paste(manquantes, collapse = ", "), "dans", v) else TRUE
+}
+verifier("G pouvoir du recoupement externe (#608, critère 1) : fins forcées au coin anti-corrélé b0 + (0,99 ; -0,99) sqrt(seuil (J^-1)_ii), jeux 467, 649, 2084, 2273 (jugé conforme par l'ancien juge, boîte par coefficient ; 84,5 ; 5 922 ; 3 528 ; 310 seuils en norme J, mesurés) -> verdict non TRUE nommant normeJ et stationnarite ; fins de BFGS non polies (0 pas de Newton), jeux 649 et 2084 -> verdict nommant fins, stationnarite et normeJ", {
+  coin <- lapply(JEUX_600, function(s) {
+    j <- C1[[s]]
+    X <- cbind(1, j$lq)
+    f <- ajuster(X, j$E, j$D, LIEN, c(0, 1))
+    b0 <- f$coefficients
+    seuil <- tablexp:::seuil_decrement(tablexp:::EPSILON_DEVIANCE_POSITIONNEMENT, f$deviance, sum(j$D))
+    cn <- b0 + c(0.99, -0.99) * sqrt(seuil * diag(solve(score_J(b0, X, j$E, j$D)$J)))
+    fins <- matrix(c(cn, nll_lien(cn, X, j$E, j$D, LIEN)), nrow = 4L, ncol = 3L, byrow = TRUE)
+    nomme(juger_recoupement(f, X, j$E, j$D, fins), c("normeJ", "stationnarite"))
+  })
+  names(coin) <- paste0("coin_", JEUX_600)
+  brutes <- lapply(c(649L, 2084L), function(s) {
+    j <- C1[[s]]
+    X <- cbind(1, j$lq)
+    nomme(juger_recoupement(ajuster(X, j$E, j$D, LIEN, c(0, 1)), X, j$E, j$D, fins_externes(X, j$E, j$D, 0L)),
+          c("fins", "stationnarite", "normeJ"))
+  })
+  names(brutes) <- paste0("sans_newton_", c(649L, 2084L))
+  do.call(tous, c(coin, brutes))
+})
+# Polissage en échec (`fins` chaîne, rendue par fins_externes()) : le motif
+# entre dans la liste « branche : motif » sous la branche fins (constat mineur
+# de l'audit de B68 ; avant, le juge rendait le motif seul, sans branche).
+verifier("G recoupement, polissage en échec (`fins` chaîne), jeu 467 de C1 -> « fins : <motif> », lambda2 et J conformes au point rendu", {
+  j <- C1[[467L]]
+  X <- cbind(1, j$lq)
+  motif <- "polissage de Newton en échec depuis un départ externe"
+  v <- juger_recoupement(ajuster(X, j$E, j$D, LIEN, c(0, 1)), X, j$E, j$D, motif)
+  if (identical(v, paste("fins :", motif))) TRUE else paste("verdict :", v)
 })
 # Pouvoir des témoins (#600, critère 5) : copies d'ajuster_poisson_lien()
 # mutées par substitution d'expressions identifiées (nombre exact de
@@ -1406,24 +1501,29 @@ verifier("G pouvoir des témoins de #600 (critère 5) : sans confirmation (decre
 # (3742a3e), 21 exécutions convergées, lambda^2_J / seuil jusqu'à 58,2,
 # (-l - BFGS) / seuil jusqu'à 28,8, écart relatif des coefficients à
 # l'ordre naturel jusqu'à 2,8e-5 ; après (mesuré) : lambda^2_J / seuil au
-# plus 1,04e-4, 2 (-l - fins polies) / seuil au plus 4,3e-4 (référence de
-# confirmee_bfgs()), écart relatif 3,7e-8. Borne de l'écart des
-# coefficients (amendement d'actuary sur (2) de B67, Q5) : en un point
-# confirmé, lambda^2_J au plus le seuil donne, au second ordre,
-# |delta_i| <= sqrt((J^-1)_ii seuil) de l'optimum ; entre deux exécutions,
-# l'écart relatif au plus 2 sqrt(seuil (J^-1)_ii) / |beta_i|, J et seuil
-# pris à l'ordre naturel (7,3e-6 sur les deux coefficients, seuil
-# 5,52e-4, mesurés). Statut : approximation du second ordre (quadratique
-# locale de -l), non borne exacte.
-verifier("G jeu 437 de C1 sous 20 permutations des lignes (#600, critère 2 ; graine 600437) -> chaque exécution convergée, lambda^2_J au plus le seuil au point rendu, 2 (-l - minimum des fins polies) au plus le seuil ; écart relatif des coefficients à l'ordre naturel au plus 2 sqrt(seuil (J^-1)_ii) / |beta_i| (approximation du second ordre ; avant #600 : 58,2 fois le seuil, écart 2,8e-5 ; mesurés)", {
+# plus 1,04e-4, norme J de la fin polie au plus 1,04e-4 (jugement par
+# juger_recoupement()), écart relatif 3,7e-8. Borne de l'écart des
+# coefficients entre deux exécutions (amendement d'actuary sur (2) de B67,
+# Q5, passée en norme J par M1133, #608) : en un point confirmé, lambda^2_J
+# au plus le seuil donne, au second ordre, (b - b*)' J (b - b*) au plus le
+# seuil de l'optimum b* ; entre deux exécutions, (b_perm - b0)' J(b0)
+# (b_perm - b0) au plus 4 seuil (inégalité triangulaire en norme J, 2 fois
+# le rayon), J et seuil pris à l'ordre naturel (b0 point rendu en ordre
+# naturel ; mesuré : au plus 1,04e-4 seuil). Statut : approximation du
+# second ordre (quadratique locale de -l), non borne exacte. Cette borne
+# remplace la boîte par coefficient (écart relatif au plus 2 sqrt(seuil
+# (J^-1)_ii) / |beta_i|, 7,3e-6 sur les deux coefficients, seuil 5,52e-4,
+# mesurés), plus large que l'ellipse dans la direction anti-corrélée (rho de
+# J^-1 : 0,9973 sur ce jeu, mesuré).
+verifier("G jeu 437 de C1 sous 20 permutations des lignes (#600, critère 2 ; #608, M1133 ; graine 600437) -> chaque exécution convergée et recoupée (lambda^2_J au plus le seuil au point rendu, fin polie stationnaire et à une norme J au plus le seuil) ; (b_perm - b0)' J(b0) (b_perm - b0) au plus 4 seuil (norme J, approximation du second ordre ; avant #600 : 58,2 fois le seuil, écart 2,8e-5 ; mesurés)", {
   j <- C1[[437L]]
   n <- length(j$D)
   ordres <- tablexp:::sous_graine(600437L, lapply(1:20, function(i) sample.int(n)))
   X <- cbind(1, j$lq)
   f0 <- ajuster(X, j$E, j$D, LIEN, c(0, 1))
   l0 <- lambda2_J(f0, X, j$E, j$D)
-  borne <- 2 * sqrt(l0[["seuil"]] * diag(solve(score_J(f0$coefficients, X, j$E, j$D)$J))) / abs(f0$coefficients)
-  if (!all(is.finite(borne))) return("borne de l'écart des coefficients non finie")
+  J0 <- score_J(f0$coefficients, X, j$E, j$D)$J
+  if (!all(is.finite(J0))) return("information observée à l'ordre naturel non finie")
   r <- NULL
   for (i in seq_along(ordres)) {
     o <- ordres[[i]]
@@ -1431,9 +1531,10 @@ verifier("G jeu 437 de C1 sous 20 permutations des lignes (#600, critère 2 ; gr
     v <- confirmee_bfgs(f, X[o, ], j$E[o], j$D[o])
     if (!isTRUE(v)) r <- c(r, sprintf("permutation %d : %s", i, v))
     else {
-      ec <- abs(f$coefficients / f0$coefficients - 1)
-      if (!all(ec <= borne)) r <- c(r, sprintf("permutation %d : écart relatif des coefficients %s, borne %s", i,
-                                             paste(signif(ec, 3), collapse = ", "), paste(signif(borne, 3), collapse = ", ")))
+      d <- f$coefficients - f0$coefficients
+      q <- sum(d * drop(J0 %*% d))
+      if (!(is.finite(q) && q <= 4 * l0[["seuil"]]))
+        r <- c(r, sprintf("permutation %d : (b_perm - b0)' J (b_perm - b0) / seuil %.3g, borne 4", i, q / l0[["seuil"]]))
     }
   }
   if (is.null(r)) TRUE else paste(length(r), "permutation(s) :", paste(head(r, 5L), collapse = " ; "))

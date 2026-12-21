@@ -31,10 +31,17 @@ ETATS <- c("tete", "contrat")
 utf8 <- function(x) tablexp:::texte_moteur(x)
 # Motifs cherchés sur les octets UTF-8 (indépendants de la locale) ; la
 # citation « Lignes directrices mortalité » (reference_methode du lissage)
-# est hors périmètre (#483) et retirée avant la recherche.
+# est hors périmètre (#483), de même que les citations mot pour mot de la note
+# II1291-12 dans positionnement_ecart_note (#610, M1135 ; écart à la note) :
+# toutes retirées avant la recherche.
 MOTIF <- "décès|mortalit"
-CITATION <- "Lignes directrices mortalité"
-porte <- function(x) grepl(MOTIF, gsub(CITATION, "", utf8(x), fixed = TRUE), useBytes = TRUE)
+CITATION <- c("Lignes directrices mortalité", "« la table de mortalité propre d'un organisme »",
+              "« aux probabilités conditionnelles de décès de la référence »", "« aux forces de mortalité de la référence »")
+porte <- function(x) {
+  x <- utf8(x)
+  for (ci in CITATION) x <- gsub(ci, "", x, fixed = TRUE)
+  grepl(MOTIF, x, useBytes = TRUE)
+}
 html <- function(x) { h <- rawToChar(ecrire_rapport(x)); Encoding(h) <- "UTF-8"; h }
 # Empreinte de test_vocabulaire_transition.R : MD5 des lignes
 # « encodage:octets », une par chaîne.
@@ -151,20 +158,32 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
 # d'actuary-approfondi, Q7) : hors du témoin d'empreinte, comptées à part,
 # contrôlées par SUBST_RAPPORT (T3).
 MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_reference", "positionnement_glm_reference_forme")
-# Entrée d'avant #479 modifiée depuis (#524 : lecture_5, détail des q_x de
-# l'étape comparaison en structure seule ; ADR 0023, point 8.1, M885) : hors
-# du témoin d'empreinte des entrées, épinglée à part ; MD5 de lecture_5 avant
-# #524 : 7048016f2ffda083ec36798a7d7e6279 ; MD5 des 97 autres entrées après le
-# retrait de table_comparaisons par #524 (98 avant, bbfd4123029f89bd6fa279e13311ce23) :
-# bbfdde3cf7e66f6fdd7b9dd065c63315.
-MODIFIEES_APRES_479 <- "lecture_5"
-verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des 98 entrées d'avant, de leurs noms et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
+# Entrées d'avant #479 modifiées depuis, hors du témoin d'empreinte des
+# entrées, épinglées à part :
+#  - lecture_5 (#524 : détail des q_x de l'étape comparaison en structure
+#    seule ; ADR 0023, point 8.1, M885) ; MD5 de lecture_5 avant #524 :
+#    7048016f2ffda083ec36798a7d7e6279 ; MD5 des 97 autres entrées après le
+#    retrait de table_comparaisons par #524 (98 avant,
+#    bbfd4123029f89bd6fa279e13311ce23) : bbfdde3cf7e66f6fdd7b9dd065c63315 ;
+#  - positionnement_ecart_note (#610 : écart sur la grandeur multipliée et sur
+#    les attendus, citations de la note II1291-12 mot pour mot, option
+#    « transpose » sous le contrat, M1134) ; MD5 avant #610 :
+#    93fee151b9a2de41a66436d3475693e4 ; MD5 des 96 autres entrées (97 avant,
+#    bbfdde3cf7e66f6fdd7b9dd065c63315, avec l'ancienne
+#    positionnement_ecart_note) : 6aeb66862d090b0f23639a3295ddc2c5, mesuré
+#    identique avant et après #610 ; reprise de #610 (décision du mainteneur
+#    du 20/12/2026 : « , soit l'exposition centrale E^c » devient « , que
+#    l'outil lit comme l'exposition centrale E^c ») : MD5 avant
+#    ebcdb03800b5ad4a43d7b51735f595ff, après 096ed7bb24414d5f13df0243c23c7a51.
+MODIFIEES_APRES_479 <- c("lecture_5", "positionnement_ecart_note")
+verifier("#479 T2 élément tete identique au bit (valeur calculée sur la version d'avant, 0bfd986, et spécification ; remesurée après le retrait de table_comparaisons par #524) : MD5 des entrées d'avant hors MODIFIEES_APRES_479 (96 ; lecture_5 et positionnement_ecart_note, épinglées à part), des noms des 98 et du titre ; titre_homogeneite égal au titre de SECTIONS_RAPPORT ; MENTIONS_RAPPORT est l'élément tete ; les 6 entrées de #450, les 3 de #491 et les 2 de #484 (MENTIONS_450) en plus, hors du témoin, identiques sous tete et contrat", {
   k <- names(MT) != "titre_homogeneite" & !(names(MT) %in% c(MENTIONS_450, MENTIONS_588_VOCABULAIRE))
   k2 <- k & !(names(MT) %in% MODIFIEES_APRES_479)
   tous(list(
     jeu = is.list(J) && identical(names(J), tablexp:::ETATS_DE_MENTION),
-    entrees = identical(empreinte(unname(MT[k2])), "bbfdde3cf7e66f6fdd7b9dd065c63315") &&
-      identical(empreinte(unname(MT[["lecture_5"]])), "2eca5ee08326ec574c9ef1b7683801f4"),
+    entrees = identical(empreinte(unname(MT[k2])), "6aeb66862d090b0f23639a3295ddc2c5") &&
+      identical(empreinte(unname(MT[["lecture_5"]])), "2eca5ee08326ec574c9ef1b7683801f4") &&
+      identical(empreinte(unname(MT[["positionnement_ecart_note"]])), "096ed7bb24414d5f13df0243c23c7a51"),
     noms = identical(empreinte(names(MT)[k]), "fc30b4c8449dc2d58392a263979866bd"),
     titre = identical(empreinte(unname(MT[["titre_homogeneite"]])), "046fe3f0b4971022e28e77c88cc93ea0") &&
       identical(unname(MT[["titre_homogeneite"]]), TITRE_SECTION) && identical(empreinte(TITRE_SECTION), "046fe3f0b4971022e28e77c88cc93ea0"),
@@ -210,9 +229,12 @@ SUBST_RAPPORT <- list(
   positionnement_glm_reference_forme = list(c(
     "(cas des tables de mortalité usuelles aux âges adultes, de forme proche de celle de Gompertz ;",
     "(cas d'une référence de forme proche de celle de Gompertz ;")),
+  # #610 (M1134) : force de la référence, comme positionnement_methode, et
+  # transposition de la méthode de la note sous le contrat (précédent M772).
   positionnement_ecart_note = list(
-    c("multiplie les probabilités de décès (q_x", "multiplie les probabilités de transition (q_x"),
-    c("l'outil multiplie la force de mortalité et", "l'outil multiplie l'intensité de transition et")),
+    c("l'outil multiplie la force de mortalité de la référence",
+      "l'outil multiplie l'intensité de transition de la référence"),
+    c("que q~_x est grand.", "que q~_x est grand. L'outil transpose à la transition étudiée la méthode de la note.")),
   homogeneite_portee = list(
     c("tests du score conditionnels aux décès de chaque strate", paste0("tests du score conditionnels aux ", ev, " de chaque strate")),
     c("conditionnellement aux décès de chaque strate ;", paste0("conditionnellement aux ", ev, " de chaque strate ;"))),
@@ -334,7 +356,7 @@ LQ <- function(plage) list(brut = list(estimateurs = "binomial", niveau = 0.95),
 for (e in ETATS) X[[e]]$bord <- construire_table(ag(40:70, c(0, 0, 0, d_reg(43:70))), R_AG, plan_ag(e, LP(c(40, 70))))
 H <- lapply(X, function(l) lapply(l, html))
 
-verifier("#479 T1 rapport figé sous une transition du contrat (identité exacte ; échoue avant #479) : six objets (homogénéité ; positionnement et validation positionnee ; wh_quadratique et validation lissee ; wh_poisson et validation lissee ; agrégats avec positionnement, homogénéité et validation ; avertissement lissage_bord_sans_deces) sans « décès » ni « mortalit » hors la citation « Lignes directrices mortalité » (#483) ; témoin sous la tête : chaque rapport en porte", {
+verifier("#479 T1 rapport figé sous une transition du contrat (identité exacte ; échoue avant #479) : six objets (homogénéité ; positionnement et validation positionnee ; wh_quadratique et validation lissee ; wh_poisson et validation lissee ; agrégats avec positionnement, homogénéité et validation ; avertissement lissage_bord_sans_deces) sans « décès » ni « mortalit » hors les citations de CITATION (#483 ; #610, M1135) ; témoin sous la tête : chaque rapport en porte", {
   lignes <- function(h) strsplit(h, "\n", fixed = TRUE)[[1L]]
   r <- vapply(H$contrat, function(h) { l <- lignes(h); paste(substr(l[porte(l)], 1L, 80L), collapse = " | ") }, "")
   t <- vapply(H$tete, function(h) any(porte(lignes(h))), NA)

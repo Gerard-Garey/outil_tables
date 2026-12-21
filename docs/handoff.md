@@ -1,71 +1,50 @@
-# Handoff — claude/arret-solveurs (20/12/2026, fin de branche)
+# Handoff — claude/solveurs-suites (20/12/2026, fin de branche, après correction de la CI)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `f18308c` (dernier commit avant celui-ci).
+> *Rédigé par la session principale (IA).* État mesuré : tête `28350d0` (dernier commit avant celui-ci). Ce handoff remplace celui de `c229b7a`, périmé par `28350d0`.
 >
-> **Batteries** (R 4.3.3, `LC_ALL=C.UTF-8`, hôte de la session, hors plateforme de référence), sur `f18308c` :
-> - unitaires : 7621 tests, 0 échec ;
-> - reproductibilité : 999 tests, 0 échec, 0 échec attendu ;
-> - concordance `--strict` : 832 tests, 0 échec.
+> **Batteries** (R 4.3.3, hôte de la session, hors plateforme de référence) :
+> - sur une copie de `1e22d5c`, `LC_ALL=C.UTF-8` : unitaires 7635 tests, 0 échec ; reproductibilité 999 tests, 0 échec, 0 échec attendu ; concordance `--strict` 847 tests, 0 échec ;
+> - après `28350d0` (mesures de `coder` et d'`audit` sur copie) : unitaires 7635 tests, 0 échec, sous `env -u LANG LC_ALL=C` (commande du job « locale C ») comme sous `LC_ALL=C.UTF-8` ; concordance `--strict` 847 tests, 0 échec sous les deux locales. Les commits entre `1e22d5c` et `28350d0` ne touchent que la documentation de pilotage (`9f4a8a6`, `a4d2f6c`), le handoff et ce test : reproductibilité non relancée.
 >
-> **CI** : sur `591270c` (handoff de cours), sept contrôles en `success` (*vérifié*). Sur `f18308c` : poussée juste avant ce commit, son exécution est annulée par celle du présent commit, qui fait foi.
+> **CI** : **rouge** sur `c229b7a` (exécution 50686216671) : job « Batteries (R 4.3.3, locale C) », 7607 tests, 2 échecs (témoins 0xE9 et 0xC3 de `3f05b01`), agrégateur en `failure` ; les cinq autres jobs en `success`, références à 0 écart. Corrigé par `28350d0` ; la CI qui fait foi est celle du commit de ce handoff, non relevée à l'écriture.
 
 ## 1. Suite prévue
 
-B67 est terminée : étapes (0) à (8) du § 1.70 de `docs/feuille-de-route.md`, consignation de fin `48792a9`.
+B68 est terminée (§ 1.71 de `docs/feuille-de-route.md`, consignation de fin `9f4a8a6`). Restent :
 
-1. **CI verte sur le commit de ce handoff** (sept contrôles), puis sortie du brouillon de la PR #606 (`gh api -X POST repos/Gerard-Garey/outil_tables/pulls/606/ccr/ready_for_review`). Si la session qui a écrit ce handoff ne l'a pas fait, c'est la première action.
-2. **Fusion par le mainteneur** (commit de fusion). Vérifier ensuite que #603, #600, #604, #602 et #601 sont fermées.
-3. **Point d'étape après B67** par `architect` : prochain numéro libre **M1122**. Il porte sur le rattachement de #607 et #608 et sur les décisions de la rubrique 3.
+1. CI verte sur le commit de ce handoff (quatre jobs de `.github/workflows/ci.yml` ; vérifier en particulier « Batteries (R 4.3.3, locale C) », rouge sur le handoff précédent), puis `bash .claude/outils/controle_handoff.sh origin/claude/solveurs-suites` au statut 0, cases « Handoff à jour » de la PR #611 cochées, sortie du brouillon par `gh api -X POST repos/Gerard-Garey/outil_tables/pulls/611/ccr/ready_for_review`. La session en cours s'en charge ; si elle s'interrompt avant, une session suivante reprend ici.
+2. Fusion par le mainteneur (commit de fusion), puis vérifier que #607, #610, #608 et #609 sont fermées.
+3. Après la fusion : point d'étape d'`architect` (M688), qui soumet au mainteneur les cinq issues proposées du § 3 (« Fin de B68, en attente »).
 
 ## 2. En cours, et pourquoi
 
 Rien de non commité.
 
 **Ce que les commits ne disent pas.**
-- `/code-review` (niveau medium, `origin/main...HEAD`, sur `27cc062`) a rendu une liste vide. Le journal le compte comme un agent `general-purpose`.
-- Les trois remarques de forme d'`actuary` sur le texte de #602 n'ont pas été reprises : le texte est celui de la spécification acceptée, mot pour mot. Elles sont notées dans la feuille de route, note du 20/12/2026.
-- L'écart 0,38 (spécification) / 0,421 (mesuré sur le code final, jeu 2273) est tranché par la mesure. Le jeu 1543 vaut 0,3787 : c'est probablement l'origine des 0,38, mesurés sur un prototype non versé (*supposé*, avis d'`actuary-approfondi`).
-- À fort ΣD, BFGS seul n'est pas une référence fiable de l'optimum : 253 seuils au-dessus de l'optimum au jeu 649 (mesure d'`actuary-approfondi`). À garder pour #608.
-- TeX Live a été installé par apt dans le conteneur pour recompiler le PDF ; une session suivante devra le réinstaller.
-- Les scripts de mesure des agents sont dans le scratchpad de la session, éphémère. Rien n'est à garder hors de `tests/mesures/`.
+- **CI rouge du premier handoff (`c229b7a`)** : les deux témoins non UTF-8 de #609 (`3f05b01`) construisaient leur ligne par `paste0()` d'une chaîne marquée UTF-8 et d'un octet brut ; quand toute la batterie tourne sous la locale C, R traduit l'octet en « <e9> », texte valide, et le témoin ne teste plus rien. La session, `coder` et les audits n'avaient lancé les batteries que sous `C.UTF-8`. Leçon : un test qui dépend de la locale se mesure sous les deux locales de la CI (`env -u LANG LC_ALL=C` et `LC_ALL=C.UTF-8`). L'échec existait depuis `3f05b01`, masqué par les annulations de CI des poussées suivantes.
+- La correction de #610 (M1136) est venue de la validation de la documentation : `actuary-approfondi` a retiré l'avis (β) qu'il avait donné plus tôt dans la branche, et `regulatory` l'a rejoint indépendamment. Le texte accepté sous M1134 a été amendé sur ce seul fragment.
+- **Couverture du contrôle 7 pour `positionnement_ecart_note`** : M1138 a été appliquée par un marqueur sur une seconde citation du passage, dans la mention historique, parce que la forme `(fragment)` lit seulement du premier « au premier » qui suivent. Ce marqueur protège la valeur du moteur ; la ligne de la citation principale (`doc_outil_tables.tex`, vers 38258) reste hors contrôle, ce que signale un commentaire `%`. L'égalité de la citation entière (1142 points de code) n'a été établie que par des mesures ponctuelles (`docwriter`, `actuary`). Une forme de marqueur lisant la citation entière est l'issue proposée (iv).
+- `coder-approfondi` a été appelé d'office pour la reprise de #610 (circuit 2, correction de conformité) ; la reprise de C3 a été confiée à `coder`.
+- Les retouches `1e22d5c` ont été écrites par la session sur le texte même des vérificateurs, puis revues sur leur diff par `actuary`.
+- La suppression de la branche assignée `claude/focused-carson-p5b0mw` (locale et distante) a été refusée par le mode d'autorisation de la session : elle existe encore sur `origin`, à supprimer par le mainteneur.
+- TeX Live a été installé dans le conteneur pour recompiler le PDF (708 pages, 0 erreur, 79 Overfull comme avant).
 
 ## 3. En attente du mainteneur
 
-- **Trois issues proposées**, non créées : corps dans le commentaire 7885743602 de la PR #606 ; consignées au § 3 de la feuille de route, bloc « Fin de B67 ».
-  - (a) contrôle 7 de la concordance : fragments et mentions contenant `~` ou `^` ;
-  - (b) mention `positionnement_ecart_note` du rapport figé : le § 1 de II1291-12 parle des forces ;
-  - (c) règle d'arrêt complète du socle restituée dans la fiche. Elle **rouvre M1115** ; `actuary-approfondi` et `architect-approfondi` recommandent un amendement de #607 plutôt qu'une issue séparée.
-- **Numéro M pour le visa d'`actuary-approfondi`** sur le tableau hors références de #600 : consigné sans numéro (note du 20/12/2026), M1122 si le mainteneur en veut un.
-- **Pour mémoire, questions d'`audit`** (pas des défauts) :
-  - marge de R16 : un arrêt à 0,92698 fois son seuil, sans bascule sur la plateforme de référence, non mesuré ailleurs ;
-  - cas M1111 : J non définie positive à l'optimum et I définie positive donnent un refus après les deux passages au plafond ; jamais observé sur C1.
+- Fusion de la PR #611 après la sortie du brouillon.
+- Cinq issues proposées, non créées (§ 3 de la feuille de route, « Fin de B68, en attente ») : (i) historique des régénérations du chapitre de reproductibilité ; (ii) décompte « douze entrées visées » ; (iii) contrôle 7 admettant la valeur `contrat` ; (iv) marqueur lisant une citation entière à guillemets intérieurs ; (v) concordance arrêtée dans `nchar()` sur une citation non UTF-8 sous une locale UTF-8.
+- Suppression de la branche distante `claude/focused-carson-p5b0mw`.
 
 ## 4. Renvois
 
-- **PR #606** : corps à jour, avec les résultats modifiés, les escalades et deux bilans du journal (`--depuis 2026-12-19T11:45:13Z` et `--depuis 2026-12-20T09:00:00Z`).
-  - `controle_bilan_journal.sh 606` : statut 0.
-  - `controle_escalades.sh 606` : statut 0.
-- **Spécification acceptée** : commentaire 7868814274 de la PR #606.
-- **Commits de la fin de branche (20/12/2026)** :
-
-  | Objet | Commit |
-  |---|---|
-  | (R) R16 et R17 régénérées (exécution 50605894810), transitions #603 et #604 closes | `e3e0bf0` |
-  | #602, `moteur:` puis `tests:` | `69784e6`, `df5d357` |
-  | documentation #603, #600, #604, #602, #601 | `0a6f003`, `39472af`, `7890c9d`, `35cb11e`, `39b3fb0` |
-  | réserves R1 à R3 d'`actuary-approfondi` | `31c02ba` |
-  | constats C1 et C2 de la revue finale, M1 de l'audit des corrections | `bd9407a`, `27cc062`, `f18308c` |
-  | consignation de fin (M1117 à M1121, ADR 0007, 0009, 0017, `CONTEXT.md`) | `48792a9` |
-
-- **Feuille de route** : § 1.70, « Consignation de fin du 20/12/2026 » ; § 4 jusqu'à M1121.
-- **Issues** :
-  - au périmètre, faites, à fermer par la fusion : #603, #600, #604, #602, #601 ;
-  - hors périmètre : #605, #607, #608.
-- **Handoff précédent** (cours de B67) : `591270c`.
+- **PR #611** : corps à jour (étapes (0) à (8), résultats modifiés, escalades, bilan `--depuis 2026-12-20T12:53:37Z`) ; `controle_bilan_journal.sh 611` et `controle_escalades.sh 611` au statut 0.
+- **Décisions** : M1134, M1135 (commentaire 7887874184) ; M1136 à M1139 (commentaire 7893849745) ; consignées au § 4 de la feuille de route ; prochain numéro libre M1140.
+- **Commits de fin** : reprises `2721f4e`, `ff54274`, `26e78d2`, `3f05b01`, correctif de la CI `28350d0` ; documentation `15e47dd`, `194257e`, `986db0c`, `646e01d`, `1e22d5c` ; consignation `9f4a8a6` ; ADR 0009 annoté `a4d2f6c`.
+- **Issues** fermées par la fusion : #607, #610, #608, #609 ; hors périmètre : #605 (`claude/positionnement-derive`).
+- **Handoffs précédents** : fin de B68, périmé par la CI rouge, `c229b7a` ; cours de B68 `6795b15`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- Sortie du brouillon : la session elle-même, après `bash .claude/outils/controle_handoff.sh origin/claude/arret-solveurs` au statut 0 et une CI verte.
-- Point d'étape après B67 : `architect`, ou `architect-approfondi` si le lot dépasse le seuil de jugement (`docs/agents/routage.md`, § 3).
-- (c), si elle est retenue en amendement de #607 : `actuary` pour le texte, puis `coder`, `audit`, et une régénération de R28 et R29 sur la CI.
-- Fable : 0/3 pour B67.
+- `architect-approfondi` pour le point d'étape après la fusion de B68, avec soumission des issues (i) à (v).
+- Les issues (iii), (iv) et (v) touchent toutes `tests/concordance_doc_moteur.R` : une même branche d'outillage, circuit 3 (`circuit-technique`).
+- Fable : 0/3 pour B68.

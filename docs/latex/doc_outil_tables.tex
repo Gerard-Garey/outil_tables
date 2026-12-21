@@ -1809,13 +1809,16 @@ contrôle d'existence (issue~\#84). Elle contrôle aussi les citations des
 textes du moteur \code{CONVENTIONS\_TEXTE} et \code{MENTIONS\_RAPPORT}
 (\code{R/rapport.R}~; issue~\#130)~: une citation est désignée par un
 marqueur, ligne de commentaire LaTeX qui nomme la constante et le libellé,
-et le texte entre «~» qui le suit, normalisé par une règle fermée, est égal
-à la valeur du package~; toute expression «~mot pour mot~» du document
+et le texte entre «~» qui le suit, normalisé par une règle fermée
+(\code{docs/latex/CONVENTIONS.md}, section~3.5), est égal à la valeur du
+package, ou, sous la forme \code{(fragment)} du marqueur, inclus dans elle
+(issue~\#609)~; toute expression «~mot pour mot~» du document
 % citation : aucune (description du contrôle 7, qui ne cite aucune constante)
 est suivie d'un tel marqueur, ou d'une exemption motivée quand la phrase ne
 cite aucune constante~; un marqueur mal formé est un écart. Le contrôle ne
 voit pas une citation qui n'est ni marquée ni annoncée par cette
-expression. Elle refuse enfin tout renvoi par numéro de ligne vers un
+expression, et, d'une mention citée par fragments, il ne contrôle que les
+passages marqués. Elle refuse enfin tout renvoi par numéro de ligne vers un
 fichier du dépôt (issue~\#187~; décision du mainteneur du 19/11/2026)~: un
 tel numéro dérive à chaque modification du fichier visé, et le renvoi à un
 emplacement du code se fait par le symbole (fonction, constante), avec le
@@ -20288,9 +20291,20 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     pas suivant serait le même, le passage échoue, motif \code{demi\_pas},
     et, sous le lien de Brass, l'échec de l'algorithme de Fisher ouvre le
     second passage. Les colonnes \code{iterations} et \code{demi\_pas}
-    comptent les itérations de poursuite~; la confirmation n'est pas
-    nommée dans le texte du solveur des statuts restitués (décision
-    M1115). \emph{Raison}~: $\lambda^2$ est le décrément de Newton au point
+    comptent les itérations de poursuite. Depuis l'issue~\#607
+    (décisions M1124, qui rouvre pour le positionnement la décision
+    M1115, et M1132), la règle d'arrêt est restituée en entier, critère
+    relatif de déviance, décrément de Newton du pas complet au plus
+    \code{seuil\_decrement()} (\emph{Arrêt}, ci-dessus) et confirmation au
+    point rendu, dans le texte du solveur des statuts restitués (lignes
+    \code{coefficients}/\code{estimation} et
+    \code{table\_positionnee}/\code{qx}, $\lambda^2 = U^{\top} J^{-1} U$
+    sous \code{brass}, $U^{\top} I^{-1} U$ sous \code{glm\_reference}) et
+    dans l'origine restituée du seuil d'arrêt
+    (\code{CONSTANTES\_POSITIONNEMENT})~; auparavant, ces textes ne
+    nommaient ni le décrément ni la confirmation (mention historique~;
+    R28 et R29, chaînes seules, régénérées au commit \code{c02f633},
+    aucune valeur numérique ne changeant). \emph{Raison}~: $\lambda^2$ est le décrément de Newton au point
     rendu. Le modèle quadratique de la log-vraisemblance en $\hat\beta$,
     $\ell(\hat\beta + d) \approx \ell(\hat\beta) + U^{\top} d - \frac12
     d^{\top} J d$, est maximal en $d = J^{-1} U$, où il prédit un gain de
@@ -20466,7 +20480,8 @@ $\operatorname{expit} \eta = 1/(1 + e^{-\eta})$.
     $(\alpha_s, \beta_s)$, maximum de vraisemblance, existence et unicité
     exactes sous les conditions de rang contrôlées, solveur (algorithme de
     Fisher, puis, s'il échoue, second passage de Newton-Raphson sur
-    l'information observée, avec son repli) en
+    l'information observée, avec son repli~; règle d'arrêt complète,
+    confirmation au point rendu comprise, issue~\#607) en
     approximation numérique, leur erreur d'estimation étant décrite par
     l'erreur type~; erreurs types et covariance, résultat asymptotique
     (attendus $\to \infty$), inverse de l'information attendue quel que
@@ -20871,7 +20886,9 @@ constante sur l'année d'âge.
     dans \code{etapes\$positionnement\$parametres\$statuts}, une ligne par
     grandeur restituée, qui fait foi)~: estimations de $(\beta_0, \beta_1,
     \beta_2)$, maximum de vraisemblance, existence et unicité exactes sous
-    les conditions de rang contrôlées, solveur en approximation numérique,
+    les conditions de rang contrôlées, solveur (algorithme de Fisher à
+    demi-pas~; règle d'arrêt complète, confirmation au point rendu
+    comprise, issue~\#607) en approximation numérique,
     leur erreur d'estimation étant décrite par l'erreur type et leur
     colinéarité par \code{resultat\$colinearite}~; erreurs types et
     covariance, résultat asymptotique (attendus $\to \infty$), inverse de
@@ -21468,27 +21485,72 @@ rendu au plus le seuil, optimum localisé depuis quatre départs externes
 par \code{stats::optim()}, méthode BFGS, poli par 30~pas de
 Newton-Raphson sur $J$ analytique (elle-même comparée aux différences
 finies centrées du score, à $10^{-8}$ près en relatif), fins polies
-concordantes à $10^{-10}$ près, double de l'écart de log-vraisemblance
-du socle à ces fins au plus le seuil, et, pour chaque coefficient, écart
-relatif de la fin polie au point rendu au plus $\sqrt{\text{seuil}\,
-(J^{-1})_{ii}}/|\hat\beta_i|$~: borne exacte pour la composante du pas
-de Newton $J^{-1} U$ (inégalité de Cauchy-Schwarz, $(J^{-1}U)_i^2 \le
-\lambda^2_J\, (J^{-1})_{ii}$), approximation du second ordre de l'écart
-à l'optimum~; ce critère est une boîte par coefficient, plus large que
-l'ellipse de la norme $J$ quand les coefficients sont presque
-colinéaires~: une erreur commune aux quatre polissages qui les
-arrêterait au même point non optimal, dans la direction anti-corrélée,
-ne serait pas décelée par ce recoupement (constat d'\code{audit},
-issue~\#608, ouverte~; le point rendu par le socle reste contrôlé par
-$\lambda^2_J$)~; le jeu~437 du corpus ($\sum D = 42\,290\,238$)
-sous 20~permutations des lignes (graine 600437), dont le point rendu
-dépendait de l'ordre des lignes avant l'issue ($\lambda^2_J$ jusqu'à
-58,2~fois le seuil, écart relatif des coefficients à l'ordre naturel
-jusqu'à $2{,}8 \cdot 10^{-5}$)~: chaque exécution convergée et
-confirmée par le même recoupement, écart relatif des coefficients à
-l'ordre naturel au plus $2 \sqrt{\text{seuil}\, (J^{-1})_{ii}} /
-|\hat\beta_i|$, $J$ et seuil pris à l'ordre naturel (approximation du
-second ordre, non borne exacte)~; le pouvoir de ces témoins, par trois
+concordantes à $10^{-10}$ près, et deux critères portant sur la fin
+polie retenue $\tilde\beta$ (celle de plus grande log-vraisemblance),
+jugés par la fonction de test \code{juger\_recoupement}, dont le
+verdict nomme toutes les branches en échec (issue~\#608, décision
+M1133)~: \emph{stationnarité}, $\lambda^2_J(\tilde\beta)$, score et $J$
+pris en $\tilde\beta$, au plus le seuil~; \emph{norme~$J$},
+$(\tilde\beta - \hat\beta)^{\top} J(\hat\beta)\, (\tilde\beta -
+\hat\beta)$ au plus le seuil, $\hat\beta$ le point rendu. Le pas de
+Newton $J^{-1}U$ issu de $\hat\beta$ a pour norme~$J$ au carré
+$U^{\top} J^{-1} U = \lambda^2_J$ exactement, au plus le seuil~; la
+norme~$J$ de l'écart de $\hat\beta$ à l'optimum n'en est qu'une
+approximation du second ordre (quadratique locale de $-\ell$), non une
+borne exacte. Ces deux critères remplacent, depuis l'issue~\#608, la
+boîte par coefficient (écart relatif de chaque coefficient de la fin
+polie au point rendu au plus $\sqrt{\text{seuil}\,
+(J^{-1})_{ii}}/|\hat\beta_i|$, borne exacte pour la composante du pas
+de Newton, $(J^{-1}U)_i^2 \le \lambda^2_J\, (J^{-1})_{ii}$ par
+l'inégalité de Cauchy-Schwarz) et le critère à un côté (double de
+l'écart de log-vraisemblance du socle à la fin polie au plus le
+seuil)~: l'ellipse de la norme~$J$ est intérieure à la boîte, mais les
+coefficients sont presque colinéaires (corrélation lue sur $J^{-1}$ de
+0,977 à 0,9997 sur les quatre jeux), et la boîte la déborde largement
+dans la direction anti-corrélée~; une erreur commune aux quatre
+polissages qui les arrêterait au même point non optimal dans cette
+direction n'était pas décelée (constat d'\code{audit})~; le critère à
+un côté, approximation au second ordre de $\lambda^2_J$ rapporté au
+seuil, dépasse~1 (1,04) sur l'un des 40~tirages à $\pm 2$~ulp de
+l'exposition du jeu~649, sans défaut du point rendu (constat de mesure
+«~robustesse du recoupement externe~» ci-dessous)~: l'écart s'explique
+par la résolution numérique de la différence des log-vraisemblances, non
+par le point rendu, la norme~$J$ y égalant $\lambda^2_J(\hat\beta)$ à
+$2 \cdot 10^{-7}$~seuil près ($|\text{norme } J - \lambda^2_J(\hat\beta)|
+\le 2{,}1 \cdot 10^{-7}$~seuil sur les 40~tirages), quand la résolution
+du critère, $2\varepsilon|\ell|$ avec $\varepsilon$ =
+\code{.Machine\$double.eps}, vaut environ 0,15~seuil au jeu~649
+nominal ($\ell \approx 1{,}098 \cdot 10^{7}$ en valeur absolue, seuil
+$3{,}23 \cdot 10^{-8}$~; mesures d'\code{actuary-}\allowbreak\code{approfondi},
+\emph{constat de mesure}). Le pouvoir du
+recoupement est éprouvé par deux témoins~:
+les quatre fins forcées au coin anti-corrélé $\hat\beta + (0{,}99~;
+-0{,}99)\, \sqrt{\text{seuil}\, (J^{-1})_{ii}}$, que l'ancien critère
+jugeait conformes sur les quatre jeux et qui sont à 84,5, 5\,922,
+3\,528 et 310~seuils en norme~$J$ (jeux 467, 649, 2084 et~2273),
+refusées, le verdict nommant la norme~$J$ et la stationnarité~; les
+fins de BFGS non polies (aucun pas de Newton), aux jeux 649 et~2084,
+où le double de l'écart de log-vraisemblance du point rendu à la
+meilleure d'entre elles vaut 506,6 et 3,76~seuils, refusées, le
+verdict nommant la concordance des fins, la stationnarité et la
+norme~$J$. Le recoupement est indépendant de la logique du solveur
+(algorithme de Fisher, second passage, règle d'arrêt, confirmation),
+non de l'adaptateur du lien (inverse, dérivées première et seconde),
+qu'il emploie aussi et qui est éprouvé au groupe~(A) et par la
+comparaison de $J$ aux différences finies~; le jeu~437 du corpus
+($\sum D = 42\,290\,238$) sous 20~permutations des lignes (graine
+600437), dont le point rendu dépendait de l'ordre des lignes avant
+l'issue~\#600 ($\lambda^2_J$ jusqu'à 58,2~fois le seuil, écart relatif
+des coefficients à l'ordre naturel jusqu'à $2{,}8 \cdot 10^{-5}$)~:
+chaque exécution convergée et confirmée par le même recoupement, et
+$(\hat\beta_\pi - \hat\beta)^{\top} J\, (\hat\beta_\pi - \hat\beta)$
+au plus 4~fois le seuil, $\hat\beta_\pi$ le point rendu sous la
+permutation, $\hat\beta$, $J$ et seuil pris à l'ordre naturel (chaque
+point confirmé étant, au second ordre, à une norme~$J$ au plus
+$\sqrt{\text{seuil}}$ de l'optimum, l'inégalité triangulaire donne au
+plus $2\sqrt{\text{seuil}}$ entre deux exécutions~; approximation du
+second ordre, non borne exacte~; décision M1133, qui remplace la boîte
+par coefficient au double rayon)~; le pouvoir de ces témoins, par trois
 copies mutées du socle~: sans confirmation (jeux 467 et~2273 rendus
 avec $\lambda^2_J$ au-dessus du seuil), $I$ à la place de $J$ sous le
 lien de Brass (jeu~2273 accepté à tort, $\lambda^2_I$ valant 0,334~fois
@@ -21727,6 +21789,52 @@ décisions M1109, M1111 à M1114).
     (section~\ref{sec:statuts}) sur des ensembles finis de jeux fixés,
     rapporté à aucune loi, non garantie générale~; les jeux qui changent
     peuvent différer d'une plateforme à l'autre.
+\end{itemize}
+
+\medskip
+\noindent
+\textbf{Constat de mesure hors CI~: robustesse du recoupement externe}
+(issue~\#608, constat d'\code{audit} sur la confirmation au point
+rendu~; décision M1133).
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Script et exécution}~:
+    \code{tests/mesures/}\allowbreak\code{robustesse\_recoupement\_positionnement.R},
+    hors des batteries et sans seuil (le script ne vérifie que son
+    exécution), lancé depuis la racine du dépôt par \code{LC\_ALL=C.UTF-8
+    Rscript tests/mesures/}\allowbreak\code{robustesse\_recoupement\_positionnement.R}~;
+    il lit, sans les recopier, les fonctions de test du recoupement
+    (\code{fins\_externes} et \code{juger\_recoupement}) dans
+    \code{tests/unitaires/test\_positionnement\_brass.R}. Rejoué par
+    \code{docwriter} sur \code{039a89d}, R~4.3.3, LAPACK 3.12.0, hôte de
+    la session, hors plateforme de référence~: 5~tests, 0~échec.
+  \item \emph{Jeux et graines}~: les jeux 467, 649, 2084 et~2273 du
+    corpus (graine~42), au point rendu et sous 40~tirages par jeu où
+    chaque exposition est décalée de $k$~ulp, $k$ uniforme sur $\{-2,
+    \ldots, 2\}$, sous la graine $608\,000 + s$ du jeu~$s$ (plage
+    608\,000 à 610\,273 déclarée dans
+    \code{tests/controles/}\allowbreak\code{graines\_admises.csv})~; le
+    jeu~437 sous les 20~permutations du test (graine 600437, réemploi
+    voulu, déclaré dans le même fichier).
+  \item \emph{Grandeurs}~: en unités de seuil, $\lambda^2_J$ au point
+    rendu, norme~$J$ de la fin polie retenue au point rendu,
+    $\lambda^2_J$ en la fin polie, et, pour information, les deux
+    critères retirés (double de l'écart de log-vraisemblance, écart
+    relatif rapporté à la boîte)~; verdicts du juge du test~; au jeu~437,
+    norme~$J$ de l'écart de chaque point rendu permuté à celui de l'ordre
+    naturel.
+  \item \emph{Conclusion}~: 160~convergences et 160~verdicts conformes
+    sur 160~tirages, 20 et 20 sur les 20~permutations~; norme~$J$ de la
+    fin polie au point rendu au plus $7{,}7 \cdot 10^{-18}$, 0,961, 0,19
+    et 0,841~seuil (jeux 467, 649, 2084 et~2273), $\lambda^2_J$ en la fin
+    polie au plus $1{,}5 \cdot 10^{-16}$~seuil~; le critère à un côté
+    retiré vaut jusqu'à 1,04 au jeu~649 (un tirage sur~40 au-dessus
+    de~1), alors que la norme~$J$ y reste sous~1~; au jeu~437, norme~$J$
+    de l'écart à l'ordre naturel au plus $1{,}04 \cdot 10^{-4}$~seuil,
+    pour la borne de~4 du test.
+  \item \emph{Statut}~: \emph{constat de mesure}
+    (section~\ref{sec:statuts}) sur des jeux et des tirages fixés, non
+    garantie générale~; la norme~$J$ reste une approximation du second
+    ordre de la distance à l'optimum.
 \end{itemize}
 
 \medskip
@@ -22034,7 +22142,7 @@ liront le relevé une fois versé (règle de la décision M682~(iii)).\par}
 \catalogue{fonctions-positionnement}{ITERATIONS\_MAX\_POSITIONNEMENT} & constante & --- & 100~: plafond d'itérations de chaque passage du socle, algorithme de Fisher et second passage (motif \code{plafond}) \\
 \catalogue{fonctions-positionnement}{DEMI\_PAS\_MAX\_POSITIONNEMENT} & constante & --- & 30~: divisions du pas par deux au plus par itération, comme le lissage \code{wh\_poisson} \\
 \catalogue{fonctions-positionnement}{TOLERANCE\_RANG\_POSITIONNEMENT} & constante & --- & $10^{-7}$~: tolérance de rang de \code{qr()} (sa valeur par défaut) dans le pas du socle et dans le rang en deux temps, où elle fixe aussi le seuil relatif d'une colonne centrée nulle~; seul critère d'identifiabilité et d'existence \\
-\catalogue{fonctions-positionnement}{CONSTANTES\_POSITIONNEMENT} & constante & --- & \code{data.frame} (\code{constante}, \code{valeur}, \code{origine}) des quatre constantes précédentes, origine «~non tirée de la source~»~; restitué, marqué UTF-8, dans \code{parametres\$constantes} sous \code{brass} et \code{glm\_reference}~; l'origine restituée de la première, le seuil d'arrêt, «~non tirée de la source (forme du critère d'arrêt de glm.control, stats)~», ne nomme que la première condition d'arrêt, non le contrôle du décrément de Newton du pas complet (issues~\#588 et~\#603), décrit à la section~\ref{sec:positionnement-etape} («~Méthode~2~», \emph{Arrêt})~; complément de la chaîne renvoyé à l'issue~\#607 (décision du mainteneur du 19/12/2026) \\
+\catalogue{fonctions-positionnement}{CONSTANTES\_POSITIONNEMENT} & constante & --- & \code{data.frame} (\code{constante}, \code{valeur}, \code{origine}) des quatre constantes précédentes, origine «~non tirée de la source~»~; restitué, marqué UTF-8, dans \code{parametres\$constantes} sous \code{brass} et \code{glm\_reference}~; l'origine restituée de la première, le seuil d'arrêt, énonce, outre «~non tirée de la source~», la règle d'arrêt complète du socle~: (1) critère relatif de déviance (forme du critère d'arrêt de \code{glm.control()}, \code{stats}), (2) décrément de Newton $d^{\top} H d$ du pas complet fini et au plus \code{seuil\_decrement()} ($H = I$ sous l'algorithme de Fisher, $J$ au second passage), (3) confirmation au point rendu, $\lambda^2 = U^{\top} H^{-1} U$ fini et au plus ce seuil ($H = J$ sous \code{brass}, $I$ sous \code{glm\_reference}), arrêt sous (2) puis (3) à l'épuisement des demi-pas, et la règle des demi-pas (section~\ref{sec:positionnement-etape}, «~Méthode~2~», \emph{Arrêt} et \emph{Confirmation au point rendu}~; issue~\#607, décision M1132~; avant elle, l'origine ne nommait que la condition~(1)) \\
 \catalogue{fonctions-positionnement}{LIENS\_POSITIONNEMENT} & constante & --- & adaptateurs de lien du socle (\code{inverse}~: force $\mu$ de $\eta$~; \code{derivee}~: $\mathrm{d}\mu/\mathrm{d}\eta$~; \code{derivee\_seconde}~: $\mathrm{d}^2\mu/\mathrm{d}\eta^2$~; \code{probabilite}~: $q = 1 - e^{-\mu}$ sous une forme exacte propre au lien~; \code{canonique}~: lien canonique de la loi de Poisson, sans second passage, ou non~; issue~\#597)~; élément \code{brass}, non canonique~: $\mu = \max(\eta, 0) + \ln(1 + e^{-|\eta|})$, dérivée $\operatorname{expit}\eta$, calculée $e^{\eta}$ sous $\eta < -709$, dérivée seconde $\operatorname{expit}\eta\, \operatorname{expit}(-\eta)$, probabilité $-\operatorname{expm1}(-\mu)$ calculée sur la force rendue par \code{inverse} (fonction nommée une fois~; égale à $\operatorname{expit}\eta$ en arithmétique exacte, issue~\#593)~; élément \code{glm\_reference} de la méthode~3 (issue~\#589), canonique~: $\mu = e^{\eta}$, dérivées première et seconde $e^{\eta}$, probabilité $1 - e^{-e^{\eta}}$ \\
 \catalogue{fonctions-positionnement}{STATUTS\_ETENDUE\_AGES\_POSITIONNEMENT} & constante & --- & liste de cinq triplets (\code{table}, \code{grandeur}, \code{statut})~: lignes «~descriptif~» des colonnes \code{age\_min\_retenu}, \code{age\_max\_retenu}, \code{ages\_plage}, \code{ages\_sans\_cellule\_retenue} et \code{ages\_extrapoles} de \code{resultat\$etendue\_ages}, communes aux trois méthodes, ajoutées en fin de chacun des trois jeux de statuts (issue~\#592~; section~\ref{sec:positionnement-etape}, «~Étendue des âges retenus~») \\
 \catalogue{fonctions-positionnement}{CLAUSE\_ETENDUE\_QX\_POSITIONNEMENT} & constante & --- & chaîne ajoutée à la fin du statut de \code{table\_positionnee}/\code{qx} sous les trois méthodes~: aux âges hors de l'étendue des âges retenus, sauf aux états \code{taux\_table\_nul} et \code{taux\_table\_egal\_un}, extrapolation de la relation ajustée, statut valable sous la seule hypothèse de forme de la méthode, non vérifiable sur ces âges (issue~\#592) \\
@@ -28885,7 +28993,11 @@ l'issue~\#479, le rapport figé (onze mentions et un titre de
 section) et sept messages de refus ou d'avertissement parlaient encore
 de décès et de mortalité sous une transition du contrat~; depuis, ils
 emploient le vocabulaire des événements de la transition et
-l'intensité de transition, jamais «~force de mortalité~», et sous une
+l'intensité de transition, jamais «~force de mortalité~» (hors les
+citations littérales de la note II1291-12 que garde, depuis
+l'issue~\#610, la mention \code{positionnement\_ecart\_note}, décision
+M1135~; section~\ref{sec:rapport-fige}, «~Mentions selon l'état de
+départ~»), et sous une
 transition de la tête leurs textes sont identiques au bit à ceux
 d'avant l'issue (\emph{constat} des tests,
 \code{tests/unitaires/}\allowbreak\code{test\_vocabulaire\_rapport.R}).
@@ -37078,9 +37190,13 @@ aux mêmes noms dans le même ordre, ces onze entrées,
 sous les deux éléments, de même que sept des huit entrées de la
 méthode~2, \code{positionnement\_brass} nommant la force dans le
 vocabulaire de la transition. Sous \code{tete}, des 99~mentions d'avant
-l'issue~\#479, 97 sont restées identiques au bit, \code{table\_comparaisons}
-ayant été retirée et \code{lecture\_5} modifiée par l'issue~\#524 (détail âge par âge des
-$q_x$ comparés cité en structure seule~; ADR 0023, point~8.1, M885)~;
+l'issue~\#479, 96 sont restées identiques au bit, \code{table\_comparaisons}
+ayant été retirée, \code{lecture\_5} modifiée par l'issue~\#524 (détail âge par âge des
+$q_x$ comparés cité en structure seule~; ADR 0023, point~8.1, M885)
+et \code{positionnement\_ecart\_note} par l'issue~\#610 (écart à la
+note II1291-12, mention citée mot pour mot
+% citation : aucune (renvoi à la citation de la section étape positionnement, qui porte les marqueurs)
+ci-dessous, section \emph{étape positionnement})~;
 s'y ajoutent \code{titre\_homogeneite}, titre de la section \code{etape\_homogeneite},
 égal à celui de \code{SECTIONS\_RAPPORT}, ces onze entrées,
 \code{validite\_usage\_l111\_7}, les vingt-sept mentions de la
@@ -37103,7 +37219,12 @@ qui parlaient du décès ou de la mortalité~: \code{lissage\_conservation},
 leurs mots viennent de \code{vocabulaire\_transition()} («~événements de
 la transition~», «~l'intensité de transition~», «~probabilités de
 transition~»), et la mention d'unité non déterminée n'y reprend pas
-l'exemple du décès compté sur chacun des contrats (décision M772). Le
+l'exemple du décès compté sur chacun des contrats (décision M772)~;
+seule exception, \code{positionnement\_ecart\_note} garde sous le
+contrat ses trois citations littérales de la note II1291-12 qui
+parlent de décès et de mortalité (décision M1135), et y ajoute une
+phrase qui transpose à la transition étudiée la méthode de la note
+(décision M1134~; issue~\#610). Le
 rendu n'est pas recalculé~: \code{ecrire\_rapport()} lit l'état de départ
 de la transition de l'objet par \code{etat\_de\_rapport()}~:
 \code{fiche/transition\_code}, dans le périmètre de l'empreinte du
@@ -38021,7 +38142,9 @@ validité et d'usage~»). La section s'imprime pour toute construction, le
 champ étant toujours présent~: son ajout a changé les octets du rapport
 figé de toute construction, que les références de non-régression ne portent
 pas.
-La section \emph{étape brut} s'ouvre sur la note «~La colonne taux porte une
+La section \emph{étape brut} s'ouvre sur la note
+% citation : MENTIONS_RAPPORT["brut_note"]
+«~La colonne taux porte une
 force de transition pour l'estimateur poisson (D / E\^{}c) et une probabilité
 pour binomial (D / E\^{}i) et kaplan\_meier~; un taux brut se désigne avec son
 estimateur.~» Le tableau \code{etapes/brut/parametres/statuts}, qui précède
@@ -38030,7 +38153,9 @@ la légende «~Les mots «~exact~» et «~asymptotique~» des noms de colonnes
 désignent la formule de l'intervalle, non une couverture garantie~: le
 statut de chaque grandeur et de chaque intervalle est celui du tableau
 ci-dessus (colonnes statut, loi\_supposee et calcul), qui fait foi.~», puis,
-si l'estimateur \code{binomial} est retenu, de «~Intervalles binomiaux
+si l'estimateur \code{binomial} est retenu, de
+% citation : MENTIONS_RAPPORT["brut_binomial"]
+«~Intervalles binomiaux
 (colonnes borne\_inf\_exacte, borne\_sup\_exacte, borne\_inf\_asymptotique et
 borne\_sup\_asymptotique de etapes/brut/resultat/binomial)~: les deux
 formules supposent D~\textasciitilde{}~Bin(E\^{}i, q), ce qui ne vaut que pour
@@ -38045,7 +38170,9 @@ lissage}, quand l'étape est au plan, fait précéder ses tables de mentions
 fixes choisies par la méthode lue dans l'objet
 (\code{etapes/lissage/parametres/methode}~; une méthode sans mentions est
 une erreur de programmation~; spécification de forme de l'issue~\#223,
-§~5)~; sous \code{wh\_quadratique}, trois~: «~Lissage de
+§~5)~; sous \code{wh\_quadratique}, trois~:
+% citation : MENTIONS_RAPPORT["lissage_quadratique"]
+«~Lissage de
 Whittaker-Henderson, critère quadratique
 (etapes/lissage/parametres/methode = wh\_quadratique)~: par segment, g
 minimise M = F + h S, F = somme des w\_x (g\_x - q\^{}\_x)\^{}2, S = somme
@@ -38053,12 +38180,16 @@ des (Delta\^{}z g\_x)\^{}2, sur la plage d'âges déclarée, q\^{} estimateur
 binomial de l'étape brut (Lignes directrices, chap.~3, IV.2.a).
 parametre\_lissage est h, déclaré~; aucun critère de choix de h n'est donné
 par la source. Les cellules de poids nul (état interpolee) sont
-interpolées~; aucune extrapolation hors de la plage.~»~; «~Sous la
+interpolées~; aucune extrapolation hors de la plage.~»~;
+% citation : MENTIONS_RAPPORT["lissage_conservation"]
+«~Sous la
 pondération exposition, somme des E\^{}i g = somme des D exactement, et
 somme des x E\^{}i g = somme des x D pour z >= 2 seulement (la seconde
 identité, énoncée sans condition par les Lignes directrices, p.~32-33, est
 fausse pour z = 1)~; résidus dans etapes/lissage/resultat/segments. Sous la
-pondération uniforme, aucune conservation des décès.~»~; «~parametre\_lissage
+pondération uniforme, aucune conservation des décès.~»~;
+% citation : MENTIONS_RAPPORT["lissage_echelle"]
+«~parametre\_lissage
 est h (pénalité sur q) sous wh\_quadratique et lambda (pénalité sur ln mu)
 sous wh\_poisson~: grandeurs d'échelles différentes, jamais comparables
 d'une méthode à l'autre.~» Aucune mention d'unité sous
@@ -38070,7 +38201,9 @@ sur $\theta = \ln\mu$ (Biessy, §~4.1), l'algorithme de la source complété
 de règles non tirées de la source, $q = 1 - \exp(-\exp(\theta))$, le
 paramètre $\lambda$ déclaré ou choisi comme maximiseur local de la LAML
 sur l'intervalle déclaré (grille, puis Brent, ou la borne à l'état
-\code{lambda\_a\_la\_borne}), les bornes de crédibilité, «~intervalles
+\code{lambda\_a\_la\_borne}), les bornes de crédibilité,
+% citation : MENTIONS_RAPPORT["lissage_poisson"] (fragment)
+«~intervalles
 bayésiens asymptotiques, conditionnels au paramètre de lissage retenu,
 qui ne sont pas des intervalles de confiance (couverture fréquentiste non
 établie)~» (la mention du rapport~; le statut des bornes ajoute
@@ -38078,7 +38211,9 @@ qui ne sont pas des intervalles de confiance (couverture fréquentiste non
 unités, issue~\#329, de nature \code{credibilite} depuis l'issue~\#359,
 section~\ref{sec:lissage-poisson}), l'interpolation des cellules sans exposition et le renvoi aux
 constantes et à l'hypothèse~; la mention
-\code{lissage\_conservation\_poisson}~: «~Somme des E\^{}c mu\^{} = somme
+\code{lissage\_conservation\_poisson}~:
+% citation : MENTIONS_RAPPORT["lissage_conservation_poisson"]
+«~Somme des E\^{}c mu\^{} = somme
 des D (SMR = 1) par l'équation du score, et somme des x E\^{}c mu\^{} =
 somme des x D pour z >= 2, à la convergence de l'algorithme près~;
 résidus dans etapes/lissage/resultat/segments.~»~; et la même mention
@@ -38089,7 +38224,9 @@ trois mentions fixes, choisies par la méthode lue dans l'objet
 \code{smr}, \code{brass} et \code{glm\_reference} est une erreur de
 programmation~; issue~\#167, décision M289,
 Q7~: textes acceptés sans lecture de \code{regulatory}, précédent de la
-décision M258)~; sous \code{smr}~: «~Positionnement par SMR
+décision M258)~; sous \code{smr}~:
+% citation : MENTIONS_RAPPORT["positionnement_methode"]
+«~Positionnement par SMR
 (etapes/positionnement/parametres/methode)~: pour chaque segment, theta =
 O~/ A, où O est le nombre de décès observés et A = somme des E\^{}c\_x
 (-ln(1 - q\textasciitilde{}\_x)) le nombre de décès attendus sous la table de
@@ -38098,17 +38235,63 @@ déclarée (etapes/positionnement/parametres/plage\_ages). La table
 positionnée vaut q\_x = 1 - (1 - q\textasciitilde{}\_x)\^{}theta aux seuls
 âges de cette plage~: elle multiplie par theta la force de mortalité de la
 référence, supposée constante sur chaque année d'âge. Hors de la plage,
-rien n'est produit.~»~; «~La méthode suppose que la mortalité du segment
+rien n'est produit.~»~;
+% citation : MENTIONS_RAPPORT["positionnement_forme"]
+«~La méthode suppose que la mortalité du segment
 a, sur la plage, la forme de la table de référence à un facteur près. Les
 intervalles de theta et de la table positionnée ne couvrent que
 l'incertitude sur ce facteur, non l'écart de forme, que mesure l'étape
-validation. Aucun verdict ni seuil.~»~; «~Écart à la note de méthode
+validation. Aucun verdict ni seuil.~»~;
+% citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
+«~Écart à la note de méthode
 (etapes/positionnement/parametres/reference\_methode, référence de
-place)~: la note multiplie les probabilités de décès (q\_x = SMR
-q\textasciitilde{}\_x) et prend pour attendus la somme des E
-q\textasciitilde{}~; l'outil multiplie la force de mortalité et prend les
-attendus sur l'exposition centrale, comme l'étape validation. Les deux
-tables diffèrent d'autant plus que q\textasciitilde{}\_x est grand.~»~;
+place, écrite pour construire «~la table de mortalité propre d'un
+organisme~», §~1, p.~1/13)~: en son §~3.1 (p.~3/13), la note applique le
+SMR
+% citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
+«~aux probabilités conditionnelles de décès de la référence~» (q\_x
+= SMR q\textasciitilde{}\_x dans la notation de l'outil~; la note écrit
+q\textasciitilde{} pour la table positionnée et q\^{}réf pour la
+référence) et prend pour attendus la somme des E q\textasciitilde{}, E
+étant son
+% citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
+«~exposition au risque~», temps d'observation (§~2.3,
+p.~3/13), que l'outil lit comme l'exposition centrale E\^{}c~; l'outil
+% Ligne précédente hors marqueur (fragment) : le contrôle 7 ne la voit pas ;
+% le marqueur complémentaire de M1138 (mention historique, plus bas) ne
+% protège que la valeur du moteur (CONVENTIONS.md, § 3.5).
+multiplie la force de mortalité de la référence et prend pour attendus
+la somme des E\^{}c (-ln(1 - q\textasciitilde{})), comme l'étape
+validation. Sur les
+mêmes cellules, le SMR du §~3.1 est donc supérieur à theta dès que O >
+0, car q\textasciitilde{} < -ln(1 - q\textasciitilde{}). Le §~1
+(p.~1/13) applique le coefficient
+% citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
+«~aux forces de mortalité de la
+référence~», sans donner la formule du SMR~: l'écart sur la grandeur
+multipliée est un écart au §~3.1 seul, et le §~1 ne tranche pas celui
+des attendus. À coefficient égal c, 1 - (1 - q\textasciitilde{}\_x)\^{}c
+et c q\textasciitilde{}\_x diffèrent d'autant plus que
+q\textasciitilde{}\_x est grand.~» (texte introduit par l'issue~\#610,
+relu par \code{regulatory} sur le rendu des folios~1/13 à~3/13 de la
+note, qui remplace une version qui prêtait à la note entière, sans la
+citer, la multiplication des probabilités de décès, sans distinguer le
+§~1 du §~3.1 (mention historique)~; amendé par la décision M1136 du
+20/12/2026, sur avis d'\code{actuary-}\allowbreak\code{approfondi} et
+de \code{regulatory}~: le texte de l'issue écrivait «~soit l'exposition
+centrale E\^{}c~», ce qui présentait comme un fait de la note
+l'identification de son exposition à l'exposition centrale (mention
+historique)~; la mention écrit
+% citation : MENTIONS_RAPPORT["positionnement_ecart_note"] (fragment)
+«~que l'outil lit comme l'exposition centrale E\^{}c~», la note ne
+tranchant pas entre l'exposition centrale et l'exposition initiale~;
+paragraphe «~Écart à la note II1291-12~»,
+section~\ref{sec:positionnement-etape}~; sous
+une transition du contrat, la force y est nommée «~l'intensité de
+transition~», les trois citations de la note qui parlent de décès et de
+mortalité restent littérales, décision M1135, et la mention se
+termine par «~L'outil transpose à la transition étudiée la méthode de la
+note.~», décision M1134, précédent de la décision M772)~;
 sous \code{brass} (issue~\#588~; avis de forme~(0''), point~G5), la
 section porte le titre «~Étape positionnement~: positionnement par le
 modèle relationnel de Brass sur une table de référence et table
@@ -38120,15 +38303,18 @@ q_x$ sur la plage déclarée, force $\ln(1 + e^{\alpha + \beta
 \operatorname{logit}\tilde q_x})$ constante sur chaque année d'âge),
 l'estimation par maximum de vraisemblance de Poisson sur l'exposition
 centrale des cellules retenues, par l'algorithme de Fisher à demi-pas
-parti de la référence elle-même, «~puis, s'il échoue, par un second
+parti de la référence elle-même,
+% citation : MENTIONS_RAPPORT["positionnement_brass"] (fragment)
+«~puis, s'il échoue, par un second
 passage depuis le même départ, l'algorithme de Newton-Raphson sur
 l'information observée (passage retenu~:
 etapes/positionnement/resultat/ajustement, colonne algorithme)~»
 (fragment ajouté par l'issue~\#602~; la colonne \code{algorithme} vaut
 \code{fisher} ou \code{newton\_observee}, section~\ref{sec:positionnement-etape}~;
 la confirmation de convergence au point rendu, issue~\#600, n'y est pas
-nommée, pas plus que dans le texte du solveur des statuts restitués,
-décision M1115), les chemins des constantes et des
+nommée~; elle l'est, avec la règle d'arrêt complète, dans le texte du
+solveur des statuts restitués et dans l'origine du seuil d'arrêt, que
+le rapport reproduit aussi, issue~\#607), les chemins des constantes et des
 itérations, des bornes images des intervalles de Wald ponctuels, sans
 borne exacte, et que rien n'est produit hors de la plage~;
 \code{positionnement\_brass\_forme},
@@ -39682,7 +39868,8 @@ les deux locales. \code{tests/unitaires/}\allowbreak\code{test\_vocabulaire\_rap
 (issue~\#479) vérifie les deux éléments de
 \code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE}~: élément \code{tete} identique
 au bit aux 99~mentions d'avant l'issue (MD5 calculé sur la version
-\code{0bfd986}), hors \code{lecture\_5}, modifiée par l'issue~\#524 et
+\code{0bfd986}), hors \code{lecture\_5}, modifiée par l'issue~\#524, et
+\code{positionnement\_ecart\_note}, modifiée par l'issue~\#610, chacune
 épinglée à part par son propre MD5, titre égal à celui de \code{SECTIONS\_RAPPORT}, et
 les onze entrées de la table unique en plus, hors de ce témoin, comptées
 à part et identiques sous les deux éléments~;
@@ -39691,7 +39878,9 @@ l'élément \code{tete} substitué selon la spécification, les autres
 identiques~; puis, sur six objets construits sous une transition du
 contrat et leurs pendants sous la tête, qu'aucun rapport sous le contrat
 ne contient «~décès~» ni «~mortalit~» hors la citation des Lignes
-directrices mortalité (issue~\#483), et que chaque rapport porte les
+directrices mortalité (issue~\#483) et les trois citations littérales
+de la note II1291-12 de \code{positionnement\_ecart\_note} (issue~\#610,
+décision M1135), retirées avant la recherche, et que chaque rapport porte les
 mentions et le titre de son élément et aucune de l'autre~; le
 contrôle~7 (\code{etat\_de\_rapport()}~: chaque code de
 \code{TRANSITIONS}, et le refus \code{rapport\_objet\_invalide} d'un
@@ -39956,7 +40145,7 @@ vérifiées, sont à leur tour comparés à l'élément de
 \catalogue{fonctions-rapport}{lire\_fiche()} & exportée & octets & fiche relue, dont le rejeu est \code{construire\_table(donnees, f\$roles, f\$plan, f\$provenance, tables\_reference)}, outillé par \code{rejouer\_fiche()}~; ne contrôle pas \code{version\_fiche} \\
 \catalogue{fonctions-rapport}{SECTIONS\_RAPPORT} & constante & --- & les sections du rapport figé, dans l'ordre~: identifiant, titre, nature, étape, racines, renvois (tableau~\ref{tab:sections-rapport}) \\
 \catalogue{fonctions-rapport}{CHEMINS\_STRUCTURE\_SEULE} & constante & --- & tables dont le volume croît avec la base, et détail âge par âge des $q_x$ de l'étape \code{comparaison} (issue~\#524), citées par chemin, type et dimension, sans leurs valeurs \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 172~entrées par élément (99 des 100 de l'issue~\#479, \code{table\_comparaisons} ayant été retirée par l'issue~\#524, ADR 0023, point~8.2~; onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-sept de l'étape \code{comparaison}, issue~\#524, dont \code{comparaison\_}\allowbreak\code{ligne\_sexe} et \code{comparaison\_}\allowbreak\code{ligne\_decalages} du constat~F1 de la revue finale de B58~; puis vingt de la branche de l'étape \code{marge}, dix de l'issue~\#529, quatre de l'issue~\#485 et six de l'issue~\#530~; puis une de l'issue~\#541, \code{zone\_fermee\_}\allowbreak\code{best\_estimate}~; puis huit de la méthode~2 du positionnement, issue~\#588, et cinq de la méthode~3, issue~\#589~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, quinze entrées diffèrent, quatorze au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite}, et la mention de forme de la méthode~3, qui omet l'exemple des tables de mortalité (issue~\#597, point~7)~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 172~entrées par élément (99 des 100 de l'issue~\#479, \code{table\_comparaisons} ayant été retirée par l'issue~\#524, ADR 0023, point~8.2~; onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-sept de l'étape \code{comparaison}, issue~\#524, dont \code{comparaison\_}\allowbreak\code{ligne\_sexe} et \code{comparaison\_}\allowbreak\code{ligne\_decalages} du constat~F1 de la revue finale de B58~; puis vingt de la branche de l'étape \code{marge}, dix de l'issue~\#529, quatre de l'issue~\#485 et six de l'issue~\#530~; puis une de l'issue~\#541, \code{zone\_fermee\_}\allowbreak\code{best\_estimate}~; puis huit de la méthode~2 du positionnement, issue~\#588, et cinq de la méthode~3, issue~\#589~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, quinze entrées diffèrent, quatorze au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite} et \code{positionnement\_}\allowbreak\code{ecart\_note}, qui garde ses trois citations littérales de la note II1291-12 qui parlent de décès et de mortalité et ajoute une phrase de transposition de la méthode de la note (issue~\#610, décisions M1134 et M1135), et la mention de forme de la méthode~3, qui omet l'exemple des tables de mortalité (issue~\#597, point~7)~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
 \catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 172~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{STYLE\_RAPPORT} & constante & --- & feuille de style en ligne de l'en-tête du document \\
 \catalogue{fonctions-rapport}{echapper\_html()} & interne & textes & \code{\&}, puis \code{<}, \code{>}, \code{"} remplacés par leurs entités~; marque UTF-8 conservée \\

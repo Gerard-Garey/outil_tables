@@ -386,7 +386,11 @@ REFERENCE_METHODE_POSITIONNEMENT_GLM_REFERENCE <- texte_moteur(paste(
 # Constantes du solveur des méthodes 2 et 3 (#588 ; avis de forme (0'') de
 # B65, G4, P5 ; choix de l'outil, non tirés de la source) : seuil relatif
 # d'arrêt |dev - dev_prec| / (|dev| + 0,1) < EPSILON_DEVIANCE_POSITIONNEMENT
-# (forme du critère de glm.control de stats) ; plafond d'itérations par
+# (forme du critère de glm.control de stats), condition (1) de la règle d'arrêt
+# du socle, qui exige en outre (2) un décrément de Newton d' H d du pas complet
+# fini et au plus seuil_decrement(), et (3) la même mesure lambda^2 = U' H^-1 U
+# au point rendu (#607, M1124 ; décrit en entier dans origine, ci-dessous, et
+# dans la variable solveur des statuts) ; plafond d'itérations par
 # passage du socle (algorithme de Fisher, puis second passage de
 # Newton-Raphson s'il a lieu, chacun compté depuis 0) ; plafond de
 # divisions du pas par deux par itération (comme le lissage wh_poisson) ;
@@ -403,7 +407,17 @@ CONSTANTES_POSITIONNEMENT <- data.frame(
                 "TOLERANCE_RANG_POSITIONNEMENT"),
   valeur = c(EPSILON_DEVIANCE_POSITIONNEMENT, ITERATIONS_MAX_POSITIONNEMENT, DEMI_PAS_MAX_POSITIONNEMENT,
              TOLERANCE_RANG_POSITIONNEMENT),
-  origine = c("non tirée de la source (forme du critère d'arrêt de glm.control, stats)",
+  origine = c(paste("non tirée de la source ; seuil de la règle d'arrêt du socle (brass, glm_reference), qui exige à la",
+                    "fois : (1) |dev_(k+1) - dev_k| / (|dev_(k+1)| + 0,1) < EPSILON_DEVIANCE_POSITIONNEMENT (forme du",
+                    "critère d'arrêt de glm.control, stats) ; (2) décrément de Newton d' H d, d pas complet depuis",
+                    "l'itéré k, fini et au plus seuil_decrement() = EPSILON_DEVIANCE_POSITIONNEMENT (|dev_k| + 0,1) +",
+                    ".Machine$double.eps somme D (H matrice qui a donné le pas : information de Fisher I sous",
+                    "l'algorithme de Fisher, information observée J au second passage, où seul un pas de",
+                    "Newton-Raphson peut arrêter) ; (3) convergence confirmée au point rendu beta^ : lambda^2 = U' H^-1",
+                    "U (U score) fini et au plus seuil_decrement() de dev(beta^), H = J sous brass, H = I (égale à J)",
+                    "sous glm_reference ; à l'épuisement des demi-pas, arrêt au dernier itéré sous (2) puis (3)",
+                    "(convergence numérique) ; un pas dont la déviance n'est pas finie ou dont la hausse relative est",
+                    "au moins EPSILON_DEVIANCE_POSITIONNEMENT est divisé par deux"),
               "non tirée de la source", "non tirée de la source (comme DEMI_PAS_MAX_LISSAGE)",
               "non tirée de la source (tolérance par défaut de qr(), base)"),
   stringsAsFactors = FALSE)
@@ -536,7 +550,17 @@ STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   solveur <- paste("algorithme de Fisher (scores) à demi-pas, puis, s'il échoue, second passage depuis le même",
                    "départ par l'algorithme de Newton-Raphson sur l'information observée (repli sur le pas de Fisher",
                    "là où le pas de Newton-Raphson n'est pas défini : information observée non finie ou non définie",
-                   "positive, ou pas non fini ; colonne algorithme de ajustement), arrêt et plafonds dans",
+                   "positive, ou pas non fini ; colonne algorithme de ajustement) ; arrêt après une itération si (1)",
+                   "|dev_(k+1) - dev_k| / (|dev_(k+1)| + 0,1) < EPSILON_DEVIANCE_POSITIONNEMENT (forme du critère",
+                   "d'arrêt de glm.control) et (2) le décrément de Newton d' H d du pas complet d depuis l'itéré",
+                   "précédent est fini et au plus seuil_decrement() (H = I, information de Fisher, sous l'algorithme",
+                   "de Fisher ; H = J, information observée, au second passage, où seul un pas de Newton-Raphson peut",
+                   "arrêter) ; à l'épuisement des demi-pas, arrêt au dernier itéré si (2) est rempli (convergence",
+                   "numérique) ; toute convergence n'est retenue que si elle est confirmée au point rendu :",
+                   "lambda^2 = U' J^-1 U (U score, J information observée en ce point) fini et au plus",
+                   "seuil_decrement(), prédiction locale du second ordre de la baisse de déviance restante, non une",
+                   "borne ; sinon l'algorithme poursuit sous les mêmes plafonds (arrêt candidat) ou le passage échoue,",
+                   "motif demi_pas (convergence numérique) ; seuils et plafonds dans",
                    "etapes/positionnement/parametres/constantes, approximation numérique")
   asym <- paste("asymptotique (attendus -> infini) : inverse de l'information de Fisher attendue X'WX, W = E^c",
                 "(dmu/deta)^2 / mu, évaluée en l'estimation (lien non canonique : information attendue, non",
@@ -627,8 +651,17 @@ STATUTS_POSITIONNEMENT_GLM_REFERENCE_PAR_ETAT_DE <- jeux_par_etat_de(function(et
   modele <- paste("modèle D_c ~ Poisson(E^c_c mu_c) indépendants sur les cellules retenues C+_s du segment, ln mu_c =",
                   "beta0_s + beta1_s z_c + beta2_s x_c, z_c = ln mu~_c, x_c âge de la cellule (lien log, décalage ln",
                   "E^c)")
-  solveur <- paste("algorithme de Fisher (scores) à demi-pas, arrêt et plafonds dans",
-                   "etapes/positionnement/parametres/constantes, approximation numérique")
+  solveur <- paste("algorithme de Fisher (scores) à demi-pas ; arrêt après une itération si (1)",
+                   "|dev_(k+1) - dev_k| / (|dev_(k+1)| + 0,1) < EPSILON_DEVIANCE_POSITIONNEMENT (forme du critère",
+                   "d'arrêt de glm.control) et (2) le décrément de Newton d' I d du pas complet d depuis l'itéré",
+                   "précédent (I information de Fisher, égale à l'information observée J sous le lien log, canonique)",
+                   "est fini et au plus seuil_decrement() ; à l'épuisement des demi-pas, arrêt au dernier itéré si (2)",
+                   "est rempli (convergence numérique) ; toute convergence n'est retenue que si elle est confirmée au",
+                   "point rendu : lambda^2 = U' I^-1 U (U score, I en ce point) fini et au plus seuil_decrement(),",
+                   "prédiction locale du second ordre de la baisse de déviance restante, non une borne ; sinon",
+                   "l'algorithme poursuit sous les mêmes plafonds (arrêt candidat) ou échoue, motif demi_pas",
+                   "(convergence numérique) ; seuils et plafonds dans etapes/positionnement/parametres/constantes,",
+                   "approximation numérique")
   asym <- paste("asymptotique (attendus -> infini) : inverse de l'information de Fisher X'WX, W = E^c mu (lien",
                 "canonique : information attendue et observée égales), évaluée en l'estimation, calculée sur les",
                 "colonnes z et x centrées et réduites sur C+_s puis ramenée à la paramétrisation (1, z, x) par le",
