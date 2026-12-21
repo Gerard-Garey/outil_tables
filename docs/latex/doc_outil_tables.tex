@@ -1807,9 +1807,12 @@ script~; les blocs de lecture sont ceux de \code{BLOCS\_LECTURE\_FICHE}
 fragment final serait lu comme une fonction et le nom entier échapperait au
 contrôle d'existence (issue~\#84). Elle contrôle aussi les citations des
 textes du moteur \code{CONVENTIONS\_TEXTE} et \code{MENTIONS\_RAPPORT}
-(\code{R/rapport.R}~; issue~\#130)~: une citation est désignée par un
-marqueur, ligne de commentaire LaTeX qui nomme la constante et le libellé,
-et le texte entre «~» qui le suit, normalisé par une règle fermée
+(\code{R/rapport.R}~; issue~\#130), et ceux de chaque élément de
+\code{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} (issue~\#422)~: une citation est
+désignée par un marqueur, ligne de commentaire LaTeX qui nomme la constante
+(pour ce jeu, suivie de l'élément, valeur de \code{ETATS\_DE\_MENTION},
+dont \code{selon\_etat\_de()} tire les valeurs, sans évaluation du texte
+du marqueur) et le libellé, et le texte entre «~» qui le suit, normalisé par une règle fermée
 (\code{docs/latex/CONVENTIONS.md}, section~3.5), est égal à la valeur du
 package, ou, sous la forme \code{(fragment)} du marqueur, inclus dans elle
 (issue~\#609)~; toute expression «~mot pour mot~» du document
@@ -37213,7 +37216,8 @@ comparaison, les vingt entrées de la branche de l'étape \code{marge},
 et~3 du positionnement~;
 \code{MENTIONS\_RAPPORT}
 est cet élément \code{tete}, que lisent le présent document et les tests,
-et qu'aucun rendu ne lit. Sous \code{contrat}, quinze entrées diffèrent,
+et qu'aucun rendu ne lit~; l'élément \code{contrat} est cité par un
+marqueur qui le nomme (contrôle~7 de la concordance, issue~\#422). Sous \code{contrat}, quinze entrées diffèrent,
 qui parlaient du décès ou de la mortalité~: \code{lissage\_conservation},
 \code{positionnement\_methode}, \code{positionnement\_forme},
 \code{positionnement\_ecart\_note}, \code{positionnement\_brass}
@@ -38298,7 +38302,9 @@ section~\ref{sec:positionnement-etape}~; sous
 une transition du contrat, la force y est nommée «~l'intensité de
 transition~», les trois citations de la note qui parlent de décès et de
 mortalité restent littérales, décision M1135, et la mention se
-termine par «~L'outil transpose à la transition étudiée la méthode de la
+termine par
+% citation : MENTIONS_RAPPORT_PAR_ETAT_DE$contrat["positionnement_ecart_note"] (fragment)
+«~L'outil transpose à la transition étudiée la méthode de la
 note.~», décision M1134, précédent de la décision M772)~;
 sous \code{brass} (issue~\#588~; avis de forme~(0''), point~G5), la
 section porte le titre «~Étape positionnement~: positionnement par le
