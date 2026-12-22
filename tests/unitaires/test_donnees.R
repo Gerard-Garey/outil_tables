@@ -542,8 +542,9 @@ local({
     x <- attrape(table_reference(tr(fac(c(1L, 2L), "H")), "t", "importee", "source de test"))
     inherits(x, "refus_tablexp") && identical(x$motif, "table_colonne_mal_typee") && identical(x$module, "donnees") &&
       identical(conditionMessage(x),
-                paste0("Table \u00ab t \u00bb : colonne(s) mal typ\u00e9e(s) ou avec valeur manquante \u00ab sexe \u00bb ",
-                       "(age : entier >= 0 ; annee : entier ; generation : entier ; ",
+                paste0("Table \u00ab t \u00bb : colonne(s) mal typ\u00e9e(s), munie(s) d'une dimension ou avec valeur ",
+                       "manquante \u00ab sexe \u00bb (chaque colonne est un vecteur sans dimension ; age : entier >= 0 ; ",
+                       "annee : entier ; generation : entier ; ",
                        "sexe : cha\u00eene ou facteur bien form\u00e9 ; qx : double ; lx : nombre)."))
   })
 })
@@ -3507,6 +3508,44 @@ local({
   })
   verifier("#281 table_reference : témoin, noms uniques dans tout ordre, même objet admis",
            inherits(refus_de(df(b)), "table_reference") && identical(refus_de(df(b)), refus_de(df(rev(b)))))
+})
+
+# qx sans dimension (#398 ; spécification d'actuary, § 3.2). Avant #398 : une
+# matrice (la première colonne seule était gardée), un tableau à une dimension
+# et le résultat de tapply() étaient admis. Un vecteur nommé ou muni d'un
+# attribut reste admis, lu comme le vecteur nu. Messages et details écrits à la
+# main.
+local({
+  v <- c(0.01, 0.011, 0.012, 0.006, 0.0066, 0.0072)
+  appel <- function(q) {
+    x <- data.frame(age = c(60:62, 60:62), sexe = rep(c("H", "F"), each = 3L))
+    x$qx <- q
+    tryCatch(table_reference(x, "T", "importee", "s"), refus_tablexp = function(e) e, error = function(e) e)
+  }
+  MSG <- paste0(
+    "Table « T » : colonne(s) mal typée(s), munie(s) d'une dimension ou avec valeur manquante « qx » (chaque colonne ",
+    "est un vecteur sans dimension ; age : entier >= 0 ; annee : entier ; generation : entier ; sexe : chaîne ou ",
+    "facteur bien formé ; qx : double ; lx : nombre).")
+  refuses <- list("matrice n x 2" = matrix(c(v, v / 2), 6L, 2L), "matrice n x 1" = matrix(v, 6L, 1L),
+                  "tableau à une dimension" = array(v, 6L), "résultat de tapply()" = tapply(v, 1:6, sum),
+                  "vecteur de type integer (refusé avant #398 aussi)" = rep(0L, 6L))
+  for (n in names(refuses))
+    verifier(sprintf("#398 table_reference : qx en %s, refus table_colonne_mal_typee, texte exact et details", n), {
+      r <- appel(refuses[[n]])
+      if (!inherits(r, "refus_tablexp")) {
+        if (inherits(r, "error")) paste("erreur R :", conditionMessage(r)) else "aucun refus levé"
+      }
+      else if (!identical(r$module, "donnees") || !identical(r$motif, "table_colonne_mal_typee"))
+        sprintf("%s / %s", r$module, r$motif)
+      else if (!identical(conditionMessage(r), MSG)) paste("message :", conditionMessage(r))
+      else if (!identical(r$details, list(colonne = "qx"))) paste("details :", paste(deparse(r$details), collapse = " "))
+      else TRUE
+    })
+  admis <- list("vecteur nommé" = stats::setNames(v, letters[1:6]), "vecteur muni d'un attribut label" = structure(v, label = "z"))
+  nu <- appel(v)
+  for (n in names(admis))
+    verifier(sprintf("#398 table_reference : qx en %s, admis, objet identical() à celui du vecteur nu", n),
+             inherits(nu, "table_reference") && identical(appel(admis[[n]]), nu))
 })
 
 # Un nom d'état vide était refusé au second contrôle de la transition (non prise

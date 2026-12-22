@@ -3424,6 +3424,8 @@ lignes_citees_table <- function(k, sexes, axe, valeurs, ages) {
 #                  table_colonne_mal_typee, sauf refus antérieur) ;
 #                  et dont chaque nom de colonne est unique (#281), sinon
 #                  table_colonne_double, avant table_colonne_manquante ;
+#                  chaque colonne sans dimension (#398), sinon
+#                  table_colonne_mal_typee ;
 #   nom, source  : chaînes non vides, d'encodage autre que « bytes » (#158 ;
 #                  source : arrêté, URL, fichier de provenance) ;
 #   statut       : synthetique, embarquee ou importee ;
@@ -3727,7 +3729,9 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
   mal_typees <- c(
     age = !type_conforme(x$age, "entier_positif") || anyNA(x$age),
     sexe = !type_conforme(x$sexe, "categorie") || anyNA(x$sexe),
-    qx = a_qx && !(is.double(x$qx) && !is.object(x$qx)),
+    # qx : double sans classe ni dimension (#398), comme les autres colonnes
+    # (type_conforme()) : d'une matrice, seule la première colonne serait gardée.
+    qx = a_qx && !(type_conforme(x$qx, "numerique") && is.double(x$qx)),
     lx = a_lx && !type_conforme(x$lx, "numerique"),
     annee = "annee" %in% names(x) && (!type_conforme(x$annee, "entier") || anyNA(x$annee)),
     # generation : entier sans NA (ADR 0019, point 1.1), donc dans la plage
@@ -3739,7 +3743,9 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
                                                       any(abs(x$generation) > .Machine$integer.max))))
   if (any(mal_typees))
     refuser("donnees", "table_colonne_mal_typee",
-            formuler("Table « %s » : colonne(s) mal typée(s) ou avec valeur manquante %s (age : entier >= 0 ; annee : entier ; generation : entier ; sexe : chaîne ou facteur bien formé ; qx : double ; lx : nombre).",
+            formuler(paste("Table « %s » : colonne(s) mal typée(s), munie(s) d'une dimension ou avec valeur manquante %s",
+                           "(chaque colonne est un vecteur sans dimension ; age : entier >= 0 ; annee : entier ; generation : entier ;",
+                           "sexe : chaîne ou facteur bien formé ; qx : double ; lx : nombre)."),
                      nom_cite, liste_guillemets(names(mal_typees)[mal_typees])),
             list(colonne = names(mal_typees)[mal_typees]))
   sexe <- as.character(x$sexe)
