@@ -16,6 +16,11 @@
 #  Aucun constat Monte-Carlo (spécification, § 4). Graines dans la sous-plage
 #  22 001 265 - 22 001 299 (spécification, § 2, (iii)), une valeur par
 #  contexte.
+#
+#  Modes multi-contrats (#190, étape (1) de B70 ; spécification
+#  d'actuary-approfondi de #190, § 6 ; M1162) : critères M1 à M4, en fin de
+#  fichier ; mêmes natures d'attendus. Identifiant déclaré : id_contrat seul.
+#  Graines dans la plage 22 500 100 - 22 500 999 (M1163).
 # -----------------------------------------------------------------------------
 
 D <- as.Date
@@ -24,6 +29,9 @@ GRAINE_JEU <- 22001265L
 GRAINES_DEFAUTS <- c(detection = 22001266L, identite = 22001267L, refus = 22001268L, main = 22001269L,
                      perdu_plusieurs = 22001270L, perdu_premier = 22001271L, perdu_milieu = 22001272L,
                      perdu_dernier = 22001281L)
+GRAINES_JEU_MULTI <- c(uniforme_multi = 22500100L, age_exact_multi = 22500101L)
+GRAINES_DEFAUTS_MULTI <- c(detection = 22500110L, perdu_t1 = 22500117L, perdu_t2 = 22500112L, perdu_t3 = 22500111L,
+                           perdu_t4 = 22500116L)
 
 PER <- list(debut = D("2015-01-01"), fin = D("2017-12-31"))
 G4 <- D(c("2014-12-31", "2015-12-31", "2016-12-31", "2017-12-31"))
@@ -92,11 +100,13 @@ verifier("B1 (identité exacte) : deux appels avec défauts identical() ; attrib
 # lignes_exclues[[motif]] = porteuses, nombre_lignes_exclues = porteuses et
 # lignes de propagation, unites_exclues_par_propagation =
 # decomptes$unites_propagation ; evaluer_motifs_stocks() : seul motif déclaré.
-DETECTION <- local({
+# `pf`, `graine_jeu`, `graine_defauts` : jeu altéré (mode simple ; modes
+# multi-contrats en M3).
+detecter <- function(pf, graine_jeu, graine_defauts) {
   e <- character(0); n <- 0L
   p <- tablexp:::valeurs_parametres_donnees(VD, PER, 0, G4)
   for (t in TYPES[1:4]) {
-    a <- simuler(LOI, PF, PER, GRAINE_JEU, defauts = dft(list(dc(t, nombre = 2L))), forme = FS)
+    a <- simuler(LOI, pf, PER, graine_jeu, defauts = dft(list(dc(t, nombre = 2L)), graine_defauts), forme = FS)
     ad <- attr(a, "defauts"); l <- ad$lignes
     porteuses <- sort(unique(l$ligne[!is.na(l$motif_attendu)]))
     prop <- sort(l$ligne[l$role == "propagation"])
@@ -118,7 +128,8 @@ DETECTION <- local({
     if (!all(ok)) e <- c(e, sprintf("%s : %s", t, paste(names(ok)[!ok], collapse = ", ")))
   }
   list(ecarts = e, cas = n)
-})
+}
+DETECTION <- detecter(PF, GRAINE_JEU, GRAINES_DEFAUTS[["detection"]])
 verifier(sprintf("B2 (valeur écrite à la main) : chaque type à motif, nombre = 2 (%d cas) : ligne_invalide nommant ce seul motif aux lignes porteuses ; sous exclusion (premier_inventaire, milieu), lignes_exclues = porteuses, nombre_lignes_exclues = porteuses et propagation, unites_exclues_par_propagation ; evaluer_motifs_stocks() : seul motif déclaré", DETECTION$cas), {
   if (length(DETECTION$ecarts)) paste(DETECTION$ecarts, collapse = " | ") else DETECTION$cas == 4L
 })
@@ -208,7 +219,7 @@ J6 <- data.frame(id_contrat = 1:6, id_tete = 1:6, sexe = "H", date_naissance = D
                  date_entree = D(c("2010-01-01", "2010-01-01", "2010-01-01", "2015-12-31", "2016-01-01", "2015-03-03")),
                  date_sortie = D(c("2014-12-31", "2017-12-31", "2015-12-31", NA, "2016-06-01", NA)),
                  cause_sortie = c("deces", "rachat", "deces", "en_cours", "deces", "en_cours"), stringsAsFactors = FALSE)
-ST6 <- tablexp:::projeter_stocks(J6, G4)$lignes
+ST6 <- tablexp:::projeter_stocks(J6, G4, FALSE)$lignes
 FS6 <- list(nom = "stocks_successifs", inventaires = G4 + 0)
 inj6 <- function(declarations) {
   d <- dft(declarations, GRAINES_DEFAUTS[["main"]])
@@ -249,7 +260,7 @@ verifier("B4 (valeur écrite à la main) : inventaire_hors_grille (taux = 1) : p
 verifier("B4 (valeur écrite à la main) : date d'inventaire hors grille : min{d > t_f : d hors de la grille}, grille de dates consécutives (t_1 et t_1 + 1 dans la grille : t_1 + 2)", {
   g <- D(c("2014-12-31", "2015-01-01", "2017-12-31"))
   j <- J6[J6$id_contrat == 2L, ]
-  st <- tablexp:::projeter_stocks(j, g)$lignes
+  st <- tablexp:::projeter_stocks(j, g, FALSE)$lignes
   f <- list(nom = "stocks_successifs", inventaires = g + 0)
   d <- dft(list(dc("inventaire_hors_grille", nombre = 1L)), GRAINES_DEFAUTS[["main"]])
   ctl <- tablexp:::controler_defauts(d, NULL, tablexp:::conditions_vides("uniforme", PF, PER, f),
@@ -304,13 +315,14 @@ verifier("B4 (valeur écrite à la main) : attribut defauts des stocks : sept ch
 
 # --- B5 : refus avant tout tirage --------------------------------------------------------
 
-verifier("B5 (refus écrits à la main) : presence_interrompue sous une grille de deux dates, cible disjointe, cible sous inventaire_perdu, cible absente d'un type d'unité, type d'une autre forme -> defauts_invalides ; mode multi-contrats -> forme_invalide, message identique à l'octet avec ou sans defauts ; avant tout tirage (aucun appel de sous_graine())", {
+verifier("B5 (refus écrits à la main) : presence_interrompue sous une grille de deux dates, cible disjointe, cible sous inventaire_perdu, cible absente d'un type d'unité, type d'une autre forme -> defauts_invalides ; unite_observation sous un mode multi-contrats (champ des agrégats, #190) -> forme_invalide, message identique à l'octet avec ou sans defauts ; avant tout tirage (aucun appel de sous_graine())", {
   ns <- asNamespace("tablexp"); cpt <- new.env(); cpt$n <- 0L
   suppressMessages(trace("sous_graine", tracer = bquote(assign("n", get("n", envir = .(cpt)) + 1L, envir = .(cpt))),
                          where = ns, print = FALSE))
   pfm <- c(PF, list(loi_contrats = c(0.5, 0.5))); pfm$mode <- "uniforme_multi"
   s <- function(d = NULL, f = FS, pf = PF) simuler(LOI, pf, PER, GRAINE_JEU, defauts = d, forme = f)
   dr <- function(...) dft(list(list(...)), GRAINES_DEFAUTS[["refus"]])
+  fsu <- c(FS, list(unite_observation = "contrat"))
   cas <- tryCatch(list(
     grille2 = rf(s(dr(type = "presence_interrompue", cible = "deces", nombre = 1L), list(nom = "stocks_successifs",
                                                                                         inventaires = G2))),
@@ -320,8 +332,8 @@ verifier("B5 (refus écrits à la main) : presence_interrompue sous une grille d
     lignes = rf(s(dr(type = "sexe_manquant", cible = "deces", nombre = 1L))),
     agregats = rf(s(dr(type = "cellule_dupliquee", nombre = 1L))),
     stocks_en_lignes = rf(s(dr(type = "inventaire_perdu", nombre = 1L), NULL)),
-    multi = rf(s(NULL, FS, pfm)),
-    multi_defauts = rf(s(dr(type = "inventaire_perdu", nombre = 1L), FS, pfm))),
+    multi = rf(s(NULL, fsu, pfm)),
+    multi_defauts = rf(s(dr(type = "inventaire_perdu", nombre = 1L), fsu, pfm))),
     finally = suppressMessages(untrace("sous_graine", where = ns)))
   attendu <- c(grille2 = "defauts_invalides", disjointe = "defauts_invalides", cible_perdu = "defauts_invalides",
                sans_cible = "defauts_invalides", lignes = "defauts_invalides", agregats = "defauts_invalides",
@@ -345,7 +357,7 @@ verifier("B5 (refus écrits à la main) : presence_interrompue sous une grille d
            !grepl("type « inventaire_perdu » inconnu ; types admis : « contrat_duplique »", msg("stocks_en_lignes"),
                   fixed = TRUE) ||
            !identical(msg("multi"), msg("multi_defauts")) ||
-           !grepl("(tête ou contrat) serait ambiguë ; la fusion par tête des contrats inventoriés", msg("multi"), fixed = TRUE))
+           !grepl("unite_observation", msg("multi"), fixed = TRUE))
     "message différent de l'attendu"
   else TRUE
 })
@@ -412,4 +424,102 @@ verifier("B7 : conditions_vides() des stocks : grille de deux dates, condition g
   identical(v2, c(grille_trois_dates = "grille de 2 dates d'inventaire, moins de trois")) &&
     identical(v4, stats::setNames(character(0), character(0))) &&
     identical(names(formals(tablexp:::controler_forme)), c("forme", "mode", "debut", "fin"))
+})
+
+# --- modes multi-contrats (#190) ------------------------------------------------------------
+
+PF_MULTI <- list(
+  uniforme_multi = list(mode = "uniforme_multi", n = 2000, proportion_hommes = 0.5, age_min = 30, age_max = 80,
+                        origine = D("2010-01-01"), loi_contrats = c(0.5, 0.3, 0.2)),
+  age_exact_multi = list(mode = "age_exact_multi", n = 2000, proportion_hommes = 0.5, age = 60,
+                         date_entree = D("2014-06-01"), loi_contrats = c(0.5, 0.3, 0.2)))
+JEU_MULTI <- lapply(names(PF_MULTI), function(m) simuler(LOI, PF_MULTI[[m]], PER, GRAINES_JEU_MULTI[[m]]))
+STOCKS_MULTI <- lapply(names(PF_MULTI), function(m) simuler(LOI, PF_MULTI[[m]], PER, GRAINES_JEU_MULTI[[m]], forme = FS))
+names(JEU_MULTI) <- names(STOCKS_MULTI) <- names(PF_MULTI)
+DECOMPTES_CONTRATS <- c("lignes", "p0", "entrees", "entres_sortis", "presents_dernier")
+DECOMPTES_TETES <- c("tetes", "tetes_multi_contrats", "tetes_presentes", "tetes_deces")
+
+verifier("M1 (identité exacte) : forme stocks sous uniforme_multi et age_exact_multi : lignes identical() à projeter_stocks() du jeu propre de même graine ; attribut simulation = celui du jeu propre plus le champ forme (nom, inventaires, décomptes)", {
+  ok <- vapply(names(PF_MULTI), function(m) {
+    j <- JEU_MULTI[[m]]; st <- STOCKS_MULTI[[m]]; pr <- tablexp:::projeter_stocks(j, G4, TRUE)
+    s0 <- attr(j, "simulation"); s1 <- attr(st, "simulation")
+    l <- st; attr(l, "simulation") <- NULL
+    identical(l, pr$lignes) && identical(names(s1), c(names(s0), "forme")) && identical(s1[names(s0)], s0) &&
+      identical(s1$forme, list(nom = "stocks_successifs", inventaires = G4 + 0, decomptes = pr$decomptes)) &&
+      identical(st$id_tete, j$id_tete[match(st$id_contrat, j$id_contrat)]) && anyDuplicated(j$id_tete) > 0L
+  }, NA)
+  if (all(ok)) TRUE else paste("écart :", paste(names(ok)[!ok], collapse = ", "))
+})
+verifier("M1 : toute forme de CHAMPS_FORMES a son entrée dans CHAMPS_FORMES_MULTI ; stocks_successifs : aucun champ de plus", {
+  identical(names(tablexp:::CHAMPS_FORMES_MULTI), names(tablexp:::CHAMPS_FORMES)) &&
+    identical(tablexp:::CHAMPS_FORMES_MULTI$stocks_successifs, character(0))
+})
+# Jeu propre écrit à la main, grille G4, huit contrats de cinq têtes : tête 1,
+# contrats 1 (t_1, rachat 2015-06-01) et 2 (t_3, t_4) ; tête 2, contrats 3
+# (t_1, t_2) et 4 (t_2), décès 2016-05-10 ; tête 3, contrats 5 (rachat le jour
+# t_1 : aucune ligne) et 6 (décès entre t_1 et t_2 : événement seul) ; tête 4,
+# contrat 7 (décès le jour t_1 : aucune ligne) ; tête 5, contrat 8 (t_1 à t_3,
+# décès le jour t_M).
+verifier("M2 (valeurs écrites à la main) : décomptes en têtes de projeter_stocks() : 4 têtes, 2 à plusieurs contrats, présentes 3, 2, 2, 1, 3 décès ; décomptes en contrats inchangés ; sous multi = FALSE, ni nom ni valeur de plus, mêmes lignes", {
+  j <- data.frame(id_contrat = 1:8, id_tete = c(1L, 1L, 2L, 2L, 3L, 3L, 4L, 5L), sexe = "H", date_naissance = D("1960-01-01"),
+                  date_entree = D(c("2010-01-01", "2016-03-01", "2010-01-01", "2015-03-03", "2010-01-01", "2015-01-10",
+                                    "2010-01-01", "2010-01-01")),
+                  date_sortie = D(c("2015-06-01", NA, "2016-05-10", "2016-05-10", "2014-12-31", "2015-02-01",
+                                    "2014-12-31", "2017-12-31")),
+                  cause_sortie = c("rachat", "en_cours", "deces", "deces", "rachat", "deces", "deces", "deces"),
+                  stringsAsFactors = FALSE)
+  r <- tablexp:::projeter_stocks(j, G4, TRUE); r0 <- tablexp:::projeter_stocks(j, G4, FALSE)
+  contrats <- list(lignes = c(inventaire = 9L, evenement = 5L), p0 = 3L, entrees = 2L,
+                   entres_sortis = c(deces = 1L, rachat = 0L), presents_dernier = 1L)
+  identical(r$decomptes, c(contrats, list(tetes = 4L, tetes_multi_contrats = 2L, tetes_presentes = c(3L, 2L, 2L, 1L),
+                                          tetes_deces = 3L))) &&
+    identical(r0$decomptes, contrats) && identical(r0$lignes, r$lignes)
+})
+verifier("M2 : jeux simulés, décomptes en têtes égaux à ceux recomptés dans le test sur les lignes de la forme (valeur calculée dans le test) ; mode simple : aucun décompte en têtes", {
+  ok <- vapply(names(PF_MULTI), function(m) {
+    st <- STOCKS_MULTI[[m]]; dcp <- attr(st, "simulation")$forme$decomptes
+    contrats <- vapply(split(st$id_contrat, st$id_tete), function(i) length(unique(i)), integer(1L))
+    presentes <- vapply(seq_along(G4), function(k)
+      length(unique(st$id_tete[st$type_ligne == "inventaire" & st$date_inventaire %in% G4[k]])), integer(1L))
+    identical(names(dcp), c(DECOMPTES_CONTRATS, DECOMPTES_TETES)) && identical(dcp$tetes, length(contrats)) &&
+      identical(dcp$tetes_multi_contrats, sum(contrats >= 2L)) && dcp$tetes_multi_contrats > 0L &&
+      identical(dcp$tetes_presentes, presentes) &&
+      identical(dcp$tetes_deces, length(unique(st$id_tete[st$cause_sortie %in% "deces"]))) &&
+      dcp$tetes_deces < sum(st$cause_sortie %in% "deces")
+  }, NA)
+  if (!all(ok)) paste("écart :", paste(names(ok)[!ok], collapse = ", "))
+  else identical(names(attr(PROPRE, "simulation")$forme$decomptes), DECOMPTES_CONTRATS)
+})
+DETECTION_MULTI <- lapply(names(PF_MULTI), function(m)
+  detecter(PF_MULTI[[m]], GRAINES_JEU_MULTI[[m]], GRAINES_DEFAUTS_MULTI[["detection"]]))
+verifier("M3 (valeur écrite à la main) : modes multi-contrats, identifiant id_contrat seul : les quatre types à motif, mêmes contrôles que B2 (refus, lignes exclues, propagation) ; inventaire_hors_grille : attribut simulation et lignes hors défaut inchangés", {
+  e <- unlist(lapply(DETECTION_MULTI, `[[`, "ecarts"))
+  prop <- vapply(names(PF_MULTI), function(m) {
+    a <- simuler(LOI, PF_MULTI[[m]], PER, GRAINES_JEU_MULTI[[m]], forme = FS,
+                 defauts = dft(list(dc("inventaire_hors_grille", nombre = 2L)), GRAINES_DEFAUTS_MULTI[["detection"]]))
+    l <- attr(a, "defauts")$lignes; i <- setdiff(seq_len(nrow(a)), l$ligne[l$role == "alteree"])
+    identical(attr(a, "simulation"), attr(STOCKS_MULTI[[m]], "simulation")) &&
+      identical(lapply(a, `[`, i), lapply(STOCKS_MULTI[[m]], `[`, i)) &&
+      grepl("identifiant id_contrat, seul ou avec id_tete", attr(a, "defauts")$validite$texte, fixed = TRUE) &&
+      identical(attr(a, "defauts")$validite$roles, RS)
+  }, NA)
+  if (length(e)) paste(e, collapse = " | ")
+  else all(prop) && identical(vapply(DETECTION_MULTI, `[[`, integer(1L), "cas"), c(4L, 4L))
+})
+# Date perdue tirée sous chaque graine (sample.int(4, 1)) : t_1, t_2, t_3,
+# t_4 ; attendus écrits en dur, date par date (cascade de B3).
+verifier("M4 (valeur écrite à la main) : uniforme_multi, inventaire perdu à chacune des quatre dates, identifiant id_contrat seul : cascade de B3 ; refus inventaire_sans_ligne à la date perdue", {
+  m <- "uniforme_multi"
+  attendu <- list(character(0), CASCADE[1:2], CASCADE[1:2], CASCADE[3L])
+  ok <- vapply(1:4, function(k) {
+    a <- simuler(LOI, PF_MULTI[[m]], PER, GRAINES_JEU_MULTI[[m]], forme = FS,
+                 defauts = dft(list(list(type = "inventaire_perdu", nombre = 1L)),
+                               GRAINES_DEFAUTS_MULTI[[paste0("perdu_t", k)]]))
+    r0 <- rf(construire_table(a, RS, plan_st())); r1 <- rf(construire_table(a, RS, plan_st(CASCADE)))
+    direct <- if (k == 1L) identical(r0$motif, "inventaire_sans_ligne")
+              else identical(r0$motif, "ligne_invalide") && identical(names(r0$details$lignes), attendu[[k]])
+    identical(unique(attr(a, "defauts")$retirees$date_inventaire), G4[k]) && direct &&
+      identical(r1$motif, "inventaire_sans_ligne") && identical(r1$details$dates, G4[k])
+  }, NA)
+  if (all(ok)) TRUE else paste("écart à la date :", paste(which(!ok), collapse = ", "))
 })
