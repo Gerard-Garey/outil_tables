@@ -11848,9 +11848,49 @@ avertissements sont~: \code{unite\_contrat}~; \code{role\_non\_employe}~;
 section~\ref{sec:controles-donnees}~; issue~\#404)~;
 \code{exclusion}~; \code{chevauchements}, \code{disjoints} et
 \code{ecarts\_un\_jour}, en unité tête seulement~; \code{fenetres\_vides} et
-\code{observations\_apres\_deces\_hors\_periode}, dans toutes les unités. Les
+\code{observations\_apres\_deces\_hors\_periode}, dans toutes les unités~;
+\code{periode\_apres\_derniere\_date}, qui ne vient d'aucun relevé
+(ci-dessous~; issue~\#212). Les
 contiguïtés sont décomptées sans avertissement~: une contiguïté exacte est
 fusionnée sans perte.
+
+\medskip
+{\sloppy \textbf{Période postérieure à toutes les dates connues} (issue~\#212,
+décision M1161). Sous la recette \code{lignes\_dates\_completes},
+l'avertissement \code{periode\_apres\_derniere\_date} est
+émis si la plus grande des dates connues des lignes conservées (dates
+d'entrée, et dates de sortie des lignes dont la cause n'est pas
+\code{en\_cours}) précède strictement le début $D$ de la période et si une
+ligne conservée au moins est \code{en\_cours}~: toute l'exposition vient alors
+de lignes en cours (\code{avertir\_periode\_apres\_donnees()}). Le critère
+porte sur les lignes, avant fusion~: il ne dépend pas de l'unité
+d'observation. Sous la même condition de dates mais sans ligne en cours, il
+n'y a ni exposition ni événement dans la période, et l'étape
+\code{exposition} refuse la période (\code{periode\_sans\_exposition},
+section~\ref{sec:troncature-censure}). L'avertissement signale une absence
+d'attestation, non une erreur établie, et a trois limites.\par}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Base à jour, mais sans mouvement depuis $D$}~: l'avertissement
+    est émis alors que la période est juste. Sans entrée depuis $D$, et si les
+    sorties sont indépendantes, la probabilité de n'observer aucune sortie
+    vaut $\exp(-\sum_i H_i)$, où $H_i$ est le risque cumulé de sortie, toutes
+    causes, de l'unité $i$ présente en $D$, de $D$ à l'extraction (résultat
+    exact sous ces hypothèses). À titre d'illustration, pour un taux
+    instantané de sortie de 2~\% par an pendant dix ans, elle est d'environ
+    $0{,}82$ pour une unité, $0{,}14$ pour dix et $5 \cdot 10^{-5}$ pour
+    cinquante. Le cas concerne donc les très petites bases~; l'utilisateur
+    confirme alors la date d'extraction, et l'avertissement est sans suite.
+  \item \textbf{Date de sortie d'une ligne \code{en\_cours}}~: elle est
+    ignorée, comme dans le calcul, car elle peut être conventionnelle
+    (31/12/9999)~; une vraie date d'extraction saisie à cet endroit n'empêche
+    donc pas l'avertissement. Antérieure à la fin déclarée, elle lève le
+    motif \code{en\_cours\_avant\_fin}
+    (section~\ref{sec:controles-donnees}).
+  \item \textbf{Silence non probant}~: une seule date connue égale ou
+    postérieure à $D$ suffit à taire l'avertissement. Une période qui commence
+    dans les données et finit bien après elles n'est pas signalée
+    (issue~\#620).
+\end{itemize}
 
 \medskip
 {\sloppy\hbadness=10000 \textbf{Sous la recette \code{agregats}} (issue~\#169), les relevés sont
@@ -14420,7 +14460,13 @@ de la borne $B$ (délais 0 et 30~jours) et le relevé après décès hors pério
 selon la transition (refus sous le décès~; sous le rachat, aucun refus,
 règle d'exclusion déclarée sans objet, observations et, par
 \code{construire\_table()}, exposition et taux bruts \code{identical()} à
-ceux de la construction sans \code{id\_tete}~; issue~\#380), la table de référence et ses refus,
+ceux de la construction sans \code{id\_tete}~; issue~\#380),
+l'avertissement \code{periode\_apres\_derniere\_date} (valeurs écrites à la
+main~: texte entier et exposition inchangée d'une base dont la dernière date
+connue précède la période, dates au jour près de part et d'autre de $D$ dans
+les deux unités, date de sortie d'une ligne \code{en\_cours} et lignes
+exclues ignorées, délai~; silence sur les plans de référence de la recette
+des lignes~; issue~\#212), la table de référence et ses refus,
 dont la table transcrite en $l_x$ (cas T1 à T11 de la spécification de
 l'issue~\#146)~: les $q_x$ convertis sont comparés au bit près à des
 littéraux hexadécimaux, arrondis corrects du rapport rationnel (confirmés
@@ -15218,7 +15264,11 @@ nom), qui n'est pas un vide total, ni un \emph{vide partiel} (une année, un
 segment ou une plage d'âges sans exposition), produit avec ses zéros
 explicites, les étapes en aval rendant les grandeurs qu'elles ne peuvent
 calculer dans un état nommé (par exemple \code{aucune\_cellule\_retenue}).
-Sous \code{stocks\_successifs}, le vide total n'est pas atteignable par
+N'est pas refusée non plus une période postérieure à toutes les dates connues
+d'une base en lignes qui garde des lignes \code{en\_cours}~: elles y portent
+une exposition, et l'étape \code{donnees} avertit
+(\code{periode\_apres\_derniere\_date}, section~\ref{sec:unite-observation},
+«~Relevés et avertissements~»~; issue~\#212). Sous \code{stocks\_successifs}, le vide total n'est pas atteignable par
 \code{construire\_table()}~: la grille alignée sur la période (refus
 \code{inventaires\_periode}) et l'inventaire sans unité présente (refus
 \code{inventaire\_sans\_ligne}) l'excluent en amont~: une unité présente
