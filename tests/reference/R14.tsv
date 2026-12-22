@@ -11,29 +11,29 @@
 # plateforme : OPENBLAS_NUM_THREADS      : 1
 # plateforme : OMP_NUM_THREADS           : 1
 # plateforme consignée : Système                      : Ubuntu 22.04.5 LTS
-# plateforme consignée : Processeur                    : AMD EPYC 7763 64-Core Processor
-# plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : non
+# plateforme consignée : Processeur                    : Intel(R) Xeon(R) 6975P-C
+# plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : oui
 # plateforme consignée : glibc (libm)                  : glibc 2.35
 # plateforme consignée : ImageOS / ImageVersion (hôte): (non définie) / (non définie)
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : cd563575c44c9e4451d92845344fa11a6d89e498
+# plateforme consignée : GITHUB_SHA                    : 27f7ca1f82b393a69e2f050a8e8a4c23315e57cd
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
-# fiche$plateforme/release : 7.0.0-1020-azure
+# fiche$plateforme/release : 7.0.0-1018-aws
 # fiche$plateforme/machine : x86_64
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : c38002761b6e1103ace8a22d6ac30108
-# fiche$empreintes/code : 7371554834ab48d23d24876a39a52c03
-# commit : cd563575c44c9e4451d92845344fa11a6d89e498
-# execution : 49275196585
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/49275196585
+# fiche$empreintes/resultat : a4d2562f84eb645e441384d12d9138c4
+# fiche$empreintes/code : 4495d52d9c61cdc8ea93cedd08dc0492
+# commit : 27f7ca1f82b393a69e2f050a8e8a4c23315e57cd
+# execution : 51136928243
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/51136928243
 # mode : regeneration
-# date : 2026-12-14 11:25:27 UTC
+# date : 2026-12-22 18:31:57 UTC
 # empreinte des données : f7d7b87dd03dfc411ccaf0646f52a1fd
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
@@ -65,11 +65,11 @@ etapes/donnees/resultat/observation_des_lignes/@lignes	integer	1	569946
 etapes/donnees/resultat/observation_des_lignes/@empreinte	character	1	"4a048e33876320511d419b33070b3c2e"
 etapes/donnees/diagnostics/@noms	character	3	"motifs"	"lignes_porteuses"	"releves"
 etapes/donnees/diagnostics/motifs/@colonnes	character	4	"motif"	"nature"	"nombre"	"exclu"
-etapes/donnees/diagnostics/motifs/@lignes	integer	1	29
-etapes/donnees/diagnostics/motifs/motif	character	29	"type_ligne_manquant"	"type_ligne_hors_modalites"	"id_contrat_manquant"	"id_tete_manquant"	"naissance_manquante"	"sexe_manquant"	"sexe_hors_modalites"	"segment_manquant"	"annee_naissance_incoherente"	"age_aberrant"	"inventaire_sans_date"	"inventaire_hors_grille"	"inventaire_avec_sortie"	"naissance_apres_inventaire"	"inventaire_duplique"	"sortie_manquante"	"cause_manquante"	"cause_hors_modalites"	"cause_en_cours"	"evenement_avec_date_inventaire"	"naissance_apres_sortie"	"unite_naissance_incoherente"	"unite_sexe_incoherent"	"unite_segment_incoherent"	"evenements_multiples"	"presence_apres_evenement"	"presence_interrompue"	"sortie_non_renseignee"	"evenement_apres_absence"
-etapes/donnees/diagnostics/motifs/nature	character	29	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"unite"	"unite"	"unite"	"unite"	"unite"	"unite"	"unite"	"unite"
-etapes/donnees/diagnostics/motifs/nombre	integer	29	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
-etapes/donnees/diagnostics/motifs/exclu	logical	29	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE
+etapes/donnees/diagnostics/motifs/@lignes	integer	1	34
+etapes/donnees/diagnostics/motifs/motif	character	34	"type_ligne_manquant"	"type_ligne_hors_modalites"	"id_contrat_manquant"	"id_tete_manquant"	"naissance_manquante"	"sexe_manquant"	"sexe_hors_modalites"	"segment_manquant"	"annee_naissance_incoherente"	"age_aberrant"	"inventaire_sans_date"	"inventaire_hors_grille"	"inventaire_avec_sortie"	"naissance_apres_inventaire"	"inventaire_duplique"	"sortie_manquante"	"cause_manquante"	"cause_hors_modalites"	"cause_en_cours"	"evenement_avec_date_inventaire"	"naissance_apres_sortie"	"unite_naissance_incoherente"	"unite_sexe_incoherent"	"unite_segment_incoherent"	"evenements_multiples"	"presence_apres_evenement"	"presence_interrompue"	"sortie_non_renseignee"	"evenement_apres_absence"	"unite_tete_incoherente"	"tete_naissance_incoherente"	"tete_sexe_incoherent"	"tete_segment_incoherent"	"tete_observee_apres_deces"
+etapes/donnees/diagnostics/motifs/nature	character	34	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"ligne"	"unite"	"unite"	"unite"	"unite"	"unite"	"unite"	"unite"	"unite"	"unite"	"tete"	"tete"	"tete"	"tete"
+etapes/donnees/diagnostics/motifs/nombre	integer	34	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+etapes/donnees/diagnostics/motifs/exclu	logical	34	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE
 etapes/donnees/diagnostics/lignes_porteuses	integer	1	0
 etapes/donnees/diagnostics/releves/@noms	character	12	"unites"	"p0"	"entrees"	"entres_sortis"	"hors_fenetre"	"fin_sortie"	"fin_censure"	"entres_sortis_par_cause"	"inventaires"	"intervalles"	"unites_exclues_par_propagation"	"lignes_exclues_par_propagation"
 etapes/donnees/diagnostics/releves/unites	integer	1	87934
