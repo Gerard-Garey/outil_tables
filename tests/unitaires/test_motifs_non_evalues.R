@@ -25,6 +25,8 @@ VD <- list(depart = "vivant", arrivee = "deces")
 RA <- list(depart = "en_cours", arrivee = "rachat")
 PER <- list(debut = D("2015-01-01"), fin = D("2024-12-31"))
 TRANS <- list(deces = VD, rachat = RA)
+LIG <- "lignes_dates_completes"
+STO <- "stocks_successifs"
 # Parties d'un ensemble (liste de vecteurs, vide compris).
 parties <- function(x) unlist(lapply(0:length(x), function(k) combn(x, k, simplify = FALSE)), recursive = FALSE)
 avert_de <- function(r, code) r$avertissements[r$avertissements$code == code, , drop = FALSE]
@@ -44,40 +46,52 @@ verifier("CONDITIONS_EVALUATION_MOTIFS (valeur écrite à la main) : codes sans 
 })
 # Contenu de la table, recopié à la main de la spécification
 # (commentaire 7406006123, § 2), non dérivé du code : 16 motifs, rôles
-# requis, variable de segmentation exigée, porteur de la transition requis.
+# requis, variable de segmentation exigée, porteur de la transition requis ;
+# #190 (avis de forme de B70, § 1.3) : 17e motif, unite_tete_incoherente, et
+# rôles demandés en plus sous une recette (id_contrat pour les quatre tete_*
+# sous les stocks).
 CEM_SPECIFICATION <- data.frame(
   motif = c("id_contrat_manquant", "contrat_duplique", "id_tete_manquant", "sexe_manquant", "sexe_hors_modalites",
             "segment_manquant", "annee_naissance_incoherente", "annee_manquante", "annee_non_entiere",
             "annee_hors_periode", "tete_naissance_incoherente", "tete_observee_apres_deces", "tete_sexe_incoherent",
-            "tete_segment_incoherent", "unite_sexe_incoherent", "unite_segment_incoherent"),
+            "tete_segment_incoherent", "unite_sexe_incoherent", "unite_segment_incoherent", "unite_tete_incoherente"),
   roles = I(list("id_contrat", "id_contrat", "id_tete", "sexe", "sexe", "segment", "annee_naissance", "annee",
                  "annee", "annee", "id_tete", "id_tete", c("id_tete", "sexe"), c("id_tete", "segment"), "sexe",
-                 "segment")),
-  segmentation = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, "segment", NA, "segment"),
-  etat_de = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, "tete", NA, NA),
+                 "segment", c("id_tete", "id_contrat"))),
+  segmentation = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, "segment", NA, "segment", NA),
+  etat_de = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, "tete", NA, NA, NA),
   # #484 (ADR 0022, points 6.2 et 6.4 ; E2.7) : sexe_manquant seul n'est pas
   # évalué sous la voie B de la table unique, rôle sexe déclaré.
-  sexe_table_unique = c(FALSE, FALSE, FALSE, TRUE, rep(FALSE, 12L)),
+  sexe_table_unique = c(FALSE, FALSE, FALSE, TRUE, rep(FALSE, 13L)),
+  recette = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, "stocks_successifs", "stocks_successifs", "stocks_successifs",
+              "stocks_successifs", NA, NA, NA),
+  roles_recette = I(list(character(0), character(0), character(0), character(0), character(0), character(0),
+                         character(0), character(0), character(0), character(0), "id_contrat", "id_contrat",
+                         "id_contrat", "id_contrat", character(0), character(0), character(0))),
   stringsAsFactors = FALSE)
-verifier("CONDITIONS_EVALUATION_MOTIFS = table de la spécification, § 2 (valeur écrite à la main, identical()) : motifs, rôles, segmentation, etat_de, sexe_table_unique (#484)",
+verifier("CONDITIONS_EVALUATION_MOTIFS = table de la spécification, § 2 (valeur écrite à la main, identical()) : motifs, rôles, segmentation, etat_de, sexe_table_unique (#484), recette et roles_recette (#190)",
          identical(CEM, CEM_SPECIFICATION))
 verifier("motifs_non_evalues (valeur écrite à la main) : motif absent de la table toujours évalué ; tous évalués : character(0) nommé", {
-  r <- mne(c("entree_manquante", "age_manquant"), c(date_entree = "e"), character(0), "tete", FALSE)
+  r <- mne(c("entree_manquante", "age_manquant"), c(date_entree = "e"), character(0), "tete", FALSE, LIG)
   identical(r, stats::setNames(character(0), character(0)))
 })
-verifier("motifs_non_evalues : condition qui lit un argument NULL (segmentation, etat_de ou, #484, sexe_table_unique) : erreur de programmation, pas un refus ni une évaluation présumée", {
-  e1 <- tryCatch({ mne("tete_segment_incoherent", c(id_tete = "t", segment = "g"), NULL, "tete", FALSE); NULL },
+verifier("motifs_non_evalues : condition qui lit un argument NULL (segmentation, etat_de, sexe_table_unique (#484) ou recette (#190)) : erreur de programmation, pas un refus ni une évaluation présumée", {
+  e1 <- tryCatch({ mne("tete_segment_incoherent", c(id_tete = "t", segment = "g"), NULL, "tete", FALSE, LIG); NULL },
                  error = function(e) e)
-  e2 <- tryCatch({ mne("tete_segment_incoherent", c(id_tete = "t", segment = "g"), "segment", NULL, FALSE); NULL },
+  e2 <- tryCatch({ mne("tete_segment_incoherent", c(id_tete = "t", segment = "g"), "segment", NULL, FALSE, LIG); NULL },
                  error = function(e) e)
-  e3 <- tryCatch({ mne("sexe_manquant", c(sexe = "s"), character(0), "tete", NULL); NULL }, error = function(e) e)
-  ok <- mne("sexe_manquant", c(sexe = "s"), NULL, NULL, FALSE)
-  ok3 <- mne("sexe_hors_modalites", c(sexe = "s"), NULL, NULL, NULL)
-  !is.null(e1) && !is.null(e2) && !is.null(e3) && !inherits(e1, "refus_tablexp") && !inherits(e2, "refus_tablexp") &&
+  e3 <- tryCatch({ mne("sexe_manquant", c(sexe = "s"), character(0), "tete", NULL, LIG); NULL },
+                 error = function(e) e)
+  e4 <- tryCatch({ mne("tete_sexe_incoherent", c(id_tete = "t", sexe = "s"), character(0), "tete", FALSE, NULL); NULL },
+                 error = function(e) e)
+  ok <- mne("sexe_manquant", c(sexe = "s"), NULL, NULL, FALSE, NULL)
+  ok3 <- mne("sexe_hors_modalites", c(sexe = "s"), NULL, NULL, NULL, NULL)
+  !is.null(e1) && !is.null(e2) && !is.null(e3) && !is.null(e4) && !inherits(e4, "refus_tablexp") && !inherits(e1, "refus_tablexp") && !inherits(e2, "refus_tablexp") &&
     !inherits(e3, "refus_tablexp") &&
     grepl("erreur de programmation", conditionMessage(e1), fixed = TRUE) &&
     grepl("erreur de programmation", conditionMessage(e2), fixed = TRUE) &&
-    grepl("erreur de programmation", conditionMessage(e3), fixed = TRUE) && !length(ok) && !length(ok3)
+    grepl("erreur de programmation", conditionMessage(e3), fixed = TRUE) &&
+    grepl("erreur de programmation", conditionMessage(e4), fixed = TRUE) && !length(ok) && !length(ok3)
 })
 # Cause (4) (#484 ; ADR 0022, point 6.4 ; texte à viser par actuary).
 CAUSE_REGROUPEE <- paste("rôle « sexe » employé par l'étape table_unique sous la population regroupée : les lignes sans",
@@ -86,11 +100,11 @@ CAUSE_REGROUPEE <- paste("rôle « sexe » employé par l'étape table_unique so
                          "leur tête ou unité")
 verifier("motifs_non_evalues, voie B (#484 ; valeur écrite à la main) : sexe_table_unique = TRUE, rôle sexe déclaré -> sexe_manquant seul non évalué, cause (4) ; sexe_hors_modalites, tete_sexe_incoherent et unite_sexe_incoherent évalués (réponse (f)) ; rôle sexe non déclaré -> cause (1) seule ; FALSE -> sexe_manquant évalué (mutation : cause (4) sans le rôle, ou motif hors de la condition)", {
   m <- c("sexe_manquant", "sexe_hors_modalites", "tete_sexe_incoherent", "unite_sexe_incoherent")
-  r <- mne(m, c(sexe = "s", id_tete = "t"), character(0), "tete", TRUE)
-  r0 <- mne(m, c(id_tete = "t"), character(0), "tete", TRUE)
+  r <- mne(m, c(sexe = "s", id_tete = "t"), character(0), "tete", TRUE, LIG)
+  r0 <- mne(m, c(id_tete = "t"), character(0), "tete", TRUE, LIG)
   identical(r, c(sexe_manquant = CAUSE_REGROUPEE)) &&
     identical(unname(r0[["sexe_manquant"]]), "rôle « sexe » non déclaré") &&
-    !length(mne(m, c(sexe = "s", id_tete = "t"), character(0), "tete", FALSE))
+    !length(mne(m, c(sexe = "s", id_tete = "t"), character(0), "tete", FALSE, LIG))
 })
 
 # --- jeu de lignes : une défaillance par motif conditionné ----------------------
@@ -149,7 +163,7 @@ for (fac in parties(names(RL_FAC))) for (seg in parties(intersect(c("sexe", "seg
   for (tr in names(TRANS)) {
     ro <- roles_l(fac); p <- valeurs(TRANS[[tr]], PER, 0)
     r <- preparer(JL, ro, p, seg, MOTIFS_L, recette_de(ro))
-    non_ev <- mne(MOTIFS_L, ro, seg, p$transition$etat_de, FALSE)
+    non_ev <- mne(MOTIFS_L, ro, seg, p$transition$etat_de, FALSE, LIG)
     nb_l <- nb_l + 1L
     if (!concordance(r, MOTIFS_L, non_ev, MOTIFS_L))
       ecarts_l <- c(ecarts_l, sprintf("{%s} / {%s} / %s", paste(fac, collapse = ","), paste(seg, collapse = ","), tr))
@@ -243,7 +257,7 @@ for (fac in parties(names(RA_FAC))) for (seg in parties(intersect(c("sexe", "seg
   for (tr in names(TRANS)) {
     ro <- c(RA_FAC[fac], RA_REQ); p <- valeurs(TRANS[[tr]], PER, 0)
     r <- preparer(JA, ro, p, seg, MOTIFS_A, recette_de(ro))
-    non_ev <- mne(MOTIFS_A, ro, seg, p$transition$etat_de, FALSE)
+    non_ev <- mne(MOTIFS_A, ro, seg, p$transition$etat_de, FALSE, "agregats")
     nb_a <- nb_a + 1L
     if (!concordance(r, MOTIFS_A, non_ev, MOTIFS_A))
       ecarts_a <- c(ecarts_a, sprintf("{%s} / {%s} / %s", paste(fac, collapse = ","), paste(seg, collapse = ","), tr))
@@ -278,14 +292,14 @@ JS <- data.frame(id = c("A", "A", "A", "B", "C", "D", "E", NA, "U", "U", "V", "V
                  s = D(rep(NA, 12)), c = rep(NA_character_, 12), stringsAsFactors = FALSE)
 RS_FAC <- c(annee_naissance = "an", sexe = "sx", segment = "seg")
 RS_REQ <- c(type_ligne = "t", date_inventaire = "di", date_naissance = "n", date_sortie = "s", cause_sortie = "c")
-MOTIFS_S <- c(tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS)
+MOTIFS_S <- c(tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS, tablexp:::MOTIFS_TETE)
 # Transitions admises : id_tete seul sous le décès (identifiant_inadapte).
 ADMIS_S <- list(list("id_tete", "deces"), list("id_contrat", "deces"), list("id_contrat", "rachat"))
 nb_s <- 0L; ecarts_s <- character(0)
 for (ad in ADMIS_S) for (fac in parties(names(RS_FAC))) for (seg in parties(intersect(c("sexe", "segment"), fac))) {
   ro <- c(stats::setNames("id", ad[[1]]), RS_FAC[fac], RS_REQ); p <- valeurs(TRANS[[ad[[2]]]], PER_S, 0, G3)
   r <- preparer(JS, ro, p, seg, MOTIFS_S, recette_de(ro))
-  non_ev <- mne(MOTIFS_S, ro, seg, p$transition$etat_de, FALSE)
+  non_ev <- mne(MOTIFS_S, ro, seg, p$transition$etat_de, FALSE, STO)
   nb_s <- nb_s + 1L
   if (!concordance(r, MOTIFS_S, non_ev, MOTIFS_S))
     ecarts_s <- c(ecarts_s, sprintf("%s / {%s} / {%s} / %s", ad[[1]], paste(fac, collapse = ","),
@@ -310,6 +324,18 @@ cas_stocks <- list(
   list("unite_sexe_incoherent sans le rôle sexe", "segment", "segment", "unite_sexe_incoherent",
        "rôle « sexe » non déclaré"),
   list("id_contrat_manquant, identifiant id_tete", c("sexe", "segment"), "sexe", "id_contrat_manquant",
+       "rôle « id_contrat » non déclaré"),
+  # #190 : sous id_tete seul, les motifs qui demandent les deux identifiants.
+  list("unite_tete_incoherente, identifiant id_tete", c("sexe", "segment"), "sexe", "unite_tete_incoherente",
+       "rôle « id_contrat » non déclaré"),
+  list("tete_naissance_incoherente, identifiant id_tete", c("sexe", "segment"), "sexe", "tete_naissance_incoherente",
+       "rôle « id_contrat » non déclaré"),
+  list("tete_sexe_incoherent sans le rôle sexe, identifiant id_tete", "segment", "segment", "tete_sexe_incoherent",
+       "rôle « sexe » non déclaré ; rôle « id_contrat » non déclaré"),
+  list("tete_segment_incoherent, segment hors segmentation, identifiant id_tete", c("sexe", "segment"), "sexe",
+       "tete_segment_incoherent",
+       "rôle « id_contrat » non déclaré ; « segment » non employé par la segmentation du plan"),
+  list("tete_observee_apres_deces, identifiant id_tete", c("sexe", "segment"), "sexe", "tete_observee_apres_deces",
        "rôle « id_contrat » non déclaré"))
 for (k in cas_stocks)
   verifier(sprintf("critère 5, stocks, %s (valeur écrite à la main) : avertissement, texte exact, nombre 1 ; décompte 0", k[[1]]), {
@@ -319,6 +345,46 @@ for (k in cas_stocks)
     identical(a$message, texte_avert(k[[4]], k[[5]])) && identical(a$nombre, 1L) &&
       identical(r$resultat$exclusions$nombre, 0L)
   })
+
+# Deux identifiants (#190) : évaluer_motifs_stocks() en appel direct (le refus
+# identifiants_concurrents précède preparer_donnees() jusqu'à l'étape (2b) de
+# B70). Jeu JS, contrats « id » ; têtes : une par contrat, sauf ligne 1 (tête
+# manquante), le contrat W à deux têtes (13, 14) et quatre têtes de deux
+# contrats vus au seul t_3 ou sortis, une par motif de tête (15 à 22) :
+# naissance, sexe, segment, inventaire après le décès de l'autre contrat.
+JD <- JS[c(1:12, 9L, 9L, rep(1L, 8)), ]
+rownames(JD) <- NULL
+JD$id[13:22] <- c("W", "W", "N1", "N2", "X1", "X2", "G1", "G2", "Z1", "Z2")
+JD$tete <- c(NA, "TA", "TA", "TB", "TC", "TD", "TE", "TF", "TU", "TU", "TV", "TV", "TW", "TW2", "TN", "TN", "TX",
+             "TX", "TG", "TG", "TZ", "TZ")
+JD$di[13:14] <- G3[2:3]; JD$di[15:22] <- G3[3L]
+JD$n[16L] <- D("1950-03-02"); JD$sx[18L] <- "F"; JD$seg[20L] <- "b"
+JD$t[21L] <- "evenement"; JD$di[21L] <- NA; JD$s[21L] <- D("2016-05-01"); JD$c[21L] <- "deces"
+# Lignes attendues quand le motif est évalué ; valeurs écrites à la main.
+LIGNES_DEUX <- list(id_contrat_manquant = 8L, id_tete_manquant = 1L, unite_tete_incoherente = 13:14,
+                    tete_naissance_incoherente = 15:16, tete_sexe_incoherent = 17:18,
+                    tete_segment_incoherent = 19:20, tete_observee_apres_deces = 21:22)
+IDS <- list(id_tete = c(id_tete = "tete"), id_contrat = c(id_contrat = "id"),
+            deux = c(id_tete = "tete", id_contrat = "id"))
+nb_d <- 0L; ecarts_d <- character(0)
+for (i in names(IDS)) for (tr in names(TRANS)) for (fac in parties(names(RS_FAC)))
+  for (seg in parties(intersect(c("sexe", "segment"), fac))) {
+    p <- valeurs(TRANS[[tr]], PER_S, 0, G3)
+    m <- tablexp:::evaluer_motifs_stocks(JD, c(IDS[[i]], RS_FAC[fac], RS_REQ), p, seg)$motifs
+    evalues <- switch(i, id_tete = "id_tete_manquant", id_contrat = "id_contrat_manquant",
+                      c("id_contrat_manquant", "id_tete_manquant", "unite_tete_incoherente",
+                        "tete_naissance_incoherente", if ("sexe" %in% fac) "tete_sexe_incoherent",
+                        if ("segment" %in% seg && tr == "deces") "tete_segment_incoherent",
+                        "tete_observee_apres_deces"))
+    ok <- all(lengths(m[setdiff(names(LIGNES_DEUX), evalues)]) == 0L) && identical(m[evalues], LIGNES_DEUX[evalues])
+    nb_d <- nb_d + 1L
+    if (!ok) ecarts_d <- c(ecarts_d, sprintf("%s / {%s} / {%s} / %s", i, paste(fac, collapse = ","),
+                                             paste(seg, collapse = ","), tr))
+  }
+verifier(sprintf("#190 stocks, un ou deux identifiants (%d configurations ; valeur écrite à la main) : sous un seul identifiant, ni unite_tete_incoherente ni motif de tête ; sous les deux, chacun sur ses lignes, tete_segment_incoherent sous la seule transition de la personne, segment employé ; id_tete_manquant et id_contrat_manquant lus chacun sur sa colonne", nb_d),
+         if (!length(ecarts_d) && nb_d == 6L * sum(vapply(parties(names(RS_FAC)), function(f)
+           2^length(intersect(c("sexe", "segment"), f)), numeric(1L)))) TRUE
+         else paste("écarts :", paste(ecarts_d, collapse = " ; ")))
 
 # --- voie B de la table unique (#484 ; ADR 0022, points 6.2 et 6.4 ; E2.7) ----------
 #
@@ -335,7 +401,7 @@ cas_b <- c(
                                                   valeurs(VD, PER_S, 0, G3))))
 for (k in cas_b) for (seg in parties(intersect("segment", k[[4]]))) {
   r <- preparer(k[[2]], k[[3]], k[[6]], seg, k[[5]], recette_de(k[[3]]), sexe_table_unique = TRUE)
-  non_ev <- mne(k[[5]], k[[3]], seg, "tete", TRUE)
+  non_ev <- mne(k[[5]], k[[3]], seg, "tete", TRUE, recette_de(k[[3]])$recette)
   nb_b <- nb_b + 1L
   ok <- concordance(r, k[[5]], non_ev, k[[5]]) &&
     identical("sexe_manquant" %in% names(non_ev), TRUE) &&

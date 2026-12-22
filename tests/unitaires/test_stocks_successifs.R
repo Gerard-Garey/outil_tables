@@ -199,7 +199,7 @@ verifier("type_ligne déclaré sur une base en lignes : recettes_concurrentes de
 
 # --- motifs des stocks (§ 7.2, § 7.3) -----------------------------------------------
 
-verifier("MOTIFS_LIGNES_STOCKS et MOTIFS_UNITE_STOCKS : listes fermées de la spécification de #180, § 7.2 et § 7.3, dans l'ordre (valeur écrite à la main)",
+verifier("MOTIFS_LIGNES_STOCKS et MOTIFS_UNITE_STOCKS : listes fermées de la spécification de #180, § 7.2 et § 7.3, et de #190, § 2.1 (unite_tete_incoherente en fin), dans l'ordre (valeur écrite à la main)",
          identical(tablexp:::MOTIFS_LIGNES_STOCKS,
                    c("type_ligne_manquant", "type_ligne_hors_modalites", "id_contrat_manquant", "id_tete_manquant",
                      "naissance_manquante", "sexe_manquant", "sexe_hors_modalites", "segment_manquant",
@@ -210,12 +210,12 @@ verifier("MOTIFS_LIGNES_STOCKS et MOTIFS_UNITE_STOCKS : listes fermées de la sp
            identical(tablexp:::MOTIFS_UNITE_STOCKS,
                      c("unite_naissance_incoherente", "unite_sexe_incoherent", "unite_segment_incoherent",
                        "evenements_multiples", "presence_apres_evenement", "presence_interrompue",
-                       "sortie_non_renseignee", "evenement_apres_absence")))
+                       "sortie_non_renseignee", "evenement_apres_absence", "unite_tete_incoherente")))
 verifier("motifs des stocks : au catalogue depuis le commit (4b) (union des motifs des recettes : valider_plan() admet un code des stocks ; sous les lignes, construire_table() le refuse : exclusion_hors_recette)", {
   pl <- plan_s(etapes = list(donnees = list(exclusions = "presence_interrompue")))
   propres <- setdiff(c(tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS),
                      c(tablexp:::MOTIFS_LIGNES, tablexp:::MOTIFS_TETE, tablexp:::MOTIFS_LIGNES_AGREGATS))
-  is.null(rf(valider_plan(pl))) && length(propres) == 18L && all(propres %in% tablexp:::motifs_recettes()) &&
+  is.null(rf(valider_plan(pl))) && length(propres) == 19L && all(propres %in% tablexp:::motifs_recettes()) &&
     isTRUE(controle(rf(construire_table(BL, RL, pl)), "donnees", "exclusion_hors_recette"))
 })
 
@@ -250,14 +250,15 @@ motifs_s <- function(d, roles = RS, segmentation = "segment", p = P3) {
 modif <- function(col, valeur, ligne) { d <- BS; d[[col]][ligne] <- valeur; d }
 ajout <- function(...) { d <- BS; l <- d[1L, ]; v <- list(...); for (k in names(v)) l[[k]] <- v[[k]]; rbind(d, l) }
 
-verifier("motifs des stocks, base valide : aucun motif ; liste nommée dans l'ordre MOTIFS_LIGNES_STOCKS puis MOTIFS_UNITE_STOCKS",
+verifier("motifs des stocks, base valide : aucun motif ; liste nommée dans l'ordre MOTIFS_LIGNES_STOCKS, MOTIFS_UNITE_STOCKS puis MOTIFS_TETE (#190)",
          !length(motifs_s(BS)) &&
            identical(names(tablexp:::evaluer_motifs_stocks(BS, RS, P3, "segment")$motifs),
-                     c(tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS)))
+                     c(tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS, tablexp:::MOTIFS_TETE)))
 # Chaque cas : base modifiée, lignes attendues. Motifs de toute ligne et de
 # la ligne d'événement sur la ligne 9 (unité D, seule ligne : son retrait ne
 # crée aucun motif d'unité) ; de la ligne d'inventaire sur la ligne 7 (C à
-# t_2 : C reste vue pour la première fois à t_3).
+# t_2 : C reste vue pour la première fois à t_3). Un seul identifiant : sans
+# unite_tete_incoherente ni motif de tête (CAS_T, deux identifiants).
 RS_C <- c(id_contrat = "id", RS[names(RS) != "id_tete"])
 CAS_S <- list(
   type_ligne_manquant = list(modif("t", NA, 9L), 9L),
@@ -299,7 +300,8 @@ verifier("motifs des stocks : chaque motif de la spécification (§ 7.2, § 7.3)
     o <- motifs_s(cas[[1L]], roles)
     if (!identical(o, stats::setNames(list(as.integer(cas[[2L]])), m))) e <- c(e, m)
   }
-  if (identical(names(CAS_S), c(tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS)) && !length(e)) TRUE
+  if (identical(c(names(CAS_S), "unite_tete_incoherente"), c(tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS)) &&
+      !length(e)) TRUE
   else paste("écart :", paste(e, collapse = ", "))
 })
 verifier("motifs des stocks : unite_segment_incoherent seulement si le segment est employé par la segmentation",
@@ -327,9 +329,118 @@ verifier("C7 (instant d'une date d'inventaire) : sortie le jour t_i, absente à 
   !length(motifs_s(modif("s", G3[2L], 12L))) &&
     identical(motifs_s(modif("s", G3[2L], 6L)), list(presence_apres_evenement = 4:6))
 })
-verifier("motifs des stocks : deux identifiants déclarés -> erreur de programmation (refus identifiants_concurrents en amont, matrice)", {
-  e <- tryCatch(motifs_s(BS, c(RS, id_contrat = "id")), error = function(e) e)
-  inherits(e, "error") && !inherits(e, "refus_tablexp")
+verifier("identifiant_stocks() (#190 ; valeur écrite à la main) : id_contrat s'il est déclaré, seul ou avec id_tete ; sinon id_tete ; aucun -> erreur de programmation, pas un refus", {
+  f <- tablexp:::identifiant_stocks
+  e <- tryCatch(f(RS[names(RS) != "id_tete"]), error = function(e) e)
+  identical(f(RS), "id_tete") && identical(f(RS_C), "id_contrat") && identical(f(c(RS, id_contrat = "id")), "id_contrat") &&
+    inherits(e, "error") && !inherits(e, "refus_tablexp")
+})
+
+# --- motifs sous deux identifiants (#190, § 2 ; appel direct : le refus
+# identifiants_concurrents demeure jusqu'à l'étape (2b) de B70) ----------------
+#
+# Base valide de quatre têtes et sept contrats, une ligne par contrat et par
+# inventaire où il est présent, une ligne par événement :
+#   T1 : K1 présent à t_1, t_2, t_3 (lignes 1 à 3) ; K2 vu à t_2 et t_3 (4, 5) ;
+#   T2 : K3 et K4 présents à t_1 et t_2, décès le 2016-05-01 inscrit sur les
+#        deux (6 à 8, 9 à 11) ;
+#   T3 : K5 présent à t_1, rachat le 2015-03-01 (12, 13) ; K6 vu à t_3 (14) ;
+#   T4 : K7 présent à t_1, t_2 et t_3 (15 à 17).
+BT <- data.frame(
+  ct = c("K1", "K1", "K1", "K2", "K2", "K3", "K3", "K3", "K4", "K4", "K4", "K5", "K5", "K6", "K7", "K7", "K7"),
+  tt = c(rep("T1", 5), rep("T2", 6), rep("T3", 3), rep("T4", 3)),
+  t = c(rep("inventaire", 7), "evenement", rep("inventaire", 2), "evenement", "inventaire", "evenement",
+        rep("inventaire", 4)),
+  di = c(G3, G3[2:3], G3[1:2], NA_D, G3[1:2], NA_D, G3[1L], NA_D, G3[3L], G3),
+  sx = c(rep("H", 5), rep("F", 6), rep("H", 6)), seg = c(rep("a", 5), rep("b", 6), rep("a", 6)),
+  n = D(c(rep("1950-03-01", 5), rep("1960-07-15", 6), rep("1970-01-01", 6))),
+  s = D(c(rep(NA, 7), "2016-05-01", NA, NA, "2016-05-01", NA, "2015-03-01", rep(NA, 4))),
+  c = c(rep(NA, 7), "deces", NA, NA, "deces", NA, "rachat", rep(NA, 4)), stringsAsFactors = FALSE)
+RT <- c(id_tete = "tt", id_contrat = "ct", sexe = "sx", segment = "seg", date_naissance = "n", type_ligne = "t",
+        date_inventaire = "di", date_sortie = "s", cause_sortie = "c")
+P3_RA <- tablexp:::valeurs_parametres_donnees(list(depart = "en_cours", arrivee = "rachat"), PER, 0, G3)
+motifs_t <- function(d, segmentation = "segment", p = P3, roles = RT) motifs_s(d, roles, segmentation, p)
+propagation_t <- function(d) tablexp:::evaluer_motifs_stocks(d, RT, P3, "segment")$lignes_propagation
+# poser(lignes, colonne = valeur, ...) : BT modifiée.
+poser <- function(l, ..., d = BT) { v <- list(...); for (k in names(v)) d[[k]][l] <- v[[k]]; d }
+verifier("#190 deux identifiants, base valide : aucun motif, aucune propagation, sous les deux transitions ; sous id_tete seul, la même base lève inventaire_duplique sur les têtes à contrats simultanés, presence_apres_evenement et presence_interrompue sur celle à contrats successifs (valeur écrite à la main)", {
+  !length(motifs_t(BT)) && !length(motifs_t(BT, p = P3_RA)) && identical(propagation_t(BT), integer(0)) &&
+    identical(motifs_t(BT, roles = RT[names(RT) != "id_contrat"]),
+              list(inventaire_duplique = c(2:7, 9:10), presence_apres_evenement = 12:14, presence_interrompue = 12:14))
+})
+# Chaque cas : base, motifs attendus et leurs lignes (valeurs écrites à la
+# main) ; le nom lu par un test est en ASCII (locale C, voir CAS_INVALIDES).
+CAS_T <- list(
+  "contrat à deux têtes" = list(poser(5L, tt = "T4"), list(unite_tete_incoherente = 4:5)),
+  "naissances différentes" = list(poser(4:5, n = D("1950-03-02")), list(tete_naissance_incoherente = 1:5)),
+  "sexes différents" = list(poser(4:5, sx = "F"), list(tete_sexe_incoherent = 1:5)),
+  "segments distincts" = list(poser(4:5, seg = "b"), list(tete_segment_incoherent = 1:5)),
+  "contrat présent après le décès porté par un autre" =
+    list(rbind(BT[-11L, ], poser(10L, di = G3[3L])[10L, ]), list(tete_observee_apres_deces = c(6:10, 17L))),
+  "deux dates de décès" = list(poser(11L, s = D("2016-05-02")), list(tete_observee_apres_deces = 6:11)),
+  "rachat enregistré après le décès" =
+    list(poser(11L, s = D("2016-05-02"), c = "rachat"), list(tete_observee_apres_deces = 6:11)),
+  "décès au plus tard à t_1 (HF), autre contrat présent" =
+    list(rbind(BT, poser(17L, ct = "K8", t = "evenement", di = NA_D, s = G3[1L], c = "deces")[17L, ]),
+         list(tete_observee_apres_deces = 15:18)),
+  "inventaire le jour du décès" =
+    list(rbind(BT, poser(17L, ct = "K8", t = "evenement", di = NA_D, s = G3[3L], c = "deces")[17L, ]),
+         list(tete_observee_apres_deces = 15:18)),
+  "rachat le jour du décès" = list(poser(11L, c = "rachat"), list()),
+  "rachat avant le décès" = list(poser(11L, s = D("2016-04-30"), c = "rachat"), list()),
+  "décès et événement postérieurs à la période" =
+    list(rbind(BT, poser(3L, t = "evenement", di = NA_D, s = D("2017-02-01"), c = "deces")[3L, ],
+               poser(5L, t = "evenement", di = NA_D, s = D("2017-06-01"), c = "rachat")[5L, ]), list()),
+  "id_tete manquant" = list(poser(4L, tt = NA), list(id_tete_manquant = 4L)),
+  "id_contrat manquant" = list(poser(14L, ct = NA), list(id_contrat_manquant = 14L)),
+  "contrat inscrit deux fois au même inventaire, deux têtes" =
+    list(rbind(BT, poser(17L, tt = "T5")[17L, ]), list(inventaire_duplique = 17:18)))
+verifier("#190 deux identifiants (valeur écrite à la main) : unite_tete_incoherente et chaque motif de tête levé seul, sur les lignes attendues ; les quatre situations de tete_observee_apres_deces (présence après le décès d'un autre contrat, deux dates de décès, rachat postérieur, décès avant la période) et l'inventaire du jour du décès ; non levé : sortie d'une autre cause au plus tard le jour du décès, décès postérieur à la période ; identifiants manquants lus chacun sur sa colonne", {
+  e <- names(CAS_T)[!vapply(CAS_T, function(k) {
+    o <- motifs_t(k[[1L]])
+    if (length(k[[2L]])) identical(o, k[[2L]]) else !length(o)
+  }, NA)]
+  if (length(e)) paste("écart :", paste(e, collapse = " | ")) else TRUE
+})
+verifier("#190 (identité exacte) : lignes renversées -> mêmes motifs sur les mêmes lignes, même propagation", {
+  e <- names(CAS_T)[!vapply(CAS_T, function(k) {
+    d <- k[[1L]]; n <- nrow(d)
+    a <- tablexp:::evaluer_motifs_stocks(d, RT, P3, "segment")
+    b <- tablexp:::evaluer_motifs_stocks(d[n:1, ], RT, P3, "segment")
+    ren <- function(l) sort(n + 1L - l)
+    identical(lapply(b$motifs, ren), a$motifs) && identical(ren(b$lignes_propagation), a$lignes_propagation) &&
+      identical(b$unites_propagation, a$unites_propagation)
+  }, NA)]
+  if (length(e)) paste("écart :", paste(e, collapse = " | ")) else TRUE
+})
+verifier("#190 trois niveaux (valeur écrite à la main) : un contrat porteur d'un motif de ligne ou d'unité n'est soumis à aucun motif de tête, et n'en fait lever aucun sur les autres contrats de sa tête", {
+  # K2 né un autre jour que K1 ; ligne 5 au sexe hors modalités, puis née un
+  # troisième jour ; K4 inventorié à t_3 après son propre décès.
+  a <- poser(4:5, n = D("1950-03-02"))
+  b <- rbind(BT, poser(10L, di = G3[3L])[10L, ])
+  identical(motifs_t(poser(5L, sx = "X", d = a)), list(sexe_hors_modalites = 5L)) &&
+    identical(motifs_t(poser(5L, n = D("1950-03-03"), d = a)), list(unite_naissance_incoherente = 4:5)) &&
+    identical(motifs_t(b), list(presence_apres_evenement = c(9:11, 18L)))
+})
+verifier("#190 propagation par contrat (M1159 ; valeur écrite à la main) : id_tete manquant sur une ligne de K2 -> l'autre ligne de K2 seule, non celles de K1 ; id_contrat manquant sur une ligne de K2 -> aucune ligne", {
+  identical(propagation_t(poser(4L, tt = NA)), 5L) && identical(propagation_t(poser(4L, ct = NA)), integer(0))
+})
+verifier("#190 porteur de la transition et segmentation (valeur écrite à la main) : tete_segment_incoherent ni sous le rachat, ni hors segmentation ; les autres motifs à deux identifiants inchangés sous le rachat", {
+  d <- CAS_T[["segments distincts"]][[1L]]
+  !length(motifs_t(d, p = P3_RA)) && !length(motifs_t(d, segmentation = character(0))) &&
+    all(vapply(CAS_T[names(CAS_T) != "segments distincts"], function(k) identical(motifs_t(k[[1L]], p = P3_RA), motifs_t(k[[1L]])), NA))
+})
+verifier("#190 (valeur écrite à la main) : identifiants de tête comparés par égalité exacte, non par leur écriture (0.1 + 0.2 et 0.3, même chaîne) : contrat à deux têtes levé ; deux têtes distinctes non réunies", {
+  d <- BT; d$tt <- c(rep(0.3, 5), rep(2, 6), rep(3, 3), rep(4, 3))
+  d1 <- d; d1$tt[5L] <- 0.1 + 0.2
+  d2 <- d; d2$tt[4:5] <- 0.1 + 0.2; d2$n[4:5] <- D("1950-03-02")
+  identical(as.character(d1$tt[5L]), as.character(d1$tt[4L])) &&
+    identical(motifs_t(d1), list(unite_tete_incoherente = 4:5)) && !length(motifs_t(d2))
+})
+verifier("#190 (identité exacte) : un contrat par tête, mêmes identifiants : motifs et propagation de CAS_S identiques sous les deux identifiants et sous id_contrat seul", {
+  cas <- c(list(list(BS)), CAS_S[!(names(CAS_S) %in% c("id_contrat_manquant", "id_tete_manquant"))])
+  all(vapply(cas, function(k) identical(tablexp:::evaluer_motifs_stocks(k[[1L]], c(RS, id_contrat = "id"), P3, "segment"),
+                                        tablexp:::evaluer_motifs_stocks(k[[1L]], RS_C, P3, "segment")), NA))
 })
 
 # --- observations des stocks (§ 4) et inventaire_sans_ligne (§ 7.4) ---------------
@@ -463,7 +574,7 @@ verifier("catalogue des recettes, (4b) : ligne stocks_successifs (§ 3 : type_li
     identical(CAT$discriminants[[k]], c("type_ligne", "date_inventaire")) &&
     identical(CAT$convention_native[k], "dernier_anniversaire") && identical(CAT$seam[k], "fenetres") &&
     identical(CAT$motifs_ligne[[k]], tablexp:::MOTIFS_LIGNES_STOCKS) &&
-    identical(CAT$motifs_unite[[k]], tablexp:::MOTIFS_UNITE_STOCKS)
+    identical(CAT$motifs_unite[[k]], c(tablexp:::MOTIFS_UNITE_STOCKS, tablexp:::MOTIFS_TETE))
 })
 verifier("matrice, (4b) : lignes stocks_successifs (§ 8 : tout admis, lissage compris, sauf importance_exclusions, motif importance_exclusions_stocks ; coherence_regularite admise, #144 ; fermeture admise, #430 ; table_unique admise, #450 ; marge admise, #530 ; comparaison admise, #524 ; valeur écrite à la main)", {
   m <- MAT[MAT$recette == "stocks_successifs", -1L]; rownames(m) <- NULL
@@ -475,13 +586,13 @@ verifier("matrice, (4b) : lignes stocks_successifs (§ 8 : tout admis, lissage c
     admis = c(rep("oui", 14L), "non", "oui"), role_requis = NA_character_,
     motif = c(rep(NA_character_, 14L), "importance_exclusions_stocks", NA), stringsAsFactors = FALSE))
 })
-verifier("deduire_recette(), (4b) : rôles des stocks -> recette stocks_successifs, convention native dernier_anniversaire, rôles employés, seam fenetres, motifs ligne puis unité (valeur écrite à la main)", {
+verifier("deduire_recette(), (4b) : rôles des stocks -> recette stocks_successifs, convention native dernier_anniversaire, rôles employés, seam fenetres, motifs ligne, unité puis tête (valeur écrite à la main)", {
   r <- tablexp:::deduire_recette(RS)
   identical(r$recette, "stocks_successifs") && identical(r$convention_native, "dernier_anniversaire") &&
     identical(r$roles_employes, c("type_ligne", "date_inventaire", "date_naissance", "date_sortie", "cause_sortie",
                                   "id_tete", "id_contrat", "annee_naissance", "sexe", "segment")) &&
     identical(r$seam, "fenetres") &&
-    identical(r$motifs, c(tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS))
+    identical(r$motifs, c(tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS, tablexp:::MOTIFS_TETE))
 })
 verifier("deduire_recette(), (4b) : rôles des stocks sans identifiant -> aucune_recette, seule la recette des stocks listée, « un rôle parmi » (message écrit à la main)", {
   r <- rf(tablexp:::deduire_recette(RS[names(RS) != "id_tete"]))
@@ -612,6 +723,16 @@ verifier("inventaires_manquants (C9) : rôles des stocks, plan sans grille -> re
 verifier("exclusion_hors_recette : code des lignes (contrat_duplique) exclu sous les stocks -> refus, module donnees",
          isTRUE(controle(rf(construire_table(BS, RS, plan_st(exclusions = "contrat_duplique"))), "donnees",
                          "exclusion_hors_recette")))
+verifier("#190 (valeur écrite à la main) : les cinq motifs qui demandent deux identifiants, exclus sous id_tete seul : admis (auparavant exclusion_hors_recette pour les quatre tete_*), un avertissement exclusion_motif_non_evalue chacun, mêmes tables que sans exclusion", {
+  m <- c("unite_tete_incoherente", "tete_naissance_incoherente", "tete_sexe_incoherent", "tete_segment_incoherent",
+         "tete_observee_apres_deces")
+  x <- construire_table(BS, RS, plan_st(exclusions = m)); x0 <- construire_table(BS, RS, plan_st())
+  a <- x$avertissements[x$avertissements$code == "exclusion_motif_non_evalue", ]
+  nrow(a) == 5L && all(grepl("id_contrat", a$message, fixed = TRUE)) &&
+    identical(x$etapes$donnees$resultat$nombre_lignes_exclues, 0L) &&
+    identical(x$etapes$exposition$resultat, x0$etapes$exposition$resultat) &&
+    identical(x$etapes$brut$resultat, x0$etapes$brut$resultat)
+})
 verifier("rôles non employés par les stocks : date_evenement refusé (role_non_pris_en_charge, refus 4)", {
   b <- BS; b$de <- b$s
   isTRUE(controle(rf(construire_table(b, c(RS, date_evenement = "de"), plan_st())), "donnees", "role_non_pris_en_charge"))
@@ -644,10 +765,10 @@ verifier("C5 : chaque motif des § 7.2 et 7.3, levé seul, est refusé par défa
   }
   if (length(e)) paste("écart :", paste(e, collapse = ", ")) else TRUE
 })
-verifier("diagnostics des motifs sous les stocks : un code par motif des stocks, nature ligne ou unite, dans l'ordre MOTIFS_LIGNES_STOCKS puis MOTIFS_UNITE_STOCKS (valeur écrite à la main)", {
+verifier("diagnostics des motifs sous les stocks : un code par motif des stocks, nature ligne, unite ou tete, dans l'ordre MOTIFS_LIGNES_STOCKS, MOTIFS_UNITE_STOCKS puis MOTIFS_TETE : 34 lignes (#190 ; valeur écrite à la main)", {
   d <- construire_table(BS, RS, plan_st(exposition = FALSE))$etapes$donnees$diagnostics$motifs
-  identical(d$motif, c(tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS)) &&
-    identical(d$nature, rep(c("ligne", "unite"), c(21L, 8L))) && all(d$nombre == 0L) && !any(d$exclu)
+  identical(d$motif, c(tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS, tablexp:::MOTIFS_TETE)) &&
+    identical(d$nature, rep(c("ligne", "unite", "tete"), c(21L, 9L, 4L))) && all(d$nombre == 0L) && !any(d$exclu)
 })
 dn <- function(d, exclusions, roles = RS) construire_table(d, roles, plan_st(exposition = FALSE, exclusions = exclusions))
 B_P1 <- modif("t", NA, 1L)

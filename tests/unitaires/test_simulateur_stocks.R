@@ -398,17 +398,18 @@ verifier("B6 (valeur écrite à la main) : jeu simulé, chaque type à motif (no
 
 # --- B7 : clôture -------------------------------------------------------------------------
 
-verifier("B7 (valeur écrite à la main) : quatre motifs du catalogue des stocks et 25 motifs hors périmètre = MOTIFS_LIGNES_STOCKS et MOTIFS_UNITE_STOCKS ; inventaire_perdu : refus inventaire_sans_ligne, motif NA ; catalogues des lignes et des agrégats inchangés", {
+verifier("B7 (valeur écrite à la main) : quatre motifs du catalogue des stocks et 30 motifs hors périmètre = MOTIFS_LIGNES_STOCKS, MOTIFS_UNITE_STOCKS et MOTIFS_TETE (deux identifiants, #190 : unite_tete_incoherente et les quatre motifs de tête hors périmètre) ; inventaire_perdu : refus inventaire_sans_ligne, motif NA ; catalogues des lignes et des agrégats inchangés", {
   hors <- c("type_ligne_manquant", "type_ligne_hors_modalites", "id_contrat_manquant", "id_tete_manquant",
             "naissance_manquante", "sexe_manquant", "sexe_hors_modalites", "segment_manquant",
             "annee_naissance_incoherente", "age_aberrant", "inventaire_sans_date", "inventaire_avec_sortie",
             "naissance_apres_inventaire", "sortie_manquante", "cause_manquante", "cause_hors_modalites", "cause_en_cours",
             "evenement_avec_date_inventaire", "naissance_apres_sortie", "unite_naissance_incoherente",
             "unite_sexe_incoherent", "unite_segment_incoherent", "evenements_multiples", "presence_apres_evenement",
-            "evenement_apres_absence")
-  m <- c(tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS)
+            "evenement_apres_absence", "unite_tete_incoherente", "tete_naissance_incoherente", "tete_sexe_incoherent",
+            "tete_segment_incoherent", "tete_observee_apres_deces")
+  m <- c(tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS, tablexp:::MOTIFS_TETE)
   mc <- CAT_ST$motif_attendu[!is.na(CAT_ST$motif_attendu)]
-  identical(CAT_ST$defaut, TYPES) && identical(mc, TYPES[1:4]) && length(hors) == 25L &&
+  identical(CAT_ST$defaut, TYPES) && identical(mc, TYPES[1:4]) && length(hors) == 30L &&
     setequal(c(mc, hors), m) && length(c(mc, hors)) == length(m) && !any(hors %in% mc) &&
     identical(CAT_ST$refus_attendu, c(rep("ligne_invalide", 4L), "inventaire_sans_ligne")) &&
     is.na(CAT_ST$motif_attendu[5L]) && identical(CAT_ST$unite, c("unite", "unite", "ligne", "ligne", "inventaire")) &&
@@ -489,6 +490,23 @@ verifier("M2 : jeux simulés, décomptes en têtes égaux à ceux recomptés dan
   }, NA)
   if (!all(ok)) paste("écart :", paste(names(ok)[!ok], collapse = ", "))
   else identical(names(attr(PROPRE, "simulation")$forme$decomptes), DECOMPTES_CONTRATS)
+})
+verifier("M5 (#190) : forme propre des deux modes multi-contrats, deux identifiants déclarés (appel direct) : aucun motif de ligne, de contrat ni de tête, sous le décès et le rachat ; un décès retardé d'un jour sur un seul contrat d'une tête : tete_observee_apres_deces, sur les seules lignes de cette tête (valeur recalculée dans le test)", {
+  roles <- c(id_tete = "id_tete", RS)
+  ev <- function(d, tr) tablexp:::evaluer_motifs_stocks(d, roles, tablexp:::valeurs_parametres_donnees(tr, PER, 0, G4), "sexe")$motifs
+  ok <- vapply(names(PF_MULTI), function(m) {
+    st <- STOCKS_MULTI[[m]]
+    # Première tête à deux événements de décès au moins, avant la dernière date
+    # de la grille ; décès de son dernier contrat retardé d'un jour.
+    l <- which(st$cause_sortie %in% "deces" & st$date_sortie < G4[4L] & !(st$date_sortie %in% G4))
+    te <- st$id_tete[l][duplicated(st$id_tete[l])][1L]
+    k <- max(l[st$id_tete[l] == te])
+    d <- st; d$date_sortie[k] <- d$date_sortie[k] + 1
+    r <- ev(d, VD); r <- r[lengths(r) > 0L]
+    !is.na(te) && !any(lengths(ev(st, VD))) && !any(lengths(ev(st, list(depart = "en_cours", arrivee = "rachat")))) &&
+      identical(r, list(tete_observee_apres_deces = which(st$id_tete == te)))
+  }, NA)
+  if (all(ok)) TRUE else paste("écart :", paste(names(ok)[!ok], collapse = ", "))
 })
 DETECTION_MULTI <- lapply(names(PF_MULTI), function(m)
   detecter(PF_MULTI[[m]], GRAINES_JEU_MULTI[[m]], GRAINES_DEFAUTS_MULTI[["detection"]]))

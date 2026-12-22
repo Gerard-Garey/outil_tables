@@ -675,7 +675,30 @@ CHEMINS_199 <- list(
 # la CI (exécution 50642298785, sur 97d3d9c) ; transition_607(),
 # CHEMIN_ORIGINE_607, CHEMIN_STATUT_607, AVANT_*_607, APRES_*_607 et
 # SOLVEUR_607 retirées.
-TRANSITIONS_EN_COURS <- list()
+# Transition #190 (B70, étape (2a) ; troisième niveau de motifs des stocks
+# successifs, M1158 à M1160 ; ADR 0016, annotation du 22/12/2026, (d)) sur R14 :
+# cinq lignes ajoutées en fin de la table des motifs de l'étape donnees
+# (unite_tete_incoherente, puis les quatre motifs de tête), nombre 0, exclu
+# FALSE, aucune valeur existante changée. Cinq chemins : @lignes et les quatre
+# colonnes ; valeurs entières, celles de la référence suivies des ajouts écrits
+# ici. Contrôle de forme : 29 lignes dans la référence, sinon arrêt. Close par
+# la régénération (R) de B70, avec transition_190() et AJOUTS_190.
+AJOUTS_190 <- list(
+  motif = c("unite_tete_incoherente", "tete_naissance_incoherente", "tete_sexe_incoherent", "tete_segment_incoherent",
+            "tete_observee_apres_deces"),
+  nature = c("unite", "tete", "tete", "tete", "tete"), nombre = rep(0L, 5L), exclu = rep(FALSE, 5L))
+transition_190 <- function() {
+  v <- lire_reference(file.path(DOSSIER_REFERENCES, "R14.tsv"))$valeurs
+  chemin <- function(x) paste0("etapes/donnees/diagnostics/motifs/", x)
+  if (!identical(v[[chemin("@lignes")]], 29L) || any(lengths(v[chemin(names(AJOUTS_190))]) != 29L))
+    stop("transition #190 : la table des motifs de R14 n'a pas 29 lignes dans la référence.", call. = FALSE)
+  list(issue = "#190", plans = "R14", changements = c(
+    list(list(chemin = chemin("@lignes"), nature = "valeur", valeurs = 34L)),
+    lapply(names(AJOUTS_190), function(x)
+      list(chemin = chemin(x), nature = if (is.character(AJOUTS_190[[x]])) "valeur de chaîne" else "valeur",
+           valeurs = c(v[[chemin(x)]], AJOUTS_190[[x]])))))
+}
+TRANSITIONS_EN_COURS <- list(transition_190())
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
 # (exécution 44698750703, sur c35eb9d) : transition_218c(), apres_218c() et
