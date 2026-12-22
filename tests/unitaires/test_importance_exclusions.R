@@ -76,6 +76,18 @@ verifier("construire_observations, sans id_tete (valeur calculée à la main) : 
     identical(o$releves$observations, 4L) && is.null(o$observations$id_tete)
 })
 
+verifier("former_observations() (#216) : sous les lignes, identical() à construire_observations() ; sous les agrégats, motifs ou exclusions absents -> erreur de programmation, pas un refus", {
+  f <- tablexp:::former_observations
+  g <- function(...) {
+    e <- tryCatch(f(list(recette = "agregats"), BASE, 1:4, ROLES, "sexe", P_VD, BASE, ...), error = function(e) e)
+    inherits(e, "error") && !inherits(e, "refus_tablexp") &&
+      startsWith(conditionMessage(e), "former_observations() : motifs ou exclusions absents")
+  }
+  identical(f(tablexp:::deduire_recette(ROLES), BASE, 1:4, ROLES, "sexe", P_VD, BASE),
+            construire_observations(BASE, 1:4, ROLES, "sexe", P_VD)) &&
+    g() && g(motifs = list()) && g(exclusions = character(0))
+})
+
 # Contrefactuel : ligne 3 (première ligne de T3) sans sexe, exclue par
 # sexe_manquant ; sur toutes les lignes, mêmes observations que le jeu
 # complet, hors colonne sexe. Sexe de T3 : la seule modalité valide de ses
@@ -1054,6 +1066,32 @@ verifier("appel direct = construire_table() (identité exacte) : même résultat
   r <- tablexp:::calculer_importance_exclusions(T1, ROLES_SIM, e$donnees, e$exposition, NULL, NULL, P_X1, REC_X1,
                                                 CONV_X1, character(0), 0.95)
   identical(r[c("parametres", "resultat", "diagnostics")], e$importance_exclusions) && !nrow(r$avertissements)
+})
+# L'hypothèse d'entrée des stocks (#216) va des paramètres de l'étape
+# exposition au contexte, puis à calculer_exposition() ; l'étape étant refusée
+# sous les stocks, une valeur témoin posée sous les lignes, qui ne la lisent
+# pas, suit ce trajet.
+verifier("#216 (valeur écrite à la main) : chaque exposition contrefactuelle reçoit l'hypothèse d'entrée des paramètres de l'étape exposition (valeur témoin « milieu » ; NULL sans le paramètre), résultat inchangé", {
+  e <- X1$etapes
+  ns <- asNamespace("tablexp")
+  releve <- new.env()
+  appel <- function(expo) {
+    releve$l <- list()
+    suppressMessages(trace("calculer_exposition", where = ns, print = FALSE, tracer = bquote(
+      assign("l", c(get("l", envir = .(releve)),
+                    list(if (missing(entree_entre_inventaires)) "absent" else entree_entre_inventaires)),
+             envir = .(releve)))))
+    on.exit(suppressMessages(untrace("calculer_exposition", where = ns)))
+    r <- tablexp:::calculer_importance_exclusions(T1, ROLES_SIM, e$donnees, expo, NULL, NULL, P_X1, REC_X1,
+                                                  CONV_X1, character(0), 0.95)
+    list(resultat = r$resultat, recus = releve$l)
+  }
+  temoin <- e$exposition
+  temoin$parametres$entree_entre_inventaires <- "milieu"
+  sans <- appel(e$exposition); avec <- appel(temoin)
+  length(avec$recus) > 0L && all(vapply(avec$recus, identical, NA, "milieu")) &&
+    length(sans$recus) == length(avec$recus) && all(vapply(sans$recus, is.null, NA)) &&
+    identical(avec$resultat, sans$resultat) && identical(sans$resultat, e$importance_exclusions$resultat)
 })
 verifier("reproductibilité (identité exacte) : deux constructions identical() hors execution ; fiche sans champ nouveau",
          identical(sans_execution(construire_table(T1, ROLES_SIM, plan_ie())), sans_execution(X1)) &&

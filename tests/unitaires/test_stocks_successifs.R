@@ -1913,3 +1913,63 @@ verifier("#190 critère 5 : exposition totale sous milieu, écart relatif à la 
   ecart <- s / l - 1
   if (abs(ecart) <= 0.002) TRUE else sprintf("écart relatif : %.5f", ecart)
 })
+
+# --- exposition_lignes() sous les stocks (#216) ------------------------------------
+
+# Contexte formé à la main, comme calculer_importance_exclusions() le forme
+# (étape refusée sous les stocks : aucun appel réel). Toutes les lignes
+# conservées en une fois, aucun sous-ensemble : sous deux identifiants,
+# l'exposition d'un ensemble de contrats n'est pas la somme des leurs.
+relue <- function(d, roles, pl) {
+  x <- construire_table(d, roles, pl)
+  rec <- tablexp:::deduire_recette(roles); ex <- pl$etapes$exposition
+  ctx <- list(donnees = d, roles = roles,
+              p = tablexp:::valeurs_parametres_donnees(pl$transition, pl$periode, pl$delai_declaration, pl$inventaires),
+              recette = rec, conv = tablexp:::resoudre_convention(ex$convention, rec$convention_native),
+              par_annee = ex$par_annee, entree_entre_inventaires = ex$entree_entre_inventaires,
+              unite = x$etapes$donnees$resultat$unite_observation)
+  t <- tablexp:::exposition_lignes(x$etapes$donnees$resultat$numeros_conserves, pl$segmentation, ctx)
+  list(identique = identical(t, x$etapes$exposition$resultat$exposition), unite = ctx$unite,
+       propagees = x$etapes$donnees$diagnostics$releves$lignes_exclues_par_propagation)
+}
+verifier("#216 (identité exacte) : exposition_lignes() de toutes les lignes conservées identical() à l'exposition de la construction, sous id_tete seul, id_contrat seul et les deux identifiants, deux modes, unités tête et contrat, bases écrites à la main et jeux simulés", {
+  # Un contrat par tête sous id_tete seul ; plusieurs sous les deux autres.
+  st <- ST_F$jeu_1
+  R_K <- R2_F[names(R2_F) != "id_tete"]
+  e <- character(0); unites <- character(0)
+  for (mode in c("milieu", "premier_inventaire")) {
+    cas <- list(tete_base = list(BS, RS, plan_st(mode)),
+                tete_jeu = list(SIM_C1[[1L]], RS_C1_SIM, plan_c1(TRUE, mode, "plus_fine", FALSE, G_C1)),
+                contrat_base = list(BS, RS_C, plan_st(mode)),
+                contrat_jeu = list(st$annuelle, R_K, plan_c1(TRUE, mode, "plus_fine", FALSE, G_C1)),
+                deux_base = list(BTR, RT, plan_st(mode)),
+                deux_annuelle = list(st$annuelle, R2_F, plan_c1(TRUE, mode, "age_atteint_annee", TRUE, G_C1)),
+                deux_inventaires = list(st$deux, R2_F, plan_c1(TRUE, mode, "plus_fine", FALSE, GRILLES_F$deux)))
+    for (k in names(cas)) {
+      r <- relue(cas[[k]][[1L]], cas[[k]][[2L]], cas[[k]][[3L]])
+      unites <- c(unites, r$unite)
+      if (!r$identique) e <- c(e, paste(k, mode))
+    }
+  }
+  if (length(e)) paste("écart :", paste(e, collapse = " | ")) else setequal(unites, c("tete", "contrat"))
+})
+verifier("#216 avec exclusion et propagation (identité exacte) : mêmes déclarations d'identifiants et mêmes modes, au moins une ligne écartée par propagation dans chaque cas", {
+  x <- modif("sx", "X", 1L)
+  st <- ST_F$jeu_1$annuelle
+  i <- which(st$id_contrat == st$id_contrat[anyDuplicated(st$id_contrat)])[1L]
+  st$sexe[i] <- "X"
+  e <- character(0)
+  for (mode in c("milieu", "premier_inventaire")) {
+    pl <- plan_c1(TRUE, mode, "plus_fine", FALSE, G_C1)
+    pl$etapes$donnees$exclusions <- "sexe_hors_modalites"
+    cas <- list(tete = list(x, RS, plan_st(mode, exclusions = "sexe_hors_modalites")),
+                contrat = list(x, RS_C, plan_st(mode, exclusions = "sexe_hors_modalites")),
+                deux = list(poser(4L, tt = NA), RT, plan_st(mode, exclusions = "id_tete_manquant")),
+                deux_jeu = list(st, R2_F, pl))
+    for (k in names(cas)) {
+      r <- relue(cas[[k]][[1L]], cas[[k]][[2L]], cas[[k]][[3L]])
+      if (!r$identique || !(r$propagees > 0L)) e <- c(e, paste(k, mode))
+    }
+  }
+  if (length(e)) paste("écart :", paste(e, collapse = " | ")) else TRUE
+})

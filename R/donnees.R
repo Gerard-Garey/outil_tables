@@ -26,6 +26,9 @@
 #    et causes_composantes() : réunion des intervalles d'une même tête et
 #    cause de sortie de chaque réunion, communes aux recettes des lignes et
 #    des stocks (#190) ;
+#  - former_observations() : aiguillage des observations selon la recette,
+#    commun à l'étape `donnees` et aux expositions contrefactuelles du module
+#    validation (#216) ;
 #  - evaluer_motifs_agregats(), observations_agregats() : motifs de ligne
 #    (MOTIFS_LIGNES_AGREGATS) et observations de la recette `agregats`, une
 #    observation par cellule reçue, unité non déterminée (#169) ; libellé de
@@ -1823,8 +1826,9 @@ observations_agregats <- function(lignes, numeros, roles, segmentation, motifs, 
 # --- motifs et observations de la recette `stocks_successifs` (#180, § 4 et § 7) --
 
 # Fonctions de la recette `stocks_successifs` (ligne de CATALOGUE_RECETTES),
-# appelées par les aiguillages de preparer_donnees() ; avertissements des
-# relevés : avertir_releves_stocks().
+# appelées par l'aiguillage des motifs de preparer_donnees() et par
+# former_observations() ; avertissements des relevés :
+# avertir_releves_stocks().
 # Conventions (spécification d'actuary-approfondi de #180, § 2.1 et § 4,
 # M328) : une ligne d'inventaire datée d atteste la présence de l'unité à
 # l'instant d au sens d'A.0 (e <= d < s : état en fin de journée) ; la grille
@@ -2767,6 +2771,37 @@ controler_lignes_extraites <- function(donnees, extraites, numeros, roles, etape
   invisible(TRUE)
 }
 
+# --- observations selon la recette (#216) --------------------------------------
+
+# Observations des lignes retenues selon le nom de la recette, seul aiguillage
+# des observations : appelé par preparer_donnees() (toutes les lignes
+# conservées) et par exposition_lignes() (module validation).
+#   recette     : recette validée (deduire_recette()) ;
+#   lignes, numeros, roles, segmentation, p : comme construire_observations() ;
+#   donnees     : lignes reçues (avant exclusions) : message du refus
+#                 inventaire_sans_ligne sous les stocks, nombre de lignes reçues
+#                 sous les agrégats ;
+#   motifs, exclusions : requis sous `agregats` seulement (poids des cellules
+#                 exclues, observations_agregats()) ; absents : erreur de
+#                 programmation.
+# Rend la valeur de la fonction de la recette : list(unite, observations,
+# observation_des_lignes, releves).
+former_observations <- function(recette, lignes, numeros, roles, segmentation, p, donnees, motifs = NULL,
+                                exclusions = NULL) {
+  switch(recette$recette,
+    lignes_dates_completes = construire_observations(lignes, numeros, roles, segmentation, p),
+    agregats = {
+      if (is.null(motifs) || is.null(exclusions))
+        stop("former_observations() : motifs ou exclusions absents sous les agrégats (erreur de programmation).",
+             call. = FALSE)
+      observations_agregats(lignes, numeros, roles, segmentation, motifs, exclusions, .row_names_info(donnees, 2L),
+                            donnees)
+    },
+    stocks_successifs = observations_stocks(lignes, numeros, roles, segmentation, p, donnees),
+    stop(sprintf("former_observations() : recette « %s » sans observations (erreur de programmation).",
+                 recette$recette), call. = FALSE))
+}
+
 # --- fonction d'étape `donnees` -----------------------------------------------
 
 # Étape `donnees` du plan : contrôle des rôles et des lignes, refus par
@@ -2783,8 +2818,7 @@ controler_lignes_extraites <- function(donnees, extraites, numeros, roles, etape
 #                        évaluation des motifs (evaluer_motifs(),
 #                        evaluer_motifs_agregats(), evaluer_motifs_stocks())
 #                        et construction des observations
-#                        (construire_observations(), observations_agregats(),
-#                        observations_stocks()), plus les avertissements
+#                        (former_observations()), plus les avertissements
 #                        propres à la recette ; squelette commun (refus par
 #                        défaut, exclusions déclarées, aucune_ligne_conservee).
 # Lignes de propagation (stocks successifs, amendement A1 de la
@@ -2894,12 +2928,8 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
             list(lignes_exclues = length(exclues)))
 
   # Unité d'observation (E2.4, M46) et observations.
-  ob <- switch(recette$recette,
-    lignes_dates_completes = construire_observations(conservees, numeros, roles, segmentation, p),
-    agregats = observations_agregats(conservees, numeros, roles, segmentation, motifs, exclusions, n, donnees),
-    stocks_successifs = observations_stocks(conservees, numeros, roles, segmentation, p, donnees),
-    stop(sprintf("preparer_donnees() : recette « %s » sans observations (erreur de programmation).",
-                 recette$recette), call. = FALSE))
+  ob <- former_observations(recette, conservees, numeros, roles, segmentation, p, donnees, motifs = motifs,
+                            exclusions = exclusions)
   unite <- ob$unite; observations <- ob$observations; releves <- ob$releves
   if (!is.null(ev$lignes_propagation))
     releves <- c(releves, list(unites_exclues_par_propagation = as.integer(ev$unites_propagation),
