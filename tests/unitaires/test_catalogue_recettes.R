@@ -143,13 +143,15 @@ invariant_libelles <- function(libelles, motifs) {
 MOTIFS_LIBELLES <- tablexp:::motifs_recettes()
 verifier("libellés des motifs : un libellé et un seul par code de l'union des motifs des recettes (stocks compris depuis le commit (4b) de #180), libellés distincts (invariant)",
          invariant_libelles(tablexp:::LIBELLES_MOTIFS, MOTIFS_LIBELLES))
-verifier("libellés des motifs : codes communs aux listes de motifs de plusieurs recettes recensés (sexe_manquant, sexe_hors_modalites, segment_manquant, age_aberrant ; depuis le commit (4b) de #180, en plus, ceux communs aux lignes et aux stocks), chacun avec un seul libellé (valeur écrite à la main)", {
+verifier("libellés des motifs : codes communs aux listes de motifs de plusieurs recettes recensés (sexe_manquant, sexe_hors_modalites, segment_manquant, age_aberrant ; depuis le commit (4b) de #180, en plus, ceux communs aux lignes et aux stocks, dont les quatre motifs de tête depuis #190), chacun avec un seul libellé (valeur écrite à la main)", {
   tous <- unlist(lapply(seq_len(nrow(CAT)), function(k) unique(c(CAT$motifs_ligne[[k]], CAT$motifs_unite[[k]]))),
                  use.names = FALSE)
   communs <- sort(unique(tous[duplicated(tous)]))
   identical(communs, sort(c("sexe_manquant", "sexe_hors_modalites", "segment_manquant", "age_aberrant",
                             "id_contrat_manquant", "id_tete_manquant", "naissance_manquante", "sortie_manquante",
-                            "cause_manquante", "cause_hors_modalites", "annee_naissance_incoherente"))) &&
+                            "cause_manquante", "cause_hors_modalites", "annee_naissance_incoherente",
+                            "tete_naissance_incoherente", "tete_sexe_incoherent", "tete_segment_incoherent",
+                            "tete_observee_apres_deces"))) &&
     all(lengths(lapply(communs, function(x) which(names(tablexp:::LIBELLES_MOTIFS) == x))) == 1L)
 })
 verifier("libellés des motifs : l'invariant rejette un code en double, un code sans libellé et deux codes au même libellé (témoin du contrôle)", {
@@ -513,11 +515,12 @@ verifier("resoudre_convention(), native NA : convention déclarée retenue telle
 
 # --- union des exclusions (ADR 0016, point 6.4) ------------------------------
 
-verifier("union des motifs des recettes : motifs des lignes (ligne puis tête), puis motifs des agrégats, puis motifs des stocks (ligne puis unité) absents des précédents, sous le catalogue du package ; ordre canonique des exclusions des lignes inchangé (#169 ; stocks depuis le commit (4b) de #180)", {
+verifier("union des motifs des recettes : motifs des lignes (ligne puis tête), puis motifs des agrégats, puis motifs des stocks (ligne puis unité) absents des précédents, sous le catalogue du package ; unite_tete_incoherente en dernier (#190 : 52 -> 53 codes, préfixe inchangé) ; ordre canonique des exclusions des lignes inchangé (#169 ; stocks depuis le commit (4b) de #180)", {
   u <- tablexp:::motifs_recettes()
   identical(u, unique(c(tablexp:::MOTIFS_LIGNES, tablexp:::MOTIFS_TETE, tablexp:::MOTIFS_LIGNES_AGREGATS,
                         tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS))) &&
-    identical(u[seq_len(20L)], c(tablexp:::MOTIFS_LIGNES, tablexp:::MOTIFS_TETE)) && length(u) == 52L &&
+    identical(u[seq_len(20L)], c(tablexp:::MOTIFS_LIGNES, tablexp:::MOTIFS_TETE)) && length(u) == 53L &&
+    identical(u[52:53], c("evenement_apres_absence", "unite_tete_incoherente")) &&
     identical(tablexp:::ordres_canoniques()[["etapes/donnees/exclusions"]], u)
 })
 verifier("exclusion propre aux agrégats dans un plan des lignes : admise par valider_plan() (union), refusée exclusion_hors_recette avant toute étape (auparavant exclusion_inconnue ; #169)", {

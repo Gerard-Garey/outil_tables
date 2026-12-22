@@ -2228,3 +2228,28 @@ Issues : #603, #604, #600, #602. Commits `352b199`, `57e9c09`, `e3e0bf0`. Décis
 **Effet sur les résultats** : aucun par la présente annotation. **Contrat partagé** : critère de non-régression inchangé (aucune classe, aucune échelle, aucun plan).
 
 Issues : #607, #610, #608, #609. Commits `8db9514`, `c02f633`, `ff54274`. Décisions M1124, M1132, M1136. Branche `claude/solveurs-suites` (B68), PR #611.
+
+## Annotation du 22 décembre 2026 — points 3.7, 4.3 et 9.5 : étape (R) de B70 (#190), régénération de R14 (table des motifs seule) puis création de R30 et R31 ; transition close
+
+*Rédigée par `architect-approfondi` (consignation de fin, étape (7) ; sans Fable) le 22/12/2026, sur `claude/stocks-suites` (B70, PR brouillon #619, tête `c05b55b`), dans l'arbre de travail, sans commit. Annotation de **constat** ; rien de ce qui précède n'est réécrit. Sources : messages de `e3afb97`, `bfddf7d` et `c05b55b` (`git show -s`, *lus*) ; exécutions relues par `gh api …/actions/runs/<n>` (*vérifiées*).*
+
+**(a) Point 4.3 : deux plans nouveaux** (`e3afb97` ; M1153, M1163, M1164). **R30** : plan de R14 (`stocks_successifs`, `milieu`, grille annuelle ; Poisson, binomial, Kaplan-Meier) sous `id_tete` et `id_contrat`. **R31** : sa jumelle, même jeu propre multi-contrats sous la recette des lignes. Graine commune 22500001, réemploi voulu. Ce sont les premières références sur un jeu à plusieurs contrats par tête : la réunion par tête n'était figée par aucune. Leur comparaison (décès égaux cellule par cellule, exposition totale à 0,2 % près) est un test de la batterie. Étapes `donnees`, `exposition` et `brut` seules : ni table finale, ni verdict.
+
+**(b) Deux exécutions, deux commits.** Un mode par exécution, comme au 02/12/2026 (annotation, (a) 3, et troisième annotation, (a) 2) ; aucun changement de la règle de mode.
+
+| Temps | Mode, plans | Exécution, sur | Job | Commit |
+|---|---|---|---|---|
+| premier | `regeneration`, R14 | 51136928243, `27f7ca1` | échec par la **seule règle de mode** (R30 et R31, non visés, sans fichier), attendu ; artefact publié | `bfddf7d` |
+| second | `creation`, R30 et R31 | 51137398988, `bfddf7d` | succès | `c05b55b` |
+
+Plateforme de référence (rocker/r-ver 4.3.3, BLAS et LAPACK de référence 3.10.0, un thread) ; `MD5SUMS` vérifiés, 31 (*rapportés*). Fichiers copiés sans modification, MD5 *vérifiés* : R14 `7f67cef5ea3204cc10a3df7806d67c81`, R30 `1314befdbb1991e8c45ded41123809eb`, R31 `62d87fe87bf5a489bc8b777425c4c070`.
+
+**(c) Écarts de R14** : cinq grandeurs, toutes sous `etapes/donnees/diagnostics/motifs` (`@lignes`, `motif`, `nature`, `nombre`, `exclu` ; 29 → 34 lignes ajoutées en fin, nombre 0, exclu `FALSE`), les 302 autres identiques (*vérifié*, comparaison des corps entre `27f7ca1` et `bfddf7d`). Transition déclarée par `c55910a` close au premier temps (`TRANSITIONS_EN_COURS` vide) ; `SANS_REFERENCE` vide au second (*vérifiés*, `tests/test_reproductibilite.R`). Visas d'`actuary-approfondi`, pour R30 avec un oracle indépendant de la réunion par tête (*rapporté*) ; aucun visa du mainteneur requis.
+
+**(d) Critère inchangé.** `TOLERANCES` 466 clés, `ECHELLES_ABSOLUES` 16 lignes, `CONSTATS_HORS_PLATEFORME` 50 lignes, à `b974994` comme à `c05b55b` (*vérifié*, `sys.source()` des deux versions d'`outils_reference.R`).
+
+**(e) Code postérieur à (R).** `0c85669` modifie `R/donnees.R` après `bfddf7d` : relevé et avertissement `observations_apres_deces_hors_periode` (0 dans R30, *vérifié*, donc aucun avertissement), tri des identifiants non ASCII. Aucune régénération n'est attendue ; l'empreinte du code des en-têtes de R14, R30 et R31 est celle de leur exécution, et n'est pas comparée.
+
+**Effet sur les résultats** : aucun par la présente annotation. **Contrat partagé** : critère de non-régression inchangé (deux plans ajoutés ; aucune classe, aucune échelle).
+
+Issues : #190 ; #212, #216 (références identiques). Commits `c55910a`, `e3afb97`, `bfddf7d`, `c05b55b`, `0c85669`. Décisions M1153, M1163, M1164. ADR 0016, annotation et mention du même jour. Branche `claude/stocks-suites` (B70), PR #619.

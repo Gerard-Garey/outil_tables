@@ -155,3 +155,23 @@ Rédigée par `architect` à l'étape (0''') de la branche `claude/recette-stock
 **Effet sur les résultats : aucun** par la présente annotation ; par B15, celui de l'ADR 0016, « Conséquences ».
 
 Issues : #169, #180, #181 ; #190 (fusion par tête des stocks). Décisions M218, M319, M327, M328, M330 à M335. ADR 0016 ; ADR 0003, 0007 et 0011 (annotations du même jour). Branche `claude/recette-stocks-successifs`, PR #188.
+
+## Annotation du 22 décembre 2026 — point 3 : un ou deux identifiants sous les stocks successifs (#190 ; M1158, M1160)
+
+*Rédigée par `architect-approfondi` à l'étape (0″) de la branche `claude/stocks-suites` (B70, PR brouillon #619), tête `b974994`, avant tout code de #190. Le texte ci-dessus, annotations comprises, n'est pas réécrit. Fond : spécification d'`actuary-approfondi`, commentaire 7940107355 de #190.*
+
+**(a) « Exactement un identifiant » est levé.** L'annotation du 08/11/2026, (a), lisait « un identifiant requis » comme « exactement un » et refusait `id_tete` et `id_contrat` déclarés ensemble (`identifiants_concurrents`). Désormais **au moins un** : la condition `un_parmi` du catalogue suffit.
+
+| Rôles déclarés | Transition de la personne | Transition du contrat |
+|---|---|---|
+| `id_tete` seul | unité tête, une ligne par inventaire et par tête | refus `identifiant_inadapte` (inchangé) |
+| `id_contrat` seul | unité contrat, avertissement `unite_contrat` (inchangé) | unité contrat (inchangé) |
+| les deux | unité **tête**, contrats réunis (M1158) | unité contrat, `id_tete` conservé et contrôlé |
+
+**(b) Un contrat désigne une seule tête.** Un même `id_contrat` rattaché à deux `id_tete` est un refus par défaut, excluable ; l'exclusion écarte ce contrat, non les deux têtes (M1160). Un contrat à deux assurés se déclare avec un identifiant distinct par couple (contrat, assuré), formé par l'utilisateur.
+
+**(c) Inchangés** : la forme empilée, la grille, les autres rôles, les signatures. Le retrait du refus `identifiants_concurrents` est fait par l'étape (2b) de B70, avec la réunion par tête.
+
+**Effet sur les résultats : aucun** par la présente annotation ; sous un seul identifiant, aucune valeur existante ne doit changer (*hypothèse*, contrôlée par R14).
+
+Issue : #190. Décisions M1158, M1160. ADR 0016, annotation du même jour. Branche `claude/stocks-suites`, PR #619.

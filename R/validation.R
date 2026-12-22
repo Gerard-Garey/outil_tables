@@ -59,7 +59,7 @@
 #    lignes exclues (mesurable, non calculable faute de clé, non mesurable),
 #    seule source des ensembles S (#69) ;
 #  - retrait_contrefactuel() : événements et exposition retirés par
-#    différence contrefactuelle (construire_observations(),
+#    différence contrefactuelle (former_observations(),
 #    evaluer_motifs(lignes_tete), calculer_exposition()) ;
 #  - smr_comparateur_1(), smr_comparateur_2() : SMR des lignes exclues ;
 #  - calculer_importance_exclusions() : fonction d'étape
@@ -122,7 +122,7 @@
 #  Ce module n'appelle que `outils` (dont sous_graine(), par
 #  replications_poisson() et replications_multinomiales() ;
 #  valeurs_entieres_double()), `donnees` (liste_guillemets() ; pour #69 :
-#  construire_observations(), evaluer_motifs(), MOTIFS_TETE, MODALITES_CAUSE ; pour #144 :
+#  former_observations(), evaluer_motifs(), MOTIFS_TETE, MODALITES_CAUSE ; pour #144 :
 #  citer(), MODALITES_SEXE, SEXES_TABLE),
 #  `exposition` (calculer_exposition(), #69 ; controler_plage_ages() ;
 #  grille_plage(), relation lissee, #224), `lissage`
@@ -4399,26 +4399,27 @@ cle_cellules <- function(t, cles, par_annee)
   do.call(paste, c(unname(as.list(t[c(cles, "age", if (isTRUE(par_annee)) "annee")])), list(sep = "\r")))
 
 # Table d'exposition des lignes `lignes` de l'entrée (numéros croissants),
-# segmentée par `cles` : construire_observations() puis calculer_exposition(),
+# segmentée par `cles` : former_observations() puis calculer_exposition(),
 # une seule implémentation de la fusion et de l'exposition (M242), sous la
-# recette et la convention validées de la construction (ctx$recette,
-# ctx$conv : une seule source, #82). NULL sans ligne. Sans refus de la période
+# recette, la convention et l'hypothèse d'entrée validées de la construction
+# (ctx$recette, ctx$conv : une seule source, #82 ; ctx$entree_entre_inventaires,
+# NULL sous les lignes, #216). NULL sans ligne. Sans refus de la période
 # sans exposition (refuser_vide = FALSE, #210) : un sous-ensemble de lignes
 # exclues peut n'avoir aucune exposition dans la période. Lignes extraites par
 # la méthode « [ » de la classe de l'entrée (M499 (a)) et contrôlées par
-# controler_lignes_extraites() avant construire_observations() (#320 ; outil
+# controler_lignes_extraites() avant former_observations() (#320 ; outil
 # de #322, point 4), sinon refus donnees_mal_formees de l'étape
 # importance_exclusions.
 exposition_lignes <- function(lignes, cles, ctx) {
   if (!length(lignes)) return(NULL)
   extraites <- ctx$donnees[lignes, , drop = FALSE]
   controler_lignes_extraites(ctx$donnees, extraites, lignes, ctx$roles, "importance_exclusions")
-  ob <- construire_observations(extraites, lignes, ctx$roles, cles, ctx$p)
+  ob <- former_observations(ctx$recette, extraites, lignes, ctx$roles, cles, ctx$p, ctx$donnees)
   if (!identical(ob$unite, ctx$unite))
     stop("exposition_lignes() : unité d'observation différente de la construction (erreur de programmation).",
          call. = FALSE)
   calculer_exposition(ob$observations, ctx$p, cles, ctx$recette, ctx$conv,
-                      ctx$par_annee, refuser_vide = FALSE)$resultat$exposition
+                      ctx$par_annee, ctx$entree_entre_inventaires, refuser_vide = FALSE)$resultat$exposition
 }
 
 # Événements et exposition retirés par l'ensemble S (numéros de lignes
@@ -4711,7 +4712,9 @@ ligne_resultat <- function(ensemble, niveau, v)
 #   recette, conv      : recette et convention validées (deduire_recette(),
 #                        resoudre_convention()), celles de l'étape exposition
 #                        et de la fiche : les expositions contrefactuelles
-#                        (exposition_lignes()) les emploient telles quelles ;
+#                        (exposition_lignes()) les emploient telles quelles, avec
+#                        l'hypothèse d'entrée des paramètres d'etape_exposition
+#                        (NULL sous les lignes ; #216) ;
 #   niveau             : paramètre de l'étape.
 # Aucun contrôle (#82) : construire_table() a validé la segmentation et le
 # niveau (valider_plan()) avant toute étape.
@@ -4757,6 +4760,7 @@ calculer_importance_exclusions <- function(donnees, roles, etape_donnees, etape_
   expo <- etape_exposition$resultat$exposition
   ctx <- list(donnees = donnees, roles = roles, p = p,
               recette = recette, conv = conv, par_annee = par_annee,
+              entree_entre_inventaires = pe$entree_entre_inventaires,
               unite = unite, segmentation = segmentation, lignes_exclues = le, R = rd$numeros_conserves,
               id_tete = if ("id_tete" %in% names(roles)) lire_champ(donnees, roles[["id_tete"]]),
               prototype = expo[0L, c(segmentation, "age", if (isTRUE(par_annee)) "annee"), drop = FALSE])

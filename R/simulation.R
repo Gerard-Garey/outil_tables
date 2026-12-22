@@ -30,7 +30,8 @@
 #  - projeter_stocks() : forme « stocks successifs » (#180 ; spécification
 #    d'actuary-approfondi de #180, § 11, M328) : projection du jeu propre en
 #    lignes d'inventaire et d'événement sur une grille alignée sur la période,
-#    décomptes de la projection dans l'attribut `simulation`, sans tirage
+#    décomptes de la projection dans l'attribut `simulation` (en têtes aussi
+#    sous les modes multi-contrats, #190), sans tirage
 #    supplémentaire ni appel à `exposition` ; défauts propres aux stocks
 #    (DEFAUTS_FORMES, injecter_defauts_stocks() ; #191) ;
 #  - attribut_defauts(), ligne_defauts() : construction unique de l'attribut
@@ -289,8 +290,9 @@ DEFAUTS_FORMES <- list(
       paste("4. numérotation : lignes de la projection dans leur ordre, moins les lignes retirées, puis copies",
             "(inventaire_duplique) en fin, dans l'ordre des déclarations, puis des unités")),
     validite = paste("Motifs et refus attendus sous ces conditions : recette stocks_successifs, rôles déclarés aux",
-                     "noms des colonnes (roles ; identifiant id_contrat seul), plan de période égale à celle de la",
-                     "simulation, délai de déclaration nul, grille du plan égale à celle de la forme (inventaires).",
+                     "noms des colonnes (roles ; identifiant id_contrat, seul ou avec id_tete), plan de période",
+                     "égale à celle de la simulation, délai de déclaration nul, grille du plan égale à celle de la",
+                     "forme (inventaires).",
                      "Motifs (sans inventaire_perdu) : aucune exclusion déclarée, refus ligne_invalide nommant les",
                      "motifs attendus ; toutes les exclusions des motifs attendus déclarées, lignes exclues = lignes",
                      "de l'attribut qui portent le motif, motif par motif ; nombre de lignes exclues = ces lignes",
@@ -1466,9 +1468,9 @@ injecter_defauts_agregats <- function(tab, ctl, defauts, periode, forme) {
 # unités ; lignes non altérées et attribut `simulation` inchangés. `forme` :
 # forme validée (controler_forme()). Attribut `defauts` : les sept champs de
 # injecter_defauts(), puis `retirees` en fin ; validite : rôles aux noms des
-# colonnes (identifiant id_contrat seul), période, délai nul, texte, puis la
-# grille (inventaires) ; lignes (numéros de la table rendue, lignes présentes
-# seulement) : rôles alteree (inventaire_hors_grille), original et copie
+# colonnes (identifiant id_contrat ; id_tete peut s'y ajouter), période,
+# délai nul, texte, puis la grille (inventaires) ; lignes (numéros de la
+# table rendue, lignes présentes seulement) : rôles alteree (inventaire_hors_grille), original et copie
 # (inventaire_duplique), unite (toute ligne restante d'une unité à motif
 # d'unité, qui porte ce motif), propagation (autre ligne d'une unité porteuse
 # d'un motif de ligne, amendement A1 : motif_attendu et refus_attendu NA) ;
@@ -1638,10 +1640,10 @@ CHAMPS_FORMES <- list(agregats = c("nom", "transition", "convention", "par_annee
 CONVENTIONS_FORMES <- list(agregats = c("dernier_anniversaire", "age_atteint_annee"))
 # Champs ajoutés sous les modes multi-contrats (#189 ; avis de forme
 # d'architect, partie #189) : requis sous uniforme_multi et age_exact_multi,
-# refusés sous uniforme et age_exact (précédent loi_contrats). Une forme
-# absente de la liste est refusée sous les modes multi-contrats (stocks
-# successifs : fusion par tête non prise en charge, #190).
-CHAMPS_FORMES_MULTI <- list(agregats = "unite_observation")
+# refusés sous uniforme et age_exact (précédent loi_contrats). Toute forme de
+# CHAMPS_FORMES a son entrée ; stocks successifs (#190) : aucun champ de plus,
+# chaque ligne portant id_contrat et id_tete.
+CHAMPS_FORMES_MULTI <- list(agregats = "unite_observation", stocks_successifs = character(0))
 
 # Contrôle de l'argument `forme` (non NULL), avant tout tirage ; refus
 # forme_invalide, module simulation. `mode` : mode validé du portefeuille ;
@@ -1649,12 +1651,11 @@ CHAMPS_FORMES_MULTI <- list(agregats = "unite_observation")
 # catalogue de défauts (DEFAUTS_FORMES ; stocks successifs, #191) : les
 # défauts ne sont plus refusés ici (paramètre avec_defauts retiré, avis de
 # forme d'architect, Q4). Refus nommés (spécification (0') de #169, § 11 ;
-# spécification de #180, § 11 ; spécification de #189, § 3) : mode
-# multi-contrats pour une forme absente de CHAMPS_FORMES_MULTI (fusion par
-# tête des stocks non prise en charge, #190) ; agrégats sous mode multi-contrats : unite_observation
-# requise, « tete » ou « contrat », « tete » refusée sous la transition de
-# rachat (transition du contrat, M46) ; grille mal formée ou non alignée
-# (stocks : t_1 = début - 1, t_M = fin, délai nul).
+# spécification de #180, § 11 ; spécification de #189, § 3) : agrégats sous
+# mode multi-contrats : unite_observation requise, « tete » ou « contrat »,
+# « tete » refusée sous la transition de rachat (transition du contrat, M46) ;
+# grille mal formée ou non alignée (stocks : t_1 = début - 1, t_M = fin, délai
+# nul).
 # Rend, pour les agrégats, list(nom, transition = list(depart, arrivee),
 # cause, convention, par_annee [, unite_observation]), cause : cause de
 # sortie du jeu propre comptée comme événement (nom de CAUSES_SIMULEES), les
@@ -1677,12 +1678,6 @@ controler_forme <- function(forme, mode, debut, fin) {
   champs <- c(CHAMPS_FORMES[[nom]], if (multi) CHAMPS_FORMES_MULTI[[nom]])
   e <- ecart_noms(forme, champs, champs)
   if (nzchar(e)) invalide(formuler("forme « %s » : %s.", citer(nom), e), list(parametre = "forme"))
-  if (multi && is.null(CHAMPS_FORMES_MULTI[[nom]]))
-    invalide(formuler(paste("forme « %s » sous le mode multi-contrats « %s » : l'unité inventoriée (tête ou",
-                            "contrat) serait ambiguë ; la fusion par tête des contrats inventoriés n'est pas prise",
-                            "en charge ; modes admis : %s."),
-                      citer(nom), citer(mode), liste_guillemets(unique(MODE_BASE))),
-             list(parametre = "forme", forme = nom, mode = mode))
   if (nom == "stocks_successifs") {
     g <- forme[["inventaires"]]
     j <- if (forme_exacte(g, c("double", "integer"), "class") && identical(class(g), "Date")) as.numeric(unclass(g))
@@ -1899,9 +1894,9 @@ fusionner_tetes <- function(jeu) {
              cause_sortie = cause, stringsAsFactors = FALSE)
 }
 
-# Projection du jeu propre `jeu` (lignes individuelles d'un mode à une tête
-# par contrat) en stocks successifs sur la grille `grille` (Date, validée par
-# controler_forme()) ; spécification de #180, § 11. Comparaisons de dates du
+# Projection du jeu propre `jeu` (lignes individuelles, mode simple ou
+# multi-contrats, #190) en stocks successifs sur la grille `grille` (Date,
+# validée par controler_forme()) ; spécification de #180, § 11. Comparaisons de dates du
 # simulateur seules, sans appel au module `exposition` (ADR 0003, point 9 ;
 # graphe_modules.R) ; aucun tirage. Pour chaque ligne d'entrée e et de
 # sortie s (s = +Inf en cours) :
@@ -1919,8 +1914,13 @@ fusionner_tetes <- function(jeu) {
 # (inventaire, evenement), p0 (présentes à t_1), entrees (vues pour la
 # première fois à t_f, f >= 2), entres_sortis (sans ligne d'inventaire,
 # sortie dans ]t_1, t_M], par cause de CAUSES_SIMULEES), presents_dernier
-# (présentes à t_M) ; entiers.
-projeter_stocks <- function(jeu, grille) {
+# (présentes à t_M) ; entiers, comptés en contrats. `multi` (TRUE sous un mode
+# multi-contrats ; spécification de #190, § 6) : décomptes en têtes ajoutés en
+# fin, sur le même jeu propre : tetes (au moins une ligne),
+# tetes_multi_contrats (au moins deux contrats ayant une ligne),
+# tetes_presentes (par date de la grille, têtes dont un contrat au moins est
+# présent), tetes_deces (décès dans ]t_1, t_M], une fois par tête) ; entiers.
+projeter_stocks <- function(jeu, grille, multi) {
   g <- as.numeric(unclass(grille)); M <- length(g)
   e <- as.numeric(jeu$date_entree)
   s <- as.numeric(jeu$date_sortie); s[is.na(s)] <- Inf
@@ -1950,6 +1950,16 @@ projeter_stocks <- function(jeu, grille) {
                     p0 = sum(p0), entrees = sum(vu & !p0),
                     entres_sortis = vapply(causes, function(x) sum(es & jeu$cause_sortie == x), integer(1L)),
                     presents_dernier = sum(e <= g[M] & g[M] < s))
+  if (multi) {
+    ecrit <- vu; ecrit[ev] <- TRUE
+    tete <- match(jeu$id_tete, unique(jeu$id_tete))
+    contrats <- tabulate(tete[ecrit], nbins = max(tete, 0L))
+    # Couples (tête, date) distincts, codés (tête - 1) M + k (double, exact).
+    couples <- unique((tete[rang] - 1) * M + k)
+    decomptes <- c(decomptes, list(tetes = sum(contrats > 0L), tetes_multi_contrats = sum(contrats > 1L),
+                                   tetes_presentes = tabulate((couples - 1) %% M + 1, nbins = M),
+                                   tetes_deces = length(unique(tete[ev][jeu$cause_sortie[ev] == "deces"]))))
+  }
   list(lignes = lignes, decomptes = decomptes)
 }
 
@@ -2003,7 +2013,8 @@ projeter_stocks <- function(jeu, grille) {
 #                  "stocks_successifs", inventaires) (grille alignée : t_1 =
 #                  début - 1, t_M = fin) : projection du jeu propre en lignes
 #                  d'inventaire et d'événement (projeter_stocks()), de même
-#                  (#180) ; défauts admis, propres aux stocks
+#                  (#180), sans champ de plus sous les modes multi-contrats
+#                  (#190) ; défauts admis, propres aux stocks
 #                  (DEFAUTS_FORMES), injectés après la projection
 #                  (injecter_defauts_stocks(), #191).
 # Rend un data.frame (id_contrat, id_tete, sexe, date_naissance, date_entree,
@@ -2211,7 +2222,7 @@ simuler_portefeuille <- function(loi, portefeuille, periode, graine, defauts = N
                                if (!is.null(ctl_forme$unite_observation)) "unite_observation")]
       injecter <- injecter_defauts_agregats
     } else {
-      pr <- projeter_stocks(resultat, ctl_forme$inventaires)
+      pr <- projeter_stocks(resultat, ctl_forme$inventaires, multi)
       resultat <- pr$lignes
       sim$forme <- list(nom = ctl_forme$nom, inventaires = ctl_forme$inventaires, decomptes = pr$decomptes)
       injecter <- injecter_defauts_stocks

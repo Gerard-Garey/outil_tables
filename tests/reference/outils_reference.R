@@ -15,8 +15,9 @@
 #  dans une session ni UTF-8 ni latin-1 est refusée, jamais convertie).
 #
 #  - plans_reference(), jeu_reference(), jeu_reference_defauts(),
-#    agregats_reference(), stocks_reference() : plans de référence et leurs
-#    entrées (points 4.1 et 4.3 ; R6 : première annotation, (b) ; R7 : #32 ;
+#    agregats_reference(), stocks_reference(), stocks_multi_reference(),
+#    multi_reference() : plans de référence et leurs entrées (points 4.1 et
+#    4.3 ; R6 : première annotation, (b) ; R7 : #32 ;
 #    R8 : #166, avec `tables_reference`, table importée en valeurs
 #    littérales ; R9 : #166, avec `entree`, une entrée par plan, annotation du
 #    07/11/2026, (d) ; R10 : #167, positionnement par SMR et validation de la
@@ -38,7 +39,10 @@
 #    la fermeture de Kannisto K1 de deux tables de comparaison et une marge
 #    neutre ; R28 : #588, le plan de R10 sous la méthode brass, sur TD 88-90
 #    embarquée (clé td, tables_reference_td()) ; R29 : #589, le plan de R28
-#    sous la méthode glm_reference ; plans de méthode, point 5.2) ;
+#    sous la méthode glm_reference ; R30 : #190, le plan de R14 sur des stocks
+#    à plusieurs contrats par tête, réunis par tête, entrée
+#    stocks_multi_reference() ; R31 : #190, le même jeu propre en lignes,
+#    entrée multi_reference() ; plans de méthode, point 5.2) ;
 #  - tirer_entree(nom), entrees_des_plans(plans) : tirage de l'entrée d'un
 #    plan, chaque entrée distincte une seule fois ;
 #  - aplatir_construction(x) : objet `construction` -> grandeurs (chemin,
@@ -1243,6 +1247,10 @@ garde_qx_imprimes <- function(qx, tables) {
 
 PERIODE_REFERENCE <- list(debut = as.Date("2015-01-01"), fin = as.Date("2024-12-31"))
 GRAINE_REFERENCE <- 20261016L
+# Jeu propre multi-contrats de R30 et de R31 (#190, M1163, M1164) : une graine,
+# deux entrées (le même jeu en stocks et en lignes ; réemploi A1 consigné à
+# tests/controles/graines_admises.csv), distincte de GRAINE_REFERENCE.
+GRAINE_REFERENCE_MULTI <- 22500001L
 GRAINE_MONTE_CARLO_R8 <- 20261107L  # Monte-Carlo de la validation de R8 et de R9 (distincte de celle du jeu)
 # Monte-Carlo de la validation de R10 (réplications multinomiales conditionnelles
 # aux décès de chaque segment, relation positionnee) et du test d'homogénéité de
@@ -1302,15 +1310,24 @@ NOMBRE_PAR_MOTIF_R9 <- 500L
 # défaut), sinon la liste (graine, declarations) de simuler_portefeuille() ;
 # `forme` NULL pour les lignes individuelles, sinon la forme de
 # simuler_portefeuille() (agregats_reference(), R13 ; #169 ;
-# stocks_reference(), R14 ; #180).
-simuler_reference <- function(defauts = NULL, forme = NULL) {
+# stocks_reference(), R14 ; #180). `multi` TRUE (R30, R31 ; #190) : même loi,
+# même période, mêmes bornes d'âge et même origine, mode uniforme_multi,
+# 50 000 têtes, 1, 2 ou 3 contrats de probabilités 0,6, 0,3 et 0,1, sous
+# GRAINE_REFERENCE_MULTI.
+simuler_reference <- function(defauts = NULL, forme = NULL, multi = FALSE) {
   gm <- tablexp:::table_gompertz_makeham(2e-4, 2.5e-5, 1.1, 0:120)
   ra <- tablexp:::table_constante(0.05, 0:120, "rachat constant 5 %")
   loi <- list(deces = list(table = gm, facteurs = c(H = 1, F = 0.6)),
               rachat = list(table = ra, facteurs = c(H = 1, F = 1)))
   pf <- list(mode = "uniforme", n = 1e5, proportion_hommes = 0.5, age_min = 20, age_max = 75,
              origine = as.Date("2005-01-01"))
-  tablexp::simuler_portefeuille(loi, pf, PERIODE_REFERENCE, GRAINE_REFERENCE, defauts = defauts, forme = forme)
+  if (multi) {
+    pf$mode <- "uniforme_multi"
+    pf$n <- 5e4
+    pf$loi_contrats <- c(0.6, 0.3, 0.1)
+  }
+  tablexp::simuler_portefeuille(loi, pf, PERIODE_REFERENCE, if (multi) GRAINE_REFERENCE_MULTI else GRAINE_REFERENCE,
+                                defauts = defauts, forme = forme)
 }
 
 jeu_reference <- function() list(donnees = simuler_reference(), roles = ROLES_REFERENCE)
@@ -1340,8 +1357,8 @@ agregats_reference <- function()
 # supplémentaire), sur la grille annuelle du 31/12/2014 au 31/12/2024 (t_1 =
 # veille du début de PERIODE_REFERENCE, t_M = sa fin, délai nul). Rôles :
 # id_tete, type_ligne, date_inventaire, sexe, date_naissance, date_sortie,
-# cause_sortie (id_contrat, égal à id_tete, non déclaré : un seul identifiant
-# sous les stocks).
+# cause_sortie (id_contrat, égal à id_tete, non déclaré : un contrat par tête ;
+# R30 déclare les deux identifiants).
 INVENTAIRES_R14 <- seq(as.Date("2014-12-31"), as.Date("2024-12-31"), by = "year")
 FORME_STOCKS_R14 <- list(nom = "stocks_successifs", inventaires = INVENTAIRES_R14)
 ROLES_STOCKS_R14 <- c(id_tete = "id_tete", type_ligne = "type_ligne", date_inventaire = "date_inventaire",
@@ -1350,15 +1367,29 @@ ROLES_STOCKS_R14 <- c(id_tete = "id_tete", type_ligne = "type_ligne", date_inven
 stocks_reference <- function()
   list(donnees = simuler_reference(forme = FORME_STOCKS_R14), roles = ROLES_STOCKS_R14)
 
+# Entrées de R30 et de R31 (#190 ; spécification d'actuary-approfondi, § 7 ;
+# M1163, M1164) : le même jeu propre multi-contrats (simuler_reference(multi =
+# TRUE), même graine). R30 : sa forme « stocks successifs » sur la grille de
+# R14, rôles de R14 et id_contrat. R31 : ses lignes individuelles, rôles de
+# l'entrée `reference`.
+ROLES_STOCKS_R30 <- c(id_contrat = "id_contrat", ROLES_STOCKS_R14)
+stocks_multi_reference <- function()
+  list(donnees = simuler_reference(forme = FORME_STOCKS_R14, multi = TRUE), roles = ROLES_STOCKS_R30)
+multi_reference <- function() list(donnees = simuler_reference(multi = TRUE), roles = ROLES_REFERENCE)
+
 # Entrée d'un plan (champ `entree` de plans_reference() : le nom de l'entrée) :
-# `reference` (jeu_reference(), R1 à R8, R10 à R12, R15, R16, R18 à R21),
+# `reference` (jeu_reference(), R1 à R8, R10 à R12, R15, R16, R18 à R21,
+# R23 à R29),
 # `reference_defauts` (jeu_reference_defauts(), R9, R22), `agregats_reference`
-# (agregats_reference(), R13, R17) ou `stocks_reference` (stocks_reference(),
-# R14). Un nom plutôt qu'une fonction, pour que l'outillage tire chaque entrée
-# distincte une seule fois (entrees_des_plans()).
+# (agregats_reference(), R13, R17), `stocks_reference` (stocks_reference(),
+# R14), `stocks_multi_reference` (stocks_multi_reference(), R30) ou
+# `multi_reference` (multi_reference(), R31). Un nom plutôt qu'une fonction,
+# pour que l'outillage tire chaque entrée distincte une seule fois
+# (entrees_des_plans()).
 tirer_entree <- function(nom)
   switch(nom, reference = jeu_reference(), reference_defauts = jeu_reference_defauts(),
          agregats_reference = agregats_reference(), stocks_reference = stocks_reference(),
+         stocks_multi_reference = stocks_multi_reference(), multi_reference = multi_reference(),
          stop("entrée de référence inconnue : ", nom, call. = FALSE))
 
 # Entrées des plans `plans` : liste nommée (nom de l'entrée -> list(donnees,
@@ -1517,7 +1548,8 @@ tables_du_rejeu <- function(p) {
 # Un identifiant n'est jamais réemployé (point 4.3). `entree` : nom de
 # l'entrée du plan (tirer_entree()), `reference` pour R1 à R8, R10 à R12, R15,
 # R16, R18 à R21, R23 à R29. R9 et R22 : `reference_defauts` ; R13 (#169) et R17 (#225) :
-# `agregats_reference` ; R14 (#180) : `stocks_reference`.
+# `agregats_reference` ; R14 (#180) : `stocks_reference` ; R30 (#190) :
+# `stocks_multi_reference` ; R31 (#190) : `multi_reference`.
 plans_reference <- function() {
   p <- function(id, description, plan, tables_reference = NULL, entree = "reference")
     list(identifiant = id, description = description, plan = plan, tables_reference = tables_reference,
@@ -1902,7 +1934,20 @@ plans_reference <- function() {
             plan_reference(exclusions = c("entree_manquante", "sexe_manquant"), positionnement = positionnement_r29,
                            validation = validation_positionnee_td, importance = importance,
                            graine = GRAINE_MONTE_CARLO_R10),
-            tables_reference = tables_reference_td)
+            tables_reference = tables_reference_td),
+    # R30 (#190 ; spécification d'actuary-approfondi, § 7 ; M1158, M1163) :
+    # plan de R14 sur des stocks à plusieurs contrats par tête, id_tete et
+    # id_contrat déclarés : fenêtres formées contrat par contrat, puis réunies
+    # par tête. R31 (M1164) : la jumelle, même jeu propre sous la recette des
+    # lignes, mêmes estimateurs ; protège la réunion par tête des lignes.
+    # Aucune étape aléatoire, aucune graine.
+    R30 = p("R30", "recette stocks successifs à plusieurs contrats par tête, fenêtres des contrats réunies par tête (plan de R14, jeu multi-contrats de 50 000 têtes, rôles id_tete et id_contrat)",
+            plan_reference(estimateurs = c("poisson", "binomial", "kaplan_meier"), inventaires = INVENTAIRES_R14,
+                           entree_entre_inventaires = "milieu"),
+            entree = "stocks_multi_reference"),
+    R31 = p("R31", "recette lignes individuelles à plusieurs contrats par tête, contrats réunis par tête (jeu propre de R30 en lignes ; Poisson, binomial, Kaplan-Meier)",
+            plan_reference(estimateurs = c("poisson", "binomial", "kaplan_meier")),
+            entree = "multi_reference")
 )
 }
 

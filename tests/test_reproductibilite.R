@@ -16,12 +16,15 @@
 #  (#15) : plan R6 (R1 avec kaplan_meier) identical() hors `execution`,
 #  rejeu de la fiche, même objet dans un autre processus R, invariance du
 #  plan sans kaplan_meier ; non-régression (#17, ADR 0009, points 3.6 à
-#  3.8) : plans R1 à R29 sur l'entrée de chaque plan (jeu_reference(),
+#  3.8) : plans R1 à R31 sur l'entrée de chaque plan (jeu_reference(),
 #  jeu_reference_defauts() pour R9 et R22, agregats_reference() pour R13 et R17,
-#  stocks_reference() pour R14), aplatis, aller-retour exact du format,
+#  stocks_reference() pour R14, stocks_multi_reference() pour R30,
+#  multi_reference() pour R31), aplatis, aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE vide depuis la création de R28 (#588) et R29 (#589) à
+#  SANS_REFERENCE : vide depuis la création de R30 et R31 (#190) à l'étape (R)
+#  de B70, sur la CI, exécution 51137398988 sur bfddf7d ; vide aussi de
+#  la création de R28 (#588) et R29 (#589) à
 #  l'étape (R) de B65, sur la CI, exécution 50174071711 sur 51be404, après
 #  visa P6 du mainteneur du 18/12/2026 ; vide aussi de la
 #  création de R25 (#530), R26 (#485) et R27
@@ -45,7 +48,9 @@
 #  (#168) ; R12 : le même test sous H0 vraie, transition en_cours -> rachat
 #  (#168, M307) ; R13 : recette agrégats sur la forme agrégats de l'entrée de
 #  référence (#169) ; R14 : recette stocks successifs sur la forme stocks de
-#  l'entrée de référence (#180) ; R15 à R17 : lissage de Whittaker-Henderson
+#  l'entrée de référence (#180) ; R30 et R31 : plusieurs contrats par tête,
+#  réunis par tête, le même jeu propre en stocks successifs et en lignes
+#  (#190) ; R15 à R17 : lissage de Whittaker-Henderson
 #  (a) et (b), coherence_regularite et validation de la table lissée (#223,
 #  #225, #144, #224) ; témoins sur des copies temporaires (jamais sur
 #  tests/reference/) ; règles des modes du workflow et lignes de commande
@@ -375,7 +380,7 @@ unlink(c(script, sortie))
 # Non-régression (#17 ; ADR 0009, points 3.6 à 3.8) : chaque plan de
 # référence sur son entrée (champ `entree`, point 4.1), aplati et comparé à son fichier ;
 # témoins sur des copies temporaires.
-fichier_courant("références de non-régression (ADR 0009) : plans R1 à R29, aller-retour, comparaison aux fichiers")
+fichier_courant("références de non-régression (ADR 0009) : plans R1 à R31, aller-retour, comparaison aux fichiers")
 
 # Chargement par parse(encoding = "UTF-8") : littéraux marqués UTF-8 en
 # toute locale (charger_utf8() d'outils_reference.R, recopié ici).
@@ -448,6 +453,12 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # de référence de la création les a retirés d'ici : vide depuis la création
 # de R28 et R29 (exécution 50174071711 sur 51be404, visa P6 du mainteneur du
 # 18/12/2026).
+# R30 et R31 (#190, B70, claude/stocks-suites ; spécification
+# d'actuary-approfondi, § 7 ; M1163, M1164) : recette des stocks successifs et
+# recette des lignes sur le même jeu à plusieurs contrats par tête ; création à
+# l'étape (R) de B70, sur la CI, après visa d'actuary-approfondi ; le commit de
+# référence de la création les a retirés d'ici : vide depuis (exécution
+# 51137398988 sur bfddf7d).
 SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
@@ -675,6 +686,11 @@ CHEMINS_199 <- list(
 # la CI (exécution 50642298785, sur 97d3d9c) ; transition_607(),
 # CHEMIN_ORIGINE_607, CHEMIN_STATUT_607, AVANT_*_607, APRES_*_607 et
 # SOLVEUR_607 retirées.
+# Transition #190 (B70, étape (2a) ; troisième niveau de motifs des stocks
+# successifs, M1158 à M1160 ; ADR 0016, annotation du 22/12/2026, (d) ; cinq
+# lignes ajoutées en fin de la table des motifs de R14), close par la
+# régénération de R14 de l'étape (R) de B70 sur la CI (exécution 51136928243,
+# sur 27f7ca1) ; transition_190() et AJOUTS_190 retirées.
 TRANSITIONS_EN_COURS <- list()
 # Transition #218 de la correction de theta_80 (B30, constat C1 de la revue
 # finale, c35eb9d) close par la seconde régénération (R′) de R1 à R17
@@ -1187,16 +1203,17 @@ controler_rapport_fige <- function(x, l, id) {
 # entrée (permutation, R6) lisent.
 entrees_ref <- entrees_des_plans(plans_reference())
 jeu_ref <- entrees_ref[["reference"]]
-verifier("entrées des plans : R1 à R8, R10 à R12, R15, R16, R18 à R21, R23 à R29 sur `reference`, R9 et R22 sur `reference_defauts`, R13 et R17 sur `agregats_reference`, R14 sur `stocks_reference` ; une entrée tirée par nom distinct ; `reference` identical() à jeu_reference()", {
+verifier("entrées des plans : R1 à R8, R10 à R12, R15, R16, R18 à R21, R23 à R29 sur `reference`, R9 et R22 sur `reference_defauts`, R13 et R17 sur `agregats_reference`, R14 sur `stocks_reference`, R30 sur `stocks_multi_reference`, R31 sur `multi_reference` ; une entrée tirée par nom distinct ; `reference` identical() à jeu_reference()", {
   e <- unname(vapply(plans_reference(), function(p) p$entree, ""))
   attendu <- c(rep("reference", 8L), "reference_defauts", rep("reference", 3L), "agregats_reference", "stocks_reference",
                rep("reference", 2L), "agregats_reference", "reference", "reference", "reference", "reference",
                "reference_defauts", "reference", "reference", "reference", "reference", "reference",
-               "reference", "reference")
+               "reference", "reference", "stocks_multi_reference", "multi_reference")
   if (!identical(e, attendu))
     paste0("entrées des plans obtenues (", paste(e, collapse = ", "), ") contre attendues (", paste(attendu, collapse = ", "), ")")
-  else if (!identical(names(entrees_ref), c("reference", "reference_defauts", "agregats_reference", "stocks_reference")))
-    paste0("entrées tirées obtenues (", paste(names(entrees_ref), collapse = ", "), ") contre attendues (reference, reference_defauts, agregats_reference, stocks_reference)")
+  else if (!identical(names(entrees_ref), c("reference", "reference_defauts", "agregats_reference", "stocks_reference",
+                                            "stocks_multi_reference", "multi_reference")))
+    paste0("entrées tirées obtenues (", paste(names(entrees_ref), collapse = ", "), ") contre attendues (reference, reference_defauts, agregats_reference, stocks_reference, stocks_multi_reference, multi_reference)")
   else if (!identical(jeu_ref, jeu_reference())) "entrée `reference` différente de jeu_reference()"
   else TRUE
 })
@@ -1232,6 +1249,32 @@ verifier("R14, entrée : forme stocks de l'entrée de référence (colonnes id_c
   else if (!identical(unname(s14$forme$decomptes$lignes), c(sum(a14$type_ligne == "inventaire"), sum(a14$type_ligne == "evenement"))))
     "décomptes de lignes différents de la table"
   else if (sum(a14$type_ligne == "evenement") != sum(dans)) "lignes d'événement différentes des sorties de la période"
+  else TRUE
+})
+# Entrées de R30 et de R31 (#190 ; spécification d'actuary-approfondi, § 7) :
+# un seul jeu propre multi-contrats sous GRAINE_REFERENCE_MULTI ; R31 en porte
+# les lignes, R30 la forme stocks (attribut `simulation` de R31 plus le champ
+# `forme` en fin). 73 754 contrats, 50 000 têtes, 422 004 lignes de stocks :
+# valeurs mesurées par actuary-approfondi, recopiées.
+verifier("R30 et R31, entrées : même jeu propre multi-contrats (attribut simulation de R30 = celui de R31 plus forme en fin), 73754 contrats de 50000 têtes, 422004 lignes de stocks ; rôles de R30 = ceux de R14 et id_contrat, rôles de R31 = ROLES_REFERENCE ; lignes d'événement = sorties de R31 dans la période, par contrat", {
+  a30 <- entrees_ref[["stocks_multi_reference"]]; a31 <- entrees_ref[["multi_reference"]]
+  d30 <- a30$donnees; d31 <- a31$donnees
+  s30 <- attr(d30, "simulation"); s31 <- attr(d31, "simulation")
+  dans <- !is.na(d31$date_sortie) & d31$date_sortie >= PERIODE_REFERENCE$debut & d31$date_sortie <= PERIODE_REFERENCE$fin
+  ev <- d30[d30$type_ligne == "evenement", ]
+  i <- match(ev$id_contrat, d31$id_contrat)
+  if (!identical(names(d30), c("id_contrat", "id_tete", "type_ligne", "date_inventaire", "sexe", "date_naissance",
+                               "date_sortie", "cause_sortie"))) paste("colonnes :", paste(names(d30), collapse = ", "))
+  else if (!identical(names(s30), c(names(s31), "forme")) || !identical(s30[names(s31)], s31)) "attribut simulation de R30 différent de celui de R31 plus forme"
+  else if (!identical(s30$forme[c("nom", "inventaires")], FORME_STOCKS_R14)) "champ forme (nom, inventaires) différent de FORME_STOCKS_R14"
+  else if (!identical(s31$graine, GRAINE_REFERENCE_MULTI)) "graine différente de GRAINE_REFERENCE_MULTI"
+  else if (!identical(a30$roles[names(a30$roles) != "id_contrat"], ROLES_STOCKS_R14) ||
+           !identical(a30$roles[["id_contrat"]], "id_contrat") || !identical(a31$roles, ROLES_REFERENCE)) "rôles"
+  else if (!identical(c(nrow(d31), length(unique(d31$id_tete)), nrow(d30)), c(73754L, 50000L, 422004L)))
+    sprintf("%d contrats, %d têtes, %d lignes de stocks", nrow(d31), length(unique(d31$id_tete)), nrow(d30))
+  else if (nrow(ev) != sum(dans) || !setequal(i, which(dans)) ||
+           !identical(ev$date_sortie, d31$date_sortie[i]) || !identical(ev$cause_sortie, d31$cause_sortie[i]) ||
+           !identical(ev$id_tete, d31$id_tete[i])) "lignes d'événement différentes des sorties de la période"
   else TRUE
 })
 verifier("entrées des plans : tirer_entree() d'un nom inconnu -> erreur",
@@ -1828,6 +1871,8 @@ objets_b59 <- list()
 # dans SANS_REFERENCE.
 PLANS_INVARIANTS_B65 <- c("R10", "R28", "R29")
 objets_b65 <- list()
+# Objets construits de R30 et de R31 (#190), comparés après la boucle.
+objets_b70 <- list()
 # Relevé de la plateforme d'exécution, une fois (ADR 0009, annotation du
 # 26/11/2026, (f) 3) ; régime et comparaison de chaque plan.
 PLATEFORME <- identifiant_plateforme(RACINE)
@@ -1838,6 +1883,7 @@ for (p in plans_reference()) {
   x_ref <- construire_table(entree_p$donnees, entree_p$roles, p$plan, tables_reference = tables_du_plan(p))
   if (id %in% PLANS_INVARIANTS_B59) objets_b59[[id]] <- x_ref
   if (id %in% PLANS_INVARIANTS_B65) objets_b65[[id]] <- x_ref
+  if (id %in% c("R30", "R31")) objets_b70[[id]] <- x_ref
   verifier(sprintf("%s : empreinte du résultat égale à celle de l'oracle d'avant #71 (écrivains des entiers et des dates par une chaîne par ligne)", id),
            grepl("^[0-9a-f]{32}$", x_ref$fiche$empreintes$resultat) &&
              identical(x_ref$fiche$empreintes$resultat, oracle_empreinte_resultat(x_ref)))
@@ -2085,8 +2131,9 @@ for (p in plans_reference()) {
   # R14 (#180, C6 à l'échelle de l'entrée de référence) : relevés de la
   # construction de référence égaux aux décomptes de l'attribut simulation
   # de son entrée (P0, E, ES par cause, présents au dernier inventaire) ;
-  # aucune construction supplémentaire.
-  if (id == "R14") verifier("R14 : relevés de l'étape donnees égaux aux décomptes de l'attribut simulation de l'entrée (P0, E, ES par cause, présents au dernier inventaire) (C6)", {
+  # aucune construction supplémentaire. R30 (#190) : mêmes décomptes, en
+  # contrats.
+  if (id %in% c("R14", "R30")) verifier(sprintf("%s : relevés de l'étape donnees égaux aux décomptes de l'attribut simulation de l'entrée (P0, E, ES par cause, présents au dernier inventaire) (C6)", id), {
     r <- x_ref$etapes$donnees$diagnostics$releves
     dc <- attr(entree_p$donnees, "simulation")$forme$decomptes
     if (!identical(r$p0, dc$p0)) "P0 différent"
@@ -2095,6 +2142,18 @@ for (p in plans_reference()) {
              !identical(r$entres_sortis, sum(dc$entres_sortis))) "ES par cause différents"
     else if (!identical(r$inventaires$presents[nrow(r$inventaires)], dc$presents_dernier)) "présents au dernier inventaire différents"
     else TRUE
+  })
+  # R30 (#190, critère 4 de la spécification, § 9) : décomptes en têtes du
+  # simulateur ; sous `milieu`, aucun décès de tête sans fenêtre.
+  if (id == "R30") verifier("R30 : tetes, tetes_multi_contrats et tetes_presentes égaux aux décomptes du simulateur ; tetes_deces = décès comptés, aucun décès de tête sans fenêtre (#190, critère 4)", {
+    r <- x_ref$etapes$donnees$diagnostics$releves; dg <- x_ref$etapes$exposition$diagnostics
+    dc <- attr(entree_p$donnees, "simulation")$forme$decomptes
+    ecarts <- c(if (!identical(r$tetes, dc$tetes)) "tetes",
+                if (!identical(r$tetes_multi_contrats, dc$tetes_multi_contrats)) "tetes_multi_contrats",
+                if (!identical(r$inventaires$tetes_presentes, dc$tetes_presentes)) "tetes_presentes",
+                if (!identical(dg$evenements, dc$tetes_deces)) "tetes_deces",
+                if (!identical(dg$deces_tetes_sans_fenetre, 0L)) "deces_tetes_sans_fenetre")
+    if (length(ecarts)) paste("différents :", paste(ecarts, collapse = ", ")) else TRUE
   })
   # R7 (#32) : Kaplan-Meier sous age_atteint_annee. Σd par cellule des sauts =
   # evenements de la cellule Kaplan-Meier = evenements de l'exposition (même
@@ -2281,6 +2340,34 @@ for (p in plans_reference()) {
   else controler_plan(id, nom, lire_reference(file.path(DOSSIER_REFERENCES, paste0(id, ".tsv"))), g,
                       comparer_au_fichier(id, g), TRANSITIONS_EN_COURS, entree_p$donnees, entree_p$roles, constats_p)
 }
+# R30 et R31 (#190), sur les objets construits, indépendamment des fichiers.
+# Valeurs mesurées par actuary-approfondi (spécification, § 7, amendée le
+# 22/12/2026), recopiées ; exposition totale à quatre décimales.
+verifier("R30 et R31 : exposition totale, décès, têtes multi-contrats, chevauchements et disjoints égaux aux valeurs de la spécification (R30 : 295503,7379 années, 2838, 15937, 16886, 2363, et 64873 contrats ; R31 : 295414,8126 années, 2838, 19099, 18564, 5189) (#190, § 7)", {
+  lire <- function(x, fusion) {
+    ex <- x$etapes$exposition$resultat$exposition; r <- x$etapes$donnees$diagnostics$releves
+    c(sprintf("%.4f", sum(ex$exposition_centrale)), sum(ex$evenements), r$tetes_multi_contrats, fusion$chevauchements, fusion$disjoints)
+  }
+  x30 <- objets_b70$R30; x31 <- objets_b70$R31
+  o30 <- c(lire(x30, x30$etapes$exposition$diagnostics), x30$etapes$donnees$diagnostics$releves$unites)
+  o31 <- lire(x31, x31$etapes$donnees$diagnostics$releves)
+  if (!identical(o30, c("295503.7379", "2838", "15937", "16886", "2363", "64873"))) paste("R30 :", paste(o30, collapse = ", "))
+  else if (!identical(o31, c("295414.8126", "2838", "19099", "18564", "5189"))) paste("R31 :", paste(o31, collapse = ", "))
+  else TRUE
+})
+# Critère 3 : sous `milieu`, une entrée imputée avant l'entrée réelle peut
+# ouvrir une cellule absente des lignes : ses décès se comparent à 0. Critère
+# 5 : écart relatif d'exposition totale d'au plus 0,2 %.
+verifier("R30 contre R31, même jeu propre : décès égaux cellule par cellule (0 pour une cellule absente de l'autre recette) ; écart relatif d'exposition totale d'au plus 0,2 % (#190, critères 3 et 5)", {
+  s <- objets_b70$R30$etapes$exposition$resultat$exposition; l <- objets_b70$R31$etapes$exposition$resultat$exposition
+  cs <- paste(s$sexe, s$age); cl <- paste(l$sexe, l$age); cles <- union(cs, cl)
+  deces <- function(d, k) { v <- d$evenements[match(cles, k)]; v[is.na(v)] <- 0L; v }
+  ecart <- sum(s$exposition_centrale) / sum(l$exposition_centrale) - 1
+  mal <- deces(s, cs) != deces(l, cl)
+  if (any(mal)) paste("décès différents :", paste(cles[mal], collapse = ", "))
+  else if (abs(ecart) > 0.002) sprintf("écart relatif d'exposition : %.5f", ecart)
+  else TRUE
+})
 # Régimes et verdicts par plan (ADR 0009, annotation du 26/11/2026, (g) 1).
 cat("  Régimes de comparaison et verdicts par plan (identique / sous tolérance / constat / écart) :\n")
 for (id in names(COMPARAISONS)) {
@@ -4683,13 +4770,13 @@ local({
 })
 
 
-# --- sérialisation (#50 ; ADR 0011, points 6.4 et 12) : plans et fiches de R1 à R29 ---
+# --- sérialisation (#50 ; ADR 0011, points 6.4 et 12) : plans et fiches de R1 à R31 ---
 
 # Aller-retour texte <-> objet identical() du plan et de la fiche ; rejeu
 # construire_table() sur le plan relu de la fiche écrite, identical() hors
 # execution à l'objet comparé aux références ci-dessus (même entrée, même
 # plan) ; le plan relu passe par valider_plan() (ADR 0011, point 9.2).
-fichier_courant("sérialisation (#50) : plans et fiches de R1 à R29, aller-retour identical(), rejeu depuis le texte")
+fichier_courant("sérialisation (#50) : plans et fiches de R1 à R31, aller-retour identical(), rejeu depuis le texte")
 local({
   for (p in plans_reference()) {
     id <- p$identifiant
