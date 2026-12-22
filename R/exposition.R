@@ -938,6 +938,8 @@ hypotheses_stocks <- function(entree, deux_identifiants, reunion) {
             else "exposition exacte, en jours entiers, pour ce schéma d'observation ;",
             "suppose qu'un id_tete désigne une seule personne et qu'une personne n'a qu'un id_tete (non",
             "vérifiable) ; contrôle : constat de simulation"))
+  # Noms de lignes automatiques : h[nrow(h) + 1L, ] <- les rend explicites.
+  rownames(h) <- NULL
   texte_moteur(h)
 }
 

@@ -1653,7 +1653,7 @@ verifier("#190 bornes de deces_tetes_sans_fenetre (valeur écrite à la main) : 
   identical(c(n(G3[1L], "premier_inventaire"), n(G3[3L], "premier_inventaire"), n(G3[1L], "milieu"), n(G3[3L], "milieu")),
             c(0L, 1L, 0L, 0L))
 })
-verifier("#190 hypothèses nommées (§ 4 ; valeur écrite à la main) : dix lignes, fusion_par_tete en dernier, énoncé et statuts exacts selon le mode ; exclusion_par_unite en contrats ; sous le rachat, neuf lignes et le même énoncé d'exclusion ; autres lignes inchangées", {
+verifier("#190 hypothèses nommées (§ 4 ; valeur écrite à la main) : dix lignes, fusion_par_tete en dernier, énoncé et statuts exacts selon le mode ; exclusion_par_unite en contrats ; sous le rachat, neuf lignes et le même énoncé d'exclusion ; autres lignes inchangées ; noms de lignes automatiques", {
   h <- function(d, roles, ...) construire_table(d, roles, plan_st(...))$fiche$hypotheses_recette
   h2 <- h(BT, RT, "milieu"); h1 <- h(BT, RT, "premier_inventaire"); hr <- h(BT, RT, "milieu", transition = RA)
   hu <- h(BS, RS, "milieu")
@@ -1676,7 +1676,9 @@ verifier("#190 hypothèses nommées (§ 4 ; valeur écrite à la main) : dix lig
                                     "des écarts d'entrée de ses contrats) ;", fin)) &&
     identical(h1$statut[10L], paste("convention (E2.4) ; exposition exacte, en jours entiers, pour ce schéma d'observation ;", fin)) &&
     identical(hr$code, hu$code) && identical(hr$enonce[9L], exclusion) &&
-    identical(lapply(h2[1:8, ], identity), lapply(hu[1:8, ], identity)) && identical(hr[1:8, ], hu[1:8, ])
+    identical(lapply(h2[1:8, ], identity), lapply(hu[1:8, ], identity)) && identical(hr[1:8, ], hu[1:8, ]) &&
+    # Noms de lignes automatiques (identical() ne les distingue pas ; requis par le format des références).
+    .row_names_info(h2, 1L) < 0L && .row_names_info(h1, 1L) < 0L
 })
 verifier("causes_composantes() (#190 ; valeur écrite à la main) : deces si une ligne de cause deces finit avec la composante, en_cours sans fin, censure sinon (dont un décès avant la fin) ; aucune ligne -> character(0)", {
   g <- c(1L, 1L, 2L, 2L, 3L, 3L, 4L, 5L); e <- c(0, 5, 0, 5, 0, 20, 0, 0); s <- c(10, 10, 10, 12, 10, Inf, 7, 7)
