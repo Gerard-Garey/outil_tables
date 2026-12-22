@@ -496,3 +496,34 @@ Issues : #529. Décisions M917, M923. ADR 0024 ; ADR 0007, 0012 et 0022 (annotat
 **Effet sur les résultats** : aucun par la présente annotation. **Contrat partagé** : objet résultat (ajouts compatibles, ADR 0007, point 6.3) et lecture de p par la validation ; décidés à (0″), M1067.
 
 Issues : #588, #589. Commits `6daab78`, `84f3470`, `51be404`. Décisions M1067, M1069. ADR 0009 (annotation du même jour). Branche `claude/positionnement-brass-glm` (B65), PR #587.
+
+## Annotation du 22 décembre 2026 — `table_reference()` : ensemble admis resserré par #281, #398, #280 et #417 ; règle des chaînes de l'écrivain appliquée dès la construction de la table ; annotation du 30/11/2026, (b), dernier point : les deux exceptions à « admis ⇒ écrit et relu » tombent (M1166, M1168)
+
+Rédigée par `architect-approfondi` à l'étape (0″) de la branche `claude/table-reference-refus` (B71, PR #624), sur `ac1738e`, **avant le code** : elle consigne ce qui est décidé et ce qui reste à mesurer. Rien de ce qu'elle annonce n'est constaté ; l'étape (8) la complète par une mention datée, avec les commits et les mesures. Le texte ci-dessus, annotations et mentions comprises, n'est pas réécrit. Le nom de l'objet fait foi (M77, (b)). Sources : décisions du mainteneur du 22/12/2026, M1166 (périmètre) et M1168 (règle de #417, commentaire du même jour sur l'issue) ; spécification d'`actuary-approfondi`, étape (0′) ; lecture du code à `ac1738e`.
+
+**(a) Ensemble admis resserré.** `table_reference()` refuse, sous un motif du module `donnees` et avant toute étape, quatre familles d'entrées qu'elle admettait :
+
+| Issue | Entrée admise jusqu'ici | Refus décidé |
+|---|---|---|
+| #281 | deux colonnes de même nom, la première gardée en silence | `table_colonne_double` (motif nouveau) |
+| #398 | `qx` munie d'une dimension (matrice, tableau), première colonne gardée en silence | `table_colonne_mal_typee` |
+| #280 | `age` ou `annee` au-delà de `.Machine$integer.max` en valeur absolue, rangée en `NA` | `table_colonne_mal_typee`, borne déjà écrite pour `generation` |
+| #417 (#419 fondue) | `nom`, `source` ou `parametres` que l'écrivain de la fiche refuse | `table_nom_manquant`, `table_source_manquante`, `table_parametres_manquants`, avec `details$motif_ecriture` |
+
+Le contrat de `table_reference()` (exportée) est resserré ; sa signature et l'objet qu'elle rend pour une entrée qui reste admise ne changent pas. La construction et le simulateur en héritent par la reconstruction (`etat_table_reference()`, point 1.3).
+
+**(b) Règle des chaînes (#417, M1168).** `table_reference()` applique à `nom`, à `source` et, pour une table synthétique, à chaque nom de paramètre, valeur caractère et nom d'élément de `parametres`, la règle de l'écrivain de la fiche :
+- une chaîne non ASCII sans encodage déclaré est refusée quand la locale de la session n'est ni UTF-8 ni latin-1 (`chaine_codage_indetermine`) ;
+- une chaîne qui n'est pas de l'UTF-8 valide, **une fois lue selon son encodage**, est refusée partout (`chaine_non_utf8`). Une chaîne marquée latin-1 est donc convertie et admise ; un texte latin-1 non déclaré est refusé dès la construction de la table en session UTF-8.
+
+La garantie visée vaut **dans la même session** : l'admission d'une chaîne sans encodage déclaré dépend de la locale. Une table construite en session UTF-8 puis employée sous la locale C est refusée à la reconstruction (`tables_reference_mal_formees`, `motif_constructeur` renseigné), et non plus à l'étape (d) de `controler_forme_tables()`. Limite connue, hors de la règle : en session latin-1, un texte UTF-8 sans encodage déclaré est admis et lu comme du latin-1, donc mal lu ; à documenter, sans code.
+
+**(c) Forme : un seul test, dans `outils`.** Le test de la règle descend d'`octets_chaines()` (module `rapport`) dans `R/outils.R`, en une fonction interne `etat_chaines(x)` qui ne refuse pas : elle rend le premier écart (motif de l'écrivain, positions) ou les chaînes converties par `vers_utf8_locale()`. `octets_chaines()` garde ses trois refus, avec leurs textes, leur ordre et leurs `details` ; `table_reference()` a les siens. Aucune arête nouvelle au graphe des modules (ADR 0007, point 2.1). L'ADR 0007, annotation du 05/11/2026, (g), se lit avec la présente annotation : les refus restent dans `rapport`, le test qui les fonde est dans `outils`, et c'est `etat_chaines()` qui appelle la conversion.
+
+**(d) Annotation du 30/11/2026, (b), dernier point (« Admis ⇒ écrit et relu ») : contredit par décision.** Les deux exceptions connues, chaîne d'encodage indéterminé et chaîne marquée UTF-8 invalide, doivent disparaître avec #417. **À mesurer en fin de branche**, sous C, C.UTF-8 et latin-1 : aucune table admise n'est refusée par l'écrivain ni relue différente dans la même session. L'énoncé restera un **constat des tests de propriété**, non une preuve. L'étape (d) de `controler_forme_tables()` est gardée, et éprouvée par injection.
+
+**Options écartées** : refus en toute locale d'une chaîne sans encodage déclaré (écarté par le mainteneur, M1168) ; marquage ou conversion silencieuse de la chaîne reçue par `table_reference()` (rien n'est corrigé en silence ; hors de la règle décidée) ; appel d'`octets_chaines()` depuis `donnees` (arête `donnees` → `rapport` interdite) ; copie du test dans `donnees` (deux règles qui peuvent diverger).
+
+**Effet sur les résultats, attendu et non mesuré** : aucune table finale, aucun verdict, aucune valeur homologuée, aucune régénération ; tables embarquées et lois synthétiques du package admises sous toute locale d'installation. **`VERSION_FICHE` reste 8** : l'ensemble admis se resserre, l'écriture ne change pas (annotation du 30/11/2026, (c)). Un appelant qui rejoue une fiche avec une table à colonne double ou à `qx` munie d'une dimension doit la reconstruire en vecteurs simples ; aucune conversion n'est faite.
+
+Issues : #281, #398, #280, #417 (#419). Précédents : #158, #256, #392, #397, #113. Décisions M1166, M1168. ADR 0007, points 2.1 et 9.3 ; ADR 0011, point 10. Branche `claude/table-reference-refus`, PR #624.
