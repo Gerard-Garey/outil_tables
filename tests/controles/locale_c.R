@@ -19,7 +19,8 @@
 #       tests/reference/outils_reference.R, sur l'entrée de chaque plan :
 #       jeu_reference() ; jeu_reference_defauts() pour R9 et R22 ;
 #       agregats_reference() pour R13 (#169) et R17 ; stocks_reference() pour
-#       R14 (#180)), construire_table(), puis
+#       R14 (#180) ; stocks_multi_reference() pour R30 et multi_reference()
+#       pour R31 (#190)), construire_table(), puis
 #       ecrire_fiche(x$fiche) et ecrire_plan(x$fiche$plan), relus par
 #       lire_fiche() et lire_plan() : aller-retour identical(), et réécriture
 #       de l'objet relu identique octet à octet au texte écrit ; rapport figé
@@ -75,7 +76,7 @@
 LOCALES_UTF8 <- c("C.UTF-8", "C.utf8", "en_US.UTF-8")  # comme tests/harnais.R
 LOCALE_INVENTEE <- "xx_XX.UTF-8"  # comme tests/harnais.R (critère de #109)
 IDENTIFIANTS_SYNTHETIQUES <- c("S_gm", "S_logistique", "S_constante")  # #156 : tables synthétiques lues par une construction
-IDENTIFIANTS <- paste0("R", 1:29)  # R13 : #169, recette agrégats ; R14 : #180, recette stocks successifs ; R15 à R17 : #223, #225, #144, lissage ; R18 : #430, fermeture ; R19 : #431, fermeture de Kannisto ; R20 : #433, procédure de type Coale-Kisker ; R21 : #450, table unique par combinaison ; R22 : #491, #484, population regroupée ; R23 et R24 : #524, comparaison à des tables de référence (table finale fermée, puis non fermée) ; R25 à R27 : #530, #529, #485, marge de prudence (sur q_x, sur l'intensité avec une structure déclarée, neutre avec la fermeture des tables de comparaison) ; R28 et R29 : #588, #589, positionnement par les méthodes brass et glm_reference sur TD 88-90 embarquée
+IDENTIFIANTS <- paste0("R", 1:31)  # R13 : #169, recette agrégats ; R14 : #180, recette stocks successifs ; R15 à R17 : #223, #225, #144, lissage ; R18 : #430, fermeture ; R19 : #431, fermeture de Kannisto ; R20 : #433, procédure de type Coale-Kisker ; R21 : #450, table unique par combinaison ; R22 : #491, #484, population regroupée ; R23 et R24 : #524, comparaison à des tables de référence (table finale fermée, puis non fermée) ; R25 à R27 : #530, #529, #485, marge de prudence (sur q_x, sur l'intensité avec une structure déclarée, neutre avec la fermeture des tables de comparaison) ; R28 et R29 : #588, #589, positionnement par les méthodes brass et glm_reference sur TD 88-90 embarquée ; R30 et R31 : #190, plusieurs contrats par tête, en stocks successifs et en lignes
 
 # Orchestration commune (installer, executer, avec_environnement, duree,
 # ecart_octets : tests/controles/orchestration_locale.R, #117), chargée dans
