@@ -3000,7 +3000,8 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
                              releves$unites_exclues_par_propagation, releves$lignes_exclues_par_propagation),
                      releves$unites_exclues_par_propagation)
   avert <- switch(recette$recette,
-    lignes_dates_completes = avertir_releves_lignes(avert, releves, unite),
+    lignes_dates_completes = avertir_periode_apres_donnees(avertir_releves_lignes(avert, releves, unite), conservees,
+                                                           roles, p),
     agregats = avertir_releves_agregats(avert, releves),
     stocks_successifs = avertir_releves_stocks(avert, releves))
 
@@ -3128,6 +3129,38 @@ avertir_releves_lignes <- function(avert, releves, unite) {
       avert <- avertir(avert, "donnees", r, sprintf("Relevé : %d %s.", releves[[r]], libelles[[r]]),
                        releves[[r]])
   avert
+}
+
+# Avertissement d'une période postérieure à toutes les dates connues (#212 ;
+# M1161), recette `lignes_dates_completes`, après ceux des relevés : la plus
+# grande des dates connues des lignes conservées (toutes les dates d'entrée ;
+# les dates de sortie des lignes dont la cause n'est pas `en_cours`) est
+# strictement antérieure au début de la période, et au moins une ligne
+# conservée est `en_cours`. Toute l'exposition vient alors de lignes en cours,
+# qu'aucune de ces dates n'atteste présentes dans la période. La
+# date_sortie d'une ligne `en_cours` n'est pas une date connue : le calcul ne
+# la lit pas non plus (construire_observations()). Critère sur les lignes, non
+# sur les observations fusionnées, qui perdent des dates internes : il ne
+# dépend pas de l'unité. Sans ligne en cours, aucun avertissement : l'étape
+# exposition refuse (periode_sans_exposition). Avertissement seul, jamais un
+# refus ; rien n'est inscrit aux relevés.
+#   lignes : lignes conservées (colonnes de l'entrée), au moins une ;
+#   roles  : vecteur nommé rôle -> colonne ;
+#   p      : valeurs_parametres_donnees() (debut, borne).
+# Rend `avert`, augmenté s'il y a lieu.
+avertir_periode_apres_donnees <- function(avert, lignes, roles, p) {
+  en_cours <- as.character(lire_champ(lignes, roles[["cause_sortie"]])) == "en_cours"
+  derniere <- max(as.numeric(unclass(lire_champ(lignes, roles[["date_entree"]]))),
+                  as.numeric(unclass(lire_champ(lignes, roles[["date_sortie"]])))[!en_cours])
+  if (derniere >= p$debut || !any(en_cours)) return(avert)
+  avertir(avert, "donnees", "periode_apres_derniere_date",
+          sprintf(paste("Période d'observation postérieure à toutes les dates connues : la dernière date d'entrée des",
+                        "lignes conservées, ou de sortie de celles qui ne sont pas en cours (%s), précède le début de la",
+                        "période (%s) ; toute l'exposition vient de %d ligne(s) en cours, censurée(s) à la fin effective",
+                        "(%s), sans qu'aucune de ces dates n'atteste une présence dans la période. Vérifier la période",
+                        "déclarée et la date d'extraction de la base."),
+                  date_iso(derniere), date_iso(p$debut), sum(en_cours), date_iso(p$borne - 1)),
+          sum(en_cours))
 }
 
 # --- observations de l'unité d'observation (E2.4, M46) ------------------------

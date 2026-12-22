@@ -3580,3 +3580,122 @@ verifier("sous_indicer_categorie() : chaîne et entier sous-indicés sans attrib
     identical(f(fo, 1:2), factor(c("b", "a"), levels = c("b", "a", "c"), ordered = TRUE)) &&
     identical(class(f(fo, 1:2)), c("ordered", "factor"))
 })
+
+# --- période postérieure à toutes les dates connues (#212 ; M1161) ------------
+
+# Avertissement periode_apres_derniere_date, spécification
+# d'actuary-approfondi (commentaire 7940107722 de #212) : émis si la plus
+# grande des dates connues des lignes conservées (entrées, et sorties des
+# lignes dont la cause n'est pas en_cours) précède strictement le début de la
+# période et qu'une ligne conservée au moins est en_cours. Période 2030.
+P30 <- list(debut = D("2030-01-01"), fin = D("2030-12-31"))
+R_T30 <- c(id_contrat = "contrat", R_T)
+avec_contrat <- function(d) cbind(contrat = sprintf("C%d", seq_len(nrow(d))), d, stringsAsFactors = FALSE)
+p30 <- function(d, id_tete = TRUE, ...)
+  prep(d = avec_contrat(d), roles = if (id_tete) R_T30 else R_T30[names(R_T30) != "id_tete"],
+       segmentation = character(0), periode = P30, ...)
+# Nombre de l'avertissement (lignes en cours conservées) ; 0 s'il n'est pas
+# émis ; NA s'il l'est plus d'une fois, ou sans ligne en cours (nombre nul).
+averti <- function(r) {
+  a <- r$avertissements[r$avertissements$code == "periode_apres_derniere_date", ]
+  if (!nrow(a)) 0L else if (nrow(a) == 1L && a$etape == "donnees" && a$nombre > 0L) a$nombre else NA_integer_
+}
+
+# Jeu de l'issue : dernière date connue le 2019-06-30, une ligne en cours ;
+# texte entier, exposition inchangée (365 jours : la ligne en cours, sur 2030).
+JEU_212 <- tete(c("1960-01-01", "1970-01-01"), c("2015-01-01", "2016-05-01"), c("2019-06-30", NA),
+                c("rachat", "en_cours"), c("T1", "T2"))
+x <- construire_table(JEU_212, R_T, list(
+  transition = VD, periode = P30, delai_declaration = 0, segmentation = character(0),
+  validite_usage = list(date_certification = D(character(0)), echeance_validite = D(character(0)),
+                        usage_declare = character(0)),
+  etapes = list(donnees = list(exclusions = character(0)),
+                exposition = list(convention = "plus_fine", par_annee = FALSE))))
+verifier("#212, jeu de l'issue (dernière date 2019, une ligne en cours, période 2030) : un seul avertissement periode_apres_derniere_date, après celui des fenêtres vides, nombre = 1 ligne en cours",
+         identical(x$avertissements$code, c("fenetres_vides", "periode_apres_derniere_date")) &&
+           identical(averti(x), 1L))
+verifier("#212, jeu de l'issue : texte entier (dernière date connue, début, 1 ligne en cours, fin effective)",
+         identical(x$avertissements$message[2L], paste(
+           "Période d'observation postérieure à toutes les dates connues : la dernière date d'entrée des lignes",
+           "conservées, ou de sortie de celles qui ne sont pas en cours (2019-06-30), précède le début de la période",
+           "(2030-01-01) ; toute l'exposition vient de 1 ligne(s) en cours, censurée(s) à la fin effective (2030-12-31),",
+           "sans qu'aucune de ces dates n'atteste une présence dans la période. Vérifier la période déclarée et la date",
+           "d'extraction de la base.")))
+verifier("#212, jeu de l'issue : exposition inchangée (2 observations, 1 cellule, 365 jours, 0 événement), aucun relevé ajouté", {
+  e <- x$etapes$exposition$resultat$exposition
+  nrow(x$etapes$donnees$resultat$observations) == 2L && nrow(e) == 1L && e$exposition_jours == 365 &&
+    e$evenements == 0L &&
+    identical(names(x$etapes$donnees$diagnostics$releves), names(prep()$diagnostics$releves))
+})
+verifier("#212, fin effective citée : délai de 90 jours -> 2030-10-02",
+         grepl("(2030-10-02)", p30(JEU_212, delai = 90)$avertissements$message[2L], fixed = TRUE))
+
+# Tableau de la spécification et bornes, dans les deux unités (tête, puis
+# contrat sans id_tete) : nombre de lignes en cours cité, ou 0 (silence).
+NAI <- "1970-01-01"
+CAS_212 <- list(
+  list("dernière entrée la veille du début, lignes en cours", 2L,
+       tete(NAI, c("2016-05-01", "2029-12-31"), NA, "en_cours", c("T1", "T2"))),
+  list("sortie connue après la période, aucune ligne en cours", 0L,
+       tete(NAI, "2016-05-01", "2031-02-01", "rachat", "T1")),
+  list("sortie connue après la période, une ligne en cours", 0L,
+       tete(NAI, "2016-05-01", c("2031-02-01", NA), c("rachat", "en_cours"), c("T1", "T2"))),
+  list("entrée connue après la période, lignes en cours", 0L,
+       tete(NAI, c("2016-05-01", "2031-02-01"), NA, "en_cours", c("T1", "T2"))),
+  list("entrée le premier jour de la période", 0L,
+       tete(NAI, c("2016-05-01", "2030-01-01"), NA, "en_cours", c("T1", "T2"))),
+  list("sortie le premier jour de la période", 0L,
+       tete(NAI, "2016-05-01", c("2030-01-01", NA), c("rachat", "en_cours"), c("T1", "T2"))),
+  list("sortie dans la période", 0L,
+       tete(NAI, "2016-05-01", c("2030-06-15", NA), c("rachat", "en_cours"), c("T1", "T2"))),
+  list("ligne en cours dont la date de sortie (9999-12-31) est postérieure à la période : date ignorée", 1L,
+       tete(NAI, c("2015-01-01", "2016-05-01"), c("2019-06-30", "9999-12-31"), c("rachat", "en_cours"), c("T1", "T2"))),
+  list("tête à deux contrats, le premier sorti dans la période (date effacée par la fusion)", 0L,
+       tete(NAI, c("2015-01-01", "2016-05-01"), c("2030-06-15", NA), c("rachat", "en_cours"), "T1")),
+  list("tête à deux contrats, le premier sorti avant la période", 1L,
+       tete(NAI, c("2015-01-01", "2016-05-01"), c("2019-06-30", NA), c("rachat", "en_cours"), "T1")))
+for (k in CAS_212)
+  verifier(sprintf("#212, %s : %s, unités tête et contrat", k[[1L]],
+                   if (k[[2L]]) sprintf("avertissement, nombre = %d", k[[2L]]) else "silence"), {
+    a <- p30(k[[3L]]); b <- p30(k[[3L]], id_tete = FALSE)
+    identical(c(a$resultat$unite_observation, b$resultat$unite_observation), c("tete", "contrat")) &&
+      identical(c(averti(a), averti(b)), rep(k[[2L]], 2L))
+  })
+verifier("#212, date égale au jour qui suit la fin effective, avant la fin (délai de 90 jours) : silence",
+         identical(averti(p30(tete(NAI, c("2016-05-01", "2030-10-03"), NA, "en_cours", c("T1", "T2")), delai = 90)), 0L))
+
+# Date de sortie d'une ligne en cours égale à une vraie date d'extraction,
+# postérieure à la fin de la période (PER, 2015-2024) : ignorée, le texte cite
+# la date d'entrée.
+a <- pt(tete("1960-01-01", "2010-03-01", "2025-03-31", "en_cours"))
+verifier("#212, ligne en cours entrée le 2010-03-01, date_sortie 2025-03-31, période 2015-2024 : avertissement, nombre = 1, dernière date connue 2010-03-01",
+         identical(averti(a), 1L) &&
+           grepl("(2010-03-01)", a$avertissements$message[a$avertissements$code == "periode_apres_derniere_date"], fixed = TRUE))
+
+# Lignes exclues hors du critère : une ligne exclue pour naissance manquante,
+# seule datée dans la période, puis seule en cours.
+d <- rbind(JEU_212, tete(NA, "2030-06-15", NA, "en_cours", "T3"))
+verifier("#212, ligne exclue (naissance manquante), entrée dans la période et en cours : elle ne compte ni dans les dates ni dans le nombre",
+         identical(averti(p30(d, exclusions = "naissance_manquante")), 1L) &&
+           identical(averti(p30(d, id_tete = FALSE, exclusions = "naissance_manquante")), 1L) &&
+           identical(averti(p30(transform(d, naissance = D(NAI)))), 0L))
+d <- rbind(JEU_212[1L, ], tete(NA, "2016-05-01", NA, "en_cours", "T3"))
+verifier("#212, seule ligne en cours exclue : silence (période sans exposition, refusée par l'étape exposition)",
+         identical(averti(p30(d, exclusions = "naissance_manquante")), 0L))
+
+# Silence sur les plans de référence de la recette des lignes : étape
+# `donnees` de chaque plan, sur son entrée (tests/reference/outils_reference.R).
+ref <- new.env()
+for (e_ in parse(file.path(RACINE, "tests", "reference", "outils_reference.R"), encoding = "UTF-8", keep.source = FALSE))
+  eval(e_, ref)
+pl <- Filter(function(p) p$entree %in% c("reference", "reference_defauts", "multi_reference"), ref$plans_reference())
+en <- ref$entrees_des_plans(pl)
+nb <- vapply(pl, function(p) {
+  e <- en[[p$entree]]; q <- p$plan
+  averti(preparer_donnees(
+    e$donnees, e$roles, tablexp:::valeurs_parametres_donnees(q$transition, q$periode, q$delai_declaration),
+    q$segmentation, q$etapes$donnees$exclusions, tablexp:::controler_roles(e$donnees, e$roles, q$segmentation),
+    sexe_table_unique = tablexp:::voie_population_regroupee(q$etapes$table_unique)))
+}, 0L)
+verifier("#212, plans de référence de la recette des lignes (R1 à R31 hors R13, R14, R17 et R30) : aucun avertissement periode_apres_derniere_date",
+         length(nb) == 27L && !anyNA(nb) && all(nb == 0L))
