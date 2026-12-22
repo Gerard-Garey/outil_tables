@@ -1281,3 +1281,21 @@ Issues : #597, #591. Décisions M1087, M1091, M1093. ADR 0017, point 9.5, mentio
 **Effet sur les résultats** : aucun par la présente annotation (forme F1 seule ; la règle V2 et la confirmation au point rendu laissent les valeurs de R1 à R29 identiques, messages de `1e29133` et `9fb0cb0`, *rapportés* ; chaînes de R16 et R17 régénérées par `e3e0bf0`).
 
 Issues : #603, #600. Décisions M1109, M1110, M1116. ADR 0017, point 9.5, mention datée du 20/12/2026. Branche `claude/arret-solveurs` (B67), PR #606.
+
+## Annotation du 22 décembre 2026 — contrat « format des jeux simulés » (annotations du 25/10/2026, (c), du 08/11/2026, (b) et (g), et du 12/11/2026, (a), (c) et (d)) : stocks successifs sous les modes multi-contrats (#190 ; M1162, M1163)
+
+*Rédigée par `architect-approfondi` à l'étape (0″) de la branche `claude/stocks-suites` (B70, PR brouillon #619), tête `b974994`, avant tout code de #190. Le texte ci-dessus, annotations comprises, n'est pas réécrit. Fond : spécification d'`actuary-approfondi`, commentaire 7940107355 de #190, § 6. Code à écrire, étape (1) de B70.*
+
+**(a) Forme admise.** La forme `stocks_successifs` est admise sous `uniforme_multi` et `age_exact_multi`, sans champ nouveau : chaque ligne porte `id_contrat` et `id_tete`, l'unité inventoriée n'est pas ambiguë. Le refus `forme_invalide` correspondant (annotation du 12/11/2026, (a), dernière phrase) est retiré ; `CHAMPS_FORMES_MULTI` a une entrée par forme, vide pour les stocks.
+
+**(b) Aucun tirage ne change** (*vérifié* par lecture : `projeter_stocks()` ne tire rien et rend déjà les deux identifiants). Les lignes sont la projection du jeu propre de même graine.
+
+**(c) Décomptes** ajoutés en fin de `simulation$forme$decomptes`, sous les modes multi-contrats seulement (ajout compatible), calculés sur le jeu propre : `tetes`, `tetes_multi_contrats`, `tetes_presentes`, `tetes_deces`. Sous les modes simples, l'attribut est inchangé.
+
+**(d) Défauts** (M1162). Les cinq types de `DEFAUTS_FORMES$stocks_successifs` sont admis sous les modes multi-contrats. Leur unité reste `id_contrat`, et leurs motifs attendus sont de niveau ligne ou contrat : ils valent avec `id_contrat` seul (*rapporté*, essai d'`actuary-approfondi`, graine 700001) et avec les deux identifiants (*hypothèse*, à tester). Seul le texte `validite` change. Les défauts propres à la tête (décès discordants, contrat à deux têtes, `id_tete` manquant) sont l'objet de #621, hors de B70.
+
+**(e) Graines** (M1163). Plage 22 500 000 à 22 509 999 réservée à B70 ; 22 500 001 pour le jeu propre commun à R30 et R31 (réemploi voulu : même objet). Déclaration dans `tests/controles/graines_admises.csv` au commit qui emploie chaque valeur.
+
+**Effet sur les résultats : aucun** par la présente annotation ; R1 à R29 identiques attendus à l'étape (1) (*hypothèse*).
+
+Issues : #190, #621. Décisions M1162, M1163. ADR 0016, annotation du même jour. Branche `claude/stocks-suites`, PR #619.
