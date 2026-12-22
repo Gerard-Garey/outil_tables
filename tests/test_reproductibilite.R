@@ -22,7 +22,8 @@
 #  multi_reference() pour R31), aplatis, aller-retour exact du format,
 #  comparés à leur fichier de tests/reference/ (échec attendu renvoyant à
 #  l'issue de création tant que le fichier n'existe pas, liste
-#  SANS_REFERENCE : R30 et R31 (#190) jusqu'à l'étape (R) de B70 ; vide de
+#  SANS_REFERENCE : vide depuis la création de R30 et R31 (#190) à l'étape (R)
+#  de B70, sur la CI, exécution 51137398988 sur bfddf7d ; vide aussi de
 #  la création de R28 (#588) et R29 (#589) à
 #  l'étape (R) de B65, sur la CI, exécution 50174071711 sur 51be404, après
 #  visa P6 du mainteneur du 18/12/2026 ; vide aussi de la
@@ -455,9 +456,10 @@ DOSSIER_REFERENCES <- file.path(RACINE, "tests", "reference")
 # R30 et R31 (#190, B70, claude/stocks-suites ; spécification
 # d'actuary-approfondi, § 7 ; M1163, M1164) : recette des stocks successifs et
 # recette des lignes sur le même jeu à plusieurs contrats par tête ; création à
-# l'étape (R) de B70, sur la CI, après visa ; le commit de référence de la
-# création les retire d'ici.
-SANS_REFERENCE <- c(R30 = "#190", R31 = "#190")
+# l'étape (R) de B70, sur la CI, après visa d'actuary-approfondi ; le commit de
+# référence de la création les a retirés d'ici : vide depuis (exécution
+# 51137398988 sur bfddf7d).
+SANS_REFERENCE <- character(0)
 # Transitions en cours (ADR 0009, point 9.5 et troisième annotation du
 # 19/10/2026 ; #47) : liste unique des changements de résultat annoncés dont
 # les références ne sont pas encore régénérées. Vide hors transition ; le
