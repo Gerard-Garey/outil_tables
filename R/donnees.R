@@ -22,7 +22,10 @@
 #    d'évaluabilité des motifs, écrite une fois, lue par les trois
 #    évaluateurs et par l'avertissement exclusion_motif_non_evalue (#404) ;
 #  - construire_observations() : unité d'observation, observations et
-#    fusion par tête sur des lignes retenues (#69) ;
+#    fusion par tête sur des lignes retenues (#69) ; fusionner_intervalles()
+#    et causes_composantes() : réunion des intervalles d'une même tête et
+#    cause de sortie de chaque réunion, communes aux recettes des lignes et
+#    des stocks (#190) ;
 #  - evaluer_motifs_agregats(), observations_agregats() : motifs de ligne
 #    (MOTIFS_LIGNES_AGREGATS) et observations de la recette `agregats`, une
 #    observation par cellule reçue, unité non déterminée (#169) ; libellé de
@@ -302,9 +305,10 @@ NB_LIGNES_CITEES <- 10L
 # événements et au moins une des deux expositions requis ; année, sexe et
 # segment facultatifs ; convention déclarée, sans native, Q2) et
 # `stocks_successifs` (#180, § 3 : type de ligne, date d'inventaire,
-# naissance, date et cause de sortie requises, un identifiant parmi id_tete
-# et id_contrat — exactement un : identifiants_concurrents,
-# regles_conditionnelles_recette() — ; année de naissance, sexe et segment
+# naissance, date et cause de sortie requises, au moins un identifiant parmi
+# id_tete et id_contrat, les deux admis ensemble (#190) ; id_tete seul refusé
+# sous une transition du contrat : identifiant_inadapte,
+# regles_conditionnelles_recette() ; année de naissance, sexe et segment
 # facultatifs ; convention native dernier_anniversaire, § 9 ; seam
 # « fenêtres », ADR 0016, point 4.2) ; ajouter une recette ajoute une ligne
 # ici et ses lignes dans MATRICE_RECETTES.
@@ -1178,12 +1182,11 @@ controler_matrice_recette <- function(recette, roles, plan, conv, p) {
 #     la convention retenue dernier_anniversaire (E^i n'est pas additive sur
 #     la partition de Lexis d'une année d'âge ; binomial sous par_annee =
 #     TRUE déjà refusé par controler_parametres_brut()).
-# Sous `stocks_successifs` (#180, § 3, QS3), dans cet ordre :
-#   - identifiants_concurrents : id_tete et id_contrat déclarés ensemble
-#     (l'unité des stocks est un seul identifiant ; la fusion par tête de
-#     contrats inventoriés n'est pas prise en charge, #190) ;
+# Sous `stocks_successifs` (#180, § 3, QS3) :
 #   - identifiant_inadapte : transition portée par le contrat
-#     (p$transition$etat_de) avec id_tete seul.
+#     (p$transition$etat_de) avec id_tete seul. Les deux identifiants
+#     ensemble sont admis (#190 ; ADR 0014 et ADR 0016, annotations du
+#     22/12/2026).
 # Aucune règle sous `lignes_dates_completes`. Rend NULL, invisible.
 regles_conditionnelles_recette <- function(recette, roles, etapes, conv, p) {
   switch(recette$recette,
@@ -1212,15 +1215,6 @@ regles_conditionnelles_recette <- function(recette, roles, etapes, conv, p) {
     },
     stocks_successifs = {
       ids <- intersect(c("id_tete", "id_contrat"), names(roles))
-      if (length(ids) > 1L)
-        refuser("donnees", "identifiants_concurrents",
-                formuler(paste("Sous la recette « %s », les rôles %s sont déclarés ensemble : l'unité d'observation",
-                               "des stocks successifs est un seul identifiant (la fusion par tête de contrats",
-                               "inventoriés n'est pas prise en charge) ; déclarer un seul des deux (« id_tete » pour",
-                               "une transition sur la tête, « id_contrat » pour une transition sur le contrat), la",
-                               "construction est refusée."),
-                         citer(recette$recette), liste_guillemets(ids)),
-                list(recette = recette$recette, role = ids, colonne = unname(roles[ids])))
       if (identical(p$transition$etat_de, "contrat") && identical(ids, "id_tete"))
         refuser("donnees", "identifiant_inadapte",
                 formuler(paste("Sous la recette « %s », la transition « %s » porte sur le contrat : le rôle « id_tete »",
@@ -1837,9 +1831,10 @@ observations_agregats <- function(lignes, numeros, roles, segmentation, motifs, 
 # t_1 < ... < t_M (p$inventaires, jours depuis 1970-01-01) est celle du plan
 # canonique, alignée par valider_plan() (t_1 = début - 1, t_M = fin effective) ;
 # l'unité est désignée par id_contrat s'il est déclaré, sinon par id_tete
-# (identifiant_stocks()). Les deux ensemble sont évalués ici (motifs), mais
-# encore refusés par la matrice (identifiants_concurrents, ADR 0016, point
-# 5.2) jusqu'à la réunion des contrats par tête (#190, étape (2b) de B70).
+# (identifiant_stocks()). Sous les deux identifiants, les faits s'établissent
+# par contrat ; les contrats d'une même tête sont réunis par l'étape
+# exposition, une fois les entrées imputées (#190 ; ADR 0016, annotation du
+# 22/12/2026, (b)).
 
 # Identifiant de l'unité suivie d'un inventaire à l'autre : "id_contrat" s'il
 # est déclaré, seul ou avec id_tete, sinon "id_tete" (#190). Aucun
@@ -2075,15 +2070,35 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
 }
 
 # Observations de la recette `stocks_successifs` sur les lignes retenues
-# (spécification de #180, § 4) : une observation par unité, faits établis
-# sans aucune hypothèse (l'instant d'entrée d'une unité absente de
-# l'inventaire précédent reste inconnu ; l'hypothèse qui le fixe relève de
-# l'étape exposition, ADR 0016, point 4.2). Unité d'observation `tete` si
-# l'identifiant déclaré est id_tete, `contrat` s'il est id_contrat. Unités
-# rangées par identifiant (order(method = "radix") : ordre des octets pour
-# une chaîne, ordre numérique pour un nombre), indépendamment de l'ordre des
-# lignes reçues. Colonnes : unite (identifiant), ligne (premier numéro de
-# ligne de l'unité), nb_lignes, date_naissance, sexe (déclaré), segment
+# (spécification de #180, § 4 ; #190, § 1.1) : une observation par unité
+# suivie (identifiant_stocks()), faits établis sans aucune hypothèse
+# (l'instant d'entrée d'une unité absente de l'inventaire précédent reste
+# inconnu ; l'hypothèse qui le fixe relève de l'étape exposition, ADR 0016,
+# point 4.2). Selon les identifiants déclarés et le porteur de la transition
+# (p$transition$etat_de) :
+#   - id_tete seul : unité d'observation `tete`, une ligne par tête ;
+#   - id_contrat seul : unité `contrat`, une ligne par contrat ;
+#   - les deux, transition de la personne : unité `tete`, une ligne par
+#     CONTRAT ; unite porte l'identifiant de la tête (répété), id_contrat
+#     celui du contrat ;
+#   - les deux, transition du contrat : unité `contrat`, une ligne par
+#     contrat, l'identifiant de la tête en colonne id_tete (E2.14).
+# Invariants de l'objet (ADR 0016, annotation du 22/12/2026, (b)) :
+#   1. la tête se lit dans l'objet : unite si l'unité d'observation est
+#      `tete`, sinon id_tete ;
+#   2. la colonne id_contrat est présente si et seulement si une réunion par
+#      tête reste à faire : c'est la propriété que lit
+#      fenetres_stocks_successifs() ;
+#   3. les lignes d'une même tête sont alors contiguës ;
+#   4. date_naissance, sexe et segment y ont une seule valeur par tête
+#      (motifs de tête ; sexe : ligne_sexe_unites() appliquée à la tête) ;
+#   5. observation_des_lignes donne le rang de l'unité suivie (du contrat).
+# Lignes rangées par identifiant, (unite, id_contrat) sous une réunion à
+# faire (order(method = "radix") : ordre des octets pour une chaîne, ordre
+# numérique pour un nombre), indépendamment de l'ordre des lignes reçues.
+# Colonnes : unite (identifiant), ligne (premier numéro de ligne de l'unité
+# suivie), nb_lignes, id_contrat ou id_tete (deux identifiants, ci-dessus),
+# date_naissance, sexe (déclaré), segment
 # (employé par la segmentation), premier_inventaire et dernier_inventaire
 # (indices f <= l dans la grille, NA sans inventaire), date_sortie et cause
 # (événement, NA sans événement), intervalle (i tel que t_i < s <= t_{i+1},
@@ -2110,12 +2125,19 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
 # cause (entres_sortis_par_cause, causes de MODALITES_CAUSE hors « en_cours »),
 # les unités présentes par inventaire (inventaires : date_inventaire,
 # presents) et, par intervalle ]t_i, t_{i+1}] (intervalles : debut, fin,
-# entrants, entres_sortis, sorties_<cause> des unités de fin S).
+# entrants, entres_sortis, sorties_<cause> des unités de fin S). Si une
+# réunion par tête reste à faire, ces décomptes sont en contrats, et
+# s'ajoutent tetes, tetes_multi_contrats (têtes d'au moins deux contrats
+# conservés) et observations_apres_deces_hors_periode (têtes dont le premier
+# décès s_d >= p$borne précède un autre événement ; lecture B d'E2.4) en fin
+# de liste, et la colonne tetes_presentes en fin d'inventaires.
 observations_stocks <- function(lignes, numeros, roles, segmentation, p, donnees) {
   if (is.null(p$inventaires))
     stop("observations_stocks() : grille des inventaires absente de p (erreur de programmation).", call. = FALSE)
   grille <- as.numeric(unclass(p$inventaires)); M <- length(grille)
   role_id <- identifiant_stocks(roles)
+  deux <- all(c("id_tete", "id_contrat") %in% names(roles))
+  a_reunir <- deux && identical(p$transition$etat_de, "tete")
   col <- function(role, d = lignes) if (role %in% names(roles)) lire_champ(d, roles[[role]]) else NULL
   id <- col(role_id)
   tl <- as.character(col("type_ligne"))
@@ -2138,6 +2160,15 @@ observations_stocks <- function(lignes, numeros, roles, segmentation, p, donnees
   if (any(incoherente, na.rm = TRUE) || anyNA(incoherente))
     stop(sprintf("observations_stocks() : %d unité(s) incohérente(s) (erreur de programmation : motifs non appliqués).",
                  sum(incoherente | is.na(incoherente))), call. = FALSE)
+  # Tête de chaque ligne (entier, rang de première apparition), sous les deux
+  # identifiants.
+  if (deux) {
+    id_t <- col("id_tete")
+    h_ligne <- match(id_t, unique(id_t))
+    if (length(groupes_heterogenes(g, h_ligne)))
+      stop(paste("observations_stocks() : contrat rattaché à deux têtes (erreur de programmation :",
+                 "unite_tete_incoherente non appliqué)."), call. = FALSE)
+  }
 
   # Présentes par inventaire : +1 à f, -1 à l + 1.
   presents <- cumsum(tabulate(fu$f[a_inv], nbins = M + 1L) - tabulate(fu$l[a_inv] + 1L, nbins = M + 1L))[seq_len(M)]
@@ -2164,18 +2195,20 @@ observations_stocks <- function(lignes, numeros, roles, segmentation, p, donnees
   intervalle <- findInterval(fu$s_min, grille, left.open = TRUE)
   intervalle[is.na(fu$s_min) | intervalle == 0L | intervalle == M] <- NA_integer_
 
-  o <- order(uid, method = "radix")
-  rang <- integer(G); rang[o] <- seq_len(G)
   premiere <- match(seq_len(G), g)
+  o <- if (a_reunir) order(id_t[premiere], uid, method = "radix") else order(uid, method = "radix")
+  rang <- integer(G); rang[o] <- seq_len(G)
   i <- premiere[o]
   as_date <- function(j) structure(as.numeric(j), class = "Date")
-  observations <- data.frame(unite = id[i], ligne = numeros[i], nb_lignes = tabulate(g, nbins = G)[o],
-                             stringsAsFactors = FALSE, row.names = NULL)
+  observations <- data.frame(unite = (if (a_reunir) id_t else id)[i], ligne = numeros[i],
+                             nb_lignes = tabulate(g, nbins = G)[o], stringsAsFactors = FALSE, row.names = NULL)
+  if (a_reunir) observations$id_contrat <- id[i] else if (deux) observations$id_tete <- id_t[i]
   observations$date_naissance <- col("date_naissance")[i]
-  # Sexe de l'unité : seule modalité valide de ses lignes (ligne_sexe_unites(),
-  # (E-1), #484).
+  if (a_reunir) h <- h_ligne[premiere]  # tête de chaque contrat
+  # Sexe : seule modalité valide des lignes de l'unité, ou de la tête si une
+  # réunion par tête reste à faire (ligne_sexe_unites(), (E-1), #484).
   if ("sexe" %in% names(roles)) {
-    j <- ligne_sexe_unites(g, col("sexe"))
+    j <- if (a_reunir) ligne_sexe_unites(h_ligne, col("sexe"))[h] else ligne_sexe_unites(g, col("sexe"))
     i_sexe <- premiere; i_sexe[!is.na(j)] <- j[!is.na(j)]
     observations$sexe <- sous_indicer_categorie(col("sexe"), i_sexe[o])
   }
@@ -2201,7 +2234,20 @@ observations_stocks <- function(lignes, numeros, roles, segmentation, p, donnees
                   entres_sortis_par_cause = vapply(causes, function(x) sum(es & fu$cause == x), integer(1L)),
                   inventaires = data.frame(date_inventaire = as_date(grille), presents = presents),
                   intervalles = intervalles)
-  list(unite = if (role_id == "id_tete") "tete" else "contrat", observations = observations,
+  if (a_reunir) {
+    # Têtes présentes : réunion, par tête, des suites d'inventaires [f, l + 1)
+    # de ses contrats ; +1 au début, -1 à la fin de chaque réunion.
+    ru <- fusionner_intervalles(h[a_inv], fu$f[a_inv], fu$l[a_inv] + 1L)
+    releves$inventaires$tetes_presentes <-
+      cumsum(tabulate(ru$debut, nbins = M + 1L) - tabulate(ru$fin, nbins = M + 1L))[seq_len(M)]
+    contrats <- tabulate(h)
+    # Un événement par contrat ici ; un contrat sans événement ne compte pas
+    # (une présence est datée au plus tard de t_M < p$borne <= s_d).
+    dt <- deces_par_tete(h[a_evt], fu$s_min[a_evt], fu$cause[a_evt])
+    releves <- c(releves, list(tetes = length(contrats), tetes_multi_contrats = sum(contrats > 1L),
+                               observations_apres_deces_hors_periode = sum(dt$apres & dt$premier_deces >= p$borne)))
+  }
+  list(unite = if (role_id == "id_tete" || a_reunir) "tete" else "contrat", observations = observations,
        observation_des_lignes = rang[g], releves = releves)
 }
 
@@ -2477,6 +2523,23 @@ fusionner_intervalles <- function(g, entree, fin) {
                       contiguites = sum(suite & es == prec),
                       disjoints = sum(suite & es > prec),
                       ecarts_un_jour = sum(suite & es - prec == 1)))
+}
+
+# Cause de sortie de chaque composante de `fusion` (fusionner_intervalles()
+# sur les mêmes lignes ; E2.4), règle écrite une fois pour les recettes des
+# lignes (construire_observations()) et des stocks
+# (fenetres_stocks_successifs()) : « deces » si une ligne de cause « deces »
+# finit au dernier jour de la composante, « en_cours » si la composante n'a
+# pas de fin (+Inf), « censure » sinon.
+#   fin, cause : fin (+Inf pour une ligne en cours) et cause de chaque ligne,
+#                dans l'ordre reçu par fusionner_intervalles().
+causes_composantes <- function(fusion, fin, cause) {
+  o <- fusion$ordre; k <- fusion$composante
+  deces <- tabulate(k[cause[o] == "deces" & fin[o] == fusion$fin[k]], nbins = length(fusion$debut)) > 0L
+  r <- rep("censure", length(deces))
+  r[is.infinite(fusion$fin)] <- "en_cours"
+  r[deces] <- "deces"
+  r
 }
 
 # --- postcondition d'une extraction de lignes -----------------------------------
@@ -2781,15 +2844,24 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
     lignes <- motifs[non_declares]
     premieres <- lapply(lignes, utils::head, NB_LIGNES_CITEES)
     total <- length(unique(unlist(lignes, use.names = FALSE)))
+    # Orientation vers id_contrat, en fin de message (#190, § 2.5 amendé par
+    # actuary-approfondi) : stocks, id_tete seul, et au moins un des motifs que
+    # lève une tête à plusieurs contrats, simultanés ou successifs.
+    orientation <- if (identical(recette$recette, "stocks_successifs") && !("id_contrat" %in% names(roles)) &&
+                       any(c("inventaire_duplique", "evenements_multiples", "presence_apres_evenement") %in% non_declares))
+      formuler(paste(" Si une tête peut avoir plusieurs contrats, simultanés ou successifs, déclarer aussi le rôle",
+                     "« id_contrat » : les contrats d'une même tête sont alors suivis séparément, puis réunis (E2.4).",
+                     "Exclure ces lignes écarterait les têtes à plusieurs contrats."))
+    else ""
     refuser("donnees", "ligne_invalide",
             formuler(paste("Lignes invalides, sans règle d'exclusion déclarée pour leur motif",
-                           "(E2.7) : %s. Total : %d ligne(s) distincte(s)."),
+                           "(E2.7) : %s. Total : %d ligne(s) distincte(s).%s"),
                      paste(formuler("« %s » : %d ligne(s), premières lignes %s%s", non_declares,
                                     lengths(lignes),
                                     vapply(premieres, paste, character(1L), collapse = ", "),
                                     ifelse(lengths(lignes) > NB_LIGNES_CITEES, " et suivantes", "")),
                            collapse = " ; "),
-                     total),
+                     total, orientation),
             list(decompte = lengths(lignes), premieres_lignes = premieres, lignes = lignes,
                  total_lignes = total))
   }
@@ -2889,8 +2961,12 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
   # les avertissements `exclusion` (texte du mainteneur et d'actuary).
   if (!is.null(ev$lignes_propagation) && releves$unites_exclues_par_propagation > 0L)
     avert <- avertir(avert, "donnees", "unites_exclues_par_propagation",
-                     sprintf(paste("Relevé : %d unité(s) écartée(s) par propagation d'une exclusion de ligne (%d ligne(s) sans motif,",
-                                   "écartée(s) avec la ligne exclue de leur unité, pour ne pas tronquer son histoire)."),
+                     sprintf(if (is.null(releves$tetes))
+                               paste("Relevé : %d unité(s) écartée(s) par propagation d'une exclusion de ligne (%d ligne(s) sans motif,",
+                                     "écartée(s) avec la ligne exclue de leur unité, pour ne pas tronquer son histoire).")
+                             else
+                               paste("Relevé : %d contrat(s) écarté(s) par propagation d'une exclusion de ligne (%d ligne(s) sans motif,",
+                                     "écartée(s) avec la ligne exclue de leur contrat, pour ne pas tronquer son histoire)."),
                              releves$unites_exclues_par_propagation, releves$lignes_exclues_par_propagation),
                      releves$unites_exclues_par_propagation)
   avert <- switch(recette$recette,
@@ -2976,17 +3052,23 @@ avertir_releves_agregats <- function(avert, releves) {
 # est un événement hors de ]t_1, t_M] (classe HF). Le relevé des unités
 # entrées et sorties entre deux inventaires (classe ES), dont le traitement
 # dépend de l'hypothèse d'entrée, est averti par l'étape exposition
-# (fenetres_stocks_successifs()). Relevés non bloquants. Rend `avert` augmenté.
+# (fenetres_stocks_successifs()). Relevés non bloquants. Les textes nomment
+# des contrats si une réunion par tête reste à faire (deux identifiants,
+# transition de la personne : relevé `tetes` présent, observations_stocks()),
+# des unités sinon. Rend `avert` augmenté.
 avertir_releves_stocks <- function(avert, releves) {
+  contrats <- !is.null(releves$tetes)
   if (releves$entrees > 0L)
     avert <- avertir(avert, "donnees", "entrees_entre_inventaires",
-                     sprintf(paste("Relevé : %d unité(s) vue(s) pour la première fois à un inventaire postérieur au",
-                                   "premier (entrée entre deux inventaires, instant d'entrée inconnu : fixé par",
-                                   "l'hypothèse d'entrée de l'étape exposition)."), releves$entrees),
+                     sprintf(paste("Relevé : %d", if (contrats) "contrat(s) vu(s)" else "unité(s) vue(s)",
+                                   "pour la première fois à un inventaire postérieur au premier (entrée",
+                                   "entre deux inventaires, instant d'entrée inconnu : fixé par l'hypothèse",
+                                   "d'entrée de l'étape exposition)."), releves$entrees),
                      releves$entrees)
   if (releves$hors_fenetre > 0L)
     avert <- avertir(avert, "donnees", "evenements_hors_fenetre",
-                     sprintf(paste("Relevé : %d unité(s) sans ligne d'inventaire dont l'événement est daté au plus",
+                     sprintf(paste("Relevé : %d", if (contrats) "contrat(s)" else "unité(s)",
+                                   "sans ligne d'inventaire dont l'événement est daté au plus",
                                    "tard du premier inventaire ou après le dernier (hors de la période",
                                    "d'observation, sans exposition ni événement compté)."), releves$hors_fenetre),
                      releves$hors_fenetre)
@@ -3094,11 +3176,7 @@ construire_observations <- function(lignes, numeros, roles, segmentation, p) {
     k <- fusion$composante
     dern <- !duplicated(k, fromLast = TRUE)
     o <- fusion$ordre
-    fin_k <- fusion$fin[k]
-    deces <- tabulate(k[cause[o] == "deces" & fin[o] == fin_k], nbins = length(fusion$debut)) > 0L
-    cause_k <- rep("censure", length(deces))
-    cause_k[is.infinite(fusion$fin)] <- "en_cours"
-    cause_k[deces] <- "deces"
+    cause_k <- causes_composantes(fusion, fin, cause)
     composante_ligne <- integer(length(o)); composante_ligne[o] <- k
     i <- fusion$premiere
     # row.names = NULL (ici et dans l'unité contrat) : data.frame() prendrait

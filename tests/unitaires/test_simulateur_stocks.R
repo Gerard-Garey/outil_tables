@@ -18,8 +18,9 @@
 #  contexte.
 #
 #  Modes multi-contrats (#190, étape (1) de B70 ; spécification
-#  d'actuary-approfondi de #190, § 6 ; M1162) : critères M1 à M4, en fin de
-#  fichier ; mêmes natures d'attendus. Identifiant déclaré : id_contrat seul.
+#  d'actuary-approfondi de #190, § 6 ; M1162) : critères M1 à M7, en fin de
+#  fichier ; mêmes natures d'attendus. Identifiant déclaré : id_contrat seul
+#  (M3, M4), puis id_tete et id_contrat (M6, M7 ; étape (2b)).
 #  Graines dans la plage 22 500 100 - 22 500 999 (M1163).
 # -----------------------------------------------------------------------------
 
@@ -101,8 +102,10 @@ verifier("B1 (identité exacte) : deux appels avec défauts identical() ; attrib
 # lignes de propagation, unites_exclues_par_propagation =
 # decomptes$unites_propagation ; evaluer_motifs_stocks() : seul motif déclaré.
 # `pf`, `graine_jeu`, `graine_defauts` : jeu altéré (mode simple ; modes
-# multi-contrats en M3).
-detecter <- function(pf, graine_jeu, graine_defauts) {
+# multi-contrats en M3 et M6) ; `roles` : rôles déclarés. Sous deux
+# identifiants (M6), s'ajoute : tables identical() à celles de la base privée
+# des contrats touchés, sans exclusion (#190, critère 7).
+detecter <- function(pf, graine_jeu, graine_defauts, roles = RS) {
   e <- character(0); n <- 0L
   p <- tablexp:::valeurs_parametres_donnees(VD, PER, 0, G4)
   for (t in TYPES[1:4]) {
@@ -110,19 +113,24 @@ detecter <- function(pf, graine_jeu, graine_defauts) {
     ad <- attr(a, "defauts"); l <- ad$lignes
     porteuses <- sort(unique(l$ligne[!is.na(l$motif_attendu)]))
     prop <- sort(l$ligne[l$role == "propagation"])
-    r <- rf(construire_table(a, RS, plan_st()))
-    m <- tablexp:::evaluer_motifs_stocks(a, RS, p, "sexe")
+    r <- rf(construire_table(a, roles, plan_st()))
+    m <- tablexp:::evaluer_motifs_stocks(a, roles, p, "sexe")
     ok <- c(attendu = identical(unique(l$motif_attendu[!is.na(l$motif_attendu)]), t) && length(porteuses) >= 2L,
             refus = !is.null(r) && identical(r$motif, "ligne_invalide") && identical(names(r$details$lignes), t) &&
               identical(r$details$lignes[[t]], porteuses),
             motifs = identical(names(m$motifs)[lengths(m$motifs) > 0L], t) &&
               identical(m$lignes_propagation, prop))
     for (mode in c("premier_inventaire", "milieu")) {
-      x <- tryCatch(construire_table(a, RS, plan_st(t, mode)), refus_tablexp = function(e) e)
+      x <- tryCatch(construire_table(a, roles, plan_st(t, mode)), refus_tablexp = function(e) e)
       rs <- if (inherits(x, "construction")) x$etapes$donnees$resultat
       ok[[paste("exclusion", mode)]] <- !is.null(rs) && identical(rs$lignes_exclues[[t]], porteuses) &&
         rs$nombre_lignes_exclues == length(union(porteuses, prop)) &&
         identical(x$etapes$donnees$diagnostics$releves$unites_exclues_par_propagation, ad$decomptes$unites_propagation)
+      if ("id_tete" %in% names(roles) && !is.null(rs)) {
+        y <- construire_table(a[!(a$id_contrat %in% a$id_contrat[porteuses]), ], roles, plan_st(mode = mode))
+        ok[[paste("base privée", mode)]] <- identical(x$etapes$exposition$resultat, y$etapes$exposition$resultat) &&
+          identical(x$etapes$brut$resultat, y$etapes$brut$resultat)
+      }
     }
     n <- n + 1L
     if (!all(ok)) e <- c(e, sprintf("%s : %s", t, paste(names(ok)[!ok], collapse = ", ")))
@@ -526,18 +534,36 @@ verifier("M3 (valeur écrite à la main) : modes multi-contrats, identifiant id_
 })
 # Date perdue tirée sous chaque graine (sample.int(4, 1)) : t_1, t_2, t_3,
 # t_4 ; attendus écrits en dur, date par date (cascade de B3).
-verifier("M4 (valeur écrite à la main) : uniforme_multi, inventaire perdu à chacune des quatre dates, identifiant id_contrat seul : cascade de B3 ; refus inventaire_sans_ligne à la date perdue", {
+# `roles` : id_contrat seul (M4) ou deux identifiants (M7).
+perdu_multi <- function(roles) {
   m <- "uniforme_multi"
   attendu <- list(character(0), CASCADE[1:2], CASCADE[1:2], CASCADE[3L])
-  ok <- vapply(1:4, function(k) {
+  vapply(1:4, function(k) {
     a <- simuler(LOI, PF_MULTI[[m]], PER, GRAINES_JEU_MULTI[[m]], forme = FS,
                  defauts = dft(list(list(type = "inventaire_perdu", nombre = 1L)),
                                GRAINES_DEFAUTS_MULTI[[paste0("perdu_t", k)]]))
-    r0 <- rf(construire_table(a, RS, plan_st())); r1 <- rf(construire_table(a, RS, plan_st(CASCADE)))
+    r0 <- rf(construire_table(a, roles, plan_st())); r1 <- rf(construire_table(a, roles, plan_st(CASCADE)))
     direct <- if (k == 1L) identical(r0$motif, "inventaire_sans_ligne")
               else identical(r0$motif, "ligne_invalide") && identical(names(r0$details$lignes), attendu[[k]])
     identical(unique(attr(a, "defauts")$retirees$date_inventaire), G4[k]) && direct &&
       identical(r1$motif, "inventaire_sans_ligne") && identical(r1$details$dates, G4[k])
   }, NA)
+}
+verifier("M4 (valeur écrite à la main) : uniforme_multi, inventaire perdu à chacune des quatre dates, identifiant id_contrat seul : cascade de B3 ; refus inventaire_sans_ligne à la date perdue", {
+  ok <- perdu_multi(RS)
+  if (all(ok)) TRUE else paste("écart à la date :", paste(which(!ok), collapse = ", "))
+})
+
+# --- défauts sous deux identifiants (#190, étape (2b) ; M1162) ------------------------------------
+
+RS_DEUX <- c(id_tete = "id_tete", RS)
+DETECTION_DEUX <- lapply(names(PF_MULTI), function(m)
+  detecter(PF_MULTI[[m]], GRAINES_JEU_MULTI[[m]], GRAINES_DEFAUTS_MULTI[["detection"]], RS_DEUX))
+verifier("M6 (#190 ; valeur écrite à la main) : modes multi-contrats, id_tete et id_contrat : les quatre types à motif, mêmes contrôles qu'en M3, sans motif de tête ; tables identical() à celles de la base privée des contrats touchés (critère 7), deux modes d'entrée", {
+  e <- unlist(lapply(DETECTION_DEUX, `[[`, "ecarts"))
+  if (length(e)) paste(e, collapse = " | ") else identical(vapply(DETECTION_DEUX, `[[`, integer(1L), "cas"), c(4L, 4L))
+})
+verifier("M7 (#190 ; valeur écrite à la main) : inventaire perdu, id_tete et id_contrat : même cascade et même refus qu'en M4 aux quatre dates", {
+  ok <- perdu_multi(RS_DEUX)
   if (all(ok)) TRUE else paste("écart à la date :", paste(which(!ok), collapse = ", "))
 })

@@ -19,6 +19,9 @@
 #  sur une grille irrégulière avec délai, écrites à la main ; C2 en test
 #  direct ; C6 contre les décomptes de l'attribut `simulation` ; C16-oracle
 #  sur des jeux simulés, plusieurs graines (A1.8).
+#  Deux identifiants (#190, B70) : motifs sur trois niveaux (étape (2a)) ;
+#  réunion des contrats par tête (étape (2b), en fin de fichier) : cas H1 à
+#  H9 et critères 1 à 11 du § 9 de la spécification de #190.
 #
 #  Natures des attendus (ADR 0007, point 11.4), nommées dans chaque test :
 #  valeurs écrites à la main (motifs levés seuls sur une base construite à la
@@ -28,7 +31,8 @@
 #  inégalité exacte (C3). Graines des jeux simulés de l'oracle C1 : 180L et
 #  181L ; du C16-oracle sur jeux simulés : 180L, 181L et 182L ; du test
 #  d'instant de la forme du simulateur : 183L (< 1000, exemptées du contrôle
-#  de #176, règle A5).
+#  de #176, règle A5) ; de la réunion par tête : 22500200, 22500201 et
+#  22500210 (plage de B70, M1163).
 # -----------------------------------------------------------------------------
 
 D <- as.Date
@@ -336,8 +340,7 @@ verifier("identifiant_stocks() (#190 ; valeur écrite à la main) : id_contrat s
     inherits(e, "error") && !inherits(e, "refus_tablexp")
 })
 
-# --- motifs sous deux identifiants (#190, § 2 ; appel direct : le refus
-# identifiants_concurrents demeure jusqu'à l'étape (2b) de B70) ----------------
+# --- motifs sous deux identifiants (#190, § 2 ; appel direct) ------------------
 #
 # Base valide de quatre têtes et sept contrats, une ligne par contrat et par
 # inventaire où il est présent, une ligne par événement :
@@ -680,16 +683,12 @@ verifier("recettes_concurrentes (C12) : rôles des stocks avec date_entree -> re
   b <- BS; b$e <- b$n
   isTRUE(controle(rf(construire_table(b, c(RS, date_entree = "e"), plan_st())), "donnees", "recettes_concurrentes"))
 })
-verifier("identifiants_concurrents (C12, QS3) : id_tete et id_contrat déclarés -> refus, module donnees, message exact, details", {
+verifier("deux identifiants (C12, QS3 ; #190, ADR 0014, annotation du 22/12/2026, (a)) : id_tete et id_contrat admis ensemble sous le décès (unité tete, sans avertissement unite_contrat) et sous le rachat (unité contrat)", {
   b <- BS; b$ct <- b$id
-  r <- rf(construire_table(b, c(RS, id_contrat = "ct"), plan_st()))
-  isTRUE(controle(r, "donnees", "identifiants_concurrents")) &&
-    identical(conditionMessage(r), paste("Sous la recette « stocks_successifs », les rôles « id_tete », « id_contrat » sont déclarés",
-                                         "ensemble : l'unité d'observation des stocks successifs est un seul identifiant (la fusion",
-                                         "par tête de contrats inventoriés n'est pas prise en charge) ; déclarer un seul des deux",
-                                         "(« id_tete » pour une transition sur la tête, « id_contrat » pour une transition sur le",
-                                         "contrat), la construction est refusée.")) &&
-    identical(r$details, list(recette = "stocks_successifs", role = c("id_tete", "id_contrat"), colonne = c("id", "ct")))
+  x <- construire_table(b, c(RS, id_contrat = "ct"), plan_st())
+  y <- construire_table(b, c(RS, id_contrat = "ct"), plan_st(transition = list(depart = "en_cours", arrivee = "rachat")))
+  identical(x$fiche$unite_observation, "tete") && !("unite_contrat" %in% codes(x)) &&
+    identical(y$fiche$unite_observation, "contrat")
 })
 RA <- list(depart = "en_cours", arrivee = "rachat")
 verifier("identifiant_inadapte (C12) : rachat (transition portée par le contrat) avec id_tete seul -> refus, message exact ; avec id_contrat seul : admis, unité contrat, sans avertissement unite_contrat", {
@@ -1473,4 +1472,442 @@ verifier("stocks_successifs, appel direct de calculer_exposition() avec une pér
   else if (!identical(c(r$details$observations, r$details$cellules), c(3L, 0L))) "details"
   else if (!identical(x$diagnostics$cellules, 0L) || !identical(x$diagnostics$fenetres_vides, 3L)) "refuser_vide = FALSE"
   else TRUE
+})
+
+# =============================================================================
+# Réunion des contrats par tête (#190, étape (2b) de B70 ; spécification
+# d'actuary-approfondi, § 1 à § 5 et § 9 ; M1158 à M1160 ; ADR 0016,
+# annotation du 22/12/2026, (b)) : deux identifiants déclarés.
+# =============================================================================
+
+# Natures des attendus : cas H1 à H9 et décomptes écrits à la main ; oracle
+# des fenêtres réunies dans le test, sans fusionner_intervalles() ni
+# causes_composantes() ; identités et inégalités exactes ; un écart relatif
+# borné sur un jeu à graine fixée.
+GRAINES_FUSION <- c(jeu_1 = 22500200L, jeu_2 = 22500201L, ecart = 22500210L)
+
+# --- cas à la main H1 à H9 (§ 9) ---------------------------------------------------
+
+# Contrats A et B d'une tête « T » née le 1960-01-01 (segment « a ») ; tête
+# témoin « Z » (segment « b ») présente aux trois inventaires, qui garde
+# chaque date de la grille peuplée. h_c(ct, inventaires, sortie, cause) : lignes
+# d'un contrat.
+h_c <- function(ct, k = integer(0), s = NULL, c = NULL, tt = "T", seg = "a")
+  rbind(if (length(k)) data.frame(ct = ct, tt = tt, t = "inventaire", di = G3[k], sx = "H", seg = seg, n = D("1960-01-01"),
+                                  s = NA_D, c = NA_character_, stringsAsFactors = FALSE),
+        if (!is.null(s)) data.frame(ct = ct, tt = tt, t = "evenement", di = NA_D, sx = "H", seg = seg, n = D("1960-01-01"),
+                                    s = D(s), c = c, stringsAsFactors = FALSE))
+# Attendu d'un mode : jours à 55 ans (2015), jours à 56 ans (2016), décès,
+# sorties concurrentes, fenêtres disjointes, décès de têtes non comptés.
+CAS_H <- list(
+  H1 = list(rbind(h_c("A", 1:3), h_c("B", 2L, "2016-03-01", "rachat")),
+            milieu = c(365, 366, 0, 0, 0, 0), premier_inventaire = c(365, 366, 0, 0, 0, 0)),
+  H2 = list(rbind(h_c("A", 1L, "2015-03-01", "rachat"), h_c("B", 2:3)),
+            milieu = c(242, 366, 0, 1, 1, 0), premier_inventaire = c(60, 366, 0, 1, 1, 0)),
+  H3 = list(rbind(h_c("A", 1L, "2015-10-01", "rachat"), h_c("B", 2:3)),
+            milieu = c(365, 366, 0, 0, 0, 0), premier_inventaire = c(274, 366, 0, 1, 1, 0)),
+  H4 = list(rbind(h_c("A", 1:2, "2016-05-10", "deces"), h_c("B", 2L, "2016-05-10", "deces")),
+            milieu = c(365, 130, 1, 0, 0, 0), premier_inventaire = c(365, 130, 1, 0, 0, 0)),
+  H5 = list(rbind(h_c("A", 1:3), h_c("B", 1:2, "2016-06-15", "rachat")),
+            milieu = c(365, 366, 0, 0, 0, 0), premier_inventaire = c(365, 366, 0, 0, 0, 0)),
+  H6 = list(rbind(h_c("A", 1L, "2015-04-01", "rachat"), h_c("B", 1L, "2015-09-01", "rachat")),
+            milieu = c(243, 0, 0, 1, 0, 0), premier_inventaire = c(243, 0, 0, 1, 0, 0)),
+  H7 = list(rbind(h_c("A", 1L, "2015-03-01", "rachat"), h_c("B", integer(0), "2015-10-01", "deces")),
+            milieu = c(196, 0, 1, 1, 1, 0), premier_inventaire = c(59, 0, 0, 1, 0, 1)),
+  H8 = list(rbind(h_c("A", integer(0), "2016-05-10", "deces"), h_c("B", integer(0), "2016-05-10", "deces")),
+            milieu = c(0, 65, 1, 0, 0, 0), premier_inventaire = c(0, 0, 0, 0, 0, 1)),
+  H9 = list(rbind(h_c("A", 1L, "2015-10-01", "rachat"), h_c("B", integer(0), "2015-10-01", "deces")),
+            milieu = c(273, 0, 1, 0, 0, 0), premier_inventaire = c(273, 0, 0, 1, 0, 1)))
+verifier("#190 cas H1 à H9 (§ 9 ; valeur écrite à la main) : exposition en jours à 55 et 56 ans, décès, sorties concurrentes, fenêtres disjointes et décès de têtes non comptés, sous milieu et premier_inventaire", {
+  e <- character(0)
+  for (h in names(CAS_H)) for (mode in c("milieu", "premier_inventaire")) {
+    x <- construire_table(rbind(CAS_H[[h]][[1L]], h_c("Z", 1:3, tt = "Z", seg = "b")), RT, plan_st(mode, sup = BRUT3))
+    t <- x$etapes$exposition$resultat$exposition; t <- t[t$segment == "a", ]
+    dg <- x$etapes$exposition$diagnostics
+    jours <- function(a) sum(t$exposition_jours[t$age == a])
+    o <- c(jours(55L), jours(56L), sum(t$evenements), sum(t$sorties_concurrentes), dg$disjoints, dg$deces_tetes_sans_fenetre)
+    if (!identical(o, CAS_H[[h]][[mode]]) || !all(t$age %in% 55:56))
+      e <- c(e, sprintf("%s %s : %s", h, mode, paste(o, collapse = ", ")))
+  }
+  if (length(e)) paste("écart :", paste(e, collapse = " | ")) else TRUE
+})
+
+# --- objet observations et relevés (§ 1.1, § 3 ; ADR 0016, (b) 1) ------------------
+
+obs_t <- function(d, roles = RT, p = P3) tablexp:::observations_stocks(d, seq_len(nrow(d)), roles, "segment", p, d)
+verifier("#190 objet observations, deux identifiants et transition de la personne (valeur écrite à la main) : unité tete, une ligne par contrat, unite = tête, id_contrat après nb_lignes, ordre (id_tete, id_contrat), lignes d'une tête contiguës, observation_des_lignes = rang du contrat ; faits de chaque contrat inchangés", {
+  # Tête T1 renommée T9 : ses contrats K1 et K2 passent en dernier.
+  o <- obs_t(poser(1:5, tt = "T9")); b <- o$observations
+  s <- obs_t(BT, RT[names(RT) != "id_tete"])$observations
+  faits <- setdiff(names(s), "unite")
+  i <- match(b$id_contrat, s$unite)
+  identical(o$unite, "tete") &&
+    identical(names(b), c("unite", "ligne", "nb_lignes", "id_contrat", "date_naissance", "sexe", "segment",
+                          "premier_inventaire", "dernier_inventaire", "date_sortie", "cause", "intervalle", "classe", "fin")) &&
+    identical(b$unite, c("T2", "T2", "T3", "T3", "T4", "T9", "T9")) &&
+    identical(b$id_contrat, c("K3", "K4", "K5", "K6", "K7", "K1", "K2")) &&
+    identical(o$observation_des_lignes, c(6L, 6L, 6L, 7L, 7L, 1L, 1L, 1L, 2L, 2L, 2L, 3L, 3L, 4L, 5L, 5L, 5L)) &&
+    identical(lapply(b[faits], identity), lapply(s[faits], `[`, i))
+})
+verifier("#190 objet observations selon les identifiants (valeur écrite à la main) : id_contrat présent si et seulement si une réunion reste à faire ; id_tete en colonne sous le rachat ; ni l'un ni l'autre sous un seul identifiant", {
+  cols <- function(...) intersect(c("id_tete", "id_contrat"), names(obs_t(...)$observations))
+  un <- BT[BT$ct %in% c("K1", "K3", "K5", "K7"), ]
+  r <- obs_t(BT, p = P3_RA)
+  identical(cols(BT), "id_contrat") && identical(cols(BT, p = P3_RA), "id_tete") &&
+    identical(cols(BT, RT[names(RT) != "id_tete"]), character(0)) &&
+    identical(cols(un, RT[names(RT) != "id_contrat"]), character(0)) &&
+    identical(r$unite, "contrat") && identical(names(r$observations)[4L], "id_tete") &&
+    identical(r$observations$unite, paste0("K", 1:7)) &&
+    identical(r$observations$id_tete, c("T1", "T1", "T2", "T2", "T3", "T3", "T4"))
+})
+verifier("#190 sexe d'une tête mi-renseignée (E-1, #484 ; valeur écrite à la main) : seule modalité valide des contrats de la tête, écrite sur tous ; sous le rachat, contrat par contrat", {
+  d <- poser(1:3, sx = NA)
+  identical(obs_t(d)$observations$sexe, c("H", "H", "F", "F", "H", "H", "H")) &&
+    identical(obs_t(d, p = P3_RA)$observations$sexe, c(NA, "H", "F", "F", "H", "H", "H"))
+})
+verifier("#190 observations_stocks() : contrat rattaché à deux têtes -> erreur de programmation, pas un refus", {
+  e <- tryCatch(obs_t(CAS_T[["contrat à deux têtes"]][[1L]]), error = function(e) e)
+  inherits(e, "error") && !inherits(e, "refus_tablexp")
+})
+RELEVES_12 <- c("unites", "p0", "entrees", "entres_sortis", "hors_fenetre", "fin_sortie", "fin_censure",
+                "entres_sortis_par_cause", "inventaires", "intervalles", "unites_exclues_par_propagation",
+                "lignes_exclues_par_propagation")
+DIAG_10 <- c("observations", "observations_exposees", "exposition_jours", "evenements", "sorties_concurrentes", "cellules",
+             "cellules_evenement_sans_exposition", "unites_sans_fenetre", "exposition_imputee_jours", "fenetres_vides")
+verifier("#190 relevés des deux étapes sur la base BT (valeur écrite à la main) : décomptes en contrats, tetes, tetes_multi_contrats et tetes_presentes en têtes ; fenêtres réunies, chevauchements, disjoints ; exposition imputée après réunion (183 jours du seul contrat K6) ; places des noms ajoutés ; aucun nom de plus sous un seul identifiant ni sous le rachat", {
+  x <- construire_table(BT, RT, plan_st()); x1 <- construire_table(BT, RT, plan_st("premier_inventaire"))
+  r <- x$etapes$donnees$diagnostics$releves; g <- x$etapes$exposition$diagnostics; g1 <- x1$etapes$exposition$diagnostics
+  autres <- list(construire_table(BS, RS, plan_st()), construire_table(BS, RS_C, plan_st()),
+                 construire_table(BT, RT, plan_st(transition = RA)))
+  noms <- vapply(autres, function(y)
+    identical(names(y$etapes$donnees$diagnostics$releves), RELEVES_12) &&
+      identical(names(y$etapes$donnees$diagnostics$releves$inventaires), c("date_inventaire", "presents")) &&
+      identical(names(y$etapes$exposition$diagnostics), DIAG_10), NA)
+  all(noms) &&
+    identical(names(r), c(RELEVES_12[1:10], "tetes", "tetes_multi_contrats", "observations_apres_deces_hors_periode",
+                          RELEVES_12[11:12])) &&
+    identical(unname(unlist(r[c("unites", "p0", "entrees", "entres_sortis", "hors_fenetre", "fin_sortie", "fin_censure",
+                                "tetes", "tetes_multi_contrats", "observations_apres_deces_hors_periode")])),
+              c(7L, 5L, 2L, 0L, 0L, 3L, 4L, 4L, 3L, 0L)) &&
+    identical(r$inventaires, data.frame(date_inventaire = G3 + 0, presents = c(5L, 5L, 4L), tetes_presentes = c(4L, 3L, 3L))) &&
+    identical(names(g), c(DIAG_10, "fenetres", "chevauchements", "contiguites", "disjoints", "tetes_sans_fenetre",
+                          "deces_tetes_sans_fenetre")) &&
+    identical(g[c(1L, 8:16)], list(observations = 5L, unites_sans_fenetre = 0L, exposition_imputee_jours = 183,
+                                   fenetres_vides = 0L, fenetres = 5L, chevauchements = 2L, contiguites = 0L, disjoints = 1L,
+                                   tetes_sans_fenetre = 0L, deces_tetes_sans_fenetre = 0L)) &&
+    identical(g1$exposition_imputee_jours, 0) && identical(g1$fenetres, 5L)
+})
+verifier("#190 relevés (valeur écrite à la main) : contiguïté sans tolérance d'un jour (rachat le jour, puis la veille, du début de la fenêtre suivante) ; décès au plus tôt le lendemain de la fin effective suivi d'un autre événement : observations_apres_deces_hors_periode 1, sans refus", {
+  f <- function(s) {
+    d <- rbind(h_c("A", 1:2, s, "rachat"), h_c("B", 3L), h_c("Z", 1:3, tt = "Z", seg = "b"))
+    construire_table(d, RT, plan_st("premier_inventaire"))$etapes$exposition$diagnostics[c("contiguites", "disjoints")]
+  }
+  d <- CAS_T[["décès et événement postérieurs à la période"]][[1L]]
+  a <- construire_table(d, RT, plan_st())$etapes$donnees$diagnostics$releves$observations_apres_deces_hors_periode
+  identical(f("2016-12-31"), list(contiguites = 1L, disjoints = 0L)) &&
+    identical(f("2016-12-30"), list(contiguites = 0L, disjoints = 1L)) && identical(a, 1L)
+})
+
+# Base BT augmentée : contrat K8 de T1, entré et sorti par rachat entre t_2 et
+# t_3 ; têtes T5 (K9, décès entre t_1 et t_2, sans inventaire) et T6 (K10,
+# décès avant t_1, sans inventaire) ; décès de T4 (K7) après t_M. Ces deux
+# derniers, hors de ]t_1, t_M], ne sont pas des décès non comptés.
+BTR <- rbind(BT, poser(1L, ct = "K8", t = "evenement", di = NA_D, s = D("2016-05-10"), c = "rachat")[1L, ],
+             poser(12L, ct = "K9", tt = "T5", t = "evenement", di = NA_D, s = D("2015-06-01"), c = "deces")[12L, ],
+             poser(12L, ct = "K10", tt = "T6", t = "evenement", di = NA_D, s = D("2014-06-01"), c = "deces")[12L, ],
+             poser(17L, t = "evenement", di = NA_D, s = D("2017-03-01"), c = "deces")[17L, ])
+verifier("#190 avertissements sous deux identifiants (valeur écrite à la main) : codes, ordre, décomptes et textes exacts dans les deux modes ; contrats au lieu d'unités ; décès de têtes non comptés ; pas d'unite_contrat ; têtes sans fenêtre", {
+  x1 <- construire_table(BTR, RT, plan_st("premier_inventaire")); x2 <- construire_table(BTR, RT, plan_st("milieu"))
+  a1 <- avert_s(x1); a2 <- avert_s(x2)
+  cd <- c("entrees_entre_inventaires", "evenements_hors_fenetre", "entres_sortis_entre_inventaires", "chevauchements",
+          "disjoints")
+  identical(a1$code, cd) && identical(a2$code, cd) &&
+    identical(a1$etape, rep(c("donnees", "exposition"), 2:3)) && identical(a2$etape, a1$etape) &&
+    identical(a1$nombre, c(2L, 1L, 2L, 2L, 1L)) && identical(a2$nombre, c(2L, 1L, 2L, 3L, 1L)) &&
+    identical(a1$message[1:2], a2$message[1:2]) &&
+    identical(a1$message, c(
+      paste("Relevé : 2 contrat(s) vu(s) pour la première fois à un inventaire postérieur au premier (entrée entre deux",
+            "inventaires, instant d'entrée inconnu : fixé par l'hypothèse d'entrée de l'étape exposition)."),
+      paste("Relevé : 1 contrat(s) sans ligne d'inventaire dont l'événement est daté au plus tard du premier inventaire ou",
+            "après le dernier (hors de la période d'observation, sans exposition ni événement compté)."),
+      paste("Relevé : 2 contrat(s) entré(s) et sorti(s) entre deux inventaires, sans ligne d'inventaire : sans fenêtre sous",
+            "l'hypothèse d'entrée « premier_inventaire », sorties écartées, non comptées (deces : 1, rachat : 1, terme : 0,",
+            "autre : 0) ; décès de têtes non comptés : 1."),
+      paste("Relevé : 2 contrat(s) chevauchant le précédent d'une même tête (fenêtres réunies, exposition comptée une",
+            "fois)."),
+      paste("Relevé : 1 fenêtre(s) disjointe(s) de la précédente d'une même tête (trou non exposé, dont la fin dépend de",
+            "l'hypothèse d'entrée)."))) &&
+    identical(a2$message[3L], paste(
+      "Relevé : 2 contrat(s) entré(s) et sorti(s) entre deux inventaires, sans ligne d'inventaire : fenêtre imputée sous",
+      "l'hypothèse d'entrée « milieu » (entrée au milieu de l'intervalle des instants compatibles), sorties prises en",
+      "compte, événement de la transition ou sortie concurrente (deces : 1, rachat : 1, terme : 0, autre : 0) ; décès de",
+      "têtes non comptés : 0.")) &&
+    identical(x1$etapes$exposition$diagnostics$tetes_sans_fenetre, 2L) &&
+    identical(x2$etapes$exposition$diagnostics$tetes_sans_fenetre, 1L)
+})
+verifier("#190 bornes de deces_tetes_sans_fenetre (valeur écrite à la main) : tête sans inventaire décédée le jour t_1 -> non décomptée ; le jour t_M -> décomptée sous premier_inventaire, 0 sous milieu", {
+  n <- function(s, mode) {
+    d <- rbind(BT, poser(12L, ct = "K9", tt = "T5", t = "evenement", di = NA_D, s = s, c = "deces")[12L, ])
+    construire_table(d, RT, plan_st(mode))$etapes$exposition$diagnostics$deces_tetes_sans_fenetre
+  }
+  identical(c(n(G3[1L], "premier_inventaire"), n(G3[3L], "premier_inventaire"), n(G3[1L], "milieu"), n(G3[3L], "milieu")),
+            c(0L, 1L, 0L, 0L))
+})
+verifier("#190 hypothèses nommées (§ 4 ; valeur écrite à la main) : dix lignes, fusion_par_tete en dernier, énoncé et statuts exacts selon le mode ; exclusion_par_unite en contrats ; sous le rachat, neuf lignes et le même énoncé d'exclusion ; autres lignes inchangées", {
+  h <- function(d, roles, ...) construire_table(d, roles, plan_st(...))$fiche$hypotheses_recette
+  h2 <- h(BT, RT, "milieu"); h1 <- h(BT, RT, "premier_inventaire"); hr <- h(BT, RT, "milieu", transition = RA)
+  hu <- h(BS, RS, "milieu")
+  exclusion <- paste("l'exclusion déclarée d'un motif de ligne écarte toutes les lignes du contrat (même id_contrat), non les",
+                     "autres contrats de la tête ; une ligne sans id_contrat valide n'écarte qu'elle-même ; l'exclusion d'un",
+                     "motif de tête écarte tous les contrats de la tête ; aucune histoire de contrat identifié n'est",
+                     "tronquée par une exclusion")
+  fusion <- paste("une tête est observée tant que l'un de ses contrats l'est : les fenêtres sont formées contrat par contrat",
+                  "sous l'hypothèse d'entrée déclarée, puis réunies par tête quand elles se chevauchent ou sont contiguës",
+                  "(E2.4) ; un intervalle sans contrat en vigueur n'est pas exposé ; la tête sort par décès si l'un de ses",
+                  "contrats sort par décès au dernier jour de sa fenêtre, sinon elle est censurée ; un décès n'est compté",
+                  "qu'une fois ; dans les autres énoncés, « unité » désigne le contrat")
+  fin <- paste("suppose qu'un id_tete désigne une seule personne et qu'une personne n'a qu'un id_tete (non vérifiable) ;",
+               "contrôle : constat de simulation")
+  identical(dim(h2), c(10L, 4L)) && identical(h2$code, c(hu$code, "fusion_par_tete")) && identical(h1$code, h2$code) &&
+    identical(h2$nature[10L], "convention") && identical(h2$enonce[9:10], c(exclusion, fusion)) &&
+    identical(h1$enonce[10L], fusion) &&
+    identical(h2$statut[10L], paste("convention (E2.4) ; l'existence et la durée d'un trou entre deux contrats dépendent des",
+                                    "entrées imputées (approximation de modélisation, écart par tête au plus égal à la somme",
+                                    "des écarts d'entrée de ses contrats) ;", fin)) &&
+    identical(h1$statut[10L], paste("convention (E2.4) ; exposition exacte, en jours entiers, pour ce schéma d'observation ;", fin)) &&
+    identical(hr$code, hu$code) && identical(hr$enonce[9L], exclusion) &&
+    identical(lapply(h2[1:8, ], identity), lapply(hu[1:8, ], identity)) && identical(hr[1:8, ], hu[1:8, ])
+})
+verifier("causes_composantes() (#190 ; valeur écrite à la main) : deces si une ligne de cause deces finit avec la composante, en_cours sans fin, censure sinon (dont un décès avant la fin) ; aucune ligne -> character(0)", {
+  g <- c(1L, 1L, 2L, 2L, 3L, 3L, 4L, 5L); e <- c(0, 5, 0, 5, 0, 20, 0, 0); s <- c(10, 10, 10, 12, 10, Inf, 7, 7)
+  ca <- c("rachat", "deces", "deces", "rachat", "terme", "en_cours", "autre", "deces")
+  f <- function(i) tablexp:::causes_composantes(tablexp:::fusionner_intervalles(g[i], e[i], s[i]), s[i], ca[i])
+  # Ordre des composantes : tête 1, tête 2, tête 3 (deux), tête 4, tête 5.
+  attendu <- c("deces", "censure", "censure", "en_cours", "censure", "deces")
+  identical(f(1:8), attendu) && identical(f(8:1), attendu) && identical(f(integer(0)), character(0))
+})
+
+# --- message d'orientation (§ 2.5 amendé) --------------------------------------------
+
+verifier("#190 orientation vers id_contrat (§ 2.5 amendé ; valeur écrite à la main) : fin exacte du message de ligne_invalide sous id_tete seul, contrats successifs seuls, contrats simultanés, deux événements ; absente pour sortie_non_renseignee seul, id_contrat seul, deux identifiants ; aucun refus si les trois motifs sont exclus", {
+  tx <- paste(" Si une tête peut avoir plusieurs contrats, simultanés ou successifs, déclarer aussi le rôle « id_contrat » :",
+              "les contrats d'une même tête sont alors suivis séparément, puis réunis (E2.4). Exclure ces lignes écarterait",
+              "les têtes à plusieurs contrats.")
+  RT_T <- RT[names(RT) != "id_contrat"]; RT_K <- RT[names(RT) != "id_tete"]
+  z <- h_c("Z", 1:3, tt = "Z", seg = "b")
+  succ <- rbind(h_c("A", 1L, "2015-03-01", "rachat"), h_c("B", 2:3), z)
+  simu <- rbind(h_c("A", 1:3), h_c("B", 2:3), z)
+  deux <- rbind(h_c("A", 1L, "2015-03-01", "rachat"), h_c("B", integer(0), "2015-10-01", "rachat"), z)
+  absent <- rbind(h_c("A", 1L), z)
+  r <- function(d, roles, ex = character(0)) rf(construire_table(d, roles, plan_st(exclusions = ex)))
+  present <- function(r, motifs) isTRUE(controle(r, "donnees", "ligne_invalide")) &&
+    identical(names(r$details$lignes), motifs) && endsWith(conditionMessage(r), paste0("distincte(s).", tx))
+  sans <- function(r) isTRUE(controle(r, "donnees", "ligne_invalide")) && endsWith(conditionMessage(r), "distincte(s).")
+  trois <- c("inventaire_duplique", "evenements_multiples", "presence_apres_evenement")
+  double <- rbind(simu, h_c("A", 3L))  # contrat A inscrit deux fois à t_3
+  ok <- c(successifs = present(r(succ, RT_T), "presence_apres_evenement"),
+          simultanes = present(r(simu, RT_T), "inventaire_duplique"),
+          evenements = present(r(deux, RT_T), "evenements_multiples"),
+          sortie = sans(r(absent, RT_T)), id_contrat = sans(r(double, RT_K)), deux_ids = sans(r(double, RT)),
+          exclus = is.null(r(succ, RT_T, trois)) && is.null(r(simu, RT_T, trois)) && is.null(r(deux, RT_T, trois)),
+          autre_motif = sans(r(rbind(simu, h_c("C", 1L, tt = "C")), RT_T, trois)))
+  if (all(ok)) TRUE else paste("écart :", paste(names(ok)[!ok], collapse = ", "))
+})
+
+# --- refus, exclusions et portée (§ 2.3, critères 6 à 8) ---------------------------------
+
+# Lignes écartées par l'exclusion du motif de chaque cas de CAS_T : le contrat
+# pour un motif de ligne ou de contrat, les contrats retenus de la tête pour un
+# motif de tête, la ligne seule sans id_contrat (valeurs écrites à la main) ;
+# motif absent de la liste : les lignes qui le portent.
+ECARTEES_T <- list(id_tete_manquant = 4:5, id_contrat_manquant = 14L, inventaire_duplique = 15:18)
+verifier("#190 chaque motif de CAS_T refusé par défaut, puis exclu (portée du § 2.3 ; valeur écrite à la main) : lignes écartées ; tables d'exposition et de brut identical() à celles de la base privée de ces lignes, deux modes (identité exacte)", {
+  e <- character(0)
+  for (k in seq_along(CAS_T)) if (length(CAS_T[[k]][[2L]])) {
+    d <- CAS_T[[k]][[1L]]; m <- names(CAS_T[[k]][[2L]]); lig_m <- CAS_T[[k]][[2L]][[1L]]
+    ec <- ECARTEES_T[[m]]; if (is.null(ec)) ec <- lig_m
+    r <- rf(construire_table(d, RT, plan_st(sup = BRUT3)))
+    ok <- isTRUE(controle(r, "donnees", "ligne_invalide")) && identical(r$details$lignes, stats::setNames(list(lig_m), m))
+    for (mode in c("milieu", "premier_inventaire")) {
+      x <- construire_table(d, RT, plan_st(mode, exclusions = m, sup = BRUT3))
+      y <- construire_table(d[-ec, ], RT, plan_st(mode, sup = BRUT3))
+      ok <- ok && identical(x$etapes$donnees$resultat$numeros_conserves, setdiff(seq_len(nrow(d)), ec)) &&
+        identical(x$etapes$exposition$resultat, y$etapes$exposition$resultat) &&
+        identical(x$etapes$brut$resultat, y$etapes$brut$resultat) &&
+        identical(x$etapes$exposition$diagnostics, y$etapes$exposition$diagnostics)
+    }
+    if (!ok) e <- c(e, m)
+  }
+  if (length(e)) paste("écart :", paste(e, collapse = " | ")) else TRUE
+})
+verifier("#190 motifs de ligne et de contrat des stocks (CAS_S, un contrat par tête) sous deux identifiants : mêmes refus et mêmes lignes conservées après exclusion que sous id_contrat seul (identité exacte)", {
+  R2 <- c(RS, id_contrat = "ct")
+  cas <- CAS_S[!(names(CAS_S) %in% c("id_contrat_manquant", "id_tete_manquant"))]
+  ok <- vapply(names(cas), function(m) {
+    d <- cas[[m]][[1L]]; d$ct <- d$id
+    r <- lapply(list(R2, RS_C), function(ro) rf(construire_table(d, ro, plan_st(exposition = FALSE))))
+    x <- lapply(list(R2, RS_C), function(ro) construire_table(d, ro, plan_st(exposition = FALSE, exclusions = m)))
+    isTRUE(controle(r[[1L]], "donnees", "ligne_invalide")) && identical(names(r[[1L]]$details$lignes), m) &&
+      identical(r[[1L]]$details$lignes, r[[2L]]$details$lignes) &&
+      identical(x[[1L]]$etapes$donnees$resultat$numeros_conserves, x[[2L]]$etapes$donnees$resultat$numeros_conserves)
+  }, NA)
+  if (all(ok)) TRUE else paste("écart :", paste(names(ok)[!ok], collapse = " | "))
+})
+verifier("#190 avertissement unites_exclues_par_propagation sous deux identifiants : un contrat, une ligne, texte exact (valeur écrite à la main)", {
+  a <- avert_s(construire_table(poser(4L, tt = NA), RT, plan_st(exclusions = "id_tete_manquant")))
+  identical(a$message[a$code == "unites_exclues_par_propagation"],
+            paste("Relevé : 1 contrat(s) écarté(s) par propagation d'une exclusion de ligne (1 ligne(s) sans motif, écartée(s)",
+                  "avec la ligne exclue de leur contrat, pour ne pas tronquer son histoire)."))
+})
+
+# --- identités : un contrat par tête, permutation, rachat, rejeu (critères 1, 9 à 11) --------
+
+verifier("#190 critère 1 (identité exacte) : un contrat par tête, deux identifiants contre id_tete seul : exposition et brut identical(), même exposition imputée, deux bases, deux modes, deux conventions, par_annee TRUE et FALSE", {
+  # Identifiants de contrat en ordre inverse de ceux des têtes.
+  st <- SIM_C1[[1L]]; st$id_contrat <- max(st$id_tete) + 1L - st$id_tete
+  b <- BS; b$ct <- c(LETTERS[6:1])[match(b$id, LETTERS[1:6])]
+  e <- character(0)
+  for (mode in c("premier_inventaire", "milieu")) for (cv in c("plus_fine", "age_atteint_annee")) for (pa in c(FALSE, TRUE)) {
+    sup <- list(brut = list(estimateurs = if (pa) "poisson" else c("poisson", "binomial", "kaplan_meier"), niveau = 0.95))
+    pl <- list(plan_st(mode, sup = sup, convention = cv, par_annee = pa), plan_c1(TRUE, mode, cv, pa, G_C1))
+    x <- list(construire_table(b, c(RS, id_contrat = "ct"), pl[[1L]]), construire_table(st, c(RS_C1_SIM, id_contrat = "id_contrat"), pl[[2L]]))
+    y <- list(construire_table(b, RS, pl[[1L]]), construire_table(st, RS_C1_SIM, pl[[2L]]))
+    for (k in 1:2)
+      if (!identical(x[[k]]$etapes$exposition$resultat, y[[k]]$etapes$exposition$resultat) ||
+          !identical(x[[k]]$etapes$brut$resultat, y[[k]]$etapes$brut$resultat) ||
+          !identical(x[[k]]$etapes$exposition$diagnostics[DIAG_10], y[[k]]$etapes$exposition$diagnostics))
+        e <- c(e, paste(k, mode, cv, pa))
+  }
+  if (length(e)) paste("écart :", paste(e, collapse = " | ")) else TRUE
+})
+verifier("#190 critère 10, rachat (identité exacte) : deux identifiants contre id_contrat seul : exposition, brut, relevés, diagnostics et avertissements identical(), observations identical() hors de la colonne id_tete ; segments différents entre contrats d'une tête admis ; naissances différentes refusées", {
+  ok <- vapply(c("milieu", "premier_inventaire"), function(mode) {
+    pl <- plan_st(mode, transition = RA, sup = BRUT3)
+    f <- function(ro) construire_table(BTR, ro, pl)
+    x <- f(RT)$etapes; y0 <- f(RT[names(RT) != "id_tete"]); y <- y0$etapes
+    o <- x$donnees$resultat$observations; o$id_tete <- NULL
+    identical(x$exposition$resultat, y$exposition$resultat) && identical(x$brut$resultat, y$brut$resultat) &&
+      identical(x$donnees$diagnostics$releves, y$donnees$diagnostics$releves) &&
+      identical(x$exposition$diagnostics, y$exposition$diagnostics) &&
+      identical(f(RT)$avertissements, y0$avertissements) && identical(o, y$donnees$resultat$observations)
+  }, NA)
+  pl <- plan_st(transition = RA)
+  all(ok) && is.null(rf(construire_table(CAS_T[["segments distincts"]][[1L]], RT, pl))) &&
+    identical(names(rf(construire_table(CAS_T[["naissances différentes"]][[1L]], RT, pl))$details$lignes),
+              "tete_naissance_incoherente")
+})
+verifier("#190 critère 11 : rejouer_fiche() sur deux identifiants, deux modes, Kaplan-Meier compris : bilan sans écart, construction rejouée identique", {
+  sx <- function(y) { y$execution <- NULL; y }
+  all(vapply(c("milieu", "premier_inventaire"), function(mode) {
+    x <- construire_table(BTR, RT, plan_st(mode, sup = BRUT3))
+    r <- rejouer_fiche(BTR, lire_fiche(ecrire_fiche(x$fiche)))
+    identical(x$fiche$unite_observation, "tete") && identical(sx(r$construction), sx(x)) &&
+      all(r$bilan$verdict[1:8] == "conforme") && all(r$bilan$verdict[10:14] == "identique")
+  }, NA))
+})
+
+# --- jeux simulés à plusieurs contrats par tête (critères 2 à 5 et 9) --------------------
+
+PF_F <- list(mode = "uniforme_multi", n = 1000, proportion_hommes = 0.5, age_min = 30, age_max = 80,
+             origine = D("2010-01-01"), loi_contrats = c(0.5, 0.3, 0.2))
+GRILLES_F <- list(annuelle = G_C1, deux = G_C1[c(1L, 4L)])
+JEUX_F <- lapply(GRAINES_FUSION[c("jeu_1", "jeu_2")], function(gr) simuler_portefeuille(LOI_C1, PF_F, PER_C1, gr))
+ST_F <- lapply(GRAINES_FUSION[c("jeu_1", "jeu_2")], function(gr) lapply(GRILLES_F, function(g)
+  sim_st(list(nom = "stocks_successifs", inventaires = g), gr, PF_F)))
+R2_F <- c(RS_C1_SIM, id_contrat = "id_contrat")
+RL_F <- c(id_contrat = "id_contrat", id_tete = "id_tete", sexe = "sexe", date_naissance = "date_naissance",
+          date_entree = "date_entree", date_sortie = "date_sortie", cause_sortie = "cause_sortie")
+# Oracle : fenêtres par contrat (reconstituer()), réunies tête par tête par un
+# parcours dans l'ordre des débuts, sans fonction du moteur ; une ligne par
+# réunion, têtes en ordre croissant, sans identifiant (la recette des lignes
+# ne réunit alors rien). Cause d'une réunion : deces si une de ses fenêtres
+# finit par un décès à sa fin ; en_cours sans fin ; autre sinon (censure).
+reunir <- function(st, g, mode) {
+  w <- reconstituer(data.frame(id = st$id_contrat, t = st$type_ligne, di = st$date_inventaire, sx = st$sexe,
+                               n = st$date_naissance, s = st$date_sortie, c = st$cause_sortie, stringsAsFactors = FALSE), g, mode)
+  te <- st$id_tete[match(w$id, st$id_contrat)]
+  a <- as.numeric(w$e); b <- as.numeric(w$s); b[w$c == "en_cours" | b > as.numeric(g[length(g)])] <- Inf
+  ligne <- integer(0); deb <- fin <- numeric(0); dc <- logical(0); n <- 0L
+  for (h in sort(unique(te))) {
+    i <- which(te == h); i <- i[order(a[i])]; premier <- TRUE
+    for (j in i) {
+      est_dc <- w$c[j] == "deces" && is.finite(b[j])
+      if (premier || a[j] > fin[n]) {
+        n <- n + 1L; ligne[n] <- j; deb[n] <- a[j]; fin[n] <- b[j]; dc[n] <- est_dc
+      } else if (b[j] > fin[n]) { fin[n] <- b[j]; dc[n] <- est_dc }
+      else if (b[j] == fin[n]) dc[n] <- dc[n] || est_dc
+      premier <- FALSE
+    }
+  }
+  data.frame(sx = w$sx[ligne], n = w$n[ligne], e = structure(deb, class = "Date"),
+             s = structure(ifelse(is.finite(fin), fin, NA), class = "Date"),
+             c = ifelse(is.infinite(fin), "en_cours", ifelse(dc, "deces", "autre")), stringsAsFactors = FALSE)
+}
+verifier("#190 critère 2, oracle (identité exacte) : tables d'exposition et de brut en stocks à deux identifiants identical() à celles de la recette des lignes sur les fenêtres réunies dans le test ; deux jeux, grille annuelle et deux inventaires, deux modes, deux conventions, par_annee TRUE et FALSE", {
+  e <- character(0); fen <- 0L
+  for (k in names(ST_F)) for (g in names(GRILLES_F)) for (mode in c("premier_inventaire", "milieu")) {
+    o <- reunir(ST_F[[k]][[g]], GRILLES_F[[g]], mode); fen <- fen + nrow(o)
+    for (cv in c("plus_fine", "age_atteint_annee")) for (pa in c(FALSE, TRUE)) {
+      x <- construire_table(ST_F[[k]][[g]], R2_F, plan_c1(TRUE, mode, cv, pa, GRILLES_F[[g]]))
+      y <- construire_table(o, RL_C1[names(RL_C1) != "id_tete"], plan_c1(FALSE, mode, cv, pa, GRILLES_F[[g]]))
+      if (!identical(x$etapes$exposition$resultat, y$etapes$exposition$resultat) ||
+          !identical(x$etapes$brut$resultat, y$etapes$brut$resultat) ||
+          !identical(x$etapes$exposition$diagnostics$fenetres, nrow(o)))
+        e <- c(e, paste(k, g, mode, cv, pa))
+    }
+  }
+  if (length(e)) paste("écart :", paste(e, collapse = " | ")) else fen > 4000L
+})
+verifier("#190 critères 3 et 4 : contre la recette des lignes sur le même jeu propre, cellule par cellule, décès égaux sous milieu, exposition en jours et décès au plus égaux sous premier_inventaire ; tetes, tetes_multi_contrats et tetes_presentes égaux aux décomptes du simulateur ; tetes_deces = décès comptés + deces_tetes_sans_fenetre", {
+  e <- character(0); perdus <- 0L
+  for (k in names(ST_F)) {
+    tl <- construire_table(JEUX_F[[k]], RL_F, plan_c1(FALSE, "milieu", "plus_fine", FALSE, G_C1))$etapes$exposition$resultat$exposition
+    for (g in names(GRILLES_F)) for (mode in c("premier_inventaire", "milieu")) {
+      x <- construire_table(ST_F[[k]][[g]], R2_F, plan_c1(TRUE, mode, "plus_fine", FALSE, GRILLES_F[[g]]))
+      ts <- x$etapes$exposition$resultat$exposition; dg <- x$etapes$exposition$diagnostics
+      dc <- attr(ST_F[[k]][[g]], "simulation")$forme$decomptes; r <- x$etapes$donnees$diagnostics$releves
+      i <- match(paste(ts$sexe, ts$age), paste(tl$sexe, tl$age))
+      j <- match(paste(tl$sexe, tl$age), paste(ts$sexe, ts$age))
+      # Une entrée imputée avant l'entrée réelle peut ouvrir une cellule de
+      # plus que sous les lignes, sans décès.
+      deces_l <- tl$evenements[i]; deces_l[is.na(i)] <- 0L
+      cellules <- if (mode == "milieu") identical(ts$evenements, deces_l) && all(tl$evenements[is.na(j)] == 0L)
+                  else !anyNA(i) && all(ts$evenements <= tl$evenements[i]) && all(ts$exposition_jours <= tl$exposition_jours[i])
+      if (!cellules || !identical(r$tetes, dc$tetes) || !identical(r$tetes_multi_contrats, dc$tetes_multi_contrats) ||
+          !identical(r$inventaires$tetes_presentes, dc$tetes_presentes) ||
+          !identical(dc$tetes_deces, dg$evenements + dg$deces_tetes_sans_fenetre) ||
+          (mode == "milieu" && dg$deces_tetes_sans_fenetre != 0L))
+        e <- c(e, paste(k, g, mode))
+      perdus <- perdus + dg$deces_tetes_sans_fenetre
+    }
+  }
+  if (length(e)) paste("écart :", paste(e, collapse = " | ")) else perdus > 0L
+})
+verifier("#190 critère 9 (identité exacte) : lignes permutées : tables, relevés, diagnostics et avertissements identiques, base écrite à la main et jeu simulé, deux modes", {
+  st <- ST_F$jeu_1$annuelle
+  ok <- function(d, roles, pl) {
+    x <- construire_table(d, roles, pl)
+    # Permutation sans tirage : lignes impaires renversées, puis paires.
+    n <- nrow(d); y <- construire_table(d[c(rev(seq(1L, n, 2L)), seq(2L, n, 2L)), ], roles, pl)
+    all(vapply(c("exposition", "brut"), function(s) identical(x$etapes[[s]]$resultat, y$etapes[[s]]$resultat), NA)) &&
+      identical(x$etapes$donnees$diagnostics, y$etapes$donnees$diagnostics) &&
+      identical(x$etapes$exposition$diagnostics, y$etapes$exposition$diagnostics) && identical(x$avertissements, y$avertissements)
+  }
+  all(vapply(c("milieu", "premier_inventaire"), function(m)
+    ok(BTR, RT, plan_st(m, sup = BRUT3)) && ok(st, R2_F, plan_c1(TRUE, m, "plus_fine", FALSE, G_C1)), NA))
+})
+verifier("#190 critère 5 : exposition totale sous milieu, écart relatif à la recette des lignes d'au plus 0,2 % (20 000 têtes, grille annuelle de onze dates, graine fixée)", {
+  per <- list(debut = D("2015-01-01"), fin = D("2024-12-31")); g <- seq(D("2014-12-31"), D("2024-12-31"), by = "year")
+  pf <- list(mode = "uniforme_multi", n = 20000, proportion_hommes = 0.5, age_min = 20, age_max = 75,
+             origine = D("2005-01-01"), loi_contrats = c(0.5, 0.3, 0.2))
+  total <- function(d, roles, pl) {
+    pl$periode <- per; pl$etapes$brut$estimateurs <- "poisson"
+    sum(construire_table(d, roles, pl)$etapes$exposition$resultat$exposition$exposition_centrale)
+  }
+  gr <- GRAINES_FUSION[["ecart"]]
+  s <- total(simuler_portefeuille(LOI_C1, pf, per, gr, forme = list(nom = "stocks_successifs", inventaires = g)), R2_F,
+             plan_c1(TRUE, "milieu", "plus_fine", FALSE, g))
+  l <- total(simuler_portefeuille(LOI_C1, pf, per, gr), RL_F, plan_c1(FALSE, "milieu", "plus_fine", FALSE, g))
+  ecart <- s / l - 1
+  if (abs(ecart) <= 0.002) TRUE else sprintf("écart relatif : %.5f", ecart)
 })

@@ -346,9 +346,8 @@ for (k in cas_stocks)
       identical(r$resultat$exclusions$nombre, 0L)
   })
 
-# Deux identifiants (#190) : évaluer_motifs_stocks() en appel direct (le refus
-# identifiants_concurrents précède preparer_donnees() jusqu'à l'étape (2b) de
-# B70). Jeu JS, contrats « id » ; têtes : une par contrat, sauf ligne 1 (tête
+# Deux identifiants (#190) : évaluer_motifs_stocks() en appel direct. Jeu
+# JS, contrats « id » ; têtes : une par contrat, sauf ligne 1 (tête
 # manquante), le contrat W à deux têtes (13, 14) et quatre têtes de deux
 # contrats vus au seul t_3 ou sortis, une par motif de tête (15 à 22) :
 # naissance, sexe, segment, inventaire après le décès de l'autre contrat.

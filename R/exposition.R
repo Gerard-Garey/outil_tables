@@ -31,7 +31,8 @@
 #    de la recette `stocks_successifs` (#180, § 5) au seam « fenêtres » —
 #    début selon l'hypothèse d'entrée entre inventaires déclarée
 #    (entree_entre_inventaires), fin à la sortie ou censure à B —, relevés,
-#    hypothèses de la recette ;
+#    hypothèses de la recette ; sous deux identifiants et une transition de
+#    la personne, réunion des fenêtres des contrats d'une même tête (#190) ;
 #  - CONVENTIONS_VALIDATION, ETAPES_PLAGE_AGES, controler_plage_ages() :
 #    conventions d'âge admises par les étapes qui lisent une plage d'âges,
 #    forme de la plage d'âges sous le module de l'étape appelante (déplacées
@@ -843,15 +844,20 @@ exposition_cellules <- function(observations, p, segmentation, recette, conv, pa
 
 # Hypothèses nommées de la recette `stocks_successifs` (spécification
 # d'actuary-approfondi de #180, § 6, M328, et amendement A1, § A1.6, M339 ;
-# champ conditionnel hypotheses_recette, ADR 0016, point 8.1) : data.frame
-# (code, enonce, nature, statut), neuf lignes dans l'ordre de la
-# spécification, `exclusion_par_unite` en dernier ; énoncé et statut des
-# lignes entree_entre_inventaires et entres_sortis selon l'hypothèse
-# d'entrée déclarée. Le statut porte le contrôle de la spécification. Textes
-# du moteur marqués UTF-8 (#50).
-#   entree : hypothèse d'entrée entre inventaires validée
-#            (VALEURS_ENTREE_ENTRE_INVENTAIRES).
-hypotheses_stocks <- function(entree) {
+# #190, § 4 ; champ conditionnel hypotheses_recette, ADR 0016, point 8.1) :
+# data.frame (code, enonce, nature, statut), neuf lignes dans l'ordre de la
+# spécification, `exclusion_par_unite` en dernier, puis `fusion_par_tete` si
+# les contrats sont réunis par tête ; énoncé et statut des lignes
+# entree_entre_inventaires et entres_sortis selon l'hypothèse d'entrée
+# déclarée, énoncé d'exclusion_par_unite selon les identifiants déclarés. Sous
+# les deux identifiants, « unité » se lit « contrat » dans les autres
+# énoncés. Le statut porte le contrôle de la spécification. Textes du moteur
+# marqués UTF-8 (#50).
+#   entree            : hypothèse d'entrée entre inventaires validée
+#                       (VALEURS_ENTREE_ENTRE_INVENTAIRES) ;
+#   deux_identifiants : TRUE si id_tete et id_contrat sont déclarés ;
+#   reunion           : TRUE si les contrats sont réunis par tête.
+hypotheses_stocks <- function(entree, deux_identifiants, reunion) {
   milieu <- identical(entree, "milieu")
   h <- data.frame(
     code = c("instant_inventaire", "grille_periode", "inventaires_exhaustifs", "evenements_exhaustifs",
@@ -882,9 +888,15 @@ hypotheses_stocks <- function(entree) {
               "l'hypothèse « premier_inventaire », sorties écartées et décomptées par cause"),
       paste("unité présente au dernier inventaire t_M : censurée à B = fin effective + 1 jour, sans événement",
             "compté après la fin effective"),
-      paste("l'exclusion déclarée d'un motif de ligne écarte toutes les lignes de l'unité (même identifiant) ;",
-            "une ligne sans identifiant valide n'écarte qu'elle-même ; aucune histoire d'unité identifiée n'est",
-            "tronquée par une exclusion")),
+      if (deux_identifiants)
+        paste("l'exclusion déclarée d'un motif de ligne écarte toutes les lignes du contrat (même id_contrat), non",
+              "les autres contrats de la tête ; une ligne sans id_contrat valide n'écarte qu'elle-même ;",
+              "l'exclusion d'un motif de tête écarte tous les contrats de la tête ; aucune histoire de contrat",
+              "identifié n'est tronquée par une exclusion")
+      else
+        paste("l'exclusion déclarée d'un motif de ligne écarte toutes les lignes de l'unité (même identifiant) ;",
+              "une ligne sans identifiant valide n'écarte qu'elle-même ; aucune histoire d'unité identifiée n'est",
+              "tronquée par une exclusion")),
     nature = c("convention", "convention", "hypothèse de données", "hypothèse de données", "hypothèse de données",
                "hypothèse de modèle", "conséquence du mode", "exact sous hypothèses", "convention"),
     statut = c(
@@ -909,15 +921,33 @@ hypotheses_stocks <- function(entree) {
       paste("exact sous les hypothèses inventaires_exhaustifs, evenements_exhaustifs et presence_continue"),
       "convention ; relevé unites_exclues_par_propagation"),
     stringsAsFactors = FALSE)
+  if (reunion)
+    h[nrow(h) + 1L, ] <- list(
+      "fusion_par_tete",
+      paste("une tête est observée tant que l'un de ses contrats l'est : les fenêtres sont formées contrat par",
+            "contrat sous l'hypothèse d'entrée déclarée, puis réunies par tête quand elles se chevauchent ou sont",
+            "contiguës (E2.4) ; un intervalle sans contrat en vigueur n'est pas exposé ; la tête sort par décès si",
+            "l'un de ses contrats sort par décès au dernier jour de sa fenêtre, sinon elle est censurée ; un décès",
+            "n'est compté qu'une fois ; dans les autres énoncés, « unité » désigne le contrat"),
+      "convention",
+      paste("convention (E2.4) ;",
+            if (milieu)
+              paste("l'existence et la durée d'un trou entre deux contrats dépendent des entrées imputées",
+                    "(approximation de modélisation, écart par tête au plus égal à la somme des écarts d'entrée de",
+                    "ses contrats) ;")
+            else "exposition exacte, en jours entiers, pour ce schéma d'observation ;",
+            "suppose qu'un id_tete désigne une seule personne et qu'une personne n'a qu'un id_tete (non",
+            "vérifiable) ; contrôle : constat de simulation"))
   texte_moteur(h)
 }
 
 # Observations à fenêtres de la recette `stocks_successifs` (spécification de
-# #180, § 5 ; ADR 0016, point 4.2) : une par unité exposable, dans l'ordre des
-# unités de l'étape donnees (observations_stocks()), colonnes date_naissance,
-# clés de segmentation, debut (â), fin (ŝ ; NA pour une unité censurée) et
-# cause (« en_cours » pour une unité censurée), que exposition_fenetres()
-# passe à fenetres_observations() (a = max(â, D), b = min(ŝ, B)) :
+# #180, § 5 ; ADR 0016, point 4.2) : une par unité exposable (par réunion de
+# contrats d'une même tête sous deux identifiants, ci-dessous), dans l'ordre
+# des unités de l'étape donnees (observations_stocks()), colonnes
+# date_naissance, clés de segmentation, debut (â), fin (ŝ ; NA pour une unité
+# censurée) et cause (« en_cours » pour une unité censurée), que
+# exposition_fenetres() passe à fenetres_observations() (a = max(â, D), b = min(ŝ, B)) :
 #   - début â : unité présente à t_1 (P0), â = t_1 ; unité vue pour la
 #     première fois à t_f, f >= 2 (E), â = t_f sous « premier_inventaire »,
 #     â = t_{f-1} + plafond((t_f - t_{f-1}) / 2) sous « milieu » ; unité
@@ -929,6 +959,13 @@ hypotheses_stocks <- function(entree) {
 # Jours entiers ; t_i < â <= t_{i+1} (ou s) : le début imputé reste dans la
 # période. Un instant d'événement d'une unité exposable est sa date de
 # sortie exacte (aucune hypothèse sur les sorties ni sur les âges).
+# Si les observations portent la colonne id_contrat (une ligne par contrat,
+# réunion par tête à faire : observations_stocks()), les fenêtres des
+# contrats sans fenêtre étant écartées d'abord, celles d'une même tête
+# (colonne unite) sont réunies par fusionner_intervalles() quand elles se
+# chevauchent ou sont contiguës (E2.4 ; #190, § 1.1 ; ADR 0016, annotation du
+# 22/12/2026, (b)) : une observation par réunion, de cause donnée par
+# causes_composantes().
 #   observations : observations de l'étape donnees (observations_stocks()) ;
 #   p            : valeurs validées, dont p$inventaires (grille canonique) ;
 #   segmentation : clés de segmentation du plan ;
@@ -942,6 +979,17 @@ hypotheses_stocks <- function(entree) {
 # l'exposition qui repose sur l'hypothèse), avertissements (relevés
 # entres_sortis_entre_inventaires, par cause, et, sous « milieu »,
 # intervalle_inventaires_long : intervalle de plus de 366 jours)).
+# Si les contrats sont réunis par tête : unites_sans_fenetre reste en
+# contrats ; fenetres_vides compte des fenêtres réunies ;
+# exposition_imputee_jours est la durée de la réunion par tête des [â, ŝ)
+# moins celle de la réunion par tête des parties attestées ([t_1, ŝ) des
+# P0, [t_f, ŝ) des E, rien pour les ES), +Inf remplacé par B, égale à la
+# valeur ci-dessus avec un contrat par tête. S'ajoutent en fin de
+# diagnostics fenetres, chevauchements, contiguites et disjoints (après
+# réunion), tetes_sans_fenetre (têtes sans aucune fenêtre) et
+# deces_tetes_sans_fenetre (têtes dont un contrat porte un décès daté dans
+# ]t_1, t_M] et dont aucune fenêtre ne finit par ce décès : 0 sous
+# « milieu ») ; et les avertissements chevauchements et disjoints.
 fenetres_stocks_successifs <- function(observations, p, segmentation, entree) {
   if (is.null(p$inventaires) || !chaine_unique(entree) || !(entree %in% VALEURS_ENTREE_ENTRE_INVENTAIRES))
     stop(paste("fenetres_stocks_successifs() : grille des inventaires absente de p ou hypothèse d'entrée hors des",
@@ -955,6 +1003,7 @@ fenetres_stocks_successifs <- function(observations, p, segmentation, entree) {
   censure <- !is.na(observations$fin) & observations$fin == "C"
   p0 <- classe == "P0"; e <- classe == "E"; es <- classe == "ES"
   garder <- p0 | e | (milieu & es)
+  reunion <- "id_contrat" %in% names(observations)
   debut <- rep(NA_real_, length(classe))
   debut[p0] <- grille[1L]
   if (milieu) {
@@ -966,12 +1015,37 @@ fenetres_stocks_successifs <- function(observations, p, segmentation, entree) {
   fin <- s; fin[censure] <- NA_real_
   fin_inf <- fin; fin_inf[is.na(fin_inf)] <- Inf
   cause <- cause_u; cause[censure] <- "en_cours"
-  imputee <- if (milieu) sum(grille[f[e]] - debut[e]) + sum(s[es] - debut[es]) else 0
-  o <- observations[garder, c("date_naissance", segmentation), drop = FALSE]
+  lignes <- which(garder)
+  if (reunion) {
+    h <- match(observations$unite, unique(observations$unite))
+    fu <- fusionner_intervalles(h[lignes], debut[lignes], fin_inf[lignes])
+    cause <- causes_composantes(fu, fin_inf[lignes], cause[lignes])
+    lignes <- lignes[fu$premiere]
+    debut <- fu$debut; fin_inf <- fu$fin
+    fin <- fin_inf; fin[is.infinite(fin)] <- NA_real_
+    duree <- function(l, a) {
+      u <- fusionner_intervalles(h[l], a[l], ifelse(censure, p$borne, s)[l])
+      sum(u$fin - u$debut)
+    }
+    atteste <- which(p0 | e)
+    imputee <- if (milieu) sum(pmin(fin_inf, p$borne) - debut) - duree(atteste, grille[f]) else 0
+    deces <- unique(h[!is.na(cause_u) & cause_u == "deces" & s > grille[1L] & s <= grille[length(grille)]])
+    par_tete <- list(fenetres = length(debut), chevauchements = as.integer(fu$releves$chevauchements),
+                     contiguites = as.integer(fu$releves$contiguites), disjoints = as.integer(fu$releves$disjoints),
+                     tetes_sans_fenetre = max(0L, h) - length(unique(h[lignes])),
+                     # Une réunion de cause « deces » finit par le seul décès de la
+                     # tête daté dans ]t_1, t_M] (motif tete_observee_apres_deces).
+                     deces_tetes_sans_fenetre = sum(!(deces %in% h[lignes[cause == "deces"]])))
+  } else {
+    imputee <- if (milieu) sum(grille[f[e]] - debut[e]) + sum(s[es] - debut[es]) else 0
+    debut <- debut[lignes]; fin <- fin[lignes]; fin_inf <- fin_inf[lignes]; cause <- cause[lignes]
+    par_tete <- NULL
+  }
+  o <- observations[lignes, c("date_naissance", segmentation), drop = FALSE]
   rownames(o) <- NULL
-  o$debut <- structure(debut[garder], class = "Date")
-  o$fin <- structure(fin[garder], class = "Date")
-  o$cause <- cause[garder]
+  o$debut <- structure(debut, class = "Date")
+  o$fin <- structure(fin, class = "Date")
+  o$cause <- cause
 
   avert <- avertissements_vides()
   causes <- setdiff(MODALITES_CAUSE, "en_cours")
@@ -980,17 +1054,20 @@ fenetres_stocks_successifs <- function(observations, p, segmentation, entree) {
     detail <- paste(sprintf("%s : %d", causes,
                             vapply(causes, function(x) sum(es & !is.na(cause_u) & cause_u == x), integer(1L))),
                     collapse = ", ")
+    texte <- paste("Relevé : %d", if (reunion) "contrat(s) entré(s) et sorti(s)" else "unité(s) entrée(s) et sortie(s)",
+                   "entre deux inventaires, sans ligne d'inventaire :",
+                   if (milieu)
+                     paste("fenêtre imputée sous l'hypothèse d'entrée « milieu » (entrée au milieu de l'intervalle",
+                           "des instants compatibles), sorties prises en compte, événement de la transition ou",
+                           "sortie concurrente (%s)")
+                   else
+                     paste("sans fenêtre sous l'hypothèse d'entrée « premier_inventaire », sorties écartées, non",
+                           "comptées (%s)"))
     avert <- avertir(avert, "exposition", "entres_sortis_entre_inventaires",
-                     if (milieu)
-                       sprintf(paste("Relevé : %d unité(s) entrée(s) et sortie(s) entre deux inventaires, sans ligne",
-                                     "d'inventaire : fenêtre imputée sous l'hypothèse d'entrée « milieu » (entrée au",
-                                     "milieu de l'intervalle des instants compatibles), sorties prises en compte,",
-                                     "événement de la transition ou sortie concurrente (%s)."),
-                               n_es, detail)
-                     else
-                       sprintf(paste("Relevé : %d unité(s) entrée(s) et sortie(s) entre deux inventaires, sans ligne",
-                                     "d'inventaire : sans fenêtre sous l'hypothèse d'entrée « premier_inventaire »,",
-                                     "sorties écartées, non comptées (%s)."), n_es, detail),
+                     if (reunion)
+                       sprintf(paste0(texte, " ; décès de têtes non comptés : %d."), n_es, detail,
+                               par_tete$deces_tetes_sans_fenetre)
+                     else sprintf(paste0(texte, "."), n_es, detail),
                      n_es)
   }
   longs <- if (milieu) sum(diff(grille) > 366) else 0L
@@ -1000,10 +1077,22 @@ fenetres_stocks_successifs <- function(observations, p, segmentation, entree) {
                                    "d'entrée « milieu » (l'écart à l'instant d'entrée inconnu, borné par la moitié de",
                                    "l'intervalle, croît avec sa longueur)."), longs),
                      longs)
+  if (reunion && par_tete$chevauchements > 0L)
+    avert <- avertir(avert, "exposition", "chevauchements",
+                     sprintf(paste("Relevé : %d contrat(s) chevauchant le précédent d'une même tête (fenêtres réunies,",
+                                   "exposition comptée une fois)."), par_tete$chevauchements),
+                     par_tete$chevauchements)
+  if (reunion && par_tete$disjoints > 0L)
+    avert <- avertir(avert, "exposition", "disjoints",
+                     sprintf(paste("Relevé : %d fenêtre(s) disjointe(s) de la précédente d'une même tête (trou non exposé,",
+                                   "dont la fin dépend de l'hypothèse d'entrée)."), par_tete$disjoints),
+                     par_tete$disjoints)
+  hypotheses <- hypotheses_stocks(entree, reunion || "id_tete" %in% names(observations), reunion)
   list(observations = o,
-       parametres = list(entree_entre_inventaires = entree, hypotheses_recette = hypotheses_stocks(entree)),
-       diagnostics = list(unites_sans_fenetre = sum(!garder), exposition_imputee_jours = imputee,
-                          fenetres_vides = sum(pmax(debut[garder], p$debut) >= pmin(fin_inf[garder], p$borne))),
+       parametres = list(entree_entre_inventaires = entree, hypotheses_recette = hypotheses),
+       diagnostics = c(list(unites_sans_fenetre = sum(!garder), exposition_imputee_jours = imputee,
+                            fenetres_vides = sum(pmax(debut, p$debut) >= pmin(fin_inf, p$borne))),
+                       par_tete),
        avertissements = avert)
 }
 
