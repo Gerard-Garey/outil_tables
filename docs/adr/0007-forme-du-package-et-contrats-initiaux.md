@@ -1299,3 +1299,11 @@ Issues : #603, #600. Décisions M1109, M1110, M1116. ADR 0017, point 9.5, mentio
 **Effet sur les résultats : aucun** par la présente annotation ; R1 à R29 identiques attendus à l'étape (1) (*hypothèse*).
 
 Issues : #190, #621. Décisions M1162, M1163. ADR 0016, annotation du même jour. Branche `claude/stocks-suites`, PR #619.
+
+*Mention datée du 22 décembre 2026 (consignation de fin de B70, `architect-approfondi`) — annotation du même jour, et annotation du 5 novembre 2026, (g) (`vers_utf8_locale()`, #106, #113).* Rien de ce qui précède n'est réécrit.
+
+1. **Rangement par octets sans conversion dans `observations_stocks()`** (`0c85669`). Les clés de segmentation passent par `vers_utf8_locale()` avant d'être rangées en ordre d'octets (#106) ; les identifiants des stocks sont rangés sur une copie marquée « bytes », **sans** cette conversion. Motif : le tri radix levait une erreur R sur un identifiant non ASCII d'encodage `unknown` (CSV UTF-8 lu par `read.csv()` ; défaut antérieur à B70, #180, repris par #190) ; convertir en plus changerait l'ordre des observations, donc l'empreinte du résultat, d'une base **déjà admise** qui mêle latin-1 et UTF-8 (*rapporté*, message du commit). Le marquage seul ne change aucun ordre existant, les mêmes octets étant comparés (*rapporté*, même message). Option écartée : la conversion, pour l'uniformité avec #106. Le point 9.3 (empreinte) n'est pas touché : sous la locale C, le refus `chaine_codage_indetermine` demeure.
+2. **Conséquence.** Les lignes d'une tête dont l'identifiant arrive sous deux encodages ne sont pas toujours contiguës dans `observations` ; exposition et taux bruts sont inchangés (*vérifié* sur un cas construit, hors plateforme de référence). Aucun code ne doit présumer cette contiguïté (proposition (b) du § 1.73 de la feuille de route, à trancher).
+3. **(d), hypothèse levée** : les cinq défauts des stocks valent aussi sous les deux identifiants (tests de `4078949`, *rapporté*). **(e)** : graines employées déclarées dans `tests/controles/graines_admises.csv`, quatre lignes, toutes dans la plage réservée (*vérifié*).
+
+**Effet sur les résultats** : aucun par la présente mention.
