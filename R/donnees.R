@@ -2131,10 +2131,11 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
 # presents) et, par intervalle ]t_i, t_{i+1}] (intervalles : debut, fin,
 # entrants, entres_sortis, sorties_<cause> des unités de fin S). Si une
 # réunion par tête reste à faire, ces décomptes sont en contrats, et
-# s'ajoutent tetes, tetes_multi_contrats (têtes d'au moins deux contrats
-# conservés) et observations_apres_deces_hors_periode (têtes dont le premier
-# décès s_d >= p$borne précède un autre événement ; lecture B d'E2.4) en fin
-# de liste, et la colonne tetes_presentes en fin d'inventaires.
+# s'ajoutent tetes et tetes_multi_contrats (têtes d'au moins deux contrats
+# conservés), et la colonne tetes_presentes en fin d'inventaires. Sous les
+# deux identifiants, quelle que soit la transition, s'ajoute en fin de liste
+# observations_apres_deces_hors_periode (têtes dont le premier décès s_d >=
+# p$borne précède un autre événement ; lecture B d'E2.4, M48 (a)).
 observations_stocks <- function(lignes, numeros, roles, segmentation, p, donnees) {
   if (is.null(p$inventaires))
     stop("observations_stocks() : grille des inventaires absente de p (erreur de programmation).", call. = FALSE)
@@ -2200,7 +2201,19 @@ observations_stocks <- function(lignes, numeros, roles, segmentation, p, donnees
   intervalle[is.na(fu$s_min) | intervalle == 0L | intervalle == M] <- NA_integer_
 
   premiere <- match(seq_len(G), g)
-  o <- if (a_reunir) order(id_t[premiere], uid, method = "radix") else order(uid, method = "radix")
+  # Identifiants en chaîne : copie marquée « bytes », rangée sur ses octets tels
+  # quels. Sans elle, le tri radix lève « Character encoding must be UTF-8,
+  # Latin-1 or bytes » sur une chaîne non ASCII d'encodage `unknown` (CSV UTF-8
+  # lu par read.csv()). À la différence de segments_observations() (#106), pas
+  # de vers_utf8_locale() avant le marquage : elle changerait l'ordre des
+  # observations, donc l'empreinte du résultat, d'une base admise dont les
+  # identifiants mêlent latin-1 et UTF-8 (mesuré ; #190).
+  cle_tri <- function(x) {
+    if (is.character(x)) Encoding(x) <- "bytes"
+    x
+  }
+  o <- if (a_reunir) order(cle_tri(id_t[premiere]), cle_tri(uid), method = "radix")
+       else order(cle_tri(uid), method = "radix")
   rang <- integer(G); rang[o] <- seq_len(G)
   i <- premiere[o]
   as_date <- function(j) structure(as.numeric(j), class = "Date")
@@ -2208,7 +2221,7 @@ observations_stocks <- function(lignes, numeros, roles, segmentation, p, donnees
                              nb_lignes = tabulate(g, nbins = G)[o], stringsAsFactors = FALSE, row.names = NULL)
   if (a_reunir) observations$id_contrat <- id[i] else if (deux) observations$id_tete <- id_t[i]
   observations$date_naissance <- col("date_naissance")[i]
-  if (a_reunir) h <- h_ligne[premiere]  # tête de chaque contrat
+  if (deux) h <- h_ligne[premiere]  # tête de chaque contrat
   # Sexe : seule modalité valide des lignes de l'unité, ou de la tête si une
   # réunion par tête reste à faire (ligne_sexe_unites(), (E-1), #484).
   if ("sexe" %in% names(roles)) {
@@ -2238,6 +2251,13 @@ observations_stocks <- function(lignes, numeros, roles, segmentation, p, donnees
                   entres_sortis_par_cause = vapply(causes, function(x) sum(es & fu$cause == x), integer(1L)),
                   inventaires = data.frame(date_inventaire = as_date(grille), presents = presents),
                   intervalles = intervalles)
+  if (deux) {
+    # Un événement par contrat ici ; un contrat sans événement ne compte pas
+    # (une présence est datée au plus tard de t_M < p$borne <= s_d).
+    dt <- deces_par_tete(h[a_evt], fu$s_min[a_evt], fu$cause[a_evt])
+    hors_periode <- sum(dt$apres & dt$premier_deces >= p$borne)
+    if (!a_reunir) releves$observations_apres_deces_hors_periode <- hors_periode
+  }
   if (a_reunir) {
     # Têtes présentes : réunion, par tête, des suites d'inventaires [f, l + 1)
     # de ses contrats ; +1 au début, -1 à la fin de chaque réunion.
@@ -2245,11 +2265,8 @@ observations_stocks <- function(lignes, numeros, roles, segmentation, p, donnees
     releves$inventaires$tetes_presentes <-
       cumsum(tabulate(ru$debut, nbins = M + 1L) - tabulate(ru$fin, nbins = M + 1L))[seq_len(M)]
     contrats <- tabulate(h)
-    # Un événement par contrat ici ; un contrat sans événement ne compte pas
-    # (une présence est datée au plus tard de t_M < p$borne <= s_d).
-    dt <- deces_par_tete(h[a_evt], fu$s_min[a_evt], fu$cause[a_evt])
     releves <- c(releves, list(tetes = length(contrats), tetes_multi_contrats = sum(contrats > 1L),
-                               observations_apres_deces_hors_periode = sum(dt$apres & dt$premier_deces >= p$borne)))
+                               observations_apres_deces_hors_periode = hors_periode))
   }
   list(unite = if (role_id == "id_tete" || a_reunir) "tete" else "contrat", observations = observations,
        observation_des_lignes = rang[g], releves = releves)
@@ -3080,11 +3097,13 @@ avertir_releves_agregats <- function(avert, releves) {
 # Avertissements des relevés de la recette `stocks_successifs` (#180, § 7.5),
 # après celui de la propagation : unités vues pour la première fois à un
 # inventaire postérieur au premier (classe E) ; unités dont la seule ligne
-# est un événement hors de ]t_1, t_M] (classe HF). Le relevé des unités
-# entrées et sorties entre deux inventaires (classe ES), dont le traitement
-# dépend de l'hypothèse d'entrée, est averti par l'étape exposition
-# (fenetres_stocks_successifs()). Relevés non bloquants. Les textes nomment
-# des contrats si une réunion par tête reste à faire (deux identifiants,
+# est un événement hors de ]t_1, t_M] (classe HF) ; têtes dont un contrat
+# porte un événement postérieur au premier décès de la tête, survenu après la
+# fin effective (relevé présent sous deux identifiants, toute transition ;
+# E2.4, M48 (a) ; #190). Le relevé des unités entrées et sorties entre deux
+# inventaires (classe ES), dont le traitement dépend de l'hypothèse d'entrée,
+# est averti par l'étape exposition (fenetres_stocks_successifs()). Relevés
+# non bloquants. Les textes nomment des contrats si une réunion par tête reste à faire (deux identifiants,
 # transition de la personne : relevé `tetes` présent, observations_stocks()),
 # des unités sinon. Rend `avert` augmenté.
 avertir_releves_stocks <- function(avert, releves) {
@@ -3103,6 +3122,13 @@ avertir_releves_stocks <- function(avert, releves) {
                                    "tard du premier inventaire ou après le dernier (hors de la période",
                                    "d'observation, sans exposition ni événement compté)."), releves$hors_fenetre),
                      releves$hors_fenetre)
+  k <- releves$observations_apres_deces_hors_periode
+  if (!is.null(k) && k > 0L)
+    avert <- avertir(avert, "donnees", "observations_apres_deces_hors_periode",
+                     sprintf(paste("Relevé : %d tête(s) dont un contrat porte un événement daté après le premier décès de la",
+                                   "tête, survenu après la fin effective de la période (sans effet sur l'exposition ni sur",
+                                   "les événements comptés ; contrôle par identifiant de tête ; non refusé, E2.4, lecture B)."), k),
+                     k)
   avert
 }
 

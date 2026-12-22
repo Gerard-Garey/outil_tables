@@ -1574,15 +1574,16 @@ RELEVES_12 <- c("unites", "p0", "entrees", "entres_sortis", "hors_fenetre", "fin
                 "lignes_exclues_par_propagation")
 DIAG_10 <- c("observations", "observations_exposees", "exposition_jours", "evenements", "sorties_concurrentes", "cellules",
              "cellules_evenement_sans_exposition", "unites_sans_fenetre", "exposition_imputee_jours", "fenetres_vides")
-verifier("#190 relevés des deux étapes sur la base BT (valeur écrite à la main) : décomptes en contrats, tetes, tetes_multi_contrats et tetes_presentes en têtes ; fenêtres réunies, chevauchements, disjoints ; exposition imputée après réunion (183 jours du seul contrat K6) ; places des noms ajoutés ; aucun nom de plus sous un seul identifiant ni sous le rachat", {
+verifier("#190 relevés des deux étapes sur la base BT (valeur écrite à la main) : décomptes en contrats, tetes, tetes_multi_contrats et tetes_presentes en têtes ; fenêtres réunies, chevauchements, disjoints ; exposition imputée après réunion (183 jours du seul contrat K6) ; places des noms ajoutés ; aucun nom de plus sous un seul identifiant ; sous le rachat, observations_apres_deces_hors_periode seul, après intervalles", {
   x <- construire_table(BT, RT, plan_st()); x1 <- construire_table(BT, RT, plan_st("premier_inventaire"))
   r <- x$etapes$donnees$diagnostics$releves; g <- x$etapes$exposition$diagnostics; g1 <- x1$etapes$exposition$diagnostics
   autres <- list(construire_table(BS, RS, plan_st()), construire_table(BS, RS_C, plan_st()),
                  construire_table(BT, RT, plan_st(transition = RA)))
-  noms <- vapply(autres, function(y)
-    identical(names(y$etapes$donnees$diagnostics$releves), RELEVES_12) &&
+  attendus <- list(RELEVES_12, RELEVES_12, c(RELEVES_12[1:10], "observations_apres_deces_hors_periode", RELEVES_12[11:12]))
+  noms <- mapply(function(y, a)
+    identical(names(y$etapes$donnees$diagnostics$releves), a) &&
       identical(names(y$etapes$donnees$diagnostics$releves$inventaires), c("date_inventaire", "presents")) &&
-      identical(names(y$etapes$exposition$diagnostics), DIAG_10), NA)
+      identical(names(y$etapes$exposition$diagnostics), DIAG_10), autres, attendus)
   all(noms) &&
     identical(names(r), c(RELEVES_12[1:10], "tetes", "tetes_multi_contrats", "observations_apres_deces_hors_periode",
                           RELEVES_12[11:12])) &&
@@ -1606,6 +1607,52 @@ verifier("#190 relevés (valeur écrite à la main) : contiguïté sans toléran
   a <- construire_table(d, RT, plan_st())$etapes$donnees$diagnostics$releves$observations_apres_deces_hors_periode
   identical(f("2016-12-31"), list(contiguites = 1L, disjoints = 0L)) &&
     identical(f("2016-12-30"), list(contiguites = 0L, disjoints = 1L)) && identical(a, 1L)
+})
+
+# Événement postérieur au premier décès de la tête, survenu à partir de B =
+# 2017-01-01 (E2.4, M48 (a) ; spécification complétée d'actuary-approfondi, les
+# huit cas) : list(lignes, relevé attendu, NA pour un refus). Un contrat
+# présent à t_M sans événement n'est pas observé après t_M : non relevé.
+apres_deces <- function(...) rbind(..., h_c("Z", 1:2, "2016-05-01", "rachat", tt = "Z", seg = "b"))
+DECES_A <- h_c("A", 1:3, "2017-02-01", "deces")
+CAS_AD <- list(
+  "1 rachat postérieur" = list(apres_deces(DECES_A, h_c("B", 1:3, "2017-06-01", "rachat")), 1L),
+  "2 rachat le même jour" = list(apres_deces(DECES_A, h_c("B", 1:3, "2017-02-01", "rachat")), 0L),
+  "3 rachat antérieur" = list(apres_deces(DECES_A, h_c("B", 1:3, "2017-01-15", "rachat")), 0L),
+  "4 contrat sans événement" = list(apres_deces(DECES_A, h_c("B", 1:3)), 0L),
+  "5 second décès, sans inventaire" = list(apres_deces(DECES_A, h_c("B", s = "2017-03-01", c = "deces")), 1L),
+  "6 décès le lendemain de la fin effective" =
+    list(apres_deces(h_c("A", 1:3, "2017-01-01", "deces"), h_c("B", 1:3, "2017-06-01", "rachat")), 1L),
+  "7 décès le jour de la fin effective" =
+    list(apres_deces(h_c("A", 1:2, "2016-12-31", "deces"), h_c("B", 1:3, "2017-06-01", "rachat")), NA_integer_),
+  "8 trois contrats, seconde tête" =
+    list(apres_deces(DECES_A, h_c("B", 1:3, "2017-06-01", "rachat"), h_c("C", 1:3, "2017-07-01", "rachat"),
+                     h_c("E", 1:3, "2017-02-01", "deces", tt = "U"), h_c("F", 1:3, "2017-02-02", "rachat", tt = "U")), 2L))
+for (k in names(CAS_AD))
+  verifier(sprintf("#190 observation après le premier décès hors période, cas %s (valeur écrite à la main) : %s, sous le décès et sous le rachat ; sous id_contrat seul, ni relevé ni avertissement", k,
+                   if (is.na(CAS_AD[[k]][[2L]])) "refus tete_observee_apres_deces"
+                   else sprintf("relevé %d, %s", CAS_AD[[k]][[2L]], if (CAS_AD[[k]][[2L]]) "averti en dernier" else "sans avertissement")), {
+    d <- CAS_AD[[k]][[1L]]; nb <- CAS_AD[[k]][[2L]]; code <- "observations_apres_deces_hors_periode"
+    ok <- vapply(list(VD, RA), function(tr) {
+      if (is.na(nb)) return(identical(names(rf(construire_table(d, RT, plan_st(transition = tr)))$details$lignes),
+                                      "tete_observee_apres_deces"))
+      x <- construire_table(d, RT, plan_st(transition = tr)); a <- avert_s(x)[avert_s(x)$etape == "donnees", ]
+      identical(x$etapes$donnees$diagnostics$releves[[code]], nb) &&
+        identical(a$code, c(character(0), if (startsWith(k, "5")) "evenements_hors_fenetre", if (nb) code)) &&
+        (!nb || identical(a$nombre[a$code == code], nb))
+    }, NA)
+    y <- construire_table(d, RT[names(RT) != "id_tete"], plan_st(transition = RA))
+    all(ok) && is.null(y$etapes$donnees$diagnostics$releves[[code]]) && !(code %in% codes(y))
+  })
+verifier("#190 observation après le premier décès hors période : texte exact (valeur écrite à la main), le même sous les deux transitions ; sous le rachat, exposition identical() à celle d'id_contrat seul", {
+  d <- CAS_AD[[1L]][[1L]]
+  x <- lapply(list(VD, RA), function(tr) construire_table(d, RT, plan_st(transition = tr)))
+  m <- vapply(x, function(y) { a <- avert_s(y); a$message[a$code == "observations_apres_deces_hors_periode"] }, "")
+  y <- construire_table(d, RT[names(RT) != "id_tete"], plan_st(transition = RA))
+  identical(m, rep(paste("Relevé : 1 tête(s) dont un contrat porte un événement daté après le premier décès de la tête,",
+                         "survenu après la fin effective de la période (sans effet sur l'exposition ni sur les événements",
+                         "comptés ; contrôle par identifiant de tête ; non refusé, E2.4, lecture B)."), 2L)) &&
+    identical(x[[2L]]$etapes$exposition[c("resultat", "diagnostics")], y$etapes$exposition[c("resultat", "diagnostics")])
 })
 
 # Base BT augmentée : contrat K8 de T1, entré et sorti par rachat entre t_2 et
@@ -1782,14 +1829,16 @@ verifier("#190 critère 1 (identité exacte) : un contrat par tête, deux identi
   }
   if (length(e)) paste("écart :", paste(e, collapse = " | ")) else TRUE
 })
-verifier("#190 critère 10, rachat (identité exacte) : deux identifiants contre id_contrat seul : exposition, brut, relevés, diagnostics et avertissements identical(), observations identical() hors de la colonne id_tete ; segments différents entre contrats d'une tête admis ; naissances différentes refusées", {
+verifier("#190 critère 10, rachat (identité exacte) : deux identifiants contre id_contrat seul : exposition, brut, diagnostics et avertissements identical(), relevés identical() hors observations_apres_deces_hors_periode (0), observations identical() hors de la colonne id_tete ; segments différents entre contrats d'une tête admis ; naissances différentes refusées", {
   ok <- vapply(c("milieu", "premier_inventaire"), function(mode) {
     pl <- plan_st(mode, transition = RA, sup = BRUT3)
     f <- function(ro) construire_table(BTR, ro, pl)
     x <- f(RT)$etapes; y0 <- f(RT[names(RT) != "id_tete"]); y <- y0$etapes
     o <- x$donnees$resultat$observations; o$id_tete <- NULL
+    r <- x$donnees$diagnostics$releves; hp <- r$observations_apres_deces_hors_periode
+    r$observations_apres_deces_hors_periode <- NULL
     identical(x$exposition$resultat, y$exposition$resultat) && identical(x$brut$resultat, y$brut$resultat) &&
-      identical(x$donnees$diagnostics$releves, y$donnees$diagnostics$releves) &&
+      identical(r, y$donnees$diagnostics$releves) && identical(hp, 0L) &&
       identical(x$exposition$diagnostics, y$exposition$diagnostics) &&
       identical(f(RT)$avertissements, y0$avertissements) && identical(o, y$donnees$resultat$observations)
   }, NA)
@@ -1972,4 +2021,47 @@ verifier("#216 avec exclusion et propagation (identité exacte) : mêmes déclar
     }
   }
   if (length(e)) paste("écart :", paste(e, collapse = " | ")) else TRUE
+})
+
+# --- identifiants non ASCII d'encodage `unknown` (CSV UTF-8 lu par read.csv()) ; #190 ---
+
+# Le tri radix des unités levait « Character encoding must be UTF-8, Latin-1
+# or bytes » quand le premier identifiant était non ASCII et non marqué.
+# Natures des attendus : ordre des octets, écrit à la main ; identités exactes.
+NATIF_ID <- c(rawToChar(as.raw(c(0xc3, 0xa9))), rawToChar(as.raw(c(0xc3, 0xb6))))   # é, ö sans marque
+base_id <- function(id) rbind(h_c(id[1L], 1:3, "2017-02-01", "rachat", tt = id[1L]),
+                              h_c(id[2L], 1:2, "2016-05-01", "deces", tt = id[2L], seg = "b"),
+                              h_c(id[3L], 2:3, tt = id[3L]), h_c(id[4L], 1:3, tt = id[4L], seg = "b"))
+octets_id <- function(x) vapply(x, function(s) paste(charToRaw(s), collapse = ""), "", USE.NAMES = FALSE)
+ROLES_ID <- list("deux identifiants" = RT, "id_tete seul" = RT[names(RT) != "id_contrat"],
+                 "id_contrat seul" = RT[names(RT) != "id_tete"])
+PLACES_ID <- list("en premier" = c(NATIF_ID[1L], "b", "a", NATIF_ID[2L]), "en second" = c("b", NATIF_ID[1L], "a", NATIF_ID[2L]))
+UTF8_ID <- local({ f <- c("C.UTF-8", "C.utf8", "en_US.UTF-8", "fr_FR.UTF-8"); a <- Sys.getlocale("LC_CTYPE")
+  on.exit(Sys.setlocale("LC_CTYPE", a)); Filter(function(l) nzchar(suppressWarnings(Sys.setlocale("LC_CTYPE", l))), f)[1L] })
+sous_locale_id <- function(loc, expr) {
+  a <- Sys.getlocale("LC_CTYPE"); on.exit(Sys.setlocale("LC_CTYPE", a)); Sys.setlocale("LC_CTYPE", loc); force(expr)
+}
+for (loc in c("C", UTF8_ID)) for (r in names(ROLES_ID)) for (k in names(PLACES_ID))
+  verifier(sprintf("#190 identifiant accentué non marqué %s, %s, locale %s : unités dans l'ordre des octets, le même quel que soit l'ordre des lignes ; %s", k, r,
+                   if (loc == "C") "C" else "UTF-8",
+                   if (loc == "C") "construction refusée (chaine_codage_indetermine)" else "exposition et taux bruts de la base aux identifiants marqués UTF-8"),
+           sous_locale_id(loc, {
+    d <- base_id(PLACES_ID[[k]]); ro <- ROLES_ID[[r]]
+    ordre <- function(x) octets_id(obs_t(x, ro)$observations$unite)
+    ok <- all(vapply(list(d, d[rev(seq_len(nrow(d))), ], d[c(5:nrow(d), 1:4), ]), function(x)
+      identical(ordre(x), c("61", "62", "c3a9", "c3b6")), NA))
+    pl <- plan_st(sup = BRUT3)
+    if (!ok) "ordre des unités"
+    else if (loc == "C") leve_refus(construire_table(d, ro, pl), "chaine_codage_indetermine")
+    else {
+      m <- PLACES_ID[[k]]; Encoding(m) <- "UTF-8"
+      x <- construire_table(d, ro, pl)$etapes; y <- construire_table(base_id(m), ro, pl)$etapes
+      identical(x$exposition, y$exposition) && identical(x$brut, y$brut)
+    }
+  }))
+verifier("#190 identifiants mêlant latin-1 marqué et UTF-8 marqué (valeur écrite à la main) : ordre des octets reçus, sans conversion (€ e2 82 ac avant é latin-1 e9), trois déclarations d'identifiants, deux ordres de lignes", {
+  l1 <- rawToChar(as.raw(0xe9)); Encoding(l1) <- "latin1"
+  d <- base_id(c(l1, "\u20ac", "a", "b"))
+  all(vapply(ROLES_ID, function(ro) all(vapply(list(d, d[rev(seq_len(nrow(d))), ]), function(x)
+    identical(octets_id(obs_t(x, ro)$observations$unite), c("61", "62", "e282ac", "e9")), NA)), NA))
 })
