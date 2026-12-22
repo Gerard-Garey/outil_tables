@@ -3425,6 +3425,90 @@ local({
            !any(c("length.k368", "dim.k368") %in% ls(globalenv(), all.names = TRUE)))
 })
 
+# Nom de colonne en double à l'entrée de table_reference() (#281 ; spécification
+# d'actuary, § 3.1) : refus table_colonne_double, après table_mal_formee (#355,
+# #368) et avant table_colonne_manquante. Avant #281 : colonnes admises (age,
+# sexe, annee, generation, qx, et lx sous la forme lx) lues à leur première
+# occurrence, table admise ; les autres cas refusés sous un autre motif. Messages et details écrits à la main.
+local({
+  df <- function(l, n = 3L) structure(l, class = "data.frame", row.names = c(NA_integer_, -n))
+  b <- list(age = 60:62, sexe = c("H", "H", "H"), qx = c(0.01, 0.02, 0.03))
+  en_plus <- function(noms, l = b, v = l$age) df(c(l, stats::setNames(rep(list(v), length(noms)), noms)))
+  refus_de <- function(x, ...) tryCatch(table_reference(x, "T", "importee", "s", ...), refus_tablexp = function(e) e,
+                                        error = function(e) e)
+  MSG <- function(cites) paste0(
+    "Table « T » : colonne(s) en double ", cites, ". Le moteur ne choisit pas entre deux colonnes de même nom, ",
+    "même égales : passer une table dont chaque nom de colonne est unique.")
+  attendu <- function(x, cites, colonne, position, ...) {
+    r <- refus_de(x, ...)
+    if (!inherits(r, "refus_tablexp"))
+      return(if (inherits(r, "error")) paste("erreur R :", conditionMessage(r)) else "aucun refus levé")
+    if (!identical(r$module, "donnees") || !identical(r$motif, "table_colonne_double"))
+      return(sprintf("%s / %s", r$module, r$motif))
+    if (!identical(conditionMessage(r), MSG(cites))) return(paste("message :", conditionMessage(r)))
+    if (grepl("[\n\v\f]", conditionMessage(r)) || !identical(Encoding(conditionMessage(r)), "UTF-8"))
+      return("message sur plusieurs lignes ou non marqué UTF-8")
+    if (!identical(r$details, list(colonne = colonne, position = position)))
+      return(paste("details :", paste(deparse(r$details), collapse = " ")))
+    TRUE
+  }
+  verifier("#281 table_reference : deux colonnes qx différentes, texte exact et details",
+           attendu(en_plus("qx", v = c(0.5, 0.6, 0.7)), "« qx »", "qx", c(3L, 4L)))
+  verifier("#281 table_reference : deux colonnes qx dans l'autre ordre, même refus (l'ordre ne décide plus)",
+           attendu(df(c(b[c("age", "sexe")], list(qx = c(0.5, 0.6, 0.7)), b["qx"])), "« qx »", "qx", c(3L, 4L)))
+  verifier("#281 table_reference : deux colonnes qx égales, refus", attendu(en_plus("qx", v = b$qx), "« qx »", "qx", c(3L, 4L)))
+  verifier("#281 table_reference : sexe en double", attendu(en_plus("sexe", v = c("F", "F", "F")), "« sexe »", "sexe", c(2L, 4L)))
+  verifier("#281 table_reference : age en double (avant : admise)", attendu(en_plus("age"), "« age »", "age", c(1L, 4L)))
+  lx <- list(age = 0:2, sexe = c("H", "H", "H"), lx = c(3, 2, 1))
+  verifier("#281 table_reference : lx en double sous la forme lx (avant : admise)",
+           attendu(en_plus("lx", lx, c(9, 8, 1)), "« lx »", "lx", c(3L, 4L), forme_origine = "lx"))
+  verifier("#281 table_reference : lx en double sous la forme qx (avant : table_forme_incoherente)",
+           attendu(en_plus("lx", lx, c(9, 8, 1)), "« lx »", "lx", c(3L, 4L)))
+  for (a in c("annee", "generation"))
+    verifier(sprintf("#281 table_reference : %s en double", a),
+             attendu(en_plus(c(a, a), v = rep(2000L, 3L)), sprintf("« %s »", a), a, c(4L, 5L)))
+  verifier("#281 table_reference : trois colonnes qx et deux sexe, noms uniques dans l'ordre des répétitions, toutes les positions",
+           attendu(en_plus(c("qx", "sexe", "qx")), "« qx », « sexe »", c("qx", "sexe"), c(2L, 3L, 4L, 5L, 6L)))
+  verifier("#281 table_reference : qx en double sans sexe, jugé avant table_colonne_manquante",
+           attendu(en_plus("qx", b[c("age", "qx")]), "« qx »", "qx", c(2L, 3L)))
+  verifier("#281 table_reference : deux noms inconnus identiques (avant : table_colonne_inconnue)",
+           attendu(en_plus(c("z", "z")), "« z »", "z", c(4L, 5L)))
+  verifier("#281 table_reference : deux noms NA", attendu(en_plus(c(NA_character_, NA_character_)), "« NA »", NA_character_, c(4L, 5L)))
+  verifier("#281 table_reference : deux noms vides", attendu(en_plus(c("", "")), "«  »", "", c(4L, 5L)))
+  u <- "\u00e9"
+  oct <- u
+  Encoding(oct) <- "bytes"
+  verifier("#281 table_reference : deux noms d'encodage bytes, cités sous le repère",
+           attendu(en_plus(c(oct, oct)), "« <chaîne d'encodage bytes> »", oct, c(4L, 5L)))
+  # Noms « bytes » mêlés à des noms répétés : sur l'ensemble, %in% lève
+  # « translating strings with \"bytes\" encoding is not allowed », et duplicated()
+  # ne voit plus égaux un nom latin-1 et le même nom en UTF-8.
+  verifier("#281 table_reference : un nom bytes et un nom UTF-8 en double, aucune erreur R",
+           attendu(en_plus(c(oct, u, u)), "« é »", u, c(5L, 6L)))
+  l1 <- iconv(u, "UTF-8", "latin1")
+  verifier("#281 table_reference : même nom en latin-1 et en UTF-8, en double, avec ou sans nom bytes",
+           identical(Encoding(l1), "latin1") && isTRUE(attendu(en_plus(c(l1, u)), "« é »", u, c(4L, 5L))) &&
+             isTRUE(attendu(en_plus(c(oct, l1, u)), "« é »", u, c(5L, 6L))))
+  verifier("#281 table_reference : un nom NA et un nom « NA » ne sont pas en double (table_colonne_inconnue conservé)", {
+    r <- refus_de(en_plus(c(NA_character_, "NA")))
+    inherits(r, "refus_tablexp") && identical(r$motif, "table_colonne_inconnue")
+  })
+  verifier("#281 table_reference : un nom bytes et un nom UTF-8 de mêmes octets ne sont pas en double (table_colonne_inconnue conservé)", {
+    r <- refus_de(en_plus(c(oct, u)))
+    inherits(r, "refus_tablexp") && identical(r$motif, "table_colonne_inconnue")
+  })
+  verifier("#281 table_reference : QX et qx sont deux noms (table_colonne_inconnue conservé)", {
+    r <- refus_de(en_plus("QX"))
+    inherits(r, "refus_tablexp") && identical(r$motif, "table_colonne_inconnue") && identical(r$details$colonne, "QX")
+  })
+  verifier("#281 table_reference : colonne en double et de longueur discordante, table_mal_formee (#368) jugé avant", {
+    r <- refus_de(en_plus("qx", v = 0.5))
+    inherits(r, "refus_tablexp") && identical(r$motif, "table_mal_formee")
+  })
+  verifier("#281 table_reference : témoin, noms uniques dans tout ordre, même objet admis",
+           inherits(refus_de(df(b)), "table_reference") && identical(refus_de(df(b)), refus_de(df(rev(b)))))
+})
+
 # Un nom d'état vide était refusé au second contrôle de la transition (non prise
 # en charge) ; il l'est au premier (forme), sous le même motif.
 verifier("transition : nom d'état vide (depart, puis arrivee) -> refus transition_inconnue",

@@ -3422,6 +3422,8 @@ lignes_citees_table <- function(k, sexes, axe, valeurs, ages) {
 #                  lit que par une méthode, n'est pas comptée (refusée plus loin,
 #                  au plus tard sous table_colonne_inconnue ou
 #                  table_colonne_mal_typee, sauf refus antérieur) ;
+#                  et dont chaque nom de colonne est unique (#281), sinon
+#                  table_colonne_double, avant table_colonne_manquante ;
 #   nom, source  : chaînes non vides, d'encodage autre que « bytes » (#158 ;
 #                  source : arrêté, URL, fichier de provenance) ;
 #   statut       : synthetique, embarquee ou importee ;
@@ -3636,8 +3638,9 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
   # pas comptée (par_methode = FALSE : NROW() la lirait par une méthode length()
   # ou dim(), qui peut lever une erreur R) : elle est refusée plus bas, au plus
   # tard sous table_colonne_inconnue (nom hors des colonnes admises) ou
-  # table_colonne_mal_typee (nom admis), sauf refus antérieur (table_colonne_manquante,
-  # table_annee_et_generation, table_forme_incoherente, table_vide).
+  # table_colonne_mal_typee (nom admis), sauf refus antérieur (table_colonne_double,
+  # table_colonne_manquante, table_annee_et_generation, table_forme_incoherente,
+  # table_vide).
   rn <- .row_names_info(x, 2L)
   dec <- decomptes_colonnes(x, par_methode = FALSE)
   k <- if (is.na(rn)) integer(0) else which(!dec$ignorees & (is.na(dec$lc) | dec$lc != rn))
@@ -3652,6 +3655,29 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
                              colonnes_decompte_citees(k, dec)), collapse = " ; "),
                      paste(citer(class(x)), collapse = "/")),
             list(classe = class(x), lignes = rn, colonne = dec$noms[k], position = k, lignes_colonne = dec$lc[k]))
+  # Nom de colonne en double (#281), avant toute lecture de colonne par son nom :
+  # `$` et `[[` n'en liraient que la première, et l'ordre des colonnes déciderait
+  # du résultat. Refusé même à valeurs égales, pour tout nom (inconnu, NA, vide
+  # ou « bytes » compris). Noms lus par attr(). Les noms « bytes » et les autres
+  # sont comparés séparément : mêlés, %in% lève une erreur R, et duplicated() ne
+  # voit plus égaux un nom latin-1 et le même nom en UTF-8.
+  noms <- as.character(attr(x, "names", exact = TRUE))
+  octets <- Encoding(noms) == "bytes"
+  groupes <- list(which(octets), which(!octets))
+  # Première répétition de chaque nom (ordre des noms cités), puis toutes les
+  # colonnes qui portent un nom répété (positions).
+  repetitions <- sort(unlist(lapply(groupes, function(i) {
+    j <- i[duplicated(noms[i])]
+    j[!duplicated(noms[j])]
+  })))
+  if (length(repetitions)) {
+    position <- sort(unlist(lapply(groupes, function(i) i[noms[i] %in% noms[intersect(i, repetitions)]])))
+    refuser("donnees", "table_colonne_double",
+            formuler(paste("Table « %s » : colonne(s) en double %s. Le moteur ne choisit pas entre deux colonnes de même",
+                           "nom, même égales : passer une table dont chaque nom de colonne est unique."),
+                     nom_cite, liste_guillemets(noms[repetitions])),
+            list(colonne = noms[repetitions], position = position))
+  }
   # Colonnes (spécification de #146, § 1.2 ; ADR 0019, point 1.2) : age, sexe,
   # au plus un axe temporel (annee ou generation), et exactement une des
   # colonnes qx ou lx ; lx ne se reçoit que sous la forme
