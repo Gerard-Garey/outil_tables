@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{21/12/2026}
+\newcommand{\datedoc}{22/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -11522,10 +11522,13 @@ rachat, l'unité est le contrat~; l'identifiant de tête sert alors aux contrôl
 de cohérence (naissance, sexe, observation après le décès~; non le segment,
 ci-dessous, «~Segment d'une tête selon la transition~») et au futur
 rééchantillonnage par têtes (E2.4, E2.14)~: il est
-gardé dans la table des observations. L'unité, les observations et la fusion
+gardé dans la table des observations. Sous la recette
+\code{lignes\_dates\_completes}, l'unité, les observations et la fusion
 décrite ci-dessous sont calculées par \code{construire\_observations()}, que
-\code{preparer\_donnees()} appelle sur les lignes conservées et que l'étape
-\code{importance\_exclusions} rappelle sur les lignes qu'elle réintègre
+\code{former\_observations()} choisit sur le nom de la recette (issue~\#216).
+Cet aiguillage a deux appelants~: \code{preparer\_donnees()}, sur les lignes
+conservées, et l'étape \code{importance\_exclusions}, sur les lignes de ses
+expositions contrefactuelles
 (section~\ref{sec:importance-exclusions}~; issue~\#69)~: la fusion n'a
 qu'une implémentation.
 
@@ -14629,14 +14632,14 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{SUJETS\_LIGNES\_EXTRAITES} & constante & --- & sujet du message de refus de la fonction suivante, une entrée par étape appelante (clé~: nom de l'étape, module du refus), deux clés~: \code{donnees} («~Les lignes conservées~», issue~\#322) et \code{importance\_exclusions} (lignes relues par cette étape, issue~\#320~; section~\ref{sec:importance-exclusions})~; texte du moteur \\
 \catalogue{fonctions-donnees}{controler\_lignes\_extraites()} & interne & données, lignes extraites par l'appelant, numéros des lignes demandées, rôles, étape (\code{donnees} par défaut) & postcondition d'une extraction de lignes par la méthode \code{[} de la classe des données~: contrôles~(0) à~(3), sans dispatch, rien du résultat n'étant lu avant le contrôle~(0), le nombre de colonnes du contrôle~(1~bis) lu sur la liste (\code{length(unclass())}, par \code{colonnes\_lues()}~; issue~\#344) et comparé au nombre des noms et à celui de l'entrée avant toute lecture des colonnes, une liste incohérente recevant le seul constat de \code{constat\_colonnes\_lues()} (issue~\#345), le contrôle~(3) en deux temps, bonne forme de chaque facteur extrait par \code{facteur\_bien\_forme()}, toutes les colonnes en défaut citées, puis, à défaut d'écart, identité des colonnes de rôle (issue~\#357), refus \code{donnees\_mal\_formees} du module de l'étape, message citant la classe des colonnes en cause sous une entrée de classe exactement \code{data.frame}, \code{details} à neuf champs, dont \code{cause} en premier, le contrôle en défaut (\code{"0"} à \code{"3 b"}~; issue~\#369)~; étape hors des clés de la constante précédente~: erreur de programmation (\code{stop()}), avant tout contrôle~; numéros non contrôlés~; rend \code{TRUE}, invisible~; appelée sous les étapes \code{donnees} et \code{importance\_exclusions} (section~\ref{sec:controles-donnees}, «~Extraction des lignes conservées et son contrôle~»~; issues~\#319, \#322, \#320, \#345, \#357 et~\#369) \\
 \catalogue{fonctions-donnees}{former\_observations()} & interne & recette validée, lignes retenues, leurs numéros dans l'entrée, rôles, segmentation, valeurs validées \code{p}, données reçues, motifs et exclusions (requis sous \code{agregats} seulement, \code{NULL} par défaut) & valeur de la fonction d'observations de la recette, choisie sur son nom~: \code{construire\_observations()} sous \code{lignes\_dates\_completes}, \code{observations\_agregats()} sous \code{agregats}, \code{observations\_stocks()} sous \code{stocks\_successifs}~; motifs ou exclusions absents sous \code{agregats}, ou recette inconnue~: erreur de programmation (\code{stop()})~; appelée par \code{preparer\_donnees()} et par \code{exposition\_lignes()} du module \code{validation} (issue~\#216) \\
-\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée, indicateur de la voie~B de la table unique (\code{sexe\_}\allowbreak\code{table\_unique}, \code{FALSE} par défaut, toujours passé par l'orchestration) & fonction d'étape \code{donnees}~: paramètres effectifs, résultat, diagnostics, avertissements, dont \code{role\_non\_employe}, au texte propre au rôle \code{sexe} sous la voie~B (variante~(E-3), section~\ref{sec:table-unique}), sous laquelle l'indicateur, transmis aux trois évaluateurs, fait aussi que \code{sexe\_manquant} n'est pas évalué (issue~\#484), et un avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} par règle d'exclusion déclarée dont le motif n'est pas évalué, aucun refus (\code{motifs\_non\_evalues()}~; issue~\#404)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs, observations et relevés selon la recette (\code{evaluer\_motifs()} et \code{construire\_observations()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} et \code{observations\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} et \code{observations\_stocks()} sous \code{stocks\_successifs}), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par la fonction précédente (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
+\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée, indicateur de la voie~B de la table unique (\code{sexe\_}\allowbreak\code{table\_unique}, \code{FALSE} par défaut, toujours passé par l'orchestration) & fonction d'étape \code{donnees}~: paramètres effectifs, résultat, diagnostics, avertissements, dont \code{role\_non\_employe}, au texte propre au rôle \code{sexe} sous la voie~B (variante~(E-3), section~\ref{sec:table-unique}), sous laquelle l'indicateur, transmis aux trois évaluateurs, fait aussi que \code{sexe\_manquant} n'est pas évalué (issue~\#484), et un avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} par règle d'exclusion déclarée dont le motif n'est pas évalué, aucun refus (\code{motifs\_non\_evalues()}~; issue~\#404)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs selon la recette (\code{evaluer\_motifs()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} sous \code{stocks\_successifs}), observations et leurs relevés par \code{former\_observations()} (issue~\#216), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par \code{controler\_lignes\_extraites()} (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
 \catalogue{fonctions-donnees}{UNITE\_AGREGAT} & constante & --- & textes de l'avertissement \code{unite\_agregat} (recette \code{agregats}, unité non déterminée), par porteur de la transition (tête, contrat)~; fin révisée par l'issue~\#361 (erreur de sens propre à chaque grandeur, réserve asymptotique~; section~\ref{sec:unite-observation}) \\
 \catalogue{fonctions-donnees}{avertir\_releves\_agregats()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{agregats}, quand les deux expositions sont déclarées~: $E^i < E^c$ (\code{exposition\_initiale\_}\allowbreak\code{inferieure\_centrale}), $E^i - E^c > D$ (\code{complement\_superieur\_}\allowbreak\code{aux\_evenements}), au-delà de la tolérance relative \code{TOLERANCE\_}\allowbreak\code{RELEVES\_AGREGATS}, que le texte de l'avertissement mentionne~; jamais un refus \\
 \catalogue{fonctions-donnees}{avertir\_releves\_stocks()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{stocks\_successifs}~: \code{entrees\_entre\_inventaires} (unités E), \code{evenements\_hors\_fenetre} (unités HF)~; le relevé des unités ES est averti par l'étape \code{exposition}~; jamais un refus \\
 \catalogue{fonctions-donnees}{avertir\_releves\_lignes()} & interne & avertissements, relevés, unité d'observation & avertissements des relevés de la recette \code{lignes\_dates\_completes} (fusion par tête, fenêtres vides, observations après décès hors période)~; extraite de \code{preparer\_donnees()} à résultats identiques \\
 \catalogue{fonctions-donnees}{avertir\_periode\_apres\_donnees()} & interne & avertissements, lignes conservées, rôles, valeurs validées \code{p} & avertissement \code{periode\_apres\_}\allowbreak\code{derniere\_date} de la recette \code{lignes\_dates\_completes}, après ceux des relevés~: la plus grande des dates connues des lignes conservées (dates d'entrée, dates de sortie des lignes dont la cause n'est pas \code{en\_cours}) précède strictement le début de la période, et une ligne conservée au moins est \code{en\_cours}~; \code{nombre}~: lignes \code{en\_cours} conservées~; jamais un refus, aucun relevé (issue~\#212~; décision M1161) \\
 \catalogue{fonctions-donnees}{ligne\_sexe\_unites()} & interne & tête ou unité de chaque ligne (entiers 1 à $G$, rang de première apparition), colonne du rôle \code{sexe} & ligne qui porte le sexe de chaque tête ou unité (entier de longueur $G$)~: la première, dans l'ordre des lignes, dont le sexe est une modalité valide, \code{NA} si aucune ne l'est~; deux modalités valides distinctes dans un groupe~: erreur de programmation (règle~(E-1), section~\ref{sec:unite-observation}~; issue~\#484) \\
-\catalogue{fonctions-donnees}{construire\_observations()} & interne & lignes retenues, leurs numéros dans l'entrée, rôles, segmentation, valeurs des paramètres & unité d'observation, observations (fusion par tête en unité tête, sexe de la tête par \code{ligne\_sexe\_unites()}), correspondance des lignes aux observations, relevés~; extraite de \code{preparer\_donnees()} à résultats identiques, seule implémentation de la fusion, rappelée par l'étape \code{importance\_exclusions} (section~\ref{sec:unite-observation}~; issue~\#69) \\
+\catalogue{fonctions-donnees}{construire\_observations()} & interne & lignes retenues, leurs numéros dans l'entrée, rôles, segmentation, valeurs des paramètres & unité d'observation, observations (fusion par tête en unité tête, sexe de la tête par \code{ligne\_sexe\_unites()}), correspondance des lignes aux observations, relevés~; extraite de \code{preparer\_donnees()} à résultats identiques, seule implémentation de la fusion, appelée par \code{former\_observations()}, pour la construction et pour l'étape \code{importance\_exclusions} (section~\ref{sec:unite-observation}~; issues~\#69 et~\#216) \\
 \catalogue{fonctions-donnees}{STATUTS\_TABLE} & constante & --- & \code{synthetique}, \code{embarquee}, \code{importee} \\
 \catalogue{fonctions-donnees}{SEXES\_TABLE} & constante & --- & \code{H}, \code{F}, \code{ensemble} \\
 \catalogue{fonctions-donnees}{FORMES\_ORIGINE} & constante & --- & \code{qx}, \code{lx} \\
@@ -15708,7 +15711,12 @@ exclusions et de celle sur la base privée des unités exclues (C16-oracle,
 section~\ref{sec:controles-donnees})~; inégalité exacte, sous
 \code{premier\_inventaire}, de $E^c$ et de $D$ de chaque cellule au plus
 égaux à ceux de la construction en lignes du jeu propre (C3)~; forme du
-simulateur (C11). Le refus \code{periode\_sans\_exposition} (issue~\#210)
+simulateur (C11)~; identité exacte, sous les stocks, de l'exposition de
+toutes les lignes conservées recalculée par \code{exposition\_lignes()} et
+de celle de la construction, sans exclusion, puis avec une exclusion qui
+écarte au moins une ligne par propagation, dans les deux modes, avec
+\code{id\_tete} seul, \code{id\_contrat} seul et les deux identifiants
+(issue~\#216~; section~\ref{sec:importance-exclusions}). Le refus \code{periode\_sans\_exposition} (issue~\#210)
 est vérifié sous les trois recettes, message et détails compris, par des
 valeurs écrites à la main~: ligne sortie avant le début de la période
 (H10a), lignes hors de la période sous deux conventions, avec ou sans
@@ -28034,7 +28042,7 @@ l'étape \code{positionnement}, et, sous la relation \code{lissee}, la table
 construite et les degrés de liberté effectifs par segment), jamais le plan entier. Le module n'appelle que des modules
 situés avant lui (section~\ref{sec:graphe})~: \code{outils}, \code{donnees}
 (\code{citer()}, \code{liste\_guillemets()}, et, pour
-\code{importance\_exclusions}, \code{construire\_observations()},
+\code{importance\_exclusions}, \code{former\_observations()},
 \code{evaluer\_motifs()}, \code{MOTIFS\_TETE} et \code{MODALITES\_CAUSE},
 et, pour \code{coherence\_regularite}, \code{MODALITES\_SEXE} et
 \code{SEXES\_TABLE}~; ni \code{controler\_segmentation()} ni
@@ -32965,7 +32973,9 @@ d'étape ne refait aucun contrôle des entrées ni des paramètres~: ni la segme
 qu'elle contrôlait en appel direct avant l'issue~\#82 (décisions M216 et
 M291~; section~\ref{sec:execution})~; elle reçoit les valeurs validées
 \code{p}, la recette et la convention, qu'elle transmet aux expositions
-contrefactuelles. L'étape lève en propre, en cours de calcul, outre les
+contrefactuelles avec l'hypothèse d'entrée entre inventaires, lue dans les
+paramètres effectifs de l'étape \code{exposition} (issue~\#216,
+ci-dessous). L'étape lève en propre, en cours de calcul, outre les
 gardes rappelées ci-dessous, deux autres refus~: le refus \code{donnees\_mal\_formees}, sous le module
 \code{importance\_exclusions}, quand la méthode \code{[} de la classe de
 l'entrée rend autre chose que les lignes demandées par le contrefactuel
@@ -33135,7 +33145,7 @@ et son décès est celui de la tête, déjà compté. Le calcul est local~:
   \item en \textbf{unité tête}, seules comptent les \emph{têtes touchées}
     (identifiants de tête des lignes de $S$) et leurs lignes conservées
     $R_t$~: la différence est calculée par deux passages,
-    \code{construire\_observations()} puis \code{calculer\_exposition()},
+    \code{former\_observations()} puis \code{calculer\_exposition()},
     sur $R_t \cup S$ et sur $R_t$ (\code{exposition\_lignes()}), les
     autres têtes contribuant identiquement aux deux termes~; l'égalité du
     calcul local au calcul sur la base entière est vérifiée par un test
@@ -33143,6 +33153,22 @@ et son décès est celui de la tête, déjà compté. Le calcul est local~:
     $10^{-12}$ près du total de la cellule). La fusion et l'exposition n'ont ainsi qu'une
     implémentation, celle des étapes \code{donnees} et \code{exposition}.
 \end{itemize}
+\textbf{Recette et hypothèse d'entrée} (issue~\#216).
+\code{exposition\_lignes()} forme les observations par le même aiguillage
+que la construction, \code{former\_observations()}, et transmet à
+\code{calculer\_exposition()} l'hypothèse d'entrée que la construction a
+employée (\code{entree\_entre\_inventaires}, propre aux stocks successifs,
+section~\ref{sec:stocks-fenetres}~; \code{NULL} sous
+\code{lignes\_dates\_completes}, qui ne la lit pas). L'étape reste
+\textbf{refusée} sous \code{stocks\_successifs}
+(\code{importance\_exclusions\_stocks}, section~\ref{sec:recettes})~: ni le
+calcul sur une partie des unités, ni la réintégration d'unités exclues n'y
+sont définis (issue~\#192). Sous cette recette, seule est vérifiée, en appel
+direct, l'exposition de \emph{toutes} les lignes conservées prises en une
+fois, identique (\code{identical()}) à celle de la construction
+(\emph{constat} des tests, section~\ref{sec:verifications-exposition}).
+
+\noindent
 \textbf{Garde de réintégration} (unité tête). Réintégrer $S$ peut faire
 apparaître sur une tête un motif de tête que les exclusions masquaient
 (par exemple une observation après décès). Les motifs de tête sont donc
@@ -33184,7 +33210,7 @@ extrait par l'opérateur \code{[}, avec dispatch sur la classe de
 l'entrée, comme la préparation des données (décision M499, (a)), puis
 contrôle chaque extraction par \code{controler\_lignes\_extraites()},
 sous l'étape \code{importance\_exclusions}, avant de la passer à
-\code{evaluer\_motifs()} ou à \code{construire\_observations()}~: mêmes
+\code{evaluer\_motifs()} ou à \code{former\_observations()}~: mêmes
 contrôles~(0) à~(3), bonne forme du facteur extrait~(3~a) comprise (issue~\#357), mêmes constats et mêmes neuf champs de
 \code{details}, dont \code{cause} (issue~\#369), que sous l'étape \code{donnees}, refus
 \code{donnees\_mal\_formees} sous le module
@@ -33549,7 +33575,9 @@ chaque test nommant la nature de son attendu)~:
     mention d'unité contrat~;
   \item \textbf{identités exactes}~: \code{construire\_observations()}
     identique à la partie correspondante de \code{preparer\_donnees()} sur
-    des jeux simulés à exclusions~; T3, retraits égaux à la construction du
+    des jeux simulés à exclusions~; \code{former\_observations()} identique à
+    \code{construire\_observations()} sous \code{lignes\_dates\_completes}
+    (issue~\#216)~; T3, retraits égaux à la construction du
     jeu propre moins celle du jeu altéré du constat de simulation des
     exclusions informatives (section~\ref{sec:constats-simulation}~:
     événements et jours identiques, exposition centrale à $10^{-12}$ près en
@@ -33570,7 +33598,13 @@ chaque test nommant la nature de son attendu)~:
     attribut \code{dim})~; appels d'\code{evaluer\_motifs()} tracés~:
     \code{etat\_de} vaut \code{tete} sous le décès (étape \code{donnees}
     puis garde) et \code{contrat} sous le rachat, garde non atteinte
-    (issue~\#380)~;
+    (issue~\#380)~; \code{former\_observations()} appelée sous
+    \code{agregats} sans motifs ou sans exclusions lève de même une erreur
+    de programmation~; appels de \code{calculer\_exposition()} tracés~:
+    chacun reçoit l'hypothèse d'entrée des paramètres de l'étape
+    \code{exposition} (valeur témoin posée sous
+    \code{lignes\_dates\_completes}, qui ne la lit pas, \code{NULL} sans
+    elle), résultat inchangé (issue~\#216)~;
   \item \textbf{domaine du niveau} (issue~\#449)~: $1 - 2^{-53}$ refusé
     par \code{valider\_plan()} (module \code{importance\_exclusions},
     \code{niveau\_invalide}, \code{details} égal à la valeur reçue,
@@ -35138,14 +35172,14 @@ reproduites ici, E3.4).
 \catalogue{fonctions-validation}{classe\_motifs()} & interne & motifs, unité, clés & classe de chaque motif~: mesurable, non calculable faute de clé, non mesurable \\
 \catalogue{fonctions-validation}{classer\_lignes\_exclues()} & interne & lignes exclues par motif, unité, clés & lignes distinctes et leur classe~; seule source des ensembles $S$ \\
 \catalogue{fonctions-validation}{cle\_cellules()} & interne & cellules, clés, découpage & clé de chaque cellule (segmentation, âge, année) \\
-\catalogue{fonctions-validation}{exposition\_lignes()} & interne & numéros de lignes, clés, contexte & table d'exposition de ces lignes, par les fonctions des étapes \code{donnees} et \code{exposition}, sans refus de la période sans exposition (\code{refuser\_vide = FALSE}, issue~\#210)~; lignes extraites par la méthode \code{[} de la classe de l'entrée et contrôlées par l'outil de contrôle des extractions du module \code{donnees} (tableau~\ref{tab:fonctions-donnees}~; refus \code{donnees\_mal\_formees}, module \code{importance\_exclusions}~; issue~\#320)~; même unité que la construction, sinon erreur de programmation \\
+\catalogue{fonctions-validation}{exposition\_lignes()} & interne & numéros de lignes, clés, contexte & table d'exposition de ces lignes, par \code{former\_observations()} puis \code{calculer\_exposition()}, sous la recette, la convention et l'hypothèse d'entrée du contexte (issues~\#82 et~\#216), sans refus de la période sans exposition (\code{refuser\_vide = FALSE}, issue~\#210)~; lignes extraites par la méthode \code{[} de la classe de l'entrée et contrôlées par l'outil de contrôle des extractions du module \code{donnees} (tableau~\ref{tab:fonctions-donnees}~; refus \code{donnees\_mal\_formees}, module \code{importance\_exclusions}~; issue~\#320)~; même unité que la construction, sinon erreur de programmation \\
 \catalogue{fonctions-validation}{retrait\_contrefactuel()} & interne & lignes $S$, clés, contexte & cellules retirées (événements, jours, $E^c$), têtes touchées et indéterminées~; garde de réintégration et invariants, dont la garde G2 (total de l'exposition centrale retirée fini et au plus \code{LIMITE\_SOMMES\_DOUBLE}, \code{NaN} compris~: erreur de programmation, issue~\#360)~; en unité tête, $R_t \cup S$ extraites et contrôlées comme par la fonction précédente, avant \code{evaluer\_motifs()} (issue~\#320) \\
 \catalogue{fonctions-validation}{cellules\_regroupees()} & interne & table d'exposition, découpage & cellules des lignes conservées au niveau~A, sommées sur les segments \\
 \catalogue{fonctions-validation}{smr\_comparateur\_1()} & interne & cellules retirées et conservées, clés, découpage, niveau & taux conservés et attendus par cellule~; $O$, $A$, SMR, bornes, rapport de variance, état~; garde G1 (attendus non finis, ou rapport de variance non fini à attendus positifs~: erreur de programmation, issue~\#360) \\
 \catalogue{fonctions-validation}{smr\_comparateur\_2()} & interne & cellules retirées, clés, découpage, table, plage, clé, relation, niveau & $O$, $A$, SMR, bornes et décomptes sous la table de l'étape \code{validation}~; tout ou rien (états \code{cellule\_sans\_}\allowbreak\code{valeur\_table}, \code{taux\_table\_egal\_un}, \code{attendus\_hors\_plage}, dans cet ordre~; issue~\#360) \\
 \catalogue{fonctions-validation}{etats\_evenements\_exclus()} & interne & données, rôles, lignes, fenêtre, état d'arrivée & état des déclarations de chaque ligne~; \code{cause\_sortie} et \code{date\_sortie} lues sans dispatch par \code{lire\_champ()} (issues~\#255 et~\#320) \\
 \catalogue{fonctions-validation}{ligne\_resultat()} & interne & ensemble, niveau, valeurs & \code{data.frame} d'une ligne d'une table du résultat \\
-\catalogue{fonctions-validation}{calculer\_importance\_exclusions()} & interne & données, rôles, étapes préalables et \code{validation}, table, valeurs validées \code{p} (dont la période et le délai, issue~\#182), recette et convention validées, segmentation, niveau & fonction d'étape \code{importance\_exclusions}~: paramètres, résultat, diagnostics, avertissements (aucun)~; statuts, élément du jeu \code{STATUTS\_IMPORTANCE\_}\allowbreak\code{PAR\_ETAT\_DE} sous \code{p\$transition\$}\allowbreak\code{etat\_de} (issue~\#403)~; table \code{NULL} si et seulement si \code{validation} est absente ou sous \code{lissee} (erreur de programmation sinon)~; ne contrôle rien (issue~\#82), hormis une erreur de programmation si la ligne de matrice de la recette n'admet pas l'étape sans condition ou si la forme rendue au noyau n'est pas \code{fenetres}, ou si les lignes reçues, lues sans dispatch par \code{.row\_names\_info(, 2L)} (issue~\#343), ne sont pas les conservées plus les exclues (section~\ref{sec:importance-exclusions}, «~Volumes et événements déclarés~») (le refus utilisateur, \code{importance\_exclusions\_}\allowbreak\code{agregats}, est levé en amont, au contrôle des entrées, section~\ref{sec:recettes})~; refus de capacité \code{evenements\_retires\_}\allowbreak\code{hors\_plage}, levé par la fonction de la ligne suivante (issue~\#174), et refus \code{donnees\_mal\_formees} d'une extraction de lignes fausse, levé par l'outil de contrôle des extractions du module \code{donnees} (issue~\#320)~; \code{id\_tete} lu par \code{lire\_champ()} (issue~\#255) \\
+\catalogue{fonctions-validation}{calculer\_importance\_exclusions()} & interne & données, rôles, étapes préalables et \code{validation}, table, valeurs validées \code{p} (dont la période et le délai, issue~\#182), recette et convention validées, segmentation, niveau & fonction d'étape \code{importance\_exclusions}~: paramètres, résultat, diagnostics, avertissements (aucun)~; forme le contexte des expositions contrefactuelles, dont l'hypothèse d'entrée des paramètres de l'étape \code{exposition} (\code{NULL} sous \code{lignes\_dates\_completes}~; issue~\#216)~; statuts, élément du jeu \code{STATUTS\_IMPORTANCE\_}\allowbreak\code{PAR\_ETAT\_DE} sous \code{p\$transition\$}\allowbreak\code{etat\_de} (issue~\#403)~; table \code{NULL} si et seulement si \code{validation} est absente ou sous \code{lissee} (erreur de programmation sinon)~; ne contrôle rien (issue~\#82), hormis une erreur de programmation si la ligne de matrice de la recette n'admet pas l'étape sans condition ou si la forme rendue au noyau n'est pas \code{fenetres}, ou si les lignes reçues, lues sans dispatch par \code{.row\_names\_info(, 2L)} (issue~\#343), ne sont pas les conservées plus les exclues (section~\ref{sec:importance-exclusions}, «~Volumes et événements déclarés~») (le refus utilisateur, \code{importance\_exclusions\_}\allowbreak\code{agregats} ou \code{importance\_exclusions\_}\allowbreak\code{stocks}, est levé en amont, au contrôle des entrées, section~\ref{sec:recettes})~; refus de capacité \code{evenements\_retires\_}\allowbreak\code{hors\_plage}, levé par la fonction de la ligne suivante (issue~\#174), et refus \code{donnees\_mal\_formees} d'une extraction de lignes fausse, levé par l'outil de contrôle des extractions du module \code{donnees} (issue~\#320)~; \code{id\_tete} lu par \code{lire\_champ()} (issue~\#255) \\
 \catalogue{fonctions-validation}{total\_evenements\_retires()} & interne & événements retirés des cellules, ensemble, niveau & total en \code{integer}, formé en \code{double}~; refus \code{evenements\_retires\_}\allowbreak\code{hors\_plage} (module \code{importance\_exclusions}) au-delà de \code{.Machine\$integer.max}, le message citant le total, l'ensemble et le niveau (issue~\#174) \\
 \catalogue{fonctions-validation}{retrait\_vide()} & interne & contexte, clés & cellules retirées vides (gabarit des colonnes) \\
 \catalogue{fonctions-validation}{NATURES\_COMPARAISON} & constante & --- & \code{rente\_viagere}, \code{autre\_cas\_de\_vie}, \code{deces}~: natures des contrats de l'étape \code{comparaison}, aucune nature mixte (section~\ref{sec:comparaison}~; issue~\#524) \\
