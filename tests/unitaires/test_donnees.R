@@ -3787,8 +3787,8 @@ p30 <- function(d, id_tete = TRUE, ...)
        segmentation = character(0), periode = P30, ...)
 # Nombre de l'avertissement (lignes en cours conservées) ; 0 s'il n'est pas
 # émis ; NA s'il l'est plus d'une fois, ou sans ligne en cours (nombre nul).
-averti <- function(r) {
-  a <- r$avertissements[r$avertissements$code == "periode_apres_derniere_date", ]
+averti <- function(r, code = "periode_apres_derniere_date") {
+  a <- r$avertissements[r$avertissements$code == code, ]
   if (!nrow(a)) 0L else if (nrow(a) == 1L && a$etape == "donnees" && a$nombre > 0L) a$nombre else NA_integer_
 }
 
@@ -3883,10 +3883,176 @@ pl <- Filter(function(p) p$entree %in% c("reference", "reference_defauts", "mult
 en <- ref$entrees_des_plans(pl)
 nb <- vapply(pl, function(p) {
   e <- en[[p$entree]]; q <- p$plan
-  averti(preparer_donnees(
+  x <- preparer_donnees(
     e$donnees, e$roles, tablexp:::valeurs_parametres_donnees(q$transition, q$periode, q$delai_declaration),
     q$segmentation, q$etapes$donnees$exclusions, tablexp:::controler_roles(e$donnees, e$roles, q$segmentation),
-    sexe_table_unique = tablexp:::voie_population_regroupee(q$etapes$table_unique)))
-}, 0L)
+    sexe_table_unique = tablexp:::voie_population_regroupee(q$etapes$table_unique))
+  c(averti(x), averti(x, "periode_depasse_derniere_date"))
+}, c(0L, 0L))
 verifier("#212, plans de référence de la recette des lignes (R1 à R31 hors R13, R14, R17 et R30) : aucun avertissement periode_apres_derniere_date",
-         length(nb) == 27L && !anyNA(nb) && all(nb == 0L))
+         ncol(nb) == 27L && !anyNA(nb[1L, ]) && all(nb[1L, ] == 0L))
+verifier("#620, mêmes plans : aucun avertissement periode_depasse_derniere_date",
+         ncol(nb) == 27L && !anyNA(nb[2L, ]) && all(nb[2L, ] == 0L))
+
+# --- période qui finit après la dernière date connue (#620 ; M1174) -----------
+
+# Avertissement periode_depasse_derniere_date, spécification
+# d'actuary-approfondi (commentaire 7967853235 de la PR #624, § 1.3 à § 1.8).
+# Trois lignes entrées le 2015-01-01 : une en cours, un décès le 2015-01-11, un
+# rachat le 2015-01-21 (dernière date connue). À la main : e1 = 21 + 10 + 20 =
+# 51 jours, deux dates de sortie, une ligne en cours ; (1 + 459 / 51)^2 = 100,
+# égalité atteinte à la fin effective 2016-04-24 : silence ; avertissement dès
+# le lendemain.
+JEU_620 <- tete("1960-01-01", "2015-01-01", c(NA, "2015-01-11", "2015-01-21"), c("en_cours", "deces", "rachat"),
+                c("T1", "T2", "T3"))
+p620 <- function(d = JEU_620, fin = "2016-04-25", debut = "2015-01-01", id_tete = TRUE, ...)
+  prep(d = avec_contrat(d), roles = if (id_tete) R_T30 else R_T30[names(R_T30) != "id_tete"],
+       segmentation = character(0), periode = list(debut = D(debut), fin = D(fin)), ...)
+avec_date_en_cours <- function(d, s) { d$sortie[d$cause == "en_cours"] <- D(s); d }
+# Nombres attendus de periode_apres_derniere_date (#212) et de
+# periode_depasse_derniere_date (#620).
+CAS_620 <- list(
+  list("fin effective 2016-04-24, égalité (1 + 9)^2 = 100", c(0L, 0L), p620(fin = "2016-04-24")),
+  list("fin effective 2016-04-25", c(0L, 1L), p620()),
+  list("fin 2016-05-24, délai de 30 jours (fin effective 2016-04-24)", c(0L, 0L), p620(fin = "2016-05-24", delai = 30)),
+  list("fin 2016-05-25, délai de 30 jours (fin effective 2016-04-25)", c(0L, 1L), p620(fin = "2016-05-25", delai = 30)),
+  list("fin effective 2016-04-25, sans id_tete", c(0L, 1L), p620(id_tete = FALSE)),
+  list("fin effective 2016-04-25, transition rachat", c(0L, 1L), p620(transition = RA)),
+  list("une entrée le jour de la fin effective", c(0L, 0L),
+       p620(rbind(JEU_620, tete("1960-01-01", "2016-04-25", NA, "en_cours", "T4")))),
+  list("une entrée après la fin", c(0L, 0L),
+       p620(rbind(JEU_620, tete("1960-01-01", "2016-06-01", NA, "en_cours", "T4")))),
+  list("une entrée entre la fin effective et la fin (délai de 30 jours)", c(0L, 0L),
+       p620(rbind(JEU_620, tete("1960-01-01", "2016-05-10", NA, "en_cours", "T4")), fin = "2016-05-25", delai = 30)),
+  list("ligne en cours de date_sortie 9999-12-31 (ignorée)", c(0L, 1L), p620(avec_date_en_cours(JEU_620, "9999-12-31"))),
+  list("aucune ligne en cours, période 2015-2030", c(0L, 0L), p620(JEU_620[-1L, ], fin = "2030-12-31")),
+  list("aucune sortie connue, période 2015-2030 (limite documentée)", c(0L, 0L), p620(JEU_620[1L, ], fin = "2030-12-31")),
+  list("début 2015-01-22, lendemain de la dernière date connue : periode_apres_derniere_date seul", c(1L, 0L),
+       p620(debut = "2015-01-22", fin = "2030-12-31")),
+  list("début 2015-01-21, jour de la dernière date connue", c(0L, 1L), p620(debut = "2015-01-21", fin = "2030-12-31")),
+  # Exposition comptée depuis la première sortie, le 2015-01-11, antérieure au
+  # début : e1 = 11 + 0 + 10 = 21 ; (1 + 189 / 21)^2 = 100 à la fin 2015-07-29.
+  list("début 2015-01-21, fin 2015-07-29, égalité (1 + 189 / 21)^2 = 100", c(0L, 0L),
+       p620(debut = "2015-01-21", fin = "2015-07-29")),
+  list("début 2015-01-21, fin 2015-07-30", c(0L, 1L), p620(debut = "2015-01-21", fin = "2015-07-30")),
+  list("quatre sorties en 2014, dernière entrée le 2015-01-02, période 2015-2030 (sorties antérieures au début comptées)",
+       c(0L, 2L),
+       p620(tete("1960-01-01", c(rep("2014-01-01", 5L), "2015-01-02"),
+                 c("2014-03-01", "2014-05-01", "2014-07-01", "2014-09-01", NA, NA),
+                 rep(c("rachat", "en_cours"), c(4L, 2L)), sprintf("T%d", 1:6)), fin = "2030-12-31")))
+for (k in CAS_620)
+  verifier(sprintf("#620, %s : %s", k[[1L]],
+                   if (k[[2L]][2L]) sprintf("avertissement, nombre = %d", k[[2L]][2L])
+                   else if (k[[2L]][1L]) "aucun avertissement propre" else "silence"),
+           identical(c(averti(k[[3L]]), averti(k[[3L]], "periode_depasse_derniere_date")), k[[2L]]))
+verifier("#620, fin effective 2016-04-25 : texte entier (valeurs calculées à la main : 460 jours, 460 / 511 = 90,0 %), aucun relevé ajouté", {
+  x <- CAS_620[[2L]][[3L]]
+  identical(x$avertissements$message[x$avertissements$code == "periode_depasse_derniere_date"], paste(
+    "Période d'observation prolongée au-delà des dates connues : la dernière date d'entrée des lignes conservées, ou",
+    "de sortie de celles qui ne sont pas en cours (2015-01-21), précède de 460 jour(s) la fin effective (2016-04-25).",
+    "Ces jours comptent 90,0 % de l'exposition des lignes, portée par 1 ligne(s) en cours, sans aucune sortie. Au",
+    "rythme des 2 date(s) de sortie distincte(s) connue(s) depuis le 2015-01-01, la probabilité d'une telle absence",
+    "est inférieure à 1 % (calcul approché, sous un taux de sortie constant ; seuil conventionnel). Si la base a été",
+    "extraite avant la fin effective, l'exposition est surestimée et les taux sont sous-estimés. Vérifier la période",
+    "et le délai de déclaration déclarés, et la date d'extraction de la base.")) &&
+    identical(names(x$diagnostics$releves), names(prep()$diagnostics$releves))
+})
+# Début postérieur à la première sortie : la date citée est celle de la première
+# sortie (2015-01-11), non le début ; la part est comptée depuis le début. À la
+# main : 190 jours du 2015-01-21 au 2015-07-30, un seul jour exposé du début à la
+# dernière date connue, 190 / 191 = 99,5 % (depuis la première sortie, ce serait
+# 190 / 211 = 90,0 %).
+verifier("#620, début 2015-01-21, fin 2015-07-30 : texte, première sortie citée (2015-01-11), part comptée depuis le début (99,5 %)", {
+  a <- p620(debut = "2015-01-21", fin = "2015-07-30")$avertissements
+  m <- a$message[a$code == "periode_depasse_derniere_date"]
+  length(m) == 1L && all(vapply(c(
+    "(2015-01-21), précède de 190 jour(s) la fin effective (2015-07-30). Ces jours comptent 99,5 % de l'exposition",
+    "Au rythme des 2 date(s) de sortie distincte(s) connue(s) depuis le 2015-01-11, la probabilité"),
+    grepl, NA, x = m, fixed = TRUE))
+})
+# Dates distinctes, et non lignes : la même vague de sorties le même jour ne
+# compte qu'une fois. e1 = 21 + 20 * 20 = 421, e2 = 460 : (1 + 460 / 421)^1 < 100,
+# quand vingt sorties distinctes en donneraient bien plus.
+verifier("#620, vingt sorties le même jour : une seule date distincte, silence",
+         identical(averti(p620(tete("1960-01-01", "2015-01-01", c(NA, rep("2015-01-21", 20L)),
+                                    rep(c("en_cours", "rachat"), c(1L, 20L)), sprintf("T%d", 1:21))),
+                          "periode_depasse_derniere_date"), 0L))
+
+# Jeu simulé (20 000 têtes, un à trois contrats, loi du jeu de référence, base
+# connue jusqu'au 2024-12-31) : silence quand la période finit avec les
+# données, avertissement un mois après et au-delà. Exposition et événements de
+# l'étape exposition, unité contrat (sans id_tete), égaux au calcul direct sur
+# les lignes : l'avertissement n'y change rien.
+SIM_620 <- simuler_portefeuille(
+  list(deces = list(table = tablexp:::table_gompertz_makeham(2e-4, 2.5e-5, 1.1, 0:120), facteurs = c(H = 1, F = 0.6)),
+       rachat = list(table = tablexp:::table_constante(0.05, 0:120, "rachat constant 5 %"), facteurs = c(H = 1, F = 1))),
+  list(mode = "uniforme_multi", n = 2e4, proportion_hommes = 0.5, age_min = 20, age_max = 75, origine = D("2005-01-01"),
+       loi_contrats = c(0.6, 0.3, 0.1)), PER, 700001L)
+R_620 <- ref$ROLES_REFERENCE[names(ref$ROLES_REFERENCE) != "id_tete"]
+for (fin in c("2024-12-31", "2025-01-31", "2025-12-31", "2030-12-31"))
+  verifier(sprintf("#620, jeu simulé, fin %s : %s ; exposition et événements égaux au calcul direct sur les lignes", fin,
+                   if (fin == "2024-12-31") "silence" else "avertissement, nombre = lignes en cours"), {
+    x <- construire_table(SIM_620, R_620, list(
+      transition = VD, periode = list(debut = PER$debut, fin = D(fin)), delai_declaration = 0, segmentation = character(0),
+      validite_usage = list(date_certification = D(character(0)), echeance_validite = D(character(0)),
+                            usage_declare = character(0)),
+      etapes = list(donnees = list(exclusions = character(0)),
+                    exposition = list(convention = "plus_fine", par_annee = FALSE))))
+    e <- x$etapes$exposition$resultat$exposition
+    l <- lapply(c("date_entree", "date_sortie", "cause_sortie"), function(r) SIM_620[[R_620[[r]]]])
+    ec <- l[[3L]] == "en_cours"; s <- as.numeric(l[[2L]]); s[ec] <- Inf
+    deb <- as.numeric(PER$debut); b <- as.numeric(D(fin)) + 1
+    identical(averti(x, "periode_depasse_derniere_date"), if (fin == "2024-12-31") 0L else sum(ec)) &&
+      identical(averti(x), 0L) &&
+      sum(e$exposition_jours) == sum(pmax(pmin(s, b) - pmax(as.numeric(l[[1L]]), deb), 0)) &&
+      sum(e$evenements) == sum(l[[3L]] == "deces" & s >= deb & s < b)
+  })
+
+# Recettes `agregats` (dernière année 2015, période 2015-2030) et
+# `stocks_successifs` (dernière sortie le 2015-01-21, dernier inventaire le
+# 2016-12-31) : critère de la recette des lignes seule.
+verifier("#620, recettes agregats et stocks_successifs : aucun avertissement periode_depasse_derniere_date", {
+  etapes <- function(cv, ...) list(donnees = list(exclusions = character(0)),
+                                   exposition = list(convention = cv, par_annee = FALSE, ...))
+  plan <- function(fin, etapes, ...) c(
+    list(transition = VD, periode = list(debut = D("2015-01-01"), fin = D(fin)), delai_declaration = 0, ...),
+    list(segmentation = character(0),
+         validite_usage = list(date_certification = D(character(0)), echeance_validite = D(character(0)),
+                               usage_declare = character(0)),
+         etapes = etapes))
+  ag <- construire_table(data.frame(age = 60:61, annee = 2015L, ec = c(100, 90), d = c(3L, 2L)),
+                         c(age = "age", annee = "annee", exposition_centrale = "ec", evenements = "d"),
+                         plan("2030-12-31", etapes("dernier_anniversaire")))
+  inv <- D(c("2014-12-31", "2016-12-31"))
+  st <- construire_table(
+    data.frame(id = c("A", "A", "B", "B", "C", "C"), type = c(rep("inventaire", 3L), "evenement", "inventaire", "evenement"),
+               inv = c(inv, inv[1L], NA, inv[1L], NA), naissance = D("1960-01-01"),
+               sortie = D(c(NA, NA, NA, "2015-01-11", NA, "2015-01-21")), cause = c(NA, NA, NA, "deces", NA, "rachat"),
+               stringsAsFactors = FALSE),
+    c(id_contrat = "id", type_ligne = "type", date_inventaire = "inv", date_naissance = "naissance",
+      date_sortie = "sortie", cause_sortie = "cause"),
+    plan("2016-12-31", etapes("plus_fine", entree_entre_inventaires = "milieu"), inventaires = inv))
+  identical(c(averti(ag, "periode_depasse_derniere_date"), averti(st, "periode_depasse_derniere_date")), c(0L, 0L))
+})
+
+# --- textes au jour de la fin effective (#620, amendement (c) ; M1167) --------
+
+# Règle : décès au plus tard à la fin effective -> refus
+# tete_observee_apres_deces ; à partir du lendemain -> avertissement
+# observations_apres_deces_hors_periode. Période PER (fin 2024-12-31) ; délai de
+# 90 jours : fin effective 2024-10-02.
+for (cas in list(list(delai = 0, bord = "2024-12-31", suivant = "2025-01-01"),
+                 list(delai = 90, bord = "2024-10-02", suivant = "2024-10-03"))) {
+  x <- refus(pt(t1(cas$bord), delai = cas$delai))
+  verifier(sprintf("#620 (c), délai %d, décès %s (jour de la fin effective) : refus tete_observee_apres_deces",
+                   cas$delai, cas$bord),
+           identical(names(x$details$lignes), "tete_observee_apres_deces"))
+  a <- pt(t1(cas$suivant), delai = cas$delai)$avertissements
+  verifier(sprintf("#620 (c), délai %d, décès %s (lendemain de la fin effective) : avertissement, texte exact", cas$delai, cas$suivant),
+           identical(a$message[a$code == "observations_apres_deces_hors_periode"], paste(
+             "Relevé : 1 tête(s) dont un contrat est observé après le premier décès de la tête, survenu après la fin",
+             "effective de la période (contrôle par identifiant de tête ; non refusé, E2.4, lecture B).")))
+}
+verifier("#620 (c), libellé du motif tete_observee_apres_deces : texte exact",
+         identical(tablexp:::LIBELLES_MOTIFS[["tete_observee_apres_deces"]],
+                   "tête observée après son premier décès, survenu au plus tard à la fin effective de la période"))

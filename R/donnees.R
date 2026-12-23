@@ -241,7 +241,7 @@ LIBELLES_MOTIFS <- `Encoding<-`(c(
   tete_naissance_incoherente = "dates de naissance différentes au sein d'une même tête",
   tete_sexe_incoherent = "sexes différents au sein d'une même tête",
   tete_segment_incoherent = "segments différents au sein d'une même tête (segment employé par la segmentation, transition de la personne)",
-  tete_observee_apres_deces = "tête observée après son premier décès, survenu avant la fin effective de la période",
+  tete_observee_apres_deces = "tête observée après son premier décès, survenu au plus tard à la fin effective de la période",
   age_manquant = "âge manquant",
   age_non_entier = "âge non entier ou non fini",
   age_negatif = "âge négatif",
@@ -3143,7 +3143,7 @@ avertir_releves_lignes <- function(avert, releves, unite) {
                 fenetres_vides = "observation(s) sans intersection avec la période d'observation",
                 observations_apres_deces_hors_periode = paste(
                   "tête(s) dont un contrat est observé après le premier décès de la tête, survenu",
-                  "à partir de la fin effective de la période (contrôle par identifiant de tête ;",
+                  "après la fin effective de la période (contrôle par identifiant de tête ;",
                   "non refusé, E2.4, lecture B)"))
   # Relevés de fusion : avertis quand l'unité est la tête (ils décrivent la
   # fusion) ; pour l'unité contrat, restitués dans les diagnostics seulement.
@@ -3157,35 +3157,90 @@ avertir_releves_lignes <- function(avert, releves, unite) {
   avert
 }
 
-# Avertissement d'une période postérieure à toutes les dates connues (#212 ;
-# M1161), recette `lignes_dates_completes`, après ceux des relevés : la plus
-# grande des dates connues des lignes conservées (toutes les dates d'entrée ;
-# les dates de sortie des lignes dont la cause n'est pas `en_cours`) est
-# strictement antérieure au début de la période, et au moins une ligne
-# conservée est `en_cours`. Toute l'exposition vient alors de lignes en cours,
-# qu'aucune de ces dates n'atteste présentes dans la période. La
-# date_sortie d'une ligne `en_cours` n'est pas une date connue : le calcul ne
-# la lit pas non plus (construire_observations()). Critère sur les lignes, non
-# sur les observations fusionnées, qui perdent des dates internes : il ne
-# dépend pas de l'unité. Sans ligne en cours, aucun avertissement : l'étape
-# exposition refuse (periode_sans_exposition). Avertissement seul, jamais un
-# refus ; rien n'est inscrit aux relevés.
+# Seuil de l'avertissement periode_depasse_derniere_date (#620 ; M1174) :
+# inverse de la probabilité, calculée approximativement, qu'aucune sortie ne
+# soit connue entre la dernière date connue et la fin effective ; l'avertissement
+# est émis au-delà, strictement (moins d'une chance sur 100). Convention
+# déclarée, sans source : ni un niveau de test exact, ni un paramètre du plan.
+SEUIL_ABSENCE_SORTIES <- 100
+
+# Avertissements d'une période que les dates connues n'attestent pas, en tout
+# (#212 ; M1161) ou en partie (#620 ; M1174) ; l'un ou l'autre, jamais les deux.
+#
+# periode_apres_derniere_date (#212), recette `lignes_dates_completes`, après
+# ceux des relevés : la plus grande des dates connues des lignes conservées
+# (toutes les dates d'entrée ; les dates de sortie des lignes dont la cause
+# n'est pas `en_cours`) est strictement antérieure au début de la période, et
+# au moins une ligne conservée est `en_cours`. Toute l'exposition vient alors
+# de lignes en cours, qu'aucune de ces dates n'atteste présentes dans la
+# période. La date_sortie d'une ligne `en_cours` n'est pas une date connue : le
+# calcul ne la lit pas non plus (construire_observations()). Critère sur les
+# lignes, non sur les observations fusionnées, qui perdent des dates internes :
+# il ne dépend pas de l'unité. Sans ligne en cours, aucun avertissement :
+# l'étape exposition refuse (periode_sans_exposition). Avertissement seul,
+# jamais un refus ; rien n'est inscrit aux relevés.
+#
+# periode_depasse_derniere_date (#620), même recette, mêmes dates connues, même
+# nature (avertissement seul, aucun relevé) : la dernière date connue L est dans
+# la période, mais précède la fin effective F de g jours, et l'absence de toute
+# sortie pendant ces g jours est improbable au rythme des sorties connues :
+# (1 + e2 / e1)^n > SEUIL_ABSENCE_SORTIES, avec
+#   e1 : jours exposés des lignes de W à L inclus, W étant la plus petite du
+#        début de la période et de la première date de sortie connue (une base
+#        extraite peu après le début garde ainsi ses sorties antérieures) ;
+#   e2 : g jours pour chaque ligne en cours ;
+#   n  : nombre de dates de sortie distinctes (et non de sorties : les contrats
+#        d'une tête, ou une vague de résiliations, sortent le même jour).
+# Sous un taux de sortie constant et à n donné, (e1 / (e1 + e2))^n est la
+# probabilité que toutes les sorties tombent dans la part e1 de l'exposition ;
+# calcul approché (taux constant, expositions traitées comme fixes, dates
+# distinctes). Écrit sans logarithme : exact à l'égalité du cas de bord testé ;
+# un débordement donne Inf, donc l'avertissement. Sans sortie connue (n = 0) ou
+# sans ligne en cours (e2 = 0), le premier membre vaut 1 : silence. Une date
+# connue entre F et la fin de la période atteste celle-ci : silence. Le texte
+# cite la part de g jours dans l'exposition des lignes depuis le début de la
+# période, avant toute fusion par tête.
 #   lignes : lignes conservées (colonnes de l'entrée), au moins une ;
 #   roles  : vecteur nommé rôle -> colonne ;
 #   p      : valeurs_parametres_donnees() (debut, borne).
 # Rend `avert`, augmenté s'il y a lieu.
 avertir_periode_apres_donnees <- function(avert, lignes, roles, p) {
   en_cours <- as.character(lire_champ(lignes, roles[["cause_sortie"]])) == "en_cours"
-  derniere <- max(as.numeric(unclass(lire_champ(lignes, roles[["date_entree"]]))),
-                  as.numeric(unclass(lire_champ(lignes, roles[["date_sortie"]])))[!en_cours])
-  if (derniere >= p$debut || !any(en_cours)) return(avert)
-  avertir(avert, "donnees", "periode_apres_derniere_date",
-          sprintf(paste("Période d'observation postérieure à toutes les dates connues : la dernière date d'entrée des",
-                        "lignes conservées, ou de sortie de celles qui ne sont pas en cours (%s), précède le début de la",
-                        "période (%s) ; toute l'exposition vient de %d ligne(s) en cours, censurée(s) à la fin effective",
-                        "(%s), sans qu'aucune de ces dates n'atteste une présence dans la période. Vérifier la période",
-                        "déclarée et la date d'extraction de la base."),
-                  date_iso(derniere), date_iso(p$debut), sum(en_cours), date_iso(p$borne - 1)),
+  entree <- as.numeric(unclass(lire_champ(lignes, roles[["date_entree"]])))
+  sortie <- as.numeric(unclass(lire_champ(lignes, roles[["date_sortie"]])))
+  derniere <- max(entree, sortie[!en_cours])
+  fin_eff <- p$borne - 1
+  if (derniere >= fin_eff || !any(en_cours)) return(avert)
+  if (derniere < p$debut)
+    return(avertir(avert, "donnees", "periode_apres_derniere_date",
+                   sprintf(paste("Période d'observation postérieure à toutes les dates connues : la dernière date d'entrée des",
+                                 "lignes conservées, ou de sortie de celles qui ne sont pas en cours (%s), précède le début de la",
+                                 "période (%s) ; toute l'exposition vient de %d ligne(s) en cours, censurée(s) à la fin effective",
+                                 "(%s), sans qu'aucune de ces dates n'atteste une présence dans la période. Vérifier la période",
+                                 "déclarée et la date d'extraction de la base."),
+                           date_iso(derniere), date_iso(p$debut), sum(en_cours), date_iso(fin_eff)),
+                   sum(en_cours)))
+  # Jours exposés des lignes de `origine` à la dernière date connue incluse.
+  sortie[en_cours] <- Inf
+  jours <- function(origine) sum(pmax(pmin(sortie, derniere + 1) - pmax(entree, origine), 0))
+  sorties <- unique(sortie[!en_cours])
+  origine <- min(p$debut, sorties)
+  n <- length(sorties)
+  e1 <- jours(origine)
+  e2 <- (fin_eff - derniere) * sum(en_cours)
+  if (!((1 + e2 / e1)^n > SEUIL_ABSENCE_SORTIES)) return(avert)
+  avertir(avert, "donnees", "periode_depasse_derniere_date",
+          sprintf(paste("Période d'observation prolongée au-delà des dates connues : la dernière date d'entrée des lignes",
+                        "conservées, ou de sortie de celles qui ne sont pas en cours (%s), précède de %.0f jour(s) la fin",
+                        "effective (%s). Ces jours comptent %s %% de l'exposition des lignes, portée par %d ligne(s) en",
+                        "cours, sans aucune sortie. Au rythme des %d date(s) de sortie distincte(s) connue(s) depuis le %s,",
+                        "la probabilité d'une telle absence est inférieure à %g %% (calcul approché, sous un taux de sortie",
+                        "constant ; seuil conventionnel). Si la base a été extraite avant la fin effective, l'exposition est",
+                        "surestimée et les taux sont sous-estimés. Vérifier la période et le délai de déclaration déclarés,",
+                        "et la date d'extraction de la base."),
+                  date_iso(derniere), fin_eff - derniere, date_iso(fin_eff),
+                  formatC(100 * e2 / (jours(p$debut) + e2), format = "f", digits = 1, decimal.mark = ","),
+                  sum(en_cours), n, date_iso(origine), 100 / SEUIL_ABSENCE_SORTIES),
           sum(en_cours))
 }
 
