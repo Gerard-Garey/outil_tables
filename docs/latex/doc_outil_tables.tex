@@ -1320,6 +1320,17 @@ autres gardant leurs octets~; même longueur, \code{NA} conservés~; ne refuse
 pas~; règle unique de l'empreinte des données (\code{octets\_chaines()},
 après ses deux premiers refus) et de l'ordre des segments (ADR 0007,
 point~9.3, annotation du 05/11/2026, (g)~; issues~\#106 et~\#113) \\
+\catalogue{fonctions-outils}{etat\_chaines()} & interne & \code{x}
+(\code{character}) & état des chaînes au regard de la règle de l'écrivain de
+la fiche, sans refus~: \code{list(motif, lignes, utf8)}~; premier écart dans
+l'ordre \code{chaine\_codage\_bytes}, \code{chaine\_codage\_indetermine}
+(chaîne non ASCII sans encodage déclaré, locale ni UTF-8 ni latin-1),
+\code{chaine\_non\_utf8} (après conversion par \code{vers\_utf8\_locale()}),
+\code{lignes} ses positions et \code{utf8} \code{NULL}~; sans écart,
+\code{motif} \code{NA}, \code{lignes} vide et \code{utf8} les chaînes
+converties~; \code{NA} passés~; lue par \code{octets\_chaines()} et
+\code{table\_reference()} (ADR 0015, annotation du 22/12/2026~;
+issue~\#417) \\
 \catalogue{fonctions-outils}{noms\_bytes()} & interne & \code{x} &
 positions (\code{integer}, jamais \code{NA}) des noms de premier niveau
 d'encodage \code{bytes}, \code{integer(0)} si \code{x} n'a pas de noms ou
