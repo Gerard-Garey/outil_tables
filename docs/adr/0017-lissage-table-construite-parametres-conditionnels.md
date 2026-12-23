@@ -498,3 +498,11 @@ Issues : #223 (I-L1), #224 (I-L3), #225 (I-L2), #144, #215, #217 ; #205 (règle 
 *Mention datée du 20/12/2026* (B67, `claude/arret-solveurs`, PR #606, étape (7), par `architect-approfondi`, sans Fable) : point 9.5, point 2 (arrêt de `lisser_poisson()` sous la règle V2, #603 ; origine de `DEMI_PAS_MAX_LISSAGE`, #604 ; confirmation de #600 non appliquée au lissage). Décisions : M1109, M1110, M1114, M1116, M1121.
 
 *Mention datée du 23/12/2026* (B72, `claude/ponderation-montants`, point d'étape après B71, par `architect-approfondi`, sans Fable) : la méthode 4 du positionnement est reportée **en v2** (M1189). Le point 2.3 décrit donc une méthode à venir de la v2, et l'option écartée 10.5 (b) ne tient plus en v1 que par son premier motif, l'ADR 0007, point 2.1, qui suffit. Décisions du présent ADR inchangées. Décision : M1189.
+
+## Annotation du 23 décembre 2026 — point 4.1 : sous le rôle `montant`, l'admission d'une méthode est une ligne de `ADMISSION_PONDERATION` (ADR 0027, point 3.5 ; M1197)
+
+Portée par `architect` à l'acceptation de l'ADR 0027. Le point 4.1 (« l'exigence propre d'une méthode est contrôlée par le module, dans `valider_plan()` ») reste vrai hors pondération. Sous le rôle `montant`, l'admission de l'étape `lissage` et de chaque méthode ou variante d'une étape admise est portée par la constante centrale `ADMISSION_PONDERATION` du module `donnees`, parce que `valider_plan()` ne connaît pas les rôles et qu'une liste de refus par module serait ouverte par défaut. En v1, l'étape `lissage` est refusée sous le rôle (`lissage_pondere`, M1185). **Point 5.8** : la colonne `ponderee` de la table construite (cellule pondérée par un lisseur) est sans rapport avec la pondération par les montants, que le code nomme `ponderation_montants`.
+
+Effet sur les résultats : aucun.
+
+Issues : #626, #627. Branche `claude/ponderation-montants` (B72), PR #629.

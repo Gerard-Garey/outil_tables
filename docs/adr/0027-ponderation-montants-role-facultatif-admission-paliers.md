@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-23
 ---
 
@@ -12,6 +12,10 @@ date: 2026-12-23
 *Sources : plan de B72 (`docs/feuille-de-route.md`, § 1.75, tableau des questions) ; décisions M1181 à M1196 du 23/12/2026, acquises ; spécification d'`actuary-approfondi` (commentaire 7967852906 de #623, citée « la spécification ») ; son avis de l'étape (0′), `docs/recherche/2026-12-23-ponderation-montants-complements.md` (cité « l'avis (0′) », § 1 à § 11), qui corrige la spécification et fait foi sur le fond ; examen de fond du présent ADR par `actuary-approfondi` (23/12/2026 ; `docs/recherche/2026-12-23-ponderation-montants-examen-adr-0027.md`, cité « l'examen ») : **visa sous corrections, C1 à C15, toutes portées dans le présent texte** ; issues #626 et #627 (corps lus par `gh api` le 23/12/2026) ; revue du plan sous Fable (constats 1, 2, 9, 13 et 14, rapport resté au bloc-notes de la session). **Le fond n'est pas rejugé ici** : formules, statuts et textes sont ceux de l'avis (0′) et de l'examen, auxquels le présent ADR renvoie ; il fixe la forme, et nomme chaque point où elle s'écarte de la spécification ou d'un ADR accepté.*
 
 *Numéros de ligne relevés à `499d5a3` (`main`, base de la branche pour `R/` et `tests/`) ; le nom de l'objet fait foi (M77, (b)). Mesures d'`architect` : R 4.3.3, `tablexp` installé depuis `git archive 499d5a3` dans une bibliothèque temporaire, hôte cloud Linux, **hors plateforme de référence** ; scripts `m1_recette4.R`, `m2_role_facultatif.R`, `m3_paliers.R`, `m4_temps.R`, `m5_cas_bornes.R` et deux relevés de références en mode `releve`, restés au bloc-notes de la session, non versés ; les mesures M3 et M4 emploient un **prototype** écrit hors du dépôt, non revu. Marques : *vérifié* (lecture citée ou mesure exécutée), *hypothèse*, *non vérifié*. Les noms dits « indicatifs » sont fixés par `coder` ; tous les autres noms sont décidés ici. Les motifs de refus, les avertissements et leurs textes sont visés par `actuary` : textes de l'avis (0′), § 1, § 7, § 8 et § 9, et de l'examen, § 1, point 7 ; `coder` les reprend tels quels.*
+
+***Statut : proposé (23/12/2026) ; accepté le même jour (M1197 à M1200), voir « Acceptation » ci-dessous.***
+
+***Acceptation du 23/12/2026 (M1197 à M1200).*** *Accepté par le mainteneur le 23/12/2026, réponses aux questionnaires de la session principale (*rapportées* par la session), toutes conformes aux recommandations, après l'examen de fond d'`actuary-approfondi`. **A** et **C** : **M1197** ; **B** : option (A), **M1198** ; **D** : **M1199** ; **E** : **M1200**, à revoir au plan de B73. Les points sont soldés en fin d'ADR ; les options non retenues sont celles des points 1.4, 3.6, 4.3 et 1.3. Deux issues créées (**M1201**) : **#630** (point 4.4) et **#631** (point 2.3). Mis au statut accepté par `architect-approfondi` (Opus, sans Fable), à la tête `ff840fa`. Le fond et la forme du texte proposé (`690aec3`) sont inchangés.*
 
 ## Contexte
 
@@ -49,7 +53,7 @@ La pondération touche sept modules. Sans décision de forme : (a) chaque module
 
 ## Décision
 
-Proposée ; à arrêter par le mainteneur (points A à E en fin d'ADR ; F est rendu).
+Proposée par `architect-approfondi`, **acceptée par le mainteneur le 23/12/2026** (M1197 à M1200 ; points A à E en fin d'ADR). Les points 13.2 et 13.3 sont acceptés dans leur principe et revus au plan de B73.
 
 ### 1. La pondération est un rôle facultatif de la recette des lignes (question de tête)
 
@@ -71,7 +75,7 @@ Proposée ; à arrêter par le mainteneur (points A à E en fin d'ADR ; F est re
 
 2.2. **Règle.** Hors de `R/donnees.R`, aucun module ne teste le nom du rôle (`"montant" %in% names(roles)`), ni la présence d'une colonne pondérée pour décider d'un calcul : il lit `recette$ponderation_montants`, que l'orchestration transmet avec `recette` (`preparer_donnees()`, `calculer_exposition()` et `calculer_taux_bruts()` la reçoivent déjà ; B73 la transmet aux étapes qu'elle ouvre). Lire le rôle pour l'inscrire reste admis.
 
-2.3. **Contrôle** : `grep` à l'audit en B72 et B73 (`"montant"` hors de `R/donnees.R` ; colonnes pondérées lues sans la propriété) ; un script est proposé en issue (principe 7 des workflows), hors périmètre.
+2.3. **Contrôle** : `grep` à l'audit en B72 et B73 (`"montant"` hors de `R/donnees.R` ; colonnes pondérées lues sans la propriété) ; le script qui le remplacera est l'objet de **#631** (principe 7 des workflows ; M1201), après B73.
 
 ### 3. Admission fermée, en un seul endroit
 
@@ -120,7 +124,7 @@ Proposée ; à arrêter par le mainteneur (points A à E en fin d'ADR ; F est re
 
 4.3. **Option (B) écartée : 0 référence régénérée**, mais une seconde règle en trois endroits : le tableau aurait 20 ou 23 lignes sous une même recette ; `recette$motifs` dépendrait des rôles ; une exclusion `montant_*` déclarée sans le rôle serait un refus (`exclusion_hors_recette`) là où `id_tete_manquant` sans `id_tete` est un avertissement.
 
-4.4. **Motifs de tête** (avis (0′), § 8). Une ligne dont le seul défaut est un motif de `MOTIFS_MONTANT` **reste dans l'évaluation des motifs de tête** : dans `evaluer_motifs()`, les lignes « propres » sont celles qui n'ont aucun motif de ligne **hors `MOTIFS_MONTANT`**. Sans le rôle, résultat identique. La règle d'exclusion écarte la ligne seule. Sans cette règle, un montant remis à zéro au décès ferait disparaître le décès et laisserait la tête exposée (*vérifié*, examen, § 1, point 11). Les autres motifs de ligne ont aujourd'hui ce même défaut (décès masqué, sans avertissement) : il est antérieur à B72, hors de son périmètre, et fait l'objet du projet d'issue de l'examen, § 4.
+4.4. **Motifs de tête** (avis (0′), § 8). Une ligne dont le seul défaut est un motif de `MOTIFS_MONTANT` **reste dans l'évaluation des motifs de tête** : dans `evaluer_motifs()`, les lignes « propres » sont celles qui n'ont aucun motif de ligne **hors `MOTIFS_MONTANT`**. Sans le rôle, résultat identique. La règle d'exclusion écarte la ligne seule. Sans cette règle, un montant remis à zéro au décès ferait disparaître le décès et laisserait la tête exposée (*vérifié*, examen, § 1, point 11). Les autres motifs de ligne ont aujourd'hui ce même défaut (décès masqué, sans avertissement) : il est antérieur à B72, hors de son périmètre, et fait l'objet de **#630** (corps : examen, § 4 ; M1201), solution et branche à décider au prochain point d'étape.
 
 4.5. **Avertissement `exclusion_montant`** (étape `donnees` ; texte et quatre nombres : avis (0′), § 8), dès qu'une ligne est exclue sous un motif de `MOTIFS_MONTANT`.
 
@@ -291,17 +295,17 @@ Aucun invariant de `CLAUDE.md`, « Architecture », n'est touché : point d'entr
 - **Fichiers** (B72, après acceptation) : `R/donnees.R`, `R/construire_table.R`, `R/exposition.R`, `R/brut.R`, `R/rapport.R` (`canoniser_plan()`, rendu) ; tests dans des fichiers propres ; `tests/reference/outils_reference.R` (R32, tolérances) ; `tests/mesures/` ; `docs/latex/` par `docwriter` en fin de branche. `NAMESPACE` et `DESCRIPTION` inchangés.
 - **Contrats partagés touchés** (`docs/agents/routage.md`, § 4.2) : catalogue des rôles et recettes ; format du plan ; objet résultat (ajouts compatibles). **Non touchés** : signatures de `construire_table()` et de `rejouer_fiche()`, format de la fiche, `ETAPES`, `MATRICE_RECETTES`, graphe d'appels, format des jeux simulés, critère de non-régression.
 - **Effet sur les résultats : aucun par le présent ADR.** Par B72 : 27 références en structure seule (motifs) ; R13, R14 et R17 (#622) ; R32 créée ; aucune table finale, aucun verdict. Par B73 : 17 références en structure seule (élément `ponderation`), une référence à table finale pondérée créée, visa du mainteneur.
-- **Annotations datées**, écrites par `architect` après l'acceptation : ADR 0003, 0007, 0011, 0016, 0017, 0020 ; ADR 0009 à l'étape (R). **`CONTEXT.md`** : entrées « Table pondérée par les montants », « Montant », « Définition du montant », « Palier de montant », « Montant au décès », « Plus grand montant d'une cellule », « Admission sous pondération » ; « Recette d'exposition » et « Cellule pondérée » précisées. **`docs/exigences.md`, E2.8** : annotation par la session (texte de l'avis (0′), § 7, complété par la correction C14 de l'examen : carrés sommés par contrat si aucun identifiant de tête n'est déclaré).
-- **Ce que l'ADR ne règle pas** : quelques textes encore dus par `actuary` avant le commit qui les emploie, tous les autres étant rendus (avis (0′) et examen) — les libellés des trois motifs de `MOTIFS_MONTANT` (2a), les phrases propres du rapport figé (2c, 2d, 3b), et, pour `STATUTS_BRUT` (3a), les statuts de `probabilite` et les colonnes `loi_supposee` et `calcul` des lignes `poisson_pondere` ; le masquage d'un décès par un motif de ligne autre que ceux du montant (examen, § 4, issue proposée) ; l'algorithme de `paliers_montant()` et son coût, dus par `coder` et mesurés ; la forme de #628 ; le bootstrap pondéré, le binomial et le lissage pondérés, les stocks et les agrégats pondérés, le rachat (hors v1).
+- **Annotations datées**, écrites par `architect` à l'acceptation (23/12/2026) : ADR 0003, 0007, 0011, 0016, 0017, 0020 ; ADR 0009 à l'étape (R). **`CONTEXT.md`** : entrées « Table pondérée par les montants », « Montant », « Définition du montant », « Palier de montant », « Montant au décès », « Plus grand montant d'une cellule », « Admission sous pondération » ; « Recette d'exposition » et « Cellule pondérée » précisées. **`docs/exigences.md`, E2.8** : annotation portée à l'acceptation (texte de l'avis (0′), § 7, complété par la correction C14 de l'examen : carrés sommés par contrat si aucun identifiant de tête n'est déclaré).
+- **Ce que l'ADR ne règle pas** : quelques textes encore dus par `actuary` avant le commit qui les emploie, tous les autres étant rendus (avis (0′) et examen) — les libellés des trois motifs de `MOTIFS_MONTANT` (2a), les phrases propres du rapport figé (2c, 2d, 3b), et, pour `STATUTS_BRUT` (3a), les statuts de `probabilite` et les colonnes `loi_supposee` et `calcul` des lignes `poisson_pondere` ; le masquage d'un décès par un motif de ligne autre que ceux du montant (examen, § 4 ; #630) ; l'algorithme de `paliers_montant()` et son coût, dus par `coder` et mesurés ; la forme de #628 ; le bootstrap pondéré, le binomial et le lissage pondérés, les stocks et les agrégats pondérés, le rachat (hors v1).
 - **Critères d'acceptation mesurables**, en plus de ceux des issues : `"montant" %in% CATALOGUE_RECETTES$facultatifs[[1]]` ; `"ponderation_montants" %in% names(deduire_recette(roles))` ; `"definition_montant" %in% CHAMPS_PLAN` et non dans `CHAMPS_PLAN_REQUIS` ; `nrow(MATRICE_RECETTES) == 48` ; `VERSION_FICHE == 8L` ; `formals(calculer_exposition)` finit par `paliers` ; `identical(ESTIMATEURS_BRUT, c("poisson", "binomial", "kaplan_meier"))` ; `grep` du point 2.3 ; test de complétude vert ; `graphe_modules.R`, `recettes_invariant.R`, `messages_refus.R` et les trois batteries verts sous les deux locales.
 
-## Points à trancher à l'acceptation
+## Points tranchés à l'acceptation (23/12/2026)
 
-- **A. Nature** (point 1) : rôle facultatif de la recette des lignes — recommandé ; ou quatrième recette.
-- **B. Motifs** (point 4) : option (A), 27 références régénérées en structure seule — recommandé ; ou option (B), aucune référence, une seconde règle.
-- **C. Admission** (point 3) : constante centrale fermée et testée en complétude (paramètres logiques compris), avec les deux écarts du point 3.5 — recommandé ; ou refus dans les modules.
-- **D. Refus par recette** (point 1.3) : refus existant `role_non_pris_en_charge`, avec la mise en garde documentaire du point 1.3 — recommandé ; ou deux motifs propres, `ponderation_agregats` et `ponderation_stocks`.
-- **E. B73** (points 13.2 et 13.3) : huitième élément `ponderation` de `x$table` (17 références en structure) et validation pondérée qui garde `replications` et la graine sans effet, avec avertissement — recommandés ; à confirmer au plan de B73.
-- **F. Examen de fond d'`actuary-approfondi`** : **rendu** le 23/12/2026, visa sous les corrections C1 à C15, portées ci-dessus ; il recommande A à E (`docs/recherche/2026-12-23-ponderation-montants-examen-adr-0027.md`, § 3). Rien à trancher.
+- **A. Nature** (point 1) : rôle facultatif de la recette des lignes — **accepté, M1197**. Écarté : quatrième recette.
+- **B. Motifs** (point 4) : option (A), les trois motifs toujours au tableau, 27 références régénérées en structure seule — **accepté, M1198**. Écarté : option (B), aucune référence, une seconde règle.
+- **C. Admission** (point 3) : constante centrale fermée et testée en complétude (paramètres logiques compris), avec les deux écarts du point 3.5 aux ADR 0017 (point 4.1) et 0020 (point 6.5) — **accepté, M1197**. Écarté : refus dans les modules.
+- **D. Refus par recette** (point 1.3) : refus existant `role_non_pris_en_charge`, avec la mise en garde documentaire du point 1.3 — **accepté, M1199**. Écarté : deux motifs propres, `ponderation_agregats` et `ponderation_stocks`.
+- **E. B73** (points 13.2 et 13.3) : huitième élément `ponderation` de `x$table` (17 références en structure, visa du mainteneur) et validation pondérée qui garde `replications` et la graine sans effet, avec avertissement — **principes acceptés, M1200**, à revoir au plan de B73.
+- **F. Examen de fond d'`actuary-approfondi`** : rendu le 23/12/2026, visa sous les corrections C1 à C15, portées ci-dessus (`docs/recherche/2026-12-23-ponderation-montants-examen-adr-0027.md`).
 
-Issues : #623, #626, #627, #622 ; #628 et `claude/bootstrap` pour les points 13 et 14.
+Issues : #623, #626, #627, #622 ; #630 (point 4.4) et #631 (point 2.3) ; #628 et `claude/bootstrap` pour les points 13 et 14.

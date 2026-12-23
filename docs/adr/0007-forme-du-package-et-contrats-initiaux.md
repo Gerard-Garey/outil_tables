@@ -1321,3 +1321,16 @@ Issues : #190, #621. Décisions M1162, M1163. ADR 0016, annotation du même jour
 **Effet sur les résultats** : aucun. La phrase de la documentation qui donne la même raison (`docs/latex/doc_outil_tables.tex:457`) est à corriger avec #628.
 
 Issues : #5, #628. Décision M1189. ADR 0002 (septième annotation, A21), 0017 et 0019 (mentions du même jour).
+
+## Annotation du 23 décembre 2026 — points 4.1, 5.1 et 6.3 : rôle `montant`, champ `definition_montant`, ajouts à l'objet résultat (ADR 0027 ; M1197 à M1199)
+
+Portée par `architect` à l'acceptation de l'ADR 0027.
+
+- **Point 4.1** : `montant` est un rôle facultatif de la recette `lignes_dates_completes` (`CATALOGUE_RECETTES`). Déclaré sous une autre recette, il est refusé par le refus existant `role_non_pris_en_charge` (M1199).
+- **Point 5.1** : le plan gagne le champ de premier niveau conditionnel `definition_montant` (liste `nature`, `date_mesure`, `reassurance`), placé après `inventaires` dans `CHAMPS_PLAN`, hors de `CHAMPS_PLAN_REQUIS` ; requis si et seulement si le rôle `montant` est déclaré (refus `definition_montant_manquante`, `definition_montant_inattendue`, module `construire_table` ; forme et domaine : `definition_montant_invalide`, `date_mesure_inconnue`, `montant_mesure_apres_debut`, module `donnees`).
+- **Point 6.3** (ajouter un champ est compatible) : sous le rôle seulement, `etapes$donnees$resultat$paliers`, cinq colonnes de `etapes$exposition$resultat$exposition` (`exposition_jours_ponderee`, `exposition_centrale_ponderee`, `evenements_ponderes`, `somme_carres_montants`, `montant_maximal`) et la table `etapes$brut$resultat$poisson_pondere`. Aucun champ existant n'est renommé, retiré ni changé de sens ; sans le rôle, l'objet est inchangé, hors le tableau des motifs (ADR 0027, point 4).
+- **Point 2.1** : aucune arête nouvelle ; `exposition` reçoit les paliers en argument.
+
+Effet sur les résultats : aucun par la présente annotation.
+
+Issues : #623, #626, #627. Branche `claude/ponderation-montants` (B72), PR #629.

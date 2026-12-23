@@ -679,3 +679,11 @@ Issues : #541, #544, #523. Décisions M961 à M965.
 **Effet sur les résultats** : aucun par la présente annotation ; par #437, celui de l'ADR 0025, point 15.
 
 Issue : #437. Décisions M653, M1011, M1012. ADR 0025 ; ADR 0007, 0011, 0012 et 0024 (annotations du même jour). Branche `claude/export-table-finale` (B63), PR #567.
+
+## Annotation du 23 décembre 2026 — point 6.5 : sous le rôle `montant`, l'admission d'une méthode de fermeture est une ligne de `ADMISSION_PONDERATION` ; point 3.1 : élément `ponderation` prévu (ADR 0027, points 3.5 et 13.2 ; M1197, M1200)
+
+Portée par `architect` à l'acceptation de l'ADR 0027. **Point 6.5** : la règle « l'exigence propre d'une méthode est un refus du module, non une ligne de matrice » reste vraie hors pondération ; sous le rôle `montant`, l'admission de l'étape `fermeture`, de chaque `methode` et de chaque `variante_methode` est une ligne de la constante `ADMISSION_PONDERATION` (en B72 : étape refusée, `ponderation_etape_non_admise` ; en B73 : admise, `kannisto_k2` refusée comme méthode et comme variante, `kannisto_k2_pondere`). **Point 3.1** : B73 ajoutera à `x$table` un huitième élément `ponderation`, toujours présent, `NULL` sans pondération (précédent : l'élément `marge`, ADR 0024 ; principe accepté, à revoir au plan de B73, M1200) ; l'annotation de forme sera portée au commit qui le code.
+
+Effet sur les résultats : aucun par la présente annotation.
+
+Issues : #623, #626. Branche `claude/ponderation-montants` (B72), PR #629.
