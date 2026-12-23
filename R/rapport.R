@@ -46,7 +46,8 @@
 #    plan canonique, rôles dans l'ordre du catalogue, provenance dans l'ordre
 #    (fichier, empreinte, algorithme) (ADR 0011, points 5.2 à 5.4) ;
 #    champ hypotheses_recette, présent seulement si l'étape `exposition` en
-#    porte (recette autre que `lignes_dates_completes` ; ADR 0016, point 8.1) ;
+#    porte (recette autre que `lignes_dates_completes`, ou celle-ci sous le
+#    rôle montant ; ADR 0016, point 8.1 ; ADR 0027, point 9) ;
 #    champ hypotheses_brut, présent seulement si l'étape `brut` est exécutée,
 #    à sa place dans ORDRE_CHAMPS_FICHE (#64 ; #14, spécification d'actuary,
 #    A.5), avec la convention d'ensemble à risque et le dénominateur des
@@ -90,7 +91,8 @@
 # (ADR 0015, point 3 ; #73), NULL sans table ; premier commit de B13 qui
 # change la définition de la fiche (point 10 (a)).
 # Fiche 6 : champ conditionnel hypotheses_recette (ADR 0016, point 8 ; #169),
-# absent sous `lignes_dates_completes` ; ADR 0011, point 10 (c), lu « ensemble
+# absent sous `lignes_dates_completes`, sauf sous le rôle montant (ADR 0027,
+# point 9, sans incrément) ; ADR 0011, point 10 (c), lu « ensemble
 # des champs possibles » : l'incrément est porté par le commit qui rend le
 # champ atteignable (M333).
 # Fiche 7 : champ validite_usage, restitution des champs déclarés de validité
@@ -2293,8 +2295,8 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   # entourent les trois éléments de la définition.
   ponderation_definition_1 = paste(
     "Construction pondérée par les montants (E2.8). Définition du montant déclarée au plan",
-    "(fiche/plan/definition_montant) : nature « "),
-  ponderation_definition_2 = " », date de mesure « ",
+    "(fiche/plan/definition_montant) : nature "),
+  ponderation_definition_2 = ", date de mesure « ",
   ponderation_definition_3 = " », montant ",
   ponderation_definition_4 = paste(
     " de réassurance. Le moteur ne peut pas vérifier cette définition ; les résultats pondérés ne valent que pour",
@@ -2304,6 +2306,21 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "d'une date d'entrée ou de fin de contrat à la suivante ; son montant est la somme des montants des contrats",
     "de l'observation alors en vigueur. Deux paliers voisins peuvent avoir le même montant : leur nombre n'est",
     "pas un nombre de changements de montant."),
+  # Section etape_exposition (#626), avant les tables, sous la même condition.
+  ponderation_exposition = paste(
+    "Pondération par les montants : cinq colonnes s'ajoutent à etapes/exposition/resultat/exposition.",
+    "exposition_jours_ponderee et exposition_centrale_ponderee (E^w) : somme des montants en vigueur, chacun",
+    "multiplié par sa durée d'exposition dans la cellule. evenements_ponderes (D^w) : somme des montants des",
+    "événements de la cellule, chacun pris juste avant l'événement. somme_carres_montants : somme des carrés de",
+    "ces montants, estimation de la variance de D^w. montant_maximal : plus grand montant en vigueur à un même",
+    "instant dans la cellule, ou d'un de ses événements ; 0 si la cellule n'a ni exposition ni événement. Les",
+    "autres colonnes ne sont pas pondérées : ce sont celles d'une construction sans le rôle « montant » sur les",
+    "mêmes lignes. Les montants sont dans l'unité de la colonne reçue, que l'objet ne porte pas."),
+  ponderation_hypotheses = paste(
+    "Hypothèses de la pondération (définition du montant, date de mesure, montant tenu constant, réunion par",
+    "tête) : fiche/hypotheses_recette. Un montant relevé après le début de l'exposition, à la sortie ou à",
+    "l'extraction, biaise le taux pondéré ; si la date de mesure déclarée est fausse, le moteur ne le détecte",
+    "pas."),
   # Section etape_lissage (#223 ; spécification de forme (0')(b)
   # d'actuary-approfondi, § 5) : mentions de la méthode wh_quadratique ;
   # aucune mention d'unité (amendement d'actuary du 11/11/2026, point 6).
@@ -3841,6 +3858,10 @@ corps_section <- function(x, k, m) {
                    paragraphe(m[["ponderation_paliers"]])),
                lignes_racines(x, racines, m)))
     }
+    if (identical(e, "exposition") &&
+        !is.null(lire_chemin(x, c("fiche", "plan", "definition_montant"))$valeur))
+      return(c(paragraphe(m[["ponderation_exposition"]]), paragraphe(m[["ponderation_hypotheses"]]),
+               lignes_racines(x, racines, m)))
     if (!identical(e, "brut")) return(lignes_racines(x, racines, m))
     # Étape brut : note sur la colonne taux en tête ; légendes immédiatement
     # après le tableau des statuts (spécification d'actuary, § 2.4).

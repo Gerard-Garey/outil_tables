@@ -1741,7 +1741,7 @@ controler_plan_roles <- function(donnees, roles, plan, provenance) {
   # et p$periode, p$delai_declaration entrent dans les résultats
   # (R/exposition.R).
   p <- valeurs_parametres_donnees(plan[["transition"]], plan[["periode"]], plan[["delai_declaration"]],
-                                  plan[["inventaires"]])
+                                  plan[["inventaires"]], plan[["definition_montant"]])
   controler_matrice_recette(recette, roles, plan, conv, p)
   if (recette$ponderation_montants) controler_admission_ponderation(recette, plan, p)
   controler_provenance(provenance)
@@ -2337,7 +2337,8 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
       exposition = calculer_exposition(etapes[["donnees"]][["resultat"]][["observations"]], p = p,
                                        segmentation = plan[["segmentation"]], recette = recette, conv = conv,
                                        par_annee = pe[["par_annee"]],
-                                       entree_entre_inventaires = pe[["entree_entre_inventaires"]]),
+                                       entree_entre_inventaires = pe[["entree_entre_inventaires"]],
+                                       paliers = etapes[["donnees"]][["resultat"]][["paliers"]]),
       brut = calculer_taux_bruts(etapes[["exposition"]][["resultat"]][["exposition"]],
                                  segmentation = plan[["segmentation"]],
                                  par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],

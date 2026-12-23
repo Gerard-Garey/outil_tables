@@ -426,17 +426,17 @@ MATRICE_RECETTES <- data.frame(
 # point 2.2), et controler_admission_ponderation() s'arrête sur une ligne
 # absente.
 ADMISSION_PONDERATION <- data.frame(
-  dimension = c("porteur", "porteur", rep("etape", 13L), "valeur"),
+  dimension = c("porteur", "porteur", rep("etape", 13L), rep("valeur", 4L)),
   etape = c(NA, NA, "donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique",
             "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison",
-            "donnees"),
-  parametre = c(rep(NA_character_, 15L), "exclusions"),
-  valeur = c("tete", "contrat", rep(NA_character_, 14L)),
-  admis = c("oui", "non", "oui", rep("non", 12L), "oui"),
-  motif = c(NA, "ponderation_transition_contrat", NA, rep("ponderation_etape_non_admise", 2L), "lissage_pondere",
+            "donnees", "exposition", "exposition", "exposition"),
+  parametre = c(rep(NA_character_, 15L), "exclusions", "convention", "par_annee", "entree_entre_inventaires"),
+  valeur = c("tete", "contrat", rep(NA_character_, 17L)),
+  admis = c("oui", "non", "oui", "oui", rep("non", 11L), rep("oui", 4L)),
+  motif = c(NA, "ponderation_transition_contrat", NA, NA, "ponderation_etape_non_admise", "lissage_pondere",
             rep("ponderation_etape_non_admise", 2L), "table_unique_ponderee", "ponderation_etape_non_admise",
             "homogeneite_ponderee", rep("ponderation_etape_non_admise", 2L), "importance_exclusions_ponderee",
-            "ponderation_etape_non_admise", NA),
+            "ponderation_etape_non_admise", rep(NA, 4L)),
   stringsAsFactors = FALSE
 )
 
@@ -750,7 +750,9 @@ controler_recettes_concurrentes <- function(roles, catalogue) {
 # sans la colonne recette), ponderation_montants (TRUE si et seulement si un
 # rôle déclaré est de la famille `ponderation` de CATALOGUE_ROLES ; seule règle
 # par laquelle un autre module sait qu'une construction est pondérée ; ADR
-# 0027, point 2)) ; les étapes lisent ses propriétés, non son nom (ADR 0016,
+# 0027, point 2), montants_par_tete (pondération avec le rôle id_tete déclaré :
+# montants d'une même tête sommés, sinon pris contrat par contrat ; ADR 0027,
+# point 6.6)) ; les étapes lisent ses propriétés, non son nom (ADR 0016,
 # point 4.4).
 deduire_recette <- function(roles, catalogue = CATALOGUE_RECETTES, matrice = MATRICE_RECETTES) {
   controler_recettes_concurrentes(roles, catalogue)
@@ -769,13 +771,14 @@ deduire_recette <- function(roles, catalogue = CATALOGUE_RECETTES, matrice = MAT
     stop(sprintf("deduire_recette() : recettes %s complètes sans discriminant concurrent (catalogue mal formé).",
                  paste(catalogue$recette[complete], collapse = ", ")), call. = FALSE)
   k <- complete
+  ponderation <- any(r %in% CATALOGUE_ROLES$role[CATALOGUE_ROLES$famille == "ponderation"])
   m <- matrice[matrice$recette == catalogue$recette[k],
                c("etape", "estimateur", "admis", "role_requis", "motif"), drop = FALSE]
   rownames(m) <- NULL
   list(recette = catalogue$recette[k], convention_native = catalogue$convention_native[k],
        roles_requis = catalogue$requis[[k]], roles_employes = roles_recette(catalogue, k),
        seam = catalogue$seam[k], motifs = c(catalogue$motifs_ligne[[k]], catalogue$motifs_unite[[k]]),
-       matrice = m, ponderation_montants = any(r %in% CATALOGUE_ROLES$role[CATALOGUE_ROLES$famille == "ponderation"]))
+       matrice = m, ponderation_montants = ponderation, montants_par_tete = ponderation && "id_tete" %in% r)
 }
 
 # Assistants de décompte de lignes, partagés par controler_lignes_donnees()
@@ -1411,11 +1414,13 @@ fin_effective <- function(periode, delai_declaration)
 # controler_plan_roles() (orchestration, sur le plan canonique, avec la grille),
 # qui la transmet aux fonctions d'étape après valider_plan() (#82, #186) ; les
 # contrôles de valider_plan() ne la forment pas.
-valeurs_parametres_donnees <- function(transition, periode, delai_declaration, inventaires = NULL) {
+valeurs_parametres_donnees <- function(transition, periode, delai_declaration, inventaires = NULL,
+                                       definition_montant = NULL) {
   v <- list(transition = ligne_transition(transition), debut = as.numeric(periode[["debut"]]),
             fin = as.numeric(periode[["fin"]]), borne = fin_effective(periode, delai_declaration) + 1,
             periode = periode, delai_declaration = delai_declaration)
   if (!is.null(inventaires)) v$inventaires <- inventaires
+  if (!is.null(definition_montant)) v$definition_montant <- definition_montant
   v
 }
 
@@ -3150,6 +3155,18 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
   # Unité d'observation (E2.4, M46) et observations.
   ob <- former_observations(recette, conservees, numeros, roles, segmentation, p, donnees, motifs = motifs,
                             exclusions = exclusions)
+  # Palier de montant non fini (E2.8 ; avis d'actuary, #626) : chaque montant
+  # conservé est fini, la somme de montants simultanés peut ne pas l'être.
+  # paliers_montant() reste un calcul sans refus ; les totaux sont contrôlés par
+  # l'étape exposition (controler_plage_ponderation(), même motif).
+  if (recette$ponderation_montants && any(!is.finite(ob$paliers$montant))) {
+    hors <- unique(ob$paliers$observation[!is.finite(ob$paliers$montant)])
+    refuser("donnees", "ponderation_hors_plage",
+            formuler(paste("Somme des montants de contrats simultanés hors de la plage de calcul du moteur, pour %d",
+                           "observation(s) ; vérifier la colonne du rôle « montant » et son unité ; la construction est",
+                           "refusée."), length(hors)),
+            list(grandeur = "montant", lignes = numeros[ob$observation_des_lignes %in% hors]))
+  }
   unite <- ob$unite; observations <- ob$observations; releves <- ob$releves
   if (!is.null(ev$lignes_propagation))
     releves <- c(releves, list(unites_exclues_par_propagation = as.integer(ev$unites_propagation),
@@ -3521,11 +3538,16 @@ ligne_sexe_unites <- function(groupe, sexe) {
 # d'une observation se recouvrent ou se touchent (fusionner_intervalles()) :
 # ses paliers recouvrent exactement son intervalle, sinon erreur de
 # programmation. Le dernier palier d'une observation close par un décès porte
-# le montant au décès (point 6.5). Coût : une opération par couple (ligne,
-# palier recouvert), soit au plus le carré du nombre de lignes d'une même
-# observation. Rend data.frame(observation (integer), debut, fin (Date ; fin NA
-# si ouvert), montant (double)), trié par (observation, debut).
-paliers_montant <- function(observation, debut, fin, montant) {
+# le montant au décès (point 6.5). Coût : une addition par couple (ligne,
+# palier recouvert), soit au plus deux fois le carré du nombre de lignes d'une
+# même observation ; couples formés par blocs de lignes d'environ `bloc`
+# couples, ce qui borne la mémoire (point 11.5) : la somme partielle de chaque
+# palier est reprise en tête du bloc suivant, les additions se font donc dans
+# le même ordre quel que soit le découpage (sommes identiques au bit). Rend
+# data.frame(observation (integer), debut, fin (Date ; fin NA si ouvert),
+# montant (double)), trié par (observation, debut).
+COUPLES_BLOC_PALIERS <- 4e6
+paliers_montant <- function(observation, debut, fin, montant, bloc = COUPLES_BLOC_PALIERS) {
   montant <- as.double(montant)
   n <- length(montant)
   # Bornes distinctes, par observation puis par date ; rang de borne de chaque
@@ -3542,21 +3564,22 @@ paliers_montant <- function(observation, debut, fin, montant) {
   derniere <- !duplicated(obs, fromLast = TRUE)
   seule <- derniere & !duplicated(obs)
   debute <- which(!derniere | seule)
-  # Couples (ligne, palier recouvert), dans l'ordre des lignes.
+  numero <- cumsum(!derniere | seule)
+  # Couples (ligne, palier recouvert), dans l'ordre des lignes, par blocs : une
+  # ligne recouvre des bornes consécutives de son observation, sans la
+  # dernière, donc des débuts de palier.
   recouverts <- a - de
   recouverts[seule[de]] <- 1L
-  ligne <- rep.int(seq_len(n), recouverts)
-  palier <- match(sequence(recouverts, from = de), debute)
-  par_palier <- tabulate(palier, nbins = length(debute))
-  if (anyNA(palier) || any(par_palier == 0L))
-    stop("paliers_montant() : lignes qui ne recouvrent pas leur observation (erreur de programmation).", call. = FALSE)
-  somme <- numeric(length(debute))
-  seul <- par_palier[palier] == 1L
-  somme[palier[seul]] <- montant[ligne[seul]]
-  if (!all(seul)) {
-    s <- rowsum(montant[ligne[!seul]], palier[!seul], reorder = TRUE)
-    somme[par_palier > 1L] <- s[, 1L]
+  avant <- cumsum(as.double(recouverts)) - recouverts
+  somme <- numeric(length(debute)); couvert <- logical(length(debute))
+  for (i in split(seq_len(n), avant %/% bloc)) {
+    palier <- numero[sequence(recouverts[i], from = de[i])]
+    vus <- sort(unique(palier))
+    s <- rowsum(c(somme[vus], rep.int(montant[i], recouverts[i])), c(vus, palier), reorder = TRUE)
+    somme[vus] <- s[, 1L]; couvert[vus] <- TRUE
   }
+  if (!all(couvert))
+    stop("paliers_montant() : lignes qui ne recouvrent pas leur observation (erreur de programmation).", call. = FALSE)
   as_date <- function(j) { j[!is.finite(j)] <- NA; structure(as.double(j), class = "Date") }
   data.frame(observation = as.integer(obs[debute]), debut = as_date(jour[debute]),
              fin = as_date(jour[ifelse(seule[debute], debute, debute + 1L)]), montant = unname(somme))
