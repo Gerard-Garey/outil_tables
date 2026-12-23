@@ -496,3 +496,5 @@ Issues : #223 (I-L1), #224 (I-L3), #225 (I-L2), #144, #215, #217 ; #205 (règle 
 *Mention datée du 19/12/2026* (B66, `claude/positionnement-suites`, PR #596, étape (7), par `architect`, sans Fable) : point 9.5, point 2 (règle des demi-pas de `lisser_poisson()`, #591). Décisions : M1087, M1088, M1093, M1096, M1099.
 
 *Mention datée du 20/12/2026* (B67, `claude/arret-solveurs`, PR #606, étape (7), par `architect-approfondi`, sans Fable) : point 9.5, point 2 (arrêt de `lisser_poisson()` sous la règle V2, #603 ; origine de `DEMI_PAS_MAX_LISSAGE`, #604 ; confirmation de #600 non appliquée au lissage). Décisions : M1109, M1110, M1114, M1116, M1121.
+
+*Mention datée du 23/12/2026* (B72, `claude/ponderation-montants`, point d'étape après B71, par `architect-approfondi`, sans Fable) : la méthode 4 du positionnement est reportée **en v2** (M1189). Le point 2.3 décrit donc une méthode à venir de la v2, et l'option écartée 10.5 (b) ne tient plus en v1 que par son premier motif, l'ADR 0007, point 2.1, qui suffit. Décisions du présent ADR inchangées. Décision : M1189.

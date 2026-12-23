@@ -1309,3 +1309,15 @@ Issues : #190, #621. Décisions M1162, M1163. ADR 0016, annotation du même jour
 3. **(d), hypothèse levée** : les cinq défauts des stocks valent aussi sous les deux identifiants (tests de `4078949`, *rapporté*). **(e)** : graines employées déclarées dans `tests/controles/graines_admises.csv`, quatre lignes, toutes dans la plage réservée (*vérifié*).
 
 **Effet sur les résultats** : aucun par la présente mention.
+
+## Annotation du 23 décembre 2026 — point 2.1 et point 6 des points nouveaux : l'arête `positionnement` → `lissage` reste autorisée, sans emploi en v1 (décision M1189)
+
+*Rédigée par `architect-approfondi` (sans Fable) à la consignation du point d'étape après B71, premier commit de `claude/ponderation-montants` (B72), sur `499d5a3`, sans commit. Le texte ci-dessus n'est pas réécrit.*
+
+(a) **Constat.** Le point 2.1 justifie l'arête par la méthode 4 d'E2.12 (lissage de la table du moment avec dérive de la référence). Le mainteneur a reporté cette méthode **en v2** le 23/12/2026 (M1189). Aucune fonction du module `positionnement` n'appelle `lissage` à `499d5a3` (*vérifié*, `Rscript tests/controles/graphe_modules.R` : graphe conforme, aucun appel de cette arête).
+
+(b) **Décision inchangée.** L'ordre des modules et le graphe **autorisé** restent tels quels : une arête autorisée et inemployée ne coûte rien, la retirer obligerait à la rouvrir en v2, et le sens unique (`lissage` n'appelle jamais `positionnement`) ne dépend pas de la méthode 4. Option écartée : retirer l'arête jusqu'à la v2.
+
+**Effet sur les résultats** : aucun. La phrase de la documentation qui donne la même raison (`docs/latex/doc_outil_tables.tex:457`) est à corriger avec #628.
+
+Issues : #5, #628. Décision M1189. ADR 0002 (septième annotation, A21), 0017 et 0019 (mentions du même jour).
