@@ -647,7 +647,9 @@ fois et partagées par plusieurs modules (issue~\#113)~: deux autres
 contrôles de forme appuyés sur \code{forme\_exacte()}, celui d'une graine,
 \code{forme\_graine()}, et celui d'une date unique, \code{date\_unique()},
 et la conversion des chaînes en UTF-8 selon la locale,
-\code{vers\_utf8\_locale()}. Il porte aussi la règle d'acceptation des pas
+\code{vers\_utf8\_locale()}~; s'y ajoute, depuis l'issue~\#417, la règle des
+chaînes que l'écrivain de la fiche admet, \code{etat\_chaines()}, lue par le
+module \code{rapport} et par le constructeur d'une table de référence. Il porte aussi la règle d'acceptation des pas
 des algorithmes itératifs à demi-pas, \code{hausse\_relative()} et
 \code{seuil\_decrement()}, et le prédicat \code{decrement\_sous\_seuil()}
 (issue~\#603), comparaisons numériques sans contenu métier dont
@@ -1317,8 +1319,8 @@ appelée par le socle du positionnement et par \code{lisser\_poisson()}
 session~: \code{enc2utf8()} sur toutes sous une locale UTF-8 ou latin-1
 (\code{l10n\_info()}), sur les seules chaînes marquées latin-1 sinon, les
 autres gardant leurs octets~; même longueur, \code{NA} conservés~; ne refuse
-pas~; règle unique de l'empreinte des données (\code{octets\_chaines()},
-après ses deux premiers refus) et de l'ordre des segments (ADR 0007,
+pas~; règle unique de l'empreinte des données (\code{octets\_chaines()}, par
+\code{etat\_chaines()}, après ses deux premiers tests) et de l'ordre des segments (ADR 0007,
 point~9.3, annotation du 05/11/2026, (g)~; issues~\#106 et~\#113) \\
 \catalogue{fonctions-outils}{etat\_chaines()} & interne & \code{x}
 (\code{character}) & état des chaînes au regard de la règle de l'écrivain de
@@ -1998,7 +2000,10 @@ de l'utilisateur reste refusée (\code{chaine\_codage\_indetermine},
 section~\ref{sec:empreinte})~; pour les données, les rôles et la
 provenance, le refus a lieu avant la première étape
 (section~\ref{sec:execution}~; issue~\#106 pour les rôles et la
-provenance).
+provenance)~; pour le nom, la source et les paramètres d'une table de
+référence, il a lieu dès \code{table\_reference()}
+(section~\ref{sec:table-reference}, «~Encodage des chaînes d'une table de
+référence~»~; issue~\#417).
 
 \medskip
 \noindent
@@ -2058,7 +2063,12 @@ vérifie aussi, sous chacune des deux locales, que le champ
 de \code{TYPES\_ADMIS}, de \code{LIBELLES\_MOTIFS} et de la colonne
 \code{type\_admis} de \code{catalogue\_roles()} sont marqués UTF-8, avec
 un témoin (chacun des trois objets doit contenir au moins une chaîne non
-ASCII~; issue~\#151), puis
+ASCII~; issue~\#151), que chaque table embarquée, lue sous la locale,
+passe l'écriture d'essai du contrôle des tables reçues (TF 00-02 restant
+refusée sous \code{table\_lx\_non\_decroissants}), et que les chaînes d'une
+table de référence sont admises ou refusées comme l'écrivain de la fiche les
+jugerait (section~\ref{sec:table-reference}, «~Encodage des chaînes d'une
+table de référence~»~; issue~\#417), puis
 compare octet à octet les textes
 obtenus sous les deux locales (tableau~\ref{tab:scripts-controle})~; le
 moindre écart le fait sortir avec un code non nul. Il est une étape bloquante
@@ -2079,9 +2089,10 @@ non ASCII.
 suivent une branche propre~: la session y est traitée comme une session
 UTF-8, toutes les chaînes passant par \code{enc2utf8()}~; depuis
 l'issue~\#113, la condition de cette conversion est écrite une seule fois,
-dans \code{vers\_utf8\_locale()}, tandis que la condition de locale connue
-du refus \code{chaine\_codage\_indetermine} d'\code{octets\_chaines()}
-reste propre à ce refus. Aucune batterie ne
+dans \code{vers\_utf8\_locale()}, et, depuis l'issue~\#417, la condition de
+locale connue du refus \code{chaine\_codage\_indetermine} l'est dans
+\code{etat\_chaines()}, que lisent \code{octets\_chaines()} et
+\code{table\_reference()}. Aucune batterie ne
 s'exécute sous une telle locale, et \code{locale\_c.R} ne compare que C et
 UTF-8~: sans contrôle dédié, une régression de cette branche, qui
 toucherait l'empreinte des données, l'ordre des segments, la fiche ou le
@@ -2097,10 +2108,12 @@ de segments non ASCII (valeurs natives non marquées, marquées latin-1,
 marquées UTF-8, et mêlées~: «~ÿ~» natif et «~€~» UTF-8), construits à
 partir de leurs octets avec un marquage explicite~; il écrit la fiche, le
 plan et le rapport figé de chaque construction et, pour chaque jeu, l'ordre
-des segments~; il appelle enfin \code{decalages\_embarques()}, vérifie que
+des segments~; il appelle ensuite \code{decalages\_embarques()}, vérifie que
 les noms sont marqués UTF-8 et portent les octets attendus, et écrit les
 bandes et les empreintes (issue~\#273~: avant le commit \code{cbed325},
-l'appel s'arrêtait sous la locale latin-1, section~\ref{sec:table-reference}).
+l'appel s'arrêtait sous la locale latin-1, section~\ref{sec:table-reference})~;
+il vérifie enfin, dans chaque session, les chaînes d'une table de référence,
+par la même fonction que \code{locale\_c.R} (issue~\#417).
 Les textes (trois par plan de référence, quatre par jeu, un pour les
 décalages~; leur nombre est écrit par la sortie du contrôle) sont comparés octet à octet entre les deux sessions, sans écart admis~; dans
 chaque session, l'ordre des segments est en outre comparé à un ordre de
@@ -2118,9 +2131,10 @@ d'\code{octets\_chaines()} fait échouer, dans la session latin-1, R1 à R6
 et les quatre jeux de segments~; la retirer de celle de l'ordre des segments
 ne fait échouer que le jeu mêlé, seul à la détecter~; la session UTF-8 passe
 dans les deux cas, et le contrôle sort avec le code~1. Depuis
-l'issue~\#113, la première mutation porte sur une condition inchangée (la
-condition de locale connue du refus \code{chaine\_codage\_indetermine},
-propre à \code{octets\_chaines()})~; la seconde porterait désormais sur
+l'issue~\#417, la première mutation porterait sur \code{etat\_chaines()}, où
+la condition de locale connue du refus \code{chaine\_codage\_indetermine}
+est écrite, et toucherait donc aussi \code{table\_reference()}~; depuis
+l'issue~\#113, la seconde porterait désormais sur
 \code{vers\_utf8\_locale()}, que partagent la conversion de l'empreinte et
 l'ordre des segments, et toucherait donc les deux. Le constat, daté, n'a pas
 été refait sur le code actuel.
@@ -5913,7 +5927,10 @@ erreur~; durée écoulée~; \code{R CMD INSTALL} de l'arbre de travail dans une
 bibliothèque temporaire et exécution du contrôle en sous-processus, chacun
 sous un vecteur d'environnement complet que fournit le contrôle~; message
 d'écart de la comparaison octet à octet (premier octet différent et sa
-ligne). Deux copies d'une même logique devaient rester synchronisées sans
+ligne)~; et, depuis l'issue~\#417, contrôle des chaînes d'une table de
+référence, exécuté dans le sous-processus (douze chaînes en six
+emplacements, section~\ref{sec:table-reference}, «~Encodage des chaînes
+d'une table de référence~»). Deux copies d'une même logique devaient rester synchronisées sans
 que rien ne le signale~; une correction de la restauration de
 l'environnement ou de la lecture du statut de sortie vaut désormais pour
 les deux contrôles. L'utilitaire ne lance rien et ne fait que définir des
@@ -6141,12 +6158,14 @@ colonne de rôle, version de fiche autre), chacun sous son motif attendu,
 mêmes exigences (issue~\#572)~; marque UTF-8 de \code{details\$type\_attendu}
 de ces deux refus et des chaînes non ASCII de \code{TYPES\_ADMIS}, de
 \code{LIBELLES\_MOTIFS} et de \code{catalogue\_roles()\$type\_admis},
-avec témoin (issue~\#151)~; puis ces textes (trois par plan et par construction synthétique, le bilan, les messages
+avec témoin (issue~\#151)~; tables embarquées lues et soumises à l'écriture
+d'essai, chaînes d'une table de référence admises puis écrites et relues, ou
+refusées dès le constructeur (issue~\#417)~; puis ces textes (trois par plan et par construction synthétique, le bilan, les messages
 de R1, les refus d'intégrité de R15 et les messages par module, soit $3 \times (27 + 3) + 4 = 94$, nombre exigé par le script et écrit par sa sortie), comparés
 octet à octet entre C et UTF-8, sans écart admis (section~\ref{sec:harnais})~; étape bloquante «~Locale C
 (installation et exécution)~» du job «~Locales et écritures (R 4.3.3)~», hors liste des
 batteries & ADR 0007, point 11 et annotation du 05/11/2026, (f)~; M54~;
-issues~\#66, \#127, \#142, \#151, \#156, \#295, \#296, \#298, \#307, \#461 et~\#572 \\
+issues~\#66, \#127, \#142, \#151, \#156, \#295, \#296, \#298, \#307, \#417, \#461 et~\#572 \\
 \code{litteraux\_mixtes.R} & aucun littéral non ASCII écrit mêlé à un
 littéral échappé (section~\ref{sec:refus}, «~Littéraux écrits et
 littéraux échappés~»)~: fichiers de \code{R/} lus en octets UTF-8 quelle
@@ -6509,19 +6528,21 @@ installation, vérifiée d'abord~; pour R1 à R31 et quatre jeux de segments non
 ASCII (natifs, latin-1, UTF-8, mêlés), fiche, plan et rapport figé écrits,
 ordre des segments écrit et comparé à un ordre par octets UTF-8~; noms
 de \code{decalages\_embarques()} vérifiés marqués UTF-8 aux octets
-attendus, bandes et empreintes écrites (issue~\#273)~; puis
+attendus, bandes et empreintes écrites (issue~\#273)~; chaînes d'une table
+de référence admises puis écrites et relues, ou refusées dès le constructeur
+(issue~\#417)~; puis
 textes (trois par plan, quatre par jeu, un pour les décalages) comparés octet à octet entre latin-1 et UTF-8, sans écart admis
 (section~\ref{sec:harnais})~; étape «~Locale latin-1 (installation et
 exécution)~» du job «~Locales et écritures (R 4.3.3)~», hors liste des batteries &
-ADR 0007, point 9.3~; issues~\#106 et~\#115 \\
+ADR 0007, point 9.3~; issues~\#106, \#115 et~\#417 \\
 \code{orchestration\_}\newline\code{locale.R} & aucune règle~:
 utilitaire commun, chargé par \code{locale\_c.R} et
 \code{locale\_latin1.R} (environnement posé le temps d'un appel,
 installation et exécution sous un environnement donné, durée, premier
-octet différent) et par les deux contrôles à juge Python (recherche de
+octet différent, chaînes d'une table de référence) et par les deux contrôles à juge Python (recherche de
 l'interpréteur, appel, message d'absence), qui ne fait que définir des
-fonctions~; testé dans \code{test\_controles\_portables.R} & issues~\#117
-et~\#123 \\
+fonctions~; testé dans \code{test\_controles\_portables.R} & issues~\#117,
+\#123 et~\#417 \\
 \code{ecriture\_doubles.R} & écriture des doubles de l'empreinte en octets
 IEEE~754 identique, ligne à ligne, à celle d'un juge indépendant (Python,
 \code{struct.pack}) sur $10^6$ doubles tirés sous graine et des cas limites~;
@@ -7722,16 +7743,21 @@ dans cet ordre, au premier défaut (tableau~\ref{tab:refus-tables-reference})~:
     constructeur, sont refusés de même à la reconstruction~(b),
     \code{details\$motif\_constructeur} \code{table\_parametres\_manquants}
     (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table
-    synthétique~»). Un refus de l'écrivain à l'écriture d'essai~(d) donne
+    synthétique~»). Depuis l'issue~\#417, il en va de même d'un nom, d'une
+    source ou d'une chaîne des paramètres que l'écrivain refuserait
+    (\code{details\$motif\_constructeur} le motif de l'argument), que la
+    chaîne ait été posée après le constructeur ou que la table, construite
+    dans une session UTF-8 avec une chaîne non ASCII sans encodage déclaré,
+    arrive sous la locale~C avec cette chaîne toujours non déclarée (même section, «~Encodage des chaînes
+    d'une table de référence~»). Un refus de l'écrivain à l'écriture d'essai~(d) donne
     la raison «~métadonnée sans écriture exacte dans la fiche (refus
     [motif], [chemin])~», \code{details\$lu} le motif de l'écrivain,
     \code{details\$chemin} le chemin que porte son refus
     (\code{details\$chemin}, sinon \code{details\$role}, sinon
-    \code{NA})~; pour les paramètres d'une table que le constructeur admet,
-    il n'est connu que dans les deux exceptions de la même section
-    (\code{chaine\_codage\_indetermine} sous la locale C,
-    \code{chaine\_non\_utf8}~; chemin \code{[clé]/parametres/[nom]}), et
-    les tests l'éprouvent en outre en remplaçant, le temps de l'appel,
+    \code{NA})~; pour une table que le constructeur admet dans la même
+    session, aucun cas n'en est connu depuis l'issue~\#417 (\emph{constat}
+    des tests, même section), et
+    les tests éprouvent cette branche en remplaçant, le temps de l'appel,
     \code{texte\_objet()} par une version qui lève un refus. Avant
     l'issue~\#397, une fonction, un facteur, des \code{dimnames}, une classe
     ou un autre attribut d'un paramètre y étaient refusés sous
@@ -12468,11 +12494,14 @@ forme\_origine)}, exportée pour l'import de tables par l'application~:
     noms compris, ni \code{NA} ni vide (\code{chaine\_unique()},
     section~\ref{sec:fonctions-outils}~; une chaîne nommée est refusée sous le
     motif du champ~; issue~\#48)~---, le nom et la source étant en outre
-    d'un encodage autre que \code{bytes} (ci-dessous), et \code{parametres}~: une liste non vide, dont aucun
+    d'un encodage autre que \code{bytes} (ci-dessous) et tels que l'écrivain
+    de la fiche les admet (ci-dessous, «~Encodage des chaînes d'une table de
+    référence~»~; issue~\#417), et \code{parametres}~: une liste non vide, dont aucun
     nom ni aucune valeur caractère, à toute profondeur, n'est d'encodage
     \code{bytes} (ci-dessous), et de forme plate, liste nommée de vecteurs
     atomiques nus (ci-dessous, «~Forme des paramètres d'une table
-    synthétique~»~; issue~\#397), est \textbf{requise}
+    synthétique~»~; issue~\#397), aux chaînes admises par la même règle de
+    l'écrivain (issue~\#417), est \textbf{requise}
     pour une table synthétique, qui n'a d'autre provenance que sa loi, et
     \textbf{interdite} pour une table embarquée ou importée, qu'elle ferait
     passer pour dérivée d'une loi.
@@ -12487,14 +12516,15 @@ forme}~: \code{table\_reference()} en exige une liste non vide, sans
 encodage \code{bytes} dans ses noms ni dans ses valeurs caractère
 (ci-dessous, «~Encodage \code{bytes} des métadonnées et de la table~»~;
 issue~\#256), de forme plate (ci-dessous, «~Forme des paramètres d'une
-table synthétique~»~; issue~\#397), mais n'en contrôle ni les valeurs
+table synthétique~»~; issue~\#397) et aux chaînes que l'écrivain de la
+fiche admet (issue~\#417), mais n'en contrôle ni les valeurs
 ni la cohérence avec les $q_x$ (une liste \code{loi = "gompertz\_makeham"} avec $c = 1$ est admise,
 alors que \code{table\_gompertz\_makeham()} refuse $c = 1$), et le contrôle de
 reconstruction de \code{construire\_table()}, comme celui du simulateur
 (section~\ref{sec:loi-vraie}, «~Table reçue~»~; issue~\#253), admet un attribut modifié après le
 constructeur, pourvu que celui-ci l'admette (un nom ou une valeur caractère
-d'encodage \code{bytes}, ou une forme hors de la grammaire plate, y est
-refusé à la reconstruction). Il en va de même d'une table rendue par une loi du package
+d'encodage \code{bytes} ou que l'écrivain de la fiche refuserait, ou une
+forme hors de la grammaire plate, y est refusé à la reconstruction). Il en va de même d'une table rendue par une loi du package
 (\code{table\_gompertz\_makeham()}, \code{table\_logistique()},
 \code{table\_constante()}), que le moteur ne distingue pas d'une table
 déclarée par l'appelant. La table entre en valeurs~: l'empreinte de table
@@ -12794,7 +12824,8 @@ source passent \code{chaine\_unique()}, qui admet une chaîne
 \code{bytes} (type \code{character}, aucun attribut), et
 s'écriraient dans la fiche, où l'écrivain les refuserait
 (\code{chaine\_codage\_bytes}, module \code{rapport},
-section~\ref{sec:serialisation}) après tous les calculs~; le
+section~\ref{sec:serialisation}) à l'écriture d'essai du contrôle des
+tables reçues, avant toute étape~; le
 constructeur les refuse donc dès l'entrée, sous le motif de l'argument,
 sans lire leurs octets ni les citer (\code{details} vide)~:
 \code{table\_nom\_manquant} pour le nom («~Le nom de la table de
@@ -13001,7 +13032,8 @@ Restent admis~: \code{NA} de tout type, \code{NaN}, \code{Inf},
 \code{-Inf}, \code{-0} (relu \code{0}, ce qu'\code{identical()} ne
 distingue pas), les vecteurs non nommés de longueur~0, et des noms libres à
 l'intérieur d'un vecteur (hors encodage \code{bytes}, refusé par le
-contrôle de l'issue~\#256). Seul le premier défaut est cité, au
+contrôle de l'issue~\#256, et hors chaîne que l'écrivain de la fiche
+refuserait, issue~\#417, ci-dessous). Seul le premier défaut est cité, au
 message~: «~Table synthétique «~[nom]~»~: [constat]. Les paramètres d'une
 table synthétique sont une liste nommée (noms non vides, uniques) de
 vecteurs atomiques nus~: logical, integer, double ou character, sans
@@ -13062,15 +13094,11 @@ L'inclusion «~admis par \code{table\_reference()}, donc écrit et relu à
 l'identique à l'écriture d'essai~(d) du contrôle des tables reçues~»
 (section~\ref{sec:tables-reference-recues}) est un \emph{constat} des
 tests de propriété sur les formes admises qu'ils énumèrent
-(\code{tests/unitaires/test\_tables\_reference.R}), non une preuve. Deux exceptions
-sont connues, toutes deux refusées à l'écriture d'essai~(d) avec le motif
-de l'écrivain~: une chaîne non ASCII d'encodage indéterminé, refusée sous
-\code{chaine\_codage\_indetermine} sous la locale C seulement, admise
-sous une locale UTF-8 (issue~\#417, ouverte~; le même écart vaut pour le
-nom et la source), et une chaîne marquée UTF-8 dont les octets ne sont
-pas de l'UTF-8 valide, refusée sous \code{chaine\_non\_utf8} quelle que
-soit la locale (\emph{constat} de mesure, R~4.3.3, locales C et
-C.UTF-8).
+(\code{tests/unitaires/test\_tables\_reference.R}), non une preuve. Elle
+s'entend dans une même session. Les deux exceptions connues avant
+l'issue~\#417, une chaîne non ASCII d'encodage indéterminé et une chaîne qui
+n'est pas de l'UTF-8 valide, sont désormais refusées par le constructeur
+(ci-dessous, «~Encodage des chaînes d'une table de référence~»).
 
 \emph{Conséquences.} Le contrat de \code{table\_reference()}, fonction
 exportée, se resserre. Avant l'issue~\#397, une liste imbriquée, un
@@ -13107,6 +13135,103 @@ classe, d'un attribut \code{dim} ou d'un autre attribut, rangé tel quel
 dans les paramètres, y est refusé par
 \code{table\_reference()}, sous le module \code{donnees} et le motif
 \code{table\_parametres\_manquants} (\emph{constat} de mesure, R~4.3.3).
+
+\medskip
+\noindent
+{\sloppy\hbadness=10000 \textbf{Encodage des chaînes d'une table de
+référence} (issue~\#417~; ADR~0015, annotation du 22/12/2026). Le nom, la
+source et les paramètres s'écrivent dans la fiche. \code{table\_reference()}
+leur applique donc, dès la construction de la table, la règle de l'écrivain
+de la fiche, écrite une seule fois dans \code{etat\_chaines()} (module
+\code{outils}) et que lit aussi \code{octets\_chaines()}
+(section~\ref{sec:empreinte}). Outre l'encodage \code{bytes} (ci-dessus),
+deux écarts sont refusés~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{encodage indéterminé}
+    (\code{chaine\_codage\_indetermine})~: une chaîne non ASCII sans encodage
+    déclaré, dans une session dont la locale n'est ni UTF-8 ni latin-1 (la
+    locale~C)~;
+  \item \textbf{UTF-8 invalide} (\code{chaine\_non\_utf8}), en toute
+    locale~: une chaîne qui, une fois lue selon son encodage et convertie,
+    n'est pas de l'UTF-8 valide. Une chaîne marquée latin-1 est donc admise~;
+    l'objet la garde telle que reçue, la conversion ne servant qu'au contrôle.
+\end{itemize}
+Le refus porte le motif de l'argument (\code{table\_nom\_manquant},
+\code{table\_source\_manquante} ou \code{table\_parametres\_manquants}) et,
+dans \code{details\$motif\_ecriture}, celui de l'écrivain~; pour les
+paramètres, \code{details} donne aussi \code{chemin}
+(«~parametres/[i]~») et \code{position} ($i$) du premier paramètre en écart.
+La chaîne en cause n'est jamais citée. Messages pour le nom~: «~Le nom de la
+table de référence est une chaîne non ASCII sans encodage déclaré, dans une
+session dont la locale n'est ni UTF-8 ni latin-1~: son encodage est
+indéterminé, et le moteur ne le devine pas. Déclarer l'encodage de la chaîne
+(fonction Encoding() de R) ou passer un nom ASCII.~» et «~Le nom de la table
+de référence n'est pas de l'UTF-8 valide, une fois lu selon son encodage~: il
+n'est pas retenu. Vérifier l'encodage déclaré de la chaîne, ou celui du
+fichier dont elle vient.~»~; ceux de la source («~Table «~[nom]~»~: la
+source\ldots~») et des paramètres («~Table synthétique «~[nom]~»~: le
+paramètre «~parametres/[i]~» porte un nom ou une valeur\ldots~») disent de
+même. Dans les paramètres, la règle porte sur le nom de chaque paramètre,
+les noms de ses éléments et ses valeurs caractère.
+
+\emph{Place des contrôles.} Le nom est jugé après son refus \code{bytes} et
+avant toute citation, donc avant le statut~; la source, après son refus
+\code{bytes}~; les paramètres, après G1 à~G3, quand leur forme est connue, et
+avant la forme d'origine. Un refus de forme (G2 ou~G3) peut donc citer un nom
+de paramètre mal encodé, que la règle unique des citations
+(section~\ref{sec:refus}) écrit alors échappé~: deux paramètres nommés
+«~déc~» en octets latin-1 non déclarés sont refusés pour leur nom en
+double, cité «~d<e9>c~» (\emph{constat} de mesure, R~4.3.3).
+
+\emph{Effet selon la locale de la session.} L'admission d'une chaîne non
+ASCII sans encodage déclaré dépend de la locale~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item sous la locale~C, elle est toujours refusée~;
+  \item en session UTF-8, un texte UTF-8 non déclaré est admis, et un texte
+    latin-1 non déclaré (fichier latin-1 lu sans en indiquer l'encodage)
+    est refusé~: c'est l'effet voulu, puisque ses octets ne sont pas de
+    l'UTF-8 et que le moteur ne devine pas leur encodage~;
+  \item \textbf{limite}~: en session latin-1, un texte UTF-8 non déclaré est
+    admis et \textbf{mal lu}. R tient ses octets pour du latin-1~:
+    le «~é~» de «~déc~» s'écrit dans la fiche en deux caractères, «~Ã~» et
+    le signe de copyright (octets \code{c3 83 c2 a9} au lieu de
+    \code{c3 a9}~; \emph{constat} de mesure,
+    R~4.3.3, \code{fr\_FR.ISO-8859-1}). La règle ne peut pas le voir, ces
+    octets formant un texte latin-1 licite~; il revient à l'appelant de
+    déclarer l'encodage.
+\end{itemize}
+Une table construite en session UTF-8 avec une telle chaîne, puis employée
+sous la locale~C, est refusée à la reconstruction
+(section~\ref{sec:tables-reference-recues}, «~Contrôle des tables reçues~»,
+point~1~(b)), sous \code{tables\_reference\_mal\_formees}, si la chaîne y
+arrive toujours sans encodage déclaré~: locale changée en cours de session, ou
+table enregistrée par \code{saveRDS()} au format~2. Au format~3, celui par
+défaut, R marque la chaîne UTF-8 à la relecture, et la table est admise
+(\emph{constat} de mesure, R~4.3.3, sur un nom).
+
+\emph{Mesure} (R~4.3.3~; douze chaînes, licites ou non, en six
+emplacements~: nom, source, valeur d'un paramètre, valeur parmi d'autres,
+nom d'un paramètre, nom d'un élément~; soit 72 essais par locale). Avant
+l'issue (code \code{3353a6a}), \code{table\_reference()} admettait les 72~;
+l'écriture d'essai en refusait ensuite 24 sous la locale~C, 18 sous C.UTF-8
+et 12 sous \code{fr\_FR.ISO-8859-1}. Depuis, ces mêmes nombres sont refusés
+dès le constructeur, et aucune table admise n'est refusée ensuite~: 48, 54
+et 60 tables s'écrivent et se relisent à l'identique. C'est un
+\emph{constat} de test sur ces chaînes, non une preuve~; il est refait dans
+la CI par \code{tests/controles/locale\_c.R} et
+\code{tests/controles/locale\_latin1.R} (section~\ref{sec:harnais}), et les
+textes, les \code{details} et l'ordre des refus sont vérifiés par
+\code{tests/unitaires/test\_tables\_reference.R}.
+
+\emph{Conséquences.} L'écrivain garde ses propres refus, textes et
+\code{details}. \code{VERSION\_FICHE} ne change pas~: l'ensemble admis se
+resserre, l'écriture est la même. Toute table que le constructeur refuse
+désormais pour cette raison était refusée auparavant, dans la même session, à
+l'écriture d'essai~: aucune construction ni aucun rejeu qui aboutissait n'est
+donc perdu (\emph{raisonnement} sur la règle commune, non mesuré sur un
+rejeu). Le simulateur hérite de ces refus par
+\code{etat\_table\_reference()} (section~\ref{sec:loi-vraie}, «~Table
+reçue~»).\par}
 
 \medskip
 \noindent
@@ -15086,7 +15211,7 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{refuser\_table\_avec\_axe()} & interne & table, module, textes par axe (évalués seulement pour une table à axe), détails, motifs par axe (par défaut, la constante précédente) & rien (invisible) pour une table sans axe temporel~; sinon refus, sous le module reçu, au motif et au texte de l'axe lu par \code{axe\_temporel\_table()}~; seule définition de ce refus, lue par le positionnement, la validation, la cohérence et régularité, le simulateur (qui garde le motif \code{loi\_invalide}~; ADR~0019, point~2~; issue~\#288) et, pour la seule table à \code{annee}, l'étape \code{comparaison} (module \code{validation}, motif \code{table\_annee\_non\_admise}~; issue~\#524), dont les messages, motifs et \code{details} sont inchangés~; un axe lu sans motif ou sans texte chez l'appelant est refusé, avant toute lecture, sous \code{table\_axe\_non\_declare}, qui cite l'axe et ce qui manque (garde que le code livré ne déclenche pas~; issue~\#514)~; chaque appel passe ses textes en vecteur nommé par axe (\code{annee}, \code{generation}), forme contrôlée par \code{tests/}\allowbreak\code{controles/}\allowbreak\code{messages\_refus.R} \\
 \catalogue{fonctions-donnees}{groupes\_cites\_table()} & interne & sexes, axe, valeurs de l'axe & groupe cité dans les refus du constructeur~: «~H~», «~H, année 1950~» ou «~F, génération 1950~»~; aide de message, seule définition du format (issues~\#270 et~\#272) \\
 \catalogue{fonctions-donnees}{lignes\_citees\_table()} & interne & lignes reçues, sexes, axe, valeurs de l'axe, âges & lignes citées avec leur groupe et leur âge («~2 (H, année 1950, âge 1)~»), séparées par des virgules, au plus \code{NB\_LIGNES\_CITEES} choisies par l'appelant~; aide de message (issue~\#270) \\
-\catalogue{fonctions-donnees}{table\_reference()} & exportée & table, nom, statut, source, paramètres, forme d'origine & objet \code{table\_reference} contrôlé, lignes dans l'ordre canonique (sexe, axe temporel, âge), noms de lignes automatiques~; au plus un axe temporel, \code{annee} ou \code{generation}, refus \code{table\_annee\_et\_generation} des deux (issue~\#272)~; table transcrite en $l_x$ convertie en $q_x = (l_x - l_{x+1})/l_x$ par groupe (sexe, axe), dernier âge de chaque groupe sans ligne, premier $l_x$ nul qui clôt le groupe, refus des $l_x$ non décroissants par paires d'âges (issues~\#146 et~\#272)~; nom réservé aux tables embarquées pour les statuts \code{importee} et \code{synthetique} (issue~\#263)~; nom, source, paramètres (noms et valeurs caractère, à toute profondeur) et classe de la table sans encodage \code{bytes}, refusés sous \code{table\_nom\_manquant}, \code{table\_source\_manquante}, \code{table\_parametres\_}\allowbreak\code{manquants} et \code{table\_mal\_formee} (section~\ref{sec:table-reference}~; issues~\#158 et~\#256)~; longueur des paramètres lue sans dispatch (\code{longueur\_lue()}) et classe des paramètres sans élément d'encodage \code{bytes}, sinon \code{table\_parametres\_}\allowbreak\code{manquants}, \code{details\$classe} la classe reçue (issue~\#392)~; puis paramètres d'une table synthétique de forme plate~: liste nue (type \code{list}, sans autre attribut que ses noms ni marque S4), noms non \code{NA}, non vides et uniques, éléments vecteurs atomiques \code{logical}, \code{integer}, \code{double} ou \code{character} sans autre attribut que leurs noms ni marque S4, de longueur non nulle s'ils sont nommés, sinon \code{table\_parametres\_}\allowbreak\code{manquants}, \code{details\$chemin} et \code{\$position}, classe jamais citée (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397)~; liste des colonnes de la longueur de ses noms, jugée avant toute lecture de colonne par \code{colonnes\_lues()}, sinon \code{table\_mal\_formee} (issue~\#355)~; nombre de lignes du refus \code{table\_vide} lu sans dispatch (\code{.row\_names\_info()}~; section~\ref{sec:rapport-fige}, «~Lecture sans dispatch~»~; issue~\#367)~; nombre de lignes de chaque colonne comparé à celui des noms de lignes (\code{decomptes\_colonnes()} sous \code{par\_methode = FALSE}, liste classée sans \code{dim} non comptée), sinon \code{table\_mal\_formee}, \code{details} à cinq clés, avant \code{table\_colonne\_manquante} et \code{table\_vide} (issue~\#368)~; puis noms de colonnes uniques, sinon \code{table\_colonne\_}\allowbreak\code{double}, \code{details\$colonne} et \code{\$position}, avant toute lecture de colonne par son nom (section~\ref{sec:table-reference}, «~Noms de colonnes en double~»~; issue~\#281)~; colonne \code{qx} de type \code{double} sans classe ni dimension, sinon \code{table\_colonne\_}\allowbreak\code{mal\_typee} (issue~\#398)~; \code{age}, \code{annee} et \code{generation} au plus égaux en valeur absolue au plus grand entier de R, sinon même motif (issues~\#272 et~\#280) \\
+\catalogue{fonctions-donnees}{table\_reference()} & exportée & table, nom, statut, source, paramètres, forme d'origine & objet \code{table\_reference} contrôlé, lignes dans l'ordre canonique (sexe, axe temporel, âge), noms de lignes automatiques~; au plus un axe temporel, \code{annee} ou \code{generation}, refus \code{table\_annee\_et\_generation} des deux (issue~\#272)~; table transcrite en $l_x$ convertie en $q_x = (l_x - l_{x+1})/l_x$ par groupe (sexe, axe), dernier âge de chaque groupe sans ligne, premier $l_x$ nul qui clôt le groupe, refus des $l_x$ non décroissants par paires d'âges (issues~\#146 et~\#272)~; nom réservé aux tables embarquées pour les statuts \code{importee} et \code{synthetique} (issue~\#263)~; nom, source, paramètres (noms et valeurs caractère, à toute profondeur) et classe de la table sans encodage \code{bytes}, refusés sous \code{table\_nom\_manquant}, \code{table\_source\_manquante}, \code{table\_parametres\_}\allowbreak\code{manquants} et \code{table\_mal\_formee} (section~\ref{sec:table-reference}~; issues~\#158 et~\#256)~; longueur des paramètres lue sans dispatch (\code{longueur\_lue()}) et classe des paramètres sans élément d'encodage \code{bytes}, sinon \code{table\_parametres\_}\allowbreak\code{manquants}, \code{details\$classe} la classe reçue (issue~\#392)~; puis paramètres d'une table synthétique de forme plate~: liste nue (type \code{list}, sans autre attribut que ses noms ni marque S4), noms non \code{NA}, non vides et uniques, éléments vecteurs atomiques \code{logical}, \code{integer}, \code{double} ou \code{character} sans autre attribut que leurs noms ni marque S4, de longueur non nulle s'ils sont nommés, sinon \code{table\_parametres\_}\allowbreak\code{manquants}, \code{details\$chemin} et \code{\$position}, classe jamais citée (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397)~; nom, source et chaînes des paramètres (noms, noms d'éléments, valeurs) admis par la règle de l'écrivain de la fiche (\code{etat\_chaines()}), sinon motif de l'argument et \code{details\$motif\_ecriture} (section~\ref{sec:table-reference}, «~Encodage des chaînes d'une table de référence~»~; issue~\#417)~; liste des colonnes de la longueur de ses noms, jugée avant toute lecture de colonne par \code{colonnes\_lues()}, sinon \code{table\_mal\_formee} (issue~\#355)~; nombre de lignes du refus \code{table\_vide} lu sans dispatch (\code{.row\_names\_info()}~; section~\ref{sec:rapport-fige}, «~Lecture sans dispatch~»~; issue~\#367)~; nombre de lignes de chaque colonne comparé à celui des noms de lignes (\code{decomptes\_colonnes()} sous \code{par\_methode = FALSE}, liste classée sans \code{dim} non comptée), sinon \code{table\_mal\_formee}, \code{details} à cinq clés, avant \code{table\_colonne\_manquante} et \code{table\_vide} (issue~\#368)~; puis noms de colonnes uniques, sinon \code{table\_colonne\_}\allowbreak\code{double}, \code{details\$colonne} et \code{\$position}, avant toute lecture de colonne par son nom (section~\ref{sec:table-reference}, «~Noms de colonnes en double~»~; issue~\#281)~; colonne \code{qx} de type \code{double} sans classe ni dimension, sinon \code{table\_colonne\_}\allowbreak\code{mal\_typee} (issue~\#398)~; \code{age}, \code{annee} et \code{generation} au plus égaux en valeur absolue au plus grand entier de R, sinon même motif (issues~\#272 et~\#280) \\
 \catalogue{fonctions-donnees}{etat\_table\_reference()} & interne & objet reçu comme table de référence & \code{NULL} si l'objet est celui que rendrait \code{table\_reference()} pour ses colonnes et ses métadonnées, sinon le premier écart, liste (\code{constat}, \code{lu}, \code{attendu}, \code{motif\_constructeur})~; ne refuse pas, l'appelant refuse~; dans l'ordre~: classe exacte lue par \code{attr()}, noms de colonnes, pour une liste cohérence des colonnes et de leurs noms (\code{colonnes\_lues()}, avant toute lecture de colonne), reconstruction par \code{table\_reference()} sous \code{tryCatch()} (refus du constructeur cité par son motif~; erreur R, par exemple sur une colonne de classe \code{bytes}~: objet non reconstructible), \code{identical()} à la reconstruction~; seule lecture de cette règle, appelée par le contrôle de forme des tables reçues (points~(a) à~(c) du contrôle~1, section~\ref{sec:tables-reference-recues}) et par la loi effective du simulateur (section~\ref{sec:loi-vraie}, «~Table reçue~»~; issues~\#253 et~\#365) \\
 \catalogue{fonctions-donnees}{METADONNEES\_TABLE} & constante & --- & \code{nom}, \code{statut}, \code{source}, \code{forme\_origine}, \code{parametres}~: métadonnées d'une table de référence comparées à celles de la table de même nom du catalogue, dans l'ordre de l'élément de fiche (issue~\#393) \\
 \catalogue{fonctions-donnees}{metadonnees\_table()} & interne & table de référence & métadonnées \code{METADONNEES\_TABLE} lues dans ses attributs (\code{attr()}, nom exact), liste nommée dans cet ordre, \code{NULL} pour un attribut absent~; seule lecture de l'attribut \code{parametres} pour la comparaison au catalogue, qui n'est pas une étape de la construction (section~\ref{sec:table-reference}, «~Statut des paramètres d'une table synthétique~»~; issue~\#393) \\
@@ -36610,12 +36735,15 @@ annotation du 17/10/2026, point~f)~:
     indéterminé (\code{chaine\_codage\_indetermine}). La conversion est
     celle de la règle unique \code{vers\_utf8\_locale()} (module
     \code{outils}~; ADR 0007, point~9.3, annotation du 05/11/2026, (g)~;
-    issue~\#113), appelée après les refus \code{chaine\_codage\_bytes}
-    et \code{chaine\_codage\_indetermine}, qui restent dans le module
-    \code{rapport}, et avant le refus \code{chaine\_non\_utf8}, qui porte
-    sur la chaîne convertie~: \code{enc2utf8()} sur toutes les chaînes sous
+    issue~\#113), appelée après les tests \code{chaine\_codage\_bytes}
+    et \code{chaine\_codage\_indetermine} et avant le test
+    \code{chaine\_non\_utf8}, qui porte sur la chaîne convertie. Les trois
+    tests sont écrits dans \code{etat\_chaines()} (module \code{outils},
+    issue~\#417), que lit aussi \code{table\_reference()}
+    (section~\ref{sec:table-reference})~; les refus de l'écrivain restent
+    dans le module \code{rapport}. Conversion~: \code{enc2utf8()} sur toutes les chaînes sous
     une locale UTF-8 ou latin-1, sur les seules chaînes marquées latin-1
-    sinon. Elle équivaut, après ces deux refus, à \code{enc2utf8()} sur
+    sinon. Elle équivaut, après les deux premiers tests, à \code{enc2utf8()} sur
     tout, en toute locale~: sous une locale UTF-8 ou latin-1, les deux
     règles sont \code{enc2utf8()} par définition~; sous une autre locale,
     une chaîne restante est ASCII, marquée UTF-8 ou marquée latin-1, et
@@ -40793,7 +40921,7 @@ vérifiées, sont à leur tour comparés à l'élément de
 \catalogue{fonctions-rapport}{STATUT\_EMPREINTE\_CODE} & constante & --- & libellé du statut de l'empreinte du code calculée (relevé des MD5 de \code{R/*.R}, commande de recalcul) \\
 \catalogue{fonctions-rapport}{STATUT\_CODE\_INTROUVABLE} & constante & --- & libellé du statut de l'empreinte du code \code{NA} (sources introuvables à l'installation) \\
 \catalogue{fonctions-rapport}{bornes\_blocs()} & interne & corps échappés (codage \code{bytes}), limite en octets & bornes \code{debut} et \code{fin} des blocs de collage d'\code{octets\_chaines()} et indicateur \code{seule}~: découpage glouton dans l'ordre des lignes, une ligne comptant les octets de son corps plus trois (deux guillemets et LF)~; un bloc de plusieurs lignes fait au plus \code{limite} octets et la ligne suivante n'y tiendrait pas~; une ligne plus longue que \code{limite} forme seule son bloc (\code{seule}) \\
-\catalogue{fonctions-rapport}{octets\_chaines()} & interne & chaînes, rôle, \code{limite} (facultative, $2^{30}$ octets, réservée aux tests du découpage) & octets canoniques des chaînes~; refus de codage~; écriture par blocs de lignes (\code{bornes\_blocs()}), un \code{paste()} et un \code{charToRaw()} par bloc, une ligne plus longue que \code{limite} écrite seule \\
+\catalogue{fonctions-rapport}{octets\_chaines()} & interne & chaînes, rôle, \code{limite} (facultative, $2^{30}$ octets, réservée aux tests du découpage) & octets canoniques des chaînes~; refus de codage, sur l'état que rend \code{etat\_chaines()} (issue~\#417)~; écriture par blocs de lignes (\code{bornes\_blocs()}), un \code{paste()} et un \code{charToRaw()} par bloc, une ligne plus longue que \code{limite} écrite seule \\
 \catalogue{fonctions-rapport}{octets\_lignes()} & interne & textes ASCII & octets, une valeur par ligne \\
 \catalogue{fonctions-rapport}{octets\_lignes\_indices()} & interne & textes ASCII, indices sans \code{NA} & octets des lignes \code{textes[i]}, égaux à ceux d'\code{octets\_lignes()} sur ces lignes~; chaque texte écrit une fois, ses octets recopiés par indice (\code{sequence()})~; écriture des dates (issue~\#71) \\
 \catalogue{fonctions-rapport}{octets\_entiers()} & interne & entiers (\code{integer})~; \code{bloc} (défaut $2^{20}$, tests seulement) & octets de \code{sprintf("\%d", x)}, une valeur par ligne, écrits en octets sans chaîne intermédiaire, par blocs de \code{bloc} valeurs~; écriture des entiers (issues~\#71 et~\#83) \\
@@ -41045,7 +41173,13 @@ un attribut \code{dim} ou libre, une fonction, un environnement, un
 propre au simulateur, section~\ref{sec:table-reference}, «~Forme des
 paramètres d'une table synthétique~»~; auparavant, la loi effective du
 simulateur, qui n'écrit aucune fiche, les admettait, \emph{constat} de
-mesure de \code{loi\_effective()} sur \code{4e33004}, R~4.3.3), un $q_x$ porté
+mesure de \code{loi\_effective()} sur \code{4e33004}, R~4.3.3~; depuis
+l'issue~\#417, un nom, une source ou une chaîne des paramètres que
+l'écrivain de la fiche refuserait, sous le motif de l'argument cité,
+section~\ref{sec:table-reference}, «~Encodage des chaînes d'une table de
+référence~»~; auparavant, \code{etat\_table\_reference()} les admettait,
+\emph{constat} de mesure sur \code{3353a6a}, pour une valeur non UTF-8 des
+paramètres), un $q_x$ porté
 hors de $[0, 1]$ (motif \code{table\_qx\_hors\_bornes} cité).
 \textbf{Le changement restreint les entrées admises}~: avant
 l'issue~\#253, dont le seul contrôle de la table était sa classe
