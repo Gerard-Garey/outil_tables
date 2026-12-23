@@ -6,7 +6,8 @@
 #  segments_observations() (R/exposition.R), convertissent par la règle
 #  unique vers_utf8_locale() (R/outils.R) : une session latin-1 est traitée
 #  comme une session UTF-8, toutes les chaînes passent par enc2utf8() ; le
-#  refus de `rapport` garde le critère `locale_connue`. Aucune batterie ne
+#  critère `locale_connue` des refus est dans etat_chaines() (R/outils.R,
+#  #417), qu'octets_chaines() lit. Aucune batterie ne
 #  s'exécute sous une locale latin-1 et locale_c.R ne compare que C et UTF-8 :
 #  sans ce contrôle, une régression de cette branche, qui toucherait
 #  l'empreinte des données, l'ordre des segments, la fiche ou le rapport
@@ -35,7 +36,8 @@
 #       rapport figé sont écrits, avec l'ordre des segments et les indices de
 #       segment de chaque ligne ; enfin decalages_embarques() (#273) : noms
 #       marqués UTF-8 et égaux à leurs octets attendus, bandes et empreintes
-#       écrites ;
+#       écrites ; et la propriété « admis implique écrit et relu » des chaînes
+#       de table_reference() (propriete_chaines_table(), #417) ;
 #    4. les textes écrits sous latin-1 et sous UTF-8 sont comparés octet à
 #       octet. Aucune différence n'est admise : l'empreinte des données, dans
 #       la fiche, et l'ordre des segments ne dépendent pas de la locale. Les
@@ -256,6 +258,20 @@ travailleur <- function(args) {
       lignes <- enc2utf8(sprintf("%s|%s|%s|%s|%s|%s|%s", x$nom, x$table, x$age_min, x$age_max, x$decalage,
                                  x$representation, x$empreinte))
       writeBin(unlist(lapply(lignes, function(s) c(charToRaw(s), as.raw(10L)))), file.path(sortie, "decalages.txt"))
+      NULL
+    }, error = function(e) e)
+    if (inherits(r, "error")) d(sprintf("erreur [%s] : %s", paste(class(r)[1L], collapse = "/"), conditionMessage(r)))
+    cat(sprintf("  %s : %s\n", id, if (any(startsWith(defauts, paste0(id, " :")))) "ECHEC" else "ok"))
+  })
+  # Chaînes de table_reference() sous la locale de la session (#417).
+  local({
+    id <- "chaines_tables"
+    d <- function(m) defauts <<- c(defauts, sprintf("%s : %s", id, ascii(m)))
+    r <- tryCatch({
+      p_ <- propriete_chaines_table()
+      for (x in p_$defauts) d(x)
+      cat(sprintf("  #417 : %d tables de chaines admises puis ecrites et relues, %d refusees a la construction\n",
+                  p_$admises, p_$refusees))
       NULL
     }, error = function(e) e)
     if (inherits(r, "error")) d(sprintf("erreur [%s] : %s", paste(class(r)[1L], collapse = "/"), conditionMessage(r)))

@@ -241,7 +241,7 @@ LIBELLES_MOTIFS <- `Encoding<-`(c(
   tete_naissance_incoherente = "dates de naissance différentes au sein d'une même tête",
   tete_sexe_incoherent = "sexes différents au sein d'une même tête",
   tete_segment_incoherent = "segments différents au sein d'une même tête (segment employé par la segmentation, transition de la personne)",
-  tete_observee_apres_deces = "tête observée après son premier décès, survenu avant la fin effective de la période",
+  tete_observee_apres_deces = "tête observée après son premier décès, survenu au plus tard à la fin effective de la période",
   age_manquant = "âge manquant",
   age_non_entier = "âge non entier ou non fini",
   age_negatif = "âge négatif",
@@ -3143,7 +3143,7 @@ avertir_releves_lignes <- function(avert, releves, unite) {
                 fenetres_vides = "observation(s) sans intersection avec la période d'observation",
                 observations_apres_deces_hors_periode = paste(
                   "tête(s) dont un contrat est observé après le premier décès de la tête, survenu",
-                  "à partir de la fin effective de la période (contrôle par identifiant de tête ;",
+                  "après la fin effective de la période (contrôle par identifiant de tête ;",
                   "non refusé, E2.4, lecture B)"))
   # Relevés de fusion : avertis quand l'unité est la tête (ils décrivent la
   # fusion) ; pour l'unité contrat, restitués dans les diagnostics seulement.
@@ -3157,35 +3157,90 @@ avertir_releves_lignes <- function(avert, releves, unite) {
   avert
 }
 
-# Avertissement d'une période postérieure à toutes les dates connues (#212 ;
-# M1161), recette `lignes_dates_completes`, après ceux des relevés : la plus
-# grande des dates connues des lignes conservées (toutes les dates d'entrée ;
-# les dates de sortie des lignes dont la cause n'est pas `en_cours`) est
-# strictement antérieure au début de la période, et au moins une ligne
-# conservée est `en_cours`. Toute l'exposition vient alors de lignes en cours,
-# qu'aucune de ces dates n'atteste présentes dans la période. La
-# date_sortie d'une ligne `en_cours` n'est pas une date connue : le calcul ne
-# la lit pas non plus (construire_observations()). Critère sur les lignes, non
-# sur les observations fusionnées, qui perdent des dates internes : il ne
-# dépend pas de l'unité. Sans ligne en cours, aucun avertissement : l'étape
-# exposition refuse (periode_sans_exposition). Avertissement seul, jamais un
-# refus ; rien n'est inscrit aux relevés.
+# Seuil de l'avertissement periode_depasse_derniere_date (#620 ; M1174) :
+# inverse de la probabilité, calculée approximativement, qu'aucune sortie ne
+# soit connue entre la dernière date connue et la fin effective ; l'avertissement
+# est émis au-delà, strictement (moins d'une chance sur 100). Convention
+# déclarée, sans source : ni un niveau de test exact, ni un paramètre du plan.
+SEUIL_ABSENCE_SORTIES <- 100
+
+# Avertissements d'une période que les dates connues n'attestent pas, en tout
+# (#212 ; M1161) ou en partie (#620 ; M1174) ; l'un ou l'autre, jamais les deux.
+#
+# periode_apres_derniere_date (#212), recette `lignes_dates_completes`, après
+# ceux des relevés : la plus grande des dates connues des lignes conservées
+# (toutes les dates d'entrée ; les dates de sortie des lignes dont la cause
+# n'est pas `en_cours`) est strictement antérieure au début de la période, et
+# au moins une ligne conservée est `en_cours`. Toute l'exposition vient alors
+# de lignes en cours, qu'aucune de ces dates n'atteste présentes dans la
+# période. La date_sortie d'une ligne `en_cours` n'est pas une date connue : le
+# calcul ne la lit pas non plus (construire_observations()). Critère sur les
+# lignes, non sur les observations fusionnées, qui perdent des dates internes :
+# il ne dépend pas de l'unité. Sans ligne en cours, aucun avertissement :
+# l'étape exposition refuse (periode_sans_exposition). Avertissement seul,
+# jamais un refus ; rien n'est inscrit aux relevés.
+#
+# periode_depasse_derniere_date (#620), même recette, mêmes dates connues, même
+# nature (avertissement seul, aucun relevé) : la dernière date connue L est dans
+# la période, mais précède la fin effective F de g jours, et l'absence de toute
+# sortie pendant ces g jours est improbable au rythme des sorties connues :
+# (1 + e2 / e1)^n > SEUIL_ABSENCE_SORTIES, avec
+#   e1 : jours exposés des lignes de W à L inclus, W étant la plus petite du
+#        début de la période et de la première date de sortie connue (une base
+#        extraite peu après le début garde ainsi ses sorties antérieures) ;
+#   e2 : g jours pour chaque ligne en cours ;
+#   n  : nombre de dates de sortie distinctes (et non de sorties : les contrats
+#        d'une tête, ou une vague de résiliations, sortent le même jour).
+# Sous un taux de sortie constant et à n donné, (e1 / (e1 + e2))^n est la
+# probabilité que toutes les sorties tombent dans la part e1 de l'exposition ;
+# calcul approché (taux constant, expositions traitées comme fixes, dates
+# distinctes). Écrit sans logarithme : exact à l'égalité du cas de bord testé ;
+# un débordement donne Inf, donc l'avertissement. Sans sortie connue (n = 0) ou
+# sans ligne en cours (e2 = 0), le premier membre vaut 1 : silence. Une date
+# connue entre F et la fin de la période atteste celle-ci : silence. Le texte
+# cite la part de g jours dans l'exposition des lignes depuis le début de la
+# période, avant toute fusion par tête.
 #   lignes : lignes conservées (colonnes de l'entrée), au moins une ;
 #   roles  : vecteur nommé rôle -> colonne ;
 #   p      : valeurs_parametres_donnees() (debut, borne).
 # Rend `avert`, augmenté s'il y a lieu.
 avertir_periode_apres_donnees <- function(avert, lignes, roles, p) {
   en_cours <- as.character(lire_champ(lignes, roles[["cause_sortie"]])) == "en_cours"
-  derniere <- max(as.numeric(unclass(lire_champ(lignes, roles[["date_entree"]]))),
-                  as.numeric(unclass(lire_champ(lignes, roles[["date_sortie"]])))[!en_cours])
-  if (derniere >= p$debut || !any(en_cours)) return(avert)
-  avertir(avert, "donnees", "periode_apres_derniere_date",
-          sprintf(paste("Période d'observation postérieure à toutes les dates connues : la dernière date d'entrée des",
-                        "lignes conservées, ou de sortie de celles qui ne sont pas en cours (%s), précède le début de la",
-                        "période (%s) ; toute l'exposition vient de %d ligne(s) en cours, censurée(s) à la fin effective",
-                        "(%s), sans qu'aucune de ces dates n'atteste une présence dans la période. Vérifier la période",
-                        "déclarée et la date d'extraction de la base."),
-                  date_iso(derniere), date_iso(p$debut), sum(en_cours), date_iso(p$borne - 1)),
+  entree <- as.numeric(unclass(lire_champ(lignes, roles[["date_entree"]])))
+  sortie <- as.numeric(unclass(lire_champ(lignes, roles[["date_sortie"]])))
+  derniere <- max(entree, sortie[!en_cours])
+  fin_eff <- p$borne - 1
+  if (derniere >= fin_eff || !any(en_cours)) return(avert)
+  if (derniere < p$debut)
+    return(avertir(avert, "donnees", "periode_apres_derniere_date",
+                   sprintf(paste("Période d'observation postérieure à toutes les dates connues : la dernière date d'entrée des",
+                                 "lignes conservées, ou de sortie de celles qui ne sont pas en cours (%s), précède le début de la",
+                                 "période (%s) ; toute l'exposition vient de %d ligne(s) en cours, censurée(s) à la fin effective",
+                                 "(%s), sans qu'aucune de ces dates n'atteste une présence dans la période. Vérifier la période",
+                                 "déclarée et la date d'extraction de la base."),
+                           date_iso(derniere), date_iso(p$debut), sum(en_cours), date_iso(fin_eff)),
+                   sum(en_cours)))
+  # Jours exposés des lignes de `origine` à la dernière date connue incluse.
+  sortie[en_cours] <- Inf
+  jours <- function(origine) sum(pmax(pmin(sortie, derniere + 1) - pmax(entree, origine), 0))
+  sorties <- unique(sortie[!en_cours])
+  origine <- min(p$debut, sorties)
+  n <- length(sorties)
+  e1 <- jours(origine)
+  e2 <- (fin_eff - derniere) * sum(en_cours)
+  if (!((1 + e2 / e1)^n > SEUIL_ABSENCE_SORTIES)) return(avert)
+  avertir(avert, "donnees", "periode_depasse_derniere_date",
+          sprintf(paste("Période d'observation prolongée au-delà des dates connues : la dernière date d'entrée des lignes",
+                        "conservées, ou de sortie de celles qui ne sont pas en cours (%s), précède de %.0f jour(s) la fin",
+                        "effective (%s). Ces jours comptent %s %% de l'exposition des lignes, portée par %d ligne(s) en",
+                        "cours, sans aucune sortie. Au rythme des %d date(s) de sortie distincte(s) connue(s) depuis le %s,",
+                        "la probabilité d'une telle absence est inférieure à %g %% (calcul approché, sous un taux de sortie",
+                        "constant ; seuil conventionnel). Si la base a été extraite avant la fin effective, l'exposition est",
+                        "surestimée et les taux sont sous-estimés. Vérifier la période et le délai de déclaration déclarés,",
+                        "et la date d'extraction de la base."),
+                  date_iso(derniere), fin_eff - derniere, date_iso(fin_eff),
+                  formatC(100 * e2 / (jours(p$debut) + e2), format = "f", digits = 1, decimal.mark = ","),
+                  sum(en_cours), n, date_iso(origine), 100 / SEUIL_ABSENCE_SORTIES),
           sum(en_cours))
 }
 
@@ -3422,15 +3477,22 @@ lignes_citees_table <- function(k, sexes, axe, valeurs, ages) {
 #                  lit que par une méthode, n'est pas comptée (refusée plus loin,
 #                  au plus tard sous table_colonne_inconnue ou
 #                  table_colonne_mal_typee, sauf refus antérieur) ;
+#                  et dont chaque nom de colonne est unique (#281), sinon
+#                  table_colonne_double, avant table_colonne_manquante ;
+#                  chaque colonne sans dimension (#398), et age, annee et
+#                  generation dans la plage des integer de R (#280), sinon
+#                  table_colonne_mal_typee ;
 #   nom, source  : chaînes non vides, d'encodage autre que « bytes » (#158 ;
-#                  source : arrêté, URL, fichier de provenance) ;
+#                  source : arrêté, URL, fichier de provenance) et que
+#                  l'écrivain de la fiche admet (etat_chaines(), #417) ;
 #   statut       : synthetique, embarquee ou importee ;
 #   parametres   : liste non vide des paramètres pour une table synthétique,
 #                  dont la classe ne porte aucune chaîne d'encodage « bytes »
 #                  (#392) et dont aucun nom ni aucune valeur chaîne, à toute
 #                  profondeur, n'est d'encodage « bytes » (#256), puis de la
 #                  forme décrite plus bas (liste nue de vecteurs atomiques
-#                  nus, nommés de noms uniques, #397) ; NULL sinon ;
+#                  nus, nommés de noms uniques, #397) et de chaînes que
+#                  l'écrivain de la fiche admet (#417) ; NULL sinon ;
 #   forme_origine: qx ou lx (forme de la transcription) ; une colonne lx
 #                  exige « lx », une colonne qx est admise sous l'une ou
 #                  l'autre.
@@ -3450,6 +3512,23 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
     refuser("donnees", "table_nom_manquant",
             formuler(paste("Le nom de la table de référence est une chaîne d'encodage « bytes », non convertible en UTF-8",
                            "sans deviner : il n'est pas lu. Passer un nom (chaîne non vide, sans attribut) sans encodage bytes.")))
+  # Autres écarts à la règle de l'écrivain de la fiche (etat_chaines(), outils ;
+  # #417, M1168 ; ADR 0015, annotation du 22/12/2026), sous le motif de
+  # l'argument : le nom avant toute citation, la source après son refus
+  # « bytes », les paramètres après leur forme. La chaîne en cause n'est jamais
+  # citée ; details$motif_ecriture porte le motif de l'écrivain.
+  ecart_nom <- etat_chaines(nom)$motif
+  if (identical(ecart_nom, "chaine_codage_indetermine"))
+    refuser("donnees", "table_nom_manquant",
+            formuler(paste("Le nom de la table de référence est une chaîne non ASCII sans encodage déclaré, dans une session",
+                           "dont la locale n'est ni UTF-8 ni latin-1 : son encodage est indéterminé, et le moteur ne le",
+                           "devine pas. Déclarer l'encodage de la chaîne (fonction Encoding() de R) ou passer un nom ASCII.")),
+            list(motif_ecriture = ecart_nom))
+  if (identical(ecart_nom, "chaine_non_utf8"))
+    refuser("donnees", "table_nom_manquant",
+            formuler(paste("Le nom de la table de référence n'est pas de l'UTF-8 valide, une fois lu selon son encodage : il",
+                           "n'est pas retenu. Vérifier l'encodage déclaré de la chaîne, ou celui du fichier dont elle vient.")),
+            list(motif_ecriture = ecart_nom))
   # Nom cité dans les messages : règle neutraliser_citation() (R/outils.R ;
   # #111, #94) ; `nom` lui-même reste celui de l'objet.
   nom_cite <- citer(nom)
@@ -3465,6 +3544,18 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
     refuser("donnees", "table_source_manquante",
             formuler(paste("Table « %s » : la source est une chaîne d'encodage « bytes », non convertible en UTF-8 sans deviner :",
                            "elle n'est pas lue. Passer une source (chaîne non vide, sans attribut) sans encodage bytes."), nom_cite))
+  ecart_source <- etat_chaines(source)$motif
+  if (identical(ecart_source, "chaine_codage_indetermine"))
+    refuser("donnees", "table_source_manquante",
+            formuler(paste("Table « %s » : la source est une chaîne non ASCII sans encodage déclaré, dans une session dont la",
+                           "locale n'est ni UTF-8 ni latin-1 : son encodage est indéterminé, et le moteur ne le devine pas.",
+                           "Déclarer l'encodage de la chaîne (fonction Encoding() de R) ou passer une source ASCII."), nom_cite),
+            list(motif_ecriture = ecart_source))
+  if (identical(ecart_source, "chaine_non_utf8"))
+    refuser("donnees", "table_source_manquante",
+            formuler(paste("Table « %s » : la source n'est pas de l'UTF-8 valide, une fois lue selon son encodage : elle n'est",
+                           "pas retenue. Vérifier l'encodage déclaré de la chaîne, ou celui du fichier dont elle vient."), nom_cite),
+            list(motif_ecriture = ecart_source))
   # Longueur de `parametres` lue sans dispatch (#392) : length() dispatche et
   # lève une erreur R sur une classe d'encodage « bytes » (« translating strings
   # with "bytes" encoding is not allowed ») ; is.list() ne lit pas la classe.
@@ -3528,8 +3619,7 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
   # (G3) ; NA, NaN, Inf, -Inf et -0 sont admis (le sens des
   # valeurs est contrôlé par le constructeur de la loi). Tout objet admis s'écrit
   # dans la fiche et s'y relit à l'identique (étape (d) de controler_forme_tables()),
-  # hors chaîne non ASCII d'encodage indéterminé sous la locale C (#417) et hors
-  # chaîne marquée UTF-8 invalide (refus chaine_non_utf8 de l'écrivain),
+  # les chaînes que l'écrivain refuserait étant refusées après G3 (#417),
   # sans dépendre de la profondeur maximale de l'écrivain : quatre segments au plus,
   # tables_reference/<clé>/parametres/<nom>. Le premier constat est cité, par
   # position (« parametres/[i] », nom entre parenthèses : un nom peut contenir
@@ -3596,6 +3686,27 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
                              "classe (facteur, date…) ou un autre attribut n'y sont pas admis : passer chaque paramètre sous cette",
                              "forme (une date en chaîne AAAA-MM-JJ, un groupe de valeurs en vecteur nommé)."), nom_cite, debut),
               list(chemin = chemin, position = position))
+    # Encodage (#417) : la forme étant connue, les chaînes d'un paramètre sont
+    # son nom, les noms de ses éléments et ses valeurs caractère ; le premier
+    # paramètre en écart est cité par sa position.
+    for (i in seq_len(n)) {
+      v <- .subset2(parametres, i)
+      ecart <- etat_chaines(c(noms[i], attr(v, "names", exact = TRUE), if (is.character(v)) unname(v)))$motif
+      details <- list(motif_ecriture = ecart, chemin = sprintf("parametres/[%d]", i), position = i)
+      if (identical(ecart, "chaine_codage_indetermine"))
+        refuser("donnees", "table_parametres_manquants",
+                formuler(paste("Table synthétique « %s » : le paramètre « parametres/[%d] » porte un nom ou une valeur non ASCII",
+                               "sans encodage déclaré, dans une session dont la locale n'est ni UTF-8 ni latin-1 : son encodage",
+                               "est indéterminé, et le moteur ne le devine pas. Déclarer l'encodage de la chaîne (fonction",
+                               "Encoding() de R) ou passer des paramètres ASCII."), nom_cite, i),
+                details)
+      if (identical(ecart, "chaine_non_utf8"))
+        refuser("donnees", "table_parametres_manquants",
+                formuler(paste("Table synthétique « %s » : le paramètre « parametres/[%d] » porte un nom ou une valeur qui n'est",
+                               "pas de l'UTF-8 valide, une fois lu selon son encodage : il n'est pas retenu. Vérifier l'encodage",
+                               "déclaré de la chaîne, ou celui du fichier dont elle vient."), nom_cite, i),
+                details)
+    }
   })
   if (!chaine_unique(forme_origine) || !(forme_origine %in% FORMES_ORIGINE))
     refuser("donnees", "table_forme_inconnue",
@@ -3636,8 +3747,9 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
   # pas comptée (par_methode = FALSE : NROW() la lirait par une méthode length()
   # ou dim(), qui peut lever une erreur R) : elle est refusée plus bas, au plus
   # tard sous table_colonne_inconnue (nom hors des colonnes admises) ou
-  # table_colonne_mal_typee (nom admis), sauf refus antérieur (table_colonne_manquante,
-  # table_annee_et_generation, table_forme_incoherente, table_vide).
+  # table_colonne_mal_typee (nom admis), sauf refus antérieur (table_colonne_double,
+  # table_colonne_manquante, table_annee_et_generation, table_forme_incoherente,
+  # table_vide).
   rn <- .row_names_info(x, 2L)
   dec <- decomptes_colonnes(x, par_methode = FALSE)
   k <- if (is.na(rn)) integer(0) else which(!dec$ignorees & (is.na(dec$lc) | dec$lc != rn))
@@ -3652,6 +3764,29 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
                              colonnes_decompte_citees(k, dec)), collapse = " ; "),
                      paste(citer(class(x)), collapse = "/")),
             list(classe = class(x), lignes = rn, colonne = dec$noms[k], position = k, lignes_colonne = dec$lc[k]))
+  # Nom de colonne en double (#281), avant toute lecture de colonne par son nom :
+  # `$` et `[[` n'en liraient que la première, et l'ordre des colonnes déciderait
+  # du résultat. Refusé même à valeurs égales, pour tout nom (inconnu, NA, vide
+  # ou « bytes » compris). Noms lus par attr(). Les noms « bytes » et les autres
+  # sont comparés séparément : mêlés, %in% lève une erreur R, et duplicated() ne
+  # voit plus égaux un nom latin-1 et le même nom en UTF-8.
+  noms <- as.character(attr(x, "names", exact = TRUE))
+  octets <- Encoding(noms) == "bytes"
+  groupes <- list(which(octets), which(!octets))
+  # Première répétition de chaque nom (ordre des noms cités), puis toutes les
+  # colonnes qui portent un nom répété (positions).
+  repetitions <- sort(unlist(lapply(groupes, function(i) {
+    j <- i[duplicated(noms[i])]
+    j[!duplicated(noms[j])]
+  })))
+  if (length(repetitions)) {
+    position <- sort(unlist(lapply(groupes, function(i) i[noms[i] %in% noms[intersect(i, repetitions)]])))
+    refuser("donnees", "table_colonne_double",
+            formuler(paste("Table « %s » : colonne(s) en double %s. Le moteur ne choisit pas entre deux colonnes de même",
+                           "nom, même égales : passer une table dont chaque nom de colonne est unique."),
+                     nom_cite, liste_guillemets(noms[repetitions])),
+            list(colonne = noms[repetitions], position = position))
+  }
   # Colonnes (spécification de #146, § 1.2 ; ADR 0019, point 1.2) : age, sexe,
   # au plus un axe temporel (annee ou generation), et exactement une des
   # colonnes qx ou lx ; lx ne se reçoit que sous la forme
@@ -3698,23 +3833,28 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
   # Nombre de lignes lu sans dispatch (#367 ; précédent de #354) : nrow()
   # dispatche sur dim(), qu'une méthode de classe peut fausser.
   if (!.row_names_info(x, 2L)) refuser("donnees", "table_vide", formuler("Table « %s » : aucune ligne.", nom_cite))
+  # age, annee et generation sont convertis par as.integer() : un double entier
+  # hors de la plage des integer de R y deviendrait NA (#280). Lu après
+  # type_conforme() et anyNA().
+  hors_entiers <- function(v) is.double(v) && any(abs(v) > .Machine$integer.max)
   mal_typees <- c(
-    age = !type_conforme(x$age, "entier_positif") || anyNA(x$age),
+    age = !type_conforme(x$age, "entier_positif") || anyNA(x$age) || hors_entiers(x$age),
     sexe = !type_conforme(x$sexe, "categorie") || anyNA(x$sexe),
-    qx = a_qx && !(is.double(x$qx) && !is.object(x$qx)),
+    # qx : double sans classe ni dimension (#398), comme les autres colonnes
+    # (type_conforme()) : d'une matrice, seule la première colonne serait gardée.
+    qx = a_qx && !(type_conforme(x$qx, "numerique") && is.double(x$qx)),
     lx = a_lx && !type_conforme(x$lx, "numerique"),
-    annee = "annee" %in% names(x) && (!type_conforme(x$annee, "entier") || anyNA(x$annee)),
-    # generation : entier sans NA (ADR 0019, point 1.1), donc dans la plage
-    # des integer de R ; un double entier hors de cette plage deviendrait NA à
-    # la conversion par as.integer(). Borne propre à generation dans cette
-    # pièce (age et annee : défaut hérité, hors de #272).
+    annee = "annee" %in% names(x) && (!type_conforme(x$annee, "entier") || anyNA(x$annee) || hors_entiers(x$annee)),
+    # generation : entier sans NA (ADR 0019, point 1.1).
     generation = "generation" %in% names(x) && (!type_conforme(x$generation, "entier") || anyNA(x$generation) ||
-                                                   (is.double(x$generation) &&
-                                                      any(abs(x$generation) > .Machine$integer.max))))
+                                                   hors_entiers(x$generation)))
   if (any(mal_typees))
     refuser("donnees", "table_colonne_mal_typee",
-            formuler("Table « %s » : colonne(s) mal typée(s) ou avec valeur manquante %s (age : entier >= 0 ; annee : entier ; generation : entier ; sexe : chaîne ou facteur bien formé ; qx : double ; lx : nombre).",
-                     nom_cite, liste_guillemets(names(mal_typees)[mal_typees])),
+            formuler(paste("Table « %s » : colonne(s) mal typée(s), munie(s) d'une dimension, hors de la plage des entiers",
+                           "ou avec valeur manquante %s (chaque colonne est un vecteur sans dimension ; age : entier >= 0 ;",
+                           "annee : entier ; generation : entier ; sexe : chaîne ou facteur bien formé ; qx : double ;",
+                           "lx : nombre ; un entier est au plus égal à %d en valeur absolue)."),
+                     nom_cite, liste_guillemets(names(mal_typees)[mal_typees]), .Machine$integer.max),
             list(colonne = names(mal_typees)[mal_typees]))
   sexe <- as.character(x$sexe)
   hors <- which(!(sexe %in% SEXES_TABLE))

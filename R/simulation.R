@@ -361,8 +361,8 @@ defaut_ages_synthetiques <- function(ages) {
 # constante sans nombre et la `source` un texte du moteur, tous deux marqués
 # UTF-8 par texte_moteur() : les paramètres sont dans `parametres`, pas dans le
 # nom, que format() aurait fait dépendre de OutDec et de digits (#156) ; non
-# marqués, nom et source seraient refusés à l'écriture de la fiche sous la
-# locale C (chaine_codage_indetermine).
+# marqués, nom et source seraient refusés par table_reference() sous la
+# locale C (motif de l'argument, chaine_codage_indetermine ; #417).
 table_gompertz_makeham <- function(A, B, c, ages) {
   reel <- function(v) is.numeric(v) && length(v) == 1L && is.finite(v)
   if (!reel(A) || !reel(B) || !reel(c) || A < 0 || B < 0 || c <= 1)

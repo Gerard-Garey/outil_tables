@@ -36,7 +36,13 @@
 #                                   et erreur, capturées si `capturer`) lue
 #                                   en UTF-8 ;
 #    message_python_absent()        message d'échec commun des contrôles à
-#                                   juge Python.
+#                                   juge Python ;
+#    propriete_chaines_table()      propriété « admis implique écrit et relu
+#                                   dans la même session » des chaînes de
+#                                   table_reference() (#417), commune aux deux
+#                                   contrôles de locale ; appelée dans le
+#                                   sous-processus, tablexp attaché ;
+#                                   list(defauts, admises, refusees).
 #
 #  Chargement par le contrôle : parse(encoding = "UTF-8") puis eval() dans son
 #  environnement (le fichier est lu sous la locale du sous-processus, latin-1
@@ -158,4 +164,61 @@ message_python_absent <- function() {
   m <- "ECHEC : aucun interpréteur Python >= 3.8 (python3, python, py -3 essayés ; alias WindowsApps écarté), le juge indépendant n'est pas disponible.\n"
   if (.Platform$OS.type != "windows" && Sys.getlocale("LC_CTYPE") %in% c("C", "POSIX")) Encoding(m) <- "unknown"
   m
+}
+
+# Propriété de #417 (ADR 0015, annotation du 22/12/2026) : douze chaînes, six
+# emplacements (nom, source, valeur, valeur parmi d'autres, nom de paramètre,
+# nom d'élément). Toute table admise par table_reference() passe
+# controler_forme_tables() (écriture et relecture de l'élément de fiche) ; les
+# chaînes refusées sont celles de la liste écrite ici pour la session (et non
+# déduites du code testé), sous le motif de l'argument. Chaînes construites par
+# leurs octets, marquage explicite. Le constat vaut pour ces douze chaînes, il
+# ne prouve pas la propriété.
+propriete_chaines_table <- function() {
+  m <- function(b, e = "unknown") { x <- rawToChar(as.raw(b)); Encoding(x) <- e; x }
+  S <- list(ascii = "abc",
+            utf8_marque = m(c(0x64, 0xc3, 0xa9), "UTF-8"), utf8_unknown = m(c(0x64, 0xc3, 0xa9)),
+            latin1_marque = m(c(0x64, 0xe9), "latin1"), latin1_unknown = m(c(0x64, 0xe9)),
+            utf8_invalide = m(c(0xff, 0xfe), "UTF-8"), surrogat = m(c(0xed, 0xa0, 0x80), "UTF-8"),
+            cp1252_80 = m(0x80, "latin1"), controle = m(c(0x61, 0x01, 0x0d, 0x0a, 0x09, 0x22, 0x5c)),
+            bom = m(c(0xef, 0xbb, 0xbf, 0x61), "UTF-8"), noncaractere = m(c(0xef, 0xbf, 0xbe), "UTF-8"),
+            nel = m(c(0xc2, 0x85), "UTF-8"))
+  b <- data.frame(age = 60:62, sexe = "H", qx = c(0.01, 0.02, 0.03), stringsAsFactors = FALSE)
+  P <- function(p) table_reference(b, "T", "synthetique", "s", parametres = p)
+  emplacements <- list(
+    nom = function(s) table_reference(b, s, "importee", "s"),
+    source = function(s) table_reference(b, "T", "importee", s),
+    valeur = function(s) P(list(a = s)),
+    valeur_melee = function(s) P(list(b = 1, a = c("x", NA, s))),
+    nom_parametre = function(s) P(stats::setNames(list(1), s)),
+    nom_element = function(s) P(list(a = stats::setNames(1:2, c("x", s)))))
+  motifs <- c(nom = "table_nom_manquant", source = "table_source_manquante", valeur = "table_parametres_manquants",
+              valeur_melee = "table_parametres_manquants", nom_parametre = "table_parametres_manquants",
+              nom_element = "table_parametres_manquants")
+  l <- l10n_info()
+  refusees_attendues <- c("utf8_invalide", "surrogat",
+                          if (isTRUE(l[["UTF-8"]])) "latin1_unknown"
+                          else if (!isTRUE(l[["Latin-1"]])) c("utf8_unknown", "latin1_unknown"))
+  defauts <- character(0)
+  admises <- refusees <- 0L
+  for (e in names(emplacements)) for (s in names(S)) {
+    cas <- sprintf("#417 %s, %s", e, s)
+    t <- tryCatch(emplacements[[e]](S[[s]]), error = function(err) err)
+    refus_attendu <- s %in% refusees_attendues
+    if (inherits(t, "error")) {
+      if (!refus_attendu || !inherits(t, "refus_tablexp") || !identical(t$motif, motifs[[e]]))
+        defauts <- c(defauts, sprintf("%s : refus non attendu (motif %s)", cas,
+                                      if (is.null(t$motif)) "erreur R" else t$motif))
+      else refusees <- refusees + 1L
+    } else if (refus_attendu) {
+      defauts <- c(defauts, sprintf("%s : admise alors qu'un refus est attendu", cas))
+    } else {
+      r <- tryCatch({ tablexp:::controler_forme_tables(list(k = t)); NULL }, error = function(err) err)
+      if (!is.null(r))
+        defauts <- c(defauts, sprintf("%s : admise puis refusee (%s)", cas,
+                                      if (is.null(r$details$lu)) "erreur R" else paste(r$details$lu, collapse = " ")))
+      else admises <- admises + 1L
+    }
+  }
+  list(defauts = defauts, admises = admises, refusees = refusees)
 }

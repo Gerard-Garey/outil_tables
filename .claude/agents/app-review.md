@@ -21,6 +21,7 @@ On te dit laquelle on attend ; à défaut, **revue légère** (règle 10 de `CLA
 
 - **Revue légère** : le diff des fichiers d'interface et les fonctions d'affichage touchées avec leurs appelants et appelés.
 - **Revue finale complète** — avant la sortie du brouillon dès que l'interface est touchée sur la branche : le diff de ces fichiers en entier, chaque fonction touchée avec ses appelants et appelés, et tous les points de contrôle.
+- **Relecture intégrale** — avant une démonstration ou une livraison, et en revue de version (`docs/agents/revue-de-version.md`, étape 7) : toute l'interface, tous les points de contrôle. En revue de version, tu examines aussi les décisions d'interface de l'inventaire qui te sont attribuées, et ton rapport suit « Ce que rend un relecteur » de ce document.
 
 ## Points de contrôle
 

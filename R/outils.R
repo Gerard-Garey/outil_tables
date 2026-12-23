@@ -49,7 +49,10 @@
 #    corps inchangé) ;
 #  - vers_utf8_locale() : conversion des chaînes en UTF-8 selon la locale de
 #    la session, partagée par l'empreinte des données et l'ordre des segments
-#    (ADR 0007, point 9.3, annotation du 05/11/2026, (g) ; #113, #106).
+#    (ADR 0007, point 9.3, annotation du 05/11/2026, (g) ; #113, #106) ;
+#  - etat_chaines() : règle des chaînes de l'écrivain de la fiche, sans refus,
+#    partagée par l'écrivain (module rapport) et table_reference() (module
+#    donnees ; ADR 0015, annotation du 22/12/2026 ; #417).
 #
 #  Ce fichier n'appelle aucun module (graphe d'appels, ADR 0007, point 2.1 ;
 #  contrôlé par tests/controles/graphe_modules.R).
@@ -209,15 +212,40 @@ valeurs_entieres_double <- function(v) forme_exacte(v, "double") && !anyNA(v) &&
 # locale UTF-8 ou latin-1 (l10n_info()), enc2utf8() sur tout ; sinon (locale
 # C), sur les seules chaînes marquées latin-1, les autres gardant leurs octets
 # (enc2utf8() échapperait une chaîne non ASCII `unknown` en « <c3><a9> »).
-# Aucun refus : octets_chaines() (rapport) refuse avant l'appel ce que
-# l'empreinte n'admet pas ; l'ordre des segments (exposition) range sans
-# refuser. Rend un character de même longueur, NA conservés.
+# Aucun refus : octets_chaines() (rapport) refuse ce que l'empreinte n'admet
+# pas, sur l'état que rend etat_chaines() ; l'ordre des segments (exposition)
+# range sans refuser. Rend un character de même longueur, NA conservés.
 vers_utf8_locale <- function(x) {
   l <- l10n_info()
   if (isTRUE(l[["UTF-8"]]) || isTRUE(l[["Latin-1"]])) return(enc2utf8(x))
   latin1 <- Encoding(x) == "latin1"
   if (any(latin1)) x[latin1] <- enc2utf8(x[latin1])
   x
+}
+
+# État des chaînes x (character) au regard de la règle de l'écrivain de la
+# fiche (ADR 0007, point 9.3 ; ADR 0015, annotation du 22/12/2026 ; #417).
+# Aucun refus : chaque appelant refuse sous son module et ses motifs. Rend
+# list(motif, lignes, utf8). Écarts cherchés dans cet ordre, le premier trouvé
+# étant rendu : « chaine_codage_bytes » ; « chaine_codage_indetermine » (non
+# ASCII sans codage déclaré, locale ni UTF-8 ni latin-1) ;
+# « chaine_non_utf8 », après conversion par vers_utf8_locale() (une chaîne
+# marquée latin-1 est donc admise), laquelle ne vient qu'après les deux
+# premiers. lignes : positions de l'écart ; utf8 : NULL. Sans écart : motif NA,
+# lignes integer(0), utf8 les chaînes converties. Les NA passent.
+etat_chaines <- function(x) {
+  ecart <- function(motif, fautives) list(motif = motif, lignes = which(fautives), utf8 = NULL)
+  enc <- Encoding(x)
+  if (any(enc == "bytes")) return(ecart("chaine_codage_bytes", enc == "bytes"))
+  non_ascii <- !is.na(x) & grepl("[^\001-\177]", x, useBytes = TRUE)
+  locale <- l10n_info()
+  locale_connue <- isTRUE(locale[["UTF-8"]]) || isTRUE(locale[["Latin-1"]])
+  indetermine <- non_ascii & enc == "unknown" & !locale_connue
+  if (any(indetermine)) return(ecart("chaine_codage_indetermine", indetermine))
+  y <- vers_utf8_locale(x)
+  invalide <- !is.na(y) & !validUTF8(y)
+  if (any(invalide)) return(ecart("chaine_non_utf8", invalide))
+  list(motif = NA_character_, lignes = integer(0), utf8 = y)
 }
 
 # Positions des noms d'encodage « bytes » de x (#114) : integer(0) si x n'a pas

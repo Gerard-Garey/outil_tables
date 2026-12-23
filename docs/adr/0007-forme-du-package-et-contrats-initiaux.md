@@ -768,6 +768,8 @@ M182 la place une fois, dans `outils`, sous le nom `vers_utf8_locale(x)` : sous 
 
 Équivalence avec la conversion actuelle d'`octets_chaines()` (`enc2utf8()` sur tout) sur les entrées qu'elle ne refuse pas. Par lecture : sous une locale UTF-8 ou latin-1, les deux règles sont `enc2utf8()` ; sous C, une chaîne non ASCII `unknown` est refusée avant la conversion, et `enc2utf8()` laisse inchangées les chaînes ASCII et marquées UTF-8. Par mesure, sur un échantillon de formes (ASCII, `NA`, chaîne vide, tabulation, UTF-8 marquée, latin-1 marquée, latin-1 avec l'octet 0x80 ; sous C.UTF-8, en plus, une chaîne `unknown` aux octets UTF-8) : `identical()` vrai, octets et marques égaux, sous C et sous C.UTF-8 (*vérifié*, 05/11/2026, sur une fonction candidate écrite dans le bac à sable, non sur le code de #113). Locale latin-1 non mesurée (absente de l'hôte, `locale -a`) ; les deux règles y sont `enc2utf8()` par construction. La preuve demandée reste le test d'égalité des deux ordres de #106 prévu par #113. La règle du point 9.3 n'est pas modifiée ; elle n'a plus qu'un lieu.
 
+*Mention datée du 23 décembre 2026 (consignation de fin de B71, `architect-approfondi`).* Depuis `016dc4b` (#417), `octets_chaines()` n'appelle plus `vers_utf8_locale()` elle-même : elle lit `etat_chaines()` (`R/outils.R`), qui fait les trois tests et la conversion ; ses trois refus restent dans `rapport` (ADR 0015, annotation du 22/12/2026, (c)).
+
 **(h) Options écartées.**
 
 - **Marquer dans `refuser()`** ; **signature `refuser(module, motif, gabarit, ..., details)`** : voir (d).

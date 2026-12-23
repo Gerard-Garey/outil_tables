@@ -347,8 +347,8 @@ segments_observations <- function(observations, segmentation) {
   # d'encodage `unknown`, forme que donne read.csv() d'un CSV UTF-8 (#106) :
   # le tri porte sur une copie marquée `bytes`, comparée octet à octet sans
   # traduction, sous C comme sous une locale UTF-8. Avant le tri, la conversion
-  # de la règle unique qu'appelle aussi octets_chaines(), vers_utf8_locale()
-  # (outils ; #113) : dans une session UTF-8 ou latin-1,
+  # de la règle unique que suit aussi octets_chaines() (par etat_chaines()),
+  # vers_utf8_locale() (outils ; #113, #417) : dans une session UTF-8 ou latin-1,
   # toutes les chaînes passent par enc2utf8() ; sinon (locale C) seules les
   # chaînes marquées latin-1 sont converties, les `unknown` gardent leurs
   # octets (enc2utf8 les échapperait en <c3><a9>). Ce n'est pas l'ordre de

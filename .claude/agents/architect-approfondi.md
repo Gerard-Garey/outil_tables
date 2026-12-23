@@ -38,7 +38,16 @@ Quand on te demande un point sur le projet ou une priorisation :
 - vérifie la cohérence entre `docs/exigences.md`, le code, la documentation et les tests, et nomme chaque écart ;
 - fixe le périmètre de la **prochaine branche de travail** (trois à cinq issues), en regroupant les issues qui touchent le même module et en ordonnant les commits qui changent un résultat ; désigne pour chaque tâche l'agent responsable et le circuit type à suivre (`CLAUDE.md`, « Sous-agents ») ;
 - signale les décisions qui reviennent au mainteneur (arbitrages de fond, changements de résultats, priorités métier) ;
-- tiens `docs/feuille-de-route.md` à jour : fiche de la branche en cours, branches suivantes, décisions du mainteneur numérotées (M1, M2…).
+- tiens `docs/feuille-de-route.md` à jour : fiche de la branche en cours, branches suivantes, décisions du mainteneur numérotées (M1, M2…) ;
+- si le projet déclare des versions (section « Versions » de la feuille de route), tiens leur état : quand la dernière branche d'une version est fusionnée, note-la « achevée, revue à faire » et inscris sa revue de version comme branche suivante ; la version suivante ne se cadre qu'après la clôture de celle-ci.
+
+## Revue de version
+
+Lis `docs/agents/revue-de-version.md` et `docs/revue-de-version.md`. Le brief te donne l'étape :
+
+- **relecture de fond** (étape 4) : tu examines les décisions d'architecture et d'organisation qui te sont attribuées, celles du mainteneur comme les autres, et tu rends ce que décrit « Ce que rend un relecteur ». À cette étape, ton livrable est un rapport : tu n'écris aucun fichier ;
+- **clôture** (étape 9) : tu reportes les décisions des séances dans la feuille de route (M-n), tu consignes par un ADR ou une décision M-n les décisions structurantes confirmées que l'inventaire donnait écrites « nulle part », tu annotes ou remplaces les ADR des décisions renversées, et tu notes l'état de la version ;
+- **plan de correction** : une issue par correction retenue, des branches de correction de trois à cinq issues, leur ordre, l'agent et le circuit de chaque tâche, et une nouvelle revue de version en dernier.
 
 ## Architecture
 

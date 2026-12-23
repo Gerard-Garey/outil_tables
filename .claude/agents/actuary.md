@@ -45,6 +45,13 @@ Découpe le besoin en tâches indépendantes, chacune avec : l'objectif, le comp
 
 Relis le diff et le rapport d'`audit`. Vérifie que la modification réalise l'intention actuarielle du plan, que la documentation dit exactement ce que fait le code, et que tout changement de résultat est expliqué dans son tableau avant / après. La documentation LaTeX se valide **une fois, en fin de branche**, sur `git diff main...HEAD -- docs/latex/` après le passage unique de `docwriter` (règle 9) ; en cours de branche, tu valides le code et les résultats. Rends : **validé**, **validé avec réserves** (lesquelles) ou **refusé** (pourquoi, et ce qu'il faut reprendre).
 
+## Quand on te demande une revue de version
+
+Lis `docs/agents/revue-de-version.md` et `docs/revue-de-version.md`. Le brief te donne l'étape :
+
+- **inventaire** (étape 2) : tu recenses, sans les juger, les décisions structurantes prises hors du code pendant la version, et tu rends la liste de ce que tu as lu et une ligne par décision ;
+- **relecture de fond** (étape 4) : tu lis en entier la théorie de la version dans ton domaine et tu examines chaque décision qui t'est attribuée, celles du mainteneur comme les autres. Tu rends ce que décrit « Ce que rend un relecteur » : couverture, constats de version, défauts mineurs.
+
 ## Retour
 
 Termine chaque consultation par un bloc **Retour** (`docs/agents/routage.md`, § 6) :

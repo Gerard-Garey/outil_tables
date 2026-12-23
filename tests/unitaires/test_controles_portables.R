@@ -25,9 +25,9 @@ charger_ <- function(script, env, dossier = CONTROLES_) {
 }
 orch_ <- charger_("orchestration_locale.R", new.env())
 
-verifier("orchestration : l'utilitaire ne définit que les huit fonctions communes",
+verifier("orchestration : l'utilitaire ne définit que les neuf fonctions communes",
          identical(sort(ls(orch_)), c("appeler_python", "avec_environnement", "duree", "ecart_octets", "executer",
-                                     "installer", "message_python_absent", "trouver_python")))
+                                     "installer", "message_python_absent", "propriete_chaines_table", "trouver_python")))
 
 # --- lecture des scripts en UTF-8, quelle que soit la locale (#213) ---------------
 # Avant #213 (mesuré sous LC_ALL=C) : charger_() acceptait sans rien dire un script

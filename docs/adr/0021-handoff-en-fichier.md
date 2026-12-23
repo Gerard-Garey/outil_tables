@@ -87,3 +87,5 @@ Sans objet ici : le **gabarit vide à `docs/handoff.md`** et l'étape du README 
 - **Première application** : le handoff de fin de B49, après l'étape (7′) du § 1.52 (`docs/feuille-de-route.md`).
 
 Issues : aucune (tâche ajoutée au périmètre de B49 par le mainteneur le 05/12/2026, hors issue ; M726).
+
+**Annotation du 2026-12-22** (ADR 0026, revue de version) : le point 7 est complété. L'événement `ready_for_review` ajouté à la CI la relance à la sortie du brouillon ; la session attend ce second passage vert avant de rendre la main, pour toute branche de travail (`docs/agents/handoff.md`, « Sortir du brouillon », étape 5).

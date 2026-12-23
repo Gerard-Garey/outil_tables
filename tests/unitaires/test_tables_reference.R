@@ -574,10 +574,9 @@ for (c_ in cas_chemin)
     if (!isTRUE(ok)) ok else identical(r$details$chemin, c_[[4L]])
   })
 # Branche « refus de l'écrivain » de l'étape (d) (refus de texte_objet() à l'écriture de
-# l'élément de fiche) : depuis #397, aucune table construite par table_reference() ne la
-# provoque, hors chaîne non ASCII d'encodage indéterminé sous la locale C (#417) et hors
-# chaîne marquée UTF-8 invalide (refus chaine_non_utf8 de l'écrivain) (le seul autre cas,
-# une fonction dans parametres, est refusé plus tôt). Elle reste
+# l'élément de fiche) : depuis #397 et #417, aucune table construite par table_reference()
+# dans la même session ne la provoque (constat de test, non preuve ; une fonction dans
+# parametres comme une chaîne que l'écrivain refuserait sont refusées plus tôt). Elle reste
 # gardée, et éprouvée par injection, sur le modèle de relecture_alteree() : texte_objet()
 # remplacé le temps de l'appel par une version qui lève le refus donné pour l'écriture de
 # l'élément de fiche, restauré (finally) ; le refus levé est celui de controler_forme_tables().
@@ -625,7 +624,7 @@ verifier("D tables_reference_mal_formees, relecture sans refus mais différente 
 # valeurs licites comprises, et les trois lois du package) passe l'étape (d) de
 # controler_forme_tables() sans écart : l'élément de fiche s'écrit, se relit, et la relecture
 # est identical() à l'écriture. Chaînes non ASCII marquées par Encoding() (une chaîne non
-# marquée serait refusée sous la locale C, chaine_codage_indetermine : hors périmètre).
+# marquée est refusée sous la locale C par table_reference(), #417 : voir en fin de fichier).
 local({
   nom_u <- "d\xc3\xa9c"; Encoding(nom_u) <- "UTF-8"
   nom_l <- "f\xe9"; Encoding(nom_l) <- "latin1"
@@ -1077,3 +1076,130 @@ local({
            identical(sort(names(tablexp:::MOTIFS_REFUS_TABLE_AVEC_AXE)), c("annee", "generation")) &&
              identical(sort(tablexp:::AXES_TEMPORELS_TABLE), c("annee", "generation")))
 })
+
+# --- #417 : encodage de `nom`, `source`, `parametres` (ADR 0015, annotation du 22/12/2026) ---
+# Règle de l'écrivain de la fiche appliquée par table_reference() : motif de l'argument,
+# details$motif_ecriture. Textes écrits mot pour mot (spécification d'actuary, § 3.3).
+# Les refus d'encodage indéterminé n'existent que hors locale UTF-8 et latin-1 : LC_CTYPE
+# est posé à C le temps de l'appel. Chaînes construites par leurs octets. La propriété
+# « admis implique écrit et relu » sur douze chaînes et six emplacements est dans
+# tests/controles/locale_c.R et locale_latin1.R (propriete_chaines_table()).
+local({
+  octets <- function(b, e = "unknown") { x <- rawToChar(as.raw(b)); Encoding(x) <- e; x }
+  natif <- octets(c(0x64, 0xc3, 0xa9))                  # « dé » en octets UTF-8, sans marque
+  invalide <- octets(c(0xff, 0xfe), "UTF-8")            # marquée UTF-8, invalide
+  l1 <- octets(c(0x64, 0xe9), "latin1")
+  sous_locale <- function(locale, expr) {
+    ancienne <- Sys.getlocale("LC_CTYPE")
+    on.exit(Sys.setlocale("LC_CTYPE", ancienne))
+    Sys.setlocale("LC_CTYPE", locale)
+    force(expr)
+  }
+  P <- function(p, nom = "T") table_reference(TR, nom, "synthetique", "s", parametres = p)
+  # Refus attendu : module donnees, motif, message identique, details identiques.
+  refus_exact <- function(r, motif, message, details) {
+    if (is.null(r)) return("aucun refus levé")
+    e <- c(if (!identical(r$module, "donnees")) paste("module", r$module),
+           if (!identical(r$motif, motif)) paste("motif", r$motif),
+           if (!identical(conditionMessage(r), message)) paste("message :", conditionMessage(r)),
+           if (!identical(r$details, details)) paste("details :", paste(deparse(r$details), collapse = " ")))
+    if (length(e)) e else TRUE
+  }
+  ind <- "chaine_codage_indetermine"
+  u8 <- "chaine_non_utf8"
+  verifier("#417 nom, encodage indéterminé (locale C) : table_nom_manquant, texte exact, details$motif_ecriture, chaîne non citée",
+           refus_exact(sous_locale("C", refus_de(table_reference(TR, natif, "importee", "s"))), "table_nom_manquant",
+                       "Le nom de la table de référence est une chaîne non ASCII sans encodage déclaré, dans une session dont la locale n'est ni UTF-8 ni latin-1 : son encodage est indéterminé, et le moteur ne le devine pas. Déclarer l'encodage de la chaîne (fonction Encoding() de R) ou passer un nom ASCII.",
+                       list(motif_ecriture = ind)))
+  verifier("#417 source, encodage indéterminé (locale C) : table_source_manquante, texte exact, details$motif_ecriture",
+           refus_exact(sous_locale("C", refus_de(table_reference(TR, "T", "importee", natif))), "table_source_manquante",
+                       "Table « T » : la source est une chaîne non ASCII sans encodage déclaré, dans une session dont la locale n'est ni UTF-8 ni latin-1 : son encodage est indéterminé, et le moteur ne le devine pas. Déclarer l'encodage de la chaîne (fonction Encoding() de R) ou passer une source ASCII.",
+                       list(motif_ecriture = ind)))
+  verifier("#417 paramètres, encodage indéterminé (locale C) : table_parametres_manquants, texte exact, details (motif_ecriture, chemin, position)",
+           refus_exact(sous_locale("C", refus_de(P(list(a = 1, b = natif)))), "table_parametres_manquants",
+                       "Table synthétique « T » : le paramètre « parametres/[2] » porte un nom ou une valeur non ASCII sans encodage déclaré, dans une session dont la locale n'est ni UTF-8 ni latin-1 : son encodage est indéterminé, et le moteur ne le devine pas. Déclarer l'encodage de la chaîne (fonction Encoding() de R) ou passer des paramètres ASCII.",
+                       list(motif_ecriture = ind, chemin = "parametres/[2]", position = 2L)))
+  verifier("#417 nom non UTF-8 : table_nom_manquant, texte exact, details$motif_ecriture",
+           refus_exact(refus_de(table_reference(TR, invalide, "importee", "s")), "table_nom_manquant",
+                       "Le nom de la table de référence n'est pas de l'UTF-8 valide, une fois lu selon son encodage : il n'est pas retenu. Vérifier l'encodage déclaré de la chaîne, ou celui du fichier dont elle vient.",
+                       list(motif_ecriture = u8)))
+  verifier("#417 source non UTF-8 : table_source_manquante, texte exact, details$motif_ecriture",
+           refus_exact(refus_de(table_reference(TR, "T", "importee", invalide)), "table_source_manquante",
+                       "Table « T » : la source n'est pas de l'UTF-8 valide, une fois lue selon son encodage : elle n'est pas retenue. Vérifier l'encodage déclaré de la chaîne, ou celui du fichier dont elle vient.",
+                       list(motif_ecriture = u8)))
+  verifier("#417 paramètres non UTF-8 : table_parametres_manquants, texte exact, details (motif_ecriture, chemin, position)",
+           refus_exact(refus_de(P(list(a = 1, b = invalide))), "table_parametres_manquants",
+                       "Table synthétique « T » : le paramètre « parametres/[2] » porte un nom ou une valeur qui n'est pas de l'UTF-8 valide, une fois lu selon son encodage : il n'est pas retenu. Vérifier l'encodage déclaré de la chaîne, ou celui du fichier dont elle vient.",
+                       list(motif_ecriture = u8, chemin = "parametres/[2]", position = 2L)))
+  verifier("#417 session UTF-8, texte latin-1 non déclaré : nom, source et valeur refusés dès table_reference() (chaine_non_utf8)", {
+    loc <- locale_utf8_disponible()
+    x <- octets(c(0x64, 0xe9))
+    r <- sous_locale(loc, list(refus_de(table_reference(TR, x, "importee", "s")),
+                               refus_de(table_reference(TR, "T", "importee", x)), refus_de(P(list(a = x)))))
+    nzchar(loc) && all(vapply(r, function(v) identical(v$details$motif_ecriture, u8), NA))
+  })
+  verifier("#417 paramètres : nom du paramètre, nom d'élément et valeur caractère lus ; premier paramètre en écart cité (position)", {
+    cas <- list(list(stats::setNames(list(1), invalide), 1L),
+                list(list(a = 1, b = stats::setNames(1:2, c("x", invalide))), 2L),
+                list(list(a = "x", b = c(u = "y", v = NA, w = invalide)), 2L),
+                list(list(a = invalide, b = invalide), 1L))
+    all(vapply(cas, function(k) {
+      r <- refus_de(P(k[[1L]]))
+      identical(r$motif, "table_parametres_manquants") && identical(r$details$position, k[[2L]]) &&
+        identical(r$details$motif_ecriture, u8)
+    }, NA))
+  })
+  verifier("#417 ordre : nom avant le statut et toute citation ; source après le statut, avant les paramètres ; forme des paramètres avant leur encodage", {
+    identical(refus_de(table_reference(TR, invalide, "inconnu", "s"))$motif, "table_nom_manquant") &&
+      identical(refus_de(table_reference(TR, "T", "inconnu", invalide))$motif, "table_statut_inconnu") &&
+      identical(refus_de(table_reference(TR, "T", "synthetique", invalide))$motif, "table_source_manquante") &&
+      identical(refus_de(P(list(a = invalide, b = list(1))))$details, list(chemin = "parametres/[2]", position = 2L)) &&
+      identical(refus_de(table_reference(1, "T", "synthetique", "s", parametres = list(a = invalide)))$motif,
+                "table_parametres_manquants")
+  })
+  verifier("#417 chaîne marquée latin-1 (convertie pour le contrôle) admise sous la session et sous C, gardée telle que reçue, écrite et relue", {
+    une <- function() {
+      t_ <- P(list(a = l1, b = stats::setNames(1, l1)), nom = l1)
+      f <- controler_forme_tables(list(k = t_))
+      identical(charToRaw(attr(t_, "nom")), charToRaw(l1)) && identical(Encoding(attr(t_, "nom")), "latin1") &&
+        identical(Encoding(attr(t_, "parametres")$a), "latin1") && identical(f$tables$k, t_)
+    }
+    une() && sous_locale("C", une())
+  })
+  verifier("#417 chaînes ASCII : objet identical() sous la session et sous C",
+           identical(sous_locale("C", P(list(a = "x", b = c(u = "y")))), P(list(a = "x", b = c(u = "y")))))
+  verifier("#417 lois synthétiques du package et table embarquée lues sous C, puis écrites et relues",
+           sous_locale("C", {
+             ts_ <- list(tablexp:::table_gompertz_makeham(2e-4, 3e-5, 1.1, 0:120),
+                         tablexp:::table_logistique(1e-4, 1e-5, 0.1, 0:120), tablexp:::table_constante(0.01, 0:120, "c"),
+                         table_embarquee("TV 88-90"))
+             all(vapply(ts_, function(t_) is.null(refus_de(controler_forme_tables(list(a = t_)))), NA))
+           }))
+  verifier("#417 table admise sous une locale UTF-8, employée sous C : refusée à la reconstruction (motif_constructeur)", {
+    loc <- locale_utf8_disponible()
+    t_ <- sous_locale(loc, table_reference(TR, natif, "importee", "s"))
+    r <- sous_locale("C", refus_de(controler_forme_tables(list(k = t_))))
+    identical(r$motif, "tables_reference_mal_formees") && identical(r$details$motif_constructeur, "table_nom_manquant")
+  })
+  verifier("#417 écrivain (octets_chaines()) : trois refus, textes, ordre (bytes, indéterminé, non UTF-8) et details inchangés", {
+    oc <- tablexp:::octets_chaines
+    b_ <- octets(0xe9, "bytes")
+    r <- sous_locale("C", list(refus_de(oc(c("a", invalide, natif, b_), "r")), refus_de(oc(c("a", invalide, natif), "r")),
+                               refus_de(oc(c("a", NA, invalide), "r"))))
+    identical(lapply(r, function(v) list(v$module, v$motif, v$details)),
+              list(list("rapport", "chaine_codage_bytes", list(role = "r", lignes = 4L)),
+                   list("rapport", ind, list(role = "r", lignes = 3L)),
+                   list("rapport", u8, list(role = "r", lignes = 3L)))) &&
+      identical(vapply(r, conditionMessage, ""),
+                c("Rôle « r » : chaîne au codage « bytes », non convertible en UTF-8 sans deviner.",
+                  "Rôle « r » : chaîne non ASCII sans codage déclaré dans une session dont la locale n'est ni UTF-8 ni latin-1 : son codage est indéterminé.",
+                  "Rôle « r » : chaîne qui n'est pas de l'UTF-8 valide."))
+  })
+  verifier("#417 etat_chaines() : NA passés, latin-1 converti, sans écart motif NA ; x sans élément admis", {
+    e <- tablexp:::etat_chaines(c(NA, "a", l1))
+    identical(e$motif, NA_character_) && identical(e$lignes, integer(0)) && identical(Encoding(e$utf8), c("unknown", "unknown", "UTF-8")) &&
+      is.na(e$utf8[1L]) && identical(tablexp:::etat_chaines(character(0)),
+                                     list(motif = NA_character_, lignes = integer(0), utf8 = character(0)))
+  })
+})
+

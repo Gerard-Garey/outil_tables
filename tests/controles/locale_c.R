@@ -50,9 +50,13 @@
 #       R1, une construction (positionnement par SMR, sans segmentation)
 #       qui lit chacune des trois tables synthétiques (Gompertz-Makeham,
 #       logistique, constante ; #156, M500), dont le nom et la source
-#       doivent être marqués UTF-8 (sinon refus
-#       chaine_codage_indetermine à l'écriture de la fiche) : fiche, plan
+#       doivent être marqués UTF-8 (sinon refus de table_reference(),
+#       chaine_codage_indetermine, #417) : fiche, plan
 #       et rapport figé, comme pour tous les plans de plans_reference() ;
+#       enfin chaque table embarquée est lue et passe l'étape (d) de
+#       controler_forme_tables() (TF 00-02 reste refusée sous son motif
+#       connu), et la propriété « admis implique écrit et relu » des chaînes
+#       de table_reference() (propriete_chaines_table(), #417) ;
 #    3. les textes (fiche, plan et rapport figé de tous les plans de
 #       plans_reference() et des trois constructions synthétiques, bilan du
 #       rejeu et messages de refus de R1, refus d'intégrité de R15, messages
@@ -487,8 +491,9 @@ travailleur <- function(args) {
   }
   # Tables synthétiques lues par une construction (#156 ; M500) : le nom et la
   # source des trois constructeurs sont des textes du moteur marqués UTF-8
-  # (texte_moteur()) ; non marqués, la construction est refusée sous la locale C
-  # (chaine_codage_indetermine, clé tv/nom ou tv/source). Même entrée que R1,
+  # (texte_moteur()) ; non marqués, ils sont refusés sous la locale C par
+  # table_reference() (motif_ecriture chaine_codage_indetermine ; #417). Même
+  # entrée que R1,
   # positionnement par SMR sur la table synthétique (clé « tv », sexe
   # « ensemble », sans segmentation) ; fiche, plan et rapport figé écrits, relus
   # (aller-retour identical()), octets comparés ensuite entre les deux
@@ -524,6 +529,29 @@ travailleur <- function(args) {
     if (inherits(r, "error")) d(sprintf("erreur [%s] : %s", paste(class(r)[1L], collapse = "/"), conditionMessage(r)))
     cat(sprintf("  %s : %s\n", id, if (length(defauts) && any(startsWith(defauts, paste0(id, " :")))) "ECHEC" else "ok"))
   }
+  # Tables embarquées (#417 : le nom et la source d'un paquet installé sous
+  # cette locale passent la règle de l'écrivain) et propriété des chaînes de
+  # table_reference(). TF 00-02 : refus connu, sans rapport avec le codage.
+  local({
+    d <- function(m) defauts <<- c(defauts, sprintf("chaines des tables : %s", octets_bruts(m)))
+    r <- tryCatch({
+      for (n in tables_embarquees()$nom) {
+        t_ <- tryCatch(table_embarquee(n), refus_tablexp = function(r) r)
+        if (inherits(t_, "refus_tablexp")) {
+          if (!identical(t_$motif, "table_lx_non_decroissants") || !identical(n, "TF 00-02"))
+            d(sprintf("table embarquee %s refusee (%s)", n, t_$motif))
+        } else tablexp:::controler_forme_tables(list(a = t_))
+      }
+      p_ <- propriete_chaines_table()
+      for (x in p_$defauts) d(x)
+      cat(sprintf("  #417 : %d tables de chaines admises puis ecrites et relues, %d refusees a la construction\n",
+                  p_$admises, p_$refusees))
+      NULL
+    }, error = function(e) e)
+    if (inherits(r, "error")) d(sprintf("erreur [%s] : %s", paste(class(r)[1L], collapse = "/"), conditionMessage(r)))
+    cat(sprintf("  chaines des tables (#417) : %s\n",
+                if (any(startsWith(defauts, "chaines des tables"))) "ECHEC" else "ok"))
+  })
   # Messages de refus par module (#127, critère 2 ; ADR 0007, annotation du
   # 05/11/2026, (c) et (f)) : un refus par module qui cite une valeur reçue
   # non ASCII (« âge ») de codage natif non marqué, latin-1 et UTF-8, le refus

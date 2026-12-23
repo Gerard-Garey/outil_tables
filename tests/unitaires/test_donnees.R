@@ -542,9 +542,11 @@ local({
     x <- attrape(table_reference(tr(fac(c(1L, 2L), "H")), "t", "importee", "source de test"))
     inherits(x, "refus_tablexp") && identical(x$motif, "table_colonne_mal_typee") && identical(x$module, "donnees") &&
       identical(conditionMessage(x),
-                paste0("Table \u00ab t \u00bb : colonne(s) mal typ\u00e9e(s) ou avec valeur manquante \u00ab sexe \u00bb ",
-                       "(age : entier >= 0 ; annee : entier ; generation : entier ; ",
-                       "sexe : cha\u00eene ou facteur bien form\u00e9 ; qx : double ; lx : nombre)."))
+                paste0("Table \u00ab t \u00bb : colonne(s) mal typ\u00e9e(s), munie(s) d'une dimension, hors de la plage des ",
+                       "entiers ou avec valeur manquante \u00ab sexe \u00bb (chaque colonne est un vecteur sans dimension ; ",
+                       "age : entier >= 0 ; annee : entier ; generation : entier ; ",
+                       "sexe : cha\u00eene ou facteur bien form\u00e9 ; qx : double ; lx : nombre ; ",
+                       "un entier est au plus \u00e9gal \u00e0 2147483647 en valeur absolue)."))
   })
 })
 verifier("#342 les m\u00e9thodes de session sont retir\u00e9es de globalenv()",
@@ -3425,6 +3427,195 @@ local({
            !any(c("length.k368", "dim.k368") %in% ls(globalenv(), all.names = TRUE)))
 })
 
+# Nom de colonne en double à l'entrée de table_reference() (#281 ; spécification
+# d'actuary, § 3.1) : refus table_colonne_double, après table_mal_formee (#355,
+# #368) et avant table_colonne_manquante. Avant #281 : colonnes admises (age,
+# sexe, annee, generation, qx, et lx sous la forme lx) lues à leur première
+# occurrence, table admise ; les autres cas refusés sous un autre motif. Messages et details écrits à la main.
+local({
+  df <- function(l, n = 3L) structure(l, class = "data.frame", row.names = c(NA_integer_, -n))
+  b <- list(age = 60:62, sexe = c("H", "H", "H"), qx = c(0.01, 0.02, 0.03))
+  en_plus <- function(noms, l = b, v = l$age) df(c(l, stats::setNames(rep(list(v), length(noms)), noms)))
+  refus_de <- function(x, ...) tryCatch(table_reference(x, "T", "importee", "s", ...), refus_tablexp = function(e) e,
+                                        error = function(e) e)
+  MSG <- function(cites) paste0(
+    "Table « T » : colonne(s) en double ", cites, ". Le moteur ne choisit pas entre deux colonnes de même nom, ",
+    "même égales : passer une table dont chaque nom de colonne est unique.")
+  attendu <- function(x, cites, colonne, position, ...) {
+    r <- refus_de(x, ...)
+    if (!inherits(r, "refus_tablexp"))
+      return(if (inherits(r, "error")) paste("erreur R :", conditionMessage(r)) else "aucun refus levé")
+    if (!identical(r$module, "donnees") || !identical(r$motif, "table_colonne_double"))
+      return(sprintf("%s / %s", r$module, r$motif))
+    if (!identical(conditionMessage(r), MSG(cites))) return(paste("message :", conditionMessage(r)))
+    if (grepl("[\n\v\f]", conditionMessage(r)) || !identical(Encoding(conditionMessage(r)), "UTF-8"))
+      return("message sur plusieurs lignes ou non marqué UTF-8")
+    if (!identical(r$details, list(colonne = colonne, position = position)))
+      return(paste("details :", paste(deparse(r$details), collapse = " ")))
+    TRUE
+  }
+  verifier("#281 table_reference : deux colonnes qx différentes, texte exact et details",
+           attendu(en_plus("qx", v = c(0.5, 0.6, 0.7)), "« qx »", "qx", c(3L, 4L)))
+  verifier("#281 table_reference : deux colonnes qx dans l'autre ordre, même refus (l'ordre ne décide plus)",
+           attendu(df(c(b[c("age", "sexe")], list(qx = c(0.5, 0.6, 0.7)), b["qx"])), "« qx »", "qx", c(3L, 4L)))
+  verifier("#281 table_reference : deux colonnes qx égales, refus", attendu(en_plus("qx", v = b$qx), "« qx »", "qx", c(3L, 4L)))
+  verifier("#281 table_reference : sexe en double", attendu(en_plus("sexe", v = c("F", "F", "F")), "« sexe »", "sexe", c(2L, 4L)))
+  verifier("#281 table_reference : age en double (avant : admise)", attendu(en_plus("age"), "« age »", "age", c(1L, 4L)))
+  lx <- list(age = 0:2, sexe = c("H", "H", "H"), lx = c(3, 2, 1))
+  verifier("#281 table_reference : lx en double sous la forme lx (avant : admise)",
+           attendu(en_plus("lx", lx, c(9, 8, 1)), "« lx »", "lx", c(3L, 4L), forme_origine = "lx"))
+  verifier("#281 table_reference : lx en double sous la forme qx (avant : table_forme_incoherente)",
+           attendu(en_plus("lx", lx, c(9, 8, 1)), "« lx »", "lx", c(3L, 4L)))
+  for (a in c("annee", "generation"))
+    verifier(sprintf("#281 table_reference : %s en double", a),
+             attendu(en_plus(c(a, a), v = rep(2000L, 3L)), sprintf("« %s »", a), a, c(4L, 5L)))
+  verifier("#281 table_reference : trois colonnes qx et deux sexe, noms uniques dans l'ordre des répétitions, toutes les positions",
+           attendu(en_plus(c("qx", "sexe", "qx")), "« qx », « sexe »", c("qx", "sexe"), c(2L, 3L, 4L, 5L, 6L)))
+  verifier("#281 table_reference : qx en double sans sexe, jugé avant table_colonne_manquante",
+           attendu(en_plus("qx", b[c("age", "qx")]), "« qx »", "qx", c(2L, 3L)))
+  verifier("#281 table_reference : deux noms inconnus identiques (avant : table_colonne_inconnue)",
+           attendu(en_plus(c("z", "z")), "« z »", "z", c(4L, 5L)))
+  verifier("#281 table_reference : deux noms NA", attendu(en_plus(c(NA_character_, NA_character_)), "« NA »", NA_character_, c(4L, 5L)))
+  verifier("#281 table_reference : deux noms vides", attendu(en_plus(c("", "")), "«  »", "", c(4L, 5L)))
+  u <- "\u00e9"
+  oct <- u
+  Encoding(oct) <- "bytes"
+  verifier("#281 table_reference : deux noms d'encodage bytes, cités sous le repère",
+           attendu(en_plus(c(oct, oct)), "« <chaîne d'encodage bytes> »", oct, c(4L, 5L)))
+  # Noms « bytes » mêlés à des noms répétés : sur l'ensemble, %in% lève
+  # « translating strings with \"bytes\" encoding is not allowed », et duplicated()
+  # ne voit plus égaux un nom latin-1 et le même nom en UTF-8.
+  verifier("#281 table_reference : un nom bytes et un nom UTF-8 en double, aucune erreur R",
+           attendu(en_plus(c(oct, u, u)), "« é »", u, c(5L, 6L)))
+  l1 <- iconv(u, "UTF-8", "latin1")
+  verifier("#281 table_reference : même nom en latin-1 et en UTF-8, en double, avec ou sans nom bytes",
+           identical(Encoding(l1), "latin1") && isTRUE(attendu(en_plus(c(l1, u)), "« é »", u, c(4L, 5L))) &&
+             isTRUE(attendu(en_plus(c(oct, l1, u)), "« é »", u, c(5L, 6L))))
+  verifier("#281 table_reference : un nom NA et un nom « NA » ne sont pas en double (table_colonne_inconnue conservé)", {
+    r <- refus_de(en_plus(c(NA_character_, "NA")))
+    inherits(r, "refus_tablexp") && identical(r$motif, "table_colonne_inconnue")
+  })
+  verifier("#281 table_reference : un nom bytes et un nom UTF-8 de mêmes octets ne sont pas en double (table_colonne_inconnue conservé)", {
+    r <- refus_de(en_plus(c(oct, u)))
+    inherits(r, "refus_tablexp") && identical(r$motif, "table_colonne_inconnue")
+  })
+  verifier("#281 table_reference : QX et qx sont deux noms (table_colonne_inconnue conservé)", {
+    r <- refus_de(en_plus("QX"))
+    inherits(r, "refus_tablexp") && identical(r$motif, "table_colonne_inconnue") && identical(r$details$colonne, "QX")
+  })
+  verifier("#281 table_reference : colonne en double et de longueur discordante, table_mal_formee (#368) jugé avant", {
+    r <- refus_de(en_plus("qx", v = 0.5))
+    inherits(r, "refus_tablexp") && identical(r$motif, "table_mal_formee")
+  })
+  verifier("#281 table_reference : témoin, noms uniques dans tout ordre, même objet admis",
+           inherits(refus_de(df(b)), "table_reference") && identical(refus_de(df(b)), refus_de(df(rev(b)))))
+})
+
+# qx sans dimension (#398 ; spécification d'actuary, § 3.2). Avant #398 : une
+# matrice (la première colonne seule était gardée), un tableau à une dimension
+# et le résultat de tapply() étaient admis. Un vecteur nommé ou muni d'un
+# attribut reste admis, lu comme le vecteur nu. Messages et details écrits à la
+# main.
+local({
+  v <- c(0.01, 0.011, 0.012, 0.006, 0.0066, 0.0072)
+  appel <- function(q) {
+    x <- data.frame(age = c(60:62, 60:62), sexe = rep(c("H", "F"), each = 3L))
+    x$qx <- q
+    tryCatch(table_reference(x, "T", "importee", "s"), refus_tablexp = function(e) e, error = function(e) e)
+  }
+  MSG <- paste0(
+    "Table « T » : colonne(s) mal typée(s), munie(s) d'une dimension, hors de la plage des entiers ou avec valeur ",
+    "manquante « qx » (chaque colonne est un vecteur sans dimension ; age : entier >= 0 ; annee : entier ; ",
+    "generation : entier ; sexe : chaîne ou facteur bien formé ; qx : double ; lx : nombre ; un entier est au plus ",
+    "égal à 2147483647 en valeur absolue).")
+  refuses <- list("matrice n x 2" = matrix(c(v, v / 2), 6L, 2L), "matrice n x 1" = matrix(v, 6L, 1L),
+                  "tableau à une dimension" = array(v, 6L), "résultat de tapply()" = tapply(v, 1:6, sum),
+                  "vecteur de type integer (refusé avant #398 aussi)" = rep(0L, 6L))
+  for (n in names(refuses))
+    verifier(sprintf("#398 table_reference : qx en %s, refus table_colonne_mal_typee, texte exact et details", n), {
+      r <- appel(refuses[[n]])
+      if (!inherits(r, "refus_tablexp")) {
+        if (inherits(r, "error")) paste("erreur R :", conditionMessage(r)) else "aucun refus levé"
+      }
+      else if (!identical(r$module, "donnees") || !identical(r$motif, "table_colonne_mal_typee"))
+        sprintf("%s / %s", r$module, r$motif)
+      else if (!identical(conditionMessage(r), MSG)) paste("message :", conditionMessage(r))
+      else if (!identical(r$details, list(colonne = "qx"))) paste("details :", paste(deparse(r$details), collapse = " "))
+      else TRUE
+    })
+  admis <- list("vecteur nommé" = stats::setNames(v, letters[1:6]), "vecteur muni d'un attribut label" = structure(v, label = "z"))
+  nu <- appel(v)
+  for (n in names(admis))
+    verifier(sprintf("#398 table_reference : qx en %s, admis, objet identical() à celui du vecteur nu", n),
+             inherits(nu, "table_reference") && identical(appel(admis[[n]]), nu))
+})
+
+# age et annee hors de la plage des integer de R (#280 ; spécification
+# d'actuary, § 3.2) : refus table_colonne_mal_typee, comme generation. Avant
+# #280, un double entier hors de cette plage était admis et as.integer() le
+# rendait NA, sous l'avertissement R « NAs introduced by coercion ». Bornes,
+# messages et details écrits à la main.
+local({
+  appel <- function(age = 0:1, annee = NULL, generation = NULL, lx = FALSE) {
+    x <- data.frame(age = age, sexe = "H")
+    if (lx) x$lx <- c(10, 5) else x$qx <- 0.1
+    x$annee <- annee
+    x$generation <- generation
+    n <- 0L
+    r <- withCallingHandlers(
+      tryCatch(table_reference(x, "T", "importee", "s", forme_origine = if (lx) "lx" else "qx"),
+               refus_tablexp = function(e) e, error = function(e) e),
+      warning = function(w) { n <<- n + 1L; invokeRestart("muffleWarning") })
+    list(r = r, n = n)
+  }
+  MSG <- function(cites) paste0(
+    "Table « T » : colonne(s) mal typée(s), munie(s) d'une dimension, hors de la plage des entiers ou avec valeur ",
+    "manquante ", cites, " (chaque colonne est un vecteur sans dimension ; age : entier >= 0 ; annee : entier ; ",
+    "generation : entier ; sexe : chaîne ou facteur bien formé ; qx : double ; lx : nombre ; un entier est au plus ",
+    "égal à 2147483647 en valeur absolue).")
+  refuse <- function(a, cites, colonne) {
+    r <- a$r
+    if (!inherits(r, "refus_tablexp"))
+      return(if (inherits(r, "error")) paste("erreur R :", conditionMessage(r)) else "aucun refus levé")
+    if (!identical(r$module, "donnees") || !identical(r$motif, "table_colonne_mal_typee"))
+      return(sprintf("%s / %s", r$module, r$motif))
+    if (a$n != 0L) return(sprintf("%d avertissement(s) R", a$n))
+    if (!identical(conditionMessage(r), MSG(cites))) return(paste("message :", conditionMessage(r)))
+    if (!identical(r$details, list(colonne = colonne))) return(paste("details :", paste(deparse(r$details), collapse = " ")))
+    TRUE
+  }
+  admis <- function(a, colonne, valeurs) {
+    r <- a$r
+    if (!inherits(r, "table_reference"))
+      return(if (inherits(r, "refus_tablexp")) paste("refus", r$motif) else paste("erreur R :", conditionMessage(r)))
+    if (a$n != 0L) return(sprintf("%d avertissement(s) R", a$n))
+    if (!identical(r[[colonne]], valeurs)) return(paste(colonne, ":", paste(deparse(r[[colonne]]), collapse = " ")))
+    TRUE
+  }
+  M <- 2147483647L
+  verifier("#280 table_reference : age = 2147483647 (double, borne des integer) admis, rendu integer",
+           admis(appel(c(2147483646, 2147483647)), "age", c(M - 1L, M)))
+  verifier("#280 table_reference : age = 2147483648 refusé, texte exact et details, aucun avertissement R",
+           refuse(appel(c(2147483647, 2147483648)), "« age »", "age"))
+  verifier("#280 table_reference : age = 3e9 en l_x refusé, aucun avertissement R",
+           refuse(appel(c(3e9, 3e9 + 1), lx = TRUE), "« age »", "age"))
+  verifier("#280 table_reference : age = 1e300 refusé, aucun avertissement R", refuse(appel(1e300), "« age »", "age"))
+  for (v in c(-2147483647, 2147483647))
+    verifier(sprintf("#280 table_reference : annee = %.0f (double, borne des integer) admise, rendue integer", v),
+             admis(appel(annee = v), "annee", rep(as.integer(v), 2L)))
+  for (v in c(-2147483648, 2147483648, 3e9, -3e9, 1e300, -1e300))
+    verifier(sprintf("#280 table_reference : annee = %.10g refusée, texte exact et details, aucun avertissement R", v),
+             refuse(appel(annee = v), "« annee »", "annee"))
+  for (v in c(-2147483647, 2147483647))
+    verifier(sprintf("#280 table_reference : generation = %.0f (borne des integer) toujours admise, sans avertissement R", v),
+             admis(appel(generation = v), "generation", rep(as.integer(v), 2L)))
+  for (v in c(-2147483648, 2147483648))
+    verifier(sprintf("#280 table_reference : generation = %.0f toujours refusée, texte exact et details", v),
+             refuse(appel(generation = v), "« generation »", "generation"))
+  verifier("#280 table_reference : age et annee hors de la plage, les deux colonnes citées",
+           refuse(appel(c(3e9, 3e9 + 1), annee = 3e9), "« age », « annee »", c("age", "annee")))
+})
+
 # Un nom d'état vide était refusé au second contrôle de la transition (non prise
 # en charge) ; il l'est au premier (forme), sous le même motif.
 verifier("transition : nom d'état vide (depart, puis arrivee) -> refus transition_inconnue",
@@ -3596,8 +3787,8 @@ p30 <- function(d, id_tete = TRUE, ...)
        segmentation = character(0), periode = P30, ...)
 # Nombre de l'avertissement (lignes en cours conservées) ; 0 s'il n'est pas
 # émis ; NA s'il l'est plus d'une fois, ou sans ligne en cours (nombre nul).
-averti <- function(r) {
-  a <- r$avertissements[r$avertissements$code == "periode_apres_derniere_date", ]
+averti <- function(r, code = "periode_apres_derniere_date") {
+  a <- r$avertissements[r$avertissements$code == code, ]
   if (!nrow(a)) 0L else if (nrow(a) == 1L && a$etape == "donnees" && a$nombre > 0L) a$nombre else NA_integer_
 }
 
@@ -3692,10 +3883,176 @@ pl <- Filter(function(p) p$entree %in% c("reference", "reference_defauts", "mult
 en <- ref$entrees_des_plans(pl)
 nb <- vapply(pl, function(p) {
   e <- en[[p$entree]]; q <- p$plan
-  averti(preparer_donnees(
+  x <- preparer_donnees(
     e$donnees, e$roles, tablexp:::valeurs_parametres_donnees(q$transition, q$periode, q$delai_declaration),
     q$segmentation, q$etapes$donnees$exclusions, tablexp:::controler_roles(e$donnees, e$roles, q$segmentation),
-    sexe_table_unique = tablexp:::voie_population_regroupee(q$etapes$table_unique)))
-}, 0L)
+    sexe_table_unique = tablexp:::voie_population_regroupee(q$etapes$table_unique))
+  c(averti(x), averti(x, "periode_depasse_derniere_date"))
+}, c(0L, 0L))
 verifier("#212, plans de référence de la recette des lignes (R1 à R31 hors R13, R14, R17 et R30) : aucun avertissement periode_apres_derniere_date",
-         length(nb) == 27L && !anyNA(nb) && all(nb == 0L))
+         ncol(nb) == 27L && !anyNA(nb[1L, ]) && all(nb[1L, ] == 0L))
+verifier("#620, mêmes plans : aucun avertissement periode_depasse_derniere_date",
+         ncol(nb) == 27L && !anyNA(nb[2L, ]) && all(nb[2L, ] == 0L))
+
+# --- période qui finit après la dernière date connue (#620 ; M1174) -----------
+
+# Avertissement periode_depasse_derniere_date, spécification
+# d'actuary-approfondi (commentaire 7967853235 de la PR #624, § 1.3 à § 1.8).
+# Trois lignes entrées le 2015-01-01 : une en cours, un décès le 2015-01-11, un
+# rachat le 2015-01-21 (dernière date connue). À la main : e1 = 21 + 10 + 20 =
+# 51 jours, deux dates de sortie, une ligne en cours ; (1 + 459 / 51)^2 = 100,
+# égalité atteinte à la fin effective 2016-04-24 : silence ; avertissement dès
+# le lendemain.
+JEU_620 <- tete("1960-01-01", "2015-01-01", c(NA, "2015-01-11", "2015-01-21"), c("en_cours", "deces", "rachat"),
+                c("T1", "T2", "T3"))
+p620 <- function(d = JEU_620, fin = "2016-04-25", debut = "2015-01-01", id_tete = TRUE, ...)
+  prep(d = avec_contrat(d), roles = if (id_tete) R_T30 else R_T30[names(R_T30) != "id_tete"],
+       segmentation = character(0), periode = list(debut = D(debut), fin = D(fin)), ...)
+avec_date_en_cours <- function(d, s) { d$sortie[d$cause == "en_cours"] <- D(s); d }
+# Nombres attendus de periode_apres_derniere_date (#212) et de
+# periode_depasse_derniere_date (#620).
+CAS_620 <- list(
+  list("fin effective 2016-04-24, égalité (1 + 9)^2 = 100", c(0L, 0L), p620(fin = "2016-04-24")),
+  list("fin effective 2016-04-25", c(0L, 1L), p620()),
+  list("fin 2016-05-24, délai de 30 jours (fin effective 2016-04-24)", c(0L, 0L), p620(fin = "2016-05-24", delai = 30)),
+  list("fin 2016-05-25, délai de 30 jours (fin effective 2016-04-25)", c(0L, 1L), p620(fin = "2016-05-25", delai = 30)),
+  list("fin effective 2016-04-25, sans id_tete", c(0L, 1L), p620(id_tete = FALSE)),
+  list("fin effective 2016-04-25, transition rachat", c(0L, 1L), p620(transition = RA)),
+  list("une entrée le jour de la fin effective", c(0L, 0L),
+       p620(rbind(JEU_620, tete("1960-01-01", "2016-04-25", NA, "en_cours", "T4")))),
+  list("une entrée après la fin", c(0L, 0L),
+       p620(rbind(JEU_620, tete("1960-01-01", "2016-06-01", NA, "en_cours", "T4")))),
+  list("une entrée entre la fin effective et la fin (délai de 30 jours)", c(0L, 0L),
+       p620(rbind(JEU_620, tete("1960-01-01", "2016-05-10", NA, "en_cours", "T4")), fin = "2016-05-25", delai = 30)),
+  list("ligne en cours de date_sortie 9999-12-31 (ignorée)", c(0L, 1L), p620(avec_date_en_cours(JEU_620, "9999-12-31"))),
+  list("aucune ligne en cours, période 2015-2030", c(0L, 0L), p620(JEU_620[-1L, ], fin = "2030-12-31")),
+  list("aucune sortie connue, période 2015-2030 (limite documentée)", c(0L, 0L), p620(JEU_620[1L, ], fin = "2030-12-31")),
+  list("début 2015-01-22, lendemain de la dernière date connue : periode_apres_derniere_date seul", c(1L, 0L),
+       p620(debut = "2015-01-22", fin = "2030-12-31")),
+  list("début 2015-01-21, jour de la dernière date connue", c(0L, 1L), p620(debut = "2015-01-21", fin = "2030-12-31")),
+  # Exposition comptée depuis la première sortie, le 2015-01-11, antérieure au
+  # début : e1 = 11 + 0 + 10 = 21 ; (1 + 189 / 21)^2 = 100 à la fin 2015-07-29.
+  list("début 2015-01-21, fin 2015-07-29, égalité (1 + 189 / 21)^2 = 100", c(0L, 0L),
+       p620(debut = "2015-01-21", fin = "2015-07-29")),
+  list("début 2015-01-21, fin 2015-07-30", c(0L, 1L), p620(debut = "2015-01-21", fin = "2015-07-30")),
+  list("quatre sorties en 2014, dernière entrée le 2015-01-02, période 2015-2030 (sorties antérieures au début comptées)",
+       c(0L, 2L),
+       p620(tete("1960-01-01", c(rep("2014-01-01", 5L), "2015-01-02"),
+                 c("2014-03-01", "2014-05-01", "2014-07-01", "2014-09-01", NA, NA),
+                 rep(c("rachat", "en_cours"), c(4L, 2L)), sprintf("T%d", 1:6)), fin = "2030-12-31")))
+for (k in CAS_620)
+  verifier(sprintf("#620, %s : %s", k[[1L]],
+                   if (k[[2L]][2L]) sprintf("avertissement, nombre = %d", k[[2L]][2L])
+                   else if (k[[2L]][1L]) "aucun avertissement propre" else "silence"),
+           identical(c(averti(k[[3L]]), averti(k[[3L]], "periode_depasse_derniere_date")), k[[2L]]))
+verifier("#620, fin effective 2016-04-25 : texte entier (valeurs calculées à la main : 460 jours, 460 / 511 = 90,0 %), aucun relevé ajouté", {
+  x <- CAS_620[[2L]][[3L]]
+  identical(x$avertissements$message[x$avertissements$code == "periode_depasse_derniere_date"], paste(
+    "Période d'observation prolongée au-delà des dates connues : la dernière date d'entrée des lignes conservées, ou",
+    "de sortie de celles qui ne sont pas en cours (2015-01-21), précède de 460 jour(s) la fin effective (2016-04-25).",
+    "Ces jours comptent 90,0 % de l'exposition des lignes, portée par 1 ligne(s) en cours, sans aucune sortie. Au",
+    "rythme des 2 date(s) de sortie distincte(s) connue(s) depuis le 2015-01-01, la probabilité d'une telle absence",
+    "est inférieure à 1 % (calcul approché, sous un taux de sortie constant ; seuil conventionnel). Si la base a été",
+    "extraite avant la fin effective, l'exposition est surestimée et les taux sont sous-estimés. Vérifier la période",
+    "et le délai de déclaration déclarés, et la date d'extraction de la base.")) &&
+    identical(names(x$diagnostics$releves), names(prep()$diagnostics$releves))
+})
+# Début postérieur à la première sortie : la date citée est celle de la première
+# sortie (2015-01-11), non le début ; la part est comptée depuis le début. À la
+# main : 190 jours du 2015-01-21 au 2015-07-30, un seul jour exposé du début à la
+# dernière date connue, 190 / 191 = 99,5 % (depuis la première sortie, ce serait
+# 190 / 211 = 90,0 %).
+verifier("#620, début 2015-01-21, fin 2015-07-30 : texte, première sortie citée (2015-01-11), part comptée depuis le début (99,5 %)", {
+  a <- p620(debut = "2015-01-21", fin = "2015-07-30")$avertissements
+  m <- a$message[a$code == "periode_depasse_derniere_date"]
+  length(m) == 1L && all(vapply(c(
+    "(2015-01-21), précède de 190 jour(s) la fin effective (2015-07-30). Ces jours comptent 99,5 % de l'exposition",
+    "Au rythme des 2 date(s) de sortie distincte(s) connue(s) depuis le 2015-01-11, la probabilité"),
+    grepl, NA, x = m, fixed = TRUE))
+})
+# Dates distinctes, et non lignes : la même vague de sorties le même jour ne
+# compte qu'une fois. e1 = 21 + 20 * 20 = 421, e2 = 460 : (1 + 460 / 421)^1 < 100,
+# quand vingt sorties distinctes en donneraient bien plus.
+verifier("#620, vingt sorties le même jour : une seule date distincte, silence",
+         identical(averti(p620(tete("1960-01-01", "2015-01-01", c(NA, rep("2015-01-21", 20L)),
+                                    rep(c("en_cours", "rachat"), c(1L, 20L)), sprintf("T%d", 1:21))),
+                          "periode_depasse_derniere_date"), 0L))
+
+# Jeu simulé (20 000 têtes, un à trois contrats, loi du jeu de référence, base
+# connue jusqu'au 2024-12-31) : silence quand la période finit avec les
+# données, avertissement un mois après et au-delà. Exposition et événements de
+# l'étape exposition, unité contrat (sans id_tete), égaux au calcul direct sur
+# les lignes : l'avertissement n'y change rien.
+SIM_620 <- simuler_portefeuille(
+  list(deces = list(table = tablexp:::table_gompertz_makeham(2e-4, 2.5e-5, 1.1, 0:120), facteurs = c(H = 1, F = 0.6)),
+       rachat = list(table = tablexp:::table_constante(0.05, 0:120, "rachat constant 5 %"), facteurs = c(H = 1, F = 1))),
+  list(mode = "uniforme_multi", n = 2e4, proportion_hommes = 0.5, age_min = 20, age_max = 75, origine = D("2005-01-01"),
+       loi_contrats = c(0.6, 0.3, 0.1)), PER, 700001L)
+R_620 <- ref$ROLES_REFERENCE[names(ref$ROLES_REFERENCE) != "id_tete"]
+for (fin in c("2024-12-31", "2025-01-31", "2025-12-31", "2030-12-31"))
+  verifier(sprintf("#620, jeu simulé, fin %s : %s ; exposition et événements égaux au calcul direct sur les lignes", fin,
+                   if (fin == "2024-12-31") "silence" else "avertissement, nombre = lignes en cours"), {
+    x <- construire_table(SIM_620, R_620, list(
+      transition = VD, periode = list(debut = PER$debut, fin = D(fin)), delai_declaration = 0, segmentation = character(0),
+      validite_usage = list(date_certification = D(character(0)), echeance_validite = D(character(0)),
+                            usage_declare = character(0)),
+      etapes = list(donnees = list(exclusions = character(0)),
+                    exposition = list(convention = "plus_fine", par_annee = FALSE))))
+    e <- x$etapes$exposition$resultat$exposition
+    l <- lapply(c("date_entree", "date_sortie", "cause_sortie"), function(r) SIM_620[[R_620[[r]]]])
+    ec <- l[[3L]] == "en_cours"; s <- as.numeric(l[[2L]]); s[ec] <- Inf
+    deb <- as.numeric(PER$debut); b <- as.numeric(D(fin)) + 1
+    identical(averti(x, "periode_depasse_derniere_date"), if (fin == "2024-12-31") 0L else sum(ec)) &&
+      identical(averti(x), 0L) &&
+      sum(e$exposition_jours) == sum(pmax(pmin(s, b) - pmax(as.numeric(l[[1L]]), deb), 0)) &&
+      sum(e$evenements) == sum(l[[3L]] == "deces" & s >= deb & s < b)
+  })
+
+# Recettes `agregats` (dernière année 2015, période 2015-2030) et
+# `stocks_successifs` (dernière sortie le 2015-01-21, dernier inventaire le
+# 2016-12-31) : critère de la recette des lignes seule.
+verifier("#620, recettes agregats et stocks_successifs : aucun avertissement periode_depasse_derniere_date", {
+  etapes <- function(cv, ...) list(donnees = list(exclusions = character(0)),
+                                   exposition = list(convention = cv, par_annee = FALSE, ...))
+  plan <- function(fin, etapes, ...) c(
+    list(transition = VD, periode = list(debut = D("2015-01-01"), fin = D(fin)), delai_declaration = 0, ...),
+    list(segmentation = character(0),
+         validite_usage = list(date_certification = D(character(0)), echeance_validite = D(character(0)),
+                               usage_declare = character(0)),
+         etapes = etapes))
+  ag <- construire_table(data.frame(age = 60:61, annee = 2015L, ec = c(100, 90), d = c(3L, 2L)),
+                         c(age = "age", annee = "annee", exposition_centrale = "ec", evenements = "d"),
+                         plan("2030-12-31", etapes("dernier_anniversaire")))
+  inv <- D(c("2014-12-31", "2016-12-31"))
+  st <- construire_table(
+    data.frame(id = c("A", "A", "B", "B", "C", "C"), type = c(rep("inventaire", 3L), "evenement", "inventaire", "evenement"),
+               inv = c(inv, inv[1L], NA, inv[1L], NA), naissance = D("1960-01-01"),
+               sortie = D(c(NA, NA, NA, "2015-01-11", NA, "2015-01-21")), cause = c(NA, NA, NA, "deces", NA, "rachat"),
+               stringsAsFactors = FALSE),
+    c(id_contrat = "id", type_ligne = "type", date_inventaire = "inv", date_naissance = "naissance",
+      date_sortie = "sortie", cause_sortie = "cause"),
+    plan("2016-12-31", etapes("plus_fine", entree_entre_inventaires = "milieu"), inventaires = inv))
+  identical(c(averti(ag, "periode_depasse_derniere_date"), averti(st, "periode_depasse_derniere_date")), c(0L, 0L))
+})
+
+# --- textes au jour de la fin effective (#620, amendement (c) ; M1167) --------
+
+# Règle : décès au plus tard à la fin effective -> refus
+# tete_observee_apres_deces ; à partir du lendemain -> avertissement
+# observations_apres_deces_hors_periode. Période PER (fin 2024-12-31) ; délai de
+# 90 jours : fin effective 2024-10-02.
+for (cas in list(list(delai = 0, bord = "2024-12-31", suivant = "2025-01-01"),
+                 list(delai = 90, bord = "2024-10-02", suivant = "2024-10-03"))) {
+  x <- refus(pt(t1(cas$bord), delai = cas$delai))
+  verifier(sprintf("#620 (c), délai %d, décès %s (jour de la fin effective) : refus tete_observee_apres_deces",
+                   cas$delai, cas$bord),
+           identical(names(x$details$lignes), "tete_observee_apres_deces"))
+  a <- pt(t1(cas$suivant), delai = cas$delai)$avertissements
+  verifier(sprintf("#620 (c), délai %d, décès %s (lendemain de la fin effective) : avertissement, texte exact", cas$delai, cas$suivant),
+           identical(a$message[a$code == "observations_apres_deces_hors_periode"], paste(
+             "Relevé : 1 tête(s) dont un contrat est observé après le premier décès de la tête, survenu après la fin",
+             "effective de la période (contrôle par identifiant de tête ; non refusé, E2.4, lecture B).")))
+}
+verifier("#620 (c), libellé du motif tete_observee_apres_deces : texte exact",
+         identical(tablexp:::LIBELLES_MOTIFS[["tete_observee_apres_deces"]],
+                   "tête observée après son premier décès, survenu au plus tard à la fin effective de la période"))

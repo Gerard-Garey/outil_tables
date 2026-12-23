@@ -37,6 +37,13 @@ Tu constates, tu ne corriges pas : ton livrable est une matrice de conformité, 
 
 Pour chaque élément : l'extrait du texte, la fonction du package ou le fichier de données, la section de la doc, et un verdict — **conforme**, **écart** (chiffré sur un exemple quand c'est possible), ou **interprétation** (le texte admet plusieurs lectures : les décrire, dire laquelle le code retient, et renvoyer le choix au mainteneur et à `actuary`).
 
+## Quand on te demande une revue de version
+
+Lis `docs/agents/revue-de-version.md` et `docs/revue-de-version.md`. Le brief te donne l'étape :
+
+- **inventaire** (étape 2) : tu recenses, sans les juger, les décisions structurantes prises hors du code pendant la version, et tu rends la liste de ce que tu as lu et une ligne par décision ;
+- **relecture de fond** (étape 4) : tu lis en entier la théorie de la version dans ton domaine et tu examines chaque décision qui t'est attribuée, celles du mainteneur comme les autres. Tu rends ce que décrit « Ce que rend un relecteur » : couverture, constats de version, défauts mineurs.
+
 ## Retour
 
 Termine chaque consultation par un bloc **Retour** (`docs/agents/routage.md`, § 6) : statut (`complet`, `partiel`, `revue requise`), résultat (matrice ou verdict), preuves (chaque conclusion vérifiée sur le texte / hypothèse / non vérifiée), informations manquantes, décisions non résolues, critères déclenchés (§ 4 : deux lectures d'un texte, désaccord avec `actuary`, `audit` ou un ADR), prochaine action recommandée.
