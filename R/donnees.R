@@ -167,13 +167,19 @@ TRANSITIONS <- data.frame(
 )
 
 # Motifs de ligne et motifs de tête : liste fermée (A.1), dans l'ordre de
-# restitution. Les codes servent aussi de règles d'exclusion du plan.
+# restitution. Les codes servent aussi de règles d'exclusion du plan. Les
+# motifs du montant (MOTIFS_MONTANT ; ADR 0027, point 4), derniers motifs de
+# ligne, y figurent toujours, non évalués sans le rôle montant ; seuls motifs
+# de ligne à ne pas écarter la ligne de l'évaluation des motifs de tête
+# (evaluer_motifs()).
+MOTIFS_MONTANT <- c("montant_manquant", "montant_non_fini", "montant_non_positif")
 MOTIFS_LIGNES <- c("id_contrat_manquant", "id_tete_manquant", "naissance_manquante",
                    "entree_manquante", "sortie_manquante", "cause_manquante",
                    "cause_hors_modalites", "sexe_manquant", "sexe_hors_modalites",
                    "segment_manquant", "naissance_apres_entree",
                    "sortie_avant_entree", "en_cours_avant_fin",
-                   "annee_naissance_incoherente", "age_aberrant", "contrat_duplique")
+                   "annee_naissance_incoherente", "age_aberrant", "contrat_duplique",
+                   MOTIFS_MONTANT)
 MOTIFS_TETE <- c("tete_naissance_incoherente", "tete_sexe_incoherent",
                  "tete_segment_incoherent", "tete_observee_apres_deces")
 # Motifs de ligne de la recette `agregats` (une ligne est une cellule ;
@@ -238,6 +244,9 @@ LIBELLES_MOTIFS <- `Encoding<-`(c(
   annee_naissance_incoherente = "année de naissance différente de l'année de la date de naissance",
   age_aberrant = sprintf("âge d'au moins %d ans", AGE_ABERRANT),
   contrat_duplique = "identifiant de contrat présent sur plusieurs lignes",
+  montant_manquant = "montant manquant (rôle montant déclaré)",
+  montant_non_fini = "montant infini (rôle montant déclaré)",
+  montant_non_positif = "montant nul ou négatif (rôle montant déclaré)",
   tete_naissance_incoherente = "dates de naissance différentes au sein d'une même tête",
   tete_sexe_incoherent = "sexes différents au sein d'une même tête",
   tete_segment_incoherent = "segments différents au sein d'une même tête (segment employé par la segmentation, transition de la personne)",
@@ -446,15 +455,16 @@ CONDITIONS_EVALUATION_MOTIFS <- data.frame(
   motif = c("id_contrat_manquant", "contrat_duplique", "id_tete_manquant", "sexe_manquant", "sexe_hors_modalites",
             "segment_manquant", "annee_naissance_incoherente", "annee_manquante", "annee_non_entiere",
             "annee_hors_periode", "tete_naissance_incoherente", "tete_observee_apres_deces", "tete_sexe_incoherent",
-            "tete_segment_incoherent", "unite_sexe_incoherent", "unite_segment_incoherent", "unite_tete_incoherente"),
+            "tete_segment_incoherent", "unite_sexe_incoherent", "unite_segment_incoherent", "unite_tete_incoherente",
+            MOTIFS_MONTANT),
   roles = I(list("id_contrat", "id_contrat", "id_tete", "sexe", "sexe", "segment", "annee_naissance", "annee",
                  "annee", "annee", "id_tete", "id_tete", c("id_tete", "sexe"), c("id_tete", "segment"), "sexe",
-                 "segment", c("id_tete", "id_contrat"))),
-  segmentation = c(rep(NA_character_, 13L), "segment", NA_character_, "segment", NA_character_),
-  etat_de = c(rep(NA_character_, 13L), "tete", rep(NA_character_, 3L)),
-  sexe_table_unique = c(FALSE, FALSE, FALSE, TRUE, rep(FALSE, 13L)),
-  recette = c(rep(NA_character_, 10L), rep("stocks_successifs", 4L), rep(NA_character_, 3L)),
-  roles_recette = I(c(rep(list(character(0)), 10L), rep(list("id_contrat"), 4L), rep(list(character(0)), 3L))),
+                 "segment", c("id_tete", "id_contrat"), "montant", "montant", "montant")),
+  segmentation = c(rep(NA_character_, 13L), "segment", NA_character_, "segment", rep(NA_character_, 4L)),
+  etat_de = c(rep(NA_character_, 13L), "tete", rep(NA_character_, 6L)),
+  sexe_table_unique = c(FALSE, FALSE, FALSE, TRUE, rep(FALSE, 16L)),
+  recette = c(rep(NA_character_, 10L), rep("stocks_successifs", 4L), rep(NA_character_, 6L)),
+  roles_recette = I(c(rep(list(character(0)), 10L), rep(list("id_contrat"), 4L), rep(list(character(0)), 6L))),
   stringsAsFactors = FALSE
 )
 
@@ -1508,12 +1518,16 @@ deces_par_tete <- function(g, sor, cause) {
 
 # Évalue tous les motifs sur toutes les lignes (aucun court-circuit ; un
 # motif de comparaison n'est pas levé si l'une de ses valeurs est NA). Les
-# motifs de tête sont évalués sur les lignes exemptes de motif de ligne et
-# s'appliquent aux lignes propres de la tête ; une valeur manquante (sexe
-# hors modalités compris) n'y rend pas une tête incohérente (#69). Rend
-# list(motifs) : liste nommée code -> numéros de ligne (1-based, croissants),
-# dans l'ordre MOTIFS_LIGNES puis MOTIFS_TETE (integer(0) pour un motif sans
-# objet).
+# motifs de tête sont évalués sur les lignes exemptes de motif de ligne, hors
+# MOTIFS_MONTANT, et s'appliquent à ces lignes propres de la tête : une ligne
+# dont le seul défaut est son montant a des dates et une cause valides, et
+# l'écarter masquerait un décès (ADR 0027, point 4.4) ; une valeur manquante
+# (sexe hors modalités compris) n'y rend pas une tête incohérente (#69).
+# Motifs du montant (ADR 0027, point 4.1), non exclusifs : NA et NaN,
+# manquant ; +Inf et -Inf, non fini ; valeur au plus nulle, -Inf compris, non
+# positif. Rend list(motifs) : liste nommée code -> numéros de ligne (1-based,
+# croissants), dans l'ordre MOTIFS_LIGNES puis MOTIFS_TETE (integer(0) pour un
+# motif sans objet).
 #   etat_de     : obligatoire, sans défaut (#380, option (c1)) : porteur de
 #                 l'état de départ de la transition (TRANSITIONS$etat_de,
 #                 p$transition$etat_de chez les deux appelants,
@@ -1527,7 +1541,8 @@ deces_par_tete <- function(g, sor, cause) {
 #                 identical(etat_de, "tete") le sauterait en silence) ou
 #                 argument omis : erreur de programmation.
 #   lignes_tete : facultatif (#69) ; NULL (défaut) : motifs de tête évalués
-#                 sur les lignes exemptes de motif de ligne ; sinon, numéros
+#                 sur les lignes exemptes de motif de ligne, hors
+#                 MOTIFS_MONTANT ; sinon, numéros
 #                 (integer sans attribut, sans NA ni doublon, dans
 #                 1..nrow(donnees)) des lignes sur lesquelles ils sont
 #                 évalués et auxquelles ils s'appliquent, quels que soient
@@ -1592,6 +1607,10 @@ evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat
     m$annee_naissance_incoherente <- vrai(an_nai != composantes_date(nai)$an)
   t_age <- ifelse(is.na(sor), fin, pmin(sor, fin))
   m$age_aberrant <- vrai(age_revolu(nai, t_age) >= AGE_ABERRANT)
+  montant <- col("montant")
+  if (evalue("montant_manquant")) m$montant_manquant <- is.na(montant)
+  if (evalue("montant_non_fini")) m$montant_non_fini <- is.infinite(montant)
+  if (evalue("montant_non_positif")) m$montant_non_positif <- vrai(montant <= 0)
 
   t <- stats::setNames(rep(list(logical(n)), length(MOTIFS_TETE)), MOTIFS_TETE)
   # Tout motif de tête requiert id_tete (CONDITIONS_EVALUATION_MOTIFS) : le
@@ -1601,7 +1620,8 @@ evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat
         any(m$id_tete_manquant[lignes_tete] | m$cause_manquante[lignes_tete] | m$sortie_manquante[lignes_tete]))
       stop(paste("evaluer_motifs() : lignes_tete désigne une ligne sans identifiant de tête, sans cause de sortie",
                  "ou sans date de sortie hors « en_cours » (erreur de programmation)."), call. = FALSE)
-    propres <- if (is.null(lignes_tete)) which(!Reduce(`|`, m)) else lignes_tete
+    propres <- if (is.null(lignes_tete)) which(!Reduce(`|`, m[setdiff(MOTIFS_LIGNES, MOTIFS_MONTANT)]))
+               else lignes_tete
     g <- match(id_t[propres], unique(id_t[propres]))
     marquer <- function(groupes) {
       x <- logical(n)

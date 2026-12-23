@@ -515,12 +515,12 @@ verifier("resoudre_convention(), native NA : convention déclarée retenue telle
 
 # --- union des exclusions (ADR 0016, point 6.4) ------------------------------
 
-verifier("union des motifs des recettes : motifs des lignes (ligne puis tête), puis motifs des agrégats, puis motifs des stocks (ligne puis unité) absents des précédents, sous le catalogue du package ; unite_tete_incoherente en dernier (#190 : 52 -> 53 codes, préfixe inchangé) ; ordre canonique des exclusions des lignes inchangé (#169 ; stocks depuis le commit (4b) de #180)", {
+verifier("union des motifs des recettes : motifs des lignes (ligne puis tête), puis motifs des agrégats, puis motifs des stocks (ligne puis unité) absents des précédents, sous le catalogue du package ; unite_tete_incoherente en dernier (#190 : 52 -> 53 codes) ; trois motifs du montant (#626 : 53 -> 56 codes) ; ordre canonique des exclusions égal à cette union (#169 ; stocks depuis le commit (4b) de #180)", {
   u <- tablexp:::motifs_recettes()
   identical(u, unique(c(tablexp:::MOTIFS_LIGNES, tablexp:::MOTIFS_TETE, tablexp:::MOTIFS_LIGNES_AGREGATS,
                         tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS))) &&
-    identical(u[seq_len(20L)], c(tablexp:::MOTIFS_LIGNES, tablexp:::MOTIFS_TETE)) && length(u) == 53L &&
-    identical(u[52:53], c("evenement_apres_absence", "unite_tete_incoherente")) &&
+    identical(u[seq_len(23L)], c(tablexp:::MOTIFS_LIGNES, tablexp:::MOTIFS_TETE)) && length(u) == 56L &&
+    identical(u[55:56], c("evenement_apres_absence", "unite_tete_incoherente")) &&
     identical(tablexp:::ordres_canoniques()[["etapes/donnees/exclusions"]], u)
 })
 verifier("exclusion propre aux agrégats dans un plan des lignes : admise par valider_plan() (union), refusée exclusion_hors_recette avant toute étape (auparavant exclusion_inconnue ; #169)", {

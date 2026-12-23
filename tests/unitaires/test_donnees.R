@@ -93,8 +93,8 @@ verifier("base valide : unité tête (vivant -> décédé, id_tete déclaré)",
          identical(r$resultat$unite_observation, "tete") &&
            identical(r$parametres$unite_observation, "tete") &&
            identical(r$parametres$transition, "vivant_decede"))
-verifier("base valide : aucun motif porté, diagnostics complets (20 motifs)",
-         nrow(r$diagnostics$motifs) == 20L && all(r$diagnostics$motifs$nombre == 0L) &&
+verifier("base valide : aucun motif porté, diagnostics complets (23 motifs)",
+         nrow(r$diagnostics$motifs) == 23L && all(r$diagnostics$motifs$nombre == 0L) &&
            r$diagnostics$lignes_porteuses == 0L)
 verifier("base valide : seul avertissement, le chevauchement des deux contrats de T3 (relevé de fusion)",
          identical(r$avertissements$code, "chevauchements") && r$avertissements$nombre == 1 &&

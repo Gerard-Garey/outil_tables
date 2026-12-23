@@ -1266,9 +1266,9 @@ union_jours <- function(tete, s, f) {
 }
 fb <- fenetres_jours(sb, PER)
 dans_periode <- function(d) !is.na(d$date_sortie) & d$date_sortie >= PER$debut & d$date_sortie <= PER$fin
-verifier("multi, moteur, décès en unité tête : unité tete, les 20 motifs à 0, aucune exclusion",
+verifier("multi, moteur, décès en unité tête : unité tete, les 23 motifs à 0, aucune exclusion",
          identical(xb_d$etapes$donnees$parametres$unite_observation, "tete") &&
-           nrow(xb_d$etapes$donnees$diagnostics$motifs) == 20L &&
+           nrow(xb_d$etapes$donnees$diagnostics$motifs) == 23L &&
            all(xb_d$etapes$donnees$diagnostics$motifs$nombre == 0L) &&
            xb_d$etapes$donnees$resultat$nombre_lignes_exclues == 0L &&
            all(xb_r$etapes$donnees$diagnostics$motifs$nombre == 0L))
@@ -1420,11 +1420,11 @@ verifier("famille A (identité exacte) : D unité tête (moteur) = sum N_c ; D u
 verifier("famille A (identité exacte) : exposition en jours, unité tête = sum_têtes (max_k f_k - E) ; unité contrat = sum (f_k - E)",
          xa_t$etapes$exposition$resultat$exposition$exposition_jours == sum(fin_tete_a - as.numeric(E)) &&
            xa_c$etapes$exposition$resultat$exposition$exposition_jours == sum(fa_j$f - as.numeric(E)))
-verifier("famille A (identité exacte) : chevauchements + contiguïtés = lignes - têtes ; aucun intervalle disjoint ; les 20 motifs à 0", {
+verifier("famille A (identité exacte) : chevauchements + contiguïtés = lignes - têtes ; aucun intervalle disjoint ; les 23 motifs à 0", {
   rl <- xa_t$etapes$donnees$diagnostics$releves
   mo <- xa_t$etapes$donnees$diagnostics$motifs
   rl$chevauchements + rl$contiguites == nrow(sa) - N_A && rl$disjoints == 0L &&
-    nrow(mo) == 20L && all(mo$nombre == 0L)
+    nrow(mo) == 23L && all(mo$nombre == 0L)
 })
 
 # Écart entre unité tête et unité contrat (spécification, § 1.6) : valeurs
@@ -1560,9 +1560,10 @@ verifier("défauts, catalogue (§ 2.2) : types, unités, causes éligibles, cond
     identical(TOUTES[unlist(CATALOGUE_DEFAUTS[i, TOUTES])], SPEC_DEFAUTS[[i]][[3L]]), logical(1L)))
   cat_ok && lignes_ok
 })
-verifier("défauts, test de clôture : motifs attendus du catalogue + 3 motifs hors périmètre = c(MOTIFS_LIGNES, MOTIFS_TETE)", {
+verifier("défauts, test de clôture : motifs attendus du catalogue + 6 motifs hors périmètre (dont les trois du montant, #626) = c(MOTIFS_LIGNES, MOTIFS_TETE)", {
   m <- c(CATALOGUE_DEFAUTS$motif_attendu[!is.na(CATALOGUE_DEFAUTS$motif_attendu)],
-         "annee_naissance_incoherente", "segment_manquant", "tete_segment_incoherent")
+         "annee_naissance_incoherente", "segment_manquant", "tete_segment_incoherent",
+         "montant_manquant", "montant_non_fini", "montant_non_positif")
   !anyDuplicated(m) && length(m) == length(TOUS_MOTIFS) && setequal(m, TOUS_MOTIFS)
 })
 verifier("défauts : COMBINAISONS_DEFAUTS et ORDRE_TIRAGES_DEFAUTS égales à leurs littéraux (spécification, § 2.3 et § 2.4)",
@@ -1814,12 +1815,12 @@ attendus_par_motif <- lapply(stats::setNames(TOUS_MOTIFS, TOUS_MOTIFS), function
   sort(unique(lg$ligne[lg$motif_attendu %in% m])))
 P_VD <- tablexp:::valeurs_parametres_donnees(VD, PER, 0)
 rp <- preparer_donnees(sc, ROLES_SIM, P_VD, "sexe", TOUS_MOTIFS, tablexp:::deduire_recette(ROLES_SIM))
-verifier("défauts (critère 3) : toutes exclusions déclarées -> lignes_exclues de preparer_donnees() = lignes de l'attribut, motif par motif (20 motifs)",
+verifier("défauts (critère 3) : toutes exclusions déclarées -> lignes_exclues de preparer_donnees() = lignes de l'attribut, motif par motif (23 motifs)",
          identical(names(rp$resultat$lignes_exclues), TOUS_MOTIFS) &&
            all(vapply(TOUS_MOTIFS, function(m) identical(rp$resultat$lignes_exclues[[m]], attendus_par_motif[[m]]),
                       logical(1L))) &&
            rp$resultat$nombre_lignes_exclues == idf$decomptes$lignes_en_defaut)
-verifier("défauts (critère 3) : chaque motif du catalogue exercé (17 motifs non vides, 3 hors périmètre vides)",
+verifier("défauts (critère 3) : chaque motif du catalogue exercé (17 motifs non vides, 6 hors périmètre vides)",
          identical(names(attendus_par_motif)[lengths(attendus_par_motif) > 0L],
                    TOUS_MOTIFS[TOUS_MOTIFS %in% CATALOGUE_DEFAUTS$motif_attendu]) &&
            sum(lengths(attendus_par_motif) > 0L) == 17L)

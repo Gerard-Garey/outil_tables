@@ -49,25 +49,28 @@ verifier("CONDITIONS_EVALUATION_MOTIFS (valeur écrite à la main) : codes sans 
 # requis, variable de segmentation exigée, porteur de la transition requis ;
 # #190 (avis de forme de B70, § 1.3) : 17e motif, unite_tete_incoherente, et
 # rôles demandés en plus sous une recette (id_contrat pour les quatre tete_*
-# sous les stocks).
+# sous les stocks) ; #626 (ADR 0027, point 4.1) : 18e à 20e motifs, ceux du
+# montant, rôle montant seul requis.
 CEM_SPECIFICATION <- data.frame(
   motif = c("id_contrat_manquant", "contrat_duplique", "id_tete_manquant", "sexe_manquant", "sexe_hors_modalites",
             "segment_manquant", "annee_naissance_incoherente", "annee_manquante", "annee_non_entiere",
             "annee_hors_periode", "tete_naissance_incoherente", "tete_observee_apres_deces", "tete_sexe_incoherent",
-            "tete_segment_incoherent", "unite_sexe_incoherent", "unite_segment_incoherent", "unite_tete_incoherente"),
+            "tete_segment_incoherent", "unite_sexe_incoherent", "unite_segment_incoherent", "unite_tete_incoherente",
+            "montant_manquant", "montant_non_fini", "montant_non_positif"),
   roles = I(list("id_contrat", "id_contrat", "id_tete", "sexe", "sexe", "segment", "annee_naissance", "annee",
                  "annee", "annee", "id_tete", "id_tete", c("id_tete", "sexe"), c("id_tete", "segment"), "sexe",
-                 "segment", c("id_tete", "id_contrat"))),
-  segmentation = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, "segment", NA, "segment", NA),
-  etat_de = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, "tete", NA, NA, NA),
+                 "segment", c("id_tete", "id_contrat"), "montant", "montant", "montant")),
+  segmentation = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, "segment", NA, "segment", NA, NA, NA, NA),
+  etat_de = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, "tete", NA, NA, NA, NA, NA, NA),
   # #484 (ADR 0022, points 6.2 et 6.4 ; E2.7) : sexe_manquant seul n'est pas
   # évalué sous la voie B de la table unique, rôle sexe déclaré.
-  sexe_table_unique = c(FALSE, FALSE, FALSE, TRUE, rep(FALSE, 13L)),
+  sexe_table_unique = c(FALSE, FALSE, FALSE, TRUE, rep(FALSE, 16L)),
   recette = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, "stocks_successifs", "stocks_successifs", "stocks_successifs",
-              "stocks_successifs", NA, NA, NA),
+              "stocks_successifs", NA, NA, NA, NA, NA, NA),
   roles_recette = I(list(character(0), character(0), character(0), character(0), character(0), character(0),
                          character(0), character(0), character(0), character(0), "id_contrat", "id_contrat",
-                         "id_contrat", "id_contrat", character(0), character(0), character(0))),
+                         "id_contrat", "id_contrat", character(0), character(0), character(0), character(0),
+                         character(0), character(0))),
   stringsAsFactors = FALSE)
 verifier("CONDITIONS_EVALUATION_MOTIFS = table de la spécification, § 2 (valeur écrite à la main, identical()) : motifs, rôles, segmentation, etat_de, sexe_table_unique (#484), recette et roles_recette (#190)",
          identical(CEM, CEM_SPECIFICATION))
@@ -112,29 +115,32 @@ verifier("motifs_non_evalues, voie B (#484 ; valeur écrite à la main) : sexe_t
 # Lignes 1 et 18 propres ; 2 à 9 : un motif de ligne chacune (contrats et
 # têtes distincts) ; 10 à 17 : quatre têtes de deux contrats, un motif de
 # tête chacune (naissance, sexe, segment, observation après décès), sans
-# motif de ligne. Sexe H, segment a, naissance 1950-03-15 et année 1950 sauf
-# défaut.
+# motif de ligne ; 19 à 21 : un motif de montant chacune (#626). Sexe H,
+# segment a, naissance 1950-03-15, année 1950 et montant 100 sauf défaut.
 JL <- data.frame(
   ctr = c("C1", NA, "C3", "C3", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C15", "C16",
-          "C17", "C18"),
+          "C17", "C18", "C19", "C20", "C21"),
   tete = c("T1", "T2", "T3", "T4", NA, "T6", "T7", "T8", "T9", "T10", "T10", "T12", "T12", "T14", "T14", "T16",
-           "T16", "T18"),
-  sx = c("H", "H", "H", "H", "H", NA, "X", "H", "H", "H", "H", "H", "F", "H", "H", "H", "H", "F"),
-  seg = c("a", "a", "a", "a", "a", "a", "a", NA, "a", "a", "a", "a", "a", "a", "b", "a", "a", "b"),
-  an = c(rep(1950L, 8), 1951L, rep(1950L, 9)),
-  nai = D(c(rep("1950-03-15", 10), "1950-03-16", rep("1950-03-15", 7))),
-  ent = D(rep("2016-01-01", 18)),
-  sor = D(c(rep("2019-06-30", 15), "2018-01-01", "2020-01-01", "2019-06-30")),
-  cause = c(rep("rachat", 15), "deces", "rachat", "rachat"),
+           "T16", "T18", "T19", "T20", "T21"),
+  sx = c("H", "H", "H", "H", "H", NA, "X", "H", "H", "H", "H", "H", "F", "H", "H", "H", "H", "F", "H", "H", "H"),
+  seg = c("a", "a", "a", "a", "a", "a", "a", NA, "a", "a", "a", "a", "a", "a", "b", "a", "a", "b", "a",
+          "a", "a"),
+  an = c(rep(1950L, 8), 1951L, rep(1950L, 12)),
+  nai = D(c(rep("1950-03-15", 10), "1950-03-16", rep("1950-03-15", 10))),
+  ent = D(rep("2016-01-01", 21)),
+  sor = D(c(rep("2019-06-30", 15), "2018-01-01", "2020-01-01", rep("2019-06-30", 4))),
+  cause = c(rep("rachat", 15), "deces", rep("rachat", 5)),
+  mon = c(rep(100, 18), NA, Inf, 0),
   stringsAsFactors = FALSE)
-RL_FAC <- c(id_contrat = "ctr", id_tete = "tete", sexe = "sx", annee_naissance = "an", segment = "seg")
+RL_FAC <- c(id_contrat = "ctr", id_tete = "tete", sexe = "sx", annee_naissance = "an", segment = "seg", montant = "mon")
 RL_REQ <- c(date_naissance = "nai", date_entree = "ent", date_sortie = "sor", cause_sortie = "cause")
 MOTIFS_L <- c(tablexp:::MOTIFS_LIGNES, tablexp:::MOTIFS_TETE)
 LIGNES_ATTENDUES <- list(id_contrat_manquant = 2L, contrat_duplique = 3:4, id_tete_manquant = 5L,
                          sexe_manquant = 6L, sexe_hors_modalites = 7L, segment_manquant = 8L,
                          annee_naissance_incoherente = 9L, tete_naissance_incoherente = 10:11,
                          tete_sexe_incoherent = 12:13, tete_segment_incoherent = 14:15,
-                         tete_observee_apres_deces = 16:17)
+                         tete_observee_apres_deces = 16:17,
+                         montant_manquant = 19L, montant_non_fini = 20L, montant_non_positif = 21L)
 roles_l <- function(fac) c(RL_FAC[fac], RL_REQ)
 
 verifier("jeu de lignes (valeur écrite à la main) : tous rôles, décès, segmentation (sexe, segment), toutes exclusions : chaque motif conditionné sur ses lignes, aucun autre motif", {
@@ -146,7 +152,7 @@ verifier("jeu de lignes (valeur écrite à la main) : tous rôles, décès, segm
     !nrow(avert_de(r, "exclusion_motif_non_evalue"))
 })
 
-# Concordance (§ 4, 3), recette des lignes : 32 sous-ensembles de rôles
+# Concordance (§ 4, 3), recette des lignes : 64 sous-ensembles de rôles
 # facultatifs x segmentations admises (parties des rôles de segmentation
 # déclarés) x deux transitions ; toutes les exclusions déclarées.
 concordance <- function(r, motifs, non_ev, exclus) {

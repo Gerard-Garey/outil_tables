@@ -119,7 +119,8 @@ MODE_BASE <- c(uniforme = "uniforme", age_exact = "age_exact",
 # écrits ici, en dur, d'après la spécification : jamais calculés par un
 # contrôle de `donnees` (non-circularité, annotation, (d)). Hors périmètre
 # (M136) : annee_naissance_incoherente, segment_manquant,
-# tete_segment_incoherent (aucune colonne annee_naissance ni segment).
+# tete_segment_incoherent (aucune colonne annee_naissance ni segment) ;
+# MOTIFS_MONTANT (ADR 0027, point 11.1 : aucune colonne de montant).
 CATALOGUE_DEFAUTS <- data.frame(
   defaut = c("contrat_duplique", "id_contrat_manquant", "id_tete_manquant", "naissance_manquante",
              "entree_manquante", "sortie_manquante", "cause_manquante", "cause_hors_modalites",
