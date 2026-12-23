@@ -77,6 +77,12 @@ Proposée par `architect-approfondi`, **acceptée par le mainteneur le 23/12/202
 
 2.3. **Contrôle** : `grep` à l'audit en B72 et B73 (`"montant"` hors de `R/donnees.R` ; colonnes pondérées lues sans la propriété) ; le script qui le remplacera est l'objet de **#631** (principe 7 des workflows ; M1201), après B73.
 
+***Mention du 23/12/2026 (`architect-approfondi`, étape (2d) de #626) : deux choix non fixés par l'ADR, jugés conformes.***
+
+- *`montants_par_tete` (`logical(1)`), seconde propriété de la recette validée : `TRUE` si la construction est pondérée et `id_tete` déclaré. Elle choisit un énoncé (point 9) et, en #627, l'ajout du point 6.6 ; elle ne dit jamais si une construction est pondérée : `FALSE` vaut aussi sans le rôle. `ponderation_montants` reste la seule règle du point 2.1, et `exposition` lit une propriété, non un nom de rôle (ADR 0016, point 4.4). **Limite** : `deduire_recette()` ne connaît pas la transition ; la propriété équivaut à « unité tête » parce que la transition du contrat est refusée sous le rôle (point 3.2). L'admettre un jour oblige à la redéfinir.*
+- *La définition du montant arrive aux étapes par `p$definition_montant`, élément de `p` présent seulement si le champ l'est, comme `p$inventaires` : valeur du plan canonique, formée une fois par `controler_plan_roles()`, donc commune à `construire_table()` et à `rejouer_fiche()` (ADR 0007, point 5.1 ; ADR 0016, point 7.1). Aucun calcul ne se décide sur sa présence ; seul le rapport figé, qui n'a pas la recette, choisit ses mentions en lisant ce champ dans `fiche/plan` (ADR 0012, point 2.2).*
+- *Effet sur les résultats : aucun sans le rôle.*
+
 ### 3. Admission fermée, en un seul endroit
 
 3.1. **`ADMISSION_PONDERATION`**, constante du module `donnees`, à côté de `MATRICE_RECETTES`, en format long et **complet**. Colonnes : `dimension` (`porteur`, `etape` ou `valeur`), `etape`, `parametre`, `valeur`, `admis` (`oui` ou `non`), `motif` (`NA` si admis). Trois natures de lignes :
@@ -131,6 +137,8 @@ Proposée par `architect-approfondi`, **acceptée par le mainteneur le 23/12/202
 ### 5. Définition du montant : champ `definition_montant` du plan
 
 5.1. **Forme.** Champ de premier niveau, **requis si et seulement si `recette$ponderation_montants`** (précédent : `inventaires`, ADR 0014, point 4 ; ADR 0016, point 7.1), sans valeur par défaut. Liste nommée de trois chaînes uniques, sans autre attribut : `nature` (texte libre non vide), `date_mesure` (`constant`, `entree_contrat` ou `debut_observation`), `reassurance` (`brut` ou `net`) (avis (0′), § 9).
+
+***Mention du 23/12/2026 (avis d'`actuary`, #626 ; codée en (2b), `6c75df7`).*** *`nature` « non vide » s'entend ainsi : une nature faite seulement d'espaces, de tabulations ou de retours à la ligne est refusée (`definition_montant_invalide`), comme pour les provenances déclarées.*
 
 5.2. **Place** : dans `CHAMPS_PLAN`, après `inventaires` ; hors de `CHAMPS_PLAN_REQUIS`. `canoniser_plan()` range ses éléments dans l'ordre (`nature`, `date_mesure`, `reassurance`), valeurs inchangées. Aucune grammaire nouvelle attendue pour `ecrire_plan()` / `lire_plan()` (*hypothèse* : même forme que `validite_usage$usage_declare` ; aller-retour `identical()` à tester).
 
@@ -197,6 +205,8 @@ Aucune colonne existante ne change de nom, de type ni de sens ; `evenements` res
 
 7.2. **Refus `ponderation_hors_plage`** (module `exposition`) si le total d'une des quatre colonnes additives n'est pas au plus `LIMITE_SOMMES_DOUBLE` (somme non finie comprise ; précédent `exposition_hors_plage`), ou si une cellule qui compte un événement a une somme des carrés inférieure à `.Machine$double.xmin`, ou un carré de (D^w + w_M) non fini (sinon des bornes `NaN` sous l'état `defini`). Texte : examen, § 1, point 7 ; la colonne citée est celle qui dépasse, `somme_carres_montants` pour le deuxième cas, `evenements_ponderes` pour le troisième.
 
+***Mention du 23/12/2026 (phrase d'`actuary`, #626 ; codée en (2d)).*** *Le même motif est levé dès l'étape `donnees` si le montant d'un palier n'est pas fini, dans la période ou hors d'elle : l'étape restitue cette somme, et un plan peut s'arrêter à elle.*
+
 7.3. **Diagnostics et paramètres** de l'étape, sous le rôle : totaux `exposition_jours_ponderee` et `evenements_ponderes`, nombre de paliers et de paliers exposés (à ne pas présenter comme un nombre de changements de montant) ; `parametres$definition_montant` ; `parametres$hypotheses_recette` (point 9).
 
 ### 8. Taux bruts pondérés (#627)
@@ -234,6 +244,15 @@ Sous le rôle, `exposition` forme `parametres$hypotheses_recette` (nom indicatif
 11.4. **Concordance.** Chaque commit `moteur:` qui ajoute une définition de premier niveau (`MOTIFS_MONTANT`, `ADMISSION_PONDERATION`, `controler_admission_ponderation`, `controler_definition_montant`, `paliers_montant`, `taux_poisson_pondere`…) vient avec un commit `docs:` minimal ou une ligne de `tests/concordance_attente.csv`.
 
 11.5. **Temps et mémoire** (mesure M4, prototype) : sous le rôle seulement, de l'ordre de **+45 % sur `donnees` + `exposition`**, et un besoin de mémoire au moins égal à celui de la construction actuelle pendant le second découpage. Aucun coût sans le rôle. Le coût des paliers dans l'empreinte du résultat n'est pas mesuré. Critère 8 de #626 : mesure à 10⁶ et 5 × 10⁶ lignes, script versé sous `tests/mesures/`. Repli si la mémoire dépasse : libérer les morceaux des observations avant de découper les paliers, puis découpage par blocs ; aucun code compilé sans ADR (ADR 0002, point 6).
+
+***Mention du 23/12/2026 (#626, étape (2d) ; critère 8).*** *Mesures rapportées par `coder-approfondi` (`tests/mesures/cout_ponderation_montants.R`), hors plateforme de référence, un seul passage par cas : ordres de grandeur.*
+
+| Cas | Sans le rôle | Avec le rôle | Écart de temps |
+|---|---|---|---|
+| `donnees` + `exposition`, 10⁶ lignes | 7,5 s ; 669 Mo | 13,0 s ; 994 Mo | +73 % |
+| `donnees` + `exposition`, 5 × 10⁶ lignes | 39,6 s ; 2 965 Mo | 82,0 s ; 4 324 Mo | +107 % |
+
+*Le surcoût dépasse les +45 % du prototype et croît avec la base ; sa répartition par étape n'est pas mesurée, l'écart n'est donc pas expliqué. Les deux replis prévus sont employés : morceaux des observations libérés avant le découpage des paliers, et `paliers_montant()` par blocs (`COUPLES_BLOC_PALIERS`). Une tête à 10 000 contrats simultanés : 14,1 → 6,1 s et 4 154 → 308 Mo, sommes identiques au bit (12,4 s et 4,2 Go au message de `caf09cc`, autre passage). La mémoire est bornée ; le temps reste quadratique en nombre de contrats d'une même tête.*
 
 ### 12. Étapes de code
 
@@ -295,7 +314,7 @@ Aucun invariant de `CLAUDE.md`, « Architecture », n'est touché : point d'entr
 - **Fichiers** (B72, après acceptation) : `R/donnees.R`, `R/construire_table.R`, `R/exposition.R`, `R/brut.R`, `R/rapport.R` (`canoniser_plan()`, rendu) ; tests dans des fichiers propres ; `tests/reference/outils_reference.R` (R32, tolérances) ; `tests/mesures/` ; `docs/latex/` par `docwriter` en fin de branche. `NAMESPACE` et `DESCRIPTION` inchangés.
 - **Contrats partagés touchés** (`docs/agents/routage.md`, § 4.2) : catalogue des rôles et recettes ; format du plan ; objet résultat (ajouts compatibles). **Non touchés** : signatures de `construire_table()` et de `rejouer_fiche()`, format de la fiche, `ETAPES`, `MATRICE_RECETTES`, graphe d'appels, format des jeux simulés, critère de non-régression.
 - **Effet sur les résultats : aucun par le présent ADR.** Par B72 : 27 références en structure seule (motifs) ; R13, R14 et R17 (#622) ; R32 créée ; aucune table finale, aucun verdict. Par B73 : 17 références en structure seule (élément `ponderation`), une référence à table finale pondérée créée, visa du mainteneur.
-- **Annotations datées**, écrites par `architect` à l'acceptation (23/12/2026) : ADR 0003, 0007, 0011, 0016, 0017, 0020 ; ADR 0009 à l'étape (R). **`CONTEXT.md`** : entrées « Table pondérée par les montants », « Montant », « Définition du montant », « Palier de montant », « Montant au décès », « Plus grand montant d'une cellule », « Admission sous pondération » ; « Recette d'exposition » et « Cellule pondérée » précisées. **`docs/exigences.md`, E2.8** : annotation portée à l'acceptation (texte de l'avis (0′), § 7, complété par la correction C14 de l'examen : carrés sommés par contrat si aucun identifiant de tête n'est déclaré).
+- **Annotations datées**, écrites par `architect` à l'acceptation (23/12/2026) : ADR 0003, 0007, 0011, 0016, 0017, 0020 ; ADR 0009 à l'étape (R) ; ***23/12/2026*** : ADR 0012, point 2.7, au commit (2c). **`CONTEXT.md`** : entrées « Table pondérée par les montants », « Montant », « Définition du montant », « Palier de montant », « Montant au décès », « Plus grand montant d'une cellule », « Admission sous pondération » ; « Recette d'exposition » et « Cellule pondérée » précisées. **`docs/exigences.md`, E2.8** : annotation portée à l'acceptation (texte de l'avis (0′), § 7, complété par la correction C14 de l'examen : carrés sommés par contrat si aucun identifiant de tête n'est déclaré).
 - **Ce que l'ADR ne règle pas** : quelques textes encore dus par `actuary` avant le commit qui les emploie, tous les autres étant rendus (avis (0′) et examen) — les libellés des trois motifs de `MOTIFS_MONTANT` (2a), les phrases propres du rapport figé (2c, 2d, 3b), et, pour `STATUTS_BRUT` (3a), les statuts de `probabilite` et les colonnes `loi_supposee` et `calcul` des lignes `poisson_pondere` ; le masquage d'un décès par un motif de ligne autre que ceux du montant (examen, § 4 ; #630) ; l'algorithme de `paliers_montant()` et son coût, dus par `coder` et mesurés ; la forme de #628 ; le bootstrap pondéré, le binomial et le lissage pondérés, les stocks et les agrégats pondérés, le rachat (hors v1).
 - **Critères d'acceptation mesurables**, en plus de ceux des issues : `"montant" %in% CATALOGUE_RECETTES$facultatifs[[1]]` ; `"ponderation_montants" %in% names(deduire_recette(roles))` ; `"definition_montant" %in% CHAMPS_PLAN` et non dans `CHAMPS_PLAN_REQUIS` ; `nrow(MATRICE_RECETTES) == 48` ; `VERSION_FICHE == 8L` ; `formals(calculer_exposition)` finit par `paliers` ; `identical(ESTIMATEURS_BRUT, c("poisson", "binomial", "kaplan_meier"))` ; `grep` du point 2.3 ; test de complétude vert ; `graphe_modules.R`, `recettes_invariant.R`, `messages_refus.R` et les trois batteries verts sous les deux locales.
 

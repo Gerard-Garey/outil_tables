@@ -665,3 +665,13 @@ Issue : #541. Décision M965.
 **Effet sur les résultats** : aucun par la présente annotation ; par #437, celui de l'ADR 0025, point 15.
 
 Issue : #437. Décisions M1011, M1013. ADR 0025 ; ADR 0007, 0011, 0020 et 0024 (annotations du même jour). Branche `claude/export-table-finale` (B63), PR #567.
+
+## Annotation du 23 décembre 2026 — point 2.7 : paliers de montant en structure seule (ADR 0027, points 6 et 10.2 ; #626)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 23/12/2026, étape (2c) de `claude/ponderation-montants` (B72, PR #629), à la demande d'`actuary`. Rien de ce qui précède n'est réécrit.*
+
+Le chemin `etapes/donnees/resultat/paliers` entre dans `CHEMINS_STRUCTURE_SEULE` (`R/rapport.R`, `caf09cc`, *vérifié*). Cette table, présente sous le rôle `montant` seulement, a au moins une ligne par observation : son volume croît avec la base, et la règle du point 2.7 s'applique sans extension. Précédents : `observation_des_lignes` (seconde annotation du 24/10/2026, (b) 2) et `qx` de la comparaison (annotation du 10/12/2026, (c)).
+
+**Effet sur les résultats** : aucun ; sans le rôle, le chemin n'existe pas.
+
+Issue : #626. ADR 0027.

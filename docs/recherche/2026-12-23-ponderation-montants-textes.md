@@ -1,6 +1,8 @@
 # Tables pondérées par les montants : textes du moteur pour #626 et #627 (B72)
 
 > *Rapport de l'agent `actuary-approfondi` (IA), rendu le 23 décembre 2026 à la session de B72 (`claude/ponderation-montants`, PR #629), versé tel quel par la session. Complète l'ADR 0027 (« Ce que l'ADR ne règle pas ») ; porte aussi le visa de #622.*
+>
+> *Retouche du même agent, 23/12/2026 : au § 3.1, « » retirés autour de la nature (`ponderation_definition_1` et `_2`), écrite avec ses guillemets droits par l'écrivain du rapport.*
 
 
 > *Rédigé par l'agent `actuary` (IA), 23/12/2026. Lu à `499d5a3` pour le moteur, à `ff840fa` pour l'ADR 0027, plus l'arbre de travail de #622 (`R/donnees.R`, MD5 `bf9d2d32…`). Les blocs R sont prêts à copier ; ils ont été analysés et évalués (§ 5). Les noms de clés et de constantes nouveaux sont indicatifs.*
@@ -131,8 +133,8 @@ Un paragraphe assemblé : `_1`, nature, `_2`, date de mesure, `_3`, `brut` ou `n
 ```r
   ponderation_definition_1 = paste(
     "Construction pondérée par les montants (E2.8). Définition du montant déclarée au plan",
-    "(fiche/plan/definition_montant) : nature « "),
-  ponderation_definition_2 = " », date de mesure « ",
+    "(fiche/plan/definition_montant) : nature "),
+  ponderation_definition_2 = ", date de mesure « ",
   ponderation_definition_3 = " », montant ",
   ponderation_definition_4 = paste(
     " de réassurance. Le moteur ne peut pas vérifier cette définition ; les résultats pondérés ne valent que pour",
@@ -271,3 +273,43 @@ Exécutés sur les blocs de ce fichier, extraits tels quels (R 4.3.3, moteur de 
 - **Probabilité** : intensités 0,1 et 0,3 à poids égaux, image de la moyenne 0,1813, moyenne des probabilités 0,1772 ; l'inégalité générale est celle de Jensen (concavité de 1 − exp(−μ)).
 
 **Non contrôlé** : le rendu dans `ecrire_rapport()` et la locale C, faute de code ; ils relèvent des tests de (2c), (2d) et (3b). Les constats de simulation cités sont ceux de l'avis (0′), § 7 et § 10, non refaits ici. L'existence de cas de couverture inférieure au niveau vient de Nonomiya (arXiv:2612.07978v2, prépublication), lue pour l'avis (0′), non relue ici.
+
+## Complément : cellule exposée d'exposition pondérée nulle ou infime, commit (3a) de #627
+
+> *Avis du même agent, 23/12/2026, sur un constat de l'audit de (2d) (contrat d'un jour, montant 5e-324). À coder au début de (3a) ; la phrase destinée à l'ADR 0027 reste à y porter.*
+
+**(b) : étendre `ponderation_hors_plage`, en `exposition`, aux cellules exposées dont E^w est nulle ou sous-normale.** J'y ajoute un second cas, de même nature : un rapport à E^w trop grand pour rester fini. L'état de `poisson_pondere` reste fondé sur E^w (ADR 0027, point 8.3).
+
+### Raison
+- **Pas (a)** : la cellule serait `defini`, mais avec E^w = 0 et D^w = 0 le taux et la borne de Fay-Feuer valent `NaN` (mesuré). L'état serait juste et les nombres faux.
+- **Pas (c)** : l'état dirait « exposition nulle » pour une cellule exposée. Une E^w sous-normale perd aussi sa précision : pour 1e-320 exposé un jour, l'écart mesuré est de 8 %.
+- **Second cas** : avec D^w = 1e150 et E^w = 1e-200, le taux et les deux bornes hautes valent `Inf` sous l'état `defini` (mesuré).
+- **Aucune base plausible n'est refusée** : il faut un montant de l'ordre de 1e-305, ou un rapport au-delà de 1e154.
+
+### Règle exacte
+Dans `controler_plage_ponderation()`, **après** les trois contrôles existants, pour que leurs refus ne changent pas. La fonction reçoit en plus `exposition_jours`, par cellule. Pour les cellules où `exposition_jours > 0`, refuser si :
+
+1. `exposition_centrale_ponderee < .Machine$double.xmin` ; ou
+2. `((evenements_ponderes + montant_maximal) / exposition_centrale_ponderee)^2` n'est pas fini.
+
+- **Motif et module** : `ponderation_hors_plage`, `exposition`.
+- **`details`** : `colonne = "exposition_centrale_ponderee"`, `valeur` = plus petite E^w des cellules en cause.
+- **Le carré** laisse la marge voulue pour les bornes : elles dépassent (D^w + w_M) / E^w d'un facteur d'au plus quelques milliers, même pour un niveau de 1 - 1e-12 (majoration du log-normal : 1 249).
+- **Conséquence** : après ce contrôle, E^w = 0 équivaut à `exposition_jours = 0`. `exposition_nulle` et `evenement_sans_exposition` sont donc justes, sans autre changement en (3a).
+
+### Texte exact
+Le texte visé, inchangé :
+
+> Total de « exposition_centrale_ponderee » hors de la plage de calcul du moteur ; vérifier la colonne du rôle « montant » et son unité ; la construction est refusée.
+
+### Tests attendus
+1. Un contrat d'un jour, montant 5e-324 : refus, colonne `exposition_centrale_ponderee`, valeur 0.
+2. Un contrat d'un jour, montant 1e-306 (E^w sous-normale, non nulle) : même refus.
+3. Appel direct, D^w = w_M = 1e150, carrés à 1e300, E^w = 1e-200, `exposition_jours = 1` : même refus.
+4. Cellule sans exposition (`exposition_jours = 0`, E^w = 0), avec ou sans décès : admise.
+5. Les refus et les cas admis des tests actuels ne changent pas.
+
+### ADR 0027
+Phrase à ajouter au point 7.2, par `architect` :
+
+> Le même refus vaut pour une cellule exposée (`exposition_jours` > 0) dont E^w est inférieure à `.Machine$double.xmin`, ou dont le carré de (D^w + w_M) / E^w n'est pas fini ; colonne citée : `exposition_centrale_ponderee`. E^w = 0 équivaut alors à une cellule sans exposition.
