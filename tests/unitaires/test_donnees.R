@@ -542,10 +542,11 @@ local({
     x <- attrape(table_reference(tr(fac(c(1L, 2L), "H")), "t", "importee", "source de test"))
     inherits(x, "refus_tablexp") && identical(x$motif, "table_colonne_mal_typee") && identical(x$module, "donnees") &&
       identical(conditionMessage(x),
-                paste0("Table \u00ab t \u00bb : colonne(s) mal typ\u00e9e(s), munie(s) d'une dimension ou avec valeur ",
-                       "manquante \u00ab sexe \u00bb (chaque colonne est un vecteur sans dimension ; age : entier >= 0 ; ",
-                       "annee : entier ; generation : entier ; ",
-                       "sexe : cha\u00eene ou facteur bien form\u00e9 ; qx : double ; lx : nombre)."))
+                paste0("Table \u00ab t \u00bb : colonne(s) mal typ\u00e9e(s), munie(s) d'une dimension, hors de la plage des ",
+                       "entiers ou avec valeur manquante \u00ab sexe \u00bb (chaque colonne est un vecteur sans dimension ; ",
+                       "age : entier >= 0 ; annee : entier ; generation : entier ; ",
+                       "sexe : cha\u00eene ou facteur bien form\u00e9 ; qx : double ; lx : nombre ; ",
+                       "un entier est au plus \u00e9gal \u00e0 2147483647 en valeur absolue)."))
   })
 })
 verifier("#342 les m\u00e9thodes de session sont retir\u00e9es de globalenv()",
@@ -3523,9 +3524,10 @@ local({
     tryCatch(table_reference(x, "T", "importee", "s"), refus_tablexp = function(e) e, error = function(e) e)
   }
   MSG <- paste0(
-    "Table « T » : colonne(s) mal typée(s), munie(s) d'une dimension ou avec valeur manquante « qx » (chaque colonne ",
-    "est un vecteur sans dimension ; age : entier >= 0 ; annee : entier ; generation : entier ; sexe : chaîne ou ",
-    "facteur bien formé ; qx : double ; lx : nombre).")
+    "Table « T » : colonne(s) mal typée(s), munie(s) d'une dimension, hors de la plage des entiers ou avec valeur ",
+    "manquante « qx » (chaque colonne est un vecteur sans dimension ; age : entier >= 0 ; annee : entier ; ",
+    "generation : entier ; sexe : chaîne ou facteur bien formé ; qx : double ; lx : nombre ; un entier est au plus ",
+    "égal à 2147483647 en valeur absolue).")
   refuses <- list("matrice n x 2" = matrix(c(v, v / 2), 6L, 2L), "matrice n x 1" = matrix(v, 6L, 1L),
                   "tableau à une dimension" = array(v, 6L), "résultat de tapply()" = tapply(v, 1:6, sum),
                   "vecteur de type integer (refusé avant #398 aussi)" = rep(0L, 6L))
@@ -3546,6 +3548,72 @@ local({
   for (n in names(admis))
     verifier(sprintf("#398 table_reference : qx en %s, admis, objet identical() à celui du vecteur nu", n),
              inherits(nu, "table_reference") && identical(appel(admis[[n]]), nu))
+})
+
+# age et annee hors de la plage des integer de R (#280 ; spécification
+# d'actuary, § 3.2) : refus table_colonne_mal_typee, comme generation. Avant
+# #280, un double entier hors de cette plage était admis et as.integer() le
+# rendait NA, sous l'avertissement R « NAs introduced by coercion ». Bornes,
+# messages et details écrits à la main.
+local({
+  appel <- function(age = 0:1, annee = NULL, generation = NULL, lx = FALSE) {
+    x <- data.frame(age = age, sexe = "H")
+    if (lx) x$lx <- c(10, 5) else x$qx <- 0.1
+    x$annee <- annee
+    x$generation <- generation
+    n <- 0L
+    r <- withCallingHandlers(
+      tryCatch(table_reference(x, "T", "importee", "s", forme_origine = if (lx) "lx" else "qx"),
+               refus_tablexp = function(e) e, error = function(e) e),
+      warning = function(w) { n <<- n + 1L; invokeRestart("muffleWarning") })
+    list(r = r, n = n)
+  }
+  MSG <- function(cites) paste0(
+    "Table « T » : colonne(s) mal typée(s), munie(s) d'une dimension, hors de la plage des entiers ou avec valeur ",
+    "manquante ", cites, " (chaque colonne est un vecteur sans dimension ; age : entier >= 0 ; annee : entier ; ",
+    "generation : entier ; sexe : chaîne ou facteur bien formé ; qx : double ; lx : nombre ; un entier est au plus ",
+    "égal à 2147483647 en valeur absolue).")
+  refuse <- function(a, cites, colonne) {
+    r <- a$r
+    if (!inherits(r, "refus_tablexp"))
+      return(if (inherits(r, "error")) paste("erreur R :", conditionMessage(r)) else "aucun refus levé")
+    if (!identical(r$module, "donnees") || !identical(r$motif, "table_colonne_mal_typee"))
+      return(sprintf("%s / %s", r$module, r$motif))
+    if (a$n != 0L) return(sprintf("%d avertissement(s) R", a$n))
+    if (!identical(conditionMessage(r), MSG(cites))) return(paste("message :", conditionMessage(r)))
+    if (!identical(r$details, list(colonne = colonne))) return(paste("details :", paste(deparse(r$details), collapse = " ")))
+    TRUE
+  }
+  admis <- function(a, colonne, valeurs) {
+    r <- a$r
+    if (!inherits(r, "table_reference"))
+      return(if (inherits(r, "refus_tablexp")) paste("refus", r$motif) else paste("erreur R :", conditionMessage(r)))
+    if (a$n != 0L) return(sprintf("%d avertissement(s) R", a$n))
+    if (!identical(r[[colonne]], valeurs)) return(paste(colonne, ":", paste(deparse(r[[colonne]]), collapse = " ")))
+    TRUE
+  }
+  M <- 2147483647L
+  verifier("#280 table_reference : age = 2147483647 (double, borne des integer) admis, rendu integer",
+           admis(appel(c(2147483646, 2147483647)), "age", c(M - 1L, M)))
+  verifier("#280 table_reference : age = 2147483648 refusé, texte exact et details, aucun avertissement R",
+           refuse(appel(c(2147483647, 2147483648)), "« age »", "age"))
+  verifier("#280 table_reference : age = 3e9 en l_x refusé, aucun avertissement R",
+           refuse(appel(c(3e9, 3e9 + 1), lx = TRUE), "« age »", "age"))
+  verifier("#280 table_reference : age = 1e300 refusé, aucun avertissement R", refuse(appel(1e300), "« age »", "age"))
+  for (v in c(-2147483647, 2147483647))
+    verifier(sprintf("#280 table_reference : annee = %.0f (double, borne des integer) admise, rendue integer", v),
+             admis(appel(annee = v), "annee", rep(as.integer(v), 2L)))
+  for (v in c(-2147483648, 2147483648, 3e9, -3e9, 1e300, -1e300))
+    verifier(sprintf("#280 table_reference : annee = %.10g refusée, texte exact et details, aucun avertissement R", v),
+             refuse(appel(annee = v), "« annee »", "annee"))
+  for (v in c(-2147483647, 2147483647))
+    verifier(sprintf("#280 table_reference : generation = %.0f (borne des integer) toujours admise, sans avertissement R", v),
+             admis(appel(generation = v), "generation", rep(as.integer(v), 2L)))
+  for (v in c(-2147483648, 2147483648))
+    verifier(sprintf("#280 table_reference : generation = %.0f toujours refusée, texte exact et details", v),
+             refuse(appel(generation = v), "« generation »", "generation"))
+  verifier("#280 table_reference : age et annee hors de la plage, les deux colonnes citées",
+           refuse(appel(c(3e9, 3e9 + 1), annee = 3e9), "« age », « annee »", c("age", "annee")))
 })
 
 # Un nom d'état vide était refusé au second contrôle de la transition (non prise

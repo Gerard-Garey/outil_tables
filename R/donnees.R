@@ -3424,7 +3424,8 @@ lignes_citees_table <- function(k, sexes, axe, valeurs, ages) {
 #                  table_colonne_mal_typee, sauf refus antérieur) ;
 #                  et dont chaque nom de colonne est unique (#281), sinon
 #                  table_colonne_double, avant table_colonne_manquante ;
-#                  chaque colonne sans dimension (#398), sinon
+#                  chaque colonne sans dimension (#398), et age, annee et
+#                  generation dans la plage des integer de R (#280), sinon
 #                  table_colonne_mal_typee ;
 #   nom, source  : chaînes non vides, d'encodage autre que « bytes » (#158 ;
 #                  source : arrêté, URL, fichier de provenance) ;
@@ -3726,27 +3727,28 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
   # Nombre de lignes lu sans dispatch (#367 ; précédent de #354) : nrow()
   # dispatche sur dim(), qu'une méthode de classe peut fausser.
   if (!.row_names_info(x, 2L)) refuser("donnees", "table_vide", formuler("Table « %s » : aucune ligne.", nom_cite))
+  # age, annee et generation sont convertis par as.integer() : un double entier
+  # hors de la plage des integer de R y deviendrait NA (#280). Lu après
+  # type_conforme() et anyNA().
+  hors_entiers <- function(v) is.double(v) && any(abs(v) > .Machine$integer.max)
   mal_typees <- c(
-    age = !type_conforme(x$age, "entier_positif") || anyNA(x$age),
+    age = !type_conforme(x$age, "entier_positif") || anyNA(x$age) || hors_entiers(x$age),
     sexe = !type_conforme(x$sexe, "categorie") || anyNA(x$sexe),
     # qx : double sans classe ni dimension (#398), comme les autres colonnes
     # (type_conforme()) : d'une matrice, seule la première colonne serait gardée.
     qx = a_qx && !(type_conforme(x$qx, "numerique") && is.double(x$qx)),
     lx = a_lx && !type_conforme(x$lx, "numerique"),
-    annee = "annee" %in% names(x) && (!type_conforme(x$annee, "entier") || anyNA(x$annee)),
-    # generation : entier sans NA (ADR 0019, point 1.1), donc dans la plage
-    # des integer de R ; un double entier hors de cette plage deviendrait NA à
-    # la conversion par as.integer(). Borne propre à generation dans cette
-    # pièce (age et annee : défaut hérité, hors de #272).
+    annee = "annee" %in% names(x) && (!type_conforme(x$annee, "entier") || anyNA(x$annee) || hors_entiers(x$annee)),
+    # generation : entier sans NA (ADR 0019, point 1.1).
     generation = "generation" %in% names(x) && (!type_conforme(x$generation, "entier") || anyNA(x$generation) ||
-                                                   (is.double(x$generation) &&
-                                                      any(abs(x$generation) > .Machine$integer.max))))
+                                                   hors_entiers(x$generation)))
   if (any(mal_typees))
     refuser("donnees", "table_colonne_mal_typee",
-            formuler(paste("Table « %s » : colonne(s) mal typée(s), munie(s) d'une dimension ou avec valeur manquante %s",
-                           "(chaque colonne est un vecteur sans dimension ; age : entier >= 0 ; annee : entier ; generation : entier ;",
-                           "sexe : chaîne ou facteur bien formé ; qx : double ; lx : nombre)."),
-                     nom_cite, liste_guillemets(names(mal_typees)[mal_typees])),
+            formuler(paste("Table « %s » : colonne(s) mal typée(s), munie(s) d'une dimension, hors de la plage des entiers",
+                           "ou avec valeur manquante %s (chaque colonne est un vecteur sans dimension ; age : entier >= 0 ;",
+                           "annee : entier ; generation : entier ; sexe : chaîne ou facteur bien formé ; qx : double ;",
+                           "lx : nombre ; un entier est au plus égal à %d en valeur absolue)."),
+                     nom_cite, liste_guillemets(names(mal_typees)[mal_typees]), .Machine$integer.max),
             list(colonne = names(mal_typees)[mal_typees]))
   sexe <- as.character(x$sexe)
   hors <- which(!(sexe %in% SEXES_TABLE))
