@@ -11,6 +11,11 @@
 #  - deduire_recette() : recette déduite des rôles (ADR 0007, point 5.3 ;
 #    ADR 0016, point 2) ; controler_matrice_recette() : étapes et estimateurs
 #    du plan admis sous la recette retenue (ADR 0016, point 5) ;
+#  - ADMISSION_PONDERATION et controler_admission_ponderation() : porteur de
+#    la transition, étapes et méthodes admis sous une pondération par les
+#    montants, liste fermée (E2.8 ; ADR 0027, point 3 ; #626) ;
+#    controler_definition_montant() : forme du champ definition_montant du
+#    plan (ADR 0027, point 5) ;
 #  - controler_roles() : refus au niveau des rôles (liste fermée) ;
 #  - regles_conditionnelles_recette() : règles de la matrice qui ne tiennent
 #    pas dans une ligne (agrégats : par_annee_sans_annee,
@@ -97,7 +102,7 @@ CATALOGUE_ROLES <- data.frame(
   type = c("identifiant", "identifiant", "categorie", "date", "entier",
            "entier_positif", "date", "date", "date", "categorie", "date", "categorie", "date",
            "numerique", "numerique", "numerique", "numerique", "numerique",
-           "reel_strictement_positif", "categorie_ou_entier", "categorie",
+           "numerique", "categorie_ou_entier", "categorie",
            "categorie", "date"),
   stringsAsFactors = FALSE
 )
@@ -123,7 +128,6 @@ TYPES_ADMIS <- `Encoding<-`(c(
   date = "Date (valeurs entières finies)",
   entier = "integer, double entier fini",
   entier_positif = "integer, double entier fini >= 0",
-  reel_strictement_positif = "double fini > 0",
   numerique = "integer, double"
 ), "UTF-8")
 
@@ -323,13 +327,15 @@ NB_LIGNES_CITEES <- 10L
 # regles_conditionnelles_recette() ; année de naissance, sexe et segment
 # facultatifs ; convention native dernier_anniversaire, § 9 ; seam
 # « fenêtres », ADR 0016, point 4.2) ; ajouter une recette ajoute une ligne
-# ici et ses lignes dans MATRICE_RECETTES.
+# ici et ses lignes dans MATRICE_RECETTES. `montant` (E2.8 ; ADR 0027,
+# point 1) est un rôle facultatif des seules lignes : la pondération est une
+# mesure portée par cette forme d'entrée, non une recette.
 CATALOGUE_RECETTES <- data.frame(
   recette = c("lignes_dates_completes", "agregats", "stocks_successifs"),
   requis = I(list(c("date_naissance", "date_entree", "date_sortie", "cause_sortie"), c("age", "evenements"),
                   c("type_ligne", "date_inventaire", "date_naissance", "date_sortie", "cause_sortie"))),
   un_parmi = I(list(list(), list(c("exposition_centrale", "exposition_initiale")), list(c("id_tete", "id_contrat")))),
-  facultatifs = I(list(c("id_contrat", "id_tete", "sexe", "annee_naissance", "segment"),
+  facultatifs = I(list(c("id_contrat", "id_tete", "sexe", "annee_naissance", "segment", "montant"),
                        c("annee", "sexe", "segment"), c("annee_naissance", "sexe", "segment"))),
   discriminants = I(list("date_entree",
                          c("age", "annee", "exposition_centrale", "exposition_initiale", "evenements"),
@@ -397,6 +403,64 @@ MATRICE_RECETTES <- data.frame(
             rep(NA_character_, 14L), "importance_exclusions_stocks", NA),
   stringsAsFactors = FALSE
 )
+
+# Admission sous une pondération par les montants (E2.8 ; ADR 0027, point 3),
+# format long et complet, seul lieu de cette admission :
+#   dimension : "porteur" (une ligne par valeur de TRANSITIONS$etat_de),
+#               "etape" (une ligne par étape de ETAPES) ou "valeur" (pour
+#               chaque étape admise et chacun de ses paramètres de
+#               PARAMETRES_ETAPES dont le type n'est pas double : une ligne par
+#               valeur du catalogue du paramètre, ou une seule ligne de
+#               `valeur` NA, « toute valeur admise ») ;
+#   etape, parametre, valeur : objet visé (NA si sans objet) ;
+#   admis     : "oui" ou "non" ;
+#   motif     : motif du refus (NA si admis ; texte : RAISONS_REFUS_PONDERATION).
+# ponderation_etape_non_admise : étape dont la forme pondérée n'est pas mise en
+# œuvre dans cette version du moteur ; les autres motifs disent une raison de
+# fond. Une étape, une méthode ou un paramètre non double ajoutés au moteur
+# n'y sont pas admis par défaut : complétude contrôlée par
+# tests/unitaires/test_ponderation_montants.R (ETAPES, PARAMETRES_ETAPES et les
+# catalogues de méthodes ne sont pas lisibles depuis ce module, ADR 0007,
+# point 2.2), et controler_admission_ponderation() s'arrête sur une ligne
+# absente.
+ADMISSION_PONDERATION <- data.frame(
+  dimension = c("porteur", "porteur", rep("etape", 13L)),
+  etape = c(NA, NA, "donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique",
+            "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison"),
+  parametre = NA_character_,
+  valeur = c("tete", "contrat", rep(NA_character_, 13L)),
+  admis = c("oui", rep("non", 14L)),
+  motif = c(NA, "ponderation_transition_contrat", rep("ponderation_etape_non_admise", 3L), "lissage_pondere",
+            rep("ponderation_etape_non_admise", 2L), "table_unique_ponderee", "ponderation_etape_non_admise",
+            "homogeneite_ponderee", rep("ponderation_etape_non_admise", 2L), "importance_exclusions_ponderee",
+            "ponderation_etape_non_admise"),
+  stringsAsFactors = FALSE
+)
+
+# Raison de chaque motif de ADMISSION_PONDERATION (textes d'actuary, visés),
+# écrite à la suite de « Rôle « montant » : », sauf celle du porteur, message
+# complet ; %s : étape ou valeur refusée. Marquée UTF-8 à la source.
+RAISONS_REFUS_PONDERATION <- `Encoding<-`(c(
+  ponderation_transition_contrat = paste(
+    "Rôle « montant » non pris en charge sous une transition du contrat (en cours -> racheté) : la variance",
+    "d'un taux de rachat pondéré n'est pas spécifiée quand les contrats d'une même tête sont dépendants, et le",
+    "montant y varie en général au cours du contrat."),
+  ponderation_etape_non_admise = paste(
+    "l'étape « %s » n'est pas prise en charge sous ce rôle dans cette version du moteur : sa forme pondérée par",
+    "les montants n'est pas mise en œuvre ; retirer l'étape du plan, ou construire sans le rôle « montant »."),
+  lissage_pondere = paste(
+    "l'étape « lissage » est refusée : sous wh_poisson, la vraisemblance et le choix du paramètre de lissage",
+    "portent sur des décomptes et dépendraient de l'unité monétaire ; wh_quadratique exige l'estimateur binomial,",
+    "refusé sous ce rôle."),
+  table_unique_ponderee = paste(
+    "l'étape « table_unique » est refusée : la forme pondérée par les montants de la table unique et de sa",
+    "structure par sexe, fondée sur des décomptes, n'est pas spécifiée."),
+  homogeneite_ponderee = paste(
+    "l'étape « homogeneite » est refusée : la loi de ses statistiques est établie sur des décomptes ; faire le",
+    "test par une construction sans le rôle « montant »."),
+  importance_exclusions_ponderee = paste(
+    "l'étape « importance_exclusions » est refusée : la mesure en montants du poids des exclusions n'est pas",
+    "spécifiée ; la faire par une construction sans le rôle « montant ».")), "UTF-8")
 
 # Rôles employés par la recette de rang k du catalogue `catalogue` : requis,
 # un parmi, facultatifs, dans cet ordre, sans doublon.
@@ -589,8 +653,6 @@ type_conforme <- function(x, type) {
       entiers_finis(unclass(x)),
     entier = entier || double_entier,
     entier_positif = (entier || double_entier) && all(x[!is.na(x)] >= 0),
-    reel_strictement_positif = nu && is.double(x) && all(is.finite(x[!is.na(x)])) &&
-      all(x[!is.na(x)] > 0),
     numerique = nu && (is.integer(x) || is.double(x)),
     stop(sprintf("type_conforme() : type de catalogue inconnu « %s »", type), call. = FALSE))
 }
@@ -682,7 +744,10 @@ controler_recettes_concurrentes <- function(roles, catalogue) {
 # la valeur validée que construire_table() transmet aux étapes (#82) :
 # list(recette, convention_native, roles_requis, roles_employes, seam, motifs
 # (ligne puis unité et tête), matrice (lignes de `matrice` de la recette,
-# sans la colonne recette)) ; les étapes lisent ses propriétés, non son nom (ADR 0016,
+# sans la colonne recette), ponderation_montants (TRUE si et seulement si un
+# rôle déclaré est de la famille `ponderation` de CATALOGUE_ROLES ; seule règle
+# par laquelle un autre module sait qu'une construction est pondérée ; ADR
+# 0027, point 2)) ; les étapes lisent ses propriétés, non son nom (ADR 0016,
 # point 4.4).
 deduire_recette <- function(roles, catalogue = CATALOGUE_RECETTES, matrice = MATRICE_RECETTES) {
   controler_recettes_concurrentes(roles, catalogue)
@@ -707,7 +772,7 @@ deduire_recette <- function(roles, catalogue = CATALOGUE_RECETTES, matrice = MAT
   list(recette = catalogue$recette[k], convention_native = catalogue$convention_native[k],
        roles_requis = catalogue$requis[[k]], roles_employes = roles_recette(catalogue, k),
        seam = catalogue$seam[k], motifs = c(catalogue$motifs_ligne[[k]], catalogue$motifs_unite[[k]]),
-       matrice = m)
+       matrice = m, ponderation_montants = any(r %in% CATALOGUE_ROLES$role[CATALOGUE_ROLES$famille == "ponderation"]))
 }
 
 # Assistants de décompte de lignes, partagés par controler_lignes_donnees()
@@ -1185,6 +1250,58 @@ controler_matrice_recette <- function(recette, roles, plan, conv, p) {
   invisible(NULL)
 }
 
+# Admission du plan sous une pondération par les montants (ADR 0027, point
+# 3.3), seul endroit où s'applique ADMISSION_PONDERATION ; appelée par
+# controler_plan_roles() après controler_matrice_recette(), si
+# recette$ponderation_montants (couche partagée par construire_table() et
+# rejouer_fiche()) : donc avant toute étape. Ordre : le porteur de l'état de
+# départ de la transition ; puis chaque étape, dans l'ordre du plan : sa ligne,
+# puis, pour chaque paramètre présent dont le type n'est pas double, dans
+# l'ordre du plan canonique (celui du catalogue), chacune de ses valeurs,
+# comparée en texte. Premier « non » : refus sous le motif de la ligne (module
+# donnees), details (dimension, etape, parametre, valeur). Un objet sans
+# exactement une ligne est une erreur de programmation (constante
+# incomplète), jamais une admission. `recette` : recette validée ; `plan` :
+# plan canonique ; `p` : valeurs validées, dont p$transition ; `admission` :
+# argument, pour être testée par injection. Rend NULL, invisible.
+controler_admission_ponderation <- function(recette, plan, p, admission = ADMISSION_PONDERATION) {
+  if (!isTRUE(recette$ponderation_montants))
+    stop("controler_admission_ponderation() : recette sans pondération (erreur de programmation).", call. = FALSE)
+  controler <- function(dimension, etape, parametre, valeur, k) {
+    if (length(k) != 1L || !admission$admis[k] %in% c("oui", "non"))
+      stop(sprintf("controler_admission_ponderation() : %d ligne(s) d'admission pour (%s, %s, %s, %s) (erreur de programmation).",
+                   length(k), dimension, etape, parametre, citer(valeur)), call. = FALSE)
+    if (identical(admission$admis[k], "oui")) return(invisible(NULL))
+    motif <- admission$motif[k]
+    if (!motif %in% names(RAISONS_REFUS_PONDERATION))
+      stop(sprintf("controler_admission_ponderation() : motif « %s » sans texte (erreur de programmation).", motif),
+           call. = FALSE)
+    texte <- texte_moteur(RAISONS_REFUS_PONDERATION[[motif]])
+    raison <- if (grepl("%s", texte, fixed = TRUE))
+      formuler(texte, citer(if (identical(dimension, "valeur")) valeur else etape))
+    else formuler("%s", texte)
+    refuser("donnees", motif,
+            if (identical(dimension, "porteur")) formuler("%s", raison) else formuler("Rôle « montant » : %s", raison),
+            list(dimension = dimension, etape = etape, parametre = parametre, valeur = valeur))
+  }
+  porteur <- p$transition$etat_de
+  controler("porteur", NA_character_, NA_character_, porteur,
+            which(admission$dimension == "porteur" & admission$valeur == porteur))
+  etapes <- plan[["etapes"]]
+  for (e in names(etapes)) {
+    controler("etape", e, NA_character_, NA_character_, which(admission$dimension == "etape" & admission$etape == e))
+    for (q in names(etapes[[e]])) {
+      v <- etapes[[e]][[q]]
+      if (is.double(v)) next
+      k <- which(admission$dimension == "valeur" & admission$etape == e & admission$parametre == q)
+      toute <- anyNA(admission$valeur[k])
+      if (!length(k) || toute) controler("valeur", e, q, NA_character_, k)
+      else for (x in as.character(v)) controler("valeur", e, q, x, k[admission$valeur[k] == x])
+    }
+  }
+  invisible(NULL)
+}
+
 # Règles de la matrice qui ne tiennent pas dans une ligne (recette, étape,
 # estimateur) (ADR 0016, point 5.2), par recette (aiguillage sur le nom,
 # admis dans ce module, point 4.4). Sous `agregats` (#169, § 3 et § 4), dans
@@ -1477,6 +1594,54 @@ controler_validite_usage <- function(validite_usage) {
                            "point 3.3 ; M880)."),
                      citer(date_iso(echeance)), citer(date_iso(certification))),
             list(date_certification = certification, echeance_validite = echeance))
+  invisible(NULL)
+}
+
+# --- définition du montant (E2.8 ; ADR 0027, point 5) ---------------------------
+
+# Éléments du champ definition_montant du plan, dans l'ordre canonique, et
+# modalités fermées des deux derniers (`nature` : texte libre non vide). Une
+# date de mesure admise est connue au plus tard au début de l'exposition.
+ELEMENTS_DEFINITION_MONTANT <- c("nature", "date_mesure", "reassurance")
+MODALITES_DATE_MESURE <- c("constant", "entree_contrat", "debut_observation")
+MODALITES_REASSURANCE <- c("brut", "net")
+
+# Contrôle de la forme du champ definition_montant (ADR 0027, point 5.3),
+# appelé par valider_plan() si le champ est présent ; sa présence selon le
+# rôle est contrôlée par controler_definition_montant_recette() (module
+# construire_table). Le moteur ne peut pas vérifier la déclaration. Dans cet
+# ordre, premier défaut :
+#   - definition_montant_invalide : liste nue aux noms exactement
+#     ELEMENTS_DEFINITION_MONTANT (ordre libre : canoniser_plan() le fixe),
+#     trois chaînes uniques ; nature faite d'espaces ; reassurance hors de
+#     MODALITES_REASSURANCE ;
+#   - montant_mesure_apres_debut : date_mesure = « sortie_ou_extraction » ;
+#   - date_mesure_inconnue : toute autre valeur hors de MODALITES_DATE_MESURE.
+# Rend NULL, invisible.
+controler_definition_montant <- function(definition_montant) {
+  if (!liste_aux_noms(definition_montant, ELEMENTS_DEFINITION_MONTANT) ||
+      !all(vapply(definition_montant, chaine_unique, NA)) ||
+      grepl("^[ \t\r\n]*$", definition_montant[["nature"]], useBytes = TRUE) ||
+      !(definition_montant[["reassurance"]] %in% MODALITES_REASSURANCE))
+    refuser("donnees", "definition_montant_invalide",
+            formuler(paste("La définition du montant (definition_montant) doit être une liste nommée de trois chaînes",
+                           "uniques, sans autre attribut : nature (texte non vide), date_mesure (constant,",
+                           "entree_contrat ou debut_observation) et reassurance (brut ou net).")),
+            list(definition_montant = definition_montant))
+  date_mesure <- definition_montant[["date_mesure"]]
+  if (identical(date_mesure, "sortie_ou_extraction"))
+    refuser("donnees", "montant_mesure_apres_debut",
+            formuler(paste("Montant mesuré à la sortie ou à l'extraction : le montant dépend alors de la durée observée",
+                           "et le taux pondéré est biaisé (de l'ordre de −20 %% pour des montants revalorisés de 5 %%",
+                           "par an sur dix ans, +29 %% s'ils baissent de 5 %% par an, à intensité 0,02). Déclarer le",
+                           "montant à l'entrée du contrat ou au début de l'observation ; si le montant ne varie pas,",
+                           "déclarer « constant ».")),
+            list(date_mesure = date_mesure))
+  if (!(date_mesure %in% MODALITES_DATE_MESURE))
+    refuser("donnees", "date_mesure_inconnue",
+            formuler("Date de mesure du montant inconnue : « %s » (valeurs admises : %s).", citer(date_mesure),
+                     paste(MODALITES_DATE_MESURE, collapse = ", ")),
+            list(date_mesure = date_mesure))
   invisible(NULL)
 }
 

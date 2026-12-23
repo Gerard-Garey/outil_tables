@@ -1,2 +1,10 @@
 type,nom,issue,motif
 entree,fonctions-donnees:MOTIFS_MONTANT,#626,motifs de ligne du montant (ADR 0027 point 4) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-donnees:ADMISSION_PONDERATION,#626,admission sous une pondération par les montants (ADR 0027 point 3) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-donnees:RAISONS_REFUS_PONDERATION,#626,textes des refus d'admission (ADR 0027 point 3) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-donnees:controler_admission_ponderation,#626,contrôle de l'admission (ADR 0027 point 3) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-donnees:ELEMENTS_DEFINITION_MONTANT,#626,définition du montant (ADR 0027 point 5) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-donnees:MODALITES_DATE_MESURE,#626,définition du montant (ADR 0027 point 5) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-donnees:MODALITES_REASSURANCE,#626,définition du montant (ADR 0027 point 5) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-donnees:controler_definition_montant,#626,définition du montant (ADR 0027 point 5) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-construire-table:controler_definition_montant_recette,#626,présence de la définition du montant (ADR 0027 point 5.3) : entrée du catalogue écrite par docwriter en fin de branche

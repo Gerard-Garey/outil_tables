@@ -63,8 +63,8 @@ CN <- function(p) tablexp:::canoniser_plan(p, tablexp:::CHAMPS_PLAN, tablexp:::P
                                            tablexp:::ordres_canoniques())
 
 verifier("inventaires : champ de CHAMPS_PLAN après delai_declaration, hors de CHAMPS_PLAN_REQUIS (valeur écrite à la main)",
-         identical(tablexp:::CHAMPS_PLAN, c("transition", "periode", "delai_declaration", "inventaires", "segmentation",
-                                            "graine", "validite_usage", "etapes")) &&
+         identical(tablexp:::CHAMPS_PLAN, c("transition", "periode", "delai_declaration", "inventaires",
+                                            "definition_montant", "segmentation", "graine", "validite_usage", "etapes")) &&
            !("inventaires" %in% tablexp:::CHAMPS_PLAN_REQUIS))
 verifier("inventaires : grille alignée admise par valider_plan() (Date double ou integer), plan rendu inchangé", {
   gi <- structure(as.integer(unclass(G3)), class = "Date")
@@ -172,10 +172,10 @@ verifier("p$inventaires : présent (grille canonique) si valeurs_parametres_donn
     !("inventaires" %in% names(tablexp:::valeurs_parametres_donnees(VD, PER, 0))) &&
     !("inventaires" %in% names(e$p)) && identical(e$p, tablexp:::valeurs_parametres_donnees(VD, PER, 0))
 })
-verifier("champ_inconnu : la liste des champs admis cite inventaires (valeur écrite à la main)", {
+verifier("champ_inconnu : la liste des champs admis cite inventaires et definition_montant (#626) (valeur écrite à la main)", {
   r <- rf(valider_plan(c(plan_s(), list(foo = 1))))
   isTRUE(controle(r, "construire_table", "champ_inconnu")) &&
-    grepl("(champs admis : « transition », « periode », « delai_declaration », « inventaires », « segmentation », « graine », « validite_usage », « etapes »)",
+    grepl("(champs admis : « transition », « periode », « delai_declaration », « inventaires », « definition_montant », « segmentation », « graine », « validite_usage », « etapes »)",
           conditionMessage(r), fixed = TRUE)
 })
 

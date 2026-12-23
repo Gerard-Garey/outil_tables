@@ -1204,7 +1204,9 @@ TRI_NUMERIQUE <- "tri_numerique"
 # période Date à stockage double ou integer -> Date double ; grille des
 # inventaires (champ conditionnel `inventaires`, ADR 0016, point 7.1 ; #180),
 # Date à stockage double ou integer -> Date double, dates dans l'ordre reçu
-# (strictement croissant, imposé par valider_plan()) ; bloc validite_usage
+# (strictement croissant, imposé par valider_plan()) ; champ conditionnel
+# definition_montant (ADR 0027, point 5.2) : éléments dans l'ordre (nature,
+# date_mesure, reassurance), valeurs inchangées ; bloc validite_usage
 # (E3.8 ; ADR 0023, point 3.3 ; #523) : éléments dans l'ordre
 # (date_certification, echeance_validite, usage_declare), dates Date à
 # stockage double ou integer, de longueur 0 ou 1 -> Date double ; délai integer ou
@@ -1234,6 +1236,12 @@ canoniser_plan <- function(plan, champs, parametres, ordres) {
   if (!typeof(delai) %in% c("double", "integer")) non_canonique("delai_declaration")
   p[["delai_declaration"]] <- as.double(delai)
   if ("inventaires" %in% names(p)) p[["inventaires"]] <- borne(p[["inventaires"]], "inventaires")
+  if ("definition_montant" %in% names(p)) {
+    dm <- p[["definition_montant"]]
+    noms_dm <- c("nature", "date_mesure", "reassurance")
+    if (!is.list(dm) || !setequal(names(dm), noms_dm) || length(dm) != 3L) non_canonique("definition_montant")
+    p[["definition_montant"]] <- dm[noms_dm]
+  }
   if ("validite_usage" %in% names(p)) {
     vu <- p[["validite_usage"]]
     noms_vu <- c("date_certification", "echeance_validite", "usage_declare")
