@@ -2,7 +2,7 @@
 
 La revue de version est la relecture complète d'une version achevée, menée sur une branche de travail qui lui est réservée, avant tout cadrage de la version suivante. Elle réexamine les décisions structurantes prises pendant la version, quel qu'en soit l'auteur, relit le fond puis le code, et soumet chaque constat de version au mainteneur : la version suivante part d'une base propre. La règle est dans `CLAUDE.md`, « Sous-agents » ; la décision, dans l'ADR 0026. Ce document donne les étapes, ce que rend chaque agent et les trames.
 
-Pour la version relue, elle tient lieu de la revue de fond d'`expert` et de la relecture intégrale d'`app-review` avant livraison (`CLAUDE.md`, « Revues périodiques ») ; la relecture intégrale de `docwriter` reste due.
+Pour la version relue, elle tient lieu de la revue de fond d'`expert` et de la relecture intégrale d'`app-review` avant livraison (`CLAUDE.md`, « Revues périodiques ») ; la relecture intégrale de `docwriter` et la matrice de conformité complète de `regulatory` restent dues (M1178).
 
 ## Quand
 
@@ -46,7 +46,7 @@ c="$(git log --full-history --diff-filter=D -1 --format=%H -- docs/revue-de-vers
 
 `--full-history` est nécessaire : le fichier étant ajouté puis retiré sur une même branche, git écarte sinon cette branche de l'historique du chemin. Si `c` est vide, le dire au mainteneur.
 
-Créer `docs/revue-de-version.md` selon sa trame, rubrique 1 remplie, le commiter (`docs:`) et ouvrir la PR ; `architect` écrit alors le point d'étape s'il ne l'est pas encore, et note la version « en revue (PR #n) » dans la feuille de route.
+Premier commit : le point d'étape d'`architect` (`CLAUDE.md`, « Git et GitHub » ; M688), avec lequel la PR brouillon est ouverte ; s'il est déjà écrit, le premier commit est la création du fichier qui suit. Créer ensuite `docs/revue-de-version.md` selon sa trame, rubrique 1 remplie, et le commiter (`docs:`) ; `architect` note alors la version « en revue (PR #n) » dans la feuille de route.
 
 **Fait quand** la PR brouillon est ouverte, que la rubrique 1 du fichier donne le SHA de départ, la tête et les PR de la version, et que la feuille de route porte l'état « en revue ».
 
@@ -171,9 +171,9 @@ Un terme technique s'explique à son premier emploi ; une décision se redit en 
 
 ## Seuil
 
-Le décompte porte sur les constats de version de nature **défaut** (bloquants et majeurs), cumulés sur les deux séances, qu'ils soient corrigés ou non ; les défauts infirmés, les décisions à reconfirmer et les défauts mineurs n'y entrent pas. **Au-delà de dix** (**À ADAPTER**), la session propose au mainteneur un plan de correction, une fois la séance en cours terminée. Le mainteneur décide : s'il le refuse, la revue reprend à l'étape suivante, et la session ne le repropose que si la seconde séance ajoute des défauts.
+Le décompte porte sur les constats de version de nature **défaut** (bloquants et majeurs), cumulés sur les deux séances, qu'ils soient corrigés ou non ; les défauts infirmés, les décisions à reconfirmer et les défauts mineurs n'y entrent pas. **Au-delà de dix** (valeur confirmée pour ce projet, M1179), la session propose au mainteneur un plan de correction, une fois la séance en cours terminée. Le mainteneur décide : s'il le refuse, la revue reprend à l'étape suivante, et la session ne le repropose que si la seconde séance ajoute des défauts.
 
-**Alerte** : une décision renversée ne compte pas dans ce seuil, mais elle charge la branche comme un défaut à corriger. Quand les **corrections retenues** — défauts à corriger et décisions renversées, cumulés sur les deux séances — dépassent dix (**À ADAPTER**) sans qu'un plan soit déjà proposé à la fin de cette séance, la session le signale au mainteneur à la fin de la séance et lui demande s'il veut un plan de correction. Rien n'est automatique ; s'il refuse, elle n'y revient que si la seconde séance ajoute des corrections.
+**Alerte** : une décision renversée ne compte pas dans ce seuil, mais elle charge la branche comme un défaut à corriger. Quand les **corrections retenues** — défauts à corriger et décisions renversées, cumulés sur les deux séances — dépassent dix (même décision) sans qu'un plan soit déjà proposé à la fin de cette séance, la session le signale au mainteneur à la fin de la séance et lui demande s'il veut un plan de correction. Rien n'est automatique ; s'il refuse, elle n'y revient que si la seconde séance ajoute des corrections.
 
 ## Plan de correction
 
