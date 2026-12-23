@@ -11,10 +11,14 @@
 #  - ADMISSION_PONDERATION, controler_admission_ponderation() (point 3) ;
 #  - champ definition_montant du plan (point 5) : forme, présence, forme
 #    canonique, écriture et relecture ;
+#  - paliers_montant() et resultat$paliers de l'étape donnees (point 6),
+#    avertissements ponderation_unite_contrat et exclusion_montant, rendu au
+#    rapport figé (point 10.2) ;
 #  chaque refus est obtenu par construire_table() et par rejouer_fiche().
 #  Nature des attendus : valeurs écrites à la main (codes, libellés visés par
 #  actuary, numéros de ligne des petits jeux écrits ici) ; identités exactes
-#  entre deux appels quand le nom du test le dit.
+#  entre deux appels quand le nom du test le dit ; oracle écrit dans le test,
+#  sans le moteur, sur un tirage à graine fixée.
 # -----------------------------------------------------------------------------
 
 D <- as.Date
@@ -31,11 +35,11 @@ base <- function(montant) {
 ROLES <- c(id_contrat = "ctr", id_tete = "tete", sexe = "sx", date_naissance = "nai", date_entree = "ent",
            date_sortie = "sor", cause_sortie = "cause")
 ROLES_M <- c(ROLES, montant = "mon")
-RECETTE <- tablexp:::deduire_recette(ROLES)
 mot <- function(d, roles = ROLES_M)
   tablexp:::evaluer_motifs(d, roles, P$debut, P$fin, P$borne, "sexe", P$transition$etat_de)$motifs
 prep <- function(d, exclusions, roles = ROLES_M) tryCatch(
-  tablexp:::preparer_donnees(d, roles, P, "sexe", exclusions, RECETTE), refus_tablexp = function(e) e)
+  tablexp:::preparer_donnees(d, roles, P, "sexe", exclusions, tablexp:::deduire_recette(roles)),
+  refus_tablexp = function(e) e)
 leves <- function(m) m[lengths(m) > 0L]
 
 # --- codes, ordre et libellés (points 4.1 et 4.2) -------------------------------
@@ -305,28 +309,31 @@ completude <- function(a) {
   if (length(e)) e else TRUE
 }
 verifier("ADMISSION_PONDERATION, complétude contre TRANSITIONS, ETAPES, PARAMETRES_ETAPES (tout paramètre non double des étapes admises) et les catalogues de méthodes ; aucun motif sans texte", completude(ADM))
-verifier("ADMISSION_PONDERATION (valeur écrite à la main, ADR 0027, point 3.2) : porteur tete admis, contrat refusé ; aucune étape admise à ce stade ; motif de chaque étape", {
+verifier("ADMISSION_PONDERATION (valeur écrite à la main, ADR 0027, point 3.2) : porteur tete admis, contrat refusé ; étape donnees seule admise à ce stade, toute règle d'exclusion comprise ; motif de chaque étape", {
   et <- ADM[ADM$dimension == "etape", ]
   propres <- c(lissage = "lissage_pondere", table_unique = "table_unique_ponderee", homogeneite = "homogeneite_ponderee",
                importance_exclusions = "importance_exclusions_ponderee")
   attendu <- ifelse(et$etape %in% names(propres), unname(propres[et$etape]), "ponderation_etape_non_admise")
-  identical(ADM$admis, c("oui", rep("non", 14L))) && identical(ADM$valeur[1:2], c("tete", "contrat")) &&
+  attendu[et$etape == "donnees"] <- NA
+  identical(ADM$admis, c("oui", "non", "oui", rep("non", 12L), "oui")) &&
+    identical(unname(unlist(ADM[16L, c("dimension", "etape", "parametre", "valeur")])),
+              c("valeur", "donnees", "exclusions", NA)) && identical(ADM$valeur[1:2], c("tete", "contrat")) &&
     identical(ADM$motif[1:2], c(NA, "ponderation_transition_contrat")) && identical(et$motif, attendu)
 })
 ligne <- function(etape, parametre, valeur, admis = "oui", motif = NA_character_)
   data.frame(dimension = "valeur", etape = etape, parametre = parametre, valeur = valeur, admis = admis, motif = motif,
              stringsAsFactors = FALSE)
 admettre <- function(a, etapes) { k <- a$etape %in% etapes; a$admis[k] <- "oui"; a$motif[k] <- NA; a }
-ADM_E <- rbind(admettre(ADM, c("donnees", "exposition", "brut")), ligne("donnees", "exclusions", NA_character_),
+ADM_E <- rbind(admettre(ADM, c("exposition", "brut")),
                ligne("exposition", c("convention", "par_annee", "entree_entre_inventaires"), NA_character_),
                ligne("brut", "estimateurs", c("poisson", "binomial", "kaplan_meier"), c("oui", "non", "non"),
                      c(NA, "ponderation_etape_non_admise", "lissage_pondere")))
 verifier("complétude, témoins : table injectée complète acceptée ; étape, paramètre logique ou estimateur sans ligne, porteur en double, motif sans texte rejetés", {
   sans <- function(k) ADM_E[!k %in% TRUE, ]
-  inconnu <- ADM; inconnu$motif[3L] <- "motif_inconnu"
+  inconnu <- ADM; inconnu$motif[4L] <- "motif_inconnu"
   isTRUE(completude(ADM_E)) && !any(vapply(list(
     sans(ADM_E$dimension == "etape" & ADM_E$etape == "marge"), sans(ADM_E$parametre == "par_annee"),
-    sans(ADM_E$valeur == "kaplan_meier"), rbind(ADM, ADM[1L, ]), inconnu, admettre(ADM, "donnees")),
+    sans(ADM_E$valeur == "kaplan_meier"), rbind(ADM, ADM[1L, ]), inconnu, admettre(ADM, "exposition")),
     function(a) isTRUE(completude(a)), NA))
 })
 
@@ -344,9 +351,9 @@ MSG_PROPRES <- list(
   importance_exclusions = paste("Rôle « montant » : l'étape « importance_exclusions » est refusée : la mesure en montants",
                                 "du poids des exclusions n'est pas spécifiée ; la faire par une construction sans le rôle",
                                 "« montant »."))
-verifier("plan complet et défini sous le rôle (texte d'actuary) : première étape refusée, ponderation_etape_non_admise, étape donnees ; construction et rejeu",
-         est(refus_double(plan_de(DM)), "donnees", "ponderation_etape_non_admise", sprintf(MSG_ETAPE, "donnees"),
-             de("etape", "donnees")))
+verifier("plan complet et défini sous le rôle (texte d'actuary) : première étape non admise refusée, ponderation_etape_non_admise, étape exposition ; construction et rejeu",
+         est(refus_double(plan_de(DM)), "donnees", "ponderation_etape_non_admise", sprintf(MSG_ETAPE, "exposition"),
+             de("etape", "exposition")))
 verifier("transition du contrat sous le rôle (texte d'actuary, avis (0'), § 1) : ponderation_transition_contrat, avant les étapes ; construction et rejeu",
          est(refus_double(plan_de(DM, transition = list(depart = "en_cours", arrivee = "rachat"))), "donnees",
              "ponderation_transition_contrat",
@@ -356,7 +363,7 @@ verifier("transition du contrat sous le rôle (texte d'actuary, avis (0'), § 1)
 REC_M <- tablexp:::deduire_recette(ROLES_M)
 admission <- function(etapes, a = ADM) tryCatch(
   tablexp:::controler_admission_ponderation(REC_M, list(etapes = etapes), P, a), error = function(e) e)
-for (e in tablexp:::ETAPES$etape)
+for (e in setdiff(tablexp:::ETAPES$etape, "donnees"))
   verifier(sprintf("étape %s seule sous le rôle (texte d'actuary) : refusée sous son motif", e),
            est(admission(stats::setNames(list(list()), e)), "donnees", ADM$motif[ADM$etape %in% e],
                if (is.null(MSG_PROPRES[[e]])) sprintf(MSG_ETAPE, e) else MSG_PROPRES[[e]], de("etape", e)))
@@ -373,13 +380,13 @@ verifier("admission, objet sans exactement une ligne ou motif sans texte : erreu
   prog <- function(x) inherits(x, "error") && !inherits(x, "refus_tablexp") &&
     grepl("erreur de programmation", conditionMessage(x), fixed = TRUE)
   br <- list(brut = list(estimateurs = "poisson", niveau = 0.95))
-  inconnu <- ADM; inconnu$motif[3L] <- "motif_inconnu"
+  inconnu <- ADM; inconnu$motif[4L] <- "motif_inconnu"
   prog(admission(list(etape_nouvelle = list()))) && prog(admission(br, rbind(ADM_E, ADM_E[ADM_E$etape %in% "brut", ]))) &&
     prog(admission(br, ADM_E[!ADM_E$parametre %in% "estimateurs", ])) &&
     prog(admission(list(brut = list(estimateurs = "nouveau")), ADM_E)) &&
     prog(admission(list(exposition = list(par_annee = TRUE)), ADM_E[!ADM_E$parametre %in% "par_annee", ])) &&
-    prog(admission(list(donnees = list()), inconnu)) &&
-    prog(tryCatch(tablexp:::controler_admission_ponderation(RECETTE, list(etapes = list()), P), error = function(e) e))
+    prog(admission(list(exposition = list()), inconnu)) &&
+    prog(tryCatch(tablexp:::controler_admission_ponderation(tablexp:::deduire_recette(ROLES), list(etapes = list()), P), error = function(e) e))
 })
 
 # --- règle d'exclusion sur le montant sans le rôle, par construire_table() ----------------------
@@ -397,4 +404,237 @@ verifier("exclusion d'un motif du montant sous les agrégats : exclusion_hors_re
   identical(rf(construire_table(ag, c(age = "a", evenements = "ev", exposition_centrale = "x"), p))$motif,
             "exclusion_hors_recette") &&
     identical(rf(valider_plan(plan_de(exclusions = "montant_infini")))$motif, "exclusion_inconnue")
+})
+
+# --- paliers de montant (point 6) ------------------------------------------------------------
+
+pal <- tablexp:::paliers_montant
+j <- function(x) as.numeric(D(x))
+paliers <- function(observation, debut, fin, montant)
+  data.frame(observation = as.integer(observation), debut = D(debut), fin = D(fin), montant = montant)
+verifier("paliers_montant (valeur écrite à la main) : contrats superposés, contigus, ligne de durée nulle à une date intérieure (coupe un palier sans en changer le montant), observation ouverte (fin NA), observation de durée nulle à deux lignes (un palier, somme)", {
+  r <- pal(c(1L, 1L, 1L, 1L, 2L, 3L, 3L),
+           j(c("2020-01-01", "2020-03-01", "2020-06-01", "2020-04-01", "2021-01-01", "2021-05-05", "2021-05-05")),
+           c(j(c("2020-06-01", "2020-05-01", "2020-07-01", "2020-04-01")), Inf, j(c("2021-05-05", "2021-05-05"))),
+           c(10, 5, 7, 100, 3, 1, 2))
+  identical(r, paliers(c(1, 1, 1, 1, 1, 2, 3),
+                       c("2020-01-01", "2020-03-01", "2020-04-01", "2020-05-01", "2020-06-01", "2021-01-01", "2021-05-05"),
+                       c("2020-03-01", "2020-04-01", "2020-05-01", "2020-06-01", "2020-07-01", NA, "2021-05-05"),
+                       c(10, 15, 15, 10, 7, 3, 3)))
+})
+verifier("paliers_montant : montants integer convertis en double avant la somme (2e9 + 2e9 = 4e9, au-delà de .Machine$integer.max) ; aucune ligne -> aucun palier, mêmes colonnes", {
+  r <- pal(c(1L, 1L), c(0, 0), c(10, 10), c(2000000000L, 2000000000L))
+  v <- pal(integer(0), numeric(0), numeric(0), numeric(0))
+  identical(r$montant, 4e9) && identical(v, r[0L, ]) && nrow(v) == 0L
+})
+verifier("paliers_montant : somme directe, non une différence de sommes cumulées : contrat de 1e16 clos avant celui de 1, dernier palier à 1 (une différence rendrait 0)",
+         identical(pal(c(1L, 1L), c(0, 0), c(5, 9), c(1e16, 1))$montant, c(1e16 + 1, 1)))
+verifier("paliers_montant : lignes qui ne recouvrent pas leur observation : erreur de programmation", {
+  e <- tryCatch(pal(c(1L, 1L), c(0, 10), c(5, 20), c(1, 1)), error = function(e) e)
+  inherits(e, "error") && grepl("erreur de programmation", conditionMessage(e), fixed = TRUE)
+})
+
+# Jeu de l'avis d'actuary (docs/recherche/2026-12-23-ponderation-montants-complements.md, § 6).
+JEU <- data.frame(
+  contrat = c("K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8"),
+  tete = c("T1", "T1", "T2", "T2", "T3", "T4", "T5", "T6"), naissance = D(rep("1970-01-01", 8)),
+  entree = D(c("2021-01-01", "2021-07-01", "2021-01-01", "2021-10-01", "2021-01-01", "2021-04-01", "2022-01-01",
+               "2021-01-01")),
+  sortie = D(c("2022-07-01", "2022-07-01", "2021-10-01", NA, NA, "2021-09-01", "2022-10-01", "2022-04-01")),
+  cause = c("deces", "deces", "rachat", "en_cours", "en_cours", "deces", "deces", "rachat"),
+  montant = c(100, 50, 200, 80, 10, 40, 1000, 240), stringsAsFactors = FALSE)
+K9 <- data.frame(contrat = "K9", tete = "T1", naissance = D("1970-01-01"), entree = D("2022-07-01"),
+                 sortie = D("2022-07-01"), cause = "deces", montant = 70)
+RJ <- c(id_contrat = "contrat", id_tete = "tete", date_naissance = "naissance", date_entree = "entree",
+        date_sortie = "sortie", cause_sortie = "cause", montant = "montant")
+sans_montant <- function(r) r[names(r) != "montant"]
+# Construction réduite à l'étape donnees, seule étape admise à ce stade.
+construction <- function(d, roles = RJ, periode = c("2021-01-01", "2022-12-31"), exclusions = character(0), etapes = NULL) {
+  p <- plan_de(if ("montant" %in% names(roles)) DM, exclusions)
+  p$periode <- list(debut = D(periode[1L]), fin = D(periode[2L])); p$segmentation <- character(0)
+  if (!is.null(etapes)) p$etapes <- c(p$etapes["donnees"], etapes) else p$etapes <- p$etapes["donnees"]
+  construire_table(d, roles, p)
+}
+res <- function(x) x$etapes$donnees$resultat
+# Montant au décès de chaque observation close par un décès (point 6.5) :
+# dernier palier, lu avant tout bornage à la période.
+au_deces <- function(r) {
+  dernier <- r$paliers[!duplicated(r$paliers$observation, fromLast = TRUE), ]
+  k <- r$observations$cause == "deces"
+  stats::setNames(dernier$montant[k], as.character(r$observations$unite[k]))
+}
+XJ <- construction(JEU)
+verifier("jeu du § 6 (valeur écrite à la main) : paliers de chaque tête ; montant au décès 150 (T1), 40 (T4), 1 000 (T5) ; somme des jours pondérés sur la période 205 030 + 354 600", {
+  r <- res(XJ); p <- r$paliers
+  jours <- pmin(ifelse(is.na(p$fin), Inf, as.numeric(p$fin)), j("2023-01-01")) - as.numeric(p$debut)
+  identical(as.character(r$observations$unite), paste0("T", 1:6)) &&
+    identical(p, paliers(c(1, 1, 2, 2, 3, 4, 5, 6),
+                         c("2021-01-01", "2021-07-01", "2021-01-01", "2021-10-01", "2021-01-01", "2021-04-01", "2022-01-01",
+                           "2021-01-01"),
+                         c("2021-07-01", "2022-07-01", "2021-10-01", NA, NA, "2021-09-01", "2022-10-01", "2022-04-01"),
+                         c(100, 150, 200, 80, 10, 40, 1000, 240))) &&
+    identical(au_deces(r), c(T1 = 150, T4 = 40, T5 = 1000)) && sum(p$montant * jours) == 205030 + 354600
+})
+verifier("jeu du § 6, variante K9 (contrat entré et sorti le jour du décès) : paliers identical()",
+         identical(res(construction(rbind(JEU, K9)))$paliers, res(XJ)$paliers))
+verifier("jeu du § 6, montants 1 et montants x 2^10 (identités exactes) : montant du palier = nombre de contrats en vigueur ; paliers multipliés par 2^10", {
+  un <- JEU; un$montant <- 1L; gros <- JEU; gros$montant <- JEU$montant * 1024
+  a <- res(construction(un))$paliers; b <- res(construction(gros))$paliers
+  identical(a$montant, c(1, 2, 1, 1, 1, 1, 1, 1)) && identical(b$montant, res(XJ)$paliers$montant * 1024) &&
+    identical(b[1:3], res(XJ)$paliers[1:3])
+})
+
+# Cas du tableau du § 2 de l'avis, plus deux dates de décès remarquables.
+cas_tete <- function(entree, sortie, montant, cause = "deces", naissance = "1970-01-01") {
+  n <- length(entree)
+  data.frame(contrat = paste0("C", seq_len(n)), tete = "T", naissance = D(naissance), entree = D(entree),
+             sortie = D(sortie), cause = rep_len(cause, n), montant = montant, stringsAsFactors = FALSE)
+}
+for (k in list(
+  list("contrat remplacé le jour du décès, montants 1", 1,
+       cas_tete(c("2021-02-01", "2022-07-01"), c("2022-07-01", "2022-07-01"), c(1, 1), c("rachat", "deces"))),
+  list("contrat de 70 souscrit le jour du décès d'une tête de 150", 150,
+       cas_tete(c("2021-01-01", "2021-07-01", "2022-07-01"), rep("2022-07-01", 3L), c(100, 50, 70))),
+  list("seul contrat, entrée = décès, montant 1", 1, cas_tete("2022-07-01", "2022-07-01", 1)),
+  list("second contrat (5) clos le jour du décès, premier de 1", 6,
+       cas_tete(c("2021-01-01", "2021-01-01"), rep("2022-07-01", 2L), c(1, 5), c("deces", "rachat"))),
+  list("second contrat (5) clos la veille", 1,
+       cas_tete(c("2021-01-01", "2021-01-01"), c("2022-07-01", "2022-06-30"), c(1, 5), c("deces", "rachat"))),
+  list("décès le jour de l'anniversaire", 30, cas_tete("2021-01-01", "2022-07-01", 30, naissance = "1970-07-01")),
+  list("décès le premier jour de la période, contrats antérieurs", 12,
+       cas_tete(c("2019-01-01", "2020-01-01"), rep("2021-01-01", 2L), c(5, 7))),
+  list("entrée et décès le premier jour de la période, deux contrats", 12,
+       cas_tete(rep("2021-01-01", 2L), rep("2021-01-01", 2L), c(5, 7)))))
+  verifier(sprintf("montant au décès, %s (valeur écrite à la main) : %g, une observation close par le décès", k[[1]], k[[2]]),
+           identical(au_deces(res(construction(k[[3]]))), c(T = k[[2]])))
+
+# Oracle de la règle W_h (avis, § 2) sur un tirage : contrats en vigueur juste
+# avant le décès, { entrée < s <= sortie }, sinon contrats entrés ce jour.
+# Graines de la plage 22510000 à 22519999 réservée à B72.
+GRAINES_PALIERS <- c(tirage_1 = 22510101L, tirage_2 = 22510102L)
+tirage <- function(graine, n = 1500L) tablexp:::sous_graine(graine, {
+  k <- sample.int(5L, n, replace = TRUE); t <- rep(seq_len(n), k); m <- length(t)
+  origine <- j("2020-06-01")
+  entree <- origine + sample.int(900L, m, replace = TRUE)
+  sortie <- entree + sample(c(0L, 0:400), m, replace = TRUE)
+  cause <- sample(c("rachat", "en_cours", "autre"), m, replace = TRUE)
+  # Décès d'une tête sur deux, au plus tôt à sa dernière entrée ou avant
+  # (tête alors écartée par règle) ; contrats arrêtés au décès, sauf un sur vingt.
+  mort <- rep(runif(n) < 0.6, k)
+  s <- (stats::ave(entree, t, FUN = max) + rep(sample(c(rep(0L, 25L), 0:60, -3L), n, replace = TRUE), k))
+  coupe <- mort & runif(m) > 0.05 & (sortie >= s | cause == "en_cours") & entree <= s
+  sortie[coupe] <- s[coupe]; cause[coupe] <- sample(c("deces", "deces", "rachat"), sum(coupe), replace = TRUE)
+  sortie[cause == "en_cours"] <- NA
+  data.frame(contrat = seq_len(m), tete = t, naissance = D("1970-01-01"), entree = structure(entree, class = "Date"),
+             sortie = structure(sortie, class = "Date"), cause = cause,
+             montant = as.double(sample.int(1000L, m, replace = TRUE)), stringsAsFactors = FALSE)
+})
+for (g in names(GRAINES_PALIERS)) {
+  d <- tirage(GRAINES_PALIERS[[g]])
+  x <- construction(d, exclusions = "tete_observee_apres_deces")
+  r <- res(x); l <- r$lignes_conservees
+  e <- as.numeric(l$entree); f <- ifelse(l$cause == "en_cours", Inf, as.numeric(l$sortie))
+  morts <- unique(l$tete[l$cause == "deces" & f < j("2023-01-01")])
+  repli <- 0L
+  W <- vapply(morts, function(h) {
+    i <- l$tete == h; s <- min(f[i & l$cause == "deces"])
+    a <- i & e < s & s <= f
+    if (!any(a)) { repli <<- repli + 1L; a <- i & e == s }
+    sum(l$montant[a])
+  }, 0)
+  verifier(sprintf("montant au décès, oracle de la règle directe, %s (constat sur un tirage) : %d décès, %d par repli (aucun contrat juste avant), %d ligne(s) écartée(s) ; mêmes têtes, mêmes montants au bit", g, length(morts), repli, r$nombre_lignes_exclues), {
+    a <- au_deces(r)
+    length(morts) > 300L && repli > 20L && r$nombre_lignes_exclues > 0L && !anyDuplicated(names(a)) &&
+      identical(a[as.character(morts)], stats::setNames(W, morts))
+  })
+  verifier(sprintf("paliers, oracle jour par jour, %s : montant de chaque palier = somme des montants des contrats en vigueur son premier jour ; paliers contigus, du début à la fin de chaque observation ; aucun palier de durée nulle dans une observation de durée positive", g), {
+    p <- r$paliers; o <- r$observations
+    pd <- as.numeric(p$debut); pf <- ifelse(is.na(p$fin), Inf, as.numeric(p$fin))
+    od <- as.numeric(o$debut); of <- ifelse(is.na(o$fin), Inf, as.numeric(o$fin))
+    nulle <- (of == od)[p$observation]
+    par_tete <- split(seq_len(nrow(l)), l$tete)
+    direct <- vapply(seq_len(nrow(p)), function(q) {
+      i <- par_tete[[as.character(o$unite[p$observation[q]])]]
+      sum(l$montant[i][if (nulle[q]) e[i] == pd[q] & f[i] == pd[q] else e[i] <= pd[q] & f[i] > pd[q]])
+    }, 0)
+    premier <- !duplicated(p$observation); dernier <- !duplicated(p$observation, fromLast = TRUE)
+    identical(direct, p$montant) && identical(p$observation[premier], seq_len(nrow(o))) &&
+      identical(pd[premier], od) && identical(pf[dernier], of) &&
+      identical(pd[!premier], pf[which(!premier) - 1L]) && all((pf > pd) != nulle)
+  })
+}
+verifier("paliers et exposition (identité exacte), tirage_2 : à lignes égales, somme des jours des paliers bornés à la période = exposition_jours de la construction sans le rôle ; champs existants de l'étape donnees identical() avec et sans le rôle, noms de resultat inchangés sans lui", {
+  y <- construction(d, sans_montant(RJ), exclusions = "tete_observee_apres_deces",
+                    etapes = list(exposition = list(convention = "plus_fine", par_annee = FALSE)))
+  p <- r$paliers
+  jours <- pmin(ifelse(is.na(p$fin), Inf, as.numeric(p$fin)), j("2023-01-01")) - pmax(as.numeric(p$debut), j("2021-01-01"))
+  identical(names(res(y)), setdiff(names(r), "paliers")) && identical(names(r)[length(r)], "paliers") &&
+    identical(r[names(res(y))], res(y)) && identical(x$etapes$donnees$diagnostics, y$etapes$donnees$diagnostics) &&
+    sum(pmax(jours, 0)) == sum(y$etapes$exposition$resultat$exposition$exposition_jours)
+})
+
+# --- sans identifiant de tête (point 6.6) ---------------------------------------------------------
+
+verifier("sans id_tete (texte d'actuary) : un palier par contrat, à son montant ; avertissements unite_contrat puis ponderation_unite_contrat ; aucun avec id_tete", {
+  x <- construction(JEU, RJ[names(RJ) != "id_tete"]); r <- res(x)
+  a <- x$avertissements[x$avertissements$code == "ponderation_unite_contrat", ]
+  identical(r$paliers, data.frame(observation = 1:8, debut = JEU$entree, fin = JEU$sortie, montant = JEU$montant)) &&
+    identical(x$avertissements$code[1:2], c("unite_contrat", "ponderation_unite_contrat")) &&
+    identical(a$message, paste("Rôle « montant » sans identifiant de tête : les carrés des montants sont sommés par contrat.",
+                               "Si une tête a plusieurs contrats, la variance des événements pondérés est sous-estimée et les",
+                               "intervalles sont trop étroits ; le plus grand montant d'une cellule est celui d'un contrat, non",
+                               "d'une tête.")) && identical(a$nombre, 8L) &&
+    !("ponderation_unite_contrat" %in% XJ$avertissements$code) &&
+    !("ponderation_unite_contrat" %in% construction(JEU, sans_montant(RJ[names(RJ) != "id_tete"]))$avertissements$code)
+})
+
+# --- avertissement exclusion_montant (point 4.5) ----------------------------------------------------
+
+verifier("exclusion_montant (texte d'actuary, valeur écrite à la main) : lignes distinctes (-Inf, deux motifs, comptée une fois), dont terminées par un décès, face aux mêmes nombres sur toutes les lignes ; ligne seule écartée, l'autre contrat de T1 reste", {
+  d <- JEU; d$montant[c(1L, 4L, 6L)] <- c(-Inf, NA, 0); d$cause[2L] <- "deces"
+  x <- construction(d, exclusions = MM)
+  a <- x$avertissements[x$avertissements$code == "exclusion_montant", ]
+  identical(a$message, paste("Exclusion sur le montant : 3 ligne(s) sur 8, dont 2 terminée(s) par un décès sur 4. Si les",
+                             "montants invalides sont plus fréquents parmi les contrats dont l'assuré est décédé, les taux",
+                             "pondérés et non pondérés sont sous-estimés ; l'étape importance_exclusions, refusée sous le",
+                             "rôle montant, ne le mesure pas.")) && identical(a$nombre, 3L) &&
+    identical(res(x)$numeros_conserves, c(2L, 3L, 5L, 7L, 8L)) &&
+    identical(sum(x$avertissements$code == "exclusion"), 3L) && identical(au_deces(res(x)), c(T1 = 50, T5 = 1000))
+})
+verifier("exclusion_montant absent sans ligne exclue sur le montant : règles du montant sans effet, exclusion d'un autre motif", {
+  d <- JEU; d$naissance[3L] <- NA
+  !("exclusion_montant" %in% construction(JEU, exclusions = MM)$avertissements$code) &&
+    !("exclusion_montant" %in% construction(d, exclusions = c("naissance_manquante", MM))$avertissements$code)
+})
+
+# --- rejeu et rapport figé (points 10.2 et 10.3) --------------------------------------------------------
+
+verifier("rejeu d'une construction pondérée depuis le texte de sa fiche : objet identical() hors execution ; fiche/plan/definition_montant et fiche/roles portent la pondération", {
+  f <- lire_fiche(ecrire_fiche(XJ$fiche)); r <- rejouer_fiche(JEU, f)
+  objet <- Filter(function(o) inherits(o, "construction") || (is.list(o) && "etapes" %in% names(o)), c(list(r), r))[[1L]]
+  sans <- function(o) { o$execution <- NULL; o }
+  identical(sans(objet), sans(XJ)) && identical(f$plan$definition_montant, DM) && identical(f$roles[["montant"]], "montant") &&
+    identical(f$version_fiche, 8L)
+})
+html <- function(x) { s <- rawToChar(ecrire_rapport(x)); Encoding(s) <- "UTF-8"; s }
+dedans <- function(texte, h) grepl(texte, h, fixed = TRUE)
+HJ <- html(XJ)
+verifier("rapport figé (textes d'actuary) : définition déclarée et lecture des paliers, section etape_donnees ; paliers en structure seule (chemin et dimension, aucune valeur)", {
+  dedans(paste0("<p>Construction pondérée par les montants (E2.8). Définition du montant déclarée au plan ",
+                "(fiche/plan/definition_montant) : nature « &quot;capital décès&quot; », date de mesure « constant », montant ",
+                "brut de réassurance. Le moteur ne peut pas vérifier cette définition ; les résultats pondérés ne valent que ",
+                "pour elle. Les décomptes de cette étape (lignes, exclusions, relevés) ne sont pas pondérés.</p>"), HJ) &&
+    dedans(paste0("<p>etapes/donnees/resultat/paliers : montant en vigueur de chaque observation, palier par palier. Un palier ",
+                  "va d'une date d'entrée ou de fin de contrat à la suivante ; son montant est la somme des montants des ",
+                  "contrats de l'observation alors en vigueur. Deux paliers voisins peuvent avoir le même montant : leur ",
+                  "nombre n'est pas un nombre de changements de montant.</p>"), HJ) &&
+    dedans("<tr><td>etapes/donnees/resultat/paliers</td><td>data.frame</td><td>8</td>", HJ) &&
+    !dedans("etapes/donnees/resultat/paliers/", HJ) && !dedans("<caption><code>etapes/donnees/resultat/paliers", HJ) &&
+    "etapes/donnees/resultat/paliers" %in% tablexp:::CHEMINS_STRUCTURE_SEULE
+})
+verifier("rapport figé : aucune mention de la pondération sans le rôle ; nature à balises et saut de ligne échappée", {
+  y <- html(construction(JEU, sans_montant(RJ)))
+  p <- plan_de(avec_dm(nature = "a <b>\n & c")); p$etapes <- p$etapes["donnees"]
+  z <- html(construire_table(D_OK, ROLES_M, p))
+  !dedans("pondérée par les montants", y) && !dedans("palier", y) && dedans("nature « &quot;a &lt;b&gt;\\n &amp; c&quot; »", z)
 })

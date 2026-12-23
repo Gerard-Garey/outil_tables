@@ -607,7 +607,7 @@ verifier("refus en cours d'étape : q~ = 1 avec E^c > 0 -> taux_table_egal_un",
                                                                                  qx = ifelse(40:70 == 55, 1, 0.01)),
                                                                       "u", "importee", "test"))),
                   "validation", "taux_table_egal_un"))
-verifier("refus : rôle de pondération (montant) sans définition du montant -> definition_montant_manquante ; avec elle, première étape refusée, ponderation_etape_non_admise (E2.8 ; #626)", {
+verifier("refus : rôle de pondération (montant) sans définition du montant -> definition_montant_manquante ; avec elle, première étape non admise refusée, ponderation_etape_non_admise (E2.8 ; #626)", {
   j <- JEU; j$m <- 1
   p <- c(P0, list(definition_montant = list(nature = "capital", date_mesure = "constant", reassurance = "brut")))
   a <- controle(refus_de(construire_table(j, c(ROLES, montant = "m"), P0, tables_reference = list(tv = T_HF))),

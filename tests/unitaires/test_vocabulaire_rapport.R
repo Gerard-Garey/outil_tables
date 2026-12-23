@@ -152,7 +152,12 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   # cite les tables de mortalité sous tete seulement, sont dans
                   # MENTIONS_588_VOCABULAIRE).
                   "positionnement_glm_reference_ecart_note",
-                  "titre_positionnement_glm_reference", "validation_positionnee_glm_reference")
+                  "titre_positionnement_glm_reference", "validation_positionnee_glm_reference",
+                  # #626 (ADR 0027, point 10.2) : pondération par les montants,
+                  # section etape_donnees, mêmes règles (aucun mot de la
+                  # transition).
+                  "ponderation_definition_1", "ponderation_definition_2", "ponderation_definition_3",
+                  "ponderation_definition_4", "ponderation_paliers")
 # Entrées ajoutées par #588 et #589 qui portent le vocabulaire de la
 # transition (vt("force"), comme positionnement_methode ; avis
 # d'actuary-approfondi, Q7) : hors du témoin d'empreinte, comptées à part,
@@ -203,8 +208,9 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # glm_reference (#589), dont deux dans MENTIONS_588_VOCABULAIRE : une
     # au vocabulaire de la transition (positionnement_glm_reference), une qui
     # cite les tables de mortalité sous tete seulement
-    # (positionnement_glm_reference_forme) ; décompte remesuré (#597, point 7).
-    nombre = length(MT) == 172L && sum(!k) == 74L && all(MENTIONS_450 %in% names(MT)) &&
+    # (positionnement_glm_reference_forme) ; décompte remesuré (#597, point 7) ;
+    # 177 et 79 : cinq entrées de la pondération par les montants (#626).
+    nombre = length(MT) == 177L && sum(!k) == 79L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })

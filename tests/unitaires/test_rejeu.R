@@ -221,9 +221,13 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    « , soit l'exposition centrale E^c » devient « , que l'outil lit comme
 #    l'exposition centrale E^c » dans positionnement_ecart_note ; les 171
 #    autres entrées inchangées, MD5 sans cette entrée
-#    36e7d853275a5dd34f55d5c01c59e5ec) : bedd4a511c97dc4cae963968a6e3bbd2.
+#    36e7d853275a5dd34f55d5c01c59e5ec) : bedd4a511c97dc4cae963968a6e3bbd2 ;
+#  - reporté à #626 (pondération par les montants, section etape_donnees :
+#    ponderation_definition_1 à _4 et ponderation_paliers ajoutées, soit 177
+#    entrées ; les 172 autres inchangées, MD5 sans les cinq ajouts
+#    bedd4a511c97dc4cae963968a6e3bbd2) : 606902c0e0ae85bb2ffe94f9f286b9ad.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "bedd4a511c97dc4cae963968a6e3bbd2"
+MD5_MENTIONS_RAPPORT <- "606902c0e0ae85bb2ffe94f9f286b9ad"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :

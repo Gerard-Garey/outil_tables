@@ -2206,7 +2206,7 @@ SECTIONS_RAPPORT <- data.frame(
 # q_x de l'étape comparaison (ADR 0023, point 8.1, M885).
 CHEMINS_STRUCTURE_SEULE <- c("etapes/donnees/resultat/lignes_conservees", "etapes/donnees/resultat/numeros_conserves",
                              "etapes/donnees/resultat/lignes_exclues", "etapes/donnees/resultat/observations",
-                             "etapes/donnees/resultat/observation_des_lignes",
+                             "etapes/donnees/resultat/observation_des_lignes", "etapes/donnees/resultat/paliers",
                              "etapes/brut/resultat/kaplan_meier_sauts", "etapes/comparaison/resultat/qx")
 
 # Textes fixes du rapport (spécification d'actuary, § 2), marqués UTF-8 ; noms
@@ -2287,6 +2287,23 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   etape_absente_1 = "Étape « ",
   etape_absente_2 = " » : non demandée par le plan (chemin etapes/",
   etape_absente_3 = " absent de l'objet).",
+  # Pondération par les montants (E2.8 ; ADR 0027, point 10.2 ; #626) :
+  # section etape_donnees, avant les tables, si fiche/plan porte
+  # definition_montant ; textes d'actuary-approfondi. Les quatre premières
+  # entourent les trois éléments de la définition.
+  ponderation_definition_1 = paste(
+    "Construction pondérée par les montants (E2.8). Définition du montant déclarée au plan",
+    "(fiche/plan/definition_montant) : nature « "),
+  ponderation_definition_2 = " », date de mesure « ",
+  ponderation_definition_3 = " », montant ",
+  ponderation_definition_4 = paste(
+    " de réassurance. Le moteur ne peut pas vérifier cette définition ; les résultats pondérés ne valent que pour",
+    "elle. Les décomptes de cette étape (lignes, exclusions, relevés) ne sont pas pondérés."),
+  ponderation_paliers = paste(
+    "etapes/donnees/resultat/paliers : montant en vigueur de chaque observation, palier par palier. Un palier va",
+    "d'une date d'entrée ou de fin de contrat à la suivante ; son montant est la somme des montants des contrats",
+    "de l'observation alors en vigueur. Deux paliers voisins peuvent avoir le même montant : leur nombre n'est",
+    "pas un nombre de changements de montant."),
   # Section etape_lissage (#223 ; spécification de forme (0')(b)
   # d'actuary-approfondi, § 5) : mentions de la méthode wh_quadratique ;
   # aucune mention d'unité (amendement d'actuary du 11/11/2026, point 6).
@@ -3807,6 +3824,21 @@ corps_section <- function(x, k, m) {
       # contrat sous la même condition que l'étape validation (Q-c).
       return(c(paragraphe(m[["importance_exclusions_portee"]]),
                mention_unite(x, m),
+               lignes_racines(x, racines, m)))
+    }
+    if (identical(e, "donnees")) {
+      # Étape donnees : définition du montant et lecture des paliers, si le
+      # plan de la fiche porte definition_montant (équivalent au rôle déclaré ;
+      # ADR 0027, point 5.1). La nature, texte libre, passe par l'écrivain ;
+      # les deux autres éléments sont des codes de listes fermées.
+      dm <- lire_chemin(x, c("fiche", "plan", "definition_montant"))$valeur
+      return(c(if (!is.null(dm))
+                 c(paragraphe(m[["ponderation_definition_1"]],
+                              texte_valeurs(lire_champ(dm, "nature"), "fiche/plan/definition_montant/nature")$texte,
+                              m[["ponderation_definition_2"]], lire_champ(dm, "date_mesure"),
+                              m[["ponderation_definition_3"]], lire_champ(dm, "reassurance"),
+                              m[["ponderation_definition_4"]]),
+                   paragraphe(m[["ponderation_paliers"]])),
                lignes_racines(x, racines, m)))
     }
     if (!identical(e, "brut")) return(lignes_racines(x, racines, m))

@@ -31,6 +31,8 @@
 #    et causes_composantes() : réunion des intervalles d'une même tête et
 #    cause de sortie de chaque réunion, communes aux recettes des lignes et
 #    des stocks (#190) ;
+#  - paliers_montant() : paliers de montant des observations, sous le rôle
+#    montant (E2.8 ; ADR 0027, point 6 ; #626) ;
 #  - former_observations() : aiguillage des observations selon la recette,
 #    commun à l'étape `donnees` et aux expositions contrefactuelles du module
 #    validation (#216) ;
@@ -424,16 +426,17 @@ MATRICE_RECETTES <- data.frame(
 # point 2.2), et controler_admission_ponderation() s'arrête sur une ligne
 # absente.
 ADMISSION_PONDERATION <- data.frame(
-  dimension = c("porteur", "porteur", rep("etape", 13L)),
+  dimension = c("porteur", "porteur", rep("etape", 13L), "valeur"),
   etape = c(NA, NA, "donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique",
-            "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison"),
-  parametre = NA_character_,
-  valeur = c("tete", "contrat", rep(NA_character_, 13L)),
-  admis = c("oui", rep("non", 14L)),
-  motif = c(NA, "ponderation_transition_contrat", rep("ponderation_etape_non_admise", 3L), "lissage_pondere",
+            "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison",
+            "donnees"),
+  parametre = c(rep(NA_character_, 15L), "exclusions"),
+  valeur = c("tete", "contrat", rep(NA_character_, 14L)),
+  admis = c("oui", "non", "oui", rep("non", 12L), "oui"),
+  motif = c(NA, "ponderation_transition_contrat", NA, rep("ponderation_etape_non_admise", 2L), "lissage_pondere",
             rep("ponderation_etape_non_admise", 2L), "table_unique_ponderee", "ponderation_etape_non_admise",
             "homogeneite_ponderee", rep("ponderation_etape_non_admise", 2L), "importance_exclusions_ponderee",
-            "ponderation_etape_non_admise"),
+            "ponderation_etape_non_admise", NA),
   stringsAsFactors = FALSE
 )
 
@@ -2999,7 +3002,8 @@ controler_lignes_extraites <- function(donnees, extraites, numeros, roles, etape
 #                 exclues, observations_agregats()) ; absents : erreur de
 #                 programmation.
 # Rend la valeur de la fonction de la recette : list(unite, observations,
-# observation_des_lignes, releves).
+# observation_des_lignes, releves), et paliers sous les lignes
+# (construire_observations()).
 former_observations <- function(recette, lignes, numeros, roles, segmentation, p, donnees, motifs = NULL,
                                 exclusions = NULL) {
   switch(recette$recette,
@@ -3061,7 +3065,9 @@ former_observations <- function(recette, lignes, numeros, roles, segmentation, p
 # lignes que celles de la fiche ;
 # resultat$observation_des_lignes donne, pour chaque ligne conservée, le
 # numéro de son observation (composante fusionnée ou contrat ; la cellule
-# elle-même sous `agregats`).
+# elle-même sous `agregats`) ; resultat$paliers, sous le rôle montant
+# seulement (élément absent sinon), les paliers de montant de chaque
+# observation (paliers_montant() ; ADR 0027, point 6.1).
 #   sexe_table_unique : TRUE si et seulement si l'étape table_unique est au
 #   plan sous la population regroupée (valeur du prédicat
 #   voie_population_regroupee() du module fermeture, passée par
@@ -3159,6 +3165,14 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
                            "une tête titulaire de plusieurs contrats est comptée plusieurs fois,",
                            "ce qui surestime l'exposition et peut compter plusieurs fois un même décès."),
                      nrow(observations))
+  # Pondération sans identifiant de tête (ADR 0027, point 6.6).
+  if (recette$ponderation_montants && unite == "contrat")
+    avert <- avertir(avert, "donnees", "ponderation_unite_contrat",
+                     paste("Rôle « montant » sans identifiant de tête : les carrés des montants sont sommés par contrat. Si",
+                           "une tête a plusieurs contrats, la variance des événements pondérés est sous-estimée et les",
+                           "intervalles sont trop étroits ; le plus grand montant d'une cellule est celui d'un contrat, non",
+                           "d'une tête."),
+                     nrow(observations))
   # Unité non déterminée (agrégats, Q4) : texte selon le porteur de la
   # transition (avis d'actuary du 08/11/2026 sur #169, point 3).
   if (unite == "non_determinee")
@@ -3201,6 +3215,20 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
     avert <- avertir(avert, "donnees", "exclusion",
                      sprintf("Exclusion déclarée « %s » : %d ligne(s) écartée(s).", x, length(motifs[[x]])),
                      length(motifs[[x]]))
+  # Exclusion sur le montant (ADR 0027, point 4.5) : lignes distinctes exclues
+  # sous un motif de MOTIFS_MONTANT, et parmi elles celles de cause `deces`,
+  # face aux mêmes nombres sur toutes les lignes reçues.
+  sur_montant <- unique(unlist(motifs[intersect(exclusions, MOTIFS_MONTANT)], use.names = FALSE))
+  if (length(sur_montant)) {
+    deces <- as.character(lire_champ(donnees, roles[["cause_sortie"]])) %in% "deces"
+    avert <- avertir(avert, "donnees", "exclusion_montant",
+                     sprintf(paste("Exclusion sur le montant : %d ligne(s) sur %d, dont %d terminée(s) par un décès sur %d. Si les",
+                                   "montants invalides sont plus fréquents parmi les contrats dont l'assuré est décédé, les taux",
+                                   "pondérés et non pondérés sont sous-estimés ; l'étape importance_exclusions, refusée sous le",
+                                   "rôle montant, ne le mesure pas."),
+                             length(sur_montant), n, sum(deces[sur_montant]), sum(deces)),
+                     length(sur_montant))
+  }
   # Propagation d'une exclusion de ligne (amendement A1, § 7.5), juste après
   # les avertissements `exclusion` (texte du mainteneur et d'actuary).
   if (!is.null(ev$lignes_propagation) && releves$unites_exclues_par_propagation > 0L)
@@ -3228,14 +3256,15 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
     parametres = list(transition = p$transition$code, unite_observation = unite,
                       segmentation = segmentation, exclusions = exclusions,
                       fin_effective = structure(p$borne - 1, class = "Date")),
-    resultat = list(lignes_conservees = conservees, numeros_conserves = numeros,
-                    exclusions = data.frame(motif = exclusions,
-                                            nombre = unname(lengths(motifs[exclusions])),
-                                            stringsAsFactors = FALSE),
-                    lignes_exclues = motifs[exclusions],
-                    nombre_lignes_exclues = length(exclues),
-                    unite_observation = unite, observations = observations,
-                    observation_des_lignes = ob$observation_des_lignes),
+    resultat = c(list(lignes_conservees = conservees, numeros_conserves = numeros,
+                      exclusions = data.frame(motif = exclusions,
+                                              nombre = unname(lengths(motifs[exclusions])),
+                                              stringsAsFactors = FALSE),
+                      lignes_exclues = motifs[exclusions],
+                      nombre_lignes_exclues = length(exclues),
+                      unite_observation = unite, observations = observations,
+                      observation_des_lignes = ob$observation_des_lignes),
+                 if (recette$ponderation_montants) list(paliers = ob$paliers)),
     diagnostics = list(motifs = data.frame(motif = names(motifs),
                                            nature = nature,
                                            nombre = unname(nombre),
@@ -3473,6 +3502,66 @@ ligne_sexe_unites <- function(groupe, sexe) {
   r
 }
 
+# Paliers de montant de chaque observation (E2.8 ; ADR 0027, points 6.1 et
+# 6.2) : fonction pure, une valeur par ligne conservée.
+#   observation : rang de l'observation de la ligne (entiers 1..G, chacun
+#                 présent) ;
+#   debut, fin  : date d'entrée et fin d'observation (jours ; +Inf si ouverte),
+#                 debut <= fin ;
+#   montant     : montant de la ligne (integer ou double).
+# Les bornes des paliers d'une observation sont les dates d'entrée et de fin
+# distinctes de ses lignes ; un palier va d'une borne à la suivante ; deux
+# paliers voisins de même montant ne sont pas réunis (leur nombre n'est pas un
+# nombre de changements de montant). Le montant d'un palier est la somme
+# directe des montants des lignes en vigueur, dans l'ordre des lignes, jamais
+# une différence de sommes cumulées ; montants convertis en double avant toute
+# somme (une somme d'integer déborderait). Une ligne de durée nulle n'entre
+# dans aucun palier de durée positive ; une observation de durée nulle a un
+# seul palier, de durée nulle, somme des montants de ses lignes. Les lignes
+# d'une observation se recouvrent ou se touchent (fusionner_intervalles()) :
+# ses paliers recouvrent exactement son intervalle, sinon erreur de
+# programmation. Le dernier palier d'une observation close par un décès porte
+# le montant au décès (point 6.5). Coût : une opération par couple (ligne,
+# palier recouvert), soit au plus le carré du nombre de lignes d'une même
+# observation. Rend data.frame(observation (integer), debut, fin (Date ; fin NA
+# si ouvert), montant (double)), trié par (observation, debut).
+paliers_montant <- function(observation, debut, fin, montant) {
+  montant <- as.double(montant)
+  n <- length(montant)
+  # Bornes distinctes, par observation puis par date ; rang de borne de chaque
+  # début et de chaque fin de ligne.
+  obs <- c(observation, observation); jour <- c(debut, fin)
+  o <- order(obs, jour, method = "radix")
+  obs <- obs[o]; jour <- jour[o]
+  nouvelle <- if (n) c(TRUE, obs[-1L] != obs[-2L * n] | jour[-1L] != jour[-2L * n]) else logical(0)
+  rang <- integer(2L * n); rang[o] <- cumsum(nouvelle)
+  obs <- obs[nouvelle]; jour <- jour[nouvelle]
+  de <- rang[seq_len(n)]; a <- rang[n + seq_len(n)]
+  # Un palier commence à toute borne qui n'est pas la dernière de son
+  # observation, ou qui en est la seule (durée nulle).
+  derniere <- !duplicated(obs, fromLast = TRUE)
+  seule <- derniere & !duplicated(obs)
+  debute <- which(!derniere | seule)
+  # Couples (ligne, palier recouvert), dans l'ordre des lignes.
+  recouverts <- a - de
+  recouverts[seule[de]] <- 1L
+  ligne <- rep.int(seq_len(n), recouverts)
+  palier <- match(sequence(recouverts, from = de), debute)
+  par_palier <- tabulate(palier, nbins = length(debute))
+  if (anyNA(palier) || any(par_palier == 0L))
+    stop("paliers_montant() : lignes qui ne recouvrent pas leur observation (erreur de programmation).", call. = FALSE)
+  somme <- numeric(length(debute))
+  seul <- par_palier[palier] == 1L
+  somme[palier[seul]] <- montant[ligne[seul]]
+  if (!all(seul)) {
+    s <- rowsum(montant[ligne[!seul]], palier[!seul], reorder = TRUE)
+    somme[par_palier > 1L] <- s[, 1L]
+  }
+  as_date <- function(j) { j[!is.finite(j)] <- NA; structure(as.double(j), class = "Date") }
+  data.frame(observation = as.integer(obs[debute]), debut = as_date(jour[debute]),
+             fin = as_date(jour[ifelse(seule[debute], debute, debute + 1L)]), montant = unname(somme))
+}
+
 # Observations de l'unité d'observation sur des lignes déjà retenues : unité
 # (tête si la transition porte sur la tête et que id_tete est déclaré, sinon
 # contrat), fusion par tête, relevés. Extraite de preparer_donnees() à
@@ -3483,9 +3572,10 @@ ligne_sexe_unites <- function(groupe, sexe) {
 #   roles         : vecteur nommé rôle -> colonne ;
 #   segmentation  : sous-ensemble de c("sexe", "segment"), vide admis ;
 #   p             : valeurs_parametres_donnees() (transition, debut, borne).
-# Rend list(unite, observations, observation_des_lignes, releves) : champs
-# unite_observation, observations et observation_des_lignes du résultat de
-# preparer_donnees() ; releves, ses diagnostics$releves.
+# Rend list(unite, observations, observation_des_lignes, releves, paliers) :
+# champs unite_observation, observations, observation_des_lignes et paliers du
+# résultat de preparer_donnees() ; releves, ses diagnostics$releves. paliers :
+# paliers_montant() sur la colonne du rôle montant, NULL sans ce rôle.
 construire_observations <- function(lignes, numeros, roles, segmentation, p) {
   col <- function(role) if (role %in% names(roles)) lire_champ(lignes, roles[[role]]) else NULL
   ent <- as.numeric(unclass(col("date_entree"))); sor <- as.numeric(unclass(col("date_sortie")))
@@ -3565,8 +3655,9 @@ construire_observations <- function(lignes, numeros, roles, segmentation, p) {
   releves$observations <- nrow(observations)
   releves$observations_apres_deces_hors_periode <- hors_periode
 
+  montant <- col("montant")
   list(unite = unite, observations = observations, observation_des_lignes = composante_ligne,
-       releves = releves)
+       releves = releves, paliers = if (!is.null(montant)) paliers_montant(composante_ligne, ent, fin, montant))
 }
 
 # --- table de référence (A.1 ; ADR 0007, point 7) ------------------------------

@@ -8,3 +8,4 @@ entree,fonctions-donnees:MODALITES_DATE_MESURE,#626,définition du montant (ADR 
 entree,fonctions-donnees:MODALITES_REASSURANCE,#626,définition du montant (ADR 0027 point 5) : entrée du catalogue écrite par docwriter en fin de branche
 entree,fonctions-donnees:controler_definition_montant,#626,définition du montant (ADR 0027 point 5) : entrée du catalogue écrite par docwriter en fin de branche
 entree,fonctions-construire-table:controler_definition_montant_recette,#626,présence de la définition du montant (ADR 0027 point 5.3) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-donnees:paliers_montant,#626,paliers de montant (ADR 0027 point 6) : entrée du catalogue écrite par docwriter en fin de branche
