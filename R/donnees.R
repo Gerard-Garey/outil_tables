@@ -1819,7 +1819,11 @@ observations_agregats <- function(lignes, numeros, roles, segmentation, motifs, 
                   exposition_initiale_inferieure_centrale = if (deux) sum(ec - ei > tau) else NA_integer_,
                   complement_superieur_aux_evenements = if (deux) sum(ei - ec - observations$evenements > tau)
                                                         else NA_integer_,
-                  poids_exclusions = poids)
+                  poids_exclusions = poids,
+                  # NA : nombre de têtes à plusieurs contrats non déterminable
+                  # avec les identifiants déclarés (aucun sous les agrégats ;
+                  # cité par les statuts de brut, #622).
+                  tetes_multi_contrats = NA_integer_)
   list(unite = "non_determinee", observations = observations, observation_des_lignes = i, releves = releves)
 }
 
@@ -2132,8 +2136,11 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
 # entrants, entres_sortis, sorties_<cause> des unités de fin S). Si une
 # réunion par tête reste à faire, ces décomptes sont en contrats, et
 # s'ajoutent tetes et tetes_multi_contrats (têtes d'au moins deux contrats
-# conservés), et la colonne tetes_presentes en fin d'inventaires. Sous les
-# deux identifiants, quelle que soit la transition, s'ajoute en fin de liste
+# conservés), et la colonne tetes_presentes en fin d'inventaires. Sinon,
+# tetes_multi_contrats seul s'ajoute (sa valeur sous les deux identifiants,
+# NA_integer_ sous un seul), les textes de statut qui le citent valant sous
+# toute configuration (#622). Sous les deux identifiants, quelle que soit la
+# transition, s'ajoute en fin de liste
 # observations_apres_deces_hors_periode (têtes dont le premier décès s_d >=
 # p$borne précède un autre événement ; lecture B d'E2.4, M48 (a)).
 observations_stocks <- function(lignes, numeros, roles, segmentation, p, donnees) {
@@ -2251,6 +2258,11 @@ observations_stocks <- function(lignes, numeros, roles, segmentation, p, donnees
                   entres_sortis_par_cause = vapply(causes, function(x) sum(es & fu$cause == x), integer(1L)),
                   inventaires = data.frame(date_inventaire = as_date(grille), presents = presents),
                   intervalles = intervalles)
+  # Sans réunion par tête, le relevé cité par les statuts (#622) ; NA : nombre
+  # de têtes à plusieurs contrats non déterminable avec les identifiants
+  # déclarés. Pas de relevé `tetes` ici : il marque la réunion par tête
+  # (avertir_releves_stocks()).
+  if (!a_reunir) releves$tetes_multi_contrats <- if (deux) sum(tabulate(h) > 1L) else NA_integer_
   if (deux) {
     # Un événement par contrat ici ; un contrat sans événement ne compte pas
     # (une présence est datée au plus tard de t_M < p$borne <= s_d).
@@ -3008,7 +3020,7 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
   # les avertissements `exclusion` (texte du mainteneur et d'actuary).
   if (!is.null(ev$lignes_propagation) && releves$unites_exclues_par_propagation > 0L)
     avert <- avertir(avert, "donnees", "unites_exclues_par_propagation",
-                     sprintf(if (is.null(releves$tetes))
+                     sprintf(if (is.null(releves[["tetes"]]))
                                paste("Relevé : %d unité(s) écartée(s) par propagation d'une exclusion de ligne (%d ligne(s) sans motif,",
                                      "écartée(s) avec la ligne exclue de leur unité, pour ne pas tronquer son histoire).")
                              else
@@ -3104,10 +3116,10 @@ avertir_releves_agregats <- function(avert, releves) {
 # inventaires (classe ES), dont le traitement dépend de l'hypothèse d'entrée,
 # est averti par l'étape exposition (fenetres_stocks_successifs()). Relevés
 # non bloquants. Les textes nomment des contrats si une réunion par tête reste à faire (deux identifiants,
-# transition de la personne : relevé `tetes` présent, observations_stocks()),
-# des unités sinon. Rend `avert` augmenté.
+# transition de la personne : relevé `tetes` présent, observations_stocks(),
+# lu sans correspondance partielle), des unités sinon. Rend `avert` augmenté.
 avertir_releves_stocks <- function(avert, releves) {
-  contrats <- !is.null(releves$tetes)
+  contrats <- !is.null(releves[["tetes"]])  # [[ : `$` lirait tetes_multi_contrats
   if (releves$entrees > 0L)
     avert <- avertir(avert, "donnees", "entrees_entre_inventaires",
                      sprintf(paste("Relevé : %d", if (contrats) "contrat(s) vu(s)" else "unité(s) vue(s)",
