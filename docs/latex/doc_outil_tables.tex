@@ -1062,10 +1062,10 @@ même si la classe compte aussi \code{factor} (\code{a\_classe()} lirait
 \code{c(<bytes>, "factor")} comme un facteur~; issue~\#150), ou de nom
 \code{bytes} et de type non conforme
 (section~\ref{sec:controles-donnees})~; \code{table\_colonne\_mal\_typee}
-pour une colonne \code{age}, \code{sexe}, \code{annee}, \code{generation} ou \code{lx} de classe
+pour une colonne \code{age}, \code{sexe}, \code{annee}, \code{generation}, \code{qx} ou \code{lx} de classe
 \code{bytes} d'une table de référence, dont le contrôle des types est le
 même (\code{type\_conforme()}~; section~\ref{sec:table-reference}~;
-issue~\#150), et pour une table de référence entière de classe
+issues~\#150 et, pour \code{qx}, \#398), et pour une table de référence entière de classe
 \code{bytes}, \code{details\$classe} portant la classe reçue
 (\code{classe\_bytes()} avant \code{is.data.frame()}~;
 section~\ref{sec:table-reference}~; issue~\#158)~;
@@ -12567,13 +12567,19 @@ annee ou generation)~»). Les colonnes \code{age}, \code{sexe}, \code{annee},
 manquante admise ici et refusée ensuite sous \code{table\_lx\_non\_fini})
 sont jugées par le contrôle de type des rôles
 (\code{type\_conforme()}, section~\ref{sec:controles-donnees})~; la colonne
-\code{qx} doit être de type \code{double} sans classe~; une colonne
+\code{qx} l'est aussi, et doit en outre être de type \code{double}~: elle ne
+porte donc ni classe ni dimension (issue~\#398, ci-dessous)~; une colonne
 \code{generation} de type \code{double} dont une valeur dépasse en valeur
 absolue le plus grand entier de R ($2^{31} - 1$) est refusée sous le même
 motif, au lieu de devenir une valeur manquante à la conversion en entier~;
 le message de
-\code{table\_colonne\_mal\_typee} rappelle les six types («~age~: entier >= 0~;
-annee~: entier~; generation~: entier~; sexe~: chaîne ou facteur bien formé~; qx~: double~; lx~: nombre~»~; «~sexe~: chaîne~» avant l'issue~\#356). Une
+\code{table\_colonne\_mal\_typee} est «~Table «~[nom]~»~: colonne(s) mal
+typée(s), munie(s) d'une dimension, hors de la plage des entiers ou avec
+valeur manquante [colonnes] (chaque colonne est un vecteur sans dimension~;
+age~: entier >= 0~; annee~: entier~; generation~: entier~; sexe~: chaîne ou
+facteur bien formé~; qx~: double~; lx~: nombre~; un entier est au plus égal
+à 2147483647 en valeur absolue).~» («~sexe~: chaîne~» avant
+l'issue~\#356), et \code{details\$colonne} donne les colonnes en défaut. Une
 colonne dont la classe porte, à toute position, un élément d'encodage
 \code{bytes} est refusée sous \code{table\_colonne\_mal\_typee}~; pour
 une colonne \code{sexe} de classe facteur, ce refus remplace l'erreur R
@@ -12590,7 +12596,21 @@ stockés en \code{double} est refusé sous \code{table\_colonne\_mal\_typee},
 \emph{constat} de mesure, R~4.3.3). Depuis l'issue~\#356, le message
 de ce refus décrit le type attendu de \code{sexe} comme «~chaîne ou
 facteur bien formé~», conforme à ce que le contrôle admet~; motif,
-module et \code{details} sont inchangés.\par}
+module et \code{details} sont inchangés. Une colonne \code{qx} munie d'une
+dimension (matrice, tableau, résultat de \code{tapply()}) est refusée sous
+\code{table\_colonne\_mal\_typee} depuis l'issue~\#398, comme l'étaient déjà
+les cinq autres colonnes~; \code{as.vector()} rend à l'appelant le vecteur
+attendu. Auparavant, elle était admise~: d'une matrice de deux colonnes,
+seule la première était gardée, sans refus ni avertissement, tandis qu'une
+matrice d'une colonne, un tableau à une dimension et un résultat de
+\code{tapply()} donnaient des valeurs justes (\emph{constat} de mesure sur le
+code qui précède l'issue, \code{f440874}, R~4.3.3). Ce refus précède le
+contrôle des modalités de \code{sexe} et celui des valeurs~: une table dont
+\code{qx} porte une dimension et qui a un défaut jugé plus loin
+(\code{table\_sexe\_hors\_modalites}, \code{table\_qx\_hors\_bornes}\ldots)
+reçoit \code{table\_colonne\_mal\_typee}. Un vecteur \code{qx} nommé, ou muni
+d'un attribut tel que \code{label}, reste admis et donne le même objet que le
+vecteur nu (\emph{constat} des tests).\par}
 
 \medskip
 \noindent
@@ -12832,7 +12852,9 @@ refus, et non plus, selon son nom, \code{table\_colonne\_inconnue} ou
 \code{qx} étant auparavant admise, complétée par des valeurs manquantes
 ou tronquée~: \emph{constat} de mesure sur le code qui précède
 l'issue, \code{992749c}, R~4.3.3, matrices d'une colonne de trois et
-de huit lignes dans une table de six lignes),
+de huit lignes dans une table de six lignes~; une matrice \code{qx} au
+même nombre de lignes que la table passe ce contrôle et est refusée plus
+loin, depuis l'issue~\#398, sous \code{table\_colonne\_mal\_typee}),
 \code{longueur\_lue()} sinon. Une colonne liste munie d'une classe autre
 que \code{bytes} et sans attribut \code{dim} (\code{POSIXlt}, colonne
 \code{data.frame}, \code{I()} d'une liste) n'est pas comptée~: son
@@ -15056,7 +15078,7 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{refuser\_table\_avec\_axe()} & interne & table, module, textes par axe (évalués seulement pour une table à axe), détails, motifs par axe (par défaut, la constante précédente) & rien (invisible) pour une table sans axe temporel~; sinon refus, sous le module reçu, au motif et au texte de l'axe lu par \code{axe\_temporel\_table()}~; seule définition de ce refus, lue par le positionnement, la validation, la cohérence et régularité, le simulateur (qui garde le motif \code{loi\_invalide}~; ADR~0019, point~2~; issue~\#288) et, pour la seule table à \code{annee}, l'étape \code{comparaison} (module \code{validation}, motif \code{table\_annee\_non\_admise}~; issue~\#524), dont les messages, motifs et \code{details} sont inchangés~; un axe lu sans motif ou sans texte chez l'appelant est refusé, avant toute lecture, sous \code{table\_axe\_non\_declare}, qui cite l'axe et ce qui manque (garde que le code livré ne déclenche pas~; issue~\#514)~; chaque appel passe ses textes en vecteur nommé par axe (\code{annee}, \code{generation}), forme contrôlée par \code{tests/}\allowbreak\code{controles/}\allowbreak\code{messages\_refus.R} \\
 \catalogue{fonctions-donnees}{groupes\_cites\_table()} & interne & sexes, axe, valeurs de l'axe & groupe cité dans les refus du constructeur~: «~H~», «~H, année 1950~» ou «~F, génération 1950~»~; aide de message, seule définition du format (issues~\#270 et~\#272) \\
 \catalogue{fonctions-donnees}{lignes\_citees\_table()} & interne & lignes reçues, sexes, axe, valeurs de l'axe, âges & lignes citées avec leur groupe et leur âge («~2 (H, année 1950, âge 1)~»), séparées par des virgules, au plus \code{NB\_LIGNES\_CITEES} choisies par l'appelant~; aide de message (issue~\#270) \\
-\catalogue{fonctions-donnees}{table\_reference()} & exportée & table, nom, statut, source, paramètres, forme d'origine & objet \code{table\_reference} contrôlé, lignes dans l'ordre canonique (sexe, axe temporel, âge), noms de lignes automatiques~; au plus un axe temporel, \code{annee} ou \code{generation}, refus \code{table\_annee\_et\_generation} des deux (issue~\#272)~; table transcrite en $l_x$ convertie en $q_x = (l_x - l_{x+1})/l_x$ par groupe (sexe, axe), dernier âge de chaque groupe sans ligne, premier $l_x$ nul qui clôt le groupe, refus des $l_x$ non décroissants par paires d'âges (issues~\#146 et~\#272)~; nom réservé aux tables embarquées pour les statuts \code{importee} et \code{synthetique} (issue~\#263)~; nom, source, paramètres (noms et valeurs caractère, à toute profondeur) et classe de la table sans encodage \code{bytes}, refusés sous \code{table\_nom\_manquant}, \code{table\_source\_manquante}, \code{table\_parametres\_}\allowbreak\code{manquants} et \code{table\_mal\_formee} (section~\ref{sec:table-reference}~; issues~\#158 et~\#256)~; longueur des paramètres lue sans dispatch (\code{longueur\_lue()}) et classe des paramètres sans élément d'encodage \code{bytes}, sinon \code{table\_parametres\_}\allowbreak\code{manquants}, \code{details\$classe} la classe reçue (issue~\#392)~; puis paramètres d'une table synthétique de forme plate~: liste nue (type \code{list}, sans autre attribut que ses noms ni marque S4), noms non \code{NA}, non vides et uniques, éléments vecteurs atomiques \code{logical}, \code{integer}, \code{double} ou \code{character} sans autre attribut que leurs noms ni marque S4, de longueur non nulle s'ils sont nommés, sinon \code{table\_parametres\_}\allowbreak\code{manquants}, \code{details\$chemin} et \code{\$position}, classe jamais citée (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397)~; liste des colonnes de la longueur de ses noms, jugée avant toute lecture de colonne par \code{colonnes\_lues()}, sinon \code{table\_mal\_formee} (issue~\#355)~; nombre de lignes du refus \code{table\_vide} lu sans dispatch (\code{.row\_names\_info()}~; section~\ref{sec:rapport-fige}, «~Lecture sans dispatch~»~; issue~\#367)~; nombre de lignes de chaque colonne comparé à celui des noms de lignes (\code{decomptes\_colonnes()} sous \code{par\_methode = FALSE}, liste classée sans \code{dim} non comptée), sinon \code{table\_mal\_formee}, \code{details} à cinq clés, avant \code{table\_colonne\_manquante} et \code{table\_vide} (issue~\#368)~; puis noms de colonnes uniques, sinon \code{table\_colonne\_}\allowbreak\code{double}, \code{details\$colonne} et \code{\$position}, avant toute lecture de colonne par son nom (section~\ref{sec:table-reference}, «~Noms de colonnes en double~»~; issue~\#281) \\
+\catalogue{fonctions-donnees}{table\_reference()} & exportée & table, nom, statut, source, paramètres, forme d'origine & objet \code{table\_reference} contrôlé, lignes dans l'ordre canonique (sexe, axe temporel, âge), noms de lignes automatiques~; au plus un axe temporel, \code{annee} ou \code{generation}, refus \code{table\_annee\_et\_generation} des deux (issue~\#272)~; table transcrite en $l_x$ convertie en $q_x = (l_x - l_{x+1})/l_x$ par groupe (sexe, axe), dernier âge de chaque groupe sans ligne, premier $l_x$ nul qui clôt le groupe, refus des $l_x$ non décroissants par paires d'âges (issues~\#146 et~\#272)~; nom réservé aux tables embarquées pour les statuts \code{importee} et \code{synthetique} (issue~\#263)~; nom, source, paramètres (noms et valeurs caractère, à toute profondeur) et classe de la table sans encodage \code{bytes}, refusés sous \code{table\_nom\_manquant}, \code{table\_source\_manquante}, \code{table\_parametres\_}\allowbreak\code{manquants} et \code{table\_mal\_formee} (section~\ref{sec:table-reference}~; issues~\#158 et~\#256)~; longueur des paramètres lue sans dispatch (\code{longueur\_lue()}) et classe des paramètres sans élément d'encodage \code{bytes}, sinon \code{table\_parametres\_}\allowbreak\code{manquants}, \code{details\$classe} la classe reçue (issue~\#392)~; puis paramètres d'une table synthétique de forme plate~: liste nue (type \code{list}, sans autre attribut que ses noms ni marque S4), noms non \code{NA}, non vides et uniques, éléments vecteurs atomiques \code{logical}, \code{integer}, \code{double} ou \code{character} sans autre attribut que leurs noms ni marque S4, de longueur non nulle s'ils sont nommés, sinon \code{table\_parametres\_}\allowbreak\code{manquants}, \code{details\$chemin} et \code{\$position}, classe jamais citée (section~\ref{sec:table-reference}, «~Forme des paramètres d'une table synthétique~»~; issue~\#397)~; liste des colonnes de la longueur de ses noms, jugée avant toute lecture de colonne par \code{colonnes\_lues()}, sinon \code{table\_mal\_formee} (issue~\#355)~; nombre de lignes du refus \code{table\_vide} lu sans dispatch (\code{.row\_names\_info()}~; section~\ref{sec:rapport-fige}, «~Lecture sans dispatch~»~; issue~\#367)~; nombre de lignes de chaque colonne comparé à celui des noms de lignes (\code{decomptes\_colonnes()} sous \code{par\_methode = FALSE}, liste classée sans \code{dim} non comptée), sinon \code{table\_mal\_formee}, \code{details} à cinq clés, avant \code{table\_colonne\_manquante} et \code{table\_vide} (issue~\#368)~; puis noms de colonnes uniques, sinon \code{table\_colonne\_}\allowbreak\code{double}, \code{details\$colonne} et \code{\$position}, avant toute lecture de colonne par son nom (section~\ref{sec:table-reference}, «~Noms de colonnes en double~»~; issue~\#281)~; colonne \code{qx} de type \code{double} sans classe ni dimension, sinon \code{table\_colonne\_}\allowbreak\code{mal\_typee} (issue~\#398) \\
 \catalogue{fonctions-donnees}{etat\_table\_reference()} & interne & objet reçu comme table de référence & \code{NULL} si l'objet est celui que rendrait \code{table\_reference()} pour ses colonnes et ses métadonnées, sinon le premier écart, liste (\code{constat}, \code{lu}, \code{attendu}, \code{motif\_constructeur})~; ne refuse pas, l'appelant refuse~; dans l'ordre~: classe exacte lue par \code{attr()}, noms de colonnes, pour une liste cohérence des colonnes et de leurs noms (\code{colonnes\_lues()}, avant toute lecture de colonne), reconstruction par \code{table\_reference()} sous \code{tryCatch()} (refus du constructeur cité par son motif~; erreur R, par exemple sur une colonne de classe \code{bytes}~: objet non reconstructible), \code{identical()} à la reconstruction~; seule lecture de cette règle, appelée par le contrôle de forme des tables reçues (points~(a) à~(c) du contrôle~1, section~\ref{sec:tables-reference-recues}) et par la loi effective du simulateur (section~\ref{sec:loi-vraie}, «~Table reçue~»~; issues~\#253 et~\#365) \\
 \catalogue{fonctions-donnees}{METADONNEES\_TABLE} & constante & --- & \code{nom}, \code{statut}, \code{source}, \code{forme\_origine}, \code{parametres}~: métadonnées d'une table de référence comparées à celles de la table de même nom du catalogue, dans l'ordre de l'élément de fiche (issue~\#393) \\
 \catalogue{fonctions-donnees}{metadonnees\_table()} & interne & table de référence & métadonnées \code{METADONNEES\_TABLE} lues dans ses attributs (\code{attr()}, nom exact), liste nommée dans cet ordre, \code{NULL} pour un attribut absent~; seule lecture de l'attribut \code{parametres} pour la comparaison au catalogue, qui n'est pas une étape de la construction (section~\ref{sec:table-reference}, «~Statut des paramètres d'une table synthétique~»~; issue~\#393) \\
