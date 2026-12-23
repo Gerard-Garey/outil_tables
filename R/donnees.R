@@ -3428,14 +3428,16 @@ lignes_citees_table <- function(k, sexes, axe, valeurs, ages) {
 #                  generation dans la plage des integer de R (#280), sinon
 #                  table_colonne_mal_typee ;
 #   nom, source  : chaînes non vides, d'encodage autre que « bytes » (#158 ;
-#                  source : arrêté, URL, fichier de provenance) ;
+#                  source : arrêté, URL, fichier de provenance) et que
+#                  l'écrivain de la fiche admet (etat_chaines(), #417) ;
 #   statut       : synthetique, embarquee ou importee ;
 #   parametres   : liste non vide des paramètres pour une table synthétique,
 #                  dont la classe ne porte aucune chaîne d'encodage « bytes »
 #                  (#392) et dont aucun nom ni aucune valeur chaîne, à toute
 #                  profondeur, n'est d'encodage « bytes » (#256), puis de la
 #                  forme décrite plus bas (liste nue de vecteurs atomiques
-#                  nus, nommés de noms uniques, #397) ; NULL sinon ;
+#                  nus, nommés de noms uniques, #397) et de chaînes que
+#                  l'écrivain de la fiche admet (#417) ; NULL sinon ;
 #   forme_origine: qx ou lx (forme de la transcription) ; une colonne lx
 #                  exige « lx », une colonne qx est admise sous l'une ou
 #                  l'autre.
@@ -3455,6 +3457,23 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
     refuser("donnees", "table_nom_manquant",
             formuler(paste("Le nom de la table de référence est une chaîne d'encodage « bytes », non convertible en UTF-8",
                            "sans deviner : il n'est pas lu. Passer un nom (chaîne non vide, sans attribut) sans encodage bytes.")))
+  # Autres écarts à la règle de l'écrivain de la fiche (etat_chaines(), outils ;
+  # #417, M1168 ; ADR 0015, annotation du 22/12/2026), sous le motif de
+  # l'argument : le nom avant toute citation, la source après son refus
+  # « bytes », les paramètres après leur forme. La chaîne en cause n'est jamais
+  # citée ; details$motif_ecriture porte le motif de l'écrivain.
+  ecart_nom <- etat_chaines(nom)$motif
+  if (identical(ecart_nom, "chaine_codage_indetermine"))
+    refuser("donnees", "table_nom_manquant",
+            formuler(paste("Le nom de la table de référence est une chaîne non ASCII sans encodage déclaré, dans une session",
+                           "dont la locale n'est ni UTF-8 ni latin-1 : son encodage est indéterminé, et le moteur ne le",
+                           "devine pas. Déclarer l'encodage de la chaîne (fonction Encoding() de R) ou passer un nom ASCII.")),
+            list(motif_ecriture = ecart_nom))
+  if (identical(ecart_nom, "chaine_non_utf8"))
+    refuser("donnees", "table_nom_manquant",
+            formuler(paste("Le nom de la table de référence n'est pas de l'UTF-8 valide, une fois lu selon son encodage : il",
+                           "n'est pas retenu. Vérifier l'encodage déclaré de la chaîne, ou celui du fichier dont elle vient.")),
+            list(motif_ecriture = ecart_nom))
   # Nom cité dans les messages : règle neutraliser_citation() (R/outils.R ;
   # #111, #94) ; `nom` lui-même reste celui de l'objet.
   nom_cite <- citer(nom)
@@ -3470,6 +3489,18 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
     refuser("donnees", "table_source_manquante",
             formuler(paste("Table « %s » : la source est une chaîne d'encodage « bytes », non convertible en UTF-8 sans deviner :",
                            "elle n'est pas lue. Passer une source (chaîne non vide, sans attribut) sans encodage bytes."), nom_cite))
+  ecart_source <- etat_chaines(source)$motif
+  if (identical(ecart_source, "chaine_codage_indetermine"))
+    refuser("donnees", "table_source_manquante",
+            formuler(paste("Table « %s » : la source est une chaîne non ASCII sans encodage déclaré, dans une session dont la",
+                           "locale n'est ni UTF-8 ni latin-1 : son encodage est indéterminé, et le moteur ne le devine pas.",
+                           "Déclarer l'encodage de la chaîne (fonction Encoding() de R) ou passer une source ASCII."), nom_cite),
+            list(motif_ecriture = ecart_source))
+  if (identical(ecart_source, "chaine_non_utf8"))
+    refuser("donnees", "table_source_manquante",
+            formuler(paste("Table « %s » : la source n'est pas de l'UTF-8 valide, une fois lue selon son encodage : elle n'est",
+                           "pas retenue. Vérifier l'encodage déclaré de la chaîne, ou celui du fichier dont elle vient."), nom_cite),
+            list(motif_ecriture = ecart_source))
   # Longueur de `parametres` lue sans dispatch (#392) : length() dispatche et
   # lève une erreur R sur une classe d'encodage « bytes » (« translating strings
   # with "bytes" encoding is not allowed ») ; is.list() ne lit pas la classe.
@@ -3533,8 +3564,7 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
   # (G3) ; NA, NaN, Inf, -Inf et -0 sont admis (le sens des
   # valeurs est contrôlé par le constructeur de la loi). Tout objet admis s'écrit
   # dans la fiche et s'y relit à l'identique (étape (d) de controler_forme_tables()),
-  # hors chaîne non ASCII d'encodage indéterminé sous la locale C (#417) et hors
-  # chaîne marquée UTF-8 invalide (refus chaine_non_utf8 de l'écrivain),
+  # les chaînes que l'écrivain refuserait étant refusées après G3 (#417),
   # sans dépendre de la profondeur maximale de l'écrivain : quatre segments au plus,
   # tables_reference/<clé>/parametres/<nom>. Le premier constat est cité, par
   # position (« parametres/[i] », nom entre parenthèses : un nom peut contenir
@@ -3601,6 +3631,27 @@ table_reference <- function(x, nom, statut, source, parametres = NULL, forme_ori
                              "classe (facteur, date…) ou un autre attribut n'y sont pas admis : passer chaque paramètre sous cette",
                              "forme (une date en chaîne AAAA-MM-JJ, un groupe de valeurs en vecteur nommé)."), nom_cite, debut),
               list(chemin = chemin, position = position))
+    # Encodage (#417) : la forme étant connue, les chaînes d'un paramètre sont
+    # son nom, les noms de ses éléments et ses valeurs caractère ; le premier
+    # paramètre en écart est cité par sa position.
+    for (i in seq_len(n)) {
+      v <- .subset2(parametres, i)
+      ecart <- etat_chaines(c(noms[i], attr(v, "names", exact = TRUE), if (is.character(v)) unname(v)))$motif
+      details <- list(motif_ecriture = ecart, chemin = sprintf("parametres/[%d]", i), position = i)
+      if (identical(ecart, "chaine_codage_indetermine"))
+        refuser("donnees", "table_parametres_manquants",
+                formuler(paste("Table synthétique « %s » : le paramètre « parametres/[%d] » porte un nom ou une valeur non ASCII",
+                               "sans encodage déclaré, dans une session dont la locale n'est ni UTF-8 ni latin-1 : son encodage",
+                               "est indéterminé, et le moteur ne le devine pas. Déclarer l'encodage de la chaîne (fonction",
+                               "Encoding() de R) ou passer des paramètres ASCII."), nom_cite, i),
+                details)
+      if (identical(ecart, "chaine_non_utf8"))
+        refuser("donnees", "table_parametres_manquants",
+                formuler(paste("Table synthétique « %s » : le paramètre « parametres/[%d] » porte un nom ou une valeur qui n'est",
+                               "pas de l'UTF-8 valide, une fois lu selon son encodage : il n'est pas retenu. Vérifier l'encodage",
+                               "déclaré de la chaîne, ou celui du fichier dont elle vient."), nom_cite, i),
+                details)
+    }
   })
   if (!chaine_unique(forme_origine) || !(forme_origine %in% FORMES_ORIGINE))
     refuser("donnees", "table_forme_inconnue",

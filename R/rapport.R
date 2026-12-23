@@ -164,32 +164,27 @@ bornes_blocs <- function(corps, limite) {
 # cinq échappements \\, \n, \r, \t, \" ; NA sans guillemets ; une valeur
 # par ligne, LF final. Refuse (module rapport) une chaîne au codage
 # `bytes`, non UTF-8 valide, ou non ASCII non marquée dans une session dont
-# la locale n'est ni UTF-8 ni latin-1 (ADR 0007, point 9.3).
+# la locale n'est ni UTF-8 ni latin-1 (ADR 0007, point 9.3) ; la règle est
+# lue dans etat_chaines() (outils, #417).
 octets_chaines <- function(x, role, limite = 2^30) {
-  enc <- Encoding(x)
-  if (any(enc == "bytes"))
+  etat <- etat_chaines(x)
+  if (identical(etat$motif, "chaine_codage_bytes"))
     refuser("rapport", "chaine_codage_bytes",
             formuler("Rôle « %s » : chaîne au codage « bytes », non convertible en UTF-8 sans deviner.",
                      neutraliser_citation(role)),
-            list(role = role, lignes = which(enc == "bytes")))
-  non_ascii <- !is.na(x) & grepl("[^\001-\177]", x, useBytes = TRUE)
-  locale <- l10n_info()
-  locale_connue <- isTRUE(locale[["UTF-8"]]) || isTRUE(locale[["Latin-1"]])
-  indetermine <- non_ascii & enc == "unknown" & !locale_connue
-  if (any(indetermine))
+            list(role = role, lignes = etat$lignes))
+  if (identical(etat$motif, "chaine_codage_indetermine"))
     refuser("rapport", "chaine_codage_indetermine",
             formuler(paste("Rôle « %s » : chaîne non ASCII sans codage déclaré dans une session dont la",
                            "locale n'est ni UTF-8 ni latin-1 : son codage est indéterminé."),
                      neutraliser_citation(role)),
-            list(role = role, lignes = which(indetermine)))
-  # Conversion de la règle unique (outils, #113) : après les deux refus, elle
-  # équivaut à enc2utf8() sur tout, en toute locale.
-  y <- vers_utf8_locale(x)
-  invalide <- !is.na(y) & !validUTF8(y)
-  if (any(invalide))
+            list(role = role, lignes = etat$lignes))
+  if (identical(etat$motif, "chaine_non_utf8"))
     refuser("rapport", "chaine_non_utf8",
             formuler("Rôle « %s » : chaîne qui n'est pas de l'UTF-8 valide.", neutraliser_citation(role)),
-            list(role = role, lignes = which(invalide)))
+            list(role = role, lignes = etat$lignes))
+  # Chaînes converties en UTF-8 par la règle unique (outils, #113).
+  y <- etat$utf8
   # Échappements sur les valeurs distinctes, vectorisés (cinq gsub). Les
   # corps, marqués `bytes` pour que paste() les copie sans traduction en toute
   # locale, sont collés avec le séparateur guillemet, LF, guillemet, entre un
