@@ -11872,7 +11872,10 @@ même jour sont cohérentes.
 \medskip
 Si $s_d \ge B$, le décès est hors de la période effective~: aucune ligne n'est
 refusée, mais le relevé \code{observations\_apres\_deces\_hors\_periode}
-compte ces têtes et donne un avertissement du même code. Ce relevé est calculé
+compte ces têtes et donne un avertissement du même code. Les deux textes
+disent ce même bord~: décès survenu «~au plus tard à la fin effective de la
+période~» ($s_d \le B - 1$) pour le motif, «~après la fin effective de la
+période~» pour l'avertissement (issue~\#620). Ce relevé est calculé
 \textbf{sur les seules lignes conservées}~: une tête écartée par une exclusion
 déclarée n'y est pas comptée, une tête dont une ligne seulement est exclue
 l'est sur ses lignes conservées. Il est calculé dès que \code{id\_tete} est
@@ -12153,8 +12156,9 @@ section~\ref{sec:controles-donnees}~; issue~\#404)~;
 \code{exclusion}~; \code{chevauchements}, \code{disjoints} et
 \code{ecarts\_un\_jour}, en unité tête seulement~; \code{fenetres\_vides} et
 \code{observations\_apres\_deces\_hors\_periode}, dans toutes les unités~;
-\code{periode\_apres\_derniere\_date}, qui ne vient d'aucun relevé
-(ci-dessous~; issue~\#212). Les
+\code{periode\_apres\_derniere\_date} et
+\code{periode\_depasse\_derniere\_date}, qui ne viennent d'aucun relevé
+(ci-dessous~; issues~\#212 et~\#620) et ne sont jamais émis ensemble. Les
 contiguïtés sont décomptées sans avertissement~: une contiguïté exacte est
 fusionnée sans perte.
 
@@ -12192,9 +12196,146 @@ d'attestation, non une erreur établie, et a trois limites.\par}
     (section~\ref{sec:controles-donnees}).
   \item \textbf{Silence non probant}~: une seule date connue égale ou
     postérieure à $D$ suffit à taire l'avertissement. Une période qui commence
-    dans les données et finit bien après elles n'est pas signalée
-    (issue~\#620).
+    dans les données et finit après elles relève de l'avertissement suivant,
+    qui a ses propres silences (issue~\#620).
 \end{itemize}
+
+\medskip
+{\sloppy\hbadness=10000 \textbf{Période prolongée au-delà des dates connues}
+(issue~\#620, décision M1174). Si la période déclarée finit après
+l'extraction de la base, les lignes \code{en\_cours} portent une exposition
+jusqu'à la fin effective, alors qu'aucune sortie n'a pu être enregistrée après
+l'extraction~: l'exposition est surestimée et les taux sont sous-estimés, ce
+qui n'est pas prudent pour un risque de décès. Sur un jeu simulé (20\,000~têtes,
+graine 700001, base connue jusqu'au 31/12/2024, transition décès, unité tête),
+déclarer la fin au 31/12/2025 laisse les 1\,175~décès inchangés et augmente
+l'exposition de $11{,}1$~\% (\emph{constat de simulation}, un seul jeu). Sous
+la recette \code{lignes\_dates\_completes},
+\code{avertir\_periode\_apres\_donnees()} émet l'avertissement
+\code{periode\_depasse\_derniere\_date} quand le critère suivant est atteint. Il est calculé sur
+les lignes conservées, avant fusion, toutes causes de sortie confondues~; il ne
+dépend donc ni de l'unité d'observation, ni de la transition.\par}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item $L$~: dernière date connue, la plus grande des dates connues au sens
+    de l'avertissement précédent~; $F = B - 1$~: fin effective~;
+    $g = F - L$, en jours~; $N$~: nombre de lignes \code{en\_cours}.
+  \item $n$~: nombre de dates de sortie connues \textbf{distinctes}, et non
+    de sorties~: les contrats d'une même tête, ou une vague de résiliations,
+    sortent le même jour et ne sont pas des sorties indépendantes.
+  \item $W$~: la plus petite de $D$ et de la première date de sortie connue.
+    Le rythme des sorties se compte depuis $W$, qui peut précéder la
+    période~: une base extraite peu après $D$ n'a presque aucune sortie dans
+    la période, et ses sorties antérieures renseignent encore.
+  \item $e_1$~: jours exposés des lignes de $W$ à $L$ inclus~;
+    $e_2 = g\,N$~: jours comptés après $L$, tous portés par les lignes
+    \code{en\_cours}.
+\end{itemize}
+Si $D \le L < F$ et $N \ge 1$, l'avertissement est émis quand
+\[
+  \Bigl(1 + \frac{e_2}{e_1}\Bigr)^{n} > 100,
+\]
+strictement (constante \code{SEUIL\_ABSENCE\_SORTIES}). Si $L < D$, seul
+l'avertissement précédent s'applique~; si $L \ge F$, il n'y a aucun
+avertissement, une date comprise entre la fin effective et la fin déclarée
+attestant la période.
+
+\medskip
+{\sloppy\hbadness=10000 \textbf{Sens et statut du critère.} Sous un taux de
+sortie constant et à nombre de sorties $n$ donné, la probabilité que toutes
+tombent dans la part $e_1$ de l'exposition est
+$\bigl(e_1 / (e_1 + e_2)\bigr)^{n}$~: l'avertissement signale une absence de
+sortie qui aurait moins d'une chance sur cent de se produire au rythme des
+sorties connues. Ce calcul est \textbf{approché}~: le taux est supposé
+constant, les expositions sont traitées comme fixes alors qu'elles dépendent
+des sorties, et les dates distinctes tiennent lieu de sorties. Le seuil est une
+\textbf{convention déclarée}, pour laquelle aucune source n'a été trouvée~: ce
+n'est pas un test de niveau 1~\%. Le constat étant probabiliste et le seuil
+conventionnel, une base à jour mais calme ne doit pas être refusée~:
+l'avertissement n'est \textbf{jamais un refus}, et il ne modifie ni
+l'exposition, ni les événements, ni les relevés. Son texte donne $L$, $g$, $F$,
+$N$, $n$, $W$ et la part des $g$ jours dans l'exposition. Cette part est
+comptée depuis le \textbf{début de la période}, et non depuis $W$, sur les
+lignes avant fusion par tête~: elle peut différer de la part dans l'exposition
+de la table quand des têtes ont plusieurs contrats.
+
+\medskip
+\textbf{Autres recettes.} Sous \code{agregats}, l'exposition est reçue et la
+fin déclarée ne la change pas. Sous \code{stocks\_successifs}, la dernière date
+de la grille d'inventaires doit être la fin effective (refus
+\code{inventaires\_periode}). L'avertissement n'y est pas évalué.
+
+\medskip
+\textbf{Silences~: un débordement peut ne pas être signalé.} Les fréquences
+ci-dessous sont des \emph{constats de simulation} (spécification
+d'\code{actuary-approfondi}, commentaire 7967853235 de la PR~\#624~; scripts
+non versés au dépôt)~: 50 à 20\,000~lignes, périodes de 3, 5 et 10~ans, taux de
+sortie de 5~\% et de 1~\% par an, sept types de portefeuille (hors dates de
+sortie conventionnelles et déclaration tardive), 2\,000~réplications par cas (500 à
+5\,000~lignes, 200 à 20\,000). Ce sont des moyennes sur les cas simulés, non
+sur une population de portefeuilles réels.\par}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Moins de 20 sorties connues environ}~: le plus souvent, aucun
+    avertissement. Un débordement d'un an est manqué dans 96~\% des cas
+    jusqu'à 10~sorties, 73~\% de 10 à~20, 22~\% de 20 à~50, 6~\% de 50 à~200,
+    et ne l'a plus été au-delà~; un débordement de trois mois l'est encore
+    dans 90~\% des cas de 20 à 50~sorties, 36~\% de 50 à~200 et 3~\% au-delà.
+  \item \textbf{Aucune sortie connue}~: silence quelle que soit la fin
+    déclarée ($n = 0$, premier membre égal à~1~; résultat exact).
+  \item \textbf{Sorties toutes datées d'un même jour par an}~: $n$ ne dépasse
+    pas le nombre d'années que couvre la base~; un
+    débordement de trois ans a été manqué dans toutes les réplications (type
+    simulé à part, mêmes tailles, périodes et taux).
+  \item \textbf{Une seule date connue égale ou postérieure à $F$}, même
+    erronée, suffit à taire l'avertissement.
+  \item \textbf{Un segment extrait plus tôt que les autres} n'est pas vu~:
+    $L$ est la dernière date de toute la base.
+\end{itemize}
+
+\medskip
+{\sloppy\hbadness=10000 \textbf{Fausses alertes~: une base à jour peut être
+signalée.} Dans les simulations de la spécification, la base étant extraite à la
+fin effective, la fréquence des fausses alertes est au plus de $1{,}6$~\% selon
+les cas. Ces bases ne comprenaient pas les cas suivants, mesurés ensuite par
+\code{actuary-approfondi} sur le critère du code (\emph{constats de
+simulation}~; scripts non versés au dépôt).\par}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Grande base sans aucun mouvement du 25 au 31 décembre}, entrées
+    et sorties étant datées de jours ouvrés hors de cette semaine, pour une
+    période de dix ans finissant un 31/12~: $g$ vaut 7 à 9~jours selon
+    l'année (fins 2021 à~2024). La fausse alerte est presque certaine dès
+    20\,000~lignes environ, sauf en portefeuille fermé et, à effectif stable,
+    selon l'année. À 20\,000~lignes (200~réplications par cas,
+    taux de sortie de 5~\% par an~; à effectif stable, lignes présentes au
+    début de la période), elle est
+    survenue dans toutes les réplications pour un portefeuille en croissance,
+    même à entrées régulières~;
+    à effectif stable, dans toutes pour les fins 2022 et~2023 ($g = 8$ et~9),
+    mais dans 0 et 1~\% pour les fins 2021 et~2024 ($g = 7$)~; en portefeuille
+    fermé, dans 0 à $20{,}5$~\%. À 100\,000~lignes (20~réplications par cas,
+    fins 2022 à~2024), elle est survenue dans toutes à effectif stable ou en
+    croissance, et dans aucune en portefeuille fermé. Les jours
+    en cause ne pesaient que $0{,}2$ à $1{,}3$~\% de l'exposition.
+  \item \textbf{Quelques jours suffisent sur une très grande base}~: plus $n$
+    est grand, plus la part $e_2 / e_1$ qui déclenche l'avertissement est
+    petite, et le critère n'a pas de durée minimale. À un
+    million de lignes, un simple week-end final ($g = 2$~jours) l'a déclenché
+    dans les cinq réplications quand les entrées croissent de 50~\% par an sur
+    dix ans d'historique ($0{,}2$~\% de l'exposition), et de 22~\% par an sur
+    vingt ans ($0{,}1$~\%)~; dans aucune à 11~\% par an sur vingt ans.
+  \item \textbf{Dates ramenées au premier du mois, en forte croissance}
+    (20\,000~lignes, 40~réplications par cas, erreur Monte-Carlo d'au plus
+    8~points)~: sur dix ans d'historique, aucune fausse alerte jusqu'à 65~\% de
+    croissance annuelle des entrées, 78~\% à 101~\%~; sur vingt ans, 12~\%
+    de fausses alertes à 35~\% de croissance et 90~\% à 49~\%. Les jours en
+    cause pèsent ici 3 à 6~\% de l'exposition.
+\end{itemize}
+{\sloppy\hbadness=10000 L'avertissement ne mesure donc pas l'importance du
+débordement~: le seuil porte sur l'improbabilité d'une absence de sortie, non
+sur l'exposition en cause. \textbf{Lire la part citée par le texte} (une part de
+quelques millièmes n'a qu'un effet du même ordre sur les taux), puis
+vérifier la date d'extraction~: si la base est à jour, l'avertissement est sans
+suite~; sinon, la fin de la période ou le délai de déclaration est à
+corriger.\par}
 
 \medskip
 {\sloppy\hbadness=10000 \textbf{Sous la recette \code{agregats}} (issue~\#169), les relevés sont
@@ -14976,7 +15117,21 @@ main~: texte entier et exposition inchangée d'une base dont la dernière date
 connue précède la période, dates au jour près de part et d'autre de $D$ dans
 les deux unités, date de sortie d'une ligne \code{en\_cours} et lignes
 exclues ignorées, délai~; silence sur les plans de référence de la recette
-des lignes~; issue~\#212), la table de référence et ses refus,
+des lignes~; issue~\#212),
+l'avertissement \code{periode\_depasse\_derniere\_date} (valeurs écrites à la
+main~: silence à l'égalité $(1 + 9)^2 = 100$ et avertissement le lendemain,
+avec et sans délai, dans les deux unités et sous la transition rachat~; texte
+entier~; rythme compté depuis la première sortie et part depuis $D$~; vingt
+sorties du même jour comptées pour une date~; silence sans sortie connue, sans
+ligne \code{en\_cours}, avec une date connue égale ou postérieure à $F$, et
+sous les recettes \code{agregats} et \code{stocks\_successifs}~; jamais émis
+avec le précédent~; sur un jeu simulé, silence si la période finit avec les
+données, avertissement un mois après et au-delà, exposition et événements égaux
+à un calcul direct sur les lignes~; silence sur les mêmes plans de
+référence~; issue~\#620), les textes du motif
+\code{tete\_observee\_apres\_deces} et de l'avertissement
+\code{observations\_apres\_deces\_hors\_periode} au jour de la fin effective et
+au lendemain (délais 0 et 90~jours~; issue~\#620), la table de référence et ses refus,
 dont la table transcrite en $l_x$ (cas T1 à T11 de la spécification de
 l'issue~\#146)~: les $q_x$ convertis sont comparés au bit près à des
 littéraux hexadécimaux, arrondis corrects du rapport rationnel (confirmés
@@ -15197,8 +15352,8 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{avertir\_releves\_agregats()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{agregats}, quand les deux expositions sont déclarées~: $E^i < E^c$ (\code{exposition\_initiale\_}\allowbreak\code{inferieure\_centrale}), $E^i - E^c > D$ (\code{complement\_superieur\_}\allowbreak\code{aux\_evenements}), au-delà de la tolérance relative \code{TOLERANCE\_}\allowbreak\code{RELEVES\_AGREGATS}, que le texte de l'avertissement mentionne~; jamais un refus \\
 \catalogue{fonctions-donnees}{avertir\_releves\_stocks()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{stocks\_successifs}~: \code{entrees\_entre\_inventaires} (unités E), \code{evenements\_hors\_fenetre} (unités HF), textes en contrats si une réunion par tête reste à faire, \code{observations\_apres\_}\allowbreak\code{deces\_hors\_periode} sous deux identifiants (issue~\#190)~; le relevé des unités ES est averti par l'étape \code{exposition}~; jamais un refus \\
 \catalogue{fonctions-donnees}{avertir\_releves\_lignes()} & interne & avertissements, relevés, unité d'observation & avertissements des relevés de la recette \code{lignes\_dates\_completes} (fusion par tête, fenêtres vides, observations après décès hors période)~; extraite de \code{preparer\_donnees()} à résultats identiques \\
-\catalogue{fonctions-donnees}{avertir\_periode\_apres\_donnees()} & interne & avertissements, lignes conservées, rôles, valeurs validées \code{p} & avertissement \code{periode\_apres\_}\allowbreak\code{derniere\_date} de la recette \code{lignes\_dates\_completes}, après ceux des relevés~: la plus grande des dates connues des lignes conservées (dates d'entrée, dates de sortie des lignes dont la cause n'est pas \code{en\_cours}) précède strictement le début de la période, et une ligne conservée au moins est \code{en\_cours}~; \code{nombre}~: lignes \code{en\_cours} conservées~; jamais un refus, aucun relevé (issue~\#212~; décision M1161) \\
-\catalogue{fonctions-donnees}{SEUIL\_ABSENCE\_SORTIES} & constante & --- & $100$~: seuil de l'avertissement \code{periode\_depasse\_}\allowbreak\code{derniere\_date} \\
+\catalogue{fonctions-donnees}{avertir\_periode\_apres\_donnees()} & interne & avertissements, lignes conservées, rôles, valeurs validées \code{p} & avertissement \code{periode\_apres\_}\allowbreak\code{derniere\_date} de la recette \code{lignes\_dates\_completes}, après ceux des relevés~: la plus grande des dates connues des lignes conservées (dates d'entrée, dates de sortie des lignes dont la cause n'est pas \code{en\_cours}) précède strictement le début de la période, et une ligne conservée au moins est \code{en\_cours}~; \code{nombre}~: lignes \code{en\_cours} conservées~; jamais un refus, aucun relevé (issue~\#212~; décision M1161)~; sinon, si cette date précède la fin effective, avertissement \code{periode\_depasse\_}\allowbreak\code{derniere\_date}, de même nature et de même \code{nombre}, quand l'absence de sortie qui suit est improbable au rythme des sorties connues, au-delà de \code{SEUIL\_ABSENCE\_}\allowbreak\code{SORTIES} (section~\ref{sec:unite-observation}, «~Relevés et avertissements~»~; issue~\#620~; décision M1174) \\
+\catalogue{fonctions-donnees}{SEUIL\_ABSENCE\_SORTIES} & constante & --- & $100$~: seuil de l'avertissement \code{periode\_depasse\_}\allowbreak\code{derniere\_date}, inverse d'une probabilité approchée~; convention déclarée, sans source, hors du plan (issue~\#620) \\
 \catalogue{fonctions-donnees}{ligne\_sexe\_unites()} & interne & tête ou unité de chaque ligne (entiers 1 à $G$, rang de première apparition), colonne du rôle \code{sexe} & ligne qui porte le sexe de chaque tête ou unité (entier de longueur $G$)~: la première, dans l'ordre des lignes, dont le sexe est une modalité valide, \code{NA} si aucune ne l'est~; deux modalités valides distinctes dans un groupe~: erreur de programmation (règle~(E-1), section~\ref{sec:unite-observation}~; issue~\#484) \\
 \catalogue{fonctions-donnees}{construire\_observations()} & interne & lignes retenues, leurs numéros dans l'entrée, rôles, segmentation, valeurs des paramètres & unité d'observation, observations (fusion par tête en unité tête, sexe de la tête par \code{ligne\_sexe\_unites()}), correspondance des lignes aux observations, relevés~; extraite de \code{preparer\_donnees()} à résultats identiques~; fusion par les deux fonctions partagées avec les stocks (réunion des intervalles, cause des composantes), appelée par \code{former\_observations()}, pour la construction et pour l'étape \code{importance\_exclusions} (section~\ref{sec:unite-observation}~; issues~\#69 et~\#216) \\
 \catalogue{fonctions-donnees}{STATUTS\_TABLE} & constante & --- & \code{synthetique}, \code{embarquee}, \code{importee} \\
@@ -15788,7 +15943,9 @@ N'est pas refusée non plus une période postérieure à toutes les dates connue
 d'une base en lignes qui garde des lignes \code{en\_cours}~: elles y portent
 une exposition, et l'étape \code{donnees} avertit
 (\code{periode\_apres\_derniere\_date}, section~\ref{sec:unite-observation},
-«~Relevés et avertissements~»~; issue~\#212). Sous \code{stocks\_successifs}, le vide total n'est pas atteignable par
+«~Relevés et avertissements~»~; issue~\#212)~; une période qui ne dépasse
+qu'en partie les dates connues relève, au même endroit, de
+\code{periode\_depasse\_derniere\_date} (issue~\#620). Sous \code{stocks\_successifs}, le vide total n'est pas atteignable par
 \code{construire\_table()}~: la grille alignée sur la période (refus
 \code{inventaires\_periode}) et l'inventaire sans unité présente (refus
 \code{inventaire\_sans\_ligne}) l'excluent en amont~: une unité présente
@@ -44178,7 +44335,7 @@ E2.1 & trois formes de données~: lignes individuelles, agrégats, stocks succes
 E2.2 & catalogue fermé des rôles, lecture d'une colonne par son rôle & \ref{sec:catalogue-roles} \\
 E2.3 & recette la plus fine, nommée, refus si aucune~; convention d'âge, forçage plus grossier~; conventions de temps communes & \ref{sec:conventions-temps}, \ref{sec:recettes} \\
 E2.4 & unité d'observation, fusion par tête (stocks successifs compris, issue~\#190, section~\ref{sec:stocks-fenetres}), incohérences entre contrats, segment selon la transition et biais de l'exclusion des têtes multi-segments (issue~\#380) & \ref{sec:unite-observation} \\
-E2.5 & période déclarée, délai de déclaration & \ref{sec:conventions-temps}, \ref{sec:troncature-censure} \\
+E2.5 & période déclarée, délai de déclaration, avertissements d'une période que les dates connues n'attestent pas, en tout ou en partie (issues~\#212 et~\#620) & \ref{sec:conventions-temps}, \ref{sec:troncature-censure}, \ref{sec:unite-observation} \\
 E2.6 & troncature à gauche, censure à droite, censure non informative nommée & \ref{sec:troncature-censure} \\
 E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
 E2.8 & pondération par les montants~: rôle refusé tant que ses intervalles ne sont pas spécifiés & \ref{sec:catalogue-roles} \\
