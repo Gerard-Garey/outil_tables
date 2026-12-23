@@ -44,7 +44,7 @@
 % Date fixe, mise a jour a la main a chaque modification du document
 % (docs/latex/CONVENTIONS.md, section 1) : jamais \today, qui ferait
 % dependre le PDF du jour de compilation.
-\newcommand{\datedoc}{22/12/2026}
+\newcommand{\datedoc}{23/12/2026}
 \newcommand{\versiondoc}{0.1}
 \newcommand{\statutdoc}{Projet}
 % Titre court utilise dans le pied de page (fancyhdr).
@@ -15003,6 +15003,7 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{avertir\_releves\_stocks()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{stocks\_successifs}~: \code{entrees\_entre\_inventaires} (unités E), \code{evenements\_hors\_fenetre} (unités HF), textes en contrats si une réunion par tête reste à faire, \code{observations\_apres\_}\allowbreak\code{deces\_hors\_periode} sous deux identifiants (issue~\#190)~; le relevé des unités ES est averti par l'étape \code{exposition}~; jamais un refus \\
 \catalogue{fonctions-donnees}{avertir\_releves\_lignes()} & interne & avertissements, relevés, unité d'observation & avertissements des relevés de la recette \code{lignes\_dates\_completes} (fusion par tête, fenêtres vides, observations après décès hors période)~; extraite de \code{preparer\_donnees()} à résultats identiques \\
 \catalogue{fonctions-donnees}{avertir\_periode\_apres\_donnees()} & interne & avertissements, lignes conservées, rôles, valeurs validées \code{p} & avertissement \code{periode\_apres\_}\allowbreak\code{derniere\_date} de la recette \code{lignes\_dates\_completes}, après ceux des relevés~: la plus grande des dates connues des lignes conservées (dates d'entrée, dates de sortie des lignes dont la cause n'est pas \code{en\_cours}) précède strictement le début de la période, et une ligne conservée au moins est \code{en\_cours}~; \code{nombre}~: lignes \code{en\_cours} conservées~; jamais un refus, aucun relevé (issue~\#212~; décision M1161) \\
+\catalogue{fonctions-donnees}{SEUIL\_ABSENCE\_SORTIES} & constante & --- & $100$~: seuil de l'avertissement \code{periode\_depasse\_}\allowbreak\code{derniere\_date} \\
 \catalogue{fonctions-donnees}{ligne\_sexe\_unites()} & interne & tête ou unité de chaque ligne (entiers 1 à $G$, rang de première apparition), colonne du rôle \code{sexe} & ligne qui porte le sexe de chaque tête ou unité (entier de longueur $G$)~: la première, dans l'ordre des lignes, dont le sexe est une modalité valide, \code{NA} si aucune ne l'est~; deux modalités valides distinctes dans un groupe~: erreur de programmation (règle~(E-1), section~\ref{sec:unite-observation}~; issue~\#484) \\
 \catalogue{fonctions-donnees}{construire\_observations()} & interne & lignes retenues, leurs numéros dans l'entrée, rôles, segmentation, valeurs des paramètres & unité d'observation, observations (fusion par tête en unité tête, sexe de la tête par \code{ligne\_sexe\_unites()}), correspondance des lignes aux observations, relevés~; extraite de \code{preparer\_donnees()} à résultats identiques~; fusion par les deux fonctions partagées avec les stocks (réunion des intervalles, cause des composantes), appelée par \code{former\_observations()}, pour la construction et pour l'étape \code{importance\_exclusions} (section~\ref{sec:unite-observation}~; issues~\#69 et~\#216) \\
 \catalogue{fonctions-donnees}{STATUTS\_TABLE} & constante & --- & \code{synthetique}, \code{embarquee}, \code{importee} \\
