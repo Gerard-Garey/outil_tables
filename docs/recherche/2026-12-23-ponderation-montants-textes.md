@@ -313,3 +313,41 @@ Le texte visé, inchangé :
 Phrase à ajouter au point 7.2, par `architect` :
 
 > Le même refus vaut pour une cellule exposée (`exposition_jours` > 0) dont E^w est inférieure à `.Machine$double.xmin`, ou dont le carré de (D^w + w_M) / E^w n'est pas fini ; colonne citée : `exposition_centrale_ponderee`. E^w = 0 équivaut alors à une cellule sans exposition.
+
+## Annexe : script de contrôle de l'étape (R)
+
+> *Script `cmp.py` d'`actuary-approfondi` (visa de (2a), 23/12/2026), versé par la session. Usage : `python3 cmp.py <dossier des références commitées>/ <dossier des références régénérées>/` (barres finales requises). Attendu à (R), avant la création de R32 : « total 138 » et trois chemins ajoutés (`tetes_multi_contrats` de R13, R14 et R17), soit 141 lignes ; plus, au plus, des écarts d'arrondi classés « sous tolérance » sur les six chemins de plateforme : `poisson/probabilite_borne_sup_asymptotique` de R4, R5 et R12, et `facteur_apres`, `ecart` et `rapport` de `etapes/marge/resultat/facteurs` de R26. Tout autre écart fait tomber le visa.*
+
+```python
+import sys,os
+def lire(p):
+    d={};o=[];h={}
+    for l in open(p,encoding='utf-8',newline=''):
+        l=l.rstrip('\n')
+        if l.startswith('#'):
+            if ' : ' in l: k,v=l[2:].split(' : ',1); h[k]=v
+            continue
+        k,*v=l.split('\t'); assert k not in d; d[k]=v;o.append(k)
+    return d,o,h
+A,B=sys.argv[1:3]
+P='etapes/donnees/diagnostics/motifs/'
+tot=0
+for i in range(1,32):
+    f=f'R{i}.tsv'
+    if not (os.path.exists(A+f) and os.path.exists(B+f)): continue
+    a,oa,ha=lire(A+f);b,ob,hb=lire(B+f)
+    e=[k for k in a if k in b and a[k]!=b[k]]; tot+=len(e)
+    print(f'R{i}',len(a),'ordre',oa==ob,'retirés',[k for k in oa if k not in b],'ajoutés',[k for k in ob if k not in a],'écarts',[k.replace(P,'M/') for k in e])
+    hors=[k for k in e if not k.startswith(P)]
+    for k in hors: print('   hors motifs:',k,[(x,y) for x,y in zip(a[k],b[k]) if x!=y][:3],len(a[k]),len(b[k]))
+    if any(k.startswith(P) for k in e):
+        for c in ('motif','nature','nombre','exclu'):
+            x,y=a[P+c],b[P+c]
+            n0=len(x)-20;n1=len(y)-23
+            vx,vy=x[n0:],y[n1:]
+            assert vy[:16]==vx[:16] and vy[19:]==vx[16:],(i,c)
+            assert vy[16:19]=={'motif':['"montant_manquant"','"montant_non_fini"','"montant_non_positif"'],'nature':['"ligne"']*3,'nombre':['0']*3,'exclu':['FALSE']*3}[c],(i,c,vy)
+            assert vx[15 if c=='motif' else 0] and (c!='motif' or vx[15]=='"contrat_duplique"')
+        print('   insertion 17-19 conforme ;',a[P+'@lignes'],b[P+'@lignes'])
+print('total',tot)
+```
