@@ -7,23 +7,24 @@ Politique appliquée par la session principale quand elle consulte `architect`, 
 ## 1. Principes
 
 1. **Opus par défaut, Fable rarement.** Fable est réservé aux cas du § 4.1, ou à l'accord du mainteneur ; il n'est jamais un réflexe devant une difficulté.
-2. **L'effort se règle indépendamment du modèle** : `medium` pour la routine, `high` pour le jugement.
+2. **L'effort se règle indépendamment du modèle** : `medium` pour la routine, `high` pour le jugement, `xhigh` pour la seule relecture de fond d'une revue de version (§ 3).
 3. **Les sous-agents rendent des constats, des preuves et des points ouverts ; la session principale applique la politique et décide de la suite.** Un agent signale les critères qu'il a rencontrés (§ 6), il ne décide pas de sa propre escalade, et il ne peut lancer aucun autre agent (l'outil `Agent` est absent de sa liste d'outils).
 4. **Aucune escalade sans motif observable, aucune boucle** : plafonds du § 5.
 5. **Aucun remplacement silencieux** d'un modèle par un autre (§ 5.3).
 
 ## 2. Mécanisme
 
-Le paramètre `model` d'un appel `Agent` l'emporte sur le `model` de la fiche. L'effort vient de la fiche (champ `effort`), qui prime sur l'effort de la session (documentation Claude Code des sous-agents, champ `effort` : « Overrides the session effort level ») mais n'est pas observable dans le journal (§ 7). Quand l'ADR 0001 a été écrit, l'effort ne pouvait pas être passé à l'appel ; il le peut depuis Claude Code 2.1.292 (paramètre `effort` d'un sous-agent non-fork, qui l'emporte sur la fiche), possibilité employée au § 10 mais pas encore ici. D'où deux fiches par rôle, au même corps :
+Le paramètre `model` d'un appel `Agent` l'emporte sur le `model` de la fiche. L'effort vient de la fiche (champ `effort`), qui prime sur l'effort de la session (documentation Claude Code des sous-agents, champ `effort` : « Overrides the session effort level ») mais n'est pas observable dans le journal (§ 7). Quand l'ADR 0001 a été écrit, l'effort ne pouvait pas être passé à l'appel ; il le peut depuis Claude Code 2.1.292 (paramètre `effort` d'un sous-agent non-fork, qui l'emporte sur la fiche), possibilité employée au § 10 et, ici, pour la seule revue de version (effort `xhigh` passé à l'appel de la fiche `-approfondi`, ADR 0026). D'où deux fiches par rôle, au même corps :
 
 | Fiche | Modèle servi | Effort | `maxTurns` | Usage |
 |---|---|---|---|---|
 | `architect`, `actuary`, `regulatory` | `opus` | `medium` | 40 | routine (§ 3) |
 | `architect-approfondi`, `actuary-approfondi`, `regulatory-approfondi` | `opus` | `high` | 80 | jugement (§ 3) |
 | `architect-approfondi`, `actuary-approfondi`, `regulatory-approfondi` appelées avec `model: "fable"` | Fable (fiche : `opus`, l'appel l'emporte) | `high` | 80 | cas du § 4.1, ou accord du mainteneur |
+| `architect-approfondi`, `actuary-approfondi`, `regulatory-approfondi` appelées avec `effort: "xhigh"` | `opus` ; Fable (`model: "fable"`) si le mainteneur l'accepte pour la revue | `xhigh` (fiche : `high`, l'appel l'emporte) | 80 | relecture de fond d'une revue de version (`docs/agents/revue-de-version.md`, étape 4) |
 
 - Les fiches `-approfondi` sont **générées** par `bash .claude/outils/fiches_jumelles.sh` à partir de la fiche de base : seul le frontmatter diffère (nom, description, effort, `maxTurns` et, pour `coder`, le modèle) ; les autres champs admis (`tools`, `model` hors `coder`, `autoCompactWindow`) sont reportés tels quels (variable `CHAMPS_ADMIS` du script ; fenêtre d'auto-compaction : M728). Ne jamais les modifier à la main ; la CI vérifie la concordance (`--verifier`). La liste des rôles dédoublés est la variable `ROLES` du script : `architect`, `actuary` et `regulatory` (décision Q9 du cadrage, A4), et `coder`, dont la fiche `-approfondi` a ses propres paramètres (fonction `parametres` du script, § 10).
-- Fable en `xhigh` ou `max` : jamais sans accord explicite du mainteneur (il faudrait alors une troisième fiche, à créer sur décision). Fable en `medium` (fiche de base appelée avec `model: "fable"`) : sur indication explicite du mainteneur seulement.
+- Fable en `xhigh` : dans la relecture de fond d'une revue de version quand le mainteneur y accepte Fable (l'effort est passé à l'appel, sans troisième fiche), sinon jamais sans son accord explicite ; Fable en `max` : jamais sans accord explicite. Fable en `medium` (fiche de base appelée avec `model: "fable"`) : sur indication explicite du mainteneur seulement.
 - Les modèles sont désignés par **alias** (`opus`, `fable`), qui suivent les nouvelles versions ; le journal (§ 7) note la version effectivement servie.
 - Une fiche modifiée ou créée ne se vérifie que dans une **session neuve** (`docs/agents/issue-tracker.md`, constat 3). Le dépôt modèle a constaté le rechargement d'une fiche modifiée avec Claude Code 2.1.302 (son ADR 0002) ; ce projet ne le retrouve pas : le 18/10/2026, dans la session qui venait de passer `coder.md` à `model: sonnet`, `coder` a été servi en `claude-opus-5-5`, et `coder-approfondi`, créée dans la même session, était inconnue de l'outil `Agent` (ADR 0010).
 
@@ -49,18 +50,21 @@ Le paramètre `model` d'un appel `Agent` l'emporte sur le `model` de la fiche. L
 | actuary | Remesure d'avis antérieurs sur un nouvel état du code, avant le code (réserve d'une décision) | — | jugement (M610, D9 (a), 27/11/2026 : B39, étape (0′), remesure des avis du 15/11/2026 sur `148893c` sous la réserve de D11 (a), M604 ; limite de 80 tours atteinte, relance ciblée, M606) | chaque mesure refaite, avec le SHA de l'état mesuré, et les bornes de la réserve confrontées | relance ciblée | remesure complète |
 | actuary, regulatory | Nouvelle approche, méthode nouvelle | au moins deux options sans preuve qui départage | jugement | options, apport de chacune, références retrouvées | **arbitrage du mainteneur** ; Fable seulement à sa demande ou par § 4.1 | options décrites |
 | tous | Changement d'un résultat final ou d'un verdict | tableau avant / après | jugement | tableau avant / après, lignes expliquées | Fable **seulement sur décision du mainteneur** | visa du mainteneur |
+| actuary, regulatory | Revue de version : inventaire des décisions (étape 2) | — | jugement | liste de ce qui a été lu ; une ligne par décision (auteur, date, où elle est consignée, domaine) | relance ciblée si une source manque | chaque source lue |
+| actuary, regulatory, architect | Revue de version : relecture de fond (étape 4) | — | fiche `-approfondi` avec `effort: "xhigh"` ; Fable **proposé à chaque revue**, une réponse pour toute la relecture de fond (étape 3) | couverture, verdict par décision attribuée, constats de version avec leur preuve | relance ciblée ; un désaccord entre relecteurs va en séance (§ 4.1, cas 2) | chaque décision attribuée porte un verdict |
+| architect | Revue de version : plan de correction | seuil de défauts dépassé, ou plan décidé après l'alerte | jugement | issues, branches de correction, nouvelle revue de version en dernier | décision du mainteneur | plan approuvé |
 
-Mission absente de la matrice (par exemple révision globale, relecture d'une PR, revue de fond avant livraison) : jugement par défaut ; la session principale propose de l'ajouter à la matrice au point d'étape suivant.
+Mission absente de la matrice (par exemple révision globale, relecture d'une PR, revue de fond avant livraison) : jugement par défaut ; la session principale propose de l'ajouter à la matrice au point d'étape suivant. Les étapes de la revue de version sont celles de `docs/agents/revue-de-version.md`.
 
 ## 4. Critères
 
 ### 4.1 Fable sans demander au mainteneur (liste fermée)
 
 1. **Échec documenté d'Opus `high`** : après la consultation en jugement (et, s'il y a lieu, la relance ciblée), la preuve attendue manque encore **et** le blocage est de raisonnement — ni une information manquante, ni une exploration interrompue (§ 5.1).
-2. **Désaccord entre agents** : expert contre `audit`, deux experts entre eux, ou un avis rendu par un agent qui contredit un ADR accepté alors que la question ne porte pas sur cet ADR (une issue ou une consultation qui propose de le modifier est une issue sensible, § 4.2 : Opus `high` d'abord, ADR 0001, décision 3). Fable **instruit** le désaccord, par une consultation neuve de la fiche `-approfondi` du rôle dont relève la question (le fond à `actuary`, la forme du code et les ADR à `architect`), avec le dossier (§ 5.4) ; la décision reste au mainteneur quand `CLAUDE.md` la lui réserve.
+2. **Désaccord entre agents** : expert contre `audit`, deux experts entre eux, ou un avis rendu par un agent qui contredit un ADR accepté alors que la question ne porte pas sur cet ADR (une issue ou une consultation qui propose de le modifier est une issue sensible, § 4.2 : Opus `high` d'abord, ADR 0001, décision 3). Fable **instruit** le désaccord, par une consultation neuve de la fiche `-approfondi` du rôle dont relève la question (le fond à `actuary`, la forme du code et les ADR à `architect`), avec le dossier (§ 5.4) ; la décision reste au mainteneur quand `CLAUDE.md` la lui réserve. Exception : en revue de version, deux relecteurs en désaccord font un seul constat de version, porté tel quel au mainteneur en séance, sans consultation Fable d'office (ADR 0026).
 3. **Rédaction d'un ADR d'architecture** (routage initial, § 3).
 
-Tout autre usage de Fable est **proposé** au mainteneur (un message, réponse oui / non), qui peut aussi le demander d'office.
+Tout autre usage de Fable est **proposé** au mainteneur (un message, réponse oui / non), qui peut aussi le demander d'office. La relecture de fond d'une revue de version est le seul cas où la session le propose systématiquement (§ 3).
 
 ### 4.2 Issue sensible (revue plus forte, même pour une seule issue)
 
@@ -104,12 +108,12 @@ Ordre selon la nature du blocage : information → preuve ; exploration → effo
 ### 5.2 Plafonds
 
 - **Par question** : au plus une relance ciblée, une hausse d'effort et une consultation Fable ; ensuite arrêt et compte rendu au mainteneur, statut `revue requise` ; l'accord du mainteneur lève le plafond (§ 5.5).
-- **Par branche de travail** : au-delà de **3 consultations Fable** (ADR compris), accord du mainteneur avant chaque nouvelle consultation. Dans une vague autorisée (ADR 0013), le plafond vaut **par branche** de la vague, sans report ni mise en commun entre branches ; chaque PR tient son compteur.
+- **Par branche de travail** : au-delà de **3 consultations Fable** (ADR compris), accord du mainteneur avant chaque nouvelle consultation. Dans une vague autorisée (ADR 0013), le plafond vaut **par branche** de la vague, sans report ni mise en commun entre branches ; chaque PR tient son compteur. Les consultations de relecture de fond d'une revue de version, couvertes par la réponse du mainteneur à son étape 3, ne comptent pas.
 - **Par consultation** : `maxTurns` de la fiche (40 ou 80). Ce plafond borne les tours, **pas les tokens** ; une réponse courte ne borne pas le raisonnement.
 
 ### 5.3 Modèle indisponible, plafond atteint
 
-Arrêt et question au mainteneur : attendre, ou accepter une consultation Opus `high` dont l'avis porte la mention « rendu sans Fable, à revoir ». Jamais de remplacement silencieux : la session principale compare le modèle servi, relevé par le journal (§ 7), au modèle demandé, qu'elle note dans la ligne d'escalade de la PR (le journal ne voit pas le `model` passé à l'appel).
+Arrêt et question au mainteneur : attendre, ou accepter une consultation Opus `high` (`xhigh` pour la relecture de fond d'une revue de version) dont l'avis porte la mention « rendu sans Fable, à revoir ». Jamais de remplacement silencieux : la session principale compare le modèle servi, relevé par le journal (§ 7), au modèle demandé, qu'elle note dans la ligne d'escalade de la PR (le journal ne voit pas le `model` passé à l'appel).
 
 ### 5.4 Dossier d'escalade
 
@@ -163,6 +167,7 @@ Emplacements réellement lus :
 | frontmatter de `architect.md`, `actuary.md` et `regulatory.md` | effort et `maxTurns` de routine ; le script reprend leur modèle, leurs outils, leur fenêtre d'auto-compaction et leur corps dans les fiches `-approfondi` |
 | `.claude/outils/fiches_jumelles.sh`, variables `ROLES`, `EFFORT_APPROFONDI`, `TOURS_APPROFONDI`, fonction `parametres` | rôles dédoublés (experts supplémentaires), effort et plafond de jugement ; paramètres propres à un rôle (`coder-approfondi`, § 10) |
 | frontmatter de `coder.md`, `audit.md`, `docwriter.md`, `app-review.md` | modèle et effort des agents de réalisation et de vérification (§ 10) |
+| `docs/agents/revue-de-version.md`, « Réglages » et « Seuil » | modèle et effort de chaque étape de la revue de version, seuil de défauts et seuil d'alerte |
 | `.claude/settings.json`, clé `autoCompactWindow` | fenêtre d'auto-compaction de toutes les sessions du dépôt (M729) ; une fenêtre enregistrée par `/autocompact` pour un modèle l'emporte sur elle dans le même fichier ; articulation avec le champ `autoCompactWindow` des fiches (M728) non documentée, non mesurée |
 | `CLAUDE.md`, « Sous-agents » | renvoi à ce fichier ; règles qui priment (§ 5.5, rang 1) ; liste du § 4.1, plafonds du § 5.2 et règles du § 10, recopiés : à tenir identiques |
 
@@ -172,13 +177,13 @@ Exemple d'adaptation (projet de calcul réglementaire) : contrats partagés = ta
 
 ## 10. Agents de réalisation et de vérification
 
-Décision : ADR 0010 (reprise de l'ADR 0002 du dépôt modèle). Le modèle et l'effort sont fixés par la fiche ; la session choisit seulement entre `coder` et `coder-approfondi`, et passe l'effort `high` dans deux cas.
+Décision : ADR 0010 (reprise de l'ADR 0002 du dépôt modèle). Le modèle et l'effort sont fixés par la fiche ; la session choisit seulement entre `coder` et `coder-approfondi`, et passe l'effort `high` dans deux cas, auxquels s'ajoutent les réglages de la revue de version (ADR 0026).
 
 | Fiche | Modèle | Effort | Emploi |
 |---|---|---|---|
 | `coder` | `sonnet` | `high` | par défaut |
-| `coder-approfondi` | `opus` | `medium` (`high` à l'appel, sur accord du mainteneur) | d'office en circuits 1 et 2 ; ailleurs sur accord du mainteneur |
-| `audit` | `opus` | `medium` (`high` à l'appel pour la revue finale complète, règle 10) | — |
+| `coder-approfondi` | `opus` | `medium` (`high` à l'appel, sur accord du mainteneur ; `high` à l'appel pour l'inventaire d'une revue de version) | d'office en circuits 1 et 2 ; ailleurs sur accord du mainteneur |
+| `audit` | `opus` | `medium` (`high` à l'appel pour la revue finale complète, règle 10 ; `xhigh` à l'appel pour l'audit de version) | — |
 | `docwriter` | `opus` | `medium` | — |
 | `app-review` | `sonnet` | `high` | — |
 
@@ -187,6 +192,7 @@ Décision : ADR 0010 (reprise de l'ADR 0002 du dépôt modèle). Le modèle et l
 - **Sur accord du mainteneur** (un message, réponse oui / non ; pas de plafond chiffré, chaque emploi est validé) : la session propose `coder-approfondi` pour une tâche de codage longue ou complexe — par exemple plusieurs modules du package ou un contrat partagé (§ 4.2) touchés, un refactoring étendu, un algorithme à concevoir — ou pour reprendre une issue de circuit 3 finie en `arrete` parce que `coder` n'a pas corrigé les constats après la reprise. Un arrêt pour une autre raison (question pour `actuary` ou `regulatory`, visa, contradiction entre vérificateurs) suit `CLAUDE.md`, sans changement de fiche. L'effort `high` (paramètre `effort` de l'appel) se propose de même, en le motivant.
 - **Workflow `circuit-technique`** (circuit 3) : `coder` par défaut ; le mainteneur, qui seul lance le workflow, y confie l'issue à `coder-approfondi` par l'option `--approfondi` (`--approfondi=high` pour l'effort `high`) : la donner vaut accord. Le rapport du workflow indique la fiche employée ; une option mal formée arrête le workflow. Les étapes mécaniques (état du dépôt, batteries) restent sur `audit` en effort `low`. Pour relancer avec `--approfondi` une issue finie en `arrete`, l'arbre de travail doit être propre (le workflow le vérifie au lancement) : la session sauvegarde d'abord hors du dépôt le travail du premier passage (`git diff` et les fichiers non suivis listés au rapport), puis, avec l'accord du mainteneur, remet l'arbre à la tête de lancement ; à défaut, elle reprend l'issue hors workflow (`coder-approfondi` sur l'arbre en l'état, puis `audit` léger).
 - **`docwriter`, passage unique de fin de branche** (règle 9 de `CLAUDE.md`) : une consultation par issue, l'une après l'autre, sur l'état final du code ; chacune rend le commit `docs:` de son issue et part de la surface d'impact documentaire listée par `coder`. Le passage reste unique : aucune consultation de `docwriter` avant la fin de branche, hors exceptions de la règle 9. Motif (M356, point d'étape du 09/11/2026) : en B15, une seule consultation pour cinq issues a demandé six reprises et atteint 516 272 tokens de contexte au dernier appel (bilan du journal, https://github.com/Gerard-Garey/outil_tables/pull/188#issuecomment-6745810123).
+- **Revue de version** (ADR 0026 ; `docs/agents/revue-de-version.md`, « Réglages ») : `coder-approfondi` y fait l'inventaire des décisions inscrites dans le code en effort `high`, la règle valant accord du mainteneur ; `audit` y relit tout le code en effort `xhigh`, sur Opus, jamais sur Fable ; `app-review` y garde le réglage de sa fiche.
 - **Trace** : chaque emploi de `coder-approfondi` hors circuits 1 et 2, et chaque passage de `coder-approfondi` à l'effort `high`, est noté d'une ligne dans la PR : `mission / fiche / modèle / critère déclenché / statut obtenu / suite` (§ 7 ; mission = la tâche, M79).
 - **Motifs** : `coder` exécute des tâches délimitées par un plan ou une issue, et ses erreurs sont rattrapées par les batteries et par `audit` ; le fond et les tâches longues ou complexes gardent Opus ; `audit`, dernier filet, et `docwriter`, dont le livrable est relu par des tiers (actuaire certificateur, ACPR), restent sur Opus. Fixer l'effort dans chaque fiche évite qu'une session lancée en effort élevé y entraîne tous les agents.
 - **Calibration** : comme au § 8, à chaque point d'étape d'`architect` : modèles servis (journal, § 7), reprises et arrêts du workflow, constats trouvés en revue finale complète, emplois de `coder-approfondi` notés dans les PR.

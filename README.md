@@ -16,10 +16,10 @@ Le dépôt ne contient **aucune donnée réelle** : tous les jeux sont simulés 
 | `docs/cadrage/` | Comptes rendus des entretiens de cadrage (décisions du mainteneur) |
 | `docs/recherche/` | Rapports de recherche d'agents, avec leurs statuts vérifié / incertain / non trouvé |
 | `docs/sources/` | Pièces sources versées (extraits de fac-similés du JO, impressions de Légifrance et du BO Santé), sous leur forme d'origine, avec leur méthode d'extraction et leurs empreintes (`docs/sources/README.md` ; ADR 0018, point 4) |
-| `docs/adr/` | Décisions consignées (0001 : routage ; 0002 à 0006 : décisions du cadrage ; 0007 : forme du package et contrats initiaux ; 0008 : plateforme de CI et de référence ; 0010 : modèle et effort des agents de réalisation et de vérification) |
-| `docs/feuille-de-route.md` | Périmètre des branches de travail, décisions du mainteneur numérotées (M1, M2…) |
+| `docs/adr/` | Décisions consignées (0001 : routage ; 0002 à 0006 : décisions du cadrage ; 0007 : forme du package et contrats initiaux ; 0008 : plateforme de CI et de référence ; 0010 : modèle et effort des agents de réalisation et de vérification ; 0026 : revue de version) |
+| `docs/feuille-de-route.md` | Périmètre des branches de travail, décisions du mainteneur numérotées (M1, M2…), versions du projet |
 | `docs/latex/` | Documentation méthodologique (`doc_outil_tables.tex` et son PDF versionné, charte d'`outil_USP`) et ses règles de rédaction (`CONVENTIONS.md`) ; compilée par le job requis « Documentation » |
-| `docs/agents/` | Suivi des issues (GitHub, `gh` ou MCP), libellés de tri, documentation du domaine, routage du modèle et de l'effort |
+| `docs/agents/` | Suivi des issues (GitHub, `gh` ou MCP), libellés de tri, documentation du domaine, routage du modèle et de l'effort, revue de version (étapes, rapports des relecteurs, trames ; ADR 0026) |
 | `.claude/agents/` | Sept sous-agents : `architect` (pilotage), `actuary` et `regulatory` (fond), `coder`, `docwriter` (réalisation), `audit`, `app-review` (vérification) ; variantes `-approfondi` d'`architect`, d'`actuary` et de `regulatory` (effort `high`) et variante Opus de `coder`, générées par `.claude/outils/fiches_jumelles.sh` |
 | `.claude/workflows/circuit-technique.js` | Circuit `coder` → batteries → `audit` léger, une reprise au plus, sans commit ni push |
 | `.claude/settings.json`, `.claude/hooks/` | Permissions, hooks (installation des plugins, installation de R 4.3.3 et des packages de l'application en session cloud, journal des sous-agents) |
@@ -55,6 +55,7 @@ En place depuis la branche `claude/socle-donnees-exposition` : `DESCRIPTION`, `N
 - **Ceux qui écrivent ne vérifient pas, ceux qui vérifient n'écrivent pas** ; un agent n'entre dans le circuit que si la modification touche son domaine.
 - **Toute affirmation sur le code s'adosse à une mesure** exécutée ; tout changement de résultat a son tableau avant / après et son visa.
 - **Audit léger en cours, revue finale complète avant la sortie du brouillon** ; documentation écrite une seule fois, en fin de branche.
+- **Revue de version** : dans un projet mené par versions, chaque version achevée est relue en entier sur une branche réservée, avant le cadrage de la suivante : inventaire des décisions structurantes, quel qu'en soit l'auteur, relecture du fond, puis audit du code ; chaque constat de version est soumis au mainteneur par sa propre question.
 - **Les issues ne sont créées qu'avec l'accord du mainteneur** ; les workflows ne commitent, ne poussent et ne créent rien.
 
 Détail : `CLAUDE.md`.
@@ -64,6 +65,8 @@ Détail : `CLAUDE.md`.
 `architect`, `actuary` et `regulatory` tournent sur Opus par défaut : effort `medium` pour la routine et `high` pour le jugement, Fable réservé à une liste fermée de cas ou à l'accord du mainteneur, avec des plafonds d'escalade (`docs/agents/routage.md`, ADR 0001 annoté le 14/10/2026). Les contrats partagés du projet (signature de `construire_table()`, catalogue des rôles et recettes, format du plan et de la fiche, objet résultat, surface de mortalité, tables de référence et provenances, jeux simulés, critère de non-régression) et le seuil « macro » (un module touché suffit) sont fixés au § 4 du routage.
 
 Les agents de réalisation et de vérification ont leur modèle et leur effort fixés par leur fiche (`docs/agents/routage.md`, § 10, ADR 0010) : `coder` sur Sonnet en effort `high`, et `coder-approfondi` sur Opus en effort `medium`, d'office pour les évolutions de fond et les corrections de conformité (circuits 1 et 2), ailleurs sur accord du mainteneur ; `audit` et `docwriter` sur Opus en effort `medium`, la revue finale complète d'`audit` en effort `high` ; `app-review` sur Sonnet en effort `high`. Ces réglages se lisent dans le frontmatter de `coder.md`, `audit.md`, `docwriter.md` et `app-review.md`, et, pour `coder-approfondi`, dans la fonction `parametres` de `.claude/outils/fiches_jumelles.sh`.
+
+La revue de version a ses réglages propres (`docs/agents/revue-de-version.md`, ADR 0026) : relecture de fond par `actuary-approfondi`, `regulatory-approfondi` et `architect-approfondi` en effort `xhigh`, sur Opus, Fable étant proposé au mainteneur à chaque revue ; audit de tout le code par `audit` en effort `xhigh`, sur Opus, jamais Fable.
 
 - **Vérification** : `bash .claude/outils/fiches_jumelles.sh --verifier` (aussi en CI) ; puis, dans une **session neuve** (les fiches modifiées ou créées ne sont pas rechargées en cours de session, constaté de nouveau le 18/10/2026 : ADR 0010), une consultation de chaque fiche et `bash .claude/outils/bilan_journal.sh`, qui affiche le modèle réellement servi ; les escalades, relances ciblées et arrêts sont notés dans la PR.
 - **Limites** : un plafond de tours n'est pas un plafond de tokens, une réponse courte ne borne pas le raisonnement, l'effort effectif n'est pas observable dans le journal, et la politique ne supprime pas les angles morts des modèles.

@@ -10,6 +10,9 @@ name: CI
 
 on:
   pull_request:
+    # ready_for_review : la sortie du brouillon relance les contrôles, dont
+    # celui du fichier de revue de version.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
@@ -74,6 +77,21 @@ jobs:
       # session (docs/agents/handoff.md, « Sortir du brouillon », étape 3).
       - name: Témoins du contrôle des lignes d'escalade
         run: bash .claude/outils/controle_escalades_temoins.sh
+      - name: Fichier de revue de version retiré
+        # Fichier temporaire de la branche de revue de version
+        # (docs/agents/revue-de-version.md, étape 9) : admis sur une PR en
+        # brouillon seulement ; refusé à sa sortie du brouillon, sur main et
+        # à un lancement manuel.
+        if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
+        run: |
+          set -euo pipefail
+          # Affectation seule : un échec de git arrête l'étape (set -e), il
+          # n'est pas lu comme « fichier absent ».
+          suivi="$(git ls-files -- docs/revue-de-version.md)"
+          if [ -n "$suivi" ]; then
+            echo "::error file=docs/revue-de-version.md::fichier temporaire de la revue de version encore versionné : le retirer avant la sortie du brouillon (docs/agents/revue-de-version.md, étape 9)"; exit 1
+          fi
+          echo "Aucun fichier de revue de version."
       - name: Aucun fichier sensible versionné
         run: |
           set -euo pipefail
