@@ -527,3 +527,25 @@ La garantie visée vaut **dans la même session** : l'admission d'une chaîne sa
 **Effet sur les résultats, attendu et non mesuré** : aucune table finale, aucun verdict, aucune valeur homologuée, aucune régénération ; tables embarquées et lois synthétiques du package admises sous toute locale d'installation. **`VERSION_FICHE` reste 8** : l'ensemble admis se resserre, l'écriture ne change pas (annotation du 30/11/2026, (c)). Un appelant qui rejoue une fiche avec une table à colonne double ou à `qx` munie d'une dimension doit la reconstruire en vecteurs simples ; aucune conversion n'est faite.
 
 Issues : #281, #398, #280, #417 (#419). Précédents : #158, #256, #392, #397, #113. Décisions M1166, M1168. ADR 0007, points 2.1 et 9.3 ; ADR 0011, point 10. Branche `claude/table-reference-refus`, PR #624.
+
+*Mention datée du 23 décembre 2026 (consignation de fin de B71, `architect-approfondi`, sur `4aecb08`) — annotation du 22 décembre 2026, points (a), (b) et (d).* Rien de ce qui précède n'est réécrit. Commits : `f440874` (#281), `9750ffe` (#398), `3353a6a` (#280), `016dc4b` (#417). Mesures marquées *vérifié* : R 4.3.3, package installé depuis `4aecb08`, hors plateforme de référence.
+
+1. **Point (d), mesuré.** Douze chaînes, licites ou non, en six emplacements (nom, source, valeur d'un paramètre, valeur parmi d'autres, nom d'un paramètre, nom d'un élément), soit 72 essais par locale (*rapporté*, message de `016dc4b`) :
+
+| Locale | Admises puis refusées par l'écrivain, avant | Après | Refusées à la construction, après | Encore admises |
+|---|---|---|---|---|
+| C | 24 | 0 | 24 | 48 |
+| C.UTF-8 | 18 | 0 | 18 | 54 |
+| `fr_FR.ISO-8859-1` | 12 | 0 | 12 | 60 |
+
+   Les deux exceptions à « admis ⇒ écrit et relu » sont tombées sur ces essais. C'est un **constat de test**, non une preuve ; `tests/controles/locale_c.R` et `tests/controles/locale_latin1.R` le refont dans la CI, verte à `d979aed` (*vérifié*).
+2. **Point (b), phrase trop générale.** « Une table construite en session UTF-8 puis employée sous la locale C est refusée à la reconstruction » ne vaut que si la chaîne non ASCII y arrive **toujours sans encodage déclaré** (*vérifié*, sur un nom ; d'abord mesuré par `actuary-approfondi`, puis par `audit`) :
+   - refusée (`motif_constructeur` : `table_nom_manquant`) après `Sys.setlocale()` dans la même session, ou après `saveRDS()` au format 2 ;
+   - **admise** après `saveRDS()` au format 3, celui par défaut : R marque la chaîne UTF-8 à la relecture.
+3. **Point (a), héritage par la reconstruction.** Un objet altéré après le constructeur est bien refusé, mais pas toujours sous le motif de la table de (a) (*vérifié*) :
+   - #281 : `etat_table_reference()` refuse l'objet sur ses noms de colonnes, avant la reconstruction ; `table_colonne_double` n'y est donc pas atteint, et `motif_constructeur` reste `NA` ;
+   - #398 : un `qx` en matrice est défait par la reconstruction ; le constat est « objet modifié » (une colonne) ou `table_colonne_manquante` (deux colonnes) ;
+   - #280 : `table_colonne_mal_typee`, comme annoncé.
+4. **Limite ouverte, #625** (M1180). Le constat d'une table reçue garde `motif_constructeur`, comme (b) l'annonce, mais perd `details$motif_ecriture` : le message dit « nom manquant » d'un nom présent. Le refus est juste ; son texte reste à corriger.
+
+**Effet sur les résultats, constaté** : aucune table finale, aucun verdict, aucune référence changés ; `VERSION_FICHE` reste 8 (*vérifié*).

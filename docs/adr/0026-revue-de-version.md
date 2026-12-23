@@ -154,3 +154,5 @@ Les raisons sont celles affichées ou données pendant l'entretien ; « sans rai
   - **projets déjà créés depuis le modèle** : la règle ne les atteint pas ; leur alignement se fait à la main, hors de ce dépôt.
 
 Issues : aucune (branche `claude/revue-de-version`, ouverte sur instruction du mainteneur).
+
+*Mention datée du 23 décembre 2026 (`architect-approfondi` ; `4aecb08`) — valeurs et précisions propres à ce projet.* Les seuils des points 18 et 26 sont confirmés à dix (M1179) ; la revue de version ne dispense pas de la matrice de conformité complète de `regulatory` avant livraison, que la précision i ne nommait pas (M1178) ; le premier commit de la branche de revue est le point d'étape d'`architect` (M688, précision j), le fichier `docs/revue-de-version.md` venant ensuite.
