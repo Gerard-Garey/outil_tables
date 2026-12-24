@@ -426,17 +426,18 @@ MATRICE_RECETTES <- data.frame(
 # point 2.2), et controler_admission_ponderation() s'arrête sur une ligne
 # absente.
 ADMISSION_PONDERATION <- data.frame(
-  dimension = c("porteur", "porteur", rep("etape", 13L), rep("valeur", 4L)),
+  dimension = c("porteur", "porteur", rep("etape", 13L), rep("valeur", 7L)),
   etape = c(NA, NA, "donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique",
             "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison",
-            "donnees", "exposition", "exposition", "exposition"),
-  parametre = c(rep(NA_character_, 15L), "exclusions", "convention", "par_annee", "entree_entre_inventaires"),
-  valeur = c("tete", "contrat", rep(NA_character_, 17L)),
-  admis = c("oui", "non", "oui", "oui", rep("non", 11L), rep("oui", 4L)),
-  motif = c(NA, "ponderation_transition_contrat", NA, NA, "ponderation_etape_non_admise", "lissage_pondere",
+            "donnees", "exposition", "exposition", "exposition", "brut", "brut", "brut"),
+  parametre = c(rep(NA_character_, 15L), "exclusions", "convention", "par_annee", "entree_entre_inventaires",
+                "estimateurs", "estimateurs", "estimateurs"),
+  valeur = c("tete", "contrat", rep(NA_character_, 17L), "poisson", "binomial", "kaplan_meier"),
+  admis = c("oui", "non", "oui", "oui", "oui", rep("non", 10L), rep("oui", 5L), "non", "non"),
+  motif = c(NA, "ponderation_transition_contrat", NA, NA, NA, "lissage_pondere",
             rep("ponderation_etape_non_admise", 2L), "table_unique_ponderee", "ponderation_etape_non_admise",
             "homogeneite_ponderee", rep("ponderation_etape_non_admise", 2L), "importance_exclusions_ponderee",
-            "ponderation_etape_non_admise", rep(NA, 4L)),
+            "ponderation_etape_non_admise", rep(NA, 5L), "binomial_pondere", "kaplan_meier_pondere"),
   stringsAsFactors = FALSE
 )
 
@@ -451,6 +452,12 @@ RAISONS_REFUS_PONDERATION <- `Encoding<-`(c(
   ponderation_etape_non_admise = paste(
     "l'étape « %s » n'est pas prise en charge sous ce rôle dans cette version du moteur : sa forme pondérée par",
     "les montants n'est pas mise en œuvre ; retirer l'étape du plan, ou construire sans le rôle « montant »."),
+  binomial_pondere = paste(
+    "l'estimateur « binomial » est refusé : l'intervalle d'un taux binomial pondéré par les montants n'est pas",
+    "spécifié ; retenir « poisson »."),
+  kaplan_meier_pondere = paste(
+    "l'estimateur « kaplan_meier » est refusé : sa variance est établie sur des décomptes et ne vaut pas pour une",
+    "survie pondérée par les montants ; retenir « poisson »."),
   lissage_pondere = paste(
     "l'étape « lissage » est refusée : sous wh_poisson, la vraisemblance et le choix du paramètre de lissage",
     "portent sur des décomptes et dépendraient de l'unité monétaire ; wh_quadratique exige l'estimateur binomial,",

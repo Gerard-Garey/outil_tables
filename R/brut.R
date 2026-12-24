@@ -10,6 +10,9 @@
 #    année ; appelée par valider_plan() seule (#82) ;
 #  - taux_poisson(), taux_binomial() : estimateur, intervalles exacts et
 #    asymptotiques et état de chaque cellule ;
+#  - taux_poisson_pondere(), statuts_ponderes() : taux pondéré par les montants,
+#    deux intervalles asymptotiques et statuts, sous le rôle montant (E2.8 ;
+#    ADR 0027, point 8 ; #627) ;
 #  - taux_kaplan_meier() : estimateur de Kaplan-Meier sur l'âge (#15),
 #    tables par cellule et par instant d'événement ;
 #  - calculer_taux_bruts() : fonction d'étape `brut`.
@@ -53,11 +56,18 @@ EXPOSITION_INITIALE_DECLAREE <- "declaree"
 # calculée). Plus petit écart rationnel non nul entre E^i et un entier, avec
 # L dans {365, 366} : 1/133 590, environ 7,5e-6.
 TOLERANCE_EFFECTIF <- 1e-9
+# Colonnes pondérées de la table d'exposition, requises sous une pondération par
+# les montants et recopiées dans la table poisson_pondere (ADR 0027, point 8.2).
+COLONNES_PONDEREES_BRUT <- c("evenements_ponderes", "exposition_centrale_ponderee", "somme_carres_montants",
+                             "montant_maximal")
 # États d'une cellule par estimateur (A.5) ; taux et bornes NA hors `defini`.
+# poisson_pondere : table de l'estimateur poisson sous une pondération par les
+# montants (ADR 0027, point 8), non un estimateur déclarable au plan.
 ETATS_BRUT <- list(
   poisson = c("defini", "exposition_nulle", "evenement_sans_exposition"),
   binomial = c("defini", "exposition_nulle", "effectif_inferieur_aux_evenements"),
-  kaplan_meier = c("defini", "exposition_nulle", "ensemble_a_risque_vide"))
+  kaplan_meier = c("defini", "exposition_nulle", "ensemble_a_risque_vide"),
+  poisson_pondere = c("defini", "exposition_nulle", "evenement_sans_exposition"))
 # Kaplan-Meier (#15, A.1 et A.9) : dénominateur commun des instants, 365 x
 # 366 (deux instants distincts diffèrent d'au moins 1 / 133 590 an ; clés
 # entières exactes en double) ; convention d'ensemble à risque.
@@ -346,10 +356,72 @@ mot_transition <- function(forme, etat_de) {
 # d'observation indépendantes »), jamais sur une estimation ponctuelle ; la
 # ligne d'intervalle de Kaplan-Meier porte la même mention (nature
 # brut_intervalle ; avis d'actuary sur #359, Q1) ; loi_supposee n'en porte pas.
+# Lignes poisson_pondere (#627) après les treize autres ; textes d'actuary.
 STATUTS_BRUT <- local({
   indep_int <- mention_independance("brut_intervalle")
   indep_var <- mention_independance("brut_variance")
-  data.frame(
+  # Taux pondérés par les montants (E2.8 ; ADR 0027, point 8.4) : jamais le
+  # vocabulaire des intervalles de l'estimateur poisson. Marqueur
+  # d'indépendance sans la suite de mention_independance("brut_intervalle"),
+  # établie à grand nombre d'événements, non sous le régime des montants.
+  regime_pond <- "asymptotique (plus grand montant au carré négligeable devant la variance de D^w)"
+  indep_pond <- "unités d'observation indépendantes (les têtes ; les contrats, sans identifiant de tête)"
+  loi_pond <- c(
+    paste("D^w somme des montants d'événements de Poisson indépendants, de loi approchée par une loi gamma de",
+          "mêmes moyenne et variance estimées"),
+    paste("D^w somme des montants d'événements de Poisson indépendants, ln(D^w / E^w) de loi approchée par une",
+          "loi normale"))
+  pondere <- data.frame(
+    estimateur = rep("poisson_pondere", 8L),
+    grandeur = c(rep("taux", 3L), rep("probabilite", 3L), "concentration_montant", "deces_effectifs"),
+    intervalle = c(rep(c("sans objet (estimation ponctuelle)", "gamma de Fay-Feuer", "asymptotique"), 2L),
+                   rep("sans objet (grandeur descriptive)", 2L)),
+    statut = c(
+      paste("estimateur des moments (équation d'estimation) : D^w / E^w ; convergent pour la moyenne des",
+            "intensités pondérée par les montants exposés ; ce n'est pas un maximum de vraisemblance"),
+      paste(regime_pond, ": quantiles gamma de mêmes moyenne et variance estimées, borne supérieure augmentée",
+            "du plus grand montant ; à montants par unité d'observation tous égaux, coïncide avec l'intervalle",
+            "par quantiles gamma de l'estimateur poisson ; hors de ce régime, couverture non garantie, le plus souvent",
+            "supérieure au niveau (constat de simulation), des cas de couverture inférieure étant connus ;",
+            indep_pond),
+      paste(regime_pond, "; non défini à D = 0 ; hors de ce régime, l'intervalle peut être beaucoup trop",
+            "étroit quand les montants sont dispersés (constat de simulation) ;", indep_pond),
+      paste("estimateur des moments : image du taux pondéré par q = 1 - exp(-mu), force constante sur la",
+            "cellule entière ; probabilité associée à la moyenne pondérée des intensités, supérieure ou égale",
+            "à la moyenne, de mêmes poids, des probabilités individuelles (égalité si les intensités sont",
+            "égales) ; ce n'est pas un maximum de vraisemblance"),
+      paste("asymptotique (transformation croissante des bornes de Fay-Feuer du taux : même couverture, même",
+            "régime, mêmes réserves) ;", indep_pond),
+      paste("asymptotique (transformation croissante des bornes log-normales du taux : même couverture, même",
+            "régime, mêmes réserves) ; non défini à D = 0 ;", indep_pond),
+      paste("descriptif : carré du plus grand montant de la cellule rapporté à la variance estimée de D^w ;",
+            "d'autant plus petit que le régime asymptotique des deux intervalles est proche ; peut dépasser 1",
+            "(plus grand montant exposé sans événement) ; aucun seuil ; non défini à D = 0"),
+      paste("descriptif : nombre d'événements de même montant qui donnerait à D^w le même coefficient de",
+            "variation estimé ; trompeur tant qu'aucun des plus grands montants exposés n'est celui d'un",
+            "événement (lire concentration_montant) ; aucun seuil ; non défini à D = 0")),
+    loi_supposee = c(
+      paste("aucune loi ; montants connus avant l'exposition qu'ils pondèrent, troncature à gauche et censure",
+            "non informatives ; intensités pouvant différer d'une tête à l'autre"),
+      loi_pond,
+      paste("aucune loi ; hypothèses du taux pondéré, et force de chaque tête constante dans la cellule"),
+      loi_pond,
+      rep("sans objet", 2L)),
+    calcul = c(
+      "D^w / E^w",
+      paste("[G^-1(alpha/2 ; y^2/v, v/y), G^-1(1 - alpha/2 ; (y + w)^2/(v + w^2), (v + w^2)/(y + w))] / E^w,",
+            "G^-1(p ; a, b) quantile d'ordre p de la loi gamma de forme a et d'échelle b, y = D^w,",
+            "v = somme_carres_montants, w = montant_maximal ; borne inférieure 0 si D = 0, la borne supérieure",
+            "valant alors -ln(alpha/2) w / E^w ; approximation numérique (qgamma)"),
+      paste("taux exp(-+ z sqrt(v) / y), y = D^w, v = somme_carres_montants : normal sur l'échelle de log mu ;",
+            "z = qnorm(alpha/2, lower.tail = FALSE)"),
+      "-expm1(-taux)",
+      "1 - exp(-borne), par -expm1(-borne)",
+      "1 - exp(-borne), par -expm1(-borne)",
+      "w^2 / v, w = montant_maximal, v = somme_carres_montants",
+      "(D^w)^2 / v, v = somme_carres_montants"),
+    stringsAsFactors = FALSE)
+  decomptes <- data.frame(
     estimateur = c(rep("poisson", 6L), rep("binomial", 3L), rep("kaplan_meier", 4L)),
     grandeur = c(rep("taux", 3L), rep("probabilite", 3L), rep("taux", 3L), "taux", "variance", "taux", "taux"),
     intervalle = c(rep(c("sans objet (estimation ponctuelle)", "exact", "asymptotique"), 3L),
@@ -409,7 +481,30 @@ STATUTS_BRUT <- local({
             "z = qnorm(alpha/2, lower.tail = FALSE)"),
       "sans objet"),
     stringsAsFactors = FALSE)
+  rbind(decomptes, pondere)
 })
+
+# Ajouts au statut des lignes poisson_pondere sans identifiant de tête (ADR
+# 0027, point 6.6 ; textes d'actuary), collés à l'exécution par
+# statuts_ponderes() : aux quatre lignes d'intervalle, et aux deux grandeurs
+# descriptives ; aucun aux estimations ponctuelles, où les carrés n'entrent pas.
+AJOUT_PONDERE_SANS_TETE <- c(
+  intervalle = "; carrés sommés par contrat : variance sous-estimée si une tête a plusieurs contrats",
+  concentration_montant = paste("; carrés et plus grand montant pris par contrat : si une tête a plusieurs contrats,",
+                                "valeur différente de celle par tête, dans un sens non établi en général"),
+  deces_effectifs = "; carrés sommés par contrat : valeur surestimée si une tête a plusieurs contrats")
+
+# Lignes poisson_pondere de STATUTS_BRUT, retenues sous une pondération par les
+# montants seulement (ADR 0027, point 8.4). par_tete : montants d'une même tête
+# sommés (recette$montants_par_tete) ; sinon, ajouts de AJOUT_PONDERE_SANS_TETE.
+statuts_ponderes <- function(par_tete) {
+  s <- STATUTS_BRUT[STATUTS_BRUT$estimateur == "poisson_pondere", , drop = FALSE]
+  if (par_tete) return(s)
+  cle <- ifelse(startsWith(s$intervalle, "sans objet"), s$grandeur, "intervalle")
+  k <- which(cle %in% names(AJOUT_PONDERE_SANS_TETE))
+  s$statut[k] <- paste0(s$statut[k], " ", AJOUT_PONDERE_SANS_TETE[cle[k]])
+  s
+}
 
 # Contrôle les paramètres propres à l'étape `brut` (valeurs ; les noms sont
 # contrôlés par valider_plan()). par_annee : paramètre de l'étape
@@ -477,6 +572,49 @@ taux_poisson <- function(D, E, niveau) {
   sup_a[k] <- taux[k] * exp(z / sqrt(D[k]))
   list(taux = taux, borne_inf_exacte = inf_e, borne_sup_exacte = sup_e,
        borne_inf_asymptotique = inf_a, borne_sup_asymptotique = sup_a, etat = etat)
+}
+
+# Taux pondéré par les montants (E2.8 ; ADR 0027, point 8.3 ; avis d'actuary du
+# 23/12/2026, § 5), par cellule : D événements (entiers), Dw = D^w somme de leurs
+# montants, Ew = E^w exposition centrale pondérée, V somme des carrés des
+# montants des événements, wM plus grand montant de la cellule ; niveau comme
+# taux_poisson(). Valeurs supposées dans la plage de
+# controler_plage_ponderation() (module exposition). Rend une liste de vecteurs
+# de même longueur : taux D^w / E^w ; bornes de Fay-Feuer (quantiles gamma de
+# mêmes moyenne et variance estimées, plus grand montant ajouté à la borne
+# supérieure) ; bornes asymptotiques (log-normales, NA à D = 0) ;
+# concentration_montant (wM^2 / V) et deces_effectifs (D^w^2 / V), NA à D = 0,
+# définies même sans exposition ; etat, sur E^w. Les deux intervalles sont
+# asymptotiques (STATUTS_BRUT).
+# À D = 0, borne inférieure 0 et borne supérieure -ln(alpha/2) wM / E^w, valeur
+# de la formule générale (forme 1, échelle wM), sans passer par wM^2, nul en
+# double pour un montant infime.
+taux_poisson_pondere <- function(D, Dw, Ew, V, wM, niveau) {
+  n <- length(D)
+  alpha <- 1 - niveau
+  z <- stats::qnorm(alpha / 2, lower.tail = FALSE)
+  etat <- rep("defini", n)
+  etat[!(Ew > 0) & D == 0L] <- "exposition_nulle"
+  etat[!(Ew > 0) & D > 0L] <- "evenement_sans_exposition"
+  d <- etat == "defini"
+  k <- d & D > 0L
+  nul <- d & D == 0L
+  taux <- inf_f <- sup_f <- inf_a <- sup_a <- concentration <- effectifs <- rep(NA_real_, n)
+  taux[d] <- Dw[d] / Ew[d]
+  inf_f[nul] <- 0
+  sup_f[nul] <- -log(alpha / 2) * wM[nul] / Ew[nul]
+  y <- Dw[k]; v <- V[k]; w <- wM[k]
+  inf_f[k] <- stats::qgamma(alpha / 2, y^2 / v) * (v / y) / Ew[k]
+  sup_f[k] <- stats::qgamma(alpha / 2, (y + w)^2 / (v + w^2), lower.tail = FALSE) * ((v + w^2) / (y + w)) / Ew[k]
+  # Normal sur l'échelle de log mu, Var(log mu) ~ V / D^w^2.
+  inf_a[k] <- taux[k] * exp(-z * sqrt(v) / y)
+  sup_a[k] <- taux[k] * exp(z * sqrt(v) / y)
+  e <- D > 0L
+  concentration[e] <- wM[e]^2 / V[e]
+  effectifs[e] <- Dw[e]^2 / V[e]
+  list(taux = taux, borne_inf_fay_feuer = inf_f, borne_sup_fay_feuer = sup_f,
+       borne_inf_asymptotique = inf_a, borne_sup_asymptotique = sup_a,
+       concentration_montant = concentration, deces_effectifs = effectifs, etat = etat)
 }
 
 # Estimateur binomial (A.1, A.3) : D entiers, Ei expositions initiales,
@@ -762,6 +900,8 @@ exposition_initiale_brut <- function(exposition, seam) {
 #                      (exposition_initiale_brut()) et les colonnes requises
 #                      (seam « cellules » : exposition_centrale seulement si
 #                      poisson est retenu, exposition_initiale si binomial) ;
+#                      ponderation_montants et montants_par_tete : table
+#                      poisson_pondere et ses statuts (ADR 0027, point 8) ;
 #   observations     : fenêtres transmises par l'étape `exposition`
 #                      (construire_table(), #38) ou observations de l'étape
 #                      `donnees` (appel direct), et p : valeurs validées de
@@ -779,7 +919,8 @@ exposition_initiale_brut <- function(exposition, seam) {
 # resultat : une table par estimateur retenu, dans l'ordre canonique, aux
 # mêmes lignes et dans le même ordre que la table d'exposition (zéro ligne
 # si elle n'en a aucune) ; Kaplan-Meier ajoute la table kaplan_meier_sauts
-# (une ligne par instant d'événement).
+# (une ligne par instant d'événement) ; sous une pondération par les montants,
+# poisson ajoute la table poisson_pondere.
 calculer_taux_bruts <- function(exposition, segmentation, par_annee, convention, unite_exposition,
                                 estimateurs, niveau, recette, observations = NULL, p = NULL,
                                 parametres_exposition = NULL) {
@@ -787,7 +928,8 @@ calculer_taux_bruts <- function(exposition, segmentation, par_annee, convention,
   cles <- c(segmentation, "age", if (isTRUE(par_annee)) "annee")
   fenetres <- identical(recette$seam, "fenetres")
   requises <- c(cles, "evenements", if (fenetres || "poisson" %in% retenus) "exposition_centrale",
-                if ("binomial" %in% retenus) (if (fenetres) "complement_initial_cellule" else "exposition_initiale"))
+                if ("binomial" %in% retenus) (if (fenetres) "complement_initial_cellule" else "exposition_initiale"),
+                if (recette$ponderation_montants) COLONNES_PONDEREES_BRUT)
   manquantes <- setdiff(requises, names(exposition))
   if (length(manquantes))
     stop(sprintf("calculer_taux_bruts() : colonne(s) %s absente(s) de la table d'exposition (erreur de programmation).",
@@ -824,6 +966,25 @@ calculer_taux_bruts <- function(exposition, segmentation, par_annee, convention,
                                      "evenement_sans_exposition)."),
                                sum(sans_expo), sum(D[sans_expo])),
                        sum(sans_expo))
+    # Taux pondérés par les montants, à côté des précédents, inchangés (ADR
+    # 0027, points 8.1, 8.2 et 8.5).
+    if (recette$ponderation_montants) {
+      pp <- taux_poisson_pondere(D, exposition$evenements_ponderes, exposition$exposition_centrale_ponderee,
+                                 exposition$somme_carres_montants, exposition$montant_maximal, niveau)
+      bornes <- c("borne_inf_fay_feuer", "borne_sup_fay_feuer", "borne_inf_asymptotique", "borne_sup_asymptotique")
+      tw <- ajouter(exposition[cles], c(list(evenements = D), as.list(exposition[COLONNES_PONDEREES_BRUT])))
+      tw <- ajouter(tw, c(pp[c("taux", bornes)], list(probabilite = -expm1(-pp$taux))))
+      tw <- ajouter(tw, stats::setNames(lapply(pp[bornes], function(b) -expm1(-b)), paste0("probabilite_", bornes)))
+      resultat$poisson_pondere <- ajouter(tw, pp[c("concentration_montant", "deces_effectifs", "etat")])
+      sans_expo <- pp$etat == "evenement_sans_exposition"
+      if (any(sans_expo))
+        avert <- avertir(avert, "brut", "poisson_pondere_evenement_sans_exposition",
+                         sprintf(paste("Poisson pondéré par les montants : %d cellule(s) à exposition pondérée nulle qui",
+                                       "comptent %d événement(s) : taux et bornes non définis (NA, état",
+                                       "evenement_sans_exposition)."),
+                                 sum(sans_expo), sum(D[sans_expo])),
+                         sum(sans_expo))
+    }
   }
   if ("binomial" %in% retenus) {
     Ei <- exposition_initiale_brut(exposition, recette$seam)$valeurs
@@ -873,9 +1034,11 @@ calculer_taux_bruts <- function(exposition, segmentation, par_annee, convention,
     hypotheses$probabilite <- paste(HYPOTHESES_BRUT$probabilite,
                                     PORTEE_PROBABILITE[[if (isTRUE(par_annee)) "par_annee" else convention]])
   statuts <- STATUTS_BRUT[STATUTS_BRUT$estimateur %in% retenus, , drop = FALSE]
+  ponderee <- !is.null(resultat$poisson_pondere)
+  if (ponderee) statuts <- rbind(statuts, statuts_ponderes(recette$montants_par_tete))
   rownames(statuts) <- NULL
 
-  etats <- do.call(rbind, lapply(retenus, function(e)
+  etats <- do.call(rbind, lapply(c(retenus, if (ponderee) "poisson_pondere"), function(e)
     data.frame(estimateur = e, etat = ETATS_BRUT[[e]],
                cellules = vapply(ETATS_BRUT[[e]], function(s) sum(resultat[[e]]$etat == s), integer(1L),
                                  USE.NAMES = FALSE),

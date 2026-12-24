@@ -172,14 +172,15 @@ sans_mention_330 <- function(d, natures, etat_de = "tete") {
 M_TESTS_159 <- mention_330("tests")
 
 # Écart de la table `d` (forme de STATUTS_BRUT) à l'attendu par position :
-# 1 sur les lignes 2, 3, 5, 6, 8, 9, 11 et 12, 0 ailleurs ; TRUE ou le texte.
+# 1 sur les lignes 2, 3, 5, 6, 8, 9, 11 et 12, et sur les intervalles pondérés
+# (15, 16, 18 et 19 ; #627), 0 ailleurs ; TRUE ou le texte.
 ecart_brut_159 <- function(d) {
   n <- compter_159(d$statut)
-  att <- as.integer(seq_len(nrow(d)) %in% c(2L, 3L, 5L, 6L, 8L, 9L, 11L, 12L))
+  att <- as.integer(seq_len(nrow(d)) %in% c(2L, 3L, 5L, 6L, 8L, 9L, 11L, 12L, 15L, 16L, 18L, 19L))
   if (identical(n, att)) TRUE else paste("décomptes :", paste(n, collapse = " "))
 }
-verifier("#159 C3 STATUTS_BRUT (littéral de la spécification) : marqueur une fois sur les lignes 2, 3, 5, 6, 8, 9, 11 et 12, jamais ailleurs (estimations ponctuelles 1, 4, 7, 10 ; ligne 13)",
-         if (nrow(tablexp:::STATUTS_BRUT) != 13L) "STATUTS_BRUT : 13 lignes attendues" else ecart_brut_159(tablexp:::STATUTS_BRUT))
+verifier("#159 C3 STATUTS_BRUT (littéral de la spécification) : marqueur une fois sur les lignes 2, 3, 5, 6, 8, 9, 11, 12, 15, 16, 18 et 19, jamais ailleurs (estimations ponctuelles 1, 4, 7, 10, 14 et 17 ; ligne 13 ; grandeurs descriptives 20 et 21)",
+         if (nrow(tablexp:::STATUTS_BRUT) != 21L) "STATUTS_BRUT : 21 lignes attendues" else ecart_brut_159(tablexp:::STATUTS_BRUT))
 verifier("#159 #359 C3 STATUTS_BRUT (littéral de la spécification) : mention en fin de statut (intervalles 2, 3, 5, 6, 8, 9 et 12 (Kaplan-Meier, avis d'actuary sur #359, Q1), nature brut_intervalle ; variance 11, nature brut_variance) ; loi_supposee sans marqueur ; ancienne forme de la ligne 12 absente", {
   s <- tablexp:::STATUTS_BRUT
   m_int <- paste(";", M_BRUT_359[["brut_intervalle"]])

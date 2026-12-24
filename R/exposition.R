@@ -629,7 +629,8 @@ exposition_fenetres <- function(observations, p, segmentation, recette, conv, pa
     rm(m, im, gm, gx, xs)
     pond <- sommes_ponderees(paliers, debut_p, borne, n_obs,
                              function(obs, a, b) decouper(extraire_composantes(cn, obs), seq_along(obs), a, b),
-                             function(obs, d) indice(g[obs], d$x, d$annee), ev, ie, n_cel)
+                             function(obs, d) indice(g[obs], d$x, d$annee), ev, ie, n_cel,
+                             table_exp$exposition_jours)
     table_exp[names(pond$colonnes)] <- pond$colonnes
   }
 
@@ -687,7 +688,9 @@ exposition_fenetres <- function(observations, p, segmentation, recette, conv, pa
 #             (exposition_fenetres()) ;
 #   ev, ie  : observations closes par un événement de la transition, et cellule
 #             de chacune ;
-#   n_cel   : nombre de cellules.
+#   n_cel   : nombre de cellules ;
+#   exposition_jours : jours d'exposition de chaque cellule (table d'exposition),
+#             pour le contrôle de plage.
 # Le montant d'un événement est celui du dernier palier de son observation, lu
 # avant tout bornage à la période (montant en vigueur juste avant l'événement ;
 # point 6.5) : un événement du premier jour de la période, ou d'une observation
@@ -704,7 +707,7 @@ exposition_fenetres <- function(observations, p, segmentation, recette, conv, pa
 #                 paliers, et de paliers exposés dans la période (non un nombre
 #                 de changements de montant).
 # Refus ponderation_hors_plage : controler_plage_ponderation().
-sommes_ponderees <- function(paliers, debut_p, borne, n_obs, decouper, indice, ev, ie, n_cel) {
+sommes_ponderees <- function(paliers, debut_p, borne, n_obs, decouper, indice, ev, ie, n_cel, exposition_jours) {
   dernier <- which(!duplicated(paliers$observation, fromLast = TRUE))
   if (!identical(paliers$observation[dernier], seq_len(n_obs)))
     stop("sommes_ponderees() : paliers absents, ou qui ne sont pas ceux des observations (erreur de programmation).",
@@ -725,7 +728,7 @@ sommes_ponderees <- function(paliers, debut_p, borne, n_obs, decouper, indice, e
                    montant_maximal = numeric(n_cel))
   e <- extremes_par_groupe(c(im, ie), c(montant, w))
   colonnes$montant_maximal[e$groupe] <- e$max
-  controler_plage_ponderation(colonnes)
+  controler_plage_ponderation(colonnes, exposition_jours)
   list(colonnes = colonnes,
        diagnostics = list(exposition_jours_ponderee = sum(jours), evenements_ponderes = sum(w),
                           paliers = nrow(paliers), paliers_exposes = length(exposes)))
@@ -736,10 +739,16 @@ sommes_ponderees <- function(paliers, debut_p, borne, n_obs, decouper, indice, e
 # au-delà de LIMITE_SOMMES_DOUBLE (NaN et infini compris) ; cellule à événement
 # dont la somme des carrés est inférieure à .Machine$double.xmin (colonne citée :
 # somme_carres_montants) ; cellule dont le carré de D^w + w_M n'est pas fini
-# (evenements_ponderes). Sans lui, les bornes d'un taux pondéré seraient NaN
-# sous un état défini. details : colonne, valeur (total, plus petite somme des
-# carrés, plus grand D^w + w_M). Rend NULL, invisible.
-controler_plage_ponderation <- function(colonnes) {
+# (evenements_ponderes) ; cellule exposée (exposition_jours > 0) dont E^w est
+# inférieure à .Machine$double.xmin, ou dont le carré de (D^w + w_M) / E^w n'est
+# pas fini (exposition_centrale_ponderee) ; cellule à événement dont w_M^2 /
+# somme des carrés n'est pas fini (somme_carres_montants). Sans lui, un taux
+# pondéré ou ses bornes seraient NaN ou infinis sous un état défini, et
+# concentration_montant (module brut) infinie ; après lui, E^w = 0 équivaut à
+# exposition_jours = 0. exposition_jours : jours d'exposition de chaque
+# cellule. details : colonne, valeur (total, plus petite somme des carrés, plus
+# grand D^w + w_M, plus petite E^w des cellules en cause). Rend NULL, invisible.
+controler_plage_ponderation <- function(colonnes, exposition_jours) {
   refuser_colonne <- function(colonne, valeur)
     refuser("exposition", "ponderation_hors_plage",
             formuler(paste("Total de « %s » hors de la plage de calcul du moteur ; vérifier la colonne du rôle « montant »",
@@ -754,6 +763,12 @@ controler_plage_ponderation <- function(colonnes) {
   if (any(carres < .Machine$double.xmin)) refuser_colonne("somme_carres_montants", min(carres))
   portee <- colonnes$evenements_ponderes + colonnes$montant_maximal
   if (!all(is.finite(portee^2))) refuser_colonne("evenements_ponderes", max(portee))
+  Ew <- colonnes$exposition_centrale_ponderee
+  hors <- exposition_jours > 0 & (Ew < .Machine$double.xmin | !is.finite((portee / Ew)^2))
+  if (any(hors)) refuser_colonne("exposition_centrale_ponderee", min(Ew[hors]))
+  hors <- colonnes$evenements_ponderes > 0 &
+    !is.finite(colonnes$montant_maximal^2 / colonnes$somme_carres_montants)
+  if (any(hors)) refuser_colonne("somme_carres_montants", min(colonnes$somme_carres_montants[hors]))
   invisible(NULL)
 }
 

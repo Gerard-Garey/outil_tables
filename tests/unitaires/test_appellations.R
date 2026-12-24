@@ -144,10 +144,10 @@ PLAN_A <- list(transition = list(depart = "vivant", arrivee = "deces"),
                              exposition = list(convention = "plus_fine", par_annee = FALSE),
                              brut = list(estimateurs = c("poisson", "binomial", "kaplan_meier"), niveau = 0.95)))
 XA <- construire_table(DA, ROLES_A, PLAN_A)
-verifier("de bout en bout (identité exacte) : statuts de l'étape brut et de la fiche identical(), égaux à STATUTS_BRUT (trois estimateurs)", {
+verifier("de bout en bout (identité exacte) : statuts de l'étape brut et de la fiche identical(), égaux à STATUTS_BRUT (trois estimateurs, sans les lignes poisson_pondere)", {
   sp <- XA$etapes$brut$parametres$statuts
   sf <- XA$fiche$hypotheses_brut$statuts
-  attendu <- STATUTS_BRUT; rownames(attendu) <- NULL
+  attendu <- STATUTS_BRUT[STATUTS_BRUT$estimateur != "poisson_pondere", ]; rownames(attendu) <- NULL
   if (identical(sp, sf) && identical(sp, attendu)) TRUE else "statuts différents"
 })
 verifier("de bout en bout (identité exacte) : textes des lignes 3, 8, 9 et 12 restitués tels quels dans la fiche", {

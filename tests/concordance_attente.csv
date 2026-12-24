@@ -13,3 +13,7 @@ entree,fonctions-donnees:COUPLES_BLOC_PALIERS,#626,taille de bloc des paliers (A
 entree,fonctions-exposition:sommes_ponderees,#626,sommes pondérées par cellule (ADR 0027 point 7) : entrée du catalogue écrite par docwriter en fin de branche
 entree,fonctions-exposition:controler_plage_ponderation,#626,refus ponderation_hors_plage (ADR 0027 point 7.2) : entrée du catalogue écrite par docwriter en fin de branche
 entree,fonctions-exposition:hypotheses_ponderation,#626,hypothèses de la pondération (ADR 0027 point 9) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-brut:COLONNES_PONDEREES_BRUT,#627,colonnes pondérées lues par l'étape brut (ADR 0027 point 8.2) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-brut:AJOUT_PONDERE_SANS_TETE,#627,ajouts aux statuts sans identifiant de tête (ADR 0027 point 6.6) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-brut:statuts_ponderes,#627,statuts des taux pondérés (ADR 0027 point 8.4) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-brut:taux_poisson_pondere,#627,taux de Poisson pondéré par les montants (ADR 0027 point 8.3) : entrée du catalogue écrite par docwriter en fin de branche
