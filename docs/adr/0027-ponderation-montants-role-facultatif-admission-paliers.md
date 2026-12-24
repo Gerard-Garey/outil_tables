@@ -156,6 +156,8 @@ Proposée par `architect-approfondi`, **acceptée par le mainteneur le 23/12/202
 
 Textes : avis (0′), § 9, pour `montant_mesure_apres_debut` ; examen, § 1, point 7, « Définition du montant », pour les quatre autres.
 
+***Mention du 24/12/2026 (constat de la revue finale, #626 ; codée par `c70c9f2`).*** *`definition_montant_invalide` vaut aussi pour une `nature` que l'écrivain de la fiche n'admet pas (chaîne non convertible en UTF-8, ou d'encodage indéterminé dans la session) : refus dès `valider_plan()`, et non une erreur à l'empreinte du résultat, étapes déjà exécutées.*
+
 5.4. **Options écartées.** (a) *Paramètre de l'étape `donnees` ou `exposition`, conditionnel au rôle* : aucune règle ne conditionne un paramètre à un rôle (ADR 0016, point 7.3 : à la recette ; ADR 0017, point 3.3 : à un gouvernant) ; la définition décrit les données, non une méthode. (b) *Texte libre pour la date de mesure* : ne permet pas de refuser le cas biaisé de 20 %. (c) *Valeur par défaut* : contraire à l'ADR 0005, point 3.
 
 5.5. **Effet sur les résultats** : aucun (champ absent des plans existants ; `fiche/plan/@noms` inchangé).
@@ -269,6 +271,8 @@ Sous le rôle, `exposition` forme `parametres$hypotheses_recette` (nom indicatif
 | `donnees` + `exposition`, 5 × 10⁶ lignes | 39,6 s ; 2 965 Mo | 82,0 s ; 4 324 Mo | +107 % |
 
 *Le surcoût dépasse les +45 % du prototype et croît avec la base ; sa répartition par étape n'est pas mesurée, l'écart n'est donc pas expliqué. Les deux replis prévus sont employés : morceaux des observations libérés avant le découpage des paliers, et `paliers_montant()` par blocs (`COUPLES_BLOC_PALIERS`). Une tête à 10 000 contrats simultanés : 14,1 → 6,1 s et 4 154 → 308 Mo, sommes identiques au bit (12,4 s et 4,2 Go au message de `caf09cc`, autre passage). La mémoire est bornée ; le temps reste quadratique en nombre de contrats d'une même tête.*
+
+***Mention du 24/12/2026 (#626, `c70c9f2`).*** *Avec `id_tete` et sans `id_contrat`, la recherche des lignes répétées (`lignes_repetees()`, point 6.6) s'ajoute : 1,6 s à 10⁶ lignes et 9,0 s à 5 × 10⁶ (*rapporté* par la session) ; 0,6 s et 3,3 s sur une autre base synthétique (mesure d'`architect`). Ordres de grandeur, hors plateforme de référence. Le tableau ci-dessus, mesuré avec les deux identifiants, ne la comprend pas.*
 
 ### 12. Étapes de code
 
