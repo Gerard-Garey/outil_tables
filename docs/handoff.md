@@ -1,47 +1,49 @@
-# Handoff — claude/ponderation-montants (24/12/2026, fin de branche)
+# Handoff — claude/ponderation-positionnement (24/12/2026, cours de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `150f3d9` (consignation, `docs/` et `CONTEXT.md` seuls). CI entièrement verte à `a80cddd`, dernier commit de code et de tests : unitaires 8011/0 sous C.UTF-8 et sous C, reproductibilité 1064/0 et 1063/0, concordance `--strict` 871/0, **aucun échec attendu**. Concordance relancée sur la consignation par `architect-approfondi` : 871/0 (*rapporté*). La CI qui fait foi est celle du présent commit.
+> *Rédigé par la session principale (IA).* État mesuré : tête `ce5311c`. Batteries, sur l'arbre de `1600284` à un mot près (« test statistique », `table_ponderee_4`) : unitaires 8096/0, reproductibilité 1062/0 (*rapportées* par `coder-approfondi`, journaux lus par `audit`) ; après ce mot, quatre fichiers de tests relancés par la session sous C.UTF-8 et C, 376/0, et concordance `--strict` 939/0, 17 échecs attendus (entrées en attente de `docwriter`). CI entièrement verte à `2856b86` ; celle de `1600284` n'a pas tourné : la CI qui fait foi est celle du présent commit.
 
 ## 1. Suite prévue
 
-B72 est terminée : #622, #626 et #627 sont faites, critères relus et remplis (`docs/feuille-de-route.md`, § 1.75, « Consignation de fin »). PR #629 à fusionner par le mainteneur (commit de fusion), une fois sortie du brouillon et la CI verte.
+B73 est en cours, PR #636 en brouillon. **Première action : étape (3), troisième et dernier commit de code de #632** (`fermeture`, `marge`, `coherence_regularite`, `comparaison` sous le rôle `montant`), circuit 1.
 
-Première action de la session suivante, après la fusion :
+1. Vérifier la CI du présent commit : c'est le premier passage sur le code de `1600284`.
+2. Donner à `coder-approfondi` : #632, « À faire », 3, et critères ; feuille de route, § 1.76, ligne (3) ; les textes de `docs/recherche/2026-12-24-b73-textes-etapes-2-3-actuary.md`, § 4, avec « test **statistique** » dans `fermeture_ponderee` (`…-textes-etapes-2-3-regulatory.md`).
+3. `audit` léger, puis commit. Effet attendu sur R1 à R32 : aucun, à prouver par un relevé.
 
-1. vérifier que #622, #626 et #627 sont fermées et que **#623 est restée ouverte** ;
-2. créer la branche locale suivante, puis lancer le point d'étape (`architect-approfondi`), premier commit de la branche (M688, M1064). Suite prévue : **B73**, nom indicatif `claude/ponderation-positionnement`.
+Restent ensuite : (4) #633, (5) #628, (6) constat de couverture, (R2) création de R33, (7) documentation, (8) revue finale, (9) consignation et handoff.
 
 ## 2. En cours, et pourquoi
 
-Rien d'engagé. À savoir pour B73 :
+Rien d'engagé et non commité. L'arrêt après l'étape (2) suit la demande du mainteneur (« termine les tâches en cours puis rédige le handoff ») ; aucun blocage. À savoir :
 
-- **Configurations sans `id_tete` ou sans `id_contrat`** : les trois erreurs de fond de B72 trouvées tard (deux affirmations fausses, une ligne répétée non signalée) viennent toutes de là. Les écrire dans la spécification et les tests dès le départ.
-- **Refus d'étapes aujourd'hui inatteignables** (`fermeture`, `table_unique`, `marge`, `coherence_regularite`, `comparaison` sous le rôle) : testés par appel direct seulement ; à éprouver par construction et par rejeu quand B73 ouvrira le positionnement.
-- **Mises en garde des Lignes directrices sur les montants** (taux technique, inflation, programme de réassurance) : texte prêt, `docs/recherche/2026-12-24-fin-b72-validation-documentation.md`, partie C, C3.
-- Le conteneur n'avait qu'un cœur : les batteries complètes y prennent environ 30 minutes, la CI environ 25.
+- **Ordre de priorité des documents de fond**, chacun remplaçant les suivants là où ils se recoupent : textes des étapes (2) et (3), visa de l'ADR 0027, corrections, textes finals, spécification (`docs/recherche/2026-12-24-b73-*.md`). La spécification seule contient des erreurs corrigées depuis.
+- **Critère 9** (`x$table$ponderation` sous marge neutre et non neutre) : éprouvé en appel direct seulement, à reprendre par `construire_table()` à l'étape (3).
+- **Étape (4)** : `R/validation.R:2218` lit encore `resultat$smr` au lieu de `smr_pondere` ; la borne 1/π de la garde de sortie n'est pas codée.
+- **Ne pas fusionner avant #633** sans retirer de `positionnement_sans_deces` le renvoi à l'étape `validation`.
+- **Relevés de références faits en conteneur** : R4, R5, R12 (une ligne chacun) et R26 (trois lignes) diffèrent des fichiers commités par un arrondi de plateforme, sans lien avec le code. Comparer avant / après sur le même poste.
+- **Contexte des agents** : `architect-approfondi`, `actuary-approfondi` et `coder-approfondi` ont été repris de nombreuses fois (contexte de 560 000 à 820 000 tokens) ; partir de consultations neuves.
+- Le conteneur n'a qu'un cœur : la batterie unitaire complète y prend environ 20 minutes (*supposé*, d'après les horodatages des journaux).
 
 ## 3. En attente du mainteneur
 
-- **Fusion de la PR #629.** Aucun visa en attente : aucune table finale, aucun verdict, aucune valeur de table homologuée n'a changé.
-- **Deux issues proposées, non créées** (question posée le 24/12/2026, restée sans réponse ; détail : feuille de route, § 3, « Fin de B72 ») :
-  1. textes libres du plan non UTF-8, à refuser dès `valider_plan()` : au moins six champs, défaut antérieur à B72, aucun résultat faux ;
-  2. lignes de `tab:tolerances` plus hautes qu'une page dans le PDF.
-- **Au prochain point d'étape** : #630 (tête exposée après son décès ; `architect` la propose requise en v1), #631, et le coût de la pondération (+73 % à 10⁶ lignes, +107 % à 5 × 10⁶, *rapporté*).
-- **Article de Fay et Feuer (1997)**, toujours non lu : une copie semble en accès libre à `https://wonder.cdc.gov/controller/pdf/FayFeuerConfidenceIntervals.pdf` (non ouverte ; hôte du CDC refusé par le réseau d'une session précédente). La documentation le dit « non lu, cité d'après ».
-- **Pièces à fournir si possible** : notice ACPR du 01/12/2023 ; orientation 25 révisée de l'EIOPA.
-- Prochain numéro de décision libre : M1204.
+- **Aucune décision bloquante** pour l'étape (3).
+- **Visa de R33**, première référence à table finale pondérée : à demander à l'étape (R2). Celui de (R1) est donné (M1212).
+- **Abonnement à la PR #636** : question posée le 24/12/2026, sans réponse ; la session n'est pas abonnée.
+- **Pièces à fournir si possible** : articles de Fay et Feuer (1997), de Fay (1999) et de Tiwari, Li et Zou, qui permettraient de comparer la formule des sous-groupes, démontrée et simulée mais non confrontée aux publications ; notice ACPR du 01/12/2023. L'orientation 25 révisée de l'EIOPA a été lue.
+- Prochain numéro de décision libre : M1213.
 
 ## 4. Renvois
 
-- **PR #629** : changements de références, consultations, bilan définitif du journal, contrôles.
-- **Plan et consignation** : `docs/feuille-de-route.md`, § 1.75 ; décisions, § 4, M1181 à M1203.
-- **ADR 0027**, et annotations des ADR 0002, 0003, 0007, 0009, 0011, 0012, 0016, 0017, 0019 et 0020.
-- **Avis versés** : `docs/recherche/2026-12-23-ponderation-montants-*.md` et `docs/recherche/2026-12-24-*.md`.
-- **Commits** : #622 `f992a71` ; #626 `62013ec`, `6c75df7`, `caf09cc`, `46dfa9d`, `c70c9f2` ; #627 `e485c4f`, `748264a`, `b9c2519` ; références `5357806` (30 plans), `f3a2a5c` (R32).
-- **Handoff précédent** : `469f9d9`.
+- **PR #636** : résultats, consultations, bilan du journal.
+- **Plan** : `docs/feuille-de-route.md`, § 1.76 ; décisions, § 4, M1204 à M1212.
+- **Forme** : ADR 0027, annotation du 24/12/2026, acceptée ; annotations liées des ADR 0012, 0015, 0020, 0023, 0024 et 0025.
+- **Commits** : `04829ca` (élément `ponderation`), `2856b86` (références), `1600284` (positionnement pondéré), `ce5311c` (consignation).
+- **Issues créées dans cette session** : #632, #633, #634, #635. #630 et #634 vont à `claude/refus-donnees-suites`, après B73 (M1206, M1207).
+- **Graines déjà prises** : § 1.76 et corrections, § 4 ; s'y ajoutent 22 520 101 à 22 520 103 (tests de l'étape (2)).
+- **Handoff précédent** : `aeab740`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- Point d'étape et plan de B73 : `architect-approfondi`. Spécification : `actuary-approfondi`. Une référence à table finale pondérée y sera créée : visa du mainteneur (M1200, à revoir à ce plan).
-- Le compteur Fable repart à 0/3 à la branche suivante (2/3 consommées en B72).
-- La session est abonnée à la PR #629 ; une nouvelle session se réabonne si le mainteneur le veut.
+- Étape (3) : `coder-approfondi` (d'office, circuit 1), puis `audit`. `actuary-approfondi` seulement si une question de fond se pose : ses textes sont prêts.
+- Compteur Fable : 1/3.
+- Bilan du journal : celui de la PR couvre cette session (`--depuis 2026-12-24T14:18:48Z`) ; un conteneur neuf ne mesurera que le sien, à ajouter sans remplacer.
