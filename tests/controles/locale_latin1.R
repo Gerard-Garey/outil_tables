@@ -27,8 +27,8 @@
 #       tests/reference/outils_reference.R, sur l'entrée de chaque plan :
 #       jeu_reference() ; jeu_reference_defauts() pour R9 et R22 ;
 #       agregats_reference() pour R13 (#169) et R17 ; stocks_reference() pour
-#       R14 (#180) ; stocks_multi_reference() pour R30 et multi_reference()
-#       pour R31 (#190)) puis, pour quatre jeux dont les
+#       R14 (#180) ; stocks_multi_reference() pour R30, multi_reference() pour
+#       R31 (#190) et montants_reference() pour R32 (#627)) puis, pour quatre jeux dont les
 #       valeurs de segment non ASCII sont natives non marquées, marquées
 #       latin-1, marquées UTF-8, ou mêlées (ÿ natif et € UTF-8 : l'ordre
 #       diffère selon que les octets natifs sont traduits ou non),
@@ -57,7 +57,7 @@
 LOCALES_UTF8 <- c("C.UTF-8", "C.utf8", "en_US.UTF-8")  # comme tests/harnais.R
 LOCALE_INVENTEE <- "xx_XX.UTF-8"  # comme tests/harnais.R (critère de #109)
 LOCALE_LATIN1 <- "fr_FR.ISO-8859-1"
-IDENTIFIANTS <- paste0("R", 1:31)  # R13 : #169, recette agrégats ; R14 : #180, recette stocks successifs ; R15 à R17 : #223, #225, #144, lissage ; R18 : #430, fermeture ; R19 : #431, fermeture de Kannisto ; R20 : #433, procédure de type Coale-Kisker ; R21 : #450, table unique par combinaison ; R22 : #491, #484, population regroupée ; R23 et R24 : #524, comparaison à des tables de référence (table finale fermée, puis non fermée) ; R25 à R27 : #530, #529, #485, marge de prudence (sur q_x, sur l'intensité avec une structure déclarée, neutre avec la fermeture des tables de comparaison) ; R28 et R29 : #588, #589, positionnement par les méthodes brass et glm_reference sur TD 88-90 embarquée ; R30 et R31 : #190, plusieurs contrats par tête, en stocks successifs et en lignes
+IDENTIFIANTS <- paste0("R", 1:32)  # R13 : #169, recette agrégats ; R14 : #180, recette stocks successifs ; R15 à R17 : #223, #225, #144, lissage ; R18 : #430, fermeture ; R19 : #431, fermeture de Kannisto ; R20 : #433, procédure de type Coale-Kisker ; R21 : #450, table unique par combinaison ; R22 : #491, #484, population regroupée ; R23 et R24 : #524, comparaison à des tables de référence (table finale fermée, puis non fermée) ; R25 à R27 : #530, #529, #485, marge de prudence (sur q_x, sur l'intensité avec une structure déclarée, neutre avec la fermeture des tables de comparaison) ; R28 et R29 : #588, #589, positionnement par les méthodes brass et glm_reference sur TD 88-90 embarquée ; R30 et R31 : #190, plusieurs contrats par tête, en stocks successifs et en lignes ; R32 : #627, taux bruts pondérés par les montants
 JEUX_NON_ASCII <- c("natif", "latin1", "utf8", "mixte")
 
 # Orchestration commune (installer, executer, avec_environnement, duree,
