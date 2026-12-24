@@ -12,4 +12,5 @@ contre_verification,lifecontingencies,obligatoire,ADR 0002 point 4 et A10
 contre_verification,survPen,obligatoire,ADR 0002 point 4 et A10
 contre_verification,MortCast,obligatoire,ADR 0002 A10 (M42)
 contre_verification,locfit,obligatoire,ADR 0002 A10 (M42)
+contre_verification,asht,obligatoire,ADR 0002 A20 (M1194)
 contre_verification,flexsurv,facultatif,ADR 0002 A10 (M42)

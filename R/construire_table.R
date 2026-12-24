@@ -80,8 +80,12 @@
 # d'usage, requis dans tout plan, vide explicite admis pour chacun de ses
 # trois éléments ; contrôlé par controler_validite_usage() (module donnees),
 # lu par la seule fiche (assembler_fiche()) : aucune étape ne le reçoit.
-CHAMPS_PLAN <- c("transition", "periode", "delai_declaration", "inventaires", "segmentation", "graine",
-                 "validite_usage", "etapes")
+# `definition_montant` (E2.8 ; ADR 0027, point 5) : définition déclarée du
+# montant, requise si et seulement si la recette est pondérée
+# (controler_definition_montant_recette()), sans défaut ; forme contrôlée par
+# controler_definition_montant() (module donnees).
+CHAMPS_PLAN <- c("transition", "periode", "delai_declaration", "inventaires", "definition_montant", "segmentation",
+                 "graine", "validite_usage", "etapes")
 CHAMPS_PLAN_REQUIS <- c("transition", "periode", "delai_declaration", "segmentation", "validite_usage", "etapes")
 
 # Étapes de la branche, dans l'ordre des modules : fonction d'étape (module),
@@ -696,6 +700,27 @@ controler_inventaires_recette <- function(plan, recette) {
   invisible(NULL)
 }
 
+# Présence du champ `definition_montant` selon la pondération (ADR 0027,
+# point 5.3), appelée par controler_plan_roles() après la sélection de la
+# recette : requis si recette$ponderation_montants, refus
+# definition_montant_manquante s'il est absent ; interdit sinon, refus
+# definition_montant_inattendue s'il est présent. Module construire_table. Rend
+# NULL, invisible.
+controler_definition_montant_recette <- function(plan, recette) {
+  present <- "definition_montant" %in% names(plan)
+  if (recette$ponderation_montants && !present)
+    refuser("construire_table", "definition_montant_manquante",
+            formuler(paste("Le rôle « montant » est déclaré : le plan doit porter le champ definition_montant (nature,",
+                           "date_mesure, reassurance) ; aucune valeur par défaut.")),
+            list(champ = "definition_montant"))
+  if (!recette$ponderation_montants && present)
+    refuser("construire_table", "definition_montant_inattendue",
+            formuler(paste("Le plan porte le champ definition_montant alors que le rôle « montant » n'est pas déclaré : la",
+                           "construction ne serait pas pondérée.")),
+            list(definition_montant = plan[["definition_montant"]]))
+  invisible(NULL)
+}
+
 # Paramètres conditionnels à la recette (colonne `recette` de
 # PARAMETRES_ETAPES ; ADR 0016, points 7.2 et 7.3 ; M331), appelée par
 # controler_plan_roles() après la sélection de la recette (valider_plan(),
@@ -885,6 +910,9 @@ valider_plan <- function(plan) {
   # Bloc validite_usage (#523 ; ADR 0023, point 3.3) : champ de premier
   # niveau, indépendant des étapes, contrôlé avant elles.
   controler_validite_usage(plan[["validite_usage"]])
+  # Définition du montant (ADR 0027, point 5.3), si le champ est présent (sa
+  # présence selon le rôle est contrôlée par controler_plan_roles()).
+  if ("definition_montant" %in% names(plan)) controler_definition_montant(plan[["definition_montant"]])
   etapes <- plan[["etapes"]]
   if (!liste_noms_complets(etapes))
     refus_plan("etapes_mal_formees",
@@ -1682,11 +1710,14 @@ table_citee <- function(tables, cle) {
 # et rejouer_fiche() (contrôle 6), dans cet ordre : plan (valider_plan(),
 # puis canoniser_plan()), rôles et recette (controler_roles(), qui rend la
 # recette de deduire_recette() ; module donnees), présence de la grille des
-# inventaires selon la recette (controler_inventaires_recette()), paramètres
+# inventaires selon la recette (controler_inventaires_recette()) et de la
+# définition du montant (controler_definition_montant_recette()), paramètres
 # conditionnels à la recette (controler_parametres_recette()), convention
 # (resoudre_convention(), si `exposition` est au plan ; module exposition),
 # matrice recette x étape x estimateur (controler_matrice_recette(), module
-# donnees ; ADR 0016, point 5.3), provenance (controler_provenance()).
+# donnees ; ADR 0016, point 5.3), admission sous une pondération par les
+# montants (controler_admission_ponderation(), si la recette est pondérée ;
+# ADR 0027, point 3.3), provenance (controler_provenance()).
 # Rend les valeurs validées : list(plan (canonique), p (transition, période
 # et délai : valeurs_parametres_donnees(), module donnees, formée ici seule
 # (#186), sur le plan canonique, plus la grille canonique p$inventaires si le
@@ -1697,6 +1728,7 @@ controler_plan_roles <- function(donnees, roles, plan, provenance) {
   plan <- canoniser_plan(valider_plan(plan), CHAMPS_PLAN, PARAMETRES_ETAPES, ordres_canoniques())
   recette <- controler_roles(donnees, roles, plan[["segmentation"]])
   controler_inventaires_recette(plan, recette)
+  controler_definition_montant_recette(plan, recette)
   controler_parametres_recette(plan, recette)
   etapes_plan <- plan[["etapes"]]
   conv <- if ("exposition" %in% names(etapes_plan))
@@ -1709,8 +1741,9 @@ controler_plan_roles <- function(donnees, roles, plan, provenance) {
   # et p$periode, p$delai_declaration entrent dans les résultats
   # (R/exposition.R).
   p <- valeurs_parametres_donnees(plan[["transition"]], plan[["periode"]], plan[["delai_declaration"]],
-                                  plan[["inventaires"]])
+                                  plan[["inventaires"]], plan[["definition_montant"]])
   controler_matrice_recette(recette, roles, plan, conv, p)
+  if (recette$ponderation_montants) controler_admission_ponderation(recette, plan, p)
   controler_provenance(provenance)
   list(plan = plan, p = p, recette = recette, conv = conv)
 }
@@ -2304,7 +2337,8 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
       exposition = calculer_exposition(etapes[["donnees"]][["resultat"]][["observations"]], p = p,
                                        segmentation = plan[["segmentation"]], recette = recette, conv = conv,
                                        par_annee = pe[["par_annee"]],
-                                       entree_entre_inventaires = pe[["entree_entre_inventaires"]]),
+                                       entree_entre_inventaires = pe[["entree_entre_inventaires"]],
+                                       paliers = etapes[["donnees"]][["resultat"]][["paliers"]]),
       brut = calculer_taux_bruts(etapes[["exposition"]][["resultat"]][["exposition"]],
                                  segmentation = plan[["segmentation"]],
                                  par_annee = etapes[["exposition"]][["parametres"]][["par_annee"]],

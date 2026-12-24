@@ -335,3 +335,11 @@ Rédigée par `architect` le 10/12/2026, à l'étape (1) de `claude/comparaison-
 Le mot « ne suppose » du point 4.4 (b) devient **inexact** une fois la règle R-a codée (#524) : l'étape `comparaison` lit l'état de l'ordre au dernier âge à valeur L **comme si q_L valait 1** (ADR 0023, point 5.5). La phrase se lit : « aucun consommateur **n'écrit ni ne restitue** q_ω = 1 (ni q_L = 1) » ; la valeur sert au seul calcul de l'état, sous la marque « q = 1 implicite (R1) », et reste absente de l'objet et de toute restitution (M464 ; annotation précédente du même jour, (e)). Pour une génération close par un zéro imprimé, L est l'âge du premier l_x nul (point 4.2 ; `CONTEXT.md`, « Dernier âge à valeur », précisé le même jour).
 
 **Effet sur les résultats** : aucun. Issues : #434, #524. Décisions M464, M885. ADR 0023 (annotation du même jour).
+
+## Annotation du 23 décembre 2026 — « Ce que l'ADR ne règle pas » : la méthode 4 du positionnement passe en v2 (décision M1189)
+
+*Rédigée par `architect-approfondi` (sans Fable) à la consignation du point d'étape après B71, premier commit de `claude/ponderation-montants` (B72), sur `499d5a3`, sans commit. Le texte ci-dessus n'est pas réécrit.*
+
+La lecture d'une table de génération par une étape était laissée à `claude/marge-comparaison` et à la méthode 4 (`claude/positionnement-derive`). La seconde est **reportée en v2** (M1189). En v1, cette lecture revient à l'étape `comparaison` (ADR 0023) ; le positionnement refuse toute table à axe temporel (`refuser_table_avec_axe()`, `R/positionnement.R:121`, *vérifié* par lecture). La forme de la référence datée (M370 ; ADR 0015, point 7.4) se fixera en v2, avec la surface de mortalité. Aucune décision du présent ADR n'en dépend.
+
+**Effet sur les résultats** : aucun. Décisions M370, M1189.

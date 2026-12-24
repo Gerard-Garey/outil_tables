@@ -172,14 +172,15 @@ sans_mention_330 <- function(d, natures, etat_de = "tete") {
 M_TESTS_159 <- mention_330("tests")
 
 # Écart de la table `d` (forme de STATUTS_BRUT) à l'attendu par position :
-# 1 sur les lignes 2, 3, 5, 6, 8, 9, 11 et 12, 0 ailleurs ; TRUE ou le texte.
+# 1 sur les lignes 2, 3, 5, 6, 8, 9, 11 et 12, et sur les intervalles pondérés
+# (15, 16, 18 et 19 ; #627), 0 ailleurs ; TRUE ou le texte.
 ecart_brut_159 <- function(d) {
   n <- compter_159(d$statut)
-  att <- as.integer(seq_len(nrow(d)) %in% c(2L, 3L, 5L, 6L, 8L, 9L, 11L, 12L))
+  att <- as.integer(seq_len(nrow(d)) %in% c(2L, 3L, 5L, 6L, 8L, 9L, 11L, 12L, 15L, 16L, 18L, 19L))
   if (identical(n, att)) TRUE else paste("décomptes :", paste(n, collapse = " "))
 }
-verifier("#159 C3 STATUTS_BRUT (littéral de la spécification) : marqueur une fois sur les lignes 2, 3, 5, 6, 8, 9, 11 et 12, jamais ailleurs (estimations ponctuelles 1, 4, 7, 10 ; ligne 13)",
-         if (nrow(tablexp:::STATUTS_BRUT) != 13L) "STATUTS_BRUT : 13 lignes attendues" else ecart_brut_159(tablexp:::STATUTS_BRUT))
+verifier("#159 C3 STATUTS_BRUT (littéral de la spécification) : marqueur une fois sur les lignes 2, 3, 5, 6, 8, 9, 11, 12, 15, 16, 18 et 19, jamais ailleurs (estimations ponctuelles 1, 4, 7, 10, 14 et 17 ; ligne 13 ; grandeurs descriptives 20 et 21)",
+         if (nrow(tablexp:::STATUTS_BRUT) != 21L) "STATUTS_BRUT : 21 lignes attendues" else ecart_brut_159(tablexp:::STATUTS_BRUT))
 verifier("#159 #359 C3 STATUTS_BRUT (littéral de la spécification) : mention en fin de statut (intervalles 2, 3, 5, 6, 8, 9 et 12 (Kaplan-Meier, avis d'actuary sur #359, Q1), nature brut_intervalle ; variance 11, nature brut_variance) ; loi_supposee sans marqueur ; ancienne forme de la ligne 12 absente", {
   s <- tablexp:::STATUTS_BRUT
   m_int <- paste(";", M_BRUT_359[["brut_intervalle"]])
@@ -800,3 +801,76 @@ verifier("#329 C3 t\u00e9moin (valeur calcul\u00e9e \u00e0 la main) : copie de l
       identical(e2, "segments/parametre_lissage : 1 au lieu de 0")) TRUE
   else paste("obtenu :", format(e1), "|", format(e2))
 })
+
+# --- relevé cité par les mentions (#622) -----------------------------------------
+# Tout texte qui cite « relevé tetes_multi_contrats de l'étape donnees » le
+# trouve : sous les trois recettes, les deux transitions et chaque jeu
+# d'identifiants admis (valeur écrite à la main : NA si le nombre de têtes à
+# plusieurs contrats n'est pas déterminable avec les identifiants déclarés).
+# Base : tête T1 (contrats K1, K2), tête T2 (contrat K3) ; grille 2014-12-31,
+# 2015-12-31, 2016-12-31.
+G_622 <- as.Date(c("2014-12-31", "2015-12-31", "2016-12-31"))
+LIG_622 <- data.frame(ct = c("K1", "K2", "K3"), tt = c("T1", "T1", "T2"), n = as.Date("1950-03-01"),
+                      e = as.Date("2015-01-01"), s = as.Date(c(NA, "2016-05-01", "2016-08-01")),
+                      c = c("en_cours", "rachat", "deces"), stringsAsFactors = FALSE)
+STO_622 <- data.frame(ct = c(rep("K1", 3L), rep("K2", 3L), rep("K3", 3L)),
+                      tt = c(rep("T1", 6L), rep("T2", 3L)), t = c(rep("inventaire", 5L), "evenement", rep("inventaire", 2L),
+                                                                  "evenement"),
+                      di = c(G_622, G_622[1:2], NA, G_622[1:2], NA), n = as.Date("1950-03-01"),
+                      s = as.Date(c(rep(NA, 5L), "2016-05-01", NA, NA, "2016-08-01")),
+                      c = c(rep(NA, 5L), "rachat", NA, NA, "deces"), stringsAsFactors = FALSE)
+AGR_622 <- data.frame(age = 60:61, ec = c(1000, 900), ei = c(1002, 903), d = c(5L, 6L))
+ROLES_622 <- list(
+  lignes = list(donnees = LIG_622, roles = c(date_naissance = "n", date_entree = "e", date_sortie = "s", cause_sortie = "c"),
+                ids = list(aucun = NULL, id_contrat = c(id_contrat = "ct"), id_tete = c(id_tete = "tt"),
+                           deux = c(id_tete = "tt", id_contrat = "ct"))),
+  # id_tete seul sous les stocks : la colonne des contrats est déclarée têtes
+  # (une ligne par tête et par inventaire).
+  stocks = list(donnees = STO_622,
+                roles = c(date_naissance = "n", type_ligne = "t", date_inventaire = "di", date_sortie = "s",
+                          cause_sortie = "c"),
+                ids = list(id_contrat = c(id_contrat = "ct"), id_tete = c(id_tete = "ct"),
+                           deux = c(id_tete = "tt", id_contrat = "ct"))),
+  agregats = list(donnees = AGR_622,
+                  roles = c(age = "age", exposition_centrale = "ec", exposition_initiale = "ei", evenements = "d"),
+                  ids = list(aucun = NULL)))
+# Attendu du relevé par recette et jeu d'identifiants ; id_tete seul sous les
+# stocks et le rachat est refusé (identifiant_inadapte), sans objet ici.
+ATTENDU_622 <- list(lignes = c(aucun = NA_integer_, id_contrat = NA_integer_, id_tete = 1L, deux = 1L),
+                    stocks = c(id_contrat = NA_integer_, id_tete = NA_integer_, deux = 1L),
+                    agregats = c(aucun = NA_integer_))
+plan_622 <- function(recette, transition) {
+  p <- list(transition = transition,
+            periode = list(debut = as.Date("2015-01-01"), fin = as.Date("2016-12-31")), delai_declaration = 0,
+            validite_usage = list(date_certification = as.Date(character(0)), echeance_validite = as.Date(character(0)),
+                                  usage_declare = character(0)))
+  if (recette == "stocks") p$inventaires <- G_622
+  p$segmentation <- character(0)
+  ex <- list(convention = if (recette == "agregats") "dernier_anniversaire" else "plus_fine", par_annee = FALSE)
+  if (recette == "stocks") ex$entree_entre_inventaires <- "milieu"
+  estimateurs <- if (recette == "agregats") c("poisson", "binomial") else c("poisson", "binomial", "kaplan_meier")
+  p$etapes <- list(donnees = list(exclusions = character(0)), exposition = ex,
+                   brut = list(estimateurs = estimateurs, niveau = 0.95))
+  p
+}
+for (recette in names(ROLES_622))
+  for (tr in list(list(depart = "vivant", arrivee = "deces"), list(depart = "en_cours", arrivee = "rachat"))) local({
+    recette <- recette; tr <- tr
+    verifier(sprintf("#622 relevé tetes_multi_contrats présent dès qu'un texte de statut le cite, recette %s, transition %s -> %s, chaque jeu d'identifiants admis (valeur écrite à la main)",
+                     recette, tr$depart, tr$arrivee), {
+      cas <- ROLES_622[[recette]]
+      e <- character(0)
+      for (k in names(cas$ids)) {
+        if (recette == "stocks" && tr$arrivee == "rachat" && k == "id_tete") next
+        x <- construire_table(cas$donnees, c(cas$ids[[k]], cas$roles), plan_622(recette, tr))
+        textes <- enc2utf8(unlist(rapply(x$etapes, function(v) v, classes = "character", how = "unlist")))
+        cite <- any(grepl(enc2utf8("relevé tetes_multi_contrats de l'étape donnees"), textes, fixed = TRUE))
+        r <- x$etapes$donnees$diagnostics$releves
+        if (!cite) e <- c(e, paste(k, ": aucune citation"))
+        else if (!("tetes_multi_contrats" %in% names(r))) e <- c(e, paste(k, ": relevé absent"))
+        else if (!identical(r[["tetes_multi_contrats"]], unname(ATTENDU_622[[recette]][k])))
+          e <- c(e, paste(k, ": valeur", format(r[["tetes_multi_contrats"]])))
+      }
+      if (length(e)) paste(e, collapse = " ; ") else TRUE
+    })
+  })

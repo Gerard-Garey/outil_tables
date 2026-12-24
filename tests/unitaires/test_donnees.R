@@ -65,17 +65,16 @@ verifier("catalogue_roles() : 23 rôles (type_ligne ajouté, #180, commit (4a)),
 verifier("catalogue_roles() : rôles requis de la recette = date_naissance, date_entree, date_sortie, cause_sortie (CATALOGUE_RECETTES)",
          identical(tablexp:::CATALOGUE_RECETTES$requis[[1L]],
                    c("date_naissance", "date_entree", "date_sortie", "cause_sortie")))
-NON_PRIS <- c("age_fourni", "date_age_fourni", "date_evenement", "montant", "etat_depart", "etat_arrivee",
-              "date_changement")
+NON_PRIS <- c("age_fourni", "date_age_fourni", "date_evenement", "etat_depart", "etat_arrivee", "date_changement")
 AGREGATS <- c("age", "annee", "exposition_centrale", "exposition_initiale", "evenements")
 STOCKS <- c("type_ligne", "date_inventaire")
-verifier("catalogue_roles() : rôles qu'aucune recette n'emploie signalés (recettes vide), agregats et stocks_successifs pour leurs rôles propres, les trois recettes pour sexe et segment, lignes_dates_completes pour date_entree, « lignes_dates_completes, stocks_successifs » pour les autres (#169, #180 commit (4b))", {
+verifier("catalogue_roles() : rôles qu'aucune recette n'emploie signalés (recettes vide), agregats et stocks_successifs pour leurs rôles propres, les trois recettes pour sexe et segment, lignes_dates_completes pour date_entree et montant (#626), « lignes_dates_completes, stocks_successifs » pour les autres (#169, #180 commit (4b))", {
   v <- stats::setNames(cat_r$recettes, cat_r$role)
   identical(cat_r$role[cat_r$recettes == ""], NON_PRIS) && all(v[AGREGATS] == "agregats") &&
     all(v[STOCKS] == "stocks_successifs") &&
     all(v[c("sexe", "segment")] == "lignes_dates_completes, agregats, stocks_successifs") &&
-    identical(unname(v["date_entree"]), "lignes_dates_completes") &&
-    all(v[setdiff(cat_r$role, c(NON_PRIS, AGREGATS, STOCKS, "sexe", "segment", "date_entree"))] ==
+    identical(unname(v[c("date_entree", "montant")]), rep("lignes_dates_completes", 2L)) &&
+    all(v[setdiff(cat_r$role, c(NON_PRIS, AGREGATS, STOCKS, "sexe", "segment", "date_entree", "montant"))] ==
           "lignes_dates_completes, stocks_successifs")
 })
 verifier("catalogue_roles() : noms sans accents, uniques",
@@ -93,8 +92,8 @@ verifier("base valide : unité tête (vivant -> décédé, id_tete déclaré)",
          identical(r$resultat$unite_observation, "tete") &&
            identical(r$parametres$unite_observation, "tete") &&
            identical(r$parametres$transition, "vivant_decede"))
-verifier("base valide : aucun motif porté, diagnostics complets (20 motifs)",
-         nrow(r$diagnostics$motifs) == 20L && all(r$diagnostics$motifs$nombre == 0L) &&
+verifier("base valide : aucun motif porté, diagnostics complets (23 motifs)",
+         nrow(r$diagnostics$motifs) == 23L && all(r$diagnostics$motifs$nombre == 0L) &&
            r$diagnostics$lignes_porteuses == 0L)
 verifier("base valide : seul avertissement, le chevauchement des deux contrats de T3 (relevé de fusion)",
          identical(r$avertissements$code, "chevauchements") && r$avertissements$nombre == 1 &&

@@ -340,3 +340,19 @@ Issues : #190, #216 ; #192 (hors B70), #621. Décisions M1152, M1153, M1157 à M
 4. **« Effet sur les résultats » (hypothèse) : vérifié.** R14 : cinq chemins sous `etapes/donnees/diagnostics/motifs`, et eux seuls (*vérifié*, comparaison des corps de `R14.tsv` entre `27f7ca1` et `bfddf7d`) ; R1 à R13 et R15 à R29 identiques ; R30 et R31 créées ; ni table finale ni verdict (ADR 0009, annotation du même jour).
 
 **Effet sur les résultats** : aucun par la présente mention. Commits `4078949`, `5d05bbf`, `0c85669`.
+
+## Annotation du 23 décembre 2026 — points 1.2, 2.2, 4.4, 5.1, 5.2, 6.3 et 8.1 : pondération par les montants (ADR 0027 ; M1197 à M1200)
+
+Portée par `architect` à l'acceptation de l'ADR 0027, qui remplace en partie les points 5.1, 5.2 et 8.1.
+
+1. **Point 1.2** : `montant` entre dans les `facultatifs` de la ligne `lignes_dates_completes`. Il n'est discriminant d'aucune recette : la sélection (points 1.3, 1.4 et 2) ne change pas. Une quatrième recette a été écartée (ADR 0027, point 1.4).
+2. **Point 2.2** : sous `agregats` et `stocks_successifs`, le rôle `montant` est refusé par le refus 8 (`role_non_pris_en_charge`), sans motif propre (M1199).
+3. **Point 4.4** : la valeur validée de la recette gagne la propriété `ponderation_montants` (`logical`). Hors de `R/donnees.R`, aucun module ne teste le nom du rôle `montant` ni la présence d'une colonne pondérée pour décider d'un calcul : il lit cette propriété.
+4. **Points 5.1 et 5.2 — remplacés en partie.** `MATRICE_RECETTES` et `controler_matrice_recette()` ne sont plus le seul objet ni la seule fonction d'admission : sous le rôle, la constante `ADMISSION_PONDERATION` (module `donnees` ; lignes par porteur de la transition, par étape et par valeur de chaque paramètre d'une étape admise dont le type n'est pas `double`) est appliquée par `controler_admission_ponderation()`, appelée par `controler_plan_roles()` juste après `controler_matrice_recette()` (point 5.3 respecté : couche partagée avec `rejouer_fiche()`). Complétude testée dans `tests/` (point 5.4 étendu). La matrice garde ses 48 lignes.
+5. **Point 6.3** : `MOTIFS_LIGNES` gagne en fin de liste `montant_manquant`, `montant_non_fini`, `montant_non_positif` (constante `MOTIFS_MONTANT`), non évalués sans le rôle (`CONDITIONS_EVALUATION_MOTIFS`). Le tableau `etapes/donnees/diagnostics/motifs` passe de 20 à 23 lignes sous la recette des lignes : 27 références régénérées en structure seule, à l'étape (R) de B72 (M1198). Une ligne dont le seul défaut est un de ces motifs reste dans l'évaluation des motifs de tête.
+6. **Point 8.1 — remplacé en partie.** `hypotheses_recette` n'est plus « absent sous `lignes_dates_completes` » : il y est absent sans le rôle `montant`, présent avec lui (hypothèses déclarées sur le montant). Aucun incrément de `version_fiche` (point 8.2 : le champ existait).
+7. **Point 7.3** : aucun paramètre n'est conditionné à un rôle ; la définition du montant est un champ de premier niveau (précédent du point 7.1). En B73, `replications` et la graine restent exigés d'une validation pondérée, sans effet, avec l'avertissement `validation_ponderee_sans_tirage` (ADR 0027, point 13.3) : écart borné à ce cas, de précédent direct `ajustee_hors_outil` (ADR 0015, point 7.2) ; principe accepté, à revoir au plan de B73 (M1200).
+
+Effet sur les résultats : aucun par la présente annotation.
+
+Issues : #623, #626. Branche `claude/ponderation-montants` (B72), PR #629.

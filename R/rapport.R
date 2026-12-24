@@ -46,7 +46,8 @@
 #    plan canonique, rôles dans l'ordre du catalogue, provenance dans l'ordre
 #    (fichier, empreinte, algorithme) (ADR 0011, points 5.2 à 5.4) ;
 #    champ hypotheses_recette, présent seulement si l'étape `exposition` en
-#    porte (recette autre que `lignes_dates_completes` ; ADR 0016, point 8.1) ;
+#    porte (recette autre que `lignes_dates_completes`, ou celle-ci sous le
+#    rôle montant ; ADR 0016, point 8.1 ; ADR 0027, point 9) ;
 #    champ hypotheses_brut, présent seulement si l'étape `brut` est exécutée,
 #    à sa place dans ORDRE_CHAMPS_FICHE (#64 ; #14, spécification d'actuary,
 #    A.5), avec la convention d'ensemble à risque et le dénominateur des
@@ -90,7 +91,8 @@
 # (ADR 0015, point 3 ; #73), NULL sans table ; premier commit de B13 qui
 # change la définition de la fiche (point 10 (a)).
 # Fiche 6 : champ conditionnel hypotheses_recette (ADR 0016, point 8 ; #169),
-# absent sous `lignes_dates_completes` ; ADR 0011, point 10 (c), lu « ensemble
+# absent sous `lignes_dates_completes`, sauf sous le rôle montant (ADR 0027,
+# point 9, sans incrément) ; ADR 0011, point 10 (c), lu « ensemble
 # des champs possibles » : l'incrément est porté par le commit qui rend le
 # champ atteignable (M333).
 # Fiche 7 : champ validite_usage, restitution des champs déclarés de validité
@@ -1204,7 +1206,9 @@ TRI_NUMERIQUE <- "tri_numerique"
 # période Date à stockage double ou integer -> Date double ; grille des
 # inventaires (champ conditionnel `inventaires`, ADR 0016, point 7.1 ; #180),
 # Date à stockage double ou integer -> Date double, dates dans l'ordre reçu
-# (strictement croissant, imposé par valider_plan()) ; bloc validite_usage
+# (strictement croissant, imposé par valider_plan()) ; champ conditionnel
+# definition_montant (ADR 0027, point 5.2) : éléments dans l'ordre (nature,
+# date_mesure, reassurance), valeurs inchangées ; bloc validite_usage
 # (E3.8 ; ADR 0023, point 3.3 ; #523) : éléments dans l'ordre
 # (date_certification, echeance_validite, usage_declare), dates Date à
 # stockage double ou integer, de longueur 0 ou 1 -> Date double ; délai integer ou
@@ -1234,6 +1238,12 @@ canoniser_plan <- function(plan, champs, parametres, ordres) {
   if (!typeof(delai) %in% c("double", "integer")) non_canonique("delai_declaration")
   p[["delai_declaration"]] <- as.double(delai)
   if ("inventaires" %in% names(p)) p[["inventaires"]] <- borne(p[["inventaires"]], "inventaires")
+  if ("definition_montant" %in% names(p)) {
+    dm <- p[["definition_montant"]]
+    noms_dm <- c("nature", "date_mesure", "reassurance")
+    if (!is.list(dm) || !setequal(names(dm), noms_dm) || length(dm) != 3L) non_canonique("definition_montant")
+    p[["definition_montant"]] <- dm[noms_dm]
+  }
   if ("validite_usage" %in% names(p)) {
     vu <- p[["validite_usage"]]
     noms_vu <- c("date_certification", "echeance_validite", "usage_declare")
@@ -2198,7 +2208,7 @@ SECTIONS_RAPPORT <- data.frame(
 # q_x de l'étape comparaison (ADR 0023, point 8.1, M885).
 CHEMINS_STRUCTURE_SEULE <- c("etapes/donnees/resultat/lignes_conservees", "etapes/donnees/resultat/numeros_conserves",
                              "etapes/donnees/resultat/lignes_exclues", "etapes/donnees/resultat/observations",
-                             "etapes/donnees/resultat/observation_des_lignes",
+                             "etapes/donnees/resultat/observation_des_lignes", "etapes/donnees/resultat/paliers",
                              "etapes/brut/resultat/kaplan_meier_sauts", "etapes/comparaison/resultat/qx")
 
 # Textes fixes du rapport (spécification d'actuary, § 2), marqués UTF-8 ; noms
@@ -2279,6 +2289,77 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   etape_absente_1 = "Étape « ",
   etape_absente_2 = " » : non demandée par le plan (chemin etapes/",
   etape_absente_3 = " absent de l'objet).",
+  # Pondération par les montants (E2.8 ; ADR 0027, point 10.2 ; #626) :
+  # section etape_donnees, avant les tables, si fiche/plan porte
+  # definition_montant ; textes d'actuary-approfondi. Les quatre premières
+  # entourent les trois éléments de la définition.
+  ponderation_definition_1 = paste(
+    "Construction pondérée par les montants (E2.8). Définition du montant déclarée au plan",
+    "(fiche/plan/definition_montant) : nature "),
+  ponderation_definition_2 = ", date de mesure « ",
+  ponderation_definition_3 = " », montant ",
+  ponderation_definition_4 = paste(
+    " de réassurance. Le moteur ne peut pas vérifier cette définition ; les résultats pondérés ne valent que pour",
+    "elle. Les décomptes de cette étape (lignes, exclusions, relevés) ne sont pas pondérés."),
+  ponderation_paliers = paste(
+    "etapes/donnees/resultat/paliers : montant en vigueur de chaque observation, palier par palier. Un palier va",
+    "d'une date d'entrée ou de fin de contrat à la suivante ; son montant est la somme des montants des contrats",
+    "de l'observation alors en vigueur. Deux paliers voisins peuvent avoir le même montant : leur nombre n'est",
+    "pas un nombre de changements de montant."),
+  # Section etape_exposition (#626), avant les tables, sous la même condition.
+  ponderation_exposition = paste(
+    "Pondération par les montants : cinq colonnes s'ajoutent à etapes/exposition/resultat/exposition.",
+    "exposition_jours_ponderee et exposition_centrale_ponderee (E^w) : somme des montants en vigueur, chacun",
+    "multiplié par sa durée d'exposition dans la cellule. evenements_ponderes (D^w) : somme des montants des",
+    "événements de la cellule, chacun pris juste avant l'événement. somme_carres_montants : somme des carrés de",
+    "ces montants, estimation de la variance de D^w. montant_maximal : plus grand montant en vigueur à un même",
+    "instant dans la cellule, ou d'un de ses événements ; 0 si la cellule n'a ni exposition ni événement. Les",
+    "autres colonnes ne sont pas pondérées : ce sont celles d'une construction sans le rôle « montant » sur les",
+    "mêmes lignes. Les montants sont dans l'unité de la colonne reçue, que l'objet ne porte pas."),
+  ponderation_hypotheses = paste(
+    "Hypothèses de la pondération (définition du montant, date de mesure, montant tenu constant, réunion par",
+    "tête) : fiche/hypotheses_recette. Un montant relevé après le début de l'exposition, à la sortie ou à",
+    "l'extraction, biaise le taux pondéré ; si la date de mesure déclarée est fausse, le moteur ne le détecte",
+    "pas."),
+  # Section etape_brut (#627), sous la même condition : ponderation_brut après
+  # brut_note, ponderation_intervalles sous le tableau des statuts,
+  # ponderation_concentration sous la table poisson_pondere.
+  ponderation_brut = paste(
+    "Taux pondérés par les montants (etapes/brut/resultat/poisson_pondere) : la colonne taux porte D^w / E^w,",
+    "estimation de la moyenne des forces de transition pondérée par les montants exposés, et probabilite vaut",
+    "1 - exp(-taux). Ce taux dépend de la répartition des montants : il ne se transpose pas à un portefeuille",
+    "de répartition différente. Le taux non pondéré et ses intervalles sont restitués à côté, sur les mêmes lignes",
+    "(etapes/brut/resultat/poisson). Les deux taux n'estiment pas la même grandeur si", vt("force"), "dépend du",
+    "montant ; leur écart peut aussi ne tenir qu'au hasard, et l'outil ne le teste pas.",
+    "etapes/brut/parametres/hypotheses ne décrit que les taux non pondérés ; les hypothèses des taux pondérés",
+    "sont dans la colonne loi_supposee du tableau des statuts."),
+  ponderation_intervalles = paste(
+    "Intervalles des taux pondérés : deux intervalles côte à côte, tous deux de statut asymptotique, gamma de",
+    "Fay-Feuer (borne_inf_fay_feuer, borne_sup_fay_feuer) et log-normal (borne_inf_asymptotique,",
+    "borne_sup_asymptotique). Si les unités d'observation sont indépendantes, leur couverture tend vers le niveau",
+    "quand le carré du plus grand montant devient négligeable devant la variance de D^w. Ce régime peut n'être pas",
+    "atteint, même sur une grande base, quand quelques montants dominent. La couverture n'est alors garantie pour",
+    "aucun des deux, et leurs défauts sont opposés (constats de simulation) : l'intervalle de Fay-Feuer est le plus",
+    "souvent trop large, l'intervalle log-normal peut être beaucoup trop étroit. Lire concentration_montant avant",
+    "les bornes. Sans identifiant de tête, les carrés sont sommés par contrat : si une tête a plusieurs contrats,",
+    "les deux intervalles sont trop étroits, même dans ce régime."),
+  ponderation_concentration = paste(
+    "concentration_montant : carré du plus grand montant de la cellule rapporté à la variance estimée de D^w ;",
+    "plus il est petit, plus le régime asymptotique est proche ; aucun seuil n'est proposé. deces_effectifs :",
+    "nombre d'événements de même montant qui donnerait la même précision relative ; il est trompeur tant",
+    "qu'aucun des plus grands montants exposés n'est celui d'un événement. Dans ces deux colonnes, NA se lit",
+    "« non défini : aucun", vt("singulier"), "dans la cellule » : c'est le cas le moins favorable, non l'absence",
+    "de difficulté. Dans une cellule exposée sans événement, la borne inférieure de Fay-Feuer vaut 0, sa borne",
+    "supérieure ne dépend que du niveau, du plus grand montant et de E^w, et l'intervalle log-normal n'est pas",
+    "défini."),
+  # Section etape_homogeneite, étape absente, sous la même condition, si la
+  # segmentation du plan n'est pas vide (#627).
+  ponderation_homogeneite = paste(
+    "Segmentation sous une pondération par les montants : l'étape homogeneite est refusée sous le rôle",
+    "« montant », la loi de ses statistiques étant établie sur des décomptes. Le test d'homogénéité entre",
+    "segments se fait par une construction sans le rôle « montant », sur les mêmes données et avec la même",
+    "segmentation. Il porte alors sur les taux non pondérés ; une ligne exclue ici pour son seul montant y est",
+    "conservée. Comparer les intervalles pondérés de deux segments n'est pas un test."),
   # Section etape_lissage (#223 ; spécification de forme (0')(b)
   # d'actuary-approfondi, § 5) : mentions de la méthode wh_quadratique ;
   # aucune mention d'unité (amendement d'actuary du 11/11/2026, point 6).
@@ -3566,6 +3647,11 @@ mention_unite <- function(x, m) {
 paragraphe <- function(...) paste0("<p>", echapper_html(paste0(...)), "</p>")
 element_liste <- function(...) paste0("<li>", echapper_html(paste0(...)), "</li>")
 
+# Construction pondérée par les montants : le plan de la fiche porte
+# definition_montant, équivalent au rôle « montant » déclaré (ADR 0027, points
+# 2.2 et 5.1) ; lecture du champ, aucun calcul.
+rapport_pondere <- function(x) !is.null(lire_chemin(x, c("fiche", "plan", "definition_montant"))$valeur)
+
 # Corps HTML de la section k de SECTIONS_RAPPORT pour l'objet x (contrôlé).
 # Champs de l'objet et colonnes de SECTIONS_RAPPORT lus sans dispatch
 # (lire_champ(), lire_chemin(), attr(), .subset2() ; #313), comme dans
@@ -3622,7 +3708,12 @@ corps_section <- function(x, k, m) {
   if (identical(nature, "etape")) {
     e <- .subset2(SECTIONS_RAPPORT, "etape")[k]
     if (!(e %in% etapes))
-      return(paragraphe(m[["etape_absente_1"]], e, m[["etape_absente_2"]], e, m[["etape_absente_3"]]))
+      return(c(paragraphe(m[["etape_absente_1"]], e, m[["etape_absente_2"]], e, m[["etape_absente_3"]]),
+               # Segmentation sous une pondération par les montants (#627) :
+               # l'étape homogeneite y est refusée, non oubliée du plan.
+               if (identical(e, "homogeneite") && rapport_pondere(x) &&
+                   length(lire_chemin(x, c("fiche", "plan", "segmentation"))$valeur))
+                 paragraphe(m[["ponderation_homogeneite"]])))
     if (identical(e, "validation")) {
       # Étape validation : mentions fixes, lues dans l'objet (relation, unité,
       # appariement), avant ses tables (M258) ; relation à trois valeurs
@@ -3801,14 +3892,38 @@ corps_section <- function(x, k, m) {
                mention_unite(x, m),
                lignes_racines(x, racines, m)))
     }
+    if (identical(e, "donnees")) {
+      # Étape donnees : définition du montant et lecture des paliers, si le
+      # plan de la fiche porte definition_montant (équivalent au rôle déclaré ;
+      # ADR 0027, point 5.1). La nature, texte libre, passe par l'écrivain ;
+      # les deux autres éléments sont des codes de listes fermées.
+      dm <- lire_chemin(x, c("fiche", "plan", "definition_montant"))$valeur
+      return(c(if (!is.null(dm))
+                 c(paragraphe(m[["ponderation_definition_1"]],
+                              texte_valeurs(lire_champ(dm, "nature"), "fiche/plan/definition_montant/nature")$texte,
+                              m[["ponderation_definition_2"]], lire_champ(dm, "date_mesure"),
+                              m[["ponderation_definition_3"]], lire_champ(dm, "reassurance"),
+                              m[["ponderation_definition_4"]]),
+                   paragraphe(m[["ponderation_paliers"]])),
+               lignes_racines(x, racines, m)))
+    }
+    if (identical(e, "exposition") && rapport_pondere(x))
+      return(c(paragraphe(m[["ponderation_exposition"]]), paragraphe(m[["ponderation_hypotheses"]]),
+               lignes_racines(x, racines, m)))
     if (!identical(e, "brut")) return(lignes_racines(x, racines, m))
     # Étape brut : note sur la colonne taux en tête ; légendes immédiatement
     # après le tableau des statuts (spécification d'actuary, § 2.4).
+    # Sous une pondération par les montants, trois mentions de plus (#627 ; ADR
+    # 0027, point 10.2).
+    ponderee <- rapport_pondere(x)
     legendes <- c(paragraphe(m[["brut_legende"]]),
+                  if (ponderee) paragraphe(m[["ponderation_intervalles"]]),
                   if ("binomial" %in% lire_chemin(x, c("etapes", "brut", "parametres", "estimateurs"))$valeur)
                     paragraphe(m[["brut_binomial"]]))
-    return(c(paragraphe(m[["brut_note"]]),
-             lignes_racines(x, racines, m, list("etapes/brut/parametres/statuts" = legendes))))
+    apres <- list("etapes/brut/parametres/statuts" = legendes)
+    if (ponderee) apres[["etapes/brut/resultat/poisson_pondere"]] <- paragraphe(m[["ponderation_concentration"]])
+    return(c(paragraphe(m[["brut_note"]]), if (ponderee) paragraphe(m[["ponderation_brut"]]),
+             lignes_racines(x, racines, m, apres)))
   }
   if (identical(id, "suffisance"))
     return(c(paragraphe(m[["suffisance_intro"]]), "<ul>",

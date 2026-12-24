@@ -63,8 +63,8 @@ CN <- function(p) tablexp:::canoniser_plan(p, tablexp:::CHAMPS_PLAN, tablexp:::P
                                            tablexp:::ordres_canoniques())
 
 verifier("inventaires : champ de CHAMPS_PLAN après delai_declaration, hors de CHAMPS_PLAN_REQUIS (valeur écrite à la main)",
-         identical(tablexp:::CHAMPS_PLAN, c("transition", "periode", "delai_declaration", "inventaires", "segmentation",
-                                            "graine", "validite_usage", "etapes")) &&
+         identical(tablexp:::CHAMPS_PLAN, c("transition", "periode", "delai_declaration", "inventaires",
+                                            "definition_montant", "segmentation", "graine", "validite_usage", "etapes")) &&
            !("inventaires" %in% tablexp:::CHAMPS_PLAN_REQUIS))
 verifier("inventaires : grille alignée admise par valider_plan() (Date double ou integer), plan rendu inchangé", {
   gi <- structure(as.integer(unclass(G3)), class = "Date")
@@ -172,10 +172,10 @@ verifier("p$inventaires : présent (grille canonique) si valeurs_parametres_donn
     !("inventaires" %in% names(tablexp:::valeurs_parametres_donnees(VD, PER, 0))) &&
     !("inventaires" %in% names(e$p)) && identical(e$p, tablexp:::valeurs_parametres_donnees(VD, PER, 0))
 })
-verifier("champ_inconnu : la liste des champs admis cite inventaires (valeur écrite à la main)", {
+verifier("champ_inconnu : la liste des champs admis cite inventaires et definition_montant (#626) (valeur écrite à la main)", {
   r <- rf(valider_plan(c(plan_s(), list(foo = 1))))
   isTRUE(controle(r, "construire_table", "champ_inconnu")) &&
-    grepl("(champs admis : « transition », « periode », « delai_declaration », « inventaires », « segmentation », « graine », « validite_usage », « etapes »)",
+    grepl("(champs admis : « transition », « periode », « delai_declaration », « inventaires », « definition_montant », « segmentation », « graine », « validite_usage », « etapes »)",
           conditionMessage(r), fixed = TRUE)
 })
 
@@ -1574,17 +1574,20 @@ RELEVES_12 <- c("unites", "p0", "entrees", "entres_sortis", "hors_fenetre", "fin
                 "lignes_exclues_par_propagation")
 DIAG_10 <- c("observations", "observations_exposees", "exposition_jours", "evenements", "sorties_concurrentes", "cellules",
              "cellules_evenement_sans_exposition", "unites_sans_fenetre", "exposition_imputee_jours", "fenetres_vides")
-verifier("#190 relevés des deux étapes sur la base BT (valeur écrite à la main) : décomptes en contrats, tetes, tetes_multi_contrats et tetes_presentes en têtes ; fenêtres réunies, chevauchements, disjoints ; exposition imputée après réunion (183 jours du seul contrat K6) ; places des noms ajoutés ; aucun nom de plus sous un seul identifiant ; sous le rachat, observations_apres_deces_hors_periode seul, après intervalles", {
+verifier("#190 relevés des deux étapes sur la base BT (valeur écrite à la main) : décomptes en contrats, tetes, tetes_multi_contrats et tetes_presentes en têtes ; fenêtres réunies, chevauchements, disjoints ; exposition imputée après réunion (183 jours du seul contrat K6) ; places des noms ajoutés ; sous un seul identifiant, tetes_multi_contrats NA seul (#622) ; sous le rachat, tetes_multi_contrats (3 têtes) puis observations_apres_deces_hors_periode, après intervalles, sans tetes", {
   x <- construire_table(BT, RT, plan_st()); x1 <- construire_table(BT, RT, plan_st("premier_inventaire"))
   r <- x$etapes$donnees$diagnostics$releves; g <- x$etapes$exposition$diagnostics; g1 <- x1$etapes$exposition$diagnostics
   autres <- list(construire_table(BS, RS, plan_st()), construire_table(BS, RS_C, plan_st()),
                  construire_table(BT, RT, plan_st(transition = RA)))
-  attendus <- list(RELEVES_12, RELEVES_12, c(RELEVES_12[1:10], "observations_apres_deces_hors_periode", RELEVES_12[11:12]))
+  attendus <- list(c(RELEVES_12[1:10], "tetes_multi_contrats", RELEVES_12[11:12]),
+                   c(RELEVES_12[1:10], "tetes_multi_contrats", RELEVES_12[11:12]),
+                   c(RELEVES_12[1:10], "tetes_multi_contrats", "observations_apres_deces_hors_periode", RELEVES_12[11:12]))
+  multi <- lapply(autres, function(y) y$etapes$donnees$diagnostics$releves$tetes_multi_contrats)
   noms <- mapply(function(y, a)
     identical(names(y$etapes$donnees$diagnostics$releves), a) &&
       identical(names(y$etapes$donnees$diagnostics$releves$inventaires), c("date_inventaire", "presents")) &&
       identical(names(y$etapes$exposition$diagnostics), DIAG_10), autres, attendus)
-  all(noms) &&
+  all(noms) && identical(multi, list(NA_integer_, NA_integer_, 3L)) &&
     identical(names(r), c(RELEVES_12[1:10], "tetes", "tetes_multi_contrats", "observations_apres_deces_hors_periode",
                           RELEVES_12[11:12])) &&
     identical(unname(unlist(r[c("unites", "p0", "entrees", "entres_sortis", "hors_fenetre", "fin_sortie", "fin_censure",
@@ -1802,6 +1805,26 @@ verifier("#190 motifs de ligne et de contrat des stocks (CAS_S, un contrat par t
   }, NA)
   if (all(ok)) TRUE else paste("écart :", paste(names(ok)[!ok], collapse = " | "))
 })
+verifier("#622 avertissements des relevés sans réunion par tête inchangés : des unités, sous id_tete seul, id_contrat seul et le rachat à deux identifiants (entrées entre inventaires, événements hors fenêtre, propagation ; valeur écrite à la main)", {
+  # Base BT, plus K10 (événement avant t_1, sans inventaire) ; inventaire t_1
+  # de K7 à type_ligne manquant, exclu (propagation aux deux autres lignes).
+  d <- poser(15L, t = NA)
+  d <- rbind(d, poser(12L, ct = "K10", tt = "T6", t = "evenement", di = NA_D, s = D("2014-06-01"), c = "rachat")[12L, ])
+  cas <- list("id_contrat seul, décès" = list(RT[names(RT) != "id_tete"], VD),
+              "id_contrat seul, rachat" = list(RT[names(RT) != "id_tete"], RA),
+              "deux identifiants, rachat" = list(RT, RA),
+              "id_tete seul, décès" = list(c(id_tete = "ct", RT[!names(RT) %in% c("id_tete", "id_contrat")]), VD))
+  att <- c("Relevé : %d unité(s) écartée(s) par propagation d'une exclusion de ligne", "Relevé : %d unité(s) vue(s)",
+           "Relevé : %d unité(s) sans ligne d'inventaire")
+  codes_att <- c("unites_exclues_par_propagation", "entrees_entre_inventaires", "evenements_hors_fenetre")
+  ok <- vapply(cas, function(k) {
+    x <- construire_table(d, k[[1L]], plan_st(exclusions = "type_ligne_manquant", transition = k[[2L]]))
+    a <- avert_s(x)
+    a <- a[match(codes_att, a$code), ]
+    !anyNA(a$code) && all(startsWith(a$message, mapply(sprintf, att, a$nombre, USE.NAMES = FALSE)))
+  }, NA)
+  if (all(ok)) TRUE else paste("écart :", paste(names(cas)[!ok], collapse = " | "))
+})
 verifier("#190 avertissement unites_exclues_par_propagation sous deux identifiants : un contrat, une ligne, texte exact (valeur écrite à la main)", {
   a <- avert_s(construire_table(poser(4L, tt = NA), RT, plan_st(exclusions = "id_tete_manquant")))
   identical(a$message[a$code == "unites_exclues_par_propagation"],
@@ -1829,7 +1852,7 @@ verifier("#190 critère 1 (identité exacte) : un contrat par tête, deux identi
   }
   if (length(e)) paste("écart :", paste(e, collapse = " | ")) else TRUE
 })
-verifier("#190 critère 10, rachat (identité exacte) : deux identifiants contre id_contrat seul : exposition, brut, diagnostics et avertissements identical(), relevés identical() hors observations_apres_deces_hors_periode (0), observations identical() hors de la colonne id_tete ; segments différents entre contrats d'une tête admis ; naissances différentes refusées", {
+verifier("#190 critère 10, rachat (identité exacte) : deux identifiants contre id_contrat seul : exposition, brut, diagnostics et avertissements identical(), relevés identical() hors observations_apres_deces_hors_periode (0) et tetes_multi_contrats (3 têtes : T1, T2, T3 ; NA sous id_contrat seul ; #622), observations identical() hors de la colonne id_tete ; segments différents entre contrats d'une tête admis ; naissances différentes refusées", {
   ok <- vapply(c("milieu", "premier_inventaire"), function(mode) {
     pl <- plan_st(mode, transition = RA, sup = BRUT3)
     f <- function(ro) construire_table(BTR, ro, pl)
@@ -1837,8 +1860,11 @@ verifier("#190 critère 10, rachat (identité exacte) : deux identifiants contre
     o <- x$donnees$resultat$observations; o$id_tete <- NULL
     r <- x$donnees$diagnostics$releves; hp <- r$observations_apres_deces_hors_periode
     r$observations_apres_deces_hors_periode <- NULL
+    s <- y$donnees$diagnostics$releves
+    multi <- list(r$tetes_multi_contrats, s$tetes_multi_contrats)
+    r$tetes_multi_contrats <- NULL; s$tetes_multi_contrats <- NULL
     identical(x$exposition$resultat, y$exposition$resultat) && identical(x$brut$resultat, y$brut$resultat) &&
-      identical(r, y$donnees$diagnostics$releves) && identical(hp, 0L) &&
+      identical(r, s) && identical(multi, list(3L, NA_integer_)) && identical(hp, 0L) &&
       identical(x$exposition$diagnostics, y$exposition$diagnostics) &&
       identical(f(RT)$avertissements, y0$avertissements) && identical(o, y$donnees$resultat$observations)
   }, NA)

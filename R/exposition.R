@@ -24,6 +24,10 @@
 #    [, année civile]) en jours et en unité d'exposition, événements de la
 #    transition étudiée, compléments de l'exposition initiale, sorties
 #    concurrentes (censures à droite à leur instant) ;
+#  - sommes_ponderees(), controler_plage_ponderation(),
+#    hypotheses_ponderation() : sous le rôle montant (E2.8 ; ADR 0027, points
+#    6, 7 et 9 ; #626), colonnes pondérées par cellule, refus
+#    ponderation_hors_plage et hypothèses déclarées ;
 #  - exposition_cellules(), hypotheses_agregats() : seam « cellules »
 #    (agrégats, #169) — somme des cellules reçues par clé, sans en créer,
 #    relevés, hypothèses de la recette (champ hypotheses_recette) ;
@@ -414,7 +418,11 @@ position_dans_cellule <- function(cal, cn, t, convention) {
 #                       NULL, paramètre absent du plan, sous les autres) ;
 #   refuser_vide      : TRUE (défaut) pour refuser la période sans exposition
 #                       (motif periode_sans_exposition, ci-dessous) ; FALSE
-#                       pour un sous-ensemble de lignes (exposition_lignes()).
+#                       pour un sous-ensemble de lignes (exposition_lignes()) ;
+#   paliers           : paliers de montant de l'étape `donnees`
+#                       (resultat$paliers, paliers_montant()), requis si
+#                       recette$ponderation_montants (E2.8 ; ADR 0027, points
+#                       6.3 et 7), NULL sinon.
 # Aucun contrôle (#82 ; ADR 0007, annotation du 17/10/2026, (c) et (d)) : les
 # valeurs sont celles que construire_table() a validées (controler_entrees())
 # et inscrites dans la fiche ; une seule source pour la recette et la
@@ -440,7 +448,9 @@ position_dans_cellule <- function(cal, cn, t, convention) {
 # explicites. Colonnes : exposition_jours, exposition_centrale (unité
 # parametres$unite_exposition), complement_initial_cellule et
 # complement_initial_fenetre (sans par_annee seulement), evenements,
-# sorties_concurrentes.
+# sorties_concurrentes ; sous une pondération par les montants, cinq colonnes
+# de plus en fin de table (sommes_ponderees()), les autres étant identiques à
+# celles de la construction sans le rôle montant sur les mêmes lignes.
 # Refus (#210, M399) : aucune cellule d'exposition strictement positive et
 # aucun événement de la transition -> refus_tablexp, module `exposition`,
 # motif `periode_sans_exposition` (message : période et fin effective ;
@@ -451,9 +461,10 @@ position_dans_cellule <- function(cal, cn, t, convention) {
 # (exposition_fenetres() ou exposition_cellules()), puis, dans le seam
 # « fenêtres », sur le nom de la recette pour former les fenêtres.
 calculer_exposition <- function(observations, p, segmentation, recette, conv, par_annee, entree_entre_inventaires,
-                                refuser_vide = TRUE) {
+                                refuser_vide = TRUE, paliers = NULL) {
   res <- switch(recette$seam,
-    fenetres = exposition_fenetres(observations, p, segmentation, recette, conv, par_annee, entree_entre_inventaires),
+    fenetres = exposition_fenetres(observations, p, segmentation, recette, conv, par_annee, entree_entre_inventaires,
+                                   paliers),
     cellules = exposition_cellules(observations, p, segmentation, recette, conv, par_annee),
     stop(sprintf("calculer_exposition() : seam « %s » inconnu (erreur de programmation).", recette$seam),
          call. = FALSE))
@@ -494,7 +505,8 @@ calculer_exposition <- function(observations, p, segmentation, recette, conv, pa
 # ajoutés en fin des listes communes) — ; fenetres_observations(), le
 # découpage en cellules, les segments, les sommes et l'objet
 # `fenetres_exposition` sont communs.
-exposition_fenetres <- function(observations, p, segmentation, recette, conv, par_annee, entree_entre_inventaires) {
+exposition_fenetres <- function(observations, p, segmentation, recette, conv, par_annee, entree_entre_inventaires,
+                                paliers = NULL) {
   cv <- conv$retenue
   cible <- p$transition$arrivee
   debut_p <- p$debut; borne <- p$borne
@@ -516,17 +528,24 @@ exposition_fenetres <- function(observations, p, segmentation, recette, conv, pa
   cn <- f$composantes; cal <- f$calendrier; sortie <- f$sortie
   a <- f$a; b <- f$b
   exposees <- which(a < b)
-  m <- decouper_cellules(cal, cn, exposees, a[exposees], b[exposees], cv)
-  if (par_annee) {
-    if (cv == "dernier_anniversaire") {
-      ya <- decouper_annees(cal, m$debut, m$fin)
-      m <- list(obs = m$obs[ya$rang], x = m$x[ya$rang], debut = ya$debut, fin = ya$fin,
-                longueur = m$longueur[ya$rang], annee = ya$annee)
-    } else {
-      m$annee <- cn$an[m$obs] + m$x
+  # Morceaux des intervalles [a, b) par cellule (âge [, année]) : obs (rang
+  # dans les composantes de naissance `cn`), x, longueur [, annee], jours.
+  # Commun aux observations et, sous une pondération, à leurs paliers.
+  decouper <- function(cn, obs, a, b) {
+    m <- decouper_cellules(cal, cn, obs, a, b, cv)
+    if (par_annee) {
+      if (cv == "dernier_anniversaire") {
+        ya <- decouper_annees(cal, m$debut, m$fin)
+        m <- list(obs = m$obs[ya$rang], x = m$x[ya$rang], debut = ya$debut, fin = ya$fin,
+                  longueur = m$longueur[ya$rang], annee = ya$annee)
+      } else {
+        m$annee <- cn$an[m$obs] + m$x
+      }
     }
+    m$jours <- m$fin - m$debut
+    m
   }
-  m$jours <- m$fin - m$debut
+  m <- decouper(cn, exposees, a[exposees], b[exposees])
 
   # Événements de la transition (D <= s < B) et sorties concurrentes (autre
   # cause, observation close dans la fenêtre), attribués à la cellule du jour s.
@@ -601,6 +620,20 @@ exposition_fenetres <- function(observations, p, segmentation, recette, conv, pa
   # comprises (terme, fin de garantie ; composante de tête close sans décès).
   table_exp$sorties_concurrentes <- tabulate(is_, nbins = n_cel)
 
+  jours_exposes <- sum(m$jours)
+  # Pondération par les montants (ADR 0027, points 6.4, 6.5 et 7) : seconde
+  # somme, sur les paliers, dans les cellules des observations. Les morceaux
+  # des observations, déjà sommés, sont libérés avant (point 11.5).
+  pond <- NULL
+  if (recette$ponderation_montants) {
+    rm(m, im, gm, gx, xs)
+    pond <- sommes_ponderees(paliers, debut_p, borne, n_obs,
+                             function(obs, a, b) decouper(extraire_composantes(cn, obs), seq_along(obs), a, b),
+                             function(obs, d) indice(g[obs], d$x, d$annee), ev, ie, n_cel,
+                             table_exp$exposition_jours)
+    table_exp[names(pond$colonnes)] <- pond$colonnes
+  }
+
   sans_exposition <- sum(table_exp$evenements > 0L & table_exp$exposition_jours == 0)
   avert <- avertissements_vides()
   if (conv$forcee)
@@ -624,19 +657,147 @@ exposition_fenetres <- function(observations, p, segmentation, recette, conv, pa
                         periode = p$periode, delai_declaration = p$delai_declaration,
                         fin_effective = structure(borne - 1, class = "Date"),
                         hypothese_censure = texte_moteur(HYPOTHESE_CENSURE)),
-                   fs$parametres),
+                   fs$parametres,
+                   if (!is.null(pond))
+                     list(definition_montant = p$definition_montant,
+                          hypotheses_recette = hypotheses_ponderation(p$definition_montant, recette$montants_par_tete,
+                                                                      recette$montants_par_ligne))),
     resultat = list(exposition = table_exp),
     diagnostics = c(list(observations = n_obs, observations_exposees = length(exposees),
-                         exposition_jours = sum(m$jours), evenements = length(ev),
+                         exposition_jours = jours_exposes, evenements = length(ev),
                          sorties_concurrentes = length(sc), cellules = n_cel,
                          cellules_evenement_sans_exposition = sans_exposition),
-                    fs$diagnostics),
+                    fs$diagnostics, pond$diagnostics),
     avertissements = avert,
     fenetres = structure(c(f[c("composantes", "calendrier", "a", "b", "evenement")], sg,
                            list(debut = debut_p, borne = borne, transition = p$transition$code, convention = cv,
                                 segmentation = segmentation)),
                          class = "fenetres_exposition")
   )
+}
+
+# --- pondération par les montants (E2.8 ; ADR 0027, points 6, 7 et 9) ------------
+
+# Sommes pondérées par cellule, sous le rôle montant.
+#   paliers : paliers de montant des observations (paliers_montant(), module
+#             donnees : observation, debut, fin (NA si ouvert), montant), triés
+#             par (observation, debut), au moins un par observation ;
+#   debut_p, borne : période [debut_p, borne), en jours ;
+#   n_obs   : nombre d'observations ;
+#   decouper(obs, a, b), indice(obs, d) : découpage d'intervalles en cellules
+#             (d$obs : rang de l'intervalle) et cellule de chaque morceau
+#             (exposition_fenetres()) ;
+#   ev, ie  : observations closes par un événement de la transition, et cellule
+#             de chacune ;
+#   n_cel   : nombre de cellules ;
+#   exposition_jours : jours d'exposition de chaque cellule (table d'exposition),
+#             pour le contrôle de plage.
+# Le montant d'un événement est celui du dernier palier de son observation, lu
+# avant tout bornage à la période (montant en vigueur juste avant l'événement ;
+# point 6.5) : un événement du premier jour de la période, ou d'une observation
+# de durée nulle, est compté. Rend list(colonnes, diagnostics) :
+#   colonnes    : exposition_jours_ponderee (somme des montants x jours),
+#                 exposition_centrale_ponderee (E^w, même unité que
+#                 exposition_centrale), evenements_ponderes (D^w),
+#                 somme_carres_montants (somme des carrés des montants des
+#                 événements : un événement par observation, donc par tête sous
+#                 l'unité tête), montant_maximal (w_M : plus grand montant d'un
+#                 palier exposé dans la cellule ou d'un de ses événements ; 0 si
+#                 elle n'a ni l'un ni l'autre) ;
+#   diagnostics : totaux des jours et des événements pondérés, nombre de
+#                 paliers, et de paliers exposés dans la période (non un nombre
+#                 de changements de montant).
+# Refus ponderation_hors_plage : controler_plage_ponderation().
+sommes_ponderees <- function(paliers, debut_p, borne, n_obs, decouper, indice, ev, ie, n_cel, exposition_jours) {
+  dernier <- which(!duplicated(paliers$observation, fromLast = TRUE))
+  if (!identical(paliers$observation[dernier], seq_len(n_obs)))
+    stop("sommes_ponderees() : paliers absents, ou qui ne sont pas ceux des observations (erreur de programmation).",
+         call. = FALSE)
+  w <- paliers$montant[dernier][ev]
+  a <- pmax(as.numeric(paliers$debut), debut_p)
+  b <- pmin(as.numeric(paliers$fin), borne, na.rm = TRUE)
+  exposes <- which(a < b)
+  obs <- paliers$observation[exposes]
+  d <- decouper(obs, a[exposes], b[exposes])
+  im <- indice(obs[d$obs], d)
+  montant <- paliers$montant[exposes][d$obs]
+  jours <- montant * d$jours
+  colonnes <- list(exposition_jours_ponderee = somme_par_cellule(im, jours, n_cel),
+                   exposition_centrale_ponderee = somme_par_cellule(im, montant * (d$jours / d$longueur), n_cel),
+                   evenements_ponderes = somme_par_cellule(ie, w, n_cel),
+                   somme_carres_montants = somme_par_cellule(ie, w^2, n_cel),
+                   montant_maximal = numeric(n_cel))
+  e <- extremes_par_groupe(c(im, ie), c(montant, w))
+  colonnes$montant_maximal[e$groupe] <- e$max
+  controler_plage_ponderation(colonnes, exposition_jours)
+  list(colonnes = colonnes,
+       diagnostics = list(exposition_jours_ponderee = sum(jours), evenements_ponderes = sum(w),
+                          paliers = nrow(paliers), paliers_exposes = length(exposes)))
+}
+
+# Refus ponderation_hors_plage (ADR 0027, point 7.2), sur les colonnes de
+# sommes_ponderees(), dans cet ordre : total d'une des quatre colonnes additives
+# au-delà de LIMITE_SOMMES_DOUBLE (NaN et infini compris) ; cellule à événement
+# dont la somme des carrés est inférieure à .Machine$double.xmin (colonne citée :
+# somme_carres_montants) ; cellule dont le carré de D^w + w_M n'est pas fini
+# (evenements_ponderes) ; cellule exposée (exposition_jours > 0) dont E^w est
+# inférieure à .Machine$double.xmin, ou dont le carré de (D^w + w_M) / E^w n'est
+# pas fini (exposition_centrale_ponderee) ; cellule à événement dont w_M^2 /
+# somme des carrés n'est pas fini (somme_carres_montants). Sans lui, un taux
+# pondéré ou ses bornes seraient NaN ou infinis sous un état défini, et
+# concentration_montant (module brut) infinie ; après lui, E^w = 0 équivaut à
+# exposition_jours = 0. exposition_jours : jours d'exposition de chaque
+# cellule. details : colonne, valeur (total, plus petite somme des carrés, plus
+# grand D^w + w_M, plus petite E^w des cellules en cause). Rend NULL, invisible.
+controler_plage_ponderation <- function(colonnes, exposition_jours) {
+  refuser_colonne <- function(colonne, valeur)
+    refuser("exposition", "ponderation_hors_plage",
+            formuler(paste("Total de « %s » hors de la plage de calcul du moteur ; vérifier la colonne du rôle « montant »",
+                           "et son unité ; la construction est refusée."), citer(colonne)),
+            list(colonne = colonne, valeur = valeur))
+  for (k in c("exposition_jours_ponderee", "exposition_centrale_ponderee", "evenements_ponderes",
+              "somme_carres_montants")) {
+    total <- sum(colonnes[[k]])
+    if (!isTRUE(total <= LIMITE_SOMMES_DOUBLE)) refuser_colonne(k, total)
+  }
+  carres <- colonnes$somme_carres_montants[colonnes$evenements_ponderes > 0]
+  if (any(carres < .Machine$double.xmin)) refuser_colonne("somme_carres_montants", min(carres))
+  portee <- colonnes$evenements_ponderes + colonnes$montant_maximal
+  if (!all(is.finite(portee^2))) refuser_colonne("evenements_ponderes", max(portee))
+  Ew <- colonnes$exposition_centrale_ponderee
+  hors <- exposition_jours > 0 & (Ew < .Machine$double.xmin | !is.finite((portee / Ew)^2))
+  if (any(hors)) refuser_colonne("exposition_centrale_ponderee", min(Ew[hors]))
+  hors <- colonnes$evenements_ponderes > 0 &
+    !is.finite(colonnes$montant_maximal^2 / colonnes$somme_carres_montants)
+  if (any(hors)) refuser_colonne("somme_carres_montants", min(colonnes$somme_carres_montants[hors]))
+  invisible(NULL)
+}
+
+# Hypothèses déclarées de la pondération (ADR 0027, point 9), champ conditionnel
+# hypotheses_recette, au format de hypotheses_agregats() : data.frame (code,
+# enonce, nature, statut). Textes d'actuary, marqués UTF-8.
+#   definition : champ definition_montant du plan canonique ;
+#   par_tete   : montants d'une même tête sommés (recette$montants_par_tete) ;
+#   par_ligne  : aucun identifiant de contrat, chaque ligne comptée comme un
+#                contrat (recette$montants_par_ligne).
+hypotheses_ponderation <- function(definition, par_tete, par_ligne) {
+  texte_moteur(data.frame(
+    code = c("definition_montant", "date_mesure_montant", "montant_tenu_constant", "montants_par_tete"),
+    enonce = c(
+      formuler("montant déclaré : « %s », %s de réassurance ; la table ne vaut que pour cette définition",
+               citer(definition[["nature"]]), citer(definition[["reassurance"]])),
+      formuler(paste("montant mesuré : %s ; donc connu au plus tard au début de l'exposition, condition sans laquelle le",
+                     "taux pondéré est biaisé"), citer(definition[["date_mesure"]])),
+      texte_moteur(paste("un montant par contrat, tenu constant dans le calcul sur toute la durée du contrat, même si le",
+                         "montant réel varie ensuite")),
+      texte_moteur(paste0(
+        if (par_tete) paste("montants des contrats en vigueur d'une même tête sommés ; au décès, contrats en",
+                            "vigueur juste avant")
+        else "montants pris contrat par contrat, non sommés par tête",
+        if (par_ligne) paste(" ; sans identifiant de contrat, chaque ligne est comptée comme un contrat distinct, et un",
+                             "contrat saisi sur plusieurs lignes en vigueur ensemble compte plusieurs fois son montant")))),
+    nature = c("hypothèse de données", "hypothèse de données", "convention", "convention"),
+    statut = STATUT_HYPOTHESE_DECLAREE, stringsAsFactors = FALSE))
 }
 
 # --- seam « cellules » (ADR 0016, point 4.3 ; #169, § 5) ------------------------

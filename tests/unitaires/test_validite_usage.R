@@ -148,7 +148,7 @@ verifier("A9 (valeur calculée à la main) bloc refusé par construire_table() a
 verifier("B1 (valeur calculée à la main) liste fermée USAGES_DECLARES et place du champ dans CHAMPS_PLAN (avant etapes) et CHAMPS_PLAN_REQUIS", tous(list(
   usages = identical(tablexp:::USAGES_DECLARES, c("best_estimate", "tarification", "provisions_comptes_sociaux")),
   champs = identical(tablexp:::CHAMPS_PLAN, c("transition", "periode", "delai_declaration", "inventaires",
-                                              "segmentation", "graine", "validite_usage", "etapes")),
+                                              "definition_montant", "segmentation", "graine", "validite_usage", "etapes")),
   requis = "validite_usage" %in% tablexp:::CHAMPS_PLAN_REQUIS)))
 verifier("B1b (valeur calculée à la main) prédicats usage_comprend_tarification() (#554) et usage_comprend_best_estimate() : TRUE si et seulement si le code est dans l'usage déclaré, FALSE pour l'usage vide, un autre code ou un code voisin, jamais NA (mutation : test sur le dernier code ou sur le seul premier)", tous(list(
   vide = identical(tablexp:::usage_comprend_tarification(character(0)), FALSE),

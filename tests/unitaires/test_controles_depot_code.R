@@ -1614,9 +1614,9 @@ tu_annotation_ <- function(r, ga) {
   a <- any(grepl("::error title=Table unique construite par l'outil::", r$sortie, fixed = TRUE, useBytes = TRUE))
   if (identical(ga, "true")) a else !a
 }
-verifier("table unique construite par l'outil : passe sur R/ du dépôt (six occurrences hors champ ou admises, toutes couvertes par table_unique_admises.csv)", {
+verifier("table unique construite par l'outil : passe sur R/ du dépôt (sept occurrences hors champ ou admises, toutes couvertes par table_unique_admises.csv)", {
   r_ <- controle("table_unique_construite.R")
-  if (r_$statut == 0L && any(grepl("6 occurrence(s) relevée(s), dont 6 couverte(s) par une exception ; 6 exception(s)",
+  if (r_$statut == 0L && any(grepl("7 occurrence(s) relevée(s), dont 7 couverte(s) par une exception ; 7 exception(s)",
                                    r_$sortie, fixed = TRUE, useBytes = TRUE))) TRUE
   else paste(r_$sortie, collapse = " | ")
 })

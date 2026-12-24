@@ -11,6 +11,11 @@
 #  - deduire_recette() : recette déduite des rôles (ADR 0007, point 5.3 ;
 #    ADR 0016, point 2) ; controler_matrice_recette() : étapes et estimateurs
 #    du plan admis sous la recette retenue (ADR 0016, point 5) ;
+#  - ADMISSION_PONDERATION et controler_admission_ponderation() : porteur de
+#    la transition, étapes et méthodes admis sous une pondération par les
+#    montants, liste fermée (E2.8 ; ADR 0027, point 3 ; #626) ;
+#    controler_definition_montant() : forme du champ definition_montant du
+#    plan (ADR 0027, point 5) ;
 #  - controler_roles() : refus au niveau des rôles (liste fermée) ;
 #  - regles_conditionnelles_recette() : règles de la matrice qui ne tiennent
 #    pas dans une ligne (agrégats : par_annee_sans_annee,
@@ -26,6 +31,10 @@
 #    et causes_composantes() : réunion des intervalles d'une même tête et
 #    cause de sortie de chaque réunion, communes aux recettes des lignes et
 #    des stocks (#190) ;
+#  - paliers_montant() : paliers de montant des observations, sous le rôle
+#    montant (E2.8 ; ADR 0027, point 6 ; #626) ; lignes_repetees() : lignes
+#    identiques à une autre sur toutes les colonnes de rôle (avertissement
+#    ponderation_lignes_identiques) ;
 #  - former_observations() : aiguillage des observations selon la recette,
 #    commun à l'étape `donnees` et aux expositions contrefactuelles du module
 #    validation (#216) ;
@@ -97,7 +106,7 @@ CATALOGUE_ROLES <- data.frame(
   type = c("identifiant", "identifiant", "categorie", "date", "entier",
            "entier_positif", "date", "date", "date", "categorie", "date", "categorie", "date",
            "numerique", "numerique", "numerique", "numerique", "numerique",
-           "reel_strictement_positif", "categorie_ou_entier", "categorie",
+           "numerique", "categorie_ou_entier", "categorie",
            "categorie", "date"),
   stringsAsFactors = FALSE
 )
@@ -123,7 +132,6 @@ TYPES_ADMIS <- `Encoding<-`(c(
   date = "Date (valeurs entières finies)",
   entier = "integer, double entier fini",
   entier_positif = "integer, double entier fini >= 0",
-  reel_strictement_positif = "double fini > 0",
   numerique = "integer, double"
 ), "UTF-8")
 
@@ -167,13 +175,19 @@ TRANSITIONS <- data.frame(
 )
 
 # Motifs de ligne et motifs de tête : liste fermée (A.1), dans l'ordre de
-# restitution. Les codes servent aussi de règles d'exclusion du plan.
+# restitution. Les codes servent aussi de règles d'exclusion du plan. Les
+# motifs du montant (MOTIFS_MONTANT ; ADR 0027, point 4), derniers motifs de
+# ligne, y figurent toujours, non évalués sans le rôle montant ; seuls motifs
+# de ligne à ne pas écarter la ligne de l'évaluation des motifs de tête
+# (evaluer_motifs()).
+MOTIFS_MONTANT <- c("montant_manquant", "montant_non_fini", "montant_non_positif")
 MOTIFS_LIGNES <- c("id_contrat_manquant", "id_tete_manquant", "naissance_manquante",
                    "entree_manquante", "sortie_manquante", "cause_manquante",
                    "cause_hors_modalites", "sexe_manquant", "sexe_hors_modalites",
                    "segment_manquant", "naissance_apres_entree",
                    "sortie_avant_entree", "en_cours_avant_fin",
-                   "annee_naissance_incoherente", "age_aberrant", "contrat_duplique")
+                   "annee_naissance_incoherente", "age_aberrant", "contrat_duplique",
+                   MOTIFS_MONTANT)
 MOTIFS_TETE <- c("tete_naissance_incoherente", "tete_sexe_incoherent",
                  "tete_segment_incoherent", "tete_observee_apres_deces")
 # Motifs de ligne de la recette `agregats` (une ligne est une cellule ;
@@ -238,6 +252,9 @@ LIBELLES_MOTIFS <- `Encoding<-`(c(
   annee_naissance_incoherente = "année de naissance différente de l'année de la date de naissance",
   age_aberrant = sprintf("âge d'au moins %d ans", AGE_ABERRANT),
   contrat_duplique = "identifiant de contrat présent sur plusieurs lignes",
+  montant_manquant = "montant manquant (rôle montant déclaré)",
+  montant_non_fini = "montant infini (rôle montant déclaré)",
+  montant_non_positif = "montant nul ou négatif (rôle montant déclaré)",
   tete_naissance_incoherente = "dates de naissance différentes au sein d'une même tête",
   tete_sexe_incoherent = "sexes différents au sein d'une même tête",
   tete_segment_incoherent = "segments différents au sein d'une même tête (segment employé par la segmentation, transition de la personne)",
@@ -314,13 +331,15 @@ NB_LIGNES_CITEES <- 10L
 # regles_conditionnelles_recette() ; année de naissance, sexe et segment
 # facultatifs ; convention native dernier_anniversaire, § 9 ; seam
 # « fenêtres », ADR 0016, point 4.2) ; ajouter une recette ajoute une ligne
-# ici et ses lignes dans MATRICE_RECETTES.
+# ici et ses lignes dans MATRICE_RECETTES. `montant` (E2.8 ; ADR 0027,
+# point 1) est un rôle facultatif des seules lignes : la pondération est une
+# mesure portée par cette forme d'entrée, non une recette.
 CATALOGUE_RECETTES <- data.frame(
   recette = c("lignes_dates_completes", "agregats", "stocks_successifs"),
   requis = I(list(c("date_naissance", "date_entree", "date_sortie", "cause_sortie"), c("age", "evenements"),
                   c("type_ligne", "date_inventaire", "date_naissance", "date_sortie", "cause_sortie"))),
   un_parmi = I(list(list(), list(c("exposition_centrale", "exposition_initiale")), list(c("id_tete", "id_contrat")))),
-  facultatifs = I(list(c("id_contrat", "id_tete", "sexe", "annee_naissance", "segment"),
+  facultatifs = I(list(c("id_contrat", "id_tete", "sexe", "annee_naissance", "segment", "montant"),
                        c("annee", "sexe", "segment"), c("annee_naissance", "sexe", "segment"))),
   discriminants = I(list("date_entree",
                          c("age", "annee", "exposition_centrale", "exposition_initiale", "evenements"),
@@ -389,6 +408,73 @@ MATRICE_RECETTES <- data.frame(
   stringsAsFactors = FALSE
 )
 
+# Admission sous une pondération par les montants (E2.8 ; ADR 0027, point 3),
+# format long et complet, seul lieu de cette admission :
+#   dimension : "porteur" (une ligne par valeur de TRANSITIONS$etat_de),
+#               "etape" (une ligne par étape de ETAPES) ou "valeur" (pour
+#               chaque étape admise et chacun de ses paramètres de
+#               PARAMETRES_ETAPES dont le type n'est pas double : une ligne par
+#               valeur du catalogue du paramètre, ou une seule ligne de
+#               `valeur` NA, « toute valeur admise ») ;
+#   etape, parametre, valeur : objet visé (NA si sans objet) ;
+#   admis     : "oui" ou "non" ;
+#   motif     : motif du refus (NA si admis ; texte : RAISONS_REFUS_PONDERATION).
+# ponderation_etape_non_admise : étape dont la forme pondérée n'est pas mise en
+# œuvre dans cette version du moteur ; les autres motifs disent une raison de
+# fond. Une étape, une méthode ou un paramètre non double ajoutés au moteur
+# n'y sont pas admis par défaut : complétude contrôlée par
+# tests/unitaires/test_ponderation_montants.R (ETAPES, PARAMETRES_ETAPES et les
+# catalogues de méthodes ne sont pas lisibles depuis ce module, ADR 0007,
+# point 2.2), et controler_admission_ponderation() s'arrête sur une ligne
+# absente.
+ADMISSION_PONDERATION <- data.frame(
+  dimension = c("porteur", "porteur", rep("etape", 13L), rep("valeur", 7L)),
+  etape = c(NA, NA, "donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique",
+            "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison",
+            "donnees", "exposition", "exposition", "exposition", "brut", "brut", "brut"),
+  parametre = c(rep(NA_character_, 15L), "exclusions", "convention", "par_annee", "entree_entre_inventaires",
+                "estimateurs", "estimateurs", "estimateurs"),
+  valeur = c("tete", "contrat", rep(NA_character_, 17L), "poisson", "binomial", "kaplan_meier"),
+  admis = c("oui", "non", "oui", "oui", "oui", rep("non", 10L), rep("oui", 5L), "non", "non"),
+  motif = c(NA, "ponderation_transition_contrat", NA, NA, NA, "lissage_pondere",
+            rep("ponderation_etape_non_admise", 2L), "table_unique_ponderee", "ponderation_etape_non_admise",
+            "homogeneite_ponderee", rep("ponderation_etape_non_admise", 2L), "importance_exclusions_ponderee",
+            "ponderation_etape_non_admise", rep(NA, 5L), "binomial_pondere", "kaplan_meier_pondere"),
+  stringsAsFactors = FALSE
+)
+
+# Raison de chaque motif de ADMISSION_PONDERATION (textes d'actuary, visés),
+# écrite à la suite de « Rôle « montant » : », sauf celle du porteur, message
+# complet ; %s : étape ou valeur refusée. Marquée UTF-8 à la source.
+RAISONS_REFUS_PONDERATION <- `Encoding<-`(c(
+  ponderation_transition_contrat = paste(
+    "Rôle « montant » non pris en charge sous une transition du contrat (en cours -> racheté) : la variance",
+    "d'un taux de rachat pondéré n'est pas spécifiée quand les contrats d'une même tête sont dépendants, et le",
+    "montant y varie en général au cours du contrat."),
+  ponderation_etape_non_admise = paste(
+    "l'étape « %s » n'est pas prise en charge sous ce rôle dans cette version du moteur : sa forme pondérée par",
+    "les montants n'est pas mise en œuvre ; retirer l'étape du plan, ou construire sans le rôle « montant »."),
+  binomial_pondere = paste(
+    "l'estimateur « binomial » est refusé : l'intervalle d'un taux binomial pondéré par les montants n'est pas",
+    "spécifié ; retenir « poisson »."),
+  kaplan_meier_pondere = paste(
+    "l'estimateur « kaplan_meier » est refusé : sa variance est établie sur des décomptes et ne vaut pas pour une",
+    "survie pondérée par les montants ; retenir « poisson »."),
+  lissage_pondere = paste(
+    "l'étape « lissage » est refusée : sous wh_poisson, la vraisemblance et le choix du paramètre de lissage",
+    "portent sur des décomptes et dépendraient de l'unité monétaire ; wh_quadratique exige l'estimateur binomial,",
+    "refusé sous ce rôle."),
+  table_unique_ponderee = paste(
+    "l'étape « table_unique » est refusée : la forme pondérée par les montants de la table unique et de sa",
+    "structure par sexe, fondée sur des décomptes, n'est pas spécifiée."),
+  homogeneite_ponderee = paste(
+    "l'étape « homogeneite » est refusée : la loi de ses statistiques est établie sur des décomptes ; faire le",
+    "test par une construction sans le rôle « montant »."),
+  importance_exclusions_ponderee = paste(
+    "l'étape « importance_exclusions » est refusée : la mesure en montants du poids des exclusions n'est pas",
+    "spécifiée. Une construction sans le rôle « montant » admet l'étape, mais en décomptes et pour les autres",
+    "exclusions seulement : les motifs du montant n'y sont pas évalués, et leurs règles n'y écartent aucune ligne.")), "UTF-8")
+
 # Rôles employés par la recette de rang k du catalogue `catalogue` : requis,
 # un parmi, facultatifs, dans cet ordre, sans doublon.
 roles_recette <- function(catalogue, k)
@@ -446,15 +532,16 @@ CONDITIONS_EVALUATION_MOTIFS <- data.frame(
   motif = c("id_contrat_manquant", "contrat_duplique", "id_tete_manquant", "sexe_manquant", "sexe_hors_modalites",
             "segment_manquant", "annee_naissance_incoherente", "annee_manquante", "annee_non_entiere",
             "annee_hors_periode", "tete_naissance_incoherente", "tete_observee_apres_deces", "tete_sexe_incoherent",
-            "tete_segment_incoherent", "unite_sexe_incoherent", "unite_segment_incoherent", "unite_tete_incoherente"),
+            "tete_segment_incoherent", "unite_sexe_incoherent", "unite_segment_incoherent", "unite_tete_incoherente",
+            MOTIFS_MONTANT),
   roles = I(list("id_contrat", "id_contrat", "id_tete", "sexe", "sexe", "segment", "annee_naissance", "annee",
                  "annee", "annee", "id_tete", "id_tete", c("id_tete", "sexe"), c("id_tete", "segment"), "sexe",
-                 "segment", c("id_tete", "id_contrat"))),
-  segmentation = c(rep(NA_character_, 13L), "segment", NA_character_, "segment", NA_character_),
-  etat_de = c(rep(NA_character_, 13L), "tete", rep(NA_character_, 3L)),
-  sexe_table_unique = c(FALSE, FALSE, FALSE, TRUE, rep(FALSE, 13L)),
-  recette = c(rep(NA_character_, 10L), rep("stocks_successifs", 4L), rep(NA_character_, 3L)),
-  roles_recette = I(c(rep(list(character(0)), 10L), rep(list("id_contrat"), 4L), rep(list(character(0)), 3L))),
+                 "segment", c("id_tete", "id_contrat"), "montant", "montant", "montant")),
+  segmentation = c(rep(NA_character_, 13L), "segment", NA_character_, "segment", rep(NA_character_, 4L)),
+  etat_de = c(rep(NA_character_, 13L), "tete", rep(NA_character_, 6L)),
+  sexe_table_unique = c(FALSE, FALSE, FALSE, TRUE, rep(FALSE, 16L)),
+  recette = c(rep(NA_character_, 10L), rep("stocks_successifs", 4L), rep(NA_character_, 6L)),
+  roles_recette = I(c(rep(list(character(0)), 10L), rep(list("id_contrat"), 4L), rep(list(character(0)), 6L))),
   stringsAsFactors = FALSE
 )
 
@@ -579,8 +666,6 @@ type_conforme <- function(x, type) {
       entiers_finis(unclass(x)),
     entier = entier || double_entier,
     entier_positif = (entier || double_entier) && all(x[!is.na(x)] >= 0),
-    reel_strictement_positif = nu && is.double(x) && all(is.finite(x[!is.na(x)])) &&
-      all(x[!is.na(x)] > 0),
     numerique = nu && (is.integer(x) || is.double(x)),
     stop(sprintf("type_conforme() : type de catalogue inconnu « %s »", type), call. = FALSE))
 }
@@ -672,8 +757,14 @@ controler_recettes_concurrentes <- function(roles, catalogue) {
 # la valeur validée que construire_table() transmet aux étapes (#82) :
 # list(recette, convention_native, roles_requis, roles_employes, seam, motifs
 # (ligne puis unité et tête), matrice (lignes de `matrice` de la recette,
-# sans la colonne recette)) ; les étapes lisent ses propriétés, non son nom (ADR 0016,
-# point 4.4).
+# sans la colonne recette), ponderation_montants (TRUE si et seulement si un
+# rôle déclaré est de la famille `ponderation` de CATALOGUE_ROLES ; seule règle
+# par laquelle un autre module sait qu'une construction est pondérée ; ADR
+# 0027, point 2), montants_par_tete (pondération avec le rôle id_tete déclaré :
+# montants d'une même tête sommés, sinon pris contrat par contrat ; ADR 0027,
+# point 6.6), montants_par_ligne (pondération sans le rôle id_contrat : chaque
+# ligne comptée comme un contrat ; ADR 0027, point 6.6)) ; les étapes lisent
+# ses propriétés, non son nom (ADR 0016, point 4.4).
 deduire_recette <- function(roles, catalogue = CATALOGUE_RECETTES, matrice = MATRICE_RECETTES) {
   controler_recettes_concurrentes(roles, catalogue)
   r <- names(roles)
@@ -691,13 +782,15 @@ deduire_recette <- function(roles, catalogue = CATALOGUE_RECETTES, matrice = MAT
     stop(sprintf("deduire_recette() : recettes %s complètes sans discriminant concurrent (catalogue mal formé).",
                  paste(catalogue$recette[complete], collapse = ", ")), call. = FALSE)
   k <- complete
+  ponderation <- any(r %in% CATALOGUE_ROLES$role[CATALOGUE_ROLES$famille == "ponderation"])
   m <- matrice[matrice$recette == catalogue$recette[k],
                c("etape", "estimateur", "admis", "role_requis", "motif"), drop = FALSE]
   rownames(m) <- NULL
   list(recette = catalogue$recette[k], convention_native = catalogue$convention_native[k],
        roles_requis = catalogue$requis[[k]], roles_employes = roles_recette(catalogue, k),
        seam = catalogue$seam[k], motifs = c(catalogue$motifs_ligne[[k]], catalogue$motifs_unite[[k]]),
-       matrice = m)
+       matrice = m, ponderation_montants = ponderation, montants_par_tete = ponderation && "id_tete" %in% r,
+       montants_par_ligne = ponderation && !("id_contrat" %in% r))
 }
 
 # Assistants de décompte de lignes, partagés par controler_lignes_donnees()
@@ -1175,6 +1268,58 @@ controler_matrice_recette <- function(recette, roles, plan, conv, p) {
   invisible(NULL)
 }
 
+# Admission du plan sous une pondération par les montants (ADR 0027, point
+# 3.3), seul endroit où s'applique ADMISSION_PONDERATION ; appelée par
+# controler_plan_roles() après controler_matrice_recette(), si
+# recette$ponderation_montants (couche partagée par construire_table() et
+# rejouer_fiche()) : donc avant toute étape. Ordre : le porteur de l'état de
+# départ de la transition ; puis chaque étape, dans l'ordre du plan : sa ligne,
+# puis, pour chaque paramètre présent dont le type n'est pas double, dans
+# l'ordre du plan canonique (celui du catalogue), chacune de ses valeurs,
+# comparée en texte. Premier « non » : refus sous le motif de la ligne (module
+# donnees), details (dimension, etape, parametre, valeur). Un objet sans
+# exactement une ligne est une erreur de programmation (constante
+# incomplète), jamais une admission. `recette` : recette validée ; `plan` :
+# plan canonique ; `p` : valeurs validées, dont p$transition ; `admission` :
+# argument, pour être testée par injection. Rend NULL, invisible.
+controler_admission_ponderation <- function(recette, plan, p, admission = ADMISSION_PONDERATION) {
+  if (!isTRUE(recette$ponderation_montants))
+    stop("controler_admission_ponderation() : recette sans pondération (erreur de programmation).", call. = FALSE)
+  controler <- function(dimension, etape, parametre, valeur, k) {
+    if (length(k) != 1L || !admission$admis[k] %in% c("oui", "non"))
+      stop(sprintf("controler_admission_ponderation() : %d ligne(s) d'admission pour (%s, %s, %s, %s) (erreur de programmation).",
+                   length(k), dimension, etape, parametre, citer(valeur)), call. = FALSE)
+    if (identical(admission$admis[k], "oui")) return(invisible(NULL))
+    motif <- admission$motif[k]
+    if (!motif %in% names(RAISONS_REFUS_PONDERATION))
+      stop(sprintf("controler_admission_ponderation() : motif « %s » sans texte (erreur de programmation).", motif),
+           call. = FALSE)
+    texte <- texte_moteur(RAISONS_REFUS_PONDERATION[[motif]])
+    raison <- if (grepl("%s", texte, fixed = TRUE))
+      formuler(texte, citer(if (identical(dimension, "valeur")) valeur else etape))
+    else formuler("%s", texte)
+    refuser("donnees", motif,
+            if (identical(dimension, "porteur")) formuler("%s", raison) else formuler("Rôle « montant » : %s", raison),
+            list(dimension = dimension, etape = etape, parametre = parametre, valeur = valeur))
+  }
+  porteur <- p$transition$etat_de
+  controler("porteur", NA_character_, NA_character_, porteur,
+            which(admission$dimension == "porteur" & admission$valeur == porteur))
+  etapes <- plan[["etapes"]]
+  for (e in names(etapes)) {
+    controler("etape", e, NA_character_, NA_character_, which(admission$dimension == "etape" & admission$etape == e))
+    for (q in names(etapes[[e]])) {
+      v <- etapes[[e]][[q]]
+      if (is.double(v)) next
+      k <- which(admission$dimension == "valeur" & admission$etape == e & admission$parametre == q)
+      toute <- anyNA(admission$valeur[k])
+      if (!length(k) || toute) controler("valeur", e, q, NA_character_, k)
+      else for (x in as.character(v)) controler("valeur", e, q, x, k[admission$valeur[k] == x])
+    }
+  }
+  invisible(NULL)
+}
+
 # Règles de la matrice qui ne tiennent pas dans une ligne (recette, étape,
 # estimateur) (ADR 0016, point 5.2), par recette (aiguillage sur le nom,
 # admis dans ce module, point 4.4). Sous `agregats` (#169, § 3 et § 4), dans
@@ -1281,11 +1426,13 @@ fin_effective <- function(periode, delai_declaration)
 # controler_plan_roles() (orchestration, sur le plan canonique, avec la grille),
 # qui la transmet aux fonctions d'étape après valider_plan() (#82, #186) ; les
 # contrôles de valider_plan() ne la forment pas.
-valeurs_parametres_donnees <- function(transition, periode, delai_declaration, inventaires = NULL) {
+valeurs_parametres_donnees <- function(transition, periode, delai_declaration, inventaires = NULL,
+                                       definition_montant = NULL) {
   v <- list(transition = ligne_transition(transition), debut = as.numeric(periode[["debut"]]),
             fin = as.numeric(periode[["fin"]]), borne = fin_effective(periode, delai_declaration) + 1,
             periode = periode, delai_declaration = delai_declaration)
   if (!is.null(inventaires)) v$inventaires <- inventaires
+  if (!is.null(definition_montant)) v$definition_montant <- definition_montant
   v
 }
 
@@ -1470,6 +1617,64 @@ controler_validite_usage <- function(validite_usage) {
   invisible(NULL)
 }
 
+# --- définition du montant (E2.8 ; ADR 0027, point 5) ---------------------------
+
+# Éléments du champ definition_montant du plan, dans l'ordre canonique, et
+# modalités fermées des deux derniers (`nature` : texte libre non vide). Une
+# date de mesure admise est connue au plus tard au début de l'exposition.
+ELEMENTS_DEFINITION_MONTANT <- c("nature", "date_mesure", "reassurance")
+MODALITES_DATE_MESURE <- c("constant", "entree_contrat", "debut_observation")
+MODALITES_REASSURANCE <- c("brut", "net")
+
+# Contrôle de la forme du champ definition_montant (ADR 0027, point 5.3),
+# appelé par valider_plan() si le champ est présent ; sa présence selon le
+# rôle est contrôlée par controler_definition_montant_recette() (module
+# construire_table). Le moteur ne peut pas vérifier la déclaration. Dans cet
+# ordre, premier défaut :
+#   - definition_montant_invalide : liste nue aux noms exactement
+#     ELEMENTS_DEFINITION_MONTANT (ordre libre : canoniser_plan() le fixe),
+#     trois chaînes uniques ; nature faite d'espaces ; reassurance hors de
+#     MODALITES_REASSURANCE ; puis, sous un texte propre, nature que
+#     l'écrivain de la fiche n'admet pas (etat_chaines(), outils ; même règle
+#     que table_reference(), #417) : la chaîne n'est pas citée,
+#     details$motif_ecriture porte le motif de l'écrivain ;
+#   - montant_mesure_apres_debut : date_mesure = « sortie_ou_extraction » ;
+#   - date_mesure_inconnue : toute autre valeur hors de MODALITES_DATE_MESURE.
+# Rend NULL, invisible.
+controler_definition_montant <- function(definition_montant) {
+  if (!liste_aux_noms(definition_montant, ELEMENTS_DEFINITION_MONTANT) ||
+      !all(vapply(definition_montant, chaine_unique, NA)) ||
+      grepl("^[ \t\r\n]*$", definition_montant[["nature"]], useBytes = TRUE) ||
+      !(definition_montant[["reassurance"]] %in% MODALITES_REASSURANCE))
+    refuser("donnees", "definition_montant_invalide",
+            formuler(paste("La définition du montant (definition_montant) doit être une liste nommée de trois chaînes",
+                           "uniques, sans autre attribut : nature (texte non vide), date_mesure (constant,",
+                           "entree_contrat ou debut_observation) et reassurance (brut ou net).")),
+            list(definition_montant = definition_montant))
+  ecart_nature <- etat_chaines(definition_montant[["nature"]])$motif
+  if (!is.na(ecart_nature))
+    refuser("donnees", "definition_montant_invalide",
+            formuler(paste("La définition du montant (definition_montant) porte une nature qui ne se convertit pas en UTF-8",
+                           "valide sans deviner son encodage : elle n'est pas retenue. Vérifier l'encodage déclaré de la",
+                           "chaîne (fonction Encoding() de R), ou celui du fichier dont elle vient.")),
+            list(motif_ecriture = ecart_nature))
+  date_mesure <- definition_montant[["date_mesure"]]
+  if (identical(date_mesure, "sortie_ou_extraction"))
+    refuser("donnees", "montant_mesure_apres_debut",
+            formuler(paste("Montant mesuré à la sortie ou à l'extraction : le montant dépend alors de la durée observée",
+                           "et le taux pondéré est biaisé (de l'ordre de −20 %% pour des montants revalorisés de 5 %%",
+                           "par an sur dix ans, +29 %% s'ils baissent de 5 %% par an, à intensité 0,02). Déclarer le",
+                           "montant à l'entrée du contrat ou au début de l'observation ; si le montant ne varie pas,",
+                           "déclarer « constant ».")),
+            list(date_mesure = date_mesure))
+  if (!(date_mesure %in% MODALITES_DATE_MESURE))
+    refuser("donnees", "date_mesure_inconnue",
+            formuler("Date de mesure du montant inconnue : « %s » (valeurs admises : %s).", citer(date_mesure),
+                     paste(MODALITES_DATE_MESURE, collapse = ", ")),
+            list(date_mesure = date_mesure))
+  invisible(NULL)
+}
+
 # --- motifs de ligne et de tête (A.1) -----------------------------------------
 
 # Groupes (entiers) qui portent au moins deux valeurs valides distinctes de
@@ -1508,12 +1713,16 @@ deces_par_tete <- function(g, sor, cause) {
 
 # Évalue tous les motifs sur toutes les lignes (aucun court-circuit ; un
 # motif de comparaison n'est pas levé si l'une de ses valeurs est NA). Les
-# motifs de tête sont évalués sur les lignes exemptes de motif de ligne et
-# s'appliquent aux lignes propres de la tête ; une valeur manquante (sexe
-# hors modalités compris) n'y rend pas une tête incohérente (#69). Rend
-# list(motifs) : liste nommée code -> numéros de ligne (1-based, croissants),
-# dans l'ordre MOTIFS_LIGNES puis MOTIFS_TETE (integer(0) pour un motif sans
-# objet).
+# motifs de tête sont évalués sur les lignes exemptes de motif de ligne, hors
+# MOTIFS_MONTANT, et s'appliquent à ces lignes propres de la tête : une ligne
+# dont le seul défaut est son montant a des dates et une cause valides, et
+# l'écarter masquerait un décès (ADR 0027, point 4.4) ; une valeur manquante
+# (sexe hors modalités compris) n'y rend pas une tête incohérente (#69).
+# Motifs du montant (ADR 0027, point 4.1), non exclusifs : NA et NaN,
+# manquant ; +Inf et -Inf, non fini ; valeur au plus nulle, -Inf compris, non
+# positif. Rend list(motifs) : liste nommée code -> numéros de ligne (1-based,
+# croissants), dans l'ordre MOTIFS_LIGNES puis MOTIFS_TETE (integer(0) pour un
+# motif sans objet).
 #   etat_de     : obligatoire, sans défaut (#380, option (c1)) : porteur de
 #                 l'état de départ de la transition (TRANSITIONS$etat_de,
 #                 p$transition$etat_de chez les deux appelants,
@@ -1527,7 +1736,8 @@ deces_par_tete <- function(g, sor, cause) {
 #                 identical(etat_de, "tete") le sauterait en silence) ou
 #                 argument omis : erreur de programmation.
 #   lignes_tete : facultatif (#69) ; NULL (défaut) : motifs de tête évalués
-#                 sur les lignes exemptes de motif de ligne ; sinon, numéros
+#                 sur les lignes exemptes de motif de ligne, hors
+#                 MOTIFS_MONTANT ; sinon, numéros
 #                 (integer sans attribut, sans NA ni doublon, dans
 #                 1..nrow(donnees)) des lignes sur lesquelles ils sont
 #                 évalués et auxquelles ils s'appliquent, quels que soient
@@ -1592,6 +1802,10 @@ evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat
     m$annee_naissance_incoherente <- vrai(an_nai != composantes_date(nai)$an)
   t_age <- ifelse(is.na(sor), fin, pmin(sor, fin))
   m$age_aberrant <- vrai(age_revolu(nai, t_age) >= AGE_ABERRANT)
+  montant <- col("montant")
+  if (evalue("montant_manquant")) m$montant_manquant <- is.na(montant)
+  if (evalue("montant_non_fini")) m$montant_non_fini <- is.infinite(montant)
+  if (evalue("montant_non_positif")) m$montant_non_positif <- vrai(montant <= 0)
 
   t <- stats::setNames(rep(list(logical(n)), length(MOTIFS_TETE)), MOTIFS_TETE)
   # Tout motif de tête requiert id_tete (CONDITIONS_EVALUATION_MOTIFS) : le
@@ -1601,7 +1815,8 @@ evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat
         any(m$id_tete_manquant[lignes_tete] | m$cause_manquante[lignes_tete] | m$sortie_manquante[lignes_tete]))
       stop(paste("evaluer_motifs() : lignes_tete désigne une ligne sans identifiant de tête, sans cause de sortie",
                  "ou sans date de sortie hors « en_cours » (erreur de programmation)."), call. = FALSE)
-    propres <- if (is.null(lignes_tete)) which(!Reduce(`|`, m)) else lignes_tete
+    propres <- if (is.null(lignes_tete)) which(!Reduce(`|`, m[setdiff(MOTIFS_LIGNES, MOTIFS_MONTANT)]))
+               else lignes_tete
     g <- match(id_t[propres], unique(id_t[propres]))
     marquer <- function(groupes) {
       x <- logical(n)
@@ -1819,7 +2034,11 @@ observations_agregats <- function(lignes, numeros, roles, segmentation, motifs, 
                   exposition_initiale_inferieure_centrale = if (deux) sum(ec - ei > tau) else NA_integer_,
                   complement_superieur_aux_evenements = if (deux) sum(ei - ec - observations$evenements > tau)
                                                         else NA_integer_,
-                  poids_exclusions = poids)
+                  poids_exclusions = poids,
+                  # NA : nombre de têtes à plusieurs contrats non déterminable
+                  # avec les identifiants déclarés (aucun sous les agrégats ;
+                  # cité par les statuts de brut, #622).
+                  tetes_multi_contrats = NA_integer_)
   list(unite = "non_determinee", observations = observations, observation_des_lignes = i, releves = releves)
 }
 
@@ -2132,8 +2351,11 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
 # entrants, entres_sortis, sorties_<cause> des unités de fin S). Si une
 # réunion par tête reste à faire, ces décomptes sont en contrats, et
 # s'ajoutent tetes et tetes_multi_contrats (têtes d'au moins deux contrats
-# conservés), et la colonne tetes_presentes en fin d'inventaires. Sous les
-# deux identifiants, quelle que soit la transition, s'ajoute en fin de liste
+# conservés), et la colonne tetes_presentes en fin d'inventaires. Sinon,
+# tetes_multi_contrats seul s'ajoute (sa valeur sous les deux identifiants,
+# NA_integer_ sous un seul), les textes de statut qui le citent valant sous
+# toute configuration (#622). Sous les deux identifiants, quelle que soit la
+# transition, s'ajoute en fin de liste
 # observations_apres_deces_hors_periode (têtes dont le premier décès s_d >=
 # p$borne précède un autre événement ; lecture B d'E2.4, M48 (a)).
 observations_stocks <- function(lignes, numeros, roles, segmentation, p, donnees) {
@@ -2251,6 +2473,11 @@ observations_stocks <- function(lignes, numeros, roles, segmentation, p, donnees
                   entres_sortis_par_cause = vapply(causes, function(x) sum(es & fu$cause == x), integer(1L)),
                   inventaires = data.frame(date_inventaire = as_date(grille), presents = presents),
                   intervalles = intervalles)
+  # Sans réunion par tête, le relevé cité par les statuts (#622) ; NA : nombre
+  # de têtes à plusieurs contrats non déterminable avec les identifiants
+  # déclarés. Pas de relevé `tetes` ici : il marque la réunion par tête
+  # (avertir_releves_stocks()).
+  if (!a_reunir) releves$tetes_multi_contrats <- if (deux) sum(tabulate(h) > 1L) else NA_integer_
   if (deux) {
     # Un événement par contrat ici ; un contrat sans événement ne compte pas
     # (une présence est datée au plus tard de t_M < p$borne <= s_d).
@@ -2802,7 +3029,8 @@ controler_lignes_extraites <- function(donnees, extraites, numeros, roles, etape
 #                 exclues, observations_agregats()) ; absents : erreur de
 #                 programmation.
 # Rend la valeur de la fonction de la recette : list(unite, observations,
-# observation_des_lignes, releves).
+# observation_des_lignes, releves), et paliers sous les lignes
+# (construire_observations()).
 former_observations <- function(recette, lignes, numeros, roles, segmentation, p, donnees, motifs = NULL,
                                 exclusions = NULL) {
   switch(recette$recette,
@@ -2864,7 +3092,9 @@ former_observations <- function(recette, lignes, numeros, roles, segmentation, p
 # lignes que celles de la fiche ;
 # resultat$observation_des_lignes donne, pour chaque ligne conservée, le
 # numéro de son observation (composante fusionnée ou contrat ; la cellule
-# elle-même sous `agregats`).
+# elle-même sous `agregats`) ; resultat$paliers, sous le rôle montant
+# seulement (élément absent sinon), les paliers de montant de chaque
+# observation (paliers_montant() ; ADR 0027, point 6.1).
 #   sexe_table_unique : TRUE si et seulement si l'étape table_unique est au
 #   plan sous la population regroupée (valeur du prédicat
 #   voie_population_regroupee() du module fermeture, passée par
@@ -2947,6 +3177,18 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
   # Unité d'observation (E2.4, M46) et observations.
   ob <- former_observations(recette, conservees, numeros, roles, segmentation, p, donnees, motifs = motifs,
                             exclusions = exclusions)
+  # Palier de montant non fini (E2.8 ; avis d'actuary, #626) : chaque montant
+  # conservé est fini, la somme de montants simultanés peut ne pas l'être.
+  # paliers_montant() reste un calcul sans refus ; les totaux sont contrôlés par
+  # l'étape exposition (controler_plage_ponderation(), même motif).
+  if (recette$ponderation_montants && any(!is.finite(ob$paliers$montant))) {
+    hors <- unique(ob$paliers$observation[!is.finite(ob$paliers$montant)])
+    refuser("donnees", "ponderation_hors_plage",
+            formuler(paste("Somme des montants de contrats simultanés hors de la plage de calcul du moteur, pour %d",
+                           "observation(s) ; vérifier la colonne du rôle « montant » et son unité ; la construction est",
+                           "refusée."), length(hors)),
+            list(grandeur = "montant", lignes = numeros[ob$observation_des_lignes %in% hors]))
+  }
   unite <- ob$unite; observations <- ob$observations; releves <- ob$releves
   if (!is.null(ev$lignes_propagation))
     releves <- c(releves, list(unites_exclues_par_propagation = as.integer(ev$unites_propagation),
@@ -2962,6 +3204,32 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
                            "une tête titulaire de plusieurs contrats est comptée plusieurs fois,",
                            "ce qui surestime l'exposition et peut compter plusieurs fois un même décès."),
                      nrow(observations))
+  # Pondération sans identifiant de tête (ADR 0027, point 6.6).
+  if (recette$ponderation_montants && unite == "contrat")
+    avert <- avertir(avert, "donnees", "ponderation_unite_contrat",
+                     paste("Rôle « montant » sans identifiant de tête : les carrés des montants sont sommés par contrat. Si",
+                           "une tête a plusieurs contrats, la variance des événements pondérés est sous-estimée et les",
+                           "intervalles sont trop étroits ; le plus grand montant d'une cellule est celui d'un contrat, non",
+                           "d'une tête."),
+                     nrow(observations))
+  # Lignes identiques d'une même tête, sans identifiant de contrat (ADR 0027,
+  # point 6.6 ; avis d'actuary) : signalées, jamais corrigées ni écartées. Leurs
+  # montants s'ajoutent ; leurs intervalles, fusionnés, ne changent aucun
+  # décompte.
+  if (recette$montants_par_tete && recette$montants_par_ligne) {
+    repetees <- lignes_repetees(conservees, roles)
+    if (any(repetees)) {
+      deces <- as.character(lire_champ(conservees, roles[["cause_sortie"]])) %in% "deces"
+      avert <- avertir(avert, "donnees", "ponderation_lignes_identiques",
+                       sprintf(paste("Rôle « montant » sans identifiant de contrat : %d ligne(s) répètent une autre ligne de la même",
+                                     "tête, identique sur toutes les colonnes de rôle, dont %d terminée(s) par un décès. Chaque ligne",
+                                     "est comptée comme un contrat et son montant s'ajoute. S'il s'agit d'un même contrat saisi",
+                                     "plusieurs fois, les grandeurs et les taux pondérés sont faux ; les événements, l'exposition et",
+                                     "les taux non pondérés n'en dépendent pas. Vérifier ces lignes, ou déclarer le rôle « id_contrat »."),
+                               sum(repetees), sum(deces[repetees])),
+                       sum(repetees))
+    }
+  }
   # Unité non déterminée (agrégats, Q4) : texte selon le porteur de la
   # transition (avis d'actuary du 08/11/2026 sur #169, point 3).
   if (unite == "non_determinee")
@@ -3004,11 +3272,25 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
     avert <- avertir(avert, "donnees", "exclusion",
                      sprintf("Exclusion déclarée « %s » : %d ligne(s) écartée(s).", x, length(motifs[[x]])),
                      length(motifs[[x]]))
+  # Exclusion sur le montant (ADR 0027, point 4.5) : lignes distinctes exclues
+  # sous un motif de MOTIFS_MONTANT, et parmi elles celles de cause `deces`,
+  # face aux mêmes nombres sur toutes les lignes reçues.
+  sur_montant <- unique(unlist(motifs[intersect(exclusions, MOTIFS_MONTANT)], use.names = FALSE))
+  if (length(sur_montant)) {
+    deces <- as.character(lire_champ(donnees, roles[["cause_sortie"]])) %in% "deces"
+    avert <- avertir(avert, "donnees", "exclusion_montant",
+                     sprintf(paste("Exclusion sur le montant : %d ligne(s) sur %d, dont %d terminée(s) par un décès sur %d. Si les",
+                                   "montants invalides sont plus fréquents parmi les contrats dont l'assuré est décédé, les taux",
+                                   "pondérés et non pondérés sont sous-estimés ; l'étape importance_exclusions, refusée sous le",
+                                   "rôle montant, ne le mesure pas."),
+                             length(sur_montant), n, sum(deces[sur_montant]), sum(deces)),
+                     length(sur_montant))
+  }
   # Propagation d'une exclusion de ligne (amendement A1, § 7.5), juste après
   # les avertissements `exclusion` (texte du mainteneur et d'actuary).
   if (!is.null(ev$lignes_propagation) && releves$unites_exclues_par_propagation > 0L)
     avert <- avertir(avert, "donnees", "unites_exclues_par_propagation",
-                     sprintf(if (is.null(releves$tetes))
+                     sprintf(if (is.null(releves[["tetes"]]))
                                paste("Relevé : %d unité(s) écartée(s) par propagation d'une exclusion de ligne (%d ligne(s) sans motif,",
                                      "écartée(s) avec la ligne exclue de leur unité, pour ne pas tronquer son histoire).")
                              else
@@ -3031,14 +3313,15 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
     parametres = list(transition = p$transition$code, unite_observation = unite,
                       segmentation = segmentation, exclusions = exclusions,
                       fin_effective = structure(p$borne - 1, class = "Date")),
-    resultat = list(lignes_conservees = conservees, numeros_conserves = numeros,
-                    exclusions = data.frame(motif = exclusions,
-                                            nombre = unname(lengths(motifs[exclusions])),
-                                            stringsAsFactors = FALSE),
-                    lignes_exclues = motifs[exclusions],
-                    nombre_lignes_exclues = length(exclues),
-                    unite_observation = unite, observations = observations,
-                    observation_des_lignes = ob$observation_des_lignes),
+    resultat = c(list(lignes_conservees = conservees, numeros_conserves = numeros,
+                      exclusions = data.frame(motif = exclusions,
+                                              nombre = unname(lengths(motifs[exclusions])),
+                                              stringsAsFactors = FALSE),
+                      lignes_exclues = motifs[exclusions],
+                      nombre_lignes_exclues = length(exclues),
+                      unite_observation = unite, observations = observations,
+                      observation_des_lignes = ob$observation_des_lignes),
+                 if (recette$ponderation_montants) list(paliers = ob$paliers)),
     diagnostics = list(motifs = data.frame(motif = names(motifs),
                                            nature = nature,
                                            nombre = unname(nombre),
@@ -3104,10 +3387,10 @@ avertir_releves_agregats <- function(avert, releves) {
 # inventaires (classe ES), dont le traitement dépend de l'hypothèse d'entrée,
 # est averti par l'étape exposition (fenetres_stocks_successifs()). Relevés
 # non bloquants. Les textes nomment des contrats si une réunion par tête reste à faire (deux identifiants,
-# transition de la personne : relevé `tetes` présent, observations_stocks()),
-# des unités sinon. Rend `avert` augmenté.
+# transition de la personne : relevé `tetes` présent, observations_stocks(),
+# lu sans correspondance partielle), des unités sinon. Rend `avert` augmenté.
 avertir_releves_stocks <- function(avert, releves) {
-  contrats <- !is.null(releves$tetes)
+  contrats <- !is.null(releves[["tetes"]])  # [[ : `$` lirait tetes_multi_contrats
   if (releves$entrees > 0L)
     avert <- avertir(avert, "donnees", "entrees_entre_inventaires",
                      sprintf(paste("Relevé : %d", if (contrats) "contrat(s) vu(s)" else "unité(s) vue(s)",
@@ -3276,6 +3559,94 @@ ligne_sexe_unites <- function(groupe, sexe) {
   r
 }
 
+# Paliers de montant de chaque observation (E2.8 ; ADR 0027, points 6.1 et
+# 6.2) : fonction pure, une valeur par ligne conservée.
+#   observation : rang de l'observation de la ligne (entiers 1..G, chacun
+#                 présent) ;
+#   debut, fin  : date d'entrée et fin d'observation (jours ; +Inf si ouverte),
+#                 debut <= fin ;
+#   montant     : montant de la ligne (integer ou double).
+# Les bornes des paliers d'une observation sont les dates d'entrée et de fin
+# distinctes de ses lignes ; un palier va d'une borne à la suivante ; deux
+# paliers voisins de même montant ne sont pas réunis (leur nombre n'est pas un
+# nombre de changements de montant). Le montant d'un palier est la somme
+# directe des montants des lignes en vigueur, dans l'ordre des lignes, jamais
+# une différence de sommes cumulées ; montants convertis en double avant toute
+# somme (une somme d'integer déborderait). Une ligne de durée nulle n'entre
+# dans aucun palier de durée positive ; une observation de durée nulle a un
+# seul palier, de durée nulle, somme des montants de ses lignes. Les lignes
+# d'une observation se recouvrent ou se touchent (fusionner_intervalles()) :
+# ses paliers recouvrent exactement son intervalle, sinon erreur de
+# programmation. Le dernier palier d'une observation close par un décès porte
+# le montant au décès (point 6.5). Coût : une addition par couple (ligne,
+# palier recouvert), soit au plus deux fois le carré du nombre de lignes d'une
+# même observation ; couples formés par blocs de lignes d'environ `bloc`
+# couples, ce qui borne la mémoire (point 11.5) : la somme partielle de chaque
+# palier est reprise en tête du bloc suivant, les additions se font donc dans
+# le même ordre quel que soit le découpage (sommes identiques au bit). Rend
+# data.frame(observation (integer), debut, fin (Date ; fin NA si ouvert),
+# montant (double)), trié par (observation, debut).
+COUPLES_BLOC_PALIERS <- 4e6
+paliers_montant <- function(observation, debut, fin, montant, bloc = COUPLES_BLOC_PALIERS) {
+  montant <- as.double(montant)
+  n <- length(montant)
+  # Bornes distinctes, par observation puis par date ; rang de borne de chaque
+  # début et de chaque fin de ligne.
+  obs <- c(observation, observation); jour <- c(debut, fin)
+  o <- order(obs, jour, method = "radix")
+  obs <- obs[o]; jour <- jour[o]
+  nouvelle <- if (n) c(TRUE, obs[-1L] != obs[-2L * n] | jour[-1L] != jour[-2L * n]) else logical(0)
+  rang <- integer(2L * n); rang[o] <- cumsum(nouvelle)
+  obs <- obs[nouvelle]; jour <- jour[nouvelle]
+  de <- rang[seq_len(n)]; a <- rang[n + seq_len(n)]
+  # Un palier commence à toute borne qui n'est pas la dernière de son
+  # observation, ou qui en est la seule (durée nulle).
+  derniere <- !duplicated(obs, fromLast = TRUE)
+  seule <- derniere & !duplicated(obs)
+  debute <- which(!derniere | seule)
+  numero <- cumsum(!derniere | seule)
+  # Couples (ligne, palier recouvert), dans l'ordre des lignes, par blocs : une
+  # ligne recouvre des bornes consécutives de son observation, sans la
+  # dernière, donc des débuts de palier.
+  recouverts <- a - de
+  recouverts[seule[de]] <- 1L
+  avant <- cumsum(as.double(recouverts)) - recouverts
+  somme <- numeric(length(debute)); couvert <- logical(length(debute))
+  for (i in split(seq_len(n), avant %/% bloc)) {
+    palier <- numero[sequence(recouverts[i], from = de[i])]
+    vus <- sort(unique(palier))
+    s <- rowsum(c(somme[vus], rep.int(montant[i], recouverts[i])), c(vus, palier), reorder = TRUE)
+    somme[vus] <- s[, 1L]; couvert[vus] <- TRUE
+  }
+  if (!all(couvert))
+    stop("paliers_montant() : lignes qui ne recouvrent pas leur observation (erreur de programmation).", call. = FALSE)
+  as_date <- function(j) { j[!is.finite(j)] <- NA; structure(as.double(j), class = "Date") }
+  data.frame(observation = as.integer(obs[debute]), debut = as_date(jour[debute]),
+             fin = as_date(jour[ifelse(seule[debute], debute, debute + 1L)]), montant = unname(somme))
+}
+
+# Lignes de `lignes` identiques à une ligne antérieure sur toutes les colonnes
+# des rôles déclarés `roles` (vecteur nommé rôle -> colonne) : logical, une
+# valeur par ligne, la première occurrence non comptée. Même résultat que
+# duplicated() sur ces colonnes, sans passage par du texte : chaque colonne est
+# ramenée au rang de première apparition de ses valeurs (égalité de match() :
+# au bit pour les doubles finis non nuls, NA égal à NA), puis les lignes
+# voisines du tri stable de ces rangs sont comparées.
+lignes_repetees <- function(lignes, roles) {
+  n <- .row_names_info(lignes, 2L)
+  if (n < 2L) return(logical(n))
+  cles <- lapply(unname(roles), function(k) {
+    x <- lire_champ(lignes, k)
+    if (is.factor(x)) x <- as.character(x)
+    x <- as.vector(unclass(x))
+    match(x, unique(x))
+  })
+  o <- do.call(order, c(cles, list(method = "radix")))
+  x <- logical(n)
+  x[o[-1L]] <- Reduce(`&`, lapply(cles, function(k) k[o[-1L]] == k[o[-n]]))
+  x
+}
+
 # Observations de l'unité d'observation sur des lignes déjà retenues : unité
 # (tête si la transition porte sur la tête et que id_tete est déclaré, sinon
 # contrat), fusion par tête, relevés. Extraite de preparer_donnees() à
@@ -3286,9 +3657,10 @@ ligne_sexe_unites <- function(groupe, sexe) {
 #   roles         : vecteur nommé rôle -> colonne ;
 #   segmentation  : sous-ensemble de c("sexe", "segment"), vide admis ;
 #   p             : valeurs_parametres_donnees() (transition, debut, borne).
-# Rend list(unite, observations, observation_des_lignes, releves) : champs
-# unite_observation, observations et observation_des_lignes du résultat de
-# preparer_donnees() ; releves, ses diagnostics$releves.
+# Rend list(unite, observations, observation_des_lignes, releves, paliers) :
+# champs unite_observation, observations, observation_des_lignes et paliers du
+# résultat de preparer_donnees() ; releves, ses diagnostics$releves. paliers :
+# paliers_montant() sur la colonne du rôle montant, NULL sans ce rôle.
 construire_observations <- function(lignes, numeros, roles, segmentation, p) {
   col <- function(role) if (role %in% names(roles)) lire_champ(lignes, roles[[role]]) else NULL
   ent <- as.numeric(unclass(col("date_entree"))); sor <- as.numeric(unclass(col("date_sortie")))
@@ -3368,8 +3740,9 @@ construire_observations <- function(lignes, numeros, roles, segmentation, p) {
   releves$observations <- nrow(observations)
   releves$observations_apres_deces_hors_periode <- hors_periode
 
+  montant <- col("montant")
   list(unite = unite, observations = observations, observation_des_lignes = composante_ligne,
-       releves = releves)
+       releves = releves, paliers = if (!is.null(montant)) paliers_montant(composante_ligne, ent, fin, montant))
 }
 
 # --- table de référence (A.1 ; ADR 0007, point 7) ------------------------------

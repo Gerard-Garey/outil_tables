@@ -47,12 +47,12 @@ avec_constante <- function(nom, valeur, expr) {
 
 # Catalogue de test à deux recettes (injection) : la recette des lignes et une
 # recette fictive de forme « agrégats » (#169, § 1), qui emploie en plus le
-# rôle `montant` en facultatif (non discriminant) pour atteindre le refus 8
-# sur un rôle qu'aucune recette du package n'emploie.
+# rôle `date_evenement` en facultatif (non discriminant) pour atteindre le
+# refus 8 sur un rôle qu'aucune recette du package n'emploie.
 CAT2 <- rbind(CAT[1L, ], data.frame(
   recette = "agregats_test", requis = I(list(c("age", "evenements"))),
   un_parmi = I(list(list(c("exposition_centrale", "exposition_initiale")))),
-  facultatifs = I(list(c("annee", "sexe", "segment", "montant"))),
+  facultatifs = I(list(c("annee", "sexe", "segment", "date_evenement"))),
   discriminants = I(list(c("age", "annee", "exposition_centrale", "exposition_initiale", "evenements"))),
   convention_native = NA_character_, seam = "cellules", motifs_ligne = I(list(character(0))),
   motifs_unite = I(list(character(0))), stringsAsFactors = FALSE))
@@ -66,7 +66,8 @@ verifier("catalogue des recettes, (4b) de #180 : trois lignes, lignes_dates_comp
          identical(CAT$recette, c("lignes_dates_completes", "agregats", "stocks_successifs")) &&
            identical(CAT$requis[[1L]], c("date_naissance", "date_entree", "date_sortie", "cause_sortie")) &&
            identical(CAT$un_parmi[[1L]], list()) &&
-           identical(CAT$facultatifs[[1L]], c("id_contrat", "id_tete", "sexe", "annee_naissance", "segment")) &&
+           identical(CAT$facultatifs[[1L]], c("id_contrat", "id_tete", "sexe", "annee_naissance", "segment",
+                                                "montant")) &&
            identical(CAT$discriminants[[1L]], "date_entree") &&
            identical(CAT$convention_native[1L], "dernier_anniversaire") && identical(CAT$seam[1L], "fenetres") &&
            identical(CAT$motifs_ligne[[1L]], tablexp:::MOTIFS_LIGNES) &&
@@ -226,20 +227,20 @@ verifier("catalogue_roles() : 23 rôles (type_ligne, famille observation, ajout�
            identical(CR$famille[match(c("exposition_centrale", "exposition_initiale"), CR$role)], c("agregats", "agregats")) &&
            all(CR$type_admis[match(c("age", "annee", "exposition_centrale", "exposition_initiale", "evenements"), CR$role)] ==
                  "integer, double"))
-verifier("catalogue_roles() : recettes dérivée du catalogue des recettes : lignes_dates_completes pour date_entree, lignes et stocks pour les rôles qu'elles partagent, agregats et stocks_successifs pour leurs rôles propres, les trois pour sexe et segment, vide sinon (valeur écrite à la main ; stocks depuis le commit (4b) de #180)", {
+verifier("catalogue_roles() : recettes dérivée du catalogue des recettes : lignes_dates_completes pour date_entree et montant (#626), lignes et stocks pour les rôles qu'elles partagent, agregats et stocks_successifs pour leurs rôles propres, les trois pour sexe et segment, vide sinon (valeur écrite à la main ; stocks depuis le commit (4b) de #180)", {
   v <- stats::setNames(CR$recettes, CR$role)
   emp <- c("id_contrat", "id_tete", "date_naissance", "annee_naissance", "date_sortie", "cause_sortie")
   agr <- c("age", "annee", "exposition_centrale", "exposition_initiale", "evenements")
-  all(v[emp] == "lignes_dates_completes, stocks_successifs") && identical(unname(v["date_entree"]), "lignes_dates_completes") &&
+  all(v[emp] == "lignes_dates_completes, stocks_successifs") && all(v[c("date_entree", "montant")] == "lignes_dates_completes") &&
     all(v[agr] == "agregats") && all(v[c("type_ligne", "date_inventaire")] == "stocks_successifs") &&
     all(v[c("sexe", "segment")] == "lignes_dates_completes, agregats, stocks_successifs") &&
-    identical(CR$role[CR$recettes == ""], c("age_fourni", "date_age_fourni", "date_evenement", "montant", "etat_depart",
-                                            "etat_arrivee", "date_changement"))
+    identical(CR$role[CR$recettes == ""], c("age_fourni", "date_age_fourni", "date_evenement", "etat_depart", "etat_arrivee",
+                                            "date_changement"))
 })
-verifier("catalogue_roles() : sous un catalogue de deux recettes (injection), recettes jointes par « , » dans l'ordre du catalogue (sexe, segment), recette seule (montant, age) ou vide (date_inventaire)", {
+verifier("catalogue_roles() : sous un catalogue de deux recettes (injection), recettes jointes par « , » dans l'ordre du catalogue (sexe, segment), recette seule (date_evenement, age) ou vide (date_inventaire)", {
   cr <- avec_constante("CATALOGUE_RECETTES", CAT2, catalogue_roles())
   v <- stats::setNames(cr$recettes, cr$role)
-  identical(unname(v[c("sexe", "segment", "montant", "age", "date_naissance", "date_inventaire")]),
+  identical(unname(v[c("sexe", "segment", "date_evenement", "age", "date_naissance", "date_inventaire")]),
             c("lignes_dates_completes, agregats_test", "lignes_dates_completes, agregats_test", "agregats_test",
               "agregats_test", "lignes_dates_completes", "")) &&
     identical(catalogue_roles(), CR)
@@ -258,11 +259,14 @@ verifier("type numerique : integer et double admis, valeurs manquantes, non fini
 verifier("deduire_recette() : rôles des lignes -> recette, convention native, rôles requis et employés, seam, motifs, matrice de la recette (valeur écrite à la main)", {
   r <- tablexp:::deduire_recette(R0)
   m <- MAT[MAT$recette == "lignes_dates_completes", -1L]; rownames(m) <- NULL
-  identical(names(r), c("recette", "convention_native", "roles_requis", "roles_employes", "seam", "motifs", "matrice")) &&
+  identical(names(r), c("recette", "convention_native", "roles_requis", "roles_employes", "seam", "motifs", "matrice",
+                          "ponderation_montants", "montants_par_tete", "montants_par_ligne")) &&
+    identical(r[c("ponderation_montants", "montants_par_tete", "montants_par_ligne")],
+              list(ponderation_montants = FALSE, montants_par_tete = FALSE, montants_par_ligne = FALSE)) &&
     identical(r$recette, "lignes_dates_completes") && identical(r$convention_native, "dernier_anniversaire") &&
     identical(r$roles_requis, c("date_naissance", "date_entree", "date_sortie", "cause_sortie")) &&
     identical(r$roles_employes, c("date_naissance", "date_entree", "date_sortie", "cause_sortie", "id_contrat", "id_tete",
-                                  "sexe", "annee_naissance", "segment")) &&
+                                  "sexe", "annee_naissance", "segment", "montant")) &&
     identical(r$seam, "fenetres") && identical(r$motifs, c(tablexp:::MOTIFS_LIGNES, tablexp:::MOTIFS_TETE)) &&
     identical(r$matrice, m)
 })
@@ -341,7 +345,7 @@ cr_motif <- function(d, roles, segmentation = character(0)) {
 BASE_TXT <- BASE; BASE_TXT$n <- as.character(BASE_TXT$n)
 BASE_HORS <- BASE; BASE_HORS$e[1L] <- structure(-800000, class = "Date")
 verifier("ordre des refus, catalogue du package : (2) rôle inconnu avant (4) rôle non pris en charge ; (4) avant (5) recettes_concurrentes ; (4) et (5) avant (6) colonne absente ; (6) type incompatible et date hors domaine avant (7) aucune_recette ; (7) avant (9) segmentation ; (8) avant (9)", {
-  obtenu <- c(cr_motif(BASE, c(R0, foo = "x", montant = "m")), cr_motif(BASE, c(R0, montant = "absente", age = "a")),
+  obtenu <- c(cr_motif(BASE, c(R0, foo = "x", date_evenement = "di")), cr_motif(BASE, c(R0, date_evenement = "absente", age = "a")),
               cr_motif(BASE, c(R0, age = "absente")),
               cr_motif(BASE_TXT, R0[-3L]), cr_motif(BASE_HORS, R0[-3L]), cr_motif(BASE, R0[-3L], "sexe"),
               cr_motif(BASE, c(age = "a", evenements = "ev", exposition_centrale = "m", id_contrat = "sx"), "sexe"))
@@ -352,7 +356,7 @@ verifier("ordre des refus, catalogue du package : (2) rôle inconnu avant (4) r�
 verifier("ordre des refus, catalogue injecté : (4) avant (5) ; (5) avant (6) colonne absente ; (7) avant (8) ; (8) avant (9) segmentation", {
   obtenu <- avec_constante("CATALOGUE_RECETTES", CAT2, c(
     cr_motif(BASE, c(R0, age = "a", date_inventaire = "di")), cr_motif(BASE, c(R0, age = "absente")),
-    cr_motif(BASE, c(R0[-3L], montant = "m")), cr_motif(BASE, c(R0, montant = "m"), "sexe")))
+    cr_motif(BASE, c(R0[-3L], date_evenement = "di")), cr_motif(BASE, c(R0, date_evenement = "di"), "sexe")))
   attendu <- c("role_non_pris_en_charge", "recettes_concurrentes", "aucune_recette", "role_non_pris_en_charge")
   if (identical(obtenu, attendu)) TRUE else paste("obtenu", paste(obtenu, collapse = ", "))
 })
@@ -363,12 +367,12 @@ verifier("controler_roles() rend la recette retenue (deduire_recette())", {
 # --- messages des refus au niveau des rôles (visés par actuary) --------------
 
 verifier("role_non_pris_en_charge, refus 4 : message visé par actuary (rôle qu'aucune recette du catalogue n'emploie), details rôle et colonne", {
-  r <- rf(construire_table(BASE, c(R0, montant = "m", date_evenement = "di"), plan_type()))
+  r <- rf(construire_table(BASE, c(R0, etat_depart = "m", date_evenement = "di"), plan_type()))
   !is.null(r) && identical(r$module, "donnees") && identical(r$motif, "role_non_pris_en_charge") &&
     identical(conditionMessage(r), paste("Rôle déclaré qu'aucune recette d'exposition du catalogue n'emploie :",
-                                         "« montant », « date_evenement » (colonne « m », « di ») ; l'ignorer changerait",
+                                         "« etat_depart », « date_evenement » (colonne « m », « di ») ; l'ignorer changerait",
                                          "le sens du résultat, la construction est refusée.")) &&
-    identical(r$details, list(role = c("montant", "date_evenement"), colonne = c("m", "di")))
+    identical(r$details, list(role = c("etat_depart", "date_evenement"), colonne = c("m", "di")))
 })
 MSG_CONC_PKG <- paste("Les rôles déclarés relèvent de plusieurs recettes d'exposition (rôles propres à chacune :",
                       "recette « lignes_dates_completes » : « date_entree » (colonnes « e ») ; recette « agregats » :",
@@ -424,12 +428,12 @@ verifier("deduire_recette(), catalogue du package : rôles des agrégats -> rece
     identical(r$motifs, tablexp:::MOTIFS_LIGNES_AGREGATS) && identical(r$matrice, m)
 })
 verifier("role_non_pris_en_charge, refus 8 (catalogue injecté) : message visé par actuary (rôle que la recette retenue n'emploie pas, recette qui l'emploie), details rôle, colonne, recette", {
-  r <- avec_constante("CATALOGUE_RECETTES", CAT2, rf(construire_table(BASE, c(R0, montant = "m"), plan_type())))
+  r <- avec_constante("CATALOGUE_RECETTES", CAT2, rf(construire_table(BASE, c(R0, date_evenement = "di"), plan_type())))
   !is.null(r) && identical(r$module, "donnees") && identical(r$motif, "role_non_pris_en_charge") &&
     identical(conditionMessage(r), paste("Rôle déclaré que la recette « lignes_dates_completes » n'emploie pas :",
-                                         "« montant » (colonne « m », employé par la recette « agregats_test ») ;",
+                                         "« date_evenement » (colonne « di », employé par la recette « agregats_test ») ;",
                                          "l'ignorer changerait le sens du résultat, la construction est refusée.")) &&
-    identical(r$details, list(role = "montant", colonne = "m", recette = "lignes_dates_completes"))
+    identical(r$details, list(role = "date_evenement", colonne = "di", recette = "lignes_dates_completes"))
 })
 verifier("recettes_concurrentes par construire_table() (catalogue injecté) : même refus et même message que deduire_recette(), avant le contrôle des colonnes", {
   r <- avec_constante("CATALOGUE_RECETTES", CAT2, rf(construire_table(BASE, c(R0, age = "a", evenements = "ev"), plan_type())))
@@ -515,12 +519,12 @@ verifier("resoudre_convention(), native NA : convention déclarée retenue telle
 
 # --- union des exclusions (ADR 0016, point 6.4) ------------------------------
 
-verifier("union des motifs des recettes : motifs des lignes (ligne puis tête), puis motifs des agrégats, puis motifs des stocks (ligne puis unité) absents des précédents, sous le catalogue du package ; unite_tete_incoherente en dernier (#190 : 52 -> 53 codes, préfixe inchangé) ; ordre canonique des exclusions des lignes inchangé (#169 ; stocks depuis le commit (4b) de #180)", {
+verifier("union des motifs des recettes : motifs des lignes (ligne puis tête), puis motifs des agrégats, puis motifs des stocks (ligne puis unité) absents des précédents, sous le catalogue du package ; unite_tete_incoherente en dernier (#190 : 52 -> 53 codes) ; trois motifs du montant (#626 : 53 -> 56 codes) ; ordre canonique des exclusions égal à cette union (#169 ; stocks depuis le commit (4b) de #180)", {
   u <- tablexp:::motifs_recettes()
   identical(u, unique(c(tablexp:::MOTIFS_LIGNES, tablexp:::MOTIFS_TETE, tablexp:::MOTIFS_LIGNES_AGREGATS,
                         tablexp:::MOTIFS_LIGNES_STOCKS, tablexp:::MOTIFS_UNITE_STOCKS))) &&
-    identical(u[seq_len(20L)], c(tablexp:::MOTIFS_LIGNES, tablexp:::MOTIFS_TETE)) && length(u) == 53L &&
-    identical(u[52:53], c("evenement_apres_absence", "unite_tete_incoherente")) &&
+    identical(u[seq_len(23L)], c(tablexp:::MOTIFS_LIGNES, tablexp:::MOTIFS_TETE)) && length(u) == 56L &&
+    identical(u[55:56], c("evenement_apres_absence", "unite_tete_incoherente")) &&
     identical(tablexp:::ordres_canoniques()[["etapes/donnees/exclusions"]], u)
 })
 verifier("exclusion propre aux agrégats dans un plan des lignes : admise par valider_plan() (union), refusée exclusion_hors_recette avant toute étape (auparavant exclusion_inconnue ; #169)", {

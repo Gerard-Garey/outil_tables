@@ -1287,3 +1287,11 @@ Issue : #541. Décision M965.
 **Effet sur les résultats** : aucun par la présente annotation ; par #437, celui de l'ADR 0025, point 15.
 
 Issue : #437. Décision M1011. ADR 0025 ; ADR 0007, 0012, 0020 et 0024 (annotations du même jour). Branche `claude/export-table-finale` (B63), PR #567.
+
+## Annotation du 23 décembre 2026 — point 5.1 : champ `definition_montant` dans le plan canonique (ADR 0027, point 5.2 ; M1197)
+
+Portée par `architect` à l'acceptation de l'ADR 0027. Ordre des champs de premier niveau : `transition`, `periode`, `delai_declaration`, `inventaires` si présent, `definition_montant` si présent, `segmentation`, `graine` si présente, `validite_usage`, `etapes`. `canoniser_plan()` range les éléments de `definition_montant` dans l'ordre (`nature`, `date_mesure`, `reassurance`), valeurs inchangées (trois chaînes). Un plan sans ce champ a la même forme canonique qu'avant. **Point 10 (c)** : aucun champ de fiche n'est ajouté, `version_fiche` reste 8 ; la définition du montant vit dans `fiche$plan` (précédents : ADR 0014, point 8 ; ADR 0016, points 7.1 et 8.2).
+
+Effet sur les résultats : aucun.
+
+Issues : #626. Branche `claude/ponderation-montants` (B72), PR #629.

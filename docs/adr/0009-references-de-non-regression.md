@@ -2253,3 +2253,36 @@ Plateforme de référence (rocker/r-ver 4.3.3, BLAS et LAPACK de référence 3.1
 **Effet sur les résultats** : aucun par la présente annotation. **Contrat partagé** : critère de non-régression inchangé (deux plans ajoutés ; aucune classe, aucune échelle).
 
 Issues : #190 ; #212, #216 (références identiques). Commits `c55910a`, `e3afb97`, `bfddf7d`, `c05b55b`, `0c85669`. Décisions M1153, M1163, M1164. ADR 0016, annotation et mention du même jour. Branche `claude/stocks-suites` (B70), PR #619.
+
+## Annotation du 24/12/2026 — étape (R) de B72, premier temps : régénération de R1 à R29 et R31, structure seule (#622, #626)
+
+*Rédigée par `architect` le 24/12/2026, sur `claude/ponderation-montants` (B72). Annotation de **constat** ; rien de ce qui précède n'est réécrit. Sources : message de `5357806` ; comparaison des 31 fichiers entre `f355720` et `5357806`, refaite par le script versé en annexe de `docs/recherche/2026-12-23-ponderation-montants-textes.md`.*
+
+**(a) Exécution** : 51571277911, mode `regeneration`, 30 plans visés (R30 exclue), sur `f355720` ; commit de référence `5357806`. Plateforme de référence (rocker/r-ver 4.3.3, BLAS et LAPACK de référence 3.10.0, un thread) ; `MD5SUMS` vérifié, fichiers copiés sans modification (*rapportés*).
+
+**(b) Écarts : 141 lignes et elles seules** (*vérifié*), soit 138 grandeurs modifiées et 3 chemins ajoutés, tous sous `etapes/donnees/diagnostics` ; aucun écart d'arrondi ; R30 sans écart.
+
+| Références | Grandeur | Avant | Après | Lignes | Explication |
+|---|---|---|---|---|---|
+| R1 à R12, R15, R16, R18 à R29, R31 (27) | `motifs` : `@lignes`, `motif`, `nature`, `nombre`, `exclu` | 20 motifs | 23 motifs | 135 | trois motifs du montant, nombre 0, exclu `FALSE` : option (A), M1198 (#626 ; ADR 0027, point 4) |
+| R13, R17 | `releves/@noms` | 4 noms | 5 noms | 2 | relevé `tetes_multi_contrats` (#622) |
+| R14 | `releves/@noms` | 12 noms | 13 noms | 1 | même relevé (#622) |
+| R13, R14, R17 | `releves/tetes_multi_contrats` | absent | `NA` (`integer`) | 3 | relevé non déterminable sous ces recettes (#622) |
+
+**(c) Visa** d'`actuary-approfondi` (#622 ; #626 sous condition, remplie par (b)) ; visa du mainteneur non requis : aucune estimation, aucune table finale, aucun verdict, aucune valeur de table homologuée changés.
+
+**Effet sur les résultats** : aucun nombre d'estimation. **Contrat partagé** : critère de non-régression inchangé à `f355720` (`TOLERANCES` 466 clés, *vérifié*).
+
+## Annotation du 24/12/2026 — points 3.4, 4.3 et 9.6, (f) : plan R32 (taux bruts pondérés par les montants) ; 23 clés nouvelles de `TOLERANCES` (466 → 489) ; trois exceptions de dénombrement ; `paliers` écrit par empreinte (#627)
+
+**(a) Point 4.3 : un plan nouveau.** **R32** : jeu de `jeu_reference()` (R1), auquel s'ajoute une colonne de montants entiers, 1 000, 5 000, 10 000, 50 000 et 200 000, de probabilités 0,4, 0,3, 0,2, 0,08 et 0,02, tirée sous la graine 22510001 sans lire les durées ni les causes de sortie ; étapes `donnees`, `exposition` et `brut`, estimateur `poisson` ; ni table finale, ni verdict. R32 fige les cinq colonnes pondérées de l'exposition et la table `poisson_pondere`, dans des cellules où `concentration_montant` va de 0,18 à 40 000 et dans 12 cellules sans événement. Elle ne fige ni la somme des montants par tête (un contrat par tête dans ce jeu), ni les états `exposition_nulle` et `evenement_sans_exposition` : les tests unitaires les couvrent.
+
+**(b) Point 3.4 : `TOLERANCES`, 466 → 489 clés**, 23 nouvelles, toutes à 1e-12, 0 retirée, 0 reclassée : les cinq colonnes pondérées de `exposition/resultat/exposition` ; les totaux `exposition_jours_ponderee` et `evenements_ponderes` de `exposition/diagnostics` ; les seize colonnes `double` de `brut/resultat/poisson_pondere`. Décompte : exacte 161, 1e-14 41, 1e-12 181, 1e-10 29, `optimisation` 77. Motif : sommes d'un grand nombre de termes, dont l'ordre suit celui des lignes reçues, et fonctions spéciales. **Constat de mesure**, hors plateforme de référence, non une borne : sur 12 permutations des lignes de R32, écart relatif maximal 4,9e-15 ; onze des 23 grandeurs sont identiques au bit, parce que les montants de R32 sont entiers. Elles ne sont pas mises en classe exacte : la clé vaut pour tout plan, montants non entiers compris. `ECHELLES_ABSOLUES` et `CONSTATS_HORS_PLATEFORME` inchangés.
+
+**(c) Point 9.6, (f) : trois exceptions de plus à `EXCEPTIONS_DENOMBREMENT`** : `evenements_ponderes` dans la table d'exposition, dans ses diagnostics et dans `poisson_pondere`. Leur nom suit le motif des dénombrements, mais ce sont des sommes de montants, en `double`, qui peuvent n'être pas entières. La colonne `evenements` des mêmes tables reste un décompte `integer`, contrôlé.
+
+**(d) `RESUMES_PAR_EMPREINTE`** gagne `paliers`, table de volume croissant avec la base (ADR 0027, point 11.2). Les montants de R32 sont entiers pour que cette empreinte ne dépende pas de la plateforme.
+
+**(e) Création sur la CI** : exécution 51571668481, mode `creation`, sur `8acd0be` ; commit de référence `f3a2a5c` ; `SANS_REFERENCE` = `c(R32 = "#627")` à `8acd0be`, vide ensuite. Visa d'`actuary-approfondi` du 24/12/2026 ; visa du mainteneur non requis (aucune table finale, aucun verdict, aucune valeur de table homologuée).
+
+**Effet sur les résultats** : aucun sur R1 à R31 du fait de R32 et de ses clés ; R32 est nouvelle. **Contrat partagé** : critère de non-régression (clés ajoutées, aucune classe existante changée).

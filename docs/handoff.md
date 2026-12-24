@@ -1,42 +1,47 @@
-# Handoff — claude/table-reference-refus (23/12/2026, fin de branche)
+# Handoff — claude/ponderation-montants (24/12/2026, fin de branche)
 
-> *Rédigé par la session principale (IA).* État mesuré : tête `eab54f2`, arbre propre, tout est poussé. Batteries à `d979aed` (clone isolé) : unitaires 7873/0 sous C.UTF-8 et sous C ; reproductibilité 1042/0 et 1041/0 ; concordance `--strict` 854/0 (C.UTF-8). Depuis, documentation seule : concordance `--strict` 854/0 sur le contenu d'`eab54f2`, les deux autres batteries non relancées. CI : verte (sept contrôles) sur `d979aed` ; celle d'`eab54f2`, en cours, est annulée par la poussée du présent handoff. La CI qui fait foi est celle du commit du handoff.
+> *Rédigé par la session principale (IA).* État mesuré : tête `150f3d9` (consignation, `docs/` et `CONTEXT.md` seuls). CI entièrement verte à `a80cddd`, dernier commit de code et de tests : unitaires 8011/0 sous C.UTF-8 et sous C, reproductibilité 1064/0 et 1063/0, concordance `--strict` 871/0, **aucun échec attendu**. Concordance relancée sur la consignation par `architect-approfondi` : 871/0 (*rapporté*). La CI qui fait foi est celle du présent commit.
 
 ## 1. Suite prévue
 
-B71 est terminée : étapes (0) à (8) du § 1.74 de `docs/feuille-de-route.md`. La fusion de la PR #624 revient au mainteneur (commit de fusion).
+B72 est terminée : #622, #626 et #627 sont faites, critères relus et remplis (`docs/feuille-de-route.md`, § 1.75, « Consignation de fin »). PR #629 à fusionner par le mainteneur (commit de fusion), une fois sortie du brouillon et la CI verte.
 
-Après la fusion : vérifier que #281, #398, #280, #417 et #620 sont fermées, relever le bilan hors branche, créer la branche locale, puis point d'étape par `architect-approfondi`, premier commit de la branche suivante (M688). Candidate selon l'ordre décidé : `claude/ponderation-montants` (#623, #622).
+Première action de la session suivante, après la fusion :
+
+1. vérifier que #622, #626 et #627 sont fermées et que **#623 est restée ouverte** ;
+2. créer la branche locale suivante, puis lancer le point d'étape (`architect-approfondi`), premier commit de la branche (M688, M1064). Suite prévue : **B73**, nom indicatif `claude/ponderation-positionnement`.
 
 ## 2. En cours, et pourquoi
 
-Rien.
+Rien d'engagé. À savoir pour B73 :
 
-**Ce que les commits ne disent pas.**
-- Le PDF se compile en session cloud : installer par `apt-get` les paquets de `docs/latex/CONVENTIONS.md`, § 6 ; polices et producteur identiques à ceux du PDF versionné. Le PDF versionné était en retard d'une entrée de catalogue (`0d6489b`) ; il ne l'est plus depuis `46f5179`.
-- Les scripts de mesure d'`actuary-approfondi`, d'`audit` et de `docwriter` sont au bloc-notes et disparaissent avec le conteneur ; leurs résultats sont dans la documentation, les messages de commit et l'ADR 0015.
+- **Configurations sans `id_tete` ou sans `id_contrat`** : les trois erreurs de fond de B72 trouvées tard (deux affirmations fausses, une ligne répétée non signalée) viennent toutes de là. Les écrire dans la spécification et les tests dès le départ.
+- **Refus d'étapes aujourd'hui inatteignables** (`fermeture`, `table_unique`, `marge`, `coherence_regularite`, `comparaison` sous le rôle) : testés par appel direct seulement ; à éprouver par construction et par rejeu quand B73 ouvrira le positionnement.
+- **Mises en garde des Lignes directrices sur les montants** (taux technique, inflation, programme de réassurance) : texte prêt, `docs/recherche/2026-12-24-fin-b72-validation-documentation.md`, partie C, C3.
+- Le conteneur n'avait qu'un cœur : les batteries complètes y prennent environ 30 minutes, la CI environ 25.
 
 ## 3. En attente du mainteneur
 
-- **Fusion** de la PR #624.
-- **Au prochain point d'étape** :
-  - reports après la v1 de #399 et de la méthode 4 (M1171), aucun décidé ; E2.12 contredit E1.4 et E2.13, à trancher même sans report ;
-  - rattachement de #625 (le refus dit « nom manquant » quand la cause est l'encodage).
-- **Issue proposée, non créée** : mentions manquantes du rapport figé (§ 4 de l'avis de `regulatory`, commentaire 7967853980).
-- **À l'ouverture de `claude/ponderation-montants`** : Q1 à Q4 de #623 (commentaire 7967852906).
-- **Pièces à fournir si possible** : notice ACPR du 01/12/2023 ; orientation 25 révisée de l'EIOPA ; Fay et Feuer (1997), Dobson (1991), « Variance for Amount-Based Observed Rates » (SOA).
-- Prochain numéro de décision libre : M1181.
+- **Fusion de la PR #629.** Aucun visa en attente : aucune table finale, aucun verdict, aucune valeur de table homologuée n'a changé.
+- **Deux issues proposées, non créées** (question posée le 24/12/2026, restée sans réponse ; détail : feuille de route, § 3, « Fin de B72 ») :
+  1. textes libres du plan non UTF-8, à refuser dès `valider_plan()` : au moins six champs, défaut antérieur à B72, aucun résultat faux ;
+  2. lignes de `tab:tolerances` plus hautes qu'une page dans le PDF.
+- **Au prochain point d'étape** : #630 (tête exposée après son décès ; `architect` la propose requise en v1), #631, et le coût de la pondération (+73 % à 10⁶ lignes, +107 % à 5 × 10⁶, *rapporté*).
+- **Article de Fay et Feuer (1997)**, toujours non lu : une copie semble en accès libre à `https://wonder.cdc.gov/controller/pdf/FayFeuerConfidenceIntervals.pdf` (non ouverte ; hôte du CDC refusé par le réseau d'une session précédente). La documentation le dit « non lu, cité d'après ».
+- **Pièces à fournir si possible** : notice ACPR du 01/12/2023 ; orientation 25 révisée de l'EIOPA.
+- Prochain numéro de décision libre : M1204.
 
 ## 4. Renvois
 
-- **PR #624** : changements par commit, consultations, bilans du journal.
-- **Consignation de fin** : § 1.74 de la feuille de route ; mentions du 23/12/2026 aux ADR 0007, 0015 et 0026.
-- **Décisions de la session** : M1177 à M1180, `docs/feuille-de-route.md`, § 4.
-- **Commits de la session** : `86bedc2`, `46f5179` (#620) ; `bd03127`, `a3f7ab6`, `f618c6c`, `3dad851`, `d979aed` (documentation, une issue par commit) ; `4aecb08` (revue de version, constats C2 à C4) ; `eab54f2` (consignation).
-- **Handoff précédent** : `d526796`.
+- **PR #629** : changements de références, consultations, bilan définitif du journal, contrôles.
+- **Plan et consignation** : `docs/feuille-de-route.md`, § 1.75 ; décisions, § 4, M1181 à M1203.
+- **ADR 0027**, et annotations des ADR 0002, 0003, 0007, 0009, 0011, 0012, 0016, 0017, 0019 et 0020.
+- **Avis versés** : `docs/recherche/2026-12-23-ponderation-montants-*.md` et `docs/recherche/2026-12-24-*.md`.
+- **Commits** : #622 `f992a71` ; #626 `62013ec`, `6c75df7`, `caf09cc`, `46dfa9d`, `c70c9f2` ; #627 `e485c4f`, `748264a`, `b9c2519` ; références `5357806` (30 plans), `f3a2a5c` (R32).
+- **Handoff précédent** : `469f9d9`.
 
 ## 5. Skills, agents et workflows suggérés
 
-- Point d'étape après fusion : `architect-approfondi`.
-- `claude/ponderation-montants` : ADR demandé par la spécification de #623 (§ 5), rédigé par `architect-approfondi` avant le code ; puis `coder-approfondi` (circuit 1).
-- Fable : 0/3 pour B71, compteur clos avec la branche.
+- Point d'étape et plan de B73 : `architect-approfondi`. Spécification : `actuary-approfondi`. Une référence à table finale pondérée y sera créée : visa du mainteneur (M1200, à revoir à ce plan).
+- Le compteur Fable repart à 0/3 à la branche suivante (2/3 consommées en B72).
+- La session est abonnée à la PR #629 ; une nouvelle session se réabonne si le mainteneur le veut.

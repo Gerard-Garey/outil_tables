@@ -43,3 +43,14 @@ Arrêtée par le mainteneur le 14/10/2026 (Q13, Q15, Q17, Q18, Q19, Q33, Q34, Q3
 - Vocabulaire : `CONTEXT.md`, « Transition », « Rôle », « Recette d'exposition », « Convention d'âge », « Tête », « Période d'observation », « Délai de déclaration », « Troncature à gauche / censure à droite », « Segment » ; « Surface de mortalité » (Q16 : objet commun de la prospective, v2, produit par le même noyau).
 
 Issues : aucune à ce jour.
+
+## Annotation du 23 décembre 2026 — points 2 et 4 : rôle `montant` admis sous la recette des lignes (ADR 0027 ; M1197, M1198)
+
+Portée par `architect` à l'acceptation de l'ADR 0027.
+
+- **Point 2** (catalogue fermé, extension sur avis d'`actuary`) : extension faite sur l'avis accepté (spécification du commentaire 7967852906 de #623 ; avis de l'étape (0′) de B72, `docs/recherche/2026-12-23-ponderation-montants-complements.md` ; examen de fond de l'ADR 0027, `docs/recherche/2026-12-23-ponderation-montants-examen-adr-0027.md`). Le rôle `montant` (famille `ponderation`) passe du type `reel_strictement_positif`, retiré, au type `numerique` ; ses défauts de valeur sont trois motifs de ligne (`montant_manquant`, `montant_non_fini`, `montant_non_positif`). La règle du point n'est pas contredite.
+- **Point 4** (« rôle de pondération admis ; une table pondérée est nommée comme telle ») : mis en œuvre par l'ADR 0027. Le rôle est un rôle facultatif de la recette `lignes_dates_completes`, non une recette ; il n'est admis en v1 que sous une transition de la personne (M1187) et pour les étapes et méthodes que la constante `ADMISSION_PONDERATION` admet. La définition du montant est déclarée au plan (`definition_montant`, M1184).
+
+Effet sur les résultats : aucun par la présente annotation.
+
+Issues : #623, #626. Branche `claude/ponderation-montants` (B72), PR #629.

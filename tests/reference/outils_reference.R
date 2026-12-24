@@ -42,7 +42,9 @@
 #    sous la méthode glm_reference ; R30 : #190, le plan de R14 sur des stocks
 #    à plusieurs contrats par tête, réunis par tête, entrée
 #    stocks_multi_reference() ; R31 : #190, le même jeu propre en lignes,
-#    entrée multi_reference() ; plans de méthode, point 5.2) ;
+#    entrée multi_reference() ; R32 : #627, taux bruts pondérés par les
+#    montants sur le jeu de R1, entrée montants_reference() ; plans de méthode,
+#    point 5.2) ;
 #  - tirer_entree(nom), entrees_des_plans(plans) : tirage de l'entrée d'un
 #    plan, chaque entrée distincte une seule fois ;
 #  - aplatir_construction(x) : objet `construction` -> grandeurs (chemin,
@@ -121,7 +123,7 @@ JETON_MD5 <- "<md5>"
 CHEMIN_REPRESENTATION <- "fiche/empreintes/representation"
 CHEMIN_RESUMES <- "etapes/donnees/resultat"
 RESUMES_PAR_EMPREINTE <- c("lignes_conservees", "numeros_conserves", "lignes_exclues",
-                           "observations", "observation_des_lignes")
+                           "observations", "observation_des_lignes", "paliers")
 TYPES_REFERENCE <- c("double", "integer", "logical", "character", "Date", "factor", "NULL")
 
 # Classes de tolérance (ADR 0009, point 3.4 et seconde annotation, (b)) ;
@@ -175,6 +177,33 @@ TOLERANCES <- c(
   "donnees/diagnostics/releves/poids_exclusions/evenements" = 0,
   "donnees/diagnostics/releves/poids_exclusions/exposition_centrale" = 1e-14,
   "donnees/diagnostics/releves/poids_exclusions/exposition_initiale" = 1e-14,
+  # 1e-12 : grandeurs pondérées par les montants (R32, #627 ; ADR 0027, point
+  # 11.2 ; avis d'actuary-approfondi des 23 et 24/12/2026) : sommes d'un grand
+  # nombre de termes et fonctions spéciales. Sous des montants entiers, onze de
+  # ces grandeurs sont exactes ; la clé vaut aussi pour des montants non entiers.
+  "exposition/resultat/exposition/exposition_jours_ponderee" = 1e-12,
+  "exposition/resultat/exposition/exposition_centrale_ponderee" = 1e-12,
+  "exposition/resultat/exposition/evenements_ponderes" = 1e-12,
+  "exposition/resultat/exposition/somme_carres_montants" = 1e-12,
+  "exposition/resultat/exposition/montant_maximal" = 1e-12,
+  "exposition/diagnostics/exposition_jours_ponderee" = 1e-12,
+  "exposition/diagnostics/evenements_ponderes" = 1e-12,
+  "brut/resultat/poisson_pondere/exposition_centrale_ponderee" = 1e-12,
+  "brut/resultat/poisson_pondere/evenements_ponderes" = 1e-12,
+  "brut/resultat/poisson_pondere/somme_carres_montants" = 1e-12,
+  "brut/resultat/poisson_pondere/montant_maximal" = 1e-12,
+  "brut/resultat/poisson_pondere/taux" = 1e-12,
+  "brut/resultat/poisson_pondere/borne_inf_fay_feuer" = 1e-12,
+  "brut/resultat/poisson_pondere/borne_sup_fay_feuer" = 1e-12,
+  "brut/resultat/poisson_pondere/borne_inf_asymptotique" = 1e-12,
+  "brut/resultat/poisson_pondere/borne_sup_asymptotique" = 1e-12,
+  "brut/resultat/poisson_pondere/probabilite" = 1e-12,
+  "brut/resultat/poisson_pondere/probabilite_borne_inf_fay_feuer" = 1e-12,
+  "brut/resultat/poisson_pondere/probabilite_borne_sup_fay_feuer" = 1e-12,
+  "brut/resultat/poisson_pondere/probabilite_borne_inf_asymptotique" = 1e-12,
+  "brut/resultat/poisson_pondere/probabilite_borne_sup_asymptotique" = 1e-12,
+  "brut/resultat/poisson_pondere/concentration_montant" = 1e-12,
+  "brut/resultat/poisson_pondere/deces_effectifs" = 1e-12,
   # 1e-12 : somme d'un grand nombre de termes dont l'ordre suit celui des lignes
   # reçues (#496, décision du mainteneur du 09/12/2026 ; marge >= 10 à 1e-12
   # mesurée par tests/mesures/regle_absolue_permutation.R 497, 23 permutations)
@@ -1377,19 +1406,33 @@ stocks_multi_reference <- function()
   list(donnees = simuler_reference(forme = FORME_STOCKS_R14, multi = TRUE), roles = ROLES_STOCKS_R30)
 multi_reference <- function() list(donnees = simuler_reference(multi = TRUE), roles = ROLES_REFERENCE)
 
+# Entrée de R32 (#627 ; ADR 0027, point 11.2 ; loi des montants visée par
+# actuary-approfondi le 24/12/2026) : le jeu de jeu_reference() et une colonne de
+# montants entiers (rôle montant), tirée sous une graine propre sans lire les
+# durées ni les causes de sortie. Montants entiers : l'empreinte des paliers
+# (RESUMES_PAR_EMPREINTE) ne dépend pas de la plateforme.
+GRAINE_MONTANTS_R32 <- 22510001L
+montants_reference <- function() {
+  j <- jeu_reference()
+  j$donnees$montant <- tablexp:::sous_graine(GRAINE_MONTANTS_R32,
+    sample(c(1000L, 5000L, 10000L, 50000L, 200000L), nrow(j$donnees), replace = TRUE, prob = c(0.4, 0.3, 0.2, 0.08, 0.02)))
+  list(donnees = j$donnees, roles = c(j$roles, montant = "montant"))
+}
+
 # Entrée d'un plan (champ `entree` de plans_reference() : le nom de l'entrée) :
 # `reference` (jeu_reference(), R1 à R8, R10 à R12, R15, R16, R18 à R21,
 # R23 à R29),
 # `reference_defauts` (jeu_reference_defauts(), R9, R22), `agregats_reference`
 # (agregats_reference(), R13, R17), `stocks_reference` (stocks_reference(),
-# R14), `stocks_multi_reference` (stocks_multi_reference(), R30) ou
-# `multi_reference` (multi_reference(), R31). Un nom plutôt qu'une fonction,
-# pour que l'outillage tire chaque entrée distincte une seule fois
+# R14), `stocks_multi_reference` (stocks_multi_reference(), R30),
+# `multi_reference` (multi_reference(), R31) ou `montants_reference`
+# (montants_reference(), R32). Un nom plutôt qu'une fonction, pour que l'outillage tire chaque entrée distincte une seule fois
 # (entrees_des_plans()).
 tirer_entree <- function(nom)
   switch(nom, reference = jeu_reference(), reference_defauts = jeu_reference_defauts(),
          agregats_reference = agregats_reference(), stocks_reference = stocks_reference(),
          stocks_multi_reference = stocks_multi_reference(), multi_reference = multi_reference(),
+         montants_reference = montants_reference(),
          stop("entrée de référence inconnue : ", nom, call. = FALSE))
 
 # Entrées des plans `plans` : liste nommée (nom de l'entrée -> list(donnees,
@@ -1549,7 +1592,8 @@ tables_du_rejeu <- function(p) {
 # l'entrée du plan (tirer_entree()), `reference` pour R1 à R8, R10 à R12, R15,
 # R16, R18 à R21, R23 à R29. R9 et R22 : `reference_defauts` ; R13 (#169) et R17 (#225) :
 # `agregats_reference` ; R14 (#180) : `stocks_reference` ; R30 (#190) :
-# `stocks_multi_reference` ; R31 (#190) : `multi_reference`.
+# `stocks_multi_reference` ; R31 (#190) : `multi_reference` ; R32 (#627) :
+# `montants_reference`.
 plans_reference <- function() {
   p <- function(id, description, plan, tables_reference = NULL, entree = "reference")
     list(identifiant = id, description = description, plan = plan, tables_reference = tables_reference,
@@ -1947,7 +1991,15 @@ plans_reference <- function() {
             entree = "stocks_multi_reference"),
     R31 = p("R31", "recette lignes individuelles à plusieurs contrats par tête, contrats réunis par tête (jeu propre de R30 en lignes ; Poisson, binomial, Kaplan-Meier)",
             plan_reference(estimateurs = c("poisson", "binomial", "kaplan_meier")),
-            entree = "multi_reference")
+            entree = "multi_reference"),
+    # R32 (#627 ; ADR 0027, point 11.2) : taux bruts de Poisson pondérés par les
+    # montants (étapes donnees, exposition, brut) ; ni table finale, ni verdict,
+    # ni étape aléatoire. Champs du plan dans l'ordre canonique.
+    R32 = p("R32", "taux bruts de Poisson pondérés par les montants (jeu de R1 et montants entiers)",
+            append(plan_reference(estimateurs = "poisson"),
+                   list(definition_montant = list(nature = "montant simulé", date_mesure = "constant", reassurance = "brut")),
+                   after = 3L),
+            entree = "montants_reference")
 )
 }
 
