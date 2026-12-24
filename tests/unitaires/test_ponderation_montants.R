@@ -360,17 +360,18 @@ completude <- function(a) {
   if (length(e)) e else TRUE
 }
 verifier("ADMISSION_PONDERATION, complétude contre TRANSITIONS, ETAPES, PARAMETRES_ETAPES (tout paramètre non double des étapes admises) et les catalogues de méthodes ; aucun motif sans texte", completude(ADM))
-verifier("ADMISSION_PONDERATION (valeur écrite à la main, ADR 0027, point 3.2) : porteur tete admis, contrat refusé ; étapes donnees, exposition et brut seules admises à ce stade ; toute valeur des paramètres des deux premières ; estimateur poisson seul ; motif de chaque étape", {
+verifier("ADMISSION_PONDERATION (valeur écrite à la main, ADR 0027, point 3.2) : porteur tete admis, contrat refusé ; étapes donnees, exposition, brut et positionnement seules admises à ce stade ; toute valeur des paramètres des deux premières ; estimateur poisson seul ; méthode smr seule, toute table de référence ; motif de chaque étape", {
   et <- ADM[ADM$dimension == "etape", ]
   propres <- c(lissage = "lissage_pondere", table_unique = "table_unique_ponderee", homogeneite = "homogeneite_ponderee",
                importance_exclusions = "importance_exclusions_ponderee")
   attendu <- ifelse(et$etape %in% names(propres), unname(propres[et$etape]), "ponderation_etape_non_admise")
-  attendu[et$etape %in% c("donnees", "exposition", "brut")] <- NA
-  identical(ADM$admis, c("oui", "non", "oui", "oui", "oui", rep("non", 10L), rep("oui", 5L), "non", "non")) &&
-    identical(utils::tail(ADM$motif, 3L), c(NA, "binomial_pondere", "kaplan_meier_pondere")) &&
+  attendu[et$etape %in% c("donnees", "exposition", "brut", "positionnement")] <- NA
+  identical(ADM$admis, c("oui", "non", "oui", "oui", "oui", "non", "oui", rep("non", 8L), rep("oui", 5L), "non", "non", "oui", "non", "non", "oui")) &&
+    identical(utils::tail(ADM$motif, 7L), c(NA, "binomial_pondere", "kaplan_meier_pondere", NA, rep("positionnement_modele_pondere", 2L), NA)) &&
     identical(paste(ADM$etape, ADM$parametre, ADM$valeur)[ADM$dimension == "valeur"],
               c("donnees exclusions NA", "exposition convention NA", "exposition par_annee NA",
-                "exposition entree_entre_inventaires NA", paste("brut estimateurs", c("poisson", "binomial", "kaplan_meier")))) && identical(ADM$valeur[1:2], c("tete", "contrat")) &&
+                "exposition entree_entre_inventaires NA", paste("brut estimateurs", c("poisson", "binomial", "kaplan_meier")),
+                paste("positionnement methode", c("smr", "brass", "glm_reference")), "positionnement table_reference NA")) && identical(ADM$valeur[1:2], c("tete", "contrat")) &&
     identical(ADM$motif[1:2], c(NA, "ponderation_transition_contrat")) && identical(et$motif, attendu)
 })
 ligne <- function(etape, parametre, valeur, admis = "oui", motif = NA_character_)
@@ -430,7 +431,6 @@ admission <- function(etapes, a = ADM) tryCatch(
 ATTEINTES <- list(
   lissage = list(methode = "wh_poisson", plage_ages = c(50, 60), ordre_difference = 2, critere_lissage = "declare",
                  niveau = 0.95, parametre_lissage = 100),
-  positionnement = list(methode = "smr", table_reference = "tr", plage_ages = c(50, 60), niveau = 0.95),
   homogeneite = list(plage_ages = c(50, 60), tranches_age = 50, replications = 999),
   validation = list(table_reference = "tr", relation_table = "independante", plage_ages = c(50, 60), tranches_age = 50,
                     replications = 999, niveau = 0.95),
@@ -444,11 +444,46 @@ for (e in names(ATTEINTES))
     est(refus_double(p), "donnees", ADM$motif[ADM$etape %in% e],
         if (is.null(MSG_PROPRES[[e]])) sprintf(MSG_ETAPE, e) else MSG_PROPRES[[e]], de("etape", e))
   })
-# Appel direct pour les cinq autres : `fermeture`, `table_unique`, `marge`, `coherence_regularite` et
-# `comparaison` exigent une étape productrice d'une table (`lissage` ou
-# `positionnement`), refusée avant elles. Leur ligne d'admission n'est donc pas
-# atteinte par un plan valide.
-for (e in setdiff(tablexp:::ETAPES$etape, c("donnees", "exposition", "brut", names(ATTEINTES))))
+# Étapes qui exigent une étape productrice d'une table : après
+# `positionnement`, admise sous la méthode smr (#632, critère 7). L'admission est
+# contrôlée avant les tables de référence : aucune n'est fournie.
+POS_M <- list(methode = "smr", table_reference = "tr", plage_ages = c(40, 90), niveau = 0.95)
+FERM_M <- list(methode = "denuit_goderniaux", niveau = 0.95, cle_sexe = c("H", "F"), cle_segment = character(0),
+               age_raccordement = c(86, 88), age_fin_table = c(110, 115), provenance_age_fin_table = c("a", "b"),
+               age_min_ajustement = c(80, 82), age_max_ajustement = c(90, 90), ages_sensibilite = c(60, 85),
+               taux_techniques = c(0, 0.02), convention_paiement = "a_echoir", variantes_age_fin_table = numeric(0),
+               variante_methode = "aucune")
+APRES_POSITIONNEMENT <- list(
+  fermeture = FERM_M,
+  table_unique = list(voie = "combinaison_qx", cle_segment = character(0), poids_hommes = 0.6,
+                      provenance_poids_hommes = "test", effet_structure = "aucune"),
+  marge = list(echelle = "qx", cle_sexe = c("H", "F"), cle_segment = character(0), facteur = c(1, 1.2),
+               provenance_facteur = c("a", "b"), taux_techniques = c(0, 0.02), convention_paiement = "a_echoir"),
+  coherence_regularite = list(tables_reference = character(0), plage_ages = c(40, 90), ordres = 1, ordre_variable = "sexe",
+                              ordre_superieur = "H", ordre_inferieur = "F"),
+  comparaison = list(comparaison = c("H_rente", "F_rente"), cle_sexe = c("H", "F"), cle_segment = character(0),
+                     nature = c("rente_viagere", "rente_viagere"), domaine = c("tarif", "tarif"), table = c("cmp", "cmp"),
+                     sexe_table = c("H", "F"), decalages = c("aucun", "aucun"), cellules_tarif = "ages",
+                     ages_tarif = c(60, 65), taux_tarif = c(0, 0.02), cellules_provisions = "aucune",
+                     convention_paiement = "a_echoir", durees = c(1, 10), methode_fermeture_comparaison = "aucune"))
+for (e in names(APRES_POSITIONNEMENT))
+  verifier(sprintf("étape %s sous le rôle, après le positionnement par SMR (texte d'actuary) : refusée sous son motif ; construction et rejeu", e), {
+    p <- plan_de(DM)
+    p$etapes$positionnement <- POS_M
+    p$etapes[[e]] <- APRES_POSITIONNEMENT[[e]]
+    est(refus_double(p), "donnees", ADM$motif[ADM$etape %in% e & ADM$dimension == "etape"],
+        if (is.null(MSG_PROPRES[[e]])) sprintf(MSG_ETAPE, e) else MSG_PROPRES[[e]], de("etape", e))
+  })
+for (q in c("brass", "glm_reference"))
+  verifier(sprintf("méthode %s du positionnement sous le rôle (texte d'actuary) : positionnement_modele_pondere ; construction et rejeu", q), {
+    p <- plan_de(DM); p$etapes$positionnement <- modifyList(POS_M, list(methode = q))
+    est(refus_double(p), "donnees", "positionnement_modele_pondere",
+        sprintf(paste("Rôle « montant » : la méthode « %s » est refusée : son inférence repose sur la vraisemblance de Poisson",
+                      "de décomptes, qui ne vaut pas pour des montants ; retenir « smr »."), q),
+        de("valeur", "positionnement", "methode", q))
+  })
+# Appel direct, chaque étape refusée seule.
+for (e in setdiff(tablexp:::ETAPES$etape, c("donnees", "exposition", "brut", "positionnement", names(ATTEINTES))))
   verifier(sprintf("étape %s seule sous le rôle (texte d'actuary) : refusée sous son motif", e),
            est(admission(stats::setNames(list(list()), e)), "donnees", ADM$motif[ADM$etape %in% e],
                if (is.null(MSG_PROPRES[[e]])) sprintf(MSG_ETAPE, e) else MSG_PROPRES[[e]], de("etape", e)))

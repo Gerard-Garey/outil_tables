@@ -432,7 +432,7 @@ verifier("T22 (N) blocs vides et bornes NA de zone_fermee : x_r = min(plage) (au
               identical(x3$etapes$fermeture$resultat$observations_groupes$etat[4L], "ensemble_vide"),
             z1 = identical(z1$age_min_remplacee, 40L)))
 })
-CTF <- function(f, fermee = TRUE, x = X) tablexp:::controler_table_finale(f, tablexp:::table_construite(x$etapes, "sexe", names(x$etapes)[!is.na(tablexp:::ETAPES$table_construite[match(names(x$etapes), tablexp:::ETAPES$etape)])]), "sexe", fermee, FALSE)
+CTF <- function(f, fermee = TRUE, x = X) tablexp:::controler_table_finale(f, tablexp:::table_construite(x$etapes, "sexe", names(x$etapes)[!is.na(tablexp:::ETAPES$table_construite[match(names(x$etapes), tablexp:::ETAPES$etape)])]), "sexe", fermee, FALSE, NULL)
 verifier("T23 (N) contrat de controler_table_finale() : neuf invariants violés seuls -> erreur « controler_table_finale() », jamais refus_tablexp (mutation : un contrôle retiré)", {
   t <- X$table
   m <- list(
@@ -1624,7 +1624,7 @@ verifier("CK8 (N) construction (jeu et lissage de R15 ; H : x_r 86, fenêtre (-4
     recalcul = identical(af$qx, recalc),
     table_finale = identical(X8$table, tablexp:::table_finale(tc$table, tc$plage_ages, X8$etapes$fermeture$resultat,
                                                               X8$etapes$donnees$parametres$transition, "sexe")),
-    controle = isTRUE(tablexp:::controler_table_finale(X8$table, tc, "sexe", TRUE, FALSE)),
+    controle = isTRUE(tablexp:::controler_table_finale(X8$table, tc, "sexe", TRUE, FALSE, NULL)),
     colonnes = identical(names(S8), cols) && identical(S8$centre_fenetre_pente, c(87, 86)) &&
       identical(S8$age_debut_fenetre_pente, c(83L, 82L)) && identical(S8$age_fin_fenetre_pente, c(90L, 89L)) &&
       identical(S8$force_terminale, c(0.7, 0.9)) && identical(S8$ages_pente_negative, c(0L, 0L)),

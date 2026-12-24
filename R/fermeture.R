@@ -159,6 +159,13 @@ ETATS_PRODUCTEUR_EXCLUS_FERMETURE <- "interpolee"
 # (module donnees), dans le même ordre (ADR 0020, point 7.3).
 DESIGNATEURS_FERMETURE <- c(sexe = "cle_sexe", segment = "cle_segment")
 
+# Complément du statut de chaque sortie d'une table finale pondérée par les
+# montants (ADR 0020, annotation du 24/12/2026, (c) ; #632 ; texte d'actuary),
+# ajouté par table_finale() à la table avant marge.
+COMPLEMENT_SORTIES_PONDERATION <- paste(
+  " ; construction pond\u00e9r\u00e9e par les montants (table/ponderation) : taux \u00e9tablis sur les montants des d\u00e9c\u00e8s et les",
+  "montants expos\u00e9s, valables pour la r\u00e9partition des montants du portefeuille observ\u00e9")
+
 # Sorties de la table finale (ADR 0020, points 3.4 et 16.13 ; spécification,
 # § 1.8), textes repris mot pour mot, visés au rendu. Les textes fixes de ce
 # module sont des littéraux, marqués UTF-8 par texte_moteur() à l'exécution :
@@ -4599,7 +4606,9 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
 # pondération (défaut d'argument de fonction interne, non de paramètre du
 # plan), sinon liste nue de quatre chaînes (role, nature, date_mesure,
 # reassurance). Ni la combinaison ni la marge ne la changent. Forme et
-# présence contrôlées par controler_table_finale().
+# présence contrôlées par controler_table_finale(). Non NULL, elle ajoute
+# COMPLEMENT_SORTIES_PONDERATION au statut de chaque ligne de `sorties` de la
+# table avant marge, formée à chaque passage : il y figure une fois.
 table_finale <- function(construite, plage_ages, fermeture, transition, segmentation, combinaison = NULL,
                          marge = NULL, ponderation = NULL) {
   cle_de <- function(d) if (length(segmentation))
@@ -4704,6 +4713,8 @@ table_finale <- function(construite, plage_ages, fermeture, transition, segmenta
                   sorties = texte_moteur(SORTIES_TABLE_UNIQUE[[combinaison$tables$regle[1L]]]), intensite_analytique = NULL,
                   zone_fermee = zone, marge = NULL, ponderation = ponderation)
   }
+  if (!is.null(ponderation))
+    avant$sorties$statut <- paste0(avant$sorties$statut, texte_moteur(COMPLEMENT_SORTIES_PONDERATION))
   if (is.null(marge)) return(avant)
   # Troisième passage : `avant` est la table avant marge (valeur de l'appel
   # sans `marge`).

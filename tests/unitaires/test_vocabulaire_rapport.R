@@ -163,13 +163,20 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   # règles (ponderation_brut et ponderation_concentration, qui
                   # portent un mot de la transition, sont dans
                   # MENTIONS_588_VOCABULAIRE).
-                  "ponderation_intervalles", "ponderation_homogeneite")
-# Entrées ajoutées par #588, #589 et #627 qui portent le vocabulaire de la
+                  "ponderation_intervalles", "ponderation_homogeneite",
+                  # #632 (ADR 0025, annotation du 24/12/2026) : section
+                  # table_finale, mêmes règles (table_ponderee_1,
+                  # table_ponderee_certification, positionnement_pondere et
+                  # positionnement_forme_ponderee sont dans MENTIONS_588_VOCABULAIRE).
+                  "table_ponderee_2", "table_ponderee_3", "table_ponderee_4")
+# Entrées ajoutées par #588, #589, #627 et #632 qui portent le vocabulaire de la
 # transition (vt("force"), comme positionnement_methode ; avis
 # d'actuary-approfondi, Q7) : hors du témoin d'empreinte, comptées à part,
 # contrôlées par SUBST_RAPPORT (T3).
 MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_reference", "positionnement_glm_reference_forme",
-                              "ponderation_brut", "ponderation_concentration")
+                              "ponderation_brut", "ponderation_concentration", "positionnement_pondere",
+                              "positionnement_forme_ponderee", "table_ponderee_1",
+                              "table_ponderee_certification")
 # Entrées d'avant #479 modifiées depuis, hors du témoin d'empreinte des
 # entrées, épinglées à part :
 #  - lecture_5 (#524 : détail des q_x de l'étape comparaison en structure
@@ -218,8 +225,9 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # (positionnement_glm_reference_forme) ; décompte remesuré (#597, point 7) ;
     # 179 et 81 : sept entrées de la pondération par les montants (#626) ;
     # 183 et 85 : quatre autres (#627), dont deux au vocabulaire de la
-    # transition (MENTIONS_588_VOCABULAIRE).
-    nombre = length(MT) == 183L && sum(!k) == 85L && all(MENTIONS_450 %in% names(MT)) &&
+    # transition (MENTIONS_588_VOCABULAIRE) ; 190 et 92 : sept entrées de la
+    # table pondérée (#632), dont quatre dans MENTIONS_588_VOCABULAIRE.
+    nombre = length(MT) == 190L && sum(!k) == 92L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })
@@ -249,6 +257,18 @@ SUBST_RAPPORT <- list(
   ponderation_brut = list(c("la même grandeur si la force de mortalité dépend", "la même grandeur si l'intensité de transition dépend")),
   ponderation_concentration = list(c("« non défini : aucun décès dans la cellule »",
                                      "« non défini : aucun événement de la transition dans la cellule »")),
+  # #632 (textes d'actuary-approfondi du 24/12/2026) ; la certification, jamais
+  # rendue sous le contrat, y est remplacée par « Sans objet ».
+  positionnement_pondere = list(
+    c("la somme des montants des décès observés", "la somme des montants des événements de la transition observés"),
+    c("par theta^w la force de mortalité de la référence", "par theta^w l'intensité de transition de la référence"),
+    c("les nombres de décès observés et attendus", "les nombres d'événements de la transition observés et attendus"),
+    c("la même grandeur si la mortalité dépend", "la même grandeur si l'intensité de transition dépend")),
+  positionnement_forme_ponderee = list(c("suppose que la mortalité du segment, pondérée",
+                                         "suppose que l'intensité de transition du segment, pondérée")),
+  table_ponderee_1 = list(c("les montants des décès aux", "les montants des événements de la transition aux")),
+  table_ponderee_certification = list(c(unname(MT[["table_ponderee_certification"]]),
+                                        "Sans objet : pondération par les montants refusée sous une transition du contrat.")),
   # #610 (M1134) : force de la référence, comme positionnement_methode, et
   # transposition de la méthode de la note sous le contrat (précédent M772).
   positionnement_ecart_note = list(
@@ -271,7 +291,7 @@ SUBST_RAPPORT <- list(
   validation_unite_non_determinee = list(c(
     "atteint quand les événements d'une tête sont simultanés, comme un décès compté sur chacun de ses contrats ;",
     "atteint quand les événements de la transition des contrats d'une même tête sont simultanés ;")))
-verifier("#479 T3 élément contrat (identité exacte et littéral de la spécification, § 2.1) : mêmes clés dans le même ordre ; les douze entrées visées égales à l'élément tete substitué ; toutes les autres identiques ; marqué UTF-8 ; aucun « décès » ni « mortalit » hors validation_unite_contrat (jamais émise sous le contrat, D-460-1), les entrées comparaison_* et table_unique_effet_structure (étapes refusées sous le contrat)", {
+verifier("#479 T3 élément contrat (identité exacte et littéral de la spécification, § 2.1) : mêmes clés dans le même ordre ; les entrées visées égales à l'élément tete substitué ; toutes les autres identiques ; marqué UTF-8 ; aucun « décès » ni « mortalit » hors validation_unite_contrat (jamais émise sous le contrat, D-460-1), les entrées comparaison_* et table_unique_effet_structure (étapes refusées sous le contrat)", {
   vises <- names(SUBST_RAPPORT)
   autres <- setdiff(names(MT), vises)
   na <- grepl("[^\001-\177]", MC, useBytes = TRUE)

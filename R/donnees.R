@@ -14,6 +14,7 @@
 #  - ADMISSION_PONDERATION et controler_admission_ponderation() : porteur de
 #    la transition, étapes et méthodes admis sous une pondération par les
 #    montants, liste fermée (E2.8 ; ADR 0027, point 3 ; #626) ;
+#    element_ponderation() : élément `ponderation` de la table finale ;
 #    controler_definition_montant() : forme du champ definition_montant du
 #    plan (ADR 0027, point 5) ;
 #  - controler_roles() : refus au niveau des rôles (liste fermée) ;
@@ -428,18 +429,21 @@ MATRICE_RECETTES <- data.frame(
 # point 2.2), et controler_admission_ponderation() s'arrête sur une ligne
 # absente.
 ADMISSION_PONDERATION <- data.frame(
-  dimension = c("porteur", "porteur", rep("etape", 13L), rep("valeur", 7L)),
+  dimension = c("porteur", "porteur", rep("etape", 13L), rep("valeur", 11L)),
   etape = c(NA, NA, "donnees", "exposition", "brut", "lissage", "positionnement", "fermeture", "table_unique",
             "marge", "homogeneite", "coherence_regularite", "validation", "importance_exclusions", "comparaison",
-            "donnees", "exposition", "exposition", "exposition", "brut", "brut", "brut"),
+            "donnees", "exposition", "exposition", "exposition", "brut", "brut", "brut", rep("positionnement", 4L)),
   parametre = c(rep(NA_character_, 15L), "exclusions", "convention", "par_annee", "entree_entre_inventaires",
-                "estimateurs", "estimateurs", "estimateurs"),
-  valeur = c("tete", "contrat", rep(NA_character_, 17L), "poisson", "binomial", "kaplan_meier"),
-  admis = c("oui", "non", "oui", "oui", "oui", rep("non", 10L), rep("oui", 5L), "non", "non"),
+                "estimateurs", "estimateurs", "estimateurs", "methode", "methode", "methode", "table_reference"),
+  valeur = c("tete", "contrat", rep(NA_character_, 17L), "poisson", "binomial", "kaplan_meier", "smr", "brass",
+             "glm_reference", NA),
+  admis = c("oui", "non", "oui", "oui", "oui", "non", "oui", rep("non", 8L), rep("oui", 5L), "non", "non", "oui",
+            "non", "non", "oui"),
   motif = c(NA, "ponderation_transition_contrat", NA, NA, NA, "lissage_pondere",
-            rep("ponderation_etape_non_admise", 2L), "table_unique_ponderee", "ponderation_etape_non_admise",
+            NA, "ponderation_etape_non_admise", "table_unique_ponderee", "ponderation_etape_non_admise",
             "homogeneite_ponderee", rep("ponderation_etape_non_admise", 2L), "importance_exclusions_ponderee",
-            "ponderation_etape_non_admise", rep(NA, 5L), "binomial_pondere", "kaplan_meier_pondere"),
+            "ponderation_etape_non_admise", rep(NA, 5L), "binomial_pondere", "kaplan_meier_pondere", NA,
+            rep("positionnement_modele_pondere", 2L), NA),
   stringsAsFactors = FALSE
 )
 
@@ -460,6 +464,9 @@ RAISONS_REFUS_PONDERATION <- `Encoding<-`(c(
   kaplan_meier_pondere = paste(
     "l'estimateur « kaplan_meier » est refusé : sa variance est établie sur des décomptes et ne vaut pas pour une",
     "survie pondérée par les montants ; retenir « poisson »."),
+  positionnement_modele_pondere = paste(
+    "la méthode « %s » est refusée : son inférence repose sur la vraisemblance de Poisson de décomptes, qui ne vaut",
+    "pas pour des montants ; retenir « smr »."),
   lissage_pondere = paste(
     "l'étape « lissage » est refusée : sous wh_poisson, la vraisemblance et le choix du paramètre de lissage",
     "portent sur des décomptes et dépendraient de l'unité monétaire ; wh_quadratique exige l'estimateur binomial,",
@@ -1625,6 +1632,16 @@ controler_validite_usage <- function(validite_usage) {
 ELEMENTS_DEFINITION_MONTANT <- c("nature", "date_mesure", "reassurance")
 MODALITES_DATE_MESURE <- c("constant", "entree_contrat", "debut_observation")
 MODALITES_REASSURANCE <- c("brut", "net")
+
+# Élément `ponderation` de la table finale (ADR 0027, annotation du 24/12/2026,
+# (f) ; #632) : NULL si aucun rôle de la famille `ponderation` de
+# CATALOGUE_ROLES n'est déclaré ; sinon list(role, nature, date_mesure,
+# reassurance), le rôle déclaré puis les éléments de `definition` (champ
+# definition_montant du plan canonique), recopiés.
+element_ponderation <- function(roles, definition) {
+  role <- intersect(names(roles), CATALOGUE_ROLES$role[CATALOGUE_ROLES$famille == "ponderation"])
+  if (length(role)) c(list(role = role), definition[ELEMENTS_DEFINITION_MONTANT])
+}
 
 # Contrôle de la forme du champ definition_montant (ADR 0027, point 5.3),
 # appelé par valider_plan() si le champ est présent ; sa présence selon le

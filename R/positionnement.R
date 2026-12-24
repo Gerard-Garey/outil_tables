@@ -37,7 +37,10 @@
 #  - calculer_positionnement() : fonction d'étape `positionnement`, méthodes
 #    smr (méthode 1), brass (méthode 2, #588) et glm_reference (méthode 3,
 #    #589) ; étendue des âges retenus par segment (resultat$etendue_ages,
-#    avertissement positionnement_ages_sans_cellule_retenue ; #592).
+#    avertissement positionnement_ages_sans_cellule_retenue ; #592) ; sous une
+#    pondération par les montants (smr seule ; ADR 0027 ; #632), SMR pondéré
+#    theta^w = D^w / A^w, dont la table positionnée est l'image, à côté du SMR en
+#    nombres, inchangé ; statuts_positionnement_ponderes() : ses statuts.
 #
 #  Notations : celles de R/validation.R (M217) ; theta = O / A par segment
 #  (smr) ; eta = alpha + beta logit q~, mu = ln(1 + e^eta) (brass) ; eta =
@@ -55,9 +58,12 @@
 #  texte_moteur(), hausse_relative(), seuil_decrement(),
 #  decrement_sous_seuil()), `donnees` (citer(), liste_guillemets(),
 #  refuser_table_avec_axe(), SEXES_TABLE), `exposition` (CONVENTIONS_VALIDATION,
-#  controler_plage_ages(), grille_plage()) et `brut` (jeux_par_etat_de(),
+#  controler_plage_ages(), grille_plage(), agreger_montants(),
+#  controler_sommes_montants(), controler_rapports_montants(),
+#  identite_montants()) et `brut` (jeux_par_etat_de(),
 #  selon_etat_de(), mention_independance(), etat_de_mention_admis(),
-#  mot_transition()) (ADR 0007, point 2.1). Les arêtes
+#  mot_transition(), taux_poisson_pondere() et les textes de statut des
+#  montants) (ADR 0007, point 2.1). Les arêtes
 #  vers donnees::table_reference éventuellement relevées par graphe_modules.R
 #  sont des homonymies de l'argument `table_reference` (clé de la table).
 # -----------------------------------------------------------------------------
@@ -535,6 +541,65 @@ STATUTS_POSITIONNEMENT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
   texte_moteur(data.frame(table = vapply(l, `[`, "", 1L), grandeur = vapply(l, `[`, "", 2L),
                           statut = vapply(l, `[`, "", 3L), stringsAsFactors = FALSE))
 })
+
+# Statuts propres à une pondération par les montants (#632 ; textes d'actuary du
+# 24/12/2026 ; ADR 0027, annotation du même jour, (d)), par grandeur ; bornes_* :
+# texte commun aux deux bornes. Aucun mot de la transition, aucun chiffre de
+# simulation.
+STATUTS_SMR_PONDERE <- texte_moteur(c(
+  statuts_sommes_montants("des cellules retenues du segment"),
+  attendus_ponderes = "descriptif : A^w = somme sur les cellules retenues de E^w mu~, mu~ = -ln(1 - q~) (log1p)",
+  smr = paste("estimateur des moments (équation d'estimation) : theta^w = D^w / A^w ; convergent pour le rapport des",
+              "montants d'événements espérés à ceux qu'attend la table de référence sur les mêmes montants exposés ; ce",
+              "n'est pas un maximum de vraisemblance"),
+  bornes_fay_feuer = paste(REGIME_MONTANTS, ": quantiles gamma de mêmes moyenne et variance estimées, borne supérieure",
+                           "augmentée du plus grand montant, divisés par A^w ;", HORS_REGIME_FF, INDEP_MONTANTS),
+  bornes_asymptotiques = paste(REGIME_MONTANTS, ": theta^w exp(-+ z sqrt(V) / D^w), normal sur l'échelle de ln theta ;",
+                               HORS_REGIME_LN, INDEP_MONTANTS)))
+STATUTS_TABLE_POSITIONNEE_PONDEREE <- local({
+  image <- paste("image par q = 1 - (1 - q~)^theta, fonction croissante de theta : même couverture, même régime, mêmes",
+                 "réserves ; sous l'hypothèse de forme (force proportionnelle à celle de la référence) ; ne couvre pas",
+                 "l'écart de forme ;")
+  texte_moteur(c(
+    qx = paste("image de theta^w (etapes/positionnement/resultat/smr_pondere) par q = 1 - (1 - q~)^theta^w ; force de la",
+               "référence multipliée par un facteur estimé en montants ; vaut 1 par arrondi si theta^w mu~ >= 54 ln 2",
+               "(état qx_arrondi_un)", CLAUSE_ETENDUE_QX_POSITIONNEMENT),
+    bornes_exactes = paste("non produites sous le rôle « montant » : ces colonnes portent un intervalle établi sur des",
+                           "décomptes ; NA"),
+    bornes_asymptotiques = paste("bornes log-normales de theta^w,", image, INDEP_MONTANTS),
+    bornes_fay_feuer = paste("bornes de Fay-Feuer de theta^w,", image, INDEP_MONTANTS)))
+})
+
+# Table des statuts sous une pondération par les montants (#632) : lignes de
+# `statuts` (jeu de la méthode smr), celles de smr_pondere après celles de smr,
+# celles de table_positionnee remplacées, sauf qx_reference ; une ligne par
+# colonne, dans l'ordre des colonnes. `par_tete` : montants d'une même tête
+# sommés ; sinon, ajout de SANS_TETE aux bornes en montants des deux tables et
+# aux trois grandeurs que la somme des carrés détermine.
+statuts_positionnement_ponderes <- function(statuts, par_tete) {
+  lignes <- function(table, grandeurs, textes, cles) {
+    s <- unname(textes[cles])
+    ajout <- ifelse(cles %in% c("bornes_fay_feuer", "bornes_asymptotiques"), "bornes", cles)
+    k <- ajout %in% names(SANS_TETE)
+    if (!par_tete) s[k] <- paste(s[k], texte_moteur(SANS_TETE)[ajout[k]])
+    data.frame(table = table, grandeur = grandeurs, statut = s, stringsAsFactors = FALSE)
+  }
+  g_smr <- c("evenements", "evenements_ponderes", "attendus_ponderes", "somme_carres_montants", "montant_maximal", "smr",
+             "borne_inf_fay_feuer", "borne_sup_fay_feuer", "borne_inf_asymptotique", "borne_sup_asymptotique",
+             "concentration_montant", "deces_effectifs")
+  g_table <- c("qx", "borne_inf_exacte", "borne_sup_exacte", "borne_inf_asymptotique", "borne_sup_asymptotique",
+               "borne_inf_fay_feuer", "borne_sup_fay_feuer")
+  cle <- function(g) sub("^borne_(inf|sup)_(asymptotique|exacte)$", "bornes_\\2s", sub("^borne_(inf|sup)_fay_feuer$",
+                                                                                  "bornes_fay_feuer", g))
+  reference <- statuts$table == "table_positionnee" & statuts$grandeur == "qx_reference"
+  r <- rbind(statuts[statuts$table == "smr", ],
+             lignes("smr_pondere", g_smr, STATUTS_SMR_PONDERE, cle(g_smr)),
+             statuts[reference, ],
+             lignes("table_positionnee", g_table, STATUTS_TABLE_POSITIONNEE_PONDEREE, cle(g_table)),
+             statuts[!statuts$table %in% c("smr", "table_positionnee"), ])
+  rownames(r) <- NULL
+  r
+}
 
 # Statuts (E2.20) sous la méthode brass (#588 ; avis de forme (0'') de B65,
 # G4), une ligne par (table, grandeur) restituée, dans l'ordre des colonnes
@@ -1232,7 +1297,22 @@ tables_ajustement <- function(fits, segs, noms, retenues, O) {
 #   methode, table_reference, plage_ages, niveau : paramètres de l'étape ;
 #   etat_de          : obligatoire, sans défaut, contrôlé à l'entrée : porteur de l'état de départ
 #                      (p$transition$etat_de, passé par construire_table() ;
-#                      #403, F403 (d)), qui choisit le jeu de statuts.
+#                      #403, F403 (d)), qui choisit le jeu de statuts ;
+#   recette          : recette validée (deduire_recette()), dont sont lues les
+#                      propriétés ponderation_montants et montants_par_tete
+#                      (ADR 0027, point 2.2 ; #632) ; NULL (appel direct) : sans
+#                      pondération. Son désaccord avec la présence des colonnes
+#                      pondérées de `exposition` est une erreur de
+#                      programmation.
+# Sous une pondération par les montants (méthode smr seule, les autres étant
+# refusées avant toute étape, ADMISSION_PONDERATION) : resultat porte en plus,
+# après smr, inchangé, smr_pondere (theta^w = D^w / A^w par segment, deux
+# intervalles asymptotiques) et cellules_montants (grandeurs pondérées de chaque
+# cellule de la grille) ; table_positionnee est l'image de theta^w, bornes
+# exactes NA, bornes de Fay-Feuer avant etat ; diagnostics porte trois totaux de
+# montants. Le refus positionnement_sans_deces est alors en montants, et le
+# refus ponderation_hors_plage (controler_sommes_montants(),
+# controler_rapports_montants()) suit les deux refus de segment.
 # Aucun contrôle de paramètre (#82) : construire_table() a validé le plan
 # (valider_plan()), la table (contrôle 1.3) et les entrées
 # (controler_entrees_validation(), étape positionnement) une fois, dans
@@ -1268,7 +1348,7 @@ tables_ajustement <- function(fits, segs, noms, retenues, O) {
 # de l'année), mêmes colonnes sous les trois méthodes (bornes exactes NA
 # sous brass et glm_reference, F4).
 calculer_positionnement <- function(exposition, segmentation, par_annee, convention, table, table_reference, methode,
-                                    plage_ages, niveau, etat_de) {
+                                    plage_ages, niveau, etat_de, recette = NULL) {
   if (missing(etat_de))
     stop("calculer_positionnement() : etat_de absent (erreur de programmation).", call. = FALSE)
   if (!etat_de_mention_admis(etat_de))
@@ -1283,6 +1363,10 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                   smr = TRUE, brass = FALSE, glm_reference = FALSE,
                   stop("calculer_positionnement() : méthode non mise en oeuvre (erreur de programmation).", call. = FALSE))
   glm_m <- identical(methode, "glm_reference")
+  ponderee <- isTRUE(recette$ponderation_montants)
+  if (ponderee != ("evenements_ponderes" %in% names(exposition)) || (ponderee && !smr_m))
+    stop(paste("calculer_positionnement() : recette, méthode et colonnes pondérées de la table d'exposition",
+               "incompatibles (erreur de programmation)."), call. = FALSE)
   ap <- apparier_table(exposition, segmentation, par_annee, table, plage_ages, table_reference, "positionnement")
   cel <- ap$cellules
   at <- attendus_cellules(cel$exposition_centrale, cel$evenements, cel$qx_table, table_reference, "positionnement")
@@ -1320,18 +1404,40 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
   A <- vapply(par_segment, function(i) sum(at$attendus[i]), 0, USE.NAMES = FALSE)
   segs <- cel[!duplicated(g), segmentation, drop = FALSE]
   rownames(segs) <- NULL
+  # Grandeurs pondérées de chaque cellule de la grille, 0 sans ligne
+  # d'exposition, puis de chaque segment, sur les mêmes cellules retenues (#632).
+  if (ponderee) {
+    ligne <- grille_plage(exposition, segmentation, par_annee, plage_ages)$ligne
+    lire <- function(colonne) {
+      v <- numeric(nrow(cel))
+      v[!is.na(ligne)] <- exposition[[colonne]][ligne[!is.na(ligne)]]
+      v
+    }
+    cm <- cel[c(segmentation, "age", if (isTRUE(par_annee)) "annee", "evenements")]
+    cm$evenements_ponderes <- lire("evenements_ponderes")
+    cm$exposition_centrale_ponderee <- lire("exposition_centrale_ponderee")
+    cm$attendus_ponderes <- numeric(nrow(cel))
+    e_w <- cm$exposition_centrale_ponderee > 0
+    cm$attendus_ponderes[e_w] <- cm$exposition_centrale_ponderee[e_w] * at$taux_table[e_w]
+    cm$somme_carres_montants <- lire("somme_carres_montants")
+    cm$montant_maximal <- lire("montant_maximal")
+    cm$etat <- at$etat
+    ag <- agreger_montants(cm, ifelse(ret, g, NA_integer_), n_seg)
+  }
   sans_a <- which(!(A > 0))
   sans_o <- which(O == 0)
   # Segments cités dans un refus : clés et attendus, « ; » entre segments
   # (texte formé : aide de message, règles 2 et 4 de
-  # tests/controles/messages_refus.R), commun aux refus qui suivent.
-  segments_cites <- function(idx)
+  # tests/controles/messages_refus.R), commun aux refus qui suivent ;
+  # attendus en nombres, ou en montants (A^w).
+  segments_cites <- function(idx, en_montants = FALSE)
     paste(vapply(idx, function(i)
-      formuler("%s (A = %.17g)",
+      formuler("%s (%s = %.17g)",
                if (length(segmentation)) paste(vapply(segmentation, function(v)
                  formuler("%s = « %s »", citer(v), citer(as.character(segs[[v]][i]))), ""),
                  collapse = ", ")
-               else formuler("sans segmentation"), A[i]), ""), collapse = " ; ")
+               else formuler("sans segmentation"), if (en_montants) "A^w" else "A",
+               if (en_montants) ag$attendus_ponderes[i] else A[i]), ""), collapse = " ; ")
   # Aucune cellule dans la table d'exposition (période sans observation) :
   # aucun segment (avis d'actuary du 07/11/2026).
   if (!n_seg)
@@ -1378,7 +1484,16 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                  attendus = A[sans_a]))
   if (length(sans_o))
     refuser("positionnement", "positionnement_sans_deces",
-            if (smr_m)
+            if (ponderee)
+              formuler(paste("Positionnement pondéré par les montants : %d segment(s) sans %s observé sur les cellules",
+                             "retenues de la plage d'âges %d à %d : %s. theta^w = D^w / A^w = 0 donnerait une table à %s :",
+                             "le positionnement est refusé. L'étape validation (relation independante) donne, sur ces",
+                             "données, le rapport en montants, nul, et sa borne supérieure de Fay-Feuer, -ln(alpha/2)",
+                             "w_M / A^w, w_M plus grand montant exposé."),
+                       length(sans_o), mot_transition("singulier", etat_de), as.integer(plage_ages[1L]),
+                       as.integer(plage_ages[2L]), segments_cites(sans_o, en_montants = TRUE),
+                       mot_transition("mortalite_nulle", etat_de))
+            else if (smr_m)
               formuler(paste("Positionnement : %d segment(s) sans %s observé sur les cellules retenues de la plage",
                              "d'âges %d à %d : %s. theta = O / A = 0 donnerait une table à %s : le",
                              "positionnement est refusé. L'étape validation (relation independante) donne, sur ces",
@@ -1402,7 +1517,16 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                        length(sans_o), mot_transition("singulier", etat_de), as.integer(plage_ages[1L]),
                        as.integer(plage_ages[2L]), segments_cites(sans_o), mot_transition("mortalite_nulle", etat_de)),
             list(cle = table_reference, plage_ages = plage_ages, segments = segs[sans_o, , drop = FALSE],
-                 attendus = A[sans_o]))
+                 attendus = if (ponderee) ag$attendus_ponderes[sans_o] else A[sans_o]))
+  # SMR pondéré, entre ses deux gardes (#632).
+  if (ponderee) {
+    controler_sommes_montants(ag, "positionnement")
+    tw <- taux_poisson_pondere(ag$evenements, ag$evenements_ponderes, ag$attendus_ponderes, ag$somme_carres_montants,
+                               ag$montant_maximal, niveau)
+    controler_rapports_montants(tw$taux, list(tw[c("borne_inf_fay_feuer", "borne_sup_fay_feuer")],
+                                              tw[c("borne_inf_asymptotique", "borne_sup_asymptotique")]),
+                                "positionnement", "smr")
+  }
 
   # Table positionnée : une ligne par segment x âge (première année de la
   # grille sous par_annee : q~ ne dépend pas de l'année).
@@ -1432,14 +1556,38 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
     smr$borne_sup_asymptotique <- sup_a
     smr$etat <- rep("produite", n_seg)
     lq <- log1p(-q)
-    tp$qx <- -expm1(sm$smr[gk] * lq)
-    tp$borne_inf_exacte <- -expm1(sm$borne_inf[gk] * lq)
-    tp$borne_sup_exacte <- -expm1(sm$borne_sup[gk] * lq)
-    tp$borne_inf_asymptotique <- -expm1(inf_a[gk] * lq)
-    tp$borne_sup_asymptotique <- -expm1(sup_a[gk] * lq)
-    # Valeur citée par ligne dans l'avertissement qx_arrondi_un.
-    valeur_ligne <- sm$smr[gk]
-    resultat <- list(cellules = cel, smr = smr, table_positionnee = tp)
+    image <- function(theta) -expm1(theta[gk] * lq)
+    if (ponderee) {
+      # Table positionnée : image de theta^w ; aucune borne exacte.
+      sw <- segs
+      sw$evenements <- smr$observes
+      for (k_ in c("evenements_ponderes", "attendus_ponderes", "somme_carres_montants", "montant_maximal"))
+        sw[[k_]] <- ag[[k_]]
+      sw$smr <- tw$taux
+      for (k_ in c("borne_inf_fay_feuer", "borne_sup_fay_feuer", "borne_inf_asymptotique", "borne_sup_asymptotique",
+                   "concentration_montant", "deces_effectifs"))
+        sw[[k_]] <- tw[[k_]]
+      sw$etat <- rep("produite", n_seg)
+      tp$qx <- image(tw$taux)
+      tp$borne_inf_exacte <- NA_real_
+      tp$borne_sup_exacte <- NA_real_
+      tp$borne_inf_asymptotique <- image(tw$borne_inf_asymptotique)
+      tp$borne_sup_asymptotique <- image(tw$borne_sup_asymptotique)
+      tp$borne_inf_fay_feuer <- image(tw$borne_inf_fay_feuer)
+      tp$borne_sup_fay_feuer <- image(tw$borne_sup_fay_feuer)
+      colonnes_q <- c(colonnes_q, "borne_inf_fay_feuer", "borne_sup_fay_feuer")
+      valeur_ligne <- tw$taux[gk]
+      resultat <- list(cellules = cel, smr = smr, smr_pondere = sw, cellules_montants = cm, table_positionnee = tp)
+    } else {
+      tp$qx <- image(sm$smr)
+      tp$borne_inf_exacte <- image(sm$borne_inf)
+      tp$borne_sup_exacte <- image(sm$borne_sup)
+      tp$borne_inf_asymptotique <- image(inf_a)
+      tp$borne_sup_asymptotique <- image(sup_a)
+      # Valeur citée par ligne dans l'avertissement qx_arrondi_un.
+      valeur_ligne <- sm$smr[gk]
+      resultat <- list(cellules = cel, smr = smr, table_positionnee = tp)
+    }
   } else {
     # Méthodes brass (#588) et glm_reference (#589) : rang de la matrice du
     # plan, (1, logit q~) sous brass, (1, z, x), z = ln mu~, x âge, sous
@@ -1668,6 +1816,10 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
   total <- sum(as.numeric(exposition$evenements))
   if (!identical(sum(O) + ev_sans + ap$hors_plage$evenements, total))
     stop("calculer_positionnement() : décomptes d'événements incohérents (erreur de programmation).", call. = FALSE)
+  dm <- if (ponderee)
+    identite_montants(sum(ag$evenements_ponderes), sum(cm$evenements_ponderes[sans_attendu]),
+                      sum(exposition$evenements_ponderes[!(seq_len(nrow(exposition)) %in% ligne)]),
+                      sum(exposition$evenements_ponderes), nrow(exposition), "positionnement")
   # Rangement en integer après l'identité, vérifiée en double (#199 ; ADR 0009,
   # point 9.6, (iii)) : garde défensive, le total de l'étape exposition étant
   # déjà gardé (M397) ; l'avertissement qui suit cite la valeur rangée.
@@ -1675,6 +1827,8 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
   ev_hors <- denombrement_entier(ap$hors_plage$evenements, "positionnement", "evenements_hors_plage")
   total <- denombrement_entier(total, "positionnement", "evenements_total")
   avert <- avertissements_vides()
+  # Facteur cité par les avertissements : celui de la table positionnée.
+  nom_theta <- if (ponderee) "theta^w" else "theta^"
   if (any(sans_attendu))
     avert <- avertir(avert, "positionnement", "evenements_sans_attendu",
                      sprintf(paste("Positionnement : %d cellule(s) qui comptent %d événement(s) sans attendu",
@@ -1688,7 +1842,7 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
       cles <- paste(vapply(segmentation, function(v)
         formuler("%s = « %s », ", citer(v), citer(as.character(tp[[v]][i]))), ""), collapse = "")
       if (smr_m)
-        formuler("%sâge %d, theta^ = %.17g, valeur(s) égale(s) à 1 : %s", cles, tp$age[i], valeur_ligne[i],
+        formuler("%sâge %d, %s = %.17g, valeur(s) égale(s) à 1 : %s", cles, tp$age[i], nom_theta, valeur_ligne[i],
                  liste_guillemets(colonnes_q[which(un[i, ])]))
       else
         formuler("%sâge %d, eta^ = %.17g, valeur(s) égale(s) à 1 : %s%s", cles, tp$age[i], valeur_ligne[i],
@@ -1793,7 +1947,7 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                               sum(tp_sans), detail_etendue,
                               if (smr_m)
                                 formuler(paste("forces proportionnelles à celles de la table de référence, de facteur",
-                                               "theta^ constant sur la plage"))
+                                               "%s constant sur la plage"), nom_theta)
                               else if (glm_m)
                                 formuler(paste("ln mu fonction affine de ln mu~ et de l'âge, ln mu = beta0^ + beta1^",
                                                "ln mu~ + beta2^ x"))
@@ -1811,7 +1965,10 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                        table_nom = attr(table, "nom", exact = TRUE), plage_ages = plage_ages, niveau = niveau,
                        convention = convention, appariement_sexe = ap$appariement_sexe,
                        parametres_estimes = PARAMETRES_ESTIMES_POSITIONNEMENT[[methode]],
-                       statuts = if (smr_m) selon_etat_de(STATUTS_POSITIONNEMENT_PAR_ETAT_DE, etat_de)
+                       statuts = if (ponderee)
+                                   statuts_positionnement_ponderes(selon_etat_de(STATUTS_POSITIONNEMENT_PAR_ETAT_DE, etat_de),
+                                                                   recette$montants_par_tete)
+                                 else if (smr_m) selon_etat_de(STATUTS_POSITIONNEMENT_PAR_ETAT_DE, etat_de)
                                  else if (glm_m) selon_etat_de(STATUTS_POSITIONNEMENT_GLM_REFERENCE_PAR_ETAT_DE, etat_de)
                                  else selon_etat_de(STATUTS_POSITIONNEMENT_BRASS_PAR_ETAT_DE, etat_de),
                        reference_methode = if (smr_m) REFERENCE_METHODE_POSITIONNEMENT
@@ -1825,9 +1982,9 @@ calculer_positionnement <- function(exposition, segmentation, par_annee, convent
                                             else DEPART_BRASS_POSITIONNEMENT))
   list(parametres = parametres,
        resultat = resultat,
-       diagnostics = list(cellules = nrow(cel), cellules_retenues = sum(ret), etats = etats,
-                          evenements_sans_attendu = ev_sans, cellules_hors_plage = ap$hors_plage$cellules,
-                          evenements_hors_plage = ev_hors,
-                          exposition_hors_plage = ap$hors_plage$exposition, evenements_total = total),
+       diagnostics = c(list(cellules = nrow(cel), cellules_retenues = sum(ret), etats = etats,
+                            evenements_sans_attendu = ev_sans, cellules_hors_plage = ap$hors_plage$cellules,
+                            evenements_hors_plage = ev_hors,
+                            exposition_hors_plage = ap$hors_plage$exposition, evenements_total = total), dm),
        avertissements = avert)
 }

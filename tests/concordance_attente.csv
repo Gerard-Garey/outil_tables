@@ -1,1 +1,18 @@
 type,nom,issue,motif
+entree,fonctions-brut:REGIME_MONTANTS,#632,textes de statut communs des montants agrégés (ADR 0027 annotation du 24/12/2026 (b)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-brut:INDEP_MONTANTS,#632,textes de statut communs des montants agrégés (ADR 0027 annotation du 24/12/2026 (b)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-brut:HORS_REGIME_FF,#632,textes de statut communs des montants agrégés (ADR 0027 annotation du 24/12/2026 (b)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-brut:HORS_REGIME_LN,#632,textes de statut communs des montants agrégés (ADR 0027 annotation du 24/12/2026 (b)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-brut:SANS_TETE,#632,textes de statut communs des montants agrégés (ADR 0027 annotation du 24/12/2026 (b)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-brut:statuts_sommes_montants,#632,textes de statut communs des montants agrégés (ADR 0027 annotation du 24/12/2026 (b)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-brut:loi_gamma_montants,#632,forme et échelle des lois gamma de montants (ADR 0027 annotation du 24/12/2026 (b)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-donnees:element_ponderation,#632,élément ponderation de la table finale (ADR 0027 annotation du 24/12/2026 (f)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-exposition:agreger_montants,#632,agrégation des montants (ADR 0027 annotation du 24/12/2026 (b)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-exposition:refuser_montants_hors_plage,#632,gardes des montants agrégés (ADR 0027 annotation du 24/12/2026 (b)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-exposition:controler_sommes_montants,#632,gardes des montants agrégés (ADR 0027 annotation du 24/12/2026 (b)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-exposition:controler_rapports_montants,#632,gardes des montants agrégés (ADR 0027 annotation du 24/12/2026 (b)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-exposition:identite_montants,#632,identité des montants (ADR 0027 annotation du 24/12/2026 (b)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-fermeture:COMPLEMENT_SORTIES_PONDERATION,#632,complément de statut des sorties (ADR 0027 annotation du 24/12/2026 (f)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-positionnement:STATUTS_SMR_PONDERE,#632,statuts du positionnement pondéré (ADR 0027 annotation du 24/12/2026 (d)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-positionnement:STATUTS_TABLE_POSITIONNEE_PONDEREE,#632,statuts du positionnement pondéré (ADR 0027 annotation du 24/12/2026 (d)) : entrée du catalogue écrite par docwriter en fin de branche
+entree,fonctions-positionnement:statuts_positionnement_ponderes,#632,statuts du positionnement pondéré (ADR 0027 annotation du 24/12/2026 (d)) : entrée du catalogue écrite par docwriter en fin de branche

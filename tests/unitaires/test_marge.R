@@ -393,7 +393,7 @@ verifier("M11 (erreur de programmation) controler_table_apres_marge() : objet re
   m8n <- ct(a8n, avn, mn)
   fin <- X0$table; fin$marge <- XQ$table$marge
   e_xi <- erreur_de(tablexp:::controler_table_finale(fin, list(table = XQ$etapes$positionnement$resultat$table_positionnee,
-                                                                plage_ages = c(40, 90)), "sexe", TRUE, FALSE))
+                                                                plage_ages = c(40, 90)), "sexe", TRUE, FALSE, NULL))
   tous(list(base = identical(ct(ap, av, m), ""), i = inv("m-i", a1), ii = inv("m-ii", a2), iii = inv("m-iii", a3),
             iv = inv("m-iv", a4), iv_int = inv("m-iv", a4b), v = inv("m-v", mm = m5), vi = inv("m-vi", a6, mm = m6),
             vi_hors = inv("m-vi", a6b, mm = m6b), vii = inv("m-vii", a7), viii = inv("m-viii", a8),
@@ -402,9 +402,11 @@ verifier("M11 (erreur de programmation) controler_table_apres_marge() : objet re
 })
 
 # Élément `ponderation` (#632, critère 9 ; ADR 0027, annotation du 24/12/2026,
-# (f)) : aucune étape productrice n'est encore admise sous le rôle montant ;
-# les fonctions sont éprouvées en appel direct sur les étapes d'objets non
+# (f)) : la fermeture, la table unique et la marge ne sont pas encore admises
+# sous le rôle montant ; les fonctions sont éprouvées en appel direct sur les étapes d'objets non
 # pondérés, l'élément écrit à la main.
+COMPLEMENT <- tablexp:::texte_moteur(tablexp:::COMPLEMENT_SORTIES_PONDERATION)
+une_fois <- function(t) all(lengths(regmatches(t$sorties$statut, gregexpr(COMPLEMENT, t$sorties$statut, fixed = TRUE))) == 1L)
 PO <- list(role = "montant", nature = "capital restant d\u00fb", date_mesure = "constant", reassurance = "brut")
 TFP <- function(x, marge = x$etapes$marge$resultat, ponderation = PO) {
   e <- x$etapes
@@ -412,31 +414,36 @@ TFP <- function(x, marge = x$etapes$marge$resultat, ponderation = PO) {
                          e$fermeture$resultat, e$donnees$parametres$transition, x$fiche$plan$segmentation,
                          marge = marge, ponderation = ponderation)
 }
-CTFP <- function(f, ponderee) {
+CTFP <- function(f, ponderee, definition = PO[-1L]) {
   r <- erreur_de(tablexp:::controler_table_finale(f, tablexp:::table_construite(XQ$etapes, "sexe", "positionnement"), "sexe",
-                                                  TRUE, ponderee))
+                                                  TRUE, ponderee, definition))
   if (is.null(r)) "" else conditionMessage(r)
 }
-verifier("#632 critère 9, appel direct (identité exacte) : ponderation identical() à l'argument sans marge, sous marge neutre et sous marge non neutre, sept premiers éléments identical() à ceux de la table non pondérée ; contrôles acceptés sous une recette pondérée (mutation : élément perdu au troisième passage)", {
+verifier("#632 critère 9, appel direct (identité exacte) : ponderation identical() à l'argument sans marge, sous marge neutre et sous marge non neutre, éléments identical() à ceux de la table non pondérée hors le complément de statut des sorties (critère 16 : une fois dans chaque statut) ; contrôles acceptés sous une recette pondérée (mutation : élément perdu au troisième passage)", {
   xn <- construire(plan_m(marge = mg(facteur = c(1, 1))))
   ok <- function(x) {
     t <- TFP(x); av <- TFP(x, marge = NULL)
-    identical(t$ponderation, PO) && identical(av$ponderation, PO) && identical(t[1:7], x$table[1:7]) &&
+    identical(t$ponderation, PO) && identical(av$ponderation, PO) && identical(t[-c(4L, 8L)], x$table[-c(4L, 8L)]) &&
+      identical(t$sorties[-6L], x$table$sorties[-6L]) && une_fois(t) && une_fois(av) &&
+      identical(sub(COMPLEMENT, "", t$sorties$statut, fixed = TRUE), x$table$sorties$statut) &&
       identical(CTFP(av, TRUE), "") &&
       is.null(erreur_de(tablexp:::controler_table_apres_marge(t, av, x$etapes$marge$resultat, TRUE)))
   }
-  tous(list(sans = identical(TFP(X0, marge = NULL)$ponderation, PO), neutre = ok(xn), qx = ok(XQ), intensite = ok(XI)))
+  tous(list(sans = identical(TFP(X0, marge = NULL)$ponderation, PO) && une_fois(TFP(X0, marge = NULL)), neutre = ok(xn), qx = ok(XQ), intensite = ok(XI)))
 })
-verifier("#632 critère 9, appel direct (erreur de programmation) : controler_table_finale(), invariant (xii) : ponderation NULL sous une recette pondérée, non NULL sinon ; forme (élément absent, en trop, ordre, attribut, vecteur de chaînes, chaîne vide, NA, non chaîne, rôle hors de la famille ponderation, modalités inconnues) ; nature à tabulation, guillemet et fin de ligne admise (mutation : un contrôle retiré)", {
+verifier("#632 critère 9, appel direct (erreur de programmation) : controler_table_finale(), invariant (xii) : ponderation NULL sous une recette pondérée, non NULL sinon ; forme (élément absent, en trop, ordre, attribut, vecteur de chaînes, chaîne vide, NA, non chaîne, rôle hors de la famille ponderation, modalités inconnues) ; nature à tabulation, guillemet et fin de ligne admise ; élément différent de la définition du montant du plan, élément par élément, ou plan sans définition (mutation : un contrôle retiré)", {
   t <- TFP(X0, marge = NULL)
   avec <- function(p) { t["ponderation"] <- list(p); t }
   xii <- function(m) startsWith(m, "controler_table_finale() : invariant (xii)")
+  dif <- function(...) xii(CTFP(t, TRUE, modifier(PO[-1L], ...)))
   formes <- list(absent = PO[-4L], en_trop = c(PO, x = "a"), ordre = PO[c(2L, 1L, 3L, 4L)], attribut = structure(PO, class = "x"),
                  vecteur = unlist(PO), vide = modifier(PO, nature = ""), na = modifier(PO, nature = NA_character_),
                  non_chaine = modifier(PO, nature = 1), role = modifier(PO, role = "segment"),
                  date_mesure = modifier(PO, date_mesure = "sortie_ou_extraction"), reassurance = modifier(PO, reassurance = "x"))
   tous(c(list(base = identical(CTFP(t, TRUE), "") && identical(CTFP(X0$table, FALSE), ""),
-              nature = identical(CTFP(avec(modifier(PO, nature = "a\tb\"c\nd")), TRUE), ""),
+              nature = identical(CTFP(avec(modifier(PO, nature = "a\tb\"c\nd")), TRUE, modifier(PO[-1L], nature = "a\tb\"c\nd")), ""),
+              definition = dif(nature = "autre") && dif(date_mesure = "entree_contrat") && dif(reassurance = "net") &&
+                xii(CTFP(t, TRUE, NULL)),
               nulle = xii(CTFP(X0$table, TRUE)), non_ponderee = xii(CTFP(t, FALSE))),
          lapply(formes, function(p) xii(CTFP(avec(p), TRUE)))))
 })
@@ -449,7 +456,8 @@ verifier("#632 critère 9, appel direct (erreur de programmation) : controler_ta
     }
     p <- TFP(x); ap <- TFP(x, marge = NULL); n <- x$table; an <- TF(x, NULL)
     autre <- p; autre$ponderation$nature <- "autre"
-    ct(n, an, TRUE) && ct(p, ap, FALSE) && ct(autre, ap, TRUE) && ct(p, an, TRUE) && ct(n, ap, FALSE)
+    nul <- function(t) { t["ponderation"] <- list(NULL); t }
+    ct(n, an, TRUE) && ct(p, ap, FALSE) && ct(autre, ap, TRUE) && ct(p, nul(ap), TRUE) && ct(nul(p), ap, FALSE)
   }
   tous(list(neutre = ix(xn), qx = ix(XQ), intensite = ix(XI)))
 })

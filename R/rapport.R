@@ -2360,6 +2360,51 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "segments se fait par une construction sans le rôle « montant », sur les mêmes données et avec la même",
     "segmentation. Il porte alors sur les taux non pondérés ; une ligne exclue ici pour son seul montant y est",
     "conservée. Comparer les intervalles pondérés de deux segments n'est pas un test."),
+  # Section etape_positionnement, sous la même condition (#632 ; ADR 0012,
+  # annotation du 24/12/2026, (a) ; textes d'actuary) : à la place de
+  # positionnement_methode et de positionnement_forme, qui décrivent le facteur
+  # non pondéré ; positionnement_ecart_note suit, inchangée.
+  positionnement_pondere = paste(
+    "Positionnement par SMR pondéré par les montants (etapes/positionnement/parametres/methode) : pour chaque segment,",
+    "theta^w = D^w / A^w (etapes/positionnement/resultat/smr_pondere), où D^w est la somme des montants des",
+    vt("pluriel"), "observés et A^w = somme des E^w_x (-ln(1 - q~_x)) le montant attendu sous la table de référence,",
+    "sur les montants exposés des cellules de la plage d'âges déclarée (etapes/positionnement/parametres/plage_ages). La",
+    "table positionnée vaut q_x = 1 - (1 - q~_x)^theta^w aux seuls âges de cette plage : elle multiplie par theta^w",
+    vt("force"), "de la référence, supposée constante sur chaque année d'âge. Hors de la plage, rien n'est produit. Le",
+    "facteur non pondéré theta = O / A, O et A étant les nombres", vt("de_pluriel"), "observés et attendus",
+    "(etapes/positionnement/resultat/smr), est restitué à côté et n'entre pas dans la table. Les deux facteurs",
+    "n'estiment pas la même grandeur si", vt("mortalite"), "dépend du montant ; leur écart peut aussi ne tenir qu'au",
+    "hasard, et l'outil ne le teste pas."),
+  positionnement_forme_ponderee = paste(
+    "La méthode suppose que", vt("mortalite"), "du segment, pondérée par les montants, a, sur la plage, la forme de la",
+    "table de référence à un facteur près. Les deux intervalles de theta^w et de la table positionnée ne couvrent que",
+    "l'incertitude sur ce facteur, non l'écart de forme. Ils se lisent comme ceux des taux pondérés de l'étape brut : lire",
+    "concentration_montant avant les bornes. Aucun verdict ni seuil. L'écart à la note de méthode, décrit ci-après pour",
+    "theta et E^c, vaut de même pour theta^w et E^w."),
+  # Section table_finale et export, si table/ponderation n'est pas NULL (#632 ;
+  # ADR 0025, annotation du 24/12/2026, (b) ; textes d'actuary et de
+  # regulatory, M1210). Les quatre premières entourent les trois éléments de la
+  # définition. Sous une transition du contrat, où la pondération est refusée,
+  # la seconde mention est sans objet et jamais rendue.
+  table_ponderee_1 = paste(
+    "Table pondérée par les montants (table/ponderation), et non par têtes : les taux rapportent les montants des",
+    vt("pluriel"), "aux montants exposés. Montant déclaré : nature "),
+  table_ponderee_2 = ", date de mesure « ",
+  table_ponderee_3 = " », montant ",
+  table_ponderee_4 = paste(
+    " de réassurance. La table dépend de la répartition des montants entre les assurés du portefeuille observé : elle",
+    "ne se transpose pas, sans justification, à une autre définition du montant, à un portefeuille dont les montants",
+    "sont répartis autrement, ni à un calcul en nombre de têtes. Sous cette pondération, aucun test statistique de",
+    "fidélité aux observations n'est calculé. Le moteur ne vérifie pas la définition déclarée."),
+  table_ponderee_certification = if (identical(etat_de, "tete")) paste(
+    "Les articles A132-18 du Code des assurances, A223-8 du code de la mutualité et A932-3-11 du code de la sécurité",
+    "sociale, qui demandent qu'une table d'expérience soit établie d'après des données d'expérience et certifiée par un",
+    "actuaire indépendant agréé, ne disent rien d'une pondération par les montants : l'outil ne conclut pas sur ce",
+    "point. Pour une table certifiée, il revient au certificateur d'apprécier cette pondération et de définir les",
+    "conditions d'application et de validité de la table. Les Lignes directrices mortalité de l'Institut des actuaires",
+    "(2006, chap. 1, II.1) signalent que, pour des montants nets de réassurance, « un changement du programme de",
+    "réassurance peut rendre la table de mortalité d'expérience caduque ».")
+  else "Sans objet : pondération par les montants refusée sous une transition du contrat.",
   # Section etape_lissage (#223 ; spécification de forme (0')(b)
   # d'actuary-approfondi, § 5) : mentions de la méthode wh_quadratique ;
   # aucune mention d'unité (amendement d'actuary du 11/11/2026, point 6).
@@ -3787,12 +3832,15 @@ corps_section <- function(x, k, m) {
     if (identical(e, "positionnement")) {
       # Étape positionnement : mentions fixes (#167, M289, Q7), puis mention
       # d'unité contrat sous la même condition que l'étape validation.
-      # Mentions de la méthode : smr (M293), brass (#588, G5), glm_reference
+      # Mentions de la méthode : smr (M293 ; mentions propres sous une
+      # pondération par les montants, #632), brass (#588, G5), glm_reference
       # (#589) ; une autre
       # valeur est une erreur de programmation (avis d'actuary du 07/11/2026).
       methode <- lire_chemin(x, c("etapes", "positionnement", "parametres", "methode"))$valeur
       mentions <- switch(if (is.character(methode) && length(methode) == 1L && !is.na(methode)) methode else "",
-        smr = c(paragraphe(m[["positionnement_methode"]]), paragraphe(m[["positionnement_forme"]]),
+        smr = c(if (rapport_pondere(x))
+                  c(paragraphe(m[["positionnement_pondere"]]), paragraphe(m[["positionnement_forme_ponderee"]]))
+                else c(paragraphe(m[["positionnement_methode"]]), paragraphe(m[["positionnement_forme"]])),
                 paragraphe(m[["positionnement_ecart_note"]])),
         brass = c(paragraphe(m[["positionnement_brass"]]), paragraphe(m[["positionnement_brass_forme"]]),
                   paragraphe(m[["positionnement_brass_ecart_note"]])),
@@ -4052,7 +4100,10 @@ mentions_fermetures_comparaison <- function(r, m) {
 # fiche/validite_usage/mention_best_estimate_zone_fermee vaut TRUE (#541 ;
 # évalué par fiche_validite_usage(), lu ici sans rien évaluer),
 # zone_fermee_best_estimate, une fois ; sous l'étape marge (table/marge non
-# NULL ; #530), table_apres_marge. corps_table_finale() les balise par
+# NULL ; #530), table_apres_marge ; si table/ponderation n'est pas NULL (#632),
+# table_ponderee, qui nomme la définition du montant (la nature, texte libre,
+# par l'écrivain), puis table_ponderee_certification. corps_table_finale() les
+# balise par
 # paragraphe(), ecrire_table_finale() les écrit en lignes d'en-tête. Valeurs
 # lues dans table/zone_fermee, écrites par l'écrivain (texte_valeurs()) ;
 # aucun calcul. `x` : objet contrôlé dont la table finale n'est pas NULL ;
@@ -4106,7 +4157,13 @@ mentions_table_finale <- function(x, m) {
   # par lecture de table/marge (non NULL), après les mentions de zone fermée.
   c(mentions,
     if (isTRUE(drapeau_be)) c(zone_fermee_best_estimate = m[["zone_fermee_best_estimate"]]),
-    if (!is.null(lire_champ(tb, "marge"))) c(table_apres_marge = m[["table_apres_marge"]]))
+    if (!is.null(lire_champ(tb, "marge"))) c(table_apres_marge = m[["table_apres_marge"]]),
+    if (!is.null(po <- lire_champ(tb, "ponderation")))
+      c(table_ponderee = paste0(m[["table_ponderee_1"]],
+                                texte_valeurs(lire_champ(po, "nature"), "table/ponderation/nature")$texte,
+                                m[["table_ponderee_2"]], lire_champ(po, "date_mesure"), m[["table_ponderee_3"]],
+                                lire_champ(po, "reassurance"), m[["table_ponderee_4"]]),
+        table_ponderee_certification = m[["table_ponderee_certification"]]))
 }
 
 # Corps de la section table_finale (#430 ; ADR 0020, points 11.2 et 11.3) :
@@ -4404,7 +4461,8 @@ champs_csv <- function(v, chemin) {
 # la ligne chaînes sous le libellé chaines_entete ; export_doubles,
 # export_corps, chemins export/… ; N5 ; N6 ; mentions de la table finale
 # (mentions_table_finale() : table non fermée ou zone fermée par ligne,
-# zone_fermee_best_estimate sous son drapeau, table_apres_marge) ;
+# zone_fermee_best_estimate sous son drapeau, table_apres_marge, table_ponderee
+# et table_ponderee_certification) ;
 # marge_usage si table/marge n'est pas NULL ; validite_usage_l111_7 si le
 # drapeau fiche/validite_usage/mention_l111_7 vaut TRUE ; en fin d'en-tête,
 # table_unique_mention_b et table_unique_rappel_b sous la voie B, ou

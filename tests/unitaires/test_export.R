@@ -247,9 +247,18 @@ verifier("T2 (valeur calcul\u00e9e \u00e0 la main) : R15 (non ferm\u00e9e) et R1
 })
 
 # Élément `ponderation` (#632 ; ADR 0025, annotation du 24/12/2026, (a) et
-# (c)). Aucune construction n'en porte encore de non NULL : l'objet pondéré
-# est R15 dont l'élément est écrit à la main et l'empreinte du résultat
-# recalculée.
+# (c)). Construction pondérée XP : entrée et plan de R32, positionnement par SMR
+# sur la table de R8 ; nature à tabulation, guillemet et fin de ligne.
+NATURE_XP <- "capital\tdit \"restant d\u00fb\"\nau 1er janvier"
+XP <- local({
+  e <- REF$tirer_entree("montants_reference")
+  p <- PLANS$R32$plan
+  p$definition_montant$nature <- NATURE_XP
+  p$etapes$positionnement <- list(methode = "smr", table_reference = "tv", plage_ages = c(20, 90), niveau = 0.95)
+  suppressWarnings(construire_table(e$donnees, e$roles, p, tables_reference = REF$tables_reference_r8()))
+})
+OP <- ecrire_table_finale(XP)
+MP <- tablexp:::MENTIONS_RAPPORT
 verifier("T2 (valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 1) : sans pond\u00e9ration, x$table a huit \u00e9l\u00e9ments, le dernier, ponderation, NULL, dans les 17 plans \u00e0 table finale ; ligne table/ponderation NULL, une fois, dans l'export et dans le rapport fig\u00e9", {
   noms <- c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee", "marge", "ponderation")
   e <- character(0)
@@ -262,22 +271,40 @@ verifier("T2 (valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 1) : sans
   if (length(X) != 17L) e <- c(e, paste(length(X), "plans"))
   ecarts_ou_vrai(e)
 })
-verifier("T2 (identit\u00e9 exacte ; #632, ADR 0025, annotation du 24/12/2026, (a) et (c)) : \u00e9l\u00e9ment ponderation \u00e9crit \u00e0 la main, nature \u00e0 tabulation, guillemet et fin de ligne : quatre lignes table/ponderation/ dans l'en-t\u00eate, aller-retour identical(), corps et lignes de texte inchang\u00e9s ; les quatre \u00e9l\u00e9ments au rapport fig\u00e9", {
-  x <- X$R15
-  x$table$ponderation <- list(role = "montant", nature = "capital\tdit \"restant d\u00fb\"\nau 1er janvier", date_mesure = "constant",
-                              reassurance = "brut")
-  x$fiche$empreintes$resultat <- tablexp:::empreinte_resultat(x)
+verifier("T2 (identit\u00e9 exacte et valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 11 ; ADR 0025, annotation du 24/12/2026, (a) \u00e0 (c)) : table pond\u00e9r\u00e9e XP, nature \u00e0 tabulation, guillemet et fin de ligne : quatre lignes table/ponderation/, aller-retour identical() ; table_ponderee, qui nomme la d\u00e9finition \u00e9chapp\u00e9e, puis table_ponderee_certification, une ligne chacune, apr\u00e8s table_non_fermee, \u00e0 l'export et au rapport fig\u00e9 ; section etape_positionnement du rapport : positionnement_pondere, positionnement_forme_ponderee, positionnement_ecart_note, dans cet ordre, ni positionnement_methode ni positionnement_forme ; sans pond\u00e9ration, l'inverse ; aucune \u00e0 l'export", {
   f <- tempfile(fileext = ".csv")
-  writeBin(ecrire_table_finale(x), f)
-  l <- strsplit(texte_de(ecrire_table_finale(x)), "\n", fixed = TRUE)[[1L]]
+  writeBin(OP, f)
+  l <- strsplit(texte_de(OP), "\n", fixed = TRUE)[[1L]]
   lu <- lire_export(f)
-  aller <- ecarts_aller_retour("pondere", x, f)
+  aller <- ecarts_aller_retour("pondere", XP, f)
   unlink(f)
-  r <- texte_de(ecrire_rapport(x))
+  r <- strsplit(texte_de(ecrire_rapport(XP)), "\n", fixed = TRUE)[[1L]]
   chemins <- paste0("table/ponderation/", c("role", "nature", "date_mesure", "reassurance"))
-  tous(list(lignes = all(vapply(chemins, function(k) sum(startsWith(l, paste0("# ", k, "\tcharacter\t1\t"))) == 1L, NA)),
-            aller = ecarts_ou_vrai(aller), valeurs = identical(lu$valeurs, LUS$R15$valeurs),
-            textes = identical(lu$textes, LUS$R15$textes), rapport = all(vapply(chemins, grepl, NA, x = r, fixed = TRUE))))
+  k <- sub(" : .*$", "", lu$textes)
+  attendue <- paste0(MP[["table_ponderee_1"]], "\"capital\\tdit \\\"restant d\u00fb\\\"\\nau 1er janvier\"", MP[["table_ponderee_2"]],
+                     "constant", MP[["table_ponderee_3"]], "brut", MP[["table_ponderee_4"]])
+  tp <- lu$textes[k == "table_ponderee"]
+  d <- match("<section id=\"table_finale\">", r)
+  po <- match("<section id=\"etape_positionnement\">", r)
+  par <- function(cles) paste0("<p>", html(unname(MP[cles])), "</p>")
+  r10 <- strsplit(RAPPORTS$R10, "\n", fixed = TRUE)[[1L]]
+  tous(list(lignes = all(vapply(chemins, function(q) sum(startsWith(l, paste0("# ", q, "\tcharacter\t1\t"))) == 1L, NA)),
+            aller = ecarts_ou_vrai(aller), element = identical(lu$objet$table$ponderation$nature, NATURE_XP),
+            ordre = identical(k[match("table_non_fermee", k) + 0:2],
+                              c("table_non_fermee", "table_ponderee", "table_ponderee_certification")) &&
+              sum(k %in% c("table_ponderee", "table_ponderee_certification")) == 2L,
+            texte = if (identical(tp, paste0("table_ponderee : ", attendue))) TRUE else tp,
+            certification = identical(lu$textes[k == "table_ponderee_certification"],
+                                      paste0("table_ponderee_certification : ", MP[["table_ponderee_certification"]])),
+            rapport = identical(r[d + 3:4], paste0("<p>", html(c(attendue, MP[["table_ponderee_certification"]])), "</p>")),
+            etape = identical(r[po + 2:4], par(c("positionnement_pondere", "positionnement_forme_ponderee", "positionnement_ecart_note"))) &&
+              !any(r %in% par(c("positionnement_methode", "positionnement_forme"))) &&
+              !any(MP[c("positionnement_pondere", "positionnement_forme_ponderee")] %in% sub("^[^:]* : ", "", lu$textes)),
+            sans_ponderation = identical(r10[match("<section id=\"etape_positionnement\">", r10) + 2:4],
+                                         par(c("positionnement_methode", "positionnement_forme", "positionnement_ecart_note"))),
+            absentes = !any(grepl("table_ponderee", unlist(lapply(LUS, `[[`, "textes")), fixed = TRUE)) &&
+              !any(vapply(html(unname(MP[c("positionnement_pondere", "positionnement_forme_ponderee")])), function(t)
+                any(grepl(t, unlist(RAPPORTS), fixed = TRUE)), NA))))
 })
 
 # --- T3 : mentions attendues par construction --------------------------------
@@ -648,13 +675,14 @@ verifier("T10 (valeur calcul\u00e9e \u00e0 la main) : R/rapport.R : marqueur de 
 # Liste déclarée (ADR 0025, point 7.5.4), lue par regulatory : clés des
 # mentions reprises par l'export qui citent une source, dans
 # MENTIONS_RAPPORT_PAR_ETAT_DE (M2, M3, M7, M8 ; table_unique_mention_a, #577,
-# qui cite l'article A132-18-1 et l'arrêté du 18 novembre 2024) ; aucun texte de
+# qui cite l'article A132-18-1 et l'arrêté du 18 novembre 2024 ;
+# table_ponderee_certification, #632, lue sur l'export pondéré XP) ; aucun texte de
 # MENTIONS_EXPORT ni de CONVENTIONS_TEXTE n'en cite. Motifs d'inv.R de
 # regulatory-approfondi.
 SOURCES_DECLAREES <- c("zone_fin_2", "zone_fermee_best_estimate", "validite_usage_l111_7", "table_unique_mention_a",
-                       "table_unique_mention_b")
+                       "table_unique_mention_b", "table_ponderee_certification")
 MOTIF_SOURCE <- "article|A1[0-9][0-9]-|L111|r\u00e8glement|directive|Commission d'agr|Lignes directrices|ANC|arr\u00eat\u00e9 du|II1291"
-verifier("T11 (valeur calcul\u00e9e \u00e0 la main) : cl\u00e9s de mention qui citent une source (motifs d'inv.R) et figurent dans les lignes de texte d'au moins un export = liste d\u00e9clar\u00e9e (zone_fin_2, zone_fermee_best_estimate, validite_usage_l111_7, table_unique_mention_a, table_unique_mention_b) ; aucun texte de MENTIONS_EXPORT ni de CONVENTIONS_TEXTE ne r\u00e9pond aux motifs", {
+verifier("T11 (valeur calcul\u00e9e \u00e0 la main) : cl\u00e9s de mention qui citent une source (motifs d'inv.R) et figurent dans les lignes de texte d'au moins un export = liste d\u00e9clar\u00e9e (zone_fin_2, zone_fermee_best_estimate, validite_usage_l111_7, table_unique_mention_a, table_unique_mention_b, table_ponderee_certification) ; aucun texte de MENTIONS_EXPORT ni de CONVENTIONS_TEXTE ne r\u00e9pond aux motifs", {
   trouvees <- character(0)
   for (id in names(X)) {
     m <- MENTIONS[[id]]
@@ -662,6 +690,8 @@ verifier("T11 (valeur calcul\u00e9e \u00e0 la main) : cl\u00e9s de mention qui c
     t <- paste(LUS[[id]]$textes, collapse = "\n")
     trouvees <- c(trouvees, cite[vapply(cite, function(k) grepl(m[[k]], t, fixed = TRUE), NA)])
   }
+  cite <- names(MP)[grepl(enc2utf8(MOTIF_SOURCE), enc2utf8(unname(MP)), useBytes = TRUE)]
+  trouvees <- c(trouvees, cite[vapply(cite, function(k) grepl(MP[[k]], texte_de(OP), fixed = TRUE), NA)])
   autres <- c(tablexp:::MENTIONS_EXPORT, tablexp:::CONVENTIONS_TEXTE)
   tous(list(liste = if (setequal(unique(trouvees), SOURCES_DECLAREES)) TRUE else paste("trouv\u00e9es :", paste(sort(unique(trouvees)), collapse = ", ")),
             propres = !any(grepl(enc2utf8(MOTIF_SOURCE), enc2utf8(unname(autres)), useBytes = TRUE))))

@@ -1982,16 +1982,17 @@ table_construite <- function(etapes, segmentation, nom_etape) {
 # fermeture), avant tout lecteur : `finale` : valeur rendue ; `construite` :
 # valeur de table_construite() (table, plage_ages) ; `segmentation` : champ
 # du plan ; `fermee` : étape fermeture au plan ; `ponderee` :
-# recette$ponderation_montants. Toute violation est une erreur
+# recette$ponderation_montants ; `definition` : champ definition_montant du
+# plan canonique (NULL s'il est absent). Toute violation est une erreur
 # de programmation préfixée (stop(), jamais refuser()), dans l'ordre des
 # invariants : (i) liste nue, seul attribut names, huit noms dans l'ordre
 # (ADR 0024, point 4.1 : septième élément `marge` ; ADR 0027, annotation du
 # 24/12/2026, (f) : huitième, `ponderation`) ; (xi) marge NULL (la table
 # contrôlée ici est la table avant marge, aux deux premiers passages) ;
 # (xii) ponderation non NULL si et seulement si `ponderee` ; non NULL : liste
-# nue de quatre chaînes uniques, role (rôle de la famille `ponderation` de
-# CATALOGUE_ROLES), nature, date_mesure et reassurance, dans cet ordre, les
-# deux dernières dans leurs modalités (#632) ;
+# nue, role (chaîne unique, rôle de la famille `ponderation` de
+# CATALOGUE_ROLES), puis nature, date_mesure et reassurance, identical() à
+# ceux de `definition` (#632) ;
 # (ii) axes et cles ; (iii) valeurs : data.frame nu, colonnes et types, clés
 # de la classe et du type de la table construite, au moins une ligne, aucun
 # NA hors etat_construite ; (iv) lignes de chaque table contiguës, âges
@@ -2024,7 +2025,7 @@ table_construite <- function(etapes, segmentation, nom_etape) {
 # zone_fermee identical() à celle du premier passage, intensite_analytique
 # NULL, sorties à deux lignes. L'exactitude de la combinaison n'est pas
 # recalculée ici (tests de combiner_tables_sexe()).
-controler_table_finale <- function(finale, construite, segmentation, fermee, ponderee, combinaison = NULL,
+controler_table_finale <- function(finale, construite, segmentation, fermee, ponderee, definition, combinaison = NULL,
                                    par_sexe = NULL) {
   hors <- function(i, quoi)
     stop(sprintf("controler_table_finale() : invariant (%s) : %s (erreur de programmation).", i, quoi), call. = FALSE)
@@ -2037,12 +2038,11 @@ controler_table_finale <- function(finale, construite, segmentation, fermee, pon
     hors("xii", if (ponderee) "ponderation NULL sous une recette pondérée"
                 else "ponderation non NULL sous une recette non pondérée")
   if (ponderee && (!forme_exacte(po, "list", "names") ||
-                   !identical(names(po), c("role", ELEMENTS_DEFINITION_MONTANT)) ||
-                   !all(vapply(po, chaine_unique, NA)) ||
-                   !(po[["role"]] %in% CATALOGUE_ROLES$role[CATALOGUE_ROLES$famille == "ponderation"]) ||
-                   !(po[["date_mesure"]] %in% MODALITES_DATE_MESURE) ||
-                   !(po[["reassurance"]] %in% MODALITES_REASSURANCE)))
-    hors("xii", "ponderation : liste nue de quatre chaînes (role, nature, date_mesure, reassurance)")
+                   !identical(names(po), c("role", ELEMENTS_DEFINITION_MONTANT)) || !chaine_unique(po[["role"]]) ||
+                   !(po[["role"]] %in% CATALOGUE_ROLES$role[CATALOGUE_ROLES$famille == "ponderation"])))
+    hors("xii", "ponderation : liste nue (role, nature, date_mesure, reassurance), role de la famille ponderation")
+  if (ponderee && !identical(po[ELEMENTS_DEFINITION_MONTANT], definition[ELEMENTS_DEFINITION_MONTANT]))
+    hors("xii", "ponderation différente de la définition du montant du plan")
   if (!is.null(combinaison)) {
     restantes <- setdiff(segmentation, "sexe")
     if (!identical(finale[["axes"]], "age") || !identical(finale[["cles"]], c("transition", restantes)))
@@ -2354,11 +2354,9 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
   combinaison_x <- NULL
   avant_x <- NULL
   # Élément `ponderation` de x$table (ADR 0027, annotation du 24/12/2026,
-  # (f) ; #632), passé aux trois appels de table_finale(). NULL : aucune
-  # étape productrice n'est admise sous un rôle de pondération
-  # (ADMISSION_PONDERATION) ; la première qui le sera devra le remplir, sans
-  # quoi controler_table_finale() arrête la construction (invariant (xii)).
-  ponderation_x <- NULL
+  # (f) ; #632), passé aux trois appels de table_finale() ; NULL sans
+  # pondération.
+  ponderation_x <- element_ponderation(roles, plan[["definition_montant"]])
   for (nom in names(etapes_plan)) {
     pe <- etapes_plan[[nom]]
     r <- switch(nom,
@@ -2394,7 +2392,7 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
                                                table = entrees$tables[["positionnement"]],
                                                table_reference = pe[["table_reference"]], methode = pe[["methode"]],
                                                plage_ages = pe[["plage_ages"]], niveau = pe[["niveau"]],
-                                               etat_de = p$transition$etat_de),
+                                               etat_de = p$transition$etat_de, recette = recette),
       fermeture = calculer_fermeture(construite$table, construite$plage_ages,
                                      etapes[["exposition"]][["resultat"]][["exposition"]],
                                      segmentation = plan[["segmentation"]], methode = pe[["methode"]],
@@ -2497,7 +2495,8 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
       finale <- table_finale(construite$table, construite$plage_ages, if (fermee) etapes[["fermeture"]][["resultat"]],
                              etapes[["donnees"]][["parametres"]][["transition"]], plan[["segmentation"]],
                              ponderation = ponderation_x)
-      controler_table_finale(finale, construite, plan[["segmentation"]], fermee, recette$ponderation_montants)
+      controler_table_finale(finale, construite, plan[["segmentation"]], fermee, recette$ponderation_montants,
+                             plan[["definition_montant"]])
       table_x <- finale
     }
     if (!is.null(etapes[[nom]][["resultat"]][["valeurs_combinees"]])) {
@@ -2505,7 +2504,7 @@ construire_table <- function(donnees, roles, plan, provenance = NULL, tables_ref
                               etapes[["donnees"]][["parametres"]][["transition"]], plan[["segmentation"]],
                               combinaison = etapes[[nom]][["resultat"]], ponderation = ponderation_x)
       controler_table_finale(table_x, construite, plan[["segmentation"]], fermee, recette$ponderation_montants,
-                             combinaison = etapes[[nom]][["resultat"]], par_sexe = finale)
+                             plan[["definition_montant"]], combinaison = etapes[[nom]][["resultat"]], par_sexe = finale)
       unique_x <- table_x
       combinaison_x <- etapes[[nom]][["resultat"]]
     }

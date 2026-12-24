@@ -28,6 +28,11 @@
 #    hypotheses_ponderation() : sous le rôle montant (E2.8 ; ADR 0027, points
 #    6, 7 et 9 ; #626), colonnes pondérées par cellule, refus
 #    ponderation_hors_plage et hypothèses déclarées ;
+#  - agreger_montants(), controler_sommes_montants(),
+#    controler_rapports_montants(), refuser_montants_hors_plage(),
+#    identite_montants() : grandeurs pondérées d'un groupe de cellules, gardes
+#    d'entrée et de sortie, identité des montants, pour les étapes qui
+#    agrègent (ADR 0027, annotation du 24/12/2026, (b) ; #632) ;
 #  - exposition_cellules(), hypotheses_agregats() : seam « cellules »
 #    (agrégats, #169) — somme des cellules reçues par clé, sans en créer,
 #    relevés, hypothèses de la recette (champ hypotheses_recette) ;
@@ -771,6 +776,94 @@ controler_plage_ponderation <- function(colonnes, exposition_jours) {
     !is.finite(colonnes$montant_maximal^2 / colonnes$somme_carres_montants)
   if (any(hors)) refuser_colonne("somme_carres_montants", min(colonnes$somme_carres_montants[hors]))
   invisible(NULL)
+}
+
+# Grandeurs pondérées par groupe de cellules (ADR 0027, annotation du
+# 24/12/2026, (b) ; #632), seul lieu de la règle : sommes, sauf le plus grand
+# montant, pris au maximum. `cellules` : data.frame aux colonnes evenements,
+# evenements_ponderes (D^w), exposition_centrale_ponderee (E^w),
+# attendus_ponderes (A^w), somme_carres_montants (V) et montant_maximal (w_M) ;
+# `groupe` : groupe de chaque cellule, de 1 à n, NA pour une cellule hors de
+# tout groupe. Rend une liste de vecteurs double de longueur n, aux mêmes noms ;
+# 0 pour un groupe sans cellule.
+agreger_montants <- function(cellules, groupe, n) {
+  k <- which(!is.na(groupe))
+  g <- groupe[k]
+  sommes <- c("evenements", "evenements_ponderes", "exposition_centrale_ponderee", "attendus_ponderes",
+              "somme_carres_montants")
+  r <- lapply(stats::setNames(sommes, sommes), function(v) somme_par_cellule(g, cellules[[v]][k], n))
+  e <- extremes_par_groupe(g, cellules$montant_maximal[k])
+  r$montant_maximal <- numeric(n)
+  r$montant_maximal[e$groupe] <- e$max
+  r
+}
+
+# Refus ponderation_hors_plage des deux gardes qui suivent, sous le module de
+# l'étape appelante `etape` ; details : grandeur, et sa première valeur en
+# cause.
+refuser_montants_hors_plage <- function(etape, grandeur, valeur) {
+  if (!(etape %in% c("positionnement", "fermeture", "validation")))
+    stop("refuser_montants_hors_plage() : étape inconnue (erreur de programmation).", call. = FALSE)
+  refuser(etape, "ponderation_hors_plage",
+          formuler(paste("%s : « %s », agrégé sur un groupe de cellules, hors de la plage de calcul du moteur ; vérifier la",
+                         "colonne du rôle « montant » et son unité ; la construction est refusée."),
+                   if (identical(etape, "positionnement")) "Positionnement"
+                   else if (identical(etape, "fermeture")) "Fermeture" else "Validation", citer(grandeur)),
+          list(grandeur = grandeur, valeur = valeur[1L]))
+}
+
+# Garde d'entrée (#632 ; corrections d'actuary du 24/12/2026, § 1.3), sur les
+# sommes de groupes (agreger_montants()), avant toute borne ; dans cet ordre :
+# A^w non fini ou inférieur à .Machine$double.xmin ; carré de D^w + w_M non
+# fini ; carré de (D^w + w_M) / A^w non fini (A^w citée) ; groupe à événement
+# dont V est inférieure à .Machine$double.xmin ou dont w_M^2 / V n'est pas fini.
+# controler_plage_ponderation() porte sur chaque cellule et n'y suffit pas.
+# L'appelant ne passe que les groupes dont un rapport est calculé. Rend NULL,
+# invisible.
+controler_sommes_montants <- function(groupes, etape) {
+  refuser_si <- function(k, grandeur)
+    if (any(k)) refuser_montants_hors_plage(etape, grandeur, groupes[[grandeur]][k])
+  A <- groupes$attendus_ponderes
+  V <- groupes$somme_carres_montants
+  portee <- groupes$evenements_ponderes + groupes$montant_maximal
+  refuser_si(!(is.finite(A) & A >= .Machine$double.xmin), "attendus_ponderes")
+  refuser_si(!is.finite(portee^2), "evenements_ponderes")
+  refuser_si(!is.finite((portee / A)^2), "attendus_ponderes")
+  refuser_si(groupes$evenements >= 1 & (!(is.finite(V) & V >= .Machine$double.xmin) |
+                                          !is.finite(groupes$montant_maximal^2 / V)), "somme_carres_montants")
+  invisible(NULL)
+}
+
+# Garde de sortie (#632 ; corrections, § 1.4) : rapports D^w / A^w produits et
+# leurs bornes. `bornes` : liste de couples (inf, sup) de vecteurs, éventuellement
+# vide ; une borne NA n'est pas produite, NaN est un défaut. Chaque valeur est
+# finie, et 0 <= inf <= rapport <= sup à 1e-12 près en relatif. `grandeur` : nom
+# du rapport, cité par le refus. Rend NULL, invisible.
+controler_rapports_montants <- function(rapport, bornes, etape, grandeur) {
+  t <- 1 + 1e-12
+  hors <- !is.finite(rapport)
+  for (b in bornes) {
+    inf <- b[[1L]]; sup <- b[[2L]]
+    hors <- hors | is.nan(inf) | is.nan(sup) | is.infinite(inf) | is.infinite(sup) |
+      (!is.na(inf) & !(inf >= 0 & inf <= rapport * t)) | (!is.na(sup) & !(rapport <= sup * t))
+  }
+  hors <- hors %in% TRUE
+  if (any(hors)) refuser_montants_hors_plage(etape, grandeur, rapport[hors])
+  invisible(NULL)
+}
+
+# Identité des montants d'une étape qui retient une partie des cellules (#632) :
+# D^w retenu, sans attendu et hors de la plage d'âges font le total, à une
+# tolérance relative qui croît avec le nombre n de lignes de la table
+# d'exposition (termes positifs : erreur d'arrondi d'une somme de l'ordre de
+# n fois la précision) ; au-delà, erreur de programmation. Rend les trois
+# diagnostics de l'étape.
+identite_montants <- function(retenus, sans_attendu, hors_plage, total, n, etape) {
+  if (!isTRUE(abs(retenus + sans_attendu + hors_plage - total) <= max(1e-12, 8 * n * .Machine$double.eps) * total))
+    stop(sprintf("identite_montants() : montants d'événements incohérents à l'étape « %s » (erreur de programmation).", etape),
+         call. = FALSE)
+  list(evenements_ponderes_sans_attendu = sans_attendu, evenements_ponderes_hors_plage = hors_plage,
+       evenements_ponderes_total = total)
 }
 
 # Hypothèses déclarées de la pondération (ADR 0027, point 9), champ conditionnel
