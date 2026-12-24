@@ -371,7 +371,7 @@ verifier("FR13 (N) non-ingérence : deux plans qui ne diffèrent que par la sens
             autres_etapes = identical(XD$etapes[setdiff(names(XD$etapes), "fermeture")],
                                       x2$etapes[setdiff(names(x2$etapes), "fermeture")]),
             noms_table = identical(names(XD$table), c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee",
-                                                      "marge"))))
+                                                      "marge", "ponderation"))))
 })
 verifier("FR14 (N) permuter les segments déclarés (F, H) et leurs paramètres, variante comprise, ne change pas la sensibilité (identical() ; ordre des segments de la table construite ; mutation : paramètres de variante lus dans l'ordre déclaré)", {
   p <- c(2L, 1L)

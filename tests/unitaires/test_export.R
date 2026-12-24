@@ -246,6 +246,40 @@ verifier("T2 (valeur calcul\u00e9e \u00e0 la main) : R15 (non ferm\u00e9e) et R1
     sans_mention_r18 = !any(startsWith(LUS$R18$textes, "table_non_fermee : "))))
 })
 
+# Élément `ponderation` (#632 ; ADR 0025, annotation du 24/12/2026, (a) et
+# (c)). Aucune construction n'en porte encore de non NULL : l'objet pondéré
+# est R15 dont l'élément est écrit à la main et l'empreinte du résultat
+# recalculée.
+verifier("T2 (valeur calcul\u00e9e \u00e0 la main ; #632, crit\u00e8re 1) : sans pond\u00e9ration, x$table a huit \u00e9l\u00e9ments, le dernier, ponderation, NULL, dans les 17 plans \u00e0 table finale ; ligne table/ponderation NULL, une fois, dans l'export et dans le rapport fig\u00e9", {
+  noms <- c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee", "marge", "ponderation")
+  e <- character(0)
+  for (id in names(X)) {
+    t <- X[[id]]$table
+    if (!identical(names(t), noms) || !is.null(t$ponderation)) e <- c(e, paste(id, ": x$table"))
+    if (sum(strsplit(texte_de(O[[id]]), "\n", fixed = TRUE)[[1L]] == "# table/ponderation\tNULL\t0") != 1L) e <- c(e, paste(id, ": export"))
+    if (sum(gregexpr("table/ponderation", RAPPORTS[[id]], fixed = TRUE)[[1L]] > 0L) != 1L) e <- c(e, paste(id, ": rapport"))
+  }
+  if (length(X) != 17L) e <- c(e, paste(length(X), "plans"))
+  ecarts_ou_vrai(e)
+})
+verifier("T2 (identit\u00e9 exacte ; #632, ADR 0025, annotation du 24/12/2026, (a) et (c)) : \u00e9l\u00e9ment ponderation \u00e9crit \u00e0 la main, nature \u00e0 tabulation, guillemet et fin de ligne : quatre lignes table/ponderation/ dans l'en-t\u00eate, aller-retour identical(), corps et lignes de texte inchang\u00e9s ; les quatre \u00e9l\u00e9ments au rapport fig\u00e9", {
+  x <- X$R15
+  x$table$ponderation <- list(role = "montant", nature = "capital\tdit \"restant d\u00fb\"\nau 1er janvier", date_mesure = "constant",
+                              reassurance = "brut")
+  x$fiche$empreintes$resultat <- tablexp:::empreinte_resultat(x)
+  f <- tempfile(fileext = ".csv")
+  writeBin(ecrire_table_finale(x), f)
+  l <- strsplit(texte_de(ecrire_table_finale(x)), "\n", fixed = TRUE)[[1L]]
+  lu <- lire_export(f)
+  aller <- ecarts_aller_retour("pondere", x, f)
+  unlink(f)
+  r <- texte_de(ecrire_rapport(x))
+  chemins <- paste0("table/ponderation/", c("role", "nature", "date_mesure", "reassurance"))
+  tous(list(lignes = all(vapply(chemins, function(k) sum(startsWith(l, paste0("# ", k, "\tcharacter\t1\t"))) == 1L, NA)),
+            aller = ecarts_ou_vrai(aller), valeurs = identical(lu$valeurs, LUS$R15$valeurs),
+            textes = identical(lu$textes, LUS$R15$textes), rapport = all(vapply(chemins, grepl, NA, x = r, fixed = TRUE))))
+})
+
 # --- T3 : mentions attendues par construction --------------------------------
 
 cles_textes <- function(r) sub(" : .*$", "", r$textes)

@@ -440,10 +440,25 @@ verifier("TU7 (P) critère mécanique (ADR 0022, points 1.5 et 3.5) : une seule 
             def_cb = identical(sum(def_cb), 1L) && def_cb[["fermeture.R"]] == 1L,
             app_cb = identical(names(app_cb)[app_cb > 0L], "fermeture.R")))
 })
+verifier("#632 critère 9, appel direct (identité exacte) : second passage (table unique) et ponderation : élément recopié de l'argument, autres éléments identical() à ceux de x$table ; controler_table_finale() l'accepte sous une recette pondérée, lève (xii) sous une recette non pondérée, et lève (xii) sur un élément NULL sous une recette pondérée", {
+  e <- X$etapes
+  po <- list(role = "montant", nature = "capital", date_mesure = "constant", reassurance = "brut")
+  t <- tablexp:::table_finale(e$positionnement$resultat$table_positionnee, e$positionnement$parametres$plage_ages,
+                              e$fermeture$resultat, e$donnees$parametres$transition, X$fiche$plan$segmentation,
+                              combinaison = e$table_unique$resultat, ponderation = po)
+  ctf <- function(f, ponderee) {
+    r <- erreur_de(tablexp:::controler_table_finale(f, tablexp:::table_construite(e, "sexe", "positionnement"), "sexe", TRUE,
+                                                    ponderee, combinaison = e$table_unique$resultat, par_sexe = X0$table))
+    if (is.null(r)) "" else conditionMessage(r)
+  }
+  tous(list(pose = identical(t$ponderation, po) && identical(t[1:7], X$table[1:7]), admise = identical(ctf(t, TRUE), ""),
+            non_ponderee = grepl("invariant (xii)", ctf(t, FALSE), fixed = TRUE),
+            absente = grepl("invariant (xii)", ctf(X$table, TRUE), fixed = TRUE)))
+})
 verifier("TU7 (N) contrat du second passage : chaque invariant violé seul lève l'erreur de programmation « controler_table_finale() : invariant (…) » (cles avec sexe, colonne sexe, etat_construite renseigné, qx différent des valeurs combinées, zone_fermee retirée, intensite_analytique posée, sorties à trois lignes, dernier âge tronqué ; troncature cohérente des valeurs et de la combinaison -> (viii') ; âges permutés -> (iv) ; qx > 1, intensité doublée -> (v) ; deux fin_de_table, blocs d'états non ordonnés, état inconnu -> (vi)) (mutation : contrôle retiré)", {
   e <- X$etapes
   tc <- tablexp:::table_construite(e, "sexe", "positionnement")
-  ctf <- function(f) erreur_de(tablexp:::controler_table_finale(f, tc, "sexe", TRUE,
+  ctf <- function(f) erreur_de(tablexp:::controler_table_finale(f, tc, "sexe", TRUE, FALSE,
                                                                 combinaison = e$table_unique$resultat, par_sexe = X0$table))
   inv <- function(f, i) { r <- ctf(f); !is.null(r) && grepl(sprintf("invariant (%s)", i), conditionMessage(r), fixed = TRUE) }
   t <- X$table
@@ -461,7 +476,7 @@ verifier("TU7 (N) contrat du second passage : chaque invariant violé seul lève
   c8 <- e$table_unique$resultat; c8$valeurs_combinees <- vc8
   v8 <- t$valeurs[-n, ]; v8$qx[n - 1L] <- 1; v8$etat[n - 1L] <- "fin_de_table"; v8$intensite <- -log1p(-v8$qx)
   rownames(v8) <- NULL
-  r8 <- erreur_de(tablexp:::controler_table_finale(m(valeurs = v8), tc, "sexe", TRUE, combinaison = c8, par_sexe = X0$table))
+  r8 <- erreur_de(tablexp:::controler_table_finale(m(valeurs = v8), tc, "sexe", TRUE, FALSE, combinaison = c8, par_sexe = X0$table))
   # (iv), (v), (vi) violés seuls sur la valeur de la table unique.
   v4 <- t$valeurs[c(2L, 1L, 3:n), ]; rownames(v4) <- NULL
   v5 <- t$valeurs; v5$qx[2L] <- 1.5; v5$intensite <- -log1p(-pmin(v5$qx, 1))

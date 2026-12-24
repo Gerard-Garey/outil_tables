@@ -40,6 +40,7 @@
 #    sous l'étape marge, la table après marge) ; sous Kannisto,
 #    intensite_analytique (paramètres ln b et c par segment) et troisième
 #    ligne de `sorties` ; septième élément `marge` (NULL sans l'étape) ;
+#    huitième élément `ponderation` (NULL sans pondération ; ADR 0027) ;
 #  - marge (#530 ; ADR 0024, points 1 à 6 ; E2.16) : appliquer_marge(),
 #    transformation d'une suite de q_x (échelles qx et intensite, règle
 #    plafonnement_un, q = 1 conservé, copie à k = 1, états de marge),
@@ -4586,14 +4587,21 @@ calculer_marge <- function(table, echelle, cle_sexe, cle_segment, facteur, prove
 # non de paramètre du plan) : la table avant marge est celle du même appel
 # sans `marge` ; l'élément marge est la table par table de marge$tables
 # (colonnes de cles puis COLONNES_ELEMENT_MARGE) ; sous une marge neutre
-# (tous les facteurs à 1), les six premiers éléments sont ceux de la table
+# (tous les facteurs à 1), les autres éléments sont ceux de la table
 # avant marge ; sinon qx recopié de marge$valeurs_marge$qx_apres (lignes dans
 # l'ordre de valeurs), intensite tirée de qx par la règle unique, etat et
 # etat_construite recopiés, sorties de SORTIES_TABLE_APRES_MARGE selon
 # l'échelle, intensite_analytique NULL, zone_fermee celle de la table avant
 # marge (elle décrit la fermeture).
+# Huitième élément `ponderation` (ADR 0027, point 13.2 et annotation du
+# 24/12/2026, (f) ; ADR 0020, annotation du même jour ; #632) : valeur de
+# l'argument, posée telle quelle à chaque passage, son nom gardé ; NULL sans
+# pondération (défaut d'argument de fonction interne, non de paramètre du
+# plan), sinon liste nue de quatre chaînes (role, nature, date_mesure,
+# reassurance). Ni la combinaison ni la marge ne la changent. Forme et
+# présence contrôlées par controler_table_finale().
 table_finale <- function(construite, plage_ages, fermeture, transition, segmentation, combinaison = NULL,
-                         marge = NULL) {
+                         marge = NULL, ponderation = NULL) {
   cle_de <- function(d) if (length(segmentation))
     do.call(paste, c(unname(lapply(d[segmentation], as.character)), list(sep = "\r"))) else rep("", nrow(d))
   pmax_ <- as.integer(plage_ages[2L]); pmin_ <- as.integer(plage_ages[1L])
@@ -4681,7 +4689,7 @@ table_finale <- function(construite, plage_ages, fermeture, transition, segmenta
   }
   if (is.null(combinaison)) {
     avant <- list(axes = "age", cles = c("transition", segmentation), valeurs = valeurs, sorties = texte_moteur(sorties),
-                  intensite_analytique = analytique, zone_fermee = zone, marge = NULL)
+                  intensite_analytique = analytique, zone_fermee = zone, marge = NULL, ponderation = ponderation)
   } else {
     restantes <- setdiff(segmentation, "sexe")
     vc <- combinaison$valeurs_combinees
@@ -4694,7 +4702,7 @@ table_finale <- function(construite, plage_ages, fermeture, transition, segmenta
     vu$etat_construite <- rep(NA_character_, nrow(vc))
     avant <- list(axes = "age", cles = c("transition", restantes), valeurs = vu,
                   sorties = texte_moteur(SORTIES_TABLE_UNIQUE[[combinaison$tables$regle[1L]]]), intensite_analytique = NULL,
-                  zone_fermee = zone, marge = NULL)
+                  zone_fermee = zone, marge = NULL, ponderation = ponderation)
   }
   if (is.null(marge)) return(avant)
   # Troisième passage : `avant` est la table avant marge (valeur de l'appel
@@ -4717,5 +4725,5 @@ table_finale <- function(construite, plage_ages, fermeture, transition, segmenta
                            avant$sorties$statut[match(sorties$sortie, avant$sorties$sortie)])
   list(axes = avant$axes, cles = avant$cles, valeurs = v,
        sorties = texte_moteur(sorties), intensite_analytique = NULL,
-       zone_fermee = avant$zone_fermee, marge = element)
+       zone_fermee = avant$zone_fermee, marge = element, ponderation = avant$ponderation)
 }

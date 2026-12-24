@@ -268,10 +268,10 @@ verifier("M5 T8 (valeur calculée à la main) refus à l'exécution marge_tables
 
 # --- C. x$table : septième élément, troisième passage, marge neutre (points 3 et 4) -------
 
-verifier("M6 (identité exacte) septième élément marge : NULL sous un plan sans l'étape (nom gardé), présent sous l'étape ; sept noms dans l'ordre ; recalcul identical(x$table, table_finale(…, marge = etapes$marge$resultat)) sous les deux échelles ; table_finale(…, marge = NULL) rend la table du plan sans l'étape (T7 reformulé, écart (xi)) (mutation : x$table écrit par l'étape)", {
-  n7 <- c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee", "marge")
-  tous(list(sans = identical(names(X0$table), n7) && is.null(X0$table$marge) && length(X0$table) == 7L,
-            avec = identical(names(XQ$table), n7) && is.data.frame(XQ$table$marge),
+verifier("M6 (identité exacte) septième élément marge : NULL sous un plan sans l'étape (nom gardé), présent sous l'étape ; huit noms dans l'ordre (le huitième, ponderation, NULL ; #632) ; recalcul identical(x$table, table_finale(…, marge = etapes$marge$resultat)) sous les deux échelles ; table_finale(…, marge = NULL) rend la table du plan sans l'étape (T7 reformulé, écart (xi)) (mutation : x$table écrit par l'étape)", {
+  n8 <- c("axes", "cles", "valeurs", "sorties", "intensite_analytique", "zone_fermee", "marge", "ponderation")
+  tous(list(sans = identical(names(X0$table), n8) && is.null(X0$table$marge) && is.null(X0$table$ponderation),
+            avec = identical(names(XQ$table), n8) && is.data.frame(XQ$table$marge) && is.null(XQ$table$ponderation),
             recalcul_qx = identical(XQ$table, TF(XQ)), recalcul_int = identical(XI$table, TF(XI)),
             avant = identical(TF(XQ, NULL), X0$table) && identical(TF(XI, NULL), X0$table)))
 })
@@ -367,7 +367,7 @@ verifier("M10c (identité exacte) noms des sorties de la table après marge incl
 # --- D. contrôles des contrats (point 4) --------------------------------------------
 
 verifier("M11 (erreur de programmation) controler_table_apres_marge() : objet rendu accepté ; chaque invariant (m-i) à (m-viii) violé seul lève l'erreur nommée par son invariant, (m-viii) sous ses deux branches (marge non neutre ; marge neutre : sorties altérées, message « marge neutre ») ; controler_table_finale() refuse une table avant marge dont l'élément marge n'est pas NULL (invariant (xi)) (mutation : un invariant retiré)", {
-  ct <- function(a, b, m) { e <- erreur_de(tablexp:::controler_table_apres_marge(a, b, m)); if (is.null(e)) "" else conditionMessage(e) }
+  ct <- function(a, b, m) { e <- erreur_de(tablexp:::controler_table_apres_marge(a, b, m, FALSE)); if (is.null(e)) "" else conditionMessage(e) }
   av <- TF(XQ, NULL); ap <- XQ$table; m <- RQ
   inv <- function(i, a = ap, b = av, mm = m) grepl(sprintf("invariant (%s)", i), ct(a, b, mm), fixed = TRUE)
   a1 <- ap; a1$marge <- NULL
@@ -393,12 +393,65 @@ verifier("M11 (erreur de programmation) controler_table_apres_marge() : objet re
   m8n <- ct(a8n, avn, mn)
   fin <- X0$table; fin$marge <- XQ$table$marge
   e_xi <- erreur_de(tablexp:::controler_table_finale(fin, list(table = XQ$etapes$positionnement$resultat$table_positionnee,
-                                                                plage_ages = c(40, 90)), "sexe", TRUE))
+                                                                plage_ages = c(40, 90)), "sexe", TRUE, FALSE))
   tous(list(base = identical(ct(ap, av, m), ""), i = inv("m-i", a1), ii = inv("m-ii", a2), iii = inv("m-iii", a3),
             iv = inv("m-iv", a4), iv_int = inv("m-iv", a4b), v = inv("m-v", mm = m5), vi = inv("m-vi", a6, mm = m6),
             vi_hors = inv("m-vi", a6b, mm = m6b), vii = inv("m-vii", a7), viii = inv("m-viii", a8),
             viii_neutre = identical(ct(apn, avn, mn), "") && grepl("invariant (m-viii) : marge neutre", m8n, fixed = TRUE),
             xi = !is.null(e_xi) && grepl("invariant (xi)", conditionMessage(e_xi), fixed = TRUE)))
+})
+
+# Élément `ponderation` (#632, critère 9 ; ADR 0027, annotation du 24/12/2026,
+# (f)) : aucune étape productrice n'est encore admise sous le rôle montant ;
+# les fonctions sont éprouvées en appel direct sur les étapes d'objets non
+# pondérés, l'élément écrit à la main.
+PO <- list(role = "montant", nature = "capital restant d\u00fb", date_mesure = "constant", reassurance = "brut")
+TFP <- function(x, marge = x$etapes$marge$resultat, ponderation = PO) {
+  e <- x$etapes
+  tablexp:::table_finale(e$positionnement$resultat$table_positionnee, e$positionnement$parametres$plage_ages,
+                         e$fermeture$resultat, e$donnees$parametres$transition, x$fiche$plan$segmentation,
+                         marge = marge, ponderation = ponderation)
+}
+CTFP <- function(f, ponderee) {
+  r <- erreur_de(tablexp:::controler_table_finale(f, tablexp:::table_construite(XQ$etapes, "sexe", "positionnement"), "sexe",
+                                                  TRUE, ponderee))
+  if (is.null(r)) "" else conditionMessage(r)
+}
+verifier("#632 critère 9, appel direct (identité exacte) : ponderation identical() à l'argument sans marge, sous marge neutre et sous marge non neutre, sept premiers éléments identical() à ceux de la table non pondérée ; contrôles acceptés sous une recette pondérée (mutation : élément perdu au troisième passage)", {
+  xn <- construire(plan_m(marge = mg(facteur = c(1, 1))))
+  ok <- function(x) {
+    t <- TFP(x); av <- TFP(x, marge = NULL)
+    identical(t$ponderation, PO) && identical(av$ponderation, PO) && identical(t[1:7], x$table[1:7]) &&
+      identical(CTFP(av, TRUE), "") &&
+      is.null(erreur_de(tablexp:::controler_table_apres_marge(t, av, x$etapes$marge$resultat, TRUE)))
+  }
+  tous(list(sans = identical(TFP(X0, marge = NULL)$ponderation, PO), neutre = ok(xn), qx = ok(XQ), intensite = ok(XI)))
+})
+verifier("#632 critère 9, appel direct (erreur de programmation) : controler_table_finale(), invariant (xii) : ponderation NULL sous une recette pondérée, non NULL sinon ; forme (élément absent, en trop, ordre, attribut, vecteur de chaînes, chaîne vide, NA, non chaîne, rôle hors de la famille ponderation, modalités inconnues) ; nature à tabulation, guillemet et fin de ligne admise (mutation : un contrôle retiré)", {
+  t <- TFP(X0, marge = NULL)
+  avec <- function(p) { t["ponderation"] <- list(p); t }
+  xii <- function(m) startsWith(m, "controler_table_finale() : invariant (xii)")
+  formes <- list(absent = PO[-4L], en_trop = c(PO, x = "a"), ordre = PO[c(2L, 1L, 3L, 4L)], attribut = structure(PO, class = "x"),
+                 vecteur = unlist(PO), vide = modifier(PO, nature = ""), na = modifier(PO, nature = NA_character_),
+                 non_chaine = modifier(PO, nature = 1), role = modifier(PO, role = "segment"),
+                 date_mesure = modifier(PO, date_mesure = "sortie_ou_extraction"), reassurance = modifier(PO, reassurance = "x"))
+  tous(c(list(base = identical(CTFP(t, TRUE), "") && identical(CTFP(X0$table, FALSE), ""),
+              nature = identical(CTFP(avec(modifier(PO, nature = "a\tb\"c\nd")), TRUE), ""),
+              nulle = xii(CTFP(X0$table, TRUE)), non_ponderee = xii(CTFP(t, FALSE))),
+         lapply(formes, function(p) xii(CTFP(avec(p), TRUE)))))
+})
+verifier("#632 critère 9, appel direct (erreur de programmation) : controler_table_apres_marge(), invariant (m-ix) : ponderation NULL sous une recette pondérée, non NULL sinon, ou différente de celle de la table avant marge, sous une marge neutre comme non neutre (mutation : contrôle retiré)", {
+  xn <- construire(plan_m(marge = mg(facteur = c(1, 1))))
+  ix <- function(x) {
+    ct <- function(a, b, ponderee) {
+      r <- erreur_de(tablexp:::controler_table_apres_marge(a, b, x$etapes$marge$resultat, ponderee))
+      !is.null(r) && startsWith(conditionMessage(r), "controler_table_apres_marge() : invariant (m-ix)")
+    }
+    p <- TFP(x); ap <- TFP(x, marge = NULL); n <- x$table; an <- TF(x, NULL)
+    autre <- p; autre$ponderation$nature <- "autre"
+    ct(n, an, TRUE) && ct(p, ap, FALSE) && ct(autre, ap, TRUE) && ct(p, an, TRUE) && ct(n, ap, FALSE)
+  }
+  tous(list(neutre = ix(xn), qx = ix(XQ), intensite = ix(XI)))
 })
 
 # --- E. effet restitué (point 5) ----------------------------------------------------
