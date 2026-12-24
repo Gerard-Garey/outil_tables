@@ -11,29 +11,29 @@
 # plateforme : OPENBLAS_NUM_THREADS      : 1
 # plateforme : OMP_NUM_THREADS           : 1
 # plateforme consignée : Système                      : Ubuntu 22.04.5 LTS
-# plateforme consignée : Processeur                    : Intel(R) Xeon(R) 6975P-C
+# plateforme consignée : Processeur                    : AMD EPYC 9V45 96-Core Processor
 # plateforme consignée : Drapeaux fma / avx2 / avx512f : fma : oui ; avx2 : oui ; avx512f : oui
 # plateforme consignée : glibc (libm)                  : glibc 2.35
 # plateforme consignée : ImageOS / ImageVersion (hôte): (non définie) / (non définie)
 # plateforme consignée : LC_COLLATE                    : en_US.UTF-8
 # plateforme consignée : Fuseau horaire                : Etc/UTC
 # plateforme consignée : java                          : absent
-# plateforme consignée : GITHUB_SHA                    : 27f7ca1f82b393a69e2f050a8e8a4c23315e57cd
+# plateforme consignée : GITHUB_SHA                    : f35572059f6d37c324ac14f4cdd14997581d18ce
 # fiche$versions/tablexp : 0.0.0.9000
 # fiche$versions/R : R version 4.3.3 (2024-02-29)
 # fiche$plateforme/sysname : Linux
-# fiche$plateforme/release : 7.0.0-1018-aws
+# fiche$plateforme/release : 7.0.0-1020-azure
 # fiche$plateforme/machine : x86_64
 # fiche$plateforme/blas : /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0
 # fiche$plateforme/lapack : /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0
 # fiche$plateforme/bibliotheque_c : glibc 2.35
-# fiche$empreintes/resultat : a4d2562f84eb645e441384d12d9138c4
-# fiche$empreintes/code : 4495d52d9c61cdc8ea93cedd08dc0492
-# commit : 27f7ca1f82b393a69e2f050a8e8a4c23315e57cd
-# execution : 51136928243
-# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/51136928243
+# fiche$empreintes/resultat : 51767170327f69a66c519dbeedb41c62
+# fiche$empreintes/code : 56d3ca7ef1d415e97d668ae4ed494879
+# commit : f35572059f6d37c324ac14f4cdd14997581d18ce
+# execution : 51571277911
+# adresse : https://github.com/Gerard-Garey/outil_tables/actions/runs/51571277911
 # mode : regeneration
-# date : 2026-12-22 18:31:57 UTC
+# date : 2026-12-24 11:03:19 UTC
 # empreinte des données : f7d7b87dd03dfc411ccaf0646f52a1fd
 @classe	character	1	"construction"
 @noms	character	4	"table"	"etapes"	"avertissements"	"fiche"
@@ -71,7 +71,7 @@ etapes/donnees/diagnostics/motifs/nature	character	34	"ligne"	"ligne"	"ligne"	"l
 etapes/donnees/diagnostics/motifs/nombre	integer	34	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
 etapes/donnees/diagnostics/motifs/exclu	logical	34	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE	FALSE
 etapes/donnees/diagnostics/lignes_porteuses	integer	1	0
-etapes/donnees/diagnostics/releves/@noms	character	12	"unites"	"p0"	"entrees"	"entres_sortis"	"hors_fenetre"	"fin_sortie"	"fin_censure"	"entres_sortis_par_cause"	"inventaires"	"intervalles"	"unites_exclues_par_propagation"	"lignes_exclues_par_propagation"
+etapes/donnees/diagnostics/releves/@noms	character	13	"unites"	"p0"	"entrees"	"entres_sortis"	"hors_fenetre"	"fin_sortie"	"fin_censure"	"entres_sortis_par_cause"	"inventaires"	"intervalles"	"tetes_multi_contrats"	"unites_exclues_par_propagation"	"lignes_exclues_par_propagation"
 etapes/donnees/diagnostics/releves/unites	integer	1	87934
 etapes/donnees/diagnostics/releves/p0	integer	1	37997
 etapes/donnees/diagnostics/releves/entrees	integer	1	48510
@@ -95,6 +95,7 @@ etapes/donnees/diagnostics/releves/intervalles/sorties_deces	integer	10	274	283	
 etapes/donnees/diagnostics/releves/intervalles/sorties_rachat	integer	10	1875	2033	2136	2306	2397	2431	2645	2666	2753	2770
 etapes/donnees/diagnostics/releves/intervalles/sorties_terme	integer	10	0	0	0	0	0	0	0	0	0	0
 etapes/donnees/diagnostics/releves/intervalles/sorties_autre	integer	10	0	0	0	0	0	0	0	0	0	0
+etapes/donnees/diagnostics/releves/tetes_multi_contrats	integer	1	NA
 etapes/donnees/diagnostics/releves/unites_exclues_par_propagation	integer	1	0
 etapes/donnees/diagnostics/releves/lignes_exclues_par_propagation	integer	1	0
 etapes/exposition/@noms	character	3	"parametres"	"resultat"	"diagnostics"
