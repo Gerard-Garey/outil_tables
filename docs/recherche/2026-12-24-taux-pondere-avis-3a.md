@@ -103,7 +103,7 @@ La phrase précédente sur E^w ne figure pas non plus au point 7.2 de la copie. 
 - **Justification** : D^w − ∫W·mu est une martingale si le montant est connu avant l'exposition et indépendant de la mortalité. Σ W² estime sa variance, à raison d'un carré par tête.
 - **Calibrage [V]**, 250 jeux de 2e4 têtes sous d'autres graines : Z de moyenne 0,12 et d'écart-type 1,04 ; |Z| > 1,96 dans 4,4 % des jeux ; 2,1 % de cellules hors de Fay-Feuer.
 - **Pas de test sur l'intervalle log-normal** : son régime n'est pas atteint partout (concentration jusqu'à 1,9). Écrire son décompte sans seuil.
-- **Valeurs obtenues avec ces graines, après avoir fixé la règle** : D = 8 563, K = 74, Z = −0,134, 2 cellules hors Fay-Feuer pour une limite de 12, témoins −7,47 et 7,20. Elles servent à vérifier que le jeu est le bon. Seul K peut être écrit en dur.
+- **Valeurs obtenues avec ces graines, après avoir fixé la règle** : D = 8 563, K = 74, Z = −0,134, 2 cellules hors Fay-Feuer pour une limite de 12, témoins −7,47 et 7,20. Elles servent à vérifier que le jeu est le bon. Seul K peut être écrit en dur. ***Correction du même agent, 24/12/2026** : Z = −0,133 (−0,13346), le −0,134 venant d'un second arrondi.*
 - **Écrire dans le test** : « constat de simulation (E2.19), une réplication ; ni résultat exact ni mesure de couverture », ainsi que le rapport ΣD^w / Σmu·E^w et `(ΣD^w)² / Σ somme_carres_montants`.
 
 ## 5. Critère 7 de #627, étape (4)
