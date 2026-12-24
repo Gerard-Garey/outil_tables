@@ -552,7 +552,7 @@ Issues : #281, #398, #280, #417 (#419). Précédents : #158, #256, #392, #397, #
 
 ## Annotation du 24 décembre 2026 — points 7.1 et 7.2, et annotation du 18/12/2026 (table positionnée) : relations et table positionnée sous le rôle `montant` (ADR 0027 ; #632, #633)
 
-*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée** ; prend effet à son acceptation par le mainteneur (étape P de B73), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée le 24/12/2026, acceptée le même jour par le mainteneur** (étape P de B73, **M1211**, *rapporté*), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
 
 **(a) Point 7.1 — relations.** `RELATIONS_TABLE` et le sens des quatre relations sont inchangés. Sous le rôle `montant` :
 
@@ -560,7 +560,7 @@ Issues : #281, #398, #280, #417 (#419). Précédents : #158, #256, #392, #397, #
 |---|---|---|---|
 | `independante` | oui | rapport et deux intervalles | SMR, attendus et bornes exactes inchangés ; tests et autres statistiques en nombres non calculés |
 | `ajustee_hors_outil` | oui | rapport seul, `ddl_non_etabli` | SMR et attendus inchangés |
-| `positionnee` | oui, `smr` seul | ensemble et segment entier : 1, `contraint_par_positionnement` ; partie d'un segment : question Q-M1, ADR 0027, annotation du même jour, (g) | décomptes seuls ; le reste `NA`, `non_calcule_sous_ponderation` |
+| `positionnee` | oui, `smr` seul | ensemble et segment entier : 1, `contraint_par_positionnement` ; partie d'un segment : rapport et deux intervalles (M1209 ; ADR 0027, annotation du même jour, (g)) | décomptes seuls ; le reste `NA`, `non_calcule_sous_ponderation` |
 | `lissee` | non, `lissage_pondere` | | |
 
 Sous `positionnee`, la validation lit θ^w dans `etapes/positionnement/resultat/smr_pondere`, comme elle lit θ̂ dans `smr` sans le rôle ; p vaut toujours 1 par segment.

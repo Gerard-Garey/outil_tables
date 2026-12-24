@@ -490,7 +490,7 @@ Issues : #570, #572, #577, #581 ; #405 (close). Décisions M1038 à M1041. Commi
 
 ## Annotation du 24 décembre 2026 — points 2.5, 5.4 et 7.5 : en-tête d'une table pondérée, et mention de la table du moment (ADR 0027 ; #628, #632)
 
-*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée** ; prend effet à son acceptation par le mainteneur (étape P de B73), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée le 24/12/2026, acceptée le même jour par le mainteneur** (étape P de B73, **M1211**, *rapporté*), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
 
 **(a) Point 5.4 — `table/ponderation`.** Le huitième élément de `x$table` entre dans l'en-tête sans retouche, comme le point l'annonçait : une ligne `NULL` dans tout export d'une table non pondérée, les éléments de la liste sinon (*lu*, `ecrire_table_finale()` ; non exécuté). `PREMIERE_LIGNE_EXPORT` ne change pas (point 5.2) : ni la grammaire, ni le corps, ni la règle des colonnes ne changent.
 

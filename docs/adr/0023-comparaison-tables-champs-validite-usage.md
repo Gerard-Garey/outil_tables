@@ -426,7 +426,7 @@ Issues : #541, #543, #549. Décisions M965, M966. Commit `9655805`.
 
 ## Annotation du 24 décembre 2026 — point 8.4 : mentions des comparaisons d'une table pondérée par les montants (ADR 0027 ; #632)
 
-*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée** ; prend effet à son acceptation par le mainteneur (étape P de B73), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée le 24/12/2026, acceptée le même jour par le mainteneur** (étape P de B73, **M1211**, *rapporté*), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
 
 Annoté parce que la liste des mentions de l'étape y est fixée. Deux mentions s'ajoutent, textes dans `docs/recherche/2026-12-24-b73-textes-visa-actuary.md`, § 5 :
 - `comparaison_table_ponderee`, si `table/ponderation` n'est pas `NULL`, pour toute nature de comparaison : un écart peut tenir en partie à la pondération ;

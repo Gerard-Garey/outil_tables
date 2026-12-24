@@ -690,7 +690,7 @@ Issues : #623, #626. Branche `claude/ponderation-montants` (B72), PR #629.
 
 ## Annotation du 24 décembre 2026 — points 2.2, 2.3, 3.1 et 3.4 : `x$table` à huit éléments, `ponderation` ; points 8.2 et 16.4 : observations en zone fermée d'une table pondérée (ADR 0027 ; #632)
 
-*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée** ; prend effet à son acceptation par le mainteneur (étape P de B73), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée le 24/12/2026, acceptée le même jour par le mainteneur** (étape P de B73, **M1211**, *rapporté*), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
 
 **(a) Point 3.1 — huit éléments, toujours présents** (M1205 ; après les sept de l'ADR 0024, point 3.4). L'élément `ponderation` est le huitième : `NULL` sans pondération, son nom gardé ; sous le rôle `montant`, liste nue de quatre chaînes, `role`, `nature`, `date_mesure`, `reassurance`. La règle « la structure ne dépend ni du plan ni des données » est gardée : l'ajouter sous le rôle seulement n'aurait changé aucune référence, et a été écarté pour cette raison.
 
