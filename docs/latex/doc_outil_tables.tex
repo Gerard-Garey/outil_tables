@@ -5137,8 +5137,25 @@ noms de relevés passe de 4 à~5 dans R13 et R17, de 12 à~13 dans R14
 en-tête, le reste de ces trois fichiers est identique (décomptes remesurés par
 comparaison des fichiers d'avant et d'après). Aucune transition n'avait été
 déclarée~: la batterie échouait sur ces trois plans jusqu'à la régénération
-(\emph{rapporté} par le commit du moteur, \code{f992a71}). Les écarts des
-vingt-sept autres plans relèvent de l'issue~\#626. Aucune
+(\emph{rapporté} par le commit du moteur, \code{f992a71}). Pour
+l'issue~\#626, les vingt-sept autres plans régénérés, tous sous la recette
+\code{lignes\_dates\_completes} (R1 à R12, R15, R16, R18 à R29 et R31),
+changent chacun de cinq grandeurs, et d'elles seules, dans
+\code{etapes/donnees/diagnostics/motifs}~: le nombre de lignes, de 20 à~23, et
+les quatre colonnes \code{motif}, \code{nature}, \code{nombre} et \code{exclu}.
+Les trois motifs du montant (\code{montant\_manquant},
+\code{montant\_non\_fini}, \code{montant\_non\_positif}) y sont insérés en
+lignes 17 à~19, juste avant les motifs de tête, de nature «~ligne~», de décompte
+nul et sans exclusion~; les vingt autres lignes gardent leur contenu et leur
+ordre (section~\ref{sec:controles-donnees}, tableau~\ref{tab:motifs}). Le visa
+d'\code{actuary-approfondi} sur ces 135~grandeurs était donné \textbf{sous
+condition}~: que la régénération ne montre, issue~\#622 comprise, que les écarts
+annoncés. La condition est remplie~: 138~grandeurs modifiées et trois chemins
+ajoutés, soit 141~lignes, sans aucun écart d'arrondi, et R30 est sans écart et non
+recopiée (décomptes remesurés par le script versé en annexe de
+\code{docs/recherche/}\allowbreak\code{2026-12-23-ponderation-montants-textes.md},
+sur les fichiers d'avant et d'après~; ADR 0009, annotation du 24/12/2026).
+Aucune transition n'a été déclarée pour ces plans non plus. Aucune
 table finale, aucun verdict, aucune valeur de table homologuée embarquée ne
 change, et aucun visa du mainteneur n'était requis.
 
@@ -6404,10 +6421,12 @@ masque le \code{hors} garde englobant~; sinon elles sont lues (le
 \code{hors} local de \code{R/validation.R}, fonction de probabilité,
 n'écarte rien)~; exceptions motivées dans
 \code{table\_unique\_admises.csv} (fichier, fonction, extrait, classe,
-motif, décision~: six lignes, une désignation de la configuration du
+motif, décision~: sept lignes, une désignation de la configuration du
 plan, le renvoi à la règle de l'article A132-18, la mention de la
-voie~B, décision M808, et trois messages de refus formés dans une
-variable avant d'être transmis à \code{refuser()}, M983)~; une exception
+voie~B, décision M808, et quatre messages de refus formés dans une
+variable, ou, pour le refus de l'étape \code{table\_unique} sous le rôle
+\code{montant} (issue~\#626), dans une constante, avant d'être transmis à
+\code{refuser()}, M983)~; une exception
 sans occurrence couverte, en double, ou sans extrait, motif ou décision
 est un écart, de même qu'un dossier où aucun fichier n'est lu. \textbf{Limites},
 écrites dans l'en-tête du script~: un texte construit à l'exécution à
@@ -6749,8 +6768,9 @@ d'observations (ADR 0014, point~9).
 Le plan est une liste R nommée, construite en mémoire par l'appelant, et
 \textbf{validée entièrement avant toute exécution, sans aucun défaut
 implicite} (ADR 0005, point 3~; ADR 0007, point 5)~: un paramètre absent est
-un refus, jamais une valeur supposée. Il porte huit champs de premier niveau,
-dont deux conditionnels, \code{inventaires} et \code{graine}, les six
+un refus, jamais une valeur supposée. Il porte neuf champs de premier niveau,
+dont trois conditionnels, \code{inventaires}, \code{definition\_montant} et
+\code{graine}, les six
 autres étant toujours requis (constantes \code{CHAMPS\_PLAN} et
 \code{CHAMPS\_PLAN\_REQUIS}~; décisions M48 et M49~; ADR 0016,
 point~7.1~; pour \code{validite\_usage}, ADR 0023, points~3.1 et~3.2,
@@ -6786,6 +6806,12 @@ décision M886~; issue~\#523)~:
     (ADR 0014, point~4, et ADR 0016, point~7.1, annotés~; issue~\#180). La
     grille n'est jamais déduite des valeurs de \code{date\_inventaire}, ce
     qui masquerait un inventaire perdu~;
+  \item \code{definition\_montant}~: définition déclarée du montant assuré,
+    liste de trois chaînes (\code{nature}, \code{date\_mesure},
+    \code{reassurance}), requise si et seulement si le rôle \code{montant}
+    est déclaré, sans valeur par défaut~; éléments, refus et justification à
+    la section~\ref{sec:ponderation-montants} (ADR 0027, point~5~;
+    issue~\#626)~;
   \item \code{segmentation}~: vecteur de rôles pris dans \code{sexe} et
     \code{segment}, sans doublon, requis, vide explicite admis (E2.9). Elle est
     au premier niveau, et non parmi les paramètres de l'étape
@@ -7353,10 +7379,16 @@ canonique~; contrôle des rôles et déduction de la recette
 (\code{controler\_roles()}, qui appelle \code{deduire\_recette()} et rend la
 recette retenue)~; présence de la grille d'inventaires et des paramètres
 conditionnels selon la recette (\code{controler\_inventaires\_recette()},
-\code{controler\_parametres\_recette()}, section~\ref{sec:plan})~; si le plan comprend l'étape \code{exposition}, résolution
+\code{controler\_parametres\_recette()}, section~\ref{sec:plan}), et, entre
+les deux, de la définition du montant selon le rôle \code{montant}
+(\code{controler\_definition\_montant\_recette()},
+section~\ref{sec:ponderation-montants})~; si le plan comprend l'étape \code{exposition}, résolution
 de la convention retenue~; contrôle des étapes et des estimateurs du plan
 sous la recette retenue (\code{controler\_matrice\_recette()},
-section~\ref{sec:recettes})~; contrôle de la provenance~; contrôle des tables de référence reçues
+section~\ref{sec:recettes}), puis, sous le rôle \code{montant}, de
+l'admission sous une pondération
+(\code{controler\_admission\_ponderation()},
+section~\ref{sec:ponderation-montants})~; contrôle de la provenance~; contrôle des tables de référence reçues
 (\code{controler\_tables\_reference()},
 section~\ref{sec:tables-reference-recues})~; si le plan comprend l'étape
 \code{lissage}, contrôle de la convention d'âge retenue
@@ -8151,6 +8183,7 @@ qu'elle n'exécute aucune étape du plan (issue~\#82, décision M291)~:
     \code{controler\_roles()} sur la segmentation canonique, qui appelle
     \code{deduire\_recette()}, \code{resoudre\_convention()} si l'étape
     \code{exposition} est au plan, \code{controler\_matrice\_recette()},
+    \code{controler\_admission\_ponderation()} sous le rôle \code{montant},
     \code{controler\_provenance()}. Ces
     refus gardent leur module, leur motif et leur message
     (\code{colonne\_absente}, \code{type\_incompatible},
@@ -9826,8 +9859,8 @@ locales.\par}
 \textcolor{financeblue}{\textbf{Entrées}} &
 \textcolor{financeblue}{\textbf{Sortie et rôle}} \\
 \endhead
-\catalogue{fonctions-construire-table}{CHAMPS\_PLAN} & constante & --- & les huit champs de premier niveau du plan, dans l'ordre canonique (\code{inventaires} après \code{delai\_declaration}, \code{validite\_usage} juste avant \code{etapes}~; issue~\#523) \\
-\catalogue{fonctions-construire-table}{CHAMPS\_PLAN\_REQUIS} & constante & --- & les six champs toujours requis (tous sauf \code{inventaires} et \code{graine}, conditionnels), dont \code{validite\_usage} (décision M886~; issue~\#523) \\
+\catalogue{fonctions-construire-table}{CHAMPS\_PLAN} & constante & --- & les neuf champs de premier niveau du plan, dans l'ordre canonique (\code{inventaires}, puis \code{definition\_montant} (issue~\#626), après \code{delai\_declaration}, \code{validite\_usage} juste avant \code{etapes}~; issue~\#523) \\
+\catalogue{fonctions-construire-table}{CHAMPS\_PLAN\_REQUIS} & constante & --- & les six champs toujours requis (tous sauf \code{inventaires}, \code{definition\_montant} et \code{graine}, conditionnels), dont \code{validite\_usage} (décision M886~; issue~\#523) \\
 \catalogue{fonctions-construire-table}{ETAPES} & constante & --- & étapes, dans l'ordre des modules (treize, \code{fermeture}, \code{table\_unique}, \code{marge} et \code{comparaison} comprises)~: module, fonction d'étape, préalables (colonne liste), tirage d'un aléa, table construite (élément du \code{resultat} qui la porte, \code{NA} hors des étapes productrices) \\
 \catalogue{fonctions-construire-table}{PARAMETRES\_ETAPES} & constante & --- & paramètres de chaque étape~: nom, type de base exigé (règle commune de forme, section~\ref{sec:plan}), domaine, recette (\code{NA}, ou recette sous laquelle le paramètre est requis et hors de laquelle il est interdit), \code{selon} et \code{valeurs} (\code{NA} et \code{character(0)}, ou gouvernant de la même étape et valeurs sous lesquelles le paramètre est requis~; section~\ref{sec:plan}) \\
 \catalogue{fonctions-construire-table}{PARAMETRES\_CLE\_TABLE} & constante & --- & chemins \code{etapes/}\allowbreak\code{<étape>/}\allowbreak\code{<paramètre>} des paramètres du plan qui citent une ou plusieurs tables de référence par leurs clés (\code{positionnement}, \code{coherence\_regularite}, \code{validation}, puis \code{comparaison}, une clé par ligne~; issue~\#524), chacun un paramètre \code{character} de \code{PARAMETRES\_ETAPES} (section~\ref{sec:tables-reference-recues}) \\
@@ -9838,6 +9871,7 @@ locales.\par}
 \catalogue{fonctions-construire-table}{valider\_plan()} & exportée & plan & plan inchangé, ou refus (section~\ref{sec:plan}) \\
 \catalogue{fonctions-construire-table}{controler\_inventaires\_plan()} & interne & grille, période et délai du plan reçu & \code{NULL} invisible, ou refus \code{inventaires\_invalides} (forme, domaine, croissance~; tous les défauts cités), puis \code{inventaires\_periode} (première date $\neq$ veille du début, dernière $\neq$ fin effective, fin moins le délai, par \code{fin\_effective()}~; issue~\#308~; lues sur la période et le délai du plan reçu)~; appelée par \code{valider\_plan()} si le champ est présent, sans recevoir ni former les valeurs validées \code{p} (issue~\#186) \\
 \catalogue{fonctions-construire-table}{controler\_inventaires\_recette()} & interne & plan, recette validée & \code{NULL} invisible, ou refus \code{inventaires\_manquants} (recette dont les rôles requis comprennent \code{date\_inventaire}, champ absent), \code{inventaires\_inattendus} (autre recette, champ présent)~; appelée par \code{controler\_plan\_roles()} après \code{controler\_roles()} \\
+\catalogue{fonctions-construire-table}{controler\_definition\_montant\_recette()} & interne & plan, recette validée & \code{NULL} invisible, ou refus \code{definition\_montant\_}\allowbreak\code{manquante} (recette pondérée, champ absent) ou \code{definition\_montant\_}\allowbreak\code{inattendue} (champ présent sans le rôle \code{montant}), module \code{construire\_table}~; appelée par \code{controler\_plan\_roles()} après le contrôle de présence de la grille (section~\ref{sec:ponderation-montants}~; issue~\#626) \\
 \catalogue{fonctions-construire-table}{controler\_parametres\_recette()} & interne & plan, recette validée, catalogue des paramètres (injectable pour les tests) & \code{NULL} invisible, ou, étape par étape dans l'ordre du plan, refus \code{parametre\_manquant} (paramètre de la recette retenue absent) puis \code{parametre\_inattendu} (paramètre d'une autre recette présent)~; appelée par \code{controler\_plan\_roles()} après le contrôle de présence de la grille \\
 \catalogue{fonctions-construire-table}{controler\_parametres\_condition()} & interne & nom de l'étape, ses paramètres, son catalogue & \code{NULL} invisible, ou, gouvernant par gouvernant dans l'ordre du catalogue, refus \code{parametre\_manquant} (requis sous la valeur du gouvernant, absent) puis \code{parametre\_inattendu} (requis sous une autre valeur, présent), module \code{construire\_table}~; gouvernant absent ou non contrôlé~: erreur de programmation~; appelée par \code{valider\_plan()} pour chaque étape, après ses gouvernants et avant ses valeurs (section~\ref{sec:plan}) \\
 \catalogue{fonctions-construire-table}{controler\_domaine\_comparaison()} & interne & transition du plan, catalogue des transitions (par défaut \code{TRANSITIONS}) & \code{NULL} invisible, ou refus \code{comparaison\_transition\_}\allowbreak\code{hors\_deces} si l'état d'arrivée lu dans la colonne \code{arrivee} n'est pas \code{deces}, sans nom de transition écrit dans le contrôle (section~\ref{sec:comparaison}~; issue~\#524) \\
@@ -9851,7 +9885,7 @@ locales.\par}
 \catalogue{fonctions-construire-table}{controler\_tables\_rejeu()} & interne & champ de la fiche, tables reçues, empreinte du code de la fiche~; catalogue des tables embarquées & étape~7~bis du rejeu (section~\ref{sec:rejeu})~: liste assemblée (tables reçues et relues), empreintes recalculées par clé, écarts des métadonnées des tables embarquées au catalogue (\code{ecarts}, clés de statut \code{embarquee} comprises~; étape~(d), sans refus, issue~\#267), textes de la ligne \code{tables\_reference} du bilan, clés citées par \code{citer\_segment()} (issue~\#298)~; ne reçoit plus le plan, le contrôle des tables reçues étant fait par \code{construire\_table()} (issue~\#82) \\
 \catalogue{fonctions-construire-table}{controler\_decalages\_rejeu()} & interne & champ \code{decalages\_age} de la fiche, décalages nommés par le plan de la fiche, empreinte du code de la fiche, catalogue (par défaut celui du package) & contrôle~7~ter du rejeu~: ensemble des noms de la fiche égal à celui du plan, puis chaque décalage relu dans le package, élément comparé à celui de la fiche~; refus \code{decalages\_embarques\_}\allowbreak\code{discordants}~; \code{NULL} si le plan ne nomme aucun décalage, sinon textes \code{lu} et \code{attendu} de la ligne~9 du bilan (section~\ref{sec:rejeu}~; issue~\#524) \\
 \catalogue{fonctions-construire-table}{table\_citee()} & interne & tables reçues, clé & objet \code{table\_reference} de la clé, comparée en UTF-8 comme au contrôle des tables reçues~; erreur de programmation si la clé est absente (le contrôle des tables reçues l'a exclu)~; table citée par chaque étape qui lit une table, lue par \code{controler\_entrees()} \\
-\catalogue{fonctions-construire-table}{controler\_plan\_roles()} & interne & données, rôles, plan, provenance & première couche du contrôle des entrées, dans cet ordre~: \code{valider\_plan()} puis \code{canoniser\_plan()}, \code{controler\_roles()} sur la segmentation canonique, qui appelle \code{deduire\_recette()} et rend la recette, présence de la grille d'inventaires puis des paramètres conditionnels selon la recette (lignes ci-dessus), \code{resoudre\_convention()} si l'étape \code{exposition} est au plan, contrôle des étapes et des estimateurs admis sous la recette (module \code{donnees}, section~\ref{sec:recettes}), \code{controler\_provenance()}~; rend le plan canonique et les valeurs validées \code{p} (transition retenue, début, fin, borne $B$, période, délai et, si le plan la porte, grille d'inventaires, par la fonction sans contrôle du module \code{donnees}), \code{recette} et \code{conv} (\code{NULL} sans \code{exposition})~; appelée par \code{controler\_entrees()} et par \code{rejouer\_fiche()} (étape~6) (section~\ref{sec:execution}~; issue~\#82) \\
+\catalogue{fonctions-construire-table}{controler\_plan\_roles()} & interne & données, rôles, plan, provenance & première couche du contrôle des entrées, dans cet ordre~: \code{valider\_plan()} puis \code{canoniser\_plan()}, \code{controler\_roles()} sur la segmentation canonique, qui appelle \code{deduire\_recette()} et rend la recette, présence de la grille d'inventaires, de la définition du montant puis des paramètres conditionnels selon la recette (lignes ci-dessus), \code{resoudre\_convention()} si l'étape \code{exposition} est au plan, contrôle des étapes et des estimateurs admis sous la recette (module \code{donnees}, section~\ref{sec:recettes}), puis sous une pondération par les montants (même module, section~\ref{sec:ponderation-montants}), \code{controler\_provenance()}~; rend le plan canonique et les valeurs validées \code{p} (transition retenue, début, fin, borne $B$, période, délai et, si le plan les porte, grille d'inventaires et définition du montant, par la fonction sans contrôle du module \code{donnees}), \code{recette} et \code{conv} (\code{NULL} sans \code{exposition})~; appelée par \code{controler\_entrees()} et par \code{rejouer\_fiche()} (étape~6) (section~\ref{sec:execution}~; issue~\#82) \\
 \catalogue{fonctions-construire-table}{controler\_entrees()} & interne & données, rôles, plan, provenance, tables de référence & seconde couche~: \code{controler\_plan\_roles()}, puis le contrôle des tables reçues (section~\ref{sec:tables-reference-recues}), la convention retenue de l'étape \code{lissage} si elle est au plan (fonction de contrôle du module \code{lissage}) et, pour chaque étape du plan qui lit une table (\code{validation} seulement si elle en cite une, non sous \code{lissee}), la lecture de sa table (\code{table\_citee()}) et ses contrôles d'entrée (section~\ref{sec:validation-etape})~; sous l'étape \code{comparaison}, ses tables par clé, les décalages nommés relus dans le package et ses contrôles d'entrée (section~\ref{sec:comparaison})~; rend les valeurs de la première couche, la valeur de \code{fiche\$tables\_reference}, la table citée par étape (liste par clé pour \code{coherence\_regularite} et \code{comparaison}, plus les décalages par nom) et la valeur de \code{fiche\$decalages\_age}~; appelée une fois par \code{construire\_table()}, seule (section~\ref{sec:execution}~; issue~\#82) \\
 \catalogue{fonctions-construire-table}{CHAMPS\_DECALAGES\_FICHE} & constante & --- & \code{table}, \code{source}, \code{representation}, \code{empreinte}~: champs d'un élément de \code{fiche\$decalages\_age}, dans l'ordre (issue~\#524) \\
 \catalogue{fonctions-construire-table}{fiche\_decalages()} & interne & objets \code{decalages\_age} par nom & valeur de \code{fiche\$decalages\_age}~: \code{NULL} sans décalage, sinon liste par nom de ces champs, empreinte par la fonction du module \code{rapport}~; seul constructeur du champ (section~\ref{sec:fiche}~; issue~\#524) \\
@@ -9997,7 +10031,9 @@ suivants~:\par}
   \item \emph{facultatif}~: rôle lu pour des contrôles (unicité du contrat,
     cohérence de l'année de naissance) ou, pour \code{id\_tete}, pour l'unité
     d'observation, ou, pour \code{annee} sous \code{agregats}, comme clé
-    des cellules~; les rôles \code{sexe} et \code{segment} sont aussi requis
+    des cellules, ou, pour \code{montant} sous
+    \code{lignes\_dates\_completes}, pour la pondération par les montants
+    (section~\ref{sec:ponderation-montants}~; issue~\#626)~; les rôles \code{sexe} et \code{segment} sont aussi requis
     si la segmentation du plan les emploie (règle commune à toutes les
     recettes, constante \code{ROLES\_SEGMENTATION}~; refus
     \code{role\_requis\_manquant}), contrôlés s'ils sont seulement déclarés,
@@ -10005,11 +10041,9 @@ suivants~:\par}
     \code{sexe} sous la voie~B de la table unique, que le rôle est employé
     par l'étape \code{table\_unique}~; section~\ref{sec:table-unique})~;
   \item \emph{non employé}~: rôle qu'aucune recette du catalogue
-    n'emploie et dont l'omission changerait le sens du résultat (pondération,
-    états, date de survenance distincte de la sortie, âge fourni)~; sa déclaration est \textbf{refusée}
-    (\code{role\_non\_pris\_en\_charge}) plutôt qu'ignorée en silence. Le rôle
-    \code{montant} est de ceux-là~: la pondération par les montants attend la
-    spécification de ses intervalles (E2.8).
+    n'emploie et dont l'omission changerait le sens du résultat
+    (états, date de survenance distincte de la sortie, âge fourni)~; sa déclaration est \textbf{refusée}
+    (\code{role\_non\_pris\_en\_charge}) plutôt qu'ignorée en silence.
 \end{itemize}
 
 \noindent
@@ -10079,7 +10113,7 @@ rôle par la recette.}
 \catalogue{roles}{exposition\_centrale} & agrégats & \code{integer}, \code{double} & \code{agregats} (un parmi) \\
 \catalogue{roles}{exposition\_initiale} & agrégats & \code{integer}, \code{double} & \code{agregats} (un parmi) \\
 \catalogue{roles}{evenements} & agrégats & \code{integer}, \code{double} & \code{agregats} (requis) \\
-\catalogue{roles}{montant} & pondération & \code{double} fini $> 0$ & aucune \\
+\catalogue{roles}{montant} & pondération & \code{integer}, \code{double} (valeurs strictement positives et finies, sinon motif de ligne) & \code{lignes\_dates\_completes} (facultatif) \\
 \catalogue{roles}{segment} & segmentation & \code{character}, \code{factor}, \code{integer} & \code{lignes\_dates\_completes}, \code{agregats}, \code{stocks\_successifs} (facultatif~; segmentation) \\
 \catalogue{roles}{etat\_depart} & multi-états & \code{character}, \code{factor} & aucune \\
 \catalogue{roles}{etat\_arrivee} & multi-états & \code{character}, \code{factor} & aucune \\
@@ -10424,7 +10458,7 @@ sous \code{lignes\_dates\_completes}, ils sont évalués par
     configuration évalue sont évalués sur toutes
     les lignes, sans court-circuit~; un motif de comparaison n'est pas levé si
     l'une de ses dates est manquante (le motif de la valeur manquante l'est)~;
-  \item \textbf{conditions d'évaluation}~: dix-sept motifs, de ligne, de tête
+  \item \textbf{conditions d'évaluation}~: vingt motifs, de ligne, de tête
     ou d'unité, ne sont évalués que si la configuration s'y prête (rôles
     requis déclarés, dont certains propres à une recette, variable employée
     par la segmentation, état de départ de la transition~; tableau~\ref{tab:conditions-motifs}, et
@@ -10434,13 +10468,22 @@ sous \code{lignes\_dates\_completes}, ils sont évalués par
     (sous \code{stocks\_successifs}, quand \code{id\_contrat} l'est aussi, et
     alors sur les seuls contrats sans motif de ligne ni d'unité, ci-dessous,
     «~Trois niveaux de motifs~»),
-    sur les lignes exemptes de motif de ligne (lignes \emph{propres}), ils
+    sur les lignes exemptes de motif de ligne autre que les trois motifs du
+    montant (lignes \emph{propres}~; exception justifiée à la
+    section~\ref{sec:ponderation-montants}, «~Montant invalide~»~; issue~\#626), ils
     marquent les lignes propres de la tête, et elles seules~: une ligne déjà
-    porteuse d'un motif de ligne n'est pas comptée de nouveau sous le motif
-    de tête. Les lignes conservées n'en dépendent pas, puisqu'une telle ligne
-    est de toute façon refusée ou exclue au titre de son motif de ligne~;
-    seul le décompte du motif de tête, dans le refus et dans les
-    diagnostics, l'omet (constat~: une tête de trois lignes dont la première
+    porteuse d'un autre motif de ligne n'est pas comptée de nouveau sous le motif
+    de tête. Cette ligne-là
+    est de toute façon refusée ou exclue au titre de son motif de ligne.
+    \emph{Limite} (issue~\#630)~: les autres lignes de la tête, elles, en
+    dépendent. Si la ligne qui porte le décès est exclue pour un autre motif de
+    ligne que ceux du montant, \code{tete\_observee\_apres\_deces} n'est pas levé,
+    et la tête reste exposée après son décès par ses autres contrats, sans décès
+    compté ni avertissement propre (\emph{constat} sur un exemple construit,
+    R~4.3.3~: tête de deux contrats, l'un clos par le décès et porteur de
+    \code{segment\_manquant}, exclu par règle, l'autre en cours). La ligne écartée manque aussi au
+    décompte du motif de tête, dans le refus et dans les
+    diagnostics (constat~: une tête de trois lignes dont la première
     porte \code{annee\_naissance\_incoherente} et dont les naissances
     diffèrent donne \code{tete\_naissance\_incoherente} sur les lignes 2 et 3
     seulement, et le refus annonce deux lignes pour ce motif)~; le rapport
@@ -10522,6 +10565,9 @@ admis comme règles d'exclusion sous cette recette.}
 \code{annee\_naissance\_}\allowbreak\code{incoherente} & \code{annee\_naissance} déclarée et différente de l'année de la date de naissance \\
 \code{age\_aberrant} & âge au dernier anniversaire au moins égal à \code{AGE\_ABERRANT} (130) à la plus petite des dates de sortie et de fin de période (à la fin si la sortie manque)~; constante de catalogue, \emph{choix de conception}~: la borne laisse passer toute durée de vie humaine connue, elle n'est pas un paramètre du plan \\
 \code{contrat\_duplique} & \code{id\_contrat} déclaré et présent sur plusieurs lignes (toutes les lignes du groupe sont listées) \\
+\code{montant\_manquant} & \code{montant} déclaré et manquant (\code{NA} ou \code{NaN}) (section~\ref{sec:ponderation-montants}~; issue~\#626) \\
+\code{montant\_non\_fini} & \code{montant} déclaré, $+\infty$ ou $-\infty$ \\
+\code{montant\_non\_positif} & \code{montant} déclaré, nul ou négatif, $-\infty$ compris (qui porte aussi le motif précédent) \\
 \multicolumn{2}{@{}l@{}}{\textit{\textcolor{financeblue}{Motifs de tête (si \code{id\_tete} est déclaré)}}} \\
 \code{tete\_naissance\_incoherente} & au moins deux dates de naissance renseignées et différentes entre lignes d'une même tête \\
 \code{tete\_sexe\_incoherent} & au moins deux sexes valides (\code{H}, \code{F}) différents au sein d'une tête (\code{sexe} déclaré~; valeur manquante ou hors modalités ignorée) \\
@@ -11016,7 +11062,7 @@ base sans ligne l'est aussi (\code{base\_vide}). Le diagnostic
 {\sloppy\hbadness=10000
 \textbf{Règle d'exclusion sans objet} (issue~\#404~; spécification
 d'\code{actuary-approfondi}, commentaire 7406006123, § 2 et~§ 3~;
-périmètre~(A), décision M698). Dix-sept motifs ne sont évalués que dans
+périmètre~(A), décision M698). Vingt motifs ne sont évalués que dans
 certaines configurations (tableau~\ref{tab:conditions-motifs})~: tous
 leurs rôles requis déclarés et, le cas échéant, la variable employée par
 la segmentation du plan et l'état de départ de la transition porté par la
@@ -11138,6 +11184,9 @@ de \code{TRANSITIONS\$etat\_de} pour la transition du plan.}
 \code{unite\_sexe\_incoherent} & \code{sexe} & --- & --- \\
 \code{unite\_segment\_incoherent} & \code{segment} & \code{segment} & --- (section~\ref{sec:unite-observation}, «~Segment d'une tête selon la transition~») \\
 \code{unite\_tete\_incoherente} & \code{id\_tete}, \code{id\_contrat} & --- & --- \\
+\code{montant\_manquant} & \code{montant} & --- & --- \\
+\code{montant\_non\_fini} & \code{montant} & --- & --- \\
+\code{montant\_non\_positif} & \code{montant} & --- & --- \\
 \end{longtable}
 }
 
@@ -12099,9 +12148,12 @@ Quatre points, chacun avec son statut~:\par}
     mention d'indépendance de nature \code{brut\_intervalle} des statuts
     de l'étape \code{brut} (section~\ref{sec:brut-statuts}) et mention
     \code{validation\_unite\_contrat} du rapport figé
-    (section~\ref{sec:unite-observation}, ci-dessus). Le troisième ne
-    s'applique pas~: le rôle \code{montant} figure au catalogue des rôles
-    sans être employé par aucun calcul. Les raisons du passage portent sur
+    (section~\ref{sec:unite-observation}, ci-dessus). Le troisième vise
+    une segmentation par montant assuré~: l'outil n'en fait pas, le rôle
+    \code{montant} pondérant l'exposition et les événements sans être une
+    variable de segmentation (section~\ref{sec:ponderation-montants})~; il
+    s'appliquerait à un rôle \code{segment} que l'utilisateur aurait formé en
+    tranches de montant. Les raisons du passage portent sur
     une estimation~; l'outil les lit comme portant sur chaque table
     estimée, où une tête comptée une fois par segment n'est comptée
     qu'une fois, le double compte entre segments ne pesant que sur les
@@ -12179,7 +12231,10 @@ section~\ref{sec:controles-donnees}~; issue~\#404)~;
 \code{observations\_apres\_deces\_hors\_periode}, dans toutes les unités~;
 \code{periode\_apres\_derniere\_date} et
 \code{periode\_depasse\_derniere\_date}, qui ne viennent d'aucun relevé
-(ci-dessous~; issues~\#212 et~\#620) et ne sont jamais émis ensemble. Les
+(ci-dessous~; issues~\#212 et~\#620) et ne sont jamais émis ensemble~; sous
+le rôle \code{montant}, \code{ponderation\_unite\_contrat} et
+\code{exclusion\_montant} (section~\ref{sec:ponderation-montants}~;
+issue~\#626). Les
 contiguïtés sont décomptées sans avertissement~: une contiguïté exacte est
 fusionnée sans perte.
 
@@ -12650,6 +12705,274 @@ code). Les tables finales, étapes et avertissements des plans R1 à R20
 sont restés identiques à l'introduction de la règle (\emph{constat de
 mesure} rapporté par le commit \code{bbda579}, aucun plan de référence ne
 portant alors l'étape \code{table\_unique}).\par}
+
+\subsection{Pondération par les montants}
+\label{sec:ponderation-montants}
+
+Une \textbf{table pondérée par les montants} (E2.8~; ADR 0027~; issue~\#626)
+est construite avec le rôle \code{montant} déclaré~: chaque contrat compte
+pour son montant assuré, et non pour un. Elle vise la moyenne des intensités
+\emph{pondérée par les montants exposés}, non l'intensité d'une tête~: elle
+dépend de la répartition des montants du portefeuille et ne se transpose pas à
+un portefeuille de répartition différente. Le module \code{donnees} porte la
+déclaration, l'admission et les paliers de montant (la présente section)~; le module
+\code{exposition}, les sommes par cellule
+(section~\ref{sec:exposition-ponderee}). Les décomptes non pondérés restent
+restitués à côté, inchangés.
+
+\begin{encadre}
+\small
+\textbf{Ce que la pondération couvre dans cette version, et ce qu'elle ne
+couvre pas.} Sous le rôle \code{montant}, les étapes \code{donnees},
+\code{exposition} et \code{brut} (estimateur \code{poisson} seul) sont
+admises, sous la recette \code{lignes\_dates\_completes} et une transition de
+la personne. \textbf{Toutes les autres étapes sont refusées}
+(tableau~\ref{tab:admission-ponderation}). En particulier, la forme pondérée
+du positionnement, de la fermeture et de la validation n'est pas mise en
+œuvre~: cette version ne produit donc aucune table finale pondérée
+(\code{x\$table} vaut \code{NULL}).
+\end{encadre}
+
+\subsubsection*{Rôle, recettes admises et mise en garde sur les agrégats}
+
+La pondération n'est pas une recette d'exposition de plus. La recette dit
+comment l'exposition se déduit de la forme des données~; la pondération est une
+mesure portée par cette forme. \code{montant} est donc un rôle
+\emph{facultatif} de la recette \code{lignes\_dates\_completes}, dont le nom
+ne change pas. \code{deduire\_recette()} rend avec la recette la propriété
+\code{ponderation\_montants} (vraie si et seulement si un rôle de la famille
+«~pondération~» est déclaré), \textbf{seule règle} par laquelle un autre module
+sait qu'une construction est pondérée~; la propriété \code{montants\_par\_tete}
+dit en outre si \code{id\_tete} est déclaré. La colonne est de type
+\code{integer} ou \code{double}~; une chaîne, un facteur ou une colonne
+\code{logical} est refusé (\code{type\_incompatible}).
+
+\medskip
+Les deux autres recettes n'emploient pas le rôle, et le refusent avec le
+message commun à tout rôle étranger à la recette
+(\code{role\_non\_pris\_en\_charge}, section~\ref{sec:controles-donnees}). Les
+raisons sont les suivantes~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \code{agregats}~: une cellule agrégée ne porte que des sommes. Ni la
+    somme des carrés des montants, dont dépend la précision, ni le plus grand
+    montant ne s'en déduisent~;
+  \item \code{stocks\_successifs}~: le montant d'une unité peut changer d'un
+    inventaire à l'autre, et sa prise en compte dans les fenêtres
+    d'observation n'est pas spécifiée.
+\end{itemize}
+
+\medskip
+\textbf{Mise en garde.} Des \emph{sommes de montants} placées dans les rôles
+\code{evenements} et \code{exposition\_centrale} de la recette \code{agregats}
+sont admises \textbf{sans alerte}~: le moteur ne peut pas les distinguer de
+décomptes. Le taux est alors un taux en montants, mais ses intervalles, établis
+pour des décomptes, sont faux, l'intervalle dit exact compris~: ils dépendent
+de l'unité monétaire. \emph{Constat} sur un exemple construit (R~4.3.3)~: pour
+une cellule de 150 événements et 9\,000 années, l'intervalle exact à 95~\% est
+$[0{,}01411\,;\ 0{,}01956]$~; les mêmes sommes écrites dans une unité mille fois plus
+petite (150\,000 et 9\,000\,000) donnent le même taux, $0{,}01667$, et
+$[0{,}01658\,;\ 0{,}01675]$, sans autre avertissement que ceux de toute
+construction sur agrégats. L'hypothèse \code{evenements\_transition} de la
+fiche («~nombres d'unités non pondérés~»,
+section~\ref{sec:exposition-cellules}) déclare que ce n'est pas le cas~; le
+moteur ne la vérifie pas.
+
+\subsubsection*{Définition déclarée du montant}
+
+Une table pondérée n'a de sens que pour une définition donnée du montant. Le
+plan la déclare donc, dans le champ \code{definition\_montant}
+(section~\ref{sec:plan}), sans valeur par défaut~: une liste de trois chaînes
+exactement (\code{ELEMENTS\_DEFINITION\_MONTANT}).
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \code{nature}~: texte libre non vide (capital décès, rente
+    annuelle\ldots)~; un texte fait seulement d'espaces, de tabulations ou de
+    sauts de ligne est refusé~;
+  \item \code{date\_mesure}~: \code{constant} (montant qui ne varie pas pendant
+    le contrat), \code{entree\_contrat} (montant à l'entrée du contrat) ou
+    \code{debut\_observation} (montant à la plus tardive de l'entrée et du
+    début de la période)~; liste fermée \code{MODALITES\_DATE\_MESURE}~;
+  \item \code{reassurance}~: \code{brut} ou \code{net} de réassurance
+    (\code{MODALITES\_REASSURANCE}).
+\end{itemize}
+
+\medskip
+\textbf{Pourquoi la date de mesure est fermée.} Les trois valeurs admises
+désignent un montant connu au plus tard au début de l'exposition qu'il pondère.
+Un montant relevé à la sortie, au décès ou à l'extraction dépend au contraire de
+la durée observée, donc de l'issue, et biaise le taux. Pour des têtes
+d'intensité constante $\mu$, observées dès l'entrée pendant $T$ années au plus,
+et un montant qui varie au taux continu $k$, le rapport à $\mu$ de la limite du
+taux pondéré par le montant relevé à la sortie, quand le nombre de têtes croît,
+vaut
+\[
+  \frac{\int_0^T e^{(k-\mu)t}\,dt}
+       {\int_0^T \mu\,t\,e^{(k-\mu)t}\,dt + T\,e^{(k-\mu)T}}
+\]
+(\emph{résultat exact}, rapport d'espérances~: un décès à la durée $t$ entre au
+numérateur pour $e^{kt}$ et au dénominateur pour $t\,e^{kt}$, un survivant au
+dénominateur pour $T\,e^{kT}$)~; il vaut 1 si $k = 0$. Pour $\mu = 0{,}02$ et
+$T = 10$, il vaut $0{,}796$ si les montants sont revalorisés de 5~\% par an, et
+$1{,}292$ s'ils baissent de 5~\% par an (\emph{approximation numérique} des
+intégrales), soit des biais de $-20$~\% et de $+29$~\%. Cette valeur de
+\code{date\_mesure}, \code{sortie\_ou\_extraction}, est donc refusée sous son
+propre motif.
+
+\medskip
+{\sloppy\hbadness=10000 \textbf{Refus.} La forme est contrôlée par
+\code{controler\_definition\_montant()}, module \code{donnees}, que
+\code{valider\_plan()} appelle si le champ est présent~:
+\code{definition\_montant\_invalide} (autre chose qu'une liste nue aux trois
+noms, élément qui n'est pas une chaîne unique, nature vide, réassurance hors
+liste)~; \code{montant\_mesure\_apres\_debut}~; \code{date\_mesure\_inconnue}
+(toute autre valeur). La présence l'est, une fois la recette connue, par
+\code{controler\_definition\_montant\_recette()}, module
+\code{construire\_table}~: \code{definition\_montant\_manquante} (rôle déclaré,
+champ absent)~; \code{definition\_montant\_inattendue} (champ présent sans le
+rôle~: la construction ne serait pas pondérée). \textbf{Le moteur ne peut pas
+vérifier la déclaration}~: si la date de mesure déclarée est fausse, le biais
+ci-dessus n'est pas détecté. La définition est inscrite dans la fiche
+(\code{fiche\$plan}), et avec les hypothèses déclarées
+(section~\ref{sec:exposition-ponderee}).\par}
+
+\subsubsection*{Admission fermée}
+
+{\sloppy\hbadness=10000 Une méthode établie pour des décomptes, appliquée à des
+montants, donnerait des intervalles faux d'apparence normale. L'admission est
+donc une \textbf{liste fermée et complète}, écrite une seule fois
+(\code{ADMISSION\_PONDERATION}, module \code{donnees}), en trois sortes de
+lignes~: une par porteur de l'état de départ de la transition, une par étape,
+et, pour chaque étape admise, une par valeur de chaque paramètre à catalogue
+(estimateur, par exemple) ou une ligne «~toute valeur admise~» pour un
+paramètre non numérique sans choix de méthode. Un réglage numérique (type
+\code{double}) n'a pas de ligne.\par}
+
+\medskip
+{\sloppy\hbadness=10000 \code{controler\_admission\_ponderation()} l'applique
+dans la première couche des contrôles, après la matrice des recettes
+(section~\ref{sec:execution})~: donc avant toute étape, et de même au rejeu
+d'une fiche. Elle juge le porteur, puis chaque étape dans l'ordre du plan, puis
+les valeurs de ses paramètres~; le premier «~non~» est un refus du module
+\code{donnees}, dont les \code{details} nomment la dimension, l'étape, le
+paramètre et la valeur, et dont le message donne la raison
+(\code{RAISONS\_REFUS\_PONDERATION}). Un objet sans exactement une ligne est une
+erreur de programmation, jamais une admission~; un test compare la constante
+aux transitions, aux étapes, aux paramètres et aux catalogues de méthodes du
+moteur, si bien qu'une méthode ajoutée sans décision sur la pondération fait
+échouer la batterie.\par}
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{4.1cm}p{1.3cm}p{8.8cm}@{}}
+\caption{Admission sous une pondération par les montants (constante
+\code{ADMISSION\_PONDERATION}). Les paramètres \code{exclusions}
+(\code{donnees}), \code{convention}, \code{par\_annee} et
+\code{entree\_entre\_inventaires} (\code{exposition}) admettent toute valeur.}
+\label{tab:admission-ponderation}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Objet}} &
+\textcolor{financeblue}{\textbf{Admis}} &
+\textcolor{financeblue}{\textbf{Motif du refus et raison}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Objet}} &
+\textcolor{financeblue}{\textbf{Admis}} &
+\textcolor{financeblue}{\textbf{Motif du refus et raison}} \\
+\endhead
+transition de la personne & oui & --- \\
+transition du contrat & non & \code{ponderation\_transition\_contrat}~: la variance d'un taux de rachat pondéré n'est pas spécifiée quand les contrats d'une même tête sont dépendants, et le montant y varie en général au cours du contrat \\
+\code{donnees}, \code{exposition} & oui & --- \\
+\code{brut}, estimateur \code{poisson} & oui & --- \\
+\code{brut}, estimateur \code{binomial} & non & \code{binomial\_pondere}~: l'intervalle d'un taux binomial pondéré n'est pas spécifié \\
+\code{brut}, estimateur \code{kaplan\_meier} & non & \code{kaplan\_meier\_pondere}~: sa variance est établie sur des décomptes \\
+\code{lissage} & non & \code{lissage\_pondere}~: sous \code{wh\_poisson}, la vraisemblance et le choix du paramètre de lissage portent sur des décomptes et dépendraient de l'unité monétaire~; \code{wh\_quadratique} exige l'estimateur \code{binomial} \\
+\code{table\_unique} & non & \code{table\_unique\_ponderee}~: la forme pondérée de la table unique construite par l'outil et de sa structure par sexe, fondée sur des décomptes, n'est pas spécifiée \\
+\code{homogeneite} & non & \code{homogeneite\_ponderee}~: la loi de ses statistiques est établie sur des décomptes~; faire le test par une construction sans le rôle \\
+\code{importance\_exclusions} & non & \code{importance\_exclusions\_}\allowbreak\code{ponderee}~: la mesure en montants du poids des exclusions n'est pas spécifiée \\
+\code{positionnement}, \code{fermeture}, \code{marge}, \code{coherence\_regularite}, \code{validation}, \code{comparaison} & non & \code{ponderation\_etape\_non\_}\allowbreak\code{admise}~: la forme pondérée de l'étape n'est pas mise en œuvre dans cette version du moteur \\
+\end{longtable}
+}
+
+\subsubsection*{Montant invalide}
+
+{\sloppy\hbadness=10000 Trois motifs de ligne (\code{MOTIFS\_MONTANT},
+tableau~\ref{tab:motifs}) relèvent un montant manquant (\code{NA} ou
+\code{NaN}), infini ($+\infty$ ou $-\infty$), nul ou négatif ($-\infty$
+compris, qui lève donc deux motifs). Comme tout motif de ligne, ils arrêtent la
+construction, sauf règle d'exclusion déclarée (E2.7). Trois points leur sont
+propres.\par}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{La règle écarte la ligne, non la tête.} Si l'invalidité est
+    sans lien avec le décès et frappe chaque ligne avec la probabilité $p$,
+    écarter la ligne multiplie en espérance les événements et l'exposition
+    pondérés par $1 - p$~: le rapport visé ne change pas. Écarter la tête ne
+    garderait une tête de $k$ contrats qu'avec la probabilité $(1-p)^k$, et
+    sous-représenterait les têtes à plusieurs contrats (\emph{résultat exact}
+    sous ces hypothèses).
+  \item \textbf{La ligne reste dans l'évaluation des motifs de tête}, si le
+    montant est son seul défaut~: ses dates et sa cause sont valides. Sans cette
+    règle, un montant remis à zéro au décès, exclu par règle, ferait disparaître
+    le décès et laisserait la tête exposée par ses autres contrats, sans refus
+    (section~\ref{sec:controles-donnees}, «~motifs de tête~»).
+  \item \textbf{Un montant invalide lié au décès biaise le taux}, et aucune règle
+    d'exclusion ne le corrige. L'avertissement \code{exclusion\_montant} donne
+    donc quatre nombres~: lignes distinctes exclues sur le montant et lignes
+    reçues, puis, parmi elles, celles qui finissent par un décès. Si la part des
+    décès est plus forte parmi les lignes exclues, les taux pondérés et non
+    pondérés sont sous-estimés. L'étape \code{importance\_exclusions}, refusée
+    sous le rôle, ne le mesure pas.
+\end{itemize}
+
+\subsubsection*{Paliers de montant}
+
+{\sloppy\hbadness=10000 Une tête peut avoir plusieurs contrats, dont les
+montants s'ajoutent tant qu'ils sont en vigueur ensemble. La fusion par tête
+(section~\ref{sec:unite-observation}) efface les contrats~; l'étape
+\code{donnees} rend donc, sous le rôle seulement, la table
+\code{resultat\$paliers} (\code{paliers\_montant()}). Un \textbf{palier} est un
+intervalle $[\text{début}, \text{fin})$ d'une observation sur lequel l'ensemble
+des contrats en vigueur ne change pas. Colonnes~: \code{observation} (rang de
+l'observation), \code{debut}, \code{fin} (\code{NA} si le palier est ouvert) et
+\code{montant}, somme des montants des contrats alors en vigueur. Les règles
+sont les suivantes~:\par}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item les bornes des paliers d'une observation sont les dates d'entrée et de
+    fin, distinctes, de ses lignes~; les paliers la recouvrent exactement. Une
+    ligne de durée nulle n'entre dans aucun palier de durée positive~; une
+    observation de durée nulle a un seul palier, somme des montants de ses
+    lignes~;
+  \item deux paliers voisins de même montant ne sont pas réunis~: \textbf{le
+    nombre de paliers n'est pas un nombre de changements de montant}. Aucune
+    grandeur n'en dépend, à l'arrondi près~;
+  \item le montant d'un palier est la somme directe des montants, convertis en
+    \code{double}, dans l'ordre des lignes, jamais une différence de sommes
+    cumulées~: des montants entiers donnent des sommes exactes tant qu'elles
+    restent au plus égales à $2^{53}$~;
+  \item un palier de montant non fini (montants valides dont la somme dépasse le
+    plus grand réel représentable) est refusé dès cette étape
+    (\code{ponderation\_hors\_plage}, module \code{donnees}, \code{details}
+    \code{grandeur} et \code{lignes}), dans la période ou hors d'elle.
+\end{itemize}
+
+\medskip
+\textbf{Coût.} Le nombre d'additions croît comme le carré du nombre de contrats
+d'une même observation. Les couples (ligne, palier) sont formés par blocs
+(\code{COUPLES\_BLOC\_PALIERS}), la somme partielle de chaque palier étant
+reprise en tête du bloc suivant~: la mémoire est bornée et les sommes ne
+dépendent pas du découpage, les additions se faisant dans le même ordre. Le
+temps reste quadratique pour une tête à très nombreux contrats. Le script
+\code{tests/mesures/}\allowbreak\code{cout\_ponderation\_montants.R}, hors CI,
+mesure le temps et la mémoire d'une construction sans et avec le rôle.
+
+\subsubsection*{Sans identifiant de tête}
+
+{\sloppy\hbadness=10000 Sans \code{id\_tete}, l'unité d'observation est le
+contrat~: chaque observation a un palier, les montants d'une même tête ne sont
+pas sommés, et les carrés le sont contrat par contrat. Or, pour des montants
+positifs, $(\sum_k w_k)^2 \ge \sum_k w_k^2$~: si une tête a plusieurs contrats,
+la variance des événements pondérés est sous-estimée, les intervalles sont trop
+étroits, et le plus grand montant d'une cellule est celui d'un contrat, non
+d'une tête. L'avertissement \code{ponderation\_unite\_contrat} le dit, à la suite de
+\code{unite\_contrat}.\par}
 
 \subsection{Table de référence}
 \label{sec:table-reference}
@@ -15294,6 +15617,25 @@ même concordance sous la voie~B, sur les trois recettes, sans le sexe
 dans la segmentation (mutation~: un évaluateur qui ne transmet pas
 l'indicateur).\par}
 
+\medskip
+{\sloppy\hbadness=10000 \code{tests/unitaires/test\_ponderation\_montants.R}
+(issue~\#626) vérifie la pondération par les montants
+(section~\ref{sec:ponderation-montants}), chaque refus étant obtenu par
+\code{construire\_table()} et, à l'identique, par \code{rejouer\_fiche()}. Pour
+le module \code{donnees}, \emph{valeurs écrites à la main}~: partage des trois
+motifs du montant (\code{NA}, \code{NaN}, $\pm\infty$, 0, négatif, colonne
+\code{integer}), sans effet sans le rôle~; ligne à montant nul gardée dans
+l'évaluation des motifs de tête~; refus des types, du rôle sous les deux autres
+recettes, de la transition du contrat, de chaque étape et de chaque valeur non
+admises, de chaque forme de la définition du montant, textes compris~; paliers
+(contrats superposés, contigus, de durée nulle, observation ouverte), somme
+directe et non différence de sommes cumulées, somme de montants \code{integer}
+au-delà du plus grand entier~; textes et décomptes des deux avertissements.
+\emph{Complétude} de la liste d'admission contre les catalogues du moteur, avec
+des témoins mal formés que le contrôle doit rejeter. \emph{Identités exactes}~:
+paliers identiques quel que soit le découpage en blocs~; jours des paliers bornés
+à la période égaux à \code{exposition\_jours}~; plan relu identique au plan écrit.\par}
+
 \subsection{Fonctions du module}
 \label{sec:fonctions-donnees}
 
@@ -15323,7 +15665,8 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{AGE\_ABERRANT} & constante & --- & 130 (motif \code{age\_aberrant}) \\
 \catalogue{fonctions-donnees}{dates\_hors\_domaine()} & interne & jours depuis 1970-01-01 & vrai hors de $[-719162, 2932896]$, soit hors de [0001-01-01, 9999-12-31], infinis compris, faux pour \code{NA} et \code{NaN}~; fonde le refus \code{date\_hors\_domaine} \\
 \catalogue{fonctions-donnees}{TRANSITIONS} & constante & --- & transitions prises en charge~: départ, arrivée, code interne, porteur de l'état de départ (tête ou contrat) \\
-\catalogue{fonctions-donnees}{MOTIFS\_LIGNES} & constante & --- & motifs de ligne (tableau~\ref{tab:motifs}) \\
+\catalogue{fonctions-donnees}{MOTIFS\_MONTANT} & constante & --- & les trois motifs de ligne du montant, \code{montant\_manquant}, \code{montant\_non\_fini} et \code{montant\_non\_positif}, évalués si le rôle \code{montant} est déclaré~; seuls motifs de ligne qui n'écartent pas la ligne de l'évaluation des motifs de tête (section~\ref{sec:ponderation-montants}~; issue~\#626) \\
+\catalogue{fonctions-donnees}{MOTIFS\_LIGNES} & constante & --- & motifs de ligne (tableau~\ref{tab:motifs}), dont, en dernier, les trois motifs du montant \\
 \catalogue{fonctions-donnees}{MOTIFS\_TETE} & constante & --- & motifs de tête (tableau~\ref{tab:motifs}) \\
 \catalogue{fonctions-donnees}{MOTIFS\_LIGNES\_AGREGATS} & constante & --- & motifs de ligne de la recette \code{agregats} (une ligne est une cellule), dans l'ordre de restitution~; aucun motif d'unité \\
 \catalogue{fonctions-donnees}{MOTIF\_MANQUANT\_CLES} & constante & --- & clés de la cellule de \code{cellule\_dupliquee} (\code{sexe}, \code{segment}, \code{age}, \code{annee}, dans l'ordre de la clé), chacune nommant son motif de valeur manquante (\code{sexe\_manquant}, \code{segment\_manquant}, \code{age\_manquant}, \code{annee\_manquante})~; \code{NA} est une valeur de la clé si ce motif n'est pas évalué, une clé incomplète sinon (lecture par la fonction d'évaluation des motifs de la recette \code{agregats}, entrée ci-dessous~; issue~\#494) \\
@@ -15333,10 +15676,12 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{NB\_LIGNES\_CITEES} & constante & --- & 10 numéros de ligne cités par motif dans un message de refus~; aussi plafond des colonnes discordantes citées par le refus des décomptes de lignes (issue~\#312) et des colonnes citées par celui d'une extraction fausse des lignes conservées (discordantes, absentes, en trop~; issue~\#319) \\
 \catalogue{fonctions-donnees}{CATALOGUE\_RECETTES} & constante & --- & catalogue des recettes d'exposition, une ligne par recette~: rôles requis, groupes de rôles dont un au moins est requis, rôles facultatifs, rôles propres (discriminants), convention native (\code{NA} si elle ne se déduit pas des rôles), forme rendue au noyau (\code{fenetres} ou \code{cellules}), motifs de ligne, puis d'unité et de tête (\code{MOTIFS\_TETE} sous \code{stocks\_successifs} aussi~; issue~\#190)~; lignes \code{lignes\_dates\_completes}, \code{agregats} et \code{stocks\_successifs} (tableau~\ref{tab:recettes}) \\
 \catalogue{fonctions-donnees}{MATRICE\_RECETTES} & constante & --- & matrice recette $\times$ étape $\times$ estimateur, complète, une ligne par étape et par estimateur de \code{brut}~: admis (\code{oui}, \code{non}, \code{si\_role}), rôle qui conditionne \code{si\_role}, motif du refus~; tout est admis sous \code{lignes\_dates\_completes}~; sous \code{agregats}, lignes \code{si\_role} et \code{non}~; sous \code{stocks\_successifs}, tout est admis sauf \code{importance\_exclusions}~; trois recettes $\times$ (étapes de \code{ETAPES} $+$ trois estimateurs) lignes~; les étapes \code{lissage}, \code{fermeture}, \code{table\_unique}, \code{marge} et \code{comparaison} admises (\code{oui}) sous les trois recettes (section~\ref{sec:recettes}) \\
+\catalogue{fonctions-donnees}{ADMISSION\_PONDERATION} & constante & --- & admission sous le rôle \code{montant}, liste fermée et complète~: une ligne par porteur de l'état de départ, par étape, et par valeur (ou «~toute valeur~») de chaque paramètre non \code{double} d'une étape admise~; admis (\code{oui}, \code{non}), motif du refus (tableau~\ref{tab:admission-ponderation}~; issue~\#626) \\
+\catalogue{fonctions-donnees}{RAISONS\_REFUS\_PONDERATION} & constante & --- & texte de la raison de chaque motif de refus de la constante précédente, un par motif, marqué UTF-8 à la source (issue~\#626) \\
 \catalogue{fonctions-donnees}{roles\_recette()} & interne & catalogue, rang & rôles employés par la recette~: requis, d'un groupe, facultatifs, sans doublon \\
 \catalogue{fonctions-donnees}{recettes\_du\_role()} & interne & rôles, catalogue & pour chaque rôle, recettes qui l'emploient, dans l'ordre du catalogue \\
 \catalogue{fonctions-donnees}{motifs\_recettes()} & interne & --- & union des motifs de toutes les recettes, ligne puis unité et tête~: référence du refus \code{exclusion\_inconnue} et ordre canonique des exclusions \\
-\catalogue{fonctions-donnees}{CONDITIONS\_EVALUATION\_MOTIFS} & constante & --- & conditions d'évaluation des dix-sept motifs conditionnés, indexées par code~: rôles requis, variable que la segmentation doit employer, état de départ requis, rôles demandés en plus sous une recette (colonnes \code{recette} et \code{roles\_recette}~: \code{id\_contrat} pour les quatre motifs de tête sous \code{stocks\_successifs}~; issue~\#190), non-évaluation sous la voie~B de la table unique (colonne \code{sexe\_table\_unique}, vraie pour \code{sexe\_manquant} seul~; issue~\#484) (tableau~\ref{tab:conditions-motifs})~; règle écrite une seule fois~; un motif absent est toujours évalué (issue~\#404) \\
+\catalogue{fonctions-donnees}{CONDITIONS\_EVALUATION\_MOTIFS} & constante & --- & conditions d'évaluation des vingt motifs conditionnés, indexées par code~: rôles requis, variable que la segmentation doit employer, état de départ requis, rôles demandés en plus sous une recette (colonnes \code{recette} et \code{roles\_recette}~: \code{id\_contrat} pour les quatre motifs de tête sous \code{stocks\_successifs}~; issue~\#190), non-évaluation sous la voie~B de la table unique (colonne \code{sexe\_table\_unique}, vraie pour \code{sexe\_manquant} seul~; issue~\#484) (tableau~\ref{tab:conditions-motifs})~; règle écrite une seule fois~; un motif absent est toujours évalué (issue~\#404) \\
 \catalogue{fonctions-donnees}{motifs\_non\_evalues()} & interne & motifs, rôles (noms seuls lus), segmentation, \code{etat\_de}, indicateur de la voie~B (\code{TRUE} ou \code{FALSE}~; issue~\#484), nom de la recette (issue~\#190)~; \code{NULL} pour un argument sans objet chez l'appelant & causes des motifs non évalués dans la configuration, d'après la constante précédente~: vecteur nommé, un nom par motif non évalué, dans l'ordre reçu (vide et nommé si tous sont évalués), causes élémentaires jointes par «~;~»~; lue par les trois évaluateurs et par l'avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} de la fonction d'étape~; condition qui lit un argument \code{NULL}~: erreur de programmation (section~\ref{sec:controles-donnees}~; issue~\#404) \\
 \catalogue{fonctions-donnees}{catalogue\_roles()} & exportée & --- & catalogue des rôles (tableau~\ref{tab:catalogue-roles}) \\
 \catalogue{fonctions-donnees}{composantes\_date()} & interne & jours depuis 1970-01-01 & année, mois, jour~; champs du \code{POSIXlt} lus par \code{.subset2()}, sans dispatch (issue~\#313) \\
@@ -15348,7 +15693,7 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{liste\_guillemets()} & interne & chaînes & liste entre guillemets, jointe par «~,~», pour les messages, chaque chaîne passée d'abord par \code{citer()}~; guillemets marqués par \code{texte\_moteur()} avant le collage, si bien que le résultat est un texte formé, admis tel quel par \code{formuler()} sans nouvelle citation (section~\ref{sec:refus}, «~Règle de rédaction des messages~»~; issues~\#111 et~\#127) \\
 \catalogue{fonctions-donnees}{message\_aucune\_recette()} & interne & recettes, rôles requis absents, groupes non couverts & message du refus \code{aucune\_recette}, recette par recette \\
 \catalogue{fonctions-donnees}{controler\_recettes\_concurrentes()} & interne & rôles, catalogue & refus \code{recettes\_concurrentes} si des rôles propres à plusieurs recettes sont déclarés ensemble~; ne lit que les noms des rôles~; rend \code{NULL} \\
-\catalogue{fonctions-donnees}{deduire\_recette()} & interne & rôles, catalogue et matrice (par défaut, ceux du module~; injection en test) & seul endroit où s'écrit la sélection~: refus \code{recettes\_concurrentes}, puis recette dont tous les rôles requis sont déclarés, sinon refus \code{aucune\_recette}~; rend la recette, sa convention native, ses rôles requis et employés, sa forme rendue au noyau, ses motifs et ses lignes de la matrice reçue (aucune ligne pour une recette absente de cette matrice~; issue~\#196)~; appelée par \code{controler\_roles()}, valeur validée transmise aux étapes (issue~\#82) \\
+\catalogue{fonctions-donnees}{deduire\_recette()} & interne & rôles, catalogue et matrice (par défaut, ceux du module~; injection en test) & seul endroit où s'écrit la sélection~: refus \code{recettes\_concurrentes}, puis recette dont tous les rôles requis sont déclarés, sinon refus \code{aucune\_recette}~; rend la recette, sa convention native, ses rôles requis et employés, sa forme rendue au noyau, ses motifs et ses lignes de la matrice reçue (aucune ligne pour une recette absente de cette matrice~; issue~\#196), et deux propriétés, \code{ponderation\_montants} et \code{montants\_par\_tete} (section~\ref{sec:ponderation-montants}~; issue~\#626)~; appelée par \code{controler\_roles()}, valeur validée transmise aux étapes (issue~\#82) \\
 \catalogue{fonctions-donnees}{decompte\_lisible()} & interne & valeur rendue pour un décompte de lignes & vrai si la valeur, jugée avant toute conversion, est numérique (\code{is.numeric()}, avec dispatch, rendu autre que \code{TRUE} valant non), puis, privée de sa classe par \code{unclass()}, de longueur~1, non \code{NA}, entière, de~0 à \code{.Machine\$integer.max}~; règle commune des décomptes de lignes (section~\ref{sec:controles-donnees}, «~Décomptes de lignes discordants~»~; issues~\#312, \#319 et~\#322) \\
 \catalogue{fonctions-donnees}{decompte\_colonne()} & interne & colonne & nombre de lignes de la colonne, non converti~: \code{dim[1]} si elle porte un attribut \code{dim}, \code{NROW()} (avec dispatch) pour une liste munie d'une classe autre que \code{bytes}, \code{longueur\_lue()} sinon~; une erreur levée par une méthode se propage (issues~\#312 et~\#319)~; argument \code{par\_methode} (\code{TRUE} par défaut)~: sous \code{FALSE}, une liste munie d'une classe autre que \code{bytes} et sans attribut \code{dim} n'est pas comptée, \code{NROW()} n'est pas appelée et la fonction rend \code{NULL} (issue~\#368) \\
 \catalogue{fonctions-donnees}{decomptes\_colonnes()} & interne & liste (données ou lignes extraites) & pour chaque colonne, parcourue par position (\code{unclass()}, sans dispatch ni copie)~: valeur rendue par la fonction précédente, lisibilité, décompte (en double, lu sur \code{unclass()}, \code{NA} s'il est illisible), colonnes non comptées (\code{ignorees}~: rendu \code{NULL} sous \code{par\_methode = FALSE}, toutes \code{FALSE} sinon~; issue~\#368)~; noms des colonnes (fonction \code{noms\_colonnes\_lus()}, issue~\#322)~; partagée par le contrôle des décomptes de lignes et par l'outil de contrôle des extractions de lignes (entrée ci-dessous~: contrôles~(1~bis), sous une entrée de classe exactement \code{data.frame}, et~(2)), appelé sous les étapes \code{donnees} et \code{importance\_exclusions}, avec \code{par\_methode = TRUE}, et par \code{empiler\_stocks()} et \code{table\_reference()}, avec \code{par\_methode = FALSE} (issue~\#368)~; précondition~: liste dont le nombre de colonnes est celui de ses noms (fonction \code{colonnes\_lues()}), que ses quatre appelants contrôlent avant de l'appeler, sinon erreur de programmation (\code{stop()}~; issues~\#312, \#319, \#322 et~\#344) \\
@@ -15367,7 +15712,8 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{controler\_segmentation()} & interne & segmentation & seul endroit où s'écrivent la forme et le catalogue de la segmentation~: vecteur \code{character} sans attribut, sans \code{NA} ni doublon, dont chaque clé est prise dans \code{ROLES\_SEGMENTATION}, vide explicite admis~; sinon refus \code{segmentation\_invalide}, module \code{donnees}~; rend \code{NULL}~; appelée par le seul contrôle des paramètres de l'étape \code{donnees} (issues~\#22, \#59 et~\#82~; variantes des modules \code{brut}, \code{validation} et \code{importance\_exclusions} retirées par l'issue~\#82) \\
 \catalogue{fonctions-donnees}{ligne\_transition()} & interne & transition (\code{list(depart, arrivee)}, de forme déjà contrôlée) & ligne de \code{TRANSITIONS} de la transition, zéro ligne si elle n'est pas prise en charge~; seul endroit où s'écrit la recherche (issue~\#22) \\
 \catalogue{fonctions-donnees}{fin\_effective()} & interne & période, délai, déjà contrôlés & fin effective de la période, fin moins le délai de déclaration, en jours depuis 1970-01-01 (\code{double}, même pour des dates ou un délai de stockage entier)~; ne contrôle rien~; seul endroit où s'écrit la convention, lue par le refus de la période vide, par le contrôle de la dernière date de la grille d'inventaires (tableau~\ref{tab:fonctions-construire-table}) et par la borne $B$ des valeurs validées (entrées ci-dessous~; issue~\#308) \\
-\catalogue{fonctions-donnees}{valeurs\_parametres\_donnees()} & interne & transition, période, délai, déjà contrôlés~; grille d'inventaires (\code{NULL} par défaut) & transition retenue (\code{ligne\_transition()}), début, fin, borne $B$ égale à \code{fin\_effective()}~$+\,1$ (jours depuis 1970-01-01~; issue~\#308), puis \code{periode} et \code{delai\_declaration} tels que le plan les porte, seule source de ces champs pour les fonctions d'étape (issue~\#182), et, si la grille est passée, \code{inventaires}, élément absent sinon (issue~\#180)~; ne contrôle rien~; appelée seulement par \code{controler\_plan\_roles()}, sur le plan canonique, qui en transmet la valeur \code{p} aux fonctions d'étape~: \code{p} est formé une seule fois par construction, deux fois par rejeu (issues~\#22, \#82 et~\#186) \\
+\catalogue{fonctions-donnees}{controler\_admission\_ponderation()} & interne & recette validée et pondérée, plan canonique, valeurs validées \code{p}, admission (par défaut la constante~; injection en test) & \code{NULL} invisible, ou refus au premier objet non admis, sous le motif de sa ligne~: porteur de la transition, puis étapes dans l'ordre du plan, chacune suivie des valeurs de ses paramètres~; objet sans exactement une ligne, motif sans texte ou recette non pondérée~: erreur de programmation~; appelée par \code{controler\_plan\_roles()} seule, après la matrice des recettes (section~\ref{sec:ponderation-montants}~; issue~\#626) \\
+\catalogue{fonctions-donnees}{valeurs\_parametres\_donnees()} & interne & transition, période, délai, déjà contrôlés~; grille d'inventaires et définition du montant (\code{NULL} par défaut) & transition retenue (\code{ligne\_transition()}), début, fin, borne $B$ égale à \code{fin\_effective()}~$+\,1$ (jours depuis 1970-01-01~; issue~\#308), puis \code{periode} et \code{delai\_declaration} tels que le plan les porte, seule source de ces champs pour les fonctions d'étape (issue~\#182), et, si la grille est passée, \code{inventaires}, élément absent sinon (issue~\#180), de même pour \code{definition\_montant} (issue~\#626)~; ne contrôle rien~; appelée seulement par \code{controler\_plan\_roles()}, sur le plan canonique, qui en transmet la valeur \code{p} aux fonctions d'étape~: \code{p} est formé une seule fois par construction, deux fois par rejeu (issues~\#22, \#82 et~\#186) \\
 \catalogue{fonctions-donnees}{controler\_transition\_periode()} & interne & transition, période, délai & refus de la transition, de la période (dont \code{date\_hors\_domaine} pour ses bornes), du délai et de la période vide (début postérieur à la fin effective de \code{fin\_effective()}, issue~\#308), dans cet ordre~; rend \code{NULL}, invisible (issue~\#186)~; appelée par le seul contrôle des paramètres de l'étape \code{donnees} (issues~\#22 et~\#82) \\
 \catalogue{fonctions-donnees}{controler\_parametres\_donnees()} & interne & transition, période, délai, segmentation, exclusions & refus de la transition, de la période et du délai par le contrôle de la ligne précédente, puis de la segmentation et des exclusions~; rend \code{NULL}, invisible (issue~\#186) \\
 \catalogue{fonctions-donnees}{USAGES\_DECLARES} & constante & --- & liste fermée des usages déclarés, dans l'ordre canonique de \code{validite\_usage/}\allowbreak\code{usage\_declare}~: \code{best\_estimate}, \code{tarification}, \code{provisions\_}\allowbreak\code{comptes\_sociaux}~; la certification n'est pas un usage (E3.8~; section~\ref{sec:plan}) \\
@@ -15376,11 +15722,15 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{ELEMENTS\_VALIDITE\_USAGE} & constante & --- & les trois éléments du bloc \code{validite\_usage} du plan, dans l'ordre canonique~: \code{date\_certification}, \code{echeance\_validite}, \code{usage\_declare} \\
 \catalogue{fonctions-donnees}{date\_declaree()} & interne & valeur reçue pour une date du bloc \code{validite\_usage} & \code{TRUE} si et seulement si la valeur est de classe \code{Date} exacte (stockage \code{double} ou \code{integer}, seul attribut la classe), de longueur~0 (vide explicite~: non déclarée) ou~1, et, de longueur~1, non manquante, en jours entiers finis, hors de \code{dates\_hors\_domaine()}~; jamais \code{NA} \\
 \catalogue{fonctions-donnees}{date\_iso()} & interne & jours depuis 1970-01-01, entiers, finis, dans le domaine & écriture ISO~8601 AAAA-MM-JJ, année sur quatre chiffres, par \code{composantes\_date()} (\code{format()} écrirait «~999-01-02~» pour l'an 999)~; définition unique de cette écriture, appelée par les messages du refus \code{echeance\_anterieure\_}\allowbreak\code{certification} et par \code{texte\_date()} du module \code{rapport}, qui la délègue (le module \code{rapport} peut appeler \code{donnees}, l'inverse est interdit~; ADR 0007, point~2.1) \\
+\catalogue{fonctions-donnees}{ELEMENTS\_DEFINITION\_MONTANT} & constante & --- & \code{nature}, \code{date\_mesure}, \code{reassurance}~: éléments du champ \code{definition\_montant} du plan, dans l'ordre canonique (issue~\#626) \\
+\catalogue{fonctions-donnees}{MODALITES\_DATE\_MESURE} & constante & --- & \code{constant}, \code{entree\_contrat}, \code{debut\_observation}~: dates de mesure du montant admises (issue~\#626) \\
+\catalogue{fonctions-donnees}{MODALITES\_REASSURANCE} & constante & --- & \code{brut}, \code{net} (issue~\#626) \\
+\catalogue{fonctions-donnees}{controler\_definition\_montant()} & interne & champ \code{definition\_}\allowbreak\code{montant} du plan & \code{NULL} invisible, ou, au premier défaut, refus \code{definition\_montant\_}\allowbreak\code{invalide}, \code{montant\_mesure\_}\allowbreak\code{apres\_debut} ou \code{date\_mesure\_inconnue}~; forme seule, la déclaration n'étant pas vérifiable~; appelée par \code{valider\_plan()} si le champ est présent (section~\ref{sec:ponderation-montants}~; issue~\#626) \\
 \catalogue{fonctions-donnees}{controler\_validite\_usage()} & interne & bloc \code{validite\_usage} du plan & \code{NULL} invisible, ou, au premier défaut, refus \code{validite\_usage\_}\allowbreak\code{mal\_forme}, \code{date\_certification\_}\allowbreak\code{invalide}, \code{echeance\_validite\_}\allowbreak\code{invalide}, \code{usage\_declare\_}\allowbreak\code{invalide} ou \code{echeance\_anterieure\_}\allowbreak\code{certification} (égalité des dates admise)~; appelée par \code{valider\_plan()} seule, avant le contrôle des étapes~; aucun calcul, aucun avertissement (E3.8~; section~\ref{sec:plan}~; issue~\#523) \\
 \catalogue{fonctions-donnees}{groupes\_heterogenes()} & interne & groupes, valeurs & groupes qui portent au moins deux valeurs valides distinctes, une valeur manquante étant ignorée (issue~\#69) \\
 \catalogue{fonctions-donnees}{extremes\_par\_groupe()} & interne & groupes, valeurs & minimum et maximum par groupe \\
 \catalogue{fonctions-donnees}{deces\_par\_tete()} & interne & têtes, sorties, causes & premier décès de chaque tête et observation au-delà \\
-\catalogue{fonctions-donnees}{evaluer\_motifs()} & interne & données, rôles, période, borne, segmentation, \code{etat\_de} (obligatoire, sans défaut), \code{lignes\_tete} (\code{NULL} par défaut), indicateur de la voie~B (\code{FALSE} par défaut~; issue~\#484) & numéros des lignes porteuses de chaque motif~; \code{lignes\_tete} désigne les lignes où les motifs de tête sont évalués (section~\ref{sec:controles-donnees}~; issue~\#69)~; évaluabilité de chaque motif lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}), au lieu de gardes propres (issue~\#404)~; \code{tete\_segment\_incoherent} évalué seulement si \code{etat\_de} vaut \code{tete} (transition de la personne)~; \code{etat\_de} omis, hors de \code{TRANSITIONS\$etat\_de}, manquant, de longueur autre que~1, autre qu'une chaîne de caractères ou porteur d'un attribut~: erreur de programmation (issue~\#380)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354) \\
+\catalogue{fonctions-donnees}{evaluer\_motifs()} & interne & données, rôles, période, borne, segmentation, \code{etat\_de} (obligatoire, sans défaut), \code{lignes\_tete} (\code{NULL} par défaut), indicateur de la voie~B (\code{FALSE} par défaut~; issue~\#484) & numéros des lignes porteuses de chaque motif~; \code{lignes\_tete} désigne les lignes où les motifs de tête sont évalués (section~\ref{sec:controles-donnees}~; issue~\#69), par défaut celles qui n'ont aucun motif de ligne autre que ceux du montant (issue~\#626)~; évaluabilité de chaque motif lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}), au lieu de gardes propres (issue~\#404)~; \code{tete\_segment\_incoherent} évalué seulement si \code{etat\_de} vaut \code{tete} (transition de la personne)~; \code{etat\_de} omis, hors de \code{TRANSITIONS\$etat\_de}, manquant, de longueur autre que~1, autre qu'une chaîne de caractères ou porteur d'un attribut~: erreur de programmation (issue~\#380)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354) \\
 \catalogue{fonctions-donnees}{lignes\_cle\_dupliquee()} & interne & liste de vecteurs de clé de même longueur, indicateur par ligne des lignes retenues pour la comparaison & vrai pour chaque ligne retenue dont la clé, comparée exactement (rang de chaque valeur parmi les valeurs distinctes de sa colonne), est portée par une autre ligne retenue~; toutes les lignes du groupe sont marquées~; règle commune des motifs \code{cellule\_dupliquee} et \code{inventaire\_duplique} (issue~\#196) \\
 \catalogue{fonctions-donnees}{sous\_indicer\_categorie()} & interne & colonne de catégorie (sexe, segment), indices & colonne sous-indicée, type d'origine conservé~; un facteur est reconstruit sous forme normalisée (section~\ref{sec:unite-observation})~; partagée par la construction des observations des trois recettes (issue~\#196) \\
 \catalogue{fonctions-donnees}{evaluer\_motifs\_agregats()} & interne & données, rôles, valeurs validées \code{p}, indicateur de la voie~B (\code{FALSE} par défaut~; issue~\#484) & numéros des lignes porteuses de chaque motif de \code{MOTIFS\_LIGNES\_AGREGATS}, évaluation exhaustive sans court-circuit~; \code{NA} est une valeur d'une clé de \code{cellule\_dupliquee} dont le motif de valeur manquante (\code{MOTIF\_MANQUANT\_CLES}) n'est pas évalué, soit aujourd'hui la clé \code{sexe} sous la voie~B (tableau~\ref{tab:motifs-agregats}~; issues~\#484 et~\#494)~; évaluabilité lue par \code{motifs\_non\_evalues()} dans la table des conditions d'évaluation (tableau~\ref{tab:conditions-motifs}), segmentation, état de départ et recette passés à \code{NULL}, aucun motif de la recette n'en dépendant (issue~\#404)~; nombre de lignes des données lu sans dispatch (issue~\#354) \\
@@ -15397,7 +15747,7 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{SUJETS\_LIGNES\_EXTRAITES} & constante & --- & sujet du message de refus de la fonction suivante, une entrée par étape appelante (clé~: nom de l'étape, module du refus), deux clés~: \code{donnees} («~Les lignes conservées~», issue~\#322) et \code{importance\_exclusions} (lignes relues par cette étape, issue~\#320~; section~\ref{sec:importance-exclusions})~; texte du moteur \\
 \catalogue{fonctions-donnees}{controler\_lignes\_extraites()} & interne & données, lignes extraites par l'appelant, numéros des lignes demandées, rôles, étape (\code{donnees} par défaut) & postcondition d'une extraction de lignes par la méthode \code{[} de la classe des données~: contrôles~(0) à~(3), sans dispatch, rien du résultat n'étant lu avant le contrôle~(0), le nombre de colonnes du contrôle~(1~bis) lu sur la liste (\code{length(unclass())}, par \code{colonnes\_lues()}~; issue~\#344) et comparé au nombre des noms et à celui de l'entrée avant toute lecture des colonnes, une liste incohérente recevant le seul constat de \code{constat\_colonnes\_lues()} (issue~\#345), le contrôle~(3) en deux temps, bonne forme de chaque facteur extrait par \code{facteur\_bien\_forme()}, toutes les colonnes en défaut citées, puis, à défaut d'écart, identité des colonnes de rôle (issue~\#357), refus \code{donnees\_mal\_formees} du module de l'étape, message citant la classe des colonnes en cause sous une entrée de classe exactement \code{data.frame}, \code{details} à neuf champs, dont \code{cause} en premier, le contrôle en défaut (\code{"0"} à \code{"3 b"}~; issue~\#369)~; étape hors des clés de la constante précédente~: erreur de programmation (\code{stop()}), avant tout contrôle~; numéros non contrôlés~; rend \code{TRUE}, invisible~; appelée sous les étapes \code{donnees} et \code{importance\_exclusions} (section~\ref{sec:controles-donnees}, «~Extraction des lignes conservées et son contrôle~»~; issues~\#319, \#322, \#320, \#345, \#357 et~\#369) \\
 \catalogue{fonctions-donnees}{former\_observations()} & interne & recette validée, lignes retenues, leurs numéros dans l'entrée, rôles, segmentation, valeurs validées \code{p}, données reçues, motifs et exclusions (requis sous \code{agregats} seulement, \code{NULL} par défaut) & valeur de la fonction d'observations de la recette, choisie sur son nom~: \code{construire\_observations()} sous \code{lignes\_dates\_completes}, \code{observations\_agregats()} sous \code{agregats}, \code{observations\_stocks()} sous \code{stocks\_successifs}~; motifs ou exclusions absents sous \code{agregats}, ou recette inconnue~: erreur de programmation (\code{stop()})~; appelée par \code{preparer\_donnees()} et par \code{exposition\_lignes()} du module \code{validation} (issue~\#216) \\
-\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée, indicateur de la voie~B de la table unique (\code{sexe\_}\allowbreak\code{table\_unique}, \code{FALSE} par défaut, toujours passé par l'orchestration) & fonction d'étape \code{donnees}~: paramètres effectifs, résultat, diagnostics, avertissements, dont \code{role\_non\_employe}, au texte propre au rôle \code{sexe} sous la voie~B (variante~(E-3), section~\ref{sec:table-unique}), sous laquelle l'indicateur, transmis aux trois évaluateurs, fait aussi que \code{sexe\_manquant} n'est pas évalué (issue~\#484), et un avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} par règle d'exclusion déclarée dont le motif n'est pas évalué, aucun refus (\code{motifs\_non\_evalues()}~; issue~\#404)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs selon la recette (\code{evaluer\_motifs()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} sous \code{stocks\_successifs}), observations et leurs relevés par \code{former\_observations()} (issue~\#216), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par l'outil de contrôle des extractions de lignes (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
+\catalogue{fonctions-donnees}{preparer\_donnees()} & interne & données, rôles, valeurs validées \code{p}, segmentation, exclusions, recette validée, indicateur de la voie~B de la table unique (\code{sexe\_}\allowbreak\code{table\_unique}, \code{FALSE} par défaut, toujours passé par l'orchestration) & fonction d'étape \code{donnees}~: paramètres effectifs, résultat (dont \code{paliers}, sous le rôle \code{montant} seulement, avec le refus \code{ponderation\_}\allowbreak\code{hors\_plage} d'un palier non fini et les avertissements \code{ponderation\_}\allowbreak\code{unite\_contrat} et \code{exclusion\_montant}~; issue~\#626), diagnostics, avertissements, dont \code{role\_non\_employe}, au texte propre au rôle \code{sexe} sous la voie~B (variante~(E-3), section~\ref{sec:table-unique}), sous laquelle l'indicateur, transmis aux trois évaluateurs, fait aussi que \code{sexe\_manquant} n'est pas évalué (issue~\#484), et un avertissement \code{exclusion\_}\allowbreak\code{motif\_non\_evalue} par règle d'exclusion déclarée dont le motif n'est pas évalué, aucun refus (\code{motifs\_non\_evalues()}~; issue~\#404)~; nombre de lignes des données lu sans dispatch (\code{.row\_names\_info()}~; issue~\#354)~; évaluation des motifs selon la recette (\code{evaluer\_motifs()} sous \code{lignes\_dates\_completes}, \code{evaluer\_motifs\_agregats()} sous \code{agregats}, \code{evaluer\_motifs\_stocks()} sous \code{stocks\_successifs}), observations et leurs relevés par \code{former\_observations()} (issue~\#216), squelette commun, qui exclut aussi les lignes de propagation (\code{NULL} hors stocks)~; colonnes de rôle lues par \code{lire\_champ()} (issue~\#140)~; sous une exclusion, lignes conservées extraites par la méthode \code{[} de la classe de l'entrée, puis contrôlées sans dispatch par l'outil de contrôle des extractions de lignes (forme, nombre de lignes, colonnes, décompte de chaque colonne, bonne forme de chaque facteur extrait, identité des colonnes de rôle), refus \code{donnees\_mal\_formees} sinon (section~\ref{sec:controles-donnees}~; issues~\#319, \#322 et~\#357)~; avant ce contrôle, avec ou sans exclusion, numéros des lignes conservées et exclues confrontés aux lignes reçues, chacune une fois, nombre de lignes lu sans dispatch sur une colonne de rôle (\code{lire\_champ()}, \code{longueur\_lue()}), sinon erreur de programmation (\code{stop()}), inatteignable par une entrée admise (issue~\#372)~; ne contrôle ni les paramètres ni les rôles, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
 \catalogue{fonctions-donnees}{UNITE\_AGREGAT} & constante & --- & textes de l'avertissement \code{unite\_agregat} (recette \code{agregats}, unité non déterminée), par porteur de la transition (tête, contrat)~; fin révisée par l'issue~\#361 (erreur de sens propre à chaque grandeur, réserve asymptotique~; section~\ref{sec:unite-observation}) \\
 \catalogue{fonctions-donnees}{avertir\_releves\_agregats()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{agregats}, quand les deux expositions sont déclarées~: $E^i < E^c$ (\code{exposition\_initiale\_}\allowbreak\code{inferieure\_centrale}), $E^i - E^c > D$ (\code{complement\_superieur\_}\allowbreak\code{aux\_evenements}), au-delà de la tolérance relative \code{TOLERANCE\_}\allowbreak\code{RELEVES\_AGREGATS}, que le texte de l'avertissement mentionne~; jamais un refus \\
 \catalogue{fonctions-donnees}{avertir\_releves\_stocks()} & interne & avertissements, relevés & avertissements des relevés de la recette \code{stocks\_successifs}~: \code{entrees\_entre\_inventaires} (unités E), \code{evenements\_hors\_fenetre} (unités HF), textes en contrats si une réunion par tête reste à faire, \code{observations\_apres\_}\allowbreak\code{deces\_hors\_periode} sous deux identifiants (issue~\#190)~; le relevé des unités ES est averti par l'étape \code{exposition}~; jamais un refus \\
@@ -15405,7 +15755,9 @@ l'indicateur).\par}
 \catalogue{fonctions-donnees}{avertir\_periode\_apres\_donnees()} & interne & avertissements, lignes conservées, rôles, valeurs validées \code{p} & avertissement \code{periode\_apres\_}\allowbreak\code{derniere\_date} de la recette \code{lignes\_dates\_completes}, après ceux des relevés~: la plus grande des dates connues des lignes conservées (dates d'entrée, dates de sortie des lignes dont la cause n'est pas \code{en\_cours}) précède strictement le début de la période, et une ligne conservée au moins est \code{en\_cours}~; \code{nombre}~: lignes \code{en\_cours} conservées~; jamais un refus, aucun relevé (issue~\#212~; décision M1161)~; sinon, si cette date précède la fin effective, avertissement \code{periode\_depasse\_}\allowbreak\code{derniere\_date}, de même nature et de même \code{nombre}, quand l'absence de sortie qui suit est improbable au rythme des sorties connues, au-delà de \code{SEUIL\_ABSENCE\_}\allowbreak\code{SORTIES} (section~\ref{sec:unite-observation}, «~Relevés et avertissements~»~; issue~\#620~; décision M1174) \\
 \catalogue{fonctions-donnees}{SEUIL\_ABSENCE\_SORTIES} & constante & --- & $100$~: seuil de l'avertissement \code{periode\_depasse\_}\allowbreak\code{derniere\_date}, inverse d'une probabilité approchée~; convention déclarée, sans source, hors du plan (issue~\#620) \\
 \catalogue{fonctions-donnees}{ligne\_sexe\_unites()} & interne & tête ou unité de chaque ligne (entiers 1 à $G$, rang de première apparition), colonne du rôle \code{sexe} & ligne qui porte le sexe de chaque tête ou unité (entier de longueur $G$)~: la première, dans l'ordre des lignes, dont le sexe est une modalité valide, \code{NA} si aucune ne l'est~; deux modalités valides distinctes dans un groupe~: erreur de programmation (règle~(E-1), section~\ref{sec:unite-observation}~; issue~\#484) \\
-\catalogue{fonctions-donnees}{construire\_observations()} & interne & lignes retenues, leurs numéros dans l'entrée, rôles, segmentation, valeurs des paramètres & unité d'observation, observations (fusion par tête en unité tête, sexe de la tête par \code{ligne\_sexe\_unites()}), correspondance des lignes aux observations, relevés~; extraite de \code{preparer\_donnees()} à résultats identiques~; fusion par les deux fonctions partagées avec les stocks (réunion des intervalles, cause des composantes), appelée par \code{former\_observations()}, pour la construction et pour l'étape \code{importance\_exclusions} (section~\ref{sec:unite-observation}~; issues~\#69 et~\#216) \\
+\catalogue{fonctions-donnees}{COUPLES\_BLOC\_PALIERS} & constante & --- & $4 \cdot 10^{6}$~: nombre approché de couples (ligne, palier) formés par bloc par la fonction suivante, qui borne sa mémoire sans changer ses sommes (issue~\#626) \\
+\catalogue{fonctions-donnees}{paliers\_montant()} & interne & rang d'observation, début, fin et montant de chaque ligne conservée, taille de bloc & \code{data.frame} \code{observation}, \code{debut}, \code{fin} (\code{NA} si ouvert), \code{montant}, trié par observation puis début~: paliers de montant~; fonction pure, sans refus~; lignes qui ne recouvrent pas leur observation~: erreur de programmation (section~\ref{sec:ponderation-montants}~; issue~\#626) \\
+\catalogue{fonctions-donnees}{construire\_observations()} & interne & lignes retenues, leurs numéros dans l'entrée, rôles, segmentation, valeurs des paramètres & unité d'observation, observations (fusion par tête en unité tête, sexe de la tête par \code{ligne\_sexe\_unites()}), correspondance des lignes aux observations, relevés, et paliers de montant (\code{NULL} sans le rôle \code{montant}~; issue~\#626)~; extraite de \code{preparer\_donnees()} à résultats identiques~; fusion par les deux fonctions partagées avec les stocks (réunion des intervalles, cause des composantes), appelée par \code{former\_observations()}, pour la construction et pour l'étape \code{importance\_exclusions} (section~\ref{sec:unite-observation}~; issues~\#69 et~\#216) \\
 \catalogue{fonctions-donnees}{STATUTS\_TABLE} & constante & --- & \code{synthetique}, \code{embarquee}, \code{importee} \\
 \catalogue{fonctions-donnees}{SEXES\_TABLE} & constante & --- & \code{H}, \code{F}, \code{ensemble} \\
 \catalogue{fonctions-donnees}{FORMES\_ORIGINE} & constante & --- & \code{qx}, \code{lx} \\
@@ -15581,7 +15933,10 @@ dans une ligne de matrice (\code{regles\_conditionnelles\_recette()})~; sous
 \code{lignes\_dates\_completes}, toutes les lignes de la matrice admettent
 et aucune règle conditionnelle ne s'applique, si bien que seul le refus
 \code{exclusion\_hors\_recette} peut survenir, pour une exclusion propre à
-une autre recette. Sous \code{agregats}, l'estimateur \code{poisson} exige
+une autre recette. Le rôle facultatif \code{montant} de cette recette ne change
+ni la recette ni la matrice~: une seconde constante règle ce qu'il admet
+(section~\ref{sec:ponderation-montants}, tableau~\ref{tab:admission-ponderation}~;
+issue~\#626). Sous \code{agregats}, l'estimateur \code{poisson} exige
 le rôle \code{exposition\_centrale} (refus
 \code{poisson\_sans\_exposition\_centrale}), l'estimateur \code{binomial} le
 rôle \code{exposition\_initiale} (\code{binomial\_sans\_exposition\_initiale}),
@@ -15646,7 +16001,7 @@ refusée~: elle est sans objet (avertissement
 section~\ref{sec:controles-donnees}).
 La matrice compte, sous chacune des trois recettes, une ligne par étape et
 une par estimateur de \code{brut}, soit 48~lignes, et l'union des motifs
-des trois recettes, codes admis comme exclusions, 53~codes.\par}
+des trois recettes, codes admis comme exclusions, 56~codes.\par}
 
 {\small
 \rowcolors{2}{tablerow}{white}
@@ -15666,7 +16021,9 @@ module \code{donnees}).}
 \endhead
 \catalogue{recettes}{lignes\_dates\_completes} & \code{date\_naissance},
 \code{date\_entree}, \code{date\_sortie}, \code{cause\_sortie} (lignes
-individuelles, dates complètes) & âge au dernier anniversaire
+individuelles, dates complètes~; facultatifs~: \code{id\_contrat},
+\code{id\_tete}, \code{sexe}, \code{annee\_naissance}, \code{segment},
+\code{montant}) & âge au dernier anniversaire
 (\code{dernier\_anniversaire}) \\
 \catalogue{recettes}{agregats} & \code{age}, \code{evenements}, et l'un au
 moins de \code{exposition\_centrale} et \code{exposition\_initiale}
@@ -15862,7 +16219,9 @@ lui.
 \code{exposition\_jours}, \code{exposition\_centrale} (unité nommée dans
 \code{parametres\$unite\_exposition}), \code{complement\_initial\_cellule} et
 \code{complement\_initial\_fenetre} (sans \code{par\_annee} seulement),
-\code{evenements} et \code{sorties\_concurrentes}. Par segment, la table couvre
+\code{evenements} et \code{sorties\_concurrentes}~; sous le rôle
+\code{montant}, cinq colonnes pondérées de plus
+(section~\ref{sec:exposition-ponderee}). Par segment, la table couvre
 la plage \textbf{contiguë} des âges dont les cellules ont une exposition
 non nulle, un événement ou une sortie concurrente~; les zéros sont explicites.
 Inclure les sorties concurrentes dans la plage garde exacte l'identité
@@ -16189,7 +16548,9 @@ de l'exposition (années de la convention déclarée, sans conversion~; un
 décompte en jours$/365$ ou jours$/365{,}25$ s'en écarte d'au plus $1/365$ en
 relatif, borne exacte), convention déclarée, une valeur d'\code{age}
 désignant une seule année d'âge, période et délai appliqués par le
-producteur, événements de la transition du plan non pondérés (E2.8), unité
+producteur, événements de la transition du plan non pondérés (E2.8~; des
+sommes de montants seraient admises sans alerte et rendraient faux les
+intervalles, section~\ref{sec:ponderation-montants}, mise en garde), unité
 d'observation non déterminée. Toutes ont le statut «~hypothèse déclarée,
 non vérifiable par le moteur~» (\code{STATUT\_HYPOTHESE\_DECLAREE}),
 complété par le relevé \code{ages\_manquants} pour l'année d'âge, par
@@ -16636,6 +16997,209 @@ et la dernière année peuvent être partielles (erratum A.3, point~2). La somme
 sur les années redonne la table par âge seul, exactement en jours. Les
 compléments de l'exposition initiale ne sont pas produits dans ce découpage.
 
+\subsection{Exposition et événements pondérés par les montants}
+\label{sec:exposition-ponderee}
+
+{\sloppy\hbadness=10000 Sous le rôle \code{montant}
+(section~\ref{sec:ponderation-montants}), la table d'exposition gagne cinq
+colonnes, en \code{double}, après les colonnes existantes
+(\code{sommes\_ponderees()}~; ADR 0027, points~6 et~7~; issue~\#626). Les
+colonnes existantes ne changent ni de nom, ni de sens, ni de valeur~: elles sont
+calculées par le même code, et \code{identical()} à celles de la construction
+sans le rôle sur les mêmes lignes (\emph{constat} des tests).\par}
+
+\medskip
+Pour l'observation $i$, soit $w_i(t)$ le montant du palier qui contient
+l'instant $t$, $L_{i,x}$ la longueur de sa cellule d'âge $x$, en jours, et $W_i$
+le montant au décès défini ci-dessous. Pour la cellule $(g, x)$~:
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{5.3cm}p{9.2cm}@{}}
+\caption{Colonnes pondérées de la table d'exposition, sous le rôle
+\code{montant}.}
+\label{tab:colonnes-ponderees}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Colonne}} &
+\textcolor{financeblue}{\textbf{Définition}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Colonne}} &
+\textcolor{financeblue}{\textbf{Définition}} \\
+\endhead
+\code{exposition\_jours\_ponderee} & somme, sur les paliers exposés, du montant par le nombre de jours exposés dans la cellule \\
+\code{exposition\_centrale\_ponderee} & $E^{w}$~: même somme, chaque durée divisée par $L_{i,x}$, donc dans l'unité de \code{exposition\_centrale} multipliée par celle du montant \\
+\code{evenements\_ponderes} & $D^{w} = \sum_i W_i$, sur les événements de la cellule \\
+\code{somme\_carres\_montants} & $\hat V = \sum_i W_i^2$, sur les mêmes événements \\
+\code{montant\_maximal} & $w_M$~: plus grand montant d'un palier exposé dans la cellule ou d'un de ses événements~; 0 si elle n'a ni l'un ni l'autre \\
+\end{longtable}
+}
+
+\noindent
+\textbf{Plus grand montant.} $w_M$ est un maximum \emph{instantané}, jamais le
+total des contrats successifs d'une tête~: une tête dont un contrat de 200 est
+remplacé par un contrat de 80 compte pour 200, non pour 280. Les montants
+conservés étant strictement positifs, 0 ne signifie rien d'autre que l'absence
+d'exposition et d'événement. Le montant des événements y entre aussi, parce
+qu'un décès le jour d'un anniversaire tombe dans une cellule où la tête n'a
+aucune exposition (section~\ref{sec:troncature-censure}).
+
+\subsubsection*{Montant au décès}
+
+Le montant d'un événement est celui du \textbf{dernier palier de son
+observation, lu avant tout bornage à la période}. C'est le montant en vigueur
+\textbf{juste avant} le décès. Un contrat souscrit le jour du décès n'y entre
+que si la tête n'avait alors aucun contrat en vigueur~; un contrat clos ce
+jour-là, quelle que soit sa cause, y entre.
+
+\medskip
+\textbf{Pourquoi juste avant.} Le poids d'un événement doit être fixé avant lui,
+et être le montant que l'exposition portait à cet instant. Compter aussi les
+contrats entrés le jour même doublerait par exemple le montant d'un contrat
+remplacé, ou renouvelé, le jour du décès. Le repli sur les contrats entrés ce
+jour garde la convention des décomptes, qui compte le décès d'une tête entrée le
+jour de sa mort~: sans lui, un événement serait compté avec un poids nul.
+
+\medskip
+{\sloppy\hbadness=10000 \textbf{Justification} (\emph{résultat exact}, unité
+tête). Soit $s$ le jour du décès compté d'une tête, dans la période effective,
+donc antérieur à sa borne $B$. Son premier décès est
+antérieur ou égal à $s$, donc à $B$~; aucune ligne conservée ne finit après lui,
+puisque \code{tete\_observee\_apres\_deces} l'aurait refusée ou écartée. Donc $s$
+est ce premier décès, et la plus grande fin de la tête. Toutes ses lignes de fin
+$s$ sont dans une même composante fusionnée, la dernière~: (i)~si elle a une
+durée positive, son dernier palier est $[t, s)$, où $t$ est la dernière borne
+avant $s$~; il porte exactement les lignes d'entrée strictement antérieure à $s$
+et de fin $s$~; (ii)~si elle est de durée nulle, toutes ses lignes entrent le
+jour $s$, et son palier unique en est la somme. Lire le palier \emph{avant} de le
+borner à la période est nécessaire~: un décès du premier jour de la période, ou
+d'une observation de durée nulle, n'a aucun palier exposé, et serait compté avec
+un poids nul.\par}
+
+\medskip
+\textbf{Somme des carrés.} Une tête n'a donc qu'une observation close par un
+décès compté, dans une seule cellule~: sous l'unité tête, $\hat V$ est une somme
+de carrés \textbf{par tête}, et s'ajoute d'une cellule à l'autre. Si les paliers
+$p$ d'une cellule, de montant $w_p$, d'exposition $E_p$ traitée comme fixe et
+d'intensité $\mu_p$, comptent des nombres d'événements $N_p$ indépendants de loi
+de Poisson de moyenne $\mu_p E_p$, alors
+$\operatorname{Var}(D^{w}) = \sum_p w_p^2 \mu_p E_p = E[\hat V]$~: $\hat V$ est un
+estimateur sans biais de la variance de $D^{w}$ (\emph{résultat exact} dans ce
+modèle). Sans \code{id\_tete}, les carrés sont sommés par contrat
+(section~\ref{sec:ponderation-montants}, «~Sans identifiant de tête~»).
+
+\subsubsection*{Calcul, diagnostics et refus}
+
+{\sloppy\hbadness=10000 Les paliers sont bornés à la période, puis découpés par
+cellule (et par année sous \code{par\_annee}) par le découpage même des
+observations. Ils raffinent celles-ci~: aucune cellule nouvelle n'apparaît, et la
+somme des jours des paliers exposés est \code{exposition\_jours}. Pour des
+montants égaux à 1 et un seul contrat par tête à la fois, dans une cellule
+exposée, les jours pondérés sont exactement \code{exposition\_jours}, les
+événements pondérés et la somme des carrés \code{evenements}, et le plus grand
+montant~1. Les diagnostics gagnent les totaux
+\code{exposition\_jours\_ponderee} et \code{evenements\_ponderes}, et les
+nombres de paliers (\code{paliers}) et de paliers exposés
+(\code{paliers\_exposes}). Statut~: sommes en virgule flottante,
+\emph{approximation numérique}, sauf pour des montants entiers, dont les
+sommes en jours, d'événements et de carrés sont exactes tant qu'elles restent
+au plus égales à $2^{53}$.\par}
+
+\medskip
+{\sloppy\hbadness=10000 \textbf{Refus de plage.} La construction est refusée
+(\code{controler\_plage\_ponderation()}, motif
+\code{ponderation\_hors\_plage}, module \code{exposition}~; \code{details}
+\code{colonne} et \code{valeur}) quand un taux
+ou une borne calculés sur ces colonnes pourraient n'être pas finis sous un état
+défini. C'est le cas si le total d'une des quatre colonnes additives n'est pas au
+plus \code{LIMITE\_SOMMES\_DOUBLE} (même borne et même raison qu'à la
+section~\ref{sec:exposition-cellules})~; si, dans une cellule qui compte un
+événement, $\hat V$ est inférieure au plus petit \code{double} normalisé
+(\code{.Machine\$double.xmin})~; ou si le carré de $D^{w} + w_M$ n'est pas
+fini. S'y ajoutent trois cas de cellule liés au taux pondéré (issue~\#627). Le
+message nomme la colonne et renvoie à l'unité du montant~: seul un montant
+d'ordre de grandeur aberrant y conduit.\par}
+
+\subsubsection*{Hypothèses déclarées}
+
+{\sloppy\hbadness=10000 Les paramètres effectifs de l'étape gagnent
+\code{definition\_montant}, telle que le plan la déclare, et
+\code{hypotheses\_recette}, table de quatre lignes
+(\code{hypotheses\_ponderation()}) que la fiche reprend
+(section~\ref{sec:fiche})~: \code{definition\_montant} (la table ne vaut que pour
+la nature et la réassurance déclarées)~; \code{date\_mesure\_montant} (montant
+connu au plus tard au début de l'exposition, condition sans laquelle le taux est
+biaisé)~; \code{montant\_tenu\_constant} (un montant par contrat, tenu constant
+dans le calcul sur toute la durée du contrat, même si le montant réel varie
+ensuite)~; \code{montants\_par\_tete} (montants d'une même tête sommés, ou, sans
+\code{id\_tete}, pris contrat par contrat). Toutes ont le statut «~hypothèse
+déclarée, non vérifiable par le moteur~».\par}
+
+\subsubsection*{Exemple calculé à la main}
+
+Toutes les naissances sont au 01/01/1970 et la période va du 01/01/2021 au
+31/12/2022~: l'âge 51 est l'année 2021, l'âge 52 l'année 2022, de 365~jours
+chacune. Transition vivant $\to$ décédé, délai nul, huit contrats de six têtes~:
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{1.6cm}p{1.6cm}p{2.6cm}p{2.6cm}p{2.4cm}p{2.2cm}@{}}
+\caption{Exemple de contrats à montants, et table d'exposition qui en résulte
+(valeurs calculées à la main, reproduites par le moteur, R~4.3.3).}
+\label{tab:exemple-montants}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Contrat}} &
+\textcolor{financeblue}{\textbf{Tête}} &
+\textcolor{financeblue}{\textbf{Entrée}} &
+\textcolor{financeblue}{\textbf{Sortie}} &
+\textcolor{financeblue}{\textbf{Cause}} &
+\textcolor{financeblue}{\textbf{Montant}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Contrat}} &
+\textcolor{financeblue}{\textbf{Tête}} &
+\textcolor{financeblue}{\textbf{Entrée}} &
+\textcolor{financeblue}{\textbf{Sortie}} &
+\textcolor{financeblue}{\textbf{Cause}} &
+\textcolor{financeblue}{\textbf{Montant}} \\
+\endhead
+K1 & T1 & 01/01/2021 & 01/07/2022 & décès & 100 \\
+K2 & T1 & 01/07/2021 & 01/07/2022 & décès & 50 \\
+K3 & T2 & 01/01/2021 & 01/10/2021 & rachat & 200 \\
+K4 & T2 & 01/10/2021 & --- & en cours & 80 \\
+K5 & T3 & 01/01/2021 & --- & en cours & 10 \\
+K6 & T4 & 01/04/2021 & 01/09/2021 & décès & 40 \\
+K7 & T5 & 01/01/2022 & 01/10/2022 & décès & 1\,000 \\
+K8 & T6 & 01/01/2021 & 01/04/2022 & rachat & 240 \\
+\end{longtable}
+}
+
+\medskip
+\noindent
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{tabular}{@{}p{5.6cm}p{4.0cm}p{4.0cm}@{}}
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Grandeur}} &
+\textcolor{financeblue}{\textbf{Âge 51}} &
+\textcolor{financeblue}{\textbf{Âge 52}} \\
+\code{exposition\_jours} & 1\,613 & 1\,274 \\
+\code{evenements} & 1 (T4) & 2 (T1, T5) \\
+\code{exposition\_jours\_ponderee} & 205\,030 & 354\,600 \\
+\code{evenements\_ponderes} & 40 & $150 + 1\,000 = 1\,150$ \\
+\code{somme\_carres\_montants} & 1\,600 & $150^2 + 1\,000^2 = 1\,022\,500$ \\
+\code{montant\_maximal} & 240 (T6) & 1\,000 (T5) \\
+\end{tabular}
+}
+
+\medskip
+\noindent
+À 51~ans, les jours pondérés sont, dans l'ordre des contrats, $36\,500 +
+9\,200 + 54\,600 + 7\,360 + 3\,650 + 6\,120 + 87\,600$~; le plus grand montant
+est celui de T6, les contrats successifs de T2 (200 puis 80) ne s'ajoutant pas. À
+52~ans, le carré de T1 est celui de la somme de ses deux contrats~; sans
+\code{id\_tete}, la somme des carrés vaudrait 1\,012\,500. Un contrat de 70
+souscrit par T1 le jour de son décès ne changerait rien.
+
 \subsection{Vérifications}
 \label{sec:verifications-exposition}
 
@@ -16794,6 +17358,23 @@ L'accord exhaustif couvre tous les jours du domaine (vérification par
 énumération, sur la plateforme où la batterie s'exécute)~; l'accord partiel
 n'est constaté que sur les cas énumérés.
 
+\medskip
+{\sloppy\hbadness=10000 \textbf{Exposition pondérée par les montants}
+(\code{tests/unitaires/test\_ponderation\_montants.R}~; issue~\#626).
+\emph{Valeurs écrites à la main}~: exemple du
+tableau~\ref{tab:exemple-montants}, avec et sans \code{id\_tete}, à montants 1, et
+avec un contrat souscrit le jour du décès, sans effet~; montant au décès d'un
+contrat remplacé le jour du décès, d'un contrat clos ce jour ou la veille, d'une
+tête entrée le jour de sa mort, d'un décès le jour d'un anniversaire et d'un
+décès le premier jour de la période~; refus de plage, par construction et par
+rejeu, ou en appel direct quand une construction ne peut pas atteindre le cas
+seul~; hypothèses déclarées et diagnostics. \emph{Identités exactes}~: colonnes
+existantes égales à celles de la construction sans le rôle~; montants multipliés
+par $2^{10}$, qui multiplient par $2^{10}$ l'exposition, les événements pondérés
+et le plus grand montant, et par $2^{20}$ la somme des carrés~; montants 1 et un
+contrat par tête à la fois, où les grandeurs pondérées sont les décomptes
+($E^{w}$ à $10^{-12}$ près en relatif).\par}
+
 \subsection{Fonctions du module}
 \label{sec:fonctions-exposition}
 
@@ -16843,11 +17424,14 @@ n'est constaté que sur les cas énumérés.
 \catalogue{fonctions-exposition}{fenetres\_observations()} & interne & observations, début de la période, borne $B$, cause cible & fenêtres $[a, b)$, événements et sorties concurrentes (section~\ref{sec:troncature-censure})~; composantes des naissances, table calendaire \\
 \catalogue{fonctions-exposition}{segments\_observations()} & interne & observations, segmentation & segment de chaque observation et table des clés, triées sans dépendre des niveaux d'un facteur ni du marquage d'encodage (ordre des octets UTF-8 de l'empreinte des données) \\
 \catalogue{fonctions-exposition}{position\_dans\_cellule()} & interne & table calendaire, composantes, jours, convention & cellule $x$ du jour, rang $j$ dans la cellule, longueur $L$ de la cellule, début de la suivante \\
-\catalogue{fonctions-exposition}{calculer\_exposition()} & interne & observations, valeurs validées \code{p}, segmentation, recette et convention validées, \code{par\_annee}, hypothèse d'entrée (stocks successifs), \code{refuser\_vide} (\code{TRUE} par défaut) & fonction d'étape \code{exposition}, aiguillage sur la forme rendue au noyau par la recette (\code{seam})~: \code{exposition\_fenetres()} (\code{fenetres}) ou \code{exposition\_cellules()} (\code{cellules}), dont elle rend la valeur~; refus \code{periode\_sans\_exposition} d'une table sans exposition strictement positive ni événement de la transition, sauf \code{refuser\_vide = FALSE} (issue~\#210)~; ne contrôle ni les paramètres, ni la recette, ni la convention, et ne les recalcule pas (issues~\#22 et~\#82) \\
-\catalogue{fonctions-exposition}{exposition\_fenetres()} & interne & mêmes arguments & forme \code{fenetres} (recettes \code{lignes\_dates\_completes} et \code{stocks\_successifs}, la seconde après la formation de ses fenêtres, ligne ci-dessous, sans autre différence de calcul)~: paramètres effectifs, résultat, diagnostics, avertissements, et fenêtres transmises à l'étape \code{brut} (objet \code{fenetres\_exposition}, hors de l'objet résultat~; issue~\#38)~; corps de \code{calculer\_exposition()} extrait à l'identique (issue~\#169) \\
+\catalogue{fonctions-exposition}{calculer\_exposition()} & interne & observations, valeurs validées \code{p}, segmentation, recette et convention validées, \code{par\_annee}, hypothèse d'entrée (stocks successifs), \code{refuser\_vide} (\code{TRUE} par défaut), paliers de montant (\code{NULL} par défaut, requis sous une pondération) & fonction d'étape \code{exposition}, aiguillage sur la forme rendue au noyau par la recette (\code{seam})~: \code{exposition\_fenetres()} (\code{fenetres}) ou \code{exposition\_cellules()} (\code{cellules}), dont elle rend la valeur~; refus \code{periode\_sans\_exposition} d'une table sans exposition strictement positive ni événement de la transition, sauf \code{refuser\_vide = FALSE} (issue~\#210)~; ne contrôle ni les paramètres, ni la recette, ni la convention, et ne les recalcule pas (issues~\#22 et~\#82) \\
+\catalogue{fonctions-exposition}{exposition\_fenetres()} & interne & mêmes arguments & forme \code{fenetres} (recettes \code{lignes\_dates\_completes} et \code{stocks\_successifs}, la seconde après la formation de ses fenêtres, ligne ci-dessous, sans autre différence de calcul)~: paramètres effectifs, résultat, diagnostics, avertissements, et fenêtres transmises à l'étape \code{brut} (objet \code{fenetres\_exposition}, hors de l'objet résultat~; issue~\#38)~; corps de \code{calculer\_exposition()} extrait à l'identique (issue~\#169)~; sous une pondération, cinq colonnes, \code{definition\_montant}, \code{hypotheses\_recette} et quatre diagnostics de plus (issue~\#626) \\
+\catalogue{fonctions-exposition}{sommes\_ponderees()} & interne & paliers de montant, période, nombre d'observations, fonctions de découpage et de cellule, événements et leur cellule, nombre de cellules, jours d'exposition par cellule & colonnes pondérées de la table d'exposition (tableau~\ref{tab:colonnes-ponderees}) et diagnostics~; montant d'un événement lu au dernier palier, avant bornage à la période~; paliers absents ou d'autres observations~: erreur de programmation (section~\ref{sec:exposition-ponderee}~; issue~\#626) \\
+\catalogue{fonctions-exposition}{controler\_plage\_ponderation()} & interne & colonnes pondérées, jours d'exposition par cellule & \code{NULL} invisible, ou refus \code{ponderation\_}\allowbreak\code{hors\_plage}, \code{details} \code{colonne} et \code{valeur} (section~\ref{sec:exposition-ponderee}~; issues~\#626 et~\#627) \\
+\catalogue{fonctions-exposition}{hypotheses\_ponderation()} & interne & définition du montant, montants sommés par tête ou non & quatre hypothèses déclarées de la pondération (\code{data.frame}~: code, énoncé, nature, statut)~; champ \code{hypotheses\_recette} des paramètres et de la fiche (issue~\#626) \\
 \catalogue{fonctions-exposition}{UNITE\_EXPOSITION\_DECLAREE} & constante & --- & unité de l'exposition reçue sous la forme \code{cellules}, inscrite à la place de \code{UNITES\_EXPOSITION} \\
 \catalogue{fonctions-exposition}{HYPOTHESE\_CENSURE\_DECLAREE} & constante & --- & hypothèse sur les sorties concurrentes sous la forme \code{cellules} (traitement fait par le producteur, non vérifiable), inscrite à la place de \code{HYPOTHESE\_CENSURE} \\
-\catalogue{fonctions-exposition}{STATUT\_HYPOTHESE\_DECLAREE} & constante & --- & statut commun des hypothèses de la recette \code{agregats}~: hypothèse déclarée, non vérifiable par le moteur \\
+\catalogue{fonctions-exposition}{STATUT\_HYPOTHESE\_DECLAREE} & constante & --- & statut commun des hypothèses de la recette \code{agregats} et de la pondération par les montants~: hypothèse déclarée, non vérifiable par le moteur \\
 \catalogue{fonctions-exposition}{hypotheses\_agregats()} & interne & rôles d'exposition déclarés, présence du rôle \code{annee}, convention retenue & hypothèses de la recette \code{agregats} (\code{data.frame}~: code, énoncé, nature, statut), celles des expositions pour les seules expositions déclarées~; champ \code{hypotheses\_recette} des paramètres et de la fiche \\
 \catalogue{fonctions-exposition}{exposition\_cellules()} & interne & mêmes arguments & forme \code{cellules} (recette \code{agregats})~: somme des cellules reçues par clé (segmentation, âge, année sous \code{par\_annee}), sans en créer~; relevés \code{annees\_sommees}, \code{ages\_manquants}, \code{evenement\_sans\_exposition}, avertissement \code{convention\_declaree}~; refus \code{evenements\_hors\_plage}, \code{denombrement\_hors\_plage} (total des événements) et \code{exposition\_hors\_plage} (total de chaque exposition déclarée au-delà de \code{LIMITE\_SOMMES\_}\allowbreak\code{DOUBLE}, issue~\#353)~; aucun objet \code{fenetres\_exposition} \\
 \catalogue{fonctions-exposition}{hypotheses\_stocks()} & interne & hypothèse d'entrée validée, deux identifiants déclarés ou non, réunion par tête ou non & les neuf hypothèses nommées de la recette \code{stocks\_successifs}, dix sous une réunion par tête (\code{data.frame}~: code, énoncé, nature, statut~; énoncé et statut de deux lignes selon le mode, énoncé de \code{exclusion\_par\_unite} selon les identifiants~; issue~\#190)~; champ \code{hypotheses\_recette} des paramètres et de la fiche \\
@@ -27133,7 +27717,7 @@ l'outil~», déjà qualifiée, au texte visé par
 règle de rédaction du projet~; aucun texte qui fait foi ne prescrit ce
 libellé. Le script \code{tests/controles/}\allowbreak\code{table\_unique\_construite.R}
 (tableau~\ref{tab:scripts-controle}) relève dans \code{R/} toute autre
-désignation~; sur le code de cette version, il relève six occurrences,
+désignation~; sur le code de cette version, il relève sept occurrences,
 toutes admises par une exception motivée de
 \code{table\_unique\_admises.csv} (\emph{constat de mesure}).\par}
 
@@ -36309,10 +36893,13 @@ identiques. Ses champs, dans cet ordre, en huit blocs~:
     \code{HYPOTHESE\_CENSURE\_DECLAREE} sous la recette des agrégats)~;
     \code{hypotheses\_recette}, \textbf{seulement si l'étape
     \code{exposition} en porte}, soit sous les recettes des agrégats et des
-    stocks successifs~: hypothèses de la recette (\code{code}, \code{enonce}, \code{nature},
+    stocks successifs, et sous celle des lignes si la construction est pondérée
+    par les montants~: hypothèses de la recette (\code{code}, \code{enonce}, \code{nature},
     \code{statut}), formées par \code{hypotheses\_agregats()}
     (section~\ref{sec:exposition-cellules}) ou \code{hypotheses\_stocks()}
-    (neuf lignes, dix si les contrats sont réunis par tête, section~\ref{sec:stocks-fenetres})~;
+    (neuf lignes, dix si les contrats sont réunis par tête, section~\ref{sec:stocks-fenetres}),
+    ou hypothèses de la pondération, formées par \code{hypotheses\_ponderation()}
+    (quatre lignes, section~\ref{sec:exposition-ponderee})~;
     \code{hypotheses\_brut}, \textbf{seulement
     si l'étape \code{brut} est exécutée}~: copie des paramètres effectifs de
     l'étape \code{estimateurs}, \code{niveau}, \code{exposition\_initiale},
@@ -36366,6 +36953,8 @@ chaque borne de classe \code{Date} à stockage \code{double}~;
 \code{inventaires}, s'il est présent, en \code{Date} à stockage
 \code{double}, dates dans l'ordre reçu (strictement croissant, imposé par
 \code{valider\_plan()}~; issue~\#180)~;
+\code{definition\_montant}, s'il est présent, dans l'ordre \code{nature},
+\code{date\_mesure}, \code{reassurance}, valeurs inchangées (issue~\#626)~;
 \code{delai\_declaration} en \code{double}~; \code{validite\_usage}
 dans l'ordre \code{date\_certification}, \code{echeance\_validite},
 \code{usage\_declare} (\code{ELEMENTS\_VALIDITE\_USAGE}), chaque date,
@@ -38244,12 +38833,20 @@ du positionnement (issue~\#588~: \code{positionnement\_brass},
 \code{positionnement\_glm\_reference\_ecart\_note},
 \code{validation\_positionnee\_glm\_reference} et
 \code{titre\_positionnement\_glm\_reference}),
-aux mêmes noms dans le même ordre, ces onze entrées,
-\code{validite\_usage\_l111\_7}, ces vingt entrées et
+puis 183 avec les onze entrées de la pondération par les montants, placées
+après \code{etape\_absente\_3}~: sept de l'issue~\#626
+(\code{ponderation\_definition\_1} à \code{ponderation\_definition\_4},
+\code{ponderation\_paliers}, \code{ponderation\_exposition} et
+\code{ponderation\_hypotheses}~; ci-dessous, sections \emph{étape donnees} et
+\emph{étape exposition}) et quatre de l'issue~\#627 (\code{ponderation\_brut},
+\code{ponderation\_intervalles}, \code{ponderation\_concentration} et
+\code{ponderation\_homogeneite}),
+aux mêmes noms dans le même ordre, ces onze entrées de la table unique,
+\code{validite\_usage\_l111\_7}, ces vingt entrées de la marge et
 \code{zone\_fermee\_best\_estimate} étant identiques
 sous les deux éléments, de même que sept des huit entrées de la
 méthode~2, \code{positionnement\_brass} nommant la force dans le
-vocabulaire de la transition. Sous \code{tete}, des 99~mentions d'avant
+vocabulaire de la transition, et que neuf des onze de la pondération. Sous \code{tete}, des 99~mentions d'avant
 l'issue~\#479, 96 sont restées identiques au bit, \code{table\_comparaisons}
 ayant été retirée, \code{lecture\_5} modifiée par l'issue~\#524 (détail âge par âge des
 $q_x$ comparés cité en structure seule~; ADR 0023, point~8.1, M885)
@@ -38258,16 +38855,19 @@ note II1291-12, mention citée mot pour mot
 % citation : aucune (renvoi à la citation de la section étape positionnement, qui porte les marqueurs)
 ci-dessous, section \emph{étape positionnement})~;
 s'y ajoutent \code{titre\_homogeneite}, titre de la section \code{etape\_homogeneite},
-égal à celui de \code{SECTIONS\_RAPPORT}, ces onze entrées,
+égal à celui de \code{SECTIONS\_RAPPORT}, ces onze entrées de la table unique,
 \code{validite\_usage\_l111\_7}, les vingt-sept mentions de la
 comparaison, les vingt entrées de la branche de l'étape \code{marge},
-\code{zone\_fermee\_best\_estimate} et les treize entrées des méthodes~2
-et~3 du positionnement~;
+\code{zone\_fermee\_best\_estimate}, les treize entrées des méthodes~2
+et~3 du positionnement et les onze de la pondération par les montants~;
 \code{MENTIONS\_RAPPORT}
 est cet élément \code{tete}, que lisent le présent document et les tests,
 et qu'aucun rendu ne lit~; l'élément \code{contrat} est cité par un
-marqueur qui le nomme (contrôle~7 de la concordance, issue~\#422). Sous \code{contrat}, quinze entrées diffèrent,
-qui parlaient du décès ou de la mortalité~: \code{lissage\_conservation},
+marqueur qui le nomme (contrôle~7 de la concordance, issue~\#422). Sous \code{contrat}, dix-sept entrées diffèrent,
+qui parlaient du décès ou de la mortalité~: \code{ponderation\_brut} et
+\code{ponderation\_concentration} (issue~\#627~; sans emploi sous cet élément,
+la transition du contrat étant refusée sous le rôle \code{montant}),
+\code{lissage\_conservation},
 \code{positionnement\_methode}, \code{positionnement\_forme},
 \code{positionnement\_ecart\_note}, \code{positionnement\_brass}
 (issue~\#588), \code{positionnement\_glm\_reference} et
@@ -38962,8 +39562,8 @@ restituée en entier, y compris ce qu'elle recopie d'une étape.
 \code{plan} & Plan de construction (plan canonique), transition et fin effective de la période & objet & \code{fiche/plan}, \code{fiche/transition\_code}, \code{fiche/fin\_effective} \\
 \code{validite\_usage} & Validité et usage déclarés & objet & \code{fiche/validite\_usage} (cinq éléments, «~non déclaré~» pour un champ vide, dont les deux drapeaux)~; puis, si et seulement si \code{fiche/}\allowbreak\code{validite\_usage/}\allowbreak\code{mention\_l111\_7} vaut \code{TRUE}, la mention \code{validite\_usage\_l111\_7} (ci-dessous~; issue~\#523) \\
 \code{fiche\_hypotheses} & Paramètres retenus et hypothèses consignés dans la fiche & objet & \code{fiche/convention}, \code{fiche/unite\_exposition}, \code{fiche/par\_annee}, \code{fiche/exclusions}, \code{fiche/nombre\_lignes\_exclues}, \code{fiche/hypothese\_censure}, \code{fiche/hypotheses\_recette}, \code{fiche/hypotheses\_brut}, \code{fiche/avertissements} \\
-\code{etape\_donnees} & Étape donnees~: exclusions, unité d'observation et relevés & etape & étape \code{donnees}~: \code{etapes/donnees}, sous-arbre entier \\
-\code{etape\_exposition} & Étape exposition~: convention d'âge, exposition et événements par cellule & etape & étape \code{exposition}~: \code{etapes/exposition} \\
+\code{etape\_donnees} & Étape donnees~: exclusions, unité d'observation et relevés & etape & étape \code{donnees}~: \code{etapes/donnees}, sous-arbre entier~; sous le rôle \code{montant}, précédée de la définition déclarée du montant et de la lecture des paliers (ci-dessous~; issue~\#626) \\
+\code{etape\_exposition} & Étape exposition~: convention d'âge, exposition et événements par cellule & etape & étape \code{exposition}~: \code{etapes/exposition}~; sous le rôle \code{montant}, précédée de deux mentions fixes (ci-dessous~; issue~\#626) \\
 \code{etape\_brut} & Étape brut~: taux bruts et intervalles & etape & étape \code{brut}~: \code{etapes/brut}~; note sur la colonne \code{taux} en tête, légendes après le tableau des statuts (ci-dessous) \\
 \code{suffisance} & Indicateurs de suffisance & renvoi & aucune racine~; renvois à \code{etapes/exposition/}\allowbreak\code{resultat/exposition}, à \code{etapes/brut/resultat} et à \code{etapes/homogeneite/}\allowbreak\code{resultat/ecart\_minimal} (avec le signal \code{ecart\_minimal\_}\allowbreak\code{detectable}), ou «~non demandée~» («~non demandé~» pour l'écart minimal détectable) «~par le plan~»~; mention de la largeur des intervalles \\
 \code{avertissements} & Avertissements & objet & \code{avertissements} \\
@@ -39030,7 +39630,8 @@ ligne par ligne de l'objet, dans son ordre, sans numéro de ligne~; la table
 de lignes en cours est fermée avant elle et rouverte après. Les tables dont
 le volume croît avec la base (\code{CHEMINS\_STRUCTURE\_SEULE}~:
 \code{lignes\_conservees}, \code{numeros\_conserves}, \code{lignes\_exclues},
-\code{observations} et \code{observation\_des\_lignes} de
+\code{observations}, \code{observation\_des\_lignes} et, sous le rôle
+\code{montant}, \code{paliers} (issue~\#626) de
 \code{etapes/donnees/resultat}, \code{kaplan\_meier\_sauts} de
 \code{etapes/brut/resultat}), et le détail âge par âge des $q_x$ comparés,
 \code{qx} de \code{etapes/comparaison/resultat} (ADR 0023, point~8.1,
@@ -39205,6 +39806,26 @@ validité et d'usage~»). La section s'imprime pour toute construction, le
 champ étant toujours présent~: son ajout a changé les octets du rapport
 figé de toute construction, que les références de non-régression ne portent
 pas.
+Sous une pondération par les montants, reconnue à la présence de
+\code{fiche/plan/}\allowbreak\code{definition\_montant} (issue~\#626), la section
+\emph{étape donnees} s'ouvre sur la définition déclarée du montant (nature,
+date de mesure, brut ou net de réassurance), en disant que le moteur ne peut pas la
+vérifier et que les décomptes de l'étape ne sont pas pondérés, puis sur la
+lecture des paliers~:
+% citation : MENTIONS_RAPPORT["ponderation_paliers"]
+«~etapes/donnees/resultat/paliers~: montant en vigueur de chaque observation,
+palier par palier. Un palier va d'une date d'entrée ou de fin de contrat à la
+suivante~; son montant est la somme des montants des contrats de l'observation
+alors en vigueur. Deux paliers voisins peuvent avoir le même montant~: leur
+nombre n'est pas un nombre de changements de montant.~»
+La section \emph{étape exposition} s'ouvre sur la définition des cinq colonnes
+pondérées (mention \code{ponderation\_exposition}), puis sur celle-ci~:
+% citation : MENTIONS_RAPPORT["ponderation_hypotheses"]
+«~Hypothèses de la pondération (définition du montant, date de mesure, montant
+tenu constant, réunion par tête)~: fiche/hypotheses\_recette. Un montant relevé
+après le début de l'exposition, à la sortie ou à l'extraction, biaise le taux
+pondéré~; si la date de mesure déclarée est fausse, le moteur ne le détecte
+pas.~» Sans le rôle, aucune de ces mentions ne figure au rapport.
 La section \emph{étape brut} s'ouvre sur la note
 % citation : MENTIONS_RAPPORT["brut_note"]
 «~La colonne taux porte une
@@ -41176,7 +41797,7 @@ vérifiées, sont à leur tour comparés à l'élément de
 \catalogue{fonctions-rapport}{empreinte\_sources()} & interne & racine des sources & MD5 du relevé des MD5 de \code{R/*.R}, noms filtrés et triés en octets, même valeur sous toute locale (issue~\#131), égal à \code{LC\_ALL=C md5sum -t R/*.R | md5sum} pour des noms sans barre oblique inverse ni saut de ligne (décision M532~(c))~; \code{NA} si la racine n'est pas celle de \code{tablexp} ou si un fichier est illisible \\
 \catalogue{fonctions-rapport}{EMPREINTE\_CODE} & constante & --- & empreinte du code, \code{empreinte\_sources(".")} évaluée une fois par \code{R CMD INSTALL} depuis la racine des sources~; \code{NA} si elles sont introuvables \\
 \catalogue{fonctions-rapport}{TRI\_NUMERIQUE} & constante & --- & \code{"tri\_numerique"}~: marque de l'interface de \code{canoniser\_plan()}, tri croissant d'un champ ensemble d'entiers en \code{double} (\code{ordres} de \code{coherence\_regularite}~; section~\ref{sec:fiche}) \\
-\catalogue{fonctions-rapport}{canoniser\_plan()} & interne & plan validé, champs, paramètres d'étape, ordres & plan canonique (ADR~0011, point~5.1)~: champs dans l'ordre de \code{CHAMPS\_PLAN}, \code{transition} en (\code{depart}, \code{arrivee}), \code{periode} en (\code{debut}, \code{fin}) à bornes \code{Date} stockées en double, grille d'inventaires en \code{Date} stockée en double, dans l'ordre reçu, bloc \code{validite\_usage} (E3.8~; ADR~0023, point~3.3~; issue~\#523) aux éléments dans l'ordre (\code{date\_certification}, \code{echeance\_validite}, \code{usage\_declare}), ses deux dates, de longueur 0 ou~1, en \code{Date} stockée en double, délai en double, graine admise par \code{forme\_graine()} rendue en integer (issue~\#61), paramètres d'étape dans l'ordre de \code{PARAMETRES\_ETAPES}, restreint aux présents (un paramètre conditionnel, à la recette ou à la valeur d'un gouvernant, peut manquer~; ADR 0017, point~3.2), valeurs de \code{segmentation}, \code{validite\_usage\$}\allowbreak\code{usage\_declare}, \code{exclusions} et \code{estimateurs} dans l'ordre des vecteurs de \code{ordres} (issues~\#63 et~\#523), et de \code{ordres} de \code{coherence\_regularite} par tri croissant (\code{TRI\_NUMERIQUE}, issue~\#144)~; idempotente~; erreur de programmation sur un stockage non prévu, un bloc \code{validite\_usage} mal formé (autre qu'une liste aux trois noms attendus, ou date de longueur supérieure à~1), un nom d'étape ou de paramètre en double, une étape sans l'un de ses paramètres sans condition, ou, dans un champ ensemble, une valeur hors du vecteur d'ordre, un doublon, un \code{NA}, un attribut ou un type autre que \code{character}~; appelée une fois par \code{construire\_table()} après \code{valider\_plan()}, et une fois par \code{rejouer\_fiche()} sur le plan de la fiche, à l'étape~6 du rejeu, avant son appel de \code{construire\_table()} (section~\ref{sec:rejeu}) \\
+\catalogue{fonctions-rapport}{canoniser\_plan()} & interne & plan validé, champs, paramètres d'étape, ordres & plan canonique (ADR~0011, point~5.1)~: champs dans l'ordre de \code{CHAMPS\_PLAN}, \code{transition} en (\code{depart}, \code{arrivee}), \code{periode} en (\code{debut}, \code{fin}) à bornes \code{Date} stockées en double, grille d'inventaires en \code{Date} stockée en double, dans l'ordre reçu, champ \code{definition\_montant} (issue~\#626) aux éléments dans l'ordre (\code{nature}, \code{date\_mesure}, \code{reassurance}), bloc \code{validite\_usage} (E3.8~; ADR~0023, point~3.3~; issue~\#523) aux éléments dans l'ordre (\code{date\_certification}, \code{echeance\_validite}, \code{usage\_declare}), ses deux dates, de longueur 0 ou~1, en \code{Date} stockée en double, délai en double, graine admise par \code{forme\_graine()} rendue en integer (issue~\#61), paramètres d'étape dans l'ordre de \code{PARAMETRES\_ETAPES}, restreint aux présents (un paramètre conditionnel, à la recette ou à la valeur d'un gouvernant, peut manquer~; ADR 0017, point~3.2), valeurs de \code{segmentation}, \code{validite\_usage\$}\allowbreak\code{usage\_declare}, \code{exclusions} et \code{estimateurs} dans l'ordre des vecteurs de \code{ordres} (issues~\#63 et~\#523), et de \code{ordres} de \code{coherence\_regularite} par tri croissant (\code{TRI\_NUMERIQUE}, issue~\#144)~; idempotente~; erreur de programmation sur un stockage non prévu, un champ \code{definition\_montant} ou un bloc \code{validite\_usage} mal formé (autre qu'une liste aux trois noms attendus, ou date de longueur supérieure à~1), un nom d'étape ou de paramètre en double, une étape sans l'un de ses paramètres sans condition, ou, dans un champ ensemble, une valeur hors du vecteur d'ordre, un doublon, un \code{NA}, un attribut ou un type autre que \code{character}~; appelée une fois par \code{construire\_table()} après \code{valider\_plan()}, et une fois par \code{rejouer\_fiche()} sur le plan de la fiche, à l'étape~6 du rejeu, avant son appel de \code{construire\_table()} (section~\ref{sec:rejeu}) \\
 \catalogue{fonctions-rapport}{MENTION\_BIBLIOTHEQUE\_C\_NON\_RELEVEE} & constante & --- & mention «~non relevée~» de \code{fiche\$plateforme\$}\allowbreak\code{bibliotheque\_c}, quand la valeur lue est absente, \code{NA}, vide ou faite de blancs, ou n'est pas un texte (section~\ref{sec:fiche}) \\
 \catalogue{fonctions-rapport}{bibliotheque\_c()} & interne & versions des bibliothèques (par défaut celles de R~; paramètre pour les tests) & élément \code{iconv}, tel quel («~unknown~» compris), sinon la mention «~non relevée~» (constante ci-dessus)~; n'identifie la glibc que si la valeur commence par «~glibc~» (section~\ref{sec:fiche}) \\
 \catalogue{fonctions-rapport}{assembler\_fiche()} & interne & rôles, plan, recette, étapes, avertissements, empreintes, provenance, tables de référence (défaut \code{NULL}), clés de la table finale \code{cles\_table} (\code{x\$table\$cles}, défaut \code{NULL}~: sans table finale), présence d'une zone fermée \code{zone\_fermee} (\code{logical} unique évalué par l'orchestration, défaut \code{FALSE}~; issue~\#541) & fiche de construction~: plan canonique, rôles dans l'ordre du catalogue, provenance dans l'ordre (\code{fichier}, \code{empreinte}, \code{algorithme}), \code{tables\_reference} reçu du contrôle des tables (\code{NULL} gardé comme élément)~; champ \code{validite\_usage} formé par \code{fiche\_validite\_usage()} sur le bloc du plan canonique, \code{cles\_table} et \code{zone\_fermee} (issues~\#523 et~\#541)~; champ \code{hypotheses\_brut} si l'étape \code{brut} est exécutée~; champs réordonnés par \code{ordonner\_fiche()} selon \code{ORDRE\_CHAMPS\_FICHE} \\
@@ -41204,8 +41825,8 @@ vérifiées, sont à leur tour comparés à l'élément de
 \catalogue{fonctions-rapport}{lire\_fiche()} & exportée & octets & fiche relue, dont le rejeu est \code{construire\_table(donnees, f\$roles, f\$plan, f\$provenance, tables\_reference)}, outillé par \code{rejouer\_fiche()}~; ne contrôle pas \code{version\_fiche} \\
 \catalogue{fonctions-rapport}{SECTIONS\_RAPPORT} & constante & --- & les sections du rapport figé, dans l'ordre~: identifiant, titre, nature, étape, racines, renvois (tableau~\ref{tab:sections-rapport}) \\
 \catalogue{fonctions-rapport}{CHEMINS\_STRUCTURE\_SEULE} & constante & --- & tables dont le volume croît avec la base, et détail âge par âge des $q_x$ de l'étape \code{comparaison} (issue~\#524), citées par chemin, type et dimension, sans leurs valeurs \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 172~entrées par élément (99 des 100 de l'issue~\#479, \code{table\_comparaisons} ayant été retirée par l'issue~\#524, ADR 0023, point~8.2~; onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-sept de l'étape \code{comparaison}, issue~\#524, dont \code{comparaison\_}\allowbreak\code{ligne\_sexe} et \code{comparaison\_}\allowbreak\code{ligne\_decalages} du constat~F1 de la revue finale de B58~; puis vingt de la branche de l'étape \code{marge}, dix de l'issue~\#529, quatre de l'issue~\#485 et six de l'issue~\#530~; puis une de l'issue~\#541, \code{zone\_fermee\_}\allowbreak\code{best\_estimate}~; puis huit de la méthode~2 du positionnement, issue~\#588, et cinq de la méthode~3, issue~\#589~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, quinze entrées diffèrent, quatorze au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite} et \code{positionnement\_}\allowbreak\code{ecart\_note}, qui garde ses trois citations littérales de la note II1291-12 qui parlent de décès et de mortalité et ajoute une phrase de transposition de la méthode de la note (issue~\#610, décisions M1134 et M1135), et la mention de forme de la méthode~3, qui omet l'exemple des tables de mortalité (issue~\#597, point~7)~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
-\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 172~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT\_PAR\_ETAT\_DE} & constante & --- & textes fixes du rapport figé, un jeu par porteur de l'état de départ (\code{jeux\_par\_etat\_de()})~: 183~entrées par élément (99 des 100 de l'issue~\#479, \code{table\_comparaisons} ayant été retirée par l'issue~\#524, ADR 0023, point~8.2~; onze de la table unique ensuite, une de l'issue~\#523, \code{validite\_usage\_l111\_7}, et vingt-sept de l'étape \code{comparaison}, issue~\#524, dont \code{comparaison\_}\allowbreak\code{ligne\_sexe} et \code{comparaison\_}\allowbreak\code{ligne\_decalages} du constat~F1 de la revue finale de B58~; puis vingt de la branche de l'étape \code{marge}, dix de l'issue~\#529, quatre de l'issue~\#485 et six de l'issue~\#530~; puis une de l'issue~\#541, \code{zone\_fermee\_}\allowbreak\code{best\_estimate}~; puis huit de la méthode~2 du positionnement, issue~\#588, et cinq de la méthode~3, issue~\#589~; puis onze de la pondération par les montants, sept de l'issue~\#626 et quatre de l'issue~\#627~; section~\ref{sec:rapport-fige}), aux noms ASCII, marquées UTF-8, mêmes clés dans le même ordre~; sous \code{contrat}, dix-sept entrées diffèrent, seize au vocabulaire des événements de la transition (\code{vocabulaire\_transition()}), dont \code{titre\_homogeneite} et \code{positionnement\_}\allowbreak\code{ecart\_note}, qui garde ses trois citations littérales de la note II1291-12 qui parlent de décès et de mortalité et ajoute une phrase de transposition de la méthode de la note (issue~\#610, décisions M1134 et M1135), et la mention de forme de la méthode~3, qui omet l'exemple des tables de mortalité (issue~\#597, point~7)~; élément choisi par \code{ecrire\_rapport()} (section~\ref{sec:rapport-fige}, «~Mentions selon l'état de départ~»~; issue~\#479) \\
+\catalogue{fonctions-rapport}{MENTIONS\_RAPPORT} & constante & --- & élément \code{tete} de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}~: les 183~textes fixes du rapport sous une transition de la tête, dont \code{titre\_homogeneite}, égal au titre de la section \code{etape\_homogeneite} de \code{SECTIONS\_RAPPORT}~; lu par le présent document (contrôle~7 de la concordance) et par les tests, par aucun rendu (section~\ref{sec:rapport-fige}) \\
 \catalogue{fonctions-rapport}{STYLE\_RAPPORT} & constante & --- & feuille de style en ligne de l'en-tête du document \\
 \catalogue{fonctions-rapport}{echapper\_html()} & interne & textes & \code{\&}, puis \code{<}, \code{>}, \code{"} remplacés par leurs entités~; marque UTF-8 conservée \\
 \catalogue{fonctions-rapport}{texte\_valeurs()} & interne & valeurs, chemin & type et texte de l'écrivain unique en forme \code{"texte"}, une valeur par ligne, marqué UTF-8 \\
@@ -42823,11 +43444,12 @@ elle figure dans la liste fermée \code{COMBINAISONS\_DEFAUTS}, qui ne
 contient que \code{cause\_manquante} et \code{sexe\_manquant} (issue~\#57)~;
 chaque ligne retenue reçoit toutes ses altérations, et les types sont
 consignés dans l'ordre du catalogue, quel que soit l'ordre de saisie. Toute
-combinaison nouvelle demande l'avis d'\code{actuary}. Trois motifs du module
+combinaison nouvelle demande l'avis d'\code{actuary}. Six motifs du module
 \code{donnees} sont \textbf{hors du périmètre}, faute de colonne dans le jeu
 simulé~: \code{annee\_naissance\_incoherente}, \code{segment\_manquant} et
-\code{tete\_segment\_incoherent} (M136)~; un test de clôture vérifie que les
-motifs attendus du catalogue, réunis à ces trois, sont exactement les motifs
+\code{tete\_segment\_incoherent} (M136), et les trois motifs du montant
+(ADR 0027, point~11.1~; issue~\#626)~; un test de clôture vérifie que les
+motifs attendus du catalogue, réunis à ces six, sont exactement les motifs
 du module \code{donnees}, si bien qu'un motif ajouté sans décision sur le
 simulateur fait échouer la batterie.\par}
 
@@ -43656,7 +44278,7 @@ $= \sum_c c\, N_c$ (moteur)~; exposition en jours, en unité tête,
 $= \sum_{\text{têtes}} (\max_k f_k - e)$ et, en unité contrat,
 $= \sum (f_k - e)$, $f_k$ étant la fin de la fenêtre du contrat~$k$ et $e$
 l'entrée commune~; chevauchements et contiguïtés $=$ lignes $-$ têtes,
-aucun intervalle disjoint, aucun des vingt motifs. Les rapports entre unité
+aucun intervalle disjoint, aucun des vingt-trois motifs. Les rapports entre unité
 contrat et unité tête ont, sous le modèle, les valeurs exactes
 $E[D_c]/E[D_t] = 1{,}572784$, $E[E_c]/E[E_t] = 1{,}572448$, d'où un
 rapport des taux attendus de $1{,}000214$, et
@@ -44398,7 +45020,7 @@ E2.4 & unité d'observation, fusion par tête (stocks successifs compris, issue~
 E2.5 & période déclarée, délai de déclaration, avertissements d'une période que les dates connues n'attestent pas, en tout ou en partie (issues~\#212 et~\#620) & \ref{sec:conventions-temps}, \ref{sec:troncature-censure}, \ref{sec:unite-observation} \\
 E2.6 & troncature à gauche, censure à droite, censure non informative nommée & \ref{sec:troncature-censure} \\
 E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
-E2.8 & pondération par les montants~: rôle refusé tant que ses intervalles ne sont pas spécifiés & \ref{sec:catalogue-roles} \\
+E2.8 & pondération par les montants (en partie~: rôle \code{montant} facultatif de la recette \code{lignes\_dates\_completes}, définition déclarée du montant, admission fermée, exposition et événements pondérés, issue~\#626~; positionnement, fermeture et validation refusés sous ce rôle, donc aucune table finale pondérée) & \ref{sec:catalogue-roles}, \ref{sec:ponderation-montants}, \ref{sec:exposition-ponderee} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, textes restitués (statuts, noms, mentions et titres du rapport figé) qui désignent la table rendue la nommant «~table unique construite par l'outil~» (règle~A2, lecture intermédiaire, M982~; refus hors champ, M983~; contrôlée par script~; issue~\#549), effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige}, \ref{sec:scripts-controle} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
