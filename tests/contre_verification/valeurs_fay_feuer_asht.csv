@@ -1,0 +1,64 @@
+# R : R version 4.3.3 (2024-02-29)
+# asht : 1.0.3
+# date : 2026-12-24 10:16:41 UTC
+# jeu : tests/contre_verification/jeu_fay_feuer.csv ; script : tests/contre_verification/fay_feuer_asht.R
+# appel : asht::wspoissonTest(x, w, wmtype = "max", conf.level = niveau), termes en derniere colonne (tete:x:w)
+# absence de Java : 55 packages hors priorite base (asht compris ; Depends, Imports, LinkingTo, tools::package_dependencies() sur les packages installes) ; ni rJava, ni xlsx, ni xlsxjars ; aucune mention de Java dans SystemRequirements
+# versions : MASS 7.3-60.0.1, Matrix 1.6-5, R6 2.6.1, RColorBrewer 1.1-3, S7 1.0.1, TH.data 1.1-5, asht
+#   1.0.3, bpcp 1.5.5, brio 1.1.5, callr 3.8.0, cli 3.6.6, codetools 0.2-20, coin 1.4-6, cpp11 0.5.5, crayon
+#   1.5.2, desc 1.4.3, diffobj 0.3.10, evaluate 1.0.5, exact2x2 1.7.0, exactci 1.4-5, farver 2.1.2, fs 1.6.3,
+#   ggplot2 4.0.5, glue 1.7.0, gtable 0.3.6, isoband 0.3.0, jsonlite 2.1.0, labeling 0.4.3, lattice 0.22-5,
+#   libcoin 1.0-13, lifecycle 1.0.4, magrittr 2.0.3, matrixStats 1.6.0, modeltools 0.2-25, multcomp 1.4-32,
+#   mvtnorm 1.5-0, otel 0.3.0, perm 1.0-0.4, pkgbuild 1.4.8, pkgload 1.5.3, praise 1.0.0, processx 3.10.0, ps
+#   1.9.3, rlang 1.3.0, rprojroot 2.1.2, sandwich 3.1-3, scales 1.4.0, ssanv 1.1, survival 3.8-13, testthat
+#   3.3.2, vctrs 0.7.4, viridisLite 0.4.3, waldo 0.6.2, withr 3.0.3, zoo 1.9-1
+# sessionInfo() :
+#   R version 4.3.3 (2024-02-29)
+#   Platform: x86_64-pc-linux-gnu (64-bit)
+#   Running under: Ubuntu 24.04.5 LTS
+#   
+#   Matrix products: default
+#   BLAS:   /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 
+#   LAPACK: /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.12.0
+#   
+#   locale:
+#    [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
+#    [4] LC_COLLATE=C.UTF-8     LC_MONETARY=C.UTF-8    LC_MESSAGES=C.UTF-8   
+#    [7] LC_PAPER=C.UTF-8       LC_NAME=C              LC_ADDRESS=C          
+#   [10] LC_TELEPHONE=C         LC_MEASUREMENT=C.UTF-8 LC_IDENTIFICATION=C   
+#   
+#   time zone: Etc/UTC
+#   tzcode source: system (glibc)
+#   
+#   attached base packages:
+#   [1] stats     graphics  grDevices utils     datasets  methods   base     
+#   
+#   loaded via a namespace (and not attached):
+#    [1] Matrix_1.6-5       asht_1.0.3         gtable_0.3.6       exactci_1.4-5     
+#    [5] coin_1.4-6         compiler_4.3.3     brio_1.1.5         parallel_4.3.3    
+#    [9] splines_4.3.3      scales_1.4.0       lattice_0.22-5     TH.data_1.1-5     
+#   [13] ggplot2_4.0.5      R6_2.6.1           MASS_7.3-60.0.1    bpcp_1.5.5        
+#   [17] RColorBrewer_1.1-3 ssanv_1.1          rlang_1.3.0        testthat_3.3.2    
+#   [21] multcomp_1.4-32    perm_1.0-0.4       modeltools_0.2-25  S7_1.0.1          
+#   [25] otel_0.3.0         cli_3.6.6          magrittr_2.0.3     grid_4.3.3        
+#   [29] mvtnorm_1.5-0      exact2x2_1.7.0     sandwich_3.1-3     lifecycle_1.0.4   
+#   [33] vctrs_0.7.4        glue_1.7.0         farver_2.1.2       libcoin_1.0-13    
+#   [37] codetools_0.2-20   zoo_1.9-1          survival_3.8-13    stats4_4.3.3      
+#   [41] matrixStats_1.6.0  tools_4.3.3       
+segment,age,niveau,evenements,somme_ponderee,somme_carres,poids_maximal,jours_ponderes,borne_inf_somme,borne_sup_somme,termes
+A,51,0.94999999999999996,1,40,1600,240,205030,1.0127123193715959,917.78601269943351,TA1:0:150 TA2:0:200 TA3:0:10 TA4:1:40 TA6:0:240
+A,51,0.98999999999999999,1,40,1600,240,205030,0.20050167294177146,1277.3089657600917,TA1:0:150 TA2:0:200 TA3:0:10 TA4:1:40 TA6:0:240
+A,52,0.94999999999999996,2,1150,1022500,1000,354600,59.340540157351931,5699.8263946681354,TA1:1:150 TA2:0:80 TA3:0:10 TA5:1:1000 TA6:0:240
+A,52,0.98999999999999999,2,1150,1022500,1000,354600,16.746256306316425,7503.1215366468414,TA1:1:150 TA2:0:80 TA3:0:10 TA5:1:1000 TA6:0:240
+B,51,0.94999999999999996,2,2501,6250001,10000,6086820.25,63.479868128502773,39263.639756619523,TB1:0:10000 TB2:0:3500 TB3:1:1 TB4:1:2500 TB5:0:75.5 TB6:0:1200 TB7:0:900 TB8:0:0.25
+B,51,0.98999999999999999,2,2501,6250001,10000,6086820.25,12.58389769859429,54032.827136639098,TB1:0:10000 TB2:0:3500 TB3:1:1 TB4:1:2500 TB5:0:75.5 TB6:0:1200 TB7:0:900 TB8:0:0.25
+B,52,0.94999999999999996,4,1775.75,1695700.3125,3500,971361,191.02866972453478,14708.823254574205,TB2:1:500 TB2:0:3500 TB5:1:75.5 TB6:1:1200 TB7:0:900 TB8:1:0.25
+B,52,0.98999999999999999,4,1775.75,1695700.3125,3500,971361,77.151468776614422,19619.14372486285,TB2:1:500 TB2:0:3500 TB5:1:75.5 TB6:1:1200 TB7:0:900 TB8:1:0.25
+C,51,0.94999999999999996,2,200,20000,100,213500,24.2209278543965,722.46876677239584,TC1:1:100 TC2:1:100 TC3:0:100 TC4:0:100 TC5:0:100 TC6:0:100 TC7:0:100
+C,51,0.98999999999999999,2,200,20000,100,213500,10.34945467480911,927.37920892555428,TC1:1:100 TC2:1:100 TC3:0:100 TC4:0:100 TC5:0:100 TC6:0:100 TC7:0:100
+C,52,0.94999999999999996,3,300,30000,100,132400,61.867212289560158,876.72730697423231,TC3:1:100 TC4:1:100 TC5:1:100 TC6:0:100 TC7:0:100
+C,52,0.98999999999999999,3,300,30000,100,132400,33.786338872773342,1097.7477495329763,TC3:1:100 TC4:1:100 TC5:1:100 TC6:0:100 TC7:0:100
+D,51,0.94999999999999996,0,0,0,800,427050,0,2951.103563291148,TD1:0:800 TD2:0:50 TD3:0:320
+D,51,0.98999999999999999,0,0,0,800,427050,0,4238.6538932384283,TD1:0:800 TD2:0:50 TD3:0:320
+D,52,0.94999999999999996,1,50,2500,800,308120,1.265890399214495,2982.6122410012604,TD1:0:800 TD2:1:50 TD3:0:320
+D,52,0.98999999999999999,1,50,2500,800,308120,0.25062709117721432,4226.7957386781927,TD1:0:800 TD2:1:50 TD3:0:320

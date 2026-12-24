@@ -1,0 +1,36 @@
+# tests/contre_verification/jeu_fay_feuer.csv : jeu fixé de la contre-vérification hors CI des bornes de Fay-Feuer du
+# taux pondéré par les montants (#627) par asht (tests/contre_verification/fay_feuer_asht.R) ; écrit à la main, sans aléa.
+# Un contrat par ligne ; naissances au 01/01/1970, période 01/01/2021 - 31/12/2022 : âge 51 = année 2021, âge 52 = année 2022.
+# A : jeu du paragraphe 6 de docs/recherche/2026-12-23-ponderation-montants-complements.md ;
+# B : montants inégaux (0,25 à 10 000) ; plus grand montant porté en 2021 par une tête sans décès, en 2022 par une tête
+#     décédée qui a perdu avant son décès son contrat le plus gros (3 500 en vigueur, 500 au décès) ;
+# C : montants tous égaux à 100, un contrat par tête ;
+# D : aucun événement en 2021 ; un seul en 2022, plus grand montant porté par une tête sans décès.
+"segment","contrat","tete","naissance","entree","sortie","cause","montant"
+"A","A1","TA1","1970-01-01","2021-01-01","2022-07-01","deces",100
+"A","A2","TA1","1970-01-01","2021-07-01","2022-07-01","deces",50
+"A","A3","TA2","1970-01-01","2021-01-01","2021-10-01","rachat",200
+"A","A4","TA2","1970-01-01","2021-10-01",,"en_cours",80
+"A","A5","TA3","1970-01-01","2021-01-01",,"en_cours",10
+"A","A6","TA4","1970-01-01","2021-04-01","2021-09-01","deces",40
+"A","A7","TA5","1970-01-01","2022-01-01","2022-10-01","deces",1000
+"A","A8","TA6","1970-01-01","2021-01-01","2022-04-01","rachat",240
+"B","B1","TB1","1970-01-01","2021-01-01","2021-12-01","rachat",10000
+"B","B2","TB2","1970-01-01","2021-01-01","2022-03-01","rachat",3000
+"B","B3","TB2","1970-01-01","2021-01-01","2022-08-15","deces",500
+"B","B4","TB3","1970-01-01","2021-01-01","2021-05-10","deces",1
+"B","B5","TB4","1970-01-01","2021-02-01","2021-11-03","deces",2500
+"B","B6","TB5","1970-01-01","2021-06-15","2022-02-02","deces",75.5
+"B","B7","TB6","1970-01-01","2021-01-01","2022-10-20","deces",1200
+"B","B8","TB7","1970-01-01","2021-01-01",,"en_cours",900
+"B","B9","TB8","1970-01-01","2021-01-01","2022-06-30","deces",0.25
+"C","C1","TC1","1970-01-01","2021-01-01","2021-03-01","deces",100
+"C","C2","TC2","1970-01-01","2021-01-01","2021-09-09","deces",100
+"C","C3","TC3","1970-01-01","2021-01-01","2022-04-04","deces",100
+"C","C4","TC4","1970-01-01","2021-01-01","2022-07-07","deces",100
+"C","C5","TC5","1970-01-01","2021-01-01","2022-11-11","deces",100
+"C","C6","TC6","1970-01-01","2021-01-01",,"en_cours",100
+"C","C7","TC7","1970-01-01","2021-01-01",,"en_cours",100
+"D","D1","TD1","1970-01-01","2021-01-01",,"en_cours",800
+"D","D2","TD2","1970-01-01","2021-01-01","2022-05-05","deces",50
+"D","D3","TD3","1970-01-01","2021-01-01","2022-02-01","rachat",320
