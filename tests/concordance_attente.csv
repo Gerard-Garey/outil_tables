@@ -1,6 +1,1 @@
 type,nom,issue,motif
-entree,fonctions-brut:COLONNES_PONDEREES_BRUT,#627,colonnes pondérées lues par l'étape brut (ADR 0027 point 8.2) : entrée du catalogue écrite par docwriter en fin de branche
-entree,fonctions-brut:AJOUT_PONDERE_SANS_TETE,#627,ajouts aux statuts sans identifiant de tête (ADR 0027 point 6.6) : entrée du catalogue écrite par docwriter en fin de branche
-entree,fonctions-brut:statuts_ponderes,#627,statuts des taux pondérés (ADR 0027 point 8.4) : entrée du catalogue écrite par docwriter en fin de branche
-entree,fonctions-brut:taux_poisson_pondere,#627,taux de Poisson pondéré par les montants (ADR 0027 point 8.3) : entrée du catalogue écrite par docwriter en fin de branche
-entree,fonctions-rapport:rapport_pondere,#627,mentions du rapport sous une pondération (ADR 0027 point 10.2) : entrée du catalogue écrite par docwriter en fin de branche
