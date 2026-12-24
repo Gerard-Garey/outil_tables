@@ -18,7 +18,8 @@
 #  - étape exposition (points 7 et 9) : cinq colonnes pondérées, refus
 #    ponderation_hors_plage, diagnostics, hypothèses déclarées ;
 #  - étape brut (point 8) : taux_poisson_pondere(), table poisson_pondere,
-#    états, statuts, avertissement ;
+#    états, statuts, avertissement, mentions du rapport figé, loi vraie
+#    retrouvée sur un jeu simulé (constat) ;
 #  chaque refus est obtenu par construire_table() et par rejouer_fiche().
 #  Nature des attendus : valeurs écrites à la main (codes, libellés visés par
 #  actuary, numéros de ligne des petits jeux écrits ici) ; identités exactes
@@ -1139,3 +1140,96 @@ verifier("rejeu et rapport figé d'une construction pondérée jusqu'à brut : o
   identical(sans(objet), sans(XB)) && dedans("<caption><code>etapes/brut/resultat/poisson_pondere</code>", h) &&
     dedans("<caption><code>etapes/brut/resultat/poisson</code>", h) && dedans("<th>borne_sup_fay_feuer<br>double</th>", h)
 })
+
+# --- rapport figé de l'étape brut (point 10.2) et textes pondérés (#627, critère 6) --------------------------
+
+verifier("rapport figé (textes d'actuary) : ponderation_brut après brut_note et avant les tables ; ponderation_intervalles après brut_legende, sous le tableau des statuts ; ponderation_concentration sous la table poisson_pondere ; une fois chacune, aucune sans le rôle ni sans l'étape brut ; NA écrit tel quel dans les cellules", {
+  m <- tablexp:::MENTIONS_RAPPORT; k <- c("ponderation_brut", "ponderation_intervalles", "ponderation_concentration")
+  p <- function(n) paste0("<p>", tablexp:::echapper_html(unname(m[[n]])), "</p>")
+  h <- strsplit(html(construction(cas_tete("2021-01-01", "2022-07-01", 30, "rachat"), etapes = BRUT())), "\n", fixed = TRUE)[[1L]]
+  ou <- function(l) which(h == l)
+  titre <- function(chemin) which(startsWith(h, paste0("<caption><code>etapes/brut/", chemin, "</code>")))
+  fin <- function(i) i + which(h[-seq_len(i)] == "</table>")[1L]
+  sans <- c(html(construction(JEU, sans_montant(RJ), etapes = BRUT())), html(construction(JEU, etapes = EXPO)))
+  i <- titre("resultat/poisson_pondere"); corps <- h[i:fin(i)]
+  all(vapply(k, function(n) length(ou(p(n))), 1L) == 1L) && ou(p(k[1L])) == ou(p("brut_note")) + 1L &&
+    ou(p("brut_legende")) == fin(titre("parametres/statuts")) + 1L && ou(p(k[2L])) == ou(p("brut_legende")) + 1L &&
+    ou(p(k[3L])) == fin(i) + 1L && any(grepl("<td>NA</td>", corps, fixed = TRUE)) && !any(grepl("non défini", corps, fixed = TRUE)) &&
+    !any(vapply(k, function(n) any(vapply(sans, function(s) dedans(p(n), s), NA)), NA)) &&
+    dedans("« non défini : aucun décès dans la cellule »", p(k[3L]))
+})
+verifier("rapport figé (texte d'actuary) : ponderation_homogeneite sous la phrase de l'étape homogeneite absente, si et seulement si la construction est pondérée et la segmentation du plan non vide", {
+  p <- paste0("<p>", tablexp:::echapper_html(unname(tablexp:::MENTIONS_RAPPORT[["ponderation_homogeneite"]])), "</p>")
+  lignes <- function(x) strsplit(html(x), "\n", fixed = TRUE)[[1L]]
+  a <- lignes(construire_table(D_OK, ROLES_M, plan_de(DM))); i <- which(a == p)
+  length(i) == 1L && startsWith(a[i - 1L], "<p>Étape « homogeneite » : non demandée par le plan") &&
+    !any(lignes(construire_table(D_OK, ROLES, plan_de())) == p) && !any(lignes(XB) == p)
+})
+# Portée (avis d'actuary, § 2.4) : statuts, mentions, colonnes et messages des
+# seuls taux pondérés ; la table poisson garde ses intervalles dits exacts.
+INTERDITS <- "exact|couverture[^;.]*(au moins|supérieure ou égale|>=)|au moins égale"
+interdits <- function(x) { x <- enc2utf8(x); x[grepl(INTERDITS, x, ignore.case = TRUE)] }
+verifier("aucun texte restitué n'emploie « exact » ni « couverture au moins égale au niveau » pour un taux pondéré : statuts avec et sans id_tete, mentions du rapport sous les deux porteurs, noms de colonnes, hypothèses déclarées, avertissement ; huit lignes de statut asymptotiques ou ponctuelles ; témoins relevés", {
+  s <- rbind(tablexp:::statuts_ponderes(TRUE), tablexp:::statuts_ponderes(FALSE))
+  mentions <- unlist(lapply(c("tete", "contrat"), function(e) {
+    m <- tablexp:::selon_etat_de(tablexp:::MENTIONS_RAPPORT_PAR_ETAT_DE, e); m[startsWith(names(m), "ponderation_")]
+  }))
+  a <- construction(cas_tete("2021-01-01", "2022-07-01", 30, naissance = "1970-07-01"), etapes = BRUT())$avertissements
+  textes <- c(unlist(s), mentions, names(PJ), XE$parametres$hypotheses_recette$enonce,
+              a$message[a$code == "poisson_pondere_evenement_sans_exposition"])
+  bornes <- !startsWith(s$intervalle, "sans objet")
+  e <- interdits(textes)
+  if (length(e)) return(paste("textes en cause :", paste(e, collapse = " | ")))
+  nrow(s) == 16L && length(mentions) == 22L && sum(bornes) == 8L && all(startsWith(s$statut[bornes], "asymptotique (")) &&
+    !any(grepl("asymptotique (", s$statut[!bornes], fixed = TRUE)) &&
+    length(interdits(tablexp:::STATUTS_BRUT$statut[tablexp:::STATUTS_BRUT$estimateur == "poisson"])) == 4L &&
+    length(interdits(c("couverture >= niveau", "couverture au moins égale au niveau", "Exacte", "couverture non garantie"))) == 3L
+})
+
+# --- loi vraie retrouvée (#627, critère 8 ; E2.19 ; spécification d'actuary) -----------------------------------
+
+# Constat de simulation (E2.19), une réplication ; ni résultat exact ni mesure
+# de couverture. Montants tirés par contrat sans lire le jeu, donc indépendants
+# de la mortalité : D^w - somme(W mu) est une martingale, dont la somme des
+# carrés par tête estime la variance. Règle fixée avant le tirage, fausse
+# alarme nominale (asymptotique) de 1e-4 par test.
+GRAINES_LOI_VRAIE <- c(jeu = 22510201L, montants = 22510202L)
+LOI_VRAIE <- local({
+  gm <- tablexp:::table_gompertz_makeham(2e-4, 2.5e-5, 1.1, 0:120); facteurs <- c(H = 1, F = 0.6)
+  periode <- list(debut = D("2015-01-01"), fin = D("2024-12-31"))
+  j <- simuler_portefeuille(
+    list(deces = list(table = gm, facteurs = facteurs),
+         rachat = list(table = tablexp:::table_constante(0.05, 0:120, "rachat constant 5 %"), facteurs = c(H = 1, F = 1))),
+    list(mode = "uniforme_multi", n = 6e4, proportion_hommes = 0.5, age_min = 40, age_max = 85,
+         origine = D("2005-01-01"), loi_contrats = c(0.5, 0.3, 0.2)), periode, GRAINES_LOI_VRAIE[["jeu"]])
+  j$montant <- tablexp:::sous_graine(GRAINES_LOI_VRAIE[["montants"]],
+                                     sample(c(50, 100, 200, 400), nrow(j), TRUE, c(0.3, 0.3, 0.25, 0.15)))
+  p <- plan_de(DM, periode = periode); p$etapes <- c(p$etapes["donnees"], BRUT())
+  noms <- c("id_contrat", "id_tete", "sexe", "date_naissance", "date_entree", "date_sortie", "cause_sortie", "montant")
+  r <- construire_table(j, stats::setNames(noms, noms), p)$etapes$brut$resultat
+  w <- r$poisson_pondere
+  mu <- -log1p(-facteurs[w$sexe] * gm$qx[match(w$age, gm$age)])
+  z <- function(k) sum(w$evenements_ponderes - k * mu * w$exposition_centrale_ponderee) / sqrt(sum(w$somme_carres_montants))
+  # Sélection sur l'exposition seule, non sur les événements.
+  s <- w$etat == "defini" & mu * r$poisson$exposition_centrale >= 30
+  hors <- function(bornes) sum(!(mu[s] >= w[[bornes[1L]]][s] & mu[s] <= w[[bornes[2L]]][s]))
+  list(z = z(1), temoins = c(z(1.1), z(0.9)), deces = sum(w$evenements), cellules = sum(s),
+       hors_fay_feuer = hors(BORNES_P[1:2]), hors_log_normal = hors(BORNES_P[3:4]),
+       rapport = sum(w$evenements_ponderes) / sum(mu * w$exposition_centrale_ponderee),
+       effectif = sum(w$evenements_ponderes)^2 / sum(w$somme_carres_montants))
+})
+cat(sprintf(paste0("  -- loi vraie, montants indépendants (constat de simulation, une réplication) : %d décès, nombre effectif %.0f ; ",
+                   "D^w observé / attendu %.4f ; Z = %.3f, témoins %.2f et %.2f ; %d cellules, %d hors de Fay-Feuer, %d hors du ",
+                   "log-normal (sans seuil)\n"),
+            LOI_VRAIE$deces, LOI_VRAIE$effectif, LOI_VRAIE$rapport, LOI_VRAIE$z, LOI_VRAIE$temoins[1L], LOI_VRAIE$temoins[2L],
+            LOI_VRAIE$cellules, LOI_VRAIE$hors_fay_feuer, LOI_VRAIE$hors_log_normal))
+Z_ADMIS <- stats::qnorm(1 - 5e-5)
+verifier("loi vraie, montants indépendants de la mortalité (constat de simulation, E2.19, une réplication ; ni résultat exact ni mesure de couverture ; fausse alarme nominale 1e-4) : total des événements pondérés, |Z| <= 3,8906",
+         if (abs(LOI_VRAIE$z) <= Z_ADMIS) TRUE else sprintf("Z = %.3f", LOI_VRAIE$z))
+verifier("loi vraie, montants indépendants de la mortalité (constat de simulation, E2.19, une réplication ; fausse alarme nominale 1e-4) : 74 cellules d'au moins 30 événements attendus, au plus qbinom(1 - 1e-4, K, 0,05) hors de l'intervalle de Fay-Feuer", {
+  l <- LOI_VRAIE; limite <- stats::qbinom(1 - 1e-4, l$cellules, 0.05)
+  if (l$cellules == 74L && l$hors_fay_feuer <= limite) TRUE
+  else sprintf("%d cellules, %d hors de l'intervalle, limite %d", l$cellules, l$hors_fay_feuer, as.integer(limite))
+})
+verifier("loi vraie, témoin de puissance (constat de simulation) : Z sous 1,1 mu puis sous 0,9 mu hors de la région admise",
+         if (all(abs(LOI_VRAIE$temoins) > Z_ADMIS)) TRUE else paste(LOI_VRAIE$temoins, collapse = " ; "))

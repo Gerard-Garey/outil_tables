@@ -158,12 +158,18 @@ MENTIONS_450 <- c("zone_1_par_sexe", "hypothese_1_par_sexe", "par_sexe_fin", "ta
                   # (aucun mot de la transition).
                   "ponderation_definition_1", "ponderation_definition_2", "ponderation_definition_3",
                   "ponderation_definition_4", "ponderation_paliers", "ponderation_exposition",
-                  "ponderation_hypotheses")
-# Entrées ajoutées par #588 et #589 qui portent le vocabulaire de la
+                  "ponderation_hypotheses",
+                  # #627 : sections etape_brut et etape_homogeneite, mêmes
+                  # règles (ponderation_brut et ponderation_concentration, qui
+                  # portent un mot de la transition, sont dans
+                  # MENTIONS_588_VOCABULAIRE).
+                  "ponderation_intervalles", "ponderation_homogeneite")
+# Entrées ajoutées par #588, #589 et #627 qui portent le vocabulaire de la
 # transition (vt("force"), comme positionnement_methode ; avis
 # d'actuary-approfondi, Q7) : hors du témoin d'empreinte, comptées à part,
 # contrôlées par SUBST_RAPPORT (T3).
-MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_reference", "positionnement_glm_reference_forme")
+MENTIONS_588_VOCABULAIRE <- c("positionnement_brass", "positionnement_glm_reference", "positionnement_glm_reference_forme",
+                              "ponderation_brut", "ponderation_concentration")
 # Entrées d'avant #479 modifiées depuis, hors du témoin d'empreinte des
 # entrées, épinglées à part :
 #  - lecture_5 (#524 : détail des q_x de l'étape comparaison en structure
@@ -210,8 +216,10 @@ verifier("#479 T2 élément tete identique au bit (valeur calculée sur la versi
     # au vocabulaire de la transition (positionnement_glm_reference), une qui
     # cite les tables de mortalité sous tete seulement
     # (positionnement_glm_reference_forme) ; décompte remesuré (#597, point 7) ;
-    # 179 et 81 : sept entrées de la pondération par les montants (#626).
-    nombre = length(MT) == 179L && sum(!k) == 81L && all(MENTIONS_450 %in% names(MT)) &&
+    # 179 et 81 : sept entrées de la pondération par les montants (#626) ;
+    # 183 et 85 : quatre autres (#627), dont deux au vocabulaire de la
+    # transition (MENTIONS_588_VOCABULAIRE).
+    nombre = length(MT) == 183L && sum(!k) == 85L && all(MENTIONS_450 %in% names(MT)) &&
       identical(MT[MENTIONS_450], MC[MENTIONS_450]),
     mentions = identical(tablexp:::MENTIONS_RAPPORT, MT)))
 })
@@ -236,6 +244,11 @@ SUBST_RAPPORT <- list(
   positionnement_glm_reference_forme = list(c(
     "(cas des tables de mortalité usuelles aux âges adultes, de forme proche de celle de Gompertz ;",
     "(cas d'une référence de forme proche de celle de Gompertz ;")),
+  # #627 (textes d'actuary-approfondi, § 3.3) : grandeur estimée et légende de
+  # NA de la table des taux pondérés.
+  ponderation_brut = list(c("la même grandeur si la force de mortalité dépend", "la même grandeur si l'intensité de transition dépend")),
+  ponderation_concentration = list(c("« non défini : aucun décès dans la cellule »",
+                                     "« non défini : aucun événement de la transition dans la cellule »")),
   # #610 (M1134) : force de la référence, comme positionnement_methode, et
   # transposition de la méthode de la note sous le contrat (précédent M772).
   positionnement_ecart_note = list(

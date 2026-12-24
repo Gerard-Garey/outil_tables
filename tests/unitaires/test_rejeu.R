@@ -230,9 +230,14 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    ponderation_hypotheses ajoutées, soit 179 entrées) et guillemets retirés
 #    autour de la nature (ponderation_definition_1 et _2, texte d'actuary) ; les
 #    172 entrées d'avant #626 inchangées (même MD5 sans les sept ajouts) :
-#    ff7ca0c8b5781f8028e91ab756e35e47.
+#    ff7ca0c8b5781f8028e91ab756e35e47 ;
+#  - reporté à #627 (taux pondérés par les montants : ponderation_brut,
+#    ponderation_intervalles, ponderation_concentration, section etape_brut, et
+#    ponderation_homogeneite, section etape_homogeneite, ajoutées, soit 183
+#    entrées ; les 179 autres inchangées, MD5 sans les quatre ajouts
+#    ff7ca0c8b5781f8028e91ab756e35e47) : 1a31a6def621c868713dfdce86943221.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "ff7ca0c8b5781f8028e91ab756e35e47"
+MD5_MENTIONS_RAPPORT <- "1a31a6def621c868713dfdce86943221"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :
