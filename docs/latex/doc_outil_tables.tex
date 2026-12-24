@@ -1782,7 +1782,7 @@ références de non-régression (section~\ref{sec:non-regression}) et contrôle
 l'effet d'une permutation des lignes de l'entrée de référence
 (section~\ref{sec:empreinte}, «~Représentation canonique~»~; issue~\#39), puis
 l'aller-retour du texte du plan et de la fiche et le rejeu à partir de ce
-texte pour chacun des plans de référence (trente et un, R1 à R31~: fonction \code{plans\_reference} de
+texte pour chacun des plans de référence (trente-deux, R1 à R32~: fonction \code{plans\_reference} de
 \code{tests/reference/outils\_reference.R}~; section~\ref{sec:serialisation}),
 le rejeu de R23, de R24 et de R27 recevant leurs seules tables importées, et
 celui de R28 et de R29 aucune table, leurs
@@ -2015,7 +2015,7 @@ d'\code{ecrire\_fiche()}, ci-dessus). Le contrôle
 \code{tests/controles/locale\_c.R} (tableau~\ref{tab:scripts-controle})
 installe donc l'arbre de travail sous \code{LC\_ALL=C} et sous la première
 locale UTF-8 disponible, exécute dans chaque cas, sous la locale de
-l'installation, les plans de référence R1 à R31 sur leur entrée de référence,
+l'installation, les plans de référence R1 à R32 sur leur entrée de référence,
 écrit, relit et réécrit leur fiche et leur plan, écrit leur rapport figé et,
 pour R1, le bilan du rejeu outillé, complété des cellules des bilans de
 fiches et de données à nom, classe des données ou fichier de provenance
@@ -2075,7 +2075,7 @@ moindre écart le fait sortir avec un code non nul. Il est une étape bloquante
 du job «~Locales et écritures (R 4.3.3)~» (section~\ref{sec:jobs-ci}),
 distincte des trois batteries. \textbf{Statut}~:
 l'identité des textes est un \emph{constat} sur la machine qui exécute le
-contrôle (la plateforme de référence en CI), sur ces trente et un plans et ces
+contrôle (la plateforme de référence en CI), sur ces trente-deux plans et ces
 trois constructions, non une
 propriété démontrée~; il ne couvre ni une locale latin-1 (contrôle
 suivant), ni Windows (issue~\#49), ni des données de l'utilisateur à chaînes
@@ -2103,7 +2103,7 @@ dossier temporaire, sans droits particuliers, et \textbf{échoue}, sans
 jamais sauter, s'il ne peut pas la générer~; il installe l'arbre de travail
 sous cette locale et sous la première locale UTF-8 disponible, puis
 exécute dans chaque cas, sous la locale de l'installation et après avoir
-vérifié la locale effective, les plans de référence R1 à R31 et quatre jeux
+vérifié la locale effective, les plans de référence R1 à R32 et quatre jeux
 de segments non ASCII (valeurs natives non marquées, marquées latin-1,
 marquées UTF-8, et mêlées~: «~ÿ~» natif et «~€~» UTF-8), construits à
 partir de leurs octets avec un marquage explicite~; il écrit la fiche, le
@@ -2485,17 +2485,24 @@ fichiers en ligne de commande).
   \item \sloppy \textbf{Les tables de lignes de l'étape \code{donnees}}
     (\code{lignes\_conservees}, \code{numeros\_conserves},
     \code{lignes\_exclues}, \code{observations},
-    \code{observation\_des\_lignes}~; constante
+    \code{observation\_des\_lignes} et, sous le rôle \code{montant},
+    \code{paliers} (issue~\#627)~; constante
     \code{RESUMES\_PAR\_EMPREINTE}) sont \textbf{résumées} par leur nombre de
     lignes et l'empreinte MD5 de leur représentation canonique (colonnes
     écrites par \code{ecrire\_valeurs()} en forme «~texte~»,
-    section~\ref{sec:empreinte}~; sans colonne double, ces tables s'écrivent
+    section~\ref{sec:empreinte}~; sans colonne double, les cinq premières s'écrivent
     de même dans les deux formes, si bien que le passage à la représentation
     canonique~2 a laissé leurs lignes \code{@empreinte} inchangées),
-    non recopiées~: elles ne contiennent que des entiers, des dates et des
-    chaînes, sans arithmétique flottante, si bien que le résumé exact ne perd
+    non recopiées~: les cinq premières ne contiennent que des entiers, des dates et
+    des chaînes, sans arithmétique flottante, si bien que le résumé exact ne perd
     aucune détection, et la table «~avant~» se reconstitue en rejouant le plan
-    sur le commit de référence. Les attributs autres que les noms, la classe
+    sur le commit de référence. \code{paliers} fait exception~: sa colonne
+    \code{montant} est une somme de montants en \code{double}. Son empreinte ne
+    dépend pas de la plateforme si les montants sont entiers et leurs sommes au
+    plus égales à $2^{53}$, toutes ces sommes étant alors calculées sans arrondi~;
+    c'est pourquoi les montants de R32 sont entiers. Sous des montants non entiers,
+    une différence au dernier chiffre changerait l'empreinte, sans tolérance
+    possible~: un plan de référence à paliers garde donc des montants entiers. Les attributs autres que les noms, la classe
     et les noms de lignes n'y entrent pas.
   \item \textbf{Première grandeur}~: l'empreinte des données
     (\code{fiche/empreintes/donnees}), qui identifie l'entrée.
@@ -2515,7 +2522,7 @@ cette graine~: une modification qui change le jeu tiré change l'empreinte et
 met toutes les références en «~entrée différente~». Chaque plan nomme son
 entrée (champ \code{entree}~; ADR 0009, point 4.1 amendé, annotation du
 07/11/2026, points~(d) et~(e))~: \code{reference}, le jeu ci-dessus, pour
-tous les plans sauf R9, R13, R14, R17, R22, R30 et R31~; \code{agregats\_reference} pour R13 et R17, le
+tous les plans sauf R9, R13, R14, R17, R22 et R30 à R32~; \code{agregats\_reference} pour R13 et R17, le
 même jeu propre rendu sous la forme «~agrégats~»
 (\code{simuler\_portefeuille(forme =)}, section~\ref{sec:portefeuille-simule},
 «~Sortie~»~; même loi, même portefeuille, même graine, aucun tirage
@@ -2539,7 +2546,12 @@ et mêmes bornes d'âge que ci-dessus, mode \code{uniforme\_multi},
 50\,000~têtes de 1, 2 ou 3~contrats de probabilités $0{,}6$, $0{,}3$ et
 $0{,}1$~; R30 le lit sous la forme «~stocks successifs~», sur la grille de
 R14, aux rôles de R14 plus \code{id\_contrat} (\code{ROLES\_STOCKS\_R30}), R31
-en lignes, aux rôles de l'entrée \code{reference}~; \code{reference\_defauts} pour R9 et R22, le même jeu
+en lignes, aux rôles de l'entrée \code{reference}~; \code{montants\_reference} pour
+R32 (issue~\#627), le jeu \code{reference} et une colonne de montants entiers, de
+rôle \code{montant}, tirée sous une graine à part, 22510001 (constante
+\code{GRAINE\_MONTANTS\_R32}), sans lire ni les durées ni les causes de sortie~:
+1\,000, 5\,000, 10\,000, 50\,000 ou 200\,000, de probabilités $0{,}4$, $0{,}3$,
+$0{,}2$, $0{,}08$ et $0{,}02$~; \code{reference\_defauts} pour R9 et R22, le même jeu
 altéré après son tirage complet par \code{simuler\_portefeuille(defauts =)}
 (section~\ref{sec:defauts-parametres}) sous la graine des défauts 20261108
 (constante \code{GRAINE\_DEFAUTS\_R9}), distincte de celle du jeu et des
@@ -2612,6 +2624,7 @@ R28 & R10 sous la méthode~2 du positionnement (\code{brass}), sur TD~88-90 emba
 R29 & R28 sous la méthode~3 du positionnement (\code{glm\_reference}), sur TD~88-90 embarquée au positionnement et à la validation (issue~\#589) & \code{sexe} & 0 & \code{plus\_fine} & non & Poisson, binomial~; 0,95 \\
 R30 & plan de R14 sur des stocks à plusieurs contrats par tête, réunis par tête (issue~\#190) & \code{sexe} & 0 & \code{plus\_fine} & non & Poisson, binomial, \code{kaplan\_meier}~; 0,95 \\
 R31 & jumelle de R30~: le même jeu propre sous la recette des lignes (issue~\#190) & \code{sexe} & 0 & \code{plus\_fine} & non & Poisson, binomial, \code{kaplan\_meier}~; 0,95 \\
+R32 & taux bruts de Poisson pondérés par les montants, jeu de R1 et montants entiers (issue~\#627) & \code{sexe} & 0 & \code{plus\_fine} & non & Poisson~; 0,95 \\
 \end{longtable}
 }
 
@@ -2855,7 +2868,8 @@ R23 et R24~»)~; les plans R25 à R27, qui portent l'étape \code{marge},
 sont décrits ci-dessous («~Plans R25 à R27~»), comme les plans R28 et R29,
 qui portent les méthodes~2 et~3 du positionnement («~Plan R28~» et «~Plan
 R29~»), et les plans R30 et R31, qui portent la réunion des contrats par
-tête («~Plan R30~» et «~Plan R31~»).
+tête («~Plan R30~» et «~Plan R31~»), et le plan R32, qui porte la pondération
+par les montants («~Plan R32~»).
 \textbf{Extension sous le même identifiant} (issue~\#432~; décision
 M667~; ADR 0009, seconde annotation du 02/12/2026, point~4.3~; ADR 0020,
 troisième annotation du 02/12/2026, (g)). Les paramètres de la
@@ -3050,6 +3064,25 @@ d'au plus 0,2~\% en relatif, écart dû aux entrées imputées. Les relevés ne
 sont pas comparables terme à terme~: un contrat sorti avant le premier
 inventaire n'a aucune ligne dans les stocks, mais il en a une dans
 R31.\par}
+
+{\sloppy\textbf{Plan R32} (issue~\#627~; ADR 0027, point~11.2~; avis
+d'\code{actuary-approfondi} du 24/12/2026). Étapes \code{donnees},
+\code{exposition} et \code{brut}, estimateur \code{poisson} au niveau 0,95, sur
+l'entrée \code{montants\_reference}~; définition du montant déclarée au plan
+(nature «~montant simulé~», date de mesure \code{constant}, \code{brut} de
+réassurance). Ni étape aléatoire, ni table finale, ni verdict. R32 fige les cinq
+colonnes pondérées de l'exposition (section~\ref{sec:exposition-ponderee}), la
+table \code{poisson\_pondere}, ses statuts et ses états
+(section~\ref{sec:brut-pondere}). Ses 149~cellules couvrent les deux côtés du
+régime asymptotique, \code{concentration\_montant} allant de 0,18 à 40\,000, et
+12~cellules sans événement (décomptes relevés sur le fichier de référence).
+\emph{Contrôles sans fichier de référence}
+(\code{tests/test\_reproductibilite.R}, sur les objets construits)~: nombre de
+cellules, de cellules sans événement et d'événements, et totaux des jours
+pondérés, de $D^{w}$ et des carrés, égaux aux valeurs du visa~; seul avertissement
+\code{fenetres\_vides}~; aucune table finale. \emph{Invariants entre R1 et R32}~:
+même jeu, aux montants près~; table \code{poisson} et colonnes non pondérées de
+l'exposition \code{identical()}.\par}
 
 \subsubsection*{Format des fichiers}
 
@@ -3274,7 +3307,7 @@ avec R15 à R17, la portent à 191, et les cinq clés de l'écart minimal
 détectable (issue~\#218) à 196, et les 33 clés de la table finale et de
 l'étape \code{fermeture} (issue~\#430) à 229, les 21 clés de Kannisto~K2
 (issue~\#431) à 250, les 24 de la sensibilité (issue~\#432) à 274 et les
-17 de la procédure de type Coale-Kisker (issue~\#433) à 291, et les 50 de l'étape \code{table\_unique} (issues~\#450, \#491 et~\#484, références R21 et R22) à 341 (ci-dessous)~: 110 exactes, 40 à $10^{-14}$, 110 à $10^{-12}$, 13 à $10^{-10}$ et 68 \code{optimisation} depuis le reclassement de treize clés par l'issue~\#509, huit de $10^{-14}$ à $10^{-12}$ et cinq de $10^{-12}$ à $10^{-10}$ (48, 107 et~8 avant lui), et de dix clés de $10^{-14}$ à $10^{-12}$ par l'issue~\#496 (58 et~97 avant ce dernier), dont, pour l'étape \code{table\_unique}, 10 exactes, 15 à $10^{-14}$, 19 à $10^{-12}$ et 6 \code{optimisation}, classes fixées sur l'avis d'\code{actuary} du 08/12/2026 avant la création des deux références, quinze clés d'exposition par âge passant de la classe provisoire $10^{-14}$ à $10^{-12}$ (ADR 0009, annotation du 08/12/2026, (b) à~(g)). Les 27 clés de l'étape \code{comparaison} (issue~\#524, références R23 et R24) portent ensuite le décompte à 368~: 127 exactes, 40 à $10^{-14}$, 118 à $10^{-12}$, 13 à $10^{-10}$ et 70 \code{optimisation}, dont, pour l'étape, 17 exactes (les sept paramètres déclarés et leurs échos dans la fiche, les $q$ de la table de comparaison, recopiés, décalés ou extremum sans arithmétique, et le taux déclaré recopié), 2 \code{optimisation} (\code{qx\_experience}, copie de \code{table/valeurs/qx}, qui prend la classe de sa source, et \code{qx/ecart}, jugée par la règle absolue) et 8 à $10^{-12}$ (facteurs, survie au dernier âge à valeur, rapport des facteurs, espérances de vie, et \code{ecarts/ecart}, jugée par la règle absolue), classes du plan d'\code{actuary-approfondi} de l'étape~(R) de B58, fixées avant la création des deux références, sur des écarts mesurés sous vingt-trois permutations des lignes de l'entrée de R23 et de R24 (marges de 95 à 108 pour six des sept clés à $10^{-12}$ jugées en relatif~; \code{facteurs/survie\_derniere}, nulle pour une table fermée, sans écart sous R23 et de marge 27 sous R24~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; ADR 0009, annotation du 11/12/2026, (b) et~(j)). \textbf{Écart au précédent de la fermeture} (décision M899~; même annotation, (c)). Les facteurs et espérances de vie de la sensibilité de la fermeture (\code{fermeture/resultat/sensibilite/valeur}) sont en classe \code{optimisation}, par la règle «~grandeur calculée sur une table lissée~»~; les sept clés de facteurs, d'espérances, de survie et de rapport de la comparaison s'en écartent, à $10^{-12}$~: la marge mesurée est d'environ 100 à cette classe (de 95 à 108, sauf \code{survie\_derniere}, sans écart sous R23 et de marge 27 sous R24~; ADR 0009, annotation du 11/12/2026, (b)~3)~; $10^{-3}$ sur un facteur de rente laisserait passer en silence un changement de 0,1~\%~; et la classe \code{optimisation} de \code{table/valeurs/qx} tient à l'optimisation qui la produit, non aux sommes finies d'ordre fixé calculées en aval par \code{facteur\_rente()}. La règle «~jamais plus stricte que \code{table/valeurs/qx}~» (ADR 0020, point~16.5) porte sur les recopies de $q$, que \code{qx\_experience} respecte~; elle n'est pas étendue aux grandeurs dérivées, et le précédent de la fermeture n'est pas rouvert. \textbf{Condition de réexamen}~: tout nouveau plan qui compare une table produite par une optimisation itérative (critère LAML, méthode \code{wh\_poisson}~; tables de R16 et R17) remesure ces sept clés avant sa création. \textbf{Clés de la branche de la marge} (issues~\#530, \#529 et~\#485~; ADR 0009, annotation du 13/12/2026, (c) à~(f)). Six clés \code{table\_unique/resultat/effet\_structure\_attendus/} et \code{\_ages/} (\code{attendus\_unique}, \code{attendus\_par\_sexe}, \code{rapport\_attendus}), posées en classe \code{optimisation} à titre provisoire avec l'effet de structure, ont d'abord porté le décompte à 374 (76 \code{optimisation})~; soixante-neuf clés nouvelles, aucune retirée, et sept reclassements le portent à \textbf{443}~: 157 exactes, 41 à $10^{-14}$, 147 à $10^{-12}$, 21 à $10^{-10}$ et 77 \code{optimisation}~; vingt-trois clés nouvelles des méthodes~2 et~3 du positionnement (issues~\#588 et~\#589, références R28 et R29~; plan d'\code{actuary-approfondi}, points P3 et~P4 acceptés par le mainteneur le 17/12/2026), aucune retirée, et deux reclassements le portent ensuite à \textbf{466}~: 161 exactes, 41 à $10^{-14}$, 158 à $10^{-12}$, 29 à $10^{-10}$ et 77 \code{optimisation} (paragraphe «~Classes des méthodes~2 et~3 du positionnement~» ci-dessous). Les soixante-neuf, classées a priori par famille d'opérations sur l'avis d'\code{actuary}, puis confirmées par la règle des dix fois (mode \code{b59} du script hors CI \code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R}~: vingt-trois permutations des lignes de l'entrée de R21 et des plans de R25 à R27, et perturbations à un ulp des effectifs déclarés, des facteurs~$k$ et des $q$ imprimés~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; mode rejoué par \code{docwriter} le 13/12/2026 sur \code{f72f53b}, R~4.3.3, LAPACK 3.12.0~: 10~tests, 0~échec, plus petite marge des clés mesurées 14,4, pour \code{marge/}\allowbreak\code{resultat/}\allowbreak\code{valeurs\_marge/}\allowbreak\code{esperance\_vie\_abregee\_avant}), sont~: 31 exactes (paramètres déclarés et leurs échos dans la fiche et dans les paramètres restitués, dont, sous \code{structure\_declaree}, les quatre échos \code{table\_unique/}\allowbreak\code{parametres/}\allowbreak\code{structure\_*} ajoutés par l'écho des paramètres effectifs~; effectifs et taux recopiés ou sommés~; facteur de marge recopié, dans \code{x\$table} et dans l'étape~; force terminale et $q$ imprimé recopiés de la fermeture d'une table de comparaison), 1 à $10^{-14}$ (part déclarée des hommes, quotient d'effectifs déclarés), 28 à $10^{-12}$ (facteurs de rente, valeurs pondérées, rapports et survies au dernier âge de l'effet de structure~; paramètres ajustés en forme close de Kannisto~K1, $q$ de raccordement, discontinuité et survie de la loi des fermetures de comparaison~; espérances et facteurs avant la marge, facteurs après, rapports, survies au dernier âge et écarts après~$-$~avant de la marge), 2 à $10^{-10}$ (espérances de vie après la marge) et 7 \code{optimisation} (part implicite des hommes de l'effet de structure, $q$ avant et après la marge, et survies de la zone fermée et jusqu'au premier âge porté à~1, qui gardent la classe de leur source). Les sept reclassements~: les six clés des attendus de l'effet de structure, de \code{optimisation} à $10^{-10}$ (fonctions des $q$ de la table unique et des tables par sexe~; marge d'au moins 203 à $10^{-10}$, de 2,03 seulement à $10^{-12}$, même mesure)~; et \code{comparaison/}\allowbreak\code{resultat/}\allowbreak\code{qx/}\allowbreak\code{qx\_comparaison}, d'exacte à $10^{-12}$ (question Q-A1 de l'audit structurel, avis d'\code{actuary}), parce que, sous la lecture fermée, elle porte des $q$ calculés par la loi de fermeture~; ses lignes recopiées (état \code{imprimee} sous les deux lectures, et lignes de conjonction, extremum recopié de sa ligne source) restent exactes par une \textbf{garde de structure}, \code{garde\_qx\_imprimes} (\code{tests/reference/outils\_reference.R}), exercée sur R23, R24 et R27 par \code{tests/test\_reproductibilite.R} et sur deux témoins unitaires~: quand un même chemin mêle recopies et calculs, la classe suit les calculs et l'exactitude des recopies est gardée par un test, jamais par la classe (forme posée en précédent par l'annotation, (c)). \textbf{Conditions de remesure de la marge} (même annotation, (e)). Les classes des deux espérances après la marge ($10^{-10}$) et des trois écarts après~$-$~avant ($10^{-12}$, jugés par la règle absolue depuis l'issue~\#542, ci-dessous) sont des constats de mesure sur les plans R21 et R25 à R27, non des bornes~; un plan est remesuré par le mode \code{b59} avant la création de sa référence si l'une de ses tables a un $k \ne 1$ hors des couples (échelle, $k$) mesurés, (\code{qx}, $1{,}2$) et (\code{intensite}, $0{,}9$), et de leurs voisins à un ulp (un $k$ égal à~1 à quelques ulp près n'est pas mesuré), ou si, à un âge où $q' \ne q$, $q' < 1$ et $1 - q' < 2{,}9 \cdot 10^{-3}$, seuil qui majore le plus petit écart à~1 de ces âges dans R25 ($2{,}87 \cdot 10^{-3}$, table~F~; dans R26, au moins 0,50~; \emph{constat de mesure}, \code{construire\_table()} sur les deux plans, R~4.3.3, hors plateforme de référence)~; les tables à $k = 1$ en sont exemptes, $q' = q$ au bit près par construction (\code{appliquer\_marge()}). \textbf{Piste close par l'issue~\#542} (décision B3~(a) du mainteneur, M960~; ADR 0009, troisième annotation du 13/12/2026)~: la règle absolue n'était pas déclarable pour les trois écarts de la marge, leur échelle sœur valant~0 au dernier âge d'une table fermée, ce que l'invariant~(viii) de la fonction \code{echelle\_de} de \code{tests/reference/outils\_reference.R} interdisait (annotation du 13/12/2026, (f))~; une échelle nulle y est désormais admise ligne par ligne, là seulement où la valeur de référence est nulle, et les trois clés sont jugées par la règle absolue en classe \code{abs\_1e-12}, leur classe relative $10^{-12}$ restant dans \code{TOLERANCES} pour la complétude (tableau~\ref{tab:echelles-absolues} et paragraphe «~Écarts de la marge~» qui le suit). Une troisième condition de remesure s'y ajoute~: tout plan où $|\text{après}| / |\text{avant}|$ dépasse~10 à un âge pour l'une des trois grandeurs, l'échelle \code{*\_avant} supposant les deux du même ordre (réserve d'\code{actuary}, même annotation, (c))~; depuis l'issue~\#553, elle est contrôlée par la batterie de reproductibilité sur chaque référence lue (paragraphe «~Écarts de la marge~» qui suit le tableau~\ref{tab:echelles-absolues}). Restent en \code{double}~: l'exposition, même en jours
+17 de la procédure de type Coale-Kisker (issue~\#433) à 291, et les 50 de l'étape \code{table\_unique} (issues~\#450, \#491 et~\#484, références R21 et R22) à 341 (ci-dessous)~: 110 exactes, 40 à $10^{-14}$, 110 à $10^{-12}$, 13 à $10^{-10}$ et 68 \code{optimisation} depuis le reclassement de treize clés par l'issue~\#509, huit de $10^{-14}$ à $10^{-12}$ et cinq de $10^{-12}$ à $10^{-10}$ (48, 107 et~8 avant lui), et de dix clés de $10^{-14}$ à $10^{-12}$ par l'issue~\#496 (58 et~97 avant ce dernier), dont, pour l'étape \code{table\_unique}, 10 exactes, 15 à $10^{-14}$, 19 à $10^{-12}$ et 6 \code{optimisation}, classes fixées sur l'avis d'\code{actuary} du 08/12/2026 avant la création des deux références, quinze clés d'exposition par âge passant de la classe provisoire $10^{-14}$ à $10^{-12}$ (ADR 0009, annotation du 08/12/2026, (b) à~(g)). Les 27 clés de l'étape \code{comparaison} (issue~\#524, références R23 et R24) portent ensuite le décompte à 368~: 127 exactes, 40 à $10^{-14}$, 118 à $10^{-12}$, 13 à $10^{-10}$ et 70 \code{optimisation}, dont, pour l'étape, 17 exactes (les sept paramètres déclarés et leurs échos dans la fiche, les $q$ de la table de comparaison, recopiés, décalés ou extremum sans arithmétique, et le taux déclaré recopié), 2 \code{optimisation} (\code{qx\_experience}, copie de \code{table/valeurs/qx}, qui prend la classe de sa source, et \code{qx/ecart}, jugée par la règle absolue) et 8 à $10^{-12}$ (facteurs, survie au dernier âge à valeur, rapport des facteurs, espérances de vie, et \code{ecarts/ecart}, jugée par la règle absolue), classes du plan d'\code{actuary-approfondi} de l'étape~(R) de B58, fixées avant la création des deux références, sur des écarts mesurés sous vingt-trois permutations des lignes de l'entrée de R23 et de R24 (marges de 95 à 108 pour six des sept clés à $10^{-12}$ jugées en relatif~; \code{facteurs/survie\_derniere}, nulle pour une table fermée, sans écart sous R23 et de marge 27 sous R24~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; ADR 0009, annotation du 11/12/2026, (b) et~(j)). \textbf{Écart au précédent de la fermeture} (décision M899~; même annotation, (c)). Les facteurs et espérances de vie de la sensibilité de la fermeture (\code{fermeture/resultat/sensibilite/valeur}) sont en classe \code{optimisation}, par la règle «~grandeur calculée sur une table lissée~»~; les sept clés de facteurs, d'espérances, de survie et de rapport de la comparaison s'en écartent, à $10^{-12}$~: la marge mesurée est d'environ 100 à cette classe (de 95 à 108, sauf \code{survie\_derniere}, sans écart sous R23 et de marge 27 sous R24~; ADR 0009, annotation du 11/12/2026, (b)~3)~; $10^{-3}$ sur un facteur de rente laisserait passer en silence un changement de 0,1~\%~; et la classe \code{optimisation} de \code{table/valeurs/qx} tient à l'optimisation qui la produit, non aux sommes finies d'ordre fixé calculées en aval par \code{facteur\_rente()}. La règle «~jamais plus stricte que \code{table/valeurs/qx}~» (ADR 0020, point~16.5) porte sur les recopies de $q$, que \code{qx\_experience} respecte~; elle n'est pas étendue aux grandeurs dérivées, et le précédent de la fermeture n'est pas rouvert. \textbf{Condition de réexamen}~: tout nouveau plan qui compare une table produite par une optimisation itérative (critère LAML, méthode \code{wh\_poisson}~; tables de R16 et R17) remesure ces sept clés avant sa création. \textbf{Clés de la branche de la marge} (issues~\#530, \#529 et~\#485~; ADR 0009, annotation du 13/12/2026, (c) à~(f)). Six clés \code{table\_unique/resultat/effet\_structure\_attendus/} et \code{\_ages/} (\code{attendus\_unique}, \code{attendus\_par\_sexe}, \code{rapport\_attendus}), posées en classe \code{optimisation} à titre provisoire avec l'effet de structure, ont d'abord porté le décompte à 374 (76 \code{optimisation})~; soixante-neuf clés nouvelles, aucune retirée, et sept reclassements le portent à \textbf{443}~: 157 exactes, 41 à $10^{-14}$, 147 à $10^{-12}$, 21 à $10^{-10}$ et 77 \code{optimisation}~; vingt-trois clés nouvelles des méthodes~2 et~3 du positionnement (issues~\#588 et~\#589, références R28 et R29~; plan d'\code{actuary-approfondi}, points P3 et~P4 acceptés par le mainteneur le 17/12/2026), aucune retirée, et deux reclassements le portent ensuite à \textbf{466}~: 161 exactes, 41 à $10^{-14}$, 158 à $10^{-12}$, 29 à $10^{-10}$ et 77 \code{optimisation} (paragraphe «~Classes des méthodes~2 et~3 du positionnement~» ci-dessous)~; vingt-trois clés nouvelles des grandeurs pondérées par les montants (issue~\#627, référence R32), aucune retirée ni reclassée, le portent enfin à \textbf{489}~: 161 exactes, 41 à $10^{-14}$, 181 à $10^{-12}$, 29 à $10^{-10}$ et 77 \code{optimisation} (paragraphe «~Classes des grandeurs pondérées par les montants~» ci-dessous). Les soixante-neuf, classées a priori par famille d'opérations sur l'avis d'\code{actuary}, puis confirmées par la règle des dix fois (mode \code{b59} du script hors CI \code{tests/mesures/}\allowbreak\code{regle\_absolue\_permutation.R}~: vingt-trois permutations des lignes de l'entrée de R21 et des plans de R25 à R27, et perturbations à un ulp des effectifs déclarés, des facteurs~$k$ et des $q$ imprimés~; \emph{constats de mesure} hors plateforme de référence, non bornes démontrées~; mode rejoué par \code{docwriter} le 13/12/2026 sur \code{f72f53b}, R~4.3.3, LAPACK 3.12.0~: 10~tests, 0~échec, plus petite marge des clés mesurées 14,4, pour \code{marge/}\allowbreak\code{resultat/}\allowbreak\code{valeurs\_marge/}\allowbreak\code{esperance\_vie\_abregee\_avant}), sont~: 31 exactes (paramètres déclarés et leurs échos dans la fiche et dans les paramètres restitués, dont, sous \code{structure\_declaree}, les quatre échos \code{table\_unique/}\allowbreak\code{parametres/}\allowbreak\code{structure\_*} ajoutés par l'écho des paramètres effectifs~; effectifs et taux recopiés ou sommés~; facteur de marge recopié, dans \code{x\$table} et dans l'étape~; force terminale et $q$ imprimé recopiés de la fermeture d'une table de comparaison), 1 à $10^{-14}$ (part déclarée des hommes, quotient d'effectifs déclarés), 28 à $10^{-12}$ (facteurs de rente, valeurs pondérées, rapports et survies au dernier âge de l'effet de structure~; paramètres ajustés en forme close de Kannisto~K1, $q$ de raccordement, discontinuité et survie de la loi des fermetures de comparaison~; espérances et facteurs avant la marge, facteurs après, rapports, survies au dernier âge et écarts après~$-$~avant de la marge), 2 à $10^{-10}$ (espérances de vie après la marge) et 7 \code{optimisation} (part implicite des hommes de l'effet de structure, $q$ avant et après la marge, et survies de la zone fermée et jusqu'au premier âge porté à~1, qui gardent la classe de leur source). Les sept reclassements~: les six clés des attendus de l'effet de structure, de \code{optimisation} à $10^{-10}$ (fonctions des $q$ de la table unique et des tables par sexe~; marge d'au moins 203 à $10^{-10}$, de 2,03 seulement à $10^{-12}$, même mesure)~; et \code{comparaison/}\allowbreak\code{resultat/}\allowbreak\code{qx/}\allowbreak\code{qx\_comparaison}, d'exacte à $10^{-12}$ (question Q-A1 de l'audit structurel, avis d'\code{actuary}), parce que, sous la lecture fermée, elle porte des $q$ calculés par la loi de fermeture~; ses lignes recopiées (état \code{imprimee} sous les deux lectures, et lignes de conjonction, extremum recopié de sa ligne source) restent exactes par une \textbf{garde de structure}, \code{garde\_qx\_imprimes} (\code{tests/reference/outils\_reference.R}), exercée sur R23, R24 et R27 par \code{tests/test\_reproductibilite.R} et sur deux témoins unitaires~: quand un même chemin mêle recopies et calculs, la classe suit les calculs et l'exactitude des recopies est gardée par un test, jamais par la classe (forme posée en précédent par l'annotation, (c)). \textbf{Conditions de remesure de la marge} (même annotation, (e)). Les classes des deux espérances après la marge ($10^{-10}$) et des trois écarts après~$-$~avant ($10^{-12}$, jugés par la règle absolue depuis l'issue~\#542, ci-dessous) sont des constats de mesure sur les plans R21 et R25 à R27, non des bornes~; un plan est remesuré par le mode \code{b59} avant la création de sa référence si l'une de ses tables a un $k \ne 1$ hors des couples (échelle, $k$) mesurés, (\code{qx}, $1{,}2$) et (\code{intensite}, $0{,}9$), et de leurs voisins à un ulp (un $k$ égal à~1 à quelques ulp près n'est pas mesuré), ou si, à un âge où $q' \ne q$, $q' < 1$ et $1 - q' < 2{,}9 \cdot 10^{-3}$, seuil qui majore le plus petit écart à~1 de ces âges dans R25 ($2{,}87 \cdot 10^{-3}$, table~F~; dans R26, au moins 0,50~; \emph{constat de mesure}, \code{construire\_table()} sur les deux plans, R~4.3.3, hors plateforme de référence)~; les tables à $k = 1$ en sont exemptes, $q' = q$ au bit près par construction (\code{appliquer\_marge()}). \textbf{Piste close par l'issue~\#542} (décision B3~(a) du mainteneur, M960~; ADR 0009, troisième annotation du 13/12/2026)~: la règle absolue n'était pas déclarable pour les trois écarts de la marge, leur échelle sœur valant~0 au dernier âge d'une table fermée, ce que l'invariant~(viii) de la fonction \code{echelle\_de} de \code{tests/reference/outils\_reference.R} interdisait (annotation du 13/12/2026, (f))~; une échelle nulle y est désormais admise ligne par ligne, là seulement où la valeur de référence est nulle, et les trois clés sont jugées par la règle absolue en classe \code{abs\_1e-12}, leur classe relative $10^{-12}$ restant dans \code{TOLERANCES} pour la complétude (tableau~\ref{tab:echelles-absolues} et paragraphe «~Écarts de la marge~» qui le suit). Une troisième condition de remesure s'y ajoute~: tout plan où $|\text{après}| / |\text{avant}|$ dépasse~10 à un âge pour l'une des trois grandeurs, l'échelle \code{*\_avant} supposant les deux du même ordre (réserve d'\code{actuary}, même annotation, (c))~; depuis l'issue~\#553, elle est contrôlée par la batterie de reproductibilité sur chaque référence lue (paragraphe «~Écarts de la marge~» qui suit le tableau~\ref{tab:echelles-absolues}). Restent en \code{double}~: l'exposition, même en jours
 entiers~; les attendus et leurs bornes~; les bornes de fluctuation
 exactes, quantiles à valeurs entières~; la colonne hétérogène
 \code{validation/resultat/statistiques/valeur}~; les échos de paramètres,
@@ -3291,7 +3324,7 @@ dénombrement (\code{observes}, \code{evenements\ldots},
 \code{cellules\ldots}, \code{lignes\ldots}, \code{tetes\ldots},
 \code{tirages\_effectues}, \code{runs}, \code{positifs},
 \code{negatifs}), hors la liste fermée \code{EXCEPTIONS\_DENOMBREMENT},
-qui contient ce dernier chemin et, depuis l'étape \code{comparaison}
+de neuf chemins, qui contient ce dernier chemin et, depuis l'étape \code{comparaison}
 (issue~\#524~; R23 et R24), cinq chemins de noms de grille déclarés,
 de type \code{character} et non des dénombrements, que le motif des
 dénombrements prend pour tels (\code{cellules\ldots})~: les deux
@@ -3299,8 +3332,13 @@ gouvernants \code{cellules\_tarif} et \code{cellules\_provisions} sous
 \code{etapes/comparaison/parametres/} et sous
 \code{fiche/plan/etapes/comparaison/}, et la colonne \code{cellules} de
 \code{etapes/comparaison/resultat/comparaisons}~; un témoin de la
-batterie échoue sous le retrait de l'une d'elles et sous l'ajout d'une
-septième (commit \code{408f725}).
+batterie échoue sous le retrait de l'une de ces cinq exceptions et sous l'ajout
+d'une sixième à la même étape (commit \code{408f725}). S'y ajoutent trois chemins
+\code{evenements\_ponderes} (issue~\#627, R32), dans la table d'exposition, dans
+ses diagnostics et dans \code{poisson\_pondere}~: ce sont des sommes de montants, en
+\code{double}, que seul leur nom rapproche d'un dénombrement~; la colonne
+\code{evenements} des mêmes tables reste un décompte \code{integer}, contrôlé
+(ADR 0009, seconde annotation du 24/12/2026, (c)).
 
 \medskip
 \noindent
@@ -3518,8 +3556,24 @@ faible des clés nouvelles 49,8 (\code{coefficients/estimation}, R29),
 aucun double sans classe dans R28 et R29, et le balayage de toutes leurs
 clés de classe non exacte ne relève aucune marge inférieure à~20.
 
+\textbf{Classes des grandeurs pondérées par les montants} (issue~\#627, R32~;
+avis d'\code{actuary-approfondi} des 23 et 24/12/2026~; ADR 0009, seconde
+annotation du 24/12/2026, (b)). Les vingt-trois clés sont toutes à $10^{-12}$~: les
+cinq colonnes pondérées de la table d'exposition, les totaux
+\code{exposition\_jours\_ponderee} et \code{evenements\_ponderes} de ses
+diagnostics, et les seize colonnes \code{double} de
+\code{brut/resultat/}\allowbreak\code{poisson\_pondere}. Ce sont des sommes d'un
+grand nombre de termes, dont l'ordre suit celui des lignes reçues, et des
+fonctions spéciales. Mesure~: sur douze permutations des lignes de R32, écart
+relatif maximal $4{,}9 \cdot 10^{-15}$ (\emph{constat de mesure}, non une borne,
+hors plateforme de référence, \emph{rapporté} par l'avis). Onze des vingt-trois
+grandeurs y sont identiques au bit près, parce que les montants de R32 sont
+entiers~; elles ne sont pas pour autant en classe exacte, la clé valant pour tout
+plan, montants non entiers compris.
+
 \textbf{Décompte des clés avant l'étape \code{table\_unique}} (le
-décompte courant, 466 clés, est donné plus haut, ainsi que ceux de 443
+décompte courant, 489 clés, est donné plus haut, ainsi que ceux de 466
+clés, qui précède les grandeurs pondérées par les montants, de 443
 clés, qui précède les méthodes~2 et~3 du positionnement, de 368
 clés, qui précède la branche de la marge, et de 341 clés, qui précède
 l'étape \code{comparaison})~:
@@ -3565,6 +3619,7 @@ groupe par étape, «~les quatre bornes~» désignant \code{borne\_inf\_exacte},
 exacte & \code{donnees/}~: \code{diagnostics/releves/poids\_exclusions/evenements} (sommes d'entiers, R13~; seule exception à la règle des dénombrements, issue~\#199)~; \code{exposition/}~: \code{resultat/exposition/exposition\_jours}, \code{diagnostics/exposition\_jours}, \code{diagnostics/exposition\_imputee\_jours} (somme de différences de jours entiers, R14), \code{parametres/delai\_declaration}~; \code{brut/}~: \code{parametres/niveau}, \code{parametres/tolerance\_effectif}, \code{niveau}~; \code{positionnement/}~: \code{plage\_ages} et \code{niveau} (paramètres et écho du plan), \code{resultat/cellules/qx\_table} et \code{resultat/table\_positionnee/qx\_reference}, et, sous les méthodes~2 et~3 (issues~\#588 et~\#589, R28 et R29), \code{parametres/constantes/valeur} (constantes du moteur recopiées), \code{parametres/depart}, \code{parametres/depart/beta1} et \code{parametres/depart/beta2} (valeurs de départ déclarées)~; \code{homogeneite/}~: \code{plage\_ages}, \code{tranches\_age} et \code{replications} (paramètres et écho du plan), \code{resultat/monte\_carlo/replications} et, recopies des constantes du package (issue~\#218), \code{parametres/} \code{niveau\_ecart\_minimal}, \code{puissance\_ecart\_minimal} et \code{seuil\_ecart\_minimal}~; \code{validation/}~: \code{plage\_ages}, \code{tranches\_age}, \code{niveau}, \code{replications} (paramètres et écho du plan), \code{parametres/n\_max\_wilcoxon\_exact}, \code{parametres/n\_max\_runs\_exact}, \code{resultat/cellules/qx\_table} et \code{resultat/monte\_carlo/replications}~; \code{importance\_exclusions/}~: \code{niveau} (paramètre et écho du plan), \code{resultat/retraits/exposition\_jours\_retiree}, \code{resultat/cellules\_niveau\_a} et \code{\_b/exposition\_jours\_retiree}~; \code{fiche/}~: \code{plan/delai\_declaration}, \code{hypotheses\_brut/niveau}, \code{hypotheses\_brut/tolerance\_effectif}~; \code{lissage/}~: \code{plage\_ages}, \code{ordre\_difference}, \code{niveau}, \code{parametre\_lissage} et \code{intervalle\_lissage} (paramètres et écho du plan), \code{parametres/constantes/valeur}~; \code{coherence\_regularite/}~: \code{plage\_ages} et \code{ordres} (paramètres et écho du plan), \code{resultat/regularite/ordre}, \code{resultat/ages/qx}, \code{resultat/ordre\_segments/g\_superieure} et \code{g\_inferieure} (recopies de \code{qx}, lignes des natures \code{finale} et \code{unique} comprises)~; \code{table/sorties/pas}~; \code{table/marge/facteur\_marge} (facteur déclaré recopié par table~; issue~\#530, R25 à R27)~; \code{fermeture/}~: \code{niveau}, \code{age\_raccordement}, \code{age\_fin\_table}, \code{age\_min\_ajustement}, \code{age\_max\_ajustement} (paramètres et écho du plan), \code{parametres/plage\_table\_construite} (issue~\#430, R18), \code{ages\_sensibilite}, \code{taux\_techniques}, \code{variantes\_age\_fin\_table}, \code{variante\_age\_raccordement}, \code{variante\_age\_fin\_table}, \code{variante\_age\_min\_ajustement}, \code{variante\_age\_max\_ajustement} (paramètres et écho du plan), \code{resultat/sensibilite/taux} (recopie des taux déclarés~; issue~\#432, R18 et R19), \code{age\_terminal}, \code{force\_terminale}, \code{decalage\_debut\_fenetre\_pente}, \code{decalage\_fin\_fenetre\_pente} (paramètres et écho du plan), \code{resultat/segments/force\_terminale} (valeur déclarée recopiée) et \code{resultat/segments/centre\_fenetre\_pente} ($(l + u + 1)/2$, demi-entier exact~; procédure de type Coale-Kisker, issue~\#433, R20)~; \code{table\_unique/}~: \code{poids\_hommes}, \code{age\_depart}, \code{effectif\_depart} et \code{niveau} (paramètres et écho du plan), \code{resultat/tables/poids\_hommes} (poids déclaré recopié) et \code{resultat/tables/ecart\_relatif\_max\_arrondi} (nul par construction sous l'arrondi \code{aucun}~; issues~\#450 et~\#484, R21 et R22), \code{structure\_age}, \code{structure\_effectif\_hommes}, \code{structure\_effectif\_femmes} et \code{structure\_taux} (paramètres, écho du plan et écho dans \code{parametres}), \code{resultat/effet\_structure\_valeur/} et \code{resultat/effet\_structure\_valeur\_ages/} \code{taux}, \code{effectif\_hommes} et \code{effectif\_femmes} (taux et effectifs déclarés recopiés ou sommés~; issue~\#485, R26)~; \code{marge/}~: \code{facteur} et \code{taux\_techniques} (paramètres et écho du plan), \code{resultat/tables/facteur\_marge} et \code{resultat/facteurs/taux} (recopies~; issue~\#530, R25 à R27)~; \code{comparaison/}~: \code{parametres/} et écho du plan \code{ages\_tarif}, \code{taux\_tarif}, \code{annees\_effet}, \code{ages\_provisions}, \code{taux\_provisions}, \code{annees\_inventaire} et \code{durees}, \code{resultat/}\allowbreak\code{facteurs/taux}, \code{resultat/ecarts/taux} (taux déclaré recopié~; issue~\#524, R23 et R24), \code{fermeture\_age\_raccordement}, \code{fermeture\_age\_fin\_table}, \code{fermeture\_age\_min\_ajustement} et \code{fermeture\_age\_max\_ajustement} (paramètres et écho du plan), \code{resultat/fermetures/} \code{force\_terminale} (valeur recopiée, sans élément fini sous Kannisto~K1) et \code{q\_avant\_raccordement} ($q$ imprimé recopié~; issue~\#529, R27) & doubles à valeur entière ou déclarée, ou recopiée sans opération d'une table reçue (\code{qx\_table}, \code{qx\_reference})~: aucun bruit possible \\
 $10^{-14}$ & \code{donnees/diagnostics/releves/poids\_exclusions/}~: \code{exposition\_centrale}, \code{exposition\_initiale} (sommes de valeurs reçues, R13)~; \code{exposition/resultat/exposition/exposition\_initiale} (déclarée, sommée par cellule, R13)~; \code{brut/resultat/}~: \code{kaplan\_meier\_sauts/age\_exact}, \code{kaplan\_meier\_sauts/}\allowbreak\code{variance\_log\_survie\_cellule}~; \code{positionnement/diagnostics/exposition\_hors\_plage}~; \code{homogeneite/}~: \code{resultat/segments/} \code{exposition\_centrale}, \code{attendus} et \code{rapport\_observes\_attendus}, \code{diagnostics/exposition\_hors\_plage}~; \code{validation/diagnostics/exposition\_hors\_plage}~; \code{importance\_exclusions/resultat/}~: \code{retraits/exposition\_centrale\_retiree}, \code{cellules\_niveau\_a} et \code{\_b/} \code{exposition\_centrale\_retiree}, \code{smr\_comparateur\_1/} \code{rapport\_variance} et \code{exposition\_centrale\_sans\_exposition\_retenue}, \code{smr\_comparateur\_2/exposition\_centrale\_hors\_plage}~; \code{lissage/diagnostics/}~: \code{exposition\_centrale\_hors\_plage} et \code{exposition\_initiale\_hors\_plage}~; \code{coherence\_regularite/resultat/}~: \code{ages/delta1}, \code{ages/delta2} et \code{ordre\_segments/ecart} (classe de complétude~: leurs éléments sont jugés par la règle absolue, classe \code{abs\_1e-12}~; lignes des natures \code{finale} et \code{unique} comprises)~; \code{fermeture/resultat/}~: \code{segments/exposition\_au\_dela\_fin\_table}, \code{observations\_ages/exposition\_initiale} (expositions sommées, issue~\#430), \code{segments/exposition\_ajustement} (exposition centrale sommée sur la plage d'ajustement de Kannisto~K2, issue~\#431, R19)~; \code{table\_unique/resultat/}~: \code{part\_observee/part\_hommes\_evenements} et, sous \code{structure\_sexe/}, \code{structure\_sexe\_age/} et \code{structure\_sexe\_globale/}, \code{part\_hommes\_evenements} et \code{part\_non\_renseigne\_evenements} (quotients de décomptes entiers), \code{structure\_sexe\_globale/} \code{exposition\_centrale\_hommes}, \code{\_femmes}, \code{\_non\_renseigne}, \code{exposition\_centrale}, \code{part\_hommes\_exposition\_centrale} et \code{part\_non\_renseigne\_exposition\_centrale} (sommes et parts globales), \code{informativite\_sexe/} \code{exposition\_centrale\_non\_renseigne} et \code{exposition\_centrale\_hors\_comparateur} (issues~\#450, \#491 et~\#484, R21 et R22), \code{effet\_structure\_valeur\_ages/part\_hommes\_declaree} (quotient d'effectifs déclarés~; issue~\#485, R26) & arithmétique IEEE de base, ordre des opérations fixé par le code, sauf pour les sommes dont l'ordre des additions suit celui des lignes reçues (\code{rowsum()} par cellule, \code{sum()} des poids des exclusions) et pour les grandeurs qui en dérivent (recopies, sommes sur les âges ou les segments, parts, attendus)~: identiques au bit près à l'ordre nominal, elles n'ont sous permutation des lignes aucune borne démontrée à $10^{-14}$ au-delà de 46~termes par somme~; leur classe y repose sur des constats de mesure d'étendue inégale selon les plans (script commité pour une partie, mesures exploratoires hors dépôt pour d'autres), et sur aucun pour les trois sommes de la recette \code{agregats}, qu'aucune référence n'exerce (une ligne par cellule, aucune exclusion dans R13 et R17)~; dans les sept plans du mode \code{497}, aucune des 34~clés de cette ligne qui y figurent n'a de marge relative inférieure à~10 depuis le reclassement de l'issue~\#509 (au moins 10,9)~; quatre des clés de la liste du script y sont non exercées, de même que \code{fermeture/}\allowbreak\code{resultat/}\allowbreak\code{segments/}\allowbreak\code{exposition\_au\_}\allowbreak\code{dela\_fin\_table}, hors de cette liste, nulle dans R21, R18 et R19, et les trois clés de \code{coherence\_regularite}, jugées par la règle absolue, n'y ont pas de marge relative~; les six autres clés de la ligne n'y figurent pas et ne sont pas mesurées par ce mode (\emph{constat de mesure}~; paragraphe qui précède le tableau) \\
 $10^{-12}$ & \code{exposition/resultat/exposition/}~: \code{exposition\_centrale}, \code{complement\_initial\_cellule} et \code{complement\_initial\_fenetre} (sommes par cellule, et leurs recopies et quotients ci-dessous, reclassés de $10^{-14}$, issue~\#496)~; \code{brut/resultat/}~: \code{poisson/exposition\_centrale}, \code{poisson/taux}, \code{binomial/exposition\_initiale} et \code{binomial/taux} (issue~\#496), \code{poisson/} les quatre bornes, \code{probabilite} et ses quatre bornes (\code{probabilite\_borne\_\ldots}), \code{binomial/} les quatre bornes, \code{kaplan\_meier/} \code{taux}, \code{variance}, \code{borne\_inf\_asymptotique} et \code{borne\_sup\_asymptotique}, \code{kaplan\_meier\_sauts/survie\_cellule}~; \code{positionnement/resultat/}~: \code{smr/} \code{attendus}, \code{smr} et les quatre bornes, \code{cellules/} \code{exposition\_centrale} (recopie de la clé de la validation, issue~\#509), \code{taux\_table} et \code{attendus}, \code{table\_positionnee/} \code{qx}, \code{borne\_inf\_exacte} et \code{borne\_sup\_exacte}, et, sous les méthodes~2 et~3 (R28 et R29), \code{cellules/} \code{taux\_positionne} et \code{attendus\_positionnes}, \code{coefficients/estimation}, \code{covariance/correlation}, \code{ajustement/} \code{attendus}, \code{log\_vraisemblance}, \code{deviance}, \code{khi2\_pearson} et \code{dispersion}, \code{colinearite/correlation\_beta1\_beta2}, \code{rapport\_vraisemblance/} \code{log\_vraisemblance\_smr} et \code{log\_vraisemblance\_glm\_reference}, ainsi que \code{positionnement/parametres/depart/beta0}~; \code{homogeneite/resultat/tests/}~: \code{p\_monte\_carlo} et \code{erreur\_monte\_carlo}~; \code{validation/resultat/}~: \code{cellules/} \code{exposition\_centrale} et \code{taux\_brut} (issue~\#496), \code{smr\_positionnement} et \code{taux\_positionne} (présentes sous la seule relation \code{positionnee}), \code{probabilite\_brute}, \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance}, \code{fluctuation\_inf\_exacte}, \code{fluctuation\_sup\_exacte}, \code{fluctuation\_inf\_asymptotique} et \code{fluctuation\_sup\_asymptotique}, \code{sous\_groupes/} \code{attendus}, \code{smr}, \code{borne\_inf\_exacte}, \code{borne\_sup\_exacte}, \code{p\_inferieure}, \code{p\_superieure}, \code{p\_centrale}, \code{p\_inferieure\_asymptotique}, \code{p\_superieure\_asymptotique} et \code{p\_centrale\_asymptotique} (approximation normale par \code{pnorm}, issue~\#178~; \code{NA} dans R8 à R10, donc exercées par les seuls tests unitaires), tous les éléments de \code{cellules/} \code{residu\_reponse}, \code{residu\_pearson}, \code{residu\_deviance} et \code{fluctuation\_inf\_asymptotique} étant jugés par la règle absolue (classe \code{abs\_1e-10}~; issue~\#385)~; \code{importance\_exclusions/resultat/}~: \code{smr\_comparateur\_1/} et \code{smr\_comparateur\_2/} \code{attendus}, \code{smr} et les quatre bornes, \code{smr\_comparateur\_2/} \code{attendus\_conserves} et \code{smr\_conserves}, \code{cellules\_niveau\_a} et \code{\_b/} \code{exposition\_centrale\_conservee}, \code{taux\_conserves} et \code{attendus\_comparateur\_1} (sommes par cellule, issue~\#509)~; \code{lissage/resultat/}~: \code{table\_lissee/poids} (issue~\#496), \code{segments/critere} (sous~(a) seule, jamais itéré)~; \code{validation/parametres/ddl\_effectifs/}~: \code{ddl\_effectifs} et \code{ddl\_effectifs\_retenus} (option~($\delta$), ci-dessous)~; \code{fermeture/resultat/}~: \code{ajustement\_ages/exposition\_centrale} (exposition centrale sommée par âge de la plage d'ajustement, reclassée de $10^{-14}$ après mesure sous permutation des lignes de l'entrée de R19), \code{observations\_ages/exposition\_centrale} (copie, dans les plans mesurés, de \code{exposition/}\allowbreak\code{resultat/}\allowbreak\code{exposition/}\allowbreak\code{exposition\_centrale}, dont elle prend la classe~; issue~\#509), \code{segments/depart\_ln\_b} et \code{depart\_c} (départ de Kannisto~K2, forme close sur des sommes~; issue~\#431, R19)~; \code{table\_unique/resultat/}~: \code{part\_observee/} \code{exposition\_centrale\_hommes}, \code{exposition\_centrale} et \code{part\_hommes\_exposition\_centrale}, et, sous \code{structure\_sexe/} et \code{structure\_sexe\_age/}, \code{exposition\_centrale\_hommes}, \code{\_femmes}, \code{\_non\_renseigne}, \code{exposition\_centrale}, \code{part\_hommes\_exposition\_centrale} et \code{part\_non\_renseigne\_exposition\_centrale} (sommes d'exposition par âge et leurs rapports, reclassés de $10^{-14}$~: marges de 1,8 à 3,3 seulement à $10^{-14}$ sous vingt-trois permutations des lignes de R21 et R22, \emph{constat de mesure} hors plateforme de référence, rapporté par l'ADR 0009, annotation du 08/12/2026, (e)~; marges à $10^{-12}$ d'au moins 197 par le mode \code{497}, paragraphe qui précède le tableau), \code{informativite\_sexe/} \code{attendus}, \code{rapport\_oa}, \code{borne\_inf} et \code{borne\_sup} (\code{qgamma}~; issues~\#450, \#491 et~\#484, R21 et R22)~; \code{comparaison/resultat/}~: \code{facteurs/} \code{facteur} et \code{survie\_derniere}, \code{ecarts/} \code{facteur\_experience}, \code{facteur\_comparaison}, \code{rapport} et \code{ecart} (ce dernier jugé par la règle absolue, tableau~\ref{tab:echelles-absolues}), \code{esperances/} \code{esperance\_vie\_abregee} et \code{esperance\_vie\_complete} (sommes finies d'ordre fixé de \code{facteur\_rente()}~; décision M899, écart au précédent de la fermeture, paragraphe qui précède le tableau~; issue~\#524, R23 et R24), \code{qx/qx\_comparaison} ($q$ calculés de la lecture fermée~; lignes recopiées gardées exactes par \code{garde\_qx\_imprimes}, paragraphe qui précède le tableau~; issue~\#529, Q-A1), \code{fermetures/} \code{ln\_b\_estime}, \code{c\_estime}, \code{q\_raccordement}, \code{discontinuite} et \code{survie\_loi\_fin\_sur\_raccordement} (Kannisto~K1 en forme close, sans itération) et \code{r2\_centre}, \code{pente\_pivot} et \code{courbure} (sans élément fini sous Kannisto~K1, classe de complétude~; issue~\#529, R27)~; \code{table\_unique/resultat/}~: \code{effet\_structure\_valeur/} \code{valeur\_unique}, \code{valeur\_par\_sexe} et \code{rapport}, \code{effet\_structure\_valeur\_ages/} \code{facteur\_unique}, \code{facteur\_hommes}, \code{facteur\_femmes}, \code{survie\_derniere\_unique}, \code{\_hommes}, \code{\_femmes} et \code{rapport} (facteurs de rente de \code{facteur\_rente()} et leurs sommes pondérées et rapports, décision M899~; issue~\#485, R26)~; \code{marge/resultat/}~: \code{valeurs\_marge/} \code{esperance\_vie\_abregee\_avant}, \code{esperance\_vie\_complete\_avant}, \code{survie\_derniere\_avant}, \code{survie\_derniere\_apres}, \code{ecart\_esperance\_vie\_abregee} et \code{ecart\_esperance\_vie\_complete}, \code{facteurs/} \code{facteur\_avant}, \code{facteur\_apres}, \code{rapport} et \code{ecart} (les trois écarts après~$-$~avant étant jugés par la règle absolue, tableau~\ref{tab:echelles-absolues}, leur classe relative ne sert qu'à la complétude~; issues~\#530 et~\#542, R25 à R27) & sommes d'un grand nombre de termes dont l'ordre suit celui des lignes reçues (\code{rowsum()} par cellule), et leurs recopies et quotients~: bruit du seul ordre des additions IEEE, classe fixée par la règle des dix fois sur un constat de mesure sous permutation des lignes, non par une borne démontrée (paragraphe qui précède le tableau)~; fonctions spéciales (\code{qgamma}, \code{qbeta}) et fonctions mathématiques de la bibliothèque du système (\code{exp}, \code{log}, \code{log1p}, \code{expm1}), dont la variante peut dépendre du processeur (sans écart mesuré sur trois modèles munis de FMA, non mesurée sans FMA~; ADR 0009, annotation du 19/10/2026, conséquence 3)~; pour les sept clés de \code{comparaison/} jugées en relatif, aucune somme ne suit l'ordre des lignes reçues~: l'écart est hérité des $q_x$ de la table finale (recopie de \code{table/valeurs/qx}, écart relatif au plus $9{,}1 \cdot 10^{-14}$ sous permutation des lignes de l'entrée de R23 et R24), puis propagé par des sommes finies d'ordre fixé (\code{cumsum()}, \code{sum()}) et par \code{exp}, \code{expm1} et \code{log1p} de \code{facteur\_rente()} (\emph{constat de mesure}~; ADR 0009, annotation du 11/12/2026, (b)~2 et~3) \\
+$10^{-12}$ (suite) & grandeurs pondérées par les montants (issue~\#627, R32)~: \code{exposition/resultat/exposition/}, les cinq colonnes du tableau~\ref{tab:colonnes-ponderees}~; \code{exposition/diagnostics/}~: \code{exposition\_jours\_ponderee} et \code{evenements\_ponderes}~; \code{brut/resultat/poisson\_pondere/}, toutes les colonnes \code{double} & sommes d'un grand nombre de termes, dont l'ordre suit celui des lignes reçues, et fonctions spéciales (\code{qgamma})~; paragraphe «~Classes des grandeurs pondérées par les montants~» \\
 $10^{-10}$ & \code{positionnement/resultat/}~: \code{table\_positionnee/} \code{borne\_inf\_asymptotique} et \code{borne\_sup\_asymptotique} (de $10^{-12}$ à $10^{-10}$ à l'étape~(R) de la branche des méthodes~2 et~3, point~P4 accepté par le mainteneur le 17/12/2026~; règle des dix fois sur R29, marges 6,95 et 6,79 à $10^{-12}$~; relâche aussi R10 et R13) et, sous les méthodes~2 et~3, \code{coefficients/erreur\_type}, \code{covariance/covariance} (inverse de l'information de Fisher), \code{colinearite/} \code{conditionnement} et \code{vif\_z\_x}, \code{rapport\_vraisemblance/} \code{statistique} et \code{p\_asymptotique} (différence de log-vraisemblances voisines)~; \code{homogeneite/resultat/}~: \code{tests/} \code{statistique}, \code{p\_asymptotique} et \code{p\_exacte} (issue~\#509), \code{segments/z}, \code{ecart\_minimal/} \code{theta\_80\_superieur} et \code{theta\_80\_inferieur} (issue~\#218)~; \code{coherence\_regularite/resultat/regularite/}~: \code{regularite}, \code{r\_estime} et \code{regularite\_r} (issue~\#243)~; \code{validation/resultat/}~: \code{cellules/} \code{taux\_table} et \code{attendus}, \code{statistiques/valeur} (sa ligne \code{smr}/\code{ecart} seule jugée par la règle absolue, classe \code{abs\_1e-10}~; issues~\#385 et~\#509)~; \code{lissage/resultat/segments/fidelite} (sous~(a) seule, jamais itérée~; issue~\#509)~; \code{table\_unique/resultat/}~: \code{effet\_structure\_attendus/} et \code{effet\_structure\_attendus\_ages/} \code{attendus\_unique}, \code{attendus\_par\_sexe} et \code{rapport\_attendus} (sommes d'exposition centrale pondérées par les intensités de la table unique et des tables par sexe, et leur rapport~; issue~\#485, R21 et R26)~; \code{marge/resultat/valeurs\_marge/} \code{esperance\_vie\_abregee\_apres} et \code{esperance\_vie\_complete\_apres} (issue~\#530, R25 à R27) & pour \code{coherence\_}\allowbreak\code{regularite}~: agrégats ($S_z$, somme des carrés des différences d'ordre~$z$~; $r$ et $S^r$), non des différences élément par élément, donc sous la règle relative~; écarts relatifs mesurés sous permutation des lignes de l'entrée de R15 jusqu'à $9{,}65 \cdot 10^{-13}$ (vingt-trois permutations, \emph{constat de mesure}), que $10^{-12}$ ne couvrirait que 1,04~fois~: la règle «~dix fois l'écart maximal~» donne $10^{-10}$ (ADR 0009, annotation du 26/11/2026, (d)~1, sur la remesure d'\code{actuary-}\allowbreak\code{approfondi}). Pour \code{homogeneite}~: annulation dans $U = O - A$, différence de deux grandeurs proches (écart relatif de $U$ de l'ordre de $\varepsilon A / |U|$), puis $T = U^{\top}V^{-}U$ par élimination sans soustraction de $V$ réduite (depuis l'issue~\#334, section~\ref{sec:homogeneite}~; jusque-là, résolution d'un système linéaire par \code{solve()}, LAPACK de référence de la plateforme), $z = U/\sqrt{v}$, $v$ formée par sommes hors diagonale, et \code{pchisq()} (décision du mainteneur du 08/11/2026, sur avis d'\code{actuary}~; ADR 0009, seconde annotation du 08/11/2026, (a))~; $\theta_{80}$, racine par \code{uniroot()} en $u = \log\theta$ de $\lambda_s = \lambda_{80}$, $\lambda_s$ étant la même quantité que cette statistique appliquée à $\delta_s(\theta)$, calculée sans soustraction depuis le 19/11/2026 (section~\ref{sec:homogeneite}), reste dans sa classe, avec deux termes d'erreur, tous deux relatifs sur $\theta_{80}$~: (1)~l'erreur de résolution, au plus $(4|\log\theta| + 1)\,\varepsilon$, $\varepsilon$ = \code{.Machine\$double.eps} étant la tolérance de \code{uniroot()} (critère d'arrêt de \code{zeroin}, demi-largeur de l'encadrement au plus $2\varepsilon|u| + \mathrm{tol}/2$, lu dans les sources de R~4.3.3, fichier \code{src/}\allowbreak\code{library/}\allowbreak\code{stats/}\allowbreak\code{src/}\allowbreak\code{zeroin.c}~; la borne suppose l'arrêt sur ce critère et non au nombre maximal d'itérations de \code{uniroot()}~; dans ce dernier cas, la branche est à l'état \code{precision\_}\allowbreak\code{insuffisante}, sans signal ni avertissement, issue~\#339), soit au plus $9{,}1 \cdot 10^{-13}$ sur tout le domaine de la recherche ($|u| \le 1024$)~; (2)~la transmission de l'erreur de $\lambda_s$~: une erreur relative $\varepsilon$ de $\lambda_s$ se transmet à $\theta_{80}$ en $\varepsilon\,|\theta - 1|\,\bigl(1 + \pi(\theta - 1)\bigr)/(2\theta)$ à deux segments en strate unique ($\pi$, part de l'exposition centrale du segment dans la strate~; $\varepsilon\,|\theta - 1|/2$ au premier ordre), la résolution amortissant l'erreur (facteur inférieur à~1 pour toute valeur de $\pi$ dans $[0~; 1]$) si et seulement si $\theta_{80} \in \left]1/3~; 3\right[$, le maximum en $\pi$ étant atteint en $\pi = 1$ sur la branche~$+$ ($(\theta - 1)/2$) et en $\pi = 0$ sur la branche~$-$ ($(1 - \theta)/(2\theta)$)~; hors de cette plage, le facteur croît comme $\pi\theta/2$ quand $\theta \to \infty$ et comme $(1 - \pi)/(2\theta)$ quand $\theta \to 0$~; le calcul sans soustraction réduit l'erreur de $\lambda_s$, non ce facteur~: écart relatif des huit $\theta_{80}$ de R11 et R12 à une référence calculée en précision étendue (80 chiffres), $1{,}0 \cdot 10^{-15}$ au plus avant la correction et $1{,}4 \cdot 10^{-16}$ au plus après (remesure d'\code{actuary} du 20/11/2026 sur les références régénérées, $\lambda_{80}$ prise à sa valeur en double précision~; script hors dépôt, rapporté)~; réexamen si un plan de référence donne $\theta_{80}$ hors de $\left]1/3~; 3\right[$, si la tolérance de \code{uniroot()}, la variable de résolution ou la postcondition (\code{TOLERANCE\_}\allowbreak\code{ECART\_}\allowbreak\code{MINIMAL}) change, ou si un plan de référence porte un segment à l'état \code{precision\_}\allowbreak\code{insuffisante} (avis d'\code{actuary} du 19/11/2026~; ADR 0009, annotation du 19/11/2026, seconde annotation du 19/11/2026, et troisième annotation du 19/11/2026, point~(f)). Pour les cinq clés reclassées de $10^{-12}$ par l'issue~\#509~: marges de 5,87 à~9,23 seulement à $10^{-12}$ sous vingt-trois permutations des lignes de l'entrée des sept plans du mode \code{497} (\emph{constat de mesure} hors plateforme de référence), d'où $10^{-10}$ par la règle des dix fois (paragraphe qui précède le tableau)~; pour \code{p\_exacte}, conditionnement en $\pi = E_g / E_{\text{strate}}$, la différence $O - A$ n'intervenant que dans la frontière, tenue à \code{TOLERANCE\_}\allowbreak\code{RESIDU\_NUL}~$\times A_1$ près, non dans la valeur, donc sans annulation (avis d'\code{actuary} du 08/11/2026~; réexamen~: ADR 0009, troisième annotation du 09/12/2026, (i))~; $10^{-10}$ et non \code{optimisation} pour les chemins de la validation, par décision du mainteneur (M856 pour \code{cellules/} \code{taux\_table} et \code{attendus}~; M857 et M858 pour \code{statistiques/valeur}~; ADR 0009, troisième annotation du 09/12/2026, (b) et~(c)). Pour les six clés des attendus de l'effet de structure et les deux espérances de vie après la marge~: classe fixée par la règle des dix fois sur les constats de mesure du mode \code{b59} (paragraphe qui précède le tableau~; ADR 0009, annotation du 13/12/2026, (d) et~(e)), sommes en double de grandeurs calculées sur des $q$ eux-mêmes en classe \code{optimisation}, marge insuffisante à $10^{-12}$ \\
 \code{optimi}\allowbreak\code{sation} ($10^{-3}$) & \code{lissage/resultat/table\_lissee/}~: \code{qx}, \code{borne\_inf\_credibilite}, \code{borne\_sup\_credibilite}, \code{levier}~; \code{lissage/resultat/segments/}~: \code{parametre\_lissage}, \code{ddl\_effectifs}, \code{regularite}, \code{laml}, \code{deviance\_penalisee}, \code{residu\_conservation\_0}, \code{residu\_conservation\_1} (ces deux résidus~: classe de complétude, leurs éléments étant jugés par la règle absolue, classe \code{abs\_1e-10})~; \code{table/}~: \code{valeurs/qx} (classe la plus large des producteurs, par décision~: M652, R5), \code{valeurs/intensite} (jamais plus stricte que \code{qx}), \code{zone\_fermee/l\_fin\_sur\_l\_raccordement}~; \code{fermeture/resultat/}~: \code{segments/} \code{c\_estime}, \code{r2\_centre}, \code{q\_raccordement}, \code{q\_avant\_raccordement}, \code{discontinuite}, \code{ages\_fermes/qx}, \code{remplacement/} \code{qx\_construite}, \code{qx\_fermee}, \code{rapport}, \code{observations\_ages/} \code{attendus}, \code{rapport\_oa}, \code{observations\_groupes/} \code{attendus}, \code{rapport\_oa}, \code{borne\_inf}, \code{borne\_sup} (grandeurs calculées sur la table construite, lissée sous R18~; issue~\#430)~; Kannisto~K2 (issue~\#431, R19~; \code{c\_estime}, ci-dessus, porte aussi K2 et~K1)~: \code{table/intensite\_analytique/valeur} (jamais plus stricte que \code{ln\_b\_estime} et \code{c\_estime}), \code{fermeture/resultat/segments/} \code{ln\_b\_estime}, \code{erreur\_type\_ln\_b}, \code{erreur\_type\_c}, \code{covariance\_ln\_b\_c}, les quatre bornes des intervalles normaux des paramètres, \code{deviance}, \code{survie\_loi\_fin\_sur\_raccordement}, \code{fermeture/resultat/ajustement\_ages/} \code{force\_cellule} et ses deux bornes, \code{attendus}, \code{residu\_pearson}, \code{residu\_deviance} (grandeurs issues du Newton-Raphson de~K2)~; sensibilité (issue~\#432, R18 et R19)~: \code{fermeture/resultat/sensibilite\_variantes/} \code{c\_estime}, \code{ln\_b\_estime}, \code{l\_fin\_sur\_l\_raccordement}, \code{majorant\_reste\_relatif}, \code{fermeture/resultat/sensibilite/} \code{valeur}, \code{part\_zone\_fermee}, \code{valeur\_table\_finale}, \code{ecart\_relatif} et \code{ecart} (ce dernier~: classe de complétude, ses éléments étant jugés par la règle absolue, classe \code{abs\_1e-12}) (grandeurs calculées sur la table lissée et sur la fermeture ajustée)~; procédure de type Coale-Kisker (issue~\#433, R20)~: \code{fermeture/resultat/segments/} \code{force\_ancrage}, \code{force\_debut\_fenetre\_pente}, \code{force\_fin\_fenetre\_pente}, \code{pente\_pivot} et \code{courbure}, \code{fermeture/resultat/sensibilite\_variantes/} \code{pente\_pivot} et \code{courbure} (forces lues sur la table lissée et grandeurs qui en dérivent~; classe relative fragile pour \code{courbure} près de~0, cas quasi gompertzien, réserve de la spécification)~; table unique (issue~\#450, R21)~: \code{table\_unique/resultat/valeurs\_combinees/} \code{qx}, \code{qx\_sans\_arrondi}, \code{lx}, \code{lx\_avant\_arrondi} et \code{part\_hommes}, \code{table\_unique/resultat/tables\_par\_sexe/qx} (fonctions des $q$ de la table lissée et fermée~; les recopies de $q$ prennent la classe de leur source), \code{table\_unique/}\allowbreak\code{resultat/}\allowbreak\code{effet\_structure\_valeur\_ages/}\allowbreak\code{part\_hommes\_implicite} ($\pi_x$, fonction des mêmes $q$~; issue~\#485, R26)~; marge (issue~\#530, R25 à R27)~: \code{marge/resultat/valeurs\_marge/} \code{qx\_avant} (recopie de la table avant marge) et \code{qx\_apres}, \code{marge/resultat/tables/} \code{survie\_zone\_avant}, \code{survie\_zone\_apres}, \code{survie\_porte\_a\_un\_avant} et \code{survie\_porte\_a\_un\_apres} (produits de $1 - q$ sur la zone fermée ou jusqu'au premier âge porté à~1, qui gardent la classe de leur source)~; comparaison (issue~\#524, R23 et R24)~: \code{comparaison/resultat/qx/} \code{qx\_experience} (recopie de \code{table/valeurs/qx}) et \code{ecart} (jugé par la règle absolue, tableau~\ref{tab:echelles-absolues}) & grandeurs issues d'un calcul itératif arrêté sur un critère ou d'une optimisation (Whittaker-Henderson~(b), $\hat\lambda$ argmax d'une LAML plate)~: une perturbation de l'ordre de l'arrondi déplace le point d'arrêt~; valeur fixée par mesure (ci-dessous~; ADR 0017, point~8~; ADR 0009, annotation du 12/11/2026) \\
 \end{longtable}
@@ -5158,6 +5213,18 @@ sur les fichiers d'avant et d'après~; ADR 0009, annotation du 24/12/2026).
 Aucune transition n'a été déclarée pour ces plans non plus. Aucune
 table finale, aucun verdict, aucune valeur de table homologuée embarquée ne
 change, et aucun visa du mainteneur n'était requis.
+Dans la même étape, R32 (issue~\#627~; «~Plan R32~», ci-dessus), qui figurait dans
+\code{SANS\_REFERENCE}, a ensuite été \textbf{créée} le 24/12/2026 (exécution
+51571668481 du workflow, mode \code{creation}, plan R32, calcul sur
+\code{8acd0be}, commit \code{f3a2a5c}), sur la même plateforme de référence
+(\code{rocker/r-ver} 4.3.3, BLAS et LAPACK de référence~3.10.0, un thread,
+Ubuntu~22.04.5), fichier repris sans modification de l'artefact (\code{MD5SUMS}
+vérifié, \emph{rapporté} par le commit), avec le visa
+d'\code{actuary-approfondi} sur ce fichier. Il compte 279~grandeurs (décompte
+remesuré)~; R1 à R31 y sont identiques aux fichiers versés (\emph{rapporté} par le
+commit) et ne sont pas recopiées~; \code{SANS\_REFERENCE} redevient vide. Aucune
+table finale, aucun verdict, aucune valeur de table homologuée embarquée ne change,
+et aucun visa du mainteneur n'était requis.
 
 \begin{encadre}
 \small
@@ -5330,6 +5397,15 @@ change, et aucun visa du mainteneur n'était requis.
     tête et les exclusions correspondantes ne sont couverts, au plus, que par
     les tests unitaires (section~\ref{sec:verifications-donnees}, et, sur des
     jeux à têtes multi-contrats, section~\ref{sec:constats-simulation}).
+  \item La pondération par les montants n'est figée que par R32~: montants entiers,
+    un contrat par tête, avec \code{id\_tete}, segmentation \code{sexe}, convention
+    la plus fine, sans \code{par\_annee}. La somme des montants d'une tête à
+    plusieurs contrats, les paliers successifs, la forme sans \code{id\_tete}, les
+    états \code{exposition\_nulle} et \code{evenement\_sans\_exposition}, les
+    refus et les exclusions du montant ne sont couverts que par les tests unitaires
+    (\code{tests/unitaires/test\_ponderation\_montants.R}~;
+    sections~\ref{sec:verifications-donnees}, \ref{sec:verifications-exposition}
+    et~\ref{sec:verifications-brut}).
   \item R6 comprend une cellule définie à $\hat q_x = 1$ avec un seul exposé
     à risque~: la référence fige ce cas d'instabilité de l'estimateur
     produit-limite sous troncature (section~\ref{sec:brut-kaplan-meier}),
@@ -5583,7 +5659,7 @@ Windows. La batterie unitaire garde en outre un échantillon de l'écriture
 recoupée par \code{ecriture\_doubles.R} et les témoins T1 à T3 de
 \code{ecriture\_doubles\_texte.R}, que la CI exécute en entier
 (section~\ref{sec:verifications-rapport}). Pour
-\code{locale\_c.R}, dont l'exécution complète (deux installations, trente et un plans et trois constructions synthétiques)
+\code{locale\_c.R}, dont l'exécution complète (deux installations, trente-deux plans et trois constructions synthétiques)
 est une étape de la CI, la batterie ne rejoue que le chemin d'échec bon
 marché~: une racine sans package sort en échec et nomme l'installation
 sous \code{LC\_ALL=C}. Elle charge en outre le script sans le lancer
@@ -6168,7 +6244,7 @@ ADR 0008, points 3 à 5 \\
 \code{locale\_c.R} & \code{tablexp} installé dans deux bibliothèques
 temporaires, l'une sous \code{LC\_ALL=C}, l'autre sous la première locale
 UTF-8 disponible, et exécuté dans un sous-processus sous la locale de son
-installation, qui vérifie d'abord la locale effective~; pour R1 à R31,
+installation, qui vérifie d'abord la locale effective~; pour R1 à R32,
 fiche et plan écrits, relus \code{identical()} et réécrits à l'identique,
 rapport figé écrit, et, pour R1, bilan du rejeu outillé (chaînes non ASCII
 marquées UTF-8), complété des bilans à nom, classe des données ou fichier
@@ -6563,7 +6639,7 @@ l'issue~\#290~; M859 \\
 temporaires, l'une sous \code{fr\_FR.ISO-8859-1}, générée par
 \code{localedef} (échec, jamais de saut, si elle ne peut pas l'être), l'autre
 sous la première locale UTF-8 disponible, et exécuté sous la locale de son
-installation, vérifiée d'abord~; pour R1 à R31 et quatre jeux de segments non
+installation, vérifiée d'abord~; pour R1 à R32 et quatre jeux de segments non
 ASCII (natifs, latin-1, UTF-8, mêlés), fiche, plan et rapport figé écrits,
 ordre des segments écrit et comparé à un ordre par octets UTF-8~; noms
 de \code{decalages\_embarques()} vérifiés marqués UTF-8 aux octets
@@ -6662,13 +6738,17 @@ trois ensembles de packages~:
     \code{openxlsx} à titre facultatif~;
   \item la \emph{contre-vérification}~: les packages \code{survival},
     \code{mgcv}, \code{WH}, \code{StMoMo}, \code{demography}, \code{MortalityLaws},
-    \code{lifecontingencies}, \code{survPen}, \code{MortCast}, \code{locfit}, et
-    \code{flexsurv} à titre facultatif~; trois ont, à cette date, produit
+    \code{lifecontingencies}, \code{survPen}, \code{MortCast}, \code{locfit}, \code{asht}
+    (pour le seul intervalle de Fay-Feuer d'un taux pondéré~; ADR 0002, A20,
+    décision M1194), et
+    \code{flexsurv} à titre facultatif~; quatre ont, à cette date, produit
     des valeurs versionnées~: \code{survival} (version 3.5.8, sous R~4.3.3,
     section~\ref{sec:verifications-brut}), \code{WH} (version 2.0.0, sous
-    R~4.3.3, section~\ref{sec:lissage-verifications}) et
+    R~4.3.3, section~\ref{sec:lissage-verifications}),
     \code{lifecontingencies} (version 1.6.0, sous R~4.3.3,
-    sections~\ref{sec:fermeture-sensibilite} et~\ref{sec:comparaison})~; s'y ajoute un relevé tiré
+    sections~\ref{sec:fermeture-sensibilite} et~\ref{sec:comparaison}) et
+    \code{asht} (version 1.0.3, sous R~4.3.3,
+    section~\ref{sec:verifications-brut})~; s'y ajoute un relevé tiré
     de la source d'\code{ELT}~1.7, exécutée hors du dépôt, sans Java et
     sans que le package soit installé
     (section~\ref{sec:fermeture-denuit-goderniaux})~; pour
@@ -7442,7 +7522,8 @@ sur une extraction de lignes fausse de son contrefactuel (issue~\#320),
 ceux de l'étape \code{exposition}
 sur la table qu'elle forme (\code{trop\_de\_cellules},
 \code{evenements\_hors\_plage}, \code{denombrement\_hors\_plage},
-\code{exposition\_hors\_plage} (issue~\#353) et
+\code{exposition\_hors\_plage} (issue~\#353), \code{ponderation\_hors\_plage}
+sous le rôle \code{montant} (section~\ref{sec:exposition-ponderee}) et
 \code{periode\_sans\_exposition},
 section~\ref{sec:troncature-censure}), et ceux de l'étape \code{donnees}
 sur ses lignes (\code{base\_vide}, refus par défaut
@@ -9698,7 +9779,8 @@ une clé intacte sur un catalogue injecté, les valeurs brutes rendues par
 \code{ecarts\_catalogue()}, \code{MENTIONS\_RAPPORT} au MD5 épinglé dans
 le test (valeur reportée à chaque révision d'un texte fixe, notamment par
 les issues~\#450, \#491 et~\#484, mentions de la table unique, puis par
-l'issue~\#523, mention \code{validite\_usage\_l111\_7}~; historique
+l'issue~\#523, mention \code{validite\_usage\_l111\_7}, et par les issues~\#626
+et~\#627, mentions de la pondération par les montants~; historique
 des valeurs en commentaire du test) et
 \code{TEXTE\_REJEU\_FICHE} au MD5 inchangé, et un balayage de 23~formes
 altérées de \code{source}, \code{forme\_origine} et \code{parametres}
@@ -12709,7 +12791,8 @@ portant alors l'étape \code{table\_unique}).\par}
 \subsection{Pondération par les montants}
 \label{sec:ponderation-montants}
 
-Une \textbf{table pondérée par les montants} (E2.8~; ADR 0027~; issue~\#626)
+Une \textbf{table pondérée par les montants} (E2.8~; ADR 0027~; issues~\#626
+et~\#627)
 est construite avec le rôle \code{montant} déclaré~: chaque contrat compte
 pour son montant assuré, et non pour un. Elle vise la moyenne des intensités
 \emph{pondérée par les montants exposés}, non l'intensité d'une tête~: elle
@@ -12717,8 +12800,9 @@ dépend de la répartition des montants du portefeuille et ne se transpose pas �
 un portefeuille de répartition différente. Le module \code{donnees} porte la
 déclaration, l'admission et les paliers de montant (la présente section)~; le module
 \code{exposition}, les sommes par cellule
-(section~\ref{sec:exposition-ponderee}). Les décomptes non pondérés restent
-restitués à côté, inchangés.
+(section~\ref{sec:exposition-ponderee})~; le module \code{brut}, le taux pondéré
+et ses intervalles (section~\ref{sec:brut-pondere}). Les décomptes et les taux
+non pondérés restent restitués à côté, inchangés.
 
 \begin{encadre}
 \small
@@ -12730,7 +12814,10 @@ la personne. \textbf{Toutes les autres étapes sont refusées}
 (tableau~\ref{tab:admission-ponderation}). En particulier, la forme pondérée
 du positionnement, de la fermeture et de la validation n'est pas mise en
 œuvre~: cette version ne produit donc aucune table finale pondérée
-(\code{x\$table} vaut \code{NULL}).
+(\code{x\$table} vaut \code{NULL}). Le dernier résultat pondéré est le
+\textbf{taux brut} par cellule. Ses deux intervalles sont asymptotiques~: leur
+couverture peut s'écarter du niveau, même sur une grande base, quand quelques
+montants dominent (section~\ref{sec:brut-pondere}).
 \end{encadre}
 
 \subsubsection*{Rôle, recettes admises et mise en garde sur les agrégats}
@@ -12971,7 +13058,9 @@ pas sommés, et les carrés le sont contrat par contrat. Or, pour des montants
 positifs, $(\sum_k w_k)^2 \ge \sum_k w_k^2$~: si une tête a plusieurs contrats,
 la variance des événements pondérés est sous-estimée, les intervalles sont trop
 étroits, et le plus grand montant d'une cellule est celui d'un contrat, non
-d'une tête. L'avertissement \code{ponderation\_unite\_contrat} le dit, à la suite de
+d'une tête. Cet effet ne disparaît pas quand la base grandit
+(section~\ref{sec:brut-pondere}, «~Unités d'observation indépendantes~»).
+L'avertissement \code{ponderation\_unite\_contrat} le dit, à la suite de
 \code{unite\_contrat}.\par}
 
 \subsection{Table de référence}
@@ -17115,9 +17204,25 @@ plus \code{LIMITE\_SOMMES\_DOUBLE} (même borne et même raison qu'à la
 section~\ref{sec:exposition-cellules})~; si, dans une cellule qui compte un
 événement, $\hat V$ est inférieure au plus petit \code{double} normalisé
 (\code{.Machine\$double.xmin})~; ou si le carré de $D^{w} + w_M$ n'est pas
-fini. S'y ajoutent trois cas de cellule liés au taux pondéré (issue~\#627). Le
-message nomme la colonne et renvoie à l'unité du montant~: seul un montant
-d'ordre de grandeur aberrant y conduit.\par}
+fini. S'y ajoutent trois cas de cellule liés au taux pondéré
+(issue~\#627)~:\par}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item cellule exposée (\code{exposition\_jours} strictement positif) dont
+    $E^{w}$ est nulle ou inférieure à ce même plus petit \code{double} normalisé
+    (colonne citée~: \code{exposition\_centrale\_ponderee})~;
+  \item cellule exposée dont le carré de $(D^{w} + w_M)/E^{w}$ n'est pas fini
+    (même colonne)~;
+  \item cellule qui compte un événement et dont le rapport $w_M^2/\hat V$ n'est
+    pas fini (colonne citée~: \code{somme\_carres\_montants}).
+\end{itemize}
+Ces cas écartés, $E^{w} = 0$ équivaut à une cellule sans exposition, et
+\code{concentration\_montant} est finie dans toute cellule à événement
+(section~\ref{sec:brut-pondere}). \code{valeur} est la plus petite valeur de la
+colonne parmi les cellules en cause. Le message nomme la colonne et renvoie à
+l'unité du montant~: seul un montant d'ordre de grandeur aberrant y conduit.
+Le troisième cas demande un rapport de plus de $10^{154}$ entre deux montants
+d'une même cellule, puisque $\hat V$ est au moins le carré du montant de chaque
+événement.
 
 \subsubsection*{Hypothèses déclarées}
 
@@ -17366,9 +17471,10 @@ tableau~\ref{tab:exemple-montants}, avec et sans \code{id\_tete}, à montants 1,
 avec un contrat souscrit le jour du décès, sans effet~; montant au décès d'un
 contrat remplacé le jour du décès, d'un contrat clos ce jour ou la veille, d'une
 tête entrée le jour de sa mort, d'un décès le jour d'un anniversaire et d'un
-décès le premier jour de la période~; refus de plage, par construction et par
+décès le premier jour de la période~; refus de plage, ceux du taux pondéré
+compris (issue~\#627), par construction et par
 rejeu, ou en appel direct quand une construction ne peut pas atteindre le cas
-seul~; hypothèses déclarées et diagnostics. \emph{Identités exactes}~: colonnes
+seul, avec les valeurs admises juste en deçà~; hypothèses déclarées et diagnostics. \emph{Identités exactes}~: colonnes
 existantes égales à celles de la construction sans le rôle~; montants multipliés
 par $2^{10}$, qui multiplient par $2^{10}$ l'exposition, les événements pondérés
 et le plus grand montant, et par $2^{20}$ la somme des carrés~; montants 1 et un
@@ -17454,7 +17560,9 @@ contrat par tête à la fois, où les grandeurs pondérées sont les décomptes
 Le module \code{brut} estime, par cellule de la table d'exposition (segment,
 âge et, sur demande, année civile), le taux de la transition étudiée et ses
 intervalles de confiance exacts et asymptotiques, chacun restitué avec son
-statut (E2.12, E2.14, E2.20). Sa fonction d'étape est
+statut (E2.12, E2.14, E2.20). Sous le rôle \code{montant}, il rend en outre
+le taux de Poisson pondéré par les montants, avec deux intervalles tous deux
+asymptotiques (E2.8~; section~\ref{sec:brut-pondere}). Sa fonction d'étape est
 \code{calculer\_taux\_bruts()}~; elle reçoit la table d'exposition et les
 paramètres effectifs de l'étape \code{exposition}, jamais le plan. Le module
 n'appelle que des modules situés avant lui (\code{donnees}, \code{exposition},
@@ -17463,7 +17571,9 @@ fond vient de la spécification d'\code{actuary} du 17/10/2026 (issue~\#14,
 parties A.1 à A.7) et des décisions du mainteneur sur ses questions A.8
 (décision M51)~; pour l'estimateur \code{kaplan\_meier}, de la spécification
 d'\code{actuary} du 17/10/2026 (issue~\#15, parties A.1 à A.12) et des
-décisions M52~(b) et M53.
+décisions M52~(b) et M53~; pour le taux pondéré, des avis
+d'\code{actuary-approfondi} des 23 et 24/12/2026 (issue~\#627), de la décision
+M1183 (deux intervalles côte à côte) et de l'ADR 0027, point~8.
 
 \begin{encadre}
 \small
@@ -17486,6 +17596,10 @@ l'estimateur produit-limite porte dans le plan le nom \code{kaplan\_meier},
 celui que lui donne le cahier des charges (E2.12)~; la source de cette
 appellation, celle de sa formule de variance et celle de ses propriétés
 asymptotiques sous troncature à gauche sont à établir (issue~\#6).
+\textbf{Le taux pondéré fait exception}~: l'un de ses intervalles porte dans le
+moteur le nom «~gamma de Fay-Feuer~», parce que sa formule a été lue dans deux
+sources, qui l'attribuent à Fay et Feuer (1997)~; l'article lui-même n'a pas été
+lu (section~\ref{sec:brut-pondere}, «~Références~»).
 \end{encadre}
 
 \subsection{Étape \code{brut} du plan}
@@ -17602,6 +17716,16 @@ table sans être un rôle de segmentation (\code{"age"}), comme une clé en
 double, est employée sans refus et duplique une colonne de la table
 résultat~; c'est la protection qu'apportait le contrôle retiré à l'appel
 direct, et que \code{valider\_plan()} garde dans toute construction.
+
+\medskip
+\textbf{Sous le rôle \code{montant}}, seul \code{poisson} est admis.
+\code{binomial} et \code{kaplan\_meier} sont refusés avant toute étape
+(\code{binomial\_pondere}, \code{kaplan\_meier\_pondere}, module
+\code{donnees}~; tableau~\ref{tab:admission-ponderation})~: l'intervalle du
+premier n'est pas spécifié pour des montants, et la variance du second est
+établie sur des décomptes. Le plan ne déclare pas d'estimateur pondéré~: il
+déclare \code{poisson}, et l'étape rend deux tables, le taux non pondéré,
+inchangé, et le taux pondéré (section~\ref{sec:brut-pondere}).
 
 \medskip
 \textbf{Quantiles supérieurs.} Ils sont calculés par la queue supérieure
@@ -18046,6 +18170,278 @@ $\Sigma_{70} = 3/10$~; la convention prévisible et le binomial donnent
 d'autres valeurs de $\hat q_{70}$, si bien qu'une erreur de convention ne
 passerait pas inaperçue.
 
+\subsection{Taux de Poisson pondéré par les montants}
+\label{sec:brut-pondere}
+
+\textbf{Notations}, par cellule de la table d'exposition, sous le rôle
+\code{montant} (section~\ref{sec:exposition-ponderee},
+tableau~\ref{tab:colonnes-ponderees})~: $D^{w}$ la somme des montants au décès
+(\code{evenements\_ponderes}), $E^{w}$ l'exposition centrale pondérée,
+$\hat V$ la somme des carrés des montants au décès
+(\code{somme\_carres\_montants}), $w_M$ le plus grand montant exposé ou d'un
+événement (\code{montant\_maximal}). $D$, $\alpha$ et $z$ gardent le sens de la
+section~\ref{sec:brut-etape}. $G^{-1}(p\,;\ a, b)$ est le quantile d'ordre $p$ de
+la loi gamma de forme $a$ et d'échelle $b$, de moyenne $ab$ et de variance $ab^2$.
+
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Objet}~: la moyenne des intensités de la transition
+    \emph{pondérée par les montants exposés}. Pour des paliers $p$ de montant
+    $w_p$, d'exposition $E_p$ et d'intensité $\mu_p$~:
+    \[
+      \mu^{w} = \frac{\sum_p w_p E_p\, \mu_p}{\sum_p w_p E_p} .
+    \]
+    Elle diffère de l'intensité que vise le taux non pondéré dès que l'intensité
+    dépend du montant, et varie avec la répartition des montants. Table
+    \code{poisson\_pondere}, rendue par l'estimateur \code{poisson} sous le rôle.
+  \item \textbf{Hypothèses}~: montant connu au plus tard au début de l'exposition
+    qu'il pondère (date de mesure déclarée,
+    section~\ref{sec:ponderation-montants})~; troncature à gauche et censure non
+    informatives~; intensités pouvant différer d'une tête à l'autre. Aucune loi
+    n'est nécessaire à l'estimation ponctuelle.
+  \item \textbf{Estimateur}~:
+    \[
+      \hat\mu^{w} = D^{w} / E^{w} .
+    \]
+    C'est un estimateur des moments (équation d'estimation $D^{w} - \mu E^{w} =
+    0$), non un maximum de vraisemblance. Il est convergent pour $\mu^{w}$
+    (\emph{résultat asymptotique}). À montants tous égaux, il est égal à
+    $D/E^c$ de la section~\ref{sec:brut-poisson} (chaque unité d'observation
+    n'ayant qu'un montant à la fois).
+  \item \textbf{Probabilité associée}~: $1 - e^{-\hat\mu^{w}}$, sous une force
+    constante sur la cellule entière. C'est la probabilité associée à la moyenne
+    des intensités. Elle est supérieure ou égale à la moyenne, de mêmes poids,
+    des probabilités individuelles $1 - e^{-\mu_p}$, la fonction étant concave~;
+    il y a égalité si les intensités sont égales. Les bornes sont transformées
+    par la même fonction croissante~: même couverture que celles du taux.
+  \item \textbf{Biais à effectif fini.} Le taux pondéré est convergent, mais il
+    n'est pas sans biais à effectif fini~: le biais est positif au premier ordre
+    et dépend de la concentration des montants exposés. Quand une tête à gros
+    montant décède tôt, $D^{w}$ monte et $E^{w}$ baisse ensemble. Pour des têtes
+    $i$ indépendantes, de montant $w_i$, d'intensité constante $\mu_i$, observées
+    au plus pendant $c_i$, avec $E_i$ la durée observée et $D_i$ l'indicateur du
+    décès, au premier ordre~:
+    \[
+      \text{biais relatif} \approx
+      \frac{\sum_i w_i^2 A_i}
+           {\bigl(\sum_i w_i\, \mathrm{E}[E_i]\bigr)
+            \bigl(\sum_i w_i\, \mathrm{E}[D_i]\bigr)}, \qquad
+      A_i = \frac{1 - e^{-\mu_i c_i}(1 + \mu_i c_i)}{\mu_i} .
+    \]
+    En effet, $M = \sum_i w_i (D_i - \mu_i E_i)$ est d'espérance nulle, le biais
+    est l'espérance de $M / E^{w}$, soit au premier ordre
+    $-\operatorname{Cov}(M, E^{w}) / \mathrm{E}[E^{w}]^2$, et
+    $\operatorname{Cov}(D_i - \mu_i E_i, E_i) = \mathrm{E}[D_i E_i] - \mu_i
+    \mathrm{E}[E_i^2] = A_i - 2 A_i$. À intensités égales et modérées, le biais
+    relatif vaut environ la moitié de
+    $\sum_i (w_i c_i)^2 / (\sum_i w_i c_i)^2$. Il est négligeable quand aucune tête ne
+    domine ($+0{,}12$~\%, erreur Monte-Carlo $0{,}10$~point, pour 500~têtes de
+    même montant) et atteint $+5{,}0$~\% (erreur Monte-Carlo $0{,}48$~point~;
+    $+4{,}75$~\% par le calcul au premier ordre) pour 500~têtes dont cinq portent
+    un montant cent fois plus élevé et une intensité plus forte (\emph{constats de
+    simulation}, tableau~\ref{tab:couverture-ponderee}, partie~B~;
+    \emph{approximation} du premier ordre pour le calcul). Il reste faible devant
+    la largeur des intervalles, qui est alors d'environ deux fois le taux.
+  \item \textbf{Intervalle gamma de Fay-Feuer}, \emph{asymptotique}~:
+    \[
+      \frac{1}{E^{w}}
+      \left[\, G^{-1}\!\left(\frac{\alpha}{2}\,;\ \frac{(D^{w})^2}{\hat V},\
+        \frac{\hat V}{D^{w}}\right),\
+        G^{-1}\!\left(1 - \frac{\alpha}{2}\,;\
+        \frac{(D^{w} + w_M)^2}{\hat V + w_M^2},\
+        \frac{\hat V + w_M^2}{D^{w} + w_M}\right) \right] .
+    \]
+    La borne inférieure est un quantile de la loi gamma de moyenne $D^{w}$ et de
+    variance $\hat V$~; la borne supérieure, de moyenne $D^{w} + w_M$ et de
+    variance $\hat V + w_M^2$, comme si un événement de plus survenait, au plus
+    grand montant. Ce plus grand montant est pris sur toutes les unités
+    exposées, que leurs porteurs décèdent ou non. À montants par unité
+    d'observation tous égaux, $D^{w} = wD$ et $\hat V = w^2 D$~: les deux bornes
+    sont celles par quantiles gamma de l'estimateur \code{poisson}
+    (section~\ref{sec:brut-poisson}).
+  \item \textbf{Intervalle log-normal}, \emph{asymptotique}~: normal sur
+    l'échelle de $\log\mu$, avec $\operatorname{Var}(\log\hat\mu^{w}) \approx
+    \hat V / (D^{w})^2$, soit
+    \[
+      \hat\mu^{w}\, \exp\bigl(\mp z \sqrt{\hat V} / D^{w}\bigr) ,
+    \]
+    non défini à $D = 0$. À montants tous égaux, c'est l'intervalle asymptotique
+    de la section~\ref{sec:brut-poisson}.
+  \item \textbf{Régime asymptotique et sa justification.} Le régime commun aux
+    deux intervalles est $w_M^2 / V \to 0$, où $V = \sum_p w_p^2 \mu_p E_p$ est la
+    variance de $D^{w}$. Pour des événements de Poisson indépendants, à exposition
+    fixe~: (i)~le rapport de Lyapounov de $D^{w}$ est au plus $w_M / \sqrt{V}$,
+    et le théorème central limite s'applique~; (ii)~$\operatorname{Var}(\hat V)
+    \le w_M^2 V$, donc $\hat V / V \to 1$ en probabilité~; (iii)~$V \le w_M\,
+    \mathrm{E}[D^{w}]$, donc $V / \mathrm{E}[D^{w}]^2 \le w_M^2 / V \to 0$, et les lois gamma
+    et log-normale rejoignent la loi normale~; (iv)~le terme ajouté à la borne
+    supérieure, $w_M / \sqrt{V}$ en unités d'écart-type, disparaît. \textbf{Si les
+    unités d'observation sont indépendantes}, la couverture des deux intervalles
+    tend donc vers le niveau. L'extension au modèle de survie, où $E^{w}$ est
+    aléatoire, n'est pas démontrée ici (\emph{hypothèse})~; la partie~B du
+    constat ci-dessous l'examine par simulation.
+  \item \textbf{Unités d'observation indépendantes.} Sans cette condition, la
+    couverture ne tend pas vers le niveau, même sous le régime ci-dessus. Le cas
+    type est une construction sans \code{id\_tete} où des têtes ont plusieurs
+    contrats, clos par le même décès. Si chaque tête a deux contrats de même
+    montant, les carrés sommés par contrat estiment la moitié de la variance, et
+    la couverture des deux intervalles tend vers $2\,\Phi(z/\sqrt 2) - 1$, soit
+    $83{,}4$~\% pour un niveau de 95~\% (\emph{résultat asymptotique})~: agrandir
+    la base ne corrige rien. Déclarer \code{id\_tete} somme les montants, donc les
+    carrés, par tête.
+  \item \textbf{Cellules sans événement ou sans exposition.} À $D = 0$ et $E^{w} >
+    0$, état \code{defini}~: taux 0, borne inférieure de Fay-Feuer 0, borne
+    supérieure $-\ln(\alpha/2)\, w_M / E^{w}$ ($3{,}689\, w_M / E^{w}$ à 95~\%),
+    intervalle log-normal \code{NA}. La borne supérieure est écrite sous cette
+    forme close, à laquelle la formule générale se réduit (forme~1,
+    échelle~$w_M$)~: la formule générale passe par $w_M^2$, qui devient nul en
+    double pour un montant infime. À $E^{w} = 0$, le taux, la probabilité et
+    toutes les bornes sont \code{NA}, sous l'état \code{exposition\_nulle} si $D =
+    0$, \code{evenement\_sans\_exposition} si $D > 0$. Ce second état émet
+    l'avertissement \code{poisson\_pondere\_evenement\_sans\_exposition}, de nombre
+    le nombre de ces cellules, le message donnant aussi le nombre d'événements.
+  \item \textbf{Concentration et nombre effectif}, grandeurs descriptives, sans
+    inférence~: \code{concentration\_montant} $= w_M^2 / \hat V$ et
+    \code{deces\_effectifs} $= (D^{w})^2 / \hat V$, toutes deux \code{NA} à $D =
+    0$, et définies même à $E^{w} = 0$. La première estime l'éloignement du
+    régime asymptotique~: plus elle est petite, plus il est proche. Elle dépasse 1
+    quand un gros montant exposé n'est pas celui d'un événement. \textbf{Aucun
+    seuil n'est proposé}~: dans deux scénarios du constat ci-dessous
+    (partie~A$'$), l'intervalle log-normal couvre 90,5~\% à $w_M^2/V = 0{,}38$ et
+    94,9~\% à $w_M^2/V = 0{,}82$. La seconde est le nombre d'événements de même
+    montant qui donnerait à $D^{w}$ le même coefficient de variation estimé. Elle
+    est trompeuse tant qu'aucun des plus grands montants exposés n'est celui d'un
+    événement~: lire la première d'abord. Dans une cellule à événement, à
+    l'arrondi près, $1 \le (D^{w})^2/\hat V \le D$, $w_M^2/\hat V \ge 1/D$, et le
+    produit des deux est au moins~1. En effet, $\sum W_i^2 \le (\sum W_i)^2 \le D
+    \sum W_i^2$, $\hat V \le D\,w_M^2$ et $\hat V \le w_M D^{w}$.
+  \item \textbf{Calcul}~: \code{taux\_poisson\_pondere()}~; quantiles par
+    \code{qgamma()}, la borne supérieure par la queue supérieure
+    (section~\ref{sec:brut-etape}, «~Quantiles supérieurs~»)~; probabilités par
+    \code{expm1()}. Une cellule où une de ces grandeurs ne serait pas finie sous
+    l'état \code{defini} est refusée par l'étape \code{exposition}
+    (\code{ponderation\_hors\_plage}, section~\ref{sec:exposition-ponderee}).
+    Multiplier tous les montants par une même constante ne change ni le taux, ni
+    les bornes, ni les deux grandeurs descriptives, à l'arrondi près.
+  \item \textbf{Statut}~: taux et probabilité, estimateurs des moments,
+    convergents~; les deux intervalles, \emph{asymptotiques} sous le régime
+    $w_M^2/V \to 0$ et pour des unités d'observation indépendantes~; valeurs des
+    bornes, \emph{approximation numérique}. À montants inégaux, aucun n'a de
+    couverture démontrée à effectif fini. Textes restitués~: tableau~\ref{tab:statuts-brut}.
+  \item \textbf{Références}~: pour l'intervalle de Fay-Feuer, Y.~Nonomiya (2026,
+    prépublication arXiv:2612.07978v2, p.~1 et~2, équations~(1) et~(2)~; plus
+    grand poids pris sur toutes les cellules, y compris celles de décompte nul)
+    et l'aide et le code de la fonction \code{wspoissonTest} du package
+    \code{asht} 1.0.3 (\code{wmtype = "max"}). Tous deux l'attribuent à M.\,P.~Fay
+    et E.\,J.~Feuer (1997), article que le projet n'a \textbf{pas lu} et qui n'est
+    cité que d'après eux (section~\ref{sec:references}). L'intervalle log-normal
+    est décrit par sa formule et sa dérivation~: référence à établir
+    (issue~\#6).
+\end{itemize}
+
+\subsubsection*{Pourquoi deux intervalles}
+
+Hors du régime asymptotique, leurs défauts sont opposés (\emph{constats de
+simulation}, tableau~\ref{tab:couverture-ponderee}). L'intervalle de Fay-Feuer est
+le plus souvent trop large, parfois au point de ne plus rien dire~; le log-normal
+peut être beaucoup trop étroit, et tomber à quelques points de couverture quand le
+montant dominant n'a pas encore d'événement. Près du régime, le log-normal est au
+contraire le plus étroit des deux, à une couverture proche du niveau. Le moteur
+rend donc les deux, sans en désigner un (décision M1183), avec
+\code{concentration\_montant} pour les lire.
+
+\medskip
+\textbf{La couverture de Fay-Feuer peut être inférieure au niveau.} L'aide de
+\code{asht} dit qu'elle paraît tenir le niveau dans toutes les simulations, quels
+que soient les poids. Y.~Nonomiya (2026, proposition~1) établit le contraire~: une
+preuve analytique donne une couverture bilatérale inférieure à 95~\% au niveau
+95~\% pour deux poids dans un rapport de $1$ à $10^{12}$~; une preuve assistée par
+ordinateur, une couverture inférieure à 99~\% au niveau 99~\% pour deux poids dans
+un rapport de 1 à~100. Le code du moteur rend sur ce second cas (poids 0,01 et~1,
+moyennes 300 et~4,35) une couverture de 98,60~\% (\emph{approximation numérique},
+par sommation).
+
+\subsubsection*{Couverture à effectif fini}
+
+{\sloppy\hbadness=10000 Le script
+\code{tests/mesures/}\allowbreak\code{constat\_couverture\_ponderation.R}, hors
+CI, mesure la couverture des intervalles que rend
+\code{taux\_poisson\_pondere()} elle-même (spécification
+d'\code{actuary-approfondi} du 24/12/2026, issue~\#627). Il a quatre parties~:\par}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{E}, sommation sans aléa (\emph{approximation numérique})~: montants
+    tous égaux, et deux montants de rapport 1 à~100~;
+  \item \textbf{A}, événements de Poisson à exposition fixe, intensité sans lien
+    avec le montant, 20\,000~têtes, $R = 40\,000$ réplications~;
+  \item \textbf{A$'$}, même plan, intensité proportionnelle à $w^{g}$, $g = -0{,}3$
+    ou $+0{,}3$~; 48~scénarios, $R = 20\,000$~;
+  \item \textbf{B}, modèle de survie~: sorties exponentielles, durée
+    d'observation fixée, cible la moyenne des intensités pondérée par les montants
+    exposés de chaque réplication~; 26~scénarios, $R = 10\,000$.
+\end{itemize}
+Montants~: égaux~; log-normaux de paramètre $\sigma = 1$ ou~2~; de Pareto
+d'exposant 1,2~; ou «~1~\% à 100~», 99~\% des têtes au montant~1 et 1~\% au
+montant~100. Règle d'arrêt fixée avant le passage~: la partie~E à 0,01~point des
+valeurs attendues, et aucun écart de plus de trois erreurs Monte-Carlo de la
+différence aux 18~valeurs de référence de la partie~A. Elle ne s'est pas
+déclenchée. Graines 22511001 à 22511083, dans la plage déclarée 22511000 à
+22511999 (\code{tests/controles/}\allowbreak\code{graines\_admises.csv}).
+
+{\small
+\rowcolors{2}{tablerow}{white}
+\begin{longtable}{@{}p{5.0cm}p{2.9cm}p{2.9cm}p{3.5cm}@{}}
+\caption{Couverture, en~\%, des deux intervalles du taux pondéré, au niveau 95~\%
+sauf mention. Entre parenthèses~: erreur Monte-Carlo, en points. Largeurs~:
+médianes, rapportées au taux visé. $\lambda$~: nombre d'événements attendus.
+\emph{Constats de simulation}, sauf les couvertures de la partie~E, sommées
+(R~4.3.3, passage du 24/12/2026, rejoué par \code{docwriter}).}
+\label{tab:couverture-ponderee}\\
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Scénario}} &
+\textcolor{financeblue}{\textbf{Fay-Feuer}} &
+\textcolor{financeblue}{\textbf{Log-normal}} &
+\textcolor{financeblue}{\textbf{Largeur, Fay-Feuer / log-normal}} \\
+\endfirsthead
+\rowcolor{tableheader}
+\textcolor{financeblue}{\textbf{Scénario}} &
+\textcolor{financeblue}{\textbf{Fay-Feuer}} &
+\textcolor{financeblue}{\textbf{Log-normal}} &
+\textcolor{financeblue}{\textbf{Largeur, Fay-Feuer / log-normal}} \\
+\endhead
+E, montants égaux, $\lambda = 100$ & 95,47 & 94,91 & 0,40 / 0,39 (simulation) \\
+E, montants égaux, $\lambda = 300$ & 95,04 & 94,70 & --- \\
+E, montants 0,01 et 1, moyennes 300 et 4,35, \textbf{niveau 99~\%} & 98,60 & --- & --- \\
+A, log-normaux $\sigma = 1$, $\lambda = 10$ & 99,20 (0,04) & 89,58 (0,15) & 13,2 / 1,69 \\
+A, $\sigma = 1$, $\lambda = 100$ & 98,88 (0,05) & 93,85 (0,12) & 1,47 / 0,61 \\
+A, $\sigma = 1$, $\lambda = 1\,000$ & 98,14 (0,07) & 94,84 (0,11) & 0,26 / 0,20 \\
+A, $\sigma = 2$, $\lambda = 100$ & 99,77 (0,02) & 80,59 (0,20) & 16,8 / 1,09 \\
+A, $\sigma = 2$, $\lambda = 1\,000$ & 99,61 (0,03) & 88,61 (0,16) & 1,77 / 0,53 \\
+A, Pareto, $\lambda = 100$ & 99,94 (0,01) & 64,86 (0,24) & 48,6 / 0,69 \\
+A, Pareto, $\lambda = 1\,000$ & 99,93 (0,01) & 71,12 (0,23) & 4,78 / 0,46 \\
+A, 1~\% à 100, $\lambda = 30$ & 99,64 (0,03) & 22,35 (0,21) & 6,15 / 0,38 \\
+A$'$, $g = -0{,}3$, minimum des 24~scénarios & 98,22 (0,09)~; $\sigma = 1$, $\lambda = 1\,000$ & 48,38 (0,35)~; 1~\% à 100, $\lambda = 100$ & --- \\
+A$'$, $g = +0{,}3$, minimum des 24~scénarios & 95,64 (0,14)~; 1~\% à 100, $\lambda = 1\,000$ & 3,12 (0,12)~; 1~\% à 100, $\lambda = 3$ & --- \\
+B, étendue des 26~scénarios & de 95,75 (0,20) à 99,94 (0,02) & de 49,07 (0,50) à 95,28 (0,21) & --- \\
+\end{longtable}
+}
+
+\noindent
+\textbf{Lecture.}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item Aucune couverture simulée de Fay-Feuer n'est sous 95~\% dans les
+    74~scénarios des parties A$'$ et~B. \textbf{Ce n'est pas un minimum de
+    l'intervalle}~: une grille finie n'en établit pas, et des cas de couverture
+    inférieure au niveau sont connus (ci-dessus).
+  \item L'erreur Monte-Carlo tient au nombre $R$ de réplications. Elle ne dit rien
+    de l'erreur d'estimation d'un taux, qui tient au nombre d'événements et à la
+    répartition des montants. Un minimum sur une grille n'a pas d'erreur
+    Monte-Carlo simple~: celle du tableau est celle du scénario qui le donne.
+  \item Dans la partie~B, le rapport de la moyenne de $\hat V$ à la variance
+    empirique de $D^{w}$ moins sa valeur visée va de 0,971 à 1,032~: l'estimation
+    de la variance n'est pas en cause, la dispersion des montants l'est.
+  \item Ces valeurs valent pour les lois et les effectifs simulés, non pour un
+    portefeuille donné.
+\end{itemize}
+
 \subsection{Statuts des grandeurs restituées}
 \label{sec:brut-statuts}
 
@@ -18092,11 +18488,37 @@ Le relevé que cite la mention est rendu sous les trois recettes~; il vaut
 avertissements~»~; issue~\#622).
 Le tableau abrège la mention.
 
+\medskip
+\textbf{Lignes du taux pondéré.} La constante compte vingt et une lignes~: les
+treize des trois estimateurs, puis huit au nom de \code{poisson\_pondere}, qui
+n'est pas un estimateur déclarable. Ces huit lignes ne sont restituées que sous
+le rôle \code{montant}, après celles de \code{poisson}
+(\code{statuts\_ponderes()}). Trois règles les distinguent~:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item les quatre lignes d'intervalle sont \emph{asymptotiques}~; aucune
+    n'emprunte le vocabulaire des intervalles de l'estimateur \code{poisson}~;
+  \item leur hypothèse d'indépendance est dite sous une forme propre, «~unités
+    d'observation indépendantes (les têtes~; les contrats, sans identifiant de
+    tête)~». La conséquence de \code{mention\_independance()} n'y est pas
+    reprise~: elle est établie à grand nombre d'événements, non sous le régime
+    des montants~;
+  \item sans \code{id\_tete}, le statut de six lignes est complété à l'exécution
+    (\code{AJOUT\_PONDERE\_SANS\_TETE}). Aux quatre intervalles~: «~carrés sommés
+    par contrat~: variance sous-estimée si une tête a plusieurs contrats~». À
+    \code{concentration\_montant}~: «~carrés et plus grand montant pris par
+    contrat~: si une tête a plusieurs contrats, valeur différente de celle par
+    tête, dans un sens non établi en général~». À \code{deces\_effectifs}~:
+    «~carrés sommés par contrat~: valeur surestimée si une tête a plusieurs
+    contrats~». Les deux estimations ponctuelles n'ont pas d'ajout, les carrés
+    n'y entrant pas.
+\end{itemize}
+
 {\small
 \rowcolors{2}{tablerow}{white}
 \begin{longtable}{@{}p{2.6cm}p{2.3cm}p{6.0cm}p{3.7cm}@{}}
 \caption{Statuts restitués par l'étape \code{brut} (constante
-\code{STATUTS\_BRUT}).}
+\code{STATUTS\_BRUT}). Lignes \code{poisson\_pondere}~: sous le rôle
+\code{montant} seulement.}
 \label{tab:statuts-brut}\\
 \rowcolor{tableheader}
 \textcolor{financeblue}{\textbf{Estimateur, grandeur}} &
@@ -18123,13 +18545,23 @@ Le tableau abrège la mention.
 \code{kaplan\_meier}, variance & sans objet & asymptotique (méthode delta sur $\log \hat P$, ensemble à risque $\to \infty$ sur toute la cellule)~; non définie à $q = 0$ et $q = 1$~; unités d'observation indépendantes~; sous l'unité contrat, contrats d'une même tête supposés indépendants (une dépendance positive rend la variance trop faible~; relevé \code{tetes\_multi\_contrats}) & idem \\
 \code{kaplan\_meier}, taux & asymptotique & asymptotique (ensemble à risque $\to \infty$ sur toute la cellule)~; non défini à $q = 0$ et $q = 1$~; unités d'observation indépendantes~; sous l'unité contrat, contrats d'une même tête supposés indépendants (une dépendance positive rend l'intervalle trop étroit à grand nombre attendu d'événements, résultat asymptotique~; relevé \code{tetes\_multi\_contrats}) & idem \\
 \code{kaplan\_meier}, taux & exact & aucun~: non restitué (sous troncature et censure, $D$ ne suit aucune loi binomiale) & sans objet \\
+\code{poisson\_}\allowbreak\code{pondere}, taux & sans objet (estimation ponctuelle) & estimateur des moments (équation d'estimation)~: $D^{w}/E^{w}$~; convergent pour la moyenne des intensités pondérée par les montants exposés~; ce n'est pas un maximum de vraisemblance & aucune loi~; montants connus avant l'exposition qu'ils pondèrent, troncature à gauche et censure non informatives~; intensités pouvant différer d'une tête à l'autre \\
+\code{poisson\_}\allowbreak\code{pondere}, taux & gamma de Fay-Feuer & asymptotique (plus grand montant au carré négligeable devant la variance de $D^{w}$)~: quantiles gamma de mêmes moyenne et variance estimées, borne supérieure augmentée du plus grand montant~; à montants par unité d'observation tous égaux, coïncide avec l'intervalle par quantiles gamma de l'estimateur \code{poisson}~; hors de ce régime, couverture non garantie, le plus souvent supérieure au niveau (constat de simulation), des cas de couverture inférieure étant connus~; unités d'observation indépendantes (les têtes~; les contrats, sans identifiant de tête) & $D^{w}$ somme des montants d'événements de Poisson indépendants, de loi approchée par une loi gamma de mêmes moyenne et variance estimées \\
+\code{poisson\_}\allowbreak\code{pondere}, taux & asymptotique & asymptotique (même régime)~; non défini à $D = 0$~; hors de ce régime, l'intervalle peut être beaucoup trop étroit quand les montants sont dispersés (constat de simulation)~; unités d'observation indépendantes (les têtes~; les contrats, sans identifiant de tête) & idem, $\ln(D^{w}/E^{w})$ de loi approchée par une loi normale \\
+\code{poisson\_}\allowbreak\code{pondere}, probabilité & sans objet & estimateur des moments~: image du taux pondéré par $q = 1 - e^{-\mu}$, force constante sur la cellule entière~; probabilité associée à la moyenne pondérée des intensités, supérieure ou égale à la moyenne, de mêmes poids, des probabilités individuelles (égalité si les intensités sont égales)~; ce n'est pas un maximum de vraisemblance & aucune loi~; hypothèses du taux pondéré, et force de chaque tête constante dans la cellule \\
+\code{poisson\_}\allowbreak\code{pondere}, probabilité & gamma de Fay-Feuer & asymptotique (transformation croissante des bornes de Fay-Feuer du taux~: même couverture, même régime, mêmes réserves)~; unités d'observation indépendantes (les têtes~; les contrats, sans identifiant de tête) & celle du taux, même intervalle \\
+\code{poisson\_}\allowbreak\code{pondere}, probabilité & asymptotique & asymptotique (transformation croissante des bornes log-normales du taux~: même couverture, même régime, mêmes réserves)~; non défini à $D = 0$~; unités d'observation indépendantes (les têtes~; les contrats, sans identifiant de tête) & celle du taux, même intervalle \\
+\code{poisson\_}\allowbreak\code{pondere}, \code{concentration\_}\allowbreak\code{montant} & sans objet (grandeur descriptive) & descriptif~: carré du plus grand montant de la cellule rapporté à la variance estimée de $D^{w}$~; d'autant plus petit que le régime asymptotique des deux intervalles est proche~; peut dépasser 1 (plus grand montant exposé sans événement)~; aucun seuil~; non défini à $D = 0$ & sans objet \\
+\code{poisson\_}\allowbreak\code{pondere}, \code{deces\_}\allowbreak\code{effectifs} & sans objet (grandeur descriptive) & descriptif~: nombre d'événements de même montant qui donnerait à $D^{w}$ le même coefficient de variation estimé~; trompeur tant qu'aucun des plus grands montants exposés n'est celui d'un événement (lire \code{concentration\_montant})~; aucun seuil~; non défini à $D = 0$ & sans objet \\
 \end{longtable}
 }
 
 \noindent
 Les bornes exactes sont calculées numériquement par \code{qgamma()} ou
 \code{qbeta()}~: leur valeur est une approximation numérique de la borne
-exacte, ce que la colonne \code{calcul} de la fiche écrit.
+exacte, ce que la colonne \code{calcul} de la fiche écrit. Il en est de même de
+\code{qgamma()} pour les bornes de Fay-Feuer du taux pondéré, dont le statut
+reste asymptotique.
 
 \subsection{États des cellules et avertissements}
 \label{sec:brut-etats}
@@ -18150,7 +18582,11 @@ pas bloquer la construction. Les états possibles sont ceux de
     la vraisemblance croît sans borne et le maximum est infini (cas H8, H10b
     et H11 de l'étape \code{exposition}). Avertissement
     \code{poisson\_evenement\_sans\_exposition}, de nombre le nombre de ces
-    cellules, le message donnant aussi le nombre d'événements~;
+    cellules, le message donnant aussi le nombre d'événements. Sous le rôle
+    \code{montant}, la table pondérée a les trois mêmes états que
+    \code{poisson}, lus sur $E^{w}$~; l'avertissement
+    \code{poisson\_pondere\_}\allowbreak\code{evenement\_sans\_exposition},
+    symétrique du précédent, s'y ajoute (section~\ref{sec:brut-pondere})~;
   \item \code{effectif\_inferieur\_aux\_evenements} (binomial)~:
     $0 < E^i < D$, la tolérance appliquée~; le modèle binomial ne s'applique
     pas. C'est le cas d'une tête entrée dans la cellule puis touchée par
@@ -18178,7 +18614,9 @@ Dans une cellule définie, les bornes asymptotiques valent en outre
 \code{NA} à $D = 0$ et, pour le binomial, à $D = E^i$ ($\hat q = 1$~; borne
 exacte inférieure $(\alpha/2)^{1/D}$, borne supérieure 1)~; pour
 \code{kaplan\_meier}, la variance et les bornes valent \code{NA} à
-$\hat q_x \in \{0, 1\}$.
+$\hat q_x \in \{0, 1\}$. Pour le taux pondéré, les bornes log-normales valent
+\code{NA} à $D = 0$, de même que \code{concentration\_montant} et
+\code{deces\_effectifs}~; les bornes de Fay-Feuer y restent définies.
 
 \subsection{Résultat, paramètres et diagnostics}
 \label{sec:brut-resultat}
@@ -18196,6 +18634,19 @@ même ordre} que la table d'exposition (zéro ligne si elle n'en a aucune)~:
     \code{probabilite} et ses quatre bornes, de même nom préfixé
     (\code{probabilite\_}\allowbreak\code{borne\_inf\_exacte}\ldots)~;
     \code{etat}~;
+  \item \code{poisson\_pondere}, juste après \code{poisson} et sous le rôle
+    \code{montant} seulement (issue~\#627)~: les mêmes clés, puis dix-huit
+    colonnes~: \code{evenements}~; \code{evenements\_ponderes},
+    \code{exposition\_centrale\_ponderee}, \code{somme\_carres\_montants} et
+    \code{montant\_maximal}, recopiées de l'exposition
+    (\code{COLONNES\_PONDEREES\_BRUT})~; \code{taux}~;
+    \code{borne\_inf\_fay\_feuer}, \code{borne\_sup\_fay\_feuer},
+    \code{borne\_inf\_asymptotique} et \code{borne\_sup\_asymptotique}
+    (log-normales)~; \code{probabilite} et ses quatre bornes, de même nom
+    préfixé~; \code{concentration\_montant}~; \code{deces\_effectifs}~;
+    \code{etat}. Aucun nom de colonne ne contient «~exacte~». La table
+    \code{poisson} reste celle de la construction sans le rôle, à lignes
+    égales~;
   \item \code{binomial}~: clés, \code{age}, \code{evenements},
     \code{exposition\_initiale} ($E^c + \sum c_1$, avant tolérance),
     \code{taux}, les quatre bornes, \code{etat}~;
@@ -18221,12 +18672,17 @@ même ordre} que la table d'exposition (zéro ligne si elle n'en a aucune)~:
 \code{hypotheses} (texte par estimateur retenu et, si Poisson est retenu,
 pour la probabilité, complété de sa portée~; constantes
 \code{HYPOTHESES\_BRUT} et \code{PORTEE\_PROBABILITE}) et \code{statuts}
-(tableau~\ref{tab:statuts-brut})~; si \code{kaplan\_meier} est retenu,
+(tableau~\ref{tab:statuts-brut})~; sous le rôle \code{montant},
+\code{estimateurs} reste \code{"poisson"} et \code{hypotheses} ne décrit que le
+taux non pondéré, les hypothèses du taux pondéré étant dans la colonne
+\code{loi\_supposee} des statuts~; si \code{kaplan\_meier} est retenu,
 \code{ensemble\_a\_risque} (\code{"ferme"}) et \code{denominateur\_instants}
 (133\,590, entier). \textbf{Diagnostics}~: nombre de cellules,
 somme des événements, nombre de cellules sans événement, nombre de cellules
 où $D = E^i > 0$ à la tolérance près (\code{NA} si le binomial n'est pas
-retenu), et le tableau \code{etats} (estimateur, état, nombre de cellules)~;
+retenu), et le tableau \code{etats} (estimateur, état, nombre de cellules~;
+sous le rôle \code{montant}, trois lignes de plus au nom de
+\code{poisson\_pondere})~;
 si \code{kaplan\_meier} est retenu, la liste \code{kaplan\_meier}, en fin de
 diagnostics, de cinq entiers~: \code{instants} (nombre d'instants
 d'événement), \code{evenements}, \code{evenements\_a\_l\_instant\_d\_entree}
@@ -18309,16 +18765,19 @@ trois méthodes~; \code{ALGORITHME\_KANNISTO\_K2},
 \code{SORTIE\_INTENSITE\_ANALYTIQUE}, \code{SORTIES\_TABLE\_FINALE}) et du
 catalogue des paramètres de l'étape~; et, de bout en bout sur une construction à
 trois estimateurs, des statuts de l'étape et de la fiche \code{identical()}
-à \code{STATUTS\_BRUT}.
+à \code{STATUTS\_BRUT}, privée des lignes \code{poisson\_pondere}.
 
 \medskip
 \code{tests/unitaires/test\_independance\_unites.R} (issues~\#159, \#330,
-\#329, \#359, \#374, \#403, \#452, \#462, \#460 et~\#622, critères C1 à~C3~; cinquante-trois tests) vérifie la mention d'indépendance des unités, comptée par
+\#329, \#359, \#374, \#403, \#452, \#462, \#460, \#622 et~\#627, critères C1 à~C3~; cinquante-trois tests) vérifie la mention d'indépendance des unités, comptée par
 ligne sur les octets, donc sans dépendre de la locale, chaque contrôle
 d'une table de statuts ou d'une hypothèse nulle qui est un jeu portant
 sur ses deux éléments, \code{tete} et \code{contrat} (issue~\#403)~: exactement une fois
-sur les lignes~2, 3, 5, 6, 8, 9, 11 et~12 de \code{STATUTS\_BRUT} et sur
-aucune autre, à la fin du statut, avec le texte de la nature
+sur les lignes~2, 3, 5, 6, 8, 9, 11, 12, 15, 16, 18 et~19 des vingt et une de
+\code{STATUTS\_BRUT} et sur aucune autre~; sur les lignes~15, 16, 18 et~19, les
+quatre intervalles du taux pondéré, sous leur forme propre
+(section~\ref{sec:brut-statuts})~; sur les huit premières, à la fin du statut,
+avec le texte de la nature
 \code{brut\_intervalle} (lignes~2, 3, 5, 6, 8, 9 et~12, l'ancienne forme
 de la ligne~12 étant absente) ou \code{brut\_variance} (ligne~11), jamais dans
 \code{loi\_supposee}~; une fois sur les 22~lignes de loi de
@@ -18573,6 +19032,96 @@ package externe, écrites en dur, elles ne sont régénérées que sur ordre du
 mainteneur, avec un tableau avant / après (ADR 0002, point 4,
 et troisième annotation, A11).
 \code{survival} n'est chargé par aucune batterie.
+
+\medskip
+\textbf{Taux pondéré par les montants} (issue~\#627~;
+section~\ref{sec:brut-pondere}). {\sloppy\hbadness=10000
+\code{tests/unitaires/}\allowbreak\code{test\_ponderation\_montants.R} vérifie~:\par}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{valeurs écrites}, sur l'exemple du
+    tableau~\ref{tab:exemple-montants}~: ordre des colonnes, aucune au nom
+    «~exacte~»~; carrés par tête~; taux, probabilité, quatre bornes, concentration
+    et nombre effectif, à $10^{-11}$ en relatif des douze chiffres de l'avis
+    d'\code{actuary}, puis à $10^{-12}$ d'un calcul indépendant de \code{qgamma()}
+    (loi gamma par sa série, inversée par bissection)~; mêmes valeurs quand un
+    contrat est souscrit le jour du décès~;
+  \item \emph{identités}~: montants~1 et un contrat par tête, où les deux tables
+    concordent à $10^{-12}$~; montants égaux par unité d'observation, où les
+    bornes de Fay-Feuer sont celles par quantiles gamma de \code{poisson}, avec
+    \code{id\_tete} pour des montants égaux par tête, sans lui pour des montants
+    égaux par contrat~; montants multipliés par~100 ($10^{-12}$) ou par $2^{10}$
+    (au bit près)~; inégalités de la concentration et du nombre effectif~; table
+    \code{poisson} \code{identical()} avec et sans le rôle~;
+  \item \emph{cas limites}~: aucun événement, exposition nulle, décès sans
+    exposition et son avertissement, montant dont le carré est nul en double,
+    plus grand niveau admis~; objet \code{identical()} au rejeu de la fiche,
+    rapport écrit~;
+  \item \emph{textes}~: statuts avec et sans \code{id\_tete}~; aucun texte
+    restitué pour un taux pondéré (statuts, mentions du rapport, noms de colonnes,
+    hypothèses, avertissement) n'emploie «~exact~» ni «~couverture au moins égale
+    au niveau~», avec des témoins que la recherche doit relever.
+\end{itemize}
+
+\medskip
+\textbf{Loi vraie retrouvée} (E2.19~; même fichier). Un jeu simulé de
+60\,000~têtes à un, deux ou trois contrats, sous la loi vraie des tests, reçoit
+des montants (50, 100, 200 ou~400) tirés par contrat sans lire le jeu, donc
+indépendants de la mortalité. L'intensité vraie $\mu$ de chaque cellule est alors
+aussi celle que vise le taux pondéré.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Hypothèse nulle}~: les taux pondérés visent $\mu$, et $\hat V$ estime
+    la variance de $D^{w}$~;
+  \item \emph{total}~: $Z = \sum (D^{w} - \mu E^{w}) / \sqrt{\sum \hat V}$ sur
+    toutes les cellules~; région admise $|Z| \le 3{,}8906$~; fausse alarme
+    $10^{-4}$, nominale (asymptotique)~;
+  \item \emph{cellules}~: nombre de cellules d'au moins 30~événements attendus
+    (sélection sur l'exposition seule~; 74~cellules) dont l'intervalle de Fay-Feuer
+    ne contient pas $\mu$~; au plus 12, quantile d'ordre $1 - 10^{-4}$ de la loi
+    binomiale de paramètres 74 et~0,05~; fausse alarme $10^{-4}$, nominale. Le
+    même décompte pour l'intervalle log-normal est imprimé sans seuil, son régime
+    n'étant pas atteint partout~;
+  \item \emph{témoin de puissance}~: $Z$ recalculé sous $1{,}1\,\mu$, puis sous
+    $0{,}9\,\mu$, doit sortir de la région~;
+  \item \emph{conditions de validité}~: montants indépendants de la mortalité et
+    fixés avant l'exposition~; têtes indépendantes~; l'effet des dates entières
+    (section~\ref{sec:brut-poisson}) est négligeable devant l'écart-type de $Z$.
+\end{itemize}
+C'est un \emph{constat de simulation} sur une seule réplication~: ni une mesure de
+couverture, ni une propriété démontrée. Graines 22510201 (jeu) et 22510202
+(montants), dans la plage déclarée 22510100 à 22510999.
+
+\medskip
+{\sloppy\hbadness=10000 \textbf{Contre-vérification des bornes de Fay-Feuer par le
+package \code{asht}} (ADR 0002, A20~; décision M1194~; issue~\#627). Le script
+\code{tests/contre\_verification/}\allowbreak\code{fay\_feuer\_asht.R}, exécuté
+hors CI et sans \code{tablexp}, lit un jeu fixé
+(\code{jeu\_fay\_feuer.csv}~: quatre segments, deux âges, donc huit cellules),
+forme lui-même les termes de chaque cellule jour par jour, et appelle la fonction
+\code{wspoissonTest} avec \code{wmtype = "max"}, aux niveaux 0,95 et~0,99. Une
+tête décédée donne un terme de décompte~1, au montant de ses contrats clos par le
+décès~; une tête exposée sans décès, un terme de décompte~0, à son plus grand
+montant en vigueur~; une tête décédée dont le montant avait été plus élevé, un
+second terme de décompte~0. Le jeu contient des montants inégaux, des cellules où
+le plus grand montant est celui d'une tête sans décès, une où il est celui d'une
+tête décédée après l'avoir perdu, un segment à montants tous égaux et une cellule
+sans événement. Le relevé \code{valeurs\_fay\_feuer\_asht.csv} porte en en-tête les
+versions (R~4.3.3, \code{asht} 1.0.3 et ses dépendances), la date et le contrôle
+de l'absence de Java dans ces dépendances, fait avant toute exécution de
+\code{asht}.\par}
+
+{\sloppy\hbadness=10000
+\code{tests/unitaires/}\allowbreak\code{test\_ponderation\_fay\_feuer.R} compare le
+relevé au moteur~: décomptes, $D^{w}$, $\hat V$ et $w_M$ égaux~; $E^{w}$ et les deux
+bornes à $10^{-12}$ en relatif. L'écart mesuré sur les bornes est au plus
+$8{,}9 \cdot 10^{-16}$ (\emph{constat de mesure}, 16~cas, R~4.3.3,
+x86\_64-pc-linux-gnu). Un test vérifie que le jeu est discriminant~: prendre le
+plus grand montant parmi les seuls décès déplacerait la borne supérieure de plus
+de 5~\% dans quatre cellules. \textbf{Portée}~: la formule et son branchement, non
+la couverture. Les deux programmes appellent \code{stats::qgamma()}~;
+l'indépendance numérique vient du calcul par série ci-dessus. L'intervalle
+log-normal n'est pas contre-vérifié. La couverture relève du constat hors CI de
+la section~\ref{sec:brut-pondere}, «~Couverture à effectif fini~».\par}
+
 
 \medskip
 \code{tests/test\_reproductibilite.R} vérifie qu'une construction avec
@@ -18908,7 +19457,8 @@ $q$, spécification, A.4)~: sa garantie est le cas K
 \catalogue{fonctions-brut}{EXPOSITION\_INITIALE\_BRUT} & constante & --- & \code{"cellule"}~: définition de l'exposition initiale du binomial, sans paramètre, sous la forme \code{fenetres} (section~\ref{sec:brut-binomial}) \\
 \catalogue{fonctions-brut}{EXPOSITION\_INITIALE\_DECLAREE} & constante & --- & \code{"declaree"}~: exposition initiale reçue, sous la forme \code{cellules} (recette \code{agregats}) \\
 \catalogue{fonctions-brut}{TOLERANCE\_EFFECTIF} & constante & --- & $10^{-9}$~: tolérance absolue sur $|E^i - D|$ \\
-\catalogue{fonctions-brut}{ETATS\_BRUT} & constante & --- & états possibles d'une cellule, par estimateur (section~\ref{sec:brut-etats}) \\
+\catalogue{fonctions-brut}{COLONNES\_PONDEREES\_BRUT} & constante & --- & les quatre colonnes pondérées de l'exposition que l'étape \code{brut} exige sous le rôle \code{montant} et recopie dans la table pondérée (section~\ref{sec:brut-resultat}~; issue~\#627) \\
+\catalogue{fonctions-brut}{ETATS\_BRUT} & constante & --- & états possibles d'une cellule, par estimateur, et pour la table \code{poisson\_}\allowbreak\code{pondere} (section~\ref{sec:brut-etats}) \\
 \catalogue{fonctions-brut}{DENOMINATEUR\_INSTANTS} & constante & --- & 133\,590 ($365 \times 366$), entier~: dénominateur commun des instants de \code{kaplan\_meier} \\
 \catalogue{fonctions-brut}{ENSEMBLE\_A\_RISQUE\_KM} & constante & --- & \code{"ferme"}~: convention d'ensemble à risque (section~\ref{sec:brut-kaplan-meier}) \\
 \catalogue{fonctions-brut}{HYPOTHESES\_BRUT} & constante & --- & textes des hypothèses, par estimateur et pour la probabilité, inscrits dans les paramètres et dans la fiche \\
@@ -18926,13 +19476,16 @@ $q$, spécification, A.4)~: sa garantie est le cas K
 \catalogue{fonctions-brut}{garder\_vocabulaire()} & interne & forme, \code{etat\_de}, nom de la fonction appelante & gardes communes de \code{vocabulaire\_transition()} et de \code{mot\_transition()}, dans cet ordre~: forme hors des noms de \code{VOCABULAIRE\_}\allowbreak\code{TRANSITION}, \code{etat\_de} absent, \code{etat\_de} hors de la forme admise, \code{etat\_de} sans vocabulaire~: erreur de programmation préfixée du nom de l'appelante~; rend \code{TRUE}, invisible (issue~\#479) \\
 \catalogue{fonctions-brut}{vocabulaire\_transition()} & interne & forme (l'une des dix de \code{VOCABULAIRE\_}\allowbreak\code{TRANSITION}), \code{etat\_de} (exigé, sans défaut, passé par son nom) & mot de la forme sous \code{etat\_de}, lu dans \code{VOCABULAIRE\_}\allowbreak\code{TRANSITION}, pour les textes construits à l'installation~; source unique, lue par sept jeux (statuts de l'homogénéité~; statuts de la validation sous \code{positionnee}~; statuts et hypothèse nulle sous \code{lissee}~; statuts de \code{wh\_quadratique}~; hypothèse de \code{wh\_poisson}~; mentions du rapport figé, \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE}), hors mention d'indépendance~; chaîne non marquée~; gardes de \code{garder\_vocabulaire()} (issues~\#460 et~\#479) \\
 \catalogue{fonctions-brut}{mot\_transition()} & interne & forme, \code{etat\_de} & même mot que \code{vocabulaire\_transition()}, marqué UTF-8 (\code{texte\_moteur()}), pour les messages de refus et d'avertissement~: aide de message insérée par \code{\%s} dans un gabarit constant de \code{formuler()}, lue à l'exécution par sept messages du lissage et du positionnement (section~\ref{sec:validation-statistiques})~; gardes de \code{garder\_vocabulaire()} (issue~\#479) \\
-\catalogue{fonctions-brut}{STATUTS\_BRUT} & constante & --- & statut, loi supposée et calcul de chaque grandeur (tableau~\ref{tab:statuts-brut}) \\
+\catalogue{fonctions-brut}{STATUTS\_BRUT} & constante & --- & statut, loi supposée et calcul de chaque grandeur, taux pondéré compris (vingt et une lignes~; tableau~\ref{tab:statuts-brut}) \\
+\catalogue{fonctions-brut}{AJOUT\_PONDERE\_SANS\_TETE} & constante & --- & compléments de statut du taux pondéré sans \code{id\_tete}~: intervalles, \code{concentration\_}\allowbreak\code{montant}, \code{deces\_effectifs} (section~\ref{sec:brut-statuts}~; issue~\#627) \\
+\catalogue{fonctions-brut}{statuts\_ponderes()} & interne & montants d'une même tête sommés ou non & les huit lignes de statut du taux pondéré, complétées si les montants sont pris par contrat (section~\ref{sec:brut-statuts}~; issue~\#627) \\
 \catalogue{fonctions-brut}{controler\_parametres\_brut()} & interne & estimateurs, niveau, \code{par\_annee} & refus des valeurs (section~\ref{sec:brut-etape})~; appelée par \code{valider\_plan()} seule (issues~\#22 et~\#82) \\
 \catalogue{fonctions-brut}{taux\_poisson()} & interne & $D$, $E^c$, niveau & taux, bornes exactes et asymptotiques, état (section~\ref{sec:brut-poisson}) \\
+\catalogue{fonctions-brut}{taux\_poisson\_pondere()} & interne & $D$, $D^{w}$, $E^{w}$, $\hat V$, $w_M$, niveau & taux pondéré, bornes de Fay-Feuer et log-normales, concentration, nombre effectif, état (section~\ref{sec:brut-pondere}~; issue~\#627) \\
 \catalogue{fonctions-brut}{taux\_binomial()} & interne & $D$, $E^i$, niveau, tolérance & taux, bornes, état, cellules où $D = E^i > 0$ (section~\ref{sec:brut-binomial}) \\
 \catalogue{fonctions-brut}{taux\_kaplan\_meier()} & interne & fenêtres transmises par l'étape \code{exposition} ou observations (appel direct), table d'exposition, segmentation, valeurs validées \code{p} (transition, période, délai), convention, niveau, paramètres de l'étape \code{exposition} & tables \code{kaplan\_meier} et \code{kaplan\_meier\_sauts}, diagnostics (section~\ref{sec:brut-kaplan-meier}) \\
 \catalogue{fonctions-brut}{exposition\_initiale\_brut()} & interne & table d'exposition (ou \code{NULL}), forme rendue au noyau & seule source de $E^i$ du binomial et de sa définition~: sous \code{fenetres}, $E^c$ plus \code{complement\_initial\_}\allowbreak\code{cellule} (\code{EXPOSITION\_INITIALE\_}\allowbreak\code{BRUT})~; sous \code{cellules}, colonne \code{exposition\_initiale} lue telle quelle (\code{EXPOSITION\_INITIALE\_}\allowbreak\code{DECLAREE}) \\
-\catalogue{fonctions-brut}{calculer\_taux\_bruts()} & interne & table d'exposition, segmentation, \code{par\_annee}, convention, unité d'exposition, estimateurs, niveau, recette validée (sa forme rendue au noyau fixe la source de $E^i$, les hypothèses et les colonnes requises)~; pour \code{kaplan\_meier}~: \code{observations} (fenêtres transmises par l'étape \code{exposition} dans une construction, table des observations de l'étape \code{donnees} en appel direct~; issue~\#38), valeurs validées \code{p} (transition, période, délai), paramètres de l'étape \code{exposition} & fonction d'étape \code{brut}~: paramètres effectifs, résultat, diagnostics, avertissements (section~\ref{sec:brut-resultat})~; ne contrôle ni la segmentation, ni les paramètres de l'étape, ni (pour \code{kaplan\_meier}) la transition, la période et le délai, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
+\catalogue{fonctions-brut}{calculer\_taux\_bruts()} & interne & table d'exposition, segmentation, \code{par\_annee}, convention, unité d'exposition, estimateurs, niveau, recette validée (sa forme rendue au noyau fixe la source de $E^i$, les hypothèses et les colonnes requises)~; pour \code{kaplan\_meier}~: \code{observations} (fenêtres transmises par l'étape \code{exposition} dans une construction, table des observations de l'étape \code{donnees} en appel direct~; issue~\#38), valeurs validées \code{p} (transition, période, délai), paramètres de l'étape \code{exposition} & fonction d'étape \code{brut}~: paramètres effectifs, résultat, diagnostics, avertissements (section~\ref{sec:brut-resultat})~; sous une pondération, table, statuts, états et avertissement du taux pondéré en plus (issue~\#627)~; ne contrôle ni la segmentation, ni les paramètres de l'étape, ni (pour \code{kaplan\_meier}) la transition, la période et le délai, contrôlés par \code{construire\_table()} (issues~\#22 et~\#82) \\
 \end{longtable}
 }
 
@@ -38785,7 +39338,7 @@ le texte du moteur, marque posée sur la sortie de l'écrivain), et
 l'échappement ne retire pas cette marque~: les octets ne dépendent ni de la
 locale ni des options \code{OutDec}, \code{scipen} et \code{digits}. C'est
 un \emph{constat} des batteries (tests unitaires sous plusieurs options et
-locales~; contrôle \code{tests/controles/locale\_c.R}, rapports des trente et un plans de référence identiques octet à octet sous la locale C et sous une
+locales~; contrôle \code{tests/controles/locale\_c.R}, rapports des trente-deux plans de référence identiques octet à octet sous la locale C et sous une
 locale UTF-8), non une propriété démontrée.
 
 \medskip
@@ -39564,7 +40117,7 @@ restituée en entier, y compris ce qu'elle recopie d'une étape.
 \code{fiche\_hypotheses} & Paramètres retenus et hypothèses consignés dans la fiche & objet & \code{fiche/convention}, \code{fiche/unite\_exposition}, \code{fiche/par\_annee}, \code{fiche/exclusions}, \code{fiche/nombre\_lignes\_exclues}, \code{fiche/hypothese\_censure}, \code{fiche/hypotheses\_recette}, \code{fiche/hypotheses\_brut}, \code{fiche/avertissements} \\
 \code{etape\_donnees} & Étape donnees~: exclusions, unité d'observation et relevés & etape & étape \code{donnees}~: \code{etapes/donnees}, sous-arbre entier~; sous le rôle \code{montant}, précédée de la définition déclarée du montant et de la lecture des paliers (ci-dessous~; issue~\#626) \\
 \code{etape\_exposition} & Étape exposition~: convention d'âge, exposition et événements par cellule & etape & étape \code{exposition}~: \code{etapes/exposition}~; sous le rôle \code{montant}, précédée de deux mentions fixes (ci-dessous~; issue~\#626) \\
-\code{etape\_brut} & Étape brut~: taux bruts et intervalles & etape & étape \code{brut}~: \code{etapes/brut}~; note sur la colonne \code{taux} en tête, légendes après le tableau des statuts (ci-dessous) \\
+\code{etape\_brut} & Étape brut~: taux bruts et intervalles & etape & étape \code{brut}~: \code{etapes/brut}~; note sur la colonne \code{taux} en tête, légendes après le tableau des statuts~; sous le rôle \code{montant}, trois mentions fixes de plus (ci-dessous~; issue~\#627) \\
 \code{suffisance} & Indicateurs de suffisance & renvoi & aucune racine~; renvois à \code{etapes/exposition/}\allowbreak\code{resultat/exposition}, à \code{etapes/brut/resultat} et à \code{etapes/homogeneite/}\allowbreak\code{resultat/ecart\_minimal} (avec le signal \code{ecart\_minimal\_}\allowbreak\code{detectable}), ou «~non demandée~» («~non demandé~» pour l'écart minimal détectable) «~par le plan~»~; mention de la largeur des intervalles \\
 \code{avertissements} & Avertissements & objet & \code{avertissements} \\
 \code{etape\_lissage} & Étape lissage~: lissage de Whittaker-Henderson et table lissée & etape & étape \code{lissage}~: \code{etapes/lissage}, précédée de mentions fixes selon la méthode (ci-dessous~; section~\ref{sec:lissage}) \\
@@ -39849,7 +40402,56 @@ entrée ou une censure dans la cellule, D ne suit pas Bin(E\^{}i, q), même si
 E\^{}i est entier~: la couverture des deux intervalles n'est pas établie~;
 si E\^{}i n'est pas entier, la formule par quantiles de lois bêta en est en
 outre le prolongement continu.~» (section~\ref{sec:brut-binomial}~;
-issue~\#31, constat C2 de la décision M55). La section \emph{étape
+issue~\#31, constat C2 de la décision M55).
+
+\medskip
+\noindent
+{\sloppy\hbadness=10000 \textbf{Taux pondérés par les montants} (issue~\#627~; ADR
+0027, point~10.2). Sous une pondération, reconnue par \code{rapport\_pondere()}, la
+section \emph{étape brut} porte trois mentions de plus. Après la note sur la
+colonne \code{taux}, \code{ponderation\_brut}~: ce que le taux pondéré estime~; il
+ne se transpose pas à un portefeuille de répartition différente~; le taux non
+pondéré est restitué à côté~; leur écart peut ne tenir qu'au hasard, et l'outil ne
+le teste pas~; les hypothèses du taux pondéré sont dans la colonne
+\code{loi\_supposee}. Sous le tableau des statuts, après sa légende~:
+% citation : MENTIONS_RAPPORT["ponderation_intervalles"]
+«~Intervalles des taux pondérés~: deux intervalles côte à côte, tous deux de
+statut asymptotique, gamma de Fay-Feuer (borne\_inf\_fay\_feuer,
+borne\_sup\_fay\_feuer) et log-normal (borne\_inf\_asymptotique,
+borne\_sup\_asymptotique). Si les unités d'observation sont indépendantes, leur
+couverture tend vers le niveau quand le carré du plus grand montant devient
+négligeable devant la variance de D\^{}w. Ce régime peut n'être pas atteint,
+même sur une grande base, quand quelques montants dominent. La couverture n'est
+alors garantie pour aucun des deux, et leurs défauts sont opposés (constats de
+simulation)~: l'intervalle de Fay-Feuer est le plus souvent trop large,
+l'intervalle log-normal peut être beaucoup trop étroit. Lire
+concentration\_montant avant les bornes. Sans identifiant de tête, les carrés
+sont sommés par contrat~: si une tête a plusieurs contrats, les deux
+intervalles sont trop étroits, même dans ce régime.~»
+Sous la table \code{poisson\_pondere}, la lecture des deux colonnes descriptives et
+de leurs \code{NA}~:
+% citation : MENTIONS_RAPPORT["ponderation_concentration"]
+«~concentration\_montant~: carré du plus grand montant de la cellule rapporté à
+la variance estimée de D\^{}w~; plus il est petit, plus le régime asymptotique
+est proche~; aucun seuil n'est proposé. deces\_effectifs~: nombre d'événements
+de même montant qui donnerait la même précision relative~; il est trompeur tant
+qu'aucun des plus grands montants exposés n'est celui d'un événement. Dans ces
+deux colonnes, NA se lit «~non défini~: aucun décès dans la cellule~»~: c'est
+le cas le moins favorable, non l'absence de difficulté. Dans une cellule
+exposée sans événement, la borne inférieure de Fay-Feuer vaut 0, sa borne
+supérieure ne dépend que du niveau, du plus grand montant et de E\^{}w, et
+l'intervalle log-normal n'est pas défini.~»
+La section \emph{étape homogeneite}, dont l'étape est refusée sous le rôle, porte,
+après la phrase «~non demandée par le plan~», la mention
+\code{ponderation\_homogeneite}, si et seulement si la segmentation du plan n'est
+pas vide~: elle dit que l'étape est refusée, non oubliée, renvoie à une
+construction sans le rôle, sur les mêmes données et avec la même segmentation, et
+rappelle que comparer les intervalles pondérés de deux segments n'est pas un test.
+Aucune de ces mentions ne figure au rapport d'une construction sans le rôle.\par}
+
+\medskip
+\noindent
+La section \emph{étape
 lissage}, quand l'étape est au plan, fait précéder ses tables de mentions
 fixes choisies par la méthode lue dans l'objet
 (\code{etapes/lissage/parametres/methode}~; une méthode sans mentions est
@@ -41570,7 +42172,10 @@ gardes de \code{mot\_transition()}~; enfin les sept messages, déclenchés
 de bout en bout par \code{construire\_table()} sous chaque transition~:
 identiques au bit sous la tête à ceux de \code{0bfd986}, substitués sous
 le contrat, sans «~décès~» ni «~mortalit~», le remède «~ou les fermer~»
-présent sous la tête seulement.\par}
+présent sous la tête seulement. Les entrées ajoutées depuis y sont comptées à
+part~: celles de la pondération par les montants sont identiques sous les deux
+éléments, sauf \code{ponderation\_brut} et \code{ponderation\_concentration}, égales
+à la substitution du vocabulaire de la transition (issues~\#626 et~\#627).\par}
 
 \medskip
 {\sloppy \textbf{Export de la table finale}
@@ -41840,6 +42445,7 @@ vérifiées, sont à leur tour comparés à l'élément de
 \catalogue{fonctions-rapport}{mention\_unite()} & interne & objet, mentions \code{m} & mention d'unité des sections des étapes \code{positionnement}, \code{homogeneite}, \code{validation} et \code{importance\_exclusions}, si \code{fiche/avertissement\_unite} est une chaîne unique non manquante~: \code{validation\_unite\_contrat} sous l'unité d'observation \code{contrat}, \code{validation\_unite\_}\allowbreak\code{non\_determinee} sous \code{non\_determinee}~; rien sinon \\
 \catalogue{fonctions-rapport}{paragraphe()} & interne & textes & paragraphe HTML, texte échappé \\
 \catalogue{fonctions-rapport}{element\_liste()} & interne & textes & élément de liste HTML, texte échappé \\
+\catalogue{fonctions-rapport}{rapport\_pondere()} & interne & objet & \code{TRUE} si la construction est pondérée par les montants, reconnue au champ \code{definition\_montant} du plan de la fiche~; simple lecture, sans calcul (section~\ref{sec:rapport-fige}~; issue~\#627) \\
 \catalogue{fonctions-rapport}{corps\_section()} & interne & objet, rang de la section, mentions \code{m} & corps HTML d'une section de \code{SECTIONS\_RAPPORT}, la section \code{table\_finale} étant rendue par la fonction suivante~; erreur de programmation pour une section sans rendu, une relation de l'étape \code{validation}, une méthode de positionnement, une voie de la table unique ou une échelle de la marge sans mentions \\
 \catalogue{fonctions-rapport}{mentions\_table\_finale()} & interne & objet contrôlé à table finale non \code{NULL}, mentions \code{m} & textes nus des mentions de la table finale, nommés par leur clé, dans l'ordre~: table non fermée, ou, par ligne de \code{table/zone\_fermee}, mention de la zone fermée puis phrase neutre (sous une table unique, libellées par table finale d'un sexe~; section~\ref{sec:table-unique})~; mention de la zone fermée sous un usage best estimate si le drapeau de \code{fiche/validite\_usage} vaut \code{TRUE}, lu sans rien évaluer (issue~\#541)~; mention de la table après marge si \code{table/marge} n'est pas \code{NULL}~; valeurs écrites par l'écrivain, sans calcul~; seule fonction qui choisit ces mentions, pour le rapport figé et pour l'export (ADR 0025, point~2.5~; issue~\#437) \\
 \catalogue{fonctions-rapport}{corps\_table\_finale()} & interne & objet, racines de la section, mentions \code{m} & corps HTML de la section \code{table\_finale}~: mention de la table absente~; sinon, une par paragraphe, les mentions rendues par la fonction de la ligne précédente (table non fermée, ou zone fermée et phrase neutre par ligne de \code{table/zone\_fermee}~; \code{zone\_fermee\_}\allowbreak\code{best\_estimate}, une fois pour la section, issue~\#541~; \code{table\_apres\_marge} sous l'étape \code{marge})~; puis les racines~; la mention des comparaisons non produites en est retirée par l'issue~\#524 (section~\ref{sec:rapport-fige}) \\
@@ -45020,17 +45626,17 @@ E2.4 & unité d'observation, fusion par tête (stocks successifs compris, issue~
 E2.5 & période déclarée, délai de déclaration, avertissements d'une période que les dates connues n'attestent pas, en tout ou en partie (issues~\#212 et~\#620) & \ref{sec:conventions-temps}, \ref{sec:troncature-censure}, \ref{sec:unite-observation} \\
 E2.6 & troncature à gauche, censure à droite, censure non informative nommée & \ref{sec:troncature-censure} \\
 E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
-E2.8 & pondération par les montants (en partie~: rôle \code{montant} facultatif de la recette \code{lignes\_dates\_completes}, définition déclarée du montant, admission fermée, exposition et événements pondérés, issue~\#626~; positionnement, fermeture et validation refusés sous ce rôle, donc aucune table finale pondérée) & \ref{sec:catalogue-roles}, \ref{sec:ponderation-montants}, \ref{sec:exposition-ponderee} \\
+E2.8 & pondération par les montants (en partie~: rôle \code{montant} facultatif de la recette \code{lignes\_dates\_completes}, définition déclarée du montant, admission fermée, exposition et événements pondérés, issue~\#626~; taux brut de Poisson pondéré et ses deux intervalles, gamma de Fay-Feuer et log-normal, tous deux asymptotiques, taux non pondérés restitués à côté, pondération nommée par le rapport figé, issue~\#627~; positionnement, fermeture et validation refusés sous ce rôle, donc aucune table finale pondérée) & \ref{sec:catalogue-roles}, \ref{sec:ponderation-montants}, \ref{sec:exposition-ponderee}, \ref{sec:brut-pondere}, \ref{sec:rapport-fige} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, textes restitués (statuts, noms, mentions et titres du rapport figé) qui désignent la table rendue la nommant «~table unique construite par l'outil~» (règle~A2, lecture intermédiaire, M982~; refus hors champ, M983~; contrôlée par script~; issue~\#549), effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige}, \ref{sec:scripts-controle} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
 E2.12 & taux bruts~: estimateurs de Poisson, binomial et produit-limite avec troncature à gauche, hypothèses de répartition dans la cellule~; lissage de Whittaker-Henderson~(a), critère quadratique, d'après les Lignes directrices, chap.~3, IV.2, et~(b), vraisemblance de Poisson pénalisée sur $\ln\mu$, $\lambda$ déclaré ou choisi par la LAML, d'après Biessy (arXiv:2306.06932 v5)~; positionnement par SMR sur une table de référence (méthode~1) et par le modèle relationnel de Brass, ajusté par maximum de vraisemblance de Poisson sur l'exposition centrale (méthode~2~; issue~\#588), et par un modèle linéaire généralisé de Poisson avec référence, lien log, covariables $\ln\tilde\mu$ et âge, sans terme en temps, quasi-colinéarité restituée sans seuil et éprouvée sur deux références réalistes (méthode~3~; issue~\#589), d'après II1291-12~; test d'homogénéité entre segments, d'après Breslow et Day (1987)~; statistiques de validation d'une table de référence prise telle quelle, de la table positionnée ou de la table lissée, d'après II1291-14~; cohérence des taux et régularité de la table construite, d'après les Lignes directrices, chap.~4, II.1, II.3 et III.1, et cohérence des taux sur la table finale fermée (sur les tables finales par sexe sous la voie~A de la table unique) et sur la table unique construite par l'outil sous une combinaison (II.1, et II.3 sur \code{segment} par choix de l'outil~; issue~\#492), et ordre entre segments (II.3) sur la table après marge sous l'étape \code{marge}, avec les inversions créées et les défauts levés (nature \code{apres\_marge}~; issue~\#540)~; fermeture par la méthode de Denuit-Goderniaux, d'après la note II1291-11, et par les méthodes de Kannisto~K2 (maximum de vraisemblance de Poisson sur l'exposition centrale, force de cellule) et~K1 (moindres carrés sur $\operatorname{logit} m_x$), d'après les Lignes directrices, chap.~3, II.5, et par la procédure de type Coale-Kisker, généralisée (pente sur une fenêtre déclarée, force constante de cellule $m_{x_T}$ déclarée avec sa provenance, âge pivot égal à l'âge de raccordement, force constante au-delà de $x_T$), d'après Coale et Kisker (1990), zone fermée et observations en zone fermée, sensibilité des espérances de vie et des facteurs de rente à la fermeture (en partie~: les quatre méthodes de fermeture de la v1 sont couvertes~; les autres méthodes de la v1 viendront avec leurs modules) & \ref{sec:brut}, \ref{sec:lissage}, \ref{sec:positionnement}, \ref{sec:validation}, \ref{sec:homogeneite}, \ref{sec:coherence-regularite}, \ref{sec:fermeture}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-sensibilite} \\
 E2.18 & suivi d'expérience~: rapport observés~/ attendus global et par sous-groupes, SMR, signes, suites, intervalles (en partie~: statistiques écrites une fois et appliquées par l'étape \code{validation} aux observations de la construction~; la fonction de suivi sur de nouvelles observations viendra avec sa branche) & \ref{sec:validation-statistiques} \\
-E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut (le bootstrap par têtes viendra avec les tables lissées et positionnées) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} \\
+E2.14 & intervalles exacts et asymptotiques des taux bruts, avec leur statut (le bootstrap par têtes viendra avec les tables lissées et positionnées) & \ref{sec:brut-poisson}, \ref{sec:brut-binomial}, \ref{sec:brut-kaplan-meier}, \ref{sec:brut-statuts} (taux pondérés~: E2.8) \\
 E2.15 & indicateurs de suffisance (en partie~: exposition et événements par cellule, bornes d'intervalle par estimateur, écart minimal détectable $\theta_{80}$ par segment du test d'homogénéité, avec son signal au seuil conventionnel 1,25, renvoyés par la section \emph{suffisance} du rapport figé~; largeur des intervalles «~non produite par cette version~») & \ref{sec:exposition}, \ref{sec:brut-statuts}, \ref{sec:brut-resultat}, \ref{sec:homogeneite}, \ref{sec:rapport-fige} \\
 E2.16 & marge, étape déclarée du plan (\code{marge}), refusée sous une transition dont l'état d'arrivée n'est pas \code{deces} (en partie~: abattement ou majoration par un facteur de marge déclaré par table, avec sa provenance, sur l'échelle \code{qx}, règle \code{plafonnement\_un}, ou \code{intensite}~; $q = 1$ conservé~; \code{x\$table} table après marge, élément \code{marge}~; effet restitué sur les $q_x$, les espérances de vie et les facteurs de rente avant et après, quel que soit l'usage~; avertissement \code{marge\_usage\_best\_estimate} sous un usage déclaré qui comprend le best estimate et une marge non neutre, sans refus~; mention fixe \code{marge\_usage}~; ordre entre segments évalué sur la table après marge, nature \code{apres\_marge} de \code{coherence\_regularite}, issue~\#540~; la forme par quantile de l'incertitude du bootstrap par têtes, issue~\#531, n'est pas mise en œuvre) & \ref{sec:marge}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
 E2.17 & comparaison de deux tables~: étape \code{comparaison} (issue~\#524)~: $q_x$, espérances de vie et facteurs de rente purs, viagers et temporaires, aux cellules déclarées par domaine (\code{tarif}, \code{provisions}), par la fonction unique du moteur, en convention~R1~; état de l'ordre des $q_x$ le long de chaque génération (règle~R-a), condition suffisante~; conjonction~; décalages d'âge de TH~00-02 sous la seule nature \code{autre\_cas\_de\_vie}~; table unique 2024 au seul domaine des tarifs~; mentions du rapport figé~; aucun verdict~; fermeture déclarée d'une table de comparaison (tables du moment, Denuit-Goderniaux, Kannisto~K1 ou procédure de type Coale-Kisker), lecture fermée restituée en complément de la lecture imprimée, comme hypothèse de l'utilisateur, jamais à sa place (issue~\#529) & \ref{sec:comparaison}, \ref{sec:comparaison-r1}, \ref{sec:fermeture-sensibilite}, \ref{sec:rapport-fige} \\
-E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts et par le positionnement (constat hors CI) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications} \\
+E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts, pondérés compris (issue~\#627), et par le positionnement (constat hors CI) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:verifications-brut}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications} \\
 E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:table-unique} \\
 E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; quatre extraits DILA de la base LEGI versés le 10/12/2026 (L111-7 du Code des assurances, loi n\textsuperscript{o}~2023-973, art.~35, A223-8 du code de la mutualité et A932-3-11 du code de la sécurité sociale~; M883~; \code{docs/sources/README.md}, section «~Extraits DILA~»)~; textes cités non versés~: règlement ANC 2015-11, art.~142-4, arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4, citée aussi pour la lecture de l'exposition du positionnement, \#598, et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:positionnement}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:rapport-fige} \\
 E2.26 & tables de référence embarquées, avec leur provenance (en partie~: catalogue déclaré, contenu lu à l'installation et table construite à l'appel~; fichier de provenance à deux identités, SHA-256 du fichier transcrit et empreinte de table, et contre-vérification rejouée par un contrôle de la CI~; table refusée par le moteur gardée au catalogue~; nom d'une table embarquée réservé~; TD~88-90 et TV~88-90 transcrites du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, de modalité \code{ensemble}, avec leur acte d'homologation, leurs porteurs par régime et leur statut, et leur contre-vérification~; TH~00-02 (\code{H}, lignes 111 et~112 imprimées sans valeur, non transcrites) et TF~00-02 (\code{F}) transcrites du fac-similé du JO n\textsuperscript{o}~301 du 29/12/2015 (annexe à l'article A132-18), avec leur acte d'homologation, leurs porteurs (et, pour les comptes sociaux, leur usage) par régime et leur statut, et leur contre-vérification, TF~00-02 telle qu'imprimée, ses trois valeurs fautives (âges 11, 23 et~62) signalées avec celles du BO Santé 2007-1, seconde source citée sans correction, et refusée par le moteur (état \code{refusee})~; décalages d'âge de TH et TF~00-02 embarqués en objet propre (\code{decalages\_age}, format~3, empreinte \code{tablexp decalages 1}, accesseur \code{decalages\_embarques()}), avec leur provenance et leur contre-vérification, leur application aux $q_x$ (A132-19) décidée mais non mise en œuvre~; TGF05 (\code{F}) et TGH05 (\code{H}), tables de génération au format~2, transcrites du même fac-similé, avec leur acte d'homologation (arrêté du 1\textsuperscript{er}~août 2006), leurs porteurs par régime et leur statut, leur comparaison à l'acte (JO de 2006) et leur seconde source (BO Santé 2007-1, annexe~II), les anomalies A1 et A2 de TGF05 traitées selon M466~; table unique 2024 (\code{ensemble}), table de génération au format~2, prescrite et non homologuée, transcrite du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024 (annexe à l'article A132-18-1) par deux transcriptions aveugles identiques, avec ses porteurs par régime et leur statut (lectures L1 et L2, M486), contrôlée par son identité avec TGH05 et TGF05 en lieu de seconde source (0~écart sur 12\,826 cellules, A2 confirmée) et par la couche texte~; entrée d'une table transcrite en $l_x$, convertie en $q_x$, et refus de toute table de référence aux $l_x$ non décroissants, en citant les paires d'âges consécutifs, sans correction~; $l_x$ nuls terminaux admis, le premier clôturant le groupe~; table de génération (colonne \code{generation}, exclusive d'\code{annee}), lue par aucune étape de cette version, et format~2 du fichier de table, grille âge $\times$ génération telle qu'imprimée, cellule sans valeur «~-~») & \ref{sec:table-reference}, \ref{sec:tables-reference-recues}, \ref{sec:scripts-controle} \\
@@ -45070,6 +45676,17 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     \emph{Statistical Models Based on Counting Processes}, Springer, 1993
     (sections~II.5 et V.1~: intitulés lus dans la table des matières,
     contenu non vérifié)~; section~\ref{sec:constats-simulation}, famille~B.
+  \item {\sloppy M.\,P.~Fay, \code{asht}~: \emph{Applied Statistical Hypothesis
+    Tests}, package R, version 1.0.3, CRAN, archive du 20/08/2025
+    (\url{https://cloud.r-project.org/src/contrib/asht_1.0.3.tar.gz}~; SHA-256
+    \code{58057bbd318c0d13e2009e002a9a48c5}\allowbreak\code{806bf2fada338927068dbe2e8dbf89c6}~;
+    aide et code de la fonction \code{wspoissonTest} lus le 24/12/2026)~;
+    sections~\ref{sec:brut-pondere} et~\ref{sec:verifications-brut}.\par}
+  \item {\sloppy M.\,P.~Fay, E.\,J.~Feuer, \emph{Confidence intervals for
+    directly standardized rates: a method based on the gamma distribution},
+    \emph{Statistics in Medicine}, 16, 1997, p.~791--801 (\textbf{non lu}~; cité
+    d'après Nonomiya, 2026, et d'après l'aide et le code de \code{asht}
+    1.0.3)~; section~\ref{sec:brut-pondere}.\par}
   \item {\sloppy G.~Biessy, \emph{Whittaker-Henderson Smoothing Revisited: A
     Modern Statistical Framework for Practical Use}, arXiv:2306.06932, v5 du
     17/09/2025 (\url{https://arxiv.org/pdf/2306.06932v5}~; SHA-256
@@ -45148,6 +45765,13 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     \emph{ACM Transactions on Modeling and Computer Simulation}, 8, 1998,
     p.~3--30 (cité par la documentation de R, \code{?Random})~;
     section~\ref{sec:generateur}.
+  \item {\sloppy Y.~Nonomiya, \emph{The Fay--Feuer gamma interval for weighted
+    sums of Poisson counts is not always conservative}, prépublication,
+    arXiv:2612.07978, v2 du 16/12/2026
+    (\url{https://arxiv.org/pdf/2612.07978v2}~; SHA-256
+    \code{a8edaf19463f4e4c5ee1630629b92646}\allowbreak\code{2edf4b90a6990cc56f1bc1e89f84ed4c}~;
+    p.~1 à~3 lues le 24/12/2026~: équations~(1) et~(2), proposition~1)~;
+    section~\ref{sec:brut-pondere}.\par}
   \item R Core Team, \emph{R: A Language and Environment for Statistical
     Computing}, R Foundation for Statistical Computing, Vienne, 2024
     (\url{https://www.R-project.org/}~; référence rendue par
