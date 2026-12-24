@@ -500,7 +500,7 @@ Issues : #570, #572, #577, #581 ; #405 (close). Décisions M1038 à M1041. Commi
 
 **(d) Avertissements.** `exclusion_segments_multiples` (#628) atteint l'export par `fiche/avertissements`, déjà retenu (point 5.6) ; la partition des champs de la fiche ne change pas.
 
-**(e) Point 7.5.4 — inventaire.** `table_ponderee_certification` et `table_du_moment` citent des sources : elles entrent dans la liste déclarée du test T11 (`tests/unitaires/test_export.R`), que lit `regulatory` ; sans cela le test échoue. Lecture faite (`docs/recherche/2026-12-24-b73-lecture-textes-regulatory.md`, § 1.4 et § 2.4), à confirmer sur la fin de `table_du_moment`, retouchée depuis par `actuary`. Les deux mentions citent des chemins et des étapes absents de l'export : la ligne de lecture N1, qui les précède, les couvre (point 7.6).
+**(e) Point 7.5.4 — inventaire.** `table_ponderee_certification` et `table_du_moment` citent des sources : elles entrent dans la liste déclarée du test T11 (`tests/unitaires/test_export.R`), que lit `regulatory` ; sans cela le test échoue. Lecture faite (`docs/recherche/2026-12-24-b73-lecture-textes-regulatory.md`, § 1.4 et § 2.4) et confirmée sur les textes finals (`docs/recherche/2026-12-24-b73-textes-confirmation-regulatory.md`). `actuary` a depuis réécrit une phrase de `table_du_moment`, sur le découpage par année, qui ne cite aucune source (`docs/recherche/2026-12-24-b73-corrections-specification-actuary.md`, § 6, C12). Les deux mentions citent des chemins et des étapes absents de l'export : la ligne de lecture N1, qui les précède, les couvre (point 7.6).
 
 **Effet sur les résultats** : aucun par la présente annotation. Octets de tout export d'une table de décès changés par #632 et #628 ; ce n'est pas un résultat.
 

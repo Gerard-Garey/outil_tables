@@ -558,9 +558,9 @@ Issues : #281, #398, #280, #417 (#419). Précédents : #158, #256, #392, #397, #
 
 | Relation | Admission | Grandeurs en montants | Grandeurs en décomptes |
 |---|---|---|---|
-| `independante` | oui | rapport et deux intervalles | SMR, attendus et bornes exactes inchangés ; tests non calculés |
+| `independante` | oui | rapport et deux intervalles | SMR, attendus et bornes exactes inchangés ; tests et autres statistiques en nombres non calculés |
 | `ajustee_hors_outil` | oui | rapport seul, `ddl_non_etabli` | SMR et attendus inchangés |
-| `positionnee` | oui, `smr` seul | ensemble et segment entier : 1, `contraint_par_positionnement` ; sous-groupes : ADR 0027, annotation du même jour, (g) | décomptes seuls ; le reste `NA`, `non_calcule_sous_ponderation` |
+| `positionnee` | oui, `smr` seul | ensemble et segment entier : 1, `contraint_par_positionnement` ; partie d'un segment : question Q-M1, ADR 0027, annotation du même jour, (g) | décomptes seuls ; le reste `NA`, `non_calcule_sous_ponderation` |
 | `lissee` | non, `lissage_pondere` | | |
 
 Sous `positionnee`, la validation lit θ^w dans `etapes/positionnement/resultat/smr_pondere`, comme elle lit θ̂ dans `smr` sans le rôle ; p vaut toujours 1 par segment.

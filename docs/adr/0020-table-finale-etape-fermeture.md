@@ -696,7 +696,7 @@ Issues : #623, #626. Branche `claude/ponderation-montants` (B72), PR #629.
 
 **(b) Points 2.2 et 2.3 — producteur et contrat.** `table_finale()` reste le seul producteur, sans site d'appel de plus ; elle reçoit la valeur par un argument et la pose à chaque passage. Le contrat gagne un invariant : `ponderation` non `NULL` si et seulement si la recette validée est pondérée.
 
-**(c) Point 3.4 — `sorties`.** Sous le rôle, un complément au statut de chaque ligne dit que les taux sont établis en montants (`docs/recherche/2026-12-24-b73-specification-actuary.md`, § 7.3) ; sans le rôle, textes inchangés.
+**(c) Point 3.4 — `sorties`.** Sous le rôle, un complément au statut de chaque ligne dit que les taux sont établis en montants (`docs/recherche/2026-12-24-b73-specification-actuary.md`, § 7.3). Il est posé **dans `table_finale()`**, à la formation de la table avant marge, et non par l'orchestration (relecture, C9) : la fonction reste le seul lieu où la table se forme (point 2.1), et le complément survit à chaque passage. Sans le rôle, textes inchangés.
 
 **(d) Points 8.2 et 16.4 — observations en zone fermée.** Sous le rôle, l'O/A en décomptes et son intervalle exact ne sont pas produits (`non_calcule_sous_ponderation`), la table étant pondérée ; deux tables en montants les portent, avec un groupe de plus pour les âges au-delà de ω (ADR 0027, annotation du même jour, (e)). La table finale reste tenue pour fixe.
 
