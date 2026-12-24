@@ -487,3 +487,21 @@ Issues : #570, #577. Décisions M1038 à M1042. Branche `claude/export-suites` (
 **Effet sur les résultats de la présente annotation** : aucun.
 
 Issues : #570, #572, #577, #581 ; #405 (close). Décisions M1038 à M1041. Commits `073fc63`, `5254190`, `80aeecd`, `d99f131`, `00f922e`. Branche `claude/export-suites` (B64), PR #583.
+
+## Annotation du 24 décembre 2026 — points 2.5, 5.4 et 7.5 : en-tête d'une table pondérée, et mention de la table du moment (ADR 0027 ; #628, #632)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée** ; prend effet à son acceptation par le mainteneur (étape P de B73), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 5.4 — `table/ponderation`.** Le huitième élément de `x$table` entre dans l'en-tête sans retouche, comme le point l'annonçait : une ligne `NULL` dans tout export d'une table non pondérée, les éléments de la liste sinon (*lu*, `ecrire_table_finale()` ; non exécuté). `PREMIERE_LIGNE_EXPORT` ne change pas (point 5.2) : ni la grammaire, ni le corps, ni la règle des colonnes ne changent.
+
+**(b) Points 2.5 et 7.5 — trois mentions de plus**, par `mentions_table_finale()` : `table_ponderee` et `table_ponderee_certification` sous une table pondérée, `table_du_moment` pour toute table finale de décès (#628). Ordre : mentions existantes (table non fermée ou zone fermée, `zone_fermee_best_estimate`, `table_apres_marge`), puis `table_ponderee`, `table_ponderee_certification`, `table_du_moment` ; puis les mentions propres de l'export, dans leur ordre actuel. Les trois ne dépendent pas de l'usage déclaré ; la clause d'E3.8 sur les autres usages ne vise que la mention L111-7 (M1038).
+
+**(c) Texte libre dans une ligne de texte.** La nature du montant, déclarée par l'utilisateur, est écrite par `texte_valeurs()`, qui échappe tabulation et fin de ligne : la distinction des deux sortes de lignes (point 5.3) est conservée. À éprouver par une nature qui porte ces caractères.
+
+**(d) Avertissements.** `exclusion_segments_multiples` (#628) atteint l'export par `fiche/avertissements`, déjà retenu (point 5.6) ; la partition des champs de la fiche ne change pas.
+
+**(e) Point 7.5.4 — inventaire.** `table_ponderee_certification` et `table_du_moment` citent des sources : elles entrent dans la liste déclarée du test T11 (`tests/unitaires/test_export.R`), que lit `regulatory` ; sans cela le test échoue. Lecture faite (`docs/recherche/2026-12-24-b73-lecture-textes-regulatory.md`, § 1.4 et § 2.4), à confirmer sur la fin de `table_du_moment`, retouchée depuis par `actuary`. Les deux mentions citent des chemins et des étapes absents de l'export : la ligne de lecture N1, qui les précède, les couvre (point 7.6).
+
+**Effet sur les résultats** : aucun par la présente annotation. Octets de tout export d'une table de décès changés par #632 et #628 ; ce n'est pas un résultat.
+
+Issues : #628, #632. Décisions M1038, M1205. ADR 0020 et 0027.

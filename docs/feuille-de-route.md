@@ -123,6 +123,8 @@ Objet :
 - § 4 : M1204 à M1208 ; § 5 : inchangé (aucune consultation hors branche) ; § 6 : B72 close, B73 en cours ;
 - ni ADR ni `CONTEXT.md` : annotations prévues à l'étape (0″) de B73 (§ 1.76).
 
+**Consignation du 24/12/2026, étape (0″) de B73** (`architect-approfondi`, Opus, sans Fable, sur `b5ca8c8`, sans commit) : § 1, § 1.76 (état, formes F1 à F8, étapes, questions du point P, graines) ; ADR 0012, 0015, 0020, 0023, 0024, 0025 et 0027 annotés, statut **proposé** ; `CONTEXT.md`. Aucune décision nouvelle du mainteneur ; prochain numéro libre inchangé : **M1209**. Les puces suivantes sont celles du point d'étape.
+
 - **État du dépôt** (*vérifié* le 24/12/2026) : `main` à `ed1ce45` ; aucune PR ouverte ; `origin` : `main` seule ; `docs/handoff.md` : handoff de fin de B72 (`aeab740`) ; `VERSION_FICHE` 8 (`R/rapport.R:107`) ; 32 références ; dernier ADR : 0027.
 - **CI** de `ed1ce45` : tous les contrôles `success`, le dernier (« Tests (R 4.3.3) ») à 14:42:30 UTC (*vérifié*, `gh api …/commits/ed1ce45/check-runs`).
 - **Issues** : **81 ouvertes** (*vérifié*, `gh api "…/issues?state=open&per_page=100"`, PR exclues) : les 80 de la consignation de fin de B72, moins #622, #626 et #627, plus #632 à #635.
@@ -131,7 +133,7 @@ Objet :
 
 Les soixante-douze premières branches sont closes (§ 1.1 à § 1.20, § 1.23 à § 1.75), ainsi que les branches documentaires D1 (§ 1.13) et `[D2]` (§ 1.22) et la branche de code parallèle `[P4]` (§ 1.21). Les vagues 1, 2 et lissage sont closes (ADR 0013, point 7) ; leurs marqueurs et tableaux se lisent aux SHA de l'en-tête.
 
-Règle ordinaire (aucune vague autorisée) : B72 (`claude/ponderation-montants`, PR #629) fusionnée le 24/12/2026 par `ed1ce45` (14:17:32 UTC ; § 1.75) ; #622, #626 et #627 fermées. Branche de travail : **B73**, **`claude/ponderation-positionnement`** (rang 16, seconde partie ; **décidée**, M1181, M1204) ; branche locale créée par la session depuis `ed1ce45` ; premier commit : le point d'étape après B72 (M688) ; PR brouillon à ouvrir à ce commit ; plan **décidé** au § 1.76 : **#632**, **#633**, **#628**, dans cet ordre, et **#623** ; aucun code avant l'étape P. Aucune autre branche ouverte. Texte antérieur du chapeau : à `ed1ce45`.
+Règle ordinaire (aucune vague autorisée) : B72 (`claude/ponderation-montants`, PR #629) fusionnée le 24/12/2026 par `ed1ce45` (14:17:32 UTC ; § 1.75) ; #622, #626 et #627 fermées. Branche de travail : **B73**, **`claude/ponderation-positionnement`** (rang 16, seconde partie ; **décidée**, M1181, M1204) ; branche locale créée par la session depuis `ed1ce45` ; premier commit : le point d'étape après B72 (M688) ; PR brouillon **#636** ; plan **décidé** au § 1.76, corrigé à l'étape (0″) : **#632**, **#633**, **#628**, dans cet ordre, et **#623** ; aucun code avant l'étape P. Aucune autre branche ouverte. Texte antérieur du chapeau : à `ed1ce45`.
 
 ### 1.1 Première branche : `claude/socle-donnees-exposition` (close)
 
@@ -515,58 +517,63 @@ PR #629, fusionnée le 24/12/2026 par commit de fusion `ed1ce45` (14:17:32 UTC ;
 
 **Plan** rédigé le 24/12/2026 au point d'étape après B72 par `architect-approfondi` (Opus, sans Fable, lecture seule sur `ed1ce45`), consigné au premier commit de la branche (M688) par la même consultation. Mesures : R 4.3.3, `tablexp` installé depuis `git archive ed1ce45`, hors plateforme de référence ; scripts et prototype restés au bloc-notes de la session, non versés.
 
+**État au 24/12/2026, étape (0″)** (`architect-approfondi`, Opus, sans Fable, sur `b5ca8c8`, sans commit) : (0) faite, `eb10c2a`, PR brouillon #636 ; **(0′) faite**, trois avis versés (`31dd28c`, `b8a374c`, `b5ca8c8`) ; annotations d'ADR rédigées, **proposées**. Deux phrases modifiées par `actuary` confirmées par `regulatory` (`d87cfd3`). Restent, avant tout code : relecture sous Fable, puis étape P. Le plan ci-dessous est corrigé selon les neuf points de la spécification (§ 10) ; texte antérieur, dont les questions de (0′), à `eb10c2a`.
+
+- **Avis de (0′)**, qui font foi sur le fond :
+  - `docs/recherche/2026-12-24-b73-specification-actuary.md` (`actuary-approfondi` ; scripts : `…-scripts.md`) : formules, sorties, garde, jeu d'exemple sur les quatre jeux d'identifiants, statuts, R33 et tolérances ;
+  - `docs/recherche/2026-12-24-b73-lecture-textes-regulatory.md` (`regulatory-approfondi`) : A132-18, art. 29, C3, portée des mentions ;
+  - `docs/recherche/2026-12-24-b73-textes-visa-actuary.md` (`actuary-approfondi`) : **textes finals** des mentions, de l'avertissement et du refus de #628 ; remplace les textes correspondants des deux premiers.
 - **Périmètre** : **#632** (P3 : positionnement par SMR pondéré, table finale pondérée), **#633** (P4 : ratio O/A en montants), **#628** (mentions du rapport figé), dans cet ordre, et **#623** (issue d'ensemble, que #632 et #633 achèvent) ; quatre issues, un `Closes` par ligne. Critères d'acceptation : ceux des corps des issues font foi.
 - **Une seule branche** (M1204) : les deux moitiés partagent l'agrégation pondérée et les mentions. Coupe de secours : après l'étape (3), `validation` restant refusée sous `ponderation_etape_non_admise`, `main` serait cohérente.
-- **Fond acquis** : θ^w = Σ D^w / Σ E^w μ̃ par segment (spécification, commentaire 7967852906 de #623, § 3.2 et § 5) ; deux intervalles asymptotiques côte à côte (M1183) ; étendue de la v1 (M1185) ; admission fermée (ADR 0027, point 3) ; textes de `kannisto_k2_pondere`, de `validation_ponderee_sans_tirage` et du refus de `brass` et `glm_reference` (`docs/recherche/2026-12-23-ponderation-montants-examen-adr-0027.md`, § 1, point 7), ce dernier sous le nom **`positionnement_modele_pondere`**, arrêté ici.
-- **Aucune formule nouvelle** (*vérifié*) : `taux_poisson_pondere()` (`R/brut.R:592`), appelée avec A^w à la place de E^w, redonne à montants 1 θ et les bornes de `smr_poisson()` (écart 0 pour Fay-Feuer, au plus 3,4e-16 en relatif pour l'asymptotique, sur quatre couples (O, A)) ; montants × 100 : écart au plus 2,3e-16.
-- **Formes** (tranchées par le plan ; à porter en annotations d'ADR à (0″)) :
+- **Fond acquis** : θ^w = Σ D^w / Σ E^w μ̃ par segment (spécification, commentaire 7967852906 de #623, § 3.2 et § 5) ; deux intervalles asymptotiques côte à côte (M1183) ; étendue de la v1 (M1185) ; admission fermée (ADR 0027, point 3) ; textes de `kannisto_k2_pondere`, de `validation_ponderee_sans_tirage` et du refus de `brass` et `glm_reference` (`docs/recherche/2026-12-23-ponderation-montants-examen-adr-0027.md`, § 1, point 7), ce dernier sous le nom **`positionnement_modele_pondere`**, arrêté ici ; le texte de `validation_ponderee_sans_tirage` est remplacé par celui de la spécification, § 7.4.
+- **Une formule réemployée, une nouvelle** (corrigé : le plan disait « aucune formule nouvelle » et les bornes des sous-groupes « non transposables »). `taux_poisson_pondere()` (`R/brut.R:592`), appelée avec A^w à la place de E^w, redonne à montants 1 θ et les bornes de `smr_poisson()` (*vérifié* : écart 0 pour Fay-Feuer, au plus 3,4e-16 en relatif pour l'asymptotique ; montants × 100 : 2,3e-16). L'intervalle d'un **sous-groupe rapporté à son segment**, sous `positionnee`, demande une formule de plus (spécification, § 1.3), qui contient les bornes binomiales actuelles comme cas particulier (*vérifié* par une seconde mesure : écart relatif au plus 1,4e-15 à montants égaux) ; son emploi dépend de Q-M1.
+- **Formes** (corrigées après (0′) ; détail et noms arrêtés : ADR 0027, annotation du 24/12/2026, **proposée**, points (b) à (i)) :
 
 | | Forme | Raison |
 |---|---|---|
-| F1 | une seule fonction interne agrège, sur un groupe de cellules, D, D^w, E^w ou A^w et la somme des carrés (sommes), et le plus grand montant (**maximum**) ; `taux_poisson_pondere()` calcule ; trois appelants : positionnement, fermeture, validation | sinon la règle du maximum serait écrite trois fois ; le graphe des modules l'admet |
-| F2 | `resultat$smr` inchangé (`identical()` à la construction sans le rôle, à lignes égales) ; `resultat$smr_pondere` ajouté ; `table_positionnee` est la table **pondérée**, bornes exactes à `NA` (précédent `brass`), bornes de Fay-Feuer ajoutées | une colonne garde un seul sens (ADR 0027, point 8.1) |
-| F3 | fermeture (zone fermée) et validation : décomptes conservés, aucun attendu ne mêle décomptes et table pondérée, grandeurs en montants dans des tables propres | même règle |
-| F4 | `x$table$ponderation` : `NULL`, ou liste (`role`, `nature`, `date_mesure`, `reassurance`), posé aux trois passages de `table_finale()` ; `controler_table_finale()` exige : non `NULL` si et seulement si la recette est pondérée | contrat vérifiable (M1205) |
+| F1 | une seule fonction interne (`exposition`) agrège, sur un groupe de cellules, D, D^w, E^w ou A^w et la somme des carrés (sommes), et le plus grand montant (**maximum**) ; elle sert aussi au **reste d'un segment**, et une **garde après agrégation** la suit, sous le motif `ponderation_hors_plage` et le module de l'étape ; `taux_poisson_pondere()` (`brut`) calcule ; trois appelants : positionnement, fermeture, validation | sinon la règle du maximum et la garde seraient écrites trois fois ; la garde par cellule ne suffit pas (spécification, § 5) |
+| F2 | `resultat$smr` inchangé (`identical()` à la construction sans le rôle, à lignes égales) ; `smr_pondere` et `cellules_montants` ajoutés ; `table_positionnee` est la table **pondérée**, bornes exactes à `NA` (précédent `brass`), bornes de Fay-Feuer ajoutées ; la table positionnée, l'avertissement `qx_arrondi_un` et la validation lisent `smr_pondere` | une colonne garde un seul sens (ADR 0027, point 8.1) |
+| F3 | fermeture et validation sous `positionnee` : décomptes conservés, aucun attendu ne mêle décomptes et table pondérée (`non_calcule_sous_ponderation`) ; validation sous `independante` et `ajustee_hors_outil` : le SMR en nombres reste produit, la table validée étant la référence ; grandeurs en montants dans des tables propres | même règle |
+| F4 | `x$table$ponderation` : `NULL`, ou liste (`role`, `nature`, `date_mesure`, `reassurance`), posé aux trois passages de `table_finale()` ; `controler_table_finale()` et `controler_table_apres_marge()` exigent : non `NULL` si et seulement si la recette est pondérée ; complément au statut des `sorties` | contrat vérifiable (M1205) |
 | F5 | `recette$ponderation_montants` transmise à `positionnement`, `fermeture` et `validation` ; `marge`, `coherence_regularite` et `comparaison` ne lisent que la table | ADR 0027, points 2.2 et 13.1 |
 | F6 | admission : `relation_table` = `lissee` refusée sous `lissage_pondere`, les trois autres relations admises ; `kannisto_k2` refusée comme méthode et comme variante | test de complétude (ADR 0027, point 3.4) |
-| F7 | **#628** : mention 1 (têtes multi-segments exclues) en **avertissement** de l'étape `donnees`, précédent `exclusion_montant` ; mention 2 (table du moment) en texte de `mentions_table_finale()`, donc au rapport figé et au CSV, pour toute table finale de décès | **0 référence changée**, `VERSION_FICHE` 8 : aucune des 32 références n'exclut de ligne sous les deux motifs (*vérifié*) ; un drapeau de la fiche dupliquerait ce que l'objet dit déjà. Écartés : drapeau de `fiche$validite_usage` (toutes les références, `VERSION_FICHE` 9) ; mention 2 liée à l'usage déclaré (E3.8 : « aucune mention pour les autres usages ») |
+| F7 | **#628** : mention 1 (têtes ou contrats à plusieurs segments exclus) en **avertissement** de l'étape `donnees`, précédent `exclusion_montant`, **texte selon le motif**, comme le complément du refus ; mention 2 (table du moment) en texte de `mentions_table_finale()`, donc au rapport figé et au CSV, pour toute table finale de décès | **0 référence changée**, `VERSION_FICHE` 8, rapport figé et CSV couverts : aucune des 32 références n'exclut de ligne sous les deux motifs (*vérifié*) ; un drapeau de la fiche dupliquerait ce que l'objet dit déjà. Écartés : drapeau de `fiche$validite_usage` (toutes les références, `VERSION_FICHE` 9) ; mention 2 liée à l'usage déclaré (le fait énoncé vaut pour tout usage, et la mention manquerait quand l'usage est « non déclaré » ; E3.8 ne l'interdirait pas, M1038). *Motif corrigé à (0″)* : le plan invoquait la lecture P3 d'E3.8, écartée par M1038 |
+| F8 | mentions, ordre dans `mentions_table_finale()` : existantes, `table_ponderee`, `table_ponderee_certification`, `table_du_moment` ; étape `comparaison` : `comparaison_table_ponderee` (toute nature) et `comparaison_rente_ponderee` (au moins une rente viagère) ; une mention par étape pour `positionnement`, `fermeture` et `validation` | textes finals de (0′) ; `table_ponderee_certification` dépend de Q-R1 |
 
-- **ADR** : aucun nouveau. Annotations datées à (0″) : 0027 (points 4.4 et 13), 0012 (mentions), 0015 (points 7.1 et 7.2), 0020 (point 3.1), 0025 (en-tête du CSV) ; 0009 à (R2) (tolérances). `CONTEXT.md` à (0″) : « Table pondérée par les montants » complétée, « SMR pondéré ».
+- **ADR** : aucun nouveau. Annotations du 24/12/2026, **proposées** : 0027 (points 4.4, 7.2, 8.3 et 13), 0012 (2.6, 2.7), 0015 (7.1, 7.2), 0020 (2.2, 2.3, 3.1, 3.4, 8.2, 16.4), 0025 (2.5, 5.4, 7.5) et, au-delà du plan, 0023 (8.4 : liste des mentions de la comparaison) et 0024 (3.4 : « sept éléments ») ; 0009 à (R2) (tolérances, spécification, § 8). `CONTEXT.md` : « SMR pondéré », « Rapport observé / attendu en montants », « Non calculé sous pondération » ajoutés, « Table pondérée par les montants » et « Table finale » précisées.
+- **Questions du point P, non tranchées** (énoncés complets dans les avis) :
+  - **Q-M1** (`actuary`, § 11) : donner un intervalle au rapport d'un sous-groupe sous la relation `positionnee`. (a) les deux intervalles côte à côte, *recommandé* par `actuary` ; (b) rapport seul, `NA`. Sous (b), la formule nouvelle et la part correspondante de (6) tombent ;
+  - **Q-R1** (`regulatory`, fin de l'avis) : l'outil prend-il parti sur la certification d'une table pondérée, les textes étant muets et A132-18 admettant deux lectures ? (a) non, le rapport le dit et renvoie au certificateur, *recommandé* par `regulatory` ; (b) retenir une lecture et l'écrire. Seul un texte en dépend.
 - **Étapes et commits** (audit léger sur le diff à chaque étape de code) :
 
 | Étape | Contenu | Agent, circuit |
 |---|---|---|
-| (0) | présent point d'étape, premier commit (M688) ; PR brouillon, `Closes` #623, #632, #633, #628 | `architect-approfondi`, session |
-| (0′) | réponses aux questions ci-dessous et textes, versés sous `docs/recherche/` | `actuary-approfondi` ; `regulatory-approfondi` |
-| (0″) | annotations d'ADR et `CONTEXT.md` ; examen de fond ; **relecture sous Fable** de la spécification et des annotations réunies (M1208 ; 1/3) | `architect-approfondi` ; `actuary-approfondi` |
-| P | acceptation des annotations, et des questions de fond que (0′) ferait remonter | **mainteneur** |
+| (0) **faite**, `eb10c2a` | présent point d'étape, premier commit (M688) ; PR brouillon **#636**, `Closes` #623, #632, #633, #628 | `architect-approfondi`, session |
+| (0′) **faite**, `31dd28c`, `b8a374c`, `b5ca8c8` | spécification, lecture des textes, textes finals, versés sous `docs/recherche/` | `actuary-approfondi` ; `regulatory-approfondi` |
+| (0″) **en cours** : annotations rédigées, proposées | annotations d'ADR et `CONTEXT.md` ; confirmation de deux phrases par `regulatory` (arrêté du 1er août 2006 ; fin de `table_du_moment`), **faite**, `d87cfd3` ; examen de fond ; **relecture sous Fable** de la spécification et des annotations réunies (M1208 ; 1/3) | `architect-approfondi` ; `regulatory` ; `actuary-approfondi` |
+| P | acceptation des annotations ; **Q-M1** et **Q-R1** | **mainteneur** |
 | (1) | #632, commit a : élément `ponderation` seul, `NULL` partout | circuit 1 : `coder-approfondi` → `audit` |
 | (R1) | 17 références, **34 lignes attendues** (`table/@noms`, `table/ponderation`), contrôle par script ; CI seule | session ; **visa du mainteneur, à demander** |
-| (2) | #632, commit b : `positionnement` / `smr` pondéré, élément rempli, refus de `brass` et `glm_reference`, avertissements, rapport ; refus des étapes encore fermées éprouvés par construction et par rejeu | circuit 1 |
-| (3) | #632, commit c : `fermeture`, `marge`, `coherence_regularite`, `comparaison`, mentions, CSV | circuit 1 |
+| (2) | #632, commit b : `positionnement` / `smr` pondéré, agrégation et garde (F1), élément rempli, refus de `brass` et `glm_reference`, mentions de la table pondérée au rapport **et** au CSV, inventaire T11 ; refus des étapes encore fermées éprouvés par construction et par rejeu | circuit 1 |
+| (3) | #632, commit c : `fermeture`, `marge`, `coherence_regularite`, `comparaison` et leurs mentions ; `validation` encore refusée, éprouvée par les deux voies | circuit 1 |
 | (4) | #633 : `validation` | circuit 1 |
 | (5) | #628 | circuit 1 ; textes visés par `actuary` et `regulatory` |
-| (6) | constat de couverture hors CI, si (0′) le demande | `coder-approfondi` ; `actuary-approfondi` |
-| (R2) | **R33 créée**, première table finale pondérée ; CI seule | session ; **visa du mainteneur, à demander** |
+| (6) **requise** | constat de couverture hors CI du SMR agrégé et des sous-groupes, sur le code du moteur : plan, règles d'arrêt et graines de la spécification, § 3 (`tests/mesures/constat_couverture_rapport_pondere.R`) ; après (4), avant (R2) | `coder-approfondi` ; `actuary-approfondi` |
+| (R2) | **R33 créée**, première table finale pondérée : plan, valeurs attendues et tolérances de la spécification, § 8 ; CI seule | session ; **visa du mainteneur, à demander** |
 | (7) | documentation, un commit par issue ; note de lecture d'E2.8 mise à jour, art. 29 ajouté à E2.23 | `docwriter` ; `actuary-approfondi`, `regulatory` ; session (`docs/exigences.md`) |
 | (8) | revue finale complète (règle 10) | `audit` (effort `high`), `/code-review` |
 | (9) | consignation de fin, puis handoff en dernier commit | `architect-approfondi` ; session |
 
-  L'élément `ponderation` passe en premier : la CI n'est rouge que de (1) à (R1), au lieu de presque toute la branche comme en B72. Avec chaque commit `moteur:` qui ajoute une définition de premier niveau, un commit `docs:` minimal ou une ligne de `tests/concordance_attente.csv`. `app-review` sans objet : `app/` n'existe pas.
-- **Questions à `actuary-approfondi`, étape (0′)** :
-  1. relation `positionnee` : θ^w est estimé sur les mêmes données, O/A vaut 1 par segment par construction ; pour les sous-groupes, bornes de Fay-Feuer sous un statut à écrire, ou `NA` sous un état nommé ? Les bornes actuelles sont binomiales conditionnelles et ne se transposent pas ;
-  2. sorties sous `independante` et `ajustee_hors_outil` ; un ratio en nombres face à une table pondérée a-t-il un sens à restituer ?
-  3. couverture du SMR agrégé, non simulée (spécification, § 7) : le constat de B72 vaut-il par identité de structure, à démontrer, ou faut-il un constat neuf (étape (6)) ?
-  4. zone fermée : grandeurs par âge et par groupe, et au-delà de ω ;
-  5. `PLAGE_ATTENDUS` (1e-100 à 1e100) dépend de l'unité monétaire sous le rôle : garde et message ;
-  6. **tableau des quatre jeux d'identifiants**, ci-dessous, à compléter pour chaque grandeur nouvelle ;
-  7. textes : statuts, `sorties$statut`, mention « table pondérée » (non transposable à une autre répartition des montants), avertissements ; `positionnement_sans_deces` conseille une « borne supérieure exacte », faux sous le rôle ;
-  8. plan de R33 et tolérances ;
-  9. #628 : textes finals, dont la vérification de l'absence d'évolution sensible de la mortalité sur la période (Lignes directrices, chap. 1, I).
-- **Questions à `regulatory-approfondi`, étape (0′)** :
-  1. une table pondérée par les montants peut-elle être certifiée au titre d'A132-18, et servir à la comparaison de la règle des rentes (E2.17) ? avec quelle mention ?
-  2. relecture du complément C3, des deux mentions de #628 et de l'art. 29 du règlement délégué (UE) 2015/35 à la version applicable ;
-  3. portée de la mention 2 : son avis (7967853980) la voulait pour l'usage best estimate ou une rente viagère, #628 et F7 pour toute table finale de décès.
+  L'élément `ponderation` passe en premier : la CI n'est rouge que de (1) à (R1), au lieu de presque toute la branche comme en B72. Les mentions de la table pondérée passent de (3) à (2) : c'est (2) qui produit la première table finale pondérée, et chaque commit rend ce qu'il ajoute (ADR 0027, point 10.2). Avec chaque commit `moteur:` qui ajoute une définition de premier niveau, un commit `docs:` minimal ou une ligne de `tests/concordance_attente.csv`. `app-review` sans objet : `app/` n'existe pas.
+- **Réponses de (0′), en bref** (questions : à `eb10c2a`) :
+  - sous-groupes sous `positionnee` : intervalle justifié pour la partie d'un seul segment (Q-M1) ; `NA` pour un segment entier ou plusieurs segments ;
+  - SMR agrégé : M1183 vaut par identité de structure (*démontré*), mais B72 n'a pas couvert tout le domaine : étape (6) requise ;
+  - fermeture : deux tables en montants, un troisième groupe au-delà de ω ;
+  - échelle monétaire : `PLAGE_ATTENDUS` ne s'applique pas à A^w ; garde nouvelle après agrégation ;
+  - découpage par année : refusé avec un lissage (`lissage_par_annee`), ce que dit `table_du_moment` ; premier avis corrigé ;
+  - voie du couple tête et segment (#628) : vaut pour `tete_segment_incoherent`, **non** pour `unite_segment_incoherent` ; premier avis corrigé ;
+  - certification et rentes : textes muets, deux lectures d'A132-18, outil neutre sous les deux (Q-R1) ;
+  - art. 29 inchangé jusqu'à la consolidation du 30/01/2027 ; orientation 25 révisée de l'EIOPA **lue** ; portée de la mention 2 (F7) conforme, `regulatory` retirant sa condition d'usage.
 - **Quatre jeux d'identifiants** (transition de la personne ; *lu*, ADR 0027, points 6.6 et 9) ; dans les critères de #632 et de #633, éprouvés par l'audit léger de chaque étape de code :
 
 | `id_tete` | `id_contrat` | Décomptes | Carrés, plus grand montant | Signal existant |
@@ -577,8 +584,8 @@ PR #629, fusionnée le 24/12/2026 par commit de fusion `ed1ce45` (14:17:32 UTC ;
 | non | non | par ligne | par ligne | les deux précédents ; hypothèse complétée ; une répétition n'est **pas** signalée |
 
 - **Refus de cinq étapes** (`fermeture`, `table_unique`, `marge`, `coherence_regularite`, `comparaison` ; critère 6 de #626) : masqués aujourd'hui (*vérifié* sur `marge` : `positionnement` est refusé avant elle ; sans lui, `marge_sans_table_finale`). Dès (2), à éprouver par `construire_table()` et par `rejouer_fiche()`.
-- **Complément C3** (taux d'intérêt technique, inflation, programme de réassurance ; `docs/recherche/2026-12-24-fin-b72-validation-documentation.md`, partie C) : documentation de #632.
-- **Effets attendus** : sans le rôle, R1 à R32 inchangées hors les 34 lignes de (R1), mesurées sur un prototype (`produire_references.R --mode releve` ; six écarts d'arrondi de plus, dus à la plateforme) ; R33 créée sur le jeu de R32 (`montants_reference`), plan arrêté à (0′) ; `VERSION_FICHE` 8. L'en-tête de tout export CSV gagne la ligne `table/ponderation` (*lu*, `ecrire_table_finale()` ; non exécuté). Contrat partagé touché (§ 4.2 du routage) : objet résultat.
+- **Complément C3** (taux d'intérêt technique, inflation, programme de réassurance) : documentation de #632, texte de la lecture de `regulatory`, § 2.2, qui complète celui de fin de B72.
+- **Effets attendus** : sans le rôle, R1 à R32 inchangées hors les 34 lignes de (R1), mesurées sur un prototype (`produire_references.R --mode releve` ; six écarts d'arrondi de plus, dus à la plateforme) ; R33 créée sur le jeu de R32 (`montants_reference`), plan arrêté (spécification, § 8) ; `VERSION_FICHE` 8. Les tables, diagnostics, statuts et états nouveaux n'existent que sous le rôle, et l'avertissement de #628 ne paraît dans aucun des 32 plans (ADR 0027, annotation, (j)) : les 34 lignes tiennent, à contrôler à chaque commit. L'en-tête de tout export CSV gagne la ligne `table/ponderation` (*lu*, `ecrire_table_finale()` ; non exécuté). Contrat partagé touché (§ 4.2 du routage) : objet résultat.
 - **Coût de la pondération**, réparti (*vérifié*, 10⁶ lignes, deux passages, ordres de grandeur ; précise l'ADR 0027, point 11.5) :
 
 | | Sans le rôle | Avec le rôle | Écart |
@@ -589,15 +596,15 @@ PR #629, fusionnée le 24/12/2026 par commit de fusion `ed1ce45` (14:17:32 UTC ;
 | empreinte du résultat | 1,2 et 1,6 s | 3,1 et 2,4 s | +1,9 et +0,8 s |
 
   Aucune optimisation prévue : aucune lenteur ne le justifie (ADR 0002, point 6) ; mesure de bout en bout : #536. Les étapes de B73 ne lisent que des cellules, leur coût ne croît pas avec le nombre de lignes (*hypothèse*, par lecture).
-- **Graines** : plage **22 520 000 à 22 529 999** réservée à B73 (*vérifié* : aucun recouvrement dans `graines_admises.csv`, aucune occurrence dans `R/`, les scripts de `tests/`, la feuille de route, les ADR ni `docs/recherche/`) ; déclaration au commit qui emploie chaque valeur.
+- **Graines** : plage **22 520 000 à 22 529 999** réservée à B73 (*vérifié* : aucun recouvrement dans `graines_admises.csv`, aucune occurrence dans `R/`, les scripts de `tests/`, la feuille de route, les ADR ni `docs/recherche/`) ; déclaration au commit qui emploie chaque valeur. Affectation (spécification, § 3 et § 8) : R33, 22 520 001 ; tests unitaires, 22 520 100 à 22 520 999 ; étape (6), 22 521 000 à 22 521 999. **À ne pas reprendre**, employées par les avis de (0′) : 22 529 001 à 22 529 078, 22 529 201 à 22 529 236, 22 529 900 à **22 529 904**.
 - **Dépendances** : **levée** : #627 → B73. **Ajoutées** : (0′) → (0″) → P → (1) ; #632 → #633 ; B73 → `claude/refus-donnees-suites` → `claude/bootstrap` (#630 : un rééchantillonnage par têtes hériterait de têtes mal observées). **Inchangées** : B73 → #631 ; identifiant de tête du bootstrap (ADR 0027, point 14).
 - **Hors périmètre** : lissage, binomial, table unique, homogénéité, importance des exclusions, stocks, agrégats et rachat pondérés (refusés en v1) ; #630 et #631.
 - **Risques et repli** :
-  - aucune loi établie pour les sous-groupes sous `positionnee` : `NA` et état nommé, le ratio seul est rendu ;
+  - constat (6) qui arrête (règle (1) ou (2) de la spécification, § 3) : bornes à `NA` pour tous les sous-groupes sous `positionnee`, retour au mainteneur ; sources primaires de cette forme (Fay 1999 ; Tiwari, Li et Zou) repérées, **non lues** ;
   - intervalles de Fay-Feuer très larges sur θ^w : information vraie, à dire, sans seuil ;
-  - constat (6) contraire à M1183 : **arrêt**, retour au mainteneur ;
+  - constat (6) contraire à M1183 pour le SMR agrégé : **arrêt**, retour au mainteneur ;
   - #633 déborde : fusion après (3) sur accord du mainteneur, #633 et #628 à la branche suivante, #623 reste ouverte ; #628 déborde : elle sort seule.
-- **Agents** : `coder-approfondi` d'office (circuit 1). **Fable 0/3** au plan ; une consultation prévue à (0″) (M1208). Bilan de la branche : `--depuis 2026-12-24T14:18:48Z` (création de la branche locale, *vérifié*, `git reflog`) ; aucune consultation hors branche.
+- **Agents** : `coder-approfondi` d'office (circuit 1). **Fable 0/3** au plan et à la rédaction des annotations ; une consultation prévue à (0″) (M1208). Bilan de la branche : `--depuis 2026-12-24T14:18:48Z` (création de la branche locale, *vérifié*, `git reflog`) ; aucune consultation hors branche.
 - **Seuil « macro »** (§ 4.3) : **atteint** (contrat partagé « objet résultat » ; contenu du jalon v1, #630 devenue requise) ; Fable proposé, recommandé une fois, **retenu** (M1208).
 - **Enseignements de B72 appliqués** : configurations d'identifiants écrites dans la spécification et les tests dès le départ ; références existantes régénérées en tête de branche ; refus éprouvés par les deux voies.
 - **Tableau de couverture du lot** (issues créées, modifiées ou à rattacher depuis le point d'étape après B71) :
@@ -618,8 +625,8 @@ PR #629, fusionnée le 24/12/2026 par commit de fusion `ed1ce45` (14:17:32 UTC ;
 
   Aucun doublon. #622, #626 et #627, fermées par la fusion, hors lot (M833).
 - **Décisions du mainteneur** du 24/12/2026 (questionnaire en session, *rapportées*), § 4 : D1 à D5, Dn ↦ M(1203 + n), toutes (a), selon la recommandation. **Non acquis** : visas de (R1) et de (R2).
-- **Reste à la session** (point d'étape) : premier commit et poussée, PR brouillon (un `Closes` par ligne : #623, #632, #633, #628), lancement de (0′).
-- **Encore ouvert** (hors questions de (0′)) : article de Fay et Feuer (1997), non lu, à lire ou à déposer (https://wonder.cdc.gov/controller/pdf/FayFeuerConfidenceIntervals.pdf, non ouverte) ; notice ACPR du 01/12/2023 et orientation 25 révisée de l'EIOPA, à fournir si possible.
+- **Reste à la session** : amender les corps de #632 et #633 (critères corrigés, spécification, § 10) ; relecture sous Fable ; étape P.
+- **Encore ouvert** : trois articles non lus, à déposer ou hôtes à autoriser — Fay et Feuer (1997), Fay (1999), Tiwari, Li et Zou (`wonder.cdc.gov`, `ncbi.nlm.nih.gov`) ; notice ACPR du 01/12/2023 (`gcaf.banque-france.fr`) ; pondération éventuelle de TGF05 et TGH05, non trouvée. Aucun ne bloque le code.
 
 ## 2. Branches suivantes
 

@@ -352,3 +352,74 @@ Aucun invariant de `CLAUDE.md`, « Architecture », n'est touché : point d'entr
 - **F. Examen de fond d'`actuary-approfondi`** : rendu le 23/12/2026, visa sous les corrections C1 à C15, portées ci-dessus (`docs/recherche/2026-12-23-ponderation-montants-examen-adr-0027.md`).
 
 Issues : #623, #626, #627, #622 ; #630 (point 4.4) et #631 (point 2.3) ; #628 et `claude/bootstrap` pour les points 13 et 14.
+
+## Annotation du 24 décembre 2026 — points 4.4, 7.2, 8.3 et 13 : forme arrêtée de ce que B73 code (#632, #633, #628), et sort de #630
+
+***Statut : proposée le 24/12/2026 ; prend effet à son acceptation par le mainteneur (étape P de B73). Aucun code de #632, #633 ni #628 n'est écrit avant.***
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636, tête `b5ca8c8`). Sources : spécification d'`actuary-approfondi` (`docs/recherche/2026-12-24-b73-specification-actuary.md`, « la spécification B73 »), lecture des textes par `regulatory-approfondi` (`docs/recherche/2026-12-24-b73-lecture-textes-regulatory.md`, « la lecture B73 ») et textes finals d'`actuary-approfondi` (`docs/recherche/2026-12-24-b73-textes-visa-actuary.md`, « les textes finals B73 »), qui remplacent ceux des deux premiers avis là où ils se recoupent. **Le fond n'est pas rejugé ici** : formules, statuts, états et textes sont ceux de ces avis, auxquels la présente annotation renvoie sans les recopier ; `coder` les y prend, sous les noms du point (c). Mesures d'`architect` : R 4.3.3, hors plateforme de référence. Marques : *vérifié* (lecture citée ou mesure exécutée), *hypothèse*, *non vérifié*. Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 4.4 — #630 décidée, hors de B73.** Le défaut des autres motifs de ligne (décès masqué) est corrigé par un **refus**, requis en v1, dans `claude/refus-donnees-suites`, juste après B73 (M1206). La règle du point 4.4, pour les seuls motifs du montant, est inchangée.
+
+**(b) Une agrégation, une garde, deux formules : quatre lieux.** Le point 13.1 dit que les étapes de B73 somment les colonnes du point 7 et prennent le plus grand montant au maximum. Chaque règle est écrite une fois :
+
+| Règle | Lieu | Appelants |
+|---|---|---|
+| **Agrégation** sur des groupes de cellules : D, D^w, E^w ou A^w et somme des carrés en sommes, plus grand montant au **maximum** (nom indicatif `agreger_montants()`) | `exposition`, qui possède les colonnes | `positionnement`, `fermeture`, `validation` ; elle sert aussi au **reste d'un segment** |
+| **Garde après agrégation**, conditions de la spécification B73, § 5 : même motif `ponderation_hors_plage` que le point 7.2, levé sous le **module de l'étape appelante**, reçue en argument (précédent : `controler_plage_ages()`, module `exposition`) | `exposition`, à côté de `controler_plage_ponderation()` ; la condition propre à 1/π est dans `validation` | les mêmes |
+| **Taux, SMR et rapport O/A** : `taux_poisson_pondere()`, A^w à la place de E^w (point 8.3) | `brut` | `brut`, `positionnement`, `fermeture`, `validation` |
+| **Rapport d'un sous-groupe à son segment**, table estimée sur les mêmes montants (spécification B73, § 1.3) | `validation` : une seule relation et une seule étape l'emploient, à côté de `sous_groupes_positionnee()`, dont elle étend la règle | `validation` |
+
+- La forme et l'échelle des deux lois gamma (avec et sans le plus grand montant) serviraient à deux formules, dans deux modules. Elles sont extraites en une fonction de `brut`, qu'appellent `taux_poisson_pondere()` et la formule du sous-groupe. **Condition** : mêmes opérations dans le même ordre, table `poisson_pondere` `identical()` (R32).
+- **Graphe** : `positionnement`, `fermeture` et `validation` peuvent appeler `exposition` et `brut` (`APPELS_AUTORISES`, `tests/controles/graphe_modules.R`, *vérifié*). Les commentaires d'en-tête de `R/fermeture.R` (« `calculer_exposition()` seule », « `mention_independance()` seule ») sont à mettre à jour.
+- **Pourquoi la garde du point 7.2 ne suffit pas** : elle porte sur chaque cellule ; après agrégation, des bornes infinies sortent sous un état défini (*mesuré*, spécification B73, § 5). `PLAGE_ATTENDUS` ne s'applique pas à A^w : `attendus_cellules()` reste appelée sur les décomptes.
+
+**(c) Noms.** Ceux des avis sont retenus, sauf deux :
+
+| Proposé | Retenu | Raison |
+|---|---|---|
+| `cellules_ponderees` (`positionnement` et `validation`) | **`cellules_montants`** | « cellule pondérée » désigne la cellule pondérée par un lisseur (`CONTEXT.md` ; ADR 0017, point 5.8) ; le point 2.1 évite déjà ce mot |
+| `rapport_pondere` (`validation`) | **`rapport_oa_pondere`** | homonyme de la fonction `rapport_pondere()` de `R/rapport.R` : lu dans `validation`, il fait échouer `graphe_modules.R` (« appel interdit validation -> rapport », *vérifié* sur une copie) |
+
+Les textes qui citent ces deux noms, ou leurs chemins, les prennent corrigés ; rien d'autre n'y change. Sont retenus tels quels : `smr_pondere`, `sous_groupes_ponderes`, `observations_ages_ponderees`, `observations_groupes_ponderees` ; les colonnes `attendus_ponderes`, `rapport_oa` (nom déjà employé par `fermeture`), `part_attendus`, `concentration_montant_reste` ; les états `non_calcule_sous_ponderation`, `tests_non_calcules_sous_ponderation` (famille `non_etabli_sous_…`) et `sans_attendu` ; le groupe `au_dela_fin_table` ; le motif `positionnement_modele_pondere` ; les codes `exclusion_segments_multiples` et `validation_ponderee_sans_tirage` ; les clés de mention du point (h).
+
+**(d) Point 13.1 — positionnement.** Sous le rôle, `resultat$smr` est `identical()` à celui de la construction sans le rôle, à lignes égales. S'ajoutent `resultat$smr_pondere` (mêmes segments, même ordre ; colonnes : clés, `evenements`, `evenements_ponderes`, `attendus_ponderes`, `somme_carres_montants`, `montant_maximal`, `smr`, bornes de Fay-Feuer, bornes asymptotiques, `concentration_montant`, `deces_effectifs`, `etat`) et `resultat$cellules_montants`. `table_positionnee` est la table **pondérée** : `qx` et bornes sont l'image de θ^w ; les bornes `borne_*_exacte` valent `NA` (précédent : `brass`, ADR 0015, annotation du 18/12/2026) ; `borne_inf_fay_feuer` et `borne_sup_fay_feuer` s'insèrent après les bornes asymptotiques, avant `etat`. L'état `qx_arrondi_un`, son avertissement et l'étape `validation` lisent `smr_pondere`, jamais `smr`. `brass` et `glm_reference` sont refusées sous `positionnement_modele_pondere`, nom arrêté ici.
+
+**(e) Point 13.1 — fermeture.** Les deux tables en décomptes gardent événements et expositions ; attendus, rapports et bornes y valent `NA` sous `non_calcule_sous_ponderation` : la table fermée est pondérée, un attendu en nombres y mêlerait deux mesures. Deux tables propres portent les montants (spécification B73, § 4), avec un troisième groupe, `au_dela_fin_table`.
+
+**(f) Point 13.2 — élément `ponderation`.** Confirmé (M1205) : huitième, toujours présent, `NULL` sans le rôle ; sinon liste nue de quatre chaînes, `role`, `nature`, `date_mesure`, `reassurance`. `table_finale()` le reçoit par un argument et le pose à ses trois passages ; ni la marge ni la combinaison ne le changent. `controler_table_finale()` et `controler_table_apres_marge()` exigent huit noms, et `ponderation` non `NULL` **si et seulement si** `recette$ponderation_montants`. Sous le rôle, chaque ligne de `sorties$statut` reçoit le complément de la spécification B73, § 7.3, avant le passage de la marge, donc une seule fois.
+
+**(g) Point 13.3 — validation.** Confirmé (M1205) : aucun tirage, `replications` et graine exigées et sans effet. Trois tables s'ajoutent sous le rôle : `cellules_montants`, `rapport_oa_pondere` (une ligne) et `sous_groupes_ponderes` (mêmes lignes, même ordre que `sous_groupes`). Précisions :
+- **Décomptes.** Sous `independante` et `ajustee_hors_outil`, la table validée est la référence, non la table pondérée : SMR, attendus et, sous la première, bornes exactes en nombres restent produits, `identical()` à la construction sans le rôle (principe du point 8.1). Sous `positionnee`, tout ce qui rapporterait des décomptes à la table pondérée vaut `NA` sous `non_calcule_sous_ponderation`.
+- **Tests.** Chaque ligne reste, `NA`, son statut remplacé ; `sequences_runs` a zéro ligne ; `tirages_effectues` vaut `0L`.
+- **Sous-groupes sous `positionnee`.** Un segment entier vaut 1, sans borne (`contraint_par_positionnement`) ; plusieurs segments dont un partiel, sans borne (`bornes_non_definies`). **Partie d'un seul segment : intervalles de la spécification B73, § 1, ou `NA` ; question Q-M1, posée au mainteneur au point P, non tranchée ici.** Si `NA` est retenu, la formule du (b), l'extraction des lois gamma et la partie correspondante du constat de couverture tombent ; le reste de l'annotation tient.
+- `relation_table = "lissee"` : ligne de refus sous `lissage_pondere`, que le test de complétude exige ; inatteignable aujourd'hui, l'étape `lissage` étant refusée avant.
+
+**(h) Mentions, et leurs lieux** (textes : les textes finals B73 ; pour les trois mentions d'étape, la spécification B73, § 7.5).
+
+| Clé | Lieu | Rapport figé | CSV | Condition, lue dans l'objet |
+|---|---|---|---|---|
+| `table_ponderee` (quatre fragments), puis `table_ponderee_certification` | `mentions_table_finale()`, après les mentions existantes, `table_apres_marge` comprise | oui | oui | `table/ponderation` non `NULL` |
+| `table_du_moment` (#628) | `mentions_table_finale()`, en dernier | oui | oui | table finale d'une transition d'état d'arrivée `deces` |
+| `comparaison_table_ponderee` | `mentions_comparaison()`, après `comparaison_portee` | oui | non : l'étape n'est pas exportée | `table/ponderation` non `NULL`, toute nature de comparaison |
+| `comparaison_rente_ponderee` | `mentions_comparaison()`, après `comparaison_rente_viagere` et `comparaison_provisions` | oui | non | en plus, au moins une comparaison de nature `rente_viagere`, quel que soit son domaine |
+| `positionnement_pondere`, `fermeture_ponderee`, `validation_ponderee` | en tête de la section de leur étape | oui | non | plan de la fiche pondéré (point 10.2) |
+
+- `table_ponderee_certification` suit la table, et non la section « Validité et usage déclarés » : elle dit une limite de la table quel que soit l'usage déclaré, et un CSV circule sans son rapport. Que l'outil ne prenne pas parti sur la certification d'une table pondérée est la question **Q-R1**, posée au mainteneur au point P, non tranchée ici ; sous l'autre réponse, seul le texte change.
+- Une mention sur la table lit `table/ponderation` ; une mention d'étape lit le plan de la fiche : aucune ne teste le rôle.
+- La phrase sur l'arrêté du 1er août 2006 et la fin de `table_du_moment`, modifiées par `actuary`, sont confirmées par `regulatory` (`docs/recherche/2026-12-24-b73-textes-confirmation-regulatory.md`).
+
+**(i) Point 13.4 — #628.** Mention 1 : **avertissement** `exclusion_segments_multiples` de l'étape `donnees` (précédent : `exclusion_montant`), un par motif exclu, sous une transition de la personne. Le code vérifie lui-même cette condition pour `unite_segment_incoherent`, que `CONDITIONS_EVALUATION_MOTIFS` ne lie pas au porteur (*vérifié*, `R/donnees.R`). **Le texte dépend du motif**, ici et dans le complément du refus `ligne_invalide` : la voie du couple tête et segment ne vaut que pour `tete_segment_incoherent` ; pour `unite_segment_incoherent`, la voie est de renoncer à la segmentation (textes finals B73, § 4). Les avertissements étant dans `CHAMPS_FICHE_EXPORT`, la mention est au rapport **et** au CSV. Mention 2 : clé `table_du_moment`, ci-dessus. Aucun champ, aucun drapeau : `VERSION_FICHE` reste 8.
+
+**(j) Effet sur les résultats.** Sans le rôle, **34 lignes et elles seules** : `table/@noms` et `table/ponderation` dans les 17 références à table finale (*mesuré* sur un prototype du seul élément `ponderation` ; le reste ne l'est pas). Les autres ajouts n'y touchent pas, sous trois conditions que chaque commit vérifie :
+1. tables, colonnes, diagnostics, statuts et hypothèses nouveaux ne sont formés **que sous le rôle**, sans élément `NULL` ni ligne à zéro ajoutés autrement ; `ponderation` est la seule exception ;
+2. un état ajouté à une constante `ETATS_*` des étapes `fermeture`, `positionnement` et `validation` n'entre dans aucun objet : celles que B73 étend ne sont pas restituées (*vérifié*, `grep`) ;
+3. mentions et messages ne sont pas dans les références, qui figent l'objet et non son rendu ; aucun des 32 plans n'exclut de ligne sous `tete_segment_incoherent` ni `unite_segment_incoherent` (*vérifié*) : `exclusion_segments_multiples` n'y paraît pas.
+
+Les octets du rapport figé et du CSV de toute table finale de décès changent (`table_du_moment`, ligne `table/ponderation`) : ce n'est pas un résultat. R33 est créée ; ses clés de tolérance entrent par une annotation de l'ADR 0009 à l'étape (R2).
+
+**(k) Options écartées.** (1) *Garde dans `brut`* : la plage de calcul est une propriété des colonnes, contrôlée dans `exposition` depuis le point 7.2. (2) *Formule du sous-groupe dans `brut`* : un seul appelant, dans un autre module. (3) *Colonnes pondérées ajoutées aux tables existantes* : une ligne porterait deux états et deux rapports. (4) *Drapeau de `fiche$validite_usage` pour #628* : toutes les références changées et `VERSION_FICHE` incrémentée, pour un fait que l'objet dit déjà.
+
+**Contrat partagé** : objet résultat (ajouts compatibles, ADR 0007, point 6.3). Catalogue des rôles, format du plan et de la fiche, signatures publiques, graphe : inchangés. ADR annotés le même jour, au même statut : 0012, 0015, 0020, 0023, 0024, 0025. Les écarts aux ADR 0007 et 0016 déclarés au point 13.3 sont inchangés.
+
+Issues : #623, #628, #630, #632, #633. Décisions M1204 à M1206. Branche `claude/ponderation-positionnement` (B73), PR #636.

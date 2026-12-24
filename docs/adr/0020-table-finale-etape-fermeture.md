@@ -687,3 +687,21 @@ Portée par `architect` à l'acceptation de l'ADR 0027. **Point 6.5** : la règl
 Effet sur les résultats : aucun par la présente annotation.
 
 Issues : #623, #626. Branche `claude/ponderation-montants` (B72), PR #629.
+
+## Annotation du 24 décembre 2026 — points 2.2, 2.3, 3.1 et 3.4 : `x$table` à huit éléments, `ponderation` ; points 8.2 et 16.4 : observations en zone fermée d'une table pondérée (ADR 0027 ; #632)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée** ; prend effet à son acceptation par le mainteneur (étape P de B73), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 3.1 — huit éléments, toujours présents** (M1205 ; après les sept de l'ADR 0024, point 3.4). L'élément `ponderation` est le huitième : `NULL` sans pondération, son nom gardé ; sous le rôle `montant`, liste nue de quatre chaînes, `role`, `nature`, `date_mesure`, `reassurance`. La règle « la structure ne dépend ni du plan ni des données » est gardée : l'ajouter sous le rôle seulement n'aurait changé aucune référence, et a été écarté pour cette raison.
+
+**(b) Points 2.2 et 2.3 — producteur et contrat.** `table_finale()` reste le seul producteur, sans site d'appel de plus ; elle reçoit la valeur par un argument et la pose à chaque passage. Le contrat gagne un invariant : `ponderation` non `NULL` si et seulement si la recette validée est pondérée.
+
+**(c) Point 3.4 — `sorties`.** Sous le rôle, un complément au statut de chaque ligne dit que les taux sont établis en montants (`docs/recherche/2026-12-24-b73-specification-actuary.md`, § 7.3) ; sans le rôle, textes inchangés.
+
+**(d) Points 8.2 et 16.4 — observations en zone fermée.** Sous le rôle, l'O/A en décomptes et son intervalle exact ne sont pas produits (`non_calcule_sous_ponderation`), la table étant pondérée ; deux tables en montants les portent, avec un groupe de plus pour les âges au-delà de ω (ADR 0027, annotation du même jour, (e)). La table finale reste tenue pour fixe.
+
+**(e) Point 6.5.** `kannisto_k2` refusée sous le rôle, comme méthode et comme variante (annotation du 23/12/2026) : confirmé.
+
+**Effet sur les résultats** : aucun par la présente annotation. Par #632 : `table/@noms` et une ligne `table/ponderation` dans chacune des 17 références à table finale, soit 34 lignes (*mesuré* sur un prototype), à viser par le mainteneur ; aucune valeur de table.
+
+Issues : #623, #632. Décision M1205. ADR 0024 et 0027.

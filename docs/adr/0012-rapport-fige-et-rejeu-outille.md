@@ -675,3 +675,17 @@ Le chemin `etapes/donnees/resultat/paliers` entre dans `CHEMINS_STRUCTURE_SEULE`
 **Effet sur les résultats** : aucun ; sans le rôle, le chemin n'existe pas.
 
 Issue : #626. ADR 0027.
+
+## Annotation du 24 décembre 2026 — points 2.6 et 2.7 : mentions d'une table pondérée et mention de la table du moment (ADR 0027 ; #628, #632, #633)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée** ; prend effet à son acceptation par le mainteneur (étape P de B73), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
+
+**(a) Point 2.6 — mentions.** Huit clés s'ajoutent à `MENTIONS_RAPPORT_PAR_ETAT_DE`, choisies par lecture de l'objet, sans calcul ; lieux et conditions : ADR 0027, annotation du même jour, (h). Trois sont dans la section `table_finale`, par `mentions_table_finale()`, donc aussi dans l'export (ADR 0025, point 2.5) ; trois en tête des sections `etape_positionnement`, `etape_fermeture` et `etape_validation` ; deux dans `etape_comparaison`. Sous le rôle `montant`, `validation_ponderee` **remplace** les mentions de relation, d'hypothèse nulle, d'hypothèses des tests, de multiplicité et de Monte-Carlo, qui décriraient des tests non calculés. Les textes « Sans objet » du porteur `contrat` ne sont jamais rendus. Aucune section, aucun champ nouveau.
+
+**(b) Point 2.7 — tables nouvelles.** Les tables ajoutées par #632 et #633 comptent une ligne par cellule, par âge ou par sous-groupe : leur volume ne croît pas avec le nombre de lignes de la base. Elles sont rendues en entier ; `CHEMINS_STRUCTURE_SEULE` est inchangée.
+
+**(c) #628.** La mention des têtes ou des contrats à plusieurs segments exclus est un avertissement de l'étape `donnees`, rendu avec les autres, et non une mention du rendu.
+
+**Effet sur les résultats** : aucun par la présente annotation. Par #628 : octets du rapport figé de toute table finale de décès, et de toute construction qui exclut des lignes sous l'un des deux motifs ; ce n'est pas un résultat.
+
+Issues : #628, #632, #633. ADR 0027.

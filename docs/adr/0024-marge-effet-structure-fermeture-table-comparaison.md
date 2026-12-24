@@ -593,3 +593,13 @@ Issues : #554, #550, #551, #557 ; #523. Décisions M971, M980, M982, M984, M985.
 **Effet sur les résultats** : aucun par la présente annotation ; par #437, celui de l'ADR 0025, point 15.
 
 Issue : #437. Décisions M1011, M1013. ADR 0025 ; ADR 0007, 0011, 0012 et 0020 (annotations du même jour). Branche `claude/export-table-finale` (B63), PR #567.
+
+## Annotation du 24 décembre 2026 — point 3.4 : `x$table` a huit éléments ; point 3.3 : le troisième passage conserve `ponderation` (ADR 0027 ; #632)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 24/12/2026, étape (0″) de `claude/ponderation-positionnement` (B73, PR brouillon #636). **Statut : proposée** ; prend effet à son acceptation par le mainteneur (étape P de B73), avec l'annotation du même jour de l'ADR 0027. Rien de ce qui précède n'est réécrit.*
+
+Annoté parce que le point 3.4 fixe « sept éléments ». Le huitième, `ponderation`, suit `marge` (ADR 0020, annotation du même jour, (a) ; M1205). **Troisième passage** : `ponderation` est recopié de la table avant marge, sous une marge neutre comme sous une marge non neutre ; `controler_table_apres_marge()` l'exige `identical()`. Une marge change les taux, non la mesure sur laquelle ils sont établis. Le complément de statut des `sorties` étant posé avant ce passage, il figure une seule fois, dans la partie « statut de la table avant marge ».
+
+**Effet sur les résultats** : aucun sans le rôle, hors l'élément `NULL` compté à l'ADR 0020.
+
+Issue : #632. ADR 0020 et 0027.
