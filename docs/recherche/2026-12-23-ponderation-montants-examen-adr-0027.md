@@ -104,7 +104,7 @@ Un motif de ligne exclu ne casse pas l'argument : les lignes conservées sont un
 | `kannisto_k2_pondere` | « la méthode « kannisto_k2 » est refusée, comme méthode et comme variante : elle maximise une vraisemblance de Poisson de décomptes, qui ne vaut pas pour des montants. » |
 | `table_unique_ponderee` | « l'étape « table_unique » est refusée : la forme pondérée par les montants de la table unique et de sa structure par sexe, fondée sur des décomptes, n'est pas spécifiée. » |
 | `homogeneite_ponderee` | « l'étape « homogeneite » est refusée : la loi de ses statistiques est établie sur des décomptes ; faire le test par une construction sans le rôle « montant ». » |
-| `importance_exclusions_ponderee` | « l'étape « importance_exclusions » est refusée : la mesure en montants du poids des exclusions n'est pas spécifiée ; la faire par une construction sans le rôle « montant ». » |
+| `importance_exclusions_ponderee` | « l'étape « importance_exclusions » est refusée : la mesure en montants du poids des exclusions n'est pas spécifiée ; la faire par une construction sans le rôle « montant ». » *Remplacé le 24/12/2026 : voir l'ADR 0027, point 3.* |
 
 **Définition du montant (point 5.3)** :
 - `definition_montant_invalide` : « La définition du montant (definition_montant) doit être une liste nommée de trois chaînes uniques, sans autre attribut : nature (texte non vide), date_mesure (constant, entree_contrat ou debut_observation) et reassurance (brut ou net). »
