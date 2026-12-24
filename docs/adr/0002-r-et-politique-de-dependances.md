@@ -214,6 +214,8 @@ Issues : #5 (contre-vérification des méthodes d'`ELT`) ; #588 (méthode 2) ; #
 
 Le calcul indépendant écrit dans les tests (critère 3 de #627) reste dû, avec ou sans `asht`.
 
+***Mention du 24/12/2026 (relevé d'A20 produit, #627).*** *Sur ordre du mainteneur du 24/12/2026 : `asht` 1.0.3 sous R 4.3.3, script et valeurs sous `tests/contre_verification/` (`b9c2519`). Condition 1 remplie : aucune dépendance à Java parmi 55 packages hors priorité `base`, contrôle consigné dans l'en-tête du relevé. Condition 3 remplie : montants inégaux, plus grand montant porté par une tête sans décès, `wmtype = "max"` fixé dans l'appel. Accord avec le moteur contrôlé à 1e-12 en relatif sur huit cellules et deux niveaux (`tests/unitaires/test_ponderation_fay_feuer.R`).*
+
 **A21. Méthode 4 en v2** (M1189 ; E2.12, E2.13). La ligne « méthode 4 » d'A9 et la justification de `locfit` à A10 ne valent plus pour la v1. `locfit` **reste** dans la liste, sans emploi en v1 à ce titre ; aucun relevé n'en dépend.
 
 **Options écartées.** (a) S'en tenir au calcul indépendant des tests : il repose sur la même lecture, de seconde main, de la formule. (b) Retirer `locfit` : il faudrait le remettre en v2, sans gain.
