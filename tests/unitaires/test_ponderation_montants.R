@@ -13,8 +13,9 @@
 #  - champ definition_montant du plan (point 5) : forme, présence, forme
 #    canonique, écriture et relecture ;
 #  - paliers_montant() et resultat$paliers de l'étape donnees (point 6),
-#    avertissements ponderation_unite_contrat et exclusion_montant, rendu au
-#    rapport figé (point 10.2) ;
+#    avertissements ponderation_unite_contrat, ponderation_lignes_identiques
+#    (lignes_repetees()) et exclusion_montant, rendu au rapport figé (point
+#    10.2) ;
 #  - étape exposition (points 7 et 9) : cinq colonnes pondérées, refus
 #    ponderation_hors_plage, diagnostics, hypothèses déclarées ;
 #  - étape brut (point 8) : taux_poisson_pondere(), table poisson_pondere,
@@ -148,6 +149,11 @@ verifier("rôle montant (valeur écrite à la main) : facultatif de la seule rec
     !("reel_strictement_positif" %in% names(tablexp:::TYPES_ADMIS)) &&
     nrow(tablexp:::MATRICE_RECETTES) == 48L && identical(tablexp:::VERSION_FICHE, 8L)
 })
+verifier("montants_par_ligne (valeur écrite à la main) : FALSE sans le rôle, avec ou sans id_contrat ; FALSE avec id_contrat, TRUE sinon, avec ou sans id_tete", {
+  m <- function(r, ...) tablexp:::deduire_recette(r[!(names(r) %in% c(...))])$montants_par_ligne
+  identical(c(m(ROLES), m(ROLES, "id_contrat"), m(ROLES_M), m(ROLES_M, "id_tete"), m(ROLES_M, "id_contrat"),
+              m(ROLES_M, "id_contrat", "id_tete")), c(FALSE, FALSE, FALSE, FALSE, TRUE, TRUE))
+})
 verifier("ponderation_montants et montants_par_tete (valeur écrite à la main) : FALSE sans le rôle, TRUE avec lui, montants_par_tete FALSE sans id_tete ; autres propriétés de la recette identical()", {
   a <- tablexp:::deduire_recette(ROLES); b <- tablexp:::deduire_recette(ROLES_M)
   n <- setdiff(names(a), c("ponderation_montants", "montants_par_tete"))
@@ -249,6 +255,40 @@ for (k in list(list("vecteur de chaînes", unlist(DM)), list("élément absent",
   verifier(sprintf("definition_montant_invalide (texte d'actuary), %s ; construction et rejeu", k[[1]]),
            est(refus_double(plan_de(k[[2]])), "donnees", "definition_montant_invalide", MSG_DM,
                list(definition_montant = k[[2]])))
+# Nature que l'écrivain de la fiche n'admet pas (etat_chaines(), #417) : refus
+# dès valider_plan(), non plus à l'empreinte du résultat, étapes exécutées.
+# Une chaîne non marquée se lit dans la locale de la session : indéterminée
+# sous la locale C.
+MSG_NATURE <- paste("La définition du montant (definition_montant) porte une nature qui ne se convertit pas en UTF-8",
+                    "valide sans deviner son encodage : elle n'est pas retenue. Vérifier l'encodage déclaré de la chaîne",
+                    "(fonction Encoding() de R), ou celui du fichier dont elle vient.")
+NATURE_L1 <- "rente \xe9"; Encoding(NATURE_L1) <- "latin1"
+NATURE_OCTETS <- "rente \xe9"; Encoding(NATURE_OCTETS) <- "bytes"
+NATURE_FAUSSE <- "rente \xe9"; Encoding(NATURE_FAUSSE) <- "UTF-8"
+NATURE_NUE <- "rente \xe9"; Encoding(NATURE_NUE) <- "unknown"
+if (!isTRUE(l10n_info()[["Latin-1"]]))
+  verifier("definition_montant_invalide, nature non marquée hors UTF-8 : motif de l'écrivain chaine_non_utf8 sous UTF-8, chaine_codage_indetermine sous C ; valider_plan(), construction et rejeu", {
+    d <- list(motif_ecriture = if (isTRUE(l10n_info()[["UTF-8"]])) "chaine_non_utf8" else "chaine_codage_indetermine")
+    p <- plan_de(avec_dm(nature = NATURE_NUE)); r <- rf(valider_plan(p))
+    if (is.null(r) || !identical(r$details, d)) "valider_plan()"
+    else est(refus_double(p), "donnees", "definition_montant_invalide", MSG_NATURE, d)
+  })
+for (k in list(list("d'encodage « bytes »", NATURE_OCTETS, "chaine_codage_bytes"),
+               list("marquée UTF-8 sans l'être", NATURE_FAUSSE, "chaine_non_utf8")))
+  verifier(sprintf("definition_montant_invalide, nature %s : motif de l'écrivain %s ; valider_plan(), construction et rejeu", k[[1]], k[[3]]), {
+    p <- plan_de(avec_dm(nature = k[[2]])); r <- rf(valider_plan(p)); d <- list(motif_ecriture = k[[3]])
+    if (is.null(r) || !identical(r$details, d)) "valider_plan()"
+    else est(refus_double(p), "donnees", "definition_montant_invalide", MSG_NATURE, d)
+  })
+verifier("nature latin-1 marquée (identité exacte) : admise ; même empreinte du résultat et même fiche écrite que la nature UTF-8 ; rejeu de la fiche relue, objet identical() hors execution", {
+  sans <- function(o) { o$execution <- NULL; o }
+  a <- construire_table(D_OK, ROLES_M, plan_de(avec_dm(nature = NATURE_L1)))
+  b <- construire_table(D_OK, ROLES_M, plan_de(avec_dm(nature = "rente \u00e9")))
+  r <- rejouer_fiche(D_OK, lire_fiche(ecrire_fiche(a$fiche)))
+  objet <- Filter(function(o) is.list(o) && "etapes" %in% names(o), c(list(r), r))[[1L]]
+  identical(a$fiche$empreintes, b$fiche$empreintes) && identical(ecrire_fiche(a$fiche), ecrire_fiche(b$fiche)) &&
+    identical(sans(objet), sans(a))
+})
 verifier("definition_montant présent à NULL : definition_montant_invalide, non un champ absent", {
   p <- plan_de(DM); p["definition_montant"] <- list(NULL)
   identical(rf(valider_plan(p))$motif, "definition_montant_invalide")
@@ -360,8 +400,9 @@ MSG_PROPRES <- list(
   homogeneite = paste("Rôle « montant » : l'étape « homogeneite » est refusée : la loi de ses statistiques est établie sur",
                       "des décomptes ; faire le test par une construction sans le rôle « montant »."),
   importance_exclusions = paste("Rôle « montant » : l'étape « importance_exclusions » est refusée : la mesure en montants",
-                                "du poids des exclusions n'est pas spécifiée ; la faire par une construction sans le rôle",
-                                "« montant »."))
+                                "du poids des exclusions n'est pas spécifiée. Une construction sans le rôle « montant »",
+                                "admet l'étape, mais en décomptes et pour les autres exclusions seulement : les motifs du",
+                                "montant n'y sont pas évalués, et leurs règles n'y écartent aucune ligne."))
 MSG_ESTIMATEURS <- c(
   binomial = paste("Rôle « montant » : l'estimateur « binomial » est refusé : l'intervalle d'un taux binomial pondéré par les",
                    "montants n'est pas spécifié ; retenir « poisson »."),
@@ -940,6 +981,15 @@ HYP <- c("montant déclaré : « capital décès », brut de réassurance ; la t
          paste("un montant par contrat, tenu constant dans le calcul sur toute la durée du contrat, même si le montant réel varie",
                "ensuite"),
          "montants des contrats en vigueur d'une même tête sommés ; au décès, contrats en vigueur juste avant")
+verifier("hypothèse montants_par_tete (texte d'actuary) : quatre énoncés, avec ou sans id_tete, avec ou sans id_contrat ; ceux avec id_contrat inchangés, complément sans lui ; les trois autres hypothèses identiques", {
+  h <- lapply(list(character(0), "id_tete", "id_contrat", c("id_contrat", "id_tete")), function(q)
+    expo(JEU, RJ[!(names(RJ) %in% q)])$parametres$hypotheses_recette$enonce)
+  bases <- c(HYP[4L], "montants pris contrat par contrat, non sommés par tête")
+  ligne <- paste(" ; sans identifiant de contrat, chaque ligne est comptée comme un contrat distinct, et un contrat saisi",
+                 "sur plusieurs lignes en vigueur ensemble compte plusieurs fois son montant")
+  identical(vapply(h, `[`, "", 4L), c(bases, paste0(bases, ligne))) &&
+    all(vapply(h, function(e) identical(e[1:3], HYP[1:3]), NA))
+})
 verifier("hypotheses_recette (texte d'actuary) : quatre hypothèses déclarées, recopiées dans la fiche ; dernière ligne propre sans id_tete ; absentes sans le rôle, comme definition_montant", {
   h <- XE$parametres$hypotheses_recette
   c0 <- construction(JEU, etapes = EXPO); y <- expo(JEU, sans_montant(RJ))$parametres
@@ -998,6 +1048,59 @@ brut_seg <- function(d, roles = RS, par_annee = FALSE) {
   construire_table(d, roles, p)$etapes$brut
 }
 XB <- construction(JEU, etapes = BRUT()); BJ <- XB$etapes$brut; PJ <- BJ$resultat$poisson_pondere
+
+# --- lignes répétées sans identifiant de contrat (point 6.6 ; avis d'actuary) -----------------------------
+
+# Trois têtes à un contrat de 100, T1 décédée ; rôles sans id_contrat.
+JL <- data.frame(contrat = paste0("K", 1:3), tete = paste0("T", 1:3), naissance = D("1970-01-01"),
+                 entree = D("2021-01-01"), sortie = D(c("2021-12-01", NA, NA)), cause = c("deces", "en_cours", "en_cours"),
+                 montant = 100, stringsAsFactors = FALSE)
+RL <- RJ[names(RJ) != "id_contrat"]
+an <- function(d, roles = RL, ...) construction(d, roles, c("2021-01-01", "2021-12-31"), ..., etapes = BRUT())
+LI <- "ponderation_lignes_identiques"
+identiques <- function(x) x$avertissements[x$avertissements$code == LI, ]
+msg_li <- function(n, dec)
+  paste("Rôle « montant » sans identifiant de contrat :", n, "ligne(s) répètent une autre ligne de la même tête, identique",
+        "sur toutes les colonnes de rôle, dont", dec, "terminée(s) par un décès. Chaque ligne est comptée comme un contrat et",
+        "son montant s'ajoute. S'il s'agit d'un même contrat saisi plusieurs fois, les grandeurs et les taux pondérés sont",
+        "faux ; les événements, l'exposition et les taux non pondérés n'en dépendent pas. Vérifier ces lignes, ou déclarer le",
+        "rôle « id_contrat ».")
+li_est <- function(x, n, dec) {
+  a <- identiques(x)
+  nrow(a) == 1L && identical(a$etape, "donnees") && identical(a$nombre, n) && identical(a$message, msg_li(n, dec))
+}
+XL <- an(JL); XR <- an(JL[c(1L, 1:3), ])
+verifier("ligne du décès répétée, id_tete seul (texte d'actuary ; valeur écrite à la main) : une répétition, dont un décès ; D^w = 200 au lieu de 100 ; table poisson identical() à celle de la base saine", {
+  dw <- function(x) sum(x$etapes$brut$resultat$poisson_pondere$evenements_ponderes)
+  li_est(XR, 1L, 1L) && identical(c(dw(XL), dw(XR)), c(100, 200)) &&
+    identical(XR$etapes$brut$resultat$poisson, XL$etapes$brut$resultat$poisson)
+})
+verifier("ligne en cours (date de sortie NA) saisie trois fois (valeur écrite à la main) : deux répétitions, aucun décès",
+         li_est(an(JL[c(1L, 2L, 3L, 2L, 2L), ]), 2L, 0L))
+verifier("aucun avertissement ponderation_lignes_identiques : base saine ; ligne répétée au montant 50 ; lignes identiques à id_contrat distincts ; sans id_tete ; sans le rôle montant ; répétition écartée par une règle d'exclusion", {
+  d <- JL[c(1L, 1:3), ]; m <- d; m$montant[2L] <- 50; k <- d; k$contrat <- paste0("K", 1:4)
+  e <- JL[c(1:3, 3L), ]; e$montant[3:4] <- 0
+  x <- list(XL, an(m), an(k, RJ), an(d, RL[names(RL) != "id_tete"]), an(d, sans_montant(RL)),
+            an(e, exclusions = "montant_non_positif"))
+  identical(res(x[[6L]])$nombre_lignes_exclues, 2L) && !any(vapply(x, function(y) LI %in% y$avertissements$code, NA))
+})
+verifier("lignes_repetees() (identité avec duplicated() ; graine 22510120) : 3 000 lignes, montants distants d'un ulp, NA, facteur, rôles seuls lus ; valeur écrite à la main : première occurrence non comptée ; zéro et une ligne", {
+  g <- tablexp:::sous_graine(22510120L, data.frame(
+    tete = sample(300L, 3000L, TRUE), entree = D("2020-01-01") + sample(2L, 3000L, TRUE),
+    sortie = D(c(NA, "2022-01-01"))[sample(2L, 3000L, TRUE)], cause = factor(c("deces", "rachat"))[sample(2L, 3000L, TRUE)],
+    montant = c(1, 1 + 2^-52, 2)[sample(3L, 3000L, TRUE)]))
+  r <- c(id_tete = "tete", date_entree = "entree", date_sortie = "sortie", cause_sortie = "cause", montant = "montant")
+  cle <- g; cle$montant <- match(g$montant, c(1, 1 + 2^-52, 2)); g$hors_role <- seq_len(3000L)
+  lr <- tablexp:::lignes_repetees; o <- lr(g, r)
+  identical(o, duplicated(cle)) && any(o) && !all(o) && identical(lr(JL[c(1L, 2L, 1L, 1L), ], RL), c(FALSE, FALSE, TRUE, TRUE)) &&
+    identical(lr(JL[0L, ], RL), logical(0)) && identical(lr(JL[1L, ], RL), FALSE)
+})
+verifier("ligne répétée, rejeu et rapport figé : objet identical() hors execution ; code de l'avertissement écrit au rapport", {
+  sans <- function(o) { o$execution <- NULL; o }
+  r <- rejouer_fiche(JL[c(1L, 1:3), ], lire_fiche(ecrire_fiche(XR$fiche)))
+  objet <- Filter(function(o) is.list(o) && "etapes" %in% names(o), c(list(r), r))[[1L]]
+  identical(sans(objet), sans(XR)) && dedans(LI, html(XR)) && !dedans(LI, html(XL))
+})
 
 verifier("jeu du § 6 (valeur écrite à la main) : tables poisson puis poisson_pondere ; colonnes dans l'ordre de l'ADR 0027, point 8.2, aucune « exacte » ; décomptes et colonnes recopiées de l'exposition ; somme des carrés par tête 1 600 et 1 022 500, non 1 012 500", {
   t <- XB$etapes$exposition$resultat$exposition

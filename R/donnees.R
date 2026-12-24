@@ -32,7 +32,9 @@
 #    cause de sortie de chaque réunion, communes aux recettes des lignes et
 #    des stocks (#190) ;
 #  - paliers_montant() : paliers de montant des observations, sous le rôle
-#    montant (E2.8 ; ADR 0027, point 6 ; #626) ;
+#    montant (E2.8 ; ADR 0027, point 6 ; #626) ; lignes_repetees() : lignes
+#    identiques à une autre sur toutes les colonnes de rôle (avertissement
+#    ponderation_lignes_identiques) ;
 #  - former_observations() : aiguillage des observations selon la recette,
 #    commun à l'étape `donnees` et aux expositions contrefactuelles du module
 #    validation (#216) ;
@@ -470,7 +472,8 @@ RAISONS_REFUS_PONDERATION <- `Encoding<-`(c(
     "test par une construction sans le rôle « montant »."),
   importance_exclusions_ponderee = paste(
     "l'étape « importance_exclusions » est refusée : la mesure en montants du poids des exclusions n'est pas",
-    "spécifiée ; la faire par une construction sans le rôle « montant ».")), "UTF-8")
+    "spécifiée. Une construction sans le rôle « montant » admet l'étape, mais en décomptes et pour les autres",
+    "exclusions seulement : les motifs du montant n'y sont pas évalués, et leurs règles n'y écartent aucune ligne.")), "UTF-8")
 
 # Rôles employés par la recette de rang k du catalogue `catalogue` : requis,
 # un parmi, facultatifs, dans cet ordre, sans doublon.
@@ -759,8 +762,9 @@ controler_recettes_concurrentes <- function(roles, catalogue) {
 # par laquelle un autre module sait qu'une construction est pondérée ; ADR
 # 0027, point 2), montants_par_tete (pondération avec le rôle id_tete déclaré :
 # montants d'une même tête sommés, sinon pris contrat par contrat ; ADR 0027,
-# point 6.6)) ; les étapes lisent ses propriétés, non son nom (ADR 0016,
-# point 4.4).
+# point 6.6), montants_par_ligne (pondération sans le rôle id_contrat : chaque
+# ligne comptée comme un contrat ; ADR 0027, point 6.6)) ; les étapes lisent
+# ses propriétés, non son nom (ADR 0016, point 4.4).
 deduire_recette <- function(roles, catalogue = CATALOGUE_RECETTES, matrice = MATRICE_RECETTES) {
   controler_recettes_concurrentes(roles, catalogue)
   r <- names(roles)
@@ -785,7 +789,8 @@ deduire_recette <- function(roles, catalogue = CATALOGUE_RECETTES, matrice = MAT
   list(recette = catalogue$recette[k], convention_native = catalogue$convention_native[k],
        roles_requis = catalogue$requis[[k]], roles_employes = roles_recette(catalogue, k),
        seam = catalogue$seam[k], motifs = c(catalogue$motifs_ligne[[k]], catalogue$motifs_unite[[k]]),
-       matrice = m, ponderation_montants = ponderation, montants_par_tete = ponderation && "id_tete" %in% r)
+       matrice = m, ponderation_montants = ponderation, montants_par_tete = ponderation && "id_tete" %in% r,
+       montants_par_ligne = ponderation && !("id_contrat" %in% r))
 }
 
 # Assistants de décompte de lignes, partagés par controler_lignes_donnees()
@@ -1629,7 +1634,10 @@ MODALITES_REASSURANCE <- c("brut", "net")
 #   - definition_montant_invalide : liste nue aux noms exactement
 #     ELEMENTS_DEFINITION_MONTANT (ordre libre : canoniser_plan() le fixe),
 #     trois chaînes uniques ; nature faite d'espaces ; reassurance hors de
-#     MODALITES_REASSURANCE ;
+#     MODALITES_REASSURANCE ; puis, sous un texte propre, nature que
+#     l'écrivain de la fiche n'admet pas (etat_chaines(), outils ; même règle
+#     que table_reference(), #417) : la chaîne n'est pas citée,
+#     details$motif_ecriture porte le motif de l'écrivain ;
 #   - montant_mesure_apres_debut : date_mesure = « sortie_ou_extraction » ;
 #   - date_mesure_inconnue : toute autre valeur hors de MODALITES_DATE_MESURE.
 # Rend NULL, invisible.
@@ -1643,6 +1651,13 @@ controler_definition_montant <- function(definition_montant) {
                            "uniques, sans autre attribut : nature (texte non vide), date_mesure (constant,",
                            "entree_contrat ou debut_observation) et reassurance (brut ou net).")),
             list(definition_montant = definition_montant))
+  ecart_nature <- etat_chaines(definition_montant[["nature"]])$motif
+  if (!is.na(ecart_nature))
+    refuser("donnees", "definition_montant_invalide",
+            formuler(paste("La définition du montant (definition_montant) porte une nature qui ne se convertit pas en UTF-8",
+                           "valide sans deviner son encodage : elle n'est pas retenue. Vérifier l'encodage déclaré de la",
+                           "chaîne (fonction Encoding() de R), ou celui du fichier dont elle vient.")),
+            list(motif_ecriture = ecart_nature))
   date_mesure <- definition_montant[["date_mesure"]]
   if (identical(date_mesure, "sortie_ou_extraction"))
     refuser("donnees", "montant_mesure_apres_debut",
@@ -3197,6 +3212,24 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
                            "intervalles sont trop étroits ; le plus grand montant d'une cellule est celui d'un contrat, non",
                            "d'une tête."),
                      nrow(observations))
+  # Lignes identiques d'une même tête, sans identifiant de contrat (ADR 0027,
+  # point 6.6 ; avis d'actuary) : signalées, jamais corrigées ni écartées. Leurs
+  # montants s'ajoutent ; leurs intervalles, fusionnés, ne changent aucun
+  # décompte.
+  if (recette$montants_par_tete && recette$montants_par_ligne) {
+    repetees <- lignes_repetees(conservees, roles)
+    if (any(repetees)) {
+      deces <- as.character(lire_champ(conservees, roles[["cause_sortie"]])) %in% "deces"
+      avert <- avertir(avert, "donnees", "ponderation_lignes_identiques",
+                       sprintf(paste("Rôle « montant » sans identifiant de contrat : %d ligne(s) répètent une autre ligne de la même",
+                                     "tête, identique sur toutes les colonnes de rôle, dont %d terminée(s) par un décès. Chaque ligne",
+                                     "est comptée comme un contrat et son montant s'ajoute. S'il s'agit d'un même contrat saisi",
+                                     "plusieurs fois, les grandeurs et les taux pondérés sont faux ; les événements, l'exposition et",
+                                     "les taux non pondérés n'en dépendent pas. Vérifier ces lignes, ou déclarer le rôle « id_contrat »."),
+                               sum(repetees), sum(deces[repetees])),
+                       sum(repetees))
+    }
+  }
   # Unité non déterminée (agrégats, Q4) : texte selon le porteur de la
   # transition (avis d'actuary du 08/11/2026 sur #169, point 3).
   if (unite == "non_determinee")
@@ -3590,6 +3623,28 @@ paliers_montant <- function(observation, debut, fin, montant, bloc = COUPLES_BLO
   as_date <- function(j) { j[!is.finite(j)] <- NA; structure(as.double(j), class = "Date") }
   data.frame(observation = as.integer(obs[debute]), debut = as_date(jour[debute]),
              fin = as_date(jour[ifelse(seule[debute], debute, debute + 1L)]), montant = unname(somme))
+}
+
+# Lignes de `lignes` identiques à une ligne antérieure sur toutes les colonnes
+# des rôles déclarés `roles` (vecteur nommé rôle -> colonne) : logical, une
+# valeur par ligne, la première occurrence non comptée. Même résultat que
+# duplicated() sur ces colonnes, sans passage par du texte : chaque colonne est
+# ramenée au rang de première apparition de ses valeurs (égalité de match() :
+# au bit pour les doubles finis non nuls, NA égal à NA), puis les lignes
+# voisines du tri stable de ces rangs sont comparées.
+lignes_repetees <- function(lignes, roles) {
+  n <- .row_names_info(lignes, 2L)
+  if (n < 2L) return(logical(n))
+  cles <- lapply(unname(roles), function(k) {
+    x <- lire_champ(lignes, k)
+    if (is.factor(x)) x <- as.character(x)
+    x <- as.vector(unclass(x))
+    match(x, unique(x))
+  })
+  o <- do.call(order, c(cles, list(method = "radix")))
+  x <- logical(n)
+  x[o[-1L]] <- Reduce(`&`, lapply(cles, function(k) k[o[-1L]] == k[o[-n]]))
+  x
 }
 
 # Observations de l'unité d'observation sur des lignes déjà retenues : unité

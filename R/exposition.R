@@ -660,7 +660,8 @@ exposition_fenetres <- function(observations, p, segmentation, recette, conv, pa
                    fs$parametres,
                    if (!is.null(pond))
                      list(definition_montant = p$definition_montant,
-                          hypotheses_recette = hypotheses_ponderation(p$definition_montant, recette$montants_par_tete))),
+                          hypotheses_recette = hypotheses_ponderation(p$definition_montant, recette$montants_par_tete,
+                                                                      recette$montants_par_ligne))),
     resultat = list(exposition = table_exp),
     diagnostics = c(list(observations = n_obs, observations_exposees = length(exposees),
                          exposition_jours = jours_exposes, evenements = length(ev),
@@ -776,8 +777,10 @@ controler_plage_ponderation <- function(colonnes, exposition_jours) {
 # hypotheses_recette, au format de hypotheses_agregats() : data.frame (code,
 # enonce, nature, statut). Textes d'actuary, marqués UTF-8.
 #   definition : champ definition_montant du plan canonique ;
-#   par_tete   : montants d'une même tête sommés (recette$montants_par_tete).
-hypotheses_ponderation <- function(definition, par_tete) {
+#   par_tete   : montants d'une même tête sommés (recette$montants_par_tete) ;
+#   par_ligne  : aucun identifiant de contrat, chaque ligne comptée comme un
+#                contrat (recette$montants_par_ligne).
+hypotheses_ponderation <- function(definition, par_tete, par_ligne) {
   texte_moteur(data.frame(
     code = c("definition_montant", "date_mesure_montant", "montant_tenu_constant", "montants_par_tete"),
     enonce = c(
@@ -787,9 +790,12 @@ hypotheses_ponderation <- function(definition, par_tete) {
                      "taux pondéré est biaisé"), citer(definition[["date_mesure"]])),
       texte_moteur(paste("un montant par contrat, tenu constant dans le calcul sur toute la durée du contrat, même si le",
                          "montant réel varie ensuite")),
-      texte_moteur(if (par_tete) paste("montants des contrats en vigueur d'une même tête sommés ; au décès, contrats en",
-                                       "vigueur juste avant")
-                   else "montants pris contrat par contrat, non sommés par tête")),
+      texte_moteur(paste0(
+        if (par_tete) paste("montants des contrats en vigueur d'une même tête sommés ; au décès, contrats en",
+                            "vigueur juste avant")
+        else "montants pris contrat par contrat, non sommés par tête",
+        if (par_ligne) paste(" ; sans identifiant de contrat, chaque ligne est comptée comme un contrat distinct, et un",
+                             "contrat saisi sur plusieurs lignes en vigueur ensemble compte plusieurs fois son montant")))),
     nature = c("hypothèse de données", "hypothèse de données", "convention", "convention"),
     statut = STATUT_HYPOTHESE_DECLAREE, stringsAsFactors = FALSE))
 }

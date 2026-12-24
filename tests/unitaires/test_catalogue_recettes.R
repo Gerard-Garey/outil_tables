@@ -260,8 +260,9 @@ verifier("deduire_recette() : rôles des lignes -> recette, convention native, r
   r <- tablexp:::deduire_recette(R0)
   m <- MAT[MAT$recette == "lignes_dates_completes", -1L]; rownames(m) <- NULL
   identical(names(r), c("recette", "convention_native", "roles_requis", "roles_employes", "seam", "motifs", "matrice",
-                          "ponderation_montants", "montants_par_tete")) &&
-    identical(r[c("ponderation_montants", "montants_par_tete")], list(ponderation_montants = FALSE, montants_par_tete = FALSE)) &&
+                          "ponderation_montants", "montants_par_tete", "montants_par_ligne")) &&
+    identical(r[c("ponderation_montants", "montants_par_tete", "montants_par_ligne")],
+              list(ponderation_montants = FALSE, montants_par_tete = FALSE, montants_par_ligne = FALSE)) &&
     identical(r$recette, "lignes_dates_completes") && identical(r$convention_native, "dernier_anniversaire") &&
     identical(r$roles_requis, c("date_naissance", "date_entree", "date_sortie", "cause_sortie")) &&
     identical(r$roles_employes, c("date_naissance", "date_entree", "date_sortie", "cause_sortie", "id_contrat", "id_tete",
