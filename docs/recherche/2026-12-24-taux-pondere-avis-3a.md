@@ -38,7 +38,7 @@ Test à ajouter :
 
 **Je tranche pour le refus**, pour trois raisons :
 - L'issue et l'ADR (point 8.2) disent « jamais `Inf` ».
-- Il faut un rapport d'au moins 1e151 environ entre montants d'une même cellule : c'est toujours une colonne corrompue [V].
+- Il faut un rapport d'au moins 1e151 environ entre montants d'une même cellule : c'est toujours une colonne corrompue [V]. ***Correction du même agent, 24/12/2026** (validation de la documentation) : 1e151 est le montant w_M de l'exemple, non un rapport ; le refus demande un rapport de montants supérieur à √(1,797e308) = 1,34e154.*
 - La règle écarte aussi des taux sous-normaux sous l'état `defini` (8 cas dans ma grille, 0 après) [V].
 
 Sur 86 400 cellules extrêmes, 78 896 passent la règle actuelle, dont 3 720 avec `Inf`. Avec la règle étendue, il ne reste aucune valeur non finie, aux deux niveaux essayés (0,95 et 1 − 2⁻⁵²) [V].
