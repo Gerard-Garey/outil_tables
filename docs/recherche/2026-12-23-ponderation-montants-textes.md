@@ -27,6 +27,8 @@ Règles suivies partout : aucun texte n'emploie « exact » ni « couverture au 
 
 ### 2.1. Lignes à ajouter
 
+> ***Annotation du 24/12/2026 (même agent).*** *Dans la ligne « gamma de Fay-Feuer » du taux, « à montants par tête tous égaux » est faux sans `id_tete` ; le texte codé est « à montants par unité d'observation tous égaux » (`docs/recherche/2026-12-24-taux-pondere-avis-3a.md`, § 1, C1).*
+
 Huit lignes, **après** les treize existantes, dont ni l'ordre ni le texte ne changent.
 
 ```r

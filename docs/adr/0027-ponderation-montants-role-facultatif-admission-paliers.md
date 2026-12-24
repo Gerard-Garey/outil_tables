@@ -207,6 +207,10 @@ Aucune colonne existante ne change de nom, de type ni de sens ; `evenements` res
 
 ***Mention du 23/12/2026 (phrase d'`actuary`, #626 ; codée en (2d)).*** *Le même motif est levé dès l'étape `donnees` si le montant d'un palier n'est pas fini, dans la période ou hors d'elle : l'étape restitue cette somme, et un plan peut s'arrêter à elle.*
 
+***Mention du 24/12/2026 (deux phrases d'`actuary`, #627 ; codées en (3a)).*** *Le même refus vaut pour une cellule exposée (`exposition_jours` > 0) dont E^w est inférieure à `.Machine$double.xmin`, ou dont le carré de (D^w + w_M) / E^w n'est pas fini ; colonne citée : `exposition_centrale_ponderee`. E^w = 0 équivaut alors à une cellule sans exposition.*
+
+*Le même refus vaut pour une cellule qui compte un événement et dont le rapport w_M² / somme des carrés n'est pas fini ; colonne citée : `somme_carres_montants`. `concentration_montant` est alors fini dans toute cellule à événement.*
+
 7.3. **Diagnostics et paramètres** de l'étape, sous le rôle : totaux `exposition_jours_ponderee` et `evenements_ponderes`, nombre de paliers et de paliers exposés (à ne pas présenter comme un nombre de changements de montant) ; `parametres$definition_montant` ; `parametres$hypotheses_recette` (point 9).
 
 ### 8. Taux bruts pondérés (#627)
@@ -218,6 +222,8 @@ Aucune colonne existante ne change de nom, de type ni de sens ; `evenements` res
 8.3. **Calcul** : `taux_poisson_pondere(D, Dw, Ew, V, wM, niveau)`, module `brut`, à côté de `taux_poisson()` ; formules, cas D = 0 et E^w = 0 : avis (0′), § 5 ; états de `ETATS_BRUT$poisson_pondere` : ceux de `poisson`.
 
 8.4. **Statuts et hypothèses.** `STATUTS_BRUT` reste formé à l'installation et gagne les lignes d'estimateur `poisson_pondere` (taux et probabilité ; intervalles `sans objet (estimation ponctuelle)`, `gamma de Fay-Feuer`, `asymptotique`), textes de l'avis (0′), § 7 ; elles ne sont retenues que sous le rôle, avec, sans `id_tete`, l'ajout du point 6.6. `fiche$hypotheses_brut$estimateurs` reste `poisson`.
+
+***Mention du 24/12/2026 (avis d'`actuary`, #627 ; codée en (3a)).*** *Statut de l'intervalle gamma de Fay-Feuer du taux : la coïncidence avec l'intervalle par quantiles gamma de l'estimateur `poisson` vaut « à montants par unité d'observation tous égaux », et non « à montants par tête tous égaux » (`docs/recherche/2026-12-23-ponderation-montants-textes.md`, § 2.1), faux sans `id_tete`.*
 
 8.5. **Avertissement** `poisson_pondere_evenement_sans_exposition`, symétrique de l'existant (texte : examen, § 1, point 7).
 
@@ -268,6 +274,8 @@ Sous le rôle, `exposition` forme `parametres$hypotheses_recette` (nom indicatif
 Après (2d), `brut` est refusé **en entier** sous le rôle (`ponderation_etape_non_admise`) : aucun taux non pondéré dans une construction dite pondérée.
 
 **#627**, deux commits `moteur:` : (3a) `taux_poisson_pondere()`, table `poisson_pondere`, statuts, états, avertissement ; ligne `brut` à `oui` et lignes de ses estimateurs ; (3b) rendu au rapport figé, test sur les textes (« exact », « couverture au moins égale au niveau »), plan R32 inscrit sans référence jusqu'à (R). La contre-vérification par `asht` et le constat de couverture restent à l'étape (4) du plan.
+
+***Mention du 24/12/2026 (avis d'`actuary`, #627, critère 8).*** *Le test de la loi vraie retrouvée sur un jeu simulé, à montants indépendants de la mortalité, est codé en (3b) (`tests/unitaires/test_ponderation_montants.R`).*
 
 ### 13. Ce que B73 code (décidé ici dans son principe, arrêté à son plan)
 
