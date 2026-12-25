@@ -514,6 +514,8 @@ Issues : #628, #632. Décisions M1038, M1205. ADR 0020 et 0027.
 
 **(b) Règle d'exportabilité (point 3.1) : inchangée.** Les deux refus `export_chaine_vide` et `export_caractere_de_controle` **restent**. Aucune construction nouvelle ne les atteint par une modalité vide ou à LF ou CR ; un objet construit **avant** B74 et enregistré les atteint encore, `controler_rapport()` ne contrôlant que `version_fiche`, qui reste à 8, et l'empreinte du résultat, non le code qui a construit l'objet (*lu*). La seconde barrière n'est donc pas un code mort. Elle se teste en appel direct de `champs_csv()`, le test T8 ne pouvant plus construire de telles tables ; la modalité à tabulation d'`ADVERSES` sort du jeu de T8.
 
+***Mention du 25/12/2026, étape (3) de B74 (`33c5170`, `2d95127`)*** : T8 éprouve la barrière de deux façons : en appel direct de `champs_csv()`, pour la chaîne vide, LF et CR ; et, pour LF et CR, sur un objet antérieur imité (modalité posée dans la table finale, empreinte du résultat recalculée), que `ecrire_table_finale()` refuse. La règle ne change pas.
+
 **(c) Annotation du 16/12/2026, point 6.6 : le libellé ambigu ne peut plus venir d'un caractère de commande.** `"c\001d"` et `"c d"` pouvaient avoir le même libellé dans une mention. La première modalité sera refusée en amont. La règle « la valeur fait foi dans le corps et dans la grammaire 1, jamais dans le libellé d'une mention » demeure : espace insécable, espaces de bord et caractères de format restent admis, et deux modalités peuvent encore paraître identiques à l'écran.
 
 **Effet sur les résultats** : aucun par la présente annotation ; aucun octet d'export changé attendu.
