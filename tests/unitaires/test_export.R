@@ -22,10 +22,9 @@
 #  le plan porte une étape productrice (lissage ou positionnement), donc une
 #  table finale (ADR 0020, point 1) ; une construction sur l'entrée de R15 à
 #  clé de segmentation de modalités adverses (guillemet, virgule, point-virgule,
-#  #, apostrophe, tabulation, espaces de bord, "NA", non ASCII), avec une marge
+#  #, apostrophe, espaces de bord, "NA", non ASCII), avec une marge
 #  par table pour que les modalités figurent aussi dans l'en-tête
-#  (table/marge) ; deux constructions à modalité à LF et à CR (refusées par
-#  l'export, acceptées par construire_table()) ; une
+#  (table/marge) ; une
 #  construction sans étape productrice ; une construction de voie A en q_x à la
 #  pondération 0,5 (plan de R21 modifié, #577) ; une construction à transition
 #  contrat (en_cours -> rachat, unité contrat), plan de R5 avec l'étape lissage
@@ -132,7 +131,7 @@ verifier(sprintf("jeu : %d plans de r\u00e9f\u00e9rence \u00e0 \u00e9tape produc
 # Construction à modalités adverses (entrée de R15, clé segment ; marge par
 # table, sans fermeture, pour que la clé figure dans table/marge).
 P15 <- PLANS_TABLE$R15
-ADVERSES <- c("a\"b", "c,d;e", "#f", "g'h", "i\tj", " k ", "NA", "\u00e9t\u00e9 \u00ab x \u00bb")
+ADVERSES <- c("a\"b", "c,d;e", "#f", "g'h", " k ", "NA", "\u00e9t\u00e9 \u00ab x \u00bb")
 avec_segment <- function(mods, marge = FALSE) {
   d <- ENTREES[[P15$entree]]$donnees
   d$segment <- mods[match(d$id_tete, unique(d$id_tete)) %% length(mods) + 1L]
@@ -615,7 +614,7 @@ verifier("T7 (valeur calcul\u00e9e \u00e0 la main ; #577) : t\u00e9moins en \u00
 
 # --- T8 : cas adverses du corps -----------------------------------------------
 
-verifier("T8 (identit\u00e9 exacte) : modalit\u00e9s de segment \u00e0 guillemet, virgule, point-virgule, #, apostrophe, tabulation, espaces de bord, \"NA\" et non ASCII : relues \u00e0 l'identique dans le corps (lecteur de r\u00e9f\u00e9rence) et dans l'en-t\u00eate (table/marge/segment, lire_texte()) ; \"NA\" reste une cha\u00eene", {
+verifier("T8 (identit\u00e9 exacte) : modalit\u00e9s de segment \u00e0 guillemet, virgule, point-virgule, #, apostrophe, espaces de bord, \"NA\" et non ASCII : relues \u00e0 l'identique dans le corps (lecteur de r\u00e9f\u00e9rence) et dans l'en-t\u00eate (table/marge/segment, lire_texte()) ; \"NA\" reste une cha\u00eene", {
   r <- lire_export(FA)
   tous(list(corps = identical(r$valeurs, XA$table$valeurs),
             modalites = setequal(unique(r$valeurs$segment), ADVERSES) && !anyNA(r$valeurs$segment),
@@ -623,24 +622,9 @@ verifier("T8 (identit\u00e9 exacte) : modalit\u00e9s de segment \u00e0 guillemet
               setequal(r$objet$table$marge$segment, ADVERSES)))
 })
 
-verifier("T8 (valeur calcul\u00e9e \u00e0 la main) : modalit\u00e9 \u00e0 LF, \u00e0 CR : construire_table() l'accepte, ecrire_table_finale() la refuse (export_caractere_de_controle), colonne cit\u00e9e", {
-  cas <- list(lf = c("a\nb", "b"), cr = c("a\rb", "b"))
-  motifs <- c(lf = "export_caractere_de_controle", cr = "export_caractere_de_controle")
-  tous(lapply(stats::setNames(names(cas), names(cas)), function(k) {
-    x <- avec_segment(cas[[k]])
-    r <- refus_de(ecrire_table_finale(x))
-    c1 <- controle(r, motifs[[k]])
-    if (!isTRUE(c1)) return(c1)
-    if (!identical(r$details$chemin, "table/valeurs/segment")) return("chemin")
-    if (!startsWith(conditionMessage(r), "Export de la table finale : ") ||
-        !endsWith(conditionMessage(r), "L'export ne r\u00e9\u00e9crit aucune valeur de l'objet."))
-      return("message")
-    is.raw(ecrire_rapport(x))
-  }))
-})
-
-# Seconde barrière (ADR 0025, annotation du 25/12/2026, (b)) : une modalité vide
-# est refusée en amont (segment_manquant, #569) ; appel direct.
+# Seconde barrière (ADR 0025, annotation du 25/12/2026, (b)) : une modalité vide,
+# ou à LF ou CR, est refusée en amont (segment_manquant, #569 ;
+# segment_caractere_de_controle, #576) ; appel direct.
 refus_champs <- function(v, motif, lignes) {
   r <- refus_de(tablexp:::champs_csv(v, "table/valeurs/segment"))
   c1 <- controle(r, motif)
@@ -653,6 +637,36 @@ refus_champs <- function(v, motif, lignes) {
 verifier("T8 (valeur calcul\u00e9e \u00e0 la main ; #569) : champs_csv(), appel direct : cha\u00eene vide, character et facteur : export_chaine_vide, colonne et lignes cit\u00e9es", {
   v <- c("b", "", NA, "")
   tous(list(character = refus_champs(v, "export_chaine_vide", c(2L, 4L)), facteur = refus_champs(factor(v), "export_chaine_vide", c(2L, 4L))))
+})
+verifier("T8 (valeur calcul\u00e9e \u00e0 la main ; #576) : champs_csv(), appel direct : LF, CR, character et facteur : export_caractere_de_controle, colonne et lignes cit\u00e9es ; tabulation \u00e9crite telle quelle", {
+  l <- lapply(c(lf = "a\nb", cr = "a\rb"), function(s) {
+    v <- c("b", s, NA, s)
+    tous(list(character = refus_champs(v, "export_caractere_de_controle", c(2L, 4L)),
+              facteur = refus_champs(factor(v), "export_caractere_de_controle", c(2L, 4L))))
+  })
+  tous(c(l, tabulation = identical(tablexp:::champs_csv("i\tj", "c"), list(type = "character", champs = "\"i\tj\""))))
+})
+# Objet construit avant #576 : modalité à LF ou CR posée dans la table finale,
+# empreinte recalculée (procédé de test_rapport.R, reconsigne()).
+verifier("T8 (valeur calcul\u00e9e \u00e0 la main ; #576) : objet ant\u00e9rieur \u00e0 modalit\u00e9 \u00e0 LF ou \u00e0 CR : ecrire_table_finale() refuse, chemin table/valeurs/segment et lignes cit\u00e9s ; ecrire_rapport() rend des octets", {
+  tous(lapply(c(lf = "a\nb", cr = "a\rb"), function(s) {
+    x <- XA
+    l <- which(x$table$valeurs$segment == "NA")
+    x$table$valeurs$segment[l] <- s
+    x$fiche$empreintes$resultat <- tablexp:::empreinte_resultat(x)
+    r <- refus_de(ecrire_table_finale(x))
+    c1 <- controle(r, "export_caractere_de_controle")
+    if (!isTRUE(c1)) return(c1)
+    if (!identical(r$details, list(chemin = "table/valeurs/segment", lignes = l))) return("details")
+    is.raw(ecrire_rapport(x))
+  }))
+})
+verifier("T8 (valeur calcul\u00e9e \u00e0 la main ; #576) : m\u00eame plan, modalit\u00e9 vide, \u00e0 LF, \u00e0 CR ou \u00e0 tabulation : construire_table() refuse la base, aucune table n'atteint l'export", {
+  f <- function(s) refus_de(avec_segment(c(s, "b")))
+  sc <- "segment_caractere_de_controle"
+  r <- f("")
+  tous(list(vide = if (identical(names(r$details$lignes), "segment_manquant")) controle(r, "ligne_invalide", "donnees") else "motif de ligne",
+            lf = controle(f("a\nb"), sc, "donnees"), cr = controle(f("a\rb"), sc, "donnees"), tab = controle(f("i\tj"), sc, "donnees")))
 })
 
 verifier("T8 (identit\u00e9 exacte) : champs_csv() sur des colonnes Date, logical et factor : relues par le lecteur de r\u00e9f\u00e9rence (Date, logical ; factor relu en character \u00e9gal \u00e0 ses libell\u00e9s), NA en champ vide, NaN distinct de NA", {

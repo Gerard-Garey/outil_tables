@@ -18,6 +18,8 @@
 #    controler_definition_montant() : forme du champ definition_montant du
 #    plan (ADR 0027, point 5) ;
 #  - controler_roles() : refus au niveau des rôles (liste fermée) ;
+#    controler_caracteres_segment() : modalité de segment à caractère de
+#    commande (#576) ;
 #  - lire_sans_vide() : colonne de segment ou d'identifiant dont une valeur
 #    vide se lit comme manquante, pour les contrôles (#569) ;
 #  - regles_conditionnelles_recette() : règles de la matrice qui ne tiennent
@@ -1118,6 +1120,43 @@ controler_lignes_donnees <- function(donnees) {
                colonne = noms[k], position = k, lignes_colonne = lc[k]))
 }
 
+# Refus d'une modalité de segment qui porte un caractère de commande ou un
+# séparateur de ligne (#576 ; ADR 0016, annotation du 25/12/2026, (g) ; M1218) :
+# défaut du fichier, non d'une ligne, donc sans règle d'exclusion. Ensemble de
+# caractères : citation_a_neutraliser() (R/outils.R), seule définition. Seules
+# les valeurs présentes sont jugées, une fois chacune ; NA et chaîne vide
+# passent (segment_manquant). Une chaîne qui ne se convertit pas en UTF-8
+# (etat_chaines()) n'est pas jugée : citation_a_neutraliser() la signalerait
+# aussi, et elle garde le refus du module rapport.
+#   x : colonne du rôle segment, de type conforme ; colonne : son nom.
+# Rend NULL, invisible.
+controler_caracteres_segment <- function(x, colonne) {
+  v <- libelles_colonne(x)
+  if (!is.character(v)) return(invisible(NULL))
+  u <- unique(v[!is.na(v)])
+  k <- seq_along(u)  # rangs, dans u, des valeurs jugées
+  # etat_chaines() rend un seul motif d'écart par appel (trois motifs).
+  while (!is.na((etat <- etat_chaines(u[k]))$motif)) k <- k[-etat$lignes]
+  k <- k[citation_a_neutraliser(etat$utf8)]
+  if (!length(k)) return(invisible(NULL))
+  fautives <- u[k]
+  # Par les rangs : v %in% fautives lève une erreur R si v porte une chaîne
+  # « bytes » et que fautives, sans elle, n'est pas ASCII (mesuré).
+  lignes <- which(match(v, u) %in% k)
+  refuser("donnees", "segment_caractere_de_controle",
+          formuler(paste("Rôle « segment », colonne « %s » : %d modalité(s) porte(nt) un caractère invisible (tabulation,",
+                         "saut de ligne ou autre caractère de commande), sur %d ligne(s), premières lignes %s%s : %s%s",
+                         "(chaque caractère invisible est écrit ici <U+XXXX>). La base est refusée et aucune règle",
+                         "d'exclusion ne s'applique : corriger la colonne à la source, ou la lecture du fichier",
+                         "(séparateur, guillemets, fins de ligne)."),
+                   citer(colonne), length(fautives), length(lignes),
+                   paste(formuler("%d", utils::head(lignes, NB_LIGNES_CITEES)), collapse = ", "),
+                   if (length(lignes) > NB_LIGNES_CITEES) " et suivantes" else "",
+                   liste_guillemets(utils::head(fautives, NB_LIGNES_CITEES)),
+                   if (length(fautives) > NB_LIGNES_CITEES) " et suivantes" else ""),
+          list(role = "segment", colonne = colonne, modalites = fautives, lignes = lignes))
+}
+
 # Contrôle `roles` (vecteur de chaînes nommé rôle -> colonne, ADR 0007,
 # point 4.1) contre le catalogue et `donnees`. Forme exacte (#62,
 # forme_exacte()) : type character, seul attribut names (ni classe, ni dim,
@@ -1129,7 +1168,8 @@ controler_lignes_donnees <- function(donnees) {
 # (role_non_pris_en_charge) ; (5) discriminants de plusieurs recettes
 # (recettes_concurrentes) ; (6) colonne absente, colonne ambiguë (nom présent
 # plusieurs fois dans `donnees`), colonne déclarée deux fois, type
-# incompatible, date hors du domaine (date_hors_domaine) ; (7) recette
+# incompatible, date hors du domaine (date_hors_domaine), modalité de segment
+# à caractère de commande (controler_caracteres_segment()) ; (7) recette
 # impossible (aucune_recette, deduire_recette()) ; (8) rôle que la recette
 # retenue n'emploie pas (role_non_pris_en_charge) ; (9) rôle requis par la
 # segmentation manquant. Les refus 4 et 5 ne lisent que les noms de rôles ;
@@ -1248,6 +1288,7 @@ controler_roles <- function(donnees, roles, segmentation) {
                                            character(1L))),
                            collapse = " ; ")),
             list(role = names(hors), colonne = unname(roles[names(hors)]), lignes = hors))
+  if ("segment" %in% r) controler_caracteres_segment(lire_champ(donnees, roles[["segment"]]), roles[["segment"]])
   recette <- deduire_recette(roles)
   hors <- r[!(r %in% recette$roles_employes)]
   if (length(hors)) {
