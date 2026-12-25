@@ -10,6 +10,8 @@
 #    coale_kisker : tables en montants, tables en décomptes, statuts ;
 #  - élément `ponderation` de x$table et complément des sorties par
 #    construire_table(), sans marge, sous marge neutre et non neutre ; rejeu ;
+#  - appel de la garde de sortie controler_rapports_montants() et ses arguments,
+#    aux étapes positionnement, fermeture et validation, par construction ;
 #  - mentions fermeture_ponderee, comparaison_table_ponderee et
 #    comparaison_rente_ponderee du rapport figé.
 #  Les refus des étapes et des méthodes non admises sont dans
@@ -381,6 +383,57 @@ verifier("garde atteinte par la construction (valeur écrite à la main) : déc�
   b <- refus_de(rejouer_fiche(d, fi, tables_reference = list(t = TABLE)))
   tous(list(refus = hors_plage(a, "evenements_ponderes", 1e154), seul = is.null(refus_de(construire(un, fermeture = FE_G, plage = c(60, 85), periode = per))),
             rejeu = !is.null(b) && identical(conditionMessage(a), conditionMessage(b)) && identical(a$details, b$details)))
+})
+
+# Appels de la garde de sortie controler_rapports_montants() pendant expr, dans
+# l'ordre : fonction remplacée dans l'espace de noms par une copie qui relève ses
+# arguments puis appelle l'originale ; toujours restaurée.
+appels_garde_sortie <- function(expr) {
+  ns <- asNamespace("tablexp"); nom <- "controler_rapports_montants"
+  originale <- get(nom, envir = ns)
+  appels <- list()
+  poser <- function(f) { unlockBinding(nom, ns); assign(nom, f, envir = ns); lockBinding(nom, ns) }
+  on.exit(poser(originale))
+  poser(function(rapport, bornes, etape, grandeur, plafond = Inf) {
+    appels[[length(appels) + 1L]] <<- list(rapport = rapport, bornes = lapply(bornes, function(b) unname(as.list(b))),
+                                           etape = etape, grandeur = grandeur, plafond = plafond)
+    originale(rapport, bornes, etape, grandeur, plafond)
+  })
+  force(expr)
+  appels
+}
+verifier("garde de sortie appelée par les trois étapes, à ses quatre sites (identité exacte aux rapports et aux bornes restitués ; graines 22520104 et 22520105) : positionnement, un appel ; fermeture, par segment, âges sans borne puis groupes ; validation (relation positionnee), un appel par table de rapports, plafond 1 / pi des parties d'un seul segment ; module, grandeur, couples de Fay-Feuer et log-normal, plafond infini ailleurs", {
+  x <- NULL; garde <- tablexp:::controler_rapports_montants
+  a <- appels_garde_sortie(x <- construire_table(SIM, RS, c(plan_de(
+    METHODES$denuit_goderniaux, TRUE, c(45, 85), "sexe", periode = c("2015-01-01", "2024-12-31"),
+    suite = list(validation = list(table_reference = "t", relation_table = "positionnee", plage_ages = c(45, 85),
+                                   tranches_age = c(45, 65, 75, 85), niveau = 0.95, replications = 99))), list(graine = 1L)),
+    tables_reference = TS["t"]))
+  # Appel attendu pour les lignes d (rapport en colonne r) d'une table restituée.
+  attendu <- function(d, r, etape, bornes = TRUE, plafond = Inf) list(
+    rapport = d[[r]], bornes = if (bornes) list(unname(as.list(d[BORNES[1:2]])), unname(as.list(d[BORNES[3:4]]))) else list(),
+    etape = etape, grandeur = r, plafond = plafond)
+  p <- x$etapes$positionnement$resultat$smr_pondere
+  ages <- fer(x)$observations_ages_ponderees; ages <- ages[ages$etat_observation == "produite", ]
+  groupes <- fer(x)$observations_groupes_ponderees; groupes <- groupes[groupes$etat == "produite", ]
+  v <- x$etapes$validation$resultat
+  tables <- c(list(v$rapport_oa_pondere), unname(split(v$sous_groupes_ponderes, factor(v$sous_groupes_ponderes$regroupement,
+                                                                                       unique(v$sous_groupes_ponderes$regroupement)))))
+  att <- c(list(attendu(p, "smr", "positionnement")),
+           unlist(lapply(unique(as.character(fer(x)$segments$sexe)), function(k) list(
+             attendu(ages[ages$sexe == k, ], "rapport_oa", "fermeture", bornes = FALSE),
+             attendu(groupes[groupes$sexe == k, ], "rapport_oa", "fermeture"))), recursive = FALSE),
+           lapply(tables, function(d) {
+             part <- if (is.null(d$part_attendus)) NA_real_ else d$part_attendus
+             attendu(d, "rapport_oa", "validation", plafond = ifelse(is.na(part), Inf, 1 / part))
+           }))
+  # Appels attendus : au moins une partie d'un seul segment, à quatre bornes et à plafond fini.
+  k <- !is.na(v$sous_groupes_ponderes$part_attendus)
+  if (length(a) != length(att)) return(sprintf("%d appel(s), %d attendus", length(a), length(att)))
+  egaux <- mapply(identical, a, att)
+  tous(list(parties = any(k) && !anyNA(v$sous_groupes_ponderes[k, BORNES]),
+            appels = if (all(egaux)) TRUE else paste("arguments différents à l'appel", paste(which(!egaux), collapse = ", ")),
+            restauree = identical(tablexp:::controler_rapports_montants, garde)))
 })
 
 # --- statuts (critères 10 et 15) ---------------------------------------------------------------------
