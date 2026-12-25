@@ -447,6 +447,7 @@ Issues : #623, #628, #630, #632, #633. Décisions M1204 à M1206, M1208 à M1211
 
 **(c) Précisions des formes de l'annotation du 24/12/2026.**
 - **(b), garde d'entrée de la fermeture** : « sans âge exposé, l'état `attendus_nuls` demeure, sans refus » a une limite. Un tel groupe garde `concentration_montant` et `deces_effectifs`, qui ne dépendent pas de A^w ; si (D^w)² n'est pas fini, `ponderation_hors_plage` est levé (grandeur `evenements_ponderes`). L'absence d'exposition ne provoque toujours aucun refus par elle-même.
+- **(b), garde de sortie** : « au plus 1/π » s'entend de la seule **borne supérieure produite** d'une partie de segment, à 1e-12 près en relatif ; ni le rapport ni la borne inférieure ne sont comparés au plafond, l'ordre des bornes les y tenant quand la borne supérieure est produite (*lu*, `controler_rapports_montants()`, `R/exposition.R` ; revue finale de B73, `83bc806`).
 - **(e), statuts** : une ligne `exposition_centrale_ponderee` s'ajoute à ceux de la fermeture.
 - **(h), mentions** : `validation_reference_ponderee` s'ajoute, à la place de `validation_reference` ; liste et décompte : ADR 0012, mention du 25/12/2026.
 - **(i), #628** : deux textes des corrections B73, § 6, sont remplacés, le refus `tete_segment_incoherent` (C13) et `table_du_moment` (C12). Le premier demandait de déclarer le recodage dans la provenance, qui ne l'admet pas : il renvoie au rapport sur le nettoyage des données, établi hors de l'outil.
