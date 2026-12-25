@@ -745,9 +745,11 @@ verifier("sans id_tete (texte d'actuary) : un palier par contrat, à son montant
   identical(r$paliers, data.frame(observation = 1:8, debut = JEU$entree, fin = JEU$sortie, montant = JEU$montant)) &&
     identical(x$avertissements$code[1:2], c("unite_contrat", "ponderation_unite_contrat")) &&
     identical(a$message, paste("Rôle « montant » sans identifiant de tête : les carrés des montants sont sommés par contrat.",
-                               "Si une tête a plusieurs contrats, la variance des événements pondérés est sous-estimée et les",
-                               "intervalles sont trop étroits ; le plus grand montant d'une cellule est celui d'un contrat, non",
-                               "d'une tête.")) && identical(a$nombre, 8L) &&
+                               "Si une tête a plusieurs contrats, la variance des événements pondérés est sous-estimée. Les",
+                               "intervalles sont alors trop étroits dans le régime asymptotique (aucun montant ne domine), même",
+                               "sur une grande base ; hors de ce régime, la largeur de l'intervalle de Fay-Feuer peut masquer ce",
+                               "défaut sans le corriger. Le plus grand montant d'une cellule est celui d'un contrat, non d'une",
+                               "tête.")) && identical(a$nombre, 8L) &&
     !("ponderation_unite_contrat" %in% XJ$avertissements$code) &&
     !("ponderation_unite_contrat" %in% construction(JEU, sans_montant(RJ[names(RJ) != "id_tete"]))$avertissements$code)
 })

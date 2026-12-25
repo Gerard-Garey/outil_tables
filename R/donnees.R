@@ -3252,9 +3252,10 @@ preparer_donnees <- function(donnees, roles, p, segmentation, exclusions, recett
   if (recette$ponderation_montants && unite == "contrat")
     avert <- avertir(avert, "donnees", "ponderation_unite_contrat",
                      paste("Rôle « montant » sans identifiant de tête : les carrés des montants sont sommés par contrat. Si",
-                           "une tête a plusieurs contrats, la variance des événements pondérés est sous-estimée et les",
-                           "intervalles sont trop étroits ; le plus grand montant d'une cellule est celui d'un contrat, non",
-                           "d'une tête."),
+                           "une tête a plusieurs contrats, la variance des événements pondérés est sous-estimée. Les",
+                           "intervalles sont alors trop étroits dans le régime asymptotique (aucun montant ne domine), même",
+                           "sur une grande base ; hors de ce régime, la largeur de l'intervalle de Fay-Feuer peut masquer ce",
+                           "défaut sans le corriger. Le plus grand montant d'une cellule est celui d'un contrat, non d'une tête."),
                      nrow(observations))
   # Lignes identiques d'une même tête, sans identifiant de contrat (ADR 0027,
   # point 6.6 ; avis d'actuary) : signalées, jamais corrigées ni écartées. Leurs

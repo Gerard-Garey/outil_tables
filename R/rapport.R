@@ -2342,7 +2342,8 @@ MENTIONS_RAPPORT_PAR_ETAT_DE <- jeux_par_etat_de(function(etat_de) {
     "aucun des deux, et leurs défauts sont opposés (constats de simulation) : l'intervalle de Fay-Feuer est le plus",
     "souvent trop large, l'intervalle log-normal peut être beaucoup trop étroit. Lire concentration_montant avant",
     "les bornes. Sans identifiant de tête, les carrés sont sommés par contrat : si une tête a plusieurs contrats,",
-    "les deux intervalles sont trop étroits, même dans ce régime."),
+    "les deux intervalles sont trop étroits dans ce régime, même sur une grande base ; hors de ce régime, la largeur",
+    "de l'intervalle de Fay-Feuer peut masquer ce défaut sans le corriger."),
   ponderation_concentration = paste(
     "concentration_montant : carré du plus grand montant de la cellule rapporté à la variance estimée de D^w ;",
     "plus il est petit, plus le régime asymptotique est proche ; aucun seuil n'est proposé. deces_effectifs :",

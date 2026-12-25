@@ -254,9 +254,13 @@ EMPREINTE_CODE <- tablexp:::EMPREINTE_CODE
 #    a4a9bd53b5873b5567599b7d996ddfa4 ;
 #  - reporté à #628 (table du moment : table_du_moment, section table_finale,
 #    ajoutée, soit 196 entrées ; les 195 autres inchangées, MD5 sans l'ajout
-#    a4a9bd53b5873b5567599b7d996ddfa4) : 2639c63c3a2e1bb5ca08c8db5af4c9cf.
+#    a4a9bd53b5873b5567599b7d996ddfa4) : 2639c63c3a2e1bb5ca08c8db5af4c9cf ;
+#  - reporté à #633 (constat de couverture : dernière phrase de
+#    ponderation_intervalles précisée, avis d'actuary du 25/12/2026 ; les 195
+#    autres entrées inchangées, MD5 avec le texte d'avant
+#    2639c63c3a2e1bb5ca08c8db5af4c9cf) : 715523bfb37bbfcbf7de53d848e5a663.
 # TEXTE_REJEU_FICHE : relevé à 8a81102, inchangé.
-MD5_MENTIONS_RAPPORT <- "2639c63c3a2e1bb5ca08c8db5af4c9cf"
+MD5_MENTIONS_RAPPORT <- "715523bfb37bbfcbf7de53d848e5a663"
 MD5_TEXTE_REJEU_FICHE <- "ddbaf36e1e6fa260b51e57ca46e6604f"
 
 # Ligne 8 « tables_reference » (contrôle 7 bis, ADR 0015, point 4.3 ; #73) :
