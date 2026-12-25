@@ -472,3 +472,15 @@ Issues : #623, #628, #630, #632, #633. Décisions M1204 à M1206, M1208 à M1211
 **Effet sur les résultats** : aucun taux, aucune table, aucun verdict ; R1 à R32 inchangées (*rapporté*, messages de `cc3cdd0` et `3252a02` ; relevé de l'étape (R2) pour #628, *vérifié*). **Contrat partagé** : inchangé.
 
 Issues : #628, #632, #633. Décisions M1183, M1209, M1213. ADR 0009 et 0012. Branche `claude/ponderation-positionnement` (B73), PR #636.
+
+## Annotation du 25 décembre 2026 — point 4.4 : le décès masqué par un autre motif de ligne, règle arrêtée (#630)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 25/12/2026, étape (0″) de `claude/refus-donnees-suites` (B74, PR brouillon #639), sur `215452c`, **avant tout code**. **Statut : proposée le 25/12/2026**, à l'acceptation du mainteneur (étape P de B74). Rien de ce qui précède n'est réécrit. Fond, textes et cas tests : spécification d'`actuary-approfondi`, `docs/recherche/2026-12-25-b74-specification-actuary.md` (« la spécification B74 »), qui fait foi ; ses mesures sont citées *rapportées*. Les noms de fonctions nouvelles sont indicatifs.*
+
+**(a) Renvoi soldé.** Le point 4.4 disait que les autres motifs de ligne avaient « aujourd'hui ce même défaut », et l'annotation du 24/12/2026, (a), qu'un refus le corrigerait. La règle est fixée à l'ADR 0016, annotation du même jour, (a) à (e) : `tete_observee_apres_deces` lit aussi les lignes écartées pour un autre motif, dans les deux sens (décès masqué, observation postérieure masquée ; M1215).
+
+**(b) Règle du point 4.4, pour les seuls motifs du montant : inchangée.** Une ligne dont le seul défaut est son montant reste une ligne **propre** : les quatre motifs de tête s'y évaluent et s'y marquent. Une ligne qui porte un autre motif est seulement **relue** : elle témoigne pour le seul `tete_observee_apres_deces`, et n'est pas marquée. Les deux règles ne se confondent pas ; sans ligne relue, l'évaluation est celle d'aujourd'hui.
+
+**Effet sur les résultats** : aucun par la présente annotation ; R32 et R33 identiques attendues (*rapporté*, prototype).
+
+Issues : #630, #626. Décisions M1206, M1215. ADR 0016. Branche `claude/refus-donnees-suites` (B74), PR #639.

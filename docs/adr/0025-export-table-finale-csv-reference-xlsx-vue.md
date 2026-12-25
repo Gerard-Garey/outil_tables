@@ -505,3 +505,17 @@ Issues : #570, #572, #577, #581 ; #405 (close). Décisions M1038 à M1041. Commi
 **Effet sur les résultats** : aucun par la présente annotation. Octets de tout export d'une table de décès changés par #632 et #628 ; ce n'est pas un résultat.
 
 Issues : #628, #632. Décisions M1038, M1205. ADR 0020 et 0027.
+
+## Annotation du 25 décembre 2026 — points 3.1 et 6.6, et annotation du 16/12/2026 sur le point 6.6 : les deux refus de chaînes de l'export deviennent une barrière pour les objets antérieurs (#569, #576)
+
+*Rédigée par `architect-approfondi` (Opus, sans Fable) le 25/12/2026, étape (0″) de `claude/refus-donnees-suites` (B74, PR brouillon #639), sur `215452c`, **avant tout code**. **Statut : proposée le 25/12/2026**, à l'acceptation du mainteneur (étape P de B74). Rien de ce qui précède n'est réécrit. Fond, textes et cas tests : spécification d'`actuary-approfondi`, `docs/recherche/2026-12-25-b74-specification-actuary.md` (« la spécification B74 »), qui fait foi ; ses mesures sont citées *rapportées*. Les noms de fonctions nouvelles sont indicatifs.*
+
+**(a) Ce qui n'est plus exact après le code de B74.** Les points 3.1 et 6.6 constatent que `construire_table()` accepte une modalité de `segment` `""`, `"a\nb"` ou `"a\rb"`. Elle ne l'acceptera plus : une valeur vide sera `segment_manquant`, refusée ou exclue par règle ; une modalité à caractère de commande fera refuser la base (`segment_caractere_de_controle` ; ADR 0016, annotation du même jour, (f) et (g)). La question laissée au triage par le point 6.6 (LF et CR) est ainsi tranchée : refusés en amont.
+
+**(b) Règle d'exportabilité (point 3.1) : inchangée.** Les deux refus `export_chaine_vide` et `export_caractere_de_controle` **restent**. Aucune construction nouvelle ne les atteint par une modalité vide ou à LF ou CR ; un objet construit **avant** B74 et enregistré les atteint encore, `controler_rapport()` ne contrôlant que `version_fiche`, qui reste à 8, et l'empreinte du résultat, non le code qui a construit l'objet (*lu*). La seconde barrière n'est donc pas un code mort. Elle se teste en appel direct de `champs_csv()`, le test T8 ne pouvant plus construire de telles tables ; la modalité à tabulation d'`ADVERSES` sort du jeu de T8.
+
+**(c) Annotation du 16/12/2026, point 6.6 : le libellé ambigu ne peut plus venir d'un caractère de commande.** `"c\001d"` et `"c d"` pouvaient avoir le même libellé dans une mention. La première modalité sera refusée en amont. La règle « la valeur fait foi dans le corps et dans la grammaire 1, jamais dans le libellé d'une mention » demeure : espace insécable, espaces de bord et caractères de format restent admis, et deux modalités peuvent encore paraître identiques à l'écran.
+
+**Effet sur les résultats** : aucun par la présente annotation ; aucun octet d'export changé attendu.
+
+Issues : #569, #576. Décisions M1218, M1219, M1223. ADR 0016. Branche `claude/refus-donnees-suites` (B74), PR #639.
