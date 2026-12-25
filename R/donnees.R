@@ -18,6 +18,8 @@
 #    controler_definition_montant() : forme du champ definition_montant du
 #    plan (ADR 0027, point 5) ;
 #  - controler_roles() : refus au niveau des rôles (liste fermée) ;
+#  - lire_sans_vide() : colonne de segment ou d'identifiant dont une valeur
+#    vide se lit comme manquante, pour les contrôles (#569) ;
 #  - regles_conditionnelles_recette() : règles de la matrice qui ne tiennent
 #    pas dans une ligne (agrégats : par_annee_sans_annee,
 #    binomial_annee_dernier_anniversaire ; ADR 0016, point 5.2) ;
@@ -240,8 +242,8 @@ MOTIFS_UNITE_STOCKS <- c("unite_naissance_incoherente", "unite_sexe_incoherent",
 # « un libellé unique par code », avis d'actuary du 08/11/2026 sur #169,
 # point 2 ; contrôlé par tests/unitaires/test_catalogue_recettes.R).
 LIBELLES_MOTIFS <- `Encoding<-`(c(
-  id_contrat_manquant = "identifiant de contrat manquant",
-  id_tete_manquant = "identifiant de tête manquant",
+  id_contrat_manquant = "identifiant de contrat manquant ou vide",
+  id_tete_manquant = "identifiant de tête manquant ou vide",
   naissance_manquante = "date de naissance manquante",
   entree_manquante = "date d'entrée manquante",
   sortie_manquante = "date de sortie manquante, cause de sortie renseignée autre que « en_cours »",
@@ -249,7 +251,7 @@ LIBELLES_MOTIFS <- `Encoding<-`(c(
   cause_hors_modalites = "cause de sortie hors des modalités",
   sexe_manquant = "sexe manquant (rôle sexe déclaré)",
   sexe_hors_modalites = "sexe hors des modalités H, F (rôle sexe déclaré)",
-  segment_manquant = "segment manquant (rôle segment déclaré)",
+  segment_manquant = "segment manquant ou vide (rôle segment déclaré)",
   naissance_apres_entree = "date de naissance postérieure à la date d'entrée",
   sortie_avant_entree = "date de sortie antérieure à la date d'entrée",
   en_cours_avant_fin = "ligne « en_cours » dont la date de sortie précède la fin de la période",
@@ -718,6 +720,29 @@ facteur_bien_forme <- function(x) {
   lv <- attr(x, "levels", exact = TRUE)
   u <- unclass(x)
   is.character(lv) && is.integer(u) && all(is.na(u) | (u >= 1L & u <= longueur_lue(lv)))
+}
+
+# Valeurs d'une colonne de libellés : libellé de chaque ligne pour un facteur
+# (libelles_facteur() ; NA si le code ou le niveau est NA), colonne telle
+# quelle sinon. x : colonne conforme (type_conforme()).
+libelles_colonne <- function(x) if (is.factor(x)) libelles_facteur(x, seq_len(longueur_lue(x))) else x
+
+# Colonne d'un rôle de libellés ou d'identifiants (segment, id_tete,
+# id_contrat), lue pour les contrôles (#569 ; ADR 0016, annotation du
+# 25/12/2026, (f)) : une valeur vide, chaîne sans caractère ou faite des seuls
+# espaces U+0020, y vaut NA. Aucune autre chaîne n'est changée (" a", "NA"
+# restent des valeurs), les nombres non plus. Les données ne sont pas
+# modifiées : les observations se forment sur la colonne d'origine. Règle
+# appliquée aux valeurs distinctes. NULL si le rôle n'est pas déclaré.
+lire_sans_vide <- function(donnees, roles, role) {
+  if (!(role %in% names(roles))) return(NULL)
+  x <- libelles_colonne(lire_champ(donnees, roles[[role]]))
+  if (is.character(x)) {
+    u <- unique(x)
+    vides <- u[!is.na(u) & !grepl("[^ ]", u, useBytes = TRUE)]
+    if (length(vides)) x[x %in% vides] <- NA
+  }
+  x
 }
 
 # --- refus au niveau des rôles (A.1) ------------------------------------------
@@ -1880,12 +1905,13 @@ evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat
                                           sexe_table_unique, "lignes_dates_completes"))
   evalue <- function(code) !(code %in% non_evalues)
 
-  id_c <- col("id_contrat")
+  # Identifiants et segment : valeur vide lue comme manquante (#569).
+  id_c <- lire_sans_vide(donnees, roles, "id_contrat")
   if (evalue("id_contrat_manquant")) m$id_contrat_manquant <- is.na(id_c)
   if (evalue("contrat_duplique"))
     m$contrat_duplique <- !is.na(id_c) &
       (duplicated(id_c, incomparables = NA) | duplicated(id_c, fromLast = TRUE, incomparables = NA))
-  id_t <- col("id_tete")
+  id_t <- lire_sans_vide(donnees, roles, "id_tete")
   if (evalue("id_tete_manquant")) m$id_tete_manquant <- is.na(id_t)
   m$naissance_manquante <- is.na(nai)
   m$entree_manquante <- is.na(ent)
@@ -1896,7 +1922,7 @@ evaluer_motifs <- function(donnees, roles, debut, fin, borne, segmentation, etat
   if (!is.null(sexe)) sexe <- as.character(sexe)
   if (evalue("sexe_manquant")) m$sexe_manquant <- is.na(sexe)
   if (evalue("sexe_hors_modalites")) m$sexe_hors_modalites <- !is.na(sexe) & !(sexe %in% MODALITES_SEXE)
-  segment <- col("segment")
+  segment <- lire_sans_vide(donnees, roles, "segment")
   if (evalue("segment_manquant")) m$segment_manquant <- is.na(segment)
   m$naissance_apres_entree <- vrai(nai > ent)
   m$sortie_avant_entree <- vrai(sor < ent)
@@ -2044,7 +2070,7 @@ evaluer_motifs_agregats <- function(donnees, roles, p, sexe_table_unique = FALSE
   sexe <- as.character(col("sexe"))
   if (evalue("sexe_manquant")) m$sexe_manquant <- is.na(sexe)
   if (evalue("sexe_hors_modalites")) m$sexe_hors_modalites <- !is.na(sexe) & !(sexe %in% MODALITES_SEXE)
-  segment <- col("segment")
+  segment <- lire_sans_vide(donnees, roles, "segment")
   if (evalue("segment_manquant")) m$segment_manquant <- is.na(segment)
   expositions <- lapply(intersect(c("exposition_centrale", "exposition_initiale"), names(roles)),
                         function(r) as.numeric(col(r)))
@@ -2071,7 +2097,7 @@ evaluer_motifs_agregats <- function(donnees, roles, p, sexe_table_unique = FALSE
   # future.
   noms_cles <- names(MOTIF_MANQUANT_CLES)
   cles <- stats::setNames(lapply(noms_cles, function(r) {
-    v <- col(r)
+    v <- if (r == "segment") segment else col(r)
     if (is.null(v)) NULL else if (is.factor(v)) as.character(v) else v
   }), noms_cles)
   cles <- Filter(Negate(is.null), cles)
@@ -2322,7 +2348,10 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
   col <- function(role) if (role %in% names(roles)) lire_champ(donnees, roles[[role]]) else NULL
   jours <- function(role) as.numeric(unclass(col(role)))
   vrai <- function(x) !is.na(x) & x
-  id <- col(identifiant_stocks(roles))
+  # Identifiants et segment : valeur vide lue comme manquante (#569).
+  id_c <- lire_sans_vide(donnees, roles, "id_contrat")
+  id_t <- lire_sans_vide(donnees, roles, "id_tete")
+  id <- if (identical(identifiant_stocks(roles), "id_contrat")) id_c else id_t
   tl <- as.character(col("type_ligne"))
   inv <- vrai(tl == "inventaire"); evt <- vrai(tl == "evenement")
   nai <- jours("date_naissance"); dinv <- jours("date_inventaire"); sor <- jours("date_sortie")
@@ -2337,15 +2366,13 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
   evalue <- function(code) !(code %in% non_evalues)
   m$type_ligne_manquant <- is.na(tl)
   m$type_ligne_hors_modalites <- !is.na(tl) & !(tl %in% MODALITES_TYPE_LIGNE)
-  for (r in c("id_contrat", "id_tete")) {
-    x <- paste0(r, "_manquant")
-    if (evalue(x)) m[[x]] <- is.na(col(r))
-  }
+  if (evalue("id_contrat_manquant")) m$id_contrat_manquant <- is.na(id_c)
+  if (evalue("id_tete_manquant")) m$id_tete_manquant <- is.na(id_t)
   m$naissance_manquante <- is.na(nai)
   sexe <- as.character(col("sexe"))
   if (evalue("sexe_manquant")) m$sexe_manquant <- is.na(sexe)
   if (evalue("sexe_hors_modalites")) m$sexe_hors_modalites <- !is.na(sexe) & !(sexe %in% MODALITES_SEXE)
-  segment <- col("segment")
+  segment <- lire_sans_vide(donnees, roles, "segment")
   if (evalue("segment_manquant")) m$segment_manquant <- is.na(segment)
   an_nai <- col("annee_naissance")
   if (evalue("annee_naissance_incoherente"))
@@ -2404,7 +2431,6 @@ evaluer_motifs_stocks <- function(donnees, roles, p, segmentation, sexe_table_un
   u$presence_interrompue <- marquer(which(a_inv & (fu$l - fu$f + 1L) != fu$n_inventaires))
   u$sortie_non_renseignee <- marquer(which(avant_fin & !a_evt))
   u$evenement_apres_absence <- marquer(which(avant_fin & a_evt & fu$s_max > suivant))
-  id_t <- col("id_tete")
   if (evalue("unite_tete_incoherente"))
     u$unite_tete_incoherente <- marquer(groupes_heterogenes(g, match(id_t[propres], unique(id_t[propres]))))
 
@@ -3649,8 +3675,8 @@ avertir_releves_stocks <- function(avert, releves) {
 # sans objet. Une cause manquante ou hors modalités ne déclare pas un décès.
 # Aucun relevé, aucune colonne. Rend `avert`, augmenté ou non.
 avertir_deces_sans_date <- function(avert, donnees, roles, numeros) {
-  if (!("id_tete" %in% names(roles))) return(avert)
-  id_t <- lire_champ(donnees, roles[["id_tete"]])
+  id_t <- lire_sans_vide(donnees, roles, "id_tete")
+  if (is.null(id_t)) return(avert)
   deces <- which(as.character(lire_champ(donnees, roles[["cause_sortie"]])) == "deces" & !is.na(id_t))
   sor <- as.numeric(unclass(lire_champ(donnees, roles[["date_sortie"]])))[deces]
   sans_date <- is.na(sor)

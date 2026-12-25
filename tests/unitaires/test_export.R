@@ -24,8 +24,8 @@
 #  clé de segmentation de modalités adverses (guillemet, virgule, point-virgule,
 #  #, apostrophe, tabulation, espaces de bord, "NA", non ASCII), avec une marge
 #  par table pour que les modalités figurent aussi dans l'en-tête
-#  (table/marge) ; trois constructions à modalité vide, à LF et à CR
-#  (refusées par l'export, acceptées par construire_table()) ; une
+#  (table/marge) ; deux constructions à modalité à LF et à CR (refusées par
+#  l'export, acceptées par construire_table()) ; une
 #  construction sans étape productrice ; une construction de voie A en q_x à la
 #  pondération 0,5 (plan de R21 modifié, #577) ; une construction à transition
 #  contrat (en_cours -> rachat, unité contrat), plan de R5 avec l'étape lissage
@@ -623,9 +623,9 @@ verifier("T8 (identit\u00e9 exacte) : modalit\u00e9s de segment \u00e0 guillemet
               setequal(r$objet$table$marge$segment, ADVERSES)))
 })
 
-verifier("T8 (valeur calcul\u00e9e \u00e0 la main) : modalit\u00e9 vide, \u00e0 LF, \u00e0 CR : construire_table() l'accepte, ecrire_table_finale() la refuse (export_chaine_vide, export_caractere_de_controle), colonne cit\u00e9e", {
-  cas <- list(vide = c("", "b"), lf = c("a\nb", "b"), cr = c("a\rb", "b"))
-  motifs <- c(vide = "export_chaine_vide", lf = "export_caractere_de_controle", cr = "export_caractere_de_controle")
+verifier("T8 (valeur calcul\u00e9e \u00e0 la main) : modalit\u00e9 \u00e0 LF, \u00e0 CR : construire_table() l'accepte, ecrire_table_finale() la refuse (export_caractere_de_controle), colonne cit\u00e9e", {
+  cas <- list(lf = c("a\nb", "b"), cr = c("a\rb", "b"))
+  motifs <- c(lf = "export_caractere_de_controle", cr = "export_caractere_de_controle")
   tous(lapply(stats::setNames(names(cas), names(cas)), function(k) {
     x <- avec_segment(cas[[k]])
     r <- refus_de(ecrire_table_finale(x))
@@ -637,6 +637,22 @@ verifier("T8 (valeur calcul\u00e9e \u00e0 la main) : modalit\u00e9 vide, \u00e0 
       return("message")
     is.raw(ecrire_rapport(x))
   }))
+})
+
+# Seconde barrière (ADR 0025, annotation du 25/12/2026, (b)) : une modalité vide
+# est refusée en amont (segment_manquant, #569) ; appel direct.
+refus_champs <- function(v, motif, lignes) {
+  r <- refus_de(tablexp:::champs_csv(v, "table/valeurs/segment"))
+  c1 <- controle(r, motif)
+  if (!isTRUE(c1)) return(c1)
+  if (!identical(r$details, list(chemin = "table/valeurs/segment", lignes = lignes))) return("details")
+  startsWith(conditionMessage(r), "Export de la table finale : ") &&
+    grepl(sprintf("table/valeurs/segment (ligne %d de", lignes[1L]), conditionMessage(r), fixed = TRUE) &&
+    endsWith(conditionMessage(r), "L'export ne r\u00e9\u00e9crit aucune valeur de l'objet.")
+}
+verifier("T8 (valeur calcul\u00e9e \u00e0 la main ; #569) : champs_csv(), appel direct : cha\u00eene vide, character et facteur : export_chaine_vide, colonne et lignes cit\u00e9es", {
+  v <- c("b", "", NA, "")
+  tous(list(character = refus_champs(v, "export_chaine_vide", c(2L, 4L)), facteur = refus_champs(factor(v), "export_chaine_vide", c(2L, 4L))))
 })
 
 verifier("T8 (identit\u00e9 exacte) : champs_csv() sur des colonnes Date, logical et factor : relues par le lecteur de r\u00e9f\u00e9rence (Date, logical ; factor relu en character \u00e9gal \u00e0 ses libell\u00e9s), NA en champ vide, NaN distinct de NA", {

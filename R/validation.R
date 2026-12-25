@@ -5129,7 +5129,7 @@ calculer_importance_exclusions <- function(donnees, roles, etape_donnees, etape_
               recette = recette, conv = conv, par_annee = par_annee,
               entree_entre_inventaires = pe$entree_entre_inventaires,
               unite = unite, segmentation = segmentation, lignes_exclues = le, R = rd$numeros_conserves,
-              id_tete = if ("id_tete" %in% names(roles)) lire_champ(donnees, roles[["id_tete"]]),
+              id_tete = lire_sans_vide(donnees, roles, "id_tete"),
               prototype = expo[0L, c(segmentation, "age", if (isTRUE(par_annee)) "annee"), drop = FALSE])
   # Ensembles : chaque motif déclaré (S_k), puis le total (lignes distinctes).
   ens <- c(names(le), "total")
