@@ -3110,9 +3110,10 @@ couvre les deux côtés du régime asymptotique~: aux âges extrapolés des homm
 \code{concentration\_montant} dépasse~1, le plus grand montant exposé n'y étant celui d'aucun
 décès. Aux âges remplacés des hommes, l'intervalle log-normal exclut~1 et celui de Fay-Feuer
 le contient~: c'est le désaccord attendu quand quelques montants dominent
-(section~\ref{sec:brut-pondere}), dont l'outil ne tire aucun verdict. L'avis
-d'\code{actuary} l'attribue à un petit nombre de décès simulés à ces âges et à quelques gros
-montants, non à une erreur de calcul. \emph{Contrôles sans fichier de référence}
+(section~\ref{sec:brut-pondere}), dont l'outil ne tire aucun verdict. L'avis d'\code{actuary} tient le rapport de ce groupe, nettement inférieur à~1, pour un
+effet du jeu simulé, non pour une erreur de calcul~: moins de décès à ces âges que n'en
+attend la loi vraie, et quelques gros montants qui dominent~; la fermeture, qui y relève
+les taux, l'accentue. \emph{Contrôles sans fichier de référence}
 (\code{tests/test\_reproductibilite.R}, sur l'objet construit)~: valeurs de la spécification,
 calculées hors du moteur, à cinq chiffres significatifs (décès, SMR en nombres et en montants,
 bornes, rapports des tranches et de la zone fermée)~; table finale, absence de tirage,
@@ -12412,8 +12413,10 @@ inventaire sans ligne de sortie porte \code{sortie\_non\_renseignee}~: la constr
 est refusée (\emph{constat} des tests). La voie est alors de \textbf{renoncer à la
 segmentation}~: le segment n'étant plus employé, le motif n'est pas évalué et aucune
 ligne n'est exclue à ce titre. Elle évite l'exclusion, mais réunit des segments dont la
-mortalité peut différer~: l'homogénéité du groupe ainsi formé est à justifier par
-l'utilisateur (règlement délégué (UE) 2015/35, art.~19, §~1, b)~; E2.9). Les autres motifs d'unité sont classés
+mortalité peut différer~: l'homogénéité du groupe ainsi formé est à apprécier et à justifier par
+l'utilisateur (E2.9). Pour les provisions techniques, le règlement délégué (UE) 2015/35,
+art.~19, §~1, b), raisonne par «~groupes de risques homogènes~», sans dire comment
+l'homogénéité s'établit. Les autres motifs d'unité sont classés
 à la section~\ref{sec:controles-donnees}, «~Exclusion d'un motif de tête
 ou d'unité~: sélection sur l'issue~» (tableau~\ref{tab:selection-issue}).\par}
 
@@ -13326,14 +13329,14 @@ de l'entreprise, et son sixième alinéa veut qu'elles soient établies «~d'apr
 d'expérience de l'entreprise d'assurance, ou des données d'expérience démographiquement
 équivalentes~» (JO n\textsuperscript{o}~301 du 29/12/2015, texte~35, p.~5). Les articles
 A223-8 du code de la mutualité et A932-3-11 du code de la sécurité sociale, de même
-structure, n'en disent pas davantage (lecture de \code{regulatory-approfondi},
-24/12/2026). \textbf{Deux lectures} sont possibles~:
+structure, n'en disent pas davantage (extraits DILA versés sous \code{docs/sources/}, relus par \code{regulatory} le 25/12/2026). \textbf{Deux lectures} sont possibles~:
 \begin{itemize}[leftmargin=*, itemsep=2pt]
   \item \emph{littérale}~: seules comptent l'origine des données et la certification~; une
     table pondérée établie sur le portefeuille y répond, et son adéquation aux contrats
     relève du certificateur~;
-  \item \emph{plus exigeante}~: ces textes visent la mortalité de personnes, ce qu'une
-    moyenne pondérée par les montants n'est pas par elle-même~; la table ne serait
+  \item \emph{plus exigeante}~: les mots «~démographiquement équivalentes~» et «~taux de mortalité annuel à un
+âge donné~» (A132-19, à propos des décalages d'âge) viseraient la mortalité de
+personnes, ce qu'une moyenne pondérée par les montants n'est pas par elle-même~; la table ne serait
     certifiable qu'avec une justification, par exemple un rapprochement avec la table par
     têtes.
 \end{itemize}
@@ -13346,8 +13349,9 @@ supposent, elles, qu'une table d'expérience puisse être établie sur des monta
 des recommandations professionnelles, sans la force de l'article.
 
 \medskip
-La règle des rentes viagères (neuvième alinéa du même article) compare le tarif tiré des
-tables du~b) à celui des tables homologuées, sans distinguer selon la pondération. La
+La règle des rentes viagères (A132-18, neuvième alinéa) compare le tarif tiré des
+tables du~b) à celui des tables homologuées, sans distinguer selon la pondération~;
+A223-8 et A932-3-11 font de même pour «~les tarifs et les provisions techniques~». La
 comparaison d'une table pondérée est donc restituée comme celle d'une autre table, sans
 verdict (section~\ref{sec:comparaison}). L'arrêté du 01/08/2006, art.~2, qui désigne TGF05
 et TGH05, ne dit pas si ces tables sont pondérées~: un écart peut tenir en partie à la
@@ -17909,7 +17913,7 @@ contrat par tête à la fois, où les grandeurs pondérées sont les décomptes
 \catalogue{fonctions-exposition}{agreger\_montants()} & interne & cellules, groupe de chaque cellule (\code{NA}~: hors de tout groupe), nombre de groupes & sommes par groupe de $D$, $D^{w}$, $E^{w}$, $A^{w}$ et $\hat V$, et maximum de $w_M$~; seul lieu de la règle (section~\ref{sec:exposition-ponderee}~; issue~\#632) \\
 \catalogue{fonctions-exposition}{refuser\_montants\_hors\_plage()} & interne & étape appelante, grandeur, valeurs en cause & refus \code{ponderation\_}\allowbreak\code{hors\_plage} sous le module de l'étape, \code{details} \code{grandeur} et \code{valeur}~; texte unique (section~\ref{sec:exposition-ponderee}~; issue~\#632) \\
 \catalogue{fonctions-exposition}{controler\_sommes\_montants()} & interne & sommes de groupes, étape appelante & garde d'entrée~: \code{NULL} invisible, ou le refus de la ligne précédente au premier défaut, avant toute borne (section~\ref{sec:exposition-ponderee}~; issue~\#632) \\
-\catalogue{fonctions-exposition}{controler\_rapports\_montants()} & interne & rapports, bornes, étape appelante, nom du rapport, plafond (facultatif) & garde de sortie~: \code{NULL} invisible, ou le même refus si un rapport ou une borne produite n'est pas fini, dans l'ordre, ou au plus égal au plafond (section~\ref{sec:exposition-ponderee}~; issue~\#632) \\
+\catalogue{fonctions-exposition}{controler\_rapports\_montants()} & interne & rapports, bornes, étape appelante, nom du rapport, plafond (facultatif) & garde de sortie~: \code{NULL} invisible, ou le même refus si un rapport ou une borne produite n'est pas fini ou est hors d'ordre, ou si une borne supérieure produite dépasse le plafond (section~\ref{sec:exposition-ponderee}~; issue~\#632) \\
 \catalogue{fonctions-exposition}{identite\_montants()} & interne & montants d'événements retenus, sans attendu, hors plage et total, nombre de lignes, étape & les trois diagnostics en montants de l'étape, après contrôle de l'identité à une tolérance relative~; au-delà, erreur de programmation (section~\ref{sec:exposition-ponderee}~; issue~\#632) \\
 \catalogue{fonctions-exposition}{hypotheses\_ponderation()} & interne & définition du montant, montants sommés par tête ou non, chaque ligne comptée comme un contrat ou non & quatre hypothèses déclarées de la pondération (\code{data.frame}~: code, énoncé, nature, statut)~; champ \code{hypotheses\_recette} des paramètres et de la fiche (issue~\#626) \\
 \catalogue{fonctions-exposition}{UNITE\_EXPOSITION\_DECLAREE} & constante & --- & unité de l'exposition reçue sous la forme \code{cellules}, inscrite à la place de \code{UNITES\_EXPOSITION} \\
@@ -23730,8 +23734,9 @@ V_c$, $w_{M,c}$) et de la section~\ref{sec:brut-pondere} ($\alpha$, $z$).\par}
     \]
     moyenne des rapports $\mu_p / \tilde\mu_p$, chacun compté pour le montant attendu
     $w_p E_p \tilde\mu_p$. Le facteur en nombres $\theta_s$ est la même moyenne sans les
-    montants. \textbf{Les deux n'estiment donc pas la même grandeur} si la mortalité dépend du
-    montant.
+    montants. \textbf{Les deux n'estiment donc pas la même grandeur} si la mortalité dépend du montant,
+ou si le rapport $\mu/\tilde\mu$ varie avec l'âge et la répartition des montants aussi~:
+leur écart ne mesure pas à lui seul l'effet du montant.
   \item \textbf{Hypothèses}~: celles du taux pondéré (montant connu au plus tard au début de
     l'exposition qu'il pondère, troncature à gauche et censure non informatives,
     intensités pouvant différer d'une tête à l'autre)~; pour la table positionnée, forme de
@@ -23745,7 +23750,11 @@ V_c$, $w_{M,c}$) et de la section~\ref{sec:brut-pondere} ($\alpha$, $z$).\par}
       A^{w}_s = \sum_{c \in C^{+}_s} E^{w}_c\, \tilde\mu_c .
     \]
     C'est un estimateur des moments (équation d'estimation $D^{w}_s - \theta A^{w}_s = 0$),
-    \textbf{non un maximum de vraisemblance}, contrairement à $\hat\theta_s$. Les cellules
+    \textbf{non un maximum de vraisemblance}, contrairement à $\hat\theta_s$.
+    Il est convergent, mais, comme le taux pondéré, il n'est pas sans biais à effectif
+    fini~: le biais, positif au premier ordre, croît avec la concentration des montants
+    exposés (section~\ref{sec:brut-pondere}, «~Biais à effectif fini~»)~; la table
+    positionnée en hérite. Les cellules
     retenues sont les mêmes que pour $\hat\theta_s$~: les montants étant strictement positifs,
     $A^{w}_c > 0$ équivaut à $A_c > 0$, une fois admise la table d'exposition.
   \item \textbf{Deux intervalles}, \emph{asymptotiques}~: ceux du taux pondéré, $A^{w}_s$ à la
@@ -23768,9 +23777,10 @@ V_c$, $w_{M,c}$) et de la section~\ref{sec:brut-pondere} ($\alpha$, $z$).\par}
     \textbf{si les unités d'observation sont indépendantes}, la couverture des deux intervalles
     tend vers le niveau. L'extension au modèle de survie reste une \emph{hypothèse}. Hors de
     ce régime, aucune couverture n'est garantie, et les défauts des deux intervalles sont
-    opposés (même section, «~Pourquoi deux intervalles~»). Réunir les âges d'un segment
-    rapproche du régime sans l'assurer~: quelques montants peuvent dominer un segment
-    entier. La couverture simulée des deux intervalles est au
+    opposés (même section, «~Pourquoi deux intervalles~»). Le rapport $w_{M,s}^2 / V_s$ d'un segment ne dépasse jamais le plus grand de ceux de ses
+cellules (\emph{résultat exact}), mais il peut dépasser celui de certaines d'entre
+elles~: réunir les âges n'assure pas le régime, et quelques montants peuvent dominer un
+segment entier. La couverture simulée des deux intervalles est au
     tableau~\ref{tab:couverture-rapport-pondere}, «~SMR agrégé~».
   \item \textbf{Montants tous égaux}~: si toutes les unités d'observation ont le même montant
     $w$, constant, $D^{w}_s = w O_s$, $A^{w}_s = w A_s$ et $\hat V_s = w^2 O_s$~; alors
@@ -32907,23 +32917,25 @@ section~\ref{sec:brut-pondere} ($\alpha$, $z$).\par}
     \end{itemize}
   \item \textbf{Justification}. À exposition fixe, $\pi$ est une constante, et $R^{w}_b$ ne
     dépend plus des données que par $D^{w}_b / D^{w}_r$~: l'estimation de
-    $\hat\theta^{w}_s$ sur les mêmes montants est entièrement prise en compte. Une tête n'ayant
-    qu'un décès, dans une seule cellule, $D^{w}_b$ et $D^{w}_r$ sont indépendantes pour des
-    événements de Poisson indépendants. Si $w_M^2$ devient négligeable devant la variance des
+    $\hat\theta^{w}_s$ sur les mêmes montants est entièrement prise en compte. Pour des événements de Poisson indépendants, à exposition fixe, $D^{w}_b$ et $D^{w}_r$,
+sommes sur des cellules disjointes, sont indépendantes, même si des têtes sont exposées
+dans les deux groupes. Le décès d'une tête n'étant compté que dans une cellule,
+$\hat V_b$ et $\hat V_r$ n'ont pas de terme commun. Si $w_M^2$ devient négligeable devant la variance des
     montants d'événements \textbf{dans le sous-groupe et dans le reste}, la démonstration de la
     section~\ref{sec:brut-pondere} s'applique à chacun~: les deux sommes sont
     asymptotiquement normales, $\hat V_b$ et $\hat V_r$ convergent, et le terme ajouté
     disparaît~; la couverture des deux intervalles tend alors vers le niveau (\emph{résultat
     asymptotique}). La cible est $(\Lambda_b / A^{w}_b) / (\Lambda_s / A^{w}_s)$, $\Lambda$
-    étant le montant d'événements espéré~: elle vaut~1 si la référence a la bonne forme. Sous
-    le modèle de survie, où l'exposition est aléatoire, la normalité reste une
-    \emph{hypothèse}, examinée par simulation (parties~B et~B+ ci-dessous). Hors de ce régime,
+    étant le montant d'événements espéré~: elle vaut~1 si la référence a la bonne forme. Sous le modèle de survie, où l'exposition est aléatoire, les deux sommes, centrées de leur
+compensateur, sont seulement non corrélées~; leur normalité et leur indépendance à la
+limite restent une \emph{hypothèse}, examinée par simulation (parties~B et~B+ ci-dessous). Hors de ce régime,
     aucune couverture n'est garantie.
-  \item \textbf{Montants tous égaux}. Les bornes de Fay-Feuer d'une partie de segment se
+  \item \textbf{Montants par unité d'observation tous égaux}, et constants. Les bornes
+    de Fay-Feuer d'une partie de segment se
     réduisent à l'intervalle binomial conditionnel que la relation \code{positionnee} donne
     aux décomptes (section~\ref{sec:validation-statistiques})~; sous \code{independante},
-    elles sont celles du SMR exact (\emph{résultats exacts}, à l'arrondi près). À exposition
-    fixe, leur couverture est alors au moins égale au niveau. \textbf{Cette garantie se perd
+    elles sont celles du SMR exact (\emph{résultats exacts}, à l'arrondi près). À exposition fixe, et pour des unités d'observation indépendantes, leur couverture est
+alors au moins égale au niveau. \textbf{Cette garantie se perd
     dès que les montants diffèrent.} Multiplier tous les montants par une constante ne change
     ni les rapports, ni les bornes, ni les grandeurs descriptives, à l'arrondi près.
   \item \textbf{Cas limites}. Sans événement dans le sous-groupe, le rapport et la borne
@@ -32967,8 +32979,7 @@ section~\ref{sec:brut-pondere} ($\alpha$, $z$).\par}
     module \code{validation})~: la garde d'entrée à l'ensemble, à tout sous-groupe qui a une
     cellule retenue, reconnu par décompte, et au reste du segment quand l'intervalle du
     sous-groupe est calculé~; $1/\pi$ non fini est refusé de même (grandeur
-    \code{part\_attendus})~; la garde de sortie, à chaque rapport, avec le plafond $1/\pi$
-    pour une partie de segment. Les trois diagnostics en montants de l'étape sont ceux de
+    \code{part\_attendus})~; la garde de sortie, à chaque rapport, la borne supérieure ne pouvant dépasser $1/\pi$ pour une partie de segment. Les trois diagnostics en montants de l'étape sont ceux de
     l'identité des montants (même section).
   \item \textbf{Statut} (\code{parametres\$statuts\_montants}, une ligne par colonne des deux
     tables de rapports, clés et état exclus~; textes selon la relation)~: sommes, plus grand
@@ -33056,8 +33067,8 @@ section~\ref{sec:brut-pondere}~; intensité proportionnelle à $w^{g}$. Cinq par
     $0{,}5$, $g = -0{,}3$, 0 ou $0{,}3$~; 78~scénarios, $R = 20\,000$~;
   \item \textbf{A+}, un ou quatre décès espérés d'un montant cent fois supérieur aux autres,
     dans le sous-groupe ou dans le reste~; 4~scénarios, $R = 20\,000$~;
-  \item \textbf{B}, modèle de survie, 500 ou 3\,000~têtes à un contrat, deux profils d'âge,
-    dont une répartition de montants croissant avec l'âge~; 36~scénarios, $R = 10\,000$~;
+  \item \textbf{B}, modèle de survie, 500 ou 3\,000~têtes à un contrat, deux profils d'âge~; montants égaux ($g = 0$ seulement), log-normaux, «~1~\% à 100~» et
+croissant avec l'âge, $g = 0$ ou $0{,}3$~; 36~scénarios, $R = 10\,000$~;
   \item \textbf{B+}, modèle de survie, têtes à un, deux ou trois contrats de montants tirés
     indépendamment, qui ne sont pas tous en vigueur au décès~; 8~scénarios, $R = 10\,000$~;
     les mêmes jeux sont aussi mesurés avec les carrés sommés par contrat.
@@ -43658,18 +43669,21 @@ dont l'export s'écrit~:
 \code{mentions\_table\_finale()} (inventaire fermé), et, parmi les clés dont le
 texte diffère entre les jeux \code{tete} et \code{contrat}, seule
 \code{table\_du\_moment} est écrite, sous chaque transition d'arrivée \code{deces},
+avec \code{table\_ponderee\_certification} sous une table pondérée, et
 aucune sous la transition \code{contrat}~; (b) \code{textes\_export()} rend sous
 les deux jeux les mêmes lignes pour la construction à transition \code{contrat},
-et des lignes qui ne diffèrent que par \code{table\_du\_moment} pour chaque autre
-construction, dont l'export porte le texte du jeu \code{tete}. Jusqu'à
-l'issue~\#628, aucun texte de l'export ne différait entre les deux jeux, et
+et, pour chaque autre construction, dont l'export porte le texte du jeu
+\code{tete}, des lignes qui ne diffèrent que par \code{table\_du\_moment} et, sous
+une table pondérée, par \code{table\_ponderee} (composée) et
+\code{table\_ponderee\_certification}. Jusqu'à
+l'issue~\#632, aucun texte de l'export ne différait entre les deux jeux, et
 forcer l'un ou l'autre dans \code{ecrire\_table\_finale()} n'était détectable par
 aucun test. Forcer le jeu \code{contrat} est désormais détecté~; forcer le jeu
 \code{tete} ne change toujours aucun octet, la construction à transition
 \code{contrat} n'écrivant aucune clé dont le texte diffère. Un échec de (a) sur les
 clés divergentes, ou de (b), signale un autre texte qui dépend de l'état de
 départ~: les gardes se complètent alors, sans mettre une
-référence à jour (issues~\#581 et~\#628) (T12)~; enfin, que
+référence à jour (issues~\#581, \#628 et~\#632) (T12)~; enfin, que
 le rapport figé s'écrit pour chaque objet dont l'export réussit (Q8~(ii)).
 Aucune référence d'octets de l'export n'est versée~: l'export est une
 fonction de l'objet, lui-même protégé par les références des plans à table finale, et le
@@ -43814,7 +43828,7 @@ vérifiées, sont à leur tour comparés à l'élément de
 \catalogue{fonctions-rapport}{CLES\_EMPREINTES\_EXPORT} & constante & --- & clés des quatre mentions du rapport figé sur les empreintes et la plateforme, reprises dans l'en-tête de l'export, dans cet ordre \\
 \catalogue{fonctions-rapport}{MENTIONS\_EXPORT} & constante & --- & textes propres à l'export (onze éléments~: lecture, absence de date, début de la ligne du code, deux fragments de la ligne du contrôle d'intégrité, états, validité et usage, doubles, corps, lignes de l'en-tête, libellé de la ligne des chaînes)~; un seul jeu~; texte du moteur marqué UTF-8, caractères non ASCII en échappement \\
 \catalogue{fonctions-rapport}{champs\_csv()} & interne & colonne, chemin & type canonique de l'écrivain et un champ CSV par valeur~: valeur par \code{ecrire\_valeurs()} en forme \code{"texte"} (refus de codage compris), jeton \code{NA} rendu en champ vide~; chaîne ou libellé de facteur entre guillemets droits, guillemet doublé~; refus \code{export\_chaine\_vide} et \code{export\_caractere\_de\_controle} (tableau~\ref{tab:refus-export}) \\
-\catalogue{fonctions-rapport}{textes\_export()} & interne & objet contrôlé à table finale non \code{NULL}, mentions \code{m} & lignes de texte de l'en-tête, nommées par leur clé, dans l'ordre de la section~\ref{sec:export-table-finale}~; mentions lues dans leur constante~; voie~B et voie~A lues dans le plan par les deux prédicats du module \code{fermeture} (\code{voie\_combinaison()} et son jumeau de la voie~B, section~\ref{sec:export-table-finale}), aucun nom de voie écrit~; seul texte qui dépende de l'état de départ~: \code{table\_du\_moment} (issue~\#628)~; en fin d'en-tête, mentions de la voie~B, ou \code{table\_unique\_mention\_a} sous la voie~A (issue~\#577)~; lectures et choix, aucun calcul \\
+\catalogue{fonctions-rapport}{textes\_export()} & interne & objet contrôlé à table finale non \code{NULL}, mentions \code{m} & lignes de texte de l'en-tête, nommées par leur clé, dans l'ordre de la section~\ref{sec:export-table-finale}~; mentions lues dans leur constante~; voie~B et voie~A lues dans le plan par les deux prédicats du module \code{fermeture} (\code{voie\_combinaison()} et son jumeau de la voie~B, section~\ref{sec:export-table-finale}), aucun nom de voie écrit~; textes qui dépendent de l'état de départ~: \code{table\_du\_moment} (issue~\#628) et, sous une table pondérée, \code{table\_ponderee} et \code{table\_ponderee\_}\allowbreak\code{certification} (issue~\#632)~; en fin d'en-tête, mentions de la voie~B, ou \code{table\_unique\_mention\_a} sous la voie~A (issue~\#577)~; lectures et choix, aucun calcul \\
 \catalogue{fonctions-rapport}{ecrire\_table\_finale()} & exportée & objet \code{construction} & octets UTF-8 de l'export de la table finale (fichier CSV unique, en-tête \code{\#} puis corps), après les contrôles du rapport figé et le refus \code{export\_table\_absente}~; mentions de l'élément de \code{MENTIONS\_RAPPORT\_}\allowbreak\code{PAR\_ETAT\_DE} de l'état de départ~; aucun calcul, aucune date, aucune option (section~\ref{sec:export-table-finale}~; ADR 0025) \\
 \end{longtable}
 }
@@ -46979,7 +46993,7 @@ E2.4 & unité d'observation, fusion par tête (stocks successifs compris, issue~
 E2.5 & période déclarée, délai de déclaration, avertissements d'une période que les dates connues n'attestent pas, en tout ou en partie (issues~\#212 et~\#620) & \ref{sec:conventions-temps}, \ref{sec:troncature-censure}, \ref{sec:unite-observation} \\
 E2.6 & troncature à gauche, censure à droite, censure non informative nommée & \ref{sec:troncature-censure} \\
 E2.7 & refus par défaut, motifs en liste fermée, exclusions déclarées, données inchangées~; biais de sélection de l'exclusion d'un motif de tête ou d'unité (issue~\#400), dit par un avertissement et par le refus quand le motif porte sur le segment (issue~\#628)~; importance des exclusions (grandeurs, sans verdict)~; sous la voie~B de la table unique, \code{sexe\_manquant} non évalué, lignes sans sexe gardées et restituées à part (groupe «~sexe non renseigné~»), sexe d'une tête ou d'une unité mi-renseignée, diagnostic de l'informativité de l'absence (issue~\#484) & \ref{sec:controles-donnees}, \ref{sec:unite-observation}, \ref{sec:importance-exclusions}, \ref{sec:table-unique} \\
-E2.8 & pondération par les montants (en partie~: rôle \code{montant} facultatif de la recette \code{lignes\_dates\_completes}, définition déclarée du montant, admission fermée, exposition et événements pondérés, issue~\#626~; taux brut de Poisson pondéré et ses deux intervalles, gamma de Fay-Feuer et log-normal, tous deux asymptotiques, taux non pondérés restitués à côté, pondération nommée par le rapport figé, issue~\#627~; positionnement par SMR pondéré, table finale pondérée qui nomme sa pondération, fermeture par trois méthodes, observations de la zone fermée en montants, marge, cohérence et comparaison admises, issue~\#632~; rapport observé~/ attendu en montants à l'étape \code{validation}, global et par sous-groupe, sans test, issue~\#633~; lissage, table unique, homogénéité, importance des exclusions et méthodes fondées sur une vraisemblance de décomptes refusés sous ce rôle) & \ref{sec:catalogue-roles}, \ref{sec:ponderation-montants}, \ref{sec:exposition-ponderee}, \ref{sec:brut-pondere}, \ref{sec:positionnement-pondere}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:validation-ponderee}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
+E2.8 & pondération par les montants (cible de la v1 atteinte~: rôle \code{montant} facultatif de la recette \code{lignes\_dates\_completes}, définition déclarée du montant, admission fermée, exposition et événements pondérés, issue~\#626~; taux brut de Poisson pondéré et ses deux intervalles, gamma de Fay-Feuer et log-normal, tous deux asymptotiques, taux non pondérés restitués à côté, pondération nommée par le rapport figé, issue~\#627~; positionnement par SMR pondéré, table finale pondérée qui nomme sa pondération, fermeture par trois méthodes, observations de la zone fermée en montants, marge, cohérence et comparaison admises, issue~\#632~; rapport observé~/ attendu en montants à l'étape \code{validation}, global et par sous-groupe, sans test, issue~\#633~; lissage, table unique, homogénéité, importance des exclusions et méthodes fondées sur une vraisemblance de décomptes refusés sous ce rôle en v1) & \ref{sec:catalogue-roles}, \ref{sec:ponderation-montants}, \ref{sec:exposition-ponderee}, \ref{sec:brut-pondere}, \ref{sec:positionnement-pondere}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:validation-ponderee}, \ref{sec:rapport-fige}, \ref{sec:export-table-finale} \\
 E2.9 & segmentation déclarée, vide explicite admis~; test d'homogénéité entre segments restitué comme diagnostic, sans verdict, la décision de regrouper restant à l'utilisateur & \ref{sec:plan}, \ref{sec:troncature-censure}, \ref{sec:homogeneite} \\
 E2.10 & table unique, étape déclarée du plan (\code{table\_unique}), refusée sous une transition dont l'état de départ n'est pas porté par la tête~; voie~A~: combinaison des tables finales par sexe en $q_x$ ou en $l_x$ (âge et effectif de départ, arrondi \code{aucun} ou \code{unite}), poids des hommes et sa provenance déclarés par table unique, part implicite des hommes et part observée restituées, table unique rangée dans \code{x\$table}, tables finales par sexe restituées par l'étape, mention distinguant la table unique construite par l'outil de la table unique 2024, textes restitués (statuts, noms, mentions et titres du rapport figé) qui désignent la table rendue la nommant «~table unique construite par l'outil~» (règle~A2, lecture intermédiaire, M982~; refus hors champ, M983~; contrôlée par script~; issue~\#549), effet d'un choc appliqué à la table unique (résultat exact)~; voie~B~: population regroupée, segmentation sans le sexe, table finale celle du même plan sans l'étape, structure par sexe de l'exposition et des événements au grain de la table d'exposition, par âge et globale, sous le rôle \code{sexe}, mention «~structure par sexe non mesurable~» sans lui, variante de la mention et rappel fixe du rapport figé (issue~\#491)~; lignes sans sexe gardées, groupe «~sexe non renseigné~», diagnostic de l'informativité de l'absence du sexe (rapport observés / attendus standardisé au grain de la table d'exposition, intervalle exact de Poisson au niveau déclaré \code{niveau}, requis sous la voie~B) et mentions du niveau sans effet (issue~\#484)~; sous la voie~A, effet de structure mesuré avant marge, sans intervalle ni verdict~: rapport $A^U / A^S$ des attendus du portefeuille observé, et, sous une structure par sexe déclarée (gouvernant \code{effet\_structure}), rapport des valeurs actuelles par âge et global (issue~\#485~; ADR 0024, point~7) & \ref{sec:table-unique}, \ref{sec:table-finale}, \ref{sec:plan}, \ref{sec:rapport-fige}, \ref{sec:scripts-controle} \\
 E2.11 & noyau multi-états~: une table estime une transition~; seconde transition couverte par les tests & \ref{sec:plan}, \ref{sec:simulation} \\
@@ -46991,7 +47005,8 @@ E2.16 & marge, étape déclarée du plan (\code{marge}), refusée sous une trans
 E2.17 & comparaison de deux tables~: étape \code{comparaison} (issue~\#524)~: $q_x$, espérances de vie et facteurs de rente purs, viagers et temporaires, aux cellules déclarées par domaine (\code{tarif}, \code{provisions}), par la fonction unique du moteur, en convention~R1~; état de l'ordre des $q_x$ le long de chaque génération (règle~R-a), condition suffisante~; conjonction~; décalages d'âge de TH~00-02 sous la seule nature \code{autre\_cas\_de\_vie}~; table unique 2024 au seul domaine des tarifs~; mentions du rapport figé~; aucun verdict~; fermeture déclarée d'une table de comparaison (tables du moment, Denuit-Goderniaux, Kannisto~K1 ou procédure de type Coale-Kisker), lecture fermée restituée en complément de la lecture imprimée, comme hypothèse de l'utilisateur, jamais à sa place (issue~\#529) & \ref{sec:comparaison}, \ref{sec:comparaison-r1}, \ref{sec:fermeture-sensibilite}, \ref{sec:rapport-fige} \\
 E2.19 & simulateur~: loi vraie, entrées, têtes multi-contrats, sorties concurrentes, censure, défauts paramétrés, constat de simulation~; retrouver la loi vraie par les taux bruts, pondérés compris (issue~\#627), et par le positionnement (constat hors CI) & \ref{sec:simulation}, \ref{sec:defauts-parametres}, \ref{sec:verifications-brut}, \ref{sec:constats-brut}, \ref{sec:positionnement-verifications} \\
 E2.20 & quatre statuts, erreur Monte-Carlo et erreur d'estimation & \ref{sec:statuts}, \ref{sec:reproductibilite-exigence}, \ref{sec:recettes}, \ref{sec:constats-simulation}, \ref{sec:brut-statuts}, \ref{sec:constats-brut}, \ref{sec:lissage-quadratique}, \ref{sec:lissage-poisson}, \ref{sec:lissage-verifications}, \ref{sec:coherence-regularite}, \ref{sec:positionnement-etape}, \ref{sec:validation-statistiques}, \ref{sec:importance-exclusions}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-observations}, \ref{sec:table-finale}, \ref{sec:table-unique} \\
-E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; quatre extraits DILA de la base LEGI versés le 10/12/2026 (L111-7 du Code des assurances, loi n\textsuperscript{o}~2023-973, art.~35, A223-8 du code de la mutualité et A932-3-11 du code de la sécurité sociale~; M883~; \code{docs/sources/README.md}, section «~Extraits DILA~»)~; textes cités non versés~: règlement ANC 2015-11, art.~142-4, arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4, citée aussi pour la lecture de l'exposition du positionnement, \#598, et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:positionnement}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:rapport-fige} \\
+E2.25 & sources des textes et des tables (en partie~: pièces sources d'une table embarquée citées à son fichier de provenance par leur chemin et leur SHA-256, vérifié par un contrôle de la CI~; TD~88-90 et TV~88-90 lues sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, TH~00-02 et TF~00-02 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, décalages d'âge de TH et TF~00-02 et grilles de TGF05 et TGH05 sur celui du JO n\textsuperscript{o}~301 du 29/12/2015, TGF05 et TGH05 comparées à l'acte sur l'extrait versé du JO n\textsuperscript{o}~197 du 26/08/2006, décalages d'âge de TH et TF~00-02 comparés à l'acte sur l'extrait versé du JO n\textsuperscript{o}~302 du 29/12/2005 (arrêté du 20/12/2005), grille de la table unique 2024 sur le rendu des pages du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024, la couche texte ne servant qu'à la comparaison et au contrôle de lecture~; version initiale de l'arrêté du 08/12/2006 versée par l'impression du BO Santé 2007-1, annonce n\textsuperscript{o}~58, seconde source~; quatre extraits DILA de la base LEGI versés le 10/12/2026 (L111-7 du Code des assurances, loi n\textsuperscript{o}~2023-973, art.~35, A223-8 du code de la mutualité et A932-3-11 du code de la sécurité sociale~; M883~; \code{docs/sources/README.md}, section «~Extraits DILA~»)~; textes cités non versés~: règlement ANC 2015-11, art.~142-4, arrêtés du 08/12/2006 (version en vigueur), du 21/12/2006 et du 30/12/2015 (versions électroniques), \#13, \#268, et règlement
+délégué (UE) 2015/35, art.~19 et~29 (JO L~12 du 17/01/2015, p.~L~12/31 et~L~12/35)~; sources de méthode de la fermeture citées par lien, avec adresse, date de consultation et SHA-256 complet (notes II1291-11 v1.4, citée aussi pour la lecture de l'exposition du positionnement, \#598, et II1291-15 v1.5, Lignes directrices~; édition HTML sans pagination de Thatcher, Kannisto et Vaupel (1998) citée par chapitre et section, avec un SHA-256 par fichier lu, décision du mainteneur du 03/12/2026, \#443)~; source de méthode Coale et Kisker (1990) citée sans SHA-256 complet, par dérogation explicite du mainteneur, pour cette source seulement, M649 et M668) & \ref{sec:table-reference}, \ref{sec:scripts-controle}, \ref{sec:positionnement}, \ref{sec:fermeture-denuit-goderniaux}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:rapport-fige} \\
 E2.26 & tables de référence embarquées, avec leur provenance (en partie~: catalogue déclaré, contenu lu à l'installation et table construite à l'appel~; fichier de provenance à deux identités, SHA-256 du fichier transcrit et empreinte de table, et contre-vérification rejouée par un contrôle de la CI~; table refusée par le moteur gardée au catalogue~; nom d'une table embarquée réservé~; TD~88-90 et TV~88-90 transcrites du fac-similé du JO n\textsuperscript{o}~2 du 03/01/2016, de modalité \code{ensemble}, avec leur acte d'homologation, leurs porteurs par régime et leur statut, et leur contre-vérification~; TH~00-02 (\code{H}, lignes 111 et~112 imprimées sans valeur, non transcrites) et TF~00-02 (\code{F}) transcrites du fac-similé du JO n\textsuperscript{o}~301 du 29/12/2015 (annexe à l'article A132-18), avec leur acte d'homologation, leurs porteurs (et, pour les comptes sociaux, leur usage) par régime et leur statut, et leur contre-vérification, TF~00-02 telle qu'imprimée, ses trois valeurs fautives (âges 11, 23 et~62) signalées avec celles du BO Santé 2007-1, seconde source citée sans correction, et refusée par le moteur (état \code{refusee})~; décalages d'âge de TH et TF~00-02 embarqués en objet propre (\code{decalages\_age}, format~3, empreinte \code{tablexp decalages 1}, accesseur \code{decalages\_embarques()}), avec leur provenance et leur contre-vérification, leur application aux $q_x$ (A132-19) décidée mais non mise en œuvre~; TGF05 (\code{F}) et TGH05 (\code{H}), tables de génération au format~2, transcrites du même fac-similé, avec leur acte d'homologation (arrêté du 1\textsuperscript{er}~août 2006), leurs porteurs par régime et leur statut, leur comparaison à l'acte (JO de 2006) et leur seconde source (BO Santé 2007-1, annexe~II), les anomalies A1 et A2 de TGF05 traitées selon M466~; table unique 2024 (\code{ensemble}), table de génération au format~2, prescrite et non homologuée, transcrite du fac-similé du JO n\textsuperscript{o}~276 du 22/11/2024 (annexe à l'article A132-18-1) par deux transcriptions aveugles identiques, avec ses porteurs par régime et leur statut (lectures L1 et L2, M486), contrôlée par son identité avec TGH05 et TGF05 en lieu de seconde source (0~écart sur 12\,826 cellules, A2 confirmée) et par la couche texte~; entrée d'une table transcrite en $l_x$, convertie en $q_x$, et refus de toute table de référence aux $l_x$ non décroissants, en citant les paires d'âges consécutifs, sans correction~; $l_x$ nuls terminaux admis, le premier clôturant le groupe~; table de génération (colonne \code{generation}, exclusive d'\code{annee}), lue par aucune étape de cette version, et format~2 du fichier de table, grille âge $\times$ génération telle qu'imprimée, cellule sans valeur «~-~») & \ref{sec:table-reference}, \ref{sec:tables-reference-recues}, \ref{sec:scripts-controle} \\
 E2.27 & deux sorties (probabilités de transition discrètes, intensité constante par morceaux de pas annuel), table finale \code{x\$table} présente si et seulement si le plan contient une étape productrice, table finale non fermée, zone fermée marquée dans la table, la fiche (par son plan) et le rapport figé~; étape \code{fermeture} déclarée, refus, restitutions et observations en zone fermée~; cohérence des taux sur toute la table finale (sur les tables finales par sexe sous la voie~A de la table unique, la table unique étant évaluée à part~; (3)~(f))~; intensité analytique sous Kannisto~; sensibilité des espérances de vie et des facteurs de rente à la fermeture (part de la zone fermée, variantes d'âge de fin de table et de méthode, variante non tronquée sous Kannisto~; (3)~(g))~; jugement d'une fermeture paramétrique sur jeu simulé contre la loi vraie, dans \code{tests/} seulement ((4))~; sous la voie~A de la table unique, table finale à clés sans le sexe, zone fermée par table finale par sexe, états de la combinaison ((2), amendée) (en partie~: sous la procédure de type Coale-Kisker, biais de forme établi par le test T78, mais aucune sortie consignée du constat hors CI de l'erreur d'estimation) & \ref{sec:fermeture}, \ref{sec:fermeture-etape}, \ref{sec:fermeture-kannisto}, \ref{sec:fermeture-coale-kisker}, \ref{sec:fermeture-observations}, \ref{sec:fermeture-sensibilite}, \ref{sec:table-finale}, \ref{sec:table-unique}, \ref{sec:fermeture-verifications}, \ref{sec:coherence-regularite}, \ref{sec:rapport-fige} \\
 E3.1 & document LaTeX unique, une partie par module, charte d'\code{outil\_USP}, tableaux de fonctions & ensemble du document \\
@@ -47077,7 +47092,10 @@ E5.5 & messages qui disent ce qui manque, sans rien corriger & \ref{sec:refus}, 
     S11~; chap.~4, III.2.b (p.~39/40, lue le 25/12/2026 sur le même PDF, SHA-256
     vérifié)~; section~\ref{sec:validation-ponderee}~; chap.~1, I (p.~4/40) et IV
     (p.~6/40), relus le 25/12/2026 sur le texte extrait du même PDF (SHA-256
-    remesuré)~; sections~\ref{sec:rapport-fige} et~\ref{sec:unite-observation}~; chap.~3, IV.2.a (p.~31 et 32/40) et IV.2.d (p.~33/40), lus sur
+    remesuré)~; sections~\ref{sec:rapport-fige} et~\ref{sec:unite-observation}~;
+    chap.~1, I et II.1 (p.~5/40), relus par \code{regulatory} le 25/12/2026 sur le texte
+    extrait du même PDF (SHA-256 remesuré)~; section~\ref{sec:ponderation-montants}~;
+    chap.~3, IV.2.a (p.~31 et 32/40) et IV.2.d (p.~33/40), lus sur
     le même PDF (corps de l'issue~\#223, lecture sur l'image~; texte
     extrait de ces pages relu le 12/11/2026)~; section~\ref{sec:lissage-quadratique}~;
     chap.~3, IV.2.a (p.~31/40, «~hypothèse implicite~») et IV.2.c (p.~33/40, fonction de référence de Lowrie),
